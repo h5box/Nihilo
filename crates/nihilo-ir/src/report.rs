@@ -100,6 +100,18 @@ pub struct NodeReport {
     /// Only where a usual processor needs longer for it than the device itself.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub laborious: Option<Laborious>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub silent: Vec<Silence>,
+}
+
+/// Chips that had a supply and took nothing at all from it, and sources that gave nothing, while a promise of a small
+/// current was looked at.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Silence {
+    /// The expectation as written, and the current that was seen, A.
+    pub text: String,
+    pub amps: f64,
+    pub parts: Vec<PartId>,
 }
 
 /// The circuit within a device that is the most work to simulate: nets and parts whose voltages have to be found together.
@@ -225,6 +237,10 @@ pub struct PartStress {
     pub second_amps: f64,
     #[serde(default)]
     pub second_watts: f64,
+    /// Of a capacitor with a resistance: the heat that goes on, as each of three parts of the run in a row had it at least.
+    /// One discharge is over before the third. `None` where nobody looked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lasting_watts: Option<f64>,
     /// Heat in the worst 20 ms or less than that, for parts that bear a surge: no shorter pulse gave more. 0 where
     /// nobody looked.
     #[serde(default, skip_serializing_if = "nothing")]
@@ -238,6 +254,21 @@ pub struct PartStress {
     /// Between gate and source of a transistor whose package has a limit for that, or between base and emitter, either way.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gate_volts: Option<f64>,
+    /// Of a part of several transistors, diodes or contacts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub beside: Option<Beside>,
+}
+
+/// The most that one of the elements beside the first of a part had. Each number may be of another one.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Beside {
+    pub avg_amps: f64,
+    /// Over 1 us.
+    pub peak_amps: f64,
+    pub peak_volts: f64,
+    /// Average over the worst second of a whole scenario. 0 where nobody looked second by second.
+    #[serde(default)]
+    pub second_amps: f64,
 }
 
 /// The longest time in which nothing held a gate; if the transistor conducted in one of them, of these.
@@ -307,6 +338,11 @@ pub struct Read {
 pub struct NetStress {
     pub min_volts: f64,
     pub max_volts: f64,
+    /// The same of what lasted for 10 ns.
+    #[serde(default)]
+    pub held_min_volts: f64,
+    #[serde(default)]
+    pub held_max_volts: f64,
     pub avg_volts: f64,
     pub final_volts: f64,
     /// Logic transitions seen by the first input on the net.

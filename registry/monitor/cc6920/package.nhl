@@ -22,7 +22,7 @@ part Cc6920x5 {
     pin 8 VCC power-in operating 3V..3.6V absolute ..7V
     through IP_P IP_N
     need decoupling VCC 100nF within 5mm
-    stimulus offset 0V -30mV..30mV "output without a current, off the middle"
+    stimulus offset 0V -30mV..30mV "output without a current, off the middle; above 0 it is too high"
     stimulus gain 293.33 286..300 "output over the voltage along the conductor"
     model {
         resistor bar IP_P IP_N ohms 0.9mohm

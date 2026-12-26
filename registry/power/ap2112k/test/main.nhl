@@ -1,5 +1,6 @@
 // AP2112K-3.3, datasheet DS35387 of Diodes Incorporated, "Electrical characteristics".
 use power/ap2112k
+use passive
 use world/bench-supply
 use world/bench-load
 
@@ -13,7 +14,19 @@ device Ap2112k {
     reg.GND -- GND
     reg.VOUT -- VOUT
 
+    // With EN on ground.
+    net VSHUT 4.3V
+    shut: Ap2112k33
+    shut.VIN -- VSHUT
+    shut.EN -- GND
+    shut.GND -- GND
+    shut.VOUT -- open_shut: Cap(1uF) -- GND
+    VSHUT -- c_shut: Cap(1uF) -- GND
+
     harness {
+        bench_shut: BenchSupply
+        bench_shut.P -- VSHUT
+        bench_shut.N -- GND
         supply: BenchSupply
         supply.P -- VIN
         supply.N -- GND
@@ -53,4 +66,10 @@ scenario shorted for 20ms {
     at 10ms set load.shorted 0
     expect volts VOUT 6.5mV..8mV from 7ms to 9ms
     expect volts VOUT 3.25V..3.35V from 12ms
+}
+
+// What a device in a drawer takes from its cells.
+scenario shut for 30ms {
+    set bench_shut.volts 4.3V
+    expect current shut 5nA..1uA from 20ms        // typically 0.01 uA, 1 uA at most
 }

@@ -59,6 +59,8 @@ struct Product {
     written: String,
     footprint: String,
     source: Sourcing,
+    /// Whether an order pays for a feeder because of it.
+    feeder: bool,
     numbers: Numbers,
     /// By which one asks for it, `value` and the like.
     params: Vec<String>,
@@ -251,6 +253,7 @@ fn products(info: &PackageInfo, p: &PartInfo, count: u32, out: &mut Vec<Product>
             written,
             footprint,
             source: source.clone(),
+            feeder: nihilo_fab::needs_feeder(def, source),
             numbers,
             params: p.params.iter().map(|x| x.name.clone()).collect(),
             unsimulated: p.unsimulated,
@@ -314,6 +317,7 @@ impl Product {
         json!({
             "package": self.package, "type": self.ty, "write": self.written, "brief": self.brief, "footprint": self.footprint,
             "maker": self.source.maker, "mpn": self.source.mpn, "lcsc": self.source.lcsc, "basic": self.source.basic,
+            "feeder_usd": if self.feeder { nihilo_fab::FEEDER_USD } else { 0.0 },
             "numbers": numbers, "unsimulated": self.unsimulated, "lifecycle": self.source.lifecycle,
         })
     }
@@ -345,6 +349,7 @@ fn tell(found: &[Product], silent: usize, conditions: &[Condition], count: u32) 
         let mut seen = BTreeSet::new();
         names.retain(|n| *n != "usd" && seen.insert(*n));
         let mut numbers: Vec<String> = names.iter().filter_map(|n| Some(format!("{n} {}", show(p.numbers.get(*n)?)))).collect();
+        numbers.extend(p.feeder.then(|| "a feeder".into()));
         numbers.extend(p.unsimulated.map(String::from));
         numbers.extend(aged(&p.source).map(String::from));
         let usd = price(&p.source, count).map_or("no price".into(), |usd| format!("${usd:.4}"));
@@ -362,6 +367,13 @@ fn tell(found: &[Product], silent: usize, conditions: &[Condition], count: u32) 
     }
     if !found.is_empty() {
         let _ = writeln!(s, "\nprices are for {count}, as the packages have them; `nihilo explain <package>` shows one");
+        if shown.iter().any(|p| p.feeder) {
+            let _ = writeln!(
+                s,
+                "a feeder is {} USD on every order, however many devices, for a part that the assembler does not keep on its line",
+                nihilo_fab::FEEDER_USD
+            );
+        }
     }
     s
 }

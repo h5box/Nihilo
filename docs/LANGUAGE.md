@@ -76,7 +76,7 @@ datasheet, also `1B` or `3V3`; other signs need quotes: `pin 5 "D+" passive`, `u
 use passive
 use mcu/ch32v003, sensor/sht40, display/oled-096
 use led/indicator, led/ws2812b
-use diode/m7
+use diode/m7, diode/esd5z5v0
 use sounder/mlt8530
 use switch/ts1187a
 use connector/header
@@ -118,6 +118,8 @@ device Sentinel {
     link.P1 -- GND
     mcu.uart(serial).tx -- rtx: Res(470) -- link.P2   // one wire of an interface
     mcu.uart(serial).rx -- rrx: Res(4.7k) -- link.P3
+    link.P2 -- dtx: Esd5z5v0 -- GND                   // whoever plugs in may carry 8 kV
+    link.P3 -- drx: Esd5z5v0 -- GND
     V3V3 -- rbleed: Res(3.3k) -- GND                  // see "A terminal feeds the device"
 
     oled: Oled096
@@ -283,7 +285,8 @@ part stands there (P010). Order it yourself, with a pad that insulates.
 
 **`magnet 6mm x 2.5mm N35 over enc gap 0.5mm..2mm`** is the one on the shaft above a chip, so far from the top of it; with `outside`
 behind it, from the outside of the case. Its field is reckoned where the chip feels it (C076), and it stands in the list of what to
-buy. It is round and magnetized across, of `N35`, `N42`, `N45`, `N48` or `N52`.
+buy. It is round and magnetized across; with three lengths, `6mm x 6mm x 2.5mm`, a block whose poles are at the
+ends of the first. The grades are `N35`, `N42`, `N45`, `N48` or `N52`.
 
 **`body "18650 cell" 65mm x 18mm x 18mm at 30mm 20mm [rot 90deg] above 3mm [weighs 47g]`** is something that lies over the board and is
 soldered to nothing: a cell, a motor, a weight. `at` is its middle, `above` its distance from the component side, `below` from the solder
@@ -394,7 +397,7 @@ A bracket, link or housing is a `solid` beside `device`; `nihilo solids` writes 
 
 ```
 solid Shoulder {
-    material "6061"                  // PLA, PETG, ABS, ASA, PA12, 6061, 7075, 5052, 304 or DC01
+    material "6061"                  // PLA, PETG, ABS, ASA, TPU (95A, for soles and grips), PA12, 6061, 7075, 5052, 304 or DC01
     made milled                      // or sheet, or printed, the default
     color "#a0a0a0"
 
@@ -749,7 +752,7 @@ machine Arm {
 firmware: numbers, words, texts. What is in it is called `drive1/q3`, `hub/V3V3`.
 
 - `on` places it on a link by the middle of the underside of its board; `mass` is its weight there.
-- `without bench` leaves out a part of its `harness`. `set end.position 1` sets a switch before every scenario; a termination counts
+- `without bench` leaves out a part of its `harness`. `with weight` says that it belongs to the machine as well, such as what hangs on a shaft: then J007 does not ask. `set end.position 1` sets a switch before every scenario; a termination counts
   only if its switch is on.
 - A motor or a bought servo belongs to the device that it is wired to, `off-board` or in the `harness`, its weight to a link or unit. It
   turns a joint if its package has a `port` with a `shaft`.
@@ -778,6 +781,8 @@ A `pad` is a ball by its radius and its middle. Only pads meet the ground, every
 - One that moves has a `range`, or is a hinge that is `endless`.
 - `ratio 15` are 15 turns of the shaft for one of the joint, `ratio -15` the other way round, as behind a cycloidal gear whose ring stands
   still. The blow of a joint that hits something depends on `stiffness`.
+- `zero -3deg` behind the shaft of a `drive`: how the two are put together. The shaft stands there when the joint is at 0, counted from where
+  its part counts from: a servo with `angle: 40` then believes to be at 37 degrees. If omitted, both are at 0 together.
 - A slide has `force 200N` for `torque`, `lead 8mm` a turn for `ratio`, friction in N, damping in Ns/m, stiffness in N/m.
 - `safe` says what a joint with a `drive` does without orders or supply or after a fault: `safe coast` turns freely, `safe damp` is slowed
   by the shorted motor, `safe hold` keeps its place and needs supply, `safe brake` has a brake.
@@ -832,6 +837,10 @@ scenario reach for 3s {
 - `block` holds a joint until `release`, or `for` some time, as firmly as a wall: the blow depends on the `stiffness` behind `drive`, without
   one it is that of steel on steel. `push` acts on a point of a link, in directions of the base or of the ground, without `at` on
   its centre. `cut trunk` cuts the whole cable.
+- `pinch window 4mm before 0deg at 0mm 380mm 0mm stiffness 10N/mm` puts something into the gap that closes when the joint gets to 0deg: 4 mm
+  thick, at that point of the link that the joint moves, in its frame; a slide needs no `at`. `expect pinch window ..150N` judges how hard the link presses on it. It is a spring
+  without a loss, so the blow counts in full and depends on `stiffness`: take that of the instrument that would measure. It lies between the link and what carries it, on the
+  side of the gap that is open. If the joint had closed too far for it or never came to it, J042 says so. `film.html` does not show it.
 - `angle`, `speed` and `torque`, of a slide `position`, `speed` and `force`, hold all the time without `by`. `rest [JOINT]`: slower than
   1 mrad/s or 1 mm/s from then on. `speed` and `torque` that a joint states hold in every scenario (J027).
 - `height`, `ahead`, `aside` of a link are z, x and y of its origin in the world, `tilt` the angle between its z axis and upright:
@@ -840,7 +849,7 @@ scenario reach for 3s {
 - What nothing can judge makes a scenario `NOT JUDGED`.
 
 `sim` writes `build/sim/SCENARIO/motion.csv`, angles in radians; `--wave tip/V5` records a net; `--frames` writes the film of each
-scenario, `film.html` beside it, with the links as the solids of their `body`. `nihilo motion --play way.csv` does that with a way that
+scenario, `film.html` beside it, with the links as the solids of their `body`. The camera goes along with a machine that goes away. `nihilo motion --play way.csv` does that with a way that
 something else has worked out, such as a gait, and says what hits what on it (J026, J041): `time` in s, `JOINT.angle` in rad or
 `JOINT.position` in m, and for a base that moves `base.x`, `y`, `z` in m and `base.qw`, `qx`, `qy`, `qz`. `redteam` cuts and opens cables, holds
 joints and presses each stop while a joint is at its fastest (R003, R015, R016, R017), and lets firmware go mad after each stop (J025).

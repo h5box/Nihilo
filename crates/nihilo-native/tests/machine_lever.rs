@@ -3,7 +3,7 @@
 mod machines;
 
 use machines::{Made, cut, made, written};
-use nihilo_ir::machine::{MachineAction, MachineExpect, MachineExpectation, Motion as Quantity};
+use nihilo_ir::machine::{MachineAction, MachineExpect, MachineExpectation, Motion as Quantity, Thing};
 use nihilo_ir::{Fidelity, Range};
 use nihilo_lang::Project;
 use nihilo_native::{Played, RunOptions, Session, SessionOptions};
@@ -61,6 +61,31 @@ fn the_lever_falls() {
             let off = (0..3).map(|i| (seen.at[i] - is.at[i]).abs()).fold(0.0, f64::max);
             assert!(off < 2e-5, "{off} m at {t} s");
         }
+    }
+}
+
+/// It falls on something 20 mm thick before its stop. By the energy that it has there, less what friction took, a spring of k gives way by d:
+/// k r^2 d^2 / 2 = E + (m g l sin a - friction) d. As hard as wood or as steel, with the same steps of the circuits.
+#[test]
+fn the_lever_falls_on_something() {
+    for stiffness in [1e4, 1e6, 1e8] {
+        let thing = Thing { thick: 0.02, closed: 60f64.to_radians(), lever: 0.18, stiffness };
+        let mut sc = LEVER.with("falls", &[(0.0, MachineAction::Pinch { joint: 0, thing, hold: None })]);
+        let of = |range| MachineExpectation::Motion { joint: 0, what: Quantity::Pinch, range, from: 0.0, to: 3.0 };
+        sc.expects = vec![MachineExpect { check: of(Range::new(f64::NEG_INFINITY, 1.0)), text: String::new(), origin: None }];
+        let p = LEVER.play(&sc, Fidelity::Fast, &[]);
+        let link = &p.motion.links[LEVER.stand.moving.joints[0]];
+        let most = link.pinch.iter().copied().fold(0.0, f64::max);
+        let (from, touches) = (10f64.to_radians(), LEVER.machine.touches(0, &thing).0);
+        // The bar of 129.6 g has its middle at 100 mm, the board of 12 g stands at 180 mm.
+        let (turns, friction) = (9.81 * (0.1296 * 0.1 + 0.012 * 0.18), 0.02);
+        let energy = turns * (from.cos() - touches.cos()) - friction * (touches - from);
+        let (k, more) = (stiffness * 0.18 * 0.18, turns * touches.sin() - friction);
+        let theirs = (more + (more * more + 2.0 * k * energy).sqrt()) / 0.18;
+        println!("{stiffness} N/m: {most} N, by hand {theirs}; {} s for 3 s", p.report.host_seconds);
+        assert!((most / theirs - 1.0).abs() < 0.03, "{stiffness}: {most} N, by hand {theirs}");
+        let told = p.checks[0].as_ref().unwrap();
+        assert!(!told.passed && told.measured.starts_with("0N..") && p.motion.unsolved == 0, "{told:?}");
     }
 }
 

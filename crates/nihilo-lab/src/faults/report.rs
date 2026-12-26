@@ -208,7 +208,7 @@ impl Crew<'_> {
             told_later: told_here.as_ref().map_or(k.later.is_some(), |_| told.is_some_and(|r| starts(&r)) && broken.is_none()),
             told: told_here.or(k.later.clone()),
             because: main.filter(|r| !r.1.is_empty()).and_then(|m| {
-                let first = k.runs.iter().find(|r| r.0 == m.0 && r.1.is_empty() && r.2.overload.is_some())?;
+                let first = k.runs.iter().find(|r| r.0 == m.0 && r.2.way == m.2.way && r.1.is_empty() && r.2.overload.is_some())?;
                 Some(first.2.overload.as_ref()?.text.clone())
             }),
             then: main.map_or(Vec::new(), |r| r.1.clone()),

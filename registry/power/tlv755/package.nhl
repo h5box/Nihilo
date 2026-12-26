@@ -21,7 +21,9 @@ part Tlv75533 {
     need decoupling IN 1uF within 4mm
     need decoupling OUT 1uF within 4mm
     model {
-        ldo reg IN OUT GND EN volts 3.3V dropout_ohms 0.3ohm limit 720mA short 355mA iq 25uA en_volts 0.65V out_ohms 60mohm line 0.001 soft_start 550us; diode back OUT IN is 1e-12A rs 0.2ohm
+        // What it takes with EN low; with EN high the regulator takes the rest.
+        load self IN GND amps 0.1uA volts_min 1V
+        ldo reg IN OUT GND EN volts 3.3V dropout_ohms 0.3ohm limit 720mA short 355mA iq 24.9uA en_volts 0.65V out_ohms 60mohm line 0.001 soft_start 550us; diode back OUT IN is 1e-12A rs 0.2ohm
         switch discharge OUT GND ron 120ohm roff 1Gohm
     }
     behavior "discharge.c" { symbol ldo_discharge }

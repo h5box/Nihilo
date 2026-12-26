@@ -19,7 +19,9 @@ part Tlv70233 {
     need decoupling IN 1uF within 4mm
     need decoupling OUT 1uF within 4mm
     model {
-        ldo reg IN OUT GND EN volts 3.3V dropout_ohms 0.867ohm limit 500mA iq 35uA en_volts 0.65V out_ohms 3.3mohm line 0.0006 soft_start 100us; diode back OUT IN is 1e-12A rs 0.6ohm
+        // What it takes with EN low; with EN high the regulator takes the rest.
+        load self IN GND amps 1uA volts_min 1V
+        ldo reg IN OUT GND EN volts 3.3V dropout_ohms 0.867ohm limit 500mA iq 34uA en_volts 0.65V out_ohms 3.3mohm line 0.0006 soft_start 100us; diode back OUT IN is 1e-12A rs 0.6ohm
     }
     rating { amps 300mA; watts 0.4W; theta-ja 249.2C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2kV }
     source {
@@ -53,7 +55,9 @@ part Tlv70033 {
     need decoupling OUT 1uF within 4mm
     // Between 220 and 860 mA, says the maker; 540 mA is the middle, an estimate.
     model {
-        ldo reg IN OUT GND EN volts 3.3V dropout_ohms 0.85ohm limit 540mA iq 31uA en_volts 0.65V out_ohms 5mohm line 0.0005 soft_start 100us; diode back OUT IN is 1e-12A rs 0.6ohm
+        // What it takes with EN low; with EN high the regulator takes the rest.
+        load self IN GND amps 1uA volts_min 1V
+        ldo reg IN OUT GND EN volts 3.3V dropout_ohms 0.85ohm limit 540mA iq 30uA en_volts 0.65V out_ohms 5mohm line 0.0005 soft_start 100us; diode back OUT IN is 1e-12A rs 0.6ohm
     }
     rating { amps 200mA; watts 0.42W; theta-ja 235.9C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2kV }
     source {

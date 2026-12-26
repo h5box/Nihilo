@@ -58,6 +58,12 @@ impl Check {
         diags.extend(crate::known::beforehand(d, &compiled.assemblies, &solids));
 
         let mut text = summary(d);
+        let feeders = nihilo_fab::feeders(d);
+        if let Some(c) = &feeders {
+            let (all, n) = (c.usd, d.limits.quantity);
+            let _ =
+                writeln!(text, "  feeders {all:.2} USD an order, {:.2} a device at {n} pieces: {}", all / f64::from(n.max(1)), c.basis.en);
+        }
         text.push_str(&solids::list(&solids));
         text.push_str(&solids::not_looked_at(&solids, &compiled.assemblies, &together));
         text.push_str(&gears);
@@ -74,6 +80,7 @@ impl Check {
             "parts": d.real_parts().count(),
             "nets": d.nets.len(),
             "parts_usd": d.parts_usd(d.limits.quantity),
+            "feeders_usd": feeders.map_or(0.0, |c| c.usd),
             "quantity": d.limits.quantity,
             "added": d.notes,
             "assumed": assumed::numbers(d),

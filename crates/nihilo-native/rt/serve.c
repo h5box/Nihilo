@@ -16,7 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define PROTOCOL 14
+#define PROTOCOL 15
 
 enum {
     START,
@@ -763,7 +763,14 @@ static bool get_acts(reader *r, nh_time origin, bool now) {
         for (int i = 0; i < 3; i++) {
             a.point[i] = get_f64(r);
         }
-        if (r->bad || a.deed > NH_PUSH || !nh_moves->has(a.link)) {
+        a.thing.angle = get_f64(r);
+        a.thing.side = get_i32(r);
+        a.thing.stiffness = get_f64(r);
+        a.thing.lever = get_f64(r);
+        if (a.deed == NH_PINCH && !(a.thing.stiffness > 0 && a.thing.lever > 0)) {
+            return refuse("a thing in the way gives way without a force");
+        }
+        if (r->bad || a.deed > NH_PINCH || !nh_moves->has(a.link)) {
             return refuse("something is done to a joint that there is not");
         }
         if (now && from) {
@@ -1089,7 +1096,8 @@ static bool move(reader *r) {
     return get_poses(r) && get_acts(r, nh_device_at(0)->now, true) && complete(r);
 }
 
-/* Moments, each with angle, speed and torque of every link. On demand all but the last are forgotten then. */
+/* Moments, each with angle, speed and torque of every link, and the force on what lies in its way. On demand all but
+ * the last are forgotten then. */
 static bool motion(reader *r) {
     bool forget = get_u8(r);
     if (!complete(r) || !nh_moves) {

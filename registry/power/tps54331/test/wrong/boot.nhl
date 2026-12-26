@@ -1,0 +1,81 @@
+// S003
+use passive
+use power/tps54331
+use bench
+use world/bench-supply
+use world/bench-load
+
+// BOOT bears 38 V against ground, but only 8 V above PH: a diode from the input gives it 13 V.
+device Wrong {
+    net MAIN 14V
+    net VOUT 3.3V
+    net SW
+    net BOOT
+    net FB
+    net UVLO
+    net SLOW
+    net COMP
+    net ZERO
+    net GND ground
+
+    u: Tps54331
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.PH -- SW
+    u.BOOT -- BOOT
+    u.VSENSE -- FB
+    u.EN -- UVLO
+    u.SS -- SLOW -- css: Cap(10nF) -- GND
+    u.COMP -- COMP
+    MAIN -- cin: Cap(10uF, volts: 50V) -- GND
+    VOUT -- c1: Cap(22uF, volts: 25V) -- GND
+
+    harness {
+        d: BenchSchottky
+        d.A -- GND
+        d.K -- SW
+        up: BenchSchottky
+        up.A -- MAIN
+        up.K -- BOOT
+        coil: BenchCoil(6.8uH, ohms: 20mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        upper: BenchOhms(10.2k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(3.24k)
+        lower.A -- FB
+        lower.B -- GND
+        r1: BenchOhms(332k)
+        r1.A -- MAIN
+        r1.B -- UVLO
+        r2: BenchOhms(68.1k)
+        r2.A -- UVLO
+        r2.B -- GND
+        rz: BenchOhms(29.4k)
+        rz.A -- COMP
+        rz.B -- ZERO
+        cz: BenchFarads(1nF)
+        cz.A -- ZERO
+        cz.B -- GND
+        cp: BenchFarads(47pF)
+        cp.A -- COMP
+        cp.B -- GND
+        more: BenchFarads(70uF)
+        more.A -- VOUT
+        more.B -- GND
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}
+
+scenario on for 4ms {
+    set main.volts 14V
+}

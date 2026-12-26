@@ -8,7 +8,7 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 
 1. An RP2040 has answered since 26 December, from its RAM: cycles of the Cortex-M0+, the core of our STM32G031 too, its blocks, its drivers and what it draws
    ([docs/TRUTH.md](../docs/TRUTH.md)). Ours has to take over what it said: the cycles at the ports and buses, the converter, SPI at its fastest, the current.
-   Not asked yet: a program in its flash, I2C and anything else with something at the pins, the watchdog, whose count stood still, and the second core.
+   Its watchdog bites when our driver says so. Not asked yet: a program in its flash, I2C and anything else with something at the pins, and the second core.
 2. An STM32G431 answers it. All joints run on it, and no STM32 has run a line of ours. [docs/TRUTH.md: the ESP32-C3 showed a driver that lost data]
 3. Without buying anything: published recordings of an STS3215 for 12 V, turned into the table that `nihilo fit` reads; and the nine SO-101 arms again, since the
    friction of our servo was changed after the first time. [docs/TRUTH.md, "What others measured"; OLD/facts/measured.md, 1.8 and 2]
@@ -36,12 +36,11 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 
 ## 3. From an arm to something that walks
 
-1. **Something that walks here.** A machine may stand on the ground now: `loose`, `ground`, `pad` in [docs/LANGUAGE.md](../docs/LANGUAGE.md). Nothing with legs has
-   walked in `sim` yet with its motors and its board: the bodies of `examples/walker` live in MuJoCo, and only board and servos here, at 0.3 times real time. The
-   first small step is a car: two wheels, a gyroscope, a table with an edge. [examples/walker/README.md; OLD/reviews/blind/README.md, 109]
-   After a board that lets a robot of 40 cm walk come a servo of 20 g instead of one of 55 g, sensors of distance and a camera's socket, a gait that was
-   learned from outside and feels what the sensors feel. Its shells come from outside: [duck/README.md](duck/README.md), goal 4 of this week.
-2. **Speed.** A second of the arm takes some 100 s of one core, so nobody has played ten minutes of work, in which motors get warm. Units take steps
+1. **More that walks here.** `examples/duck` walks since 26 December with bodies, ground, servos, board and firmware in one simulation, in its shells and by what its own
+   sensor feels: eight seconds ahead. A second of it takes half a minute and more, so turns, a minute, a push and a floor that is not level are still to be played. When its button
+   lets go while it stands, its knees fall against their ends. After it come a servo of 20 g instead of one of 55 g, sensors of distance and a camera's socket, and a gait that was
+   learned with these legs. [examples/duck/README.md]
+2. **Speed.** A second of the arm takes some 130 s of one core, so nobody has played ten minutes of work, in which motors get warm. Units take steps
    of their own length, also behind the switch of a stop, and no single cluster is half of the work any more. `nihilo fit` finds a joint without circuit and firmware
    (`nh_reduced`), and no machine can be played with such joints yet. [`nihilo -C examples/arm6 sim move`; docs/ARCHITECTURE.md, `reduced`]
 3. **More joints.** `joint-group` takes eight, and one bus reaches eight 700 times a second at 80 % load. A humanoid needs several buses that keep one time.
@@ -62,10 +61,8 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 ## 5. Boards, chips, parts
 
 1. Firmware of others that stops at its start, by the names of the registers. [docs/LIMITS.md, "Firmware and chips"]
-2. Limits above 1 V that count from another pin than ground stand in the packages now (`over-supply`), but S003 does not judge them: 13 V at a BOOT
-   that bears 8 V is green. The runtime measures them. [docs/LIMITS.md, "Power"; crates/nihilo-native/src/judge.rs, `overloads`]
-3. moteus c1, a motor controller of others, as a measure for the placer: complete with our places after 981 s, with one seed. [OLD/repro/moteus-c1/README.md]
-4. A new exam: fresh devices with one mistake each, by somebody who has not read the rules. The three old ones say little now, for most of what they let through is
-   repaired. [OLD/exam.md]
-5. Of the rows in OLD/reviews/blind/README.md that are not struck out 109, see above, and 183 are open: a diode with a small `n` and without `tc_v` in a package
+2. moteus c1, a motor controller of others, as a measure for the placer: complete with our places after 981 s, with one seed. [OLD/repro/moteus-c1/README.md]
+3. A new exam: fresh devices with one mistake each, by somebody who has not read the rules. The three old ones say little now, for most of what they let through is
+   repaired. One is being written since 26 December. [OLD/exam.md]
+4. Of the rows in OLD/reviews/blind/README.md that are not struck out 109, see above, and 183 are open: a diode with a small `n` and without `tc_v` in a package
    of one's own blocks nothing when it is warm. 108, 151 and 178 nobody has looked at again.

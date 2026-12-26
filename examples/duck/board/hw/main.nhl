@@ -917,7 +917,7 @@ scenario button for 21.3s {
     expect senses "PUT YOUR FILES IN ORDER" from 9.6s to 9.9s
     expect volts V5 4.75V..5.25V from 100ms to 19.7s
     expect volts V5 ..0.6V from 20.8s
-    expect current main ..40uA from 21s
+    expect current main ..75uA from 21s
 }
 
 // Two hours of walking within seconds: it says so in time, tells the computer, waits ten seconds and is off before the pack opens
@@ -940,9 +940,9 @@ scenario charger_and_cupboard for 3.7s {
     at 0s set charger.connected 0
     at 0s set senses.pace 5
     at 0s set pack.charge 0.3
-    // The resistors and the converter alone. The simulation leaves out what leaks through breakers and diodes that are switched off, some 45 uA more
-    // by the usual numbers of their makers: 75 uA in all, 164 mAh of 2600 in three months.
-    expect current main ..40uA from 600ms to 1s
+    // The resistors, the converter, and what breakers and diodes take that are switched off. By the usual numbers of their makers it is 75 uA in all,
+    // 164 mAh of 2600 in three months.
+    expect current main ..75uA from 600ms to 1s
     expect volts V5 ..0.1V to 2.7s
     at 1s set charger.connected 1
     expect current main 1.6A..2.3A from 1.5s to 2s

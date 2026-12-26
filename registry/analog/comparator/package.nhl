@@ -38,7 +38,7 @@ part Lm393 {
     pin 8 VCC power-in draws 2.5mA operating 2V..36V absolute ..36V  // draws: p3, VCC 30V, both comparators, no load, over temperature
     need decoupling VCC 100nF within 5mm
     rating { theta-ja 175C/W; junction ..150C; ambient 0C..70C; esd-hbm 1.5kV }
-    stimulus offset 0V -9mV..9mV "error at the inputs"
+    stimulus offset 0V -9mV..9mV "error at the inputs; above 0 it is as if the + input were higher"
     behavior "comparator.c" { symbol comparator_model; supply VCC on 1.9V off 1.7V }
     source {
         maker "onsemi"; mpn "LM393DR2G"; lcsc "C7955"; cpl 270deg
@@ -78,7 +78,7 @@ part Lm339 {
     pin 14 OUT3 open-drain cell out
     need decoupling VCC 100nF within 5mm
     rating { theta-ja 125C/W; junction ..150C; ambient 0C..70C; esd-hbm 250V }
-    stimulus offset 0V -9mV..9mV "error at the inputs"
+    stimulus offset 0V -9mV..9mV "error at the inputs; above 0 it is as if the + input were higher"
     behavior "comparator.c" { symbol comparator_model; supply VCC on 2.8V off 2.6V }
     source {
         maker "onsemi"; mpn "LM339DR2G"; lcsc "C63821"; cpl 270deg
@@ -110,7 +110,7 @@ part Lmv331 {
     pin 5 VCC power-in draws 150uA operating 2.7V..5.5V absolute ..5.5V  // draws: p6, VCC 5V, -40C..125C
     need decoupling VCC 100nF within 5mm
     rating { theta-ja 224C/W; junction ..150C; ambient -40C..125C; esd-hbm 2kV }
-    stimulus offset 0V -9mV..9mV "error at the inputs"
+    stimulus offset 0V -9mV..9mV "error at the inputs; above 0 it is as if the + input were higher"
     behavior "comparator.c" { symbol comparator_model; supply VCC on 2.5V off 2.3V }
     source {
         maker "Texas Instruments"; mpn "LMV331IDBVR"; lcsc "C34731"; cpl 180deg

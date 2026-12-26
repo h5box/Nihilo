@@ -4,7 +4,8 @@
  * a step the shaft of each motor belongs to the circuit, with an inertia and a torque that stand for all
  * that hangs on it (nh_bodies_lend); shaft.c moves it on in closed form while parts change their torques.
  * At the end the bodies take the step with the mean of what the parts did, and arrive at the same
- * speed. A step ends early when something begins or ends to act from outside.
+ * speed. A step ends early when something begins or ends to act from outside, and steps are shorter while a joint
+ * presses on something.
  *
  * Only in images of machines. */
 #include "body.h"
@@ -51,7 +52,7 @@ static bool loose(void) {
 }
 
 static size_t one_moment(void) {
-    return sizeof(nh_time) + 3 * sizeof(double) * (size_t)nh_moving.links + (loose() ? 7 * sizeof(double) : 0);
+    return sizeof(nh_time) + 4 * sizeof(double) * (size_t)nh_moving.links + (loose() ? 7 * sizeof(double) : 0);
 }
 
 static void look_less(nh_device *d, nh_tape *t, size_t moment) {
@@ -79,7 +80,7 @@ static void record(nh_device *d) {
     nh_add(t, &d->now, sizeof d->now);
     for (int i = 0; i < nh_moving.links; i++) {
         const nh_link_state *s = &b->link[i];
-        double seen[3] = {s->angle, s->speed, s->passed};
+        double seen[4] = {s->angle, s->speed, s->passed, s->pinched};
         nh_add(t, seen, sizeof seen);
     }
     if (loose()) {
@@ -113,7 +114,7 @@ static void begin_step(nh_device *d) {
     int count = (int)(t->length / sizeof(nh_act));
     const nh_act *acts = (const nh_act *)(const void *)t->bytes;
     nh_acts_tell(acts, count, d->now, b);
-    nh_time next = d->now + STEP;
+    nh_time next = d->now + (nh_time)(nh_bodies_fine(&nh_moving, b, (double)STEP / NH_S) * NH_S);
     for (int i = 0; i < count; i++) {
         next = sooner_than(acts[i].from, d->now, sooner_than(acts[i].until, d->now, next));
     }
@@ -155,12 +156,14 @@ static void start(nh_device *d) {
 
 static void begin(nh_device *d) {
     static const double nothing[3];
+    static const nh_thing none;
     end_step(d);
     /* What the scenario before did ends with it. */
     for (int i = 0; i < nh_moving.links; i++) {
         nh_bodies_block(bodies_of(d), i, 0);
         nh_bodies_twist(bodies_of(d), i, 0);
         nh_bodies_push(bodies_of(d), i, nothing, nothing, nothing);
+        nh_bodies_pinch(bodies_of(d), i, &none);
     }
     nh_tape_at(d, NH_MOTION)->length = 0;
     body_of(d)->every = body_of(d)->next_look = 0;
@@ -185,7 +188,7 @@ static bool has(int link) {
     return link >= 0 && link < nh_moving.links;
 }
 
-/* Of a joint that is held and let go only the later counts, so there are three for each link at most. */
+/* Of a joint that is held and let go only the later counts, so there are four for each link at most. */
 static nh_deed about(nh_deed deed) {
     return deed == NH_LET_GO ? NH_HOLD : deed;
 }

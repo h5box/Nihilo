@@ -61,9 +61,9 @@ part Bno055 {
     stimulus temperature 25C -40C..85C "of the chip"
     stimulus calibrated 3 0..3 "how far its calibration has come: 3 after the board was moved as section 3.11 asks for"
     // What one piece differs from another in, until it is calibrated.
-    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 150 mg of the datasheet"
-    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 3 degrees/s of the datasheet"
-    stimulus field_bias 0 -1..1 bench -1..1 "error without a field, as a share of the 40 uT of the datasheet"
+    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the 150 mg of the datasheet too much"
+    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the 3 degrees/s of the datasheet too much"
+    stimulus field_bias 0 -1..1 bench -1..1 "error without a field; 1: every axis reads the 40 uT of the datasheet too much"
     stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
     // One of its headers is that of the other sensors of motion.
     behavior "imu/six-axis/bno055.c" { symbol bno055_model; supply VDDIO on 1.45V off 0.99V }
@@ -74,7 +74,7 @@ part Bno055 {
         lifecycle not-recommended // Bosch Sensortec's product page, 25 December 2026.
         cpl 0deg
         price 10.1299USD; price 8.8014USD from 10; price 7.9925USD from 30; price 7.3151USD from 100
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/168022cdd27346f29872a9a55e17f649.pdf"
+        as-of "2026-12-24"; datasheet "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf"
     }
     // Page 102 has the leads, no lands: these are as wide and go on for 0.1 mm to the edge of the case.
     footprint "LGA-28 5.2x3.8" {

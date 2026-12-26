@@ -43,8 +43,9 @@ static int step_size(nh_part *p) {
     return nh_level(p, PIN_MS2) ? (nh_level(p, PIN_MS1) ? 4 : 8) : (nh_level(p, PIN_MS1) ? 16 : 32);
 }
 static void rails(nh_part *p, bool on) {
-    nh_load(p, PIN_VDD, on ? 8e-3 : 5e-3);
-    nh_load(p, PIN_VBB1, on ? 4e-3 : 0);
+    /* Page 4: asleep 10 uA at most from each. */
+    nh_load(p, PIN_VDD, on ? 8e-3 : 10e-6);
+    nh_load(p, PIN_VBB1, on ? 4e-3 : 10e-6);
     nh_tune(p, ELEM_VREG_VOLTS, on ? 7 : 0);
 }
 #include "step_dir.c"

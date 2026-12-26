@@ -123,8 +123,9 @@ bool nh_circuit_half_now(const nh_circuit *c, nh_time t, int high, nh_half_now *
 
 typedef struct nh_net_stats {
     double min, max, volt_seconds, last;
-    double settled_at; /* seconds since time 0, whenever the last reset was; NAN:
-                          never */
+    double held_min, held_max; /* only what lasted for 10 ns */
+    double settled_at;         /* seconds since time 0, whenever the last reset was; NAN:
+                                  never */
     double settled_min, settled_max;
     double lowest_high, highest_low; /* NAN: no such level seen */
     double rise, fall;               /* slowest 30-70 %, seconds; 0: none */
@@ -156,6 +157,8 @@ typedef struct nh_part_stats {
      * same, when that began, in ps, the volts from source to gate and to drain at its end, and whether it did. */
     double loose_seconds, loose_from, loose_volts, loose_across, loose_on;
     double gate_volts; /* between gate and source, either way, where the part has a limit for it */
+    /* Of a part of several transistors, diodes or contacts: the most that one beside the first had. */
+    double beside_coulombs, beside_amps, beside_volts;
 } nh_part_stats;
 
 typedef struct nh_supply_stats {
@@ -170,7 +173,7 @@ void nh_circuit_stats(const nh_circuit *c, nh_time t, nh_net_stats *nets, nh_pin
 
 /* Extremes of one net between two moments, for expectations. Slots are numbered
  * by the scheduler, below NH_WINDOWS. */
-#define NH_WINDOWS 64
+#define NH_WINDOWS 128
 void nh_circuit_open(nh_circuit *c, nh_time t, int slot, int net);
 void nh_circuit_close(nh_circuit *c, nh_time t, int slot, double *min, double *max);
 /* Running totals since the start: charge through a part up to t, transitions of a

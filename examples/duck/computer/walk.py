@@ -2,14 +2,18 @@
 """The duck walks in Nihilo alone: servos, bus, bodies and floor are simulated, and on the other end of the serial cable runs the
 program that the computer of the duck runs, plan/duck/walk/program.py.
 
-    walk.py PROJECT [--port board/pc] [--ahead 0.1] [--turn 0] [--seconds 8] [--set NAME=VALUE ..] [--way way.csv] [--nihilo PROGRAM]
+    walk.py [PROJECT] [--ahead 0.1] [--turn 0] [--seconds 8] [--truth] [--worst] [--set NAME=VALUE ..] [--at MS:NAME=VALUE ..]
+            [--plain PORT] [--way way.csv] [--nihilo PROGRAM]
 
-PROJECT: a machine that is `loose`, whose joints have the names of the program and a servo each, numbered as it numbers them. Its joints
-are held until every servo has been told how to move. A second later the network begins, another one later it is asked to go. The program is told
-the truth about how the trunk stands and turns, as `on_board.py` does without `--told`. `--way`: a table for `nihilo motion --play`.
+PROJECT: examples/duck if omitted. It is held until the board has measured its sensor, which takes three seconds of rest, and every servo
+has been told how to move. A second later the network begins, another one later it is asked to go. The sensor of the main board feels what
+the trunk does at its place, and the program knows how the duck stands and turns only from what the board tells the computer; with `--truth`
+it knows the truth. `--worst`: the sensor has the largest errors that its maker allows. `--set`: from the beginning, `--at`: MS after that.
+`--way`: a table for `nihilo motion --play`.
+`--plain PORT`: a machine without the board, its servos on the serial cable PORT; the program knows the truth.
 Needs numpy and gymnasium.
 """
-import argparse, json, math, sys
+import argparse, json, math, re, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -19,8 +23,16 @@ from nihilo_gym import Simulation  # noqa: E402
 from program import NAMES, Network, Program  # noqa: E402
 
 LOOK = 5  # ms between two looks at the trunk, from which its rate of turn is reckoned
+FEELS = 2  # ms between two moments at which the sensor is told; its board asks every 4 ms
+SENSOR = np.array([36.6, -10.5, -19]) * 1e-3  # m, where `place imu` of the board has it in the axes of the trunk
+AXES = np.array([[0, -1, 0], [0, 0, -1], [1, 0, 0]])  # its x looks to the right of the duck, its y down, its z ahead
+ON = {"board/charger.connected": 0, "board/zero.program": 0, "board/senses.pace": 100, "board/senses.tell": 1}
+PRESSES = [(50, "board/button.pressed", 1), (150, "board/button.pressed", 0)]  # ms: somebody switches it on
+HEARD = re.compile(rb"up=(-?\d+),(-?\d+),(-?\d+) turn=(-?[\d.]+),(-?[\d.]+),(-?[\d.]+) battery=([\d.]+) state=(\d+) n=\d+\r\n")
 PICTURE = 20  # ms between two lines of the table
 FALLEN = 60  # degrees
+READY = 8000  # ms in which the board has to say that it has measured its sensor
+MEASURED, BAD = b"the sensor is measured\r\n", b"THE SENSOR IS BAD\r\n"
 
 
 def matrix(w, x, y, z):
@@ -31,10 +43,19 @@ def matrix(w, x, y, z):
     ])  # fmt: skip
 
 
+def axis(by):
+    """The way of a small turn, rad about x, y and z."""
+    return np.array([by[2, 1] - by[1, 2], by[0, 2] - by[2, 0], by[1, 0] - by[0, 1]]) / 2
+
+
 class Duck:
-    def __init__(self, simulation, port, stimuli):
+    def __init__(self, simulation, port, stimuli, later, board, truth):
         self.simulation, self.port, self.heard, self.waiting = simulation, port, bytearray(), bytearray()
+        self.later, self.board, self.truth = sorted(later), board, truth
+        self.said, self.told, self.off, self.lowest, self.log = b"", None, 0.0, math.inf, []
         self.rows, self.before, self.turn, self.round = [], np.eye(3), np.eye(3), 0.0
+        self.places, self.felt = [], np.eye(3)
+        self.measured = self.bad = False
         self.now = simulation.step(1e-3, set=stimuli)
         self.ms = 1
         self.hold(True)
@@ -51,26 +72,59 @@ class Duck:
         self.heard.clear()
         return said
 
+    def sense(self):
+        """What the sensor feels: force against gravity from three places FEELS ms apart, and its turn between two."""
+        turn = matrix(*self.now["base"]["turn"])
+        self.places = [*self.places[-2:], np.array(self.now["base"]["at"]) + turn @ SENSOR]
+        by, self.felt = self.felt.T @ turn, turn
+        if len(self.places) < 3:
+            return {}
+        a, b, c = self.places
+        force = AXES @ turn.T @ ((c - 2 * b + a) / (FEELS * 1e-3) ** 2 / 9.81 + [0, 0, 1])
+        rate = AXES @ np.degrees(axis(by) / (FEELS * 1e-3))
+        names = [f"board/imu.{k}_{x}" for k in ("accel", "gyro") for x in "xyz"]
+        return dict(zip(names, (round(float(v), 6) for v in (*force.clip(-50, 50), *rate.clip(-5000, 5000)))))
+
+    def hears(self, said):
+        """The answers of the board to the computer: which way is up and how fast it turns, in the axes of the duck."""
+        self.said += said
+        self.measured |= MEASURED in self.said
+        self.bad |= BAD in self.said
+        lines = list(HEARD.finditer(self.said))
+        if lines:
+            self.said = self.said[lines[-1].end():]
+            v = [float(x) for x in lines[-1].groups()]
+            self.told = np.radians(v[3:6]), np.array(v[:3]) / 16384
+            self.lowest = min(self.lowest, v[6])
+
     def go(self, ms):
         while ms > 0:
-            n = min(ms, LOOK - self.ms % LOOK)
-            self.now = self.simulation.step(n * 1e-3, send={self.port: bytes(self.waiting)} if self.waiting else None)
+            n = min(ms, LOOK - self.ms % LOOK, FEELS - self.ms % FEELS)
+            sets = self.sense() if self.board and self.ms % FEELS == 0 else {}
+            while self.later and self.later[0][0] <= self.ms:
+                _, name, value = self.later.pop(0)
+                sets[name] = value
+            self.now = self.simulation.step(n * 1e-3, send={self.port: bytes(self.waiting)} if self.waiting else None, set=sets)
             self.waiting.clear()
             self.heard.extend(self.now["heard"].get(self.port, b""))
+            self.hears(self.now["heard"].get("board/senses", b""))
+            self.log.extend(self.now["log"])
             self.ms, ms = self.ms + n, ms - n
             base = self.now["base"]
             if self.ms % LOOK == 0:
                 self.before, self.turn = self.turn, matrix(*base["turn"])
                 by = self.before.T @ self.turn
                 self.round += math.degrees(math.atan2(by[1, 0], by[0, 0]))
+                if self.told:
+                    self.off = max(self.off, math.degrees(math.acos(max(-1.0, min(1.0, float(self.told[1] @ self.turn[2]))))))
             if self.ms % PICTURE == 0:
                 angles = [self.now["joints"][name]["angle"] for name in NAMES]
                 self.rows.append([self.ms * 1e-3, *angles, *base["at"], *base["turn"]])
 
     def feel(self):
-        by = self.before.T @ self.turn
-        turns = np.array([by[2, 1] - by[1, 2], by[0, 2] - by[2, 0], by[1, 0] - by[0, 1]]) / 2 / (LOOK * 1e-3)
-        return turns, self.turn[2].copy()
+        if not self.truth:
+            return self.told
+        return axis(self.before.T @ self.turn) / (LOOK * 1e-3), self.turn[2].copy()
 
     def lean(self):
         return math.degrees(math.acos(max(-1.0, min(1.0, self.turn[2, 2]))))
@@ -82,14 +136,21 @@ class Duck:
 
 def walk(a):
     simulation = Simulation(a.project, a.nihilo)
-    duck = Duck(simulation, a.port, {k: float(v) for k, v in (s.split("=") for s in a.set)})
+    board = a.plain is None
+    pair = lambda s: (s.split("=")[0], float(s.split("=")[1]))  # noqa: E731
+    stimuli = {**(ON if board else {}), **({"board/imu.accel_bias": 1, "board/imu.gyro_bias": 1} if a.worst else {}), **dict(map(pair, a.set))}
+    later = [(int(s.split(":", 1)[0]), *pair(s.split(":", 1)[1])) for s in a.at] + (PRESSES if board else [])
+    duck = Duck(simulation, a.plain or "board/zero", stimuli, later, board, a.truth or not board)
     program = Program(duck, duck.feel, Network(ROOT / "plan/duck/walk/BEST_WALK_ONNX.onnx"))
     sleeps = program.run()
-    duck.go(a.ready)
+    while board and not duck.measured:
+        if duck.bad or duck.ms > READY:
+            sys.exit("the board says that its sensor is broken" if duck.bad else "the board has not measured its sensor within 8 s")
+        duck.go(LOOK)
     while not program.asked:
         duck.go(next(sleeps))
     duck.hold(False)
-    free, most, begun, missing = duck.ms, 0.0, None, program.missing
+    free, most, begun, missing, duck.off = duck.ms, 0.0, None, program.missing, 0.0
     while duck.lean() < FALLEN and (begun is None or duck.ms - begun < a.seconds * 1000):
         duck.go(next(sleeps))
         most = max(most, duck.lean())
@@ -108,6 +169,7 @@ def walk(a):
         "turned_deg": round(duck.round, 1), "fell_after_s": duck.ms * 1e-3 if fell else None,
         "most_tilt_deg": round(most, 1), "servos_that_did_not_say_hello": program.silent,
         "answers_missing": program.missing - missing, "answers_asked": program.asked,
+        **({"up_told_wrong_by_deg": round(duck.off, 1), "battery_lowest_volts": round(duck.lowest, 1)} if board else {}), "log": duck.log[-12:],
     }))  # fmt: skip
     simulation.close()
     return fell
@@ -115,13 +177,15 @@ def walk(a):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("project")
-    p.add_argument("--port", default="board/pc")
+    p.add_argument("project", nargs="?", default=ROOT / "examples/duck")
+    p.add_argument("--plain")
+    p.add_argument("--truth", action="store_true")
+    p.add_argument("--worst", action="store_true")
     p.add_argument("--ahead", type=float, default=0.1)
     p.add_argument("--turn", type=float, default=0.0)
     p.add_argument("--seconds", type=float, default=8.0)
-    p.add_argument("--ready", type=int, default=0, help="ms until the board lets the program through")
     p.add_argument("--set", nargs="*", action="extend", default=[])
+    p.add_argument("--at", nargs="*", action="extend", default=[])
     p.add_argument("--way")
     p.add_argument("--nihilo", default="nihilo")
     sys.exit(walk(p.parse_args()))
