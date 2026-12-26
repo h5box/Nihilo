@@ -1,0 +1,9 @@
+- International Rectifier datasheet PD60269 (no revision printed, dated 11/27/2006); p.14 lists IRS2003STRPbF (tape & reel, qty not given) and IRS2003SPbF for 8-Lead SOIC.
+- Pin 3 is active-low (LIN with overbar); LO is out of phase with LIN while HO is in phase with HIN.
+- Functional block diagram (p.4) has a typo labeling HIN as "IHN"; it shows an internal pull-down resistor on HIN and a pull-up resistor on LIN to VCC.
+- Product Summary (p.1) lists IO+/- as 130 mA/270 mA (the min values), while Static Electrical Characteristics (p.3) give IO+ 130 min / 290 typ mA and IO- 270 min / 600 typ mA.
+- Absolute maximum ratings on p.2 are relative to COM: VS is VB-25..VB+0.3 V, HO is VS-0.3..VB+0.3 V, LO is -0.3..VCC+0.3 V, and HIN/LIN are -0.3..VCC+0.3 V.
+- Recommended VS min is Note 1: logic operational -5 V to +200 V, logic state held -5 V to -VBS; VB is VS+10..VS+20 V, HO is VS..VB, LO and HIN/LIN are 0..VCC.
+- Only VCC UVLO is specified on p.3 (no VBS UVLO values); offset leakage current ILK is 50 uA max at VB=VS=200 V.
+- Dynamic specs (p.3) are at VBIAS = 15 V, CL = 1000 pF, TA = 25 C; p.14 notes SOIC-8 is MSL2 qualified. No ESD HBM rating is printed.
+- SOIC-8 footprint on p.12 gives pitch 1.27 mm, outer span 6.46 mm, pad length 1.78 mm, and pad width 0.72 mm.
