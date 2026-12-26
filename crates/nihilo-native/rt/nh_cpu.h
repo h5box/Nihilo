@@ -308,6 +308,9 @@ void nh_core_maps(nh_part *p, const uint16_t *pages, uint32_t count);
  * program runs, as in _event, nh_now() moves along: only the few cycles of an exception
  * may pass there. */
 void nh_core_resume(nh_part *p, nh_time delay);
+/* The program has asked for a sleep in _event, and the core goes on at once because what ends it had come before: a
+ * rest all the same for whoever wants to know how long the program stays away from one. */
+void nh_core_passes(nh_part *p);
 
 /* Firmware waits by reading a register again and again. A model that says, within
  * _read, what comes of asking for the same once more, saves these calls: the core

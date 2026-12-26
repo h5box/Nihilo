@@ -31,6 +31,17 @@ typedef enum { NH_CLOSE, NH_STORY, NH_CIRCUIT, NH_SPIN, NH_TALK, NH_WAKE, NH_BOD
 
 enum { NH_BITES_TOLD = 4 };
 
+/* How long a core has gone without a rest, by classes of which each reaches to twice the length of the one before:
+ * up to 2 us, .. up to 17 s, and longer. */
+enum { NH_STRETCHES = 25, NH_STRETCH_BITS = 20 };
+typedef struct nh_restless {
+    nh_time from; /* when the longest of all began, which `most` of its class tells */
+    struct {
+        nh_time most;
+        uint64_t count;
+    } of[NH_STRETCHES];
+} nh_restless;
+
 /* A processor core. `awake`: it has something to execute and executes it. */
 typedef struct nh_core {
     bool awake, held, stack_told;
@@ -42,6 +53,9 @@ typedef struct nh_core {
     nh_time bitten[NH_BITES_TOLD]; /* when, the first ones and the last */
     nh_time reach;                 /* it has come so far */
     nh_time awake_since, awake_for;
+    bool rested;          /* it has slept since its start: what comes before that is the start-up */
+    nh_time since_rest;   /* awake from then on, or asked for a rest then */
+    nh_restless restless; /* in this scenario */
     uint64_t instructions;
 } nh_core;
 
@@ -614,6 +628,13 @@ static inline nh_time nh_time_of(const nh_device *d) {
     return d->running ? nh_core_now(nh_cpu_at(d, d->core)) : d->now;
 }
 nh_time nh_core_busy(const nh_device *d, int core);
+/* The longest time without a rest, what goes on now counted in, and from when; how many there were of more than half
+ * that length, itself among them, and the longest of the others. */
+typedef struct nh_stretch {
+    nh_time longest, from, other;
+    uint64_t times;
+} nh_stretch;
+nh_stretch nh_core_stretch(const nh_device *d, int core);
 void nh_core_reset_stats(nh_device *d);
 
 /* ------------------------------------------------------------------- bus.c */

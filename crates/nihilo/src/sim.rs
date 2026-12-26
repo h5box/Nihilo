@@ -295,7 +295,7 @@ impl Sim {
         }
         for f in &n.firmware {
             let whose = if n.firmware.len() > 1 { format!("{}: ", d.parts[f.chip].path) } else { String::new() };
-            let _ = writeln!(
+            let _ = write!(
                 out,
                 "  firmware  {whose}{} of {} bytes flash, {} of {} bytes RAM ({} of them stack), core busy {:.1} % of the time",
                 f.flash_bytes,
@@ -305,6 +305,17 @@ impl Sim {
                 f.stack_bytes,
                 100.0 * f.busy
             );
+            let r = f.restless;
+            if r.longest > 0.0 {
+                let time = |t: f64| format_si(t, Unit::Second);
+                let _ = write!(out, ", at most {} without a rest, from {} on", time(r.longest), time(r.at));
+                let _ = match (r.times, r.other > 0.0) {
+                    (_, false) => Ok(()),
+                    (1, true) => write!(out, ", else {}", time(r.other)),
+                    (n, true) => write!(out, ", {n} times about so long, else {}", time(r.other)),
+                };
+            }
+            out.push('\n');
         }
         for (part, text) in &n.consoles {
             let _ = writeln!(out, "  {part} received");

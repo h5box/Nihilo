@@ -312,6 +312,11 @@ static void put_cores(nh_device *d) {
         put_u32(1);
         put_u32((uint32_t)nh_chips[core]);
         put_u64(nh_core_busy(d, core));
+        nh_stretch s = nh_core_stretch(d, core);
+        put_u64(s.longest);
+        put_u64(s.from);
+        put_u64(s.other);
+        put_u64(s.times);
         put_u64(k->instructions);
         put_u32(k->sp_min);
         put_u32(k->watched);

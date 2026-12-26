@@ -419,12 +419,30 @@ impl Frame {
 /// So many moments a report names at which a watchdog has reset a chip.
 pub const BITES_TOLD: usize = 4;
 
+/// How long a core has executed without a rest in between, once it has rested for the first time: a loop that is late
+/// for its own beat shows here, while the share of busy time hardly changes. An interrupt that wakes it for a moment
+/// counts by itself.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Restless {
+    /// Seconds, 0 if it has always rested or never.
+    pub longest: f64,
+    /// When that began.
+    pub at: f64,
+    /// How many were longer than half of that, itself among them; it is counted by classes, so that a few of up to a
+    /// quarter may be in it.
+    pub times: u64,
+    /// The longest of all others.
+    pub other: f64,
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct FirmwareUse {
     /// The controller it runs on.
     pub chip: PartId,
     /// Share of time the core was executing, 0..1.
     pub busy: f64,
+    #[serde(default)]
+    pub restless: Restless,
     pub instructions: u64,
     pub flash_bytes: u32,
     pub flash_total: u32,

@@ -703,6 +703,7 @@ static void fall_asleep(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint3
     if (rouses(k, c)) {
         c->sleeping = 0;
         c->event = how == IN_WFE ? 0 : c->event;
+        nh_core_passes(p);
         return;
     }
     cyccnt_set(p, c, c->cyccnt_runs ? (uint32_t)(nh_cortex_cycle(p, c) - c->cyccnt_base) : c->cyccnt_held);

@@ -317,6 +317,7 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
     other_rates(d, runs, &mut out);
     held_pairs(d, runs, &mut out);
     runs.iter().for_each(|r| bitten(d, r, &mut out));
+    restless(d, runs, &mut out);
     undebugged(d, runs, &mut out);
     worn(d, runs, &mut out);
     out
@@ -1195,6 +1196,43 @@ fn bitten(d: &Design, r: &SimReport, out: &mut Diags) {
     }
 }
 
+/// A program that comes to its rest much later than it is used to: whatever its loop looks after waits as long.
+fn restless(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    /// Shorter ones hurt only who promises something faster.
+    const LONG: f64 = 10e-3;
+    const MANY: f64 = 10.0;
+    for (chip, part) in d.parts.iter().enumerate() {
+        let hangs = |s: &str| {
+            let all = d.scenarios.iter().filter(|x| x.name == s).flat_map(|x| &x.steps);
+            all.into_iter().any(|x| matches!(x.action, Action::Hang { part } if part == chip))
+        };
+        let late = runs.iter().filter(|r| !hangs(&r.scenario)).flat_map(|r| {
+            let of = r.nodes.iter().flat_map(|n| &n.firmware).filter(|f| f.chip == chip);
+            of.map(move |f| (r, f.restless)).filter(|(_, l)| l.longest >= LONG && l.other > 0.0 && l.longest >= MANY * l.other)
+        });
+        let Some((r, l)) = late.max_by(|a, b| a.1.longest.total_cmp(&b.1.longest)) else { continue };
+        let time = |t: f64| format_si(t, Unit::Second);
+        let often = if l.times > 1 { format!(", {} times about so long", l.times) } else { String::new() };
+        out.push(
+            Diag::note(
+                "S046",
+                format!(
+                    "{} goes {} without a rest in `{}`, from {} on{often}, and else at most {}",
+                    part.path,
+                    time(l.longest),
+                    r.scenario,
+                    time(l.at),
+                    time(l.other)
+                ),
+            )
+            .at_opt(part.origin.as_ref())
+            .about(part.path.clone())
+            .help("whatever its loop looks after has waited as long; cut the work into pieces with `hal_idle()` between them, or let an interrupt do what cannot wait")
+            .data(serde_json::json!({ "scenario": r.scenario, "seconds": l.longest, "at": l.at, "times": l.times, "else": l.other })),
+        );
+    }
+}
+
 /// Gates that nothing holds while their transistor conducts, or for long while it has something to switch.
 fn loose(d: &Design, runs: &[SimReport], out: &mut Diags) {
     /// A driver that wakes up needs a few milliseconds. Whoever conducts meanwhile does harm at once.
@@ -1871,6 +1909,31 @@ mod tests {
         r.nodes[0].firmware[0].ram_bytes = 2052;
         pin(&d, &mut r, "env.SDA").doubtful = 3;
         assert_eq!(codes(&d, &[r]), ["S004 ", "S005 ", "S006 env.SDA"]);
+    }
+
+    #[test]
+    fn late_for_its_rest() {
+        let mut d = sample();
+        let mcu = d.part_by_path("mcu").unwrap();
+        let run = |name: &str, longest: f64, times: u64, other: f64| {
+            let mut r = quiet(&sample(), name, 1);
+            r.nodes[0].firmware =
+                vec![FirmwareUse { chip: mcu, restless: Restless { longest, at: 1.55, times, other }, ..FirmwareUse::default() }];
+            r
+        };
+        let found = findings(&d, &[run("boot", 20e-3, 1, 1e-3), run("turn", 0.445, 3, 4e-3)]);
+        assert_eq!(found.0.iter().map(|x| &*x.code).collect::<Vec<_>>(), ["S046"]);
+        assert_eq!(
+            found.0[0].message,
+            "mcu goes 445ms without a rest in `turn`, from 1.55s on, 3 times about so long, and else at most 4ms"
+        );
+        // What it always does, what is soon over, and what has nothing beside it
+        for (longest, other) in [(0.4, 0.05), (9e-3, 1e-4), (0.4, 0.0)] {
+            assert_eq!(codes(&d, &[run("boot", longest, 1, other)]), [""; 0]);
+        }
+        d.scenarios[0].steps.push(Step { at: 0.0, node: None, action: Action::Hang { part: mcu } });
+        let name = d.scenarios[0].name.clone();
+        assert_eq!(codes(&d, &[run(&name, 0.4, 1, 1e-3)]), [""; 0]);
     }
 
     /// A flag that only pulls down looks at nothing, so a slow supply behind its resistor is no doubt of its own.
