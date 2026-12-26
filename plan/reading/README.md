@@ -41,6 +41,27 @@ not search longer than twenty minutes.
 | `other-part` | what is found under this name is another part |
 | `no-number` | the maker does not know this number |
 
+## With helpers
+
+If you can send out helpers that work beside you in the same clone, take two and read three parts at once:
+
+    python3 plan/reading/facts.py next N facts/ 3
+
+names your next three parts and lays out their forms: one for each helper and one for you. When somebody is done, ask again: what the others
+are still at is "begun", the new one is free.
+
+- What a helper is told: the name of its part, and to read this page from "For each part" to "What stays closed", then forms.md, sections 1 to 9 and the section of the
+  family, and to keep to it; to write below `facts/<family>/<NAME>/` and nowhere else; no git; at the end to say whether the check finds a fault, or
+  which word belongs into `missing.csv`. Nothing else: not what you know or think of the part.
+- One part is read by one of you alone, from finding the document to the five numbers at the end. You do not correct a helper's number without the
+  document open before you.
+- `missing.csv`, commits and pushes are yours alone.
+- The pauses that a site wants are for all three together: whoever works beside two others waits three times as long.
+- The second look goes to one who has not read that part the first time.
+- Take a fresh helper after three parts at the latest. Who has many datasheets in mind mixes them up.
+
+Three at once is the way to be faster. To look less closely is not: a wrong number costs more than a part that comes later.
+
 ## Where the document comes from
 
 - From the maker's own site; if that refuses or is silent, from the page of a distributor that serves the maker's file (lcsc.com does for
