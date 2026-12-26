@@ -4,6 +4,10 @@
 version = "1.0.0"
 sha256 = "ffa407ad6526fdddf59de823bc767e3850fff515217433621875f6327dcbf117"
 
+[packages."capacitor/x7r-50v"]
+version = "1.0.0"
+sha256 = "82f054e0edd29b9110237a65bfea114f6d96931ee4807774ad7c696ac391a31f"
+
 [packages."comms/can"]
 version = "1.0.0"
 sha256 = "bfc9097a5242c2c00d42f1ff2d1a284eab9d2534a766ca747341f2eff4e30d53"
