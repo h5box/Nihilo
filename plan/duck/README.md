@@ -41,6 +41,14 @@ designed blind (goal 1). It walks on this board in the simulator, and `fab` writ
 
 Codes: the next free numbers, M016 for solids, J040 for machines. The words are the owners' to choose; the line above is an example.
 
+## What there is
+
+- [frame](frame): everything printed below the skin, with the place of each copy, the screws and the order of assembly. **Five servos in each leg, four in neck and head.**
+- [walk](walk): the trained network of the public project walks our duck, with the weight of each of the three skins, in MuJoCo with servos that obey at once: a minute
+  without a fall, ahead and turning on the spot. It asks for turn rates and the way up from the board's motion sensor, and for the angles of the servos, fifty times a second.
+- What follows for every skin: the foot stands on a tread of 100 x 30 mm that begins 64 mm behind the middle of the hips; with the feet as they were drawn first it falls
+  over backwards. The soles need no switches, so no wire goes further down than the ankle servo.
+
 ## What it is measured with
 
 [check.py](check.py) judges b and e by a grid of 2 mm, in five seconds, and is not our compiler's work: it is the referee. Two controls it has passed: with
