@@ -89,6 +89,12 @@ An option or a command that does not exist, or a value it does not take. With `-
 answer is an object like any other; `nihilo sim --help` lists what `sim` takes. The exit code
 is 2, not 1 as for a device with errors.
 
+### E005 - A file of another program cannot be taken over
+
+`nihilo import` reads symbols and footprints of KiCad 6 and newer and the `.model` lines of diodes and of bipolar
+transistors. The message says what the file has that a package cannot hold, such as a pad that is turned by 45 degrees or a
+`.subckt`. Change it there, or write that line of the package yourself: docs/PACKAGES.md.
+
 ### E010 - Nothing by that name
 
 There is no such package, or it is damaged. `nihilo add` without arguments lists all
@@ -2065,7 +2071,8 @@ where each of them reaches.
 Lines about half a millimetre apart look for that, and closer ones for small parts: a corner that is thinner may slip through. Ways are straight,
 or straight and then one turn about one line: `put Lid swung y -8deg over -30mm 0mm 25mm` for a lid whose foot goes under a lip. While it turns,
 it is looked at each time that its farthest corner has gone a millimetre, and may be deep in nothing; the message says how deep it was at most. A
-point of the line that lies above the seam also moves the foot back while the front is up.
+point of the line that lies above the seam also moves the foot back while the front is up. Of what is `tilted` in on any other way only the place
+where it ends is looked at.
 
 ### M010 - Screws do not fit
 

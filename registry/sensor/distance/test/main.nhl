@@ -1,0 +1,98 @@
+// Both sensors for distances, read by a small processor over USB.
+use mcu/ch32v003
+use sensor/distance
+use passive
+use connector/header
+use diode/esd5z5v0
+use power/usb-c-3v3
+use world/usb-host
+use world/terminal
+
+device Test {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    net ECHO
+    net HALF
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+
+    sound: HcSr04
+    sound.VCC -- VBUS
+    sound.GND -- GND
+    mcu.out(trig) -- sound.TRIG
+    // 5 V become 3.3 V.
+    sound.ECHO -- e1: Res(10k) -- ECHO
+    ECHO -- e2: Res(20k) -- GND
+    mcu.in(echo) -- ECHO
+
+    light: Gp2y0a21
+    light.VCC -- VBUS
+    light.GND -- GND
+    VBUS -- c: Cap(10uF, volts: 25V) -- GND
+    // It gives up to 3.7 V: half of that is measured.
+    light.VO -- l1: Res(10k) -- HALF
+    HALF -- l2: Res(10k) -- GND
+    mcu.adc(half) -- HALF
+
+    j: Header4
+    j.P1 -- GND
+    mcu.uart(serial).tx -- rtx: Res(1k) -- j.P2
+    j.P2 -- dtx: Esd5z5v0 -- GND
+    j.P4 -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- j.P2
+    }
+    board {
+        size 50mm x 35mm
+        place usb.j edge bottom
+        place j edge right
+        place dtx near j.P2 within 6mm
+    }
+    limits { quantity 100 }
+}
+
+// The document of the HC-SR04: microseconds by 58 are centimetres, which is air of 340 m/s, 14 C, and so the firmware counts.
+scenario half-a-metre for 700ms {
+    set sound.distance 0.5
+    set sound.temperature 14C
+    set light.distance 0.2
+    expect term "sound 50 cm" by 600ms
+    expect term "light 20 cm" by 600ms
+    expect volts light.VO 1.25V..1.35V from 200ms
+    expect term never "ERR"
+}
+// Page 3 of Sharp: 0.4 V at 80 cm and 1.9 V more at 10 cm.
+scenario ends-of-both for 1500ms {
+    set sound.temperature 14C
+    set sound.distance 0.02
+    set light.distance 0.8
+    at 700ms set sound.distance 4
+    at 700ms set light.distance 0.1
+    expect volts light.VO 0.38V..0.42V from 200ms to 700ms
+    expect volts light.VO 2.25V..2.35V from 900ms
+    expect term "sound 2 cm" by 600ms
+    expect term "light 80 cm" by 600ms
+    expect term "sound 400 cm" by 1400ms
+    expect term "light 10 cm" by 1400ms
+}
+scenario nothing-there for 700ms {
+    set sound.distance 6
+    set light.distance 1.5
+    expect term "sound none" by 600ms
+    expect term "light 0 cm" by 600ms
+    expect term never "ERR"
+}

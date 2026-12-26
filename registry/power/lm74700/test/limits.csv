@@ -2,9 +2,6 @@
 # EN row is for ANODE > 0 V; for ANODE <= 0 V it is ANODE to ANODE+65V.
 # The recommended range of ANODE is -60 V to 60 V; the characteristics (page 6) say operating input voltage 4 V to 60 V. theta-JA is that of DBV.
 # Limits that hang on another pin, or that the package has no word for:
-# Lm74700 absolute GATE: ANODE-0.3V to ANODE+15V, page 5
-# Lm74700 absolute VCAP: ANODE-0.3V to ANODE+15V, page 5
-# Lm74700 absolute CATHODE: ANODE-5V to ANODE+75V, page 5
 # Lm74700 operating EN: -60V to 60V, page 5
 # Lm74700 operating CATHODE:  to 60V, page 5
 part,what,pin,low,high,page
@@ -22,3 +19,6 @@ Lm74700,absolute,GATE,-65V,80V,5
 # relative to ANODE, not to GND
 Lm74700,absolute,VCAP,-65V,80V,5
 # relative to ANODE, not to GND
+Lm74700,over-supply,GATE,,15V,5
+Lm74700,over-supply,VCAP,,15V,5
+Lm74700,over-supply,CATHODE,,75V,5

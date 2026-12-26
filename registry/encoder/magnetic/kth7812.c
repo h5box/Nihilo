@@ -243,16 +243,14 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
         clock(p, state, high);
 }
 
-/* The bits of a transfer that comes as a message, one by one. When the first one came nobody says then: how
- * long after the select line that was is not looked at. */
+/* The bits of a transfer that comes as a message, one by one. As everywhere in the runtime the last edge of
+ * the clock comes with the end. */
 static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
     kth7812 *m = state;
     if (!m->selected)
         return 1;
     if (bits) {
-        /* In mode 3 the last edge is in the middle of the bit. */
-        nh_when w = nh_when_of(p, port);
-        m->rise_at = w.until - w.bit_ps / 2;
+        m->rise_at = nh_when_of(p, port).until;
         take(p, m, in);
     }
     return give(m);

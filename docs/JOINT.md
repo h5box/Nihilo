@@ -78,6 +78,8 @@ fault, too.
 seconds. It finds resistance, inductance, pole pairs, direction and angle of the encoder, and the
 error of a magnet that sits beside the axis. It also finds what each leg loses of its pulse: that is the dead
 time and what gate driver and transistors take to switch, which no setting of the timer tells.
+Relay contacts in two of the three wires count as resistance: with 0.1 ohm in each it finds 0.126 ohm, two thirds of `u + v w / (v + w)`,
+0.127. A phase is open (fault 12) when more than 0.4 of the current goes sideways: a wire that is off gives 0.58, a contact of 0.1 ohm 0.29.
 
 ## On the bus
 
@@ -227,9 +229,10 @@ would pass from 40 C to the 70 C at which the firmware begins to take the curren
 warm the spot below one transistor gets in that time nobody has calculated. For good the thermistor would come to 49 K above the room,
 so 20 A do not last. The motor turns 27 W into heat meanwhile, and its winding has a limit of its own.
 
-Of 252 attacks, sparks, wrong wires, a plug that bounces, supplies that sag and ripple, heat, a supply cut at any moment, 217 leave the joint as it was
-and after 32 it works again, some of them after its supply was off and on. None does damage, and 3, about the angle of the encoder, no scenario
-can judge. One is called harmless only because it is short: a supply with 2.4 V of ripple at 10 kHz drives some 3.9 A through each of the three
+Of 277 attacks, sparks, wrong wires, a plug that bounces, supplies that sag and ripple, heat, a supply cut at any moment, 240 leave the joint as it was
+and after 34 it works again, some of them after its supply was off and on. None does damage, and 3, about the angle of the encoder, no scenario
+can judge. A motor that somebody turns at 120 turns a second, 8 behind a gear of 15:1, sends 25 A through the closed contacts of the relays and up to
+76 A when they open; their datasheet allows 25 A, so nobody can promise that they still open afterwards. One is called harmless only because it is short: a supply with 2.4 V of ripple at 10 kHz drives some 3.9 A through each of the three
 capacitors at the supply, by hand from the voltage of a run, where they bear 2.6 A for good. The program does not know that they bear less there
 than at 100 kHz.
 
@@ -247,9 +250,11 @@ overshoots.
 
 `examples/joint24` sits behind the motor. What it asks of whoever builds it in:
 
-- a magnet of 6 mm x 2.5 mm, N35, magnetized across, on the axis of the motor, 0.5 to 2 mm above the encoder and within 0.5 mm of
-  its middle. The chip wants 35 to 70 mT, and by calculation this one gives 68 at 0.5 mm, 35 at 2 mm and 27 at 2.5 mm. When the chip
+- a magnet of 6 mm x 2.5 mm, N35, magnetized across, on the axis of the motor, 0.7 to 2 mm above the encoder and within 0.5 mm of
+  its middle. The chip wants 35 to 70 mT, and by calculation this one gives 68 at 0.5 mm, where the strongest and coldest exceeds 70, 35 at 2 mm and 27 at 2.5 mm. When the chip
   says that the field is too weak, the firmware refuses its angle (fault 5). A stronger grade is too strong close by;
+- spacers of 3 mm between the board and the plate of the motor, which is of aluminium: the parts on that side are up to 1.2 mm high. Cut
+  what comes through the board of plugs, relays and capacitors to 2 mm;
 - no washers under the four screws: one of 7 mm covers copper that carries up to 32 V, with nothing but solder mask between;
 - a fuse of 15 A in the cable of the supply: nothing on the board switches off a supply that feeds a broken transistor. It does not see
   what the capacitors of the other joints send into a short, more than 200 A out of each;
@@ -308,10 +313,21 @@ two phases goes through contacts for good.
 through a contact that stands at the bridge: none may while the relays are at rest, both have to once they have pulled in. A joint with a
 contact that sticks on either side, or with a coil that draws no current, says fault 15 and does not start; an open and closed
 stop makes it look again. `ENABLE` hangs on the current of the coils, not on their voltage: with a coil or a wire of it broken no gate moves.
+The line of the stop opens both transistors of the coils, the first through the gate that also asks the firmware, the second by an inverter and a transistor of its own:
+one that has burnt through, or a gate that says yes to everything, leaves the other.
 And with one relay stuck at the bridge when the stop comes, one pair of wires is
 left: about half the brake, in pulses. `nihilo faults` therefore refuses the promise of the example for each relay whose contact at rest does not close.
 **One broken thing takes the whole brake away**: the lower end of the coils, `COIL_END`, joined with ground by a splash of solder or a wire. Then both
 relays stay pulled as long as the supply is there, and an arm that is stopped falls. The joint says fault 15 after it, and does not start with it.
+
+*Broken one by one*, as `nihilo faults` does it: each pin of a part open, joined with its neighbour, its supply or ground, each part shorted, burnt through or stuck, put in
+just before the stop of a joint that is turned; what makes no difference to the circuit is left out. The brake has to hold back within 40 ms.
+
+| parts | the brake is there | half of it | none |
+|---|---|---|---|
+| the two relays and their coils, both diodes there, the gates that remember a stop, the inverter of its line | 48 circuits | 9: a contact that is broken or stays open, a coil that breaks and burns the resistor beside it, `COIL_MIDDLE` to ground | `COIL_END` to ground |
+| the two transistors, their gates, what drives them, the transistor of the stop | 35 circuits | none | none |
+
 
 *A contact at rest that has become bad* shows in how the joint sinks. Each time it is let go the joint measures its speed three times
 within 0.3 s, reckons which speed that leads to, and compares: the torque that it carried just before, `kt` and the resistance of the

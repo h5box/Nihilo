@@ -321,6 +321,9 @@ static void rcc_reset(nh_part *p, chip *c, int n) {
  * not exist. */
 #define ADC_RESETS (BIT(9) | BIT(10))
 
+/* What has a clock but no reset */
+#define NO_RESETS (CCMDATARAMEN | BIT(18)) /* and BKPSRAM */
+
 /* The bits of the resets and enables that belong to a block */
 static uint32_t bus_bits(int bus) {
     uint32_t bits = bus == AHB1 ? CCMDATARAMEN : 0;
@@ -440,7 +443,7 @@ static void rcc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
     int bus = bus_register(word, RCC_AHB1RSTR), on = bus_register(word, RCC_AHB1ENR);
     int asleep = bus_register(word, RCC_AHB1LPENR);
     if (bus >= 0) {
-        write_resets(p, c, bus, value & bus_bits(bus));
+        write_resets(p, c, bus, value & bus_bits(bus) & ~(bus == AHB1 ? NO_RESETS : 0));
         return;
     }
     if (on >= 0) {
@@ -489,6 +492,7 @@ static void rcc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
             oscillator_switch(p, c, O_LSE, false);
             c->rcc.bdcr = BDRST; /* it stays reset until the bit goes */
             rtc_clear(p, c);
+            c->regulates = false;
         }
         clocks_update(p, c);
         break;

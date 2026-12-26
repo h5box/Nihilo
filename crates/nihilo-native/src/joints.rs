@@ -1,12 +1,22 @@
 //! What a scenario expects of joints, held against what they did.
 
 use crate::body::Motion;
-use nihilo_ir::machine::{JointId, JointKind, Machine, MachineExpect, MachineExpectation, Motion as Quantity, REST_SPEED};
+use nihilo_ir::machine::{JointId, JointKind, LinkId, Machine, MachineExpect, MachineExpectation, Motion as Quantity, REST_SPEED, Stance};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{CheckResult, Range, Unit, format_si};
+use nihilo_motion::machine::Moving;
+use nihilo_motion::space::Pose;
 
-/// `links`: the link that each joint moves. `None` if the expectation is not about joints.
-pub(crate) fn judge(m: &Machine, links: &[usize], motion: &Motion, e: &MachineExpect) -> Option<CheckResult> {
-    let seen = |joint: JointId, what: Quantity| Seen::of(m, joint, what, motion, links[joint]);
+/// `None` if the expectation is not about joints.
+pub(crate) fn judge(m: &Machine, moving: &Moving, motion: &Motion, e: &MachineExpect) -> Option<CheckResult> {
+    let seen = |joint: JointId, what: Quantity| Seen::of(m, joint, what, motion, moving.joints[joint]);
+    let stands = |link: LinkId, what: Stance| -> Vec<f64> {
+        let of = |i: usize| {
+            let angles: Vec<f64> = motion.links.iter().map(|t| t.angle[i]).collect();
+            stance(what, moving.bodies.poses_on(&angles, motion.base.get(i).copied())[moving.links[link]])
+        };
+        (0..motion.at.len()).map(of).collect()
+    };
     let (passed, measured, at) = match &e.check {
         MachineExpectation::Motion { joint, what, range, from, to } => seen(*joint, *what).throughout(range, *from, *to),
         MachineExpectation::MotionBy { joint, what, range, by } => seen(*joint, *what).once(range, *by),
@@ -14,6 +24,10 @@ pub(crate) fn judge(m: &Machine, links: &[usize], motion: &Motion, e: &MachineEx
             let moves = |j: &JointId| m.joints[*j].kind != JointKind::Fixed && joint.is_none_or(|one| one == *j);
             rest(m, (0..m.joints.len()).filter(moves).map(|j| (j, seen(j, Quantity::Speed))), *by)
         }
+        MachineExpectation::Stands { link, what, range, from, to } => {
+            Seen::standing(&motion.at, &stands(*link, *what), *what).throughout(range, *from, *to)
+        }
+        MachineExpectation::StandsBy { link, what, range, by } => Seen::standing(&motion.at, &stands(*link, *what), *what).once(range, *by),
         MachineExpectation::Unit { .. } | MachineExpectation::Temperature { .. } => return None,
     };
     Some(CheckResult { text: e.text.clone(), node: 0, passed, measured, at, span: e.origin.clone() })
@@ -39,6 +53,12 @@ impl<'a> Seen<'a> {
             Quantity::Torque => &track.torque,
         };
         Seen { at: &motion.at, values, what, slides: m.joints[joint].kind == JointKind::Slide }
+    }
+
+    /// What a link does in the world is told as that of a joint: a tilt as an angle, all else as a place.
+    fn standing(at: &'a [f64], values: &'a [f64], what: Stance) -> Seen<'a> {
+        let slides = what != Stance::Tilt;
+        Seen { at, values, what: if slides { Quantity::Position } else { Quantity::Angle }, slides }
     }
 
     /// In the units in which people write it.
@@ -97,6 +117,18 @@ impl<'a> Seen<'a> {
     }
 }
 
+fn stance(what: Stance, p: Pose) -> f64 {
+    match what {
+        Stance::Height => p.at[2],
+        Stance::Ahead => p.at[0],
+        Stance::Aside => p.at[1],
+        Stance::Tilt => {
+            let [x, y, z] = p.turn.apply([0.0, 0.0, 1.0]);
+            x.hypot_(y).atan2_(z)
+        }
+    }
+}
+
 /// The last moment in which one of them moved decides.
 fn rest<'a>(m: &Machine, joints: impl Iterator<Item = (JointId, Seen<'a>)>, by: f64) -> Verdict {
     let last = |(j, s): (JointId, Seen)| {
@@ -127,7 +159,7 @@ mod tests {
         let angle = at.iter().map(|t| t.min(1.0) * PI / 2.0).collect();
         let speed = at.iter().map(|t| if *t < 1.0 { PI / 2.0 } else { 5e-4 }).collect();
         let torque = at.iter().map(|t| if *t < 1.0 { -0.2 } else { 0.0 }).collect();
-        Motion { at, links: vec![Track { angle, speed, torque }], unsolved: 0 }
+        Motion { at, links: vec![Track { angle, speed, torque }], base: Vec::new(), unsolved: 0 }
     }
 
     fn seen(motion: &Motion, what: Quantity) -> Seen<'_> {

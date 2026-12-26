@@ -144,10 +144,13 @@ fn cut(dir: &Dir) -> Option<Value> {
     let [skin, bodies, out] = ["skins/left.stl", "build/solids/Stand-openings.stl", "cut.stl"].map(|f| dir.0.join(f));
     let out = Command::new(python).arg(script).args([skin, bodies, out]).output().ok()?;
     let text = String::from_utf8(out.stdout).unwrap();
-    let Some(line) = text.lines().last().filter(|l| *l != "missing") else {
+    if text.trim() == "missing" {
         eprintln!("skipped: OpenCASCADE or trimesh is not installed");
         return None;
-    };
+    }
+    // OpenCASCADE may have words of its own around the answer.
+    let line = text.lines().find(|l| l.starts_with('{'));
+    let line = line.unwrap_or_else(|| panic!("no answer, {}: {text}{}", out.status, String::from_utf8_lossy(&out.stderr)));
     Some(serde_json::from_str(line).unwrap())
 }
 

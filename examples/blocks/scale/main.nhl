@@ -87,7 +87,7 @@ device Scale {
 }
 
 scenario works for 1.6s {
-    // 1100 and 2400, and up to 65 more or less for the chip.
+    // 1100 and 2400, and up to 71 more or less for the chip: its offset is 0.2 mV at most, and 2.8 V feed the bridge.
     at 0s { set host.volts 5V; set load.load 0.55 }
     expect volts V3V3 3.2V..3.4V from 300ms
     expect volts V5 4.4V..5.6V from 300ms
@@ -98,19 +98,19 @@ scenario works for 1.6s {
     expect master "uV/V 2" by 1.02s
 }
 
-// All that the cell can bear, and less than nothing. Below it are 200, up to 67 more or less for the chip (0.2 mV of 3 V),
-// so the first digit speaks of one certain chip.
+// All that the cell can bear, and less than nothing.
 scenario ends for 1.6s {
-    at 0s { set host.volts 5V; set load.load 2; set input.chip.offset 0V }
+    at 0s { set host.volts 5V; set load.load 2 }
     at 600ms send master "?"
     expect master "end of range" by 620ms
     at 700ms set load.load -0.1
     at 1.2s send master "?"
-    expect master "uV/V -1" by 1.22s
+    // -182, and 71 more or less for the offset of the chip: from -111 to -253, so only the sign is promised.
+    expect master "uV/V -" by 1.22s
 }
 
 scenario broken for 2s {
-    // 1100, as above: at 1000 the first digit would be a matter of the chip.
+    // 1118: with 1018 the offset of the chip would take some pieces below 1000.
     at 0s { set host.volts 5V; set load.load 0.55 }
     at 600ms set load.plus_wire 0
     at 1s send master "?"

@@ -50,6 +50,7 @@ void bx_lr(void);
 
 int faults(void);
 bool said(const char *text); /* the last fault contains it; forgets it */
+extern int notes;            /* calls of nh_note_once() */
 extern int resets, sleeps, deep_sleeps;
 
 #define CHECK(ok) check((ok), #ok, __LINE__)

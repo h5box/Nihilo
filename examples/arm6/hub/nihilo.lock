@@ -6,7 +6,7 @@ sha256 = "24fbc98447bc7dd182bf12aedfb852351adde037353066fc5ef0bb22b95b18fd"
 
 [packages."comms/can"]
 version = "1.0.0"
-sha256 = "8f857b5105affe20336dab344b2eafb34cab7492d4d80ea20f97d4166dba6690"
+sha256 = "bfc9097a5242c2c00d42f1ff2d1a284eab9d2534a766ca747341f2eff4e30d53"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -73,8 +73,8 @@ version = "1.0.0"
 sha256 = "25d9c1cb0a6f091de4b5e782ef679ebafaa4a5e6d442909673c1e9dc5aa1f712"
 
 [packages."diode/zener"]
-version = "1.1.0"
-sha256 = "7a20b0ee05ffb87954529b008be216c22ed153d97ae4e7311de1d4084461b7c7"
+version = "1.2.0"
+sha256 = "6789fdb5a918b193d41cc7dd8ef8ae8620877baf4c43d5fee7dba90ab631f631"
 
 [packages."firmware/arm-weight"]
 version = "1.0.0"
@@ -82,7 +82,7 @@ sha256 = "2a1dc0d35cd6ed2750f165225a3932a704a7a426fb6503e560ecaa683b8f71ea"
 
 [packages."firmware/foc"]
 version = "1.0.0"
-sha256 = "8572ba220d057687c7fe5f8dd4e642e3186c556f77bfc860842f0a6b8d20ca59"
+sha256 = "ba77f893aaaf45d0ddb32b4af334be5cea6711a92e069dd24e65a91d55059822"
 
 [packages."firmware/joint-can"]
 version = "1.0.0"
@@ -126,7 +126,7 @@ sha256 = "b75a29e0276a336ac6657148f5eb60b05f0c7e4b6549955f7dbd6a79d6bddc11"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "f81567d17f4d4535c7ec7023f43cc8ae7e89dfc1b2a58aae972202b6f87cb221"
+sha256 = "edb3bedaeb361432686dda2559ad00a4bc898648f1deb0f5a6df0f192fd16823"
 
 [packages."model/regmap"]
 version = "1.0.0"
@@ -134,11 +134,11 @@ sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
 
 [packages."monitor/ina228"]
 version = "1.0.0"
-sha256 = "903a0a17e60ff0838153ee549eca76b558ec1e842f141a879e3652a560dc9a10"
+sha256 = "ec850f2f7fa5eb24f84ef04d8b42ec8c0a7498ca71a12c872bd82ec21da3e876"
 
 [packages."monitor/ina237"]
 version = "1.0.0"
-sha256 = "55fe36b1833cb88acdddcf111955504b77bb0e2693ea728c2b4adba95dc16548"
+sha256 = "bda7c7d77ea0533a7b3dd6e87d1049ea0842e29855fc357cd2051467b220d365"
 
 [packages.passive]
 version = "1.0.0"
@@ -158,11 +158,11 @@ sha256 = "f8a11f02bace4b3cb4fd82068b95695dda0eb2d64b4c06bc1eac985ece20a2bf"
 
 [packages."power/lm74502"]
 version = "1.0.0"
-sha256 = "f44ea32d7329b58d3530af5d49f4cbd05ab28ccf1e1f3aba20f1e2e45d96303c"
+sha256 = "f8a9464817212bc5878ded1be63bcbebad79e25c290bc6fdc170912fb13c6768"
 
 [packages."power/lmr16030"]
 version = "1.0.0"
-sha256 = "f3148846155ecf371574870e9e327a98045ce4bb94795b1cedb2133c1085f2f8"
+sha256 = "74630c57c7e218d46077b2fe03fb0b28b5d238fc803a80587f739e32856082a3"
 
 [packages."protection/tpd2s701"]
 version = "1.0.0"

@@ -1,0 +1,9 @@
+# HcSr04: ElecFreaks, page 2, the names beside the picture from left to right; Gp2y0a21: Sharp E4-A00201EN, page 2, "Connector signal".
+part,pad,name,kind
+HcSr04,1,VCC,power-in
+HcSr04,2,TRIG,input
+HcSr04,3,ECHO,output
+HcSr04,4,GND,ground
+Gp2y0a21,1,VO,passive
+Gp2y0a21,2,GND,ground
+Gp2y0a21,3,VCC,power-in

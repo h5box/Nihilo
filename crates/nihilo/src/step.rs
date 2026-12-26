@@ -298,6 +298,9 @@ impl Server {
             joints.insert(j.name.clone(), json!({ "angle": last(&t.angle), "speed": last(&t.speed), "torque": last(&t.torque) }));
         }
         answer["joints"] = Value::Object(joints);
+        if let Some(p) = motion.base.last() {
+            answer["base"] = json!({ "at": p.at, "turn": p.turn.0 });
+        }
         Ok(answer)
     }
 

@@ -1,0 +1,72 @@
+package "1.0.0"
+brief "Vibration motor in the shape of a coin, on two wires, and the switch for it"
+use passive
+use diode/1n4148w
+use transistor/ao3400a
+
+// Leader Micro Electronics, specification leader-3176 (22 August 2025), pages 1, 2, 6 and 9: written for the LCM0720A3176F, whose ends are
+// pads on a film, and by its section 1 for all of the series LCM0720A. The two of the seven digits after it differ in how they are wired only.
+// The curves on page 6 are straight lines: 12500 rpm and 37 mA at 2.6 V, 14300 rpm and 47 mA at 3 V, 16200 rpm and 57 mA at 3.4 V. With the
+// 35 ohm of the winding, a friction and a weight that swings and takes a torque with the square of the speed meet them within 6 %.
+// Pieces differ far more: 10000 to 17000 rpm and up to 85 mA are allowed, 30 to 40 ohm, and the current of the start up to 120 mA.
+// The document promises a start at 2.5 V and says nothing of less: here the motor stands still below that, the worst that is allowed.
+// Not in the document and an estimate: how heavy the rotor is, so how soon it is at its speed, and the inductance.
+// Left out: the strokes of its commutator, wear, and what the vibration does to the board.
+part Lcm0720a {
+    class motor
+    off-board
+    mass 0.5g // an estimate, from its volume
+    brief "LEADER LCM0720A3134F, 3 V, 7 mm x 2.1 mm, 13500 rpm, 50 mA, on wires"
+    pin 1 P passive
+    pin 2 N passive
+    // Nothing comes out of it: here a test can look how fast the weight turns.
+    pin 3 SHAFT passive optional
+    port shaft SHAFT { shaft SHAFT }
+    param ohms resistance 35ohm
+    param henries inductance 100uH
+    // Nm per ampere and V per rad/s; Nm; Nm per (rad/s) squared: from the curves.
+    param kt number 0.000905
+    param drag number 0.0000069
+    param swing number 0.0000000000155
+    // kg m2
+    param rotor number 0.0000000015
+    // The voltage below which it does not begin to turn.
+    param starts voltage 2.5V
+    model { dcmotor turns P N ohms ohms henries henries kt kt }
+    behavior "vibration.c" { symbol vibration_model }
+    rating { volts 3.3V; ambient -20C..60C }
+    source {
+        maker "Leader Micro Electronics"; mpn "LCM0720A3134F"; lcsc "C2895081"; supplier "LCSC"
+        price 0.6573USD; as-of "2026-12-25"; datasheet "https://atta.szlcsc.com/upload/public/pdf/source/20251110/ABDDC827272A0D6E8C76FEFFDB4DB141.pdf"
+        fitting "Stick it flat to the housing, not to the board alone, and hold its wires with a drop of glue: they are thin and break where they move."
+    }
+}
+
+// From 3 V, not from 3.7 V of a cell: the motor bears 3.3 V.
+module VibrationSwitch {
+    brief "Transistor for a vibration motor between `plus` and `minus`: it turns while `drive` is high"
+    port vcc 3.3V
+    port gnd ground
+    port drive
+    port plus
+    port minus
+
+    q: Ao3400a
+    vcc -- plus
+    minus -- q.D
+    q.S -- gnd
+    drive -- rg: Res(220) -- q.G
+    // Keeps the motor still while nothing drives the input.
+    q.G -- rpd: Res(100k) -- gnd
+    // The current of the winding goes on through here when the transistor opens.
+    q.D -- dfly: Diode4148 -- vcc
+    // Its commutator makes sparks.
+    vcc -- cb: Cap(1uF, volts: 25V) -- gnd
+
+    layout {
+        place dfly near q.D within 8mm
+        place rg near q.G within 6mm
+        place rpd near q.G within 6mm
+        place cb near dfly within 8mm
+    }
+}

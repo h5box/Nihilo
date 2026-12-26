@@ -2,6 +2,7 @@
 //! the first, and the windows through which the same bytes are seen
 //! at other addresses.
 
+use super::layout::NO_PAGE;
 use super::refused;
 use nihilo_ir::{Diag, McuInfo, MemoryCache};
 
@@ -22,6 +23,8 @@ pub struct Memory {
     flash: (u32, u32),
     ram: (u32, u32),
     windows: Vec<Window>,
+    /// Bytes of a page of the flash that the program can move, and which one is seen in each place.
+    mapped: Option<(u32, Vec<u16>)>,
     cache: Option<MemoryCache>,
     data_cache: Option<MemoryCache>,
 }
@@ -33,6 +36,7 @@ impl Memory {
             flash: (mcu.flash_base, mcu.flash_bytes),
             ram: (mcu.ram_base, mcu.ram_bytes),
             windows: Vec::new(),
+            mapped: None,
             cache: mcu.cache,
             data_cache: mcu.data_cache,
         };
@@ -69,6 +73,14 @@ impl Memory {
         if mcu.rewritable > mcu.flash_bytes {
             return Err(refused(format!("{} bytes of {} in the flash are rewritable", mcu.rewritable, mcu.flash_bytes)));
         }
+        if mcu.mapped > 0
+            && !(mcu.mapped.is_power_of_two()
+                && mcu.mapped >= 1024
+                && mcu.flash_bytes.is_multiple_of(mcu.mapped)
+                && mcu.flash_bytes / mcu.mapped < 1 << 15)
+        {
+            return Err(refused(format!("the flash of {} bytes is mapped in pages of {}", mcu.flash_bytes, mcu.mapped)));
+        }
         for w in &mcu.windows {
             let Some(of) = memory.place(w.of, w.bytes) else {
                 let what = format!("the window at {:#x} shows {} bytes from {:#x} on, which are neither all flash", w.base, w.bytes, w.of);
@@ -85,6 +97,17 @@ impl Memory {
         Ok(memory)
     }
 
+    /// The same memories while these pages of the flash are seen, each `size` bytes.
+    pub fn mapped(&mut self, size: u32, pages: Vec<u16>) {
+        self.mapped = Some((size, pages)).filter(|(size, _)| *size > 0);
+    }
+    /// Where in the flash that lies which is seen so far from the start of its addresses.
+    fn seen(&self, from: u32, bytes: u32) -> Option<Place> {
+        let Some((size, pages)) = &self.mapped else { return Some(Place::Flash(from)) };
+        let page = *pages.get((from / size) as usize)?;
+        (page != NO_PAGE && from % size + bytes <= *size).then(|| Place::Flash(u32::from(page) * size + from % size))
+    }
+
     /// Where so many bytes from an address on lie. None if they do not all lie in one memory.
     pub fn place(&self, address: u32, bytes: u32) -> Option<Place> {
         let within = |(base, size): (u32, u32)| {
@@ -92,12 +115,12 @@ impl Memory {
             (from < size && bytes <= size - from).then_some(from)
         };
         let window = |w: &Window| {
-            within((w.base, w.bytes)).map(|from| match w.of {
-                Place::Flash(at) => Place::Flash(at + from),
-                Place::Ram(at) => Place::Ram(at + from),
+            within((w.base, w.bytes)).and_then(|from| match w.of {
+                Place::Flash(at) => self.seen(at + from, bytes),
+                Place::Ram(at) => Some(Place::Ram(at + from)),
             })
         };
-        let whole = || within(self.ram).map(Place::Ram).or_else(|| within(self.flash).map(Place::Flash));
+        let whole = || within(self.ram).map(Place::Ram).or_else(|| within(self.flash).and_then(|from| self.seen(from, bytes)));
         whole().or_else(|| self.windows.iter().find_map(window))
     }
     pub fn ram(&self, address: u32, bytes: u32) -> Option<u32> {

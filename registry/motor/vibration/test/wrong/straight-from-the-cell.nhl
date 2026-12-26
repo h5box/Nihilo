@@ -1,0 +1,20 @@
+// S003
+// 4.2 V of a charged cell on a motor for 3.3 V at the most.
+use motor/vibration
+use world/bench-supply
+
+device Wrong {
+    net GND ground
+    m: Lcm0720a
+    m.N -- GND
+    harness {
+        cell: BenchSupply
+        cell.P -- m.P
+        cell.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario on for 500ms {
+    set cell.volts 4.2V
+}

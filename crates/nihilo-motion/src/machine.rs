@@ -21,6 +21,10 @@ const STIFF: f64 = 1885.0 * 1885.0;
 /// A rotor of which only the model of its motor says how heavy it is counts as this share of what hangs on the joint until that
 /// speaks: little enough to change nothing about how the joint moves by itself.
 const UNTOLD: f64 = 0.01;
+/// How far a pad gives way under the whole weight, m, and its share of the critical damping, where the source does not say how stiff it is.
+/// Estimates, about those of a sole of soft plastic.
+const SINKS: f64 = 1e-3;
+const PAD_DAMPING: f64 = 0.5;
 
 /// The bodies of a machine, and which is which.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -57,7 +61,7 @@ pub enum Deed {
 }
 
 impl Moving {
-    /// The base stands still in the world and its z points up. `rotor` knows the moment of inertia of what turns with the shaft of a drive,
+    /// The base stands still in the world and its z points up, unless the machine is loose. `rotor` knows the moment of inertia of what turns with the shaft of a drive,
     /// kg m2, usually [`rotor`]; the machine itself does not say it. Without it only a simulation knows, from the model of the
     /// motor, and that is said (B009).
     pub fn new(m: &Machine, rotor: impl Fn(&Drive) -> Option<f64>) -> (Moving, Diags) {
@@ -78,12 +82,34 @@ impl Moving {
         }
         out.joints = m.joints.iter().map(|j| out.links[j.child]).collect();
         out.stiffen();
+        out.stand(m);
         for u in &m.units {
             if let Some((on, at)) = u.mount {
                 out.bodies.frames.push(Frame { name: u.name.clone(), link: Some(out.links[on]), pose: at.into() });
             }
         }
         (out, said)
+    }
+
+    /// Whether nothing holds the base.
+    pub fn loose(&self) -> bool {
+        self.bodies.links.first().is_some_and(|l| l.joint == Joint::Free)
+    }
+
+    /// The ground and what stands on it.
+    fn stand(&mut self, m: &Machine) {
+        if let (Some(at), Some(base)) = (m.loose, self.bodies.links.first_mut()) {
+            (base.pose, base.joint) = (at.into(), Joint::Free);
+        }
+        let Some(ground) = m.ground else { return };
+        let kg: f64 = self.bodies.links.iter().map(|l| l.mass.kg).sum();
+        let stiffness = ground.stiffness.unwrap_or(kg * 9.81 / SINKS);
+        let rubber = Rubber { friction: ground.friction, stiffness, damping: 2.0 * PAD_DAMPING * (stiffness * kg).sqrt() };
+        for (l, &link) in m.links.iter().zip(&self.links) {
+            let pads = l.pads.iter().map(|p| Pad { link, at: scale(p.at_mm, 1e-3), radius: p.radius_mm * 1e-3, rubber });
+            self.bodies.pads.extend(pads);
+        }
+        self.bodies.blocks.push(Block { link: None, pose: Pose::NONE, half: None });
     }
 
     /// Gears with a rotor behind them: what nobody has said about them follows from what they carry.
@@ -114,13 +140,14 @@ impl Moving {
 
     /// The machine as it moved. For each joint its angle and what its gear gave it, at moments `every` seconds apart; a joint
     /// that does not move has no angles. The curves of the torques show the most that the source allows.
-    pub fn film(&self, m: &Machine, every: f64, angles: &[Vec<f64>], torques: &[Vec<f64>]) -> Film {
-        let count = angles.iter().map(Vec::len).max().unwrap_or(0);
+    /// `base`: where that is in each picture, if nothing holds it.
+    pub fn film(&self, m: &Machine, every: f64, angles: &[Vec<f64>], torques: &[Vec<f64>], base: &[Pose]) -> Film {
+        let count = angles.iter().map(Vec::len).max().unwrap_or(0).max(base.len());
         let pictures: Vec<Vec<Pose>> = (0..count)
             .map(|i| {
                 let mut all = vec![0.0; self.bodies.links.len()];
                 self.joints.iter().zip(angles).for_each(|(&link, a)| all[link] = a.get(i).copied().unwrap_or(0.0));
-                self.bodies.poses(&all)
+                self.bodies.poses_on(&all, base.get(i).copied())
             })
             .collect();
         let mut film = Film::new(&self.bodies, every, &pictures);
@@ -143,7 +170,7 @@ impl Moving {
                 MachineAction::Release { joint } => of(*joint, Deed::LetGo, None),
                 MachineAction::Load { joint, torque, hold } => of(*joint, Deed::Twist(*torque), *hold),
                 MachineAction::Push { link, newtons, at_mm, hold } => {
-                    // The world of the bodies is the frame of the base.
+                    // The world of the bodies is the frame of the base, or what a loose machine stands on.
                     let point = scale(*at_mm, 1e-3);
                     (self.links[*link], Deed::Push { force: *newtons, point }, *hold)
                 }

@@ -154,6 +154,7 @@ impl<'a> Reader<'a> {
             places: Vec::new(),
             from: (2, true),
             swung: None,
+            tilted: false,
             fast: Fast::Loose,
             span: Some(span.clone()),
         };
@@ -232,6 +233,10 @@ impl<'a> Reader<'a> {
                     a.expect("over")?;
                     put.swung = Some(Swing { about, degrees, over_mm: point(&mut a)? });
                 }
+                Some("tilted") => {
+                    a.eat("tilted");
+                    put.tilted = true;
+                }
                 Some("glued") => {
                     a.eat("glued");
                     put.fast = Fast::Glued;
@@ -242,7 +247,9 @@ impl<'a> Reader<'a> {
                     put.fast = Fast::Pressed { over_mm: if size { a.gap()? } else { 0.0 } };
                 }
                 _ => {
-                    return Err(wrong(at, "how it is put").help("known are as, ring, at, along, turn, on, from, swung, glued and pressed"));
+                    return Err(
+                        wrong(at, "how it is put").help("known are as, ring, at, along, turn, on, from, swung, tilted, glued and pressed")
+                    );
                 }
             }
         }

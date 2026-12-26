@@ -61,6 +61,9 @@ pub struct Put {
     /// It arrives turned and is then swung into its place.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub swung: Option<Swing>,
+    /// It turns or tilts on its way, which nobody follows: only its place is looked at.
+    #[serde(default)]
+    pub tilted: bool,
     pub fast: Fast,
     pub span: Option<Span>,
 }

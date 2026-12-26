@@ -96,14 +96,15 @@ scenario silent for 6ms {
     expect na never "102"
 }
 
-// 1.5 times 28 V touch one wire, then the other, both ways round; afterwards the bus works.
+// 26 V touch one wire, then the other, both ways round; afterwards the bus works. In the first microseconds the other wire is still at
+// ground, for the capacitor in the middle of the 120 ohm holds it there: so what the chip bears between its wires, 27 V, counts, not 58 V.
 scenario wrong-wire for 60ms {
     at 0s { set s5.volts 5V; set s5b.volts 5V; set s3.volts 3.3V; set s3b.volts 3.3V; set q.volts 0V }
-    at 1ms { set wrong_h.volts 42V; set wrong_h.touching 1 }
-    at 11ms set wrong_h.volts -42V over 100us
+    at 1ms { set wrong_h.volts 26V; set wrong_h.touching 1 }
+    at 11ms set wrong_h.volts -26V over 100us
     at 21ms set wrong_h.touching 0
-    at 22ms { set wrong_l.volts 42V; set wrong_l.touching 1 }
-    at 31ms set wrong_l.volts -42V over 100us
+    at 22ms { set wrong_l.volts 26V; set wrong_l.touching 1 }
+    at 31ms set wrong_l.volts -26V over 100us
     at 41ms set wrong_l.touching 0
     at 50ms send na "101##1DEADBEEF\n"
     expect nb "101##1DEADBEEF" by 50.2ms

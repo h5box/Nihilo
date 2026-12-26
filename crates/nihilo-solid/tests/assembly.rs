@@ -103,6 +103,22 @@ fn many_masses_turn_like_one() {
     assert!((b.centre_mm[0] - 7.0).abs() < 1e-9 && (b.centre_mm[1] - 58.0).abs() < 1e-9 && (b.centre_mm[2] - 9.0).abs() < 1e-9);
 }
 
+/// A lid that comes from the side has the wall in its way, turned in as well as not. Where it ends counts all the same.
+#[test]
+fn what_is_tilted_in_is_only_looked_at_in_its_place() {
+    let good = GOOD.replace("at 0mm 0mm -4mm turn x 0deg on Lid pressed", "at 0mm 0mm -60mm on Lid pressed");
+    let told = |to: &str| put_together(&good.replace("Bearing at 0mm 0mm 10mm", to));
+    let blocked = |diags: &nihilo_ir::Diags| diags.0.iter().any(|d| d.message.contains("in the way when it comes from +x"));
+    assert!(blocked(&told("Bearing at 0mm 0mm 10mm from x").1));
+    let (all, diags) = told("Bearing at 0mm 0mm 10mm from x tilted");
+    assert!(!blocked(&diags));
+    assert_eq!(all[0].steps[1].text, "put Bearing, from +x, tilted on its way, until it meets Box");
+    assert!(told("Bearing at 0mm 0mm 9.5mm from x tilted").1.0.iter().any(|d| d.code == "M009"));
+    // What is said to be too large may be so along its way as well, and no more than that.
+    assert!(told("Bearing at 0mm 0mm 9.9mm pressed 0.1mm").1.0.iter().all(|d| d.code != "M009"));
+    assert!(told("Bearing at 0mm 0mm 9.8mm pressed 0.1mm").1.0.iter().any(|d| d.code == "M009"));
+}
+
 #[test]
 fn what_is_wrong_is_said() {
     let good = GOOD.replace("at 0mm 0mm -4mm turn x 0deg on Lid pressed", "at 0mm 0mm -60mm on Lid pressed");

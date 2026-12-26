@@ -28,9 +28,18 @@ static inline uint32_t nh_piece_of_page(uint32_t at, uint32_t bytes) {
     return bytes < rest ? bytes : rest;
 }
 
+/* Whether any of these bytes of the image is for data, so that it may differ. */
+static inline bool nh_for_data(const nh_firmware *f, uint32_t at, uint32_t bytes) {
+    for (uint32_t i = 0; i < f->datas; i++)
+        if (at < f->data[i].to && at + bytes > f->data[i].from)
+            return true;
+    return false;
+}
+
 /* Bytes from `at` on, counted from the start of the flash. */
 static inline void nh_flash_get(const nh_firmware *f, const nh_page *own, uint32_t at, void *to, uint32_t bytes) {
-    if (at + bytes <= f->image_size) { /* where nothing can differ, and most of what a program reads */
+    if (at + bytes <= f->image_size &&
+        !nh_for_data(f, at, bytes)) { /* where nothing can differ, and most of what a program reads */
         memcpy(to, f->flash + at, bytes);
         return;
     }
@@ -46,9 +55,12 @@ static inline void nh_flash_get(const nh_firmware *f, const nh_page *own, uint32
 static inline const char *nh_flash_put(const nh_firmware *f, nh_page *own, uint32_t at, const void *from,
                                        uint32_t bytes) {
     const uint8_t *next = from;
-    uint32_t in_image = at >= f->image_size ? 0 : bytes < f->image_size - at ? bytes : f->image_size - at;
-    if (memcmp(next, f->flash + at, in_image) != 0)
-        return "firmware that replaces a part of itself is not modelled";
+    for (uint32_t i = 0, n; i < bytes && at + i < f->image_size; i += n) {
+        uint32_t rest = f->image_size - (at + i);
+        n = nh_piece_of_page(at + i, bytes - i < rest ? bytes - i : rest);
+        if (!nh_for_data(f, at + i, n) && memcmp(next + i, f->flash + at + i, n) != 0)
+            return "firmware that replaces a part of itself is not modelled";
+    }
     while (bytes) {
         uint32_t n = nh_piece_of_page(at, bytes), number = at / NH_PAGE_BYTES, begins = number * NH_PAGE_BYTES;
         nh_page *page = nh_page_with(f, own, number + 1);

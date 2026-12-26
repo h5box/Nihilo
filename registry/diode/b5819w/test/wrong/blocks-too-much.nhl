@@ -1,0 +1,20 @@
+// S003
+// It has to block 60 V, 40 V is what it is made for.
+use diode/b5819w
+use world/bench-source
+
+device TooHigh {
+    net BUS
+    net GND ground
+    GND -- d: B5819w -- BUS
+    harness {
+        source: BenchSource(100kohm)
+        source.P -- BUS
+        source.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario on for 10ms {
+    at 0s set source.volts 60V
+}

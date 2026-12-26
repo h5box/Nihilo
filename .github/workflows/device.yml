@@ -5,7 +5,7 @@
 #     -f ref=BRANCH -f 'inputs[device]=examples/arm-driver' -f 'inputs[run]=fab --effort 2'
 #
 # GitHub ends a job after six hours. What it has found out until then lies in `cache.tar`: with the number of that run as
-# `from`, another one of the same commit goes on where it was.
+# `from`, another one of the same commit goes on where it was. If the branch has moved on, name that commit as `commit`.
 name: Device
 run-name: nihilo ${{ inputs.run }}, ${{ inputs.device }}
 on:
@@ -22,6 +22,10 @@ on:
         default: fab
       from:
         description: Number of the run that it goes on from
+        required: false
+        type: string
+      commit:
+        description: Commit with its 40 digits, if it is not the newest of the branch
         required: false
         type: string
 
@@ -44,6 +48,8 @@ jobs:
       NIHILO_CACHE_MB: 4096
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.commit || github.sha }}
       - run: rustup toolchain install 1.100.0 --profile minimal && rustup default 1.100.0
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang-18 lld-18
       - run: cargo build --release --locked -p nihilo

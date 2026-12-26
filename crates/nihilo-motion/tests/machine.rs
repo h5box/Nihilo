@@ -269,7 +269,7 @@ fn a_film_of_a_machine() {
     let at = |i: usize| i as f64 * 0.01;
     let run = |f: &dyn Fn(f64) -> f64| (0..=100).map(|i| f(at(i))).collect::<Vec<f64>>();
     let angles = [run(&|t| t), run(&|t| 0.1 * t), run(&|t| (3.0 * t).sin())];
-    let film = moving.film(&m, 0.01, &angles, &[run(&|t| t), run(&|t| t), run(&|t| 2.0 * t)]);
+    let film = moving.film(&m, 0.01, &angles, &[run(&|t| t), run(&|t| t), run(&|t| 2.0 * t)], &[]);
     // Only the shoulder has a drive.
     assert_eq!(film.curves.len(), 1);
     assert!((film.curves[0].at(50.0) - 1.0).abs() < 0.01);

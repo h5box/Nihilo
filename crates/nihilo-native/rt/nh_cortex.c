@@ -924,13 +924,112 @@ static void coprocessor(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint3
     raise(p, k, c, NH_CORTEX_USAGEFAULT, NOCP);
 }
 
-/* TT_RESP, D1.2.268 of the Armv8-M manual, with the MPU off, as it always is, and everything in the secure state. A
- * chip may number the regions of its own map, which IREGION would tell; that is left out and IRVALID says so. */
-static uint32_t test_target(nh_part *p, const nh_cortex_chip *k, uint32_t form) {
-    enum { R = 1 << 18, RW = 1 << 19, S = 1 << 22 };
+/* The registers of the System Control Space begin here. */
+#define SCS 0xe000e000u
+#define DWT 0xe0001000u
+#define ITM 0xe0000000u
+
+static uint32_t unknown(nh_part *p, uint32_t addr, const char *what) {
+    nh_core_steady(p, 0);
+    nh_fault(p, "%s 0x%08x, a register of the core that is not modelled or does not exist", what, (unsigned)addr);
+    return 0;
+}
+
+/* ------------------------------------------------ the memory protection unit */
+
+enum { MPU_ENABLE = 1, HFNMIENA = 2, PRIVDEFENA = 4 };
+#define MPU_VALID 0x10u /* of RBAR up to v7-M: its lowest bits name the region */
+
+static bool of_mpu(uint32_t reg) {
+    return reg >= 0xd90 && reg <= 0xdc4;
+}
+
+/* Which of the pairs from 0xd9c on a register belongs to, and the region that it speaks of. The others stand
+ * for the first on v7-M, and for the regions beside it on v8-M. */
+static uint32_t mpu_region(const nh_cortex_chip *k, const nh_cortex *c, uint32_t reg) {
+    uint32_t pair = (reg - 0xd9c) / 8;
+    return later(k) && pair ? (c->mpu_rnr & ~3u) + pair : c->mpu_rnr;
+}
+static bool mpu_pair(const nh_cortex_chip *k, uint32_t reg) {
+    return reg >= 0xd9c && reg <= (small(k) ? 0xda0 : 0xdb8);
+}
+
+static uint32_t mpu_read(nh_part *p, const nh_cortex_chip *k, const nh_cortex *c, uint32_t reg) {
+    if (reg == 0xd90)
+        return NH_CORTEX_REGIONS << 8;
+    if (reg == 0xd94)
+        return c->mpu_ctrl;
+    if (reg == 0xd98)
+        return c->mpu_rnr;
+    if (mpu_pair(k, reg)) {
+        uint32_t region = mpu_region(k, c, reg);
+        return reg & 4 ? c->mpu_rbar[region] | (later(k) ? 0 : region) : c->mpu_limit[region];
+    }
+    if (later(k) && reg >= 0xdc0)
+        return c->mpu_mair[(reg - 0xdc0) / 4];
+    return unknown(p, SCS + reg, "a read of");
+}
+
+static bool mpu_select(nh_part *p, nh_cortex *c, uint32_t region) {
+    if (region >= NH_CORTEX_REGIONS) {
+        nh_fault(p, "the memory protection unit has no region %u, only %d", (unsigned)region, NH_CORTEX_REGIONS);
+        return false;
+    }
+    c->mpu_rnr = region;
+    return true;
+}
+
+static void mpu_write(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint32_t reg, uint32_t value) {
+    if (reg == 0xd90)
+        return;
+    if (reg == 0xd94) {
+        c->mpu_ctrl = value & (MPU_ENABLE | HFNMIENA | PRIVDEFENA);
+        if (value & MPU_ENABLE)
+            nh_note_once(p, "the program protects memory (MPU): an access that a real chip would stop goes on here");
+    } else if (reg == 0xd98) {
+        mpu_select(p, c, value & 0xff);
+    } else if (mpu_pair(k, reg) && reg & 4) {
+        if (!later(k) && value & MPU_VALID && !mpu_select(p, c, value & 0xf))
+            return;
+        /* A region has 256 bytes at the least on v6-M, and 32 on the others. */
+        c->mpu_rbar[mpu_region(k, c, reg)] = value & (small(k) ? ~0xffu : later(k) ? ~0u : ~0x1fu);
+    } else if (mpu_pair(k, reg)) {
+        /* v6-M has no TEX. */
+        c->mpu_limit[mpu_region(k, c, reg)] = value & (small(k) ? 0x1707ff3f : later(k) ? 0xffffffef : 0x173fff3f);
+    } else if (later(k) && reg >= 0xdc0) {
+        c->mpu_mair[(reg - 0xdc0) / 4] = value;
+    } else {
+        unknown(p, SCS + reg, "a write to");
+    }
+}
+
+/* TT_RESP, D1.2.268 of the Armv8-M manual, with everything in the secure state. A chip may number the regions of
+ * its own map, which IREGION would tell; that is left out and IRVALID says so. */
+static uint32_t test_target(nh_part *p, const nh_cortex_chip *k, const nh_cortex *c, uint32_t form, uint32_t address) {
+    enum { MRVALID = 1 << 16, R = 1 << 18, RW = 1 << 19, S = 1 << 22 };
     if (form & 2 && !secure(k))
         nh_fault(p, "TTA on a core without the Security Extension");
-    return R | RW | (secure(k) ? S : 0);
+    uint32_t state = secure(k) ? S : 0;
+    if (c->control & NPRIV && !c->ipsr)
+        return state; /* the program may not know */
+    bool on = c->mpu_ctrl & MPU_ENABLE && (c->mpu_ctrl & HFNMIENA || level(k, c, true) >= 0);
+    if (!on || nh_cortex_owns(address))
+        return state | R | RW;
+    int matches = 0;
+    uint32_t at = 0;
+    for (uint32_t i = 0; i < NH_CORTEX_REGIONS; i++) {
+        uint32_t limit = c->mpu_limit[i];
+        if (limit & 1 && address >= (c->mpu_rbar[i] & ~0x1fu) && address <= (limit | 0x1f)) {
+            matches++;
+            at = i;
+        }
+    }
+    bool user = form & 1;
+    if (matches != 1) /* where two overlap nobody may go */
+        return state | (!matches && !user && c->mpu_ctrl & PRIVDEFENA ? R | RW : 0);
+    uint32_t access = c->mpu_rbar[at] >> 1 & 3;
+    state |= MRVALID | at;
+    return user && !(access & 1) ? state : state | R | (access & 2 ? 0 : RW);
 }
 
 /* What the instructions agree on with this model. pc is behind the instruction. */
@@ -951,7 +1050,7 @@ static void core(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint32_t arg
         msr(p, k, c, number, c->cpu.x[reg]);
         break;
     case NH_CORTEX_TEST_TARGET:
-        c->cpu.x[reg] = test_target(p, k, number);
+        c->cpu.x[reg] = test_target(p, k, c, number, c->cpu.x[arg >> 20 & 0xf]);
         break;
     case NH_CORTEX_FLOAT_MODE:
         nh_fault(p, "FPSCR asks for a way to calculate that is not modelled: only rounding to the nearest, with "
@@ -1014,11 +1113,6 @@ void nh_cortex_event(nh_part *p, const nh_cortex_chip *k, void *state, nh_cpu_ev
 }
 
 /* -------------------------------------------------------------- registers */
-
-/* The registers of the System Control Space begin here. */
-#define SCS 0xe000e000u
-#define DWT 0xe0001000u
-#define ITM 0xe0000000u
 
 /* Sixteen or thirty-two lines of a register of the NVIC, in which line n is bit n. */
 static uint32_t lines(const nh_cortex_chip *k, const uint32_t *set, uint32_t word) {
@@ -1092,12 +1186,6 @@ static bool has_handler(const nh_cortex_chip *k, int n) {
            (secure(k) && n == NH_CORTEX_SECUREFAULT);
 }
 
-static uint32_t unknown(nh_part *p, uint32_t addr, const char *what) {
-    nh_core_steady(p, 0);
-    nh_fault(p, "%s 0x%08x, a register of the core that is not modelled or does not exist", what, (unsigned)addr);
-    return 0;
-}
-
 /* Of a whole word. */
 static uint32_t scs_read(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint32_t reg) {
     if (reg >= 0x10 && reg < 0x20)
@@ -1114,6 +1202,8 @@ static uint32_t scs_read(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint
     }
     if (of_no_line(k, reg))
         return 0;
+    if (of_mpu(reg))
+        return mpu_read(p, k, c, reg);
     bool large = !small(k);
     switch (reg) {
     case 0xd00: /* r0p1 of the first two */
@@ -1131,10 +1221,6 @@ static uint32_t scs_read(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint
     case 0xd24:
         return large ? handlers(k, c) : handlers(k, c) & 0x8000;
     case 0xdf0: /* DHCSR: no debugger */
-        return 0;
-    case 0xd90: /* MPU_TYPE: eight regions */
-        return 0x800;
-    case 0xd94:
         return 0;
     }
     if (!large)
@@ -1208,6 +1294,10 @@ static void scs_write(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint32_
             nh_fault(p, "the interrupt controller has no line %d", (int)(8 * (reg & 0x7f)) + __builtin_ctz(value));
         return;
     }
+    if (of_mpu(reg)) {
+        mpu_write(p, k, c, reg, value);
+        return;
+    }
     switch (reg) {
     case 0xd04:
         if (value & BIT(31))
@@ -1241,21 +1331,11 @@ static void scs_write(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint32_
             limit_ready(k, c);
         }
         return;
-    case 0xd94:
-        if (value & 1)
-            nh_fault(p, "the memory protection unit is not modelled");
-        return;
-    case 0xd98: /* the regions of the MPU, which stays off */
-    case 0xd9c:
-    case 0xda0:
-        return;
     }
     if (!large) {
         unknown(p, SCS + reg, "a write to");
         return;
     }
-    if (later(k) && ((reg >= 0xda4 && reg < 0xdb8) || reg == 0xdc0 || reg == 0xdc4))
-        return; /* more regions of the MPU, and the kinds of memory they name */
     if (secure(k) && reg >= 0x380 && reg < 0x3c0) {
         if (value)
             nh_fault(p, "interrupts for the non-secure state (NVIC_ITNS) are not modelled");

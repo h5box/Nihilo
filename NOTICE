@@ -40,12 +40,12 @@ Licence:  Apache License, Version 2.0; its text: LICENSE
 Changes:  bones.json: joints, their places, axes and ranges, frames and masses of the links, and the boxes of the parts, read by a program
           for a standing pose of our own choice. bones/*.stl: the convex hulls of servos, plates, brackets and bearings, on a grid of 1.5 mm;
           no form of the robot's shells is among them.
-          examples/duck/hw/main.nhl: the places, axes and ranges of the joints from bones.json; its solids are our own.
+          examples/duck/hw/main.nhl: the places, axes and ranges of the joints.
 The project has no NOTICE file (looked at on 25 December 2026).
 
 The printed frame of the walking duck
 -------------------------------------
-Files:    plan/duck/frame/*.stl but keel.stl and gate.stl, which are ours
+Files:    plan/duck/frame/*.stl and the same in examples/duck/frame/, but keel.stl and gate.stl, which are ours
 Origin:   the files of the same names in print/ of Open Duck Mini v2, https://github.com/apirrone/Open_Duck_Mini,
           commit b23317a485b3cec7d8417f352478778b3475173c
 Licence:  Apache License, Version 2.0; its text: LICENSE
@@ -113,7 +113,9 @@ ESP-IDF - https://github.com/espressif/esp-idf - Apache License 2.0
     Copyright 2019-2023 Espressif Systems (Shanghai) CO LTD
     What the manual of the ESP32-C3 leaves out: five coefficients of the converter's curve, places in the
     eFuses, names and addresses of registers, in registry/mcu/esp32c3/fw/adc.c, fw/store.c, fw/esp32c3.h,
-    soc/adc.c, soc/flash.c; names and addresses of the functions in the ROM, soc/rom_names.h.
+    soc/adc.c, soc/flash.c, soc/watch.c; names, addresses and arguments of the functions in the ROM,
+    soc/rom_names.h, soc/rom_calls.c, soc/rom_flash.c, soc/rom_sums.c, and the head of an image, soc/loader.c.
+    Four of its examples are not here: a test runs them where tools/esp-idf.sh has built them.
 
 moteus - https://github.com/mjbots/moteus - Apache License 2.0
     Copyright 2023 mjbots Robotic Systems, LLC.

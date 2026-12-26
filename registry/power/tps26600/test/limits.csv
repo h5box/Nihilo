@@ -3,15 +3,6 @@
 # The recommended range of IN is -55 V to 60 V; the characteristics (page 7) say operating input voltage 4.2 V to 60 V.
 # 2 A is the headline; the current limit is adjustable to 2.23 A.
 # Limits that hang on another pin, or that the package has no word for:
-# Tps26600 absolute OUT: RTN-0.3V to RTN+62V, page 6
-# Tps26600 absolute FLT: RTN-0.3V to RTN+62V, page 6
-# Tps26600 absolute UVLO: RTN-0.3V to RTN+62V, page 6
-# Tps26600 absolute SHDN: RTN-0.3V to RTN+62V, page 6
-# Tps26600 absolute OVP: RTN-0.3V to RTN+5V, page 6
-# Tps26600 absolute DVDT: RTN-0.3V to RTN+5V, page 6
-# Tps26600 absolute ILIM: RTN-0.3V to RTN+5V, page 6
-# Tps26600 absolute IMON: RTN-0.3V to RTN+5V, page 6
-# Tps26600 absolute MODE: RTN-0.3V to RTN+5V, page 6
 # Tps26600 operating UVLO: 0V to 60V, page 6
 # Tps26600 operating FLT: 0V to 60V, page 6
 # Tps26600 operating OVP: 0V to 4V, page 6
@@ -52,3 +43,12 @@ Tps26600,absolute,UVLO,-60V,62V,6
 Tps26600,ambient,,-40C,125C,7
 # heading of the characteristics, -40 <= TA = TJ <= 125 C (also Op Temp p. 43); recommended conditions give only TJ -40..125 C
 Tps26600,watts,,,,-
+Tps26600,over-supply,OUT,,62V,6
+Tps26600,over-supply,FLT,,62V,6
+Tps26600,over-supply,UVLO,,62V,6
+Tps26600,over-supply,SHDN,,62V,6
+Tps26600,over-supply,OVP,,5V,6
+Tps26600,over-supply,DVDT,,5V,6
+Tps26600,over-supply,ILIM,,5V,6
+Tps26600,over-supply,IMON,,5V,6
+Tps26600,over-supply,MODE,,5V,6
