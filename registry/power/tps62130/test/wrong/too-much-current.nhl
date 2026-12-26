@@ -1,5 +1,5 @@
 // S003 "average current"
-// A fifth more than the 3 A of its rating.
+// A tenth more than the 3 A of its rating.
 use passive
 use power/tps62130
 use bench
@@ -69,12 +69,12 @@ device Tps62130Test {
     }
 }
 
-scenario carries for 30ms {
+scenario carries for 60ms {
     set more.volts 0V
     set slow.volts 0V
     set main.volts 0V
     set enable.volts 0V
     at 1ms set enable.volts 3V
     at 0ms set main.volts 12V over 1ms
-    at 4ms set load.amps 3.6A
+    at 4ms set load.amps 3.3A
 }

@@ -14,7 +14,7 @@ sha256 = "bc1befd98aea18147539d8ef35789f32f4c46701744fcc53294c8eee8eb8cc74"
 
 [packages."battery/tp4056"]
 version = "1.0.0"
-sha256 = "e7956f06e71e5cc377f2d20b0991d892d08b43e8d56db29083f486c8855807ee"
+sha256 = "86c5253035ddc1e94fed580b18a9cd5d575f8b263f0686ae4f9a58841c808e5d"
 
 [packages."connector/usb-c"]
 version = "1.0.0"
