@@ -6,7 +6,7 @@ use passive
 
 // Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SBVS310C, revision C, JUNE
 // 2019.
-part Tlv743pTlv74333pdbvr {
+part Tlv74333pdbvr {
     class regulator
     brief "TLV74333PDBVR, 3.3 V, 300 mA, SOT-23-5"
     pin 1 IN power-in operating 1.4V..5.5V absolute -0.3V..6V
@@ -42,7 +42,7 @@ part Tlv743pTlv74333pdbvr {
     body 1.6mm x 2.9mm x 1.45mm color "#202020"
 }
 
-part Tlv743pTlv74318pdbvr {
+part Tlv74318pdbvr {
     class regulator
     brief "TLV74318PDBVR, 1.8 V, 300 mA, SOT-23-5"
     pin 1 IN power-in operating 1.4V..5.5V absolute -0.3V..6V

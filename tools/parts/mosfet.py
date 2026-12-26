@@ -26,7 +26,8 @@ def resistance(p):
 
 def fit(p, table, threshold):
     """vto, kp and rds of R = rds + 1 / (kp (v - vto)), which is what a level-1 transistor has at a small voltage."""
-    lines = [(v, r) for v, r, _, _, _ in table]
+    # At the current of the table half of what falls across it is missing at the gate, seen from the middle of the channel.
+    lines = [(v - 0.5 * amps * r if amps and amps * r < v / 4 else v, r) for v, r, amps, _, _ in table]
     slope = p.lines("transconductance")
     kp = None
     if slope and slope[0].typical and slope[0].condition.get("id", "-") != "-":

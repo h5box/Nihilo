@@ -9,7 +9,7 @@ device Wrong {
     net MAIN 6.6V
     net OUT 3.3V
     net GND ground
-    u: Tlv743pTlv74333pdbvr
+    u: Tlv74333pdbvr
     u.IN -- MAIN
     u.EN -- MAIN
     u.GND -- GND

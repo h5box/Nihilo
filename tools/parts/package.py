@@ -247,7 +247,7 @@ def write(parts, shop, title, bench):
     base, files, names = camel(sheet.name), {}, []
     for group in groups.values():
         tail = "" if len(groups) == 1 else camel(group[0].product.number)
-        name = base if not tail else tail if tail.lower().startswith(base.lower()) else base + tail
+        name = base if not tail else tail if tail[:2].lower() == base[:2].lower() else base + tail
         names.append((name, group))
     out = ['package "1.0.0"', 'brief "%s"' % title]
     uses = sorted({use for part in parts for use in part.uses})

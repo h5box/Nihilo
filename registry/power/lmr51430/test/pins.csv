@@ -1,0 +1,7 @@
+part,pad,name,kind
+Lmr51430,1,GND,ground
+Lmr51430,2,SW,power-out
+Lmr51430,3,VIN,power-in
+Lmr51430,4,FB,analog
+Lmr51430,5,EN,input
+Lmr51430,6,CB,analog

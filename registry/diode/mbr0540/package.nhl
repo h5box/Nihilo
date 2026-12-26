@@ -11,13 +11,14 @@ part Mbr0540 {
     pin 2 A passive
     through A K
     assumes "Through the highest forward voltages, which are all that the document has: a typical piece loses less."
+    assumes "Backwards it leaks what the curve has at 25 C, whatever its voltage; `n` and `rs` follow from that and from two points forwards."
     assumes "Left out: its capacitance, which the document does not tell."
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
     assumes "The rated current holds up to 115 C at its case."
     assumes "Two points leave a choice: that its junction has `n` 1.15, and the rest of the rise is resistance, is an estimate."
     assumes "It breaks down at 1.2 times the rated voltage, an estimate."
     model {
-        diode d A K is 3.58e-07A n 1.15 rs 179mohm bv 48V rbv 1ohm
+        diode d A K is 2.1e-07A n 1.106 rs 180mohm bv 48V rbv 1ohm
     }
     rating { watts 0.6W; volts 40V; amps 0.5A; peak-amps 5.5A; surge 8.3ms; theta-ja 206C/W; theta-jb 118C/W; junction -55C..150C; ambient -55C..150C; leaks 210nA..58uA }
     source {

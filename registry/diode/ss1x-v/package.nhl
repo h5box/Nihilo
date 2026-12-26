@@ -11,12 +11,13 @@ part Ss1xV {
     pin 1 K passive
     pin 2 A passive
     through A K
+    assumes "Backwards it leaks what the curve has at 25 C, whatever its voltage; `n` and `rs` follow from that and from two points forwards."
     assumes "Left out: its capacitance, which the document does not tell."
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
     assumes "The rated current holds up to 130 C at its lead."
     assumes "It breaks down at 1.2 times the rated voltage, an estimate."
     model {
-        diode d A K is 1.8e-06A n 1.12 rs 37mohm bv 24V rbv 1ohm
+        diode d A K is 3e-06A n 1.191 rs 28.5mohm bv 24V rbv 1ohm
     }
     rating { watts 1.4W; volts 20V; amps 1.0A; peak-amps 40A; surge 8.3ms; theta-ja 88C/W; theta-jb 28C/W; junction -65C..150C; ambient -65C..150C; leaks 3uA..1.8mA }
     source {

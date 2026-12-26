@@ -16,7 +16,7 @@ part Bss84l {
     assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
     assumes "That its resistance is 1.7 times as high at 125 C is an estimate: the document does not tell it."
     model {
-        pmos p1 D G S vto 1.45V kp 0.2 lambda 0.01 rds 3.29ohm cgs 29.5pF cgd 6.5pF cds 10.5pF body_is 1.03e-31A body_n 1.2 body_rs 385mohm
+        pmos p1 D G S vto 1.45V kp 0.214 lambda 0.01 rds 3.29ohm cgs 29.5pF cgd 6.5pF cds 10.5pF body_is 1.03e-31A body_n 1.2 body_rs 385mohm
     }
     behavior "model/gate/gate.c" { symbol gate_model }
     rating { watts 225mW; volts 50V; amps 130mA; peak-amps 520mA; gate 20V; hot 1.7; theta-ja 377.2C/W; junction -55C..150C; ambient -55C..150C }

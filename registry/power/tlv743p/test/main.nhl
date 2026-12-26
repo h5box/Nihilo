@@ -8,7 +8,7 @@ device Test {
     net GND ground
     net IN_U11 4.3V
     net OUT_U11 3.3V
-    u11: Tlv743pTlv74333pdbvr
+    u11: Tlv74333pdbvr
     u11.IN -- IN_U11
     u11.OUT -- OUT_U11
     u11.GND -- GND
@@ -16,7 +16,7 @@ device Test {
     u11.EN -- ON_U11
     net IN_U21 2.8V
     net OUT_U21 1.8V
-    u21: Tlv743pTlv74318pdbvr
+    u21: Tlv74318pdbvr
     u21.IN -- IN_U21
     u21.OUT -- OUT_U21
     u21.GND -- GND

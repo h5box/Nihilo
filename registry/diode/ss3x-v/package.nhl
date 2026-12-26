@@ -13,6 +13,7 @@ part Ss3xV {
     pin 1 K passive
     pin 2 A passive
     through A K
+    assumes "Backwards it leaks what the curve has at 25 C, whatever its voltage; `n` and `rs` follow from that and from two points forwards."
     assumes "Left out: its capacitance, which the document does not tell."
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
     assumes "The rated current holds up to 120 C at its lead."

@@ -16,7 +16,7 @@ part Ao3416 {
     assumes "The capacitances of the gate take the charge that the document tells, which is what switching costs."
     assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
     model {
-        nmos n1 D G S vto 966mV kp 183 lambda 0.01 rds 14.4mohm cgs 1.38nF cgd 260pF cds 73pF body_is 9.81e-09A body_n 1.2 body_rs 48mohm
+        nmos n1 D G S vto 917mV kp 184 lambda 0.01 rds 14.5mohm cgs 1.38nF cgd 260pF cds 73pF body_is 9.81e-09A body_n 1.2 body_rs 48mohm
     }
     behavior "model/gate/gate.c" { symbol gate_model }
     rating { watts 1.4W; volts 20V; amps 6.5A; peak-amps 30A; gate 8V; hot 1.38; theta-ja 100C/W; theta-jb 63C/W; junction -55C..150C; ambient -55C..150C }

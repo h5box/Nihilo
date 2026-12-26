@@ -18,7 +18,7 @@ part Dmg2305ux {
     assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
     assumes "That its resistance is 1.7 times as high at 125 C is an estimate: the document does not tell it."
     model {
-        pmos p1 D G S vto 763mV kp 24.9 lambda 0.01 rds 29.1mohm cgs 1.23nF cgd 550pF cds 8pF body_is 3.98e-11A body_n 1.2 body_rs 39.7mohm
+        pmos p1 D G S vto 749mV kp 26.6 lambda 0.01 rds 29.6mohm cgs 1.23nF cgd 550pF cds 8pF body_is 3.98e-11A body_n 1.2 body_rs 39.7mohm
     }
     behavior "model/gate/gate.c" { symbol gate_model }
     rating { watts 1.4W; volts 20V; amps 4.2A; peak-amps 15A; gate 8V; hot 1.7; theta-ja 90C/W; theta-jb 33C/W; junction -55C..150C; ambient -55C..150C }

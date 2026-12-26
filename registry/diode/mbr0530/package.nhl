@@ -11,12 +11,13 @@ part Mbr0530 {
     pin 2 A passive
     through A K
     assumes "Through the highest forward voltages, which are all that the document has: a typical piece loses less."
+    assumes "Backwards it leaks what the curve has at 25 C, whatever its voltage; `n` and `rs` follow from that and from two points forwards."
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
     assumes "The rated current holds up to 100 C at its lead."
     assumes "Two points leave a choice: that 30 % of the rise is resistance is an estimate."
     assumes "It breaks down at 1.2 times the rated voltage, an estimate."
     model {
-        diode d A K is 1.85e-08A n 0.9254 rs 41.2mohm cj 170pF bv 36V rbv 1ohm
+        diode d A K is 9.8e-07A n 1.256 rs 6.91mohm cj 170pF bv 36V rbv 1ohm
     }
     rating { watts 0.48W; volts 30V; amps 0.5A; peak-amps 5.5A; surge 8.3ms; theta-ja 206C/W; theta-jb 150C/W; junction -65C..125C; ambient -65C..125C; esd-hbm 8000V; leaks 980nA..1.1mA }
     source {

@@ -11,10 +11,11 @@ part Bat54l {
     pin 2 NC no-connect
     pin 3 K passive
     through A K
+    assumes "Backwards it leaks what the curve has at 25 C, whatever its voltage; `n` and `rs` follow from that and from two points forwards."
     assumes "Left out: that it conducts backwards for up to 5 ns after it has carried current."
     assumes "It breaks down at 1.2 times the rated voltage, an estimate."
     model {
-        diode d A K is 1.85e-08A n 0.9894 rs 1.23ohm cj 7.6pF bv 36V rbv 1ohm
+        diode d A K is 7.2e-08A n 1.176 rs 902mohm cj 7.6pF bv 36V rbv 1ohm
     }
     rating { watts 200mW; volts 30V; amps 200mA; peak-amps 600mA; surge 10ms; junction -55C..150C; ambient -55C..150C; leaks 72nA..6.4uA }
     source {

@@ -16,7 +16,7 @@ part N2n7002k {
     assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
     assumes "That its resistance is 1.7 times as high at 125 C is an estimate: the document does not tell it."
     model {
-        nmos n1 D G S vto 1.171V kp 1.34 lambda 0.01 rds 1.11ohm cgs 123pF cgd 10pF cds 2pF body_is 6.32e-12A body_n 1.2 body_rs 250mohm
+        nmos n1 D G S vto 1.303V kp 1.48 lambda 0.01 rds 1.11ohm cgs 123pF cgd 10pF cds 2pF body_is 6.32e-12A body_n 1.2 body_rs 250mohm
     }
     behavior "model/gate/gate.c" { symbol gate_model }
     rating { watts 420mW; volts 60V; amps 380mA; peak-amps 5.0A; gate 20V; hot 1.7; theta-ja 300C/W; junction -55C..150C; ambient -55C..150C }

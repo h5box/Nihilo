@@ -1,0 +1,4 @@
+[device]
+name = "bss123l-test"
+version = "0.1.0"
+hardware = "main.nhl"
