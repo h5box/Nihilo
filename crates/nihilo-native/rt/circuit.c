@@ -8733,6 +8733,12 @@ static void end_reading(nh_circuit *c, int part) {
     r->count = 0;
 }
 
+/* Here a model that looks for itself is what everything else is judged by. */
+bool nh_circuit_eye(nh_circuit *c, nh_time t, int pin, double volts) {
+    (void)c, (void)t, (void)pin, (void)volts;
+    return false;
+}
+
 double nh_circuit_read(nh_circuit *c, nh_time t, int pin) {
     const nh_pin_def *d = &nh_design.pin[pin];
     /* The device asks, not somebody who watches it: what is computed for that belongs to the run, and it would be next

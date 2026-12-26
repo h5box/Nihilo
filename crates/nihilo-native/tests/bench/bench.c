@@ -595,6 +595,11 @@ double nh_volts(nh_part *p, int pin) {
     double v = p->b->volts[pin];
     return isnan(v) ? (p->b->level[pin] ? 3.3 : 0) : v;
 }
+/* The bench does not follow voltages: the model looks itself. */
+bool nh_call_when(nh_part *p, int pin, double volts) {
+    (void)p, (void)pin, (void)volts;
+    return false;
+}
 /* On the bench nobody compares two runs. */
 void nh_converted(nh_part *p, int pin, uint32_t code) {
     (void)p, (void)pin, (void)code;

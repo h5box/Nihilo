@@ -754,6 +754,10 @@ static __attribute__((noinline)) outcome whatever(nh_device *d, const nh_event *
     outcome what = core >= 0 ? CHIPS : HANDLED;
     if (e->kind == NH_EV_EDGE) {
         what = edge(d, e->index, e->high);
+    } else if (e->kind == NH_EV_MOVED) {
+        if (nh_part_at(d, part)->on) {
+            set_alarm(d, nh_at.alarm_of[part], nh_time_of(d));
+        }
     } else {
         feed(d, part, e->high);
     }
@@ -1323,6 +1327,12 @@ double nh_volts(nh_part *p, int pin) {
     nh_device *d = device_of(p);
     int n = pin_number(p, "nh_volts", pin);
     return nh_circuit_read(nh_circuit_at(d), nh_time_of(d), n);
+}
+
+bool nh_call_when(nh_part *p, int pin, double volts) {
+    nh_device *d = nh_acting(p, "nh_call_when");
+    int n = pin_number(p, "nh_call_when", pin);
+    return p->on && nh_circuit_eye(nh_circuit_at(d), nh_time_of(d), n, volts);
 }
 
 /* 64 MB of them. */

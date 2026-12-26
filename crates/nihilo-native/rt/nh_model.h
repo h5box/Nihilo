@@ -244,6 +244,11 @@ void nh_pull(nh_part *p, int pin, nh_out pull);
 /* Logic level at the input cell, and the true voltage against ground. */
 bool nh_level(nh_part *p, int pin);
 double nh_volts(nh_part *p, int pin);
+/* For a model that looks at a voltage again and again, though it is far from where anything would happen: asks for a
+ * wake() when this pin has moved by so many V from where it is now. That wake() ends what was asked for all pins of the
+ * part; one that nh_wake_at() has asked for does not. False: the circuit cannot tell, as the one of a whole board never
+ * does, and the model has to go on looking. */
+bool nh_call_when(nh_part *p, int pin, double volts);
 /* Whether the net of the pin leads to another pin. An input at which nothing is hangs between the levels. */
 bool nh_wired(const nh_part *p, int pin);
 

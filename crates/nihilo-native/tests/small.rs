@@ -140,6 +140,23 @@ fn a_divider_hears_of_its_supply_beside_a_filter() {
     assert!(a.readings.all > 1000, "{:?}", a.readings);
 }
 
+/// A comparator that is far from turning is told by the circuit when to look again. It had looked every 5 us, and a supply was solved
+/// each time. The work is counted by the circuits, so it is the same on every computer.
+#[test]
+fn who_waits_costs_nothing() {
+    let p = fake::copied("../../examples/blind/hand-warmer");
+    let d = fake::compile(&p);
+    let sc = fake::scenario(&d, "no-burn");
+    let work = |image: &Image| {
+        let mut s = fake::start(image, &d, sc);
+        run_scenario(&mut s, &d, sc, &RunOptions::default()).unwrap();
+        s.pace().unwrap()
+    };
+    let small = work(&small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap());
+    println!("{small:.0} per second");
+    assert!(small < 1.2e5, "{small}");
+}
+
 /// Two voltages that are as near as one likes may lie at both sides of an edge between two steps of a converter: one step is
 /// allowed, and a number in a text only behind it.
 #[test]

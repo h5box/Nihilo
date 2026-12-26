@@ -700,6 +700,10 @@ double nh_circuit_volts(const nh_circuit *c, nh_time t, int net) {
     return volts_at(c, net, t);
 }
 
+bool nh_circuit_eye(nh_circuit *c, nh_time t, int pin, double volts) {
+    (void)c, (void)t, (void)pin, (void)volts;
+    return false;
+}
 double nh_circuit_read(nh_circuit *c, nh_time t, int pin) {
     return volts_at(c, fake_pins[pin].net, t);
 }

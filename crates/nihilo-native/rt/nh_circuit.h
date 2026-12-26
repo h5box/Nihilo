@@ -51,13 +51,13 @@ nh_time nh_circuit_next(nh_circuit *c);
 void nh_circuit_advance(nh_circuit *c, nh_time t);
 
 typedef struct nh_event {
-    enum { NH_EV_POWER, NH_EV_EDGE } kind;
-    int index; /* part, or pin */
+    enum { NH_EV_POWER, NH_EV_EDGE, NH_EV_MOVED } kind;
+    int index; /* part, or pin of an edge */
     bool high; /* on, or high */
 } nh_event;
 
 /* What happened at the time of the last advance, in the order: supplies going
- * off, supplies coming on, input cells; by part and pin among equals. A part
+ * off, supplies coming on, input cells, what nh_circuit_eye() waited for; by part and pin among equals. A part
  * that comes on reports its high inputs right after its own event. When a part
  * goes off the circuit itself releases its pins, ends its loads and forgets what
  * was tuned. */
@@ -100,6 +100,9 @@ double nh_circuit_volts(const nh_circuit *c, nh_time t, int net);
 /* The same for a pin that a model reads, and it is kept how far that is from what the part reads elsewhere at the
  * same moment, see nh_pin_stats.apart. */
 double nh_circuit_read(nh_circuit *c, nh_time t, int pin);
+/* Asks for an NH_EV_MOVED of the part of this pin when it is so many V away from where it is now, see nh_call_when().
+ * It is told once for all pins of the part. False: this circuit does not do that, or cannot for so few volts. */
+bool nh_circuit_eye(nh_circuit *c, nh_time t, int pin, double volts);
 double nh_circuit_ambient_now(const nh_circuit *c, nh_time t);
 /* Share of its charge that a battery has left. `param` is any parameter of it. */
 double nh_circuit_charge(const nh_circuit *c, nh_time t, int param);

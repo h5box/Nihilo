@@ -471,6 +471,8 @@ each of these has a reason why nobody at a plug, no input of the firmware, no ey
 | A filter hears of a supply as the mean of the time that has passed, what hangs on the supply by resistors alone follows it at once | A comparator that saw one of its dividers before a dip of the supply and the other after it would switch |
 | A cluster with a filter gets the mean of a supply since the last time, and after 1 ms also what is less | A filter before a converter adds up small errors for as long as its time constant |
 | Whoever reads a voltage gets it solved for this moment, with the supplies behind it, where the line through a step may be 0.1 mV off | A converter tells 1 mV apart, and a step that is good for a level is not good for it |
+| A comparator or a protection whose inputs are far from turning does not look at them, but is told when one has moved half the way (`nh_call_when`) | It would see nothing new. The way is at least twice what the voltages may be off, or it looks as before |
+| A chip that asks for its own supply gets the line through the step, but not one that has just read an input | It wants to know what it takes. A converter compares both, and gets both solved |
 | No crests, no heat of a moment, no doubts about levels, no slopes | Only the judge of single parts asks for them, and the board has been judged. They are 0 in the report of a small run |
 
 None of that is believed: `small::apart` compares each scenario with the full run. There are no bridges, no motors and no injections; `S042`
