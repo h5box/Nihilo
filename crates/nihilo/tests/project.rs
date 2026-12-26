@@ -152,6 +152,18 @@ fn what_is_printed_lies_on_its_best_side() {
     assert!(sheet.contains("| 2 | `print/Table.stl` | PLA | 60 x 60 x 34 | 3600 |") && sheet.contains("2 pieces"), "{sheet}");
     assert!(!sheet.contains("Block") && !sheet.contains("yourself"), "{sheet}");
     assert!(sheet.contains("![Table on the bed](print/Table.png)"), "{sheet}");
+    // Both on one bed, each a thing of its own.
+    let bed = String::from_utf8_lossy(&std::fs::read(at.join("print/bed-1.3mf")).unwrap()).into_owned();
+    assert!(bed.starts_with("PK") && bed.matches("<item ").count() == 2 && bed.matches("name=\"Table\"").count() == 1);
+    assert!(sheet.contains("| 1 | `print/bed-1.3mf` | PLA, any colour | 2 | 34 |") && !at.join("print/bed-2.3mf").exists(), "{sheet}");
+    // On beds of 80 mm there is room for one each, and on those of 60 for none.
+    let on = |bed: &str| {
+        nihilo(&dir.0, &["solids", "--bed", bed]);
+        (std::fs::read_to_string(at.join("print.md")).unwrap(), at.join("print/bed-2.3mf").exists())
+    };
+    assert!(on("80x80").1);
+    let (none, second) = on("60x60");
+    assert!(none.contains("**On none of these beds**, for they are too large for one: `Table`") && !second, "{none}");
     assert!(std::fs::read(at.join("print/Table.png")).unwrap().starts_with(b"\x89PNG"));
 
     // The numbers were never held against a slicer for what gives way.
@@ -161,7 +173,7 @@ fn what_is_printed_lies_on_its_best_side() {
 
     // Without anything to print neither the sheet nor the old file is left.
     made(&table[table.find("solid Block").unwrap()..]);
-    assert!(["print.md", "print/Table.stl", "print/Table.png"].iter().all(|f| !at.join(f).exists()));
+    assert!(["print.md", "print/Table.stl", "print/Table.png", "print/bed-1.3mf"].iter().all(|f| !at.join(f).exists()));
 }
 
 /// A scale for honey, printed: two screws hold its disc to the bar, through a post that nobody drilled.
