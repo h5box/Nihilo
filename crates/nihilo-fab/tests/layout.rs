@@ -134,9 +134,12 @@ fn high_parts_stand_beside_a_cell() {
     let d = devices::two_sockets("size 50mm x 40mm; body \"cell\" 40mm x 18mm x 18mm at 25mm 20mm above 1.5mm");
     let l = layout(&d, &LayoutOptions { effort: 1, seed: 1 }).unwrap_or_else(|e| panic!("{}", said(&e)));
     assert_eq!(faults(&d, &l), Vec::<String>::new());
-    let told = nihilo_fab::order_sheet(&d, &l, 1);
+    // The sheet breaks its lines.
+    let told = nihilo_fab::order_sheet(&d, &l, 1).split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(
-        told.contains("Fix the cell over the component side, 1.5 mm from the board, its middle 25 mm from the left and 20 mm from"),
+        told.contains(
+            "Fix the cell over the component side, 1.5 mm from the board, its middle 25 mm from the left and 20 mm from the lower edge."
+        ),
         "{told}"
     );
     // Without the search it would be told of.

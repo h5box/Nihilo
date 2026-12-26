@@ -2,6 +2,7 @@
 //! "Pours" in docs/FAB.md.
 
 use super::route::scene::{CLEAR_OF_KEEPOUT, Role, Scene, Terminal};
+use crate::drc::width::{NECK_MM, cuts};
 use nihilo_geom::{Point, Rect, Shape, contains, copper, distance, edges, grow, intersect, place, subtract, union};
 use nihilo_ir::{Copper, Design, Layout, NetId, Polygon, Track};
 use std::collections::BTreeMap;
@@ -15,6 +16,9 @@ const HAIR_MM: f64 = 0.12;
 /// How far the area of a supply reaches from its own copper while others want room in the
 /// same layer.
 const REACH_MM: f64 = 2.5;
+
+/// How often threads are looked for: a bar may leave another beside it. The rule check tells what is left.
+const ROUNDS: usize = 8;
 
 /// The area of one net in one layer, and what every connected piece of it touches.
 pub struct Fill {
@@ -127,14 +131,42 @@ fn square(r: Rect) -> Polygon {
 }
 
 impl<'a> Filler<'a> {
+    /// Between two places that are left to others, or beside a bar, the area may still reach into a
+    /// passage from both sides and leave a thread. Such a place is closed, and the area made anew.
     fn fill(&self) -> Fill {
-        let r = &self.d.board.rules;
-        let (thin, wide) = (self.thin(), r.power_track_mm.max(r.track_mm));
         let mut foreign = self.foreign();
         foreign.extend(self.barriers(&foreign));
-        let core = self.free(&foreign, thin);
+        let mut out = self.within(&foreign);
+        for _ in 0..ROUNDS {
+            let threads = self.threads(&out);
+            if threads.is_empty() {
+                break;
+            }
+            foreign.extend(threads);
+            out = self.within(&foreign);
+        }
+        out
+    }
+
+    /// Bars across the necks that the rule check would find in the area with the copper of its net.
+    fn threads(&self, area: &Fill) -> Vec<Shape> {
+        let r = &self.d.board.rules;
+        let whole = union(&area.polygons, &copper::of_net(self.d, self.l, self.layer, self.net));
+        let pieces = copper::pieces(self.d, self.l, self.layer);
+        let own: Vec<&Shape> = pieces.iter().filter(|p| p.net == Some(self.net)).map(|p| &p.shape).collect();
+        let necks = whole.iter().flat_map(|p| cuts(p, r.track_mm - 2.0 * NECK_MM));
+        // Where the net has copper of its own the neck is not the area's.
+        let of_area = necks.filter(|n| own.iter().all(|s| s.distance_to_segment(n.rims.0, n.rims.1) > 0.0));
+        of_area.map(|n| Shape::stroke(n.rims.0, n.rims.1, r.clearance_mm)).collect()
+    }
+
+    /// The area that `foreign` leaves.
+    fn within(&self, foreign: &[Shape]) -> Fill {
+        let r = &self.d.board.rules;
+        let (thin, wide) = (self.thin(), r.power_track_mm.max(r.track_mm));
+        let core = self.free(foreign, thin);
         let through = self.own().filter(|(_, p)| self.scene.has_spokes(p));
-        let spokes: Vec<Spoke> = through.flat_map(|(i, p)| self.spokes(i, p, &foreign, &core, wide)).collect();
+        let spokes: Vec<Spoke> = through.flat_map(|(i, p)| self.spokes(i, p, foreign, &core, wide)).collect();
         // Spokes may be as narrow as a neck: without a rim a thread is left of them.
         let core = union(&core, &bars(&spokes, (wide - 2.0 * thin).max(0.0) + 1e-4));
         let anchors = self.anchors(&spokes);
@@ -148,7 +180,7 @@ impl<'a> Filler<'a> {
                 out.pieces.push(held);
             }
         }
-        out.polygons = intersect(&grow(&kept, thin), &union(&self.free(&foreign, 0.0), &bars(&spokes, wide)));
+        out.polygons = intersect(&grow(&kept, thin), &union(&self.free(foreign, 0.0), &bars(&spokes, wide)));
         out
     }
 
@@ -518,5 +550,61 @@ mod tests {
             }
         }
         assert!(holes > 50, "{holes} holes only");
+    }
+
+    /// A strong net goes down through many vias, and ground runs between them.
+    #[test]
+    fn no_threads_in_a_field_of_vias() {
+        let mut d = device();
+        d.board.holes.clear();
+        let (mut bad, mut webs) = (Vec::new(), 0);
+        for seed in 0..200 {
+            let mut rng = Random(seed);
+            d.board.rules.track_mm = [0.15, 0.2][rng.below(2)];
+            d.board.rules.clearance_mm = rng.within(0.13, 0.25);
+            let mut l = Layout::default();
+            let placements = spread(&d, &mut rng);
+            let mut scene = Scene::new(&d, &placements, &Care::default());
+            scene.pads.clear();
+            scene.holes.clear();
+            let net = scene.poured.expect("the device has a ground");
+            let other = d.nets.iter().position(|n| n.kind != d.nets[net].kind).expect("a net that is not ground");
+            let r = d.board.rules;
+            let across = rng.within(0.4, 0.6);
+            for _ in 0..400 {
+                let (x, y) = (rng.within(6.0, 9.0), rng.within(6.0, 9.0));
+                let far = |v: &nihilo_ir::Via| nihilo_geom::length((v.x_mm - x, v.y_mm - y)) >= across + 0.05;
+                if l.vias.iter().all(far) {
+                    l.vias.push(nihilo_ir::Via { net: other, x_mm: x, y_mm: y, drill_mm: across / 2.0, diameter_mm: across });
+                }
+            }
+            // The strong net and ground run between them as well.
+            for i in 0..8 {
+                let (from, to) = ((rng.within(5.0, 10.0), rng.within(5.0, 10.0)), (rng.within(5.0, 10.0), rng.within(5.0, 10.0)));
+                let (net, width_mm) = if i % 2 == 0 { (other, rng.within(r.track_mm, 0.8)) } else { (net, r.track_mm) };
+                let layer = Copper(rng.below(2) as u8);
+                let clear = |shape: Shape, of: NetId| of == net || shape.distance_to_segment(from, to) >= width_mm / 2.0 + r.clearance_mm;
+                let vias = l.vias.iter().all(|v| clear(Shape::disc((v.x_mm, v.y_mm), v.diameter_mm), v.net));
+                if vias && l.tracks.iter().filter(|t| t.layer == layer).all(|t| clear(Shape::stroke(t.from, t.to, t.width_mm), t.net)) {
+                    l.tracks.push(Track { net, layer, width_mm, from, to });
+                }
+            }
+            l.vias.push(nihilo_ir::Via { net, x_mm: 15.0, y_mm: 15.0, drill_mm: 0.3, diameter_mm: 0.6 });
+            // Beside them stands what is left to the area of another net.
+            let blob = |rng: &mut Random| Shape::disc((rng.within(5.0, 10.0), rng.within(5.0, 10.0)), rng.within(0.6, 1.6));
+            let blobs: Vec<Polygon> = (0..12).map(|_| blob(&mut rng).polygon(ERROR_MM).into()).collect();
+            let own = copper::of_net(&d, &l, Copper(0), net);
+            let taken = subtract(&union(&blobs, &[]), &grow(&own, r.clearance_mm + 0.3));
+            let beside = Filler { d: &d, l: &l, scene: &scene, net, layer: Copper(0), taken }.fill();
+            for f in fill(&d, &scene, &l).iter().filter(|f| f.net == net).chain([&beside]) {
+                let copper = union(&f.polygons, &copper::of_net(&d, &l, f.layer, net));
+                webs += copper.iter().map(|p| p.holes.len()).sum::<usize>();
+                let limit = r.track_mm - 2.0 * NECK_MM;
+                let necks = copper.iter().flat_map(|p| cuts(p, limit));
+                bad.extend(necks.map(|n| (seed, f.layer, n.mm, n.at())));
+            }
+        }
+        assert!(webs > 300, "{webs} webs only");
+        assert!(bad.is_empty(), "{} threads: {bad:?}", bad.len());
     }
 }

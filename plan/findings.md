@@ -9,9 +9,6 @@ Where no place is named it is the `package.nhl` of the part. Line numbers are th
 Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 05-19, 05-22, 10-15, 10-19 and parts of 05-24, 09-36, 10-14, 10-16 (first-train.md).
 
 ## boards
-- 07-9: where a strong net goes down through a field of vias, webs of ground of 0.10 mm stay between them, and `fab` refuses its own board (F014): BSC014N06NS with tracks of 0.15 mm. `barriers` in crates/nihilo-fab/src/layout/pour.rs:197. Run. Nothing wrong is ordered. Not seen again on 25 December in some 300 boards with
-  this transistor (two and four layers, vias of 0.4 to 0.6 mm, clearance of 0.13 to 0.25 mm, 5 to 20 A): it needs the device in which it was found.
-
 - `examples/joint24`: P011, GND and `let_in.GATE`, up to 42 V apart, lie 0.20 mm from each other where 0.3 mm are advised, and four more like it; F029, the copper of VIN gets 24 K warmer than the board at 10 A, and eight more places. Both are only notes in the report.
 
 ## simulation
