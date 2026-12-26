@@ -74,7 +74,7 @@ scenario move for 1900ms {
     set hub/source.volts 24V
     at 60ms set hub/estop.pressed 1
     at 80ms set hub/estop.pressed 0
-    at 325ms { send hub/pc "set 1 64 3d4a57a8\n"; send hub/pc "set 2 64 3d4a57a8\n"; send hub/pc "set 3 64 3d4a57a8\n" }
+    at 325ms { send hub/pc "set 1 64 3e03126f\n"; send hub/pc "set 2 64 3e03126f\n"; send hub/pc "set 3 64 3e03126f\n" }
     at 329ms { send hub/pc "set 1 65 37efea08\n"; send hub/pc "set 2 65 37efea08\n"; send hub/pc "set 3 65 37efea08\n" }
     at 333ms { send hub/pc "set 1 66 7\n"; send hub/pc "set 2 66 7\n"; send hub/pc "set 3 66 7\n" }
     at 337ms { send hub/pc "set 1 67 bf800000\n"; send hub/pc "set 2 67 bf800000\n"; send hub/pc "set 3 67 bf800000\n" }
@@ -102,7 +102,7 @@ scenario blocked for 1200ms {
     set hub/source.volts 24V
     at 60ms set hub/estop.pressed 1
     at 80ms set hub/estop.pressed 0
-    at 325ms { send hub/pc "set 1 64 3d4a57a8\n"; send hub/pc "set 2 64 3d4a57a8\n"; send hub/pc "set 3 64 3d4a57a8\n" }
+    at 325ms { send hub/pc "set 1 64 3e03126f\n"; send hub/pc "set 2 64 3e03126f\n"; send hub/pc "set 3 64 3e03126f\n" }
     at 329ms { send hub/pc "set 1 65 37efea08\n"; send hub/pc "set 2 65 37efea08\n"; send hub/pc "set 3 65 37efea08\n" }
     at 333ms { send hub/pc "set 1 66 7\n"; send hub/pc "set 2 66 7\n"; send hub/pc "set 3 66 7\n" }
     at 337ms { send hub/pc "set 1 67 bf800000\n"; send hub/pc "set 2 67 bf800000\n"; send hub/pc "set 3 67 bf800000\n" }
@@ -133,7 +133,7 @@ scenario caught for 1500ms {
     set hub/source.volts 24V
     at 60ms set hub/estop.pressed 1
     at 80ms set hub/estop.pressed 0
-    at 325ms { send hub/pc "set 1 64 3d4a57a8\n"; send hub/pc "set 2 64 3d4a57a8\n"; send hub/pc "set 3 64 3d4a57a8\n" }
+    at 325ms { send hub/pc "set 1 64 3e03126f\n"; send hub/pc "set 2 64 3e03126f\n"; send hub/pc "set 3 64 3e03126f\n" }
     at 329ms { send hub/pc "set 1 65 37efea08\n"; send hub/pc "set 2 65 37efea08\n"; send hub/pc "set 3 65 37efea08\n" }
     at 333ms { send hub/pc "set 1 66 7\n"; send hub/pc "set 2 66 7\n"; send hub/pc "set 3 66 7\n" }
     at 337ms { send hub/pc "set 1 67 bf800000\n"; send hub/pc "set 2 67 bf800000\n"; send hub/pc "set 3 67 bf800000\n" }
@@ -158,7 +158,7 @@ scenario finger for 2s {
     set hub/source.volts 24V
     at 60ms set hub/estop.pressed 1
     at 80ms set hub/estop.pressed 0
-    at 325ms { send hub/pc "set 1 64 3d4a57a8\n"; send hub/pc "set 2 64 3d4a57a8\n"; send hub/pc "set 3 64 3d4a57a8\n" }
+    at 325ms { send hub/pc "set 1 64 3e03126f\n"; send hub/pc "set 2 64 3e03126f\n"; send hub/pc "set 3 64 3e03126f\n" }
     at 329ms { send hub/pc "set 1 65 37efea08\n"; send hub/pc "set 2 65 37efea08\n"; send hub/pc "set 3 65 37efea08\n" }
     at 333ms { send hub/pc "set 1 66 7\n"; send hub/pc "set 2 66 7\n"; send hub/pc "set 3 66 7\n" }
     at 337ms { send hub/pc "set 1 67 bf800000\n"; send hub/pc "set 2 67 bf800000\n"; send hub/pc "set 3 67 bf800000\n" }
@@ -181,7 +181,7 @@ scenario let-go for 1500ms {
     set hub/source.volts 24V
     at 60ms set hub/estop.pressed 1
     at 80ms set hub/estop.pressed 0
-    at 325ms { send hub/pc "set 1 64 3d4a57a8\n"; send hub/pc "set 2 64 3d4a57a8\n"; send hub/pc "set 3 64 3d4a57a8\n" }
+    at 325ms { send hub/pc "set 1 64 3e03126f\n"; send hub/pc "set 2 64 3e03126f\n"; send hub/pc "set 3 64 3e03126f\n" }
     at 329ms { send hub/pc "set 1 65 37efea08\n"; send hub/pc "set 2 65 37efea08\n"; send hub/pc "set 3 65 37efea08\n" }
     at 333ms { send hub/pc "set 1 66 7\n"; send hub/pc "set 2 66 7\n"; send hub/pc "set 3 66 7\n" }
     at 337ms { send hub/pc "set 1 67 bf800000\n"; send hub/pc "set 2 67 bf800000\n"; send hub/pc "set 3 67 bf800000\n" }
@@ -209,7 +209,7 @@ scenario cable-cut for 1100ms {
     set hub/source.volts 24V
     at 60ms set hub/estop.pressed 1
     at 80ms set hub/estop.pressed 0
-    at 325ms { send hub/pc "set 1 64 3d4a57a8\n"; send hub/pc "set 2 64 3d4a57a8\n"; send hub/pc "set 3 64 3d4a57a8\n" }
+    at 325ms { send hub/pc "set 1 64 3e03126f\n"; send hub/pc "set 2 64 3e03126f\n"; send hub/pc "set 3 64 3e03126f\n" }
     at 329ms { send hub/pc "set 1 65 37efea08\n"; send hub/pc "set 2 65 37efea08\n"; send hub/pc "set 3 65 37efea08\n" }
     at 333ms { send hub/pc "set 1 66 7\n"; send hub/pc "set 2 66 7\n"; send hub/pc "set 3 66 7\n" }
     at 337ms { send hub/pc "set 1 67 bf800000\n"; send hub/pc "set 2 67 bf800000\n"; send hub/pc "set 3 67 bf800000\n" }
@@ -234,7 +234,7 @@ scenario stop for 1100ms {
     set hub/source.volts 24V
     at 60ms set hub/estop.pressed 1
     at 80ms set hub/estop.pressed 0
-    at 325ms { send hub/pc "set 1 64 3d4a57a8\n"; send hub/pc "set 2 64 3d4a57a8\n"; send hub/pc "set 3 64 3d4a57a8\n" }
+    at 325ms { send hub/pc "set 1 64 3e03126f\n"; send hub/pc "set 2 64 3e03126f\n"; send hub/pc "set 3 64 3e03126f\n" }
     at 329ms { send hub/pc "set 1 65 37efea08\n"; send hub/pc "set 2 65 37efea08\n"; send hub/pc "set 3 65 37efea08\n" }
     at 333ms { send hub/pc "set 1 66 7\n"; send hub/pc "set 2 66 7\n"; send hub/pc "set 3 66 7\n" }
     at 337ms { send hub/pc "set 1 67 bf800000\n"; send hub/pc "set 2 67 bf800000\n"; send hub/pc "set 3 67 bf800000\n" }
@@ -259,7 +259,7 @@ scenario stop-far for 3s {
     set hub/source.volts 24V
     at 60ms set hub/estop.pressed 1
     at 80ms set hub/estop.pressed 0
-    at 325ms { send hub/pc "set 1 64 3d4a57a8\n"; send hub/pc "set 2 64 3d4a57a8\n"; send hub/pc "set 3 64 3d4a57a8\n" }
+    at 325ms { send hub/pc "set 1 64 3e03126f\n"; send hub/pc "set 2 64 3e03126f\n"; send hub/pc "set 3 64 3e03126f\n" }
     at 329ms { send hub/pc "set 1 65 37efea08\n"; send hub/pc "set 2 65 37efea08\n"; send hub/pc "set 3 65 37efea08\n" }
     at 333ms { send hub/pc "set 1 66 7\n"; send hub/pc "set 2 66 7\n"; send hub/pc "set 3 66 7\n" }
     at 337ms { send hub/pc "set 1 67 bf800000\n"; send hub/pc "set 2 67 bf800000\n"; send hub/pc "set 3 67 bf800000\n" }

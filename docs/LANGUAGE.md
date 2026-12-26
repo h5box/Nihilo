@@ -500,8 +500,8 @@ assembly Pair {
 **`put`** takes a solid or an assembly that stands above. `as` names it; `at`, `along` and `turn` place it like a form; `ring 8 across 99mm
 start 11deg` puts eight; `on left.Box` measures from the axes of something that is there. It moves in from above, or `from x`, `from back
 z`. What goes in tilted is `swung y -8deg over -30mm 0mm 25mm`: it comes straight to where it stands turned by so much about a line along y
-through that point of the assembly, and is then turned back into its place. `glued` or `pressed` hold it without screws; `pressed 0.02mm` is
-how far each of its sides may stand in the other's.
+through that point of the assembly, and is then turned back into its place. On any other way it is `tilted`: of that only the end is looked at.
+`glued` or `pressed` hold it without screws; `pressed 0.02mm` is how far each of its sides may stand in the other's.
 
 **`screws`** fills every place of a hole, the head where it begins, or with `back` behind it at the other end: `screws lid "M4" 12mm
 "10.9" in Lid.screws`, 8.8 if omitted. In a hole with a `cone` they are countersunk (ISO 10642, length with the head), else they have a
@@ -750,7 +750,15 @@ assembly that it is, `body Arm` in the machine the assembly of the whole, with a
 and `machine.md`: what to make, to buy and to do; `check` compares mass and inertia (J018, J019). For whoever draws a skin around it, `bones/` has the parts
 of every link, the room that it sweeps while its joint moves, and in `bones.json` joints, boxes and openings.
 
-**Joints** make a tree of links; the one that no joint goes `to` stands still, z up.
+**Joints** make a tree of links; the one that no joint goes `to` stands still, z up. In a machine that walks nothing holds it:
+
+```
+loose at 0mm 0mm 170mm                // where that link is when a scenario begins, over the ground at z = 0
+ground friction 0.8                   // `stiffness 20kN/m` of each pad: if omitted, the whole weight sinks 1 mm into one
+link foot { mass 30g; ..; pad 5mm at 50mm 25mm -28mm; pad 5mm at 50mm -25mm -28mm; .. }
+```
+
+A `pad` is a ball by its radius and its middle. Only pads meet the ground, everything else goes through it.
 
 - `hinge`, `slide` or `fixed`, about `x`, `y`, `z` or three numbers in the frame of the child. `at` and `turn` place the child in the
   parent at 0; `turn z 90deg` may stand several times.
@@ -809,10 +817,12 @@ scenario reach for 3s {
 ```
 
 - `block` holds a joint until `release`, or `for` some time, as firmly as a wall: the blow depends on the `stiffness` behind `drive`, without
-  one it is that of steel on steel. `push` acts on a point of a link, in directions of the base, without `at` on
+  one it is that of steel on steel. `push` acts on a point of a link, in directions of the base or of the ground, without `at` on
   its centre. `cut trunk` cuts the whole cable.
 - `angle`, `speed` and `torque`, of a slide `position`, `speed` and `force`, hold all the time without `by`. `rest [JOINT]`: slower than
   1 mrad/s or 1 mm/s from then on. `speed` and `torque` that a joint states hold in every scenario (J027).
+- `height`, `ahead`, `aside` of a link are z, x and y of its origin in the world, `tilt` the angle between its z axis and upright:
+  `expect height trunk 150mm..`, `expect tilt trunk ..15deg from 1s`, `expect ahead trunk 300mm.. by 8s`.
 - `expect temperature tip/mcu ..90C` lays out its board and tells how hot the part gets if the scenario goes on for good.
 - What nothing can judge makes a scenario `NOT JUDGED`.
 

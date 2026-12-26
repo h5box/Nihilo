@@ -50,7 +50,7 @@ sha256 = "77a002507780ebae5d67bba8aceef192ae8bd8f2430c923de94ecb5951e44de0"
 
 [packages."firmware/foc"]
 version = "1.0.0"
-sha256 = "8572ba220d057687c7fe5f8dd4e642e3186c556f77bfc860842f0a6b8d20ca59"
+sha256 = "ba77f893aaaf45d0ddb32b4af334be5cea6711a92e069dd24e65a91d55059822"
 
 [packages."firmware/joint-can"]
 version = "1.0.0"

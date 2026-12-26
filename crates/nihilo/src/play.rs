@@ -28,8 +28,6 @@ const BASE: [&str; 7] = ["base.x", "base.y", "base.z", "base.qw", "base.qx", "ba
 /// A way as a file has it.
 struct Way {
     motion: Motion,
-    /// Of the base at each moment, if it moves.
-    base: Option<Vec<Pose>>,
     /// Joints of which the file says nothing.
     still: Vec<String>,
 }
@@ -78,7 +76,6 @@ fn read(m: &Machine, moving: &Moving, file: &str, text: &str) -> Result<Way, Dia
     }
 
     let mut motion = Motion { links: vec![Track::default(); moving.bodies.links.len()], ..Motion::default() };
-    let mut poses = Vec::new();
     for (n, line) in lines {
         let n = n + 1;
         let cells: Vec<f64> = line.split(',').filter_map(|c| c.trim().parse().ok()).filter(|x: &f64| x.is_finite()).collect();
@@ -102,7 +99,7 @@ fn read(m: &Machine, moving: &Moving, file: &str, text: &str) -> Result<Way, Dia
                 let what = format!("the turn of the base in line {n} has the length {length:.3}, not 1");
                 return Err(wrong(file, what, "base.qw, qx, qy, qz are a unit quaternion, w first"));
             };
-            poses.push(Pose { at: [cells[*x], cells[*y], cells[*z]], turn });
+            motion.base.push(Pose { at: [cells[*x], cells[*y], cells[*z]], turn });
         }
     }
     let (Some(first), Some(last)) = (motion.at.first().copied(), motion.at.last().copied()) else {
@@ -116,27 +113,10 @@ fn read(m: &Machine, moving: &Moving, file: &str, text: &str) -> Result<Way, Dia
         ));
     }
     let still = joints().filter(|(j, _)| !at.contains_key(place_of(j).as_str())).map(|(j, _)| j.name.clone()).collect();
-    Ok(Way { motion, base: Some(poses).filter(|p| !p.is_empty()), still })
+    Ok(Way { motion, still })
 }
 
 impl Way {
-    /// Where the base is at any time: evenly on between two moments.
-    fn base_at(&self, seconds: f64) -> Pose {
-        let Some(base) = &self.base else { return Pose::NONE };
-        let at = &self.motion.at;
-        let next = at.partition_point(|t| *t < seconds).min(at.len() - 1);
-        let before = next.saturating_sub(1);
-        if before == next {
-            return base[next];
-        }
-        let share = ((seconds - at[before]) / (at[next] - at[before])).clamp(0.0, 1.0);
-        let (a, b) = (base[before], base[next]);
-        let same = a.turn.0.iter().zip(b.turn.0).map(|(x, y)| x * y).sum::<f64>() >= 0.0;
-        let mix = |x: f64, y: f64| x + (y - x) * share;
-        let turn = [0, 1, 2, 3].map(|i| mix(a.turn.0[i], if same { b.turn.0[i] } else { -b.turn.0[i] }));
-        Pose { at: [0, 1, 2].map(|i| mix(a.at[i], b.at[i])), turn: Turn::new(turn).unwrap_or(a.turn) }
-    }
-
     /// J041: joints that are farther than their ranges allow.
     fn beyond(&self, m: &Machine, moving: &Moving, file: &str) -> Diags {
         let mut out = Diags::default();
@@ -189,8 +169,9 @@ pub fn play(m: &Machine, moving: &Moving, bodies: Option<&Bodies>, path: &Path) 
     };
     said.extend(hits.judge(&scenario, &way.motion));
 
+    let moves = !way.motion.base.is_empty();
     let mut whole = moving.bodies.clone();
-    if way.base.is_some() {
+    if moves {
         // The first of the bodies is the base.
         whole.links[0].joint = model::Joint::Free;
         whole.links[0].pose = Pose::NONE;
@@ -200,8 +181,7 @@ pub fn play(m: &Machine, moving: &Moving, bodies: Option<&Bodies>, path: &Path) 
         .map(|i| {
             let now = (first + i as f64 * PICTURE).min(last);
             let angles: Vec<f64> = way.motion.links.iter().map(|t| way.motion.read_at(&t.angle, now)).collect();
-            let base = way.base_at(now);
-            moving.bodies.poses(&angles).into_iter().map(|p| base.carry(p)).collect()
+            moving.bodies.poses_on(&angles, way.motion.base_at(now))
         })
         .collect();
     let dressed = Wardrobe::new(m, moving, bodies);
@@ -212,7 +192,7 @@ pub fn play(m: &Machine, moving: &Moving, bodies: Option<&Bodies>, path: &Path) 
         "  {file}: {:.2} s, {} moments, the base {}\n",
         last - first,
         way.motion.at.len(),
-        if way.base.is_some() { "moves" } else { "stands still" }
+        if moves { "moves" } else { "stands still" }
     );
     if !way.still.is_empty() {
         text += &format!("  at 0, for the file says nothing of them: {}\n", way.still.join(", "));

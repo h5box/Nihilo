@@ -41,7 +41,7 @@ simulator is built and `check` looks for ways around the stop.
 | `blocked` | something holds the elbow on the way | 0.2 s later `stopped: joint 3 is held by something`; the others stand 0.07 s after that and hold: none turns with as much as 0.1 degrees a second |
 | `caught` | something holds elbow and shoulder | 0.11 s after the first `stopped: joint 3 is held by something`; the elbow stops pressing within a tenth of a second, the shoulder only 0.29 s after the message: until then it presses with 7.7 Nm, then with 0.24 |
 | `finger` | something keeps the wrist from nodding | 0.22 s later `stopped: joint 4 is held by something`; the servo presses with 1.0 Nm for another 0.14 s, then with nothing |
-| `let-go` | the same for 70 ms, then the elbow is free again | it catches up with 2.17 rad/s at most, and all go on: `there` 0.7 s after the order |
+| `let-go` | the same for 70 ms, then the elbow is free again | it catches up with 2.18 rad/s at most, and all go on: `there` 0.7 s after the order |
 | `cable-cut` | the bus breaks between base and shoulder | 36 ms later `stopped: joint 2 says nothing`; base and wrist hold, shoulder and elbow let go: the shoulder sinks from 9 to 15 degrees in 0.4 s |
 | `stop` | the button is pressed on the way | reported after 0.5 ms; all six let go, base and elbow stand after 50 ms, and the shoulder sinks from 9 to 15 degrees in 0.4 s |
 | `stop-far` | the button is pressed with the arm stretched out and the base at full speed | the base stands after 0.1 s, 4 degrees further; the shoulder sinks from 41 to 100 degrees in 0.7 s, with 1.8 rad/s at the most, the hand with 0.65 m/s |
@@ -97,7 +97,7 @@ or both at 100°, and all others at 0, the wrist goes 4 mm into the foot. Whoeve
 - The half bridges of the motors are simulated as their mean while they switch evenly: noise of the switching and what it does to
   the bus and the encoders is not in it.
 - Motors do not get warm in two seconds. Nobody has simulated ten minutes of work.
-- The calibration of a joint is given, not found: it is the one of the motor in the simulation. `docs/JOINT.md` tells of a joint alone that found its own.
+- The calibration of a joint is given, not found: it is the one of the motor in the simulation behind relay contacts of 0.1 ohm, the most that their sheet allows. `bench/` has a joint that finds its own.
 - `docs/LIMITS.md` lists the rest.
 
 ## What to buy
@@ -150,7 +150,7 @@ third of that. All have to go around the axes with a loop: the lengths are estim
    boards are number 1 as they come, and two with the same number answer at once and neither is understood. In lines to the hub, here for the shoulder, number 2:
    `set 1 14 1`, the gear turns the other way round than the motor; `set 1 4 4009999a`, no push above 2.15 rad/s, so that no joint turns faster than 2.2; `set 1 1 2`, its number from now on; `do 2 5 0`, keep all that. The base stays number 1 and needs
    `do 1 5 0`, the elbow becomes 3. In the simulation `hw/main.nhl` says the same with `NUMBER`, `REVERSED` and `SPEED_MAX`.
-3. Its calibration, while the rotor turns freely by two turns and a little: `do 2 2 0`. It takes five seconds, then the hub says `calibration: joint 2 is done`, and it is kept. `get 2 64` to `get 2 69` tell it.
+3. Its calibration, while the rotor turns freely by two turns and a little: `do 2 2 0`. It takes five seconds, then the hub says `calibration: joint 2 is done`, and it is kept. `get 2 64` to `get 2 69` tell it. The first of them, the resistance, says how good the contacts of the relays are: some 0.05 ohm with good ones, 0.13 with the worst that their sheet allows.
 4. The button, still with this one joint on the bench: `do 2 3 0`, it is at 0 now, `start 2`, and `go 0 30 0 0 0 0` turns the rotor by a turn and a quarter in 3 s: after power-up the hub goes with a tenth of its speed. Press the button while it turns. The hub has to say
    `stopped: the stop is pressed`, and the motor has to run out freely. `clear`, let go of the button: `stop: released`. That was a supply cut, so the joint has forgotten its place. With `start 2` the hub does not ask for the other joints.
    `examples/arm6/bench` plays steps 2 to 4 with these lines, on a drive as it comes: `nihilo -C examples/arm6/bench sim`.
