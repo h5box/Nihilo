@@ -1,0 +1,33 @@
+package "1.0.0"
+brief "20 V, 3.0 A, SMC; and 1 more"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Vishay General Semiconductor, 88751,
+// 23-Apr-2020.
+part Ss3xV {
+    class diode
+    brief "SS3x-V, 20 V, 3.0 A, SMC; and 1 more"
+    param volts voltage at-least
+    catalog "ss3xv.csv"
+    pin 1 K passive
+    pin 2 A passive
+    through A K
+    assumes "Left out: its capacitance, which the document does not tell."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The rated current holds up to 120 C at its lead."
+    assumes "It breaks down at 1.2 times the rated voltage, an estimate."
+    assumes "Two points leave a choice: that its junction has `n` 1.15, and the rest of the rise is resistance, is an estimate."
+    model {
+        diode d A K is is n n rs rs bv bv rbv 1ohm
+    }
+    rating { watts 2.2W; volts volts; amps 3.0A; peak-amps 100A; surge 8.3ms; theta-ja 55C/W; theta-jb 17C/W; junction -55C..150C; ambient -55C..150C; leaks leaks }
+    source {
+        maker "Vishay General Semiconductor"; datasheet "https://www.vishay.com/docs/88751/ss32.pdf"
+    }
+    footprint "SMC" {
+        dual 2 pitch 1mm span 6.61mm pad 1.52mm x 3.2mm rect
+        pin1 -4.565mm 0mm
+    }
+    body 6.855mm x 5.905mm x 2.62mm color "#202020"
+}
