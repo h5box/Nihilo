@@ -80,6 +80,9 @@ pub struct Unit {
     pub mount: Option<(LinkId, Pose)>,
     /// What it weighs on its link; `None` where nobody has said it.
     pub mass_kg: Option<f64>,
+    /// The solid that holds its place in the body of the link: whoever puts that together has its weight and its step there.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stand_in: Option<String>,
     /// Parts of its `harness` that are not there in the machine, because a cable comes to
     /// where they were.
     pub replaced: Vec<PartId>,

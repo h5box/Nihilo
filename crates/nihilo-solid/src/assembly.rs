@@ -287,9 +287,10 @@ impl Assembled {
         diags
     }
 
-    /// What stands on each of the lines from some points.
-    pub fn before(&self, points: &[V], way: V) -> Vec<Option<Before<'_>>> {
-        let bodies: Vec<&Body> = self.bodies.iter().filter(|b| !b.own).collect();
+    /// What stands on each of the lines from some points. Solids that only stand for something else do not count.
+    pub fn before(&self, points: &[V], way: V, stand_ins: &[usize]) -> Vec<Option<Before<'_>>> {
+        let counts = |b: &&Body| !b.own && !b.solid.is_some_and(|i| stand_ins.contains(&i));
+        let bodies: Vec<&Body> = self.bodies.iter().filter(counts).collect();
         let on = |from: &V| {
             let mut out: Option<Before> = None;
             for b in &bodies {

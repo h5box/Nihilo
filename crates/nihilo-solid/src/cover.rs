@@ -8,7 +8,7 @@ use crate::grid::{FAR, Grid};
 use crate::making::spots;
 use crate::rays::{V, sub};
 use nihilo_ir::math::Exact as _;
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 /// The longest side of the skin has so many cells, and none is finer or coarser than this.
@@ -64,6 +64,44 @@ struct Hollows {
     holes: Vec<Vec<Hole>>,
 }
 
+/// The cells that a piece of a skin fills, at one place. What stays where it is while something else moves is filled only once.
+pub struct Filled {
+    cell: f64,
+    /// The box around the piece, not around its cells.
+    ends: (V, V),
+    /// As multiples of `cell`.
+    at: Vec<[i64; 3]>,
+}
+
+impl Filled {
+    /// None for nothing.
+    pub fn new(mesh: &Mesh, cell: f64) -> Option<Filled> {
+        if mesh.triangles.is_empty() {
+            return None;
+        }
+        let ends = crate::drawn::ends(mesh);
+        let (grid, first) = Grid::on_lattice(ends, cell, cell);
+        let mut cells = vec![FAR; grid.len()];
+        grid.fill(mesh, &mut cells);
+        let full = cells.iter().enumerate().filter(|(_, v)| **v == 0.0);
+        let at = full.map(|(i, _)| {
+            let at = grid.place(i);
+            [0, 1, 2].map(|k| first[k] + at[k] as i64)
+        });
+        Some(Filled { cell, ends, at: at.collect() })
+    }
+
+    /// How large the cells are for a skin.
+    pub fn cell_mm(skins: &[Mesh]) -> f64 {
+        let (low, high) = around(skins.iter().filter(|m| !m.triangles.is_empty()).map(crate::drawn::ends)).unwrap_or_default();
+        (sub(high, low).into_iter().fold(0.0, f64::max) / CELLS).clamp(CELL_MM[0], CELL_MM[1])
+    }
+}
+
+fn around(ends: impl Iterator<Item = (V, V)>) -> Option<(V, V)> {
+    ends.reduce(|a, b| ([0, 1, 2].map(|i| a.0[i].min(b.0[i])), [0, 1, 2].map(|i| a.1[i].max(b.1[i]))))
+}
+
 /// See above.
 pub struct Cover {
     grid: Grid,
@@ -71,7 +109,7 @@ pub struct Cover {
     radius: f64,
     /// From each cell to the nearest middle of the ball, in cells, squared.
     ball: Vec<f32>,
-    /// From each cell to the skin, the same way.
+    /// From each cell to the skin, the same way, but only up to the radius.
     near: Vec<f32>,
     /// Asked for only where something lies open.
     hollows: OnceLock<Hollows>,
@@ -80,22 +118,29 @@ pub struct Cover {
 impl Cover {
     /// None around nothing.
     pub fn new(skins: &[Mesh], openings_mm: f64) -> Option<Cover> {
+        let cell = Filled::cell_mm(skins);
+        let filled: Vec<Filled> = skins.iter().filter_map(|m| Filled::new(m, cell)).collect();
+        Cover::of(filled.iter(), openings_mm)
+    }
+
+    /// The same from pieces that are filled already, all with the same cells.
+    pub fn of<'a>(skins: impl Iterator<Item = &'a Filled> + Clone, openings_mm: f64) -> Option<Cover> {
         let radius = openings_mm / 2.0;
-        let ends = skins.iter().filter(|m| !m.triangles.is_empty()).map(crate::drawn::ends);
-        let (low, high) = ends.reduce(|a, b| ([0, 1, 2].map(|i| a.0[i].min(b.0[i])), [0, 1, 2].map(|i| a.1[i].max(b.1[i]))))?;
-        let size = sub(high, low);
-        let cell = (size.into_iter().fold(0.0, f64::max) / CELLS).clamp(CELL_MM[0], CELL_MM[1]);
+        let ends = around(skins.clone().map(|f| f.ends))?;
+        let cell = skins.clone().next()?.cell;
         // The ball has to get around it.
-        let grid = Grid::around((low, high), cell, radius + 3.0 * cell);
+        let (grid, first) = Grid::on_lattice(ends, cell, radius + 3.0 * cell);
         let mut near = vec![FAR; grid.len()];
-        skins.iter().for_each(|m| grid.fill(m, &mut near));
-        grid.away(&mut near);
-        // Middles of the ball: as far from the skin as it is thick, and with a way to them from outside.
+        for at in skins.flat_map(|f| &f.at) {
+            near[grid.index([0, 1, 2].map(|k| (at[k] - first[k]) as usize))] = 0.0;
+        }
         let least = (radius / cell).powi_(2) as f32;
+        grid.away(&mut near, least);
+        // Middles of the ball: as far from the skin as it is thick, and with a way to them from outside.
         let mut ball = vec![FAR; near.len()];
-        let mut open = VecDeque::from([0]);
+        let mut open = vec![0];
         ball[0] = 0.0;
-        while let Some(i) = open.pop_front() {
+        while let Some(i) = open.pop() {
             let at = grid.place(i);
             for k in 0..3 {
                 for up in [false, true] {
@@ -109,12 +154,13 @@ impl Cover {
                     let j = grid.index(next);
                     if ball[j] > 0.0 && near[j] >= least {
                         ball[j] = 0.0;
-                        open.push_back(j);
+                        open.push(j);
                     }
                 }
             }
         }
-        grid.away(&mut ball);
+        // Farther than its radius nobody asks for.
+        grid.away(&mut ball, (radius / cell + 2.0).powi_(2) as f32);
         Some(Cover { grid, radius, ball, near, hollows: OnceLock::new() })
     }
 
@@ -193,6 +239,9 @@ impl Cover {
     fn hollows(&self) -> &Hollows {
         self.hollows.get_or_init(|| {
             let inside = self.enclosed();
+            // Openings may be wider than the ball.
+            let mut near: Vec<f32> = self.near.iter().map(|v| if *v == 0.0 { 0.0 } else { FAR }).collect();
+            self.grid.away(&mut near, FAR);
             let mut of = vec![0u32; inside.len()];
             let mut holes = Vec::new();
             for first in 0..inside.len() {
@@ -215,14 +264,14 @@ impl Cover {
                         rim.push(i);
                     }
                 }
-                holes.push(self.holes(rim));
+                holes.push(self.holes(rim, &near));
             }
             Hollows { of, holes }
         })
     }
 
     /// The openings that these cells at the rim of a hollow belong to.
-    fn holes(&self, rim: Vec<usize>) -> Vec<Hole> {
+    fn holes(&self, rim: Vec<usize>, near: &[f32]) -> Vec<Hole> {
         let mut left: BTreeMap<usize, bool> = rim.iter().map(|i| (*i, true)).collect();
         let mut all: Vec<Hole> = Vec::new();
         for first in rim {
@@ -238,11 +287,11 @@ impl Cover {
                     }
                 }
             }
-            let most = one.iter().map(|i| self.near[*i]).fold(0.0, f32::max);
+            let most = one.iter().map(|i| near[*i]).fold(0.0, f32::max);
             let sum = one.iter().map(|i| self.grid.middle(*i)).fold([0.0; 3], |a, b| [0, 1, 2].map(|k| a[k] + b[k]));
             let centre = sum.map(|v| v / one.len() as f64);
             // Of a long slot the middle.
-            let wide = one.into_iter().filter(|i| self.near[*i] >= 0.8 * most);
+            let wide = one.into_iter().filter(|i| near[*i] >= 0.8 * most);
             let far = |i: usize| sub(self.grid.middle(i), centre).iter().map(|v| v * v).sum::<f64>();
             let Some(at) = wide.min_by(|a, b| far(*a).total_cmp(&far(*b)).then(a.cmp(b))) else { continue };
             all.push(Hole { at_mm: self.grid.middle(at), wide_mm: 2.0 * f64::from(most).sqrt() * self.grid.cell });

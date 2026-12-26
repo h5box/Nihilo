@@ -5,7 +5,7 @@ use crate::bones::ends_of;
 use nihilo_ir::machine::{JointKind, Machine};
 use nihilo_ir::solid::Pose;
 use nihilo_ir::{Diag, Diags, Span};
-use nihilo_solid::{Assembled, Cover, Mesh, Out};
+use nihilo_solid::{Assembled, Cover, Filled, Mesh, Out};
 use std::collections::BTreeMap;
 
 type V = [f64; 3];
@@ -63,6 +63,13 @@ struct Turned {
     poses: Vec<Pose>,
 }
 
+/// All skins with every joint at 0, by link, in cells as large as they are for the whole of them. At the end of a joint only what
+/// hangs on it is somewhere else.
+struct Rest {
+    cell: f64,
+    skins: BTreeMap<usize, Vec<Filled>>,
+}
+
 impl<'a> Skins<'a> {
     pub fn new(m: &'a Machine, body: impl Fn(usize) -> Option<&'a Assembled>) -> Skins<'a> {
         let zero = m.at_zero();
@@ -85,9 +92,15 @@ impl<'a> Skins<'a> {
         !self.beside(b).is_empty()
     }
 
-    fn cover(&self, poses: &[Pose], openings_mm: f64) -> Option<Cover> {
-        let all: Vec<Mesh> = self.of.iter().flat_map(|(l, skins)| skins.iter().map(|s| s.clone().placed(&poses[*l]))).collect();
-        Cover::new(&all, openings_mm)
+    /// The skins of a link with the links in some poses, as cells.
+    fn filled(&self, link: usize, poses: &[Pose], cell: f64) -> Vec<Filled> {
+        self.of[&link].iter().filter_map(|s| Filled::new(&s.clone().placed(&poses[link]), cell)).collect()
+    }
+
+    fn filled_at_rest(&self) -> Rest {
+        let all: Vec<Mesh> = self.of.iter().flat_map(|(l, skins)| skins.iter().map(|s| s.clone().placed(&self.zero[*l]))).collect();
+        let cell = Filled::cell_mm(&all);
+        Rest { cell, skins: self.of.keys().map(|l| (*l, self.filled(*l, &self.zero, cell))).collect() }
     }
 
     /// Which links hang on a joint.
@@ -130,17 +143,21 @@ impl<'a> Skins<'a> {
         let mut widths: Vec<f64> = all.iter().map(|b| b.openings_mm).collect();
         widths.sort_by(f64::total_cmp);
         widths.dedup();
+        if widths.is_empty() {
+            return diags;
+        }
+        let rest = self.filled_at_rest();
         for openings in widths {
             let some: Vec<&Bare> = all.iter().filter(|b| b.openings_mm == openings).collect();
-            diags.extend(self.at_rest(openings, &some));
+            diags.extend(self.at_rest(openings, &some, &rest));
         }
         diags
     }
 
     /// With all joints at 0, and what is covered there at the ends.
-    fn at_rest(&self, openings: f64, all: &[&Bare]) -> Diags {
+    fn at_rest(&self, openings: f64, all: &[&Bare], rest: &Rest) -> Diags {
         let mut diags = Diags::default();
-        let Some(cover) = self.cover(&self.zero, openings) else { return diags };
+        let Some(cover) = Cover::of(rest.skins.values().flatten(), openings) else { return diags };
         let name = &self.m.name;
         let mut hidden: Vec<&Bare> = Vec::new();
         let mut open: BTreeMap<usize, Vec<&Bare>> = BTreeMap::new();
@@ -186,7 +203,7 @@ impl<'a> Skins<'a> {
             };
             diags.push(Diag::error("M017", text).about(&b.name).at_opt(b.origin).help(help));
         }
-        diags.extend(self.at_the_ends(openings, &hidden));
+        diags.extend(self.at_the_ends(openings, &hidden, rest));
         diags
     }
 
@@ -202,7 +219,7 @@ impl<'a> Skins<'a> {
     }
 
     /// Covered while every joint is at 0. Of each part the end of a joint at which it looks out most.
-    fn at_the_ends(&self, openings: f64, hidden: &[&Bare]) -> Diags {
+    fn at_the_ends(&self, openings: f64, hidden: &[&Bare], rest: &Rest) -> Diags {
         let beside: Vec<Vec<usize>> = hidden.iter().map(|b| self.beside(b)).collect();
         // A joint matters to a part if it lies between its link and one whose skin may cover it.
         let parts = |behind: &[bool]| -> Vec<usize> {
@@ -211,7 +228,11 @@ impl<'a> Skins<'a> {
         let concerns: Vec<Vec<usize>> = (0..self.m.joints.len()).map(|j| parts(&self.behind(j))).collect();
         let turned: Vec<Turned> = (0..concerns.len()).filter(|j| !concerns[*j].is_empty()).flat_map(|j| self.ends(j)).collect();
         let look = |t: &Turned| -> Vec<(usize, Out)> {
-            let Some(cover) = self.cover(&t.poses, openings) else { return Vec::new() };
+            let behind = self.behind(t.joint);
+            let moved = |l: &usize| (*l, self.filled(*l, &t.poses, rest.cell));
+            let turned: BTreeMap<usize, Vec<Filled>> = rest.skins.keys().filter(|l| behind[**l]).map(moved).collect();
+            let skins = rest.skins.iter().flat_map(|(l, still)| turned.get(l).unwrap_or(still));
+            let Some(cover) = Cover::of(skins, openings) else { return Vec::new() };
             let one = |i: &usize| Some((*i, cover.out(&hidden[*i].mesh.clone().placed(&t.poses[hidden[*i].link]))?));
             concerns[t.joint].iter().filter_map(one).collect()
         };

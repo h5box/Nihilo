@@ -137,6 +137,35 @@ fn spoilt_copies_are_refused_where_they_are_wrong() {
     said(moved([0.0, -14.0, 0.0]), &["M009"], &["the board of hub is", "deep in Left"]);
 }
 
+/// A solid that is bought holds the place of the board in the assembly: it has its weight and its step, and no more is held against it.
+#[test]
+fn a_solid_may_stand_in_for_the_board() {
+    let dir = Dir::new("stand-in");
+    let skin = halves(&good());
+    let main = std::fs::read_to_string(dir.0.join("hw/main.nhl")).unwrap();
+    let unit = "    hub: Hub {\n";
+    assert!(main.contains(unit));
+    let with = |put: &str, says: &str| {
+        // Half a millimetre more than the board at each side, and low enough for the arm above it.
+        let solid = "solid Room { bought \"a board\" 20g; box all 41mm x 41mm x 5mm }\nassembly Stand {";
+        let source = main.replace("assembly Stand {", solid).replace("    put Left", &format!("    {put}\n    put Left"));
+        dir.write("hw/main.nhl", source.replace(unit, &format!("{unit}        {says}\n")).as_bytes());
+        dir.found(&skin)
+    };
+    let there = "put Room at 0mm 25mm 39.5mm turn z 180deg glued";
+    assert_eq!(with(there, "stand-in Room"), [""; 0]);
+    // Without the word both are there.
+    let twice = with(there, "");
+    assert!(twice.iter().any(|f| f.starts_with("M009 the board of hub is ") && f.contains(" deep in Room")), "{twice:#?}");
+    let one = |found: Vec<String>, words: &str| assert!(found.len() == 1 && found[0].contains(words), "{words}: {found:#?}");
+    one(
+        with("put Room at 0mm 25mm 45mm turn z 180deg glued", "stand-in Room"),
+        "M009 the board of hub is 5.0 mm outside of Room, which stands in for it",
+    );
+    one(with("", "stand-in Core"), "M009 no solid Core that is bought is in the body of stand, to stand in for hub");
+    one(with(there, "stand-in Rom"), "E040 there is no solid `Rom`");
+}
+
 /// What a program for solids makes of a skin and the bodies that are to be cut out of it.
 fn cut(dir: &Dir) -> Option<Value> {
     let python = std::env::var("NIHILO_PYTHON").unwrap_or_else(|_| "python3".into());

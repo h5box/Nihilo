@@ -19,6 +19,7 @@ go on. What stands on the floor is the tread on which the walk was tried, and 3 
 
 ## What `check` says
 
+- The shells cover all that lies behind them, at 0 and at the ends of every joint, and the button LEVEL has its opening.
 - Each joint alone turns through its range, and nothing meets. The shells end the ranges, long before the brackets of the public robot would: from how the duck stands a leg swings by
   34° ahead and back, turns by 15° out and 12° in and leans by 13° out and 22° in, a knee bends by 14° and stretches by 35°, a foot turns by 33° and 35°. The neck leans 19° ahead and
   17° back, the head nods 24° down and 21° up, turns by 110° to either side and tilts by 14°. The program of the walk stops half a degree before that.
@@ -28,7 +29,7 @@ go on. What stands on the floor is the tread on which the walk was tried, and 3 
   at its end came to 0.2 to 1 mm too little room. What is `pressed 0.15mm` fits that tightly
   round a servo by the drawings; the sheets of the legs give way by more.
 - It weighs 2.57 kg, with 54 g of bearings, 150 g of battery, 90 g of board and 40 g of loudspeaker, all four estimates; without screws and cables.
-- 65 kinds of printed parts need supports; it says how much and where.
+- 65 kinds of printed parts need supports; `solids` says of each how much and where.
 
 ## It walks
 

@@ -748,7 +748,8 @@ machine Arm {
 **Units.** `drive1: Joint24(NODE: 1)` is one use of the device whose source says `device Joint24`. In parentheses stand macros for its
 firmware: numbers, words, texts. What is in it is called `drive1/q3`, `hub/V3V3`.
 
-- `on` places it on a link by the middle of the underside of its board; `mass` is its weight there.
+- `on` places it on a link by the middle of the underside of its board; `mass` is its weight there. If the assembly of the link has a solid for the board, one that is `bought "main board" 90g`,
+  the unit says `stand-in Board` instead: weight and step of assembly are that solid's, and what is around the board is held against the board, not against the solid.
 - `without bench` leaves out a part of its `harness`. `with weight` says that it belongs to the machine as well, such as what hangs on a shaft: then J007 does not ask. `set end.position 1` sets a switch before every scenario; a termination counts
   only if its switch is on.
 - A motor or a bought servo belongs to the device that it is wired to, `off-board` or in the `harness`, its weight to a link or unit. It

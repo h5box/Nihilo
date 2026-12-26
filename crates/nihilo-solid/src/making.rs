@@ -185,7 +185,8 @@ fn sent_back(spec: &SolidSpec, solid: &Solid) -> Result<Diags, Diag> {
                 diags.push(
                     Diag::note("M006", format!("{} needs supports below {total:.0} mm2, most of it at {}", spec.name, name(feature)))
                         .about(name(feature))
-                        .help("z is up in the printer: turn the solid, or let what hangs over rise by 45 degrees"),
+                        .help("z is up in the printer: turn the solid, or let what hangs over rise by 45 degrees")
+                        .data(serde_json::json!({ "supports_mm2": total })),
                 );
             }
         }
@@ -378,31 +379,49 @@ fn corner(mesh: &crate::Mesh, owners: &[(usize, usize)], rays: &Rays) -> Option<
     worst
 }
 
+/// Points all over a mesh, `spacing` or less from one to the next, or a sixtieth of a large triangle.
 pub(crate) fn spots(mesh: &crate::Mesh, owners: &[(usize, usize)], spacing: f64) -> Vec<Spot> {
+    let parts = |long: f64| (long / spacing).ceil().clamp(1.0, 60.0) as u32;
     let mut out = Vec::new();
     for (t, (_, feature)) in mesh.triangles.iter().zip(owners) {
-        let [a, b, c] = t.map(|i| mesh.corners[i as usize]);
-        let (u, v) = (sub(b, a), sub(c, a));
-        let normal = cross(u, v);
+        let mut at = t.map(|i| mesh.corners[i as usize]);
+        let side = |i: usize| length(sub(at[(i + 1) % 3], at[i]));
+        let first = (0..3).fold(0, |best, i| if side(i) > side(best) { i } else { best });
+        let long = side(first);
+        at.rotate_left(first);
+        let [a, b, c] = at;
+        let normal = cross(sub(b, a), sub(c, a));
         let area = length(normal) / 2.0;
         if area < 1e-9 {
             continue;
         }
-        let longest = length(u).max(length(v)).max(length(sub(c, b)));
-        let n = (longest / spacing).ceil().clamp(1.0, 60.0) as u32;
-        let each = 1.0 / f64::from(n);
-        // Middles of n x n smaller triangles, upright and upside down.
-        for i in 0..n {
-            for j in 0..n - i {
-                for third in [1.0 / 3.0, 2.0 / 3.0] {
-                    if third > 0.5 && i + j + 1 >= n {
-                        continue;
-                    }
-                    let (x, y) = ((f64::from(i) + third) * each, (f64::from(j) + third) * each);
+        if long <= spacing {
+            out.push(Spot { at: scale(add(add(a, b), c), 1.0 / 3.0), out: unit(normal), area, feature: *feature });
+            continue;
+        }
+        // Cut into strips across its longest side, so that a splinter needs no more points than it is long. On both sides of the
+        // foot of the third corner they grow towards that.
+        let along = unit(sub(b, a));
+        let foot = add(a, scale(along, dot(sub(c, a), along)));
+        let (up, high) = (sub(c, foot), 2.0 * area / long);
+        for end in [a, b] {
+            let base = sub(foot, end);
+            let wide = length(base);
+            if wide < 1e-9 * long {
+                continue;
+            }
+            let strips = parts(wide);
+            for strip in 0..strips {
+                let [low, top] = [strip, strip + 1].map(|i| f64::from(i) / f64::from(strips));
+                let (whole, cubes) = (top * top - low * low, top * top * top - low * low * low);
+                // Its centre, and what it is of the triangle.
+                let middle = 2.0 / 3.0 * cubes / whole;
+                let rows = parts(high * top);
+                for row in 0..rows {
                     out.push(Spot {
-                        at: add(a, add(scale(u, x), scale(v, y))),
+                        at: add(end, add(scale(base, middle), scale(up, middle * (f64::from(row) + 0.5) / f64::from(rows)))),
                         out: unit(normal),
-                        area: area * each * each,
+                        area: area * wide / long * whole / f64::from(rows),
                         feature: *feature,
                     });
                 }
@@ -410,4 +429,42 @@ pub(crate) fn spots(mesh: &crate::Mesh, owners: &[(usize, usize)], spacing: f64)
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Mesh;
+
+    /// A right triangle, one with an obtuse corner, splinters with the short side at either end and a large one.
+    #[test]
+    fn spots_lie_everywhere_and_a_splinter_needs_few() {
+        let lines = |long: f64| long.ceil() as usize + 1;
+        for (b, c) in [
+            ([4.0, 0.0, 0.0], [0.0, 3.0, 0.0]),
+            ([1.0, 0.0, 0.5], [7.0, 3.0, 0.0]),
+            ([40.0, 0.0, 0.0], [0.0, 0.2, 0.0]),
+            ([40.0, 0.0, 0.0], [40.0, 0.0, 0.2]),
+            ([0.1, 0.1, 0.0], [20.0, 20.0, 0.3]),
+            ([30.0, 0.0, 0.0], [10.0, 25.0, 5.0]),
+        ] {
+            let mesh = Mesh { corners: vec![[0.0; 3], b, c], triangles: vec![[0, 1, 2]] };
+            let all = spots(&mesh, &[(0, 3)], 1.0);
+            let normal = cross(b, c);
+            let area = length(normal) / 2.0;
+            let total: f64 = all.iter().map(|s| s.area).sum();
+            assert!((total / area - 1.0).abs() < 1e-12, "{b:?} {c:?}: {total}");
+            // The same centre, so that a pressure on them has the same moment.
+            let mean = all.iter().fold([0.0; 3], |sum, s| add(sum, scale(s.at, s.area / area)));
+            assert!(length(sub(mean, scale(add(b, c), 1.0 / 3.0))) < 1e-9, "{b:?} {c:?}: {mean:?}");
+            for (i, j) in (0..=40).flat_map(|i| (0..=40 - i).map(move |j| (i, j))) {
+                let p = add(scale(b, f64::from(i) / 40.0), scale(c, f64::from(j) / 40.0));
+                let near = all.iter().map(|s| length(sub(s.at, p))).fold(f64::INFINITY, f64::min);
+                // A corner lies a little beyond the last one.
+                assert!(near < 1.25, "{b:?} {c:?}: {near} from {p:?}");
+            }
+            let long = length(b).max(length(c)).max(length(sub(b, c)));
+            assert!(all.len() <= lines(long) * lines(2.0 * area / long) && all.iter().all(|s| s.feature == 3), "{}", all.len());
+        }
+    }
 }

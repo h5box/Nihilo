@@ -23,6 +23,8 @@ const APART_MM: f64 = 0.2;
 /// How far triangles lie from a solid, and what two solids may share that only touch.
 const ERROR_MM: f64 = 0.02;
 const DEEP_MM: f64 = 0.1;
+/// As the solid for a board is drawn before there is one, so far the board may look out of it: an estimate.
+const STAND_IN_MM: f64 = 1.0;
 
 pub struct Frame {
     pub solids: Vec<Made>,
@@ -156,8 +158,57 @@ impl Frame {
         {
             out.0.extend(self.whole(m, whole));
         }
+        out.0.extend(m.units.iter().filter_map(|u| self.stands_in(m, u)));
         out.extend(self.behind_skins(m));
         out
+    }
+
+    /// Whether the body of a link, if it has one, could be made.
+    fn is_there(&self, m: &Machine, link: usize) -> bool {
+        m.links[link].body.as_ref().is_none_or(|b| self.assembled(b).is_some() || self.solid(b).is_some())
+    }
+
+    /// Of the solids in this body those that hold the place of a board.
+    fn stand_ins(&self, m: &Machine, body: &str) -> Vec<usize> {
+        let on = |u: &&Unit| u.mount.as_ref().is_some_and(|(l, _)| m.links[*l].body.as_deref() == Some(body));
+        m.units.iter().filter(on).filter_map(|u| self.solid(u.stand_in.as_ref()?)).collect()
+    }
+
+    /// What is wrong with the solid that holds the place of a board: the board is not there, or it is no such solid.
+    fn stands_in(&self, m: &Machine, u: &Unit) -> Option<Diag> {
+        let name = u.stand_in.as_ref()?;
+        let wrong = |text: String, help: &str| Some(Diag::error("M009", text).about(&u.name).at_opt(u.origin.as_ref()).help(help));
+        let Some((link, at)) = &u.mount else {
+            return wrong(format!("{name} stands in for {}, which is on no link", u.name), "say where the board is: `on LINK at ..`");
+        };
+        if !self.is_there(m, *link) {
+            return None;
+        }
+        let link = &m.links[*link];
+        let which = self.solid(name).filter(|i| self.solids[*i].spec.stock.is_some());
+        let there: Vec<Pose> =
+            link.body.iter().flat_map(|b| self.places(b)).filter(|(i, _)| Some(*i) == which).map(|(_, pose)| pose).collect();
+        let Some(which) = which.filter(|_| !there.is_empty()) else {
+            let text = format!("no solid {name} that is bought is in the body of {}, to stand in for {}", link.name, u.name);
+            return wrong(text, "`stand-in` names a solid with `bought \"..\" 90g` that the assembly of the link has where the board goes");
+        };
+        let (low, high) = self.solids[which].solid.bounds().unwrap_or_default();
+        let board = plate(&m.designs[u.design])?.placed(at);
+        // How far a corner of the board is out of the box around the solid.
+        let out_of = |pose: &Pose| {
+            let axes = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]].map(|a| pose.direction(a));
+            let far = |p: &[f64; 3]| {
+                let own = axes.map(|a| (0..3).map(|i| a[i] * (p[i] - pose.at_mm[i])).sum::<f64>());
+                (0..3).map(|i| (low[i] - own[i]).max(own[i] - high[i])).fold(0.0, f64::max)
+            };
+            board.corners.iter().map(far).fold(0.0, f64::max)
+        };
+        let mm = there.iter().map(out_of).fold(f64::INFINITY, f64::min);
+        if mm <= STAND_IN_MM {
+            return None;
+        }
+        let text = format!("the board of {} is {mm:.1} mm outside of {name}, which stands in for it in the body of {}", u.name, link.name);
+        wrong(text, "put both in the same place: what the assembly was looked at with is the solid, not the board")
     }
 
     fn body_of(&self, m: &Machine, link: usize) -> Option<&Assembled> {
@@ -207,7 +258,9 @@ impl Frame {
                 .into_iter()
                 .collect();
             things.extend(parts(u, d));
+            let stand_ins = self.stand_ins(m, &body.name);
             let others: Vec<(Hard, Pose, &str)> = (body.solids_at().into_iter())
+                .filter(|(i, _)| !stand_ins.contains(i))
                 .filter_map(|(i, pose)| {
                     Some((Hard::new(self.solids[i].solid.mesh(ERROR_MM).ok()?), pose, self.solids[i].spec.name.as_str()))
                 })
@@ -263,14 +316,21 @@ impl Frame {
             said.subject = all.iter().map(|(_, u)| u.name.clone()).collect();
             out.push(said);
         }
-        out.extend(skins.judge(bare));
+        // What a skin covers that cannot be put on nobody knows, and why it cannot has been said.
+        if (0..m.links.len()).all(|l| self.is_there(m, l)) {
+            out.extend(skins.judge(bare));
+        }
         out
     }
 
     /// What the skins have to leave open for the boards behind them, by the name of the assembly.
     pub fn openings(&self, m: &Machine) -> Vec<(&Assembled, Behind)> {
         let is_body = |a: &&Assembled| m.links.iter().any(|l| l.body.as_deref() == Some(&*a.name));
-        self.together.iter().filter(is_body).filter_map(|a| Some((a, openings::behind(m, a, a.skin()?)))).collect()
+        self.together
+            .iter()
+            .filter(is_body)
+            .filter_map(|a| Some((a, openings::behind(m, a, a.skin()?, &self.stand_ins(m, &a.name)))))
+            .collect()
     }
 
     /// Whether the drawing of the links and the body that somebody puts together are the same thing: the joints say where the
@@ -523,8 +583,8 @@ fn three(v: f64) -> f64 {
 }
 
 /// Lines for `check` and `solids`.
-pub fn told(b: &Bodies, f: &Frame) -> String {
-    let mut s = solids::list(&f.solids) + &solids::not_looked_at(&f.solids, &b.assemblies, &f.together) + &f.gears.0;
+pub fn told(b: &Bodies, f: &Frame, hangs: bool) -> String {
+    let mut s = solids::list(&f.solids, hangs) + &solids::not_looked_at(&f.solids, &b.assemblies, &f.together) + &f.gears.0;
     for a in &f.together {
         let _ = writeln!(
             s,

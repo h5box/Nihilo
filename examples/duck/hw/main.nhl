@@ -29,7 +29,7 @@ solid Bearing {
 
 // Where the main board goes, as large as it will be: corner of the side of its parts, x to the right leg, y down, z ahead.
 solid Board {
-    bought "main board with a Raspberry Pi Zero 2 W" 90g // an estimate, until the board stands here itself
+    bought "main board with a Raspberry Pi Zero 2 W" 90g // an estimate
     box circuit from 0mm 0mm -1.6mm to 99mm 64mm 0mm
     box parts from 7.5mm 1mm 0mm to 91.5mm 63mm 8.2mm
     box pi from 17.5mm 34mm 11mm to 82.5mm 64mm 18mm
@@ -126,6 +126,8 @@ assembly Trunk {
     put Load from back z glued
     put SkinTrunkBelly at 0mm 0mm 0mm from back z glued
     put SkinTrunkHatch at 0mm 0mm 0mm tilted glued
+    // From outside one gets at the button LEVEL alone. Plugs of the servos, buzzer, lamps and computer stay in here. The collar of the neck and the openings of the legs are wide.
+    skin SkinTrunkBack SkinWingLeft SkinWingRight SkinTrunkFront SkinTrunkBelly SkinTrunkHatch hides board/jack board/jl1 board/jl2 board/jn board/jr1 board/jr2 board/key board/spk board/xt board/beep.bz board/lgreen board/lred board/lstate openings 75mm
 }
 
 assembly LeftYaw {
@@ -152,6 +154,7 @@ assembly LeftThigh {
     put SkinDiscHipLeft at 35.06mm -109.15mm 0.07mm from y pressed 0.3mm
     put SkinDiscKneeInnerLeft at 35.06mm -109.15mm 0.07mm from back y pressed 0.3mm
     put SkinDiscKneeOuterLeft at 35.06mm -109.15mm 0.07mm from y pressed 0.3mm
+    skin SkinThighInnerLeft SkinThighOuterLeft SkinCapHipLeft SkinCapKneeInnerLeft SkinCapKneeOuterLeft SkinDiscHipLeft SkinDiscKneeInnerLeft SkinDiscKneeOuterLeft
 }
 
 assembly LeftShank {
@@ -165,11 +168,13 @@ assembly LeftShank {
     put SkinCapAnkleOuterLeft at 81.4mm -109.05mm 63.63mm from y glued
     put SkinDiscAnkleInnerLeft at 81.4mm -109.05mm 63.63mm from back y pressed 0.3mm
     put SkinDiscAnkleOuterLeft at 81.4mm -109.05mm 63.63mm from y pressed 0.3mm
+    skin SkinShankInnerLeft SkinShankOuterLeft SkinCapAnkleInnerLeft SkinCapAnkleOuterLeft SkinDiscAnkleInnerLeft SkinDiscAnkleOuterLeft
 }
 
 assembly LeftFoot {
     put SkinFootLeft at 28.48mm -108.95mm 121.81mm from back z glued
     put SkinSoleLeft at 28.48mm -108.95mm 121.81mm from back z pressed 0.5mm
+    skin SkinFootLeft SkinSoleLeft
 }
 
 assembly RightYaw {
@@ -196,6 +201,7 @@ assembly RightThigh {
     put SkinDiscHipRight at 35.06mm 109.15mm 0.07mm from back y pressed 0.3mm
     put SkinDiscKneeInnerRight at 35.06mm 109.15mm 0.07mm from y pressed 0.3mm
     put SkinDiscKneeOuterRight at 35.06mm 109.15mm 0.07mm from back y pressed 0.3mm
+    skin SkinThighInnerRight SkinThighOuterRight SkinCapHipRight SkinCapKneeInnerRight SkinCapKneeOuterRight SkinDiscHipRight SkinDiscKneeInnerRight SkinDiscKneeOuterRight
 }
 
 assembly RightShank {
@@ -209,11 +215,13 @@ assembly RightShank {
     put SkinCapAnkleOuterRight at 81.4mm 72.15mm 63.63mm from back y glued
     put SkinDiscAnkleInnerRight at 81.4mm 72.15mm 63.63mm from y pressed 0.3mm
     put SkinDiscAnkleOuterRight at 81.4mm 72.15mm 63.63mm from back y pressed 0.3mm
+    skin SkinShankInnerRight SkinShankOuterRight SkinCapAnkleInnerRight SkinCapAnkleOuterRight SkinDiscAnkleInnerRight SkinDiscAnkleOuterRight
 }
 
 assembly RightFoot {
     put SkinFootRight at 28.48mm 72.25mm 121.81mm from back z glued
     put SkinSoleRight at 28.48mm 72.25mm 121.81mm from back z pressed 0.5mm
+    skin SkinFootRight SkinSoleRight
 }
 
 assembly Neck {
@@ -222,6 +230,7 @@ assembly Neck {
     put NeckRightSheet at -20mm -19.05mm -25.109mm from back y pressed 0.15mm
     put SkinNeckBack at -1mm -19.15mm -90mm from back x glued
     put SkinNeckFront at -1mm -19.15mm -90mm from x glued
+    skin SkinNeckBack SkinNeckFront
 }
 
 assembly Nod {
@@ -246,6 +255,7 @@ assembly Head {
     put SkinEyeGlintRight at -41.95mm -0.1mm -193.85mm tilted glued
     put SkinBill at -41.95mm -0.1mm -193.85mm from x glued
     put SkinHeadBottom at -41.95mm -0.1mm -193.85mm tilted glued
+    skin SkinHeadTop SkinEyeRingLeft SkinEyeRingRight SkinEyeDomeLeft SkinEyeDomeRight SkinEyeGlintLeft SkinEyeGlintRight SkinBill SkinHeadBottom
 }
 
 machine Duck {
@@ -279,8 +289,8 @@ machine Duck {
         body RightFoot; mass 57.9g; centre 14.44mm -19.02mm -27.27mm; inertia 0.0000243kgm2 0.0000546kgm2 0.0000679kgm2 0.00000103kgm2 0.00000339kgm2 0.0000000103kgm2
     }
 
-    // The board stands across the belly, its parts ahead and the plugs of the right leg up. The trunk weighs it already.
-    board: DuckBelly { on trunk at 34mm 0mm -1mm turn z 180deg turn x 90deg turn z 90deg; without limbs }
+    // The board stands across the belly, its parts ahead and the plugs of the right leg up. The trunk has its weight and its step already, as the solid Board.
+    board: DuckBelly { on trunk at 34mm 0mm -1mm turn z 180deg turn x 90deg turn z 90deg; stand-in Board; without limbs }
 
     // The servos have been put on in the pose in which the program begins, and here a joint is at 0 when the duck stands: `zero` is what lies between the two.
     // Without supply they turn freely, and that is what the button on the back does. A range ends where the shells of two links meet, so the program of
