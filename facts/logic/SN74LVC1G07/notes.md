@@ -1,0 +1,5 @@
+- Open-drain buffer/driver: output_high is not applicable (-), and Y tolerates up to 5.5V recommended / 6.5V abs max independent of VCC.
+- Page 1 features list "±24mA output drive at 3.3V" even though the output is open-drain (only IOL sink current is specified in section 5.3).
+- Delay uses section 5.7 (-40C to 125C, p6) per the widest-temperature rule; page 1 headline "4.2ns at 3.3V" is from section 5.6 (-40C to 85C).
+- Note Tj max 150C in section 5.1 (p4); no power dissipation rating printed.
+- Package Option Addendum date is 29-Nov-2026 (p14); .A, .B, E4, G4 plating variants omitted.

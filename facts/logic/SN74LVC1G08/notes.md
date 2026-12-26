@@ -1,0 +1,5 @@
+- For output Y, abs max VO is -0.5V to 6.5V in high-Z/power-off state and -0.5V to VCC+0.5V in high/low state (p4); both absolute and over-supply are recorded.
+- At IOH=-100uA, VOH min is VCC-0.15V over -40C to 125C (VCC-0.1V over -40C to 85C) on p6.
+- Section 5.6 (first delay table, CL=15pF, p6) covers -40C to 85C only; sections 5.7/5.8 (CL=30pF or 50pF, p6-7) give -40C to 125C: 2.4..10ns (1.8V), 1.1..7ns (2.5V), 1..6ns (3.3V), 1..5ns (5V).
+- Page 1 description prints "Y = A̅ + B̅" instead of De Morgan's inverted sum.
+- Package Option Addendum date is 22-Dec-2026 (p19); .A, .B, E4, G4 plating variants omitted.

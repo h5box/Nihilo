@@ -1,0 +1,5 @@
+- Active-low OE pin (overbar in datasheet, written OE in pins.csv); 3-state output Y is kind=output.
+- For output Y, abs max VO is -0.5V to 6.5V in high-Z/power-off state and -0.5V to VCC+0.5V in high/low state (p4).
+- VOH/VOL rows at VCC=1.8V, 8mA are only specified for -40C to 85C (p6).
+- Section 5.6 (first delay table, CL=15pF, p6) covers -40C to 85C only; section 5.8 (CL=30pF or 50pF, p7) gives -40C to 125C tpd: 2.8..9.3ns (1.8V), 1.2..5.8ns (2.5V), 1..4.7ns (3.3V), 1..4.2ns (5V).
+- No junction temperature limit or power dissipation rating in section 5.1; Package Option Addendum date 28-Sep-2026 (p19) omits .B, E4, G4 plating variants and notes 74LVC1G125DBVRE4/G4 as separate base prefix.

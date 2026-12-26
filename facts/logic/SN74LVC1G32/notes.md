@@ -1,0 +1,5 @@
+- For output Y, abs max VO is -0.5V to 6.5V in high-Z/power-off state and -0.5V to VCC+0.5V in high/low state (p5).
+- Over -40C to 125C (p7), VOL max is 0.1V higher (0.4, 0.5, 0.65, 0.65V) and Ioff max is ±25uA vs ±10uA over -40C to 85C.
+- Section 5.6 (first delay table, CL=15pF, p7) covers -40C to 85C only; sections 5.7/5.8 (CL=30pF or 50pF, p7-8) give -40C to 125C: 2.8..9ns (1.8V), 1.2..6ns (2.5V), 1..4ns (3.3V), 1..4.5ns (5V).
+- Datasheet misprints: page 1 and Fig. 5-1/5-2 say "Powerdown timing" for tpd, and section 5.2 header prints "VAUE" instead of "VALUE" (p5).
+- Package Option Addendum date 5-Nov-2026 (p20); .A, .B, E4, G4 plating variants omitted.

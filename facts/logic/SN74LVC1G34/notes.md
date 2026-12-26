@@ -1,0 +1,4 @@
+- For output Y, abs max VO is -0.5V to 6.5V in high-Z/power-off state and -0.5V to VCC+0.5V in high/low state (p4).
+- Over -40C to 125C (p6), ICC max is 10uA (page 1 headline 1uA is for -40C to 85C) and II max is ±2uA (±1uA for -40C to 85C).
+- Section 5.6 (first delay table, CL=15pF, p7) covers -40C to 85C only; section 5.8 (CL=30pF or 50pF, p7) gives -40C to 125C: 3.2..9.5ns (1.8V), 1.5..5.1ns (2.5V), 1.5..4.7ns (3.3V), 1..3.9ns (5V).
+- Package Option Addendum date 10-Dec-2026 (p19); .A, .B, E4, G4 plating variants omitted.
