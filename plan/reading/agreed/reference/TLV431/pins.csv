@@ -1,0 +1,4 @@
+part,pad,name,kind
+all,1,REF,analog
+all,2,CATHODE,analog
+all,3,ANODE,analog
