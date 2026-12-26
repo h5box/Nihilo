@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Diodes Incorporated,,,,,1
+title,"AP63200/AP63201/AP63203/AP63205 3.8V TO 32V INPUT, 2A LOW IQ SYNCHRONOUS BUCK WITH ENHANCED EMI REDUCTION",,,,,1
+document,DS41326,,,,,1
+revision,3 - 2,,,,,1
+date,November 2024,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/94820cc9e44613233ddcc1a15801eca3.pdf?productCode=C780769,,,,,-
+sha256,ef99daa3789d835bc025dfcb4c605c5c2e6d3e7223e86d40b33e6b497ea5a722,,,,,-
+pages,18,,,,,-
+number,AP63205WU-7,TSOT26,-40C..85C,reel 3000,-,16
+number,AP63200WU-7,TSOT26,-40C..85C,reel 3000,frequency=500kHz,16
+number,AP63201WU-7,TSOT26,-40C..85C,reel 3000,frequency=500kHz;light_load=fixed,16
+number,AP63203WU-7,TSOT26,-40C..85C,reel 3000,output_voltage=3.3V,16

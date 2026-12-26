@@ -1,0 +1,9 @@
+- SW AC (<10ns) absolute max is -2.0V to 8.5V; VSET is -0.3V to VIN+0.3 < 3.6V (p.6).
+- Output voltage is set to 16 discrete values (1.8V..3.3V, 100mV steps) via RSET resistor on VSET (p.13); no FB pin.
+- Package Option Addendum (p.31) also lists .A and .B variants (omitted) and YBG/DGR packages (different cases, omitted).
+- RDS(on) on p.8 is for DLC package at VIN=5V, I=200mA, TJ=-40..85C (highest VIN printed).
+- IQ_VIN (non-switching, DLC) is 36nA typ / 100nA max at 25C and 360nA max at -40..85C; IQ_VOS is 56nA typ / 170nA max (p.7).
+- Total no-load operating input current while switching (VOUT=1.8V, PFM) is 60nA typ (p.7).
+- Output discharge is a current sink at VOS (16/35/44mA at VOUT=1.8V, p.8), not a resistance.
+- EN internal pulldown (200..450kohm) disconnects once the output is regulated (p.5).
+- Thermal shutdown is active in PWM mode only; disabled in Power-Save Mode (p.14).

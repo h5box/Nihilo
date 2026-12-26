@@ -1,0 +1,9 @@
+- VIN absolute max is 35.0V DC; 40.0V is allowed for 400ms (p.4).
+- BST absolute max is VSW - 0.3V to VSW + 6.0V (p.4).
+- Page 4 lists TJ max +160C and theta_JC 39C/W (no exposed pad on TSOT26); page 12 recommends keeping TJ below +125C.
+- Page 5 lists TSD +160C and hysteresis +25C; page 11 text states shutdown +150C and recovery +130C.
+- Page 10 gives hiccup wait 512 cycles and restart 8192 cycles; page 11 gives 2ms trigger and 16ms off time.
+- Table 1/2 (p.13) specify C2 as 2x22uF (entered as 44uF); p.14 text says 22uF to 68uF is sufficient.
+- EN has a 20kohm series resistor and 1.5uA/4uA pull-up current sources (p.3, p.10), not a pull resistor.
+- Page 5 puts AP63203 fixed 3.30V output under VFB row (3.27..3.33V); FSS jitter is +/-6%.
+- Page 14 says effective duty cycle is approximately 100% in dropout mode (left as -).

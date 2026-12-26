@@ -1,0 +1,9 @@
+- Page 1 says package DBV (SOT-23, 6), while pp. 3, 5, 26, 30 say DDC (SOT-23-6, DDC0006A).
+- SW transient <20ns absolute max is -3.0V to 38V; CB to SW is -0.3V to 5.5V (p.4).
+- Recommended operating max for VOUT is 95% of VIN, and for EN is VIN (must not exceed VIN + 0.3V).
+- Table 6-1 (p.3) says if EN is left floating the device is disabled; p.12 says EN cannot be left open or floating.
+- Addendum (p.26) also lists .A lead-finish variants (omitted per rules).
+- Fig 9-1 (p.16) shows CIN = 2.2uF; p.19 text recommends 4.7uF or higher (two 4.7uF in the 5V example).
+- Table 9-1 (p.16) lists COUT as 2x22uF/25V (entered as 44uF).
+- RthetaJC(top) is 52.4C/W (p.5); no bottom theta_JC because there is no exposed pad.
+- Hiccup triggers after 256 consecutive cycles of ILS_LIMIT with VFB < 40% VREF (p.14).

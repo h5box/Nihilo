@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LMR51430 SIMPLE SWITCHER Power Converter 4.5-V to 36-V, 3-A, Synchronous Buck Converter in a SOT-23 Package",,,,,1
+document,SLUSEF4A,,,,,1
+revision,A,,,,,1
+date,JUNE 2022 - REVISED NOVEMBER 2022,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lmr51430.pdf,,,,,-
+sha256,f7d8053844fb07ae773844f023373c0c570507ca61603fe28dda15364987296c,,,,,-
+pages,33,,,,,-
+number,LMR51430XDDCR,SOT-23-6,-40C..150C,reel 3000,-,26
+number,LMR51430XFDDCR,SOT-23-6,-40C..150C,reel 3000,light_load=fixed,26
+number,LMR51430YDDCR,SOT-23-6,-40C..150C,reel 3000,frequency=1.1MHz,26
+number,LMR51430YFDDCR,SOT-23-6,-40C..150C,reel 3000,frequency=1.1MHz;light_load=fixed,26

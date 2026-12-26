@@ -1,0 +1,8 @@
+- SW AC (<10ns) absolute max is -2V to 24.5V (p.5).
+- Table 7.5 (p.6) prints VEN_H MIN=0.9V, TYP=0.6V and VEN_L TYP=0.56V, MAX=0.3V; entered as enable_high=0.9V and enable_low=0.3V.
+- Initial output voltage accuracy (p.6) is -3% to +3% in PWM mode (-3.5% to +4% in PSM with COUT=22uF).
+- Package Option Addendum (p.30) also lists .A, .B, G4 variants (omitted) and DGK VSSOP-8 (different case, omitted).
+- DCS-Control topology uses fixed on-time circuitry (p.11); control entered as on-time.
+- Exposed pad (DSG0008A, p.36) is 0.9+/-0.1mm x 1.6+/-0.1mm (entered as min/nom/max).
+- Internal ~400kohm pulldown connects on EN when low (p.9).
+- Load regulation is 0.05%/A and line regulation is 0.02%/V at VOUT=3.3V PWM (p.6).

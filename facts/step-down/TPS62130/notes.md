@@ -1,0 +1,10 @@
+- Title on p.1 prints "to17-V" without a space.
+- Table 7.1 (p.4) prints VIN+0.3 for EN, SS/TR, and SW; AVIN and PVIN share the input supply.
+- Table 7.5 (p.5) prints VH MIN=0.9V, TYP=0.65V and VL TYP=0.45V, MAX=0.3V; entered as enable_high=0.9V (least) and enable_low=0.3V (most) so check passes (typ thresholds 0.65V/0.45V).
+- FSW selects 2.5MHz (Low, default 400kohm pulldown) or 1.25MHz (High); not a continuous range.
+- TPS62130A differs from TPS62130 by pulling PG low when EN=Low (Table 8-2, p.10).
+- Package Option Addendum (pp.32-33) also lists .A, .B, and G4 variants (omitted per rules).
+- DCS-Control topology uses fixed on-time circuitry (p.11); control entered as on-time.
+- Exposed pad (RGT0016C, p.40) is printed as square 1.68 +/- 0.07 mm (entered as 1.61, 1.68, 1.75).
+- Short-circuit current limit folds back to 1.6A typ when VOUT < 0.5V (p.12).
+- EN, DEF, FSW internal ~400kohm pulldown disconnects once driven high (pp.9-11).

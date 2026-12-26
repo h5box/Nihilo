@@ -1,0 +1,9 @@
+- SW AC (<10ns) absolute max is -3.0V to 9V (p.4).
+- Recommended operating max for VOUT is VIN (p.4).
+- PG pin exists only on TLV62568P (DDC/DRL 6-pin packages), not on TLV62568DBVR.
+- EN VIH/VIL table (p.5) gives typ/max and min/typ, so entered as enable_rise/enable_fall per forms.md.
+- EN must not be left floating (pp. 3, 8); open-pin behavior not stated.
+- Table 4 (p.10) lists L=2.2uH, COUT=10uF as recommended (++) for VOUT >= 1.8V; COUT range 10uF..47uF (p.11).
+- Adaptive off-time with peak current control scheme (p.7); entered as peak-current.
+- Package Option Addendum (p.18) also lists .A lead-finish variants (omitted per rules).
+- RthetaJC(top) is 141.4C/W; RthetaJC(bot) is N/A (p.4).

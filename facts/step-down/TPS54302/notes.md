@@ -1,0 +1,8 @@
+- SW 20ns transient absolute max is -5V to 30V; BOOT-SW is -0.3V to 7V (abs) and -0.1V to 5.5V (op) (p.4).
+- Hiccup timing is given in cycles: 512 cycles wait, 16384 cycles restart, 32768 cycles thermal hiccup (p.5).
+- Figure 6-3 (p.13) misprints center frequency as "500 KHz" (table p.5 and text give 400 kHz, FSS +/-6%).
+- Package Option Addendum (p.25) also lists .A and .B lead-finish variants (omitted per rules).
+- Fig 7-1 (p.14) uses L1=10uH, C1=10uF, C4+C5=2x22uF (entered as 44uF); p.15 recommends CIN over 10uF.
+- RthetaJC(top) is 58.3C/W (p.4); no bottom theta_JC because DDC has no exposed pad.
+- Notice p.5 lists EN input current as 0.7uA at VEN=1V and hysteresis current 1.55uA at VEN=1.5V.
+- Page 1 says "present time" (typo for "preset time") in description.

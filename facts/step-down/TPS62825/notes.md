@@ -1,0 +1,10 @@
+- Fig 5-1 (p.3) and p.32 outline are Bottom View; p.33 land pattern is Top View.
+- Asymmetric VSON-HR-6 pads (lands.csv used): pins 1-3 are 0.3..0.5 x 0.2..0.3mm; pins 4-6 are 0.7..0.9 x 0.15..0.25mm (p.32).
+- SW AMR also lists: DC in current limit -1.0V..VIN+0.3V; AC <10ns -2.5V..10V; PFM <100ns -1.0V..VIN+1.0V (p.4).
+- Package Option Addendum (pp.26-27) also lists .A and .B lead-finish variants (omitted per rules).
+- EN must not float (p.3, p.10); p.10 text says typ threshold 0.9V rising / 0.7V falling, p.5 table gives VIH=1.0V min / VIL=0.4V max.
+- Output discharge is a current sink (75..400mA at VSW=0.4V, p.5), not a resistor; VIN must stay present (p.10).
+- PG has upper window thresholds (108/110/112% rising, 103/105/107% falling, p.5), not entered per forms.md.
+- ISD max 0.5uA is specified for TJ=-40..85C (p.5).
+- Table 8-2 (p.12) & Table 8-3 (p.13) recommend L=0.47uH and COUT=2x10uF or 22uF (entered as 20uF).
+- Hiccup triggers after 32 cycles (~13us) of current limit and waits ~100us off (p.10).

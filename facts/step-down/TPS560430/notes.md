@@ -1,0 +1,9 @@
+- SW <10ns transient absolute max is -3.5V to 38V; CB to SW is -0.3V to 5.5V (p.4).
+- Recommended operating max is VIN for EN and 95% of VIN for VOUT (p.4).
+- Page 4 explicitly lists RthetaJC(BOTTOM) = 31C/W (and RthetaJC(TOP) = 116C/W, psi_JB = 30C/W).
+- EN must not float (p.3); open-pin behavior not stated.
+- Page 5 IQ is specified for PFM version only (XDBVR); FPWM version (X3FDBVR) IQ not listed.
+- Package Option Addendum (p.26) also lists .A and G4 lead-finish variants (omitted per rules).
+- Page 14 text says VIN UVLO falling 3.25V (which matches Min in p.5 table, not Typ 3.45V).
+- For TPS560430X3FDBVR, p.5 lists fixed 3.3V output accuracy under VREF and IFB=1.7uA at VFB=3.96V.
+- Hiccup activates after 256 consecutive ILS_LIMIT cycles when VFB < 40% VREF (p.13).

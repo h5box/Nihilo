@@ -1,0 +1,17 @@
+part,what,pin,low,high,page
+all,absolute,EN,-0.3V,6V,4
+all,absolute,PG,-0.3V,6V,4
+all,absolute,FB,-0.3V,6V,4
+all,absolute,SW,-0.3V,-,4
+all,over-supply,SW,-,0.3V,4
+all,absolute,VIN,-0.3V,6V,4
+all,operating,VIN,2.4V,5.5V,4
+all,operating,PG,-,5.5V,4
+all,max,PG,-,1mA,4
+TPS62825DMQR,amps,,-,2A,4
+TPS62826DMQR,amps,,-,3A,4
+all,watts,,-,-,-
+all,theta-ja,,-,129.5C/W,4
+all,junction,,-40C,125C,4
+all,ambient,,-,-,-
+all,esd-hbm,,-,2000V,4

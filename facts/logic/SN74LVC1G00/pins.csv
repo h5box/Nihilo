@@ -1,0 +1,6 @@
+pad,name,kind
+1,A,input
+2,B,input
+3,GND,ground
+4,Y,output
+5,VCC,power-in

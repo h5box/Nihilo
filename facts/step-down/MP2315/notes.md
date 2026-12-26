@@ -1,0 +1,10 @@
+- Genuine MPS datasheet (NRND, refers to MP2393); not the JSMSEMI clone on lcsc.com.
+- SW transient <10ns absolute max is -5V to +30V (p.2).
+- Recommended operating max VOUT is printed as VIN*DV (p.2, likely typo for VIN*D or VIN*DMAX).
+- Thermal resistance table (p.2) prints theta_JC 55C/W without side (no exposed pad on TSOT23-8).
+- EN hysteresis is 80/150/220mV (p.3); falling threshold is not printed separately.
+- EN/SYNC is clamped internally at ~6.5V via a zener; use a series resistor to keep current <100uA (p.10).
+- p.10 and p.12 refer to 0.8V reference; p.3 table prints 779/791/803mV (table used).
+- p.13 contains a typo referring to "MP1495" in the output capacitor section.
+- p.10/p.11 UVLO monitors VCC (internal 5V regulator) rather than VIN directly.
+- Reel quantity for -Z suffix is not stated in this datasheet.
