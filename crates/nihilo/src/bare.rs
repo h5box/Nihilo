@@ -142,7 +142,9 @@ impl<'a> Skins<'a> {
         let mut diags = Diags::default();
         let Some(cover) = self.cover(&self.zero, openings) else { return diags };
         let name = &self.m.name;
-        let (mut hidden, mut open, mut worst): (Vec<&Bare>, BTreeMap<usize, Vec<&Bare>>, Vec<(&Bare, Out)>) = Default::default();
+        let mut hidden: Vec<&Bare> = Vec::new();
+        let mut open: BTreeMap<usize, Vec<&Bare>> = BTreeMap::new();
+        let mut worst: Vec<(&Bare, Out)> = Vec::new();
         for b in all {
             let mesh = b.mesh.clone().placed(&self.zero[b.link]);
             match cover.out(&mesh) {
