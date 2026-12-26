@@ -39,7 +39,8 @@ Weak spots. The radio's 1.1 W is not in the heat of the report: with it, the pla
 the next one. A spark into the lights through their holes was not tried.
 
 Dearer since the verdict. The module that is ordered since 25 December is the successor that Espressif recommends, ESP32-C3-MINI-1-N4X, at 3.26 USD instead of 2.75. With bought modules 40 bars now cost
-9.47 USD each and no longer keep the 9 USD of the wish, so `limits` in the source allows 9.60. The owner has a box of the older module: a bar without its module costs 6.21 USD, as before.
+9.47 USD each and no longer keep the 9 USD of the wish, so `limits` in the source allows 9.60. The owner has a box of the older module: a bar without its module costs 6.21 USD, as before. The whole
+`fab` went through again with it on 26 December: ten scenarios, 175 attacks, 48 files, and KiCad finds nothing wrong with the board.
 
 ## hand-warmer: fit, and it says what it cannot do
 
