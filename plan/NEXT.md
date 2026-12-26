@@ -6,10 +6,9 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 
 ## 1. What only a real part can say
 
-1. An RP2040 answers `examples/truth`: a small board with one is at hand since 26 December, and no Arm chip has been asked yet. It tells the cycles of the
-   Cortex-M0+, the core of our STM32G031 too, and how the blocks behave that the RP2350 has as well: UART, SPI, I2C, PIO, PWM, DMA, USB. The program runs from RAM,
-   so what the board holds stays, and then shows itself as a small drive with its answers in a text file: whoever has the board needs no program and no wire.
-   The RP2040 becomes a package on the way.
+1. An RP2040 has answered since 26 December, from its RAM: cycles of the Cortex-M0+, the core of our STM32G031 too, its blocks, its drivers and what it draws
+   ([docs/TRUTH.md](../docs/TRUTH.md)). Ours has to take over what it said: the cycles at the ports and buses, the converter, SPI at its fastest, the current.
+   Not asked yet: a program in its flash, I2C and anything else with something at the pins, the watchdog, whose count stood still, and the second core.
 2. An STM32G431 answers it. All joints run on it, and no STM32 has run a line of ours. [docs/TRUTH.md: the ESP32-C3 showed a driver that lost data]
 3. Without buying anything: published recordings of an STS3215 for 12 V, turned into the table that `nihilo fit` reads; and the nine SO-101 arms again, since the
    friction of our servo was changed after the first time. [docs/TRUTH.md, "What others measured"; OLD/facts/measured.md, 1.8 and 2]
