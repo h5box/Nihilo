@@ -110,10 +110,19 @@ class Walker:
         return self.goal
 
 
+# How far each joint turns in its shells, in degrees as they are counted here: `range` in examples/duck and `stands_deg` in links.json added together.
+TURNS = dict(
+    left_hip_yaw=(-12.5, 15.1), left_hip_roll=(-13.2, 21.7), left_hip_pitch=(-70, -2), left_knee=(43.5, 92.4), left_ankle=(-76.9, -9.8),
+    neck_pitch=(-18.7, 16.9), head_pitch=(-23.7, 21.2), head_yaw=(-110, 110), head_roll=(-14.3, 14.3),
+    right_hip_yaw=(-15.1, 12.5), right_hip_roll=(-21.8, 13.2), right_hip_pitch=(2, 70), right_knee=(43.5, 92.5), right_ankle=(-76.9, -9.8),
+)
+FREE = np.radians([TURNS[n] for n in JOINTS]) + np.radians([0.5, -0.5])  # half a degree is for the play of the gears
+
+
 class Joints:
     """Makes a servo for 12 V act like the joints on which the network was trained: `goals` asks it for the place where it gives the torque that such a
-    joint would have given. The numbers of the servo are those of `servo/sts3215` in registry/. The other five were found by trying: they are the ones with which
-    the duck got on best with other looks, weights, floors, volts and frictions, and when it was pushed."""
+    joint would have given, but for none where shells meet. The numbers of the servo are those of `servo/sts3215` in registry/. The other five were found by
+    trying: they are the ones with which the duck got on best with other looks, weights, floors, volts and frictions, and when it was pushed."""
 
     GAIN = 22  # register 21 of the servo
     WANT, DAMP = 25.6, 0.63  # Nm/rad and Nm s/rad of the joint that it shall be; those of the training: 17.1 and 0.6
@@ -127,7 +136,7 @@ class Joints:
     def goals(self, goal, angles, speeds):
         pull = self.WANT * (goal - angles)
         pull += self.MORE * (self.BRAKE - self.DAMP) * speeds + self.RUB * np.tanh((pull - self.DAMP * speeds) / 0.3)
-        return angles + pull / self.stiff
+        return np.clip(angles + pull / self.stiff, FREE[:, 0], FREE[:, 1])
 
 
 # ---- the bus
