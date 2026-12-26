@@ -19,7 +19,7 @@ def slope(p, item, volts, by):
     if not text:
         return None
     value, unit = number(text), split(text)[1]
-    if "/" in unit and unit.split("/")[1] not in ("V", "A", "mA") or unit.startswith("ppm"):
+    if "/" in unit and unit.split("/")[1] not in ("V", "A", "mA"):
         raise Missing("%s in %s" % (item, unit))
     if "/" not in unit:
         span = lines[0].condition.get(by, "-")
@@ -29,7 +29,7 @@ def slope(p, item, volts, by):
         if low is None or high is None:
             raise Missing("%s: over which %s" % (item, by))
         value /= high - low
-    return abs(value * (volts if unit.startswith("%") else 1))
+    return abs(value * (volts if unit.startswith("%") else 1e-6 * volts if unit.startswith("ppm") else 1))
 
 
 def offset(text, volts):
@@ -53,7 +53,11 @@ def levels(p, pin):
 
 
 def build(sheet, row):
-    p = Product(sheet, row)
+    return make(Product(sheet, row))
+
+
+def make(p, reference=False):
+    """`reference`: a precise one, whose document need not ask for capacitors."""
     pins = p.pins()
     of = {kind: [name for name, k, _ in pins if k == kind] for kind in ("power-in", "power-out", "ground", "input", "analog", "open-drain")}
     volts = p.value("output_voltage")
@@ -150,8 +154,11 @@ def build(sheet, row):
     for item, pin in (("input_capacitor", vin), ("output_capacitor", vout)):
         found = p.lines(item)
         if not found:
-            if item == "output_capacitor":
+            if item == "output_capacitor" and not reference:
                 raise Missing(item)
+            if item == "input_capacitor" and reference:
+                part.needs.append("need decoupling %s 100nF within 4mm" % vin)
+                part.estimate("The capacitor of 100 nF at its input is an estimate.")
             continue
         if split(found[0].typical or found[0].least or "") is None:
             raise Missing(item)

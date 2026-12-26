@@ -22,7 +22,7 @@ FAMILIES = {"mosfet": "mosfet", "linear-regulator": "linear_regulator", "connect
             "supervisor": "supervisor", "load-switch": "load_switch",
             "zener": "zener", "tvs": "tvs", "fuse": "fuse", "ptc": "fuse", "op-amp": "op_amp", "logic": "logic",
             "step-down": "step_down", "step-up": "step_up", "buck-boost": "buck_boost",
-            "charger": "charger", "led": "led", "bridge": "bridge", "crystal": "crystal", "ferrite-bead": "ferrite_bead"}
+            "charger": "charger", "led": "led", "bridge": "bridge", "crystal": "crystal", "ferrite-bead": "ferrite_bead", "reference": "reference"}
 
 
 def homes(places):

@@ -59,7 +59,7 @@ Beside `part` may stand `module` (docs/LANGUAGE.md, "Modules"), `footprint`, `so
 ## From a table to a package
 
 Nobody has to write a package for a transistor, a linear regulator with a fixed output, a diode, a bridge of diodes, a lamp, a
-connector, an inductor, a ferrite bead, a crystal, a supervisor, a load switch, a clamp, a Zener diode, a fuse, an operational amplifier,
+connector, an inductor, a ferrite bead, a crystal, a supervisor, a voltage reference, a load switch, a clamp, a Zener diode, a fuse, an operational amplifier,
 a gate, a linear charger or a step-down, step-up or buck-boost converter whose loop lies inside: fill in the tables, and `tools/parts`
 writes it, with its test.
 
