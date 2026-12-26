@@ -563,7 +563,10 @@ device Joint24 {
         place pass at 20.4mm 63mm rot 270deg
         place cb1 at 50mm 64.3mm rot 90deg
         place cb2 at 11.5mm 50mm rot 90deg
-        place cb3 at 64mm 27.5mm rot 90deg
+        place cb3 at 61mm 23.4mm
+        // The relays stand on both sides, their contacts towards the bridge.
+        place ku at 14mm 35.2mm rot 270deg
+        place kw at 62mm 37.4mm rot 270deg
         place hu at 23mm 53.55mm rot 90deg
         place lu at 23mm 45.6mm rot 90deg
         place shunt_u at 23mm 39.1mm
@@ -583,6 +586,39 @@ device Joint24 {
         place drv.c_dvdd at 35.4mm 26.6mm rot 180deg
         place drv.c_vm bottom
         place mcu at 38mm 15mm rot 90deg
+        // What only listens and switches the relays goes to the other side: above there is no room beside them.
+        place reven1 bottom
+        place reven2 bottom
+        place dcoil bottom
+        place zcoil bottom
+        place rrelease bottom
+        place rasked bottom
+        place rapart1 bottom
+        place rapart2 bottom
+        place rsag bottom
+        place zsag bottom
+        place renough bottom
+        place cenough bottom
+        place rbase bottom
+        place rtold1 bottom
+        place rtold2 bottom
+        place rlook bottom
+        place dtry bottom
+        place rtry bottom
+        place rtu bottom
+        place rtw bottom
+        place rbu bottom
+        place rbu2 bottom
+        place rcu bottom
+        place rbw bottom
+        place rbw2 bottom
+        place rcw bottom
+        place lift bottom
+        place asked bottom
+        place enough bottom
+        place flows bottom
+        place at_u bottom
+        place at_w bottom
     }
 }
 
