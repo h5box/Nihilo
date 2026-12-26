@@ -174,10 +174,10 @@ do no harm, 27 no instrument shows, and 15 pass.
   0.2 degrees of MuJoCo's bodies on the same servo. It cannot tell whether the program on the computer has crashed or is silent. `fab` refuses its
   package: 2 of 472 attacks leave the servos off until somebody presses the button. When the supply comes back, also from cold, the board takes 6.6 A
   for a short circuit; it starts into 6 A.
-- `examples/joint24`, a joint with an STM32G431: its torque at stall is within 5 % of what the motor gives at 5, 10 and 20 A. Before it had its
-  relays 217 of 252 attacks left it as it was, after 32 it worked again, 3 nobody could judge, and none did damage. With them it keeps its
-  promises, but nobody has attacked it and no whole `fab` has been run. A supply that ripples at 10 kHz for good, by 2.4 V, would
-  overload its capacitors, and the program does not say so. With 10 A in a room of 40 °C its driver ends at 79 °C. Its test of finished boards lets
+- `examples/joint24`, a joint with an STM32G431: its torque at stall is within 5 % of what the motor gives at 5, 10 and 20 A. Of 277 attacks 240
+  leave it as it was, after 34 it works again, 3 nobody could judge, and none does damage. Its motor turned from outside at 120 turns a second
+  sends up to 76 A through the contacts of its relays, which are made for 25 A. No whole `fab` has been run since it has relays. A supply that
+  ripples at 10 kHz for good, by 2.4 V, would overload its capacitors, and the program does not say so. With 10 A in a room of 40 °C its driver ends at 79 °C. Its test of finished boards lets
   good ones pass and finds 56 % of 888 mistakes in the assembly. It never moves the motor and never opens the stop, for nobody at the jig can set the
   slide switch or push in a live plug: a board that lacks a part of the stop passes. Try the motor, the bus and the stop of every board by hand. At
   five places copper with 31 to 42 V lies 0.20 to 0.25 mm from other copper, under solder mask, where `fab` wants 0.3 mm.
