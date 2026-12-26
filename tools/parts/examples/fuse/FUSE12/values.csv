@@ -1,0 +1,9 @@
+part,item,least,typical,most,condition,page
+all,speed,-,fast,-,-,1
+FUSE12-2A,cold_ohms,-,43mohm,-,-,1
+FUSE12-5A,cold_ohms,-,14mohm,-,-,1
+FUSE12-2A,melting,-,0.3A2s,-,-,1
+FUSE12-5A,melting,-,2A2s,-,-,1
+all,breaking,-,50A,-,v=63Vdc,1
+all,opening,14400s,-,-,load=100%,1
+all,opening,-,-,5s,load=200%,1

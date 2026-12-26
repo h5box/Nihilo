@@ -19,7 +19,8 @@ from package import directory, write  # noqa: E402
 from sheet import Sheet, Trouble, table  # noqa: E402
 
 FAMILIES = {"mosfet": "mosfet", "linear-regulator": "linear_regulator", "connector": "connector", "diode": "diode", "inductor": "inductor", "bipolar": "bipolar",
-            "supervisor": "supervisor", "load-switch": "load_switch"}
+            "supervisor": "supervisor", "load-switch": "load_switch",
+            "zener": "zener", "tvs": "tvs", "fuse": "fuse", "ptc": "fuse"}
 
 
 def homes(places):

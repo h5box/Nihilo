@@ -1,0 +1,5 @@
+part,what,pin,low,high,page
+FUSE12-2A,amps,,-,2A,1
+FUSE12-5A,amps,,-,5A,1
+all,volts,,-,63V,1
+all,ambient,,-55C,90C,1
