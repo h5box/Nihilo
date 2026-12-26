@@ -1,0 +1,90 @@
+// An RP2040 on the USB cable that feeds it: a serial port of a computer.
+
+use mcu/rp2040
+use led/indicator
+use passive
+use power/usb-c-3v3
+use world/computer
+use world/usb-host
+
+device Rp2040Usb {
+    brief "RP2040 as the serial port of a computer"
+
+    net VBUS 5V
+    net V3V3 3.3V
+    net DP
+    net DM
+    net GND ground
+
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+
+    brain: Rp2040Core
+    brain.v3v3 -- V3V3
+    brain.gnd -- GND
+    brain.mcu.out(lamp) -- rled: Res(1k) -- dled: Led(green) -- GND
+    // DS 5.5.3.4 wants 27 ohm in each wire: the next that the registry has.
+    brain.mcu.usbfs(host).dp -- rdp: Res(22ohm) -- DP
+    brain.mcu.usbfs(host).dm -- rdm: Res(22ohm) -- DM
+    DP -- usb.j.DP1 -- usb.j.DP2
+    DM -- usb.j.DN1 -- usb.j.DN2
+
+    board {
+        size 45mm x 50mm
+        rules { edge 0.3mm; track 0.15mm; clearance 0.15mm; via 0.5mm drill 0.3mm }
+        place brain.mcu at 22mm 25mm
+        place usb.j edge bottom at 22mm
+    }
+
+    harness {
+        source: UsbHost
+        source.cable -- usb.cable
+        pc: Computer
+        pc.GND -- GND
+        pc.DP -- usb.j.DP1
+        pc.DM -- usb.j.DN1
+    }
+}
+
+// 100 ms until the computer believes in the plug, 50 ms of reset, then questions.
+scenario appears for 1s {
+    expect pc "hello, reset 0" by 500ms
+    expect pc "tick 5" by 900ms
+}
+
+scenario echoes for 1s {
+    at 500ms send pc "the quick brown fox jumps over the lazy dog, and then it does the same once more\n"
+    expect pc "the quick brown fox jumps over the lazy dog, and then it does the same once more" by 520ms
+}
+
+// Whole packets of 64 bytes, and as many as it takes.
+scenario much for 1s {
+    at 500ms send pc "#"
+    expect pc "begin 0123456789" by 502ms
+    expect pc "end of 4096 bytes" by 600ms
+}
+
+// Nobody reads the port. The program goes on, and says so when somebody does. Until the 512 bytes of the driver
+// are full takes most of 6 s.
+scenario closed for 8s {
+    set pc.open 0
+    at 7s set pc.open 1
+    expect pc "not fetched" by 7.2s
+    expect pc "tick 72" by 7.4s
+    expect frequency lamp 4.9Hz..5.1Hz from 500ms
+}
+
+// The cable is a charger's: no data.
+scenario charger for 1s {
+    set pc.connected 0
+    expect pc never "tick"
+    expect frequency lamp 4.9Hz..5.1Hz from 500ms
+}
+
+scenario replugged for 2s {
+    at 700ms set pc.connected 0
+    at 1s set pc.connected 1
+    expect pc "tick 13" by 1.6s
+}

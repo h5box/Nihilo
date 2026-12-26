@@ -119,11 +119,16 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
         let design = m.device(id);
         for f in build_firmware(&c.devices[unit.design].project, &design)? {
             let name = match design.firmware.len() {
-                1 => format!("firmware/{}.bin", unit.name),
-                _ => format!("firmware/{}-{}.bin", unit.name, design.parts[f.chip].path),
+                1 => format!("firmware/{}", unit.name),
+                _ => format!("firmware/{}-{}", unit.name, design.parts[f.chip].path),
             };
-            images.push((id, name.clone()));
-            p.add(&name, &format!("what is flashed into {}", unit.name), f.image);
+            for (n, (end, bytes)) in f.files().into_iter().enumerate() {
+                let name = format!("{name}.{end}");
+                p.add(&name, &format!("what is flashed into {}", unit.name), bytes);
+                if n == 0 {
+                    images.push((id, name));
+                }
+            }
         }
     }
     p.add("units.csv", "what stands where, and with which firmware", units(m, &images).into_bytes());

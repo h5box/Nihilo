@@ -83,7 +83,7 @@ extern const uint32_t nh_image_pieces_count, nh_image_copied_map[];
 /* A window through which a part of the flash or of the RAM is seen: `from` counts from its start. */
 typedef struct nh_window {
     uint32_t base, size, from;
-    bool ram;
+    bool ram, no_lookup, no_allocate; /* the last two: data that is read there goes around the cache */
 } nh_window;
 /* Tests that want everything interpreted define it as NH_UNKNOWN. */
 #ifndef NH_START
@@ -554,6 +554,30 @@ NH_RARE uint32_t nh_image_read(nh_cpu *c, uint32_t from, uint32_t bytes);
         f = ram + o_;                                                                                                  \
     }
 
+/* What a load or a store at a register of the chip takes beyond one in RAM: by the bus of its address if the package
+ * tells them apart (`bus`), and there it may be less than nothing. */
+#define NH_UNITS (NH_BUSES || NH_UNIT_LOAD)
+#if NH_BUSES
+typedef struct nh_bus {
+    uint32_t base, bytes;
+    int32_t load, store;
+} nh_bus;
+static inline int32_t nh_unit(uint32_t address, bool store) {
+    static const nh_bus buses[] = {NH_BUS_LIST};
+    for (uint32_t i = 0; i < NH_BUSES; i++)
+        if (address - buses[i].base < buses[i].bytes)
+            return store ? buses[i].store : buses[i].load;
+    return store ? NH_UNIT_STORE : NH_UNIT_LOAD;
+}
+#else
+static inline int32_t nh_unit(uint32_t address, bool store) {
+    return (void)address, store ? NH_UNIT_STORE : NH_UNIT_LOAD;
+}
+#endif
+static inline int32_t nh_unit_load(uint32_t address) {
+    return nh_unit(address, false);
+}
+
 #define NH_OUT(call, place)                                                                                            \
     nh_got got_ = call;                                                                                                \
     NH_LINES_ANEW                                                                                                      \
@@ -574,7 +598,7 @@ NH_RARE uint32_t nh_image_read(nh_cpu *c, uint32_t from, uint32_t bytes);
 #define NH_TELL(to, place)                                                                                             \
     {                                                                                                                  \
         to = nh_count(c, NH_THERE(place));                                                                             \
-        left -= NH_UNIT_LOAD * NH_CYCLE;                                                                               \
+        left -= nh_unit_load(c->counter) * NH_CYCLE;                                                                   \
     }
 #define NH_LOAD(to, type, bytes, address, place, manner)                                                               \
     {                                                                                                                  \
@@ -648,22 +672,22 @@ typedef struct nh_wait {
     int64_t left;    /* where the next round begins */
     uint32_t length; /* of a round, in cycles */
     uint32_t rounds; /* that are sure to go the same way, as far as is known */
-    uint32_t units;  /* loads so far that found no memory */
+    uint32_t units;  /* cycles so far that loads took longer, or less, because they found no memory */
     bool looks;      /* at registers of the chip, see nh_core_more() */
 } nh_wait;
 
 /* Looking ahead costs as much as some rounds. If it was in vain, it is not done in the next
  * `pause` ones, and twice as many after the next time in vain. A loop begins with registers of
- * which the model has said nothing yet, so the first pause is short. `units` is how many loads of a
- * round go to registers of the chip, as far as is known: that shows when it is looked at, and if it
- * was another number, that was in vain. */
+ * which the model has said nothing yet, so the first pause is short. `units` is how many cycles the
+ * loads of a round take on top because they go to registers of the chip, as far as is known: that shows when it is
+ * looked at, and if it was another number, that was in vain. It counts modulo 2^32, for it may be less than nothing. */
 typedef struct nh_again {
     uint32_t pause, next, units;
 } nh_again;
 #define NH_AT_ONCE ((nh_again){0, 1, 0})
 
 static inline nh_wait nh_ahead(const nh_cpu *c, int64_t left, uint32_t cycles, uint32_t waits, nh_again again) {
-    uint32_t length = cycles + waits * c->wait + again.units * NH_UNIT_LOAD;
+    uint32_t length = cycles + waits * c->wait + again.units;
     if (length - 1 >= 1u << 16)
         __builtin_unreachable(); /* it is a small number and not 0 */
     return (nh_wait){left, length, UINT32_MAX, 0, false};
@@ -685,7 +709,7 @@ static inline nh_again nh_in_vain(nh_again again) {
  * those that are sure has to be carried out. */
 #define NH_SKIP(n, cycles, waits, last, again)                                                                         \
     uint32_t skipped = 0;                                                                                              \
-    if (NH_UNIT_LOAD && w.units != again.units) {                                                                      \
+    if (NH_UNITS && w.units != again.units) {                                                                          \
         again.units = w.units;                                                                                         \
         w.rounds = 0;                                                                                                  \
     }                                                                                                                  \
@@ -697,7 +721,7 @@ static inline nh_again nh_in_vain(nh_again again) {
             left = nh_image_wait(p, c, left, (uint64_t)quiet, w.looks);                                                \
             skipped = nh_skipped(&w, left, last);                                                                      \
         }                                                                                                              \
-        left -= skipped * (NH_COST(n, cycles, waits) + again.units * NH_UNIT_LOAD * NH_CYCLE);                         \
+        left -= skipped * (NH_COST(n, cycles, waits) + (int32_t)again.units * NH_CYCLE);                               \
     }                                                                                                                  \
     again = w.rounds ? (nh_again){0, 1, again.units} : nh_in_vain(again);
 
@@ -751,15 +775,15 @@ NH_RARE nh_sight nh_image_look(const nh_cpu *c, uint32_t address, int bytes, uin
 
 /* A load that begins so many cycles after the round. */
 static inline nh_line nh_look(const nh_cpu *c, nh_wait *w, uint32_t address, int bytes, uint32_t after) {
-    after += w->units * NH_UNIT_LOAD;
+    after += w->units;
     if (bytes == 4 && address == c->counter) {
-        w->units++;
+        w->units += (uint32_t)nh_unit_load(address);
         return nh_line_of(nh_count(c, w->left) + after, w->length);
     }
     nh_sight s = nh_image_look(c, address, bytes, nh_cycle(c, w->left) + after, w->length);
     w->rounds = s.rounds < w->rounds ? s.rounds : w->rounds;
     w->looks = w->looks || s.looks;
-    w->units += s.unit;
+    w->units += s.unit ? (uint32_t)nh_unit_load(address) : 0;
     return nh_fixed(s.value);
 }
 

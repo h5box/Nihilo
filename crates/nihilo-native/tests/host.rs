@@ -212,8 +212,15 @@ fn firmware_of_every_core_for_windows() {
     std::fs::write(smallest.join("nihilo.toml"), SMALLEST[0]).unwrap();
     std::fs::write(smallest.join("main.nhl"), SMALLEST[1]).unwrap();
     std::fs::write(smallest.join("main.c"), SMALLEST[2]).unwrap();
-    let devices =
-        ["mcu/esp32c3/test", "mcu/rp2350/test", "mcu/stm32/test", "mcu/stm32f4/test", "../examples/sentinel", smallest.to_str().unwrap()];
+    let devices = [
+        "mcu/esp32c3/test",
+        "mcu/rp2040/test",
+        "mcu/rp2350/test",
+        "mcu/stm32/test",
+        "mcu/stm32f4/test",
+        "../examples/sentinel",
+        smallest.to_str().unwrap(),
+    ];
     for device in devices {
         let p = Project::load(&registry.join(device)).unwrap_or_else(|e| panic!("{device}: {}", shown(e)));
         let d = nihilo_lang::compile(&p).design.unwrap();

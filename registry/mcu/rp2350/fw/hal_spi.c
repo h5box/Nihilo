@@ -1,6 +1,6 @@
-/* hal_spi.c - hal_spi.h with SPI0 and SPI1 (DS 12.3). */
+/* hal_spi.c - hal_spi.h with SPI0 and SPI1 of the RP2350 (DS 12.3) and the RP2040. */
 #include "hal_spi.h"
-#include "rp2350.h"
+#include <rp2.h>
 
 #define CR0(s) ((s) + 0x00)
 #define CR1(s) ((s) + 0x04)
@@ -51,9 +51,12 @@ void hal_spi_gap(hal_spi bus, uint32_t ns) {
     gaps[bus.unit] = (uint32_t)(((uint64_t)ns * PER_US + 999) / 1000);
 }
 
-static void wait(uint32_t cycles) {
-    uint32_t since = io_get(DWT_CYCCNT);
-    while (io_get(DWT_CYCCNT) - since < cycles) {
+/* In pieces, for the count of an RP2040 has 24 bits. */
+static void wait(uint32_t n) {
+    for (uint32_t piece; n; n -= piece) {
+        piece = n < BIT(22) ? n : BIT(22);
+        for (uint32_t since = cycles(); cycles_since(since) < piece;) {
+        }
     }
 }
 
