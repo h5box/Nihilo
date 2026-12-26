@@ -31,7 +31,8 @@ pump-of-a-pin random-corner-of-a-zener random-rail-above-its-name relay-coil-as-
 zener-below-its-voltage p-channel-behind-pulses n-channel-behind-pulses n-channel-on-a-moving-source
 heater-in-pulses-and-a-slow-gate rail-that-sags-as-a-pump coil-behind-a-resistor pin-behind-a-resistor-at-a-dead-regulator
 coil-fed-through-a-resistor boost-converter-fed-through-a-resistor pump-at-a-converter-with-a-shunt
-pump-at-a-converter-without-a-named-voltage boost-converter-with-a-shunt coil-at-a-bridge-with-a-shunt""".split())
+pump-at-a-converter-without-a-named-voltage boost-converter-with-a-shunt coil-at-a-bridge-with-a-shunt
+coil-with-a-zener-diode-of-too-many-volts megohm-at-a-coil-behind-a-contact bridge-with-a-weak-feed-and-little-load""".split())
 
 def run(*words, cwd):
     r = subprocess.run(["nice", "-n", "10", *words], cwd=cwd, env=ENV, capture_output=True, text=True)

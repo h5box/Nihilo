@@ -1,0 +1,5 @@
+kind = alarm
+press = set b/stop.pressed 1
+net = b/OUT
+limit = 15V
+why = a Zener diode from the switched end of a coil to its supply bounds it as a plain diode does, only higher by its volts
