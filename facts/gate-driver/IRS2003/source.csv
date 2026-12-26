@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,International Rectifier,-,-,-,-,1
+title,"IRS2003(S)PbF HALF-BRIDGE DRIVER",-,-,-,-,1
+document,PD60269,-,-,-,-,1
+revision,-,-,-,-,-,-
+date,2006-11-27,-,-,-,-,14
+address,https://datasheet.lcsc.com/datasheet/pdf/c22f95ea6e76a0fd93b7e1ca9a289a82.pdf,-,-,-,-,-
+sha256,c1d2825de1d889389a8bd613d435e54466e149334cea0658da5bf56098027b06,-,-,-,-,-
+pages,14,-,-,-,-,-
+number,IRS2003STRPBF,SOIC-8,-40C..125C,-,-,2
+number,IRS2003SPBF,SOIC-8,-40C..125C,-,-,14

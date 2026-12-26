@@ -1,0 +1,6 @@
+Table 5-1 (p4) calls the thermal pad PAD and states it is not meant as an electrical interconnect, yet requires a direct thermal connection to a ground plane (marked ground).
+Abs max (p5) lists fixed limits EN/SW 70.3 V and PG 20 V, while recommended operating (p5 footnote 2) requires EN and PG not exceed VIN + 0.3 V; SW allows -3.5 to 70 V transients under 10 ns.
+Lockout thresholds contradict: p6 EC table gives VCC UVLO 3.6/3.8/4.0 V rising and 3.1/3.3/3.5 V falling (used), whereas p14 prose says about 3.7 V and 3 V; both monitor VCC rather than VIN directly.
+Power-good rising lower threshold contradicts: p7 EC table omits VPG-LOW-UP and lists VPG-HYS 1.5% (implying 94.5% above 93% typ), while Figures 7-1/7-2 (p11) print 95% (used); unused PG must be grounded (p10).
+Input cap: p18 Table 8-1 recommends 2x4.7 uF + 220 nF (recorded 9.4 uF typical), while p20 states 4.7 uF minimum and picks 1x4.7 uF for the design example (plus 220 nF HF bypass); output cap max is 10x design value or 1000 uF.
+p6 gives standby EN thresholds for VCC (1.14 V max rising, 0.3 V min falling) and 110 mV hysteresis below VEN-VOUT-H (no direct falling threshold); IQ-nonSW applies to the PFM variant (ADDAR) only.

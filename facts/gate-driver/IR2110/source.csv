@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,International Rectifier,-,-,-,-,1
+title,"IR2110/IR2113 (S) HIGH AND LOW SIDE DRIVER",-,-,-,-,1
+document,PD60147-P,-,-,-,-,1
+revision,P,-,-,-,-,1
+date,2001-05-15,-,-,-,-,15
+address,https://docs.rs-online.com/766e/0900766b801de574.pdf,-,-,-,-,-
+sha256,1348b58631dab50e49033c3c54542242427f24a358d23786765a7ce15daaf760,-,-,-,-,-
+pages,15,-,-,-,-,-
+number,IR2110STRPBF,SOIC-16W,-40C..125C,-,-,2

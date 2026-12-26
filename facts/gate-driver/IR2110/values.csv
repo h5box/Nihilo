@@ -1,0 +1,48 @@
+item,least,typical,most,unit,condition,page
+outputs,-,2,-,x,-,1
+arrangement,-,half-bridge,-,-,-,1
+control,-,two,-,-,-,4
+inverted,-,none,-,-,-,4
+interlock,-,no,-,-,-,4
+dead_time,-,-,-,-,rdt=-,-
+source_current,2.0,2.5,-,A,-,3
+sink_current,2.0,2.5,-,A,-,3
+pullup_ohms,-,-,-,-,-,-
+pulldown_ohms,-,-,-,-,-,-
+rise_time,-,25,35,ns,cl=1000pF,3
+fall_time,-,17,25,ns,cl=1000pF,3
+delay_on,-,120,150,ns,-,3
+delay_off,-,94,125,ns,-,3
+delay_match,-,-,10,ns,-,3
+boot_lockout_rise,7.5,8.6,9.7,V,-,3
+boot_lockout_fall,7.0,8.2,9.4,V,-,3
+boot_lockout_hysteresis,-,-,-,-,-,-
+boot_operating,10,-,20,V,-,2
+supply_current,-,180,340,uA,-,3
+boot_current,-,125,230,uA,-,3
+boot_diode,-,no,-,-,-,1
+boot_diode_voltage,-,-,-,-,if=,-
+input_high,9.5,-,-,V,pin=HIN/LIN/SD vcc=15V,3
+input_low,-,-,6.0,V,pin=HIN/LIN/SD vcc=15V,3
+input_rise,-,-,-,-,pin= vcc=,-
+input_fall,-,-,-,-,pin= vcc=,-
+input_ohms,-,-,-,-,pin=,-
+input_pull,-,down,-,-,pin=HIN/LIN/SD,1
+input_current,-,20,40,uA,pin=HIN/LIN/SD,3
+lockout_rise,7.4,8.5,9.6,V,-,3
+lockout_fall,7.0,8.2,9.4,V,-,3
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,150,-,C,-,2
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VB,-,-,pin=VS,2
+counts_from,-,VS,-,-,pin=HO,2
+counts_from,-,VCC,-,-,pin=LO,2
+counts_from,-,VSS,-,-,pin=VDD,2
+counts_from,-,VCC,-,-,pin=VSS,2
+counts_from,-,VDD,-,-,pin=HIN,2
+counts_from,-,VDD,-,-,pin=LIN,2
+counts_from,-,VDD,-,-,pin=SD,2
