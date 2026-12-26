@@ -32,3 +32,24 @@ void rig_fast(void) {
     set_bits(CRM_APB2EN, BIT(14));
     CHECK_NEAR(rig_hertz(), 180e6, 500);
 }
+
+void pin_mode(int port, int bit, uint32_t mode) {
+    set(CFGR(port), (get(CFGR(port)) & ~(3u << 2 * bit)) | mode << 2 * bit);
+}
+
+void pin_function(int port, int bit, uint32_t iomux) {
+    uint32_t reg = MUX(port, bit), shift = 4 * ((uint32_t)bit & 7);
+    set(reg, (get(reg) & ~(15u << shift)) | iomux << shift);
+    pin_mode(port, bit, 2);
+}
+
+void channel(int ch, uint32_t request, uint32_t reg, uint32_t memory, uint32_t count, uint32_t ctrl) {
+    set_bits(CRM_AHBEN1, BIT(22));
+    set(DMA_MUXSEL, 1);
+    set(DMA_CTRL(ch), 0);
+    set(DMA_MUXCTRL(ch), request);
+    set(DMA_PADDR(ch), reg);
+    set(DMA_MADDR(ch), memory);
+    set(DMA_DTCNT(ch), count);
+    set(DMA_CTRL(ch), ctrl | 1);
+}

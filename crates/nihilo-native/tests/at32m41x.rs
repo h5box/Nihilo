@@ -19,4 +19,4 @@ macro_rules! model {
         }
     )*};
 }
-model!(clock flash pins);
+model!(adc buses clock flash pins serial timer);
