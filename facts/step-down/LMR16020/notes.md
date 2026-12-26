@@ -1,0 +1,10 @@
+- Addendum (p. 28) also lists .B and G4 lead-finish variants (omitted per rules); Op temp is -40..125 C.
+- Abs max TJ is 150 C while recommended operating TJ is -40..125 C (p. 4); ESD CDM is +/-500 V.
+- RT/SYNC range is 200..2500 kHz in RT mode and 250..2300 kHz in SYNC mode (p. 4); RT/SYNC cannot float or short to GND (p. 14).
+- EN pull-up current (p. 5) is printed as -4.6 uA at VTH+50 mV (entered unsigned as 4.6 uA), -1.0 uA at VTH-50 mV, and hysteresis -3.6 uA.
+- PGOOD has upper OVP window thresholds (109% bad rising / 107% good falling, pp. 5, 16) not entered per forms.md; pull-up max 5 V rec. (p. 4) vs 7 V pin note (p. 3).
+- PGOOD and EN are labeled type A in Table 5 (p. 3), entered as open-drain and input per forms.md.
+- Design example (pp. 20-21, 5 V/2 A, 600 kHz) uses L=10 uH, COUT=2x33 uF (66 uF; text cites 47 uF criterion), CIN=2x2.2 uF (4.4 uF + 0.1 uF; text recommends 4.7..10 uF).
+- Frequency foldback divides fSW by 2, 4, 8 as VFB drops to 75%, 50%, 25% of VREF (p. 17).
+- DDA0008B (p. 35) metal pad copper is (2.95) x (4.9) mm; solder mask opening is (2.71) x (3.4) mm.
+- Page 5 lists both RthetaJB (25.5 C/W) and psi_JB (25.4 C/W), RthetaJC(top) 56.1 C/W, psi_JT 9.9 C/W.
