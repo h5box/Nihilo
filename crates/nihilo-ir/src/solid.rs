@@ -67,6 +67,28 @@ impl Pose {
         Pose { at_mm: outer.point(self.at_mm), quat: q.map(|v| v / length) }
     }
 
+    /// The turn that undoes the one of this, about the origin.
+    pub fn turned_back(&self) -> Pose {
+        let [w, x, y, z] = self.quat;
+        Pose { at_mm: [0.0; 3], quat: [w, -x, -y, -z] }
+    }
+
+    /// Turned so that its z points along any direction, by the least turn. None if that has no length.
+    pub fn towards(way: [f64; 3]) -> Option<Pose> {
+        let length = way.iter().map(|v| v * v).sum::<f64>().sqrt();
+        let [x, y, z] = way.map(|v| v / length);
+        if !x.is_finite() || length < 1e-9 {
+            return None;
+        }
+        if 1.0 + z < 1e-9 {
+            return Some(Pose::facing(2, false));
+        }
+        // The quaternion half way between the two.
+        let q = [1.0 + z, -y, x, 0.0];
+        let long = q.iter().map(|v| v * v).sum::<f64>().sqrt();
+        Some(Pose { at_mm: [0.0; 3], quat: q.map(|v| v / long) })
+    }
+
     /// Turned so that its z points along an axis of the outside (0 x, 1 y, 2 z), forwards or
     /// backwards. Seen against that z, from where it points, its x goes to the right and its y
     /// up: along z it is not turned at all, along x its x and y are the y and z outside.

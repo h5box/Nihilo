@@ -2266,7 +2266,10 @@ error if it cannot be read, has a gap or an edge at which more than two triangle
 smaller than 2 mm or larger than 2 m, which says that the unit is wrong. The place of the first gap stands beside it. Whatever drew the file can
 usually close and turn it; in a program for meshes it is called "make manifold" or "repair".
 
-What is in a file is taken as it is: holes, roundings and loads on it are refused, and so is a STEP file of free forms that this reader does not
+`hole feet 3.4mm from back z at ..` beside `file` names a hole that the file has. If there is material in it, or no wall around it, that is an error as well: `at`
+is where the hole begins, in the axes of the file.
+
+What is in a file is taken as it is: other holes, roundings and loads on it are refused, and so is a STEP file of free forms that this reader does not
 finish, for which STL is the way. A solid of triangles is not written as STEP. As a note: seams of the file were closed.
 
 ### M017 - Something sticks out of the skin

@@ -251,3 +251,80 @@ fn heads_may_come_from_the_far_end_of_a_hole() {
     let (_, diags) = put_together(&text.replace(" back", ""));
     assert!(diags.0[0].message.contains("cannot be reached: Block is 0.0 mm above them"), "{:#?}", diags.0);
 }
+
+/// A pin in a block that leans: along its own way it goes in, along an axis it does not.
+#[test]
+fn a_part_comes_along_any_way() {
+    let text = |from: &str| {
+        format!(
+            "solid Block {{ material \"PLA\"; box body 40mm x 40mm x 30mm; cut cylinder bore 10mm x 40mm at 0mm 0mm 5mm turn y 30deg }}\n\
+             solid Pin {{ material \"PLA\"; cylinder rod 9.8mm x 30mm }}\n\
+             assembly Both {{ put Block; put Pin at 0.5mm 0mm 5.866mm turn y 30deg from {from} glued }}"
+        )
+    };
+    let (all, diags) = put_together(&text("1 0 1.7320508"));
+    assert!(diags.0.is_empty(), "{:#?}", diags.0);
+    assert_eq!(all[0].steps[1].text, "glue Pin, from 0.5 0 0.866, no farther than its place: nothing stops it there");
+    // The way in is the other way round, and of length 1.
+    let moves = all[0].steps[1].moves.unwrap();
+    assert!((moves[0] + 0.5).abs() < 1e-6 && (moves[2] + 0.75_f64.sqrt()).abs() < 1e-6, "{moves:?}");
+    let (_, diags) = put_together(&text("z"));
+    assert!(diags.0.iter().any(|d| d.code == "M009" && d.message.contains("is in the way when it comes from +z")), "{:#?}", diags.0);
+    let (_, diags) = put_together(&text("0.5 0 0.5"));
+    assert!(diags.0.iter().any(|d| d.message.contains("is in the way when it comes from 0.707 0 0.707")), "{:#?}", diags.0);
+}
+
+/// `do` is told in its order and binds nothing; what it is done to is known by its name, also within an assembly.
+#[test]
+fn what_hands_do_is_told() {
+    let good = GOOD.replace("    screws lid", "    do \"Grease the ring.\" at Bearing\n    screws lid");
+    let (all, diags) = put_together(&good.replace("at 0mm 0mm -4mm turn x 0deg on Lid pressed", "at 0mm 0mm -60mm on Lid pressed"));
+    assert!(diags.0.is_empty(), "{:#?}", diags.0);
+    assert_eq!((all[0].steps[3].text.as_str(), &all[0].steps[3].at[..]), ("Grease the ring.", &["Bearing".to_string()][..]));
+    let touched: Vec<(String, Vec<usize>)> = all[0].stands().into_iter().take(3).map(|s| (s.path.into(), s.touched)).collect();
+    assert_eq!(touched, [("Box".into(), vec![]), ("Bearing".into(), vec![3]), ("Lid".into(), vec![])]);
+    for (wrong, code) in [("do \"\"", "E022"), ("do \"x\" at", "E022"), ("do \"x\" at Nobody", "E030"), ("do \"x\" at Lid.eye", "E021")] {
+        let c = read(&GOOD.replace("    screws lid", &format!("    {wrong}\n    screws lid")));
+        assert!(c.diags.0.iter().any(|d| d.code == code && d.span.is_some()), "{wrong}: {:#?}", c.diags.0);
+    }
+    assert!(read(&GOOD.replace("    put Box\n", "    do \"x\"\n    put Box\n")).diags.has_errors());
+}
+
+/// A disc that stands turned by 30 degrees: the screws of a plate find the holes of a copy that is turned as well.
+#[test]
+fn the_holes_of_a_ring_are_turned() {
+    let text = |disc: &str| {
+        format!(
+            "solid Disc {{ material \"6061\"; cylinder body 30mm x 10mm at 5mm 0mm 0mm; hole ring 2.5mm in body.top depth 8mm ring 4 across 20mm }}\n{disc}\n\
+             solid Plate {{ material \"6061\"; cylinder body 30mm x 3mm at 5mm 0mm 0mm; hole ring 3.4mm in body.top through ring 4 across 20mm start 30deg }}\n\
+             assembly Both {{ put Turned; put Plate at 0mm 0mm 10mm; screws ring \"M3\" 8mm in Plate.ring }}"
+        )
+    };
+    let (all, diags) = put_together(&text("solid Turned { like Disc; turn ring about z 30deg }"));
+    assert!(diags.0.is_empty(), "{:#?}", diags.0);
+    assert_eq!(all[0].made, [("Turned".to_string(), 1), ("Plate".into(), 1)]);
+    for other in ["solid Turned { like Disc }", "solid Turned { like Disc; turn ring about back z 30deg }"] {
+        assert!(put_together(&text(other)).1.0.iter().any(|d| d.code == "M010"), "{other}");
+    }
+    let wrong = [
+        ("solid Turned { like Nobody }", "E030"),
+        ("solid Turned { color \"#000000\"; like Disc }", "E020"),
+        ("solid Turned { like Disc; turn body about z 30deg }", "E030"),
+    ];
+    for (wrong, code) in wrong {
+        let diags = read(&text(wrong)).diags;
+        assert!(diags.0.iter().any(|d| d.code == code && d.span.is_some()), "{wrong}: {:#?}", diags.0);
+    }
+}
+
+/// How far a screw reaches counts from where its head sits: in a cone narrower than its sharp edge it stands out by half of what is missing.
+#[test]
+fn a_countersunk_head_sits_where_its_cone_is_as_wide() {
+    // ISO 10642: the sharp edge of M4 is 8.96 mm across. 12 mm long and 6 mm of plate, with the head 0.48 mm above it.
+    let text = GOOD
+        .replace("at 0mm 0mm -4mm turn x 0deg on Lid pressed", "at 0mm 0mm -60mm on Lid pressed")
+        .replace("through head 8mm depth 4.4mm", "through cone 8mm");
+    let (all, diags) = put_together(&text);
+    assert!(diags.0.is_empty(), "{:#?}", diags.0);
+    assert_eq!(all[0].steps[3].text, "turn 4 screws M4 x 12 in through Lid.screws, 5.5 mm into Box");
+}

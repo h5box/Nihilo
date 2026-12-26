@@ -81,6 +81,18 @@ fn the_links_stand_where_the_joints_say() {
     }
     // The foot is put together before the whole.
     assert!(sheet.find("### Foot").unwrap() < sheet.find("### Whole").unwrap());
+    // A picture for each step, beside its words, and once more in a page that needs no other file.
+    assert!(
+        sheet.contains("3. turn 1 screw M4 x 16 in through Lever.eye, 10.0 mm into foot.Post\n\n   ![Step 3](steps/Whole-3.png)"),
+        "{sheet}"
+    );
+    let page = std::fs::read_to_string(at.join("steps.html")).unwrap();
+    for name in ["Foot-1", "Foot-2", "Whole-1", "Whole-2", "Whole-3"] {
+        assert!(files.contains(&format!("build/solids/steps/{name}.png").as_str()), "{files:?}");
+        let png = std::fs::read(at.join(format!("steps/{name}.png"))).unwrap();
+        assert!(page.contains(&nihilo_ir::base64::encode(&png)), "{name} is not in the page");
+    }
+    assert!(page.matches("<figure>").count() == 5 && !page.contains("src=\"steps/") && !page.contains("http"));
 
     let first = std::fs::read(at.join("machine.step")).unwrap();
     if let Some(r) = read(&at.join("machine.step")) {
@@ -138,7 +150,7 @@ fn a_package_has_the_links() {
     let v = dir.run(MACHINE, "fab");
     assert_eq!(v["ok"], true, "{v:#}");
     let at = dir.0.join("build/fab");
-    for name in ["Post.step", "Lever.stl", "machine.step", "machine.md", "print.md"] {
+    for name in ["Post.step", "Lever.stl", "machine.step", "machine.md", "print.md", "steps.html", "steps/Whole-3.png"] {
         assert!(at.join("mechanics").join(name).is_file(), "{name}: {v:#}");
     }
     let order = std::fs::read_to_string(at.join("order.md")).unwrap();

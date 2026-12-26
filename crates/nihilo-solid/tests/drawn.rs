@@ -238,3 +238,59 @@ fn a_lip_is_no_thin_wall_and_does_not_hide_one() {
     let [d] = &thing(2.0, 15.0)[..] else { panic!("{:?}", thing(2.0, 15.0)) };
     assert!(d.message.contains("a wall of 0.40 mm at -"), "{d:?}");
 }
+
+/// A hole beside a file is one that the file has: whoever measures wrong is told so.
+#[test]
+fn the_holes_of_a_file_are_where_the_source_says() {
+    let dir = Dir(std::env::temp_dir().join(format!("nihilo-holes-{}", std::process::id())));
+    std::fs::create_dir_all(dir.0.join("hw")).unwrap();
+    // A hole of 4 mm from below, one of 3 mm with a cone of 7 mm from the right.
+    let plain = |r: f64, h: f64| Form::Cylinder { radius: r, height: h };
+    let across = Pose { at_mm: [20.0, 0.0, 12.0], ..Pose::facing(0, false) };
+    let cone = nihilo_ir::solid::Loop::polygon(&[[0.0, 0.0], [3.5, 0.0], [1.5, 2.0], [1.5, 9.0], [0.0, 9.0]]);
+    let block = SolidSpec::new("Block", "")
+        .add("body", Form::Box { low: [-20.0, -15.0, 0.0], high: [20.0, 15.0, 20.0] }, &[Pose::default()])
+        .cut("below", plain(2.0, 8.0), &[Pose::at(-8.0, 3.0, 0.0)])
+        .cut("side", Form::Turned { outline: cone.into() }, &[across]);
+    std::fs::write(dir.0.join("block.stl"), build(&block).unwrap().mesh(0.01).unwrap().stl("Block")).unwrap();
+    std::fs::write(dir.0.join("nihilo.toml"), "[device]\nname = \"lamp\"\n").unwrap();
+    let as_drawn = build(&from("block.stl", Some(1.0), std::fs::read(dir.0.join("block.stl")).unwrap())).unwrap().volume();
+    let told = |holes: &str| {
+        let text = format!(
+            "solid Block {{ file \"block.stl\" in mm; material \"PLA\"; {holes} }}\n\
+             device Lamp {{\nnet V 3.3V\nnet GND ground\nV -- r: Res(1k) -- GND\n}}\n"
+        );
+        std::fs::write(dir.0.join("hw/main.nhl"), text).unwrap();
+        let c = nihilo_lang::compile(&nihilo_lang::Project::load(&dir.0).unwrap());
+        if c.diags.has_errors() {
+            return c.diags.0.iter().map(|d| format!("{} {}", d.code, d.message)).collect::<Vec<_>>();
+        }
+        let solid = build(&c.solids[0]).unwrap();
+        // The file stays what it is.
+        assert_eq!(solid.volume(), as_drawn);
+        let found = judge(&c.solids[0], &solid).unwrap().0;
+        found.into_iter().filter(|d| d.code == "M016").map(|d| format!("{} {}", d.subject[0], d.message)).collect()
+    };
+    let good = "hole below 4mm from back z at -8mm 3mm 0mm depth 7.5mm; hole side 3mm from x at 20mm 0mm 12mm depth 8.5mm cone 7mm";
+    assert_eq!(told(good), [""; 0]);
+    let wrong = [
+        ("hole below 4mm from back z at -8mm 4mm 0mm", "Block/below Block has no hole below of 4 mm at -8 4 0 mm: there is material in it"),
+        (
+            "hole below 4mm from back z at -8mm 3mm 0mm depth 9mm",
+            "Block/below Block has no hole below of 4 mm at -8 3 0 mm: there is material in it",
+        ),
+        (
+            "hole below 2mm from back z at -8mm 3mm 0mm",
+            "Block/below Block has no hole below of 2 mm at -8 3 0 mm: there is no wall around it",
+        ),
+        ("hole side 3mm from 0 1 0 at 20mm 0mm 12mm", "Block/side Block has no hole side of 3 mm at 20 0 12 mm: there is material in it"),
+        ("hole side 3mm in body.top through", "E021"),
+        ("hole side 3mm from 0 0 0 at 20mm 0mm 12mm", "E021"),
+        ("hole side 3mm from x at 20mm 0mm 12mm cone 2mm", "E021"),
+        ("box more 3mm x 3mm x 3mm", "E020"),
+    ];
+    for (hole, says) in wrong {
+        let found = told(hole);
+        assert!(found.len() == 1 && found[0].starts_with(says), "{hole}: {found:#?}");
+    }
+}
