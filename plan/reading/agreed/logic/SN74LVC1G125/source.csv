@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,SN74LVC1G125 Single Bus Buffer Gate With 3-State Output,-,-,-,-,1
+all,document,SCES223U,-,-,-,-,1
+all,revision,U,-,-,-,-,1
+all,date,AUGUST 2026,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/sn74lvc1g125.pdf,-,-,-,-,-
+all,sha256,1098d46e4565695e9823a08309bc581e2c9ead26b19e99a43a011a38642b27ca,-,-,-,-,-
+all,pages,52,-,-,-,-,-
+all,number,SN74LVC1G125DBVR,SOT-23-5,-40C..125C,reel 3000,-,19
+all,number,SN74LVC1G125DBVT,SOT-23-5,-40C..125C,reel 250,-,19

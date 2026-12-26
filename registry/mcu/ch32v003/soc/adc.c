@@ -126,10 +126,11 @@ static uint64_t sampling_clocks(const chip *c, int channel) {
 /* A voltage that is so much more than the highest a converter tells is no rounding of a divider. */
 #define ABOVE_RANGE 1.02
 
+static const uint8_t adc_pads[] = {PA2, PA1, PC4, PD2, PD3, PD5, PD6, PD4}; /* RM table 7-1 */
+
 static double channel_volts(nh_part *p, chip *c, int channel) {
-    static const uint8_t pads[] = {PA2, PA1, PC4, PD2, PD3, PD5, PD6, PD4}; /* RM table 7-1 */
     if (channel < 8) {
-        int pad = pads[channel];
+        int pad = adc_pads[channel];
         if (pad_mode(c, pad) != ANALOG)
             nh_fault(p, "P%c%d is converted, but it is not an analog input (RM table 7-6)", "ACD"[pad >> 3], pad & 7);
         double volts = nh_volts(p, pin_of_pad[pad]), most = nh_volts(p, PIN_VDD);
@@ -150,6 +151,7 @@ static double channel_volts(nh_part *p, chip *c, int channel) {
 static void take_sample(nh_part *p, chip *c, int channel) {
     double code = channel_volts(p, c, channel) / nh_volts(p, PIN_VDD) * 1024 + 0.5 + c->adc.error;
     c->adc.code = code <= 0 ? 0 : code >= 1023 ? 1023 : (uint32_t)code;
+    nh_converted(p, channel < 8 ? pin_of_pad[adc_pads[channel]] : PIN_VDD, c->adc.code);
 }
 
 /* RM 9.2.4: clocks that are put in between a regular and an injected conversion */

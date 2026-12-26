@@ -3,7 +3,6 @@
 #include "bench.c"
 
 enum { EVENTS = 256, WATCHERS = 4, STEADY = 32 };
-#define START (RIG_FLASH + 0x200)
 #define HANDLERS (RIG_FLASH + 0x1000)
 #define HANDLER 16
 
@@ -369,7 +368,7 @@ uint32_t random_below(uint32_t *seed, uint32_t n) {
 }
 
 static void vector(uint32_t n, uint32_t value) {
-    memcpy(r.flash + 4 * n, &value, 4);
+    memcpy(r.flash + RIG_TABLE + 4 * n, &value, 4);
 }
 
 void rig_new(void) {
@@ -385,7 +384,7 @@ void rig_new(void) {
     b = bench_new(&model, PINS);
     memset(r.flash, 0xff, sizeof r.flash);
     vector(0, RIG_STACK);
-    vector(1, START | 1);
+    vector(1, RIG_START | 1);
     for (uint32_t n = 2; n < RIG_VECTORS; n++)
         vector(n, (HANDLERS + HANDLER * n) | 1);
     r.image =
@@ -411,7 +410,12 @@ void rig_off(void) {
 void rig_on(void) {
     bench_power(b, true);
     CHECK(run_until(started, 100 * NH_MS));
-    CHECK(core()->cpu.pc == START);
+    rig_restarted();
+}
+
+void rig_restarted(void) {
+    CHECK(core()->cpu.pc == RIG_ENTRY);
+    RIG_BOOTS();
 }
 
 void no_fault(void) {

@@ -1,7 +1,7 @@
-/* hal_half.c - hal_half.h for the RP2350. One wire is done by two state machines of PIO1 (DS 11), of which one sends
- * and the other receives; the serial ports of the chip do it with a transceiver. */
+/* hal_half.c - hal_half.h for the RP2350 and the RP2040. One wire is done by two state machines of PIO1 (DS 11), of
+ * which one sends and the other receives; the serial ports of the chip do it with a transceiver. */
 #include "hal_half.h"
-#include "rp2350.h"
+#include <rp2.h>
 
 #define PIO1 0x50300000u
 #define PIO_CTRL (PIO1 + 0x00)
@@ -15,7 +15,7 @@
 #define PIO_SHIFTCTRL(m) (PIO1 + 0xd0 + 0x18 * (m))
 #define PIO_INSTR(m) (PIO1 + 0xd8 + 0x18 * (m))
 #define PIO_PINCTRL(m) (PIO1 + 0xdc + 0x18 * (m))
-#define PIO_INTE (PIO1 + 0x170)
+#define PIO_INTE (PIO1 + PIO_IRQ0_INTE)
 #define ENABLED(m) BIT(m) /* in CTRL */
 #define RESTARTS(m) BIT(4 + (m))
 #define DIVIDER_RESTARTS(m) BIT(8 + (m))
@@ -23,7 +23,7 @@
 #define TX_FULL(m) BIT(16 + (m))
 #define TX_EMPTY(m) BIT(24 + (m))
 #define TX_STALLED(m) BIT(24 + (m)) /* in FDEBUG */
-enum { FUNCTION_PIO1 = 7, IRQ_PIO1_0 = 17 };
+enum { FUNCTION_PIO1 = 7 };
 /* INOVER of IO_CTRL: a serial port hears a line at rest, whatever the pin does. */
 #define DEAF (3u << 16)
 
@@ -200,7 +200,7 @@ HAL_IN_RAM void hal_half_write(hal_half port, const void *data, size_t n) {
         wire_write(sender(port), data, n);
     } else {
         hal_uart_write(port, data, n);
-        while (io_get(UART_FR(UART0 + 0x8000u * port.unit)) & UART_BUSY) {
+        while (io_get(UART_FR(port.unit == HAL_UART0 ? UART0 : UART1)) & UART_BUSY) {
         }
     }
     turn(direction, false);

@@ -370,6 +370,8 @@ static void take_sample(nh_part *p, chip *c, int n, int channel) {
     /* 21.4.22: fewer bits are the upper ones. */
     uint32_t mask = 0xfff & ~(BIT(2 * (a->cfgr >> 3 & 3)) - 1);
     a->code = (code <= 0 || !(code == code) ? 0 : code >= 4095 ? 4095 : (uint32_t)code) & mask;
+    int pad = channel < 19 ? adc_pads[n][channel] - 1 : -1;
+    nh_converted(p, pad >= 0 && bonded(c, pad) ? c->pin_of[pad] : ADC_REFERENCE, a->code >> 2 * (a->cfgr >> 3 & 3));
 }
 
 /* DS table 61: the shortest sampling time does not do for the slow channels. */

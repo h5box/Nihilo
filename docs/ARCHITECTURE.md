@@ -191,6 +191,14 @@ cluster that has settled costs nothing.
 start of the supplies and the stretch with the heaviest load by the mean and, after `Session::every_pulse`, pulse by
 pulse.
 
+### The small form of a board
+
+`small::build` makes the same image with `rt/small.c` in the place of `rt/circuit.c`: firmware, core, timers and models are untouched, and the
+circuit is solved as coarsely as nobody at its plugs, its inputs and its displays notices. analog.md gives the reason for each
+simplification. `nihilo small` plays each scenario in full and in the small form; `small::apart` says what differs. What has
+to be equal stands at S043 in [DIAGNOSTICS.md](DIAGNOSTICS.md). Models of converters call `nh_converted`, so that their numbers can be compared. The report of a small
+run has no crests and no heat of moments: `findings` must not be asked about it, the full run is the judge.
+
 ### Messages and pulses
 
 A character of a serial line, a word of SPI, a frame of CAN, a packet of USB and a pair of samples of I2S are one event
@@ -230,7 +238,10 @@ until the model looks again, and throw back a joint that has run against its sto
 
 `Found::load` tells a device from a machine, `compile_machine` compiles each device once, as if it were alone,
 `check_machine` holds the laws that no device can know of itself. `nihilo_ir::machine` says of each field in which frame
-and unit it is. `Machine::device(unit)` is the design of a unit with its own macros and without the parts of its harness
+and unit it is. A machine that stands in a machine is gone after `compile_machine`: `Builder::within` puts its units, links, joints, cables, stops
+and buses into the lists of the outer one, with its name and a stroke in front, and each kind of device stays in `designs` once. So nothing behind the front end knows of levels, and no law can miss one. The
+name of a unit is all before the last `/`, for in a device no part has one in its path. `CompiledMachine::inner` keeps the inner machines as they are alone, for their own limits
+and for the hashes of a package. `Machine::device(unit)` is the design of a unit with its own macros and without the parts of its harness
 that a cable has replaced.
 
 `nihilo_native::Whole` makes one `Design` of all units, with the name of the unit in front (`elbow/q3`) and a part for

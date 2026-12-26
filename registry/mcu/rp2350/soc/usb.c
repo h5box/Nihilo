@@ -27,22 +27,19 @@ enum {
     USB_DIRECT = 0x07c,
     USB_DIRECT_OVERRIDE = 0x080,
     USB_TRIM = 0x084,
-    USB_TUNING = 0x088,
     USB_INTR = 0x08c,
     USB_INTE = 0x090,
     USB_INTF = 0x094,
     USB_INTS = 0x098,
-    USB_STAMP_RAW = 0x100,
-    USB_STAMP_LAST = 0x104,
-    USB_SM_STATE = 0x108,
-    USB_TX_ERROR = 0x10c,
-    USB_RX_ERROR = 0x110,
-    USB_WATCHDOG = 0x114,
+    USB_STAMP_LAST = USB_STAMP_RAW + 0x04,
+    USB_SM_STATE = USB_STAMP_RAW + 0x08,
+    USB_TX_ERROR = USB_STAMP_RAW + 0x0c,
+    USB_RX_ERROR = USB_STAMP_RAW + 0x10,
+    USB_WATCHDOG = USB_STAMP_RAW + 0x14,
 };
 /* MAIN_CTRL */
 #define CONTROLLER_EN BIT(0)
 #define HOST_NDEVICE BIT(1)
-#define PHY_ISO BIT(2)
 /* SIE_CTRL */
 #define SIE_PULLDOWN_EN BIT(15)
 #define SIE_PULLUP_EN BIT(16)
@@ -50,7 +47,7 @@ enum {
 #define SIE_TRANSCEIVER_PD BIT(18)
 #define SIE_EP0_STOPS BIT(19)
 #define SIE_EP0 (15u << 28 | BIT(27))
-#define SIE_KNOWN (SIE_EP0 | 31u << 15)
+#define SIE_KNOWN (SIE_EP0 | SIE_OTHERS)
 /* SIE_STATUS */
 #define ST_VBUS BIT(0)
 #define ST_SUSPENDED BIT(4)
@@ -82,7 +79,6 @@ enum {
 #define INT_STALL_NAK BIT(19)
 #define INT_SHORT BIT(20)
 #define INT_ENDPOINT_ERROR BIT(21)
-#define USB_INTERRUPTS 0xffffffu
 /* An endpoint's control, DS table 1304 */
 #define END_ENABLE BIT(31)
 #define END_DOUBLE BIT(30)
@@ -158,7 +154,7 @@ static uint32_t usb_raw(const usb *u) {
         u->latched | (u->done ? INT_BUFFER : 0) | (u->aborted ? INT_ABORTED : 0) | (u->told ? INT_STALL_NAK : 0);
     for (size_t i = 0; i < sizeof from / sizeof *from; i++)
         raw |= u->status & from[i][0] ? from[i][1] : 0;
-    return raw;
+    return raw & USB_INTERRUPTS;
 }
 
 /* After anything has happened. An endpoint can be taken back once the packet that it has sent is acknowledged or given
@@ -285,7 +281,7 @@ static void usb_check_clocks(nh_part *p, chip *c) {
     if (wrong)
         nh_fault(p, "clk_usb is %.2f MHz, but USB needs 48 MHz within 0.25 %% (DS 12.7.3.1)", hertz / 1e6);
     else if (slow)
-        nh_fault(p, "clk_sys is %.1f MHz: USB loses events unless that is 10 %% above clk_usb (RP2350-E12)",
+        nh_fault(p, "clk_sys is %.1f MHz: USB loses events unless that is 10 %% above clk_usb (" USB_SLOW ")",
                  core / 1e6);
 }
 
@@ -504,7 +500,7 @@ static uint32_t usb_read(nh_part *p, chip *c, int n, uint32_t reg) {
     case USB_SIE_CTRL:
         return u->sie;
     case USB_SIE_STATUS:
-        return u->status | (uint32_t)u->line << 2;
+        return (u->status & USB_STATUS) | (uint32_t)u->line << 2;
     case USB_BUFF_STATUS:
         return u->done;
     case USB_SHOULD_HANDLE:
@@ -598,7 +594,7 @@ static void usb_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         u->sie &= SIE_KNOWN;
         break;
     case USB_SIE_STATUS: /* the bits that software clears; three interrupts go with bits that it cannot change */
-        u->status &= ~(value & 0xff8e1800u);
+        u->status &= ~(value & USB_STATUS & ~(ST_VBUS | ST_CONNECTED | ST_SUSPENDED));
         u->latched &= ~((value & ST_CONNECTED ? INT_CONNECTION : 0) | (value & ST_SUSPENDED ? INT_SUSPEND : 0));
         break;
     case USB_BUFF_STATUS: { /* a second buffer that is done comes up at once */

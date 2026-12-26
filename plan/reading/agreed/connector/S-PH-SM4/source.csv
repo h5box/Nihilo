@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,JST,-,-,-,-,1
+all,title,PH CONNECTOR 2.0mm pitch/Disconnectable Crimp style connectors,-,-,-,-,1
+all,document,?,-,-,-,-,1
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://datasheet.lcsc.com/datasheet/pdf/6324c8615b21464c92f0a46fe6f6545c.pdf,-,-,-,-,-
+all,sha256,53d4704a03e4fc2bf756a24d6c0dfaa80e9ef3a41ed28621a4eeba632967e8b9,-,-,-,-,-
+all,pages,4,-,-,-,-,-
+all,number,S2B-PH-SM4-TB(LF)(SN),side-2,-25C..85C,reel 1000,-,3
+all,number,S4B-PH-SM4-TB(LF)(SN),side-4,-25C..85C,reel 1000,contacts=4,3

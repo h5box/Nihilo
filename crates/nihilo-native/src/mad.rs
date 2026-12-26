@@ -84,7 +84,7 @@ impl Mad {
             }
             let list: Vec<String> = pins.iter().map(|pin| format!("HAL_PIN({})", def.pins[*pin].name)).collect();
             let defines = BTreeMap::from([("MAD_PINS".to_string(), list.join(","))]);
-            design.firmware.push(FirmwareSpec { chip: part, sources: vec![SOURCE.into()], defines });
+            design.firmware.push(FirmwareSpec { chip: part, sources: vec![SOURCE.into()], defines, ram: false });
             chips.push(MadChip { part, pins, others, does: 0, turns: 0 });
         }
         let mut project = project.clone();

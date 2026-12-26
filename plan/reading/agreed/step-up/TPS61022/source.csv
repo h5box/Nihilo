@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,TPS61022 8-A Boost Converter with 0.5-V Ultra-low Input Voltage,-,-,-,-,1
+all,document,SLVSDX7D,-,-,-,-,1
+all,revision,D,-,-,-,-,1
+all,date,JULY 2021,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps61022.pdf,-,-,-,-,-
+all,sha256,1177eda04f20e0ea824beb8fae03bdafdb02a3a377a34a00972e4de9eb3c990b,-,-,-,-,-
+all,pages,28,-,-,-,-,-
+all,number,TPS61022RWUR,VQFN-HR-7,-40C..125C,reel 3000,-,24
+all,number,TPS61022RWUT,VQFN-HR-7,-40C..125C,reel 250,-,24

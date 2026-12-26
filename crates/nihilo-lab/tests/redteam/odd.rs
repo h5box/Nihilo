@@ -1620,6 +1620,9 @@ fn pieces_that_differ() {
     for name in ["fork.gap at 500", "fork.gap at 2k", "chips high"] {
         assert!(codes(&pieces, name).iter().any(|c| c == "R005"), "{name}: {}", tell(&pieces.attacks.iter().collect::<Vec<_>>()));
     }
+    // The low end and the way from there to the high one add up to 2000.2000000000003, which is no disc of theirs.
+    let odd = of((b.0, b.1.replace("500..2000", "500.4..2000.2 differs").leak()));
+    assert_eq!(codes(&odd, "chips high"), ["R005"], "{}", tell(&odd.attacks.iter().collect::<Vec<_>>()));
 }
 
 /// The usual scenario never looks at the disc, and the one that does is long. A disc whose slots are wider makes its number wrong.

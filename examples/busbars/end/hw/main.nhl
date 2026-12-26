@@ -1,0 +1,19 @@
+// The far end of the line: 120 ohm between the two wires, on a plug like all the others.
+use passive
+use connector/plug-3mm81
+
+device LineEnd {
+    brief "End of an RS-485 line with 120 ohm"
+    net GND ground
+    j: Plug4
+    j.P3 -- r_end: PowerRes(120ohm, bears: 1W) -- j.P4
+    j.P1 -- open1: TestPoint
+    j.P2 -- GND
+    board {
+        size 24mm x 20mm
+        place j edge left at 10mm
+        text "A" near j.P3
+        text "B" near j.P4
+    }
+    limits { quantity 1; cost 40USD; ambient -10C..70C }
+}

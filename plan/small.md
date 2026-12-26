@@ -45,11 +45,16 @@ The form belongs to the hash of source, firmware, packages and program, and is m
 
 | | played | has to hold |
 |---|---|---|
-| 1 | `sentinel` and three blind devices without a motor, alone | text, pictures, tones and messages as in full, in all their scenarios; the current of the supply within 5 %; 30 times the clock on one core |
+| 1 | `sentinel` and three blind devices without a motor, alone | in all their scenarios: every promise, the words and lines of the text and their order, the pictures, tones and messages as in full; numbers as said below; the current of the supply within 5 %; 30 times the clock on one core |
 | 2 | `joint24` on its bench | torque within 2 %, messages as in full, current within 5 %; twice the clock on one core |
 | 3 | `arm6` | the hand within 0.5 mm of the full run in `move`, as fast as the clock on four cores; `stop` and `cable-cut` open the boards by themselves and say what the full run says |
 | 4 | 60 modules of `blind/busbar-thermometer`, as many as its owner wants, at one cable of 60 m, with the one that reads them | as fast as the clock; one is dead, one wire is cut, two have the same address: as four modules in full say it |
 | 5 | small forms spoilt on purpose: half the loss, a wrong delay, a range too wide, a message too late | the comparison refuses each |
+
+**Numbers.** The full run itself, played coarsely and finely, prints another last digit in 8 of the 13 scenarios of the hand warmer: two voltages may be as near to each other as one likes, and
+lie on two sides of a step of the converter. So what is compared is what goes into the firmware. Each reading of a converter is the same as in full or one step beside it, and farther
+only where the two full runs are as far apart at the same input, which the program measures and shows. A number in a text or on a display may differ only after such a reading, and it is told how many
+do and by how much. The first version of this table asked for equal digits; that was partly luck, and is no mark of a good form.
 
 ## In which order
 
