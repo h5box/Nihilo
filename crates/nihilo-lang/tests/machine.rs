@@ -425,3 +425,193 @@ fn a_gear_that_nobody_says_the_play_of() {
         assert_eq!(said(fine), [""; 0], "{fine}");
     }
 }
+
+/// `rig`, a machine of its own below that of [`project`]: a hub that feeds one drive, which carries a lever.
+const RIG: &str = "use hub one\nmachine Rig {\nlink foot { box 100mm x 100mm x 50mm; material steel }\nlink lever { box 20mm x 20mm x 200mm; material aluminium }\n\
+    joint turn from foot to lever { hinge y; at 0mm 0mm 50mm; range -90deg..90deg; drive m/motor.SHAFT ratio 15 backlash 0deg; safe brake; speed 60rpm; torque 20Nm }\n\
+    hub: Hub { on foot }\nm: Drive { on lever at 0mm 0mm 10mm; mass 200g; without b }\n\
+    cable bus from hub/out to m/in { length 1000mm; section 0.5mm2; over turn }\n\
+    stop off { press hub/key; cuts m/V ..1V; within 50ms }\n\
+    bus talk on m/V { rate 1MHz; frames 1 of 8 bytes every 10ms }\nfed hub/V\nlimits { ambient 0C..60C }\n}\n\
+    scenario alone for 1s { at 100ms stop off }\n";
+
+fn with_rig(name: &str, rig: &str) -> Dir {
+    let dir = project(name);
+    let write = |path: &str, text: &str| {
+        std::fs::create_dir_all(dir.0.join(path).parent().unwrap()).unwrap();
+        std::fs::write(dir.0.join(path), text).unwrap();
+    };
+    write("rig/nihilo.toml", "[machine]\nname = \"rig\"\n[machine.devices]\nhub = \"../hub\"\none = \"../drives/one\"\n");
+    write("rig/hw/main.nhl", rig);
+    dir
+}
+
+/// Without where things stand in the source, and with `a_b` for `a/b`, which nobody can write for a name.
+fn plain(m: &Machine) -> String {
+    let text = format!("{:?}", (&m.units, &m.links, &m.joints, &m.cables, &m.stops, &m.buses, &m.scenarios));
+    let mut out = String::new();
+    let mut rest = text.as_str();
+    while let Some(i) = rest.find("Some(Span {") {
+        out += &rest[..i];
+        rest = &rest[i + rest[i..].find("})").unwrap() + 2..];
+    }
+    (out + rest).replace('/', "_")
+}
+
+/// Two rigs on a floor are what somebody gets who writes every part of them down.
+#[test]
+fn a_machine_in_a_machine_is_the_same_as_written_out() {
+    let dir = with_rig("nested", RIG);
+    let scenario = "scenario go for 2s {\npose r1/turn 45deg\nat 1s stop r2/off\nat 500ms press r1/hub/key for 10ms\nat 1.5s cut r2/bus.D\n\
+        at 1.6s push r1/lever 1N 0N 0N\nexpect angle r2/turn -10deg..10deg\nexpect volts r1/m/V 11V..13V\nexpect temperature r2/m/motor ..90C\n}\n";
+    let nested = machine(
+        &dir.0,
+        &format!(
+            "use hub rig\nmachine Line {{\nlink floor {{ box 2000mm x 1000mm x 100mm; material steel }}\nmain: Hub\n\
+             repeat n 1..2 {{ r$n: Rig {{ on floor at $n*600mm-600mm 0mm 100mm turn z 90deg; without hub/b }}\n\
+             cable feed$n from main/out to r$n/hub/out {{ length 500mm; section 1mm2 }} }}\n}}\n{scenario}"
+        ),
+    );
+    let mut flat = "use hub drives/one\nmachine Line {\nlink floor { box 2000mm x 1000mm x 100mm; material steel }\n".to_string();
+    let mut units = String::new();
+    for (n, x) in [(1, 0), (2, 600)] {
+        let mut rig = RIG[RIG.find('{').unwrap() + 1..RIG.find("limits").unwrap()].to_string();
+        for name in ["foot", "lever", "turn", "bus from", "off {", "talk", "hub", "m/", "m:"] {
+            for before in [" ", "\n"] {
+                rig = rig.replace(&format!("{before}{name}"), &format!("{before}r{n}_{name}"));
+            }
+        }
+        units += &(rig.replace("_hub: Hub { on", "_hub: Hub { without b; on")
+            + &format!("joint r{n} from floor to r{n}_foot {{ fixed; at {x}mm 0mm 100mm turn z 90deg }}\n"));
+    }
+    flat += &(units + "main: Hub\ncable feed1 from main/out to r1_hub/out { length 500mm; section 1mm2 }\n");
+    flat += "cable feed2 from main/out to r2_hub/out { length 500mm; section 1mm2 }\n}\n";
+    let scenario = ["r1", "r2"].iter().fold(scenario.to_string(), |s, r| s.replace(&format!("{r}/"), &format!("{r}_")));
+    let flat = machine(&dir.0, &(flat + &scenario));
+
+    // Each device once, whoever uses it; of the same things the order may be another one.
+    assert_eq!((nested.designs.len(), nested.places.join(" ")), (2, "hub rig/one".into()));
+    let sorted = |m: &Machine| {
+        let mut m = m.clone();
+        let mut order: Vec<usize> = (0..m.units.len()).collect();
+        order.sort_by_key(|u| m.units[*u].name.replace('/', "_"));
+        let unit = |u: UnitId| order.iter().position(|o| *o == u).unwrap();
+        let mut across: Vec<usize> = (0..m.joints.len()).collect();
+        across.sort_by_key(|j| m.joints[*j].name.replace('/', "_"));
+        let joint = |j: JointId| across.iter().position(|o| *o == j).unwrap();
+        for j in &mut m.joints {
+            j.drive.iter_mut().for_each(|d| d.unit = unit(d.unit));
+        }
+        for c in &mut m.cables {
+            (c.from.0, c.to.0) = (unit(c.from.0), unit(c.to.0));
+            c.over.iter_mut().for_each(|j| *j = joint(*j));
+        }
+        for s in &mut m.stops {
+            s.unit = unit(s.unit);
+            s.cuts.iter_mut().for_each(|c| c.unit = unit(c.unit));
+        }
+        m.buses.iter_mut().for_each(|b| b.unit = unit(b.unit));
+        // What a scenario names by its number is compared by what the numbers mean, below.
+        let scenarios = std::mem::take(&mut m.scenarios);
+        m.units = order.iter().map(|u| m.units[*u].clone()).collect();
+        m.joints = across.iter().map(|j| m.joints[*j].clone()).collect();
+        m.cables.sort_by_key(|c| c.name.replace('/', "_"));
+        (plain(&m), scenarios)
+    };
+    let ((ours, story), (theirs, written)) = (sorted(&nested), sorted(&flat));
+    let apart = ours.bytes().zip(theirs.bytes()).position(|(a, b)| a != b).unwrap_or(ours.len().min(theirs.len()));
+    let near = |s: &str| s[apart.saturating_sub(200)..(apart + 100).min(s.len())].to_string();
+    assert!(ours == theirs, "{}\n{}", near(&ours), near(&theirs));
+    let names = |m: &Machine, sc: &[MachineScenario]| {
+        let sc = &sc[0];
+        let mut all: Vec<String> = sc.pose.iter().map(|(j, v)| format!("{} {v}", m.joints[*j].name)).collect();
+        all.extend(sc.steps.iter().map(|s| match &s.action {
+            MachineAction::Stop { stop } => m.stops[*stop].name.clone(),
+            MachineAction::Unit { unit, .. } => m.units[*unit].name.clone(),
+            MachineAction::Cut { cable, wire, .. } => format!("{} {wire:?}", m.cables[*cable].name),
+            MachineAction::Push { link, .. } => m.links[*link].name.clone(),
+            other => panic!("{other:?}"),
+        }));
+        all.extend(sc.expects.iter().map(|e| match &e.check {
+            MachineExpectation::Motion { joint, .. } => m.joints[*joint].name.clone(),
+            MachineExpectation::Unit { unit, .. } | MachineExpectation::Temperature { unit, .. } => m.units[*unit].name.clone(),
+            other => panic!("{other:?}"),
+        }));
+        all.join(";").replace('/', "_")
+    };
+    assert_eq!(names(&nested, &story), names(&flat, &written));
+    // What feeds a machine from outside is no news to the one around it.
+    assert!(nested.fed.is_empty());
+    assert_eq!(nested.parts().into_iter().collect::<Vec<_>>(), ["r1", "r2"]);
+}
+
+/// Three levels: names get one more stroke with each, and a switch deep inside can be set from outside.
+#[test]
+fn machines_stand_in_machines_that_stand_in_machines() {
+    let dir = with_rig("levels", RIG);
+    let write = |path: &str, text: &str| {
+        std::fs::create_dir_all(dir.0.join(path).parent().unwrap()).unwrap();
+        std::fs::write(dir.0.join(path), text).unwrap();
+    };
+    write("hall/nihilo.toml", "[machine]\nname = \"hall\"\n[machine.devices]\nrig = \"../rig\"\n");
+    write(
+        "hall/hw/main.nhl",
+        "use rig\nmachine Hall {\nlink floor { box 1000mm x 1000mm x 100mm; material steel }\na: Rig { on floor }\nb: Rig { on floor at 500mm 0mm 0mm }\nlimits { ambient 0C..50C }\n}\n",
+    );
+    let c = compiled(
+        &dir.0,
+        "use hall\nmachine City {\nh1: Hall { set b/hub/key.pressed 1; without a/hub/b }\n}\nscenario s for 1s { at 1ms stop h1/a/off }\n",
+    );
+    let m = c.machine.unwrap_or_else(|| panic!("{:#?}", c.diags));
+    let names: Vec<&str> = m.units.iter().map(|u| u.name.as_str()).collect();
+    assert_eq!(names, ["h1/a/hub", "h1/a/m", "h1/b/hub", "h1/b/m"]);
+    assert_eq!((m.units[2].set.len(), m.units[0].replaced.len(), m.units[2].replaced.len()), (1, 1, 0));
+    assert_eq!(m.links[m.base().unwrap()].name, "h1/floor");
+    assert_eq!(c.inner.iter().map(|i| i.place.as_str()).collect::<Vec<_>>(), ["hall/rig", "hall"]);
+    assert_eq!(c.devices.iter().map(|u| u.place.as_str()).collect::<Vec<_>>(), ["hall/rig/hub", "hall/rig/one"]);
+}
+
+#[test]
+fn what_is_wrong_with_a_machine_in_a_machine() {
+    let dir = with_rig("inner-wrong", RIG);
+    let said = |body: &str| {
+        let c = compiled(
+            &dir.0,
+            &format!("use hub rig\nmachine Line {{\nlink floor {{ box 1000mm x 1000mm x 10mm; material steel }}\n{body}\n}}\n"),
+        );
+        let all: Vec<String> = c.diags.0.iter().map(|d| format!("{} {}; {}", d.code, d.message, d.help.as_deref().unwrap_or(""))).collect();
+        all.join("\n")
+    };
+    for (body, expected) in [
+        ("r: Rig { on floor }", ""),
+        ("r: Rig { on ceiling }", "E040 there is no link `ceiling`"),
+        ("r: Rig", "E042 nothing holds `r/foot`; say where it stands: `on floor at 0mm 0mm 0mm` in the block of r"),
+        ("r: Rig(NODE: 1) { on floor }", "E031 `Rig` is a machine"),
+        ("r: Rig { on floor }\nr: Hub", "E041 `r` is defined twice"),
+        ("r: Rig { on floor; without hub/r }", "E021"),
+        ("r: Rig { on floor; without huh/b }", "E040 there is no unit `huh`; did you mean `hub`?"),
+        ("r: Rig { on floor; set hub/key.pressed 1; set hub/key.pressed 0 }", "E041 `pressed` is set twice"),
+        ("r: Rig { on floor; mass 3kg }", "E020"),
+        ("r: Rig { on floor }\ncable c from r/hub/out to r/n/in { length 1mm; section 1mm2 }", "E040 there is no unit `r/n`"),
+        ("h: Hub\nfed h/GND", "E021"),
+        ("h: Hub\nfed h/V\nfed h/V", "E041 h/V is `fed` twice"),
+        ("r: Rag", "E030 unknown device `Rag`; did you mean `Rig`?"),
+        ("d: Drive", "E030 unknown device `Drive`"),
+        ("r: Rig { on floor }\nlimits { ambient -20C..40C }", "J044 r is made for 0C to 60C, and stands in air of -20C to 40C"),
+    ] {
+        let said = said(body);
+        assert!(said.contains(expected) && said.is_empty() == expected.is_empty(), "{body}: {said}");
+    }
+    // Its mistakes are told with the place of its file.
+    std::fs::write(dir.0.join("rig/hw/main.nhl"), "use hub\nmachine Rig { nothing }\n").unwrap();
+    let c = compiled(&dir.0, "use rig\nmachine Line { r: Rig }\n");
+    assert_eq!(c.diags.0.len(), 1, "{:?}", c.diags);
+    assert_eq!(c.diags.0[0].span.as_ref().map(|s| s.file.as_str()), Some("rig/hw/main.nhl"));
+    assert!(c.sources["rig/hw/main.nhl"].contains("nothing"));
+    // And one that would never end is none.
+    std::fs::write(dir.0.join("rig/nihilo.toml"), "[machine]\nname = \"rig\"\n[machine.devices]\nall = \"..\"\n").unwrap();
+    std::fs::write(dir.0.join("rig/hw/main.nhl"), "use all\nmachine Rig { a: Line }\n").unwrap();
+    std::fs::write(dir.0.join("hw/main.nhl"), "use rig\nmachine Line { r: Rig }\n").unwrap();
+    let c = compiled(&dir.0, "use rig\nmachine Line { r: Rig }\n");
+    assert!(c.diags.0.iter().any(|d| d.message == "all stands in itself"), "{:?}", c.diags);
+}

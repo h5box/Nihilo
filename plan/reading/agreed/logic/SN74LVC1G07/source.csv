@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,SN74LVC1G07 Single Buffer/Driver With Open-Drain Output,-,-,-,-,1
+all,document,SCES296AG,-,-,-,-,1
+all,revision,AG,-,-,-,-,1
+all,date,OCTOBER 2025,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/sn74lvc1g07.pdf,-,-,-,-,-
+all,sha256,771bc49a138ebfe0adbb87aeffbfab1112cb74a742da38323331dd085cdbc4b1,-,-,-,-,-
+all,pages,49,-,-,-,-,-
+all,number,SN74LVC1G07DBVR,SOT-23-5,-40C..125C,reel 3000,-,14
+all,number,SN74LVC1G07DBVT,SOT-23-5,-40C..125C,reel 250,-,14

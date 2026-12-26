@@ -37,6 +37,7 @@ mod parts;
 mod picture;
 mod pieces;
 mod play;
+mod prints;
 mod redteam;
 mod replay;
 mod report;

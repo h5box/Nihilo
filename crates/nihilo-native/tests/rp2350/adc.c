@@ -1,12 +1,12 @@
 /* adc.c - the converter. DS 12.4. */
 #include "rig.h"
 
-enum { EN = 1, TS_EN = 2, ONCE = 4, MANY = 8, READY = 1 << 8, IRQ_ADC = 35 };
+enum { EN = 1, TS_EN = 2, ONCE = 4, MANY = 8, READY = 1 << 8 };
 
 static void ready(void) {
     rig_start();
     rig_fast();
-    unreset(1);
+    unreset(R_ADC);
     set(ADC_CS, EN);
     CHECK(wait_bits(ADC_CS, READY, READY, 10 * NH_US));
 }

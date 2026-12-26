@@ -121,6 +121,47 @@ fn solids_are_written() {
     assert!(files().is_empty());
 }
 
+/// A plate on a leg is printed upside down, twice, for the assembly has two of them; what is milled is on nobody's sheet.
+#[test]
+fn what_is_printed_lies_on_its_best_side() {
+    let dir = Dir::new("print");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let device = std::fs::read_to_string(&main).unwrap();
+    let made = |text: &str| {
+        std::fs::write(&main, format!("{device}\n{text}")).unwrap();
+        nihilo(&dir.0, &["solids"])
+    };
+    let table = "solid Table { material \"PLA\"; made printed; box leg 10mm x 10mm x 30mm; box plate 60mm x 60mm x 4mm at 0mm 0mm 30mm }\n\
+                 solid Block { material \"6061\"; made milled; box b 60mm x 60mm x 20mm }\n";
+    let v = made(&format!(
+        "{table}assembly Pair {{ put Block; put Table as a at 0mm 0mm 20mm glued; put Table as b at 0mm 0mm 54mm glued }}\n"
+    ));
+    assert_eq!(v["ok"], true, "{v:#}");
+    let prints = v["result"]["prints"].as_array().unwrap();
+    assert_eq!(prints.len(), 1, "{v:#}");
+    assert_eq!((&prints[0]["name"], &prints[0]["count"], &prints[0]["hangs_mm2"]), (&json!("Table"), &json!(2), &json!(0.0)), "{v:#}");
+    let at = dir.0.join("build/solids");
+    let stl = std::fs::read(at.join("print/Table.stl")).unwrap();
+    // Corners of the triangles of a binary STL: those of the plate are on the bed, the end of the leg is above.
+    let heights =
+        stl[84..].as_chunks::<50>().0.iter().flat_map(|t| [20, 32, 44].map(|i| f32::from_le_bytes(t[i..i + 4].try_into().unwrap())));
+    let (low, high) = heights.fold((f32::MAX, f32::MIN), |(a, b), z| (a.min(z), b.max(z)));
+    assert_eq!((low, high), (0.0, 34.0));
+    let sheet = std::fs::read_to_string(at.join("print.md")).unwrap();
+    assert!(sheet.contains("| 2 | `print/Table.stl` | PLA | 60 x 60 x 34 | 3600 |") && sheet.contains("2 pieces"), "{sheet}");
+    assert!(!sheet.contains("Block") && !sheet.contains("yourself"), "{sheet}");
+
+    // The numbers were never held against a slicer for what gives way.
+    made("solid Sole { material \"tpu\"; made printed; box b 60mm x 40mm x 4mm }\nassembly Foot { put Sole }\n");
+    let sheet = std::fs::read_to_string(at.join("print.md")).unwrap();
+    assert!(sheet.contains("**Slice these yourself:** `Sole.stl`. They are of rubber"), "{sheet}");
+
+    // Without anything to print neither the sheet nor the old file is left.
+    made(&table[table.find("solid Block").unwrap()..]);
+    assert!(!at.join("print.md").exists() && !at.join("print/Table.stl").exists());
+}
+
 /// A scale for honey, printed: two screws hold its disc to the bar, through a post that nobody drilled.
 #[test]
 fn screws_that_go_nowhere() {
@@ -245,6 +286,32 @@ fn a_device_stands_on_its_foot() {
 
     std::fs::write(&main, format!("{}\n{}", device.replace("enclosure { wall 2mm }", ""), stand(&format!("{name}.lid"), 0.0))).unwrap();
     assert_eq!(codes(&nihilo(&dir.0, &["check"])), ["E030"]);
+}
+
+/// A designer heard of a post under a socket 24 minutes after `check` had said yes.
+#[test]
+fn what_stands_in_the_way_of_a_fixed_part_is_known_before_the_layout() {
+    let dir = Dir::new("early");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let device = std::fs::read_to_string(&main).unwrap().replace("enclosure { wall 2mm }", "");
+    let device = device.replace("place usb.j edge bottom", "place usb.j edge bottom at 14mm");
+    assert!(device.contains("bottom at 14mm"), "{device}");
+    let found = |post: &str, at: &str| {
+        let solids =
+            format!("solid Post {{ material \"PETG\"; box b {post} }}\nassembly Stand {{ put Thing.board\nput Post at {at} glued }}\n");
+        std::fs::write(&main, format!("{device}\n{solids}")).unwrap();
+        let v = nihilo(&dir.0, &["check"]);
+        let of = |d: &&Value| d["code"] == "M009";
+        v["diagnostics"].as_array().unwrap().iter().filter(of).map(|d| d["message"].as_str().unwrap().to_string()).collect::<Vec<_>>()
+    };
+    // Through the board itself.
+    let board = found("4mm x 4mm x 20mm", "20mm 15mm -10mm");
+    assert!(board.len() == 1 && board[0].contains("Post") && !board[0].contains("usb"), "{board:#?}");
+    // Above it only the socket at the edge stands where the source says.
+    let socket = found("60mm x 1mm x 20mm", "20mm 2mm 1mm");
+    assert!(socket.len() == 1 && socket[0].contains("usb.j"), "{socket:#?}");
+    assert_eq!(found("60mm x 1mm x 20mm", "20mm 15mm 1mm"), Vec::<String>::new());
 }
 
 /// Half a millimetre of air between an aluminium bar and the test points is one crooked screw away from a short.
@@ -1545,7 +1612,7 @@ fn what_a_part_forgets_is_told() {
 #[test]
 fn a_header_of_several_controllers_is_the_one_of_the_project() {
     let outside = Dir::new("no-project");
-    let chips = ["mcu/ch32v003", "mcu/esp32c3", "mcu/rp2350", "mcu/stm32", "mcu/stm32f4"];
+    let chips = ["mcu/ch32v003", "mcu/esp32c3", "mcu/rp2040", "mcu/rp2350", "mcu/stm32", "mcu/stm32f4"];
     let project = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry/mcu/esp32c3/test");
     let shown = |text: &str| chips.into_iter().filter(|c| text.contains(&format!("`hal_mcu.h` of package {c}:\n"))).collect::<Vec<_>>();
     let own = explained(&project, "hal_mcu.h");
@@ -1567,7 +1634,7 @@ fn a_header_of_several_controllers_is_the_one_of_the_project() {
     let list = nihilo(&project, &["explain"]);
     let headers: Vec<&str> = list["result"]["headers"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
     assert!(headers.contains(&"hal_mcu.h") && headers.contains(&"button.h"));
-    for inner in ["stm32.h", "stm32_io.h", "af_g4.h", "rp2350.h", "irq.h", "uart.h", "esp32c3.h"] {
+    for inner in ["stm32.h", "stm32_io.h", "af_g4.h", "rp2350.h", "rp2.h", "irq.h", "uart.h", "esp32c3.h"] {
         assert!(!headers.contains(&inner), "{inner}");
     }
 }
@@ -2483,4 +2550,101 @@ fn a_clock_begins_anew() {
         .unwrap();
     let v = nihilo(&dir.0, &["sim", "--wrap", "0.5"]);
     assert_eq!(codes(&v).last(), Some(&"T002"), "{v:#}");
+}
+
+/// Sixty boards in three machines of one kind in a fourth: `examples/busbars`. What adds up adds up over the levels, and one mistake deep inside is
+/// told once, however many boards have it.
+#[test]
+fn a_machine_of_machines_is_checked_as_one() {
+    let dir = Dir::new("busbars");
+    for of in ["busbars", "blind/busbar-thermometer"] {
+        copy(&Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples")).join(of), &dir.0.join(of));
+    }
+    let of = |place: &str| nihilo(&dir.0.join("busbars").join(place), &["check"]);
+    let near = |v: &serde_json::Value, want: f64| assert!((v.as_f64().unwrap() - want).abs() < 1e-6 * want, "{v}, not {want}");
+    let (all, row) = (of(""), of("row"));
+    assert_eq!((&all["ok"], &all["diagnostics"], &row["diagnostics"]), (&true.into(), &serde_json::json!([]), &serde_json::json!([])));
+    let (all, row) = (&all["result"], &row["result"]);
+    // Each module says 15 mA.
+    near(&row["feeds"][0]["amps"], 0.3);
+    near(&all["feeds"][0]["amps"], 0.9);
+    assert_eq!((&all["feeds"][0]["from"], all["feeds"][0]["units"].as_array().unwrap().len()), (&"reader/VLINE".into(), 60));
+    assert_eq!((all["units"].as_array().unwrap().len(), all["cables"].as_array().unwrap().len()), (62, 61));
+    // 57 inside of the rows, two between them, one at each end, a metre each.
+    near(&all["cable_mm"], 61_000.0);
+    // The hall with 60 kg, three rows, the display and the end.
+    near(&all["mass_kg"], 60.0 + 3.0 * row["mass_kg"].as_f64().unwrap() + 0.150 + 0.015);
+    // A row is bought for three machines, so both buy sixty modules.
+    let one = |place: &str| of(place)["result"]["parts_usd"].as_f64().unwrap();
+    near(&all["parts_usd"], 3.0 * row["parts_usd"].as_f64().unwrap() + one("reader") + one("end"));
+
+    let main = dir.0.join("busbars/row/hw/main.nhl");
+    let good = std::fs::read_to_string(&main).unwrap();
+    std::fs::write(&main, good.replace("section 0.5mm2", "section 0.75mm2")).unwrap();
+    let bad = of("");
+    let found = bad["diagnostics"].as_array().unwrap();
+    assert!(bad["ok"] == false && !found.is_empty() && found.len() < 6, "{found:#?}");
+    let first = &found[0];
+    assert!(first["code"] == "J001" && first["span"]["file"] == "row/hw/main.nhl", "{first:#}");
+    let text = first["message"].as_str().unwrap();
+    assert!(
+        text.contains("row1/bar") && text.contains("P24 holds 0.5 mm2 each, not 0.75; the same of ") && text.ends_with(" more"),
+        "{text}"
+    );
+}
+
+/// Two levers on a bench do what each does alone, under names with one more stroke, also at a different moment. A wire cut in one is none of the
+/// other's business.
+#[test]
+fn a_machine_in_a_machine_is_played_like_the_one_alone() {
+    let dir = lever("nested-sim");
+    std::fs::create_dir_all(dir.0.join("bench/hw")).unwrap();
+    std::fs::write(dir.0.join("bench/nihilo.toml"), "[machine]\nname = \"bench\"\n[machine.devices]\nlever = \"..\"\n").unwrap();
+    let main = "use lever\nmachine Bench {\n    link table { box 1000mm x 500mm x 30mm; mass 5kg }\n\
+        repeat n 1..2 { l$n: Lever { on table at $n*500mm-750mm 0mm 30mm } }\n    limits { cable-drop 3% }\n}\n\
+        scenario both for 3s {\n    pose l1/pivot 10deg\n    pose l2/pivot 10deg\n    at 100ms cut l2/lead.P2\n\
+        at 200ms { press l1/tip/touch for 100ms; press l2/tip/touch for 100ms }\n\
+        expect l1/hub/term \"tip 7 touched\" by 500ms\n    expect l2/hub/term never \"touched\"\n\
+        expect angle l1/pivot 55deg..60deg by 2s\n    expect temperature l2/tip/mcu 0C..90C\n}\n";
+    std::fs::write(dir.0.join("bench/hw/main.nhl"), main).unwrap();
+    let bench = dir.0.join("bench");
+    let v = nihilo(&bench, &["sim", "--wave", "l2/tip/V5"]);
+    assert_eq!((v["ok"].as_bool(), codes(&v)), (Some(true), vec![]), "{v:#}");
+    let run = &v["result"]["runs"][0];
+    assert_eq!((run["passed"].as_bool(), run["not_judged"].as_array().unwrap().len()), (Some(true), 0), "{run:#}");
+    assert!(bench.join("build/sim/both/l2/tip/V5.csv").is_file());
+
+    // The same fall to the last digit but those that depend on which steps the circuit takes.
+    assert_eq!(nihilo(&dir.0, &["sim", "falls"])["ok"], true);
+    let ways = |at: &Path, columns: &[&str]| -> Vec<Vec<f64>> {
+        let table = std::fs::read_to_string(at).unwrap();
+        let head: Vec<&str> = table.lines().next().unwrap().split(',').collect();
+        let at: Vec<usize> =
+            columns.iter().map(|c| head.iter().position(|h| h == c).unwrap_or_else(|| panic!("{c} in {head:?}"))).collect();
+        table
+            .lines()
+            .skip(1)
+            .map(|l| l.split(',').collect::<Vec<_>>())
+            .map(|l| at.iter().map(|i| l[*i].parse().unwrap()).collect())
+            .collect()
+    };
+    let alone = ways(&dir.0.join("build/sim/falls/motion.csv"), &["pivot.angle"]);
+    let two = ways(&bench.join("build/sim/both/motion.csv"), &["l1/pivot.angle", "l2/pivot.angle"]);
+    assert!(alone.len() > 100 && alone.len() == two.len());
+    for (a, b) in alone.iter().zip(&two) {
+        assert!((a[0] - b[0]).abs() < 1e-3 && (a[0] - b[1]).abs() < 1e-3, "{a:?} {b:?}");
+    }
+
+    // A mistake in the firmware of a board deep inside is told with its place from here.
+    let tip = dir.0.join("tip/fw");
+    let file = std::fs::read_dir(&tip).unwrap().map(|e| e.unwrap().path()).find(|p| p.extension().is_some_and(|x| x == "c")).unwrap();
+    let good = std::fs::read_to_string(&file).unwrap();
+    std::fs::write(&file, format!("{good}\nint broken = nothing_at_all;\n")).unwrap();
+    let v = nihilo(&bench, &["sim"]);
+    let told = v["diagnostics"][0]["span"]["file"].as_str().unwrap();
+    assert!(v["ok"] == false && told.starts_with("lever/tip/fw/"), "{v:#}");
+    std::fs::write(&file, good).unwrap();
+
+    let motion = nihilo(&bench, &["motion"]);
+    assert_eq!(motion["ok"], true, "{motion:#}");
 }

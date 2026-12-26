@@ -139,7 +139,9 @@ fn once(d: &Design, placements: Vec<Placement>, care: &Care, slowness: u32, thor
     router.explain(&mut l.unrouted);
     let gone = short_cuts(&scene, &l, &fills);
     let mut i = 0..;
-    l.tracks.retain(|_| !gone.contains(&i.next().expect("there is always another")));
+    l.tracks.retain(|_| !gone.tracks.contains(&i.next().expect("there is always another")));
+    let mut i = 0..;
+    l.vias.retain(|_| !gone.vias.contains(&i.next().expect("there is always another")));
     let pours = fills.into_iter().filter(|f| !f.polygons.is_empty());
     l.pours = pours.map(|f| Pour { net: f.net, layer: f.layer, polygons: f.polygons }).collect();
     split.close(&scene, &mut l);

@@ -63,6 +63,8 @@ not search longer than twenty minutes.
 - **`registry/`.** A few parts are read again although the library has them, to see how good the reading is. Do not open it, do not search
   in it, and leave out of a search over the whole repository what comes from there.
 - **The branches of the other readers.** Fetch `main` and your own.
+- **`plan/reading/agreed/`.** What two have read alike, for the program that makes the library of it. A `?` there would tell you what the
+  other one had to say about your part.
 - Speak to nobody about the work: no pull request, no issue, no comment, no message. What has to be said, also of these pages if they are
   wrong or cannot be followed, goes into `notes.md` of the part.
 
@@ -71,8 +73,10 @@ not search longer than twenty minutes.
     python3 plan/reading/facts.py check facts/        # 0 faults
     git add facts && git commit -m "Block 7" && git push origin reading/0N
     git fetch origin main && git merge --no-edit origin/main
+    git diff ORIG_HEAD HEAD -- plan/reading/forms.md        # what the merge has made clearer: read it before you go on
     python3 plan/reading/facts.py next N facts/
 
+Commit and push after every fifth part as well, so that nothing is lost when your allowance ends, and say so if a push is refused.
 Push to `reading/0N` and nowhere else, never with force, and nothing but what is below `facts/`. If the merge has brought a new item into
 forms.md, the check asks for it in your finished parts, too. Go on with the next block, until `next` says that nothing is left. When your
 allowance runs out, commit and push what there is, also a form that is only begun, and go on later with `next`.
@@ -111,5 +115,10 @@ Each block has 25 parts. In ten blocks everybody meets everybody once; then the 
     python3 plan/reading/facts.py compare origin/reading/01 origin/reading/02 origin/reading/03 origin/reading/04 origin/reading/05 --to DIR
 
 writes `DIR/agreed/` (a `?` where the two differ), `DIR/differ.csv` (both values; who decides writes `A`, `B` or the right value under
-`decided`, and the next run takes it) and `DIR/again/`, which goes to `plan/reading/again/` on the main line. `facts.py score` holds a
+`decided`, and the next run takes it) and `DIR/again/`. `agreed/` and `again/` go to `plan/reading/` on the main line, as the program has
+written them; nothing else of a reader's branch does. `facts.py score` holds a
 reader against packages that were read before.
+
+Between two runs with the same `DIR`, `python3 plan/reading/decide.py DIR` writes under `decided` what a rule of forms.md settles by itself (the same number under
+`1.8V` and under `1.65V..1.95V`, the legs of a shell under two names, `no` against `-`), and the few that the coordinator has looked up. On 26 December that
+made 53 parts without a question out of 31.

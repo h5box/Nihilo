@@ -75,7 +75,8 @@ fn join(dir: &str, file: &str) -> String {
 }
 
 impl Packages {
-    pub fn of(p: &Project, d: &Design, chip: &PartDef, mcu: &McuInfo) -> Result<Packages, Diags> {
+    /// `script`: the linker script, a file of the package of the chip.
+    pub fn of(p: &Project, d: &Design, chip: &PartDef, mcu: &McuInfo, script: &str) -> Result<Packages, Diags> {
         let mut wrong = Diags::default();
         let mut found = Packages {
             files: BTreeMap::new(),
@@ -83,7 +84,7 @@ impl Packages {
             drivers: BTreeMap::new(),
             chip: chip.package.clone(),
             include: join(&chip.package, &mcu.include),
-            script_file: join(&chip.package, &mcu.linker_script),
+            script_file: join(&chip.package, script),
             core: Core::parse(&mcu.isa),
         };
         let of_parts = d.defs.iter().map(|def| (def.package.as_str(), &def.drivers[..]));
@@ -94,21 +95,23 @@ impl Packages {
         let mut known = BTreeSet::new();
         with_drivers.retain(|named| known.insert(driver(p, *named)));
         let drivers: Vec<(&str, &str)> = with_drivers.iter().flat_map(|named| lies(p, *named)).collect();
-        for package in drivers.iter().map(|(package, _)| *package).chain([chip.package.as_str()]) {
+        // A chip may share start-up code with another, whose package stands behind `use` in its own.
+        let start = lies(p, (&chip.package, &mcu.startup));
+        for package in drivers.iter().chain(&start).map(|(package, _)| *package).chain([chip.package.as_str()]) {
             match p.registry.get(package) {
                 Some(_) if found.contain(package) => {}
                 Some(of) => found.files.extend(of.files.iter().map(|(name, bytes)| (join(package, name), bytes.to_vec()))),
                 None => wrong.push(Diag::error("E010", format!("there is no package `{package}`"))),
             }
         }
-        let start = mcu.startup.iter().map(|file| (chip.package.as_str(), file.as_str(), false));
+        let start = start.into_iter().map(|(package, file)| (package, file, false));
         for (package, file, is_driver) in start.chain(drivers.into_iter().map(|(package, file)| (package, file, true))) {
             if let Err(d) = found.add(package, file, is_driver) {
                 wrong.push(d);
             }
         }
         if !found.files.contains_key(&found.script_file) {
-            wrong.push(no_file(&chip.package, &mcu.linker_script));
+            wrong.push(no_file(&chip.package, script));
         }
         if wrong.has_errors() { Err(wrong) } else { Ok(found) }
     }

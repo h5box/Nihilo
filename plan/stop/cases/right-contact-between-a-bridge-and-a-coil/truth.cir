@@ -1,0 +1,27 @@
+right-contact-between-a-bridge-and-a-coil: after the press
+* The upper switch of P1 and the lower one of P2 carry the coil, then the contact opens.
+v12 v12 0 12
+.model low sw vt=0.5 ron=0.05 roff=1e9
+.model body d is=1e-12 rs=0.05
+vn n 0 1
+sh1 v12 p1 n 0 low
+sl2 p2 0 n 0 low
+dh1 p1 v12 body
+dl1 0 p1 body
+dh2 p2 v12 body
+dl2 0 p2 body
+vk k 0 pulse(1 0 4u 10n 10n 1 2)
+sk p1 moves k 0 low
+l1 moves m 47u
+rdc m p2 0.385
+* The windings, an estimate.
+cw moves p2 100p
+r1 p1 out 10k
+rleak out 0 100meg
+.control
+tran 10n 20u 0 10n uic
+meas tran level max v(out) from=1u to=20u
+echo v(out) = $&level
+quit
+.endc
+.end

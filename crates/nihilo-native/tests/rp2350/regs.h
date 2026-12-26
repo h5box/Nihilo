@@ -27,6 +27,8 @@
 #define FC0_STATUS (CLOCKS_ + 0xa4)
 #define FC0_RESULT (CLOCKS_ + 0xa8)
 #define PSM_WDSEL 0x40018008u
+#define PSM_BUT_OSCILLATORS (0x1ffffff & ~(BIT(2) | BIT(3)))
+#define NVIC_PENDING(irq) (0xe000e200u + 4 * ((irq) / 32))
 #define RESETS_RESET 0x40020000u
 #define RESETS_WDSEL 0x40020004u
 #define RESETS_RESET_DONE 0x40020008u
@@ -41,6 +43,7 @@
 #define XOSC_STATUS 0x40048004u
 #define PLL_SYS_ 0x40050000u
 #define PLL_USB_ 0x40058000u
+#define SPI0_ 0x40080000u
 #define UART0_ 0x40070000u
 #define UART1_ 0x40078000u
 #define ADC_CS 0x400a0000u

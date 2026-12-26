@@ -17,7 +17,7 @@ From left to right a climate monitor, the board that drives a robot's joint, and
 
 | | |
 |---|---|
-| Ran on a real chip | The ESP32-C3, on a board from a shop: 32 records, and six long runs of 14.1 hours together, not all with the same firmware. And an RP2040 on a small board (26 December, from its RAM only): 51 of 67 short sequences take exactly the cycles of the simulation; the other 16 use its ports, its slow bus, the memory of USB or its divider, where each access is counted one to three cycles wrong, which is being repaired. Its drivers (delays, PWM, UART, half duplex, SPI, the serial port over USB) ran there at the first try without one wrong byte. The firmware of the arm board answered 27 questions there with the same bytes as in the simulation. The chip also found a driver that was right in the simulation and lost data in reality: [docs/TRUTH.md](docs/TRUTH.md) |
+| Ran on a real chip | The ESP32-C3, on a board from a shop: 32 records, and six long runs of 14.1 hours together, not all with the same firmware. And an RP2040 on a small board (26 December, from its RAM only): 51 of 67 short sequences took exactly the cycles of the simulation, and all 67 do since its model was corrected by what it said. Its drivers (delays, PWM, UART, half duplex, SPI, the serial port over USB) ran there at the first try without one wrong byte. The firmware of the arm board answered 27 questions there with the same bytes as in the simulation. The chip also found a driver that was right in the simulation and lost data in reality: [docs/TRUTH.md](docs/TRUTH.md) |
 | Ran on real computers | Linux on x86-64, and one with Windows 11: 13 steps, among them a whole `fab`, a live run and folder names with blanks and Chinese, made the same 201 files as on Linux, byte for byte (the last digits of 3 reports differed then; the reason is gone since). No device with an Arm chip (STM32, RP2350) was among them. On machines of GitHub eight of the examples were played with Windows, macOS on ARM and two kinds of Linux (x86-64 and ARM), the boards with Arm chips and the six-axis arm among them: 668 files, the same byte for byte on all four. macOS has run on the machines of GitHub only |
 | Compared with the work of others | The circuit with ngspice, instructions with QEMU, boards with KiCad, solid parts with OpenCASCADE, arms with MuJoCo, and measurements that others have published. The published firmware of three motor controllers, ODrive, moteus and KRC, turns simulated motors without a byte changed. LeRobot, unchanged too, moves the simulated arm |
 | **Not yet** | **No board of ours has been through a factory.** Firmware for the CH32V003, the RP2354A and the four STM32 has never run on a real chip. Motors, arms and machines have moved in the simulation only |
@@ -90,13 +90,13 @@ nihilo fab
 
 ```text
 ...
-monitor 0.1.0: 7 scenarios passed, 22 promises kept
+monitor 0.1.0: 8 scenarios passed, 25 promises kept
 attacks   303 survived, 2 not judged
           judged by scenario `boot`, 2.5 s long, unless a finding names another
           ...
 heat      usb.ldo at 62 C inside, with 50 C around the device
-test      finds 80 % of 220 assembly mistakes in 87 s, with 7 contacts and 2 plugs
-          93 % of the 190 that an instrument can show; only looking finds 26
+test      finds 81 % of 220 assembly mistakes in 91 s, with 8 contacts and 2 plugs
+          94 % of the 190 that an instrument can show; only looking finds 26
           a board passes even without buzzer.dfly, drx, dtx, usb.tvs
 outside   54.8 x 42.8 x 14.9 mm, and 1.0 mm stand out of the lid, no lower because of oled; ...
 weight    21 to 50 g
@@ -125,7 +125,7 @@ Other beginnings: without `--from` a light that blinks, `battery` a thermometer 
 | `add` | Bring a part in; supply and buses are wired by their electrical types |
 | `check` | Static checks: voltages, currents, buses, pins, sizes, and whether anything can stay alive after the emergency stop |
 | `sim` | Run the real firmware on the simulated circuit, scenario by scenario. `--live` keeps pace with the clock, and other programs can talk to its serial ports |
-| `small` | turns a board that has been simulated into a small, fast model by itself: the firmware stays, only the circuit is computed more coarsely; plays each scenario in full and small and lists what differs |
+| `small` | Make a small model out of a board that has been simulated: the firmware stays as it is, only its circuit is solved more coarsely, so that it runs many times faster. Plays every scenario in full and small, and says what differs |
 | `evolve` | Try other parts and values where the source allows it; list the variants that no other beats |
 | `redteam` | Attack the simulated device: supply, sparks, heat and cold, power cuts, disturbed buses, wrong wiring, the clock that begins anew after 49.7 days; for a machine also cut cables, loose joints, blocked joints and the emergency stop |
 | `faults` | Break every part once: does a promise of `safety` break, and is anybody told? |
@@ -162,7 +162,7 @@ None of these has been built. When somebody presses the emergency stop, nothing 
 
 | | What it is | How far it is |
 |---|---|---|
-| [arm-driver](examples/arm-driver) | Board for the desktop arm SO-101: six bus servos, USB, an emergency stop that needs no firmware | `check` and `sim` pass, but `fab` refuses the files for the factory: do not order this version. 470 of 472 attacks end well. In the other two the supply comes back while the servos already draw 7.6 A; the board takes that for a short, stays off and waits until somebody presses its button |
+| [arm-driver](examples/arm-driver) | Board for the desktop arm SO-101: six bus servos, USB, an emergency stop that needs no firmware | `check` and `sim` pass, but `fab` refuses the files for the factory: do not order this version. 2 of 512 attacks break a promise: with all parts and the supply at one end of their tolerances the servos get 11.39 V, and 11.5 V are promised. The stop has one channel: 16 single faults, such as a switching transistor that is through, leave the servos on after it has been pressed |
 | [joint24](examples/joint24) | A joint for 24 V: brushless motor, magnetic encoder, CAN FD, 10 A for good, four layers | `check` and `sim` pass. Without a supply, and whenever it may not move, two relays join the three wires of the motor, so the joint sinks and does not fall. Of 277 attacks 240 leave the joint as it was, after 34 it works again, 3 nobody could judge, none does damage. Before it had the relays, `fab` wrote the files for the factory; with them it has refused it once, for three faults of the simulation (contacts that opened without an arc brought 1100 V) and one of the board (three signals reached their chips with too low a level). All four are repaired, and the whole run has not been repeated yet: do not order it. Its test of finished boards lets good ones pass and finds 56 % of 888 mistakes in the assembly, but it never moves the motor and never opens the stop: try the motor, the bus and the stop of every board by hand |
 | [arm6](examples/arm6) | Arm with six joints: three of those above, three servos, and a hub | `check` passes, and `sim` runs the whole arm: four boards with their firmware, motors, links and cables. After the button the base stands within 0.1 s and the arm sinks: the hand meets the table with 0.25 to 0.6 m/s, and with 4 m/s without the relays. Whether anything can keep base, shoulder or elbow powered then `check` cannot tell any more (J024); the wrist may go on pushing for a while. `fab` of the hub has not been run to the end |
 | [brain](examples/brain) | Carrier for a Raspberry Pi CM5: two CAN FD buses, USB, inertial sensor, emergency stop, 24 V | `check` and `sim` pass; the CM5 itself is only played. None of 355 attacks damages a part; 30 nobody could judge, for no scenario looks at what the inertial sensor says. With every part broken once, one fault defeats the stop: the two pins of its socket joined. `fab` has not been run to the end yet: do not order it |

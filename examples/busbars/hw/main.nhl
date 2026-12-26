@@ -1,0 +1,32 @@
+// Sixty thermometers on one line of 60 m, in three rows, and the display on the door that reads them.
+use row reader end
+
+machine Busbars {
+    brief "Sixty busbar thermometers on one line, and the one that reads them"
+    link hall { box 60000mm x 600mm x 20mm; mass 60kg }     // what the rows are screwed to, an estimate
+
+    reader: Reader { on hall at -29900mm 200mm 20mm; mass 150g; with supply }
+    repeat r 1..3 {
+        row$r: Row {
+            on hall at $r*20000mm-40000mm 0mm 20mm
+            repeat n 1..20 { set bar$n/addr.number $r*20+$n-20 }
+        }
+    }
+    last: LineEnd { on hall at 29900mm 200mm 20mm; mass 15g }
+
+    cable first from reader/line to row1/bar1/j { length 1000mm; section 0.5mm2; wire P1 to P24; wire P2 to GND; wire P3 to A; wire P4 to B }
+    repeat r 1..2 {
+        cable next$r from row$r/bar20/j to row$r+1/bar1/j { length 1000mm; section 0.5mm2 }
+    }
+    cable tail from row3/bar20/j to last/j { length 1000mm; section 0.5mm2; wire GND to P2; wire A to P3; wire B to P4 }
+
+    limits { ambient -10C..60C; cable-drop 10%; quantity 1 }
+}
+
+// All are read, and the hottest is found.
+scenario all for 6s {
+    repeat r 1..3 { repeat n 1..20 { set row$r/bar$n/bar.surface 45C } }
+    at 0s set row2/bar7/bar.surface 85C
+    expect reader/oled "60 of 60" by 5s
+    expect reader/oled "No 27" by 5s
+}

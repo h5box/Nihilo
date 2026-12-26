@@ -361,6 +361,12 @@ impl Session {
         done
     }
 
+    /// Whether that moment has come and `run_until` has nothing left to do. Who waits for one asks this and does not compare with
+    /// `now()`: a sum of seconds may lie above every time that the clock can show.
+    pub fn has_come(&self, seconds: f64) -> bool {
+        seconds <= self.now() || self.moment(seconds).is_ok_and(|t| t == self.now)
+    }
+
     /// Sums of seconds may miss a moment by the last bit of the number, so the
     /// present one and the end of the scenario are recognised.
     fn moment(&self, seconds: f64) -> Result<u64, Diag> {

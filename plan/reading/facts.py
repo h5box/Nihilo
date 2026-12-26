@@ -101,6 +101,11 @@ def conditions(text):
     return {name.lower(): value for name, _, value in words} if all(name and mark for name, mark, _ in words) else None
 
 
+def choices(text):
+    """The same for `differs`, where a `;` before another `name=` only parts the two."""
+    return conditions(re.sub(r";\s*(?=\w+=)", " ", text))
+
+
 def plain(name):
     """How names of pins are compared: blanks, bars and underlines are nobody's fault, plus and minus are."""
     return re.sub(r"[^A-Z0-9+-]", "", clean(name).upper())
@@ -270,18 +275,22 @@ class Part:
         # Names that have to be known, and the numbers of the line with the units that fit.
         items = {"source.csv": SOURCE + ["number"], "values.csv": self.form.items, "case.csv": CASE}.get(file, [""])
         known = [("part", (cells.get("part") or "all").split(":")[0], ["all"] + self.listed), ("item", name, items)]
-        item, told = items.get(name) if isinstance(items, dict) else None, conditions(cells.get("condition") or cells.get("differs") or "")
+        item, told = items.get(name) if isinstance(items, dict) else None, conditions(cells.get("condition", ""))
+        told = choices(cells["differs"]) if file == "source.csv" else told
         ends = [cells[end] for end in ENDS + ("low", "high") if cells.get(end, "-") != "-"]
         texts, units, pins = [], ["V"], ""
         if told is None:
             wrong.append("`condition` and `differs` are made of `name=value`; words of your own stand behind `;`")
         elif file == "source.csv":
-            known += [("item", name, self.form.items) for name in told]
+            known += [("item", name, list(self.form.items) + self.form.limits) for name in told]
         elif item:
             texts, units = [end + cells["unit"] for end in ends if item.units], item.units
             pins = told.get("pin", "").strip("-") if "pin" in item.keys else ""
             if ends and not item.units and (ends != [cells["typical"]] or item.words and ends[0] not in item.words):
                 wrong.append("`typical` holds " + ("one of: " + " ".join(item.words) if item.words else "a name"))
+            if name in ("enable_fall", "input_fall") and (quantity(cells["least"]) or (0, 1))[1] == 0:
+                low, high = [name.replace("fall", word) for word in ("low", "high")]
+                wrong.append("nothing switches at 0 V: with 0 under MIN these are input levels, `%s` and `%s`" % (low, high))
             for name in [name for name in item.keys + item.at if ends and not told.get(name)]:
                 wrong.append("`condition` has to name `%s`; `%s=-` if the document does not" % (name, name))
         elif file == "limits.csv":
@@ -333,12 +342,13 @@ class Part:
             names = [name for name in cells if name not in ("item", "part", "case", "pad", "page", "name")]
             fields = {name: (cells[name], meaning(cells[name])) for name in names}
             if file == "source.csv" and cells["item"] == "number":
-                differs = sorted((name, str(meaning(text))) for name, text in (conditions(cells["differs"]) or {}).items())
+                differs = sorted((name, str(meaning(text))) for name, text in (choices(cells["differs"]) or {}).items())
                 fields.update({"differs": (cells["differs"], differs or None), "case=": (cells["case"], None)})
                 out.append(Line(("number", cells["value"]), {"item": "number"}, cells["value"], "numbers", fields, page))
             elif file == "source.csv":
                 # The two may have the file from two places and two days: only what makes it another document counts.
-                fields = {"value" if cells["item"] in ("document", "revision") else "value=": fields["value"]}
+                counts = cells["item"] in ("document", "revision")
+                fields = {"value": fields["value"]} if counts else {"value=": (cells["value"], None)}
                 out.append(Line((cells["item"],), {"item": cells["item"]}, cells["item"], cells["item"], fields, page))
             elif file in ("pins.csv", "lands.csv"):
                 pad, name = cells["pad"].upper(), cells.get("name")
@@ -435,6 +445,8 @@ def hold(a, b, decided):
                     opened.append(where + (one, other, pages[0], pages[1], look))
                     text = {"": "?", "A": one, "B": other}.get(decided.get(where, ""), decided.get(where))
                 texts[name.strip("=")] = text
+            if not (x and y) and all(texts[name.strip("=")] == "-" for name, _, _, _ in cells):
+                continue  # one of them alone had this line, and it was decided against it
             texts["condition"] = " ".join(name + texts[name.strip("=")] for name, _, _, _ in cells if name[-1] == "=") or "-"
             agreed[file] += [[dict(texts, part=part).get(name, "-") for name in head] for part in (who if before else ["all"])]
     return agreed, opened, count

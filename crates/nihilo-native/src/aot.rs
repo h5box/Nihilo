@@ -17,7 +17,7 @@ use blocks::{Block, Code, Finder, Insts};
 use code::{Chunk, Source};
 use layout::Layout;
 use memory::Memory;
-use nihilo_ir::{Diag, Diags, McuInfo};
+use nihilo_ir::{Diag, Diags, McuInfo, UnitBus};
 use rounds::Loops;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
@@ -260,6 +260,17 @@ fn head(layout: &Layout, about: About, isa: &dyn InstructionSet, soc: &str) -> S
     define("NH_UNIT_STORE", about.costs.unit_store.to_string());
     // An Arm core has stores that let the next instruction overlap.
     let quickest = core.map_or(1, |_| about.costs.of(Class::Store(1)) + about.costs.unit_store);
+    let quickest = mcu.buses.iter().map(|b| b.store.into()).fold(quickest, u32::min);
+    // What it takes beyond the first word from RAM, which may be less than nothing.
+    let more = |all: u8, usual: [u32; 2]| i64::from(all) - i64::from(usual[0]);
+    let bus = |b: &UnitBus| {
+        let (load, store) = (more(b.load, about.costs.load), more(b.store, about.costs.store));
+        format!("{{{:#x}u, {}u, {load}, {store}}}", b.base, b.bytes)
+    };
+    define("NH_BUSES", mcu.buses.len().to_string());
+    if !mcu.buses.is_empty() {
+        define("NH_BUS_LIST", mcu.buses.iter().map(bus).collect::<Vec<_>>().join(", "));
+    }
     define("NH_QUICKEST_STORE", quickest.to_string());
     define("NH_TAKES_UNALIGNED", about.costs.unaligned.to_string());
     define("NH_TAKES_ACROSS", about.across.to_string());
@@ -380,13 +391,24 @@ fn image(f: &Firmware, mcu: &McuInfo, head: &str, chunks: &[Chunk], table: &Tabl
         "static const nh_range data_in_image[] = {{{}}};",
         if data_in_image.is_empty() { "{0, 0}".into() } else { data_in_image.join(", ") }
     );
+    let loaded = match &f.loaded {
+        Some((base, bytes)) => {
+            out.push_str("static const uint8_t loaded[] = {\n");
+            for line in bytes.chunks(32) {
+                let _ = writeln!(out, "{},", line.iter().map(u8::to_string).collect::<Vec<_>>().join(","));
+            }
+            out.push_str("};\n");
+            format!("loaded, {base:#x}u, sizeof loaded")
+        }
+        None => "NULL, 0, 0".into(),
+    };
     // Static data may reach to the very end of the address space.
     let limit = mcu.ram_base.saturating_add(f.ram_bytes);
     let cache = if mcu.cache.is_some() { "sizeof(nh_lines)" } else { "0" };
     let data = if mcu.data_cache.is_some() { "sizeof(nh_data)" } else { "0" };
     let _ = writeln!(
         out,
-        "\nconst nh_firmware nh_image = {{nh_image_flash, NH_FLASH_BASE, NH_FLASH_SIZE, NH_RAM_BASE, NH_RAM_SIZE, {limit:#x}u, nh_image_run, NH_STACK_REGISTER, {cache}, {}u, NH_PAGES, {data}, NH_CALL(ram), {:#x}u, NH_MAPPED, expected, data_in_image, {}u}};",
+        "\nconst nh_firmware nh_image = {{nh_image_flash, NH_FLASH_BASE, NH_FLASH_SIZE, NH_RAM_BASE, NH_RAM_SIZE, {limit:#x}u, nh_image_run, NH_STACK_REGISTER, {cache}, {}u, NH_PAGES, {data}, NH_CALL(ram), {:#x}u, NH_MAPPED, expected, data_in_image, {}u, {loaded}}};",
         f.image.len(),
         f.stack_top,
         layout.data.len()

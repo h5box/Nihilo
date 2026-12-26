@@ -646,7 +646,7 @@ pub fn told_from_here(c: &CompiledMachine, m: &Machine, whole: &Design, x: &mut 
         .subject
         .first()
         .is_some_and(|s| whole.parts.iter().any(|p| s.strip_prefix(&p.path).is_some_and(|r| r.is_empty() || r.starts_with('.'))));
-    if let Some((unit, _)) = x.subject.first().filter(|_| of_a_part).and_then(|s| s.split_once('/')) {
+    if let Some((unit, _)) = x.subject.first().filter(|_| of_a_part).and_then(|s| s.rsplit_once('/')) {
         let unit = unit.to_string();
         from_here(c, m, &unit, &mut x.span);
     }
@@ -686,7 +686,7 @@ pub fn together(
     diags.extend(stand.notes.clone());
     let mut d = stand.whole.design.clone();
     for p in &mut d.parts {
-        let unit = p.path.split_once('/').map_or(String::new(), |(unit, _)| unit.into());
+        let unit = p.path.rsplit_once('/').map_or(String::new(), |(unit, _)| unit.into());
         from_here(c, m, &unit, &mut p.origin);
     }
     let nets: Vec<&str> = d.nets.iter().map(|n| n.name.as_str()).collect();

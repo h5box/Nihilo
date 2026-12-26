@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,AAM,analog
+all,2,IN,power-in
+all,3,SW,power-out
+all,4,GND,ground
+all,5,BST,analog
+all,6,EN/SYNC,input
+all,7,VCC,power-out
+all,8,FB,analog

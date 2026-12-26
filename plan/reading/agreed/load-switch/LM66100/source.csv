@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"LM66100 5.5-V, 1.5-A 79-mΩ, Low IQ Ideal Diode With Input Polarity Protection",-,-,-,-,1
+all,document,SLVSEZ8A,-,-,-,-,1
+all,revision,A,-,-,-,-,1
+all,date,MARCH 2019-REVISED JUNE 2019,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/lm66100.pdf,-,-,-,-,-
+all,sha256,a2900bf8275613ce2f1962c611d3750a9a97aa8568f6677b1c72152d34cfe188,-,-,-,-,-
+all,pages,23,-,-,-,-,-
+all,number,LM66100DCKR,SC70-6,-40C..125C,reel 3000,-,16
+all,number,LM66100DCKT,SC70-6,-40C..105C,reel 250,-,16

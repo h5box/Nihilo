@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS6216x 3-V to 17-V, 1-A Step-Down Converters with DCS-Control™",-,-,-,-,1
+all,document,SLVSAM2E,-,-,-,-,1
+all,revision,E,-,-,-,-,1
+all,date,MAY 2017,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps62160.pdf,-,-,-,-,-
+all,sha256,35d0028a5860bb3f513ba3cf4c14c5eea490dc344239dda77a046d2cd78d9f0f,-,-,-,-,-
+all,pages,42,-,-,-,-,-
+all,number,TPS62160DSGR,WSON-8,-40C..125C,reel 3000,-,30
+all,number,TPS62162DSGR,WSON-8,-40C..125C,reel 3000,output_voltage=3.3V,30
+all,number,TPS62160DSGT,WSON-8,-40C..125C,reel 250,-,30
+all,number,TPS62161DSGR,WSON-8,-40C..125C,reel 3000,output_voltage=1.8V,30
+all,number,TPS62161DSGT,WSON-8,-40C..125C,reel 250,output_voltage=1.8V,30
+all,number,TPS62162DSGT,WSON-8,-40C..125C,reel 250,output_voltage=3.3V,30
+all,number,TPS62163DSGR,WSON-8,-40C..125C,reel 3000,output_voltage=5.0V,30
+all,number,TPS62163DSGT,WSON-8,-40C..125C,reel 250,output_voltage=5.0V,30
