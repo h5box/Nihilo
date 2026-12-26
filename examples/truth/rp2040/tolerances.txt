@@ -53,6 +53,8 @@ xip_missed_in_turns_of_*  ignore
 xip_3_lines_of_a_set_24   ignore
 xip_*_wrong        0
 
-# The registers of the watchdog and the first of its loads are the same. Its tick is somewhere in its count.
+# The registers of the watchdog and the first of its loads are the same. Its tick is somewhere in its count,
+# also where that has been stopped.
 dog_wakes_tick        ignore
 dog_wakes_tick_later  ignore
+dog_wakes_*_tick_off  ignore

@@ -433,7 +433,10 @@ static void data_came(nh_part *p, host *h, const nh_msg *m) {
         h->toggle_in = !h->toggle_in;
         h->spoke = nh_now(p);
         if (h->drive.there) {
+            h->drive.text = 0;
             const char *why = brought(p, &h->drive, m->data, m->length, h->in_most);
+            for (int i = 0; i < h->drive.text; i++)
+                nh_console(p, h->drive.data[i]);
             if (why)
                 useless(p, h, why);
             return;

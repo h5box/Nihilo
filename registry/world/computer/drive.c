@@ -46,6 +46,7 @@ typedef struct drive {
     int chains_read, name; /* sectors; the entry that is looked at */
     uint8_t entries[SECTORS * SECTOR];
     uint32_t cluster, left, within; /* of the file: where it is, bytes, and the sector in the cluster */
+    int text;                       /* so many bytes of `data` belong into the console, see computer.c */
 } drive;
 
 static uint32_t low_first(const uint8_t *b, int bytes) {
@@ -288,8 +289,8 @@ static const char *carried_out(nh_part *p, drive *d, int status) {
         why = next_file(p, d);
         break;
     case CONTENTS:
-        for (int i = 0; i < got && d->left; i++, d->left--)
-            nh_console(p, b[i]);
+        d->text = d->left < (uint32_t)got ? (int)d->left : got;
+        d->left -= (uint32_t)d->text;
         why = d->left ? read_file(p, d) : next_file(p, d);
         break;
     default:

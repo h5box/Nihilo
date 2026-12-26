@@ -35,7 +35,7 @@ fn the_programs_for_a_real_chip_become_images() {
         assert_eq!(made.len(), 1, "{v:#}");
         let file = Path::new(made[0]["file"].as_str().unwrap());
         let image = std::fs::read(file).unwrap();
-        let (arm, loaded) = (name == "stm32g4", name == "rp2040");
+        let (arm, loaded) = (name == "stm32g4", name.starts_with("rp2040"));
         if loaded {
             // Blocks of UF2 (its specification), all for the RAM of the RP2040, which its ROM takes as a program to
             // start there: datasheet 2.8.4.2. One for the flash would write over what the board had.
@@ -62,8 +62,9 @@ fn the_programs_for_a_real_chip_become_images() {
         assert_eq!(if loaded { 512 * bytes.div_ceil(256) } else { bytes }, image.len() as u64, "{name}");
         assert!(!old.exists());
         if loaded {
-            let said = &nihilo(&dir.0, &["sim"])["result"].to_string();
-            assert!(said.contains("RESULT.TXT"), "{said}");
+            let sim = nihilo(&dir.0, &["sim"]);
+            assert_eq!(sim["ok"], true, "{name}: {sim:#}");
+            assert!(name != "rp2040" || sim["result"].to_string().contains("RESULT.TXT"), "{sim:#}");
             continue;
         }
         // The path has blanks in it.
