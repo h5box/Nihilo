@@ -1,0 +1,5 @@
+- Rail-to-rail double ESD diode array with integrated GND-to-VCC ESD diode; asymmetric clamping (+17V at 2.5A, -4V at -2.2A, 8/20us, p4), so direction=one.
+- Table 5 (p3) gives no IPP/PPP rating, Ptot, RthJA, Tj, or HBM ESD; only VRWM=5.5V, Tamb=-40..85C, and IEC 61000-4-2 contact ±8kV.
+- In Table 6 (p4): VBR is pin 4 to GND (no IT); IR is at VR=3V (not 5.5V) with typ "<1 nA" (max 100nA recorded); C(I/O-GND) is 1pF typ / 1.5pF max at 0V, 1MHz; VF has no IF printed.
+- SOT-143B has unequal pads (pad 1 wider: b1=0.78..0.88mm vs bp=0.38..0.48mm on p7; land width 0.9mm vs 0.5mm on p8 Fig. 7 reflow copper), so lands.csv is used (origin at centerline intersection, top view) and land_* are -.
+- Package pitch uses smallest row step e1=1.7mm (e=1.9mm on opposite side, p7). Packing suffix ,215 and reel quantity are not printed in Table 3 (p2).

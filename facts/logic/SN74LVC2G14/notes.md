@@ -1,0 +1,6 @@
+- Schmitt-trigger inputs: VT+ and VT- (MIN and MAX) go in input_rise and input_fall (p5); input_high and input_low are -.
+- Pin table misprints on p3: Fig. 4-1 caption says "5-Pin SC70, SOT-23" for the 6-pin DBV/DCK package, and Table 4-1 swaps the description text for 2A (pin 3) and GND (pin 2); pin names/numbers/types match the diagram.
+- For outputs 1Y and 2Y, abs max VO is -0.5V to 6.5V in high-Z/power-off state and -0.5V to VCC+0.5V in high/low state (p4).
+- VOH/VOL at ±100uA list VCC = 1.65V to 4.5V (not 5.5V) on p5.
+- Delay uses section 5.7 (-40C to 125C, p7) per widest-temperature rule; page 1 headline "5.4ns at 3.3V" is from section 5.6 (-40C to 85C).
+- Package Option Addendum date 30-Nov-2026 (p18); .B, E4, G4 plating variants omitted.

@@ -1,0 +1,9 @@
+part,pad,name,kind
+SMAJ12A,1,K,passive
+SMAJ12A,2,A,passive
+SMAJ24A,1,K,passive
+SMAJ24A,2,A,passive
+SMAJ24CA,1,P,passive
+SMAJ24CA,2,N,passive
+SMAJ58A,1,K,passive
+SMAJ58A,2,A,passive

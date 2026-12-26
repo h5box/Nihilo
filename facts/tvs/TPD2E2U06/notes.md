@@ -1,0 +1,5 @@
+- Unidirectional 2-channel ESD diode: clamp (p4, TLP) keeps IO-to-GND first printed (9.7V at 1A, 12.4V at 5A); GND-to-IO is 1.9V at 1A and 4V at 5A. No separate VF row.
+- RDYN for DRL (p4) is 0.5 ohm (IO to GND, first printed) and 0.25 ohm (GND to IO).
+- Leakage ILEAK (1nA typ / 10nA max, p5) and capacitance CL (1.5pF typ / 1.9pF max, p4) are measured at VIO/VBIAS=2.5V (below VRWM=5.5V).
+- Package outline DRL0005A (p17) lead_length=0.2..0.4mm is the bottom-view pad length (0.1..0.3mm protrudes beyond body in top view).
+- No separate junction temperature limit or steady power rating. Package Option Addendum date 10-Nov-2025 (p13); .B and G4 plating variants omitted.

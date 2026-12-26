@@ -1,0 +1,5 @@
+- Bidirectional diode (pins 1/2 named P/N, interchangeable per Table 4-1 p3); no separate junction temperature rating or steady power rating.
+- Asymmetric electrical specs (p5): VClamp at IPP=1A is 10V (pin 1 to 2, kept as first printed) vs 8.5V (pin 2 to 1); at IPP=5A both directions are 14V (8/20us).
+- RDYN (p5) is 0.32 ohm (pin 1 to 2, first printed) and 0.38 ohm (pin 2 to 1); page 1 headline prints 0.4 ohm.
+- Leakage ILEAK=100nA max is specified at VR=5V (below VRWM=5.5V); capacitance CIO=12pF typ is at VIO=2.5V, 1MHz.
+- Package Option Addendum date 11-Nov-2026 (p22); .B and G4 plating variants omitted. Notice DPY0002A appears twice (p19-20 and addendum p30-31).
