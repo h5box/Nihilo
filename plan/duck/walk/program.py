@@ -150,6 +150,7 @@ class Program:
         self.port, self.feel, self.walker, self.joints = port, feel, Walker(network), joints or Joints()
         self.wish = None  # m/s ahead, m/s to the left, rad/s to the left, from whoever steers; None: it stands in its pose and the network rests
         self.asked, self.missing, self.silent = 0, 0, []
+        self.forgot = set()  # servos that have been silent: without supply they forget how they shall move
         self.angles, self.speeds = HOME.copy(), np.zeros(14)  # in the order of the network
 
     def say(self, goal):
@@ -162,6 +163,7 @@ class Program:
             self.asked += 1
             if said is None:
                 self.missing += 1  # and it goes on with what it knew
+                self.forgot.add(servo)
             else:
                 self.angles[j], self.speeds[j] = (signed(0, said) - MIDDLE) * STEP, signed(2, said) * STEP
 
@@ -176,11 +178,15 @@ class Program:
                     self.silent.append(servo)
         self.say(HOME)
         yield 10
+        told = None
         while True:
+            if told and found(self.port.read(), told, 0) is not None:
+                self.forgot.discard(told)
             self.port.read()
             self.port.write(packet(EVERYBODY, SYNC_READ, [POSITION, 4, *SERVOS]))
             yield 10
-            self.listen(self.port.read())
+            heard = self.port.read()
+            self.listen(heard)
             if self.wish is None:
                 self.walker.rest()
                 self.say(HOME)
@@ -188,4 +194,7 @@ class Program:
                 turns, up = self.feel()
                 goal = self.walker.step(turns, 9.81 * up, self.angles, self.speeds, *self.wish)
                 self.say(self.joints.goals(goal, self.angles, self.speeds))
+            told = next((s for s in sorted(self.forgot) if found(heard, s, 4) is not None), None)
+            if told:
+                self.port.write(packet(told, WRITE, [FASTEST_CHANGE, 0]))
             yield 10

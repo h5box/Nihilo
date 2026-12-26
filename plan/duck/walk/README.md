@@ -2,11 +2,12 @@
 
 `walk.py` puts our duck, with the weights of its frame, servos, board, battery and one of three skins, into MuJoCo and lets a trained network move its fourteen joints.
 `program.py` is what the small computer of the duck does: it asks the servos, lets the network say what comes next, and sends the goals. They need numpy, `walk.py` mujoco as well, and
-no Nihilo.
+no Nihilo. `on_board.py` puts the same program and the same body on a main board that Nihilo simulates, with fourteen `servo/sts3215` in between: what counts in the end.
 
     python walk.py                                          # the three looks one after the other, on joints that obey at once
     python walk.py --real                                   # on the servos of registry/servo/sts3215, driven as program.py drives them
     python walk.py --real --look a --way way.csv && nihilo -C examples/duck motion --play way.csv
+    python on_board.py run DEVICE --port pc                 # what the board has to have for it: python on_board.py --help
 
 **The network** is `BEST_WALK_ONNX.onnx` of [Open Duck Mini v2](https://github.com/apirrone/Open_Duck_Mini) (Apache-2.0, [NOTICE](../../../NOTICE)), unchanged. People walk
 their ducks with it. `program.py` reads the file with numpy alone: subtract a mean, multiply by a scale, three layers of 512, 256 and 128 with x / (1 + e^-x), and the tanh
@@ -67,7 +68,8 @@ one for 12 V brakes with 1.27 Nm, and it has three times the friction:
 | the servo for 7.4 V at 7.4 V, P = 32 (`--small`) | 0.35 to 0.46 m, 1.2 A in the mean square in a knee |
 
 **So the program makes up for it.** `Joints` in `program.py` asks each servo for the place where it gives the torque that a joint of the training would have given: it adds what the motor brakes too
-much, and the friction. It also remembers how far the duck has turned away, and turns back.
+much, and the friction. It also remembers how far the duck has turned away, and turns back. A servo that has been silent and answers again is told once more to move without a ramp:
+without supply it forgets that, and a leg that comes back with the ramp of the factory drags behind.
 
 | with `Joints`, 11.1 V, unless the row says otherwise | |
 |---|---|
@@ -116,8 +118,9 @@ Treads from -50..40 to -70..30 mm and 20 to 50 mm wide walked as well, and the n
 ## What is not known
 
 - How well `Joints` fits a real servo: friction differs from one to the next, changes with wear and warmth, and only its size was varied here, by 40 % for all of them together.
-- What becomes of it on the finished main board. On a first one, simulated with its firmware, the duck walked 0.87 m in twelve seconds, leaned 16° at most, and none of 8400 questions to
-  its servos stayed without an answer; that was one run, with the firmware mended as said above. `examples/duck` with its board will say more.
+- What becomes of it on the finished main board. On a first one, simulated with its firmware, the duck walked 0.87 m in twelve seconds and leaned 16° at most; with eight joints of both legs
+  and the neck held fast for four of sixteen seconds it stood, went on and came 1.02 m. None of 19 600 questions to its servos stayed without an answer. Those are two runs, with the
+  firmware mended as said above. `examples/duck` with its board will say more.
 - One knee goes 0.4° beyond the 90° that the public robot allows it. The brackets in [frame](../frame) meet at 107°, says `nihilo check`: a knee may be given 25° from where the
   duck stands, and not 12°.
 - Three metres on a flat, hard floor are not a room with a carpet.
