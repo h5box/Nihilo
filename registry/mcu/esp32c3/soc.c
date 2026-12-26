@@ -4,6 +4,7 @@
 #include <math.h>
 #include <string.h>
 
+#include "nh_math.h"
 #include "soc/chip.h"
 #include "soc/rom_names.h"
 

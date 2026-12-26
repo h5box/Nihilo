@@ -247,7 +247,9 @@ impl<'a> Reader<'a> {
                     put.fast = Fast::Pressed { over_mm: if size { a.gap()? } else { 0.0 } };
                 }
                 _ => {
-                    return Err(wrong(at, "how it is put").help("known are as, ring, at, along, turn, on, from, swung, tilted, glued and pressed"));
+                    return Err(
+                        wrong(at, "how it is put").help("known are as, ring, at, along, turn, on, from, swung, tilted, glued and pressed")
+                    );
                 }
             }
         }
