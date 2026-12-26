@@ -43,6 +43,8 @@ pub const OPENINGS_MM: f64 = 50.0;
 pub enum Step {
     Put(Put),
     Screws(Screws),
+    /// What hands do that nobody computes: `note "Plug two cables into it"`.
+    Note(String),
 }
 
 /// Moves something along a straight line to where it belongs.
@@ -134,6 +136,9 @@ pub struct Screws {
     /// Said from their threads, countersunk ones have to say so.
     #[serde(default)]
     pub sunk: bool,
+    /// Which of these threads, counted from 1 as their places are written. All if there are none.
+    #[serde(default)]
+    pub at: Vec<usize>,
     /// Only those of these threads are filled before which this was put.
     #[serde(default)]
     pub through: Option<String>,

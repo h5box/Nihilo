@@ -119,11 +119,34 @@ fn screws_are_said_from_their_threads() {
     assert_eq!((step.as_deref(), said.len()), (Some("turn 2 screws M4 x 12 in through Strap, 9.0 mm into Box"), 0));
     let (_, said) = half("screws strap \"M4\" 12mm into Box.screws through Bearing");
     assert!(said.len() == 1 && said[0].contains("that belongs to Bearing"), "{said:#?}");
+    // One corner alone: where its screw stands tells the centre of all.
+    let (all, diags) = from("screws lid \"M4\" 12mm into Box.screws at 4");
+    assert!(diags.0.iter().all(|d| d.code != "M010"), "{:#?}", diags.0);
+    assert_eq!(all[0].steps[3].text, "turn 1 screw M4 x 12 in through Lid, 10.4 mm into Box");
+    assert!(all[0].mass.unwrap().centre_mm[0] > 0.05 && all[0].mass.unwrap().centre_mm[1] > 0.05);
+    // Where the strap has no hole it holds no head.
+    let blind = GOOD.replace("hole screws 4.5mm in plate.top through head 8mm depth 4.4mm grid 2 x 2 by 48mm x 48mm", "");
+    let (_, diags) = put_together(&blind.replace("in Lid.screws", "into Box.screws"));
+    let said: Vec<_> = diags.0.iter().filter(|d| d.code == "M010").map(|d| d.message.as_str()).collect();
+    assert!(said.len() == 1 && said[0].contains("the screws lid go into Box.screws, and nothing"), "{said:#?}");
     // A thread takes one screw.
     let (_, said) = half("screws strap \"M4\" 12mm into Box.screws only 2\nscrews again \"M4\" 12mm into Box.screws only 2");
     assert!(said.len() == 1 && said[0].contains("the screws again go into Box.screws, and nothing"), "{said:#?}");
     let (_, said) = half("screws strap \"M4\" 3mm into Box.screws only 2");
     assert!(said.len() == 1 && said[0].contains("within 3 mm"), "{said:#?}");
+}
+
+#[test]
+fn notes_stand_between_the_steps() {
+    let text =
+        GOOD.replace("put Box\n", "note \"Wash your hands.\"\nput Box\n").replace("screws lid", "note \"Grease the bearing.\"\nscrews lid");
+    let ((with, diags), (without, before)) = (put_together(&text), put_together(GOOD));
+    assert_eq!(diags.0.len(), before.0.len(), "{:#?}", diags.0);
+    let words = |all: &[Assembled]| -> Vec<String> { all[0].steps.iter().map(|s| s.text.clone()).collect() };
+    let (mut said, plain) = (words(&with), words(&without));
+    assert_eq!((said.remove(4).as_str(), said.remove(0).as_str()), ("Grease the bearing.", "Wash your hands."));
+    assert_eq!(said, plain);
+    assert_eq!((&with[0].bought, &with[0].made), (&without[0].bought, &without[0].made));
 }
 
 #[test]
@@ -260,6 +283,10 @@ fn what_cannot_be_read_is_said() {
         ("put Box; screws a \"M5\" 8mm tapping in Box.screws", "E021", "no such screws M5"),
         ("put Box; screws a \"M4\" 8mm sunk in Box.screws", "E021", "are called `sunk`"),
         ("put Box; screws a \"M4\" 8mm into Box.screws through Lid", "E030", "called Lid was put"),
+        ("put Box; screws a \"M4\" 8mm into Box.screws at 5", "E021", "has 4 holes, and none is number 5"),
+        ("put Box; screws a \"M4\" 8mm into Box.screws at 2 2", "E021", "named twice"),
+        ("note \"Do nothing.\"", "E022", "has no steps"),
+        ("put Box; note grease", "E021", ""),
         ("weld Box", "E020", ""),
         ("", "E022", "has no steps"),
     ] {

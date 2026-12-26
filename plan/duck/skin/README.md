@@ -48,8 +48,8 @@ The owner picked this look out of three. The forms were drawn for this duck and 
 | `cap_ankle_inner_left`, `_right` | shank | anthracite | PLA | 1.7 | its face |
 | `disc_ankle_inner_left`, `_right` | shank | orange | TPU 95A | 0.3 | its face |
 
-To buy for them: 16 M3x6 countersunk, 11 M3x8, 10 2.2x6.5 countersunk, self-tapping, 8 M2x8, self-tapping, 4 M2x4 countersunk, self-tapping, 4 M3x8 countersunk, 4 M3x10
-countersunk, 4 M2x10, self-tapping, 2 M3x12; 9 threaded inserts M3 for holes of 4.0 mm.
+To buy for them: 16 M3x6 countersunk, 11 M3x8, 10 2.2x6.5 countersunk, self-tapping, 6 M2x12, 4 M2x10 and 2 M2x14, self-tapping, 4 M2x4 countersunk, self-tapping,
+8 M3x10 countersunk, 2 M3x12; 9 threaded inserts M3 for holes of 4.0 mm.
 
 ## How they go on
 
@@ -61,14 +61,15 @@ The steps are those of [inside](../inside).
    from inside.
 2. **Feet** (step 8). Press each sole of TPU into its foot until its bead snaps behind the ledge. Then the feet onto the discs of the ankle servos, 4 + 4 M3x6 countersunk: the
    discs have 2.1 and 2.5 mm of thread, 6 mm screws reach 1.85 and 2.05 mm into them.
-3. **Shanks** (after step 9). shank_inner and shank_outer round the shank, 2 M2x8 each into the case of the ankle servo in place of the M2x6. The cable from the knee lies on the
+3. **Shanks** (after step 9). shank_inner and shank_outer round the shank, 2 screws each into the case of the ankle servo in place of the M2x6: M2x12 on
+   the side of its gears, which is the left one in both legs, M2x10 on the other. The cable from the knee lies on the
    inner sheet of the left leg and on the outer sheet of the right one.
 4. **Inner thigh shells** (before step 12). thigh_inner from inside onto each thigh, 2 M3x10 countersunk in place of the M3x6 of leg_spacer; cap_knee_inner with one screw of
    2.2x6.5. On the left leg the cable from the knee servo runs out through the open knee.
-5. **Outer thigh shells and caps** (after step 12). thigh_outer over the tongue of thigh_inner, 2 M3x8 countersunk; the hip cap covers them. Each cap with one screw of 2.2x6.5 in
+5. **Outer thigh shells and caps** (after step 12). thigh_outer over the tongue of thigh_inner, 2 M3x10 countersunk; the hip cap covers them. Each cap with one screw of 2.2x6.5 in
    its middle, then press the orange disc in until it snaps; to take it out, lift it with a blade.
 6. **head_bottom** (before step 17). Hang head_bottom round the neck, before the head comes onto the neck: afterwards the ring of the head no longer passes through it.
-7. **Neck** (after step 17). neck_front and neck_back round the neck, 2 M2x10 each into the case of the head pitch servo. Before the body: their ball below is wider than the
+7. **Neck** (after step 17). neck_front and neck_back round the neck, 2 M2x14 on the left and 2 M2x12 on the right into the case of the head pitch servo. Before the body: their ball below is wider than the
    collar.
 8. **Head** (after step 17). head_top from above onto head_roll_mount, its half seat onto the third bearing, 2 M3x8 from below through the two holes of head_bottom; the seat of the
    bearing behind carries the rest. Then head_bottom: first ahead, until its hook snaps into the window behind the bill, then up behind, 2 M3x8 from below, behind the neck.

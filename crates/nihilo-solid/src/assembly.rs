@@ -137,6 +137,9 @@ struct Body {
     plate: bool,
 }
 
+/// How uneven the seat of a head may be, an estimate.
+const UNEVEN_MM: f64 = 0.3;
+
 /// Of a screw, and how far its key looks out of the socket.
 struct Head {
     /// What its edge measures at least.
@@ -737,6 +740,7 @@ impl Site<'_> {
                     }
                     steps.push(Done { name: p.name.clone(), text });
                 }
+                Step::Note(text) => steps.push(Done { name: String::new(), text: text.clone() }),
                 Step::Screws(s) => {
                     let (n, order, text) = self.screws(i, s)?;
                     count(&mut bought, &order, n);
@@ -758,6 +762,11 @@ impl Site<'_> {
             covers: None,
             bodies: std::mem::take(&mut self.bodies),
         })
+    }
+
+    /// The step that puts what is there first.
+    fn first(&self) -> usize {
+        self.spec.steps.iter().position(|s| matches!(s, Step::Put(_))).unwrap_or(0)
     }
 
     fn of_device(&self, p: &Put) -> bool {
@@ -836,7 +845,7 @@ impl Site<'_> {
             Fast::Pressed { .. } => "press",
         };
         let mut text = format!("{verb} {many}{what}");
-        if step > 0 {
+        if step > self.first() {
             text += &format!(", from {}{}", end(p.from), if p.tilted { ", tilted on its way" } else { "" });
             if let Some(s) = &p.swung {
                 let [x, y, z] = s.over_mm;
@@ -856,7 +865,7 @@ impl Site<'_> {
     /// Warns of what falls out again.
     fn loose(&mut self) {
         let mut loose = Vec::new();
-        for (i, step) in self.spec.steps.iter().enumerate().skip(1) {
+        for (i, step) in self.spec.steps.iter().enumerate().skip(self.first() + 1) {
             let Step::Put(p) = step else { continue };
             if p.fast != Fast::Loose || self.of_device(p) {
                 continue;
@@ -1088,7 +1097,7 @@ impl Site<'_> {
         head: &Head,
         about: &dyn Fn(Diag) -> Diag,
     ) -> Option<Vec<(usize, Pose, f64)>> {
-        let far = head.wide_mm / 2.0 - 0.1;
+        let far = head.wide_mm / 2.0 - TOUCH_MM;
         let hours = |far: f64| {
             (0..12).map(move |hour| {
                 let (s, c) = ((f64::from(hour) + 0.27) / 12.0 * std::f64::consts::TAU).sin_cos_();
@@ -1107,7 +1116,9 @@ impl Site<'_> {
             }
             ends.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
             // A head may hang over an edge, but not with most of itself.
-            if ends.len() < 6 { None } else { Some(ends[ends.len() / 2]) }
+            let middle = *ends.get(ends.len() / 2).filter(|_| ends.len() >= 6)?;
+            // It sits on what is highest of an uneven seat; what is higher than that is a wall.
+            ends.into_iter().rfind(|e| e.0 < middle.0 + UNEVEN_MM)
         };
         // A place that a countersunk head finds without its cone.
         let flat = Cell::new(None);
@@ -1118,6 +1129,10 @@ impl Site<'_> {
             if self.bodies[owner].solid.is_none() && !self.bodies[owner].own
                 || s.through.as_ref().is_some_and(|name| !self.bodies[owner].is(std::slice::from_ref(name)))
             {
+                return None;
+            }
+            // What has no hole there waits for no screw.
+            if self.bodies[owner].through_all(pose.at_mm, out).iter().any(|r| r[1] > TOUCH_MM && r[0] < until - TOUCH_MM) {
                 return None;
             }
             if s.sunk {
@@ -1136,6 +1151,8 @@ impl Site<'_> {
             };
             Some((owner, pose, hours(head.wide_mm / 2.0 + 0.5).map(above).fold(f64::INFINITY, f64::min)))
         };
+        let places: Vec<&Pose> =
+            places.iter().enumerate().filter(|(i, _)| s.at.is_empty() || s.at.contains(&(i + 1))).map(|(_, p)| p).collect();
         let all: Vec<_> = owners.iter().flat_map(|o| places.iter().filter_map(|p| found(*o, p))).collect();
         if let Some(owner) = flat.get() {
             let what = format!(
