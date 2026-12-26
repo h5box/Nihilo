@@ -1,0 +1,10 @@
+- Downloaded from LCSC (`C202112`); Hirose domain is skipped per README.
+- Cover footer prints `2013.11`; page margin carries `Nov.1.2016` copyright.
+- `amps` is `0.5A` DC per contact; Note 1 on p.2 derates to 70% when all contacts carry current.
+- `packing` is `reel 2000` (p.4 Note 1 lists 2000/reel and 500/reel; p.2 maps `(1)(98)` to 500/reel, leaving `(55)` at 2000/reel).
+- Only the three list part numbers are in `source.csv`; p.4 uses `(**)` placeholders.
+- `first` is `left`: p.4 labels the bottom-left triangle `polarizing mark indicator` (opening facing down) without printing `No. 1`.
+- `body_across` is `5.6` mm including the closed actuator (`4.6` mm base without actuator); `0.8` mm rear lead protrusion is not a separate foot length so `lead_length` and `span` are `-`.
+- `body_along` is housing width `B`; overall width `C` (1 mm wider over the side metal tabs) is omitted.
+- `lands.csv` is rotated 180° from the p.11 drawing so contact tails sit at top (`y=0`) and mounting tabs sit below (`y=-3.25`), matching p.4 orientation; tab pad width `(B-C)/2` is `1.8` mm.
+- Note 5 on p.4 recommends strengthened FH12S for 30-pos and 40-pos where 2.4 mm height is acceptable.

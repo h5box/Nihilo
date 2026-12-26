@@ -1,0 +1,6 @@
+- `source.csv`: `jst.com` returned 403, so JST's SR/SZ datasheet served by LCSC (`C160390`, same series PDF as `C160392`) was used; no document number, revision, or date is printed. Table omits `(LF)(SN)` (marked on the label).
+- Note: `BM04B-SRSS-TB` and `BM06B-SRSS-TB` are shared between JST's SR (IDC, `0.7 A`) and SH (crimp, `1 A`) series; all numbers here come from the cited SR/SZ datasheet only.
+- `limits.csv`: `-25..+85` C includes temperature rise from current.
+- `values.csv`: `first` is `-` (SMT top-entry drawing p.3 and footprint p.2 do not mark circuit 1). `crimp` is `-` (IDC socket). `contact_ohms` initial `20 mohm` max (`40 mohm` after environmental tests). `ratings`: UL/CSA file numbers without separate values.
+- `case.csv`: `span` is `-` (leads project `0.7` mm from `2.9` mm body, p.3). `tab_length` is `1.5` mm (reinforcement pad on side view, p.3).
+- `lands.csv`: p.2 shows component mounting side; contact pad height = `4.2 - 2.65 = 1.55` mm; tab centers at `x = -1.3`, `A + 1.3`, `y = -2.525` mm relative to contact row `y = 0`.

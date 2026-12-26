@@ -1,0 +1,7 @@
+- `source.csv`: `jst.com` returned 403, so JST's PH datasheet served by LCSC (`C131337`) was used. Document code `TSSC017.01(PH)` is printed in the footer; no revision or date is printed. Part numbers in the table omit `(LF)(SN)` (marked on the label).
+- `limits.csv`: `2 A` holds for AWG #24; `-25..+85` C includes temperature rise from current.
+- `values.csv`:
+  - `first`: front view (p.2) looks at the slotted wall (`1.7` mm from pin row) with Circuit No.1 on the right; viewed from above with the thicker solid wall (`2.8` mm) below the row, Circuit No.1 is on the left.
+  - `contact_ohms`: initial value `10 mohm` max (`20 mohm` max after environmental testing).
+  - `ratings`: UL/CSA/TUV file numbers are listed without separate current/voltage values.
+- `lands.csv`: holes are `0.7` mm (`+0.1/-0`); copper pad diameter is not specified. `p01.png` shows the soldering side.

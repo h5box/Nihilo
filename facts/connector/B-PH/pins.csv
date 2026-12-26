@@ -1,0 +1,10 @@
+part,pad,name,kind
+B2B-PH-K-S(LF)(SN),1,P1,passive
+B2B-PH-K-S(LF)(SN),2,P2,passive
+B3B-PH-K-S(LF)(SN),1,P1,passive
+B3B-PH-K-S(LF)(SN),2,P2,passive
+B3B-PH-K-S(LF)(SN),3,P3,passive
+B4B-PH-K-S(LF)(SN),1,P1,passive
+B4B-PH-K-S(LF)(SN),2,P2,passive
+B4B-PH-K-S(LF)(SN),3,P3,passive
+B4B-PH-K-S(LF)(SN),4,P4,passive

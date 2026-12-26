@@ -1,0 +1,8 @@
+- `source.csv`: `jst.com` returned 403, so JST's XH datasheet served by LCSC (`C158012`) was used. No document number, revision, or date is printed. Table prints `B2B-XH-A`; `(LF)(SN)` is marked on the label.
+- `limits.csv`: `3 A` holds for AWG #22; `-25..+85` C includes temperature rise from current.
+- `values.csv`:
+  - `first`: the header drawings on p.3 (and PCB layout on p.1) do not mark circuit 1, so `first` is `-` (the mating housing `XHP-2` on p.2 marks circuit 1).
+  - `crimp`: `SXH-001T-P0.6N` is the first row in the Contact table (p.2; note 3 flags it as low-insertion force; standard contact `SXH-001T-P0.6` is row 2).
+  - `contact_ohms`: initial value `10 mohm` max (`20 mohm` max after environmental tests).
+  - `ratings`: UL/CSA/TUV file numbers are listed without separate current/voltage values.
+- `lands.csv`: p.1 specifies `Ø1 ±0.05` mm for 2 circuits (`3 circuits or more`: `Ø0.9 +0.1/-0`); copper pad size is not given.
