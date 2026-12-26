@@ -16,11 +16,11 @@ part Cj431 {
     pin 3 ANODE analog required
     stimulus volts 2.5V 2.475V..2.525V "at REF"
     model {
+        npn pass CATHODE BASE FOOT is 1e-14A bf 200
         // At 10 mA the error amplifier has to give 0.8 V, of which it needs 12 mV at its input.
         supply reference IDEAL ANODE volts volts ohms 1ohm
         supply shift IDEAL NEEDED volts 12mV ohms 1ohm
         sense error REF NEEDED BASE ANODE CATHODE ANODE gain 67 gbw 1MHz ohms 100ohm low 0V high 1V
-        npn pass CATHODE BASE FOOT is 1e-14A bf 200
         resistor foot FOOT ANODE ohms 10ohm
         nmos knee CATHODE REF ANODE vto 2V kp 0.0036 body_is 1e-14
         load bias REF ANODE amps 1.5uA volts_min 1V

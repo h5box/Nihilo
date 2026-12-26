@@ -23,11 +23,11 @@ part Lp590733 {
     need decoupling IN 1uF within 4mm
     need decoupling OUT 1uF within 4mm
     model {
-        // What it takes with EN low; with EN high the regulator takes the rest.
-        load self IN GND amps 0.2uA volts_min 1V
         ldo reg IN OUT GND EN volts 3.3V dropout_ohms 1ohm limit 500mA iq 11.8uA en_volts 0.8V out_ohms 33mohm line 0.00066 soft_start 80us; diode back OUT IN is 1e-12A rs 0.7ohm
         resistor en_pull EN GND ohms 1M
         switch discharge OUT GND ron 230ohm roff 1Gohm
+        // What it takes with EN low; with EN high the regulator takes the rest.
+        load self IN GND amps 0.2uA volts_min 1V
     }
     behavior "power/tlv755/discharge.c" { symbol ldo_discharge }
     rating { amps 250mA; watts 0.51W; theta-ja 193.4C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }

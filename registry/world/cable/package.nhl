@@ -1,0 +1,26 @@
+package "1.0.0"
+brief "Two wires of some length between the device and what hangs on them, with a short at the far end"
+
+// The wires of a harness are ideal otherwise: a motor on two metres of cable is as near as one on the board, and a short at the
+// plug is the only one there is. With a cable the current of a short does not end when a fuse or an electronic breaker opens: it goes
+// on and pulls the output of the breaker below ground, `TwoWires(2m)`.
+//
+// Two wires side by side have 0.4 uH/m x (ln(distance / radius) + 1/4): 0.65 uH a metre where they touch, 0.92 uH at 2.5 mm from middle to
+// middle for AWG 22, 1.25 uH at 1 cm. 1 uH is taken, an estimate. The resistance is that of copper at 20 C, 17.2 nohm m, there and back; `gauge` is
+// that of ASTM B258: 0.127 mm x 92^((36 - gauge) / 39).
+// Left out: the capacitance of the wires, about 50 pF a metre, and how the resistance grows with frequency and with warmth.
+part TwoWires {
+    class harness
+    brief "Two wires; the far end is open until something is put there"
+    param metres length 1m "from the device to the far end"
+    param gauge number 22 "AWG of each wire"
+    pin 1 P passive
+    pin 2 FAR passive
+    pin 3 N passive
+    stimulus shorted 0 0..1 passing "bare copper on bare copper at the far end, 5 mohm"
+    model {
+        inductor wire P FAR henries 1uH dcr 106mohm
+        switch touch FAR N ron 5mohm roff 100Mohm closed shorted
+    }
+    behavior "cable.c" { symbol cable }
+}

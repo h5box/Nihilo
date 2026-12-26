@@ -74,7 +74,7 @@ sha256 = "5c45263b120a70e6947ef4799f917643d5a04e01f1cce9793c53f8d78811451f"
 
 [packages."power/me6211"]
 version = "1.0.0"
-sha256 = "6abfac3f289f69ff1059573ea64628b75c26cc3bbe13080e4aa55abd8584d334"
+sha256 = "7d4296261c2869ff392fd91fcd16cef18f4c237dc518a57a866a684756eebad3"
 
 [packages."power/tps26600"]
 version = "1.0.0"
