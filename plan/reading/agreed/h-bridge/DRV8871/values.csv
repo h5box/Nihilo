@@ -16,18 +16,18 @@ all,supply_current,-,3mA,10mA,-,5
 all,sleep_current,-,-,10uA,-,5
 all,diode_voltage,-,0.8V,1V,if=1A,5
 all,fault_low,-,-,-,-,-
-all,input_high,?,-,-,pin=IN1 vcc=-,5
-all,input_high,?,-,-,pin=IN2 vcc=-,5
-all,input_low,-,-,?,pin=IN1 vcc=-,5
-all,input_low,-,-,?,pin=IN2 vcc=-,5
+all,input_high,1.5V,-,-,pin=IN1 vcc=-,5
+all,input_high,1.5V,-,-,pin=IN2 vcc=-,5
+all,input_low,-,-,0.5V,pin=IN1 vcc=-,5
+all,input_low,-,-,0.5V,pin=IN2 vcc=-,5
 all,input_rise,-,-,-,-,-
 all,input_fall,-,-,-,-,-
 all,input_ohms,-,100kohm,-,pin=IN1,5
 all,input_ohms,-,100kohm,-,pin=IN2,5
 all,input_pull,-,down,-,pin=IN1,5
 all,input_pull,-,down,-,pin=IN2,5
-all,input_current,-,?,100uA,pin=IN1,5
-all,input_current,-,?,100uA,pin=IN2,5
+all,input_current,-,-,100uA,pin=IN1,5
+all,input_current,-,-,100uA,pin=IN2,5
 all,lockout_rise,-,6.3V,6.5V,-,5
 all,lockout_fall,-,6.1V,6.4V,-,5
 all,lockout_hysteresis,100mV,180mV,-,-,5
@@ -39,7 +39,7 @@ all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,40C,-,-,5
 all,counts_from,-,VM,-,pin=OUT1,3
 all,counts_from,-,VM,-,pin=OUT2,3
-all,input_high,?,-,-,pin=IN1 vcc=6.5V..45V,5
-all,input_high,?,-,-,pin=IN2 vcc=6.5V..45V,5
-all,input_low,-,-,?,pin=IN1 vcc=6.5V..45V,5
-all,input_low,-,-,?,pin=IN2 vcc=6.5V..45V,5
+all,input_high,-,-,-,pin=IN1 vcc=6.5V..45V,5
+all,input_high,-,-,-,pin=IN2 vcc=6.5V..45V,5
+all,input_low,-,-,-,pin=IN1 vcc=6.5V..45V,5
+all,input_low,-,-,-,pin=IN2 vcc=6.5V..45V,5

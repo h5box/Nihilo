@@ -3,13 +3,12 @@ all,absolute,VDD,-0.3V,20V,5
 all,absolute,OUT,-0.3V,-,5
 all,over-supply,OUT,-,0.3V,5
 all,absolute,IN+,-0.3V,20V,5
-all,absolute,INN,?,?,5
 all,operating,VDD,4.5V,18V,5
-all,operating,IN+,?,?,5
-all,operating,INN,?,?,5
+all,operating,IN+,0V,18V,5
+all,operating,INN,0V,18V,5
 all,watts,,-,-,-
 all,theta-ja,,-,217.6C/W,5
 all,junction,,-40C,140C,5
 all,ambient,,-40C,140C,27
 all,esd-hbm,,-,4000V,5
-all,absolute,IN-,?,?,5
+all,absolute,IN-,-0.3V,20V,5

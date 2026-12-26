@@ -9,5 +9,4 @@ all,7,ILIM/VSET,analog
 all,8,ISET,analog
 all,9,STAT1,open-drain
 all,10,IN,power-in
-all,11,?,?
-all,EP,EP,?
+all,EP,EP,ground

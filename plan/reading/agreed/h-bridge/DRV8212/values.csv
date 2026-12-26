@@ -2,7 +2,7 @@ part,item,least,typical,most,condition,page
 all,bridges,-,1x,-,-,1
 all,high_ohms,-,140mohm,-,-,6
 all,low_ohms,-,140mohm,-,-,6
-all,both_ohms,-,?,-,-,3
+all,both_ohms,-,280mohm,-,-,3
 all,limit_constant,-,-,-,-,-
 all,sense_gain,-,-,-,-,-
 all,trip_current,4A,-,-,-,7
@@ -16,21 +16,21 @@ all,supply_current,-,6mA,11mA,-,6
 all,sleep_current,-,1nA,82nA,-,6
 all,diode_voltage,-,1V,-,if=1.5A,6
 all,fault_low,-,-,-,-,-
-all,input_high,?,-,-,pin=IN1/PH vcc=1.65V..11V,6
-all,input_high,?,-,-,pin=IN2/EN vcc=1.65V..11V,6
-all,input_high,?,-,-,pin=MODE vcc=1.65V..11V,6
-all,input_low,-,-,?,pin=IN1/PH vcc=1.65V..11V,6
-all,input_low,-,-,?,pin=IN2/EN vcc=1.65V..11V,6
-all,input_low,-,-,?,pin=MODE vcc=1.65V..11V,6
+all,input_high,-,-,-,pin=IN1/PH vcc=1.65V..11V,6
+all,input_high,-,-,-,pin=IN2/EN vcc=1.65V..11V,6
+all,input_high,-,-,-,pin=MODE vcc=1.65V..11V,6
+all,input_low,-,-,-,pin=IN1/PH vcc=1.65V..11V,6
+all,input_low,-,-,-,pin=IN2/EN vcc=1.65V..11V,6
+all,input_low,-,-,-,pin=MODE vcc=1.65V..11V,6
 all,input_rise,-,-,-,-,-
 all,input_fall,-,-,-,-,-
 all,input_ohms,-,100kohm,-,pin=IN1/PH,6
 all,input_ohms,-,100kohm,-,pin=IN2/EN,6
-all,input_ohms,-,?,-,pin=MODE,6
+all,input_ohms,-,130kohm,-,pin=MODE,6
 all,input_pull,-,down,-,pin=IN1/PH,6
 all,input_pull,-,down,-,pin=IN2/EN,6
-all,input_current,-,?,50uA,pin=IN1/PH,6
-all,input_current,-,?,50uA,pin=IN2/EN,6
+all,input_current,-,-,50uA,pin=IN1/PH,6
+all,input_current,-,-,50uA,pin=IN2/EN,6
 all,lockout_rise,-,-,1.65V,-,7
 all,lockout_fall,1.30V,-,-,-,7
 all,lockout_hysteresis,-,80mV,-,-,7
@@ -41,9 +41,9 @@ all,shutdown_temperature,153C,-,193C,-,7
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,22C,-,-,7
 all,counts_from,-,VCC,-,pin=MODE,5
-all,input_high,?,-,-,pin=IN1/PH vcc=-,6
-all,input_high,?,-,-,pin=IN2/EN vcc=-,6
-all,input_high,?,-,-,pin=MODE vcc=-,6
-all,input_low,-,-,?,pin=IN1/PH vcc=-,6
-all,input_low,-,-,?,pin=IN2/EN vcc=-,6
-all,input_low,-,-,?,pin=MODE vcc=-,6
+all,input_high,1.45V,-,-,pin=IN1/PH vcc=-,6
+all,input_high,1.45V,-,-,pin=IN2/EN vcc=-,6
+all,input_high,0.75xVCC,-,-,pin=MODE vcc=-,6
+all,input_low,-,-,0.4V,pin=IN1/PH vcc=-,6
+all,input_low,-,-,0.4V,pin=IN2/EN vcc=-,6
+all,input_low,-,-,0.22xVCC,pin=MODE vcc=-,6

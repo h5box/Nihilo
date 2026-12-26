@@ -2,5 +2,5 @@ part,pad,name,kind
 all,1,VDD,power-in
 all,2,GND,ground
 all,3,IN+,input
-all,4,?,input
+all,4,IN-,input
 all,5,OUT,passive
