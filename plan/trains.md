@@ -19,7 +19,8 @@ fifteen of them. So it tests merges, and every branch is tested where it is writ
    number for a diagnostic, the later one moves. Reads what else stands out: `unsafe`, `todo`, a path of somebody's machine, a new crate, a file with
    somebody else's licence.
 2. Compares every branch with `guest/*`, file by file. Nothing of theirs is merged, no changed copy either.
-3. Runs `lost.py`, `reverted.py` and `links.py` on the merged tree and the lines below, and repairs before the push:
+3. Runs `lost.py`, `reverted.py`, `links.py` and `pins.py` on the merged tree and the lines below, and repairs before the push. A lock file keeps the pins of the
+   controller: take its owner's, never write one from nothing.
 
        cargo fmt --check
        git ls-files '*.c' '*.h' | grep -v font8x8.h | xargs clang-format-18 --dry-run -Werror

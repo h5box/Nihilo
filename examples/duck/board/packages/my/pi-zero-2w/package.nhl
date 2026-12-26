@@ -141,5 +141,9 @@ part PiSenses {
     stimulus compare 0 0..1 "1: it compares roll and pitch with these two"
     stimulus roll 0 -180..180 "how the duck lies in truth, degrees, positive when its left side rises"
     stimulus pitch 0 -90..90 "degrees, positive when its nose sinks"
+    stimulus turns 0 0..1 "1: it compares how fast the duck turns with these three, give or take half a degree a second"
+    stimulus turn_x 0 -2k..2k "how fast it turns in truth about the axis that looks ahead, in degrees a second"
+    stimulus turn_y 0 -2k..2k "about the axis that looks to its left"
+    stimulus turn_z 0 -2k..2k "about the upright, positive to its left"
     behavior "pi_senses.c" { symbol pi_senses; supply 5V on 4.5V off 4.3V }
 }
