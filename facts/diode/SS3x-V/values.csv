@@ -1,0 +1,24 @@
+part,item,least,typical,most,unit,condition,page
+all,diodes,-,1,-,x,-,1
+all,arrangement,-,single,-,-,-,1
+all,amps_temperature,-,120,-,C,where=lead,2
+all,surge_time,-,8.3,-,ms,-,1
+SS32,forward,-,-,0.5,V,if=3.0A,2
+SS36,forward,-,-,0.75,V,if=3.0A,2
+SS32,forward_curve,-,0.25,-,V,if=30mA,3
+SS32,forward_curve,-,0.32,-,V,if=300mA,3
+SS32,forward_curve,-,0.42,-,V,if=3A,3
+SS36,forward_curve,-,0.33,-,V,if=30mA,3
+SS36,forward_curve,-,0.40,-,V,if=300mA,3
+SS36,forward_curve,-,0.54,-,V,if=3A,3
+SS32,reverse,-,-,0.5,mA,vr=20V tj=25C,2
+SS32,reverse,-,-,20,mA,vr=20V tj=100C,2
+SS36,reverse,-,-,0.5,mA,vr=60V tj=25C,2
+SS36,reverse,-,-,10,mA,vr=60V tj=100C,2
+SS32,reverse_curve,-,7.4,-,uA,tj=25C vr=4V,3
+SS32,reverse_curve,-,7.4,-,mA,tj=125C vr=4V,3
+SS36,reverse_curve,-,1.3,-,uA,tj=25C vr=12V,3
+SS36,reverse_curve,-,2.0,-,mA,tj=125C vr=12V,3
+all,capacitance,-,-,-,-,vr=-,-
+all,recovery,-,-,-,-,-,-
+all,theta_jl,-,17,-,C/W,-,2

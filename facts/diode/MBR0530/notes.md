@@ -1,0 +1,8 @@
+- Page 2 IFSM = 5.5 A specifies halfwave, single phase, 60 Hz (8.3 ms surge_time).
+- Page 2 ESD HBM is printed "> 8000 V" (Human Body Model = 3B); entered as 8000V.
+- Page 2 RthetaJA = 206 C/W assumes 1 in^2 pad (1 x 0.5 in per lead) on FR4 board.
+- Page 2 reverse leakage table lists TC = 25 C (entered as tj=25C in values.csv).
+- Page 2 Figure 1 curves start at IF = 0.05 A (50 mA), so forward_curve at 5 mA (1/100 of 0.5 A) is omitted.
+- Page 2 Figure 2 has 75 C and 125 C curves (equidistant from 100 C): 125 C (~1100 uA at 6 V) is entered; 75 C reads ~47 uA at 6 V.
+- Page 3 Figure 3 prints "TYPICAL CAPACITANCE AT 0 V = 170 pF" directly on the plot.
+- NRVB0530T3G is marked discontinued on page 1.

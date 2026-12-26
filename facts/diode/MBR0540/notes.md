@@ -1,0 +1,8 @@
+- Page 1 lists ESD HBM class "3B" with no voltage figure, so esd-hbm is left -.
+- Page 1 prints "7\" Real" / "13\" Real" (typo for Reel).
+- Page 2 IO = 0.5 A is rated at TC = 115 C (amps_temperature where=case); IFSM = 5.5 A is 60 Hz halfwave (8.3 ms).
+- Page 2 Rtjl = 118 C/W assumes minimum recommended FR4 pad; Rtja = 206 C/W assumes 1 in^2 pad (1 x 0.5 in per lead) on FR4.
+- Page 2 Figure 1 starts at IF = 0.1 A, so forward_curve at 5 mA (1/100) and 50 mA (1/10) are omitted.
+- Page 2 Figure 1 labels the right-hand curve "25 C" at the top right, likely a mislabel (it is TJ = -40 C near the bottom).
+- Page 3 Figure 7 plots capacitance (starts near 95 pF at 0.5 V) with no printed table value, so capacitance is left -.
+- Page 4 Figure 10 (junction to ambient) contains the label "Rtjl(t) = Rtjl*r(t)" copied from Figure 9.

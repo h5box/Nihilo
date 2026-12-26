@@ -1,0 +1,8 @@
+- Two list numbers covered: SS12 (20 V VRRM, 0.50 V VF, solid curves) and SS16 (60 V VRRM, 0.75 V VF, dashed curves); differs left - in source.csv because voltage rating is a limit, not a value item.
+- Page 1 Maximum Ratings table puts unit "V" on the "Device marking code" row (minor typo).
+- Page 2 Ordering Information lists example SS16 orderable suffixes (E3/61T = reel 1800, E3/5AT = reel 7500); base numbers SS12/SS16 do not specify packing.
+- Page 2 typical RthetaJA = 88 C/W and RthetaJL = 28 C/W assume 0.2" x 0.2" (5.0 x 5.0 mm) copper pad areas.
+- Page 3 Fig. 1 shows IF(AV) = 1.0 A up to TL = 130 C.
+- Page 3 Fig. 4 has TJ = 75 C and 125 C (equidistant from 100 C): 125 C is entered (SS12 ~1.9 mA, SS16 ~0.52 mA at 20% VRRM); 75 C reads SS12 ~0.11 mA, SS16 ~0.025 mA.
+- Page 3 Fig. 5 plots capacitance with no printed table value, so capacitance is left -.
+- Page 4 SMA (DO-214AC) mounting pad layout uses millimetres in parentheses; 0.074 (1.88) MAX is the gap between pads (land_inner).

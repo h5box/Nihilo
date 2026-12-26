@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"Surface Mount Schottky Power Rectifier MBR0530, NRVB0530",,,,,1
+document,MBR0530T1/D,,,,,1
+revision,9,,,,,1
+date,"October, 2024",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/mbr0530t1-d.pdf,,,,,-
+sha256,972e5a34e1815bc41e4718c424e5cbfdfdc51fd400d13760c2b31110e028c284,,,,,-
+pages,5,,,,,-
+number,MBR0530T1G,SOD-123,-,reel 3000,-,1
+number,NRVB0530T1G,SOD-123,-,reel 3000,-,1
+number,MBR0530T3G,SOD-123,-,reel 10000,-,1
+number,NRVB0530T3G,SOD-123,-,reel 10000,-,1

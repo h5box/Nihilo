@@ -1,0 +1,7 @@
+- Two list numbers covered: SS32 (20 V VRRM, 0.5 V VF, solid curves) and SS36 (60 V VRRM, 0.75 V VF, dashed curves); differs left - in source.csv because voltage rating is a limit.
+- Page 2 Ordering Information lists example SS36 orderable suffixes (E3/57T = reel 850, E3/9AT = reel 3500); base numbers SS32/SS36 do not specify packing.
+- Page 2 typical RthetaJA = 55 C/W and RthetaJL = 17 C/W assume 0.55" x 0.55" (14 x 14 mm) copper pad areas.
+- Page 2 Fig. 1 shows IF(AV) = 3.0 A up to TL = 120 C.
+- Page 3 Fig. 4 has TJ = 75 C and 125 C (equidistant from 100 C): 125 C is entered (SS32 ~7.4 mA, SS36 ~2.0 mA at 20% VRRM); 75 C reads SS32 ~0.37 mA, SS36 ~0.080 mA.
+- Page 3 Fig. 5 plots capacitance with no printed table value, so capacitance is left -.
+- Page 3 SMC (DO-214AB) mounting pad layout uses millimetres in parentheses; 0.185 (4.69) MAX is the gap between pads (land_inner).

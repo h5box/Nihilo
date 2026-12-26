@@ -1,0 +1,7 @@
+- Ultrafast silicon rectifier (reverse_curve is - since not Schottky).
+- Page 1 table prints I(AV) = 1.0 A at TL = 125 C (entered where=lead), while page 2 Fig. 1 x-axis reads "Case Temperature (C)".
+- Page 1 prints IR at TA = 25 C (5 uA) and TA = 125 C (100 uA) at VR = 1000 V; entered as tj in values.csv.
+- Page 1 prints RthetaJA = 55.0 C/W and RthetaJC = 11.0 C/W (entered in theta_jl) on 2.0" x 2.0" (5.0 x 5.0 cm) copper pad areas.
+- Page 1 recovery time trr = 75 ns max is measured at IF = 0.5 A, IR = 1.0 A, Irr = 0.25 A.
+- Page 3 reel packing lists both 5,000 and 7,500 pcs per 13" reel for SMA without specifying which applies, so packing is left -.
+- Downloaded genuine MDD Rev:2025A6 PDF via LCSC (C412437); microdiode.com had no direct English PDF indexed.
