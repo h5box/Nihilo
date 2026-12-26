@@ -183,9 +183,6 @@ do no harm, 27 no instrument shows, and 15 pass.
   of the motor, the heat of a start taken for lasting heat, and contacts that got hot like the copper of a coil. The fourth was one of the board: HELD, COIL and AWAY_W reached
   their chips with 1.9 to 2.3 V where 2.31 V are asked for; it is repaired too. The run on the present state refuses it for one reason that is left, the
   heat of its relays: `falls` plays 0.7 s of an arm that comes down against them, and `fab` takes that for heat that goes on. A supply that
-  sends up to 76 A through the contacts of its relays, which are made for 25 A. `fab` refuses it since it has relays (26 December). Two
-  reasons were mistakes of the program and are repaired: contacts that opened without an arc, and the heat of a start that was taken for lasting heat.
-  One is left that is known: HELD, COIL and AWAY_W reach their chips with 1.9 to 2.3 V where 2.31 V are asked for, which is a fault of the board. A supply that
   ripples at 10 kHz for good, by 2.4 V, would overload its capacitors, and the program does not say so. With 10 A in a room of 40 °C its driver ends at 79 °C. Its test of finished boards lets
   good ones pass and finds 56 % of 888 mistakes in the assembly. It never moves the motor and never opens the stop, for nobody at the jig can set the
   slide switch or push in a live plug: a board that lacks a part of the stop passes. Try the motor, the bus and the stop of every board by hand. At
