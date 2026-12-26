@@ -325,7 +325,7 @@ just before the stop of a joint that is turned; what makes no difference to the 
 | parts | the brake is there | half of it | none |
 |---|---|---|---|
 | the two relays and their coils, both diodes there, the gates that remember a stop, the inverter of its line | 48 circuits | 9: a contact that is broken or stays open, a coil that breaks and burns the resistor beside it, `COIL_MIDDLE` to ground | `COIL_END` to ground |
-| the two transistors, their gates, what drives them, the transistor of the stop | 35 circuits | none | none |
+| the two transistors, their gates, the transistor of the stop, all gates and inverters between its line and these, among them those of the first row again | 62 circuits | none | none |
 
 
 *A contact at rest that has become bad* shows in how the joint sinks. Each time it is let go the joint measures its speed three times
