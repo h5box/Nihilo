@@ -1,0 +1,10 @@
+- `TJA1057GT/3` has a `VIO` pin (pin 5, `2.91..5.5 V`); `TJA1057GT` and `TJA1057T` have pin 5 `n.c.` with internal `VIO=VCC`. `TJA1057BT` (with `VIO`) and `TJA1057CT` (no `VIO`) share SO8 (`SOT96-1`) with shorter `loop_delay` (`195 ns` max); HVSON8 variants omitted.
+- `TJA1057T` is rated up to `1 Mbit/s` (no CAN FD); `TJA1057GT/3` and `TJA1057GT` support up to `5 Mbit/s`. Table 2 (p3) gives no ambient temp range or packing qty; only `Tvj = -40..150 C` is given.
+- Table 5 (p8) `Vx` on TXD/RXD/S is `-0.3 V` to `VIO + 0.3 V` (or `VCC + 0.3 V` on non-`VIO` variants), never exceeding `7 V`; transient `Vtrt` on CANH/CANL: pulse 1 `-100 V`, 2a `75 V`, 3a `-150 V`, 3b `100 V`.
+- Table 5 (p8) ESD: IEC 61000-4-2 `±8 kV` bus; SAE J2962-2:2019 (TJA1057B/C) powered air `±15 kV` / contact `±8 kV`; HBM `±4 kV` any pin (`±8 kV` bus, lowest `4 kV` used); MM `±200 V`, CDM `±500 V` (`±750 V` corner).
+- No recommended operating conditions table or `Ptot`; `VCC`/`VIO` come from Table 7 (p9). Table 6 (p9) `Rth(j-a)` is `94 K/W` typical on a JEDEC 2S2P board (`Rth(j-c)` `16 K/W` is HVSON8 only; `Ψj-top` `13 K/W` for SO8).
+- Both `TXD` and `S` have internal pull-ups to `VIO`/`VCC` (Sec. 7.2.2, p6), unlike TJA1051 where `S` pulls down. `IIL` magnitudes are `15 uA` (`S`) and `260 uA` (`TXD`).
+- `VO(rec)` typ is formula `0.5 VCC` (left `-`); `bus_short` CANH is `-100/-70/- mA` (recorded `-,70,100 mA`); `IL` is `-5..+5 uA`; `loop_delay` uses `VCC = 4.5..5.5 V` (`50..230 ns`; `50..210 ns` at `4.75..5.25 V`).
+- `Vuvd(VIO)` on `TJA1057GT/3` is `2.1..2.8 V` (Table 7, p9). `VIH`/`VIL` reference `VIO` (`2.91..5.5 V`) on `GT/3` and `VCC` (`4.5..5.5 V`) on `GT`/`T`.
+- Misprint on p11 Table 7 `Vhys(RX)dif` conditions: prints `-12 V v VCANH <= +12 V` (`v` instead of `<=`).
+- Figure 8 (`SOT96-1`, p16) has no land pattern (`land_*` left `-`); `D` and `E` exclude mold/metal protrusions (0.15 mm and 0.25 mm max per side).

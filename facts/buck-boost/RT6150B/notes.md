@@ -1,0 +1,8 @@
+- Richtek datasheet DS6150A/B-06 (July 2018, 13 pp.); RT6150AGQW uses WDFN-10L 3x3 (p.12) and is omitted from source.csv; RT6150BGQW and RT6150B-33GQW use WDFN-10L 2.5x2.5 (p.13).
+- Packing quantity is not given in DS6150A/B-06. LX1 and LX2 abs max is -0.3..6 V DC (-2..7.5 V for <10 ns, p.4).
+- Recommended operating conditions (p.4) list VIN 1.8..5.5 V, TJ -40..125 C, TA -40..85 C; VINA is not listed separately.
+- Electrical characteristics (p.4) are at VIN = VOUT = 3.6 V, TA = 25 C; note N-MOSFET switch leakage max 5 uA and P-MOSFET max 10 uA; FB input current typ 1 / max 50 nA.
+- Block diagram (p.3) shows P-MOSFETs from VIN to LX1 and from LX2 to VOUT, and N-MOSFETs from LX1/LX2 to GND; p.4 lists both RDS(ON)_N and RDS(ON)_P as 0.15 ohm typ.
+- Typical application circuit (p.6) uses L = 2.2 uH, CIN = 10 uF, COUT = 20 uF; p.10 gives inductor range 1.5..4.7 uH, input cap min 10 uF, and output cap min 10 uF.
+- Note 2 (p.4) specifies thetaJC (18.6 C/W for WDFN-10 2.5x2.5) is measured at the exposed pad (recorded as theta_jc_bottom).
+- No separate PCB land pattern drawing is included in DS6150A/B-06; all land_* fields are -.

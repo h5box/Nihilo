@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Richtek,,,,,1
+title,Current Mode Buck-Boost Converter,,,,,1
+document,DS6150A/B-06,,,,,1
+revision,06,,,,,1
+date,July 2018,,,,,1
+address,https://www.richtek.com/content/dam/richtek/data/en/resources/product-specifications/rt61/rt6150a-rt6150b/product-data-sheets/pdf/DS6150AB-06.pdf,,,,,-
+sha256,6a211238810773979ca1ccc577f9184f07c48ceb77bdf3707c4d469253f4045e,,,,,-
+pages,13,,,,,-
+number,RT6150BGQW,WDFN-10L-2.5x2.5,-40C..85C,-,-,2
+number,RT6150B-33GQW,WDFN-10L-2.5x2.5,-40C..85C,-,output_voltage=3.3V,2

@@ -1,0 +1,67 @@
+part,item,least,typical,most,unit,condition,page
+TJA1057GT/3,data_rate,-,-,5,Mbit/s,-,1
+TJA1057GT,data_rate,-,-,5,Mbit/s,-,1
+TJA1057T,data_rate,-,-,1,Mbit/s,-,1
+all,modes,-,silent,-,-,-,6
+all,dominant_h,2.75,3.5,4.5,V,-,10
+all,dominant_l,0.5,1.5,2.25,V,-,10
+all,dominant_difference,1.5,-,3,V,; RL=50..65ohm,10
+all,recessive,2,-,3,V,; typ=0.5VCC,10
+all,recessive_difference,-50,-,50,mV,-,10
+all,receiver_threshold,0.5,-,0.9,V,-,10
+all,receiver_hysteresis,50,-,300,mV,-,11
+all,common_range,-12,-,12,V,-,10
+all,bus_ohms,9,15,28,kohm,-,11
+all,bus_leakage,-,-,5,uA,; printed -5..+5uA,11
+all,bus_short,-,70,100,mA,; CANH printed -100/-70/- mA,11
+all,delay_dominant,-,65,105,ns,-,12
+all,delay_recessive,-,90,105,ns,-,12
+all,delay_receive_dominant,-,60,115,ns,-,12
+all,delay_receive_recessive,-,65,135,ns,-,12
+all,loop_delay,50,-,230,ns,; VCC=4.5..5.5V (210ns max at 4.75..5.25V),12
+all,dominant_timeout,0.8,3,6.5,ms,-,12
+all,bus_capacitance,-,-,20,pF,-,11
+all,current_dominant,20,45,70,mA,-,9
+all,current_recessive,2,5,10,mA,-,9
+all,current_standby,0.1,-,1.2,mA,; Silent mode,9
+TJA1057GT/3,io_current,-,110,320,uA,-,9
+TJA1057GT,io_current,-,-,-,-,-,-
+TJA1057T,io_current,-,-,-,-,-,-
+all,lockout,3.5,4,4.3,V,; VCC; Vuvd(VIO)=2.1..2.8V on GT/3,9
+TJA1057GT/3,input_high,2,-,-,V,pin=S vcc=2.91V..5.5V; VIO,10
+TJA1057GT/3,input_high,2,-,-,V,pin=TXD vcc=2.91V..5.5V; VIO,10
+TJA1057GT,input_high,2,-,-,V,pin=S vcc=4.5V..5.5V; VCC,10
+TJA1057GT,input_high,2,-,-,V,pin=TXD vcc=4.5V..5.5V; VCC,10
+TJA1057T,input_high,2,-,-,V,pin=S vcc=4.5V..5.5V; VCC,10
+TJA1057T,input_high,2,-,-,V,pin=TXD vcc=4.5V..5.5V; VCC,10
+TJA1057GT/3,input_low,-,-,0.8,V,pin=S vcc=2.91V..5.5V; VIO,10
+TJA1057GT/3,input_low,-,-,0.8,V,pin=TXD vcc=2.91V..5.5V; VIO,10
+TJA1057GT,input_low,-,-,0.8,V,pin=S vcc=4.5V..5.5V; VCC,10
+TJA1057GT,input_low,-,-,0.8,V,pin=TXD vcc=4.5V..5.5V; VCC,10
+TJA1057T,input_low,-,-,0.8,V,pin=S vcc=4.5V..5.5V; VCC,10
+TJA1057T,input_low,-,-,0.8,V,pin=TXD vcc=4.5V..5.5V; VCC,10
+all,input_rise,-,-,-,-,pin=- vcc=-,-
+all,input_fall,-,-,-,-,pin=- vcc=-,-
+all,input_ohms,-,-,-,-,pin=-,-
+all,input_pull,-,up,-,-,pin=S,6
+all,input_pull,-,up,-,-,pin=TXD,6
+all,input_current,-,-,15,uA,pin=S; IIL -15uA,10
+all,input_current,-,-,260,uA,pin=TXD; IIL -260uA,10
+all,theta_jb,-,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,8
+all,shutdown_temperature,-,185,-,C,-,11
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+TJA1057GT/3,counts_from,-,VIO,-,-,pin=TXD,8
+TJA1057GT/3,counts_from,-,VIO,-,-,pin=RXD,8
+TJA1057GT/3,counts_from,-,VIO,-,-,pin=S,8
+TJA1057GT/3,counts_from,-,CANL,-,-,pin=CANH,8
+TJA1057GT,counts_from,-,VCC,-,-,pin=TXD,8
+TJA1057GT,counts_from,-,VCC,-,-,pin=RXD,8
+TJA1057GT,counts_from,-,VCC,-,-,pin=S,8
+TJA1057GT,counts_from,-,CANL,-,-,pin=CANH,8
+TJA1057T,counts_from,-,VCC,-,-,pin=TXD,8
+TJA1057T,counts_from,-,VCC,-,-,pin=RXD,8
+TJA1057T,counts_from,-,VCC,-,-,pin=S,8
+TJA1057T,counts_from,-,CANL,-,-,pin=CANH,8

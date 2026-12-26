@@ -1,0 +1,38 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,-,-,-,-,-
+feedback_voltage,0.495,0.5,0.505,V,; VPS=VIN,4
+output_range,2.5,-,5.5,V,-,1
+frequency,0.8,1,1.2,MHz,rt=-,4
+in_high_ohms,-,0.15,-,ohm,; P-MOSFET RDS(ON)_P,4
+in_low_ohms,-,0.15,-,ohm,; N-MOSFET RDS(ON)_N,4
+out_low_ohms,-,0.15,-,ohm,; N-MOSFET RDS(ON)_N,4
+out_high_ohms,-,0.15,-,ohm,; P-MOSFET RDS(ON)_P,4
+switch_limit,1.6,-,-,A,vin=3.6V,4
+boost_current,-,-,-,-,vin=-,-
+softstart_time,-,0.65,1,ms,; IOUT=0mA,4
+quiescent_current,-,60,-,uA,; IOUT=0mA PS=0V PSM,4
+output_current_own,-,-,-,-,-,-
+shutdown_current,-,0.1,1,uA,; EN=0V not including switch leakage,4
+disconnects,-,yes,-,-,-,1
+light_load,-,pin,-,-,-,2
+inductor,1.5,2.2,4.7,uH,-,10
+input_capacitor,10,-,-,uF,-,10
+output_capacitor,10,20,-,uF,-,10
+enable_high,1.2,-,-,V,-,5
+enable_low,-,-,0.4,V,-,5
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,9
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,0.01,1,uA,; VEN=VPS=VIN,5
+lockout_rise,-,1.65,1.8,V,-,4
+lockout_fall,1.4,1.55,-,V,-,4
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,18.6,-,C/W,-,4
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,140,-,C,-,5
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-
