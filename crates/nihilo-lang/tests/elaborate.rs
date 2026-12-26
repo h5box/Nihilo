@@ -1109,7 +1109,7 @@ fn a_hot_board_gets_parts_that_bear_it() {
         let files = files.into_iter().map(|(name, text)| (name.to_string(), text.as_bytes().to_vec().into())).collect();
         project.registry.insert(Package { path: "hot/pot".into(), files });
         let source = format!("use hot/pot\n{}", device(&format!("{MCU}V3 -- c: Pot(1uF) -- GND\n{limits}")));
-        project.overlay.insert("hw/main.nhl".into(), source.into());
+        project.overlay.insert("hw/main.nhl".into(), source);
         let c = compile(&project);
         let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
         d.parts[d.part_by_path("c").unwrap()].source.mpn.clone()
