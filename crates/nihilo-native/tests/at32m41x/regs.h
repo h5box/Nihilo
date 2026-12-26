@@ -23,6 +23,7 @@ void set(uint32_t addr, uint32_t value);
 #define CRM_APB2LPEN (CRM + 0x64)
 #define CRM_BPDC (CRM + 0x70)
 #define CRM_CTRLSTS (CRM + 0x74)
+#define CRM_PICLKS (CRM + 0x68)
 #define CRM_MISC1 (CRM + 0xa0)
 #define CRM_MISC2 (CRM + 0xa4)
 #define PWC_CTRL 0x40007000u
@@ -107,6 +108,8 @@ enum { A, B, C, F = 5 };
 #define ADC_CSTS 0x40012300u
 #define ADC_CCTRL 0x40012304u
 #define ADC_ODTX(n, rank) (0x40012310u + 0x40 * ((uint32_t)(n) - 1) + 4 * ((uint32_t)(rank) - 1))
+
+#define CAN1 0x40006400u
 
 #define DEBUG_IDCODE 0xe0042000u
 #define DEBUG_SER_ID 0xe0042020u

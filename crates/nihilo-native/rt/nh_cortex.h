@@ -69,6 +69,8 @@ typedef struct nh_cortex_chip {
     int systick_divider;  /* SysTick with CLKSOURCE 0 counts HCLK divided by this; 0: it has no such clock */
     uint32_t calibration; /* what SYST_CALIB reads */
     uint32_t vectors;     /* where the vector table lies after a reset */
+    uint32_t designer; /* who made the chip after JEP106, for the ROM table: the number of its page in bits 7 to 10, the
+                        * first being 0, and its number there without the parity below; 0: that is not modelled */
 
     /* Only for a Cortex-M33: what CPUID reads, since makers took different releases of it, and whether it
      * has the Security Extension. If so everything runs in the secure state, in which it starts;

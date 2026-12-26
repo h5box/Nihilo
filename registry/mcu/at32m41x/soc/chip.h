@@ -39,7 +39,7 @@ enum { AHB1, APB1 = 4, APB2, FREE, BUSES };
     W(USART2_RX, usart_receive_due, 1) W(I2C1, i2c_due, 0) W(I2C2, i2c_due, 1) \
     W(IWDG_UPDATE, iwdg_updated, 0) W(CRYSTAL, crystal_due, 0) W(FUNCTIONS, functions_due, 0) \
     W(DAC1, dac_due, 0) W(DAC2, dac_due, 1) W(OP1, op_due, 0) W(OP2, op_due, 1) W(OP3, op_due, 2) \
-    W(OP4, op_due, 3) W(COMP, comp_due, 0)
+    W(OP4, op_due, 3) W(COMP, comp_due, 0) W(CAN1, can_due, 0)
 /* clang-format on */
 #define WAIT_NUMBER(name, ...) WAIT_##name,
 enum { CLOCKED_LIST(WAIT_NUMBER) CLOCKED, BEFORE_TIMED = CLOCKED - 1, TIMED_LIST(WAIT_NUMBER) WAITS };
@@ -54,7 +54,8 @@ enum { DMAS = 1, DMA_CHANNELS = 7, DMA_ALL = DMAS * DMA_CHANNELS };
 /* The line for the wake-up timer of ERTC */
 #define EXTI_RTC_WAKES 20
 
-#define RESET_BOR 0u /* no flag beside those of shared.h */
+#define DESIGNER (9 << 7 | 0x3b) /* JEP106: Artery Technology */
+#define RESET_BOR 0u             /* no flag beside those of shared.h */
 /* ES 1.3.2: from the reset until the program begins */
 #define PULLED_IN_RESET(pad) ((pad) == PB8)
 
@@ -109,6 +110,9 @@ enum { DMA_I2C1_RX = 16, DMA_I2C2_RX = 18, DMA_USART1_RX = 24, DMA_SPI1_RX = 10 
     T(TMR11, 1, 1, 1, 8, false, true, false, TMR1_TRG_HALL_TMR11, TMR1_TRG_HALL_TMR11, TMR1_TRG_HALL_TMR11, \
       TMR1_TRG_HALL_TMR11, 84, 85, 0, 0)
 /* clang-format on */
+/* Inputs that read high while no pad brings them. The manual does not say so of the brakes, but Artery's motor library
+ * takes a low one for a brake, leaves it enabled, and gives it no pad. */
+#define TIMER_IDLE (BIT(SIG_BKIN) | BIT(SIG_BKIN2))
 #define TRGOUT2EN BIT(31)
 #define TRGO2_ON(t) ((t)->cr2 & TRGOUT2EN)
 
@@ -160,8 +164,32 @@ typedef struct comparator {
     double above; /* V, at that time */
 } comparator;
 
+/* RM 22.2.1 */
+enum { CAN_SECONDARIES = 3, CAN_RECEIVES = 6, CAN_FILTERS = 16 };
+typedef struct can_frame {
+    uint32_t head[3], data[16]; /* identifier, format, type: RM table 22-1 */
+} can_frame;
+typedef struct can {
+    uint32_t actime, fdtime, lbtcfg, sts, tstat, ctrl, acfctrl, llc, inten, tttrig;
+    uint32_t code[CAN_FILTERS][3], mask[CAN_FILTERS][3];
+    can_frame ptb, stb[CAN_SECONDARIES], rb[CAN_RECEIVES];
+    uint8_t first, fill_stb; /* the secondary buffers that wait */
+    uint8_t get, fill;       /* the receive buffers that are full */
+    nh_msg looped;           /* the frame that nobody else hears */
+    uint64_t clock;
+    uint32_t tried;                     /* how often the next frame has failed */
+    uint16_t tec;                       /* the counters of errors */
+    uint8_t rec, koer, err;             /* the last error; what CAN_ERR sets */
+    uint8_t on_wire;                    /* the buffer that the runtime has: 1 is the primary one */
+    uint8_t told, calls;                /* what the runtime knows of it, and its interrupts */
+    bool primary, one, all;             /* what it has been asked to send */
+    bool aborts_primary, aborts_others; /* once nothing of them is on the wire */
+    bool next;                          /* TSNEXT waits for a buffer that is free */
+    bool rov, rop, joined, off, noted;  /* a frame was lost; restricted; part of the bus; bus-off; that it went off */
+} can;
+
 /* Numbers of the ports for messages, see talk.c */
-enum { TALK_SPI = USARTS, TALKS = TALK_SPI + SPIS };
+enum { TALK_SPI = USARTS, TALK_CAN = TALK_SPI + SPIS, TALKS };
 
 struct chip {
     nh_cortex core; /* has to be first */
@@ -249,6 +277,7 @@ struct chip {
     dac dac;
     op op[OPS];
     comparator comp[COMPARATORS];
+    can can;
     uint32_t shares[IRQS]; /* who asks for an interrupt that several have */
 };
 

@@ -10,15 +10,18 @@ use std::sync::LazyLock;
 
 static M412: LazyLock<Lab> = LazyLock::new(|| Lab::new("at32m41x", "m412", "at32m412", &[], &[], &["mcu/stm32f4", "mcu/stm32"]));
 
+static M416: LazyLock<Lab> = LazyLock::new(|| Lab::new("at32m41x", "m416", "at32m416", &[], &[], &["mcu/stm32f4", "mcu/stm32"]));
+
 macro_rules! model {
-    ($($name:ident)*) => {$(
+    ($lab:ident: $($name:ident)*) => {$(
         #[test]
         fn $name() {
-            M412.run(stringify!($name));
+            $lab.run(stringify!($name));
         }
     )*};
 }
-model!(adc analog buses clock flash pins rtc serial timer watchdog);
+model!(M416: can_fd);
+model!(M412: adc analog buses can clock flash pins rtc serial timer watchdog);
 
 /// names.h is what the model gets of its package when it is part of a device.
 #[test]

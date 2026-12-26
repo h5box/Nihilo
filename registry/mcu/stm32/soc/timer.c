@@ -487,16 +487,25 @@ static int told_to_others(int n) {
     return traits[n].channels == 1 ? 0 : TELLS_TRGO;
 }
 
+/* A channel captures at the trigger, CCxS = 11b */
+static bool captures_trc(const timer *t, int channels) {
+    bool any = false;
+    for (int i = 0; i < channels; i++)
+        any |= (channel_mode(t, i) & CC_SELECT) == CC_SELECT;
+    return any;
+}
+
 /* Whether timer `slave` listens to timer n */
 static bool follows(const chip *c, int slave, int n) {
     const timer *t = &c->tim[slave];
     int input = trigger_input(slave, n);
     uint32_t source = trigger_source(t);
-    return input >= 0 && slave != n && slave_mode(t) && (int)(source < 8 ? source : source - 4) == input &&
-           (source < 4 || source >= 8);
+    return input >= 0 && slave != n && (slave_mode(t) || captures_trc(t, traits[slave].channels)) &&
+           (int)(source < 8 ? source : source - 4) == input && (source < 4 || source >= 8);
 }
 
 static void timer_trigger(nh_part *p, chip *c, int n, bool high);
+static void captures_trigger(nh_part *p, chip *c, int n, bool high);
 
 static void tell(nh_part *p, chip *c, int n, int which, uint32_t edges) {
     adc_hears(p, c, n, which, edges);
@@ -506,10 +515,12 @@ static void tell(nh_part *p, chip *c, int n, int which, uint32_t edges) {
     for (int s = 0; s < TIMERS; s++) {
         if (!follows(c, s, n))
             continue;
-        if (edges & RISES)
-            timer_trigger(p, c, s, true);
-        if (edges & FALLS)
-            timer_trigger(p, c, s, false);
+        for (int high = 1; high >= 0; high--) {
+            if (!(edges & (high ? RISES : FALLS)))
+                continue;
+            captures_trigger(p, c, s, high);
+            timer_trigger(p, c, s, high);
+        }
     }
 }
 
@@ -911,6 +922,15 @@ static void capture(nh_part *p, chip *c, int n, int channel) {
     timer_note(p, c, n, CCIF(channel));
 }
 
+/* ICxPSC: not every edge */
+static void capture_divided(nh_part *p, chip *c, int n, int channel) {
+    timer *t = &c->tim[n];
+    if (++t->captured[channel] < 1u << (channel_mode(t, channel) >> 2 & 3))
+        return;
+    t->captured[channel] = 0;
+    capture(p, c, n, channel);
+}
+
 /* Channel x listens to its own input or to that of its neighbour. */
 static void captures(nh_part *p, chip *c, int n, int input, bool high) {
     timer *t = &c->tim[n];
@@ -918,13 +938,23 @@ static void captures(nh_part *p, chip *c, int n, int input, bool high) {
         uint32_t from = channel_mode(t, i) & CC_SELECT, enable = channel_enable(t, i);
         if (!(enable & CCE) || !((from == 1 && input == i) || (from == 2 && input == (i ^ 1))))
             continue;
-        if (!edge_counts(enable, high))
-            continue;
-        uint32_t every = 1u << (channel_mode(t, i) >> 2 & 3);
-        if (++t->captured[i] < every)
-            continue;
-        t->captured[i] = 0;
-        capture(p, c, n, i);
+        if (edge_counts(enable, high))
+            capture_divided(p, c, n, i);
+    }
+}
+
+/* TRC: the internal triggers, and both edges of TI1, each of which is a pulse. It comes before what the trigger does
+ * to the counter, as with the inputs. */
+static void captures_trigger(nh_part *p, chip *c, int n, bool high) {
+    const timer *t = &c->tim[n];
+    uint32_t source = trigger_source(t);
+    for (int i = 0; t->clocked && i < traits[n].channels; i++) {
+        uint32_t enable = channel_enable(t, i);
+        if ((channel_mode(t, i) & CC_SELECT) == CC_SELECT && (enable & CCE) &&
+            (source == TI1_EDGES || edge_counts(enable, high))) {
+            timer_sync(p, c, n);
+            capture_divided(p, c, n, i);
+        }
     }
 }
 
@@ -1014,6 +1044,7 @@ static void slave(nh_part *p, chip *c, int n, int input, bool high) {
     const timer *t = &c->tim[n];
     uint32_t source = trigger_source(t), enable = t->ccer >> 4 * input & 15;
     if (source == TI1_EDGES && input == 0) {
+        captures_trigger(p, c, n, true);
         timer_trigger(p, c, n, true);
         c->tim[n].trigger = false;
     } else if ((source == TI1_LEVEL && input == 0) || (source == TI2_LEVEL && input == 1)) {
@@ -1054,7 +1085,7 @@ static void stop_outputs(nh_part *p, chip *c, int n, uint32_t flag) {
 
 /* What stands before the filter of a break input: figure 343. BKINE and BKCMPxE say which sources count, BKINP and
  * BKCMPxP turn the pin and the first four comparators round before BKP. One active source is enough. A pin
- * that no pad brings reads low; the manual does not say. */
+ * that no pad brings reads low unless the chip has it in TIMER_IDLE; the manual does not say. */
 static bool break_line(const chip *c, int n, bool second) {
     const timer *t = &c->tim[n];
     uint32_t af = second ? t->af2 : t->af1;
@@ -1397,8 +1428,6 @@ static void write_ccmr(nh_part *p, timer *t, int half, uint32_t value) {
             refuse(p, "a capture on channel 5 or 6 of a timer");
         if (((now ^ before) & CC_SELECT) && (t->ccer >> 4 * i & CCE))
             nh_fault(p, "CC%dS in TIMx_CCMRx changes while the channel is on (" CITE("29.6.7", "21.4.7") ")", i + 1);
-        if ((now & CC_SELECT) == CC_SELECT)
-            refuse(p, "TRC as input of a capture channel (CCxS = 11b)");
         if (now & CC_SELECT)
             continue;
         if (now & (OCFE | OCCE))
@@ -1606,6 +1635,9 @@ static void timer_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
     timer_plan(p, c, n);
 }
 
+#ifndef TIMER_IDLE
+#define TIMER_IDLE 0
+#endif
 static const block_kind timer_kind = {
     .read = timer_read,
     .write = timer_write,
@@ -1613,4 +1645,5 @@ static const block_kind timer_kind = {
     .clock = timer_clock,
     .out = timer_out,
     .in = timer_in,
+    .idle = TIMER_IDLE,
 };

@@ -25,6 +25,7 @@
 #include "soc/adc_own.c"
 #include "soc/dac.c"
 #include "soc/spi.c"
+#include "soc/can_bits.c"
 #include "soc/can.c"
 #include "soc/usb.c"
 /* clang-format on */

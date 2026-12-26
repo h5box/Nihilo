@@ -245,6 +245,7 @@ const nh_cortex_chip SOC_(_arm) = {
     .priority_bits = 4,
     .systick_divider = 8, /* RM 7.2, figure 21 */
     .irq_names = irq_names,
+    .designer = DESIGNER,
     .read = bus_read,
     .write = bus_write,
     .reset = core_resets,

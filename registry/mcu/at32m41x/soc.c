@@ -27,39 +27,39 @@ enum { IRQS = 95 };
     B(GPIOB, 0x40020400, 0x400, AHB1, 1, gpio_kind, 1)                                                                 \
     B(GPIOC, 0x40020800, 0x400, AHB1, 2, gpio_kind, 2)                                                                 \
     B(GPIOF, 0x40021400, 0x400, AHB1, 5, gpio_kind, 5)                                                                 \
-    B(CRC, 0x40023000, 0x400, AHB1, 12, crc_kind, 0)                                                                     \
+    B(CRC, 0x40023000, 0x400, AHB1, 12, crc_kind, 0)                                                                   \
     B(CRM, 0x40023800, 0x400, FREE, 0, rcc_kind, 0)                                                                    \
     B(FLASH, 0x40023c00, 0x400, FREE, 0, flash_kind, 0)                                                                \
-    B(DMA1, 0x40026000, 0x100, AHB1, 22, dma_kind, 0)                                                                    \
-    B(DMAMUX, 0x40026100, 0x100, AHB1, 22, dmamux_kind, 0) \
+    B(DMA1, 0x40026000, 0x100, AHB1, 22, dma_kind, 0)                                                                  \
+    B(DMAMUX, 0x40026100, 0x100, AHB1, 22, dmamux_kind, 0)                                                             \
     B(DEBUG, 0xe0042000, 0x400, FREE, 0, debug_kind, 0)                                                                \
-    B(TMR3, 0x40000400, 0x400, APB1, 1, timer_kind, 1)                                                                     \
-    B(TMR4, 0x40000800, 0x400, APB1, 2, timer_kind, 2)                                                                     \
-    B(TMR6, 0x40001000, 0x400, APB1, 4, timer_kind, 3)                                                                     \
-    B(TMR7, 0x40001400, 0x400, APB1, 5, timer_kind, 4)                                                                     \
+    B(TMR3, 0x40000400, 0x400, APB1, 1, timer_kind, 1)                                                                 \
+    B(TMR4, 0x40000800, 0x400, APB1, 2, timer_kind, 2)                                                                 \
+    B(TMR6, 0x40001000, 0x400, APB1, 4, timer_kind, 3)                                                                 \
+    B(TMR7, 0x40001400, 0x400, APB1, 5, timer_kind, 4)                                                                 \
     B(ERTC, 0x40002800, 0x400, FREE, 0, rtc_kind, 0)                                                                   \
     B(WWDT, 0x40002c00, 0x400, APB1, 11, wwdg_kind, 0)                                                                 \
     B(WDT, 0x40003000, 0x400, FREE, 0, iwdg_kind, 0)                                                                   \
-    B(SPI2, 0x40003800, 0x400, APB1, 14, spi_kind, 1)                                                                    \
-    B(USART2, 0x40004400, 0x400, APB1, 17, usart_kind, 1)                                                                  \
-    B(I2C1, 0x40005400, 0x400, APB1, 21, i2c_kind, 0)                                                                    \
-    B(I2C2, 0x40005800, 0x400, APB1, 22, i2c_kind, 1)                                                                    \
-    B(CAN1, 0x40006400, 0x400, APB1, 25, absent, 0)                                                                    \
+    B(SPI2, 0x40003800, 0x400, APB1, 14, spi_kind, 1)                                                                  \
+    B(USART2, 0x40004400, 0x400, APB1, 17, usart_kind, 1)                                                              \
+    B(I2C1, 0x40005400, 0x400, APB1, 21, i2c_kind, 0)                                                                  \
+    B(I2C2, 0x40005800, 0x400, APB1, 22, i2c_kind, 1)                                                                  \
+    B(CAN1, 0x40006400, 0x400, APB1, 25, can_kind, 0)                                                                  \
     B(PWC, 0x40007000, 0x400, APB1, 28, pwr_kind, 0)                                                                   \
-    B(DAC, 0x40007400, 0x400, APB1, 29, dac_kind, 0)                                                                     \
-    B(TMR1, 0x40010000, 0x400, APB2, 0, timer_kind, 0)                                                                     \
-    B(USART1, 0x40011000, 0x400, APB2, 4, usart_kind, 0)                                                                   \
-    B(ADC1, 0x40012000, 0x100, APB2, 8, adc_kind, 0)                                                                     \
-    B(ADC2, 0x40012100, 0x100, APB2, 9, adc_kind, 1)                                                                     \
-    B(ADCCOM, 0x40012300, 0x100, APB2, 8, adc_common_kind, 0)                                                                   \
-    B(SPI1, 0x40013000, 0x400, APB2, 12, spi_kind, 0)                                                                    \
+    B(DAC, 0x40007400, 0x400, APB1, 29, dac_kind, 0)                                                                   \
+    B(TMR1, 0x40010000, 0x400, APB2, 0, timer_kind, 0)                                                                 \
+    B(USART1, 0x40011000, 0x400, APB2, 4, usart_kind, 0)                                                               \
+    B(ADC1, 0x40012000, 0x100, APB2, 8, adc_kind, 0)                                                                   \
+    B(ADC2, 0x40012100, 0x100, APB2, 9, adc_kind, 1)                                                                   \
+    B(ADCCOM, 0x40012300, 0x100, APB2, 8, adc_common_kind, 0)                                                          \
+    B(SPI1, 0x40013000, 0x400, APB2, 12, spi_kind, 0)                                                                  \
     B(SCFG, 0x40013800, 0x100, APB2, 14, syscfg_kind, 0)                                                               \
     B(EXINT, 0x40013c00, 0x400, FREE, 0, exti_kind, 0)                                                                 \
-    B(TMR9, 0x40014000, 0x400, APB2, 16, timer_kind, 5)                                                                    \
-    B(TMR10, 0x40014400, 0x400, APB2, 17, timer_kind, 6)                                                                   \
-    B(TMR11, 0x40014800, 0x400, APB2, 18, timer_kind, 7)                                                                   \
-    B(OP, 0x40013b00, 0x100, APB2, 14, op_kind, 0)                                                                      \
-    B(CMP1, 0x40000000, 0, APB2, 14, comp_pin_kind, 0)                                                                        \
+    B(TMR9, 0x40014000, 0x400, APB2, 16, timer_kind, 5)                                                                \
+    B(TMR10, 0x40014400, 0x400, APB2, 17, timer_kind, 6)                                                               \
+    B(TMR11, 0x40014800, 0x400, APB2, 18, timer_kind, 7)                                                               \
+    B(OP, 0x40013b00, 0x100, APB2, 14, op_kind, 0)                                                                     \
+    B(CMP1, 0x40000000, 0, APB2, 14, comp_pin_kind, 0)                                                                 \
     B(CMP2, 0x40000100, 0, APB2, 14, comp_pin_kind, 1)
 
 #include "soc/chip.h"
@@ -94,6 +94,8 @@ enum { IRQS = 95 };
 #include "soc/comp.c"
 #include "mcu/stm32f4/soc/adc.c"
 #include "soc/adc_own.c"
+#include "mcu/stm32f4/soc/can_bits.c"
+#include "soc/can.c"
 #define CRC_IDR_BITS 0xffu /* RM 10.3.2 */
 #define CRC_INIT_COUNTS_AT_ONCE false /* RM 10.3.4 */
 #include "mcu/stm32/soc/crc.c"
@@ -126,18 +128,21 @@ static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
     int talk = port - NH_CHIP_PORT;
     if (talk < TALK_SPI)
         usart_heard(p, c, talk, m);
+    else if (talk == TALK_CAN)
+        can_heard(p, c, m);
     else
         spi_heard(p, c, talk - TALK_SPI, m);
     settle(p, c);
 }
 
 static void sent(nh_part *p, void *state, int port, const nh_msg *m, bool good) {
-    (void)good;
     chip *c = state;
     begin(p, c);
     int talk = port - NH_CHIP_PORT;
     if (talk < TALK_SPI)
         usart_sent(p, c, talk, m);
+    else if (talk == TALK_CAN)
+        can_sent(p, c, m, good);
     settle(p, c);
 }
 
