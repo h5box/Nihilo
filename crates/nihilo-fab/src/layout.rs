@@ -71,7 +71,7 @@ pub fn unlettered(d: &Design) -> Option<Design> {
 /// What was laid out without these words, with them. None where one of them or a designator that is looked for finds no room.
 pub fn lettered(d: &Design, l: Layout) -> Option<Layout> {
     let letters = letters::letters(d, &l);
-    (letters.lost == 0).then(|| Layout { texts: letters.texts, ..l })
+    (letters.lost == 0).then_some(Layout { texts: letters.texts, ..l })
 }
 
 /// So many times the usual room between parts, tried one after the other while connections
