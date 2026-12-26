@@ -5,7 +5,7 @@ use super::wire::Reader;
 use crate::number::Numbers;
 use nihilo_ir::{
     BITES_TOLD, Beside, Design, ElementKind, Fight, FirmwareUse, Frame, Laborious, LogLine, Loose, NetId, NetStress, NodeReport, PartClass,
-    PartId, PartStress, PinKind, PinRef, PinStress, Pulses, Read, SupplyUse, Together, Undebugged, Warmth, Wave, Wear,
+    PartId, PartStress, PinKind, PinRef, PinStress, Pulses, Read, Readings, SupplyUse, Together, Undebugged, Warmth, Wave, Wear,
 };
 use std::ops::Range;
 
@@ -115,6 +115,18 @@ impl Layout<'_> {
         for _ in 0..waves {
             n.waves.push(wave(r, step, seconds)?);
         }
+        let mut readings = Reader(r.text()?);
+        while !readings.0.is_empty() {
+            let (at, pin, code) = (seconds(readings.u64()?), readings.u32()? as usize, readings.u32()?);
+            let part = (0..self.d.parts.len()).rfind(|part| self.numbers.first_pin(*part) <= pin)?;
+            let pin = PinRef { part, pin: pin - self.numbers.first_pin(part) };
+            match n.readings.iter_mut().find(|of| of.pin == pin) {
+                Some(of) => of.codes.push((at, code)),
+                None => n.readings.push(Readings { pin, codes: vec![(at, code)] }),
+            }
+        }
+        n.readings.sort_by_key(|of| of.pin);
+        n.unread = r.u64()?;
         Some((n, seen(Reader(r.text()?))?))
     }
 

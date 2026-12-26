@@ -60,6 +60,8 @@ pub struct RunOptions {
     /// picture that has not changed is not recorded again. When there are more than 32 MB
     /// of them, only every second look counts, again and again.
     pub frames_every: Option<f64>,
+    /// Keeps what converters tell, at most four million numbers on each device.
+    pub readings: bool,
 }
 
 /// Something that touches a net from outside.
@@ -386,9 +388,9 @@ impl Session {
             Some(s) => picoseconds(s).filter(|t| *t > 0).ok_or_else(|| wrong(format!("a picture every {s} s")))?,
         };
         // What somebody asks too much is refused by what they wrote.
-        self.known.scenario(sc, &o.waves, look_every, moves)?;
+        self.known.scenario(sc, &o.waves, look_every, o.readings, moves)?;
         let (scenario, probes) = listen(d, sc);
-        let request = self.known.scenario(&scenario, &o.waves, look_every, moves)?;
+        let request = self.known.scenario(&scenario, &o.waves, look_every, o.readings, moves)?;
         let origin = self.now;
         let end = origin + picoseconds(sc.duration).unwrap_or(0);
         // The scenario before is over, whatever becomes of this one.

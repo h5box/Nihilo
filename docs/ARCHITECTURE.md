@@ -195,8 +195,8 @@ pulse.
 
 `small::build` makes the same image with `rt/small.c` in the place of `rt/circuit.c`: firmware, core, timers and models are untouched, and the
 circuit is solved as coarsely as nobody at its plugs, its inputs and its displays notices. analog.md gives the reason for each
-simplification. `nihilo small` plays each scenario in full and in the small form; `small::apart` says what differs. Promises, text,
-messages of parts and pictures have to be equal, the current of the supply to 5 %, and how much earlier or later something came is told. The report of a small
+simplification. `nihilo small` plays each scenario in full and in the small form; `small::apart` says what differs. What has
+to be equal stands at S043 in [DIAGNOSTICS.md](DIAGNOSTICS.md). Models of converters call `nh_converted`, so that their numbers can be compared. The report of a small
 run has no crests and no heat of moments: `findings` must not be asked about it, the full run is the judge.
 
 ### Messages and pulses

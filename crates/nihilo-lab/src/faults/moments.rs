@@ -46,7 +46,7 @@ pub fn waves(bench: &Bench, story: &Story, outputs: &[NetId], surface: &Surface)
     nets.sort_unstable();
     nets.dedup();
     bench.fresh(Fidelity::Fast, |run| {
-        run.s.begin(&bench.d, &story.sc, &RunOptions { waves: nets, frames_every: None })?;
+        run.s.begin(&bench.d, &story.sc, &RunOptions { waves: nets, frames_every: None, ..RunOptions::default() })?;
         run.until(story.end)?;
         Ok(run.s.report()?.swap_remove(0).waves)
     })

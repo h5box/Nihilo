@@ -489,8 +489,8 @@ fn wrong_requests() {
         wrong(s.begin(&d, &sc, &o), text);
     };
     let plain = RunOptions::default;
-    begin(&|_| (), RunOptions { waves: vec![nets], frames_every: None }, "there is no net");
-    begin(&|_| (), RunOptions { waves: vec![], frames_every: Some(0.0) }, "a picture every 0 s");
+    begin(&|_| (), RunOptions { waves: vec![nets], frames_every: None, ..RunOptions::default() }, "there is no net");
+    begin(&|_| (), RunOptions { waves: vec![], frames_every: Some(0.0), ..RunOptions::default() }, "a picture every 0 s");
     begin(&|sc| sc.duration = -1.0, plain(), "a scenario of -1 s");
     begin(&|sc| sc.duration = LONGEST + 4e3, plain(), "a scenario of 4004000 s");
     let slowly = Action::Ambient { celsius: 30.0, over: LONGEST + 4e3 };
@@ -594,7 +594,7 @@ scenario quiet for 1s { }
     sc.expects.clear();
     let action = Action::Ambient { celsius: 30.0, over: LONGEST };
     (sc.duration, sc.steps) = (LONGEST, vec![Step { at: LONGEST, node: None, action }]);
-    let options = RunOptions { waves: vec![], frames_every: Some(LONGEST) };
+    let options = RunOptions { waves: vec![], frames_every: Some(LONGEST), ..RunOptions::default() };
     assert_eq!(through(&mut s, &sc, &options).seconds, LONGEST);
     assert_eq!(refused(s.hold_core(None, true)).message, "there is no microcontroller");
     // Another one can begin, but not end.
@@ -766,8 +766,8 @@ fn stories_out_of_order() {
     assert_eq!(raw.ask(0, &blank).unwrap().0, 0);
     let begin = |steps: &[u64], windows: &[(u64, u64)]| {
         let mut w = [1_000_000u64.to_ne_bytes(), 25f64.to_ne_bytes(), [0; 8]].concat();
-        // No net is recorded, and nobody looks at one.
-        w.extend([0; 4 + 4]);
+        // Readings of converters are not kept, no net is recorded, and nobody looks at one.
+        w.extend([0; 1 + 4 + 4]);
         w.extend((steps.len() as u32).to_ne_bytes());
         for at in steps {
             // For all devices: an ambient of 0, at once.
@@ -866,6 +866,7 @@ impl Forge<'_> {
                 self.time(5_000_000_000);
                 self.number();
                 self.time(3_000_000_000);
+                self.u8(2);
                 (0..self.count()).for_each(|_| self.index());
                 // One time in four a net that somebody looks at: often enough the request has to be a good one.
                 let looked_at = (self.r.below(4) == 0) as u32;

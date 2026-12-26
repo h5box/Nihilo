@@ -163,7 +163,7 @@ fn still(d: &data::Data, pictures: Option<&(String, String)>) -> String {
 
 /// What a run has to record for the page.
 pub fn recording(d: &Design) -> RunOptions {
-    RunOptions { waves: runs::wires(d).iter().map(|w| w.net).collect(), frames_every: Some(LOOK_EVERY) }
+    RunOptions { waves: runs::wires(d).iter().map(|w| w.net).collect(), frames_every: Some(LOOK_EVERY), ..RunOptions::default() }
 }
 
 // ---------------------------------------------------------------------------

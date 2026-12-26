@@ -8,7 +8,7 @@ use nihilo_native::small::{Apart, apart};
 use nihilo_native::{RunOptions, build_firmware, circuit, run_scenario, small};
 
 fn play(image: &Image, d: &Design, sc: &Scenario) -> SimReport {
-    let o = RunOptions { waves: Vec::new(), frames_every: Some(0.02) };
+    let o = RunOptions { waves: Vec::new(), frames_every: Some(0.02), readings: true };
     run_scenario(&mut fake::start(image, d, sc), d, sc, &o).unwrap()
 }
 
@@ -25,7 +25,7 @@ fn judge<'a>(image: &Image, d: &'a Design, names: &[&str]) -> Judge<'a> {
 
 fn held(image: &Image, d: &Design, by: &Judge) -> Vec<Apart> {
     std::thread::scope(|s| {
-        let all: Vec<_> = by.iter().map(|(sc, full)| s.spawn(move || apart(d, full, &play(image, d, sc)))).collect();
+        let all: Vec<_> = by.iter().map(|(sc, full)| s.spawn(move || apart(d, full, &play(image, d, sc), None))).collect();
         all.into_iter().map(|a| a.join().unwrap()).collect()
     })
 }
@@ -80,13 +80,13 @@ fn a_spoilt_form_is_refused() {
 fn what_comes_too_late_is_refused() {
     let Some((d, full)) = fake::example() else { return };
     let run = play(&full, &d, fake::scenario(&d, "boot"));
-    assert_eq!(apart(&d, &run, &run).wrong, Vec::<String>::new());
+    assert_eq!(apart(&d, &run, &run, None).wrong, Vec::<String>::new());
     let mut late = run.clone();
     late.nodes[0].lines.values_mut().flatten().for_each(|t| *t += 2e-3);
-    assert_eq!(apart(&d, &run, &late).wrong, ["something comes 2ms earlier or later than in full"]);
+    assert_eq!(apart(&d, &run, &late, None).wrong, ["something comes 2ms earlier or later than in full"]);
     let mut dark = run.clone();
     dark.nodes[0].frames.clear();
-    assert!(apart(&d, &run, &dark).wrong[0].starts_with("picture 1 of oled"));
+    assert!(apart(&d, &run, &dark, None).wrong[0].starts_with("picture 1 of oled"));
 }
 
 /// A comparator gets its supply in the middle of a step of the circuit that it listens to. That one then told the supply what
@@ -99,9 +99,7 @@ fn a_part_that_comes_on_does_not_look_back() {
     let judge = judge(&nihilo_native::build(&p, &d).unwrap(), &d, &["empty", "touch"]);
     for a in held(&small::build(&p, &d, &firmware).unwrap(), &d, &judge) {
         println!("{a:?}");
-        // The last digits of its temperatures are not equal yet, see LIMITS.md.
-        let broken: Vec<_> = a.wrong.iter().filter(|w| w.contains("`expect ")).collect();
-        assert!(broken.is_empty(), "{}: {broken:?}", a.scenario);
+        assert!(a.wrong.is_empty(), "{}: {:?}", a.scenario, a.wrong);
     }
 }
 
@@ -125,4 +123,57 @@ fn both_inputs_of_a_comparator_see_the_same_supply() {
     });
     println!("{full} C in full, {small} C in the small form");
     assert_eq!(full, small);
+}
+
+/// The converter of the hand warmer looks at two dividers of the same supply in turn, one behind a filter and one without.
+/// The one without was read 1 mV too low once the filter had heard of the supply first: one step, by which the
+/// program heated 4 ms longer, so that the next reading of the other was off by two.
+#[test]
+fn a_divider_hears_of_its_supply_beside_a_filter() {
+    let p = fake::copied("../../examples/blind/hand-warmer");
+    let d = fake::compile(&p);
+    let small = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
+    let judge = judge(&nihilo_native::build(&p, &d).unwrap(), &d, &["no-burn"]);
+    let a = held(&small, &d, &judge).remove(0);
+    println!("{a:?}");
+    assert!(a.wrong.is_empty(), "{:?}", a.wrong);
+    assert!(a.readings.all > 1000, "{:?}", a.readings);
+}
+
+/// Two voltages that are as near as one likes may lie at both sides of an edge between two steps of a converter: one step is
+/// allowed, and a number in a text only behind it.
+#[test]
+fn a_converter_may_be_one_step_off_and_not_two() {
+    let Some((d, full)) = fake::example() else { return };
+    let run = play(&full, &d, fake::scenario(&d, "boot"));
+    let off = |by: u32| {
+        let mut other = run.clone();
+        other.nodes[0].readings.iter_mut().flat_map(|r| &mut r.codes).for_each(|(_, code)| *code += by);
+        other
+    };
+    let term = |run: &SimReport| run.nodes[0].consoles["term"].clone();
+    let lines = term(&run);
+    let line = lines.lines().find(|l| l.contains("V=4.9")).unwrap_or_else(|| panic!("{lines}"));
+    let figure = |mut run: SimReport| {
+        let other = line.replacen("V=4.9", "V=4.8", 1);
+        *run.nodes[0].consoles.get_mut("term").unwrap() = lines.replace(line, &other);
+        run
+    };
+    let wrong = |other: &SimReport, fine: Option<&SimReport>| apart(&d, &run, other, fine).wrong;
+    let readings = apart(&d, &run, &run, None).readings;
+    assert!(readings.all > 0 && readings.different == 0, "{readings:?}");
+
+    assert_eq!(wrong(&off(1), None), Vec::<String>::new());
+    let two = wrong(&off(2), None);
+    assert!(two.iter().any(|w| w.starts_with("the converter tells ")), "{two:?}");
+    // The full runs differ by as much among themselves.
+    assert_eq!(wrong(&off(2), Some(&off(2))), Vec::<String>::new());
+
+    assert_eq!(wrong(&figure(off(1)), None), Vec::<String>::new());
+    assert!(wrong(&figure(run.clone()), None)[0].starts_with("term reads "));
+    // Words are never another one.
+    let mut other = off(1);
+    let text = other.nodes[0].consoles.get_mut("term").unwrap();
+    *text = text.replacen("V=", "W=", 1);
+    assert!(wrong(&other, None)[0].starts_with("term reads "));
 }

@@ -66,11 +66,12 @@ impl Known {
     }
 
     /// The request that begins a scenario.
-    pub fn scenario(&self, sc: &Scenario, waves: &[usize], look_every: u64, moves: &Moves) -> Result<Writer, Diag> {
+    pub fn scenario(&self, sc: &Scenario, waves: &[usize], look_every: u64, readings: bool, moves: &Moves) -> Result<Writer, Diag> {
         let mut w = Writer::default();
         w.u64(picoseconds(sc.duration).ok_or_else(|| wrong(format!("a scenario of {} s", sc.duration)))?);
         w.f64(self.celsius(sc.ambient_c)?);
         w.u64(look_every);
+        w.u8(readings.into());
         let mut nets: Vec<usize> = Vec::new();
         for net in waves {
             if !nets.contains(net) {

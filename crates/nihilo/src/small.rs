@@ -2,8 +2,9 @@
 
 use crate::stages::{building, built, by_name, played, running};
 use crate::{Context, Done, Outcome};
-use nihilo_ir::{Diag, Diags, Fidelity, Scenario};
-use nihilo_native::{RunOptions, build_firmware, small};
+use nihilo_ir::{Diag, Diags, Fidelity, Scenario, SimReport};
+use nihilo_native::small::{self, Numbers};
+use nihilo_native::{RunOptions, build_firmware};
 use serde_json::json;
 use std::fmt::Write as _;
 
@@ -37,16 +38,24 @@ impl Small {
         let mut found = Diags::default();
         let small = building("making the small form", &mut ctx.watch(), || small::build(&s.project, d, &build_firmware(&s.project, d)?))?;
         let (_, full) = built(&s, &mut found, &mut ctx.watch())?;
-        let o = RunOptions { waves: Vec::new(), frames_every: Some(LOOK_EVERY) };
-        let mut play = |image| played(&s, image, &scenarios, Fidelity::Fast, &o, &mut found, &mut ctx.watch()).runs;
-        let (full, small) = (play(&full), play(&small));
+        let o = RunOptions { waves: Vec::new(), frames_every: Some(LOOK_EVERY), readings: true };
+        let mut play = |image, which: &[&Scenario], how| played(&s, image, which, how, &o, &mut found, &mut ctx.watch()).runs;
+        let (whole, small) = (play(&full, &scenarios, Fidelity::Fast), play(&small, &scenarios, Fidelity::Fast));
+        let of = |runs: &[SimReport], sc: &Scenario| runs.iter().find(|r| r.scenario == sc.name).cloned();
+        // Whether the full runs agree among themselves is asked only where the small form does not agree with one.
+        let open = |sc: &&Scenario| {
+            let (Some(a), Some(b)) = (of(&whole, sc), of(&small, sc)) else { return false };
+            let apart = small::apart(d, &a, &b, None);
+            apart.readings.different > 0 || !apart.wrong.is_empty()
+        };
+        let doubtful: Vec<&Scenario> = scenarios.iter().copied().filter(open).collect();
+        let fine = if doubtful.is_empty() { Vec::new() } else { play(&full, &doubtful, Fidelity::Exact) };
         let mut text = String::new();
         let mut all = Vec::new();
         for sc in &scenarios {
-            let of = |runs: &[nihilo_ir::SimReport]| runs.iter().find(|r| r.scenario == sc.name).cloned();
-            let (Some(a), Some(b)) = (of(&full), of(&small)) else { continue };
-            let apart = small::apart(d, &a, &b);
-            let pace = |r: &nihilo_ir::SimReport| r.seconds / r.host_seconds.max(1e-9);
+            let (Some(a), Some(b)) = (of(&whole, sc), of(&small, sc)) else { continue };
+            let apart = small::apart(d, &a, &b, of(&fine, sc).as_ref());
+            let pace = |r: &SimReport| r.seconds / r.host_seconds.max(1e-9);
             let verdict = if apart.wrong.is_empty() { "same" } else { "DIFFERS" };
             let _ = writeln!(
                 text,
@@ -58,6 +67,16 @@ impl Small {
                 apart.small_amps,
                 apart.amps
             );
+            let numbers = |what: &str, small: &Numbers, full: Option<&Numbers>| {
+                let full = full.map_or(String::new(), |f| format!("; fine and coarse in full {} by {:.3}", f.different, f.most));
+                format!("  {what}: {} of {} differ, by {:.3} at most{full}\n", small.different, small.all, small.most)
+            };
+            if apart.readings.different > 0 {
+                text += &numbers("steps of converters", &apart.readings, apart.readings_in_full.as_ref());
+            }
+            if apart.figures.different > 0 {
+                text += &numbers("numbers in texts", &apart.figures, apart.figures_in_full.as_ref());
+            }
             for w in &apart.wrong {
                 let _ = writeln!(text, "  {w}");
                 found.push(Diag::error("S043", format!("scenario `{}`: {w}", sc.name)));
