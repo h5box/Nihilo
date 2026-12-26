@@ -98,3 +98,37 @@ fn it_finds_what_was_bent() {
     std::fs::write(&record, "nothing of use\n").unwrap();
     assert_eq!(codes(&compared(&[])), ["T014"]);
 }
+
+/// An RP2040 of silicon B2 measured itself with these programs. Their tolerances.txt says what may differ, and why.
+fn as_a_real_one(program: &str, record: &str, least: usize) {
+    let truth = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/truth");
+    let dir = Dir::new(program);
+    for e in std::fs::read_dir(truth.join(program)).unwrap().map(Result::unwrap).filter(|e| e.file_type().unwrap().is_file()) {
+        std::fs::copy(e.path(), dir.0.join(e.file_name())).unwrap();
+    }
+    std::fs::copy(truth.join("records").join(record), dir.0.join("record.txt")).unwrap();
+    let same = nihilo(&dir.0, &["compare", "record.txt"]);
+    assert_eq!((same["ok"].as_bool(), differ(&same)), (Some(true), vec![]), "{same:#}");
+    let values = same["result"]["values"].as_array().unwrap().len();
+    assert!(values >= least, "{values}");
+}
+
+#[test]
+fn an_rp2040_measures_itself_as_a_real_one() {
+    as_a_real_one("rp2040", "rp2040-exact-2-silicon-b2.txt", 420);
+}
+
+#[test]
+fn the_watchdog_of_the_rp2040_bites_like_a_real_one() {
+    as_a_real_one("rp2040-dog", "rp2040-dog-silicon-b2.txt", 25);
+}
+
+#[test]
+fn the_pins_of_the_rp2040_are_like_those_of_a_real_one() {
+    as_a_real_one("rp2040-pins", "rp2040-pins-silicon-b2.txt", 180);
+}
+
+#[test]
+fn the_drivers_of_the_rp2040_do_as_on_a_real_one() {
+    as_a_real_one("rp2040-drivers", "rp2040-drivers-silicon-b2.txt", 150);
+}

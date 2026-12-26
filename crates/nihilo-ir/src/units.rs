@@ -380,6 +380,11 @@ impl Range {
     pub fn mid(&self) -> f64 {
         0.5 * (self.min + self.max)
     }
+    /// What lies at this share of the way from the low end to the high one. The ends are met to the last digit, which a sum does
+    /// not do: 5 mm and the way from there to 14 mm are 14.000000000000002 mm.
+    pub fn at(&self, share: f64) -> f64 {
+        if share >= 1.0 { self.max } else { (self.min + (self.max - self.min) * share).min(self.max) }
+    }
     /// As it would be written in source.
     pub fn show(&self, unit: Unit) -> String {
         let end = |v: f64| if v.is_finite() { format_si(v, unit) } else { String::new() };
@@ -455,6 +460,18 @@ mod tests {
             assert_eq!(serde_json::from_str::<Range>(&text).unwrap(), r, "{text}");
         }
         assert_eq!(Range::new(f64::NEG_INFINITY, 3e-7).show(Unit::Second), "..300ns");
+    }
+
+    #[test]
+    fn the_ends_of_a_range_are_met() {
+        assert_eq!(Range::new(5e-3, 14e-3).at(1.0), 14e-3);
+        for (low, high) in (0..60).flat_map(|low| (low + 1..200).map(move |high| (f64::from(low), f64::from(high)))) {
+            for unit in [1.0, 1e-3, 1e-6] {
+                let r = Range::new(low * unit, high * unit);
+                assert_eq!((r.at(0.0), r.at(1.0)), (r.min, r.max));
+                assert!([0.1, 0.5, 0.7, 1.0 - f64::EPSILON].iter().all(|share| r.contains(r.at(*share))), "{r:?}");
+            }
+        }
     }
 
     #[test]

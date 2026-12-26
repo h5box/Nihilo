@@ -197,6 +197,22 @@ TEST(nobody_answers) {
     run_for(100 * NH_US);
 }
 
+/* With its pins kept off the wires (DS 9.11.1, INOVER and OEOVER of GPIOn_CTRL) it sees both of them high all the time:
+ * nobody answers, and nothing hangs. */
+TEST(hears_no_wires) {
+    ready(0);
+    put(EN, 0);
+    for (uint32_t n = 4; n < 6; n++)
+        set(IO_CTRL(n), 3u << 16 | 2u << 14 | F_I2C);
+    put(EN, 1);
+    run_for(2 * NH_US);
+    nh_time from = bench_now(b);
+    send("\x12", 1, STOP);
+    run_for(100 * NH_US);
+    CHECK(reg(RAW) & ABRT && reg(SOURCE_) & 1 && !(reg(STATUS) & BIT(5)));
+    bus_saw(from, "");
+}
+
 TEST(a_byte_is_refused) {
     ready(0);
     target.accepts = 1;
@@ -350,6 +366,7 @@ int main(void) {
     RUN(without_restart);
     RUN(a_target_stretches);
     RUN(nobody_answers);
+    RUN(hears_no_wires);
     RUN(a_byte_is_refused);
     test("more_than_the_fifo_holds"), more_than_the_fifo_holds();
     RUN(aborts);

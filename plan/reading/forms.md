@@ -173,8 +173,8 @@ inches, take the millimetres. If the document has no drawing and names none, all
 | `span_along` | mm | the same the other way, only for cases with pads on four sides |
 | `lead_length` | mm | the length of a lead that lies on the board (foot, terminal) |
 | `lead_width` | mm | |
-| `body_across` | mm | the body without leads |
-| `body_along` | mm | |
+| `body_across` | mm | the body without leads, in the direction of `span`: from lead to lead. A diode with a lead at either end has its longer side here, and so has a chip with two pads |
+| `body_along` | mm | the body the other way, the direction in which `pitch` is counted |
 | `height` | mm | from the board to the top |
 | `leads_down` | mm | wired parts: how far the leads reach down from the surface they stand on |
 | `below_across` | mm | the metal pad below the case |
@@ -570,6 +570,8 @@ Pins: `B`, `E`, `C`, all `passive`; with two transistors `B1 E1 C1 B2 E2 C2`. Th
 | transition | Hz | ic | fT |
 | output_capacitance | F | vcb | Cob, collector to base |
 | input_capacitance | F | veb | Cib, base to emitter |
+| theta_jc | C/W | | junction to case, collector or mounting base at the bottom |
+| theta_jl | C/W | | junction to lead, solder point or foot, if that is printed instead |
 
 ### diode
 
@@ -627,6 +629,9 @@ Pins: `K` (band, pad 1) and `A`, `passive`. Limits and items are those of each n
 
 Surge clamps and ESD protection, also arrays. Pins `passive`: one line `K` (band, pad 1) and `A`, both ways `P` and `N`; arrays with the
 names of the document, its ground `GND` is `ground`.
+
+A series has a line of voltages for each number. Here `differs` names all four that a design needs, for every number but the first:
+`standoff=24V breakdown=26.7V..29.5V clamp=38.9V peak-amps=10.3A`, and `direction=both` before them where the number clamps both ways.
 
 | limit | which number |
 |---|---|
@@ -725,6 +730,7 @@ V-" are written at the positive supply. `max` is needed only where a recommended
 | short_source | A | | short-circuit current out of the output |
 | short_sink | A | | into the output; the same as above if one number is printed for both |
 | output_ohms | ohm | | open-loop output resistance |
+| load_capacitance | F | | the largest capacitor that the document allows straight at the output at gain 1, without a resistor in between, as a number in a table or a sentence; `-` if there is only a curve, or if it is allowed only with more gain or a resistor |
 | supply_current | A | | without load, as printed |
 | supply_current_of | word: one all | | the line above is for one amplifier or for all in the case |
 

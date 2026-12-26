@@ -9,7 +9,7 @@ all,current_limit,320mA,500mA,860mA,-,5
 all,short_current,-,-,-,-,-
 all,quiescent_current,-,35uA,55uA,iout=0mA,5
 all,loaded_current,-,370uA,-,iout=300mA,5
-all,shutdown_current,-,?,2uA,-,5
+all,shutdown_current,-,?,2000nA,-,5
 all,line_regulation,-,1mV,5mV,vin=vout+0.5V..5.5V,5
 all,load_regulation,-,1mV,15mV,iout=0mA..300mA,5
 all,startup_time,-,100us,-,-,5
@@ -18,10 +18,10 @@ all,output_capacitor,0.1uF,1uF,-,-,13
 all,output_esr,-,-,200mohm,-,13
 all,discharge_ohms,-,-,-,-,-
 all,reverse,-,diode,-,-,11
-all,enable_high,?,-,-,-,5
-all,enable_low,-,-,?,-,5
-all,enable_rise,?,-,-,-,5
-all,enable_fall,?,-,?,-,5
+all,enable_high,0.9V,-,-,-,5
+all,enable_low,-,-,0.4V,-,5
+all,enable_rise,-,-,-,-,-
+all,enable_fall,-,-,-,-,-
 all,enable_active,-,high,-,-,5
 all,enable_open,-,-,-,-,-
 all,enable_ohms,-,-,-,-,-

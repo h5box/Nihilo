@@ -121,6 +121,42 @@ fn solids_are_written() {
     assert!(files().is_empty());
 }
 
+/// A plate on a leg is printed upside down, twice, for the assembly has two of them; what is milled is on nobody's sheet.
+#[test]
+fn what_is_printed_lies_on_its_best_side() {
+    let dir = Dir::new("print");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let device = std::fs::read_to_string(&main).unwrap();
+    let made = |text: &str| {
+        std::fs::write(&main, format!("{device}\n{text}")).unwrap();
+        nihilo(&dir.0, &["solids"])
+    };
+    let table = "solid Table { material \"PLA\"; made printed; box leg 10mm x 10mm x 30mm; box plate 60mm x 60mm x 4mm at 0mm 0mm 30mm }\n\
+                 solid Block { material \"6061\"; made milled; box b 60mm x 60mm x 20mm }\n";
+    let v = made(&format!(
+        "{table}assembly Pair {{ put Block; put Table as a at 0mm 0mm 20mm glued; put Table as b at 0mm 0mm 54mm glued }}\n"
+    ));
+    assert_eq!(v["ok"], true, "{v:#}");
+    let prints = v["result"]["prints"].as_array().unwrap();
+    assert_eq!(prints.len(), 1, "{v:#}");
+    assert_eq!((&prints[0]["name"], &prints[0]["count"], &prints[0]["hangs_mm2"]), (&json!("Table"), &json!(2), &json!(0.0)), "{v:#}");
+    let at = dir.0.join("build/solids");
+    let stl = std::fs::read(at.join("print/Table.stl")).unwrap();
+    // Corners of the triangles of a binary STL: those of the plate are on the bed, the end of the leg is above.
+    let heights =
+        stl[84..].as_chunks::<50>().0.iter().flat_map(|t| [20, 32, 44].map(|i| f32::from_le_bytes(t[i..i + 4].try_into().unwrap())));
+    let (low, high) = heights.fold((f32::MAX, f32::MIN), |(a, b), z| (a.min(z), b.max(z)));
+    assert_eq!((low, high), (0.0, 34.0));
+    let sheet = std::fs::read_to_string(at.join("print.md")).unwrap();
+    assert!(sheet.contains("| 2 | `print/Table.stl` | PLA | 60 x 60 x 34 | 3600 |") && sheet.contains("2 pieces"), "{sheet}");
+    assert!(!sheet.contains("Block"), "{sheet}");
+
+    // Without anything to print neither the sheet nor the old file is left.
+    made(&table[table.find("solid Block").unwrap()..]);
+    assert!(!at.join("print.md").exists() && !at.join("print/Table.stl").exists());
+}
+
 /// A scale for honey, printed: two screws hold its disc to the bar, through a post that nobody drilled.
 #[test]
 fn screws_that_go_nowhere() {
@@ -1571,7 +1607,7 @@ fn what_a_part_forgets_is_told() {
 #[test]
 fn a_header_of_several_controllers_is_the_one_of_the_project() {
     let outside = Dir::new("no-project");
-    let chips = ["mcu/ch32v003", "mcu/esp32c3", "mcu/rp2350", "mcu/stm32", "mcu/stm32f4"];
+    let chips = ["mcu/ch32v003", "mcu/esp32c3", "mcu/rp2040", "mcu/rp2350", "mcu/stm32", "mcu/stm32f4"];
     let project = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry/mcu/esp32c3/test");
     let shown = |text: &str| chips.into_iter().filter(|c| text.contains(&format!("`hal_mcu.h` of package {c}:\n"))).collect::<Vec<_>>();
     let own = explained(&project, "hal_mcu.h");
@@ -1593,7 +1629,7 @@ fn a_header_of_several_controllers_is_the_one_of_the_project() {
     let list = nihilo(&project, &["explain"]);
     let headers: Vec<&str> = list["result"]["headers"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
     assert!(headers.contains(&"hal_mcu.h") && headers.contains(&"button.h"));
-    for inner in ["stm32.h", "stm32_io.h", "af_g4.h", "rp2350.h", "irq.h", "uart.h", "esp32c3.h"] {
+    for inner in ["stm32.h", "stm32_io.h", "af_g4.h", "rp2350.h", "rp2.h", "irq.h", "uart.h", "esp32c3.h"] {
         assert!(!headers.contains(&inner), "{inner}");
     }
 }

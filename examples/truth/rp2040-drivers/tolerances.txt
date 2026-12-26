@@ -1,0 +1,22 @@
+# What the simulation may be off by from the record of a real chip, in cycles of 8 ns unless the name has another unit;
+# later lines count more. Whatever else `nihilo compare` lists is a difference.
+
+chip_revision      ignore  # 1 or 2: B1 or B2, which this program does not tell apart
+*_us_*             8       # where the loop stands when the microsecond is over
+beat_*_least       5       # the same
+beat_*_most        5
+pwm_1000_700_highs 1       # which edge the machine that watches sees first and last
+pulses_us          1.5%    # when the watching begins
+pulses_*_highs     1.5%
+pulses_*_lows      1.5%
+uart_*_us          1       # microseconds
+half_*_most        1       # samples of the machine that watches
+spi_*              15      # the first word starts 7 cycles later on a chip; a step of the loop that waits is 15
+
+# hal_adc_read() divides, which an M0+ does by steps. At its open pin a real chip reads something and the simulated one 0,
+# which is quicker to divide. With half the supply at that pin the simulation says 19090, 2.5% less than the record.
+adc_16_readings    ignore
+
+# That is the computer at the other end, not the chip
+cdc_connected_after_ms  ignore
+cdc_32768_bytes_us      ignore

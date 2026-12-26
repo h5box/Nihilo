@@ -7,7 +7,7 @@ all,adjust_range,-,-,-,-,-
 TLV75733PDBVR,dropout,-,300mV,475mV,iout=1A,6
 all,current_limit,1.2A,1.55A,1.78A,-,5
 all,short_current,-,755mA,-,-,5
-all,quiescent_current,-,25uA,40uA,iout=?,5
+all,quiescent_current,-,25uA,40uA,iout=1mA,5
 all,loaded_current,-,-,-,-,-
 all,shutdown_current,-,0.1uA,1uA,-,5
 all,line_regulation,-,2mV,-,vin=vout+0.5V..5.5V,5

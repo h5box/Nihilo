@@ -5,7 +5,7 @@ use crate::outside::Outside;
 use crate::package::{DIR, Package, Source, changed, source_state};
 use crate::stages::{Sound, attacked, broken, covered, left_behind, planned, sound};
 use crate::weight::Weight;
-use crate::{Context, Done, Outcome, board_picture, jig_sheet, redteam, report, sim, solids, view, whole};
+use crate::{Context, Done, Outcome, board_picture, jig_sheet, prints, redteam, report, sim, solids, view, whole};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
@@ -527,13 +527,19 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
             p.add(&format!("mechanics/solids/{name}"), &what, bytes);
         }
     }
+    for (name, bytes) in prints::files(&prints::all(&s.solids, &solids::counts(&s.solids, &r.assembled))?)? {
+        p.add(&format!("mechanics/solids/{name}"), "how the solids lie in the printer", bytes);
+    }
     for a in &r.assembled {
         p.add(&format!("mechanics/solids/{}.md", a.name), "how it is put together, and of what", solids::sheet(a).into_bytes());
     }
     for f in &r.firmware {
         let name = firmware_name(d, f.chip);
         let elf = std::fs::read(&f.elf).map_err(|e| Diag::error("T001", format!("cannot read {}: {e}", f.elf.display())))?;
-        p.add(&format!("firmware/{name}.bin"), "what is flashed, as it was simulated", f.image.clone());
+        for (end, bytes) in f.files() {
+            let what = if f.loaded.is_some() { "what is loaded, as it was simulated" } else { "what is flashed, as it was simulated" };
+            p.add(&format!("firmware/{name}.{end}"), what, bytes);
+        }
         if d.firmware_of(f.chip).is_some_and(|spec| spec.image().is_none()) {
             p.add(&format!("firmware/{name}.elf"), "the same with symbols, for a debugger", elf);
         }

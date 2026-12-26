@@ -1,0 +1,5 @@
+part,pad,name,kind
+all,1,GND,ground
+all,2,I/O 1,passive
+all,3,I/O 2,passive
+all,4,VCC,passive

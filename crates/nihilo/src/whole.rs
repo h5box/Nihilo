@@ -10,7 +10,7 @@ use crate::sim::together;
 use crate::stages::{Taken, currents_of, laid_out, sound};
 use crate::view::IN_PACKAGE;
 use crate::view::machine::page;
-use crate::{Context, Done, Outcome, frame, solids};
+use crate::{Context, Done, Outcome, frame, prints, solids};
 use nihilo_fab::{Job, MachineCost, machine_cost};
 use nihilo_ir::machine::{Cable, Machine, MachineScenario, StopId, Wire};
 use nihilo_ir::*;
@@ -119,11 +119,16 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
         let design = m.device(id);
         for f in build_firmware(&c.devices[unit.design].project, &design)? {
             let name = match design.firmware.len() {
-                1 => format!("firmware/{}.bin", unit.name),
-                _ => format!("firmware/{}-{}.bin", unit.name, design.parts[f.chip].path),
+                1 => format!("firmware/{}", unit.name),
+                _ => format!("firmware/{}-{}", unit.name, design.parts[f.chip].path),
             };
-            images.push((id, name.clone()));
-            p.add(&name, &format!("what is flashed into {}", unit.name), f.image);
+            for (n, (end, bytes)) in f.files().into_iter().enumerate() {
+                let name = format!("{name}.{end}");
+                p.add(&name, &format!("what is flashed into {}", unit.name), bytes);
+                if n == 0 {
+                    images.push((id, name));
+                }
+            }
         }
     }
     p.add("units.csv", "what stands where, and with which firmware", units(m, &images).into_bytes());
@@ -142,10 +147,13 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
         }
     }
     if let Some(f) = frame.as_ref().filter(|_| m.links.iter().any(|l| l.body.is_some())) {
-        for m in &f.solids {
-            for (name, bytes) in solids::files(m)? {
+        for solid in &f.solids {
+            for (name, bytes) in solids::files(solid)? {
                 p.add(&format!("mechanics/{name}"), "one of the links' parts, to be made", bytes);
             }
+        }
+        for (name, bytes) in prints::files(&prints::all(&f.solids, &f.counts(m))?)? {
+            p.add(&format!("mechanics/{name}"), "how the parts lie in the printer", bytes);
         }
         if let Some(step) = whole {
             p.add("mechanics/machine.step", "all solids at their places, the joints at 0", step.into_bytes());

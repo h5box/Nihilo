@@ -108,6 +108,8 @@ impl InstructionSet for Core {
         if *self != Core::M0Plus {
             let next = code.get(length as usize..).and_then(|code| decode(*self, code, at.wrapping_add(length), inst.context));
             inst.class = timing::class(&self.costs(), &insn, &inst, next.map(|(insn, _)| insn).as_ref());
+        } else {
+            inst.class = timing::small_class(&self.costs(), &insn, &inst);
         }
         Some(inst)
     }

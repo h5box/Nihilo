@@ -39,6 +39,12 @@ fn printer(material: &str) -> Printer {
     }
 }
 
+/// The room in a printer of filament, if one makes this solid.
+pub(crate) fn room(spec: &SolidSpec) -> Option<[f64; 3]> {
+    let p = printer(&spec.material);
+    (spec.stock.is_none() && spec.made == Made::Printed && p.supports).then_some(p.most_mm)
+}
+
 /// Of the wall that the guideline recommends for a size. An estimate: it names no least wall. 0.5 mm of 50 mm, one line of the usual
 /// nozzle, and 0.6 of 100.
 const LEAST_PRINT: f64 = 0.3;
@@ -178,7 +184,7 @@ fn sent_back(spec: &SolidSpec, solid: &Solid) -> Result<Diags, Diag> {
     match spec.made {
         Made::Printed if printer(&spec.material).supports => {
             // Steeper than 45 degrees a layer holds onto the one below.
-            let steep = -std::f64::consts::FRAC_1_SQRT_2 - 1e-3;
+            let steep = crate::laid::STEEP;
             let hangs = spots.iter().filter(|s| s.out[2] < steep && s.at[2] > low[2] + 0.1);
             if let Some((feature, _)) = most_of(hangs) {
                 let total: f64 = spots.iter().filter(|s| s.out[2] < steep && s.at[2] > low[2] + 0.1).map(|s| s.area).sum();

@@ -39,13 +39,18 @@ static void target_sees(int pin, bool high) {
     }
 }
 
+#define SLOWEST (RIG_HERTZ / (254 * 256) + 1)
+
 static void spi_exchanges(void) {
     static const hal_spi bus = HAL_SPI(GPIO10, GPIO11, GPIO12, SPI1);
     static const hal_pin select = HAL_PIN(GPIO13);
     static const struct {
         uint32_t asked, made;
         int mode;
-    } rows[] = {{10000000, 10000000, 0}, {1000000, 1000000, 3}, {70000000, 37500000, 0}, {20000000, 18750000, 3}};
+    } rows[] = {{RIG_HERTZ / 14, RIG_HERTZ / 14, 0},
+                {1000000, 1000000, 3},
+                {RIG_HERTZ / 2 - 1, RIG_HERTZ / 4, 0},
+                {RIG_HERTZ / 7, RIG_HERTZ / 8, 3}};
     for (size_t i = 0; i < sizeof rows / sizeof *rows; i++) {
         program_start();
         memset(&target, 0, sizeof target);
@@ -71,14 +76,15 @@ static void spi_exchanges(void) {
         hal_spi_exchange(bus, select, NULL, in, 1);
         CHECK(target.heard[2] == 0 && in[0] == 0xa5);
     }
-    /* The slowest: 150 MHz / 254 / 256 */
-    CHECK(hal_spi_init(bus, 2307, 0) == HAL_OK && hal_spi_init(bus, 2306, 0) == HAL_ERANGE);
+    /* The slowest: clk_peri / 254 / 256 */
+    CHECK(hal_spi_init(bus, SLOWEST, 0) == HAL_OK && hal_spi_init(bus, SLOWEST - 1, 0) == HAL_ERANGE);
     CHECK(hal_spi_init(bus, 0, 0) == HAL_ERANGE);
-    CHECK(hal_spi_init(bus, 1000000, 1) == HAL_OK);
+#define HERTZ_IN_MODE_1 (RIG_HERTZ / 100)
+    CHECK(hal_spi_init(bus, HERTZ_IN_MODE_1, 1) == HAL_OK);
     uint8_t many[40];
     nh_time from = bench_now(b);
     hal_spi_exchange(bus, HAL_NO_PIN, NULL, many, sizeof many);
-    CHECK_NEAR((double)(bench_now(b) - from), 321 * 1e6, 1.5e6);
+    CHECK_NEAR((double)(bench_now(b) - from), 321 * 1e12 / HERTZ_IN_MODE_1, 2e6);
 }
 
 int main(void) {

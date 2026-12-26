@@ -19,7 +19,7 @@ EXAMPLES = pathlib.Path(__file__).resolve().parent.parent / "examples"
 # firmware gone mad.
 DRAFTS = {"arm-driver", "brain", "joint24"}
 # Of a machine whose `fab` takes as long, the devices that are no example of their own are drafted.
-DEVICES = {"arm6": ["hub"]}
+DEVICES = {"arm6": ["hub"], "duck": ["board"]}
 # Each on a machine of its own, and `rest` is whatever is not named: the others, and the first hour with a new program.
 ALONE = ["arm6", "joint24"]
 # 62 boards at once take hours as long as each is played down to its last capacitor (plan/small.md), and they are those of

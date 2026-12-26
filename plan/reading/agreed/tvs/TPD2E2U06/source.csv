@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,TPD2E2U06 Dual-Channel High-Speed ESD Protection Device,-,-,-,-,1
+all,document,SLLSEG9C,-,-,-,-,1
+all,revision,C,-,-,-,-,1
+all,date,DECEMBER 2019,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tpd2e2u06.pdf,-,-,-,-,-
+all,sha256,a133b86ea3d3c3d34667339b92d3b5e98d541d10e9775d63e7cdfa153794f4ed,-,-,-,-,-
+all,pages,23,-,-,-,-,-
+all,number,TPD2E2U06DRLR,SOT-5X3-5,-40C..125C,reel 4000,-,13

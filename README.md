@@ -18,7 +18,7 @@
 
 | | |
 |---|---|
-| 在真芯片上跑过 | ESP32-C3，一块买来的开发板：32 份记录；六次长跑，一共 14.1 小时，固件不全是同一版。还有一块 RP2040 小板（26 日，程序只进它的内存）：67 段短指令里 51 段和仿真一拍不差，其余 16 段用到端口、外设总线、USB 内存或除法器，仿真每次数错一到三拍，正在改；它的驱动（延时、PWM、串口、半双工、SPI、USB 串口）第一次上真芯片就没有错一个字节。机械臂控制板的固件在上面回答了 27 个问题，和仿真一个字节不差。真芯片也查出过一个仿真里全对、实际却丢数据的驱动，见 [docs/TRUTH.md](docs/TRUTH.md) |
+| 在真芯片上跑过 | ESP32-C3，一块买来的开发板：32 份记录；六次长跑，一共 14.1 小时，固件不全是同一版。还有一块 RP2040 小板（26 日，程序只进它的内存）：67 段短指令，头一次有 51 段和仿真一拍不差，照它的回答改过模型以后 67 段全对；它的驱动（延时、PWM、串口、半双工、SPI、USB 串口）第一次上真芯片就没有错一个字节。机械臂控制板的固件在上面回答了 27 个问题，和仿真一个字节不差。真芯片也查出过一个仿真里全对、实际却丢数据的驱动，见 [docs/TRUTH.md](docs/TRUTH.md) |
 | 在真电脑上跑过 | Linux（x86-64），和一台 Windows 11：试了 13 步，包括一次完整的 `fab`、实时运行、带空格和中文的文件夹名，写出的 201 个文件和 Linux 上一个字节不差（那时有 3 份报告的最后几位数字不同，原因后来去掉了）。这 13 步里没有带 Arm 芯片（STM32、RP2350）的设备。在 GitHub 的机器上，八台示例在 Windows、macOS（ARM）和两种 Linux（x86-64、ARM）上各跑了一遍，带 Arm 芯片的板子和六轴臂都在内：668 个文件，四种系统一个字节不差。macOS 只在 GitHub 的机器上跑过 |
 | 和别人的东西对过 | 电路对 ngspice，指令对 QEMU，电路板对 KiCad，三维零件对 OpenCASCADE，手臂对 MuJoCo，还有别人公布的实测。ODrive、moteus、KRC 三家电机控制器公开发布的固件，一个字不改就能让仿真里的电机转起来；机器人软件 LeRobot 一个字不改就能带动仿真手臂 |
 | **还没有过** | **没有一块我们自己的板子进过工厂。** CH32V003、RP2354A 和四种 STM32 的固件没有在真芯片上跑过；电机、手臂和整机只在仿真里动过 |
@@ -91,13 +91,13 @@ nihilo fab
 
 ```text
 ...
-monitor 0.1.0: 7 scenarios passed, 22 promises kept
+monitor 0.1.0: 8 scenarios passed, 25 promises kept
 attacks   303 survived, 2 not judged
           judged by scenario `boot`, 2.5 s long, unless a finding names another
           ...
 heat      usb.ldo at 62 C inside, with 50 C around the device
-test      finds 80 % of 220 assembly mistakes in 87 s, with 7 contacts and 2 plugs
-          93 % of the 190 that an instrument can show; only looking finds 26
+test      finds 81 % of 220 assembly mistakes in 91 s, with 8 contacts and 2 plugs
+          94 % of the 190 that an instrument can show; only looking finds 26
           a board passes even without buzzer.dfly, drx, dtx, usb.tvs
 outside   54.8 x 42.8 x 14.9 mm, and 1.0 mm stand out of the lid, no lower because of oled; ...
 weight    21 to 50 g
@@ -126,6 +126,7 @@ nihilo view
 | `add` | 从元件库加一个元件，电源和总线按电气类型自动接好 |
 | `check` | 静态检查：电压、电流、总线、引脚、尺寸，还有按下急停以后有没有什么还可能带电 |
 | `sim` | 真实固件跑在仿真电路上，逐条核对要求；`--live` 按真实时间跑，串口能接别的程序 |
+| `small` | 把一块仿真过的板子自动变成跑得快的小模型：固件不动，只把电路算粗；每个情景完整地、用小模型各跑一遍，列出哪里不一样 |
 | `evolve` | 在允许的范围里换元件、换数值，列出没有被别的方案全面胜过的那些 |
 | `redteam` | 攻击仿真设备：电源波动、静电、冷热、断电、总线干扰、接错线、开机 49.7 天后时钟归零；对整机还有断线、松脱、卡住关节、按急停 |
 | `faults` | 让每个零件各坏一次，看 `safety` 里的承诺破没破、有没有人被告知 |
@@ -175,7 +176,7 @@ nihilo view
 
 ## 能做什么，不能做什么
 
-- 单片机七种：CH32V003、ESP32-C3、STM32G031、STM32G431、STM32G474、STM32F405、RP2354A。一台设备里可以有几颗，各跑各的固件。ESP32-C3 自己的无线不用，联网靠外接一个自带固件的模块。不做市电。
+- 单片机八种：CH32V003、ESP32-C3、STM32G031、STM32G431、STM32G474、STM32F405、RP2040、RP2354A。一台设备里可以有几颗，各跑各的固件。ESP32-C3 自己的无线不用，联网靠外接一个自带固件的模块。不做市电。
 - 电路板两层、四层或六层；外壳和结构件 3D 打印或机加工。工厂文件按嘉立创（JLCPCB）的规则做；四层和六层的价格是估计，还没有人用这些文件订过。
 - 元件库有 683 个能直接下单的型号，每个写明手册出处和哪一天的价格：电源、电池、电机、舵机、减速器、驱动、编码器、传感器、逻辑、通信、存储、接插件；还有只在仿真里出现的 USB 主机、串口终端、路由器、负载。常用的整段电路（RS-485、CAN、3.3 V 供电等）一行就能用。缺的可以在项目里自己写，先读 `nihilo explain packages`，仿真模型怎么写见 `nihilo explain model`。
 - 急停：Nihilo 会找按下以后还有没有办法让什么东西继续带电；找不到，就只说没有找到。这不能代替懂安全的人。会动的机器第一次通电，人离远一点，手放在电源开关上。

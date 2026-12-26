@@ -409,6 +409,9 @@ static bool report(reader *r) {
         put_cores(d);
         put_pictures(d);
         put_curves(d);
+        const nh_tape *readings = nh_tape_at(d, NH_READINGS);
+        put_text(readings->bytes, readings->length);
+        put_u64(d->unread);
         const nh_tape *seen = nh_tape_at(d, NH_SEEN);
         put_text(seen->bytes, seen->length);
     }
@@ -438,6 +441,8 @@ static bool counts(reader *r) {
         put_u32(0); /* pictures */
         put_u32(0); /* curves */
         put_u64(d->curve_step);
+        put_text("", 0); /* readings */
+        put_u64(0);
         put_text("", 0);
     }
     return true;
@@ -797,6 +802,7 @@ static bool begin(reader *r) {
     nh_time length = get_u64(r), origin = nh_device_at(0)->now;
     double ambient = get_f64(r);
     nh_time look_every = get_u64(r);
+    bool reads = get_u8(r);
     if (!thinkable(length)) {
         return false;
     }
@@ -810,7 +816,7 @@ static bool begin(reader *r) {
         if (!good) {
             nh_clear_story(d);
         }
-        nh_begin(d, length, ambient, look_every);
+        nh_begin(d, length, ambient, look_every, reads);
     }
     return good;
 }

@@ -191,6 +191,14 @@ cluster that has settled costs nothing.
 start of the supplies and the stretch with the heaviest load by the mean and, after `Session::every_pulse`, pulse by
 pulse.
 
+### The small form of a board
+
+`small::build` makes the same image with `rt/small.c` in the place of `rt/circuit.c`: firmware, core, timers and models are untouched, and the
+circuit is solved as coarsely as nobody at its plugs, its inputs and its displays notices. analog.md gives the reason for each
+simplification. `nihilo small` plays each scenario in full and in the small form; `small::apart` says what differs. What has
+to be equal stands at S043 in [DIAGNOSTICS.md](DIAGNOSTICS.md). Models of converters call `nh_converted`, so that their numbers can be compared. The report of a small
+run has no crests and no heat of moments: `findings` must not be asked about it, the full run is the judge.
+
 ### Messages and pulses
 
 A character of a serial line, a word of SPI, a frame of CAN, a packet of USB and a pair of samples of I2S are one event

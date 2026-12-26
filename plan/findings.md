@@ -9,7 +9,7 @@ Where no place is named it is the `package.nhl` of the part. Line numbers are th
 Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 05-19, 05-22, 10-15, 10-19 and parts of 05-24, 09-36, 10-14, 10-16 (first-train.md).
 
 ## boards
-- `examples/joint24`: P011, VBUS and LET, up to 38 V apart because LET swings below ground, come within 0.15 mm of each other where 0.3 mm are advised, and four pairs more: the router knows how far a net gets from ground, not two nets from each other. F029, the copper of PHASE_V gets 35 K warmer than the board at 10 A, and three more ways. Both are only notes in the report (26 December, with the arcs of the relays).
+- `examples/joint24`: P011, VBUS and drv.GHA, 34 V apart, come within 0.19 mm right beside the pins of the gate driver, where 0.3 mm are advised: the track leaves its pin a little askew. The other four pairs keep their distance since 26 December. F029, copper of PHASE_V gets 27 K warmer than the board with all that `amps` says, and 14 more ways are too warm. Both are no errors.
 
 ## simulation
 - 05-28: `max` of a supply input, an analog or a ground pin is compared with nothing (`max 1.6A` at VDD of a MAX98357A). LIMITS.md says so. That of a supply output is judged (P012).
@@ -57,6 +57,7 @@ Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 0
 - 06-8: a right machine with one channel of `block/stop-two-channels` is refused with J020. Run. STATUS.md says so.
 - A right machine is refused with J020: a contact that opens lets a line rise, an inverter takes the gate away. [NEXT.md, 4; `stop/cases/right-line-that-rises`]
 - Of 2,384 places in random circuits that are cut, 73 are refused as alive, 29 of them for a part of zero ohms at a pin (`stop/left.md`). None of 10,548 that are alive is missed.
+- `examples/joint24`: `fab` of 26 December ends with an error, before and after the change to its distances: P001, 14 parts get too hot by the heat of others in a room of 40 °C, `cw1` 96 °C of 85, `co1` 93, `co3` 92, most of it from the coil of the relay `kw`, 1.59 W, then `ku` and `drv`. Capacitors of X7R, less current through the coils once they have pulled, or relays farther away.
 - `examples/joint24`: its package `bulk` says 135 °C and a sheet of 1 April 2022, the document that it links is one of 7 September 2018 and says 125 °C. The comment beside `cb1` says that a ripple of 2.4 V at 10 kHz drives 7 A through all three; by hand from a run it is 11.6 A. No scenario judges three attacks on `enc.angle`.
 - `examples/joint24`: its test of finished boards finds 56 % of 888 mistakes, and 76 % of the 650 that a meter can see. 13 of its 14 scenarios end for the jig in their first lines, for the stimuli of the slide switch
   and of the plug have no `hand` (docs/FAB.md, "Production test"); with it the operator would do them, as with `switch/dip`. So no step moves the motor or opens the stop. A board without `dstop`, `cstop`,

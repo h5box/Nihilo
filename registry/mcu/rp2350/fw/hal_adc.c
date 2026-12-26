@@ -1,5 +1,5 @@
 /* hal_adc.c - hal_adc_read() for the RP2350 (DS 12.4). */
-#include "rp2350.h"
+#include <rp2.h>
 
 #define EN BIT(0)
 #define START_ONCE BIT(2)
