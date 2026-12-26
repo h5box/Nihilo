@@ -353,6 +353,16 @@ class Facts(unittest.TestCase):
         with open(os.path.join(self.home, "clone", "facts", "missing.csv"), "a", encoding="utf-8") as file:
             file.write("%s,%s,no-document\n" % tuple(mine[0].split("/")))
         self.assertIn(mine[1], tool("next", "1", "facts/")[1])
+        # With two helpers three parts are read at once: each has its own, and who is done gets the next that nobody has.
+        told = tool("next", "1", "facts/", "3")[1]
+        self.assertEqual([told.count(name) for name in mine[1:5]], [2, 2, 2, 0], told)
+        self.assertEqual((told.count("is begun"), told.count("is laid out")), (1, 2), told)
+        with open(os.path.join(self.home, "clone", "facts", "missing.csv"), "a", encoding="utf-8") as file:
+            file.write("%s,%s,refused\n" % tuple(mine[2].split("/")))
+        told = tool("next", "1", "facts/", "3")[1]
+        self.assertEqual([told.count(name) for name in mine[1:5]], [2, 0, 2, 2], told)
+        self.assertEqual((told.count("is begun"), told.count("is laid out")), (2, 1), told)
+        self.assertEqual([tool("next", "1", "facts/", many)[0] for many in ("0", "x")], [2, 2])
         # Reader 3 has nothing in block 1, and nobody has the number 6.
         self.assertIn("Block 2, part 1 of your ", tool("next", "3", "facts/")[1])
         self.assertEqual(tool("next", "6", "facts/")[0], 2)
