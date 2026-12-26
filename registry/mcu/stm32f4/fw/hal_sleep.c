@@ -2,13 +2,10 @@
  *
  * LSI goes on and drives RTC: its wake-up timer ends the sleep, and its calendar says how long that was. */
 #include "hal_sleep.h"
-#include "stm32.h"
+#include <stm32.h>
 
 #define PWR_CR 0x40007000u
 #define PWREN BIT(28)
-/* RM 5.4.1: LPDS and FPDS without PDDS, the regulator and the flash in their low-power modes */
-#define PWR_STOP (BIT(0) | BIT(9))
-#define PWR_MODES (3u | BIT(9))
 #define DBP BIT(8)
 #define LSION BIT(0)
 #define LSIRDY BIT(1)
@@ -40,7 +37,6 @@
 #define EXTI_FTSR 0x40013c0cu
 #define EXTI_PR 0x40013c14u
 #define SYSCFG_EXTICR(line) (0x40013808u + (line) / 4 * 4)
-#define LINE_RTC BIT(22)
 
 static uint32_t wake_pins; /* by their lines */
 
@@ -127,7 +123,7 @@ static void rtc_sleep(uint32_t steps) {
     io_clear(RTC_CR, WUTE | WUTIE); /* the code only once WUTWF says so */
     rtc_wait(WUTWF, WUTWF);
     io_put(RTC_ISR, ~(WUTF | INIT)); /* the others stay when written 1 */
-    io_put(EXTI_PR, LINE_RTC);
+    io_put(EXTI_PR, EXTI_RTC);
     io_put(RTC_WUTR, count < 0x10000 ? count - 1 : 0xffff);
     io_put(RTC_CR, BYPSHAD | WUTIE | WUTE | (fine ? 3 : 0));
     while (!(io_get(RTC_ISR) & WUTF) && !pins_changed())
@@ -143,7 +139,7 @@ static void converters_off(void) {
     io_set(RCC_APB2RSTR, BIT(8)); /* of all three */
     io_clear(RCC_APB2RSTR, BIT(8));
     uint32_t old = irqs_off();
-    io_clear(RCC_APB2ENR, 7 * BIT(8));
+    io_clear(RCC_APB2ENR, ADC_CLOCKS);
     irqs_back(old);
 }
 
@@ -176,8 +172,8 @@ uint32_t hal_sleep_deep(uint32_t ms) {
     converters_off();
     uint32_t begun, first = time_now(&begun), last = rtc_now();
     io_change(PWR_CR, PWR_MODES, PWR_STOP);
-    io_set(EXTI_RTSR, LINE_RTC);
-    io_set(EXTI_EMR, LINE_RTC);
+    io_set(EXTI_RTSR, EXTI_RTC);
+    io_set(EXTI_EMR, EXTI_RTC);
     io_set(SCB_SCR, SLEEPDEEP);
     while (gone + waking < goal && !pins_changed()) {
         uint64_t steps = (goal - gone - waking) / span + 1;
@@ -185,7 +181,7 @@ uint32_t hal_sleep_deep(uint32_t ms) {
         gone += rtc_since(&last) * span;
     }
     io_clear(SCB_SCR, SLEEPDEEP);
-    io_clear(EXTI_EMR, LINE_RTC);
+    io_clear(EXTI_EMR, EXTI_RTC);
     io_clear(RTC_CR, WUTE | WUTIE);
     uint64_t woke = gone;
     start_clock();

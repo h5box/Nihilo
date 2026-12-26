@@ -1,6 +1,6 @@
 /* hal_adc.c - hal_adc_read() and hal_supply_mv() for the STM32F4. RM is RM0090 Rev 23, DS the datasheet of
  * the STM32F405, DS8626 Rev 12. */
-#include "stm32.h"
+#include <stm32.h>
 
 /* DS table 7: the channels of ADC1 and ADC2 are the same ones. ADC3 has some of them: those on ports A and C. */
 int adc_channel(hal_pin pin) {

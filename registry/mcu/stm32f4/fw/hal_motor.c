@@ -1,7 +1,7 @@
 /* hal_motor.c - hal_motor.h for the STM32F4: a timer whose middle of the period triggers the converters,
  * which interrupt when all inputs are converted. RM is RM0090 Rev 23, DS the datasheet DS8626 Rev 12. */
 #include "hal_motor.h"
-#include "stm32.h"
+#include <stm32.h>
 
 enum { INPUTS = 7 };
 #define TIM1_TRGO 1u /* RM table 70 */
