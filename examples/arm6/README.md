@@ -42,23 +42,23 @@ simulator is built and `check` looks for ways around the stop.
 | `caught` | something holds elbow and shoulder | 0.11 s after the first `stopped: joint 3 is held by something`; the elbow stops pressing within a tenth of a second, the shoulder only 0.29 s after the message: until then it presses with 7.7 Nm, then with 0.24 |
 | `finger` | something keeps the wrist from nodding | 0.22 s later `stopped: joint 4 is held by something`; the servo presses with 1.0 Nm for another 0.14 s, then with nothing |
 | `let-go` | the same for 70 ms, then the elbow is free again | it catches up with 2.18 rad/s at most, and all go on: `there` 0.7 s after the order |
-| `cable-cut` | the bus breaks between base and shoulder | 36 ms later `stopped: joint 2 says nothing`; base and wrist hold, shoulder and elbow let go: the shoulder sinks from 9 to 15 degrees in 0.4 s |
-| `stop` | the button is pressed on the way | reported after 0.5 ms; all six let go, base and elbow stand after 50 ms, and the shoulder sinks from 9 to 15 degrees in 0.4 s |
+| `cable-cut` | the bus breaks between base and shoulder | 36 ms later `stopped: joint 2 says nothing`; base and wrist hold, shoulder and elbow let go: the shoulder sinks from 9 to 13.5 degrees in 0.4 s |
+| `stop` | the button is pressed on the way | reported after 0.5 ms; all six let go, base and elbow stand after 50 ms, and the shoulder sinks from 9 to 13.5 degrees in 0.4 s |
 | `stop-far` | the button is pressed with the arm stretched out and the base at full speed | the base stands after 0.1 s, 4 degrees further; the shoulder sinks from 41 to 100 degrees in 0.7 s, with 1.8 rad/s at the most, the hand with 0.65 m/s |
 
 Each begins like a real arm: 24 V come, the hub answers after 0.32 s, the computer gives each joint its calibration, tells it its
 place, starts, and allows the full speed. Nobody gets a supply before the button was pressed once and let go.
 
 **Compared with MuJoCo.** `crates/nihilo/tests/arm6.rs` moves the same bodies there: along the way that the hub plans, with the stiffness that the hub
-asks of a joint and with what holds the arm's weight there, with the friction and the gears that the packages name, and with the servo that Rhoban has measured and published. A motor whose wires are joined brakes there by the law of a star of resistors. No board, firmware or bus is in it. The largest
+asks of a joint and with what holds the arm's weight there, with the friction and the gears that the packages name, and with the servo that Rhoban has measured and published. A motor whose wires are joined brakes there by the law of a star of resistors, two of them contacts that a current makes better as Holm found it. No board, firmware or bus is in it. The largest
 differences on the whole way:
 
 | | base | shoulder | elbow | wrist nods | aside | rolls | hand |
 |---|---|---|---|---|---|---|---|
-| `move` | 0.20° | 0.25° | 0.31° | 0.09° | 0.09° | 0.16° | 0.5 mm |
-| `cable-cut` | 0.21° | 0.28° | 0.28° | 0.24° | 0.10° | 0.39° | 1.6 mm |
-| `stop` | 0.19° | 0.28° | 0.28° | 0.09° | 0.06° | 0.14° | 1.1 mm |
-| `stop-far` | 0.48° | 0.35° | 1.47° | 0.27° | 0° | 0° | 6.9 mm |
+| `move` | 0.19° | 0.25° | 0.31° | 0.09° | 0.10° | 0.16° | 0.5 mm |
+| `cable-cut` | 0.21° | 0.25° | 0.28° | 0.24° | 0.10° | 0.39° | 0.4 mm |
+| `stop` | 0.19° | 0.25° | 0.28° | 0.09° | 0.06° | 0.15° | 0.5 mm |
+| `stop-far` | 0.48° | 0.35° | 0.28° | 0.12° | 0° | 0° | 2.5 mm |
 
 That says that boards and firmware do what they are told, and that the bodies move by the laws. It does not say that the masses, the friction or the
 gears of a real arm are those of the source: both sides read them from there.
