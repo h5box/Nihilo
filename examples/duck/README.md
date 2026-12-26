@@ -85,14 +85,17 @@ more, and the shells have no room for that. **Measure k** on the first servo: ho
     nihilo -C examples/duck/board check
 
 Supply, charger, three breakers and the wires of the fourteen servos, a sensor that knows which way is up, a button that lets all joints go, and a loudspeaker, with a Raspberry Pi Zero 2 W on top: 100 x 65 x 15 mm,
-41.40 USD at five. Somebody made it who had the words of its owner, [wish.txt](board/wish.txt), [letter.txt](board/letter.txt) and [letter2.txt](board/letter2.txt), and this program. Two others judged its
+41.23 USD at five. Somebody made it who had the words of its owner, [wish.txt](board/wish.txt) and the letters [1](board/letter.txt), [2](board/letter2.txt) and [3](board/letter3.txt), and this program. Two others judged its
 second version: **fit, with remarks** ([what they found](../../plan/reviews/blind/README.md)).
 
-This is the third version, the same board with another program, and no judge has seen it. On it, in the simulator, the duck walks as said above and knows only what the board tells. It measures its own sensor, which may be wrong by up to 10 degrees a second about each axis; it tells with beeps how full
-the battery is; it lets go of a leg that is stuck before the transistor behind its breaker gets too hot; and a finished board is tried on a table with nothing but battery and button
-([how](board/HANDOVER.en.md)).
+The third had another program, the fourth has another circuit, and no judge has seen either. `fab` tried 609 ways of harming the third; 537 were borne, 72 not: a wire of the loudspeaker or the plus of a servo on the battery, the charger or the
+5 V, 48 of them; a battery that sags, or one of 24 V; a sensor that talks nonsense ([all](board/complaints.txt)). Each has changed something on the fourth: a transistor in each wire of the loudspeaker, stronger diodes at the legs, a charger that stays on while it lifts
+a tired battery. Its maker has played 62 of the 72 again, each by its name, and they are borne; the whole run has to say the rest.
 
-Three walks that its maker had not tried, with the program of the computer on top and the weights of look a. The sensor is wrong by the usual 12 mg along each axis, and about
+It measures its own sensor, which may be wrong by up to 10 degrees a second about each axis; it tells with beeps how full the battery is; it lets go of a leg that is stuck before the transistor behind its breaker gets too hot; and a finished board is
+tried on a table with nothing but battery and button ([how](board/HANDOVER.en.md)).
+
+Three walks on the third version that its maker had not tried, with the program of the computer on top and the weights of look a. The sensor is wrong by the usual 12 mg along each axis, and about
 them by up to three times what its maker calls usual, one degree a second:
 
 | the sense of turning is wrong by | asked for | way | leans at most | "up" is wrong by, in the middle and at most | answers of the servos missed |
