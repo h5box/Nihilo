@@ -793,9 +793,10 @@ Voltage references, in series and in parallel (shunt). Pins of a series referenc
 | output_capacitor | F | | capacitance that it allows or demands at the output |
 | startup_time | s | | turn-on settling time |
 
-### supervisor: chip
+### supervisor: inputs, chip
 
-Pins: supply `power-in`, reset output `output` or `open-drain`, manual reset and watchdog `input`, sense and delay pins `analog`.
+Pins: supply `power-in`, reset output `output` or `open-drain`, manual reset, watchdog and what sets it `input`, sense and delay pins `analog`.
+Under `inputs` each of those inputs has its levels (`VMR_L` is `input_low`); the comparator at a sense pin is no input.
 
 | item | unit | at | which number |
 |---|---|---|---|
