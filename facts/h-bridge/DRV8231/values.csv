@@ -1,0 +1,35 @@
+item,least,typical,most,unit,condition,page
+bridges,-,1,-,x,-,1
+high_ohms,-,300,-,mohm,; VVM=24V I=1A fPWM=25kHz,5
+low_ohms,-,300,-,mohm,; VVM=24V I=1A fPWM=25kHz,5
+both_ohms,-,-,-,-,-,-
+limit_constant,-,-,-,-,-,-
+sense_gain,9.6,10,10.4,V/V,; VREF=2.5V,5
+trip_current,3.7,-,-,A,-,5
+trip_delay,-,1.5,-,us,-,5
+retry_time,-,3,-,ms,-,5
+off_time,-,25,-,us,-,5
+dead_time,-,200,-,ns,-,5
+wake_time,-,-,250,us,-,5
+pwm_most,-,-,200,kHz,-,4
+supply_current,-,3,4,mA,; VVM=24V IN1=IN2=1,5
+sleep_current,-,-,1,uA,; VVM=24V IN1=IN2=0 TJ=25C,5
+diode_voltage,-,0.8,-,V,if=1A,5
+fault_low,-,-,-,-,isink=-,-
+input_high,1.5,-,-,V,pin=IN1/IN2 vcc=-,5
+input_low,-,-,0.5,V,pin=IN1/IN2 vcc=-,5
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,100,-,kohm,pin=IN1/IN2,5
+input_pull,-,down,-,-,pin=IN1/IN2,5
+input_current,-,-,100,uA,pin=IN1/IN2; IIH typ 33 max 100uA at VIN=3.3V IIL -1..1uA at VIN=0V,5
+lockout_rise,4.15,4.3,4.45,V,-,5
+lockout_fall,4.05,4.2,4.35,V,-,5
+lockout_hysteresis,-,100,-,mV,-,5
+theta_jb,-,16.8,-,C/W,-,4
+theta_jc_bottom,-,6.2,-,C/W,-,5
+junction_most,-,-,150,C,-,4
+shutdown_temperature,150,175,-,C,-,5
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,40,-,C,-,5
+counts_from,-,VM,-,-,pin=OUT1/OUT2,4

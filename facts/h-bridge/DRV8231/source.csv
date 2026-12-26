@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,DRV8231 3.7-A Brushed DC Motor Driver with Integrated Current Regulation,,,,,1
+document,SLVSFZ7,,,,,1
+revision,-,,,,,-
+date,NOVEMBER 2021,,,,,1
+address,https://www.ti.com/lit/ds/symlink/drv8231.pdf,,,,,-
+sha256,45d50e03db5eecf5cc8f945387aec3904c2a2fb16374639b401a97a505ea9560,,,,,-
+pages,43,,,,,-
+number,DRV8231DDAR,SO-PowerPAD-8,-40C..150C,reel 3000,-,34

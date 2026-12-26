@@ -1,0 +1,8 @@
+- TI datasheet SLVSFZ7 (November 2021, no revision letter; addendum dated 9-Nov-2025); DRV8231DSGR is in WSON-8 (DSG) and omitted from source.csv.
+- Datasheet typos: Table 6-1 (p.3) describes VM as "4.5-V to 48-V" (DRV8231 max is 33 V); Figure 6-2 (p.3) calls DSG "8-Pin HSOP" instead of WSON.
+- Section 7.1 (p.4) lists both "Junction temperature, TA" (-40..125 C) and "Junction temperature, TJ" (-40..150 C); ambient is taken from Addendum p.34 Op temp (-40..150 C) and junction from Section 7.3 (-40..150 C).
+- No continuous/RMS output current rating is printed: Section 7.1 says "Internally Limited" and Section 7.3 lists only peak output current 3.7 A (p.4).
+- Current regulation uses an external shunt resistor on ISEN: ITRIP = VREF / (10 * RSENSE) (p.11). If unused, tie ISEN to GND and keep VREF at 0.3..5 V (p.12).
+- On p.5, tRISE and tFALL are 220 ns typ, tPD is 0.7 us typ / 1 us max, tBLANK is 2 us typ, tSLEEP is 0.8 ms min / 1.5 ms max, and VOCP_ISEN is 0.7 V typ.
+- Package outline p.36 gives exposed pad 2.11..2.71 x 2.8..3.4 mm; board layout p.37 metal pad copper (Note 9) is 2.95 x 4.9 mm (solder mask opening is 2.71 x 3.4 mm).
+- No fault pin and no package power dissipation rating (watts) are printed.
