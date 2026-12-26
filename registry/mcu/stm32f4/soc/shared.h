@@ -126,8 +126,8 @@ typedef struct spi {
 typedef struct iwdg {
     struct {
         uint32_t pr, rlr, win; /* `win` for the relatives that have a window */
-    } now, next;      /* `next` is what the program has written, while `updating` */
-    uint8_t updating; /* bits of IWDG_SR */
+    } now, next;               /* `next` is what the program has written, while `updating` */
+    uint8_t updating;          /* bits of IWDG_SR */
     bool on, open;
     uint32_t count; /* the counter at the time `from` */
     nh_time from;

@@ -58,7 +58,7 @@ enum { TIMERS = 14, USARTS = 6, SPIS = 3 };
 #include "shared.h"
 
 #define RESET_BOR BIT(25) /* beside those of shared.h */
-#define DESIGNER 0x20 /* JEP106: STMicroelectronics */
+#define DESIGNER 0x20     /* JEP106: STMicroelectronics */
 /* Pads that the chip itself pulls low while it is in reset: none */
 #define PULLED_IN_RESET(pad) false
 
