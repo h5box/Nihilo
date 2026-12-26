@@ -178,16 +178,17 @@ do no harm, 27 no instrument shows, and 15 pass.
   for a short circuit; it starts into 6 A.
 - `examples/joint24`, a joint with an STM32G431: its torque at stall is within 5 % of what the motor gives at 5, 10 and 20 A. Of 277 attacks 240
   leave it as it was, after 34 it works again, 3 nobody could judge, and none does damage. Its motor turned from outside at 120 turns a second
-  sends up to 76 A through the contacts of its relays, which are made for 25 A. `fab` refuses it since it has relays (26 December):
-  the simulated contacts open without an arc and bring 1.1 kV to a wire of the motor, for which the board has no room, so 14 nets stay open; the heat of a
-  start is taken for lasting heat; and HELD, COIL and AWAY_W reach their chips with 1.9 to 2.3 V where 2.31 V are asked for, which is a fault of the board. A supply that
+  sends up to 76 A through the contacts of its relays, which are made for 25 A. There are no files to order it from: since it has relays one whole run of `fab` has ended, on
+  an earlier state, and refused it (26 December). Three reasons were faults of the simulation, which are repaired: contacts that opened without an arc and brought 1.1 kV to a wire
+  of the motor, the heat of a start taken for lasting heat, and contacts that got hot like the copper of a coil. The fourth was one of the board: HELD, COIL and AWAY_W reached
+  their chips with 1.9 to 2.3 V where 2.31 V are asked for; it is repaired too. The run on the present state has not ended yet. A supply that
   ripples at 10 kHz for good, by 2.4 V, would overload its capacitors, and the program does not say so. With 10 A in a room of 40 °C its driver ends at 79 °C. Its test of finished boards lets
   good ones pass and finds 56 % of 888 mistakes in the assembly. It never moves the motor and never opens the stop, for nobody at the jig can set the
   slide switch or push in a live plug: a board that lacks a part of the stop passes. Try the motor, the bus and the stop of every board by hand. At
   five places copper with 31 to 42 V lies 0.20 to 0.25 mm from other copper, under solder mask, where `fab` wants 0.3 mm.
   A spark into the second plug runs through 12 cm of copper before a diode takes it. A short in the cable that several joints share was not tried, nor
   whether the stop still works when the driver, the chip, the transceiver, the encoder or a transistor is broken.
-- `examples/arm6`, an arm of six joints with a hub: it moves within 0.3 degrees of MuJoCo. Its masses, friction and gears are estimates in part.
+- `examples/arm6`, an arm of six joints with a hub: on its way each joint is within 0.31 degrees of MuJoCo. Its masses, friction and gears are estimates in part.
   Minutes of work and their heat were not simulated, and no whole `fab` of the hub has ended.
 - `examples/brain`, a carrier for a Raspberry Pi CM5: none of 355 attacks damages a part, after 81 it works again, and 30 nobody could judge, for no
   scenario looks at what its inertial sensor says. With every part broken once, 644 ways, one defeats the stop: the two pins of its socket joined
