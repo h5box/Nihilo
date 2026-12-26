@@ -114,7 +114,7 @@ sha256 = "1a9c4ee8b96bd14dce159b55b57346e2d71bbf0d3f0bbd3866a6cdd449da6497"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
-sha256 = "75111fb6b2f1d96aaa194043c05ed0874b648da08e33fb466911037d250f48f3"
+sha256 = "fe1566dd44a0122000cf6f79b5ee8152bd85d816fcf084a1cc5f3bfd6b241ca2"
 
 [packages."switch/ts1187a"]
 version = "1.0.0"
@@ -122,7 +122,7 @@ sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
 
 [packages."transistor/mosfet"]
 version = "1.0.0"
-sha256 = "b1e4fb82295ec0d3b2ab0c3d6e3d01aacd34533cfcb1ce99a797c08cb91d4875"
+sha256 = "014be10c7ff14e7598d4aea4ad82b0f59664bb4bac467431b1ed5701cb753335"
 
 [packages."world/bench-load"]
 version = "1.0.0"

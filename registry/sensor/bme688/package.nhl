@@ -39,7 +39,7 @@ part Bme688 {
         maker "Bosch Sensortec"; mpn "BME688"; lcsc "C3664478"
         cpl 0deg; look-for "the hole in the lid lies at the corner of pin 5, opposite pin 1"
         price 11.5807USD; price 9.7599USD from 10; price 8.88USD from 30; price 8.1418USD from 100
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/b2ef52257c4751a5d99b0e71b12958e9.pdf"
+        as-of "2026-12-24"; datasheet "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme688-ds000.pdf"
     }
     // Seen from above its pins count clockwise, and pin 1 is at the upper right.
     footprint "LGA-8-3x3" {

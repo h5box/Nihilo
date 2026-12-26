@@ -41,6 +41,9 @@ part Sht40 {
 }
 ```
 
+`datasheet` leads to the document that the numbers were taken from: on the page of the maker, where there is one that says the same. A
+shop's copy stays where the maker has changed the numbers since, or does not let programs in.
+
 **`nihilo import my/level --symbol FILE.kicad_sym --footprint FILE.kicad_mod --spice FILE.lib`** begins one from what you have of the part: its pins with
 their kinds, its pads, holes and courtyard, and the `.model` of a diode or of a bipolar transistor. It says what it left out and what the
 compiler still misses. Limits, levels, ratings and prices are in none of these files: they come from the datasheet, and so does the proof that the pads are right.
@@ -104,6 +107,7 @@ part Motor {
     class motor
     off-board
     mass 17.5g                             // any part may say it
+    forgets "registers 40 to 55; ..."      // what a part with settings no longer knows after its supply was gone, and which document says so
     plug "PHR-2"                           // housing at its leads; at a connector the one that goes in (C068)
     source { maker "Works"; mpn "M-130"; supplier "Motor shop"; price 1.20USD; .. }
     ..

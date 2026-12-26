@@ -531,6 +531,7 @@ mod tests {
             off_board: false,
             plug: None,
             mass_g: None,
+            forgets: None,
             fails: Vec::new(),
             tells_temperature: false,
             span: None,

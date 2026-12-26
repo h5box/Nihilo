@@ -58,7 +58,7 @@ part Max31865 {
     // Of the TQFN, page 2: 2 K/W to the case, which is the land below it.
     rating { theta-ja 29C/W; theta-jb 2C/W; junction ..150C; ambient -40C..125C; esd-hbm 2kV }
     // What one chip differs from another in.
-    stimulus offset 0 -3..3 bench -3..3 "error, in steps of the converter"
+    stimulus offset 0 -3..3 bench -3..3 "error, in steps of the converter; above 0 it reads too much"
     behavior "max31865.c" { symbol max31865_model; supply VDD on 2.27V off 2.15V }
     driver "max31865_drv.c" "max31865_drv.h"
     driver "model/spi/spi_hand.c" "model/spi/spi_hand.h"

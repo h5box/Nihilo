@@ -340,7 +340,8 @@ The part may work, or not, or only when warm. Feed it from another supply. For a
 what its document allows, from an output, a pull-up or a supply: shift it, or let two resistors share it. As a warning:
 the voltage a net is declared with suits the part, but not all of what the regulator
 behind it is allowed to make. It is also said of a supply of the harness that gives another voltage, `Adapter(24V)`,
-than its net is declared with: every rule believes the net.
+than its net is declared with: every rule believes the net. A level that something outside holds down, such as a divider
+at the other end of a cable, is also looked at with the cable unplugged, and the message says so.
 
 ### C004 - Beyond the absolute maximum
 
@@ -465,7 +466,8 @@ current into the other: two computers feed each other through their cables. Join
 through diodes or a switch, or use only one. A diode protects the one behind it alone: a battery that
 comes in through a diode still feeds the computer behind a USB socket, or the converter, that lies on the net
 without one. A cell beside its charger does not count, two cells beside each other do, and neither is a chip that joins two by itself. A regulator inside a chip whose output is wired
-to the supply of the same chip feeds nobody.
+to the supply of the same chip feeds nobody. A fuse or an electronic fuse makes no supply of its own: what counts is the source
+before it.
 
 ### C017 - A text names another net
 
@@ -513,7 +515,9 @@ short pulses may be fine. Two transistors in the same path, as in a half bridge,
 once: write how much the net of a shunt carries, `net SH amps 10A`, and that is what it is judged by.
 Where a resistor on such a net would take more than half of the highest supply for itself, the word is taken to be
 about another branch, and one in front of capacitors and inputs carries nothing to speak of. Or the fuse at the entry of the supply is smaller than
-`limits { supply-current .. }`, so it could blow while the device keeps its promise.
+`limits { supply-current .. }`, so it could blow while the device keeps its promise. Resistors side by side share the current by their
+values, and behind an N-channel transistor whose source is its output a resistor gets no more than the gate has above the
+threshold.
 
 ### C023 - Too much voltage for a capacitor
 
@@ -528,7 +532,8 @@ warning means that it could not carry what hangs on its output: what the supply 
 resistors, or what the net is said to carry (`net V3V3 3.3V amps 200mA`), and never more than
 `limits { supply-current .. }`. Where a part does not say what it draws it is a note that names the part. If the device has only
 one regulator, and nothing that moves or heats, the note counts all of the supply current; otherwise nobody knows how that is
-shared, and one line for the whole device names the regulators that were not looked at. What really flows, only `nihilo sim` can tell. Once every scenario has passed there, the
+shared, and one line for the whole device names the regulators that were not looked at. The parts that take most are named
+with what was counted for them, always the most that each may take. What really flows, only `nihilo sim` can tell. Once every scenario has passed there, the
 warning is gone. Of a charger with a cell on its output nothing is asked: the cell gives the rest.
 
 The same is told of a load switch whose limit a resistor sets. What is compared is the lowest limit that a piece of
@@ -822,6 +827,16 @@ every period (the input of a step-down converter, the output of a step-up one), 
 it is made for: at a step-down converter what the output takes, `amps` of its net or the sum of what the parts say, times the share of
 the period in which the switch is open. Not looked at here are the peak of the current, the heat, and the spike that comes with a
 long way: `nihilo sim --exact` computes the first two.
+
+### C078 - A spark goes into a chip
+
+Whoever plugs a cable in may carry some kilovolts. From this contact they get to a pin of a chip, straight or through resistors and
+coils, and no part on the way is made to take them: at 8 kV behind 330 ohm that is 24 A, and what a pin bears by `esd-hbm` is little more
+than one, 2 kV across 1500 ohm. The rule counts as protection a part with `esd-contact`, `esd-bus` or `standoff` in its ratings, a diode to ground or to a supply, a capacitor of
+100 nF or more to ground or to a supply, and a series resistor so large that less than the pin's own limit gets through. It looks at the contacts of
+`class connector` that carry a signal, and says one line for each connector; it is a note, for nobody but you knows whether a hand gets
+there. `nihilo redteam first` strikes them all and computes what arrives (R002). Before the first layout is the time to look:
+a clamp has to sit right at the connector.
 
 ## Static laws: purchase
 

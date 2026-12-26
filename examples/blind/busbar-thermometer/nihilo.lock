@@ -6,7 +6,7 @@ sha256 = "24fbc98447bc7dd182bf12aedfb852351adde037353066fc5ef0bb22b95b18fd"
 
 [packages."comms/rs485"]
 version = "1.0.0"
-sha256 = "f5d7f355547cc22e3b9655c0ab1af94f2bab2230bbcdef3b809bea8450fe7852"
+sha256 = "1d4fea55260ee0970227c4070599dab5e55f23457638d569d28ae642e9f7712d"
 
 [packages."diode/b5819w"]
 version = "1.0.0"
@@ -78,7 +78,7 @@ sha256 = "ffa36514e369c27a9d0f225e9f0b40d495c4764f702334c94950a1d166b571c6"
 
 [packages."transistor/mosfet"]
 version = "1.0.0"
-sha256 = "b1e4fb82295ec0d3b2ab0c3d6e3d01aacd34533cfcb1ce99a797c08cb91d4875"
+sha256 = "014be10c7ff14e7598d4aea4ad82b0f59664bb4bac467431b1ed5701cb753335"
 
 [packages."world/bench-touch"]
 version = "1.0.0"

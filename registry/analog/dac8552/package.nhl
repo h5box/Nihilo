@@ -32,7 +32,7 @@ part Dac8552 {
         resistor groundb VOUTB GND ohms 1Gohm
     }
     rating { theta-ja 206C/W; junction ..150C; ambient -40C..105C }
-    stimulus offset 0V -12mV..12mV "what the outputs of this piece are off by"
+    stimulus offset 0V -12mV..12mV "what the outputs of this piece are off by; above 0 they are too high"
     behavior "dac8552.c" { symbol dac8552; supply VDD on 2.5V off 2V }
     driver "dac8552_drv.c" "dac8552_drv.h"
     source {

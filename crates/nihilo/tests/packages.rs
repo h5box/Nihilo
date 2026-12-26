@@ -687,6 +687,30 @@ fn what_looks_and_listens_gets_an_opening() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
+/// A scenario for the worst piece with the wrong sign tries the best one, and passes. So whoever turns a knob for the error of a piece
+/// has to read which way it goes: "1: reads too much", "above 0 the output is too high".
+#[test]
+fn a_knob_for_an_error_says_which_way_it_goes() {
+    const ERRORS: &[&str] =
+        &["deviation", "error", "bias", "offset", "gain", "drift", "linearity", "late", "zero", "span", "creep", "bend"];
+    let registry = registry();
+    let mut wrong = Vec::new();
+    // The controllers say how far their clocks are off in per cent of the frequency.
+    for package in chosen(&registry).into_iter().filter(|p| !p.starts_with("mcu/")) {
+        let info = describe(&Project::detached(), &package).unwrap_or_else(|d| panic!("{package}: {:#?}", d.0));
+        for d in info.parts.iter().map(|p| &p.def) {
+            let signed = d.stimuli.iter().filter(|s| s.range.is_some_and(|r| r.min < 0.0 && r.max > 0.0));
+            for s in signed.filter(|s| s.name.split(['_', '-']).any(|word| ERRORS.contains(&word))) {
+                if !["1: ", "above 0 ", "how much faster", "for more than there are"].iter().any(|says| s.brief.contains(says)) {
+                    wrong.push(format!("{package}: {}.{} \"{}\"", d.name, s.name, s.brief));
+                }
+            }
+        }
+    }
+    wrong.dedup();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
 #[test]
 fn pads_run_counter_clockwise() {
     let project = Project { registry: registry(), ..Project::detached() };

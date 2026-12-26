@@ -47,7 +47,7 @@ part Pcm5100a {
         supply pump VNEG CPGND volts 0V ohms 10ohm
         supply core LDOO DGND volts 0V ohms 1ohm
     }
-    stimulus error 0 -6..6 bench -6..6 "of what comes out, %"
+    stimulus error 0 -6..6 bench -6..6 "of what comes out, %; above 0 it is louder"
     behavior "pcm5100a.c" { symbol pcm5100a; supply DVDD on 2.8V off 2.7V }
     rating { theta-ja 91.2C/W; junction -40C..130C; ambient -25C..85C; esd-hbm 2kV }
     source {
@@ -55,7 +55,7 @@ part Pcm5100a {
         cpl 0deg
         price 1.8234USD; price 1.5513USD from 10; price 1.3799USD from 30
         price 1.2051USD from 100; price 1.032USD from 500; price 0.9974USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/427cb50cd71d4fa092a8afe7bc909457.pdf"
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/pcm5100a.pdf"
     }
     // TI drawing 4211284-5/G
     footprint "TSSOP-20-PW" {

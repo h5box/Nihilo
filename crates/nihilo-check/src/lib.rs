@@ -24,6 +24,7 @@ mod measure;
 mod power;
 mod safety;
 mod signal;
+mod sparks;
 mod stop;
 mod traffic;
 
@@ -93,6 +94,7 @@ fn at_one_end(d: &Design) -> Diags {
     load::check(&f, &mut out);
     currents::check(&f, &mut out);
     catch::check(&f, &mut out);
+    sparks::check(&f, &mut out);
     gates::check(&f, &mut out);
     cell::check(&f, &mut out);
     board::check(&f, &mut out);

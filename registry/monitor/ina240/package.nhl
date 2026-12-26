@@ -19,7 +19,7 @@ part Ina240a1 {
     pin 7 REF1 analog supply VS over-supply 0.3V absolute -0.3V.. required
     pin 8 IN_P analog absolute -6V..90V required
     need decoupling VS 100nF within 4mm
-    stimulus error 0V -25uV..25uV "offset at the input"
+    stimulus error 0V -25uV..25uV "offset at the input; above 0 it reads too much current from IN+ to IN-"
     model {
         resistor half1 REF1 MIDDLE ohms 50kohm
         resistor half2 REF2 MIDDLE ohms 50kohm
@@ -57,7 +57,7 @@ part Ina240a2 {
     pin 7 REF1 analog supply VS over-supply 0.3V absolute -0.3V.. required
     pin 8 OUT analog supply VS over-supply 0.3V absolute -0.3V.. required
     need decoupling VS 100nF within 4mm
-    stimulus error 0V -25uV..25uV "offset at the input"
+    stimulus error 0V -25uV..25uV "offset at the input; above 0 it reads too much current from IN+ to IN-"
     model {
         resistor half1 REF1 MIDDLE ohms 50kohm
         resistor half2 REF2 MIDDLE ohms 50kohm

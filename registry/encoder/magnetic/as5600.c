@@ -6,10 +6,7 @@
 #include "magnet.h"
 
 #define START (10 * NH_MS)
-#define LIMIT 1.0 /* figure 12, on the whole circle */
-/* The document allows 0.25 mm between the axes and does not say what they cost: an estimate from
- * what others of this kind lose. */
-#define SLOPE (0.5 / 0.25)
+#define LIMIT 1.0    /* figure 12, on the whole circle */
 #define WEAKEST 30.0 /* figure 11, mT */
 #define STRONGEST 90.0
 #define NOTHING 8.0
@@ -60,7 +57,7 @@ static unsigned raw_angle(nh_part *p, as5600 *a, bool noisy) {
     static const double SETTLES[] = {2.2e-3, 1.1e-3, 0.55e-3, 0.286e-3}, NOISE[] = {0.015, 0.021, 0.030, 0.043};
     int filter = power_mode(a) ? 0 : a->own[CONF] & 3;
     /* A steady turn is behind by half of what a step takes to settle: an estimate. */
-    double turns = magnet_seen(p, &a->magnet, SETTLES[filter] / 2 + sleeps(p, a), LIMIT, SLOPE);
+    double turns = magnet_seen(p, &a->magnet, SETTLES[filter] / 2 + sleeps(p, a), LIMIT);
     if (noisy)
         turns += NOISE[filter] / 360 * magnet_noise(&a->magnet);
     return magnet_code(nh_level(p, PIN_DIR) ? turns : -turns, 12);

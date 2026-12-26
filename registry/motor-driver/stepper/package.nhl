@@ -84,7 +84,7 @@ part A4988 {
         cpl 0deg
         price 0.958USD; price 0.8342USD from 10; price 0.7169USD from 30
         price 0.6293USD from 100; price 0.593USD from 500; price 0.5748USD from 1500
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/48ec0f6eee6f4f208a5709269de59144.pdf"
+        as-of "2026-12-24"; datasheet "https://www.allegromicro.com/~/media/files/datasheets/a4988-datasheet.pdf"
     }
     // The land pattern of page 19; the openings for the paste, half of the pad, are ours.
     footprint "QFN-28" {
@@ -205,7 +205,7 @@ part Drv8825 {
         cpl 0deg
         price 2.3843USD; price 2.077USD from 10; price 1.8585USD from 30
         price 1.6745USD from 100; price 1.5824USD from 500; price 1.5446USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/dcbb51e6ba334b0ab9fc72da1f455411.pdf"
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/drv8825.pdf"
     }
     // Land pattern PWP (4207609-22/W). The copper beside the opening of the thermal pad is left out.
     footprint "HTSSOP-28" {

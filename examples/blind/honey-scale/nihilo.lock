@@ -2,11 +2,11 @@
 
 [packages."analog/load-cell"]
 version = "1.0.0"
-sha256 = "bb8aa8ec3d348cfce3ab5329635e9bc3eb2a178b6fbd52a169918ac15d6ce110"
+sha256 = "29233151bc35d666773b4d778a463bad92657c83df63d936b3e4412588d4211c"
 
 [packages."analog/serial-adc"]
 version = "1.0.0"
-sha256 = "d76db3e9ce6d46e87310fe9bb0898a25660f61f18dd08c21860827c8817322fe"
+sha256 = "b95452f6f103a59c895be186999f46e6798b1533772316731a6bb6f96b519d5d"
 
 [packages."connector/usb-c"]
 version = "1.0.0"

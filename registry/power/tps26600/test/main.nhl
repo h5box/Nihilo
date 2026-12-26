@@ -2,6 +2,7 @@ use passive
 use power/tps26600
 use bench/supply
 use world/bench-load
+use world/bench-source
 use capacitor/rvt
 
 // Limit 1.2 A, slope 24 V in 21 ms from 100 nF, on from 13.1 V to 37.3 V. One
@@ -78,8 +79,28 @@ device Tps26600Test {
     VIN -- c_in: Cap(100nF, volts: 50V) -- GND
     V_SOFT -- o_soft: Electrolytic(100uF, volts: 50V) -- GND
 
+    // The breaker again, with a pack behind it that keeps the output up.
+    net V_PACK
+    net RTN_PACK
+    net SET_PACK
+    pack: Tps26600
+    pack.IN -- VIN
+    pack.OUT -- V_PACK
+    pack.GND -- GND
+    pack.RTN -- RTN_PACK
+    pack.POWERPAD -- RTN_PACK
+    pack.UVLO -- RTN_PACK
+    pack.OVP -- RTN_PACK
+    pack.ILIM -- SET_PACK
+    SET_PACK -- r_pack: Res(10k) -- RTN_PACK
+    VIN -- c_pack: Cap(100nF, volts: 50V) -- GND
+    V_PACK -- o_pack: Cap(1uF, volts: 50V) -- GND
+
     harness {
         bench: TurnedSupply
+        cells: BenchSource(1ohm)
+        cells.P -- V_PACK
+        cells.N -- GND
         bench.P -- VIN
         bench.N -- GND
         load: BenchLoad
@@ -216,4 +237,21 @@ scenario ripple for 60ms {
     at 46ms pulse bench.volts 23V for 500us
     at 47ms pulse bench.volts 23V for 500us
     expect volts V_BREAK 22.7V..24.01V from 41ms
+}
+
+// 24 V into a pack of 22 V behind 1 ohm would be 1.7 A, more than 1.2 A: the breaker opens. While it waits, the input
+// falls below the pack, and below 13.8 V where the chip is off: neither shortens the 540 ms, for only a supply that
+// goes away and SHDN reset the breaker (section "Electronic Circuit Breaker").
+scenario into-a-pack for 600ms {
+    set bench.volts 0V
+    set cells.volts 24V
+    at 0ms set bench.volts 24V over 1ms
+    at 20ms set cells.volts 22V
+    at 40ms set bench.volts 20V over 100us
+    at 42ms set bench.volts 24V over 100us
+    at 60ms set bench.volts 12V over 100us
+    at 62ms set bench.volts 24V over 100us
+    expect volts V_PACK 23.1V..23.3V from 23ms to 25ms
+    expect volts V_PACK 21.9V..22.1V from 27ms to 565ms
+    expect volts V_PACK 23.1V..23.3V from 569ms to 570ms
 }

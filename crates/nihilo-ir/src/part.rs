@@ -118,6 +118,9 @@ pub struct PartDef {
     /// What one piece weighs.
     #[serde(default)]
     pub mass_g: Option<f64>,
+    /// Which of its settings are gone when its supply was, and how that is known, for whoever writes its firmware.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub forgets: Option<String>,
     /// How it breaks, where the package says more than its elements do.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub fails: Vec<crate::WayToFail>,

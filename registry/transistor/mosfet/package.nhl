@@ -321,7 +321,7 @@ part Aod403 {
         cpl 270deg
         price 0.4576USD; price 0.3634USD from 10; price 0.3238USD from 30
         price 0.2742USD from 100; price 0.223USD from 500; price 0.2098USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/c9f27c4edfa742aabf31e1374b246905.pdf"
+        as-of "2026-12-24"; datasheet "https://www.aosmd.com/sites/default/files/res/datasheets/AOD403.pdf"
     }
     footprint "TO-252" {
         pad 1 rect 3mm x 1.5mm at -4.95mm 2.286mm
@@ -558,7 +558,7 @@ part Csd19532q5b {
         cpl 270deg
         price 2.4168USD; price 2.0784USD from 10; price 1.8681USD from 30
         price 1.5592USD from 100; price 1.4606USD from 500; price 1.4179USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/39b01006ad3e36302e39a97f5f98b1a8.pdf"
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/csd19532q5b.pdf"
     }
     footprint "SON-8 5x6" {
         pad 1 rect 1.1mm x 0.71mm at -2.906mm 1.905mm
@@ -653,7 +653,7 @@ part Ao4606 {
         cpl 270deg
         price 0.1752USD from 5; price 0.1536USD from 50; price 0.1444USD from 150
         price 0.1329USD from 500; price 0.1105USD from 3000; price 0.1075USD from 6000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/088b32c2fd984d0e893eede1a3dfe8d2.pdf"
+        as-of "2026-12-24"; datasheet "https://www.aosmd.com/sites/default/files/res/datasheets/AO4606.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 4.95mm pad 1.95mm x 0.6mm

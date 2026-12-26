@@ -164,6 +164,9 @@ fn part(s: &mut String, p: &PartInfo) {
     if let Some(g) = d.mass_g {
         let _ = writeln!(s, "  weighs {g} g");
     }
+    if let Some(what) = &d.forgets {
+        let _ = writeln!(s, "  forgets without its supply: {what}");
+    }
     let r = &d.ratings;
     let limits = [(r.volts, Unit::Volt), (r.amps, Unit::Ampere), (r.watts, Unit::Watt)];
     let mut limits: Vec<String> = limits.iter().filter_map(|(v, unit)| Some(format_si((*v)?, *unit))).collect();

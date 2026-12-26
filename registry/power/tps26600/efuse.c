@@ -146,7 +146,9 @@ static void step(nh_part *p, efuse_state *s) {
             enter(p, s, BLOCKED, 0);
         s->until = now + FORWARD_DELAY;
     }
-    if (!nh_level(p, PIN_SHDN) || s->under || s->over || (s->reversed && s->phase != IDLE && s->phase != BLOCKED)) {
+    /* What resets the breaker is SHDN and the supply of the chip (page 23), nothing else: its wait goes on. */
+    bool off = s->under || s->over || (s->reversed && s->phase != IDLE && s->phase != BLOCKED);
+    if (!nh_level(p, PIN_SHDN) || (off && s->phase != TRIPPED)) {
         if (s->phase != IDLE)
             enter(p, s, IDLE, 0);
         return;

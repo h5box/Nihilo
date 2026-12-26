@@ -8,8 +8,7 @@
 #define START (2 * NH_MS)         /* 5 */
 #define PULSES_START (64 * NH_MS) /* 7.3 */
 #define LAG 10e-6
-#define LIMIT 0.5         /* 5: typical, in place */
-#define SLOPE (0.5 / 0.3) /* 1 degree at most with 0.3 mm */
+#define LIMIT 0.5 /* 5: typical, in place */
 #define NOISE (0.0015 / 360)
 #define FASTEST (120000.0 / 60)
 #define WEAKEST 30.0  /* mT */
@@ -46,7 +45,7 @@ typedef struct mt6835 {
 } mt6835;
 
 static double seen(nh_part *p, const mt6835 *m) {
-    double turns = magnet_seen(p, &m->magnet, LAG, LIMIT, SLOPE);
+    double turns = magnet_seen(p, &m->magnet, LAG, LIMIT);
     double zero = (m->own[ZERO] << 4 | m->own[ZERO + 1] >> 4) / 4096.0;
     return (m->own[TURNING] & 8 ? -turns : turns) - zero;
 }
