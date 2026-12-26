@@ -14,6 +14,9 @@ order it goes together; the files here are the same, for a device takes only fil
 **Ours:** the keel that holds the battery and the gate that holds board and loudspeaker, the feet, and the solid of the servo in
 [registry/link/sts3215](../../registry/link/sts3215/package.nhl), from Waveshare's drawing. The feet are plain: what stands on the floor is the tread on which the walk was tried.
 
+**Its shells** are in `skins/`, 49 pieces to print, drawn for this duck; [plan/duck/skin](../../plan/duck/skin/README.md) shows them and says how they go on. `hw/main.nhl` does not wear them
+yet: what follows is about the bare duck. With them it weighs 2.57 kg, `check` has no error, and three walks played in them touched nothing.
+
 ## What `check` says
 
 - Each joint alone turns through its range, and nothing meets. The ranges are those of the public robot but where its own brackets meet before: neck 64°, a leg 49° ahead, the head
@@ -58,6 +61,15 @@ second version: **fit, with remarks** ([what they found](../../plan/reviews/blin
 This is the third version, the same board with another program, and no judge has seen it. It measures its own sensor, which may be wrong by up to 10 degrees a second about each axis; it tells with beeps how full
 the battery is; it lets go of a leg that is stuck before the transistor behind its breaker gets too hot; and a finished board is tried on a table with nothing but battery and button
 ([how](board/HANDOVER.en.md)).
+
+Three walks that its maker had not tried, with the program of the computer on top and the weights of look a. The sensor is wrong by the usual 12 mg along each axis, and about
+them by up to three times what its maker calls usual, one degree a second:
+
+| the sense of turning is wrong by | asked for | way | leans at most | "up" is wrong by, in the middle and at most | answers of the servos missed |
+|---|---|---|---|---|---|
+| 2, -3 and 1 degrees a second, LEVEL pressed | 0.1 m/s for a minute | 6.56 m, turned by 26° | 14.3° | 0.6° and 2.1° | 0 of 42 000 |
+| 2, 2 and 2, LEVEL never pressed, battery nearly empty: 10.4 V, under load 9.8 V | 0.1 m/s for 7 s | 0.56 m, turned by 2° | 7.7° | 0.9° and 1.8° | 0 of 5600 |
+| 2, -3 and 1, LEVEL never pressed | 0.5 rad/s to the left for 7 s | on the spot, turned by 193° | 7.1° | 1.3° and 2.1° | 0 of 5600 |
 
 **It cannot be ordered yet.** One long run of `nihilo fab` makes the files for the factory and attacks the board with this program; it has not ended. Board and program have to come from the same run, for
 `nihilo.lock` says which pin of the controller does what. Nobody has built one.
