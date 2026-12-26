@@ -1,0 +1,26 @@
+part,item,least,typical,most,unit,condition,page
+TPS389033DSER,threshold,-,3.17,-,V,-,3
+TPS389001DSER,threshold,-,1.15,-,V,-,3
+TPS389033DSER,threshold_rise,-,3.189,-,V,-,3
+TPS389001DSER,threshold_rise,-,1.157,-,V,-,3
+all,hysteresis,0.325,0.575,0.825,%,-,5
+all,senses,-,pin,-,-,-,3
+all,output,-,open-drain,-,-,-,3
+all,active,-,low,-,-,-,3
+all,delay,-,25,-,us,ct=open; vdd=3.3V,5
+all,glitch,-,9,-,us,-; tGI(SENSE) at VDD=5.5V 5% overdrive,5
+all,output_low,-,-,0.25,V,isink=0.4mA vcc=1.5V..,5
+all,output_high,-,-,-,-,-,-
+all,valid_from,-,-,0.8,V,-,5
+all,manual_reset,-,yes,-,-,-,3
+all,manual_ohms,-,-,-,-,-,-
+all,watchdog_time,-,-,-,-,-,-
+all,watchdog_pulse,-,-,-,-,-,-
+all,supply_current,-,2.29,6.5,uA,vcc=5.5V,5
+all,theta_jb,-,281.5,-,C/W,-,4
+all,theta_jc_bottom,-,142.3,-,C/W,-,4
+all,junction_most,-,-,125,C,-,4
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,-,-,-,pin=-,-

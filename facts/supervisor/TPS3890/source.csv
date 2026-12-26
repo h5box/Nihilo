@@ -1,0 +1,25 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,-
+title,"TPS3890 Low Quiescent Current, 1% Accurate Supervisor with Programmable Delay",,,,,1
+document,SLVSD65A,,,,,1
+revision,A,,,,,1
+date,MARCH 2016-REVISED MAY 2016,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps3890.pdf,,,,,-
+sha256,ee79599730e7606ba9718d9820b411020e3dcd9ff7d44572f8ee63fead15b9d0,,,,,-
+pages,27,,,,,-
+number,TPS389033DSER,WSON-6,-40C..125C,reel 3000,-,19
+number,TPS389001DSER,WSON-6,-40C..125C,reel 3000,threshold=1.15V,19
+number,TPS389001DSET,WSON-6,-40C..125C,reel 250,threshold=1.15V,19
+number,TPS389012DSER,WSON-6,-40C..125C,reel 3000,threshold=1.15V,19
+number,TPS389012DSET,WSON-6,-40C..125C,reel 250,threshold=1.15V,19
+number,TPS389015DSER,WSON-6,-40C..125C,reel 3000,threshold=1.44V,19
+number,TPS389015DSET,WSON-6,-40C..125C,reel 250,threshold=1.44V,19
+number,TPS389018DSER,WSON-6,-40C..125C,reel 3000,threshold=1.73V,19
+number,TPS389018DSET,WSON-6,-40C..125C,reel 250,threshold=1.73V,19
+number,TPS389020DSER,WSON-6,-40C..125C,reel 3000,threshold=1.90V,19
+number,TPS389020DSET,WSON-6,-40C..125C,reel 250,threshold=1.90V,19
+number,TPS389025DSER,WSON-6,-40C..125C,reel 3000,threshold=2.40V,19
+number,TPS389025DSET,WSON-6,-40C..125C,reel 250,threshold=2.40V,19
+number,TPS389030DSER,WSON-6,-40C..125C,reel 3000,threshold=2.89V,19
+number,TPS389030DSET,WSON-6,-40C..125C,reel 250,threshold=2.89V,19
+number,TPS389033DSET,WSON-6,-40C..125C,reel 250,-,20

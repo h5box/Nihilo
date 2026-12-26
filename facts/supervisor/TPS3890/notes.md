@@ -1,0 +1,8 @@
+All 16 non-`.B` orderable numbers from the Package Option Addendum (pp.19-20, 10-Nov-2025) are listed in `source.csv`; `.B` duplicates are omitted per forms.md. All use package DSE (`WSON-6`, drawing `DSE0006A`), `-40C..125C`.
+`TPS389001DSER` is adjustable down to `VITN=1.15V` (`VITP=1.157V`) via an external divider; `TPS389033DSER` is fixed for 3.3 V (`VITN=3.17V`, `VITP=3.189V`). Accuracy on p.5 is -1%..+1% (±0.5% typ) over -40C..+125C, not computed into volts.
+`delay` uses `CT=open` (`25 us` nom at `VDD=3.3V`, p.5); adding `CCT` sets `tPD(r) = CCT(uF) * 1.07 + 25 us` (p.3/p.11). Page 1 headline lists `40 us` to `30 s`, whereas p.5/p.11 state `25 us` with `CT` open.
+`glitch` uses `tGI(SENSE)` (`9 us` nom at `VDD=5.5V`, 5% overdrive, p.5); `tPD(f)` is `18 us` (`VDD=3.3V`) and `8 us` (`VDD=5.5V`).
+`output_low` is the first line (`VDD>=1.5V, IRESET=0.4mA -> 0.25V max`); further lines are `0.25V` at `2mA, VDD>=2.7V` and `0.3V` at `3mA, VDD>=4.5V`. `supply_current` uses highest `VDD=5.5V` (`2.29 uA` typ at -40C..85C, `6.5 uA` max full range); p.1 headline lists `2.1 uA` typ (matches `VDD=3.3V`).
+Datasheet typos noted: p.5 labels `VIH = 0.7 * VDD` as "High-level output voltage" (clearly `MR` pin input high; `RESET` is open-drain); p.13 section 8.3.4.1 begins "The TPS3702 is immune...".
+`case.csv` `lead_length` lists `0.4..0.6 mm` (5X pads 2-6); pad 1 is extended (`0.5..0.7 mm`). `watts` is not printed.
+`lands.csv` is used because pad 1 (`0.8 x 0.25 mm`, aligned at left edge `x=-0.95 mm`) differs from pads 2-6 (`0.7 x 0.25 mm`). On p.25, pads 1-3 are solder-mask-defined (`0.05 mm` min overlap) and pads 4-6 are non-solder-mask-defined; coordinates use the drawn `0.8`/`0.7`/`0.25` mm dimensions.
