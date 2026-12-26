@@ -910,12 +910,25 @@ pub struct SerialPort {
     /// Net on which the board receives, if a contact reaches it.
     pub rx: Option<NetId>,
     pub baud: u32,
-    /// An RS-485 bus: `tx` is its wire A, `rx` its wire B, and both ends talk on both.
+    /// A bus of two wires, RS-485 with wire A at `tx` and B at `rx`, or CAN: both ends talk on both.
     #[serde(default)]
     pub pair: bool,
     /// The bytes are no text: what is sent and what is waited for stands as "01 0A FF".
     #[serde(default)]
     pub hex: bool,
+    /// A CAN bus of `baud` bits a second: `tx` is its wire H, `rx` its wire L. A line of text is a frame, written as by
+    /// candump of can-utils.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub can: Option<CanLine>,
+}
+
+/// What a CAN bus has beyond a rate.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct CanLine {
+    /// Bits a second of the data of CAN FD; 0 where all frames are classic ones.
+    pub fast: u32,
+    /// The resistor of 120 ohm in the adapter is on, for the board has none between the two wires.
+    pub resistor: bool,
 }
 
 /// A spring contact. `P1`, `P2`.. on the jig.
@@ -1024,6 +1037,9 @@ pub enum TestAction {
         /// So long the jig waits first: a board that says nothing by itself does not tell when it has started.
         #[serde(default, skip_serializing_if = "at_once")]
         after_seconds: f64,
+        /// More of the same, each so many seconds after `text`: who is commanded over a bus may stop when that falls silent.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        then: Vec<(f64, String)>,
     },
     /// Asks the operator to do or confirm what no probe can: what the simulated
     /// operator does and sees, times counted from the start of the step.

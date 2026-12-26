@@ -1,5 +1,6 @@
-package "0.3.0"
+package "0.3.1"
 use gear/cycloid-mj5208
+use link/sts3215
 brief "Links of an arm: three drives gear/cycloid-mj5208 and a wrist of three servos STS3215"
 
 // From axis to axis: shoulder 120 mm elbow 120 mm wrist 59.5 mm wrist 60.2 mm flange. The first three axes of the
@@ -191,49 +192,6 @@ solid WristTurn {
     load turn 3Nm along z on case
     load roll 3Nm along x on case
     load push 20N along y on case
-}
-
-// The servo with its shaft on z and the gears up. How long the plugs are and how deep the holes in the case go is an
-// estimate; they are drawn as wide as the core of the screw.
-
-solid Sts3215 {
-    bought "servo STS3215-C018, 12 V, with a disc on both ends" 55g
-    box case from -10.11mm -12.36mm -24.1mm to 35.11mm 12.36mm 4.9mm
-    box rails from 6.23mm -11.8mm -25.6mm to 34.3mm 11.8mm 6.4mm
-    box lid from 9.57mm -6.72mm 0mm to 33.67mm 6.72mm 7.5mm
-    box label from 19.77mm -8.74mm -27.5mm to 29.2mm 8.74mm 0mm
-    box plugs from 11.45mm -10mm -29.5mm to 16.45mm 10mm -20.5mm
-    cylinder shaft 9mm x 7.5mm
-    cylinder disc 19.2mm x 2.5mm at 0mm 0mm 7.1mm
-    cylinder pivot 9mm x 26mm at 0mm 0mm -26mm
-    cylinder idler 19.2mm x 2.2mm at 0mm 0mm -27.65mm
-    cut cylinder eye 2.5mm x 6mm at 0mm 0mm -27.65mm // for a screw in the middle
-    hole horn 2.5mm in disc.top through ring 4 across 14mm
-    hole idle 2.5mm in idler.bottom through ring 4 across 14mm
-    hole gears 1.7mm in rails.top depth 5mm at 8.3mm -10.25mm, 8.3mm 10.25mm, 29mm -10.25mm, 29mm 10.25mm
-    hole back 1.7mm in rails.bottom depth 5mm at 8.3mm -10.25mm, 8.3mm 10.25mm, 32.75mm -10.25mm, 32.75mm 10.25mm
-}
-
-// It comes in the servo and looks out of the disc, so it has to go before a fork can come over it, and in again after.
-solid IdlerScrew {
-    bought "screw in the middle of the idle disc, comes with the servo" 0.3g
-    cylinder head 5.5mm x 0.55mm
-    cylinder shank 2.5mm x 6mm at 0mm 0mm 0.55mm
-}
-
-// The last one goes without the disc at its back.
-solid Sts3215Last {
-    bought "servo STS3215-C018, 12 V, with a disc on both ends" 55g
-    box case from -10.11mm -12.36mm -24.1mm to 35.11mm 12.36mm 4.9mm
-    box rails from 6.23mm -11.8mm -25.6mm to 34.3mm 11.8mm 6.4mm
-    box lid from 9.57mm -6.72mm 0mm to 33.67mm 6.72mm 7.5mm
-    box label from 19.77mm -8.74mm -27.5mm to 29.2mm 8.74mm 0mm
-    box plugs from 11.45mm -10mm -29.5mm to 16.45mm 10mm -20.5mm
-    cylinder shaft 9mm x 7.5mm
-    cylinder disc 19.2mm x 2.5mm at 0mm 0mm 7.1mm
-    hole horn 2.5mm in disc.top through ring 4 across 14mm
-    hole gears 1.7mm in rails.top depth 5mm at 8.3mm -10.25mm, 8.3mm 10.25mm, 29mm -10.25mm, 29mm 10.25mm
-    hole back 1.7mm in rails.bottom depth 5mm at 8.3mm -10.25mm, 8.3mm 10.25mm, 32.75mm -10.25mm, 32.75mm 10.25mm
 }
 
 assembly Base {

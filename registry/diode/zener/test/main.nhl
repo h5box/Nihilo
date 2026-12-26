@@ -6,10 +6,12 @@ device Zeners {
     net V3 3.3V
     net V5 5.1V
     net V12 12V
+    net LOW 5.1V
     net GND ground
     V3 -- z3: Zener(3.3V) -- GND
     V5 -- z5: Zener(5.1V) -- GND
     V12 -- z12: Zener(12V) -- GND
+    LOW -- low: Mmsz4689 -- GND
     harness {
         s3: BenchSource(1kohm)
         s3.P -- V3
@@ -17,6 +19,9 @@ device Zeners {
         s5: BenchSource(1kohm)
         s5.P -- V5
         s5.N -- GND
+        s50: BenchSource(100kohm)
+        s50.P -- LOW
+        s50.N -- GND
         s12: BenchSource(1kohm)
         s12.P -- V12
         s12.N -- GND
@@ -52,4 +57,17 @@ scenario clamps-more for 1ms {
 scenario warm for 1s {
     at 0s set s12.volts 32.2V
     expect volts V12 11.5V..12.7V from 1ms
+}
+
+// Page 3: 4.85 V to 5.36 V at 50 uA. Figure 8: half a volt less at 10 uA, a tenth of a volt more at 0.1 mA. Page 3 again: at
+// 3 V no more than 10 uA get through, which are 1 V at the resistor.
+scenario little for 4ms {
+    at 0s set s50.volts 10.1V
+    expect volts LOW 5V..5.2V from 0.9ms to 1ms
+    at 1ms set s50.volts 5.6V
+    expect volts LOW 4.5V..4.8V from 1.9ms to 2ms
+    at 2ms set s50.volts 15.2V
+    expect volts LOW 5.15V..5.35V from 2.9ms to 3ms
+    at 3ms set s50.volts 3V
+    expect volts LOW 2.9V..3V from 3.9ms
 }

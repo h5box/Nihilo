@@ -5,7 +5,6 @@
 # Limits that hang on another pin, or that the package has no word for:
 # Bq76952 absolute PCHG: BAT-10V|LD-10V to 85V, page 7
 # Bq76952 absolute PDSG: BAT-10V|LD-10V to 85V, page 7
-# Bq76952 absolute BREG: -0.3V|REGIN-0.3V to REGIN+5.5V, page 7
 # Bq76952 absolute TS2: -0.3V to REG18+0.3V, page 7
 # Bq76952 absolute CP1: BAT-0.3V to 85V|BAT+15V, page 8
 # Bq76952 operating PACK: 0V to 80V, page 9
@@ -123,3 +122,5 @@ Bq76952,over-supply,SRP,,0.3V,7
 Bq76952,over-supply,SRN,,0.3V,7
 Bq76952,over-supply,TS1,,0.3V,7
 Bq76952,over-supply,TS3,,0.3V,7
+Bq76952,over-supply,BREG,,5.5V,7
+Bq76952,over-supply,CP1,,15V,8

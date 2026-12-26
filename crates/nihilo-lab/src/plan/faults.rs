@@ -280,13 +280,18 @@ fn net_of(d: &mut Design, r: PinRef) -> NetId {
 
 /// Solder between two nets.
 fn join(d: &mut Design, a: NetId, b: NetId) {
+    resistor(d, BRIDGE, a.min(b), a.max(b), BRIDGE_OHMS);
+}
+
+/// Joins two nets by a resistor that no source mentions.
+pub fn resistor(d: &mut Design, name: &str, a: NetId, b: NetId, ohms: f64) {
     let pins = vec![PinDef::new("A", "1", PinKind::Passive), PinDef::new("B", "2", PinKind::Passive)];
-    let params = BTreeMap::from([("ohms".to_string(), BRIDGE_OHMS), ("tc".to_string(), 0.0)]);
-    let blob =
-        Element { name: "r".into(), kind: ElementKind::Resistor, nodes: vec![Node::Pin(0), Node::Pin(1)], params, bind: BTreeMap::new() };
-    let part = add_part(d, BRIDGE, extra_def(BRIDGE, pins), vec![blob]);
-    wire(d, PinRef { part, pin: 0 }, a.min(b));
-    wire(d, PinRef { part, pin: 1 }, a.max(b));
+    let params = BTreeMap::from([("ohms".to_string(), ohms), ("tc".to_string(), 0.0)]);
+    let nodes = vec![Node::Pin(0), Node::Pin(1)];
+    let r = Element { name: "r".into(), kind: ElementKind::Resistor, nodes, params, bind: BTreeMap::new() };
+    let part = add_part(d, name, extra_def(name, pins), vec![r]);
+    wire(d, PinRef { part, pin: 0 }, a);
+    wire(d, PinRef { part, pin: 1 }, b);
 }
 
 /// A type of part that no source mentions and nobody buys.

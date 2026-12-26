@@ -382,6 +382,21 @@ fn magnets_are_bought() {
     assert!(nihilo_fab::order_sheet(&d, l, 5).contains("Glue the magnets"));
 }
 
+/// The magnet of a shaft is no part of the board and has to be bought all the same, and who mounts it reads how.
+#[test]
+fn the_magnet_of_a_shaft_is_bought() {
+    let (d, l) = sentinel_board();
+    let mut d = d.clone();
+    let over = d.real_parts().next().unwrap().0;
+    d.board.shaft_magnets =
+        vec![ShaftMagnet { across_mm: 6.0, thick_mm: 2.5, grade: "N35".into(), over, gap_mm: Range::new(0.5, 2.0), outside: true }];
+    let list = nihilo_fab::factory_files(&d, l);
+    let list = list.iter().find(|f| f.0 == "purchase.csv").map(|f| String::from_utf8_lossy(&f.1).into_owned()).unwrap();
+    assert!(list.lines().any(|x| x.starts_with("you,") && x.contains("6 x 2.5 mm, N35, magnetized across")), "{list}");
+    let sheet = nihilo_fab::order_sheet(&d, l, 5);
+    assert!(sheet.contains("0.5 to 2 mm from the outside of the lid") && !sheet.contains("Glue the magnets"), "{sheet}");
+}
+
 /// Two screws a door, with a length of their own.
 #[test]
 fn a_door_needs_screws() {
@@ -413,6 +428,7 @@ fn case(case_cm3: f64) -> Bodies {
 fn solids_cost_their_plastic() {
     let (d, l) = sentinel_board();
     let solid = |name: &str, count, cm3, material: &str, printed| OwnSolid {
+        exact: true,
         name: name.into(),
         how: format!("made of {material}"),
         count,

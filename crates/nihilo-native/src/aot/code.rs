@@ -9,12 +9,15 @@ use super::table::{unit, whole};
 use crate::ops::{Access, Address, C, Condition, FLAG, FLOAT, Flags, Inst, Math, N, Op, Reg, TEMP, Test, V, Value, Z};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
+use std::ops::Range;
 
 /// The image that is translated.
 #[derive(Clone, Copy)]
 pub struct Source<'a> {
     pub about: About<'a>,
     pub image: &'a [u8],
+    /// What of the image is not known, for the program may replace it.
+    pub data: &'a [Range<u32>],
     pub insts: &'a Insts,
     pub loops: &'a Loops,
 }
@@ -497,13 +500,16 @@ impl<'a> Chunk<'a> {
         known.of(at.base).map(|a| a.wrapping_add_signed(at.plus))
     }
 
-    /// The image never changes, so what is read from it is known.
+    /// The program in the image never changes, so what is read from there is known.
     fn in_image(&self, address: u32, bytes: u32, signed: bool) -> Option<u32> {
         // Code in RAM may read it while the flash is busy, and has to wait then.
         if self.from.about.mcu.rewritable > 0 && self.blocks.iter().any(|b| b.copied.is_some()) {
             return None;
         }
         let at = self.from.about.memory.flash(address, bytes).filter(|_| address.is_multiple_of(bytes))? as usize;
+        if self.from.data.iter().any(|d| (at as u32) < d.end && d.start < at as u32 + bytes) {
+            return None;
+        }
         let part = self.from.image.get(at..at + bytes as usize)?;
         let value = part.iter().rev().fold(0, |v, b| v << 8 | u32::from(*b));
         let above = 32 - 8 * bytes;

@@ -147,6 +147,47 @@ fn a_spark_on_a_long_way_is_told() {
     assert!(one.data["is_mm"].as_f64().unwrap() > 30.0, "{}", one.data);
 }
 
+/// Three switches of a supply had their diodes in a column 52 mm away, and nothing said so.
+#[test]
+fn a_diode_far_from_its_switch_is_told() {
+    let told = |place: &str| {
+        let d = devices::design_of(&format!(
+            "use passive, connector/screw-terminal, power/sy6280, diode/schottky
+            device Cut {{
+                net VIN 5V
+                net OUT 5V
+                net GND ground
+                a: Screw2
+                a.P1 -- VIN
+                a.P2 -- GND
+                b: Screw2
+                b.P1 -- OUT
+                b.P2 -- GND
+                sw: Sy6280
+                sw.IN -- VIN
+                sw.EN -- VIN
+                sw.GND -- GND
+                sw.OUT -- OUT
+                sw.ISET -- r: Res(6.8k) -- GND
+                kick: Schottky(1A, 40V)
+                kick.A -- GND
+                kick.K -- OUT
+                board {{ size 80mm x 30mm; test-points none; place sw at 15mm 15mm; {place} }}
+            }}"
+        ));
+        let l = laid_out(&d, 1);
+        drc(&d, &l).0.into_iter().filter(|x| x.code == "F033").collect::<Vec<_>>()
+    };
+    let far = told("place kick at 67mm 15mm");
+    let [one] = &far[..] else { panic!("{far:?}") };
+    assert!(one.message.contains("between sw.OUT and kick") && one.severity == Severity::Note, "{}", one.message);
+    // At least the straight line between the two middles, less what the parts are long.
+    assert!(one.data["is_mm"].as_f64().unwrap() > 45.0, "{}", one.data);
+    assert_eq!(one.help.as_deref(), Some("write `place kick near sw.OUT within 5mm`"));
+    let near = told("place kick near sw.OUT within 5mm");
+    assert!(near.is_empty(), "{near:?}");
+}
+
 /// Capacitors of the size 1206 at a socket. `board` is a line of its block.
 fn bulky(board: &str, half: &str) -> Design {
     devices::design_of(&format!(

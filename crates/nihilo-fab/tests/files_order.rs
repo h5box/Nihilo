@@ -243,6 +243,7 @@ fn five_of_the_example() {
     assert!(own.contains("the lid turned over, what presses a button"), "{own}");
     assert_eq!(order_sheet(d, l, 5), s.text, "two runs differ");
     let solid = |name: &str, count, bought: bool| OwnSolid {
+        exact: true,
         name: name.into(),
         how: "printed, PLA".into(),
         count,

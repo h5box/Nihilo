@@ -20,11 +20,11 @@ pub use route::route;
 pub use spots::add as add_spots;
 
 use crate::drc::drc;
-use crew::Crew;
+use crew::{Crew, news};
 use demands::Most;
-use nihilo_ir::{Design, Diags, Layout, Placement, Track, Unit, format_si};
+use nihilo_ir::{BoardSpec, BoardText, Design, Diags, Layout, Placement, TextPlace, Track, Unit, format_si};
 use place::{Found, Placer, Random};
-use route::{Care, insist, route_quick};
+use route::{Care, FURTHER, insist, route_quick};
 use std::num::NonZero;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -59,6 +59,19 @@ pub fn layout_for(d: &Design, shown: &Shown, o: &LayoutOptions, say: &mut dyn Fn
         say(&format!("distance for voltages that the scenarios showed: {}", each.collect::<Vec<_>>().join(", ")));
     }
     layout_on(&with, &shown.most, o, &mut Crew::new(threads(), say))
+}
+
+/// The design without the words that belong to parts and pins, if it has any: they need no room of their own before all else has.
+pub fn unlettered(d: &Design) -> Option<Design> {
+    let fixed = |t: &&BoardText| matches!(t.place, TextPlace::At { .. });
+    let texts: Vec<BoardText> = d.board.texts.iter().filter(fixed).cloned().collect();
+    (texts.len() < d.board.texts.len()).then(|| Design { board: BoardSpec { texts, ..d.board.clone() }, ..d.clone() })
+}
+
+/// What was laid out without these words, with them. None where one of them or a designator that is looked for finds no room.
+pub fn lettered(d: &Design, l: Layout) -> Option<Layout> {
+    let letters = letters::letters(d, &l);
+    (letters.lost == 0).then_some(Layout { texts: letters.texts, ..l })
 }
 
 /// So many times the usual room between parts, tried one after the other while connections
@@ -161,9 +174,12 @@ fn layout_on(d: &Design, most: &[Most], o: &LayoutOptions, crew: &mut Crew) -> R
     // The others start from what came out best.
     let again = crew.all(PLACING, effort.saturating_sub(first.len()), |k| placer.improve(&best.found, seed(first.len() + k)));
     let last = race(d, most, crew, Some(best), &again).expect("there is one already").insisting(d, most, crew);
-    let mut done = last.cooler(d, most, crew).layout;
-    spots::add(d, &mut done);
-    Ok(done)
+    let done = last.cooler(d, most, crew).layout;
+    Ok(crew.one("adding contacts for the jig", || {
+        let mut done = done.clone();
+        spots::add(d, &mut done);
+        done
+    }))
 }
 
 /// Routes parts that have their places, and goes on where much flows until the copper stays
@@ -264,15 +280,19 @@ impl Attempt {
             return self;
         }
         let care = Attempt::care(most, &self.found);
-        let again = |_| Attempt::new(d, most, self.found.clone(), insist(d, self.layout.clone(), &care));
-        let other = crew.all("going on with what is missing", 1, again).pop().filter(|other| other.score.unrouted < self.score.unrouted);
+        let again = |k| insist(d, &self.layout, &care, k).map(|l| Attempt::new(d, most, self.found.clone(), l));
+        let complete = |other: &Option<Attempt>| other.as_ref().is_some_and(|other| other.score.unrouted == 0);
+        let others = crew.until("beginning anew for what is missing", FURTHER, again, complete).into_iter().flatten();
+        let best = others.reduce(|a, b| if b.score < a.score { b } else { a });
+        let other = best.filter(|other| other.score.unrouted < self.score.unrouted);
         Attempt { insisted: true, ..other.unwrap_or(self) }
     }
 
     /// The same arrangement with other tracks, if large currents warm its copper less then.
     fn cooler(self, d: &Design, most: &[Most], crew: &mut Crew) -> Attempt {
         let what_counts = |s: &Score| (s.unrouted, s.warm, s.faults, s.missed);
-        let other = cool::cooled(d, most, &self.layout, self.found.seed, crew).map(|l| Attempt::new(d, most, self.found.clone(), l));
+        let cooled = cool::cooled(d, most, &self.layout, self.found.seed, crew);
+        let other = cooled.map(|l| crew.one("checking what is cooler", || Attempt::new(d, most, self.found.clone(), l.clone())));
         other.filter(|other| what_counts(&other.score) <= what_counts(&self.score)).unwrap_or(self)
     }
 
@@ -280,6 +300,7 @@ impl Attempt {
     fn new(d: &Design, most: &[Most], found: Found, mut layout: Layout) -> Attempt {
         /// Connections that are missing, and wishes.
         const COUNTED: [&str; 2] = ["F002", "F021"];
+        news(|| "printing the names and checking the board".into());
         let letters = letters::letters(d, &layout);
         layout.texts = letters.texts;
         let warm = warm::too_warm(d, most, &layout);

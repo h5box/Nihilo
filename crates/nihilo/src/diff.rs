@@ -225,6 +225,10 @@ impl Promise {
             }
             Of::Motion { joint: j, what, range, from, to } => (format!("{what:?} {}", joint(j)), When::Throughout, (*from, *to), *range),
             Of::MotionBy { joint: j, what, range, by } => (format!("{what:?} {} by", joint(j)), When::Sometime, (0.0, *by), *range),
+            Of::Stands { link, what, range, from, to } => {
+                (format!("{what:?} {}", m.links[*link].name), When::Throughout, (*from, *to), *range)
+            }
+            Of::StandsBy { link, what, range, by } => (format!("{what:?} {} by", m.links[*link].name), When::Sometime, (0.0, *by), *range),
             Of::Temperature { unit, part, range, from, to } => {
                 let part = &m.design(*unit).parts[*part].path;
                 (format!("temperature {}/{part}", m.units[*unit].name), When::Throughout, (*from, *to), *range)

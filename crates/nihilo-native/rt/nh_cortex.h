@@ -121,6 +121,9 @@ enum {
 };
 #define NH_CORTEX_WORDS (NH_CORTEX_EXCEPTIONS / 32)
 
+/* Of the memory protection unit, in every chip so far */
+#define NH_CORTEX_REGIONS 8
+
 /* A model reads what it wants, but writes only `cpu` and only where nh_cpu.h allows it. */
 typedef struct nh_cortex {
     nh_cpu cpu; /* x[0] to x[12], x[13] = SP in use, x[14] = LR; pc without bit 0.
@@ -138,6 +141,9 @@ typedef struct nh_cortex {
     uint32_t vtor, prigroup, scr, ccr, shcsr, cfsr, hfsr, mmfar, bfar, actlr;
     uint32_t cpacr, fpccr, fpcar, fpdscr;
     uint32_t demcr, dwt_ctrl;
+    /* MPU_CTRL, MPU_RNR, and of each region MPU_RBAR without its number, and MPU_RASR or MPU_RLAR. No access is
+     * compared with them, only TT tells what they say. */
+    uint32_t mpu_ctrl, mpu_rnr, mpu_rbar[NH_CORTEX_REGIONS], mpu_limit[NH_CORTEX_REGIONS], mpu_mair[2];
 
     /* Time in cycles of HCLK, see nh_cortex_cycle() */
     uint64_t period_fs, clock_cycle;

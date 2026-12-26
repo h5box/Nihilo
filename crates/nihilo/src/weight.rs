@@ -59,6 +59,12 @@ pub fn weight(there: &Placed, specs: &[AssemblySpec], all: &[solids::Made], toge
             None => out.unknown.push(d.parts[id].path.clone()),
         }
     }
+    for body in &d.board.bodies {
+        match body.mass_g {
+            Some(grams) => sure += grams,
+            None => out.unknown.push(body.name.clone()),
+        }
+    }
     unsure += guessed.iter().map(|g| g.0).sum::<f64>();
     guessed.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
     out.guessed = guessed.iter().map(|g| d.parts[g.1].path.clone()).collect();
@@ -128,7 +134,10 @@ impl Weight {
         }
         if !self.unknown.is_empty() {
             let text = format!("nobody says what {} weighs, so the limit of {allowed} is not shown to hold", first(&self.unknown));
-            return Some(Diag::warning("C066", text).help("`mass 17.5g` in the package of a part, `material` in a solid"));
+            return Some(
+                Diag::warning("C066", text)
+                    .help("`mass 17.5g` in the package of a part, `weighs 47g` behind a `body`, `material` in a solid"),
+            );
         }
         (most > limit).then(|| {
             let text = format!("the device weighs between {least:.1} and {most:.1} g, the limit is {allowed}");

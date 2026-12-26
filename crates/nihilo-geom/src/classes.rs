@@ -111,7 +111,8 @@ pub struct PairForm {
     pub ohms: f64,
 }
 
-/// Solder mask: thickness and permittivity are usual values, not those of a datasheet.
+/// Solder mask over a pair. The permittivity is that of the factory's list; its 0.015 mm on copper and 0.030 mm
+/// beside it lie on both sides of the one thickness that the section has.
 const MASK_MM: f64 = 0.02;
 const MASK_ER: f64 = 3.8;
 /// Wider tracks do not reach the pads of any plug or chip.

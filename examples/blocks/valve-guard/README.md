@@ -8,5 +8,5 @@ valve closes. No program is in it. It is made of four finished circuits of `regi
 
 It has not been built. What `fab` computed:
 
-`nihilo fab` ends with 0 on 25 December 2026 (commit 162c499ad): the device survives all 173 attacks, the hottest part is `valve.bridge` at 81 °C with 40 °C
+`nihilo fab` ends with 0 on 25 December 2026 (commit d79172ed0): the device survives all 173 attacks, the hottest part is `valve.bridge` at 81 °C with 40 °C
 around it, the test finds 57 % of 301 assembly mistakes, and one device costs 18.79 USD at 5 pieces without shipping and taxes.

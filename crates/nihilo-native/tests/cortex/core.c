@@ -651,6 +651,40 @@ static void watches_its_stacks(void) {
     CHECK(said("special register 10"));
 }
 
+/* PM0223 4.5 for a Cortex-M0+: eight regions, of 256 bytes at the least, and RASR has no TEX. The other cores are
+ * compared with QEMU, in arm_firmware.rs. */
+static void keeps_the_regions(void) {
+    start(NH_CORTEX_M0PLUS);
+    EQUAL(get(0xe000ed90), 0x800);
+    EQUAL(get(0xe000ed94), 0);
+    set(0xe000ed98, 3);
+    set(0xe000ed9c, 0x200012ef); /* without VALID */
+    set(0xe000eda0, ~0u);
+    EQUAL(get(0xe000ed9c), 0x20001203);
+    EQUAL(get(0xe000eda0), 0x1707ff3f);
+    set(0xe000ed9c, 0x20004015);
+    EQUAL(get(0xe000ed98), 5);
+    EQUAL(get(0xe000ed9c), 0x20004005);
+    EQUAL(get(0xe000eda0), 0);
+    set(0xe000ed94, 6);
+    EQUAL(notes, 0);
+    set(0xe000ed94, ~0u);
+    EQUAL(notes, 1);
+    EQUAL(get(0xe000ed94), 7);
+    EQUAL(faults(), 0);
+    get(0xe000eda4);
+    CHECK(said("a register of the core that is not modelled or does not exist"));
+    set(0xe000ed98, 8);
+    CHECK(said("no region 8"));
+    EQUAL(get(0xe000ed98), 5);
+    set(0xe000ed9c, 0x2000401f);
+    CHECK(said("no region 15"));
+    EQUAL(get(0xe000ed9c), 0x20004005);
+    /* A reset switches it off. */
+    nh_cortex_reset(NULL, &arm, &it, 0);
+    EQUAL(get(0xe000ed94), 0);
+}
+
 int main(void) {
     resets_as_told();
     takes_an_interrupt();
@@ -668,5 +702,6 @@ int main(void) {
     watches_its_stacks();
     lines_that_do_not_exist();
     keeps_users_out();
+    keeps_the_regions();
     puts("ok");
 }

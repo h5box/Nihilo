@@ -122,6 +122,11 @@ pub fn cutout(c: &Cutout) -> Shape {
     Shape::rect((c.x_mm, c.y_mm), (c.w_mm, c.h_mm), c.rot_deg, c.corner_mm)
 }
 
+/// What lies over the board, in plan.
+pub fn loose(b: &LooseBody) -> Shape {
+    Shape::rect((b.x_mm, b.y_mm), (b.size_mm.0, b.size_mm.1), b.rot_deg, 0.0)
+}
+
 /// Where there is no board within the rectangle around it: what is cut out, and what lies
 /// beyond the outline.
 pub fn gone(b: &BoardSpec) -> Vec<Shape> {
@@ -339,6 +344,8 @@ pub enum Clash {
     Screw,
     /// A part is too close to the edge of the board, or beyond it.
     Outline,
+    /// A part needs room where something lies over the board.
+    Loose,
     /// A part reaches over a cut-out, or its pads are too close to one.
     Cutout,
 }
@@ -353,6 +360,7 @@ impl fmt::Display for Clash {
             Clash::Barred => "stand so close at the edge that one is in the way of the other's plug",
             Clash::Screw => "is in the way of a screw",
             Clash::Outline => "does not fit inside the edge of the board",
+            Clash::Loose => "needs room where something lies over the board",
             Clash::Cutout => "is where a piece is cut out of the board",
         })
     }
@@ -420,6 +428,8 @@ pub struct Footing {
     ways: Vec<(Way, Shape)>,
     /// Lower and upper face of the body, counted from the upper side of the board.
     stands: (f64, f64),
+    /// How far its leads come out of the other side.
+    leads: f64,
     bounds: Rect,
 }
 
@@ -447,7 +457,7 @@ impl Footing {
         });
         let ways = ways.collect();
         let stands = body.as_ref().map_or((0.0, 0.0), |(_, low, top)| standing(at.face, d.board.thickness_mm, (*low, *top)));
-        Footing { at: *at, floor, body, open, ways, stands, bounds }
+        Footing { at: *at, floor, body, open, ways, stands, leads: d.body(at.part).leads_mm - d.board.thickness_mm, bounds }
     }
 
     /// The smallest rectangle around everything the part takes up.
@@ -493,7 +503,21 @@ impl Footing {
         (covers(self, other) || covers(other, self)).then_some(Clash::Covered)
     }
 
-    /// Whether the board itself, its edge or its screws, is in the way.
+    /// Whether it is in the way of something that lies over the board.
+    fn meets_loose(&self, l: &LooseBody, thickness_mm: f64) -> bool {
+        let (plan, reaches) = (loose(l), (l.above_mm, l.top_mm()));
+        let near = |s: &Shape, z: (f64, f64)| s.distance(&plan) < air_beside(z, reaches) + ROUNDING_MM;
+        let own = if self.at.face == l.side {
+            let hidden = self.open.iter().any(|(s, z)| reaches.1 > *z && meet(s, &plan));
+            hidden || self.body.iter().any(|(s, low, top)| near(s, (*low, *top)))
+        } else {
+            self.leads > 0.0 && self.floor(l.side).iter().any(|s| near(s, (0.0, self.leads)))
+        };
+        let z = standing(l.side, thickness_mm, reaches);
+        own || self.ways.iter().any(|(w, before)| w.meets(z) && before.distance(&plan) < PLUG_AIR_MM + ROUNDING_MM)
+    }
+
+    /// Whether the board itself, its edge or its screws, is in the way, or what lies over it.
     pub fn clash_with_board(&self, d: &Design) -> Option<Clash> {
         let b = &d.board;
         let body = self.body.iter().map(|x| &x.0);
@@ -509,6 +533,9 @@ impl Footing {
         };
         if b.cutouts.iter().map(cutout).any(|c| meets(&c)) {
             return Some(Clash::Cutout);
+        }
+        if b.bodies.iter().any(|l| self.meets_loose(l, b.thickness_mm)) {
+            return Some(Clash::Loose);
         }
         // A receptacle may look out over any edge.
         let overhang = d.footprint(self.at.part).edge.is_some() && d.enclosure.is_none();
@@ -543,6 +570,17 @@ impl Footing {
         };
         (!fits).then_some(Clash::Outline)
     }
+}
+
+/// Whether a courtyard for which there is no part yet may lie here, as far as edges, cut-outs and screws go: the
+/// same as `Footing::clash_with_board` asks of a flat part that belongs to no edge.
+pub fn takes_yard(d: &Design, yard: &Shape) -> bool {
+    let b = &d.board;
+    let area = outline(b, rim(d));
+    let wide = yard.grown(rim(d));
+    b.holes.iter().all(|h| !meet(yard, &Shape::disc((h.x_mm, h.y_mm), h.keepout_mm)))
+        && b.cutouts.iter().map(cutout).chain(edge::missing(b)).all(|gone| !meet(&wide, &gone))
+        && yard.polygon(SLACK_MM).into_iter().all(|p| area.distance_to(p) <= 2.0 * SLACK_MM)
 }
 
 /// From and to where a body reaches, counted from the upper side of the board. `body` counts

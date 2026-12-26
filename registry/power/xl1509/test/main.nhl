@@ -135,6 +135,10 @@ scenario shorted for 40ms {
     expect volts LOW -20mV..0.6V from 11ms to 20ms
     expect volts LOW ..3.8V from 0ms
     expect volts LOW 3.05V..3.1V from 30ms
+    // 4 A, the limit, make 0.474 V in these diodes, and 4.2 A 0.48 V. No pulse may bring more, neither as the output breaks
+    // down nor as the converter goes slower and quicker again.
+    expect volts SW -0.48V.. from 0ms
+    expect volts SW2 -0.48V.. from 0ms
 }
 
 // It begins at 4.5 V and follows the input until that is above the output.

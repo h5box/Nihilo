@@ -133,6 +133,24 @@ jobs:
           sudo tools/krc-firmware.sh
           sudo tools/esp-direct.sh
           sudo tools/moteus-firmware.sh
+      # Two gigabytes and a compiler of its own for three small files.
+      - id: idf
+        uses: actions/cache@v5
+        if: ${{ matrix.part == 'libraries by others' }}
+        with:
+          path: ~/esp-idf
+          key: esp-idf-${{ hashFiles('tools/esp-idf.sh', 'tools/esp-idf.txt') }}
+      - name: Examples of ESP-IDF
+        if: ${{ matrix.part == 'libraries by others' }}
+        run: |
+          if [ -d ~/esp-idf ]; then
+            sudo cp -r ~/esp-idf /opt/nihilo-esp-idf
+          else
+            sudo apt-get install -y --no-install-recommends cmake ninja-build python3-venv
+            sudo tools/esp-idf.sh
+            cp -r /opt/nihilo-esp-idf ~/esp-idf
+          fi
+          ls -l /opt/nihilo-esp-idf
       - name: TinyUSB, the SDK of the RP2350 and the firmware of the ODrive
         if: ${{ matrix.part == 'libraries by others' }}
         run: |

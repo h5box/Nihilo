@@ -369,6 +369,8 @@ typedef struct rtc {
     bool init, locked, wakes, calls;
 } rtc;
 
+#define BACKUP_BYTES 0x1000
+
 struct chip {
     nh_cortex core; /* has to be first */
     uint8_t ram[RAM_BYTES], ccm[CCM_BYTES];
@@ -389,6 +391,10 @@ struct chip {
     bool powered; /* the core has started once since the supply came */
     bool held;    /* the chip is in reset */
     rtc rtc;
+    /* What VBAT may hold up: BRE, since when its regulator works, and 4 KiB that BDRST leaves alone */
+    bool regulates;
+    nh_time regulated;
+    uint8_t backup[BACKUP_BYTES];
     uint64_t clocked_with; /* what the core has been told: the period of HCLK and the wait states */
     uint32_t waits_with;
     double amps;
@@ -472,6 +478,7 @@ static void refuse(nh_part *p, const char *what);              /* "... is not mo
 static void no_register(nh_part *p, const char *unit, uint32_t reg);
 static uint32_t merged(uint32_t word, uint32_t value, uint32_t at, int bytes);
 static uint32_t lanes(int bytes);
+static uint32_t assemble(const uint8_t *from, int bytes);
 static uint32_t bus_read(nh_part *p, void *state, uint32_t addr, int bytes);
 static void bus_write(nh_part *p, void *state, uint32_t addr, uint32_t value, int bytes);
 extern const nh_cortex_chip SOC_(_arm);

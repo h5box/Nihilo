@@ -48,3 +48,7 @@ Bq76920,max,ALERT,,,-
 # no sink rating; VALERT_OL is specified unloaded, VALERT_OH at 1 mA (p. 13)
 Bq76920,max,SDA,,,-
 # VOL 0.20 V max is given without a test current (p. 14)
+Bq76920,over-supply,VC2,,9V,8
+Bq76920,over-supply,VC3,,9V,8
+Bq76920,over-supply,VC4,,9V,8
+Bq76920,over-supply,VC5,,9V,8

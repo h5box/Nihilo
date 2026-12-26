@@ -44,6 +44,42 @@ pub fn check(s: &Scene, out: &mut Diags) {
     }
 }
 
+/// Of a package: pins between which the chip conducts only while an input is high.
+const OPENS: &str = "open-while-low";
+/// A diode behind a switch may be so far away before that is told. Makers write `physically close` and no number: an estimate, that of
+/// [`SPARK_MM`], for a chip that lets go cuts some amperes within a fraction of a microsecond.
+const KICK_MM: f64 = 10.0;
+
+/// The current of a cable or a motor flows on when a switch in the supply opens, through a diode from ground. Far from the switch the
+/// copper up to there kicks as well. A note for each switch whose closest diode stands there.
+pub fn kicks(s: &Scene, out: &mut Diags) {
+    let d = s.d;
+    for (switch, p) in d.parts.iter().enumerate().filter(|(i, _)| d.def(*i).on_board()) {
+        let said = p.options.get(OPENS).map_or("", String::as_str);
+        for output in said.split(';').filter_map(|x| x.split(':').next()?.split_whitespace().nth(1)).filter_map(|n| d.def(switch).pin(n)) {
+            let Some(net) = p.pins[output].filter(|n| *n != d.ground) else { continue };
+            let takes = |part: &PartId| {
+                let at = |node: &Node| if let Node::Pin(pin) = node { d.parts[*part].pins[*pin] } else { None };
+                let way = |e: &Element| e.kind == ElementKind::Diode && at(&e.nodes[0]) == Some(d.ground) && at(&e.nodes[1]) == Some(net);
+                d.def(*part).class == PartClass::Diode && d.def(*part).on_board() && d.parts[*part].elements.iter().any(way)
+            };
+            let ways = Ways::new(s, net);
+            let contact = PinRef { part: switch, pin: output };
+            let far = (0..d.parts.len()).filter(takes).filter_map(|x| Some((between(s, &ways, net, contact, x)?, x)));
+            let Some((mm, diode)) = far.min_by(|a, b| a.0.total_cmp(&b.0)).filter(|x| x.0 > KICK_MM) else { continue };
+            let (name, pin) = (&d.parts[diode].path, d.pin_path(contact));
+            let text = format!(
+                "{} mm of copper lie between {pin} and {name}, which takes the current that flows on when {} opens: {pin} is pulled below ground by what builds up on the way",
+                short(mm),
+                p.path
+            );
+            let help = format!("write `place {name} near {pin} within 5mm`");
+            let diag = Diag::note("F033", text).about(pin).about(name.clone()).at_opt(d.parts[diode].origin.as_ref());
+            out.push(diag.help(help).data(json!({ "is_mm": mm, "wanted_mm": KICK_MM })));
+        }
+    }
+}
+
 /// Millimetres from the contact to the closest pad of the clamp. An area is taken to lead straight there,
 /// which is the least that it can be. `None` where no copper does: that is another fault.
 fn between(s: &Scene, ways: &Ways, net: NetId, contact: PinRef, clamp: PartId) -> Option<f64> {

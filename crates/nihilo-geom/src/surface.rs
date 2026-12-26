@@ -203,7 +203,7 @@ pub fn pin1_dot(d: &Design, part: PartId) -> Option<Point> {
 
 /// The side where a text of the source is printed: beside a part on that of the part,
 /// beside a pin where its pads are, anywhere else on the component side. So is the name of
-/// a pin with a hole, whose pads are on both.
+/// a pin with a hole, whose pads are on both, but for a connector.
 pub fn text_face(d: &Design, l: &Layout, t: &BoardText) -> Face {
     let TextPlace::Near { part, pin } = t.place else { return Face::Top };
     let face = l.placement(part).map_or_else(|| place::face(d, part), |p| p.face);
@@ -217,7 +217,8 @@ pub fn text_face(d: &Design, l: &Layout, t: &BoardText) -> Face {
 pub fn pin_face(d: &Design, pin: PinRef, part: Face) -> Face {
     let own = |pad: &&Pad| d.pad_pin(pin.part, pad) == Some(pin);
     let through = d.footprint(pin.part).pads.iter().filter(own).any(|pad| pad.kind == PadKind::Tht);
-    if through { Face::Top } else { part }
+    // Whoever plugs a cable in looks at the side of the connector.
+    if through && d.def(pin.part).class != PartClass::Connector { Face::Top } else { part }
 }
 
 /// The strokes of a text on the board, seen from the component side.

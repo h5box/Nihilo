@@ -6,21 +6,26 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 
 ## 1. What only a real part can say
 
-1. An STM32G431 answers `examples/truth`. All joints run on it, and no STM32 has run a line of ours. [docs/TRUTH.md: the ESP32-C3 showed a driver that lost data]
-2. Without buying anything: published recordings of an STS3215 for 12 V, turned into the table that `nihilo fit` reads; and the nine SO-101 arms again, since the
+1. An RP2040 answers `examples/truth`: a small board with one is at hand since 26 December, and no Arm chip has been asked yet. It tells the cycles of the
+   Cortex-M0+, the core of our STM32G031 too, and how the blocks behave that the RP2350 has as well: UART, SPI, I2C, PIO, PWM, DMA, USB. The program runs from RAM,
+   so what the board holds stays, and then shows itself as a small drive with its answers in a text file: whoever has the board needs no program and no wire.
+   The RP2040 becomes a package on the way.
+2. An STM32G431 answers it. All joints run on it, and no STM32 has run a line of ours. [docs/TRUTH.md: the ESP32-C3 showed a driver that lost data]
+3. Without buying anything: published recordings of an STS3215 for 12 V, turned into the table that `nihilo fit` reads; and the nine SO-101 arms again, since the
    friction of our servo was changed after the first time. [docs/TRUTH.md, "What others measured"; OLD/facts/measured.md, 1.8 and 2]
-3. One `examples/joint24`, clamped, without a gear, on a supply with a limit. Probes first at GLx and SPx, at 20 A: whether a gate rises while its neighbour
+4. One `examples/joint24`, clamped, without a gear, on a supply with a limit. Probes first at GLx and SPx, at 20 A: whether a gate rises while its neighbour
    switches, only a board says. Two motor wires that touch carry 460 to 1100 A until the driver opens after 4 us, and the transistors bear 400: by hand.
    [docs/JOINT.md; OLD/reviews/boards.md, 7]
-4. A printed cycloid with a small load: at 0.6 Nm 14 to 32 % were measured, ours passes on 62 %. [registry/gear/reducer/package.nhl]
+5. A printed cycloid with a small load: at 0.6 Nm 14 to 32 % were measured, ours passes on 62 %. [registry/gear/reducer/package.nhl]
 
 ## 2. An arm that hurts nobody
 
-1. **A brake that needs no current.** With shorted phases the hand comes down with 0.3 m/s and 0.02 J, not with 4 m/s and 4 J: a relay on each joint's board,
-   or the three lower gates on a stored charge. [OLD/accept-c/README.md, H1, and `mine/dampfall.py` beside it]
+1. **A brake that holds.** Relays short the motors of the arm since 25 December: from stretched out level the hand comes down with 0.25 to 0.6 m/s and not with
+   2.4. Still open: `check` says J024 of the stop where it said J021 before ([stop/left.md](stop/left.md), at its end), one solder bridge at `COIL_END` takes the
+   brake of a joint away, and nothing holds the arm where it is.
 2. **The wrist after the button.** The capacitors of the joints feed its 12 V on. The hub alone is below 4 V after 0.3 s; for the whole arm nobody has
    computed it, and two circuits that were tried for it do not pass `check`. After any change of the hub's circuit ask the whole arm again: `nihilo -C
-   examples/arm6 check`, ten minutes, J021 three times. [`expect volts hub/VSERVO ..4V` in the scenario `stop`; [stop/left.md](stop/left.md), at its end]
+   examples/arm6 check`, six minutes, no J020. [`expect volts hub/VSERVO ..4V` in the scenario `stop`; [stop/left.md](stop/left.md), at its end]
 3. **A second contact in the button, read by the hub.** Two wires of its cable that touch stop nothing, and nobody notices. [examples/arm6/hub/README.md, "What
    still goes wrong"]
 4. **The place after power-up.** Joints forget it, and somebody has to lift the arm into a pose that is known to 12 degrees. With a humanoid nobody can. A
@@ -32,8 +37,9 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 
 ## 3. From an arm to something that walks
 
-1. **A machine without a fixed base.** The bodies of `examples/walker` live in MuJoCo, and only board and servos here, at 0.3 times real time. The first small
-   step is a car: two wheels, a gyroscope, a table with an edge. [examples/walker/README.md; OLD/reviews/blind/README.md, 109]
+1. **Something that walks here.** A machine may stand on the ground now: `loose`, `ground`, `pad` in [docs/LANGUAGE.md](../docs/LANGUAGE.md). Nothing with legs has
+   walked in `sim` yet with its motors and its board: the bodies of `examples/walker` live in MuJoCo, and only board and servos here, at 0.3 times real time. The
+   first small step is a car: two wheels, a gyroscope, a table with an edge. [examples/walker/README.md; OLD/reviews/blind/README.md, 109]
    After a board that lets a robot of 40 cm walk come a servo of 20 g instead of one of 55 g, sensors of distance and a camera's socket, a gait that was
    learned from outside and feels what the sensors feel. Its shells come from outside: [duck/README.md](duck/README.md), goal 4 of this week.
 2. **Speed.** A second of the arm takes some 100 s of one core, so nobody has played ten minutes of work, in which motors get warm. Units take steps
@@ -56,13 +62,11 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 
 ## 5. Boards, chips, parts
 
-1. Of seven hard boards, laid out twice each, 6 of 14 come out complete, and 15 connections are missing.
-   [`cargo test --release -p nihilo-fab --test hard -- --ignored --nocapture`, 11 minutes]
-2. Firmware of others that stops at its start, by the names of the registers. [docs/LIMITS.md, "Firmware and chips"]
-3. Limits that count from another pin than ground, such as those of a bootstrap pin over SW, are in few packages. [docs/LIMITS.md, "Power"; one that has them:
-   `battery/bq25756`]
-4. moteus c1, a motor controller of others, as a measure for the placer: complete with our places after 981 s, with one seed. [OLD/repro/moteus-c1/README.md]
-5. A new exam: fresh devices with one mistake each, by somebody who has not read the rules. The three old ones say little now, for most of what they let through is
+1. Firmware of others that stops at its start, by the names of the registers. [docs/LIMITS.md, "Firmware and chips"]
+2. Limits above 1 V that count from another pin than ground stand in the packages now (`over-supply`), but S003 does not judge them: 13 V at a BOOT
+   that bears 8 V is green. The runtime measures them. [docs/LIMITS.md, "Power"; crates/nihilo-native/src/judge.rs, `overloads`]
+3. moteus c1, a motor controller of others, as a measure for the placer: complete with our places after 981 s, with one seed. [OLD/repro/moteus-c1/README.md]
+4. A new exam: fresh devices with one mistake each, by somebody who has not read the rules. The three old ones say little now, for most of what they let through is
    repaired. [OLD/exam.md]
-6. Of the rows in OLD/reviews/blind/README.md that are not struck out 109, see above, and 183 are open: a diode with a small `n` and without `tc_v` in a package
+5. Of the rows in OLD/reviews/blind/README.md that are not struck out 109, see above, and 183 are open: a diode with a small `n` and without `tc_v` in a package
    of one's own blocks nothing when it is warm. 108, 151 and 178 nobody has looked at again.

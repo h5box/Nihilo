@@ -4,7 +4,7 @@
 //! listed.
 
 use crate::check::{checked, save_lock};
-use crate::explain::packages;
+use crate::explain::{packages, unknown};
 use crate::stages::turn;
 use crate::{Context, Done, Outcome, card, fail};
 use nihilo_ir::*;
@@ -79,6 +79,9 @@ impl Add {
         let mut all = Vec::new();
         for path in &self.packages {
             let mut source = Source::read(&project)?;
+            if project.registry.get(path).is_none() {
+                return Err(unknown(&project, path));
+            }
             let info = describe(&project, path)?;
             all.push(self.one(&project, &info, &mut source)?);
             project.overlay.insert(file.clone(), source.text);

@@ -55,8 +55,8 @@ ones at about 1 A each, for a 12 V supply of 3 A.
    **A computer that dies stops nothing by itself**: the arm goes on to its last goal and is held there. A program should write
    `watch 500` before its first `go` and then a line, such as `where`, at least every half second: without one the arm comes to rest.
 4. The emergency stop cuts 24 V and 12 V without the hub: that is up to the board. The hub sees the
-   line, sends the stop once and says `stopped: the stop is pressed`. **Without power the arm falls, and
-   nobody may stand or reach below it.** Its hand hits the table with 4 m/s half a second later (`../README.md`).
+   line, sends the stop once and says `stopped: the stop is pressed`. **Without power the arm sinks, and
+   nobody may stand or reach below it.** Its hand comes down with 0.25 to 0.6 m/s, and with 4 m/s if its relays fail (`../README.md`).
    The button is named in every state: `stop: pressed` while the arm was not on, and `stop: released`.
 5. If a joint falls silent, is held or reports a fault, the others come to rest and are held, and
    `stopped: ...` says which one it was. A joint on CAN that falls 2° behind at once is waited for, 0.1 s long: let go before that,
@@ -67,12 +67,12 @@ ones at about 1 A each, for a 12 V supply of 3 A.
    there.
    **Stopped is not let go.** Every joint that something stands in the way of stops pressing, but the arm stays held, and a joint gives
    way only when somebody pushes it by more than 2° against a spring of 120 Nm/rad, some 4 Nm: 35 N at 120 mm from its axis, less further
-   out. The servos give way after 3°. Whoever is still caught gets free with the button or `off`, and **both let the arm fall**: hold it first.
+   out. The servos give way after 3°. Whoever is still caught gets free with the button or `off`, and **both let the arm sink**: hold it first.
    **The hub knows what the arm weighs**, from the table `HUB_LINKS` in `fw/hub.c`, and each joint bears its share ahead of its spring. An arm with other
    links, or with something in its hand that stays there, needs other numbers: what is not in the table hangs on the springs as before, 1° for each
    2 Nm, and sinks by that once when the arm stops because something held it. With `start 1` and the like nothing is added.
 6. After any stop only `clear`, then `start`, move it again; releasing the button does not. **`clear` does not let go**: an arm
-   that is held stays held until `start` or `off`, and **`off` lets it fall**. A joint that had let go by itself comes back with
+   that is held stays held until `start` or `off`, and **`off` lets it sink**. A joint that had let go by itself comes back with
    `start`, where it is by then.
 7. After the button or a loss of power the joints on CAN have forgotten their place: `where` says `?` for them. Lift the arm into a
    pose that you know, then `clear`, `here A B C`, `start`. By eye is enough: `here` has to be right within 12°, half a turn of a rotor.

@@ -47,6 +47,32 @@ the stop, blocked joints, cut and shorted wires, a supply that is reversed, too 
 - A program that sets RTS and clears DTR at the port of the board, as tools that load firmware and some terminals do, resets the chip,
   and the arm falls. LeRobot on Linux does not. What programs on Windows and macOS do nobody has looked at.
 
+### First switch-on
+
+By hand, for the first board of a series and for every board after a repair. You want a supply of the laboratory with a limit for
+the current, a voltmeter, the stop with its cable. No arm yet, and no servo until step 6.
+
+1. Look: the red wire of the supply at the contact marked plus of the XT30, no solder between the contacts of the sockets.
+   Without any supply measure ohms from ground to the middle contact of a socket and to 3.3 V: below 100 ohm at either is a short.
+2. USB alone, no 12 V, no stop. 3.2 to 3.4 V at one side of the resistor `rio2`; nothing at the middle contact of the
+   sockets. Write the firmware (above). `python computer/why.py` and the port has to answer something: then chip, firmware and USB work.
+3. The limit of the supply at 12 V and 0.3 A, the stop **not plugged in**, and its plug in. The middle contacts have to stay below 0.1 V, and
+   `why.py` says that the stop is pressed or its cable is off, and a supply of 11.8 to 12.2 V. The board alone takes some 30 mA. If the servos'
+   contacts have a voltage now, stop here: the switch or what stands before it is broken.
+4. The limit at 2 A: the capacitors behind the switch take 1.5 A while they fill, and a supply that gives way then counts as one that
+   broke down (reason 15). Plug in the stop, not pressed. **Still nothing at the sockets**: closing it is not enough. Press the button of the board. Within half a second the middle
+   contacts have 11 to 12.5 V.
+5. Press the stop: below 4 V within 0.2 s, and `why.py` says so. Pull its cable instead of pressing: the same. Then hold the button of the board and press the stop
+   again: the same. **A board that fails one of the three is not to get an arm.**
+6. Measure the three contacts of the lead for the servo as said above. One servo, lying on the table with nothing on its horn, the limit at 3 A:
+   press the button, and `why.py` must name no fault. Give it its number now, if it has none: all new ones are number 1.
+7. The others, one at a time, still without the arm. With two on the bus that have one number the board holds and says reason 9.
+8. The arm, on a table where it can fall without hitting anybody, the limit at 5 A. Small goals first. Then the stop in motion, once, with a
+   hand near nothing: it falls.
+
+What step 3 to 5 expect are the promises of the scenarios `released` and `stops`. Nobody has done this with a real board yet: if a step says something
+else than here, believe the voltmeter.
+
 When the computer lost the board and does not find it again, though the cable is in, the button makes it look anew.
 
 After a stop the arm holds or has no supply until somebody presses the button or a program writes 1 into register 32. Then it

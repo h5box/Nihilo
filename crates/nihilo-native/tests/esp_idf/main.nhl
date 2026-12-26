@@ -1,0 +1,82 @@
+use led/ws2812b
+use mcu/esp32c3
+use world/bench-supply
+use world/terminal
+
+device Idf {
+    net V3V3 3.3V
+    net GND ground
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3V3
+    mcu.GND -- GND
+    V3V3 -- ren: Res(10k) -- mcu.EN
+    V3V3 -- r8: Res(10k) -- mcu.IO8
+
+    // Where the example `blink` has it by default
+    lamp: Ws2812b
+    lamp.VDD -- V3V3
+    lamp.VSS -- GND
+    V3V3 -- c: Cap(100nF) -- GND
+    mcu.IO8 -- lamp.DIN
+
+    harness {
+        source: BenchSupply
+        source.P -- V3V3
+        source.N -- GND
+        term: Terminal(baud: 115200baud)
+        mcu.uart(serial).tx -- term.RX
+        mcu.uart(serial).rx -- term.TX
+        // Where `uart_echo` has its second port by default
+        peer: Terminal(baud: 115200baud)
+        mcu.IO4 -- peer.RX
+        mcu.IO5 -- peer.TX
+    }
+}
+
+scenario hello_world for 12s {
+    set source.volts 3.3V
+    expect term "Hello world!" by 400ms
+    expect term "Restarting now." by 11.5s
+    expect term "rst:0xc (RTC_SW_CPU_RST)" by 11.5s
+    expect term "Hello world!" from 11s to 12s
+}
+
+scenario blink for 3s {
+    set source.volts 3.3V
+    expect term "Turning the LED OFF!" by 400ms
+    expect lit lamp 0 to 1.2s
+    // Its driver sends a 0 as 300 ns high and 900 ns low, which the lamp of this version does not promise to take.
+    expect fault lamp "a bit takes 1200 ns, and at least 1250 are needed" by 400ms
+    expect color lamp "#101010" from 1.3s to 2.2s
+    expect lit lamp 0 from 2.3s to 3s
+}
+
+scenario uart_echo for 1s {
+    set source.volts 3.3V
+    at 500ms send peer "echo"
+    expect peer "echo" by 600ms
+    expect term "Recv str: echo" by 700ms
+}
+
+// Between the two starts the supply is away.
+scenario nvs_rw_value for 1.6s {
+    set source.volts 3.3V
+    expect term "Returned to app_main" by 800ms
+    at 800ms set source.volts 0V
+    at 850ms set source.volts 3.3V
+    expect term "Returned to app_main" from 850ms to 1.6s
+}
+
+scenario partitions for 1.6s {
+    set source.volts 3.3V
+    expect term "done" by 800ms
+    at 800ms set source.volts 0V
+    at 850ms set source.volts 3.3V
+    expect term "done" from 850ms to 1.6s
+}
+
+scenario careless for 1s {
+    set source.volts 3.3V
+    expect fault mcu "a part of itself" by 1s
+    expect term "done" by 1s
+}

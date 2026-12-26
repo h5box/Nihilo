@@ -141,13 +141,15 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
             p.add(&name, "links and joints, for programs that train and plan", xml.into_bytes());
         }
     }
-    if let (Some(f), Some(step)) = (&frame, &whole) {
+    if let Some(f) = frame.as_ref().filter(|_| m.links.iter().any(|l| l.body.is_some())) {
         for m in &f.solids {
             for (name, bytes) in solids::files(m)? {
                 p.add(&format!("mechanics/{name}"), "one of the links' parts, to be made", bytes);
             }
         }
-        p.add("mechanics/machine.step", "all solids at their places, the joints at 0", step.clone().into_bytes());
+        if let Some(step) = whole {
+            p.add("mechanics/machine.step", "all solids at their places, the joints at 0", step.into_bytes());
+        }
         p.add("mechanics/machine.md", "what to have at hand, and the order in which it goes together", f.sheet(m).into_bytes());
     }
     p.add("order.md", "how to order and what is left to do", sheet(m, &cost, &images, &played, &doubts, &stops).into_bytes());
@@ -275,11 +277,16 @@ fn units(m: &Machine, images: &[(usize, String)]) -> String {
     out
 }
 
-/// `P1 CANH`: the contact, and what the board calls it.
-fn end(m: &Machine, (unit, part): (usize, PartId), pin: usize) -> [String; 3] {
+/// `P1 CANH`: the contact, what the source calls it, and the words on the board: `J1 BUS CANH`.
+fn end(m: &Machine, (unit, part): (usize, PartId), pin: usize) -> [String; 4] {
     let d = m.design(unit);
     let net = d.parts[part].pins[pin].map(|n| d.nets[n].name.clone()).unwrap_or_default();
-    [m.part_name(unit, part), d.def(part).pins[pin].name.clone(), net]
+    let near = |of: Option<usize>| {
+        let here = move |t: &&BoardText| t.place == TextPlace::Near { part, pin: of };
+        d.board.texts.iter().filter(here).map(|t| t.text.as_str())
+    };
+    let words: Vec<&str> = [d.parts[part].refdes.as_str()].into_iter().chain(near(None)).chain(near(Some(pin))).collect();
+    [m.part_name(unit, part), d.def(part).pins[pin].name.clone(), net, words.join(" ")]
 }
 
 fn cables(m: &Machine) -> String {
@@ -291,10 +298,12 @@ fn cables(m: &Machine) -> String {
         "From",
         "Contact",
         "Net",
+        "Printed there",
         "Connector there",
         "To",
         "Contact",
         "Net",
+        "Printed there",
         "Connector there",
         "Over",
     ]);
@@ -440,7 +449,8 @@ fn sheet(m: &Machine, cost: &MachineCost, images: &[(usize, String)], played: &[
         let _ = writeln!(s, "- `{}` joins `{}` to `{}`", j.name, m.links[j.child].name, m.links[j.parent].name);
     }
     if drawn {
-        s += "\n`mechanics/machine.md` lists what to make and to buy for them, and the steps; `mechanics/machine.step` shows all of it.\n";
+        s += "\n`mechanics/machine.md` lists what to make and to buy for them, and the steps. Where there is a \
+              `mechanics/machine.step`, it shows them at their places.\n";
     }
     s += "\n`units.csv` says on which link each unit stands, and where.\n";
     // What stands for the world in a test is not there to be set.

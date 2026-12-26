@@ -20,14 +20,14 @@
 
 int main(void) {
 #ifdef ANALOG
-    /* The PLL, the converter and the regulators. The emulator has no memory behind ANA_CONFIG, but the function of its
-     * ROM that says which bit opens a block can be called: the table of pointers at 0x3fcdf5b8 has it at 376. */
-    static const uint8_t blocks[] = {0x66, 0x69, 0x6d};
-    for (int i = 0; i < 3; i++) {
+    /* The PLL, the converter, the regulators and the reference. The emulator has no memory behind ANA_CONFIG, but a
+     * function of its ROM says which bit opens a block, rom_get_i2c_read_mask() in esp32c3.rom.ld of ESP-IDF. */
+    static const uint8_t blocks[] = {0x66, 0x69, 0x6d, 0x61};
+    for (int i = 0; i < 4; i++) {
         i2c_read(blocks[i], 0, 2);
         uint32_t opened = ~ANA_CONFIG;
         if (ANA_CONFIG == 0xffffff)
-            opened = ((uint32_t(*)(uint8_t))REG(REG(0x3fcdf5b8) + 376))(blocks[i]);
+            opened = ROM(0x40001948, uint32_t, uint32_t)(blocks[i]);
         i2c_write(blocks[i], 0, 2, 0x50);
         i2c_write_mask(blocks[i], 0, 2, 6, 4, 5);
         print("block %x opened by %x\n", blocks[i], opened);

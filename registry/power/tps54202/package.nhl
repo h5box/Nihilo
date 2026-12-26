@@ -19,7 +19,7 @@ part Tps54202 {
     pin 3 VIN power-in operating 4.5V..28V absolute -0.3V..30V
     pin 4 FB analog absolute -0.3V..7V required
     pin 5 EN input vih 1.21V vil 1.19V pull 4Mohm absolute -0.3V..7V
-    pin 6 BOOT analog absolute -0.3V..37V required
+    pin 6 BOOT analog supply SW over-supply 7V absolute -0.3V..37V required
     need decoupling VIN 10uF within 5mm
     need decoupling BOOT to SW 100nF within 5mm
     model {
@@ -34,7 +34,7 @@ part Tps54202 {
         resistor boot BOOT SW ohms 1Mohm
     }
     behavior "buck.c" { symbol buck; supply VIN on 4.2V off 3.72V }
-    rating { amps 2A; theta-ja 89.2C/W; junction -40C..125C; esd-hbm 4kV }
+    rating { amps 2A; theta-ja 118.6C/W; junction -40C..125C; esd-hbm 4kV }
     source {
         maker "Texas Instruments"; mpn "TPS54202DDCR"; lcsc "C191884"
         cpl 180deg

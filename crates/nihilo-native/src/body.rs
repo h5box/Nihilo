@@ -6,6 +6,7 @@ use nihilo_ir::{Design, PinRef};
 use nihilo_motion::Bodies;
 use nihilo_motion::machine::{ACTS, Act, Deed};
 use nihilo_motion::model::ENGINE;
+use nihilo_motion::space::{Pose, Turn};
 
 /// Headers of the bodies, which the rest of the runtime sees too.
 pub fn headers() -> impl Iterator<Item = (&'static str, &'static str)> {
@@ -86,6 +87,8 @@ pub struct Motion {
     pub at: Vec<f64>,
     /// By link of the bodies.
     pub links: Vec<Track>,
+    /// Where the base is, if nothing holds it.
+    pub base: Vec<Pose>,
     /// Steps in which the equations were not solved to the end.
     pub unsolved: u32,
 }
@@ -112,15 +115,40 @@ impl Motion {
         }
     }
 
-    pub(crate) fn read(r: &mut Reader, links: usize) -> Option<Motion> {
+    /// Where the base is at any time, evenly on between moments; `None` if it is held.
+    pub fn base_at(&self, seconds: f64) -> Option<Pose> {
+        let last = self.base.len().checked_sub(1)?;
+        let next = self.at.partition_point(|t| *t < seconds).min(last);
+        let before = next.saturating_sub(1);
+        let (a, b) = (self.base[before], self.base[next]);
+        if before == next {
+            return Some(b);
+        }
+        let share = ((seconds - self.at[before]) / (self.at[next] - self.at[before])).clamp(0.0, 1.0);
+        // Both signs are the same turn; the nearer one is the way it went.
+        let same = a.turn.0.iter().zip(b.turn.0).map(|(x, y)| x * y).sum::<f64>() >= 0.0;
+        let mix = |x: f64, y: f64| x + (y - x) * share;
+        let turn = [0, 1, 2, 3].map(|i| mix(a.turn.0[i], if same { b.turn.0[i] } else { -b.turn.0[i] }));
+        Some(Pose { at: [0, 1, 2].map(|i| mix(a.at[i], b.at[i])), turn: Turn::new(turn).unwrap_or(a.turn) })
+    }
+
+    pub(crate) fn read(r: &mut Reader, links: usize, loose: bool) -> Option<Motion> {
         let (origin, unsolved, mut rest) = (r.u64()?, r.u32()?, Reader(r.text()?));
-        let mut m = Motion { at: Vec::new(), links: vec![Track::default(); links], unsolved };
+        let mut m = Motion { at: Vec::new(), links: vec![Track::default(); links], base: Vec::new(), unsolved };
         while !rest.0.is_empty() {
             m.at.push((rest.u64()? as f64 - origin as f64) / 1e12);
             for t in &mut m.links {
                 t.angle.push(rest.f64()?);
                 t.speed.push(rest.f64()?);
                 t.torque.push(rest.f64()?);
+            }
+            if loose {
+                let mut seven = [0.0; 7];
+                for x in &mut seven {
+                    *x = rest.f64()?;
+                }
+                let [x, y, z, turn @ ..] = seven;
+                m.base.push(Pose { at: [x, y, z], turn: Turn::new(turn)? });
             }
         }
         Some(m)

@@ -6,7 +6,7 @@ use super::route::Care;
 use super::route::apart::Apart;
 use super::route::scene::{CLEAR_OF_KEEPOUT, Scene};
 use crate::drc::drc;
-use nihilo_geom::place::Footing;
+use nihilo_geom::place::{self, Footing};
 use nihilo_geom::surface::ink;
 use nihilo_geom::{Grid, Point, Rect, Shape, copper, grow, subtract};
 use nihilo_ir::*;
@@ -270,6 +270,7 @@ impl<'a> Finder<'a> {
         let drilled = via.map(|v| Shape::disc((v.x_mm, v.y_mm), v.drill_mm));
         let fits = self.contacts.iter().all(far)
             && self.floor.iter().all(|f| f.distance(&yard) >= ROUND_MM)
+            && place::takes_yard(self.d, &yard.grown(ROUND_MM))
             && self.holes.iter().chain(&drilled).all(|h| h.distance(&open) >= DAM_MM)
             && self.ink.iter().all(|i| i.distance(&open) >= nihilo_geom::surface::INK_GAP_MM)
             && self.scene.pads.iter().filter(|p| p.on.has(below.index())).all(|p| p.shape.distance(&open) >= PAD_MM)

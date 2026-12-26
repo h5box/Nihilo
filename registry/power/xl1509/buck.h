@@ -38,13 +38,15 @@ static converter_numbers numbers(const chip *c) {
 }
 
 /* Slower while the output is too low, so that the coil can lose what it got. */
-static void time_pulses(nh_part *p, chip *c) {
-    double wanted = nh_volts(p, PIN_FEEDBACK) >= NUMBERS.volts / 2 ? NUMBERS.hertz : SLOW;
+static bool time_pulses(nh_part *p, chip *c) {
+    double back = nh_volts(p, PIN_FEEDBACK) / NUMBERS.volts;
+    double wanted = back >= 0.5 - (c->hertz == SLOW ? 0 : CONVERTER_STEP_BACK) ? NUMBERS.hertz : SLOW;
     if (wanted == c->hertz || c->control.first)
-        return;
+        return false;
     c->hertz = wanted;
-    c->control.share = -1; /* the last period says nothing about the next */
-    nh_tune(p, ELEM_STAGE_HERTZ, wanted);
+    converter_numbers k = numbers(c);
+    converter_paces(p, &k, &c->control);
+    return true;
 }
 
 static void power(nh_part *p, void *state, bool on) {
@@ -56,8 +58,8 @@ static void power(nh_part *p, void *state, bool on) {
 }
 static void wake(nh_part *p, void *state) {
     chip *c = state;
-    if (!c->control.half)
-        time_pulses(p, c);
+    if (!c->control.half && time_pulses(p, c))
+        return;
     converter_numbers k = numbers(c);
     converter_wake(p, &k, &c->control);
 }

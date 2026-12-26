@@ -2,7 +2,7 @@
 
 Wish of the owner, 26 December: Nihilo takes the outer form of a device from elsewhere, a designer, a CAD program, an AI that makes 3D models, and
 says whether the real parts fit into it and whether it can move; and what we prove it with is a **good-looking** walking duck. Fourteen servos, about 40 cm,
-about 2 kg. Three looks are being made now; the owner picks one. Nihilo gets no modeller of free forms for this: others are better at that.
+about 2 kg. Of three looks the owner has picked the **robot duckling**: warm white shells, dark round caps at hip, knee and ankle, a ribbed neck, orange bill and feet. Nihilo gets no modeller of free forms for this: others are better at that.
 
 ## What Nihilo has to do
 
@@ -65,7 +65,7 @@ with a wall of 0.5 mm, with a plug's opening closed, with a trunk 10 mm wider at
 
 | until | what | who |
 |---|---|---|
-| 26 December | three looks, the owner picks; then hollow shells with seats, screws and openings | coordinator |
+| 26 December | three looks, the owner picks (done: the robot duckling); then hollow shells with seats, screws and openings | coordinator |
 | 27 December, 18:00 | files are read and judged: a, b, c. Skins that meet: e. The words | boards; robots |
 | 28 December, 18:00 | openings, bones handed out, view; `examples/duck` complete, `check` without errors | boards; robots |
 | 29 December, 18:00 | the duck walks on its board in the simulator, with its skin in the film | robots |

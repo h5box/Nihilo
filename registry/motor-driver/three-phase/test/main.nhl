@@ -470,7 +470,7 @@ scenario turns-off-above-22-volts for 16ms {
     expect volts big.OUTA 23V..24.1V from 1.5ms to 2ms
     expect volts mb.AA -5mV..5mV from 7.5ms to 8ms
     expect volts big.nFAULT 0V..0.4V from 2.2ms to 8ms
-    at 4ms set supply12.volts 23.5V
+    at 4ms set supply12.volts 23V
     expect volts small.nFAULT 0V..0.1V from 4.5ms to 8ms
     expect volts small.OUTA -1V..1V from 6ms to 8ms
     at 8ms set supply12.volts 12V

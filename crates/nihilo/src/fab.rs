@@ -30,6 +30,11 @@ pub struct Fab {
     #[arg(long)]
     #[serde(default)]
     pub draft: bool,
+    /// Write the package as soon as the board can be ordered, and leave the test of finished boards, which can take longer
+    /// than all the rest, to the next `nihilo fab`
+    #[arg(long, conflicts_with = "draft")]
+    #[serde(default)]
+    pub test_later: bool,
     /// How many complete attempts at the layout to choose from
     #[arg(long, default_value_t = LayoutOptions::default().effort)]
     #[serde(default = "effort")]
@@ -131,6 +136,8 @@ impl Fab {
             let text = format!("{path} has no firmware: the factory would get a device with an empty chip");
             k.found.push(Diag::error("C050", text).about(path).help("list its C files in nihilo.toml: `nihilo explain C050` shows how"));
         }
+        // Minutes before the runs and the layout come to the same end.
+        k.found.extend(crate::known::beforehand(&s.design, &s.assemblies, &s.solids));
         let done = stages(&s, &options, &mut k, &mut ctx.watch()).is_some();
         s.answered(&k.runs, k.physics.is_some());
         let mut touched = touched(&s, &source, &mut k.found)?;
@@ -139,9 +146,10 @@ impl Fab {
             let early = !tested_before(&s, &k);
             if early {
                 write(&s, &k, &source)?;
-                (ctx.progress)("build/fab: the board is written and can be ordered; its test is worked out now and added then");
+                let then = if self.test_later { "was put off" } else { "is worked out now and added then" };
+                (ctx.progress)(&format!("build/fab: the board is written and can be ordered; its test {then}"));
             }
-            let done = tested(&s, &mut k, &mut ctx.watch()).is_some();
+            let done = !(early && self.test_later) && tested(&s, &mut k, &mut ctx.watch()).is_some();
             touched = self::touched(&s, &source, &mut k.found)?;
             if done && !k.found.has_errors() {
                 let taken = s.taken.told();
@@ -215,7 +223,9 @@ fn stages(s: &Sound, o: &LayoutOptions, k: &mut Known, w: &mut Watch) -> Option<
     k.lay_out(s, o, w);
     if k.found.has_errors() {
         // Whoever has to change the board hears at once what destroys the circuit on it.
+        warned(&k.found, w);
         if works && k.layout.is_some() {
+            w.say("with these errors there will be no package; only the cheapest attacks are tried, for whoever changes the board now");
             let only = vec![FIRST.to_string()];
             let attacks = take(attacked(s, k.image.as_ref()?, &RedteamOptions { only, ..RedteamOptions::default() }, w), &mut k.found)?;
             k.found.extend(redteam::findings(&attacks));
@@ -228,6 +238,8 @@ fn stages(s: &Sound, o: &LayoutOptions, k: &mut Known, w: &mut Watch) -> Option<
     let d = &s.design;
     let layout = k.layout.as_ref()?;
     out_of_reach(d, layout, &k.firmware, &mut k.found, w);
+    // Whoever hears of the heat now need not wait for the end to change the board.
+    warned(&k.found, w);
     // Seconds, and without it all the minutes of the attacks would lead to no package.
     let work = take(nihilo_lab::starts(&s.project, d, layout, &k.firmware, w), &mut k.found)?;
     w.say(format!("to come: the attacks, then build/fab is written; then its test, {work}"));
@@ -240,10 +252,15 @@ fn stages(s: &Sound, o: &LayoutOptions, k: &mut Known, w: &mut Watch) -> Option<
     (!k.found.has_errors()).then_some(())
 }
 
+/// Says at once what stands in the answer when all is done.
+fn warned(found: &Diags, w: &mut Watch) {
+    found.0.iter().filter(|x| x.severity > Severity::Note).for_each(|x| w.say(x.headline()));
+}
+
 /// Whoever can still move a contact hears at once which one the jig does not get to.
 fn out_of_reach(d: &Design, l: &Layout, f: &[Firmware], found: &mut Diags, w: &mut Watch) {
     for note in nihilo_lab::contacts(d, l, f) {
-        w.say(format!("{}: {}", note.code, note.message));
+        w.say(note.headline());
         found.push(note);
     }
 }
@@ -325,7 +342,7 @@ fn packed(s: Sound, k: Known, source: &Source) -> Done {
 fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
     let mut k = Known::default();
     k.lay_out(&s, o, w);
-    let (Some(l), Some(cost)) = (&k.layout, &k.cost) else { return s.outcome(k.found) };
+    let (Some(l), Some(cost)) = (&k.layout, &k.cost) else { return refused(s, k.found) };
     let mut b = board(&s.design, l, k.outside.as_ref(), k.weight.as_ref());
     b["cost"] = json!(cost);
     let unplayed = crate::stages::unplayed(&s.project, &s.design);
@@ -348,15 +365,20 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
     let drawn = take(crate::stages::write_all(&s.project.build_dir(), "draft", &images), &mut k.found);
     let drawn = drawn.map(|paths| paths.iter().map(|p| p.display().to_string()).collect::<Vec<_>>().join("  "));
     w.say(format!("{text}{}", drawn.as_deref().unwrap_or_default()));
-    k.found.0.iter().filter(|x| x.severity > Severity::Note).for_each(|x| w.say(format!("{}: {}", x.code, x.message)));
+    warned(&k.found, w);
     match worth(&s, l, &mut k.found, w) {
         Ok(c) => {
             text.push_str(&report::found_by_test(&s.design, &c, None));
             b["coverage"] = json!(c.share());
         }
-        Err(why) => {
-            let _ = writeln!(text, "test      not looked at: {why}");
+        Err(Unknown { why, work }) => {
+            let roughly = work.map_or(String::new(), |work| format!(", {work}"));
+            let _ = writeln!(text, "test      not looked at: {why}{roughly}");
             b["no_coverage"] = json!(why);
+            // How quick this computer is says nothing about the board.
+            if let Some(work) = work {
+                b["host_seconds"] = json!(work.seconds);
+            }
         }
     }
     text.push_str(
@@ -370,6 +392,25 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
     }
     text += &s.taken.told();
     Outcome { text, result: b, images, ..s.outcome(k.found) }
+}
+
+/// No layout: the arrangement that comes closest is drawn, if there is one.
+fn refused(s: Sound, mut found: Diags) -> Outcome {
+    let d = &s.design;
+    let stands = |p: &Value| {
+        let mm = |what: &str| p[what].as_f64();
+        let face = serde_json::from_value(p["face"].clone()).ok()?;
+        Some(Placement { part: d.part_by_path(p["part"].as_str()?)?, x_mm: mm("x_mm")?, y_mm: mm("y_mm")?, rot_deg: mm("rot_deg")?, face })
+    };
+    let nearest = found.0.iter().find_map(|x| x.data["arrangement"].as_array()?.iter().map(stands).collect::<Option<Vec<_>>>());
+    let Some(placements) = nearest else { return s.outcome(found) };
+    let mut images = pictures(d, &Layout { placements, ..Layout::default() }, true);
+    // There is no copper yet.
+    images.retain(|(name, _)| ["board-top.png", "board-bottom.png"].contains(&&name[..]));
+    let drawn = take(crate::stages::write_all(&s.project.build_dir(), "draft", &images), &mut found).unwrap_or_default();
+    let drawn: Vec<String> = drawn.iter().map(|p| p.display().to_string()).collect();
+    let text = format!("no layout; the arrangement that comes closest, without tracks: {}\n", drawn.join("  "));
+    Outcome { text, images, ..s.outcome(found) }
 }
 
 /// Parts whose name found no room on the board, by name.
@@ -388,21 +429,27 @@ fn unnamed_text(d: &Design, l: &Layout) -> String {
 /// Whoever asks for a draft wants to see the board, not to wait for its test.
 const DRAFT_SECONDS: f64 = 60.0;
 
+/// Why nobody can say what a test would find, and how much work it is where that is the reason.
+struct Unknown {
+    why: String,
+    work: Option<nihilo_lab::Work>,
+}
+
 /// What the test of finished boards would find on this one, or why nobody can say. Who hears
 /// it here can still give the test more to go by.
-fn worth(s: &Sound, l: &Layout, found: &mut Diags, w: &mut Watch) -> Result<Coverage, String> {
+fn worth(s: &Sound, l: &Layout, found: &mut Diags, w: &mut Watch) -> Result<Coverage, Unknown> {
     let d = &s.design;
     if let Some(chip) = d.mcus().find(|chip| d.firmware_of(*chip).is_none()) {
-        return Err(format!("{} has no firmware yet", d.parts[chip].path));
+        return Err(Unknown { why: format!("{} has no firmware yet", d.parts[chip].path), work: None });
     }
     // The board is no worse for it, and `nihilo fab` says it as an error.
-    let first = |why: Diags| why.0.first().map_or(String::new(), |x| x.message.clone());
+    let first = |why: Diags| Unknown { why: why.0.first().map_or(String::new(), |x| x.message.clone()), work: None };
     let (firmware, image) = crate::stages::built(s, found, w).map_err(first)?;
     out_of_reach(d, l, &firmware, found, w);
     if !crate::stages::tested_before(s, &image, l, &firmware) {
         let work = nihilo_lab::starts(&s.project, d, l, &firmware, w).map_err(first)?;
         if work.seconds > DRAFT_SECONDS {
-            return Err(format!("it takes {work}, and `nihilo fab` does it"));
+            return Err(Unknown { why: "it takes long, and `nihilo fab` does it".into(), work: Some(work) });
         }
     }
     let plan = planned(s, &image, l, &firmware, w).map_err(first)?;
@@ -422,7 +469,7 @@ fn board(d: &Design, l: &Layout, outside: Option<&Outside>, weight: Option<&Weig
     let size = size.map(um);
     json!({
         "width_mm": d.board.width_mm, "height_mm": d.board.height_mm, "outer_mm": outer, "size_mm": size, "plugged_mm": outside.and_then(|o| o.plugged.as_ref()).map(|p| p.0.map(um)), "mass_g": weight.map(|w| w.grams.map(um)), "vias": l.vias.len(),
-        "tallest": d.tallest().map(|p| &d.parts[p].path),
+        "tallest": d.highest(),
         "windows_mm": d.windows_mm().into_iter().map(window).collect::<serde_json::Map<_, _>>(),
         "lights_mm": d.lights_mm().into_iter().map(light).collect::<serde_json::Map<_, _>>(),
         "tracks_mm": um(length), "unrouted": l.unrouted.len(), "unnamed": unnamed(d, l), "placements": l.placements.iter().map(place).collect::<Vec<_>>(),

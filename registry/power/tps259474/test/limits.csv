@@ -10,6 +10,7 @@
 part,what,pin,low,high,page
 Tps259474,absolute,IN,-15V,28V,6
 Tps259474,absolute,OUT,-0.3V,28V,6
+Tps259474,over-supply,OUT,,21V,6
 Tps259474,absolute,EN_UVLO,-0.3V,6.5V,6
 Tps259474,absolute,OVLO,-0.3V,6.5V,6
 Tps259474,absolute,PGTH,-0.3V,6.5V,6

@@ -1,4 +1,6 @@
 # The documents number no pads: they mark the cathode with a band. That it is pad 1 is a convention.
-pad,name,kind
-1,K,passive
-2,A,passive
+part,pad,name,kind
+Zener,1,K,passive
+Zener,2,A,passive
+Mmsz4689,1,K,passive
+Mmsz4689,2,A,passive

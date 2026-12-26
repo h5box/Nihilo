@@ -40,6 +40,7 @@ part Acs712x20 {
     rating { amps 20A; peak-amps 100A; theta-ja 23C/W; junction ..165C; ambient -40C..85C }
     source {
         maker "Allegro"; mpn "ACS712ELCTR-20A-T"; lcsc "C10681"
+        lifecycle not-recommended // Allegro's datasheet and DigiKey say "not for new design" and name the ACS723; read in excerpts, 25 December 2026.
         cpl 270deg
         price 1.2004USD; price 1.0449USD from 10; price 0.8995USD from 30
         price 0.7903USD from 100; price 0.7457USD from 500; price 0.7225USD from 1000

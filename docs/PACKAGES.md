@@ -41,6 +41,11 @@ part Sht40 {
 }
 ```
 
+**`nihilo import my/level --symbol FILE.kicad_sym --footprint FILE.kicad_mod --spice FILE.lib`** begins one from what you have of the part: its pins with
+their kinds, its pads, holes and courtyard, and the `.model` of a diode or of a bipolar transistor. It says what it left out and what the
+compiler still misses. Limits, levels, ratings and prices are in none of these files: they come from the datasheet, and so does the proof that the pads are right.
+A `.subckt` is not taken over; whether you may pass on what you imported its owner says.
+
 Beside `part` may stand `module` (docs/LANGUAGE.md, "Modules"), `footprint`, `solid`, `gear`, `assembly` and a `driver` of its own.
 
 **`class`** sets the letter of the designator and what the checks expect: `resistor`, `capacitor`, `inductor`, `fuse`, `diode`, `led`,
@@ -256,7 +261,9 @@ code includes `cortex.h` and the linker script ends with `INCLUDE cortex.ld`; bo
 
 - `window 10KiB at 0x10000000 of 0x20005800`: the 10 KiB from `0x10000000` on are those from `0x20005800` on.
 - `data-ram 64KiB at 0x10000000`: a second RAM without code; `nh_soc.ram` has its bytes behind those of `ram`.
-- `rewritable 8KiB`: flash behind the program that it may change, in pages of 1 KiB: what the drivers need.
+- `mapped 64KiB`: what stands at the addresses of the flash is chosen by the program, in pages of this size. The model keeps the table and
+  hands it to the core (`nh_core_maps()`, `nh_cpu.h`).
+- `rewritable 8KiB`: flash that the program may change, in pages of 1 KiB, behind its image and in the partitions for data of an image of ESP-IDF: what the drivers need.
 - `cache 1KiB line 32 ways 32` between flash and core: size, bytes of a line, places for a line. The line used least recently makes room, with
   `oldest-first` at the end the one that came first. `data-cache 256B line 32 ways 8`: another one for what a program reads. The model says what
   a missing line costs (`nh_core_cache()`, `nh_core_data_cache()`, `nh_cpu.h`).
@@ -310,6 +317,8 @@ names the pin whose voltage a converter compares with (C069).
 - `diode GND to SW under VIN`: of a step-down converter whose second switch is a diode outside, which blocks what `VIN` gets; `diode SW`: of a
   step-up converter, from there to its output (C074)
 - `limit IN OUT by ISET 5.1kV..8.5kV`: the resistor at ISET limits what goes from IN to OUT to so many volts over it (C024)
+- `magnet 30..90 deep 0.459mm circle 1mm`: the field in mT that a chip needs from the magnet of a shaft above it, how far below the top of its
+  case, and upright on a circle around its middle; without `circle` in the plane of the chip (C076)
 
 **`rating`** holds what the part survives:
 

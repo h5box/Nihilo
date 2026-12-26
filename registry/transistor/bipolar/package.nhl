@@ -5,7 +5,8 @@ brief "Bipolar transistors, each with its curves and with the gain that a single
 // voltage and both saturation voltages. The element `npn` has the same gain at every current, a real one loses it: the
 // diode `crowd` takes more and more of the base current, as is measured.
 // `breaks` is what holds a coil that is switched off without a diode: the collector gives way at the highest voltage to
-// the base, or in most pieces a little later. By then the rating has long been left.
+// the base, or in most pieces a little later. By then the rating has long been left; for
+// the MMBT3906, whose highest voltage to the base is its rating, a fifth is added, an estimate.
 //
 // The transistor itself is the first element: the ratings are judged by its current and voltage.
 //
@@ -65,7 +66,7 @@ part Mmbt3906 {
         resistor rc C c ohms 2.16ohm
         resistor re e E ohms 310mohm
         diode crowd e b is 3.01e-45A n 0.3
-        diode breaks c b is 1e-20A bv 40V
+        diode breaks c b is 1e-20A bv 48V
     }
     behavior "mmbt3906.c" { symbol base_model }
     rating { amps 0.2A; volts 40V; base 5V; watts 0.2W; theta-ja 625C/W; junction -55C..150C }

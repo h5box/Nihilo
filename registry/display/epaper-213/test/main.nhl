@@ -1,0 +1,67 @@
+// Electronic paper on a controller that sleeps between two pictures.
+use mcu/esp32c3
+use display/epaper-213
+use power/usb-c-3v3
+use world/usb-host
+use world/terminal
+
+device Test {
+    net VBUS 5V
+    net V3V3 3.3V
+    net GND ground
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3V3
+    mcu.GND -- GND
+    V3V3 -- ren: Res(10k) -- mcu.EN
+    mcu.EN -- cen: Cap(1uF) -- GND
+    V3V3 -- r8: Res(10k) -- mcu.IO8
+    mcu.IO9 -- tboot: TestPoint
+    V3V3 -- bulk: Cap(10uF) -- GND
+
+    paper: Epaper213
+    paper.VCC -- V3V3
+    paper.GND -- GND
+    mcu.spi(bus).sck -- paper.CLK
+    mcu.spi(bus).mosi -- paper.DIN
+    mcu.spi(bus).cs -- paper.CS
+    mcu.spi(bus).miso -- tm: TestPoint
+    mcu.out(dc) -- paper.DC
+    mcu.out(reset) -- paper.RST
+    mcu.in(busy) -- paper.BUSY
+
+    mcu.uart(serial).tx -- tx: TestPoint
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- mcu.uart(serial).tx
+    }
+    board {
+        size 70mm x 60mm
+        rules { edge 0.3mm }
+        place mcu edge bottom
+        place usb.j edge left
+    }
+}
+
+// Nothing is seen before the 3 s of the maker have gone by; then the text stands there, also while the board has no supply. Of the 122 x 250
+// pixels the bar makes 800 black and the letters of the font 2220. In between RST is low, and the board draws nothing.
+scenario two-pictures for 8500ms {
+    expect term "drawn" by 700ms
+    expect lit paper 30500 from 300ms to 3s
+    expect paper "21.5°C" from 3400ms to 3700ms
+    expect paper "wide" from 3400ms to 3700ms
+    expect lit paper 27480 from 3400ms to 3700ms
+    expect term "asleep" by 4s
+    expect volts paper.RST ..0.1V from 3400ms to 3700ms
+    expect paper "tall" by 8s
+    expect paper "21.5°C" by 8s
+    expect term never "ERR"
+}

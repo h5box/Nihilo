@@ -32,7 +32,7 @@ part Tps61040 {
         load self VIN GND amps 0.1uA volts_min 1V
     }
     behavior "boost.c" { symbol boost; supply VIN on 1.6V off 1.5V }
-    rating { theta-ja 250C/W; junction -40C..150C; ambient -40C..85C }
+    rating { theta-ja 205.2C/W; junction -40C..150C; ambient -40C..85C }
     source {
         maker "Texas Instruments"; mpn "TPS61040DBVR"; lcsc "C7722"
         cpl 180deg

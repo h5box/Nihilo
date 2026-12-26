@@ -265,6 +265,21 @@ fn limits_of_the_stacks() {
     }
 }
 
+/// The registers of the memory protection unit, and what TT says of the regions in them.
+#[test]
+fn regions_of_the_memory_protection_unit() {
+    let Some(qemu) = referee(&["qemu-system-arm"]) else { return };
+    for (part, machine, ..) in &CHIPS[..2] {
+        let f = build(&format!("arm-guards-{part}"), part, &[("guards.c", include_str!("thumb/guards.c"))]);
+        let theirs = String::from_utf8(on_qemu(&qemu, machine, &f.elf)).unwrap();
+        assert!(theirs.lines().count() > 60, "{theirs}");
+        for define in [None, Some(INTERPRETED)] {
+            let ours = limited(&mut Command::new(simulator(part, &f, define)), 60);
+            same(&ours.stdout, &theirs, &format!("guards {part} {define:?}"));
+        }
+    }
+}
+
 /// An exception that finds no memory for its frame: which handler comes first, and what it is told.
 #[test]
 fn stacks_that_are_nowhere() {

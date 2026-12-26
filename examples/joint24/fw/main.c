@@ -32,6 +32,20 @@
 #define ZERO_FROM 12
 #define ZERO_TO 6
 
+/* The relays that brake: 10 ms to pull in and 10 to drop at most, says their sheet, without what they bounce. */
+#define RELAY (PWM_HERTZ * 15 / 1000)
+/* Looks in a row, one each period, that have to say the same: 2 ms, longer than a contact bounces (an estimate). */
+#define LOOKS (PWM_HERTZ * 2 / 1000)
+/* Below 20 V the two coils may lack what they need, which is no fault: the joint waits. */
+#define COIL_CODE (uint16_t)(20.0f / BUS_FULL * 65535.0f)
+/* So long after its last call a joint that did not start brakes again. */
+#define CALLED (PWM_HERTZ / 10)
+
+/* The way of a joint that has been let go is measured three times for so long. */
+#define SINKS (PWM_HERTZ / 10)
+/* The worst that the sheet of the relays allows for a contact. */
+#define CONTACT_OHMS 0.1f
+
 #define CAN_HERTZ 1000000
 #define CAN_FAST_HERTZ 5000000
 // Its number on the bus until somebody stores another one. A machine gives each joint its own.
@@ -40,12 +54,13 @@
 #endif
 #define FIRST_NODE NUMBER
 // What hangs behind the motor, where a machine says it: 1 if the gear turns the joint the other way round, and rad/s of
-// the joint above which it does not push.
+// the joint above which it does not push. Faster than 3.4 the relays that brake close on more than the 20 A that their
+// contacts are taken to bear, docs/JOINT.md.
 #ifndef REVERSED
 #define REVERSED 0
 #endif
 #ifndef SPEED_MAX
-#define SPEED_MAX 20
+#define SPEED_MAX 3.4f
 #endif
 
 static const joint_config CONFIG = {
@@ -135,6 +150,14 @@ static void read_encoder(void) {
 
 /* ------------------------------------------------- between main() and period() */
 
+static uint32_t rest; /* periods until the gate driver can be used */
+
+/* A calibration that waits until the relays have pulled in. */
+static struct {
+    joint_can_frame ask;
+    uint32_t left; /* periods */
+} later;
+
 /* One thing at a time: main() fills it in and waits, period() does it. */
 static struct {
     enum { NOTHING, HEAR, SPEAK, WARMTH } what;
@@ -158,26 +181,192 @@ static void run_errand(void) {
     }
     errand.says = false;
     if (what == HEAR) {
-        errand.says = joint_node_hear(&node, &errand.in, &errand.out);
+        if (rest > 0 && joint_node_calibrates(&node, &errand.in)) {
+            later.ask = errand.in;
+            later.left = CALLED - 1;
+        } else {
+            errand.says = joint_node_hear(&node, &errand.in, &errand.out);
+        }
     } else if (what == SPEAK) {
-        errand.says = joint_node_speaks(&node, &errand.out);
+        if (later.left > 0 && (rest == 0 || later.left == 1)) {
+            later.left = 0;
+            errand.says = joint_node_hear(&node, &later.ask, &errand.out);
+        } else {
+            errand.says = joint_node_speaks(&node, &errand.out);
+        }
     } else {
         joint_temperatures(&the_joint, errand.board, errand.motor);
     }
     __atomic_store_n(&errand.what, NOTHING, __ATOMIC_RELEASE);
 }
 
+/* ------------------------------------------------------------------- brake */
+
+/* At rest the relays join the wires of the motor, and that brakes. They pull in when somebody wants the joint to move
+ * and drop when it is off, so an arm that nobody has started, or that was let go, sinks and does not fall.
+ *
+ * With the gates off, U and W of the bridge are high only where a contact joins them to the motor and through it to V,
+ * which a resistor lifts. So both have to be low while the relays are at rest and high once they have pulled in. A
+ * joint whose contacts do otherwise could not brake, or would drive two phases: it does not start. Contacts that no
+ * longer join the phases well at rest look the same as good ones here: sinks_step() sees those. */
+static struct {
+    enum { DROPS, RESTS, PULLS, LEADS } is;
+    uint32_t since, same; /* periods */
+    uint32_t called;      /* periods since somebody wanted the joint to move */
+    bool stuck;
+} relays;
+
+#pragma clang section text = ".ramcode"
+static void relays_go(int to) {
+    relays.is = to;
+    relays.since = relays.same = 0;
+}
+
+/* `open`: the line of the stop. An open and closed stop is also the way out for one that was stuck. */
+static void relays_step(bool open, uint16_t supply) {
+    const bool coil = hal_pin_read(BOARD_COIL), u = !hal_pin_read(BOARD_AWAY_U), w = !hal_pin_read(BOARD_AWAY_W);
+    if (node.called) {
+        node.called = false;
+        relays.called = 0;
+    }
+    relays.called += relays.called < CALLED;
+    const bool off = the_joint.state == JOINT_OFF, cut = the_joint.state == JOINT_FAULT && the_joint.cut;
+    const bool wanted = !open && !relays.stuck && !cut && (!off || (node.moves && relays.called < CALLED));
+    relays.stuck = relays.stuck && !open;
+    relays.since++;
+    switch (relays.is) {
+    case DROPS:
+        if (relays.since < RELAY || relays.stuck) {
+            break;
+        }
+        relays.same = u || w || coil ? 0 : relays.same + 1;
+        if (relays.same == LOOKS) {
+            relays_go(RESTS);
+        } else if (relays.since == 2 * RELAY && !open) {
+            relays.stuck = true;
+        }
+        break;
+    case RESTS:
+        relays.same = u || w || coil ? relays.same + 1 : 0;
+        if (relays.same == LOOKS && !open) {
+            relays.stuck = true;
+            relays_go(DROPS);
+        } else if (wanted) {
+            relays_go(PULLS);
+        }
+        break;
+    case PULLS:
+        relays.same = u && w && coil ? relays.same + 1 : 0;
+        if (!wanted) {
+            relays_go(DROPS);
+        } else if (relays.same == LOOKS) {
+            relays_go(LEADS);
+        } else if (relays.since == RELAY) {
+            relays.stuck = supply >= COIL_CODE;
+            relays_go(DROPS);
+        }
+        break;
+    case LEADS:
+        /* Without current in the coils the gates are off already. */
+        if (!wanted || !coil) {
+            relays_go(DROPS);
+        }
+        break;
+    }
+}
+
+/* A shorted motor turned with w needs kt^2 w / (1.5 R). The joint knows what it carried before it was let go, so it
+ * knows how fast it may sink in the end with the worst contacts that the sheet allows. Half as fast again is left for
+ * what the load changes on the way (an estimate). How soon a joint gets to its speed depends on the masses that hang on
+ * it, which it does not know: three speeds, one after the other, tell where they lead. */
+static struct {
+    bool led;          /* it was driven since the last look */
+    uint32_t calm;     /* periods for which it has stood still */
+    float load, speed; /* Nm and rad/s, smoothed over 31 ms */
+    float most;        /* Nm, since the coils were called */
+    uint32_t since;
+    float from, was[3]; /* rad; rad/s */
+} sinks;
+
+/* What an exponential through three speeds comes to. */
+static float in_the_end(const float v[3]) {
+    const float first = v[1] - v[0], then = v[2] - v[1];
+    /* So little is a load that changes with the angle. */
+    if (foc_abs(then) <= 0.2f * foc_abs(v[2]) || first * then <= 0) {
+        return v[2];
+    }
+    const float left = then / first;
+    if (left < 0.97f) {
+        return v[2] + then * left / (1 - left);
+    }
+    /* It still gets faster as at the start, which is a fall, or slower, which tells nothing. */
+    return then * v[2] > 0 ? 1000 * then / foc_abs(then) : 0;
+}
+
+static void sinks_judge(void) {
+    const joint_config *c = &the_joint.config;
+    const float kt = c->kt * c->ratio;
+    const float ohm = kt * kt / 1.5f; /* Nm s/rad of a joint that is shorted by 1 ohm */
+    const float end = in_the_end(sinks.was);
+    /* One that moved when it was let go had a load that nobody knows: the most that it has carried counts. */
+    const bool knows = sinks.calm == SINKS;
+    const float down = knows ? (sinks.load > 0 ? -end : end) : foc_abs(end);
+    const float load = knows ? foc_abs(sinks.load) : sinks.most;
+    /* A hand that moves an unloaded joint is no fall. */
+    if (down * ohm > 1.5f * (load > 1 ? load : 1) * (c->copper_ohms + CONTACT_OHMS)) {
+        node.brake_weak = 1;
+        node.save = true;
+    } else if (knows && load > 1 && down > 0.01f) {
+        node.brake_ohms = down * ohm / load;
+    }
+}
+
+static void sinks_step(void) {
+    const joint *j = &the_joint;
+    if (relays.is == LEADS && j->state == JOINT_RUNNING) {
+        if (!sinks.led) {
+            sinks.most = sinks.load = sinks.speed = 0;
+            sinks.calm = 0;
+        }
+        sinks.led = true;
+        sinks.load += (j->torque - sinks.load) * (32.0f / PWM_HERTZ);
+        sinks.speed += (j->speed - sinks.speed) * (32.0f / PWM_HERTZ);
+        sinks.most = foc_abs(sinks.load) > sinks.most ? foc_abs(sinks.load) : sinks.most;
+        sinks.calm = foc_abs(sinks.speed) < 0.05f ? sinks.calm + (sinks.calm < SINKS) : 0;
+    }
+    if (relays.is != RESTS || !sinks.led) {
+        sinks.since = 0;
+        return;
+    }
+    if (!j->seen) { /* without an encoder nobody knows */
+        sinks.led = false;
+        return;
+    }
+    const uint32_t part = sinks.since / SINKS;
+    if (sinks.since++ % SINKS == 0) {
+        if (part > 0) {
+            sinks.was[part - 1] = (j->position - sinks.from) * ((float)PWM_HERTZ / SINKS);
+        }
+        sinks.from = j->position;
+        if (part == 3) {
+            sinks.led = false;
+            sinks_judge();
+        }
+    }
+}
+#pragma clang section text = ""
+
 /* ------------------------------------------------------------------- period */
 
 static void period(void *context, const hal_motor_sample *now) {
-    static uint32_t rest = WAKE; /* periods until the gate driver can be used */
-    static uint32_t open;        /* periods since the stop line opened */
-    static bool retried, on, unguarded, before;
+    static uint32_t open; /* periods since the stop line opened */
+    static bool retried, on, unguarded, proves, before;
     (void)context;
 
-    /* The stop line takes the enable of the gate driver away by itself, and that pulls the trip input
-     * down. The pulses end here as well, in case that something between the two is broken; and if it
-     * is, nobody would ever know who does not look. */
+    /* The stop line takes the enable of the gate driver and the coils of the relays away by itself, and that pulls the
+     * trip input down. The pulses end here as well, in case that something between the two is broken; and if it is,
+     * nobody would ever know who does not look. So the firmware asks for both until it has looked: contacts take longer
+     * than that to move, and there are no pulses. */
     bool tripped = hal_motor_tripped(BOARD_DRIVE);
     /* Either of the two may show an open line first. The timer has switched off by itself, so there is a period of
      * time to see which it was, the line or the driver. */
@@ -185,10 +374,18 @@ static void period(void *context, const hal_motor_sample *now) {
     before = tripped;
     if (hal_pin_read(BOARD_PERMIT)) {
         open = 0;
+        proves = false;
     } else {
-        rest = WAKE;
+        proves |= open == 0;
         open += open < 2 * WAKE;
-        unguarded = open == 2 * WAKE ? !tripped : unguarded;
+        if (proves && open == 2 * WAKE) {
+            unguarded = !tripped || hal_pin_read(BOARD_COIL);
+            proves = false;
+        }
+    }
+    relays_step(open > 0, now->input[0]);
+    if (relays.is != LEADS) {
+        rest = WAKE;
     }
     if (the_joint.state != JOINT_OFF) {
         retried = false;
@@ -198,14 +395,16 @@ static void period(void *context, const hal_motor_sample *now) {
         retried = true;
         rest = 2 * WAKE;
     }
-    hal_pin_write(BOARD_ENABLE, rest <= WAKE);
+    hal_pin_write(BOARD_RELEASE, relays.is == PULLS || relays.is == LEADS || proves);
+    hal_pin_write(BOARD_ENABLE, (relays.is == LEADS && rest <= WAKE) || proves);
     hal_pin_write(BOARD_ZERO, rest <= ZERO_FROM && rest > ZERO_TO);
 
     joint_sense in = {
         .bus = (float)now->input[0] / 65535.0f * BUS_FULL,
         .tripped = driver,
         .asleep = rest > 0,
-        .unguarded = unguarded,
+        /* Not before it lies in flash, for only a joint whose bridge is off writes there. */
+        .unguarded = unguarded || relays.stuck || (node.brake_weak && !node.save),
         .encoder_ok = encoder.fine,
         .encoder = encoder.turn,
     };
@@ -221,6 +420,7 @@ static void period(void *context, const hal_motor_sample *now) {
 
     joint_drive out;
     joint_step(&the_joint, &in, &out);
+    sinks_step();
     hal_motor_duty(BOARD_DRIVE, (uint16_t)(out.duty[0] * 65535.0f), (uint16_t)(out.duty[1] * 65535.0f),
                    (uint16_t)(out.duty[2] * 65535.0f));
     if (out.on != on) {
@@ -229,6 +429,7 @@ static void period(void *context, const hal_motor_sample *now) {
     }
     read_encoder();
     joint_rest(&the_joint);
+    later.left -= later.left > 1;
     run_errand();
     __atomic_store_n(&periods, periods + 1, __ATOMIC_RELEASE);
 }
@@ -286,7 +487,7 @@ static joint_stored block;
 _Static_assert(sizeof block <= HAL_STORE_BYTES, "the settings do not fit into the flash");
 
 static void save(void) {
-    /* The core stands still meanwhile; a joint that is off does not mind. Nothing but this
+    /* The core stands still meanwhile; a joint whose bridge is off does not mind. Nothing but this
      * function's caller changes the settings. */
     joint_node_store(&node, &block);
     if (hal_store_write(&block, sizeof block) == HAL_OK) {
@@ -310,6 +511,13 @@ int main(void) {
     hal_pin_mode(BOARD_ENABLE, HAL_OUT);
     hal_pin_write(BOARD_ENABLE, false);
     hal_pin_mode(BOARD_ZERO, HAL_OUT);
+    hal_pin_mode(BOARD_RELEASE, HAL_OUT);
+    hal_pin_write(BOARD_RELEASE, false);
+    hal_pin_mode(BOARD_COIL, HAL_IN);
+    hal_pin_mode(BOARD_ASK, HAL_OUT);
+    hal_pin_write(BOARD_ASK, true);
+    hal_pin_mode(BOARD_AWAY_U, HAL_IN);
+    hal_pin_mode(BOARD_AWAY_W, HAL_IN);
     hal_pin_mode(BOARD_PERMIT, HAL_IN);
     hal_pin_mode(BOARD_LED, HAL_OUT);
     hal_pin_mode(BOARD_ENC_CS, HAL_OUT);
@@ -361,7 +569,8 @@ int main(void) {
             errand.motor = celsius(motor_code, MOTOR_BETA);
             (void)ask(WARMTH);
         }
-        if (node.save && the_joint.state == JOINT_OFF) {
+        /* After a stop as well: whoever pulls the plug next must not wipe out that the brake was weak. */
+        if (node.save && (the_joint.state == JOINT_OFF || (the_joint.cut && relays.is == RESTS))) {
             save();
         }
         light(ms);

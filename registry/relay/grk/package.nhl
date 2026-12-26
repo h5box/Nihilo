@@ -2,7 +2,8 @@ package "1.0.0"
 brief "Slim automotive relay that changes over, coil 12 V, made to reverse and to brake motors"
 use model/relay
 
-// After the sheet of the GRK series, four pages, no date printed.
+// After the sheet of the GRK series, four pages, no date printed, as the shop shows it for the twin, C22385000. The price is
+// that of the list of relays in the shop, whose page for the part itself showed none.
 part Grk112 {
     class switch
     brief "QLRELAY GRK-S-112D, coil 12 V 225 ohm, changes over, 25 A at 14 V DC, 7 mm wide"

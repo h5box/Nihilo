@@ -3,8 +3,8 @@
 
 use crate::math::Exact as _;
 use crate::{
-    Body, Diag, Face, Interface, Opening, OpeningKind, PartClass, PartDef, PinDef, PinKind, Quantity, Range, RectMm, Scenario, Side,
-    Sourcing, Span,
+    Body, Diag, Face, Interface, LooseBody, Opening, OpeningKind, PartClass, PartDef, PinDef, PinKind, Quantity, Range, RectMm, Scenario,
+    Side, Sourcing, Span,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -130,9 +130,20 @@ impl Design {
             }
             *other = other.max(body.leads_mm - self.board.thickness_mm);
         }
+        for body in &self.board.bodies {
+            let own = if body.side == Face::Bottom { &mut s.below_mm } else { &mut s.above_mm };
+            *own = own.max(body.top_mm());
+        }
         s
     }
-    /// The part without which the enclosure could be lower.
+    /// The name of what it is, without which the enclosure could be lower, a part or not.
+    pub fn highest(&self) -> Option<&str> {
+        let own = self.tallest().map(|id| (self.parts[id].path.as_str(), self.body(id).top_mm()));
+        let above = self.board.bodies.iter().filter(|b| b.side == Face::Top && self.enclosure.is_some());
+        let all = own.into_iter().chain(above.map(|b| (b.name.as_str(), b.top_mm())));
+        all.reduce(|a, b| if b.1 > a.1 { b } else { a }).map(|x| x.0)
+    }
+    /// The part above all other parts in an enclosure.
     pub fn tallest(&self) -> Option<PartId> {
         let counts = |id: &PartId| !self.is_below(*id) && !self.body(*id).reaches_through_lid();
         let parts = self.real_parts().map(|(id, _)| id).filter(counts);
@@ -223,7 +234,10 @@ impl Design {
         let out = if self.enclosure.is_some() { self.out_of_walls_mm() } else { self.over_edges_mm() };
         let on = |side: Side| {
             let ear = ears.filter(|e| e.sides.contains(&side)).map_or(0.0, Ears::reach_mm);
-            out.iter().filter(|o| o.1 == side).map(|o| o.2).fold(ear, f64::max)
+            let own = out.iter().filter(|o| o.1 == side).map(|o| o.2).fold(ear, f64::max);
+            // In an enclosure they lie within the walls, which `check` sees to.
+            let loose = self.board.bodies.iter().filter(|_| self.enclosure.is_none());
+            loose.map(|b| b.over_edge_mm(&self.board, side)).fold(own, f64::max)
         };
         let (x, y) = (on(Side::Left) + on(Side::Right), on(Side::Top) + on(Side::Bottom));
         self.outer_mm().map(|(w, h, z)| (w + x, h + y, z + self.stands_out_mm())).unwrap_or_else(|| {
@@ -234,6 +248,10 @@ impl Design {
                 let (own, other) = if self.is_below(id) { (&mut below, &mut above) } else { (&mut above, &mut below) };
                 *own = own.max(body.top_mm());
                 *other = other.max(body.leads_mm - b.thickness_mm);
+            }
+            for body in &b.bodies {
+                let own = if body.side == Face::Bottom { &mut below } else { &mut above };
+                *own = own.max(body.top_mm());
             }
             (b.width_mm + x, b.height_mm + y, b.thickness_mm + above + below)
         })
@@ -872,6 +890,11 @@ pub struct BoardSpec {
     pub rules: DesignRules,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub heatsinks: Vec<HeatSink>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub shaft_magnets: Vec<crate::ShaftMagnet>,
+    /// What lies over it and is no part of it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub bodies: Vec<LooseBody>,
     /// Whether nets get bare [`Spot`](crate::Spot)s for the contacts of a jig, where there is room.
     #[serde(default = "yes", skip_serializing_if = "is_yes")]
     pub spots: bool,
@@ -928,6 +951,8 @@ impl Default for BoardSpec {
             finish: Finish::default(),
             rules: DesignRules::default(),
             heatsinks: Vec::new(),
+            shaft_magnets: Vec::new(),
+            bodies: Vec::new(),
             spots: true,
         }
     }

@@ -2,8 +2,6 @@
 # Drain-source and gate-source voltages: D1/D2 relative to S1 and S2, G1 relative to S1, G2 relative to S2. Both FETs, one drain.
 # Current is 6 A at TC = 25 C, 4.8 A at TC = 70 C (its note 3 is not printed anywhere in the sheet). Theta-JA is a typical value. No ESD rating.
 # Limits that hang on another pin, or that the package has no word for:
-# Fs8205a absolute G1: S1-10V to S1+10V, page 1
-# Fs8205a absolute G2: S2-10V to S2+10V, page 1
 # No lowest absolute voltage is printed for D1_D2: -0.3 V is the estimate of the package.
 part,what,pin,low,high,page
 Fs8205a,absolute,D1_D2,-0.3V,20V,1
@@ -21,3 +19,5 @@ Fs8205a,volts,,,20V,1
 # VDS
 Fs8205a,watts,,,1.5W,1
 # at TC = 25 C (the table heading says TA = 25 C)
+Fs8205a,over-supply,G1,,10V,1
+Fs8205a,over-supply,G2,,10V,1
