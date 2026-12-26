@@ -396,7 +396,7 @@ impl<'a> Stage<'a> {
     }
 
     fn go(&self, s: &mut Session, to: f64) -> Result<(), Diag> {
-        while s.now() + 1e-12 < to {
+        while !s.has_come(to) {
             if self.cancel.load(Ordering::Relaxed) {
                 return Err(Diag::error("T011", "interrupted"));
             }

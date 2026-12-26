@@ -543,13 +543,10 @@ fn wrong_requests() {
     }
 }
 
-/// What Rust lets through is not too long for the clock of the runtime, whose sums of
-/// two such times are times, too.
-#[test]
-fn the_longest_run() {
-    let alone = r#"
+/// Nothing happens in it, so that days take no time.
+const STILL: &str = r#"
 use test/button, test/display, world/bench-supply
-device Alone {
+device Still {
     net VDD 5V
     net GND ground
     sign: Sign
@@ -564,7 +561,30 @@ device Alone {
 }
 scenario quiet for 1s { }
 "#;
-    let (d, image) = fake::bench(alone, None);
+
+/// Who waits for a moment by comparing it with `now()` waits for ever for about one in eight of these.
+#[test]
+fn every_moment_comes() {
+    let (d, image) = fake::bench(STILL, None);
+    let mut s = open(&d, &image);
+    let mut r = Random(5);
+    let mut beyond = 0;
+    for _ in 0..200 {
+        s.run_until(s.now() + r.below(1 << 40) as f64 / 1e12).unwrap();
+        let due = s.now() + 0.1;
+        assert!(s.has_come(0.0) && s.has_come(s.now()) && !s.has_come(due) && !s.has_come(f64::INFINITY));
+        s.run_until(due).unwrap();
+        assert!(s.has_come(due), "{due} s never comes, it is {} s", s.now());
+        beyond += usize::from(s.now() < due);
+    }
+    assert!(beyond > 0);
+}
+
+/// What Rust lets through is not too long for the clock of the runtime, whose sums of
+/// two such times are times, too.
+#[test]
+fn the_longest_run() {
+    let (d, image) = fake::bench(STILL, None);
     let mut s = open(&d, &image);
     let mut sc = fake::scenario(&d, "quiet").clone();
     // Sums of seconds miss a picosecond now and then, but neither the end of a scenario
