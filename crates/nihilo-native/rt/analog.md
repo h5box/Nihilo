@@ -463,9 +463,9 @@ each of these has a reason why nobody at a plug, no input of the firmware, no ey
 
 | what | why it may |
 |---|---|
-| A cluster without coil, battery and amplifier and with less than 1 nF is where it comes to rest, 1 ns after a change | With a pull-up of 10 kohm that is 10 us of a rise that ends at the same voltage; the firmware reads the level later. A bus whose rise is too slow for its speed was refused when the board was judged |
+| A cluster without coil, battery and amplifier and with less than 1 nF is where it comes to rest, 1 ns after a change | With a pull-up of 10 kohm that is 10 us of a rise that ends at the same voltage. Its inputs still hear of the edge when the rise gets to their level, for a controller of a bus waits for that: one step of 100 ns tells the time constant of each node, once for each solution that is kept. Below 10 ns they hear at once. What its capacitances take is not counted |
 | It keeps its last four solutions by the state of its pins | Nothing else in it has changed, or they are forgotten |
-| All others go on in steps whose first after a jump is 1 us | What is over by then no sampled input sees. The charge that flows meanwhile is counted |
+| All others go on in steps whose first after a jump is 1 us, and in finer ones where an input listens | What is over by then no sampled input sees. The charge that flows meanwhile is counted. The time of an edge is that of the parabola through three points, for a slow enable pin says when a whole module starts |
 | A supply hears from its loads when they have taken what moves it by 2 mV or 0.1 %, not more often than every 10 us, and gets their mean until then | The charge is the same. What a load does within 10 us stays in the capacitors of the supply |
 | They hear from it when it has moved by as much, not more often than every 1 us | It is less than any threshold of an input is known to |
 | A filter hears of a supply as the mean of the time that has passed, what hangs on the supply by resistors alone follows it at once | A comparator that saw one of its dividers before a dip of the supply and the other after it would switch |

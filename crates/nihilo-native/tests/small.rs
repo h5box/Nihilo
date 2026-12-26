@@ -140,6 +140,33 @@ fn a_divider_hears_of_its_supply_beside_a_filter() {
     assert!(a.readings.all > 1000, "{:?}", a.readings);
 }
 
+/// One scenario of an example that has nothing else to be told about.
+fn alike(example: &str, scenario: &str) -> Apart {
+    let p = fake::copied(&format!("../../examples/{example}"));
+    let d = fake::compile(&p);
+    let small = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
+    let judge = judge(&nihilo_native::build(&p, &d).unwrap(), &d, &[scenario]);
+    let a = held(&small, &d, &judge).remove(0);
+    println!("{a:?}");
+    assert!(a.wrong.is_empty(), "{:?}", a.wrong);
+    a
+}
+
+/// The pull-ups of a bus take 0.3 us for an edge, and a controller waits for it: without that every word to the sensor ended some
+/// microseconds early. The radio is ready when a resistor has charged its enable pin, and within the same 0.1 ms the firmware asks
+/// for it the first time.
+#[test]
+fn slow_edges_come_in_time() {
+    let a = alike("room-climate", "unplugged");
+    assert!(a.late < 5e-6, "{}", a.late);
+}
+
+/// What goes into a piezo disc comes out again: its current counts whichever way it flows, or it would be nothing.
+#[test]
+fn a_current_that_turns_around_counts() {
+    alike("blind/freezer-door", "hot-and-empty");
+}
+
 /// A comparator that is far from turning is told by the circuit when to look again. It had looked every 5 us, and a supply was solved
 /// each time. The work is counted by the circuits, so it is the same on every computer.
 #[test]
