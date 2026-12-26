@@ -24,13 +24,14 @@ device TRt9013Test {
 
     // With EN on ground.
     net VSHUT 4.3V
+    net VSHUT_2 4.3V
     shut: Rt901333
     shut.VIN -- VSHUT
     shut.EN -- GND
     shut.GND -- GND
     shut.VOUT -- open_shut: Cap(1uF) -- GND
     shut_2: Rt919333
-    shut_2.VIN -- VSHUT
+    shut_2.VIN -- VSHUT_2
     shut_2.EN -- GND
     shut_2.GND -- GND
     shut_2.VOUT -- open_shut_2: Cap(1uF) -- GND
@@ -40,6 +41,9 @@ device TRt9013Test {
         bench_shut: BenchSupply
         bench_shut.P -- VSHUT
         bench_shut.N -- GND
+        bench_shut_2: BenchSupply
+        bench_shut_2.P -- VSHUT_2
+        bench_shut_2.N -- GND
         bench_a: BenchSupply
         bench_a.P -- IN_A
         bench_a.N -- GND
@@ -102,6 +106,7 @@ scenario input-shorted for 40ms {
 // What a device in a drawer takes from its cells.
 scenario shut for 30ms {
     set bench_shut.volts 4.3V
-    expect current shut 0.5uA..1.5uA from 20ms        // typically 0.7 uA, 1.5 uA at most
-    expect current shut_2 5nA..1uA from 20ms        // typically 0.01 uA, 1 uA at most
+    set bench_shut_2.volts 4.3V
+    expect current bench_shut 0.5uA..1.5uA from 20ms        // typically 0.7 uA, 1.5 uA at most
+    expect current bench_shut_2 5nA..1uA from 20ms        // typically 0.01 uA, 1 uA at most
 }

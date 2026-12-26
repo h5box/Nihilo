@@ -455,6 +455,14 @@ fn marks(def: &PartDef) -> Vec<String> {
     out
 }
 
+/// The current of a part is that of the first element of its model, and copper and heat are judged by it: of a regulator
+/// that has to be what goes through it, not what it takes when it is off.
+fn counts_the_wrong_current(d: &PartDef, model: &[Element]) -> Option<String> {
+    let regulates = d.class == PartClass::Regulator && model.iter().any(|e| e.kind == ElementKind::Ldo);
+    let first = model.first().filter(|_| regulates)?;
+    (first.kind == ElementKind::Load).then(|| format!("`load {}` stands before what carries its current", first.name))
+}
+
 /// What limits cannot be, whatever the document says: found without a second reader, and the only
 /// guard of a number that the package has derived itself.
 fn impossible(d: &PartDef) -> Vec<String> {
@@ -519,7 +527,8 @@ fn limits_do_not_contradict_each_other() {
             let all = if p.variants.is_empty() { std::slice::from_ref(&p.def) } else { &p.variants[..] };
             for (i, def) in all.iter().enumerate() {
                 let name = p.rows.get(i).map_or(&def.name, |(_, s)| &s.mpn);
-                wrong.extend(impossible(def).into_iter().map(|w| format!("{path}: {name}: {w}")));
+                let all = impossible(def).into_iter().chain(p.elements.get(i).and_then(|model| counts_the_wrong_current(def, model)));
+                wrong.extend(all.map(|w| format!("{path}: {name}: {w}")));
             }
         }
     }

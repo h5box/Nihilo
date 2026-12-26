@@ -21,9 +21,9 @@ part Spx381933 {
     need decoupling VIN 1uF within 4mm
     need decoupling VOUT 1uF within 4mm
     model {
+        ldo reg VIN VOUT GND EN volts 3.3V dropout_volts 0.1V dropout_ohms 0.48ohm limit 800mA iq 89.95uA en_volts 1.2V out_ohms 3.3mohm line 0.0013; diode back VOUT VIN is 1e-12A rs 0.35ohm
         // What it takes with EN low; with EN high the regulator takes the rest.
         load self VIN GND amps 0.05uA volts_min 1V
-        ldo reg VIN VOUT GND EN volts 3.3V dropout_volts 0.1V dropout_ohms 0.48ohm limit 800mA iq 89.95uA en_volts 1.2V out_ohms 3.3mohm line 0.0013; diode back VOUT VIN is 1e-12A rs 0.35ohm
     }
     rating { amps 500mA; watts 0.52W; theta-ja 191C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
     source {
