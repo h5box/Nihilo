@@ -114,7 +114,7 @@ def build_can(sheet, row):
         raise Missing("a model for these names of pins: it knows TXD RXD or D R, VCC, VIO, CANH, CANL, STB, S, SHDN, RS")
     modes = [name for name in names if name in CAN_MODES]
     beside = [name for name, kind, _ in pins if kind == "analog" and name not in ("CANH", "CANL")]
-    strange = set(names) - {tx, rx, "VCC", "VIO", "CANH", "CANL"} - set(modes) - set(ground) - set(beside)
+    strange = set(names) - {tx, rx, "VCC", "VIO", "VRXD", "FAULT", "CANH", "CANL"} - set(modes) - set(ground) - set(beside)
     if strange:
         raise Missing("a model for the pin " + sorted(strange)[0])
     least, top, page, span = supply_of(p, "VCC")
@@ -165,7 +165,7 @@ def build_can(sheet, row):
         farads = 20e-12
         part.estimate("The capacitance of its bus pins, 20 pF, is an estimate.")
     for name, kind, pads in pins:
-        if name in ("VCC", "VIO"):
+        if name in ("VCC", "VIO", "VRXD"):
             low, high, at, _ = supply_of(p, name)
             part.limits.append(("operating", name, low, high, at))
             most = [number(line.most) for line in p.lines("current_dominant" if name == "VCC" else "io_current") if line.most]
@@ -173,17 +173,18 @@ def build_can(sheet, row):
         elif name in ("CANH", "CANL"):
             text = ("supply CANL" if name == "CANH" and apart else "") + part.absolute(name) + carried(p, part, name) + " capacitance %s required" % si(farads, "F")
         elif name == rx:
-            text = "supply %s drive 100ohm%s%s" % (io, carried(p, part, name), part.absolute(name))
+            # Some have a supply for this pin alone.
+            text = "supply %s drive 100ohm%s%s" % ("VRXD" if "VRXD" in names else io, carried(p, part, name), part.absolute(name))
         elif kind == "input":
             text = input_words(p, part, name, io, io_span, CAN_PULLS)
-        elif name in beside:
+        elif name in beside or name == "FAULT":
             text = part.absolute(name) + " optional"
             part.notes.append("Left out: what happens at %s." % name)
         else:
             text = ""
         part.pin(name, kind, pads, text)
     part.estimate("The resistance of %s, 100 ohm, is an estimate." % rx)
-    part.needs = ["need decoupling %s 100nF within 5mm" % name for name in ("VCC", "VIO") if name in names]
+    part.needs = ["need decoupling %s 100nF within 5mm" % name for name in ("VCC", "VIO", "VRXD") if name in names]
     part.extra += ["port can can { tx %s; rx %s }" % (tx, rx), "port bus canbus { h CANH; l CANL }"]
 
     # The driver: what falls at either side while the bus of 60 ohm has the voltage of the table.
@@ -208,7 +209,7 @@ def build_can(sheet, row):
                    "resistor in_h m CANH ohms %s" % si(each, "ohm"), "resistor in_l m CANL ohms %s" % si(each, "ohm")]
     part.behavior = ['behavior "comms/can/can.c" { symbol can_transceiver; %s }' % starts(p, part, "VCC", span)]
     part.notes.append("Left out: the current of the bits while frames pass, and that it is woken by the bus.")
-    return finish(p, part, pins, dict(tx=tx, rx=rx, vio=io == "VIO", grounds=ground, modes=modes, volts=volts, logic=nominal(io_span), high=high, low=low, rest=rest, rests=rests,
+    return finish(p, part, pins, dict(tx=tx, rx=rx, vio=[name for name in ("VIO", "VRXD") if name in names], grounds=ground, modes=modes, volts=volts, logic=nominal(io_span), high=high, low=low, rest=rest, rests=rests,
                                       rate=min(rate, 1e6), limit=limit, windows=[(p.lines(item) or [None])[0] for item in ("dominant_h", "dominant_l", "recessive")]))
 
 
@@ -245,7 +246,7 @@ def bench_can(names):
     talkers += talkers[:1] if len(talkers) == 1 else []
     for i, (own, its, one) in enumerate(talkers + talkers[:1]):
         held, u = i == len(talkers), "u%d" % (i + 1)
-        device += ["%s: %s" % (u, call(own, its, one)), "%s.VCC -- %s" % (u, rails[t["volts"]])] + (["%s.VIO -- %s" % (u, rails[t["logic"]])] if t["vio"] else [])
+        device += ["%s: %s" % (u, call(own, its, one)), "%s.VCC -- %s" % (u, rails[t["volts"]])] + ["%s.%s -- %s" % (u, pin, rails[t["logic"]]) for pin in one.told["vio"]]
         device += ["%s.%s -- GND" % (u, gnd) for gnd in t["grounds"]]
         device += ["%s.CANH -- %s" % (u, "HELDH" if held else "H"), "%s.CANL -- %s" % (u, "HELDL" if held else "L")]
         device += ["%s.%s -- %s" % (u, mode, "QUIET" if mode in quiet and not held and i else "GND") for mode in t["modes"]]

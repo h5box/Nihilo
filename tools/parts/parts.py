@@ -25,6 +25,10 @@ FAMILIES = {"mosfet": "mosfet", "linear-regulator": "linear_regulator", "connect
             "charger": "charger", "led": "led", "bridge": "bridge", "crystal": "crystal", "ferrite-bead": "ferrite_bead", "reference": "reference", "can": "can", "rs485": "rs485", "gate-driver": "gate_driver"}
 
 
+# What a limit in one cell cannot say, in our own words, for single order numbers.
+REMARKS = table(os.path.join(os.path.dirname(os.path.abspath(__file__)), "remarks.csv"))
+
+
 def homes(places):
     out = []
     for place in places:
@@ -48,6 +52,7 @@ def package(home, shop):
             if row["unused"]:
                 raise Missing("a use for %s, by which %s is chosen" % (", ".join(sorted(row["unused"])), row["value"]))
             part.path = path
+            part.notes += [one["text"] for one in REMARKS if one["number"] == row["value"]]
             parts.append(part)
         except Trouble as why:
             if row is rows[0]:
