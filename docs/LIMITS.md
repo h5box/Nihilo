@@ -165,6 +165,8 @@ were written from the same documents: where both misread one, no test shows it.
 - **SPI as a target.** An STM32 that answers another chip follows each edge of the clock, also in plain `sim`: its bytes cost sixteen events each.
   Its registers are there; `hal_spi.h` is for controllers only, and the ESP32-C3, the RP2040 and the RP2354A cannot be targets here.
 - **Two that talk at once on RS-485** are heard as one: where both say the same at the same time the character is good, where they differ it is broken.
+  A chip that reads the edges of its input, as the CH32V003 does, gets those that a receiver makes of both: low where both say a space, and as it was
+  where they differ.
   On a real pair it may then also be a wrong one that looks right, for nobody asks here which of the two drivers is the stronger.
 - **Lines** are judged by their levels and one time constant. Nothing is reflected: a missing resistor at the end of an RS-485 line shows only if the
   levels suffer. Transceivers have typical values.

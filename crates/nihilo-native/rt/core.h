@@ -129,7 +129,7 @@ typedef struct nh_bus {
  * and to a space arrive there, ps. */
 typedef struct nh_way {
     uint32_t how, mark, space;
-    /* The second port has to say it with edges, see "edges" in talk.c: as CLEAN or FLIPPED. */
+    /* The second port has to say it with edges, see "edges" in talk.c: as CLEAN, FLIPPED or FOUGHT. */
     uint32_t aloud;
     bool through; /* what the second port hears goes on from there, see nh_pass() */
 } nh_way;
@@ -163,6 +163,7 @@ typedef struct nh_talker {
     /* Serial. A character that this port makes as edges: its bits from the start on, and what the
      * pin did before. */
     bool aloud;
+    bool fought;        /* what is left of several that talk on one pair, see say_fought() */
     uint8_t said, says; /* bits so far, of so many */
     uint8_t rests;
     uint32_t levels, says_ps;

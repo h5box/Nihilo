@@ -891,7 +891,7 @@ static void find_ways(nh_device *d, int from) {
             continue;
         }
         bool serial = is_serial(talker_at(d, out)->kind), fought = is_fought(d, out);
-        if (serial && todo[done].way.how != FOUGHT && (d->exact || wants_edges(d, out))) {
+        if (serial && (d->exact || wants_edges(d, out))) {
             way_at(d, from, out)->aloud = todo[done].way.how;
         }
         for (int i = 0; i < nh_board.talkers; i++) {
@@ -1375,7 +1375,8 @@ static void say_aloud(nh_device *d, int from, const nh_msg *m) {
         }
         uint32_t levels = levels_of(m, &count);
         t->levels = how == CLEAN ? levels : ~levels;
-        t->rests = outs_of(d)[pin[0]] & 3;
+        t->rests = t->aloud ? t->rests : outs_of(d)[pin[0]] & 3;
+        t->fought = how == FOUGHT;
         t->says = (uint8_t)count;
         t->said = 0;
         t->says_from = t->says_next = d->now;
@@ -1385,11 +1386,61 @@ static void say_aloud(nh_device *d, int from, const nh_msg *m) {
     }
 }
 
+/* Whether several drive the pair in front of this output by now, of whom one talks. */
+static bool is_fought_now(nh_device *d, int out) {
+    bool fought = false;
+    for (int i = stirring(d, 0); i < nh_board.talkers; i = stirring(d, i + 1)) {
+        if (talker_at(d, i)->sending && is_serial(talker_at(d, i)->kind)) {
+            know_ways(d, i);
+            fought |= way_at(d, i, out)->aloud == FOUGHT;
+        }
+    }
+    return fought;
+}
+
+/* Of several that drive one pair: it is low where two or more say a space and nobody a mark. Where they differ, or
+ * one only holds it, the wires are near 0 V, and the receiver stays as it was. */
+static void say_fought(nh_device *d, int out) {
+    nh_talker *t = talker_at(d, out);
+    int pin[2], marks = 0, spaces = 0, count;
+    ends_of(t, true, pin);
+    t->says_next = NH_NEVER;
+    for (int i = stirring(d, 0); i < nh_board.talkers; i = stirring(d, i + 1)) {
+        const nh_talker *from = talker_at(d, i);
+        if (!from->sending || !is_serial(from->kind) || way_at(d, i, out)->aloud != FOUGHT) {
+            continue;
+        }
+        uint32_t levels = levels_of(&from->queue[0], &count), ps = from->queue[0].bit_ps;
+        int bit = (int)((d->now - from->begun) / ps);
+        bool level = bit >= count || levels >> bit & 1;
+        while (bit < count && (levels >> bit & 1) == level) {
+            bit++;
+        }
+        nh_time turns = from->begun + (nh_time)bit * ps;
+        t->says_next = turns > d->now && turns < t->says_next ? turns : t->says_next;
+        marks += level;
+        spaces += !level;
+    }
+    if (t->says_next == NH_NEVER) {
+        t->aloud = t->fought = false;
+        nh_put(d, pin[0], t->rests);
+    } else if (!marks && spaces > 1) {
+        nh_put(d, pin[0], NH_LOW);
+    } else if (!spaces) {
+        nh_put(d, pin[0], NH_HIGH);
+    }
+}
+
 /* The next bit, or the end of a character. */
 static void say_bit(nh_device *d, int i) {
     nh_talker *t = talker_at(d, i);
     int pin[2];
     ends_of(t, true, pin);
+    t->fought |= is_fought_now(d, i);
+    if (t->fought) {
+        say_fought(d, i);
+        return;
+    }
     if (t->said == t->says) {
         t->aloud = false;
         nh_put(d, pin[0], t->rests);
