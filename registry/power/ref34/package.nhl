@@ -1,0 +1,42 @@
+package "1.0.0"
+brief "2.5 V, 10 mA, SOT-23-6; and 1 more"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SBAS804G, revision G, APRIL
+// 2026.
+part Ref34 {
+    class regulator
+    brief "REF34, 2.5 V, 10 mA, SOT-23-6; and 1 more"
+    param output voltage
+    catalog "ref34.csv"
+    pin 1 GND_F ground
+    pin 2 GND_S ground
+    pin 3 EN input vih 1.6V vil 500mV absolute -0.3V.. over-supply 0.3V required
+    pin 4 IN power-in operating takes absolute -0.3V..13V
+    pin 5 OUT_S analog absolute -0.3V..5.5V optional
+    pin 6 OUT_F power-out operating window absolute -0.3V..5.5V
+    need decoupling IN 100nF within 4mm
+    need decoupling OUT_F 0.1uF within 4mm at-most 10uF
+    assumes "At 10 mA the document has the highest dropout only, and so has the model."
+    assumes "Left out: what happens at OUT_S."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Left out: that it takes in up to 10 mA; here it only delivers."
+    assumes "Left out: how it moves with the temperature, 6 ppm for a degree."
+    assumes "The capacitor of 100 nF at its input is an estimate."
+    assumes "From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate."
+    model {
+        ldo reg IN OUT_F GND_F EN volts output dropout_ohms 50ohm limit 18mA iq 69.5uA en_volts 1.05V out_ohms out line line soft_start 2.5ms
+        diode back OUT_F IN is 1e-12A rs 35ohm
+        load self IN GND_F amps 2.5uA volts_min 1V
+    }
+    rating { watts 1W; amps 10mA; theta-ja 122.6C/W; theta-jb 42C/W; ambient -40C..125C; esd-hbm 2500V }
+    source {
+        maker "Texas Instruments"; datasheet "https://www.ti.com/lit/ds/symlink/ref34.pdf"
+    }
+    footprint "SOT-23-6" {
+        dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

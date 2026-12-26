@@ -1,0 +1,15 @@
+# Texas Instruments, SLVSDG6C, revision C, MARCH 2026
+part,what,pin,low,high,page
+Tps54302,absolute,SW,,30V,4
+Tps54302,absolute,VIN,-0.3V,30V,4
+Tps54302,operating,VIN,4.5V,28V,4
+Tps54302,absolute,FB,-0.3V,7V,4
+Tps54302,absolute,EN,-0.3V,7V,4
+Tps54302,absolute,BOOT,,,-
+Tps54302,over-supply,BOOT,,7V,4
+Tps54302,amps,,,3A,1
+Tps54302,theta-ja,,,118.9C/W,4
+Tps54302,junction,,-40C,125C,4
+Tps54302,ambient,,-40C,125C,25
+Tps54302,esd-hbm,,,2500V,4
+Tps54302,watts,,,,-

@@ -132,6 +132,8 @@ has to hold the window, in a storm and when the cap with the magnets slips on it
 
 A child puts arrows into a row and presses GO. `car/` is the device, with the one scenario that the attacks repeat; `walks/` is the same circuit and program with 36 scenarios on a simulated table, `nihilo -C examples/blind/turtle-car/walks sim`.
 [assembly.pdf](turtle-car/assembly.pdf) is the page for whoever puts it together: wires, ten steps, six tests, and what to buy.
+Its package for the factory is whole, and KiCad finds nothing on the board. The production test finds 47 % of 866 mistakes of assembly in 178 s, 66 % of those that an instrument can show; for the
+others there are eyes, and a walk on a table.
 
 Three judges have looked at it. The first version walked 13 to 18 cm instead of 10 when the slots of a disc were cut wide. The second stopped for nothing on a slippery table. The third ran away, up to 19 cm, in one of 160 programs of cars whose parts were drawn at random: while it reckoned for 11 ms
 it did not look at its wheels, and with some discs it reckoned again and again. The fourth has a formula for that, which takes 0.5 ms, once, and the judge of the third could not make it run away: 0 of 5000 random programs, 0 of 90 cars with every part at one end of its range. 93 of their 95 steps came within half a centimetre, turns within 88.1 and 91.4 degrees. It stands

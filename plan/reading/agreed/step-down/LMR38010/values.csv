@@ -28,7 +28,7 @@ all,good_rise,-,-,-,-,-
 all,good_fall,90%,92%,94%,-,6
 all,inductor,-,33uH,-,vout=5V,19
 all,input_capacitor,4.7uF,4.7uF,-,-,21
-all,output_capacitor,?,66uF,-,vout=5V,19
+all,output_capacitor,44uF,66uF,-,vout=5V,19
 all,boot_capacitor,-,0.1uF,-,-,3
 all,discharge_ohms,-,-,-,-,-
 all,enable_high,-,-,-,-,-
@@ -40,7 +40,7 @@ all,enable_open,-,-,-,-,-
 all,enable_ohms,-,-,-,-,-
 all,enable_current,-,5.0nA,-,-,5
 all,lockout_rise,-,-,4.2V,-,5
-all,lockout_fall,-,-,?,-,5
+all,lockout_fall,-,-,3.8V,-,5
 all,lockout_hysteresis,-,-,-,-,-
 all,theta_jb,-,13.6C/W,-,-,5
 all,theta_jc_bottom,-,4.3C/W,-,-,5

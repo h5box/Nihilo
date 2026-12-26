@@ -1,0 +1,37 @@
+// Every row of the truth, with inputs 10 mV beyond their levels and a load at each output; then the delay.
+use passive
+use world/bench-supply
+use logic/sn74lvc1g34
+
+device Test {
+    net GND ground
+    net V11 5V
+    u11: Sn74lvc1g34
+    u11.VCC -- V11
+    u11.GND -- GND
+    net A11
+    u11.A -- A11
+    net Y11_1
+    u11.Y -- Y11_1 -- r11_1: Res(470ohm) -- V11
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        a11: BenchSupply
+        a11.P -- A11
+        a11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario decides for 4ms {
+    set s11.volts 5V
+    at 1ms set a11.volts 949mV
+    expect volts Y11_1 0V..181.9mV from 1.1ms to 1.9ms
+    at 2ms set a11.volts 3.525V
+    expect volts Y11_1 4.9V..5.05V from 2.1ms to 2.9ms
+    expect volts Y11_1 0V..181.9mV from 2000.00029us to 2000.001914us
+    at 3ms set a11.volts 949mV
+    expect volts Y11_1 0V..181.9mV from 3.1ms to 3.9ms
+    expect volts Y11_1 4.9V..5.05V from 3000.00029us to 3000.001914us
+}

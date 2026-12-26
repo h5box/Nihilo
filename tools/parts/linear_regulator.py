@@ -41,10 +41,16 @@ def offset(text, volts):
     return number(text) if split(text) else None
 
 
+# Of the least voltage that switches on: where a document has no threshold for the way down.
+SURELY_LOW = 0.8
+
+
 def levels(p, pin):
     """`vih` and `vil`: what surely switches on and off."""
     high = p.value("enable_high", ("least", "typical", "most")) or p.value("enable_rise", ("most", "typical", "least"))
     low = p.value("enable_low", ("most", "typical", "least")) or p.value("enable_fall", ("least", "typical", "most"))
+    if low is None and p.lines("enable_rise"):
+        low = SURELY_LOW * p.value("enable_rise", ("least", "typical", "most"))
     if high is None or low is None:
         raise Missing("levels of " + pin)
     for item in ("enable_high", "enable_low"):

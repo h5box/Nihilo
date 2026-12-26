@@ -26,7 +26,7 @@ all,light_load,-,skip,-,-,1
 all,compensation,-,inside,-,-,1
 all,amplifier_gm,-,-,-,-,-
 all,power_gm,-,-,-,-,-
-all,inductor,?,4.7uH,?,-,6
+all,inductor,4.7uH,4.7uH,22uH,-,6
 all,input_capacitor,-,22uF,-,-,6
 all,output_capacitor,-,22uF,-,-,6
 all,enable_high,1.5V,-,-,-,3

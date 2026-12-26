@@ -1,6 +1,8 @@
 """A package as it stands in the registry, written from what a family has said about each of its order numbers."""
 
+import csv
 import math
+import os
 import re
 from case import body, case_name, footprint, mm, narrowest
 from sheet import Missing, number, plain, si, split
@@ -32,6 +34,8 @@ class Part:
         self.lands, self.land_notes = [], []
         # Params that a single number has as well, for whoever asks the part.
         self.always = []
+        if product.lines("enable_rise") and not product.lines("enable_low") and not product.lines("enable_fall"):
+            self.estimate("What surely switches it off is an estimate, four fifths of the least that switches it on.")
 
     def atom(self, name, text):
         self.atoms[name] = text
@@ -40,6 +44,17 @@ class Part:
     def estimate(self, text):
         """What no document says, and why it is good enough. It stands beside the model."""
         self.estimates.append(text)
+
+    def capacitor(self, text):
+        """What a need asks for: the next larger one that `passive` has, for a maker adds up several that stand side by side."""
+        has = sorted({number(row["value"]) for row in shelf("capacitors.csv")})
+        wanted = number(text)
+        larger = [one for one in has if one >= wanted * (1 - 1e-9)]
+        if not larger or larger[0] <= wanted * (1 + 1e-9):
+            return text
+        found = si(larger[0], "F")
+        self.notes.append("The document has %s, several side by side or a size that `passive` lacks: here it is one of %s." % (words(text), words(found)))
+        return found
 
     # Pins
 
@@ -286,10 +301,25 @@ def stacked(volts):
     return nets, device, harness, "".join("    set s%d.volts %s\n" % (i + 1, si(volts / many, "V", 5)) for i in range(many))
 
 
+def shelf(name):
+    """The rows of a catalog of `passive`."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "registry", "passive", name)
+    with open(path, encoding="utf-8") as one:
+        return list(csv.DictReader(one))
+
+
+def resistors():
+    """Ohms of the series E12 that `passive` has with 1 %."""
+    has = [number(row["value"] + "ohm") for row in shelf("resistors.csv") if row["tolerance"] == "1%"]
+    return [ohms for ohms in has if any(abs(ohms / 10.0 ** math.floor(math.log10(ohms) + 1e-9) / step - 1) < 1e-6 for step in E12)]
+
+
+E12 = (1.0, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2)
+
+
 def stocked(ohms):
-    """The nearest resistor of the series E12, all of which `passive` has."""
-    size = 10.0 ** math.floor(math.log10(ohms))
-    return min((one * size for one in (1.0, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2, 10.0)), key=lambda one: abs(math.log(one / ohms)))
+    """The nearest of them."""
+    return min(resistors(), key=lambda one: abs(math.log(one / ohms)))
 
 
 def words(text):

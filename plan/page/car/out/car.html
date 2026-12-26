@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>小车：上手试</title>
+<meta name="claude:search" content="一辆还没造出来的桌上小车，可以先在网页里开起来：按箭头，再按开始，它就一步一步走；走到桌边自己停。可以把它拿起来、捏住轮子、插上充电线，让它去找一颗纸星星，看它画出走过的路。车上的程序是真的，马达、轮子和桌子是算出来的。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="car.css">
+</head>
+<body>
+<main>
+  <section class="room" id="room">
+    <canvas id="desk" tabindex="0" aria-label="桌上的小车，三维样子。拖车可以拿起来，拖桌子可以转着看"></canvas>
+    <header>
+      <a href="../index.html">成果页</a>
+      <h1>小车</h1>
+      <p>按几个箭头，再按开始，<br>它就一步一步走给你看。</p>
+    </header>
+    <p class="broken" id="broken" role="alert" hidden></p>
+    <noscript><p class="broken">这一页要运行脚本才会动，请在浏览器里打开脚本。</p></noscript>
+  </section>
+
+  <section class="hands" aria-label="开车">
+    <div class="line">
+      <ol class="steps" id="steps" tabindex="0" aria-label="小车记住的步子"></ol>
+      <p class="says" id="says" role="status"></p>
+    </div>
+    <div class="pad new" id="pad" role="group" aria-label="车上的六个按键">
+      <button type="button" data-key="up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M5 11l7-7 7 7"/></svg>前进</button>
+      <button type="button" data-key="left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 19v-5a6 6 0 0 0-6-6H4M10 2L4 8l6 6"/></svg>左转</button>
+      <button type="button" data-key="right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19v-5a6 6 0 0 1 6-6h10M14 2l6 6-6 6"/></svg>右转</button>
+      <button type="button" data-key="down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 13l7 7 7-7"/></svg>后退</button>
+      <button type="button" data-key="go">开始</button>
+      <button type="button" data-key="clear">清除</button>
+    </div>
+    <div class="more">
+      <div class="row" role="group" aria-label="让它自己按">
+        <button type="button" data-run="square">走个正方形</button>
+        <button type="button" data-run="edge">去桌边</button>
+        <button type="button" data-run="star">去找星星</button>
+      </div>
+      <div class="row" role="group" aria-label="动手">
+        <button type="button" id="lift" aria-pressed="false">拿起来</button>
+        <button type="button" id="hold">捏住轮子</button>
+        <button type="button" id="cable" aria-pressed="false">插充电线</button>
+      </div>
+      <div class="small">
+        <button type="button" id="line" aria-pressed="true">画线</button>
+        <button type="button" id="mute" aria-pressed="false">静音</button>
+        <button type="button" id="light" aria-pressed="false">关灯</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="rest">
+    <details id="more">
+      <summary>更多</summary>
+      <p>前进、后退，一次走十厘米，正好一格；左转、右转，一次转一个直角。最多记六十四步。走完了步子还在，再按开始会再走一遍，按清除就忘掉。</p>
+      <p>它有四只朝下的眼睛，到了桌边自己停。被拿起来、轮子被捏住，它也停，叫一声，亮红灯。插着充电线的时候不走。</p>
+      <p>五分钟没人按，或者按住清除两秒，它就关机，步子也忘了。按开始，它又醒过来。</p>
+      <p>用键盘也行：方向键是箭头，回车是开始，退格是清除。车拿在手里的时候，按 Q 和 E 转它。纸星星可以拖到任何一格。</p>
+      <p>车上没有笔，走过的线是这一页替它画的。</p>
+      <p>车上跑的是它真正的程序，一个字没改；板子就是要送去做的那一块。马达、轮子和桌子怎么动，是简化了算出来的。叫声的音高是算出来的，音色不是。这辆车还没有造出来。</p>
+    </details>
+    <p class="note">它还没有造出来。这里运行的是它真正的程序；颜色、光线和音色只是示意。</p>
+  </section>
+</main>
+<script src="car-world.js" defer></script>
+<script src="car-paper.js" defer></script>
+<script src="car-stage.js" defer></script>
+<script src="car-things.js" defer></script>
+<script src="car-sound.js" defer></script>
+<script src="car.js" defer></script>
+</body>
+</html>

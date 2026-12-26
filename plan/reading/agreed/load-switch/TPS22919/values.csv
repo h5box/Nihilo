@@ -12,15 +12,15 @@ all,limit_set,-,-,-,-,-
 all,short_current,30mA,500mA,900mA,-,5
 all,limit_delay,-,2us,-,-,5
 all,on_delay,-,1950us,-,vin=5V,5
-all,rise_time,-,1280us,-,vin=5V ct=?,5
+all,rise_time,-,1280us,-,vin=5V ct=0F,5
 all,off_delay,-,6us,-,vin=1.8V..5V,5
 all,slope_formula,-,no,-,-,5
 all,discharge_ohms,-,24ohm,-,-,5
-all,reverse,-,?,-,-,12
+all,reverse,-,-,-,-,12
 all,reverse_threshold,-,-,-,-,-
 all,status_low,-,-,-,-,-
 all,status_delay,-,-,-,-,-
-all,input_capacitor,-,?,-,-,17
+all,input_capacitor,-,1uF,-,-,17
 all,enable_high,1V,-,-,-,4
 all,enable_low,-,-,0.35V,-,4
 all,enable_rise,-,-,-,-,-
@@ -37,5 +37,5 @@ all,theta_jc_bottom,-,-,-,-,-
 all,junction_most,-,-,-,-,-
 all,shutdown_temperature,-,180C,-,-,5
 all,shutdown_release,-,145C,-,-,5
-all,shutdown_hysteresis,-,?,-,-,13
+all,shutdown_hysteresis,-,35C,-,-,13
 all,counts_from,-,-,-,-,-

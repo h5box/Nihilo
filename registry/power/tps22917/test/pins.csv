@@ -1,0 +1,7 @@
+part,pad,name,kind
+Tps22917,1,VIN,power-in
+Tps22917,2,GND,ground
+Tps22917,3,ON,input
+Tps22917,4,CT,analog
+Tps22917,5,QOD,analog
+Tps22917,6,VOUT,power-out

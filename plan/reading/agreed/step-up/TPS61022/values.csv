@@ -26,9 +26,9 @@ all,light_load,-,pin,-,-,3
 all,compensation,-,inside,-,-,3
 all,amplifier_gm,-,-,-,-,-
 all,power_gm,-,-,-,-,-
-all,inductor,?,1.0uH,?,-,4
+all,inductor,0.33uH,1.0uH,2.9uH,-,4
 all,input_capacitor,4.7uF,10uF,-,-,4
-all,output_capacitor,?,30uF,1000uF,-,4
+all,output_capacitor,30uF,30uF,1000uF,-,4
 all,enable_high,-,-,-,-,-
 all,enable_low,-,-,-,-,-
 all,enable_rise,-,-,1.2V,-,5

@@ -1,0 +1,25 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,TCAN33x 3.3V CAN Transceivers with CAN FD (Flexible Data Rate),-,-,-,-,1
+all,document,SLLSEQ7F,-,-,-,-,1
+all,revision,F,-,-,-,-,1
+all,date,MAY 2025,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tcan334.pdf,-,-,-,-,-
+all,sha256,cfa3317f153e7acec66e34a08c39fdbb0818299d9df8bd567a39b530f3cb38f1,-,-,-,-,-
+all,pages,47,-,-,-,-,-
+all,number,TCAN330DR,SOIC-8,-40C..125C,reel 2500,-,33
+all,number,TCAN334DR,SOIC-8,-40C..125C,reel 2500,modes=standby,34
+all,number,TCAN337DR,SOIC-8,-40C..125C,reel 2500,-;fault-pin no-shutdown,35
+all,number,TCAN330D,SOIC-8,-40C..125C,tube 75,-,33
+all,number,TCAN330GD,SOIC-8,-40C..125C,tube 75,data_rate=5Mbit/s,33
+all,number,TCAN330GDR,SOIC-8,-40C..125C,reel 2500,data_rate=5Mbit/s,33
+all,number,TCAN332D,SOIC-8,-40C..125C,tube 75,modes=none,33
+all,number,TCAN332DR,SOIC-8,-40C..125C,reel 2500,modes=none,33
+all,number,TCAN332GD,SOIC-8,-40C..125C,tube 75,modes=none data_rate=5Mbit/s,34
+all,number,TCAN332GDR,SOIC-8,-40C..125C,reel 2500,modes=none data_rate=5Mbit/s,34
+all,number,TCAN334D,SOIC-8,-40C..125C,tube 75,modes=standby,34
+all,number,TCAN334GD,SOIC-8,-40C..125C,tube 75,modes=standby data_rate=5Mbit/s,34
+all,number,TCAN334GDR,SOIC-8,-40C..125C,reel 2500,modes=standby data_rate=5Mbit/s,35
+all,number,TCAN337D,SOIC-8,-40C..125C,tube 75,-;fault-pin no-shutdown,35
+all,number,TCAN337GD,SOIC-8,-40C..125C,tube 75,data_rate=5Mbit/s,35
+all,number,TCAN337GDR,SOIC-8,-40C..125C,reel 2500,data_rate=5Mbit/s,35

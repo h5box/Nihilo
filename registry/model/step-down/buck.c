@@ -29,7 +29,48 @@
 typedef struct step_down {
     converter_numbers numbers;
     converter_state control;
+#ifdef PARAM_SET_OHMS
+    bool paced; /* the resistor has been looked at */
+#endif
 } step_down;
+
+#ifdef PARAM_SET_OHMS
+/* Behind the pin of the resistor stands `timer`: this voltage behind PARAM_SET_OHMS. */
+#define TIMER_VOLTS 0.5
+/* A new frequency is a new circuit to the solver, so one that follows the output does so in steps. */
+#define STEP 0.1
+
+/* The table has one resistance and its frequency; the frequency goes with its inverse. A chip whose resistor sets how
+ * long the high side is closed for a given input (PARAM_SET_VOLTS above 0) also goes with the output: the table counts
+ * for that voltage there. */
+static double paced(nh_part *p, const step_down *s) {
+    double at = nh_volts(p, PIN_RT), slowest = nh_param(p, PARAM_SLOWEST), fastest = nh_param(p, PARAM_FASTEST);
+    double least = 1e-3 * TIMER_VOLTS, most = 0.999 * TIMER_VOLTS;
+    double hertz = at < least ? fastest : at > most ? slowest : nh_param(p, PARAM_HERTZ) * (TIMER_VOLTS - at) / at;
+    double volts = nh_param(p, PARAM_SET_VOLTS);
+    if (volts > 0)
+        hertz *= s->control.against / volts;
+    return converter_between(hertz, slowest, fastest);
+}
+
+/* True if a period of another length begins, which decides for itself. The loop is made for the frequency of the table:
+ * that it becomes slower with it is an estimate, for as quick as before it would not be stable. */
+static bool time_pulses(nh_part *p, step_down *s) {
+    if (s->control.half || (s->paced && (nh_param(p, PARAM_SET_VOLTS) <= 0 || s->control.first)))
+        return false;
+    double wanted = paced(p, s), change = wanted / s->numbers.hertz;
+    s->paced = true;
+    if (change > 1 - STEP && change < 1 + STEP && (nh_param(p, PARAM_SET_VOLTS) > 0 || change == 1))
+        return false;
+    double share = wanted / nh_param(p, PARAM_HERTZ);
+    share = share < 1 ? share : 1;
+    s->numbers.hertz = wanted;
+    s->numbers.gain = nh_param(p, PARAM_GAIN) * share;
+    s->numbers.lag = nh_param(p, PARAM_LAG) / share;
+    converter_paces(p, &s->numbers, &s->control);
+    return true;
+}
+#endif
 
 static void power(nh_part *p, void *state, bool on) {
     step_down *s = state;
@@ -62,6 +103,10 @@ static void power(nh_part *p, void *state, bool on) {
         .slow = nh_param(p, PARAM_SLOW),
 #endif
     };
+#ifdef PARAM_SET_OHMS
+    s->paced = false;
+    nh_tune(p, ELEM_STAGE_HERTZ, s->numbers.hertz);
+#endif
     converter_power(p, &s->numbers, &s->control, on);
 #ifdef ELEM_DISCHARGE_CLOSED
     nh_tune(p, ELEM_DISCHARGE_CLOSED, on && !nh_level(p, CONVERTER_EN));
@@ -70,6 +115,10 @@ static void power(nh_part *p, void *state, bool on) {
 
 static void wake(nh_part *p, void *state) {
     step_down *s = state;
+#ifdef PARAM_SET_OHMS
+    if (time_pulses(p, s))
+        return;
+#endif
     converter_wake(p, &s->numbers, &s->control);
 }
 
