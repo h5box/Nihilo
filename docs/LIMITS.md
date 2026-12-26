@@ -42,9 +42,13 @@ No factory has made a board from these files. The ten most important things, and
   fast it turns off.
 - **Fuses** never blow and never trip: too much current is reported as for any other part (S003). Whether one acts before a wire burns nobody
   computes.
+- **Transistors inside of a chip** are a resistance: in a short circuit they let through what the supply and that resistance allow, 33 A in a
+  DRV8825 at 24 V, where real ones saturate at a few times their limit, until the chip ends it. The microseconds up to then are too hot and too
+  strong in the simulation.
 - **Limits that no run judges**: what a `passive` pin has for less than 10 ns, for the inductance of the tracks is in no model, and less than 5 us where a chip measures the current of its own transistors and ends it (`ISENA`, `LSS`), or 1 % beyond what that pin bears; how far a `passive` pin goes below ground if it bears no more than a volt there, as the low side of a gate
   driver, for the diode that it has is in no model; how far one lies above its `supply` beyond what the extremes of both nets show for
-  certain; an `over-supply` of up to a volt there; the `max` of a supply input, of a ground pin and of an analog pin (`max 1.6A` at VDD of a MAX98357A), and more than the
+  certain; an `over-supply` of up to a volt there; what a converter that steps up, or up and down, and a charger give: their `amps` are held
+  against what they take; the `max` of a supply input, of a ground pin and of an analog pin (`max 1.6A` at VDD of a MAX98357A), and more than the
   40 V of a B5819W or an MMBT3906, at which their models break down. Write the volts at each net: those `check` compares (C004). What leaves a
   supply that a chip makes for others (P012) is what the parts on it are known to take: not what the chip itself draws from it, nor a second
   current that a model takes.
@@ -68,7 +72,8 @@ No factory has made a board from these files. The ten most important things, and
   the guard of a cell, is judged by the highest and the lowest voltage of both nets over the whole run: it can have 7 V where S003 counts 3.7 V.
 - **Tracks** are ideal while the device runs: no resistance, no inductance, nothing from one to the next. Their loss and heat are computed after the
   run (P002, P003), so a device that would stumble over the drop runs on.
-- **Cables.** The wires of a `harness` have no inductance; the cables of `world/adapter` and `world/battery-pack` do. At `world/bench-supply` and the
+- **Cables.** The wires of a `harness` have no inductance; the cables of `world/adapter` and `world/battery-pack` do, and `TwoWires` of
+  `world/cable` puts one anywhere, with a short at its far end. At `world/bench-supply` and the
   USB hosts nothing rings when a plug goes in. `redteam` takes 1 uH there, an estimate.
 - **Starting.** A converter that starts into empty capacitors takes more than its mean, 376 mA and not 215 mA in `examples/arm6/hub`. Size fuses with
   `--exact`.
