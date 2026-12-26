@@ -1195,3 +1195,60 @@ fn boards_that_are_sound() {
         assert_eq!(blamed, [""; 0], "{package}");
     }
 }
+
+/// A regulator that is switched off takes nothing in its model, though its sheet says 0.1 to 1 uA for the like of it, and
+/// another 28 uA: a promise of 40 uA for the cupboard says nothing then, also when it is switched on later. One of 10 mA does, and so does a model that knows it.
+#[test]
+fn a_chip_that_takes_nothing_when_it_is_off() {
+    const REGULATOR: &str = "package \"1.0.0\"\npart Silent { class regulator\n brief \"3.3 V when EN is high\"
+ pin 1 VIN power-in operating 2.5V..6V absolute -0.3V..6.5V\n pin 2 GND ground\n pin 3 EN input supply VIN vih 1.5V vil 0.4V\n pin 4 VOUT power-out operating 3.3V..3.3V
+ model {\n ldo reg VIN VOUT GND EN volts 3.3V dropout_ohms 0.4ohm limit 700mA iq 50uA en_volts 1V\nMORE }\n FOOTPRINT }\n";
+    let found = |more: &str, enable: f64, promise: &str| {
+        let mut p = fake::project(&format!(
+            "use lab/silent, passive, world/bench-supply
+device Cupboard {{
+    net V 5V
+    net OUT 3.3V
+    net EN
+    net GND ground
+    u: Silent
+    u.VIN -- V
+    u.GND -- GND
+    u.EN -- EN
+    u.VOUT -- OUT
+    OUT -- c: Cap(1uF) -- GND
+    harness {{
+        s: BenchSupply
+        s.P -- V
+        s.N -- GND
+        e: BenchSupply
+        e.P -- EN
+        e.N -- GND
+    }}
+}}
+scenario rests for 1200ms {{ at 0ms set s.volts 5V
+ at 0ms set e.volts {enable}V
+ at 1s set e.volts 5V
+ expect current s {promise} from 100ms to 900ms }}
+"
+        ));
+        let pads = (1..5).map(|i| format!("pad {i} rect 0.6mm x 0.6mm at {i}mm 0mm\n")).collect::<String>();
+        let text = REGULATOR.replace("MORE", more).replace("FOOTPRINT", &format!("footprint \"X\" {{\n{pads}}}\n body 5mm x 2mm x 1mm"));
+        p.registry.insert(Package { path: "lab/silent".into(), files: [("package.nhl".to_string(), text.into_bytes().into())].into() });
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        assert!(r.checks.iter().all(|c| c.passed), "{:?}", r.checks);
+        findings(&d, &[r]).0.into_iter().filter(|x| x.code == "S041").map(|x| x.message).collect::<Vec<_>>()
+    };
+    let said = found("", 0.0, "..40uA");
+    println!("{said:?}");
+    assert!(said.len() == 1 && said[0].starts_with("u is supplied in `rests`") && said[0].contains("..40uA"), "{said:?}");
+    // 10 mA leave room for whatever it takes.
+    assert_eq!(found("", 0.0, "..10mA"), [""; 0]);
+    // On, it takes its 50 uA.
+    assert_eq!(found("", 5.0, "..80uA"), [""; 0]);
+    // The package says it.
+    assert_eq!(found(" load off VIN GND amps 1uA\n", 0.0, "..40uA"), [""; 0]);
+}

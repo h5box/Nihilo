@@ -173,7 +173,7 @@ void nh_circuit_stats(const nh_circuit *c, nh_time t, nh_net_stats *nets, nh_pin
 
 /* Extremes of one net between two moments, for expectations. Slots are numbered
  * by the scheduler, below NH_WINDOWS. */
-#define NH_WINDOWS 64
+#define NH_WINDOWS 128
 void nh_circuit_open(nh_circuit *c, nh_time t, int slot, int net);
 void nh_circuit_close(nh_circuit *c, nh_time t, int slot, double *min, double *max);
 /* Running totals since the start: charge through a part up to t, transitions of a

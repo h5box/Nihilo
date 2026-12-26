@@ -337,6 +337,7 @@ mod tests {
             firmware: Vec::new(),
             waves: Vec::new(),
             laborious: None,
+            silent: Vec::new(),
         }
     }
 

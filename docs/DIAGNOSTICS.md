@@ -1712,6 +1712,16 @@ against both its ends. Not looked at: a net that stays below half of its voltage
 source of the harness feeds directly, see C003; one that supplies a part with a ground of its own; and the output of a bridge, on
 which one writes the most that it gets.
 
+### S041 - A promise counts on a chip that takes nothing
+
+A chip of the board has its supply and takes less than 100 pA from it while the scenario promises a small current with `expect current`,
+up to 10 mA, or at the end of one that says how long a battery `lasts`. No chip takes nothing: one that is switched off still takes 0.1 to
+50 uA, and in months in a cupboard that is the whole battery. Its package describes the chip at work and is silent about this. It is told where 100 uA for each such
+chip, an estimate, would break the promise, and where the promised current is what feeds the chip; elsewhere nothing is said. Look for the
+shutdown, standby or quiescent current in the datasheet, add its highest value to what `sim` shows, and write it into the `model` of the
+package, for example as `load off VIN GND amps 5uA` that the model of the part switches. Not looked at: what flows backwards into the output of
+a chip whose input is dead, chips whose current nobody counts, and promises beyond the first ones that ask for 64 voltages at a time.
+
 ## Layout, enclosure, physics
 
 ### F001 - The parts do not fit on the board
