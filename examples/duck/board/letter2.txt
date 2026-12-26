@@ -1,0 +1,21 @@
+Thank you. It walks for a whole minute on your board, it turns, and a short circuit in one leg is a short circuit in one leg. I want to have five of them made. Before that there are a few things. The board itself
+can stay as it is, unless you find that it must not; it is about its program and about your page.
+
+1. The sensor. Your page says that you have tried it with the largest errors that its maker allows. The person who knows electronics has looked into the maker's paper: those are the usual errors, not the largest,
+and perhaps one board in four has a larger one. They tried a sensor that is wrong by 2 degrees a second about every axis: after four seconds of walking "up" is 4.6 degrees off and goes on growing, and the duck is
+told of a turn that is not there. I do not want to find out by falling which of my five boards is such a one. When I press LEVEL the duck stands still for some seconds anyway: could it not find out then how
+wrong its sensor is, however wrong, and remember it? And what about a duck in which nobody has ever pressed LEVEL?
+
+2. Sentences of your page that they do not believe.
+- "Three months in the cupboard, four percent." With what the makers write about parts that are switched off, and about the diodes, they get seven at room temperature.
+- "The wire behind it swings to 3.9 volts below ground, and nothing there minds." With the long wire of my last letter they get 7 volts, in another program 14, and your new transistor carries more, for a millionth of
+  a second, than the table of its maker allows. Does it bear that, and how do you know?
+- "If the green light burns and the pack is not full after four hours, it is dead." The green light also burns when the pack is full. Where do I see that it is full?
+- "Green and red together: the wrong charger." A pack that is very empty, below some 2 volts a cell, makes both of them burn as well.
+And one question: if a leg takes four amperes for minutes, your breaker does not mind. They say that the new transistor behind it then gets too hot. Can it come to that with these servos?
+
+3. Please write down what I look at when a finished board lies on my table, before I build it into the body, so that I know that its sensor is good, and what I do when it is not.
+
+4. The files for the factory. The long run has been started on another computer, with what you have sent me. When it complains, you hear from me in its own words; then please change what it wants changed.
+
+What was good stays as it is, and the price as well; both pages, Chinese and English, say the same. An hour, an hour and a half at the most.

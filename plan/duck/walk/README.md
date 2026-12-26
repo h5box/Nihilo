@@ -86,6 +86,8 @@ sides. So for these two the program shows the network everything with left and r
 | asked to turn by 0.3 rad/s while it walks | 24 to 28°/s, 23 to 25°/s |
 | five wishes in a row: ahead, left on the spot, ahead and left, ahead and right, right on the spot; 21 cases of looks, weights and floors | nobody falls, leans 12.3° at most |
 | pushed by 0.7 Ns to any side while it turns to the left on the spot, two moments of a step, three looks | never falls, leans 11.9° at most |
+| on its main board as Nihilo simulates it, 7 s each: 0.5 rad/s to the left on the spot | 201°, leans 8.1° at most, none of 5600 answers missing; to the right it was 208° |
+| the same: 0.3 rad/s to the left, and to the right, while it is asked for 0.1 m/s | 201° and 153°, leans 10.7° at most, none of 11 200 answers missing |
 | asked to go backwards, aside, or for 0.05 m/s | stays where it is |
 | 36 cases for each look: weight times 0.9 to 1.15, floor 0.4 to 1.2, 0 to 0.15 m/s | nobody falls in 108 runs, leans 16° at most |
 | pushed while it walks, by 0.7 Ns to any side, nine moments of a step | never falls; by 0.9 Ns to the left or right never, ahead once of nine, back three times |
@@ -93,6 +95,28 @@ sides. So for these two the program shows the network everything with left and r
 | friction times 0.6, times 1.4 | 0.64 to 0.69 m, 0.59 to 0.62 m |
 | what is measured comes 20 ms later still | 0.51 to 0.54 m |
 | 40 ms later still | one of three looks falls: the bus has to be quick |
+
+## In its shells
+
+The tables above were measured while the looks were no more than pictures: their skins weighed what 2 mm of plastic weigh. Look c has [real shells](../skin) now, and in `links.json` it weighs what
+`nihilo check` of them, the frame and what is bought says: 2.57 kg instead of 2.27 kg. A shell also stops a leg sooner than the frame does. So `Joints` asks no joint for a place beyond `TURNS` in
+`program.py`, half a degree before the way that the shells leave. In ordinary walking no joint gets there; it is for the moment when the duck is pushed or a servo comes back.
+
+| look c, 11.1 V, 0.1 m/s asked for, eight seconds with the first one standing, unless the row says otherwise | |
+|---|---|
+| ahead | 0.58 m, leans 8.1° at most, turned by 19° |
+| asked for 0.15 m/s | 0.83 m, 11.8° |
+| a minute | stands, 8.4°; 5.9 m, 1.4 m to the right of a straight line, turned by 19° in the end |
+| 0.6 rad/s on the spot, to the left, to the right | 213° and 218°, leans 7.4° |
+| 1 rad/s on the spot, to the left, to the right | 181° and 302°, leans 8.3° |
+| 0.3 rad/s while it walks, to the left, to the right | 134° and 115°, leans 8.9° |
+| weight times 0.9 and 1.15, floor 0.4 and 1.2, straight on and turning, 8 runs | nobody falls, leans 8.1° at most; the light one on the slippery floor treads on the spot, 0.05 m |
+| pushed while it walks, by 0.7 Ns to any side, three moments of a step | never falls, leans 12.4° at most |
+| 9.6 V, 10.5 V, 12.6 V | 0.44 m, 0.55 m, 0.61 m |
+| friction times 0.6, times 1.4 | 0.67 m, 0.58 m |
+| winding of the worst knee, eight seconds, a minute | 0.79 A and 0.85 A in the mean square; the datasheet allows 0.9 A for good |
+
+Played in the shells themselves (`nihilo motion --play`), three of these ways touched nothing.
 
 ## The currents
 
@@ -133,4 +157,4 @@ Treads from -50..40 to -70..30 mm and 20 to 50 mm wide walked as well, and the n
 - One knee goes 0.4° beyond the 90° that the public robot allows it. The brackets in [frame](../frame) meet at 107°, says `nihilo check`: a knee may be given 25° from where the
   duck stands, and not 12°.
 - Three metres on a flat, hard floor are not a room with a carpet.
-- The weights: the skins are shells of 2 mm of forms that are not chosen yet, the board is a guess of 90 g.
+- The weights: those of the looks a and b are shells of 2 mm of forms that nobody made; of look c the main board with its computer is a guess of 90 g, the loudspeaker one of 40 g.

@@ -204,7 +204,9 @@ Elements with their terminals and parameters; `=` gives the default:
   switches are open
 - `pmsm` u v w: `ohms`, `henries` from terminal to star point, `kt` in N m for each ampere of amplitude in the phases, `poles`, twice the pairs
 - `dcmotor` a b: `ohms`, `henries`, `kt` in N m/A, which is V s/rad. A motor turns the pin of `port NAME shaft { shaft PIN }`; its model says
-  with `nh_inertia` what that weighs, `param inertia` at the shaft or `param rotor` before `param gear` says it to `check`, attacks and `motion`
+  with `nh_inertia` what that weighs, `param inertia` at the shaft or `param rotor` before `param gear` says it to `check`, attacks and `motion`.
+  A joint of a machine that runs into its stop goes up to some hundredths of a degree past it: a model that compares `nh_angle` with the angle
+  of a stop leaves that much room.
 
 **`fails r open 59%, half 18% "document"`** says how an element breaks, with its share if a document gives one; ways that it does not name do
 not exist. `fails stuck at 1 "its contacts weld"` is for a stimulus of a harness part, which without `fails` never breaks. The ways are
@@ -216,8 +218,6 @@ those of `exclude` in docs/LANGUAGE.md, "When a part breaks".
 ERROR] [hand "what a person does" "the same in Chinese"]`** is what the world does to the part, or how pieces differ. Scenarios set it; the red
 team turns it to both ends of the range, a sensor for a while, any other part from first to last, and the device has to keep its promises.
 
-  A joint of a machine that runs into its stop goes up to some hundredths of a degree past it: a model that compares `nh_angle` with the angle
-  of a stop leaves that much room.
 - The range is that of the world, not of a good day: a supply goes down to 0 V, a sensor that can be turned round has `-5V..5V`. Beyond it
   nothing is tried (`R007`).
 - START is a number or a `param` above it: `stimulus level volts 0V..100V` begins at 24 V in `Adapter(24V)`.

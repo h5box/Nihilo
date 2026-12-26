@@ -1,0 +1,416 @@
+// A roof window of a greenhouse that opens above 26 C and closes below 22 C: a box with the motor at the hinge, a
+// box with display and buttons by the door, and the alarm cable that is already in its pipe between them.
+//
+// The four wires of the one cable stand here as two pairs, because each terminal takes two of them.
+
+use wall
+use window
+
+machine Vent {
+    brief "Thermostat for a roof window over four thin wires"
+
+    link roof { box 700mm x 600mm x 20mm at -300mm 0mm 0mm; material aluminium }
+    // The window as the wish has it: 500 mm along the hinge, 600 mm down the roof, 800 g.
+    link sash {
+        box 600mm x 500mm x 4mm at -300mm 0mm 0mm
+        mass 800g
+    }
+
+    // Closed it lies 25 degrees below the horizontal, so it passes the level, where it is heaviest, on its way:
+    // 0.8 kg x 9.81 m/s2 x 0.3 m = 2.35 Nm = 24 kg cm.
+    // Mechanically it could go on to 60 degrees; that it does not pass 40 is the work of the box.
+    joint hinge from roof to sash {
+        hinge y
+        at 0mm 0mm 60mm turn y -25deg
+        range 0deg..60deg
+        speed 3.5rpm    // the motor turns at 2; what the window swings on the spring of the gear comes on top
+        torque 16Nm     // 25 N at the front edge; at 0.9 A the stronger of the two motors that the label may mean gives 14.7
+        friction 0.05Nm
+        drive win/gear.HINGE ratio 1 efficiency 100%
+        safe hold
+    }
+
+    wall: Wall {
+        on roof at 0mm 250mm 0mm
+        without window
+    }
+    win: Win {
+        on roof at 40mm -200mm 20mm
+        without feeds wall sash
+    }
+
+    cable power from wall/j_power to win/j_power {
+        length 8000mm
+        section 0.22mm2
+        wire P1 to P1
+        wire P2 to P2
+    }
+    cable data from wall/j_data to win/j_data {
+        length 8000mm
+        section 0.22mm2
+        wire P1 to P1
+        wire P2 to P2
+    }
+
+    limits { cable-drop 6%; ambient 0C..55C; quantity 10 }
+}
+
+// Each sentence of the wish that can be tried stands here. 1 degree is 10.5 mm at the front edge of the window.
+// The long ones stand first, so that a computer with several processors is done with all of them sooner.
+
+// A new box knows nothing: it must not move before it has been shown where closed is. Both buttons for two seconds
+// make it find out by itself, and it still knows it after a power cut. It takes 2.5 seconds, and there is time for a second
+// try: a supply that is away for a blink meanwhile makes it begin again.
+scenario set_up_first for 7.2s {
+    pose hinge 4deg
+    set win/fitted.connected 0
+    set wall/probe.temperature 21C
+    expect wall/oled "SET UP" by 400ms
+    expect angle hinge 3.5deg..4.5deg to 2.3s
+    at 300ms { press wall/key_up for 2.2s; press wall/key_down for 2.2s }
+    expect angle hinge -0.5deg..12deg
+    expect angle hinge -0.5deg..0.3deg from 6s
+    expect wall/oled "AUTO" from 4.5s to 6.3s
+    at 6.3s set wall/supply.mains 0
+    at 6.75s set wall/supply.mains 1
+    expect volts win/V3V3 ..2V from 6.7s to 6.75s
+    expect wall/oled "CLOSED" from 6.8s
+}
+
+// "The supply is away for a blink while I set the window up for the first time. Is that something I would notice?" Away for a
+// hundredth of a second, at the moment that did it in the first delivery. The window begins its set-up anew by itself, is
+// closed and says AUTO half a second later than without.
+scenario set_up_with_a_blink for 6.3s {
+    pose hinge 4deg
+    set win/fitted.connected 0
+    set wall/probe.temperature 21C
+    at 300ms { press wall/key_up for 2.2s; press wall/key_down for 2.2s }
+    at 2.665s cut power.P1 for 10ms
+    expect wall/oled "SET UP" by 400ms
+    expect angle hinge -0.5deg..12deg
+    expect angle hinge -0.5deg..0.3deg from 6s
+    expect wall/oled "AUTO" from 4.5s to 6.3s
+}
+
+// Somebody has taken the motor off and put its two wires back the other way round: "close" would open the window, and
+// past the 40 degrees.
+scenario crossed_motor for 1.2s {
+    pose hinge 20deg
+    set win/motor.crossed 1
+    set wall/probe.temperature 21C
+    expect angle hinge 19deg..23deg
+    expect speed hinge -0.5deg/s..0.5deg/s from 1s
+    expect wall/oled "NO ANGLE" by 1.2s
+}
+
+// The same at the set-up run: its "close" would open the window until something breaks.
+scenario crossed_set_up for 5s {
+    pose hinge 10deg
+    set win/fitted.connected 0
+    set win/motor.crossed 1
+    set wall/probe.temperature 21C
+    at 300ms { press wall/key_up for 2.2s; press wall/key_down for 2.2s }
+    expect angle hinge 6deg..26.5deg
+    expect speed hinge -0.5deg/s..0.5deg/s from 4.8s
+    expect wall/oled "SET UP" from 4.6s
+}
+
+// "If a hand is in the way when it closes, it has to stop within a finger's breadth and go back a little". The hand
+// is there at 0.7 s, at 13.6 degrees, and 40 ms later it holds against it with 8 N at the front edge, twice what the
+// window lies on it with by its weight. 15 mm are 1.4 degrees.
+scenario hand_in_the_way for 1.6s {
+    pose hinge 18deg
+    set wall/probe.temperature 21C
+    at 700ms load hinge 2.5Nm
+    at 740ms load hinge 5Nm
+    expect angle hinge 12.2deg..18.5deg to 1.2s
+    expect angle hinge 16deg..20deg from 1.45s
+    expect torque hinge -10Nm..10Nm
+    expect wall/oled "BLOCKED" by 1.4s
+}
+
+// The same with something that does not give way at all, such as the handle of a broom.
+scenario stick_in_the_way for 1.7s {
+    pose hinge 18deg
+    set wall/probe.temperature 21C
+    at 700ms block hinge for 200ms
+    expect angle hinge 12.2deg..18.5deg to 1.2s
+    expect angle hinge 16deg..20deg from 1.6s
+    expect torque hinge -10Nm..10Nm
+    expect wall/oled "BLOCKED" by 1.4s
+}
+
+// The same hand with the strongest and with the weakest motor that the label may mean.
+scenario hand_strong_motor for 1.6s {
+    pose hinge 18deg
+    set win/motor.strength 6
+    set win/motor.winding 0.9
+    set wall/probe.temperature 21C
+    at 700ms load hinge 2.5Nm
+    at 740ms load hinge 5Nm
+    expect angle hinge 12.2deg..18.5deg to 1.2s
+    expect angle hinge 16deg..20deg from 1.45s
+    expect torque hinge -10Nm..10Nm
+    expect wall/oled "BLOCKED" by 1.4s
+}
+
+scenario hand_weak_motor for 1.6s {
+    pose hinge 18deg
+    set win/motor.strength 4
+    set win/motor.winding 1.1
+    set wall/probe.temperature 21C
+    at 700ms load hinge 2.5Nm
+    at 740ms load hinge 5Nm
+    expect angle hinge 12.2deg..18.5deg to 1.2s
+    expect angle hinge 16deg..20deg from 1.45s
+    expect torque hinge -10Nm..10Nm
+    expect wall/oled "BLOCKED" by 1.4s
+}
+
+// "The window opens above 26 degrees".
+scenario opens_when_hot for 1.5s {
+    set wall/probe.temperature 26.4C
+    expect angle hinge -0.5deg..0.5deg to 100ms
+    expect angle hinge 8deg..20deg by 1.4s
+    expect wall/oled "CLOSED" by 400ms
+    expect wall/oled "26." by 400ms
+    expect wall/oled "OPEN 8°" by 1.4s
+}
+
+// "... as far as 40 degrees of angle and never further, and the box on the wall shows how far it is open", on the
+// hottest day: windings and wires are hot, and the way leads past the level, which is at 25 degrees.
+scenario stops_at_40 for 2.4s {
+    ambient 55C
+    pose hinge 24deg
+    set wall/probe.temperature 55C
+    expect angle hinge 36deg..40deg by 2.1s
+    expect angle hinge 23deg..40deg
+    expect rest from 2.2s
+    expect wall/oled "OPEN 37°" by 2.4s
+    expect wall/oled never "NO LINK"
+}
+
+// The same in the worst of ten sets, with the strongest field that the magnets may give. The datasheet of the angle chip
+// allows 1 degree at any angle, so 2 between closed and here, and the magnets add 0.8 if they sit 1 mm beside its middle.
+// The simulated chip errs by 1 between the two; the other 1.8 are put on it while the window moves. All of it to the side
+// that opens the window too far.
+scenario worst_set_stops_at_40 for 1.9s {
+    pose hinge 28deg
+    set win/enc.linearity -1
+    set win/enc.field 77
+    set wall/probe.temperature 27C
+    at 500ms set win/enc.angle -1.8deg
+    expect angle hinge 38.5deg..40deg by 1.7s
+    expect angle hinge 27deg..40deg
+    expect rest from 1.8s
+    expect wall/oled never "MAGNET"
+}
+
+// "... and closes below 22". The last 2 degrees it goes in short pushes, half a second longer than before, with the
+// weakest field that the magnets may give. In the end the gear presses the window on its frame with less than 5 Nm, 8 N at
+// the front edge.
+scenario closes_when_cool for 2.5s {
+    pose hinge 10deg
+    set win/enc.field 33
+    set wall/probe.temperature 21.6C
+    expect angle hinge -0.5deg..0.5deg by 2.2s
+    expect angle hinge -0.5deg..10.5deg
+    expect torque hinge -5Nm..5Nm
+    expect wall/oled "CLOSED" by 2.5s
+    expect wall/oled never "BLOCKED"
+    expect wall/oled never "MAGNET"
+}
+
+// "At the very end, when the window is nearly shut, there is ... the rim of a saucer": 4 mm at the front edge hold the
+// window up by 0.38 degrees. It lets go, goes back, says so, and never calls itself shut.
+scenario saucer_in_the_gap for 2s {
+    pose hinge 2.5deg
+    set win/between.thick 4mm
+    set wall/probe.temperature 21C
+    expect angle hinge 0.3deg..6.5deg
+    expect angle hinge 4deg..6.5deg from 1.8s
+    expect win/between never "20 N"
+    expect wall/oled "BLOCKED" by 1.6s
+    expect wall/oled never "CLOSED"
+}
+
+// "And what does it do with a finger there?" 12 mm thick, soft, and the strongest motor that the label may mean.
+scenario finger_in_the_gap for 1.8s {
+    pose hinge 2.5deg
+    set win/motor.strength 6
+    set win/motor.winding 0.9
+    set win/between.thick 12mm
+    set win/between.soft 1
+    set wall/probe.temperature 21C
+    expect angle hinge 1deg..7.5deg
+    expect angle hinge 5deg..7.5deg from 1.6s
+    expect win/between never "12 N"
+    expect wall/oled "BLOCKED" by 1.4s
+    expect wall/oled never "CLOSED"
+}
+
+// The same finger under a window whose motor has 3 degrees of play in its gear. When it lets go, the rotor has all of the
+// play to go back through before the window rises from the finger.
+scenario finger_and_play for 2.8s {
+    pose hinge 2.5deg
+    set win/gear.play 3
+    set win/motor.strength 6
+    set win/motor.winding 0.9
+    set win/between.thick 12mm
+    set win/between.soft 1
+    set wall/probe.temperature 21C
+    expect angle hinge 1deg..7.5deg
+    expect angle hinge 5deg..7.5deg from 2.6s
+    expect win/between never "12 N"
+    expect wall/oled "BLOCKED" by 2.4s
+    expect wall/oled never "CLOSED"
+    expect wall/oled never "MAGNET"
+}
+
+// A folded towel, 16 mm half way to the hinge, which half a kilogram more than the window weighs there presses flat.
+scenario towel_in_the_gap for 3s {
+    pose hinge 4deg
+    set win/between.thick 16mm
+    set win/between.where 300mm
+    set win/between.soft 10
+    set wall/probe.temperature 21C
+    expect angle hinge -0.5deg..5.5deg
+    expect angle hinge 4deg..7deg from 2.9s
+    expect wall/oled "BLOCKED" by 2.7s
+    expect wall/oled never "CLOSED"
+}
+
+// "The arm of my motor moves by hand some degrees before the gear takes hold": it opens from shut without a word.
+scenario play_in_the_gear for 1.8s {
+    set win/gear.play 3
+    set wall/probe.temperature 27C
+    expect angle hinge 8deg..20deg by 1.7s
+    expect wall/oled never "MAGNET"
+    expect frequency wall/tone ..1Hz from 100ms to 1.8s
+}
+
+// "I held the window while it was opening, at about a third of the way": the display says so, and does not send anybody
+// to the magnets. The motor gets no current any more.
+scenario held_while_it_opens for 1.6s {
+    pose hinge 10deg
+    set wall/probe.temperature 27C
+    at 600ms block hinge
+    expect angle hinge 9.5deg..16deg
+    expect wall/oled "STUCK" by 1.3s
+    expect wall/oled never "MAGNET"
+    expect current win/motor ..5mA from 1.4s
+}
+
+// Between 22 and 26 it stays as it is. "With the two buttons I can open and close it myself": a press while it moves
+// stops it.
+scenario stays_and_obeys for 2.5s {
+    pose hinge 20deg
+    set wall/probe.temperature 25.7C
+    expect angle hinge 19.5deg..20.5deg to 500ms
+    expect wall/oled "OPEN 20°" by 500ms
+    at 500ms press wall/key_up for 100ms
+    expect angle hinge 22deg..30deg by 1.1s
+    at 1.1s press wall/key_up for 100ms
+    expect speed hinge -1deg/s..1deg/s from 1.4s to 1.55s
+    expect angle hinge 22deg..32deg from 1.4s to 1.55s
+    at 1.55s press wall/key_down for 100ms
+    expect angle hinge 10deg..21deg from 2.3s
+    expect wall/oled "BY HAND" by 1s
+}
+
+// "If the cable is torn ... the window must not move on blindly, and the box on the wall has to tell me within two
+// seconds."
+scenario cable_torn for 1.6s {
+    pose hinge 5deg
+    set wall/probe.temperature 27C
+    at 600ms { cut power; cut data }
+    expect angle hinge 6deg..12deg from 600ms
+    expect speed hinge -0.5deg/s..0.5deg/s from 800ms
+    expect wall/oled "NO LINK" by 1.5s
+    expect frequency wall/tone 2.6kHz..2.8kHz from 1.15s to 1.21s
+}
+
+// One of the thin wires alone: the box at the window still has its supply and has to stand still by itself. To it a
+// dead box on the wall looks the same, and to the wall a dead box at the window does.
+scenario one_wire_torn for 2s {
+    pose hinge 5deg
+    set wall/probe.temperature 27C
+    at 600ms cut data.P1
+    expect volts win/V3V3 3.2V..3.4V from 100ms to 1.2s
+    expect angle hinge 6deg..13deg from 600ms
+    expect speed hinge -0.5deg/s..0.5deg/s from 1.1s
+    expect wall/oled "NO LINK" by 1.5s
+    expect volts wall/VCABLE ..2V from 1.9s
+}
+
+// The box by the door itself hangs. The window stands half a second later, as if the wires were torn. But nobody is told:
+// the display keeps the picture that it had, as the page for the owner says. (0.9 s after it has stopped, its watchdog
+// starts the program anew. If the chip is dead for good, it stays so.)
+scenario box_at_the_door_hangs for 1.5s {
+    pose hinge 10deg
+    set wall/probe.temperature 27C
+    at 600ms hang wall/mcu
+    expect speed hinge 5deg/s.. from 300ms to 600ms
+    expect speed hinge -0.5deg/s..0.5deg/s from 1.1s
+    expect angle hinge 11deg..18deg from 1.1s
+    expect wall/oled "OPEN 1" from 1.4s to 1.5s
+    expect wall/oled "AUTO" from 1.4s to 1.5s
+}
+
+// "... also after a power cut". Below 2 V both controllers have forgotten everything.
+scenario power_cut for 1.8s {
+    pose hinge 25deg
+    set wall/probe.temperature 22.4C
+    at 400ms set wall/supply.mains 0
+    at 900ms set wall/supply.mains 1
+    expect volts wall/V3V3 ..2V from 850ms to 900ms
+    expect volts win/V3V3 ..2V from 850ms to 900ms
+    expect wall/oled "OPEN 25°" from 950ms to 1.8s
+    expect angle hinge 24.5deg..25.5deg
+}
+
+// The magnets have fallen off the hinge while the window opens: without its angle it must not move.
+scenario magnet_lost for 1.2s {
+    pose hinge 5deg
+    set wall/probe.temperature 27C
+    at 600ms set win/enc.field 0
+    expect angle hinge 6deg..12deg from 600ms
+    expect speed hinge -0.5deg/s..0.5deg/s from 850ms
+    expect wall/oled "MAGNET" by 1.1s
+}
+
+// "And when it has slipped or come loose I want to be told, not only when it is gone": the magnets have turned on the axis
+// by 1.5 degrees while the window moved. The frame gives it away.
+scenario magnets_turned for 2.2s {
+    pose hinge 2.5deg
+    at 200ms set win/enc.angle -1.5deg
+    set wall/probe.temperature 21C
+    expect angle hinge -0.5deg..3deg
+    expect wall/oled "MAGNET" by 1.9s
+    expect wall/oled never "CLOSED"
+}
+
+// If the "30 kg cm" on the label are all that the motor gives when it is blocked, then on the hottest day it cannot
+// lift the window past the level. It has to give up and say so instead of cooking the motor.
+scenario too_weak_says_so for 2.8s {
+    ambient 55C
+    pose hinge 22deg
+    set win/motor.weak 1
+    set win/fitted.weak 1
+    set wall/probe.temperature 27C
+    expect angle hinge 21deg..40deg
+    expect wall/oled "STUCK" by 2.6s
+    expect current win/motor ..100mA from 2.6s
+}
+
+// The clocks of the two controllers may be wrong by 2.2 %, and each to its own side. Together that is more than a serial
+// line is sure to forgive, so the window looks for the pace of the wall. (The simulated line forgives it without that.)
+scenario clocks_apart for 1.5s {
+    pose hinge 10deg
+    set win/mcu.clock-error 2.2%
+    set wall/mcu.clock-error -2.2%
+    set wall/probe.temperature 27C
+    expect wall/oled "OPEN 10°" by 900ms
+    expect wall/oled never "NO LINK"
+    expect angle hinge 12deg..22deg by 1.5s
+}

@@ -1,0 +1,1954 @@
+{
+ "about": "The shells of the robot duckling, as whoever drew them has written them down. Pieces in the standing pose, mm, x ahead, y left, z up, origin between the hips; the files are examples/duck/skins/NAME.stl in the same axes. Mass printed: three lines of 0.45 mm all round, 15 % inside. `to_the_bed` turns and moves a piece onto the bed of the printer.",
+ "bed_mm": [220, 220, 250],
+ "pieces": {
+  "trunk_back": {
+   "link": "trunk",
+   "colour": "#f3eee5",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 116.5,
+   "solid_g": 117.9,
+   "lies_on": "the seam to the front, the tail points up; its rim on 4 mm of support beside the tongue, outside",
+   "down_in_the_standing_pose": [1.0, 0.0, 0.0],
+   "to_the_bed": [
+    [0.0, -0.087156, 0.996195, -31.589514],
+    [0.0, 0.996195, 0.087156, -3.7995],
+    [-1.0, 0.0, 0.0, 16.254929]
+   ],
+   "box_on_the_bed_mm": [157.6, 159.4, 187.2],
+   "screws": [
+    "back, left",
+    "seam of the body, left",
+    "wing, left 1",
+    "wing, left 2",
+    "back, right",
+    "seam of the body, right",
+    "wing, right 1",
+    "wing, right 2",
+    "hatch"
+   ],
+   "inserts_M3": 3
+  },
+  "trunk_front": {
+   "link": "trunk",
+   "colour": "#f3eee5",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 85.9,
+   "solid_g": 86.32,
+   "lies_on": "the seam to the back, the breast points up; support inside, open to the hand",
+   "down_in_the_standing_pose": [-1.0, 0.0, 0.0],
+   "to_the_bed": [
+    [0.0, -0.707107, -0.707107, 9.160313],
+    [0.0, 0.707107, -0.707107, 9.168622],
+    [1.0, 0.0, 0.0, -6.072394]
+   ],
+   "box_on_the_bed_mm": [195.0, 195.0, 67.0],
+   "screws": [
+    "seam of the body, left",
+    "belly, left",
+    "seam of the body, right",
+    "belly, right"
+   ],
+   "inserts_M3": 0
+  },
+  "trunk_belly": {
+   "link": "trunk",
+   "colour": "#f3eee5",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 31.7,
+   "solid_g": 31.7,
+   "lies_on": "the seam to the back, the breast points up; support inside, open to the hand",
+   "down_in_the_standing_pose": [-1.0, 0.0, 0.0],
+   "to_the_bed": [
+    [0.0, -0.707107, -0.707107, -12.449136],
+    [0.0, 0.707107, -0.707107, -12.447814],
+    [1.0, 0.0, 0.0, -10.497643]
+   ],
+   "box_on_the_bed_mm": [152.1, 152.1, 58.2],
+   "screws": [
+    "belly, left",
+    "belly, right"
+   ],
+   "inserts_M3": 0
+  },
+  "trunk_hatch": {
+   "link": "trunk",
+   "colour": "#f3eee5",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 18.6,
+   "solid_g": 18.7,
+   "lies_on": "its inner side",
+   "down_in_the_standing_pose": [0.906, -0.0, 0.423],
+   "to_the_bed": [
+    [-0.42305, 0.0, 0.906106, -59.594447],
+    [0.0, 1.0, 0.0, 0.01569],
+    [-0.906106, 0.0, -0.42305, -61.789451]
+   ],
+   "box_on_the_bed_mm": [95.0, 85.0, 42.4],
+   "screws": [
+    "hatch"
+   ],
+   "inserts_M3": 0
+  },
+  "wing_left": {
+   "link": "trunk",
+   "colour": "#f3eee5",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 14.5,
+   "solid_g": 14.6,
+   "lies_on": "its open inner side",
+   "down_in_the_standing_pose": [-0.0, -0.825, -0.565],
+   "to_the_bed": [
+    [0.871169, -0.277426, 0.405092, 15.007372],
+    [0.490983, 0.492247, -0.718768, 63.790964],
+    [0.0, 0.825062, 0.565042, -64.840495]
+   ],
+   "box_on_the_bed_mm": [115.1, 122.4, 37.0],
+   "screws": [
+    "wing, left 1",
+    "wing, left 2"
+   ],
+   "inserts_M3": 0
+  },
+  "wing_right": {
+   "link": "trunk",
+   "colour": "#f3eee5",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 14.6,
+   "solid_g": 14.7,
+   "lies_on": "its open inner side",
+   "down_in_the_standing_pose": [-0.0, 0.825, -0.565],
+   "to_the_bed": [
+    [0.490983, -0.492247, -0.718768, 63.789767],
+    [0.871169, 0.277426, 0.405092, 15.016038],
+    [0.0, -0.825062, 0.565042, -64.812645]
+   ],
+   "box_on_the_bed_mm": [122.4, 115.1, 37.0],
+   "screws": [
+    "wing, right 1",
+    "wing, right 2"
+   ],
+   "inserts_M3": 0
+  },
+  "neck_front": {
+   "link": "neck",
+   "colour": "#34373d",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 16.5,
+   "solid_g": 16.5,
+   "lies_on": "its lower rim",
+   "down_in_the_standing_pose": [0.0, 0.0, -1.0],
+   "to_the_bed": [
+    [0.707107, -0.707107, 0.0, -6.187788],
+    [0.707107, 0.707107, 0.0, -6.335836],
+    [0.0, 0.0, 1.0, -96.613457]
+   ],
+   "box_on_the_bed_mm": [62.3, 62.3, 76.6],
+   "screws": [
+    "neck, left, ahead",
+    "neck, right, ahead"
+   ],
+   "inserts_M3": 0
+  },
+  "neck_back": {
+   "link": "neck",
+   "colour": "#34373d",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 18.3,
+   "solid_g": 18.3,
+   "lies_on": "its lower rim",
+   "down_in_the_standing_pose": [0.0, 0.0, -1.0],
+   "to_the_bed": [
+    [0.707107, -0.707107, 0.0, 4.513134],
+    [0.707107, 0.707107, 0.0, 4.36483],
+    [0.0, 0.0, 1.0, -96.616219]
+   ],
+   "box_on_the_bed_mm": [63.2, 63.2, 76.3],
+   "screws": [
+    "neck, left, behind",
+    "neck, right, behind"
+   ],
+   "inserts_M3": 0
+  },
+  "head_top": {
+   "link": "head",
+   "colour": "#f3eee5",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 70.3,
+   "solid_g": 74.4,
+   "lies_on": "the seam; up to 3 mm of support under the rim, outside",
+   "down_in_the_standing_pose": [-0.099, -0.0, -0.995],
+   "to_the_bed": [
+    [0.703632, -0.707107, -0.07001, 2.119093],
+    [0.703632, 0.707107, -0.07001, 2.124344],
+    [0.099009, 0.0, 0.995087, -188.620488]
+   ],
+   "box_on_the_bed_mm": [145.9, 145.9, 76.5],
+   "screws": [
+    "head, left, x 46",
+    "bill, left",
+    "head, right, x 46",
+    "bill, right",
+    "seam of the head 1",
+    "seam of the head 2"
+   ],
+   "inserts_M3": 4
+  },
+  "head_bottom": {
+   "link": "head",
+   "colour": "#f3eee5",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 44.5,
+   "solid_g": 48.5,
+   "lies_on": "the tongue of the seam; the hole for the neck points up; the rim on support, outside",
+   "down_in_the_standing_pose": [0.099, 0.0, 0.995],
+   "to_the_bed": [
+    [-0.703632, -0.707107, 0.07001, -3.894747],
+    [-0.703632, 0.707107, 0.07001, -3.877302],
+    [-0.099009, 0.0, -0.995087, 196.875823]
+   ],
+   "box_on_the_bed_mm": [142.2, 142.2, 42.2],
+   "screws": [
+    "seam of the head 1",
+    "seam of the head 2"
+   ],
+   "inserts_M3": 0
+  },
+  "bill": {
+   "link": "head",
+   "colour": "#f07f35",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 17.3,
+   "solid_g": 19.6,
+   "lies_on": "the lower side of the jaw, whose first millimetres are printed in the darker orange #cf6424",
+   "down_in_the_standing_pose": [0.0, 0.0, -1.0],
+   "to_the_bed": [
+    [1.0, 0.0, 0.0, -114.905815],
+    [0.0, 1.0, 0.0, -0.004272],
+    [0.0, 0.0, 1.0, -175.971771]
+   ],
+   "box_on_the_bed_mm": [61.0, 55.1, 20.2],
+   "screws": [
+    "bill, left",
+    "bill, right"
+   ],
+   "inserts_M3": 2
+  },
+  "eye_ring_left": {
+   "link": "head",
+   "colour": "#34373d",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 3.7,
+   "solid_g": 3.9,
+   "lies_on": "the flange",
+   "down_in_the_standing_pose": [-0.719, -0.695, -0.0],
+   "to_the_bed": [
+    [0.0, 0.0, -1.0, 212.420815],
+    [-0.694658, 0.71934, 0.0, 26.379042],
+    [0.71934, 0.694658, 0.0, -71.20322]
+   ],
+   "box_on_the_bed_mm": [46.2, 46.2, 16.3],
+   "screws": [],
+   "inserts_M3": 0
+  },
+  "eye_dome_left": {
+   "link": "head",
+   "colour": "#1b1514",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 3.0,
+   "solid_g": 3.0,
+   "lies_on": "its open side",
+   "down_in_the_standing_pose": [-0.719, -0.695, -0.0],
+   "to_the_bed": [
+    [0.0, 0.0, -1.0, 212.427429],
+    [-0.694658, 0.71934, 0.0, 26.052862],
+    [0.71934, 0.694658, 0.0, -72.944996]
+   ],
+   "box_on_the_bed_mm": [35.6, 35.6, 16.5],
+   "screws": [],
+   "inserts_M3": 0
+  },
+  "eye_glint_left": {
+   "link": "head",
+   "colour": "#ffffff",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 0.2,
+   "solid_g": 0.2,
+   "lies_on": "its flange",
+   "down_in_the_standing_pose": [-0.77, -0.594, -0.236],
+   "to_the_bed": [
+    [0.235529, 0.079001, -0.968651, 188.504445],
+    [-0.593546, 0.800913, -0.079001, 34.178955],
+    [0.769564, 0.593546, 0.235529, -136.177732]
+   ],
+   "box_on_the_bed_mm": [10.0, 10.0, 4.2],
+   "screws": [],
+   "inserts_M3": 0
+  },
+  "thigh_outer_left": {
+   "link": "left_thigh",
+   "colour": "#f3eee5",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 45.2,
+   "solid_g": 45.2,
+   "lies_on": "its flat outer face; the open side points up",
+   "down_in_the_standing_pose": [0.0, 1.0, 0.0],
+   "to_the_bed": [
+    [0.984808, 0.0, 0.173648, 51.576554],
+    [-0.173648, 0.0, 0.984808, 9.802664],
+    [0.0, -1.0, 0.0, 116.315613]
+   ],
+   "box_on_the_bed_mm": [128.1, 125.6, 39.8],
+   "screws": [
+    "thigh outside, left, x -53",
+    "thigh outside, left, x -41",
+    "cap hip, left",
+    "cap knee, outer, left"
+   ],
+   "inserts_M3": 0
+  },
+  "thigh_inner_left": {
+   "link": "left_thigh",
+   "colour": "#f3eee5",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 23.0,
+   "solid_g": 23.3,
+   "lies_on": "its flat outer face; the open side points up",
+   "down_in_the_standing_pose": [0.0, -1.0, 0.0],
+   "to_the_bed": [
+    [-0.173648, 0.0, 0.984808, 9.968305],
+    [0.984808, 0.0, 0.173648, 51.573586],
+    [0.0, 1.0, 0.0, -64.977371]
+   ],
+   "box_on_the_bed_mm": [125.3, 128.1, 14.9],
+   "screws": [
+    "thigh inside, left, x -53",
+    "thigh inside, left, x -41",
+    "cap knee, inner, left"
+   ],
+   "inserts_M3": 0
+  },
+  "shank_outer_left": {
+   "link": "left_shank",
+   "colour": "#f3eee5",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 15.9,
+   "solid_g": 15.9,
+   "lies_on": "its flat outer face; the open side points up",
+   "down_in_the_standing_pose": [0.0, 1.0, 0.0],
+   "to_the_bed": [
+    [0.0, 0.0, 1.0, 101.606773],
+    [-1.0, 0.0, 0.0, -48.871516],
+    [0.0, -1.0, 0.0, 116.308487]
+   ],
+   "box_on_the_bed_mm": [77.7, 78.4, 39.8],
+   "screws": [
+    "shank outer, left 1",
+    "shank outer, left 2",
+    "cap ankle, outer, left"
+   ],
+   "inserts_M3": 0
+  },
+  "shank_inner_left": {
+   "link": "left_shank",
+   "colour": "#f3eee5",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 7.9,
+   "solid_g": 7.9,
+   "lies_on": "its flat outer face; the open side points up",
+   "down_in_the_standing_pose": [0.0, -1.0, 0.0],
+   "to_the_bed": [
+    [0.0, 0.0, 1.0, 101.593866],
+    [1.0, 0.0, 0.0, 48.837544],
+    [0.0, 1.0, 0.0, -64.99295]
+   ],
+   "box_on_the_bed_mm": [77.9, 78.3, 11.3],
+   "screws": [
+    "shank inner, left 1",
+    "shank inner, left 2",
+    "cap ankle, inner, left"
+   ],
+   "inserts_M3": 0
+  },
+  "foot_left": {
+   "link": "left_foot",
+   "colour": "#f07f35",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 45.3,
+   "solid_g": 48.8,
+   "lies_on": "its lower side",
+   "down_in_the_standing_pose": [0.0, 0.0, -1.0],
+   "to_the_bed": [
+    [0.766044, -0.642788, 0.0, 58.384499],
+    [0.642788, 0.766044, 0.0, -75.308539],
+    [0.0, 0.0, 1.0, 158.500732]
+   ],
+   "box_on_the_bed_mm": [116.8, 114.4, 48.4],
+   "screws": [
+    "foot outside, left 1",
+    "foot outside, left 2",
+    "foot outside, left 3",
+    "foot outside, left 4",
+    "foot inside, left 1",
+    "foot inside, left 2",
+    "foot inside, left 3",
+    "foot inside, left 4"
+   ],
+   "inserts_M3": 0
+  },
+  "sole_left": {
+   "link": "left_foot",
+   "colour": "#1c1d1f",
+   "material": "TPU 95A",
+   "density": 1.21,
+   "printed_g": 8.9,
+   "solid_g": 9.0,
+   "lies_on": "its lower side",
+   "down_in_the_standing_pose": [0.0, 0.0, -1.0],
+   "to_the_bed": [
+    [0.707107, -0.707107, 0.0, 73.538229],
+    [0.707107, 0.707107, 0.0, -53.032678],
+    [0.0, 0.0, 1.0, 160.736389]
+   ],
+   "box_on_the_bed_mm": [79.9, 79.9, 4.7],
+   "screws": [],
+   "inserts_M3": 0
+  },
+  "cap_hip_left": {
+   "link": "left_thigh",
+   "colour": "#34373d",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 10.0,
+   "solid_g": 10.0,
+   "lies_on": "its face; hollow side up",
+   "down_in_the_standing_pose": [0.0, 1.0, 0.0],
+   "to_the_bed": [
+    [0.0, 0.0, 1.0, 0.07],
+    [-1.0, 0.0, 0.0, -35.059999],
+    [0.0, -1.0, 0.0, 119.199997]
+   ],
+   "box_on_the_bed_mm": [75.0, 75.0, 3.4],
+   "screws": [
+    "cap hip, left"
+   ],
+   "inserts_M3": 0
+  },
+  "disc_hip_left": {
+   "link": "left_thigh",
+   "colour": "#f07f35",
+   "material": "TPU 95A",
+   "density": 1.21,
+   "printed_g": 1.3,
+   "solid_g": 1.3,
+   "lies_on": "its face; hollow side up",
+   "down_in_the_standing_pose": [0.0, 1.0, 0.0],
+   "to_the_bed": [
+    [0.0, 0.0, 1.0, 0.07],
+    [-1.0, 0.0, 0.0, -35.06],
+    [0.0, -1.0, 0.0, 119.699997]
+   ],
+   "box_on_the_bed_mm": [25.0, 25.0, 2.3],
+   "screws": [],
+   "inserts_M3": 0
+  },
+  "cap_knee_outer_left": {
+   "link": "left_thigh",
+   "colour": "#34373d",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 3.1,
+   "solid_g": 3.1,
+   "lies_on": "its face; hollow side up",
+   "down_in_the_standing_pose": [0.0, 1.0, 0.0],
+   "to_the_bed": [
+    [0.0, 0.0, 1.0, 63.629999],
+    [-1.0, 0.0, 0.0, -81.400002],
+    [0.0, -1.0, 0.0, 118.599998]
+   ],
+   "box_on_the_bed_mm": [42.0, 42.0, 2.8],
+   "screws": [
+    "cap knee, outer, left"
+   ],
+   "inserts_M3": 0
+  },
+  "disc_knee_outer_left": {
+   "link": "left_thigh",
+   "colour": "#f07f35",
+   "material": "TPU 95A",
+   "density": 1.21,
+   "printed_g": 0.5,
+   "solid_g": 0.5,
+   "lies_on": "its face; hollow side up",
+   "down_in_the_standing_pose": [0.0, 1.0, 0.0],
+   "to_the_bed": [
+    [0.0, 0.0, 1.0, 63.629999],
+    [-1.0, 0.0, 0.0, -81.400002],
+    [0.0, -1.0, 0.0, 119.900002]
+   ],
+   "box_on_the_bed_mm": [16.0, 16.0, 2.5],
+   "screws": [],
+   "inserts_M3": 0
+  },
+  "cap_knee_inner_left": {
+   "link": "left_thigh",
+   "colour": "#34373d",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 3.1,
+   "solid_g": 3.1,
+   "lies_on": "its face; hollow side up",
+   "down_in_the_standing_pose": [0.0, -1.0, 0.0],
+   "to_the_bed": [
+    [0.0, 0.0, 1.0, 63.629999],
+    [1.0, 0.0, 0.0, 81.400002],
+    [0.0, 1.0, 0.0, -62.700001]
+   ],
+   "box_on_the_bed_mm": [42.0, 42.0, 2.9],
+   "screws": [
+    "cap knee, inner, left"
+   ],
+   "inserts_M3": 0
+  },
+  "disc_knee_inner_left": {
+   "link": "left_thigh",
+   "colour": "#f07f35",
+   "material": "TPU 95A",
+   "density": 1.21,
+   "printed_g": 0.5,
+   "solid_g": 0.5,
+   "lies_on": "its face; hollow side up",
+   "down_in_the_standing_pose": [0.0, -1.0, 0.0],
+   "to_the_bed": [
+    [0.0, 0.0, 1.0, 63.629999],
+    [1.0, 0.0, 0.0, 81.400002],
+    [0.0, 1.0, 0.0, -61.400002]
+   ],
+   "box_on_the_bed_mm": [16.0, 16.0, 2.5],
+   "screws": [],
+   "inserts_M3": 0
+  },
+  "cap_ankle_outer_left": {
+   "link": "left_shank",
+   "colour": "#34373d",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 1.7,
+   "solid_g": 1.7,
+   "lies_on": "its face; hollow side up",
+   "down_in_the_standing_pose": [0.0, 1.0, 0.0],
+   "to_the_bed": [
+    [0.0, 0.0, 1.0, 121.809998],
+    [-1.0, 0.0, 0.0, -28.48],
+    [0.0, -1.0, 0.0, 118.599998]
+   ],
+   "box_on_the_bed_mm": [31.0, 31.0, 2.8],
+   "screws": [
+    "cap ankle, outer, left"
+   ],
+   "inserts_M3": 0
+  },
+  "disc_ankle_outer_left": {
+   "link": "left_shank",
+   "colour": "#f07f35",
+   "material": "TPU 95A",
+   "density": 1.21,
+   "printed_g": 0.3,
+   "solid_g": 0.3,
+   "lies_on": "its face; hollow side up",
+   "down_in_the_standing_pose": [0.0, 1.0, 0.0],
+   "to_the_bed": [
+    [0.0, 0.0, 1.0, 121.809998],
+    [-1.0, 0.0, 0.0, -28.48],
+    [0.0, -1.0, 0.0, 119.900002]
+   ],
+   "box_on_the_bed_mm": [12.0, 12.0, 2.5],
+   "screws": [],
+   "inserts_M3": 0
+  },
+  "cap_ankle_inner_left": {
+   "link": "left_shank",
+   "colour": "#34373d",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 1.7,
+   "solid_g": 1.7,
+   "lies_on": "its face; hollow side up",
+   "down_in_the_standing_pose": [0.0, -1.0, 0.0],
+   "to_the_bed": [
+    [0.0, 0.0, 1.0, 121.809998],
+    [1.0, 0.0, 0.0, 28.48],
+    [0.0, 1.0, 0.0, -62.700001]
+   ],
+   "box_on_the_bed_mm": [31.0, 31.0, 2.9],
+   "screws": [
+    "cap ankle, inner, left"
+   ],
+   "inserts_M3": 0
+  },
+  "disc_ankle_inner_left": {
+   "link": "left_shank",
+   "colour": "#f07f35",
+   "material": "TPU 95A",
+   "density": 1.21,
+   "printed_g": 0.3,
+   "solid_g": 0.3,
+   "lies_on": "its face; hollow side up",
+   "down_in_the_standing_pose": [0.0, -1.0, 0.0],
+   "to_the_bed": [
+    [0.0, 0.0, 1.0, 121.809998],
+    [1.0, 0.0, 0.0, 28.48],
+    [0.0, 1.0, 0.0, -61.400002]
+   ],
+   "box_on_the_bed_mm": [12.0, 12.0, 2.5],
+   "screws": [],
+   "inserts_M3": 0
+  },
+  "eye_ring_right": {
+   "link": "head",
+   "colour": "#34373d",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 3.7,
+   "solid_g": 3.9,
+   "lies_on": "the flange",
+   "down_in_the_standing_pose": [-0.719, 0.695, -0.0],
+   "to_the_bed": [
+    [0.0, 0.0, -1.0, 212.420815],
+    [0.694658, 0.71934, 0.0, -26.379042],
+    [0.71934, -0.694658, 0.0, -71.20322]
+   ],
+   "box_on_the_bed_mm": [46.2, 46.2, 16.3],
+   "screws": [],
+   "inserts_M3": 0
+  },
+  "eye_dome_right": {
+   "link": "head",
+   "colour": "#1b1514",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 3.0,
+   "solid_g": 3.0,
+   "lies_on": "its open side",
+   "down_in_the_standing_pose": [-0.719, 0.695, -0.0],
+   "to_the_bed": [
+    [0.0, 0.0, -1.0, 212.427429],
+    [0.694658, 0.71934, 0.0, -26.052862],
+    [0.71934, -0.694658, 0.0, -72.944996]
+   ],
+   "box_on_the_bed_mm": [35.6, 35.6, 16.5],
+   "screws": [],
+   "inserts_M3": 0
+  },
+  "eye_glint_right": {
+   "link": "head",
+   "colour": "#ffffff",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 0.2,
+   "solid_g": 0.2,
+   "lies_on": "its flange",
+   "down_in_the_standing_pose": [-0.77, 0.594, -0.236],
+   "to_the_bed": [
+    [0.235529, -0.079001, -0.968651, 188.504445],
+    [0.593546, 0.800913, 0.079001, -34.178955],
+    [0.769564, -0.593546, 0.235529, -136.177732]
+   ],
+   "box_on_the_bed_mm": [10.0, 10.0, 4.2],
+   "screws": [],
+   "inserts_M3": 0
+  },
+  "thigh_outer_right": {
+   "link": "right_thigh",
+   "colour": "#f3eee5",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 45.2,
+   "solid_g": 45.2,
+   "lies_on": "its flat outer face; the open side points up",
+   "down_in_the_standing_pose": [0.0, -1.0, 0.0],
+   "to_the_bed": [
+    [-0.173648, 0.0, 0.984808, 9.802664],
+    [0.984808, 0.0, 0.173648, 51.576554],
+    [0.0, 1.0, 0.0, 116.315613]
+   ],
+   "box_on_the_bed_mm": [125.6, 128.1, 39.8],
+   "screws": [
+    "thigh outside, right, x -53",
+    "thigh outside, right, x -41",
+    "cap hip, right",
+    "cap knee, outer, right"
+   ],
+   "inserts_M3": 0
+  },
+  "thigh_inner_right": {
+   "link": "right_thigh",
+   "colour": "#f3eee5",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 23.1,
+   "solid_g": 23.3,
+   "lies_on": "its flat outer face; the open side points up",
+   "down_in_the_standing_pose": [0.0, 1.0, 0.0],
+   "to_the_bed": [
+    [0.984808, 0.0, 0.173648, 51.573586],
+    [-0.173648, 0.0, 0.984808, 9.968305],
+    [0.0, -1.0, 0.0, -64.977371]
+   ],
+   "box_on_the_bed_mm": [128.1, 125.3, 14.9],
+   "screws": [
+    "thigh inside, right, x -53",
+    "thigh inside, right, x -41",
+    "cap knee, inner, right"
+   ],
+   "inserts_M3": 0
+  },
+  "shank_outer_right": {
+   "link": "right_shank",
+   "colour": "#f3eee5",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 15.9,
+   "solid_g": 15.9,
+   "lies_on": "its flat outer face; the open side points up",
+   "down_in_the_standing_pose": [0.0, -1.0, 0.0],
+   "to_the_bed": [
+    [0.0, 0.0, 1.0, 101.606773],
+    [1.0, 0.0, 0.0, 48.87255],
+    [0.0, 1.0, 0.0, 116.308487]
+   ],
+   "box_on_the_bed_mm": [77.7, 78.4, 39.8],
+   "screws": [
+    "shank outer, right 1",
+    "shank outer, right 2",
+    "cap ankle, outer, right"
+   ],
+   "inserts_M3": 0
+  },
+  "shank_inner_right": {
+   "link": "right_shank",
+   "colour": "#f3eee5",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 7.9,
+   "solid_g": 7.9,
+   "lies_on": "its flat outer face; the open side points up",
+   "down_in_the_standing_pose": [0.0, 1.0, 0.0],
+   "to_the_bed": [
+    [0.0, 0.0, 1.0, 101.635513],
+    [-1.0, 0.0, 0.0, -48.836403],
+    [0.0, -1.0, 0.0, -64.99295]
+   ],
+   "box_on_the_bed_mm": [77.8, 78.3, 11.3],
+   "screws": [
+    "shank inner, right 1",
+    "shank inner, right 2",
+    "cap ankle, inner, right"
+   ],
+   "inserts_M3": 0
+  },
+  "foot_right": {
+   "link": "right_foot",
+   "colour": "#f07f35",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 45.4,
+   "solid_g": 48.8,
+   "lies_on": "its lower side",
+   "down_in_the_standing_pose": [0.0, 0.0, -1.0],
+   "to_the_bed": [
+    [0.642788, -0.766044, 0.0, -75.308539],
+    [0.766044, 0.642788, 0.0, 58.384499],
+    [0.0, 0.0, 1.0, 158.500732]
+   ],
+   "box_on_the_bed_mm": [114.4, 116.8, 48.4],
+   "screws": [
+    "foot outside, right 1",
+    "foot outside, right 2",
+    "foot outside, right 3",
+    "foot outside, right 4",
+    "foot inside, right 1",
+    "foot inside, right 2",
+    "foot inside, right 3",
+    "foot inside, right 4"
+   ],
+   "inserts_M3": 0
+  },
+  "sole_right": {
+   "link": "right_foot",
+   "colour": "#1c1d1f",
+   "material": "TPU 95A",
+   "density": 1.21,
+   "printed_g": 8.9,
+   "solid_g": 9.0,
+   "lies_on": "its lower side",
+   "down_in_the_standing_pose": [0.0, 0.0, -1.0],
+   "to_the_bed": [
+    [0.707107, -0.707107, 0.0, -53.032678],
+    [0.707107, 0.707107, 0.0, 73.538229],
+    [0.0, 0.0, 1.0, 160.736389]
+   ],
+   "box_on_the_bed_mm": [79.9, 79.9, 4.7],
+   "screws": [],
+   "inserts_M3": 0
+  },
+  "cap_hip_right": {
+   "link": "right_thigh",
+   "colour": "#34373d",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 10.0,
+   "solid_g": 10.0,
+   "lies_on": "its face; hollow side up",
+   "down_in_the_standing_pose": [0.0, -1.0, 0.0],
+   "to_the_bed": [
+    [0.0, 0.0, 1.0, 0.07],
+    [1.0, 0.0, 0.0, 35.059999],
+    [0.0, 1.0, 0.0, 119.199997]
+   ],
+   "box_on_the_bed_mm": [75.0, 75.0, 3.4],
+   "screws": [
+    "cap hip, right"
+   ],
+   "inserts_M3": 0
+  },
+  "disc_hip_right": {
+   "link": "right_thigh",
+   "colour": "#f07f35",
+   "material": "TPU 95A",
+   "density": 1.21,
+   "printed_g": 1.3,
+   "solid_g": 1.3,
+   "lies_on": "its face; hollow side up",
+   "down_in_the_standing_pose": [0.0, -1.0, 0.0],
+   "to_the_bed": [
+    [0.0, 0.0, 1.0, 0.07],
+    [1.0, 0.0, 0.0, 35.06],
+    [0.0, 1.0, 0.0, 119.699997]
+   ],
+   "box_on_the_bed_mm": [25.0, 25.0, 2.3],
+   "screws": [],
+   "inserts_M3": 0
+  },
+  "cap_knee_outer_right": {
+   "link": "right_thigh",
+   "colour": "#34373d",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 3.1,
+   "solid_g": 3.1,
+   "lies_on": "its face; hollow side up",
+   "down_in_the_standing_pose": [0.0, -1.0, 0.0],
+   "to_the_bed": [
+    [0.0, 0.0, 1.0, 63.629999],
+    [1.0, 0.0, 0.0, 81.400002],
+    [0.0, 1.0, 0.0, 118.599998]
+   ],
+   "box_on_the_bed_mm": [42.0, 42.0, 2.8],
+   "screws": [
+    "cap knee, outer, right"
+   ],
+   "inserts_M3": 0
+  },
+  "disc_knee_outer_right": {
+   "link": "right_thigh",
+   "colour": "#f07f35",
+   "material": "TPU 95A",
+   "density": 1.21,
+   "printed_g": 0.5,
+   "solid_g": 0.5,
+   "lies_on": "its face; hollow side up",
+   "down_in_the_standing_pose": [0.0, -1.0, 0.0],
+   "to_the_bed": [
+    [0.0, 0.0, 1.0, 63.629999],
+    [1.0, 0.0, 0.0, 81.400002],
+    [0.0, 1.0, 0.0, 119.900002]
+   ],
+   "box_on_the_bed_mm": [16.0, 16.0, 2.5],
+   "screws": [],
+   "inserts_M3": 0
+  },
+  "cap_knee_inner_right": {
+   "link": "right_thigh",
+   "colour": "#34373d",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 3.1,
+   "solid_g": 3.1,
+   "lies_on": "its face; hollow side up",
+   "down_in_the_standing_pose": [0.0, 1.0, 0.0],
+   "to_the_bed": [
+    [0.0, 0.0, 1.0, 63.629999],
+    [-1.0, 0.0, 0.0, -81.400002],
+    [0.0, -1.0, 0.0, -62.700001]
+   ],
+   "box_on_the_bed_mm": [42.0, 42.0, 2.9],
+   "screws": [
+    "cap knee, inner, right"
+   ],
+   "inserts_M3": 0
+  },
+  "disc_knee_inner_right": {
+   "link": "right_thigh",
+   "colour": "#f07f35",
+   "material": "TPU 95A",
+   "density": 1.21,
+   "printed_g": 0.5,
+   "solid_g": 0.5,
+   "lies_on": "its face; hollow side up",
+   "down_in_the_standing_pose": [0.0, 1.0, 0.0],
+   "to_the_bed": [
+    [0.0, 0.0, 1.0, 63.629999],
+    [-1.0, 0.0, 0.0, -81.400002],
+    [0.0, -1.0, 0.0, -61.400002]
+   ],
+   "box_on_the_bed_mm": [16.0, 16.0, 2.5],
+   "screws": [],
+   "inserts_M3": 0
+  },
+  "cap_ankle_outer_right": {
+   "link": "right_shank",
+   "colour": "#34373d",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 1.7,
+   "solid_g": 1.7,
+   "lies_on": "its face; hollow side up",
+   "down_in_the_standing_pose": [0.0, -1.0, 0.0],
+   "to_the_bed": [
+    [0.0, 0.0, 1.0, 121.809998],
+    [1.0, 0.0, 0.0, 28.48],
+    [0.0, 1.0, 0.0, 118.599998]
+   ],
+   "box_on_the_bed_mm": [31.0, 31.0, 2.8],
+   "screws": [
+    "cap ankle, outer, right"
+   ],
+   "inserts_M3": 0
+  },
+  "disc_ankle_outer_right": {
+   "link": "right_shank",
+   "colour": "#f07f35",
+   "material": "TPU 95A",
+   "density": 1.21,
+   "printed_g": 0.3,
+   "solid_g": 0.3,
+   "lies_on": "its face; hollow side up",
+   "down_in_the_standing_pose": [0.0, -1.0, 0.0],
+   "to_the_bed": [
+    [0.0, 0.0, 1.0, 121.809998],
+    [1.0, 0.0, 0.0, 28.48],
+    [0.0, 1.0, 0.0, 119.900002]
+   ],
+   "box_on_the_bed_mm": [12.0, 12.0, 2.5],
+   "screws": [],
+   "inserts_M3": 0
+  },
+  "cap_ankle_inner_right": {
+   "link": "right_shank",
+   "colour": "#34373d",
+   "material": "PLA",
+   "density": 1.24,
+   "printed_g": 1.7,
+   "solid_g": 1.7,
+   "lies_on": "its face; hollow side up",
+   "down_in_the_standing_pose": [0.0, 1.0, 0.0],
+   "to_the_bed": [
+    [0.0, 0.0, 1.0, 121.809998],
+    [-1.0, 0.0, 0.0, -28.48],
+    [0.0, -1.0, 0.0, -62.700001]
+   ],
+   "box_on_the_bed_mm": [31.0, 31.0, 2.9],
+   "screws": [
+    "cap ankle, inner, right"
+   ],
+   "inserts_M3": 0
+  },
+  "disc_ankle_inner_right": {
+   "link": "right_shank",
+   "colour": "#f07f35",
+   "material": "TPU 95A",
+   "density": 1.21,
+   "printed_g": 0.3,
+   "solid_g": 0.3,
+   "lies_on": "its face; hollow side up",
+   "down_in_the_standing_pose": [0.0, 1.0, 0.0],
+   "to_the_bed": [
+    [0.0, 0.0, 1.0, 121.809998],
+    [-1.0, 0.0, 0.0, -28.48],
+    [0.0, -1.0, 0.0, -61.400002]
+   ],
+   "box_on_the_bed_mm": [12.0, 12.0, 2.5],
+   "screws": [],
+   "inserts_M3": 0
+  }
+ },
+ "order": [
+  {
+   "at_step_of_order_of_assembly": "before 1",
+   "title": "Inserts and bench",
+   "what": "Press M3 inserts into the skin, 4.0 mm holes: trunk_back 3 (two for the seam, one for the hatch), head_top 4, bill 2. Put each eye together from inside: the ring into head_top until its flange meets the wall, the white light spot into the dome, the dome into the ring until its flange meets that, a drop of glue on each flange; every flange is wider than its hole, so an eye or its light spot can only fall into the head, and no child gets one off. The bill against head_top, 2 M3x12 from inside.",
+   "pieces": [
+    {
+     "name": "eye_glint_left",
+     "colour": "white",
+     "hex": "#ffffff",
+     "material": "PLA",
+     "goes_into": "eye_dome_left",
+     "from": "behind, before the dome goes into its ring",
+     "held_by": "its plug of 6.5 mm sits in a hole of 6.9 mm of the dome, flush with it; its flange of 10 mm rests on the inner side of the dome with a drop of glue. The flange does not pass the hole, so nobody pulls it out from ahead; if the glue fails, it falls into the head."
+    },
+    {
+     "name": "eye_glint_right",
+     "colour": "white",
+     "hex": "#ffffff",
+     "material": "PLA",
+     "goes_into": "eye_dome_right",
+     "from": "behind, before the dome goes into its ring",
+     "held_by": "its plug of 6.5 mm sits in a hole of 6.9 mm of the dome, flush with it; its flange of 10 mm rests on the inner side of the dome with a drop of glue. The flange does not pass the hole, so nobody pulls it out from ahead; if the glue fails, it falls into the head."
+    }
+   ]
+  },
+  {
+   "at_step_of_order_of_assembly": "8",
+   "title": "Feet",
+   "what": "Press each sole of TPU into its foot until its bead snaps behind the ledge. Then the feet onto the discs of the ankle servos, 4 + 4 M3x6 countersunk: the discs have 2.1 and 2.5 mm of thread, 6 mm screws reach 1.85 and 2.05 mm into them."
+  },
+  {
+   "at_step_of_order_of_assembly": "after 9",
+   "title": "Shanks",
+   "what": "shank_inner and shank_outer round the shank, 2 M2x8 each into the case of the ankle servo in place of the M2x6. The cable from the knee lies on the inner sheet of the left leg and on the outer sheet of the right one."
+  },
+  {
+   "at_step_of_order_of_assembly": "before 12",
+   "title": "Inner thigh shells",
+   "what": "thigh_inner from inside onto each thigh, 2 M3x10 countersunk in place of the M3x6 of leg_spacer; cap_knee_inner with one screw of 2.2x6.5. On the left leg the cable from the knee servo runs out through the open knee."
+  },
+  {
+   "at_step_of_order_of_assembly": "after 12",
+   "title": "Outer thigh shells and caps",
+   "what": "thigh_outer over the tongue of thigh_inner, 2 M3x8 countersunk; the hip cap covers them. Each cap with one screw of 2.2x6.5 in its middle, then press the orange disc in until it snaps; to take it out, lift it with a blade."
+  },
+  {
+   "at_step_of_order_of_assembly": "before 17",
+   "title": "head_bottom",
+   "what": "Hang head_bottom round the neck, before the head comes onto the neck: afterwards the ring of the head no longer passes through it."
+  },
+  {
+   "at_step_of_order_of_assembly": "after 17",
+   "title": "Neck",
+   "what": "neck_front and neck_back round the neck, 2 M2x10 each into the case of the head pitch servo. Before the body: their ball below is wider than the collar."
+  },
+  {
+   "at_step_of_order_of_assembly": "after 17",
+   "title": "Head",
+   "what": "head_top from above onto head_roll_mount, its half seat onto the third bearing, 2 M3x8 from below through the two holes of head_bottom; the seat of the bearing behind carries the rest. Then head_bottom: first ahead, until its hook snaps into the window behind the bill, then up behind, 2 M3x8 from below, behind the neck."
+  },
+  {
+   "at_step_of_order_of_assembly": "18",
+   "title": "Body",
+   "what": "Bench: the wings onto trunk_back, 2 M2x4 countersunk each from inside; the button into trunk_back, the socket of the charger into wing_left. trunk_back from behind over the hip brackets and the neck, 2 M3x8 under the hatch. trunk_front from ahead and a little below, its shoulders under the front ends of the wings, 2 M3x8 through the open belly, before the gate."
+  },
+  {
+   "at_step_of_order_of_assembly": "20",
+   "title": "Belly",
+   "what": "trunk_belly from below over the tongue of trunk_front, its two upright corners behind the flanks of the breast; 2 M3x8 from below. These two screws open the way to the board."
+  },
+  {
+   "at_step_of_order_of_assembly": "20",
+   "title": "Hatch",
+   "what": "The pack through the hatch under the tail; hook trunk_hatch in below, 1 M3x8 above."
+  }
+ ],
+ "screws": [
+  {
+   "name": "back, left",
+   "pieces": [
+    "trunk_back"
+   ],
+   "at": [-60.5, 36.2, 7.7],
+   "out": [-1.0, 0.0, 0.0],
+   "screw": "M3x8",
+   "into": "insert in the keel"
+  },
+  {
+   "name": "seam of the body, left",
+   "pieces": [
+    "trunk_front",
+    "trunk_back"
+   ],
+   "at": [13.0, 54.0, 34.0],
+   "out": [0.6666, -0.0583, -0.7431],
+   "screw": "M3x8",
+   "into": "insert in trunk_back"
+  },
+  {
+   "name": "belly, left",
+   "pieces": [
+    "trunk_belly",
+    "trunk_front"
+   ],
+   "at": [42.5, 55.5, -27.9],
+   "out": [0.0, 0.0, -1.0],
+   "screw": "M3x8",
+   "into": "insert in the keel; the belly holds the lower edge of the front as well"
+  },
+  {
+   "name": "wing, left 1",
+   "pieces": [
+    "wing_left",
+    "trunk_back"
+   ],
+   "at": [-26.0, 60.74, 77.0],
+   "out": [0.026, -0.8286, -0.5593],
+   "screw": "M2x4 countersunk, self-tapping",
+   "into": "wing_left, on the bench"
+  },
+  {
+   "name": "wing, left 2",
+   "pieces": [
+    "wing_left",
+    "trunk_back"
+   ],
+   "at": [-78.0, 43.81, 87.0],
+   "out": [0.0613, -0.6915, -0.7198],
+   "screw": "M2x4 countersunk, self-tapping",
+   "into": "wing_left, on the bench"
+  },
+  {
+   "name": "head, left, x 46",
+   "pieces": [
+    "head_top"
+   ],
+   "at": [46.0, 27.4, 223.8],
+   "out": [0.0, 0.0, -1.0],
+   "screw": "M3x8",
+   "into": "insert in head_top, through head_roll_mount"
+  },
+  {
+   "name": "bill, left",
+   "pieces": [
+    "bill",
+    "head_top"
+   ],
+   "at": [93.71, 16.0, 189.0],
+   "out": [-1.0, 0.0, 0.0],
+   "screw": "M3x12",
+   "into": "insert in the bill, on the bench"
+  },
+  {
+   "name": "thigh outside, left, x -53",
+   "pieces": [
+    "thigh_outer_left"
+   ],
+   "at": [-53.49, 111.05, -11.78],
+   "out": [0.0, 1.0, 0.0],
+   "screw": "M3x8 countersunk",
+   "into": "insert of leg_spacer, below the cap"
+  },
+  {
+   "name": "thigh outside, left, x -41",
+   "pieces": [
+    "thigh_outer_left"
+   ],
+   "at": [-40.56, 111.05, -21.2],
+   "out": [0.0, 1.0, 0.0],
+   "screw": "M3x8 countersunk",
+   "into": "insert of leg_spacer, below the cap"
+  },
+  {
+   "name": "thigh inside, left, x -53",
+   "pieces": [
+    "thigh_inner_left"
+   ],
+   "at": [-53.49, 70.2, -11.78],
+   "out": [0.0, -1.0, 0.0],
+   "screw": "M3x10 countersunk",
+   "into": "insert of leg_spacer, before the leg goes to the hip"
+  },
+  {
+   "name": "thigh inside, left, x -41",
+   "pieces": [
+    "thigh_inner_left"
+   ],
+   "at": [-40.56, 70.2, -21.2],
+   "out": [0.0, -1.0, 0.0],
+   "screw": "M3x10 countersunk",
+   "into": "insert of leg_spacer, before the leg goes to the hip"
+  },
+  {
+   "name": "shank outer, left 1",
+   "pieces": [
+    "shank_outer_left"
+   ],
+   "at": [-55.58, 113.2, -107.25],
+   "out": [0.0, 1.0, 0.0],
+   "screw": "M2x8, self-tapping",
+   "into": "case of the ankle servo"
+  },
+  {
+   "name": "shank outer, left 2",
+   "pieces": [
+    "shank_outer_left"
+   ],
+   "at": [-40.41, 113.2, -93.46],
+   "out": [0.0, 1.0, 0.0],
+   "screw": "M2x8, self-tapping",
+   "into": "case of the ankle servo"
+  },
+  {
+   "name": "shank inner, left 1",
+   "pieces": [
+    "shank_inner_left"
+   ],
+   "at": [-58.1, 68.0, -104.48],
+   "out": [0.0, -1.0, 0.0],
+   "screw": "M2x8, self-tapping",
+   "into": "case of the ankle servo"
+  },
+  {
+   "name": "shank inner, left 2",
+   "pieces": [
+    "shank_inner_left"
+   ],
+   "at": [-42.93, 68.0, -90.68],
+   "out": [0.0, -1.0, 0.0],
+   "screw": "M2x8, self-tapping",
+   "into": "case of the ankle servo"
+  },
+  {
+   "name": "foot outside, left 1",
+   "pieces": [
+    "foot_left"
+   ],
+   "at": [-21.48, 109.1, -121.81],
+   "out": [0.0, 1.0, 0.0],
+   "screw": "M3x6 countersunk",
+   "into": "disc of the ankle servo, before the shank gets its shells"
+  },
+  {
+   "name": "foot outside, left 2",
+   "pieces": [
+    "foot_left"
+   ],
+   "at": [-28.48, 109.1, -114.81],
+   "out": [0.0, 1.0, 0.0],
+   "screw": "M3x6 countersunk",
+   "into": "disc of the ankle servo, before the shank gets its shells"
+  },
+  {
+   "name": "foot outside, left 3",
+   "pieces": [
+    "foot_left"
+   ],
+   "at": [-35.48, 109.1, -121.81],
+   "out": [0.0, 1.0, 0.0],
+   "screw": "M3x6 countersunk",
+   "into": "disc of the ankle servo, before the shank gets its shells"
+  },
+  {
+   "name": "foot outside, left 4",
+   "pieces": [
+    "foot_left"
+   ],
+   "at": [-28.48, 109.1, -128.81],
+   "out": [0.0, 1.0, 0.0],
+   "screw": "M3x6 countersunk",
+   "into": "disc of the ankle servo, before the shank gets its shells"
+  },
+  {
+   "name": "foot inside, left 1",
+   "pieces": [
+    "foot_left"
+   ],
+   "at": [-21.48, 72.1, -121.81],
+   "out": [0.0, -1.0, 0.0],
+   "screw": "M3x6 countersunk",
+   "into": "disc of the ankle servo, before the shank gets its shells"
+  },
+  {
+   "name": "foot inside, left 2",
+   "pieces": [
+    "foot_left"
+   ],
+   "at": [-28.48, 72.1, -114.81],
+   "out": [0.0, -1.0, 0.0],
+   "screw": "M3x6 countersunk",
+   "into": "disc of the ankle servo, before the shank gets its shells"
+  },
+  {
+   "name": "foot inside, left 3",
+   "pieces": [
+    "foot_left"
+   ],
+   "at": [-35.48, 72.1, -121.81],
+   "out": [0.0, -1.0, 0.0],
+   "screw": "M3x6 countersunk",
+   "into": "disc of the ankle servo, before the shank gets its shells"
+  },
+  {
+   "name": "foot inside, left 4",
+   "pieces": [
+    "foot_left"
+   ],
+   "at": [-28.48, 72.1, -128.81],
+   "out": [0.0, -1.0, 0.0],
+   "screw": "M3x6 countersunk",
+   "into": "disc of the ankle servo, before the shank gets its shells"
+  },
+  {
+   "name": "cap hip, left",
+   "pieces": [
+    "cap_hip_left",
+    "thigh_outer_left"
+   ],
+   "at": [-35.06, 115.55, -0.07],
+   "out": [0.0, 1.0, 0.0],
+   "screw": "2.2x6.5 countersunk, self-tapping",
+   "into": "thigh_outer_left, below the orange disc"
+  },
+  {
+   "name": "cap knee, outer, left",
+   "pieces": [
+    "cap_knee_outer_left",
+    "thigh_outer_left"
+   ],
+   "at": [-81.4, 115.55, -63.63],
+   "out": [0.0, 1.0, 0.0],
+   "screw": "2.2x6.5 countersunk, self-tapping",
+   "into": "thigh_outer_left, below the orange disc"
+  },
+  {
+   "name": "cap knee, inner, left",
+   "pieces": [
+    "cap_knee_inner_left",
+    "thigh_inner_left"
+   ],
+   "at": [-81.4, 65.75, -63.63],
+   "out": [0.0, -1.0, 0.0],
+   "screw": "2.2x6.5 countersunk, self-tapping",
+   "into": "thigh_inner_left, below the orange disc"
+  },
+  {
+   "name": "cap ankle, outer, left",
+   "pieces": [
+    "cap_ankle_outer_left",
+    "shank_outer_left"
+   ],
+   "at": [-28.48, 115.55, -121.81],
+   "out": [0.0, 1.0, 0.0],
+   "screw": "2.2x6.5 countersunk, self-tapping",
+   "into": "shank_outer_left, below the orange disc"
+  },
+  {
+   "name": "cap ankle, inner, left",
+   "pieces": [
+    "cap_ankle_inner_left",
+    "shank_inner_left"
+   ],
+   "at": [-28.48, 65.75, -121.81],
+   "out": [0.0, -1.0, 0.0],
+   "screw": "2.2x6.5 countersunk, self-tapping",
+   "into": "shank_inner_left, below the orange disc"
+  },
+  {
+   "name": "back, right",
+   "pieces": [
+    "trunk_back"
+   ],
+   "at": [-60.5, -36.2, 7.7],
+   "out": [-1.0, 0.0, 0.0],
+   "screw": "M3x8",
+   "into": "insert in the keel"
+  },
+  {
+   "name": "seam of the body, right",
+   "pieces": [
+    "trunk_front",
+    "trunk_back"
+   ],
+   "at": [13.0, -54.0, 34.0],
+   "out": [0.6666, 0.0583, -0.7431],
+   "screw": "M3x8",
+   "into": "insert in trunk_back"
+  },
+  {
+   "name": "belly, right",
+   "pieces": [
+    "trunk_belly",
+    "trunk_front"
+   ],
+   "at": [42.5, -55.5, -27.9],
+   "out": [0.0, 0.0, -1.0],
+   "screw": "M3x8",
+   "into": "insert in the keel; the belly holds the lower edge of the front as well"
+  },
+  {
+   "name": "wing, right 1",
+   "pieces": [
+    "wing_right",
+    "trunk_back"
+   ],
+   "at": [-26.0, -60.75, 77.0],
+   "out": [0.0235, 0.8289, -0.559],
+   "screw": "M2x4 countersunk, self-tapping",
+   "into": "wing_right, on the bench"
+  },
+  {
+   "name": "wing, right 2",
+   "pieces": [
+    "wing_right",
+    "trunk_back"
+   ],
+   "at": [-78.0, -43.81, 87.0],
+   "out": [0.0551, 0.6918, -0.72],
+   "screw": "M2x4 countersunk, self-tapping",
+   "into": "wing_right, on the bench"
+  },
+  {
+   "name": "head, right, x 46",
+   "pieces": [
+    "head_top"
+   ],
+   "at": [46.0, -27.4, 223.8],
+   "out": [0.0, 0.0, -1.0],
+   "screw": "M3x8",
+   "into": "insert in head_top, through head_roll_mount"
+  },
+  {
+   "name": "bill, right",
+   "pieces": [
+    "bill",
+    "head_top"
+   ],
+   "at": [93.71, -16.0, 189.0],
+   "out": [-1.0, 0.0, 0.0],
+   "screw": "M3x12",
+   "into": "insert in the bill, on the bench"
+  },
+  {
+   "name": "thigh outside, right, x -53",
+   "pieces": [
+    "thigh_outer_right"
+   ],
+   "at": [-53.49, -111.05, -11.78],
+   "out": [0.0, -1.0, 0.0],
+   "screw": "M3x8 countersunk",
+   "into": "insert of leg_spacer, below the cap"
+  },
+  {
+   "name": "thigh outside, right, x -41",
+   "pieces": [
+    "thigh_outer_right"
+   ],
+   "at": [-40.56, -111.05, -21.2],
+   "out": [0.0, -1.0, 0.0],
+   "screw": "M3x8 countersunk",
+   "into": "insert of leg_spacer, below the cap"
+  },
+  {
+   "name": "thigh inside, right, x -53",
+   "pieces": [
+    "thigh_inner_right"
+   ],
+   "at": [-53.49, -70.2, -11.78],
+   "out": [0.0, 1.0, 0.0],
+   "screw": "M3x10 countersunk",
+   "into": "insert of leg_spacer, before the leg goes to the hip"
+  },
+  {
+   "name": "thigh inside, right, x -41",
+   "pieces": [
+    "thigh_inner_right"
+   ],
+   "at": [-40.56, -70.2, -21.2],
+   "out": [0.0, 1.0, 0.0],
+   "screw": "M3x10 countersunk",
+   "into": "insert of leg_spacer, before the leg goes to the hip"
+  },
+  {
+   "name": "shank outer, right 1",
+   "pieces": [
+    "shank_outer_right"
+   ],
+   "at": [-58.1, -113.2, -104.48],
+   "out": [0.0, -1.0, 0.0],
+   "screw": "M2x8, self-tapping",
+   "into": "case of the ankle servo"
+  },
+  {
+   "name": "shank outer, right 2",
+   "pieces": [
+    "shank_outer_right"
+   ],
+   "at": [-42.93, -113.2, -90.68],
+   "out": [0.0, -1.0, 0.0],
+   "screw": "M2x8, self-tapping",
+   "into": "case of the ankle servo"
+  },
+  {
+   "name": "shank inner, right 1",
+   "pieces": [
+    "shank_inner_right"
+   ],
+   "at": [-55.58, -68.0, -107.25],
+   "out": [0.0, 1.0, 0.0],
+   "screw": "M2x8, self-tapping",
+   "into": "case of the ankle servo"
+  },
+  {
+   "name": "shank inner, right 2",
+   "pieces": [
+    "shank_inner_right"
+   ],
+   "at": [-40.41, -68.0, -93.46],
+   "out": [0.0, 1.0, 0.0],
+   "screw": "M2x8, self-tapping",
+   "into": "case of the ankle servo"
+  },
+  {
+   "name": "foot outside, right 1",
+   "pieces": [
+    "foot_right"
+   ],
+   "at": [-21.48, -109.1, -121.81],
+   "out": [0.0, -1.0, 0.0],
+   "screw": "M3x6 countersunk",
+   "into": "disc of the ankle servo, before the shank gets its shells"
+  },
+  {
+   "name": "foot outside, right 2",
+   "pieces": [
+    "foot_right"
+   ],
+   "at": [-28.48, -109.1, -114.81],
+   "out": [0.0, -1.0, 0.0],
+   "screw": "M3x6 countersunk",
+   "into": "disc of the ankle servo, before the shank gets its shells"
+  },
+  {
+   "name": "foot outside, right 3",
+   "pieces": [
+    "foot_right"
+   ],
+   "at": [-35.48, -109.1, -121.81],
+   "out": [0.0, -1.0, 0.0],
+   "screw": "M3x6 countersunk",
+   "into": "disc of the ankle servo, before the shank gets its shells"
+  },
+  {
+   "name": "foot outside, right 4",
+   "pieces": [
+    "foot_right"
+   ],
+   "at": [-28.48, -109.1, -128.81],
+   "out": [0.0, -1.0, 0.0],
+   "screw": "M3x6 countersunk",
+   "into": "disc of the ankle servo, before the shank gets its shells"
+  },
+  {
+   "name": "foot inside, right 1",
+   "pieces": [
+    "foot_right"
+   ],
+   "at": [-21.48, -72.1, -121.81],
+   "out": [0.0, 1.0, 0.0],
+   "screw": "M3x6 countersunk",
+   "into": "disc of the ankle servo, before the shank gets its shells"
+  },
+  {
+   "name": "foot inside, right 2",
+   "pieces": [
+    "foot_right"
+   ],
+   "at": [-28.48, -72.1, -114.81],
+   "out": [0.0, 1.0, 0.0],
+   "screw": "M3x6 countersunk",
+   "into": "disc of the ankle servo, before the shank gets its shells"
+  },
+  {
+   "name": "foot inside, right 3",
+   "pieces": [
+    "foot_right"
+   ],
+   "at": [-35.48, -72.1, -121.81],
+   "out": [0.0, 1.0, 0.0],
+   "screw": "M3x6 countersunk",
+   "into": "disc of the ankle servo, before the shank gets its shells"
+  },
+  {
+   "name": "foot inside, right 4",
+   "pieces": [
+    "foot_right"
+   ],
+   "at": [-28.48, -72.1, -128.81],
+   "out": [0.0, 1.0, 0.0],
+   "screw": "M3x6 countersunk",
+   "into": "disc of the ankle servo, before the shank gets its shells"
+  },
+  {
+   "name": "cap hip, right",
+   "pieces": [
+    "cap_hip_right",
+    "thigh_outer_right"
+   ],
+   "at": [-35.06, -115.55, -0.07],
+   "out": [0.0, -1.0, 0.0],
+   "screw": "2.2x6.5 countersunk, self-tapping",
+   "into": "thigh_outer_right, below the orange disc"
+  },
+  {
+   "name": "cap knee, outer, right",
+   "pieces": [
+    "cap_knee_outer_right",
+    "thigh_outer_right"
+   ],
+   "at": [-81.4, -115.55, -63.63],
+   "out": [0.0, -1.0, 0.0],
+   "screw": "2.2x6.5 countersunk, self-tapping",
+   "into": "thigh_outer_right, below the orange disc"
+  },
+  {
+   "name": "cap knee, inner, right",
+   "pieces": [
+    "cap_knee_inner_right",
+    "thigh_inner_right"
+   ],
+   "at": [-81.4, -65.75, -63.63],
+   "out": [0.0, 1.0, 0.0],
+   "screw": "2.2x6.5 countersunk, self-tapping",
+   "into": "thigh_inner_right, below the orange disc"
+  },
+  {
+   "name": "cap ankle, outer, right",
+   "pieces": [
+    "cap_ankle_outer_right",
+    "shank_outer_right"
+   ],
+   "at": [-28.48, -115.55, -121.81],
+   "out": [0.0, -1.0, 0.0],
+   "screw": "2.2x6.5 countersunk, self-tapping",
+   "into": "shank_outer_right, below the orange disc"
+  },
+  {
+   "name": "cap ankle, inner, right",
+   "pieces": [
+    "cap_ankle_inner_right",
+    "shank_inner_right"
+   ],
+   "at": [-28.48, -65.75, -121.81],
+   "out": [0.0, 1.0, 0.0],
+   "screw": "2.2x6.5 countersunk, self-tapping",
+   "into": "shank_inner_right, below the orange disc"
+  },
+  {
+   "name": "hatch",
+   "pieces": [
+    "trunk_hatch",
+    "trunk_back"
+   ],
+   "at": [-136.47, 0.0, 46.72],
+   "out": [-0.9061, 0.0, -0.423],
+   "screw": "M3x8",
+   "into": "insert in trunk_back"
+  },
+  {
+   "name": "seam of the head 1",
+   "pieces": [
+    "head_bottom",
+    "head_top"
+   ],
+   "at": [-36.0, 35.0, 194.63],
+   "out": [-0.0476, -0.0, -0.9989],
+   "screw": "M3x8",
+   "into": "insert in head_top; the head is turned aside for the driver"
+  },
+  {
+   "name": "seam of the head 2",
+   "pieces": [
+    "head_bottom",
+    "head_top"
+   ],
+   "at": [-36.0, -35.0, 194.63],
+   "out": [-0.0476, -0.0, -0.9989],
+   "screw": "M3x8",
+   "into": "insert in head_top; the head is turned aside for the driver"
+  },
+  {
+   "name": "neck, left, behind",
+   "pieces": [
+    "neck_back"
+   ],
+   "at": [-9.25, 19.15, 127.0],
+   "out": [0.0, 1.0, 0.0],
+   "screw": "M2x10, self-tapping",
+   "into": "case of the head pitch servo"
+  },
+  {
+   "name": "neck, left, ahead",
+   "pieces": [
+    "neck_front"
+   ],
+   "at": [11.25, 19.15, 127.0],
+   "out": [0.0, 1.0, 0.0],
+   "screw": "M2x10, self-tapping",
+   "into": "case of the head pitch servo"
+  },
+  {
+   "name": "neck, right, behind",
+   "pieces": [
+    "neck_back"
+   ],
+   "at": [-9.25, -17.75, 123.25],
+   "out": [0.0, -1.0, 0.0],
+   "screw": "M2x10, self-tapping",
+   "into": "case of the head pitch servo"
+  },
+  {
+   "name": "neck, right, ahead",
+   "pieces": [
+    "neck_front"
+   ],
+   "at": [11.25, -17.75, 123.25],
+   "out": [0.0, -1.0, 0.0],
+   "screw": "M2x10, self-tapping",
+   "into": "case of the head pitch servo"
+  }
+ ],
+ "snaps": [
+  {
+   "name": "hook of the head, behind the bill",
+   "pieces": [
+    "head_bottom",
+    "head_top"
+   ],
+   "at": [94.0, 0.0, 187.0],
+   "out": [1.0, 0.0, 0.0]
+  },
+  {
+   "name": "hook of the hatch, at its lower edge",
+   "pieces": [
+    "trunk_hatch",
+    "trunk_back"
+   ],
+   "at": [-91.05, 0.0, -22.12],
+   "out": [-0.906, 0.0, -0.423]
+  }
+ ],
+ "parting_lines": [
+  {
+   "line": "across the body at x 10, over the shoulders and down both flanks",
+   "between": [
+    "trunk_back",
+    "trunk_front",
+    "trunk_belly"
+   ],
+   "looks": "groove 1 mm wide, 1 mm deep"
+  },
+  {
+   "line": "round the lower breast, between breast and belly; at its ends it goes up behind the flanks, round the corner beside the hip",
+   "between": [
+    "trunk_front",
+    "trunk_belly"
+   ],
+   "looks": "groove 1 mm wide, 1 mm deep"
+  },
+  {
+   "line": "the shield under the tail",
+   "between": [
+    "trunk_back",
+    "trunk_hatch"
+   ],
+   "looks": "groove 1 mm wide, 1 mm deep"
+  },
+  {
+   "line": "all round the head, below the eyes",
+   "between": [
+    "head_top",
+    "head_bottom"
+   ],
+   "looks": "groove 1 mm wide, 1 mm deep"
+  },
+  {
+   "line": "down both sides of the neck at x 1",
+   "between": [
+    "neck_front",
+    "neck_back"
+   ],
+   "looks": "groove 1 mm wide, 1 mm deep"
+  },
+  {
+   "line": "round each thigh at |y| 76",
+   "between": [
+    "thigh_outer_*",
+    "thigh_inner_*"
+   ],
+   "looks": "groove 1 mm wide, 1 mm deep"
+  },
+  {
+   "line": "round each shank at |y| 76",
+   "between": [
+    "shank_outer_*",
+    "shank_inner_*"
+   ],
+   "looks": "groove 1 mm wide, 1 mm deep"
+  },
+  {
+   "line": "round each anthracite cap",
+   "between": [
+    "cap_*",
+    "thigh_* or shank_*"
+   ],
+   "looks": "gap of 0.4 mm"
+  },
+  {
+   "line": "round each orange disc",
+   "between": [
+    "disc_*",
+    "cap_*"
+   ],
+   "looks": "gap of 0.3 mm"
+  },
+  {
+   "line": "round each eye, outside and inside its ring",
+   "between": [
+    "head_top",
+    "eye_ring_*",
+    "eye_dome_*"
+   ],
+   "looks": "gap of 0.4 mm outside; inside a groove of 0.4 to 1.6 mm, as steep as the dome stands there"
+  },
+  {
+   "line": "round the light spot of each eye",
+   "between": [
+    "eye_glint_*",
+    "eye_dome_*"
+   ],
+   "looks": "gap of 0.2 mm"
+  },
+  {
+   "line": "the edge of each wing",
+   "between": [
+    "wing_*",
+    "trunk_back and trunk_front"
+   ],
+   "looks": "the wing lies 0.3 mm over the body"
+  },
+  {
+   "line": "round the root of the bill",
+   "between": [
+    "bill",
+    "head_top",
+    "head_bottom"
+   ],
+   "looks": "the bill stands on the head"
+  },
+  {
+   "line": "along the lower edge of each foot",
+   "between": [
+    "foot_*",
+    "sole_*"
+   ],
+   "looks": "the black sole shows as a line"
+  }
+ ],
+ "only_drawn": [
+  {
+   "what": "two soft grooves in each wing",
+   "on": "wing_*",
+   "why": "they have round edges and no depth to look into, so that nobody takes them for a seam"
+  },
+  {
+   "what": "the shallow ring in each hip cap",
+   "on": "cap_hip_*",
+   "why": "a step in the face, turned with it"
+  },
+  {
+   "what": "the four ribs of the neck",
+   "on": "neck_*",
+   "why": "a stiff tube, no bellows"
+  },
+  {
+   "what": "the folds of the webbed feet",
+   "on": "foot_*",
+   "why": "form"
+  }
+ ],
+ "small_holes": [
+  {
+   "what": "the single hole of 4.2 mm low on the right of the breast",
+   "at": [
+    null,
+    -42.5,
+    17.0
+   ],
+   "why": "no fault and no microphone: with a stick of 3 to 4 mm through it one holds LEVEL on the main board for a second, once, while the duck stands still; behind the wall a sleeve of 10 mm leads the stick"
+  },
+  {
+   "what": "19 holes of 3.2 mm in a hexagon in the middle of the breast",
+   "at": [
+    null,
+    0.0,
+    64.0
+   ],
+   "why": "sound of the loudspeaker"
+  },
+  {
+   "what": "five slots in the belly and five under the tail",
+   "why": "air: in below, out above; both out of sight"
+  },
+  {
+   "what": "two ovals at the shoulders",
+   "why": "a corner of trunk_top stands out of the body there; the wings hide them"
+  }
+ ],
+ "caps_turn_with": [
+  {
+   "cap": "cap_hip_*",
+   "turns_with": "thigh"
+  },
+  {
+   "cap": "cap_knee_outer_*, cap_knee_inner_*",
+   "turns_with": "thigh"
+  },
+  {
+   "cap": "cap_ankle_outer_*, cap_ankle_inner_*",
+   "turns_with": "shank"
+  }
+ ],
+ "open_points": [
+  "The openings behind the flanks are as wide as the walk needs: the legs may yaw from -13 to 15 degrees and roll 13 degrees to both sides of standing. At the ends of their way (yaw 30, roll 25) a hip bracket would meet the edge. The control has to keep to these angles while the skin is on. From behind and from below one still sees the dark bracket in the slot.",
+  "Behind the neck a dark sliver opens when the head nods far down. Seen from straight behind it is closed up to about 12 degrees in the middle and 8 degrees beside it; at 20 degrees it is 4 mm high in the middle and up to 7 mm beside it.",
+  "A corner of trunk_top stands 1.8 mm out of the body at each shoulder. There the wall has a clean oval on each side; the wing hides it.",
+  "The socket of the charger looks out of the left wing at x -2.6, y 70, z 71 and not out of the flank below it.",
+  "The lamps of the main board have no window in the skin.",
+  "Support is needed below the rims beside the tongues of trunk_back, head_top and head_bottom and inside the bowls of front, belly and bill. All of it can be reached by hand.",
+  "The hold of the orange discs of TPU in their caps (a bead of 0.35 mm), of the soles in their feet and of the snaps was drawn, not measured on a print.",
+  "Thighs and shanks are 51 mm wide, 5 to 6 mm more than in the picture that was picked: servo, brackets and 2 mm of wall leave no less.",
+  "The white light spot of each eye is pushed into its dome from behind and glued, with a flange inside, so that no child gets it off.",
+  "The right ankle servo sits 0.15 mm farther out than the left one; one form of the foot serves both.",
+  "Beside the brackets at the knee the wall of the shanks is 1.3 mm over less than 1 % of its surface, not 1.6.",
+  "Masses come from the volume and the surface of the pieces, not from a scale.",
+  "The two screw holes in the underside of the head leave it through a slope: a few square millimetres of their edge are sharp, about 45 degrees.",
+  "In the groove between front and back, beside the lug above each hip, the floor has a few teeth of up to half a millimetre."
+ ]
+}
