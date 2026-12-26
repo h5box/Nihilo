@@ -533,19 +533,16 @@ impl Facts<'_> {
     fn tolerance(&self, out: &mut Vec<Attack>) {
         let chips: Vec<_> = self.surface.knobs.iter().filter(|k| k.differs).collect();
         let set = |mut a: Attack, mut share: Box<dyn FnMut(PartClass) -> f64 + '_>| {
-            let at = |r: Range, s: f64| r.min + (r.max - r.min) * s;
             for x in &self.surface.spreads {
-                let value = at(x.value, share(self.d.def(x.part).class));
+                let value = x.value.at(share(self.d.def(x.part).class));
                 a = a.at(0.0, Move::Param { part: x.part, element: x.element.clone(), param: x.param.clone(), value });
             }
             for k in &chips {
-                a = a.at(
-                    0.0,
-                    Move::Set { part: k.part, stimulus: k.stimulus.clone(), value: at(k.range, share(PartClass::Mcu)), over: 0.0 },
-                );
+                a = a
+                    .at(0.0, Move::Set { part: k.part, stimulus: k.stimulus.clone(), value: k.range.at(share(PartClass::Mcu)), over: 0.0 });
             }
             for f in &self.surface.feeds {
-                a = a.volts(0.0, f, at(f.range(), share(PartClass::Harness)));
+                a = a.volts(0.0, f, f.range().at(share(PartClass::Harness)));
             }
             a
         };
@@ -572,10 +569,7 @@ impl Facts<'_> {
         let pieces: Vec<&Knob> = self.pieces().collect();
         for (word, share) in [("low", 0.0), ("high", 1.0)].into_iter().filter(|_| pieces.len() > 1) {
             let a = Attack { also: self.lookers.clone(), ..new(format!("every piece {word}")) };
-            let set = |k: &&Knob| {
-                let value = k.range.min + (k.range.max - k.range.min) * share;
-                (0.0, Move::Set { part: k.part, stimulus: k.stimulus.clone(), value, over: 0.0 })
-            };
+            let set = |k: &&Knob| (0.0, Move::Set { part: k.part, stimulus: k.stimulus.clone(), value: k.range.at(share), over: 0.0 });
             out.push(Attack { moves: pieces.iter().map(set).collect(), ..a });
         }
         for i in 1..=DEVICES {
