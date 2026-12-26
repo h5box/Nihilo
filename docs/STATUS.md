@@ -19,7 +19,8 @@ finished, and pass on what concerns yours.
    `nihilo explain servo/sts3215` shows that of the servo.
 5. **The time of firmware is counted, not measured.** On the ESP32-C3 80 of 93 short sequences take what the real chip takes, to 1 %. An RP2040, the
    first Arm chip that was asked, takes exactly the cycles of the simulation in 51 of 67; the other 16 use its ports, its slow bus, the memory of USB or its
-   divider, where one to three cycles for each access are counted wrong. For all other chips the cycles come from manuals, and nobody has compared them.
+   divider, where one to three cycles for each access are counted wrong. Its drivers take the simulated time to 1 % in 138 of 153 values; 16 readings of the
+   converter take twice as long as simulated, and SPI at 62.5 MHz 22 % longer. For all other chips the cycles come from manuals, and nobody has compared them.
 6. **The attacks are a list, not everything.** Not on it are mains, surge and burst, a charger that gives 9 to 20 V unasked, vibration, damp and a
    radio nearby. Two faults at the same moment are not played.
 7. **The test of finished boards finds a part of the mistakes** that an assembly line can make: 80 % on `sentinel`, 22 % on `examples/brain`, whose
@@ -64,9 +65,9 @@ from one family of language models. What it misreads everywhere alike, none of t
   of `examples/arm-driver`, for `sin()`, `exp()`, `hypot()` and the like were those of the system then; since that evening they are the program's own.
   `sim --live`, folders with blanks and Chinese letters in their names, and Ctrl+C in the middle of a run worked as well. None of these examples has an
   Arm chip: devices with an STM32 or an RP2350 have been simulated under Windows on machines of GitHub only.
-- **Four systems on machines of GitHub.** On 25 December, with commit 7035451df, the first hour with a new device, from `init` to `deploy`, and eight of the
+- **Four systems on machines of GitHub.** On 26 December, with commit a097bb619, the first hour with a new device, from `init` to `deploy`, and eight of the
   examples were played there, the six-axis arm and the boards with Arm chips among them. Windows, macOS on ARM, Linux on x86-64 and Linux on ARM made
-  the same 668 files, byte for byte: reports, drawings, firmware, and of five small devices all that a factory gets; of the four largest boards `fab`
+  the same 738 files, byte for byte: reports, drawings, firmware, and of five small devices all that a factory gets; of the four largest boards `fab`
   made a draft only. Nearly all tests run on Linux with x86-64 only, and macOS has run on no other machine than those. Another version of clang makes
   another firmware.
 
