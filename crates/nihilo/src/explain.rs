@@ -342,8 +342,14 @@ fn one(project: &Project, mut info: PackageInfo, name: &str) -> (String, serde_j
     (text, result)
 }
 
+/// What is done, and the command that does it, where nobody would guess the one from the other.
+const DONE_BY: [(&str, &str); 3] = [("attack", "redteam"), ("attacks", "redteam"), ("red-team", "redteam")];
+
 /// What `--help` says of a command.
 fn command(name: &str) -> Option<String> {
+    if let Some((_, by)) = DONE_BY.iter().find(|x| x.0 == name) {
+        return Some(format!("`nihilo {by}` does this\n\n{}", command(by)?));
+    }
     let all = <crate::Cli as clap::CommandFactory>::command();
     all.find_subcommand(name)?;
     let asked = <crate::Cli as clap::Parser>::try_parse_from(["nihilo", name, "--help"]).err()?;

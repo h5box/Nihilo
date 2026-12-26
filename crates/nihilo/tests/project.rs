@@ -1449,6 +1449,8 @@ fn every_command_is_explained_by_its_help() {
         assert!(text.starts_with(help.trim_end()), "{name}: {text}");
     }
     assert!(said(&["explain", "solids"]).contains("from `nihilo explain language`:"));
+    let attack = said(&["explain", "attack"]);
+    assert!(attack.starts_with("`nihilo redteam` does this") && attack.contains(said(&["redteam", "--help"]).trim_end()), "{attack}");
     assert!(said(&["explain", "motion"]).contains("use firmware/motion"));
     assert!(said(&["explain", "firmware"]).contains("\n  firmware/foc "));
 }
