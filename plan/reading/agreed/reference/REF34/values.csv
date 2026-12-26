@@ -7,7 +7,7 @@ all,adjust_range,-,-,-,-,-
 all,reference_current,-,-,-,-,-
 all,sink_current,-,-,10mA,-,6
 all,load_regulation,-,20ppm/mA,30ppm/mA,iout=0mA..10mA,6
-all,line_regulation,-,2ppm/V,15ppm/V,vin=?,6
+all,line_regulation,-,2ppm/V,15ppm/V,vin=vout+50mV..12V,6
 all,dropout,-,50mV,100mV,iout=0mA,7
 all,dropout,-,-,500mV,iout=10mA,7
 all,short_current,-,18mA,22mA,-,6
