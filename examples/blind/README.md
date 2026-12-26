@@ -55,10 +55,13 @@ The same `safety` lets `nihilo faults` break every part once, and that found one
 supply inside of the chip and the firmware has switched the device off, the heater's own voltage kept the thermostat's supply so low that it saw nothing and its switch stayed on: 51.6 °C. 100 kohm instead of 10 at the
 second pin cure it. The firmware got one line, `button_counts_start(&key)`: it switches its own supply on through the button, and the button's driver no longer counts one that is down when it starts.
 
-**There is no package for the factory.** `nihilo fab` of 25 December, with all these changes: all 13 scenarios pass, 6.39 USD each for 50, 260 attacks, and
-one of them does harm. It is younger than the verdict: the cell the wrong way round. That kills the charger, the controller and the switch
-`qon`. Two wires that a person solders are all that keeps it from happening, and the hand-over warns of it, but the board has nothing against it.
-The protection chips on it only cut off a cell that is the right way round. It takes a transistor in the way of the cell, and nobody has put it in.
+An attack that is younger than the verdict, the cell the wrong way round, killed the charger, the controller and the switch `qon`: a person solders its two wires, and the board had nothing
+against it. Since 26 December an AO3400A lies in the minus wire. Its gate hangs at the plus of the board, so a cell that is turned round keeps it off: the net of the battery goes to
+-0.03 V at most, and with the wires as they should be the device works again. The same transistor for the plus wire, an AO3401A, has twice the resistance, and the last quarter of the cell
+no longer gave full heat. `stimulus turned` in the package of the cell exchanges the wires. The attack by itself lays the turned cell against the ground of the board, past what sits in its minus wire.
+
+**There is no package for the factory yet.** With all these changes the 13 scenarios pass, the board is laid out without a missing connection in the same size, and one costs 6.46 USD at 50;
+the whole of the attacks and `nihilo fab` are still to be run.
 
 A lithium cell in a glove is not harmless, whatever a simulation says.
 

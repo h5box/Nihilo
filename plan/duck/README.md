@@ -10,6 +10,10 @@ about 2 kg. Three looks are being made now; the owner picks one. Nihilo gets no 
 in its pose at 0: the parts as closed bodies (STL), the room they sweep while the joints move, and a table in JSON: joints with place, axis and
 range, boxes of the parts, and every plug, button, lamp, card and loudspeaker with its place, direction and the opening that it wants.
 [bones.json](bones.json) and [bones/](bones/) were made by hand and show what was enough for a designer.
+They stand in the pose of walking, each joint at its `stands_deg` (hip pitch -36, knee 78, ankle -42), not at 0; the places of the joints are those of this pose too.
+
+The brackets of the public robot meet one another before two of its joints reach the end that its file gives: hip pitch beyond +14 degrees on the left, -14 on the right, head yaw beyond 110 either way.
+`examples/duck` stops there.
 
 **2. Take a skin in.** A `solid` whose form is a file, STL or STEP, and which then stands wherever a solid may stand: `body` of a link, `put` in an assembly, film,
 `solids`, `fab` (the file to print comes out as it went in). For instance
