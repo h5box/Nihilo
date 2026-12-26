@@ -1,5 +1,5 @@
 - `amps` is `-`: 8 A is the valley switch current limit; Recommended Operating Conditions (p4) promises no output current (Table 8-1 shows 3 A design example).
-- `operating` `VIN` is `0.5V..5.5V` (`VOUT` pre-biased > 0.7 V); max drops to `4.8V` when `VOUT` is pre-biased < 0.7 V (p4).
+- `operating` `VIN` records the first row (`0.5V..4.8V`, `VOUT` pre-biased < 0.7 V); max rises to `5.5V` when `VOUT` is pre-biased > 0.7 V (p4; Fig 8-13 p18 adds a pre-bias diode).
 - `feedback_voltage` records PWM mode (`585/600/615 mV`); PFM mode is `590/606 mV` (p5).
 - `frequency` records `1.0 MHz` at `VIN = 3.6 V`; it drops to `0.6 MHz` at `VIN = 1.0 V` (p5).
 - `shutdown_current` mixes `typ=0.25 uA` (25 C) and `most=3.5 uA` (`TJ` up to 85 C); max at 25 C is `0.6 uA` (p5).

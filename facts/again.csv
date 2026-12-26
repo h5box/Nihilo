@@ -56,3 +56,30 @@ linear-regulator/TPS7A20,values.csv,reverse,confirmed
 mosfet/BSS84L,values.csv,reverse_capacitance,corrected
 mosfet/DMG2305UX,source.csv,DMG2305UX-7,confirmed
 mosfet/DMG2305UX,source.csv,DMG2305UX-13,confirmed
+mosfet/SSM3J332R,values.csv,diode_voltage,confirmed
+mosfet/SSM3J332R,case.csv,land_pitch,confirmed
+mosfet/SSM3J332R,case.csv,land_centres,confirmed
+mosfet/SSM3J332R,case.csv,land_length,confirmed
+mosfet/SSM3J332R,case.csv,land_width,confirmed
+diode/SS1x-V,values.csv,SS16: forward_curve,corrected
+mosfet/2N7002,source.csv,revision,confirmed
+mosfet/2N7002,values.csv,on_ohms,confirmed
+mosfet/IRLML0060,source.csv,revision,corrected
+step-up/MT3608L,source.csv,MT3608L,confirmed
+step-up/MT3608L,values.csv,inductor,confirmed
+step-up/TPS61022,limits.csv,operating,corrected
+step-up/TPS61022,values.csv,inductor,confirmed
+step-up/TPS61022,values.csv,output_capacitor,confirmed
+step-up/TPS61022,case.csv,lead_length,confirmed
+step-up/TPS61022,case.csv,lead_width,confirmed
+step-up/TPS61070,source.csv,numbers,confirmed
+step-up/TPS61070,values.csv,inductor,confirmed
+step-up/TPS61099,source.csv,numbers,confirmed
+step-up/TPS61099,limits.csv,operating,confirmed
+step-up/TPS61099,values.csv,lockout_fall,confirmed
+step-up/TPS61099,values.csv,TPS610995DRVR: output_voltage,confirmed
+step-up/TPS61099,values.csv,TPS610995DRVR: feedback_voltage,confirmed
+step-up/TPS61099,values.csv,TPS610995DRVR: output_range,confirmed
+step-up/TPS61230A,limits.csv,operating,confirmed
+step-up/TPS61230A,case.csv,lead_length,confirmed
+step-up/TPS61230A,case.csv,lead_width,confirmed
