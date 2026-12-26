@@ -848,34 +848,38 @@ static void rom_jumps(nh_part *p, chip *c, bool back) {
     A(0) = !back ? 0 : A(1) ? A(1) : 1;
 }
 
-/* The core arrives where nothing stands. False if that is no function which is modelled. */
-/* rom_i2c_readReg() and the three beside it (block, host, register, ...): what the true ROM does with ANA_CONFIG and
- * ANA_CONFIG2 and which bits open which block, from 0x61 on, was read off its program. Reading opens the block. To
- * write does not; the ROM leaves that to the program. */
+static void rom_changes(nh_part *p, chip *c, uint32_t at, uint32_t clear, uint32_t set) {
+    bus_write(p, c, at, (bus_read(p, c, at, 4) & ~clear) | set, 4);
+}
+
+/* esp_rom_regi2c_read(), .._read_mask(), .._write() and .._write_mask(), as esp_rom_regi2c.h of ESP-IDF declares them:
+ * block, host, register, for a mask its highest and lowest bit, value. In what order they use the bus is as in
+ * ESP-IDF's own functions of that name for a sister chip, esp_rom_regi2c_esp32s2.c. What differs here was seen from
+ * outside, in a trace of the registers that Espressif's emulator writes when they are called: another value for the
+ * field of ANA_CONFIG2, and that a plain write opens no block, which is left to the program. */
 static uint32_t rom_analog(nh_part *p, chip *c, uint32_t at, uint64_t *cycles) {
-    enum { BUS = 0x6000e000, OPENS = 0x6000e044, OPENS2 = 0x6000e048, FIRST = 0x61, TRIP = 80 /* an estimate */ };
-    static const uint32_t bits[] = {BIT(22), BIT(11), BIT(9),  BIT(8),  BIT(16), BIT(17), BIT(10),
-                                    BIT(15), BIT(18), BIT(13), BIT(12), 0,       BIT(14)};
+    enum { BUS = 0x6000e000, OPENS = 0x6000e044, OPENS2 = 0x6000e048, TRIP = 80 /* an estimate */ };
+    enum { FIELD = 0x1fff << 4, FIELD_IS = 0x1ff4 << 4 };
     bool writes = at >= 0x4000195c, masked = at == 0x40001958 || at == 0x40001960;
-    uint32_t block = A(0) & 0xff, n = block - FIRST, which = A(2) & 0xff;
-    uint32_t bus = BUS + (block >= 0x62 && block <= 0x64 ? 4 : 0), high = masked ? A(3) : 7, low = masked ? A(4) : 0;
+    uint32_t block = A(0) & 0xff, which = A(2) & 0xff, high = masked ? A(3) : 7, low = masked ? A(4) : 0;
     uint32_t field = ((1u << ((high - low + 1) & 31)) - 1) << (low & 31), value = A(masked ? 5 : 3), old = 0;
     if (!writes || masked) {
-        bus_write(p, c, OPENS2, (bus_read(p, c, OPENS2, 4) & 0xfffe000f) | 0x1ff40, 4);
-        bus_write(p, c, OPENS, ~(n < sizeof bits / sizeof bits[0] ? bits[n] : 0), 4);
-        bus_write(p, c, bus, ANA_GO | which << 8 | block, 4);
-        old = bus_read(p, c, bus, 4) >> 16 & 0xff;
+        rom_changes(p, c, OPENS2, FIELD, FIELD_IS);
+        bus_write(p, c, OPENS, ~analog_opens(block), 4);
+        bus_write(p, c, BUS, ANA_GO | which << 8 | block, 4);
+        old = bus_read(p, c, BUS, 4) >> 16 & 0xff;
         *cycles += TRIP;
     }
     if (!writes)
         return (old & field) >> (low & 31);
-    value = masked ? (old & ~field) | value << (low & 31) : value;
-    bus_write(p, c, OPENS2, (bus_read(p, c, OPENS2, 4) & 0xfffe000f) | 0x1ff40, 4);
-    bus_write(p, c, bus, ANA_GO | ANA_WRITE | (value & 0xff) << 16 | which << 8 | block, 4);
+    value = masked ? (old & ~field) | (value << (low & 31) & field) : value;
+    rom_changes(p, c, OPENS2, FIELD, FIELD_IS);
+    bus_write(p, c, BUS, ANA_GO | ANA_WRITE | (value & 0xff) << 16 | which << 8 | block, 4);
     *cycles += TRIP;
     return A(0);
 }
 
+/* The core arrives where nothing stands. False if that is no function which is modelled. */
 static bool rom_called(nh_part *p, chip *c, uint32_t at) {
     uint64_t cycles = 0;
     if (at < ROM_FIRST || at >= ROM_RADIO_END)

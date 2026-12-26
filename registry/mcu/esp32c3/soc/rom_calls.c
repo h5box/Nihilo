@@ -5,10 +5,6 @@
 
 /* ---------------------------------------------------------------- setting */
 
-static void rom_changes(nh_part *p, chip *c, uint32_t at, uint32_t clear, uint32_t set) {
-    bus_write(p, c, at, (bus_read(p, c, at, 4) & ~clear) | set, 4);
-}
-
 static bool rom_sets(nh_part *p, chip *c, uint32_t at, uint64_t *cycles) {
     enum { GPIO = 0x60004000, MUX = 0x60009000, MATRIX = 0x600c2000 };
     enum { ENABLE = MATRIX + 4 * MATRIX_ENABLE, KIND = MATRIX + 4 * MATRIX_TYPE };

@@ -3,7 +3,7 @@
  *
  * What the manual leaves out was taken from Espressif's own software: the places in the eFuses, the
  * coefficients and the registers of the converter from ESP-IDF, the format of the internal bus
- * from what the program in the ROM writes in Espressif's emulator. */
+ * from its esp_rom_regi2c_esp32s2.c and from what the ROM writes in Espressif's emulator. */
 
 /* ------------------------------------------------- the internal bus (not in the TRM) */
 
@@ -43,6 +43,16 @@ static bool pll_good(const uint8_t *r) {
     return r[4] == 0x6b && r[2] == 0x50 && r[3] == 8 && !(r[5] & 0x77) && r[6] == 0x63 && (r[9] & 3) == 2;
 }
 
+/* The bit of ANA_CONFIG that has to be 0 for a block. Those of the converter and of the PLL are in ESP-IDF's
+ * regi2c_defs.h; its rom_get_i2c_read_mask(), called in Espressif's emulator, gives the same and the other two. */
+static uint32_t analog_opens(uint32_t block) {
+    return block == ANA_SAR          ? ANA_SAR_OFF
+           : block == ANA_PLL        ? BIT(17)
+           : block == ANA_REGULATORS ? BIT(14)
+           : block == ANA_ULP        ? BIT(22)
+                                     : 0;
+}
+
 static void analog_wrote(nh_part *p, chip *c, uint32_t at, uint32_t value) {
     if (at != ANA_BUS)
         return;
@@ -56,12 +66,8 @@ static void analog_wrote(nh_part *p, chip *c, uint32_t at, uint32_t value) {
         refuse(p, "an analog register outside of the ADC, the PLL, the regulators and the reference");
         return;
     }
-    /* Which bit opens which block was read off the program in the ROM. The reference does nothing here, and esp-hal
-     * sets it without opening it. */
-    uint32_t shut = c->analog[ANA_CONFIG] & (block == ANA_SAR          ? ANA_SAR_OFF
-                                             : block == ANA_PLL        ? BIT(17)
-                                             : block == ANA_REGULATORS ? BIT(14)
-                                                                       : 0);
+    /* The reference does nothing here, and esp-hal sets it without opening it. */
+    uint32_t shut = block == ANA_ULP ? 0 : c->analog[ANA_CONFIG] & analog_opens(block);
     if (shut || (block == ANA_SAR && c->analog[ANA_CONFIG2] & ANA_SAR_OFF))
         nh_fault(p, "the analog registers of block 0x%02x are used while they are off (ANA_CONFIG)", (unsigned)block);
     if (value & ANA_WRITE)
