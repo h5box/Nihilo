@@ -1,0 +1,7 @@
+- Maker is Jiangsu Changjing Electronics Technology Co., Ltd (JSCJ), Rev. 2.0, no document number or date printed.
+- Junction/storage temperature is -50 to +150 C (not -55 C); no separate ambient operating range is printed, so source.csv ambient is -.
+- Forward transconductance unit on p2 is printed as "ms" (misprint for mS), entered as mS.
+- Ciss, Coss, Crss, td(on), and td(off) carry the footnote "*These parameters have no way to verify."
+- Equivalent circuit on p1 shows only the MOSFET and body diode (no gate protection diode), but datasheet does not state in text whether one is absent, so gate_diode is -.
+- Suggested pad layout (p4) notes general tolerance ±0.05 mm and "for reference purposes only", so values are entered as typical; 1.9 mm is between outer pads (2x pitch), so land_pitch is -.
+- Tape and reel packing on p5 is 3000 pcs per 7-inch reel.

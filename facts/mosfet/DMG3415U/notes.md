@@ -1,0 +1,8 @@
+- Datasheet served by LCSC (C96616), watermarked NOT RECOMMENDED FOR NEW DESIGN (use DMP2045U).
+- P-channel device: all voltages and currents entered without minus signs per forms.md rule 1.9.
+- DMG3415UQ-7 is the automotive AEC-Q101 / PPAP variant (electrically and thermally identical per Note 4).
+- Thermal table (p2) gives RθJA = 139 C/W and RθJC = 32 C/W (FR-4, minimum recommended pad layout); Fig. 12 (p5) contradicts with RθJA = 171 C/W.
+- Gate protection diode is explicitly drawn and labeled on p1 (ESD protected up to 3 kV).
+- SOT23 package outline (p6) prints pitch D = 0.89 / 0.915 / 1.03 mm (G = 1.78 / 1.83 / 2.05 mm), rather than nominal 0.95 mm.
+- On the suggested pad layout (p6), X1 = 1.35 mm runs from the centerline to the outer pad edge, so land_pitch is left -.
+- Body diode forward voltage appears only as Fig. 8 curve (p4), not in the electrical table.

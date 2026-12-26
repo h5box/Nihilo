@@ -1,0 +1,8 @@
+- BVSS123LT1G is the automotive AEC-Q101 / PPAP variant of BSS123LT1G; BSS123LT7G is 3500/reel.
+- Gate-source non-repetitive rating (tp <= 50 us) is ±40 Vpk; continuous VGS is ±20 Vdc.
+- PD (225 mW) is on FR-5 1.0 x 0.75 x 0.062 in board at TA = 25 C (derate 1.8 mW/C).
+- Forward transconductance (p2) is printed in "mmhos", entered as mS. Diode voltage test current is labeled "ID = 0.34 Adc" in the table.
+- Switching times table prints "VCC = 30 Vdc, IC = 0.28 Adc" (likely legacy BJT template wording).
+- HBM Class 0A, MM Class M1B; Note 4 reads "ESD between the gate and source serves only, no gate overvoltage rating is implied", and no gate diode is drawn, so gate_diode is -.
+- Package drawing CASE 318 Issue AV (date 01 DEC 2026) gives e = 1.90 mm NOM between leads 1 and 2, and 0.95 PITCH on the recommended footprint.
+- Gate charge curve appears in Figure 5 (p3), not tabulated, so gate_charge fields are -.

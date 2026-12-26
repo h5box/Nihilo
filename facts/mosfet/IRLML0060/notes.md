@@ -1,0 +1,7 @@
+- Genuine International Rectifier datasheet (PD - 97439A, 03/09/12; IR acquired by Infineon), served by LCSC C67274; order table spells IRLML0060TRPbF.
+- Steady-state RθJA on 1 in^2 Cu board (Note 3) is 100 C/W, chosen over transient t<10s rating of 99 C/W (Note 4).
+- Absolute max VGS is ±16 V (p1), yet IGSS leakage on p2 is specified at VGS = ±20 V (contradiction in datasheet).
+- VGS(th) is tested at ID = 25 uA (not 250 uA).
+- Temperature coefficient ΔV(BR)DSS/ΔTJ prints unit "V/°C" (likely misprint for mV/°C).
+- No gate protection diode is drawn or named, so gate_diode is -.
+- Micro3 (SOT-23) package outline conforms to JEDEC TO-236 AB (p8).

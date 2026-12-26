@@ -1,0 +1,7 @@
+- P-channel device: all voltages and currents entered without minus signs per forms.md rule 1.9.
+- Note 1a (0.02 in^2 pad, 2 oz copper) gives RθJA = 250 C/W and PD = 0.5 W; Note 1b prints "001 in^2" (misprint for 0.01 in^2, 270 C/W, 0.46 W).
+- RθJC (75 C/W) defines the case thermal reference as the solder mounting surface of the drain pins (p2 Note 1).
+- Diode maximum continuous forward current IS (-0.42 A) appears in the MAX column of the table on p2.
+- Package outline CASE 527AG Issue A (p5) uses decimal commas in its table, converted to decimal points per rule 1.1.
+- Figure 9 (p4) labels the DC curve "DS" (misprint for "DC").
+- No gate protection diode is drawn or mentioned in the datasheet, so gate_diode is -.
