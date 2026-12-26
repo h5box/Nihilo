@@ -137,6 +137,7 @@ fn memories(isa: &str, flash: (u32, u32), ram: (u32, u32)) -> McuInfo {
         data_ram: None,
         windows: Vec::new(),
         rewritable: 0,
+        mapped: 0,
         cache: None,
         data_cache: None,
         cycles: None,

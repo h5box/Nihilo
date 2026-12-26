@@ -14,9 +14,8 @@ enum { WAKE_GPIO = 4, WAKE_TIMER = 8 }; /* TRM table 9.4-2 */
 static double sleep_amps(nh_part *p, const chip *c) {
     double amps = LIGHT_SLEEP_AMPS;
     for (int pad = 0; pad < PADS; pad++)
-        if (BONDED & BIT(pad) && (c->mux[MUX_PAD + pad] & (FUN_IE | FUN_WPU | FUN_WPD)) == FUN_IE &&
-            c->drive[pad] == NH_Z && !(c->port.attached && (pad == DM_PAD || pad == DP_PAD)) &&
-            !nh_wired(p, pin_of_pad[pad]))
+        if (BONDED & BIT(pad) && (pad_mux(c, pad) & (FUN_IE | FUN_WPU | FUN_WPD)) == FUN_IE && c->drive[pad] == NH_Z &&
+            !(c->port.attached && (pad == DM_PAD || pad == DP_PAD)) && !nh_wired(p, pin_of_pad[pad]))
             amps += FREE_INPUT_AMPS;
     return amps;
 }
@@ -114,7 +113,7 @@ static void sleep_begin(nh_part *p, chip *c) {
         if (!own_clock(i))
             wait_for(c, i, NEVER);
     }
-    uarts_wire(p, c);
+    pads_changed(p, c);
     supply_current(p, c);
     if (chosen & wakers(c))
         sleep_look(c);
@@ -145,9 +144,8 @@ static void sleep_ends(nh_part *p, chip *c) {
     c->sleep = AWAKE;
     c->counted_at = c->now;
     c->rtc[RTC_INT_RAW] |= RTC_INT_WAKEUP;
-    c->gpio_was = c->seen; /* nobody saw the edges */
-    seen_changed(p, c);
-    uarts_wire(p, c);
+    c->gpio_was = pads_seen(c); /* nobody saw the edges */
+    pads_changed(p, c);
     rtc_irqs(c);
     supply_current(p, c);
     core_check(c);

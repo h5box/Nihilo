@@ -215,6 +215,20 @@ void nh_core_data_cache(nh_part *p, void *cache, size_t size, uint32_t fill, uin
     c->data_wait = wait;
 }
 
+void nh_core_maps(nh_part *p, const uint16_t *pages, uint32_t count) {
+    nh_cpu *c = ready_chip(p, "nh_core_maps").cpu;
+    const nh_firmware *f = nh_firmware_of(p);
+    size_t at = (size_t)((const uint8_t *)pages - (const uint8_t *)c), room = nh_parts[p->index].model->state_size;
+    if (at > room || count * sizeof *pages > room - at || (f && (!f->mapped || f->flash_size / f->mapped != count))) {
+        nh_die("`%s`: nh_core_maps() with %u pages; its package has others", nh_parts[p->index].path, count);
+    }
+    c->pages = (uint32_t)at;
+    c->moved = 0;
+    for (uint32_t i = 0; f && i < count; i++) {
+        c->moved |= f->expected[i] != NH_NO_PAGE && f->expected[i] != pages[i];
+    }
+}
+
 /* From the start of the flash; the model is wrong if not all of it is there. */
 static uint32_t in_flash(const nh_part *p, uint32_t address, uint32_t bytes, const char *service) {
     const nh_firmware *f = nh_firmware_of(p);
@@ -272,6 +286,9 @@ void nh_core_resume(nh_part *p, nh_time delay) {
     }
     if (f && f->data_cache && !c->data_cache) {
         nh_die("`%s`: nh_core_resume() before nh_core_data_cache()", nh_parts[p->index].path);
+    }
+    if (f && f->mapped && !c->pages) {
+        nh_die("`%s`: nh_core_resume() before nh_core_maps()", nh_parts[p->index].path);
     }
     if (!c->period_fs) {
         nh_die("`%s`: nh_core_resume() before nh_core_clock()", nh_parts[p->index].path);

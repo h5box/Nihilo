@@ -1711,6 +1711,7 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
         data_ram: None,
         windows: Vec::new(),
         rewritable: 0,
+        mapped: 0,
         cache: None,
         data_cache: None,
         cycles: None,
@@ -1728,6 +1729,7 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
         "data-ram",
         "window",
         "rewritable",
+        "mapped",
         "cache",
         "data-cache",
         "cycles",
@@ -1777,6 +1779,7 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
                 m.windows.push(MemoryWindow { base, bytes, of: a.count("the address of the bytes it shows")? });
             }
             "rewritable" => m.rewritable = a.positive(Unit::Byte)? as u32,
+            "mapped" => m.mapped = a.positive(Unit::Byte)? as u32,
             "cache" | "data-cache" => {
                 let bytes = a.positive(Unit::Byte)? as u32;
                 a.eat("line");

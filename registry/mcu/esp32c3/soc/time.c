@@ -347,7 +347,10 @@ enum {
     RTC_DIG_PAD_HOLD = 0xd4 / 4,
     RTC_REJECT_CAUSE = 0xf0 / 4,
     RTC_WAKEUP_CAUSE = 0xf8 / 4,
+    RTC_BROWN_OUT = 0xd8 / 4,
+    RTC_FIB_SEL = 0x10c / 4,
     RTC_GPIO_WAKEUP = 0x110 / 4,
+    RTC_SENSOR_CTRL = 0x11c / 4,
 };
 #define RTC_WDT_FLASHBOOT BIT(12)
 #define SWD_KEY 0x8f1d312au
@@ -623,7 +626,7 @@ static void timg_wrote(nh_part *p, chip *c, int n, uint32_t at, uint32_t old, ui
         general_clocks(c, n);
     } else if (at == TG_WDTCONFIG0) {
         r[at] = value & ~TG_WDT_UPDATE;
-        if (!(old & WDT_EN) && value & WDT_EN)
+        if (!(old & (WDT_EN | TG_WDT_FLASHBOOT)) || (value & ~old & WDT_EN))
             watchdog_feed(c, &c->mwdt[n]);
     } else if (at == TG_WDTCONFIG1) {
         r[at] = value & ~1u;
@@ -655,7 +658,7 @@ static void timg_reset(chip *c, int n) {
 #define SW_SYS_RST BIT(31)
 #define SW_CPU_RST BIT(5)
 /* The low bits are about a reset of the whole chip, which bit 8 would allow, and about sleep. */
-#define WDTCONFIG0_CAN (0x2ff | RTC_WDT_FLASHBOOT | 63 << 13 | 0xfff << 19 | 0x80000000)
+#define WDTCONFIG0_CAN (0x2ff | RTC_WDT_FLASHBOOT | BIT(11) | 63 << 13 | 0xfff << 19 | 0x80000000)
 /* What the manual does not name of them is as in ESP-IDF, rtc_cntl_reg.h. */
 static const reg rtc_regs[] = {
     {RTC_OPTIONS0, 1, PLAIN, 0x1c00a000, SW_SYS_RST | SW_CPU_RST | BIT(13) | 0x540, "RTC_CNTL_OPTIONS0_REG"},
@@ -671,12 +674,17 @@ static const reg rtc_regs[] = {
     {RTC_TIMER4, 1, PLAIN, 0x10200a08, ~0u, "RTC_CNTL_TIMER4_REG"},
     {RTC_TIMER6, 1, PLAIN, 0x0a080000, 0xffff0000, "RTC_CNTL_TIMER6_REG"},
     {RTC_TIMER5, 1, PLAIN, 0x8000, 0xff00, "RTC_CNTL_TIMER5_REG"},
-    {RTC_ANA_CONF, 1, PLAIN, 0xc40000, BIT(22) | BIT(18), "RTC_CNTL_ANA_CONF_REG"}, /* 22: the bus to the ADC */
+    {RTC_ANA_CONF, 1, PLAIN, 0xc40000, BIT(22) | BIT(20) | BIT(18),
+     "RTC_CNTL_ANA_CONF_REG"}, /* 22: the bus to the ADC */
+    /* A supply that is too low and a clock that stumbles: ESP-IDF chooses who resets the chip then, at 2.51 V.
+     * Below 2.7 V this one is off already, and its clock never stumbles. */
+    {RTC_BROWN_OUT, 1, PLAIN, 0x43ff0010, 0x7ffffff0, "RTC_CNTL_BROWN_OUT_REG"},
+    {RTC_FIB_SEL, 1, PLAIN, 7, 7, "RTC_CNTL_FIB_SEL_REG"},
     {RTC_WAKEUP_STATE, 1, PLAIN, 12u << 15, 12u << 15, "RTC_CNTL_WAKEUP_STATE_REG"},
     {RTC_REJECT_CONF, 1, PLAIN, 0, BIT(30) | 12u << 12, "RTC_CNTL_SLP_REJECT_CONF_REG"},
-    /* Bits 3, 10, 12 to 14 and 29 are about the fast oscillator inside and about the clock of the RTC: nothing that is
-     * modelled runs from these. */
-    {RTC_CLK_CONF, 1, PLAIN, 0x11583218, BIT(28) | BIT(26) | BIT(16) | BIT(29) | 7 << 12 | BIT(10) | BIT(3),
+    /* Bits 3 to 10, 12 to 14, 17 to 24 and 29 are about the fast oscillator inside and about the clock of the RTC:
+     * nothing that is modelled runs from these. */
+    {RTC_CLK_CONF, 1, PLAIN, 0x11583218, BIT(29) | BIT(28) | BIT(26) | 0x1ff << 16 | 7 << 12 | BIT(10) | 0x1f << 3,
      "RTC_CNTL_CLK_CONF_REG"},
     {RTC_SLOW_CLK_CONF, 1, PLAIN, BIT(22), BIT(22), "RTC_CNTL_SLOW_CLK_CONF_REG"}, /* a divider stays 0 */
     {RTC_SDIO_CONF, 1, PLAIN, 0x0ab0be0a, BIT(22) | BIT(21), "RTC_CNTL_SDIO_CONF_REG"},
@@ -689,11 +697,13 @@ static const reg rtc_regs[] = {
     {RTC_DIG_PWC, 1, PLAIN, 0x555010, 0xf8000000 | 0x555010 | BIT(17) | BIT(11), "RTC_CNTL_DIG_PWC_REG"},
     {RTC_DIG_ISO, 1, PLAIN, 0xaa805080, 0xaa805080 | BIT(28) | BIT(22), "RTC_CNTL_DIG_ISO_REG"},
     {RTC_DIG_PAD_HOLD, 1, PLAIN, 0, 0, "RTC_CNTL_DIG_PAD_HOLD_REG"},
+    {RTC_SENSOR_CTRL, 1, PLAIN, 0, 3u << 30, "RTC_CNTL_SENSOR_CTRL_REG"}, /* the supply of the ADC */
     {RTC_GPIO_WAKEUP, 1, PLAIN, 0, 0, "RTC_CNTL_GPIO_WAKEUP_REG"},
     {RTC_REJECT_CAUSE, 1, PLAIN, 0, 0, "RTC_CNTL_SLP_REJECT_CAUSE_REG"},
     {RTC_WAKEUP_CAUSE, 1, PLAIN, 0, 0, "RTC_CNTL_SLP_WAKEUP_CAUSE_REG"},
     {RTC_RESET_STATE, 1, SHOWN, 0, 0, "RTC_CNTL_RESET_STATE_REG"},
-    {RTC_INT_ENA, 1, PLAIN, 0, RTC_INT_WDT, "RTC_CNTL_INT_ENA_RTC_REG"},
+    /* 9: that the supply is low, which never comes, see RTC_BROWN_OUT */
+    {RTC_INT_ENA, 1, PLAIN, 0, RTC_INT_WDT | BIT(9), "RTC_CNTL_INT_ENA_RTC_REG"},
     {RTC_INT_RAW, 1, PLAIN, 0, 0, "RTC_CNTL_INT_RAW_RTC_REG"},
     {RTC_INT_ST, 1, SHOWN, 0, 0, "RTC_CNTL_INT_ST_RTC_REG"},
     {RTC_INT_CLR, 1, ACTS, 0, ~0u, "RTC_CNTL_INT_CLR_RTC_REG"},
@@ -760,7 +770,7 @@ static void rtc_wrote(nh_part *p, chip *c, uint32_t at, uint32_t old, uint32_t v
         else if (value & SW_CPU_RST)
             ask_reset(c, RESET_SOFTWARE_CPU);
     } else if (at == RTC_WDTCONFIG0) {
-        if (!(old & WDT_EN) && value & WDT_EN)
+        if (!(old & (WDT_EN | RTC_WDT_FLASHBOOT)) || (value & ~old & WDT_EN)) /* it begins to run */
             watchdog_feed(c, &c->rwdt);
     } else if (at == RTC_WDTFEED) {
         watchdog_feed(c, &c->rwdt);

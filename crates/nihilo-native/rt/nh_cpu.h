@@ -121,6 +121,9 @@ typedef struct nh_cpu {
     uint32_t data_cache, data_fill, data_wait; /* the same of nh_core_data_cache(), and its `wait` */
     int64_t bare; /* what translated code takes for a read of the flash that goes through no cache */
 
+    uint32_t pages; /* where in the state, see nh_core_maps(); 0 for nowhere */
+    uint32_t moved; /* whether they show other parts of the image than the translated code expects */
+
     /* See nh_flash_store() and nh_flash_waits(). */
     int64_t own;         /* from here to the pages of the flash that the program has changed; 0 if there are none */
     nh_time flash_until; /* the core has not waited for the flash yet, which is busy until then; else 0 */
@@ -221,6 +224,8 @@ typedef struct nh_firmware {
     size_t data_cache;            /* the size of the second NH_CACHE, 0 if the chip has none */
     uint8_t *(*ram)(void *state); /* <soc>_ram() */
     uint32_t stack_top;           /* where the stack begins; the RAM above is not the program's */
+    uint32_t mapped;              /* bytes of a page that the program can move, 0 if there are none */
+    const uint16_t *expected;     /* the pages as the translated code needs them, NH_NO_PAGE where it needs none */
 } nh_firmware;
 #define NH_PAGE_BYTES 1024
 extern const nh_firmware nh_image;
@@ -278,6 +283,14 @@ void nh_core_data_cache(nh_part *p, void *cache, size_t size, uint32_t fill, uin
 /* The chip resets itself or is reset by a pin or a watchdog: to be called whenever that happens, as a
  * program that hung runs again after it. */
 void nh_core_reset(nh_part *p);
+
+/* For a chip whose package says `mapped`: the addresses of the flash and of its windows show it in pages of that size,
+ * and `pages`, `count` of them within the state, say which page of the flash is seen in each. NH_NO_PAGE, or any that
+ * the flash does not have, shows none: such an access goes to _read and _write. The model says so in power() before
+ * nh_core_resume(), and again whenever one of them has changed. A program that was built for its own places is
+ * translated for them. While something else stands there it is interpreted. */
+#define NH_NO_PAGE UINT16_MAX
+void nh_core_maps(nh_part *p, const uint16_t *pages, uint32_t count);
 
 /* Ends sleep. The core goes on at cpu->pc, `delay` after now or after the point
  * it has already reached, whichever is later: start-up, wake-up and interrupt

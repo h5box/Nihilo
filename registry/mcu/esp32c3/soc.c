@@ -26,6 +26,9 @@ enum {
     U_RMT,
     U_SPI1,
     U_SPI0,
+    U_CACHE,
+    U_WATCH,
+    U_SENSITIVE,
     U_ADC,
     U_ANALOG,
     U_EFUSE,
@@ -35,6 +38,7 @@ enum {
 };
 
 static void units_reset(nh_part *p, chip *c);
+static void units_of_rom(nh_part *p, chip *c);
 static void unit_values(chip *c, int n);
 static void watchdogs_silence(chip *c);
 static bool resets_rtc(uint32_t cause);
@@ -42,6 +46,8 @@ static void bus_write(nh_part *p, chip *c, uint32_t addr, uint32_t value, int by
 static bool rom_called(nh_part *p, chip *c, uint32_t at);
 static void rom_left(chip *c);
 static void rom_variables(nh_part *p, chip *c);
+static void rom_leaves(nh_part *p, chip *c, uint32_t to);
+static uint8_t *memory(chip *c, uint32_t addr, int bytes);
 static void rom_due(nh_part *p, chip *c);
 
 static uint32_t assemble(const uint8_t *from, int bytes) {
@@ -66,9 +72,14 @@ static uint32_t assemble(const uint8_t *from, int bytes) {
 #include "soc/rmt.c"
 #include "soc/flash.c"
 #include "soc/adc.c"
+#include "soc/watch.c"
 #include "soc/sleep.c"
+#include "soc/loader.c"
 #include "soc/power.c"
 #include "soc/rom.c"
+#include "soc/rom_flash.c"
+#include "soc/rom_sums.c"
+#include "soc/rom_calls.c"
 /* clang-format on */
 
 static void refuse(nh_part *p, const char *what) {
@@ -218,11 +229,14 @@ static const unit units[UNITS] = {
     [U_DMA] = UNIT(0x6003f000, dma_regs, dma.r, SECOND | BIT(6), "GDMA"),
     [U_I2S] = UNIT(0x6002d000, i2s_regs, i2s.r, BIT(21), "I2S"),
     [U_RMT] = UNIT(0x60016000, rmt_regs, rmt.r, BIT(9), "the RMT"),
+    [U_CACHE] = UNIT(0x600c4000, cache_regs, extmem, 0, "the cache"),
     [U_SPI0] = UNIT(0x60003000, fill_regs, spi0, 0, "SPI0"),
     [U_SPI1] = UNIT(0x60002000, flash_regs, spi1, 0, "SPI1"),
     [U_ADC] = UNIT(0x60040000, adc_regs, adc, BIT(28), "the ADC"),
     [U_ANALOG] = UNIT(0x6000e000, analog_regs, analog, 0, "the bus to the analog registers"),
     [U_EFUSE] = UNIT(0x60008800, efuse_regs, efuse, 0, "the eFuses"),
+    [U_WATCH] = UNIT(0x600ce000, watch_regs, watch, 0, "the watch on the core"),
+    [U_SENSITIVE] = UNIT(0x600c1000, guard_regs, sensitive, 0, "SENSITIVE"),
     [U_SYSCON] = UNIT(0x60026000, syscon_regs, syscon, 0, "SYSCON"),
     [U_SYSTEM] = UNIT(0x600c0000, system_regs, system, 0, "SYSTEM"),
 };
@@ -328,6 +342,17 @@ static void units_reset(nh_part *p, chip *c) {
     usb_irqs(c);
 }
 
+/* After a reset of the core alone all units go on. Those that the ROM needs it sets up anew, and that it lets go of all
+ * interrupts is an assumption: it would be caught by one before it has a handler. That the protection of the memory is
+ * gone after it follows from ESP-IDF, which restarts so and would not go on if it found that still locked. */
+static void units_of_rom(nh_part *p, chip *c) {
+    static const int taken[] = {U_UART0, U_MATRIX, U_CACHE, U_SPI0, U_SPI1, U_SENSITIVE};
+    uart_cut(p, c, 0);
+    memset(&c->uarts[0], 0, sizeof c->uarts[0]);
+    for (size_t i = 0; i < sizeof taken / sizeof taken[0]; i++)
+        unit_reset(p, c, taken[i]);
+}
+
 static void system_wrote(nh_part *p, chip *c, uint32_t at, uint32_t old, uint32_t value) {
     if (at == SYS_RST_EN0 || at == SYS_RST_EN1)
         for (int n = 0; n < UNITS; n++)
@@ -362,8 +387,12 @@ static uint32_t unit_shows(nh_part *p, chip *c, int n, uint32_t at) {
         return i2s_reads(c);
     case U_SPI:
         return c->spi.r[SPI_RAW] & c->spi.r[SPI_ENA];
+    case U_RMT:
+        return c->rmt.r[RMT_RAW] & c->rmt.r[RMT_ENA];
     case U_ADC:
         return adc_reads(c);
+    case U_SYSCON:
+        return random_word(p, c);
     case U_USB:
         return usb_reads(p, c, at);
     default: /* the timer groups; the others have none of this kind */
@@ -426,6 +455,17 @@ static void unit_wrote(nh_part *p, chip *c, int n, uint32_t at, uint32_t old, ui
         if (at != MEM_CLOCK_GATE)
             spi0_wrote(p, c);
         break;
+    case U_CACHE:
+        cache_wrote(p, c, at);
+        break;
+    case U_SENSITIVE:
+        nh_note_once(p,
+                     "the program protects memory and units (SENSITIVE_..._PMS_...): an access that a real chip would "
+                     "stop goes on here");
+        break;
+    case U_WATCH:
+        watch_wrote(p, at, value);
+        break;
     case U_ADC:
         adc_wrote(p, c, at, old, value);
         break;
@@ -470,9 +510,16 @@ static void refuse_bits(nh_part *p, uint32_t bits, const char *name) {
     nh_fault(p, "the change of the bits 0x%08x in %s is not modelled or has no effect", (unsigned)bits, name);
 }
 
+/* The register at an address, if it holds what was written, or NULL */
+static const reg *setting_of(const unit *u, uint32_t addr) {
+    const reg *r = find_reg(u, (addr & 0x7ff) / 4);
+    return r && r->kind == PLAIN ? r : NULL;
+}
+
 /* The unit that takes this access, or -1 after a complaint. TRM 6.2.4: a unit without its clock
- * or in reset does not answer. */
-static int unit_of(nh_part *p, chip *c, uint32_t addr, int bytes) {
+ * or in reset does not answer. What answers here in reset is a register that holds a setting, to a program that reads
+ * it, since the driver of ESP-IDF for a UART begins so: with the value after a reset. */
+static int unit_of(nh_part *p, chip *c, uint32_t addr, int bytes, bool read) {
     for (int n = 0; n < UNITS; n++) {
         const unit *u = &units[n];
         if (addr >> 11 != u->base >> 11) /* no unit here has more than 2 KiB of registers */
@@ -481,7 +528,11 @@ static int unit_of(nh_part *p, chip *c, uint32_t addr, int bytes) {
         uint32_t bit = u->enable & ~SECOND;
         if (bit & ~c->system[SYS_CLK_EN0 + second])
             nh_fault(p, "%s is used while its clock is off (SYSTEM_PERIP_CLK_EN%d_REG)", u->name, second);
-        else if (bit & c->system[SYS_RST_EN0 + second])
+        else if (bit & c->system[SYS_RST_EN0 + second] && read && bytes == 4 && setting_of(u, addr)) {
+            nh_note_once(p, "%s of %s is read while that is held in reset: it is taken to be as after it",
+                         setting_of(u, addr)->name, u->name);
+            return n;
+        } else if (bit & c->system[SYS_RST_EN0 + second])
             nh_fault(p, "%s is used while it is held in reset (SYSTEM_PERIP_RST_EN%d_REG)", u->name, second);
         else if (bytes != 4)
             nh_fault(p, "%s is modelled for accesses of whole words only", u->name);
@@ -503,7 +554,7 @@ static const reg *reg_of(nh_part *p, int n, uint32_t at) {
 static uint32_t unit_read(nh_part *p, chip *c, uint32_t addr, int bytes) {
     if (lone_of(addr) >= 0) /* esp-hal takes some of them by their lowest byte */
         return c->lone[lone_of(addr)] & ~0u >> (32 - 8 * bytes);
-    int n = unit_of(p, c, addr, bytes);
+    int n = unit_of(p, c, addr, bytes, true);
     uint32_t at = (addr & 0x7ff) / 4;
     const reg *r = n < 0 ? NULL : reg_of(p, n, at);
     if (!r || r->kind == ACTS)
@@ -525,7 +576,7 @@ static void unit_write(nh_part *p, chip *c, uint32_t addr, uint32_t value, int b
         c->lone[lone] = value ^ wrong;
         return;
     }
-    int n = unit_of(p, c, addr, bytes);
+    int n = unit_of(p, c, addr, bytes, false);
     uint32_t at = (addr & 0x7ff) / 4;
     const reg *r = n < 0 ? NULL : reg_of(p, n, at);
     if (!r)
@@ -534,14 +585,17 @@ static void unit_write(nh_part *p, chip *c, uint32_t addr, uint32_t value, int b
         nh_fault(p, "%s is written while TIMG_WDTWPROTECT_REG does not hold the key (TRM 12.2.2.3)", r->name);
         return;
     }
-    if (n == U_RTC && !rtc_open(c, at)) {
+    if (n == U_RTC && !rtc_open(c, at) && c->rtc[at] != value) {
         nh_fault(p, "%s is written while its write protection does not hold the key (TRM chapter 12)", r->name);
         return;
     }
+    if (n == U_SYSTEM && at == SYS_RST_EN1)
+        value &= r->can; /* ESP-IDF sets what it does not switch on, the bits of nobody among it */
     uint32_t *word = &unit_words(c, n)[at], old = r->kind == PLAIN ? *word : 0;
-    if ((old ^ value) & ~r->can) {
-        refuse_bits(p, (old ^ value) & ~r->can, r->name);
-        value = (value & r->can) | (old & ~r->can);
+    uint32_t can = r->can | (n == U_MUX && !(BONDED & BIT(at - MUX_PAD)) ? FUN_DRV : 0);
+    if ((old ^ value) & ~can) {
+        refuse_bits(p, (old ^ value) & ~can, r->name);
+        value = (value & can) | (old & ~can);
     }
     if (r->kind == PLAIN)
         *word = value;
@@ -570,29 +624,40 @@ static void check_bus(nh_part *p, uint32_t addr, int bytes) {
 
 /* It is a mistake of the program. The chip goes on without a word: a real one raised no exception, read 0 and lost what
  * was written (examples/truth/records/crash-revision-0.4.txt). */
-static void nowhere(nh_part *p, uint32_t addr) {
-    nh_fault(p, "there is nothing at the address 0x%08x", (unsigned)addr);
+static void nowhere(nh_part *p, const chip *c, uint32_t addr) {
+    if (in_windows(addr) && flash_place(c, addr) == ~0u)
+        nh_fault(p, "nothing of the flash is seen at the address 0x%08x: %s", (unsigned)addr, unseen(c));
+    else
+        nh_fault(p, "there is nothing at the address 0x%08x", (unsigned)addr);
 }
 
 static uint32_t bus_read(nh_part *p, chip *c, uint32_t addr, int bytes) {
+    if (addr - PAGE_TABLE < 4 * TABLE_PAGES)
+        return c->table[(addr - PAGE_TABLE) / 4];
     if (addr >> 28 == 6)
         return unit_read(p, c, addr, bytes);
+    if (addr - ROM_DATA < ROM_DATA_BYTES)
+        return rom_constant(p, addr);
     check_bus(p, addr, bytes);
     const uint8_t *from = memory(c, addr, bytes);
     if (from)
         return assemble(from, bytes);
-    uint32_t at = addr >> 24 == FLASH_CODE >> 24 ? addr - FLASH_CODE : addr - FLASH_DATA;
+    uint32_t at = flash_place(c, addr);
     if (at <= (uint32_t)(FLASH_BYTES - bytes)) {
         uint8_t there[4] = {0xff, 0xff, 0xff, 0xff};
         if (nh_firmware_of(p))
             nh_flash_load(p, FLASH_CODE + at, there, (uint32_t)bytes);
         return assemble(there, bytes);
     }
-    nowhere(p, addr);
+    nowhere(p, c, addr);
     return 0;
 }
 
 static void bus_write(nh_part *p, chip *c, uint32_t addr, uint32_t value, int bytes) {
+    if (addr - PAGE_TABLE < 4 * TABLE_PAGES) {
+        table_wrote(p, c, addr, value, bytes);
+        return;
+    }
     if (addr >> 28 == 6) {
         unit_write(p, c, addr, value, bytes);
         return;
@@ -600,7 +665,7 @@ static void bus_write(nh_part *p, chip *c, uint32_t addr, uint32_t value, int by
     check_bus(p, addr, bytes);
     uint8_t *to = memory(c, addr, bytes);
     if (!to)
-        nowhere(p, addr);
+        nowhere(p, c, addr);
     for (int i = 0; to && i < bytes; i++)
         to[i] = value >> (8 * i) & 0xff;
 }

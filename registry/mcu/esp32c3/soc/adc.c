@@ -15,7 +15,7 @@ enum { ANA_BUS, ANA_CONF0 = 0x40 / 4, ANA_CONFIG, ANA_CONFIG2 };
 #define ANA_SAR_OFF BIT(18) /* in both of the others */
 enum { ANA_ULP = 0x61, ANA_PLL = 0x66, ANA_SAR = 0x69, ANA_REGULATORS = 0x6d };
 /* Registers of that block */
-enum { SAR_CODE_LOW, SAR_CODE_HIGH, SAR_DREF, SAR_REGS = 8 };
+enum { SAR_CODE_LOW, SAR_CODE_HIGH, SAR_DREF, SAR_REGS = 8, CORE_VOLTAGE = 6 /* of the regulators */ };
 
 static const reg analog_regs[] = {
     {ANA_BUS, 1, PLAIN, 0, ~0u, "the bus to the analog registers"},
@@ -25,12 +25,17 @@ static const reg analog_regs[] = {
 
 /* TRM 16.3.1.1 says no more of the memories in a sleep than that this keeps them awake. */
 #define SYSCON_POWER_UP (0xac / 4)
+#define SYSCON_RADIO_CLOCKS (0x14 / 4)
+#define SYSCON_RANDOM (0xb0 / 4)
 #define SYSCON_FRONT_END (0x9c / 4)
 static const reg syscon_regs[] = {
     /* Of its divider no manual says more than the name: esp-hal sets it to 0, which divides by nothing. */
     {0, 1, PLAIN, 1, 1, "SYSCON_SYSCLK_CONF_REG"},
+    {SYSCON_RADIO_CLOCKS, 1, PLAIN, 0xfffce030, ~0u, "SYSCON_WIFI_CLK_EN_REG"}, /* there is no radio */
+    {SYSCON_RADIO_CLOCKS + 1, 1, PLAIN, 0, ~0u, "SYSCON_WIFI_RST_EN_REG"},
     {SYSCON_FRONT_END, 1, PLAIN, 0x15, 0x15, "SYSCON_FRONT_END_MEM_PD_REG"}, /* memories of the radio */
     {SYSCON_POWER_UP, 1, PLAIN, 0x3f, 0x3f, "SYSCON_MEM_POWER_UP_REG"},
+    {SYSCON_RANDOM, 1, SHOWN, 0, 0, "RNG_DATA_REG"},
 };
 
 /* The settings of ESP-IDF 5.3 for 480 MHz from a crystal of 40 MHz, clk_tree_ll.h */
@@ -103,7 +108,9 @@ static void efuse_init(const nh_part *p, chip *c) {
 
 enum {
     ADC_CTRL,
+    ADC_CTRL2,
     ADC_FSM_WAIT = 0x0c / 4,
+    ADC_PATTERN = 0x18 / 4,
     ADC_ONETIME = 0x20 / 4,
     ADC_ARB = 0x24 / 4,
     ADC_DATA = 0x2c / 4,
@@ -111,6 +118,7 @@ enum {
     ADC_RAW,
     ADC_ST,
     ADC_CLR,
+    ADC_DMA = 0x50 / 4,
     ADC_CLKM = 0x54 / 4,
 };
 #define ADC_START BIT(29)
@@ -121,7 +129,12 @@ enum {
 #define ADC_CLK_EN BIT(20)
 
 static const reg adc_regs[] = {
-    {ADC_CTRL, 1, PLAIN, 0x40038240, 0xff << 7 | ADC_GATED | 3 << 27, "APB_SARADC_CTRL_REG"},
+    {ADC_CTRL, 1, PLAIN, 0x40038240, BIT(23) | 7 << 15 | 0xff << 7 | ADC_GATED | 3 << 27, "APB_SARADC_CTRL_REG"},
+    /* Conversions one after the other by a timer, with their results for the DMA. ESP-IDF has them made at its start
+     * for nobody but the generator of random numbers. They are not made here: the DMA refuses the ADC. */
+    {ADC_CTRL2, 1, PLAIN, 0xa1fe, 0x1ffffff & ~BIT(11), "APB_SARADC_CTRL2_REG"},
+    {ADC_PATTERN, 2, PLAIN, 0, 0xffffff, "APB_SARADC_SAR_PATT_TABn_REG"},
+    {ADC_DMA, 1, PLAIN, 0xff, 0xc000ffff, "APB_SARADC_DMA_CONF_REG"},
     {ADC_FSM_WAIT, 1, PLAIN, 0xff0808, 0xffffff, "APB_SARADC_FSM_WAIT_REG"},
     {ADC_ONETIME, 1, PLAIN, 0x1a000000, 0xff800000, "APB_SARADC_ONETIME_SAMPLE_REG"},
     {ADC_DATA, 1, PLAIN, 0, 0, "APB_SARADC_1_DATA_STATUS_REG"},

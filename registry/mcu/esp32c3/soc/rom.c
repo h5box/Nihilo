@@ -10,7 +10,6 @@
  * interrupt has to keep. So a function may be called while others, below an interrupt, are not yet done. */
 
 #define A(n) (c->cpu.x[10 + (n)])
-enum { RA = 1, SP = 2, T0 = 5, T1, T2 };
 enum { ROM_CYCLES = 6 /* to get in and out */, ROM_AT_ONCE = 64 /* longer than that an interrupt does not wait */ };
 
 /* Variables of the ROM in the RAM: the addresses of the first two are in ESP-IDF's esp32c3.rom.ld, the others were
@@ -21,9 +20,30 @@ enum {
     ROM_PUTC1 = 0x3fcdf638,
     ROM_PUTC2 = 0x3fcdf63c,
     ROM_TICKS = 0x3fcdf64c,
-    ROM_TABLE = 0x3fcdfffc /* ets_ops_table_ptr: through this the ROM calls its own ets_delay_us() */
+    ROM_BACKUP_LOCKS = 0x3fcdf654, /* two functions, see ets_apb_backup_init_lock_func() */
+    ROM_TABLE = 0x3fcdfffc         /* ets_ops_table_ptr: through this the ROM calls its own ets_delay_us() */
 };
+/* Where a comparison of the program for qsort() comes back to: the ROM has no function there. */
+enum { SORT_COMPARED = ROM_FIRST + 2 };
 enum { OWN_PUTC = 0x400481e2, OWN_TABLE = 0x3ff1b788 /* read in a chip that waited for a program */ };
+
+/* Constants in the ROM that programs read: ESP-IDF looks at 0x3ff1fffc for the address of a table with the places of
+ * what the ROM keeps in the RAM, rom_layout.h, to give the rest to malloc(). Of these one is known: where its variables
+ * begin. Each program says so at its start: "heap_init: At 3FCDC710 len 00002950". Where the table lies is ours. */
+#define ROM_DATA 0x3ff00000u
+enum { ROM_DATA_BYTES = 128 << 10 }; /* TRM table 3.3-1 */
+#define ROM_LAYOUT 0x3ff1fe00u
+static uint32_t rom_constant(nh_part *p, uint32_t addr) {
+    if (addr == 0x3ff1fffc)
+        return ROM_LAYOUT;
+    if (addr == ROM_LAYOUT + 4)
+        return 0x3fcdf060;
+    nh_fault(p,
+             "the program reads 0x%08x among the constants of the ROM, which are not modelled: only the "
+             "place of dram0_rtos_reserved_start (rom_layout.h) is",
+             (unsigned)addr);
+    return 0;
+}
 
 /* As the ROM leaves them for the program */
 static void rom_variables(nh_part *p, chip *c) {
@@ -33,6 +53,10 @@ static void rom_variables(nh_part *p, chip *c) {
     bus_write(p, c, ROM_PUTC2, 0, 4);
     bus_write(p, c, ROM_TICKS, (uint32_t)(NH_US / c->period), 4);
     bus_write(p, c, ROM_TABLE, OWN_TABLE, 4);
+    static const uint32_t flash[] = {FLASH_ID, 2 << 20, 0x10000, 4096, 256, 0xffff}; /* as the ROM assumes it */
+    bus_write(p, c, ROM_FLASH_DATA, ROM_FLASH_CHIP, 4);
+    for (uint32_t i = 0; i < 16; i++) /* what follows are clocks of pause that it would add: none */
+        bus_write(p, c, ROM_FLASH_CHIP + 4 * i, i < 6 ? flash[i] : 0, 4);
 }
 
 static uint32_t rom_load(nh_part *p, chip *c, uint32_t at) {
@@ -71,9 +95,16 @@ static void rom_takes(nh_part *p, chip *c, uint64_t cycles) {
 }
 
 static bool rom_sends(nh_part *p, chip *c, uint32_t at);
+static bool rom_steps(nh_part *p, chip *c, uint32_t at);
+static bool rom_flash(nh_part *p, chip *c, uint32_t at);
+static bool rom_sums(nh_part *p, chip *c, uint32_t at, uint64_t *cycles);
+static bool rom_sets(nh_part *p, chip *c, uint32_t at, uint64_t *cycles);
+static void sort_begins(nh_part *p, chip *c);
+static void sort_goes_on(nh_part *p, chip *c);
 
 static void rom_due(nh_part *p, chip *c) {
-    if (c->rom != ROM_SENDS || !rom_sends(p, c, c->cpu.pc & ~2u))
+    uint32_t at = c->cpu.pc & ~2u;
+    if (!(c->rom == ROM_SENDS && rom_sends(p, c, at)) && !(c->rom == ROM_STEPS && rom_steps(p, c, at)))
         rom_returns(p, c, 0);
 }
 
@@ -81,7 +112,7 @@ static void rom_due(nh_part *p, chip *c) {
 static void rom_left(chip *c) {
     if (c->rom == ROM_NOTHING)
         return;
-    if (c->rom != ROM_SENDS) {
+    if (c->rom != ROM_SENDS && c->rom != ROM_STEPS) {
         nh_time until = c->due[WAIT_ROM] - (c->rom == ROM_WORKS ? c->now : 0);
         c->cpu.x[T0] = (uint32_t)until;
         c->cpu.x[T1] = (uint32_t)(until >> 32);
@@ -93,10 +124,10 @@ static void rom_left(chip *c) {
 /* It has ended. */
 static bool rom_goes_on(nh_part *p, chip *c, uint32_t at) {
     int how = (int)((c->cpu.x[T2] ^ at) >> 24);
-    if (at % 4 != 2 || (c->cpu.x[T2] ^ at) & 0xffffff || how <= ROM_NOTHING || how > ROM_SENDS)
+    if (at % 4 != 2 || (c->cpu.x[T2] ^ at) & 0xffffff || how <= ROM_NOTHING || how > ROM_STEPS)
         return false;
-    if (how == ROM_SENDS) {
-        if (!rom_sends(p, c, at & ~2u))
+    if (how == ROM_SENDS || how == ROM_STEPS) {
+        if (!(how == ROM_SENDS ? rom_sends(p, c, at & ~2u) : rom_steps(p, c, at & ~2u)))
             rom_returns(p, c, 0);
         return true;
     }
@@ -375,7 +406,7 @@ static bool rom_sends(nh_part *p, chip *c, uint32_t at) {
                 rom_out(p, c, &t, A(0) & 0xff, usb);
     } else if (at == 0x4000006c) { /* uart_tx_one_char2(), always */
         rom_out(p, c, &t, A(0) & 0xff, false);
-    } else if (at == 0x40000084) { /* uart_tx_wait_idle() */
+    } else if (at == 0x40000080 || at == 0x40000084) { /* uart_tx_flush() and uart_tx_wait_idle() */
         t.waits = !A(0) && (c->uarts[0].tx_count || c->uarts[0].sending);
         result = A(0);
     } else {
@@ -849,9 +880,16 @@ static bool rom_called(nh_part *p, chip *c, uint32_t at) {
     uint64_t cycles = 0;
     if (at < ROM_FIRST || at >= ROM_RADIO_END)
         return false;
+    if (at == SORT_COMPARED) {
+        sort_goes_on(p, c);
+        return true;
+    }
     if (at % 4)
         return rom_goes_on(p, c, at);
-    if (rom_counts(p, c, at, &cycles) || rom_strings(p, c, at, &cycles)) {
+    if (rom_flash(p, c, at))
+        return true;
+    if (rom_counts(p, c, at, &cycles) || rom_strings(p, c, at, &cycles) || rom_sums(p, c, at, &cycles) ||
+        rom_sets(p, c, at, &cycles)) {
         rom_takes(p, c, ROM_CYCLES + cycles);
         return true;
     }
@@ -859,8 +897,9 @@ static bool rom_called(nh_part *p, chip *c, uint32_t at) {
     case 0x40000040: /* ets_printf */
     case 0x40000068: /* uart_tx_one_char */
     case 0x4000006c: /* uart_tx_one_char2 */
+    case 0x40000080: /* uart_tx_flush */
     case 0x40000084: /* uart_tx_wait_idle */
-        if (A(0) && at == 0x40000084)
+        if (A(0) && (at == 0x40000080 || at == 0x40000084))
             return false;
         c->cpu.x[T0] = c->cpu.x[T1] = 0;
         if (rom_sends(p, c, at))
@@ -910,8 +949,12 @@ static bool rom_called(nh_part *p, chip *c, uint32_t at) {
     case 0x40000598: /* ets_get_xtal_freq */
         A(0) = 40000000;
         break;
+    case 0x40000434: /* qsort */
+        sort_begins(p, c);
+        return true;
     case 0x40000090: /* software_reset */
-        ask_reset(c, RESET_SOFTWARE);
+    case 0x40000094: /* software_reset_cpu */
+        ask_reset(c, at == 0x40000090 ? RESET_SOFTWARE : RESET_SOFTWARE_CPU);
         c->cpu.asleep = 1;
         return true;
     case 0x4000041c: /* longjmp */

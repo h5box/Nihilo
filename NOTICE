@@ -94,7 +94,9 @@ ESP-IDF - https://github.com/espressif/esp-idf - Apache License 2.0
     Copyright 2019-2023 Espressif Systems (Shanghai) CO LTD
     What the manual of the ESP32-C3 leaves out: five coefficients of the converter's curve, places in the
     eFuses, names and addresses of registers, in registry/mcu/esp32c3/fw/adc.c, fw/store.c, fw/esp32c3.h,
-    soc/adc.c, soc/flash.c; names and addresses of the functions in the ROM, soc/rom_names.h.
+    soc/adc.c, soc/flash.c, soc/watch.c; names, addresses and arguments of the functions in the ROM,
+    soc/rom_names.h, soc/rom_calls.c, soc/rom_flash.c, soc/rom_sums.c, and the head of an image, soc/loader.c.
+    Three of its examples are not here: a test runs them where tools/esp-idf.sh has built them.
 
 moteus - https://github.com/mjbots/moteus - Apache License 2.0
     Copyright 2023 mjbots Robotic Systems, LLC.

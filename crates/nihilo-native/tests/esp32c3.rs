@@ -555,7 +555,7 @@ fn hands_over_and_is_set_as_a_real_chip() {
 #[test]
 fn a_call_of_the_rom_is_named() {
     for (at, wanted) in [
-        ("0x40000434", "qsort() of the ROM, at 0x40000434, is not modelled"),
+        ("0x400000f4", "tinfl_decompress() of the ROM, at 0x400000f4, is not modelled: call a function of your own instead"),
         ("0x400018b4", "a function for the radio"),
         ("0x4000035a", "where no function begins"),
         ("0x3ff00000", "where there is no code"),
@@ -585,6 +585,56 @@ fn the_functions_of_the_rom_are_as_in_the_emulator() {
         let once = |said: &str| said.split_inclusive("done\r\n").next().unwrap().to_string();
         assert_eq!(once(&comparable(&ours)), once(&true_rom), "{part}");
     }
+}
+
+/// What the loader and the drivers of ESP-IDF take from the ROM.
+#[test]
+fn what_esp_idf_calls_in_the_rom_is_as_in_the_emulator() {
+    // The emulator holds none of these registers. By their descriptions in the manual (TRM registers 5.16, 5.17, 5.21, 8.56 and 8.59): bit 6 of an input passes the
+    // matrix, bit 5 turns it, below is the pad; bits 8 and 10 of an output turn the signal and its enable, 0x80 is the plain pin.
+    const PINS: [(&str, &str); 11] = [
+        ("400005a0(4, 3f, 0, 0)", " 60004250: 0 -> 44"),
+        ("400005a0(5, 40, 1, 0)", " 60004254: 0 -> 65"),
+        ("400005a0(1e, 41, 0, 0)", " 60004258: 0 -> 5e"),
+        ("400005a4(4, 3f, 0, 0)", " 60004020: 0 -> 10 60004564: 80 -> 3f"),
+        ("400005a4(5, 40, 1, 1)", " 60004020: 10 -> 30 60004568: 80 -> 540"),
+        ("400005a4(4, 80, 0, 0)", " 60004564: 3f -> 80"),
+        ("400005cc(e, 0, 0, 0)", " 6000903c: 1800 -> 1000"),
+        ("400005cc(e, 3, 0, 0)", " 6000903c: 1000 -> 1c00"),
+        ("400005e0(1f, f, 0, 0)", " 600c2190: 0 -> f"),
+        ("400005f0(9, 1, 0, 0)", " 600c2108: 0 -> 200"),
+        ("400005f0(9, 0, 0, 0)", " 600c2108: 200 -> 0"),
+    ];
+    let (ours, _, image) = simulated("rom-calls", include_str!("esp32c3/alone.nhl"), include_str!("esp32c3/rom_calls.c"));
+    for (call, does) in PINS {
+        assert!(ours.contains(&format!("{call}{does}\r\n")), "{call}: {ours}");
+    }
+    if !Path::new(EMULATOR).exists() {
+        eprintln!("skipped: {EMULATOR} is not installed");
+        return;
+    }
+    let flash = fake::own_file("rom-calls.flash");
+    std::fs::write(&flash, flash_of(&image)).unwrap();
+    let theirs = emulated(&flash, |said| said.contains("done\r\n"));
+    let without = |said: &str| said.lines().filter(|l| !PINS.iter().any(|(call, _)| l.starts_with(call))).collect::<Vec<_>>().join("\n");
+    assert_eq!(without(&comparable(&ours)), without(&theirs));
+}
+
+/// Translated code runs only where its page is shown. The emulator is no judge of that: it goes on with what it has translated once.
+#[test]
+fn the_table_of_pages_decides_what_runs() {
+    let (ours, _, _) = simulated("pages", include_str!("esp32c3/alone.nhl"), include_str!("esp32c3/pages.c"));
+    let lines: Vec<&str> = ours.lines().skip_while(|l| !l.starts_with("at first")).collect();
+    let wanted = [
+        "at first: 21 49",
+        "the first one twice: 21 49, spare 21",
+        "the second one twice: 21 49, spare 49",
+        "nothing but the second: 49 49, spare 49",
+        "no spare: 21 49",
+        "as at first: 21 49",
+        "done",
+    ];
+    assert_eq!(lines, wanted);
 }
 
 /// How the true ROM opens the analog registers, and that it unlocks the flash.
@@ -762,4 +812,48 @@ fn the_test_device_keeps_its_promises() {
 #[test]
 fn the_serial_port_over_usb_keeps_its_promises() {
     keeps_its_promises("test/usb");
+}
+
+/// What a program of ESP-IDF says until it runs for a second, without what differs for good reasons: the moments, how long a chip
+/// takes to say so, the revision and the flash, which the emulator does not tell from the settings of its controller.
+fn greeting(said: &str) -> String {
+    let begins = said.find("ESP-ROM:").unwrap_or(0);
+    let lines = said[begins..].lines().filter(|l| !["revision", "Chip rev:", "SPI Mode"].iter().any(|w| l.contains(w)));
+    let line = |l: &str| match l.split_once(") ") {
+        Some((when, what)) if when[1..].starts_with(" (") => format!("{} {what}\n", &when[..1]),
+        _ => format!("{l}\n"),
+    };
+    comparable(&lines.map(line).collect::<String>())
+}
+
+/// Examples of ESP-IDF, built without a change by tools/esp-idf.sh: behind the ROM come its loader, its start and FreeRTOS. What they
+/// say is as in the emulator, which runs the true ROM but knows neither the unit that sends to the lamp (RMT) nor a peer at UART1.
+#[test]
+fn examples_of_esp_idf_run_as_they_are() {
+    let dir = Path::new("/opt/nihilo-esp-idf");
+    if !dir.exists() {
+        eprintln!("skipped: the examples of ESP-IDF are not installed, see tools/esp-idf.sh");
+        return;
+    }
+    for (name, last) in [("hello_world", "Restarting in 10 seconds..."), ("blink", "addressable LED!"), ("uart_echo", "Returned from")] {
+        let image = std::fs::read(dir.join(format!("{name}.bin"))).unwrap();
+        let mut p = fake::project(include_str!("esp32c3/idf.nhl"));
+        p.root = fake::own_file(&format!("idf-{name}"));
+        std::fs::create_dir_all(&p.root).unwrap();
+        std::fs::write(p.root.join("theirs.bin"), &image).unwrap();
+        p.manifest.device.firmware = vec!["theirs.bin".into()];
+        let d = fake::compile(&p);
+        let built = nihilo_native::build(&p, &d).unwrap_or_else(|e| panic!("{}", e.render(&Default::default())));
+        let sc = fake::scenario(&d, name);
+        let report = run_scenario(&mut fake::start(&built, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        let ours = &report.nodes[0].consoles["term"];
+        assert!(report.passed, "{name}: {ours} {:#?} {:#?}", report.checks, fake::log(&report.nodes[0]));
+        if Path::new(EMULATOR).exists() {
+            let flash = fake::own_file(&format!("idf-{name}.flash"));
+            std::fs::write(&flash, flash_of(&image)).unwrap();
+            let theirs = emulated(&flash, |said| said.contains(last));
+            let until = |said: &str| greeting(said).split_inclusive(last).next().unwrap().to_string();
+            assert_eq!(until(ours), until(&theirs), "{name}");
+        }
+    }
 }
