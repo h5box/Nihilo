@@ -91,6 +91,7 @@ second version: **fit, with remarks** ([what they found](../../plan/reviews/blin
 The third had another program, the fourth has another circuit, and no judge has seen either. `fab` tried 609 ways of harming the third; 537 were borne, 72 not: a wire of the loudspeaker or the plus of a servo on the battery, the charger or the
 5 V, 48 of them; a battery that sags, or one of 24 V; a sensor that talks nonsense ([all](board/complaints.txt)). Each has changed something on the fourth: a transistor in each wire of the loudspeaker, stronger diodes at the legs, a charger that stays on while it lifts
 a tired battery. Its maker has played 62 of the 72 again, each by its name, and they are borne; the whole run has to say the rest.
+In its shells the duck walks a whole minute on the fourth as on the third: 5.48 m, and it was 5.46 and 5.6; it does not fall, and none of 43 414 answers of its servos is missed.
 
 It measures its own sensor, which may be wrong by up to 10 degrees a second about each axis; it tells with beeps how full the battery is; it lets go of a leg that is stuck before the transistor behind its breaker gets too hot; and a finished board is
 tried on a table with nothing but battery and button ([how](board/HANDOVER.en.md)).
