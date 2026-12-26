@@ -18,10 +18,10 @@ all,output_capacitor,1uF,1uF,-,-,8
 all,output_esr,5mohm,-,-,-,8
 all,discharge_ohms,-,-,-,-,-
 all,reverse,-,-,-,-,-
-all,enable_high,?,-,-,-,4
-all,enable_low,-,-,?,-,4
-all,enable_rise,?,-,?,-,4
-all,enable_fall,?,-,?,-,4
+all,enable_high,1.6V,-,-,-,4
+all,enable_low,-,-,0.6V,-,4
+all,enable_rise,-,-,-,-,-
+all,enable_fall,-,-,-,-,-
 all,enable_active,-,high,-,-,2
 all,enable_open,-,-,-,-,-
 all,enable_ohms,-,-,-,-,-

@@ -570,6 +570,8 @@ Pins: `B`, `E`, `C`, all `passive`; with two transistors `B1 E1 C1 B2 E2 C2`. Th
 | transition | Hz | ic | fT |
 | output_capacitance | F | vcb | Cob, collector to base |
 | input_capacitance | F | veb | Cib, base to emitter |
+| theta_jc | C/W | | junction to case, collector or mounting base at the bottom |
+| theta_jl | C/W | | junction to lead, solder point or foot, if that is printed instead |
 
 ### diode
 
@@ -725,6 +727,7 @@ V-" are written at the positive supply. `max` is needed only where a recommended
 | short_source | A | | short-circuit current out of the output |
 | short_sink | A | | into the output; the same as above if one number is printed for both |
 | output_ohms | ohm | | open-loop output resistance |
+| load_capacitance | F | | the largest capacitor that the document allows straight at the output at gain 1, without a resistor in between, as a number in a table or a sentence; `-` if there is only a curve, or if it is allowed only with more gain or a resistor |
 | supply_current | A | | without load, as printed |
 | supply_current_of | word: one all | | the line above is for one amplifier or for all in the case |
 

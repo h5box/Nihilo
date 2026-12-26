@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,SN74LVC1G32 Single 2-Input Positive-OR Gate,-,-,-,-,1
+all,document,SCES219W,-,-,-,-,1
+all,revision,W,-,-,-,-,1
+all,date,AUGUST 2026,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/sn74lvc1g32.pdf,-,-,-,-,-
+all,sha256,58f445df950a01435493e62963d07d8d80813180c6da5b8ca5c853df364ebf93,-,-,-,-,-
+all,pages,51,-,-,-,-,-
+all,number,SN74LVC1G32DBVR,SOT-23-5,-40C..125C,reel 3000,-,20
+all,number,SN74LVC1G32DBVT,SOT-23-5,-40C..125C,reel 250,-,20
