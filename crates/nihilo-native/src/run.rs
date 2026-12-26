@@ -13,7 +13,7 @@ type Cell = (PartId, f64, f64);
 pub struct Seconds {
     counted: u64,
     /// By device and part: ampere-seconds and joules until then, and the most within a second.
-    parts: Vec<Vec<[f64; 6]>>,
+    parts: Vec<Vec<[f64; 4]>>,
     busy: Vec<Busy>,
     /// By device: ampere-seconds of its supply until then, and the most within a second.
     supply: Vec<[f64; 2]>,
@@ -146,16 +146,13 @@ impl Seconds {
         }
         for ((n, parts), busy) in nodes.iter().zip(&mut self.parts).zip(&mut self.busy) {
             let mut amps = Vec::with_capacity(n.parts.len());
-            parts.resize(n.parts.len(), [0.0; 6]);
-            for (p, [coulombs, joules, most_coulombs, most_joules, beside, most_beside]) in n.parts.iter().zip(parts) {
+            parts.resize(n.parts.len(), [0.0; 4]);
+            for (p, [coulombs, joules, most_coulombs, most_joules]) in n.parts.iter().zip(parts) {
                 let until_now = [p.avg_amps, p.avg_watts].map(|average| average * self.counted as f64);
                 amps.push(until_now[0] - *coulombs);
                 *most_coulombs = most_coulombs.max(until_now[0] - *coulombs);
                 *most_joules = most_joules.max(until_now[1] - *joules);
                 [*coulombs, *joules] = until_now;
-                let until_now = p.beside.map_or(0.0, |b| b.avg_amps * self.counted as f64);
-                *most_beside = most_beside.max(until_now - *beside);
-                *beside = until_now;
             }
             busy.count(amps);
         }
@@ -201,9 +198,6 @@ impl Seconds {
         }
         for (p, most) in r.nodes.iter_mut().flat_map(|n| &mut n.parts).zip(self.parts.iter().flatten()) {
             (p.second_amps, p.second_watts) = (most[2], most[3]);
-            if let Some(b) = &mut p.beside {
-                b.second_amps = most[5];
-            }
         }
     }
 }

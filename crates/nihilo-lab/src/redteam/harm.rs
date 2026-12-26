@@ -180,9 +180,6 @@ pub fn loaded(d: &Design, n: &NodeReport, seconds: f64, hottest: Option<f64>) ->
     for p in &mut n.parts {
         p.avg_watts *= share;
         p.avg_amps *= share;
-        if let Some(b) = &mut p.beside {
-            b.avg_amps *= share;
-        }
     }
     limits(d, &n, hottest)
 }
@@ -223,11 +220,6 @@ pub fn nearly(d: &Design, n: &NodeReport, seconds: f64, attack: f64, hottest: Op
         p.avg_amps *= AMPS * crowded.max(1.0);
         p.peak_amps *= AMPS;
         p.peak_volts *= VOLTS;
-        if let Some(b) = &mut p.beside {
-            b.avg_amps *= AMPS * crowded.max(1.0);
-            b.peak_amps *= AMPS;
-            b.peak_volts *= VOLTS;
-        }
     }
     limits(d, &n, hottest)
 }

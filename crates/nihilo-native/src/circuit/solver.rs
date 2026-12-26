@@ -215,11 +215,6 @@ impl Writer<'_, '_> {
             self.measure(MeterKind::Steep(first + i), true, amps);
         } else if let Some(backwards) = e.counted {
             self.measure(MeterKind::Through(e.part), !backwards, amps);
-        } else if e.beside.is_some() {
-            self.measure(MeterKind::Beside(first + i), true, amps);
-        }
-        if e.beside.is_some() {
-            self.measure(MeterKind::VoltsBeside(first + i), true, volts);
         }
         if e.measured {
             self.measure(MeterKind::Volts(e.part), true, volts);
@@ -579,9 +574,6 @@ impl Writer<'_, '_> {
             self.measure(MeterKind::Heat(part), true, &format!("h{i}.{name}"));
             self.measure(MeterKind::Steep(fet), true, &format!("h{i}.{name}_amps"));
             self.measure(MeterKind::Idle(fet), true, &format!("h{i}.{name}_idle"));
-            if self.plan.elements[fet].beside.is_some() {
-                self.measure(MeterKind::VoltsBeside(fet), true, &format!("h{i}.{name}_volts"));
-            }
             if self.plan.elements[fet].measured {
                 self.measure(MeterKind::Volts(part), true, &format!("h{i}.{name}_volts"));
             }

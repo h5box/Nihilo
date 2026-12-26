@@ -156,8 +156,6 @@ typedef struct nh_part_stats {
      * same, when that began, in ps, the volts from source to gate and to drain at its end, and whether it did. */
     double loose_seconds, loose_from, loose_volts, loose_across, loose_on;
     double gate_volts; /* between gate and source, either way, where the part has a limit for it */
-    /* Of a part of several transistors, diodes or contacts: the most that one beside the first had. */
-    double beside_coulombs, beside_amps, beside_volts;
 } nh_part_stats;
 
 typedef struct nh_supply_stats {

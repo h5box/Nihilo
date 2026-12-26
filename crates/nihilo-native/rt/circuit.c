@@ -2761,7 +2761,7 @@ static int follow_edge(nh_circuit *c, int k, int p, int net, double from, double
 }
 
 static bool is_near(double v, double nominal) {
-    return fabs(v - nominal) <= 0.05 * fabs(nominal);
+    return fabs(v - nominal) <= 0.05 * nominal;
 }
 
 /* A supply net has settled when it stayed within 5 % for 1 ms. */
@@ -2774,7 +2774,7 @@ static void follow_supply(nh_circuit *c, int k, int p, int net, nh_time from, nh
             return;
         }
         if (n->inside == NH_NEVER) {
-            double edge = nominal + (v0 < v1 ? -0.05 : 0.05) * fabs(nominal);
+            double edge = nominal * (v0 < v1 ? 0.95 : 1.05);
             n->inside = is_near(v0, nominal) ? from : after(cluster_of(c)[k].at, reach(c, k, p, edge, edge));
         }
         if (to < n->inside || to - n->inside < NH_MS)
@@ -9136,7 +9136,7 @@ static double total(const nh_circuit *c, int gauge, bool ever) {
     /* In a mean a transistor shows the most that it carries, for its peak, but carries it in its pulse only. */
     for (int i = 0; i < 2 * nh_design.pairs; i++) {
         const nh_pair_def *pair = &nh_design.pair[i / 2];
-        if (pair->idle[i % 2] >= 0 && gauge == pair->gauge[i % 2])
+        if (pair->idle[i % 2] >= 0 && gauge == 2 * nh_design.element[pair->fet[i % 2]].part)
             sum -= ever_of(c)[pair->idle[i % 2]] - (ever ? 0 : before_of(c)[pair->idle[i % 2]]);
     }
     return sum;
@@ -9160,13 +9160,6 @@ void nh_circuit_stats(const nh_circuit *live, nh_time t, nh_net_stats *nets, nh_
             nh_part_stats *p = &parts[nh_design.meter[m].part];
             p->gate_volts = larger(p->gate_volts, peak_of(c)[m]);
         }
-    for (int i = 0; parts && i < nh_design.besides; i++) {
-        const nh_beside_def *d = &nh_design.beside[i];
-        nh_part_stats *p = &parts[d->part];
-        p->beside_coulombs = larger(p->beside_coulombs, total(c, d->gauge, false));
-        p->beside_amps = larger(p->beside_amps, gauge_peak(c, d->gauge));
-        p->beside_volts = larger(p->beside_volts, d->volts < 0 ? 0 : peak_of(c)[d->volts]);
-    }
     for (int k = 0; parts && k < nh_design.clusters; k++)
         follow_gates(c, k, t);
     for (int i = 0; parts && i < nh_design.gates; i++) {

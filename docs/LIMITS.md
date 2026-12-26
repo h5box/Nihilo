@@ -42,14 +42,12 @@ No factory has made a board from these files. The ten most important things, and
   fast it turns off.
 - **Fuses** never blow and never trip: too much current is reported as for any other part (S003). Whether one acts before a wire burns nobody
   computes.
-- **Limits that no run judges**: how far a `passive` pin goes below ground if it bears no more than a volt there, as the low side of a gate
-  driver, for the diode that it has is in no model; how far one lies above its `supply` beyond what the extremes of both nets show for
-  certain; an `over-supply` of up to a volt there; the `max` of a supply input, of a ground pin and of an analog pin (`max 1.6A` at VDD of a MAX98357A), and more than the
-  40 V of a B5819W or an MMBT3906, at which their models break down. Write the volts at each net: those `check` compares (C004). What leaves a
-  supply that a chip makes for others (P012) is what the parts on it are known to take: not what the chip itself draws from it, nor a second
-  current that a model takes.
-- **The volts in a source are believed** by `check`. A run holds `net V3V3 3.3V` against what the net has at its end, and tells if it is more than a
-  fifth away in every run (S040). For less, promise it with `expect volts`.
+- **Limits that no run judges**: the volts of a pin that its package calls `passive` (24 V pass at the gate of an FS8205A for 10 V), those below
+  ground at a pin that bears less than -1 V (-24 V pass at an INA240 for -6 V), the current of a supply pin (33 mA pass at V3 of a CH343P for 10 mA),
+  the volts and amps of all but the first element of a part (the N-channel half of an AO4606), and more than the 40 V of a B5819W or an MMBT3906, at
+  which their models break down. Write the volts at each net: those `check` compares (C004).
+- **The volts in a source are believed.** Nothing holds `net V3V3 3.3V` against what the net has: at 4.3 V `check` and `sim` pass as long as no part
+  on it complains. Promise it with `expect volts`.
 - **A lithium cell in the frost.** `check` sees whether a thermistor is there (C070), not whether it stops the charger, and no simulation says that a
   cell is charged below 0 °C.
 - **Ripple.** Without `--exact` a converter and the bridge of a motor are the mean of their pulses, also in `fab`, `redteam` and `evolve`: without
@@ -80,8 +78,6 @@ No factory has made a board from these files. The ten most important things, and
   TPS26600, LM74700, LM74502, BQ25895, BQ76930, BQ76940, BQ76952, TSC2046 and DAC8552, nor between the inputs of an INA228 or INA237 or the wires of
   CAN. [ESTIMATES.md](ESTIMATES.md) has the pins and volts.
 - **A capacitor with a plus** between two nets that both move can have had more volts the wrong way round than S003 counts from their extremes.
-- **The ripple of a capacitor** is held against one number, that of its datasheet for 100 kHz. Below that most bear less, that of
-  `examples/joint24` 0.75 of it at 10 kHz.
 - **Warm diodes.** A Schottky diode lets a hundred times as much back at 100 °C as at 25 °C. The circuit does not have that; `check` warns of it by a
   rule of thumb (C072).
 - **Lamps in a chain** take the mean of their current. A real WS2812B-V6 switches 12 mA for each colour, all lamps nearly at once: behind a current

@@ -790,10 +790,7 @@ static void put_labels(nh_net_stats *nets, nh_pin_stats *pins, nh_part_stats *pa
                                    .loose_volts = n + 13,
                                    .loose_across = n + 14,
                                    .loose_on = 1,
-                                   .gate_volts = n + 16,
-                                   .beside_coulombs = n + 17,
-                                   .beside_amps = n + 18,
-                                   .beside_volts = n + 19};
+                                   .gate_volts = n + 16};
     }
     for (int i = 0; i < fake_pin_count; i++) {
         double n = 100 * i;

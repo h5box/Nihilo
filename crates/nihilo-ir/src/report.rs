@@ -238,21 +238,6 @@ pub struct PartStress {
     /// Between gate and source of a transistor whose package has a limit for that, or between base and emitter, either way.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gate_volts: Option<f64>,
-    /// Of a part of several transistors, diodes or contacts.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub beside: Option<Beside>,
-}
-
-/// The most that one of the elements beside the first of a part had. Each number may be of another one.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Beside {
-    pub avg_amps: f64,
-    /// Over 1 us.
-    pub peak_amps: f64,
-    pub peak_volts: f64,
-    /// Average over the worst second of a whole scenario. 0 where nobody looked second by second.
-    #[serde(default)]
-    pub second_amps: f64,
 }
 
 /// The longest time in which nothing held a gate; if the transistor conducted in one of them, of these.
