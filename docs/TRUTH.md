@@ -5,7 +5,20 @@ chip, 4 MiB of flash inside, a computer with Windows. Nothing was connected but 
 own chip and say `name value`; the same image runs in the simulation. They stand in [examples/truth](../examples/truth/README.md),
 with what the chip answered in `records/` and a way to ask your own: one chip of one revision is little to go by.
 
-Nothing else has run on a real chip: no CH32V003, no STM32, no board that this compiler has made.
+On 26 December an RP2040 (two Cortex-M0+, silicon B2) measured itself, twice, with a program that lay in its RAM only: `records/rp2040-silicon-b2.txt`. 51 of 67 short sequences of instructions take
+exactly the cycles of the simulation. The other 16 use what stands around the processor: a load or store at the ports (SIO) takes one cycle and not two, one at the slow bus (APB) four or five and not two, a
+load from the memory of USB three. So the ways of the DMA, of SPI and of the cache of the flash differ as well, and the UART never tells the timeout that the model tells. That is being repaired, in the model of
+the RP2354A too.
+
+Its drivers then tried themselves, twice, from the RAM again (`records/rp2040-drivers-silicon-b2.txt`): delays, sleep, a beat of up to 33 kHz, PWM and the pulses of a lamp, watched at the pin by a machine of the
+chip itself; UART at six settings up to 7.8 MBd, half duplex up to 3 MBd, SPI in all four modes at 1 MHz and in two of them up to 62.5 MHz, each heard by the chip itself; and the serial port over USB. No byte was wrong, none was lost but the 44
+for which the driver has no room. 138 of 153 values are those of the simulation to 1 %. Off are the converter (16 readings take 157 us, simulated 79 us), SPI at 62.5 MHz (256 bytes in 90 us, simulated
+74 us) and USB, which carried 259 kB/s on that computer and 130 kB/s in the simulation. Not tried: I2C, the flash, the second core, the watchdog, and anything at a pin.
+
+What it draws in fifteen steps of work and rest is in `records/rp2040-current-silicon-b2.txt`, measured in the USB cable, so with the regulator and the lamp of the board: 23.1 mA asleep at 125 MHz, 27.8 mA while the
+DMA copies, 3.0 mA asleep at 12 MHz. It has not been compared with the package yet.
+
+Nothing else has run on a real chip: no CH32V003, no STM32, no RP2354A, no board that this compiler has made.
 
 ## What it showed
 

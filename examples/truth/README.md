@@ -2,7 +2,7 @@
 
 Each directory here is a device: a bare ESP32-C3 on its USB cable, or in `stm32g4` an STM32G431, with firmware that measures its own chip and says
 `name value`. The same image runs in the simulation and on a board from a shop, and `nihilo compare` lays the two beside
-each other. `records/` holds what real chips have answered, all of revision 0.4, on 24 December 2026.
+each other. `records/` holds what real chips have answered: ESP32-C3 of revision 0.4 on 24 December 2026, and an RP2040 of silicon B2 on 26 December (`rp2040-silicon-b2.txt`, `rp2040-exact-*`, `rp2040-drivers-*` and `rp2040-current-*`, each of the first three twice), whose programs follow.
 
 ## Ask your own chip
 

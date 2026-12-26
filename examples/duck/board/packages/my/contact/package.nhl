@@ -1,0 +1,16 @@
+package "0.1.0"
+brief "A switch at the end of its cable: the button in the back, the switches in the soles"
+
+part Contact {
+    class harness
+    brief "Contact that closes while `pressed` is 1, with 0.5 ohm of cable, and bounces"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus pressed 0 0..1 "1: closed"
+    stimulus bounce 5ms 0s..20ms bench 0s..20ms "how long the contact bounces"
+    model {
+        resistor wire A X ohms 0.5
+        switch contact X B ron 50mohm roff 100Mohm closed 0
+    }
+    behavior "contact.c" { symbol contact }
+}
