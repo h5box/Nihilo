@@ -1,7 +1,7 @@
 //! What runs say about a device: promises it did not keep, faults its parts
 //! report, and loads no datasheet allows.
 
-use crate::circuit::{DIODE_VOLTS, IN_SERIES, fed_at, is_clamped};
+use crate::circuit::{DIODE_VOLTS, IN_SERIES, ends_itself, fed_at, is_clamped, way_to_coil};
 use crate::quiet::{Chip, DEAD_VOLTS, IDLE_AMPS, NOTHING_AMPS, OFF_AMPS, chips, sources};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
@@ -24,6 +24,9 @@ const CONDUCTS_VOLTS: f64 = 0.2;
 const LEAKS_AMPS: f64 = 1e-4;
 /// Solvers and models are not exact to the last digit; ratings are not either.
 const SLACK: f64 = 1.001;
+/// By so much more than it is set to a chip lets flow that ends the current of a coil itself, for the coil goes on while it is
+/// blind and switches off: 24 V at 10 mH for 3 us are 7 mA of 2 A. The makers let it be set to all that the pin bears. An estimate.
+const ENDS_LATE: f64 = 1.01;
 /// Less than this the wrong way round is what a pulse of current makes in the resistance of a capacitor that is empty.
 const TURNED_VOLTS: f64 = 0.1;
 
@@ -65,6 +68,8 @@ pub fn junction_watts(d: &Design, part: PartId, amps: f64) -> f64 {
     }
 }
 
+/// What an [`Overload`] calls the current that a converter gives.
+pub const INTO_COIL: &str = "average current into its coil";
 /// What an [`Overload`] calls the current of a capacitor.
 pub const RIPPLE: &str = "effective current";
 
@@ -113,6 +118,19 @@ fn alternating(d: &Design) -> BTreeSet<NetId> {
     out
 }
 
+/// The mean current of the coil behind the element `way` of a converter. Where its diode stands outside of it that flows on
+/// through the diode, and in `exact` only a part of it comes this way. 0 where the coil is inside: then all of it does.
+fn of_coil(d: &Design, n: &NodeReport, converter: PartId, way: usize) -> f64 {
+    let p = &d.parts[converter];
+    let nets = p.elements[way].nodes.iter().filter_map(|n| if let Node::Pin(pin) = n { p.pins[*pin] } else { None });
+    let nets: BTreeSet<NetId> = nets.collect();
+    let is_coil = |p: &Part| {
+        p.pins.iter().flatten().any(|net| nets.contains(net)) && p.elements.first().is_some_and(|e| e.kind == ElementKind::Inductor)
+    };
+    let coils = d.parts.iter().zip(&n.parts).filter(|(p, _)| is_coil(p));
+    coils.map(|(_, s)| s.avg_amps.max(s.second_amps)).fold(0.0, f64::max)
+}
+
 /// Whether a rectifier bears a peak above its rating because it is short enough. Its rating is that of half a
 /// sine wave of 8.3 ms. From 10 ms down to 0.1 ms makers state `I2t = I2√t x √t` ("I2√t for fusing", e.g. Vishay 93545):
 /// the shorter it is the less heat it takes, for less gets away from the junction, but the more current. Of what is
@@ -158,7 +176,9 @@ pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
                 out.push(Overload { part: s.pin.part, subject: d.pin_path(s.pin), what, value, limit, unit });
             }
         };
-        above("voltage", s.max_volts, pin.absolute.map(|r| r.max), Unit::Volt);
+        // What such a chip lets flow at its limit is a little more than that, for the coil goes on while it switches off.
+        let bears = |max: &f64| ends_itself(d, s.pin) && s.max_volts <= max * ENDS_LATE;
+        above("voltage", s.max_volts, pin.absolute.map(|r| r.max).filter(|max| !bears(max)), Unit::Volt);
         // A diode ends what lies closer to the supply, and there its current decides.
         let floating = pin.absolute_over_supply.filter(|v| *v > DIODE_VOLTS);
         above("voltage above its supply", s.over_supply_volts, floating, Unit::Volt);
@@ -195,12 +215,12 @@ pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
         let watts = s.avg_watts.max(s.second_watts);
         match ripple(d, id, n) {
             Some(amps) => above(RIPPLE, amps, r.amps, Unit::Ampere),
-            None => above(
-                "average current",
-                [s.avg_amps, s.second_amps, beside.avg_amps, beside.second_amps].into_iter().fold(0.0, f64::max),
-                r.amps,
-                Unit::Ampere,
-            ),
+            None => {
+                let way = way_to_coil(d, id);
+                let out = way.map_or(0.0, |way| of_coil(d, n, id, way)).max(beside.avg_amps).max(beside.second_amps);
+                let what = if way.is_some() && out > s.avg_amps.max(s.second_amps) { INTO_COIL } else { "average current" };
+                above(what, out.max(s.avg_amps).max(s.second_amps), r.amps, Unit::Ampere);
+            }
         }
         above("peak current", s.peak_amps.max(beside.peak_amps), r.peak_amps.filter(|_| !bears_surge(d, id, s)), Unit::Ampere);
         // What a chip may turn into heat without a heat sink is another way to say how warm it gets.

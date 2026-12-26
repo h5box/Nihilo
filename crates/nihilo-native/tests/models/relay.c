@@ -88,24 +88,37 @@ static void starts_and_stops_at_the_worst_voltage(void) {
     bench_free(b);
 }
 
+#ifdef CHANGES_OVER
+/* The contact that is tried. Nothing hangs at the other one, so it has the volts of COM. */
+static int tried = PIN_NO;
+#endif
 static void contact(bench *b, double volts) {
     bench_volts(b, PIN_COM, volts);
+#ifdef CHANGES_OVER
+    bench_volts(b, tried == PIN_NO ? PIN_NC : PIN_NO, volts);
+#endif
+}
+
+/* So many amperes through a closed contact, whatever its ohms become of them: a supply of fixed volts would give ever
+ * more. */
+static void carry(bench *b, int ohms, double amps, double ms) {
+    for (double t = 0; t < ms; t += 0.25) {
+        contact(b, amps * bench_tuned(b, ohms));
+        wait_ms(b, 0.25);
+    }
 }
 
 static void complains_about_the_load(void) {
     /* Its own current for good, and a surge of a millisecond. */
     bench *b = held();
-    contact(b, AMPS * 0.99 * OHMS);
-    wait_ms(b, 500);
-    contact(b, AMPS * 0.5 * OHMS);
-    wait_ms(b, 500);
-    contact(b, AMPS * 5 * OHMS);
-    wait_ms(b, 1);
+    CHECK(bench_tuned(b, ELEM_NO_RON) == OHMS);
+    carry(b, ELEM_NO_RON, AMPS * 0.99, 500);
+    carry(b, ELEM_NO_RON, AMPS * 0.5, 500);
+    carry(b, ELEM_NO_RON, AMPS * 5, 1);
     contact(b, 0);
     wait_ms(b, 50);
     CHECK(bench_faults(b) == 0);
-    contact(b, AMPS * 1.05 * OHMS);
-    wait_ms(b, 1000);
+    carry(b, ELEM_NO_RON, AMPS * 1.05, 1000);
     CHECK(bench_faults(b) == 1 && strstr(bench_log(b), "through the contact"));
     bench_free(b);
 
@@ -115,19 +128,35 @@ static void complains_about_the_load(void) {
     } ROWS[] = {{0.9, 29, 0}, {0.9, 36, "the arc may stay"}, {0.001, 36, 0}, {1.5, 24, "can break"}};
     for (int i = 0; i < 4; i++) {
         b = held();
-        contact(b, ROWS[i].share * AMPS * OHMS);
         coil(b, 0);
         for (int step = 0; no(b); step++) {
             CHECK(step < 200);
-            wait_ms(b, 0.25);
+            carry(b, ELEM_NO_RON, ROWS[i].share * AMPS, 0.25);
             /* the current that it breaks comes at the last moment */
         }
         contact(b, ROWS[i].volts);
-        wait_ms(b, 1);
+        /* An arc that goes out by itself is gone within 10 ms. Before that nobody can say that it stays. */
+        wait_ms(b, 9);
+        CHECK((bench_faults(b) > 0) == (ROWS[i].share > 1));
+        wait_ms(b, 2);
         CHECK((bench_faults(b) > 0) == (ROWS[i].says != 0));
         CHECK(!ROWS[i].says || strstr(bench_log(b), ROWS[i].says));
         bench_free(b);
     }
+
+    /* One that went out leaves the volts of the supply, and the contact bears those. */
+    b = held();
+    coil(b, 0);
+    for (int step = 0; no(b); step++) {
+        CHECK(step < 200);
+        carry(b, ELEM_NO_RON, 0.9 * AMPS, 0.25);
+    }
+    contact(b, 36);
+    wait_ms(b, 5);
+    contact(b, 24);
+    wait_ms(b, 50);
+    CHECK(bench_faults(b) == 0);
+    bench_free(b);
 }
 
 #ifdef CHANGES_OVER
@@ -136,12 +165,11 @@ static bool nc(const bench *b) {
 }
 /* The contact that is closed without current bears no more than the other one: the sheet has one line for both. */
 static void judges_the_resting_contact_as_well(void) {
+    tried = PIN_NC;
     bench *b = rest();
-    contact(b, AMPS * 0.99 * OHMS);
-    wait_ms(b, 1000);
+    carry(b, ELEM_NC_RON, AMPS * 0.99, 1000);
     CHECK(nc(b) && bench_faults(b) == 0);
-    contact(b, AMPS * 1.05 * OHMS);
-    wait_ms(b, 1000);
+    carry(b, ELEM_NC_RON, AMPS * 1.05, 1000);
     CHECK(bench_faults(b) == 1 && strstr(bench_log(b), "through the contact to NC"));
     bench_free(b);
     static const struct {
@@ -150,20 +178,23 @@ static void judges_the_resting_contact_as_well(void) {
     } ROWS[] = {{0.9, 29, 0}, {0.9, 36, "the arc may stay"}, {0.001, 36, 0}, {1.5, 24, "can break"}};
     for (int i = 0; i < 4; i++) {
         b = rest();
-        contact(b, ROWS[i].share * AMPS * OHMS);
         coil(b, RATED);
         for (int step = 0; nc(b); step++) {
             CHECK(step < 200);
-            wait_ms(b, 0.25);
+            carry(b, ELEM_NC_RON, ROWS[i].share * AMPS, 0.25);
         }
         contact(b, ROWS[i].volts);
-        wait_ms(b, 1);
+        /* An arc that goes out by itself is gone within 10 ms. Before that nobody can say that it stays. */
+        wait_ms(b, 9);
+        CHECK((bench_faults(b) > 0) == (ROWS[i].share > 1));
+        wait_ms(b, 2);
         CHECK((bench_faults(b) > 0) == (ROWS[i].says != 0));
         CHECK(!ROWS[i].says || strstr(bench_log(b), ROWS[i].says));
         bench_free(b);
     }
 }
 static void never_joins_all_three(void) {
+    tried = PIN_NO;
     bench *b = rest();
     CHECK(bench_tuned(b, ELEM_NC_CLOSED) == 1);
     for (int i = 0; i < 6; i++) {

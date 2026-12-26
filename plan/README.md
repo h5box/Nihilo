@@ -2,7 +2,8 @@
 
 Working paper of the sessions that build this together; times are UTC. What Nihilo can do stands in docs/STATUS.md, what it leaves
 out in docs/LIMITS.md, what is worth doing next in [NEXT.md](NEXT.md), and the smaller faults by their owner in [findings.md](findings.md).
-When the week is over this directory goes away.
+The datasheets of 625 more parts are read into the forms of [reading](reading/README.md), each by two people who do not know of each other; from what both have read
+alike a program of ours writes the packages. When the week is over this directory goes away.
 
 At most five sessions work at a time, and the coordinator. That is a decision of the owner of the project, of 25 December, 11:25.
 

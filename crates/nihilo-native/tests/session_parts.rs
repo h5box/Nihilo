@@ -1175,7 +1175,8 @@ scenario steps for 15ms {{
 
 /// Boards that do what their datasheets say, each in a run that a judgement might take for more than it is: the outputs of
 /// bridges, on which their source writes the most that they get; capacitors that are filled or emptied once, late in a short
-/// run; and 3.9 V for less than 1 ns at the 0.2 ohm of a stepper driver, the charge of the node of its output.
+/// run; 3.9 V for less than 1 ns at the 0.2 ohm of a stepper driver, the charge of the node of its output; and what flows there
+/// in the microseconds that a chip takes to end a short circuit, or to see that its limit is reached.
 #[test]
 fn boards_that_are_sound() {
     let boards = [
@@ -1183,6 +1184,8 @@ fn boards_that_are_sound() {
         ("block/three-bridges", "unplugged", ""),
         ("block/half-bridge", "unplugged", "S003"),
         ("motor-driver/stepper", "places", "S003"),
+        ("motor-driver/stepper", "short", "S003"),
+        ("motor-driver/h-bridge", "held-at-the-limit", "S003"),
     ];
     for (package, scenario, code) in boards {
         let test = format!("{}/../../registry/{package}/test", env!("CARGO_MANIFEST_DIR"));
@@ -1194,6 +1197,125 @@ fn boards_that_are_sound() {
         let blamed: Vec<String> = findings(&d, &[r]).0.into_iter().filter(|x| x.code.contains(code)).map(|x| x.message).collect();
         assert_eq!(blamed, [""; 0], "{package}");
     }
+}
+
+/// What a scenario sets at 0 s reaches `stimulus()` of a part without a supply, once, and what it leaves alone does not.
+#[test]
+fn a_part_hears_what_is_set_at_the_start() {
+    const PACK: &str = "package \"1.0.0\"\npart Pack { class harness\n pin 1 P passive\n pin 2 N passive
+ stimulus asleep 0 0..1 \"it is asleep\"\n stimulus cold 0 0..1 \"it is cold\"
+ model { supply cell P N volts 5V ohms 1ohm }\n behavior \"pack.c\" { symbol pack } }\n";
+    // Each call takes a volt away, and one for the cold two more.
+    const MODEL: &str = "#include \"nh_model.h\"
+typedef struct { double volts; } state;
+static void power(nh_part *p, void *s, bool on) { (void)p; ((state *)s)->volts = on ? 5 : 0; }
+static void stimulus(nh_part *p, void *s, int index, double value) {
+    state *q = s;
+    q->volts -= 1 + 2 * index + (value != 1);
+    nh_tune(p, ELEM_CELL_VOLTS, q->volts);
+}
+const nh_model pack = {.name = \"pack\", .state_size = sizeof(state), .power = power, .stimulus = stimulus};
+";
+    let volts = |steps: &str| {
+        let mut p = fake::project(&format!(
+            "use lab/pack, passive\ndevice Asleep {{ net V 5V\n net GND ground\n V -- r: Res(10k) -- GND
+ harness {{ u: Pack\n u.P -- V\n u.N -- GND }} }}\nscenario rests for 2ms {{ {steps} }}\n"
+        ));
+        let files = [("package.nhl", PACK), ("pack.c", MODEL)].map(|(name, text)| (name.to_string(), text.as_bytes().to_vec().into()));
+        p.registry.insert(Package { path: "lab/pack".into(), files: files.into() });
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        r.nodes[0].nets[d.net_by_name("V").unwrap()].avg_volts.round()
+    };
+    assert_eq!(volts("expect volts V 0V..6V"), 5.0);
+    assert_eq!(volts("at 0s set u.asleep 1"), 4.0);
+    assert_eq!(volts("set u.asleep 1\n set u.cold 1"), 1.0);
+}
+
+/// What a step-down converter may give is judged by what flows into its coil, not by what it takes: at 12 V one of 3 A takes
+/// 1.7 A for 3.8 A at 5 V. In the mean the coil carries the load, and in `exact` nothing else than in `fast`.
+#[test]
+fn what_a_converter_gives_is_judged() {
+    let test = format!("{}/../../registry/power/tps5430/test", env!("CARGO_MANIFEST_DIR"));
+    let p = nihilo_lang::Project::load(std::path::Path::new(&test)).unwrap();
+    let d = fake::compile(&p);
+    let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+    let [main, load, coil, u] = ["main", "load", "coil", "u"].map(|name| d.parts.iter().position(|p| p.path == name).unwrap());
+    let run = |amps: f64, fidelity| {
+        let mut sc = d.scenarios.iter().find(|s| s.name == "stepped").unwrap().clone();
+        let set = |at: f64, part, stimulus: &str, value| nihilo_ir::Step {
+            at,
+            node: None,
+            action: nihilo_ir::Action::Set { part, stimulus: stimulus.into(), value, over: 0.0 },
+        };
+        sc.steps = vec![set(0.0, main, "volts", 12.0), set(8e-3, load, "amps", amps)];
+        (sc.duration, sc.expects) = (80e-3, Vec::new());
+        let mut s = Session::start(&image, &d, &SessionOptions { fidelity, nodes: 1, chain: None }).unwrap();
+        let r = run_scenario(&mut s, &d, &sc, &RunOptions::default()).unwrap();
+        // It rests for a tenth of the time, and takes less than it gives.
+        let (takes, gives) = (r.nodes[0].parts[u].avg_amps, r.nodes[0].parts[coil].avg_amps);
+        assert!(takes < amps / 2.0 && (gives / (amps * 0.9) - 1.0).abs() < 0.03, "{takes} A and {gives} A of {amps} A, {fidelity:?}");
+        let told = findings(&d, &[r]).0.into_iter().filter(|x| x.code == "S003" && x.message.contains("into its coil"));
+        told.map(|x| x.message).collect::<Vec<_>>()
+    };
+    assert_eq!(run(3.0, Fidelity::Fast), [""; 0]);
+    for fidelity in [Fidelity::Fast, Fidelity::Exact] {
+        let told = run(3.8, fidelity);
+        assert!(told.len() == 1 && told[0].contains("into its coil of 3.4") && told[0].contains("the limit is 3A"), "{told:?}");
+    }
+}
+
+/// Where a chip measures the current of its own transistors a few microseconds beyond what the pin bears are its own way of
+/// working. What lasts is not, however often it is cut short.
+#[test]
+fn a_chip_that_ends_its_current_bears_microseconds() {
+    const CHIP: &str = "package \"1.0.0\"\npart Low { class logic\n brief \"a switch\"
+ pin 1 OUT passive\n pin 2 SENSE passive absolute -0.5V..0.5V\n
+ stimulus on 0 0..1 \"it conducts\"\n model { switch low OUT SENSE ron 10mohm roff 100Mohm closed on }\n FOOTPRINT }\n";
+    let blamed = |seconds: f64| {
+        let mut p = fake::project(&format!(
+            "use lab/low, passive, world/bench-supply
+device Ends {{
+    net V 5V
+    net OUT
+    net SENSE
+    net GND ground
+    V -- r: Res(2.2ohm) -- OUT
+    u: Low
+    u.OUT -- OUT
+    u.SENSE -- SENSE
+    SENSE -- rs: Res(1ohm) -- GND
+    harness {{
+        s: BenchSupply
+        s.P -- V
+        s.N -- GND
+    }}
+}}
+scenario conducts for 2ms {{ at 0ms set s.volts 5V
+ at 1ms set u.on 1
+ at {:.4}ms set u.on 0 }}
+",
+            1.0 + seconds * 1e3
+        ));
+        let pads = (1..3).map(|i| format!("pad {i} rect 0.6mm x 0.6mm at {i}mm 0mm\n")).collect::<String>();
+        let text = CHIP.replace("FOOTPRINT", &format!("footprint \"X\" {{\n{pads}}}\n body 5mm x 2mm x 1mm"));
+        p.registry.insert(Package { path: "lab/low".into(), files: [("package.nhl".to_string(), text.into_bytes().into())].into() });
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        findings(&d, &[r])
+            .0
+            .into_iter()
+            .filter(|x| x.code == "S003" && x.message.contains("u.SENSE"))
+            .map(|x| x.message)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(blamed(3e-6), [""; 0]);
+    let long = blamed(20e-6);
+    assert!(long.len() == 1 && long[0].contains("voltage of 1.5"), "{long:?}");
 }
 
 /// A regulator that is switched off takes nothing in its model, though its sheet says 0.1 to 1 uA for the like of it, and

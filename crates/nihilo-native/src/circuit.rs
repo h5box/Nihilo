@@ -7,7 +7,7 @@ mod solver;
 mod tables;
 
 pub(crate) use follow::followers;
-pub(crate) use plan::{DIODE_VOLTS, is_clamped};
+pub(crate) use plan::{DIODE_VOLTS, ends_itself, is_clamped};
 pub(crate) use tables::{DRIVE_OHMS, PULL_OHMS};
 
 use nihilo_ir::{Design, Diags, Element, ElementKind, Fidelity, NetId, NetKind, Node, Part, PartClass, PartId, PinKind};
@@ -56,6 +56,24 @@ pub fn fed_at(d: &Design, part: PartId) -> Option<usize> {
         fed.next().filter(|_| fed.next().is_none())
     })
 }
+
+/// Of a step-down converter whose sheet says how much it gives: the element between its switches and its coil, through which
+/// all of that flows. What it takes is less, as much as its output is below its input. One that steps up gives less than
+/// flows there, so of that nothing is said.
+pub(crate) fn way_to_coil(d: &Design, part: PartId) -> Option<usize> {
+    let (def, elements) = (d.def(part), &d.parts[part].elements);
+    let says = def.ratings.amps.or(def.ratings.peak_amps).is_some();
+    let mut bridges = elements.iter().filter(|e| e.kind == ElementKind::Bridge);
+    let (Some(bridge), None) = (bridges.next(), bridges.next()) else { return None };
+    let fed = Node::Pin(fed_at(d, part)?);
+    let [top, middle] = [&bridge.nodes[0], &bridge.nodes[1]];
+    let from_above = *top == fed || elements.iter().any(|e| e.nodes.contains(&fed) && e.nodes.contains(top));
+    let leads = |e: &Element| e.kind == ElementKind::Resistor && e.nodes.contains(middle) && e.params["ohms"] <= WAY_OHMS;
+    (def.class == PartClass::Regulator && says && from_above).then(|| elements.iter().position(leads)).flatten()
+}
+
+/// What only measures the voltage there has much more.
+const WAY_OHMS: f64 = 1.0;
 
 /// Parts of the harness with sources that feed the device: from their outputs a current reaches a supply of the board,
 /// through switches, cables and meters around it and through what stands in series at its inlet. A neighbour on a bus

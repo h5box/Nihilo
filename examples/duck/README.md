@@ -44,22 +44,40 @@ port of the Raspberry Pi, the sensor on the board feels what the trunk does, and
     python examples/duck/computer/walk.py                      # ahead for eight seconds
     python examples/duck/computer/walk.py --ahead 0 --turn 1   # to the left on the spot
 
-In its shells, 2.57 kg: ahead for 8 s it went 0.70 m, turned by 9 degrees, leaned by 9.8 degrees at most and did not fall; no answer of its servos was missing, and it was told of how it
-stands wrong by 2.3 degrees at most. The turns and the whole minute have not been tried with them yet.
-
-Before it had them, a copy of this machine without shells, whose links had the masses of the look `a` in `plan/duck/walk/links.json`, 2.26 kg in all:
+In its shells, 2.57 kg:
 
 | | went | turned | leaned at most | told of how it stands, wrong by at most | battery at least |
 |---|---|---|---|---|---|
-| ahead, 8 s | 0.83 m | -2 deg | 13 deg | 2.1 deg | 12.1 V |
-| ahead, 60 s | 6.2 m, 1.7 m to the right | -52 deg | 13 deg | 3.2 deg | 12.0 V |
-| ahead, 8 s, `--worst` | 0.66 m | 12 deg | 12 deg | 3.2 deg | 12.1 V |
-| left on the spot, 8 s | 0.11 m | 366 deg | 8 deg | 2.1 deg | 12.0 V |
-| right on the spot, 8 s | 0.12 m | -296 deg | 7 deg | 2.3 deg | 12.0 V |
+| ahead, 8 s | 0.70 m | 9 deg | 10 deg | 2.3 deg | 12.0 V |
+| ahead, 60 s | 5.6 m, 1.9 m to the right | -36 deg | 10 deg | 3.2 deg | 12.0 V |
+| ahead, 8 s, `--worst` | 0.71 m | 1 deg | 9 deg | 3.2 deg | 12.0 V |
+| left on the spot, 8 s | 0.01 m | 367 deg | 8 deg | 2.3 deg | 12.0 V |
+| right on the spot, 8 s | 0.02 m | -363 deg | 6 deg | 2.1 deg | 12.0 V |
 
-It never fell, and no answer of a servo was missing. **Without any shells, 1.85 kg, it falls:** asked to go ahead it comes 0.2 m far and lies on the floor
+It never fell, no answer of a servo was missing, no joint came nearer than 0.9 degrees to the end of its range, and in none of the walks of 8 s two links meet. **Without any shells, 1.85 kg, it falls:** asked to go ahead it comes 0.2 m far and lies on the floor
 within eight seconds. The network has learned with the weight of a skin. What the program hears of how it stands is wrong mostly because it hears it late: in four seconds of walking 2.1 degrees
 at most, and 1.0 against how it stood 10 ms before.
+
+## Let it lie down before you let it go
+
+    python examples/duck/computer/walk.py --off       # it walks, lies down within three seconds, and somebody presses the button
+    python examples/duck/computer/walk.py --off 0     # he presses while it stands
+
+The button frees all joints, and **a duck that stands then falls on its bill:** the knees bend by 14 degrees to their stops, the feet by 32 to theirs, and after 0.7 s it lies on breast and bill,
+77 degrees ahead. Hold it, or let the program do it: `lie_down()` in [program.py](../../plan/duck/walk/program.py) takes three seconds to the pose in which it lies anyway, with the bill up. For somebody in danger the button is right at any time.
+
+What that does to the servos. Rotor and gears count 0.0234 kg m² at the output of one, so a joint that turns with w and is stopped at once strains its teeth by about `w sqrt(0.0234 k)`, where k is how
+stiff gear and leg are. **Nobody has measured k**, and neither the makers nor anybody we found say it. `check` and `sim` therefore take the gear as rigid, warn (J027) and name 45 to 85 Nm, which is no real number. Simulated
+with a k:
+
+| | the fastest joint meets its stop with | the torque at 85 Nm/rad | at 200 Nm/rad | more than the 3 Nm of the servo if stiffer than |
+|---|---|---|---|---|
+| let go while it stands, the knees | 122 deg/s | 2.6 Nm | 3.9 Nm | 110 Nm/rad, 1.6 degrees at 3 Nm |
+| the same, the feet a moment later | 180 deg/s | 3.8 Nm | 5.8 Nm | 50 Nm/rad, 3.2 degrees at 3 Nm |
+| after lying down | 32 deg/s | 0.8 Nm | 1.2 Nm | some 1300 Nm/rad, 0.13 degrees at 3 Nm |
+
+The last row is by the formula. 3 Nm are the stall torque, not what breaks a tooth: that the maker does not say either. To pad the stops instead would take some 4 mm of way at the knee under constant force, so 8 mm of foam or
+more, and the shells have no room for that. **Measure k** on the first servo: hold the horn, load it with a known weight on a lever, and see by how much it gives.
 
 ## The main board: `board/`
 

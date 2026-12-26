@@ -66,3 +66,31 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
    repaired. One is being written since 26 December. [OLD/exam.md]
 4. Of the rows in OLD/reviews/blind/README.md that are not struck out 109, see above, and 183 are open: a diode with a small `n` and without `tc_v` in a package
    of one's own blocks nothing when it is warm. 108, 151 and 178 nobody has looked at again.
+
+## 6. From things that work to things that are sold
+
+What stands between a duck on a desk and a product, asked on 26 December. One rule decides where each belongs: what acts on the firmware in the same moment,
+and is acted on by it, goes into the simulator. A field that is slow or goes one way only (heat in solids, stress, radiation, air) is solved apart from it and comes
+back as a small model of a few numbers, which the simulator plays. What two chips say to each other is a package. Programs of others stay referees.
+
+1. **A page to try a device in**: how it looks, how large it is, its button, screen, lamp and sound. It is about the form of a product and judges nothing; that is what
+   `check`, `sim` and `fab` are for. It keeps pace with the clock on every phone, always, and whatever costs too much time is made simpler for it: the firmware stays the
+   real one, a buzzer may be a tone, a supply ideal, a joint the small model of point 5. The way is open: the simulator is one piece of C, and clang builds it for
+   WebAssembly as it is, but for `rt/host.c`. `examples/sentinel` is 1 MB then and plays 5 s in 1.0 to 1.4 s, 1.5 to 2 times as long as the native one.
+   Whoever designs a device simplifies nothing for it. Every part of the registry brings its small form with it, the program takes as many of them as the pace asks for
+   and holds screen, lamp and sound against the full run by itself; what can be pressed, turned, seen and heard it reads from the source. Only a part that somebody
+   has written and that is too slow is named, with what its package lacks.
+2. **Two grounds, and the mains behind a bought module.** It touches every crate, and gets dearer with each line that is written. See 3.6.
+3. **Heavy pulses.** Nobody judges what a transistor bears for a millisecond (its safe operating area), and tracks are ideal while a device runs.
+   [docs/LIMITS.md, "What can go wrong with a board that passed", 6]
+4. **Belts, rods and play.** A belt is a mere ratio, a closed chain of links cannot be written, and the play of a gear stands in no number of `sim`. See 2.5 and 2.6.
+5. **A finished board as one part of something larger**: its firmware as it is, its circuit reduced to what its plugs, its firmware and people notice, made and compared with
+   the full run by the program itself, and opened only where it leaves what it was tried for. How, and when it is right: [small.md](small.md).
+6. **Heat in solids**: heat sinks, cases, the tip of an iron. Today only copper and laminate store any.
+7. **Noise** of amplifiers and references, as one pass over the same circuit beside its run in time.
+8. **Talk.** USB Power Delivery above 20 V, a way from `world/wlan` to a real network, sleep of the ESP32-C3 deeper than Light-sleep.
+9. **Whoever puts it together**, as a package that says what it can: the shape of its jaws, what it lifts, where it reaches, how exact it is. A hand, one arm and two arms
+   are the same question then. M009 looks at the way of a part and M010 at the key of a screw; nobody looks at the hand that holds the part. First what
+   helps everybody: parts that come from above, with chamfers, one kind of screw, two faces to hold them by.
+
+Three devices would measure most of it: a sign of electronic paper that lives half a year on its battery, a soldering iron at a USB-C charger, and a 3D printer.

@@ -42,3 +42,16 @@ ENABLE is". One joint and the hub show it in 2 s. Each of three things does it a
 give back into a Zener diode above the supply (`bridge` knows only diodes of a transistor); the contacts between bridge and motor, whose far end has no diode
 of its own; and the pin `ask`, which feeds a phase from 3.3 V through 1 kohm, some 3 mW, while `lives_on` wants a single supply. The circuit does no harm by
 calculation: what a coil gives back came from the supply, an end behind an open contact touches nothing, and 3 mW do not lift a supply with 70 kohm at it.
+
+How each of the three could go, read from `boost`, `bridge` and `lives_on` on 26 December, nothing of it written yet, and what would make a false proof of it:
+
+1. *A coil that gives back into a Zener diode above its supply.* `bridge` asks for a sure diode from the switched end to the supply. A way there through diodes that break
+   down on it bounds the end as well, at the supply plus the sum of what they break down at, a tenth more, and their ohms times the most that the coil carries, volts by
+   `dcr`. The end needs that as a `Way` from the supply, not `BELOW_GROUND` alone: behind it hang gates that bear less. *False proof:* a Zener diode of which a
+   machine or a stimulus sets the volts; one behind a resistor; one to another supply than that of the coil.
+2. *A contact between a bridge and a motor.* Its far end has no diode when it is open. The end may pass if every way from it but the coils leads through contacts, and each to a node that
+   has both diodes. *False proof:* anything else at that end, a resistor of a megohm included, for it carries what an interrupted coil makes; and a `cuts` of that net itself.
+3. *A weak feed from another supply.* `lives_on` wants none. One through a resistor brings no more than V²/4R, and a supply with a resistance to ground of its own is not lifted beyond the root of
+   that power times this resistance. If this is less than what the net is named for, it does no harm. *False proof:* several such feeds, which add up; a load that a transistor or a contact can take away.
+
+Each wants a right and a wrong machine in `cases/` before the first line is changed, and `tools/judge.sh` afterwards.

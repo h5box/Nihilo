@@ -1274,7 +1274,7 @@ Two shapes from files (`file` in a `solid`) that lie in each other at rest, with
 error comes where they do so more than 1 mm farther from the axis that turns than at rest, and says how much farther. These are looked at with one
 joint away from rest only.
 
-As a note: two joints at the ends of what each can reach alone, all others at rest, and links stand in each other. No `range` prevents that.
+As a note: two joints at the ends of what each can reach alone, all others at rest, and links stand in each other. No `range` prevents that. The note names four pairs, and `--json` has all of them in `data.pairs`, with angles in rad or m.
 
 What is not looked at: three and more joints away from rest, and what lies between the ends of two. No point goes farther than 2 mm between two looks,
 and less than 0.1 mm counts as touching, so a gap that is too small for a screw head or a cable is not told.
@@ -1396,6 +1396,9 @@ The `amps` of a capacitor with `esr` are held against the effective current, the
 limit. It has to go on: what counts is the least that each of three stretches in a row had, of an eighth of the run or a second,
 and of a run of less than two seconds only the second half. What fills or empties the capacitor once is over by then. Most makers allow less below
 100 kHz; the program does not know by how much, so the number in the package is that of its datasheet at 100 kHz.
+
+The `amps` of a step-down converter are what it gives: they are held against the mean current into its coil, not against what it takes
+from its supply, which is less by as much as its output is lower.
 
 With a `heatsink` on the board a chip is an error only if it got too warm in the middle of it. Where it lies nobody knows before
 the board is laid out, so what would be too much without the heat sink is a warning, and `P001` of `nihilo fab` decides.
@@ -1523,7 +1526,10 @@ The equations of the circuit have no solution at this moment, whatever the step.
 message names some nets of the part of the circuit where that happens, and the parts whose
 currents do not settle: look at these first. Usual causes are two ideal sources against each other, or an
 element with an absurd value. It also ends when a model tells the circuit of something later than its own
-moment and the next one is earlier: "asked to go back". That is a mistake of the model or of Nihilo. The session answers nothing else from then on, but it can go
+moment and the next one is earlier: "asked to go back". That is a mistake of the model or of Nihilo.
+"The currents at ... do not add up" is always a mistake of Nihilo: parts of the circuit that are solved at their own
+pace disagree on the charge that went from one to the other, and rather than show voltages that no device has it stops.
+Below 1 uF to ground, 0.3 V at the net, or 1 mA in the mean nothing is said. The session answers nothing else from then on, but it can go
 back to a snapshot that was taken before.
 
 ### S021 - The simulation died or answered nonsense
@@ -2190,6 +2196,11 @@ skin is open wider than `openings` and that is why something behind it can be se
 widest ball that fits through, and what lies behind them. A place counts as behind the skin if more than half of all ways from it end at the skin. Boards that a `machine` mounts on
 a link with such a body are looked at too, with those of their parts of which the source of the board says where they stand (`at`, `edge .. at`). What
 somebody presses, sees or plugs in may look out.
+
+In a `machine` the skin of one link may cover what belongs to the next. What the skin of its own link leaves bare is therefore looked at with the skins
+of all links on: with every joint at 0, where what stays bare is an error, and with each joint alone at both ends of its `range` (one without ends
+at -90, 90 and 180 degrees), where it is a warning with the joint and the angle, each part once, where it looks out most. Two joints that
+are both turned are not looked at, nor the angles in between. The cells are those of the whole machine then, up to 2 mm wide.
 
 Outside is where a ball as wide as `openings` can roll to, 50 mm if nothing is said: what lies behind a wider opening counts as outside. It is
 computed in cells of a 150th of the skin's length, at least 0.4 and at most 2 mm; less than one cell or 1 mm is not told. That a part lies in

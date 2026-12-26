@@ -123,6 +123,7 @@ pub struct PlacedElement {
     /// The next bridge with the same choke, round in a ring.
     pub mate: Option<usize>,
     /// Another transistor, diode or contact of a part of several, by its number among these: it bears what the first bears.
+    /// Or the way of a converter to its coil: what a converter may give is said for there, not for what it takes.
     pub beside: Option<usize>,
     /// It stands for these two transistors while their driver says how they switch, and is in no
     /// design.
@@ -310,6 +311,24 @@ const FIRM: f64 = 10e-6;
 /// A net with less goes wherever the coil of a cable pulls it, F.
 const LOOSE: f64 = 1e-6;
 
+/// s that a voltage has to last to count at a pin that nothing protects. What is shorter is the charge of the node itself:
+/// the inductance of a millimetre of track, 1 nH, already keeps it from flowing so fast. An estimate.
+pub const BRIEF: f64 = 10e-9;
+
+/// s that it has to last where a chip ends the current itself. It is blind for the first microseconds and then takes some to
+/// switch off, 3 us in an A4950 and for the short circuit of a DRV8825, while the current goes on beyond what it is set to.
+/// Their makers let it be set to the very voltage that the pin bears for good (A4950: 5 V / 10 of 0.5 V). An estimate.
+pub const REACTS: f64 = 5e-6;
+
+/// Whether the current of a chip's own transistors leaves it here for a resistor, over which it measures it: a passive pin
+/// that bears no more than a volt.
+pub fn ends_itself(d: &Design, r: PinRef) -> bool {
+    use ElementKind::{Bridge, Nmos, Switch};
+    let pin = &d.def(r.part).pins[r.pin];
+    let mut own = d.parts[r.part].elements.iter().filter(|e| matches!(e.kind, Switch | Nmos | Bridge));
+    pin.kind == PinKind::Passive && pin.absolute.is_some_and(|a| a.max <= 1.0) && own.any(|e| e.nodes.contains(&Node::Pin(r.pin)))
+}
+
 /// Who draws from whom, by number.
 type Draws = BTreeSet<(usize, usize)>;
 
@@ -470,6 +489,9 @@ impl<'d> Plan<'d> {
     fn is_beside(&self, part: PartId, index: usize) -> bool {
         use ElementKind::*;
         let (def, elements) = (self.design.def(part), &self.design.parts[part].elements);
+        if super::way_to_coil(self.design, part) == Some(index) {
+            return true;
+        }
         let single = matches!(def.class, PartClass::Diode | PartClass::Led | PartClass::Transistor | PartClass::Switch | PartClass::Relay);
         let family = |kind| match kind {
             Nmos | Pmos => Some(0),
@@ -1617,7 +1639,7 @@ impl<'d> Plan<'d> {
                 } else if e.beside.is_some() {
                     kinds.insert(MeterKind::Beside(number));
                 }
-                if e.beside.is_some() {
+                if e.bears_volts_beside() {
                     kinds.insert(MeterKind::VoltsBeside(number));
                 }
                 if e.measured {
@@ -1703,6 +1725,10 @@ impl PlacedElement {
     pub fn carrying(&self) -> impl Iterator<Item = NodeId> + '_ {
         let n = if self.kind == ElementKind::Ldo { 3 } else { self.nodes.len() };
         self.nodes[..n].iter().copied()
+    }
+    /// What the way of a converter to its coil drops is no voltage that its part has to bear.
+    pub fn bears_volts_beside(&self) -> bool {
+        self.beside.is_some() && self.kind != ElementKind::Resistor
     }
     /// The current is no straight function of the voltages. Whether a capacitor
     /// loses capacitance under bias is a matter of values, so any may bend.
