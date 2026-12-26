@@ -1,0 +1,10 @@
+- Two package drawings appear: DDA0008J (pp. 38-39, 03/2016, entered) has EP 2.0..2.6 x 2.5..3.1 mm; DDA0008B (pp. 41-42, 09/2025) has EP 2.11..2.71 x 2.8..3.4 mm (both have copper land (2.95)x(4.9)).
+- Addendum (p. 36) also lists .A and G4 variants (omitted per rules); Op temp is -40..125 C.
+- SW <100 ns transient abs max is -3.5..38 V; AGND to PGND abs max is -0.3..0.3 V; ESD CDM is +/-750 V (p. 5).
+- Table 7.1 footnote (2) requires EN and PG not to exceed VIN + 0.3 V (modeled via over-supply); PG abs max is 0..22 V, rec. op. 0..18 V (p. 5).
+- EN hysteresis below VEN-H is 100 mV typ (p. 6); LDO enable VEN-VCC-H is 1 V max, VEN-VCC-L is 0.3 V min. EN must not float (pp. 4, 28).
+- PG has upper window thresholds (105/107/110% rising, 103/105/108% falling, p. 7) not entered per forms.md.
+- Internal VCC UVLO (not VIN) is ~3.7 V rising / ~3 V falling (p. 15).
+- In-regulation input current ISUPPLY is 25 uA typ (p. 8); Table 7.5 IQ (non-switching, VFB=1.2 V) is 24/34 uA (p. 6).
+- Table 9-3 (p. 28, VOUT=3.3 V) uses 6.8 uH for ADDAR (400 kHz) and 3.3 uH for DDDAR (1 MHz), COUT=3x22 uF (66 uF), CIN=10 uF + 220 nF (p. 21 requires min 10 uF).
+- Copyright dates say 2025 on revision SNVSB99C (Nov 2020); p. 33 text has typo "LM33630".
