@@ -225,7 +225,8 @@ static uint32_t boot_sum(const uint8_t *from, uint32_t bytes) {
     return sum;
 }
 
-enum { BOOT_BYTES = 256 }; /* of the second stage, and its place at the end of the RAM: DS 2.8.1.3 */
+#define WATCHDOG_BOOT 0xb007c0d3u /* DS 2.8.1.1 */
+enum { BOOT_BYTES = 256 };        /* of the second stage, and its place at the end of the RAM: DS 2.8.1.3 */
 
 static void start_due(nh_part *p, chip *c, int n) {
     (void)n;
@@ -241,6 +242,13 @@ static void start_due(nh_part *p, chip *c, int n) {
     blocks_hold(p, c, c->held_blocks & ~BIT(R_PADS_BANK0));
     for (uint32_t pad = 26; pad < 30; pad++)
         bus_write(p, c, 0x4001f004 + 4 * pad, BIT(6), 4);
+    /* DS 2.8.1.1, for a reset that was none of the supply: whoever has written these says where it goes on. */
+    uint32_t *upper = &c->kept.scratch[4];
+    if (upper[0] == WATCHDOG_BOOT && upper[1] == (upper[3] ^ (0u - WATCHDOG_BOOT))) {
+        upper[0] = 0;
+        begins(p, c, upper[2], upper[3] & ~1u);
+        return;
+    }
     if (f->loaded_size) {
         /* A program for the RAM, which somebody has copied to the drive that the ROM shows: when all of it has come
          * the ROM starts it with the help of the watchdog (DS 2.8.4.2 and 2.8.1.1). It is not in the flash, so it
@@ -256,7 +264,7 @@ static void start_due(nh_part *p, chip *c, int n) {
         c->kept.reason = REASON_TIMER;
         c->psm_wdsel = PSM_WITHOUT_OSCILLATORS; /* so a real one says after that start, */
         c->dog.ctrl = 0;                        /* and that nothing makes the watchdog pause */
-        c->kept.scratch[5] = (f->loaded_base | 1) ^ (0u - 0xb007c0d3u);
+        c->kept.scratch[5] = (f->loaded_base | 1) ^ (0u - WATCHDOG_BOOT);
         c->kept.scratch[6] = RAM_BASE + RAM_BYTES;
         c->kept.scratch[7] = f->loaded_base | 1;
         begins(p, c, RAM_BASE + RAM_BYTES, f->loaded_base);

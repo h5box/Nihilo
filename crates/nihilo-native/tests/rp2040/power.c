@@ -76,6 +76,29 @@ TEST(says_what_the_core_cannot_bear) {
     expect_fault("VSEL in VREG");
 }
 
+/* DS 2.8.1.1: the upper scratch registers say where a chip goes on that has not lost its supply, once. */
+TEST(goes_on_where_it_is_told) {
+    enum { SCRATCH = 0x4005800c, CTRL = 0x40058000, MAGIC = 0xb007c0d3, STACK = 0x20001000, ENTRY = 0x20000201 };
+    rig_start();
+    set(SCRATCH, 0x1234);
+    set(SCRATCH + 16, MAGIC);
+    set(SCRATCH + 20, ENTRY ^ (0u - (uint32_t)MAGIC));
+    set(SCRATCH + 24, STACK);
+    set(SCRATCH + 28, ENTRY);
+    set(0x40010008, 0x1fffc);
+    set(CTRL, BIT(31));
+    run_for(10 * NH_MS);
+    CHECK(rig_runs() && core()->cpu.pc == (ENTRY & ~1u) && core()->cpu.x[13] == STACK);
+    CHECK(get(SCRATCH) == 0x1234 && get(SCRATCH + 16) == 0 && get(CTRL + 8) == 2);
+    /* Not a second time, and not if the second word is wrong */
+    set(SCRATCH + 16, MAGIC);
+    set(SCRATCH + 20, ENTRY);
+    set(0x40010008, 0x1fffc);
+    set(CTRL, BIT(31));
+    run_for(10 * NH_MS);
+    CHECK(rig_runs() && core()->cpu.pc != (ENTRY & ~1u));
+}
+
 /* examples/truth/records/rp2040-current-silicon-b2.txt, in the cable of a board: at rest 20.10 mA more at 125 MHz than
  * at 12 MHz, and up to 3.78 mA more with a core that works than without, 1.85 at least. */
 TEST(draws_what_a_real_one_draws) {
@@ -97,6 +120,7 @@ int main(void) {
     RUN(leaves_the_blocks_as_they_are);
     RUN(the_flash_tells_what_it_is);
     RUN(says_what_the_core_cannot_bear);
+    RUN(goes_on_where_it_is_told);
     RUN(draws_what_a_real_one_draws);
     return verdict();
 }
