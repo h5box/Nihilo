@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LM5164 100V Input, 1A Synchronous Buck DC/DC Converter With Ultra-low IQ",,,,,1
+document,SNVSAU4D,,,,,1
+revision,D,,,,,1
+date,February 2026,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lm5164.pdf,,,,,-
+sha256,cce03619fbe13951eea47458cd45e140361637d8fef32ae143b82b16d597e32d,,,,,-
+pages,38,,,,,-
+number,LM5164DDAR,SO-PowerPAD-8,-40C..150C,reel 2500,-,34
+number,LM5164DDAT,SO-PowerPAD-8,-40C..150C,reel 250,-,34

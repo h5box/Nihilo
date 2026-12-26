@@ -1,0 +1,9 @@
+- p4 Recommended Operating Conditions omit output current; amps=2 A comes from p1.
+- feedback_voltage uses -40..125 C row (0.735/0.765 V) for least/most and 25 C row (0.750 V) for typical (p5).
+- high_ohms (155/320 mohm) and high_limit (2.5/3.15/3.8 A) are tested at VIN=12 V (p6); RT mode range is 200..2500 kHz, SYNC mode is 250..2300 kHz (p4).
+- p5 lists PGOOD undervoltage release 94% / trip 92% (recorded) and also an overvoltage window (bad 109% / good 107%).
+- Design example (p20-p21, 5 V / 2 A / 600 kHz) uses L=10 uH, 2 x 33 uF COUT (66 uF; text notes 47 uF criterion), and 2 x 2.2 uF CIN (4.4 uF; text also recommends 4.7..10 uF decoupling plus 0.1 uF HF cap).
+- EN sources -4.6 uA above threshold and -1.0 uA below (-3.6 uA hysteresis), enabling when open (p3, p5, p13); enable_current drops the minus sign per rules.
+- PGOOD max (1 mA) is the VOL test current on p5; p3/p16 note PGOOD pull-up <=7 V (recommended 0..5 V on p4).
+- p35 DDA0008B land_below records copper (2.95 x 4.9 mm); solder mask opening is 2.71 x 3.4 mm.
+- LMR16020PDDA (tube 75) is added from p28; .B and G4 plating rows omitted.

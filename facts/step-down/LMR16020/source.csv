@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,LMR16020 SIMPLE SWITCHER 60 V 2 A Step-Down Converter With 40 uA IQ,,,,,1
+document,SNVSAH8A,,,,,1
+revision,A,,,,,1
+date,May 2016,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lmr16020.pdf,,,,,-
+sha256,6d893731e57590b98ea210562d0a47b653ed1e9af378130178fb415ebdb45395,,,,,-
+pages,37,,,,,-
+number,LMR16020PDDAR,SO-PowerPAD-8,-40C..125C,reel 2500,-,28
+number,LMR16020PDDA,SO-PowerPAD-8,-40C..125C,tube 75,-,28

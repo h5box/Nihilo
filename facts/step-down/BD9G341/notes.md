@@ -1,0 +1,8 @@
+- Thermal table (p5) gives two JEDEC boards: 1s (JESD51-3) theta-JA = 125.3 C/W (first printed, recorded) and 2s2p (JESD51-5/-7) = 27.6 C/W.
+- Absolute maximum ratings (p5) omit lower voltage limits and spell GND as "GNF" on the VC row; no ESD HBM rating is printed.
+- output_range max depends on VCC (p5 note 7: (VCC - IOUT*Ron)*maxduty), left -.
+- feedback_current is printed -1/0/1 uA (p6), entered without sign as most=1 uA per rules.
+- input_capacitor least=4.7 uF (p17) and typical=10 uF (p1); output_capacitor least=10 uF (p16) and typical=100 uF (p1); inductor range is 4.7..33 uH (p16).
+- EN has a 1.3..2.4 V standby state (VENON, p6) below its 2.52/2.6/2.68 V output-on threshold (Venuv, recorded in enable_rise); when open, a 10 uA pull-up enables operation, while off it sinks >10 uA (p4).
+- p14 notes a 300 ns min FET-on pulse to charge the bootstrap cap at startup; if VOUT is externally biased, add an output series diode (p15).
+- p26 body_along notes max 5.25 mm including burr; no PCB land pattern is printed.
