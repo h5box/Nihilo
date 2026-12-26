@@ -1,0 +1,51 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,-,-,-,-,-
+feedback_voltage,0.980,1.000,1.020,V,-,6
+feedback_current,-,0,1,uA,; VFB=2.0V,6
+output_range,1.0,-,-,V,-,5
+frequency,180,200,220,kHz,rt=47kohm,6
+frequency_range,50,-,750,kHz,-,5
+high_ohms,-,150,-,mohm,-,6
+low_ohms,-,-,-,-,-,-
+rectifier,-,diode,-,-,-,1
+high_limit,3.5,6.0,-,A,-,6
+low_limit,-,-,-,-,-,-
+on_time_least,-,-,-,-,-,-
+off_time_least,-,-,500,ns,-,6
+duty_most,-,-,-,-,-,-
+softstart_time,15,20,25,ms,-,6
+softstart_current,-,-,-,-,-,-
+quiescent_current,-,1.5,2.0,mA,; FB=1.5V,6
+shutdown_current,-,0,10,uA,; VEN=0V,6
+light_load,-,-,-,-,-,-
+control,-,-,-,-,-,-
+compensation,-,outside,-,-,-,2
+amplifier_gm,-,300,-,uA/V,-,6
+power_gm,-,10,-,A/V,-,6
+overload,-,hiccup,-,-,-,6
+hiccup_wait,15,20,25,ms,-,6
+good_rise,-,-,-,-,-,-
+good_fall,-,-,-,-,-,-
+inductor,-,33,-,uH,vout=5V,1
+input_capacitor,4.7,10,-,uF,; over 4.7uF p.17; Fig.1 uses 10uF p.1,17
+output_capacitor,-,100,-,uF,vout=5V; over 10uF p.16,1
+boot_capacitor,-,0.1,-,uF,-,1
+discharge_ohms,-,-,-,-,-,-
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,2.52,2.6,2.68,V,-,6
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,2
+enable_open,-,on,-,-,-,2
+enable_ohms,-,-,-,-,-,-
+enable_current,9.0,10.0,11.0,uA,; VEN=3V,6
+lockout_rise,-,-,-,-,-,-
+lockout_fall,10.4,11,11.6,V,-,6
+lockout_hysteresis,-,200,300,mV,-,6
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,5
+shutdown_temperature,-,150,-,C,-,4
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,LX,-,-,pin=BST,5

@@ -1,0 +1,10 @@
+- Page 5 prints "VC to GNF" (typo for GND); no negative abs max ratings are listed for any pin.
+- Page 5 lists two JEDEC theta-JA values: 1s (125.3 C/W, entered as first printed) and 2s2p (27.6 C/W); psi_JT is 21/13 C/W.
+- Page 1 and p. 3 say "Current mode" without "peak", though Fig. 3 senses high-side switch current; control left as -.
+- Page 6 prints IFB as -1/0/1 uA (unsigned as 0 typ / 1 uA max per rules); VC I_source is 15/40/65 uA and I_sink is -65/-40/-15 uA.
+- EN has 3 regions (pp. 2, 4, 6): <1.3 V low-power, 1.3..2.4 V standby (VENON), >2.6 V on (Venuv 2.52/2.6/2.68 V, entered as enable_rise); leaving EN open pulls up with 10 uA.
+- OCP (pp. 4, 6, 14) limits pulse-by-pulse above 3.5/6.0 A, stops after 2 sequential events (NOCP=2), and restarts after 15/20/25 ms.
+- Page 5 says Iout max 3.0 A while abs max Imax is 3.5 A (peak incl. ripple, p. 3).
+- Page 16 recommends L = 4.7..33 uH and COUT > 10 uF; p. 17 recommends CIN > 4.7 uF; Fig. 1 (p. 1) & p. 9 use 33 uH, 10 uF, 100 uF (5 V), p. 11 uses 33 uH, 10 uF, 100 uF (3.3 V).
+- HTSOP-J8 body_along 4.9 +/- 0.1 mm excludes burr (Max 5.25 mm incl. burr, p. 26); no recommended land pattern is drawn in this datasheet.
+- Page 13 Fig. 29 text refers to "Figure 26" (typo); p. 17 text says "determined by (9)" referring to Eq. (7).

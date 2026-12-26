@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,ROHM Semiconductor,,,,,1
+title,"12V to 76V input voltage range 3A output current 1ch Buck Converter Integrated FET",,,,,1
+document,TSZ02201-0Q3Q0AJ00480-1-2,,,,,1
+revision,005,,,,,1
+date,24.Dec.2020,,,,,1
+address,https://fscdn.rohm.com/en/products/databook/datasheet/ic/power/switching_regulator/bd9g341aefj-e.pdf,,,,,-
+sha256,df3f674385a1f2bd7db8410783d6bbfdee97e51d5dcc80e15378ae4ff585db6a,,,,,-
+pages,30,,,,,-
+number,BD9G341AEFJ-E2,HTSOP-J8,-40C..85C,reel 2500,-,25
