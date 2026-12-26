@@ -1,0 +1,4 @@
+pad,name,kind
+1,GND,ground
+2,RESET,output
+3,VDD,power-in

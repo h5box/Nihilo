@@ -1,0 +1,32 @@
+part,item,least,typical,most,unit,condition,page
+MAX809TEUR+T,threshold,2.92,3.08,3.23,V,-,2
+MAX809SEUR+T,threshold,2.78,2.93,3.08,V,-,2
+MAX809LEUR+T,threshold,4.40,4.63,4.86,V,-,2
+all,threshold_rise,-,-,-,-,-,-
+all,hysteresis,-,-,-,-,-,-
+all,senses,-,supply,-,-,-,1
+all,output,-,push-pull,-,-,-,1
+all,active,-,low,-,-,-,1
+all,delay,100,240,840,ms,ct=-; -40C..105C,3
+all,glitch,-,20,-,us,-; vcc=vth to vth-100mV,3
+MAX809TEUR+T,output_low,-,-,0.3,V,isink=1.2mA vcc=vth(min),3
+MAX809SEUR+T,output_low,-,-,0.3,V,isink=1.2mA vcc=vth(min),3
+MAX809LEUR+T,output_low,-,-,0.4,V,isink=3.2mA vcc=vth(min),3
+MAX809TEUR+T,output_high,0.8,-,-,xVCC,isource=500uA vcc=vth(max)..,3
+MAX809SEUR+T,output_high,0.8,-,-,xVCC,isource=500uA vcc=vth(max)..,3
+MAX809LEUR+T,output_high,-,-,-,-,-,-
+all,valid_from,-,1.0,-,V,-,3
+all,manual_reset,-,no,-,-,-,5
+all,manual_ohms,-,-,-,-,-,-
+all,watchdog_time,-,-,-,-,-,-
+all,watchdog_pulse,-,-,-,-,-,-
+MAX809TEUR+T,supply_current,-,17,100,uA,vcc=..3.6V; typ at 3.3V 25C max at +85C..+105C,2
+MAX809SEUR+T,supply_current,-,17,100,uA,vcc=..3.6V; typ at 3.3V 25C max at +85C..+105C,2
+MAX809LEUR+T,supply_current,-,24,100,uA,vcc=..5.5V; typ at 5V 25C max at +85C..+105C,2
+all,theta_jb,-,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,-,-,-,-
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,VCC,-,-,pin=RESET,2

@@ -1,0 +1,29 @@
+part,item,least,typical,most,unit,condition,page
+all,threshold,-,3.0,-,V,-,30
+all,threshold_rise,-,-,-,-,-,-
+all,hysteresis,75,100,125,mV,-,6
+all,senses,-,supply,-,-,-,1
+TPS3840DL30DBVR,output,-,open-drain,-,-,-,1
+TPS3840PL30DBVR,output,-,push-pull,-,-,-,1
+all,active,-,low,-,-,-,1
+all,delay,-,-,50,us,ct=open,7
+all,glitch,-,10,-,us,-,7
+all,output_low,-,-,200,mV,isink=2mA vcc=1.5V..5V,6
+TPS3840DL30DBVR,output_high,-,-,-,-,isource=- vcc=-,-
+TPS3840PL30DBVR,output_high,0.8,-,-,xVCC,isource=2mA vcc=1.5V..5V,6
+TPS3840DL30DBVR,valid_from,-,-,950,mV,-,6
+TPS3840PL30DBVR,valid_from,-,-,300,mV,-,6
+all,manual_reset,-,yes,-,-,-,4
+all,manual_ohms,-,100,-,kohm,-,6
+all,watchdog_time,-,-,-,-,-,-
+all,watchdog_pulse,-,-,-,-,-,-
+all,supply_current,-,300,700,nA,vcc=1.5V..10V,6
+all,theta_jb,-,92.8,-,C/W,-,5
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,5
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+TPS3840PL30DBVR,counts_from,-,VDD,-,-,pin=RESET,5
+TPS3840DL30DBVR,counts_from,-,VDD,-,-,pin=MR,5
+TPS3840PL30DBVR,counts_from,-,VDD,-,-,pin=MR,5

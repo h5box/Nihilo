@@ -1,0 +1,10 @@
+- TPS3808G01DBVR is adjustable (VIT = 0.405 V typ, -2%..+2% max, +/-1% typ); TPS3808G33DBVR is fixed 3.3 V (VIT = 3.07 V typ, -1.5%..+1.5% max, +/-0.5% typ over -40 to 125 C, tighter over -40 to 85 C). Hysteresis is % of VIT (p. 6).
+- WSON (DRV) orderables and *G4/*.B plating-only variants are omitted from source.csv (pp. 19-22); thermal values are for DBV (SOT-23) 6-pin (RthetaJA 180.9 C/W, RthetaJB 27.8 C/W, p. 5).
+- CT absolute max is VDD + 0.3 V (over-supply, counts_from = VDD); recommended operating CT max is VDD (omitted from operating, p. 5).
+- delay uses CT = Open (12/20/28 ms); other printed settings are CT = VDD via 40-200 kohm (180/300/420 ms), CT = 130 pF (0.75/1.25/1.75 ms), and CT = 180 nF (0.62/1.03/1.44 s), p. 7.
+- max for RESET is 5 mA from Recommended Operating Conditions (I RESET 0.0003-5 mA, p. 5), though VOL is only tested at 0.4 mA (1.3-1.8 V) and 1 mA (1.8-6.5 V, p. 6).
+- Absolute max TJ is -40 to 150 C (p. 5, junction_most = 150 C), while EC/SC tables and p. 1 specify operation over TJ = -40 to 125 C (junction, p. 6).
+- Headline IDD 2.4 uA (p. 1) is at VDD = 3.3 V; supply_current uses the highest printed VDD = 6.5 V (2.7 uA typ, 6 uA max, p. 6).
+- VPOR (0.8 V max, p. 6) carries footnote (2) in the table while footnote (1) describes VPOR (Trise(VDD) >= 15 us/V); below VPOR RESET is undefined.
+- ISENSE differs between G01 (+/-25 nA at VSENSE = VIT) and fixed versions (1.7 uA typ at VSENSE = 6.5 V from internal 4 Mohm divider, pp. 6, 10). MR has an internal 90 kohm typ pull-up to VDD.
+- No power dissipation rating (watts) or numeric rising threshold (threshold_rise) is printed; RESET needs an external pull-up >= 10 kohm (10 kohm to 1 Mohm, pp. 4, 12).

@@ -1,0 +1,26 @@
+part,item,least,typical,most,unit,condition,page
+TPS3808G01DBVR,threshold,-,0.405,-,V,-,3
+TPS3808G33DBVR,threshold,-,3.07,-,V,-,3
+all,threshold_rise,-,-,-,-,-,-
+TPS3808G01DBVR,hysteresis,-,1.5,3,%,-,6
+TPS3808G33DBVR,hysteresis,-,1,2.5,%,-,6
+all,senses,-,pin,-,-,-,4
+all,output,-,open-drain,-,-,-,1
+all,active,-,low,-,-,-,4
+all,delay,12,20,28,ms,ct=open,7
+all,glitch,-,20,-,us,-,7
+all,output_low,-,-,0.3,V,isink=0.4mA vcc=1.3V..1.8V,6
+all,output_high,-,-,-,-,isource= vcc=,-
+all,valid_from,-,-,0.8,V,-,6
+all,manual_reset,-,yes,-,-,-,4
+all,manual_ohms,70,90,-,kohm,-,6
+all,watchdog_time,-,-,-,-,-,-
+all,watchdog_pulse,-,-,-,-,-,-
+all,supply_current,-,2.7,6,uA,vcc=6.5V,6
+all,theta_jb,-,27.8,-,C/W,-,5
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,5
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,VDD,-,-,pin=CT,5

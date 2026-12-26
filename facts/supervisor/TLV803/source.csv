@@ -1,0 +1,21 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TLV8x3 3-Pin Voltage Supervisors with Active-Low, Open-Drain Reset",,,,,1
+document,SBVS157E,,,,,1
+revision,E,,,,,1
+date,DECEMBER 2020,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tlv803.pdf,,,,,-
+sha256,06903c775157dc9d5ce422a18b84bb003c76e20f6f0ec66084f0841f298acf89,,,,,-
+pages,25,,,,,-
+number,TLV803SDBZR,SOT-23-3,-40C..125C,reel 3000,-,16
+number,TLV803MDBZR,SOT-23-3,-40C..125C,reel 3000,threshold=4.38V,16
+number,TLV803MDBZT,SOT-23-3,-40C..125C,reel 250,threshold=4.38V,16
+number,TLV803RDBZR,SOT-23-3,-40C..125C,reel 3000,threshold=2.64V,16
+number,TLV803RDBZT,SOT-23-3,-40C..125C,reel 250,threshold=2.64V,16
+number,TLV803SDBZT,SOT-23-3,-40C..125C,reel 250,-,16
+number,TLV803ZDBZR,SOT-23-3,-40C..125C,reel 3000,threshold=2.25V,16
+number,TLV803ZDBZT,SOT-23-3,-40C..125C,reel 250,threshold=2.25V,16
+number,TLV853MDBZR,SOT-23-3,-40C..125C,reel 3000,threshold=4.38V,16
+number,TLV853MDBZT,SOT-23-3,-40C..125C,reel 250,threshold=4.38V,16
+number,TLV863MDBZR,SOT-23-3,-40C..125C,reel 3000,threshold=4.38V,17
+number,TLV863MDBZT,SOT-23-3,-40C..125C,reel 250,threshold=4.38V,17

@@ -1,0 +1,8 @@
+- TLV803SDBZR is the 2.93 V option (TLV803S). TLV853M and TLV863M share ratings and the 4.38 V threshold but have alternate pinouts (Fig. 6-2, 6-3, p. 4); pins.csv covers TLV803.
+- Absolute max VDD is 0 V to 6.5 V (not -0.3 V), whereas all other pins (RESET) are -0.3 V to 6.5 V; note 2 limits 6.5 V operation to 1000 h continuously (p. 5).
+- Absolute max ratings list IOH = -5 mA beside IOL = 5 mA despite the open-drain output (p. 5); max for RESET uses 2 mA from the VOL test at VDD = 3.3 V (4 mA is at VDD = 6 V, p. 6).
+- Power-up reset voltage (1.1 V) is printed in the MIN column (p. 6; tr,VDD <= 66.7 V/ms); below 1.1 V the RESET output is high-impedance/undefined.
+- Headline supply current 9 uA (p. 1) is for VDD = 2 V; supply_current uses the highest printed VDD = 6 V (20 uA typ, 30 uA max, p. 6).
+- Application note 9.1.2 (p. 10) says RESET can be pulled up to 6 V independently of VDD; operating lists only VDD because section 7.4 omits RESET.
+- RESET needs an external pull-up (10 kohm to 1 Mohm, p. 4), and TI recommends a 0.1 uF bypass capacitor on VDD.
+- No power dissipation rating (watts) or numeric rising threshold (threshold_rise, only VIT- + Vhys) is printed.

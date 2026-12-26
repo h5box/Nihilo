@@ -1,0 +1,17 @@
+part,what,pin,low,high,page
+all,absolute,VDD,-0.3V,12V,5
+TPS3840DL30DBVR,absolute,RESET,-0.3V,12V,5
+TPS3840PL30DBVR,absolute,RESET,-0.3V,-,5
+TPS3840PL30DBVR,over-supply,RESET,-,0.3V,5
+all,absolute,MR,-0.3V,12V,5
+all,over-supply,MR,-,0V,5
+all,absolute,CT,-0.3V,5.5V,5
+all,operating,VDD,1.5V,10V,5
+all,operating,RESET,0V,10V,5
+all,operating,MR,0V,-,5
+all,max,RESET,-,5mA,5
+all,watts,,-,-,-
+all,theta-ja,,-,187.5C/W,5
+all,junction,,-40C,125C,5
+all,ambient,,-40C,125C,5
+all,esd-hbm,,-,2000V,5

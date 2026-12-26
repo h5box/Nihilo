@@ -1,0 +1,8 @@
+The document prints Maxim Integrated (now Analog Devices); primary source is 19-0344 Rev 11 (10/17) from RS Online. Ordering Information uses `_` placeholders (`MAX809_EUR+T`), so only the three listed order numbers are entered (all SOT-23-3, -40C..105C, 2.5k reel).
+Document B (19-0344 Rev 4, 12/99, from LCSC) is used solely for Package Outline 21-0051 Rev C (SOT-23, 3L) on page B8, which Rev 11 references without embedding. Neither document gives a recommended land pattern.
+21-0051 Rev C prints `e` = 1.778..2.032 mm between the two same-side leads (no 0.95 mm half-pitch) and `L` = 0.102..0.305 mm; copied verbatim into `pitch` and `lead_length`.
+`watts` is `-` because dissipation for 3-pin SOT23 is only specified at TA=+70C (320 mW, derate 4 mW/C above +70C), not at TA=25C; `theta-ja` is not printed.
+`limits.csv` `max` on `RESET` uses the VOL test current (1.2 mA for T/S, 3.2 mA for L) per forms.md; absolute max output current is 20 mA (p.2). `operating` VCC is 1.2..5.5 V for EUR (-40C..105C); 0C..70C allows 1.0..5.5 V.
+`threshold` uses the SOT-only table (p.2): +25C for `typical` and -40C..+125C for `least`/`most`, since no -40C..+105C row is printed while SOT23 is rated to +105C.
+`delay` and `supply_current` combine -40C..+85C and +85C..+105C SOT23 rows (`delay` 100..840 ms full range vs 140..560 ms at -40C..+85C; `supply_current` 100 uA max at +85C..+105C). Page 1 headline lists 12 uA, whereas p.2 SOT23 table gives 17 uA typ (R/S/T/Z) and 24 uA typ (L/M).
+`MAX809LEUR+T` `output_high` is printed as `VCC - 1.5` V min (VCC > VTH(max), ISOURCE = 800 uA, p.3), left `-` as a formula of VCC. `valid_from` is 1.0 V (p.3 table; p.1 also states +1 V).

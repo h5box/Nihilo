@@ -1,0 +1,8 @@
+- `TPS3840DL30DBVR` is open-drain active-low (`RESET` abs max `12 V`, `VPOR` max `950 mV`), while `TPS3840PL30DBVR` is push-pull active-low (`RESET` abs max `VDD+0.3 V`, `VPOR` max `300 mV`).
+- `MR` abs max is `-0.3..12 V` with fn 2 stating `VMR must not be higher than VDD` (so `over-supply` `high=0V` is also entered). Pin 4 is labeled `MR / NC` (can float when unused).
+- `threshold` (`3.0 V` nominal) has no min/max in volts; p6 prints accuracy `-1.5/1/1.5 %` over `-40..125 C`.
+- `delay` (`CT=open`) is `50 us` max; with external caps, p7 lists `6.2 ms` typ at `CT=10 nF` and `619 ms` typ at `CT=1 uF`. Startup delay `tSTRT` is `100/220/350 us`.
+- `glitch` is `tGI_VIT- = 10 us` typ (5% overdrive, p7); propagation delay `tP_HL` is `15/30 us`.
+- `supply_current` test condition is printed `VDD = 1.5V < VDD < 10V` (p6).
+- `RθJC(bot)` is `N/A` (p6). `.A` and `G4` plating rows omitted from `source.csv`.
+- Drawing `DBV0005A` dated `4214839/K 08/2024`; addendum `14-Dec-2026`.
