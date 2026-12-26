@@ -18,6 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import case  # noqa: E402
 import parts  # noqa: E402
+from package import stocked  # noqa: E402
 from sheet import Missing, Open, Product, Sheet, number, si  # noqa: E402
 
 EXAMPLES = os.path.join(HERE, "examples")
@@ -56,6 +57,16 @@ class Tables(unittest.TestCase):
             self.assertAlmostEqual(number(text), value, delta=abs(value) * 1e-9)
         for value, unit, text in ((0.0173, "ohm", "17.3mohm"), (3.3, "V", "3.3V"), (8.13e-10, "F", "813pF"), (1e6, "ohm", "1Mohm"), (0, "V", "0V"), (30, "V", "30V")):
             self.assertEqual(si(value, unit), text)
+
+    def test_a_resistor_of_a_bench_can_be_had(self):
+        # There is none of 270 kohm in the registry, and of 27 kohm there is one.
+        self.assertAlmostEqual(stocked(27.5e3), 27e3)
+        self.assertAlmostEqual(stocked(270e3), 330e3)
+        # Two of 2.2 uF side by side.
+        with Changed("step-down/DOWN2", "values.csv", "all,input_capacitor,-,10uF", "all,input_capacitor,-,4.4uF") as home:
+            text = written(home)["package.nhl"]
+        self.assertIn("need decoupling VIN 4.7uF", text)
+        self.assertIn("The document has 4.4 uF", text)
 
     def test_what_is_in_doubt_or_missing_gets_no_package(self):
         for name, file, old, new, kind, told in (

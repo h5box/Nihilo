@@ -190,6 +190,7 @@ of the datasheet: J020 and J021 rest on them.
 - `low-while-low text "Y: A B"`: holds its output `Y` low while `A` or `B` is low
 - `inverts text "Y: A"`: `Y` is always the opposite of `A`
 - `open-while-low text "VIN VOUT: ON"`: nothing flows between the two while `ON` is low, but through the diodes of its model
+- `open-while-high text "VIN VOUT: EN"`: the same while `EN` is high
 - `keeps-apart text "GHA GLA; GHB GLB: MODE DVDD"`: the chip never has `GHA` and `GLA` high together, whatever its inputs have, and so
   never opens an N channel at each of them at once; nor `GHB` and `GLB`, unless `MODE` is joined with `DVDD`. Only where its datasheet
   promises that: two drivers in one case do not

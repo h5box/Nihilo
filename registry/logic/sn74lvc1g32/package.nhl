@@ -1,0 +1,45 @@
+package "1.0.0"
+brief "1 or with 2 inputs, 1.65 V to 5.5 V, SOT-23-5"
+
+use logic/gate
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SCES219W, revision W, AUGUST
+// 2026.
+part Sn74lvc1g32 {
+    class logic
+    brief "SN74LVC1G32DBVR, 1 or with 2 inputs, 1.65 V to 5.5 V, SOT-23-5"
+    pin 1 A input supply VCC vih 0.672 155mV vil 0.114 389mV capacitance 4pF leakage 5uA absolute -0.5V..6.5V required
+    pin 2 B input supply VCC vih 0.672 155mV vil 0.114 389mV capacitance 4pF leakage 5uA absolute -0.5V..6.5V required
+    pin 3 GND ground
+    pin 4 Y output supply VCC drive 20.3ohm absolute -0.5V..6.5V over-supply 0.5V max 24mA
+    pin 5 VCC power-in draws 1.01mA operating 1.65V..5.5V absolute -0.5V..6.5V
+    param truth number 14
+    param delay time 3.4ns
+    param delay_at voltage 5V
+    param slow time 7.2ns
+    param slow_at voltage 1.8V
+    param quiet current 10uA
+    param uneasy current 500uA
+    param uneasy_drop voltage 600mV
+    need decoupling VCC 100nF within 5mm
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees."
+    assumes "The resistance of its outputs is the highest guaranteed voltage divided by its current, 650 mV at 32 mA."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That an input takes the additional current when it is 600 mV below the supply is an estimate."
+    assumes "The supply at which it begins to work is an estimate, 0.85 times the lowest."
+    behavior "logic/gate/gate.c" { symbol gate; supply VCC on 1.4V off 1.24V }
+    rating { watts 0.35W; theta-ja 357.1C/W; theta-jb 264.4C/W; junction -65C..150C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "SN74LVC1G32DBVR"; lcsc "C10096"
+        cpl 180deg guessed
+        price 0.0715USD; price 0.0569USD from 100; price 0.0497USD from 300
+        price 0.0402USD from 3000; price 0.0358USD from 6000; price 0.0337USD from 9000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc1g32.pdf"
+    }
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

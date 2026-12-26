@@ -1,0 +1,17 @@
+# Texas Instruments, SNVSBB3A, revision A, OCTOBER 2019 - REVISED APRIL 2024
+part,what,pin,low,high,page
+Lm5163,absolute,VIN,-0.3V,100V,4
+Lm5163,operating,VIN,6V,100V,4
+Lm5163,absolute,EN_UVLO,-0.3V,100V,4
+Lm5163,absolute,RON,-0.3V,5.5V,4
+Lm5163,absolute,FB,-0.3V,5.5V,4
+Lm5163,absolute,PGOOD,-0.3V,14V,4
+Lm5163,absolute,BST,-0.3V,105.5V,4
+Lm5163,over-supply,BST,,5.5V,4
+Lm5163,absolute,SW,,100V,4
+Lm5163,amps,,,0.6A,4
+Lm5163,theta-ja,,,43.4C/W,5
+Lm5163,junction,,-40C,150C,4
+Lm5163,ambient,,-40C,150C,29
+Lm5163,esd-hbm,,,2000V,4
+Lm5163,watts,,,,-

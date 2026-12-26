@@ -1,0 +1,43 @@
+// It comes on with its slope, carries its rated current, and is switched off.
+use passive
+use world/bench-supply
+use world/bench-load
+use power/tps22917
+
+device Test {
+    net GND ground
+    net V11 5V
+    net O11
+    u11: Tps22917
+    u11.VIN -- V11
+    u11.VOUT -- O11
+    O11 -- c11: Cap(1uF, volts: 50V) -- GND
+    u11.GND -- GND
+    net ON11 3.3V
+    u11.ON -- ON11
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        a11: BenchLoad
+        a11.P -- O11
+        a11.N -- GND
+        e11: BenchSupply
+        e11.P -- ON11
+        e11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario switches for 34ms {
+    set s11.volts 5V
+    set e11.volts 0V
+    at 2ms set e11.volts 3.3V
+    expect volts O11 -10mV..500mV from 1ms to 2ms
+    expect current s11 450nA..650nA from 6.0825ms to 7.0825ms
+    at 7.0825ms set a11.amps 2A
+    expect volts O11 4.7271V..4.7529V from 9.0825ms to 11.0825ms
+    at 11.0825ms set a11.amps 0A
+    at 13.0825ms set e11.volts 0V
+    expect current s11 9nA..11.01nA from 31.0825ms to 33.0825ms
+}

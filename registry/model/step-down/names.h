@@ -50,6 +50,20 @@
 #define PIN_VOUT PIN_VO
 #endif
 #endif
+/* The pin whose resistor sets the frequency. */
+#if !defined PIN_RT
+#if defined PIN_RT_CLK
+#define PIN_RT PIN_RT_CLK
+#elif defined PIN_RT_SYNC
+#define PIN_RT PIN_RT_SYNC
+#elif defined PIN_FREQ
+#define PIN_RT PIN_FREQ
+#elif defined PIN_RON
+#define PIN_RT PIN_RON
+#elif defined PIN_FS
+#define PIN_RT PIN_FS
+#endif
+#endif
 /* A part with a fixed output looks at that. */
 #if !defined PIN_FB && defined PIN_VOUT
 #define PIN_FB PIN_VOUT

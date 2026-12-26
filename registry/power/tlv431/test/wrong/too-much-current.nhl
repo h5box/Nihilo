@@ -1,0 +1,24 @@
+// S003 "average current"
+// A fifth more than it bears, for as long as it takes to get hot.
+use passive
+use power/tlv431
+use world/bench-source
+
+device Wrong {
+    net K
+    net GND ground
+    u: Tlv431bidbzr
+    u.CATHODE -- K
+    u.REF -- K
+    u.ANODE -- GND
+    harness {
+        s: BenchSource(100ohm)
+        s.P -- K
+        s.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario carries for 1200ms {
+    at 1ms set s.volts 3.64V
+}
