@@ -193,7 +193,7 @@ jobs:
             awk '/^successes:$/ { quiet = 1 } /^(failures:$|test result:)/ { quiet = 0 } !quiet { print; fflush() }'
       # The tests have checked every example where it lies, and `check` writes a lock file that is old anew.
       - name: The lock files of the examples fit the packages
-        if: ${{ !cancelled() && matrix.part == 'program, devices' }}
+        if: ${{ !cancelled() && matrix.part == 'hard boards, examples' }}
         run: |
           git diff --exit-code --stat -- examples || {
             echo "::error::a package has changed below these examples: run nihilo check in each and commit nihilo.lock"

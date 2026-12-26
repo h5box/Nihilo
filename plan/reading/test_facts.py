@@ -239,6 +239,19 @@ class Facts(unittest.TestCase):
         agreed = {row["item"]: row for row in rows(self.out, "agreed", REGULATOR, "values.csv")}
         self.assertEqual([agreed["quiescent_current"]["typical"], agreed["shutdown_current"]["typical"], agreed["shutdown_current"]["most"]], ["12uA", "0.2uA", "1mA"])
 
+    def test_a_line_that_was_decided_away_is_gone(self):
+        self.drawing(self.one, lambda *pad: pad)
+        self.drawing(self.two, lambda name, *rest: (name.replace("M", "S"),) + rest)
+        change("M1,TAB1,no-connect\nM2,TAB2,no-connect", "S1,TAB1,no-connect\nS2,TAB2,no-connect", self.two, CONNECTOR, "pins.csv")
+        left = self.compare()[1]
+        self.assertTrue({"pad M1 x", "pad S1 x", "pad M2 name", "pad S2 name"} <= {row["item"] for row in left}, left)
+        decided = [list(row.values())[:-1] + ["-" if row["item"].startswith("pad S") else "A"] for row in left]
+        facts.write(os.path.join(self.out, "differ.csv"), [facts.DIFFER] + decided)
+        self.compare()
+        for file in ("pins.csv", "lands.csv"):
+            pads = [row["pad"] for row in rows(self.out, "agreed", CONNECTOR, file)]
+            self.assertEqual([pad for pad in pads if pad[0] in "MS"], ["M1", "M2"], file)
+
     def test_every_family_has_a_form_that_can_be_filled_in(self):
         families = [name for name in facts.FORMS if name not in ("chip", "enable", "inputs", "lockout")]
         self.assertGreater(len(families), 40)

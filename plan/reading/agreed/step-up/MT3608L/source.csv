@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Xi'an Aerosemi Technology,-,-,-,-,9
+all,title,MT3608L 2.5A High Efficiency 1.2MHz Current Mode Step-Up Converter,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,v1.3.1,-,-,-,-,1
+all,date,-,-,-,-,-,-
+all,address,https://datasheet.lcsc.com/datasheet/pdf/28bde6b2f6a53c067ef18a25e9ffed22.pdf,-,-,-,-,-
+all,sha256,055e347e76e74cbaf4803c1188041c9532d0a0c1a73183ceb4c7b70eca9f2123,-,-,-,-,-
+all,pages,9,-,-,-,-,-
+all,number,MT3608L,SOT-23-6,?,-,-,2
