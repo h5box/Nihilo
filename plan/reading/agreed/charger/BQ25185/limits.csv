@@ -10,13 +10,11 @@ all,absolute,TS/MR,-0.3V,5.5V,5
 all,absolute,ILIM/VSET,-0.3V,5.5V,5
 all,absolute,ISET,-0.3V,5.5V,5
 all,operating,IN,2.7V,5.5V,5
-all,max,IN,-,?,5
-all,max,SYS,-,?,5
-all,max,STAT1,-,?,5
-all,max,STAT2,-,?,5
+all,operating,BAT,2.2V,4.6V,5
+all,max,STAT1,-,5mA,8
+all,max,STAT2,-,5mA,8
 all,watts,,-,-,-
 all,theta-ja,,-,68.3C/W,5
 all,junction,,-40C,125C,6
 all,ambient,,-40C,125C,26
 all,esd-hbm,,-,2500V,5
-all,operating,BAT,?,?,5

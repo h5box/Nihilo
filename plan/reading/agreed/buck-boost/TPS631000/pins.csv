@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,VOUT,power-out
+all,2,LX2,analog
+all,3,LX1,analog
+all,4,VIN,power-in
+all,5,EN,input
+all,6,MODE,input
+all,7,GND,ground
+all,8,FB,analog

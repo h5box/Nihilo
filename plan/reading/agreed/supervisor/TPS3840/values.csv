@@ -21,10 +21,10 @@ all,junction_most,-,-,150C,-,5
 all,shutdown_temperature,-,-,-,-,-
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-
-all,counts_from,-,?,-,pin=nMR,5
-all,counts_from,-,?,-,pin=MR,5
+all,counts_from,-,VDD,-,pin=nMR,5
+all,counts_from,-,-,-,pin=MR,5
 TPS3840PL30DBVR,output,-,push-pull,-,-,1
 TPS3840PL30DBVR,output_high,0.8xVCC,-,-,isource=2mA vcc=1.5V..5V,6
 TPS3840PL30DBVR,valid_from,-,-,300mV,-,6
-TPS3840PL30DBVR,counts_from,-,?,-,pin=nRESET,5
-TPS3840PL30DBVR,counts_from,-,?,-,pin=RESET,5
+TPS3840PL30DBVR,counts_from,-,VDD,-,pin=nRESET,5
+TPS3840PL30DBVR,counts_from,-,-,-,pin=RESET,5
