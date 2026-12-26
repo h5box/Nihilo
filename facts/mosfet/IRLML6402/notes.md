@@ -1,0 +1,7 @@
+- Datasheet is legacy International Rectifier IRLML6402PbF (April 28, 2014, 9 pp), retrieved via LCSC C2593 (Infineon Technologies acquired International Rectifier in 2015). No document ID or formal revision number is printed; Revision History on page 9 lists 4/28/2014.
+- P-channel MOSFET: voltages and currents are recorded without minus signs per `forms.md` rule 9.
+- Page 1 `RthetaJA` (Note 3: surface mounted on 1" square single layer 1oz. copper FR4 board, steady state) prints Typ `75 C/W` and Max `100 C/W`; per `forms.md`, typical `75C/W` is recorded in `limits.csv`.
+- Page 2 `RDS(on)` is printed in ohms (`0.050/0.065 ohm` at `VGS=-4.5V`, `0.080/0.135 ohm` at `VGS=-2.5V`).
+- Page 1 ordering table lists `IRLML6402TRPbF` in `Micro3 (SOT-23)`, `Tape and Reel`, quantity `3000`.
+- Page 7 package outline is `Micro3 (SOT-23)`, conforming to JEDEC `TO-236AB`. Note 7 specifies `L` (`0.40..0.60 mm`) as lead length for soldering to a substrate. Recommended Footprint shows `3X 0.972` pad length, `3X 0.802` pad width, `0.95` pitch, `1.90` between bottom pad centres, and `2.742` outer span (`land_outer`).
+- Page 9 Qualification level is `Consumer`, `MSL1`.

@@ -1,0 +1,6 @@
+- Datasheet is genuine legacy International Rectifier IRLML2502PbF (April 24, 2014, 9 pp), retrieved via LCSC C2589 (Infineon Technologies acquired International Rectifier in 2015). No document ID or formal revision number is printed; Revision History on page 9 lists 4/24/2014.
+- Page 1 `RthetaJA` (Note 3: surface mounted on FR-4 board, `t <= 5sec`) prints Typ `75 C/W` and Max `100 C/W`; per `forms.md`, typical `75C/W` is recorded in `limits.csv`. No steady-state `RthetaJA` is printed.
+- Page 2 `RDS(on)` is printed in ohms (`0.035/0.045 ohm` at `VGS=4.5V`, `0.050/0.080 ohm` at `VGS=2.5V`).
+- Page 1 ordering table lists `IRLML2502TRPbF` in `Micro3 (SOT-23)`, `Tape and Reel`, quantity `3000`.
+- Page 7 package outline is `Micro3 (SOT-23)`, conforming to JEDEC `TO-236AB`. Note 7 specifies `L` (`0.40..0.60 mm`) as the lead length for soldering to a substrate. Recommended Footprint shows `3X 0.972` pad length, `3X 0.802` pad width, `0.95` pitch, `1.90` between bottom pad centres, and `2.742` outer span (`land_outer`).
+- Page 9 Qualification level is `Consumer`, `MSL1`.

@@ -1,0 +1,6 @@
+- Datasheet is International Rectifier IRLML6344TRPbF (December 19, 2014, 11 pp including Infineon Technologies Important Notice on page 11), retrieved via LCSC C53550.
+- Page 1 lists steady-state `RthetaJA` max `100 C/W` (Note 3: surface mounted on 1 in square Cu board) and transient `RthetaJA (t<10s)` max `99 C/W` (Note 4); steady-state `100C/W` is recorded in `limits.csv`.
+- Page 2 `VGS(th)` is tested at `ID = 10uA`.
+- Page 1 ordering table lists `IRLML6344TRPbF` in `Micro3 (SOT-23)`, `Tape and Reel`, quantity `3000`.
+- Page 8 package outline is `Micro3 (SOT-23)`, conforming to JEDEC `TO-236AB`. `L1 = 0.54 REF`; Note 7 specifies `L` (`0.40..0.60 mm`) as lead length for soldering to a substrate. Recommended Footprint shows `0.972` pad length, `0.802` pad width, `0.950` pitch, `1.900` between bottom pad centres, and `2.742` outer span (`land_outer`).
+- Page 10 Qualification level is `Consumer`, `MSL1`.

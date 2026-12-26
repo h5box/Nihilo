@@ -1,0 +1,5 @@
+- P-channel MOSFET: voltages and currents are recorded without minus signs per `forms.md` rule 9.
+- Page 1 `amps` (`2.4A`) and `watts` (`0.73W`), and page 2 `theta-ja` (`170C/W`), follow Note 1 steady state (FR-4 board, 1 in sq pad size, Cu area = 1.127 in sq [1 oz] including traces). Transient `t <= 10s` Note 1 ratings are `-3.2 A`, `1.25 W`, `100 C/W`; minimum pad Note 2 steady state ratings are `-1.8 A`, `0.42 W`, `300 C/W`.
+- `NTRV4101PT1G` (automotive AEC-Q101 variant) shares the same datasheet but is omitted because only `NTR4101PT1G` is listed.
+- Page 6 is `CASE 318 ISSUE AV` (SOT-23-3, doc `98ASB42226B`, dated `01 DEC 2026`). Package table prints `e = 1.78 / 1.90 / 2.04 mm` (between outer leads 1 and 2); `pitch` is recorded as `0.95` per `forms.md` (and printed on the Recommended Mounting Footprint on page 6).
+- Page 2 `Qrr` prints `1008 nC` (not requested in `values.csv`; looks like a possible misprint alongside `trr = 12.8 ns`, `IS = -1.6 A`).

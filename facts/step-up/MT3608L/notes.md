@@ -1,0 +1,10 @@
+- Xi'an Aerosemi Technology MT3608L v1.3.1 (9 pp, Copyright 2011, no release date), retrieved via LCSC C2932326; packing qty unstated.
+- `OC` (pin 6) is absent from Abs Max (p2); `amps` is `-` (2.5A is switch limit, not output current).
+- `source.csv` `ambient` is `-` (no Op Temp / recommended operating table); `limits.csv` `ambient` is `-40C..85C` from Abs Max (p2).
+- `feedback_current` prints `-50` (MIN) / `-10` (TYP) nA (p3); recorded unsigned (`typ=10`, `most=50`) per rule 9.
+- `output_range` is `16V` max (p1 "Up to 16V Output Voltage"); `overvoltage_rise` is `20V` typ (p3/p6). No min output printed.
+- `lockout_rise` records max `2.2V` (p3 "Under Voltage Lockout", direction unstated); `Operating Input Voltage` min is `2.2V`.
+- `theta_jc_bottom` is `-` (SOT23-6 has no exposed pad; p2 prints `thetaJC = 130 C/W`).
+- `inductor` is `4.7..22uH` (p6), typ `4.7uH` (p1 Fig 1, `VOUT=5V`); `input_capacitor` and `output_capacitor` are `22uF` (p1/p6).
+- `light_load=skip` (PFM at light load, p1); `disconnects=no` (L and external Schottky diode connect VIN to VOUT in Fig 1).
+- Package height shows `0.90..1.30` and `1.45 MAX` (`most=1.45`, p8); pad layout prints `2.60 TYP` centre-to-centre (`land_centres`).
