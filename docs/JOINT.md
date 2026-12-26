@@ -323,7 +323,7 @@ relays stay pulled as long as the supply is there, and an arm that is stopped fa
 
 *Broken one by one*, as `nihilo faults` does it: each pin of a part open, joined with its neighbour, its supply or ground, each part shorted, burnt through or stuck, put in
 just before the stop of a joint that is turned; what makes no difference to the circuit is left out. The brake has to hold back within 40 ms.
-All rows but that of the controller were counted in three scenarios. `nihilo faults` of the example now hits the stop and turns the joint at the end of each of its 23.
+All rows but the last two were counted in three scenarios. `nihilo faults` of the example now hits the stop and turns the joint at the end of each of its 23.
 
 | parts | the brake is there | half of it | none |
 |---|---|---|---|
@@ -333,8 +333,9 @@ All rows but that of the controller were counted in three scenarios. `nihilo fau
 | the six transistors of the bridge | 42 circuits, all noticed | none | none |
 | the resistors, capacitors and small transistors around the coils and the measurement of the brake | 74 circuits | none | none. Not shown by any story: 6 |
 | the controller | 153 circuits, 87 of them noticed | none | none. Not worked out: 2, a capacitor shorted and `EP` of the driver joined with its neighbour. Not shown by any story: 7. Not played: 2, its clock too fast or too slow |
+| the transceiver of the bus | 33 circuits, 27 of them noticed | none | none |
 
-For the controller each fault was put in at one moment of each of the 23 stories only, the first. The transceiver of the bus has not been gone through like this.
+For the controller each fault was put in at one moment of each of the 23 stories only, the first.
 
 *A contact at rest that has become bad* shows in how the joint sinks. Each time it is let go the joint measures its speed three times
 within 0.3 s, reckons which speed that leads to, and compares: the torque that it carried just before, `kt` and the resistance of the
