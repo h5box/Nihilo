@@ -46,6 +46,14 @@ pub enum PartClass {
 }
 
 impl PartClass {
+    /// Whether the range of temperatures of such a part is that of its own body, with the heat that it makes itself:
+    /// Murata and Kyocera say so of ceramic capacitors, Coilcraft, Eaton and Panasonic of coils, JST of the contacts of
+    /// connectors, and a resistor may turn no power into heat at the end of its range. The range of any other part is that
+    /// of the air around it.
+    pub fn range_is_of_the_body(self) -> bool {
+        matches!(self, PartClass::Resistor | PartClass::Capacitor | PartClass::Inductor | PartClass::Connector)
+    }
+
     /// Reference-designator prefix.
     pub fn prefix(self) -> &'static str {
         match self {
@@ -118,6 +126,9 @@ pub struct PartDef {
     /// What one piece weighs.
     #[serde(default)]
     pub mass_g: Option<f64>,
+    /// Which of its settings are gone when its supply was, and how that is known, for whoever writes its firmware.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub forgets: Option<String>,
     /// How it breaks, where the package says more than its elements do.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub fails: Vec<crate::WayToFail>,

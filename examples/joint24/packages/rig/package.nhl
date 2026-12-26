@@ -8,12 +8,15 @@ part Brake {
     pin 1 SHAFT passive
     pin 2 TORQUE passive
     pin 3 GND ground
+    pin 4 A passive
+    pin 5 B passive
     port shaft SHAFT { shaft SHAFT }
     stimulus drives 0 0..1 "the shaft has the speed `hertz`"
     // Faster than some 120 turns in a second the motor does not go by itself with 24 V.
     stimulus hertz 0 -120..120 "turns in a second"
+    stimulus stops 0 0..1 "somebody hits a second emergency stop, between A and B, and turns the shaft 5.25 times a second"
     // 1 V is 0.1 Nm that the motor pushes with, seen through a filter of 1 ms.
-    model { supply torque TORQUE GND volts 0V ohms 1ohm }
+    model { supply torque TORQUE GND volts 0V ohms 1ohm; switch stop A B ron 1ohm closed 1 }
     behavior "brake.c" { symbol brake_model }
 }
 

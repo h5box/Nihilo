@@ -16,8 +16,8 @@ part Srd05 {
     // The inductance is not in the sheet. 0.2 H is an estimate, 3 ms with these ohms.
     model {
         inductor coil COIL1 COIL2 henries 200mH dcr 70ohm
-        switch no COM NO ron 0.1ohm roff 100Mohm
-        switch nc COM NC ron 0.1ohm roff 100Mohm closed 1
+        switch no COM NO ron 0.1ohm roff 100Mohm arc 30V
+        switch nc COM NC ron 0.1ohm roff 100Mohm closed 1 arc 30V
     }
     behavior "srd.c" { symbol srd }
     // The sheet gives alternating current only.

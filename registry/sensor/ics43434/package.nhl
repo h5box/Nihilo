@@ -24,7 +24,7 @@ part Ics43434 {
     need decoupling VDD 100nF within 3mm
     stimulus level 30 0..160 "how loud, dB SPL"
     stimulus hertz 1000Hz 20Hz..20kHz "tone at the microphone"
-    stimulus error 0 -1..1 bench -1..1 "of its sensitivity, dB"
+    stimulus error 0 -1..1 bench -1..1 "of its sensitivity, dB; above 0 all is louder"
     behavior "ics43434.c" { symbol ics43434; supply VDD on 1.6V off 1.55V }
     rating { ambient -40C..85C }
     source {

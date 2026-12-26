@@ -39,7 +39,7 @@ part Nau7802 {
     stimulus temperature 25C -40C..85C "of the chip"
     // What one piece differs from another in. The offset is an estimate: the datasheet has only what
     // is left when the chip has taken it away.
-    stimulus offset 0 -100..100 bench -20..20 "error at the input in microvolts, before the chip takes it away"
+    stimulus offset 0 -100..100 bench -20..20 "error at the input in microvolts, before the chip takes it away; above 0 it reads too much"
     stimulus noise 1 0..3 bench 0..1 "1: as much as the table of page 11"
     // 10 mA at 3 V is what the datasheet guarantees, 0.3 V what it wants to lose; the rest are estimates.
     model {
@@ -87,7 +87,7 @@ part Cs1237 {
 
     stimulus temperature 25C -40C..85C "of the chip"
     // What one piece differs from another in.
-    stimulus offset 0 -1..1 bench -1..1 "error without a signal, as a share of the 1.4 uV of the datasheet"
+    stimulus offset 0 -1..1 bench -1..1 "error without a signal; 1: reads the 1.4 uV of the datasheet too much"
     stimulus gain_error 0 -1..1 bench -1..1 "1: half a per cent too much"
     stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
     // The resistance is an estimate.
@@ -143,7 +143,7 @@ part Hx711 {
     need decoupling DVDD 100nF within 4mm
     need decoupling AVDD 100nF within 4mm
     // What the datasheet calls the drift of the offset, typical at a gain of 128.
-    stimulus offset 0V -0.2mV..0.2mV bench -0.2mV..0.2mV "error at the input"
+    stimulus offset 0V -0.2mV..0.2mV bench -0.2mV..0.2mV "error at the input; above 0 it reads too much"
     behavior "analog/serial-adc/bridge_adc.c" { symbol bridge_adc; supply DVDD on 2.5V off 2.3V }
     driver "analog/serial-adc/bridge_adc_drv.c" "analog/serial-adc/bridge_adc_drv.h"
     rating { ambient -40C..85C }

@@ -34,7 +34,10 @@ part Tps25940 {
     pin 20 FLT open-drain vih 1V vil 1V drive 18ohm max 10mA absolute -0.3V..20V
     need decoupling IN 100nF within 5mm
     model {
-        ldo pass IN OUT GND RUN volts 30V dropout_ohms 42mohm limit 1uA iq 15uA en_volts 1V out_ohms 1mohm line 0 soft_start 1ms
+        ldo pass IN OUT GND RUN volts 30V dropout_ohms 42mohm limit 1uA en_volts 1V out_ohms 1mohm line 0 soft_start 1ms
+        // Outside of `pass`, which takes nothing while it is open. What OUT takes while it is off comes from what lies behind it.
+        load self IN GND amps 15uA volts_min 1V
+        load leak OUT GND amps 13uA volts_min 1V
         supply on RUN GND volts 0V ohms 1kohm
         supply rail inner GND volts 2.5V ohms 100ohm
         load probe inner ILIM amps 0A volts_min 0.1V

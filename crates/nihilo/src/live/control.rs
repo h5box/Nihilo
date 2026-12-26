@@ -183,7 +183,11 @@ impl<'a> Control<'a> {
                 self.later = all.into_iter().filter(|s| s.at >= now).collect();
                 Ok(None)
             }
-            MachineAction::Block { .. } | MachineAction::Release { .. } | MachineAction::Load { .. } | MachineAction::Push { .. } => {
+            MachineAction::Block { .. }
+            | MachineAction::Release { .. }
+            | MachineAction::Load { .. }
+            | MachineAction::Push { .. }
+            | MachineAction::Pinch { .. } => {
                 let e = Diag::error("T002", "forces on a machine that runs live come from its scenario alone");
                 Err(e.help("write it there, and `nihilo sim NAME --live` plays it"))
             }

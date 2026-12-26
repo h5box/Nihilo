@@ -178,7 +178,7 @@ pub fn crossed(a: usize, b: usize, nx: usize) -> Option<usize> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::trial::{Random, device, high, scene, walk};
+    use super::super::trial::{Random, device, high, scene, unequal, walk};
     use super::*;
     use nihilo_geom::{Point, segments};
 
@@ -186,6 +186,7 @@ mod tests {
     fn marks_exactly_what_is_too_close() {
         marks_exactly(&device());
         marks_exactly(&high());
+        marks_exactly(&unequal());
     }
 
     fn marks_exactly(d: &nihilo_ir::Design) {

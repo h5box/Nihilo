@@ -68,7 +68,7 @@ part L298p {
         maker "STMicroelectronics"; mpn "L298P013TR"; lcsc "C111210"
         cpl 0deg
         price 13.4799USD; price 12.0936USD from 10; price 11.249USD from 30; price 10.2188USD from 100
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/7855489e9938c8669b5075c62d7fdc77.pdf"
+        as-of "2026-12-24"; datasheet "https://www.st.com/resource/en/datasheet/l298.pdf"
     }
     // The document draws the case and no land: IPC-7351 for its leads, and copper as large as the slug can be.
     footprint "PowerSO-20" {

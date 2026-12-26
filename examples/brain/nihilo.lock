@@ -70,11 +70,11 @@ sha256 = "fa3ae2f1e5aa0e49f24958cc235ad13bca93babe328dc2df898825829136f538"
 
 [packages."imu/lsm6dsv16x"]
 version = "1.0.0"
-sha256 = "6115823f44faae4e1813b8933f0214ad94d0fce25f8346b160dc00e0d3b25c03"
+sha256 = "6113cdff8c38c63f9b71661d6b938334d26a0050aa60f0d90300281e3f76124c"
 
 [packages."imu/six-axis"]
 version = "1.0.0"
-sha256 = "2c5fff23dc2747576113d4e68998774201eeac843f9027c409f167799bb686eb"
+sha256 = "01af96a863cd9ed31b6fbe870da8dc380e2eca6d8e53bf4c1d8c98895f14f06c"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"
@@ -110,7 +110,7 @@ sha256 = "93420e6f84d231cf5a9dd090ba8e6f273992d2e6d7263fc960b9873d6d143c66"
 
 [packages."power/tps26600"]
 version = "1.0.0"
-sha256 = "f7fb62cafa3cfa6c27d646d6816c29311880ff1ccc61631d75f2bd5f8783473b"
+sha256 = "efdfcb0c4c9694af8ee59fefe6664a939d28f2c895609b6f6d629348c0cdeb33"
 
 [packages.rail]
 version = "1.0.0"
@@ -126,7 +126,7 @@ sha256 = "34d28f59c2597eea8e0d17d6345a9ae530bfe8d14efc96174fa04c08997f41d7"
 
 [packages."transistor/mosfet"]
 version = "1.0.0"
-sha256 = "b1e4fb82295ec0d3b2ab0c3d6e3d01aacd34533cfcb1ce99a797c08cb91d4875"
+sha256 = "014be10c7ff14e7598d4aea4ad82b0f59664bb4bac467431b1ed5701cb753335"
 
 [packages."world/bench-load"]
 version = "1.0.0"

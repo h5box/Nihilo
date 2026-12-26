@@ -21,8 +21,12 @@ PARTS = {
     # A new crate comes here by itself.
     "case and bodies": ["mech"],
 }
+# The board of a motor drive, laid out as for the factory: as long as all other tests of the boards together.
+BOARD = "joint"
 # Test programs of the program: `chain` plays whole devices from source to factory.
 CHAIN = ["chain", "import", "operator", "templates"]
+# Those that build and play devices one after the other, about half of the rest.
+DEVICES = ["brain", "examples", "project"]
 # Tests of half an hour, which are ignored elsewhere: a motor calibrated by the tool and the firmware of its maker, and a
 # whole arm beside MuJoCo.
 LONG = {"foreign firmware": "moteus", "whole arm": "arm6"}
@@ -31,8 +35,8 @@ CHIPS = ["drivers", "models", "krc", "machine_bus", "stm32_library"]
 # Libraries and a firmware by others, built and played as they are. ci.yml fetches them for this part only.
 FETCHED = ["esp_idf", "odrive", "pico", "tinyusb"]
 PACKAGES = "packages"
-# Machines that share the devices of the registry, the longest of all.
-SHARES = 3
+# Machines that share the packages of the registry.
+SHARES = 4
 
 TEST = "cargo test --locked --no-fail-fast"
 # What a test that passes has said: ci.yml looks whether it had what it compares with.
@@ -62,7 +66,8 @@ def everything():
     placed = {c for part in PARTS.values() for c in part} | {"native"}
     parts = {k: list(v) for k, v in PARTS.items()}
     parts["case and bodies"] += [c for c in known if c not in placed]
-    include = [{"part": name, "run": f"{TEST} {named(members)}{SAY}"} for name, members in parts.items()]
+    include = [{"part": name, "run": of_crates(members)} for name, members in parts.items()]
+    include.append({"part": "joint board", "run": of_program([BOARD], crate="nihilo-fab")})
     native = programs("nihilo-native")
     quick, chips = [t for t in native if t not in CHIPS + FETCHED], [t for t in native if t in CHIPS]
     doc = f"{TEST} -p nihilo-native --doc{SAY}"
@@ -70,29 +75,39 @@ def everything():
     include.append({"part": "simulator, chips", "run": of_program(chips, crate="nihilo-native")})
     include.append({"part": "libraries by others", "run": of_program(FETCHED, crate="nihilo-native")})
     chain = [t for t in programs() if t in CHAIN]
-    rest = [t for t in programs() if t not in CHAIN + [LONG["foreign firmware"], PACKAGES]]
+    rest = [t for t in programs() if t not in CHAIN + DEVICES + [LONG["foreign firmware"], PACKAGES]]
     include.append({"part": "whole chain", "run": of_program(chain)})
     for name, test in LONG.items():
         include.append({"part": name, "run": f"{TEST} --release -p nihilo --test {test}{SAY} --include-ignored"})
     # Boards that the router once did not finish: a quarter of an hour, ignored elsewhere too.
     include.append({"part": "hard boards", "run": f"{TEST} --release -p nihilo-fab --test hard{SAY} --include-ignored"})
     include.append({"part": "program", "run": both([of_program(rest, " --lib --bins"), f"{TEST} -p nihilo --doc{SAY}"])})
+    include.append({"part": "program, devices", "run": of_program([t for t in programs() if t in DEVICES])})
     if PACKAGES in programs():
         for i, some in enumerate(shares(), 1):
             include.append({"part": f"packages {i}", "run": f"NIHILO_PACKAGES={','.join(some)} {of_program([PACKAGES])}"})
     return include
 
 
+def of_crates(some):
+    """All tests of these crates, but for the one of the boards that runs by itself."""
+    if "fab" not in some:
+        return f"{TEST} {named(some)}{SAY}"
+    boards = of_program([t for t in programs("nihilo-fab") if t != BOARD], " --lib --bins", "nihilo-fab")
+    rest = named(c for c in some if c != "fab")
+    return both([f"{TEST} {rest}{SAY}", boards, f"{TEST} -p nihilo-fab --doc{SAY}"])
+
+
 def shares():
-    """Every directory of the registry in one of the shares, with about as many devices in each."""
+    """Every package of the registry in one of the shares, with about as many devices in each."""
     out = [[0, []] for _ in range(SHARES)]
-    dirs = [d for d in pathlib.Path("registry").iterdir() if d.is_dir()]
-    devices = {d.name: 1 + sum(1 for _ in d.rglob("nihilo.toml")) + sum(1 for _ in d.rglob("wrong/*.nhl")) for d in dirs}
+    # What a test brings along is no package of its own.
+    dirs = [p.parent for p in pathlib.Path("registry").rglob("package.nhl") if "test" not in p.parts]
+    devices = {str(d.relative_to("registry")): 1 + len([*d.glob("test/nihilo.toml"), *d.glob("test/wrong/*.nhl")]) for d in dirs}
     for name in sorted(devices, key=lambda n: (-devices[n], n)):
         least = min(out, key=lambda o: o[0])
         least[0] += devices[name]
-        # A package may be the directory itself.
-        least[1] += [f"{name}/"] + ([name] if pathlib.Path("registry", name, "package.nhl").is_file() else [])
+        least[1].append(name)
     return [names for _, names in out]
 
 

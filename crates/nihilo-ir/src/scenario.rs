@@ -20,10 +20,21 @@ pub struct Scenario {
     /// Attacks are judged by this one, whatever others promise.
     #[serde(default)]
     pub judge: bool,
+    /// How often it happens at most, where the designer says so. None: it may go on for good.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seldom: Option<Often>,
     /// Sorted by time.
     pub steps: Vec<Step>,
     pub expects: Vec<Expect>,
     pub origin: Option<Span>,
+}
+
+/// `once in 10min "why"`: what no simulation can know, so whoever designs the device answers for it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Often {
+    /// Seconds from one beginning to the next.
+    pub every: f64,
+    pub reason: String,
 }
 
 impl Scenario {

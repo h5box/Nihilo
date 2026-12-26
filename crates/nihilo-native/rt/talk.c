@@ -2353,6 +2353,29 @@ void nh_train_ends(nh_device *d, int pin) {
     talk_next(d);
 }
 
+/* A model wants its pin at a level while a character that it passes on shows there: that is where the pin goes
+ * afterwards. If it lets go of the pin, nothing shows any more. True if the pin keeps the bits of the character. */
+bool nh_talk_rests(nh_device *d, int pin, nh_out out) {
+    const nh_part_info *info = &nh_parts[nh_pins[pin].part];
+    for (int i = info->first_talker; i < info->first_talker + info->talkers; i++) {
+        nh_talker *t = talker_at(d, i);
+        int own[2];
+        if (!t->aloud || !is_serial(t->kind)) {
+            continue;
+        }
+        ends_of(t, true, own);
+        if (own[0] == pin) {
+            t->rests = (uint8_t)out;
+            t->aloud = out != NH_Z;
+            if (!t->aloud) {
+                talk_next(d);
+            }
+            return t->aloud;
+        }
+    }
+    return false;
+}
+
 /* Those who are told of a pulse train hear of it again when its next period begins. */
 static void ask_again(nh_device *d, nh_train *t) {
     nh_time now = nh_time_of(d);
@@ -2543,6 +2566,12 @@ bool nh_hearing(nh_part *p, int port) {
 
 bool nh_passed_on(nh_part *p, int port) {
     return reaches(p, "nh_passed_on", port, false, true);
+}
+
+bool nh_shows(nh_part *p, int port) {
+    int i;
+    const nh_talker *t = port_of(nh_acting(p, "nh_shows"), p, "nh_shows", port, &i);
+    return t->aloud && is_serial(t->kind);
 }
 
 void nh_listen(nh_part *p, int port, const nh_msg *as) {

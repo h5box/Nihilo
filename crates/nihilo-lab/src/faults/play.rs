@@ -187,6 +187,8 @@ pub struct Moved {
 /// What became of it.
 #[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct Seen {
+    /// In which of its ways the first fault was there.
+    pub way: usize,
     pub breach: Option<Breach>,
     /// Still on its way after all patience.
     pub open: Option<Breach>,

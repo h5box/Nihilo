@@ -52,6 +52,7 @@ typedef struct nh_link {
     /* The motor, if any. Its shaft turns `ratio` times as far as the joint; negative:
      * the other way round. 0: no motor. */
     double ratio;
+    double shift; /* where the shaft stands when the joint is at 0, rad */
     double rotor; /* kg m2 of all that turns with the shaft, at the shaft */
     /* N m, dry, and N m s of the same, before the gear, but as seen at the joint. */
     double rotor_friction, rotor_damping;
@@ -89,19 +90,30 @@ typedef struct nh_machine {
     const nh_block *block;
 } nh_machine;
 
+/* Something in the way of a joint, between its link and what carries that: a spring without a loss, which the joint
+ * reaches at `angle`. */
+typedef struct nh_thing {
+    double angle;
+    int side;         /* 1: it holds the joint above that angle, -1: below, 0: nothing is there */
+    double stiffness; /* N/m */
+    double lever;     /* m from the axis to where it lies; 1 of a slide */
+} nh_thing;
+
 typedef struct nh_link_state {
     double angle, speed;             /* of the joint, counted on over full turns */
     double rotor_angle, rotor_speed; /* divided by the ratio */
     double at[3], turn[4];           /* of a free link in the world */
     double velocity[3], spin[3];     /* of its origin, along the world; about its own axes */
 
-    double rotor;                   /* kg m2 at the shaft */
-    double motor;                   /* N m at the shaft */
-    double block;                   /* N m of friction added from outside */
-    double force[3], point[3];      /* push along the world at a point of the link */
-    double moment[3];               /* along the world */
-    double twist;                   /* N m from outside about the axis of the joint, which turns with the link */
-    double load, load_at[3];        /* kg at a point of the link */
+    double rotor;              /* kg m2 at the shaft */
+    double motor;              /* N m at the shaft */
+    double block;              /* N m of friction added from outside */
+    double force[3], point[3]; /* push along the world at a point of the link */
+    double moment[3];          /* along the world */
+    double twist;              /* N m from outside about the axis of the joint, which turns with the link */
+    double load, load_at[3];   /* kg at a point of the link */
+    nh_thing thing;
+    double pinched;                 /* N on that in the last step */
     double stopped, rubbed, passed; /* N m in the last step: of the stop, of friction, of the gear on the joint */
     double given;                   /* what the rotor had left for the gear */
 } nh_link_state;
@@ -123,6 +135,9 @@ void nh_bodies_start(const nh_machine *m, nh_bodies *b);
 /* Moves on by some seconds, usually 1e-4 to 1e-3. */
 void nh_bodies_step(const nh_machine *m, nh_bodies *b, double seconds);
 
+/* How long the next step may be, `longest` at most, to follow the blow on what lies in the way of a joint. */
+double nh_bodies_fine(const nh_machine *m, const nh_bodies *b, double longest);
+
 /* Puts a joint somewhere, its rotor with it. */
 void nh_bodies_place(const nh_machine *m, nh_bodies *b, int link, double angle, double speed);
 
@@ -140,6 +155,7 @@ void nh_bodies_push(nh_bodies *b, int link, const double force[3], const double 
  * feels it, too. */
 void nh_bodies_twist(nh_bodies *b, int link, double newton_metres);
 void nh_bodies_load(nh_bodies *b, int link, double mass, const double at[3]);
+void nh_bodies_pinch(nh_bodies *b, int link, const nh_thing *thing);
 
 /* --------------------------------------------------------------- questions */
 

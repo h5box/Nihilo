@@ -84,6 +84,18 @@ class Facts(unittest.TestCase):
         change("all,absolute,IN,-0.3V,6V,4\nall,absolute,EN,-0.3V,6V,4", "all,absolute,EN IN,-300mV,6000mV,4", self.two, REGULATOR, "limits.csv")
         change("1,IN,power-in\n2,GND,ground", "2,GND,ground\n1,in,power-in", self.two, REGULATOR, "pins.csv")
         change("all,line_regulation,-,0.02,-,%/V,vin=vout+1V..5.5V", "all,line_regulation,-,0.2,-,mV/V,vin=VOUT+1V..5500mV", self.two, REGULATOR, "values.csv")
+        # The same file from another day and address, and a title without its signs: the numbers of the maker tell which document it is.
+        for old, new in (
+            ("maker,Texas Instruments", "maker,TI"),
+            ("Low-Noise, Low-IQ LDO", "Low Noise LDO"),
+            ("date,JULY 2025", "date,APRIL 2012 - REVISED JULY 2025"),
+            ("symlink/lp5907.pdf", "gpn/lp5907"),
+            ("sha256,f5de", "sha256,0000"),
+        ):
+            change(old, new, self.two, REGULATOR, "source.csv")
+        # Several choices may be parted by a blank or by a semicolon.
+        change("reel 3000,output_voltage=1.8V,", "reel 3000,output_voltage=1.8V amps=0.2A,", self.one, REGULATOR, "source.csv")
+        change("reel 3000,output_voltage=1.8V,", "reel 3000,amps=200mA;output_voltage=1.8V,", self.two, REGULATOR, "source.csv")
         for old, new in (("SOT-23,", "case 1,"),):  # every reader has another name for the case
             for file in ("source.csv", "case.csv"):
                 with open(os.path.join(self.two, TRANSISTOR, file), encoding="utf-8") as text:
@@ -92,6 +104,11 @@ class Facts(unittest.TestCase):
                     text.write(changed)
         # 0.2 mV/V are 0.02 % for each volt, and not 0.02 %/V: another unit, another thing.
         self.assertEqual([row["item"] for row in self.compare()[1]], ["line_regulation typical"])
+
+    def test_another_document_is_told(self):
+        change("document,SNVS798Q", "document,SNVS798P", self.two, REGULATOR, "source.csv")
+        change("revision,Q", "revision,P", self.two, REGULATOR, "source.csv")
+        self.assertEqual([row["item"] for row in self.compare()[1]], ["document value", "revision value"])
 
     def test_each_mistake_is_found_and_nothing_else(self):
         self.assertGreaterEqual(len(MISTAKES), 10)
@@ -120,6 +137,7 @@ class Facts(unittest.TestCase):
             ("all,quiescent_current,-,12,25,uA,iout=0mA,5\n", ""): "stays open: no line `quiescent_current`",
             ("all,quiescent_current", "all,quiet_current"): "there is no item `quiet_current`",
             ("enable_active,-,high", "enable_active,-,up"): "holds one of: high low",
+            ("enable_fall,-,-,-,-,-,-", "enable_fall,0,-,0.4,V,-,6"): "input levels, `enable_low`",
             ("dropout,-,-,250,mV,iout=250mA", "dropout,-,-,250,mV,iout=100mA"): "say the same thing",
             ("pin=OUT", "pin=VOUT"): "there is no pin `VOUT`",
             ("counts_from,-,IN,-,-,pin=OUT,4", "counts_from,-,-,-,-,pin=-,-"): "no `counts_from` of OUT for its line `over-supply`",
@@ -303,7 +321,7 @@ class Facts(unittest.TestCase):
 
     def test_a_reader_with_a_clone(self):
         """From `next` to the second look, with branches, as the README tells it."""
-        shutil.copytree(HERE, os.path.join(self.home, "main", "plan", "reading"), ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copytree(HERE, os.path.join(self.home, "main", "plan", "reading"), ignore=shutil.ignore_patterns("__pycache__", "again"))
         self.git("init", "-q", "-b", "main", where="main")
         self.git("add", ".", where="main")
         self.git("commit", "-q", "-m", "list", where="main")

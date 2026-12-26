@@ -320,6 +320,16 @@ fn stories_of_machine(m: &machine::Machine) -> Vec<Story> {
         Do::Push { link, newtons, at_mm, hold } => {
             format!("{newtons:?} N push {} at {at_mm:?} mm{}", m.links[*link].name, held(hold))
         }
+        Do::Pinch { joint, thing: t, hold } => {
+            let j = &m.joints[*joint];
+            let how = format!(
+                "{} thick, {} N/m, {} from the axis",
+                format_si(t.thick, Unit::Metre),
+                t.stiffness,
+                format_si(t.lever, Unit::Metre)
+            );
+            format!("{} has something before {} in its way{}: {how}", j.name, position(j, t.closed), held(hold))
+        }
         Do::Cut { cable, wire, hold } => {
             let wire = wire.map(|w| format!(" wire {}", w + 1)).unwrap_or_default();
             format!("cable {}{wire} is cut{}", m.cables[*cable].name, held(hold))
@@ -431,7 +441,7 @@ fn built(m: &machine::Machine) -> Vec<(String, Said)> {
         if let Some(d) = &j.drive {
             let part = format!("{}/{}", m.units[d.unit].name, m.design(d.unit).parts[d.part].path);
             of.extend(said(vec![("is driven by", part), ("gear", format!("{} : 1, {} of the power", d.ratio, d.efficiency))]));
-            of.extend(said(vec![("stiffness", number(d.stiffness)), ("play", d.backlash.to_string())]));
+            of.extend(said(vec![("stiffness", number(d.stiffness)), ("play", d.backlash.to_string()), ("shaft at 0", d.zero.to_string())]));
         }
         all.push((format!("joint {}", j.name), of));
     }

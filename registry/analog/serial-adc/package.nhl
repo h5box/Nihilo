@@ -32,8 +32,8 @@ part Mcp3008 {
     pin 15 VREF power-in operating 0.25V..5.5V over-supply 0.6V absolute -0.6V..
     pin 16 VDD power-in operating 2.7V..5.5V absolute ..7V
     need decoupling VDD 1uF within 5mm
-    stimulus offset 0 -1.5..1.5 "error of this piece at zero, in steps of the result"
-    stimulus gain 0 -1..1 "error of this piece at full scale, in steps of the result"
+    stimulus offset 0 -1.5..1.5 "error of this piece at zero, in steps of the result; above 0 it reads too much"
+    stimulus gain 0 -1..1 "error of this piece at full scale, in steps of the result; above 0 it reads too much"
     behavior "serial_adc.c" { symbol serial_adc; supply VDD on 2.5V off 2.3V }
     driver "mcp3008.c" "mcp3008.h"
     rating { theta-ja 90C/W; junction ..150C; ambient -40C..85C; esd-hbm 4kV }
@@ -73,8 +73,8 @@ part Mcp3208 {
     pin 15 VREF power-in operating 0.25V..5.5V over-supply 0.6V absolute -0.6V..
     pin 16 VDD power-in operating 2.7V..5.5V absolute ..7V
     need decoupling VDD 1uF within 5mm
-    stimulus offset 0 -3..3 "error of this piece at zero, in steps of the result"
-    stimulus gain 0 -5..5 "error of this piece at full scale, in steps of the result"
+    stimulus offset 0 -3..3 "error of this piece at zero, in steps of the result; above 0 it reads too much"
+    stimulus gain 0 -5..5 "error of this piece at full scale, in steps of the result; above 0 it reads too much"
     behavior "serial_adc.c" { symbol serial_adc; supply VDD on 2.5V off 2.3V }
     driver "mcp3008.c" "mcp3008.h"
     rating { theta-ja 86.1C/W; junction ..150C; ambient -40C..85C; esd-hbm 4kV }

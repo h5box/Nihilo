@@ -2,6 +2,7 @@ use passive
 use power/tps25940
 use bench/supply
 use world/bench-load
+use world/bench-source
 
 // 89 / 47 = 1.89 A; 12 V in 10 ms from 10 nF; on from 10.8 V, off from 15.1 V; 1 V at IMON are 1.9 A.
 device Tps25940Test {
@@ -41,7 +42,37 @@ device Tps25940Test {
     VIN -- r11: Res(100k) -- FAULT -- r12: Res(47k) -- GND
     VOUT -- c4: Cap(10uF, volts: 50V) -- GND
 
+    // Switched off, once with a supply and once without, and cells behind it.
+    net VDEAD
+    net BEHIND
+    net OUT_SHUT
+    shut: Tps25940
+    shut.IN -- VIN
+    shut.OUT -- OUT_SHUT -- r_shut: Res(100k) -- BEHIND
+    shut.GND -- GND
+    shut.DEVSLP -- GND
+    shut.EN_UVLO -- GND
+    shut.OVP -- GND
+    shut.PGTH -- GND
+    shut.ILIM -- s_shut: Res(47k) -- GND
+    net OUT_GONE
+    gone: Tps25940
+    gone.IN -- VDEAD
+    gone.OUT -- OUT_GONE -- r_gone: Res(100k) -- BEHIND
+    gone.GND -- GND
+    gone.DEVSLP -- GND
+    gone.EN_UVLO -- GND
+    gone.OVP -- GND
+    gone.PGTH -- GND
+    gone.ILIM -- s_gone: Res(47k) -- GND
+
     harness {
+        cells: BenchSource(1ohm)
+        cells.P -- BEHIND
+        cells.N -- GND
+        dead: BenchSource(1ohm)
+        dead.P -- VDEAD
+        dead.N -- GND
         bench: TurnedSupply
         bench.P -- VIN
         bench.N -- GND
@@ -160,4 +191,14 @@ scenario resting for 80ms {
     expect volts FLOW 0.26V..0.28V from 50ms to 60ms
     expect volts FLOW -1mV..1mV from 61ms
     expect volts VOUT ..70mV from 70.4ms to 71ms
+}
+
+// IN takes 15 uA, 20 at most. OUT takes 13 uA at 18 V, 6 to 20, which cost 1.3 V at 100 kohm.
+scenario shut for 30ms {
+    set bench.volts 12V
+    set dead.volts 0V
+    set cells.volts 18V
+    expect current shut 14uA..20uA from 20ms
+    expect volts OUT_SHUT 16.6V..16.8V from 20ms
+    expect volts OUT_GONE 16.6V..16.8V from 20ms
 }
