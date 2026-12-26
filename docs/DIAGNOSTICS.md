@@ -2033,7 +2033,7 @@ the steps, or say from which side it comes: `from x`, `from back z`. A part that
 `pressed 0.02mm`. Pieces of the device are not held against one another: `solids` says from where to where each of them reaches.
 
 Lines about half a millimetre apart look for that, and closer ones for small parts: a corner that is thinner may slip through. Only straight ways
-are known. What has to be turned or tilted in cannot be said.
+are known. Of what is turned or swung in on its way, `tilted`, only the place where it ends is looked at.
 
 ### M010 - Screws do not fit
 

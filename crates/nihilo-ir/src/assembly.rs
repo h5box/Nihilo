@@ -55,6 +55,9 @@ pub struct Put {
     pub places: Vec<Pose>,
     /// The axis it comes along, and whether from its positive end.
     pub from: (usize, bool),
+    /// It turns or tilts on its way, which nobody follows: only its place is looked at.
+    #[serde(default)]
+    pub tilted: bool,
     pub fast: Fast,
     pub span: Option<Span>,
 }

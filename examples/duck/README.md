@@ -1,31 +1,40 @@
-# The bones of a duck
+# A duck that walks
 
-Fourteen bus servos STS3215 (12 V, 3 Nm) that will walk: five in each leg, four in neck and head. Nobody has built it.
+Fourteen bus servos STS3215 (12 V, 3 Nm) that will walk: five in each leg, four in neck and head. Nobody has built this one.
 
     nihilo -C examples/duck check     # does every joint turn through its range without two parts meeting
     nihilo -C examples/duck solids    # STEP and STL of the parts, mass and inertia
 
 At 0 the duck stands with bent knees, and all links have the axes of the trunk: x to the front, y to the left, z up, 0 where the hips roll.
 
-**From Open Duck Mini v2** (Apache-2.0, [NOTICE](../../NOTICE)): where the joints are, their axes and ranges, and which way each servo lies, by
-[bones.json](../../plan/duck/bones.json). Its ranges are kept but for one: the head turns by 110 degrees to either side and not by 160, for behind that the servo
-meets the bow that carries it.
+**From Open Duck Mini v2** (Apache-2.0, [NOTICE](../../NOTICE)): the printed parts in `frame/` but two, where the joints are, and their axes. People have built the
+robot with them. `trunk_top_short` is shortened by us. [plan/duck/frame](../../plan/duck/frame/README.md) tells where each file comes from, which screws belong in it, and in which
+order it goes together; the files here are the same, for a device takes only files of its own directory.
 
-**Ours:** the forks, bows and plates. They are plain forms that keep the servos in place and the room free. The solid of the servo is that of
-[registry/link/sts3215](../../registry/link/sts3215/package.nhl), from Waveshare's drawing.
+**Ours:** the keel that holds the battery and the gate that holds board and loudspeaker, the feet, and the solid of the servo in
+[registry/link/sts3215](../../registry/link/sts3215/package.nhl), from Waveshare's drawing. The feet are plain: what stands on the floor is the tread on which the walk was tried.
 
 ## What `check` says
 
-- Each joint alone turns through its range, and nothing meets.
-- Two joints at their ends can: head on the back when neck and head both lean, a sole against a cell of the battery when a leg turns in and the knee is folded, the soles
-  when both hips roll inwards. The firmware or the computer that leads has to keep out of these poses.
-- It weighs 1.17 kg as it stands here, with two cells and without board, cables, screws and skin.
+- Each joint alone turns through its range, and nothing meets. The ranges are those of the public robot but where its own brackets meet before: neck 64°, a leg 49° ahead, the head
+  110° to either side. A knee may bend 24° more than when the duck stands.
+- Two joints at their ends can: the head and the battery when neck and head both lean back, a hip that turns and rolls all the way, the feet when both hips roll inwards. The
+  firmware or the computer that leads has to keep out of these poses.
+- Each part gets to its place. Seven are `tilted`: they turn or swing in, as hands do it, and only their place is looked at. What is `pressed 0.15mm` fits that tightly
+  round a servo by the drawings; the sheets of the legs give way by more.
+- It weighs 1.8 kg, with 54 g of bearings, 150 g of battery, 90 g of board and 40 g of loudspeaker, all four estimates; without screws, cables and skin.
+
+## It walks
+
+    python plan/duck/walk/walk.py --real --look a --way way.csv
+    nihilo -C examples/duck motion --play way.csv
+
+The first is a trained network on our body and our servos in MuJoCo, [plan/duck/walk](../../plan/duck/walk/README.md). The second plays it with all that the links wear and says what hits
+what on the way: nothing does, in eight seconds and 0.67 m. What meets the ground it does not say.
 
 ## What is missing
 
-- The walk. It comes from outside, as a table of the base and the fourteen angles: `nihilo -C examples/duck motion --play walk.csv` plays it with all
-  that the links wear and says what hits what on the way, but not what meets the ground.
-- The main board, its firmware and the battery's protection: no joint has a drive yet, and nothing has walked.
-- The skin, and with it seats and screws. Until then everything is `glued`, which no servo should be.
-- The foot. The bones do not say what theirs is like; a sole of 100 x 53 mm, 31 mm below the ankle, is ours.
-- The joints' 4.9 rad/s are the fastest that the servo's package lets its inner goal move, 3 Nm its stall torque. The weight of a cell, 47 g, is an estimate.
+- The main board. No joint has a drive yet.
+- The skin, and with it better feet.
+- Screws. The holes are in the files, and Nihilo knows no holes in a form from a file, so `glued` stands where frame.json has 172 screws.
+- The joints' 4.9 rad/s are the fastest that the servo's package lets its inner goal move, 3 Nm its stall torque.

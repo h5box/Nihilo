@@ -378,19 +378,19 @@ impl Lines {
     }
 }
 
-/// How the moving and the standing body meet on a line.
-fn meet(moving: &[[f64; 2]], standing: &[[f64; 2]]) -> Seen {
+/// How the moving and the standing body meet on a line. `over_mm`: how much larger it is meant to be than its seat.
+fn meet(moving: &[[f64; 2]], standing: &[[f64; 2]], over_mm: f64) -> Seen {
     let mut seen = Seen::default();
     let Some(first) = moving.first() else { return seen };
     for s in standing {
-        if s[1] > first[0] + TOUCH_MM {
+        if s[1] > first[0] + TOUCH_MM + over_mm {
             seen.blocks = 1;
         } else if s[1] > first[0] - TOUCH_MM {
             seen.touches = 1;
         }
         for m in moving {
             let deep = m[1].min(s[1]) - m[0].max(s[0]);
-            if deep > TOUCH_MM {
+            if deep > TOUCH_MM + over_mm {
                 seen.inside = 1;
                 seen.deep_mm = seen.deep_mm.max(deep);
             }
@@ -435,12 +435,12 @@ fn arrive(moving: &[Body], standing: &[&Body], from: (usize, bool), over_mm: f64
                     there.map(|(s, b)| (s, b.through(at, way))).filter(|(_, runs)| !runs.is_empty()).collect()
                 });
                 for (s, standing_runs) in under.iter() {
-                    let mut seen = meet(&runs, standing_runs);
+                    let mut seen = meet(&runs, standing_runs, over_mm);
                     if seen.blocks + seen.inside > 0 {
                         // A wall that is a hair too far to one side is no obstacle.
                         for [du, dv] in [[side, 0.0], [-side, 0.0], [0.0, side], [0.0, -side]] {
                             let near = lines.at(p[0] + du, p[1] + dv);
-                            let there = meet(&b.through(near, way), &standing[*s].through(near, way));
+                            let there = meet(&b.through(near, way), &standing[*s].through(near, way), over_mm);
                             seen.blocks = seen.blocks.min(there.blocks);
                             seen.inside = seen.inside.min(there.inside);
                         }
@@ -584,7 +584,7 @@ impl Site<'_> {
             let name = |of: &Body| if p.places.len() > 1 { format!("{} at place {}", of.path, place + 1) } else { of.path.clone() };
             let other = |x: &(&(usize, usize), &Seen)| !(moving[x.0.0].own && standing[x.0.1].own);
             let inside = found.iter().filter(other).filter(|x| x.1.inside > 0).max_by_key(|x| x.1.inside);
-            let blocks = found.iter().filter(other).filter(|x| x.1.blocks > 0).max_by_key(|x| x.1.blocks);
+            let blocks = found.iter().filter(other).filter(|x| x.1.blocks > 0 && !p.tilted).max_by_key(|x| x.1.blocks);
             let mut diag = None;
             if let Some(((m, s), seen)) = inside {
                 let what = format!(
@@ -602,7 +602,10 @@ impl Site<'_> {
                     standing[*s].path,
                     end(p.from)
                 );
-                diag = Some((what, "put it earlier, or let it come from another side with `from x`, `from back z` or the like"));
+                diag = Some((
+                    what,
+                    "put it earlier, let it come from another side with `from x`, `from back z` or the like, or say `tilted` if it turns or tilts on its way",
+                ));
             }
             let rests: Vec<String> = found.iter().filter(|x| x.1.touches > 0).map(|((_, s), _)| standing[*s].path.clone()).collect();
             all_rest &= !rests.is_empty();
@@ -623,7 +626,7 @@ impl Site<'_> {
         };
         let mut text = format!("{verb} {many}{what}");
         if step > 0 {
-            text += &format!(", from {}", end(p.from));
+            text += &format!(", from {}{}", end(p.from), if p.tilted { ", tilted on its way" } else { "" });
             text += &match p.fast {
                 // It has screws of its own.
                 _ if self.of_device(p) && !all_rest => String::new(),

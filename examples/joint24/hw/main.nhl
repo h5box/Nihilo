@@ -87,6 +87,7 @@ device Joint24 {
     net COIL_TOP amps 0.1A volts 34V
     net COIL_MIDDLE amps 0.1A volts 34V
     net COIL_END amps 0.1A volts 47V
+    net MAY // the second transistor of the relays may conduct: enough supply, and nobody has asked for a stop
     net HELD
     net PHASE_U amps 10A volts 30V
     net PHASE_V amps 10A volts 30V
@@ -294,7 +295,9 @@ device Joint24 {
     lift.A -- rrelease: Res(100k) -- GND
     again.Y -- lift.B
     asked: Irlml0060
-    asked.G -- lift.Y
+    // Burnt through, all three pins are one: what drives a gate then has the coils on it. A resistor each keeps 24 V out of the And2,
+    // and the current of the coils out of `halt`.
+    asked.G -- rgate1: Res(1k) -- lift.Y
     asked.G -- rasked: Res(100k) -- GND
     asked.S -- GND
     enough: Irlml0060
@@ -306,13 +309,14 @@ device Joint24 {
     asked.D -- rapart2: Res(47k) -- GND
     VBUS -- rsag: Res(5.6k) -- zsag.K
     zsag: Zener(12V)
-    zsag.A -- enough.G
-    enough.G -- renough: Res(10k) -- GND
-    enough.G -- cenough: Cap(100nF) -- GND
+    zsag.A -- MAY
+    MAY -- renough: Res(10k) -- GND
+    MAY -- cenough: Cap(100nF) -- GND
+    MAY -- rgate2: Res(10k) -- enough.G
     // The line of the stop opens the second as well, past the gate and the controller: a first one that has burnt through, or a gate that
     // says yes to everything, would otherwise keep the relays from braking.
     halt: Irlml0060
-    halt.D -- enough.G
+    halt.D -- MAY
     halt.G -- edge.Y
     halt.S -- GND
 
@@ -609,6 +613,8 @@ device Joint24 {
         place lift bottom
         place asked bottom
         place halt bottom
+        place rgate1 bottom
+        place rgate2 bottom
         place enough bottom
         place flows bottom
         place at_u bottom

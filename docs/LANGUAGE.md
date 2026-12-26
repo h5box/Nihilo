@@ -489,7 +489,8 @@ assembly Pair {
 
 **`put`** takes a solid or an assembly that stands above. `as` names it; `at`, `along` and `turn` place it like a form; `ring 8
 across 99mm start 11deg` puts eight; `on left.Box` measures from the axes of something that is there. It moves in from above, or
-`from x`, `from back z`. `glued` or `pressed` hold it without screws; `pressed 0.02mm` is how much too large it is.
+`from x`, `from back z`, on a straight line; `tilted` if it turns or tilts on its way, of which only the end is looked at. `glued` or
+`pressed` hold it without screws; `pressed 0.02mm` is how much too large it is.
 
 **`screws`** fills every place of a hole, the head where it begins, or with `back` behind it at the other end: `screws lid "M4" 12mm
 "10.9" in Lid.screws`, 8.8 if omitted. In a hole with a `cone` they are countersunk (ISO 10642, length with the head), else they have a

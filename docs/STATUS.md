@@ -188,8 +188,8 @@ do no harm, 27 no instrument shows, and 15 pass.
   judge. One is a fault of its harness; whether the board or a model causes the others has not been looked into. `fab` writes no files for the factory.
 - `examples/walker`, a biped in MuJoCo whose ten servos are moved by the simulated board and firmware, at a third of the speed of the clock. Nothing
   real stands beside it.
-- `examples/duck`, the bones of a walking duck: fourteen servos and plain forks, which turn through their ranges without meeting. It has no board, no
-  screws, no skin and has not walked yet.
+- `examples/duck`, a walking duck: fourteen servos in the printed frame of a public robot. Its parts get to their places and turn through their ranges without meeting,
+  and it walks in MuJoCo with servos of the package `servo/sts3215`. It has no board, no screws and no skin yet, and nobody has built it.
 
 ### Records of real devices
 
