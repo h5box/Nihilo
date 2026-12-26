@@ -29,8 +29,8 @@ part Lp803448 {
     // 50 mA at most; the charger would take 360 for a cell that is not full and pull the voltage down.
     stimulus charge 1 0.02..1 bench 1..1 "how full the cell is when the story begins"
     // It exchanges the wires inside of the part. So its pins see the voltage the wrong way round although the cell is
-    // sound, and `need polarity` cannot stand here.
-    stimulus turned 0 0..1 "its two wires soldered the wrong way round"
+    // sound, and `need polarity` cannot stand here. `bench 0..0`: on a good board it is the right way round.
+    stimulus turned 0 0..1 bench 0..0 "its two wires soldered the wrong way round"
 
     model {
         battery cell CELL BOTTOM v0 3.27V v20 3.73V v40 3.80V v60 3.87V v80 4.02V v100 4.2V ohms 120mohm r1 30mohm c1 1000F coulombs 4500 charge charge
