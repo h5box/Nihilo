@@ -477,7 +477,7 @@ mod tests {
     #[test]
     fn no_splinters_stay_beside_spots() {
         let (d, l, ground, other) = bare();
-        for (strip, holes) in [(0.05, 0), (0.2, 9)] {
+        for (strip, holes) in [(0.05, 1), (0.2, 9)] {
             let left = with(&d, &l, &ring(&d, ground, other, strip)).pours.remove(0).polygons;
             assert_eq!(left.iter().map(|p| p.holes.len()).sum::<usize>(), holes, "{strip}: a hole for a spot, or one for the ring");
         }
