@@ -193,7 +193,7 @@ def build(sheet, row):
     supply = min(max(12.0 if top >= 14 else 2.0 * aim, 1.6 * aim, 1.15 * bottom), 0.95 * top)
     if supply < 1.15 * aim:
         raise Missing("a bench for %s from at most %s" % (words(si(aim, "V")), words(top_in)))
-    part.told = dict(has=has, entry=entry, grounds=[name for name, kind, _ in pins if kind == "ground"], volts=volts, aim=aim, fixed=bool(fixed), supply=supply, amps=number(amps[1]), henries=henries, farads=farads, rises=rises,
+    part.told = dict(has=has, limit=most or valley, entry=entry, grounds=[name for name, kind, _ in pins if kind == "ground"], volts=volts, aim=aim, fixed=bool(fixed), supply=supply, amps=number(amps[1]), henries=henries, farads=farads, rises=rises,
                      current=current if has["ss"] else None, off=off, off_line=(p.lines("shutdown_current") or [None])[0], diode=diode, absolute=p.limit("absolute", vin)[1], hertz=hertz,
                      good=levels(p, en)[0], bears=p.limit("absolute", en)[1], over=p.limit("over-supply", en)[1], lines=p.lines("feedback_voltage") or p.lines("output_voltage"),
                      low=low or 0.05, high=high)
@@ -219,7 +219,7 @@ def board(name, group, part, n, loads):
     if has["boot"]:
         device += ["net B%s" % n, "u%s.%s -- B%s" % (n, has["boot"], n)]
     if t["current"]:
-        device += ["u%s.%s -- cs%s: Cap(10nF) -- GND" % (n, has["ss"], n)]
+        device += ["u%s.%s -- cs%s: Cap(4.7nF) -- GND" % (n, has["ss"], n)]
     if t["diode"]:
         harness += ["k%s: BenchSchottky" % n, "k%s.A -- GND" % n, "k%s.K -- X%s" % (n, n)]
     return device, harness
@@ -232,7 +232,7 @@ def on_volts(t):
 
 
 def rises(t):
-    return 10e-9 * (0.8 if t["fixed"] else t["volts"]) / t["current"] if t["current"] else t["rises"]
+    return 4.7e-9 * (0.8 if t["fixed"] else t["volts"]) / t["current"] if t["current"] else t["rises"]
 
 
 def bench(names):
@@ -243,34 +243,40 @@ def bench(names):
             t, n = part.told, "%d%d" % (g + 1, i + 1)
             a, b = board(name, group, part, n, True)
             device, harness = device + a, harness + b
-            up = 1 + math.ceil(1.6e3 * rises(t) + 1.0)
+            # A third of a millisecond to a whole one, as the frequency is: every period of the run is computed.
+            unit = min(1.0, max(0.3, 3e5 / t["hertz"]))
+            ms = lambda v: plain(v, 7)
+            up = 1 + 1.4e3 * rises(t) + unit
             line = t["lines"][0]
             share = max(abs(number(end) / t["volts"] - 1) for end in (line.least, line.most) if end) if line.least or line.most else 0.02
             share = max(share, 0.01) + 0.006
             window = "%s..%s" % (si(t["aim"] * (1 - share), "V", 5), si(t["aim"] * (1 + share), "V", 5))
             steps += ["set s%s.volts 0V" % n, "at 0ms set s%s.volts %s over 1ms" % (n, si(t["supply"], "V", 4)), "set e%s.volts 0V" % n, "at 1ms set e%s.volts %s" % (n, si(on_volts(t), "V", 3))]
-            steps.append("expect volts O%s %s from %dms to %dms" % (n, "%s..%s" % (si(t["aim"] * (1 - share), "V", 5), si(t["aim"] * (1 + share + 0.02), "V", 5)), up, up + 1))
-            now = up + 1
+            steps.append("expect volts O%s %s..%s from %sms to %sms" % (n, si(t["aim"] * (1 - share), "V", 5), si(t["aim"] * (1 + share + 0.02), "V", 5), ms(up), ms(up + unit)))
+            now = up + unit
             for part_of in (0.33, 0.9):
                 flow = part_of * t["amps"]
-                steps += ["at %dms set a%s.amps %s" % (now, n, si(flow, "A", 3)), "expect volts O%s %s from %dms to %dms" % (n, window, now + 2, now + 3)]
+                steps += ["at %sms set a%s.amps %s" % (ms(now), n, si(flow, "A", 3)), "expect volts O%s %s from %sms to %sms" % (n, window, ms(now + 2 * unit), ms(now + 3 * unit))]
                 # What the switches and the coil lose at least; and never more than a third of all.
                 given, taken = t["aim"] * flow, t["aim"] / t["supply"]
                 ohms = 0.02 + taken * t["high"] + (1 - taken) * (0 if t["diode"] else t["low"])
                 lost = ohms * flow * flow + (0.3 * flow * (1 - taken) if t["diode"] else 0)
-                steps.append("expect current s%s %s..%s from %dms to %dms" % (n, si((given + 0.8 * lost) / t["supply"], "A", 4), si(1.05 * (given + 1.6 * lost) / t["supply"] + 0.12 * flow * taken + 0.02, "A", 4), now + 2, now + 3))
-                now += 3
-            steps += ["at %dms set a%s.amps %s" % (now, n, si(0.02 * t["amps"], "A", 3)), "expect volts O%s %s..%s from %dms to %dms" % (n, si(t["aim"] * (1 - share), "V", 5), si(t["aim"] * (1.03 + share), "V", 5), now + 1, now + 2)]
-            now += 2
-            steps += ["at %dms set e%s.volts 0V" % (now, n), "at %dms set a%s.amps %s" % (now, n, si(0.2 * t["amps"], "A", 3))]
+                steps.append("expect current s%s %s..%s from %sms to %sms" % (n, si((given + 0.8 * lost) / t["supply"], "A", 4), si(1.05 * (given + 1.6 * lost) / t["supply"] + 0.12 * flow * taken + 0.02, "A", 4), ms(now + 2 * unit), ms(now + 3 * unit)))
+                now += 3 * unit
+            steps += ["at %sms set a%s.amps %s" % (ms(now), n, si(0.02 * t["amps"], "A", 3)), "expect volts O%s %s..%s from %sms to %sms" % (n, si(t["aim"] * (1 - share), "V", 5), si(t["aim"] * (1.03 + share), "V", 5), ms(now + unit), ms(now + 2 * unit))]
+            now += 2 * unit
+            # Three times as long as this current needs to empty the capacitor.
+            empties = 3e3 * t["farads"] * t["aim"] / (0.5 * t["amps"]) + 0.2
+            steps += ["at %sms set e%s.volts 0V" % (ms(now), n), "at %sms set a%s.amps %s" % (ms(now), n, si(0.5 * t["amps"], "A", 3))]
             line = t["off_line"]
             high = 1.02 * number(line.most) if line and line.most else 1.2 * t["off"]
-            steps += ["expect volts O%s -50mV..%s from %dms to %dms" % (n, si(0.1 * t["aim"], "V", 4), now + 4, now + 5), "expect current s%s %s..%s from %dms to %dms" % (n, si(0.5 * t["off"], "A", 4), si(max(high, 1.3 * t["off"]), "A", 4), now + 4, now + 5)]
-            last = max(last, now + 5)
+            now += empties
+            steps += ["expect volts O%s -50mV..%s from %sms to %sms" % (n, si(0.1 * t["aim"], "V", 4), ms(now), ms(now + 0.5)), "expect current s%s %s..%s from %sms to %sms" % (n, si(0.5 * t["off"], "A", 4), si(max(high, 1.3 * t["off"]), "A", 4), ms(now), ms(now + 0.5))]
+            last = max(last, now + 0.5)
     text = "// The example of the maker: it comes up, carries a third and nine tenths of its current, then a fiftieth, and is switched off.\n"
     text += "use passive\nuse world/bench-supply\nuse world/bench-load\nuse world/bench-parts\nuse %s\n\ndevice Test {\n    net GND ground\n" % names[0][1][0].path
     text += "".join("    %s\n" % line for line in device) + "    harness {\n" + "".join("        %s\n" % line for line in harness)
-    text += "    }\n    board { test-points none }\n}\n\nscenario converts for %dms {\n" % last + "".join("    %s\n" % line for line in steps) + "}\n"
+    text += "    }\n    board { test-points none }\n}\n\nscenario converts for %sms {\n" % plain(last, 7) + "".join("    %s\n" % line for line in steps) + "}\n"
     name, group = names[0]
     files = {"main.nhl": text, "wrong/too-much-current.nhl": wrong(name, group, False)}
     # The capacitor at its input wants twice the voltage, and the registry has none above 50 V.
@@ -287,11 +293,13 @@ def wrong(name, group, high):
     kept, part.told = part.told, t
     device, harness = board(name, group, part, "1", True)
     part.told = kept
-    up = 2 + math.ceil(1.6e3 * rises(t) + 1.0)
-    text = "// C004\n// A tenth more than its input bears.\n" if high else "// S003 \"average current\"\n// A seventh more than its rating, for longer than a moment.\n"
+    up = 1 + 1.4e3 * rises(t)
+    text = "// C004\n// A tenth more than its input bears.\n" if high else "// S003 \"average current\"\n// More than its rating, for longer than a moment.\n"
     text += "use passive\nuse world/bench-supply\nuse world/bench-load\nuse world/bench-parts\nuse %s\n\ndevice Wrong {\n    net GND ground\n" % part.path
     text += "".join("    %s\n" % line for line in device) + "    harness {\n" + "".join("        %s\n" % line for line in harness) + "    }\n    board { test-points none }\n}\n"
     if not high:
-        text += "\nscenario carries for %dms {\n    set s1.volts 0V\n    at 0ms set s1.volts %s over 1ms\n    set e1.volts 0V\n    at 1ms set e1.volts %s\n    at %dms set a1.amps %s\n}\n" % (
-            12 * up + 40, si(t["supply"], "V", 4), si(on_volts(t), "V", 3), up, si(1.15 * t["amps"], "A", 3))
+        # The mean over the whole run counts, and every period of it is computed: a short run with a current near the limit of the switches.
+        over = min(1.5, max(1.15, 0.8 * t["limit"] / t["amps"]))
+        text += "\nscenario carries for %sms {\n    set s1.volts 0V\n    at 0ms set s1.volts %s over 1ms\n    set e1.volts 0V\n    at 1ms set e1.volts %s\n    at %sms set a1.amps %s\n}\n" % (
+            plain(up + 3, 7), si(t["supply"], "V", 4), si(on_volts(t), "V", 3), "1.5", si(over * t["amps"], "A", 3))
     return text
