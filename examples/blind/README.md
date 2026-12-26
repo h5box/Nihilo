@@ -120,7 +120,8 @@ stops the motor after 38 to 280 ms, and the display says `NO LINK` half a second
 
 The judge would order the boards, and wanted the program of the box at the window changed first. That is done here. A window that somebody holds while it opens said `MAGNET`, and says `STUCK` now. With three degrees of play in the gear it reported a
 fault at every opening. A folded towel at the front edge was called `CLOSED`. No third judge has seen this program; we have played 20 cases that its designer had not: held at four moments, motors from the weakest to the strongest, 2 to 5 degrees of play, towels of 6 to
-20 mm, a stick, a hand, a finger near the hinge. Each came out as the page says.
+20 mm, a stick, a hand, a finger near the hinge. Each came out as the page says. One part of its test bench has been repaired since: where nothing lay in the gap, it still pushed the window back if it looked in the
+very moment in which the window met its frame. Boards, wires and program are untouched.
 
 Weak spots. It does not notice a hard thing of 2 mm or less at the front edge, nor a soft one that the weight of the window alone presses flat. A finger ten centimetres from the hinge gets 5 kg for up to 0.9 s, so the gaps at the sides want a cover. If the 30 kg cm on the
 motor's label are what it does when it is blocked, and not for good, it does not lift the window past the level on a hot day. The box at the door cannot say that it has died itself. And a chain

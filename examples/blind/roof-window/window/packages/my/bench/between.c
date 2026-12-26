@@ -1,7 +1,8 @@
 /* What lies in the gap is a spring, at the front edge 600 mm from the hinge or nearer to it: a pencil or a saucer of
  * 100 N/mm, a finger of 10 N/mm, a towel of 1 N/mm. A seal begins 3 mm above the frame and takes 6 Nm to lie flat. It
  * tells each newton that presses on the thing when it gets so far for the first time, the weight of the window among
- * them, and when the window has left it, for how long it was pressed. */
+ * them, and when the window has left it, for how long it was pressed. Where nothing lies nothing pushes, also when the
+ * window goes a hair below 0 as it meets its frame. */
 #include "nh_model.h"
 
 #include <math.h>
@@ -36,7 +37,7 @@ static void hold(nh_part *p, state *s) {
     double up = nh_stimulus(p, STIM_THICK) / where, at = nh_angle(p, PIN_SHAFT), speed = nh_speed(p, PIN_SHAFT);
     double stiff = where * where * (soft > 0.1 ? FINGER / soft : HARD);
     double nm = 0;
-    if (at < up) /* and it does not ring: 20 Nm s/rad for a finger at the front edge, 60 for a pencil */
+    if (up > 0 && at < up) /* and it does not ring: 20 Nm s/rad for a finger at the front edge, 60 for a pencil */
         nm = stiff * (up - at) - (soft > 0.1 ? 20 * sqrt(stiff / 3600) : 60) * speed;
     if (nm < 0)
         nm = 0;
