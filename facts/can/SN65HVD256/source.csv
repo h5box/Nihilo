@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"SN65HVD25x Turbo CAN Transceivers for Higher Data Rates and Large Networks Including Features for Functional Safety",,,,,1
+document,SLLSEA2D,,,,,1
+revision,D,,,,,1
+date,DECEMBER 2011-REVISED MAY 2015,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn65hvd256.pdf,,,,,-
+sha256,8138b077e31696a2285e1200c5196b611d3b9f6d067b9d4d0aef2cc50a78fed6,,,,,-
+pages,37,,,,,-
+number,SN65HVD255DR,SOIC-8,-40C..125C,reel 2500,-,29
+number,SN65HVD256DR,SOIC-8,-40C..125C,reel 2500,-,29
+number,SN65HVD257DR,SOIC-8,-40C..125C,reel 2500,-,29
+number,SN65HVD255D,SOIC-8,-40C..125C,tube 75,-,29
+number,SN65HVD256D,SOIC-8,-40C..125C,tube 75,-,29
+number,SN65HVD257D,SOIC-8,-40C..125C,tube 75,-,29

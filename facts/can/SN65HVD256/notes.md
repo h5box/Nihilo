@@ -1,0 +1,8 @@
+- TI datasheet SLLSEA2D (December 2011, revised May 2015; addendum dated 22-Dec-2026) covers SN65HVD255 (pin 5 NC), SN65HVD256 (pin 5 VRXD level-shifting supply), and SN65HVD257 (pin 5 open-drain FAULT + RXD DTO).
+- `differs` is left - on source.csv because the distinguishing features (VRXD supply, RXD DTO, FAULT pin) are not selectable family limit/item keys; tube options D (75) are included (`.A`/`G4` skipped).
+- HBM ESD (p.5) is +/-2500 V on all pins and +/-12000 V on CANH/CANL; esd-hbm records the lowest (2500 V). IEC 61000-4-2 contact on CANH/CANL is +/-8000 V (esd-bus).
+- SN65HVD256 has VRXD UVLO 1.3..2.75 V (hyst 80 mV typ, p.7) and VCC UVLO 3.5..4.45 V (hyst 200 mV typ); SN65HVD257 has RXD DTO 1380..4200 us (p.10) and FAULT abs max IO = 20 mA (no voltage abs max printed, p.5).
+- Dominant differential output VOD(D) on p.8 is 1.5..3 V for VCC 4.75..5.25 V (first row) and 1.25..3.2 V for VCC 4.5..5.5 V; recessive VOD(R) at RL=open (no load) is -0.100..0.050 V (-40..85 C).
+- Supply current dominant (p.7) is measured at RL = 50 ohm (60 typ / 85 max mA), no-load dominant is 10/20 mA; TXD has internal pull-up to VCC and S has internal pull-down to GND (p.18).
+- Section 7.6 (p.9) prints average switching power dissipation (115/268 mW), not max package dissipation at 25 C, so watts is left -.
+- SOIC-8 D0008A drawing (p.34) controls in inches with mm in brackets.

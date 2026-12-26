@@ -1,0 +1,44 @@
+part,item,least,typical,most,unit,condition,page
+all,data_rate,-,-,1,Mbit/s,-,14
+all,modes,-,silent,-,-,-,4
+all,dominant_h,2.75,-,4.5,V,; RL=60ohm S=0V,8
+all,dominant_l,0.5,-,2.25,V,; RL=60ohm S=0V,8
+all,dominant_difference,1.5,-,3,V,; 45<=RL<=65ohm 4.75<=VCC<=5.25V,8
+all,recessive,2,-,3,V,; typ 0.5xVCC no load,8
+all,recessive_difference,-0.100,-,0.050,V,; RL=open no load TA=-40C..85C,8
+all,receiver_threshold,500,-,900,mV,-,8
+all,receiver_hysteresis,-,125,-,mV,-,8
+all,common_range,-2,-,7,V,; VIC Rec Op,6
+all,bus_ohms,15,-,40,kohm,; RIN one bus pin,8
+all,bus_leakage,-,-,5.5,uA,; VCANH=VCANL=5V VCC=0V,8
+all,bus_short,-,-,160,mA,; unsigned CANH=0V -160mA CANL=32V 160mA,8
+all,delay_dominant,-,40,70,ns,; tpLD RL=60ohm CL=100pF,9
+all,delay_recessive,-,50,70,ns,; tpHR RL=60ohm CL=100pF,9
+all,delay_receive_dominant,-,70,90,ns,; tpDL CL_RXD=15pF,10
+all,delay_receive_recessive,-,70,90,ns,; tpRH CL_RXD=15pF,10
+all,loop_delay,-,-,150,ns,; tPROP(LOOP1) rec to dom RL=60ohm CL=100pF CL_RXD=15pF,9
+all,dominant_timeout,1175,-,3700,us,; tTXD_DTO,9
+all,bus_capacitance,-,25,-,pF,; CI one bus pin to GND,8
+all,current_dominant,-,60,85,mA,; RL=50ohm S=0V,7
+all,current_recessive,-,10,20,mA,; RL=50ohm S=0V,7
+all,current_standby,-,2.5,5,mA,; silent mode S=VCC RL=50ohm,7
+all,io_current,-,-,-,-,-,-
+SN65HVD256DR,io_current,-,-,500,uA,; IRXD all modes RXD floating TXD=0V,7
+all,lockout,3.5,-,4.45,V,; UVVCC,7
+all,input_high,2,-,-,V,pin=TXD/S vcc=4.5V..5.5V,7
+all,input_low,-,-,0.8,V,pin=TXD/S vcc=4.5V..5.5V,7
+all,input_rise,-,-,-,-,pin=- vcc=-,-
+all,input_fall,-,-,-,-,pin=- vcc=-,-
+all,input_ohms,-,-,-,-,pin=-,-
+all,input_pull,-,up,-,-,pin=TXD,18
+all,input_pull,-,down,-,-,pin=S,18
+all,input_current,-,-,100,uA,pin=TXD/S; TXD IIL=-100uA S IIH=100uA unsigned,7
+all,theta_jb,-,48.9,-,C/W,-,6
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,5
+all,shutdown_temperature,-,170,-,C,-,9
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,5,-,C,-,9
+all,counts_from,-,-,-,-,pin=-,-
+SN65HVD256DR,counts_from,-,VRXD,-,-,pin=RXD,5
+SN65HVD256DR,counts_from,-,VCC,-,-,pin=VRXD,5

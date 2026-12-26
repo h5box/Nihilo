@@ -1,0 +1,38 @@
+item,least,typical,most,unit,condition,page
+bridges,-,1,-,x,-,1
+high_ohms,-,-,-,ohm,-,-
+low_ohms,-,-,-,ohm,-,-
+both_ohms,-,280,330,mohm,-,8
+limit_constant,-,-,-,V,-,-
+sense_gain,-,-,-,V/V,-,-
+trip_current,1.9,-,3.5,A,-,8
+trip_delay,-,1,-,us,-,8
+retry_time,-,1,-,ms,-,8
+off_time,-,-,-,s,-,-
+dead_time,-,-,-,s,-,-
+wake_time,-,-,30,us,-,9
+pwm_most,-,-,250,kHz,-,6
+supply_current,-,40,100,uA,-,8
+sleep_current,-,30,95,nA,-,8
+diode_voltage,-,-,-,V,if=-,-
+fault_low,-,-,-,V,isink=-,-
+input_high,-,-,-,V,pin=- vcc=-,-
+input_low,-,-,-,V,pin=- vcc=-,-
+input_rise,-,0.46,0.5,xVCC,pin=PH/EN/nSLEEP vcc=1.8V..7V,8
+input_fall,0.25,0.38,-,xVCC,pin=PH/EN/nSLEEP vcc=1.8V..7V,8
+input_ohms,-,100,-,kohm,pin=PH/EN,8
+input_ohms,-,55,-,kohm,pin=nSLEEP,8
+input_pull,-,down,-,-,pin=PH/EN,8
+input_pull,-,down,-,-,pin=nSLEEP,8
+input_current,-,-,50,uA,pin=PH/EN,8
+input_current,-,60,-,uA,pin=nSLEEP,8
+lockout_rise,-,-,1.8,V,-,8
+lockout_fall,-,-,1.7,V,-,8
+lockout_hysteresis,-,-,-,V,-,-
+theta_jb,-,32.2,-,C/W,-,6
+theta_jc_bottom,-,9.8,-,C/W,-,7
+junction_most,-,-,150,C,-,6
+shutdown_temperature,150,160,180,C,-,8
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,-,-,-,C,-,-
+counts_from,-,-,-,-,pin=-,-
