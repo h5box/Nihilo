@@ -102,8 +102,8 @@ Eight devices were designed from a wish of a few sentences each, by agents that 
 KiCad and the datasheets. Seven are fit for their purpose, one of them only after a repair that nobody has made yet. It is a machine, two boxes and a motor
 that open and shut the window of a greenhouse: the magnet on its shaft sits too far from the sensor, and a hard thing of less than 11 mm between
 window and frame counts as shut. A hand warmer had a cell that destroyed the board when it was soldered in the wrong way round, which an attack
-younger than the verdict found; a transistor in its minus wire cures that, and there is no package for the factory before all attacks have been run on
-it once more. The eighth, a toy car, is not fit: with some pieces of a slotted disc its steps of 10 cm come out 15 to 18 cm long, and the attacks
+younger than the verdict found; a transistor in its minus wire cures that, and with it the device has borne all attacks and has its package for the
+factory. The eighth, a toy car, is not fit: with some pieces of a slotted disc its steps of 10 cm come out 15 to 18 cm long, and the attacks
 called that unharmed. Today they call 105 of the 176 attacks on what it sees and on its pieces `unknown`, and with the word that their hint names they
 find the discs: write `differs` at a stimulus if every promise is to hold at both ends of its range.
 
