@@ -100,6 +100,18 @@ pub struct NodeReport {
     /// Only where a usual processor needs longer for it than the device itself.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub laborious: Option<Laborious>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub silent: Vec<Silence>,
+}
+
+/// Chips that had a supply and took nothing at all from it, and sources that gave nothing, while a promise of a small
+/// current was looked at.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Silence {
+    /// The expectation as written, and the current that was seen, A.
+    pub text: String,
+    pub amps: f64,
+    pub parts: Vec<PartId>,
 }
 
 /// The circuit within a device that is the most work to simulate: nets and parts whose voltages have to be found together.

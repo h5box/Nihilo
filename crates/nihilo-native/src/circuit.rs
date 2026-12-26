@@ -114,4 +114,4 @@ pub fn feeders(d: &Design) -> BTreeSet<PartId> {
 }
 
 /// Ohms up to which a resistor of the board counts as one in the line of a supply: a fuse, a shunt, a damper.
-const IN_SERIES: f64 = 10.0;
+pub(crate) const IN_SERIES: f64 = 10.0;

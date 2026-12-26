@@ -2568,6 +2568,12 @@ bool nh_passed_on(nh_part *p, int port) {
     return reaches(p, "nh_passed_on", port, false, true);
 }
 
+bool nh_shows(nh_part *p, int port) {
+    int i;
+    const nh_talker *t = port_of(nh_acting(p, "nh_shows"), p, "nh_shows", port, &i);
+    return t->aloud && is_serial(t->kind);
+}
+
 void nh_listen(nh_part *p, int port, const nh_msg *as) {
     nh_device *d = nh_acting(p, "nh_listen");
     int i;

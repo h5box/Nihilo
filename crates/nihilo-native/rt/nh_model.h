@@ -298,6 +298,9 @@ bool nh_hearing(nh_part *p, int port);
 /* Whether a transceiver or the like would pass on what is sent here: those take messages only. For a
  * model that makes its edges itself wherever it can. */
 bool nh_passed_on(nh_part *p, int port);
+/* Whether the bits of a character show at the output of this serial port at the moment. What the wires do meanwhile is
+ * no level that lasts, and what the model drives there holds from the end of the character on. */
+bool nh_shows(nh_part *p, int port);
 
 /* What the receiver of a port is set to: bit_ps, fast_ps, bits and flags. NULL: it is off.
  * Until this is called it takes what comes, whatever its rate. On CAN one that is set to another
