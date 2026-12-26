@@ -29,6 +29,13 @@ fifteen of them. So it tests merges, and every branch is tested where it is writ
        git grep -nE '^(<{7}|>{7}) '                                    # prints nothing
        grep -oE '^### [A-Z][0-9]{3}' docs/DIAGNOSTICS.md | sort | uniq -d    # prints nothing
 
+   When a branch has touched how circuits, cables or machines are computed (`rt/circuit*`, `src/circuit/`, `rt/world*`, `nihilo-motion`), play the machines
+   below `examples/` once more, with the program that `main` has and with the merged one, each with a `NIHILO_CACHE` of its own, and compare them net by net.
+   What has moved needs a reason from its owner. On 26 December every test was green, and a machine of two boxes on one cable had 9 V on its supply of 3.3 V:
+
+       nihilo -C examples/arm6 --json sim > OLD.json     # and NEW.json with the other program
+       python3 plan/tools/runs.py OLD.json NEW.json
+
    The last commit writes what depends on everything: `python3 tools/exact_math.py`, and the lock files of the examples, which nobody else touches, with a
    program built from the merged tree:
 
