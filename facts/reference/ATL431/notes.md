@@ -1,0 +1,8 @@
+- `ATL432` rows on p22 omitted from `source.csv` because `ATL432` is a different device number with swapped pins 1 (REF) and 2 (CATHODE). `.A` plating rows also omitted.
+- `accuracy` is taken from p1 bullet (`0.5%` for B grade, `1%` for A grade) because p4 tables print `Vref` in mV (`2487/2500/2512 mV` for B grade).
+- `drift` is left `-` because `VI(dev)` is printed in mV (`5/15 mV` for `-40..85 C`, `6/34 mV` for `-40..125 C`), not `ppm/C`.
+- `line_regulation` is printed on p4 as `TYP -0.4`, `MAX -2.7 mV/V` for `ΔVKA = 10V - Vref` (placed as `least=-2.7, typical=-0.4` to satisfy ascending order while preserving sign; `ΔVKA = 36V - 10V` is `-0.1` typ, `-2` max `mV/V`).
+- `amps` is absolute max continuous cathode current `150 mA` (range `-100..150 mA`; recommended max is `100 mA`).
+- `operating` `VKA` MIN is printed as `Vref`, so `low` is `-`.
+- `output_capacitor`: p1 states stable with no capacitive load; stability boundary is a graph (no single number).
+- Drawing `DBZ0003A` dated `4214838/F 08/2024`; addendum dated `31-Oct-2025`.

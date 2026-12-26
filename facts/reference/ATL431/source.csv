@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,-,-,-,-,-
+title,ATL43x 2.5V Low Iq Adjustable Precision Shunt Regulator,-,-,-,-,1
+document,SLVSCV5E,-,-,-,-,1
+revision,E,-,-,-,-,1
+date,DECEMBER 2024,-,-,-,-,1
+address,https://www.ti.com/lit/ds/symlink/atl431.pdf,-,-,-,-,-
+sha256,a6f3040c07336fbdb111728d93e1bb2dd5e5774e67f3a317ca0b6dc79e7ea90a,-,-,-,-,-
+pages,31,-,-,-,-,-
+number,ATL431BIDBZR,SOT-23-3,-40C..85C,reel 3000,-,22
+number,ATL431AIDBZR,SOT-23-3,-40C..85C,reel 3000,accuracy=1%,22
+number,ATL431AQDBZR,SOT-23-3,-40C..125C,reel 3000,accuracy=1%,22
+number,ATL431BQDBZR,SOT-23-3,-40C..125C,reel 3000,-,22

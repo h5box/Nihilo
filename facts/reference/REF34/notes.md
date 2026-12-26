@@ -1,0 +1,7 @@
+- `REF34xxTIDBVR` rows omitted from `source.csv`: T-versions have no EN pin and different pinout (`1/3/5=NC, 2=GND, 4=IN, 6=VOUT`, p4). `.B` and `G4` rows also omitted. Note p24 addendum prints `null (null) |` for Package column on non-`.B` rows (DBV 6-pin confirmed on p1 and `.B` rows).
+- `p5` prints `TA` (not `TJ`) in both sec 6.1 (`-55..150 C`) and sec 6.3 (`-40..125 C`), so `junction` and `junction_most` are `-`.
+- `short_current` is `18/22 mA` on p6 (`VOUT=0V, TA=25C`), while sec 6.1 abs max `ISC` is `20 mA` (p5).
+- `shutdown_current` is `2.5/3 uA` on p7, vs `2 uA` mentioned in sec 8.4.1 text (p17).
+- `load_regulation` sourcing is `20/30 ppm/mA`; sinking differs by voltage (`40/70` for REF3425, `48/84` for REF3433, p6).
+- `line_regulation` footnote 2 specifies `VDO = 50 mV` (`VOUT+50mV..12V`); `load_regulation` footnote 3 specifies `VDO = 500 mV`.
+- `RθJC(bot)` is `N/A` (p5). Drawing `DBV0006A` dated `4214840/G 08/2024`; addendum `7-Apr-2026`.

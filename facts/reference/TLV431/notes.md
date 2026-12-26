@@ -1,0 +1,8 @@
+- Pinout of `DBZ` (SOT-23-3) is `1=REF, 2=CATHODE, 3=ANODE` (opposite of ATL431's DBZ pinout!).
+- `TLV431BIDBZR` (B grade, 0.5%) and `TLV431AIDBZR` (A grade, 1%) differ in `VREF` (`1.234/1.24/1.246 V` vs `1.228/1.24/1.252 V` at 25 C), `Iref` (`0.1/0.5 uA` vs `0.15/0.5 uA`), and `IK(min)` (`55/100 uA` vs `55/80 uA`).
+- `accuracy` is taken from p1 bullets (`0.5%` B, `1%` A, `1.5%` base) since tables print `VREF` in volts.
+- `line_regulation` is printed as `TYP -1.5, MAX -2.7 mV/V` (entered `least=-2.7, typical=-1.5` to keep ascending order with printed sign).
+- `drift` left `-`: `VREF(dev)` is in mV (`6/20 mV` for I-grade `-40..85 C`).
+- `amps` is abs max continuous cathode current `20 mA` (rec max `15 mA`). `operating` `VKA` MIN is `VREF` (formula -> `-`).
+- Non-DBZ packages (DBV, PK, LP, D, DCK), `.A`, and `G4` plating rows omitted from `source.csv`. Automotive `TLV431A-Q1`/`B-Q1` noted on p34.
+- Drawing `DBZ0003A` dated `4214838/F 08/2024`; addendum `5-Dec-2026`.

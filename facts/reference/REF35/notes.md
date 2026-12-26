@@ -1,0 +1,10 @@
+- `YBH` (4-ball WCSP) variants and `.A` plating rows omitted from `source.csv`.
+- `limits.csv`: `EN` and `VREF` abs max are `"IN + 0.3V or 6.5V, whichever is lower"` (p4 fn 2), so both `absolute` (`6.5V`) and `over-supply` (`0.3V`) are filled. Only `TA` is printed (no `TJ`), so `junction`/`junction_most` are `-`.
+- `quiescent_current`: `0.65 uA` typ at `25 C`; `2.6 uA` max over widest range `-40..125 C` (`0.9 uA` max at `25 C`, `1.3 uA` max at `-40..85 C`).
+- `shutdown_current`: `0.5 uA` max over `-40..125 C` (`0.1 uA` max at `25 C`).
+- `short_current`: `33 mA` typ sourcing on p5 (`21 mA` typ sinking), vs abs max `ISC = 20 mA` on p4.
+- `line_regulation` is `40/120 ppm/V` for `VREF >= 2.5 V` (`40/160 ppm/V` for `VREF < 2.5 V`, `-40..105 C`). `drift` is `12 ppm/C` max over `-40..105 C` (DBV).
+- `load_regulation` sourcing is `20/60 ppm/mA`; sinking is `40/350 ppm/mA` (`0..5 mA`).
+- `output_capacitor`: ESR must be `<= 400 mOhm` (p6 fn 3). `startup_time` (`2 ms` typ) is for `VREF = 2.5 V, CL = 1 uF` and scales linearly with `VREF`.
+- `REF35` pin 1 (`GND`) and pin 2 (`GND`) are internally shorted.
+- Drawing `DBV0006A` dated `4214840/G 08/2024`; addendum `23-Jan-2026`.
