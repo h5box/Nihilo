@@ -2,63 +2,14 @@
 //! same on both. What the emulator lacks - the watchdog of the RTC, levels at pins, the time that a
 //! byte takes, USB - is held against the manual by the scenarios of the two devices beside the package.
 
+mod esp_emulator;
 mod fake;
+
+use esp_emulator::{EMULATOR, TYPED, comparable, emulated, flash_of};
 
 use nihilo_ir::Fidelity;
 use nihilo_native::{RunOptions, Session, SessionOptions, run_scenario};
-use std::io::{Read, Write};
 use std::path::Path;
-use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
-
-/// `tools/setup.sh` puts it there.
-const EMULATOR: &str = "/opt/nihilo-qemu-esp/bin/qemu-system-riscv32";
-const TYPED: &str = "The quick brown fox\n";
-
-/// A whole flash with this image.
-fn flash_of(image: &[u8]) -> Vec<u8> {
-    let mut bytes = image.to_vec();
-    bytes.resize(4 << 20, 0xff);
-    bytes
-}
-
-/// What the serial port says to somebody who answers `type` with TYPED, until `enough` or for a minute. The
-/// file `flash` keeps what the program writes; at the end the emulator is stopped wherever it is, as by a loss of the supply.
-fn emulated(flash: &Path, enough: impl Fn(&str) -> bool) -> String {
-    let mut command = Command::new(EMULATOR);
-    // 8 ns for an instruction. While the core sleeps time leaps, so nothing depends on the host.
-    command.args(["-M", "esp32c3", "-icount", "shift=3,sleep=off", "-display", "none", "-monitor", "none", "-serial", "stdio", "-drive"]);
-    command.arg(format!("file={},if=mtd,format=raw", flash.display()));
-    let mut child = command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().unwrap();
-    let (mut input, mut output) = (child.stdin.take().unwrap(), child.stdout.take().unwrap());
-    let (send, bytes) = std::sync::mpsc::channel();
-    let reader = std::thread::spawn(move || {
-        let mut some = [0; 256];
-        while let Ok(n @ 1..) = output.read(&mut some) {
-            let _ = send.send(some[..n].to_vec());
-        }
-    });
-    let (mut said, mut typed, start) = (Vec::new(), false, Instant::now());
-    loop {
-        if let Ok(more) = bytes.recv_timeout(Duration::from_millis(100)) {
-            said.extend(more);
-        }
-        let text = String::from_utf8_lossy(&said).into_owned();
-        if !typed && text.contains("type\r\n") {
-            input.write_all(TYPED.as_bytes()).unwrap();
-            typed = true;
-        }
-        if enough(&text) || start.elapsed() > Duration::from_secs(60) {
-            break;
-        }
-    }
-    // Not child.kill(): it would lose what the flash has done but the emulator not yet written to the file.
-    assert!(Command::new("kill").arg(child.id().to_string()).status().unwrap().success());
-    let _ = child.wait();
-    reader.join().unwrap();
-    said.extend(bytes.try_iter().flatten()); // what it said before it was killed
-    String::from_utf8_lossy(&said).into_owned()
-}
 
 /// What a device says on its serial port in the scenario `talks`, what its parts note, and the image.
 fn simulated(name: &str, device: &str, program: &str) -> (String, Vec<String>, Vec<u8>) {
@@ -89,13 +40,6 @@ fn simulated_with(name: &str, device: &str, program: &str, packages: Option<&Pat
         report.nodes[0].log.iter().filter(|l| l.fault).collect::<Vec<_>>()
     );
     (said, log, nihilo_native::build_firmware(&p, &d).unwrap().remove(0).image)
-}
-
-/// The mode of the start is another: nothing in the emulator pulls IO8 up. And after a reset by software a real chip says
-/// where that caught the program (examples/truth/records/crash-revision-0.4.txt), which the emulator does not.
-fn comparable(said: &str) -> String {
-    let lines = said.split_inclusive('\n').filter(|l| !l.starts_with("Saved PC:"));
-    lines.collect::<String>().replace("boot:0xc ", "boot:0x8 ")
 }
 
 #[test]
@@ -812,48 +756,4 @@ fn the_test_device_keeps_its_promises() {
 #[test]
 fn the_serial_port_over_usb_keeps_its_promises() {
     keeps_its_promises("test/usb");
-}
-
-/// What a program of ESP-IDF says until it runs for a second, without what differs for good reasons: the moments, how long a chip
-/// takes to say so, the revision and the flash, which the emulator does not tell from the settings of its controller.
-fn greeting(said: &str) -> String {
-    let begins = said.find("ESP-ROM:").unwrap_or(0);
-    let lines = said[begins..].lines().filter(|l| !["revision", "Chip rev:", "SPI Mode"].iter().any(|w| l.contains(w)));
-    let line = |l: &str| match l.split_once(") ") {
-        Some((when, what)) if when[1..].starts_with(" (") => format!("{} {what}\n", &when[..1]),
-        _ => format!("{l}\n"),
-    };
-    comparable(&lines.map(line).collect::<String>())
-}
-
-/// Examples of ESP-IDF, built without a change by tools/esp-idf.sh: behind the ROM come its loader, its start and FreeRTOS. What they
-/// say is as in the emulator, which runs the true ROM but knows neither the unit that sends to the lamp (RMT) nor a peer at UART1.
-#[test]
-fn examples_of_esp_idf_run_as_they_are() {
-    let dir = Path::new("/opt/nihilo-esp-idf");
-    if !dir.exists() {
-        eprintln!("skipped: the examples of ESP-IDF are not installed, see tools/esp-idf.sh");
-        return;
-    }
-    for (name, last) in [("hello_world", "Restarting in 10 seconds..."), ("blink", "addressable LED!"), ("uart_echo", "Returned from")] {
-        let image = std::fs::read(dir.join(format!("{name}.bin"))).unwrap();
-        let mut p = fake::project(include_str!("esp32c3/idf.nhl"));
-        p.root = fake::own_file(&format!("idf-{name}"));
-        std::fs::create_dir_all(&p.root).unwrap();
-        std::fs::write(p.root.join("theirs.bin"), &image).unwrap();
-        p.manifest.device.firmware = vec!["theirs.bin".into()];
-        let d = fake::compile(&p);
-        let built = nihilo_native::build(&p, &d).unwrap_or_else(|e| panic!("{}", e.render(&Default::default())));
-        let sc = fake::scenario(&d, name);
-        let report = run_scenario(&mut fake::start(&built, &d, sc), &d, sc, &RunOptions::default()).unwrap();
-        let ours = &report.nodes[0].consoles["term"];
-        assert!(report.passed, "{name}: {ours} {:#?} {:#?}", report.checks, fake::log(&report.nodes[0]));
-        if Path::new(EMULATOR).exists() {
-            let flash = fake::own_file(&format!("idf-{name}.flash"));
-            std::fs::write(&flash, flash_of(&image)).unwrap();
-            let theirs = emulated(&flash, |said| said.contains(last));
-            let until = |said: &str| greeting(said).split_inclusive(last).next().unwrap().to_string();
-            assert_eq!(until(ours), until(&theirs), "{name}");
-        }
-    }
 }
