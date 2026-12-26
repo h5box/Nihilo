@@ -826,6 +826,54 @@ fn only_what_changes_is_compiled() {
 }
 
 /// Whoever simulates a device again and again does not wait for a compiler.
+/// The translation of an Arm program takes much longer than the program. What stands in front of a change keeps its
+/// addresses and what it says of others, and so the C text that it becomes. (A driver in the flash that calls one in the
+/// RAM is the exception, and none here does: the linker puts the way there behind the program.)
+#[test]
+fn a_line_more_in_a_program_leaves_the_drivers_as_they_are() {
+    let chips = [
+        ("mcu/stm32", "Stm32g431cb", "VDD_24 VDD_36 VDD_48 VDDA VREF VBAT", "VSS_23 VSS_35 VSS_47 VSSA"),
+        ("mcu/stm32f4", "Stm32f405rg", "VDD_19 VDD_32 VDD_48 VDD_64 VDDA VBAT", "VSS_18 VSS_63 VSSA"),
+        ("mcu/at32m41x", "At32m412cb", "VDD", "VSS"),
+    ];
+    let program = |line: &str| {
+        format!(
+            "#include \"hal.h\"\n#include \"board.h\"\n#include \"hal_sleep.h\"\n#include \"hal_can.h\"\n#include \"hal_store.h\"\n\
+             int main(void) {{\n    hal_uart_init(BOARD_SERIAL, 115200);\nhal_uart_puts(BOARD_SERIAL, \"on\");\nhal_delay_us(5);\n{line}\
+             hal_adc_read(BOARD_A);\nhal_sleep_deep(5);\nhal_can_frame f = {{.length = 1}};\n\
+             hal_can_init(BOARD_NET, 500000, 0);\nhal_can_send(BOARD_NET, &f);\nhal_can_get(BOARD_NET, &f);\n\
+             hal_store_write(&f, 4);\nfor (;;)\n    hal_idle();\n}}\n"
+        )
+    };
+    for (package, chip, supply, ground) in chips {
+        let mut p = Project::detached();
+        p.root = cpu::directory(&format!("line-more-{chip}"));
+        p.manifest.device.firmware = vec!["main.c".into()];
+        let wires = |pins: &str, net: &str| pins.split(' ').map(|n| format!("mcu.{n} -- {net}\n")).collect::<String>();
+        let device = format!(
+            "use {package}\nuse passive\ndevice Tester {{\nnet V3 3.3V\nnet GND ground\nmcu: {chip}\n{}{}\
+             mcu.uart(serial).tx -- tx: TestPoint\nmcu.uart(serial).rx -- rx: TestPoint\n\
+             mcu.can(net).tx -- ct: TestPoint\nmcu.can(net).rx -- cr: TestPoint\n\
+             mcu.adc(a) -- ra: Res(1k) -- GND\n}}\n",
+            wires(supply, "V3"),
+            wires(ground, "GND")
+        );
+        p.overlay.insert("hw/main.nhl".into(), device);
+        let mut front = |line: &str| {
+            p.overlay.insert("main.c".into(), program(line));
+            let f = built(&p);
+            let bytes = std::fs::read(&f.elf).unwrap();
+            let main = Elf::parse(&bytes).unwrap().symbols.iter().find(|s| s.name == "main").unwrap().address;
+            f.image[..(main - f.base) as usize].to_vec()
+        };
+        let (before, after) = (front(""), front("    hal_uart_puts(BOARD_SERIAL, \"again\");\n    hal_delay_us(7);\n"));
+        assert_eq!(before.len(), after.len(), "{chip}");
+        let changed = (0..before.len()).filter(|&i| before[i] != after[i]).count();
+        // One address of two halves: what the RAM begins with lies behind the program.
+        assert!(before.len() > 4000 && changed <= 4, "{chip}: {changed} bytes of {}", before.len());
+    }
+}
+
 #[test]
 fn nothing_runs_twice() {
     let test = "nothing_runs_twice";

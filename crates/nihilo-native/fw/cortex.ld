@@ -14,8 +14,10 @@ SECTIONS {
     .text : {
         _vectors = .;
         KEEP(*(.vectors))
-        *(.text .text.*)
-        *(.rodata .rodata.*)
+        /* The constants of a file stand behind its code, and the program is the last file: a change in it leaves the
+         * drivers where they were. Strings are joined into one section, and that moves. */
+        *(.text .text.* .rodata .rodata.[!s]*)
+        *(.rodata.*)
         . = ALIGN(4);
     } > FLASH
 
