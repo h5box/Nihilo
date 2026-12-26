@@ -69,6 +69,8 @@ scenario switched-off for 25ms {
     at 5ms set enable.volts 0V
     expect volts VOUT 4.95V..5.001V from 2ms to 5ms
     expect volts VOUT 0V..100mV from 15ms
+    // Typically 0.1 uA and 1 uA at most; with it 10 uA into ISET while EN is high.
+    expect current sw 0.05uA..1uA from 20ms
 }
 
 // Below 2.3 V it is off, whatever EN says.

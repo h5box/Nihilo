@@ -1518,7 +1518,7 @@ fn a_regulator_feeds_beside_a_reference() {
 fn a_contact_that_opens() {
     let found = |contact: &str| {
         with(&format!(
-            "net LOOP\ng2: Gate\ng2.VCC -- V3\ng2.GND -- GND\ng2.EN -- V3\nV3 -- up: Watt(10k) -- LOOP\nLOOP -- end: Watt(4.7k) -- g2.A\n\
+            "net LOOP\ng2: Gate\ng2.VCC -- V3\ng2.GND -- GND\ng2.EN -- V3\nV3 -- up: Watt(10k) -- LOOP\nLOOP -- end: Watt(10k) -- g2.A\n\
              p: Plug\np.P -- LOOP\np.N -- GND\nharness {{ far: {contact}\nfar.A -- LOOP\nfar.B -- GND }}"
         ))
     };
@@ -1914,6 +1914,129 @@ fn a_shunt_under_a_half_bridge() {
     assert!(said.0.iter().any(|d| d.code == "C022" && d.message.contains("with the 1A of its net")), "{said:?}");
     // What only measures the voltage of such a net does not carry its current.
     assert_eq!(found("net PH amps 11A\nPH -- far: Watt(100k) -- MID\nnet MID\nMID -- near: Watt(10k) -- GND", ""), [""; 0]);
+}
+
+/// Two equal resistors side by side carry half of what their net says each: 1 A through 100 mohm are 100 mW, a quarter of that in each of two.
+#[test]
+fn resistors_side_by_side_share_the_current() {
+    let found = |second: &str| {
+        let more =
+            format!("net SH amps 1.4A\nlo: Low\nVIN -- w: Watt(10k) -- lo.D\nlo.G -- g.Y\nlo.S -- SH -- r: Watt(100mohm) -- GND\n{second}");
+        let all = check(&format!("use checked\ndevice T {{ {BASE}\n{more}\n}}"));
+        all.0.into_iter().filter(|d| d.code == "C022").map(|d| d.message).collect::<Vec<_>>()
+    };
+    assert_eq!(found(""), ["r dissipates 196mW with the 1.4A of its net, its rating is 100mW"]);
+    assert_eq!(found("SH -- r2: Watt(100mohm) -- GND"), [""; 0]);
+    // The smaller one of two that differ takes the most: 7/8 of 1.4 A.
+    assert_eq!(found("SH -- r2: Watt(700mohm) -- GND"), ["r dissipates 150.1mW with 1.225A of the 1.4A of its net, its rating is 100mW"]);
+}
+
+/// A plug can be out: what holds a level in the harness holds nothing then.
+#[test]
+fn a_level_that_only_the_harness_holds() {
+    let found = |outside: &str| {
+        let wires = "net DATA\nnet V12 12V\nh: Jack\nh.P -- V12\nh.N -- GND\nV12 -- up: Watt(10k) -- DATA\nnet BENCH\nBENCH -- through: Watt(100ohm) -- DATA\ns: Handler\ns.DATA -- DATA\ns.GND -- GND";
+        let all = check(&format!("use checked\ndevice T {{ {BASE}\n{wires}\nharness {{ {outside} }}\n}}"));
+        all.0.into_iter().filter(|d| ["C003", "C010"].contains(&d.code.as_str())).map(|d| d.message).collect::<Vec<_>>()
+    };
+    let alone = found("");
+    assert_eq!(alone, ["up puts 12V on s.DATA, which is made for 0V..5V"]);
+    // It holds the wire at 3.4 V as long as it is there.
+    let held = found("pc: Host\npc.TX -- BENCH\npc.GND -- GND");
+    assert_eq!(held, ["up puts 12V on s.DATA, which is made for 0V..5V, when what holds it lower is unplugged"]);
+}
+
+/// With its gate at 3.3 V the source of an N channel gets no higher than 1.9 V, whatever its drain has.
+#[test]
+fn a_transistor_that_follows_its_gate() {
+    let found = |gate: &str| {
+        let lamp =
+            format!("net V12 12V\nh: Jack\nh.P -- V12\nh.N -- GND\nq: Low\nq.D -- V12\nq.G -- {gate}\nq.S -- r: Watt(330ohm) -- GND");
+        let all = check(&format!("use checked\ndevice T {{ {BASE}\n{lamp}\n}}"));
+        all.0.into_iter().filter(|d| d.code == "C022").map(|d| d.message).collect::<Vec<_>>()
+    };
+    assert_eq!(found("V3"), [""; 0]);
+    assert_eq!(found("g.Y"), [""; 0]);
+    // 12 V across it, 436 mW: this gate is lifted well above the drain.
+    let high = found("V24\nnet V24 24V\nk: Jack\nk.P -- V24\nk.N -- GND");
+    assert!(high.len() == 1 && high[0].contains("436.4mW"), "{high:?}");
+}
+
+/// Two ranges for one supply in front of its fuse and behind it: a tenth of a volt between their lower ends is what the fuse and its wires may
+/// lose, not what drives a current through it.
+#[test]
+fn a_fuse_between_two_ranges() {
+    let found = |before: &str, behind: &str| {
+        let base = BASE.replace("net VIN 5V", &format!("net VIN {before}"));
+        let all = check(&format!("use checked\ndevice T {{ {base}\nnet VF {behind}\nVIN -- f: Fuse -- VF\n}}"));
+        all.0.into_iter().filter(|d| d.code == "C022").map(|d| d.message).collect::<Vec<_>>()
+    };
+    assert_eq!(found("4.6V..5.5V", "4.5V..5.5V"), [""; 0]);
+    assert_eq!(found("5V", "4.9V"), [""; 0]);
+    // Two supplies that have nothing to do with each other.
+    assert_eq!(found("5V", "3.3V").len(), 1);
+    assert_eq!(found("4.6V..5.5V", "3V..3.6V").len(), 1);
+}
+
+/// An electronic fuse passes on what it gets, and not all that it could bear.
+#[test]
+fn a_clamp_behind_an_electronic_fuse() {
+    let found = |volts: &str| {
+        let wires = format!(
+            "net VB {volts}\nnet VS {volts}\nj2: Jack\nj2.P -- VB\nj2.N -- GND\ne: Passer\ne.IN -- VB\ne.GND -- GND\ne.OUT -- VS\nVS -- c: Clamp14 -- GND"
+        );
+        let all = check(&format!("use checked\ndevice T {{ {BASE}\n{wires}\n}}"));
+        all.0.into_iter().filter(|d| d.code == "C020").map(|d| d.message).collect::<Vec<_>>()
+    };
+    assert_eq!(found("8.3V..12.6V"), [""; 0]);
+    assert_eq!(found("8.3V..15V").len(), 1);
+}
+
+/// It lets a charger's supply through to a cell. The cell gives what it does not, and nothing flows back.
+#[test]
+fn an_electronic_fuse_in_front_of_a_cell() {
+    let found = |cell: &str| {
+        let wires = format!(
+            "net VB 4.2V\ne: Limited\ne.IN -- VIN\ne.GND -- GND\ne.OUT -- VB\ne.SET -- s: Watt(100k) -- GND\nx: Greedy\nx.VDD -- VB\nx.VSS -- GND\n{cell}"
+        );
+        let all = check(&format!("use checked\ndevice T {{ {BASE}\n{wires}\n}}"));
+        let told = |d: &nihilo_ir::Diag| ["C016", "C024"].contains(&d.code.as_str()) && d.subject.iter().any(|s| s == "e");
+        all.0.into_iter().filter(told).map(|d| d.code).collect::<Vec<_>>()
+    };
+    assert_eq!(found(""), ["C024"]);
+    assert_eq!(found("c: Holder\nc.PLUS -- VB\nc.MINUS -- GND"), [""; 0]);
+}
+
+/// A sum of largest currents names what it consists of: who reads it has to know which of them never come together.
+#[test]
+fn a_sum_of_currents_names_its_parts() {
+    let small = "net VR 3.3V\nf: Ref33\nf.IN -- VIN\nf.GND -- GND\nf.OUT -- VR";
+    let load = "VR -- a: Watt(330ohm) -- GND\nVR -- b: Watt(660ohm) -- GND\nx: Greedy\nx.VDD -- VR\nx.VSS -- GND";
+    let all = check(&format!("use checked\ndevice T {{ {BASE}\n{small}\n{load}\n}}"));
+    let told = all.0.iter().find(|d| d.message.starts_with("f limits at 45mA")).unwrap_or_else(|| panic!("{all:?}"));
+    let help = told.help.as_deref().unwrap_or_default();
+    assert_eq!(help, "counted with the most that each takes: x 36mA, a 10mA, b 5mA");
+}
+
+/// 8 kV at a contact, and a chip behind it that bears 2 kV as a person carries it: 1.3 A.
+#[test]
+fn a_spark_into_a_chip() {
+    let found = |way: &str| {
+        let wires =
+            "net X\nnet Y\nj2: Jack\nj2.N -- GND\nj2.P -- X\nh: Gate\nh.VCC -- V3\nh.GND -- GND\nh.EN -- V3\nboard { place j2 edge right }";
+        let all = check(&format!("use checked\ndevice T {{ {BASE}\n{wires}\n{way}\n}}"));
+        all.0.into_iter().filter(|d| d.code == "C078").map(|d| d.message).collect::<Vec<_>>()
+    };
+    let told = ["a spark at j2.P goes into a chip, here h.A, and nothing takes it"];
+    assert_eq!(found("X -- h.A"), told);
+    assert_eq!(found("X -- r: Watt(1k) -- Y -- h.A"), told);
+    // 8 kV across 10.33 kohm are 0.77 A.
+    assert_eq!(found("X -- r: Watt(10k) -- Y -- h.A"), [""; 0]);
+    assert_eq!(found("X -- h.A\nX -- c: Clamp14 -- GND"), [""; 0]);
+    // What hangs behind the resistor protects the chip and not the contact, and the chip is what is asked for.
+    assert_eq!(found("X -- r: Watt(1k) -- Y -- h.A\nY -- c: Clamp14 -- GND"), [""; 0]);
+    assert_eq!(found("X -- r: Watt(1k) -- Y -- h.A\nY -- c: Cap(100nF) -- GND"), [""; 0]);
+    assert_eq!(found("X -- r: Watt(1k) -- Y -- h.A\nY -- c: Small(1nF) -- GND"), told);
 }
 
 /// A net may carry 10 A and a resistor of 100 kohm on it still sees no more than its supply drives

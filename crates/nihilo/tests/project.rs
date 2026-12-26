@@ -1510,6 +1510,22 @@ fn explained(from: &Path, what: &str) -> String {
     text.unwrap_or_else(|| panic!("{what}: {answer:#}")).to_string()
 }
 
+/// Whoever leads a servo has to know what to write again when its supply comes back.
+#[test]
+fn what_a_part_forgets_is_told() {
+    let dir = Dir::new("forgets");
+    let explain = ["explain", "servo/sts3215"];
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(&dir.0).args(explain).output().unwrap();
+    let text = String::from_utf8(out.stdout).unwrap();
+    let lines: Vec<&str> = text.lines().filter_map(|l| l.strip_prefix("  forgets without its supply: ")).collect();
+    assert_eq!(lines.len(), 2, "{text}");
+    for line in lines {
+        for part in ["40 to 55", "5 to 39", "register 55 is 0", "80 to 86", "no document"] {
+            assert!(line.contains(part), "{part}: {line}");
+        }
+    }
+}
+
 /// Each controller has a header of this name: a project means its own, and the others can be asked for.
 #[test]
 fn a_header_of_several_controllers_is_the_one_of_the_project() {

@@ -6,15 +6,24 @@
 #define FACTOR 6800.0 /* V */
 #define LEAST_OHMS 3400.0
 #define MOST_OHMS 17000.0
-/* ISET needs a moment after the supply has come, and a turned knob has to be seen. */
+/* ISET needs a moment after the current has come. */
 #define SETTLE (20 * NH_US)
+#define PROBE_AMPS 10e-6
 
 typedef struct limited {
-    bool ready;
+    bool asks, ready;
+    nh_time until;
 } limited;
 
-static void follow(nh_part *p, const limited *s) {
+static void follow(nh_part *p, limited *s) {
     bool on = nh_level(p, PIN_EN);
+    if (on != s->asks) {
+        s->asks = on;
+        s->ready = false;
+        s->until = nh_now(p) + SETTLE;
+        nh_tune(p, ELEM_PROBE_AMPS, on ? PROBE_AMPS : 0);
+        nh_wake_at(p, on ? s->until : NH_NEVER);
+    }
     if (on && s->ready) {
         double ohms = nh_volts(p, PIN_ISET) / fmax(nh_amps(p, ELEMENT_PROBE), 1e-9);
         if (ohms < 0.98 * LEAST_OHMS || ohms > 1.02 * MOST_OHMS)
@@ -30,13 +39,13 @@ static void follow(nh_part *p, const limited *s) {
 static void power(nh_part *p, void *state, bool on) {
     if (!on)
         return;
+    *(limited *)state = (limited){0};
     follow(p, state);
-    nh_wake_at(p, nh_now(p) + SETTLE);
 }
 
 static void wake(nh_part *p, void *state) {
     limited *s = state;
-    s->ready = true;
+    s->ready = s->asks && nh_now(p) >= s->until;
     follow(p, s);
 }
 

@@ -143,8 +143,21 @@ pub fn sources(f: &Facts, net: NetId, high: bool, came_from: PartId, depth: usiz
         };
         let switch = (w.element.kind == ElementKind::Switch).then_some(w.part);
         let one = usize::from(matches!(w.element.kind, ElementKind::Nmos | ElementKind::Pmos));
+        // Coming from its source, which stays below its gate by the threshold.
+        let gate = match w.element.nodes.get(1) {
+            Some(Node::Pin(g)) if high && w.element.kind == ElementKind::Nmos && !w.forward => f.d.parts[w.part].pins[*g],
+            _ => None,
+        };
+        let gate = gate.and_then(|g| f.d.nets[g].volts.or_else(|| f.high_level(g).map(|(v, _)| v)));
+        let most = gate.map_or(f64::INFINITY, |v| (v - w.element.params["vto"]).max(0.0));
         let behind = sources(f, w.to, high, w.part, depth - 1).into_iter();
-        out.extend(behind.map(|p| Path { ohms: p.ohms + ohms, switch: p.switch.or(switch), transistors: p.transistors + one, ..p }));
+        out.extend(behind.map(|p| Path {
+            volts: p.volts.min(most),
+            ohms: p.ohms + ohms,
+            switch: p.switch.or(switch),
+            transistors: p.transistors + one,
+            ..p
+        }));
     }
     out
 }
@@ -458,6 +471,9 @@ fn resistor(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Di
     if def.class == PartClass::Fuse {
         fuse(f, id, [a, b], out);
     }
+    if def.class == PartClass::Fuse && is_one_supply(f, a, b) {
+        return;
+    }
     let Some(v) = across(firm(a), firm(b)) else { return switched(f, id, e, a, b, out) };
     let i = v / e.params["ohms"];
     if let Some(max) = def.ratings.amps.filter(|max| i > *max) {
@@ -474,6 +490,14 @@ fn resistor(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Di
     } else if watts > 0.7 * max {
         out.push(f.about(Diag::warning("C022", text), id));
     }
+}
+
+/// What is declared in front of a fuse and behind it is one supply, less what the fuse and its wires may lose.
+const LOST: f64 = 0.1;
+
+fn is_one_supply(f: &Facts, a: NetId, b: NetId) -> bool {
+    let [Some(x), Some(y)] = [a, b].map(|n| f.d.nets[n].volts) else { return false };
+    x * y > 0.0 && (x - y).abs() <= LOST * x.abs().max(y.abs())
 }
 
 /// The largest voltage between two supplies of the device; without any, nothing is known.
@@ -493,11 +517,19 @@ fn switched(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Di
     // for itself, the word is about another branch. A capacitor behind it lets that through for moments only, an input
     // next to nothing.
     let told = [a, b].into_iter().filter_map(|n| f.d.nets[n].class.amps).reduce(f64::min);
+    // Those that lie beside it share the current by their conductance.
+    let siemens: f64 = f.resistors(a).filter(|(_, ohms, to)| *to == b && *ohms > 0.0).map(|(_, ohms, _)| 1.0 / ohms).sum();
+    let share = if siemens > 0.0 && ohms > 0.0 { 1.0 / ohms / siemens } else { 1.0 };
+    let (whole, told) = (told, told.map(|i| i * share));
     let is_meant = |i: f64| i * ohms <= 0.5 * most_volts(f);
     if let Some(i) = told.filter(|i| is_meant(*i) && ![a, b].into_iter().any(|n| only_charges(f, id, n))) {
         if i * i * ohms > max {
             let (most, max) = (format_si(i * i * ohms, Unit::Watt), format_si(max, Unit::Watt));
-            let text = format!("{} dissipates {most} with the {} of its net, its rating is {max}", f.path(id), amps(i));
+            let of = match whole {
+                Some(all) if share < 1.0 => format!("{} of the {}", amps(i), amps(all)),
+                _ => format!("the {}", amps(i)),
+            };
+            let text = format!("{} dissipates {most} with {of} of its net, its rating is {max}", f.path(id));
             out.push(f.about(Diag::warning("C022", text), id).help("use a larger package or a lower value"));
         }
         return;
@@ -557,14 +589,16 @@ pub struct Behind {
     pub amps: f64,
     /// The others.
     silent: Vec<PartId>,
+    /// Who makes up that current, and with how much at the most. A resistor is counted as if its other end lay on ground.
+    takers: Vec<(String, f64)>,
 }
 
 pub fn behind(f: &Facts, id: PartId, input: NetId, output: NetId) -> Behind {
     if let Some(amps) = f.d.nets[output].class.amps {
-        return Behind { amps, silent: Vec::new() };
+        return Behind { amps, silent: Vec::new(), takers: Vec::new() };
     }
     let mut nets = vec![output];
-    let (mut amps, mut silent, mut said) = (0.0, BTreeSet::new(), BTreeSet::new());
+    let (mut takers, mut silent, mut said) = (Vec::new(), BTreeSet::new(), BTreeSet::new());
     let mut at = 0;
     while let Some(&net) = nets.get(at) {
         at += 1;
@@ -573,7 +607,8 @@ pub fn behind(f: &Facts, id: PartId, input: NetId, output: NetId) -> Behind {
             let ohms = w.element.params.get("ohms").copied().unwrap_or(0.0);
             if w.element.kind == ElementKind::Resistor && ohms > SUPPLY_OHMS {
                 // No more than if its other end lay on ground.
-                amps += f.d.nets[net].volts.or(f.d.nets[output].volts).unwrap_or(0.0) / ohms;
+                let volts = f.d.nets[net].volts.or(f.d.nets[output].volts).unwrap_or(0.0);
+                takers.push((f.path(w.part).to_string(), volts / ohms));
             } else if w.element.kind != ElementKind::Diode || w.forward {
                 more.push(w.to);
             }
@@ -602,7 +637,7 @@ pub fn behind(f: &Facts, id: PartId, input: NetId, output: NetId) -> Behind {
             // What is plugged in there takes what it likes.
             if takes.peek().is_some() {
                 match takes.sum::<Option<f64>>() {
-                    Some(i) => amps += i,
+                    Some(i) => takers.push((f.path(part).to_string(), i)),
                     None => _ = silent.insert(part),
                 }
             } else if def.class == PartClass::Connector {
@@ -615,12 +650,24 @@ pub fn behind(f: &Facts, id: PartId, input: NetId, output: NetId) -> Behind {
             }
             // What is said of a net holds for all that is behind it.
             match f.d.nets[n].class.amps {
-                Some(i) => amps += i,
+                Some(i) => takers.push((f.d.nets[n].name.clone(), i)),
                 None => nets.push(n),
             }
         }
     }
-    Behind { amps, silent: silent.into_iter().collect() }
+    Behind { amps: takers.iter().map(|t| t.1).sum(), silent: silent.into_iter().collect(), takers }
+}
+
+/// Who a sum of largest currents consists of, the largest first.
+fn largest(mut takers: Vec<(String, f64)>) -> Option<String> {
+    const NAMED: usize = 4;
+    takers.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    let rest: f64 = takers.iter().skip(NAMED).map(|t| t.1).sum();
+    let mut names: Vec<String> = takers.iter().take(NAMED).map(|(name, i)| format!("{name} {}", amps(*i))).collect();
+    if rest > 0.0 {
+        names.push(format!("the others {}", amps(rest)));
+    }
+    (!names.is_empty()).then(|| format!("counted with the most that each takes: {}", names.join(", ")))
 }
 
 /// A switch that lets through what the resistor at one of its pins allows. Lamps that share one take their
@@ -630,6 +677,10 @@ fn limited(f: &Facts, id: PartId, out: &mut Diags) {
     for need in &def.needs {
         let Need::Limit { pins: (from, to), by, volts: over } = *need else { continue };
         let (Some(input), Some(output), Some(at)) = (p.pins[from], p.pins[to], p.pins[by]) else { continue };
+        // The cell gives what does not come through here.
+        if f.cell(output).is_some() || f.d.pins_on(output).any(|(r, _)| f.is_plus(r)) {
+            continue;
+        }
         let siemens: f64 = f.resistors(at).filter(|(_, ohms, _)| *ohms > 0.0).map(|(_, ohms, _)| 1.0 / ohms).sum();
         let (least, takes) = (over.min * siemens, behind(f, id, input, output).amps);
         if siemens > 0.0 && takes > least {
@@ -705,7 +756,7 @@ fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, un
     if makes.is_some_and(|r| !r.contains(set)) {
         return;
     }
-    let Behind { amps: known, silent } = behind(f, id, input, output);
+    let Behind { amps: known, silent, takers } = behind(f, id, input, output);
     // All that the device may take is the most that can come through here. In front of a
     // converter from a higher voltage less of it was enough.
     let highest = f.d.nets.iter().filter_map(|n| n.volts).fold(vi, f64::max);
@@ -715,12 +766,15 @@ fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, un
     let stored = f.cell(output).is_some()
         || f.d.pins_on(output).any(|(r, p)| f.is_plus(r) || p.kind == PinKind::PowerOut && f.d.def(r.part).is_virtual());
     let load = if stored { load.min(e.params["limit"]) } else { load };
+    // Each at its most, and they seldom are so together.
+    let counted = (load == known).then(|| largest(takers)).flatten();
     // With somebody who does not say what it draws there is reason to look, and none to warn.
     let mut guessed = Vec::new();
     let mut tell = |code: &'static str, text: String, help: Option<&str>, out: &mut Diags| {
         if silent.is_empty() {
             let d = Diag::warning(code, text);
-            out.push(f.about(if let Some(help) = help { d.help(help) } else { d }, id));
+            let help = [counted.as_deref(), help].into_iter().flatten().collect::<Vec<_>>().join("; ");
+            out.push(f.about(if help.is_empty() { d } else { d.help(help) }, id));
         } else {
             guessed.push((code, text));
         }

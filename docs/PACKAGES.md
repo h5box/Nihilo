@@ -41,6 +41,9 @@ part Sht40 {
 }
 ```
 
+`datasheet` leads to the document that the numbers were taken from: on the page of the maker, where there is one that says the same. A
+shop's copy stays where the maker has changed the numbers since, or does not let programs in.
+
 **`nihilo import my/level --symbol FILE.kicad_sym --footprint FILE.kicad_mod --spice FILE.lib`** begins one from what you have of the part: its pins with
 their kinds, its pads, holes and courtyard, and the `.model` of a diode or of a bipolar transistor. It says what it left out and what the
 compiler still misses. Limits, levels, ratings and prices are in none of these files: they come from the datasheet, and so does the proof that the pads are right.
@@ -104,6 +107,7 @@ part Motor {
     class motor
     off-board
     mass 17.5g                             // any part may say it
+    forgets "registers 40 to 55; ..."      // what a part with settings no longer knows after its supply was gone, and which document says so
     plug "PHR-2"                           // housing at its leads; at a connector the one that goes in (C068)
     source { maker "Works"; mpn "M-130"; supplier "Motor shop"; price 1.20USD; .. }
     ..
@@ -317,7 +321,7 @@ names the pin whose voltage a converter compares with (C069).
 - `polarity PLUS MINUS 1V`: the first is never more than 1 V below the second; without a number never below
 - `diode GND to SW under VIN`: of a step-down converter whose second switch is a diode outside, which blocks what `VIN` gets; `diode SW`: of a
   step-up converter, from there to its output (C074)
-- `limit IN OUT by ISET 5.1kV..8.5kV`: the resistor at ISET limits what goes from IN to OUT to so many volts over it (C024)
+- `limit IN OUT by ISET 5.1kV..8.5kV`: the resistor at ISET limits what goes from IN to OUT to so many volts divided by its ohms (C024)
 - `magnet 30..90 deep 0.459mm circle 1mm`: the field in mT that a chip needs from the magnet of a shaft above it, how far below the top of its
   case, and upright on a circle around its middle; without `circle` in the plane of the chip (C076)
 

@@ -31,7 +31,7 @@ part Lis2mdl {
     stimulus field_z 0 -6000..6000 bench -65..65 "field along z in microtesla"
     stimulus temperature 25C -40C..85C "of the chip"
     // What one piece differs from another in.
-    stimulus bias 0 -1..1 bench -1..1 "error without a field, as a share of the 6 uT of the datasheet"
+    stimulus bias 0 -1..1 bench -1..1 "error without a field; 1: every axis reads the 6 uT of the datasheet too much"
     stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
     behavior "lis2mdl.c" { symbol lis2mdl_model; supply Vdd on 1.6V off 1.5V }
     driver "lis2mdl_drv.c" "lis2mdl_drv.h" "field_sample.h"
@@ -41,7 +41,7 @@ part Lis2mdl {
         cpl 0deg
         price 5.5476USD; price 4.7288USD from 10; price 4.2404USD from 30
         price 3.7488USD from 100; price 3.5219USD from 500; price 3.4183USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/8a395828837005174075247e6d86b6df.pdf"
+        as-of "2026-12-24"; datasheet "https://www.st.com/resource/en/datasheet/lis2mdl.pdf"
     }
     // Figure 9 draws the case and no land pattern: the lands are as large as its pads.
     footprint "LGA-12 2x2" {
@@ -82,7 +82,7 @@ part Mmc5603nj {
     stimulus field_z 0 -10000..10000 bench -65..65 "field along z in microtesla"
     stimulus temperature 25C -40C..85C "of the chip"
     // What one piece differs from another in.
-    stimulus bias 0 -1..1 bench -1..1 "error without a field, as a share of the 100 uT of the datasheet"
+    stimulus bias 0 -1..1 bench -1..1 "error without a field; 1: every axis reads the 100 uT of the datasheet too much"
     stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
     behavior "mmc5603.c" { symbol mmc5603_model; supply VDD on 1.6V off 1.5V }
     driver "mmc5603_drv.c" "mmc5603_drv.h" "field_sample.h"
@@ -129,7 +129,7 @@ part Tmag5273a1 {
     stimulus field_z 0 -300..300 bench -40..40 "field along z in mT, positive with a north pole above"
     stimulus temperature 25C -40C..125C "of the chip"
     // What one piece differs from another in.
-    stimulus bias 0 -1..1 bench -1..1 "error without a field, as a share of the 1 mT of the datasheet"
+    stimulus bias 0 -1..1 bench -1..1 "error without a field; 1: every axis reads the 1 mT of the datasheet too much"
     stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
     behavior "tmag5273.c" { symbol tmag5273_model; supply VCC on 1.6V off 1.5V }
     driver "tmag5273_drv.c" "tmag5273_drv.h" "field_sample.h"

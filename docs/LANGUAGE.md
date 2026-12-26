@@ -73,7 +73,7 @@ datasheet, also `1B` or `3V3`; other signs need quotes: `pin 5 "D+" passive`, `u
 use passive
 use mcu/ch32v003, sensor/sht40, display/oled-096
 use led/indicator, led/ws2812b
-use diode/m7
+use diode/m7, diode/esd5z5v0
 use sounder/mlt8530
 use switch/ts1187a
 use connector/header
@@ -115,6 +115,8 @@ device Sentinel {
     link.P1 -- GND
     mcu.uart(serial).tx -- rtx: Res(470) -- link.P2   // one wire of an interface
     mcu.uart(serial).rx -- rrx: Res(4.7k) -- link.P3
+    link.P2 -- dtx: Esd5z5v0 -- GND                   // whoever plugs in may carry 8 kV
+    link.P3 -- drx: Esd5z5v0 -- GND
     V3V3 -- rbleed: Res(3.3k) -- GND                  // see "A terminal feeds the device"
 
     oled: Oled096

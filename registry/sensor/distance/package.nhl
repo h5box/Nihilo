@@ -19,7 +19,7 @@ part HcSr04 {
 
     stimulus distance 1 0.02..10 bench 0.05..4 "m to what is in front of it; beyond 4 m nothing comes back"
     stimulus temperature 25C -20C..60C "temperature of the air, which makes sound faster"
-    stimulus error 0 -1..1 bench -1..1 "what it is wrong by, as a share of the 3 mm of the document"
+    stimulus error 0 -1..1 bench -1..1 "1: all is measured 3 mm too far, as much as the document allows"
     behavior "hcsr04.c" { symbol hcsr04; supply VCC on 4V off 3.8V }
     driver "hcsr04_drv.c" "hcsr04_drv.h"
     source {
@@ -45,9 +45,9 @@ part Gp2y0a21 {
 
     stimulus distance 0.3 0..2 bench 0.1..0.8 "m to what is in front of it"
     // Page 3: 0.25 V to 0.55 V at 80 cm, and 1.65 V to 2.15 V more at 10 cm.
-    stimulus offset 0 -1..1 bench -1..1 "of this very piece, as a share of 0.15 V"
-    stimulus span 0 -1..1 bench -1..1 "of this very piece, as a share of 0.25 V between 80 cm and 10 cm"
-    stimulus slowness 0 -1..1 bench -1..1 "how long it measures, as a share of 9.6 ms more than 38.3 ms"
+    stimulus offset 0 -1..1 bench -1..1 "1: this very piece gives 0.15 V too much, as if things were nearer"
+    stimulus span 0 -1..1 bench -1..1 "1: this very piece gives 0.25 V more at 10 cm than it should, and the right voltage at 80 cm"
+    stimulus slowness 0 -1..1 bench -1..1 "how long it measures; 0: 38.3 ms, 1: 47.9 ms, -1: 28.7 ms"
     // How strong its output is no document says: an estimate.
     model { supply out VO GND volts 0V ohms 100ohm }
     behavior "gp2y0a21.c" { symbol gp2y0a21; supply VCC on 4V off 3.8V }

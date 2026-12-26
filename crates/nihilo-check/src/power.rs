@@ -185,6 +185,9 @@ pub fn kept_at(f: &Facts, id: NetId) -> Option<(PinRef, Range)> {
         // What starts at nothing is no promise: a switch passes on what it gets, a charger follows
         // its cell, and may have found an empty one, but does not go below that.
         (Some(one), None) => {
+            if let Some(input) = f.passes_from(*one) {
+                return kept_at(f, input);
+            }
             let made = f.makes(*one)?;
             let least = f.cell(id).map_or(made.min, |cell| made.min.max(cell.params["v0"]));
             (least > 0.0).then_some((*one, Range { min: least, ..made }))
@@ -646,7 +649,8 @@ fn doubled(f: &Facts, out: &mut Diags) {
         let host = |p: &PortDef| p.interface == Interface::Usb && p.roles.iter().any(|(role, pin)| role == "vbus" && *pin == r.pin);
         // What starts at nothing passes on what it gets. Where a cell lies it is a charger, and two of them are two sources.
         let charges = || f.d.parts[r.part].pins[r.pin].is_some_and(|net| f.cell(net).is_some());
-        let passes = def.pins[r.pin].operating.is_some_and(|made| made.min <= 0.0) && !charges();
+        let starts_at_nothing = def.pins[r.pin].operating.is_some_and(|made| made.min <= 0.0);
+        let passes = f.passes_from(**r).is_some() || starts_at_nothing && !charges();
         let is_source = (def.pins[r.pin].kind == PinKind::PowerOut && !passes)
             || (def.class == PartClass::Connector && def.ports.iter().any(host))
             || f.is_plus(**r);
