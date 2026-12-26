@@ -283,7 +283,8 @@ A device takes `Schottky("SS34")`. Mind with diodes, and with other parts of sev
   and is marked as an estimate. A model that breaks down right at its limit holds the voltage there, and nobody
   sees that it was exceeded.
 - Two points of the forward curve, both the highest that the document allows, give `is` and `n`.
-- `volts` and `amps` are judged at the first element of the `model`. Heat is judged for all of them together.
+- `volts`, `amps` and `peak-amps` are judged at the first element of the `model`, and at every other of its kind that stands between
+  pins, where the part is a transistor, diode, LED, switch or relay. Heat is judged for all of them together.
 - Heat is an average over a second: a scenario with a pulse lasts one second, too.
 
 ## Footprints

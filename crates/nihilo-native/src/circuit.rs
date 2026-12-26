@@ -7,6 +7,7 @@ mod solver;
 mod tables;
 
 pub(crate) use follow::followers;
+pub(crate) use plan::{DIODE_VOLTS, is_clamped};
 pub(crate) use tables::{DRIVE_OHMS, PULL_OHMS};
 
 use nihilo_ir::{Design, Diags, Element, ElementKind, Fidelity, NetId, NetKind, Node, Part, PartClass, PartId, PinKind};

@@ -1047,6 +1047,37 @@ fn a_contact_with_too_much_is_told_by_the_simulation() {
     assert!(!codes(&said("1A")).contains(&"P012"));
 }
 
+/// WCH allows 10 mA out of V3 of a CH343P; its regulator gives more, so nothing breaks down that would show it.
+#[test]
+fn a_supply_of_a_chip_that_feeds_too_much() {
+    let dir = Dir::new("supply-pin");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let manifest = std::fs::read_to_string(dir.0.join("nihilo.toml")).unwrap();
+    let manifest: String = manifest.lines().filter(|l| !l.starts_with("firmware")).flat_map(|l| [l, "\n"]).collect();
+    std::fs::write(dir.0.join("nihilo.toml"), manifest).unwrap();
+    let device = |ohms: &str| {
+        format!(
+            "use comms/usb-serial\nuse connector/header\nuse passive\nuse world/bench-supply\n\ndevice Thing {{\n    brief \"Feeds others\"\n    \
+             net VIN 5V\n    net V3 3.3V\n    net GND ground\n    plug: Header4\n    plug.P1 -- VIN\n    plug.P2 -- GND\n    uart: Ch343p\n    \
+             uart.VIO -- V3; uart.VDD5 -- VIN; uart.VBUS -- VIN; uart.GND -- GND; uart.V3 -- V3\n    \
+             V3 -- load: Res({ohms}) -- GND\n    harness {{\n        power: BenchSupply\n        power.P -- plug.P1\n        \
+             power.N -- GND\n    }}\n    board {{ size 30mm x 20mm }}\n}}\n\nscenario feeds for 100ms {{\n    expect volts VIN 4.5V..5.5V\n}}\n"
+        )
+    };
+    let said = |ohms: &str| {
+        std::fs::write(dir.0.join("hw/main.nhl"), device(ohms)).unwrap();
+        nihilo(&dir.0, &["sim"])
+    };
+    // 3.3 V over 330 ohm would be the limit.
+    let much = said("150ohm");
+    let found = much["diagnostics"].as_array().unwrap().iter().find(|x| x["code"] == "P012").unwrap_or_else(|| panic!("{much:#}"));
+    assert_eq!((&found["severity"], &found["data"]["max_amps"]), (&"error".into(), &0.01.into()), "{found:#}");
+    let amps = found["data"]["amps"].as_f64().unwrap();
+    assert!((0.019..0.023).contains(&amps), "{amps}");
+    let little = said("470ohm");
+    assert!(!codes(&little).contains(&"P012"), "{little:#}");
+}
+
 /// `nihilo check --json > answer.json` on a full disk.
 #[cfg(target_os = "linux")]
 /// Who thinks in Chinese names things in Chinese, in the hardware and in the firmware.

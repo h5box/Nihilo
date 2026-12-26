@@ -1,7 +1,7 @@
 # Findings that are still open
 
-68 of the 237 that ten guests, sessions with a model of another maker, had reported by 25 December 2026, 12:20 UTC, in our own words and looked at by us. They serve as
-a reference, and nothing that a guest wrote is merged. 165 are repaired, 4 were wrong. The lines without a number are our own, of the last day. Take a line out in the
+65 of the 237 that ten guests, sessions with a model of another maker, had reported by 25 December 2026, 12:20 UTC, in our own words and looked at by us. They serve as
+a reference, and nothing that a guest wrote is merged. 168 are repaired, 4 were wrong. The lines without a number are our own, of the last day. Take a line out in the
 commit that settles it.
 
 In each part the dearest wrong answer comes first. "Run": seen with the program of the tenth train. "Read": seen in our code, or in the maker's document. "Not checked": we have not read that document.
@@ -25,16 +25,11 @@ Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 0
 - `examples/joint24`: P011, GND and `let_in.GATE`, up to 42 V apart, lie 0.20 mm from each other where 0.3 mm are advised, and four more like it; F029, the copper of VIN gets 24 K warmer than the board at 10 A, and eight more places. Both are only notes in the report.
 
 ## simulation
-- 05-25: the voltage limits of `passive` pins are judged in no run: 24 V at the gate pin of an FS8205A for 10 V, 24 V at CELL of a MAX17048 for 12 V, all green. crates/nihilo-native/src/session/report.rs:217. Run. A transistor with `gate` in its rating is judged.
-- 05-24: a pin that bears less than -1 V gets no clamp in the circuit and still counts as protected, so its lower limit is never looked at: -24 V at an input of the INA240 for -6 V, green. crates/nihilo-native/src/circuit/plan.rs:1477, judge.rs:116. Run. The red team's half waits for the first train.
-- 05-26: of a part with several elements only the first is judged for volts and amps: 48 V at the second transistor of an AO4606 for 30 V, green. plan.rs:439. Run. LIMITS.md says so.
-- 05-28: `max` of a supply output, a supply input, an analog or a ground pin is compared with nothing: 33 mA out of V3 of a CH343P for 10 mA, green. plan.rs:1420, judge.rs:117. Run.
+- 05-28: `max` of a supply input, an analog or a ground pin is compared with nothing (`max 1.6A` at VDD of a MAX98357A). LIMITS.md says so. That of a supply output is judged (P012).
 - 02-3: `redteam first` takes minutes where a scenario does, because `late` in crates/nihilo-lab/src/redteam/lists.rs:104 waits for the end of the longest one. Read. Costs time only.
-- The volts of a net are never held against what the source says of it: 4.33 V on `net V3V3 3.3V` pass `check` and `sim`.
 - In ten step-down converters whose diode is a part of its own the fast simulation gives the diode next to no heat and the chip not all of it: both together 21 to 47 % less than `--exact` at full load, 37 to 69 % less in a short circuit (TPS54331 at full load 0.53 W for 0.91 W). Run. Mean supply currents of the IP2326 and IP5306 differ much at small currents (-35 for -12 mA, 8.9 for 2.3 mA). Of 104 test devices none changed its verdict.
 - An attack that could last is judged as if it were over: `supply source with ripple of 10kHz` takes 0.2 s, so `harm::loaded` counts a fifth of its heat, and the 3.9 A through each input capacitor of `examples/joint24` count as harmless. The datasheet allows 3.5 A from 100 kHz on and 2.6 A at 10 kHz. A ripple is a state of a supply and may stay. Judged so, `examples/joint24` needs more capacitors or a narrower promise.
-- A capacitor is judged by the mean of the size of its current, over a second at least, whatever its frequency: `supply source with ripple of 10kHz` drives some 3.9 A through each input capacitor of `examples/joint24` (by hand from the voltage of the run), and the attack counts as harmless. The datasheet allows 3.5 A from 100 kHz on and 2.6 A at 10 kHz.
-- Judgements of 05-24, 05-25, 05-26, of supplies against what is written (S040), of `over-supply` and of the effective current of capacitors are written and taken back in one commit, for they blamed sound boards: outputs of bridges were taken for supplies, one discharge for a ripple that goes on, and a spike of less than 1 ns at a sense pin for a voltage. That commit is to be reverted when they are repaired.
+- A capacitor is judged by its effective current, but against the rating at 100 kHz, whatever the frequency: no package can say how much less it bears below.
 - At a corner where a device may be dead (-40 C) `never` counts as broken, but `by` is excused.
 - `--test chain`, `from_nothing`, was red once on 25 December and green three times after it: cause unknown.
 
