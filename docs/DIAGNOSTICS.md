@@ -1098,7 +1098,8 @@ An inverter (`inverts` `Y: A`) turns low into high, and a second one turns it ba
 the same supply and nothing but inputs hangs on that net: a pin of a controller, a resistor or a plug there could pull it down.
 A line that a button lets rise counts as high as well, if resistors to the supply of the inverter hold it there at the `vih` of the input or above
 and nothing else has a say on it.
-A load switch (`open-while-low`) and a relay (`contacts`) are open while their input is low or their coil has no voltage.
+A load switch (`open-while-low`, or `open-while-high` where its input counts the other way round) and a relay (`contacts`) are open while
+their input is low, or high, or their coil has no voltage.
 
 A pin gives no more than its absolute maximum, and an `output` or `bidir` no more than 1.1 times the highest voltage of its
 `operating`. A switching regulator with its coil keeps the net that it feeds at 1.1 times what the
@@ -1203,8 +1204,8 @@ No way through ordinary parts leads to the net after the press, but a small one 
   to ground, unless the package of the chip that drives both says `keeps-apart`, or loads that ask
   for more than the `limit` of its regulator, or than the `amps` of its rating where it has no `limit`. The stop is then
   looked at a second time without that supply, and the help says which it is;
-- a chip with an input that the button lets go of, where its package has neither `open-while-low` nor `low-while-low` for what that input
-  does, and a part without a supply through which its program lets what it likes, such as the transistor of a coupler;
+- a chip with an input that the button lets go of, where its package has none of `open-while-low`, `open-while-high` and `low-while-low` for what
+  that input does, and a part without a supply through which its program lets what it likes, such as the transistor of a coupler;
 - a way through ordinary parts of which only the bounds say that so much gets through. They count a pin, a transistor and a diode as
   firm whatever hangs behind them. Where at most some dozen parts have a say, the circuit is solved as it is for every place of its
   contacts, pins and supplies, each on or off, with the resistance that the package of a chip gives for its outputs. If the net stays
@@ -2020,7 +2021,7 @@ Whether the track passes the part before it reaches the chip is not checked.
 
 ### F033 - The diode behind a switch stands far from it
 
-A note. When a chip in the supply opens (`param open-while-low` in its package), the current of a cable or a motor behind it flows on, through a
+A note. When a chip in the supply opens (`param open-while-low` or `open-while-high` in its package), the current of a cable or a motor behind it flows on, through a
 diode from ground to the output, and the copper between the two kicks as the cable does: about 1 nH for each millimetre, 1 V for each when
 1 A stops within a nanosecond and 10 mV within a tenth of a microsecond. The output of the chip is pulled below ground by that much more than by the diode
 itself, and few of them bear more than 0.3 V. Makers ask for the diode close to the pin and give no number: 10 mm are an estimate. Where an area

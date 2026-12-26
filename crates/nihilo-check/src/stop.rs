@@ -100,6 +100,8 @@ const LOW_WHILE_LOW: &str = "low-while-low";
 const INVERTS: &str = "inverts";
 /// Of a package: pins between which the chip conducts only while an input is high. What it has of diodes conducts all the same.
 const OPEN_WHILE_LOW: &str = "open-while-low";
+/// The same for an input that opens it while it is high.
+const OPEN_WHILE_HIGH: &str = "open-while-high";
 /// Of a package: outputs of which the chip never has two high at once, and pins that end that if they are joined.
 const KEEPS_APART: &str = "keeps-apart";
 /// What stands between a driver and a gate, or between a pin and what sets it, at the most.
@@ -2164,7 +2166,7 @@ impl Circuit {
     fn leave_out_what_nobody_says(&mut self, m: &Machine) {
         let switched = |f: &&Feeder| {
             let p = &m.design(f.part.0).parts[f.part.1];
-            let words = p.options.keys().any(|k| [LOW_WHILE_LOW, INVERTS, OPEN_WHILE_LOW].contains(&k.as_str()));
+            let words = p.options.keys().any(|k| [LOW_WHILE_LOW, INVERTS, OPEN_WHILE_LOW, OPEN_WHILE_HIGH].contains(&k.as_str()));
             let said = words || p.elements.iter().any(|e| e.kind == ElementKind::Ldo && matches!(e.nodes[3], Node::Pin(_)));
             // A pin at the same wire is stronger than what the button leaves.
             !said && f.inputs.iter().any(|n| self.is_let_go(*n) && !self.driven_far(*n, f.part))
@@ -2965,8 +2967,8 @@ impl Circuit {
         held
     }
 
-    /// Pins that are joined only while an input is high, or while a coil has a voltage: `param open-while-low text
-    /// "VIN VOUT: ON"` and `param contacts text "COM NO: COIL1 COIL2"` in the package.
+    /// Pins that are joined only while an input is high, only while it is low, or while a coil has a voltage: `param open-while-low
+    /// text "VIN VOUT: ON"`, `open-while-high` and `param contacts text "COM NO: COIL1 COIL2"` in the package.
     fn between(
         &mut self,
         p: &Part,
@@ -2977,10 +2979,12 @@ impl Circuit {
         seen: &mut Inputs,
     ) -> Vec<([usize; 2], usize)> {
         let mut between = Vec::new();
-        for (ends, inputs) in listed(p, def, OPEN_WHILE_LOW) {
-            if let [a, b] = ends[..] {
-                for input in inputs {
-                    between.push(([a, b], self.input(id, pins, supply(input), input, false, seen)));
+        for (param, high) in [(OPEN_WHILE_LOW, false), (OPEN_WHILE_HIGH, true)] {
+            for (ends, inputs) in listed(p, def, param) {
+                if let [a, b] = ends[..] {
+                    for input in inputs {
+                        between.push(([a, b], self.input(id, pins, supply(input), input, high, seen)));
+                    }
                 }
             }
         }
@@ -4351,7 +4355,11 @@ impl Circuit {
         for (_, cause) in self.back(levels, node) {
             let valve = match cause {
                 Cause::Way(w) => self.ways[0][w].valves.first().copied(),
-                Cause::Source(s) => self.sources[s].valve,
+                // What a regulator looks at inside may be the opposite of its pin, and only that one can be helped.
+                Cause::Source(s) => self.sources[s].valve.map(|own| {
+                    let turned = |v: &&usize| self.valves[**v].kind == ValveKind::HighInput;
+                    self.sources[s].low.iter().find(turned).copied().unwrap_or(own)
+                }),
                 _ => None,
             };
             if let Some(v) = valve {

@@ -20,8 +20,10 @@ def build(sheet, row):
         raise Missing("a model for a current limit that a resistor sets")
     vin, vout, gnd = of["power-in"][0], of["power-out"][0], of["ground"][0]
     enable = (of["input"] or [None])[0]
-    if enable and p.text("enable_active", default="high") != "high":
-        raise Missing("a model for an enable pin that switches on when it is low")
+    # `True`: it is on while its enable pin is low.
+    turned = bool(enable) and p.text("enable_active", default="high") == "low"
+    if turned and enable not in KNOWN:
+        raise Missing("a model for an enable pin with the name " + enable)
     amps = p.limit("amps")
     if not amps[1]:
         raise Missing("limits amps")
@@ -80,27 +82,30 @@ def build(sheet, row):
     if found and (found[0].typical or found[0].least):
         part.needs.append("need decoupling %s %s within 4mm" % (vin, found[0].typical or found[0].least))
     if enable:
-        part.extra.append('param open-while-low text "%s %s: %s"' % (vin, vout, enable))
+        part.extra.append('param open-while-%s text "%s %s: %s"' % ("high" if turned else "low", vin, vout, enable))
     row_of = "ldo pass %s %s %s %s volts %s dropout_ohms %s limit %s%s iq %s" % (
-        vin, vout, gnd, enable or vin, si(highest, "V"), part.atom("ron", si(ohms, "ohm")), part.atom("limit", si(limit, "A")),
+        vin, vout, gnd, "GO" if turned else enable or vin, si(highest, "V"), part.atom("ron", si(ohms, "ohm")), part.atom("limit", si(limit, "A")),
         " short " + part.atom("short", si(foot, "A")) if foot and foot < limit else "", part.atom("iq", si(iq - rest, "A", 4)))
     if enable:
-        row_of += " en_volts " + si(sum(levels(p, enable)) / 2, "V")
+        row_of += " en_volts " + ("0.5V" if turned else si(sum(levels(p, enable)) / 2, "V"))
     part.model.append(row_of + " out_ohms 0.1mohm line 0" + (" soft_start " + si(ramp, "s") if ramp else ""))
     if p.text("reverse") != "blocked":
         part.model.append("diode back %s %s is 1e-9A rs %s" % (vout, vin, part.atom("back", si(ohms / 2, "ohm", 2))))
         part.estimate("The body diode of its transistor, from the output to the input, is an estimate.")
     if p.value("enable_ohms"):
-        part.model.append("resistor en_pull %s %s ohms %s" % (enable, gnd if p.text("enable_open", default="off") == "off" else vin, si(p.value("enable_ohms"), "ohm", 4)))
+        part.model.append("resistor en_pull %s %s ohms %s" % (enable, vin if (p.text("enable_open", default="off") == "on") != turned else gnd, si(p.value("enable_ohms"), "ohm", 4)))
     drain = p.value("discharge_ohms")
     if drain and enable in KNOWN:
         # A discharge pin of its own is joined with the output on the board, or left open.
         own = next((name for name in ("QOD",) if name in of["passive"] + of["analog"] + of["power-in"]), None)
         part.model.append("switch discharge %s %s ron %s roff 1Gohm" % (own or vout, gnd, si(drain, "ohm", 4)))
-        part.behavior = ['behavior "model/ldo/discharge.c" { symbol ldo_discharge; supply %s on 0.9V off 0.8V }' % vin]
-        part.uses.append("model/ldo")
     elif drain:
         part.notes.append("Left out: that %s take the charge from its output while it is off." % words(si(drain, "ohm")))
+    if turned:
+        part.model.append("supply go GO %s volts 0V ohms 1kohm" % gnd)
+    if turned or (drain and enable in KNOWN):
+        part.behavior = ['behavior "model/ldo/%s" { symbol %s; supply %s on 0.9V off 0.8V }' % ((("low.c", "ldo_low") if turned else ("discharge.c", "ldo_discharge")) + (vin,))]
+        part.uses.append("model/ldo")
     if rest:
         part.model.append("load self %s %s amps %s volts_min 0.8V" % (vin, gnd, si(rest, "A")))
     idle = [name for name in of["analog"] + of["open-drain"] + of["passive"] if name != "QOD"]
@@ -116,7 +121,7 @@ def build(sheet, row):
     part.draw([one[0] for one in part.table])
     part.told = dict(vin=vin, vout=vout, grounds=of["ground"], enable=enable, amps=number(amps[1]), at=at, line=line, ohms=ohms, iq=iq, rest=rest, top=number(top),
                      ramp=(ramp or 0.0) * at / highest, iq_line=p.lines("quiescent_current")[0], rest_line=(p.lines("shutdown_current") or [None])[0],
-                     absolute=p.limit("absolute", vin)[1], limited=bool(p.lines("limit_current")), high=levels(p, enable)[0] if enable else 0.0,
+                     absolute=p.limit("absolute", vin)[1], limited=bool(p.lines("limit_current")), high=levels(p, enable)[0] if enable else 0.0, turned=turned,
                      theta=p.high("theta-ja"))
     return part
 
@@ -143,7 +148,10 @@ def bench(names):
             if t["enable"]:
                 device += ["net ON%s 3.3V" % n, "u%s.%s -- ON%s" % (n, t["enable"], n)]
                 harness += ["e%s: BenchSupply" % n, "e%s.P -- ON%s" % (n, n), "e%s.N -- GND" % n]
-                steps += ["set s%s.volts %s" % (n, si(up, "V", 4)), "set e%s.volts 0V" % n, "at 2ms set e%s.volts %s" % (n, si(max(1.1 * t["high"], min(up, 3.3)), "V", 4)),
+                shut, opened = "0V", si(max(1.1 * t["high"], min(up, 3.3)), "V", 4)
+                if t["turned"]:
+                    shut, opened = opened, shut
+                steps += ["set s%s.volts %s" % (n, si(up, "V", 4)), "set e%s.volts %s" % (n, shut), "at 2ms set e%s.volts %s" % (n, opened),
                           volts("-10mV..%s" % si(0.1 * up, "V", 4), 0.001, 0.002)]
                 if ramp > 1e-4:
                     # Half of the slope later it is half way up.
@@ -161,7 +169,7 @@ def bench(names):
                       "at %sms set a%s.amps 0A" % (ms(now + 0.004), n)]
             now += 0.006
             if t["enable"]:
-                steps.append("at %sms set e%s.volts 0V" % (ms(now), n))
+                steps.append("at %sms set e%s.volts %s" % (ms(now), n, shut))
                 now += 0.02
                 if t["rest"]:
                     a, b = near(t["rest_line"], t["rest"])
@@ -204,6 +212,6 @@ device Wrong {
     board { test-points none }
 }
 %s""" % ("C004" if high else 'S003 "average current"', "A tenth more than its input bears." if high else "A tenth more than its rating, for longer than a moment.", part.path,
-         "" if high else "use world/bench-load\n", si(volts, "V", 4), "    net ON\n" if t["enable"] else "", call(name, group, part), t["vin"], "    u.%s -- ON -- top: Res(10k) -- MAIN\n    ON -- foot: Res(%s) -- GND\n" % (
+         "" if high else "use world/bench-load\n", si(volts, "V", 4), "    net ON\n" if t["enable"] and not t["turned"] else "", call(name, group, part), t["vin"], "    u.%s -- GND\n" % t["enable"] if t["turned"] else "    u.%s -- ON -- top: Res(10k) -- MAIN\n    ON -- foot: Res(%s) -- GND\n" % (
              t["enable"], si(stocked(10e3 * 1.5 * t["high"] / max(volts - 1.5 * t["high"], 0.5)), "ohm", 2)) if t["enable"] else "",
          "".join("    u.%s -- GND\n" % one for one in t["grounds"]), t["vout"], "    OUT -- r: Res(100k) -- GND\n" if high else "", "" if high else load, "" if high else scenario)

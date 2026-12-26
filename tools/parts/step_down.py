@@ -35,9 +35,11 @@ def build(sheet, row):
     speed = (p.lines("frequency") or [None])[0]
     if not speed:
         raise Missing("frequency")
-    if speed.condition.get("rt", "-") not in ("-", "open"):
-        raise Missing("a model for a frequency that a resistor sets")
     hertz = number(speed.typical or speed.most or speed.least)
+    rt = speed.condition.get("rt", "-")
+    rt = number(rt) if rt not in ("-", "open") else None
+    if rt and not has["rt"]:
+        raise Missing("a model for a resistor that sets the frequency at a pin of this name")
     amps = p.limit("amps")
     if not amps[1]:
         raise Missing("limits amps")
@@ -104,6 +106,19 @@ def build(sheet, row):
         values += [("slow current", si(current, "A")), ("slow_share number", plain(volts / 0.8 if fixed else 1.0, 4))]
         if fixed:
             part.estimate("That %s counts up to 0.8 V, as in the versions with a divider outside, is an estimate." % has["ss"])
+    if rt:
+        # RON sets how long the high side is closed for a given input, so the frequency goes with the output as well.
+        follows = aim if has["rt"] == "RON" else 0.0
+        ends = (p.lines("frequency_range") or [None])[0]
+        slowest, fastest = (number(getattr(ends, end)) if ends and getattr(ends, end) else None for end in ("least", "most"))
+        if not slowest or not fastest:
+            part.estimate("How %s it can be set is an estimate, %s the frequency of the table." % (
+                "slow or fast" if not slowest and not fastest else "slow" if not slowest else "fast", "a third of and three times" if not slowest and not fastest else "a third of" if not slowest else "three times"))
+        slowest, fastest = slowest or hertz / 3, fastest or 3 * hertz
+        values += [("set_ohms resistance", si(rt, "ohm", 4)), ("set_volts voltage", si(follows, "V", 4)), ("slowest frequency", si(slowest, "Hz")), ("fastest frequency", si(fastest, "Hz"))]
+        part.notes.append("A resistor from %s to ground sets the frequency: %s for %s%s, and the other way round for others." % (
+            has["rt"], words(si(hertz, "Hz", 4)), words(si(rt, "ohm", 4)), " at an output of %s" % words(si(follows, "V", 4)) if follows else ""))
+        part.estimate("That the frequency goes with the inverse of that resistance%s is an estimate from the one line of the table, and so is the voltage at %s." % (" and with the output" if follows else "", has["rt"]))
     part.extra += ["param %s %s" % one for one in values]
 
     counts = {line.condition.get("pin", "-"): line.typical for line in p.lines("counts_from")}
@@ -131,7 +146,7 @@ def build(sheet, row):
         elif name == en:
             h, l = levels(p, en)
             text = "vih %s vil %s %s" % (si(h, "V"), si(l, "V"), text) + ("" if p.value("enable_ohms") or p.text("enable_open") else " required")
-        elif name in (sw, fb):
+        elif name in (sw, fb) or (rt and name == has["rt"]):
             text += " required"
         elif name == boot:
             text = ("" if over else "supply %s " % sw) + text + " required"
@@ -168,6 +183,8 @@ def build(sheet, row):
         part.model.append("supply catch %s FOOT volts 0.42V ohms 1mohm" % gnd)
         part.estimate("`catch` is the diode on the board as an average of pulses sees it, 0.42 V, an estimate.")
     part.model += ["resistor sense HALF %s ohms 5mohm" % sw, "capacitor node %s %s farads 100pF esr 200ohm" % (sw, gnd), "load self %s %s amps %s volts_min 1V" % (vin, gnd, si(off, "A"))]
+    if rt:
+        part.model.append("supply timer %s %s volts 0.5V ohms %s" % (has["rt"], gnd, si(rt, "ohm", 4)))
     if has["vcc"] and any(name == has["vcc"] and kind == "power-out" for name, kind, _ in pins):
         part.model.append("ldo inner %s %s %s %s volts 5V dropout_ohms 20ohm limit 40mA iq 0A en_volts 1V out_ohms 1ohm" % (vin, has["vcc"], gnd, vin))
         part.estimate("That its inner supply has 5 V is an estimate.")
@@ -210,7 +227,7 @@ def build(sheet, row):
     half = aim * (1 - aim / supply) / (henries * hertz) / 2
     bound = min([most - half] * bool(most) + [valley or math.inf])
     part.told = dict(more=[name for name, kind, _ in pins if kind == "power-in" and name != vin], has=has, choices=choices, limit=bound, entry=entry, grounds=[name for name, kind, _ in pins if kind == "ground"], volts=volts, aim=aim, fixed=bool(fixed), supply=supply, amps=number(amps[1]), henries=henries, farads=farads, rises=rises,
-                     current=current if has["ss"] else None, off=off, off_line=(p.lines("shutdown_current") or [None])[0], diode=diode, absolute=p.limit("absolute", vin)[1], hertz=hertz,
+                     current=current if has["ss"] else None, off=off, off_line=(p.lines("shutdown_current") or [None])[0], diode=diode, rt=rt, absolute=p.limit("absolute", vin)[1], hertz=hertz,
                      good=levels(p, en)[0], bears=p.limit("absolute", en)[1], over=p.limit("over-supply", en)[1], lines=p.lines("feedback_voltage") or p.lines("output_voltage"),
                      low=low or 0.05, high=high)
     return part
@@ -234,6 +251,9 @@ def board(name, group, part, n, loads):
         harness += ["u_%s: BenchOhms(%s)" % (n, si(max(upper, 1), "ohm", 5)), "u_%s.A -- O%s" % (n, n), "u_%s.B -- F%s" % (n, n), "d_%s: BenchOhms(10kohm)" % n, "d_%s.A -- F%s" % (n, n), "d_%s.B -- GND" % n]
     if has["boot"]:
         device += ["net B%s" % n, "u%s.%s -- B%s" % (n, has["boot"], n)]
+    if t["rt"]:
+        device += ["net R%s" % n, "u%s.%s -- R%s" % (n, has["rt"], n)]
+        harness += ["r_%s: BenchOhms(%s)" % (n, si(t["rt"], "ohm", 5)), "r_%s.A -- R%s" % (n, n), "r_%s.B -- GND" % n]
     if t["current"]:
         device += ["u%s.%s -- cs%s: Cap(4.7nF) -- GND" % (n, has["ss"], n)]
     if t["diode"]:
