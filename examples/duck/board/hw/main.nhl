@@ -174,8 +174,9 @@ device DuckBelly {
     fleft: Tps259474
     fleft.IN -- VBAT; fleft.OUT -- OL; fleft.GND -- GND
     // A supply wire that touches ground down in the leg has 0.4 uH up to there, and the capacitors of the servos before it: when the
-    // breaker has cut, the socket swings to -2.5 V, with a short wire to -5 V. OUT bears -0.3 V. This transistor conducts while OUT is above
-    // 2 V and closes by itself below: the socket may go where it wants, OUT stays above ground.
+    // breaker has cut, the socket swings to -4 to -14 V. OUT bears -0.3 V. This transistor conducts while OUT is above 2 V and closes by itself
+    // below: the socket may go where it wants, OUT stays above ground. Until the breaker cuts, 0.5 us late, 23 A flow through it, and 190 A at worst
+    // when the short circuit is at the socket: more than the 25 A of its table, 3 to 64 K of heat (Zth 0.3 K/W at 10 us).
     pleft: Ao3407a
     pleft.S -- OL; pleft.D -- VL; pleft.G -- GND
     fleft.OVLO -- GND
@@ -476,7 +477,7 @@ device DuckBelly {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// What the duck has to live through: every sentence of the wish and of the second letter that can be played is played here.
+// What the duck has to live through: every sentence of the wish and of the two letters after it that can be played is played here.
 //
 // `zero` is the computer. With `program` at 1 it does what duck2/program.py does, at the same times, with goals that swing to and fro
 // by `swing` degrees, and says which servos it misses, when a joint jerks and when every joint is where it should be. `senses` is a second
@@ -679,31 +680,31 @@ scenario cables_left for 4.9s {
     expect zero "left misses 1 2 3 4 5" from 4.5s
 }
 
-// Which way is up, within 2 degrees, with a sensor as wrong as its datasheet allows: it leans over by 10 degrees and back, then steps shake it
-// by 0.9 g. Meanwhile the cables of the right leg rub through, and neither this nor the other limbs notice it.
+// Which way is up, within 2 degrees, before the duck has ever rested for long: the gyroscope is wrong by 10 degrees a second about every axis, ten times
+// what is usual, the weight by the usual 12 mg along each. It leans over by 10 degrees and back, then steps shake it by 0.9 g. Meanwhile the cables of the
+// right leg rub through, and neither this nor the other limbs notice it.
 scenario attitude for 4.7s {
     before on
-    at 0s set imu.gyro_bias 1
-    at 0s set imu.accel_bias 1
+    at 0s { set imu.gyro_x 10; set imu.gyro_y -10; set imu.gyro_z 10; set imu.accel_bias 1 }
     at 300ms set senses.pace 100
     at 400ms set zero.program 1
     expect zero "hello: all are there" by 900ms
     expect zero "all 14 in 10 ms" by 900ms
     at 1.9s set senses.compare 1
     at 2s {                                            // its left side rises
-        set imu.gyro_z 20
+        set imu.gyro_z 30
         set imu.accel_x -0.1736 over 500ms
         set imu.accel_y -0.9848 over 500ms
         set senses.roll 10 over 500ms
     }
-    at 2.5s set imu.gyro_z 0
+    at 2.5s set imu.gyro_z 10
     at 2.7s {
-        set imu.gyro_z -20
+        set imu.gyro_z -10
         set imu.accel_x 0 over 500ms
         set imu.accel_y -1 over 500ms
         set senses.roll 0 over 500ms
     }
-    at 3.2s set imu.gyro_z 0
+    at 3.2s set imu.gyro_z 10
     at 3.30s pulse imu.accel_z -0.9 for 60ms
     at 3.54s pulse imu.accel_z 0.9 for 60ms
     at 3.78s pulse imu.accel_z -0.9 for 60ms
@@ -732,38 +733,125 @@ scenario attitude for 4.7s {
     expect zero "right misses 6 7 8 9 10" from 4s
 }
 
-// A hand turns the duck slowly and evenly, nose down by 5 degrees and to its left, sets it down with a bump, and it walks off at once.
-// What the sensor says meanwhile is a turn and no fault of the sensor: up stays right within 2 degrees.
+// Nobody has ever pressed LEVEL, and the gyroscope is wrong by 10 degrees a second about every axis, ten times what is usual. The duck rests for three
+// seconds, as it does while its computer starts, and knows it. Then a hand turns it slowly and evenly, nose down by 5 degrees and to its left, sets
+// it down with a bump, and it walks off at once: that is a turn and no fault of the sensor. Up stays right within 2 degrees, the turn within half
+// a degree a second.
 scenario hand for 8s {
     before on
-    at 0s set imu.gyro_bias 1
-    at 0s set imu.accel_bias 1
+    at 0s { set imu.gyro_x 10; set imu.gyro_y -10; set imu.gyro_z 10; set imu.accel_bias 1 }
     at 300ms set senses.pace 100
-    at 2s set senses.compare 1
-    at 2.5s {
-        set imu.gyro_x -2.5
-        set imu.gyro_y -2
+    expect pulses mcu.tone 620..680 from 400ms to 1.4s   // four beeps: the battery is full
+    expect senses "the sensor is not measured yet" by 600ms
+    expect senses "the sensor is measured" by 3.5s
+    at 3.6s { set senses.compare 1; set senses.turns 1 }
+    at 3.69s set senses.turns 0
+    at 3.7s {
+        set imu.gyro_x 7.5
+        set imu.gyro_y -12
         set imu.accel_y -0.9962 over 2s
         set imu.accel_z -0.0872 over 2s
         set senses.pitch 5 over 2s
+        set senses.turn_y 2.5
+        set senses.turn_z 2
     }
-    at 4.5s { set imu.gyro_x 0; set imu.gyro_y 0 }
-    at 4.50s pulse imu.accel_z -0.6 for 60ms
-    at 4.74s pulse imu.accel_z 0.5 for 60ms
-    at 4.98s pulse imu.accel_z -0.6 for 60ms
-    at 5.22s pulse imu.accel_z 0.5 for 60ms
-    at 5.46s pulse imu.accel_z -0.6 for 60ms
-    at 5.70s pulse imu.accel_z 0.5 for 60ms
-    at 5.94s pulse imu.accel_z -0.6 for 60ms
-    at 6.18s pulse imu.accel_z 0.5 for 60ms
-    at 6.42s pulse imu.accel_z -0.6 for 60ms
-    at 6.66s pulse imu.accel_z 0.5 for 60ms
-    at 6.90s pulse imu.accel_z -0.6 for 60ms
-    at 7.14s pulse imu.accel_z 0.5 for 60ms
-    at 7.38s pulse imu.accel_z -0.6 for 60ms
-    at 7.62s pulse imu.accel_z 0.5 for 60ms
+    at 3.75s set senses.turns 1
+    at 5.69s set senses.turns 0
+    at 5.7s { set imu.gyro_x 10; set imu.gyro_y -10; set senses.turn_y 0; set senses.turn_z 0 }
+    at 5.75s set senses.turns 1
+    at 5.70s pulse imu.accel_z -0.6 for 60ms
+    at 5.94s pulse imu.accel_z 0.5 for 60ms
+    at 6.18s pulse imu.accel_z -0.6 for 60ms
+    at 6.42s pulse imu.accel_z 0.5 for 60ms
+    at 6.66s pulse imu.accel_z -0.6 for 60ms
+    at 6.90s pulse imu.accel_z 0.5 for 60ms
+    at 7.14s pulse imu.accel_z -0.6 for 60ms
+    at 7.38s pulse imu.accel_z 0.5 for 60ms
+    at 7.62s pulse imu.accel_z -0.6 for 60ms
+    at 7.86s pulse imu.accel_z 0.5 for 60ms
     expect senses never "MORE THAN 2 DEGREES OFF"
+    expect senses never "TOLD OF A TURN THAT IS NOT THERE"
     expect senses never "WRONG"
+}
+
+// LEVEL, the small button: the duck stands. Its gyroscope is wrong by 10 degrees a second about every axis, and its weight by 36 mg along each,
+// three times what is usual: 2.9 degrees. After three seconds it says with two rising tones that it has found out both and written them down; for the 25 ms
+// of writing it gives no answers over SPI. Then its controller starts anew, and the duck is carried about from the first moment on, so that it never rests:
+// it remembers.
+scenario level for 7s {
+    before on
+    at 0s { set imu.gyro_x 10; set imu.gyro_y -10; set imu.gyro_z 10 }
+    at 0s { set imu.accel_x 0.036; set imu.accel_y -0.964; set imu.accel_z 0.036 }
+    at 300ms set senses.pace 100
+    at 400ms press lvl for 100ms
+    expect senses "nobody has said what is level" by 600ms
+    expect senses "it knows what is level" by 3.8s
+    expect pulses mcu.tone 700..750 from 3.35s to 3.9s   // 80 ms of 2.7 kHz, 160 ms of 3.2 kHz
+    at 3.9s hang mcu
+    at 3.90s set imu.accel_x 0.07 over 100ms
+    at 4.10s set imu.accel_x 0 over 100ms
+    at 4.30s set imu.accel_x 0.07 over 100ms
+    at 4.50s set imu.accel_x 0 over 100ms
+    at 4.70s set imu.accel_x 0.07 over 100ms
+    at 4.90s set imu.accel_x 0 over 100ms
+    at 5.10s set imu.accel_x 0.07 over 100ms
+    at 5.30s set imu.accel_x 0 over 100ms
+    at 5.50s set imu.accel_x 0.07 over 100ms
+    at 5.70s set imu.accel_x 0 over 100ms
+    at 5.90s set imu.accel_x 0.07 over 100ms
+    at 6.10s set imu.accel_x 0 over 100ms
+    at 6.30s set imu.accel_x 0.07 over 100ms
+    at 6.50s set imu.accel_x 0 over 100ms
+    at 6.70s set imu.accel_x 0.07 over 100ms
+    at 6.90s set imu.accel_x 0 over 100ms
+    at 5s { set senses.compare 1; set senses.turns 1 }
+    expect senses never "the sensor is not measured yet" from 3.9s
+    expect senses never "nobody has said what is level" from 3.9s
+    expect senses never "MORE THAN 2 DEGREES OFF"
+    expect senses never "TOLD OF A TURN THAT IS NOT THERE"
+    expect senses never "WRONG" to 3.39s
+    expect senses never "WRONG" from 5s
+    expect senses "100 of 100 answers are right and new" from 5.8s
+}
+
+// A finished board on the table, before anybody builds it in: LEVEL, a long tone after three seconds, then three quarter turns by hand, up onto the long
+// edge, over onto the short edge, down flat again. A short tone after each of the first two, two rising ones at the end: the sensor is good.
+scenario table for 9.4s {
+    before on
+    at 0s { set imu.accel_x 0.02; set imu.accel_y -0.02; set imu.accel_z 1.02; set imu.gyro_x 2; set imu.gyro_y -2; set imu.gyro_z 2 }
+    at 400ms press lvl for 100ms
+    expect pulses mcu.tone 1050..1110 from 3.35s to 4s   // 400 ms of 2.7 kHz
+    at 4s { set imu.gyro_x 182; set imu.accel_y 0.98 over 500ms; set imu.accel_z 0.02 over 500ms }
+    at 4.5s set imu.gyro_x 2
+    expect pulses mcu.tone 200..230 from 4.5s to 5.8s    // 80 ms
+    at 5.8s { set imu.gyro_z 182; set imu.accel_x 1.02 over 500ms; set imu.accel_y -0.02 over 500ms }
+    at 6.3s set imu.gyro_z 2
+    at 7.6s { set imu.gyro_y 178; set imu.accel_x 0.02 over 500ms; set imu.accel_z 1.02 over 500ms }
+    at 8.1s set imu.gyro_y -2
+    expect pulses mcu.tone 200..230 from 6.3s to 7.6s
+    expect pulses mcu.tone 700..750 from 8.1s to 9.4s    // two rising ones
+    expect senses never "THE SENSOR IS BAD"
+}
+
+// The same with a sensor of which one axis says nothing: three low tones. Such a board is not built in.
+scenario table_bad for 6s {
+    before on
+    at 0s { set imu.accel_x 0.02; set imu.accel_y -0.02; set imu.accel_z 1.02; set imu.gyro_x 2; set imu.gyro_y -2; set imu.gyro_z 2 }
+    at 400ms press lvl for 100ms
+    at 4s { set imu.accel_y 0.98 over 500ms; set imu.accel_z 0.02 over 500ms }
+    expect frequency mcu.tone 1.9kHz..2.1kHz from 5.7s to 5.9s
+    expect senses "THE SENSOR IS BAD" by 6s
+}
+
+// A leg is stuck and pushes: 3.9 A for good, which its breaker allows and the small transistor behind it does not bear for minutes, 1.0 W. After some
+// seconds the board lets it go, and the others notice nothing.
+scenario stuck for 12.5s {
+    before on
+    at 1s set pullL.amps 3.9A
+    expect volts VL 10V.. from 500ms to 6s
+    expect volts VL ..1V from 11s
+    expect volts VR 10V.. from 500ms
+    expect volts V5 4.75V..5.25V from 100ms
 }
 
 // One short press: 0.1 s later all joints are loose. A weight of 1 Nm hangs on each: it costs a firm servo some 60 mA, a loose one lets it sink.
@@ -852,7 +940,9 @@ scenario charger_and_cupboard for 3.7s {
     at 0s set charger.connected 0
     at 0s set senses.pace 5
     at 0s set pack.charge 0.3
-    expect current main ..40uA from 600ms to 1s       // 2190 h x 42 uA = 92 mAh of 2600
+    // The resistors and the converter alone. The simulation leaves out what leaks through breakers and diodes that are switched off, some 45 uA more
+    // by the usual numbers of their makers: 75 uA in all, 164 mAh of 2600 in three months.
+    expect current main ..40uA from 600ms to 1s
     expect volts V5 ..0.1V to 2.7s
     at 1s set charger.connected 1
     expect current main 1.6A..2.3A from 1.5s to 2s

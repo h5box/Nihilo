@@ -1,0 +1,4 @@
+[device]
+name = "vent-window"
+version = "1.0.0"
+firmware = ["fw/main.c"]

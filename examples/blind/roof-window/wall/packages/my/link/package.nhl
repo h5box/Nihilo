@@ -1,0 +1,3 @@
+package "1.0.0"
+brief "What the two boxes say to each other over the two data wires"
+driver "link.h" "link.c"

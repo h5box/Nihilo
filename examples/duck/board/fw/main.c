@@ -10,6 +10,7 @@
 #include "answer.h"
 #include "attitude.h"
 #include "buzzer.h"
+#include "check.h"
 #include "hal_store.h"
 #include "lsm6dsv_drv.h"
 #include "sts_servo.h"
@@ -31,6 +32,9 @@ enum { CUT, WAKING, LOOSE, EASING, FIRM };
 #define MA_ALL                                                                                                         \
     12000 /* three limbs together. With the 9 % by which their breakers may be wrong and 1.2 A for the computer        \
            * that is less than the 15 A at which the pack opens */
+#define HOT                                                                                                            \
+    9.0f /* A2: 3 A for good, the mean of 10 s. The transistor behind a breaker is a small one: at the 4 A that its    \
+          * breaker allows it would get to 150 degrees C within a minute (AO3407A: 68 mohm warm, 125 K/W at most) */
 #define EASY_DPS 45 /* the fastest on the way to a pose, degrees a second */
 #define EASY_FORCE                                                                                                     \
     400 /* and the share of force for it, 0.1 %: five blocked servos then take 2.4 A, less than their breaker lets     \
@@ -62,6 +66,7 @@ typedef struct {
     uint32_t pause;    /* ms, before a cut limb is tried again */
     uint32_t polled, bad, near;
     uint32_t mv, ma;
+    float warms;     /* A2, the mean of the last 10 s: what warms its transistor */
     uint32_t easing; /* ms */
     servo_reader in;
 } limb;
@@ -324,7 +329,7 @@ static void poll(limb *l, uint8_t at, uint8_t n, uint32_t every) {
 static void mind(limb *l) {
     listen(l);
     if (l->mode == CUT) {
-        if (!leaving && !(l->cut_by_button && loose) && past(l->since, l->pause))
+        if (!leaving && !(l->cut_by_button && loose) && past(l->since, l->pause) && l->warms < HOT / 2)
             wake(l);
         return;
     }
@@ -602,6 +607,8 @@ static void look_at_limbs(void) {
         bool up = l->mode > WAKING || (l->mode == WAKING && past(l->since, 80));
         l->ma = up ? volts_at(l->amps) * 1000 / (182 * ohms[k] / 1000) : 0;
         all += l->ma;
+        float amps = (float)l->ma * 0.001f;
+        l->warms += (amps * amps - l->warms) * 0.0001f;
     }
     if (all > MA_ALL)
         cut(&limbs[limbs[LEFT].ma > limbs[RIGHT].ma ? LEFT : RIGHT]);
@@ -609,6 +616,9 @@ static void look_at_limbs(void) {
          k++) { /* a short circuit, of which the transistor behind the breaker leaves 2 to 4 V; the breaker would */
         limb *l = &limbs[k]; /* go on trying until it is too hot */
         if (l->mv < 4500 && l->ma > 1000)
+            cut(l);
+        else if (l->warms > HOT && l->mode != CUT) /* it is stuck and pushes: it lets go, cools for seven seconds, and
+                                                      comes back with less force */
             cut(l);
     }
 }
@@ -649,6 +659,37 @@ static void look_at_battery(void) {
     }
 }
 
+/* Half a second after the start it says how full the pack is, for no light on the board can: four beeps from nine
+ * tenths on, three from two thirds, two from two fifths, and one: it wants its charger. Volts of common cells while
+ * nothing but the computer draws. */
+static void say_hello(void) {
+    static const buzzer_note beeps[] = {{2700, 60}, {0, 140}, {2700, 60}, {0, 140}, {2700, 60}, {0, 140}, {2700, 60}};
+    static bool said;
+    if (said || !past(0, 500))
+        return;
+    said = true;
+    say(beeps, 1 + 2 * ((millivolts > 10900) + (millivolts > 11500) + (millivolts > 12200)));
+}
+
+static struct {
+    uint32_t magic;
+    float up0[3];  /* three zeros: nobody has ever told it what is level */
+    float bias[3]; /* three zeros: nobody has measured it */
+} settings;
+#define MAGIC 0x6475636du
+static bool motion, bad; /* the sensor answers; it was found to be wrong by more than this program can put right */
+
+static const buzzer_note broken[] = {{2000, 500}, {0, 150}, {2000, 500}, {0, 150}, {2000, 500}},
+                         again[] = {{2200, 120}, {0, 80}, {2200, 120}};
+
+static bool keep(void) {
+    settings.magic = MAGIC;
+    return hal_store_write(&settings, sizeof settings) == 0;
+}
+static bool nobody_told(const float v[3]) {
+    return v[0] == 0 && v[1] == 0 && v[2] == 0;
+}
+
 static uint16_t crc(const uint8_t *b, int n) { /* CRC-16/XMODEM */
     uint16_t c = 0;
     while (n--) {
@@ -677,66 +718,134 @@ static void tell_attitude(void) {
     f[19] = (uint8_t)(loose << 2 | low << 3 | leaving << 4 | (limbs[LEFT].mode < LOOSE) << 5 |
                       (limbs[RIGHT].mode < LOOSE) << 6 | (limbs[NECK].mode < LOOSE) << 7);
     f[20] = count++;
+    float bias[3]; /* what is to be known about the sensor before the duck walks: not measured yet; found to be bad;
+                      never told what is level */
+    f[21] = (uint8_t)(!attitude_bias(bias) | (bad || !motion) << 1 | nobody_told(settings.up0) << 2);
     uint16_t c = crc(f, ANSWER_BYTES - 2);
     f[22] = (uint8_t)c, f[23] = (uint8_t)(c >> 8);
     answer_give(f);
 }
 
-static struct {
-    uint32_t magic;
-    float up0[3];
+/* LEVEL: the small button on the board. It says two things: hold still, I find out what the sensor is wrong by; and, if
+ * the board stands as it does in the duck, this is level. On a table the board lies: there it asks for three quarter
+ * turns by hand after that. */
+static void look_at_level(check_event found) {
+    static const buzzer_note click[] = {{2700, 40}}, rested[] = {{2700, 400}}, turned[] = {{2700, 80}},
+                             done[] = {{2700, 80}, {0, 60}, {3200, 160}};
+    static bool was = true;
+    static uint32_t changed;
+    bool now = hal_pin_read(BOARD_SET_LEVEL); /* low when pressed */
+    if (now != was && past(changed, MS_DEBOUNCE)) {
+        was = now, changed = hal_millis();
+        if (!now && motion) {
+            check_rest();
+            say(click, 1);
+        } else if (!now) {
+            say(broken, 5); /* it does not even answer */
+        }
+    }
+    float up[3], length;
+    switch (found) {
+    case CHECK_NOTHING:
+        break;
+    case CHECK_MOVED:
+        say(again, 3);
+        break;
+    case CHECK_BAD:
+        bad = true;
+        say(broken, 5);
+        break;
+    case CHECK_RESTED:
+        bad = false;
+        attitude_axes(check_force(), up);
+        length = root(up[0] * up[0] + up[1] * up[1] + up[2] * up[2]);
+        for (int i = 0; i < 3; i++)
+            up[i] /= length;
+        bool stands = up[2] > 0.9f; /* 25 degrees */
+        float wrong[3];
+        attitude_axes(check_rate(), wrong);
+        for (int i = 0; i < 3; i++) {
+            settings.bias[i] = wrong[i] * 0.017453293f;
+            settings.up0[i] = stands ? up[i] : settings.up0[i];
+        }
+        if (!keep()) {
+            say(again, 3);
+            break;
+        }
+        attitude_start(settings.up0, settings.bias);
+        if (stands) {
+            say(done, 3);
+        } else {
+            say(rested, 1);
+            check_turns();
+        }
+        break;
+    case CHECK_TURNED:
+        say(turned, 1);
+        break;
+    case CHECK_ALL_TURNED:
+        say(done, 3);
+        break;
+    }
+}
+
+/* What the gyroscope is wrong by differs from board to board. A duck in which nobody has pressed LEVEL finds it out by
+ * itself as soon as it has not moved for three seconds, most often while the computer starts. Until then it asks for
+ * that, and the computer is told. */
+static void look_whether_known(void) {
+    static const buzzer_note ready[] = {{3200, 60}}, put_me_down[] = {{2200, 150}, {0, 60}, {1800, 300}};
+    static bool ever, was;
+    static uint32_t asked;
     float bias[3];
-} settings;
-#define MAGIC 0x6475636cu
+    bool known = attitude_bias(bias);
+    if (!ever) {
+        ever = true, was = known, asked = hal_millis();
+    } else if (known && !was) {
+        was = true;
+        say(ready, 1);
+    }
+    if (!known && !leaving && past(asked, 10000)) {
+        asked = hal_millis();
+        say(put_me_down, 3);
+    }
+}
 
 static void look_at_motion(void) {
-    static bool found;
     static uint32_t at, tried;
+    static bool complained;
     imu_sample s;
-    if (!found) {
-        if (tried && !past(tried, 1000))
-            return;
-        tried = stamp();
-        hal_i2c_init(BOARD_MOTION, BOARD_MOTION_HERTZ);
-        found = lsm6dsv_start(BOARD_MOTION, BOARD_IMU_ADDRESS) == 0;
-        at = hal_micros();
+    if (!motion) { /* it does not even answer: whoever listens or reads has to know, for the last thing that it has said
+                      is old */
+        if (!tried || past(tried, 1000)) {
+            tried = stamp();
+            hal_i2c_init(BOARD_MOTION, BOARD_MOTION_HERTZ);
+            motion = lsm6dsv_start(BOARD_MOTION, BOARD_IMU_ADDRESS) == 0;
+            at = hal_micros();
+        }
+        if (!motion && past(0, 1500)) {
+            if (!complained)
+                say(broken, 5);
+            complained = true;
+            tell_attitude();
+            look_at_level(CHECK_NOTHING);
+        }
         return;
     }
     if (lsm6dsv_read(BOARD_MOTION, BOARD_IMU_ADDRESS, &s)) {
-        found = false;
+        motion = false;
         return;
     }
     uint32_t us = hal_micros();
-    float g[3], w[3];
+    float g[3], w[3], seconds = (float)(us - at) * 1e-6f;
     for (int i = 0; i < 3; i++) {
         g[i] = (float)s.milli_g[i] * 0.001f;
         w[i] = (float)s.milli_dps[i] * 0.001f;
     }
-    attitude_step(g, w, (float)(us - at) * 1e-6f);
     at = us;
+    attitude_step(g, w, seconds);
     tell_attitude();
-}
-
-/* The small button on the board: this is level. The duck stands still while it is held for a second. */
-static void look_at_level(void) {
-    static const buzzer_note done[] = {{2700, 80}, {0, 60}, {3200, 160}};
-    static uint32_t since;
-    if (hal_pin_read(BOARD_SET_LEVEL)) {
-        since = 0;
-        return;
-    }
-    if (!since)
-        since = stamp();
-    if (since != 1 && past(since, 1000) && attitude_now()->still) {
-        settings.magic = MAGIC;
-        attitude_raw(settings.up0);
-        attitude_bias(settings.bias);
-        since = 1; /* once for each press */
-        if (hal_store_write(&settings, sizeof settings) == 0) {
-            attitude_start(settings.up0, settings.bias);
-            say(done, 3);
-        }
-    }
+    look_at_level(check_step(g, w, seconds));
+    look_whether_known();
 }
 
 static void look_after_leaving(void) {
@@ -766,10 +875,9 @@ static void look_after_leaving(void) {
         float bias[3];
         gone_off = true;
         if (attitude_bias(bias)) {
-            settings.magic = MAGIC;
             for (int i = 0; i < 3; i++)
                 settings.bias[i] = bias[i];
-            hal_store_write(&settings, sizeof settings);
+            keep();
         }
     }
     hal_pin_write(BOARD_HOLD, false); /* 5 V last another tenth of a second, or as long as the button is held */
@@ -781,7 +889,6 @@ static void output(hal_pin pin, bool high) {
 }
 
 int main(void) {
-    static const buzzer_note hello[] = {{2700, 60}};
     static const hal_pin on[LIMBS] = {BOARD_ON_LEFT, BOARD_ON_RIGHT, BOARD_ON_NECK};
     static const hal_adc volts[LIMBS] = {BOARD_VOLTS_LEFT, BOARD_VOLTS_RIGHT, BOARD_VOLTS_NECK};
     static const hal_adc amps[LIMBS] = {BOARD_AMPS_LEFT, BOARD_AMPS_RIGHT, BOARD_AMPS_NECK};
@@ -807,15 +914,13 @@ int main(void) {
         l->pause = 20 + 40 * (uint32_t)k; /* one after the other: their capacitors are empty */
         l->since = hal_millis();
     }
-    if (hal_store_read(&settings, sizeof settings) != 0 || settings.magic != MAGIC) {
-        settings.up0[0] = settings.up0[1] = 0, settings.up0[2] = 1;
-        settings.bias[0] = settings.bias[1] = settings.bias[2] = 0;
-    }
+    if (hal_store_read(&settings, sizeof settings) != 0 || settings.magic != MAGIC)
+        for (int i = 0; i < 3; i++)
+            settings.up0[i] = settings.bias[i] = 0;
     attitude_start(settings.up0, settings.bias);
     answer_start();
-    say(hello, 1);
 
-    uint32_t last = hal_millis(), motion = last;
+    uint32_t last = hal_millis(), sampled = last;
     for (;;) {
         int c;
         while ((c = hal_uart_get(BOARD_HOST)) >= 0)
@@ -833,12 +938,12 @@ int main(void) {
             for (int k = 0; k < LIMBS; k++)
                 mind(&limbs[k]);
             look_at_battery();
-            look_at_level();
+            say_hello();
             look_after_leaving();
             buzzer_update(&sounder);
             hal_pin_write(BOARD_LAMP, last % 1000 < (leaving ? 500u : loose ? 250u : 900u));
-            if (last - motion >= 4) {
-                motion = last;
+            if (last - sampled >= 4) {
+                sampled = last;
                 look_at_motion();
             }
         }

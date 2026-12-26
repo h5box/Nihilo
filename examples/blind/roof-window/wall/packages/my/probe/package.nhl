@@ -1,0 +1,21 @@
+package "1.0.0"
+brief "Thermistor in a steel sleeve on a lead of one metre"
+
+part Probe {
+    class sensor
+    off-board
+    brief "NTC 10 kohm 1 %, B 3435 K, waterproof steel sleeve, 1 m lead"
+    pin 1 A passive
+    pin 2 B passive
+    model { resistor bead A B ohms 10k }
+    stimulus temperature 25C -40C..105C "temperature of the air at the probe" ask "temperature of the air beside the probe" "探头旁的气温" within 1C
+    stimulus grade 1 0.99..1.01 differs "times 10 kohm that it has at 25 C"
+    stimulus slope 1 0.99..1.01 differs "times 3435 K, its B"
+    behavior "probe.c" { symbol probe }
+    mass 15g
+    source {
+        maker "various"; mpn "NTC 10K 1% B3435, steel probe, 1 m"; supplier "electronics shop"
+        price 1.50USD                               // an estimate; no page with a price was found
+        as-of "2026-12-25"; datasheet "https://www.vishay.com/docs/29078/ntcle413.pdf"
+    }
+}

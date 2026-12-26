@@ -1,0 +1,36 @@
+package "1.0.0"
+brief "The gear motor that already sits on the hinge"
+
+// Its label: 24 V, 2 turns a minute, 30 kg cm, 0.15 A running free, 0.9 A blocked. From that
+//   winding            24 V / 0.9 A = 26.7 ohm
+//   constant           (24 V - 0.15 A x 26.7 ohm) / 0.2094 rad/s = 95.5 V s/rad, at the slow shaft
+//   friction           0.15 A x 95.5 V s/rad = 14.3 Nm at the slow shaft
+// 0.9 A would then be worth 86 Nm without the losses of the gear. "30 kg cm" is therefore either all that is left
+// of them (weak, a gear that loses 96 %), or, more likely, what the gear bears for good while the blocked
+// motor pulls five times as much (strength 5, a gear that loses 80 %). Nobody has measured it.
+part GearMotor {
+    class harness
+    brief "24 V, 2 turns a minute, 30 kg cm, 0.15 A free, 0.9 A blocked"
+    pin 1 A passive
+    pin 2 B passive
+    pin 3 SHAFT analog
+    port shaft SHAFT { shaft SHAFT }
+    model { dcmotor m A B ohms 26.7ohm henries 20mH kt 95.5 }
+    stimulus strength 5 4..6 differs "times 30 kg cm that it pulls when it is blocked at 0.9 A"
+    stimulus winding 1 0.9..1.1 differs "times 26.7 ohm that its winding has"
+    stimulus weak 0 0..1 passing "1: 30 kg cm are all that it pulls when it is blocked"
+    stimulus crossed 0 0..1 passing "1: somebody has changed over its two wires"
+    behavior "gearmotor.c" { symbol gearmotor }
+}
+
+part Gear {
+    class harness
+    brief "What gives way between the rotor of the gear motor and the window"
+    pin 1 ROTOR analog
+    pin 2 HINGE analog
+    port rotor shaft { shaft ROTOR }
+    port hinge shaft { shaft HINGE }
+    model { resistor none ROTOR HINGE ohms 1000Mohm }
+    stimulus play 0 0..8 passing "degrees by which the arm of the motor moves by hand before the gear takes hold"
+    behavior "gear.c" { symbol gear }
+}
