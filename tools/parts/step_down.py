@@ -299,7 +299,7 @@ def wrong(name, group, high):
     text += "".join("    %s\n" % line for line in device) + "    harness {\n" + "".join("        %s\n" % line for line in harness) + "    }\n    board { test-points none }\n}\n"
     if not high:
         # The mean over the whole run counts, and every period of it is computed: a short run with a current near the limit of the switches.
-        over = min(1.5, max(1.15, 0.8 * t["limit"] / t["amps"]))
+        over = min(1.5, max(1.15, 0.9 * t["limit"] / t["amps"]))
         text += "\nscenario carries for %sms {\n    set s1.volts 0V\n    at 0ms set s1.volts %s over 1ms\n    set e1.volts 0V\n    at 1ms set e1.volts %s\n    at %sms set a1.amps %s\n}\n" % (
-            plain(up + 3, 7), si(t["supply"], "V", 4), si(on_volts(t), "V", 3), "1.5", si(over * t["amps"], "A", 3))
+            plain(max(up + 2, 2.2 / (1 - 1.06 / over)), 4), si(t["supply"], "V", 4), si(on_volts(t), "V", 3), "1.5", si(over * t["amps"], "A", 3))
     return text
