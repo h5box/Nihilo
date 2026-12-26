@@ -1,0 +1,47 @@
+item,least,typical,most,unit,condition,page
+function,-,buffer,-,-,-,1
+gates,-,1,-,x,-,1
+gate_inputs,-,1,-,x,-,1
+output,-,push-pull,-,-,-,1
+enable_level,-,none,-,-,-,1
+output_low,-,-,0.1,V,vcc=1.65V..5.5V isink=100uA,6
+output_low,-,-,0.45,V,vcc=1.65V isink=4mA,6
+output_low,-,-,0.3,V,vcc=2.3V isink=8mA,6
+output_low,-,-,0.4,V,vcc=3V isink=16mA,6
+output_low,-,-,0.55,V,vcc=3V isink=24mA,6
+output_low,-,-,0.55,V,vcc=4.5V isink=32mA,6
+output_high,-0.1,-,-,V,vcc=1.65V..5.5V isource=100uA; below vcc,6
+output_high,1.2,-,-,V,vcc=1.65V isource=4mA,6
+output_high,1.9,-,-,V,vcc=2.3V isource=8mA,6
+output_high,2.4,-,-,V,vcc=3V isource=16mA,6
+output_high,2.3,-,-,V,vcc=3V isource=24mA,6
+output_high,3.8,-,-,V,vcc=4.5V isource=32mA,6
+delay,2,-,9.9,ns,vcc=1.8V; CL=15pF; TA=-40C..85C,7
+delay,1.5,-,6,ns,vcc=2.5V; CL=15pF; TA=-40C..85C,7
+delay,1,-,3.5,ns,vcc=3.3V; CL=15pF; TA=-40C..85C,7
+delay,1,-,2.9,ns,vcc=5V; CL=15pF; TA=-40C..85C,7
+supply_current,-,-,10,uA,vcc=1.65V..5.5V; VI=5.5V or GND; IO=0; TA=-40C..125C,6
+supply_current_step,-,-,500,uA,vcc=3V..5.5V; one input at VCC-0.6V,6
+input_capacitance,-,3.5,-,pF,; vcc=3.3V; VI=VCC or GND,6
+off_current,-,-,10,uA,; vcc=0V; VI or VO=5.5V; plus-minus 10uA,6
+above_supply,-,yes,-,-,-,1
+input_high,0.65,-,-,xVCC,pin=A vcc=1.65V..1.95V,5
+input_high,1.7,-,-,V,pin=A vcc=2.3V..2.7V,5
+input_high,2,-,-,V,pin=A vcc=3V..3.6V,5
+input_high,0.7,-,-,xVCC,pin=A vcc=4.5V..5.5V,5
+input_low,-,-,0.35,xVCC,pin=A vcc=1.65V..1.95V,5
+input_low,-,-,0.7,V,pin=A vcc=2.3V..2.7V,5
+input_low,-,-,0.8,V,pin=A vcc=3V..3.6V,5
+input_low,-,-,0.3,xVCC,pin=A vcc=4.5V..5.5V,5
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,-,-,-,pin=-,-
+input_pull,-,-,-,-,pin=-,-
+input_current,-,-,2,uA,pin=A; vcc=0V..5.5V; VI=5.5V or GND; TA=-40C..125C; plus-minus 2uA,6
+theta_jb,-,264.4,-,C/W,-,5
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VCC,-,-,pin=Y,4

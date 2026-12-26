@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SN74LVC1G08 Single 2-Input Positive-AND Gate,,,,,1
+document,SCES217AA,,,,,1
+revision,AA,,,,,1
+date,APRIL 1999 - REVISED AUGUST 2026,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn74lvc1g08.pdf,,,,,-
+sha256,6539a3fc8feea1ec0f10650dc658297ad126251e2533f58abb8663956767fa36,,,,,-
+pages,53,,,,,-
+number,SN74LVC1G08DBVR,SOT-23,-40C..125C,reel 3000,-,19
+number,SN74LVC1G08DBVT,SOT-23,-40C..125C,reel 250,-,19

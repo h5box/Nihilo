@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SN74LVC1G34 Single Buffer Gate,,,,,1
+document,SCES519O,,,,,1
+revision,O,,,,,1
+date,DECEMBER 2003 - REVISED OCTOBER 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn74lvc1g34.pdf,,,,,-
+sha256,a7e247373690c17f5a7d484918794ed1675d31a1a7e7350b64dfe78c43f28421,,,,,-
+pages,54,,,,,-
+number,SN74LVC1G34DBVR,SOT-23,-40C..125C,reel 3000,-,19
+number,SN74LVC1G34DBVT,SOT-23,-40C..125C,reel 250,-,19

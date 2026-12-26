@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SN74LVC2G14 Dual Schmitt-Trigger Inverter,,,,,1
+document,SCES200P,,,,,1
+revision,P,,,,,1
+date,APRIL 1999 - REVISED NOVEMBER 2026,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn74lvc2g14.pdf,,,,,-
+sha256,63f15450c074f90f455be26a2ad59bd6fc7bce43ae65d7c802ff2889c59220b4,,,,,-
+pages,33,,,,,-
+number,SN74LVC2G14DBVR,SOT-23,-40C..125C,reel 3000,-,18
+number,SN74LVC2G14DBVT,SOT-23,-40C..125C,reel 250,-,18
