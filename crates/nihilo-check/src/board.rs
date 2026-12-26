@@ -464,6 +464,15 @@ fn board(d: &Design, clash: place::Clash, data: &mut serde_json::Map<String, ser
         let all: Vec<String> = b.cutouts.iter().map(|c| format!("{} x {} mm at {}, {} mm", c.w_mm, c.h_mm, c.x_mm, c.y_mm)).collect();
         return format!("what is cut out has {}", all.join(", "));
     }
+    if clash == place::Clash::Loose {
+        let one = |l: &LooseBody| {
+            let side = if l.side == Face::Bottom { "below" } else { "above" };
+            let (from, to) = (l.above_mm, l.top_mm());
+            format!("{} lies at {}, {} mm from {from} to {to} mm {side} the board", l.name, l.x_mm, l.y_mm)
+        };
+        let all: Vec<String> = b.bodies.iter().map(one).collect();
+        return format!("{}, and {AIR_MM} mm of air belong between", all.join(", "));
+    }
     if clash == place::Clash::Outline && !b.outline.is_empty() {
         let all: Vec<String> = b.outline.iter().map(|c| format!("({}, {})", c.x_mm, c.y_mm)).collect();
         return format!("the board has its corners at {} mm", all.join(", "));
@@ -533,8 +542,11 @@ fn size(f: &Facts, out: &mut Diags) {
     let mut d = Diag::error("C032", format!("the {what} becomes {} mm, the limit is {} mm", show(outer), show(limit)));
     let mut turned = (*f.d).clone();
     turned.limits.size_mm = Some((limit.1, limit.0, limit.2));
-    if let Some(id) = f.d.tallest().filter(|_| outer.2 > limit.2) {
-        d = f.about(d.help(format!("nothing stands higher than {}", f.path(id))), id);
+    if let Some(name) = f.d.highest().filter(|_| outer.2 > limit.2) {
+        d = d.help(format!("nothing stands higher than {name}"));
+        if let Some(id) = f.d.part_by_path(name) {
+            d = f.about(d, id);
+        }
     } else if !turned.is_too_large() {
         let help = "turned by 90 degrees it fits, and nobody turns it for you: `size` in `limits` is width x depth x height as the board \
                     lies, so swap the first two there";
@@ -552,6 +564,8 @@ fn enclosure(f: &Facts, out: &mut Diags) {
     }
     let reach = |id: PartId| if d.is_below(id) { d.body(id).top_mm() } else { d.body(id).leads_mm - b.thickness_mm };
     let deepest = d.real_parts().map(|(id, _)| (id, reach(id))).max_by(|a, b| a.1.total_cmp(&b.1));
+    // Or it is something that lies below the board.
+    let deepest = deepest.filter(|x| x.1 >= d.stack().below_mm);
     for t in troubles(d) {
         let diag = match (t.reason, deepest) {
             // It has been told.

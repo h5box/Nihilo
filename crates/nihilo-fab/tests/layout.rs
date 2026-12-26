@@ -128,6 +128,25 @@ fn two_sockets_leave_each_other_room() {
     }
 }
 
+/// The cell lies so low that only small parts have room below it.
+#[test]
+fn high_parts_stand_beside_a_cell() {
+    let d = devices::two_sockets("size 50mm x 40mm; body \"cell\" 40mm x 18mm x 18mm at 25mm 20mm above 1.5mm");
+    let l = layout(&d, &LayoutOptions { effort: 1, seed: 1 }).unwrap_or_else(|e| panic!("{}", said(&e)));
+    assert_eq!(faults(&d, &l), Vec::<String>::new());
+    let told = nihilo_fab::order_sheet(&d, &l, 1);
+    assert!(
+        told.contains("Fix the cell over the component side, 1.5 mm from the board, its middle 25 mm from the left and 20 mm from"),
+        "{told}"
+    );
+    // Without the search it would be told of.
+    let mut wrong = l.clone();
+    let link = d.part_by_path("link").unwrap();
+    let at = wrong.placements.iter_mut().find(|p| p.part == link).unwrap();
+    (at.x_mm, at.y_mm) = (25.0, 20.0);
+    assert!(faults(&d, &wrong).iter().any(|f| f.contains("lies over the board")), "{:?}", faults(&d, &wrong));
+}
+
 /// On a round board a socket ends at the chord as long as it is wide, with its pads on the board.
 #[test]
 fn sockets_look_out_of_a_round_board() {

@@ -460,6 +460,16 @@ fn the_weight_has_a_limit() {
     assert!(said.is_empty(), "{said:?}");
     // 40 x 30 x 1.6 mm of FR-4 are 3.55 g, less the holes.
     assert!((3.3..3.56).contains(&alone[0]) && (4.0..20.0).contains(&alone[1]), "{alone:?}");
+    // What lies over the board is weighed.
+    let laden = device.replacen("board {", "board { body \"cell\" 20mm x 10mm x 10mm at 20mm 15mm below 3mm GRAMS;", 1);
+    let cell = |grams: &str| {
+        std::fs::write(&main, laden.replacen("board {", "limits { mass 1kg }\n board {", 1).replace("GRAMS", grams)).unwrap();
+        nihilo(&dir.0, &["fab", "--draft"])
+    };
+    let v = cell("weighs 20g");
+    assert!((v["result"]["mass_g"][0].as_f64().unwrap() - alone[0] - 20.0).abs() < 0.01, "{v:#}");
+    let v = cell("");
+    assert!(v["diagnostics"].to_string().contains("nobody says what cell weighs"), "{v:#}");
     let (_, said) = draft("mass 4g", "");
     assert!(said.len() == 1 && said[0].starts_with("\"warning") && said[0].contains("between"), "{said:?}");
     // 50 x 40 x 3 mm of PLA are 7.44 g.

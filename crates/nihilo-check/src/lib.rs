@@ -18,6 +18,7 @@ mod inlet;
 mod labels;
 mod leaks;
 mod load;
+mod loose;
 mod machine;
 mod magnet;
 mod mates;
@@ -95,6 +96,7 @@ fn at_one_end(d: &Design) -> Diags {
     currents::check(&f, &mut out);
     catch::check(&f, &mut out);
     magnet::check(&f, &mut out);
+    loose::check(&f, &mut out);
     gates::check(&f, &mut out);
     cell::check(&f, &mut out);
     board::check(&f, &mut out);

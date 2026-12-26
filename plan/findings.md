@@ -12,7 +12,6 @@ Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 0
 - 07-9: where a strong net goes down through a field of vias, webs of ground of 0.10 mm stay between them, and `fab` refuses its own board (F014): BSC014N06NS with tracks of 0.15 mm. `barriers` in crates/nihilo-fab/src/layout/pour.rs:197. Run. Nothing wrong is ordered. Not seen again on 25 December in some 300 boards with
   this transistor (two and four layers, vias of 0.4 to 0.6 mm, clearance of 0.13 to 0.25 mm, 5 to 20 A): it needs the device in which it was found.
 
-- What stands on a board and does not belong to it, a cell in its band or a module on spacers, is not in the picture, and nobody compares its underside with the height of the parts below. Proposal: `load "18650 cell" 65mm x 18.5mm x 18.5mm at X Y ABOVE [rot 90deg] weighs 47g` in `board`. It has no pins, no line in the parts list and no pads. `view` draws it, the enclosure and the mass count it, the placer keeps parts that are higher than ABOVE less 0.5 mm from below it, and `check` tells of fixed ones that are (C035).
 - `examples/joint24`: P011, GND and `let_in.GATE`, up to 42 V apart, lie 0.20 mm from each other where 0.3 mm are advised, and four more like it; F029, the copper of VIN gets 24 K warmer than the board at 10 A, and eight more places. Both are only notes in the report.
 
 ## simulation

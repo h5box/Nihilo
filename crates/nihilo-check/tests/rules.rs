@@ -2025,6 +2025,48 @@ fn a_diode_across_the_supply() {
     assert_eq!(told, [("C020", "turn it around: its anode is on VIN, its cathode on GND".to_string())]);
 }
 
+/// The cell of a toy car on 3 mm of foam: below it there is room for what is low.
+#[test]
+fn what_lies_over_the_board_has_room() {
+    let all = |board: &str, more: &str| {
+        let text = format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nboard {{ {board} }}\n{more} }}");
+        check(&text).0.into_iter().filter(|d| ["C035", "C077", "M001", "C034", "C032"].contains(&d.code.as_str())).collect::<Vec<_>>()
+    };
+    let said = |board: &str, more: &str| all(board, more).into_iter().map(|d| d.message).collect::<Vec<_>>();
+    // `reg` is 1 mm high, and 0.3 mm of air belong between.
+    let cell = |above: &str, side: &str| format!("place reg at 20mm 20mm; body \"cell\" 20mm x 18mm x 18mm at 20mm 20mm {side} {above}");
+    assert_eq!(said(&cell("1.3mm", "above"), ""), [""; 0]);
+    let found = all(&cell("1.2mm", "above"), "");
+    assert_eq!((found.len(), &found[0].message[..]), (1, "reg needs room where something lies over the board"));
+    assert!(found[0].help.as_ref().unwrap().contains("cell lies at 20, 20 mm from 1.2 to 19.2 mm above the board"), "{found:?}");
+    assert_eq!(said(&cell("1.2mm", "below"), ""), [""; 0]);
+    // Screws have heads.
+    let near = |above: &str| format!("hole \"M3\" at 20mm 20mm; body \"cell\" 20mm x 18mm x 18mm at 20mm 20mm above {above}");
+    assert_eq!(said(&near("3mm"), ""), [""; 0]);
+    assert_eq!(
+        said(&near("2mm"), ""),
+        ["cell lies 2 mm from the board, and the head of an M3 screw in the hole at 20, 20 mm is 3 mm high"]
+    );
+    // Two of them, side by side and one above the other.
+    let two = |x: f64, above: f64| {
+        format!("body \"a\" 10mm x 10mm x 5mm at 10mm 20mm above 2mm; body \"b\" 10mm x 10mm x 5mm at {x}mm 20mm above {above}mm")
+    };
+    assert_eq!(said(&two(20.0, 2.0), ""), [""; 0]);
+    assert_eq!(said(&two(10.0, 7.0), ""), [""; 0]);
+    assert_eq!(said(&two(19.0, 6.0), ""), ["a and b lie in the same place"]);
+    // In an enclosure: neither in its walls nor where it is screwed together, and it becomes as high.
+    let house = "enclosure { wall 2mm; gap 0.5mm }";
+    let within = |x: f64, y: f64| format!("screws \"M2.5\" inset 3.5mm; body \"cell\" 20mm x 18mm x 18mm at {x}mm {y}mm above 3mm");
+    assert_eq!(said(&within(20.0, 20.0), house), [""; 0]);
+    assert_eq!(said(&within(9.4, 20.0), house), ["cell reaches 0.1 mm into the wall of the enclosure"]);
+    assert_eq!(said(&within(12.0, 11.0), house), ["cell lies over the hole at 3.5, 3.5 mm, where the enclosure is screwed together"]);
+    let limited = all(&within(20.0, 20.0), &format!("{house}\nlimits {{ size 100mm x 100mm x 20mm }}"));
+    assert!(limited.len() == 1 && limited[0].help.as_deref() == Some("nothing stands higher than cell"), "{limited:?}");
+    // And without one, with what stands over the edge and the leads of 1.4 mm on the other side.
+    let bare = |z: f64| said("body \"cell\" 50mm x 18mm x 18mm at 20mm 20mm above 3mm", &format!("limits {{ size 50mm x 40mm x {z}mm }}"));
+    assert_eq!((bare(24.0), bare(23.9).len()), (vec![], 1));
+}
+
 /// A magnet of 10 x 5 mm outside a lid that lies 5.3 to 6.3 mm above the die gave 10 to 15 mT in the reckoning of a designer who
 /// built with an AS5600; its datasheet asks for 30 to 90 and says 0.5 to 3 mm for one of 6 mm.
 #[test]
