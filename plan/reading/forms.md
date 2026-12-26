@@ -793,9 +793,10 @@ Voltage references, in series and in parallel (shunt). Pins of a series referenc
 | output_capacitor | F | | capacitance that it allows or demands at the output |
 | startup_time | s | | turn-on settling time |
 
-### supervisor: chip
+### supervisor: inputs, chip
 
-Pins: supply `power-in`, reset output `output` or `open-drain`, manual reset and watchdog `input`, sense and delay pins `analog`.
+Pins: supply `power-in`, reset output `output` or `open-drain`, manual reset, watchdog and what sets it `input`, sense and delay pins `analog`.
+Under `inputs` each of those inputs has its levels (`VMR_L` is `input_low`); the comparator at a sense pin is no input.
 
 | item | unit | at | which number |
 |---|---|---|---|
@@ -1158,6 +1159,7 @@ Bridges for motors that are controlled by pins alone. Pins: motor and logic supp
 | high_ohms | ohm | | on-resistance of one upper switch, 25 °C, highest supply |
 | low_ohms | ohm | | of one lower switch, same line |
 | both_ohms | ohm | | of both together, if that is what is printed |
+| phase_forward | word: low high | | with an input for the direction (PH, DIR): its level for current from the first output to the second (OUT1 to OUT2); `-` without such an input |
 | limit_constant | V | | K of I = K / R, amperes times ohms, for a limit set by a resistor to ground |
 | sense_gain | V/V | | for a limit by a shunt: reference voltage over shunt voltage (10 in I = VREF / (10 R)) |
 | mirror_ratio | A/A | | current out of the mirror pin (IPROPI) for one ampere of the motor, as printed: `1575 uA/A` |
