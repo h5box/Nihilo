@@ -11,8 +11,8 @@ part Lm5109b {
     class other
     brief "LM5109BMAX/NOPB, gate driver for a half bridge, 1 A, 8 V to 14 V, SOIC-8"
     pin 1 VDD power-in draws 600uA operating 8V..14V absolute -0.3V..18V
-    pin 2 HI input supply VDD vih 0.183 vil 0.067 pull 200kohm absolute -0.3V.. over-supply 0.3V
-    pin 3 LI input supply VDD vih 0.183 vil 0.067 pull 200kohm absolute -0.3V.. over-supply 0.3V
+    pin 2 HI input supply VDD vih 2.2V vil 800mV pull 200kohm absolute -0.3V.. over-supply 0.3V
+    pin 3 LI input supply VDD vih 2.2V vil 800mV pull 200kohm absolute -0.3V.. over-supply 0.3V
     pin 4 VSS ground
     pin 5 LO passive supply VDD absolute -0.3V.. over-supply 0.3V
     pin 6 HS passive absolute -5V..90V required operating -1V..90V

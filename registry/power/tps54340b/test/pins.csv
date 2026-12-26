@@ -1,0 +1,10 @@
+part,pad,name,kind
+Tps54340b,1,BOOT,analog
+Tps54340b,2,VIN,power-in
+Tps54340b,3,EN,input
+Tps54340b,4,RT_CLK,analog
+Tps54340b,5,FB,analog
+Tps54340b,6,COMP,analog
+Tps54340b,7,GND,ground
+Tps54340b,8,SW,power-out
+Tps54340b,EP,EP,ground

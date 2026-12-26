@@ -12,7 +12,7 @@ part Tps389033dser {
     brief "TPS389033DSER, 3.17 V, open drain, WSON-6"
     pin 1 SENSE input vih 3.189V vil 3.17V absolute -0.3V..7V required
     pin 2 GND ground
-    pin 3 nMR input supply VDD vih 0.7 vil 0.3 absolute -0.3V..7V required
+    pin 3 nMR input supply VDD vih 0.7 vil 0.25 absolute -0.3V..7V required
     pin 4 VDD power-in draws 6.5uA operating 1.5V..5.5V absolute -0.3V..7V
     pin 5 CT analog absolute -0.3V..7V optional
     pin 6 nRESET open-drain supply VDD drive 625ohm max 5mA absolute -0.3V..7V
@@ -22,7 +22,6 @@ part Tps389033dser {
     assumes "Left out: that its output is undefined below 800 mV, where it is low here, and that a dip has to last 9 us to be seen."
     assumes "Left out: what happens at CT; the delay is that with nothing at them."
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
-    assumes "The levels of nMR are an estimate, three and seven tenths of the supply."
     assumes "Below which supply it no longer watches is an estimate, a tenth under the lowest that it is made for."
     model {
         switch low nRESET GND ron 625ohm roff 1Gohm closed 1
@@ -54,7 +53,7 @@ part Tps389001dser {
     brief "TPS389001DSER, 1.15 V, open drain, WSON-6"
     pin 1 SENSE input vih 1.157V vil 1.15V absolute -0.3V..7V required
     pin 2 GND ground
-    pin 3 nMR input supply VDD vih 0.7 vil 0.3 absolute -0.3V..7V required
+    pin 3 nMR input supply VDD vih 0.7 vil 0.25 absolute -0.3V..7V required
     pin 4 VDD power-in draws 6.5uA operating 1.5V..5.5V absolute -0.3V..7V
     pin 5 CT analog absolute -0.3V..7V optional
     pin 6 nRESET open-drain supply VDD drive 625ohm max 5mA absolute -0.3V..7V
@@ -64,7 +63,6 @@ part Tps389001dser {
     assumes "Left out: that its output is undefined below 800 mV, where it is low here, and that a dip has to last 9 us to be seen."
     assumes "Left out: what happens at CT; the delay is that with nothing at them."
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
-    assumes "The levels of nMR are an estimate, three and seven tenths of the supply."
     assumes "Below which supply it no longer watches is an estimate, a tenth under the lowest that it is made for."
     model {
         switch low nRESET GND ron 625ohm roff 1Gohm closed 1

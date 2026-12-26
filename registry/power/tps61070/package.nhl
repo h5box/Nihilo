@@ -1,0 +1,70 @@
+package "1.0.0"
+brief "Step-up, 600 mA in its switch, TSOT-23-6"
+
+use model/boost
+use model/step-down
+use model/step-up
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVS510E, revision E, MARCH
+// 2015.
+part Tps61070 {
+    class regulator
+    brief "TPS61070DDCR, step-up, 600 mA in its switch, TSOT-23-6"
+    pin 1 SW analog absolute -0.3V..7V required
+    pin 2 GND ground
+    pin 3 EN input supply VBAT vih 0.8 vil 0.2 absolute -0.3V..7V required
+    pin 4 FB analog absolute -0.3V..7V required
+    pin 5 VOUT power-out absolute -0.3V..7V required
+    pin 6 VBAT power-in operating 0.9V..5.5V absolute -0.3V..7V
+    param feedback voltage 500mV
+    param hertz frequency 1.2MHz
+    param gain number 26.2
+    param lag time 53.1us
+    param coil inductance 4.7uH
+    param rise time 1ms
+    param stop voltage 700V
+    param quiet current 500nA
+    param rest_amps current 50nA
+    param edge time 10ns
+    param most current 421mA
+    param shortest time 100ns
+    param least_off time 83.3ns
+    param stop_back voltage 100mV
+    param lowest voltage 2V
+    param skips number 1
+    param quiet_out current 19uA
+    param charge number 6e-10
+    need decoupling VBAT 10uF within 5mm
+    need decoupling VOUT 10uF within 5mm
+    assumes "Its document names no voltage at which it stops, so an open FB lets the output rise without end."
+    assumes "The maker's example has 10 uF at its output and a coil of 4.7 uH."
+    assumes "Left out: that it switches off at 140 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How long its soft start takes is an estimate, 1 ms."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 26.2 A, which makes the loop cross at 30 kHz with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times output voltage and current, and 0.6 nC)."
+    assumes "How much it lets through to an output below its input is an estimate, a tenth of its limit and a seventh more for each volt there."
+    assumes "At which input it starts is an estimate, a twentieth below the lowest."
+    model {
+        bridge stage INNER HALF GND hertz 1.2MHz ron_high 598mohm ron_low 479mohm vf 0.7V on 0
+        resistor sense SW HALF ohms 1mohm
+        resistor pass INNER VOUT ohms 1000Mohm
+        capacitor node SW GND farads 100pF esr 50ohm
+        load held VOUT GND amps 0A volts_min 0.5V
+        load self VBAT GND amps 50nA volts_min 270mV
+    }
+    behavior "model/step-up/boost.c" { symbol step_up_model; supply VBAT on 1.14V off 792mV }
+    rating { watts 0.71W; theta-ja 139.1C/W; theta-jb 42.5C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS61070DDCR"; lcsc "C9841"
+        cpl 180deg guessed
+        price 0.7491USD; price 0.6164USD from 10; price 0.5491USD from 30
+        price 0.4819USD from 100; price 0.4246USD from 500; price 0.4049USD from 1000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tps61070.pdf"
+    }
+    footprint "TSOT-23-6" {
+        dual 6 pitch 0.95mm span 2.7mm pad 1.1mm x 0.6mm rect
+        pin1 -2.4mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.1mm color "#202020"
+}

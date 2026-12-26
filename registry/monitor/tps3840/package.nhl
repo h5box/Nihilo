@@ -13,7 +13,7 @@ part Tps3840 {
     pin 1 nRESET open-drain supply VDD drive 100ohm max 5mA absolute -0.3V..12V
     pin 2 VDD power-in draws 700nA operating 1.5V..10V absolute -0.3V..12V
     pin 3 GND ground
-    pin 4 nMR input supply VDD vih 0.7 vil 0.3 absolute -0.3V..12V over-supply 0V
+    pin 4 nMR input supply VDD vih 0.7 vil 600mV absolute -0.3V..12V over-supply 0V
     pin 5 CT analog absolute -0.3V..5.5V optional
     stimulus delay 50us 50us..50us bench 50us..50us "how long the reset stays once all is well"
     need decoupling VDD 100nF within 4mm
@@ -22,7 +22,6 @@ part Tps3840 {
     assumes "Left out: that its output is undefined below 950 mV, where it is low here, and that a dip has to last 10 us to be seen."
     assumes "Left out: what happens at CT; the delay is that with nothing at them."
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
-    assumes "The levels of nMR are an estimate, three and seven tenths of the supply."
     model {
         switch low nRESET GND ron 100ohm roff 1Gohm closed 1
         resistor mr_pull VDD nMR ohms 100kohm

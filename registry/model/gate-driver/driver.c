@@ -58,6 +58,11 @@ static const leg LEGS[] = {
 #define ENABLES PIN_EN, PIN_EN
 #endif
 
+#ifdef PARAM_LOWER_TURNED
+/* 1: a lower output is high while its input is low. */
+#define LOWER_TURNED (nh_param(p, PARAM_LOWER_TURNED) > 0)
+#endif
+
 static timing timing_of(nh_part *p) {
     double on = nh_param(p, PARAM_ON) * 1e9, off = nh_param(p, PARAM_OFF) * 1e9;
     return (timing){.on = {on, on},

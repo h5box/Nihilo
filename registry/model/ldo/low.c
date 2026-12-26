@@ -1,4 +1,5 @@
-/* A switch or a regulator that is on while its enable pin is low: `go` of the circuit is its enable. With a switch
+/* A switch or a regulator whose enable pin the circuit cannot judge: it is on while the pin is low, or with
+ * PARAM_ON_LEVEL while it is high against shares of a supply. `go` of the circuit is its enable. With a switch
  * `discharge` a resistor takes the charge from its output while it is off. */
 #include "nh_model.h"
 
@@ -20,11 +21,17 @@
 #define ENABLE PIN_ON_OFF
 #endif
 
+#ifdef PARAM_ON_LEVEL
+#define ON_LEVEL (nh_param(p, PARAM_ON_LEVEL) > 0)
+#else
+#define ON_LEVEL false
+#endif
+
 static void look(nh_part *p, bool on) {
-    bool low = !nh_level(p, ENABLE);
-    nh_tune(p, ELEM_GO_VOLTS, on && low ? 1 : 0);
+    bool asked = nh_level(p, ENABLE) == ON_LEVEL;
+    nh_tune(p, ELEM_GO_VOLTS, on && asked ? 1 : 0);
 #ifdef ELEM_DISCHARGE_CLOSED
-    nh_tune(p, ELEM_DISCHARGE_CLOSED, on && !low);
+    nh_tune(p, ELEM_DISCHARGE_CLOSED, on && !asked);
 #endif
 }
 

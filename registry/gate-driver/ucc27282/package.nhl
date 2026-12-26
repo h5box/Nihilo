@@ -15,9 +15,9 @@ part Ucc27282drcr {
     pin 3 HB passive absolute -0.3V..120V supply HS over-supply 20V required
     pin 4 HO passive supply HB absolute -0.3V.. over-supply 0.3V
     pin 5 HS passive absolute -10V..100V required operating -8V..100V
-    pin 6 EN input supply VDD vih 0.167 vil 0.058 required pull 250kohm absolute -5V..20V
-    pin 7 HI input supply VDD vih 0.2 vil 0.075 pull 250kohm absolute -5V..20V
-    pin 8 LI input supply VDD vih 0.2 vil 0.075 pull 250kohm absolute -5V..20V
+    pin 6 EN input supply VDD vih 2V vil 700mV required pull 250kohm absolute -5V..20V
+    pin 7 HI input supply VDD vih 2.4V vil 900mV pull 250kohm absolute -5V..20V
+    pin 8 LI input supply VDD vih 2.4V vil 900mV pull 250kohm absolute -5V..20V
     pin 9 VSS ground
     pin 10 LO passive supply VDD absolute -0.3V.. over-supply 0.3V
     pin EP EP ground
@@ -68,8 +68,8 @@ part Ucc27282dr {
     pin 2 HB passive absolute -0.3V..120V supply HS over-supply 20V required
     pin 3 HO passive supply HB absolute -0.3V.. over-supply 0.3V
     pin 4 HS passive absolute -10V..100V required operating -8V..100V
-    pin 5 HI input supply VDD vih 0.2 vil 0.075 pull 250kohm absolute -5V..20V
-    pin 6 LI input supply VDD vih 0.2 vil 0.075 pull 250kohm absolute -5V..20V
+    pin 5 HI input supply VDD vih 2.4V vil 900mV pull 250kohm absolute -5V..20V
+    pin 6 LI input supply VDD vih 2.4V vil 900mV pull 250kohm absolute -5V..20V
     pin 7 VSS ground
     pin 8 LO passive supply VDD absolute -0.3V.. over-supply 0.3V
     param on time 16ns

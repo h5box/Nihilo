@@ -28,25 +28,36 @@ device Test {
     net RX1
     u1.TXD -- TX1
     u1.RXD -- RX1
-    u2: Tcan337dr
+    u2: Tcan334dr
     u2.VCC -- V33
     u2.GND -- GND
     u2.CANH -- H
     u2.CANL -- L
-    u2.S -- QUIET
+    u2.SHDN -- QUIET
+    u2.STB -- GND
     net TX2
     net RX2
     u2.TXD -- TX2
     u2.RXD -- RX2
-    u3: Tcan330dr
+    u3: Tcan337dr
     u3.VCC -- V33
     u3.GND -- GND
-    u3.CANH -- HELDH
-    u3.CANL -- HELDL
-    u3.SHDN -- GND
-    u3.S -- GND
-    u3.TXD -- HELD
-    u3.RXD -- r3: TestPoint
+    u3.CANH -- H
+    u3.CANL -- L
+    u3.S -- QUIET
+    net TX3
+    net RX3
+    u3.TXD -- TX3
+    u3.RXD -- RX3
+    u4: Tcan330dr
+    u4.VCC -- V33
+    u4.GND -- GND
+    u4.CANH -- HELDH
+    u4.CANL -- HELDL
+    u4.SHDN -- GND
+    u4.S -- GND
+    u4.TXD -- HELD
+    u4.RXD -- r4: TestPoint
     harness {
         s33: BenchSupply
         s33.P -- V33
@@ -59,6 +70,10 @@ device Test {
         n2.GND -- GND
         n2.TX -- TX2
         n2.RX -- RX2
+        n3: CanController(1000000Hz, volts: 3.3V)
+        n3.GND -- GND
+        n3.TX -- TX3
+        n3.RX -- RX3
         held: BenchSupply
         held.P -- HELD
         held.N -- GND
@@ -70,17 +85,24 @@ device Test {
 }
 
 // Each hears the others, and nobody complains.
-scenario everybody-hears for 6ms {
+scenario everybody-hears for 8ms {
     at 0s { set s33.volts 3.3V }
     at 0s { set held.volts 3.3V; set quiet.volts 0V }
     at 1ms send n1 "101#41\n"
     expect n2 "101#41" by 2ms
+    expect n3 "101#41" by 2ms
     at 3ms send n2 "102#42\n"
     expect n1 "102#42" by 4ms
+    expect n3 "102#42" by 4ms
+    at 5ms send n3 "103#43\n"
+    expect n1 "103#43" by 6ms
+    expect n2 "103#43" by 6ms
     expect n1 never "error"
     expect n1 never "alone"
     expect n2 never "error"
     expect n2 never "alone"
+    expect n3 never "error"
+    expect n3 never "alone"
 }
 
 // Whose mode forbids it says nothing.
@@ -102,6 +124,6 @@ scenario held for 5.38ms {
     expect volts HELDL 1.665V..2.035V from 0.5ms to 1ms
     expect volts HELDH 2.52V..3.08V from 1.05ms to 1.9ms
     expect volts HELDL 495mV..550mV from 1.05ms to 1.9ms
-    expect fault u3 "TXD has been low"
+    expect fault u4 "TXD has been low"
     expect volts HELDH 1.665V..2.035V from 4.36ms
 }

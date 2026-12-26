@@ -18,6 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import case  # noqa: E402
 import parts  # noqa: E402
+from logic import level, line_through  # noqa: E402
 from package import stocked  # noqa: E402
 from sheet import Missing, Open, Product, Sheet, number, si  # noqa: E402
 
@@ -163,6 +164,21 @@ class Tables(unittest.TestCase):
             self.assertIn("over-supply 6V", written(home)["package.nhl"])
         with self.assertRaises(Open), Changed("step-down/DOWN2", "limits.csv", "over-supply,BST,-,6V", "over-supply,BST,-,?") as home:
             written(home)
+
+    def test_a_network_at_comp_needs_both_slopes(self):
+        for item in ("amplifier_gm,-,300uA/V", "power_gm,-,8A/V"):
+            with self.assertRaises(Missing), Changed("step-down/COMP2", "values.csv", "all,%s,-,-,2" % item, "") as home:
+                written(home)
+
+    def test_levels_as_shares_name_their_supply(self):
+        self.assertIn("pin 3 EN input supply IN vih 0.7 vil 0.3", written(os.path.join(EXAMPLES, "reference", "SHARE25"))["package.nhl"])
+
+    def test_a_level_at_one_supply_is_no_share_of_it(self):
+        # In volts at 12 V alone: nothing says that it moves with the supply. A share is one at any supply.
+        self.assertEqual(level("vih", line_through([(12.0, 2.2), (12.0, 2.2)], True)), "vih 2.2V")
+        self.assertEqual(level("vil", line_through([(12.0, 0.8)], False)), "vil 800mV")
+        with Changed("gate-driver/HALF100", "values.csv", "all,input_high,2.2V,-,-,vcc=8V..14V,2", "all,input_high,0.7xVCC,-,-,vcc=12V,2") as home:
+            self.assertIn("pin 5 HI input supply VDD vih 0.7 vil 800mV", written(home)["package.nhl"])
 
     def test_which_way_a_phase_drives_is_not_guessed(self):
         with self.assertRaises(Missing), Changed("h-bridge/BRIDGE3", "values.csv", "all,phase_forward,-,low,-,-,2\n", "") as home:

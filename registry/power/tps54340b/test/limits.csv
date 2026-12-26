@@ -1,0 +1,17 @@
+# Texas Instruments, SNVSB92, DECEMBER 2018
+part,what,pin,low,high,page
+Tps54340b,absolute,BOOT,,53V,4
+Tps54340b,over-supply,BOOT,,8V,4
+Tps54340b,absolute,VIN,-0.3V,45V,4
+Tps54340b,operating,VIN,4.5V,42V,4
+Tps54340b,absolute,EN,-0.3V,8.4V,4
+Tps54340b,absolute,RT_CLK,-0.3V,3.6V,4
+Tps54340b,absolute,FB,-0.3V,3V,4
+Tps54340b,absolute,COMP,-0.3V,3V,4
+Tps54340b,absolute,SW,,45V,4
+Tps54340b,amps,,,3.5A,4
+Tps54340b,theta-ja,,,42C/W,4
+Tps54340b,junction,,-40C,150C,4
+Tps54340b,ambient,,-40C,150C,39
+Tps54340b,esd-hbm,,,2000V,4
+Tps54340b,watts,,,,-

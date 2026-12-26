@@ -10,7 +10,7 @@ sha256 = "1196d50136fc441280b59ab6e558026f6e14a37abd26d2d109acff52b65addea"
 
 [packages."connector/spox"]
 version = "1.0.0"
-sha256 = "9e3ff2d51dc249658b7eb11913bc68f5947fe9c0c76660fedb900ea3d06df117"
+sha256 = "f74a26fe3eeb33a9bd8b93e722707f02e899aae30b0e2ad610e4a7010ee36499"
 
 [packages."connector/usb-c"]
 version = "1.0.0"

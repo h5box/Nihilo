@@ -55,11 +55,12 @@ def build(sheet, row):
     known = {supply} | set(grounds) | set(enables) | {end for leg in legs for end in leg[0] + leg[1] + leg[2:] if end}
     if set(names) - known or not grounds:
         raise Missing("a model for the pin " + " ".join(sorted(set(names) - known) or ["GND"]))
-    if p.text("inverted", default="none") != "none":
+    turned = p.text("inverted", default="none")
+    halves = legs[0][2] is not None
+    if turned not in ("none", "low") or (turned == "low" and not halves):
         raise Missing("a model for outputs that are high while their input is low")
     if p.text("control", default="two") != "two":
         raise Missing("a model for one input that drives both sides")
-    halves = legs[0][2] is not None
     least, top, page = p.limit("operating", supply)
     if not least or not top:
         raise Missing("limits operating " + supply)
@@ -91,6 +92,9 @@ def build(sheet, row):
         ("on", "time", si(on, "s")), ("off", "time", si(off, "s")), ("dead", "time", si(dead, "s")), ("locks", "number", "1" if locks else "0"),
         ("boot_on", "voltage", si(boot_on or 0.0, "V")), ("boot_off", "voltage", si(boot_off or 0.0, "V")), ("boot_most", "voltage", bears or "0V"),
         ("standby", "current", si(quiet, "A")))]
+    if turned == "low":
+        part.extra.append("param lower_turned number 1")
+        part.notes.append("%s is high while %s is low." % (" ".join(leg[1][1] for leg in legs), " ".join(leg[0][1] for leg in legs)))
     if halves and locks:
         part.extra.append('param keeps-apart text "%s"' % "; ".join("%s %s" % leg[1] for leg in legs))
     for name, kind, pads in pins:
@@ -100,7 +104,7 @@ def build(sheet, row):
             part.limits.append(("operating", name, least, top, page))
             text = ("draws %s " % si(max(most), "A") if most else "") + "operating %s..%s" % (least, top) + part.absolute(name)
         elif kind == "input":
-            text = input_words(p, part, name, supply, span, {"EN": "down"} if name == "EN" else dict.fromkeys(enables, "up"))
+            text = input_words(p, part, name, supply, span, {"EN": "down"} if name == "EN" else dict(dict.fromkeys(enables, "up"), **(dict.fromkeys([leg[0][1] for leg in legs], "up") if turned == "low" else {})))
             text = text.replace(" pull", " required pull") if name == "EN" and " pull" in text else text
         elif leg and name in leg[1]:
             text = part.absolute(name)
@@ -148,7 +152,7 @@ def build(sheet, row):
         raise Missing("limits theta-ja")
     part.to_board("theta_jc_bottom", "theta_jb")
     part.draw([line[0] for line in part.table])
-    part.told = dict(supply=supply, grounds=grounds, legs=legs, fed=p.text("boot_diode") == "yes", enables=enables, volts=volts, on=on, off=off, up=up, down=down, locks=locks, dead=dead, boot=(boot_on, boot_off), absolute=p.limit("absolute", supply)[1])
+    part.told = dict(supply=supply, grounds=grounds, legs=legs, fed=p.text("boot_diode") == "yes", enables=enables, volts=volts, turned=turned == "low", on=on, off=off, up=up, down=down, locks=locks, dead=dead, boot=(boot_on, boot_off), absolute=p.limit("absolute", supply)[1])
     return part
 
 
@@ -164,6 +168,9 @@ def bench(names):
             for k, (ins, outs, boot, source) in enumerate(t["legs"]):
                 n = "%d%d%d" % (g + 1, i + 1, k + 1)
                 harness += ["p%s: BenchPulses" % n, "p%s.VCC -- V5" % n, "p%s.GND -- GND" % n, "p%s.HI -- %s.%s" % (n, u, ins[0]), "p%s.LI -- %s.%s" % (n, u, ins[1])]
+                if t["turned"]:
+                    for steps in (delays, both, low):
+                        steps.append("set p%s.turned 1" % n)
                 if boot:
                     device += ["net B%s 12V" % n, "%s.%s -- B%s" % (u, boot, n), "%s.%s -- GND" % (u, source)]
                     harness += ["b%s: BenchSupply" % n, "b%s.P -- B%s" % (n, n), "b%s.N -- GND" % n]
@@ -189,7 +196,7 @@ def bench(names):
     text += "\nscenario delays for 2ms {\n" + begin + "".join("    %s\n" % line for line in delays) + "}\n"
     if any("expect" in line for line in both):
         text += "\n// Both inputs high at once: neither output is.\nscenario both for 1ms {\n" + begin + "".join("    %s\n" % line for line in both) + "}\n"
-    if low:
+    if any("expect" in line for line in low):
         text += "\n// Too little at the floating supply: the high side stays off.\nscenario floating-supply-low for 1ms {\n" + begin + "".join("    %s\n" % line for line in low) + "}\n"
     files = {"main.nhl": text}
     name, group = names[0]

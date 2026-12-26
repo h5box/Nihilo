@@ -22,7 +22,6 @@ part Tps3808g01dbvr {
     assumes "Left out: that its output is undefined below 800 mV, where it is low here, and that a dip has to last 20 us to be seen."
     assumes "Left out: what happens at CT; the delay is that with nothing at them."
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
-    assumes "The levels of nMR are an estimate, three and seven tenths of the supply."
     assumes "Below which supply it no longer watches is an estimate, a tenth under the lowest that it is made for."
     model {
         switch low nRESET GND ron 750ohm roff 1Gohm closed 1
@@ -60,7 +59,6 @@ part Tps3808g33dbvr {
     assumes "Left out: that its output is undefined below 800 mV, where it is low here, and that a dip has to last 20 us to be seen."
     assumes "Left out: what happens at CT; the delay is that with nothing at them."
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
-    assumes "The levels of nMR are an estimate, three and seven tenths of the supply."
     assumes "Below which supply it no longer watches is an estimate, a tenth under the lowest that it is made for."
     model {
         switch low nRESET GND ron 750ohm roff 1Gohm closed 1

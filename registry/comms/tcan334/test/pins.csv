@@ -7,6 +7,14 @@ Tcan330dr,5,SHDN,input
 Tcan330dr,6,CANL,analog
 Tcan330dr,7,CANH,analog
 Tcan330dr,8,S,input
+Tcan334dr,1,TXD,input
+Tcan334dr,2,GND,ground
+Tcan334dr,3,VCC,power-in
+Tcan334dr,4,RXD,output
+Tcan334dr,5,SHDN,input
+Tcan334dr,6,CANL,analog
+Tcan334dr,7,CANH,analog
+Tcan334dr,8,STB,input
 Tcan337dr,1,TXD,input
 Tcan337dr,2,GND,ground
 Tcan337dr,3,VCC,power-in

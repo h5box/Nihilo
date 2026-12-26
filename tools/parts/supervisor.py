@@ -3,12 +3,25 @@
 from case import case_name
 from package import Part, call, derived_watts, words
 from sheet import Missing, Product, number, plain, si, split
-from transceiver import carried, nominal
+from transceiver import Of, carried, input_words, nominal
 
 GROUP = "monitor"
 TITLE = "Reset"
 # Names that model/reset/reset.c knows.
 OUTPUTS, BUTTONS = ("RESET", "NRESET", "RST", "NRST", "RESETB", "OUT"), ("MR", "NMR")
+
+# (low, high, page) of the input for a button, from the documents that the tables were read from before they had a line for it.
+LEVELS = {"TPS3808": ("0.3", "0.7", 6), "TPS3840": ("600mV", "0.7", 6), "TPS3890": ("0.25", "0.7", 5)}
+
+
+def button_words(p, part, name, vdd, span):
+    """Its levels: those of the table, those of its document, or an estimate."""
+    if Of(p, name).lines("input_high") or Of(p, name).lines("input_low"):
+        return input_words(p, part, name, vdd, span, {name: "up"})
+    low, high, page = next((found for start, found in LEVELS.items() if p.number.startswith(start)), ("0.3", "0.7", None))
+    if page is None:
+        part.estimate("The levels of %s are an estimate, three and seven tenths of the supply." % name)
+    return "supply %s vih %s vil %s %s" % (vdd, high, low, part.absolute(name).strip()) + (" required" if not p.value("manual_ohms") else "")
 
 
 def build(sheet, row):
@@ -76,6 +89,7 @@ def build(sheet, row):
 
     top = None
     for name, kind, pads in pins:
+        before = len(part.limits)
         text = part.absolute(name).strip()
         if name == vdd:
             least, top, page = p.limit("operating", vdd)
@@ -90,7 +104,9 @@ def build(sheet, row):
         elif name == sense:
             kind, text = "input", "vih %s vil %s %s required" % (si(on, "V", 5), si(off, "V", 5), text)
         elif name == button:
-            text = "supply %s vih 0.7 vil 0.3 %s" % (vdd, text) + (" required" if not p.value("manual_ohms") else "")
+            del part.limits[before:]
+            least, top, _ = p.limit("operating", vdd)
+            text = button_words(p, part, name, vdd, (number(least or "1V"), number(top)))
         elif kind in ("analog", "input"):
             text += " optional"
         part.pin(name, kind, pads, text.strip())
@@ -103,8 +119,6 @@ def build(sheet, row):
     part.model.append("switch low %s %s ron %s roff 1Gohm closed 1" % (out, gnd, si(ron, "ohm")))
     if button and p.value("manual_ohms"):
         part.model.append("resistor mr_pull %s %s ohms %s" % (vdd, button, si(p.value("manual_ohms"), "ohm")))
-    if button:
-        part.estimate("The levels of %s are an estimate, three and seven tenths of the supply." % button)
     part.model.append("load self %s %s amps %s volts_min 1V" % (vdd, gnd, si(takes, "A")))
     first = p.value("valid_from")
     # Written out, so that two thresholds are two parts: a knob and the supply of a model have no parameters.
