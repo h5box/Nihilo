@@ -1753,7 +1753,8 @@ with `nihilo sim`.
 
 A scenario was played in full and in the small form, and something that has to be equal is not. The message names both. Equal have to be: whether
 each promise is kept, the words, lines and order of texts, the messages of parts, the pictures; and nothing may come more than 1 ms earlier or
-later, or 2 ms once a converter has told another number, for a line that is a character longer makes a program wait for one tick more. The current of the supply may differ by 5 %.
+later, or 2 ms from the first line on
+that has another number of characters, as `-10.0` for `-9.8`: a program that waits for its end waits for one tick more. The current of the supply may differ by 5 %.
 
 What a converter tells the firmware may differ by one step, for two voltages that are as near as one likes can lie at both sides of an edge
 between two steps. More is allowed only where the full runs with coarse and with fine tolerances differ by as much at the same pin.

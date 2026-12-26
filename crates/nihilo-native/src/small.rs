@@ -14,8 +14,8 @@ pub const AMPS: f64 = 0.05;
 /// Seconds by which something may come earlier or later: less than a person sees or hears, and less than a turn of a loop that
 /// waits for a message.
 pub const LATE: f64 = 1e-3;
-/// Seconds more, once a converter has told another number: that can make a line a character longer, and a program that waits
-/// for the end of it goes on with the next tick of its clock, of 1 ms.
+/// Seconds more from the first line on that is a character longer or shorter, as `-10.0` is than `-9.8`: a program that waits for
+/// the end of it goes on with another tick of its clock, of 1 ms.
 pub const TICK: f64 = 1e-3;
 /// Amperes that nobody misses: what a board takes that sleeps.
 const LEAST_AMPS: f64 = 1e-6;
@@ -107,11 +107,11 @@ pub fn apart(d: &Design, full: &SimReport, small: &SimReport, fine: Option<&SimR
 }
 
 impl Apart {
-    /// The same at two times. `first`: since when converters tell something else.
-    fn came(&mut self, full: f64, small: f64, first: Option<f64>) {
+    /// The same at two times. `longer`: when the first line came that is not as long in both.
+    fn came(&mut self, full: f64, small: f64, longer: Option<f64>) {
         let late = (full - small).abs();
         self.late = self.late.max(late);
-        self.too_late = self.too_late.max(late - LATE - if first.is_some_and(|t| full >= t) { TICK } else { 0.0 });
+        self.too_late = self.too_late.max(late - LATE - if longer.is_some_and(|t| full >= t) { TICK } else { 0.0 });
     }
 }
 
@@ -152,12 +152,23 @@ fn figures_of(text: &str) -> Vec<f64> {
     split(text).1
 }
 
+/// When the first line came that has not as many characters in both.
+fn longer(full: &NodeReport, small: &NodeReport) -> Option<f64> {
+    let of = |(part, text): (&String, &String)| {
+        let other = small.consoles.get(part).map_or("", String::as_str);
+        let i = text.lines().zip(other.lines()).position(|(a, b)| a.len() != b.len())?;
+        full.lines.get(part)?.get(i).copied()
+    };
+    full.consoles.iter().filter_map(of).reduce(f64::min)
+}
+
 fn one(d: &Design, full: &NodeReport, small: &NodeReport, fine: Option<&NodeReport>, out: &mut Apart) {
     let first = readings(d, full, small, fine, out);
+    let longer = longer(full, small);
     for (part, text) in &full.consoles {
         let other = small.consoles.get(part).map_or("", String::as_str);
         let times = [full, small].map(|n| n.lines.get(part).cloned().unwrap_or_default());
-        times[0].iter().zip(&times[1]).for_each(|(a, b)| out.came(*a, *b, first));
+        times[0].iter().zip(&times[1]).for_each(|(a, b)| out.came(*a, *b, longer));
         let (mut a, mut b) = (text.lines(), other.lines());
         let mut line = 0;
         loop {
@@ -182,8 +193,8 @@ fn one(d: &Design, full: &NodeReport, small: &NodeReport, fine: Option<&NodeRepo
         let line = |l: Option<&(String, String)>| l.map_or("nothing more".to_string(), |(part, text)| format!("{part}: {text}"));
         out.wrong.push(format!("`{}` in full, `{}` in the small form", line(a.get(i)), line(b.get(i))));
     }
-    full.log.iter().zip(&small.log).for_each(|(a, b)| out.came(a.at, b.at, first));
-    pictures(d, full, small, fine, first, out);
+    full.log.iter().zip(&small.log).for_each(|(a, b)| out.came(a.at, b.at, longer));
+    pictures(d, full, small, fine, longer, out);
     let (a, b) = (full.supply.avg_amps, small.supply.avg_amps);
     out.amps += a;
     out.small_amps += b;
@@ -223,7 +234,7 @@ fn readings(d: &Design, full: &NodeReport, small: &NodeReport, fine: Option<&Nod
 }
 
 /// All were looked at at the same times. A picture may be another one only if one of the full runs has shown it.
-fn pictures(d: &Design, full: &NodeReport, small: &NodeReport, fine: Option<&NodeReport>, first: Option<f64>, out: &mut Apart) {
+fn pictures(d: &Design, full: &NodeReport, small: &NodeReport, fine: Option<&NodeReport>, longer: Option<f64>, out: &mut Apart) {
     let changes = |all: &[Frame], part: usize| {
         let mut of: Vec<Frame> = all.iter().filter(|f| f.part == part).cloned().collect();
         of.dedup_by(|b, a| a.pixels == b.pixels);
@@ -242,7 +253,7 @@ fn pictures(d: &Design, full: &NodeReport, small: &NodeReport, fine: Option<&Nod
                 let at = a.get(i).or(b.get(i)).map_or(0.0, |f| f.at);
                 out.wrong.push(format!("picture {} of {}, at {at:.3} s, is another one", i + 1, d.parts[part].path));
             }
-            None => a.iter().zip(&b).for_each(|(a, b)| out.came(a.at, b.at, first)),
+            None => a.iter().zip(&b).for_each(|(a, b)| out.came(a.at, b.at, longer)),
         }
     }
 }

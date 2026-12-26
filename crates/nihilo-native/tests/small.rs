@@ -171,6 +171,17 @@ fn a_converter_may_be_one_step_off_and_not_two() {
 
     assert_eq!(wrong(&figure(off(1)), None), Vec::<String>::new());
     assert!(wrong(&figure(run.clone()), None)[0].starts_with("term reads "));
+    // Behind it nothing comes later either, but behind a number that is a character longer.
+    let from = lines.lines().position(|l| l == line).unwrap();
+    let later = |mut run: SimReport| {
+        run.nodes[0].lines.get_mut("term").unwrap().iter_mut().skip(from).for_each(|t| *t += 1.5e-3);
+        run
+    };
+    assert_eq!(wrong(&later(figure(off(1))), None), ["something comes 1.5ms earlier or later than in full"]);
+    let mut long = later(off(1));
+    let other = lines.replace(line, &line.replacen("V=4.9", "V=14.9", 1));
+    *long.nodes[0].consoles.get_mut("term").unwrap() = other;
+    assert_eq!(wrong(&long, None), Vec::<String>::new());
     // Words are never another one.
     let mut other = off(1);
     let text = other.nodes[0].consoles.get_mut("term").unwrap();
