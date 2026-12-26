@@ -8,7 +8,7 @@
 
 /* --------------------------------------------------------------- the result */
 
-static char text[24576];
+static char text[49152];
 static uint32_t length;
 static bool failed;
 
@@ -106,8 +106,8 @@ void HardFault_Handler(void) {
 }
 
 int main(void) {
-    static void (*const asks[])(void) = {ask_core, ask_clocks, ask_converter, ask_uart,     ask_spi,  ask_i2c,
-                                         ask_pwm,  ask_pio,    ask_dma,       ask_watchdog, ask_flash};
+    static void (*const asks[])(void) = {ask_core, ask_clocks, ask_converter, ask_uart,     ask_spi,   ask_i2c,
+                                         ask_pwm,  ask_pio,    ask_dma,       ask_watchdog, ask_flash, ask_exactly};
     hal_pin_mode(BOARD_LIGHT, HAL_OUT);
     hal_pin_write(BOARD_LIGHT, false);
     hal_delay_us(400);

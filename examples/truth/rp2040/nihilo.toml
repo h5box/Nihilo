@@ -2,5 +2,6 @@
 name = "rp2040"
 version = "0.1.0"
 hardware = "main.nhl"
-firmware = ["main.c", "core.c", "blocks.c", "drive.c"]
+firmware = ["main.c", "core.c", "blocks.c", "exact.c", "drive.c"]
+defines = { BACK_AFTER_MS = "20000" } # after the file has been read; 0: never
 memory = "ram"

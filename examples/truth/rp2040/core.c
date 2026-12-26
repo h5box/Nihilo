@@ -80,21 +80,21 @@ static void instructions(void) {
     static const struct {
         const char *name;
         uint32_t address, value;
-        bool writes;
+        bool writes, many; /* many: three words there can be read and written at once */
     } places[] = {
-        {"sram", 0, 1, true},
-        {"sram_4", 0x20040000, 1, true},
-        {"rom", 0x00000010, 0, false},
-        {"sio", 0xd0000014, 0, true},              /* GPIO_OUT_SET, no bit */
-        {"sio_in", 0xd0000004, 0, false},          /* GPIO_IN */
-        {"apb_watchdog", 0x4005800c, 1, true},     /* SCRATCH0 */
-        {"apb_timer", 0x40054028, 0, false},       /* TIMERAWL */
-        {"apb_uart", 0x40034024, 1, true},         /* UARTIBRD */
-        {"apb_set", 0x4005a00c, 0, true},          /* SCRATCH0, no bit more */
-        {"ahb_dma", 0x50000000, 0x20000000, true}, /* CH0_READ_ADDR */
-        {"ahb_pio", 0x502000d0, 0x000c0000, true}, /* SM0_SHIFTCTRL */
-        {"ahb_usb", 0x50100000, 1, true},          /* memory of the USB unit */
-        {"ppb", 0xe000ed1c, 0, true},              /* SHPR2 */
+        {"sram", 0, 1, true, false},
+        {"sram_4", 0x20040000, 1, true, true},
+        {"rom", 0x00000010, 0, false, false},
+        {"sio", 0xd0000014, 0, true, false},              /* GPIO_OUT_SET, no bit */
+        {"sio_in", 0xd0000004, 0, false, false},          /* GPIO_IN */
+        {"apb_watchdog", 0x4005800c, 1, true, true},      /* SCRATCH0 */
+        {"apb_timer", 0x40054028, 0, false, false},       /* TIMERAWL */
+        {"apb_uart", 0x40034024, 1, true, false},         /* UARTIBRD */
+        {"apb_set", 0x4005a00c, 0, true, false},          /* SCRATCH0, no bit more */
+        {"ahb_dma", 0x50000000, 0x20000000, true, false}, /* CH0_READ_ADDR */
+        {"ahb_pio", 0x502000d0, 0x000c0000, true, false}, /* SM0_SHIFTCTRL */
+        {"ahb_usb", 0x50100000, 1, true, true},           /* memory of the USB unit */
+        {"ppb", 0xe000ed1c, 0, true, false},              /* SHPR2 */
     };
     for (uint32_t i = 0; i < COUNT(places); i++) {
         void *at = places[i].address || i ? (void *)places[i].address : cell;
@@ -104,6 +104,14 @@ static void instructions(void) {
         uint32_t spaced = places[i].writes ? block_str_nops(at, places[i].value, 0) : 0;
         io_irq_restore(old);
         say2("run32_ldr_", places[i].name, read);
+        if (places[i].many) {
+            old = io_irq_off();
+            read = block_ldm3(at, 0, 0);
+            written = block_stm3(at, 0, 0);
+            io_irq_restore(old);
+            say2("run32_ldm3_", places[i].name, read);
+            say2("run32_stm3_", places[i].name, written);
+        }
         if (places[i].writes) {
             say2("run32_str_", places[i].name, written);
             say2("run32_str_4_nop_", places[i].name, spaced);

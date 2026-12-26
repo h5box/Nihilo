@@ -13,8 +13,11 @@ static uint32_t watch_read(nh_part *p, chip *c, int n, uint32_t reg) {
     if (!ticker_period(c, 0))
         return c->tick;
     nh_core_steady(p, 0);
-    refuse(p, "the counter of the tick generator (WATCHDOG_TICK_COUNT)");
-    return c->tick | TICK_RUNNING;
+    /* COUNT goes down to the next tick. ASSUMPTION: where in a tick it is, for nothing here follows its phase. */
+    uint32_t cycles = c->tick & 0x1ff ? c->tick & 0x1ff : 512;
+    uint64_t period = c->clk.period[CLK_REF] * cycles;
+    uint32_t gone = (uint32_t)(c->now * 1000 % period / c->clk.period[CLK_REF]);
+    return c->tick | TICK_RUNNING | (cycles - 1 - gone) << 11;
 }
 
 static void watch_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, how how) {

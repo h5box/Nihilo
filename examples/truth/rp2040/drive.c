@@ -15,6 +15,14 @@ enum { DATA = ROOT + NAMES * 32 / SECTOR };
 static const char *file;
 static uint32_t file_bytes;
 
+/* So long after somebody has read the whole file the chip is the drive again that takes the next program, and nobody
+ * needs to press a button for that. */
+#ifndef BACK_AFTER_MS
+#define BACK_AFTER_MS 0
+#endif
+static bool read_out;
+static uint32_t read_out_at;
+
 static void put16(uint8_t *to, uint32_t v) {
     to[0] = (uint8_t)v;
     to[1] = (uint8_t)(v >> 8);
@@ -81,6 +89,10 @@ static void make_sector(uint32_t n) {
     } else if (n >= DATA && (n - DATA) * SECTOR < file_bytes) {
         uint32_t from = (n - DATA) * SECTOR, left = file_bytes - from;
         copy(sector, file + from, left < SECTOR ? left : SECTOR);
+        if (left <= SECTOR) {
+            read_out = true;
+            read_out_at = hal_millis();
+        }
     }
 }
 
@@ -536,5 +548,10 @@ _Noreturn void drive_show(const char *text, uint32_t length, void (*meanwhile)(v
     for (;;) {
         look();
         meanwhile();
+        if (BACK_AFTER_MS && read_out && hal_millis() - read_out_at > BACK_AFTER_MS) {
+            io_put(SIE_CTRL, 0); /* the computer sees it go */
+            hal_delay_us(200000);
+            io_rom_call(io_rom_find("UB"), 0, 0, 0, 0);
+        }
     }
 }

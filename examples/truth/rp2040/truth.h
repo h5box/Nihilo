@@ -48,5 +48,6 @@ void ask_pio(void);
 void ask_dma(void);
 void ask_watchdog(void);
 void ask_flash(void);
+void ask_exactly(void); /* exact.c */
 
 #endif
