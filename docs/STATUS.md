@@ -67,7 +67,7 @@ from one family of language models. What it misreads everywhere alike, none of t
   Arm chip: devices with an STM32 or an RP2350 have been simulated under Windows on machines of GitHub only.
 - **Four systems on machines of GitHub.** On 26 December, with commit a097bb619, the first hour with a new device, from `init` to `deploy`, and eight of the
   examples were played there, the six-axis arm and the boards with Arm chips among them. Windows, macOS on ARM, Linux on x86-64 and Linux on ARM made
-  the same 738 files, byte for byte: reports, drawings, firmware, and of five small devices all that a factory gets; of the four largest boards `fab`
+  the same 813 files, byte for byte: reports, drawings, firmware, and of five small devices all that a factory gets; of the four largest boards `fab`
   made a draft only. Nearly all tests run on Linux with x86-64 only, and macOS has run on no other machine than those. Another version of clang makes
   another firmware.
 
