@@ -346,11 +346,13 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 
 - `nihilo sim --live` keeps pace with the clock as well as the computer allows. Its ports have no DTR and RTS, and on Windows every program of that
   computer can connect to them.
-- `nihilo small` knows neither bridges nor motors yet (S042). It says how the small form did in the scenarios of the device, and not yet in which range of volts,
-  amperes and temperatures that holds; nothing uses the form in place of a device so far. Of a machine it makes none. On 26 December `examples/sentinel` was equal in all of its 8 scenarios, 2 to 14 times
-  faster than in full and 9 to 90 times as fast as the clock, and `examples/blind/hand-warmer` was refused: 8 of its 13 scenarios differ by the last digits
-  of a temperature or a power, one of them also by a line that comes 1 ms apart, and it was only 2 to 5 times faster. So two boards were tried, and one passed. Such last digits prove little:
-  in 8 of the 13 the full runs with coarse and with fine tolerances do not agree on them either.
+- `nihilo small` knows neither bridges nor motors yet (S042). It says how the small form did in the scenarios of the device, and not yet in which
+  range of volts, amperes and temperatures that holds; nothing uses the form in place of a device so far. Of a machine it makes none. On 26 December
+  `examples/sentinel` was equal in all of its 8 scenarios, with every number of its converter, and `examples/blind/hand-warmer` in all of its 13: at
+  each scenario its converter told at most 60 of some 1100 numbers otherwise, by one step but where the full runs with coarse and with fine tolerances
+  differ by more, and those two differ in 54. The first was 1.5 to 11 times faster than in full and 9 to 88 times as fast as the clock, the second
+  only 1.5 to 3 times and 2 to 5. Other boards have not been tried. Not compared yet: the order in which outputs of a controller turn, and tones, but
+  by what the promises of a scenario ask of them.
 - `nihilo replay` explains a difference by one number, one bad joint or one bridge, not by two defects at once or a damaged part. What the firmware
   does not note it cannot see.
 - `nihilo diff` compares sources, not layouts, and of firmware only the number of lines unless told `--measured`.

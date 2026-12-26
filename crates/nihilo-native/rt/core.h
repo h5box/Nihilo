@@ -76,6 +76,8 @@ typedef struct nh_device {
 
     nh_time counted_from; /* statistics */
     nh_time last_line;    /* of the log */
+    uint64_t unread;      /* readings of converters beyond those that are kept */
+    bool reads;           /* they are kept at all */
     uint64_t lines, lines_lost;
 
     uint64_t wiring; /* goes up when something changes that a message may meet on its way */
@@ -138,10 +140,10 @@ typedef struct nh_talker {
     bool deaf, set; /* nh_listen() has switched it off, has said `as` */
     nh_time hears;  /* since then; what the line did before is not known to it */
     bool sending, damaged;
-    bool relays;   /* nh_pass() has been told of it, even if it is off now */
-    bool cut;      /* its supply has gone on the way */
-    bool selected; /* target of SPI */
-    int32_t edges; /* 1 + a port that this one reaches and whose model reads edges only, or 0 */
+    bool relays;        /* nh_pass() has been told of it, even if it is off now */
+    bool cut;           /* its supply has gone on the way */
+    bool selected;      /* target of SPI */
+    int32_t edges;      /* 1 + a port that this one reaches and whose model reads edges only, or 0 */
     int32_t pins[4];
     nh_msg as;
     nh_msg queue[NH_QUEUE];   /* the first is on the wire if it is sending */
@@ -706,7 +708,7 @@ void nh_forget_words(nh_device *d);
 void nh_forget(nh_device *d);
 /* A new scenario: clears the tapes, takes what is put on them, begins. */
 void nh_clear_story(nh_device *d);
-void nh_begin(nh_device *d, nh_time length, double ambient, nh_time look_every);
+void nh_begin(nh_device *d, nh_time length, double ambient, nh_time look_every, bool reads);
 /* How a check stands now, without touching the device. */
 nh_check nh_check_so_far(nh_device *d, size_t index);
 
@@ -732,6 +734,7 @@ enum {
     NH_SEEN,
     NH_ACTS,
     NH_MOTION,
+    NH_READINGS,
     NH_CONSOLES
 };
 
@@ -774,6 +777,13 @@ typedef struct nh_wave {
     int32_t from;
     uint32_t length; /* of the bytes behind it */
 } nh_wave;
+
+/* What a converter has told. */
+typedef struct nh_reading {
+    nh_time at;
+    int32_t pin; /* of the board */
+    uint32_t code;
+} nh_reading;
 
 typedef struct nh_shot {
     nh_time at;

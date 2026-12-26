@@ -489,8 +489,8 @@ fn wrong_requests() {
         wrong(s.begin(&d, &sc, &o), text);
     };
     let plain = RunOptions::default;
-    begin(&|_| (), RunOptions { waves: vec![nets], frames_every: None }, "there is no net");
-    begin(&|_| (), RunOptions { waves: vec![], frames_every: Some(0.0) }, "a picture every 0 s");
+    begin(&|_| (), RunOptions { waves: vec![nets], frames_every: None, ..RunOptions::default() }, "there is no net");
+    begin(&|_| (), RunOptions { waves: vec![], frames_every: Some(0.0), ..RunOptions::default() }, "a picture every 0 s");
     begin(&|sc| sc.duration = -1.0, plain(), "a scenario of -1 s");
     begin(&|sc| sc.duration = LONGEST + 4e3, plain(), "a scenario of 4004000 s");
     let slowly = Action::Ambient { celsius: 30.0, over: LONGEST + 4e3 };
@@ -594,7 +594,7 @@ scenario quiet for 1s { }
     sc.expects.clear();
     let action = Action::Ambient { celsius: 30.0, over: LONGEST };
     (sc.duration, sc.steps) = (LONGEST, vec![Step { at: LONGEST, node: None, action }]);
-    let options = RunOptions { waves: vec![], frames_every: Some(LONGEST) };
+    let options = RunOptions { waves: vec![], frames_every: Some(LONGEST), ..RunOptions::default() };
     assert_eq!(through(&mut s, &sc, &options).seconds, LONGEST);
     assert_eq!(refused(s.hold_core(None, true)).message, "there is no microcontroller");
     // Another one can begin, but not end.

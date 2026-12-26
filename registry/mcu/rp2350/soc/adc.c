@@ -29,17 +29,24 @@ enum {
 /* DS 12.4.3.2: cycles of clk_adc for one conversion */
 #define ADC_CYCLES 96
 
-static double adc_volts(nh_part *p, const chip *c, uint32_t channel) {
+/* On this pad an input comes in, or the supply that all are compared with. */
+static int adc_pin(const chip *c, uint32_t channel) {
     static const uint8_t pads[4] = {26, 27, 28, 29};
+    return channel < SENSOR ? c->pin_of[pads[channel]] : PIN_ADC_AVDD;
+}
+
+static double adc_volts(nh_part *p, const chip *c, uint32_t channel) {
     if (channel < SENSOR)
-        return nh_volts(p, c->pin_of[pads[channel]]);
+        return nh_volts(p, adc_pin(c, channel));
     /* DS 12.4.6. The chip is taken to be as warm as the air. */
     return c->adc.cs & CS_TS_EN ? 0.706 - 1.721e-3 * (nh_ambient(p) - 27) : 0;
 }
 
 static uint32_t adc_code(nh_part *p, const chip *c, uint32_t channel) {
     double code = adc_volts(p, c, channel) / nh_volts(p, PIN_ADC_AVDD) * 4096;
-    return code < 0 ? 0 : code > 4095 ? 4095 : (uint32_t)code;
+    uint32_t told = code < 0 ? 0 : code > 4095 ? 4095 : (uint32_t)code;
+    nh_converted(p, adc_pin(c, channel), told);
+    return told;
 }
 
 static uint32_t adc_threshold(const adc *a) {

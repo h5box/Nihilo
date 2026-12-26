@@ -117,7 +117,7 @@ fn touched((d, image): &(Design, Image), sc: &Scenario, end: f64, seeds: std::op
             .collect();
         story.sort_by(|a, b| a.0.total_cmp(&b.0));
         let mut run = |pieces: u64| {
-            let options = RunOptions { waves: (1..d.nets.len()).collect(), frames_every: Some(0.003) };
+            let options = RunOptions { waves: (1..d.nets.len()).collect(), frames_every: Some(0.003), ..RunOptions::default() };
             let mut s = fake::start(image, d, sc);
             let mut other = fake::start(image, d, sc);
             s.begin(d, sc, &options).unwrap();

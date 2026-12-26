@@ -1751,11 +1751,17 @@ with `nihilo sim`.
 
 ### S043 - The small form differs from the device
 
-A scenario was played in full and in the small form, and something that has to be equal is not: a promise, a line that a terminal
-received, a message of a part, a picture, or the current of the supply by more than 5 %. The message names both. The full run is the judge, so
-this small form must not take the place of the device in anything larger. Nothing in the source is wrong by that. Simulate the
-device in full, and tell us: a rule by which the program makes such forms does not hold for this circuit. Where a
-number is shown with a digit that hangs on the rounding of a converter, less than a tenth of its step can be the difference.
+A scenario was played in full and in the small form, and something that has to be equal is not. The message names both. Equal have to be: whether
+each promise is kept, the words, lines and order of texts, the messages of parts, the pictures; and nothing may come more than 1 ms earlier or
+later, or 2 ms once a converter has told another number, for a line that is a character longer makes a program wait for one tick more. The current of the supply may differ by 5 %.
+
+What a converter tells the firmware may differ by one step, for two voltages that are as near as one likes can lie at both sides of an edge
+between two steps. More is allowed only where the full runs with coarse and with fine tolerances differ by as much at the same pin.
+A number in a text may be another one only after a converter has told another one, and a picture only if one of the full runs has shown it. `nihilo small`
+writes how many differ and by how much. The converters of controllers are looked at; behind any other one all numbers have to be equal.
+
+The full run is the judge, so this small form must not take the place of the device in anything larger. Nothing in the source is wrong by that. Simulate the
+device in full, and tell us: a rule by which the program makes such forms does not hold for this circuit.
 
 ## Layout, enclosure, physics
 

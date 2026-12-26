@@ -169,7 +169,7 @@ impl Sim {
         }
         let scenarios: Vec<&Scenario> = chosen.iter().map(|&i| &d.scenarios[i]).collect();
         let fidelity = self.fidelity();
-        let mut options = RunOptions { waves: waves.clone(), frames_every: self.frames.then_some(LOOK_EVERY) };
+        let mut options = RunOptions { waves: waves.clone(), frames_every: self.frames.then_some(LOOK_EVERY), ..RunOptions::default() };
         if fidelity != Fidelity::Fast {
             // As `fab` plays them, which then need not do it again.
             options = crate::view::recording(d);
@@ -692,7 +692,7 @@ pub fn together(
     let nets: Vec<&str> = d.nets.iter().map(|n| n.name.as_str()).collect();
     let called = |name: &String| d.net_called(name).map_or(name.clone(), |n| d.nets[n].name.clone());
     let waves = by_name("net", &wave.iter().map(called).collect::<Vec<_>>(), &nets)?;
-    let options = RunOptions { waves, frames_every: frames.then_some(LOOK_EVERY) };
+    let options = RunOptions { waves, frames_every: frames.then_some(LOOK_EVERY), ..RunOptions::default() };
     let long: Vec<_> = scenarios.iter().map(|sc| (sc.name.as_str(), sc.duration)).collect();
     let verdict = |p: &nihilo_native::Played| match p.report.passed {
         false => "failed",

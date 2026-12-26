@@ -500,7 +500,7 @@ fn attack(d: &Design, image: &nihilo_native::Image, r: &mut Random, transfers: u
 
     let mut s = fake::witnessed(image, d, &sc);
     let sda = d.nets.iter().position(|n| n.name == "SDA").unwrap();
-    s.begin(d, &sc, &RunOptions { waves: vec![sda], frames_every: None }).unwrap();
+    s.begin(d, &sc, &RunOptions { waves: vec![sda], frames_every: None, ..RunOptions::default() }).unwrap();
     s.run_until(sc.duration).unwrap();
     let seen = s.seen().unwrap().remove(0);
     let report = s.finish().unwrap();

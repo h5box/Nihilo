@@ -115,7 +115,7 @@ fn story(d: &Design, r: &mut Random) -> Scenario {
 fn record(d: &Design, image: &nihilo_native::Image, sc: &Scenario) -> (Session, Vec<Seen>) {
     let mut s = fake::witnessed(image, d, sc);
     s.run_until(ORIGIN as f64 * 1e-12).unwrap();
-    s.begin(d, sc, &RunOptions { waves: vec![], frames_every: Some(0.5e-3) }).unwrap();
+    s.begin(d, sc, &RunOptions { waves: vec![], frames_every: Some(0.5e-3), ..RunOptions::default() }).unwrap();
     s.run_until(ORIGIN as f64 * 1e-12 + sc.duration).unwrap();
     let seen = s.seen().unwrap().remove(0);
     (s, seen)
@@ -379,7 +379,7 @@ fn a_busy_device() {
     for name in ["everything", "chain"] {
         let sc = fake::scenario(&d, name);
         let mut s = fake::witnessed(&image, &d, sc);
-        s.begin(&d, sc, &RunOptions { waves: vec![], frames_every: Some(0.5e-3) }).unwrap();
+        s.begin(&d, sc, &RunOptions { waves: vec![], frames_every: Some(0.5e-3), ..RunOptions::default() }).unwrap();
         s.run_until(sc.duration).unwrap();
         for seen in s.seen().unwrap() {
             assert!(seen.iter().any(|e| e.what == STOP), "nothing on the bus");

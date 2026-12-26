@@ -44,7 +44,7 @@ fn ours(fidelity: Fidelity) -> [Wave; 2] {
     let net = |name: &str| d.nets.iter().position(|n| n.name == name).unwrap();
     let nets = [net("VOUT"), net("MAIN")];
     let mut s = Session::start(&image, &d, &SessionOptions { fidelity, nodes: sc.nodes, chain: sc.chain }).unwrap();
-    let report = run_scenario(&mut s, &d, sc, &RunOptions { waves: nets.to_vec(), frames_every: None }).unwrap();
+    let report = run_scenario(&mut s, &d, sc, &RunOptions { waves: nets.to_vec(), frames_every: None, ..RunOptions::default() }).unwrap();
     nets.map(|n| report.nodes[0].waves.iter().find(|w| w.net == n).unwrap().points.clone())
 }
 
@@ -167,7 +167,9 @@ fn started(dir: &Path, fidelity: Fidelity) -> [f64; 4] {
     let sc = &d.scenarios[0];
     let net = |name: &str| d.nets.iter().position(|n| n.name == name).unwrap();
     let mut s = Session::start(&image, &d, &SessionOptions { fidelity, nodes: sc.nodes, chain: sc.chain }).unwrap();
-    let report = run_scenario(&mut s, &d, sc, &RunOptions { waves: vec![net("VOUT"), net("SW")], frames_every: None }).unwrap();
+    let report =
+        run_scenario(&mut s, &d, sc, &RunOptions { waves: vec![net("VOUT"), net("SW")], frames_every: None, ..RunOptions::default() })
+            .unwrap();
     let wave = |n: usize| &report.nodes[0].waves.iter().find(|w| w.net == n).unwrap().points;
     let out = wave(net("VOUT"));
     let highest = out.iter().map(|p| p.1).fold(f64::MIN, f64::max);
@@ -229,7 +231,7 @@ fn an_input_that_comes_up_slowly() {
     let due = 0.75 * (1.0 + 151.0 / 10.0);
     for sc in &d.scenarios {
         let mut s = Session::start(&image, &d, &SessionOptions { fidelity: Fidelity::Fast, nodes: sc.nodes, chain: sc.chain }).unwrap();
-        let options = RunOptions { waves: vec![net("VOUT"), net("SW")], frames_every: None };
+        let options = RunOptions { waves: vec![net("VOUT"), net("SW")], frames_every: None, ..RunOptions::default() };
         let report = run_scenario(&mut s, &d, sc, &options).unwrap();
         let ends = |name: &str| {
             let w = report.nodes[0].waves.iter().find(|w| w.net == net(name)).unwrap();
