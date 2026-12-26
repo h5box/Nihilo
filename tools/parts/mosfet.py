@@ -122,15 +122,15 @@ def build(sheet, row):
     pins = first.pins()
     joined = {}
     for name, _, _ in pins:
-        for word in name.split("/"):
-            joined[word] = name.replace("/", "_")
+        for word in name.split("_"):
+            joined[word] = name
     many = 2 if mixed else int(first.need("transistors"))
     if many > 2 or many == 2 and "G1" not in joined:
         raise Missing("a model for %d transistors" % many)
     part = Part(first, "transistor", "")
     part.uses = ["model/gate"]
     for name, kind, pads in pins:
-        part.pin(name.replace("/", "_"), kind, pads, "required" if kind == "passive" else "")
+        part.pin(name, kind, pads, "required" if kind == "passive" else "")
     part.told, said = [], []
     for i in range(many):
         p = kinds[i if mixed else 0]

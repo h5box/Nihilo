@@ -40,20 +40,20 @@ class Part:
     # Pins
 
     def pin(self, name, kind, pads, words=""):
-        self.pins.append("pin %s %s %s%s" % (" ".join(pads), name, kind, " " + words if words else ""))
+        self.pins.append("pin %s %s %s%s" % (" ".join(pads), name, kind, " " + words.strip() if words.strip() else ""))
         self.table += [(pad, name, kind) for pad in pads]
 
-    def absolute(self, pin):
-        """`absolute` and `over-supply` of a pin, as words, and their lines for limits.csv."""
+    def absolute(self, pin, shown=None):
+        """`absolute` and `over-supply` of a pin, as words, and their lines for limits.csv; `shown` is its name in the package."""
         out = ""
         low, high, page = self.product.limit("absolute", pin)
         if low or high:
             out += " absolute %s..%s" % (low or "", high or "")
-            self.limits.append(("absolute", pin, low or "", high or "", page))
+            self.limits.append(("absolute", shown or pin, low or "", high or "", page))
         _, over, page = self.product.limit("over-supply", pin)
         if over:
             out += " over-supply " + over
-            self.limits.append(("over-supply", pin, "", over, page))
+            self.limits.append(("over-supply", shown or pin, "", over, page))
         return out
 
     # Ratings

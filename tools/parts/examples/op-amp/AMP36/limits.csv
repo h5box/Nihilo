@@ -1,0 +1,6 @@
+part,what,pin,low,high,page
+all,absolute,V+,-,40V,1
+all,operating,V+,4.5V,36V,1
+all,theta-ja,,-,130C/W,1
+all,junction,,-,150C,1
+all,ambient,,-40C,85C,1

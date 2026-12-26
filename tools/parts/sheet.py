@@ -81,6 +81,13 @@ def conditions(text):
     return dict(word.split("=", 1) for word in text.split(";")[0].split() if "=" in word)
 
 
+def spelled(name):
+    """A name of a pin as the language takes it: `IN+` is `INP`, `EN/UVLO` is `EN_UVLO`."""
+    name = re.sub(r"\+$|\+(?= )", "P", re.sub(r"-$|-(?= )", "N", name))
+    name = re.sub(r"[^A-Za-z0-9]+", "_", re.sub(r"^\+", "P", re.sub(r"^-", "N", name))).strip("_")
+    return name or "NC"
+
+
 class Sheet:
     """The tables of one directory."""
 
@@ -109,6 +116,8 @@ class Product:
     def __init__(self, sheet, row, kind=""):
         self.sheet, self.row, self.number, self.case_name = sheet, row, row["value"], row.get("case", "-")
         self.who = {"all", "", self.number} | ({self.number + ":" + kind, "all:" + kind} if kind else set())
+        # The names of the pins as the document has them.
+        self.raw = {}
         self.differs = dict(pair.split("=", 1) for pair in row.get("differs", "-").split() if "=" in pair)
 
     def of(self, name):
@@ -160,8 +169,9 @@ class Product:
     def limit(self, what, pin=""):
         """(low, high, page) as they are written, None for an end that is not there."""
         for row in self.of("limits"):
-            names = row["pin"].split()
-            if row["what"] == what and (pin in names or not pin and not names or any(n[-1] == "*" and pin.startswith(n[:-1]) for n in names)):
+            names, raw = row["pin"].split(), self.raw.get(pin, pin)
+            if row["what"] == what and (" %s " % raw in " %s " % row["pin"] if pin else not names) or (
+                    row["what"] == what and pin and any(n[-1] == "*" and raw.startswith(n[:-1]) for n in names)):
                 where = (what + " " + pin).strip()
                 return self.told(row["low"], where), self.told(row["high"], where), row["page"]
         return None, None, "-"
@@ -175,6 +185,7 @@ class Product:
         out = {}
         for row in self.of("pins"):
             name, kind, pad = (self.told(row[c], "pins") or "NC" for c in ("name", "kind", "pad"))
+            self.raw[spelled(name)], name = name, spelled(name)
             key = name if kind != "no-connect" else name + "@" + pad
             out.setdefault(key, (name, kind, []))[2].append(pad)
         if not out:
