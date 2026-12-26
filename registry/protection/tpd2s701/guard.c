@@ -13,6 +13,11 @@
 #define REFERENCE 2.7
 #define REFERENCE_GONE 2.575
 #define LOOKS NH_MS
+/* Page 7, the largest: for most of them it names no typical one. */
+#define POWER_AMPS 250e-6
+#define POWER_AMPS_OFF 110e-6
+#define REFERENCE_AMPS 20e-6
+#define REFERENCE_AMPS_OFF 10e-6
 
 typedef struct guard {
     bool closed, high, reference;
@@ -35,10 +40,17 @@ static void decide(nh_part *p, guard *g, nh_time to_close, nh_time to_open) {
     g->turns = want == g->closed ? NH_NEVER : nh_now(p) + (want ? to_close : to_open);
 }
 
+static void draw(nh_part *p) {
+    bool off = nh_level(p, PIN_EN);
+    nh_load(p, PIN_VPWR, off ? POWER_AMPS_OFF : POWER_AMPS);
+    nh_load(p, PIN_VREF, off ? REFERENCE_AMPS_OFF : REFERENCE_AMPS);
+}
+
 static void power(nh_part *p, void *state, bool on) {
     guard *g = state;
     if (!on)
         return;
+    draw(p);
     g->reference = nh_volts(p, PIN_VREF) > REFERENCE;
     g->high = nh_level(p, PIN_VDM) || nh_level(p, PIN_VDP);
     g->tells = NH_NEVER;
@@ -53,6 +65,7 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
     guard *g = state;
     (void)high;
     if (pin == PIN_EN) {
+        draw(p);
         decide(p, g, ENABLES, DISABLES);
     } else if ((nh_level(p, PIN_VDM) || nh_level(p, PIN_VDP)) != g->high) {
         g->high = !g->high;

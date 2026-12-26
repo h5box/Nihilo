@@ -75,7 +75,8 @@ pub const FEEDER_USD: f64 = 3.07;
 
 /// Whether an order with this part pays for a feeder, on any board that does not need the Standard service.
 pub fn needs_feeder(def: &PartDef, source: &Sourcing) -> bool {
-    !source.basic && !source.by_hand && !def.is_virtual() && def.footprints.iter().any(|f| f.pads.iter().any(|p| p.kind == PadKind::Smd))
+    let fitted = !source.by_hand && source.lcsc.is_some() && source.cpl.is_some() && def.on_board();
+    fitted && !source.basic && def.footprints.iter().any(|f| f.pads.iter().any(|p| p.kind == PadKind::Smd))
 }
 
 /// The feeders of an order as far as they can be known before a board is laid out: every part on one side.

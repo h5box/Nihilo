@@ -687,6 +687,57 @@ fn what_looks_and_listens_gets_an_opening() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
+/// A scenario for the worst piece with the wrong sign tries the best one, and passes. So whoever turns a knob for the error of a piece
+/// has to read which way it goes: "1: reads too much", "above 0 the output is too high".
+#[test]
+fn a_knob_for_an_error_says_which_way_it_goes() {
+    const ERRORS: &[&str] =
+        &["deviation", "error", "bias", "offset", "gain", "drift", "linearity", "late", "zero", "span", "creep", "bend"];
+    let project = Project { registry: registry(), ..Project::detached() };
+    let mut wrong = Vec::new();
+    // The controllers say how far their clocks are off in per cent of the frequency.
+    for package in chosen(&project.registry).into_iter().filter(|p| !p.starts_with("mcu/")) {
+        let info = describe(&project, &package).unwrap_or_else(|d| panic!("{package}: {:#?}", d.0));
+        for d in info.parts.iter().map(|p| &p.def) {
+            let signed = d.stimuli.iter().filter(|s| s.range.is_some_and(|r| r.min < 0.0 && r.max > 0.0));
+            for s in signed.filter(|s| s.name.split(['_', '-']).any(|word| ERRORS.contains(&word))) {
+                if !["1: ", "above 0 ", "how much faster", "for more than there are"].iter().any(|says| s.brief.contains(says)) {
+                    wrong.push(format!("{package}: {}.{} \"{}\"", d.name, s.name, s.brief));
+                }
+            }
+        }
+    }
+    wrong.dedup();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// `iq` of an `ldo` is gone together with its enable. A chip that takes nothing while it is off makes every promise for months in a
+/// drawer look good, and none takes nothing: what always flows is an element of its own, in the package.
+#[test]
+fn what_is_switched_off_takes_something() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    let mut wrong = Vec::new();
+    for package in chosen(&project.registry) {
+        let info = describe(&project, &package).unwrap_or_else(|d| panic!("{package}: {:#?}", d.0));
+        for part in &info.parts {
+            let number = |e: &Element, name: &str| e.params.get(name).copied().unwrap_or(0.0);
+            for e in part
+                .elements
+                .iter()
+                .flatten()
+                .filter(|e| e.kind == ElementKind::Ldo && number(e, "iq") > 0.0 && number(e, "en_volts") > 0.0)
+            {
+                let (supply, ground) = (&e.nodes[0], &e.nodes[2]);
+                let flows = |l: &&Element| l.kind == ElementKind::Load && l.nodes[..] == [supply.clone(), ground.clone()];
+                if part.elements.iter().flatten().filter(flows).all(|l| number(l, "amps") == 0.0) {
+                    wrong.push(format!("{package}: {}", part.def.name));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "take nothing while they are off: {wrong:?}");
+}
+
 #[test]
 fn pads_run_counter_clockwise() {
     let project = Project { registry: registry(), ..Project::detached() };

@@ -619,7 +619,7 @@ part Drv8353s {
         cpl 270deg
         price 3.4171USD; price 2.9094USD from 10; price 2.6072USD from 30
         price 2.3033USD from 100; price 2.1620USD from 500; price 2.0979USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/b374a33eadd5836b4345cb0af4a8964a.pdf"
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/drv8353.pdf"
     }
     // The land pattern RTA0040B of the datasheet.
     // The maker draws pads 0.22 mm wide; the factory places nothing on less than 0.25 mm.

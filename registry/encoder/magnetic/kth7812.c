@@ -10,8 +10,6 @@
 #define START NH_MS /* table 7 */
 #define LAG 1e-6
 #define LIMIT 0.35 /* table 7 */
-/* The datasheet allows 0.3 to 1 mm beside the axis and names no price for it: that of the MT6835. */
-#define SLOPE (0.5 / 0.3)
 #define NOISE (0.015 / 360)
 #define WRITE_TIME (20 * NH_MS)
 #define PAUSE (150 * NH_NS)
@@ -45,7 +43,7 @@ static bool clockwise(const kth7812 *m) {
 }
 
 static double seen(nh_part *p, const kth7812 *m) {
-    double turns = magnet_seen(p, &m->magnet, LAG, LIMIT, SLOPE);
+    double turns = magnet_seen(p, &m->magnet, LAG, LIMIT);
     double zero = (m->own[ZERO + 1] << 8 | m->own[ZERO]) / 65536.0;
     return clockwise(m) ? zero - turns : turns - zero; /* 8.2 */
 }

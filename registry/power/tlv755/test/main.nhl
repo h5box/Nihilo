@@ -24,7 +24,19 @@ device TTlv755Test {
     sw.OUT -- OUT_SW
     OUT_SW -- held: Cap(10uF, volts: 10V) -- GND
 
+    // With EN on ground.
+    net VSHUT 4.3V
+    shut: Tlv75533
+    shut.IN -- VSHUT
+    shut.EN -- GND
+    shut.GND -- GND
+    shut.OUT -- open_shut: Cap(1uF) -- GND
+    VSHUT -- c_shut: Cap(1uF) -- GND
+
     harness {
+        bench_shut: BenchSupply
+        bench_shut.P -- VSHUT
+        bench_shut.N -- GND
         bench_a: BenchSupply
         bench_a.P -- IN_A
         bench_a.N -- GND
@@ -77,4 +89,10 @@ scenario input-shorted for 40ms {
     at 30ms set bench_a.volts 0V
     expect volts OUT_A 1.7V..5.6V from 25ms to 30ms
     expect volts OUT_A -10mV..0.9V from 30.1ms
+}
+
+// What a device in a drawer takes from its cells.
+scenario shut for 30ms {
+    set bench_shut.volts 4.3V
+    expect current shut 50nA..1uA from 20ms        // typically 0.1 uA, 1 uA at most
 }

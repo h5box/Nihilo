@@ -46,6 +46,12 @@ typedef struct spi {
     bool busy, calls, mosi, last_bit; /* the level of MOSI, and what it will be after the frame */
     bool on_wire;                     /* the runtime carries the frame, and will say that it is over */
     bool data_read, status_read;      /* the first step of clearing OVR, MODF */
+    bool selected, holds;             /* as a target: it answers; its last bit stays until SCK is back at rest */
+    bool astray;                      /* it was selected while the clock was not at rest */
+    bool sck, sck_there, miso;        /* levels, and whether a pad has SCK */
+    uint32_t sent, in, count;         /* the frame that goes out, the one that comes and how many of its bits */
+    uint64_t chosen;                  /* the cycle in which NSS came */
+    nh_time rose;                     /* the first edge of the last bit */
 } spi;
 
 enum { CAN_DEEP = 3, CAN_RAM_WORDS = 212 };

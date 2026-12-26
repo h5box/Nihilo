@@ -2,7 +2,7 @@
 
 mod fake;
 
-use nihilo_ir::{Design, Fidelity, Fight, Loose, NetStress, PartStress, PinRef, PinStress, Read, SimReport, SupplyUse, Together};
+use nihilo_ir::{Beside, Design, Fidelity, Fight, Loose, NetStress, PartStress, PinRef, PinStress, Read, SimReport, SupplyUse, Together};
 use nihilo_native::build::{Pieces, assemble};
 use nihilo_native::{Image, RunOptions, Session, SessionOptions, run_scenario};
 
@@ -96,6 +96,7 @@ fn every_number_in_its_place() {
             together: Some(Together { times: at(6) as u64, with: i, seconds: at(8), amps: at(9), watts: at(10) / 0.5 }),
             loose: Some(Loose { seconds: at(11), from: (at(12) - 0.25e12) / 1e12, volts: at(13), across: at(14), on: true }),
             gate_volts: Some(at(16)),
+            beside: Some(Beside { avg_amps: at(17) / 0.5, peak_amps: at(18), peak_volts: at(19), second_amps: 0.0 }),
             ..PartStress::default()
         };
         assert_eq!(*part, expected);
@@ -129,6 +130,8 @@ fn every_number_in_its_place() {
         let expected = NetStress {
             min_volts: at(1),
             max_volts: at(2),
+            held_min_volts: at(23),
+            held_max_volts: at(24),
             avg_volts: at(3) / 0.5,
             final_volts: at(4),
             // In seconds since the scenario began.

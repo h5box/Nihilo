@@ -26,6 +26,7 @@ typedef struct transceiver {
     nh_time compare;
     nh_time cool; /* the driver is off until then, for it was too hot */
     bool driver, receiver, high;
+    bool doubted; /* the last look saw another level, the next one decides */
     bool noted, told;
 } transceiver;
 
@@ -76,6 +77,10 @@ static void set_receiver(nh_part *p, transceiver *s, bool on) {
 static void compare(nh_part *p, transceiver *s) {
     double volts = nh_volts(p, PIN_A) - nh_volts(p, PIN_B);
     bool was = s->high;
+    s->doubted = false;
+    /* What a look finds in the middle of a character is one of its bits. */
+    if (nh_shows(p, PORT_LINE))
+        return;
     if (volts >= nh_param(p, PARAM_RISES))
         s->high = true;
     else if (volts <= nh_param(p, PARAM_FALLS))
@@ -89,6 +94,15 @@ static void compare(nh_part *p, transceiver *s) {
     }
     if (s->receiver && s->high != was)
         nh_drive(p, PIN_RO, s->high ? NH_HIGH : NH_LOW);
+}
+
+/* Whether another level is there than before, for the first time. It may be the first bit of a character, which shows
+ * at RO a little later. */
+static bool doubts(nh_part *p, transceiver *s) {
+    double volts = nh_volts(p, PIN_A) - nh_volts(p, PIN_B);
+    bool other = s->high ? volts <= nh_param(p, PARAM_FALLS) : volts >= nh_param(p, PARAM_RISES);
+    s->doubted = other && !s->doubted;
+    return s->doubted;
 }
 
 static void feel(nh_part *p, transceiver *s) {
@@ -156,8 +170,12 @@ static void wake(nh_part *p, void *state) {
     if (s->compare <= now) {
         if (s->driver && s->cool == NH_NEVER)
             feel(p, s);
-        compare(p, s);
-        s->compare = now + (s->driver ? FEEL : LOOK);
+        if (doubts(p, s)) {
+            s->compare = now + ticks(nh_param(p, PARAM_RECEIVE)) + SETTLE;
+        } else {
+            compare(p, s);
+            s->compare = now + (s->driver ? FEEL : LOOK);
+        }
     }
     if (s->follow <= now) {
         s->follow = NH_NEVER;

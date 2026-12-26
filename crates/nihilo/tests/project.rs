@@ -1079,6 +1079,37 @@ fn a_contact_with_too_much_is_told_by_the_simulation() {
     assert!(!codes(&said("1A")).contains(&"P012"));
 }
 
+/// WCH allows 10 mA out of V3 of a CH343P; its regulator gives more, so nothing breaks down that would show it.
+#[test]
+fn a_supply_of_a_chip_that_feeds_too_much() {
+    let dir = Dir::new("supply-pin");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let manifest = std::fs::read_to_string(dir.0.join("nihilo.toml")).unwrap();
+    let manifest: String = manifest.lines().filter(|l| !l.starts_with("firmware")).flat_map(|l| [l, "\n"]).collect();
+    std::fs::write(dir.0.join("nihilo.toml"), manifest).unwrap();
+    let device = |ohms: &str| {
+        format!(
+            "use comms/usb-serial\nuse connector/header\nuse passive\nuse world/bench-supply\n\ndevice Thing {{\n    brief \"Feeds others\"\n    \
+             net VIN 5V\n    net V3 3.3V\n    net GND ground\n    plug: Header4\n    plug.P1 -- VIN\n    plug.P2 -- GND\n    uart: Ch343p\n    \
+             uart.VIO -- V3; uart.VDD5 -- VIN; uart.VBUS -- VIN; uart.GND -- GND; uart.V3 -- V3\n    \
+             V3 -- load: Res({ohms}) -- GND\n    harness {{\n        power: BenchSupply\n        power.P -- plug.P1\n        \
+             power.N -- GND\n    }}\n    board {{ size 30mm x 20mm }}\n}}\n\nscenario feeds for 100ms {{\n    expect volts VIN 4.5V..5.5V\n}}\n"
+        )
+    };
+    let said = |ohms: &str| {
+        std::fs::write(dir.0.join("hw/main.nhl"), device(ohms)).unwrap();
+        nihilo(&dir.0, &["sim"])
+    };
+    // 3.3 V over 330 ohm would be the limit.
+    let much = said("150ohm");
+    let found = much["diagnostics"].as_array().unwrap().iter().find(|x| x["code"] == "P012").unwrap_or_else(|| panic!("{much:#}"));
+    assert_eq!((&found["severity"], &found["data"]["max_amps"]), (&"error".into(), &0.01.into()), "{found:#}");
+    let amps = found["data"]["amps"].as_f64().unwrap();
+    assert!((0.019..0.023).contains(&amps), "{amps}");
+    let little = said("470ohm");
+    assert!(!codes(&little).contains(&"P012"), "{little:#}");
+}
+
 /// `nihilo check --json > answer.json` on a full disk.
 #[cfg(target_os = "linux")]
 /// Who thinks in Chinese names things in Chinese, in the hardware and in the firmware.
@@ -1479,6 +1510,22 @@ fn explained(from: &Path, what: &str) -> String {
     text.unwrap_or_else(|| panic!("{what}: {answer:#}")).to_string()
 }
 
+/// Whoever leads a servo has to know what to write again when its supply comes back.
+#[test]
+fn what_a_part_forgets_is_told() {
+    let dir = Dir::new("forgets");
+    let explain = ["explain", "servo/sts3215"];
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(&dir.0).args(explain).output().unwrap();
+    let text = String::from_utf8(out.stdout).unwrap();
+    let lines: Vec<&str> = text.lines().filter_map(|l| l.strip_prefix("  forgets without its supply: ")).collect();
+    assert_eq!(lines.len(), 2, "{text}");
+    for line in lines {
+        for part in ["40 to 55", "5 to 39", "register 55 is 0", "80 to 86", "no document"] {
+            assert!(line.contains(part), "{part}: {line}");
+        }
+    }
+}
+
 /// Each controller has a header of this name: a project means its own, and the others can be asked for.
 #[test]
 fn a_header_of_several_controllers_is_the_one_of_the_project() {
@@ -1820,6 +1867,21 @@ fn a_machine_is_played_as_a_whole() {
     change("    at 200ms press tip/touch for 100ms\n", "    at 200ms press tip/touch for 100ms\n    at 300ms block pivot\n");
     assert_eq!(codes(&nihilo(&dir.0, &["sim", "touched"])), ["S032"]);
     change("    at 300ms block pivot\n", "");
+
+    // Something before its stop: how hard it presses, whether it came to it, and whether it had room.
+    let falls = |more: &str| {
+        change("    pose pivot 10deg\n    at 2.5s block pivot\n", &format!("    pose pivot 10deg\n{more}"));
+        let v = nihilo(&dir.0, &["sim", "falls"]);
+        change(&format!("    pose pivot 10deg\n{more}"), "    pose pivot 10deg\n    at 2.5s block pivot\n");
+        (v["ok"].as_bool().unwrap(), codes(&v).join(" "))
+    };
+    let thing = |when: &str, thick: &str, most: &str| {
+        format!("    {when}pinch pivot {thick} before 60deg at 0mm 0mm 180mm stiffness 10N/mm\n    expect pinch pivot ..{most}\n")
+    };
+    assert_eq!(falls(&thing("", "4mm", "100N")), (true, String::new()));
+    assert_eq!(falls(&thing("", "4mm", "5N")), (false, "S001".into()));
+    assert_eq!(falls(&thing("at 2.5s ", "4mm", "2000N")), (false, "J042".into()));
+    assert_eq!(falls("    pinch pivot 4mm before -60deg at 0mm 0mm 180mm stiffness 10N/mm\n"), (true, "J042".into()));
 
     // A scenario says itself what it cut.
     change("    at 200ms press tip/touch for 100ms\n", "    at 100ms cut lead.P2\n    at 200ms press tip/touch for 100ms\n");

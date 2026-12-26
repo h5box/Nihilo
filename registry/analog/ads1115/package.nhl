@@ -32,8 +32,8 @@ part Ads1115 {
     }
     rating { theta-ja 182.7C/W; junction ..150C; ambient -40C..125C; esd-hbm 2kV }
     // What one piece differs from another in.
-    stimulus offset 0 -3..3 bench -3..3 "steps of 62.5 uV that every result is off by"
-    stimulus gain 0 -0.0015..0.0015 bench -0.0015..0.0015 "share that every result is off by"
+    stimulus offset 0 -3..3 bench -3..3 "steps of 62.5 uV that every result is off by; above 0 it reads too much"
+    stimulus gain 0 -0.0015..0.0015 bench -0.0015..0.0015 "share that every result is off by; above 0 it reads too far from zero"
     stimulus tempo 0 -0.1..0.1 bench -0.1..0.1 "how much faster its clock is"
     behavior "ads1115.c" { symbol ads1115; supply VDD on 1.8V off 1.5V }
     driver "ads1115_drv.c" "ads1115_drv.h"

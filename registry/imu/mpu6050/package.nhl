@@ -45,8 +45,8 @@ part Mpu6050 {
     stimulus gyro_z 0 -3000..3000 bench 0..0 "rotation about z in degrees a second, counter-clockwise from above"
     stimulus temperature 25C -40C..85C "of the chip"
     // What one piece differs from another in.
-    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 50 mg of the datasheet"
-    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 20 degrees/s of the datasheet"
+    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the 50 mg of the datasheet too much"
+    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the 20 degrees/s of the datasheet too much"
     stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
     // Its headers are those of the other sensors of motion.
     behavior "imu/six-axis/mpu6050.c" { symbol mpu6050_model; supply VDD on 2.1V off 2V }

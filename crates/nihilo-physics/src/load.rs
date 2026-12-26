@@ -67,9 +67,10 @@ impl Growing {
     }
 }
 
-/// What of [`watts`], or of [`lasting_watts`], grows with the temperature: all heat of a coil, and
-/// of a transistor what its current can make in the resistance of its channel. Only the mean and
-/// the largest magnitude of the current are known; their product is no less than its mean square.
+/// What of [`watts`], or of [`lasting_watts`], grows with the temperature: all heat of a coil, of a
+/// relay what the current makes in its coil but nothing of its contacts, and of a transistor what its
+/// current can make in the resistance of its channel. Only the mean and the largest magnitude of the
+/// current are known; their product is no less than its mean square.
 /// A transistor that is not driven to the end has its heat set by what surrounds it: that stays.
 /// Of a chip that switches a load through its own transistors only the current of its supply is known,
 /// which may be that of the load for a part of the time: the largest counts, and no more than all its heat.
@@ -84,7 +85,11 @@ pub fn growing(d: &Design, runs: &[SimReport], lasting: bool) -> Vec<Growing> {
         let elements = &d.parts[p].elements;
         let channels = elements.iter().filter(|e| matches!(e.kind, ElementKind::Nmos | ElementKind::Pmos)).count();
         let growing = match elements.first() {
-            Some(e) if e.kind == ElementKind::Inductor => Growing { wire: watts, ..Growing::default() },
+            Some(e) if e.kind == ElementKind::Inductor => {
+                let contacts = elements.iter().any(|e| e.kind == ElementKind::Switch);
+                let coil = e.params.get("dcr").map_or(0.0, |ohms| (amps * s.peak_amps).abs() * ohms);
+                Growing { wire: if contacts { coil.min(watts) } else { watts }, ..Growing::default() }
+            }
             Some(e) if channels == 1 => {
                 let ohms = switched_ohms(d, p, e, n, s.peak_amps).unwrap_or(0.0);
                 Growing { channel: (amps * s.peak_amps * ohms).min(watts), ..Growing::default() }

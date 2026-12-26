@@ -18,7 +18,9 @@ part Ap2112k33 {
     // 73 mA into a short, so a load that draws constant current from the start
     // can keep the output down.
     model {
-        ldo reg VIN VOUT GND EN volts 3.3V dropout_ohms 0.428ohm limit 775mA short 73mA iq 55uA en_volts 1V out_ohms 7mohm line 0.0006 soft_start 20us
+        // What it takes with EN low; with EN high the regulator takes the rest.
+        load self VIN GND amps 0.01uA volts_min 1V
+        ldo reg VIN VOUT GND EN volts 3.3V dropout_ohms 0.428ohm limit 775mA short 73mA iq 54.99uA en_volts 1V out_ohms 7mohm line 0.0006 soft_start 20us
         resistor en_pull EN GND ohms 3M
         // From output to input when the input collapses first.
         diode back VOUT VIN is 1e-12A n 1 rs 0.3ohm

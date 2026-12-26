@@ -32,6 +32,8 @@ fn a_feeder_is_told() {
         "{dear}{usual}"
     );
     assert!(text(&["explain", "passive"]).contains(" need a feeder, 3.07 USD an order"));
+    // Leads only: put in by hand.
+    assert_eq!(of("grk"), 0.0);
 }
 
 /// The table read by nothing but a comma.

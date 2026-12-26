@@ -790,7 +790,10 @@ static void put_labels(nh_net_stats *nets, nh_pin_stats *pins, nh_part_stats *pa
                                    .loose_volts = n + 13,
                                    .loose_across = n + 14,
                                    .loose_on = 1,
-                                   .gate_volts = n + 16};
+                                   .gate_volts = n + 16,
+                                   .beside_coulombs = n + 17,
+                                   .beside_amps = n + 18,
+                                   .beside_volts = n + 19};
     }
     for (int i = 0; i < fake_pin_count; i++) {
         double n = 100 * i;
@@ -827,6 +830,8 @@ static void put_labels(nh_net_stats *nets, nh_pin_stats *pins, nh_part_stats *pa
                                  .fight_from = n + 18,
                                  .fight_high = i ? 1 : 0,
                                  .fight_low = 0,
+                                 .held_min = n + 23,
+                                 .held_max = n + 24,
                                  .fight_volts = n + 21,
                                  .fight_amps = n + 22};
     }
@@ -847,6 +852,8 @@ void nh_circuit_stats(const nh_circuit *c, nh_time t, nh_net_stats *nets, nh_pin
         const meter *m = meters_of(then) + i;
         nets[i] = (nh_net_stats){.min = m->min,
                                  .max = m->max,
+                                 .held_min = m->min,
+                                 .held_max = m->max,
                                  .volt_seconds = m->volt_seconds,
                                  .last = volts_at(c, i, t),
                                  .settled_at = NAN,

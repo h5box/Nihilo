@@ -22,8 +22,10 @@ part Sy6280 {
     stimulus share 1 0.75..1.25 "how this piece keeps the limit that the resistor asks for"
     model {
         supply on RUN GND volts 0V ohms 1kohm
-        ldo pass IN OUT GND RUN volts 6V dropout_ohms 80mohm limit 1uA iq 25uA en_volts 1V out_ohms 1mohm line 0 soft_start 120us
-        load probe IN ISET amps 10uA volts_min 0.5V
+        // What it takes with EN low. With EN high the switch and the probe take the rest of the 25 uA.
+        load self IN GND amps 0.1uA volts_min 1V
+        ldo pass IN OUT GND RUN volts 6V dropout_ohms 80mohm limit 1uA iq 14.9uA en_volts 1V out_ohms 1mohm line 0 soft_start 120us
+        load probe IN ISET amps 0A volts_min 0.5V
         switch discharge OUT GND ron 150ohm roff 1Gohm
     }
     behavior "limited.c" { symbol limited_switch; supply IN on 2.4V off 2.3V }

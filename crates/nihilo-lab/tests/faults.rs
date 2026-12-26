@@ -214,6 +214,18 @@ fn a_gate_that_is_torn_off() {
     come_out("gate-without-pull-down", 2, &rows);
 }
 
+/// A gate that is torn off has whatever voltage it has. At ground nothing comes of it; at the supply the next part is overloaded,
+/// and what comes after that is a matter of this voltage too, as with a transistor that is always on.
+#[test]
+fn what_breaks_after_either_voltage_of_a_gate() {
+    let rows = [("q.G open", Dangerous, None), ("q always-on", Dangerous, None)];
+    let r = come_out("gate-open-both-ways", 1, &rows);
+    // Twice its ohms are enough: 11 V * 200 / 275 = 8 V.
+    for name in ["q.G open", "q always-on"] {
+        assert_eq!(row(&r, name).then, ["rlow double"], "{name}");
+    }
+}
+
 /// A watchdog stands outside of what it watches: the same program with the one of the chip stays below.
 #[test]
 fn a_watchdog_in_the_program() {

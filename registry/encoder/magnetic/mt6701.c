@@ -11,8 +11,7 @@
 #define START (32 * NH_MS)        /* 5: at most */
 #define PULSES_START (50 * NH_MS) /* 7.3 */
 #define LAG 5e-6
-#define LIMIT 1.0         /* 5: typical, in place */
-#define SLOPE (0.5 / 0.3) /* 1.5 degrees at 0.3 mm */
+#define LIMIT 1.0 /* 5: typical, in place */
 #define NOISE (0.01 / 360)
 #define FASTEST (55000.0 / 60)
 #define WEAKEST 20.0 /* 6: 200 to 1000 gauss, here in mT */
@@ -47,7 +46,7 @@ typedef struct mt6701 {
 } mt6701;
 
 static double seen(nh_part *p, const mt6701 *m) {
-    double turns = magnet_seen(p, &m->magnet, LAG, LIMIT, SLOPE);
+    double turns = magnet_seen(p, &m->magnet, LAG, LIMIT);
     double zero = ((m->own[ZERO] & 15) << 8 | m->own[ZERO + 1]) / 4096.0;
     return (m->own[TURNING] & 2 ? -turns : turns) - zero;
 }

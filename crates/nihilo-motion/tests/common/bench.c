@@ -130,6 +130,8 @@ int main(void) {
             double all[] = {s->angle,   s->speed,  s->rotor_angle, s->rotor_speed,
                             s->stopped, s->rubbed, s->passed,      s->given};
             say(all, 8);
+        } else if (!strcmp(what, "pinched")) {
+            say(&b->link[(int)number()].pinched, 1);
         } else if (!strcmp(what, "shaft")) {
             int k = (int)number();
             nh_bodies_shaft(&machine, b, k, &x[0], &x[1]);

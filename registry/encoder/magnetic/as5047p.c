@@ -9,7 +9,6 @@
 #define LAG 100e-6             /* [8] without compensation */
 #define LAG_LEFT 1.7e-6        /* and with it */
 #define LIMIT 0.8              /* [8] degrees, magnet in place */
-#define SLOPE 0.8              /* 0.4 degree more at 0.5 mm */
 #define NOISE (0.068 / 360)    /* [8] */
 #define FASTEST (28000.0 / 60) /* [8] turns in a second */
 #define WEAKEST 35.0           /* [7] mT */
@@ -62,7 +61,7 @@ static uint16_t setting(const as5047p *a, int reg) {
 
 /* Up to 4095 of the 14 bits are counted clockwise unless DIR says otherwise. */
 static double seen(nh_part *p, as5047p *a, bool compensated) {
-    double turns = magnet_seen(p, &a->magnet, compensated ? LAG_LEFT : LAG, LIMIT, SLOPE);
+    double turns = magnet_seen(p, &a->magnet, compensated ? LAG_LEFT : LAG, LIMIT);
     double zero = (setting(a, ZPOSM) << 6 | (setting(a, ZPOSL) & 0x3f)) / 16384.0;
     return (setting(a, SETTINGS1) & DIR ? turns : -turns) - zero;
 }

@@ -1,4 +1,4 @@
-// S002
+// S002 S003
 use passive
 use power/lm74700
 use bench/fet
