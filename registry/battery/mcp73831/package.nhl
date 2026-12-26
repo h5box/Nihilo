@@ -23,8 +23,8 @@ part Mcp73831 {
     need decoupling VDD 4.7uF within 10mm
     need decoupling VBAT 4.7uF within 10mm
     model {
-        supply run enable VSS volts 0V ohms 1kohm
         ldo pass VDD VBAT VSS enable volts 4.2V dropout_ohms 350mohm limit 0.01A iq 0A en_volts 1V out_ohms 52mohm line 0.0009
+        supply run enable VSS volts 0V ohms 1kohm
         supply prog PROG VSS volts 0V ohms 1kohm
         load detect VDD VBAT amps 6uA volts_min 0.1V
     }
