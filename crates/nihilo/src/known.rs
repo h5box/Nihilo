@@ -181,6 +181,9 @@ pub fn physics(d: &Design, layout: Option<&Layout>, runs: &[SimReport]) -> Physi
         ten_minutes: layout
             .and_then(|l| Some(nihilo_physics::heat_after(d, l, &before, then.as_ref()?, d.limits.ambient_c.max, TEN_MINUTES))),
         lasting,
+        seldom: layout
+            .map(|l| nihilo_physics::seldom(d, runs).iter().map(|once| while_it_lasts(d, l, runs, &before, once)).collect())
+            .unwrap_or_default(),
         rails: layout.map(|l| nihilo_physics::warmed(d, l, runs, nihilo_physics::rails(d, l, runs))).unwrap_or_default(),
         stated: nihilo_physics::stated(d, runs),
         from_nowhere: nihilo_physics::from_nowhere(d, runs),
@@ -191,6 +194,14 @@ pub fn physics(d: &Design, layout: Option<&Layout>, runs: &[SimReport]) -> Physi
         edges: nihilo_physics::edges(d, runs),
         emissions: layout.map(|l| nihilo_physics::emissions(d, l, runs)).unwrap_or_default(),
     }
+}
+
+/// What happens once in a while, to a board at rest under what is usual.
+fn while_it_lasts(d: &Design, l: &Layout, runs: &[SimReport], before: &nihilo_physics::Heats, once: &nihilo_physics::Once) -> Seldom {
+    let copper = nihilo_physics::copper_heat_once(d, l, runs, once.scenario);
+    let then = nihilo_physics::Heats { watts: &once.watts, growing: &once.growing, copper: &copper };
+    let thermal = nihilo_physics::heat_after(d, l, before, &then, d.limits.ambient_c.max, once.seconds);
+    Seldom { scenario: once.scenario.into(), seconds: once.seconds, every: once.every, thermal }
 }
 
 /// Currents that runs have shown, by the rules of the physics.

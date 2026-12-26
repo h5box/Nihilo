@@ -243,7 +243,8 @@ a sounder beside a motor. The chip has no free timer for these pins; free one, o
 
 It has more than 64 nodes, addresses one that it does not have, looks at a moment after its
 end or at an empty window, expects an empty text, counts edges on a net that no input listens
-to, or waits for darkness `by` some moment: before anything happens everything is dark.
+to, waits for darkness `by` some moment (before anything happens everything is dark), or says `once in` a time that is shorter than itself or than
+a second.
 
 ### E071 - This current is only one of several
 
@@ -2233,7 +2234,14 @@ A part or the board gets hotter than its limit in the warmest room that `ambient
 average. As a warning: it would with a rise that is a quarter larger, and the estimate can be
 that wrong; or it would if the worst second of a scenario lasted, and then it says after how many
 seconds that is too hot. If it can last, like an alarm
-that sounds until somebody comes, write a scenario in which it does.
+that sounds until somebody comes, write a scenario in which it does. If a scenario happens once in a while only, such as a fall or a crash, say
+how often at most, and why: `once in 10min "somebody has to lift it first"`. Its heat is spread over that time then, and what gets too hot while
+it lasts is an error all the same.
+
+A part that states no `junction` has the limit `ambient`. Of a resistor, a capacitor, a coil and a connector that is the temperature of the part
+itself, with its own heat. Of every other part it is that of the air around it: the message tells how hot it gets there by the heat of all the
+others, and P015 what its own does.
+
 Parts that heat themselves want more copper around their pads, less power, or a larger
 package. Parts that heat nothing are warmed by their neighbours or by the air in the
 enclosure.
@@ -2386,6 +2394,13 @@ of the usual width carries. Copper is judged between the place where a current c
 take it. Here the first is unknown, so the net gets no wider copper for what the scenarios have shown,
 and nobody has looked at its heat and lost volts. Write how it is on the finished device: `supply.P --
 power.PLUS` instead of `supply.P -- VIN`. Then the fuse and the switch in between carry the current, too.
+
+### P015 - Nobody has judged whether this part bears its own heat
+
+Its package names the air that the part bears, `ambient`, and no limit for its inside. By the heat of others it stays within that, but its own makes
+it hotter inside than that air may be. The coil of a relay may be: that of a GRK gets 140 C in air of 85 C, and its maker has counted
+it. A chip in a small case may not. Look into its datasheet for the largest temperature of the chip or the winding, or for the class of its
+insulation (B is 130 C, F is 155 C), and write `rating { junction ..150C }` into the package: P001 judges by that from then on.
 
 ## Reading boards back
 

@@ -7,6 +7,7 @@ pub use later::{endurance, heat_after};
 
 use crate::air::{self, Cuboid, EMISSIVITY};
 use crate::copper::{CopperHeat, PLATING_MM, warmer};
+use crate::judge::against;
 use crate::load::Growing;
 use crate::network::Network;
 use crate::pulse::MELTS_C;
@@ -108,7 +109,9 @@ fn solved(d: &Design, l: &Layout, heats: &Heats, ambient_c: f64, cell_mm: f64) -
     let mut model = Model::new(d, l, heats.watts, ambient_c + KELVIN, cell_mm / 2.0);
     model.load(heats);
     let imbalance = model.settle();
-    model.report(ambient_c, cell_mm, imbalance)
+    let mut out = model.report(ambient_c, cell_mm, imbalance);
+    model.without_own(&mut out, |m| _ = m.settle());
+    out
 }
 
 /// Kelvin per watt between the inside of a part and the board under its pads.
@@ -232,6 +235,8 @@ struct Model<'a> {
     exchanges: Vec<Exchange>,
     /// Watts of currents per node, with copper as warm as the warmest room.
     currents: Vec<(usize, f64)>,
+    /// Makes no heat, to see how warm the others make it.
+    silent: Option<PartId>,
     /// Kelvin above the room per node.
     rise: Vec<f64>,
 }
@@ -278,6 +283,7 @@ impl<'a> Model<'a> {
             links: Vec::new(),
             exchanges: Vec::new(),
             currents: Vec::new(),
+            silent: None,
             rise: Vec::new(),
         };
         m.nodes = m.copper_node(0, m.copper[0].pieces.len());
@@ -333,7 +339,7 @@ impl<'a> Model<'a> {
 
     /// Of a part at its present temperature.
     fn watts(&self, p: &PartNode) -> f64 {
-        p.watts + p.growing.more(self.celsius(p.node))
+        if self.silent == Some(p.part) { 0.0 } else { p.watts + p.growing.more(self.celsius(p.node)) }
     }
 
     /// Watts per node of everything at the present temperatures.
@@ -705,6 +711,21 @@ impl<'a> Model<'a> {
         (lost - total).abs() / produced
     }
 
+    /// Looks again, without its own heat, at each part that comes near a limit which is one of the air around it.
+    fn without_own(&mut self, t: &mut ThermalReport, again: impl Fn(&mut Self)) {
+        let room = t.ambient_c;
+        for p in &mut t.parts {
+            let def = self.d.def(p.part);
+            let of_the_air = def.ratings.junction_c.is_none() && !def.class.range_is_of_the_body();
+            if of_the_air && p.watts > 0.0 && p.limit_c.is_some_and(|limit| against(p.junction_c, room, limit).1) {
+                self.silent = Some(p.part);
+                again(self);
+                p.without_own_c = self.parts.iter().find(|x| x.part == p.part).map(|x| room + self.rise[x.node]);
+            }
+        }
+        self.silent = None;
+    }
+
     fn report(&self, ambient_c: f64, cell_mm: f64, imbalance: f64) -> ThermalReport {
         let inside_c = ambient_c + self.inside.map_or(0.0, |i| self.rise[i.air]);
         let (columns, rows) = (self.lattice.columns.div_ceil(2), self.lattice.rows.div_ceil(2));
@@ -727,6 +748,7 @@ impl<'a> Model<'a> {
                 board_c: if p.lands.is_empty() { inside_c } else { ambient_c + board },
                 junction_c: ambient_c + self.rise[p.node],
                 limit_c: ratings.junction_c.or(ratings.ambient_c).map(|r| r.max),
+                without_own_c: None,
             }
         };
         let parts = self.parts.iter().map(part).collect();

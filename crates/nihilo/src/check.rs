@@ -1,6 +1,6 @@
 //! `nihilo check`
 
-use crate::{Context, Done, Outcome, assumed, frame, hits, pieces, solids};
+use crate::{Context, Done, Outcome, answers, assumed, frame, hits, pieces, solids};
 use nihilo_ir::*;
 use nihilo_lab::kept::{self, Kept};
 use nihilo_lang::{Compiled, CompiledMachine, Found, MachineProject, Project, compile, compile_machine};
@@ -71,6 +71,7 @@ impl Check {
         for n in &d.notes {
             let _ = writeln!(text, "  {} {}", n.code, n.message);
         }
+        text.push_str(&answers::lines(d));
         if self.netlist {
             text.push_str(&netlist(d));
         }
@@ -84,6 +85,7 @@ impl Check {
             "quantity": d.limits.quantity,
             "added": d.notes,
             "assumed": assumed::numbers(d),
+            "answers_for": answers::numbers(d),
             "solids": solids::numbers(&solids),
             "gears": gear_numbers,
             "assemblies": solids::assembled_numbers(&together),
