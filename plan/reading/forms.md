@@ -173,8 +173,8 @@ inches, take the millimetres. If the document has no drawing and names none, all
 | `span_along` | mm | the same the other way, only for cases with pads on four sides |
 | `lead_length` | mm | the length of a lead that lies on the board (foot, terminal) |
 | `lead_width` | mm | |
-| `body_across` | mm | the body without leads |
-| `body_along` | mm | |
+| `body_across` | mm | the body without leads, in the direction of `span`: from lead to lead. A diode with a lead at either end has its longer side here, and so has a chip with two pads |
+| `body_along` | mm | the body the other way, the direction in which `pitch` is counted |
 | `height` | mm | from the board to the top |
 | `leads_down` | mm | wired parts: how far the leads reach down from the surface they stand on |
 | `below_across` | mm | the metal pad below the case |
@@ -629,6 +629,9 @@ Pins: `K` (band, pad 1) and `A`, `passive`. Limits and items are those of each n
 
 Surge clamps and ESD protection, also arrays. Pins `passive`: one line `K` (band, pad 1) and `A`, both ways `P` and `N`; arrays with the
 names of the document, its ground `GND` is `ground`.
+
+A series has a line of voltages for each number. Here `differs` names all four that a design needs, for every number but the first:
+`standoff=24V breakdown=26.7V..29.5V clamp=38.9V peak-amps=10.3A`, and `direction=both` before them where the number clamps both ways.
 
 | limit | which number |
 |---|---|

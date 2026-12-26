@@ -8,7 +8,7 @@ TPS7A0533PDBVR,dropout,-,-,235mV,iout=200mA,8
 all,current_limit,210mA,450mA,700mA,-,7
 all,short_current,-,65mA,150mA,-,7
 all,quiescent_current,0.6uA,1uA,3uA,iout=1uA,7
-all,loaded_current,-,?,-,iout=200mA,1
+all,loaded_current,-,-,-,-,-
 all,shutdown_current,-,100nA,300nA,-,7
 all,line_regulation,-,5mV,18mV,vin=vout+0.5V..5.5V,7
 all,load_regulation,-,20mV,55mV,iout=100uA..200mA,7
@@ -17,7 +17,7 @@ all,input_capacitor,-,1uF,-,-,6
 all,output_capacitor,0.47uF,1uF,22uF,-,6
 all,output_esr,-,-,-,-,-
 all,discharge_ohms,-,120ohm,-,-,8
-all,reverse,-,?,-,-,19
+all,reverse,-,diode,-,-,19
 all,enable_high,0.9V,-,-,-,8
 all,enable_low,-,-,0.4V,-,8
 all,enable_rise,-,-,-,-,-
