@@ -190,6 +190,9 @@ fn part(s: &mut String, p: &PartInfo) {
         let end = |v: f64| if v.is_finite() { ((v * 1e9).round() / 1e3).to_string() } else { String::new() };
         let _ = writeln!(s, "  holds wires of {}..{} mm2", end(w.min), end(w.max));
     }
+    if let Some(each) = r.twin_m2 {
+        let _ = writeln!(s, "  holds two wires in one contact, each of {} mm2 at most", (each * 1e9).round() / 1e3);
+    }
     if !p.source.mpn.is_empty() {
         let _ = writeln!(s, "  {}{}", product(&p.source), on_the_line(d, &p.source));
         if let Some(aged) = crate::parts::aged(&p.source) {

@@ -90,8 +90,16 @@ these changes.
   3.3 V into a board without a supply, when a module has none either. It lives from V3V3 now.
 - `mistake` closed with 24 V, though it stands for a pin of the module. It is one now, with the 3.3 V that the module has.
 
-**There is no package for the factory yet.** `nihilo fab` breaks each part of the board once before it writes one, 644 circuits, and that has not
-come to its end; the table above is about the board of 24 December.
+`nihilo faults`, on the board of the morning of 26 December 2026, broke each part once: 644 circuits, 980 runs, 16 min 32 s. 65 faults
+are noticed, 222 do no harm, of 352 no scenario tells what they do, 4 could not be judged, and one is dangerous:
+
+- **A bridge between the two contacts of `halt`** does what a button does that is stuck: pressed, it opens nothing, and STOP stays at 3.0 V
+  where 0.8 V after 1 ms are promised. Nothing on the board can tell the bridge from a closed button. Look at these two contacts before
+  you switch on, and press the button once before each day's work: step 5 above, with the button open.
+- Not judged: `gate.RTN` open, `OSC1` of each of the two CAN controllers at ground, and `osc.GND` at `osc.OUT`.
+
+**There is no package for the factory yet.** `nihilo fab` has not come to its end with this board; the table above is about the board of
+24 December.
 
 The warnings that stand are printed at each run; the ones that matter are below.
 

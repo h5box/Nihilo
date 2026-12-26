@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"LMR33640 SIMPLE SWITCHER® 3.8-V to 36-V, 4-A Synchronous Step-down Converter",-,-,-,-,1
+all,document,SNVSB99C,-,-,-,-,1
+all,revision,C,-,-,-,-,1
+all,date,OCTOBER 2019 - REVISED NOVEMBER 2020,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/lmr33640.pdf,-,-,-,-,-
+all,sha256,d167da6e9f16f5fa3f32b0eded19c2aaa7617461128d162c9ab9cb8d3a78ee44,-,-,-,-,-
+all,pages,44,-,-,-,-,-
+all,number,LMR33640ADDAR,SO-PowerPAD-8,-40C..125C,reel 2500,-,36
+all,number,LMR33640DDDAR,SO-PowerPAD-8,-40C..125C,reel 2500,frequency=1000kHz,36

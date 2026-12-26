@@ -1,9 +1,9 @@
 package "1.0.0"
-brief "Computer that opens the serial port of a USB device"
+brief "Computer that opens the serial port of a USB device, or reads its drive"
 
 part Computer {
     class harness
-    brief "USB 2.0 host at full speed; finds a serial port (CDC-ACM) by itself, as Linux does, and opens it"
+    brief "USB 2.0 host at full speed; finds a serial port (CDC-ACM) by itself, as Linux does, and opens it; of a drive it reads all files"
     // Only the data lines: 5 V come from `world/usb-host`, whose cable has the same socket.
     // Its program has opened the port raw. A bare `cat /dev/ttyACM0` has not: then Linux echoes, and the device
     // hears its own lines. `send` with the same words shows what the firmware makes of that.

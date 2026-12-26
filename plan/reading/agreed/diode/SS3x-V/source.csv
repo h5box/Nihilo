@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Vishay General Semiconductor,-,-,-,-,1
+all,title,"Surface-Mount Schottky Barrier Rectifier SS32, SS33, SS34, SS35, SS36",-,-,-,-,1
+all,document,88751,-,-,-,-,1
+all,revision,-,-,-,-,-,1
+all,date,23-Apr-2020,-,-,-,-,1
+all,address,https://www.vishay.com/docs/88751/ss32.pdf,-,-,-,-,-
+all,sha256,6042805475958630851bf8f949f4c0c3d9aa672c8c0a321645b7626177660288,-,-,-,-,-
+all,pages,4,-,-,-,-,-
+all,number,SS32,SMC,-,-,-,1
+all,number,SS36,SMC,-,-,-,1

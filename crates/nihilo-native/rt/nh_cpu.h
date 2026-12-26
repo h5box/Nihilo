@@ -234,6 +234,8 @@ typedef struct nh_firmware {
     const uint16_t *expected;     /* the pages as the translated code needs them, NH_NO_PAGE where it needs none */
     const nh_range *data;         /* parts of the image that the program may replace, whole NH_PAGE_BYTES */
     uint32_t datas;               /* so many */
+    const uint8_t *loaded;        /* a program that is copied to the RAM instead: its bytes; else NULL */
+    uint32_t loaded_base, loaded_size;
 } nh_firmware;
 #define NH_PAGE_BYTES 1024
 extern const nh_firmware nh_image;

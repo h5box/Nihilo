@@ -1,0 +1,12 @@
+part,pad,x,y,width,height,drill,page
+all,1,0,0,0.6,1.55,-,2
+all,2,1,0,0.6,1.55,-,2
+all,M1,-1.3,-3.875,1.2,1.8,-,2
+SM02B-SRSS-TB(LF)(SN),M2,2.3,-3.875,1.2,1.8,-,2
+SM03B-SRSS-TB(LF)(SN),3,2,0,0.6,1.55,-,2
+SM06B-SRSS-TB(LF)(SN),3,2,0,0.6,1.55,-,2
+SM03B-SRSS-TB(LF)(SN),M2,3.3,-3.875,1.2,1.8,-,2
+SM06B-SRSS-TB(LF)(SN),4,3,0,0.6,1.55,-,2
+SM06B-SRSS-TB(LF)(SN),5,4,0,0.6,1.55,-,2
+SM06B-SRSS-TB(LF)(SN),6,5,0,0.6,1.55,-,2
+SM06B-SRSS-TB(LF)(SN),M2,6.3,-3.875,1.2,1.8,-,2

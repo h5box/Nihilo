@@ -1,0 +1,11 @@
+part,pad,name,kind
+all,1,D1+,passive
+all,2,D1-,passive
+all,3,GND,ground
+all,4,D2+,passive
+all,5,D2-,passive
+all,6,NC,no-connect
+all,7,NC,no-connect
+all,8,GND,ground
+all,9,NC,no-connect
+all,10,NC,no-connect

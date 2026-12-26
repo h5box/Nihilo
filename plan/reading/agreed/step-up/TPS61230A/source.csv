@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,-
+all,title,TPS61230A 5-V / 6-A High Efficiency Step-Up Converter in 2.0-mm x 2.0-mm VQFN Package,-,-,-,-,1
+all,document,SLVSCZ5B,-,-,-,-,1
+all,revision,B,-,-,-,-,1
+all,date,OCTOBER 2018,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps61230a.pdf,-,-,-,-,-
+all,sha256,2a0ae979b6845cd437be9eceb1d26cf8afbd5dc6f66c99db7c9fa23bcde167b8,-,-,-,-,-
+all,pages,25,-,-,-,-,-
+all,number,TPS61230ARNSR,VQFN-HR-7,-40C..125C,reel 3000,-,21
+all,number,TPS61230ARNST,VQFN-HR-7,-40C..125C,reel 250,-,21

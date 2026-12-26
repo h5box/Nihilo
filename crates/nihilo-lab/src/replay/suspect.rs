@@ -140,8 +140,7 @@ pub fn all(d: &Design, surface: &Surface, played: &[(Option<PartId>, String)], a
         if fixed || is_played(k.part, &k.stimulus) || is_feed(k.part, &k.stimulus) || is_finger(k.part, &k.stimulus) {
             continue;
         }
-        let at = |share: &f64| k.range.min + (k.range.max - k.range.min) * share;
-        let tries = KNOB.iter().map(at).filter(|v| *v != k.default).collect();
+        let tries = KNOB.iter().map(|share| k.range.at(*share)).filter(|v| *v != k.default).collect();
         let part = (!d.def(k.part).is_virtual()).then_some(k.part);
         let turn = Turn::Knob { part: k.part, stimulus: k.stimulus.clone() };
         out.push(Suspect { name: format!("`{}`", k.name), part, nominal: k.default, unit: k.unit, tries, stray: None, turn });

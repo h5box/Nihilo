@@ -138,7 +138,7 @@ fn a_package_has_the_links() {
     let v = dir.run(MACHINE, "fab");
     assert_eq!(v["ok"], true, "{v:#}");
     let at = dir.0.join("build/fab");
-    for name in ["Post.step", "Lever.stl", "machine.step", "machine.md"] {
+    for name in ["Post.step", "Lever.stl", "machine.step", "machine.md", "print.md"] {
         assert!(at.join("mechanics").join(name).is_file(), "{name}: {v:#}");
     }
     let order = std::fs::read_to_string(at.join("order.md")).unwrap();

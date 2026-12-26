@@ -455,6 +455,27 @@ low-pass of 1 µs: no rating is about the picosecond in which a contact discharg
 few picofarads. A peak may be told up to 0.2 % too low: what cannot exceed the last one by
 more than that is not looked at.
 
+## The small form
+
+`small.c` stands in the place of `circuit.c` when many finished boards are played together. It has the same tables, the same solvers and the
+same constants of every element (`nh_cards.h`), so nobody has to describe a board a second time. It differs in what it takes the time for, and
+each of these has a reason why nobody at a plug, no input of the firmware, no eye and no ear notices:
+
+| what | why it may |
+|---|---|
+| A cluster without coil, battery and amplifier and with less than 1 nF is where it comes to rest, 1 ns after a change | With a pull-up of 10 kohm that is 10 us of a rise that ends at the same voltage; the firmware reads the level later. A bus whose rise is too slow for its speed was refused when the board was judged |
+| It keeps its last four solutions by the state of its pins | Nothing else in it has changed, or they are forgotten |
+| All others go on in steps whose first after a jump is 1 us | What is over by then no sampled input sees. The charge that flows meanwhile is counted |
+| A supply hears from its loads when they have taken what moves it by 2 mV or 0.1 %, not more often than every 10 us, and gets their mean until then | The charge is the same. What a load does within 10 us stays in the capacitors of the supply |
+| They hear from it when it has moved by as much, not more often than every 1 us | It is less than any threshold of an input is known to |
+| A filter hears of a supply as the mean of the time that has passed, what hangs on the supply by resistors alone follows it at once | A comparator that saw one of its dividers before a dip of the supply and the other after it would switch |
+| A cluster with a filter gets the mean of a supply since the last time, and after 1 ms also what is less | A filter before a converter adds up small errors for as long as its time constant |
+| Whoever reads a voltage gets it solved for this moment, with the supplies behind it, where the line through a step may be 0.1 mV off | A converter tells 1 mV apart, and a step that is good for a level is not good for it |
+| No crests, no heat of a moment, no doubts about levels, no slopes | Only the judge of single parts asks for them, and the board has been judged. They are 0 in the report of a small run |
+
+None of that is believed: `small::apart` compares each scenario with the full run. There are no bridges, no motors and no injections; `S042`
+names the part, and an injection ends the run.
+
 ## Known limits
 
 All of these were seen in circuits put together at random, whose values no device has.

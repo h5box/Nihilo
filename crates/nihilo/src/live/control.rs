@@ -110,7 +110,7 @@ impl<'a> Control<'a> {
     }
 
     pub fn act(&mut self, s: &mut Session) -> Result<(), Diag> {
-        while self.next() <= s.now() {
+        while s.has_come(self.next()) {
             let step = self.later.remove(0);
             s.act(None, &step.action)?;
         }

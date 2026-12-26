@@ -272,6 +272,31 @@ fn a_hand_at_the_running_machine() {
     assert!(child.wait_with_output().unwrap().status.success());
 }
 
+/// When a cable is whole again is a sum of seconds. At about one moment in eight this one lies above every time that the clock of
+/// the simulation can show, by the last bit of the number, and there the device stood still for good while the terminal went on
+/// answering.
+#[test]
+fn time_goes_on_after_every_cut() {
+    let _alone = alone();
+    let dir = Dir::new("live-control-cuts");
+    copy(MACHINE.as_ref(), &dir.0);
+    let mut child = start(&dir.0, &["--live=600"]);
+    // It repeats there what it is asked, and would wait once nobody reads that.
+    let mut told = child.stderr.take().unwrap();
+    std::thread::spawn(move || std::io::copy(&mut told, &mut std::io::sink()));
+    let mut control = Control::of(&dir.0);
+    for n in 1..=40 {
+        assert_eq!(control.ask("cut lead for 100ms"), ["ok"]);
+        let (cut, begun) = (control.time(), Instant::now());
+        while control.time() < cut + 0.11 {
+            assert!(begun.elapsed() < Duration::from_secs(60), "after {n} cuts the device stands still, {} s", control.time());
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+    control.quit();
+    assert!(child.wait_with_output().unwrap().status.success());
+}
+
 /// Two boards, the cable between them and what falls on the switch of one, with the terminal of the other.
 #[test]
 fn a_machine_runs_live() {

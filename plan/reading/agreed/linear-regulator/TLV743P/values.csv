@@ -10,7 +10,7 @@ TLV74333PDBVR,short_current,-,170mA,-,-,7
 all,quiescent_current,-,34uA,60uA,iout=0mA,6
 all,loaded_current,-,-,-,-,-
 all,shutdown_current,-,0.1uA,1uA,-,6
-all,line_regulation,-,1mV,-,vin=?,6
+all,line_regulation,-,1mV,-,vin=-,6
 all,load_regulation,-,16mV,-,iout=1mA..300mA,6
 TLV74333PDBVR,startup_time,-,800us,-,-,7
 all,input_capacitor,-,1uF,-,-,6

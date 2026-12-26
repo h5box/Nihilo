@@ -1,0 +1,8 @@
+[machine]
+name = "busbars"
+version = "0.1.0"
+
+[machine.devices]
+row = "row"
+reader = "reader"
+end = "end"

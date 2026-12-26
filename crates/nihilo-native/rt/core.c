@@ -1325,6 +1325,23 @@ double nh_volts(nh_part *p, int pin) {
     return nh_circuit_read(nh_circuit_at(d), nh_time_of(d), n);
 }
 
+/* 64 MB of them. */
+#define READINGS_KEPT ((size_t)4 << 20)
+
+void nh_converted(nh_part *p, int pin, uint32_t code) {
+    nh_device *d = device_of(p);
+    nh_reading now = {nh_time_of(d), pin_number(p, "nh_converted", pin), code};
+    if (!d->reads) {
+        return;
+    }
+    nh_tape *t = nh_tape_at(d, NH_READINGS);
+    if (t->length >= READINGS_KEPT * sizeof now) {
+        d->unread++;
+        return;
+    }
+    nh_add(t, &now, sizeof now);
+}
+
 bool nh_hangs(nh_part *p, int pin) {
     nh_device *d = nh_acting(p, "nh_hangs");
     int n = pin_number(p, "nh_hangs", pin);
