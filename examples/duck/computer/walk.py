@@ -5,10 +5,11 @@ program that the computer of the duck runs, plan/duck/walk/program.py.
     walk.py [PROJECT] [--ahead 0.1] [--turn 0] [--seconds 8] [--truth] [--worst] [--set NAME=VALUE ..] [--at MS:NAME=VALUE ..]
             [--plain PORT] [--way way.csv] [--nihilo PROGRAM]
 
-PROJECT: examples/duck if omitted. It is held until every servo has been told how to move. A second later the network begins, another one
-later it is asked to go. The sensor of the main board feels what the trunk does at its place, and the program knows how the duck stands and
-turns only from what the board tells the computer; with `--truth` it knows the truth. `--worst`: the sensor has the largest errors that its
-maker allows. `--set`: from the beginning, `--at`: MS after that. `--way`: a table for `nihilo motion --play`.
+PROJECT: examples/duck if omitted. It is held until the board has measured its sensor, which takes three seconds of rest, and every servo
+has been told how to move. A second later the network begins, another one later it is asked to go. The sensor of the main board feels what
+the trunk does at its place, and the program knows how the duck stands and turns only from what the board tells the computer; with `--truth`
+it knows the truth. `--worst`: the sensor has the largest errors that its maker allows. `--set`: from the beginning, `--at`: MS after that.
+`--way`: a table for `nihilo motion --play`.
 `--plain PORT`: a machine without the board, its servos on the serial cable PORT; the program knows the truth.
 Needs numpy and gymnasium.
 """
@@ -30,7 +31,8 @@ PRESSES = [(50, "board/button.pressed", 1), (150, "board/button.pressed", 0)]  #
 HEARD = re.compile(rb"up=(-?\d+),(-?\d+),(-?\d+) turn=(-?[\d.]+),(-?[\d.]+),(-?[\d.]+) battery=([\d.]+) state=(\d+) n=\d+\r\n")
 PICTURE = 20  # ms between two lines of the table
 FALLEN = 60  # degrees
-READY = 1000  # ms until the program of the computer begins: the board needs 0.3 s, and its sensor some rest
+READY = 8000  # ms in which the board has to say that it has measured its sensor
+MEASURED, BAD = b"the sensor is measured\r\n", b"THE SENSOR IS BAD\r\n"
 
 
 def matrix(w, x, y, z):
@@ -53,6 +55,7 @@ class Duck:
         self.said, self.told, self.off, self.lowest, self.log = b"", None, 0.0, math.inf, []
         self.rows, self.before, self.turn, self.round = [], np.eye(3), np.eye(3), 0.0
         self.places, self.felt = [], np.eye(3)
+        self.measured = self.bad = False
         self.now = simulation.step(1e-3, set=stimuli)
         self.ms = 1
         self.hold(True)
@@ -85,6 +88,8 @@ class Duck:
     def hears(self, said):
         """The answers of the board to the computer: which way is up and how fast it turns, in the axes of the duck."""
         self.said += said
+        self.measured |= MEASURED in self.said
+        self.bad |= BAD in self.said
         lines = list(HEARD.finditer(self.said))
         if lines:
             self.said = self.said[lines[-1].end():]
@@ -138,7 +143,10 @@ def walk(a):
     duck = Duck(simulation, a.plain or "board/zero", stimuli, later, board, a.truth or not board)
     program = Program(duck, duck.feel, Network(ROOT / "plan/duck/walk/BEST_WALK_ONNX.onnx"))
     sleeps = program.run()
-    duck.go(READY if board else 0)
+    while board and not duck.measured:
+        if duck.bad or duck.ms > READY:
+            sys.exit("the board says that its sensor is broken" if duck.bad else "the board has not measured its sensor within 8 s")
+        duck.go(LOOK)
     while not program.asked:
         duck.go(next(sleeps))
     duck.hold(False)
