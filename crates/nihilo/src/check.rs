@@ -1,6 +1,6 @@
 //! `nihilo check`
 
-use crate::{Context, Done, Outcome, assumed, frame, hits, pieces, solids};
+use crate::{Context, Done, Outcome, answers, assumed, frame, hits, pieces, solids};
 use nihilo_ir::*;
 use nihilo_lab::kept::{self, Kept};
 use nihilo_lang::{Compiled, CompiledMachine, Found, MachineProject, Project, compile, compile_machine};
@@ -42,6 +42,7 @@ impl Check {
         let (together, wrong) = pieces::assembled(&compiled.assemblies, &solids, Some(d), None);
         diags.extend(wrong);
 
+        let mut chosen = None;
         if project.lock != compiled.lock && !diags.has_errors() {
             if self.locked {
                 diags.push(
@@ -49,6 +50,7 @@ impl Check {
                         .help("run `nihilo check` without --locked and commit the file"),
                 );
             } else {
+                chosen = chosen_anew(&project, &compiled.lock, nihilo_lang::LOCK_FILE);
                 project.lock = compiled.lock;
                 save_lock(&project)?;
             }
@@ -64,13 +66,17 @@ impl Check {
             let _ =
                 writeln!(text, "  feeders {all:.2} USD an order, {:.2} a device at {n} pieces: {}", all / f64::from(n.max(1)), c.basis.en);
         }
-        text.push_str(&solids::list(&solids));
+        text.push_str(&solids::list(&solids, false));
         text.push_str(&solids::not_looked_at(&solids, &compiled.assemblies, &together));
         text.push_str(&gears);
         text.push_str(&solids::steps(&together));
         for n in &d.notes {
             let _ = writeln!(text, "  {} {}", n.code, n.message);
         }
+        if let Some(said) = &chosen {
+            let _ = writeln!(text, "  {said}");
+        }
+        text.push_str(&answers::lines(d));
         if self.netlist {
             text.push_str(&netlist(d));
         }
@@ -84,9 +90,11 @@ impl Check {
             "quantity": d.limits.quantity,
             "added": d.notes,
             "assumed": assumed::numbers(d),
+            "answers_for": answers::numbers(d),
             "solids": solids::numbers(&solids),
             "gears": gear_numbers,
             "assemblies": solids::assembled_numbers(&together),
+            "pins_chosen_anew": chosen.is_some(),
         });
         if self.netlist {
             result["netlist"] = netlist_json(d);
@@ -144,7 +152,7 @@ impl Check {
         text.push_str(&told(&numbers));
         text.push_str(&skipped);
         if let Some((b, f)) = c.bodies.as_ref().zip(frame) {
-            text.push_str(&frame::told(b, &f));
+            text.push_str(&frame::told(b, &f, false));
             result["solids"] = solids::numbers(&f.solids);
             result["assemblies"] = solids::assembled_numbers(&f.together);
         }
@@ -179,6 +187,8 @@ pub fn checked_machine(project: &MachineProject, locked: bool, progress: &mut dy
                 let text = format!("{}/{} is out of date", used.place, nihilo_lang::LOCK_FILE);
                 diags.push(Diag::error("E013", text).help("run `nihilo check` without --locked and commit the file"));
             } else {
+                let file = format!("{}/{}", used.place, nihilo_lang::LOCK_FILE);
+                chosen_anew(&used.project, &used.compiled.lock, &file).iter().for_each(|said| progress(said));
                 used.project.lock = used.compiled.lock.clone();
                 save_lock(&used.project)?;
             }
@@ -256,6 +266,16 @@ pub fn checked(project: &Project) -> (Compiled, Diags) {
     let c = compile(project);
     let found = c.design.as_ref().map(nihilo_check::check).unwrap_or_default();
     (c, found)
+}
+
+/// Said when pins are chosen because no file says which ones a board has.
+fn chosen_anew(project: &Project, lock: &nihilo_lang::Lock, file: &str) -> Option<String> {
+    let new = !project.root.join(nihilo_lang::LOCK_FILE).exists() && !lock.pins.is_empty();
+    let of = match lock.pins.len() {
+        1 => "one function".into(),
+        n => format!("{n} functions"),
+    };
+    new.then(|| format!("there was no {file}: the pins of {of} were chosen anew; a board that exists needs its own file back"))
 }
 
 pub fn save_lock(project: &Project) -> Result<(), Diags> {

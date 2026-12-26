@@ -5,6 +5,7 @@ to its last capacitor. A second of `examples/arm6`, four boards, takes some 130 
 
 That it can be done was seen on 26 December. For a page on which one can press its button, the circuit of `examples/sentinel` was made simpler by hand, and its firmware
 was not touched. It runs 123 times as fast as the clock in place of 1.7 times, and its text, its pictures and its tones are the same.
+How, and how a program could have known each step by itself, stands in [page/README.md](page/README.md); the circuit that solves nothing is [page/src/plain_circuit.c](page/src/plain_circuit.c).
 
 ## What it is
 
@@ -47,13 +48,21 @@ The form belongs to the hash of source, firmware, packages and program, and is m
 | 1 | `sentinel` and three blind devices without a motor, alone | text, pictures, tones and messages as in full, in all their scenarios; the current of the supply within 5 %; 30 times the clock on one core |
 | 2 | `joint24` on its bench | torque within 2 %, messages as in full, current within 5 %; twice the clock on one core |
 | 3 | `arm6` | the hand within 0.5 mm of the full run in `move`, as fast as the clock on four cores; `stop` and `cable-cut` open the boards by themselves and say what the full run says |
-| 4 | 64 modules of `blind/busbar-thermometer` at one cable of 60 m, with the one that reads them | as fast as the clock; one is dead, one wire is cut, two have the same address: as four modules in full say it |
+| 4 | 60 modules of `blind/busbar-thermometer`, as many as its owner wants, at one cable of 60 m, with the one that reads them | as fast as the clock; one is dead, one wire is cut, two have the same address: as four modules in full say it |
 | 5 | small forms spoilt on purpose: half the loss, a wrong delay, a range too wide, a message too late | the comparison refuses each |
 
 ## In which order
 
-1. Boards without a motor: rules, comparison, range. (simulation)
-2. Bridge and motor, then boards that open by themselves. `nh_reduced` holds what is known of a joint without its circuit. (simulation, robots)
-3. A machine in a machine, and what adds up over the levels. (robots)
-4. Where no rule finds the small form of a part, its package brings one: what it lacks is told by name. (parts)
-5. The page on which a device can be tried is made from the small form by one command. (boards)
+It goes into this week by a wish of the owner, 26 December. Until always means 17:30 UTC, in time for the merge.
+
+| until | what | who |
+|---|---|---|
+| 28 December | boards without a motor: the rules, the comparison, the range, and a word on the command line that plays a device in its small form; line 1 of the table above, and what of line 5 concerns it | simulation |
+| 29 December | bridge and motor: line 2. `nh_reduced` holds what is known of a joint without its circuit | simulation, with robots |
+| 30 December | a machine in a machine, names over several levels, and what adds up: price, weight, amperes, cables; line 4 | robots; simulation for the run |
+| 31 December | boards that open by themselves, `arm6` as fast as the clock: line 3, the rest of line 5 | simulation, robots |
+| afterwards | where no rule finds the small form of a part, its package brings one, and what it lacks is told by name | parts |
+| afterwards | the page on which a device can be tried is made from the small form by one command, from the sample in [page](page/README.md) | boards |
+
+The same input gives the same bytes here as well, with any number of threads. The full run stays what it is and stays the judge: nothing is said to pass because its small form
+does.

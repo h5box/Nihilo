@@ -531,6 +531,7 @@ impl Whole {
             nodes: 1,
             chain: None,
             judge: false,
+            seldom: None,
             steps,
             expects: expects.collect::<Result<_, _>>()?,
             origin: sc.origin.clone(),

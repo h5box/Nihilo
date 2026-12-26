@@ -517,8 +517,31 @@ pub struct PartHeat {
     pub watts: f64,
     /// Board under the part.
     pub board_c: f64,
+    /// Its hottest place.
     pub junction_c: f64,
     pub limit_c: Option<f64>,
+    /// Where the limit is one of the air around the part: how warm it would be by all heat but its own, which its maker has
+    /// counted. None where its hottest place counts, or stays well below that limit anyway.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub without_own_c: Option<f64>,
+}
+
+impl PartHeat {
+    /// What its limit is held against.
+    pub fn judged_c(&self) -> f64 {
+        self.without_own_c.unwrap_or(self.junction_c)
+    }
+}
+
+/// What a scenario does to the board of which the designer says that it happens once in a while.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Seldom {
+    pub scenario: String,
+    /// So long its load lasts, and so long it is until it may come again.
+    pub seconds: f64,
+    pub every: f64,
+    /// At its end, on a board that was at rest under the usual heat.
+    pub thermal: ThermalReport,
 }
 
 /// Seconds from the usual load to the limit, for everything that would pass it if the worst second
@@ -723,6 +746,8 @@ pub struct PhysicsReport {
     /// Ten minutes after the load of `lasting` came to a board at rest under the usual one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ten_minutes: Option<ThermalReport>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub seldom: Vec<Seldom>,
     pub rails: Vec<RailDrop>,
     /// What flowed at most in each net for which the source states a current.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

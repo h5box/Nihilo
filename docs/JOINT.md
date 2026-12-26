@@ -161,6 +161,12 @@ at 1 and
 reaches eight joints 700 times a second: a machine with more of them, or a faster beat, takes more buses. A goal for all of them may come at any time. `pace`, from 0 to 1, slows down what the
 next goals begin.
 
+Each joint puts its transceiver and the clamps at both of its plugs on the two lines, and the level falls more slowly when a dominant bit ends. By hand, for the program
+moves whole frames and sees no edges: a bit of 200 ns is read four fifths into it, at 160 ns. By its datasheet (TI SLLSFS8A, 5 Mbit/s, 60 ohm, 100 pF) the
+TCAN3414 may report the end of a dominant bit 70 ns late, which leaves 90. A joint adds up to 65 pF between the lines: 20 pF and half of 40 pF of the transceiver, half of 2 x 25 pF of the clamps, whose
+maker gives only the typical value. A hub and eight joints are 585 pF at 60 ohm, and from 3 V down to the 0.5 V of the receiver that takes 63 ns. So 5 Mbit/s hold with
+eight joints, with 27 ns to spare for clocks and for echoes of the cable, which nobody has worked out; with twelve and more nothing is left, so take 2 Mbit/s or a second bus there. Look at the bus with an oscilloscope before you trust it.
+
 | what happens | what the group does |
 |---|---|
 | a joint does not answer for `missing` ticks | that one gets `0x000` + node until all start again, so that it reacts as to silence and does not jump if it comes back; the others come to rest within their limits and are held |

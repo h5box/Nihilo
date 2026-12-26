@@ -206,7 +206,8 @@ fn the_advice_names_how_tight_it_sits() {
 fn what_cannot_be_read_is_said() {
     for (step, code, says) in [
         ("put Nobody", "E030", "called Nobody"),
-        ("put Box; put Box", "E041", "a step Box already"),
+        ("put Box; put Box", "E041", "a `put` before this one is called Box already"),
+        ("put Box as left; screws left \"M3\" 10mm in left.a", "E041", "a `put` before this one is called left already"),
         ("put Box; screws a \"M4\" 12mm in Box.nothing", "E030", "no hole nothing"),
         ("put Box; screws a \"M4\" 12mm in Lid.screws", "E030", "called Lid was put"),
         ("put Box; put Lid on Box.body", "E021", "inside of a solid"),

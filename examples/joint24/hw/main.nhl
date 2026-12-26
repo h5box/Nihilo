@@ -828,6 +828,7 @@ scenario supply-gone-brakes for 420ms {
 // worst contacts of the sheet: it says that its brake is weak, and does not start again. A little faster, and good contacts
 // would carry more than their 25 A.
 scenario falls for 700ms {
+    once in 1min "the arm lies on its stop then: somebody has to lift it and send it to work before it can fall again"
     set source.volts 24V
     set plug.closed 1
     set minus.closed 1
@@ -853,6 +854,7 @@ scenario falls for 700ms {
 // Somebody turns the motor at 20 turns a second and asks it to move. Shorted it carries more than its contacts may part from, so the relays stay where they
 // are. Held still it is asked again, and obeys.
 scenario spun-by-hand for 380ms {
+    once in 1min "nobody turns the motor by hand more often than that, and none does at work"
     set source.volts 24V
     set plug.closed 1
     set minus.closed 1
