@@ -45,8 +45,13 @@ static nh_bodies *bodies_of(nh_device *d) {
     return (nh_bodies *)((uint8_t *)body_of(d) + bodies_at());
 }
 
+/* Whether nothing holds the first link. */
+static bool loose(void) {
+    return nh_moving.links > 0 && nh_moving.link[0].joint == NH_FREE;
+}
+
 static size_t one_moment(void) {
-    return sizeof(nh_time) + 3 * sizeof(double) * (size_t)nh_moving.links;
+    return sizeof(nh_time) + 3 * sizeof(double) * (size_t)nh_moving.links + (loose() ? 7 * sizeof(double) : 0);
 }
 
 static void look_less(nh_device *d, nh_tape *t, size_t moment) {
@@ -76,6 +81,10 @@ static void record(nh_device *d) {
         const nh_link_state *s = &b->link[i];
         double seen[3] = {s->angle, s->speed, s->passed};
         nh_add(t, seen, sizeof seen);
+    }
+    if (loose()) {
+        nh_add(t, b->link[0].at, sizeof b->link[0].at);
+        nh_add(t, b->link[0].turn, sizeof b->link[0].turn);
     }
 }
 

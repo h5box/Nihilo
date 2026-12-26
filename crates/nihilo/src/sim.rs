@@ -455,12 +455,20 @@ fn motion_table(m: &Machine, stand: &Stand, motion: &Motion) -> String {
         let (way, push) = if j.kind == JointKind::Slide { ("position", "force") } else { ("angle", "torque") };
         let _ = write!(out, ",{0}.{way},{0}.speed,{0}.{push}", j.name);
     }
+    if !motion.base.is_empty() {
+        out += ",base.x,base.y,base.z,base.qw,base.qx,base.qy,base.qz";
+    }
     out.push('\n');
     for i in (0..motion.at.len()).step_by(motion.at.len().div_ceil(MOMENTS).max(1)) {
         let _ = write!(out, "{:.6}", motion.at[i]);
         for (_, link) in moving(m, stand) {
             let t = &motion.links[link];
             let _ = write!(out, ",{:.6},{:.6},{:.6}", t.angle[i], t.speed[i], t.torque[i]);
+        }
+        if let Some(p) = motion.base.get(i) {
+            p.at.iter().chain(&p.turn.0).for_each(|x| {
+                let _ = write!(out, ",{:.6}", x + 0.0);
+            });
         }
         out.push('\n');
     }
@@ -530,7 +538,7 @@ impl Sim {
             told[i]["not_judged"] = json!(more[i].open);
             told[i]["cut"] = more[i].cut.iter().map(|(good, text)| json!({ "passed": good, "text": text })).collect();
             told[i]["joints"] = json!(more[i].joints);
-            if !more[i].joints.is_empty() {
+            if !more[i].joints.is_empty() || m.loose.is_some() {
                 told[i]["motion"] = json!(format!("build/sim/{}/motion.csv", r.scenario));
                 files.push((format!("{}/motion.csv", r.scenario), std::mem::take(&mut tables[i]).into_bytes()));
             }

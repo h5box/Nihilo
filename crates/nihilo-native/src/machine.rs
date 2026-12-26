@@ -25,6 +25,7 @@ use nihilo_ir::{
 use nihilo_lang::Project;
 use nihilo_motion::film::Film;
 use nihilo_motion::machine::{Moving, rotor};
+use nihilo_motion::space::Pose;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -697,7 +698,7 @@ impl Stand {
         let motion = self.motion(s)?;
         let mut told = report.checks.iter().cloned();
         let of_unit = |e: &nihilo_ir::machine::MachineExpect| matches!(e.check, MachineExpectation::Unit { .. });
-        let of_joint = |e| joints::judge(&self.whole.machine, &self.moving.joints, &motion, e);
+        let of_joint = |e| joints::judge(&self.whole.machine, &self.moving, &motion, e);
         let checks: Vec<_> = sc.expects.iter().map(|e| if of_unit(e) { told.next() } else { of_joint(e) }).collect();
         let stops = &self.whole.machine.stops;
         let cut = cutting.iter().zip(seen).map(|((of, at, _), check)| {
@@ -711,12 +712,12 @@ impl Stand {
 
     /// How everything moved since the scenario began.
     pub fn motion(&self, s: &mut Session) -> Result<Motion, Diag> {
-        s.motion(self.moving.bodies.links.len(), false)
+        s.motion(self.moving.bodies.links.len(), self.moving.loose(), false)
     }
 
     /// How everything moved since it was asked the last time, for runs without an end. It begins with where the last one ended.
     pub fn moved(&self, s: &mut Session) -> Result<Motion, Diag> {
-        s.motion(self.moving.bodies.links.len(), true)
+        s.motion(self.moving.bodies.links.len(), self.moving.loose(), true)
     }
 
     /// The machine as it moved, to look at: 100 pictures a second, with the torque of every gear.
@@ -726,7 +727,8 @@ impl Stand {
             let joint = |link: &usize| (0..count).map(|i| motion.read_at(values(&motion.links[*link]), i as f64 * PICTURE)).collect();
             self.moving.joints.iter().map(joint).collect()
         };
-        self.moving.film(&self.whole.machine, PICTURE, &of(|t| &t.angle), &of(|t| &t.torque))
+        let base: Vec<Pose> = (0..count).map_while(|i| motion.base_at(i as f64 * PICTURE)).collect();
+        self.moving.film(&self.whole.machine, PICTURE, &of(|t| &t.angle), &of(|t| &t.torque), &base)
     }
 
     /// Where joints stand at the beginning of a scenario, and what it does to them, for [`Session::begin_moving`].

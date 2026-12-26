@@ -145,7 +145,9 @@ recommends it (C040); its successor, ESP32-C3-MINI-1-N4X, was not compared with 
 ### Motors and mechanics
 
 - **Contact.** Links pass through each other, the table and the floor. `sim` of a machine tells afterwards which links would have hit each other
-  (J026), and a table only if it is a link. Only pads and blocks push, never edge against edge.
+  (J026), and a table only if it is a link. Only the pads of links push, against the `ground`, which is flat, and never edge against edge.
+  How stiff a pad is, is an estimate unless the source says it. `check` does not count what a leg has to bear when a loose machine
+  stands on it: only a scenario shows that.
 - **Blows.** The end of a joint is as good as rigid and does not bounce, and the force of a blow depends on the step of time: take none for a design.
 - **Friction** is the same at rest and in motion, and at every temperature. A gear that passes on less than half its power locks itself, which a real
   one need not do.

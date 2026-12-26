@@ -45,6 +45,28 @@ pub struct Machine {
     /// The assembly that is the whole body, in the order in which somebody puts it together.
     #[serde(default)]
     pub body: Option<String>,
+    /// Nothing holds the base: here it is above the ground when a scenario begins.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub loose: Option<Pose>,
+    /// The plane z = 0 of the world.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ground: Option<Ground>,
+}
+
+/// What the pads of links stand on.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Ground {
+    /// Force along it for each newton across it.
+    pub friction: f64,
+    /// N/m of each pad. `None`: nobody has said it.
+    pub stiffness: Option<f64>,
+}
+
+/// A ball on a link that the ground holds up.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Pad {
+    pub at_mm: [f64; 3],
+    pub radius_mm: f64,
 }
 
 /// One use of a device.
@@ -86,6 +108,8 @@ pub struct Link {
     /// The solid or assembly of the source that it is, in the axes of the link.
     #[serde(default)]
     pub body: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pads: Vec<Pad>,
     pub origin: Option<Span>,
 }
 
@@ -355,6 +379,20 @@ pub enum Motion {
     Torque,
 }
 
+/// How a link stands in the world: that of a machine that is held is its base.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Stance {
+    /// Of its origin above z = 0, m.
+    Height,
+    /// Between its z axis and that of the world, rad.
+    Tilt,
+    /// Of its origin along x, m.
+    Ahead,
+    /// Of its origin along y, m.
+    Aside,
+}
+
 /// Times are seconds since the scenario began and never lie beyond its end.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -365,6 +403,10 @@ pub enum MachineExpectation {
     Motion { joint: JointId, what: Motion, range: Range, from: f64, to: f64 },
     /// At some moment until then.
     MotionBy { joint: JointId, what: Motion, range: Range, by: f64 },
+    /// At every moment of the window.
+    Stands { link: LinkId, what: Stance, range: Range, from: f64, to: f64 },
+    /// At some moment until then.
+    StandsBy { link: LinkId, what: Stance, range: Range, by: f64 },
     /// °C of a part.
     Temperature { unit: UnitId, part: PartId, range: Range, from: f64, to: f64 },
     /// From then until the end no joint, or not this one, is faster than [`REST_SPEED`].
@@ -573,8 +615,10 @@ impl MachineExpectation {
     pub fn window(&self) -> Option<(f64, f64)> {
         match self {
             MachineExpectation::Unit { check, .. } => check.window(),
-            MachineExpectation::Motion { from, to, .. } | MachineExpectation::Temperature { from, to, .. } => Some((*from, *to)),
-            MachineExpectation::MotionBy { .. } | MachineExpectation::Rest { .. } => None,
+            MachineExpectation::Motion { from, to, .. }
+            | MachineExpectation::Stands { from, to, .. }
+            | MachineExpectation::Temperature { from, to, .. } => Some((*from, *to)),
+            MachineExpectation::MotionBy { .. } | MachineExpectation::StandsBy { .. } | MachineExpectation::Rest { .. } => None,
         }
     }
 }

@@ -309,8 +309,10 @@ fn later(e: &mut MachineExpectation, at: f64) -> bool {
             Expectation::Lit { by, .. } | Expectation::Color { by, .. } => by.as_mut().is_none_or(deadline),
             other => other.window_mut().is_some_and(|(from, to)| window(from, *to)),
         },
-        MachineExpectation::Motion { from, to, .. } => window(from, *to),
-        MachineExpectation::MotionBy { by, .. } | MachineExpectation::Rest { by, .. } => deadline(by),
+        MachineExpectation::Motion { from, to, .. } | MachineExpectation::Stands { from, to, .. } => window(from, *to),
+        MachineExpectation::MotionBy { by, .. } | MachineExpectation::StandsBy { by, .. } | MachineExpectation::Rest { by, .. } => {
+            deadline(by)
+        }
         MachineExpectation::Temperature { .. } => false,
     }
 }
