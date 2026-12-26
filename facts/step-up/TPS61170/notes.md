@@ -1,0 +1,9 @@
+- `quiescent_current` left `-` because p5 only specifies `2.3 mA max` while PWM switching with no load (not non-switching).
+- `output_range` MIN is printed as `VIN` (formula), so `least` is `-`; MAX is `38 V` (p4).
+- `softstart_time` left `-`: p5/p10 give 32 steps of `213 us` each, plus `ILIM_Start = 0.7 A` typ for `5 ms`.
+- `amplifier_gm` printed as `240/320/400 umho` (entered as `uA/V`). `power_gm` left `-`; p19 text notes `Rsense = 100 mOhm` typical.
+- `input_capacitor`: sec 7.3 prints `1 uF` min, p1/p16 typ `4.7 uF`, p19 recommends `1..4.7 uF`.
+- `G4` addendum rows (`-40 to 85 C`) and `.B` rows omitted from `source.csv`; sec 7.3 gives `TA -40..85 C`, `TJ -40..125 C`. Automotive `TPS61170-Q1` noted on p27.
+- Typo on p5: `CRTL=GND` (for `CTRL`). Typo on p16: `TPS6170`.
+- `CTRL` pin doubles as 1-wire EasyScale / PWM FB-reference dimming input (`2.5 ms` low shuts down).
+- PDF includes both `DRV0006D` (`4225563/A 12/2019`, p31-32) and `DRV0006A` (`4222173/D 09/2026`, p34-35) with identical dimensions; addendum dated `10-Nov-2025`.

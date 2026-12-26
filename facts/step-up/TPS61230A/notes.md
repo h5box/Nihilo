@@ -1,0 +1,9 @@
+- `RNS0007A` has asymmetric pads, so recommended land pattern is recorded in `lands.csv` (top view, origin at PKG CL; pin 5 centered `0.015 mm` below PKG CL). Pads 5-7 are solder-mask-defined (`0.05 mm` min copper overlap under mask); printed opening dims (`2.4x0.25`, `1.2x0.3`, `0.9x0.3`) are recorded.
+- `lead_length` and `lead_width` left `-` because pads 1-4 (`0.35..0.45 x 0.2..0.3`) differ from pads 5-7 (`0.2..0.3 x 0.25..0.35` / bars).
+- `RθJA`: standard board no-vias `93 C/W` used (standard with vias `56 C/W`; EVM `60.0 C/W`, p4). `RθJC = 57.8 C/W` has no side and no exposed pad below, so `theta_jc_bottom` is `-`.
+- `EN` thresholds (`VEN_H` max `1.0 V`, `VEN_L` min `0.4 V`) recorded under `enable_rise`/`enable_fall`. Note p3 text says `< 0.4 V` off and `> 1.2 V` on.
+- `feedback_voltage` is PWM mode; PFM mode is `101.2 %` of `VFB`.
+- p1 cites `2.4 A` output current (2.5 V -> 5 V), not in sec 6.3, so `amps` is `-`.
+- p1 typical schematic uses `2x22 uF` output cap (sec 6.3: `15/22/80 uF`).
+- Pre-charge/short-circuit linear mode current limits: `1.02 A` min at `VOUT=2.5 V`, `0.06..0.6 A` at `VOUT=0 V`; hiccup `23 ms` off / `3.5 ms` on.
+- `.A` plating variants omitted from `source.csv`. Addendum dated `10-Nov-2025`; drawing `4222253/A 09/2015`.

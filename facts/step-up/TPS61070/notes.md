@@ -1,0 +1,8 @@
+- `TPS61070DDCRG4` and `TPS61071DDCRG4` list op temp `-40 to 85 C` on p22, vs `-40 to 125 C` for the non-G4 rows; section 8.3 recommended free-air range is `-40 to 85 C` (TJ `-40 to 125 C`). `.B` and `G4` plating/material rows omitted from `source.csv`.
+- `TPS61073` differs further: VBAT min `2.3 V` (start-up `2.3 V` max), VOUT min `2.3 V`, IQ VBAT `1/1.5 uA`, VOUT `30/50 uA`, ISD max `1.5 uA`, EN current max `0.3 uA`, 1.8 V logic EN thresholds.
+- Page 23 also lists automotive `TPS61071-Q1` (not covered here).
+- Page 12 sec 11.2.1 has a typo referring to "TPS61200".
+- Start-up current limit is `0.5 x ISW` (p5); p13 says optimized inductor range is `2.2 uH to 10 uH` (4.7 uH typical on p1/p13).
+- `RθJC(bot)` is printed as `n/a` (p4).
+- Package drawing `DDC0006A` is dated `4214841/E 08/2024` (addendum dated `10-Nov-2025`).
+- `output_capacitor`: p1 typical circuit uses `10 uF`; p14 recommends ~10 uF range (4.5 uF calculated min).

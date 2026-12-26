@@ -1,0 +1,8 @@
+- .A plating variants on p24 are omitted. Op temp on p24 is -40 to 125 C.
+- Asymmetric VQFN-HR-7 (RWU) package: pads 1-3 differ from pads 4-7, so lead_length/lead_width are - and land pattern is in lands.csv (p26, top view).
+- No continuous output current is promised in 6.3 (8 A is valley switch current limit; typical Li-ion to 5V example outputs 3 A).
+- VIN max recommended is 4.8 V if VOUT pre-biased < 0.7 V, else 5.5 V. Switching frequency drops from 1.0 MHz (VIN > 1.5 V) to 0.6 MHz (VIN < 1 V).
+- VREF in PFM mode is 590/606 mV (PWM 585/600/615 mV entered). Page 1 text says 26 uA Iq from VOUT; p5 table prints 27 typ / 32 max uA.
+- Shutdown current max is 0.6 uA at 25 C, 3.5 uA up to 85 C (entered 3.5 uA). UVLO rising at VOUT > 2.2 V is 1.3/1.6 V (entered VOUT=0 V row: 1.7/1.8 V).
+- Effective COUT in 6.3 (p4) is 10..1000 uF (IOUT <= 1.5 A), 20..1000 uF (1.5..3 A), 30..1000 uF (>= 3 A), NOM 30 uF; Fig 8-1 uses 3 x 22 uF nominal.
+- RθJA (108.2 C/W) and RθJB (37.1 C/W) are standard JEDEC (EVM RθJA is 50.9 C/W). RθJC (70.2 C/W) has no side specified, so theta_jc_bottom is -.
