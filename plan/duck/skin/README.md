@@ -9,6 +9,7 @@ The owner picked this look out of three. The forms were drawn for this duck and 
 - The files are in [examples/duck/skins](../../../examples/duck/skins): STL in millimetres, in the axes of the trunk of the standing duck.
 - [skin.json](skin.json) has each piece with its colour, material, mass and how it lies on the bed of the printer, each screw with its place, and the order.
 - The button LEVEL of the main board sits behind the hole of 4.2 mm low on the right of the breast, 33 mm deep: a stick of 3 to 4 mm, once, while the duck stands still.
+- [ground.py](ground.py) finds the 92 places where the shells meet the floor when the duck lies, for `pad` in examples/duck.
 - [skin.nhl](skin.nhl) is the same in the words of Nihilo: the pieces, the assemblies in the order in which hands put them on, and how far the joints turn.
 
 ## The pieces
