@@ -17,7 +17,7 @@ part Tps61022 {
     pin 4 FB analog absolute -0.3V..7V required
     pin 5 EN input vih 1.2V vil 350mV absolute -0.3V..7V required
     pin 6 MODE input vih 1.2V vil 350mV absolute -0.3V..7V required
-    pin 7 VIN power-in operating 0.5V..5.5V absolute -0.3V..7V
+    pin 7 VIN power-in operating 0.5V..4.8V absolute -0.3V..7V
     param feedback voltage 600mV
     param hertz frequency 1MHz
     param gain number 35
@@ -42,6 +42,7 @@ part Tps61022 {
     assumes "The maker's example has 30 uF at its output and a coil of 1 uH."
     assumes "Left out: that it switches off at 150 C."
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "VIN may have up to 5.5 V as soon as its output has 0.7 V; the output of a device that is switched on is empty, so the pin has the limit before that, 4.8 V."
     assumes "Estimates: how strongly it answers (one volt missing at FB asks for 35 A, which makes the loop cross at 16 kHz with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times output voltage and current, and 8 nC)."
     assumes "How much it lets through to an output below its input is an estimate, a tenth of its limit and a seventh more for each volt there."
     model {

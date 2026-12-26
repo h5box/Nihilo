@@ -1,0 +1,17 @@
+part,pad,name,kind
+Tja1044gt3,1,TXD,input
+Tja1044gt3,2,GND,ground
+Tja1044gt3,3,VCC,power-in
+Tja1044gt3,4,RXD,output
+Tja1044gt3,5,VIO,power-in
+Tja1044gt3,6,CANL,analog
+Tja1044gt3,7,CANH,analog
+Tja1044gt3,8,STB,input
+Tja1044gt,1,TXD,input
+Tja1044gt,2,GND,ground
+Tja1044gt,3,VCC,power-in
+Tja1044gt,4,RXD,output
+Tja1044gt,6,CANL,analog
+Tja1044gt,7,CANH,analog
+Tja1044gt,8,STB,input
+Tja1044gt,5,NC,no-connect

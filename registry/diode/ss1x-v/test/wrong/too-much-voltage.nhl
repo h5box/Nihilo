@@ -8,7 +8,7 @@ device Wrong {
     net V1 22V
     net LOW
     net GND ground
-    d: Ss1xV
+    d: Ss1xV(mpn: "SS12")
     d.K -- V1
     d.A -- LOW -- r: Res(1k) -- GND
     harness {

@@ -139,7 +139,7 @@ def build(sheet, row):
             text = "absolute ..%s" % top_sw if top_sw else ""
             part.limits[before:] = [(what, pin, "", high, page_) for what, pin, low, high, page_ in part.limits[before:] if what == "absolute" and high]
             if over and not top_sw:
-                part.notes.append("Nor is its highest here, %s above %s." % (words(p.limit("over-supply", sw)[1]), vin))
+                part.notes.append("Nor is its highest here, %s above %s." % (words(p.limit("over-supply", sw, top=True)[1]), vin))
         if name == vin:
             text = "operating %s..%s %s" % (least_in, top_in, text)
             part.limits.append(("operating", vin, least_in, top_in, page))
@@ -228,7 +228,7 @@ def build(sheet, row):
     bound = min([most - half] * bool(most) + [valley or math.inf])
     part.told = dict(more=[name for name, kind, _ in pins if kind == "power-in" and name != vin], has=has, choices=choices, limit=bound, entry=entry, grounds=[name for name, kind, _ in pins if kind == "ground"], volts=volts, aim=aim, fixed=bool(fixed), supply=supply, amps=number(amps[1]), henries=henries, farads=farads, rises=rises,
                      current=current if has["ss"] else None, off=off, off_line=(p.lines("shutdown_current") or [None])[0], diode=diode, rt=rt, absolute=p.limit("absolute", vin)[1], hertz=hertz,
-                     good=levels(p, en)[0], bears=p.limit("absolute", en)[1], over=p.limit("over-supply", en)[1], lines=p.lines("feedback_voltage") or p.lines("output_voltage"),
+                     good=levels(p, en)[0], bears=p.limit("absolute", en)[1], over=p.limit("over-supply", en, top=True)[1], lines=p.lines("feedback_voltage") or p.lines("output_voltage"),
                      low=low or 0.05, high=high)
     return part
 
