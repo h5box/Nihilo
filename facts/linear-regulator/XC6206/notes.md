@@ -1,0 +1,8 @@
+- Document code `ETR0305_004b` has no printed date (PDF metadata creation date is 2011-09-13). Only `XC6206P332MR-G` is listed in `source.csv` because page 2 gives an ordering key rather than full part numbers.
+- Page 3 absolute maximum ratings list `IOUT = 500 mA*` (`*IOUT = Pd / (VIN - VOUT)`) and `Tstg = -55..125 C`, but no junction temperature, thermal resistance (`theta-ja`, `theta-jb`, `theta-jc`), ESD voltage, or thermal shutdown.
+- Page 4 lists `VIN = 1.8 V..6.0 V` for the whole series while note `*1` tests at `VIN = VOUT(T) + 1.0 V` (4.3 V for 3.3 V output). `Supply Current` prints condition `VCE=VIN` even though XC6206 has no CE pin (page 6 circuit 2 shows `VOUT` open).
+- Page 4/5 print `IOUTMAX = 200 mA` (for 3.3 V) in the MIN column; entered under `amps` (`high`).
+- Page 4/5 tabulate only `Ishort = 100 mA` typ (`VIN=VOUT+1.5V`, `VOUT=VSS`), entered under `current_limit` per rule; page 1 describes a foldback limiter and page 7 curves show higher peak current before foldback.
+- Page 3 block diagram draws a parasitic diode from `VOUT` to `VIN` (with `VOUT` max `VSS - 0.3` to `VIN + 0.3 V`), so `reverse` is `diode`, though text does not discuss reverse current.
+- Page 13 SOT-23 side view dimensions body thickness `1.1 ± 0.1 mm` and standoff `0~0.1 mm` separately, not seated height from the board to the top, so `height` is `-`. No SOT-23 land pattern is printed (page 14 is USP-6B only).
+- No enable pin, undervoltage lockout, startup time, output ESR limit, or output discharge resistor is specified.

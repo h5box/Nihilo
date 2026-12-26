@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,LMV3xx Low-Voltage Rail-to-Rail Output Operational Amplifier,,,,,1
+document,SLOS263Y,,,,,1
+revision,Y,,,,,1
+date,AUGUST 2023,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lmv324.pdf,,,,,-
+sha256,aa8ebaf086c1beb45b3d460c668314b996a52651811cafeecb72324b0957b93f,,,,,-
+pages,53,,,,,-
+number,LMV324IDR,SOIC-14,-40C..125C,reel 2500,-,23
+number,LMV324ID,SOIC-14,-40C..125C,-,-,23
+number,LMV324QD,SOIC-14,-40C..125C,-,-,23
+number,LMV324QDR,SOIC-14,-40C..125C,reel 2500,-,23

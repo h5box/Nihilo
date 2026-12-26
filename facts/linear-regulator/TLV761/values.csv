@@ -1,0 +1,39 @@
+part,item,least,typical,most,unit,condition,page
+TLV76133DCYR,output_voltage,-,3.3,-,V,-,19
+TLV76150DCYR,output_voltage,-,5.0,-,V,-,19
+all,output_tolerance,-1.75,-,1.75,%,-; vin=3.0V.. iout=1mA..1A tj=-40C..125C,5
+all,reference_voltage,-,-,-,-,-,-
+all,adjust_current,-,-,-,-,-,-
+all,adjust_range,-,-,-,-,-,-
+all,dropout,-,0.9,1.6,V,iout=1A,5
+all,current_limit,1.1,-,1.6,A,-,5
+all,short_current,150,250,350,mA,-,5
+all,quiescent_current,-,65,100,uA,iout=0mA,5
+all,loaded_current,-,-,-,-,iout=-,-
+all,shutdown_current,-,1.5,-,uA,-,1
+all,line_regulation,-,-,0.02,%/V,vin=vout+1.5V..18V; iout=10mA,5
+all,load_regulation,-,0.1,0.75,%/A,iout=1mA..1A; vin=3.0V..,5
+all,startup_time,-,500,-,us,-,1
+all,input_capacitor,-,1,-,uF,-,4
+all,output_capacitor,1,2.2,220,uF,-,4
+all,output_esr,2,-,500,mohm,-,4
+all,discharge_ohms,-,-,-,-,-,-
+all,reverse,-,diode,-,-,-,13
+all,enable_high,-,-,-,-,-,-
+all,enable_low,-,-,-,-,-,-
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
+all,enable_active,-,-,-,-,-,-
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,-,-,-,-,-
+all,lockout_rise,-,2.2,2.4,V,-,5
+all,lockout_fall,1.9,-,-,V,-,5
+all,lockout_hysteresis,-,130,-,mV,-,5
+all,theta_jb,-,33.7,-,C/W,-,5
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,4
+all,shutdown_temperature,-,180,-,C,-,5
+all,shutdown_release,-,160,-,C,-,5
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,IN,-,-,pin=OUT,4

@@ -1,0 +1,10 @@
+- Features (p1) lists VOUT 0.8V to 13V, while Recommended Operating Conditions (p4) lists 0.8V to 13.5V.
+- Features (p1) lists IQ 60uA (typical), while Electrical Characteristics (p5) lists 65uA typ and 100uA max.
+- Features (p1) states +-1% output accuracy over line and load, which in Table 5.5 (p5) holds only at TJ=25C; over -40C to 125C it is +-1.75% for VOUT(NOM)<=9.0V (+-1.5% for >9.0V).
+- shutdown_current (1.5uA) and startup_time (500us) come only from Features (p1); neither appears in Table 5.5, and there is no EN pin (disabled only by UVLO or thermal shutdown).
+- IOUT is 0.8A max for 2.5V<=VIN<3V and 1A max for VIN>=3V (p4); dropout is not measured for fixed outputs below 2.5V (p5).
+- output_capacitor min is 1uF nominal (0.47uF effective min required for stability); input_capacitor is not required for stability (0.47uF effective min recommended, 1uF nom, p4).
+- Output pulldown is specified as current (0.7..1.1mA at VIN=1.8V, VOUT=2.5V, p5), not resistance, so discharge_ohms is `-`.
+- Table 4-1 (p3) names the tab `Tab` (`OUT`), while DCY0004A (p25-26) numbers it pad `4`; RthetaJC(bot) is N/A for DCY (p5).
+- PTLV76118DCYR is listed on p21 as Obsolete/Preproduction with no packing quantity; `.A` lead-finish variants and KVU (TO-252) options were omitted per rules.
+- Rev. D (p20) raised max VIN from 16V to 18V; VOUT abs max is VIN+0.3V or 18V, whichever is smaller (p4 note 3).

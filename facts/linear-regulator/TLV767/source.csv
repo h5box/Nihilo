@@ -1,0 +1,21 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TLV767 1-A, 16-V Precision Linear Voltage Regulator",,,,,1
+document,SLVSE84D,,,,,1
+revision,D,,,,,1
+date,JULY 2021,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tlv767.pdf,,,,,-
+sha256,ccee8312745bafebca8ea9180ee9642ce4d8e5bf524b54a75c4b600bc309b872,,,,,-
+pages,44,,,,,-
+number,TLV76733DRVR,WSON-6,-40C..125C,reel 3000,-,27
+number,TLV76701DRVR,WSON-6,-40C..125C,reel 3000,output_voltage=- reference_voltage=0.8V adjust_range=0.8V..14.6V,26
+number,TLV76701DRVT,WSON-6,-40C..125C,reel 250,output_voltage=- reference_voltage=0.8V adjust_range=0.8V..14.6V,26
+number,TLV76708DRVR,WSON-6,-40C..125C,reel 3000,output_voltage=0.8V,26
+number,TLV76708DRVT,WSON-6,-40C..125C,reel 250,output_voltage=0.8V,26
+number,TLV76718DRVR,WSON-6,-40C..125C,reel 3000,output_voltage=1.8V,26
+number,TLV76718DRVT,WSON-6,-40C..125C,reel 250,output_voltage=1.8V,26
+number,TLV76728DRVR,WSON-6,-40C..125C,reel 3000,output_voltage=2.8V,26
+number,TLV76728DRVT,WSON-6,-40C..125C,reel 250,output_voltage=2.8V,26
+number,TLV76733DRVT,WSON-6,-40C..125C,reel 250,-,27
+number,TLV76750DRVR,WSON-6,-40C..125C,reel 3000,output_voltage=5.0V,27
+number,TLV76750DRVT,WSON-6,-40C..125C,reel 250,output_voltage=5.0V,27

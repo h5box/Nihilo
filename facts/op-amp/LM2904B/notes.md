@@ -1,0 +1,10 @@
+- Combined datasheet SLOS068AB covers LM158/LM258/LM2904/LM358 families; electrical values are from section 5.6 (LM2904B and LM2904BA, p8-9).
+- LM2904BIDR and LM2904BAIDR differ in offset voltage: 0.3mV typ / 3.0mV max (25C) and 4mV max (-40..125C) for LM2904B, vs `-` typ / 2.0mV max (25C) and 3.0mV max (-40..125C) for LM2904BA (p8).
+- Table 5.1 (p4) gives supply abs max as `+-20 or 40 V` (40V written at V+) and no continuous output current rating (`amps` is `-`). Output short-circuit duration to ground is unlimited at TA<=25C, VS<=15V; shorts to VS can destroy the part.
+- bias_current is negative (-10nA typ, -35nA max at 25C; -50nA max over -40..125C, p8); magnitudes stored per sign rule. Rev AB changed polarity from `+-` to `-` (p30).
+- common_high is (V+)-2V over -40..125C (-2V stored) and (V+)-1.5V at 25C (p8). Open-loop gain AOL is 35 V/mV min over -40..125C (70 V/mV min at 25C) and 140 V/mV typ at 25C (p8).
+- Output swing (p8) uses IOUT rather than RL for positive rail (1.35/1.42V at 50uA, 1.4/1.48V at 1mA, 1.5/1.61V at 5mA) and two negative-rail rows (100/150mV at 50uA, 0.75/1V at 1mA), plus RL<=10kohm to V- (5/20mV at VS=5V).
+- supply_current uses the first row (VS=5V: 300uA typ, 460uA max per amplifier, p9); the VS=36V row allows 800uA max per amplifier.
+- Pin 4 is named V- (not GND/VSS) in Table 4-1 (p3), so its kind is `power-in`. ESD CDM is +-1500V (p4).
+- D0008A (p54) states controlling dimensions are inches with [mm] beside them; millimeter values were copied verbatim (.157 in is printed as 3.98 mm).
+- source.csv includes all other non-`.A`/`.B`/`E4`/`G4` SOIC (D) orderables printed in the addendum (p34-39), including legacy G3 and Q suffixes and Obsolete rows.

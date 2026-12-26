@@ -1,0 +1,7 @@
+- `TPS7A2533DRVR` (fixed 3.3 V) has pin 2 = `NC` (`OUT` abs max `5.5 V`); `TPS7A2501DRVR` (adjustable) has pin 2 = `FB` (`OUT` abs max `VIN+0.3 V` or `20 V`, fn 3).
+- `adjust_range`: p1 Features prints `1.24 V to 17.66 V` (p1 Description says `17.64 V`; sec 6.3 says `1.24 V` to `18 - VDO`).
+- `max` on open-drain `PG` is `500 uA` from `VOL(PG)` test condition `IPG-SINK = 500 uA` (p6).
+- `reverse`: p19 Fig 9-1 draws an internal body diode from `OUT` to `IN` (reverse current not limited).
+- `TPS7A25` uses `DRV0006A` (`4222173/D 09/2026`, p34-35); addendum dated `9-Nov-2025`. `.A` and `G4` plating rows omitted.
+- Note p6 fn 2: `VDO` is not measured for fixed output versions when `VOUT <= 2.5 V`.
+- `Thermal pad` can be tied to GND or left floating (p3); mapped as `EP,ground`.
