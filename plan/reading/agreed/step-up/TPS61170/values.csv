@@ -9,7 +9,7 @@ all,low_ohms,-,0.3ohm,0.6ohm,-,5
 all,rectifier,-,diode,-,-,1
 all,high_ohms,-,-,-,-,-
 all,switch_limit,0.96A,1.2A,1.44A,rset=-,5
-all,limit_kind,-,?,-,-,16
+all,limit_kind,-,peak,-,-,16
 all,limit_by_resistor,-,no,-,-,5
 all,on_time_least,-,40ns,-,-,5
 all,off_time_least,-,-,-,-,-

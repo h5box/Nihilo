@@ -118,3 +118,7 @@ writes `DIR/agreed/` (a `?` where the two differ), `DIR/differ.csv` (both values
 `decided`, and the next run takes it) and `DIR/again/`. `agreed/` and `again/` go to `plan/reading/` on the main line, as the program has
 written them; nothing else of a reader's branch does. `facts.py score` holds a
 reader against packages that were read before.
+
+Between two runs with the same `DIR`, `python3 plan/reading/decide.py DIR` writes under `decided` what a rule of forms.md settles by itself (the same number under
+`1.8V` and under `1.65V..1.95V`, the legs of a shell under two names, `no` against `-`), and the few that the coordinator has looked up. On 26 December that
+made 53 parts without a question out of 31.

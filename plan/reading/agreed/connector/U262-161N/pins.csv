@@ -11,11 +11,7 @@ all,A8,SBU1,passive
 all,B5,CC2,passive
 all,B4A9,VBUS,passive
 all,B1A12,GND,ground
-all,M1,?,?
-all,M2,?,?
-all,M3,?,?
-all,M4,?,?
-all,S1,?,?
-all,S2,?,?
-all,S3,?,?
-all,S4,?,?
+all,M1,SHELL,passive
+all,M2,SHELL,passive
+all,M3,SHELL,passive
+all,M4,SHELL,passive

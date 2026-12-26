@@ -445,6 +445,8 @@ def hold(a, b, decided):
                     opened.append(where + (one, other, pages[0], pages[1], look))
                     text = {"": "?", "A": one, "B": other}.get(decided.get(where, ""), decided.get(where))
                 texts[name.strip("=")] = text
+            if not (x and y) and all(texts[name.strip("=")] == "-" for name, _, _, _ in cells):
+                continue  # one of them alone had this line, and it was decided against it
             texts["condition"] = " ".join(name + texts[name.strip("=")] for name, _, _, _ in cells if name[-1] == "=") or "-"
             agreed[file] += [[dict(texts, part=part).get(name, "-") for name in head] for part in (who if before else ["all"])]
     return agreed, opened, count
