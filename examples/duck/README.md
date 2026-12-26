@@ -111,5 +111,5 @@ them by up to three times what its maker calls usual, one degree a second:
 ## What is missing
 
 - `skin`, the word that has `check` look for what sticks out of the shells: it judges them link by link as yet, and takes for bare what the shell of the neighbour covers.
-- Screws. The holes are in the files, and Nihilo knows no holes in a form from a file, so `glued` stands where frame.json has 172 screws.
+- Screws. The holes are in the files, and Nihilo knows no holes in a form from a file, so `glued` stands where frame.json has 182 screws.
 - The joints' 4.9 rad/s are the fastest that the servo's package lets its inner goal move, 3 Nm its stall torque.
