@@ -42,6 +42,8 @@ gets it to files that one may order. It is reached when
 - A red test is repaired by the owner of the code, first of all. No test, tolerance or promise is loosened to become green.
 - Codes of diagnostics: the next free number of the letter. New dependencies need a reason in the commit.
 - On the web a refusal is an answer. Files of others come in only with a licence that allows it and with its notice.
+- Nobody takes the ROM or the firmware of others apart to read how it is written. What it does comes from documents, from sources with a licence, or
+  from trying it from outside; the comment names which.
 - **Guests**, ten sessions with a model of another maker, tried the program until 26 December: what they found serves as a reference and stands in
   [findings.md](findings.md) in our own words. **Nothing they wrote is merged.**
 
