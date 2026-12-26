@@ -810,7 +810,7 @@ impl Builder<'_> {
         Ok(())
     }
 
-    /// drive elbow/motor.shaft ratio 15 efficiency 85% stiffness 500Nm/rad backlash 0.2deg
+    /// drive elbow/motor.shaft ratio 15 zero -3deg efficiency 85% stiffness 500Nm/rad backlash 0.2deg
     fn drive(&self, a: &mut Args, slides: bool) -> Result<Drive, Diag> {
         const WANTED: &str = "the shaft that drives it, such as elbow/motor.shaft";
         let unit = self.of_unit(a, WANTED)?;
@@ -832,7 +832,7 @@ impl Builder<'_> {
             let text = format!("{}.{} is no shaft", self.m.part_name(unit, part), design.def(part).pins[pin].name);
             return Err(Diag::error("J015", text).at(&arg.span).help(there()));
         }
-        let mut d = Drive { unit, part, pin, ratio: 1.0, efficiency: 1.0, stiffness: None, backlash: 0.0 };
+        let mut d = Drive { unit, part, pin, ratio: 1.0, zero: 0.0, efficiency: 1.0, stiffness: None, backlash: 0.0 };
         let mut moves = false;
         while let Some(arg) = a.peek() {
             let word = a.word("a property of the gear")?;
@@ -853,6 +853,7 @@ impl Builder<'_> {
                     d.ratio = std::f64::consts::TAU / lead;
                     moves = true;
                 }
+                "zero" => d.zero = quantity(a.next("an angle of the shaft")?, Measure::Degree)?.to_radians(),
                 "efficiency" => d.efficiency = share(a)?,
                 "stiffness" => {
                     d.stiffness = Some(a.positive(if slides { Measure::NewtonPerMetre } else { Measure::NewtonMetrePerRadian })?);
@@ -861,7 +862,7 @@ impl Builder<'_> {
                 "backlash" => d.backlash = not_negative(a, Measure::Degree)?.to_radians(),
                 _ => {
                     let first = if slides { "lead" } else { "ratio" };
-                    let known = [first, "efficiency", "stiffness", "backlash"];
+                    let known = [first, "zero", "efficiency", "stiffness", "backlash"];
                     return Err(unknown(&Word { text: word.into(), span: arg.span.clone() }, "a drive", &known));
                 }
             }

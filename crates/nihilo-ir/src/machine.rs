@@ -186,6 +186,8 @@ pub struct Drive {
     /// Radians of the shaft for one of the joint, or for one metre. Negative if they turn
     /// against each other.
     pub ratio: f64,
+    /// Where the shaft stands when the joint is at 0, rad: how somebody has put the two together.
+    pub zero: f64,
     /// Share of the power that comes through.
     pub efficiency: f64,
     /// N m/rad or N/m at the joint; `None` is stiff.

@@ -431,7 +431,7 @@ fn built(m: &machine::Machine) -> Vec<(String, Said)> {
         if let Some(d) = &j.drive {
             let part = format!("{}/{}", m.units[d.unit].name, m.design(d.unit).parts[d.part].path);
             of.extend(said(vec![("is driven by", part), ("gear", format!("{} : 1, {} of the power", d.ratio, d.efficiency))]));
-            of.extend(said(vec![("stiffness", number(d.stiffness)), ("play", d.backlash.to_string())]));
+            of.extend(said(vec![("stiffness", number(d.stiffness)), ("play", d.backlash.to_string()), ("shaft at 0", d.zero.to_string())]));
         }
         all.push((format!("joint {}", j.name), of));
     }

@@ -169,7 +169,7 @@ fn a_drive_turns_its_joint() {
     let backlash = 0.2f64.to_radians();
     let j = &mut m.joints[0];
     (j.range, j.damping) = (nihilo_ir::Range::new(f64::NEG_INFINITY, f64::INFINITY), 1.0);
-    j.drive = Some(Drive { unit: 0, part: 0, pin: 0, ratio: -15.0, efficiency: 0.85, stiffness: Some(500.0), backlash });
+    j.drive = Some(Drive { unit: 0, part: 0, pin: 0, ratio: -15.0, zero: 0.0, efficiency: 0.85, stiffness: Some(500.0), backlash });
     let slow = |moving: &Moving| {
         let mut b = moving.bodies.clone();
         b.gravity = [0.0; 3];
@@ -221,7 +221,7 @@ fn a_file_has_the_motors() {
         let mut m = compiled(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/lever"));
         let j = &mut m.joints[0];
         (j.friction, j.damping, j.max_torque) = (0.0, 0.0, Some(0.75));
-        j.drive = Some(Drive { unit: 0, part: 0, pin: 0, ratio, efficiency: 1.0, stiffness: None, backlash: 0.0 });
+        j.drive = Some(Drive { unit: 0, part: 0, pin: 0, ratio, zero: 0.0, efficiency: 1.0, stiffness: None, backlash: 0.0 });
         let (moving, _) = Moving::new(&m, |_| Some(1e-5));
         let (_, said) = moving.alone(&m);
         assert!(said.0.len() == 1 && said.0[0].code == "B004" && said.0[0].message.contains("no package says what brakes"), "{said:?}");
@@ -247,7 +247,7 @@ fn a_file_has_the_motors() {
 #[test]
 fn a_rotor_before_its_gear() {
     let mut m = compiled(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/lever"));
-    let drive = Drive { unit: 0, part: 0, pin: 0, ratio: 1.0, efficiency: 1.0, stiffness: None, backlash: 0.0 };
+    let drive = Drive { unit: 0, part: 0, pin: 0, ratio: 1.0, zero: 0.0, efficiency: 1.0, stiffness: None, backlash: 0.0 };
     let number = |value| nihilo_ir::Quantity { value, unit: nihilo_ir::Unit::One };
     assert_eq!(rotor(&m, &drive), None);
     m.designs[0].parts[0].params.insert("rotor".into(), number(5e-6));
@@ -262,7 +262,7 @@ fn a_rotor_before_its_gear() {
 #[test]
 fn a_film_of_a_machine() {
     let mut m = written("film", TWO);
-    m.joints[2].drive = Some(Drive { unit: 0, part: 0, pin: 0, ratio: 5.0, efficiency: 1.0, stiffness: None, backlash: 0.0 });
+    m.joints[2].drive = Some(Drive { unit: 0, part: 0, pin: 0, ratio: 5.0, zero: 0.0, efficiency: 1.0, stiffness: None, backlash: 0.0 });
     m.joints[2].max_torque = Some(3.0);
     // Without units nobody can be asked for the name of the motor.
     let (moving, _) = Moving::new(&m, |_| Some(1e-5));

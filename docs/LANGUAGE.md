@@ -774,6 +774,8 @@ A `pad` is a ball by its radius and its middle. Only pads meet the ground, every
 - One that moves has a `range`, or is a hinge that is `endless`.
 - `ratio 15` are 15 turns of the shaft for one of the joint, `ratio -15` the other way round, as behind a cycloidal gear whose ring stands
   still. The blow of a joint that hits something depends on `stiffness`.
+- `zero -3deg` behind the shaft of a `drive`: how the two are put together. The shaft stands there when the joint is at 0, counted from where
+  its part counts from: a servo with `angle: 40` then believes to be at 37 degrees. If omitted, both are at 0 together.
 - A slide has `force 200N` for `torque`, `lead 8mm` a turn for `ratio`, friction in N, damping in Ns/m, stiffness in N/m.
 - `safe` says what a joint with a `drive` does without orders or supply or after a fault: `safe coast` turns freely, `safe damp` is slowed
   by the shorted motor, `safe hold` keeps its place and needs supply, `safe brake` has a brake.
@@ -836,7 +838,7 @@ scenario reach for 3s {
 - What nothing can judge makes a scenario `NOT JUDGED`.
 
 `sim` writes `build/sim/SCENARIO/motion.csv`, angles in radians; `--wave tip/V5` records a net; `--frames` writes the film of each
-scenario, `film.html` beside it, with the links as the solids of their `body`. `nihilo motion --play way.csv` does that with a way that
+scenario, `film.html` beside it, with the links as the solids of their `body`. The camera goes along with a machine that goes away. `nihilo motion --play way.csv` does that with a way that
 something else has worked out, such as a gait, and says what hits what on it (J026, J041): `time` in s, `JOINT.angle` in rad or
 `JOINT.position` in m, and for a base that moves `base.x`, `y`, `z` in m and `base.qw`, `qx`, `qy`, `qz`. `redteam` cuts and opens cables, holds
 joints and presses each stop while a joint is at its fastest (R003, R015, R016, R017), and lets firmware go mad after each stop (J025).

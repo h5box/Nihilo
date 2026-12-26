@@ -301,6 +301,7 @@ fn link(m: &Machine, id: LinkId, places: &[usize], rotor: &impl Fn(&Drive) -> Op
         }
         Motor {
             ratio: d.ratio,
+            zero: d.zero,
             rotor: turns.unwrap_or(0.0),
             efficiency: d.efficiency,
             // What is lost is taken for dry friction between the teeth: that takes as much on the way back.

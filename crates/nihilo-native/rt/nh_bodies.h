@@ -52,6 +52,7 @@ typedef struct nh_link {
     /* The motor, if any. Its shaft turns `ratio` times as far as the joint; negative:
      * the other way round. 0: no motor. */
     double ratio;
+    double shift; /* where the shaft stands when the joint is at 0, rad */
     double rotor; /* kg m2 of all that turns with the shaft, at the shaft */
     /* N m, dry, and N m s of the same, before the gear, but as seen at the joint. */
     double rotor_friction, rotor_damping;

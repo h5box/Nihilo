@@ -1055,7 +1055,7 @@ void nh_bodies_load(nh_bodies *b, int link, double mass, const double at[3]) {
 }
 
 void nh_bodies_shaft(const nh_machine *m, const nh_bodies *b, int link, double *angle, double *speed) {
-    *angle = b->link[link].rotor_angle * m->link[link].ratio;
+    *angle = b->link[link].rotor_angle * m->link[link].ratio + m->link[link].shift;
     *speed = b->link[link].rotor_speed * m->link[link].ratio;
 }
 
