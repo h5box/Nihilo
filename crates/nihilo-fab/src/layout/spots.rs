@@ -6,9 +6,10 @@ use super::route::Care;
 use super::route::apart::Apart;
 use super::route::scene::{CLEAR_OF_KEEPOUT, Scene};
 use crate::drc::drc;
+use crate::drc::width::{NECK_MM, cuts};
 use nihilo_geom::place::{self, Footing};
 use nihilo_geom::surface::ink;
-use nihilo_geom::{Grid, Point, Rect, Shape, copper, grow, subtract};
+use nihilo_geom::{Grid, Point, Rect, Shape, contains, copper, grow, intersect, subtract, union};
 use nihilo_ir::*;
 use nihilo_mech::obstacle;
 use std::collections::BTreeSet;
@@ -27,6 +28,10 @@ const STEP_MM: f64 = 0.4;
 const AWAY_MM: [f64; 5] = [0.9, 1.2, 1.6, 2.2, 3.0];
 const WAYS: usize = 16;
 const CELL_MM: f64 = 2.0;
+/// What a spot spoils lies so close to it or to what leads there.
+const BESIDE_MM: f64 = 2.0;
+/// How often threads are looked for beside a spot: the rule check tells what is left.
+const ROUNDS: usize = 4;
 
 /// A spot with what leads to it.
 #[derive(Clone)]
@@ -54,7 +59,8 @@ pub fn add(d: &Design, l: &mut Layout) {
     *l = with(d, l, &all);
 }
 
-/// Those of `all` that together break no rule which was kept before: as many as halving finds.
+/// Those of `all` that together break no rule which was kept before. The rules say where something is wrong: the places beside
+/// it are put aside, and of these as many come back as halving finds.
 fn kept(d: &Design, l: &Layout, known: &BTreeSet<String>, all: &[Place]) -> Vec<Place> {
     fn go(good: &mut Vec<Place>, some: &[Place], is_fine: &dyn Fn(&[Place]) -> bool) {
         if some.is_empty() {
@@ -72,9 +78,31 @@ fn kept(d: &Design, l: &Layout, known: &BTreeSet<String>, all: &[Place]) -> Vec<
             go(good, other, is_fine);
         }
     }
+    let new = |some: &[Place]| -> Vec<Diag> {
+        let mut all = drc(d, &with(d, l, some)).0;
+        all.retain(|x| !known.contains(&x.message));
+        all
+    };
+    let is_fine = |some: &[Place]| new(some).is_empty();
+    let found = new(all);
+    if found.is_empty() {
+        return all.to_vec();
+    }
+    let wrong: Vec<Point> = found.iter().flat_map(spoken_of).collect();
+    let beside = |p: &&Place| wrong.iter().any(|at| p.reaches(*at));
+    let (suspects, others): (Vec<&Place>, Vec<&Place>) = all.iter().partition(beside);
+    let [suspects, others] = [suspects, others].map(|some| some.into_iter().cloned().collect::<Vec<_>>());
     let mut good = Vec::new();
-    go(&mut good, all, &|some| drc(d, &with(d, l, some)).0.iter().all(|x| known.contains(&x.message)));
+    go(&mut good, &others, &is_fine);
+    go(&mut good, &suspects, &is_fine);
     good
+}
+
+/// Where a finding of the rule check says that something is wrong.
+fn spoken_of(x: &Diag) -> Vec<Point> {
+    let point = |v: &serde_json::Value| Some((v.get(0)?.as_f64()?, v.get(1)?.as_f64()?));
+    let places = x.data["places"].as_array().into_iter().flatten().filter_map(|p| point(&p["at"]));
+    places.chain(point(&x.data["at"])).collect()
 }
 
 /// The layout with these spots. Areas of other nets make room for them.
@@ -86,26 +114,86 @@ fn with(d: &Design, l: &Layout, places: &[Place]) -> Layout {
         l.tracks.extend(p.track);
         l.vias.extend(p.via);
     }
-    for pour in &mut l.pours {
-        let layer = pour.layer;
+    // What was as thin as an area may be stays, and what the rule check calls a neck goes.
+    let half = (d.board.rules.track_mm - NECK_MM) / 2.0;
+    for k in 0..l.pours.len() {
+        let (net, layer) = (l.pours[k].net, l.pours[k].layer);
         let mut gone: Vec<Polygon> = Vec::new();
-        for p in places.iter().filter(|p| p.spot.net != pour.net) {
-            let gap = apart.between(Some(p.spot.net), Some(pour.net), layer.index()) + ROUND_MM;
+        for p in places.iter().filter(|p| p.spot.net != net) {
+            let gap = apart.between(Some(p.spot.net), Some(net), layer.index()) + ROUND_MM;
             gone.extend(p.on(d, layer).into_iter().map(|s| Polygon::from(s.grown(gap).polygon(nihilo_geom::TOLERANCE_MM))));
         }
         if !gone.is_empty() {
-            pour.polygons = subtract(&pour.polygons, &gone);
-            // What is left between two gaps is no thinner than the area may be elsewhere.
-            let half = d.board.rules.track_mm / 2.0;
-            let whole = grow(&grow(&pour.polygons, -half), half);
-            pour.polygons = nihilo_geom::intersect(&pour.polygons, &whole);
+            let own: Vec<Shape> = {
+                let pieces = copper::pieces(d, &l, layer).into_iter().filter(|p| p.net == Some(net));
+                pieces.map(|p| p.shape).collect()
+            };
+            let mut left = opened_beside(&subtract(&l.pours[k].polygons, &gone), &gone, half);
+            for _ in 0..ROUNDS {
+                let bars = threads(&left, &own, &gone, &d.board.rules);
+                if bars.is_empty() {
+                    break;
+                }
+                left = opened_beside(&subtract(&left, &bars), &bars, half);
+                gone.extend(bars);
+            }
+            l.pours[k].polygons = held(d, &l, net, layer, left);
         }
     }
     l.pours.retain(|p| !p.polygons.is_empty());
     l
 }
 
+/// Boxes around some areas, so much larger.
+fn boxes(some: &[Polygon], by: f64) -> Vec<Polygon> {
+    let boxes = some.iter().filter_map(|p| nihilo_geom::bounds(std::slice::from_ref(p))).map(|b| b.grown(by));
+    let rects = boxes.map(|b| vec![b.min, (b.max.0, b.min.1), b.max, (b.min.0, b.max.1)].into());
+    union(&rects.collect::<Vec<Polygon>>(), &[])
+}
+
+/// An area without what is thinner than twice `half` beside the places that were taken out of it. Farther away nothing
+/// has changed, and to look at all of a large area takes seconds.
+fn opened_beside(area: &[Polygon], gone: &[Polygon], half: f64) -> Vec<Polygon> {
+    // A strip between two gaps begins no farther from one of them than it is wide. Whether it is thin is decided by what
+    // lies within its width again.
+    let (near, all) = (boxes(gone, 4.0 * half), boxes(gone, 8.0 * half));
+    let wide = grow(&grow(&intersect(area, &all), -half), half);
+    // Only to cut out what is thin would leave a splinter at every corner.
+    union(&subtract(area, &near), &intersect(&wide, &near))
+}
+
+/// Bars across the necks that the rule check would find beside these places in the area with the copper of its net.
+fn threads(area: &[Polygon], own: &[Shape], gone: &[Polygon], r: &DesignRules) -> Vec<Polygon> {
+    let (near, all) = (boxes(gone, 2.0 * r.track_mm), boxes(gone, 8.0 * r.track_mm));
+    let rooms: Vec<Rect> = all.iter().filter_map(|p| nihilo_geom::bounds(std::slice::from_ref(p))).collect();
+    let own: Vec<&Shape> = own.iter().filter(|s| rooms.iter().any(|b| s.bounds().touches(b))).collect();
+    let solid: Vec<Polygon> = own.iter().map(|s| s.polygon(nihilo_geom::TOLERANCE_MM).into()).collect();
+    let whole = union(&solid, &intersect(area, &all));
+    let necks = whole.iter().flat_map(|p| cuts(p, r.track_mm - 2.0 * NECK_MM)).filter(|n| contains(&near, n.at()));
+    // Where the net has copper of its own the neck is not the area's.
+    let of_area = necks.filter(|n| own.iter().all(|s| s.distance_to_segment(n.rims.0, n.rims.1) > 0.0));
+    of_area.map(|n| Shape::stroke(n.rims.0, n.rims.1, r.clearance_mm).polygon(nihilo_geom::TOLERANCE_MM).into()).collect()
+}
+
+/// The pieces of an area that hang on a pad or a via of their net. A track alone would only make a wide end of it.
+fn held(d: &Design, l: &Layout, net: NetId, layer: Copper, area: Vec<Polygon>) -> Vec<Polygon> {
+    let anchors = copper::pieces(d, l, layer).into_iter().filter(|p| p.net == Some(net) && !matches!(p.origin, copper::Origin::Track(_)));
+    let own: Vec<Shape> = anchors.map(|p| p.shape).collect();
+    let hangs = |p: &Polygon| {
+        let p = std::slice::from_ref(p);
+        let Some(room) = nihilo_geom::bounds(p) else { return false };
+        own.iter().any(|s| s.bounds().touches(&room) && nihilo_geom::distance(p, s) == 0.0)
+    };
+    area.into_iter().filter(hangs).collect()
+}
+
 impl Place {
+    /// Whether what is wrong there may come from this one.
+    fn reaches(&self, at: Point) -> bool {
+        let (from, to) = self.track.map_or(((self.spot.x_mm, self.spot.y_mm), (self.spot.x_mm, self.spot.y_mm)), |t| (t.from, t.to));
+        nihilo_geom::point_segment(at, from, to) < BESIDE_MM
+    }
+
     fn on(&self, d: &Design, layer: Copper) -> Vec<Shape> {
         let mut out: Vec<Shape> = self.via.iter().map(|v| Shape::disc((v.x_mm, v.y_mm), v.diameter_mm)).collect();
         out.extend(self.track.iter().filter(|t| t.layer == layer).map(|t| Shape::stroke(t.from, t.to, t.width_mm)));
@@ -322,4 +410,76 @@ fn around(at: Point, away: f64) -> impl Iterator<Item = Point> {
         let (s, c) = sin_cos_deg(360.0 * k as f64 / WAYS as f64);
         (at.0 + away * c, at.1 + away * s)
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::layout::{LayoutOptions, devices, layout};
+    use nihilo_geom::area;
+    use nihilo_ir::math::Exact as _;
+
+    fn spot(net: NetId, (x_mm, y_mm): Point) -> Place {
+        Place { spot: Spot { net, face: Face::Bottom, x_mm, y_mm, diameter_mm: SPOT_MM }, track: None, via: None }
+    }
+
+    /// A board with nothing but one area on its solder side, which hangs on one via at (2, 2).
+    fn bare() -> (Design, Layout, NetId, NetId) {
+        let d = devices::recipes()[0].design();
+        let mut l = layout(&d, &LayoutOptions { seed: 1, effort: 1 }).unwrap();
+        let ground = l.pours[0].net;
+        let other = (0..d.nets.len()).find(|n| *n != ground).unwrap();
+        l.placements.clear();
+        l.tracks.clear();
+        l.spots.clear();
+        l.vias = vec![Via { net: ground, x_mm: 2.0, y_mm: 2.0, drill_mm: 0.3, diameter_mm: 0.6 }];
+        let square = vec![(0.0, 0.0), (20.0, 0.0), (20.0, 20.0), (0.0, 20.0)].into();
+        l.pours = vec![Pour { net: ground, layer: d.board.copper(Face::Bottom), polygons: vec![square] }];
+        (d, l, ground, other)
+    }
+
+    /// Nine spots stand in a ring, `strip` mm of the area between each two of them.
+    fn ring(d: &Design, ground: NetId, other: NetId, strip: f64) -> Vec<Place> {
+        let gap = Apart::new(d).between(Some(other), Some(ground), d.board.copper(Face::Bottom).index()) + ROUND_MM;
+        let turn = std::f64::consts::TAU / 9.0;
+        let radius = (SPOT_MM + 2.0 * gap + strip) / (2.0 * (turn / 2.0).sin_());
+        (0..9).map(|k| f64::from(k) * turn).map(|a| spot(other, (10.0 + radius * a.cos_(), 10.0 + radius * a.sin_()))).collect()
+    }
+
+    /// Threads between spots go, and with them what only they held.
+    #[test]
+    fn neither_threads_nor_islands_are_left_between_spots() {
+        let (d, l, ground, other) = bare();
+        let must = d.board.rules.track_mm;
+        for strip in [0.02, 0.05, must - 0.01] {
+            let after = with(&d, &l, &ring(&d, ground, other, strip));
+            let left = &after.pours[0].polygons;
+            assert_eq!(left.len(), 1, "{strip}: {left:?}");
+            assert!(!contains(left, (10.0, 10.0)), "{strip}: an island is left");
+            assert!(left.iter().flat_map(|p| cuts(p, must - 2.0 * NECK_MM)).next().is_none(), "{strip}: a thread is left");
+        }
+    }
+
+    /// What is wide enough stays, as large as the gaps alone leave it.
+    #[test]
+    fn copper_that_is_wide_enough_stays_between_spots() {
+        let (d, l, ground, other) = bare();
+        let places = ring(&d, ground, other, d.board.rules.track_mm + 0.05);
+        let after = with(&d, &l, &places);
+        let left = &after.pours[0].polygons;
+        assert!(left.len() == 1 && contains(left, (10.0, 10.0)), "{left:?}");
+        let gap = Apart::new(&d).between(Some(other), Some(ground), after.pours[0].layer.index()) + ROUND_MM;
+        let disc = std::f64::consts::PI * (SPOT_MM / 2.0 + gap) * (SPOT_MM / 2.0 + gap);
+        assert!((400.0 - 9.0 * disc - area(left)).abs() < 0.05, "{} mm² of {}", area(left), 400.0 - 9.0 * disc);
+    }
+
+    /// Splinters along every arc once made a small board take minutes.
+    #[test]
+    fn no_splinters_stay_beside_spots() {
+        let (d, l, ground, other) = bare();
+        for (strip, holes) in [(0.05, 0), (0.2, 9)] {
+            let left = with(&d, &l, &ring(&d, ground, other, strip)).pours.remove(0).polygons;
+            assert_eq!(left.iter().map(|p| p.holes.len()).sum::<usize>(), holes, "{strip}: a hole for a spot, or one for the ring");
+        }
+    }
 }
