@@ -38,7 +38,7 @@ all,enable_open,-,-,-,-,-
 all,enable_ohms,-,-,-,-,-
 all,enable_current,-,-,50nA,-,6
 all,lockout_rise,-,0.6V,0.7V,-,5
-all,lockout_fall,-,?,-,-,11
+all,lockout_fall,-,0.4V,-,-,11
 all,lockout_hysteresis,-,200mV,-,-,5
 all,theta_jb,-,33.9C/W,-,-,4
 all,theta_jc_bottom,-,14.4C/W,-,-,4
@@ -47,6 +47,6 @@ all,shutdown_temperature,-,150C,-,-,6
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,25C,-,-,6
 all,counts_from,-,-,-,-,-
-TPS610995DRVR,output_voltage,?,?,?,-,5
+TPS610995DRVR,output_voltage,3.53V,3.6V,3.67V,-,5
 TPS610995DRVR,feedback_voltage,?,?,?,-,5
 TPS610995DRVR,output_range,?,-,?,-,4

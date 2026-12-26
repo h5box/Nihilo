@@ -142,4 +142,4 @@ reader against packages that were read before.
 
 Between two runs with the same `DIR`, `python3 plan/reading/decide.py DIR` writes under `decided` what a rule of forms.md settles by itself (the same number under
 `1.8V` and under `1.65V..1.95V`, the legs of a shell under two names, `no` against `-`), and the few that the coordinator has looked up. On 26 December, at
-21:15 UTC, 66 of the 119 parts that two readers had finished were without a question. Each number that was looked up stands in decide.py with its page.
+21:35 UTC, 78 of the 126 parts that two readers had finished were without a question. Each number that was looked up stands in decide.py with its page.

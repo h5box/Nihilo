@@ -20,7 +20,7 @@ all,reverse,-,-,-,-,-
 all,reverse_threshold,-,-,-,-,-
 all,status_low,-,-,-,-,-
 all,status_delay,-,-,-,-,-
-all,input_capacitor,1uF,?,-,-,4
+all,input_capacitor,1uF,-,-,-,4
 all,enable_high,2.4V,-,-,-,4
 all,enable_low,-,-,0.8V,-,4
 all,enable_rise,-,-,-,-,-
