@@ -1,0 +1,6 @@
+- The pins have letters and no numbers. Seen from above G is the lower left lead, S the lower right one, D stands alone: 1, 2, 3.
+- The text of the file has m for micro and W for ohm: 250 mA beside the threshold is 250 uA on the page.
+- The 1.4 W are for 10 s (note B), not for good.
+- Both junction to ambient lines are for 1 square inch of copper of 2 oz; on a small pad it is worse, and nobody says how much.
+- Nothing about ESD, although the gate has no diode.
+- The case is drawn in a document of its own, which has no date.

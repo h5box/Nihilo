@@ -1,0 +1,21 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LP5907 250mA, Low-Noise, Low-IQ LDO",,,,,1
+document,SNVS798Q,,,,,1
+revision,Q,,,,,1
+date,JULY 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lp5907.pdf,,,,,-
+sha256,f5deda2f0cd6f251622fa0fbb57fd0ddff831b797f96b9a0a53ed35059e1c4ba,,,,,-
+pages,52,,,,,-
+number,LP5907MFX-3.3/NOPB,SOT-23-5,-40C..125C,reel 3000,-,22
+number,LP5907MFX-1.8/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V,21
+number,LP5907MFX-1.2/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.2V,21
+number,LP5907MFX-1.5/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.5V,21
+number,LP5907MFX-2.5/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.5V,21
+number,LP5907MFX-2.8/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.8V,21
+number,LP5907MFX-2.85/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.85V,21
+number,LP5907MFX-2.9/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.9V,21
+number,LP5907MFX-3.0/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V,21
+number,LP5907MFX-3.1/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.1V,21
+number,LP5907MFX-3.2/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.2V,22
+number,LP5907MFX-4.5/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=4.5V,22

@@ -1,0 +1,6 @@
+- The tables speak of VIN, VEN and VOUT; the pins are called IN, EN and OUT.
+- The dropout at 250 mA is printed for each case; for SOT-23 only the highest value, 250 mV. 120 mV on page 1 is that of the smaller case.
+- There is no undervoltage lockout: below 2.2 V nobody says what the output does.
+- ISC is measured with the output 100 mV below its nominal voltage. It is the current limit, whatever its name.
+- The quiescent current is 20 times as high at full load.
+- Page 4 allows 85 C ambient, the table of order numbers says -40 to 125.
