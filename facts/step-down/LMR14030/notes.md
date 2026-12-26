@@ -1,0 +1,10 @@
+- Title says `2.2MHz`, while Features (p1), Recommended Operating Conditions (p4), and Overview (p9) allow `200 kHz to 2.5 MHz` in RT mode (`250 kHz to 2.3 MHz` in SYNC mode, p4).
+- `LMR14030SDDA` (tube 75) is included in `source.csv`; `.A`, `G4`, and `G4.A` variants (p25) are omitted as lead-finish suffixes only.
+- Recommended Operating Conditions (p4) gives only `TJ` (`-40 to 125 C`); `ambient` (`-40C..125C`) comes from Addendum `Op temp` (p25).
+- `BOOT` has both `BOOT to GND` (`-0.3 to 49 V`) and `BOOT to SW` (`5.5 V` max, recorded as `over-supply` with `counts_from = SW`).
+- `overload` uses `foldback`: p9 and p15 describe short-circuit frequency fold-back (dividing fSW by 2, 4, 8 at 75%, 50%, 25% of VREF) alongside cycle-by-cycle peak current limit.
+- `lockout_rise` (`3.5/3.7/3.9 V`) and `lockout_hysteresis` (`285 mV` typ) come from Table 5.5 (p5), while section 6.3.6 (p11) states `lockout_fall` `3.52 V` typ (contradicting `3.7 - 0.285 = 3.415 V`).
+- `EN` uses threshold `VEN_TH` (`1.05/1.20/1.38 V`, p5) with hysteresis via `IEN_HYS = 3.6 uA` (sourced above 1.2 V); `IEN_PIN` is `4.6 uA` typ at `EN+50 mV` (`1.0 uA` typ at `EN-50 mV`).
+- Design example (p17-p20, `VOUT=5.0 V`, `fSW=500 kHz`) uses `L = 6.5 uH`, `COUT = 2x47 uF` (94 uF), and `CIN = 2x2.2 uF` (4.4 uF, plus 0.1 uF HF cap; text also recommends 4.7 to 10 uF); curve headers (p7-p8, p21) use `L = 5.6 uH`.
+- `p31` prints `span` as `6.2 / 5.8 TYP` (recorded as `5.8..6.2 mm`); `p32` marks solder mask openings `(2.71) x (3.4)` and copper pad `(2.95) x (4.9)` (`land_below_across`/`land_below_along` use copper).
+- External Schottky catch diode and external `CSS` capacitor are required; `tSS` is programmable via `CSS(nF) = tSS(ms)*ISS(uA)/VREF(V)` (p20).
