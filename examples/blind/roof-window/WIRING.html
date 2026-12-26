@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>天窗装置：接线和装电机、磁铁</title>
+<style>
+@page { size: A4; margin: 8mm 11mm; }
+body { font: 11.6px/1.36 "WenQuanYi Zen Hei", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif; color: #111; margin: 0; width: 710px; }
+h1 { font-size: 18px; margin: 0 0 3px; } h2 { font-size: 13.5px; margin: 7px 0 3px; border-bottom: 1.5px solid #111; }
+p { margin: 3px 0; } table { border-collapse: collapse; width: 100%; } td, th { border: 1px solid #555; padding: 1.5px 6px; text-align: left; } td:first-child, th:first-child { white-space: nowrap; }
+th { background: #eee; font-weight: normal; } b.w { font: bold 13px "DejaVu Sans Mono", monospace; background: #e3efe3; padding: 0 3px; }
+ol { margin: 3px 0 3px 20px; padding: 0; } li { margin: 1px 0; }
+svg text { font-family: "WenQuanYi Zen Hei", "Noto Sans CJK SC", sans-serif; }
+</style></head><body>
+<h1>天窗装置：哪根线接哪里，电机和磁铁怎么装</h1>
+<p>给接线的人。<b class="w">绿底的字</b>就是电路板上印的字。<b>全部接好、对过一遍以前，24 伏电源不要插上。</b></p>
+
+<h2>1　管子里那根四芯线：两头接在印着同样字的端子上</h2>
+<table><tr><th>芯</th><th style="width:150px">线的颜色（自己填）</th><th style="width:158px">门边的盒子</th><th style="width:70px">窗边的盒子</th><th>接错了会怎样</th></tr>
+<tr><td style="color:#c00000">① 电</td><td></td><td><b class="w">+24V</b></td><td><b class="w">+24V</b></td><td rowspan="2">①② 对调：窗边的盒子不工作，不会坏，屏幕 NO LINK</td></tr>
+<tr><td style="color:#000">② 地</td><td></td><td><b class="w">GND</b>（紧挨 +24V 的）</td><td><b class="w">GND</b></td></tr>
+<tr><td style="color:#b36b00">③ 传话</td><td></td><td><b class="w">A</b></td><td><b class="w">A</b></td><td rowspan="2">③④ 对调：不会坏，屏幕 NO LINK，换回来就好</td></tr>
+<tr><td style="color:#1558b0">④ 传话</td><td></td><td><b class="w">B</b></td><td><b class="w">B</b></td></tr></table>
+
+<h2>2　其余的线</h2>
+<table><tr><th>盒子</th><th style="width:205px">端子</th><th>接什么</th></tr>
+<tr><td>门边</td><td><b class="w">24V+</b> 和紧挨它的 <b class="w">GND</b></td><td>24 伏电源的正和负，<b>22.8 到 25.2 伏</b>（标“24 V ±5%”的都行；26 伏以上会自己断开）。正极先串一个 2 安保险丝。<b class="w">24V+</b> 是电源进来，<b class="w">+24V</b> 是去窗边，别弄混</td></tr>
+<tr><td>门边</td><td><b class="w">PROBE</b> 和旁边没有字的那个</td><td>温度探头的两根线，不分正反。探头挂在<b>晒不到太阳</b>、通风的地方，不要贴着铁皮</td></tr>
+<tr><td>窗边</td><td><b class="w">MOTOR</b> 和旁边没有字的那个</td><td>电机的两根线，先随便接。第一次设置时窗子如果先往下压、不往上开，就断电，把这两根对调</td></tr></table>
+
+<h2>3　字在电路板的正面，端子在背面。拧开四颗螺丝，把板子翻过来，看到的是这样</h2>
+<svg width="710" height="190" viewBox="0 2 710 194">
+<defs>
+ <g id="t"><rect x="0" y="0" width="70" height="40" rx="3" fill="#2f7d4a" stroke="#123"/><circle cx="19" cy="20" r="10" fill="#ddd" stroke="#333"/><circle cx="51" cy="20" r="10" fill="#ddd" stroke="#333"/><path d="M13 20h12M45 20h12" stroke="#333" stroke-width="2"/><circle cx="-6" cy="20" r="2.6" fill="#fff"/></g>
+</defs>
+<rect x="2" y="16" width="352" height="112" rx="8" fill="#1d6b3c"/><text x="10" y="12" font-size="12">门边的盒子，背面（背面只印着 J3 J1 J2 J4 和白点）</text>
+<rect x="372" y="16" width="336" height="112" rx="8" fill="#1d6b3c"/><text x="380" y="12" font-size="12">窗边的盒子，背面（背面只印着 J2 J1 J3 和白点）</text>
+<g font-size="12" font-weight="bold" fill="#fff" text-anchor="middle">
+ <use href="#t" x="18" y="80"/><use href="#t" x="104" y="80"/><use href="#t" x="190" y="80"/><use href="#t" x="276" y="80"/>
+ <text x="53" y="38">J3</text><text x="139" y="38">J1</text><text x="225" y="38">J2</text><text x="311" y="38">J4</text>
+ <text x="37" y="68" font-size="11">PROBE</text><text x="69" y="68" font-size="10">（无字）</text>
+ <text x="123" y="68">A</text><text x="155" y="68">B</text>
+ <text x="207" y="68">+24V</text><text x="243" y="68">GND</text>
+ <text x="293" y="68">24V+</text><text x="329" y="68">GND</text>
+ <use href="#t" x="396" y="80"/><use href="#t" x="506" y="80"/><use href="#t" x="616" y="80"/>
+ <text x="431" y="38">J2</text><text x="541" y="38">J1</text><text x="651" y="38">J3</text>
+ <text x="413" y="68" font-size="11">MOTOR</text><text x="449" y="68" font-size="10">（无字）</text>
+ <text x="525" y="68">A</text><text x="557" y="68">B</text>
+ <text x="633" y="68">+24V</text><text x="669" y="68">GND</text>
+</g>
+<g fill="none" stroke-width="3.2">
+ <path d="M209 120v44" stroke="#c00000"/><path d="M241 120v44" stroke="#000"/><path d="M123 120v44" stroke="#d08a00"/><path d="M155 120v44" stroke="#1558b0"/>
+ <path d="M635 120v44" stroke="#c00000"/><path d="M667 120v44" stroke="#000"/><path d="M525 120v44" stroke="#d08a00"/><path d="M557 120v44" stroke="#1558b0"/>
+ <path d="M295 120v44M327 120v44M37 120v44M69 120v44M415 120v44M447 120v44" stroke="#777" stroke-width="2.2"/>
+</g>
+<g font-size="12" text-anchor="middle">
+ <text x="209" y="178" fill="#c00000">①</text><text x="241" y="178">②</text><text x="123" y="178" fill="#b36b00">③</text><text x="155" y="178" fill="#1558b0">④</text>
+ <text x="635" y="178" fill="#c00000">①</text><text x="667" y="178">②</text><text x="525" y="178" fill="#b36b00">③</text><text x="557" y="178" fill="#1558b0">④</text>
+ <text x="295" y="178">电源＋</text><text x="333" y="178">电源－</text><text x="53" y="178">温度探头</text><text x="431" y="178">电机</text>
+ <text x="355" y="194" font-size="11.5">线先从盒子下边的口穿进来，再拧；线头先压 0.25 平方毫米的针形端头。从印字的正面看，左右次序正好相反。</text>
+</g></svg>
+
+<h2>4　电机、合页轴、磁铁和窗边的盒子</h2>
+<svg width="710" height="310" viewBox="0 2 710 310">
+<defs><pattern id="h" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#e6e6e6"/><path d="M0 0v7" stroke="#999" stroke-width="1.4"/></pattern>
+<marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="#111"/></marker></defs>
+<g stroke="#222" stroke-width="1.2">
+ <rect x="8" y="30" width="446" height="16" fill="url(#h)"/>
+ <path d="M30 46h16v48h-16zM150 46h16v72h-16zM300 46h16v72h-16zM424 46h14v28h-14z" fill="url(#h)"/>
+ <rect x="16" y="94" width="86" height="56" rx="4" fill="#b9c4d0"/>
+ <rect x="102" y="112" width="26" height="20" fill="#8c98a5"/>
+ <rect x="128" y="117" width="222" height="10" fill="#d9d9d9"/>
+ <path d="M144 110h28v24h-28zM294 110h28v24h-28z" fill="url(#h)"/>
+ <rect x="178" y="127" width="110" height="86" fill="#cfe6f5"/>
+ <path d="M340 96h38v52h-38z" fill="#d8d0b8"/>
+ <rect x="360" y="99" width="18" height="23" fill="#d9534f"/><rect x="360" y="122" width="18" height="23" fill="#4a7ebb"/>
+ <rect x="386" y="74" width="8" height="120" fill="#eee"/><rect x="394" y="74" width="44" height="120" fill="#f6f6f6"/>
+ <rect x="402" y="80" width="4" height="106" fill="#1d6b3c"/><rect x="397" y="116" width="5" height="12" fill="#222"/>
+</g>
+<path d="M4 122h450" stroke="#c00000" stroke-dasharray="14 4 3 4" stroke-width="1"/>
+<path d="M233 196a40 26 0 0 0 -34 26" fill="none" stroke="#111" stroke-width="1.4" marker-end="url(#a)"/>
+<g font-size="11.5">
+ <text x="180" y="24">天窗的框（不动）</text><text x="8" y="168">电机：外壳固定在框上，</text><text x="8" y="183">它的轴夹紧在合页轴上</text>
+ <text x="186" y="150">窗扇：和合页轴</text><text x="186" y="165">固定在一起，</text><text x="186" y="180">轴跟着窗转</text><text x="170" y="90" font-size="11.5">合页座</text><text x="318" y="104" font-size="11" text-anchor="end"></text>
+ <text x="298" y="164">磁铁座（打印）</text><text x="298" y="179">套在轴另一头</text><text x="298" y="194">胶粘，加螺丝</text>
+ <text x="300" y="218">窗边的盒子：固定在框上，</text><text x="300" y="233">盒盖朝磁铁，<tspan font-weight="bold">+</tspan> 正对轴心</text>
+</g>
+<path d="M378 84v-26M386 72v-14" stroke="#111"/><path d="M362 62h16M402 62h-16" stroke="#111" marker-end="url(#a)"/>
+<text x="358" y="66" font-size="11.5" font-weight="bold" text-anchor="end">1 毫米</text>
+<text x="8" y="256" font-size="12.5"><tspan font-weight="bold">磁铁到盒盖的间隙：1 毫米（0.5 到 1.5 之间）。</tspan></text>
+<text x="8" y="272" font-size="12.5">一张银行卡塞得进去，两张塞不进去，就对了。</text>
+<text x="8" y="290" font-size="12.5"><tspan font-weight="bold">轴心对准盒盖上的 +：偏差不超过 1 毫米</tspan>（偏了装置自己看不出来，请量准）。</text>
+<text x="8" y="306" font-size="12.5">两块磁铁的接缝朝哪个方向都行。</text>
+<g><text x="478" y="14" font-size="12" font-weight="bold">从磁铁这边看盒盖</text>
+ <rect x="478" y="22" width="222" height="152" rx="8" fill="#f2f2f2" stroke="#222"/>
+ <g transform="translate(589 68.8)"><rect x="-35.1" y="-17.5" width="35.1" height="35.1" fill="#d9534f" fill-opacity=".55" stroke="#222"/><rect x="0" y="-17.5" width="35.1" height="35.1" fill="#4a7ebb" fill-opacity=".55" stroke="#222"/><text x="-17.5" y="13" font-size="12" text-anchor="middle">N</text><text x="17.5" y="13" font-size="12" text-anchor="middle">S</text><path d="M-9 0h18M0 -9v18" stroke="#000" stroke-width="2.6"/></g>
+ <path d="M660 22v46.8" stroke="#111" marker-start="url(#a)" marker-end="url(#a)"/><path d="M626 68.800h40" stroke="#888" stroke-width=".8"/><text x="656" y="42" font-size="11" text-anchor="end">20 毫米</text>
+ <path d="M478 122h111" stroke="#111" marker-start="url(#a)" marker-end="url(#a)"/><path d="M589 90v38" stroke="#888" stroke-width=".8"/><text x="533" y="118" font-size="11" text-anchor="middle">47.4 毫米</text>
+ <text x="589" y="148" font-size="11.500" text-anchor="middle">HINGE（盖上刻的字）</text><text x="589" y="166" font-size="11" text-anchor="middle">这一边出线，朝下</text>
+ <text x="478" y="192" font-size="11.500">两块方磁铁 15×15×8 毫米，</text><text x="478" y="207" font-size="11.500">并排，一块 N 朝盒子，一块 S 朝盒子。</text>
+ <rect x="478" y="222" width="104" height="70" rx="6" fill="#f2f2f2" stroke="#222"/><rect x="505" y="228" width="50" height="26" rx="2" fill="#223" stroke="#222"/><text x="530" y="245" font-size="9" fill="#cde" text-anchor="middle">27.0°C</text>
+ <circle cx="499" cy="271" r="6.5" fill="#cfe3cf" stroke="#222"/><circle cx="561" cy="271" r="6.5" fill="#cfe3cf" stroke="#222"/><path d="M486 292v8M574 292v8" stroke="#777" stroke-width="2"/>
+ <text x="590" y="234" font-size="12" font-weight="bold">门边盒子的盖</text><text x="590" y="249" font-size="11">（出线的一边朝下）</text>
+ <text x="590" y="269" font-size="12"><tspan font-weight="bold">左边 OPEN 开</tspan></text><text x="590" y="286" font-size="12"><tspan font-weight="bold">右边 CLOSE 关</tspan></text>
+</g></svg>
+<ol><li><b>买磁铁：15×15×8 毫米，牌号 N42，“沿 8 毫米厚度方向充磁”</b>（两个 15×15 的大面，一面 N、一面 S）。平放着靠拢，自己吸在一起，就正好一块 N、一块 S 朝上；互相推开，就把一块翻过来。用双组分环氧胶粘进打印的座里（别用热熔胶）。</li>
+<li>座子套上合页轴的自由端（轴径 8 毫米；粗一些的轴，把孔钻大，最多 12 毫米），胶粘，再从座子侧面的小孔拧进一个 <b>M3×8 毫米</b>的螺丝，顶紧轴（小孔 2.5 毫米，螺丝自己攻出牙；12 毫米的轴用 M3×6）。轴是钢的没关系。</li>
+<li>磁铁吸力很大：别夹到手；离心脏起搏器、手表和孩子远一点（吞下去有生命危险）。</li>
+<li><b>电机</b>：用它前盖上自带的螺孔（多半是 M4 或 M3，先量）装在 3 毫米厚的钢角铁上，角铁再用两个 M5 螺栓（木框用 5×40 木螺丝）固定在框上，相隔 6 厘米以上：卡住时它拧得很用力。<b>窗边的盒子</b>：两只耳朵各一个 M4 螺丝（木框用 4×30 木螺丝）。</li>
+<li>用手扳没通电的窗子：松动几度是齿轮的空程，再往下就应该扳不动。再装一根链条，窗子到 42 至 45 度就被拉住。</li>
+<li>插上电源，显示 SET UP 是对的：关好窗，旁边没有人，两个按钮一起按住 2 秒。显示 CLOSED 才算装好；显示 MAGNET，就是磁铁太远、太近、掉了，或没有跟着轴转。</li></ol>
+</body></html>

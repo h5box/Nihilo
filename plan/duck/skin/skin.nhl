@@ -1,0 +1,183 @@
+// The shells of the robot duckling in the source of examples/duck: the pieces, the assemblies that wear them, in the order in which hands put them on, and how far the
+// joints turn in them. A source to begin from, not a device. The files are examples/duck/skins, in the axes of the trunk; skin.json says the rest.
+
+solid SkinTrunkBack { file "skins/trunk_back.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinWingLeft { file "skins/wing_left.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinWingRight { file "skins/wing_right.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinTrunkFront { file "skins/trunk_front.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinTrunkBelly { file "skins/trunk_belly.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinTrunkHatch { file "skins/trunk_hatch.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinNeckBack { file "skins/neck_back.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinNeckFront { file "skins/neck_front.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinHeadTop { file "skins/head_top.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinEyeRingLeft { file "skins/eye_ring_left.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinEyeRingRight { file "skins/eye_ring_right.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinEyeDomeLeft { file "skins/eye_dome_left.stl" in mm; material "PLA"; made printed; color "#111111"; thin file 1mm }
+solid SkinEyeDomeRight { file "skins/eye_dome_right.stl" in mm; material "PLA"; made printed; color "#111111"; thin file 1mm }
+solid SkinEyeGlintLeft { file "skins/eye_glint_left.stl" in mm; material "PLA"; made printed; color "#ffffff"; thin file 1mm }
+solid SkinEyeGlintRight { file "skins/eye_glint_right.stl" in mm; material "PLA"; made printed; color "#ffffff"; thin file 1mm }
+solid SkinBill { file "skins/bill.stl" in mm; material "PLA"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinHeadBottom { file "skins/head_bottom.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinThighInnerLeft { file "skins/thigh_inner_left.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinThighInnerRight { file "skins/thigh_inner_right.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinThighOuterLeft { file "skins/thigh_outer_left.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinThighOuterRight { file "skins/thigh_outer_right.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinShankInnerLeft { file "skins/shank_inner_left.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinShankInnerRight { file "skins/shank_inner_right.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinShankOuterLeft { file "skins/shank_outer_left.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinShankOuterRight { file "skins/shank_outer_right.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinCapAnkleInnerLeft { file "skins/cap_ankle_inner_left.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinCapAnkleInnerRight { file "skins/cap_ankle_inner_right.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinCapAnkleOuterLeft { file "skins/cap_ankle_outer_left.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinCapAnkleOuterRight { file "skins/cap_ankle_outer_right.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinCapHipLeft { file "skins/cap_hip_left.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinCapHipRight { file "skins/cap_hip_right.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinCapKneeInnerLeft { file "skins/cap_knee_inner_left.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinCapKneeInnerRight { file "skins/cap_knee_inner_right.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinCapKneeOuterLeft { file "skins/cap_knee_outer_left.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinCapKneeOuterRight { file "skins/cap_knee_outer_right.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinDiscAnkleInnerLeft { file "skins/disc_ankle_inner_left.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinDiscAnkleInnerRight { file "skins/disc_ankle_inner_right.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinDiscAnkleOuterLeft { file "skins/disc_ankle_outer_left.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinDiscAnkleOuterRight { file "skins/disc_ankle_outer_right.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinDiscHipLeft { file "skins/disc_hip_left.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinDiscHipRight { file "skins/disc_hip_right.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinDiscKneeInnerLeft { file "skins/disc_knee_inner_left.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinDiscKneeInnerRight { file "skins/disc_knee_inner_right.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinDiscKneeOuterLeft { file "skins/disc_knee_outer_left.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinDiscKneeOuterRight { file "skins/disc_knee_outer_right.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinFootLeft { file "skins/foot_left.stl" in mm; material "PLA"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinFootRight { file "skins/foot_right.stl" in mm; material "PLA"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinSoleLeft { file "skins/sole_left.stl" in mm; material "TPU"; made printed; color "#1c1c1c"; thin file 1mm }
+solid SkinSoleRight { file "skins/sole_right.stl" in mm; material "TPU"; made printed; color "#1c1c1c"; thin file 1mm }
+
+// What the two screws below the belly let down in one piece.
+assembly Load {
+    put Gate at 24mm 0mm -36mm turn x 90deg turn z 90deg
+    put Loudspeaker at 26.2mm 0mm 64.2mm along x from x glued
+    put Board at 35.6mm 49.5mm 31mm turn z 180deg turn x 90deg turn z 90deg from x glued
+}
+
+assembly Trunk {
+    put TrunkBottom at -19mm 0mm 64.891mm glued
+    put Bearing as left-bearing at -19mm 35mm -20.4mm from z pressed
+    put Bearing as right-bearing at -19mm -35mm -20.4mm from z pressed
+    // Down with its front up, then the front is swung down.
+    put TrunkTopShort at -19mm 0mm 64.891mm from z swung y -24.5deg over -43mm 36mm 31mm pressed 0.15mm
+    put Sts3215 as neck at 1mm 9.55mm 90mm turn x -90deg turn y 90deg from z glued
+    put Sts3215 as left at -19mm 35mm 55.24mm turn y -180deg from x tilted pressed 0.1mm
+    put Sts3215 as right at -19mm -35mm 55.24mm turn y -180deg from x tilted pressed 0.1mm
+    put Keel at 0mm 0mm -27.9mm from back z glued
+    put Pack from back x glued
+    put SkinTrunkBack at 0mm 0mm 0mm from back x glued
+    put SkinWingLeft at 0mm 0mm 0mm from y glued
+    put SkinWingRight at 0mm 0mm 0mm from back y glued
+    put SkinTrunkFront at 0mm 0mm 0mm tilted glued
+    put Load from back z glued
+    put SkinTrunkBelly at 0mm 0mm 0mm from back z glued
+    put SkinTrunkHatch at 0mm 0mm 0mm tilted glued
+}
+
+assembly LeftThigh {
+    put Sts3215 as servo at -46.34mm -9.7mm -63.56mm turn z 180deg turn x -90deg turn y 126.09deg glued
+    put LegSpacer at 97.608mm -109.25mm 106.607mm turn y 36.093deg glued
+    put KneeToAnkleLeftSheet at 97.608mm -109.15mm 106.607mm turn y 36.093deg from y glued
+    put KneeToAnkleRightSheet at 97.608mm -109.15mm 106.607mm turn y 36.093deg from back y pressed 0.15mm
+    put SkinThighInnerLeft at 35.06mm -109.15mm 0.07mm from back y glued
+    put SkinThighOuterLeft at 35.06mm -109.15mm 0.07mm from y glued
+    put SkinCapHipLeft at 35.06mm -109.15mm 0.07mm from y glued
+    put SkinCapKneeInnerLeft at 35.06mm -109.15mm 0.07mm from back y glued
+    put SkinCapKneeOuterLeft at 35.06mm -109.15mm 0.07mm from y glued
+    put SkinDiscHipLeft at 35.06mm -109.15mm 0.07mm from y pressed 0.3mm
+    put SkinDiscKneeInnerLeft at 35.06mm -109.15mm 0.07mm from back y pressed 0.3mm
+    put SkinDiscKneeOuterLeft at 35.06mm -109.15mm 0.07mm from y pressed 0.3mm
+}
+
+assembly LeftShank {
+    put Sts3215 as servo at 52.92mm -9.7mm -58.18mm turn z 180deg turn x -90deg turn y 47.71deg glued
+    put LegSpacer at -84.764mm -109.25mm 117.084mm turn y -42.284deg glued
+    put KneeToAnkleLeftSheet at -84.764mm -109.15mm 117.084mm turn y -42.284deg from y glued
+    put KneeToAnkleRightSheet at -84.764mm -109.15mm 117.084mm turn y -42.284deg from back y pressed 0.15mm
+    put SkinShankInnerLeft at 81.4mm -109.05mm 63.63mm from back y glued
+    put SkinShankOuterLeft at 81.4mm -109.05mm 63.63mm from y glued
+    put SkinCapAnkleInnerLeft at 81.4mm -109.05mm 63.63mm from back y glued
+    put SkinCapAnkleOuterLeft at 81.4mm -109.05mm 63.63mm from y glued
+    put SkinDiscAnkleInnerLeft at 81.4mm -109.05mm 63.63mm from back y pressed 0.3mm
+    put SkinDiscAnkleOuterLeft at 81.4mm -109.05mm 63.63mm from y pressed 0.3mm
+}
+
+assembly LeftFoot {
+    put SkinFootLeft at 28.48mm -108.95mm 121.81mm from back z glued
+    put SkinSoleLeft at 28.48mm -108.95mm 121.81mm from back z pressed 0.5mm
+}
+
+assembly RightThigh {
+    put Sts3215 as servo at -46.34mm 27.4mm -63.56mm turn y -180deg turn x 90deg turn y 126.09deg glued
+    put LegSpacer at 97.608mm -72.15mm 106.607mm turn y 36.093deg glued
+    put KneeToAnkleLeftSheet at 97.608mm -72.05mm 106.607mm turn y 36.093deg from y glued
+    put KneeToAnkleRightSheet at 97.608mm -72.05mm 106.607mm turn y 36.093deg from back y pressed 0.15mm
+    put SkinThighInnerRight at 35.06mm 109.15mm 0.07mm from y glued
+    put SkinThighOuterRight at 35.06mm 109.15mm 0.07mm from back y glued
+    put SkinCapHipRight at 35.06mm 109.15mm 0.07mm from back y glued
+    put SkinCapKneeInnerRight at 35.06mm 109.15mm 0.07mm from y glued
+    put SkinCapKneeOuterRight at 35.06mm 109.15mm 0.07mm from back y glued
+    put SkinDiscHipRight at 35.06mm 109.15mm 0.07mm from back y pressed 0.3mm
+    put SkinDiscKneeInnerRight at 35.06mm 109.15mm 0.07mm from y pressed 0.3mm
+    put SkinDiscKneeOuterRight at 35.06mm 109.15mm 0.07mm from back y pressed 0.3mm
+}
+
+assembly RightShank {
+    put Sts3215 as servo at 52.92mm -9.7mm -58.18mm turn z 180deg turn x -90deg turn y 47.71deg glued
+    put LegSpacer at -84.764mm -109.25mm 117.084mm turn y -42.284deg glued
+    put KneeToAnkleLeftSheet at -84.764mm -109.15mm 117.084mm turn y -42.284deg from y glued
+    put KneeToAnkleRightSheet at -84.764mm -109.15mm 117.084mm turn y -42.284deg from back y pressed 0.15mm
+    put SkinShankInnerRight at 81.4mm 72.15mm 63.63mm from y glued
+    put SkinShankOuterRight at 81.4mm 72.15mm 63.63mm from back y glued
+    put SkinCapAnkleInnerRight at 81.4mm 72.15mm 63.63mm from y glued
+    put SkinCapAnkleOuterRight at 81.4mm 72.15mm 63.63mm from back y glued
+    put SkinDiscAnkleInnerRight at 81.4mm 72.15mm 63.63mm from y pressed 0.3mm
+    put SkinDiscAnkleOuterRight at 81.4mm 72.15mm 63.63mm from back y pressed 0.3mm
+}
+
+assembly RightFoot {
+    put SkinFootRight at 28.48mm 72.25mm 121.81mm from back z glued
+    put SkinSoleRight at 28.48mm 72.25mm 121.81mm from back z pressed 0.5mm
+}
+
+assembly Neck {
+    put Sts3215 as servo at 0mm -9.6mm 66mm turn x -90deg turn y 90deg glued
+    put NeckLeftSheet at -20mm -19.05mm -25.109mm from y glued
+    put NeckRightSheet at -20mm -19.05mm -25.109mm from back y pressed 0.15mm
+    put SkinNeckBack at -1mm -19.15mm -90mm from back x glued
+    put SkinNeckFront at -1mm -19.15mm -90mm from x glued
+}
+
+assembly Head {
+    put HeadRollMount at -60.95mm 0mm -129.059mm glued
+    put Sts3215 as servo at 9.45mm 0mm 0mm turn y -90deg from back z glued
+    put SkinHeadTop at -41.95mm -0.1mm -193.85mm from z glued
+    put SkinEyeRingLeft at -41.95mm -0.1mm -193.85mm tilted glued
+    put SkinEyeRingRight at -41.95mm -0.1mm -193.85mm tilted glued
+    put SkinEyeDomeLeft at -41.95mm -0.1mm -193.85mm tilted glued
+    put SkinEyeDomeRight at -41.95mm -0.1mm -193.85mm tilted glued
+    put SkinEyeGlintLeft at -41.95mm -0.1mm -193.85mm tilted glued
+    put SkinEyeGlintRight at -41.95mm -0.1mm -193.85mm tilted glued
+    put SkinBill at -41.95mm -0.1mm -193.85mm from x glued
+    put SkinHeadBottom at -41.95mm -0.1mm -193.85mm tilted glued
+}
+
+// How far each joint turns until two shells, or a shell and a bracket, are 0.3 degrees from meeting:
+//     neck_pitch       range -18.7deg..16.9deg
+//     head_pitch       range -23.7deg..21.2deg
+//     head_yaw         range -110deg..110deg
+//     head_roll        range -14.3deg..14.3deg
+//     left_hip_yaw     range -12.5deg..15.1deg
+//     left_hip_roll    range -13.2deg..21.7deg
+//     left_hip_pitch   range -33.9deg..34.1deg
+//     left_knee        range -34.9deg..14deg
+//     left_ankle       range -34.6deg..32.5deg
+//     right_hip_yaw    range -15.1deg..12.5deg
+//     right_hip_roll   range -21.8deg..13.2deg
+//     right_hip_pitch  range -34.1deg..33.9deg
+//     right_knee       range -34.9deg..14.1deg
+//     right_ankle      range -34.6deg..32.5deg

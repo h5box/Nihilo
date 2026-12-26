@@ -17,14 +17,15 @@ typedef struct {
 } attitude;
 
 /* `up0`: what `up` was before any correction while the duck stood level, or three zeros. `bias0`: what the gyroscope
- * was wrong by when the duck was last switched off, rad/s, or three zeros. */
+ * was wrong by when it was last measured, rad/s, or three zeros, if nobody knows: then the first three seconds of rest
+ * tell. */
 void attitude_start(const float up0[3], const float bias0[3]);
 /* One sample: acceleration in g and turning in degrees a second as the sensor gives them, and the time since the last.
  */
 void attitude_step(const float g[3], const float dps[3], float seconds);
 const attitude *attitude_now(void);
-/* For the next attitude_start(): up as the sensor sees it, without the correction. */
-void attitude_raw(float up0[3]);
+/* From the axes of the sensor to those of the duck, without any correction */
+void attitude_axes(const float sensor[3], float duck[3]);
 /* What the gyroscope is wrong by; false: the duck has not rested yet, so that nobody knows it about the upright. */
 bool attitude_bias(float bias0[3]);
 

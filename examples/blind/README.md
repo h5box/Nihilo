@@ -4,7 +4,8 @@ Each of these began as the paragraph in its `wish.txt`, in the words of a custom
 device and wrote `HANDOVER.md` for that customer. It had never seen Nihilo before. A second agent then judged the device, and what the program had claimed about it, by a sheet of demands
 and traps that the first had not seen: with scenarios of its own, ngspice, KiCad and the datasheets.
 
-**Nothing here has been built.** The sources are the ones that were judged; only the layout of the C files was changed since, and `nihilo.lock` follows the registry. `light-bar` got one more
+**Nothing here has been built.** The sources are the ones that were judged; only the layout of the C files was changed since, and `nihilo.lock` follows the registry. In `honey-scale` and `hand-warmer` that file was once
+written anew, so some pins of their controllers are not the judged ones: take firmware and files for the factory from the same `fab`. `roof-window` has got another program after its second verdict. `light-bar` got one more
 word, `stands-out mcu`, for a rule that is younger than the verdict. Since 25 December `redteam` plays
 scenarios with other pieces too, so four that look at one moment or one current name the piece they speak of: `crash` of `busbar-thermometer`, `stops-at-once` and
 `hot-and-empty` of `freezer-door`, `largest_load` of `gripper-board`. The weak spot that the judge found in `hand-warmer` is repaired since; its passage below says how, and its price and number of
@@ -21,6 +22,7 @@ attacks in the table are those of the judged device.
 | `busbar-thermometer` | watches one joint of a busbar in a switchgear cabinet and tells a PLC over Modbus RTU; a dozen on one pair of wires | 61.5 x 38.8 x 22.3 mm with its plug | 11.51 USD at 60 | 15 scenarios, 231 attacks |
 | `gripper-board` | five buttons and a USB console for the two bus servos of a gripper, with an emergency stop that needs no firmware | 85 x 54 mm, a bare board | 15.09 USD at 10 | 9 scenarios, 354 attacks |
 | `honey-scale` | shows whole grams while honey runs into a jar, green at 500 and red above 505; one button, one weight to calibrate it | 88.2 x 58.2 x 29.4 mm without its plate | 7.81 USD at 30, without the weighing bar | 18 scenarios, 235 attacks |
+| `roof-window` | opens the window in the roof of a greenhouse above 26 °C, closes it below 22 and stops at a hand: a box with a display by the door, one with the motor at the hinge, four thin wires between | 105 x 69 x 28 and 115 x 65 x 24 mm | 35.28 USD at 10, both boxes with their magnets | 27 scenarios of the whole machine, 19 of the boxes; 498 attacks on the boxes of the second round |
 
 ## freezer-door: fit
 
@@ -107,3 +109,20 @@ more, where 15 had. No third judge has seen it.
 
 Weak spots. A wrong weight that is no more than a quarter off is taken for the right one when it is calibrated. A hand that rests on the plate without moving is weighed. A spark into the plug's CC contacts puts 3.6 kV on
 two small resistors, of which no datasheet says what they stand. The test of finished boards finds 45 % of the mistakes it knows.
+
+## roof-window: fit, in the second round, and changed since
+
+The first machine here: two boxes, eight metres of the alarm cable that was in the pipe already, and a hinge that moves in the simulation with the weight of the window. `nihilo -C examples/blind/roof-window sim` plays all of it together,
+some twenty minutes of a processor; `-C examples/blind/roof-window/window` and `-C examples/blind/roof-window/wall` are the boxes alone. [WIRING.html](roof-window/WIRING.html) is the page for whoever wires it.
+
+Measured by the second judge in 221 runs: a hand stops it after 76 ms and 2.7 mm with 13 N, and it goes back by 5 degrees; it never passes 40 degrees; it knows its angle after a power cut. Each of the four wires that is cut
+stops the motor after 38 to 280 ms, and the display says `NO LINK` half a second after the cut. The magnets reach their chip with 48 mT, 35 to 77 with every tolerance at its worst, where 30 to 90 are asked for: in the first round it had been 9 to 16.
+
+The judge would order the boards, and wanted the program of the box at the window changed first. That is done here. A window that somebody holds while it opens said `MAGNET`, and says `STUCK` now. With three degrees of play in the gear it reported a
+fault at every opening. A folded towel at the front edge was called `CLOSED`. No third judge has seen this program; we have played 20 cases that its designer had not: held at four moments, motors from the weakest to the strongest, 2 to 5 degrees of play, towels of 6 to
+20 mm, a stick, a hand, a finger near the hinge. Each came out as the page says. One part of its test bench has been repaired since: where nothing lay in the gap, it still pushed the window back if it looked in the
+very moment in which the window met its frame. Boards, wires and program are untouched.
+
+Weak spots. It does not notice a hard thing of 2 mm or less at the front edge, nor a soft one that the weight of the window alone presses flat. A finger ten centimetres from the hinge gets 5 kg for up to 0.9 s, so the gaps at the sides want a cover. If the 30 kg cm on the
+motor's label are what it does when it is blocked, and not for good, it does not lift the window past the level on a hot day. The box at the door cannot say that it has died itself. And a chain
+has to hold the window, in a storm and when the cap with the magnets slips on its axis while it opens: then it would go on to 52 degrees.
