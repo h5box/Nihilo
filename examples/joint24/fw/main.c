@@ -224,11 +224,16 @@ static void relays_go(int to) {
     relays.since = relays.same = 0;
 }
 
-/* A motor that is turned while its wires are joined carries kt w / (1.5 R), at most: with contacts of 0 ohm, and
- * without its inductance. */
+/* What sinks_judge() has measured since these contacts closed, winding and contact together; 0: nothing. */
+static float shorted_ohms;
+
+/* A motor that is turned while its wires are joined carries kt w / (1.5 R), at most: without its inductance, and
+ * with contacts of 0 ohm unless they have shown what they have. A joint that sinks on poor contacts is fast and
+ * carries little, and has to be caught. */
 static bool parts_gently(void) {
     const joint_config *c = &the_joint.config;
-    return c->kt * c->ratio * foc_abs(the_joint.speed) < 1.5f * CONTACT_AMPS * c->copper_ohms;
+    const float ohms = shorted_ohms > c->copper_ohms ? shorted_ohms : c->copper_ohms;
+    return c->kt * c->ratio * foc_abs(the_joint.speed) < 1.5f * CONTACT_AMPS * ohms;
 }
 
 /* `open`: the line of the stop. An open and closed stop is also the way out for one that was stuck. */
@@ -261,6 +266,7 @@ static void relays_step(bool open, uint16_t supply) {
             relays.stuck = true;
             relays_go(DROPS);
         } else if (wanted && parts_gently()) {
+            shorted_ohms = 0;
             relays_go(PULLS);
         }
         break;
@@ -326,7 +332,7 @@ static void sinks_judge(void) {
         node.brake_weak = 1;
         node.save = true;
     } else if (knows && load > 1 && down > 0.01f) {
-        node.brake_ohms = down * ohm / load;
+        node.brake_ohms = shorted_ohms = down * ohm / load;
     }
 }
 
