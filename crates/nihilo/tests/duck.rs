@@ -101,10 +101,15 @@ fn the_whole_duck_goes_together() {
         // The knee comes along the shank and not along an axis.
         ("as shank from 0.673 0 -0.74", "as shank from x", "M009 LeftLeg: shank.KneeToAnkleLeftSheet does not get to its place"),
     ];
-    for (from, to, says) in cases {
-        assert!(main.contains(from), "{from}");
-        std::fs::write(duck.0.join("hw/main.nhl"), main.replace(from, to)).unwrap();
-        let found = duck.check();
+    // All at once, for one look at the duck takes long.
+    let mut spoilt = main;
+    for (from, to, _) in cases {
+        assert!(spoilt.contains(from), "{from}");
+        spoilt = spoilt.replace(from, to);
+    }
+    std::fs::write(duck.0.join("hw/main.nhl"), spoilt).unwrap();
+    let found = duck.check();
+    for (_, to, says) in cases {
         assert!(found.iter().any(|f| f.starts_with(&format!("error {says}"))), "{to}: {found:#?}");
     }
 }
@@ -195,7 +200,7 @@ fn the_skin_passes_and_seven_spoilt_copies_do_not() {
     refused("5 mm ahead", moved, &["M009", "M010", "M016", "J028"], &says);
 
     let main = std::fs::read_to_string(source().join("hw/main.nhl")).unwrap();
-    let line = |l: &str| if l.starts_with("solid Skin") { l.replace("\" in mm;", "\" in m;") } else { l.into() };
+    let line = |l: &str| if l.contains("file \"skins/") { l.replace("\" in mm;", "\" in m;") } else { l.into() };
     std::fs::write(duck.0.join("hw/main.nhl"), main.lines().map(|l| line(l) + "\n").collect::<String>()).unwrap();
     let metres = duck.spoilt(&[], |_| ());
     std::fs::write(duck.0.join("hw/main.nhl"), &main).unwrap();
@@ -238,5 +243,5 @@ fn the_skin_passes_and_seven_spoilt_copies_do_not() {
         &["J040 SkinTrunkBack of trunk and SkinThighInnerRight of right_thigh stand in each other"],
         &["J028 left_hip_roll cannot go as far"],
     ];
-    refused("10 mm wider at each side", wide, &["J040", "J028", "M018"], &says);
+    refused("10 mm wider at each side", wide, &["J040", "J028", "M009", "M010", "M016", "M018"], &says);
 }

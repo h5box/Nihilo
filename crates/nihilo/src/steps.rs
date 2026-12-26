@@ -93,7 +93,8 @@ impl Drawn {
                     s,
                     "<figure>{picture}<figcaption><label><input type=\"checkbox\" aria-label=\"done\"></label><b>{}</b>{}{glass}</figcaption></figure>",
                     i + 1,
-                    escaped(&step.text)
+                    // A sign stays with its number at the end of a line.
+                    escaped(&step.text).replace(" -", " &#8209;")
                 );
             }
         }

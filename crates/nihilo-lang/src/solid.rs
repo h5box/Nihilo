@@ -234,7 +234,11 @@ impl Reader<'_> {
         let example = "a file has its holes already: name one with its width, where screws come from and where it begins, `hole feet 3.4mm from back z at 10mm 10mm 0mm`";
         let name = a.word("a name")?;
         let wide = a.size()?;
-        a.expect("from").map_err(|d| d.help(example))?;
+        if !a.eat("from") {
+            return Err(Diag::error("E020", "a solid from a file is taken as it is, and no hole is drilled into it")
+                .at(span)
+                .help(example));
+        }
         let from = match askew(&mut a)? {
             Some(from) => from,
             None => {

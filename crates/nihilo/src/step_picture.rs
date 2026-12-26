@@ -249,13 +249,12 @@ impl Scene {
             running.into_iter().map(|r| r.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
         });
         let mut last = 0;
-        let mut out = Vec::new();
-        for step in 0..self.arrows.len() {
+        let best = |step: usize| {
             let worth = |i: usize| scores[i][step] + if i == last { SAME } else { 0.0 };
             last = (1..eyes.len()).fold(0, |best, i| if worth(i) > worth(best) { i } else { best });
-            out.push(last);
-        }
-        out
+            last
+        };
+        (0..self.arrows.len()).map(best).collect()
     }
 
     /// What has to become glass for the most of what comes to be seen.

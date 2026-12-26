@@ -284,7 +284,7 @@ fn the_holes_of_a_file_are_where_the_source_says() {
             "Block/below Block has no hole below of 2 mm at -8 3 0 mm: there is no wall around it",
         ),
         ("hole side 3mm from 0 1 0 at 20mm 0mm 12mm", "Block/side Block has no hole side of 3 mm at 20 0 12 mm: there is material in it"),
-        ("hole side 3mm in body.top through", "E021"),
+        ("hole side 3mm in body.top through", "E020"),
         ("hole side 3mm from 0 0 0 at 20mm 0mm 12mm", "E021"),
         ("hole side 3mm from x at 20mm 0mm 12mm cone 2mm", "E021"),
         ("box more 3mm x 3mm x 3mm", "E020"),
