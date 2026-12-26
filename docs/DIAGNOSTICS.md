@@ -2735,7 +2735,8 @@ with the others high, high with the others low, and at 1 kHz with the others hig
   is often blind because a pin sits on its node: a resistor between them, large against those of the node, or a barrier of its own helps.
 - A warning: a part of the harness said what the scenario promises that it never says, such as a model of a hand that calls "over 46C". A
   scenario may promise what only sound firmware keeps, so this decides nothing. What has to hold whatever the firmware does belongs into `safety`.
-- R003 beside it names other parts than the controller that the pins load beyond their ratings in the worst second, also as a warning.
+- R003 beside it names other parts than the controller that the pins load beyond their ratings, also as a warning: voltages and peaks at any
+  moment, heat and currents in the worst second. What the second half of a shorter scenario has of these counts as if it went on, for the firmware stays mad.
 
 Judged are scenarios with one device that `safety` does not call accidents, and only if something is promised in this sense; a promise after `when` only in scenarios
 in which that act comes. Currents and frequencies are averages over a second, or with `within` over a hundredth of a second and less. That nothing is found does not mean that there is nothing: a

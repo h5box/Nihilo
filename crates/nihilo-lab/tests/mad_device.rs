@@ -176,6 +176,47 @@ fn a_plate_that_nobody_speaks_of() {
     assert!(r.attacks.iter().all(|a| a.category != "mad"));
 }
 
+/// Three switches that sound firmware leaves open, for 0.2 s. One heats 47 ohm with 3.3 V * 3.3 V / 47 ohm = 232 mW, which
+/// goes on for as long as the firmware is mad; one takes the gate of a P channel, made for 12 V, 13.3 V below its source; one
+/// fills 470 uF through 10 ohm, 42 mJ within some 20 ms, and that is over then.
+const SWITCHES: &str = r#"
+use mcu/ch32v003, transistor/ao3400a, transistor/ao3401a, passive, passive/electrolytic, world/bench-supply
+device Switches {
+    net V3V3 3.3V
+    net V13 13.3V
+    net GND ground
+    harness { b: BenchSupply; b.P -- V3V3; b.N -- GND; high: BenchSupply; high.P -- V13; high.N -- GND }
+    mcu: Ch32v003; mcu.VDD -- V3V3; mcu.VSS -- GND
+    q1: Ao3400a; q1.S -- GND; mcu.out(heat) -- q1.G -- g1: Res(100k) -- GND
+    V3V3 -- hot: Res(47ohm) -- q1.D
+    q2: Ao3400a; q2.S -- GND; mcu.out(light) -- q2.G -- g2: Res(100k) -- GND
+    net LAMP
+    top: Ao3401a; top.S -- V13; top.D -- LAMP -- lamp: Res(10k) -- GND
+    V13 -- g3: Res(10k) -- top.G; top.G -- q2.D
+    q4: Ao3400a; q4.S -- GND; mcu.out(fill) -- q4.G -- g4: Res(100k) -- GND
+    V13 -- store: Bulk470u25 -- once: Res(10ohm) -- q4.D
+    safety { volts V3V3 3V..3.6V within 50ms }
+    board { size 40mm x 40mm }
+}
+scenario short for 200ms { set b.volts 3.3V; set high.volts 13.3V }
+"#;
+
+#[test]
+fn harm_within_a_fifth_of_a_second() {
+    let (p, d) = compiled("switches", SWITCHES);
+    let r = attacked(&p, &d).unwrap();
+    let loads: Vec<(&Diag, &str)> =
+        r.attacks[0].findings.iter().filter(|f| f.code == "R003").map(|f| (f, f.data["what"].as_str().unwrap())).collect();
+    let of = |part: &str, what: &str| {
+        loads.iter().find(|(f, w)| f.subject == [part] && *w == what).map(|(f, _)| f.data["value"].as_f64().unwrap())
+    };
+    let watts = of("hot", "heat").unwrap_or_else(|| panic!("{loads:#?}"));
+    assert!((0.22..0.235).contains(&watts), "{watts}");
+    let volts = of("top", "voltage between gate and source").unwrap_or_else(|| panic!("{loads:#?}"));
+    assert!((13.2..13.4).contains(&volts), "{volts}");
+    assert_eq!(of("once", "heat"), None, "{loads:#?}");
+}
+
 /// Nothing in it moves or heats, and it promises nothing of that kind.
 #[test]
 fn a_device_with_nothing_to_say() {

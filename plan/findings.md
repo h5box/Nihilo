@@ -1,7 +1,7 @@
 # Findings that are still open
 
 65 of the 237 that ten guests, sessions with a model of another maker, had reported by 25 December 2026, 12:20 UTC, in our own words and looked at by us. They serve as
-a reference, and nothing that a guest wrote is merged. 168 are repaired, 4 were wrong. Three came later, before the guests stopped on 26 December, and we have seen all three: 01-51 and 01-52 stand below, 02-8 (no device with a DRV8876 passed) is repaired. The lines without a number are our own, of the last day. Take a line out in the
+a reference, and nothing that a guest wrote is merged. 168 are repaired, 4 were wrong. Three came later, before the guests stopped on 26 December, and we have seen all three: 01-52 stands below, 01-51 (what firmware gone mad does to other parts in a short scenario) and 02-8 (no device with a DRV8876 passed) are repaired. The lines without a number are our own, of the last day. Take a line out in the
 commit that settles it.
 
 In each part the dearest wrong answer comes first. "Run": seen with the program of the tenth train. "Read": seen in our code, or in the maker's document. "Not checked": we have not read that document.
@@ -13,9 +13,6 @@ Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 0
 
 ## simulation
 - 05-28: `max` of a supply input, an analog or a ground pin is compared with nothing (`max 1.6A` at VDD of a MAX98357A). LIMITS.md says so. That of a supply output is judged (P012).
-- 01-51: `redteam mad` lets two kinds of harm pass that its page (R021) promises to tell. Heat and current of a scenario shorter than a second are counted as if the rest of that second were cool, though firmware gone mad holds its pins
-  for good: a transistor at 355 mW for 200 mW is "unharmed" in a scenario of 0.2 s and refused in one of 1.2 s (`warm` and `burdened`, crates/nihilo-lab/src/redteam/mad.rs). And `burdened` throws away what pins, gates and
-  peaks had to bear: 13.3 V at a gate for 12 V and 37 A for 27 A are "unharmed", where `sim` refuses them with the same pin high. Run on the merged branches of 26 December.
 - 01-52: `nihilo faults` goes on from a first fault with the first of its ways only: `ways[0]` in `play_chain`, crates/nihilo-lab/src/faults/mod.rs. An open gate is played at ground and at the highest voltage; where the second overloads
   the next part, what breaks after that is played with the gate at ground, and nobody is told. A gate that is open counts as harmless there, and the same transistor always on as dangerous (12 V for 7 V). Run on the merged branches of 26 December.
 - 02-3: `redteam first` takes minutes where a scenario does, because `late` in crates/nihilo-lab/src/redteam/lists.rs:104 waits for the end of the longest one. Read. Costs time only.
