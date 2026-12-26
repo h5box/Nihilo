@@ -1234,37 +1234,65 @@ const nh_model pack = {.name = \"pack\", .state_size = sizeof(state), .power = p
     assert_eq!(volts("set u.asleep 1\n set u.cold 1"), 1.0);
 }
 
+/// Runs the test board of a converter with other steps, and tells what S003 says of `u`, the mean of what the converter takes
+/// and of what its coil carries.
+fn converting(package: &str, sets: &[(f64, &str, &str, f64)], seconds: f64, fidelity: Fidelity) -> (Vec<String>, f64, f64) {
+    let test = format!("{}/../../registry/power/{package}/test", env!("CARGO_MANIFEST_DIR"));
+    let p = nihilo_lang::Project::load(std::path::Path::new(&test)).unwrap();
+    let d = fake::compile(&p);
+    let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+    let part = |name: &str| d.parts.iter().position(|p| p.path == name).unwrap();
+    let mut sc = d.scenarios[0].clone();
+    let set = |&(at, part_name, stimulus, value): &(f64, &str, &str, f64)| nihilo_ir::Step {
+        at,
+        node: None,
+        action: nihilo_ir::Action::Set { part: part(part_name), stimulus: stimulus.into(), value, over: 0.0 },
+    };
+    (sc.steps, sc.duration, sc.expects) = (sets.iter().map(set).collect(), seconds, Vec::new());
+    let mut s = Session::start(&image, &d, &SessionOptions { fidelity, nodes: 1, chain: None }).unwrap();
+    let r = run_scenario(&mut s, &d, &sc, &RunOptions::default()).unwrap();
+    let (takes, gives) = (r.nodes[0].parts[part("u")].avg_amps, r.nodes[0].parts[part("coil")].avg_amps);
+    let told = findings(&d, &[r]).0.into_iter().filter(|x| x.code == "S003" && x.message.starts_with("u:"));
+    (told.map(|x| x.message).collect(), takes, gives)
+}
+
 /// What a step-down converter may give is judged by what flows into its coil, not by what it takes: at 12 V one of 3 A takes
 /// 1.7 A for 3.8 A at 5 V. In the mean the coil carries the load, and in `exact` nothing else than in `fast`.
 #[test]
 fn what_a_converter_gives_is_judged() {
-    let test = format!("{}/../../registry/power/tps5430/test", env!("CARGO_MANIFEST_DIR"));
-    let p = nihilo_lang::Project::load(std::path::Path::new(&test)).unwrap();
-    let d = fake::compile(&p);
-    let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
-    let [main, load, coil, u] = ["main", "load", "coil", "u"].map(|name| d.parts.iter().position(|p| p.path == name).unwrap());
     let run = |amps: f64, fidelity| {
-        let mut sc = d.scenarios.iter().find(|s| s.name == "stepped").unwrap().clone();
-        let set = |at: f64, part, stimulus: &str, value| nihilo_ir::Step {
-            at,
-            node: None,
-            action: nihilo_ir::Action::Set { part, stimulus: stimulus.into(), value, over: 0.0 },
-        };
-        sc.steps = vec![set(0.0, main, "volts", 12.0), set(8e-3, load, "amps", amps)];
-        (sc.duration, sc.expects) = (80e-3, Vec::new());
-        let mut s = Session::start(&image, &d, &SessionOptions { fidelity, nodes: 1, chain: None }).unwrap();
-        let r = run_scenario(&mut s, &d, &sc, &RunOptions::default()).unwrap();
+        let (told, takes, gives) = converting("tps5430", &[(0.0, "main", "volts", 12.0), (8e-3, "load", "amps", amps)], 80e-3, fidelity);
         // It rests for a tenth of the time, and takes less than it gives.
-        let (takes, gives) = (r.nodes[0].parts[u].avg_amps, r.nodes[0].parts[coil].avg_amps);
         assert!(takes < amps / 2.0 && (gives / (amps * 0.9) - 1.0).abs() < 0.03, "{takes} A and {gives} A of {amps} A, {fidelity:?}");
-        let told = findings(&d, &[r]).0.into_iter().filter(|x| x.code == "S003" && x.message.contains("into its coil"));
-        told.map(|x| x.message).collect::<Vec<_>>()
+        told.into_iter().filter(|x| x.contains("into its coil")).collect::<Vec<_>>()
     };
     assert_eq!(run(3.0, Fidelity::Fast), [""; 0]);
     for fidelity in [Fidelity::Fast, Fidelity::Exact] {
         let told = run(3.8, fidelity);
         assert!(told.len() == 1 && told[0].contains("into its coil of 3.4") && told[0].contains("the limit is 3A"), "{told:?}");
     }
+    // This one feeds its switches at another pin than its logic.
+    let (told, ..) = converting(
+        "tps62130",
+        &[(0.0, "main", "volts", 12.0), (0.0, "enable", "volts", 3.0), (3e-3, "load", "amps", 3.4)],
+        60e-3,
+        Fidelity::Fast,
+    );
+    assert!(told.iter().any(|x| x.contains("into its coil of 3.") && x.contains("the limit is 3A")), "{told:?}");
+}
+
+/// Into a short a converter begins again and again, each time up to the current where it stops itself. Its sheet names that
+/// beside the smaller peak of the load, and it does the chip no harm. A load above what it may give for good does.
+#[test]
+fn a_converter_that_stops_itself_is_not_overloaded() {
+    let short = [(0.0, "main", "volts", 5.0), (4e-3, "load", "shorted", 1.0)];
+    for fidelity in [Fidelity::Fast, Fidelity::Exact] {
+        let (told, _, gives) = converting("sy8089", &short, 20e-3, fidelity);
+        assert!(told.is_empty() && gives > 0.5, "{fidelity:?}, {gives} A: {told:?}");
+    }
+    let much = [(0.0, "main", "volts", 5.0), (4e-3, "load", "amps", 2.6)];
+    let (told, ..) = converting("sy8089", &much, 80e-3, Fidelity::Fast);
+    assert!(told.iter().any(|x| x.contains("into its coil of 2.") && x.contains("the limit is 2A")), "{told:?}");
 }
 
 /// Where a chip measures the current of its own transistors a few microseconds beyond what the pin bears are its own way of

@@ -1404,7 +1404,8 @@ and of a run of less than two seconds only the second half. What fills or emptie
 100 kHz; the program does not know by how much, so the number in the package is that of its datasheet at 100 kHz.
 
 The `amps` of a step-down converter are what it gives: they are held against the mean current into its coil, not against what it takes
-from its supply, which is less by as much as its output is lower.
+from its supply, which is less by as much as its output is lower. The peak in that coil is not held against `peak-amps`: the converter ends it itself,
+and into a short it goes up to that current again and again. A load that asks for more than `peak-amps` for less than a second is not told of.
 
 With a `heatsink` on the board a chip is an error only if it got too warm in the middle of it. Where it lies nobody knows before
 the board is laid out, so what would be too much without the heat sink is a warning, and `P001` of `nihilo fab` decides.
