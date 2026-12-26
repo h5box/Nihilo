@@ -229,9 +229,10 @@ would pass from 40 C to the 70 C at which the firmware begins to take the curren
 warm the spot below one transistor gets in that time nobody has calculated. For good the thermistor would come to 49 K above the room,
 so 20 A do not last. The motor turns 27 W into heat meanwhile, and its winding has a limit of its own.
 
-Of 252 attacks, sparks, wrong wires, a plug that bounces, supplies that sag and ripple, heat, a supply cut at any moment, 217 leave the joint as it was
-and after 32 it works again, some of them after its supply was off and on. None does damage, and 3, about the angle of the encoder, no scenario
-can judge. One is called harmless only because it is short: a supply with 2.4 V of ripple at 10 kHz drives some 3.9 A through each of the three
+Of 277 attacks, sparks, wrong wires, a plug that bounces, supplies that sag and ripple, heat, a supply cut at any moment, 240 leave the joint as it was
+and after 34 it works again, some of them after its supply was off and on. None does damage, and 3, about the angle of the encoder, no scenario
+can judge. A motor that somebody turns at 120 turns a second, 8 behind a gear of 15:1, sends 25 A through the closed contacts of the relays and up to
+76 A when they open; their datasheet allows 25 A, so nobody can promise that they still open afterwards. One is called harmless only because it is short: a supply with 2.4 V of ripple at 10 kHz drives some 3.9 A through each of the three
 capacitors at the supply, by hand from the voltage of a run, where they bear 2.6 A for good. The program does not know that they bear less there
 than at 100 kHz.
 

@@ -1,8 +1,9 @@
 """Writes files that a CAD program or a modeller of free forms could have written, and says what is in them.
 
 drawn.py DIR writes shapes into DIR; the STL that lie there already it only reads."""
-import json, os, sys
+import faulthandler, json, os, sys
 
+faulthandler.enable()
 try:
     import numpy as np
     import trimesh
@@ -97,4 +98,5 @@ for name, m in (("knot", knot), ("shell", shell)):
     with open(os.path.join(DIR, name + "-text.stl"), "w") as f:
         f.write(trimesh.exchange.stl.export_stl_ascii(m))
     out[name + ".stl"] = out[name + "-text.stl"] = mesh(m)
-print(json.dumps(out))
+# Before the end: what a library does there may cost what still waits to be written.
+print(json.dumps(out), flush=True)
