@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,-,-,-,-,1
+title,"DRV8251A 4.1-A Brushed DC Motor Driver with Integrated Current Sense and Regulation",-,-,-,-,1
+document,SLVSFU6,-,-,-,-,1
+revision,-,-,-,-,-,-
+date,2022-01,-,-,-,-,1
+address,https://www.ti.com/lit/ds/symlink/drv8251a.pdf,-,-,-,-,-
+sha256,fa8a0de2db3399daaaa3f59549de5fec2c8f9d65d61863633ffc638e036943a2,-,-,-,-,-
+pages,39,-,-,-,-,-
+number,DRV8251ADDAR,SO-PowerPAD-8,-40C..150C,reel 3000,-,34
