@@ -39,8 +39,8 @@ part Icm45686 {
     stimulus gyro_z 0 -5000..5000 bench 0..0 "rotation about z in degrees a second, counter-clockwise from above"
     stimulus temperature 25C -40C..85C "of the chip"
     // What one piece differs from another in, once it is soldered to a board.
-    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 20 mg of the datasheet"
-    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 0.4 degrees/s of the datasheet"
+    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the 20 mg of the datasheet too much"
+    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the 0.4 degrees/s of the datasheet too much"
     stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
     // Its headers are those of the other sensors of motion.
     behavior "imu/six-axis/icm45686.c" { symbol icm45686_model; supply VDD on 1.6V off 1.5V }

@@ -7,6 +7,7 @@
 
 use super::bench::Room;
 use super::station;
+use crate::redteam::TURNED;
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use std::collections::BTreeSet;
@@ -200,9 +201,9 @@ pub fn pieces(d: &Design) -> Vec<Factor> {
     factors(d).into_iter().filter(|f| matches!(f.knob, Knob::Param { .. })).collect()
 }
 
-/// Whether the operator sees to it: a finger on a button, the air in the room.
+/// Whether the operator sees to it: a finger on a button, a cell the right way round, the air in the room.
 fn is_given(s: &StimulusDef) -> bool {
-    s.name == "pressed" || s.default.unit == Unit::Celsius
+    s.name == "pressed" || s.name == TURNED || s.default.unit == Unit::Celsius
 }
 
 /// Says what the test takes for granted: whatever a scenario changes and no package
@@ -386,6 +387,9 @@ mod tests {
         let note = taken_for_granted(&d).expect("nobody says anything about the bench");
         assert_eq!(note.code, "Q010");
         assert_eq!(note.message, "the limits of the test hold only where `env.humidity` is 45% and `env.noise` is 1");
+        // No good board has a cell the wrong way round, whatever its package says about the bench.
+        d.defs.iter_mut().flat_map(|def| &mut def.stimuli).filter(|s| s.name == "deviation").for_each(|s| s.name = "turned".into());
+        assert_eq!(range(&d, "turned"), None);
     }
 
     /// What a switch lets through may be anything from nothing to its highest supply. That is no

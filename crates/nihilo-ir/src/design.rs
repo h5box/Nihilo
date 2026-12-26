@@ -680,8 +680,9 @@ impl ElementKind {
                 ("soft_start", Some(0.0)),
             ],
             // `limit` is the current that a load switch lets through in either direction at most; 0 means
-            // without limit.
-            Self::Switch => &[("ron", Some(0.05)), ("roff", Some(1e9)), ("closed", Some(0.0)), ("limit", Some(0.0))],
+            // without limit. `arc` is the voltage of the arc between contacts that have opened under current and stand
+            // as far apart as they do; 0 means that the current ends at once.
+            Self::Switch => &[("ron", Some(0.05)), ("roff", Some(1e9)), ("closed", Some(0.0)), ("limit", Some(0.0)), ("arc", Some(0.0))],
             Self::Supply => &[("volts", None), ("ohms", Some(0.1))],
             Self::Load => &[("amps", None), ("volts_min", Some(1.0))],
             // Ebers and Moll with the Early voltage; `vaf` 0 means none. `tc_v` is that of a diode.
@@ -786,7 +787,7 @@ impl ElementKind {
             "farads" | "cj" | "cgs" | "cgd" | "cds" | "cbe" | "cbc" | "c1" => Farad,
             "henries" => Henry,
             "volts" | "bv" | "vto" | "dropout_volts" | "en_volts" | "volts_min" | "v_half" | "tc_v" | "vaf" | "vos" | "low" | "high"
-            | "vf" | "v0" | "v20" | "v40" | "v60" | "v80" | "v100" => Volt,
+            | "vf" | "arc" | "v0" | "v20" | "v40" | "v60" | "v80" | "v100" => Volt,
             "amps" | "is" | "limit" | "short" | "iq" | "body_is" | "ib" => Ampere,
             "gbw" | "hertz" => Hertz,
             "soft_start" | "dead" => Second,

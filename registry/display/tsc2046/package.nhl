@@ -45,7 +45,7 @@ part Tsc2046 {
     }
     rating { junction ..150C; ambient -40C..85C }
     // What one chip differs from another in.
-    stimulus offset 0 -6..6 bench -6..6 "error, in steps of the converter"
+    stimulus offset 0 -6..6 bench -6..6 "error, in steps of the converter; above 0 it reads too much"
     stimulus inner 2.5V 2.45V..2.55V bench 2.45V..2.55V "its own reference"
     stimulus temperature 25C -40C..85C "of the chip"
     behavior "tsc2046.c" { symbol tsc2046_model; supply VCC on 2.1V off 2V }

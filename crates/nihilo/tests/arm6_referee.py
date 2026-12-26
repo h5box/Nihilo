@@ -31,12 +31,18 @@ KP, KD, MOST = 120.0, 3.0, 8.0  # Nm/rad, Nm s/rad, Nm
 SERVO_SHARE, SERVO_SECONDS, SERVO_STEP = 0.33, 0.01, 2 * np.pi / 4096
 # Dry friction and what turns with the speed, of the mj5208 behind 15:1: Nm and Nm s/rad at the joint.
 FRICTION, DAMPING = 0.193, 0.0053
+# Its magnets pull at its teeth: Nm at the shaft and waves per turn, as its package says. A joint that creeps at the edge of its friction feels it.
+COGGING, COGS = 0.005, 84
 # What the source says of the cycloid gears. Teeth that lose a share of the torque by rubbing lose more of it backwards.
 FORWARDS = 0.78
 BACKWARDS = 2 - 1 / FORWARDS
 # The mj5208: ohms of a phase, Nm per ampere, and the turns of its gear. The relays of its board: ohms of a contact, the most that their
 # sheet allows, one each before two of the three wires; seconds until they have fallen, 10 ms of the sheet and one for the current in their coils.
 PHASE, KT, TURNS, CONTACT, FALLS = 0.047, 0.0273, 15, 0.1, 0.011
+# What a current makes of such a contact: its spots get soft and grow until no more than this voltage
+# is left across them (R. Holm, Electric Contacts, 1967: 0.09 V for silver), and they stay so large. Terminals and springs, ohms: an estimate, as in the package of the relay.
+SOFT, METAL = 0.09, 0.003
+PAIRS = 7  # of poles, mj5208
 
 
 def shorted(ohms=(PHASE + CONTACT, PHASE, PHASE + CONTACT)):
@@ -47,6 +53,22 @@ def shorted(ohms=(PHASE + CONTACT, PHASE, PHASE + CONTACT)):
     siemens = 1 / np.array(ohms)
     star = (volts * siemens).sum(axis=1, keepdims=True) / siemens.sum()
     return float((volts * (volts - star) * siemens).sum(axis=1).mean()) * TURNS**2
+
+
+class Contacts:
+    """The two of one motor from the moment at which they close. In the time that a joint takes to slow down its rotor may turn by less than one
+    pair of poles, so what flows is reckoned where the rotor stands, and not as a mean."""
+
+    def __init__(self):
+        self.ohms = np.array([CONTACT, 0, CONTACT])
+
+    def brakes(self, place, speed):
+        """Nm at the joint. At 0 the magnets lie along the first phase, and the rotor turns against the joint."""
+        volts = KT / 1.5 * TURNS * speed * np.sin(-PAIRS * TURNS * place - np.array([0, 2, 4]) * np.pi / 3)
+        siemens = 1 / (PHASE + self.ohms)
+        amps = (volts - (volts * siemens).sum() / siemens.sum()) * siemens
+        self.ohms = np.minimum(self.ohms, METAL + SOFT / np.maximum(np.abs(amps), 1e-9)) * [1, 0, 1]
+        return -float((volts * amps).sum()) / speed if speed else 0.0
 
 
 class State(ctypes.Structure):
@@ -126,14 +148,17 @@ class Arm:
         self.servo = MujocoController(servo, NAMES[WRIST], m, self.data)
         self.servo.q_target[:] = start[WRIST]
         self.told = -1
+        self.contacts = [Contacts() for _ in NAMES[DRIVES]]
 
     def step(self, t, hub, loose, braked):
         place, speed = hub.wants(t)
         d, tick = self.data, int((t + STEP / 2) / SERVO_SECONDS)
         torque = self.weight(d.qpos)[DRIVES] + KP * (place - d.qpos)[DRIVES] + KD * (speed - d.qvel)[DRIVES]
-        d.qfrc_applied[DRIVES] = torque = np.where(
-            loose[DRIVES], -shorted() * braked * d.qvel[DRIVES], np.clip(torque, -MOST, MOST)
-        )
+        torque = np.clip(torque, -MOST, MOST)
+        for i in np.flatnonzero(loose[DRIVES]):
+            torque[i] = self.contacts[i].brakes(d.qpos[i], d.qvel[i]) if braked else 0
+        torque += COGGING * TURNS * np.sin(COGS * TURNS * d.qpos[DRIVES])
+        d.qfrc_applied[DRIVES] = torque
         # What comes through the teeth to the side of the motor, from the step before.
         turning = d.qvel[DRIVES]
         teeth = torque - np.sign(turning) * FRICTION - DAMPING * turning - (self.model.dof_armature * d.qacc)[DRIVES]

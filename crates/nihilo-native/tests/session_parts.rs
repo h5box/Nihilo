@@ -4,7 +4,7 @@ mod fake;
 
 use nihilo_ir::Fidelity;
 use nihilo_lang::Package;
-use nihilo_native::{RunOptions, Session, SessionOptions, findings, run_scenario};
+use nihilo_native::{Injection, RunOptions, Session, SessionOptions, findings, run_scenario};
 
 const SWITCHED_OFF: &str = r#"
 use power/ap2112k, passive, world/bench-supply
@@ -781,6 +781,213 @@ scenario runs for 20ms { at 0ms set s.volts 24V }
     assert!(more.iter().any(|m| m.starts_with("z: average current")) && !more.iter().any(|m| m.contains("voltage")), "{more:?}");
 }
 
+/// A ripple of 10 kHz through a capacitor for 1.6 A. The numbers are those of a source behind a resistor, a series resistance and a
+/// capacitance: 1.7 A of effective current have a mean magnitude of 1.53 A, which was all that was looked at.
+#[test]
+fn a_capacitor_is_judged_by_its_effective_current() {
+    let source = r"use passive/hybrid, passive, world/bench-supply
+device Ripples {
+    net V 10V
+    net GND ground
+    V -- bulk: Hybrid100u50 -- GND
+    V -- r: Res(10k) -- GND
+    harness { idle: BenchSupply
+    idle.P -- r2.A
+    idle.N -- GND }
+    net FAR
+    FAR -- r2: Res(10k) -- V
+}
+scenario runs for 200ms { at 0ms set idle.volts 10V }
+";
+    let p = fake::project(source);
+    let d = fake::compile(&p);
+    let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+    let (sc, bulk) = (&d.scenarios[0], d.part_by_path("bulk").unwrap());
+    let found = |amps: f64| {
+        const OHMS: f64 = 0.1;
+        let reactance = 1.0 / (std::f64::consts::TAU * 10e3 * 100e-6);
+        let volts = amps * 2f64.sqrt() * (OHMS + 0.028f64).hypot(reactance);
+        let mut s = fake::start(&image, &d, sc);
+        s.begin(&d, sc, &RunOptions::default()).unwrap();
+        s.inject(None, d.net_by_name("V").unwrap(), Injection::Sine { offset: 10.0, amplitude: volts, hertz: 10e3, ohms: OHMS }).unwrap();
+        s.run_until(0.05).unwrap();
+        // Without what filled it.
+        s.reset_stats().unwrap();
+        s.run_until(0.15).unwrap();
+        let nodes = s.report().unwrap();
+        let r = nihilo_ir::SimReport { nodes, ..s.finish().unwrap() };
+        let effective = (r.nodes[0].parts[bulk].avg_watts / 0.028).sqrt();
+        assert!((effective / amps - 1.0).abs() < 0.01, "{effective} for {amps}");
+        findings(&d, &[r]).0.into_iter().filter(|x| x.message.starts_with("bulk: ")).map(|x| x.message).collect::<Vec<_>>()
+    };
+    assert_eq!(found(1.5), [""; 0]);
+    let more = found(1.7);
+    assert!(matches!(&more[..], [one] if one.starts_with("bulk: effective current of 1.7") && one.contains("1.6A")), "{more:?}");
+}
+
+/// The documents allow 12 V at CELL of a MAX17048, which is no more than a terminal, and -6 V at an input of an INA240,
+/// which lets the voltage in as it is. No protection leads anything away there, so it is the voltage that counts.
+#[test]
+fn a_pin_that_nothing_protects() {
+    let source = r"use battery/max17048, monitor/ina240, passive, world/bench-supply
+device Bare {
+    net VBAT 4V
+    net CELL
+    net UNDER
+    net GND ground
+    gauge: Max17048
+    gauge.VDD -- VBAT
+    gauge.CELL -- CELL
+    gauge.CTG -- GND; gauge.GND -- GND
+    gauge.QSTRT -- GND; gauge.SCL -- GND; gauge.SDA -- GND
+    shunt: Ina240a1
+    shunt.VS -- VBAT
+    shunt.GND -- GND; shunt.REF1 -- GND; shunt.REF2 -- GND
+    shunt.IN_P -- UNDER; shunt.IN_N -- UNDER
+    shunt.OUT -- load: Res(100k) -- GND
+    harness {
+        cell: BenchSupply; cell.P -- VBAT; cell.N -- GND
+        high: BenchSupply; high.P -- CELL; high.N -- GND
+        low: BenchSupply; low.P -- GND; low.N -- UNDER
+    }
+}
+scenario runs for 10ms { at 0ms set cell.volts 4V; at 0ms set high.volts HIGH; at 0ms set low.volts LOW }
+";
+    let found = |high: &str, low: &str| {
+        let p = fake::project(&source.replace("HIGH", high).replace("LOW", low));
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        let of = |x: &nihilo_ir::Diag| ["gauge", "shunt"].iter().any(|n| x.message.starts_with(n));
+        findings(&d, &[r]).0.into_iter().filter(of).map(|x| x.message).collect::<Vec<_>>()
+    };
+    assert_eq!(found("11.9V", "5.9V"), [""; 0]);
+    let more = found("24V", "24V");
+    let told = |pin: &str, volts: &str| more.iter().any(|m| m.starts_with(pin) && m.contains(volts));
+    assert!(told("gauge.CELL", "24V") && told("shunt.IN_P", "-24V") && told("shunt.IN_N", "-24V"), "{more:?}");
+}
+
+/// An AMS1117-ADJ makes 1.25 V (1 + R2/R1) + 55 uA R2 by its document: 3.34 V with 120 and 200 ohm, 4.39 V with 300 ohm.
+#[test]
+fn a_supply_that_is_not_what_is_written() {
+    let source = r"use power/ams1117, passive, world/bench-supply
+device Named {
+    net VIN 9V
+    net VOUT WRITTEN
+    net ADJ
+    net GND ground
+    reg: Ams1117Adj
+    reg.VIN -- VIN; reg.VOUT -- VOUT; reg.ADJ_GND -- ADJ
+    VOUT -- r1: Res(120ohm) -- ADJ -- r2: Res(LOWER) -- GND
+    VOUT -- c: Cap(22uF, 10V) -- GND
+    VIN -- ci: Cap(10uF, 25V) -- GND
+    harness { s: BenchSupply; s.P -- VIN; s.N -- GND }
+}
+scenario runs for 30ms { at 0ms set s.volts FED }
+";
+    let found = |written: &str, lower: &str, fed: &str| {
+        let p = fake::project(&source.replace("WRITTEN", written).replace("LOWER", lower).replace("FED", fed));
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        findings(&d, &[r]).0.into_iter().filter(|x| x.code == "S040").map(|x| x.message).collect::<Vec<_>>()
+    };
+    assert_eq!(found("3.3V", "200ohm", "9V"), [""; 0]);
+    let more = found("3.3V", "300ohm", "9V");
+    assert!(matches!(&more[..], [one] if one.starts_with("VOUT is written down as 3.3V and has 4.3")), "{more:?}");
+    assert_eq!(found("4.4V", "300ohm", "9V"), [""; 0]);
+    assert_eq!(found("3V..5V", "300ohm", "9V"), [""; 0]);
+    // Nobody can blame the board for what it does with a third of its voltage, or with nothing.
+    assert_eq!(found("3.3V", "200ohm", "3V"), [""; 0]);
+    assert_eq!(found("3.3V", "300ohm", "0V"), [""; 0]);
+}
+
+/// The upper supply of an IR2104S may lie 25 V above the middle of its bridge, whatever it has against ground.
+#[test]
+fn a_pin_that_counts_from_another() {
+    let source = r"use gate-driver/half-bridge, passive, world/bench-supply
+device Boot {
+    net VCC 12V
+    net TOP
+    net MIDDLE
+    net GND ground
+    u: PART
+    u.VCC -- VCC; u.COM -- GND
+    u.IN -- GND; u.SD -- GND
+    u.VB -- TOP
+    u.VS -- MIDDLE
+    TOP -- c: Cap(1uF, 50V) -- MIDDLE
+    harness {
+        s: BenchSupply; s.P -- VCC; s.N -- GND
+        middle: BenchSupply; middle.P -- MIDDLE; middle.N -- GND
+        top: BenchSupply; top.P -- TOP; top.N -- MIDDLE
+    }
+}
+scenario runs for 10ms { at 0ms set s.volts 12V; at 0ms set middle.volts 10V; at 0ms set top.volts UP }
+";
+    let found = |up: &str| {
+        let p = fake::project(&source.replace("PART", "Ir2104s").replace("UP", up));
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        findings(&d, &[r]).0.into_iter().filter(|x| x.message.starts_with("u.")).map(|x| x.message).collect::<Vec<_>>()
+    };
+    assert_eq!(found("24V"), [""; 0]);
+    let more = found("30V");
+    assert!(matches!(&more[..], [one] if one.starts_with("u.VB: voltage above its supply of 30V, the limit is 25V")), "{more:?}");
+}
+
+/// The second transistor of an AO4606, the second diode of a BAT54C and the second lever of a switch have the limits of the
+/// first: 30 V, 200 mA and 25 mA. Here the first of each has nothing to do.
+#[test]
+fn the_second_in_one_body() {
+    let source = r"use diode/bat54c, passive, switch/dip, transistor/mosfet, world/bench-supply
+device Twins {
+    net VIN 5V
+    net HIGH
+    net GND ground
+    fets: Ao4606
+    fets.S1 -- GND; fets.G1 -- GND; fets.D1 -- GND
+    fets.S2 -- GND; fets.G2 -- GND; fets.D2 -- HIGH
+    diodes: Bat54c
+    VIN -- diodes.A2
+    diodes.K -- r1: Res(R1) -- GND
+    levers: Dip4
+    VIN -- levers.A2
+    levers.B2 -- r2: Res(R2) -- GND
+    harness {
+        s: BenchSupply; s.P -- VIN; s.N -- GND
+        high: BenchSupply; high.P -- HIGH; high.N -- VIN
+    }
+}
+scenario runs for 10ms { at 0ms set s.volts 5V; at 0ms set high.volts V1; at 0ms set levers.number 2 }
+";
+    let report = |r1: &str, r2: &str, high: &str| {
+        let p = fake::project(
+            &source.replace("(R1)", &format!("({r1})")).replace("(R2)", &format!("({r2})")).replace("V1;", &format!("{high};")),
+        );
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        let ours = |x: &nihilo_ir::Diag| ["fets", "diodes", "levers"].iter().any(|n| x.message.starts_with(&format!("{n}:")));
+        let told = findings(&d, std::slice::from_ref(&r)).0.into_iter().filter(ours).map(|x| x.message).collect::<Vec<_>>();
+        let beside = |part: &str| r.nodes[0].parts[d.part_by_path(part).unwrap()].beside.unwrap();
+        (told, beside("fets").peak_volts, beside("diodes").avg_amps, beside("levers").avg_amps)
+    };
+    let (told, volts, diode, lever) = report("33ohm", "220ohm", "24V");
+    assert_eq!(told, [""; 0]);
+    // By Ohm's law, with the drop of 0.4 V to 0.9 V that the page of the diode allows.
+    assert!((volts - 29.0).abs() < 0.01 && (0.12..0.14).contains(&diode) && (lever - 5.0 / 220.05).abs() < 1e-4, "{volts} {diode} {lever}");
+    let (told, ..) = report("10ohm", "100ohm", "30V");
+    for (part, what) in [("fets", "voltage of 3"), ("diodes", "average current of"), ("levers", "average current of 4")] {
+        assert!(told.iter().any(|m| m.starts_with(&format!("{part}: {what}"))), "{part}: {told:?}");
+    }
+}
+
 /// The stop of a panel cuts the wire that holds the gate up, and nothing pulls it down: the heater stays on.
 #[test]
 fn a_gate_that_is_let_go() {
@@ -964,4 +1171,234 @@ scenario steps for 15ms {{
             assert_eq!(doubts, [""; 0], "{farads} {fidelity:?}");
         }
     }
+}
+
+/// Boards that do what their datasheets say, each in a run that a judgement might take for more than it is: the outputs of
+/// bridges, on which their source writes the most that they get; capacitors that are filled or emptied once, late in a short
+/// run; 3.9 V for less than 1 ns at the 0.2 ohm of a stepper driver, the charge of the node of its output; and what flows there
+/// in the microseconds that a chip takes to end a short circuit, or to see that its limit is reached.
+#[test]
+fn boards_that_are_sound() {
+    let boards = [
+        ("block/buck-3a", "", "S040"),
+        ("block/three-bridges", "unplugged", ""),
+        ("block/half-bridge", "unplugged", "S003"),
+        ("motor-driver/stepper", "places", "S003"),
+        ("motor-driver/stepper", "short", "S003"),
+        ("motor-driver/h-bridge", "held-at-the-limit", "S003"),
+    ];
+    for (package, scenario, code) in boards {
+        let test = format!("{}/../../registry/{package}/test", env!("CARGO_MANIFEST_DIR"));
+        let p = nihilo_lang::Project::load(std::path::Path::new(&test)).unwrap();
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{package}: {}", diags.render(&Default::default())));
+        let sc = d.scenarios.iter().find(|s| scenario.is_empty() || s.name == scenario).unwrap();
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        let blamed: Vec<String> = findings(&d, &[r]).0.into_iter().filter(|x| x.code.contains(code)).map(|x| x.message).collect();
+        assert_eq!(blamed, [""; 0], "{package}");
+    }
+}
+
+/// What a scenario sets at 0 s reaches `stimulus()` of a part without a supply, once, and what it leaves alone does not.
+#[test]
+fn a_part_hears_what_is_set_at_the_start() {
+    const PACK: &str = "package \"1.0.0\"\npart Pack { class harness\n pin 1 P passive\n pin 2 N passive
+ stimulus asleep 0 0..1 \"it is asleep\"\n stimulus cold 0 0..1 \"it is cold\"
+ model { supply cell P N volts 5V ohms 1ohm }\n behavior \"pack.c\" { symbol pack } }\n";
+    // Each call takes a volt away, and one for the cold two more.
+    const MODEL: &str = "#include \"nh_model.h\"
+typedef struct { double volts; } state;
+static void power(nh_part *p, void *s, bool on) { (void)p; ((state *)s)->volts = on ? 5 : 0; }
+static void stimulus(nh_part *p, void *s, int index, double value) {
+    state *q = s;
+    q->volts -= 1 + 2 * index + (value != 1);
+    nh_tune(p, ELEM_CELL_VOLTS, q->volts);
+}
+const nh_model pack = {.name = \"pack\", .state_size = sizeof(state), .power = power, .stimulus = stimulus};
+";
+    let volts = |steps: &str| {
+        let mut p = fake::project(&format!(
+            "use lab/pack, passive\ndevice Asleep {{ net V 5V\n net GND ground\n V -- r: Res(10k) -- GND
+ harness {{ u: Pack\n u.P -- V\n u.N -- GND }} }}\nscenario rests for 2ms {{ {steps} }}\n"
+        ));
+        let files = [("package.nhl", PACK), ("pack.c", MODEL)].map(|(name, text)| (name.to_string(), text.as_bytes().to_vec().into()));
+        p.registry.insert(Package { path: "lab/pack".into(), files: files.into() });
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        r.nodes[0].nets[d.net_by_name("V").unwrap()].avg_volts.round()
+    };
+    assert_eq!(volts("expect volts V 0V..6V"), 5.0);
+    assert_eq!(volts("at 0s set u.asleep 1"), 4.0);
+    assert_eq!(volts("set u.asleep 1\n set u.cold 1"), 1.0);
+}
+
+/// Runs the test board of a converter with other steps, and tells what S003 says of `u`, the mean of what the converter takes
+/// and of what its coil carries.
+fn converting(package: &str, sets: &[(f64, &str, &str, f64)], seconds: f64, fidelity: Fidelity) -> (Vec<String>, f64, f64) {
+    let test = format!("{}/../../registry/power/{package}/test", env!("CARGO_MANIFEST_DIR"));
+    let p = nihilo_lang::Project::load(std::path::Path::new(&test)).unwrap();
+    let d = fake::compile(&p);
+    let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+    let part = |name: &str| d.parts.iter().position(|p| p.path == name).unwrap();
+    let mut sc = d.scenarios[0].clone();
+    let set = |&(at, part_name, stimulus, value): &(f64, &str, &str, f64)| nihilo_ir::Step {
+        at,
+        node: None,
+        action: nihilo_ir::Action::Set { part: part(part_name), stimulus: stimulus.into(), value, over: 0.0 },
+    };
+    (sc.steps, sc.duration, sc.expects) = (sets.iter().map(set).collect(), seconds, Vec::new());
+    let mut s = Session::start(&image, &d, &SessionOptions { fidelity, nodes: 1, chain: None }).unwrap();
+    let r = run_scenario(&mut s, &d, &sc, &RunOptions::default()).unwrap();
+    let (takes, gives) = (r.nodes[0].parts[part("u")].avg_amps, r.nodes[0].parts[part("coil")].avg_amps);
+    let told = findings(&d, &[r]).0.into_iter().filter(|x| x.code == "S003" && x.message.starts_with("u:"));
+    (told.map(|x| x.message).collect(), takes, gives)
+}
+
+/// What a step-down converter may give is judged by what flows into its coil, not by what it takes: at 12 V one of 3 A takes
+/// 1.7 A for 3.8 A at 5 V. In the mean the coil carries the load, and in `exact` nothing else than in `fast`.
+#[test]
+fn what_a_converter_gives_is_judged() {
+    let run = |amps: f64, fidelity| {
+        let (told, takes, gives) = converting("tps5430", &[(0.0, "main", "volts", 12.0), (8e-3, "load", "amps", amps)], 80e-3, fidelity);
+        // It rests for a tenth of the time, and takes less than it gives.
+        assert!(takes < amps / 2.0 && (gives / (amps * 0.9) - 1.0).abs() < 0.03, "{takes} A and {gives} A of {amps} A, {fidelity:?}");
+        told.into_iter().filter(|x| x.contains("into its coil")).collect::<Vec<_>>()
+    };
+    assert_eq!(run(3.0, Fidelity::Fast), [""; 0]);
+    for fidelity in [Fidelity::Fast, Fidelity::Exact] {
+        let told = run(3.8, fidelity);
+        assert!(told.len() == 1 && told[0].contains("into its coil of 3.4") && told[0].contains("the limit is 3A"), "{told:?}");
+    }
+    // This one feeds its switches at another pin than its logic.
+    let (told, ..) = converting(
+        "tps62130",
+        &[(0.0, "main", "volts", 12.0), (0.0, "enable", "volts", 3.0), (3e-3, "load", "amps", 3.4)],
+        60e-3,
+        Fidelity::Fast,
+    );
+    assert!(told.iter().any(|x| x.contains("into its coil of 3.") && x.contains("the limit is 3A")), "{told:?}");
+}
+
+/// Into a short a converter begins again and again, each time up to the current where it stops itself. Its sheet names that
+/// beside the smaller peak of the load, and it does the chip no harm. A load above what it may give for good does.
+#[test]
+fn a_converter_that_stops_itself_is_not_overloaded() {
+    let short = [(0.0, "main", "volts", 5.0), (4e-3, "load", "shorted", 1.0)];
+    for fidelity in [Fidelity::Fast, Fidelity::Exact] {
+        let (told, _, gives) = converting("sy8089", &short, 20e-3, fidelity);
+        assert!(told.is_empty() && gives > 0.5, "{fidelity:?}, {gives} A: {told:?}");
+    }
+    let much = [(0.0, "main", "volts", 5.0), (4e-3, "load", "amps", 2.6)];
+    let (told, ..) = converting("sy8089", &much, 80e-3, Fidelity::Fast);
+    assert!(told.iter().any(|x| x.contains("into its coil of 2.") && x.contains("the limit is 2A")), "{told:?}");
+}
+
+/// Where a chip measures the current of its own transistors a few microseconds beyond what the pin bears are its own way of
+/// working. What lasts is not, however often it is cut short.
+#[test]
+fn a_chip_that_ends_its_current_bears_microseconds() {
+    const CHIP: &str = "package \"1.0.0\"\npart Low { class logic\n brief \"a switch\"
+ pin 1 OUT passive\n pin 2 SENSE passive absolute -0.5V..0.5V\n
+ stimulus on 0 0..1 \"it conducts\"\n model { switch low OUT SENSE ron 10mohm roff 100Mohm closed on }\n FOOTPRINT }\n";
+    let blamed = |seconds: f64| {
+        let mut p = fake::project(&format!(
+            "use lab/low, passive, world/bench-supply
+device Ends {{
+    net V 5V
+    net OUT
+    net SENSE
+    net GND ground
+    V -- r: Res(2.2ohm) -- OUT
+    u: Low
+    u.OUT -- OUT
+    u.SENSE -- SENSE
+    SENSE -- rs: Res(1ohm) -- GND
+    harness {{
+        s: BenchSupply
+        s.P -- V
+        s.N -- GND
+    }}
+}}
+scenario conducts for 2ms {{ at 0ms set s.volts 5V
+ at 1ms set u.on 1
+ at {:.4}ms set u.on 0 }}
+",
+            1.0 + seconds * 1e3
+        ));
+        let pads = (1..3).map(|i| format!("pad {i} rect 0.6mm x 0.6mm at {i}mm 0mm\n")).collect::<String>();
+        let text = CHIP.replace("FOOTPRINT", &format!("footprint \"X\" {{\n{pads}}}\n body 5mm x 2mm x 1mm"));
+        p.registry.insert(Package { path: "lab/low".into(), files: [("package.nhl".to_string(), text.into_bytes().into())].into() });
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        findings(&d, &[r])
+            .0
+            .into_iter()
+            .filter(|x| x.code == "S003" && x.message.contains("u.SENSE"))
+            .map(|x| x.message)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(blamed(3e-6), [""; 0]);
+    let long = blamed(20e-6);
+    assert!(long.len() == 1 && long[0].contains("voltage of 1.5"), "{long:?}");
+}
+
+/// A regulator that is switched off takes nothing in its model, though its sheet says 0.1 to 1 uA for the like of it, and
+/// another 28 uA: a promise of 40 uA for the cupboard says nothing then, also when it is switched on later. One of 10 mA does, and so does a model that knows it.
+#[test]
+fn a_chip_that_takes_nothing_when_it_is_off() {
+    const REGULATOR: &str = "package \"1.0.0\"\npart Silent { class regulator\n brief \"3.3 V when EN is high\"
+ pin 1 VIN power-in operating 2.5V..6V absolute -0.3V..6.5V\n pin 2 GND ground\n pin 3 EN input supply VIN vih 1.5V vil 0.4V\n pin 4 VOUT power-out operating 3.3V..3.3V
+ model {\n ldo reg VIN VOUT GND EN volts 3.3V dropout_ohms 0.4ohm limit 700mA iq 50uA en_volts 1V\nMORE }\n FOOTPRINT }\n";
+    let found = |more: &str, enable: f64, promise: &str| {
+        let mut p = fake::project(&format!(
+            "use lab/silent, passive, world/bench-supply
+device Cupboard {{
+    net V 5V
+    net OUT 3.3V
+    net EN
+    net GND ground
+    u: Silent
+    u.VIN -- V
+    u.GND -- GND
+    u.EN -- EN
+    u.VOUT -- OUT
+    OUT -- c: Cap(1uF) -- GND
+    harness {{
+        s: BenchSupply
+        s.P -- V
+        s.N -- GND
+        e: BenchSupply
+        e.P -- EN
+        e.N -- GND
+    }}
+}}
+scenario rests for 1200ms {{ at 0ms set s.volts 5V
+ at 0ms set e.volts {enable}V
+ at 1s set e.volts 5V
+ expect current s {promise} from 100ms to 900ms }}
+"
+        ));
+        let pads = (1..5).map(|i| format!("pad {i} rect 0.6mm x 0.6mm at {i}mm 0mm\n")).collect::<String>();
+        let text = REGULATOR.replace("MORE", more).replace("FOOTPRINT", &format!("footprint \"X\" {{\n{pads}}}\n body 5mm x 2mm x 1mm"));
+        p.registry.insert(Package { path: "lab/silent".into(), files: [("package.nhl".to_string(), text.into_bytes().into())].into() });
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        assert!(r.checks.iter().all(|c| c.passed), "{:?}", r.checks);
+        findings(&d, &[r]).0.into_iter().filter(|x| x.code == "S041").map(|x| x.message).collect::<Vec<_>>()
+    };
+    let said = found("", 0.0, "..40uA");
+    println!("{said:?}");
+    assert!(said.len() == 1 && said[0].starts_with("u is supplied in `rests`") && said[0].contains("..40uA"), "{said:?}");
+    // 10 mA leave room for whatever it takes.
+    assert_eq!(found("", 0.0, "..10mA"), [""; 0]);
+    // On, it takes its 50 uA.
+    assert_eq!(found("", 5.0, "..80uA"), [""; 0]);
+    // The package says it.
+    assert_eq!(found(" load off VIN GND amps 1uA\n", 0.0, "..40uA"), [""; 0]);
 }

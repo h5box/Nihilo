@@ -182,10 +182,28 @@ impl Seconds {
     fn sum(&self, of: impl Fn(&NodeReport) -> f64) -> f64 {
         self.pieces.iter().map(|(dt, n)| dt * of(n)).sum()
     }
+
+    /// Of a heat or a current: what a whole second has of it. Firmware that is mad stays so when a scenario is over that is
+    /// shorter: what flowed in its second half goes on. What filled a capacitor once is over by then.
+    fn lasting(&self, is_over: bool, of: impl Fn(&NodeReport) -> f64) -> f64 {
+        let second = self.sum(&of) / HEAT_SECONDS;
+        if !is_over || self.length >= HEAT_SECONDS - 1e-9 {
+            return second;
+        }
+        let (mut long, mut much) = (0.0, 0.0);
+        for (dt, n) in self.pieces.iter().rev() {
+            if long >= self.length / 2.0 - 1e-9 {
+                break;
+            }
+            long += dt;
+            much += dt * of(n);
+        }
+        second.max(much / long)
+    }
 }
 
 /// `n` is one piece of `dt` seconds. The highest and the lowest value in it, or its average where `expect` measures an average.
-fn measured(d: &Design, p: &Promise, dt: f64, n: &NodeReport, last: &Seconds) -> Vec<(f64, f64)> {
+fn measured(d: &Design, p: &Promise, dt: f64, n: &NodeReport, last: &Seconds, is_over: bool) -> Vec<(f64, f64)> {
     let brief = p.within > 0.0;
     let warm = |part: PartId| -> Option<(f64, f64)> {
         if let Some(w) = n.warmth.iter().find(|w| w.part == part) {
@@ -193,7 +211,7 @@ fn measured(d: &Design, p: &Promise, dt: f64, n: &NodeReport, last: &Seconds) ->
         }
         let r = &d.def(part).ratings;
         // As everywhere: the hottest day, and what the worst second would make of the part in the end.
-        let hot = d.limits.ambient_c.max + last.sum(|n| n.parts[part].avg_watts) / HEAT_SECONDS * r.theta_ja?;
+        let hot = d.limits.ambient_c.max + last.lasting(is_over, |n| n.parts[part].avg_watts) * r.theta_ja?;
         Some((hot, hot))
     };
     let mean = |of: &dyn Fn(&NodeReport) -> f64| if brief { of(n) } else { last.sum(of) / last.length };
@@ -263,13 +281,14 @@ fn play(mad: &Mad, d: &Design, story: &Story, pattern: &Pattern, cancel: &Atomic
         s.reset_stats()?;
         last.add(dt, n);
         let n = &last.pieces[last.pieces.len() - 1].1;
-        let whole = last.length >= HEAT_SECONDS - 1e-9 || next >= story.sc.duration;
+        let is_over = next >= story.sc.duration;
+        let whole = last.length >= HEAT_SECONDS - 1e-9 || is_over;
         for (i, x) in story.demands.iter().enumerate() {
             if now < x.from - 1e-9 || next > x.to + 1e-9 || (slow(x.promise) && !whole) {
                 lasted[i] = 0.0;
                 continue;
             }
-            let all = measured(d, x.promise, dt, n, &last).into_iter().map(|v| beyond(x.promise, v));
+            let all = measured(d, x.promise, dt, n, &last, is_over).into_iter().map(|v| beyond(x.promise, v));
             let Some((excess, value)) = all.max_by(|a, b| a.0.total_cmp(&b.0)) else { continue };
             if excess <= ROUNDING {
                 lasted[i] = 0.0;
@@ -284,10 +303,11 @@ fn play(mad: &Mad, d: &Design, story: &Story, pattern: &Pattern, cancel: &Atomic
                 }
             }
         }
+        loads.extend(strained(d, n));
         if whole {
-            loads.extend(burdened(d, &last));
-            loads = worst(loads);
+            loads.extend(burdened(d, &last, is_over));
         }
+        loads = worst(loads);
         now = next;
     }
     let checks = s.finish()?.checks;
@@ -297,17 +317,33 @@ fn play(mad: &Mad, d: &Design, story: &Story, pattern: &Pattern, cancel: &Atomic
 
 /// What the last second does to parts that carry a current or get warm. The controller itself is not among them: whoever goes mad
 /// may harm itself.
-fn burdened(d: &Design, last: &Seconds) -> Vec<Overload> {
+fn burdened(d: &Design, last: &Seconds, is_over: bool) -> Vec<Overload> {
     let mut n = last.pieces[last.pieces.len() - 1].1.clone();
     n.pins.clear();
     for (i, p) in n.parts.iter_mut().enumerate() {
         *p = PartStress {
-            avg_amps: last.sum(|n| n.parts[i].avg_amps) / HEAT_SECONDS,
-            avg_watts: last.sum(|n| n.parts[i].avg_watts) / HEAT_SECONDS,
+            avg_amps: last.lasting(is_over, |n| n.parts[i].avg_amps),
+            avg_watts: last.lasting(is_over, |n| n.parts[i].avg_watts),
             ..PartStress::default()
         };
     }
-    overloads(d, &n).into_iter().filter(|o| !runs(d, o.part)).collect()
+    spared(d, overloads(d, &n))
+}
+
+/// What a moment does: voltages and currents of pins, gates and parts at their highest within a piece.
+fn strained(d: &Design, n: &NodeReport) -> Vec<Overload> {
+    let mut n = n.clone();
+    for p in &mut n.parts {
+        (p.avg_amps, p.avg_watts, p.second_amps, p.second_watts, p.lasting_watts) = (0.0, 0.0, 0.0, 0.0, None);
+        if let Some(b) = &mut p.beside {
+            (b.avg_amps, b.second_amps) = (0.0, 0.0);
+        }
+    }
+    spared(d, overloads(d, &n))
+}
+
+fn spared(d: &Design, all: Vec<Overload>) -> Vec<Overload> {
+    all.into_iter().filter(|o| !runs(d, o.part)).collect()
 }
 
 /// All alike; every other one against the rest; each alone against all others, both ways, and at 1 kHz with the others high, as a

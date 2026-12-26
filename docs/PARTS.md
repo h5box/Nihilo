@@ -14,7 +14,8 @@ that can be trusted.
             main.c        its firmware, if it has a controller
             pins.csv      the pin table, read by somebody who has not seen package.nhl
             limits.csv    the limits, read by the same person
-            wrong/*.nhl   devices with a mistake; the first line names the codes that find it
+            wrong/*.nhl   devices with a mistake; the first line names the codes that find it, and in quotes words
+                          that one of the findings says, as in `// S003 "average current"`
 
 `nihilo parts "transistor volts>=60V amps>=20A"` tells whether the registry has one already.
 
@@ -283,7 +284,9 @@ A device takes `Schottky("SS34")`. Mind with diodes, and with other parts of sev
   and is marked as an estimate. A model that breaks down right at its limit holds the voltage there, and nobody
   sees that it was exceeded.
 - Two points of the forward curve, both the highest that the document allows, give `is` and `n`.
-- `volts` and `amps` are judged at the first element of the `model`. Heat is judged for all of them together.
+- `volts`, `amps` and `peak-amps` are judged at the first element of the `model`, and at every other of its kind that stands between
+  pins, where the part is a transistor, diode, LED, switch or relay. So a `load` for what the part takes itself comes last, also in a part with a
+  model in C: the sums for the copper of a board follow the first element from pin to pin. Heat is judged for all of them together.
 - Heat is an average over a second: a scenario with a pulse lasts one second, too.
 
 ## Footprints

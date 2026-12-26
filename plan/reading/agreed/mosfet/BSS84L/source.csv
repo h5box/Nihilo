@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,"BSS84L, BVSS84L, SBSS84L MOSFET - Power, Single P-Channel, SOT-23",-,-,-,-,1
+all,document,BSS84LT1/D,-,-,-,-,1
+all,revision,14,-,-,-,-,1
+all,date,"April, 2024",-,-,-,-,1
+all,address,https://www.onsemi.com/download/data-sheet/pdf/bss84lt1-d.pdf,-,-,-,-,-
+all,sha256,2723a0791bf4ab97227e182a7c4d06b0c91902cdfa108f3d89600adc4fbd8c46,-,-,-,-,-
+all,pages,6,-,-,-,-,-
+all,number,BSS84LT1G,SOT-23,-55C..150C,reel 3000,-,1
+all,number,BVSS84LT1G,SOT-23,-55C..150C,reel 3000,-,1
+all,number,SBSS84LT1G,SOT-23,-55C..150C,reel 3000,-,1
+all,number,BSS84LT7G,SOT-23,-55C..150C,reel 3500,-,1

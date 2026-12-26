@@ -22,7 +22,7 @@ attacks in the table are those of the judged device.
 | `busbar-thermometer` | watches one joint of a busbar in a switchgear cabinet and tells a PLC over Modbus RTU; a dozen on one pair of wires | 61.5 x 38.8 x 22.3 mm with its plug | 11.51 USD at 60 | 15 scenarios, 231 attacks |
 | `gripper-board` | five buttons and a USB console for the two bus servos of a gripper, with an emergency stop that needs no firmware | 85 x 54 mm, a bare board | 15.09 USD at 10 | 9 scenarios, 354 attacks |
 | `honey-scale` | shows whole grams while honey runs into a jar, green at 500 and red above 505; one button, one weight to calibrate it | 88.2 x 58.2 x 29.4 mm without its plate | 7.81 USD at 30, without the weighing bar | 18 scenarios, 235 attacks |
-| `roof-window` | opens the window in the roof of a greenhouse above 26 °C, closes it below 22 and stops at a hand: a box with a display by the door, one with the motor at the hinge, four thin wires between | 105 x 69 x 28 and 115 x 65 x 24 mm | 35.28 USD at 10, both boxes with their magnets | 27 scenarios of the whole machine, 19 of the boxes; 498 attacks on the boxes of the second round |
+| `roof-window` | opens the window in the roof of a greenhouse above 26 °C, closes it below 22 and stops at a hand: a box with a display by the door, one with the motor at the hinge, four thin wires between | 105 x 69 x 28 and 115 x 65 x 24 mm | 35.59 USD at 10, both boxes with their magnets | 27 scenarios of the whole machine, 19 of the boxes; 509 attacks on the boxes, none of them harmed one, 4 not judged |
 
 ## freezer-door: fit
 

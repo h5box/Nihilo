@@ -243,6 +243,32 @@ fn gives_way(name: &str, package: &str, model: &str) {
     }
 }
 
+/// A servo that turns its shaft to where it counts 0. Put on with the shaft at 30 degrees it takes the joint 1.5 degrees back, and with the shaft at 0
+/// it stays.
+#[test]
+fn a_shaft_that_somebody_put_on_askew() {
+    let package = PACKAGE.replace(ELEMENT.0, ELEMENT.1);
+    let servo = WEIGHS.replace(
+        "const nh_model brushed = {",
+        "static void wake(nh_part *p, void *state) {\n(void)state;\nnh_torque(p, PIN_SHAFT, -0.05 * nh_angle(p, PIN_SHAFT) - 2e-3 * nh_speed(p, PIN_SHAFT));\n\
+         nh_wake_at(p, nh_now(p) + 50 * NH_US);\n}\nconst nh_model brushed = {.wake = wake, ",
+    );
+    let servo = servo.replace("nh_param(p, PARAM_INERTIA));", "nh_param(p, PARAM_INERTIA));\nwake(p, state);");
+    let servo = servo.replacen("static void power", "static void wake(nh_part *p, void *state);\nstatic void power", 1);
+    let light = MACHINE
+        .replace("mass 200g", "mass 100mg")
+        .replace("friction 0.02Nm;  damping 0.01Nms/rad", "friction 0Nm;  damping 0Nms/rad")
+        .replace("    pose pivot 170deg\n", "")
+        .replace("    at 50ms set drive/bench.volts 6V\n", "");
+    for (name, zero, ends) in [("straight", "", 0.0), ("askew", " zero 30deg", -1.5f64)] {
+        let made = swing(name, &light.replace("ratio 20", &format!("ratio 20{zero}")), &package, &servo);
+        let p = made.play(&made.with("swings", &[]), Fidelity::Fast, &[]);
+        let angle = p.motion.links[made.stand.moving.joints[0]].angle.last().unwrap().to_degrees();
+        println!("{name}: {angle} degrees");
+        assert!((angle - ends).abs() < 0.02, "{name}: {angle} degrees");
+    }
+}
+
 /// A hand pushes from the first moment on, before the model has said how heavy its rotor is. Whoever pushes with M for the time t gives
 /// what stood still no more speed than M t / J, and no more energy than J of that.
 #[test]

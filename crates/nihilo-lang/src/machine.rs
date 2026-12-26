@@ -7,7 +7,7 @@ use crate::scenario::{device_expects, device_step, find_net, find_part, moment, 
 use crate::{Compiled, compile};
 use nihilo_ir::machine::*;
 use nihilo_ir::solid::{Form, Pose};
-use nihilo_ir::{Design, Diag, Diags, PartId, Range, Span, Unit as Measure};
+use nihilo_ir::{Design, Diag, Diags, PartId, Range, Span, Unit as Measure, format_si};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// A device that a machine uses, compiled as if it were alone.
@@ -101,8 +101,11 @@ pub fn compile_machine(project: &MachineProject) -> CompiledMachine {
         Some(n) => {
             let named = |b: &Bodies| b.solids.iter().map(|s| &s.name).chain(b.assemblies.iter().map(|a| &a.name)).cloned().collect();
             let known = bodies.as_ref().map(named).unwrap_or_default();
-            let mut b = Builder { m: empty(project, &devices), types: types(&devices), bodies: known, diags: &mut diags };
+            let mut b =
+                Builder { m: empty(project, &devices), types: types(&devices), bodies: known, without_play: Vec::new(), diags: &mut diags };
             b.machine(&n);
+            let silent = std::mem::take(&mut b.without_play);
+            b.diags.0.extend(gears_without_play(&silent));
             // Names that do not exist because of an earlier mistake are no mistakes.
             if !b.diags.has_errors() {
                 for n in &scenarios {
@@ -115,6 +118,15 @@ pub fn compile_machine(project: &MachineProject) -> CompiledMachine {
     said_once(&mut diags);
     let machine = machine.filter(|_| !diags.has_errors());
     CompiledMachine { machine, diags, sources, devices, bodies }
+}
+
+/// Whoever writes numbers of a gear and not this one gets a joint that turns as no real one does.
+fn gears_without_play(joints: &[(String, Span)]) -> Option<Diag> {
+    let names: Vec<&str> = joints.iter().map(|(name, _)| name.as_str()).collect();
+    let text = format!("nobody says how much play the gear has at {}, so it has none here; a real one has some", names.join(", "));
+    let help = "write it behind `drive`, such as `backlash 0.5deg`, or `backlash 0mm` at a slide and `backlash 0deg` if none is meant";
+    let note = Diag::note("J043", text).at(&joints.first()?.1).help(help);
+    Some(names.into_iter().fold(note, Diag::about))
 }
 
 fn bodies(
@@ -226,7 +238,7 @@ fn empty(p: &MachineProject, devices: &[Used]) -> Machine {
 /// One action as a scenario of a machine writes it, such as `press hub/sw for 80ms`, for a machine that runs already.
 pub fn machine_action(text: &str, m: &Machine) -> Result<MachineAction, Diag> {
     let one = crate::scenario::alone(text)?;
-    let builder = Builder { m: m.clone(), types: Vec::new(), bodies: Vec::new(), diags: &mut Diags::default() };
+    let builder = Builder { m: m.clone(), types: Vec::new(), bodies: Vec::new(), without_play: Vec::new(), diags: &mut Diags::default() };
     Ok(builder.step(0.0, &one)?.action)
 }
 
@@ -235,6 +247,8 @@ struct Builder<'a> {
     types: Vec<String>,
     /// Names of solids and assemblies.
     bodies: Vec<String>,
+    /// Joints with a gear of which the source does not say how much play it has.
+    without_play: Vec<(String, Span)>,
     diags: &'a mut Diags,
 }
 
@@ -492,21 +506,27 @@ impl Builder<'_> {
             defines,
             mount: None,
             mass_kg: None,
+            stand_in: None,
             replaced: Vec::new(),
+            kept: Vec::new(),
             set: Vec::new(),
             origin: Some(i.name.span.clone()),
         };
-        const KNOWN: &[&str] = &["on", "mass", "without", "set"];
+        const KNOWN: &[&str] = &["on", "mass", "stand-in", "without", "with", "set"];
         let links = self.links();
         let d = &self.m.designs[design];
         let block = i.block.as_deref().unwrap_or(&[]);
         let mut found = Diags::default();
-        once(block, &["on", "mass"], &mut found);
+        once(block, &["on", "mass", "stand-in"], &mut found);
         each_node(block, "a unit", KNOWN, &mut found, |x, _, _| {
             let mut a = Args::new(x);
             match x.head.text.as_str() {
                 "on" => u.mount = Some((place(&links, a.next("a link")?, "a link")?, pose(&mut a)?)),
                 "mass" => u.mass_kg = Some(a.positive(Measure::Gram)? * 1e-3),
+                "stand-in" => {
+                    let names: Vec<&str> = self.bodies.iter().map(String::as_str).collect();
+                    u.stand_in = Some(names[place(&names, a.next("a solid")?, "a solid")?].to_string());
+                }
                 // set end.position 1
                 "set" => {
                     let arg = a.next("a switch and its position, such as end.position")?;
@@ -516,7 +536,8 @@ impl Builder<'_> {
                     }
                     u.set.push(Setting { part, stimulus: def.name.clone(), value: setting(&mut a, def)? });
                 }
-                "without" => {
+                // `with`: it has to be there in the machine, too.
+                word @ ("without" | "with") => {
                     while a.peek().is_some() {
                         let arg = a.next("a part of its harness")?;
                         let part = find_part(d, arg)?;
@@ -524,8 +545,13 @@ impl Builder<'_> {
                             let e = wrong(arg, "a part of its `harness` block");
                             return Err(e.help("what is soldered to the board is there in every machine"));
                         }
-                        if !u.replaced.contains(&part) {
-                            u.replaced.push(part);
+                        let (these, others) = if word == "with" { (&mut u.kept, &u.replaced) } else { (&mut u.replaced, &u.kept) };
+                        if others.contains(&part) {
+                            let e = Diag::error("E031", format!("`with` and `without` both name {}", d.parts[part].path)).at(&arg.span);
+                            return Err(e.help("either it is there in the machine or it is not: take one of them out"));
+                        }
+                        if !these.contains(&part) {
+                            these.push(part);
                         }
                     }
                 }
@@ -538,6 +564,7 @@ impl Builder<'_> {
             found.push(Diag::error("E031", text).at(&i.name.span).help("what is not there cannot be set: take one of them out"));
         }
         u.replaced.sort_unstable();
+        u.kept.sort_unstable();
         self.diags.extend(found);
         self.m.units.push(u);
         Ok(())
@@ -779,7 +806,13 @@ impl Builder<'_> {
                 "force" => return Err(Diag::error("E020", "a hinge has a torque").at(&x.head.span).help("`torque 20Nm`")),
                 "friction" => j.friction = not_negative(&mut a, turn(Measure::NewtonMetre, Measure::Newton))?,
                 "damping" => j.damping = not_negative(&mut a, turn(Measure::NewtonMetreSecond, Measure::NewtonSecondPerMetre))?,
-                "drive" => j.drive = Some(self.drive(&mut a, slides)?),
+                "drive" => {
+                    let (drive, silent) = self.drive(&mut a, slides)?;
+                    j.drive = Some(drive);
+                    if silent {
+                        self.without_play.push((j.name.clone(), x.head.span.clone()));
+                    }
+                }
                 "safe" => safe = Some(a.one_of("what it does without orders", SAFE)?),
                 _ => return Ok(false),
             }
@@ -810,8 +843,8 @@ impl Builder<'_> {
         Ok(())
     }
 
-    /// drive elbow/motor.shaft ratio 15 efficiency 85% stiffness 500Nm/rad backlash 0.2deg
-    fn drive(&self, a: &mut Args, slides: bool) -> Result<Drive, Diag> {
+    /// drive elbow/motor.shaft ratio 15 zero -3deg efficiency 85% stiffness 500Nm/rad backlash 0.2deg
+    fn drive(&self, a: &mut Args, slides: bool) -> Result<(Drive, bool), Diag> {
         const WANTED: &str = "the shaft that drives it, such as elbow/motor.shaft";
         let unit = self.of_unit(a, WANTED)?;
         let arg = a.next(WANTED)?;
@@ -832,10 +865,13 @@ impl Builder<'_> {
             let text = format!("{}.{} is no shaft", self.m.part_name(unit, part), design.def(part).pins[pin].name);
             return Err(Diag::error("J015", text).at(&arg.span).help(there()));
         }
-        let mut d = Drive { unit, part, pin, ratio: 1.0, efficiency: 1.0, stiffness: None, backlash: 0.0 };
+        let mut d = Drive { unit, part, pin, ratio: 1.0, zero: 0.0, efficiency: 1.0, stiffness: None, backlash: 0.0 };
         let mut moves = false;
+        let (mut gear, mut play) = (false, false);
         while let Some(arg) = a.peek() {
             let word = a.word("a property of the gear")?;
+            gear |= ["ratio", "lead", "efficiency", "stiffness"].contains(&word);
+            play |= word == "backlash";
             match word {
                 "ratio" if !slides => {
                     let arg = a.next("a number")?;
@@ -853,6 +889,7 @@ impl Builder<'_> {
                     d.ratio = std::f64::consts::TAU / lead;
                     moves = true;
                 }
+                "zero" => d.zero = quantity(a.next("an angle of the shaft")?, Measure::Degree)?.to_radians(),
                 "efficiency" => d.efficiency = share(a)?,
                 "stiffness" => {
                     d.stiffness = Some(a.positive(if slides { Measure::NewtonPerMetre } else { Measure::NewtonMetrePerRadian })?);
@@ -861,7 +898,7 @@ impl Builder<'_> {
                 "backlash" => d.backlash = not_negative(a, Measure::Degree)?.to_radians(),
                 _ => {
                     let first = if slides { "lead" } else { "ratio" };
-                    let known = [first, "efficiency", "stiffness", "backlash"];
+                    let known = [first, "zero", "efficiency", "stiffness", "backlash"];
                     return Err(unknown(&Word { text: word.into(), span: arg.span.clone() }, "a drive", &known));
                 }
             }
@@ -869,7 +906,7 @@ impl Builder<'_> {
         if slides && !moves {
             return Err(missing(&arg.span, "how far does one turn move this slide?".into(), "`lead 8mm` after the shaft"));
         }
-        Ok(d)
+        Ok((d, gear && !play))
     }
 
     /// cable bus from hub/j_out to elbow/j_in { length 300mm; section 0.25mm2; over shoulder }
@@ -1223,6 +1260,19 @@ impl Builder<'_> {
             }
             Ok(true)
         });
+        for e in &s.expects {
+            let (MachineExpectation::Motion { joint, what: Motion::Pinch, .. }
+            | MachineExpectation::MotionBy { joint, what: Motion::Pinch, .. }) = &e.check
+            else {
+                continue;
+            };
+            if !s.steps.iter().any(|x| matches!(&x.action, MachineAction::Pinch { joint: j, .. } if j == joint)) {
+                let name = &self.m.joints[*joint].name;
+                let text = format!("nothing lies in the way of {name} in this scenario");
+                let help = format!("say what it presses on: `at 1s pinch {name} 4mm before ..`");
+                found.push(Diag::error("E070", text).at_opt(e.origin.as_ref()).help(help));
+            }
+        }
         self.diags.extend(found);
         s.steps.sort_by(|a, b| a.at.total_cmp(&b.at));
         self.m.scenarios.push(s);
@@ -1257,6 +1307,59 @@ impl Builder<'_> {
                 let newtons = [a.quantity(Measure::Newton)?, a.quantity(Measure::Newton)?, a.quantity(Measure::Newton)?];
                 let at_mm = if a.eat("at") { point(&mut a)? } else { self.m.mass(link).centre_mm };
                 MachineAction::Push { link, newtons, at_mm, hold: hold(&mut a)? }
+            }
+            // pinch win 4mm before 0deg at 0mm 380mm 0mm stiffness 10N/mm for 2s
+            "pinch" => {
+                let named = a.peek();
+                let (joint, kind) = joint(&mut a)?;
+                let thick = a.positive(Measure::Metre)?;
+                if !a.eat("before") {
+                    return Err(missing(&n.head.span, "where would the gap be closed?".into(), "`pinch window 4mm before 0deg ..`"));
+                }
+                let arg = a.next("where the gap would be closed")?;
+                let j = &self.m.joints[joint];
+                let closed =
+                    if kind == JointKind::Slide { quantity(arg, Measure::Metre)? } else { quantity(arg, Measure::Degree)?.to_radians() };
+                if !(j.range.min.is_finite() && j.range.max.is_finite()) {
+                    let e = Diag::error("E070", format!("{} turns without an end: nothing can be caught at it", j.name));
+                    return Err(e.at(&named.map_or(&n.head.span, |x| &x.span).clone()).help("give it a `range`"));
+                }
+                if !j.range.contains(closed) {
+                    return Err(Diag::error("E070", format!("{} goes from {}", j.name, show_range(&j.range, j.kind))).at(&arg.span));
+                }
+                let mut lever = 0.0;
+                if kind == JointKind::Hinge {
+                    if !a.eat("at") {
+                        let e = "at which point of the link does it lie?".into();
+                        return Err(missing(&n.head.span, e, "`at 0mm 380mm 0mm`, in the frame of the link that the joint moves"));
+                    }
+                    let p = point(&mut a)?;
+                    let along: f64 = p.iter().zip(j.axis).map(|(x, a)| x * a).sum();
+                    lever = (p.iter().map(|x| x * x).sum::<f64>() - along * along).max(0.0).sqrt() * 1e-3;
+                    if lever < thick {
+                        let e = Diag::error(
+                            "E070",
+                            format!(
+                                "that is {} from the axis of {}, nearer than the thing is thick",
+                                format_si(lever, Measure::Metre),
+                                j.name
+                            ),
+                        );
+                        return Err(e
+                            .at(&n.head.span)
+                            .help("`at` is a point in the frame of the link that the joint moves, whose origin the axis goes through"));
+                    }
+                }
+                if !a.eat("stiffness") {
+                    let e = "how far does the thing give way? The blow depends on it".into();
+                    return Err(missing(&n.head.span, e, "`stiffness 10N/mm`, as the instrument has that would measure the force"));
+                }
+                let thing = Thing { thick, closed, lever, stiffness: a.positive(Measure::NewtonPerMetre)? };
+                if !j.range.contains(self.m.touches(joint, &thing).0) {
+                    let e = Diag::error("E070", format!("{} never opens that far: it goes from {}", j.name, show_range(&j.range, j.kind)));
+                    return Err(e.at(&n.head.span));
+                }
+                MachineAction::Pinch { joint, thing, hold: hold(&mut a)? }
             }
             // cut bus; cut bus.CANH for 20ms
             "cut" => {
@@ -1372,10 +1475,23 @@ impl Builder<'_> {
             "position" => Motion::Position,
             "speed" => Motion::Speed,
             "torque" | "force" => Motion::Torque,
+            "pinch" => Motion::Pinch,
             _ => {
                 let Some((unit, inner)) = self.inside(n)? else {
-                    let known =
-                        ["angle", "position", "speed", "torque", "force", "height", "tilt", "ahead", "aside", "temperature", "rest"];
+                    let known = [
+                        "angle",
+                        "position",
+                        "speed",
+                        "torque",
+                        "force",
+                        "pinch",
+                        "height",
+                        "tilt",
+                        "ahead",
+                        "aside",
+                        "temperature",
+                        "rest",
+                    ];
                     let e = wrong(first, "something that a machine shows");
                     let near = first.word().and_then(|w| closest(w, known));
                     return Err(e.help(near.map_or_else(
@@ -1417,7 +1533,8 @@ impl Builder<'_> {
     }
 }
 
-const ACTIONS: &[&str] = &["block", "release", "load", "push", "cut", "stop", "ambient", "set", "pulse", "press", "send", "fill", "hang"];
+const ACTIONS: &[&str] =
+    &["block", "release", "load", "push", "pinch", "cut", "stop", "ambient", "set", "pulse", "press", "send", "fill", "hang"];
 
 /// No further argument; the block is read by the caller.
 fn finished(a: &Args) -> Result<(), Diag> {

@@ -158,6 +158,12 @@ pub(crate) fn hold(spec: &SolidSpec, s: &Screwed, load: &str, pulls: &[Pull]) ->
     let (Some((strength, sheared)), Some(own)) = (class(&s.class), Material::named(&spec.material)) else {
         return no(format!("is held by screws of the class {}", s.class), "the classes are 8.8, 10.9, 12.9 and A2-70");
     };
+    if let Some(soft) = [Some(own), s.into.as_deref().and_then(Material::named)].into_iter().flatten().find(Material::is_soft) {
+        return no(
+            format!("is held at {} by screws in {}, which gives way like rubber", s.on, soft.name),
+            "let them pull on something stiff",
+        );
+    }
     let way = places[0].direction([0.0, 0.0, 1.0]);
     if places.iter().any(|p| dot(p.direction([0.0, 0.0, 1.0]), way).abs() < 0.9999) {
         return no(format!("is held at {} by screws that do not all point the same way", s.on), "make a feature for each direction");

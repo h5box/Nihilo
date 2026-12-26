@@ -14,6 +14,7 @@ part Sts3215C018 {
     class servo
     off-board
     mass 55g
+    forgets "registers 40 to 55, so torque, acceleration, goal, speed and torque limit; it keeps 5 to 39 if register 55 is 0 while they are written (memory table of the maker). Of 80 to 86, with the fastest acceleration in 85, no document says it: write them again. The simulated one forgets them"
     brief "Feetech STS3215-C018: 12 V, 3 Nm"
     param id number 1                  // what its register 5 holds when it is switched on
     param angle number 0               // degrees from the middle of its encoder when its shaft is at 0: in a device at the start, in a machine where its joint is at 0
@@ -78,6 +79,7 @@ part Sts3215C001 {
     class servo
     off-board
     mass 55g
+    forgets "registers 40 to 55, so torque, acceleration, goal, speed and torque limit; it keeps 5 to 39 if register 55 is 0 while they are written (memory table of the maker). Of 80 to 86, with the fastest acceleration in 85, no document says it: write them again. The simulated one forgets them"
     brief "Feetech STS3215-C001: 7.4 V, 1.9 Nm"
     param id number 1                  // what its register 5 holds when it is switched on
     param angle number 0               // degrees from the middle of its encoder when its shaft is at 0: in a device at the start, in a machine where its joint is at 0

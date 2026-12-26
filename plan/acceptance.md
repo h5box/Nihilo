@@ -36,7 +36,7 @@ The state of a097bb619, all sixteen parts of its tests green, and in `main`. Onl
 | `examples/brain` | 6 of 349 attacks damage a part | none of 355 does; 81 need a recovery, 30 nobody could judge. Of 644 kinds of single faults one is dangerous: the two pins of its stop socket touching each other |
 | seven hard boards, laid out twice | 6 of 14 complete | 14 of 14 |
 | devices from a wish | 6 of 7 fit | 8 of 9: a greenhouse window and the main board of a walking duck came, both with remarks; the car is still unfit |
-| four systems | none could simulate an Arm chip on Windows | the same 738 files on Windows, macOS and both kinds of Linux, byte for byte, Arm chips among them |
+| four systems | none could simulate an Arm chip on Windows | the same 813 files on Windows, macOS and both kinds of Linux, byte for byte, Arm chips among them |
 | parts | 677 numbers, 367 packages | 683 numbers, 372 packages |
 | real chips | the ESP32-C3 only | an RP2040 as well, the first Arm chip: 51 of 67 short sequences take exactly the cycles of the simulation, the other 16 one to three more or fewer for each access to what stands around the processor. Its drivers ran there at the first try without a wrong byte |
 | programs of others | | four examples of ESP-IDF, TinyUSB, the SDK of the RP2350 and the firmware of the ODrive run unchanged on GitHub in every train |

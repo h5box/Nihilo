@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS54302 4.5V to 28V Input, 3A Output, EMI-Friendly Synchronous Step-Down Converter",-,-,-,-,1
+all,document,SLVSDG6C,-,-,-,-,1
+all,revision,C,-,-,-,-,1
+all,date,MARCH 2026,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps54302.pdf,-,-,-,-,-
+all,sha256,d81679ba6ba0a366e372ff8184c4e4b6c20383bdad41c90d636b75d097ae51b8,-,-,-,-,-
+all,pages,32,-,-,-,-,-
+all,number,TPS54302DDCR,SOT-23-6,-40C..125C,reel 3000,-,25
+all,number,TPS54302DDCT,SOT-23-6,-40C..125C,reel 250,-,25

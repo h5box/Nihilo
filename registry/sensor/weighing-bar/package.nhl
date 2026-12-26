@@ -23,11 +23,11 @@ part Sc133 {
     stimulus temperature 25C -10C..40C "of the bar"
     // What one piece differs from another in.
     stimulus gain_error 0 -1..1 bench -1..1 "1: 1.15 mV/V, -1: 0.85 mV/V"
-    stimulus zero 0 -1..1 bench -1..1 "with nothing on it, as a share of the 0.1 mV/V of the data sheet"
-    stimulus creep 0 -1..1 bench -1..1 "how it goes on giving way, as a share of 0.05 % in 3 minutes"
-    stimulus bend 0 -1..1 bench -1..1 "how far it is from a straight line at half its range, as a share of 0.05 %"
-    stimulus gain_drift 0 -1..1 bench -1..1 "as a share of 0.05 % for 10 K away from 25 C"
-    stimulus zero_drift 0 -1..1 bench -1..1 "as a share of 0.2 % for 10 K away from 25 C"
+    stimulus zero 0 -1..1 bench -1..1 "with nothing on it; 1: gives the 0.1 mV/V of the data sheet"
+    stimulus creep 0 -1..1 bench -1..1 "how it goes on giving way; 1: under a load it gives 0.05 % more after 3 minutes"
+    stimulus bend 0 -1..1 bench -1..1 "how far it is from a straight line; 1: at half its range it gives 0.05 % of the range too much"
+    stimulus gain_drift 0 -1..1 bench -1..1 "1: 0.05 % more signal for a load with every 10 K above 25 C, and less below"
+    stimulus zero_drift 0 -1..1 bench -1..1 "1: 0.2 % of the range more without a load with every 10 K above 25 C, and less below"
 
     model {
         resistor a RED GREEN ohms 1kohm

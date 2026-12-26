@@ -2,6 +2,7 @@
 
 void nh_acts_tell(const nh_act *acts, int count, uint64_t now, nh_bodies *b) {
     static const double nothing[3];
+    static const nh_thing none;
     for (int i = 0; i < count && acts[i].from <= now; i++) {
         const nh_act *a = &acts[i];
         bool still = now < a->until;
@@ -17,6 +18,9 @@ void nh_acts_tell(const nh_act *acts, int count, uint64_t now, nh_bodies *b) {
             break;
         case NH_PUSH:
             nh_bodies_push(b, a->link, still ? a->force : nothing, a->point, nothing);
+            break;
+        case NH_PINCH:
+            nh_bodies_pinch(b, a->link, still ? &a->thing : &none);
             break;
         }
     }

@@ -4,6 +4,7 @@ use super::Care;
 use super::apart::Apart;
 use super::lines::Lines;
 use super::rooms::{Room, rooms};
+use super::sparks::{self, Struck};
 use crate::layout::pairs::Laid;
 use nihilo_geom::{Point, Shape, classes, place};
 use nihilo_ir::*;
@@ -87,6 +88,8 @@ pub struct Scene<'a> {
     pub supplies: Vec<NetId>,
     /// Set aside on the layers outside for the areas of nets that carry much.
     pub rooms: Vec<Room>,
+    /// Where sparks come in and what takes them.
+    pub sparks: Vec<Struck>,
     /// Where the raster lies.
     pub lines: Lines,
 }
@@ -228,6 +231,7 @@ impl<'a> Scene<'a> {
             poured: None,
             supplies: Vec::new(),
             rooms: Vec::new(),
+            sparks: Vec::new(),
             lines: Lines { pitch: 0.0, first: [0.0; 2] },
         };
         for p in placements.iter().filter(|p| p.x_mm.is_finite() && p.y_mm.is_finite() && p.rot_deg.is_finite()) {
@@ -257,6 +261,7 @@ impl<'a> Scene<'a> {
             s.supplies.sort_by_key(|n| (count[*n], *n));
         }
         s.rooms = rooms(d, &s, care);
+        s.sparks = sparks::of(d, &s);
         s.lines = Lines::new(&s);
         s
     }

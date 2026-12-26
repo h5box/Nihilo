@@ -1,6 +1,6 @@
 # A duck that walks
 
-Fourteen bus servos STS3215 (12 V, 3 Nm) that will walk: five in each leg, four in neck and head. Nobody has built this one.
+Fourteen bus servos STS3215 (12 V, 3 Nm), five in each leg, four in neck and head, a main board, and shells of its own: 2.57 kg that walk in the simulator. Nobody has built this one.
 
     nihilo -C examples/duck check     # does every joint turn through its range without two parts meeting
     nihilo -C examples/duck solids    # STEP and STL of the parts, mass and inertia
@@ -11,44 +11,74 @@ At 0 the duck stands with bent knees, and all links have the axes of the trunk: 
 robot with them. `trunk_top_short` is shortened by us. [plan/duck/frame](../../plan/duck/frame/README.md) tells where each file comes from, which screws belong in it, and in which
 order it goes together; the files here are the same, for a device takes only files of its own directory.
 
-**Ours:** the keel that holds the battery and the gate that holds board and loudspeaker, the feet, and the solid of the servo in
-[registry/link/sts3215](../../registry/link/sts3215/package.nhl), from Waveshare's drawing. The feet are plain: what stands on the floor is the tread on which the walk was tried.
+**Ours:** the keel that holds the battery and the gate that holds board and loudspeaker, the shells, and the solid of the servo in
+[registry/link/sts3215](../../registry/link/sts3215/package.nhl), from Waveshare's drawing.
 
-**Its shells** are in `skins/`, 49 pieces to print, drawn for this duck; [plan/duck/skin](../../plan/duck/skin/README.md) shows them and says how they go on. `hw/main.nhl` does not wear them
-yet: what follows is about the bare duck. With them it weighs 2.57 kg, `check` has no error, and three walks played in them touched nothing.
+**Its shells**, with feet and soles, are in `skins/`: 49 pieces to print, drawn for this duck, 0.8 kg. [plan/duck/skin](../../plan/duck/skin/README.md) shows them and says how they
+go on. What stands on the floor is the tread on which the walk was tried, and 3 mm higher the web between the toes.
 
 ## What `check` says
 
-- Each joint alone turns through its range, and nothing meets. The ranges are those of the public robot but where its own brackets meet before: neck 64°, a leg 49° ahead, the head
-  110° to either side, a foot 126° down. A knee may bend 24° more than when the duck stands.
-- Two joints at their ends can: the head and the battery when neck and head both lean back, a hip that turns and rolls all the way, the feet when both hips roll inwards. The
-  firmware or the computer that leads has to keep out of these poses.
-- Each part gets to its place. Seven are `tilted`: they turn or swing in, as hands do it, and only their place is looked at. What is `pressed 0.15mm` fits that tightly
+- The shells cover all that lies behind them, at 0 and at the ends of every joint, and the button LEVEL has its opening.
+- Each joint alone turns through its range, and nothing meets. The shells end the ranges, long before the brackets of the public robot would: from how the duck stands a leg swings by
+  34° ahead and back, turns by 15° out and 12° in and leans by 13° out and 22° in, a knee bends by 14° and stretches by 35°, a foot turns by 33° and 35°. The neck leans 19° ahead and
+  17° back, the head nods 24° down and 21° up, turns by 110° to either side and tilts by 14°. The program of the walk stops half a degree before that.
+- Two joints at their ends can, thirteen pairs in all: the head and the neck when the head nods all the way down and tilts, a thigh and the trunk when a leg turns in and leans, by up to
+  6 mm. The computer that leads has to keep out of these poses.
+- Each part gets to its place. Five servos are `tilted`: they turn or swing in, as hands do it, and only their place is looked at: a search for a straight way with one turn
+  at its end came to 0.2 to 1 mm too little room. What is `pressed 0.15mm` fits that tightly
   round a servo by the drawings; the sheets of the legs give way by more.
-- It weighs 1.85 kg, with 54 g of bearings, 150 g of battery, 90 g of board and 40 g of loudspeaker, all four estimates; without screws, cables and skin.
+- It weighs 2.57 kg, with 54 g of bearings, 150 g of battery, 90 g of board and 40 g of loudspeaker, all four estimates; without screws and cables.
+- 65 kinds of printed parts need supports; `solids` says of each how much and where.
 
 ## It walks
 
-    python plan/duck/walk/walk.py --real --look a --way way.csv
+    python plan/duck/walk/walk.py --real --look c --way way.csv
     nihilo -C examples/duck motion --play way.csv
 
 The first is a trained network on our body and our servos in MuJoCo, [plan/duck/walk](../../plan/duck/walk/README.md). The second plays it with all that the links wear and says what hits
-what on the way: nothing does, in eight seconds and 0.67 m. What meets the ground it does not say.
+what on the way: nothing does, in eight seconds and 0.58 m, nor in the walk on its own board below. What meets the ground it does not say.
 
-`computer/walk.py` needs no MuJoCo: servos, bus, bodies and floor are Nihilo's, and the program of the duck sits at the other end of the serial cable. It wants a drive on each joint, so
-it waits for the main board here. It was tried with a plain cable, a battery of 11.1 V and the weights of look a (2.26 kg):
+`computer/walk.py` needs no MuJoCo: servos, wires, main board, its firmware, bodies and floor are Nihilo's. Somebody holds the duck, presses its button and keeps still until the board has measured its sensor, three seconds; the program sits at the serial
+port of the Raspberry Pi, the sensor on the board feels what the trunk does, and the program knows how the duck stands only from what the board tells.
 
-| | Nihilo alone | MuJoCo, `walk.py --real --look a` |
-|---|---|---|
-| eight seconds at 0.1 m/s | 0.77 m, leans 8° at most, turned by 8° | 0.67 m, 6°, 9° |
-| a minute | 6.65 m, leans 11° at most | 6.1 m, 11° |
-| eight seconds on the spot, 1 rad/s to the left, with the program as it was on 25 December | 198° | 143° |
-| the same to the right | 393° | 287° |
+    python examples/duck/computer/walk.py                      # ahead for eight seconds
+    python examples/duck/computer/walk.py --ahead 0 --turn 1   # to the left on the spot
 
-Since 26 December the program turns to the left as fast as to the right (374° in MuJoCo). That has not been played on Nihilo's bodies yet.
+In its shells, 2.57 kg:
 
-The feet are balls at the corners of tread and web here and hulls there, and the walk begins a second after the duck stands in the one and at once in the other. Feet do not meet each
-other here.
+| | went | turned | leaned at most | told of how it stands, wrong by at most | battery at least |
+|---|---|---|---|---|---|
+| ahead, 8 s | 0.70 m | 9 deg | 10 deg | 2.3 deg | 12.0 V |
+| ahead, 60 s | 5.6 m, 1.9 m to the right | -36 deg | 10 deg | 3.2 deg | 12.0 V |
+| ahead, 8 s, `--worst` | 0.71 m | 1 deg | 9 deg | 3.2 deg | 12.0 V |
+| left on the spot, 8 s | 0.01 m | 367 deg | 8 deg | 2.3 deg | 12.0 V |
+| right on the spot, 8 s | 0.02 m | -363 deg | 6 deg | 2.1 deg | 12.0 V |
+
+It never fell, no answer of a servo was missing, no joint came nearer than 0.9 degrees to the end of its range, and in none of the walks of 8 s two links meet. **Without any shells, 1.85 kg, it falls:** asked to go ahead it comes 0.2 m far and lies on the floor
+within eight seconds. The network has learned with the weight of a skin. What the program hears of how it stands is wrong mostly because it hears it late: in four seconds of walking 2.1 degrees
+at most, and 1.0 against how it stood 10 ms before.
+
+## Let it lie down before you let it go
+
+    python examples/duck/computer/walk.py --off       # it walks, lies down within three seconds, and somebody presses the button
+    python examples/duck/computer/walk.py --off 0     # he presses while it stands
+
+The button frees all joints, and **a duck that stands then falls on its bill:** the knees bend by 14 degrees to their stops, the feet by 32 to theirs, and after 0.7 s it lies on breast and bill,
+77 degrees ahead. Hold it, or let the program do it: `lie_down()` in [program.py](../../plan/duck/walk/program.py) takes three seconds to the pose in which it lies anyway, with the bill up. For somebody in danger the button is right at any time.
+
+What that does to the servos. Rotor and gears count 0.0234 kg m² at the output of one, so a joint that turns with w and is stopped at once strains its teeth by about `w sqrt(0.0234 k)`, where k is how
+stiff gear and leg are. **Nobody has measured k**, and neither the makers nor anybody we found say it. `check` and `sim` therefore take the gear as rigid, warn (J027) and name 45 to 85 Nm, which is no real number. Simulated
+with a k:
+
+| | the fastest joint meets its stop with | the torque at 85 Nm/rad | at 200 Nm/rad | more than the 3 Nm of the servo if stiffer than |
+|---|---|---|---|---|
+| let go while it stands, the knees | 122 deg/s | 2.6 Nm | 3.9 Nm | 110 Nm/rad, 1.6 degrees at 3 Nm |
+| the same, the feet a moment later | 180 deg/s | 3.8 Nm | 5.8 Nm | 50 Nm/rad, 3.2 degrees at 3 Nm |
+| after lying down | 32 deg/s | 0.8 Nm | 1.2 Nm | some 1300 Nm/rad, 0.13 degrees at 3 Nm |
+
+The last row is by the formula. 3 Nm are the stall torque, not what breaks a tooth: that the maker does not say either. To pad the stops instead would take some 4 mm of way at the knee under constant force, so 8 mm of foam or
+more, and the shells have no room for that. **Measure k** on the first servo: hold the horn, load it with a known weight on a lever, and see by how much it gives.
 
 ## The main board: `board/`
 
@@ -56,9 +86,9 @@ other here.
 
 Supply, charger, three breakers and the wires of the fourteen servos, a sensor that knows which way is up, a button that lets all joints go, and a loudspeaker, with a Raspberry Pi Zero 2 W on top: 100 x 65 x 15 mm,
 41.40 USD at five. Somebody made it who had the words of its owner, [wish.txt](board/wish.txt), [letter.txt](board/letter.txt) and [letter2.txt](board/letter2.txt), and this program. Two others judged its
-second version: **fit, with remarks** ([what they found](../../plan/reviews/blind/README.md)). On that one, in the simulator, the duck walks 6.75 m in a minute and knows only what the board tells.
+second version: **fit, with remarks** ([what they found](../../plan/reviews/blind/README.md)).
 
-This is the third version, the same board with another program, and no judge has seen it. It measures its own sensor, which may be wrong by up to 10 degrees a second about each axis; it tells with beeps how full
+This is the third version, the same board with another program, and no judge has seen it. On it, in the simulator, the duck walks as said above and knows only what the board tells. It measures its own sensor, which may be wrong by up to 10 degrees a second about each axis; it tells with beeps how full
 the battery is; it lets go of a leg that is stuck before the transistor behind its breaker gets too hot; and a finished board is tried on a table with nothing but battery and button
 ([how](board/HANDOVER.en.md)).
 
@@ -76,7 +106,6 @@ them by up to three times what its maker calls usual, one degree a second:
 
 ## What is missing
 
-- The main board in this machine: it is there, see above, but not built in here. No joint has a drive yet.
-- The skin, and with it better feet.
+- `skin`, the word that has `check` look for what sticks out of the shells: it judges them link by link as yet, and takes for bare what the shell of the neighbour covers.
 - Screws. The holes are in the files, and Nihilo knows no holes in a form from a file, so `glued` stands where frame.json has 172 screws.
 - The joints' 4.9 rad/s are the fastest that the servo's package lets its inner goal move, 3 Nm its stall torque.

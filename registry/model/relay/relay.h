@@ -9,16 +9,23 @@
  *     RELAY_MOST       volts that the coil stands
  *     RELAY_OPERATE    longest time until NO is closed, RELAY_RELEASE until all is as
  *                      without current
- *     RELAY_OHMS       of the closed contact, as in the circuit
+ *     RELAY_OHMS       of the closed contact at 1 A, the most of a new one, as in the circuit
+ *     RELAY_METAL_OHMS of these the share of terminals and springs, which no current makes less
  *     RELAY_AMPS       direct current that a contact switches, NC like NO
- *     RELAY_DC_VOLTS   direct voltage up to which it does so: above, the arc stays
+ *     RELAY_DC_VOLTS   direct voltage up to which it does so: above, the arc stays. The switches of its circuit have
+ *                      the same as `arc`
  *
  * and then `const nh_model name = RELAY_MODEL("name");`.
  *
  * It is the worst relay of its kind: slow, hard to start and hard to stop. A real one may
  * pull in with less, hold with less, and is mostly faster. That the contact bounces is left
  * out, since no datasheet says how long; so is the welding of contacts. The model looks at
- * its coil and contacts every quarter of a millisecond. */
+ * its coil and contacts every quarter of a millisecond.
+ *
+ * What touches is a small spot. Where 0.09 V lie across it silver gets soft and the spot
+ * grows, and it stays that large until the contact opens; 0.37 V would melt it (Holm; the
+ * numbers are in the table of R. Timsit's tutorial for the workshop BiTS, 2006). So 25 A find
+ * 3.6 mohm there, not the 100 of the sheet, which are measured at 1 A. */
 #ifndef RELAY_H
 #define RELAY_H
 
@@ -27,6 +34,10 @@
 #define RELAY_LOOK (250 * NH_US)
 /* Less current than this goes out by itself, whatever the voltage. */
 #define RELAY_ARC_AMPS 0.4
+#define RELAY_SOFT_VOLTS 0.09
+/* An arc that burns this long does not go out by itself. That of a winding whose supply the contact breaks is gone
+ * sooner. */
+#define RELAY_APART (10 * NH_MS)
 
 typedef enum { RELAY_AT_REST, RELAY_PULLING, RELAY_HELD, RELAY_FALLING } relay_phase;
 
@@ -35,6 +46,8 @@ typedef struct relay_side {
     uint8_t said;  /* bits of the list below */
     double amps;   /* the mean of some 100 ms: a surge heats little */
     double broken; /* amps that flowed when it opened, until that has been judged */
+    nh_time opened;
+    double ohms; /* of the closed contact */
 } relay_side;
 
 typedef struct relay {
@@ -57,18 +70,22 @@ static inline double relay_between(nh_part *p, int a, int b) {
     return v < 0 ? -v : v;
 }
 
-static inline void relay_side_set(nh_part *p, relay_side *s, int pin, bool closed) {
-    if (s->closed && !closed)
-        s->broken = relay_between(p, PIN_COM, pin) / RELAY_OHMS;
+static inline void relay_side_set(nh_part *p, relay_side *s, int pin, int element, int ohms, bool closed) {
+    if (s->closed && !closed) {
+        s->broken = relay_between(p, PIN_COM, pin) / s->ohms;
+        s->opened = nh_now(p);
+    } else if (closed && !s->closed) {
+        s->ohms = RELAY_OHMS;
+        nh_tune(p, ohms, s->ohms);
+    }
     s->closed = closed;
+    nh_tune(p, element, closed);
 }
 
 static inline void relay_contact(nh_part *p, relay *r, bool no, bool nc) {
-    relay_side_set(p, &r->no, PIN_NO, no);
-    nh_tune(p, ELEM_NO_CLOSED, no);
+    relay_side_set(p, &r->no, PIN_NO, ELEM_NO_CLOSED, ELEM_NO_RON, no);
 #ifdef PIN_NC
-    relay_side_set(p, &r->nc, PIN_NC, nc);
-    nh_tune(p, ELEM_NC_CLOSED, nc);
+    relay_side_set(p, &r->nc, PIN_NC, ELEM_NC_CLOSED, ELEM_NC_RON, nc);
 #else
     r->nc.closed = nc;
 #endif
@@ -79,15 +96,28 @@ static inline void relay_enter(nh_part *p, relay *r, relay_phase phase) {
     r->since = nh_now(p);
 }
 
+static inline void relay_side_grow(nh_part *p, relay_side *s, int pin, int ohms) {
+    if (!s->closed)
+        return;
+    double amps = relay_between(p, PIN_COM, pin) / s->ohms;
+    if (amps * (s->ohms - RELAY_METAL_OHMS) > 1.01 * RELAY_SOFT_VOLTS) {
+        s->ohms = RELAY_METAL_OHMS + RELAY_SOFT_VOLTS / amps;
+        nh_tune(p, ohms, s->ohms);
+    }
+}
+
 static inline void relay_side_judge(nh_part *p, relay_side *s, int pin, const char *name) {
     double across = relay_between(p, PIN_COM, pin);
-    s->amps += ((s->closed ? across / RELAY_OHMS : 0) - s->amps) / 400;
+    s->amps += ((s->closed ? across / s->ohms : 0) - s->amps) / 400;
     if (s->amps > RELAY_AMPS && relay_first(s, RELAY_CARRIES))
         nh_fault(p, "%.1f A through the contact to %s, which is made for %.0f A of direct current", s->amps, name,
                  (double)RELAY_AMPS);
     if (s->broken > RELAY_AMPS && relay_first(s, RELAY_BREAKS))
         nh_fault(p, "%s opens with %.1f A, and can break %.0f A of direct current", name, s->broken,
                  (double)RELAY_AMPS);
+    if (!s->closed && nh_now(p) - s->opened < RELAY_APART)
+        return;
+    /* An arc that still burns has the volts of the open contact, one that went out leaves those of the supply. */
     if (!s->closed && s->broken > RELAY_ARC_AMPS && across > RELAY_DC_VOLTS && relay_first(s, RELAY_ARC))
         nh_fault(p, "%s opens with %.1f A and then has %.1f V across: above %.0f V of direct voltage the arc may stay",
                  name, s->broken, across, (double)RELAY_DC_VOLTS);
@@ -99,8 +129,10 @@ static inline void relay_judge(nh_part *p, relay *r, double coil) {
         r->coil_told = true;
         nh_fault(p, "%.1f V at the coil, which stands %.1f V", coil, (double)RELAY_MOST);
     }
+    relay_side_grow(p, &r->no, PIN_NO, ELEM_NO_RON);
     relay_side_judge(p, &r->no, PIN_NO, "NO");
 #ifdef PIN_NC
+    relay_side_grow(p, &r->nc, PIN_NC, ELEM_NC_RON);
     relay_side_judge(p, &r->nc, PIN_NC, "NC");
 #endif
 }

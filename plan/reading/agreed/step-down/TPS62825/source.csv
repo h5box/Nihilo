@@ -1,0 +1,25 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS6282x 2.4V to 5.5V Input, 1, 2, 3, 4A Step-Down Converter With 1% Output Accuracy",-,-,-,-,1
+all,document,SLVSEF9I,-,-,-,-,1
+all,revision,I,-,-,-,-,1
+all,date,MARCH 2024,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps62825.pdf,-,-,-,-,-
+all,sha256,8a309f2a40486a380242d3f178eb4bda3ef4dca3deca647fa82f763d14866f63,-,-,-,-,-
+all,pages,35,-,-,-,-,-
+all,number,TPS62825DMQR,VSON-HR-6,-40C..125C,reel 3000,-,26
+all,number,TPS62826DMQR,VSON-HR-6,-40C..125C,reel 3000,?,27
+all,number,TPS62824ADMQR,VSON-HR-6,-40C..125C,reel 3000,?,26
+all,number,TPS62824DMQR,VSON-HR-6,-40C..125C,reel 3000,?,26
+all,number,TPS6282518DMQR,VSON-HR-6,-40C..125C,reel 3000,output_voltage=1.8V,26
+all,number,TPS6282518DMQT,VSON-HR-6,-40C..125C,reel 250,output_voltage=1.8V,26
+all,number,TPS6282533DMQR,VSON-HR-6,-40C..125C,reel 3000,output_voltage=3.3V,26
+all,number,TPS62825ADMQR,VSON-HR-6,-40C..125C,reel 3000,light_load=fixed,26
+all,number,TPS62825DMQT,VSON-HR-6,-40C..125C,reel 250,-,26
+all,number,TPS6282618DMQR,VSON-HR-6,-40C..125C,reel 3000,?,26
+all,number,TPS6282618DMQT,VSON-HR-6,-40C..125C,reel 250,?,26
+all,number,TPS62826ADMQR,VSON-HR-6,-40C..125C,reel 3000,?,26
+all,number,TPS62826DMQT,VSON-HR-6,-40C..125C,reel 250,?,27
+all,number,TPS62827ADMQR,VSON-HR-6,-40C..125C,reel 3000,?,27
+all,number,TPS62827DMQR,VSON-HR-6,-40C..125C,reel 3000,?,27
+all,number,TPS62827DMQT,VSON-HR-6,-40C..125C,reel 250,?,27

@@ -133,6 +133,12 @@ fn what_is_wrong_is_said() {
         ("\"M4\" 12mm", "\"M4\" 14mm", "M010", "meet Box after 13.6 of their 14 mm"),
         ("\"M4\" 12mm", "\"M4\" 3mm", "M010", "sit only 1.4 mm deep"),
         ("\"M4\" 12mm", "\"M4\" 1mm", "M010", "find no thread"),
+        (
+            "solid Box {\n    material \"6061\"",
+            "solid Box {\n    material \"TPU\"",
+            "M010",
+            "have their thread in Box, and TPU gives way like rubber",
+        ),
         ("\"M4\" 12mm", "\"M5\" 12mm", "M010", "their heads are 8.5 mm wide"),
         ("hole screws 4.5mm in plate.top through head 8mm depth 4.4mm", "hole screws 3.3mm in plate.top through", "M010", "cut into Lid"),
         ("grid 2 x 2 by 48mm x 48mm\n}\nsolid Bearing", "grid 2 x 2 by 47mm x 48mm\n}\nsolid Bearing", "M010", "meet Box after"),
@@ -200,7 +206,8 @@ fn the_advice_names_how_tight_it_sits() {
 fn what_cannot_be_read_is_said() {
     for (step, code, says) in [
         ("put Nobody", "E030", "called Nobody"),
-        ("put Box; put Box", "E041", "a step Box already"),
+        ("put Box; put Box", "E041", "a `put` before this one is called Box already"),
+        ("put Box as left; screws left \"M3\" 10mm in left.a", "E041", "a `put` before this one is called left already"),
         ("put Box; screws a \"M4\" 12mm in Box.nothing", "E030", "no hole nothing"),
         ("put Box; screws a \"M4\" 12mm in Lid.screws", "E030", "called Lid was put"),
         ("put Box; put Lid on Box.body", "E021", "inside of a solid"),

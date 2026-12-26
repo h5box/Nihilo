@@ -1,0 +1,6 @@
+part,file,item,said
+mosfet/SSM3J332R,values.csv,diode_voltage,
+mosfet/SSM3J332R,case.csv,land_pitch,
+mosfet/SSM3J332R,case.csv,land_centres,
+mosfet/SSM3J332R,case.csv,land_length,
+mosfet/SSM3J332R,case.csv,land_width,

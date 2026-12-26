@@ -137,6 +137,40 @@ fn spoilt_copies_are_refused_where_they_are_wrong() {
     said(moved([0.0, -14.0, 0.0]), &["M009"], &["the board of hub is", "deep in Left"]);
 }
 
+/// A solid that is bought holds the place of the board in the assembly: it has its weight and its step, and no more is held against it.
+#[test]
+fn a_solid_may_stand_in_for_the_board() {
+    let dir = Dir::new("stand-in");
+    let skin = halves(&good());
+    let main = std::fs::read_to_string(dir.0.join("hw/main.nhl")).unwrap();
+    let unit = "    hub: Hub {\n";
+    assert!(main.contains(unit));
+    let with = |high: &str, put: &str, says: &str| {
+        // Half a millimetre more than the board at each side, and low enough for the arm above it.
+        let solid = format!("solid Room {{ bought \"a board\" 20g; box all 41mm x 41mm x {high} }}\nassembly Stand {{");
+        let source = main.replace("assembly Stand {", &solid).replace("    put Left", &format!("    {put}\n    put Left"));
+        dir.write("hw/main.nhl", source.replace(unit, &format!("{unit}        {says}\n")).as_bytes());
+        dir.found(&skin)
+    };
+    let there = "put Room at 0mm 25mm 39.5mm turn z 180deg glued";
+    assert_eq!(with("5mm", there, "stand-in Room"), [""; 0]);
+    // Without the word both are there.
+    let twice = with("5mm", there, "");
+    assert!(twice.iter().any(|f| f.starts_with("M009 the board of hub is ") && f.contains(" deep in Room")), "{twice:#?}");
+    let one = |found: Vec<String>, words: &str| assert!(found.len() == 1 && found[0].contains(words), "{words}: {found:#?}");
+    one(
+        with("5mm", "put Room at 0mm 25mm 45mm turn z 180deg glued", "stand-in Room"),
+        "M009 the board of hub is 5.0 mm outside of Room, which stands in for it",
+    );
+    one(with("5mm", "", "stand-in Core"), "M009 no solid Core that is bought is in the body of stand, to stand in for hub");
+    one(with("5mm", there, "stand-in Rom"), "E040 there is no solid `Rom`");
+    // Its socket is higher than that.
+    one(
+        with("2.4mm", there, "stand-in Room"),
+        "M009 Room, which stands in for hub, is smaller than that: beyond it reach hub/usb.j by 3.0 mm",
+    );
+}
+
 /// What a program for solids makes of a skin and the bodies that are to be cut out of it.
 fn cut(dir: &Dir) -> Option<Value> {
     let python = std::env::var("NIHILO_PYTHON").unwrap_or_else(|_| "python3".into());
@@ -278,4 +312,68 @@ fn a_page_shows_a_large_skin_coarsely() {
     let page = std::fs::read_to_string(dir.0.join("build/view.html")).unwrap();
     assert!(page.contains("{\"gap\":\"coarse\",\"names\":\"Dome\"}"));
     assert!(page.len() < 4_000_000, "{} bytes", page.len());
+}
+
+const HOODED: &str = r#"
+solid Shin { material "PLA"; made printed; box b from -35mm -35mm 0mm to 35mm 35mm 50mm; cut box room from -32mm -32mm 3mm to 32mm 32mm 50mm }
+solid Post { material "PLA"; made printed; box b from -28mm -5mm 3mm to -22mm 5mm 45mm }
+solid Horn { material "PLA"; made printed; box b from 52mm -3mm 42mm to 58mm 3mm 48mm }
+solid Hood { material "PLA"; made printed; box b from -45mm -45mm -20mm to 45mm 45mm 40mm; cut box room from -42mm -42mm -20mm to 42mm 42mm 37mm }
+solid Beam { material "PLA"; made printed; box b from -5mm -5mm 0mm to 5mm 5mm 30mm }
+assembly Stand { put Shin; put Post glued; skin Shin openings 30mm }
+assembly Arm { put Beam; put Hood glued; skin Hood }
+"#;
+
+/// The hood of the arm closes the shin of the stand from above: what is in there is bare for the skin of its own link, and covered on
+/// the machine until the hood swings aside.
+#[test]
+fn the_skin_of_the_next_link_covers_too() {
+    let dir = Dir::new("hood");
+    let lever = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/lever/hw/main.nhl")).unwrap();
+    let mass = "mass 200g; centre 0mm 0mm 20mm; inertia 1e-3kgm2 1e-3kgm2 1e-3kgm2";
+    let arm = "link arm {\n        box 20mm x 12mm x 200mm\n        material aluminium\n    }";
+    let machine = lever
+        .replace("link stand { box 80mm x 80mm x 60mm; material PETG }", &format!("link stand {{ body Stand; {mass} }}"))
+        .replace(arm, &format!("link arm {{ body Arm; {mass} }}"))
+        .replace("at 0mm -40mm 30mm turn x 90deg", "at 5mm 0mm 20mm")
+        .replace("at 0mm 7mm 180mm turn x -90deg", "at 0mm 0mm 32mm");
+    assert_eq!(machine.matches("{ body ").count(), 2);
+    let found = |solids: &str, range: &str| -> Vec<(bool, String)> {
+        let source = format!("{solids}\n{}", machine.replace("-60deg..60deg", range));
+        let source = source.replacen("use hub\nuse tip\n", "", 1);
+        dir.write("hw/main.nhl", format!("use hub\nuse tip\n{source}").as_bytes());
+        let v = dir.run("check");
+        let all = v["diagnostics"].as_array().unwrap_or_else(|| panic!("{v:#}"));
+        assert!(all.iter().all(|d| !d["code"].as_str().unwrap().starts_with('E')), "{v:#}");
+        let one = |d: &Value| (d["severity"] == "error", d["message"].as_str().unwrap().to_string());
+        all.iter().filter(|d| d["code"] == "M017").map(one).collect()
+    };
+    assert_eq!(found(HOODED, "-12deg..12deg"), []);
+
+    // Turned aside it shows them, and that is a warning with the joint and the angle.
+    let wide = found(HOODED, "-60deg..60deg");
+    let says =
+        |x: &(bool, String)| !x.0 && x.1.starts_with("lever: with pivot at ") && x.1.contains("60° something looks out of the skins");
+    assert!(!wide.is_empty() && wide.len() <= 2 && wide.iter().all(says), "{wide:#?}");
+    let all = wide.iter().map(|x| x.1.as_str()).collect::<String>();
+    assert!(all.matches("Stand.Post by ").count() == 1 && all.matches("the board of hub by ").count() == 1, "{all}");
+
+    // A hood that is no skin covers nothing.
+    let bare = found(&HOODED.replace("glued; skin Hood", "glued"), "-12deg..12deg");
+    let behind = "behind that lie Post, the board of hub";
+    assert!(bare.iter().any(|x| x.0 && x.1.contains("Stand: the skin is open at ") && x.1.contains(behind)), "{bare:#?}");
+    // One opening, one finding.
+    assert_eq!(bare.iter().filter(|x| x.1.contains("is open at ")).count(), 1, "{bare:#?}");
+
+    // Beside both: 13 mm from the hood, less what the cells of 1 mm swallow, and the place in the axes of the link.
+    let horned = found(&HOODED.replace("put Post glued", "put Post glued; put Horn glued"), "-12deg..12deg");
+    let [(true, one)] = &horned[..] else { panic!("{horned:#?}") };
+    assert!(
+        one.starts_with("lever: Stand.Horn sticks out of all skins by ")
+            && one.contains(" at 58.0 ")
+            && one.ends_with("in the axes of stand"),
+        "{one}"
+    );
+    let mm: f64 = one.split("skins by ").nth(1).unwrap().split(' ').next().unwrap().parse().unwrap();
+    assert!((11.0..=13.5).contains(&mm), "{one}");
 }

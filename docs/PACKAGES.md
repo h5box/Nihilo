@@ -41,6 +41,9 @@ part Sht40 {
 }
 ```
 
+`datasheet` leads to the document that the numbers were taken from: on the page of the maker, where there is one that says the same. A
+shop's copy stays where the maker has changed the numbers since, or does not let programs in.
+
 **`nihilo import my/level --symbol FILE.kicad_sym --footprint FILE.kicad_mod --spice FILE.lib`** begins one from what you have of the part: its pins with
 their kinds, its pads, holes and courtyard, and the `.model` of a diode or of a bipolar transistor. It says what it left out and what the
 compiler still misses. Limits, levels, ratings and prices are in none of these files: they come from the datasheet, and so does the proof that the pads are right.
@@ -104,6 +107,7 @@ part Motor {
     class motor
     off-board
     mass 17.5g                             // any part may say it
+    forgets "registers 40 to 55; ..."      // what a part with settings no longer knows after its supply was gone, and which document says so
     plug "PHR-2"                           // housing at its leads; at a connector the one that goes in (C068)
     source { maker "Works"; mpn "M-130"; supplier "Motor shop"; price 1.20USD; .. }
     ..
@@ -189,7 +193,8 @@ Elements with their terminals and parameters; `=` gives the default:
 
 - `ldo` in out gnd enable: `volts`, `dropout_ohms`, `dropout_volts=0`, `limit`, `short=0`: limit into a short, 0 for no foldback; `iq=0`,
   `en_volts=0` (works from 1 V on `in`), `out_ohms=0.02`, `line=0.001`, `soft_start=0`
-- `switch` a b: `ron=0.05`, `roff=1e9`, `closed=0`, `limit=0` (none), either way
+- `switch` a b: `ron=0.05`, `roff=1e9`, `closed=0`, `limit=0` (none), either way; `arc=0`: a contact of metal that opens with more than 0.4 A
+  goes on conducting at 12 V and, as its gap grows, at up to so many volts. A relay has here the direct voltage that its sheet lets it switch
 - `supply` plus minus: `volts`, `ohms=0.1`
 - `load` plus minus: `amps`, `volts_min=1`
 - `battery` plus minus: `v0 v20 v40 v60 v80 v100` without load at this charge in percent, `ohms`, `r1=0` and `c1=0` in parallel behind them,
@@ -203,7 +208,9 @@ Elements with their terminals and parameters; `=` gives the default:
   switches are open
 - `pmsm` u v w: `ohms`, `henries` from terminal to star point, `kt` in N m for each ampere of amplitude in the phases, `poles`, twice the pairs
 - `dcmotor` a b: `ohms`, `henries`, `kt` in N m/A, which is V s/rad. A motor turns the pin of `port NAME shaft { shaft PIN }`; its model says
-  with `nh_inertia` what that weighs, `param inertia` at the shaft or `param rotor` before `param gear` says it to `check`, attacks and `motion`
+  with `nh_inertia` what that weighs, `param inertia` at the shaft or `param rotor` before `param gear` says it to `check`, attacks and `motion`.
+  A joint of a machine that runs into its stop goes up to some hundredths of a degree past it: a model that compares `nh_angle` with the angle
+  of a stop leaves that much room.
 
 **`fails r open 59%, half 18% "document"`** says how an element breaks, with its share if a document gives one; ways that it does not name do
 not exist. `fails stuck at 1 "its contacts weld"` is for a stimulus of a harness part, which without `fails` never breaks. The ways are
@@ -316,7 +323,7 @@ names the pin whose voltage a converter compares with (C069).
 - `polarity PLUS MINUS 1V`: the first is never more than 1 V below the second; without a number never below
 - `diode GND to SW under VIN`: of a step-down converter whose second switch is a diode outside, which blocks what `VIN` gets; `diode SW`: of a
   step-up converter, from there to its output (C074)
-- `limit IN OUT by ISET 5.1kV..8.5kV`: the resistor at ISET limits what goes from IN to OUT to so many volts over it (C024)
+- `limit IN OUT by ISET 5.1kV..8.5kV`: the resistor at ISET limits what goes from IN to OUT to so many volts divided by its ohms (C024)
 - `magnet 30..90 deep 0.459mm circle 1mm`: the field in mT that a chip needs from the magnet of a shaft above it, how far below the top of its
   case, and upright on a circle around its middle; without `circle` in the plane of the chip (C076)
 
@@ -324,7 +331,8 @@ names the pin whose voltage a converter compares with (C069).
 
 - `watts volts amps peak-amps`; `surge 8.3ms`: `peak-amps` of a rectifier holds for half a sine wave so long (S003)
 - `theta-ja 180C/W`; `theta-jb 0.8C/W`: from the chip to the copper below the pads, or theta-JC of a die pad that is soldered down
-- `junction -40C..125C`, `ambient -40C..85C`, `charge-ambient 0C..45C` for charging a cell
+- `junction -40C..125C`: the hottest place inside, of a chip or of a winding; `ambient -40C..85C`: the air around it, of a resistor, a capacitor, a
+  coil and a connector the part itself; `charge-ambient 0C..45C` for charging a cell
 - `esd-hbm 2kV`: a charged person touches the bare part; `esd-contact 8kV`: a protected contact, IEC 61000-4-2
 - `esd-bus 12kV`: the same discharge into the pins of a transceiver for wires that lead outside, those that may go below -1 V: they bear it
   themselves and protect nothing beside them
