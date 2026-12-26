@@ -66,6 +66,12 @@ The span points at the brace that was left open.
 Blocks, lists and brackets may lie 64 levels deep in each other. Nobody writes that on
 purpose; look for a brace that was meant to close.
 
+### L014 - This cannot be repeated
+
+`repeat n 1..60 { .. }` writes its block sixty times, with 1 to 60 for `$n`. It needs a name, two whole numbers of which the second is not the smaller one, and a block, and writes
+no more than 10000 times. In the block `lamp$n` and `lamp$n+1` are names, `$n` and `$n*400mm-10mm` numbers; a text in quotes stays as it is. `evolve` cannot give a value to a
+single part that `repeat` has made: write that one out.
+
 ## Project and packages
 
 ### E001 - No project here, or one too many

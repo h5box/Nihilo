@@ -24,6 +24,10 @@ pub fn written(p: &Project, values: &[(&str, Quantity)]) -> Result<Project, Diag
     for (path, value) in values {
         let given = block.iter().filter_map(|s| node(s, "value")).find(|n| names(n, path));
         if let Some(i) = instances(block).find(|i| i.name.text == *path) {
+            if instances(block).any(|other| other.name.text != *path && other.name.span == i.name.span) {
+                let text = format!("`{path}` is made by `repeat`, and gets no value of its own");
+                return Err(Diag::error("L014", text).at(&i.name.span).help("write it out, or leave it out of `evolve`"));
+            }
             edits.push(argument(i, &text, principal(&definition(p, &file, &i.ty.text)?), *value));
         } else if let Some(old) = given.and_then(|n| n.args.get(1)) {
             edits.push((old.span.clone(), exact(*value)));
