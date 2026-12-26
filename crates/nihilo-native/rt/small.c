@@ -81,6 +81,7 @@ typedef struct cluster_state {
     bool quick, stale;
     bool lasting; /* it holds a battery, which never rests */
     int next_kept;
+    bool jumped; /* a supply has moved: what hangs on it by resistors alone moves with it */
     bool measured;
     bool moved; /* a load is no longer what the step reckons with */
 } cluster_state;
@@ -1113,6 +1114,25 @@ static double error_of(const nh_circuit *c, int k, double h, double *moves) {
     return worst;
 }
 
+/* Moves what no capacitor holds to where it belongs at once: a comparator must not see one divider before the jump of
+ * their supply and the other after it. */
+static void follow_jump(nh_circuit *c, int k) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    cluster_state *s = &cluster_of(c)[k];
+    double *x = x_of(c), *y = y_of(c);
+    s->jumped = false;
+    bool held = true;
+    for (int p = d->at; p < d->at + d->nodes; p++)
+        held &= farads_of(c)[p] > QUICK_FARADS;
+    for (int p = d->at; p < d->at + d->nodes + d->coils; p++)
+        y[p] = x[p];
+    if (held || !solve(c, k, after(s->at, FIRST), 1, false))
+        return;
+    for (int p = d->at; p < d->at + d->nodes; p++)
+        if (farads_of(c)[p] <= QUICK_FARADS)
+            x[p] = y[p];
+}
+
 /* Solves the next step of a cluster ahead, and finds out what happens on its way. */
 static void go_ahead(nh_circuit *c, int k) {
     const nh_cluster_def *d = &nh_design.cluster[k];
@@ -1121,6 +1141,8 @@ static void go_ahead(nh_circuit *c, int k) {
     int first = d->at + d->nodes + d->coils;
     if (s->corner <= s->at)
         find_corner(c, k, s->at);
+    if (s->jumped)
+        follow_jump(c, k);
     for (;;) {
         double h = larger(smaller(s->step, LONGEST), least);
         nh_time end = after(s->at, h);
@@ -1201,7 +1223,7 @@ static void tell_tap(nh_circuit *c, int i, nh_time t) {
              * computed without. */
             double left = seconds(cluster_of(c)[k].at, t);
             x_of(c)[p] = was + (mean - was) * (left > 0 ? smaller(since / left, 2) : 1);
-            cluster_of(c)[k].moved = true;
+            cluster_of(c)[k].moved = cluster_of(c)[k].jumped = true;
         }
         touch(c, k, t, false);
         x_of(c)[p] = v;
@@ -1550,6 +1572,7 @@ double nh_circuit_read(nh_circuit *c, nh_time t, int pin) {
                 measure(c, nh_design.tap_of[i], t);
         if (cluster_of(c)[d->cluster].quick && due_of(c)[d->cluster] <= t + DELAY)
             settle(c, d->cluster, t);
+        plan(c);
     }
     return nh_circuit_volts(c, t, d->net);
 }

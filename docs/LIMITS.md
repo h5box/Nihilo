@@ -348,8 +348,8 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   computer can connect to them.
 - `nihilo small` knows neither bridges nor motors yet (S042). It says how the small form did in the scenarios of the device, and not yet in which range of volts,
   amperes and temperatures that holds; nothing uses the form in place of a device so far. Of a machine it makes none. On 26 December `examples/sentinel` was equal in all of its 8 scenarios, 2 to 14 times
-  faster than in full and 9 to 90 times as fast as the clock, and `examples/blind/hand-warmer` was refused: 8 of its 13 scenarios differ, seven by the last digits of a
-  temperature or a power and `second-thermostat` by the moment at which the heat stops, and it was only 2 to 5 times faster. Such last digits prove little:
+  faster than in full and 9 to 90 times as fast as the clock, and `examples/blind/hand-warmer` was refused: 8 of its 13 scenarios differ by the last digits
+  of a temperature or a power, one of them also by a line that comes 1 ms apart, and it was only 2 to 5 times faster. So two boards were tried, and one passed. Such last digits prove little:
   in 8 of the 13 the full runs with coarse and with fine tolerances do not agree on them either.
 - `nihilo replay` explains a difference by one number, one bad joint or one bridge, not by two defects at once or a damaged part. What the firmware
   does not note it cannot see.

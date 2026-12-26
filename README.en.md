@@ -125,6 +125,7 @@ Other beginnings: without `--from` a light that blinks, `battery` a thermometer 
 | `add` | Bring a part in; supply and buses are wired by their electrical types |
 | `check` | Static checks: voltages, currents, buses, pins, sizes, and whether anything can stay alive after the emergency stop |
 | `sim` | Run the real firmware on the simulated circuit, scenario by scenario. `--live` keeps pace with the clock, and other programs can talk to its serial ports |
+| `small` | turns a board that has been simulated into a small, fast model by itself: the firmware stays, only the circuit is computed more coarsely; plays each scenario in full and small and lists what differs |
 | `evolve` | Try other parts and values where the source allows it; list the variants that no other beats |
 | `redteam` | Attack the simulated device: supply, sparks, heat and cold, power cuts, disturbed buses, wrong wiring, the clock that begins anew after 49.7 days; for a machine also cut cables, loose joints, blocked joints and the emergency stop |
 | `faults` | Break every part once: does a promise of `safety` break, and is anybody told? |

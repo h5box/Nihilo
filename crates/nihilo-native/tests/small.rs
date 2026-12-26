@@ -104,3 +104,25 @@ fn a_part_that_comes_on_does_not_look_back() {
         assert!(broken.is_empty(), "{}: {broken:?}", a.scenario);
     }
 }
+
+/// The heater makes the supply dip with each of its pulses. The second thermostat compares two dividers at that supply, one of them
+/// in a circuit with a slow filter: seen before the dip while the other was seen after it, that one switched the heat off 0.4 s early.
+#[test]
+fn both_inputs_of_a_comparator_see_the_same_supply() {
+    let p = fake::copied("../../examples/blind/hand-warmer");
+    let d = fake::compile(&p);
+    let small = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
+    let sc = fake::scenario(&d, "second-thermostat");
+    let full = nihilo_native::build(&p, &d).unwrap();
+    let hottest = |image: &Image| {
+        let glove = play(image, &d, sc).nodes[0].consoles["glove"].clone();
+        let (_, last) = glove.rsplit_once("at most ").unwrap();
+        last.split_once('C').unwrap().0.to_string()
+    };
+    let (full, small) = std::thread::scope(|s| {
+        let other = s.spawn(|| hottest(&small));
+        (hottest(&full), other.join().unwrap())
+    });
+    println!("{full} C in full, {small} C in the small form");
+    assert_eq!(full, small);
+}
