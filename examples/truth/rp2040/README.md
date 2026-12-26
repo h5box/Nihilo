@@ -48,5 +48,6 @@ Behind these stands what `exact.c` asks, to a cycle: the core writes the word th
 | `xip_word_*` | one word of the flash by divider and by one or two wires; `_wrong` counts words that read differently |
 | `xip_missed_*` | a bit for each of the loads in a row, 1 if it was slow: by the window of addresses, and when lines of one set take turns |
 
-The simulation gives one time to all loads and stores that are not in the flash, and reads the flash through the cache at every address: there it is known to be
-off, and the chip's answers are what will set it right.
+What the simulation may differ by, and why, is in `tolerances.txt`. The first record, `../records/rp2040-exact-silicon-b2.txt`, says at `run32_str_sram_4`,
+`run32_str_apb_watchdog` and `run32_str_ahb_usb` what 32 stores of three words take: the program printed the wrong number then. For one word it is
+66, 162 and 66, in `../records/rp2040-silicon-b2.txt`.

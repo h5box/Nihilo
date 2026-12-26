@@ -204,7 +204,7 @@ typedef struct dma_state {
     uint64_t paced_since[4]; /* the cycle in which a timer was set */
     uint64_t until;          /* the cycle in which the last item was through */
     /* When the next read and the next write may begin, and which banks the last writes have gone to; see dma_time.c */
-    uint64_t reads, writes, last_write, wrote_at[8];
+    uint64_t reads, writes, last_write, bridge, wrote_at[8]; /* the bridge to the APB takes one thing at a time */
     uint8_t wrote_to[8];
     uint8_t now, bunch; /* the channel at work, and how many items it moves together */
     uint8_t last;       /* the one that has written last */

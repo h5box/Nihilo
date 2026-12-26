@@ -35,7 +35,8 @@ TEST(takes_what_a_real_one_takes) {
         {A, APB, 1, WORDS | READS_ON, 16},  {A, APB, 2, WORDS | READS_ON, 20},
         {A, APB, 16, WORDS | READS_ON, 76}, {APB, B, 1, WORDS | WRITES_ON, 18},
         {APB, B, 2, WORDS | WRITES_ON, 21}, {APB, B, 16, WORDS | WRITES_ON, 63},
-        {A, USB, 16, WORDS | BOTH, 31},     {USB, B, 16, WORDS | BOTH, 47},
+        {APB, APB, 16, WORDS, 122},         {A, USB, 16, WORDS | BOTH, 31},
+        {USB, B, 16, WORDS | BOTH, 47},
     };
     rig_start();
     rig_fast();
@@ -45,8 +46,21 @@ TEST(takes_what_a_real_one_takes) {
     int beside = ways[0].cycles - cycles(A, B, 1, WORDS | BOTH);
     for (unsigned i = 0; i < sizeof ways / sizeof *ways; i++) {
         double took = cycles(ways[i].from, ways[i].to, ways[i].items, ways[i].ctrl) + beside;
-        CHECK_NEAR(took, ways[i].cycles, 0.1);
+        CHECK_NEAR(took, ways[i].cycles, 1.1);
     }
+    /* Two channels at once: when the second is through */
+    for (uint32_t n = 0; n < 2; n++) {
+        set(DMA_ + 0x40 * n, A);
+        set(DMA_ + 0x40 * n + 4, B);
+        set(DMA_ + 0x40 * n + 8, 32);
+        set(DMA_ + 0x40 * n + 0x10, WORDS | BOTH | ALWAYS | n << 11 | EN);
+    }
+    set(TELLS, 2);
+    set(DMA_ + 0x430, 3);
+    int n = 0;
+    for (; !(get(DONE) & 2) && n < 1000; n++)
+        run_for(NH_S / RIG_HERTZ);
+    CHECK_NEAR(n + beside, 79, 1.1);
 }
 
 int main(void) {

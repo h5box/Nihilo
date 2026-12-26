@@ -54,21 +54,18 @@ static void regulator_due(nh_part *p, chip *c, int n) {
 
 /* --------------------------------------------------------- the current drawn */
 
-/* DS figure 173: megahertz, and milliamperes from DVDD at 1.1 V and room temperature while both cores compute */
+/* From DVDD. A real chip was measured at the plug of its board (examples/truth/records/rp2040-current-silicon-b2.txt),
+ * without its light and with one core in the ROM: at rest it took 20.10 mA more at 125 MHz than at 12 MHz, and a core
+ * that works 3.0 mA more at 125 MHz than one that rests, the mean over idling, products, RAM and flash. ESTIMATE: 0.18
+ * mA at 0 Hz as in DORMANT, DS table 658; the other 0.7 mA of the board belong to its regulator and its light. With two
+ * working cores that makes the 28.4 mA of DS figure 173 at 125 MHz. What DMA, PIO and the other units take is left out.
+ */
 static void supply_current(nh_part *p, chip *c) {
-    static const double rows[][2] = {{0, 1.5}, {12, 4.7}, {50, 13.7}, {100, 23.5}, {150, 33.3}};
-    enum { ROWS = sizeof rows / sizeof *rows };
-    double mega = hertz_of(c->clk.period[CLK_SYS]) / 1e6;
-    int i = 1;
-    while (i < ROWS - 1 && mega > rows[i][0])
-        i++;
-    double part = (mega - rows[i - 1][0]) / (rows[i][0] - rows[i - 1][0]);
-    double amps = (rows[i - 1][1] + part * (rows[i][1] - rows[i - 1][1])) * 1e-3;
-    /* ESTIMATE from DS table 658: with 48 MHz and nothing to do for its cores the ROM takes 9.0 mA of these 13.3 mA,
-     * and each core has half of the rest. */
-    amps *= c->core.sleeping || c->held ? 0.68 : 0.84;
+    static const double STILL = 0.18e-3, AT_REST = 20.10e-3 / 113e6, WORKING = 3.0e-3 / 125e6;
+    double hertz = hertz_of(c->clk.period[CLK_SYS]);
+    double amps = STILL + hertz * (AT_REST + (c->core.sleeping || c->held ? 0 : WORKING));
     if (!c->supplied || !c->run)
-        amps = 0.18e-3; /* as for DORMANT in that table */
+        amps = STILL;
     if (amps == c->amps)
         return;
     c->amps = amps;
@@ -257,7 +254,8 @@ static void start_due(nh_part *p, chip *c, int n) {
         c->loaded = true;
         memcpy(c->ram + (f->loaded_base - RAM_BASE), f->loaded, f->loaded_size);
         c->kept.reason = REASON_TIMER;
-        c->psm_wdsel = PSM_WITHOUT_OSCILLATORS; /* so a real one says after that start */
+        c->psm_wdsel = PSM_WITHOUT_OSCILLATORS; /* so a real one says after that start, */
+        c->dog.ctrl = 0;                        /* and that nothing makes the watchdog pause */
         c->kept.scratch[5] = (f->loaded_base | 1) ^ (0u - 0xb007c0d3u);
         c->kept.scratch[6] = RAM_BASE + RAM_BYTES;
         c->kept.scratch[7] = f->loaded_base | 1;

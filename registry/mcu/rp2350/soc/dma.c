@@ -122,6 +122,16 @@ static int dma_choice(const chip *c) {
     return best;
 }
 
+/* Another channel would go on just as well as the one whose turn it is: they take turns, item by item. */
+static bool dma_is_shared(const chip *c, int now) {
+    for (uint32_t busy = c->dma.busy & ~BIT(now); busy; busy &= busy - 1) {
+        const channel *h = &c->dma.channel[__builtin_ctz(busy)];
+        if (h->ctrl & DMA_EN && !(~h->ctrl & c->dma.channel[now].ctrl & DMA_HIGH) && dma_credits(c, h))
+            return true;
+    }
+    return false;
+}
+
 /* Something may have to be moved. */
 static void dma_look(chip *c) {
     if (c->dma.now != NOBODY)
@@ -141,9 +151,9 @@ static void dma_look(chip *c) {
     }
     const channel *h = &c->dma.channel[i];
     c->dma.now = (uint8_t)i;
-    c->dma.bunch = (uint8_t)(dma_request(h) != DREQ_ALWAYS               ? 1
-                             : h->mode != ENDLESS && h->left < DMA_BUNCH ? h->left
-                                                                         : DMA_BUNCH);
+    c->dma.bunch = (uint8_t)(dma_request(h) != DREQ_ALWAYS || dma_is_shared(c, i) ? 1
+                             : h->mode != ENDLESS && h->left < DMA_BUNCH          ? h->left
+                                                                                  : DMA_BUNCH);
     wait_cycle(c, WAIT_DMA, c->cycle + dma_takes(c, h, c->dma.bunch));
 }
 

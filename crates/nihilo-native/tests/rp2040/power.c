@@ -76,11 +76,27 @@ TEST(says_what_the_core_cannot_bear) {
     expect_fault("VSEL in VREG");
 }
 
+/* examples/truth/records/rp2040-current-silicon-b2.txt, in the cable of a board: at rest 20.10 mA more at 125 MHz than
+ * at 12 MHz, and up to 3.78 mA more with a core that works than without, 1.85 at least. */
+TEST(draws_what_a_real_one_draws) {
+    rig_start();
+    rig_fast();
+    double works = bench_load(b, PIN_DVDD_23);
+    set(CLK_SYS_DIV, 10 << 8);
+    double slowly = bench_load(b, PIN_DVDD_23);
+    set(CLK_SYS_DIV, BIT(8));
+    wfi();
+    double rests = bench_load(b, PIN_DVDD_23);
+    CHECK(works - rests > 1.85e-3 && works - rests < 3.78e-3);
+    CHECK_NEAR((works - slowly) / 112.5e6 - (works - rests) / 125e6, 20.10e-3 / 113e6, 1e-13);
+}
+
 int main(void) {
     RUN(says_why_it_starts);
     RUN(browns_out);
     RUN(leaves_the_blocks_as_they_are);
     RUN(the_flash_tells_what_it_is);
     RUN(says_what_the_core_cannot_bear);
+    RUN(draws_what_a_real_one_draws);
     return verdict();
 }

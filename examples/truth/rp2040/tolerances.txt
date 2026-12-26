@@ -1,6 +1,63 @@
-# What the simulation may be off by from the record of a real chip. Whatever else `nihilo compare` lists is a difference.
+# What the simulation may be off by from the record of a real chip, in cycles of 8 ns unless the name has another unit;
+# later lines count more.
+# Whatever else `nihilo compare` lists is a difference. docs/LIMITS.md and docs/ESTIMATES.md say more.
+
 chip_revision      ignore  # 1 or 2: B1 or B2, which this program does not tell apart
 rom_version        ignore
 regulator          ignore  # only says that nobody has changed it
 temperature_*      ignore  # of the room, and its scatter, which the model leaves out
 khz_32_rosc_*      ignore  # DS 2.17.1: every chip has its own, 1.8 to 12 MHz
+khz_32_*           20      # the counter of frequencies is off by a step of its own
+khz_32_rosc_*      ignore
+
+# The first record has here what three words take at once: a fault of the program then, mended since.
+run32_str_sram_4        ignore
+run32_str_apb_watchdog  ignore
+run32_str_ahb_usb       ignore
+
+into_*             1
+cycles_asleep_*    10
+wakes_after        1
+cycles_in_a_microsecond_*  5   # where the loop stands when the microsecond is over
+cycles_in_100_ms   10
+pwm_first_count    5
+
+# Units take some cycles to hand a word from the clock of the bus to their own and back, which the model does not have
+pio_*              12
+pio_first_by_*     10      # the interrupt is there before the core sleeps: it does not wake, but goes on
+pwm_64_*           15
+pwm_first_wrap_*   7
+spi_*              17      # polled: a step of the loop is 15
+spi_4th_*          11
+spi_timeout_*      12
+spi_8_*            17
+conversion*        1.5%
+conversion         40      # polled
+conversions_exact_* 5
+uart_*             1.1%
+uart_*_heard       4%      # up to 5 of the 16 parts of a bit
+uart_*_wrong       0
+i2c_*              4%      # the wires are held high inside the chip, which no document describes
+
+# DMA: the core at work beside it takes turns with it at the memory, which the model leaves out
+dma_*              15%
+dma_*_right        0
+dma_*_wrong        0
+dma_asleep_*       1
+
+pll_locks_*        3%      # an estimate, that of a real one now
+
+# The flash answers a cycle or a few sooner or later by the phase of its clock
+xip_*              2%
+xip_word_*         2.2%
+xip_missed_*       0
+xip_missed_in_turns_of_*  ignore  # which line goes is not known: not the oldest, not the one that was used least recently
+xip_3_lines_of_a_set_24   25%     # likewise
+xip_*_wrong        0
+
+# After a start from the RAM the TIME of a real watchdog stands still, whatever is written: nobody knows why
+dog_*              ignore
+dog_reason         0
+dog_psm_wdsel      0
+dog_resets_wdsel   0
+watchdog_counts_*  ignore

@@ -7,7 +7,7 @@
  * controller 2 for a read. What the core does at the same bank meanwhile costs the DMA more on a chip; that is left
  * out. */
 
-enum { NO_BANK = 0xff, DMA_IDLE_FOR = 1 };
+enum { NO_BANK = 0xff, DMA_IDLE_FOR = 2 };
 
 /* DS 2.6.2: the first four by the word, then two of 4 KiB; the second address of the four has them one after another.
  */
@@ -34,6 +34,8 @@ static uint32_t dma_takes(chip *c, const channel *h, uint32_t items) {
         while (bank != NO_BANK && c->dma.wrote_at[c->dma.reads % 8] == c->dma.reads &&
                c->dma.wrote_to[c->dma.reads % 8] == bank)
             c->dma.reads++;
+        if (from >> 28 == 4 && c->dma.reads < c->dma.bridge)
+            c->dma.reads = c->dma.bridge;
         uint32_t reads = dma_reads(c, from, size);
         uint64_t write = c->dma.reads + reads + 1;
         write = write < c->dma.writes ? c->dma.writes : write;
@@ -41,6 +43,8 @@ static uint32_t dma_takes(chip *c, const channel *h, uint32_t items) {
         c->dma.wrote_to[write % 8] = dma_bank(to);
         c->dma.last_write = write;
         c->dma.writes = write + (to >> 28 == 4 ? 4 : 1);
+        if (to >> 28 == 4)
+            c->dma.bridge = write + 3; /* its last cycle is the first of the next read */
         /* Not further ahead of the writes than it has room for what was read */
         uint64_t next = c->dma.reads + reads;
         c->dma.reads = next + 3 < write ? write - 3 : next;
