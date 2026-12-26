@@ -139,6 +139,9 @@ def build(sheet, row):
                 part.limits.append(("max", to, "", high or carries[1], page if high else carries[2]))
             part.pin(to, "analog", pads, text.strip())
     part.needs += ["need decoupling VCC 100nF within 5mm"] + (["need decoupling VEE 100nF within 5mm"] if lower else [])
+    farads = p.value("load_capacitance", ("most", "typical", "least"))
+    if farads:
+        part.needs += ["need most-load %s %s by %s" % (shown("out", i, many), si(farads, "F"), shown("minus", i, many)) for i in range(many)]
     ohms, low, high, half = output(p, part, top)
     part.extra.append('stimulus offset 0V -%s..%s "error at the inputs; above 0 it is as if the + input were higher"' % (si(offset, "V"), si(offset, "V")))
     for i in range(many):

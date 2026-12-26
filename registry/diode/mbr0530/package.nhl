@@ -1,0 +1,34 @@
+package "1.0.0"
+brief "30 V, 0.5 A, SOD-123"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, MBR0530T1/D, revision 9, October, 2024.
+part Mbr0530 {
+    class diode
+    brief "MBR0530T1G, 30 V, 0.5 A, SOD-123"
+    pin 1 K passive
+    pin 2 A passive
+    through A K
+    assumes "Through the highest forward voltages, which are all that the document has: a typical piece loses less."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The rated current holds up to 100 C at its lead."
+    assumes "Two points leave a choice: that 30 % of the rise is resistance is an estimate."
+    assumes "It breaks down at 1.2 times the rated voltage, an estimate."
+    model {
+        diode d A K is 1.85e-08A n 0.9254 rs 41.2mohm cj 170pF bv 36V rbv 1ohm
+    }
+    rating { watts 0.48W; volts 30V; amps 0.5A; peak-amps 5.5A; surge 8.3ms; theta-ja 206C/W; theta-jb 150C/W; junction -65C..125C; ambient -65C..125C; esd-hbm 8000V; leaks 980nA..1.1mA }
+    source {
+        maker "onsemi"; mpn "MBR0530T1G"; lcsc "C82046"
+        cpl 0deg guessed
+        price 0.0692USD; price 0.0541USD from 100; price 0.0468USD from 300
+        price 0.04USD from 3000; price 0.0356USD from 6000; price 0.0333USD from 9000
+        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/mbr0530t1-d.pdf"
+    }
+    footprint "SOD-123" {
+        dual 2 pitch 1mm span 3.27mm pad 0.91mm x 1.22mm rect
+        pin1 -2.59mm 0mm
+    }
+    body 2.69mm x 1.6mm x 1.35mm color "#202020"
+}

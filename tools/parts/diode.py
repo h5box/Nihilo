@@ -53,7 +53,13 @@ def fit(p, part, amps):
             n = (w - u - rs * (c - a)) / (WARM * math.log(c / a))
             if n < 0.9:
                 n, rs = 1.0, max(0.0, (w - u - WARM * math.log(c / a)) / (c - a))
-            part.estimate("Two points leave a choice: that 30 % of the rise is resistance is an estimate.")
+            # A junction is no less steep than that: what is left of the rise is resistance.
+            top = 1.15 if u < 0.6 else 2.0
+            if n > top:
+                n, rs = top, (w - u - top * WARM * math.log(c / a)) / (c - a)
+                part.estimate("Two points leave a choice: that its junction has `n` %s, and the rest of the rise is resistance, is an estimate." % plain(top))
+            else:
+                part.estimate("Two points leave a choice: that 30 % of the rise is resistance is an estimate.")
     at, volts = picked[-1]
     start = at * math.exp(-(volts - at * rs) / (n * WARM))
     return start, n, rs

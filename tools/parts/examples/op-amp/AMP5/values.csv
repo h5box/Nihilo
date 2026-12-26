@@ -16,3 +16,4 @@ all,short_source,-,40mA,-,-,2
 all,short_sink,-,40mA,-,-,2
 all,supply_current,-,60uA,75uA,-,2
 all,supply_current_of,-,one,-,-,2
+all,load_capacitance,-,-,150pF,-,2

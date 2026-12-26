@@ -6,6 +6,7 @@ The tables in examples/ are of invented parts. Whether the packages compile and 
 
 import contextlib
 import io
+import math
 import os
 import re
 import shutil
@@ -90,6 +91,16 @@ class Tables(unittest.TestCase):
         # The charge of the gate, 20 nC at 4.5 V and 30 V.
         cgs, cgd = (number(re.search(r"%s (\S+)" % key, text).group(1)) for key in ("cgs", "cgd"))
         self.assertAlmostEqual(cgs * 4.5 + cgd * 34.5, 20e-9, delta=2e-10)
+
+    def test_a_junction_is_as_steep_as_one(self):
+        """Two highest voltages far apart are a resistance: a diode through them with `n` 7 would leak milliamperes."""
+        with Changed("diode/ONE40", "values.csv", "all,forward_curve,-,250mV,-,if=10mA,2\n", "") as home:
+            text = written(home)["package.nhl"]
+        start, n, rs = (number(re.search(r"diode d A K .*?\b%s (\S+)" % key, text).group(1)) for key in ("is", "n", "rs"))
+        self.assertLessEqual(n, 2)
+        self.assertLess(start, 1e-5)
+        for amps, volts in ((1, 0.55), (3, 0.85)):
+            self.assertAlmostEqual(n * 0.02585 * math.log(amps / start) + amps * rs, volts, delta=0.01)
 
     def test_versions_are_a_catalog(self):
         files = written(os.path.join(EXAMPLES, "linear-regulator/REG89"))

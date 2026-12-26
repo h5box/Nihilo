@@ -1,0 +1,32 @@
+package "1.0.0"
+brief "30 V, 200 mA, SOT-23"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, BAT54LT1/D, revision 18, November, 2024.
+part Bat54l {
+    class diode
+    brief "BAT54LT1G, 30 V, 200 mA, SOT-23"
+    pin 1 A passive
+    pin 2 NC no-connect
+    pin 3 K passive
+    through A K
+    assumes "Left out: that it conducts backwards for up to 5 ns after it has carried current."
+    assumes "It breaks down at 1.2 times the rated voltage, an estimate."
+    model {
+        diode d A K is 1.85e-08A n 0.9894 rs 1.23ohm cj 7.6pF bv 36V rbv 1ohm
+    }
+    rating { watts 200mW; volts 30V; amps 200mA; peak-amps 600mA; surge 10ms; junction -55C..150C; ambient -55C..150C; leaks 72nA..6.4uA }
+    source {
+        maker "onsemi"; mpn "BAT54LT1G"; lcsc "C94399"
+        cpl 180deg guessed
+        price 0.0238USD; price 0.0186USD from 200; price 0.0156USD from 600
+        price 0.0134USD from 3000; price 0.0119USD from 9000; price 0.011USD from 21000
+        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/bat54lt1-d.pdf"
+    }
+    footprint "SOT-23" {
+        sot 3 pitch 0.95mm span 1.95mm pad 0.95mm x 0.56mm rect
+        pin1 -1.95mm 0.95mm
+    }
+    body 1.3mm x 2.9mm x 1.11mm color "#202020"
+}

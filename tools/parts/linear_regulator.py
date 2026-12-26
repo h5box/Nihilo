@@ -12,8 +12,9 @@ KNOWN = ("EN", "CE", "VEN", "ON", "SHDN", "NSHDN", "STBY", "ON_OFF")
 NEAR = 0.1
 
 
-def slope(p, item, volts, by):
-    """A regulation as it is printed, in volts at the output for each volt or ampere of `by`."""
+def slope(p, item, volts, by, span=None):
+    """A regulation as it is printed, in volts at the output for each volt or ampere of `by`; `span` is taken where the document names
+    no range."""
     lines = p.lines(item)
     text = lines and (lines[0].typical or lines[0].most)
     if not text:
@@ -22,7 +23,8 @@ def slope(p, item, volts, by):
     if "/" in unit and unit.split("/")[1] not in ("V", "A", "mA"):
         raise Missing("%s in %s" % (item, unit))
     if "/" not in unit:
-        span = lines[0].condition.get(by, "-")
+        told = lines[0].condition.get(by, "-")
+        span = told if told != "-" else span or "-"
         if span == "-":
             raise Missing("%s: over which %s" % (item, by))
         low, high = [offset(end, volts) for end in span.split("..")] if ".." in span else (None, None)
@@ -103,7 +105,9 @@ def make(p, reference=False):
     if out is None:
         out = 0.005 * volts / amps
         part.estimate("The document has no load regulation: 0.5 % at full load is an estimate.")
-    line = slope(p, "line_regulation", volts, "vin")
+    line = slope(p, "line_regulation", volts, "vin", "vout+0.5V.." + p.limit("operating", vin)[1] if p.limit("operating", vin)[1] else None)
+    if line is not None and p.lines("line_regulation")[0].condition.get("vin", "-") == "-" and "/" not in (p.lines("line_regulation")[0].typical or p.lines("line_regulation")[0].most):
+        part.estimate("The document does not say over which input its line regulation holds: all that it takes is an estimate.")
     if line is None:
         line = 0.001 * volts
         part.estimate("The document has no line regulation: 0.1 % for a volt is an estimate.")
