@@ -143,6 +143,11 @@ static void flash_reset(nh_part *p, chip *c, int n) {
     c->flash.ctrl = F_OPLK;
 }
 
+/* The keys and settings of what is refused, RM table 5-6 */
+static bool flash_left_out(uint32_t reg) {
+    return reg == FLASH_USD_UNLOCK || (reg >= 0x7c && reg <= 0x8c) || (reg >= 0x160 && reg <= 0x170);
+}
+
 static uint32_t flash_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
     (void)n, (void)bytes;
     stays(p, c, NEVER);
@@ -166,7 +171,8 @@ static uint32_t flash_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) 
     case SLIB_STS1:
         return ~0u;
     }
-    no_register(p, "the flash interface", reg);
+    if (!flash_left_out(reg))
+        no_register(p, "the flash interface", reg);
     return 0;
 }
 
@@ -225,7 +231,7 @@ static void flash_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
         c->flash.addr = value;
         break;
     default:
-        if (reg == FLASH_USD_UNLOCK || (reg >= 0x7c && reg <= 0x8c) || (reg >= 0x160 && reg <= 0x170))
+        if (flash_left_out(reg))
             refuse(p, "the user system data, the security library and the checksum of the flash");
         else
             no_register(p, "the flash interface", reg);

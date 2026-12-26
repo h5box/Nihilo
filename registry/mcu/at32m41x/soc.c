@@ -27,7 +27,7 @@ enum { IRQS = 95 };
     B(GPIOB, 0x40020400, 0x400, AHB1, 1, gpio_kind, 1)                                                                 \
     B(GPIOC, 0x40020800, 0x400, AHB1, 2, gpio_kind, 2)                                                                 \
     B(GPIOF, 0x40021400, 0x400, AHB1, 5, gpio_kind, 5)                                                                 \
-    B(CRC, 0x40023000, 0x400, AHB1, 12, absent, 0)                                                                     \
+    B(CRC, 0x40023000, 0x400, AHB1, 12, crc_kind, 0)                                                                     \
     B(CRM, 0x40023800, 0x400, FREE, 0, rcc_kind, 0)                                                                    \
     B(FLASH, 0x40023c00, 0x400, FREE, 0, flash_kind, 0)                                                                \
     B(DMA1, 0x40026000, 0x100, AHB1, 22, dma_kind, 0)                                                                    \
@@ -90,6 +90,9 @@ enum { IRQS = 95 };
 #include "soc/timer_own.c"
 #include "mcu/stm32f4/soc/adc.c"
 #include "soc/adc_own.c"
+#define CRC_IDR_BITS 0xffu /* RM 10.3.2 */
+#define CRC_INIT_COUNTS_AT_ONCE false /* RM 10.3.4 */
+#include "mcu/stm32/soc/crc.c"
 /* clang-format on */
 
 static uint8_t *memory(chip *c, uint32_t addr, int bytes) {

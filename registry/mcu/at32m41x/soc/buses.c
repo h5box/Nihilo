@@ -6,6 +6,7 @@
 #define CR1_MORE (BIT(14) | BIT(26) | BIT(27))
 #define SAY_CR1_MORE "finding a character or the end of a message (CMDIE and RTODEN in USART_CTRL1)"
 #define CR2_MORE 0x000f8000u
+#define SAY_USART_MORE "the time without a character that a receiver waits (USART_RTOV and USART_IFC)"
 #define SAY_CR2_MORE "swapped pins, other polarities and the highest bit first (TRPSWAP to MTF in USART_CTRL2)"
 #define CR3_MORE (BIT(14) | BIT(15))
 #define SAY_CR3_MORE "a pin for the direction of RS485 (RS485EN in USART_CTRL3)"

@@ -5,9 +5,12 @@
  * LSI, the longest that RM 21.4.4 gives. The manual does not say where the prescalers stand when a watchdog is
  * started: both begin to count with the write. */
 
-enum { IWDG_KR = 0x00, IWDG_PR = 0x04, IWDG_RLR = 0x08, IWDG_SR = 0x0c };
+enum { IWDG_KR = 0x00, IWDG_PR = 0x04, IWDG_RLR = 0x08, IWDG_SR = 0x0c, IWDG_WINR = 0x10 };
 enum { KEY_OPEN = 0x5555, KEY_FEED = 0xaaaa, KEY_START = 0xcccc };
-enum { PVU = 1, RVU = 2 };
+enum { PVU = 1, RVU = 2, WVU = 4 };
+#ifndef IWDG_HAS_WINDOW
+#define IWDG_HAS_WINDOW false
+#endif
 
 static uint64_t lsi_fs(const chip *c) {
     return oscillator_ready(c, O_LSI) ? c->rcc.period[O_LSI] : 0;
@@ -62,13 +65,17 @@ static void iwdg_clock(nh_part *p, chip *c, int n) {
 static void iwdg_reset(nh_part *p, chip *c, int n) {
     (void)p;
     (void)n;
-    c->iwdg = (iwdg){.now = {0, 0xfff}, .next = {0, 0xfff}, .count = 0xfff};
+    c->iwdg = (iwdg){.now = {0, 0xfff, 0xfff}, .next = {0, 0xfff, 0xfff}, .count = 0xfff};
 }
 
 static uint32_t iwdg_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
     (void)n;
     const iwdg *w = &c->iwdg;
     uint32_t value = 0;
+    if (IWDG_HAS_WINDOW && (reg & ~3u) == IWDG_WINR) {
+        stays(p, c, NEVER);
+        return w->now.win >> 8 * (reg & 3) & lanes(bytes);
+    }
     switch (reg & ~3u) {
     case IWDG_KR:
         break;
@@ -92,11 +99,13 @@ static uint32_t iwdg_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
 static void iwdg_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, int bytes) {
     (void)bytes;
     iwdg *w = &c->iwdg;
-    uint32_t what = reg == IWDG_PR ? PVU : reg == IWDG_RLR ? RVU : 0;
+    uint32_t what = reg == IWDG_PR ? PVU : reg == IWDG_RLR ? RVU : reg == IWDG_WINR && IWDG_HAS_WINDOW ? WVU : 0;
     if (reg == IWDG_KR) {
         value &= 0xffff;
         w->open = value == KEY_OPEN;
-        if (value == KEY_FEED) {
+        if (value == KEY_FEED && w->on && iwdg_count(c) > w->now.win) {
+            ask_reset(p, c, RESET_IWDG); /* fed before its window: only a chip that has one gets here */
+        } else if (value == KEY_FEED) {
             iwdg_counts(c, w->now.rlr);
         } else if (value == KEY_START && !w->on) {
             w->on = c->core.cpu.watched = true;
@@ -111,8 +120,10 @@ static void iwdg_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value,
     } else if (what) {
         if (what == PVU)
             w->next.pr = value & 7;
-        else
+        else if (what == RVU)
             w->next.rlr = value & 0xfff;
+        else
+            w->next.win = value & 0xfff;
         w->updating |= (uint8_t)what;
         wait_time(c, WAIT_IWDG_UPDATE, NEVER);
         iwdg_clock(p, c, n);

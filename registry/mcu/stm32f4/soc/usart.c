@@ -368,6 +368,10 @@ static uint32_t usart_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) 
     uint32_t word = reg & ~3u;
     if (word == USART_DR)
         return (reg & 3 ? 0 : usart_take(p, c, n)) & lanes(bytes);
+#ifdef SAY_USART_MORE
+    if (word == USART_GTPR + 4 || word == USART_GTPR + 8)
+        return 0;
+#endif
     if (word > USART_GTPR) {
         no_register(p, USART_NAME, reg);
         return 0;
@@ -458,6 +462,13 @@ static void usart_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
     case USART_GTPR:
         u->gtpr = 0xffff & merged(u->gtpr, value, at, bytes); /* 30.6.7: for smart cards and IrDA alone */
         return;
+#ifdef SAY_USART_MORE
+    case USART_GTPR + 4:
+    case USART_GTPR + 8:
+        if (value)
+            refuse(p, SAY_USART_MORE);
+        return;
+#endif
     default:
         no_register(p, USART_NAME, reg);
         return;

@@ -11,6 +11,8 @@
 
 #include "nh_cortex.h"
 
+#define IWDG_HAS_WINDOW true /* RM 16.5.5 */
+
 /* RM 2.1 and table 5-1 */
 enum { RAM_BYTES = 0x4000, FLASH_BYTES = 0x20000 };
 #define RAM_BASE 0x20000000u
@@ -202,6 +204,9 @@ struct chip {
         i2c i2c[I2CS];
     } comms;
     iwdg iwdg;
+    struct {
+        uint32_t sum, idr, cr, init, polynomial;
+    } crc;
     wwdg wwdg;
     timer tim[TIMERS];
     struct {

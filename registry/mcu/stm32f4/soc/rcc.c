@@ -254,7 +254,7 @@ static uint32_t rcc_word(nh_part *p, chip *c, uint32_t reg) {
         return c->rcc.on[bus];
     bus = bus_register(reg, RCC_AHB1LPENR);
     if (bus >= 0)
-        return c->rcc.in_sleep[bus] & bus_bits(bus);
+        return c->rcc.in_sleep[bus] & (bus_bits(bus) | (bus == AHB1 ? LPEN_MEMORIES : 0));
     if (rcc_has_more(reg))
         return rcc_reads_more(c, reg);
     no_register(p, SAY_RCC, reg);
@@ -339,7 +339,7 @@ static void rcc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         return;
     }
     if (asleep >= 0) {
-        c->rcc.in_sleep[asleep] = value | ~bus_bits(asleep);
+        c->rcc.in_sleep[asleep] = value | ~(bus_bits(asleep) | (asleep == AHB1 ? LPEN_MEMORIES : 0));
         return;
     }
     switch (word) {

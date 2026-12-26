@@ -29,6 +29,7 @@ enum { RCC_SSCGR = 0x80, RCC_PLLI2SCFGR = 0x84 };
 
 /* What has a clock but no reset */
 #define NO_RESETS (CCMDATARAMEN | BIT(18)) /* and BKPSRAM */
+#define LPEN_MEMORIES (BIT(15) | BIT(16) | BIT(17)) /* the flash and both SRAMs, which have no enable (RM 7.3.15) */
 
 #include "rcc.c"
 
