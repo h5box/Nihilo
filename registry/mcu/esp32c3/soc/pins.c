@@ -62,8 +62,15 @@ static const reg gpio_regs[] = {
     {GPIO_IN_SEL, INPUTS, PLAIN, 0, 0x7f, "GPIO_FUNCn_IN_SEL_CFG_REG"},
     {GPIO_OUT_SEL, 26, PLAIN, SIGNAL_GPIO, 0x7ff, "GPIO_FUNCn_OUT_SEL_CFG_REG"},
 };
-/* The strength of the outputs has no effect here, so it cannot be changed. */
-#define PAD_CAN (FUN_WPD | FUN_WPU | FUN_IE | 7 << 12)
+/* The strength of a pad. It is that after a reset at each that leads out, for the package gives one resistance. */
+#define FUN_DRV (3u << 10)
+/* What a pad does in Light-sleep instead of the rest, if SLP_SEL is set, TRM register 5.20. ESP-IDF sets it for all. */
+#define SLP_OE BIT(0)
+#define SLP_SEL BIT(1)
+#define SLP_WPD BIT(2)
+#define SLP_WPU BIT(3)
+#define SLP_IE BIT(4)
+#define PAD_CAN (FUN_WPD | FUN_WPU | FUN_IE | 7 << 12 | SLP_OE | SLP_SEL | SLP_WPD | SLP_WPU | SLP_IE)
 static const reg mux_regs[] = {
     {MUX_PAD, PADS, PLAIN, 0x0b00, PAD_CAN, "IO_MUX_GPIOn_REG"},
 };
@@ -123,8 +130,21 @@ static bool pad_in_matrix(const chip *c, int pad) {
     return function == 1 || (function == 0 && (pad < 4 || (pad > 7 && pad < 20)));
 }
 
+/* The register of a pad with its input and pulls as they are now */
+static uint32_t pad_mux(const chip *c, int pad) {
+    uint32_t mux = c->mux[MUX_PAD + pad];
+    if (c->dozes != DOZING || !(mux & SLP_SEL))
+        return mux;
+    return (mux & ~(uint32_t)(FUN_WPD | FUN_WPU | FUN_IE)) | (mux & SLP_WPD ? FUN_WPD : 0) |
+           (mux & SLP_WPU ? FUN_WPU : 0) | (mux & SLP_IE ? FUN_IE : 0);
+}
+
 static nh_out pad_drives(nh_part *p, const chip *c, int pad) {
     if (!c->enabled || !(BONDED & BIT(pad)))
+        return NH_Z;
+    uint32_t mux = c->mux[MUX_PAD + pad];
+    bool asleep = c->dozes == DOZING && mux & SLP_SEL;
+    if (asleep && !(mux & SLP_OE))
         return NH_Z;
     if (!pad_in_matrix(c, pad)) {
         /* Function 0 of 4 to 7 is JTAG, which without a debugger drives nothing. */
@@ -135,7 +155,7 @@ static nh_out pad_drives(nh_part *p, const chip *c, int pad) {
     uint32_t select = c->gpio[GPIO_OUT_SEL + pad];
     output out = signal_output(c, select & 0xff, pad);
     bool on = select & OUT_ENABLE_BIT ? c->gpio[GPIO_ENABLE] >> pad & 1 : out.on;
-    if (on == ((select & OUT_ENABLE_INV) != 0))
+    if (!asleep && on == ((select & OUT_ENABLE_INV) != 0))
         return NH_Z;
     if (!out.known) {
         nh_fault(p, "signal %u of the GPIO matrix, chosen for IO%d, is not modelled", (unsigned)(select & 0xff), pad);
@@ -152,7 +172,7 @@ static nh_out pad_drives(nh_part *p, const chip *c, int pad) {
 static nh_out pad_pulls(const chip *c, int pad) {
     if (!c->enabled || !(BONDED & BIT(pad)))
         return NH_Z;
-    uint32_t mux = c->mux[MUX_PAD + pad];
+    uint32_t mux = pad_mux(c, pad);
     return mux & FUN_WPU ? NH_HIGH : mux & FUN_WPD ? NH_LOW : NH_Z;
 }
 
@@ -237,7 +257,7 @@ static void seen_changed(nh_part *p, chip *c) {
 static uint32_t pads_seen(const chip *c) {
     uint32_t open = 0;
     for (int pad = 0; pad < PADS; pad++)
-        if (c->mux[MUX_PAD + pad] & FUN_IE)
+        if (pad_mux(c, pad) & FUN_IE)
             open |= BIT(pad);
     return c->raw & open;
 }
@@ -351,7 +371,7 @@ static void pad_level(nh_part *p, chip *c, int pad, bool high) {
     c->raw = (c->raw & ~BIT(pad)) | (uint32_t)high << pad;
     if (c->port.attached && (pad == DM_PAD || pad == DP_PAD))
         usb_line(c);
-    if (!(c->mux[MUX_PAD + pad] & FUN_IE) || high == ((c->seen & BIT(pad)) != 0))
+    if (!(pad_mux(c, pad) & FUN_IE) || high == ((c->seen & BIT(pad)) != 0))
         return;
     c->seen ^= BIT(pad);
     if (c->heard & BIT(pad))

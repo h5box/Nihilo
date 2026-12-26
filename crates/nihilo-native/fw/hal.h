@@ -67,7 +67,10 @@ int hal_i2c_read(hal_i2c bus, uint8_t address, uint8_t *data, size_t n);
  * how most sensors are asked for the contents of a register. */
 int hal_i2c_write_read(hal_i2c bus, uint8_t address, const uint8_t *out, size_t n, uint8_t *in, size_t m);
 
-/* Receiving is interrupt driven with a small ring buffer; sending waits. */
+/* Receiving is interrupt driven with a small ring buffer. Sending waits only until the last byte has found room in the
+ * hardware: when hal_uart_write() returns, up to 129 characters are still to go out (two on chips without a FIFO, 9 on
+ * the STM32G4, 33 on the RP2350, 129 on the ESP32-C3). Whoever turns a transceiver around takes hal_half.h, which waits
+ * for the last stop bit; so does hal_uart_format(), also with the frame that is set. */
 void hal_uart_init(hal_uart port, uint32_t baud);
 void hal_uart_write(hal_uart port, const void *data, size_t n);
 void hal_uart_puts(hal_uart port, const char *text);

@@ -140,10 +140,10 @@ It runs unchanged, as its makers released it:
   CAN, converters, flash, USB, arithmetic. The tests with ODrive, that SDK and TinyUSB ran by hand on 24 December 2026; on GitHub nothing repeats
   them.
 - Of 68 examples of ch32fun for the CH32V003 30 run without a complaint, 27 ask for something that is not modelled, and 11 break the manual
-  themselves. Of 14 examples of libopencm3 for the STM32F405 12 run, and both of Espressif's `esp32c3-direct-boot-example`. What they put out was not
-  compared.
+  themselves. Of 14 examples of libopencm3 for the STM32F405 12 run, both of Espressif's `esp32c3-direct-boot-example`, and three of
+  ESP-IDF, see [LIMITS.md](LIMITS.md). But for those of Espressif, what they put out was not compared.
 - Klipper starts without a complaint on three of four chips, examples of Embassy on the RP2354A; what the simulation says on the others stands in
-  [LIMITS.md](LIMITS.md). Some examples of ESP-IDF, Zephyr, ChibiOS and STM32Cube stop in the simulation though the chips run them.
+  [LIMITS.md](LIMITS.md). Some examples of Zephyr, ChibiOS and STM32Cube stop in the simulation though the chips run them.
 
 ### Heat
 

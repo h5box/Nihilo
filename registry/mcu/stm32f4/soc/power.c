@@ -5,12 +5,15 @@ enum { PWR_CR = 0x00, PWR_CSR = 0x04 };
 #define LPDS BIT(0)
 #define PDDS BIT(1)
 #define FPDS BIT(9)
+#define DBP BIT(8)
 #define VOS BIT(14) /* and VOSRDY in PWR_CSR */
+#define BRE BIT(9)
+#define BRR BIT(3)
 
 #define POWER_ON_DELAY (1500 * NH_US) /* DS table 19, TRSTTEMPO */
 #define RESET_PULSE (20 * NH_US)      /* RM 7.1.2 */
 /* From the end of a reset to the first instruction, and until another voltage of the regulator is ready.
- * Nothing at hand has numbers for them; estimates. */
+ * Nothing at hand has numbers for them; estimates. The one for the backup SRAM is taken to be as quick. */
 #define RESET_DELAY (10 * NH_US)
 #define VOLTAGE_DELAY (20 * NH_US)
 
@@ -61,8 +64,10 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
     c->rcc.bdcr = bdcr;
     if (oscillator_wanted(c, O_LSE)) /* also while it starts */
         wait_time(c, WAIT_LSE, slow_crystal);
-    if (cause & RESET_POWER)
+    if (cause & RESET_POWER) {
         rtc_clear(p, c);
+        c->regulates = false;
+    }
     rcc_reset(p, c, 0);
     blocks_open(p, c);
     for (int n = 0; n < BLOCKS; n++)
@@ -76,6 +81,8 @@ static void power_up(nh_part *p, chip *c) {
         c->ram[i] = (uint8_t)rubbish(i);
     for (uint32_t i = 0; i < CCM_BYTES; i++)
         c->ccm[i] = (uint8_t)rubbish(RAM_BYTES + i);
+    for (uint32_t i = 0; i < BACKUP_BYTES; i++)
+        c->backup[i] = (uint8_t)rubbish(RAM_BYTES + CCM_BYTES + i);
     pads_find(p, c);
     nh_pull(p, PIN_NRST, NH_HIGH);
     c->nrst = nh_level(p, PIN_NRST);
@@ -199,11 +206,13 @@ static void voltage_due(nh_part *p, chip *c, int n) {
 static uint32_t pwr_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
     (void)n;
     uint32_t value = 0, word = reg & ~3u;
-    stays(p, c, NEVER);
+    bool ready = c->now >= c->regulated;
+    if (word != PWR_CSR || !c->regulates || ready)
+        stays(p, c, NEVER);
     if (word == PWR_CR)
         value = c->pwr.cr;
     else if (word == PWR_CSR)
-        value = c->pwr.changing ? 0 : VOS;
+        value = (c->pwr.changing ? 0 : VOS) | (c->regulates ? BRE | (ready ? BRR : 0) : 0);
     else
         no_register(p, "PWR", reg);
     return value >> 8 * (reg & 3) & lanes(bytes);
@@ -222,12 +231,36 @@ static void pwr_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
             wait_time(c, WAIT_VOLTAGE, c->now + VOLTAGE_DELAY);
             clocks_update(p, c);
         }
-    } else if (word == PWR_CSR && (value & 0x300)) {
-        refuse(p, "the backup regulator and the pin WKUP (BRE, EWUP in PWR_CSR)");
+    } else if (word == PWR_CSR) {
+        if (value & BIT(8))
+            refuse(p, "the pin WKUP (EWUP in PWR_CSR)");
+        if ((value ^ was) & BRE && !(c->pwr.cr & DBP)) {
+            nh_fault(p, "BRE in PWR_CSR is written while DBP in PWR_CR protects it (RM 5.4.2)");
+        } else if ((value ^ was) & BRE) {
+            c->regulates = value & BRE;
+            c->regulated = c->now + VOLTAGE_DELAY;
+        }
     }
 }
 
 static const block_kind pwr_kind = {.read = pwr_read, .write = pwr_write};
+
+/* The backup SRAM, RM 5.1.2. A battery at VBAT holds nothing up here, so its regulator changes nothing. */
+static uint32_t backup_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
+    (void)p, (void)n;
+    return assemble(c->backup + reg, bytes);
+}
+
+static void backup_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, int bytes) {
+    (void)n;
+    if (!(c->pwr.cr & DBP)) {
+        nh_fault(p, "the backup SRAM is written while DBP in PWR_CR protects it (RM 5.1.2)");
+        return;
+    }
+    memcpy(c->backup + reg, &value, (size_t)bytes);
+}
+
+static const block_kind backup_kind = {.read = backup_read, .write = backup_write};
 
 /* ----------------------------------------------------------------- DBGMCU */
 

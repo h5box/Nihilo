@@ -103,10 +103,10 @@ were written from the same documents: where both misread one, no test shows it.
 | | refused with a message, among others | different without a word |
 |---|---|---|
 | CH32V003 | external crystal, MCO, SPI, the amplifier, timers that trigger each other, DMA bursts, writing flash and option bytes, LIN, IrDA, synchronous and mute mode | the speed setting of an output does not change its edges; an input that hangs in standby costs 100 uA (S031), an estimate |
-| ESP32-C3 | the radio, 160 MHz, the I2C unit, commands and wide modes of SPI, GDMA but for I2S, the second converter, attenuations but 12 dB, sleeps but Light-sleep as our driver sets it, functions of the ROM for flash, cache, pins, interrupts, hashes and radio, and those that call the program back, such as `qsort()`; it starts directly, so no update over the air and no encrypted flash | an erase takes 70 ms, half of that on a real chip; old values that the cache holds after a write to flash are not noticed; below 2.7 V it is off, a real one may do anything from 3.0 V down |
+| ESP32-C3 | the radio, the I2C unit, commands and wide modes of SPI, GDMA but for I2S, the second converter, attenuations but 12 dB, conversions that the digital controller of the ADC starts, sleeps but Light-sleep as our driver sets it, four lines to the flash, encrypted flash, writing where the program lies in its image, and more than 32 KiB of the flash that differ from the image (so an update over the air), and of the 537 functions of the ROM that ESP-IDF names 348, each by its name: most of the drivers of the flash, unpacking, AES, RSA, eFuses | an erase takes 70 ms, half of that on a real chip; old values that the cache holds after a write to flash are not noticed; its ROM does not compare the SHA-256 behind a loader, where a real one says that it is wrong and goes on; below 2.7 V it is off, a real one may do anything from 3.0 V down; its random numbers are the same in each run; its ROM copies a program to RAM in no time |
 | STM32G431, STM32G474 | Standby, Shutdown, MCO, option bytes, random numbers, UCPD, pulses of NSS between words of SPI (NSSP, which STM32CubeMX sets), amplifiers that drive a pin, converters that take turns, I2C as a target, SMBus; HRTIM1, SPI4, FMC and QUADSPI of the G474 | amplifiers follow at once, where a real one takes 0.2 us at a gain of 16; the offset of comparators, up to 9 mV, and the linearity and drift of the converters are missing; asleep an input that hangs costs nothing |
 | STM32G031 | LPTIM1, LPTIM2, CRC, oversampling, NSSP, PA9 and PA10 at the pins of PA11 and PA12; it has no `hal_motor.h` | loops that jump about take longer on the chip; one that was never programmed starts its boot loader until its supply has been off once |
-| STM32F405 | USB as a host, OTG_HS, Standby, option bytes, random numbers, SMBus, converters that work together | the converters are exact; a miss of the flash caches and DMA cost the core no time; our firmware leaves the brown-out detector off: with a supply that falls slowly the chip runs on below the 2.7 V that 168 MHz need (`redteam` warns), and it uses no crystal for the calendar |
+| STM32F405 | USB as a host, OTG_HS, Standby, what a battery at VBAT holds up, option bytes, random numbers, SMBus, converters that work together | the converters are exact; a miss of the flash caches and DMA cost the core no time; our firmware leaves the brown-out detector off: with a supply that falls slowly the chip runs on below the 2.7 V that 168 MHz need (`redteam` warns), and it uses no crystal for the calendar |
 | RP2354A | the second core, USB as a host, HSTX, OTP, random numbers, SHA-256, the RISC-V cores, states of low power, programs that run from RAM, images that name their entry (ENTRY_POINT) | the converter is exact; the ripple of the core supply is missing; a change of clock takes no time, and DMA costs the core none; an old line of the cache after an erase is not noticed |
 
 - **Processor.** Time is counted, not measured, on every chip but the ESP32-C3. On the CH32V003 what the chip has fetched ahead is not counted: 5 and
@@ -114,13 +114,24 @@ were written from the same documents: where both misread one, no test shows it.
   follow Arm's manuals; by CoreMark the M4 is up to a quarter slower here than Arm says. Let a timer decide wherever time matters.
 - **Firmware of others that sets up a whole chip** may end a scenario with S002 though it runs. What was tried, on 25 December 2026, built from its
   sources and played for 0.3 s with nothing around the chip: Klipper starts without a word on the STM32G431, the STM32G474 and the RP2354A. On the
-  STM32F405 it is told of two things that the manual forbids: clocks of blocks that the chip does not have, and an endpoint of USB with less room than it
-  says. Examples of Embassy start without a word on the RP2354A; on the STM32 they are told that they read the timer of the clock while it is off or
-  in reset, and that they choose another clock for the RTC than the one that stands: the manual forbids both, the chip bears it. `expect fault mcu
-  "TIM2 is used"` in a scenario takes such a thing as known. An example of esp-hal runs on the ESP32-C3 and is told one
-  thing, that it uses the second timer group without a clock. Two things that it sets do nothing here, which a note says: no access is compared with
-  the protection of memory (PMP) or with the triggers of the core. The general timers of the ESP32-C3 (`TIMG_T0`) are not modelled.
-  Programs of ESP-IDF, Zephyr and ST's own drivers have not been tried again.
+  STM32F405 it is told of two things that the manual forbids: clocks of blocks that the chip does not have, and an endpoint of USB with less room
+  than it says. Examples of Embassy start without a word on the RP2354A; on the STM32 they are told that they read the timer of the clock while it
+  is off or in reset, and that they choose another clock for the RTC than the one that stands: the manual forbids both, the chip bears it. `expect
+  fault mcu "TIM2 is used"` in a scenario takes such a thing as known. An example of esp-hal runs on the ESP32-C3 and is told one thing, that it
+  uses the second timer group without a clock. Two things that it sets do nothing here, which a note says: no access is compared with the protection
+  of memory (PMP) or with the triggers of the core. Of the general timers of the ESP32-C3 (`TIMG_T0`) three things are assumptions: copying the
+  count takes no time, a timer that stands gives no alarm, and its divider goes on where it stood. No real chip was asked. Examples of Zephyr 4.3
+  write to their serial port and blink on the STM32G031, the STM32G431, the STM32G474 and the RP2354A without a complaint. On the STM32F405 one is
+  told that it sets the dividers of the buses after the clock of 168 MHz, and its converters on the RP2354A choose the function 15 of their pins,
+  which that chip does not have: its pin driver cuts the 31 that it means to four bits. On the STM32 Zephyr switches the memory protection unit on:
+  its registers hold what is written, but no access is compared with them, which a note says, so a stack that runs over is not stopped by it. Where
+  Zephyr is told of a crystal that the board does not have it waits for it forever, and only the log says so.
+- **ESP-IDF on the ESP32-C3.** `hello_world`, `blink`, `uart_echo` and `nvs_rw_value` of ESP-IDF v5.5.7 run as Espressif's tools build them, the one file of
+  `idf.py merge-bin`, from the reset through the loader of the ROM, theirs, and FreeRTOS. What they write until their own work begins is what
+  Espressif's emulator writes, but for the times, the revision of the chip and the mode of its flash. The last
+  one keeps its settings (NVS) when the supply goes, and finds them as it does in the emulator. Nothing else of ESP-IDF was tried, nor were
+  programs of Zephyr for this chip, and no real chip was asked. Three notes tell what is set and does nothing here: the protection of memory (PMP),
+  that of memory and units (`SENSITIVE_..._PMS_...`), and the watch over the stack (`ASSIST_DEBUG`), so a stack that runs over is not found.
 
 - **Flash without supply.** What a loss of the supply leaves half erased or half written is made up, and the error that the ECC of an STM32 raises
   then is not modelled.

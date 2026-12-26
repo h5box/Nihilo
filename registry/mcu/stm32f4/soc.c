@@ -144,8 +144,10 @@ static bool inside(const block *b, uint32_t addr) {
 static int block_at(uint32_t addr) {
     uint32_t place = (addr - UNITS_BASE) >> 8;
     if (place < NEAR) {
-        /* A block of 1 KiB is entered at its first quarter; the converters share one. */
-        int n = block_from[place] ? block_from[place] - 1 : block_from[place & ~3u] - 1;
+        /* A block of 1 KiB is entered at its first quarter, which the converters share, one of 4 KiB at its first 256
+         * bytes. */
+        uint32_t first = block_from[place] ? place : block_from[place & ~3u] ? place & ~3u : place & ~15u;
+        int n = block_from[first] - 1;
         return n >= 0 && inside(&blocks[n], addr) ? n : -1;
     }
     for (int n = 0; n < REGISTER_BLOCKS; n++)
