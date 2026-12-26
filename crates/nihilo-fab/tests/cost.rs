@@ -183,11 +183,34 @@ fn hundred_of_one_side_by_hand() {
     let is = order(d, l, 5);
     assert_usd(is["set-up and stencil"], 8.18 + 1.53);
     assert_usd(is["feeders"], 9.0 * 3.07);
+    // Known before there is a board.
+    let five = Design { limits: Limits { quantity: 5, ..d.limits.clone() }, ..d.clone() };
+    assert_usd(nihilo_fab::feeders(&five).unwrap().usd, 9.0 * 3.07);
     assert_usd(is["surface joints"], 100.0 * 5.0 * 0.0016);
     assert_usd(is["joints by hand"], 3.58 + 8.0 * 5.0 * 0.0164);
     assert!(!is.contains_key("packing"));
     // Fifty is the smallest order.
     assert_usd(is["screws"], 50.0 * 0.0069);
+}
+
+/// What is said of a part alone is what the bill of its board says: one that the assembler has no number or no angle for, or
+/// that is soldered by hand, as all that is there already, pays for no feeder.
+#[test]
+fn a_part_needs_a_feeder_where_its_board_pays_one() {
+    let (d, _) = sentinel_board();
+    let mut d = Design { limits: Limits { quantity: 5, ..d.limits.clone() }, ..d.clone() };
+    let bill = |d: &Design| nihilo_fab::feeders(d).map_or(0.0, |c| c.usd);
+    let all = bill(&d);
+    let needs = |d: &Design, i: usize| nihilo_fab::needs_feeder(d.def(i), &d.parts[i].source);
+    let one = (0..d.parts.len()).find(|i| needs(&d, *i) && d.def(*i).class == PartClass::Sensor).unwrap();
+    let was = d.parts[one].source.clone();
+    let without: [fn(&mut Sourcing); 3] = [|s| s.lcsc = None, |s| s.cpl = None, |s| s.by_hand = true];
+    for (i, change) in without.into_iter().enumerate() {
+        change(&mut d.parts[one].source);
+        assert_usd(all - bill(&d), nihilo_fab::FEEDER_USD);
+        assert!(!needs(&d, one), "way {i}");
+        d.parts[one].source = was.clone();
+    }
 }
 
 /// Prices that depend on size and number.

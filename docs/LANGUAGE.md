@@ -392,7 +392,7 @@ A bracket, link or housing is a `solid` beside `device`; `nihilo solids` writes 
 
 ```
 solid Shoulder {
-    material "6061"                  // PLA, PETG, ABS, ASA, PA12, 6061, 7075, 5052, 304 or DC01
+    material "6061"                  // PLA, PETG, ABS, ASA, TPU (95A, for soles and grips), PA12, 6061, 7075, 5052, 304 or DC01
     made milled                      // or sheet, or printed, the default
     color "#a0a0a0"
 

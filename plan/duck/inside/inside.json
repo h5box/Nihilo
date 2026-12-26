@@ -1,0 +1,761 @@
+{
+ "units": "mm, grams, degrees; x ahead, y left, z up, origin between the hips, as in ../bones.json. What does not turn with a joint stands the same in every pose",
+ "keel": {
+  "name": "keel",
+  "file": "../frame/keel.stl",
+  "count": 1,
+  "link": "trunk",
+  "file_to_zero_pose": [
+   [1, 0, 0, 0],
+   [0, 1, 0, 0],
+   [0, 0, 1, -27.9],
+   [0, 0, 0, 1]
+  ],
+  "mass_solid_g": 53.5,
+  "mass_printed_g": 36.2,
+  "sits_on": "the four M3 inserts in the underside of trunk_bottom at x -29 and -9, y +-10, z -23.9: 4 M3 x 8 button heads from below",
+  "holds": "the pack in a tray that leans back by 25 degrees, the gate under its two feet, four seats for the skin",
+  "print": "as it lies in the file, z up, no supports; roofs of 4 mm holes are bridged"
+ },
+ "gate": {
+  "name": "gate",
+  "file": "../frame/gate.stl",
+  "count": 1,
+  "link": "trunk",
+  "file_to_zero_pose": [
+   [0, 0, 1, 24],
+   [1, 0, 0, 0],
+   [0, 1, 0, -36],
+   [0, 0, 0, 1]
+  ],
+  "mass_solid_g": 30.0,
+  "mass_printed_g": 20.6,
+  "sits_on": "the undersides of the two feet of the keel at x 33.8, y +-54.6, z -27.9: 2 M3 x 12 button heads from below through its shoes into the inserts of the keel",
+  "holds": "the main board by its four holes on rests that stand 3.5 mm out of the frame, the loudspeaker in a glued cup with an open back",
+  "print": "on its back, as it lies in the file, no supports"
+ },
+ "board": {
+  "size_mm": [99, 64, 1.6],
+  "stands": "upright across the duck, parts ahead, its edge \"right leg\" (y 0) up, its edge \"charger\" (x 0) left",
+  "nine_numbers": [
+   [0, 0, 1],
+   [-1, 0, 0],
+   [0, -1, 0]
+  ],
+  "nine_numbers_say": "rows ahead, left, up of the duck; columns x, y, z of the board (x right, y up, z to whoever looks at the parts)",
+  "origin": [35.6, 49.5, 31.0],
+  "holes": [
+   [35.6, 46.0, 27.5],
+   [35.6, -46.0, 27.5],
+   [35.6, 46.0, -29.5],
+   [35.6, -46.0, -29.5]
+  ],
+  "box_with_all_parts": [
+   [31.0, -50.0, -33.5],
+   [53.6, 50.0, 31.5]
+  ],
+  "needs": "nothing behind the board within 4.2 mm of the four holes: there it lies on the rests. The heads or nuts of the two spacers of the Pi, at (21, 60.5) and (79, 60.5) on the board, may stand out behind it by 3 mm at most",
+  "why": "Upright across is the only way that fits at all, and of its eight turns, which all have room for every plug, this one brings the card, the battery plug and the plugs of the left leg down to the open belly, lets the parts with LEVEL and the lamps look ahead, has the neck plug on the side to which the servo of the neck opens, and keeps the middle above the board for the loudspeaker"
+ },
+ "pack": {
+  "size_mm": [72, 58, 22],
+  "mass_g": 150,
+  "corners_xz_zero_pose": {
+   "lower_front": [-45.8, 0.0],
+   "upper_front": [-76.2, 65.3],
+   "upper_rear": [-96.2, 56.0],
+   "lower_rear": [-65.7, -9.2]
+  },
+  "centre": [-71, 0, 28],
+  "held_by": "ledge, wall, cheeks and a hook-and-loop strap 20 mm wide round wall and pack in two notches",
+  "comes_out": "backwards and down along (-0.906, 0, -0.423) when the strap is open"
+ },
+ "loudspeaker": {
+  "size_mm": [40, 20],
+  "centre": [36.2, 0, 64.2],
+  "faces": "ahead",
+  "note": "size and 40 g are guesses; glued into the gate, comes out with it"
+ },
+ "charger_socket": {
+  "what": "socket 5.5 x 2.1 with ring nut on a short extension to the socket of the board, because that one lies 64 to 66 mm behind the skin",
+  "place": "left flank above the leg; the socket of the board itself lies 65 mm behind the skin, where no hand reaches",
+  "looks": [0.0, 0.9208, 0.3899],
+  "middle_of_the_flat_spot": [-4.0, 73.8, 71.8],
+  "free_depth_mm": 53.0,
+  "size": "guess: no part was at hand. Hole 12 mm; flange and ring nut 18 mm across; 14 mm across and 25 mm deep behind the skin with its wires"
+ },
+ "button": {
+  "what": "round button for a wall",
+  "place": "middle of the back",
+  "looks": [0.0, 0.0, 1.0],
+  "middle_of_the_flat_spot": [-94.0, 0.0, 103.4],
+  "free_depth_mm": 44.0,
+  "size": "guess: no part was at hand. Hole 12 mm; flange and ring nut 18 mm across; 14 mm across and 25 mm deep behind the skin with its wires"
+ },
+ "level_button": {
+  "what": "hole of 3 mm in the breast ahead of LEVEL on the board, for a pin, once",
+  "at_y_z": [-42.5, 17],
+  "behind_the_skin_mm": 33
+ },
+ "loads": {
+  "by": "nihilo check",
+  "keel": [
+   {
+    "load": "pack-down",
+    "newton": 15.0,
+    "towards": "-z",
+    "holds_times": 14.4,
+    "gives_way_mm": 0.256
+   },
+   {
+    "load": "pack-back",
+    "newton": 15.0,
+    "towards": "-x",
+    "holds_times": 7.6,
+    "gives_way_mm": 0.433
+   },
+   {
+    "load": "gate-down",
+    "newton": 18.0,
+    "towards": "-z",
+    "holds_times": 4.2,
+    "gives_way_mm": 0.313
+   },
+   {
+    "load": "gate-ahead",
+    "newton": 18.0,
+    "towards": "+x",
+    "holds_times": 16.1,
+    "gives_way_mm": 0.162
+   }
+  ],
+  "gate": [
+   {
+    "load": "down",
+    "newton": 15.0,
+    "towards": "-y",
+    "holds_times": 29.0,
+    "gives_way_mm": 0.261
+   },
+   {
+    "load": "ahead",
+    "newton": 15.0,
+    "towards": "+z",
+    "holds_times": 5.1,
+    "gives_way_mm": 1.236
+   },
+   {
+    "load": "speaker-ahead",
+    "newton": 4.0,
+    "towards": "+z",
+    "holds_times": 5.7,
+    "gives_way_mm": 1.754
+   },
+   {
+    "load": "aside",
+    "newton": 15.0,
+    "towards": "+x",
+    "holds_times": 30.8,
+    "gives_way_mm": 0.132
+   }
+  ],
+  "note": "15 N is ten times the weight of the pack, and of board and loudspeaker; 18 N with the gate: a guess at what a fall does"
+ },
+ "cables_pose": "points with all joints at 0 of the public robot, which is not the pose of walking",
+ "cables": [
+  {
+   "cable": "board to left hip yaw servo",
+   "kind": "bus, 3 wires",
+   "from_plug": "left leg, x 34",
+   "to_plug": "left leg 1",
+   "crosses": [],
+   "length_mm": 230,
+   "way_mm": {
+    "shortest": 199,
+    "longest": 199,
+    "longest_at_deg": null
+   },
+   "way": "from the lower edge of the board under the sill of the gate and up through the window in the floor of the keel, then up between the hips and the gate, over the servo to the slot in the top of trunk_top",
+   "points": [
+    [38.1, 15.5, -33.5],
+    [38.1, 15.5, -43.2],
+    [25.0, 15.0, -43.0],
+    [11.0, 17.0, -29.0],
+    [11.0, 17.0, 33.0],
+    [11.0, 27.0, 43.0],
+    [7.0, 31.0, 51.0],
+    [7.0, 31.0, 73.0],
+    [-3.0, 31.0, 83.0],
+    [-9.0, 37.0, 89.0],
+    [-33.0, 40.0, 91.0]
+   ]
+  },
+  {
+   "cable": "left hip yaw to hip roll servo",
+   "kind": "bus, 3 wires",
+   "from_plug": null,
+   "to_plug": null,
+   "crosses": [
+    "left_hip_yaw"
+   ],
+   "length_mm": 150,
+   "way_mm": {
+    "shortest": 110,
+    "longest": 121,
+    "longest_at_deg": [
+     -30
+    ]
+   },
+   "way": "over the rear edge of trunk_top, down its rear wall beside the pack, forward to the back of the hip roll servo: here the cable leaves the trunk with the leg",
+   "points": [
+    [-33.0, 30.0, 91.0],
+    [-61.0, 36.0, 90.0],
+    [-63.0, 36.0, 44.0],
+    [-50.0, 36.0, 24.0],
+    [-45.0, 40.0, 14.0]
+   ]
+  },
+  {
+   "cable": "board to left hip pitch servo",
+   "kind": "bus, 3 wires",
+   "from_plug": "left leg, x 47",
+   "to_plug": "left leg 2",
+   "crosses": [
+    "left_hip_yaw",
+    "left_hip_roll"
+   ],
+   "length_mm": 330,
+   "way_mm": {
+    "shortest": 279,
+    "longest": 304,
+    "longest_at_deg": [30, 25]
+   },
+   "way": "from the lower edge of the board under the sill of the gate and up through the window in the floor of the keel, then up between the hips and the gate, over trunk_top and down its rear wall beside the first cable, past the back of the hip roll servo, over the rear arm of roll_to_pitch and down the slit, 4 mm wide, between its wall and the servo: plug it in before the servo goes into the bracket, no plug passes later",
+   "points": [
+    [38.1, 2.5, -33.5],
+    [38.1, 2.5, -43.2],
+    [21.0, 7.0, -41.0],
+    [15.0, 13.0, -35.0],
+    [1.0, 13.0, -35.0],
+    [-7.0, 21.0, -29.0],
+    [-39.0, 21.0, -27.0],
+    [-57.0, 37.0, -9.0],
+    [-67.0, 37.0, 1.0],
+    [-67.0, 37.0, 39.0],
+    [-63.0, 36.0, 44.0],
+    [-50.0, 36.0, 24.0],
+    [-45.0, 30.0, 14.0],
+    [-47.0, 50.0, 18.0],
+    [-25.0, 60.0, 19.0],
+    [-21.0, 69.0, 15.0],
+    [-21.0, 70.0, 5.0]
+   ]
+  },
+  {
+   "cable": "left hip pitch to knee servo",
+   "kind": "bus, 3 wires",
+   "from_plug": null,
+   "to_plug": null,
+   "crosses": [
+    "left_hip_pitch"
+   ],
+   "length_mm": 120,
+   "way_mm": {
+    "shortest": 62,
+    "longest": 91,
+    "longest_at_deg": [
+     -70
+    ]
+   },
+   "way": "down the same slit, then on the inner face of the thigh; that side of the servo has the plugs",
+   "points": [
+    [-21.0, 70.0, -5.0],
+    [-21.0, 69.0, -16.0],
+    [-25.0, 65.0, -20.0],
+    [-33.0, 66.0, -40.0],
+    [-40.0, 66.0, -65.0]
+   ]
+  },
+  {
+   "cable": "left knee to ankle servo",
+   "kind": "bus, 3 wires",
+   "from_plug": null,
+   "to_plug": null,
+   "crosses": [
+    "left_knee"
+   ],
+   "length_mm": 110,
+   "way_mm": {
+    "shortest": 72,
+    "longest": 80,
+    "longest_at_deg": [
+     -22
+    ]
+   },
+   "way": "on the inner face, through the channel at the knee end of knee_to_ankle_right_sheet; the two holes of leg_spacer are 6.0 mm wide and too small for the plug",
+   "points": [
+    [-30.0, 66.0, -65.0],
+    [-35.0, 64.0, -86.0],
+    [-35.0, 64.0, -120.0],
+    [-40.0, 66.0, -143.0]
+   ]
+  },
+  {
+   "cable": "board to right hip yaw servo",
+   "kind": "bus, 3 wires",
+   "from_plug": "right leg, x 42",
+   "to_plug": "right leg 1",
+   "crosses": [],
+   "length_mm": 230,
+   "way_mm": {
+    "shortest": 135,
+    "longest": 135,
+    "longest_at_deg": null
+   },
+   "way": "from the upper edge of the board over the bar of the gate, between its struts below the loudspeaker, then up, over the servo to the slot in the top of trunk_top",
+   "points": [
+    [38.1, 7.5, 31.5],
+    [38.1, 7.5, 41.2],
+    [39.0, -11.0, 39.0],
+    [39.0, -17.0, 45.0],
+    [31.0, -27.0, 55.0],
+    [25.0, -27.0, 55.0],
+    [17.0, -35.0, 63.0],
+    [-5.0, -35.0, 85.0],
+    [-9.0, -39.0, 89.0],
+    [-33.0, -40.0, 91.0]
+   ]
+  },
+  {
+   "cable": "right hip yaw to hip roll servo",
+   "kind": "bus, 3 wires",
+   "from_plug": null,
+   "to_plug": null,
+   "crosses": [
+    "right_hip_yaw"
+   ],
+   "length_mm": 150,
+   "way_mm": {
+    "shortest": 110,
+    "longest": 121,
+    "longest_at_deg": [
+     30
+    ]
+   },
+   "way": "over the rear edge of trunk_top, down its rear wall beside the pack, forward to the back of the hip roll servo: here the cable leaves the trunk with the leg",
+   "points": [
+    [-33.0, -30.0, 91.0],
+    [-61.0, -36.0, 90.0],
+    [-63.0, -36.0, 44.0],
+    [-50.0, -36.0, 24.0],
+    [-45.0, -40.0, 14.0]
+   ]
+  },
+  {
+   "cable": "board to right hip pitch servo",
+   "kind": "bus, 3 wires",
+   "from_plug": "right leg, x 55",
+   "to_plug": "right leg 2",
+   "crosses": [
+    "right_hip_yaw",
+    "right_hip_roll"
+   ],
+   "length_mm": 370,
+   "way_mm": {
+    "shortest": 259,
+    "longest": 284,
+    "longest_at_deg": [-30, -25]
+   },
+   "way": "from the upper edge of the board over the bar of the gate, between its struts below the loudspeaker, then up, over trunk_top and down its rear wall beside the first cable, past the back of the hip roll servo, over the rear arm of roll_to_pitch and down the slit, 4 mm wide, between its wall and the servo: plug it in before the servo goes into the bracket, no plug passes later",
+   "points": [
+    [38.1, -5.5, 31.5],
+    [38.1, -5.5, 41.2],
+    [39.0, -13.0, 41.0],
+    [39.0, -19.0, 47.0],
+    [33.0, -25.0, 53.0],
+    [29.0, -29.0, 53.0],
+    [15.0, -29.0, 53.0],
+    [-5.0, -49.0, 53.0],
+    [-11.0, -53.0, 57.0],
+    [-61.0, -53.0, 57.0],
+    [-65.0, -49.0, 53.0],
+    [-63.0, -36.0, 44.0],
+    [-50.0, -36.0, 24.0],
+    [-45.0, -30.0, 14.0],
+    [-47.0, -50.0, 18.0],
+    [-25.0, -60.0, 19.0],
+    [-21.0, -69.0, 15.0],
+    [-21.0, -70.0, 5.0]
+   ]
+  },
+  {
+   "cable": "right hip pitch to knee servo",
+   "kind": "bus, 3 wires",
+   "from_plug": null,
+   "to_plug": null,
+   "crosses": [
+    "right_hip_pitch"
+   ],
+   "length_mm": 160,
+   "way_mm": {
+    "shortest": 97,
+    "longest": 128,
+    "longest_at_deg": [
+     70
+    ]
+   },
+   "way": "down the same slit, then ahead of leg_spacer across to the outer face of the thigh: the right leg is no mirror of the left one, its plugs open outwards",
+   "points": [
+    [-21.0, -70.0, -5.0],
+    [-21.0, -69.5, -14.0],
+    [-15.0, -70.0, -22.0],
+    [-15.0, -80.0, -30.0],
+    [-15.0, -112.0, -36.0],
+    [-24.0, -116.0, -50.0],
+    [-30.0, -114.0, -65.0]
+   ]
+  },
+  {
+   "cable": "right knee to ankle servo",
+   "kind": "bus, 3 wires",
+   "from_plug": null,
+   "to_plug": null,
+   "crosses": [
+    "right_knee"
+   ],
+   "length_mm": 110,
+   "way_mm": {
+    "shortest": 72,
+    "longest": 80,
+    "longest_at_deg": [
+     -22
+    ]
+   },
+   "way": "on the outer face, through the channel at the knee end of knee_to_ankle_right_sheet; the two holes of leg_spacer are 6.0 mm wide and too small for the plug",
+   "points": [
+    [-30.0, -114.0, -65.0],
+    [-35.0, -115.5, -86.0],
+    [-35.0, -115.5, -120.0],
+    [-40.0, -114.0, -143.0]
+   ]
+  },
+  {
+   "cable": "board to neck pitch servo",
+   "kind": "bus, 3 wires",
+   "from_plug": "neck, y 36",
+   "to_plug": "neck",
+   "crosses": [],
+   "length_mm": 140,
+   "way_mm": {
+    "shortest": 112,
+    "longest": 112,
+    "longest_at_deg": null
+   },
+   "way": "from the right edge of the board up beside it, over the bar of the gate and up to the right side of the neck servo",
+   "points": [
+    [38.1, -50.0, -5.0],
+    [38.1, -59.7, -5.0],
+    [37.0, -57.0, 43.0],
+    [6.0, -27.0, 76.0]
+   ]
+  },
+  {
+   "cable": "neck pitch to head pitch servo",
+   "kind": "bus, 3 wires",
+   "from_plug": null,
+   "to_plug": null,
+   "crosses": [
+    "neck_pitch"
+   ],
+   "length_mm": 100,
+   "way_mm": {
+    "shortest": 61,
+    "longest": 67,
+    "longest_at_deg": [
+     -20
+    ]
+   },
+   "way": "on the outer face of neck_right_sheet, past the axis",
+   "points": [
+    [-4.0, -27.0, 76.0],
+    [1.0, -28.0, 100.0],
+    [6.0, -27.0, 142.0]
+   ]
+  },
+  {
+   "cable": "head pitch to head yaw servo",
+   "kind": "bus, 3 wires",
+   "from_plug": null,
+   "to_plug": null,
+   "crosses": [
+    "head_pitch",
+    "head_yaw"
+   ],
+   "length_mm": 110,
+   "way_mm": {
+    "shortest": 36,
+    "longest": 76,
+    "longest_at_deg": [45, 110]
+   },
+   "way": "up on the right, then ahead of head_pitch_to_yaw through the ring of head_yaw_to_roll (58 mm wide, 17 mm free ahead): this is how the cable gets into the head; a loop below the ring takes the turning",
+   "points": [
+    [-4.0, -27.0, 142.0],
+    [12.0, -25.0, 155.0],
+    [17.0, -12.0, 166.0],
+    [15.0, -5.0, 167.0]
+   ]
+  },
+  {
+   "cable": "head yaw to head roll servo",
+   "kind": "bus, 3 wires",
+   "from_plug": null,
+   "to_plug": null,
+   "crosses": [
+    "head_roll"
+   ],
+   "length_mm": 130,
+   "way_mm": {
+    "shortest": 95,
+    "longest": 103,
+    "longest_at_deg": [
+     -30
+    ]
+   },
+   "way": "below the front of head_yaw_to_roll and up beside the head roll servo to its front",
+   "points": [
+    [15.0, 5.0, 167.0],
+    [42.0, 18.0, 170.0],
+    [60.0, 19.0, 178.0],
+    [84.0, 14.0, 198.0],
+    [89.0, 5.0, 208.0]
+   ]
+  },
+  {
+   "cable": "battery: board to the plug of the pack",
+   "kind": "two wires of 1.5 mm2",
+   "from_plug": "battery, y 45",
+   "to_plug": "battery",
+   "crosses": [],
+   "length_mm": 210,
+   "way_mm": {
+    "shortest": 166,
+    "longest": 166,
+    "longest_at_deg": null
+   },
+   "way": "two leads from the left edge of the board down and back below the floor of the keel to the lower end of the pack; the XT30 that is parted when the pack is changed hangs behind the hatch of the pack",
+   "points": [
+    [38.1, 50.0, -14.0],
+    [38.1, 69.0, -14.0],
+    [39.0, 69.0, -21.0],
+    [27.0, 59.0, -33.0],
+    [11.0, 39.0, -33.0],
+    [-1.0, 35.0, -29.0],
+    [-13.0, 35.0, -29.0],
+    [-27.0, 23.0, -29.0],
+    [-47.0, 23.0, -23.0],
+    [-61.0, 9.0, -15.0],
+    [-60.0, 0.0, -14.0]
+   ]
+  },
+  {
+   "cable": "charger: wall socket to board",
+   "kind": "two wires, a guess: 0.75 mm2",
+   "from_plug": "charger, y 16",
+   "to_plug": "charger",
+   "crosses": [],
+   "length_mm": 170,
+   "way_mm": {
+    "shortest": 86,
+    "longest": 86,
+    "longest_at_deg": null
+   },
+   "way": "from the socket in the skin to the left edge of the board",
+   "points": [
+    [42.1, 50.0, 15.0],
+    [42.1, 66.0, 15.0],
+    [35.0, 63.0, 25.0],
+    [23.0, 51.0, 37.0],
+    [-4.0, 50.8, 62.1]
+   ]
+  },
+  {
+   "cable": "loudspeaker to board",
+   "kind": "two wires, JST PH 2",
+   "from_plug": "loudspeaker, y 24",
+   "to_plug": "loudspeaker",
+   "crosses": [],
+   "length_mm": 140,
+   "way_mm": {
+    "shortest": 105,
+    "longest": 105,
+    "longest_at_deg": null
+   },
+   "way": "from the right edge of the board up beside it and behind the gate to the open back of the cup; it stays plugged, board and loudspeaker come out together",
+   "points": [
+    [38.0, -50.0, 7.0],
+    [38.0, -56.3, 7.0],
+    [37.0, -57.0, 23.0],
+    [41.0, -53.0, 27.0],
+    [41.0, -45.0, 35.0],
+    [21.0, -25.0, 55.0],
+    [21.0, -9.0, 59.0],
+    [21.0, -3.0, 65.0],
+    [25.0, 0.0, 64.2]
+   ]
+  },
+  {
+   "cable": "button on the back to board",
+   "kind": "two thin wires, JST XH 2",
+   "from_plug": "button, (80, 4)",
+   "to_plug": "button",
+   "crosses": [],
+   "length_mm": 280,
+   "way_mm": {
+    "shortest": 193,
+    "longest": 193,
+    "longest_at_deg": null
+   },
+   "way": "from the upper edge of the board over the bar of the gate, past the loudspeaker, over trunk_top to the button",
+   "points": [
+    [45.6, -30.5, 27.0],
+    [47.1, -30.5, 27.0],
+    [51.0, -31.0, 33.0],
+    [35.0, -29.0, 45.0],
+    [-9.0, -29.0, 89.0],
+    [-69.0, -27.0, 91.0],
+    [-77.0, -19.0, 91.0],
+    [-94.0, 0.0, 73.6]
+   ]
+  }
+ ],
+ "order_of_assembly": [
+  {
+   "step": 1,
+   "title": "Inserts",
+   "what": "Press the M3 inserts in while the parts lie alone: trunk_bottom 4 below and 2 above, each of the four leg_spacer 4, keel 6 (four from below in its feet, two behind), gate 4 (ahead, in its four rests). 32 in all, 4.0 mm holes.",
+   "screws": 0
+  },
+  {
+   "step": 2,
+   "title": "Trunk",
+   "what": "Set trunk_top_short onto trunk_bottom from above, 2.5 mm too far back and with its front 6 to 8 degrees raised, and swing the front down (straight from above it would rub by up to 1.8 mm, this way by less than 0.5 mm), 2 M3 x 10 from above. The bearings stay out for now: the seats below them are the way of the screwdriver in steps 4 and 5.",
+   "screws": 2,
+   "why": "The neck servo covers these two later."
+  },
+  {
+   "step": 3,
+   "title": "Neck servo",
+   "what": "Plug two cables into the neck pitch servo, lower it from above into trunk_top_short, 4 M2 x 6 from both sides.",
+   "screws": 4,
+   "why": "Before the hip yaw servos: they cover two of the four."
+  },
+  {
+   "step": 4,
+   "title": "Hip yaw servos",
+   "what": "Slide both hip yaw servos from ahead into trunk_top_short, 8 M2 x 6 each: four from above, four from below, those further ahead through the empty bearing seats.",
+   "screws": 16
+  },
+  {
+   "step": 5,
+   "title": "Upper hip cups",
+   "what": "Slide roll_motor_top from ahead under the disc of each hip yaw servo, 4 M3 x 5 each, from below through the empty bearing seats.",
+   "screws": 8
+  },
+  {
+   "step": 6,
+   "title": "Hip roll servos",
+   "what": "Bring each bearing in from outside 8 mm too high and press it down into trunk_bottom, then roll_motor_bottom into it in the same way, plug the cable from the hip yaw servo into each hip roll servo and slide it from behind between the cups: 4 + 2 M2 x 6 each, from ahead and from behind.",
+   "screws": 12
+  },
+  {
+   "step": 7,
+   "title": "Shanks, Thighs",
+   "what": "On the bench: two cables into the ankle servo, the two sheets round servo and leg_spacer, 4 M2 x 6 and 4 M3 x 6 for each. Where a skin sits, its M3 x 10 comes later in place of the M3 x 6. Then: The same with the knee servos: 4 M2 x 6 and 4 M3 x 6 for each thigh.",
+   "screws": 32
+  },
+  {
+   "step": 8,
+   "title": "Feet",
+   "what": "Our feet onto the discs of the ankle servos, 4 + 4 M3 each (length: 2 mm of thread in the disc and the wall of the foot).",
+   "screws": 16,
+   "why": "The feet are not drawn yet: reached only if their sides are open there."
+  },
+  {
+   "step": 9,
+   "title": "Knees",
+   "what": "Each shank onto the discs of its knee servo, 4 + 4 M3 x 5. The cable from the knee goes through the channel of knee_to_ankle_right_sheet.",
+   "screws": 16
+  },
+  {
+   "step": 10,
+   "title": "Hip pitch servos",
+   "what": "Two cables into each hip pitch servo, the short one to the knee and the long one that goes to the board; then each thigh onto its discs, 4 + 4 M3 x 5.",
+   "screws": 16,
+   "why": "Before the servo goes into its bracket: that covers the inner disc and the plugs."
+  },
+  {
+   "step": 11,
+   "title": "Hip brackets",
+   "what": "Slide each hip pitch servo from behind into its roll_to_pitch, cables out to the rear: 3 M2 x 6 from outside, 2 from inside. Turn the thigh away by hand where it covers a screw.",
+   "screws": 10
+  },
+  {
+   "step": 12,
+   "title": "Legs",
+   "what": "Slide each fork from outside over its hip roll servo, 4 M3 x 5 from ahead and 4 from behind; first pass the long cable of the leg from the back of the hip roll servo up beside the place of the pack, from there to the board (`cables`).",
+   "screws": 16,
+   "why": "Before the keel: its tray stands behind these screws."
+  },
+  {
+   "step": 13,
+   "title": "Keel",
+   "what": "Keel from below against trunk_bottom, 4 M3 x 8 button heads. Lay the cable to the pack along it.",
+   "screws": 4
+  },
+  {
+   "step": 14,
+   "title": "Neck, Neck onto the trunk",
+   "what": "On the bench: two cables into the head pitch servo, the two neck sheets onto it, 4 M2 x 6. Then: Lower the neck over the discs of the neck pitch servo, 4 + 4 M3 x 4 from both sides.",
+   "screws": 12
+  },
+  {
+   "step": 15,
+   "title": "Head roll servo, Head mount",
+   "what": "On the bench: the disc of the head roll servo onto head_yaw_to_roll, 4 M3 x 4 from inside. Then: head_roll_mount onto the head roll servo, 2 M2 x 5 from behind and 2 M2 x 6 from ahead; press the third bearing onto the boss behind.",
+   "screws": 8,
+   "why": "Before the head yaw servo, which then stands in front of these screws."
+  },
+  {
+   "step": 16,
+   "title": "Head yaw servo, Head yaw and roll",
+   "what": "Two cables into the head yaw servo, head_pitch_to_yaw onto its discs, 4 M3 x 4 from above and 4 from below. Then: Pass head_pitch_to_yaw through the ring of head_yaw_to_roll and screw this onto the case of the head yaw servo, 4 M2 x 6, two from above and two from below.",
+   "screws": 12
+  },
+  {
+   "step": 17,
+   "title": "Head onto the neck",
+   "what": "head_pitch_to_yaw over the head pitch servo, 4 + 4 M3 x 4 from both sides; the cable goes up ahead of it through the ring.",
+   "screws": 8
+  },
+  {
+   "step": 18,
+   "title": "Trunk skin, Gate on the bench",
+   "what": "The button of the back and the charger's socket go into the trunk skin from outside, their cables first, ring nuts from inside. Then the trunk skin goes on, all but its belly: legs, neck and head are on already, so it has to come in two parts or more, how is for whoever draws it; both cables hang down through the opening. Then: Glue the loudspeaker from ahead into the cup of the gate. Lay the board with its back on the four rests, its edge with the charger to the left, seen as the duck stands, and the edge \"right leg\" up: 4 M3 x 6 from ahead. Plug the loudspeaker in. The card for the Pi goes in now.",
+   "screws": 4,
+   "why": "Before the gate: the plug of the button goes to the upper edge of the board, which no hand reaches once the gate is in its place."
+  },
+  {
+   "step": 19,
+   "title": "Gate, Cables",
+   "what": "Hold the gate about 50 mm below its place, between the two feet of the keel, and plug in what goes to its upper edge: right leg twice, the button of the back. Push it straight up until its shoes touch the feet, 2 M3 x 12 from below. It comes out the same way: battery first, then the other plugs of the lower, left and right edge, the two screws, 50 mm down, the plugs of the upper edge. Then: From below, belly open: left leg twice at the lower edge of the board, neck at the right, charger and last the battery at the left, with the lengths and loops that `cables` gives.",
+   "screws": 2,
+   "why": "After the legs, the neck and the head: it stands in front of the screws of the hip yaw servos, and nothing of the brackets has to go for the board to come out."
+  },
+  {
+   "step": 20,
+   "title": "Skins, Pack",
+   "what": "The belly, with its two screws from below, and the skins of neck, head, thighs and shanks; the inner thigh shells went on before the legs (step 12). Then: Through the hatch under the tail: slide the pack up along the tray until it stands on the ledge, lay the strap of 20 mm round wall and pack into the two notches, join its XT30 to the leads that come from the board and push both behind the hatch.",
+   "screws": 0
+  }
+ ]
+}

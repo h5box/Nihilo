@@ -216,9 +216,10 @@ fn part(s: &mut String, p: &PartInfo) {
         let prices = sold.iter().filter_map(|x| x.unit_price(100));
         let (low, high) = prices.fold((f64::INFINITY, 0.0f64), |(a, b), v| (a.min(v), b.max(v)));
         let _ = writeln!(s, "  to buy: {} products, {low:.4} to {high:.4} USD each from 100", sold.len());
-        let dear = sold.iter().filter(|x| d.footprints.first().is_some_and(|f| needs_feeder(x, f))).count();
+        let dear = sold.iter().filter(|x| needs_feeder(d, x)).count();
         if dear > 0 {
-            let _ = writeln!(s, "  {dear} of them: {}; `nihilo parts` shows which", feeder());
+            let all = sold.len();
+            let _ = writeln!(s, "  {dear} of the {all} need a feeder, {FEEDER_USD} USD an order: `nihilo parts` tells which");
         }
     }
     for a in &d.accessories {
@@ -227,13 +228,8 @@ fn part(s: &mut String, p: &PartInfo) {
 }
 
 /// What a part number costs beside its pieces, with a small device more than those.
-pub fn feeder() -> String {
-    format!("needs a feeder, {} USD an order", FEEDER_USD)
-}
-
 fn on_the_line(d: &PartDef, s: &Sourcing) -> String {
-    let dear = d.footprints.first().is_some_and(|f| needs_feeder(s, f));
-    if dear { format!(", {}", feeder()) } else { String::new() }
+    if needs_feeder(d, s) { format!("; a feeder, {FEEDER_USD} USD an order") } else { String::new() }
 }
 
 /// A capacitor of the model at a pin of the supply: the pin, how much, and the resistance before it. A smaller one than 100 nF
@@ -433,10 +429,10 @@ mod tests {
         assert!(!card("power/ap63205").contains(" inside, with "));
         let fuse = card("power/tps259474");
         assert!(fuse.contains("from IN to OUT: 2967 to 3634 V divided by its ohms are the amperes\n"), "{fuse}");
-        assert!(fuse.contains("), needs a feeder, 3.07 USD an order\n"), "{fuse}");
+        assert!(fuse.contains("); a feeder, 3.07 USD an order\n"), "{fuse}");
         // One that stands on the line, one with leads only.
         for path in ["diode/1n4148w", "relay/grk"] {
-            assert!(!card(path).contains("needs a feeder"), "{path}");
+            assert!(!card(path).contains("a feeder"), "{path}");
         }
     }
 

@@ -4,7 +4,7 @@ use crate::check::checked_machine;
 use crate::dressed::Wardrobe;
 use crate::hits::Hits;
 use crate::live::{self, Lived, live};
-use crate::stages::{Played, Sound, building, built, by_name, keep_currents, played, running, write_all};
+use crate::stages::{Played, Sound, building, built, by_name, keep_currents, left_behind, played, running, write_all};
 use crate::warmth::Boards;
 use crate::{Context, Done, picture};
 use nihilo_ir::machine::{JointKind, Machine, MachineAction, MachineExpectation, MachineScenario, MachineStep, REST_SPEED};
@@ -201,6 +201,7 @@ impl Sim {
         found.extend(nihilo_physics::overloaded_contacts(d, &runs));
         write_runs(&s.project.build_dir(), &runs, &files)?;
         s.answered(&runs, false);
+        text += &left_behind(&s.project);
         Ok(crate::Outcome { text, result, images, ..s.outcome(found) })
     }
 

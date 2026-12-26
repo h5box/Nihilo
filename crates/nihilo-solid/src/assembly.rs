@@ -233,6 +233,16 @@ impl Assembled {
         self.covers.as_ref()?.1.out(mesh)
     }
 
+    /// The hollow of the skin into which an opening leads that is too wide, if that is why this sticks out.
+    pub fn hollow(&self, mesh: &Mesh) -> Option<usize> {
+        self.covers.as_ref()?.1.hollow(mesh)
+    }
+
+    /// Where that opening is and what lies behind it, and what helps.
+    pub fn open(&self, hollow: usize, names: &[&str]) -> Option<(String, String)> {
+        Some(self.covers.as_ref()?.1.told(hollow, names))
+    }
+
     /// Each place at which the device stands with its board, as the way from the axes of the board to those here.
     pub fn boards(&self) -> Vec<Pose> {
         self.bodies.iter().filter(|b| b.plate).map(|b| b.pose).collect()
@@ -779,13 +789,31 @@ impl Site<'_> {
         let cover = Cover::new(&skins, skin.openings_mm)?;
         // Of the places of one part the worst; a screw is meant to be seen from where its key comes.
         let mut worst: Vec<(&str, Out)> = Vec::new();
+        // What lies behind an opening that is too wide is told once, with the opening.
+        let mut open: BTreeMap<usize, Vec<&str>> = BTreeMap::new();
         for b in self.bodies.iter().filter(|b| (b.solid.is_some() || b.own) && !b.is(&skin.of) && !b.is(&skin.shows)) {
-            let Some(out) = cover.out(&mesh(b)) else { continue };
+            let mesh = mesh(b);
+            let Some(out) = cover.out(&mesh) else { continue };
+            if let Some(hollow) = cover.hollow(&mesh) {
+                let names = open.entry(hollow).or_default();
+                if !names.contains(&&*b.path) {
+                    names.push(&b.path);
+                }
+                continue;
+            }
             match worst.iter_mut().find(|w| w.0 == b.path) {
                 Some(w) if w.1.mm < out.mm => w.1 = out,
                 Some(_) => {}
                 None => worst.push((&b.path, out)),
             }
+        }
+        for (hollow, names) in open {
+            let (what, help) = cover.told(hollow, &names);
+            let text = format!("{}: the skin {what}", self.spec.name);
+            let subjects = names.iter().map(|n| n.split('.').next().unwrap_or(n).to_string());
+            let mut said = Diag::error("M017", text).about(&self.spec.name).at_opt(skin.span.as_ref()).help(help);
+            said.subject = subjects.collect();
+            self.diags.push(said);
         }
         for (path, out) in worst {
             let text = format!("{}: {path} sticks out of the skin {}", self.spec.name, out.told());
@@ -952,6 +980,17 @@ impl Site<'_> {
                 let what = format!("{name} sit only {:.1} mm deep in their thread, {least:.1} mm are the least", worst.deep_mm);
                 self.diags.push(about(
                     Diag::warning("M010", what).help("take longer ones; in aluminium or plastic one to two diameters are usual"),
+                ));
+            }
+            let soft = |i: &usize| {
+                let (spec, _) = self.solids[self.bodies[*i].solid?];
+                Material::named(&spec.material).filter(Material::is_soft).map(|m| (&self.bodies[*i].path, m.name))
+            };
+            if let Some((path, of)) = worst.threads.iter().find_map(soft) {
+                let what = format!("{name} have their thread in {path}, and {of} gives way like rubber: they pull out");
+                self.diags.push(about(
+                    Diag::warning("M010", what)
+                        .help("turn them into a nut or something stiff behind it, or say that the soft part is `glued` or `pressed`"),
                 ));
             }
             if worst.gap_mm > 0.1 + 1e-6 && !rests {

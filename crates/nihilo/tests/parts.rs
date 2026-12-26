@@ -16,6 +16,26 @@ fn numbers(v: &Value) -> Vec<String> {
     all
 }
 
+/// What the assembler does not keep on its line costs hundreds of times its price, and whoever chooses it reads that.
+#[test]
+fn a_feeder_is_told() {
+    let dir = Dir::new("parts-feeder");
+    let of = |what: &str| ask(&dir, what)["result"]["parts"][0]["feeder_usd"].as_f64().unwrap();
+    assert_eq!((of("CL10B103KB8NNNC"), of("CC0603KRX7R9BB104")), (3.07, 0.0));
+    let text = |args: &[&str]| {
+        let out = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(&dir.0).args(args).output().unwrap();
+        String::from_utf8(out.stdout).unwrap()
+    };
+    let (dear, usual) = (text(&["parts", "CL10B103KB8NNNC"]), text(&["parts", "CC0603KRX7R9BB104"]));
+    assert!(
+        dear.contains(", a feeder") && dear.contains("a feeder is 3.07 USD on every order") && !usual.contains("feeder"),
+        "{dear}{usual}"
+    );
+    assert!(text(&["explain", "passive"]).contains(" need a feeder, 3.07 USD an order"));
+    // Leads only: put in by hand.
+    assert_eq!(of("grk"), 0.0);
+}
+
 /// The table read by nothing but a comma.
 #[test]
 fn conditions_choose_the_rows_of_a_catalog() {
@@ -216,17 +236,4 @@ fn a_line_says_the_higher_supply_and_the_end_of_a_part() {
     let told = String::from_utf8(run.stdout).unwrap();
     let line = told.lines().find(|l| l.contains("Tja1050")).unwrap();
     assert!(line.ends_with("no longer made"), "{line}");
-}
-
-/// Three dollars for the reel of a part that is not on the line are more than all its pieces on a few boards.
-#[test]
-fn a_line_says_what_needs_a_feeder() {
-    let dir = Dir::new("parts-feeder");
-    let of = |what: &str| ask(&dir, what)["result"]["parts"].as_array().unwrap().clone();
-    // docs/FAB.md, "Cost"; the catalog has 0 in the column `basic` for this one and 1 for 100 nF.
-    let (dear, stands) = (of("CL10B103KB8NNNC"), of("CC0603KRX7R9BB104"));
-    assert_eq!((dear[0]["basic"].clone(), dear[0]["feeder_usd"].clone()), (false.into(), 3.07.into()), "{dear:?}");
-    assert_eq!((stands[0]["basic"].clone(), stands[0]["feeder_usd"].clone()), (true.into(), serde_json::Value::Null), "{stands:?}");
-    // Put in by hand.
-    assert!(of("grk")[0]["feeder_usd"].is_null());
 }

@@ -18,7 +18,7 @@ mod sheet;
 mod zip;
 
 pub use bodies::{Bodies, OwnSolid};
-pub use cost::{FEEDER_USD, OWNED, cost, needs_feeder};
+pub use cost::{FEEDER_USD, OWNED, cost, feeders, needs_feeder};
 pub use drc::drc;
 pub use kicad::kicad_project;
 pub use layout::{LayoutOptions, Shown, add_spots, layout, layout_for, lettered, remarks, route, route_cool, unlettered};

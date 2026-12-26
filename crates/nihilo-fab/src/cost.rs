@@ -14,18 +14,6 @@ pub const OWNED: &str = "parts that are there already";
 /// The day of every price in this file.
 pub const AS_OF: &str = "2026-12-23";
 
-/// What the economic service asks for each part number that does not stand on its line already, once an order.
-pub const FEEDER_USD: f64 = 3.07;
-
-/// Whether the factory puts such a part on its line for [`FEEDER_USD`]. One with leads only is put in by hand.
-pub fn needs_feeder(source: &Sourcing, footprint: &Footprint) -> bool {
-    source.lcsc.is_some() && !source.basic && !source.by_hand && !source.owned && surface(footprint) > 0
-}
-
-fn surface(f: &Footprint) -> usize {
-    f.pads.iter().filter(|p| p.kind == PadKind::Smd).count()
-}
-
 /// One position of the factory's bill.
 pub struct Charge {
     pub what: &'static str,
@@ -82,6 +70,22 @@ pub fn cost(d: &Design, l: &Layout, bodies: &Bodies, devices: u32) -> CostReport
     CostReport { quantity: order.devices, lines, parts_usd, extras, total_usd, judged: None, as_of }
 }
 
+/// What an order pays in the Economic service for each product that is not on the assembly line. The Standard one takes half of that for every product.
+pub const FEEDER_USD: f64 = 3.07;
+
+/// Whether an order with this part pays for a feeder, on any board that does not need the Standard service.
+pub fn needs_feeder(def: &PartDef, source: &Sourcing) -> bool {
+    let fitted = !source.by_hand && source.lcsc.is_some() && source.cpl.is_some() && def.on_board();
+    fitted && !source.basic && def.footprints.iter().any(|f| f.pads.iter().any(|p| p.kind == PadKind::Smd))
+}
+
+/// The feeders of an order as far as they can be known before a board is laid out: every part on one side.
+pub fn feeders(d: &Design) -> Option<Charge> {
+    let at = |(part, _)| Placement { part, x_mm: 0.0, y_mm: 0.0, rot_deg: 0.0, face: Face::Top };
+    let l = Layout { placements: d.real_parts().map(at).collect(), ..Layout::default() };
+    charges(&Order::new(d, &l, d.limits.quantity)).into_iter().find(|c| c.what == "feeders")
+}
+
 /// Everything but parts and screws: what the factory asks, and the printed plastic.
 pub fn work(o: &Order, bodies: &Bodies) -> Vec<Charge> {
     let mut out = charges(o);
@@ -105,7 +109,7 @@ pub fn charges(o: &Order) -> Vec<Charge> {
     let zh = format!("{}服务（{}），{}{setup} + {stencil}", if standard { "标准型" } else { "经济型" }, a.why.zh, each.zh);
     add("set-up and stencil", sides * (setup + stencil), both(en, zh));
 
-    // Parts with leads only are put in by hand and need no feeder.
+    // Parts with leads only are put in by hand.
     let on_reels: Vec<_> = kinds(o.d, &a.placed).into_iter().filter(|k| surface_pads(o.d, k.parts[0].id) > 0).collect();
     let count = on_reels.len();
     let dear: Vec<&str> = on_reels.iter().filter(|k| !k.parts[0].part.source.basic).map(|k| k.number).collect();
@@ -190,7 +194,7 @@ pub fn x_ray_usd(pictures: u32) -> f64 {
 
 /// Pads soldered with paste, on a part that a machine puts down.
 fn surface_pads(d: &Design, part: PartId) -> usize {
-    surface(d.footprint(part))
+    d.footprint(part).pads.iter().filter(|p| p.kind == PadKind::Smd).count()
 }
 
 /// Leads in plated holes. The tabs of a socket count, even if its contacts lie on
