@@ -202,7 +202,7 @@ pub struct MachineSection {
     pub version: String,
     #[serde(default = "default_hardware")]
     pub hardware: String,
-    /// Where devices are that do not lie below the machine: a name for `use`, and the directory seen from here.
+    /// Where devices, and machines that are a part of this one, are that do not lie below it: a name for `use`, and the directory seen from here.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub devices: BTreeMap<String, String>,
 }
@@ -276,7 +276,13 @@ impl Found {
             StmtKind::Node(n) if n.head.text == "use" => Some(n),
             _ => None,
         });
-        nodes.flat_map(|n| n.package_paths(|_| {})).map(|(place, _)| place).filter(|place| m.has_device(place)).collect()
+        let places = nodes.flat_map(|n| n.package_paths(|_| {})).map(|(place, _)| place).filter(|place| m.has_device(place));
+        // A machine that stands in this one has devices of its own. It lies deeper, so this ends.
+        let within = |place: String| match Found::load(&m.root.join(&place)) {
+            Ok(inner @ Found::Machine(_)) => inner.devices().into_iter().map(|d| format!("{place}/{d}")).collect(),
+            _ => vec![place],
+        };
+        places.flat_map(within).collect()
     }
 
     /// Loads what contains `dir`, looking upwards.

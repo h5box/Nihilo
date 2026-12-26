@@ -1,0 +1,58 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."block/rs485"]
+version = "2.0.0"
+sha256 = "7eb176ea3c5680a1cb9268bfc260f3c3abbde531b4a2a45b67d4d08b78c14874"
+
+[packages."comms/rs485"]
+version = "1.0.0"
+sha256 = "fbddba1aec13d855ce3281d213ff90169e1ed0942027e7a6cf7a351104abcc2b"
+
+[packages."connector/plug-3mm81"]
+version = "1.0.0"
+sha256 = "37bd1c48753add1fdb6a7c8c32bddf58e2d604e9a886a742f372d3742f529e58"
+
+[packages."diode/m7"]
+version = "1.0.0"
+sha256 = "58d42d8ff52e6f3ddbe51791d6441c75adcb996e3da0a3fc3c86d7dfbe017802"
+
+[packages."diode/tvs"]
+version = "1.0.0"
+sha256 = "1d5984beb05072caa7144903d27e1630c8b8a89ea37419600af572ff608478fa"
+
+[packages."display/oled-096"]
+version = "1.0.0"
+sha256 = "718ebe968d30d0164f219d8701c1df6e2f31d9406fd2dd33aab4c1f8c7a4646e"
+
+[packages."fuse/0451"]
+version = "1.1.0"
+sha256 = "fa3ae2f1e5aa0e49f24958cc235ad13bca93babe328dc2df898825829136f538"
+
+[packages."mcu/ch32v003"]
+version = "1.0.0"
+sha256 = "06ecbba91b41de9c7ead0c8777ce3c2915bab5150c8fc7194ea76cd119477418"
+
+[packages."model/converter"]
+version = "1.0.0"
+sha256 = "edb3bedaeb361432686dda2559ad00a4bc898648f1deb0f5a6df0f192fd16823"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+
+[packages."power/ap2112k"]
+version = "1.0.0"
+sha256 = "db2a9a012b301e2b844f29c40cf30b62135cda76a95dd9f34e9afe4877802b8c"
+
+[packages."power/k7805"]
+version = "1.0.0"
+sha256 = "76121bcef8def9d003b7ca15ee2c8247e25d6e0e1b9953c6df48ea218eff2b2b"
+
+[packages."world/bench-touch"]
+version = "1.0.0"
+sha256 = "72dfbb8633c67d548e53a5d02a3e7c50734f6c8eb175be3c597f97edd339f3dc"
+
+[pins]
+"mcu.bus" = ["PC1", "PC2"]
+"mcu.modbus" = ["PD5", "PD6"]
+"mcu.talk" = ["PC0"]

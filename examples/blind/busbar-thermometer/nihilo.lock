@@ -54,7 +54,7 @@ sha256 = "08d1863ae31c97b7d580d7d6334377c3d5e1200bad8801176518c14255f15bb7"
 
 [packages."my/plug-3mm81"]
 version = "1.0.0"
-sha256 = "707d7b2b10d743a88c86844ef63fd463086d1fe0ba05097d8c18ce2c305adcee"
+sha256 = "03fc00b38f9c9961332b33d745214a9d1969ebf3c46a81aa4be6fba32bd2f7e3"
 
 [packages."my/ptc-60v"]
 version = "1.0.0"

@@ -314,12 +314,12 @@ fn lex(file: &str, text: &str, diags: &mut Diags) -> Vec<Lexed> {
         let counts = |k: usize| chars.get(k) == Some(&'$') && chars.get(k + 1).is_some_and(|c| c.is_alphabetic());
         if c.is_alphabetic() || c == '_' || (in_path && c.is_ascii_digit()) || counts(i) {
             let mut held = counts(i);
-            let mut j = if held { held_end(&chars, i) } else { i + 1 };
+            let mut j = if held { held_end(&chars, i, in_path) } else { i + 1 };
             while j < chars.len() {
                 let inner_dash = chars[j] == '-' && (chars.get(j + 1).copied().is_some_and(is_word) || counts(j + 1));
                 if counts(j) {
                     held = true;
-                    j = held_end(&chars, j);
+                    j = held_end(&chars, j, true);
                 } else if is_word(chars[j]) || inner_dash {
                     j += 1;
                 } else {
@@ -357,52 +357,68 @@ fn lex(file: &str, text: &str, diags: &mut Diags) -> Vec<Lexed> {
 /// So many times at the most, for one `repeat` and for those in each other: nobody means more, and a mistyped number must not fill the memory.
 const MOST_TIMES: i64 = 10_000;
 
-/// Where `$n+1` or `$n*400mm-10mm` ends that begins at `i` with a `$`.
-fn held_end(chars: &[char], i: usize) -> usize {
-    let word = |c: &char| c.is_alphanumeric() || *c == '_';
-    let run = |from: usize| chars[from..].iter().position(|c| !word(c)).map_or(chars.len(), |n| from + n);
-    let mut j = run(i + 1);
-    for signs in ["*", "+-"] {
-        if chars.get(j).is_some_and(|c| signs.contains(*c)) && chars.get(j + 1).is_some_and(char::is_ascii_digit) {
-            j = run(j + 1);
-            if chars.get(j) == Some(&'.') && chars.get(j + 1).is_some_and(char::is_ascii_digit) {
-                j = run(j + 1);
-            }
+/// Where `$n+1` or `$r*400mm+$n*20mm-10mm` ends that begins at `i` with a `$`. In a name `$r-$n` are two with a dash between them.
+fn held_end(chars: &[char], i: usize, a_name: bool) -> usize {
+    let run = |from: usize| chars[from..].iter().position(|c| !(c.is_alphanumeric() || *c == '_')).map_or(chars.len(), |n| from + n);
+    let digit = |k: usize| chars.get(k).is_some_and(char::is_ascii_digit);
+    let number = |from: usize| {
+        let end = run(from);
+        if chars.get(end) == Some(&'.') && digit(end + 1) { run(end + 1) } else { end }
+    };
+    let mut j = i;
+    loop {
+        // Here stands `$r` or a number.
+        j = if chars[j] == '$' { run(j + 1) } else { number(j) };
+        if chars.get(j) == Some(&'*') && digit(j + 1) {
+            j = number(j + 1);
         }
+        let more = matches!(chars.get(j), Some('+' | '-'));
+        let counts = !a_name && chars.get(j + 1) == Some(&'$') && chars.get(j + 2).is_some_and(|c| c.is_alphabetic());
+        if !(more && (digit(j + 1) || counts)) {
+            return j;
+        }
+        j += 1;
     }
-    j
 }
 
-/// The number that `$n*400mm-10mm` stands for.
+/// The number that `$r*400mm+$n*20mm-10mm` stands for.
 fn counted(text: &str, now: &[(String, i64)]) -> Result<Quantity, String> {
-    let rest = &text[1..];
-    let end = rest.find(['*', '+', '-']).unwrap_or(rest.len());
-    let (name, mut rest) = rest.split_at(end);
+    let mut out: Option<Quantity> = None;
+    let mut rest = text;
+    let mut sign = 1.0;
+    loop {
+        let end = rest.find(['+', '-']).unwrap_or(rest.len());
+        let q = term(&rest[..end], now)?;
+        out = Some(match out {
+            None => q,
+            Some(sum) if sum.unit == q.unit => Quantity::new(sum.value + sign * q.value, q.unit),
+            Some(_) => return Err(format!("`{text}` adds two things of different kinds")),
+        });
+        if end == rest.len() {
+            return Ok(out.unwrap_or(q));
+        }
+        sign = if rest[end..].starts_with('-') { -1.0 } else { 1.0 };
+        rest = &rest[end + 1..];
+    }
+}
+
+/// `$n`, `$n*400mm` or `10mm`
+fn term(text: &str, now: &[(String, i64)]) -> Result<Quantity, String> {
+    let Some(held) = text.strip_prefix('$') else { return Quantity::parse(text) };
+    let (name, by) = held.split_once('*').map_or((held, None), |(name, by)| (name, Some(by)));
     let Some((_, n)) = now.iter().rev().find(|(known, _)| known == name) else {
         return Err(match now.is_empty() {
             true => format!("`${name}` stands in no `repeat`"),
             false => format!("no `repeat` around `${name}` counts with it"),
         });
     };
-    let mut out = Quantity::new(*n as f64, Unit::One);
-    if let Some(by) = rest.strip_prefix('*') {
-        let end = by.find(['+', '-']).unwrap_or(by.len());
-        let step = Quantity::parse(&by[..end])?;
-        // What has a zero of its own, as degrees Celsius have, is no multiple of anything.
-        if step.unit == Unit::Celsius {
-            return Err(format!("`{}` is no step", &by[..end]));
-        }
-        out = Quantity::new(out.value * step.value, step.unit);
-        rest = &by[end..];
+    let Some(by) = by else { return Ok(Quantity::new(*n as f64, Unit::One)) };
+    let step = Quantity::parse(by)?;
+    // What has a zero of its own, as degrees Celsius have, is no multiple of anything.
+    if step.unit == Unit::Celsius {
+        return Err(format!("`{by}` is no step"));
     }
-    if !rest.is_empty() {
-        let more = Quantity::parse(&rest[1..])?;
-        if more.unit != out.unit {
-            return Err(format!("`{text}` adds two things of different kinds"));
-        }
-        out.value += if rest.starts_with('-') { -more.value } else { more.value };
-    }
-    Ok(out)
+    Ok(Quantity::new(*n as f64 * step.value, step.unit))
 }
 
 /// `lamp$n+1` is a name, `$n*400mm` alone a number.
@@ -420,7 +436,7 @@ fn told(text: &str, a_name: bool, now: &[(String, i64)]) -> Result<Tok, String> 
             i += 1;
             continue;
         }
-        let end = held_end(&chars, i);
+        let end = held_end(&chars, i, true);
         let one: String = chars[i..end].iter().collect();
         let q = counted(&one, now)?;
         if q.unit != Unit::One || q.value < 0.0 || q.value.fract() != 0.0 {
@@ -1106,6 +1122,10 @@ mod tests {
         same(
             "a {\nrepeat n 1..2 {\n put bar$n at $n*400mm-10mm 0mm\n wire c$n from bar$n/j.$n to bar$n+1/j\n}\n}",
             "a {\nput bar1 at 390mm 0mm\nwire c1 from bar1/j.1 to bar2/j\nput bar2 at 790mm 0mm\nwire c2 from bar2/j.2 to bar3/j\n}",
+        );
+        same(
+            "repeat r 1..2 { repeat n 1..2 { set x$r-$n/a.b $r*20+$n-20 $r*1m-$n*1mm+0.5mm } }",
+            "set x1-1/a.b 1 0.9995m; set x1-2/a.b 2 0.9985m; set x2-1/a.b 21 1.9995m; set x2-2/a.b 22 1.9985m",
         );
         same("repeat i 0..1 { repeat k 1..$i+1 { x$i_$k: R } }".replace("$i_", "$i-").as_str(), "x0-1: R; x1-1: R; x1-2: R");
         same(

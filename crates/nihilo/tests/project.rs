@@ -2484,3 +2484,44 @@ fn a_clock_begins_anew() {
     let v = nihilo(&dir.0, &["sim", "--wrap", "0.5"]);
     assert_eq!(codes(&v).last(), Some(&"T002"), "{v:#}");
 }
+
+/// Sixty boards in three machines of one kind in a fourth: `examples/busbars`. What adds up adds up over the levels, and one mistake deep inside is
+/// told once, however many boards have it.
+#[test]
+fn a_machine_of_machines_is_checked_as_one() {
+    let dir = Dir::new("busbars");
+    for of in ["busbars", "blind/busbar-thermometer"] {
+        copy(&Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples")).join(of), &dir.0.join(of));
+    }
+    let of = |place: &str| nihilo(&dir.0.join("busbars").join(place), &["check"]);
+    let near = |v: &serde_json::Value, want: f64| assert!((v.as_f64().unwrap() - want).abs() < 1e-6 * want, "{v}, not {want}");
+    let (all, row) = (of(""), of("row"));
+    assert_eq!((&all["ok"], &all["diagnostics"], &row["diagnostics"]), (&true.into(), &serde_json::json!([]), &serde_json::json!([])));
+    let (all, row) = (&all["result"], &row["result"]);
+    // Each module says 15 mA.
+    near(&row["feeds"][0]["amps"], 0.3);
+    near(&all["feeds"][0]["amps"], 0.9);
+    assert_eq!((&all["feeds"][0]["from"], all["feeds"][0]["units"].as_array().unwrap().len()), (&"reader/VLINE".into(), 60));
+    assert_eq!((all["units"].as_array().unwrap().len(), all["cables"].as_array().unwrap().len()), (62, 61));
+    // 57 inside of the rows, two between them, one at each end, a metre each.
+    near(&all["cable_mm"], 61_000.0);
+    // The hall with 60 kg, three rows, the display and the end.
+    near(&all["mass_kg"], 60.0 + 3.0 * row["mass_kg"].as_f64().unwrap() + 0.150 + 0.015);
+    // A row is bought for three machines, so both buy sixty modules.
+    let one = |place: &str| of(place)["result"]["parts_usd"].as_f64().unwrap();
+    near(&all["parts_usd"], 3.0 * row["parts_usd"].as_f64().unwrap() + one("reader") + one("end"));
+
+    let main = dir.0.join("busbars/row/hw/main.nhl");
+    let good = std::fs::read_to_string(&main).unwrap();
+    std::fs::write(&main, good.replace("section 0.5mm2", "section 0.75mm2")).unwrap();
+    let bad = of("");
+    let found = bad["diagnostics"].as_array().unwrap();
+    assert!(bad["ok"] == false && !found.is_empty() && found.len() < 6, "{found:#?}");
+    let first = &found[0];
+    assert!(first["code"] == "J001" && first["span"]["file"] == "row/hw/main.nhl", "{first:#}");
+    let text = first["message"].as_str().unwrap();
+    assert!(
+        text.contains("row1/bar") && text.contains("P24 holds 0.5 mm2 each, not 0.75; the same of ") && text.ends_with(" more"),
+        "{text}"
+    );
+}

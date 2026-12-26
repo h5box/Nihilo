@@ -10,7 +10,9 @@ part Plug4 {
     pin 2 GND passive max 7A
     pin 3 A passive max 7A
     pin 4 B passive max 7A
-    rating { volts 250V; amps 7A; ambient -40C..105C }
+    // Two cables in one contact, in a ferrule for two wires: no document of this maker speaks of it. 0.5 mm2 each is an estimate from the 1.5 mm2
+    // that go in alone.
+    rating { volts 250V; amps 7A; ambient -40C..105C; wires 0.5mm2..1.5mm2; twin 0.5mm2 }
     source {
         maker "Kangnex"; mpn "WJ15EDGRC-3.81-04P-14-00A"; lcsc "C7245"; by-hand
         price 0.0751USD; price 0.0517USD from 300; as-of "2026-12-24"

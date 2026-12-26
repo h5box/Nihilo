@@ -5,6 +5,7 @@ use nihilo_ir::*;
 use nihilo_lab::kept::{self, Kept};
 use nihilo_lang::{Compiled, CompiledMachine, Found, MachineProject, Project, compile, compile_machine};
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
@@ -120,6 +121,8 @@ impl Check {
             "links": m.links.len(),
             "joints": m.joints.iter().map(|j| &j.name).collect::<Vec<_>>(),
             "cables": m.cables.iter().map(|c| &c.name).collect::<Vec<_>>(),
+            "cable_mm": m.cables.iter().map(|c| c.length_mm).fold(0.0, |a, b| a + b),
+            "parts_usd": parts_usd(m),
             "mass_kg": (0..m.links.len()).map(|l| m.mass(l).kg).fold(0.0, |a, b| a + b),
         });
         let numbers = nihilo_check::numbers(m);
@@ -196,9 +199,61 @@ pub fn checked_machine(project: &MachineProject, locked: bool, progress: &mut dy
     }
     diags.extend(std::mem::take(&mut c.diags));
     if let Some(m) = &c.machine {
-        diags.extend(nihilo_check::check_machine_with(m, &mut |m| proved(project, m, progress)));
+        // All levels are in `m`, so every law holds on each of them. What an inner machine says of itself alone is how heavy it may be.
+        for i in &c.inner {
+            for mut d in nihilo_check::weight(&i.machine).0 {
+                d.message = format!("{}: {}", i.place, d.message);
+                diags.push(d);
+            }
+        }
+        diags.extend(gathered(nihilo_check::check_machine_with(m, &mut |m| proved(project, m, progress))));
     }
     Ok((c, diags))
+}
+
+/// One line of a source may stand for many things, by `repeat` or because its machine stands somewhere several times. What is said of all
+/// of them in the same words is said once, with the names of the others.
+fn gathered(found: Diags) -> Diags {
+    const NAMED: usize = 6;
+    // Without numbers, and without the levels in front of a name.
+    let shape = |text: &str| -> String {
+        let words = text.split(' ').map(|w| if w.contains('/') { w.rsplit('/').next().unwrap_or(w) } else { w });
+        words.collect::<Vec<_>>().join(" ").chars().filter(|c| !c.is_ascii_digit()).collect()
+    };
+    let mut alike: BTreeMap<(String, String, String), Vec<Diag>> = BTreeMap::new();
+    let mut order = Vec::new();
+    for d in found.0 {
+        let key = (d.code.clone(), format!("{:?}", d.span), shape(&d.message));
+        if !alike.contains_key(&key) {
+            order.push(key.clone());
+        }
+        alike.entry(key).or_default().push(d);
+    }
+    let mut out = Diags::default();
+    for key in order {
+        let mut all = alike.remove(&key).unwrap_or_default();
+        // Two may be the two ends of one cable.
+        if all.len() < 3 || all[0].span.is_none() {
+            out.0.extend(all);
+            continue;
+        }
+        let rest = all.split_off(1);
+        let Some(mut first) = all.pop() else { continue };
+        let words: Vec<&str> = first.message.split(' ').collect();
+        let differs = |d: &Diag| {
+            let other = d.message.split(' ').zip(&words).filter(|(a, b)| a != *b);
+            other.map(|(a, _)| a.trim_matches([',', ':', '`'])).collect::<Vec<_>>().join(" ")
+        };
+        let mut others: Vec<String> = rest.iter().take(NAMED).map(differs).collect();
+        if rest.len() > NAMED {
+            others.push(format!("{} more", rest.len() - NAMED));
+        }
+        let text = format!("{}; the same of {}", first.message, others.join(", "));
+        first.message = text;
+        rest.into_iter().for_each(|d| first.subject.extend(d.subject));
+        out.push(first);
+    }
+    out
 }
 
 /// What the search says of a stop, from an earlier run if nothing has changed that it reads.
@@ -213,6 +268,15 @@ fn proved(project: &MachineProject, m: &nihilo_ir::machine::Machine, progress: &
     })
 }
 
+/// What the parts of all units cost for one machine, each bought for as many as `limits { quantity }` needs.
+fn parts_usd(m: &nihilo_ir::machine::Machine) -> Option<f64> {
+    let usd = m.designs.iter().enumerate().map(|(i, d)| {
+        let units = m.units.iter().filter(|u| u.design == i).count() as u32;
+        Some(d.parts_usd(units.saturating_mul(m.limits.quantity).max(1))? * f64::from(units))
+    });
+    usd.sum()
+}
+
 /// `arm6 0.1.0: 8 units of 3 devices, 7 links, 6 joints, 7 cables, 4.2 kg`
 fn machine_summary(m: &nihilo_ir::machine::Machine) -> String {
     let count = |n: usize, what: &str| format!("{n} {what}{}", if n == 1 { "" } else { "s" });
@@ -221,10 +285,29 @@ fn machine_summary(m: &nihilo_ir::machine::Machine) -> String {
         [(m.links.len(), "link"), (m.joints.len(), "joint"), (m.cables.len(), "cable"), (m.stops.len(), "stop")].map(|(n, w)| count(n, w)),
     );
     let kg = (0..m.links.len()).map(|l| m.mass(l).kg).fold(0.0, |a, b| a + b);
+    let metres = m.cables.iter().map(|c| c.length_mm).fold(0.0, |a, b| a + b) * 1e-3;
     let mut s = format!("{} {}: {}, {kg:.3} kg\n", m.name, m.version, all.join(", "));
-    for u in m.units.iter() {
-        let on = u.mount.as_ref().map(|(l, _)| format!(" on {}", m.links[*l].name)).unwrap_or_default();
-        let _ = writeln!(s, "  {}: {}{on}", u.name, m.places[u.design]);
+    if metres > 0.0 {
+        let _ = write!(s, "  cables of {metres:.1} m in all; ");
+    } else {
+        s += "  ";
+    }
+    let _ = match parts_usd(m) {
+        Some(usd) => writeln!(s, "parts of all boards cost {usd:.2} USD at {} of the machine", m.limits.quantity),
+        None => writeln!(s, "not every part has a price"),
+    };
+    let same = |a: &nihilo_ir::machine::Unit, b: &nihilo_ir::machine::Unit| {
+        a.design == b.design && a.mount.as_ref().map(|x| x.0) == b.mount.as_ref().map(|x| x.0)
+    };
+    for run in m.units.chunk_by(same) {
+        // A row of many, as `repeat` makes it, needs no line for each.
+        let lines = if run.len() > 4 { vec![run] } else { run.chunks(1).collect() };
+        for of in lines {
+            let u = &of[0];
+            let on = u.mount.as_ref().map(|(l, _)| format!(" on {}", m.links[*l].name)).unwrap_or_default();
+            let to = if of.len() > 1 { format!(" to {}, {} units", of[of.len() - 1].name, of.len()) } else { String::new() };
+            let _ = writeln!(s, "  {}{to}: {}{on}", u.name, m.places[u.design]);
+        }
     }
     s
 }

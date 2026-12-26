@@ -30,7 +30,7 @@ mod sparks;
 mod stop;
 mod traffic;
 
-pub use machine::{Feed, Hold, Numbers, check_machine, check_machine_with, numbers};
+pub use machine::{Feed, Hold, Numbers, check_machine, check_machine_with, numbers, weight};
 use nihilo_ir::{Design, Diag, Diags, NetId, PartClass, Range};
 pub use stop::proof;
 pub use traffic::Busy;

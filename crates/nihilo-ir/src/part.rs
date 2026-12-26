@@ -620,6 +620,9 @@ pub struct Ratings {
     /// Of a connector: the wires that its contacts hold, or those of the plug that belongs to it, m2 of copper.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wires_m2: Option<Range>,
+    /// The thickest of two equal wires that one of its contacts holds together, m2 of copper.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub twin_m2: Option<f64>,
     /// The highest voltage at which a surge clamp does nothing. What it clamps goes far above.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub standoff_volts: Option<f64>,
