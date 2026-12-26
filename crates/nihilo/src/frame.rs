@@ -51,6 +51,14 @@ pub fn made(b: &Bodies, m: Option<&Machine>) -> (Frame, Diags) {
 /// What there is of what: first the made, then the bought.
 type Lists = [BTreeMap<String, usize>; 2];
 
+/// What somebody puts together in the end: the machine, or each of its links.
+fn whole_of(m: &Machine) -> Vec<&str> {
+    match &m.body {
+        Some(b) => vec![b],
+        None => m.links.iter().filter_map(|l| l.body.as_deref()).collect(),
+    }
+}
+
 impl Frame {
     fn assembled(&self, name: &str) -> Option<&Assembled> {
         self.together.iter().find(|a| a.name == name)
@@ -405,18 +413,26 @@ impl Frame {
         out
     }
 
-    /// For whoever builds one machine: what to have at hand, and in which order it goes together.
-    pub fn sheet(&self, m: &Machine) -> String {
-        let whole: Vec<&str> = match &m.body {
-            Some(b) => vec![b],
-            None => m.links.iter().filter_map(|l| l.body.as_deref()).collect(),
-        };
+    fn lists_of(&self, whole: &[&str]) -> Lists {
         let mut lists = Lists::default();
-        for name in &whole {
+        for name in whole {
             for (sum, own) in lists.iter_mut().zip(self.lists(name)) {
                 own.into_iter().for_each(|(what, n)| *sum.entry(what).or_default() += n);
             }
         }
+        lists
+    }
+
+    /// How many of each solid that is made go into one machine.
+    pub fn counts(&self, m: &Machine) -> BTreeMap<String, usize> {
+        let [made, _] = self.lists_of(&whole_of(m));
+        made
+    }
+
+    /// For whoever builds one machine: what to have at hand, and in which order it goes together.
+    pub fn sheet(&self, m: &Machine) -> String {
+        let whole = whole_of(m);
+        let lists = self.lists_of(&whole);
         let mut s = format!("# Putting {} together\n\nFor one machine.\n", m.name);
         let [made, bought] = &lists;
         if !made.is_empty() {
