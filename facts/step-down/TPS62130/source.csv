@@ -1,0 +1,19 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS6213x 3-V to 17-V, 3-A Step-Down Converter In 3-mm × 3-mm QFN Package",,,,,1
+document,SLVSAG7F,,,,,1
+revision,F,,,,,1
+date,NOVEMBER 2021,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps62130.pdf,,,,,-
+sha256,f9b1af285622c0cf1a5991f9641a6e64c5e6d899e52cc0b1632808742019579f,,,,,-
+pages,43,,,,,-
+number,TPS62130RGTR,VQFN-16,-40C..125C,reel 3000,-,32
+number,TPS62130ARGTR,VQFN-16,-40C..125C,reel 3000,-,32
+number,TPS62130ARGTT,VQFN-16,-40C..125C,reel 250,-,32
+number,TPS62130RGTT,VQFN-16,-40C..125C,reel 250,-,32
+number,TPS62131RGTR,VQFN-16,-40C..125C,reel 3000,output_voltage=1.8V,32
+number,TPS62131RGTT,VQFN-16,-40C..125C,reel 250,output_voltage=1.8V,32
+number,TPS62132RGTR,VQFN-16,-40C..125C,reel 3000,output_voltage=3.3V,32
+number,TPS62132RGTT,VQFN-16,-40C..125C,reel 250,output_voltage=3.3V,32
+number,TPS62133RGTR,VQFN-16,-40C..125C,reel 3000,output_voltage=5.0V,33
+number,TPS62133RGTT,VQFN-16,-40C..125C,reel 250,output_voltage=5.0V,33

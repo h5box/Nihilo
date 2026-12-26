@@ -1,0 +1,8 @@
+- .A, .B, and G4 plating variants on p32-33 are omitted. TPS62130A differs only in PG pulling low when EN=low (high-Z on TPS62130).
+- SW, SS/TR, and EN abs max high are printed as VIN+0.3V; AVIN and PVIN are connected to the same supply (counts_from uses AVIN).
+- PG max sink current is 2mA (test current for VOL_PG on p5); abs max is 10mA (p4).
+- Control is DCS-Control (fixed on-time circuitry with seamless power-save transition, entered as on-time). FSW pin selects 2.5MHz (Low, default) or 1.25MHz (High).
+- Overload folds back current limit to 1.6A typ when VOUT < 0.5V (p12). Power Save Mode FB accuracy is 781.6..822.4mV (PWM mode full range 785.6..814.4mV entered).
+- Unusual EN table (p5): VH prints MIN 0.9V, TYP 0.65V; VL prints TYP 0.45V, MAX 0.3V (guaranteed input levels 0.9V/0.3V entered as enable_high/enable_low; typical thresholds 0.65V/0.45V omitted from enable_rise/enable_fall because forms.md asks for one pair and checker rejects least > typ). 400kohm internal pulldown disconnects when EN=High (p9).
+- Exposed thermal pad dimension on p40 is printed as square 1.68 ± 0.07 mm (1.68 entered as typical).
+- Page 32 lists Op temp -40 to 125C, matching TJ on p4 (no separate TA rating is given).

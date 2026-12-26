@@ -1,0 +1,8 @@
+- .A and G4 plating variants on p26 are omitted.
+- SW absolute max also lists transient (< 10 ns) rating -3.5V to 38V. CB is -0.3V to 5.5V relative to SW.
+- TPS560430XDBVR is adjustable 1.1MHz PFM; TPS560430X3FDBVR is fixed 3.3V 1.1MHz FPWM (no IQ line is printed for FPWM).
+- Output range max on p4 is "95% of VIN" (formula, left -); EN recommended max is VIN.
+- EN must not be left floating (on/off behavior not stated).
+- p4 prints RθJC_B (bottom) = 31C/W (entered as theta_jc_bottom) and ψJB = 30C/W (not RθJB, left -).
+- Section 9.2.2.6 (p19) states typical recommended input capacitor is 2.2uF or higher (entered as least 2.2uF; Fig 18 uses 2.2uF + 0.1uF).
+- Page 26 lists Op temp -40 to 125C, matching TJ on p4 (no separate TA rating is given).

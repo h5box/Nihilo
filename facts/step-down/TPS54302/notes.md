@@ -1,0 +1,8 @@
+- .A and .B plating variants on p25 are omitted.
+- SW absolute max also lists 20ns transient rating -5V to 30V. BOOT is specified relative to SW (-0.3V..7V abs max, -0.1V..5.5V recommended).
+- Hiccup wait is 512 switching cycles and restart time is 16384 cycles (not printed in seconds). Thermal shutdown hiccup time is 32768 cycles.
+- Frequency spread spectrum is ±6% of center frequency; Fig 6-3 (p13) mistakenly labels fc = 500kHz instead of 400kHz.
+- EN has internal pull-up current Ip = 0.7uA (at VEN=1V) plus hysteresis current Ih = 1.55uA (at VEN=1.5V) in parallel once enabled (Fig 6-1 p11); 1.55uA is entered separately without adding.
+- Input capacitor p15 recommends a ceramic capacitor over 10uF (Fig 7-1 uses 10uF + 0.1uF). Internal error amplifier gm is 240uA/V (p10), left - since compensation is internal.
+- RθJA (118.9C/W) is JEDEC standard; official EVM board RθJA is 57.2C/W. RθJC(top) is 58.3C/W (not bottom).
+- Page 25 lists Op temp -40 to 125C, matching TJ on p4 (no separate TA rating is given).

@@ -1,0 +1,8 @@
+- .A and .B plating variants on p26-27 are omitted. TPS62825DMQR is 2A and TPS62826DMQR is 3A (both adjustable, PSM/PWM).
+- Asymmetric VSON-HR-6 (DMQ) package: pins 1-3 are 0.3..0.5 x 0.2..0.3 mm, pins 4-6 are 0.7..0.9 x 0.15..0.25 mm (p32), so lead_length/lead_width are left - and exact land pads are given in lands.csv (p33, top view).
+- SW abs max also lists -1.0V..VIN+0.3V (in current limit), -2.5V..10V (AC < 10ns), and -1.0V..VIN+1.0V (PFM AC < 100ns).
+- Active output discharge is given as a current sink (75/400 mA at VSW=0.4V), not resistance, so discharge_ohms is left -.
+- Control is DCS-Control (adaptive constant on-time, entered as on-time). PG also has an upper window threshold (108/110/112% rising, 103/105/107% falling).
+- EN must not be left floating (on/off behavior not stated). Section 7.4.1 notes typical EN thresholds 0.9V rising / 0.7V falling, while p5 table specifies VIH 1.0V min and VIL 0.4V max.
+- Output/input capacitor minimums (10uF/3uF effective) are on p14; Table 8-2/8-3 give 4.7uF Cin and 2x10uF or 22uF Cout.
+- Page 26 lists Op temp -40 to 125C, matching TJ on p4. RθJA (129.5C/W) is JEDEC (EVM is 71.4C/W).

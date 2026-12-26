@@ -1,0 +1,8 @@
+- Only SOT-23-5 (DBV) package parts are included; TLV62568P (with PG pin) and DRL packages are excluded, and .A plating variants are omitted.
+- SW absolute max also lists AC (< 10 ns) rating -3.0V to 9V.
+- Output range max on p4 is "VIN" (formula, left -).
+- EN VIH has typ 0.95V and max 1.2V (not min-only) and VIL has min 0.4V and typ 0.85V, so entered as enable_rise/enable_fall per forms.md. EN must not be left floating (on/off behavior not stated).
+- UVLO rising threshold is not printed directly (only falling 2.3V/2.45V and 100mV hysteresis).
+- Control scheme is adaptive off-time with peak current control (p7). Soft start time is 700us for DBV (900us is for DRL/PDRL/PDDC).
+- Table 4 recommends 2.2uH and 10uF for 1.8V <= VOUT (no separate 3.3V row); Section 8.2.2.5 notes 10uF to 47uF output capacitance.
+- Page 18 lists Op temp -40 to 125C, matching TJ on p4 (no separate TA rating is given).

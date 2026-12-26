@@ -1,0 +1,8 @@
+- Genuine MPS Rev. 1.01 datasheet served by LCSC China (atta.szlcsc.com); international lcsc.com listed a JSMSEMI clone under the same part number. Watermarked NRND (refer to MP2393).
+- SW absolute max also lists transient ratings -5V < 10ns and +30V < 10ns. No lower limit printed for VBST (only VSW+6V).
+- EN/SYNC is internally clamped to ~6.5V by a zener; pulling up to VIN requires a series resistor (e.g., 100kohm) to keep current < 100uA. EN hysteresis is 80/150/220 mV (falling threshold not printed directly).
+- Feedback voltage table (p3) lists 779/791/803 mV at 25C, while text (p10, p12) calls it 0.8V.
+- Output range max on p2 is "VIN*DV" (formula, left -). Output capacitor in Table 1 is 44uF (2 x 22uF in Figs 9-14).
+- External 20ohm resistor R5 is required in series with BST (p8). VCC decouple cap must be 0.1-0.22uF, no more than 0.22uF.
+- Theta-JC (55C/W) on p2 is not entered as theta_jc_bottom because TSOT23-8 has no exposed pad. Tape & reel quantity is not printed.
+- Page 13 has a typo referring to "MP1495" instead of MP2315.

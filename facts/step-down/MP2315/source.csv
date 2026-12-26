@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Monolithic Power Systems,,,,,1
+title,"MP2315 High Efficiency 3A, 24V, 500kHz Synchronous Step Down Converter",,,,,1
+document,-,,,,,-
+revision,1.01,,,,,1
+date,1/8/2014,,,,,1
+address,https://atta.szlcsc.com/upload/public/pdf/source/20240315/E986BDF075E08D3649664A84BD5F173B.pdf,,,,,-
+sha256,d6b7273aa78f73d302202f0b44cc97fab17be177222ec00f0add0b8828ee6c30,,,,,-
+pages,18,,,,,-
+number,MP2315GJ-Z,TSOT23-8,-40C..125C,-,-,2

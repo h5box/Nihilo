@@ -1,0 +1,5 @@
+- For output Y, abs max VO is -0.5V to 6.5V in high-Z/power-off state and -0.5V to VCC+0.5V in high/low state (p4); both absolute and over-supply are recorded.
+- Section 5.6 (first delay table, CL=15pF, p6) only covers -40C to 85C; sections 5.7/5.8 cover CL=30pF or 50pF (-40C to 125C on p7: 3.1..9.7ns at 1.8V, 1.3..5.8ns at 2.5V, 1..5ns at 3.3V, 1..4.3ns at 5V).
+- Limits max on Y is 24mA (largest IOH/IOL magnitude at VCC=3V on p5).
+- No junction temperature limit or power dissipation rating is listed in section 5.1; section 5.4 thermal metrics for DBV were revised upward in SCES212AC (p16).
+- Package Option Addendum date is 7-Oct-2025 (p19); .A, .B, E4, G4 plating variants omitted.

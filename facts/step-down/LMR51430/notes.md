@@ -1,0 +1,8 @@
+- Only LMR51430XDDCR (500kHz, PFM) is in the list; .A plating variants on p26 are omitted.
+- SW absolute max also lists -3.0V..38V for transient < 20ns. CB is -0.3V..43.5V absolute and -0.3V..5.5V relative to SW.
+- EN recommended max is VIN (not to exceed VIN+0.3V); output_range max is 95% of VIN (formula, left -).
+- Recommended Op temp on p26 is -40C to 150C, matching TJ on p4 (no separate TA rating is given).
+- Frequency foldback extends duty cycle in dropout down to ~133kHz (p13). OCP blanking time at startup is 33ms typ; hiccup triggers after 256 consecutive cycles of valley limit with FB < 40% VREF.
+- Input capacitor discrepancy: Fig 9-1 (p16) shows 2.2uF, while Section 9.2.2.6 (p19) states typical recommended value is 4.7uF or higher (entered as least 4.7uF). Table 9-1 lists output capacitor as 2 x 22uF (entered as 44uF).
+- RθJA (107.8C/W) is 4-layer JEDEC JESD 51-7; text notes 80C/W on a 2-layer PCB. RθJC(top) is 52.4C/W (not bottom).
+- EN cannot be left floating; datasheet explicitly says floating disables the device (p3).

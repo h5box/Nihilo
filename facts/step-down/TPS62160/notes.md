@@ -1,0 +1,7 @@
+- Only WSON-8 (DSG) package parts are included; VSSOP-8 (DGK) is excluded, and .A, .B, G4 plating variants on p30 are omitted.
+- SW absolute max also lists AC (< 10 ns) rating -2V to 24.5V. PG max sink current is 2mA (test current for VOL_PG on p6); abs max is 10mA (p5).
+- Initial output voltage accuracy on p6 is -3% to +3% in PWM mode (-3.5% to +4% in Power Save Mode); only nominal 0.8V (TPS62160) and 3.3V (TPS62162) are printed in volts.
+- Control is DCS-Control (fixed on-time circuitry with seamless power-save transition, entered as on-time).
+- Unusual EN table (p6): VEN_H prints MIN 0.9V, TYP 0.6V; VEN_L prints TYP 0.56V, MAX 0.3V (guaranteed levels 0.9V/0.3V entered as enable_high/enable_low). 400kohm internal pulldown keeps EN low once pulled low (p9).
+- Exposed pad dimensions on p36 are printed as 0.9 ± 0.1 mm and 1.6 ± 0.1 mm (typical values entered).
+- Page 30 lists Op temp -40 to 125C, matching TJ on p5 (no separate TA rating is given).

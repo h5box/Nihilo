@@ -1,0 +1,8 @@
+- Manufacturer datasheet served by LCSC (diodes.com blocks automated fetches).
+- VIN absolute maximum also lists +40.0V for 400ms transient; continuous DC rating is 35.0V. BST lower limit is VSW - 0.3V.
+- Internal contradictions: p4 table lists TJ max +160C while p12 text says +125C; p5 table lists thermal shutdown +160C with 25C hysteresis while p11 text says +150C shutdown and +130C recovery; p10 says hiccup wait 512 cycles and restart 8192 cycles while p11 says 2ms limit and 16ms off time (note 8192 / 500kHz is ~16.4ms).
+- Page 14 states effective duty cycle is approximately 100% (LDO mode), with 220ns low-side refresh pulses when BST drops below 2.3V.
+- EN has a 20kohm series resistor and 1.5uA pull-up current source (plus 4uA hysteresis source) internally, shown in Fig. 3 and Fig. 22.
+- Tables 1 and 2 list output capacitor as 2 x 22uF (entered as 44uF); Section 12 recommends 22uF to 68uF.
+- AP63201 is adjustable PWM-only at 500kHz (258uA IQ); AP63203 is fixed 3.3V PWM/PFM at 1100kHz (22uA IQ). Switching frequency has ±6% spread spectrum.
+- Theta-JA (89C/W) is on a single-layer 2oz FR-4 board; theta-JC (39C/W) is not entered as theta_jc_bottom because TSOT26 has no exposed pad.

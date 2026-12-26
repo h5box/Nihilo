@@ -1,0 +1,8 @@
+- .A plating variants on p44 are omitted. TPS62932 is 2A, TPS62933P/O swap pin 7 from SS to PG (O uses out-of-audio mode).
+- SW abs max also lists transient (< 10 ns) rating -3V to 33V (recommended -3V to 32V). BST is relative to SW (-0.3V abs min, SW+6V abs max; -0.1V..SW+5.5V rec).
+- Pin 7 (SS) requires at least a 6.8nF ceramic capacitor (min ~1ms soft-start); do not float.
+- RT floating gives 500kHz (450..550kHz); RT to GND gives 1200kHz; RT resistor 8.9k..111k sets 200k..2200kHz (Table 9-1 p20). Frequency spread spectrum is ±6%.
+- Hiccup ON time is 256us; hiccup OFF time before restart is 10.5 x tSS (formula, left -).
+- EN has pull-up current Ip = 0.7uA (at VEN=1.0V) plus hysteresis current Ih = 1.4uA (at VEN=1.5V).
+- Table 10-2 (p32) lists effective COUT values (15uF min, 40uF typ at 3.3V/500kHz) and 4.7uH inductor; Section 10.2.2.9 recommends 10uF + 0.1uF Cin.
+- RθJA (112.2C/W) is JEDEC (EVM 2-layer 2oz is 60.2C/W). Page 44 lists Op temp -40 to 150C, matching TJ on p5.

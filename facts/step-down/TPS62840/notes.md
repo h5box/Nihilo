@@ -1,0 +1,8 @@
+- Only DLC (VSON-HR-8) package parts are included; YBG (WCSP-6) and DGR (HVSSOP-8) are excluded, and .A/.B plating variants on p31 are omitted.
+- VSET abs max high is VIN + 0.3 < 3.6V; SW abs max also lists AC (< 10 ns) rating -2.0V to 8.5V.
+- 16 discrete output voltages (1.8V..3.3V) are selected by an E96 resistor from VSET to GND (read once at startup, max 100pF parasitic capacitance).
+- Thermal shutdown (160C typ, 5C hysteresis) is DISABLED in Power-Save Mode (p14).
+- Quiescent current IQ_VIN (not switching, DLC) is 36nA typ (25C) / 360nA max (-40..85C); IQ_VOS is separately 56nA typ / 170nA max. Headline 60nA is no-load switching input current at VOUT=1.8V (p7).
+- EN and STOP internal 450kohm pulldown disconnects once high/regulated and reactivates when low (p12, p14).
+- Output discharge is given as current (16/35/44 mA into VOS), not ohms, so discharge_ohms is left -.
+- Recommended L/CIN/COUT values on p6 are effective values (accounting for DC bias/tolerance). Page 31 lists Op temp -40 to 125C, matching TJ on p6.

@@ -1,0 +1,9 @@
+pad,name,kind
+1,AAM,analog
+2,IN,power-in
+3,SW,power-out
+4,GND,ground
+5,BST,analog
+6,EN/SYNC,input
+7,VCC,power-out
+8,FB,analog
