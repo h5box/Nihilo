@@ -401,5 +401,5 @@ fn foresee(op: &Op, line: &dyn Fn(Value) -> String, needed: bool, does: bool, co
             return None;
         }
     };
-    op.result().map(|to| format!("r_{} = {value};", name(to)))
+    op.result().map(|to| format!("r_{}", name(to))).filter(|to| *to != value).map(|to| format!("{to} = {value};"))
 }

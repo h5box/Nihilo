@@ -5,7 +5,7 @@
 mod cpu;
 
 use cpu::{ASKED, C3, INTERPRETED, MIXED, ODD, directory, firmware, firmware_for, mcu, noise, random, simulator_for, waits};
-use nihilo_ir::{CoreCycles, McuInfo, MemoryCache, MemoryWindow};
+use nihilo_ir::{CoreCycles, McuInfo, MemoryCache, MemoryWindow, UnitBus};
 use nihilo_native::Firmware;
 use nihilo_native::elf::Elf;
 use std::collections::BTreeSet;
@@ -133,8 +133,20 @@ fn cycles_of_the_package() {
         println!("{isa}-{seed}: {}, {} events", seen.numbers, seen.trace.len());
         cut(&mcu, &random_firmware(seed, isa), &dir, &format!("{isa}-{seed} at random"));
     }
+    // Two buses, one quicker than the RAM and one slower, and the rest as the core says.
+    for (seed, isa, cycles) in [(1, "rv32ec", None), (2, "rv32imc", Some(ODD)), (3, "rv32imc", Some(C3))] {
+        let mcu = McuInfo { cycles, buses: two_buses(), ..mcu(isa) };
+        let seen = cut(&mcu, &waiting_firmware(seed, isa, 16, 40), &dir, &format!("{isa}-{seed} waits at buses"));
+        println!("{isa}-{seed}: {}, {} events", seen.numbers, seen.trace.len());
+        cut(&mcu, &random_firmware(seed, isa), &dir, &format!("{isa}-{seed} at random at buses"));
+    }
     // Code that nobody has seen ahead of time takes what the same code takes that was translated.
     noisy(5, McuInfo { cycles: Some(ODD), ..mcu("rv32imc") }, &dir);
+}
+
+/// The page of the made-up chip, and half of its other registers: REG_COUNT to REG_BUSY.
+fn two_buses() -> Vec<UnitBus> {
+    vec![UnitBus { base: 0x4000_2000, bytes: 0x1000, load: 1, store: 1 }, UnitBus { base: 0x4000_0020, bytes: 0x20, load: 7, store: 5 }]
 }
 
 /// Code that a program puts together while it runs is decoded elsewhere, and takes what the same
@@ -215,9 +227,17 @@ fn cycles_of_code_made_at_run_time() {
     };
     for (isa, flags) in [("rv32imc", "-Os"), ("rv32im", "-O2")] {
         let f = firmware(isa, flags, &[("kernels.c", include_str!("cpu/kernels.c"))]);
-        for cycles in [CoreCycles { unaligned: 3, ..CoreCycles::default() }, C3, ODD] {
+        // The last time the package says it of the bus alone.
+        let bus = CoreCycles { unit_load: 1, unit_store: 6, ..C3 };
+        for (cycles, buses) in [
+            (CoreCycles { unaligned: 3, ..CoreCycles::default() }, vec![]),
+            (C3, vec![]),
+            (ODD, vec![]),
+            (bus, vec![UnitBus { base: 0x4000_0000, bytes: 0x1000, load: 1, store: 6 }]),
+        ] {
+            let of_core = if buses.is_empty() { cycles } else { C3 };
             for define in [&[][..], &[INTERPRETED]] {
-                let exe = simulator_for(&McuInfo { cycles: Some(cycles), ..mcu(isa) }, &f, define);
+                let exe = simulator_for(&McuInfo { cycles: Some(of_core), buses: buses.clone(), ..mcu(isa) }, &f, define);
                 let out = Command::new(exe).args(["--wait", "0"]).output().unwrap();
                 assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
                 let words: Vec<u32> = out.stdout.chunks(4).map(|w| u32::from_le_bytes(w.try_into().unwrap())).collect();
@@ -247,7 +267,7 @@ fn flash_that_is_written() {
         }
         if windows {
             // Of no use for this program; what is no memory at first sight goes another way with it.
-            mcu.windows = vec![MemoryWindow { base: 0x6000_0000, bytes: 0x100, of: mcu.ram_base }];
+            mcu.windows = vec![MemoryWindow { base: 0x6000_0000, bytes: 0x100, of: mcu.ram_base, no_lookup: false, no_allocate: false }];
         }
         let made = |flags: &[&str]| {
             let plain = McuInfo { windows: Vec::new(), ..mcu.clone() };

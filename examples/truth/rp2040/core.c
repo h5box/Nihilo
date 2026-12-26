@@ -106,11 +106,10 @@ static void instructions(void) {
         say2("run32_ldr_", places[i].name, read);
         if (places[i].many) {
             old = io_irq_off();
-            read = block_ldm3(at, 0, 0);
-            written = block_stm3(at, 0, 0);
+            uint32_t three = block_ldm3(at, 0, 0), three_out = block_stm3(at, 0, 0);
             io_irq_restore(old);
-            say2("run32_ldm3_", places[i].name, read);
-            say2("run32_stm3_", places[i].name, written);
+            say2("run32_ldm3_", places[i].name, three);
+            say2("run32_stm3_", places[i].name, three_out);
         }
         if (places[i].writes) {
             say2("run32_str_", places[i].name, written);

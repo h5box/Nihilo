@@ -104,6 +104,7 @@ enum { IRQS = 52 };
 #include "soc/pwm.c"
 #include "soc/adc.c"
 #include "soc/dma.c"
+#include "soc/dma_time.c"
 #include "soc/pio.c"
 #include "soc/resets.c"
 #include "soc/power.c"

@@ -21,12 +21,13 @@ static uint32_t rom_read(nh_part *p, chip *c, uint32_t addr, int bytes) {
 }
 
 /* What a function gets stands in the registers, and its answer goes to the first of them. It returns how many cycles
- * it takes: those with a number in DS table 165 take that. */
+ * it takes, as a real one has shown (rom_ in examples/truth/records/rp2040-exact-silicon-b2.txt); DS table 165 has one
+ * less. */
 static uint32_t popcount(nh_part *p, chip *c) {
     (void)p;
     uint32_t *r = c->core.cpu.x;
     r[0] = (uint32_t)__builtin_popcount(r[0]);
-    return 20;
+    return 21;
 }
 static uint32_t reversed(nh_part *p, chip *c) {
     (void)p;
@@ -34,37 +35,61 @@ static uint32_t reversed(nh_part *p, chip *c) {
     for (int i = 0; i < 32; i++)
         v |= (r[0] >> i & 1) << (31 - i);
     r[0] = v;
-    return 22;
+    return 23;
 }
 static uint32_t zeros_above(nh_part *p, chip *c) {
     (void)p;
     uint32_t *r = c->core.cpu.x;
-    r[0] = r[0] ? (uint32_t)__builtin_clz(r[0]) : 32;
-    return 10;
+    bool any = r[0];
+    r[0] = any ? (uint32_t)__builtin_clz(r[0]) : 32;
+    return any ? 13 : 11;
 }
 static uint32_t zeros_below(nh_part *p, chip *c) {
     (void)p;
     uint32_t *r = c->core.cpu.x;
-    r[0] = r[0] ? (uint32_t)__builtin_ctz(r[0]) : 32;
-    return 11;
+    bool any = r[0];
+    r[0] = any ? (uint32_t)__builtin_ctz(r[0]) : 32;
+    return any ? 14 : 12;
 }
 
-/* ESTIMATE: 16 bytes in a round that takes 10 cycles for four stores, and 18 with as many loads */
-static uint32_t fill_memory(nh_part *p, chip *c) {
+/* What the four functions take has been measured with 0, 1, 4, 16, 64 and 256 bytes; between these it is ESTIMATED as
+ * on two straight lines, one below 16 bytes and one from there on. */
+static uint32_t memory_takes(uint32_t bytes, uint32_t few, uint32_t each_quarter, uint32_t many, uint32_t sixteen) {
+    return bytes < 16 ? few + bytes * each_quarter / 4 : many + bytes * sixteen / 16;
+}
+static void fill_bytes(nh_part *p, chip *c) {
     const uint32_t *r = c->core.cpu.x;
     for (uint32_t i = 0; i < r[2]; i++)
         bus_write(p, c, r[0] + i, r[1] & 0xff, 1);
-    return CALL_CYCLES + r[2] / 16 * 10;
 }
-static uint32_t copy_memory(nh_part *p, chip *c) {
+static void copy_bytes(nh_part *p, chip *c) {
     const uint32_t *r = c->core.cpu.x;
     for (uint32_t i = 0; i < r[2]; i++)
         bus_write(p, c, r[0] + i, bus_read(p, c, r[1] + i, 1), 1);
-    return CALL_CYCLES + r[2] / 16 * 18;
+}
+static uint32_t fill_memory(nh_part *p, chip *c) {
+    fill_bytes(p, c);
+    return memory_takes(c->core.cpu.x[2], 12, 8, 38, 8);
+}
+static uint32_t fill_words(nh_part *p, chip *c) {
+    fill_bytes(p, c);
+    return memory_takes(c->core.cpu.x[2], 22, 1, 29, 8);
+}
+static uint32_t copy_memory(nh_part *p, chip *c) {
+    copy_bytes(p, c);
+    return memory_takes(c->core.cpu.x[2], 12, 16, 36, 13);
+}
+static uint32_t copy_words(nh_part *p, chip *c) {
+    copy_bytes(p, c);
+    return memory_takes(c->core.cpu.x[2], 12, 16, 24, 13);
 }
 
+/* The ROM starts the chip again with its watchdog, which spares the oscillators, and shows its drive then. */
 static uint32_t to_usb_boot(nh_part *p, chip *c) {
-    waits_for_program(p, c);
+    c->to_drive = true;
+    c->psm_wdsel = PSM_WITHOUT_OSCILLATORS;
+    ask_reset(c, HAD_WATCHDOG);
+    (void)p;
     return CALL_CYCLES;
 }
 
@@ -154,9 +179,9 @@ static const struct {
     {"L3", "clz32", zeros_above},
     {"T3", "ctz32", zeros_below},
     {"MS", "memset", fill_memory},
-    {"S4", "memset4", fill_memory},
+    {"S4", "memset4", fill_words},
     {"MC", "memcpy", copy_memory},
-    {"C4", "memcpy44", copy_memory},
+    {"C4", "memcpy44", copy_words},
     {"UB", "reset_to_usb_boot", to_usb_boot},
     {"DT", "debug_trampoline", NULL},
     {"DE", "debug_trampoline_end", NULL},

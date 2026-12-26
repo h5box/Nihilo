@@ -167,6 +167,27 @@ TEST(receives) {
     CHECK(entered() == NO_HANDLER);
 }
 
+/* The manual of the PL011 (ARM DDI 0183, 3.3.10) lets the raw state of the timeout come only with its mask. A real
+ * RP2040 counts the 32 bits from the opening of the mask on, forgets the timeout with it, and begins with the four
+ * changes of the lines of a modem (uart_exact_1m_ in examples/truth/records/rp2040-exact-silicon-b2.txt). */
+TEST(times_out_only_for_who_wants_it) {
+    open(WLEN8 | FEN, 0);
+    CHECK((get(UART0_ + RIS) & 15) == 15);
+    peer_sends(0x7f);
+    run_for((nh_time)(100 * BIT_1M));
+    CHECK(!(get(UART0_ + RIS) & INT_RT) && !(get(UART0_ + FR) & RXFE));
+    set(UART0_ + IMSC, INT_RT);
+    run_for((nh_time)(31 * BIT_1M));
+    CHECK(!(get(UART0_ + RIS) & INT_RT));
+    run_for((nh_time)(2 * BIT_1M));
+    CHECK(get(UART0_ + RIS) & INT_RT);
+    set(UART0_ + IMSC, 0);
+    CHECK(!(get(UART0_ + RIS) & INT_RT) && get(UART0_ + DR) == 0x7f);
+    set(UART0_ + IMSC, INT_RT);
+    run_for((nh_time)(100 * BIT_1M));
+    CHECK(!(get(UART0_ + RIS) & INT_RT));
+}
+
 /* DS 12.1.3.2.4: errors stand beside the word that has them, an overrun beside the next that fits. */
 /* DS 9.11.1, INOVER: with 3 the unit gets a 1, whatever the pad does. */
 TEST(hears_nothing) {
@@ -231,6 +252,7 @@ int main(void) {
     RUN(sends_with_parity);
     RUN(sends_from_the_fifo);
     RUN(receives);
+    RUN(times_out_only_for_who_wants_it);
     RUN(hears_nothing);
     RUN(tells_errors);
     RUN(control_lines);

@@ -396,6 +396,23 @@ static void counts_cycles(void) {
     CHECK(said("not modelled or does not exist"));
 }
 
+/* From one handler into the next: 6 cycles on the M4 (its TRM, 3.9.1), 8 on a real M0+ (from_first_to_second in
+ * examples/truth/records/rp2040-exact-silicon-b2.txt). */
+static void follows_at_once(void) {
+    for (int i = 0; i < 2; i++) {
+        start(both[i]);
+        set(ISER, 6);
+        line(1, true);
+        EQUAL(it.core.ipsr, IRQ(1));
+        line(2, true);
+        line(1, false);
+        work(100);
+        bx_lr();
+        EQUAL(it.core.ipsr, IRQ(2));
+        EQUAL(begins() - cycle(), both[i] == NH_CORTEX_M0PLUS ? 8 : 6);
+    }
+}
+
 /* B1.5.17 to B1.5.19 */
 static void sleeps_and_wakes(void) {
     for (int i = 0; i < 2; i++) {
@@ -696,6 +713,7 @@ int main(void) {
     saves_floats();
     ticks();
     counts_cycles();
+    follows_at_once();
     sleeps_and_wakes();
     tells_faults();
     tells_its_state();

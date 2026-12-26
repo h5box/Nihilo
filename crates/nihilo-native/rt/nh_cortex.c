@@ -73,19 +73,25 @@ enum {
 
     /* Cycles from a request to the first instruction of its handler with memory that does not
      * wait: 12 on the M4 (its TRM, 3.9.1), 15 on the M0+ (its TRM, 3.6). From one handler into the
-     * next 6. Lazy stacking leaves the first as it is, stacking S0 to S15 and FPSCR at once
-     * makes 29 of them (Arm AN298). What the vector table and the frame wait for is not added.
-     * An estimate for the M33, of which Arm publishes no cycles: like the M4. */
+     * next 6 on the M4, and 8 on the M0+, whose TRM does not say: measured on an RP2040 (from_first_to_second in
+     * examples/truth/records/rp2040-exact-silicon-b2.txt). Lazy stacking leaves the first as it is, stacking S0 to S15
+     * and FPSCR at once makes 29 of them (Arm AN298). What the vector table and the frame wait for is not added. An
+     * estimate for the M33, of which Arm publishes no cycles: like the M4. */
     ENTRY_M4 = 12,
     ENTRY_M0PLUS = 15,
     ENTRY_FLOAT = 17,
-    TAIL_CHAIN = 6,
+    TAIL_CHAIN_M4 = 6,
+    TAIL_CHAIN_M0PLUS = 8,
     /* An estimate: eight registers and the first fetch, less what the jump costs. */
     RETURN = 8,
 };
 
 static bool small(const nh_cortex_chip *k) {
     return k->kind == NH_CORTEX_M0PLUS;
+}
+
+static uint32_t tail_chain(const nh_cortex_chip *k) {
+    return small(k) ? TAIL_CHAIN_M0PLUS : TAIL_CHAIN_M4;
 }
 
 static bool later(const nh_cortex_chip *k) {
@@ -583,8 +589,8 @@ static void take(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, int n, nh_ti
         int other = (int)c->entering;
         put(c->active, other, false);
         put(c->pending, other, true);
-        uint64_t left = c->entry_end - nh_cortex_cycle(p, c);
-        begin(p, k, c, n, c->cpu.x[14], left < TAIL_CHAIN ? TAIL_CHAIN : (uint32_t)left, 0);
+        uint64_t left = c->entry_end - nh_cortex_cycle(p, c), least = tail_chain(k);
+        begin(p, k, c, n, c->cpu.x[14], (uint32_t)(least > left ? least : left), 0);
         return;
     }
     uint32_t cycles = small(k) ? ENTRY_M0PLUS : ENTRY_M4;
@@ -630,8 +636,8 @@ static void take_derived(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint
     put(c->pending, other, true);
     put(c->pending, n, true);
     int next = ready(k, c, true);
-    uint64_t now = nh_cortex_cycle(p, c), left = c->entry_end > now ? c->entry_end - now : 0;
-    begin(p, k, c, next ? next : other, c->cpu.x[14], left < TAIL_CHAIN ? TAIL_CHAIN : (uint32_t)left, 0);
+    uint64_t now = nh_cortex_cycle(p, c), left = c->entry_end > now ? c->entry_end - now : 0, least = tail_chain(k);
+    begin(p, k, c, next ? next : other, c->cpu.x[14], (uint32_t)(least > left ? least : left), 0);
 }
 
 /* The return from a handler, B1.5.8. */
@@ -665,7 +671,7 @@ static void leave(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint32_t ki
     c->entering = 0;
     int next = ready(k, c, true);
     if (next) {
-        begin(p, k, c, next, kind, TAIL_CHAIN, 0);
+        begin(p, k, c, next, kind, tail_chain(k), 0);
         return;
     }
     uint32_t psr;

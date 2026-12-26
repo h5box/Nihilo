@@ -54,6 +54,11 @@ static bool slice_goes(slice *s, uint64_t sixteenths) {
     return true;
 }
 
+/* Its first step comes with the first cycle: so a real RP2040 does it (examples/truth/records, pwm_first_wrap_). */
+static void slice_starts(slice *s) {
+    s->gone = s->gone / slice_step(s) * slice_step(s) + slice_step(s) - 16;
+}
+
 static void pwm_irq(nh_part *p, chip *c) {
     for (int i = 0; i < PWM_LINES; i++)
         irq_line(p, c, IRQ_PWM_WRAP_0 + i, (c->pwm.raw & c->pwm.inte[i]) | c->pwm.intf[i]);
@@ -207,6 +212,8 @@ static void slice_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
             next &= 0x3f;
         if (next & CSR_PH_ADV && slice_step(s) < 32)
             nh_fault(p, "PH_ADV is set in CH%d_CSR while the slice counts with each cycle, or almost (DS 12.5.3)", n);
+        if (next & ~s->csr & CSR_EN)
+            part = slice_step(s) - 16;
         s->csr = next & 0x3f;
         s->gone = steps % slice_steps(s) * slice_step(s) + part;
         if (next & CSR_PH_ADV)
@@ -224,17 +231,20 @@ static void slice_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
         break;
     case PWM_CTR:
         value = put(slice_counter(s), value, how) & 0xffff;
-        /* Beyond TOP it would count on to 65535; that is left out. */
-        if (value > s->top_now)
-            refuse(p, "a counter of PWM that is set beyond its TOP");
-        else
-            s->gone = value * slice_step(s);
+        s->top_now = value > s->top_now ? 0xffff : s->top_now; /* it counts on to there */
+        s->gone = value * slice_step(s);
         break;
     case PWM_CC:
         s->cc = put(s->cc, value, how);
         break;
     default:
         s->top = put(s->top, value, how) & 0xffff;
+    }
+    /* Measured on an RP2040 (examples/truth/records/rp2040-silicon-b2.txt): only a slice that runs keeps them until its
+     * period ends. */
+    if ((reg == PWM_CC || reg == PWM_TOP) && !(s->csr & CSR_EN)) {
+        s->cc_now = s->cc;
+        s->top_now = slice_counter(s) > s->top ? 0xffff : s->top;
     }
     slice_tell(p, c, n);
 }
@@ -251,6 +261,8 @@ static void pwm_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         for (int i = 0; i < SLICES; i++) {
             slice *s = &c->pwm.slice[i];
             slice_look(p, c, i);
+            if ((value >> i & 1) & ~s->csr)
+                slice_starts(s);
             s->csr = (s->csr & ~CSR_EN) | (value >> i & 1);
         }
     } else if (reg == PWM_INTR) {

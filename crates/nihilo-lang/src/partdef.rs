@@ -1728,6 +1728,7 @@ fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
         cache: None,
         data_cache: None,
         cycles: None,
+        buses: Vec::new(),
         startup: Vec::new(),
         linker_script: String::new(),
         ram_script: None,
@@ -1748,6 +1749,7 @@ fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
         "cache",
         "data-cache",
         "cycles",
+        "bus",
         "startup",
         "linker-script",
         "ram-script",
@@ -1757,7 +1759,7 @@ fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
         "program",
     ];
     let block = n.block.as_deref().unwrap_or(&[]);
-    let single: Vec<&str> = WORDS.iter().copied().filter(|w| *w != "window").collect();
+    let single: Vec<&str> = WORDS.iter().copied().filter(|w| !["window", "bus"].contains(w)).collect();
     once(block, &single, diags);
     for word in ["isa", "flash", "ram", "startup", "linker-script"] {
         if !block.iter().any(|s| matches!(&s.kind, StmtKind::Node(x) if x.head.text == word)) {
@@ -1793,7 +1795,9 @@ fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
                 a.eat("at");
                 let base = a.count("an address")?;
                 a.eat("of");
-                m.windows.push(MemoryWindow { base, bytes, of: a.count("the address of the bytes it shows")? });
+                let of = a.count("the address of the bytes it shows")?;
+                let (no_lookup, no_allocate) = (a.eat("no-lookup"), a.eat("no-allocate"));
+                m.windows.push(MemoryWindow { base, bytes, of, no_lookup, no_allocate });
             }
             "rewritable" => m.rewritable = a.positive(Unit::Byte)? as u32,
             "mapped" => m.mapped = a.positive(Unit::Byte)? as u32,
@@ -1805,6 +1809,21 @@ fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
                 let ways = a.count("a number of places")?;
                 let cache = Some(MemoryCache { bytes, line, ways, oldest: a.eat("oldest-first") });
                 *(if x.head.text == "cache" { &mut m.cache } else { &mut m.data_cache }) = cache;
+            }
+            "bus" => {
+                let bytes = a.positive(Unit::Byte)? as u32;
+                a.eat("at");
+                let base = a.count("an address")?;
+                let mut takes = |word: &str| {
+                    if !a.eat(word) {
+                        return Err(Diag::error("E022", format!("`bus` needs `{word}` and its cycles")).at(&x.head.span));
+                    }
+                    let arg = a.peek();
+                    let n = u8::try_from(a.count("a number of cycles")?).ok().filter(|n| (1..=CoreCycles::MOST).contains(n));
+                    n.ok_or_else(|| wrong(arg.expect("there was a number"), &format!("1 to {} cycles", CoreCycles::MOST)))
+                };
+                let (load, store) = (takes("load")?, takes("store")?);
+                m.buses.push(UnitBus { base, bytes, load, store });
             }
             // cycles load 1 store 1 jump 2; the others as they are without a word
             "cycles" => {

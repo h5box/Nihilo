@@ -5,7 +5,7 @@
 mod cpu;
 
 use cpu::{Random, directory, firmware, firmware_for, mcu, simulator_for};
-use nihilo_ir::{CoreCycles, McuInfo, MemoryCache, MemoryRange, MemoryWindow};
+use nihilo_ir::{CoreCycles, McuInfo, MemoryCache, MemoryRange, MemoryWindow, UnitBus};
 use nihilo_native::{Firmware, aot};
 use std::process::Command;
 
@@ -15,7 +15,8 @@ const PLAIN: &str = "#include \"firmware.h\"\nint main(void) { return 42; }\n";
 fn what_is_refused() {
     let f = firmware("rv32ec", "-Os", &[("main.c", PLAIN)]);
     let good = mcu("rv32ec");
-    let seen = |base, bytes, of| McuInfo { windows: vec![MemoryWindow { base, bytes, of }], ..good.clone() };
+    let seen =
+        |base, bytes, of| McuInfo { windows: vec![MemoryWindow { base, bytes, of, no_lookup: false, no_allocate: false }], ..good.clone() };
     let cached = |bytes, line, ways| McuInfo { cache: Some(MemoryCache { bytes, line, ways, oldest: false }), ..good.clone() };
     let takes = |cycles| McuInfo { cycles: Some(cycles), ..good.clone() };
     let usual = CoreCycles::default();
@@ -73,6 +74,10 @@ fn what_is_refused() {
         ("no cache has 100 bytes in lines of 8 and 1 places for each", cached(100, 8, 1)),
         ("no cache has 96 bytes in lines of 8 and 5 places for each", cached(96, 8, 5)),
         ("no cache has 96 bytes in lines of 8 and 0 places for each", cached(96, 8, 0)),
+        (
+            "a bus has 16 bytes at 0xfffffff8, which is nothing or beyond 32 bits",
+            McuInfo { buses: vec![UnitBus { base: 0xffff_fff8, bytes: 16, load: 1, store: 1 }], ..good.clone() },
+        ),
         ("65537 bytes of 65536 in the flash are rewritable", McuInfo { rewritable: 65537, ..good.clone() }),
         ("there is a cache for data but none for instructions", McuInfo { data_cache: cached(1024, 32, 1).cache, ..good.clone() }),
         ("no cache has 96 bytes in lines of 24 and 1 places for each", McuInfo { data_cache: cached(96, 24, 1).cache, ..cached(96, 8, 1) }),

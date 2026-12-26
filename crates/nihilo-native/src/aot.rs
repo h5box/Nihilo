@@ -17,7 +17,7 @@ use blocks::{Block, Code, Finder, Insts};
 use code::{Chunk, Source};
 use layout::Layout;
 use memory::Memory;
-use nihilo_ir::{Diag, Diags, McuInfo};
+use nihilo_ir::{Diag, Diags, McuInfo, UnitBus};
 use rounds::Loops;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
@@ -260,6 +260,17 @@ fn head(layout: &Layout, about: About, isa: &dyn InstructionSet, soc: &str) -> S
     define("NH_UNIT_STORE", about.costs.unit_store.to_string());
     // An Arm core has stores that let the next instruction overlap.
     let quickest = core.map_or(1, |_| about.costs.of(Class::Store(1)) + about.costs.unit_store);
+    let quickest = mcu.buses.iter().map(|b| b.store.into()).fold(quickest, u32::min);
+    // What it takes beyond the first word from RAM, which may be less than nothing.
+    let more = |all: u8, usual: [u32; 2]| i64::from(all) - i64::from(usual[0]);
+    let bus = |b: &UnitBus| {
+        let (load, store) = (more(b.load, about.costs.load), more(b.store, about.costs.store));
+        format!("{{{:#x}u, {}u, {load}, {store}}}", b.base, b.bytes)
+    };
+    define("NH_BUSES", mcu.buses.len().to_string());
+    if !mcu.buses.is_empty() {
+        define("NH_BUS_LIST", mcu.buses.iter().map(bus).collect::<Vec<_>>().join(", "));
+    }
     define("NH_QUICKEST_STORE", quickest.to_string());
     define("NH_TAKES_UNALIGNED", about.costs.unaligned.to_string());
     define("NH_TAKES_ACROSS", about.across.to_string());

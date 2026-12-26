@@ -17,6 +17,8 @@ struct Window {
     base: u32,
     bytes: u32,
     of: Place,
+    /// `no_lookup` and `no_allocate` of the package.
+    beside: [bool; 2],
 }
 
 pub struct Memory {
@@ -81,18 +83,23 @@ impl Memory {
         {
             return Err(refused(format!("the flash of {} bytes is mapped in pages of {}", mcu.flash_bytes, mcu.mapped)));
         }
+        for b in &mcu.buses {
+            if b.bytes == 0 || b.base.checked_add(b.bytes - 1).is_none() {
+                return Err(refused(format!("a bus has {} bytes at {:#x}, which is nothing or beyond 32 bits", b.bytes, b.base)));
+            }
+        }
         for w in &mcu.windows {
             let Some(of) = memory.place(w.of, w.bytes) else {
                 let what = format!("the window at {:#x} shows {} bytes from {:#x} on, which are neither all flash", w.base, w.bytes, w.of);
                 return Err(refused(what + " nor all RAM"));
             };
-            memory.windows.push(Window { base: w.base, bytes: w.bytes, of });
+            memory.windows.push(Window { base: w.base, bytes: w.bytes, of, beside: [w.no_lookup, w.no_allocate] });
         }
         if let Some(m) = mcu.data_ram {
             if mcu.ram_bytes.checked_add(m.bytes).is_none_or(|all| all > i32::MAX as u32) {
                 return Err(refused(format!("the RAM and the RAM for data have {} and {} bytes, too many", mcu.ram_bytes, m.bytes)));
             }
-            memory.windows.push(Window { base: m.base, bytes: m.bytes, of: Place::Ram(mcu.ram_bytes) });
+            memory.windows.push(Window { base: m.base, bytes: m.bytes, of: Place::Ram(mcu.ram_bytes), beside: [false; 2] });
         }
         Ok(memory)
     }
@@ -130,20 +137,26 @@ impl Memory {
     pub fn runs(&self, address: u32, bytes: u32) -> bool {
         self.ram(address, bytes).is_some_and(|at| at < self.ram.1)
     }
+    /// Of what is read as usual; the runtime looks after what goes around the cache.
     pub fn flash(&self, address: u32, bytes: u32) -> Option<u32> {
-        if let Some(Place::Flash(at)) = self.place(address, bytes) { Some(at) } else { None }
+        let beside = |w: &Window| w.beside != [false; 2] && address.wrapping_sub(w.base) < w.bytes;
+        match self.place(address, bytes) {
+            Some(Place::Flash(at)) if !self.windows.iter().any(beside) => Some(at),
+            _ => None,
+        }
     }
 
-    /// The lines of the cache, if there is one, through which so many bytes of the flash come.
+    /// The lines of the cache, if there is one, through which so many bytes of code come from the flash.
     pub fn lines(&self, address: u32, bytes: u32) -> std::ops::Range<u32> {
-        self.lines_of(self.cache, address, bytes)
+        let at = self.place(address, bytes).and_then(|p| if let Place::Flash(at) = p { Some(at) } else { None });
+        Self::lines_of(self.cache, at, bytes)
     }
     /// The same for what is read as data.
     pub fn data_lines(&self, address: u32, bytes: u32) -> std::ops::Range<u32> {
-        self.lines_of(self.data_cache.or(self.cache), address, bytes)
+        Self::lines_of(self.data_cache.or(self.cache), self.flash(address, bytes), bytes)
     }
-    fn lines_of(&self, cache: Option<MemoryCache>, address: u32, bytes: u32) -> std::ops::Range<u32> {
-        match (cache, self.flash(address, bytes)) {
+    fn lines_of(cache: Option<MemoryCache>, at: Option<u32>, bytes: u32) -> std::ops::Range<u32> {
+        match (cache, at) {
             (Some(cache), Some(at)) => at / cache.line..(at + bytes - 1) / cache.line + 1,
             _ => 0..0,
         }
@@ -156,7 +169,8 @@ impl Memory {
                 Place::Flash(at) => (at, "false"),
                 Place::Ram(at) => (at, "true"),
             };
-            format!("{{{:#x}u, {}u, {from}u, {ram}}}", w.base, w.bytes)
+            let [no_lookup, no_allocate] = w.beside;
+            format!("{{{:#x}u, {}u, {from}u, {ram}, {no_lookup}, {no_allocate}}}", w.base, w.bytes)
         })
     }
 }

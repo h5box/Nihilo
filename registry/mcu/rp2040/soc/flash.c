@@ -160,19 +160,25 @@ static bool transfer_works(const chip *c) {
     return false;
 }
 
-/* ESTIMATE: clocks of the flash for which it is not selected between two transfers */
-#define SELECT_CLOCKS 2u
+/* Cycles of clk_sys that a word takes. What goes by beside the clocks of the transfer has been measured on a real chip
+ * with six clocks for a transfer over one wire and two over two (xip_word_ in
+ * examples/truth/records/rp2040-exact-silicon-b2.txt). ESTIMATE: over four it is what it is over two. */
+static uint32_t word_takes(const chip *c) {
+    uint32_t beside = ssi_frames(c) == FRF_STANDARD ? 4 * c->ssi.baud : c->ssi.baud + 7;
+    return transfer_clocks(c) * c->ssi.baud + beside;
+}
 /* Often enough to notice that the core has fetched something that is not there */
 #define XIP_LOOKS NH_MS
 
-/* What a line takes that is not in the cache: two words. While the flash cannot be read, the runtime notices whether
+/* What a word takes that is not in the cache. The cache has lines of two words, and a real chip only fetches the one
+ * that is missing, so to the core they are lines of one. While the flash cannot be read, the runtime notices whether
  * the core needs it. */
 static void xip_look(nh_part *p, chip *c) {
     bool reads = transfer_works(c);
-    uint32_t fill = reads ? 2 * (transfer_clocks(c) + SELECT_CLOCKS) * c->ssi.baud : 1;
+    uint32_t fill = reads ? word_takes(c) : 1;
     if (fill > NH_FILL_MAX) {
         nh_fault(p,
-                 "SSI reads the flash with a clock so slow that a line of the cache takes %u cycles of clk_sys; the "
+                 "SSI reads the flash with a clock so slow that a word takes %u cycles of clk_sys; the "
                  "model knows at most %u",
                  (unsigned)fill, NH_FILL_MAX);
         fill = NH_FILL_MAX;

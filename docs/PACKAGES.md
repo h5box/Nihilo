@@ -280,6 +280,8 @@ jump-use 1 fence 4 csr 4`: what instructions of a RISC-V core take, measured or 
 - On top: `load-use` if the next instruction needs what was read; `divisor-zeros` for each leading zero bit of the divisor; `unaligned` if a
   load or store reaches into a second word; `across` if a jump, taken branch or return goes to an instruction of 4 bytes in the middle of a
   word; `jump-use` if the instruction before a jump writes its register.
+- `bus 262144KiB at 0x40000000 load 4 store 5`, a line of its own beside `cycles`, and for cores of Arm too: all that a load and a store take at
+  the units with these addresses. The first line that has an address counts; without one it is `unit-load` and `unit-store`, or what RAM takes.
 - Not said: 2 for load and store, 3 for a jump or taken branch, else 1. Without `unaligned` such an access raises an exception.
 
 **`function`** lists what a microcontroller can do on which pins:

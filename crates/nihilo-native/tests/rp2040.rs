@@ -35,4 +35,4 @@ macro_rules! model {
         })*
     };
 }
-model!(clock flash power sio adc pwm spi uart hal hal_buses hal_half hal_i2c hal_pulses hal_store hal_usb);
+model!(clock dma flash power sio adc pwm spi uart hal hal_buses hal_half hal_i2c hal_pulses hal_store hal_usb);

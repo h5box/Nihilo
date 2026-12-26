@@ -35,17 +35,12 @@ void hal_pwm_set(hal_pwm out, uint32_t hertz, uint32_t permille) {
         io_put(slice + TOP, period - 1);
         io_put(slice + DIV, divider);
     }
-    /* Low until the period ends, as nothing has been compared with yet */
+    /* Low, as nothing has been compared with yet */
     if ((io_get(IO_CTRL(out.pin)) & 31) != FUNCTION_PWM)
         pin_function(out.pin, FUNCTION_PWM, NO_PULL);
+    if (!runs) /* It begins at the last step of a period, so that the first pulse is a whole one. */
+        io_put(slice + CTR, io_get(slice + TOP));
     io_change(slice + CC, 0xffffu << shift, steps << shift);
-    if (!runs) {
-        /* DS 12.5.2.6: the new values count from the end of a period on. So the first one, which would last for 65536
-         * steps, begins at its last. */
-        io_put(PWM_INTR, BIT(n));
-        io_put(slice + CTR, 0xffff);
-        io_put(slice + CSR, ENABLE);
-        turns(PWM_INTR, BIT(n), BIT(n), 500);
-    }
+    io_put(slice + CSR, ENABLE);
     io_irq_restore(old);
 }

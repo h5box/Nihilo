@@ -787,6 +787,16 @@ fn is_zero(n: &u32) -> bool {
     *n == 0
 }
 
+/// Addresses of units of a chip at which a load and a store take so many cycles, all of them. The first that has an
+/// address counts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UnitBus {
+    pub base: u32,
+    pub bytes: u32,
+    pub load: u8,
+    pub store: u8,
+}
+
 /// A part of flash or RAM that a processor sees a second time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MemoryWindow {
@@ -794,6 +804,12 @@ pub struct MemoryWindow {
     pub bytes: u32,
     /// The address in `flash` or `ram` of its first byte.
     pub of: u32,
+    /// Data is read here without a look into the cache.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_lookup: bool,
+    /// Data that is read here is not kept in the cache.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_allocate: bool,
 }
 
 /// A memory of its own.
@@ -833,6 +849,9 @@ pub struct McuInfo {
     /// Of a RISC-V core, if the package says it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cycles: Option<CoreCycles>,
+    /// Where the units of the chip take their own time.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub buses: Vec<UnitBus>,
     /// Files compiled into every firmware for this chip.
     pub startup: Vec<String>,
     pub linker_script: String,

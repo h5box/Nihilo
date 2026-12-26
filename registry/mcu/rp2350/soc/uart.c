@@ -222,7 +222,14 @@ static void uart_sent(nh_part *p, chip *c, int n) {
 
 /* -------------------------------------------------------------- receiving */
 
-/* DS 12.1.6: something waits in the FIFO, and for 32 bits nothing more has come. */
+/* DS 12.1.6: something waits in the FIFO, and for 32 bits nothing more has come. By the manual of the PL011 (ARM DDI
+ * 0183, 3.3.10) this is only looked at, and only stands in the raw state, while its mask lets it through. A real RP2040
+ * counts these bits from the opening of the mask on, and forgets it when that is shut (uart_exact_ in
+ * examples/truth/records/rp2040-exact-silicon-b2.txt). */
+static void uart_waits(chip *c, int n) {
+    uart *u = &c->uart[n];
+    wait_time(c, WAIT_UART0_RX + n, u->rx.filled && u->imsc & INT_RT ? c->now + bits_time(u, 32) : NH_NEVER);
+}
 static void uart_quiet_due(nh_part *p, chip *c, int n) {
     if (c->uart[n].rx.filled)
         c->uart[n].raw |= INT_RT;
@@ -250,7 +257,7 @@ static void uart_heard(nh_part *p, chip *c, int n, const nh_msg *m) {
         if (u->rx.filled >= rx_level(u))
             u->raw |= INT_RX;
     }
-    wait_time(c, WAIT_UART0_RX + n, c->now + bits_time(u, 32));
+    uart_waits(c, n);
     uart_tell(p, c, n);
 }
 
@@ -293,7 +300,8 @@ static void uart_reset(nh_part *p, chip *c, int n) {
     uart *u = &c->uart[n];
     if (u->on_wire)
         talk_attach(p, c, n, NH_NO_PORT, NH_NOWHERE, NH_NOWHERE, NH_NOWHERE);
-    *u = (uart){.cr = CR_TXE | CR_RXE, .ifls = 0x12, .cleared = clear_to_send(c, n)};
+    /* The changes of CTS, DCD, DSR and RI stand there from the start: so a real RP2040 says. */
+    *u = (uart){.cr = CR_TXE | CR_RXE, .ifls = 0x12, .raw = 15, .cleared = clear_to_send(c, n)};
     wait_time(c, WAIT_UART0_TX + n, NH_NEVER);
     wait_time(c, WAIT_UART0_RX + n, NH_NEVER);
     uart_wire(p, c, n);
@@ -423,7 +431,13 @@ static void uart_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value,
         u->ifls = put(u->ifls, value, how) & 63;
         break;
     case UARTIMSC:
-        u->imsc = put(u->imsc, value, how) & INT_ALL;
+        value = put(u->imsc, value, how) & INT_ALL;
+        if ((value ^ u->imsc) & INT_RT) {
+            u->imsc = value;
+            u->raw &= ~INT_RT;
+            uart_waits(c, n);
+        }
+        u->imsc = value;
         break;
     case UARTICR:
         u->raw &= ~value;

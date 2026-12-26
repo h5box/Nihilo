@@ -44,7 +44,7 @@ TEST(edge_aligned) {
     set(PWM_CC(2), 750 << 16 | 250);
     set(PWM_DIV(2), 16);
     set(PWM_CSR(2), EN);
-    run_for(600 * NH_US); /* the first period has the TOP of the reset, 65535 */
+    run_for(30 * NH_US); /* the first pulse begins between two cycles, with the write */
     double period, high;
     look(PIN_GPIO4, &period, &high);
     CHECK_NEAR(period, 1000, 0.1);
@@ -65,6 +65,72 @@ TEST(edge_aligned) {
     run_for(NH_MS);
     CHECK(bench_edges(b, &edges) == n);
     CHECK(bench_drives(b, PIN_GPIO4) == NH_HIGH && bench_drives(b, PIN_GPIO5) == NH_LOW);
+}
+
+/* What is written while a slice stands counts from its first period on: a real RP2040 needed 1022 cycles from the start
+ * to the end of a period of 1000. While it runs, the period under way is finished first (DS 12.5.2.6). */
+TEST(takes_at_once_what_it_gets_while_it_stands) {
+    ready();
+    out(4);
+    set(PWM_TOP(2), 999);
+    set(PWM_CC(2), 250);
+    set(PWM_CSR(2), EN);
+    run_for(4 * NH_US);
+    CHECK(get(PWM_INTR) == 0 && bench_drives(b, PIN_GPIO4) == NH_LOW);
+    set(PWM_TOP(2), 1999);
+    run_for(5 * NH_US);
+    CHECK(get(PWM_INTR) == BIT(2));
+    set(PWM_INTR, BIT(2));
+    run_for(8 * NH_US);
+    CHECK(get(PWM_INTR) == 0);
+    run_for(9 * NH_US);
+    CHECK(get(PWM_INTR) == BIT(2));
+}
+
+/* The first step comes with the first cycle, whatever the divider. A real RP2040 says that a period is over 14 cycles
+ * after the start of a slice and the numbers here (pwm_first_wrap_ in
+ * examples/truth/records/rp2040-exact-silicon-b2.txt).
+ */
+TEST(begins_with_a_step) {
+    static const struct {
+        uint32_t csr, div, top, cycles;
+    } ways[] = {
+        {EN, 16, 0, 1}, {EN, 16, 99, 100}, {EN, 40, 99, 248}, {EN, 1600, 99, 9901}, {EN | PH_CORRECT, 16, 99, 200}};
+    for (int i = 0; i < 10; i++) {
+        const uint32_t cycles = ways[i / 2].cycles;
+        ready();
+        set(PWM_DIV(2), ways[i / 2].div);
+        set(PWM_TOP(2), ways[i / 2].top);
+        if (i % 2) {
+            set(PWM_CSR(2), ways[i / 2].csr & ~EN);
+            set(PWM_INTR - 4, BIT(2)); /* the bits EN of all slices */
+        } else {
+            set(PWM_CSR(2), ways[i / 2].csr);
+        }
+        if (cycles > 10) {
+            run_for((nh_time)((cycles - 2) * 1e12 / RIG_HERTZ));
+            CHECK(get(PWM_INTR) == 0);
+            run_for((nh_time)(4e12 / RIG_HERTZ));
+        } else {
+            run_for((nh_time)(4e12 / RIG_HERTZ));
+        }
+        CHECK(get(PWM_INTR) == BIT(2));
+    }
+}
+
+/* From beyond TOP the counter goes on to 65535, and begins again. */
+TEST(counts_on_beyond_top) {
+    ready();
+    set(PWM_TOP(2), 99);
+    set(PWM_CTR(2), 65535 - RIG_HERTZ / 100000);
+    set(PWM_CSR(2), EN);
+    run_for(9 * NH_US);
+    CHECK(get(PWM_INTR) == 0 && get(PWM_CTR(2)) > 65000);
+    run_for(2 * NH_US);
+    CHECK(get(PWM_INTR) == BIT(2) && get(PWM_CTR(2)) < 100);
+    set(PWM_INTR, BIT(2));
+    run_for(NH_US);
+    CHECK(get(PWM_INTR) == BIT(2));
 }
 
 /* DS 12.5.2.3: twice as long, and centred */
@@ -158,6 +224,9 @@ TEST(a_reset_takes_the_interrupt_back) {
 
 int main(void) {
     RUN(edge_aligned);
+    RUN(takes_at_once_what_it_gets_while_it_stands);
+    RUN(begins_with_a_step);
+    RUN(counts_on_beyond_top);
     RUN(phase_correct);
     RUN(divides);
     RUN(counts_edges_at_b);

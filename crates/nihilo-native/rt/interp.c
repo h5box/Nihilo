@@ -9,6 +9,7 @@ typedef enum { NOWHERE, IN_FLASH, IN_RAM } memory;
 typedef struct {
     memory in;
     uint32_t from;
+    const nh_window *beside; /* data comes from there through a window that goes around the cache; NULL: as usual */
 } spot;
 
 static uint8_t *ram_at(const nh_cpu *c, spot m) {
@@ -26,28 +27,31 @@ static inline spot seen_at(const nh_cpu *c, uint32_t from, uint32_t bytes) {
         uint32_t page = pages[from / NH_MAPPED], last = pages[(from + bytes - 1) / NH_MAPPED], at = from % NH_MAPPED;
         bool there = page < NH_FLASH_SIZE / NH_MAPPED && last < NH_FLASH_SIZE / NH_MAPPED &&
                      last == page + (at + bytes - 1) / NH_MAPPED;
-        return (spot){there ? IN_FLASH : NOWHERE, page * NH_MAPPED + at};
+        return (spot){there ? IN_FLASH : NOWHERE, page * NH_MAPPED + at, NULL};
     }
 #endif
-    return (void)c, (void)bytes, (spot){IN_FLASH, from};
+    return (void)c, (void)bytes, (spot){IN_FLASH, from, NULL};
 }
 static inline spot flash_at(const nh_cpu *c, uint32_t address, uint32_t bytes) {
     uint32_t from = address - NH_FLASH_BASE;
-    return all_in(from, NH_FLASH_SIZE, bytes) ? seen_at(c, from, bytes) : (spot){NOWHERE, from};
+    return all_in(from, NH_FLASH_SIZE, bytes) ? seen_at(c, from, bytes) : (spot){NOWHERE, from, NULL};
 }
 #if NH_WINDOWS
 static NH_RARE spot through_windows(const nh_cpu *c, uint32_t address, uint32_t bytes) {
     static const nh_window windows[] = {NH_WINDOW_LIST};
     for (int i = 0; i < NH_WINDOWS; i++)
-        if (all_in(address - windows[i].base, windows[i].size, bytes))
-            return windows[i].ram ? (spot){IN_RAM, windows[i].from + (address - windows[i].base)}
-                                  : seen_at(c, windows[i].from + (address - windows[i].base), bytes);
-    return (spot){NOWHERE, 0};
+        if (all_in(address - windows[i].base, windows[i].size, bytes)) {
+            uint32_t from = windows[i].from + (address - windows[i].base);
+            spot m = windows[i].ram ? (spot){IN_RAM, from, NULL} : seen_at(c, from, bytes);
+            m.beside = windows[i].no_lookup || windows[i].no_allocate ? &windows[i] : NULL;
+            return m;
+        }
+    return (spot){NOWHERE, 0, NULL};
 }
 #endif
 static inline spot place_at(const nh_cpu *c, uint32_t address, uint32_t bytes) {
     if (all_in(address - NH_RAM_BASE, NH_RAM_SIZE, bytes))
-        return (spot){IN_RAM, address - NH_RAM_BASE};
+        return (spot){IN_RAM, address - NH_RAM_BASE, NULL};
 #if NH_WINDOWS
     spot m = flash_at(c, address, bytes);
     return m.in ? m : through_windows(c, address, bytes);
@@ -59,7 +63,7 @@ static inline spot place_at(const nh_cpu *c, uint32_t address, uint32_t bytes) {
 /* The same for an instruction. The RAM behind the first is for data only. */
 static inline spot code_at(const nh_cpu *c, uint32_t address) {
     spot m = place_at(c, address, 2);
-    return m.in == IN_RAM && m.from >= NH_RAM_SIZE ? (spot){NOWHERE, 0} : m;
+    return m.in == IN_RAM && m.from >= NH_RAM_SIZE ? (spot){NOWHERE, 0, NULL} : m;
 }
 
 static uint32_t get(const uint8_t *from, int bytes) {
@@ -200,33 +204,46 @@ uint32_t nh_image_fill(const nh_cpu *c, nh_lines *all, uint32_t n, bool left) {
 static uint32_t bare_wait(const nh_cpu *c) {
     return c->data_fill ? 0 : c->data_wait;
 }
-static uint32_t line_for_data(nh_cpu *c, uint32_t n) {
+static uint32_t data_fill(const nh_cpu *c) {
+    return c->data_fill;
+}
+static found data_through(nh_cpu *c, uint32_t n, bool may_come) {
     nh_data *all = nh_data_of(c);
-    found f =
-        use_line(all->holds, all->used, all->likely, &all->turn, NH_DATA_LINES, NH_DATA_WAYS, n, NH_DATA_OLDEST, true);
-    return f == BROUGHT ? c->data_fill : 0;
+    return use_line(all->holds, all->used, all->likely, &all->turn, NH_DATA_LINES, NH_DATA_WAYS, n, NH_DATA_OLDEST,
+                    may_come);
 }
 #else
 #define NH_READ_LINE NH_CACHE_LINE
 static uint32_t bare_wait(const nh_cpu *c) {
     return c->fill ? 0 : c->wait;
 }
-static uint32_t line_for_data(nh_cpu *c, uint32_t n) {
-    return nh_image_fill(c, nh_lines_of(c), n, true);
+static uint32_t data_fill(const nh_cpu *c) {
+    return c->fill;
+}
+static found data_through(nh_cpu *c, uint32_t n, bool may_come) {
+    nh_lines *all = nh_lines_of(c);
+    return use_line(all->holds, all->used, all->likely, &all->turn, NH_CACHE_LINES, NH_CACHE_WAYS, n, NH_CACHE_OLDEST,
+                    may_come);
 }
 #endif
-uint32_t nh_image_read(nh_cpu *c, uint32_t from, uint32_t bytes) {
+static uint32_t read_through(nh_cpu *c, const nh_window *beside, uint32_t from, uint32_t bytes) {
+    bool looks = !beside || !beside->no_lookup, keeps = !beside || !beside->no_allocate;
     uint32_t cost = bare_wait(c);
-    for (uint32_t n = from / NH_READ_LINE; !bare_wait(c) && n <= (from + bytes - 1) / NH_READ_LINE; n++)
-        cost += line_for_data(c, n);
+    for (uint32_t n = from / NH_READ_LINE; !bare_wait(c) && n <= (from + bytes - 1) / NH_READ_LINE; n++) {
+        found f = looks || keeps ? data_through(c, n, keeps) : AWAY;
+        cost += f == THERE && looks ? 0 : data_fill(c);
+    }
     return cost;
+}
+uint32_t nh_image_read(nh_cpu *c, uint32_t from, uint32_t bytes) {
+    return read_through(c, NULL, from, bytes);
 }
 #else
 static uint32_t bare_wait(const nh_cpu *c) {
     return (void)c, 0;
 }
-static uint32_t nh_image_read(nh_cpu *c, uint32_t from, uint32_t bytes) {
-    return (void)c, (void)from, (void)bytes, 0;
+static uint32_t read_through(nh_cpu *c, const nh_window *beside, uint32_t from, uint32_t bytes) {
+    return (void)c, (void)beside, (void)from, (void)bytes, 0;
 }
 #endif
 /* What an access to memory costs beyond the first word that it reaches. */
@@ -235,7 +252,8 @@ static inline uint32_t crossing(spot m, int bytes) {
 }
 /* What a load from there costs beyond one of a word from RAM. */
 static inline uint32_t reading(nh_cpu *c, spot m, int bytes) {
-    return crossing(m, bytes) + (NH_CACHE_LINES && m.in == IN_FLASH ? nh_image_read(c, m.from, (uint32_t)bytes) : 0);
+    return crossing(m, bytes) +
+           (NH_CACHE_LINES && m.in == IN_FLASH ? read_through(c, m.beside, m.from, (uint32_t)bytes) : 0);
 }
 /* Fetches an instruction so far from the start of the flash. False if it has to come later. */
 static bool through_cache(nh_cpu *c, uint32_t at, uint32_t length) {
@@ -291,7 +309,7 @@ static bool can_load(nh_part *p, nh_cpu *c, spot m) {
 static uint32_t load(nh_part *p, nh_cpu *c, spot m, uint32_t address, int bytes) {
     if (!m.in) {
         uint32_t value = ask(p, c, address, bytes);
-        c->budget -= NH_UNIT_LOAD;
+        c->budget -= nh_unit_load(address);
         return value;
     }
     c->budget -= reading(c, m, bytes);
@@ -304,7 +322,7 @@ static void store(nh_part *p, nh_cpu *c, spot m, uint32_t address, int bytes, ui
     } else {
         c->steady = 0;
         tell_store(p, c, c->pc, address, low(value, bytes), bytes);
-        c->budget -= NH_UNIT_STORE;
+        c->budget -= nh_unit(address, true);
     }
 }
 static uint32_t control(nh_part *p, nh_cpu *c, int csr, nh_csr_op op, uint32_t value, bool write) {
@@ -364,7 +382,7 @@ static nh_got done(nh_cpu *c, uint64_t value) {
 }
 
 /* The model has read or written something at c->budget. */
-static nh_got answered(nh_cpu *c, uint64_t value, uint32_t cost) {
+static nh_got answered(nh_cpu *c, uint64_t value, int32_t cost) {
     c->budget -= cost;
     return done(c, value);
 }
@@ -376,14 +394,14 @@ static inline nh_got load_out_now(nh_part *p, nh_cpu *c, int64_t left, uint64_t 
     int bytes = NH_WIDTH(how);
     bool now = !NH_ASK && NH_LASTS(left);
     if (now && known_in(c, nh_cycle(c, left), address, bytes, &value))
-        return (nh_got){left - NH_UNIT_LOAD * NH_CYCLE, value};
+        return (nh_got){left - nh_unit_load(address) * NH_CYCLE, value};
     /* The interpreter waits for a flash that is busy. */
     bool away = flash_is_away(c) && !(how & NH_FOLLOWS) && place_at(c, address, (uint32_t)bytes).in == IN_FLASH;
     if (!begin(p, c, left, place, aligned(address, bytes) && !away, how & NH_FOLLOWS))
         return done(c, NH_REFUSED);
     /* What lies in RAM or flash does not get here, and nobody had a turn since the model was found to
      * have said nothing. */
-    return answered(c, now ? ask_anew(p, c, address, bytes) : ask(p, c, address, bytes), NH_UNIT_LOAD);
+    return answered(c, now ? ask_anew(p, c, address, bytes) : ask(p, c, address, bytes), nh_unit_load(address));
 }
 
 static NH_RARE nh_got load_out(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, uint32_t how) {
@@ -411,7 +429,7 @@ static inline bool at_hand(nh_cpu *c, int64_t *left, uint32_t address, uint32_t 
     const struct nh_shown *shown = nh_shown(c, nh_access(address, bytes));
     if (!NH_ASK && NH_LASTS(*left) && shown) {
         *value = nh_show(c, shown);
-        *left -= NH_UNIT_LOAD * NH_CYCLE;
+        *left -= nh_unit_load(address) * NH_CYCLE;
         return true;
     }
     return false;
@@ -438,7 +456,7 @@ nh_got nh_image_poll(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32
     uint32_t value = low(NH_CALL(read)(p, c, address, bytes), bytes);
     if (c->stays || c->counts || c->showing.width)
         remember(c, address, bytes, value);
-    return answered(c, value, NH_UNIT_LOAD);
+    return answered(c, value, nh_unit_load(address));
 }
 
 /* What a store does at c->budget, and what others have to do then. */
@@ -458,7 +476,7 @@ static NH_RARE nh_got store_out(nh_part *p, nh_cpu *c, int64_t left, uint64_t pl
     bool possible = begin(p, c, left, place, aligned(address, NH_WIDTH(how)), how & NH_FOLLOWS);
     if (possible)
         put_out(p, c, place, address, how, value);
-    return possible ? answered(c, 0, NH_UNIT_STORE) : done(c, NH_REFUSED);
+    return possible ? answered(c, 0, nh_unit(address, true)) : done(c, NH_REFUSED);
 }
 
 NH_RARE nh_got nh_image_store(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, uint32_t how,
@@ -472,7 +490,7 @@ NH_RARE nh_got nh_image_store(nh_part *p, nh_cpu *c, int64_t left, uint64_t plac
         return store_out(p, c, left, place, address, how, value);
     take_back(c, left);
     put_out(p, c, place, address, how, value);
-    return answered(c, 0, NH_UNIT_STORE);
+    return answered(c, 0, nh_unit(address, true));
 }
 
 NH_RARE nh_got nh_image_csr(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, int csr, nh_csr_op op, uint32_t value,
@@ -855,7 +873,7 @@ static outcome step_unknown(nh_part *p, nh_cpu *c) {
 static outcome step(nh_part *p, nh_cpu *c) {
     if (c->pc % 2 == 0) {
         bool usual = !NH_MAPPED && c->pc - NH_FLASH_BASE < nh_image_size;
-        spot m = usual ? (spot){IN_FLASH, c->pc - NH_FLASH_BASE} : code_at(c, c->pc);
+        spot m = usual ? (spot){IN_FLASH, c->pc - NH_FLASH_BASE, NULL} : code_at(c, c->pc);
         if (m.in == IN_FLASH && flash_is_away(c))
             return STAY; /* nh_image_run() waits */
         /* Where flash is seen through a window, it is the same code. With pages that the program can move, what is

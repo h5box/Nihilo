@@ -102,6 +102,7 @@ enum { IRQS = 32 };
 #include "mcu/rp2350/soc/pwm.c"
 #include "mcu/rp2350/soc/adc.c"
 #include "mcu/rp2350/soc/dma.c"
+#include "soc/dma_time.c"
 #include "mcu/rp2350/soc/pio.c"
 #include "mcu/rp2350/soc/resets.c"
 #include "mcu/rp2350/soc/usb.c"
@@ -201,11 +202,17 @@ static void core_resets(nh_part *p, void *state, nh_cortex_reason why) {
     core_waits(p, c);
 }
 
+/* Measured on a real one (wakes_after and the first pio_ in examples/truth/records/rp2040-exact-silicon-b2.txt): cycles
+ * until the core goes on after WFI, woken by its own SysTick and by a unit of the chip */
+enum { WOKEN_BY_TICK = 4, WOKEN_BY_UNIT = 9 };
+
 static nh_time core_sleeps(nh_part *p, void *state, bool on, bool deep) {
+    const chip *c = state;
     if (on && deep)
         refuse(p, "the state SLEEP of the chip (SLEEPDEEP)");
     supply_current(p, state);
-    return 0;
+    bool ticked = c->core.pending[0] & BIT(NH_CORTEX_SYSTICK);
+    return on ? 0 : (nh_time)((ticked ? WOKEN_BY_TICK : WOKEN_BY_UNIT) * c->clk.period[CLK_SYS] / 1000);
 }
 
 const nh_cortex_chip rp2040_arm = {

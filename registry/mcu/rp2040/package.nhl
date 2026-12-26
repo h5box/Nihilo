@@ -200,11 +200,17 @@ part Rp2040 {
         // Of the W25Q16JV outside; the model of this chip holds what is in it.
         flash 2048KiB at 0x10000000
         ram 264KiB at 0x20000000
-        // The same without a place in the cache, without looking there, and without either
-        window 2048KiB at 0x11000000 of 0x10000000
-        window 2048KiB at 0x12000000 of 0x10000000
-        window 2048KiB at 0x13000000 of 0x10000000
-        cache 16KiB line 8 ways 2
+        // DS 2.6.3: the same without a place in the cache, without looking there, and without either
+        window 2048KiB at 0x11000000 of 0x10000000 no-allocate
+        window 2048KiB at 0x12000000 of 0x10000000 no-lookup
+        window 2048KiB at 0x13000000 of 0x10000000 no-lookup no-allocate
+        // Lines of 8 bytes, of which a miss only brings the half that is missing: examples/truth/records/rp2040-exact-silicon-b2.txt
+        cache 16KiB line 4 ways 2
+        // Measured on one of revision B2 (examples/truth/records/rp2040-silicon-b2.txt): what hangs at the bridge to the
+        // APB, the memory of the USB controller and SIO; a unit at the AHB takes the 2 of the RAM.
+        bus 262144KiB at 0x40000000 load 4 store 5
+        bus 4KiB at 0x50100000 load 3 store 2
+        bus 4KiB at 0xd0000000 load 1 store 1
         rewritable 32KiB
         startup "fw/boot2.c" "fw/startup.c" "fw/hal_system.c" "fw/flash.c" "mcu/rp2350/fw/hal_uart.c" "mcu/rp2350/fw/hal_pwm.c" "mcu/rp2350/fw/hal_pulses.c" "mcu/rp2350/fw/hal_half.c" "mcu/rp2350/fw/hal_adc.c" "fw/hal_timer.c" "mcu/rp2350/fw/hal_spi.c" "mcu/rp2350/fw/hal_i2c.c" "mcu/rp2350/fw/hal_store.c" "mcu/rp2350/fw/hal_usb.c"
         linker-script "fw/rp2040.ld"

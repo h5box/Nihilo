@@ -203,8 +203,11 @@ typedef struct dma_state {
     uint32_t pace[4], sniff, sum;
     uint64_t paced_since[4]; /* the cycle in which a timer was set */
     uint64_t until;          /* the cycle in which the last item was through */
-    uint8_t now, bunch;      /* the channel at work, and how many items it moves together */
-    uint8_t last;            /* the one that has written last */
+    /* When the next read and the next write may begin, and which banks the last writes have gone to; see dma_time.c */
+    uint64_t reads, writes, last_write, wrote_at[8];
+    uint8_t wrote_to[8];
+    uint8_t now, bunch; /* the channel at work, and how many items it moves together */
+    uint8_t last;       /* the one that has written last */
 } dma_state;
 
 /* PIO, see pio.c */

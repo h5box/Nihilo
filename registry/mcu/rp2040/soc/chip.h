@@ -80,6 +80,7 @@ enum { CLK_FRACTION = 8, CLK_RESUS_CTRL = 0x78, CLK_SYS_RESET = 0 };
 
 /* PSM, DS 2.13: its 17 stages, of which the last is core 1 */
 #define PSM_ALL 0x1ffffu
+#define PSM_WITHOUT_OSCILLATORS (PSM_ALL & ~3u) /* ROSC and XOSC */
 #define PSM_PROC1 BIT(16)
 
 /* Timer and watchdog, DS 4.6 and 4.7. Erratum RP2040-E1: it counts down twice with each tick. */
@@ -235,7 +236,7 @@ typedef struct ssi {
 struct chip {
     nh_cortex core; /* has to be first */
     uint8_t ram[RAM_BYTES];
-    NH_CACHE(2048) lines;
+    NH_CACHE(4096) lines;
 
     /* The moment of the callback under way. */
     nh_time now;
@@ -254,6 +255,7 @@ struct chip {
     bool powered;            /* the core has started once since the supply came */
     bool supplied;           /* DVDD is high enough for the core */
     bool held;               /* the core is in reset, or in its ROM */
+    bool to_drive;           /* the next start shows the drive, whatever there is to start */
     bool loaded;             /* a program for the RAM has been started since the supply came */
     uint32_t start[2];       /* for the core that starts: its stack and its first instruction */
     uint64_t clocked_with;   /* what the core has been told */

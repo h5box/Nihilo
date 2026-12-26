@@ -235,6 +235,11 @@ static void start_due(nh_part *p, chip *c, int n) {
     const nh_firmware *f = nh_firmware_of(p);
     if (!f)
         return;
+    if (c->to_drive) {
+        c->to_drive = false;
+        waits_for_program(p, c);
+        return;
+    }
     /* bootrom_rt0.S: all of this the ROM does before it looks for a program. */
     blocks_hold(p, c, c->held_blocks & ~BIT(R_PADS_BANK0));
     for (uint32_t pad = 26; pad < 30; pad++)
@@ -252,6 +257,7 @@ static void start_due(nh_part *p, chip *c, int n) {
         c->loaded = true;
         memcpy(c->ram + (f->loaded_base - RAM_BASE), f->loaded, f->loaded_size);
         c->kept.reason = REASON_TIMER;
+        c->psm_wdsel = PSM_WITHOUT_OSCILLATORS; /* so a real one says after that start */
         c->kept.scratch[5] = (f->loaded_base | 1) ^ (0u - 0xb007c0d3u);
         c->kept.scratch[6] = RAM_BASE + RAM_BYTES;
         c->kept.scratch[7] = f->loaded_base | 1;

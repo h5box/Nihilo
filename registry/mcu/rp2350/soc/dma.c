@@ -24,9 +24,8 @@ enum {
 #define DMA_CTRL_BITS (BIT(DMA_QUIET_AT + 3) - 1)
 enum { SELF = 1, ENDLESS = 15 };
 
-/* DS 12.6.4.2: a transfer in each cycle. ESTIMATE: from the request to the end of the write DMA_LATENCY cycles go by.
- */
-enum { DMA_LATENCY = 4, DMA_BUNCH = 32, NOBODY = 0xff };
+enum { DMA_BUNCH = 32, NOBODY = 0xff };
+static uint32_t dma_takes(chip *c, const channel *h, uint32_t items); /* see dma_time.c */
 
 static uint32_t dma_request(const channel *h) {
     return h->ctrl >> DMA_REQUEST_AT & 63;
@@ -145,7 +144,7 @@ static void dma_look(chip *c) {
     c->dma.bunch = (uint8_t)(dma_request(h) != DREQ_ALWAYS               ? 1
                              : h->mode != ENDLESS && h->left < DMA_BUNCH ? h->left
                                                                          : DMA_BUNCH);
-    wait_cycle(c, WAIT_DMA, c->cycle + c->dma.bunch + (c->cycle > c->dma.until ? DMA_LATENCY - 1 : 0));
+    wait_cycle(c, WAIT_DMA, c->cycle + dma_takes(c, h, c->dma.bunch));
 }
 
 /* ----------------------------------------------------------------- one item */

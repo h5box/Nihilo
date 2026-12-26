@@ -61,16 +61,17 @@ TEST(finds_functions) {
     CHECK(get(DATA + 104) == 0xaaaaaaaa && get(DATA + 108) == get(DATA + 8));
 }
 
-/* A line of the cache has 8 bytes, two transfers. boot2.c: BBh with 8 clocks for the command, 12 for the address, 4 of
- * nothing and 16 for a word, at half of clk_sys; after flash_enter_cmd_xip() 03h with 8, 24 and 32 at a sixth. Between
- * two transfers the model has 2 clocks. */
+/* boot2.c: BBh with 8 clocks for the command, 12 for the address, 4 of nothing and 16 for a word, at half of clk_sys;
+ * after flash_enter_cmd_xip() 03h with 8, 24 and 32 at a sixth. A load of a word that was not in the cache took 93 and
+ * 411 cycles on a real chip, and 4 when it was (xip_word_two_wires_by_2 and xip_word_by_6 in
+ * examples/truth/records/rp2040-exact-silicon-b2.txt). */
 TEST(slower_and_back) {
     rig_start();
-    CHECK(rig_fill() == 2 * 2 * (8 + 12 + 4 + 16 + 2));
+    CHECK_NEAR(rig_fill(), 93 - 4, 0.1);
     does("IF", 0, 0, 0, 0);
     does("EX", 0, 0, 0, 0);
     does("CX", 0, 0, 0, 0);
-    CHECK(rig_fill() == 2 * 6 * (8 + 24 + 32 + 2));
+    CHECK_NEAR(rig_fill(), 411 - 4, 1.1);
 }
 
 /* W25Q16JV 9.6: 45 ms for a sector, 0.4 ms for a page, 150 ms for 64 KB. Programming only makes zeros of ones. */
@@ -160,6 +161,19 @@ TEST(interrupt_from_ram) {
     CHECK(near((double)(now() - from), 45e-3 * NH_S));
 }
 
+/* reset_usb_boot() starts the chip again as a drive, by its watchdog: whoever called it is gone, and no interrupt that
+ * the program has let in brings it back. */
+TEST(shows_the_drive_for_good) {
+    ready();
+    unreset(BIT(21));
+    set(TIMER0_ + INTE, 1);
+    set(TIMER0_ + ALARM0, get(TIMER0_ + TIMERAWL) + 1000);
+    enable(0);
+    call(look_up("UB"), 0, 0, 0, 0);
+    run_for(100 * NH_MS);
+    CHECK(!rig_runs());
+}
+
 int main(void) {
     RUN(finds_functions);
     RUN(slower_and_back);
@@ -167,5 +181,6 @@ int main(void) {
     RUN(refuses);
     RUN(says_who_needs_the_flash);
     RUN(interrupt_from_ram);
+    RUN(shows_the_drive_for_good);
     return verdict();
 }

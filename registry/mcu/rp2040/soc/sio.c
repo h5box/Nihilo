@@ -28,8 +28,9 @@ enum {
 /* DS 2.3.1.5: eight cycles, and in the ninth the results can be read. */
 enum { DIVIDER_TAKES = 8 };
 
-/* ASSUMPTION: DS says nothing of a divisor of 0. Dividing step by step makes a quotient of all ones and leaves the
- * dividend as the rest, both with the sign that they get otherwise. */
+/* DS says nothing of a divisor of 0. Dividing step by step makes a quotient of all ones and leaves the dividend as the
+ * rest, both with the sign that they get otherwise, and so a real one does it (quotient_7_by_0 and its like in
+ * examples/truth/records/rp2040-silicon-b2.txt). */
 static void divide(chip *c, bool is_signed) {
     uint32_t p = c->divider.dividend, q = c->divider.divisor;
     bool down = is_signed && p >> 31, other = is_signed && q >> 31;
