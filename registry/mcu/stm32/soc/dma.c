@@ -255,8 +255,8 @@ static void mux_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
     if (word < 4 * DMA_ALL) {
         int channel = (int)word / 4;
         value = merged(c->dma.mux[channel], value, reg & 3, bytes);
-        if (value & (BIT(8) | BIT(9) | BIT(16)))
-            refuse(p, "synchronizing DMA requests (SE, EGE and SOIE in DMAMUX_CxCR)");
+        if (value & (BIT(8) | BIT(16)))
+            refuse(p, "synchronizing DMA requests (SE and SOIE in DMAMUX_CxCR)");
         uint32_t from = value & 127;
         if (from && from < 5)
             refuse(p, "the generator of DMA requests (DMAMUX_RGxCR)");
@@ -264,7 +264,8 @@ static void mux_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
             if (i != channel && (c->dma.mux[i] & 127) == from && (c->dma.ccr[i] & DMA_EN))
                 nh_fault(p, "DMAMUX gives the request %u to two channels (" CITE("13.4.4", "11.4.4") ")",
                          (unsigned)from);
-        c->dma.mux[channel] = value & 127;
+        /* Only what is refused here listens to the events of EGE. */
+        c->dma.mux[channel] = value & (127 | BIT(9));
         dma_look(c);
     } else if (word >= MUX_RG0 && word < MUX_RGCFR) {
         if (value)

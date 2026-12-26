@@ -308,6 +308,7 @@ enum { USB_MEMORY = 0x1000 };
 typedef struct usb {
     uint8_t memory[USB_MEMORY]; /* has to be first */
     uint32_t address, main, sie, status, muxing, pwr, inte, intf;
+    uint32_t host_ends;          /* INT_EP_CTRL */
     uint32_t latched;            /* interrupts that no other register shows */
     uint32_t abort, aborted;     /* EP_ABORT and EP_ABORT_DONE */
     uint32_t aborting;           /* the second is still to follow */

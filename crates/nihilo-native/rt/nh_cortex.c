@@ -1077,6 +1077,12 @@ static int priority_at(uint32_t reg) {
     return reg < 0xd18 ? NH_CORTEX_IRQ0 + (int)(reg - 0x400) : 4 + (int)(reg - 0xd18);
 }
 
+/* Registers of the NVIC for interrupts that this chip does not have: they read as 0 and ignore what is written. */
+static bool of_no_line(const nh_cortex_chip *k, uint32_t reg) {
+    bool bits = reg >= 0x100 && reg < 0x340 && (reg & 0x60) == 0x20;
+    return !small(k) && (bits || (reg >= 0x400 + (uint32_t)k->irqs && reg < 0x5f0));
+}
+
 /* Which of the system handlers this core has. */
 static bool has_handler(const nh_cortex_chip *k, int n) {
     if (n >= NH_CORTEX_IRQ0)
@@ -1106,6 +1112,8 @@ static uint32_t scs_read(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint
                 value |= (uint32_t)c->priority[priority_at(reg) + i] << 8 * i;
         return value;
     }
+    if (of_no_line(k, reg))
+        return 0;
     bool large = !small(k);
     switch (reg) {
     case 0xd00: /* r0p1 of the first two */
@@ -1192,6 +1200,12 @@ static void scs_write(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint32_
     }
     if (reg >= 0x100 && reg < 0x300 && !(reg & 0x60)) {
         nvic_write(p, k, c, reg - 0x100, value);
+        return;
+    }
+    if (of_no_line(k, reg)) {
+        /* To enable one, or to let it wait, is a mistake. */
+        if (value && reg < 0x300 && !(reg & 0x80))
+            nh_fault(p, "the interrupt controller has no line %d", (int)(8 * (reg & 0x7f)) + __builtin_ctz(value));
         return;
     }
     switch (reg) {
@@ -1359,7 +1373,8 @@ static bool allowed(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint32_t 
         return false;
     }
     uint32_t reg = addr - SCS;
-    bool parts = !small(k) && (is_priority(k, reg) || reg >> 2 == 0xd28 >> 2);
+    bool priorities = is_priority(k, reg) || (reg >= 0x400 && of_no_line(k, reg));
+    bool parts = !small(k) && (priorities || reg >> 2 == 0xd28 >> 2);
     if (addr & (uint32_t)(bytes - 1) || (bytes != 4 && !parts)) {
         nh_fault(p, "the register at 0x%08x does not take accesses of %d byte%s", (unsigned)(addr & ~3u), bytes,
                  bytes > 1 ? "s" : "");
@@ -1387,7 +1402,7 @@ void nh_cortex_write(nh_part *p, const nh_cortex_chip *k, void *state, uint32_t 
         return;
     }
     uint32_t reg = addr - SCS;
-    if (is_priority(k, reg)) {
+    if (is_priority(k, reg) || (reg >= 0x400 && of_no_line(k, reg))) {
         for (int i = 0; i < bytes; i++)
             if (has_handler(k, priority_at(reg) + i))
                 c->priority[priority_at(reg) + i] = value >> 8 * i & (0xff00u >> k->priority_bits) & 0xff;

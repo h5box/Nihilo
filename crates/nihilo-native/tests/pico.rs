@@ -1,9 +1,8 @@
 //! Programs that the SDK of the RP2350's maker builds, as it is, on our model of the chip: its start, its drivers and
-//! its library for doubles are not our work. The SDK is not here. `NIHILO_PICO_SDK` names a checkout of
-//! <https://github.com/raspberrypi/pico-sdk> (BSD 3-clause); 2.3.1 is known to work. It needs CMake, make and
-//! arm-none-eabi-gcc with its libraries for C and C++ (`libstdc++-arm-none-eabi-newlib` on Debian).
-//! `NIHILO_TINYUSB` names a checkout of <https://github.com/hathach/tinyusb> (MIT), by which the SDK does USB; commit
-//! 2d09fd9b is known to work.
+//! its library for doubles are not our work. The SDK is not here: tools/pico-sdk.sh fetches it, or
+//! `NIHILO_PICO_SDK` names a checkout of <https://github.com/raspberrypi/pico-sdk> (BSD 3-clause). It needs CMake, make
+//! and arm-none-eabi-gcc with its libraries for C and C++ (`libstdc++-arm-none-eabi-newlib` on Debian). Its USB is
+//! TinyUSB, <https://github.com/hathach/tinyusb> (MIT), from tools/tinyusb.sh or where `NIHILO_TINYUSB` says.
 
 mod fake;
 
@@ -55,8 +54,8 @@ fn done(command: &mut Command) -> String {
 
 /// Where the programs lie. None if something is not installed.
 static BUILT: LazyLock<Option<PathBuf>> = LazyLock::new(|| {
-    let Some(sdk) = std::env::var_os("NIHILO_PICO_SDK") else {
-        eprintln!("NIHILO_PICO_SDK names no checkout of the SDK: its programs are not tried");
+    let Some(sdk) = fake::fetched("NIHILO_PICO_SDK", "/opt/nihilo-pico-sdk") else {
+        eprintln!("not tried: the SDK of the RP2350 is not there, tools/pico-sdk.sh fetches it");
         return None;
     };
     for tool in ["cmake", "make", "arm-none-eabi-g++"] {
@@ -71,7 +70,7 @@ static BUILT: LazyLock<Option<PathBuf>> = LazyLock::new(|| {
     let mut plan = Command::new("cmake");
     plan.args(["-G", "Unix Makefiles", "-DPICO_NO_PICOTOOL=1", &format!("-DNUMBERS={NUMBERS}"), "-S", HERE, "-B"]);
     plan.arg(&to).env("PICO_SDK_PATH", sdk);
-    match std::env::var_os("NIHILO_TINYUSB") {
+    match fake::fetched("NIHILO_TINYUSB", "/opt/nihilo-tinyusb") {
         Some(usb) => plan.env("PICO_TINYUSB_PATH", usb),
         None => plan.env_remove("PICO_TINYUSB_PATH"),
     };
@@ -142,7 +141,7 @@ fn redundancy() {
 fn usb() {
     let Some(built) = BUILT.as_ref() else { return };
     if !built.join("usb.bin").exists() {
-        eprintln!("NIHILO_TINYUSB names no checkout of TinyUSB: USB of the SDK is not tried");
+        eprintln!("not tried: USB of the SDK needs TinyUSB, tools/tinyusb.sh fetches it");
         return;
     }
     let package = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry/mcu/rp2350/test");

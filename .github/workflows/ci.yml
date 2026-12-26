@@ -133,6 +133,15 @@ jobs:
           sudo tools/krc-firmware.sh
           sudo tools/esp-direct.sh
           sudo tools/moteus-firmware.sh
+      - name: TinyUSB, the SDK of the RP2350 and the firmware of the ODrive
+        if: ${{ matrix.part == 'libraries by others' }}
+        run: |
+          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi \
+            libstdc++-arm-none-eabi-newlib cmake make
+          sudo chown -R "$USER" ~/packages
+          sudo tools/tinyusb.sh
+          sudo tools/pico-sdk.sh
+          sudo tools/odrive-firmware.sh
       - name: The tool and the firmware of a motor controller by others
         if: ${{ matrix.part == 'foreign firmware' }}
         run: |

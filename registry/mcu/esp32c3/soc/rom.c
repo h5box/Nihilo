@@ -818,9 +818,36 @@ static void rom_jumps(nh_part *p, chip *c, bool back) {
 }
 
 /* The core arrives where nothing stands. False if that is no function which is modelled. */
+/* rom_i2c_readReg() and the three beside it (block, host, register, ...): what the true ROM does with ANA_CONFIG and
+ * ANA_CONFIG2 and which bits open which block, from 0x61 on, was read off its program. Reading opens the block. To
+ * write does not; the ROM leaves that to the program. */
+static uint32_t rom_analog(nh_part *p, chip *c, uint32_t at, uint64_t *cycles) {
+    enum { BUS = 0x6000e000, OPENS = 0x6000e044, OPENS2 = 0x6000e048, FIRST = 0x61, TRIP = 80 /* an estimate */ };
+    static const uint32_t bits[] = {BIT(22), BIT(11), BIT(9),  BIT(8),  BIT(16), BIT(17), BIT(10),
+                                    BIT(15), BIT(18), BIT(13), BIT(12), 0,       BIT(14)};
+    bool writes = at >= 0x4000195c, masked = at == 0x40001958 || at == 0x40001960;
+    uint32_t block = A(0) & 0xff, n = block - FIRST, which = A(2) & 0xff;
+    uint32_t bus = BUS + (block >= 0x62 && block <= 0x64 ? 4 : 0), high = masked ? A(3) : 7, low = masked ? A(4) : 0;
+    uint32_t field = ((1u << ((high - low + 1) & 31)) - 1) << (low & 31), value = A(masked ? 5 : 3), old = 0;
+    if (!writes || masked) {
+        bus_write(p, c, OPENS2, (bus_read(p, c, OPENS2, 4) & 0xfffe000f) | 0x1ff40, 4);
+        bus_write(p, c, OPENS, ~(n < sizeof bits / sizeof bits[0] ? bits[n] : 0), 4);
+        bus_write(p, c, bus, ANA_GO | which << 8 | block, 4);
+        old = bus_read(p, c, bus, 4) >> 16 & 0xff;
+        *cycles += TRIP;
+    }
+    if (!writes)
+        return (old & field) >> (low & 31);
+    value = masked ? (old & ~field) | value << (low & 31) : value;
+    bus_write(p, c, OPENS2, (bus_read(p, c, OPENS2, 4) & 0xfffe000f) | 0x1ff40, 4);
+    bus_write(p, c, bus, ANA_GO | ANA_WRITE | (value & 0xff) << 16 | which << 8 | block, 4);
+    *cycles += TRIP;
+    return A(0);
+}
+
 static bool rom_called(nh_part *p, chip *c, uint32_t at) {
     uint64_t cycles = 0;
-    if (at < ROM_FIRST || at >= ROM_FIRST + 4 * (uint32_t)(sizeof rom_names / sizeof rom_names[0]))
+    if (at < ROM_FIRST || at >= ROM_RADIO_END)
         return false;
     if (at % 4)
         return rom_goes_on(p, c, at);
@@ -852,6 +879,21 @@ static bool rom_called(nh_part *p, chip *c, uint32_t at) {
         break;
     case 0x40000048: /* ets_install_uart_printf */
         bus_write(p, c, ROM_PUTC1, OWN_PUTC, 4);
+        break;
+    case 0x40000140: { /* esp_rom_spiflash_unlock: it writes the status of the flash anew and waits. No bit that
+                          protects is ever set here. */
+        nh_time from = c->flash.bytes ? c->due[WAIT_FLASH] : c->now;
+        A(0) = 0;
+        c->flash.enabled = false;
+        nh_flash_waits(p, from + STATUS_TIME);
+        rom_keeps(c, ROM_WAITS, from + STATUS_TIME);
+        return true;
+    }
+    case 0x40001954: /* rom_i2c_readReg */
+    case 0x40001958: /* rom_i2c_readReg_Mask */
+    case 0x4000195c: /* rom_i2c_writeReg */
+    case 0x40001960: /* rom_i2c_writeReg_Mask */
+        A(0) = rom_analog(p, c, at, &cycles);
         break;
     case 0x40000018: /* rtc_get_reset_reason */
         A(0) = c->cause;

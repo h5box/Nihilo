@@ -570,6 +570,12 @@ TEST(misuse) {
     expect_fault("while the transmitter is off");
     set(USART1_ + CR2, 1 << 14);
     expect_fault("not modelled");
+    /* RM 40.8.4 and 40.8.9: WUS says what sets WUF, which stays clear without UESM. */
+    set(USART1_ + CR3, 2 << 20);
+    CHECK(get(USART1_ + CR3) == 2 << 20 && !(isr() & BIT(20)));
+    no_fault();
+    set(USART1_ + CR3, 1 << 22); /* WUFIE */
+    expect_fault("not modelled");
     /* RM 40.8.3: what waits for LINEN, CLKEN, SLVEN or ABREN does nothing, and is read back. */
     set(USART1_ + CR2, 0x600768);
     CHECK(get(USART1_ + CR2) == 0x600768);

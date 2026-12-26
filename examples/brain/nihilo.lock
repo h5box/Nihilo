@@ -92,9 +92,9 @@ sha256 = "9a73b971e63bd7d63ef7c8f2eda27bee0e1e9faf1a10f827cdf67d8774287a94"
 version = "1.0.0"
 sha256 = "f81567d17f4d4535c7ec7023f43cc8ae7e89dfc1b2a58aae972202b6f87cb221"
 
-[packages.module-pulls]
+[packages.module]
 version = "1.0.0"
-sha256 = "7cd5d64dd09163d7b3a913df6b45a93a560e444c7efae490bd2f3cf81ede64ca"
+sha256 = "67cb02067f4f902c92e3a7d8423e57b3f2fe42a7926dbe1651568b36e1c15713"
 
 [packages.passive]
 version = "1.0.0"
@@ -131,10 +131,6 @@ sha256 = "b1e4fb82295ec0d3b2ab0c3d6e3d01aacd34533cfcb1ce99a797c08cb91d4875"
 [packages."world/bench-load"]
 version = "1.0.0"
 sha256 = "290ddc6f95030f9a109b885a816aa7032cb2733d80063af7d170c4fbf22a70b8"
-
-[packages."world/bench-touch"]
-version = "1.0.0"
-sha256 = "72dfbb8633c67d548e53a5d02a3e7c50734f6c8eb175be3c597f97edd339f3dc"
 
 [packages."world/can-node"]
 version = "1.0.0"

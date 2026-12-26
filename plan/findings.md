@@ -36,14 +36,8 @@ Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 0
 - `--test chain`, `from_nothing`, was red once on 25 December and green three times after it: cause unknown.
 
 ## chips
-All of these refuse programs of others that are right; none makes a false green. Read in our code; what the makers' manuals say is the guest's reading, and nobody of ours has run those programs.
-- 08-23, 08-24, 08-25: programs of ESP-IDF and esp-hal stop at their start on the ESP32-C3: eFuses beyond the calibration (registry/mcu/esp32c3/soc/adc.c:62), force bits taken out of two power registers (time.c:539), `rom_i2c_*` in the ROM (core.c:169).
-- 08-30: registers of the NVIC for interrupts that a chip does not have give a fault, where Arm lets them read as 0: Klipper clears them all at its start, on every Arm chip. crates/nihilo-native/rt/nh_cortex.c:1073 and 1100.
-- 08-32: a pad of an STM32 that is switched to its alternate function before the number is written has 0.1 ms, but none where function 0 is not modelled (PA8): `LL_GPIO_Init` of ST ends in a fault. registry/mcu/stm32/soc/pins.c:273, stm32f4/soc/pins.c:182.
-- 08-29: the RP2354A refuses INT_EP_CTRL, which only a host needs, also as a device: the USB of Embassy. registry/mcu/rp2350/soc/usb.c:564.
-- 08-27, 08-28, 08-31: STM32G0 and G4 refuse WUS without UESM, EGE without SE and APC without a pull, where they do nothing: Embassy, Klipper. registry/mcu/stm32/soc/usart.c:71, dma.c:259, power.c:324.
-- `examples/brain` fails 6 of 349 attacks since its stop has a buffer. 24 V at either contact of `halt` lift `ears.A` to 9.0 V of 6.5 V (four attacks); 24 V plugged in under voltage send 16 mA through the protection of `imu.CS` and other pins on V3V3, of 5 mA that the program allows where a datasheet says nothing. First find out whether the board or a model is at fault. The sixth, `stimulus mistake.touching at 1`, is one of the harness: the contact has 24 V when no scenario says otherwise, and stands for a pin with 3.3 V. 30 more, all `stimulus`, no scenario judges.
-- Four kinds of mistakes that no command finds: two rates on one serial line when a scenario looks only at its beginning; a sensor without supply that is fed through a pull-up to a rail that stays on; a counter of milliseconds that runs over after weeks; a temperature below zero read as a number without sign.
+- ESP32-C3: the general timers `TIMG_T0` are not modelled; schedulers for esp-hal and ESP-IDF run from them. PMP and triggers hold what is written, and nothing is compared with them.
+- What a temperature below zero does to a display or to what goes out by radio nobody compares (R029 looks at terminals and at the pins of controllers).
 - The USB firmware of the STM32G4 reports ST's vendor number 0483: nobody may sell a product with it.
 
 ## parts
@@ -92,3 +86,10 @@ All of these refuse programs of others that are right; none makes a false green.
   transceiver, the encoder and the transistors are still to be broken, and the two ways once more.
 - A capacitor between gate and source of a P channel, and an output that holds EN of an LMR16030, are not understood by the search behind a stop.
 - examples/brain/README.md: its "22 %" is to be measured again.
+- `examples/blind/hand-warmer` bears a cell that is soldered the wrong way round since a transistor lies in its minus wire; its 13 scenarios pass and the board is laid out. Still to be run: the whole of
+  `redteam`, and `fab`.
+- `examples/blind/busbar-thermometer` does not find back to work after `rest.terminated` was 0 for a while (R004, `nihilo redteam "stimulus rest.terminated at 0"`), until its supply was gone.
+- `examples/arm-driver` starts into 6 A and not into 7.6 A. That is the circuit, not the firmware: with 12 A instead of 8 A in `CLOSING_MA` it does start, but
+  `qswitch` then carries 9.7 A while its 12.6 V fall to 0 within 4 ms (0.22 J), and its datasheet leaves no room for that when it is warm. More load at the start
+  needs a transistor made for it (a wider safe operating area at 10 ms) or less than 470 uF behind the switch. The two attacks that found it pass since the scenario
+  `loaded-at-the-start` promises that the board stays off: the promise is new, the board is the same. No check holds a transistor against that diagram.

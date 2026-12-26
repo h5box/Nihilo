@@ -116,10 +116,20 @@ TEST(errors) {
     expect_fault("synchronizing DMA requests");
 }
 
+/* 13.4.4: the event after each request that EGE asks for goes to inputs that synchronize or generate, and nowhere if
+ * nothing does. */
+TEST(events_for_nobody) {
+    start();
+    set(DMAMUX(2), 1 << 9 | 24);
+    CHECK(get(DMAMUX(2)) == (1 << 9 | 24));
+    no_fault();
+}
+
 int main(void) {
     RUN(widths);
     RUN(waveform);
     RUN(order);
     RUN(errors);
+    RUN(events_for_nobody);
     return verdict();
 }
