@@ -1207,6 +1207,14 @@ fn numbers_have_a_source() {
     let mut wrong = Vec::new();
     for path in chosen(&project.registry) {
         let info = describe(&project, &path).unwrap_or_else(|d| panic!("{path}: {:#?}", d.0));
+        let files = &project.registry.get(&path).unwrap().files;
+        // A table of a datasheet has no price. Whoever wants the cost of such a part is told that nobody knows it (C041); once it has
+        // the number of a distributor, somebody has seen the price beside it.
+        let written = String::from_utf8_lossy(&files["package.nhl"]).contains("Written by tools/parts");
+        let complaints = |s: &Sourcing| {
+            let unsold = written && s.lcsc.is_none() && s.price_usd.is_empty() && s.as_of.is_none();
+            complaints(s).into_iter().filter(|c| !(unsold && c.contains("price"))).collect::<Vec<_>>()
+        };
         for p in info.parts.iter().filter(|p| !p.def.is_virtual() && p.def.class != nihilo_ir::PartClass::TestPoint) {
             if p.rows.is_empty() {
                 wrong.extend(complaints(&p.source).into_iter().map(|c| format!("{path}: {}: {c}", p.def.name)));
@@ -1215,7 +1223,7 @@ fn numbers_have_a_source() {
                 wrong.extend(complaints(s).into_iter().map(|c| format!("{path}: {}, line {line} of its catalog: {c}", p.def.name)));
             }
         }
-        for (name, bytes) in &project.registry.get(&path).unwrap().files {
+        for (name, bytes) in files {
             let text = String::from_utf8_lossy(bytes).to_lowercase();
             if let Some(mark) = MARKS.iter().find(|m| text.contains(**m)) {
                 wrong.push(format!("{path}/{name}: `{mark}` looks like a file of a library that we may not pass on"));
