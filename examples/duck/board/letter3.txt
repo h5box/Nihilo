@@ -1,0 +1,26 @@
+It has complained. The long run on the other computer has tried 609 ways of harming your board, the third one as you have sent it. It took five hours and a half; 537 are borne, 72 are not. Those stand in
+`complaints.txt`, in its own words, all of them.
+
+Please change what it wants changed, as you have offered. Where you are sure that the run is wrong, or that such a thing cannot happen to my duck, say so in the source, where the program asks for it, with a reason
+that I can read, and on your page. But remember that I plug the servos, the loudspeaker and the charger in and out myself, with both hands and in bad light, and that the wires of the loudspeaker are bare where I
+solder them: what can slip there does slip one day.
+
+I have tried to sort them.
+1. A wire of the loudspeaker touches the pack, the charger, the battery behind your fuse or the 5 volts: 24.
+2. The plus contact of a servo socket touches one of these: 24.
+3. A spark into the data contact of a servo socket: 3. Two are over the limit by a hair, the neck by twice as much.
+4. The battery sags, or goes away and comes back slowly: 5. One of them it could not even compute. And a battery of 24 volts: 1.
+5. The sensor tells nonsense: 9, and it is always the breaker of the left leg that gets 0.8 degrees too hot, and then that leg stays off. What has the one to do with the other?
+6. Boards whose parts all lie at the end of what their makers allow: 3.
+7. A charger that hums: 1, and somebody who talks to you at the wrong speed: 2.
+
+The size, the screws and the plugs on their edges stay as they are; the body around the board is finished. The price as well, as far as that can be had.
+
+The program in `bin` is a newer one, and so are its parts. It now counts what parts take that are switched off, so your promise for the cupboard says 75 microamperes in both places and not 40, as your page has it.
+Nothing else in the folder is new but some line breaks in the C files; your two pages say how the long run is made. Which pin of the chip does what stands in `nihilo.lock`: leave the pins where they are, unless
+a complaint makes you move one.
+
+All attacks together take longer than an evening. Play those of the list by their names, and those beside them that your change might have made worse; then `check`, all your stories, and the layout without a
+complaint. The whole run follows on the other computer with what you send me. I want to have the files for the factory on the 30th.
+
+Both pages, Chinese and English, say the same. Four hours at the most, then send me what there is.

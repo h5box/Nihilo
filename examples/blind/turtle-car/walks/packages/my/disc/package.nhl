@@ -1,0 +1,32 @@
+package "1.0.0"
+brief "The slotted disc on the inner shaft of a motor, as two fork light barriers see it"
+
+// The usual black disc for the yellow gear motor: 20 slots, 26 mm across. It turns with the wheel and tells each of the two
+// forks how far a slot stands open in front of its light. Where the light goes through is plain geometry: the forks stand
+// 7.35 mm in front of and behind the axle, and their light passes 7.9 mm below it when the axle is where the drawing has it.
+// A bracket that was printed a little higher moves both, and with them the phase between the two forks: 0.4 of a slot for each
+// millimetre. No fixed phase can be promised, so the firmware counts each fork for itself.
+part SlottedDisc {
+    class sensor
+    off-board
+    mass 2g
+    brief "Slotted disc, 20 slots, 26 mm, for the inner shaft of a TT motor"
+    param reach length 7.35mm       // of a fork in front of or behind the axle
+    param below length 7.9mm        // of its light below the axle
+    pin 1 SHAFT passive
+    pin 2 FRONT passive
+    pin 3 REAR passive
+    port shaft shaft { shaft SHAFT }
+    port front shaft { shaft FRONT }
+    port rear shaft { shaft REAR }
+    // Nobody publishes how wide these discs are cut; both ranges are estimates, generous ones.
+    stimulus slot 0.5 0.4..0.6 differs "share of the disc that is cut out"
+    stimulus axle 0mm -0.6mm..0.6mm differs "how much higher than drawn the axle of this motor lies"
+    stimulus start 0.5 0.2..0.8 "where the wheel stands in a slot when the car is put down, as a share of slot and bar"
+    stimulus loose 0 0..1 "share of the turning of its wheel that the disc does not follow: it has come loose on its shaft"
+    behavior "disc.c" { symbol disc_model }
+    source {
+        maker "no-name"; mpn "encoder disc 20 slots, 26 mm, for TT motor"; supplier "Taobao: TT motor code disc (码盘 20格)"
+        price 0.10USD; as-of "2026-12-24"
+    }
+}

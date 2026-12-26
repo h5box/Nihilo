@@ -1,0 +1,44 @@
+package "0.1.0"
+brief "The rectifier SS54 of the library, with the leakage that the library names for it"
+
+// `diode/schottky` has this diode too, and everything here that is bought, soldered or gets warm is taken from there. But its model lets
+// 1 mA through backwards, the saturation current of the curve that was fitted to it forwards, where the same package says
+// `leaks 3.8uA..2.9mA`: 3.8 uA is what a typical one lets through at 25 C (`nihilo explain C072` tells of it). Three of them lie at the
+// battery for as long as the duck stands in the cupboard. Here 3.8 uA flow backwards. Forwards the voltage is that of the library at 10 A and
+// at most 70 mV above it below that, 0.57 V at 5 A: rather too much heat than too little. Estimate: 500 pF.
+// This package may go as soon as the library's own diode does the same.
+part Ss54 {
+    class diode
+    brief "MDD SS54: 40 V, 5 A, 120 A for half a wave, SMA"
+    pin 2 A passive
+    pin 1 K passive
+    through A K
+    footprint "SMA" {
+        pad 1 rect 1.52mm x 1.68mm at -1.965mm 0mm
+        pad 2 rect 1.52mm x 1.68mm at 1.965mm 0mm
+        courtyard 6.275mm x 3.3mm at -0.1625mm 0mm
+        pin1 -3.1mm 0mm
+    }
+    body 4.5mm x 2.8mm x 2.45mm color "#202020"
+    rating {
+        volts 40V
+        amps 5A
+        peak-amps 120A
+        surge 8.3ms
+        watts 1.67W
+        theta-ja 60C/W
+        junction -55C..125C
+        leaks 3.8uA..2.9mA
+    }
+    model { diode chip A K is 3.8uA n 1 rs 42mohm cj 500pF bv 48V }
+    source {
+        maker "MDD(Microdiode Semiconductor)"
+        mpn "SS54"
+        lcsc "C22452"
+        basic
+        cpl 0deg
+        price 0.044USD
+        price 0.036USD from 100
+        as-of "2026-12-24"
+    }
+}

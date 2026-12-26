@@ -1,0 +1,26 @@
+part,item,least,typical,most,condition,page
+TLV809EA29DBZR,threshold,-,2.93V,-,-,26
+all,threshold_rise,-,-,-,-,-
+all,hysteresis,0.9%,1.2%,1.5%,-,8
+all,senses,-,supply,-,-,1
+all,output,-,push-pull,-,-,1
+all,active,-,low,-,-,1
+all,delay,130ms,200ms,270ms,ct=-,9
+all,glitch,-,10us,-,-,9
+all,output_low,-,-,300mV,isink=500uA vcc=1.7V,8
+all,output_high,0.8xVCC,-,-,isource=4mA vcc=6V,8
+all,valid_from,-,-,700mV,-,8
+all,manual_reset,-,no,-,-,5
+all,manual_ohms,-,-,-,-,-
+all,watchdog_time,-,-,-,-,-
+all,watchdog_pulse,-,-,-,-,-
+all,supply_current,-,0.4uA,1.2uA,vcc=6V,8
+all,theta_jb,-,140.1C/W,-,-,7
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,?,-,6
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,?,-,pin=nRESET,6
+all,counts_from,-,?,-,pin=RESET,6
+TLV809EA30DBZR,threshold,-,3.08V,-,-,26

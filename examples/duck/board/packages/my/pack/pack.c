@@ -1,11 +1,12 @@
-/* The protection in the pack: opens for too much current or too few volts, and says so. */
+/* The protection in the pack: opens for too much current or too few volts, takes no more when it is too full, and says
+ * so. */
 #include "nh_model.h"
 
 #define TICK (200 * NH_US)
 
 typedef struct {
     uint16_t over, under, full;
-    bool open, was_out, slept;
+    bool open, sated, was_out, slept;
 } guard;
 
 static void say(nh_part *p, const char *text) {
@@ -18,7 +19,16 @@ static void set(nh_part *p, guard *g, bool open) {
     nh_tune(p, ELEM_FETS_CLOSED, !open);
     nh_tune(p, ELEM_PULLS_CLOSED, open);
 }
+/* Too full: nothing goes in any more, everything comes out through the body diode of the transistor that has closed. */
+static void sates(nh_part *p, guard *g, bool sated) {
+    g->sated = sated;
+    nh_tune(p, ELEM_FETS_CLOSED, !sated);
+    nh_tune(p, ELEM_FULL_CLOSED, sated);
+    say(p, sated ? "pack takes no more: too many volts\r\n" : "pack takes charge again\r\n");
+}
 static void opens(nh_part *p, guard *g, const char *why) {
+    nh_tune(p, ELEM_FULL_CLOSED, false);
+    g->sated = false;
     set(p, g, true);
     say(p, "PACK OPENS: "), say(p, why), say(p, "\r\n");
 }
@@ -49,7 +59,7 @@ static void stimulus(nh_part *p, void *state, int index, double value) {
 
 static void wake(nh_part *p, void *state) {
     guard *g = state;
-    double amps = nh_amps(p, ELEMENT_FETS), volts = nh_volts(p, PIN_P);
+    double amps = nh_amps(p, ELEMENT_FETS) + nh_amps(p, ELEMENT_GIVES), volts = nh_volts(p, PIN_P);
     bool out = nh_stimulus(p, STIM_PLUGGED) < 0.5;
     sleeps(p, g);
     if (g->open) {
@@ -68,8 +78,8 @@ static void wake(nh_part *p, void *state) {
             opens(p, g, "more than 15 A");
         else if (g->under >= 500)
             opens(p, g, "a cell is empty");
-        else if (g->full >= 5000)
-            opens(p, g, "too many volts");
+        else if (g->sated ? volts < 12.55 : g->full >= 5000)
+            sates(p, g, !g->sated);
     }
     g->was_out = out;
     nh_wake_at(p, nh_now(p) + TICK);

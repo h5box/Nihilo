@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 15V
+why = a coil that gives back into a Zener diode above its supply has the volts of both
