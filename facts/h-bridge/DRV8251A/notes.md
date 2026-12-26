@@ -1,0 +1,8 @@
+- TI datasheet SLVSFU6 (January 2022, no revision letter; addendum dated 9-Nov-2025); only DRV8251ADDAR is listed (`.A` skipped).
+- Pins 1 (IPROPI) and 7 (GND) are swapped compared with DRV8231; IPROPI is an analog current mirror output rated 0..3 mA (p.4) with scaling factor AIPROPI = 1575 uA/A typ, error +/-5% (p.5).
+- Current regulation uses ITRIP * AIPROPI = VREF / RIPROPI (p.15), so limit_constant and sense_gain (V/V) are left -.
+- Section 7.3 (p.4) recommends TA = -40..125 C and TJ = -40..150 C, while Addendum p.34 lists Op temp -40..150 C; limits.csv uses -40..125 C from Section 7.3 and source.csv uses -40..150 C from p.34.
+- Peak output current (p.4) and OCP trip min (p.6) are 4.1 A for VVM >= 5.5 V and 3.7 A for 4.5 V <= VVM < 5.5 V; no continuous/RMS output current rating is printed (Abs Max says "Internally Limited").
+- On p.5-6: tRISE/tFALL 220 ns typ, tPD 0.7/1 us, tBLK 1.4 us typ, tDELAY 1.1 us typ, tDEG 0.7 us typ, tUVLO 10 us typ, tSLEEP 0.8/1.5 ms.
+- Package outline p.36 gives exposed pad 2.11..2.71 x 2.8..3.4 mm; board layout p.37 metal pad copper (Note 9) is 2.95 x 4.9 mm (solder mask opening is 2.71 x 3.4 mm).
+- No fault pin and no package power dissipation rating (watts) are printed.
