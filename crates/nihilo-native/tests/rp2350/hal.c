@@ -78,6 +78,13 @@ static void late_beats_are_left_out(void) {
         CHECK_NEAR((double)(beat_at[i] - beat_at[i - 1]), 0.4e9, 0.1e6);
 }
 
+/* What a program reads some cycles later: a level needs two to get from the pad to the core (rises_ in
+ * examples/truth/records/rp2040-pins-silicon-b2.txt), and calls of the driver take no time here. */
+static bool reads(hal_pin pin) {
+    run_for(100 * NH_NS);
+    return hal_pin_read(pin);
+}
+
 static void pins(void) {
     static const struct {
         hal_pin pin;
@@ -88,22 +95,22 @@ static void pins(void) {
         hal_pin pin = some[i].pin;
         int at = some[i].at;
         hal_pin_mode(pin, HAL_IN_PULLUP);
-        CHECK(hal_pin_read(pin));
+        CHECK(reads(pin));
         bench_wire(b, at, NH_LOW);
-        CHECK(!hal_pin_read(pin));
+        CHECK(!reads(pin));
         bench_wire(b, at, NH_Z);
         hal_pin_mode(pin, HAL_IN_PULLDOWN);
-        CHECK(!hal_pin_read(pin));
+        CHECK(!reads(pin));
         bench_wire(b, at, NH_HIGH);
-        CHECK(hal_pin_read(pin));
+        CHECK(reads(pin));
         bench_wire(b, at, NH_Z);
         hal_pin_mode(pin, HAL_IN);
         CHECK(bench_pulls(b, at) == NH_Z && bench_drives(b, at) == NH_Z);
         hal_pin_mode(pin, HAL_OUT);
         hal_pin_write(pin, true);
-        CHECK(bench_drives(b, at) == NH_HIGH && hal_pin_read(pin));
+        CHECK(bench_drives(b, at) == NH_HIGH && reads(pin));
         hal_pin_write(pin, false);
-        CHECK(bench_drives(b, at) == NH_LOW && !hal_pin_read(pin));
+        CHECK(bench_drives(b, at) == NH_LOW && !reads(pin));
         hal_pin_write(pin, true);
         hal_pin_mode(pin, HAL_OUT_OPEN_DRAIN);
         hal_pin_write(pin, true);
