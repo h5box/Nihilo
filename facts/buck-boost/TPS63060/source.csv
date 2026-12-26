@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS6306x High Input Voltage, Buck-Boost Converter With 2-A Switch Current",,,,,1
+document,SLVSA92C,,,,,1
+revision,C,,,,,1
+date,SEPTEMBER 2020,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps63060.pdf,,,,,-
+sha256,d2818015ba4b0d7c384e8a0b8a9ad04ebbabe9092aee89643715bcb88cd5af20,,,,,-
+pages,31,,,,,-
+number,TPS63060DSCR,WSON-10,-40C..125C,reel 3000,-,23
+number,TPS63061DSCR,WSON-10,-40C..125C,reel 3000,output_voltage=5V,23
+number,TPS63060DSCT,WSON-10,-40C..125C,reel 250,-,23
+number,TPS63061DSCT,WSON-10,-40C..125C,reel 250,output_voltage=5V,23

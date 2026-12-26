@@ -1,0 +1,10 @@
+- Source: TI `SLVSA92C` (Nov 2011 - Rev Sep 2020, 31 pp.); p.23 addendum (9-Nov-2025) lists `TPS63060DSCR`/`TPS63061DSCR` (reel 3000) and `DSCT` (reel 250) in `WSON (DSC) | 10`; `.A`/`.B`/`G4` omitted.
+- `limits.csv` `FB` contradiction (p.5): listed in both `-0.3..17 V` row and `VAUX, FB` `-0.3..7.5 V` row; used stricter `-0.3V..7.5V`. `L1`/`L2` also allow `-5..18 V` AC < 10 ns.
+- `limits.csv` `amps` (p.5): Rec Op `IOUT` max `1 A` for `10 <= VIN <= 12 V`; p.1 and p.6 list `2 A` buck (`VIN < 10 V`) and `1.3 A` boost (`VIN > 4 V`) at 5 V.
+- `limits.csv` `max` `PG`: no max continuous sink current given; p.6 only has `IPGL = 10 uA` as `VOL` test condition. ESD CDM is `±1500 V` (p.5).
+- `limits.csv` `ambient`/`junction` (p.5): `TA` -40..85 C, `TJ` -40..125 C (p.23 Op temp `-40 to 125` is `TJ`).
+- `values.csv` `output_voltage` (`TPS63061DSCR`): fixed 5 V; p.6 specifies `0.6%` to `5%` at `VPS/SYNC = GND` referenced to 5 V (p.11 notes ~3% light-load headroom). Same `0.6%..5%` row on `TPS63060` `VFB` referenced to 500 mV.
+- `values.csv` `in_*_ohms`/`out_*_ohms` (p.6): single `RDS(on)H = 90 mohm` and `RDS(on)L = 95 mohm` typ at `VIN = 5 V`, entered for both half-bridges.
+- `values.csv` `softstart_time` (p.9): Sec 8.3.2 states "The device implements no timer" (ramps from 400 mA as `VOUT` rises to ~1.2 V). `enable_current` (p.6) covers `EN` and `PS/SYNC`.
+- `values.csv` caps/inductor: `input_capacitor` p.15 min 20 uF (`2 x 10 uF` on p.13); `output_capacitor` p.14 Table 9-2 (44, 66 typ, 100 uF; p.15 notes no upper limit); `inductor` 1.0 (typ) and 1.5 uH.
+- `case.csv` `WSON-10` (`DSC`): p.28 `4207383/E`, p.29 `4210391-5/Q` (EP `1.70±0.10 x 2.15±0.10` with side tie-bars), p.30 `4210390-5/K` (copper `Pad Geometry` `0.85 x 0.28`, `3.8` outer, `2.1` inner; stencil `0.8 x 0.23` excluded).
