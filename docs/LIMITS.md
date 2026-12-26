@@ -197,7 +197,9 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
   lies is chosen by time alone, among some forty ways: which side shall look good, how strong it is across its layers without a `load`, and
   where supports cannot be taken out again, nobody asked. For 63 pieces of `examples/duck` the slicer itself takes 142 h as they are laid and
   194 h as they are drawn; six of them would be faster as drawn, one of these by a quarter. What is of rubber (TPU) was held against nothing,
-  and the sheet says so.
+  and the sheet says so. The beds (`print/bed-1.3mf`) keep 12 mm between two pieces: PrusaSlicer 2.7.2 with supports as a grid found no paths in
+  each other on the 17 beds of `examples/duck`, and 145 h for all of them where the sheet says 140; nothing looks for fewer beds than the first way finds,
+  and other slicers were not asked.
 - **Shapes from files** (`file` in a `solid`) are taken as full. What they bear is not looked at, and
   where closed bodies in one file overlap, their weight counts twice. Two of neighbouring links may lie in each other around their joint: `check` tells
   where they do so farther from the axis than at rest, not whether the opening that this needs can be cut without a hole in the skin.

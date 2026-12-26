@@ -187,6 +187,14 @@ pub fn on_bed(mesh: &Mesh) -> Vec<u8> {
     encode(2 * WIDTH, HEIGHT, &rows.collect::<Vec<_>>())
 }
 
+/// A whole bed of this size with everything on it, from above. The middle of the bed is the origin.
+pub fn whole(mesh: &Mesh, size: [f64; 2]) -> Vec<u8> {
+    let half = size.map(|mm| mm / 2.0);
+    let ground = [[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.0, 1.0]].map(|[x, y]| [x * half[0], y * half[1], 0.0]);
+    let corners: Vec<V> = mesh.corners.iter().copied().chain(ground).collect();
+    encode(WIDTH, HEIGHT, &draw(mesh, &Eye::new([-0.35, -1.0, 2.2], &corners), Some(half)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

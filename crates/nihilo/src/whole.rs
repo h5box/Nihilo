@@ -10,7 +10,7 @@ use crate::sim::together;
 use crate::stages::{Taken, currents_of, laid_out, sound};
 use crate::view::IN_PACKAGE;
 use crate::view::machine::page;
-use crate::{Context, Done, Outcome, frame, prints, solids};
+use crate::{Context, Done, Outcome, beds, frame, prints, solids};
 use nihilo_fab::{Job, MachineCost, machine_cost};
 use nihilo_ir::machine::{Cable, Machine, MachineScenario, StopId, Wire};
 use nihilo_ir::*;
@@ -152,7 +152,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
                 p.add(&format!("mechanics/{name}"), "one of the links' parts, to be made", bytes);
             }
         }
-        for (name, bytes) in prints::files(&prints::all(&f.solids, &f.counts(m))?)? {
+        for (name, bytes) in prints::files(&prints::all(&f.solids, &f.counts(m))?, beds::USUAL)? {
             p.add(&format!("mechanics/{name}"), "how the parts lie in the printer", bytes);
         }
         if let Some(step) = whole {
