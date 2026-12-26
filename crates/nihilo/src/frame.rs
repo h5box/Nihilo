@@ -1,6 +1,7 @@
 //! What the links of a machine are made of: every solid at its place while all joints are at 0, and what somebody needs who
 //! puts the whole together.
 
+use crate::bare::{Bare, Skins};
 use crate::openings::{self, Behind};
 use crate::pieces;
 use crate::solids::{self, Made};
@@ -30,14 +31,16 @@ pub struct Frame {
     pub gears: (String, serde_json::Value),
 }
 
-/// Everything that can be made, and what is wrong with it.
-pub fn made(b: &Bodies) -> (Frame, Diags) {
+/// Everything that can be made, and what is wrong with it. What the skins of a machine's links do not cover, [`Frame::compared`] says.
+pub fn made(b: &Bodies, m: Option<&Machine>) -> (Frame, Diags) {
     let (all, mut diags) = solids::made(&b.solids, &b.project);
     let (text, numbers, weak) = solids::gears(&b.gears, &b.solids);
     diags.extend(weak);
     diags.extend(solids::loose_screws(&b.solids, &b.assemblies, None));
-    let (together, wrong) = pieces::assembled(&b.assemblies, &all, None, None);
+    let (together, wrong) = pieces::put_together(&b.assemblies, &all, None, None);
     diags.extend(wrong);
+    let of_link = |a: &&Assembled| m.is_some_and(|m| m.links.iter().any(|l| l.body.as_deref() == Some(&*a.name)));
+    together.iter().filter(|a| !of_link(a)).for_each(|a| diags.extend(a.uncovered(|_| true)));
     (Frame { solids: all, together, gears: (text, numbers) }, diags)
 }
 
@@ -157,18 +160,47 @@ impl Frame {
         out
     }
 
-    /// The boards of a link whose body has a skin: whether they lie behind it, and in nothing. Only their plates, for nobody knows
-    /// here where their parts stand.
+    fn body_of(&self, m: &Machine, link: usize) -> Option<&Assembled> {
+        m.links[link].body.as_deref().and_then(|b| self.assembled(b))
+    }
+
+    /// Links whose body has a skin: whether its solids and boards lie behind that or behind the skin of another link, and the boards
+    /// in nothing.
     fn behind_skins(&self, m: &Machine) -> Diags {
         let mut out = Diags::default();
         for (_, behind) in self.openings(m) {
             out.extend(behind.said);
         }
+        let skins = Skins::new(m, |l| self.body_of(m, l));
+        // What another skin may cover.
+        let mut bare: Vec<Bare> = Vec::new();
+        // Two links may have the same body.
+        let mut told: Vec<Diag> = Vec::new();
+        for link in 0..m.links.len() {
+            let Some((body, skin)) = self.body_of(m, link).and_then(|a| Some((a, a.skin()?))) else { continue };
+            let one = |b: &nihilo_solid::Bare| Bare {
+                link,
+                what: format!("{}.{}", body.name, b.path),
+                name: b.path.split('.').next().unwrap_or(&b.path).into(),
+                is_solid: true,
+                openings_mm: skin.openings_mm,
+                mesh: b.mesh.clone(),
+                origin: skin.span.as_ref(),
+            };
+            let (theirs, own): (Vec<_>, Vec<_>) = body.bare().iter().map(one).enumerate().partition(|(_, b)| skins.may_cover(b));
+            for d in body.uncovered(|i| own.iter().any(|o| o.0 == i)).0 {
+                if !told.contains(&d) {
+                    told.push(d);
+                }
+            }
+            bare.extend(theirs.into_iter().map(|x| x.1));
+        }
+        out.0.extend(told);
+        // What lies behind an opening that is too wide is told once, with the opening.
+        let mut open: BTreeMap<(&str, usize), Vec<(String, &Unit)>> = BTreeMap::new();
         for u in &m.units {
             let Some((link, at)) = &u.mount else { continue };
-            let Some(body) = m.links[*link].body.as_deref().and_then(|b| self.assembled(b)).filter(|a| a.skin().is_some()) else {
-                continue;
-            };
+            let Some((body, skin)) = self.body_of(m, *link).and_then(|a| Some((a, a.skin()?))) else { continue };
             let d = &m.designs[u.design];
             let mut things: Vec<Thing> = plate(d)
                 .map(|mesh| Thing { name: u.name.clone(), what: format!("the board of {}", u.name), mesh, open: false })
@@ -200,12 +232,38 @@ impl Frame {
                 if t.open {
                     continue;
                 }
-                if let Some(o) = body.sticks_out(&t.mesh.placed(at)) {
+                let mesh = t.mesh.placed(at);
+                if let Some(o) = body.sticks_out(&mesh) {
+                    let one = Bare {
+                        link: *link,
+                        what: t.what.clone(),
+                        name: t.name.clone(),
+                        is_solid: false,
+                        openings_mm: skin.openings_mm,
+                        mesh: mesh.clone(),
+                        origin: u.origin.as_ref(),
+                    };
+                    if skins.may_cover(&one) {
+                        bare.push(one);
+                        continue;
+                    }
+                    if let Some(hollow) = body.hollow(&mesh) {
+                        open.entry((body.name.as_str(), hollow)).or_default().push((t.what, u));
+                        continue;
+                    }
                     let help = "move the board (`on LINK at ..`), or make the skin larger there; what lies behind an opening wider than `openings` of the `skin` counts as outside";
                     out.push(told("M017", format!("sticks out of the skin of {} {}", body.name, o.told()), help));
                 }
             }
         }
+        for ((name, hollow), all) in open {
+            let names: Vec<&str> = all.iter().map(|(what, _)| what.as_str()).collect();
+            let Some((what, help)) = self.assembled(name).and_then(|b| b.open(hollow, &names)) else { continue };
+            let mut said = Diag::error("M017", format!("the skin of {name} {what}")).at_opt(all[0].1.origin.as_ref()).help(help);
+            said.subject = all.iter().map(|(_, u)| u.name.clone()).collect();
+            out.push(said);
+        }
+        out.extend(skins.judge(bare));
         out
     }
 

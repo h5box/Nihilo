@@ -22,7 +22,7 @@ part Acs712x20 {
     through IP_P IP_N
     need decoupling VCC 100nF within 5mm
     // 1 nF or more from FILTER to GND: that is no decoupling, it sets how fast it is.
-    stimulus offset 0V -22mV..22mV "output without a current, off the middle"
+    stimulus offset 0V -22mV..22mV "output without a current, off the middle; above 0 it is too high"
     stimulus strength 1 0.96..1.04 "sensitivity"
     model {
         resistor bar IP_P IP_N ohms 1.2mohm

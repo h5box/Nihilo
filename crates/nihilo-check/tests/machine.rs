@@ -239,6 +239,8 @@ fn supplies_have_one_voltage_and_one_source() {
     assert_eq!(two, ["J004 hub and y all feed hub/V"]);
     let probe = after("probe", "y: Leaf { on arm; mass 10g; without b p }", "y: Leaf { on arm; mass 10g; without b }");
     assert_eq!(probe, ["J007 y/p is still on D, where a cable comes to"]);
+    let kept = after("kept", "y: Leaf { on arm; mass 10g; without b p }", "y: Leaf { on arm; mass 10g; without b; with p }");
+    assert_eq!(kept, [""; 0]);
     let silent = told(found("silent", HUB, &LEAF.replace("limits { supply-current 1A }\n", ""), GOOD));
     assert_eq!(silent, ["J005 nobody says what x, y may draw from hub/V, so its cables are not judged"]);
 }
@@ -520,6 +522,8 @@ fn what_the_bench_left_on_a_shaft() {
     let load = "l2: Load\nl2.S -- AXLE";
     assert_eq!(on_the_shaft("load", load, &[]), ["J007 x/l2 is still on x/t.S, which moves joint turn now"]);
     assert_eq!(on_the_shaft("load-gone", load, &[("mass 10g; without b p }\ny", "mass 10g; without b p l2 }\ny")]), [""; 0]);
+    // A thing in the gap of a window may have to be there.
+    assert_eq!(on_the_shaft("load-kept", load, &[("mass 10g; without b p }\ny", "mass 10g; without b p; with l2 }\ny")]), [""; 0]);
 }
 
 #[test]

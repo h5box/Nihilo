@@ -58,6 +58,12 @@ impl Check {
         diags.extend(crate::known::beforehand(d, &compiled.assemblies, &solids));
 
         let mut text = summary(d);
+        let feeders = nihilo_fab::feeders(d);
+        if let Some(c) = &feeders {
+            let (all, n) = (c.usd, d.limits.quantity);
+            let _ =
+                writeln!(text, "  feeders {all:.2} USD an order, {:.2} a device at {n} pieces: {}", all / f64::from(n.max(1)), c.basis.en);
+        }
         text.push_str(&solids::list(&solids));
         text.push_str(&solids::not_looked_at(&solids, &compiled.assemblies, &together));
         text.push_str(&gears);
@@ -74,6 +80,7 @@ impl Check {
             "parts": d.real_parts().count(),
             "nets": d.nets.len(),
             "parts_usd": d.parts_usd(d.limits.quantity),
+            "feeders_usd": feeders.map_or(0.0, |c| c.usd),
             "quantity": d.limits.quantity,
             "added": d.notes,
             "assumed": assumed::numbers(d),
@@ -122,7 +129,7 @@ impl Check {
         if c.bodies.is_some() {
             (ctx.progress)("makes the solids and looks at what they bear");
         }
-        let frame = c.bodies.as_ref().map(frame::made);
+        let frame = c.bodies.as_ref().map(|b| frame::made(b, Some(m)));
         let frame = frame.map(|(f, wrong)| {
             diags.extend(wrong);
             diags.extend(f.compared(m));

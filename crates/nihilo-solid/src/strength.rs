@@ -61,6 +61,11 @@ pub fn strength(spec: &SolidSpec, solid: &Solid) -> Result<(Vec<Holds>, Diags), 
     let Some(material) = Material::named(&spec.material) else {
         return Err(refuse("has loads and no material").help("say what it is made of, for example `material \"PA12\"`"));
     };
+    if material.is_soft() {
+        let mut d = refuse(&format!("is of {}, which gives way like rubber: what its loads do to it is not computed", material.name));
+        d.severity = nihilo_ir::Severity::Warning;
+        return Err(d.help("take the loads out and try it, or let something stiff carry them"));
+    }
     if spec.held.is_empty() {
         return Err(refuse("has loads and nothing that holds it").help("say which sides do not move, for example `hold foot.bottom`"));
     }

@@ -49,7 +49,7 @@ part Drv8837 {
         cpl 0deg
         price 0.2092USD from 5; price 0.1583USD from 50; price 0.1335USD from 150
         price 0.1113USD from 500; price 0.1053USD from 3000; price 0.1016USD from 6000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/de98dbd1aa9940a48289a47a9134557d.pdf"
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/drv8837.pdf"
     }
     // Land pattern DSG (4208774/F).
     footprint "WSON-8 2x2" {
@@ -98,7 +98,7 @@ part Drv8870 {
         cpl 0deg
         price 0.3563USD from 5; price 0.2772USD from 50; price 0.2386USD from 150
         price 0.2042USD from 500; price 0.1947USD from 2500; price 0.189USD from 5000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/78dd66babe0f4990aa169f3f0843f6c9.pdf"
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/drv8870.pdf"
     }
     // Land pattern DDA (4208951-6/D). The copper beside the opening of the thermal pad is left out.
     footprint "HSOP-8" {
@@ -194,7 +194,7 @@ part A4950 {
         cpl 0deg
         price 1.0851USD; price 0.9447USD from 10; price 0.8126USD from 30
         price 0.7135USD from 100; price 0.6722USD from 500; price 0.6524USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/a126eeea97e74a2dae19a5dd743fed2c.pdf"
+        as-of "2026-12-24"; datasheet "https://www.allegromicro.com/~/media/files/datasheets/a4950-datasheet.pdf"
     }
     // "PCB Layout Reference View" on page 8.
     footprint "SOIC-8-EP" {
@@ -334,7 +334,7 @@ part Tb6612fng {
         cpl 0deg
         price 1.1443USD; price 1.0013USD from 10; price 0.8665USD from 30
         price 0.7497USD from 100; price 0.7086USD from 500; price 0.6873USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/d5f8c8d155cb459c9d5e9bebb9234fe4.pdf"
+        as-of "2026-12-24"; datasheet "https://toshiba.semicon-storage.com/info/TB6612FNG_datasheet_en_20141001.pdf?did=10660&prodName=TB6612FNG"
     }
     // The datasheet draws the case and no land pattern: this is IPC-7351 for its leads.
     footprint "SSOP-24" {
@@ -454,7 +454,7 @@ part Drv8876 {
         cpl 0deg
         price 0.7361USD; price 0.6241USD from 10; price 0.5434USD from 30
         price 0.4792USD from 100; price 0.4578USD from 500; price 0.4446USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/cc923761a1d1e3b2cbea2f1052b1776c.pdf"
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/drv8876.pdf"
     }
     // Land pattern PWP0016C (4224559/B). The copper beside the opening of the thermal pad is left out.
     footprint "HTSSOP-16" {

@@ -318,6 +318,7 @@ pub fn extra_def(name: &str, pins: Vec<PinDef>) -> PartDef {
         off_board: false,
         plug: None,
         mass_g: None,
+        forgets: None,
         fails: Vec::new(),
         tells_temperature: false,
         span: None,

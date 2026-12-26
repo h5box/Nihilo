@@ -586,6 +586,11 @@ fn a_gear_is_judged() {
     assert!(safety(&good) > 2.0 && (1.0..2.0).contains(&safety(&warned)));
     let broken = check("torque 300Nm");
     assert_eq!((broken["ok"].as_bool(), codes(&broken)), (Some(false), vec!["M005"]), "{broken:#}");
+    assert!(gear.contains("material \"PA12\""));
+    std::fs::write(&main, format!("{device}\n{}\n", gear.replace("material \"PA12\"", "material \"TPU\""))).unwrap();
+    let soft = nihilo(&dir.0, &["check"]);
+    assert!(soft["ok"] == false && codes(&soft).contains(&"M005"), "{soft:#}");
+    assert!(soft["result"]["gears"][0]["load"].is_null(), "{soft:#}");
 }
 
 /// A bracket that holds, one that is loaded too much, and one that nothing holds.
@@ -1475,6 +1480,8 @@ fn every_command_is_explained_by_its_help() {
         assert!(text.starts_with(help.trim_end()), "{name}: {text}");
     }
     assert!(said(&["explain", "solids"]).contains("from `nihilo explain language`:"));
+    let attack = said(&["explain", "attack"]);
+    assert!(attack.starts_with("`nihilo redteam` does this") && attack.contains(said(&["redteam", "--help"]).trim_end()), "{attack}");
     assert!(said(&["explain", "motion"]).contains("use firmware/motion"));
     assert!(said(&["explain", "firmware"]).contains("\n  firmware/foc "));
 }
@@ -1501,6 +1508,22 @@ fn explained(from: &Path, what: &str) -> String {
     let answer = nihilo(from, &["explain", what]);
     let text = answer["result"]["text"].as_str().filter(|_| answer["ok"] == true);
     text.unwrap_or_else(|| panic!("{what}: {answer:#}")).to_string()
+}
+
+/// Whoever leads a servo has to know what to write again when its supply comes back.
+#[test]
+fn what_a_part_forgets_is_told() {
+    let dir = Dir::new("forgets");
+    let explain = ["explain", "servo/sts3215"];
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(&dir.0).args(explain).output().unwrap();
+    let text = String::from_utf8(out.stdout).unwrap();
+    let lines: Vec<&str> = text.lines().filter_map(|l| l.strip_prefix("  forgets without its supply: ")).collect();
+    assert_eq!(lines.len(), 2, "{text}");
+    for line in lines {
+        for part in ["40 to 55", "5 to 39", "register 55 is 0", "80 to 86", "no document"] {
+            assert!(line.contains(part), "{part}: {line}");
+        }
+    }
 }
 
 /// Each controller has a header of this name: a project means its own, and the others can be asked for.
@@ -1566,13 +1589,13 @@ fn a_draft_after_a_run_by_hand_knows_the_currents() {
             let mut said = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo"));
             said.current_dir(&dir.0).env("NIHILO_CACHE", &cache).args(["fab", "--draft", "--effort", "1"]);
             let text = String::from_utf8(said.output().unwrap().stdout).unwrap();
-            assert!(text.contains("a draft: "), "{text}");
+            assert!(text.contains("nothing but a draft: "), "{text}");
             text.lines().find(|l| l.contains("`nihilo sim --")).map(String::from)
         };
         for args in [&["sim"][..], &["sim", other]] {
             assert_eq!(run(args)["ok"], true);
             let missing = draft().unwrap_or_else(|| panic!("{args:?} is not what `fab` goes by"));
-            assert!(missing.contains(&format!("`nihilo sim {how}`")), "{missing}");
+            assert!(missing.starts_with("a draft: not all scenarios") && missing.contains(&format!("`nihilo sim {how}`")), "{missing}");
         }
         assert_eq!(run(&["sim", how])["ok"], true);
         assert_eq!(draft(), None, "after `sim {how}`");
@@ -1845,6 +1868,21 @@ fn a_machine_is_played_as_a_whole() {
     assert_eq!(codes(&nihilo(&dir.0, &["sim", "touched"])), ["S032"]);
     change("    at 300ms block pivot\n", "");
 
+    // Something before its stop: how hard it presses, whether it came to it, and whether it had room.
+    let falls = |more: &str| {
+        change("    pose pivot 10deg\n    at 2.5s block pivot\n", &format!("    pose pivot 10deg\n{more}"));
+        let v = nihilo(&dir.0, &["sim", "falls"]);
+        change(&format!("    pose pivot 10deg\n{more}"), "    pose pivot 10deg\n    at 2.5s block pivot\n");
+        (v["ok"].as_bool().unwrap(), codes(&v).join(" "))
+    };
+    let thing = |when: &str, thick: &str, most: &str| {
+        format!("    {when}pinch pivot {thick} before 60deg at 0mm 0mm 180mm stiffness 10N/mm\n    expect pinch pivot ..{most}\n")
+    };
+    assert_eq!(falls(&thing("", "4mm", "100N")), (true, String::new()));
+    assert_eq!(falls(&thing("", "4mm", "5N")), (false, "S001".into()));
+    assert_eq!(falls(&thing("at 2.5s ", "4mm", "2000N")), (false, "J042".into()));
+    assert_eq!(falls("    pinch pivot 4mm before -60deg at 0mm 0mm 180mm stiffness 10N/mm\n"), (true, "J042".into()));
+
     // A scenario says itself what it cut.
     change("    at 200ms press tip/touch for 100ms\n", "    at 100ms cut lead.P2\n    at 200ms press tip/touch for 100ms\n");
     let v = nihilo(&dir.0, &["sim", "touched"]);
@@ -2113,6 +2151,37 @@ fn a_word_that_moves_keeps_the_board() {
     }
 }
 
+/// Three attacks left 356 MB on the disk, and nobody said so.
+#[test]
+fn what_stays_on_the_disk_is_told() {
+    let dir = Dir::new("disk");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let sim = |cache: Option<&std::path::Path>| {
+        let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo"));
+        command.current_dir(&dir.0).arg("sim").env_remove("NIHILO_CACHE");
+        if let Some(cache) = cache {
+            command.env("NIHILO_CACHE", cache);
+        }
+        let said = command.output().unwrap();
+        String::from_utf8(said.stdout).unwrap()
+    };
+    let large = |cache: &std::path::Path| {
+        std::fs::create_dir_all(cache).unwrap();
+        // As long as it says, and the disk gives nothing for it.
+        std::fs::File::create(cache.join("large")).unwrap().set_len(300 << 20).unwrap();
+    };
+    let little = sim(None);
+    assert!(little.contains("passed") && !little.contains(" MB, "), "{little}");
+    let own = dir.0.join("build/cache");
+    large(&own);
+    let said = sim(None);
+    let line = said.lines().find(|l| l.starts_with("build/cache holds 3")).unwrap_or_else(|| panic!("{said}"));
+    assert!(line.contains(" up to 1024 MB (NIHILO_CACHE_MB)"), "{line}");
+    let other = dir.0.join("other");
+    large(&other);
+    assert!(sim(Some(&other)).contains(&format!("{} holds 3", other.display())));
+}
+
 /// The package can be ordered long before the test of finished boards is known, and whoever is in a hurry stops there.
 #[test]
 fn the_test_of_the_boards_can_wait() {
@@ -2177,6 +2246,9 @@ fn a_board_that_cannot_be_made_is_attacked_a_little() {
     let heard = String::from_utf8(again.stderr).unwrap();
     let wrong = heard.find("error[C032]: the device becomes").unwrap_or_else(|| panic!("{heard}"));
     assert!(heard[wrong..].contains("with these errors there will be no package"), "{heard}");
+    let checked = heard.find("checking the board").unwrap_or_else(|| panic!("{heard}"));
+    let of_board = heard[checked..].find("error[C032]").unwrap();
+    assert!(heard[checked..].find("with these errors").unwrap() > of_board && heard.matches("error[C032]").count() == 1, "{heard}");
     let first = &said["result"]["attacked_first"];
     assert!(first["attacks"].as_u64().unwrap() >= 3 && first["harmful"] == 0, "{said:#}");
     // Nobody may take a few attacks for all of them.

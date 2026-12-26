@@ -1002,6 +1002,45 @@ fn an_unplaced_capacitor_is_offered() {
     assert!(d.part_by_path("mcu.c_vdd").is_none());
 }
 
+/// 10 nF are not on the line of the assembler, 100 nF are: where both are wanted, one kind is bought. With the real catalog.
+#[test]
+fn a_capacitor_is_like_the_others() {
+    let made = |vdd: &str, avdd: &str, more: &str| {
+        let mut project = Project::detached();
+        let source = format!(
+            "part Chip {{\nclass logic\npin 1 VDD power-in operating 3V..3.6V\npin 2 AVDD power-in operating 3V..3.6V\npin 3 4 VSS ground\n\
+             need decoupling VDD {vdd} within 3mm\nneed decoupling AVDD {avdd} within 3mm\n\
+             footprint \"dfn4\" {{ dual 4 pitch 0.8mm span 1.4mm pad 0.5mm x 0.3mm }}\n}}\n\
+             device T {{\nnet V3 3.3V\nnet GND ground\nu: Chip\nV3 -- u.VDD\nV3 -- u.AVDD\nGND -- u.VSS\n{more}\n}}\n"
+        );
+        project.overlay.insert("hw/main.nhl".into(), source);
+        let c = compile(&project);
+        let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+        let of = |path: &str| d.parts[d.part_by_path(path).unwrap()].source.mpn.clone();
+        let note = c
+            .diags
+            .0
+            .iter()
+            .filter(|x| x.code == "I001")
+            .map(|x| format!("{}; {}", x.message, x.help.as_deref().unwrap_or("")))
+            .collect::<Vec<_>>();
+        (of("u.c_vdd"), of("u.c_avdd"), note.join("\n"))
+    };
+    let (small, usual) = ("CL10B103KB8NNNC", "CC0603KRX7R9BB104");
+    let (vdd, avdd, note) = made("100nF", "10nF", "");
+    assert_eq!((vdd.as_str(), avdd.as_str()), (usual, usual));
+    assert!(
+        note.contains("added 100nF from u.AVDD") && note.contains("10nF would do") && note.contains("u.c_vdd is on the board already"),
+        "{note}"
+    );
+    // Nothing is gained where the board has it anyway, and nothing is there to be like where all others are much larger.
+    let (_, avdd, note) = made("100nF", "10nF", "net S\nV3 -- r: Res(1k) -- S -- c: Cap(10nF) -- GND");
+    assert!(avdd == small && !note.contains("would do"), "{avdd} {note}");
+    assert_eq!(made("1uF", "10nF", "").1, small);
+    // Too much would be worse than a feeder.
+    assert_eq!(made("100nF", "10nF at-most 22nF", "").1, small);
+}
+
 /// The protector of a cell has the minus of the cell for its ground, a chip behind a shunt the far side of that.
 #[test]
 fn a_capacitor_goes_to_the_ground_of_its_chip() {

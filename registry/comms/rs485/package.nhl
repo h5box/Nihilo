@@ -225,7 +225,7 @@ part Sp3485 {
         maker "MaxLinear"; mpn "SP3485EN-L/TR"; lcsc "C8963"; cpl 270deg
         price 0.2301USD from 2; price 0.1762USD from 20; price 0.1499USD from 60
         price 0.1264USD from 200; price 0.1199USD from 1000; price 0.1161USD from 2500
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/621d20e6d635fc4ea92a536db4271ee0.pdf"
+        as-of "2026-12-24"; datasheet "https://www.maxlinear.com/ds/sp3485.pdf"
     }
     footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
     body 3.9mm x 4.9mm x 1.75mm color "#202020"
@@ -336,7 +336,7 @@ part Sp485e {
         maker "MaxLinear"; mpn "SP485EEN-L/TR"; lcsc "C6855"; cpl 270deg
         price 0.2433USD from 5; price 0.185USD from 50; price 0.1566USD from 150
         price 0.1312USD from 500; price 0.1242USD from 2500; price 0.1201USD from 5000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/a7439ffd550f8e2a4300e062e08e4c62.pdf"
+        as-of "2026-12-24"; datasheet "https://www.maxlinear.com/ds/sp481e_sp485e.pdf"
     }
     footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
     body 3.9mm x 4.9mm x 1.75mm color "#202020"

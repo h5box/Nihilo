@@ -38,7 +38,7 @@ part Bmp581 {
         cpl 0deg; look-for "the triangle on the lid at the corner beside pins 1 and 10"
         price 2.2346USD; price 1.9666USD from 10; price 1.7764USD from 30
         price 1.4522USD from 100; price 1.3728USD from 500; price 1.3398USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/cdb731502682333588e4dbe97a850511.pdf"
+        as-of "2026-12-24"; datasheet "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmp581-ds004.pdf"
     }
     // Turned as in figure 23: pin 1 is right of the middle of the upper side.
     footprint "LGA-10-2x2" {

@@ -76,6 +76,17 @@ device Magnetic {
     level.SCL -- V5
     V5 -- cf: Cap(100nF) -- GND
 
+    // The same with a larger magnet, which loses less beside the axis.
+    large: As5600(beside: 0.8)
+    large.VDD5V -- V5
+    large.VDD3V3 -- clarge: Cap(1uF) -- GND
+    large.GND -- GND
+    large.DIR -- V5
+    large.SDA -- rsda: Res(10k) -- V5
+    large.SCL -- rscl: Res(10k) -- V5
+    large.OUT -- clout: Cap(10nF) -- GND
+    V5 -- cf2: Cap(100nF) -- GND
+
     pulses: Mt6701(1000)
     pulses.VDD -- VDD
     pulses.MODE -- GND
@@ -417,4 +428,30 @@ scenario commutation-of-the-as5047p for 40ms {
     expect volts low.U 0V..0.1V from 32ms
     expect volts low.V 3V..3.4V from 32ms
     expect volts low."W/PWM" 3V..3.4V from 32ms
+}
+
+// 5 V are a turn. A millimetre beside the axis makes 92 degrees of 90 with a small magnet and 90.8 with one that loses 0.8, and 268 of 270.
+// The error of the chip itself is largest at 45 degrees, and its sign is that of the knob.
+scenario errs for 200ms {
+    set main.volts 5V
+    set logic.volts 3.3V
+    set r.read 0
+    set level.linearity 0
+    set large.linearity 0
+    set level.offset 1mm
+    set large.offset 1mm
+    set level.angle 90deg
+    set large.angle 90deg
+    at 60ms set level.angle 270deg
+    at 110ms set level.offset 0mm
+    at 110ms set level.linearity 1
+    at 110ms set level.angle 45deg
+    at 110ms set large.offset 0mm
+    at 110ms set large.linearity -1
+    at 110ms set large.angle 45deg
+    expect volts level.OUT 1.275V..1.281V from 40ms to 60ms
+    expect volts large.OUT 1.258V..1.264V from 40ms to 60ms
+    expect volts level.OUT 3.719V..3.725V from 90ms to 110ms
+    expect volts level.OUT 0.636V..0.642V from 150ms
+    expect volts large.OUT 0.608V..0.614V from 150ms
 }

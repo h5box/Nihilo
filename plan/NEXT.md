@@ -8,7 +8,7 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 
 1. An RP2040 has answered since 26 December, from its RAM: cycles of the Cortex-M0+, the core of our STM32G031 too, its blocks, its drivers and what it draws
    ([docs/TRUTH.md](../docs/TRUTH.md)). Ours has to take over what it said: the cycles at the ports and buses, the converter, SPI at its fastest, the current.
-   Not asked yet: a program in its flash, I2C and anything else with something at the pins, the watchdog, whose count stood still, and the second core.
+   Its watchdog bites when our driver says so. Not asked yet: a program in its flash, I2C and anything else with something at the pins, and the second core.
 2. An STM32G431 answers it. All joints run on it, and no STM32 has run a line of ours. [docs/TRUTH.md: the ESP32-C3 showed a driver that lost data]
 3. Without buying anything: published recordings of an STS3215 for 12 V, turned into the table that `nihilo fit` reads; and the nine SO-101 arms again, since the
    friction of our servo was changed after the first time. [docs/TRUTH.md, "What others measured"; OLD/facts/measured.md, 1.8 and 2]
@@ -36,12 +36,11 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 
 ## 3. From an arm to something that walks
 
-1. **Something that walks here.** A machine may stand on the ground now: `loose`, `ground`, `pad` in [docs/LANGUAGE.md](../docs/LANGUAGE.md). Nothing with legs has
-   walked in `sim` yet with its motors and its board: the bodies of `examples/walker` live in MuJoCo, and only board and servos here, at 0.3 times real time. The
-   first small step is a car: two wheels, a gyroscope, a table with an edge. [examples/walker/README.md; OLD/reviews/blind/README.md, 109]
-   After a board that lets a robot of 40 cm walk come a servo of 20 g instead of one of 55 g, sensors of distance and a camera's socket, a gait that was
-   learned from outside and feels what the sensors feel. Its shells come from outside: [duck/README.md](duck/README.md), goal 4 of this week.
-2. **Speed.** A second of the arm takes some 100 s of one core, so nobody has played ten minutes of work, in which motors get warm. Units take steps
+1. **More that walks here.** `examples/duck` walks since 26 December with bodies, ground, servos, board and firmware in one simulation, in its shells and by what its own
+   sensor feels: eight seconds ahead. A second of it takes half a minute and more, so turns, a minute, a push and a floor that is not level are still to be played. When its button
+   lets go while it stands, its knees fall against their ends. After it come a servo of 20 g instead of one of 55 g, sensors of distance and a camera's socket, and a gait that was
+   learned with these legs. [examples/duck/README.md]
+2. **Speed.** A second of the arm takes some 130 s of one core, so nobody has played ten minutes of work, in which motors get warm. Units take steps
    of their own length, also behind the switch of a stop, and no single cluster is half of the work any more. `nihilo fit` finds a joint without circuit and firmware
    (`nh_reduced`), and no machine can be played with such joints yet. [`nihilo -C examples/arm6 sim move`; docs/ARCHITECTURE.md, `reduced`]
 3. **More joints.** `joint-group` takes eight, and one bus reaches eight 700 times a second at 80 % load. A humanoid needs several buses that keep one time.
@@ -62,10 +61,35 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 ## 5. Boards, chips, parts
 
 1. Firmware of others that stops at its start, by the names of the registers. [docs/LIMITS.md, "Firmware and chips"]
-2. Limits above 1 V that count from another pin than ground stand in the packages now (`over-supply`), but S003 does not judge them: 13 V at a BOOT
-   that bears 8 V is green. The runtime measures them. [docs/LIMITS.md, "Power"; crates/nihilo-native/src/judge.rs, `overloads`]
-3. moteus c1, a motor controller of others, as a measure for the placer: complete with our places after 981 s, with one seed. [OLD/repro/moteus-c1/README.md]
-4. A new exam: fresh devices with one mistake each, by somebody who has not read the rules. The three old ones say little now, for most of what they let through is
-   repaired. [OLD/exam.md]
-5. Of the rows in OLD/reviews/blind/README.md that are not struck out 109, see above, and 183 are open: a diode with a small `n` and without `tc_v` in a package
+2. moteus c1, a motor controller of others, as a measure for the placer: complete with our places after 981 s, with one seed. [OLD/repro/moteus-c1/README.md]
+3. A new exam: fresh devices with one mistake each, by somebody who has not read the rules. The three old ones say little now, for most of what they let through is
+   repaired. One is being written since 26 December. [OLD/exam.md]
+4. Of the rows in OLD/reviews/blind/README.md that are not struck out 109, see above, and 183 are open: a diode with a small `n` and without `tc_v` in a package
    of one's own blocks nothing when it is warm. 108, 151 and 178 nobody has looked at again.
+
+## 6. From things that work to things that are sold
+
+What stands between a duck on a desk and a product, asked on 26 December. One rule decides where each belongs: what acts on the firmware in the same moment,
+and is acted on by it, goes into the simulator. A field that is slow or goes one way only (heat in solids, stress, radiation, air) is solved apart from it and comes
+back as a small model of a few numbers, which the simulator plays. What two chips say to each other is a package. Programs of others stay referees.
+
+1. **A page to try a device in**: how it looks, how large it is, its button, screen, lamp and sound. It is about the form of a product and judges nothing; that is what
+   `check`, `sim` and `fab` are for. It keeps pace with the clock on every phone, always, and whatever costs too much time is made simpler for it: the firmware stays the
+   real one, a buzzer may be a tone, a supply ideal, a joint the small model of point 5. The way is open: the simulator is one piece of C, and clang builds it for
+   WebAssembly as it is, but for `rt/host.c`. `examples/sentinel` is 1 MB then and plays 5 s in 1.0 to 1.4 s, 1.5 to 2 times as long as the native one.
+   Whoever designs a device simplifies nothing for it. Every part of the registry brings its small form with it, the program takes as many of them as the pace asks for
+   and holds screen, lamp and sound against the full run by itself; what can be pressed, turned, seen and heard it reads from the source. Only a part that somebody
+   has written and that is too slow is named, with what its package lacks.
+2. **Two grounds, and the mains behind a bought module.** It touches every crate, and gets dearer with each line that is written. See 3.6.
+3. **Heavy pulses.** Nobody judges what a transistor bears for a millisecond (its safe operating area), and tracks are ideal while a device runs.
+   [docs/LIMITS.md, "What can go wrong with a board that passed", 6]
+4. **Belts, rods and play.** A belt is a mere ratio, a closed chain of links cannot be written, and the play of a gear stands in no number of `sim`. See 2.5 and 2.6.
+5. **A finished board as a small model in a larger machine**, opened only where somebody looks. `nh_reduced` is its seed, see 3.2.
+6. **Heat in solids**: heat sinks, cases, the tip of an iron. Today only copper and laminate store any.
+7. **Noise** of amplifiers and references, as one pass over the same circuit beside its run in time.
+8. **Talk.** USB Power Delivery above 20 V, a way from `world/wlan` to a real network, sleep of the ESP32-C3 deeper than Light-sleep.
+9. **Whoever puts it together**, as a package that says what it can: the shape of its jaws, what it lifts, where it reaches, how exact it is. A hand, one arm and two arms
+   are the same question then. M009 looks at the way of a part and M010 at the key of a screw; nobody looks at the hand that holds the part. First what
+   helps everybody: parts that come from above, with chamfers, one kind of screw, two faces to hold them by.
+
+Three devices would measure most of it: a sign of electronic paper that lives half a year on its battery, a soldering iron at a USB-C charger, and a 3D printer.

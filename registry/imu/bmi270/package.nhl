@@ -42,8 +42,8 @@ part Bmi270 {
     stimulus gyro_z 0 -3000..3000 bench 0..0 "rotation about z in degrees a second, counter-clockwise from above"
     stimulus temperature 25C -40C..85C "of the chip"
     // What one piece differs from another in.
-    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 20 mg of the datasheet"
-    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest, as a share of the half degree/s of the datasheet"
+    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the 20 mg of the datasheet too much"
+    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the half degree/s of the datasheet too much"
     stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
     // Its headers are those of the other sensors of motion.
     behavior "imu/six-axis/bmi270.c" { symbol bmi270_model; supply VDD on 1.7V off 1.6V }
@@ -54,7 +54,7 @@ part Bmi270 {
         cpl 0deg
         price 2.2592USD; price 2.0389USD from 10; price 1.8843USD from 30
         price 1.1937USD from 100; price 1.1296USD from 500; price 1.1017USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/3a58504f6333c054470bbde99576876b.pdf"
+        as-of "2026-12-24"; datasheet "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmi270-ds000.pdf"
     }
     // The land of section 8.3.
     footprint "LGA-14 3x2.5" {

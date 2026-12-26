@@ -167,15 +167,75 @@ fn own_ground(e: &Elab, g: &Groups, part: usize, ground: usize) -> usize {
     if wired().any(|n| n == ground) { ground } else { wired().next().unwrap_or(ground) }
 }
 
+/// Added for the supply of a part, by nothing but its least value.
+struct Asked {
+    part: usize,
+    farads: f64,
+    note: usize,
+}
+
+/// A larger one in the same case has the same inductance and is no worse a neighbour; so much larger, it is another kind of capacitor.
+const LARGER: f64 = 10.0;
+
+/// Every product that the assembler does not have on its line costs a feeder. Where another capacitor of the board does what was asked
+/// for, a second one of that is taken.
+fn like_others(e: &mut Elab, added: &[Asked], notes: &mut [Diag]) {
+    let g = group(e, None);
+    let parts = resolved(e, &g);
+    let mpn = |parts: &[Option<Resolved>], p: usize| parts[p].as_ref().map(|r| r.source.mpn.clone());
+    let is_added = |p: usize| added.iter().any(|a| a.part == p);
+    let own: BTreeSet<String> = (0..parts.len()).filter(|p| !is_added(*p)).filter_map(|p| mpn(&parts, p)).collect();
+    let is_rare = |p: usize| parts[p].as_ref().is_some_and(|r| !r.source.basic && !own.contains(&r.source.mpn));
+    let mut changed = Vec::new();
+    for a in added.iter().filter(|a| is_rare(a.part)) {
+        let Some(asked) = &parts[a.part] else { continue };
+        let does = |p: &usize| {
+            let same = Rc::ptr_eq(&e.parts[*p].template, &e.parts[a.part].template);
+            let fits = |r: &Resolved| {
+                let farads = r.value.map_or(0.0, |v| v.value);
+                r.footprint == asked.footprint && farads >= a.farads && farads <= LARGER * a.farads
+            };
+            same && !(is_added(*p) && is_rare(*p)) && parts[*p].as_ref().is_some_and(fits)
+        };
+        let farads = |p: usize| parts[p].as_ref().and_then(|r| r.value).map_or(f64::INFINITY, |v| v.value);
+        let Some(like) = (0..parts.len()).filter(does).min_by(|a, b| farads(*a).total_cmp(&farads(*b)).then(a.cmp(b))) else { continue };
+        let given = e.parts[like].given.clone();
+        let before = std::mem::replace(&mut e.parts[a.part].given, given);
+        changed.push((a, like, before));
+    }
+    if changed.is_empty() {
+        return;
+    }
+    // Where more volts stand across it the catalog gives another one, and nothing would be gained.
+    let now = resolved(e, &g);
+    for (a, like, before) in changed {
+        if now[a.part].is_none() || mpn(&now, a.part) != mpn(&parts, like) {
+            e.parts[a.part].given = before;
+            continue;
+        }
+        let farads = |f: f64| format_si(f, Unit::Farad);
+        let value = now[a.part].as_ref().and_then(|r| r.value).map_or(a.farads, |v| v.value);
+        let note = &mut notes[a.note];
+        note.message = note.message.replacen(&farads(a.farads), &farads(value), 1);
+        let why = note.help.take().unwrap_or_default();
+        note.help = Some(format!(
+            "{why}; {} would do, but the assembler needs a feeder of its own for that, and {} is on the board already",
+            farads(a.farads),
+            e.parts[like].path
+        ));
+    }
+}
+
 fn decoupling(e: &mut Elab, notes: &mut Vec<Diag>) {
     let g = group(e, None);
     let Some(ground) = g.ground() else { return };
     let parts = resolved(e, &g);
     let written = e.parts.len();
+    let mut added = Vec::new();
     for part in 0..written {
         let def = e.parts[part].template.def.clone();
         for need in &def.needs {
-            let Need::Decoupling { pin, to, farads, within_mm, volts, .. } = *need else { continue };
+            let Need::Decoupling { pin, to, farads, within_mm, volts, at_most, esr } = *need else { continue };
             let net = g.of_pin(e, part, pin);
             if net.is_none() && def.pins[pin].kind == PinKind::PowerIn {
                 continue; // `check` reports the missing supply.
@@ -223,6 +283,10 @@ fn decoupling(e: &mut Elab, notes: &mut Vec<Diag>) {
                 why += &format!("; to use {c} for this, write `place {c} near {owner}.{name}` in `board`");
             }
             let end = to.map_or("ground".into(), |to| format!("{owner}.{}", def.pins[to].name));
+            // What makes a regulator stable or a charge pump work is no matter of `at least`.
+            if def.pins[pin].kind == PinKind::PowerIn && to.is_none() && volts.is_none() && at_most.is_none() && esr.is_none() {
+                added.push(Asked { part: c, farads, note: notes.len() });
+            }
             notes.push(
                 Diag::note("I001", format!("added {} from {owner}.{name} to {end}", format_si(farads, Unit::Farad)))
                     .at_opt(e.parts[part].at.as_ref())
@@ -231,6 +295,7 @@ fn decoupling(e: &mut Elab, notes: &mut Vec<Diag>) {
             );
         }
     }
+    like_others(e, &added, notes);
 }
 
 /// The path, with `2`, `3`.. behind it when the source or an earlier part has taken it.

@@ -2,6 +2,7 @@ use passive
 use power/tps259474
 use bench/supply
 use world/bench-load
+use world/bench-source
 
 // Trips at 3.33 A after 8.4 ms, slope 12 V in 60 ms from 10 nF, on from 9.5 V to 18.3 V, good from
 // 9.5 V.
@@ -38,7 +39,35 @@ device Tps259474Test {
     VIN -- c3: Cap(100nF, volts: 50V) -- GND
     VOUT -- c4: Cap(10uF, volts: 50V) -- GND
 
+    // Switched off, once with a supply and once without, and cells behind it.
+    net VDEAD
+    net BEHIND
+    net OUT_SHUT
+    shut: Tps259474
+    shut.IN -- VIN
+    shut.OUT -- OUT_SHUT -- r_shut: Res(100k) -- BEHIND
+    shut.GND -- GND
+    shut.EN_UVLO -- GND
+    shut.OVLO -- GND
+    shut.PGTH -- GND
+    shut.ILM -- s_shut: Res(1k) -- GND
+    net OUT_GONE
+    gone: Tps259474
+    gone.IN -- VDEAD
+    gone.OUT -- OUT_GONE -- r_gone: Res(100k) -- BEHIND
+    gone.GND -- GND
+    gone.EN_UVLO -- GND
+    gone.OVLO -- GND
+    gone.PGTH -- GND
+    gone.ILM -- s_gone: Res(1k) -- GND
+
     harness {
+        cells: BenchSource(1ohm)
+        cells.P -- BEHIND
+        cells.N -- GND
+        dead: BenchSource(1ohm)
+        dead.P -- VDEAD
+        dead.N -- GND
         bench: TurnedSupply
         bench.P -- VIN
         bench.N -- GND
@@ -171,4 +200,13 @@ scenario born-shorted for 1s {
     at 0ms set bench.volts 12V over 1ms
     at 100ms set load.shorted 0
     expect volts VOUT -10mV..0.1V from 60ms
+}
+
+// IN takes 4.4 uA, 28.7 at most. Without supply OUT takes 4.86 uA at 12 V, which cost 0.49 V at 100 kohm.
+scenario shut for 30ms {
+    set bench.volts 12V
+    set dead.volts 0V
+    set cells.volts 12V
+    expect current shut 4uA..28.7uA from 20ms
+    expect volts OUT_GONE 11.4V..11.6V from 20ms
 }

@@ -4,7 +4,7 @@ use crate::check::checked_machine;
 use crate::dressed::Wardrobe;
 use crate::hits::Hits;
 use crate::live::{self, Lived, live};
-use crate::stages::{Played, Sound, building, built, by_name, keep_currents, played, running, write_all};
+use crate::stages::{Played, Sound, building, built, by_name, keep_currents, left_behind, played, running, write_all};
 use crate::warmth::Boards;
 use crate::{Context, Done, picture};
 use nihilo_ir::machine::{JointKind, Machine, MachineAction, MachineExpectation, MachineScenario, MachineStep, REST_SPEED};
@@ -201,6 +201,7 @@ impl Sim {
         found.extend(nihilo_physics::overloaded_contacts(d, &runs));
         write_runs(&s.project.build_dir(), &runs, &files)?;
         s.answered(&runs, false);
+        text += &left_behind(&s.project);
         Ok(crate::Outcome { text, result, images, ..s.outcome(found) })
     }
 
@@ -433,6 +434,26 @@ fn stood(m: &Machine, stand: &Stand, sc: &MachineScenario, motion: &Motion) -> D
     let driven: Vec<usize> = moving(m, stand).filter(|(j, _)| j.drive.is_some()).map(|(_, link)| link).collect();
     let stopped = sc.expects.iter().any(|e| matches!(e.check, MachineExpectation::Rest { .. }));
     let mut out = Diags::default();
+    for s in &sc.steps {
+        let MachineAction::Pinch { joint, thing, hold } = &s.action else { continue };
+        let (track, name) = (&motion.links[stand.moving.joints[*joint]], &m.joints[*joint].name);
+        let (touches, side) = m.touches(*joint, thing);
+        let when = format_si(rounded(s.at), Unit::Second);
+        // Less than a hundredth of the thing is no more than how far a joint at rest gives way.
+        let play = (touches - thing.closed).abs() * 0.01;
+        if (motion.read_at(&track.angle, s.at) - touches) * side < -play {
+            let text = format!("{}: {name} had closed its gap too far at {when} for what is put into it", sc.name);
+            let help = "what presses then is not the machine but the thing that is forced in: put it there earlier, or begin with the joint open by `pose`";
+            out.push(Diag::error("J042", text).at_opt(sc.origin.as_ref()).help(help));
+            continue;
+        }
+        let until = hold.map_or(f64::INFINITY, |h| s.at + h);
+        if !motion.at.iter().zip(&track.pinch).any(|(t, n)| (s.at..=until).contains(t) && *n > 0.0) {
+            let text = format!("{}: {name} never came to what has lain in its way from {when} on", sc.name);
+            let help = "what the scenario expects of its force holds without having been tried: let the joint close, or wait longer";
+            out.push(Diag::warning("J042", text).at_opt(sc.origin.as_ref()).help(help));
+        }
+    }
     for s in sc.steps.iter().filter(|s| s.at > 0.0) {
         let what = match s.action {
             MachineAction::Block { joint, .. } if still(stand.moving.joints[joint], s.at) => format!("{} is held", m.joints[joint].name),

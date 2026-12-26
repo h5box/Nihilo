@@ -35,7 +35,7 @@ part Mcp6001 {
     pin 5 VCC power-in operating 1.8V..6V absolute ..7V
     need decoupling VCC 100nF within 5mm
     rating { theta-ja 256C/W; junction ..150C; ambient -40C..85C; esd-hbm 4kV }
-    stimulus offset 0V -4.5mV..4.5mV "error at the inputs"
+    stimulus offset 0V -4.5mV..4.5mV "error at the inputs; above 0 it is as if the + input were higher"
     model {
         opamp amp1 IN1P IN1N OUT1 VCC GND gain 4e5 gbw 1MHz slew 0.6e6 vos offset ib 1pA ohms 90ohm amps 23mA iq 100uA
     }
@@ -78,7 +78,7 @@ part Mcp6002 {
     pin 8 VCC power-in operating 1.8V..6V absolute ..7V
     need decoupling VCC 100nF within 5mm
     rating { theta-ja 163C/W; junction ..150C; ambient -40C..85C; esd-hbm 4kV }
-    stimulus offset 0V -4.5mV..4.5mV "error at the inputs"
+    stimulus offset 0V -4.5mV..4.5mV "error at the inputs; above 0 it is as if the + input were higher"
     model {
         opamp ampa INAP INAN OUTA VCC GND gain 4e5 gbw 1MHz slew 0.6e6 vos offset ib 1pA ohms 90ohm amps 23mA iq 100uA
         opamp ampb INBP INBN OUTB VCC GND gain 4e5 gbw 1MHz slew 0.6e6 vos offset ib 1pA ohms 90ohm amps 23mA iq 100uA
@@ -114,7 +114,7 @@ part Tlv9002 {
     pin 8 VCC power-in operating 1.8V..5.5V absolute ..6V
     need decoupling VCC 100nF within 5mm
     rating { theta-ja 207.9C/W; junction ..150C; ambient -40C..125C; esd-hbm 2kV }
-    stimulus offset 0V -2mV..2mV "error at the inputs"
+    stimulus offset 0V -2mV..2mV "error at the inputs; above 0 it is as if the + input were higher"
     model {
         opamp ampa INAP INAN OUTA VCC GND gain 7e5 gbw 1MHz slew 2e6 vos offset ib 5pA ohms 23ohm low 4mV high 4mV amps 40mA iq 60uA
         opamp ampb INBP INBN OUTB VCC GND gain 7e5 gbw 1MHz slew 2e6 vos offset ib 5pA ohms 23ohm low 4mV high 4mV amps 40mA iq 60uA
@@ -150,7 +150,7 @@ part Tlv9062 {
     pin 8 VCC power-in operating 1.8V..5.5V absolute ..6V
     need decoupling VCC 100nF within 5mm
     rating { theta-ja 157.6C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV }
-    stimulus offset 0V -2mV..2mV "error at the inputs"
+    stimulus offset 0V -2mV..2mV "error at the inputs; above 0 it is as if the + input were higher"
     model {
         opamp ampa INAP INAN OUTA VCC GND gain 3e6 gbw 10MHz slew 6.5e6 vos offset ib 0.5pA ohms 36ohm low 10mV high 10mV amps 50mA iq 538uA
         opamp ampb INBP INBN OUTB VCC GND gain 3e6 gbw 10MHz slew 6.5e6 vos offset ib 0.5pA ohms 36ohm low 10mV high 10mV amps 50mA iq 538uA
@@ -183,7 +183,7 @@ part Opa333 {
     pin 5 VCC power-in operating 1.8V..5.5V absolute ..7V
     need decoupling VCC 100nF within 5mm
     rating { theta-ja 220.8C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV }
-    stimulus offset 0V -15uV..15uV "error at the inputs"
+    stimulus offset 0V -15uV..15uV "error at the inputs; above 0 it is as if the + input were higher"
     model {
         opamp amp1 IN1P IN1N OUT1 VCC GND gain 3e6 gbw 350kHz slew 0.16e6 vos offset ib 70pA ohms 110ohm amps 5mA iq 17uA
     }
@@ -225,7 +225,7 @@ part Opa2333 {
     pin 8 VCC power-in operating 1.8V..5.5V absolute ..7V
     need decoupling VCC 100nF within 5mm
     rating { theta-ja 124C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV }
-    stimulus offset 0V -15uV..15uV "error at the inputs"
+    stimulus offset 0V -15uV..15uV "error at the inputs; above 0 it is as if the + input were higher"
     model {
         opamp ampa INAP INAN OUTA VCC GND gain 3e6 gbw 350kHz slew 0.16e6 vos offset ib 70pA ohms 110ohm amps 5mA iq 17uA
         opamp ampb INBP INBN OUTB VCC GND gain 3e6 gbw 350kHz slew 0.16e6 vos offset ib 70pA ohms 110ohm amps 5mA iq 17uA
@@ -263,7 +263,7 @@ part Lm358 {
     pin 8 VCC power-in operating 3V..32V absolute ..32V
     need decoupling VCC 100nF within 5mm
     rating { theta-ja 212C/W; junction ..150C; ambient 0C..70C; esd-hbm 2kV }
-    stimulus offset 0V -9mV..9mV "error at the inputs"
+    stimulus offset 0V -9mV..9mV "error at the inputs; above 0 it is as if the + input were higher"
     model {
         opamp ampa INAP INAN OUTA VCC GND gain 1e5 gbw 1MHz slew 0.35e6 vos offset ib -45nA ohms 60ohm low 5mV high 1.4V amps 20mA iq 350uA
         opamp ampb INBP INBN OUTB VCC GND gain 1e5 gbw 1MHz slew 0.35e6 vos offset ib -45nA ohms 60ohm low 5mV high 1.4V amps 20mA iq 350uA
@@ -306,7 +306,7 @@ part Lm324 {
     pin 14 OUT4 analog cell out
     need decoupling VCC 100nF within 5mm
     rating { theta-ja 103C/W; junction ..150C; ambient 0C..70C; esd-hbm 250V }
-    stimulus offset 0V -9mV..9mV "error at the inputs"
+    stimulus offset 0V -9mV..9mV "error at the inputs; above 0 it is as if the + input were higher"
     model {
         opamp amp1 IN1P IN1N OUT1 VCC GND gain 1e5 gbw 1.3MHz slew 0.4e6 vos offset ib -20nA ohms 60ohm low 5mV high 1.4V amps 20mA iq 175uA
         opamp amp2 IN2P IN2N OUT2 VCC GND gain 1e5 gbw 1.3MHz slew 0.4e6 vos offset ib -20nA ohms 60ohm low 5mV high 1.4V amps 20mA iq 175uA
@@ -342,7 +342,7 @@ part Lmv321 {
     pin 5 VCC power-in operating 2.7V..5.5V absolute ..5.5V
     need decoupling VCC 100nF within 5mm
     rating { theta-ja 206C/W; junction ..150C; ambient -40C..125C; esd-hbm 2.5kV }
-    stimulus offset 0V -9mV..9mV "error at the inputs"
+    stimulus offset 0V -9mV..9mV "error at the inputs; above 0 it is as if the + input were higher"
     model {
         opamp amp1 IN1P IN1N OUT1 VCC GND gain 1e5 gbw 1MHz slew 1e6 vos offset ib -15nA ohms 40ohm low 55mV amps 60mA iq 130uA
     }
@@ -385,7 +385,7 @@ part Lmv358 {
     pin 8 VCC power-in operating 2.7V..5.5V absolute ..5.5V
     need decoupling VCC 100nF within 5mm
     rating { theta-ja 97C/W; junction ..150C; ambient -40C..125C; esd-hbm 2.5kV }
-    stimulus offset 0V -9mV..9mV "error at the inputs"
+    stimulus offset 0V -9mV..9mV "error at the inputs; above 0 it is as if the + input were higher"
     model {
         opamp ampa INAP INAN OUTA VCC GND gain 1e5 gbw 1MHz slew 1e6 vos offset ib -15nA ohms 40ohm low 55mV amps 60mA iq 105uA
         opamp ampb INBP INBN OUTB VCC GND gain 1e5 gbw 1MHz slew 1e6 vos offset ib -15nA ohms 40ohm low 55mV amps 60mA iq 105uA
@@ -423,7 +423,7 @@ part Ne5532 {
     need decoupling VCC 100nF within 5mm
     need decoupling VEE 100nF within 5mm
     rating { theta-ja 97C/W; junction ..150C; ambient 0C..70C }
-    stimulus offset 0V -5mV..5mV "error at the inputs"
+    stimulus offset 0V -5mV..5mV "error at the inputs; above 0 it is as if the + input were higher"
     model {
         opamp ampa INAP INAN OUTA VCC VEE gain 1e5 gbw 10MHz slew 9e6 vos offset ib 200nA ohms 10ohm low 1.8V high 1.8V amps 38mA iq 4mA
         opamp ampb INBP INBN OUTB VCC VEE gain 1e5 gbw 10MHz slew 9e6 vos offset ib 200nA ohms 10ohm low 1.8V high 1.8V amps 38mA iq 4mA
@@ -461,7 +461,7 @@ part Tl072 {
     need decoupling VCC 100nF within 5mm
     need decoupling VEE 100nF within 5mm
     rating { theta-ja 125C/W; ambient 0C..70C; esd-hbm 1kV }
-    stimulus offset 0V -13mV..13mV "error at the inputs"
+    stimulus offset 0V -13mV..13mV "error at the inputs; above 0 it is as if the + input were higher"
     model {
         opamp ampa INAP INAN OUTA VCC VEE gain 2e5 gbw 4MHz slew 16e6 vos offset ib 20pA ohms 320ohm low 1.07V high 1.07V amps 40mA iq 1.4mA
         opamp ampb INBP INBN OUTB VCC VEE gain 2e5 gbw 4MHz slew 16e6 vos offset ib 20pA ohms 320ohm low 1.07V high 1.07V amps 40mA iq 1.4mA
@@ -500,7 +500,7 @@ part Op07c {
     need decoupling VCC 100nF within 5mm
     need decoupling VEE 100nF within 5mm
     rating { theta-ja 97C/W; junction ..150C; ambient 0C..70C }
-    stimulus offset 0V -0.25mV..0.25mV "error at the inputs"
+    stimulus offset 0V -0.25mV..0.25mV "error at the inputs; above 0 it is as if the + input were higher"
     model {
         opamp amp1 IN1P IN1N OUT1 VCC VEE gain 4e5 gbw 0.6MHz slew 0.3e6 vos offset ib 1.8nA ohms 40ohm low 1.95V high 1.95V amps 12mA iq 2.7mA
     }

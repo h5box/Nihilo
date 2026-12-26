@@ -36,7 +36,7 @@ fn ends(m: &Mesh) -> Option<[[f64; 3]; 2]> {
 }
 
 /// Degrees or millimetres. A hinge without ends goes once around; of a slide without ends there is none.
-fn ends_of(j: &Joint) -> Option<[f64; 2]> {
+pub fn ends_of(j: &Joint) -> Option<[f64; 2]> {
     let ends = [j.range.min, j.range.max];
     match j.kind {
         JointKind::Slide => Some(ends.map(|v| v * 1e3)).filter(|e| e.iter().all(|v| v.is_finite())),

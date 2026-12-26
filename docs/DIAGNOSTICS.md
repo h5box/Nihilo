@@ -290,6 +290,9 @@ scenarios say what that means. Write at least one.
 The datasheet asks for one at this pin. Yours counts instead if it connects the same
 two nets, has at least half the value, and is placed `near` that pin.
 
+A value that the assembler does not have on its line costs a feeder, as much as hundreds of capacitors. If another
+capacitor of the board in the same case has up to ten times the value, a supply pin gets one more of those; the note says so.
+
 ### I002 - Added an I2C pull-up
 
 Sized so that the edges meet the standard with the capacitance of everything on the bus,
@@ -340,7 +343,8 @@ The part may work, or not, or only when warm. Feed it from another supply. For a
 what its document allows, from an output, a pull-up or a supply: shift it, or let two resistors share it. As a warning:
 the voltage a net is declared with suits the part, but not all of what the regulator
 behind it is allowed to make. It is also said of a supply of the harness that gives another voltage, `Adapter(24V)`,
-than its net is declared with: every rule believes the net.
+than its net is declared with: every rule believes the net. A level that something outside holds down, such as a divider
+at the other end of a cable, is also looked at with the cable unplugged, and the message says so.
 
 ### C004 - Beyond the absolute maximum
 
@@ -465,7 +469,8 @@ current into the other: two computers feed each other through their cables. Join
 through diodes or a switch, or use only one. A diode protects the one behind it alone: a battery that
 comes in through a diode still feeds the computer behind a USB socket, or the converter, that lies on the net
 without one. A cell beside its charger does not count, two cells beside each other do, and neither is a chip that joins two by itself. A regulator inside a chip whose output is wired
-to the supply of the same chip feeds nobody.
+to the supply of the same chip feeds nobody. A fuse or an electronic fuse makes no supply of its own: what counts is the source
+before it.
 
 ### C017 - A text names another net
 
@@ -513,7 +518,9 @@ short pulses may be fine. Two transistors in the same path, as in a half bridge,
 once: write how much the net of a shunt carries, `net SH amps 10A`, and that is what it is judged by.
 Where a resistor on such a net would take more than half of the highest supply for itself, the word is taken to be
 about another branch, and one in front of capacitors and inputs carries nothing to speak of. Or the fuse at the entry of the supply is smaller than
-`limits { supply-current .. }`, so it could blow while the device keeps its promise.
+`limits { supply-current .. }`, so it could blow while the device keeps its promise. Resistors side by side share the current by their
+values, and behind an N-channel transistor whose source is its output a resistor gets no more than the gate has above the
+threshold.
 
 ### C023 - Too much voltage for a capacitor
 
@@ -528,7 +535,8 @@ warning means that it could not carry what hangs on its output: what the supply 
 resistors, or what the net is said to carry (`net V3V3 3.3V amps 200mA`), and never more than
 `limits { supply-current .. }`. Where a part does not say what it draws it is a note that names the part. If the device has only
 one regulator, and nothing that moves or heats, the note counts all of the supply current; otherwise nobody knows how that is
-shared, and one line for the whole device names the regulators that were not looked at. What really flows, only `nihilo sim` can tell. Once every scenario has passed there, the
+shared, and one line for the whole device names the regulators that were not looked at. The parts that take most are named
+with what was counted for them, always the most that each may take. What really flows, only `nihilo sim` can tell. Once every scenario has passed there, the
 warning is gone. Of a charger with a cell on its output nothing is asked: the cell gives the rest.
 
 The same is told of a load switch whose limit a resistor sets. What is compared is the lowest limit that a piece of
@@ -847,6 +855,16 @@ it is made for: at a step-down converter what the output takes, `amps` of its ne
 the period in which the switch is open. Not looked at here are the peak of the current, the heat, and the spike that comes with a
 long way: `nihilo sim --exact` computes the first two.
 
+### C078 - A spark goes into a chip
+
+Whoever plugs a cable in may carry some kilovolts. From this contact they get to a pin of a chip, straight or through resistors and
+coils, and no part on the way is made to take them: at 8 kV behind 330 ohm that is 24 A, and what a pin bears by `esd-hbm` is little more
+than one, 2 kV across 1500 ohm. The rule counts as protection a part with `esd-contact`, `esd-bus` or `standoff` in its ratings, a diode to ground or to a supply, a capacitor of
+100 nF or more to ground or to a supply, and a series resistor so large that less than the pin's own limit gets through. It looks at the contacts of
+`class connector` that carry a signal, and says one line for each connector; it is a note, for nobody but you knows whether a hand gets
+there. `nihilo redteam first` strikes them all and computes what arrives (R002). Before the first layout is the time to look:
+a clamp has to sit right at the connector.
+
 ## Static laws: purchase
 
 ### C050 - Firmware and microcontroller do not match
@@ -908,7 +926,7 @@ connector says, and several contacts share their current evenly.
 
 A part of the `harness` of a device is on a net where a cable comes to. It stood for what is now at
 the other end: `without term` in the unit takes it away. Or it is on the shaft of a motor that moves a joint now,
-such as the load of a test bench. A bench supply may stay where the machine
+such as the load of a test bench. What has to be there in the machine as well stays without this question after `with term`. A bench supply may stay where the machine
 is fed from outside; J004 tells when there are two.
 
 ### J008 - A source, fuse or switch for too much current
@@ -1322,6 +1340,12 @@ turns is said by J028. Not said of what is drawn in the source, where a shaft in
 `nihilo motion --play FILE` reads a way that something else has worked out, a gait from MuJoCo for instance, and the file does not fit the machine:
 a column that no joint has, a line with too few numbers, a time that does not go on, a turn of the base that is no unit quaternion, or a joint
 beyond its `range`. The way is played all the same if only a range is broken. What hits what on it is said by J026.
+
+### J042 - Nothing was pinched
+
+A scenario puts something into the gap of a joint with `pinch`. As an error: the joint had already closed too far for it, so the thing was forced
+in, and its force is not that of the machine. Put it there earlier, or let the scenario begin with the joint open (`pose`). As a warning: the joint
+never came to it, and what the scenario expects of the force holds without having been tried.
 
 ## Firmware and simulation
 
@@ -1924,13 +1948,14 @@ instance. Whoever knows it writes the line of the note into the source, with the
 
 ### F032 - A spark has a long way to what takes it
 
-A TVS diode, or another part whose datasheet names the spark that it takes, is connected to a contact
-of a connector, but more than 10 mm of copper lie between the two. A spark rises to 30 A within a
-nanosecond, a millimetre of track has about 1 nH, so each adds about 30 V to what the part lets
-through, and everything connected there gets them. The red team reckons without these millimetres:
-its R002 holds for a part right at the contact. The compiler puts such parts there on its own, unless
-the source or the room does not let it. The distance is an estimate; where an area leads there, the
-straight line counts. Whether the track passes the part before it reaches the chip is not checked.
+A TVS diode, or another part whose datasheet names the spark that it takes, is connected to a contact of a connector,
+but more than 10 mm of copper lie between the two. A spark rises to 30 A within a nanosecond, a millimetre of track has
+about 1 nH, so each adds about 30 V to what the part lets through, and everything connected there gets them. The red
+team reckons without these millimetres: its R002 holds for a part right at the contact. The compiler puts such parts
+there on its own, unless the source or the room does not let it, and lays the track from the contact to them first where
+it would be longer than those 10 mm. The second distance is that of the two in a straight line: where both are alike,
+only another place or another part helps. The limit is an estimate; where an area leads there, the straight line counts.
+Whether the track passes the part before it reaches the chip is not checked.
 
 ### F033 - The diode behind a switch stands far from it
 
@@ -2054,7 +2079,8 @@ or made from a `sheet`.
 - It is larger than the machine.
 - A wall is thinner than a part of this size needs: for prints 1 to 2.5 mm, for metal 0.8 mm (an
   error below 0.5), for milled plastic 1.5 mm (below 1). A print with less than three tenths of that is an error as well unless it is one flat sheet (an estimate:
-  no maker names a floor). `thin NAME 0.6mm` allows less beside a feature, `thin file 0.6mm` in a solid from a file.
+  no maker names a floor). `thin NAME 0.6mm` allows less beside a feature, `thin file 0.6mm` in a solid from a file. There
+  a wall is what is thin below a whole disc of 6 mm (an estimate): lips, creases and splinters of free forms are none and are not told.
 - Milled: no tool reaches a face along x, y or z, from either end. Or two walls meet in a sharp inner corner,
   and an end mill is round: a corner so deep needs a tenth of its depth plus 0.5 mm as radius.
 - Printed from filament: something hangs over and needs supports, which leave marks. A note, because it can be
@@ -2078,6 +2104,7 @@ material is used most.
   holds less than six times the load. In a sharp inner corner
   that is always so: round it.
 - There is a `load` and no `hold`, no material, or the side that is meant was cut away.
+- As a warning: it is of TPU. Rubber stretches by half before it carries much, and all of this is reckoned for small strains.
 
 Nearer to a held side than one cell (about a fourteenth of the edge of a cube with the same volume) nobody looks:
 a real screw or clamp gives way a little there, `hold` does not.
@@ -2111,6 +2138,8 @@ where it ends is looked at.
 In a step of an `assembly` the screws meet something before their heads sit, find no thread, cut into the part that they should pull, do not fit
 with their heads, or cannot be reached: the screw needs its own length above its hole, and its key the length of the short arm (ISO 2936). As a warning
 they sit less deep than a thin nut is high (0.55 of their width, for plastic 1.5), or pull across a gap at what rests on nothing.
+
+As a warning too, the thread is in a solid of TPU, which is rubber: the screws pull out.
 
 A thread is where a hole is narrower than the screw and as wide as its core at least: 3.3 mm for M4. In a nut or an insert that
 means the bore of the solid that stands for it.
@@ -2160,9 +2189,16 @@ finish, for which STL is the way. A solid of triangles is not written as STEP. A
 ### M017 - Something sticks out of the skin
 
 `skin Front Back shows Horn` in an `assembly` says that all the rest lies behind `Front` and `Back`, except `Horn`. The finding has the
-part, how many millimetres it lies beyond the skin where it does most, and the place in the axes of the assembly. Boards that a `machine` mounts on
+part, how many millimetres it lies beyond the skin where it does most, and the place in the axes of the assembly. Where the
+skin is open wider than `openings` and that is why something behind it can be seen, one finding names the openings, each with its middle and the
+widest ball that fits through, and what lies behind them. A place counts as behind the skin if more than half of all ways from it end at the skin. Boards that a `machine` mounts on
 a link with such a body are looked at too, with those of their parts of which the source of the board says where they stand (`at`, `edge .. at`). What
 somebody presses, sees or plugs in may look out.
+
+In a `machine` the skin of one link may cover what belongs to the next. What the skin of its own link leaves bare is therefore looked at with the skins
+of all links on: with every joint at 0, where what stays bare is an error, and with each joint alone at both ends of its `range` (one without ends
+at -90, 90 and 180 degrees), where it is a warning with the joint and the angle, each part once, where it looks out most. Two joints that
+are both turned are not looked at, nor the angles in between. The cells are those of the whole machine then, up to 2 mm wide.
 
 Outside is where a ball as wide as `openings` can roll to, 50 mm if nothing is said: what lies behind a wider opening counts as outside. It is
 computed in cells of a 150th of the skin's length, at least 0.4 and at most 2 mm; less than one cell or 1 mm is not told. That a part lies in

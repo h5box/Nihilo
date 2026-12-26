@@ -189,7 +189,7 @@ device Joint24 {
     probe.GND -- GND
     probe.CLK -- mcu.PA14
     probe.RST -- mcu.PG10
-    mcu.out(led) -- rled: Res(1k) -- dled: Led(green) -- GND
+    mcu.out(led, pin: PA15) -- rled: Res(1k) -- dled: Led(green) -- GND
 
     // ----------------------------------------------------------------- bridge
 
@@ -329,13 +329,14 @@ device Joint24 {
     flows: Mmbt3906
     flows.E -- VBUS
     flows.B -- rbase: Res(1k) -- COIL_TOP
-    flows.C -- rtold1: Res(100k) -- HELD -- rtold2: Res(15k) -- GND
+    flows.C -- rtold1: Res(100k) -- HELD -- rtold2: Res(18k) -- GND        // a high level from 15.2 V on, less than the 16 V at which the coils let go; 5.4 V at 35 V
     HELD -- rlook: Res(10k) -- mcu.in(coil)
 
     // The contacts themselves, asked while the gates are off: V is lifted a little, and U and W follow through the motor only
     // where the contact has gone over to the bridge. A transistor each tells it, upside down: two diodes to 3.3 V would do as
     // well, but lead what a broken bridge has into the supply of the chips that stop it. So a pin feeds all of it.
-    mcu.out(ask) -- dtry: Diode4148 -- rtry.A
+    // Not on PB4 or PA15, which the chip pulls up until its firmware runs: the two answers would stand at half of the supply.
+    mcu.out(ask, pin: PB9) -- dtry: Diode4148 -- rtry.A
     rtry: Res(1k)
     rtry.B -- PHASE_V
     PHASE_U -- rtu: Res(22k) -- GND
@@ -351,7 +352,7 @@ device Joint24 {
     at_w.B -- rbw2: Res(100k) -- GND
     at_w.E -- GND
     mcu.out(ask) -- rcw: Res(10k) -- at_w.C
-    mcu.in(away_w) -- at_w.C
+    mcu.in(away_w, pin: PB6) -- at_w.C
 
     hu: Bsc014n06ns
     lu: Bsc014n06ns
@@ -463,6 +464,11 @@ device Joint24 {
     calm.L1 -- CANH
     calm.L2 -- CANL
     calm.COM -- GND
+    // One at each plug, as with the stop below.
+    calm2: BusClamp("PESD2CAN")
+    calm2.L1 -- CANH
+    calm2.L2 -- CANL
+    calm2.COM -- GND
     // The same for the line of the stop, whose neighbour in the plug may be 24 V.
     spark: BusClamp("PESD2CAN")
     spark.L1 -- STOP
@@ -524,9 +530,10 @@ device Joint24 {
         chain: BenchSupply
         chain.P -- button.A
         button: Contact
-        button.B -- in.P3
         chain.N -- in.P4
         brake: Brake
+        button.B -- brake.A
+        brake.B -- in.P3
         brake.TORQUE -- TORQUE
         brake.GND -- GND
         brake.SHAFT -- m.SHAFT
@@ -549,10 +556,10 @@ device Joint24 {
         hub.GND -- in.P4
     }
 
-    // Whatever part has broken: who turns a joint that is off feels its brake, half of it at least. The motor turned at 5.25 turns
-    // in a second is that. In pulses, where one pair of wires is all that is left: every 14 ms.
+    // Whatever part has broken, and whatever the joint does: who opens the stop and turns it feels its brake, half of it at least. The motor
+    // turned at 5.25 turns in a second is that. In pulses, where one pair of wires is all that is left: every 14 ms.
     safety {
-        when set brake.hertz 5.25 {
+        when set brake.stops 1 {
             volts TORQUE ..-0.6V within 40ms
         }
         told by hub
@@ -569,9 +576,11 @@ device Joint24 {
         // Forty pins of the gate driver look for a way out between shunts and capacitors. Finer costs more.
         rules { track 0.15mm; clearance 0.15mm; via 0.45mm drill 0.3mm }
         place calm near in.P1 within 5mm
+        place calm2 near out.P1 within 5mm
         place spark near in.P3 within 5mm
         place spark2 near out.P3 within 5mm
         place enc bottom
+        magnet 6mm x 2.5mm N35 over enc gap 0.7mm..2mm
         place enc at 38mm 38mm
         place in at 3.5mm 38mm rot 270deg
         place out at 72.5mm 38mm rot 90deg
@@ -757,12 +766,13 @@ scenario stop for 260ms {
 }
 
 // Nobody has plugged it in, and somebody turns the joint by 2.2 rad/s, which is 5.25 turns of the motor in a second. By the
-// equations of the motor, solved apart from this program, wires that are joined with 100 mohm in each contact brake it with
-// 0.157 Nm, 0.111 to 0.203 in the course of a turn, and its friction and the iron add up to 0.018. Without the relays only these.
+// equations of the motor, solved apart from this program, wires that are joined by contacts with 0.09 V across the silver, 11 mohm
+// at these 10 A, brake it with 0.295 Nm, 0.276 to 0.318 in the course of a turn, and its friction and the iron add up to 0.018.
+// Without the relays only these.
 scenario brakes-without-supply for 150ms {
     set brake.drives 1
     set brake.hertz 5.25
-    expect volts TORQUE -2.21V..-1.06V from 60ms
+    expect volts TORQUE -3.4V..-2.8V from 60ms
 }
 
 // The stop while it turns: the bridge lets go at once, and within 12 ms the contacts brake.
@@ -773,7 +783,7 @@ scenario stop-brakes for 280ms {
     set chain.volts 3.3V
     set end.position 1
     set brake.drives 1
-    set brake.hertz 5.2
+    set brake.hertz 5.25
     at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
     at 92ms send hub "201##10201420007000000\n"
@@ -783,13 +793,12 @@ scenario stop-brakes for 280ms {
     at 97ms send hub "201##10401060000000000\n"
     at 140ms send hub "101##10101000000000000c8002c0100000000\n"
     at 190ms send hub "101##11101000000000000c8002c0100000000\n"
-    at 230ms set button.closed 0
-    at 230ms set brake.hertz 5.25
+    at 230ms set brake.stops 1
     expect volts drv.ENABLE -0.1V..0.8V from 231ms
     // What the coils have stored goes into the Zener diode, above the supply: the more volts, the sooner the contacts fall.
     expect volts COIL_END 34V..41V from 230200us to 230500us
     expect hub "181##1130A" from 230ms
-    expect volts TORQUE -2.21V..-1.06V from 250ms
+    expect volts TORQUE -3.4V..-2.8V from 250ms
 }
 
 // The supply goes while it turns, and nobody opens the stop. What the capacitors still hold goes first.
@@ -800,7 +809,7 @@ scenario supply-gone-brakes for 420ms {
     set chain.volts 3.3V
     set end.position 1
     set brake.drives 1
-    set brake.hertz 5.2
+    set brake.hertz 5.25
     at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
     at 92ms send hub "201##10201420007000000\n"
@@ -811,13 +820,13 @@ scenario supply-gone-brakes for 420ms {
     at 140ms send hub "101##10101000000000000c8002c0100000000\n"
     at 190ms send hub "101##11101000000000000c8002c0100000000\n"
     at 230ms set plug.closed 0
-    at 330ms set brake.hertz 5.25
     expect volts HELD -0.1V..0.8V from 330ms
-    expect volts TORQUE -2.21V..-1.06V from 350ms
+    expect volts TORQUE -3.4V..-2.8V from 350ms
 }
 
-// Let go with 2 Nm on it, the joint turns away at 8.4 rad/s, more than twice as fast as a motor that is shorted through the
-// worst contacts of the sheet: it says that its brake is weak, and does not start again.
+// Let go with 2 Nm on it, the joint turns away at 7.5 rad/s, almost twice as fast as a motor that is shorted through the
+// worst contacts of the sheet: it says that its brake is weak, and does not start again. A little faster, and good contacts
+// would carry more than their 25 A.
 scenario falls for 700ms {
     set source.volts 24V
     set plug.closed 1
@@ -835,10 +844,40 @@ scenario falls for 700ms {
     at 140ms send hub "101##10101000000000000c8002c0100000000\n"
     at 190ms send hub "101##11101000000000000c8002c0100000000\n"
     at 260ms send hub "101##120010000000000000000000000000000\n"
-    at 280ms set brake.hertz -20
+    at 280ms set brake.hertz -18
     expect hub "181##1230F" from 550ms
     at 640ms send hub "101##13101000000000000c8002c0100000000\n"
     expect volts drv.ENABLE -0.1V..0.8V from 280ms
+}
+
+// Somebody turns the motor at 20 turns a second and asks it to move. Shorted it carries more than its contacts may part from, so the relays stay where they
+// are. Held still it is asked again, and obeys.
+scenario spun-by-hand for 380ms {
+    set source.volts 24V
+    set plug.closed 1
+    set minus.closed 1
+    set chain.volts 3.3V
+    set end.position 1
+    set brake.drives 1
+    set brake.hertz 0
+    at 100ms set brake.hertz 20
+    at 90ms send hub "201##1020140006f12033e\n"
+    at 91ms send hub "201##10201410008eaef37\n"
+    at 92ms send hub "201##10201420007000000\n"
+    at 93ms send hub "201##102014300000080bf\n"
+    at 94ms send hub "201##10201440000000000\n"
+    at 95ms send hub "201##10201450037f8d934\n"
+    at 97ms send hub "201##10401060000000000\n"
+    at 140ms send hub "101##10101000000000000c8002c0100000000\n"
+    at 190ms send hub "101##11101000000000000c8002c0100000000\n"
+    at 270ms send hub "101##12101000000000000c8002c0100000000\n"
+    at 300ms set brake.hertz 0
+    at 320ms send hub "101##13101000000000000c8002c0100000000\n"
+    at 360ms send hub "101##14101000000000000c8002c0100000000\n"
+    expect volts COIL_END 20V.. from 110ms to 300ms
+    expect volts drv.ENABLE -0.1V..0.8V from 110ms to 300ms
+    expect volts COIL_END ..3V from 330ms
+    expect volts drv.ENABLE 2.5V.. from 360ms
 }
 
 // A contact that has welded to the side of the bridge cannot brake: the joint says so and does not start.

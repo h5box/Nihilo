@@ -14,6 +14,7 @@ mod raster;
 mod rooms;
 pub(crate) mod scene;
 mod search;
+mod sparks;
 mod taps;
 #[cfg(test)]
 pub(crate) mod trial;
