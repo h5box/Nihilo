@@ -44,7 +44,7 @@ MuJoCo 4.2, eight seconds with the first one standing, 0.1 m/s asked for, unless
 | the three looks | 0.40 to 0.43 m, lean 7.2° to 7.4° at most |
 | a minute | stands, 7.4°; it drifts to the right by 107° in all: nobody tells it where ahead is |
 | asked for 0.15 and 0.2 m/s | 0.11 and 0.13 m/s |
-| asked to turn by 1 rad/s to the left, to the right | 26°/s, 24°/s on the spot |
+| asked to turn by 1 rad/s to the left, to the right | 24 to 27°/s, 23 to 26°/s on the spot |
 | asked to go backwards or aside | stays where it is |
 | 36 cases for each look: weight times 0.9 to 1.15, floor 0.4 to 1.2, 0 to 0.15 m/s; each with and without knowing which foot stands | nobody falls in 216 runs |
 | pushed while it walks, by 0.7 Ns to any side, nine moments of a step | never falls; by 0.9 Ns ahead twice of nine |
@@ -72,12 +72,20 @@ one for 12 V brakes with 1.27 Nm, and it has three times the friction:
 much, and the friction. It also remembers how far the duck has turned away, and turns back. A servo that has been silent and answers again is told once more to move without a ramp:
 without supply it forgets that, and a leg that comes back with the ramp of the factory drags behind.
 
+**For two of four turns it looks into a mirror.** On these servos the network turns well to the right on the spot, and well to the left while it walks. Asked for 0.5 rad/s to the left on
+the spot the duck of look c turned by 40° in eight seconds, to the right by 193°; asked for 0.3 rad/s to the right while it walks, it went 24° to the left. A duck is the same on both
+sides. So for these two the program shows the network everything with left and right changed over, asks for the other turn, and changes its answer back.
+
 | with `Joints`, 11.1 V, unless the row says otherwise | |
 |---|---|
 | the three looks | 0.61 to 0.67 m, lean 5.8° to 9.2° at most, turned by 9° at most |
 | a minute | stands, 11°; 6.1 m, 1.8 m to the right of a straight line, turned by 21° in the end |
 | asked for 0.15 and 0.2 m/s | 0.11 m/s, 0.08 to 0.10 m/s with 22° of lean: more than 0.15 is no use |
-| asked to turn by 1 rad/s to the left, to the right | 20°/s, 41°/s |
+| asked to turn on the spot by 1 rad/s to the left, to the right | 34 to 53°/s, 41 to 43°/s |
+| by 0.5 rad/s | 28 to 29°/s, 28 to 30°/s |
+| asked to turn by 0.3 rad/s while it walks | 24 to 28°/s, 23 to 25°/s |
+| five wishes in a row: ahead, left on the spot, ahead and left, ahead and right, right on the spot; 21 cases of looks, weights and floors | nobody falls, leans 12.3° at most |
+| pushed by 0.7 Ns to any side while it turns to the left on the spot, two moments of a step, three looks | never falls, leans 11.9° at most |
 | asked to go backwards, aside, or for 0.05 m/s | stays where it is |
 | 36 cases for each look: weight times 0.9 to 1.15, floor 0.4 to 1.2, 0 to 0.15 m/s | nobody falls in 108 runs, leans 16° at most |
 | pushed while it walks, by 0.7 Ns to any side, nine moments of a step | never falls; by 0.9 Ns to the left or right never, ahead once of nine, back three times |
