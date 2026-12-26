@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"DRV8212 11-V H-Bridge Motor Driver with PWM, PH/EN, and Half-Bridge Control Interfaces and Low-Power Sleep Mode",,,,,1
+document,SLVSFY9B,,,,,1
+revision,B,,,,,1
+date,AUGUST 2021,,,,,1
+address,https://www.ti.com/lit/ds/symlink/drv8212.pdf,,,,,-
+sha256,20ff22c1cc9d645e04f3c1c36a6fe209d72298055e4b12c0e84a26b65e418ada,,,,,-
+pages,48,,,,,-
+number,DRV8212DSGR,WSON-8,-40C..125C,reel 3000,-,40

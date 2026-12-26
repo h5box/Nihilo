@@ -1,0 +1,44 @@
+item,least,typical,most,unit,condition,page
+bridges,-,1,-,x,-,1
+high_ohms,-,140,-,mohm,-,6
+low_ohms,-,140,-,mohm,-,6
+both_ohms,-,280,-,mohm,-,3
+limit_constant,-,-,-,V,-,-
+sense_gain,-,-,-,V/V,-,-
+trip_current,4,-,-,A,-,7
+trip_delay,-,4.2,-,us,-,7
+retry_time,-,1.7,-,ms,-,7
+off_time,-,-,-,s,-,-
+dead_time,-,500,-,ns,-,7
+wake_time,-,-,100,us,-,6
+pwm_most,-,-,100,kHz,-,5
+supply_current,-,6,11,mA,-,6
+sleep_current,-,1,82,nA,-,6
+diode_voltage,-,1,-,V,if=1.5A,6
+fault_low,-,-,-,V,isink=-,-
+input_high,1.45,-,-,V,pin=IN1/PH vcc=1.65V..11V,6
+input_high,1.45,-,-,V,pin=IN2/EN vcc=1.65V..11V,6
+input_high,0.75,-,-,xVCC,pin=MODE vcc=1.65V..11V,6
+input_low,-,-,0.4,V,pin=IN1/PH vcc=1.65V..11V,6
+input_low,-,-,0.4,V,pin=IN2/EN vcc=1.65V..11V,6
+input_low,-,-,0.22,xVCC,pin=MODE vcc=1.65V..11V,6
+input_rise,-,-,-,V,pin=- vcc=-,-
+input_fall,-,-,-,V,pin=- vcc=-,-
+input_ohms,-,100,-,kohm,pin=IN1/PH,6
+input_ohms,-,100,-,kohm,pin=IN2/EN,6
+input_ohms,-,1,-,Mohm,pin=MODE; to GND sleep mode,6
+input_pull,-,down,-,-,pin=IN1/PH,6
+input_pull,-,down,-,-,pin=IN2/EN,6
+input_pull,-,-,-,-,pin=MODE,-
+input_current,-,-,50,uA,pin=IN1/PH,6
+input_current,-,-,50,uA,pin=IN2/EN,6
+lockout_rise,-,-,1.65,V,-,7
+lockout_fall,1.30,-,-,V,-,7
+lockout_hysteresis,-,80,-,mV,-,7
+theta_jb,-,42.6,-,C/W,-,5
+theta_jc_bottom,-,21.1,-,C/W,-,6
+junction_most,-,-,150,C,-,5
+shutdown_temperature,153,-,193,C,-,7
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,-,22,-,C,-,7
+counts_from,-,VCC,-,-,pin=MODE,5
