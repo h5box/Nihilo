@@ -22,6 +22,9 @@ for r in rows:
     alone = one.pop() if len(one) == 1 and '-' in (a, b) else None
     # `gate_diode`, `slope_formula` ask yes or no: what the document does not show is `no`.
     if re.search(r'(gate_diode|slope_formula) typical$', item) and alone == 'no': decide(r, 'no', 'yes or no')
+    # A number that its reader has looked up twice, where the other has nothing and has not looked again.
+    wrote, left = ('said_A', 'said_B') if b == '-' else ('said_B', 'said_A')
+    if alone and r[wrote] in ('confirmed', 'corrected') and not r[left]: decide(r, alone, 'looked at twice')
     # A highest temperature stands under `most`, for rule 4: a number that is a maximum.
     m = re.fullmatch(r'(.*junction_most) (typical|most)', item)
     if m and alone:
@@ -72,6 +75,13 @@ seen = {
     # Page 19, "2.2 uF or higher"; the first two tables; page 14, in the text.
     **{(f'step-down/{p}', 'values.csv', k): n for p in ('LM5163', 'LM5164') for k, n in (('input_capacitor least', '2.2uF'), ('boot_capacitor least', '1.5nF'),
        ('boot_capacitor most', '2.5nF'), ('shutdown_release typical', '165C'))},
+    # Page 4. More than 4.8 V only where the output already has 0.7 V when it starts; 30 uF for the whole current.
+    ('step-up/TPS61022', 'limits.csv', 'operating VIN high'): '4.8V',
+    ('step-up/TPS61022', 'limits.csv', 'operating VOUT low'): '2.2V',
+    ('step-up/TPS61022', 'limits.csv', 'operating VOUT high'): '5.5V',
+    ('step-up/TPS61022', 'values.csv', 'inductor least'): '0.33uH',
+    ('step-up/TPS61022', 'values.csv', 'inductor most'): '2.9uH',
+    ('step-up/TPS61022', 'values.csv', 'output_capacitor least'): '30uF',
     ('step-up/TPS61070', 'values.csv', 'inductor least'): '2.2uH',              # page 13, in the text
     ('step-up/TPS61070', 'values.csv', 'inductor most'): '10uH',
     ('step-down/LMR16020', 'values.csv', 'frequency least'): '1758kHz',         # page 7, with 11.5 kohm
@@ -99,7 +109,8 @@ seen = {
     ('step-down/LMR38010', 'values.csv', 'lockout_fall most'): '3.8V',          # page 5, "once operating"
     ('step-down/LMR38010', 'limits.csv', 'max PG high'): '5mA',                 # page 12, in the text
     ('load-switch/TPS22917', 'values.csv', 'input_capacitor typical'): '1uF',   # page 19
-    **{('load-switch/TPS22917', 'values.csv', f'{k} vin'): '1V..5.5V' for k in ('quiescent_current', 'shutdown_current', 'leakage', 'off_delay')},  # heads of the tables
+    ('load-switch/TPS22917', 'values.csv', 'leakage most'): '-',                # 1 uA flows backwards, from output to input
+    **{('load-switch/TPS22917', 'values.csv', f'{k} vin'): '1V..5.5V' for k in ('quiescent_current', 'shutdown_current', 'off_delay')},  # heads of the tables
     ('load-switch/TPS22917', 'limits.csv', 'operating ON low'): '0V',           # page 5: from the lowest low to the highest high level
     ('load-switch/TPS22917', 'limits.csv', 'operating ON high'): '5.5V',
     ('load-switch/TPS22919', 'limits.csv', 'operating ON low'): '0V',
@@ -109,6 +120,10 @@ seen = {
     ('load-switch/TPS22919', 'values.csv', 'input_capacitor typical'): '1uF',   # page 17
     ('load-switch/TPS22919', 'values.csv', 'shutdown_hysteresis typical'): '35C',    # page 13
     ('load-switch/TPS22919', 'values.csv', 'reverse typical'): '-',             # the document does not speak of it
+    # Two sheets of one maker, of 2016 and newer: the older one, which the shop shows beside the number, allows more.
+    ('mosfet/2N7002', 'source.csv', 'revision value'): 'J',
+    ('mosfet/2N7002', 'values.csv', 'on_ohms vgs=10V most'): '5ohm',
+    ('mosfet/2N7002', 'values.csv', 'on_ohms vgs=5V most'): '7ohm',
     ('reference/REF34', 'values.csv', 'line_regulation vin'): 'vout+50mV..12V',
     ('reference/REF35', 'values.csv', 'line_regulation vin'): 'vout+vdo..6V',
     **{('reference/REF35', 'values.csv', f'counts_from pin={k} typical'): 'VIN' for k in ('EN', 'VREF')},    # as `pins.csv` names it
