@@ -142,7 +142,7 @@ typedef struct converter_state {
     double climb;  /* volts by which FB rose meanwhile */
     double moved;  /* sums over the last periods: how much `flow` changed, squared, */
     double lifted; /* and times how much `climb` did */
-    bool caught;   /* the switch has been open for a period with current in the coil */
+    double caught; /* amperes in the coil with which the switch has been open for a period */
     bool half;     /* the next look is into the middle of a pulse */
     double seen;   /* amperes there */
     double peak;   /* amperes when that pulse ended, */
@@ -157,6 +157,11 @@ typedef struct converter_state {
 
 static inline double converter_between(double x, double low, double high) {
     return x < low ? low : x > high ? high : x;
+}
+
+/* Volts at the other end of the coil now, by what FB has now: a divider makes less of them, never more. */
+static inline double converter_across(const converter_state *s, double back) {
+    return s->ratio > 0 ? s->ratio * back : s->against > back ? s->against : back;
 }
 
 /* The mean voltage at SW, and the share that makes it. */
@@ -269,7 +274,8 @@ static inline void converter_close(nh_part *p, const converter_numbers *k, conve
      * is, so what is known of it is not given up for a swing. */
     if (s->still > 0)
         out = s->still * back;
-    if (nh_now(p) - s->rest >= 20 * converter_period(k) || s->ratio == 0) {
+    /* While the diode carries a current SW says nothing of the output. */
+    if (s->first && (nh_now(p) - s->rest >= 20 * converter_period(k) || s->ratio == 0)) {
         out = nh_volts(p, PIN_SW);
         if (back > 0.05 * k->volts)
             s->still = s->ratio = converter_between(out / back, 1, in / k->volts);
@@ -336,8 +342,10 @@ static inline double converter_seconds(nh_time from, nh_time to) {
     return (double)(to - from) / (double)NH_S;
 }
 
-/* Amperes in the coil that show whether a diode takes them. */
+/* Amperes in the coil that show whether a diode takes them. With so few the voltage at SW does not get far, so while
+ * the output comes up there is a second look with more. */
 #define CONVERTER_CAUGHT 0.1
+#define CONVERTER_CAUGHT_MORE 0.5
 
 /* Amperes, less than any: no pulse is asked for. */
 #define CONVERTER_NOTHING (-1e9)
@@ -486,18 +494,20 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
         /* The diode carries what the coil had when the last pulse ended. */
         amps = s->amps;
         if (s->switches && s->ended > 0) {
-            amps = s->peak - (s->ratio * back + CONVERTER_DROP) * converter_seconds(s->ended, nh_now(p)) / s->henries;
+            amps = s->peak -
+                   (converter_across(s, back) + CONVERTER_DROP) * converter_seconds(s->ended, nh_now(p)) / s->henries;
             amps = amps > 0 ? amps : 0;
         }
     } else if (!s->switches && s->share == 0) {
         /* The diode on the board took a part of it. */
-        amps = s->amps - (s->ratio * back + CONVERTER_DROP) * step / s->henries;
+        amps = s->amps - (converter_across(s, back) + CONVERTER_DROP) * step / s->henries;
         amps = amps > 0 ? amps : 0;
     }
 #endif
 #ifdef CONVERTER_DIODE
-    if (!s->switches && !s->caught && s->share > 0 && amps > CONVERTER_CAUGHT) {
-        s->caught = true;
+    bool again = s->caught < CONVERTER_CAUGHT_MORE && amps > CONVERTER_CAUGHT_MORE && back < 0.9 * k->volts;
+    if (!s->switches && s->share > 0 && (again || (s->caught == 0 && amps > CONVERTER_CAUGHT))) {
+        s->caught = amps;
         s->amps = amps;
         converter_open(p, k, s, CONVERTER_WAITS);
         return;
@@ -513,7 +523,7 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
     if (s->share >= 0 && (s->switches ? s->first || empty || s->seen < 0.55 * s->ripple : s->share == 0 && !s->first)) {
         /* The coil has emptied itself or is about to: what the last share did to the current tells nothing. */
         s->first = false;
-        s->against = s->ratio * back;
+        s->against = converter_across(s, back);
     } else
 #endif
         if (s->share >= 0 && s->first)
@@ -522,8 +532,10 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
         s->against += 0.7 * (converter_mean(s->share, in) - s->henries * (amps - s->amps) / step - s->against);
     s->against = converter_between(s->against, 0, in);
 #ifdef CONVERTER_DIODE
-    if ((!s->switches || s->seen > s->ripple) && back > 0.9 * k->volts)
-        s->ratio += 0.05 * (s->against / back - s->ratio);
+    /* Also while the output is far too low: what the first pulses let believe may be wrong by a multiple, and the limit
+     * would then end each pulse too soon for the output ever to come up. Not while it breaks down: `against` lags. */
+    if ((!s->switches || s->seen > s->ripple) && back > (back < s->back ? 0.9 : 0.1) * k->volts)
+        s->ratio += (s->ratio > 0 ? 0.05 : 1) * (s->against / back - s->ratio);
 #endif
 #if defined(CONVERTER_DIODE) && !defined(CONVERTER_COMP)
     converter_numbers calmer = *k;
@@ -563,6 +575,15 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
          asked < (k->least > 0 || s->averaged ? least : least / 2)) &&
         missing < 0 && s->pulses <= 0) {
 #endif
+#ifdef CONVERTER_DIODE
+        /* No diode lets an average have less than nothing, and to open it then would lift SW above VIN: it ends that
+         * first. */
+        if (!s->switches && amps < -1e-3) {
+            converter_share(p, k, s,
+                            converter_between(converter_duty(s->against - s->henries * amps / step, in), 0, k->widest));
+            return;
+        }
+#endif
         converter_open(p, k, s, CONVERTER_WAITS);
         return;
     }
@@ -592,6 +613,14 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
 #else
     asked = converter_between(asked, s->averaged ? 0 : least, most);
     double share = converter_duty(s->against + swift * s->henries * (asked - amps) / step, in);
+    /* When the output breaks down the pulse ends at the limit all the same: from the middle of the time without
+     * a pulse the coil loses half of that before the pulse, and must not get more in it than is missing. */
+    if (!s->averaged && k->most > 0 && s->back > 0.1 * k->volts && back < 0.95 * s->back) {
+        double out = s->against * back / s->back,
+               top = ((k->most - amps) * s->henries * k->hertz + out / 2) / (in - out / 2);
+        if (in > out && share > top)
+            share = top > 0 ? top : 0;
+    }
 #endif
     if (share < k->shortest * k->hertz)
         share = share < k->shortest * k->hertz / 2 ? 0 : k->shortest * k->hertz;
@@ -599,7 +628,7 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
         share = 0;
 #ifdef CONVERTER_DIODE
     /* The pulse ends at the limit, wherever the output has gone since the last one. */
-    double across = in - s->ratio * back, valley = amps > ripple / 2 ? amps - ripple / 2 : 0;
+    double across = in - converter_across(s, back), valley = amps > ripple / 2 ? amps - ripple / 2 : 0;
     if (s->switches && s->ended > 0) {
         /* The ripple is that of the output before. When that breaks down it is far too large, and the coil would climb
          * past the limit. What the last pulse left has fallen until the next one begins, which ends the period but a
@@ -607,12 +636,12 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
         double waits = 0.75 * (1 - converter_between(share, 0, 1)) * step;
         if (nh_now(p) > s->ended)
             waits += converter_seconds(s->ended, nh_now(p));
-        valley = s->peak - (s->ratio * back + CONVERTER_DROP) * waits / s->henries;
+        valley = s->peak - (converter_across(s, back) + CONVERTER_DROP) * waits / s->henries;
         valley = valley > 0 ? valley : 0;
     }
     if (s->switches && k->most > 0 && across > 0 && share * across * step > (k->most - valley) * s->henries)
         share = (k->most - valley) * s->henries / (across * step);
-    double top = converter_duty(s->ratio * back + s->henries * (k->most - ripple / 2 - amps) / step, in);
+    double top = converter_duty(converter_across(s, back) + s->henries * (k->most - ripple / 2 - amps) / step, in);
     if (!s->switches && k->most > 0 && s->ratio > 0 && share > top)
         share = top;
     /* On the average the part itself carries what flows through the diode, until that ends. */
@@ -665,7 +694,12 @@ static inline int converter_slower(double back, int slower) {
  * Until then both switches are open. */
 static inline void converter_paces(nh_part *p, const converter_numbers *k, converter_state *s) {
     nh_tune(p, ELEM_STAGE_HERTZ, k->hertz);
-    if (s->phase == CONVERTER_RUNS)
+    if (s->phase == CONVERTER_RUNS && !s->switches && s->caught > 0) {
+        /* An average has no pulse to cut short. It holds the current until then, against what the output is now. */
+        double in = nh_volts(p, PIN_VIN), out = converter_across(s, nh_volts(p, CONVERTER_FB));
+        converter_share(p, k, s, converter_between(converter_duty(out, in), 0, k->widest));
+        s->share = -1;
+    } else if (s->phase == CONVERTER_RUNS)
         converter_open(p, k, s, CONVERTER_WAITS);
     /* No sooner than after half of one: a pause of some ns would not even show whose diode takes the current. */
     nh_time period = converter_period(k), early = period / 256, n = (nh_now(p) + early + period / 2) / period + 1;
@@ -686,7 +720,8 @@ static inline void converter_wake(nh_part *p, const converter_numbers *k, conver
             return;
         }
         s->seen = nh_amps(p, ELEMENT_SENSE);
-        double rest = s->share / k->hertz / 2, across = nh_volts(p, PIN_VIN) - s->ratio * nh_volts(p, CONVERTER_FB);
+        double rest = s->share / k->hertz / 2,
+               across = nh_volts(p, PIN_VIN) - converter_across(s, nh_volts(p, CONVERTER_FB));
         s->peak = s->seen + (across > 0 ? across * rest / s->henries : 0);
         s->ended = now + (nh_time)(rest * (double)NH_S);
         converter_next(p, k, s);

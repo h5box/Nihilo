@@ -12,6 +12,7 @@
  *   NH_SOC                           symbol of the SoC model
  *   NH_FLASH_BASE, NH_FLASH_SIZE     memory of the chip
  *   NH_PAGES                         how many pages of the flash the program may change
+ *   NH_MAPPED                        bytes of a page that it may move, see nh_core_maps(), or 0
  *   NH_RAM_BASE, NH_RAM_SIZE
  *   NH_WINDOWS                       how many windows there are to the same bytes at other addresses, and to
  *                                    a RAM for data, whose bytes the model keeps behind the others,
@@ -201,11 +202,17 @@ typedef struct nh_got {
 #define NH_RARE __attribute__((noinline))
 #endif
 
+/* Whether something else stands at the addresses of the flash than what was found there ahead of time. */
+static inline bool nh_moved(const nh_cpu *c) {
+    return NH_MAPPED && c->moved;
+}
 /* The same as nh_at() for code outside of the flash. */
 NH_RARE uint32_t nh_image_elsewhere(uint32_t pc);
-static inline uint32_t nh_at(uint32_t pc) {
+static inline uint32_t nh_at(const nh_cpu *c, uint32_t pc) {
     uint32_t at = pc - NH_FLASH_BASE;
-    return NH_LIKELY(at < NH_MAP_SIZE && pc % 2 == 0) ? nh_image_map[at / 2] : nh_image_elsewhere(pc);
+    if (NH_LIKELY(at < NH_MAP_SIZE && pc % 2 == 0))
+        return nh_moved(c) ? (uint32_t)NH_UNKNOWN : nh_image_map[at / 2];
+    return nh_image_elsewhere(pc);
 }
 
 /* Where in a block an instruction stands: its address, how many instructions of
@@ -442,7 +449,7 @@ NH_RARE uint32_t nh_image_read(nh_cpu *c, uint32_t from, uint32_t bytes);
 #define NH_LEAVE_WITHIN(at, says)                                                                                      \
     {                                                                                                                  \
         c->within = says;                                                                                              \
-        interpret = nh_at(at) == NH_INSIDE;                                                                            \
+        interpret = nh_at(c, at) == NH_INSIDE;                                                                         \
         NH_LEAVE(at)                                                                                                   \
     }
 #define NH_LEAVE(at)                                                                                                   \

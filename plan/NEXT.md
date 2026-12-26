@@ -6,13 +6,17 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 
 ## 1. What only a real part can say
 
-1. An STM32G431 answers `examples/truth`. All joints run on it, and no STM32 has run a line of ours. [docs/TRUTH.md: the ESP32-C3 showed a driver that lost data]
-2. Without buying anything: published recordings of an STS3215 for 12 V, turned into the table that `nihilo fit` reads; and the nine SO-101 arms again, since the
+1. An RP2040 answers `examples/truth`: a small board with one is at hand since 26 December, and no Arm chip has been asked yet. It tells the cycles of the
+   Cortex-M0+, the core of our STM32G031 too, and how the blocks behave that the RP2350 has as well: UART, SPI, I2C, PIO, PWM, DMA, USB. The program runs from RAM,
+   so what the board holds stays, and then shows itself as a small drive with its answers in a text file: whoever has the board needs no program and no wire.
+   The RP2040 becomes a package on the way.
+2. An STM32G431 answers it. All joints run on it, and no STM32 has run a line of ours. [docs/TRUTH.md: the ESP32-C3 showed a driver that lost data]
+3. Without buying anything: published recordings of an STS3215 for 12 V, turned into the table that `nihilo fit` reads; and the nine SO-101 arms again, since the
    friction of our servo was changed after the first time. [docs/TRUTH.md, "What others measured"; OLD/facts/measured.md, 1.8 and 2]
-3. One `examples/joint24`, clamped, without a gear, on a supply with a limit. Probes first at GLx and SPx, at 20 A: whether a gate rises while its neighbour
+4. One `examples/joint24`, clamped, without a gear, on a supply with a limit. Probes first at GLx and SPx, at 20 A: whether a gate rises while its neighbour
    switches, only a board says. Two motor wires that touch carry 460 to 1100 A until the driver opens after 4 us, and the transistors bear 400: by hand.
    [docs/JOINT.md; OLD/reviews/boards.md, 7]
-4. A printed cycloid with a small load: at 0.6 Nm 14 to 32 % were measured, ours passes on 62 %. [registry/gear/reducer/package.nhl]
+5. A printed cycloid with a small load: at 0.6 Nm 14 to 32 % were measured, ours passes on 62 %. [registry/gear/reducer/package.nhl]
 
 ## 2. An arm that hurts nobody
 
@@ -33,12 +37,13 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 
 ## 3. From an arm to something that walks
 
-1. **A machine without a fixed base.** The bodies of `examples/walker` live in MuJoCo, and only board and servos here, at 0.3 times real time. The first small
-   step is a car: two wheels, a gyroscope, a table with an edge. [examples/walker/README.md; OLD/reviews/blind/README.md, 109]
+1. **Something that walks here.** A machine may stand on the ground now: `loose`, `ground`, `pad` in [docs/LANGUAGE.md](../docs/LANGUAGE.md). Nothing with legs has
+   walked in `sim` yet with its motors and its board: the bodies of `examples/walker` live in MuJoCo, and only board and servos here, at 0.3 times real time. The
+   first small step is a car: two wheels, a gyroscope, a table with an edge. [examples/walker/README.md; OLD/reviews/blind/README.md, 109]
    After a board that lets a robot of 40 cm walk come a servo of 20 g instead of one of 55 g, sensors of distance and a camera's socket, a gait that was
    learned from outside and feels what the sensors feel. Its shells come from outside: [duck/README.md](duck/README.md), goal 4 of this week.
-2. **Speed.** A second of the arm takes some 200 s of one core, so nobody has played ten minutes of work, in which motors get warm. Steps of their own length
-   for units on one supply wait in first-train.md, 2: six joints in 35 s instead of 70. `nihilo fit` finds a joint without circuit and firmware
+2. **Speed.** A second of the arm takes some 100 s of one core, so nobody has played ten minutes of work, in which motors get warm. Units take steps
+   of their own length, also behind the switch of a stop, and no single cluster is half of the work any more. `nihilo fit` finds a joint without circuit and firmware
    (`nh_reduced`), and no machine can be played with such joints yet. [`nihilo -C examples/arm6 sim move`; docs/ARCHITECTURE.md, `reduced`]
 3. **More joints.** `joint-group` takes eight, and one bus reaches eight 700 times a second at 80 % load. A humanoid needs several buses that keep one time.
    [registry/firmware/joint-group/joint_group.h; docs/JOINT.md]
@@ -58,8 +63,8 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 ## 5. Boards, chips, parts
 
 1. Firmware of others that stops at its start, by the names of the registers. [docs/LIMITS.md, "Firmware and chips"]
-2. Limits that count from another pin than ground, such as those of a bootstrap pin over SW, are in few packages. [docs/LIMITS.md, "Power"; one that has them:
-   `battery/bq25756`]
+2. Limits above 1 V that count from another pin than ground stand in the packages now (`over-supply`), but S003 does not judge them: 13 V at a BOOT
+   that bears 8 V is green. The runtime measures them. [docs/LIMITS.md, "Power"; crates/nihilo-native/src/judge.rs, `overloads`]
 3. moteus c1, a motor controller of others, as a measure for the placer: complete with our places after 981 s, with one seed. [OLD/repro/moteus-c1/README.md]
 4. A new exam: fresh devices with one mistake each, by somebody who has not read the rules. The three old ones say little now, for most of what they let through is
    repaired. [OLD/exam.md]

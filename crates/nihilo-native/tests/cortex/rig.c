@@ -28,6 +28,11 @@ void nh_wake_at(nh_part *p, nh_time t) {
     (void)p;
     asked = t;
 }
+int notes;
+void nh_note_once(nh_part *p, const char *format, ...) {
+    (void)p, (void)format;
+    notes++;
+}
 void nh_fault(nh_part *p, const char *format, ...) {
     (void)p;
     va_list args;

@@ -5,6 +5,7 @@
 mod add;
 mod assumed;
 mod board_picture;
+mod bones;
 mod card;
 mod check;
 mod compare;
@@ -20,12 +21,14 @@ mod firmware;
 mod fit;
 mod frame;
 mod hits;
+mod import;
 mod init;
 mod jig_sheet;
 mod known;
 mod live;
 pub mod mcp;
 mod motion;
+mod openings;
 mod outside;
 mod package;
 mod parts;
@@ -102,6 +105,8 @@ commands! {
     init: Init, Effect::Source;
     /// Bring a physical package into the device and wire what follows from its electrical types
     add: Add, Effect::Source;
+    /// Begin a package of your own from a symbol and a footprint of KiCad and a `.model` of SPICE, and say what is missing
+    import: Import, Effect::Source;
     /// Compile the hardware source and hold it against the static laws; takes milliseconds
     check: Check, Effect::Build;
     /// Run the real firmware on the simulated circuit, scenario by scenario, and hold it to its promises

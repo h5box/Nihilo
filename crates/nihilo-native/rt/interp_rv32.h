@@ -117,7 +117,7 @@ static uint32_t expand(uint32_t h) {
 /* The 4-byte form is 0 if it is none. */
 static fetched fetch_rv32(nh_cpu *c) {
     fetched f = {0};
-    spot m = code_at(c->pc);
+    spot m = code_at(c, c->pc);
     if (!m.in)
         return f;
     uint32_t room = (m.in == IN_RAM ? NH_RAM_SIZE : NH_FLASH_SIZE) - m.from;
@@ -125,7 +125,7 @@ static fetched fetch_rv32(nh_cpu *c) {
     if (c->pc % (NH_COMPRESSED ? 2 : 4) != 0)
         return f;
     uint32_t length = NH_COMPRESSED && (stands(c, m, 1) & 3) != 3 ? 2 : 4;
-    if (room < length)
+    if (room < length || (NH_MAPPED && !place_at(c, c->pc, length).in))
         return f;
     f.length = length;
     f.raw = stands(c, m, (int)length);
@@ -246,12 +246,12 @@ static registers registers_of(uint32_t w) {
 
 /* What stands behind this one, or 0 if that is no instruction. */
 static uint32_t behind(nh_cpu *c, fetched f) {
-    spot m = code_at(c->pc + f.length);
+    spot m = code_at(c, c->pc + f.length);
     if (!m.in)
         return 0;
     uint32_t room = (m.in == IN_RAM ? NH_RAM_SIZE : NH_FLASH_SIZE) - m.from;
     uint32_t length = NH_COMPRESSED && (stands(c, m, 1) & 3) != 3 ? 2 : 4;
-    if (room < length)
+    if (room < length || (NH_MAPPED && !place_at(c, c->pc + f.length, length).in))
         return 0;
     uint32_t raw = stands(c, m, (int)length);
     return length == 2 ? expand(raw) : (raw & 3) == 3 ? raw : 0;
@@ -302,7 +302,7 @@ static outcome step_rv32(nh_part *p, nh_cpu *c) {
     case LOAD: {
         int bytes = 1 << (function & 3);
         uint32_t address = a + imm;
-        spot m = place_at(address, (uint32_t)bytes);
+        spot m = place_at(c, address, (uint32_t)bytes);
         if (!aligned(address, bytes) && !(NH_TAKES_UNALIGNED && m.in))
             return event(p, c, f, NH_CPU_LOAD_MISALIGNED, address);
         if (!can_load(p, c, m))
@@ -319,7 +319,7 @@ static outcome step_rv32(nh_part *p, nh_cpu *c) {
     case STORE: {
         int bytes = 1 << function;
         uint32_t address = a + extend(upper << 5 | rd, 12);
-        spot m = place_at(address, (uint32_t)bytes);
+        spot m = place_at(c, address, (uint32_t)bytes);
         if (!aligned(address, bytes) && !(NH_TAKES_UNALIGNED && m.in == IN_RAM))
             return event(p, c, f, NH_CPU_STORE_MISALIGNED, address);
         if (m.in != IN_RAM && c->budget <= 0)

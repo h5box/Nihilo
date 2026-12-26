@@ -7,16 +7,20 @@ A compiler for hardware, made for AI agents. You write a device, or a machine of
 
 There is no editor to draw in. The agent changes the text, reads the diagnostics and compiles again. A person looks at the result and decides whether to spend money on it.
 
+![A climate monitor, the board of a robot's joint, an arm with six joints](docs/pictures/front.jpg)
+
+From left to right a climate monitor, the board that drives a robot's joint, and an arm with six joints. `nihilo view` and `nihilo motion` drew them from the text. They are no photographs: none of the three has been built.
+
 [中文](README.md)
 
 ## What is real and what is not
 
 | | |
 |---|---|
-| Ran on a real chip | Only the ESP32-C3, on a board from a shop: 32 records, and six long runs of 14.1 hours together, not all with the same firmware. The firmware of the arm board answered 27 questions there with the same bytes as in the simulation. The chip also found a driver that was right in the simulation and lost data in reality: [docs/TRUTH.md](docs/TRUTH.md) |
+| Ran on a real chip | The ESP32-C3, on a board from a shop: 32 records, and six long runs of 14.1 hours together, not all with the same firmware. And an RP2040 on a small board (26 December, from its RAM only): 51 of 67 short sequences take exactly the cycles of the simulation; the other 16 use its ports, its slow bus, the memory of USB or its divider, where each access is counted one to three cycles wrong, which is being repaired. The firmware of the arm board answered 27 questions there with the same bytes as in the simulation. The chip also found a driver that was right in the simulation and lost data in reality: [docs/TRUTH.md](docs/TRUTH.md) |
 | Ran on real computers | Linux on x86-64, and one with Windows 11: 13 steps, among them a whole `fab`, a live run and folder names with blanks and Chinese, made the same 201 files as on Linux, byte for byte (the last digits of 3 reports differed then; the reason is gone since). No device with an Arm chip (STM32, RP2350) was among them. On machines of GitHub eight of the examples were played with Windows, macOS on ARM and two kinds of Linux (x86-64 and ARM), the boards with Arm chips and the six-axis arm among them: 668 files, the same byte for byte on all four. macOS has run on the machines of GitHub only |
 | Compared with the work of others | The circuit with ngspice, instructions with QEMU, boards with KiCad, solid parts with OpenCASCADE, arms with MuJoCo, and measurements that others have published. The published firmware of three motor controllers, ODrive, moteus and KRC, turns simulated motors without a byte changed. LeRobot, unchanged too, moves the simulated arm |
-| **Not yet** | **No board of ours has been through a factory.** Firmware for the other six microcontrollers has never run on a real chip. Motors, arms and machines have moved in the simulation only |
+| **Not yet** | **No board of ours has been through a factory.** Firmware for the CH32V003, the RP2354A and the four STM32 has never run on a real chip. Motors, arms and machines have moved in the simulation only |
 
 [docs/LIMITS.md](docs/LIMITS.md) says what is not modelled, [docs/ESTIMATES.md](docs/ESTIMATES.md) which numbers are estimates, [docs/STATUS.md](docs/STATUS.md) what was tried. Read them before you order anything.
 
@@ -153,14 +157,14 @@ Read `nihilo explain workflow` first, then `nihilo explain language`; for a part
 
 ## Robots
 
-None of these has been built. When somebody presses the emergency stop, an arm falls.
+None of these has been built. When somebody presses the emergency stop, nothing holds an arm: relays make brakes of the motors of the one with six joints, and it sinks; the one on the desk falls.
 
 | | What it is | How far it is |
 |---|---|---|
 | [arm-driver](examples/arm-driver) | Board for the desktop arm SO-101: six bus servos, USB, an emergency stop that needs no firmware | `check` and `sim` pass, but `fab` refuses the files for the factory: do not order this version. 470 of 472 attacks end well. In the other two the supply comes back while the servos already draw 7.6 A; the board takes that for a short, stays off and waits until somebody presses its button |
-| [joint24](examples/joint24) | A joint for 24 V: brushless motor, magnetic encoder, CAN FD, 10 A for good, four layers | `check` and `sim` pass. `fab` has written the files for the factory: 217 of 252 attacks leave the joint as it was, after 32 it works again, 3 nobody could judge, none does damage. Its test of finished boards lets good ones pass and finds 56 % of 888 mistakes in the assembly, but it never moves the motor and never opens the stop: try the motor, the bus and the stop of every board by hand |
-| [arm6](examples/arm6) | Arm with six joints: three of those above, three servos, and a hub | `check` passes, and `sim` runs the whole arm: four boards with their firmware, motors, links and cables. Nothing was found that keeps base, shoulder or elbow powered after the button; the wrist may go on pushing for a while. `fab` of the hub has not been run to the end with this version |
-| [brain](examples/brain) | Carrier for a Raspberry Pi CM5: two CAN FD buses, USB, inertial sensor, emergency stop, 24 V | `check` and `sim` pass; the CM5 itself is only played. But `fab` writes no files for the factory: do not order this version. 6 of 349 attacks damage a part, such as 24 V at the plug of the stop; whether the board or a model is at fault nobody has looked into yet |
+| [joint24](examples/joint24) | A joint for 24 V: brushless motor, magnetic encoder, CAN FD, 10 A for good, four layers | `check` and `sim` pass. Without a supply, and whenever it may not move, two relays join the three wires of the motor, so the joint sinks and does not fall. Of 277 attacks 240 leave the joint as it was, after 34 it works again, 3 nobody could judge, none does damage. Before it had the relays, `fab` wrote the files for the factory; it refuses this version: the simulated contacts open without an arc and bring 1100 V, for which the board has no room, and three signals reach their chip with too low a level, which is a fault of the board. Do not order it. Its test of finished boards lets good ones pass and finds 56 % of 888 mistakes in the assembly, but it never moves the motor and never opens the stop: try the motor, the bus and the stop of every board by hand |
+| [arm6](examples/arm6) | Arm with six joints: three of those above, three servos, and a hub | `check` passes, and `sim` runs the whole arm: four boards with their firmware, motors, links and cables. After the button the base stands within 0.1 s and the arm sinks: the hand meets the table with 0.25 to 0.6 m/s, and with 4 m/s without the relays. Whether anything can keep base, shoulder or elbow powered then `check` cannot tell any more (J024); the wrist may go on pushing for a while. `fab` of the hub has not been run to the end |
+| [brain](examples/brain) | Carrier for a Raspberry Pi CM5: two CAN FD buses, USB, inertial sensor, emergency stop, 24 V | `check` and `sim` pass; the CM5 itself is only played. None of 355 attacks damages a part; 30 nobody could judge, for no scenario looks at what the inertial sensor says. With every part broken once, one fault defeats the stop: the two pins of its socket joined. `fab` has not been run to the end yet: do not order it |
 | [walker](examples/walker) | Biped of ten bus servos: MuJoCo has the bodies and the ground; servos, bus, board and firmware run here | In the simulation it walks 0.42 m in 8 s and does not fall. There are no files to build it from |
 
 How a controller does on the whole arm: [docs/CONTROLLER.md](docs/CONTROLLER.md).
@@ -169,9 +173,9 @@ How a controller does on the whole arm: [docs/CONTROLLER.md](docs/CONTROLLER.md)
 
 - Seven microcontrollers: CH32V003, ESP32-C3, STM32G031, STM32G431, STM32G474, STM32F405, RP2354A. A device may have several, each with its own firmware. The radio of the ESP32-C3 is not used; a module that brings its firmware along does WLAN. No mains voltage.
 - Boards with two, four or six layers; enclosures and brackets printed or milled. The files follow the rules of JLCPCB. Prices for four and six layers are estimates, and nobody has ordered with these files.
-- 677 order numbers that you can buy, each with its datasheet and a price with a date, and things that exist only in the simulation: USB host, terminal, router, load. Common circuits (RS-485, CAN, a supply of 3.3 V) take one line. What is missing you write in the project: `nihilo explain packages`, and for its model in C `nihilo explain model`.
+- 683 order numbers that you can buy, each with its datasheet and a price with a date, and things that exist only in the simulation: USB host, terminal, router, load. Common circuits (RS-485, CAN, a supply of 3.3 V) take one line. What is missing you write in the project: `nihilo explain packages`, and for its model in C `nihilo explain model`.
 - Emergency stop: Nihilo searches for a way in which something stays alive after the button is pressed, and says if it found none. That does not replace a person who knows safety. When you switch on a machine that moves, stand back and keep a hand on the switch of the supply.
-- A whole machine runs slower than reality: one second of the arm with six joints takes a core about 200 s, of one joint 15 s, of the servo board 2 s.
+- A whole machine runs slower than reality: one second of the arm with six joints takes a core about 100 s, of one joint 15 s, of the servo board 2 s.
 - It asks no supplier. Prices and stock are those of the day that each package names. Nothing is ordered by itself.
 - A project is a program: the models it brings along are C, compiled and run on your computer. Read a project of somebody else before you run it.
 

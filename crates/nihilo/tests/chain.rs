@@ -295,6 +295,12 @@ fn a_machine_is_packed_with_all_its_devices() {
     let project = dir.0.join("lever");
     copy_source(Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/lever")), &project);
     replace(&project.join("hw/main.nhl"), "mass 12g\n", "mass 12g; set touch.pressed 0\n");
+    // Whoever crimps the cable finds the words of the board in the table.
+    replace(
+        &project.join("hub/hw/main.nhl"),
+        "place out edge right",
+        "place out edge right; text \"ARM\" near out; text \"H\" near out.P1",
+    );
     // Its only button, as if it stopped something.
     replace(
         &project.join("tip/hw/main.nhl"),
@@ -327,6 +333,8 @@ fn a_machine_is_packed_with_all_its_devices() {
     let wires: Vec<&str> = cables.lines().skip(1).collect();
     assert!(wires.len() == 3 && wires.iter().all(|w| w.starts_with("lead,1,350,0.129,hub/out,P")), "{cables}");
     assert!(wires[0].ends_with(",pivot"), "{cables}");
+    let printed: Vec<&str> = wires.iter().map(|w| w.split(',').nth(7).unwrap()).collect();
+    assert!(printed[0].starts_with('J') && printed[0].ends_with(" ARM H") && printed[1].ends_with(" ARM"), "{cables}");
     assert!(text("units.csv").contains("tip,tip,arm,0,7,180,0.707,-0.707,0,0,firmware/tip.bin,NUMBER=7"), "{}", text("units.csv"));
     // Every kind of board is an order of its own, and the sum stands where people look.
     let cost = &made["result"]["cost"];

@@ -277,11 +277,16 @@ fn units(m: &Machine, images: &[(usize, String)]) -> String {
     out
 }
 
-/// `P1 CANH`: the contact, and what the board calls it.
-fn end(m: &Machine, (unit, part): (usize, PartId), pin: usize) -> [String; 3] {
+/// `P1 CANH`: the contact, what the source calls it, and the words on the board: `J1 BUS CANH`.
+fn end(m: &Machine, (unit, part): (usize, PartId), pin: usize) -> [String; 4] {
     let d = m.design(unit);
     let net = d.parts[part].pins[pin].map(|n| d.nets[n].name.clone()).unwrap_or_default();
-    [m.part_name(unit, part), d.def(part).pins[pin].name.clone(), net]
+    let near = |of: Option<usize>| {
+        let here = move |t: &&BoardText| t.place == TextPlace::Near { part, pin: of };
+        d.board.texts.iter().filter(here).map(|t| t.text.as_str())
+    };
+    let words: Vec<&str> = [d.parts[part].refdes.as_str()].into_iter().chain(near(None)).chain(near(Some(pin))).collect();
+    [m.part_name(unit, part), d.def(part).pins[pin].name.clone(), net, words.join(" ")]
 }
 
 fn cables(m: &Machine) -> String {
@@ -293,10 +298,12 @@ fn cables(m: &Machine) -> String {
         "From",
         "Contact",
         "Net",
+        "Printed there",
         "Connector there",
         "To",
         "Contact",
         "Net",
+        "Printed there",
         "Connector there",
         "Over",
     ]);

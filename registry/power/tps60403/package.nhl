@@ -30,7 +30,7 @@ part Tps60403 {
         resistor self IN GND ohms 11.8kohm
     }
     behavior "pump.c" { symbol pump; supply IN on 1.6V off 1.5V }
-    rating { amps 60mA; watts 0.437W; theta-ja 286C/W; junction -40C..150C; ambient -40C..85C }
+    rating { amps 60mA; watts 0.437W; theta-ja 221.2C/W; junction -40C..150C; ambient -40C..85C }
     source {
         maker "Texas Instruments"; mpn "TPS60403DBVR"; lcsc "C11338"
         cpl 180deg

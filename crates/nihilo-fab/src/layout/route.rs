@@ -19,6 +19,7 @@ mod taps;
 pub(crate) mod trial;
 mod zone;
 
+use super::crew::news;
 use super::demands::Most;
 use super::pairs;
 use super::pour::fill;
@@ -130,6 +131,7 @@ fn once(d: &Design, placements: Vec<Placement>, care: &Care, slowness: u32, thor
     let used: Vec<_> =
         stubs.into_iter().filter(|s| l.tracks.iter().any(|t| t.net == s.net) || l.vias.iter().any(|v| v.net == s.net)).collect();
     l.tracks.extend(used);
+    news(|| "filling the areas".into());
     let mut fills = fill(d, &scene, &l);
     necks::take_out(d, &scene, &l, &mut fills, &care.cuts);
     l.unrouted = missing(&scene, &l, &fills);

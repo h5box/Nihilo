@@ -1,0 +1,889 @@
+// The belly board of a robot duck of 40 cm: battery, computer, fourteen bus servos.
+//
+// VBAT is the pack of three cells, always there. Behind it: a breaker for each leg and one for the neck, and the converter
+// that makes 5 V for the computer, taken before the breakers. Three data wires, so that no leg can disturb another.
+//
+// The board stands upright across the belly: +z looks ahead, -x is the left of the duck, -y is up (duck2/body.json).
+use passive
+use capacitor/rvt
+use mcu/stm32
+use crystal/yxc-3225
+use connector/amass
+use connector/dc-jack
+use connector/spox
+use connector/jst-xh
+use connector/jst-ph
+use power/tps259474
+use power/lmr33630
+use power/me6211
+use inductor/fnr
+use fuse/0451
+use diode/schottky
+use diode/tvs
+use diode/bat54c
+use diode/esd5z12
+use diode/esd5z5v0
+use transistor/mosfet
+use amplifier/max98357a
+use imu/lsm6dsv16x
+use sounder/mlt8530
+use switch/ts1187a
+use led/indicator
+use servo/sts3215
+use firmware/sts-servo
+use my/pi-zero-2w
+use my/pack
+use my/contact
+use my/worn-wire
+use world/adapter
+use world/bench-load
+use world/speaker
+use world/limbs
+
+device DuckBelly {
+    brief "Belly board of a walking robot duck: 14 bus servos, a Raspberry Pi Zero 2 W, a battery"
+
+    net GND ground
+    net BATF 8.3V..12.6V amps 14A         // behind the fuse, before the transistor that keeps a wrong battery out
+    net BAT 8.3V..12.6V amps 14A          // at the plug, before the fuse
+    net VBAT 8.3V..12.6V amps 14A
+    // For good a leg gets 4.07 A (3.62 to 4.43), the neck 2.78 A (2.47 to 3.03); for 24 to 68 ms twice as much: the program takes 4.7 A
+    // for 20 ms. The program of the board adds up what the three breakers measure and lets a leg go before the pack, which opens at 15 A, has a reason.
+    net VL 8.3V..12.6V amps 3.6A
+    net VR 8.3V..12.6V amps 3.6A
+    net VN 8.3V..12.6V amps 2.4A
+    net OL 8.3V..12.6V amps 3.6A          // between the breaker and the transistor that keeps the kick of the cable away from it
+    net OR 8.3V..12.6V amps 3.6A
+    net ON 8.3V..12.6V amps 2.4A
+    net VB 8.3V..12.6V amps 2A            // behind the fuse of the converter
+    net V5 5V amps 2A
+    net V3 3.3V
+    net CHJ 5V..20V amps 2.2A             // at the socket, and behind the transistor against a plug with plus outside
+    net CHG 5V..20V amps 2.2A
+    net GQB; net GQN; net GQG
+    net CHS; net CHU; net PGC; net LAMPS
+    net KEY; net KG; net PRESSED; net DOWN; net HELD; net WAKE
+    net LEVEL
+    net SW amps 730mA                     // what `everyday` brings: so the board is the same whether the scenarios have run or not
+    net BL; net BR; net BN                // data on the side of the controller
+    net DL; net DR; net DN                // and on the cables
+    net PGTL; net PGTR; net PGTN
+
+    // ---- battery and charger
+    xt: Xt30Plug
+    xt.MINUS -- GND
+    xt.PLUS -- BAT -- main: Fuse0451015 -- BATF
+    // Lets in only a battery the right way round, 6 mohm. It is the battery itself that opens it, not VBAT, which may come from the charger.
+    qb: Aod403
+    qb.D -- BATF; qb.S -- VBAT; qb.G -- GQB
+    VBAT -- rqu: Res(1M) -- GQB
+    VBAT -- cqb: Cap(100nF, volts: 25V) -- GQB       // its own capacitance must not open it when the plug goes in
+    GQB -- rqb: Res(10k) -- GQN
+    qbn: Bss138
+    qbn.D -- GQN; qbn.S -- GND; qbn.G -- GQG
+    BATF -- rqg: Res(100k) -- GQG
+    // An empty pack whose own protection has opened shows no volts, and the transistor would stay closed. The charger lifts it through this
+    // resistor, the transistor opens, and the pack is charged. A pack the wrong way round pulls 0.1 mA through it: dbdn takes them.
+    VBAT -- rwake: Res(100k) -- BATF
+    GND -- dbdn: Schottky(mpn: "B5819W SL") -- VBAT
+    VBAT -- tvs: Tvs(mpn: "SMBJ24A") -- GND
+    VBAT -- cbat1: Electrolytic(100uF) -- GND        // 8 mm high: they fit below the computer
+    VBAT -- cbat2: Electrolytic(100uF) -- GND
+    VBAT -- c1: Cap(10uF, volts: 25V) -- GND
+
+    // The charger. Its cable rings when it is plugged in: 19 V would become 38 V without the two resistors and cch.
+    // Of the wrong one nothing passes: refused above 14.4 V (13.9 to 14.9), taken again below 13.1 V.
+    jack: DcJack
+    jack.CENTRE -- CHJ; jack.SLEEVE -- GND
+    qj: Ao3407a                                      // stays closed for a plug with plus outside
+    qj.D -- CHJ; qj.S -- CHG
+    CHG -- rqj1: Res(10k) -- qj.G -- rqj2: Res(10k) -- GND
+    CHG -- tvj: Tvs(mpn: "SMBJ24A") -- GND
+    CHG -- rcs1: Res(4.7ohm) -- CHS
+    CHG -- rcs2: Res(4.7ohm) -- CHS
+    CHS -- cch: Cap(10uF, volts: 50V) -- GND         // 2 uF of them are left at 19 V
+    fch: Tps259474
+    fch.IN -- CHG; fch.OUT -- VBAT; fch.GND -- GND
+    CHG -- rc1: Res(100k) -- CHU
+    CHU -- fch.EN_UVLO; CHU -- fch.PGTH
+    CHU -- rc2: Res(10k) -- fch.OVLO
+    fch.OVLO -- rc3: Res(10k) -- GND
+    fch.ILM -- rci: Res(820) -- GND
+    fch.ITIMER -- cct: Cap(1nF) -- GND
+    fch.DVDT -- ccd: Cap(4.7nF) -- GND
+    // Green alone: it charges. Green and red: a wrong charger, or one to be drawn and plugged in again.
+    CHG -- rlg: Res(4.7k) -- lgreen: Led(green) -- LAMPS
+    LAMPS -- lred: Led(red) -- GND
+    qc: Bss138
+    qc.D -- LAMPS; qc.S -- GND; qc.G -- PGC; fch.PG -- PGC
+    CHG -- rpg1: Res(10k) -- PGC -- rpg2: Res(3.3k) -- GND   // and empties cch within half a second when the plug is drawn
+
+    // ---- switched on by the button, held by the controller
+    key: Xh2
+    key.P1 -- KEY; key.P2 -- GND
+    KEY -- ek: Esd5z12 -- GND
+    KEY -- rkg: Res(10k) -- KG
+    VBAT -- rku: Res(1M) -- KG
+    VBAT -- ckg: Cap(4.7nF, volts: 25V) -- KG
+    qk: Bss84
+    qk.S -- VBAT; qk.G -- KG; qk.D -- PRESSED
+    PRESSED -- rk1: Res(100k) -- DOWN -- rk2: Res(39k) -- GND
+    mcu.in(pressed_down, pin: PC13) -- DOWN           // 3.5 V, before the controller has its 3.3 V: this pin bears it
+    PRESSED -- rk3: Res(1k) -- dk.A1
+    dk: Bat54c
+    mcu.out(hold) -- HELD -- rho: Res(1k) -- dk.A2
+    HELD -- rhd: Res(100k) -- GND                    // the diode leaks backwards while the button is down
+    dk.K -- WAKE
+    WAKE -- ren: Res(100k) -- GND
+    WAKE -- cen: Cap(1uF, volts: 25V) -- GND         // 0.1 s, longer than the controller needs for a start
+    WAKE -- rke: Res(10k) -- buck.EN                 // it must not lie above VIN: this limits what flows when the plug is drawn
+
+    // ---- 5 V for the computer, 3.3 V for the rest
+    VBAT -- fuse: Fuse2410(amps: 3A) -- VB
+    buck: Lmr33630
+    buck.VIN -- VB; buck.PGND -- GND; buck.AGND -- GND
+    V5 -- rfb1: Res(120k) -- buck.FB
+    buck.FB -- rfb2: Res(30k) -- GND                 // 1.0 V x 5
+    VB -- cb1: Cap(10uF, volts: 25V) -- GND
+    buck.SW -- SW -- lb: ShieldedInductor(6.8uH, amps: 3A) -- V5
+    V5 -- cb2: Cap(22uF, volts: 10V) -- GND
+    V5 -- cb3: Cap(22uF, volts: 10V) -- GND
+    V5 -- cb4: Cap(22uF, volts: 10V) -- GND
+    V5 -- cb5: Cap(22uF, volts: 10V) -- GND
+    ldo: Me6211c33
+    ldo.VIN -- V5; ldo.CE -- V5; ldo.VSS -- GND; ldo.VOUT -- V3
+    V3 -- c3: Cap(10uF) -- GND
+    V5 -- rbl5: Res(1k) -- GND                       // switched off, both are at 0 V within a second: the computer begins
+    V3 -- rbl3: Res(1k) -- GND                       // afresh, and no transistor is left half open
+
+    // ---- controller
+    mcu: Stm32g431cb(hse: 8MHz)
+    V3 -- mcu.VBAT; V3 -- mcu.VDD_24; V3 -- mcu.VDD_36; V3 -- mcu.VDD_48; V3 -- mcu.VDDA; V3 -- mcu.VREF
+    mcu.VDDA -- cvda: Cap(100nF) -- GND              // in place of 10 nF, for which alone the factory would load a feeder
+    GND -- mcu.VSS_23; GND -- mcu.VSS_35; GND -- mcu.VSS_47; GND -- mcu.VSSA
+    xtal: Crystal3225(8MHz)
+    xtal.X1 -- mcu.PF0; xtal.X2 -- mcu.PF1; xtal.GND -- GND
+    mcu.PF0 -- cx1: Cap(15pF) -- GND
+    mcu.PF1 -- cx2: Cap(15pF) -- GND
+    VBAT -- rv1: Res(1M) -- LEVEL -- rv2: Res(330k) -- GND
+    LEVEL -- cv: Cap(4.7nF) -- GND
+    mcu.adc(battery) -- LEVEL
+
+    // ---- left: its own breaker, its own data wire. The three ports are on pins that bear 5 V: when 12 V touch a data
+    // wire, the transistor lets a spike of 4 V through before it closes.
+    fleft: Tps259474
+    fleft.IN -- VBAT; fleft.OUT -- OL; fleft.GND -- GND
+    // A supply wire that touches ground down in the leg has 0.4 uH up to there, and the capacitors of the servos before it: when the
+    // breaker has cut, the socket swings to -2.5 V, with a short wire to -5 V. OUT bears -0.3 V. This transistor conducts while OUT is above
+    // 2 V and closes by itself below: the socket may go where it wants, OUT stays above ground.
+    pleft: Ao3407a
+    pleft.S -- OL; pleft.D -- VL; pleft.G -- GND
+    fleft.OVLO -- GND
+    mcu.out(on_left) -- fleft.EN_UVLO
+    fleft.EN_UVLO -- rleften: Res(100k) -- GND
+    fleft.ILM -- rleftilm: Res(820) -- GND
+    fleft.ILM -- rlefti: Res(10k) -- mcu.adc(amps_left)      // 182 uA for each ampere; the pin bears no more than 50 pF
+    fleft.ITIMER -- cleftt: Cap(47nF) -- GND
+    fleft.DVDT -- cleftdv: Cap(4.7nF) -- GND
+    OL -- rlefta: Res(100k) -- PGTL -- rleftb: Res(22k) -- GND
+    fleft.PGTH -- PGTL
+    mcu.adc(volts_left) -- PGTL
+    OL -- cleftc: Cap(100nF, volts: 25V) -- GND             // small: it holds the 2 V that are left when the transistor closes
+    VL -- clefts: Cap(10uF, volts: 25V) -- GND          // for the sparks, and for the servos
+    VL -- dleftup: Schottky(mpn: "B5819W SL") -- VBAT        // what a pushed leg gives back goes to the battery
+    mcu.uart(left, tx: PB3, rx: PB4).tx -- rlefttx: Res(330) -- BL
+    mcu.uart(left).rx -- BL
+    qleft: Bss138
+    qleft.S -- BL; qleft.G -- V3; qleft.D -- DL
+    V3 -- rleftpu: Res(10k) -- DL
+    DL -- eleft: Esd5z12 -- GND                      // sparks into the cable, one at each socket
+    DL -- eleft2: Esd5z12 -- GND
+
+    // ---- right: its own breaker, its own data wire
+    fright: Tps259474
+    fright.IN -- VBAT; fright.OUT -- OR; fright.GND -- GND
+    pright: Ao3407a
+    pright.S -- OR; pright.D -- VR; pright.G -- GND
+    fright.OVLO -- GND
+    mcu.out(on_right) -- fright.EN_UVLO
+    fright.EN_UVLO -- rrighten: Res(100k) -- GND
+    fright.ILM -- rrightilm: Res(820) -- GND
+    fright.ILM -- rrighti: Res(10k) -- mcu.adc(amps_right)      // 182 uA for each ampere; the pin bears no more than 50 pF
+    fright.ITIMER -- crightt: Cap(47nF) -- GND
+    fright.DVDT -- crightdv: Cap(4.7nF) -- GND
+    OR -- rrighta: Res(100k) -- PGTR -- rrightb: Res(22k) -- GND
+    fright.PGTH -- PGTR
+    mcu.adc(volts_right) -- PGTR
+    OR -- crightc: Cap(100nF, volts: 25V) -- GND             // small: it holds the 2 V that are left when the transistor closes
+    VR -- crights: Cap(10uF, volts: 25V) -- GND          // for the sparks, and for the servos
+    VR -- drightup: Schottky(mpn: "B5819W SL") -- VBAT        // what a pushed leg gives back goes to the battery
+    mcu.uart(right, tx: PA9, rx: PA10).tx -- rrighttx: Res(330) -- BR
+    mcu.uart(right).rx -- BR
+    qright: Bss138
+    qright.S -- BR; qright.G -- V3; qright.D -- DR
+    V3 -- rrightpu: Res(10k) -- DR
+    DR -- eright: Esd5z12 -- GND                      // sparks into the cable, one at each socket
+    DR -- eright2: Esd5z12 -- GND
+
+    // ---- neck: its own breaker, its own data wire
+    fneck: Tps259474
+    fneck.IN -- VBAT; fneck.OUT -- ON; fneck.GND -- GND
+    pneck: Ao3407a
+    pneck.S -- ON; pneck.D -- VN; pneck.G -- GND
+    fneck.OVLO -- GND
+    mcu.out(on_neck) -- fneck.EN_UVLO
+    fneck.EN_UVLO -- rnecken: Res(100k) -- GND
+    fneck.ILM -- rneckilm: Res(1.2k) -- GND
+    fneck.ILM -- rnecki: Res(10k) -- mcu.adc(amps_neck)      // 182 uA for each ampere; the pin bears no more than 50 pF
+    fneck.ITIMER -- cneckt: Cap(47nF) -- GND
+    fneck.DVDT -- cneckdv: Cap(4.7nF) -- GND
+    ON -- rnecka: Res(100k) -- PGTN -- rneckb: Res(22k) -- GND
+    fneck.PGTH -- PGTN
+    mcu.adc(volts_neck) -- PGTN
+    ON -- cneckc: Cap(100nF, volts: 25V) -- GND             // small: it holds the 2 V that are left when the transistor closes
+    VN -- cnecks: Cap(10uF, volts: 25V) -- GND          // for the sparks, and for the servos
+    VN -- dneckup: Schottky(mpn: "B5819W SL") -- VBAT        // what a pushed leg gives back goes to the battery
+    mcu.uart(neck, tx: PB9, rx: PB11).tx -- rnecktx: Res(330) -- BN
+    mcu.uart(neck).rx -- BN
+    qneck: Bss138
+    qneck.S -- BN; qneck.G -- V3; qneck.D -- DN
+    V3 -- rneckpu: Res(10k) -- DN
+    DN -- eneck: Esd5z12 -- GND                      // sparks into the cable
+
+    // ---- which way is up
+    imu: Lsm6dsv16x
+    V3 -- imu.Vdd; V3 -- imu.Vdd_IO; GND -- imu.GND
+    imu."SDx/AH1/Qvar1" -- GND; imu."SCx/AH2/Qvar2" -- GND
+    imu."SDO/SA0" -- GND; imu.CS -- V3
+    mcu.i2c(motion) -- imu.i2c
+    mcu.in(set_level) -- lvl: Button -- GND
+
+    // ---- the computer
+    pi: PiSocket
+    pi.5V -- V5; pi.GND -- GND
+    pi.GPIO14 -- rp1: Res(330) -- mcu.uart(host).rx
+    mcu.uart(host).tx -- rp2: Res(330) -- pi.GPIO15
+    pi.GPIO8 -- rp3: Res(330) -- mcu.in(att_cs, pin: PB1)
+    pi.GPIO11 -- rp4: Res(330) -- mcu.in(att_clk, pin: PB0)
+    mcu.out(att_out) -- rp5: Res(330) -- pi.GPIO9
+    mcu.out(going_off) -- rp6: Res(330) -- pi.GPIO17
+    mcu.out(low) -- rp7: Res(330) -- pi.GPIO22
+
+    // ---- voices
+    amp: Max98357a
+    V5 -- amp.VDD1; V5 -- amp.VDD2
+    GND -- amp.GND1; GND -- amp.GND2; GND -- amp.GND3; GND -- amp.PAD
+    pi.GPIO18 -- amp.BCLK; pi.GPIO19 -- amp.LRCLK; pi.GPIO21 -- amp.DIN
+    pi.GPIO4 -- rsd: Res(510k) -- amp.SD_MODE        // the mean of left and right
+    spk: PhSide2
+    amp.OUTP -- lf1: ShieldedInductor(22uH, amps: 1A) -- spk.P1    // a spark is over before they let it through, and the cable of
+    amp.OUTN -- lf2: ShieldedInductor(22uH, amps: 1A) -- spk.P2    // the loudspeaker radiates less
+    spk.P1 -- es1: Esd5z5v0 -- GND
+    spk.P2 -- es2: Esd5z5v0 -- GND
+    beep: Buzzer
+    beep.vcc -- V3; beep.gnd -- GND
+    mcu.pwm(tone) -- beep.drive
+    mcu.out(lamp) -- rla: Res(1k) -- lstate: Led(green) -- GND
+
+    // ---- cables of the servos: two for each leg, one for neck and head. Pin 1 is ground, 2 the supply, 3 the data
+    jl1: Spox3
+    jl2: Spox3
+    jr1: Spox3
+    jr2: Spox3
+    jn: Spox3
+    jl1.P1 -- GND; jl1.P2 -- VL; jl1.P3 -- DL
+    jl2.P1 -- GND; jl2.P2 -- VL; jl2.P3 -- DL
+    jr1.P1 -- GND; jr1.P2 -- VR; jr1.P3 -- DR
+    jr2.P1 -- GND; jr2.P2 -- VR; jr2.P3 -- DR
+    jn.P1 -- GND; jn.P2 -- VN; jn.P3 -- DN
+
+    // ---- bought already
+    s1: Sts3215C018(id: 1, angle: 0.1146) { owned }  // left_hip_yaw
+    s1.VCC -- VL; s1.GND -- GND; s1.SIGNAL -- DL
+    s2: Sts3215C018(id: 2, angle: 3.0367) { owned }  // left_hip_roll
+    s2.VCC -- VL; s2.GND -- GND; s2.SIGNAL -- DL
+    s3: Sts3215C018(id: 3, angle: -36.0963) { owned }  // left_hip_pitch
+    s3.VCC -- VL; s3.GND -- GND; s3.SIGNAL -- DL
+    s4: Sts3215C018(id: 4, angle: 78.3806) { owned }  // left_knee
+    s4.VCC -- VL; s4.GND -- GND; s4.SIGNAL -- DL
+    s5: Sts3215C018(id: 5, angle: -44.9199) { owned }  // left_ankle
+    s5.VCC -- VL; s5.GND -- GND; s5.SIGNAL -- DL
+    s6: Sts3215C018(id: 6, angle: -0.1719) { owned }  // right_hip_yaw
+    s6.VCC -- VR; s6.GND -- GND; s6.SIGNAL -- DR
+    s7: Sts3215C018(id: 7, angle: -3.7242) { owned }  // right_hip_roll
+    s7.VCC -- VR; s7.GND -- GND; s7.SIGNAL -- DR
+    s8: Sts3215C018(id: 8, angle: 36.3828) { owned }  // right_hip_pitch
+    s8.VCC -- VR; s8.GND -- GND; s8.SIGNAL -- DR
+    s9: Sts3215C018(id: 9, angle: 79.0109) { owned }  // right_knee
+    s9.VCC -- VR; s9.GND -- GND; s9.SIGNAL -- DR
+    s10: Sts3215C018(id: 10, angle: -45.6074) { owned }  // right_ankle
+    s10.VCC -- VR; s10.GND -- GND; s10.SIGNAL -- DR
+    s11: Sts3215C018(id: 11, angle: 0.0000) { owned }  // neck_pitch
+    s11.VCC -- VN; s11.GND -- GND; s11.SIGNAL -- DN
+    s12: Sts3215C018(id: 12, angle: 0.0000) { owned }  // head_pitch
+    s12.VCC -- VN; s12.GND -- GND; s12.SIGNAL -- DN
+    s13: Sts3215C018(id: 13, angle: 0.0000) { owned }  // head_yaw
+    s13.VCC -- VN; s13.GND -- GND; s13.SIGNAL -- DN
+    s14: Sts3215C018(id: 14, angle: 0.0000) { owned }  // head_roll
+    s14.VCC -- VN; s14.GND -- GND; s14.SIGNAL -- DN
+
+    harness {
+        pack: Pack3s
+        pack.P -- BAT; pack.N -- GND
+        charger: Adapter(12.6V, amps: 2A, hiccup: 0, cable: 1500mm)      // with the cable from the socket in the body to the board
+        charger.P -- CHJ; charger.N -- GND
+        button: Contact
+        button.A -- KEY; button.B -- GND
+        speaker: Speaker(8ohm)
+        speaker.P -- spk.P1; speaker.N -- spk.P2
+        zero: PiZero2W
+        zero.5V -- V5; zero.GND -- GND
+        zero.GPIO14 -- pi.GPIO14; zero.GPIO15 -- pi.GPIO15
+        zero.GPIO18 -- pi.GPIO18; zero.GPIO19 -- pi.GPIO19; zero.GPIO21 -- pi.GPIO21; zero.GPIO4 -- pi.GPIO4
+        senses: PiSenses
+        senses.5V -- V5; senses.GND -- GND
+        senses.GPIO8 -- pi.GPIO8; senses.GPIO11 -- pi.GPIO11; senses.GPIO9 -- pi.GPIO9
+        senses.GPIO17 -- pi.GPIO17; senses.GPIO22 -- pi.GPIO22
+        // cables that rub through, in the left leg and in the right one; `worn..` with the wire that leads there
+        wornL: WornWire
+        wornL.P -- VL; wornL.N -- GND
+        wornR: WornWire
+        wornR.P -- VR; wornR.N -- GND
+        wornN: WornWire
+        wornN.P -- VN; wornN.N -- GND
+        // a joint that is stopped gives back what turned with it
+        backL: BenchLoad
+        GND -- backL -- VL
+        backN: BenchLoad
+        GND -- backN -- VN
+        pullR: BenchLoad
+        VR -- pullR -- GND
+        pullL: BenchLoad
+        VL -- pullL -- GND
+        pullN: BenchLoad
+        VN -- pullN -- GND
+        shortLG: BenchLoad
+        shortLD: BenchLoad
+        dataLG: BenchLoad
+        VL -- shortLG -- GND
+        VL -- shortLD -- DL
+        DL -- dataLG -- GND
+        shortRG: BenchLoad
+        shortRD: BenchLoad
+        dataRG: BenchLoad
+        VR -- shortRG -- GND
+        VR -- shortRD -- DR
+        DR -- dataRG -- GND
+        limbs: Limbs(joints: 14, a1: 0.1146, a2: 3.0367, a3: -36.0963, a4: 78.3806, a5: -44.9199, a6: -0.1719, a7: -3.7242, a8: 36.3828, a9: 79.0109, a10: -45.6074, a11: 0.0000, a12: 0.0000, a13: 0.0000, a14: 0.0000)
+        s1.out -- limbs.s1; s2.out -- limbs.s2; s3.out -- limbs.s3; s4.out -- limbs.s4
+        s5.out -- limbs.s5; s6.out -- limbs.s6; s7.out -- limbs.s7; s8.out -- limbs.s8
+        s9.out -- limbs.s9; s10.out -- limbs.s10; s11.out -- limbs.s11; s12.out -- limbs.s12
+        s13.out -- limbs.s13; s14.out -- limbs.s14
+    }
+
+    limits {
+        quantity 5
+        cost 70USD
+        size 100mm x 65mm x 25mm
+        ambient 5C..35C
+    }
+
+    board {
+        size 99mm x 64mm                 // sockets reach half a millimetre over the edge: 100 x 65 with them
+        corner 3mm
+        layers 4
+        rules { track 0.15mm; clearance 0.15mm; via 0.5mm drill 0.3mm }
+        screws "M3" inset 3.5mm
+        // The parts look ahead, y = 0 is up, x = 0 is left. The computer lies face down over the parts, its sockets towards the left leg;
+        // on one side its pins hold it, on the other two screws.
+        hole "M2.5" at 21mm 60.5mm
+        hole "M2.5" at 79mm 60.5mm
+        place pi at 50mm 37.5mm rot 0deg
+        place xt edge left at 45mm
+        place jack edge left at 16mm
+        place jl1 edge top at 34mm
+        place jl2 edge top at 47mm
+        place jr1 edge bottom at 42mm
+        place jr2 edge bottom at 55mm
+        place jn edge right at 36mm
+        place spk edge right at 24mm
+        place key at 80mm 4mm
+        place imu at 60mm 50mm rot 0deg
+        place cvda near mcu.VDDA within 8mm
+        place lvl at 92mm 14mm
+        // 8.2 mm high: below the computer, 11 mm above the board, but not below its sockets
+        place cbat1 at 18.2mm 32.7mm rot 0deg
+        place cbat2 near jack.CENTRE within 28mm       // not on the other side: the copper of the battery would have to follow
+        place main near xt.PLUS within 8mm
+        place qb near main within 12mm
+        place qj near jack.CENTRE within 10mm
+        place ek near key.P1 within 8mm
+        place lf1 near amp.OUTP within 8mm
+        place lf2 near amp.OUTN within 8mm
+        place es1 near spk.P1 within 8mm
+        place es2 near spk.P2 within 8mm
+        place fch near qj.S within 12mm
+        place fleft near jl1.P2 within 26mm
+        place fright near jr1.P2 within 20mm
+        place fneck near jn.P2 within 20mm
+        // The transistor stands beside its breaker: what lies between them has an inductance too.
+        place eleft at 37.2mm 54.8mm                  // right beside the data contacts
+        place eleft2 at 50.2mm 54.8mm
+        place dleftup near pleft.D within 14mm
+        place cleftc near fleft.OUT within 6mm
+        place pleft near fleft.OUT within 9mm
+        place clefts near pleft.D within 9mm
+        place rleftilm near fleft.ILM within 4mm
+        place rlefti near fleft.ILM within 4mm
+        place rlefta near fleft.PGTH within 10mm
+        place eright at 38.8mm 9.2mm rot 180deg
+        place eright2 at 51.8mm 9.2mm rot 180deg
+        place drightup near pright.D within 14mm
+        place crightc near fright.OUT within 6mm
+        place pright near fright.OUT within 9mm
+        place crights near pright.D within 9mm
+        place rrightilm near fright.ILM within 4mm
+        place rrighti near fright.ILM within 4mm
+        place rrighta near fright.PGTH within 10mm
+        place eneck near jn.P3 within 10mm
+        place dneckup near pneck.D within 14mm
+        place cneckc near fneck.OUT within 6mm
+        place pneck near fneck.OUT within 9mm
+        place cnecks near pneck.D within 9mm
+        place rneckilm near fneck.ILM within 4mm
+        place rnecki near fneck.ILM within 4mm
+        place rnecka near fneck.PGTH within 10mm
+        place tvs near main within 20mm
+        place lb near buck.SW within 9mm
+        place cb2 near lb within 10mm
+        place cch near qj.S within 12mm
+        place buck away imu 15mm
+        text "UP ^" at 68mm 4mm rot 180deg
+        text "LEFT LEG" at 63mm 61.5mm
+        text "RIGHT LEG" at 32mm 2mm
+        text "BUTTON" near key
+        text "SPEAKER" near spk
+        text "NECK" near jn
+        text "BATTERY" near xt
+        text "+" near jl1.P2
+        text "+" near jl2.P2
+        text "+" near jr1.P2
+        text "+" near jr2.P2
+        text "+" near jn.P2
+        text "12.6V 2A" near jack
+        text "LEVEL" near lvl
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// What the duck has to live through: every sentence of the wish and of the second letter that can be played is played here.
+//
+// `zero` is the computer. With `program` at 1 it does what duck2/program.py does, at the same times, with goals that swing to and fro
+// by `swing` degrees, and says which servos it misses, when a joint jerks and when every joint is where it should be. `senses` is a second
+// program that reads the board over SPI and two pins. The servos are as they come from the factory. `pack` opens above 15 A after 2 ms
+// and below 2.75 V a cell after 100 ms. The board stands upright: at rest the sensor feels 1 g against its y axis.
+
+before on {
+    at 0s set charger.connected 0
+    at 0s set senses.pace 5                           // 100 only where it matters: `everyday`, `attitude` and `hand`
+    at 0s { set imu.accel_x 0; set imu.accel_y -1; set imu.accel_z 0 }
+    at 50ms press button for 100ms
+    expect pack never "PACK OPENS"
+    expect zero never "RESTART"
+    expect senses never "RESTART"
+}
+
+// Its program is running; from 3 s on the duck stands in its pose with full force
+before stands {
+    at 400ms set zero.program 1
+    expect zero "hello: all are there" by 900ms
+    expect zero "all 14 in 10 ms" by 900ms
+    expect zero "every joint within 7 degrees of its goal" by 2.8s
+}
+
+// The short one, by which attacks are judged: all of the board is at work, charger, legs, neck, computer
+scenario all_at_once for 750ms {
+    judge
+    before on
+    at 0s set pack.charge 0.5
+    at 250ms set charger.connected 1
+    at 300ms set zero.program 1
+    expect zero "hello: all are there" by 700ms
+    expect zero "all 14 in 10 ms" by 700ms
+    expect volts V5 4.75V..5.25V from 100ms
+    expect senses never "WRONG" from 300ms
+}
+
+// All that a day brings when nothing is wrong. Fourteen answers within 10 ms of the question, fifty times a second, by servos that wait
+// half a millisecond before they answer; a hundred times a second the way up; a quack; and a busy computer. The duck turns on the spot, and
+// each breaker is the most cautious that is sold: the right leg takes 4.7 A for 20 ms, all together 6.9 A, the left one 2.5 A, the neck 1.8 A.
+// And joints are stopped and give back what turned with them: the neck, then a leg, is 40 ms above the battery.
+scenario everyday for 4.3s {
+    before on
+    before stands
+    at 0s { set fleft.share 0.89; set fright.share 0.89; set fneck.share 0.89 }
+    at 300ms set senses.pace 100
+    expect volts V5 4.75V..5.25V from 100ms
+    expect volts VL 10.8V.. from 200ms to 3.4s
+    expect volts VR 10.8V.. from 200ms to 3.4s
+    expect volts VN 10.8V.. from 200ms to 3.4s
+    expect zero never "misses" to 3.4s
+    expect zero "50 of 50 complete" by 1.8s
+    expect zero "100 of 100 complete" by 2.8s
+    expect senses "100 of 100 answers are right and new" by 1.5s
+    expect senses never "WRONG" to 3.4s
+    expect senses never "PUT YOUR FILES"
+    expect senses never "battery is getting low"
+    at 2s set zero.quack 1
+    at 2.5s set zero.quack 0
+    expect speaker "tone 1000 Hz" from 2s to 2.3s
+    at 1.4s { pulse pullR.amps 4.7A for 20ms; pulse pullL.amps 1.3A for 20ms; pulse pullN.amps 0.9A for 20ms }
+    at 1.5s pulse pullN.amps 1.8A for 30ms
+    at 1.6s pulse pullL.amps 4.7A for 20ms
+    at 1.7s pulse backN.amps 0.6A for 45ms
+    at 1.8s pulse backL.amps 1A for 45ms
+    at 2.8s set zero.swing 15
+    at 2.8s set zero.amps 1.2A
+    at 2.9s { pulse pullR.amps 4.7A for 20ms; pulse pullL.amps 1.3A for 20ms; pulse pullN.amps 0.9A for 20ms }
+    at 3s pulse backN.amps 0.6A for 45ms
+    at 3.1s pulse backL.amps 1A for 45ms
+    // The program of the board stands still: its watchdog starts it anew, the computer notices nothing but a second without answers
+    at 3.4s hang mcu
+    expect zero "all 14 in 10 ms" from 3.5s to 4.3s
+}
+
+// The supply wire of a leg touches ground at the end of the leg, with all of the wire up to there: the breaker cuts, and what the wire
+// then draws from its output must not pull it further below ground than its maker allows, 0.3 V. The same in the other leg and in the neck.
+// Then both legs and the neck want 19 A together, each less than its breaker takes for blocked: the pack must have no reason to open.
+scenario worn_and_heavy for 1.2s {
+    before on
+    expect volts V5 4.75V..5.25V from 100ms
+    expect volts OL -0.3V..
+    expect volts OR -0.3V..
+    expect volts ON -0.3V..
+    at 350ms set wornL.touches 1
+    expect volts VL ..1V from 360ms to 400ms
+    expect volts VR 10V.. from 300ms to 440ms
+    expect volts VN 10V.. from 300ms to 600ms
+    at 400ms set wornL.touches 0
+    at 450ms set wornR.touches 1
+    expect volts VL ..1V from 460ms to 500ms
+    at 500ms set wornR.touches 0
+    at 610ms set wornN.touches 1
+    at 660ms set wornN.touches 0
+    expect volts VL 10V.. from 900ms to 1s            // all are back
+    expect volts VR 10V.. from 900ms to 1s
+    expect volts VN 10V.. from 1.05s to 1.1s
+    at 1.1s { set pullL.amps 7A; set pullR.amps 7A; set pullN.amps 5A }
+}
+
+// Somebody holds the duck by one leg and a knee and hip of the other and bends them against its will: half of its servos are blocked and want 19 A
+scenario blocked for 6.9s {
+    before on
+    before stands
+    expect volts V5 4.75V..5.25V from 100ms
+    at 3s {                                        // gripped
+        set s1.low -0.39; set s1.high 0.61
+        set s2.low 2.54; set s2.high 3.54
+        set s3.low -36.60; set s3.high -35.60
+        set s4.low 77.88; set s4.high 78.88
+        set s5.low -45.42; set s5.high -44.42
+        set s8.low 35.88; set s8.high 36.88
+        set s9.low 78.51; set s9.high 79.51
+    }
+    at 3.1s {                                      // and bent by 100 degrees: there they push with all they have
+        set s1.low 99.61 over 400ms; set s1.high 100.61 over 400ms
+        set s2.low 102.54 over 400ms; set s2.high 103.54 over 400ms
+        set s3.low 63.40 over 400ms; set s3.high 64.40 over 400ms
+        set s4.low 177.88 over 400ms; set s4.high 178.88 over 400ms
+        set s5.low 54.58 over 400ms; set s5.high 55.58 over 400ms
+        set s8.low 135.88 over 400ms; set s8.high 136.88 over 400ms
+        set s9.low 178.51 over 400ms; set s9.high 179.51 over 400ms
+    }
+    at 4.1s {
+        set s1.low -36000; set s1.high 36000
+        set s2.low -36000; set s2.high 36000
+        set s3.low -36000; set s3.high 36000
+        set s4.low -36000; set s4.high 36000
+        set s5.low -36000; set s5.high 36000
+        set s8.low -36000; set s8.high 36000
+        set s9.low -36000; set s9.high 36000
+    }
+    expect temperature any ..105C
+    expect current main 1.5A..14A from 3.1s to 4.1s   // the mean; a walk takes 1.8 A
+    expect zero "left misses" from 3.1s to 4.1s       // its breaker has let go, for a third of a second
+    expect zero never "neck misses"
+    expect zero "all 14 in 10 ms" from 3.3s to 5s
+    expect zero "every joint within 7 degrees of its goal" from 4.1s to 6.8s
+}
+
+// Both legs, on a battery that is nearly empty: ten servos want 27 A
+scenario blocked_empty for 4.6s {
+    before on
+    before stands
+    expect volts V5 4.75V..5.25V from 100ms
+    at 0s set pack.charge 0.2
+    at 3s {                                        // gripped
+        set s1.low -0.39; set s1.high 0.61
+        set s2.low 2.54; set s2.high 3.54
+        set s3.low -36.60; set s3.high -35.60
+        set s4.low 77.88; set s4.high 78.88
+        set s5.low -45.42; set s5.high -44.42
+        set s6.low -0.67; set s6.high 0.33
+        set s7.low -4.22; set s7.high -3.22
+        set s8.low 35.88; set s8.high 36.88
+        set s9.low 78.51; set s9.high 79.51
+        set s10.low -46.11; set s10.high -45.11
+    }
+    at 3.1s {                                      // and bent by 100 degrees: there they push with all they have
+        set s1.low 99.61 over 400ms; set s1.high 100.61 over 400ms
+        set s2.low 102.54 over 400ms; set s2.high 103.54 over 400ms
+        set s3.low 63.40 over 400ms; set s3.high 64.40 over 400ms
+        set s4.low 177.88 over 400ms; set s4.high 178.88 over 400ms
+        set s5.low 54.58 over 400ms; set s5.high 55.58 over 400ms
+        set s6.low 99.33 over 400ms; set s6.high 100.33 over 400ms
+        set s7.low 95.78 over 400ms; set s7.high 96.78 over 400ms
+        set s8.low 135.88 over 400ms; set s8.high 136.88 over 400ms
+        set s9.low 178.51 over 400ms; set s9.high 179.51 over 400ms
+        set s10.low 53.89 over 400ms; set s10.high 54.89 over 400ms
+    }
+    expect temperature any ..105C
+    expect zero "left misses" from 3.1s to 4.1s       // both breakers let go, one after the other or together
+    expect zero "right misses" from 3.1s to 4.1s
+    expect zero never "neck misses"
+}
+
+// Cables of the left leg rub through while the duck stands and moves: supply on data, data on ground, supply on ground.
+// The leg goes dead, comes back when nothing touches any more, is told again how to move, and nobody else notices anything.
+scenario cables_left for 4.9s {
+    before on
+    before stands
+    expect volts V5 4.75V..5.25V from 100ms
+    expect volts V3 3.2V..3.4V from 100ms
+    expect volts VR 10V.. from 500ms
+    expect volts VN 10V.. from 500ms
+    expect volts OL -0.3V..
+    expect zero never "right misses"
+    expect zero never "neck misses"
+    at 2.8s set zero.swing 10
+    at 2.9s set shortLD.shorted 1                     // so long that the board gives the leg up and cuts its supply
+    expect zero "left misses 1 2 3 4 5" from 2.9s to 3s
+    at 3.4s set shortLD.shorted 0
+    expect zero "all 14 in 10 ms" from 3.4s to 4.2s
+    expect zero "every servo knows again how to move" from 3.4s to 4.2s
+    at 4.2s set dataLG.shorted 1
+    expect zero "left misses 1 2 3 4 5" from 4.2s to 4.3s
+    at 4.35s set dataLG.shorted 0
+    expect zero "all 14 in 10 ms" from 4.35s to 4.5s
+    at 4.5s set wornL.touches 1
+    expect zero "left misses 1 2 3 4 5" from 4.5s
+}
+
+// Which way is up, within 2 degrees, with a sensor as wrong as its datasheet allows: it leans over by 10 degrees and back, then steps shake it
+// by 0.9 g. Meanwhile the cables of the right leg rub through, and neither this nor the other limbs notice it.
+scenario attitude for 4.7s {
+    before on
+    at 0s set imu.gyro_bias 1
+    at 0s set imu.accel_bias 1
+    at 300ms set senses.pace 100
+    at 400ms set zero.program 1
+    expect zero "hello: all are there" by 900ms
+    expect zero "all 14 in 10 ms" by 900ms
+    at 1.9s set senses.compare 1
+    at 2s {                                            // its left side rises
+        set imu.gyro_z 20
+        set imu.accel_x -0.1736 over 500ms
+        set imu.accel_y -0.9848 over 500ms
+        set senses.roll 10 over 500ms
+    }
+    at 2.5s set imu.gyro_z 0
+    at 2.7s {
+        set imu.gyro_z -20
+        set imu.accel_x 0 over 500ms
+        set imu.accel_y -1 over 500ms
+        set senses.roll 0 over 500ms
+    }
+    at 3.2s set imu.gyro_z 0
+    at 3.30s pulse imu.accel_z -0.9 for 60ms
+    at 3.54s pulse imu.accel_z 0.9 for 60ms
+    at 3.78s pulse imu.accel_z -0.9 for 60ms
+    at 4.02s pulse imu.accel_z 0.9 for 60ms
+    at 4.26s pulse imu.accel_z -0.9 for 60ms
+    at 4.50s pulse imu.accel_z 0.9 for 60ms
+    expect senses never "MORE THAN 2 DEGREES OFF"
+    expect senses "100 of 100 answers are right and new" from 3.5s
+    expect senses never "WRONG"
+    expect volts V5 4.75V..5.25V from 100ms
+    expect volts V3 3.2V..3.4V from 100ms
+    expect volts VL 10V.. from 500ms
+    expect volts VN 10V.. from 500ms
+    expect volts OR -0.3V..
+    expect zero never "left misses"
+    expect zero never "neck misses"
+    at 2s set shortRD.shorted 1
+    expect zero "right misses 6 7 8 9 10" from 2s to 2.1s
+    at 2.5s set shortRD.shorted 0
+    expect zero "all 14 in 10 ms" from 2.5s to 3.4s
+    at 3.4s set dataRG.shorted 1
+    expect zero "right misses 6 7 8 9 10" from 3.4s to 3.5s
+    at 3.55s set dataRG.shorted 0
+    expect zero "all 14 in 10 ms" from 3.55s to 3.8s
+    at 4s set wornR.touches 1
+    expect zero "right misses 6 7 8 9 10" from 4s
+}
+
+// A hand turns the duck slowly and evenly, nose down by 5 degrees and to its left, sets it down with a bump, and it walks off at once.
+// What the sensor says meanwhile is a turn and no fault of the sensor: up stays right within 2 degrees.
+scenario hand for 8s {
+    before on
+    at 0s set imu.gyro_bias 1
+    at 0s set imu.accel_bias 1
+    at 300ms set senses.pace 100
+    at 2s set senses.compare 1
+    at 2.5s {
+        set imu.gyro_x -2.5
+        set imu.gyro_y -2
+        set imu.accel_y -0.9962 over 2s
+        set imu.accel_z -0.0872 over 2s
+        set senses.pitch 5 over 2s
+    }
+    at 4.5s { set imu.gyro_x 0; set imu.gyro_y 0 }
+    at 4.50s pulse imu.accel_z -0.6 for 60ms
+    at 4.74s pulse imu.accel_z 0.5 for 60ms
+    at 4.98s pulse imu.accel_z -0.6 for 60ms
+    at 5.22s pulse imu.accel_z 0.5 for 60ms
+    at 5.46s pulse imu.accel_z -0.6 for 60ms
+    at 5.70s pulse imu.accel_z 0.5 for 60ms
+    at 5.94s pulse imu.accel_z -0.6 for 60ms
+    at 6.18s pulse imu.accel_z 0.5 for 60ms
+    at 6.42s pulse imu.accel_z -0.6 for 60ms
+    at 6.66s pulse imu.accel_z 0.5 for 60ms
+    at 6.90s pulse imu.accel_z -0.6 for 60ms
+    at 7.14s pulse imu.accel_z 0.5 for 60ms
+    at 7.38s pulse imu.accel_z -0.6 for 60ms
+    at 7.62s pulse imu.accel_z 0.5 for 60ms
+    expect senses never "MORE THAN 2 DEGREES OFF"
+    expect senses never "WRONG"
+}
+
+// One short press: 0.1 s later all joints are loose. A weight of 1 Nm hangs on each: it costs a firm servo some 60 mA, a loose one lets it sink.
+// The next press: they take up their pose again, no faster than 60 degrees a second, although the program has never stopped.
+// Then the button is held for three seconds: the computer is told, has ten seconds, and all is dark.
+scenario button for 21.3s {
+    before on
+    before stands
+    at 2.6s {
+        set s1.torque 1.0; set s1.low -49.89; set s1.high 50.11
+        set s2.torque -1.0; set s2.low -46.96; set s2.high 53.04
+        set s3.torque 1.0; set s3.low -86.10; set s3.high 13.90
+        set s4.torque -1.0; set s4.low 28.38; set s4.high 128.38
+        set s5.torque 1.0; set s5.low -94.92; set s5.high 5.08
+        set s6.torque -1.0; set s6.low -50.17; set s6.high 49.83
+        set s7.torque 1.0; set s7.low -53.72; set s7.high 46.28
+        set s8.torque -1.0; set s8.low -13.62; set s8.high 86.38
+        set s9.torque 1.0; set s9.low 29.01; set s9.high 129.01
+        set s10.torque -1.0; set s10.low -95.61; set s10.high 4.39
+        set s11.torque 1.0; set s11.low -50.00; set s11.high 50.00
+        set s12.torque -1.0; set s12.low -50.00; set s12.high 50.00
+        set s13.torque 1.0; set s13.low -50.00; set s13.high 50.00
+        set s14.torque -1.0; set s14.low -50.00; set s14.high 50.00
+    }
+    at 3s press button for 200ms
+    expect zero "joints are away from their goals" from 3s to 3.4s
+    expect current s1 45mA.. from 2.8s to 3s
+    expect current s1 ..36mA from 3.1s to 4s
+    expect current s2 45mA.. from 2.8s to 3s
+    expect current s2 ..36mA from 3.1s to 4s
+    expect current s3 45mA.. from 2.8s to 3s
+    expect current s3 ..36mA from 3.1s to 4s
+    expect current s4 45mA.. from 2.8s to 3s
+    expect current s4 ..36mA from 3.1s to 4s
+    expect current s5 45mA.. from 2.8s to 3s
+    expect current s5 ..36mA from 3.1s to 4s
+    expect current s6 45mA.. from 2.8s to 3s
+    expect current s6 ..36mA from 3.1s to 4s
+    expect current s7 45mA.. from 2.8s to 3s
+    expect current s7 ..36mA from 3.1s to 4s
+    expect current s8 45mA.. from 2.8s to 3s
+    expect current s8 ..36mA from 3.1s to 4s
+    expect current s9 45mA.. from 2.8s to 3s
+    expect current s9 ..36mA from 3.1s to 4s
+    expect current s10 45mA.. from 2.8s to 3s
+    expect current s10 ..36mA from 3.1s to 4s
+    expect current s11 45mA.. from 2.8s to 3s
+    expect current s11 ..36mA from 3.1s to 4s
+    expect current s12 45mA.. from 2.8s to 3s
+    expect current s12 ..36mA from 3.1s to 4s
+    expect current s13 45mA.. from 2.8s to 3s
+    expect current s13 ..36mA from 3.1s to 4s
+    expect current s14 45mA.. from 2.8s to 3s
+    expect current s14 ..36mA from 3.1s to 4s
+    at 3.8s set zero.quickest 60                       // from here on faster than 60 degrees a second is a jerk
+    at 4s press button for 150ms
+    expect zero never "jerk" from 3.8s to 6.7s
+    expect zero "every joint within 7 degrees of its goal" from 5s to 6.7s
+    expect zero never "misses" to 10s
+    at 6.7s press button for 3.3s
+    at 10.1s set zero.program 0                        // it puts its files in order
+    expect senses never "PUT YOUR FILES" to 9.6s
+    expect senses "PUT YOUR FILES IN ORDER" from 9.6s to 9.9s
+    expect volts V5 4.75V..5.25V from 100ms to 19.7s
+    expect volts V5 ..0.6V from 20.8s
+    expect current main ..40uA from 21s
+}
+
+// Two hours of walking within seconds: it says so in time, tells the computer, waits ten seconds and is off before the pack opens
+scenario empty for 17.5s {
+    before on
+    at 0s set pack.charge 0.5
+    at 400ms set zero.program 1
+    at 1s set pack.sinks 1.9V over 3s
+    at 6s set zero.program 0
+    expect volts V5 4.75V..5.25V from 100ms to 14s
+    expect senses never "battery is getting low" to 1.5s
+    expect senses "battery is getting low" from 1.5s to 4.5s
+    expect senses never "PUT YOUR FILES" to 4s
+    expect senses "PUT YOUR FILES IN ORDER" from 4s to 6.5s
+    expect volts V5 ..0.6V from 17s
+}
+
+// The duck is off: in the cupboard; then its charger comes; then that of an old laptop, 19 V; and once more, while the duck is on
+scenario charger_and_cupboard for 3.7s {
+    at 0s set charger.connected 0
+    at 0s set senses.pace 5
+    at 0s set pack.charge 0.3
+    expect current main ..40uA from 600ms to 1s       // 2190 h x 42 uA = 92 mAh of 2600
+    expect volts V5 ..0.1V to 2.7s
+    at 1s set charger.connected 1
+    expect current main 1.6A..2.3A from 1.5s to 2s
+    expect current lgreen 1.5mA.. from 1.5s to 2s     // green alone: it charges
+    expect current lred ..100uA from 1.5s to 2s
+    at 2s set charger.connected 0
+    at 2.1s set charger.level 19V
+    at 2.2s set charger.connected 1
+    expect current main ..1mA from 2.4s to 2.7s
+    expect current lred 1.5mA.. from 2.4s to 2.7s     // red: it is the wrong one
+    at 2.7s set charger.connected 0
+    at 2.7s press button for 100ms
+    at 3.1s set charger.connected 1
+    expect volts V5 4.75V..5.25V from 2.8s
+    expect current main ..2A from 3.3s
+    expect current lred 1.5mA.. from 3.3s
+    expect volts CHG ..23V                            // the first microseconds, when the cable rings: the switch bears 28 V
+    expect volts VBAT ..12.7V from 50ms
+    expect temperature any ..100C
+}
+
+// The pack has been empty for so long that its own protection has opened. The duck stays off; its charger wakes the pack and charges it.
+scenario asleep for 1.2s {
+    at 0s set charger.connected 0
+    at 0s set senses.pace 5
+    at 0s { set pack.charge 0; set pack.asleep 1 }
+    expect volts BAT ..1V from 100ms to 200ms         // it shows nothing
+    at 200ms set charger.connected 1
+    expect pack "pack closes" from 200ms to 700ms
+    expect current main 1.6A..2.3A from 800ms
+    expect current lgreen 1mA.. from 800ms            // green alone: it charges
+    expect current lred ..100uA from 800ms
+    expect volts V5 ..0.1V
+}

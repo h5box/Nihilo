@@ -18,6 +18,7 @@ const IN_WORDS: &[(&str, &[&str])] = &[
     ("LoudPiezo", &["sounder/sfn-1407"]),
     ("Lamps of 5 mm", &["led/lamp-5mm"]),
     ("OLED module", &["display/oled-096"]),
+    ("Electronic paper of 2.13 inch", &["display/epaper-213"]),
     // The chip inside of a module.
     ("SX1262", &["radio/ra-01sh"]),
     ("SX1278", &["radio/ra-02"]),
@@ -84,6 +85,27 @@ const GROUPS: &[(&str, &[&str])] = &[
     ),
 ];
 
+/// One thing about many packages, said beside what is said of each.
+const BESIDE: &[(&str, &[&str])] = &[(
+    "Thresholds of enable pins",
+    &[
+        "power/ap63205",
+        "power/lm5069",
+        "power/lm5146",
+        "power/lm5164",
+        "power/lm74502",
+        "power/lmr14050",
+        "power/lmr16030",
+        "power/lmr33630",
+        "power/tps259474",
+        "power/tps26600",
+        "power/tps54202",
+        "power/tps54331",
+        "power/tps54360b",
+        "power/tps54560b",
+    ],
+)];
+
 struct Row {
     names: &'static str,
     /// With commands in place of documents that users do not have.
@@ -108,9 +130,19 @@ fn plain(name: &str) -> String {
     name.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect()
 }
 
+/// Whether the package of a part is this one, or lies in it.
+fn below(path: &str, part: &Known) -> bool {
+    part.package.strip_prefix(path).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+}
+
+/// Whether a name in a row means one thing about this part among others.
+fn beside(name: &str, part: &Known) -> bool {
+    BESIDE.iter().any(|(words, packages)| *words == name && packages.iter().any(|p| below(p, part)))
+}
+
 /// Whether a name in a row means this part, and how well it fits: a longer name says more.
 fn fit(name: &str, part: &Known) -> Option<usize> {
-    let below = |path: &str| part.package.strip_prefix(path).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'));
+    let below = |path: &str| below(path, part);
     if let Some((_, packages)) = IN_WORDS.iter().find(|(words, _)| *words == name) {
         return packages.iter().any(|p| below(p)).then_some(usize::MAX);
     }
@@ -136,10 +168,13 @@ impl Row {
     }
 }
 
-/// The row about a part. Where two names mean it, as `74LVC` and `74LVC1G3157`, the longer one counts.
-fn row_of(rows: &[Row], part: &Known) -> Option<usize> {
+/// The rows about a part: its own, and what is said of one thing in many. Where two names mean it, as `74LVC` and `74LVC1G3157`, the longer
+/// one counts.
+fn rows_of(rows: &[Row], part: &Known) -> Vec<usize> {
     let fits = rows.iter().enumerate().filter_map(|(i, row)| Some((row.fit(part)?, i)));
-    fits.max_by_key(|(how, i)| (*how, std::cmp::Reverse(*i))).map(|(_, i)| i)
+    let own = fits.max_by_key(|(how, i)| (*how, std::cmp::Reverse(*i))).map(|(_, i)| i);
+    let others = rows.iter().enumerate().filter(|(_, row)| row.names().any(|name| beside(name, part))).map(|(i, _)| i);
+    own.into_iter().chain(others).collect()
 }
 
 fn of_package(info: &PackageInfo) -> Vec<Known<'_>> {
@@ -157,7 +192,7 @@ fn of_package(info: &PackageInfo) -> Vec<Known<'_>> {
 /// What was assumed about the parts of a package, for the end of its page.
 pub fn about(info: &PackageInfo) -> String {
     let rows: Vec<Row> = rows().collect();
-    let meant: BTreeSet<usize> = of_package(info).iter().filter_map(|part| row_of(&rows, part)).collect();
+    let meant: BTreeSet<usize> = of_package(info).iter().flat_map(|part| rows_of(&rows, part)).collect();
     let mut s = String::new();
     for row in meant.into_iter().map(|i| &rows[i]) {
         let _ = writeln!(s, "\nassumed, since nobody has published it, or left out - {}:\n  {}", row.names, row.text);
@@ -171,7 +206,7 @@ fn of_device(d: &Design) -> Vec<(Row, Vec<&str>)> {
     let mut meant = vec![Vec::new(); rows.len()];
     for p in &d.parts {
         let def = &d.defs[p.def];
-        if let Some(i) = row_of(&rows, &Known { package: &def.package, names: vec![&def.name, &p.source.mpn] }) {
+        for i in rows_of(&rows, &Known { package: &def.package, names: vec![&def.name, &p.source.mpn] }) {
             meant[i].push(p.path.as_str());
         }
     }
@@ -215,9 +250,10 @@ mod tests {
         let parts: Vec<Known> = infos.iter().flat_map(of_package).collect();
         let rows: Vec<Row> = rows().collect();
         assert!(rows.len() > 80, "the table has moved");
-        let lost: Vec<&str> = rows.iter().flat_map(Row::names).filter(|n| !parts.iter().any(|p| fit(n, p).is_some())).collect();
+        let lost: Vec<&str> =
+            rows.iter().flat_map(Row::names).filter(|n| !parts.iter().any(|p| fit(n, p).is_some() || beside(n, p))).collect();
         assert!(lost.is_empty(), "no part is meant by {lost:#?}");
-        let meant: BTreeSet<usize> = parts.iter().filter_map(|p| row_of(&rows, p)).collect();
+        let meant: BTreeSet<usize> = parts.iter().flat_map(|p| rows_of(&rows, p)).collect();
         let idle: Vec<&str> = rows.iter().enumerate().filter(|(i, _)| !meant.contains(i)).map(|(_, r)| r.names).collect();
         assert!(idle.is_empty(), "no package has the rows {idle:#?}");
     }
@@ -225,12 +261,24 @@ mod tests {
     #[test]
     fn the_longer_name_counts() {
         let rows: Vec<Row> = rows().collect();
-        let of = |package: &str, names: Vec<&str>| row_of(&rows, &Known { package, names }).map(|i| rows[i].names);
+        let of = |package: &str, names: Vec<&str>| rows_of(&rows, &Known { package, names }).first().map(|i| rows[*i].names);
         assert_eq!(of("mcu/esp32c3", vec!["Esp32c3Mini", "ESP32-C3-MINI-1-N4"]), Some("ESP32-C3"));
         assert_eq!(of("radio/esp-at", vec!["EspAt", "ESP32-C3-MINI-1-N4"]), Some("ESP32-C3 with ESP-AT"));
         assert!(of("analog/multiplexer", vec!["Switch3157", "SN74LVC1G3157DBVR"]).is_some_and(|n| n.contains("CD4051B")));
         assert!(of("logic/gate", vec!["And2", "SN74LVC1G08DBVR"]).is_some_and(|n| n.contains("TXS")));
         assert_eq!(of("passive", vec!["Res", "0402WGF1001TCE"]), None);
+    }
+
+    /// Whoever looks at a part reads all that is said of it, also what fourteen of them have in common.
+    #[test]
+    fn what_many_have_in_common_stands_beside() {
+        let rows: Vec<Row> = rows().collect();
+        let of =
+            |package: &str, names: Vec<&str>| rows_of(&rows, &Known { package, names }).iter().map(|i| rows[*i].names).collect::<Vec<_>>();
+        let [own, both] = of("power/lm5069", vec!["Lm5069", "LM5069MM-2/NOPB"])[..] else { panic!("two rows") };
+        assert!(own.contains("LM5069") && both == "Thresholds of enable pins", "{own}, {both}");
+        assert_eq!(of("power/ap63205", vec!["Ap63205"]), ["Switching converters of `power/`", "Thresholds of enable pins"]);
+        assert_eq!(of("power/mp1584", vec!["Mp1584"]).len(), 1);
     }
 
     /// The report has the rows of the parts that are there, and no others.

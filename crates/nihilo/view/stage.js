@@ -41,6 +41,8 @@ const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)
 
 /** Two faces that meet more sharply than this have an edge between them. */
 const CREASE = Math.cos((38 * Math.PI) / 180);
+/** Two that differ by less, some 0.1 degrees, are one flat face. */
+const LEVEL = 1 - 1e-6;
 /** Triangles lower than this have no direction of their own. */
 const FLAT_MM = 0.003;
 
@@ -81,6 +83,28 @@ function corners(m) {
     const size = faces[4 * best + 3];
     faces.set([...faces.subarray(4 * best, 4 * best + 3)].map((v) => (v / size) * 1e-6).concat(1e-6), 4 * f);
   }
+  // Triangles of one flat face belong together. Beside a rounding the whole face says where its corners look, not the sliver of
+  // it that happens to end there, or the sliver's shade would run across all of the face.
+  const flat = new Int32Array(count).fill(-1);
+  const areas = [];
+  for (let f = 0; f < count; f++) {
+    if (flat[f] >= 0) continue;
+    const [group, open] = [areas.length, [f]];
+    areas.push(0);
+    flat[f] = group;
+    while (open.length) {
+      const g = open.pop();
+      const [x, y, z, size] = faces.subarray(4 * g, 4 * g + 4);
+      areas[group] += size;
+      for (let k = 0; k < 3; k++) {
+        for (const h of around[place[index[3 * g + k]]]) {
+          if (flat[h] >= 0) continue;
+          const [hx, hy, hz, hs] = faces.subarray(4 * h, 4 * h + 4);
+          if (x * hx + y * hy + z * hz > LEVEL * size * hs) (flat[h] = group), open.push(h);
+        }
+      }
+    }
+  }
   const normals = new Float32Array(count * 9);
   for (let f = 0; f < count; f++) {
     const [x, y, z, size] = faces.subarray(4 * f, 4 * f + 4);
@@ -88,7 +112,9 @@ function corners(m) {
       const n = [0, 0, 0];
       for (const g of around[place[index[3 * f + k]]]) {
         const [gx, gy, gz, gs] = faces.subarray(4 * g, 4 * g + 4);
-        if (x * gx + y * gy + z * gz >= CREASE * size * gs) n[0] += gx, n[1] += gy, n[2] += gz;
+        if (x * gx + y * gy + z * gz < CREASE * size * gs) continue;
+        const weight = areas[flat[g]] ** 2 / gs;
+        n[0] += gx * weight, n[1] += gy * weight, n[2] += gz * weight;
       }
       normals.set(v3.unit(n), 9 * f + 3 * k);
     }

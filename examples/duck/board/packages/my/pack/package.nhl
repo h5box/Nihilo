@@ -1,0 +1,30 @@
+package "0.1.0"
+brief "Finished pack of three 18650 cells, 2.6 Ah, with its protection and an XT30 at its lead"
+
+// No single product is meant: the wish names no maker. Voltages without load are those of a common cell of 2.6 Ah (NMC) at 25 C.
+// Estimates: 45 mohm a cell, 25 mohm for the transistors of the protection, 20 mohm for 2 x 100 mm of lead and the plug,
+// 0.3 uH; the protection opens above 15 A after 2 ms, which is faster than most that are sold (5 to 20 ms), below 2.75 V
+// a cell after 100 ms, and above 12.85 V while it is charged after 1 s. It stays open until the plug has been pulled or a charger lifts it.
+// Open for want of volts it pulls its terminals together with 300 kohm and notices a charger that pulls them more than 1.3 V apart: so does
+// the protector of one cell, TI BQ2970, SLUSBU9I, 7.5 and 8.4.3; that one for three cells does the same is an estimate. The charger's current
+// then flows through the body diode of the closed transistor: 9 V at the terminals, a diode more than three empty cells have.
+part Pack3s {
+    class harness
+    brief "Three 18650 cells, 2.6 Ah, with a protection that opens above 15 A"
+    param amp_hours number 2.6 "charge of a full pack"
+    param limit current 15A "above it the protection opens"
+    pin 1 P power-out operating 8.4V..12.6V
+    pin 2 N ground
+    stimulus plugged 1 0..1 passing "its XT30 is in the board"
+    stimulus charge 1 0..1 "how full it is at the start"
+    stimulus asleep 0 0..1 "1: its protection has opened long ago, because a cell was empty"
+    stimulus sinks 0V 0V..4V "volts that all its cells together have lost since: hours of walking within seconds"
+    model {
+        battery cells B N v0 7.5V v20 10.35V v40 10.86V v60 11.34V v80 11.94V v100 12.6V ohms 95mohm r1 40mohm c1 300F coulombs 9360 charge charge
+        switch fets B M ron 25mohm roff 100Mohm closed 1
+        switch pulls P N ron 300kohm roff 1Gohm closed 0
+        inductor lead M L henries 0.3uH dcr 20mohm
+        switch plug L P ron 1mohm roff 1Gohm closed plugged
+    }
+    behavior "pack.c" { symbol pack }
+}

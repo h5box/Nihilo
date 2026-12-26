@@ -342,3 +342,4 @@ Drv8353s,over-supply,GHA GHB GHC,,0.3V,10
 Drv8353s,over-supply,SHA SHB SHC,,5V,10
 Drv8353s,over-supply,GLA GLB GLC,,0.3V,10
 Drv8353s,over-supply,SOA SOB SOC,,0.3V,10
+Drv8323rs,over-supply,CB,,7V,12

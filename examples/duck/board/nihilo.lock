@@ -1,0 +1,184 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."amplifier/max98357a"]
+version = "1.0.0"
+sha256 = "3641c2f78b6aac283ff83762823759f62e0ea5e8c35b82b98d090ef309761ae4"
+
+[packages."capacitor/rvt"]
+version = "1.0.0"
+sha256 = "83daa61fa560d9d2edd29487f9b1a13df7292fd3563dffaae358b9eca89da868"
+
+[packages."connector/amass"]
+version = "1.0.0"
+sha256 = "688182fc6d7927aeaefa2bc2c5fa94de77001f3189db6da416d4ef1fe3d7af7b"
+
+[packages."connector/dc-jack"]
+version = "1.0.0"
+sha256 = "1680f06899fd82fa9a4739a5138a974160c272ca7e300830a39a3b4c85d05db6"
+
+[packages."connector/jst-ph"]
+version = "1.0.0"
+sha256 = "5d987a63a3247d57ea72daa86e29fda0f9306bfbac8f6d92eab2443b7488da7e"
+
+[packages."connector/jst-xh"]
+version = "1.0.0"
+sha256 = "2f0f585988670fd0d03b404d7926d1184184dc58d8fbeead974a7484d2620a89"
+
+[packages."connector/spox"]
+version = "1.0.0"
+sha256 = "9e3ff2d51dc249658b7eb11913bc68f5947fe9c0c76660fedb900ea3d06df117"
+
+[packages."crystal/yxc-3225"]
+version = "1.0.0"
+sha256 = "d8dbc3770dcd52ebf7e674bdee1bbca99d1e13ffc1468c3a5a8c5ad6dc57acd4"
+
+[packages."diode/1n4148w"]
+version = "1.0.0"
+sha256 = "7c4a03b9d33cc7cbe278af34195224a8800e859ccad39e55f2121257f24d06ca"
+
+[packages."diode/bat54c"]
+version = "1.0.0"
+sha256 = "cf36b528416cde8c195aa27f3f8d25711d90df5be685a287ea39255edb31c535"
+
+[packages."diode/esd5z12"]
+version = "1.0.0"
+sha256 = "bafd5a743d0a2b4a022fb4b0c31c9f54df887b0fa864f668ac59d228b8694b08"
+
+[packages."diode/esd5z5v0"]
+version = "1.0.0"
+sha256 = "80b4acbe21a2baff02e7d5a23798e361f06c82a362746fe0b4eeb9b75cd71155"
+
+[packages."diode/schottky"]
+version = "1.0.0"
+sha256 = "1eb8b5d072cdfcaa02940d292a02eef6f92534b372dd3a550e1781efe4920b42"
+
+[packages."diode/tvs"]
+version = "1.0.0"
+sha256 = "1d5984beb05072caa7144903d27e1630c8b8a89ea37419600af572ff608478fa"
+
+[packages."firmware/sts-servo"]
+version = "1.0.0"
+sha256 = "b5257c1d0dc778afad31f64f505fd5fe9a7e1ea38dbce6dc05cdc754e93febc4"
+
+[packages."fuse/0451"]
+version = "1.1.0"
+sha256 = "fa3ae2f1e5aa0e49f24958cc235ad13bca93babe328dc2df898825829136f538"
+
+[packages."imu/lsm6dsv16x"]
+version = "1.0.0"
+sha256 = "6115823f44faae4e1813b8933f0214ad94d0fce25f8346b160dc00e0d3b25c03"
+
+[packages."imu/six-axis"]
+version = "1.0.0"
+sha256 = "2c5fff23dc2747576113d4e68998774201eeac843f9027c409f167799bb686eb"
+
+[packages."inductor/fnr"]
+version = "1.0.0"
+sha256 = "af3ebb950bf5441eda64dcafa8cb23bbc9ccd457c659390b8fe4ca06dbc00da5"
+
+[packages."led/indicator"]
+version = "1.0.0"
+sha256 = "d09865fda9733020b76eda9df16de8a37090dc0a52706c3fa974c48955df5fc6"
+
+[packages."mcu/stm32"]
+version = "0.1.0"
+sha256 = "b75a29e0276a336ac6657148f5eb60b05f0c7e4b6549955f7dbd6a79d6bddc11"
+
+[packages."model/converter"]
+version = "1.0.0"
+sha256 = "edb3bedaeb361432686dda2559ad00a4bc898648f1deb0f5a6df0f192fd16823"
+
+[packages."my/contact"]
+version = "0.1.0"
+sha256 = "2434b6badbcebeb8acae385af6e88f9955c6a604b6b2b136bf443effc33233d3"
+
+[packages."my/pack"]
+version = "0.1.0"
+sha256 = "0f7fdaad653bda546bf81c8887816e5e4427964bd4960a6899346aa5bf57855f"
+
+[packages."my/pi-zero-2w"]
+version = "0.1.0"
+sha256 = "12ee11b0388b3cf0d50ca99cb69c9783d034a3d533eb48b620f3c385a158a634"
+
+[packages."my/worn-wire"]
+version = "0.1.0"
+sha256 = "7fcbbcb0342aa3a8cf6f320f94ae020d944bf678f34321c9ed03e4e7773b0483"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+
+[packages."power/lmr33630"]
+version = "1.0.0"
+sha256 = "9c3c4c5f86191a4b65e74571aa9a776da0116c1d2d504b377c2882b0f27079fd"
+
+[packages."power/me6211"]
+version = "1.0.0"
+sha256 = "29b6eb0e0ebc78c9da8eaf1fb1e001533ba3f8f888fb88fb19c6c5563a2570d4"
+
+[packages."power/tps259474"]
+version = "1.0.0"
+sha256 = "609ffc9ca194e135e35217f5ec84d17f5286a05f2e6487c15620668c6a0aa1e1"
+
+[packages."servo/sts3215"]
+version = "1.0.0"
+sha256 = "75111fb6b2f1d96aaa194043c05ed0874b648da08e33fb466911037d250f48f3"
+
+[packages."sounder/mlt8530"]
+version = "1.0.0"
+sha256 = "a6e57f9b7ce16d0ba025ef6a162232da00b50bfa90447d84561c084af397b468"
+
+[packages."switch/ts1187a"]
+version = "1.0.0"
+sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
+
+[packages."transistor/ao3400a"]
+version = "1.0.0"
+sha256 = "34d28f59c2597eea8e0d17d6345a9ae530bfe8d14efc96174fa04c08997f41d7"
+
+[packages."transistor/mosfet"]
+version = "1.0.0"
+sha256 = "b1e4fb82295ec0d3b2ab0c3d6e3d01aacd34533cfcb1ce99a797c08cb91d4875"
+
+[packages."world/adapter"]
+version = "1.0.0"
+sha256 = "e571691a74cb0c9205ce3e701497d43e2ca2dbf698e7fa4d9de22e0eaf496897"
+
+[packages."world/bench-load"]
+version = "1.0.0"
+sha256 = "290ddc6f95030f9a109b885a816aa7032cb2733d80063af7d170c4fbf22a70b8"
+
+[packages."world/limbs"]
+version = "1.0.0"
+sha256 = "b78f70280049025cc42f493d1a729c011411102a777a6f4376811303372f85a2"
+
+[packages."world/speaker"]
+version = "1.0.0"
+sha256 = "8fd7de51bcc6dea7d1610de6f7b7af9c6c29434a8495f7a2203cc24e9a08425e"
+
+[pins]
+"mcu.amps_left" = ["PA1"]
+"mcu.amps_neck" = ["PA6"]
+"mcu.amps_right" = ["PA4"]
+"mcu.att_clk" = ["PB0"]
+"mcu.att_cs" = ["PB1"]
+"mcu.att_out" = ["PB2"]
+"mcu.battery" = ["PA0"]
+"mcu.going_off" = ["PB15"]
+"mcu.hold" = ["PB12"]
+"mcu.host" = ["PA2", "PB10"]
+"mcu.lamp" = ["PB14"]
+"mcu.left" = ["PB3", "PB4"]
+"mcu.low" = ["PA11"]
+"mcu.motion" = ["PB7", "PA15"]
+"mcu.neck" = ["PB9", "PB11"]
+"mcu.on_left" = ["PB6"]
+"mcu.on_neck" = ["PA12"]
+"mcu.on_right" = ["PB13"]
+"mcu.pressed_down" = ["PC13"]
+"mcu.right" = ["PA9", "PA10"]
+"mcu.set_level" = ["PC14"]
+"mcu.tone" = ["PA8"]
+"mcu.volts_left" = ["PA3"]
+"mcu.volts_neck" = ["PA7"]
+"mcu.volts_right" = ["PA5"]

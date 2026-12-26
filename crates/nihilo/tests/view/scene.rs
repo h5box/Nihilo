@@ -799,6 +799,7 @@ pub fn plan(d: &Design, l: &Layout) -> (TestPlan, Coverage) {
         baud: 115_200,
         pair: false,
         hex: false,
+        can: None,
     });
     (TestPlan { probes, serial, steps, ..TestPlan::default() }, Coverage { faults, ..Coverage::default() })
 }

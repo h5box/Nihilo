@@ -72,7 +72,9 @@ fn high_volts(d: &Design, runs: &[SimReport]) -> Vec<(NetId, f64)> {
         let all = runs.iter().flat_map(|r| &r.nodes).filter_map(|n| n.nets.get(net));
         all.flat_map(|n| [n.min_volts, n.max_volts]).fold(0.0, |a: f64, b| if b.abs() > a.abs() { b } else { a })
     };
-    let nets = (0..d.nets.len()).filter(|n| *n != d.ground).map(|n| (n, two_digits(seen(n).abs()).copysign(seen(n))));
+    // What only things beside the board share, such as the torque of a brake, has no copper on it.
+    let on_board = |n: &NetId| d.nets[*n].pins.iter().any(|pin| d.def(pin.part).on_board());
+    let nets = (0..d.nets.len()).filter(|n| *n != d.ground && on_board(n)).map(|n| (n, two_digits(seen(n).abs()).copysign(seen(n))));
     let said = |n: NetId| d.nets[n].reaches_volts().unwrap_or(0.0).abs();
     nets.filter(|(n, volts)| volts.abs() > classes::HIGH_VOLTS && volts.abs() > said(*n)).collect()
 }
@@ -145,6 +147,33 @@ fn two_digits(exact: f64) -> f64 {
 mod tests {
     use super::*;
     use nihilo_lang::{Project, compile};
+
+    /// The torque of a brake in a harness stands as volts on a net, and kilovolts of it were told of a board with 24 V.
+    #[test]
+    fn what_no_part_of_the_board_touches_asks_for_no_distance() {
+        let mut project = Project::detached();
+        project.registry.add_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../../registry").as_ref());
+        let source = "use passive, world/bench-supply, connector/screw-terminal\ndevice One { net GND ground\n net A\n net FAR\n j: Screw2\n\
+                      j.P1 -- A\n j.P2 -- GND\n A -- r: Res(1k) -- GND\n harness { near: BenchSupply; near.P -- A; near.N -- GND; \
+                      far: BenchSupply; far.P -- FAR; far.N -- A }\n board { size 30mm x 30mm; test-points none } }";
+        project.overlay.insert("hw/main.nhl".into(), source.into());
+        let compiled = compile(&project);
+        let d = compiled.design.unwrap_or_else(|| panic!("{:?}", compiled.diags));
+        let mut nets = vec![nihilo_ir::NetStress::default(); d.nets.len()];
+        let [near, far] = ["A", "FAR"].map(|n| d.net_by_name(n).unwrap());
+        (nets[near].max_volts, nets[far].min_volts) = (47.3, -1086.0);
+        let node = nihilo_ir::NodeReport { nets, ..Default::default() };
+        let run = SimReport {
+            scenario: "far".into(),
+            passed: true,
+            fidelity: nihilo_ir::Fidelity::Fine,
+            seconds: 1.0,
+            host_seconds: 0.0,
+            checks: Vec::new(),
+            nodes: vec![node],
+        };
+        assert_eq!(high_volts(&d, &[run]), [(near, 48.0)]);
+    }
 
     #[test]
     fn a_part_takes_what_it_is_made_for_and_what_was_seen() {

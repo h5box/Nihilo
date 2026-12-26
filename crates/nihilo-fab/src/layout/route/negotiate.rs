@@ -10,6 +10,7 @@ use super::rooms::TOLL;
 use super::scene::{Kind, Scene};
 use super::search::{End, Errand, Field, HARD, Path, Prices, Search};
 use super::zone::{Stamps, crossed};
+use crate::layout::crew::news;
 use nihilo_geom::Shape;
 use nihilo_ir::math::Exact as _;
 use std::cmp::Reverse;
@@ -167,6 +168,7 @@ impl<'a> Router<'a> {
     }
 
     fn improve_all(&mut self, order: &[usize]) {
+        news(|| "making the tracks shorter".into());
         for _ in 0..PASSES {
             let mut better = false;
             for &n in order {
@@ -180,13 +182,14 @@ impl<'a> Router<'a> {
 
     fn negotiate(&mut self, order: &[usize], mut pressure: u32) {
         for _ in 0..ROUNDS {
-            let mut quiet = true;
+            let (mut quiet, mut open) = (true, 0);
             for &n in order {
                 let fought = self.conflicts(n);
                 if self.nets[n].tried && fought.is_empty() {
                     continue;
                 }
                 quiet = false;
+                open += 1;
                 self.learn(&fought, pressure);
                 self.lift(n);
                 let links = self.nets[n].links.len();
@@ -200,6 +203,7 @@ impl<'a> Router<'a> {
             if quiet || self.search.effort > self.patience {
                 break;
             }
+            news(|| format!("{open} of {} nets fight for room", order.len()));
             pressure = (pressure * 3 / 2).min(DEAREST);
         }
     }

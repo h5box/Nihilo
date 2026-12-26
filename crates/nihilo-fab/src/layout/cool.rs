@@ -64,7 +64,8 @@ impl Try {
 
 /// A cooler layout of the same places, without letters, if there is one and it is needed.
 pub fn cooled(d: &Design, most: &[Most], layout: &Layout, seed: u64, crew: &mut Crew) -> Option<Layout> {
-    let mut best = Try::new(d, layout.clone(), Care { seed, most: most.to_vec(), ..Care::default() });
+    let care = Care { seed, most: most.to_vec(), ..Care::default() };
+    let mut best = crew.one("looking where the copper gets warm", || Try::new(d, layout.clone(), care.clone()));
     let mut found = false;
     for round in 0..ROUNDS as u64 {
         if best.heat.spots.is_empty() {

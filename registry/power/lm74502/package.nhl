@@ -18,12 +18,12 @@ part Lm74502 {
     pin 2 GND ground
     pin 3 NC no-connect
     // Up to 15 V above VS, wherever that is.
-    pin 4 VCAP analog absolute -65V..80V required
+    pin 4 VCAP analog supply VS over-supply 15V absolute -65V..80V required
     pin 5 VS power-in draws 65uA operating 4V..60V absolute -65V..65V  // draws: p5, operating
     // Its low is the voltage of SRC, not ground.
-    pin 6 GATE analog absolute -65V..80V required
+    pin 6 GATE analog supply SRC over-supply 15V absolute -65V..80V required
     pin 7 OV input vih 1.25V vil 1.143V absolute -65V..65V required
-    pin 8 SRC analog absolute -70V..65V required
+    pin 8 SRC analog supply VS over-supply 0V absolute -70V..65V required
     need decoupling VS 100nF within 6mm
     need decoupling VCAP to VS 100nF within 5mm
     model {

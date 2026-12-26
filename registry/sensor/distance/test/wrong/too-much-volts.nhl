@@ -1,0 +1,22 @@
+// C004 C050
+// C050 because the firmware of the test beside it finds no controller here.
+// Sharp's sensor bears 7 V.
+use sensor/distance
+use passive
+use world/bench-supply
+
+device Wrong {
+    net VIN 9V
+    net GND ground
+    s: Gp2y0a21
+    s.VCC -- VIN
+    s.GND -- GND
+    s.VO -- r: Res(100k) -- GND
+    VIN -- c: Cap(10uF, volts: 25V) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+    }
+    board { test-points none }
+}

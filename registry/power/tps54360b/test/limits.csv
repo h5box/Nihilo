@@ -14,3 +14,4 @@ Tps54360b,theta-ja,,,42C/W,4
 Tps54360b,junction,,-40C,150C,4
 Tps54360b,esd-hbm,,,2kV,4
 Tps54360b,absolute,BOOT,-,73V,4
+Tps54360b,over-supply,BOOT,,8V,4

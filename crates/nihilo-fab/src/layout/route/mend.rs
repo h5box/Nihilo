@@ -6,6 +6,7 @@
 use super::negotiate::Router;
 use super::net::Net;
 use super::search::{HARD, Path};
+use crate::layout::crew::news;
 
 /// What sharing a place costs the net that is mended, by lot. Dear: a long way around and few that
 /// have to move; cheap: straight through many.
@@ -93,6 +94,7 @@ impl Router<'_> {
         let mut hopeless = vec![false; self.nets.len()];
         let (mut turn, mut tries) = (0, 0_u64);
         while left > 0 && self.search.effort < end && tries < more * TRIES {
+            news(|| format!("{} connections without a way", best.0));
             let is_loose = |n: usize| loose > 0 && self.ground == Some(n);
             let short = |i: &usize| (!self.nets[order[*i]].missing.is_empty() || is_loose(order[*i])) && !hopeless[order[*i]];
             let Some(at) = (turn..order.len()).chain(0..turn).find(short) else { break };

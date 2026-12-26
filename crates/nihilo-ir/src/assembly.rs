@@ -28,6 +28,9 @@ pub struct Skin {
     pub of: Vec<String>,
     /// May look out of it.
     pub shows: Vec<String>,
+    /// Boards and parts of boards that nobody has to get at from outside: `hub`, `hub/usb`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hides: Vec<String>,
     /// What is behind an opening as wide as this still counts as inside.
     pub openings_mm: f64,
     pub span: Option<Span>,
@@ -55,11 +58,33 @@ pub struct Put {
     pub places: Vec<Pose>,
     /// The axis it comes along, and whether from its positive end.
     pub from: (usize, bool),
+    /// It arrives turned and is then swung into its place.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub swung: Option<Swing>,
     /// It turns or tilts on its way, which nobody follows: only its place is looked at.
     #[serde(default)]
     pub tilted: bool,
     pub fast: Fast,
     pub span: Option<Span>,
+}
+
+/// A part comes straight to where it stands turned about a line, and is turned back about it into its place.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Swing {
+    /// The axis that the line points along, and whether to its positive end.
+    pub about: (usize, bool),
+    pub degrees: f64,
+    /// A point of the line, in the axes of the assembly.
+    pub over_mm: [f64; 3],
+}
+
+impl Swing {
+    /// Where it stands with a share of the turn still to come.
+    pub fn before(&self, place: &crate::solid::Pose, share: f64) -> crate::solid::Pose {
+        let mut axis = [0.0; 3];
+        axis[self.about.0] = if self.about.1 { 1.0 } else { -1.0 };
+        place.swung(self.over_mm, axis, self.degrees * share)
+    }
 }
 
 /// What the device can be put as, each in the axes of its board: x and y from its lower left corner, z from its upper

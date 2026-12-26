@@ -288,6 +288,8 @@ static void run_code(nh_part *p, void *state, const instruction *code, size_t co
                                   run,        2,                                                                       \
                                   0,          CHIP_FLASH - PAGES * NH_PAGE_BYTES,                                      \
                                   PAGES,      0,                                                                       \
-                                  chip_ram,   CHIP_RAM_BASE + CHIP_RAM};
+                                  chip_ram,   CHIP_RAM_BASE + CHIP_RAM,                                                \
+                                  0,          0,                                                                       \
+                                  0,          0};
 
 #endif

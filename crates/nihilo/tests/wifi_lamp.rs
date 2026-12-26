@@ -1,7 +1,8 @@
 //! `examples/wifi-lamp` and `examples/room-climate`: their scenarios on both fidelities, and what the driver of their
 //! module has to notice.
 
-use nihilo_ir::{Design, Diag, Fidelity};
+use nihilo_ir::{Design, Diag, Fidelity, TestAction};
+use nihilo_lab::plan::bench::{Bench, Reading, Room, Stand};
 use nihilo_lang::{Project, compile};
 use nihilo_native::{RunOptions, Session, SessionOptions, build_firmware, build_with, findings, run_scenario};
 use std::path::Path;
@@ -70,11 +71,50 @@ fn another_controller() {
 fn a_room_reports() {
     let mut project = example("room-climate");
     for _ in 0..2 {
-        for scenario in ["reports", "gone-and-back", "unplugged"] {
+        for scenario in ["reports", "nobody-there", "gone-and-back", "unplugged"] {
             assert_eq!(errors(&project, scenario), [""; 0], "{scenario}");
         }
         on_esp32c3(&mut project);
     }
+}
+
+/// Whoever tests a finished board has no network. The light tells whether the sensor answers.
+#[test]
+fn a_room_without_its_sensor() {
+    let mut project = example("room-climate");
+    let source = std::fs::read_to_string(project.root.join("fw/main.c")).unwrap();
+    project.overlay.insert("fw/main.c".into(), replaced(&source, "BOARD_ENV_ADDRESS", "0x12"));
+    let told = errors(&project, "nobody-there");
+    assert!(told.len() == 2 && told.iter().all(|t| t.contains("current waiting")), "{told:?}");
+}
+
+/// The light is what a meter at the jig sees of the sensor: about half of the voltage while it flashes. The network of the
+/// scenarios is not there, or the light would go out on good boards as well.
+#[test]
+fn the_jig_sees_a_room_without_its_sensor() {
+    let good = example("room-climate");
+    let mut bad = example("room-climate");
+    let source = std::fs::read_to_string(bad.root.join("fw/main.c")).unwrap();
+    bad.overlay.insert("fw/main.c".into(), replaced(&source, "BOARD_ENV_ADDRESS", "0x12"));
+    let volts = |project: &Project| -> Vec<f64> {
+        let d = compile(project).design.unwrap();
+        let firmware = build_firmware(project, &d).unwrap();
+        let net = |name: &str| d.net_by_name(name).unwrap();
+        let stand = Stand::new(project, &d, None, &firmware).unwrap();
+        let mut b = Bench::new(&stand, &stand.design, Room::USUAL).unwrap();
+        assert_eq!(b.step(&TestAction::Power { net: net("VBUS"), volts: 5.0, limit_amps: 0.5 }), Reading::Done);
+        let flash = TestAction::Flash { net: net("mcu.PD1"), clock: None, image: String::new(), sha256: String::new() };
+        assert_eq!(b.step(&flash), Reading::Done);
+        let look = TestAction::MeasureVolts { net: net("rlight.B"), min: 0.0, max: 9.0 };
+        let mut read = || {
+            b.go(4.0).unwrap();
+            let Reading::Number(v) = b.step(&look) else { panic!("no volts") };
+            v
+        };
+        vec![read(), read()]
+    };
+    assert!(volts(&good).iter().all(|v| *v > 2.0), "{:?}", volts(&good));
+    assert!(volts(&bad).iter().all(|v| (0.7..1.5).contains(v)), "{:?}", volts(&bad));
 }
 
 /// With the 120 s of the module the broker does not tell the will before the scenario ends.

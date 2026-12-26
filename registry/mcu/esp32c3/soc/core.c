@@ -166,7 +166,11 @@ static void rom_refuses(nh_part *p, uint32_t at) {
     if (at < ROM || at >= ROM_END)
         nh_fault(p, "the program ran to 0x%08x, where there is no code", (unsigned)at);
     else if (at >= ROM_FIRST && at % 4 == 0 && n < NAMED && rom_names[n])
-        nh_fault(p, "%s() of the ROM, at 0x%08x, is not modelled", rom_names[n], (unsigned)at);
+        nh_fault(
+            p,
+            "%s() of the ROM, at 0x%08x, is not modelled: call a function of your own instead, under another name, or "
+            "switch off the option of the library that uses it",
+            rom_names[n], (unsigned)at);
     else if (at >= ROM_RADIO && at < ROM_RADIO_END)
         nh_fault(p, "the program calls the ROM at 0x%08x, a function for the radio, which is not modelled",
                  (unsigned)at);
@@ -263,8 +267,7 @@ static uint32_t *guard(chip *c, int csr, uint32_t *can) {
                           : NULL;
 }
 
-static uint32_t guard_csr(nh_part *p, chip *c, int csr, uint32_t *at, uint32_t can, nh_csr_op op, uint32_t value,
-                          bool write) {
+static uint32_t guard_csr(nh_part *p, int csr, uint32_t *at, uint32_t can, nh_csr_op op, uint32_t value, bool write) {
     uint32_t held = *at, old = held | (csr == 0x7a1 ? TRIGGER_KIND : 0);
     if (!write)
         return old;
@@ -282,7 +285,7 @@ uint32_t esp32c3_csr(nh_part *p, void *state, int csr, nh_csr_op op, uint32_t va
     chip *c = state;
     uint32_t *at = NULL, constant = 0, can = ~0u, *stops = guard(c, csr, &can);
     if (stops)
-        return guard_csr(p, c, csr, stops, can, op, value, write);
+        return guard_csr(p, csr, stops, can, op, value, write);
     can = ~0u;
     switch (csr) {
     case 0x300: /* only what machine mode needs: programs in user mode are refused */

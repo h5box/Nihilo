@@ -9,7 +9,8 @@ part Bmi088 {
     cell io { supply VDDIO; vih 0.7; vil 0.3; drive 100ohm; max 2mA; over-supply 0.3V; absolute -0.3V.. }
     pin 1 INT2 bidir cell io
     // The maker wants it on ground.
-    pin 2 NC no-connect
+    // Bosch wants it at ground, though it goes nowhere.
+    pin 2 NC passive optional
     pin 3 VDD power-in operating 2.4V..3.6V absolute -0.3V..4V
     pin 4 GNDA ground
     pin 5 CSB2 input cell io pull 100k

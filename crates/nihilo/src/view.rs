@@ -5,7 +5,7 @@
 mod data;
 pub mod machine;
 mod model;
-pub use model::{Around, board};
+pub use model::{Around, board, loose};
 mod pack;
 mod runs;
 mod shapes;

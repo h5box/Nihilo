@@ -6,6 +6,7 @@ use crate::stages::{Played, Sound, built, currents_of, keep_currents, laid_out, 
 use crate::weight::{Weight, weight};
 use crate::{solids, view};
 use nihilo_fab::{Bodies, LayoutOptions, Shown};
+use nihilo_ir::assembly::AssemblySpec;
 use nihilo_ir::*;
 use nihilo_lab::Watch;
 use nihilo_lab::faults::FaultsReport;
@@ -115,6 +116,7 @@ impl Known {
             self.found.extend(self.enclosure.as_ref().map(|e| e.notes.clone()).unwrap_or_default());
             let there = Placed { design: d, layout: l, enclosure: self.enclosure.as_ref() };
             self.assembled = pieces::finished(&s.assemblies, &s.solids, there, &s.diags, &mut self.found);
+            self.found.extend(pieces::apart(&s.assemblies, d).map(Diags::from).unwrap_or_default());
             self.around = pieces::around(&self.assembled, &s.solids);
             self.unseen = pieces::unseen(&self.assembled, &s.solids);
             self.outside = outside(&there, &self.assembled);
@@ -237,6 +239,32 @@ fn priced(d: &Design, l: &Layout, bodies: &Bodies) -> CostReport {
     let judged = d.limits.cost_usd.map(|_| d.limits.judged_pieces()).filter(|n| *n != cost.quantity);
     cost.judged = judged.map(|n| (n, nihilo_fab::cost(d, l, bodies, n).total_usd));
     cost
+}
+
+/// What the source alone makes too large or too dear, wherever the parts come to stand.
+pub fn beforehand(d: &Design, assemblies: &[AssemblySpec], all: &[solids::Made]) -> Diags {
+    let mut found = Diags::default();
+    let at = |(part, _)| Placement { part, x_mm: 0.0, y_mm: 0.0, rot_deg: 0.0, face: Face::Top };
+    // No part stands over an edge, and the assembler has one side to fit.
+    let least = Layout { placements: d.real_parts().map(at).collect(), ..Layout::default() };
+    let bare = Layout::default();
+    if d.limits.size_mm.is_some() && pieces::has_device(assemblies) {
+        // How large a case gets the places of the parts decide: it is left out, and the board that it goes around is not.
+        let there = Placed { design: d, layout: &bare, enclosure: None };
+        // The solids are looked at again with the real board, and what is wrong with them is said then.
+        let (together, _) = pieces::assembled(assemblies, all, Some(d), Some(there));
+        let large = outside(&there, &together).and_then(|o| o.too_large(d));
+        found.extend(large.map(|x| Diag { message: format!("at the very least {}", x.message), ..x }).map(Diags::from).unwrap_or_default());
+    }
+    let pieces = d.limits.judged_pieces().max(1);
+    let parts_usd = || d.bom(pieces).iter().filter_map(|l| l.usd).sum::<f64>() / f64::from(pieces);
+    // What the parts alone cost C043 has told.
+    if d.limits.cost_usd.is_some_and(|limit| parts_usd() <= limit) {
+        // The case weighs less the more is cut out of it: it is left out.
+        let dear = too_dear(d, &priced(d, &least, &bodies(None, all, &[])));
+        found.extend(dear.map(|x| Diag { message: format!("at the very least {}", x.message), ..x }).map(Diags::from).unwrap_or_default());
+    }
+    found
 }
 
 fn too_dear(d: &Design, cost: &CostReport) -> Option<Diag> {

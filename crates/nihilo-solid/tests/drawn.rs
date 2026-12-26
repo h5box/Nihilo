@@ -42,12 +42,14 @@ fn files_of_others_have_the_numbers_of_others() {
     let run = Command::new(python).arg(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/drawn.py")).arg(&dir.0).output();
     let Ok(run) = run else { return eprintln!("skipped: no Python (set NIHILO_PYTHON)") };
     let text = String::from_utf8(run.stdout).unwrap();
-    // The writer of STEP talks before.
-    let text = text.lines().last().unwrap_or_default();
-    if text == "missing" {
+    if text.trim() == "missing" {
         return eprintln!("skipped: no Python with cadquery-ocp and trimesh (set NIHILO_PYTHON)");
     }
-    let all: Value = serde_json::from_str(text).unwrap_or_else(|e| panic!("{e}: {}", String::from_utf8_lossy(&run.stderr)));
+    // The writer of STEP talks as well.
+    let Some(all) = text.lines().find(|l| l.starts_with('{')) else {
+        panic!("no answer, {}: {text}{}", run.status, String::from_utf8_lossy(&run.stderr));
+    };
+    let all: Value = serde_json::from_str(all).unwrap();
     assert_eq!(all.as_object().unwrap().len(), 10, "{all:#}");
     for (file, theirs) in all.as_object().unwrap() {
         let step = file.ends_with(".step");

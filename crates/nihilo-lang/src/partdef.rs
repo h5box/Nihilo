@@ -1493,7 +1493,19 @@ fn need(a: &mut Args, def: &PartDef, params: &[Param]) -> Result<Need, Diag> {
             Need::Diode { anode, cathode, under }
         }
         "access" => Need::Access { pin: pin_arg(a.next("a pin")?, &def.pins)? },
-        _ => return Err(wrong(arg, "decoupling, pull-up, pull-down, load, crystal, polarity, tie, idle, limit, diode or access")),
+        // need magnet 30..90 deep 0.459mm circle 1mm
+        "magnet" => {
+            let at = a.peek().map(|x| x.span.clone());
+            let field = a.range(Unit::One)?;
+            if !(field.min > 0.0 && field.max.is_finite()) {
+                let e = Diag::error("E021", "a chip feels a field between two numbers above 0").help("in millitesla: `need magnet 30..90`");
+                return Err(at.iter().fold(e, |e, at| e.at(at)));
+            }
+            let deep_mm = if a.eat("deep") { a.gap()? } else { 0.0 };
+            let circle_mm = if a.eat("circle") { Some(a.size()?) } else { None };
+            Need::Magnet(Felt { field, deep_mm, circle_mm })
+        }
+        _ => return Err(wrong(arg, "decoupling, pull-up, pull-down, load, crystal, polarity, tie, idle, limit, diode, access or magnet")),
     })
 }
 
@@ -1711,6 +1723,7 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
         data_ram: None,
         windows: Vec::new(),
         rewritable: 0,
+        mapped: 0,
         cache: None,
         data_cache: None,
         cycles: None,
@@ -1728,6 +1741,7 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
         "data-ram",
         "window",
         "rewritable",
+        "mapped",
         "cache",
         "data-cache",
         "cycles",
@@ -1777,6 +1791,7 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
                 m.windows.push(MemoryWindow { base, bytes, of: a.count("the address of the bytes it shows")? });
             }
             "rewritable" => m.rewritable = a.positive(Unit::Byte)? as u32,
+            "mapped" => m.mapped = a.positive(Unit::Byte)? as u32,
             "cache" | "data-cache" => {
                 let bytes = a.positive(Unit::Byte)? as u32;
                 a.eat("line");

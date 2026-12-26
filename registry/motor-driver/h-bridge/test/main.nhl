@@ -38,6 +38,40 @@ device Bridges {
     halves.VCP -- cpump2: Cap(100nF) { near halves.VCP within 5mm } -- V24
     V33 -- rpull2: Res(10k) -- halves.nFAULT
 
+    // With the 22 nF of the datasheet, and nothing moves at its pins: one is always awake, the other is woken once.
+    always: Drv8876
+    always.VM -- V24
+    always.GND -- GND
+    always.PGND -- GND
+    always.PAD -- GND
+    always.PMODE -- GND
+    always.IMODE -- GND
+    always.IPROPI -- GND
+    always.VREF -- V33
+    always."EN/IN1" -- V33
+    always."PH/IN2" -- V33
+    always.nSLEEP -- V33
+    always.CPH -- ca1: Cap(22nF, volts: 50V) { near always.CPH within 5mm } -- always.CPL
+    always.VCP -- ca2: Cap(100nF) { near always.VCP within 5mm } -- V24
+    always.OUT1 -- ca3: Res(22k) -- always.OUT2
+    V33 -- ca4: Res(10k) -- always.nFAULT
+
+    woken: Drv8876
+    woken.VM -- V24
+    woken.GND -- GND
+    woken.PGND -- GND
+    woken.PAD -- GND
+    woken.PMODE -- GND
+    woken.IMODE -- GND
+    woken.IPROPI -- GND
+    woken.VREF -- V33
+    woken."EN/IN1" -- V33
+    woken."PH/IN2" -- V33
+    woken.CPH -- cw1: Cap(22nF, volts: 50V) { near woken.CPH within 5mm } -- woken.CPL
+    woken.VCP -- cw2: Cap(100nF) { near woken.VCP within 5mm } -- V24
+    woken.OUT1 -- cw3: Res(22k) -- woken.OUT2
+    V33 -- cw4: Res(10k) -- woken.nFAULT
+
     btn8982: Btn8982ta(high-ohms: 5.3mohm, low-ohms: 4.7mohm)
     btn8982.VS -- V24
     btn8982.GND -- GND
@@ -153,6 +187,9 @@ device Bridges {
         h82.GND -- GND
         h82.IN1 -- btn8982.IN
         h82.IN2 -- btn8982.INH
+        waker: BenchSupply
+        waker.P -- woken.nSLEEP
+        waker.N -- GND
         limit76: BenchSupply
         limit76.P -- drv8876.VREF
         limit76.N -- GND
@@ -622,4 +659,24 @@ scenario falls-asleep for 12ms {
     expect volts drv8876.IPROPI 1.42V..1.49V from 5ms to 6ms
     expect volts i76.AMPS -0.01V..0.01V from 10ms
     expect volts drv8876.IPROPI ..0.01V from 8ms
+}
+
+// No input of either changes but nSLEEP of the second, once: the look at the capacitor of the pump must not wait for more.
+scenario stands-still for 12ms {
+    set supply24.volts 24V
+    set supply5.volts 5V
+    set supply33.volts 3.3V
+    set limit76.volts 2.5V
+    set r76.ohms 1.5k
+    set r76b.ohms 1.5k
+    set rilim.ohms 33k
+    set rsr.ohms 1ohm
+    set waker.volts 0V
+    at 5ms set waker.volts 3.3V
+    expect volts always.OUT1 23.8V..24V from 3ms
+    expect volts always.OUT2 0V..0.1V from 3ms
+    expect volts always.nFAULT 3.2V.. from 3ms
+    expect volts woken.OUT1 23.8V..24V from 8ms
+    expect volts woken.OUT2 0V..0.1V from 8ms
+    expect volts woken.nFAULT 3.2V.. from 8ms
 }

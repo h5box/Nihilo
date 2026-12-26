@@ -254,13 +254,14 @@ impl Tables<'_, '_> {
         };
         let rows = p.pairs.iter().map(|x| {
             format!(
-                "{{{}, {{{}}}, {{{}}}, {{{}}}, {}, {{{}}}, {{{}}}}}",
+                "{{{}, {{{}}}, {{{}}}, {{{}}}, {}, {{{}}}, {{{}}}, {{{}}}}}",
                 x.bridge,
                 join(&x.fets),
                 join(&x.pins.map(|r| number(pin(r)))),
                 join(&x.resistors.map(number)),
                 number(x.shunt),
                 join(&x.contacts.map(number)),
+                join(&x.series.map(number)),
                 join(&x.fets.map(|fet| number(idle(fet))))
             )
         });

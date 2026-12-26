@@ -333,6 +333,13 @@ fn need(d: &PartDef, n: &Need) -> String {
             format!("a diode outside from {} to {to}{bears}", d.pins[anode].name)
         }
         Need::Access { pin } => format!("a test point at {}, added when missing", d.pins[pin].name),
+        Need::Magnet(felt) => {
+            let place = match felt.circle_mm {
+                Some(r) => format!("upright on a circle of {r} mm around its middle"),
+                None => "in its plane".into(),
+            };
+            format!("a magnet above it that gives {} to {} mT {place}, {} mm below its top", felt.field.min, felt.field.max, felt.deep_mm)
+        }
     }
 }
 

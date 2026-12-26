@@ -1,6 +1,7 @@
 package "1.0.0"
 brief "What stands around a full bridge on the bench"
 use passive
+use diode/schottky
 use gate-driver/drv8701
 use transistor/mosfet
 use world/bench-supply
@@ -98,6 +99,9 @@ module Stage {
     q1l.D -- u.SH1
     q1l.G -- u.GL1
     q1l.S -- u.SP
+    // Where 9 A in the inductance of a shorted wire go on when the bridge opens. The diode of the transistor alone lets SH1 go to
+    // -1.5 V for some microseconds; the chip bears -1.2 V for good and -2 V for 10 us.
+    gnd -- d1l: Schottky(5A) -- u.SH1
     q2h.D -- vm
     q2h.G -- u.GH2
     q2h.S -- u.SH2

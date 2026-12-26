@@ -4,6 +4,7 @@ mod blocks;
 mod calm;
 mod code;
 mod known;
+mod layout;
 mod memory;
 mod rounds;
 mod table;
@@ -14,6 +15,7 @@ use crate::ops::{Class, Costs, InstructionSet, Roles};
 use crate::{rv32, thumb};
 use blocks::{Block, Code, Finder, Insts};
 use code::{Chunk, Source};
+use layout::Layout;
 use memory::Memory;
 use nihilo_ir::{Diag, Diags, McuInfo};
 use rounds::Loops;
@@ -40,7 +42,9 @@ const FILE: usize = 900;
 /// C files by name, which together define `nh_image`. `soc` is the symbol of the
 /// SoC model. Files of code that has not changed are the same as before.
 pub fn translate(f: &Firmware, mcu: &McuInfo, soc: &str) -> Result<Vec<(String, String)>, Diags> {
-    let (isa, memory) = check(f, mcu)?;
+    let (isa, mut memory) = check(f, mcu)?;
+    let layout = Layout::of(&f.image, mcu, &memory);
+    memory.mapped(mcu.mapped, layout.pages.clone());
     let unreadable = |why: String| Diag::error("T001", format!("cannot read {}: {why}", f.elf.display()));
     let bytes = std::fs::read(&f.elf).map_err(|e| unreadable(e.to_string()))?;
     let elf = Elf::parse(&bytes).map_err(unreadable)?;
@@ -48,9 +52,9 @@ pub fn translate(f: &Firmware, mcu: &McuInfo, soc: &str) -> Result<Vec<(String, 
     if elf.machine != isa.elf().0 {
         return Err(refused(format!("{} is a program for another processor", f.elf.display())).into());
     }
-    let mut found = finder(f, mcu, isa, &elf);
+    let mut found = finder(&layout, mcu, isa, &elf);
     let functions = functions(&mut found, &elf);
-    let mut in_ram = copied(&memory, isa, &elf);
+    let mut in_ram = copied(&memory, isa, &elf, &layout);
     let copied: BTreeMap<u32, Block> = in_ram.iter_mut().flat_map(|(_, finder)| finder.blocks(true)).map(|b| (b.start, b)).collect();
     let copied: Vec<Block> = copied.into_values().collect();
     let mut insts = Insts::new();
@@ -63,7 +67,7 @@ pub fn translate(f: &Firmware, mcu: &McuInfo, soc: &str) -> Result<Vec<(String, 
     }
     let about = About { mcu, memory: &memory, roles: isa.roles(), costs: isa.costs(), across: isa.across(), alignment: isa.alignment() };
     let loops = Loops::find(&insts, about);
-    let from = Source { about, image: &f.image, insts: &insts, loops: &loops };
+    let from = Source { about, image: &f.image, data: &layout.data, insts: &insts, loops: &loops };
     let packed = pack(functions).into_iter().chain(pack(vec![copied]));
     let chunks: Vec<Chunk> = packed.enumerate().map(|(i, blocks)| Chunk::new(i, blocks, from)).collect();
     if chunks.len() > usize::from(u16::MAX) {
@@ -72,7 +76,7 @@ pub fn translate(f: &Firmware, mcu: &McuInfo, soc: &str) -> Result<Vec<(String, 
     }
 
     let tables = Tables::of(&about, &found, &in_ram)?;
-    let head = head(f, about, isa, soc);
+    let head = head(&layout, about, isa, soc);
     let mut files = vec![("interpreter.c".to_string(), format!("{head}#include \"interp.c\"\n"))];
     let mut text = String::new();
     let mut size = 0;
@@ -85,7 +89,7 @@ pub fn translate(f: &Firmware, mcu: &McuInfo, soc: &str) -> Result<Vec<(String, 
             size = 0;
         }
     }
-    files.push(("image.c".into(), image(f, mcu, &head, &chunks, &tables)));
+    files.push(("image.c".into(), image(f, mcu, &head, &chunks, &tables, &layout)));
     Ok(files)
 }
 
@@ -146,8 +150,12 @@ fn is_code(elf: &Elf, at: u32) -> bool {
 }
 
 /// The code of the image.
-fn finder<'a>(f: &'a Firmware, mcu: &McuInfo, isa: &'a dyn InstructionSet, elf: &Elf) -> Finder<'a> {
-    let mut finder = Finder::new(&f.image, f.base, isa);
+fn finder<'a>(layout: &'a Layout, mcu: &McuInfo, isa: &'a dyn InstructionSet, elf: &Elf) -> Finder<'a> {
+    let mut finder = Finder::new(&layout.seen, mcu.flash_base, isa);
+    if !layout.code.is_empty() {
+        layout.code.iter().for_each(|(at, bytes)| finder.function(*at, *bytes));
+        return finder;
+    }
     // An Arm core begins with a table of addresses.
     if elf.machine != ARM {
         finder.follow(mcu.flash_base);
@@ -177,14 +185,19 @@ fn functions(finder: &mut Finder, elf: &Elf) -> Vec<Vec<Block>> {
 }
 
 /// The code that the program copies to RAM.
-fn copied<'a>(memory: &Memory, isa: &'a dyn InstructionSet, elf: &'a Elf) -> Vec<(&'a Segment, Finder<'a>)> {
+fn copied<'a>(memory: &Memory, isa: &'a dyn InstructionSet, elf: &'a Elf, layout: &'a Layout) -> Vec<(&'a Segment, Finder<'a>)> {
     let whole = |s: &&Segment| memory.runs(s.address, s.bytes.len() as u32);
     let find = |s: &'a Segment| {
         let mut finder = Finder::new(&s.bytes, s.address, isa);
         elf.symbols.iter().filter(|f| f.function && is_code(elf, f.address)).for_each(|f| finder.function(f.address, f.size));
         (s, finder)
     };
-    elf.segments.iter().filter(whole).map(find).filter(|(_, f)| !f.instructions().is_empty()).collect()
+    let loaded = layout.copied.iter().map(|s| {
+        let mut finder = Finder::new(&s.bytes, s.address, isa);
+        finder.function(s.address, s.size);
+        (s, finder)
+    });
+    elf.segments.iter().filter(whole).map(find).chain(loaded).filter(|(_, f)| !f.instructions().is_empty()).collect()
 }
 
 /// Blocks for one C function each. Going from one to the next takes a detour, so
@@ -208,7 +221,7 @@ fn pack(functions: Vec<Vec<Block>>) -> Vec<Vec<Block>> {
     chunks
 }
 
-fn head(f: &Firmware, about: About, isa: &dyn InstructionSet, soc: &str) -> String {
+fn head(layout: &Layout, about: About, isa: &dyn InstructionSet, soc: &str) -> String {
     let (mut out, mcu) = (String::new(), about.mcu);
     let core = risc_v(mcu).ok().flatten();
     let mut define = |name: &str, value: String| {
@@ -224,6 +237,7 @@ fn head(f: &Firmware, about: About, isa: &dyn InstructionSet, soc: &str) -> Stri
     if !windows.is_empty() {
         define("NH_WINDOW_LIST", windows.join(", "));
     }
+    define("NH_MAPPED", format!("{}u", mcu.mapped));
     define("NH_PAGES", mcu.rewritable.div_ceil(PAGE).to_string());
     let cache = mcu.cache.map_or((0, 0, 0), |c| (c.bytes / c.line, c.line, c.ways));
     define("NH_CACHE_LINES", cache.0.to_string());
@@ -240,7 +254,7 @@ fn head(f: &Firmware, about: About, isa: &dyn InstructionSet, soc: &str) -> Stri
         define("NH_DATA_OLDEST", u8::from(mcu.data_cache.is_some_and(|c| c.oldest)).to_string());
     }
     define("NH_STACK_REGISTER", about.roles.stack.to_string());
-    define("NH_MAP_SIZE", format!("{}u", mapped(f, mcu)));
+    define("NH_MAP_SIZE", format!("{}u", in_maps(layout, mcu)));
     define("NH_TAKES_JUMP", (1 + about.costs.jump).to_string());
     define("NH_UNIT_LOAD", about.costs.unit_load.to_string());
     define("NH_UNIT_STORE", about.costs.unit_store.to_string());
@@ -271,8 +285,8 @@ fn decodes(mcu: &McuInfo) -> bool {
 
 /// The part of the flash that the maps are about: as much as is used, and a power of two, so that
 /// little changes when the image grows by little.
-fn mapped(f: &Firmware, mcu: &McuInfo) -> u32 {
-    (f.image.len() as u32).max(1 << 12).next_power_of_two().min(mcu.flash_bytes)
+fn in_maps(layout: &Layout, mcu: &McuInfo) -> u32 {
+    (layout.seen.len() as u32).max(1 << 12).next_power_of_two().min(mcu.flash_bytes)
 }
 
 /// `NH_PAGE_BYTES` of `rt/nh_cpu.h`.
@@ -311,7 +325,7 @@ fn write_bytes(out: &mut String, image: &[u8], flash_bytes: u32) {
 
 /// Everything about the image that is no function: its bytes, what stands where, what each
 /// instruction does.
-fn image(f: &Firmware, mcu: &McuInfo, head: &str, chunks: &[Chunk], table: &Tables) -> String {
+fn image(f: &Firmware, mcu: &McuInfo, head: &str, chunks: &[Chunk], table: &Tables, layout: &Layout) -> String {
     let mut out = format!("{head}#include \"interp.h\"\n\n");
     write_bytes(&mut out, &f.image, mcu.flash_bytes);
     // Code that overlaps may meet, so two blocks can have the same end.
@@ -355,15 +369,27 @@ fn image(f: &Firmware, mcu: &McuInfo, head: &str, chunks: &[Chunk], table: &Tabl
         let _ = writeln!(out, "    nh_image_code_{i},");
     }
     out.push_str("    NULL,\n};\n");
+    let _ = writeln!(
+        out,
+        "static const uint16_t expected[] = {{{}}};",
+        if layout.pages.is_empty() { "0".into() } else { layout.pages.iter().map(u16::to_string).collect::<Vec<_>>().join(", ") }
+    );
+    let data_in_image: Vec<String> = layout.data.iter().map(|d| format!("{{{}u, {}u}}", d.start, d.end)).collect();
+    let _ = writeln!(
+        out,
+        "static const nh_range data_in_image[] = {{{}}};",
+        if data_in_image.is_empty() { "{0, 0}".into() } else { data_in_image.join(", ") }
+    );
     // Static data may reach to the very end of the address space.
     let limit = mcu.ram_base.saturating_add(f.ram_bytes);
     let cache = if mcu.cache.is_some() { "sizeof(nh_lines)" } else { "0" };
     let data = if mcu.data_cache.is_some() { "sizeof(nh_data)" } else { "0" };
     let _ = writeln!(
         out,
-        "\nconst nh_firmware nh_image = {{nh_image_flash, NH_FLASH_BASE, NH_FLASH_SIZE, NH_RAM_BASE, NH_RAM_SIZE, {limit:#x}u, nh_image_run, NH_STACK_REGISTER, {cache}, {}u, NH_PAGES, {data}, NH_CALL(ram), {:#x}u}};",
+        "\nconst nh_firmware nh_image = {{nh_image_flash, NH_FLASH_BASE, NH_FLASH_SIZE, NH_RAM_BASE, NH_RAM_SIZE, {limit:#x}u, nh_image_run, NH_STACK_REGISTER, {cache}, {}u, NH_PAGES, {data}, NH_CALL(ram), {:#x}u, NH_MAPPED, expected, data_in_image, {}u}};",
         f.image.len(),
-        f.stack_top
+        f.stack_top,
+        layout.data.len()
     );
     out
 }

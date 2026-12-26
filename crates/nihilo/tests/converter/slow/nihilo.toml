@@ -1,0 +1,4 @@
+[device]
+name = "converter-slow"
+version = "0.1.0"
+hardware = "main.nhl"

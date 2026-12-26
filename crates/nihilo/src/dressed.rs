@@ -1,6 +1,6 @@
 //! The links of a machine as what they are made of, for its films.
 
-use crate::hits::solids_of;
+use crate::hits::solids_and_skins;
 use nihilo_ir::machine::Machine;
 use nihilo_ir::solid::SolidSpec;
 use nihilo_lab::kept::{self, Kept};
@@ -11,6 +11,9 @@ use std::collections::BTreeMap;
 
 /// How far the triangles of a picture may lie from the solid: less than a pixel, where half a metre fills the page.
 const ERROR_MM: f64 = 0.2;
+
+/// Triangles of one shape in a page: what 14 skins of a machine have together, some 10 MB, a phone still turns.
+pub const MOST: usize = 25_000;
 
 /// What the links wear, once for all films of a machine.
 pub struct Wardrobe {
@@ -25,22 +28,22 @@ pub struct Wardrobe {
 impl Wardrobe {
     pub fn new(m: &Machine, moving: &Moving, bodies: Option<&Bodies>) -> Wardrobe {
         let mut out = Wardrobe { shapes: Vec::new(), links: Vec::new(), plain: Vec::new() };
-        let within = |body: &String| bodies.map(|b| solids_of(body, &b.assemblies)).unwrap_or_default();
+        let within = |body: &String| bodies.map(|b| solids_and_skins(body, &b.assemblies)).unwrap_or_default();
         let specs: BTreeMap<&str, &SolidSpec> = bodies.iter().flat_map(|b| &b.solids).map(|s| (s.name.as_str(), s)).collect();
         let mut wanted: Vec<&SolidSpec> = Vec::new();
-        for (name, _) in m.links.iter().filter_map(|l| l.body.as_ref()).flat_map(within) {
-            if let Some(s) = specs.get(name.as_str()).filter(|s| wanted.iter().all(|w| w.name != s.name)) {
+        for piece in m.links.iter().filter_map(|l| l.body.as_ref()).flat_map(within) {
+            if let Some(s) = specs.get(piece.name.as_str()).filter(|s| wanted.iter().all(|w| w.name != s.name)) {
                 wanted.push(s);
             }
         }
         let kept = bodies.map_or_else(Kept::nowhere, |b| Kept::new(&b.project, "skins"));
-        let made: Vec<Option<Skin>> = std::thread::scope(|s| {
+        let made: Vec<Option<(Skin, f64)>> = std::thread::scope(|s| {
             let kept = &kept;
             let one = move |spec: &SolidSpec| {
                 let name = kept::name(&[&kept::without_places(spec)]);
                 kept.get(&name).or_else(|| {
                     let mesh = nihilo_solid::build(spec).ok()?.mesh(ERROR_MM).ok()?;
-                    let skin = Skin::new(&mesh.corners, &mesh.triangles);
+                    let skin = Skin::thinned(&mesh.corners, &mesh.triangles, MOST);
                     kept.put(&name, &skin);
                     Some(skin)
                 })
@@ -50,7 +53,10 @@ impl Wardrobe {
         });
         let mut place: BTreeMap<&str, usize> = BTreeMap::new();
         for (spec, skin) in wanted.iter().zip(made) {
-            if let Some(skin) = skin {
+            if let Some((skin, cell_mm)) = skin {
+                if cell_mm > 0.0 {
+                    out.plain.push(format!("{} with fewer triangles than it has, its corners {cell_mm:.1} mm apart", spec.name));
+                }
                 place.insert(&spec.name, out.shapes.len());
                 out.shapes.push(skin);
             }
@@ -64,15 +70,16 @@ impl Wardrobe {
                 continue;
             };
             let solids = within(body);
-            let lost: Vec<&str> = solids.iter().map(|(name, _)| name.as_str()).filter(|n| !place.contains_key(n)).collect();
+            let lost: Vec<&str> = solids.iter().map(|s| s.name.as_str()).filter(|n| !place.contains_key(n)).collect();
             if solids.is_empty() || !lost.is_empty() {
                 out.plain.push(format!("{} not as its `body`, for no solid can be made of {}", l.name, lost.join(", ")));
                 continue;
             }
-            let worn = solids.iter().map(|(name, at)| Worn {
-                shape: place[name.as_str()],
-                pose: (*at).into(),
-                colour: Some(specs[name.as_str()].color.clone()).filter(|c| !c.is_empty()),
+            let worn = solids.iter().map(|s| Worn {
+                shape: place[s.name.as_str()],
+                pose: s.pose.into(),
+                colour: Some(specs[s.name.as_str()].color.clone()).filter(|c| !c.is_empty()),
+                cover: s.skin,
             });
             out.links.push((link, worn.collect()));
         }
@@ -96,6 +103,7 @@ impl Wardrobe {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::hits::solids_of;
     use nihilo_ir::solid::Pose;
     use nihilo_lang::{Found, compile_machine};
     use std::path::Path;

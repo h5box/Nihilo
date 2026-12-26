@@ -22,14 +22,14 @@ PARTS = {
     "case and bodies": ["mech"],
 }
 # Test programs of the program: `chain` plays whole devices from source to factory.
-CHAIN = ["chain", "operator"]
+CHAIN = ["chain", "import", "operator", "templates"]
 # Tests of half an hour, which are ignored elsewhere: a motor calibrated by the tool and the firmware of its maker, and a
 # whole arm beside MuJoCo.
 LONG = {"foreign firmware": "moteus", "whole arm": "arm6"}
 # Test programs of the simulator with the most to do, about half of its time: the drivers and libraries of whole chips.
 CHIPS = ["drivers", "models", "krc", "machine_bus", "stm32_library"]
 # Libraries and a firmware by others, built and played as they are. ci.yml fetches them for this part only.
-FETCHED = ["odrive", "pico", "tinyusb"]
+FETCHED = ["esp_idf", "odrive", "pico", "tinyusb"]
 PACKAGES = "packages"
 # Machines that share the devices of the registry, the longest of all.
 SHARES = 3
@@ -74,6 +74,8 @@ def everything():
     include.append({"part": "whole chain", "run": of_program(chain)})
     for name, test in LONG.items():
         include.append({"part": name, "run": f"{TEST} --release -p nihilo --test {test}{SAY} --include-ignored"})
+    # Boards that the router once did not finish: a quarter of an hour, ignored elsewhere too.
+    include.append({"part": "hard boards", "run": f"{TEST} --release -p nihilo-fab --test hard{SAY} --include-ignored"})
     include.append({"part": "program", "run": both([of_program(rest, " --lib --bins"), f"{TEST} -p nihilo --doc{SAY}"])})
     if PACKAGES in programs():
         for i, some in enumerate(shares(), 1):

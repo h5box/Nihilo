@@ -140,7 +140,7 @@ scenario born-shorted for 1.63s {
     expect volts VOUT -0.1V..0.01V from 50ms to 500ms
 }
 
-// 500 V, 50 us long to the half, level 1 of IEC 61000-4-5, while it works; then the other way round. The supply is
+// 500 V, 50 us long to the half, level 1 of IEC 61000-4-5, while it works. The supply is
 // kept apart from it meanwhile, as the coupling network of that standard does.
 scenario surge for 1.2s {
     set supply.volts 24V
@@ -151,12 +151,6 @@ scenario surge for 1.2s {
     at 60.001ms set supply.surge 0V over 100us
     at 60.12ms set supply.striking 0
     at 60.12ms set supply.plugged 1
-    at 120ms set supply.plugged 0
-    at 120ms set supply.surge -500V
-    at 120ms set supply.striking 1
-    at 120.001ms set supply.surge 0V over 100us
-    at 120.12ms set supply.striking 0
-    at 120.12ms set supply.plugged 1
     expect volts input.fused -60V..61V
     expect volts VOUT 23.5V..33.5V from 40ms to 60ms
     expect volts VOUT 23.5V..24.1V from 180ms

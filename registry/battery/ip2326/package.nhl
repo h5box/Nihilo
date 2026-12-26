@@ -50,7 +50,6 @@ part Ip2326 {
     pin 24 VBAT_GND analog optional
     pin 25 GND ground
     need decoupling VIN 10uF within 3mm
-    need decoupling BST to LX 100nF within 5mm
     need decoupling VSYS 22uF within 3mm
     need decoupling VOUT 10uF within 3mm
     need decoupling BST to LX 100nF within 3mm

@@ -5,7 +5,7 @@ use crate::assembly::{designators, kinds};
 use crate::bodies::{Bodies, OwnSolid};
 use crate::gerber::number;
 use crate::order::{Both, Order, Service, both, colour_zh, finish};
-use crate::purchase::{door_screws, magnets, parts, screws};
+use crate::purchase::{door_screws, magnets, parts, screws, shaft_magnets};
 use nihilo_ir::*;
 
 /// Names the item that tells what is not in the sum, because nobody has to buy it.
@@ -45,7 +45,8 @@ pub fn cost(d: &Design, l: &Layout, bodies: &Bodies, devices: u32) -> CostReport
     let lines: Vec<BomLine> = parts(&order).into_iter().map(|p| p.line).collect();
     let parts_usd = lines.iter().filter_map(|b| b.usd).sum::<f64>() / each;
     let unknown: Vec<&str> = lines.iter().filter(|b| b.usd.is_none()).map(|b| b.refdes[0].as_str()).collect();
-    let magnets: Vec<String> = magnets(d, order.devices).iter().map(|b| format!("{} x magnet {}", b.count, b.source.mpn)).collect();
+    let magnets = magnets(d, order.devices).into_iter().chain(shaft_magnets(d, order.devices));
+    let magnets: Vec<String> = magnets.map(|b| format!("{} x magnet {}", b.count, b.source.mpn)).collect();
     let unknown: Vec<&str> = unknown.into_iter().chain(magnets.iter().map(String::as_str)).collect();
     if !unknown.is_empty() {
         let names = unknown.join(", ");

@@ -169,7 +169,11 @@ mod tests {
     use nihilo_ir::TestAction;
 
     fn step(seconds: f64, needed: bool, after: Option<usize>) -> Candidate {
-        Candidate { needed, after, ..Candidate::new(String::new(), TestAction::Send { text: String::new(), after_seconds: 0.0 }, seconds) }
+        Candidate {
+            needed,
+            after,
+            ..Candidate::new(String::new(), TestAction::Send { text: String::new(), after_seconds: 0.0, then: Vec::new() }, seconds)
+        }
     }
 
     fn bits(s: &str) -> Vec<bool> {

@@ -102,6 +102,16 @@ impl Diag {
         self.severity == Severity::Error
     }
 
+    /// `error[C032]: the device becomes ..`, for a line of its own.
+    pub fn headline(&self) -> String {
+        let sev = match self.severity {
+            Severity::Error => "error",
+            Severity::Warning => "warning",
+            Severity::Note => "note",
+        };
+        format!("{sev}[{}]: {}", self.code, self.message)
+    }
+
     /// Terminal rendering with the offending source line when it is available.
     pub fn render(&self, source: Option<&str>) -> String {
         self.render_with(source.zip(self.span.as_ref()).and_then(|(text, s)| lines(text).nth(s.line as usize - 1)))
@@ -110,12 +120,7 @@ impl Diag {
     /// The same with the line it is about.
     fn render_with(&self, line: Option<&str>) -> String {
         let mut out = String::new();
-        let sev = match self.severity {
-            Severity::Error => "error",
-            Severity::Warning => "warning",
-            Severity::Note => "note",
-        };
-        let _ = writeln!(out, "{sev}[{}]: {}", self.code, self.message);
+        let _ = writeln!(out, "{}", self.headline());
         if let Some(s) = &self.span {
             let _ = writeln!(out, "  --> {}:{}:{}", s.file, s.line, s.col);
             if let Some(line) = line {

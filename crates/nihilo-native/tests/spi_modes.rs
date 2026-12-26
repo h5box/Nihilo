@@ -12,9 +12,10 @@ use std::fmt::Write;
 use std::path::{Path, PathBuf};
 
 /// The modes of the datasheets. Two where a part takes its bits at one kind of edge, however the clock rests.
-const MODES: [(&str, &[u8]); 41] = [
+const MODES: [(&str, &[u8]); 42] = [
     ("Tft096", &[0, 3]),
     ("Tft114", &[0, 3]),
+    ("Epaper213", &[0]),
     ("W5500", &[0, 3]),
     ("Ra01sh", &[0]),
     ("Ra02", &[0]),

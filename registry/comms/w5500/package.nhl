@@ -24,7 +24,7 @@ part W5500 {
     pin 6 RXP analog
     pin 3 9 14 16 19 48 AGND ground
     pin 29 GND ground
-    pin 4 8 11 15 17 21 AVDD power-in operating 2.97V..3.63V absolute -0.5V..4.6V
+    pin 4 8 11 15 17 21 AVDD power-in draws 132mA operating 2.97V..3.63V absolute -0.5V..4.6V
     pin 28 VDD power-in operating 2.97V..3.63V absolute -0.5V..4.6V
     pin 7 DNC no-connect
     pin 12 13 46 47 NC no-connect

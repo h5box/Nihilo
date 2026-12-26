@@ -37,7 +37,7 @@ pub struct Player<'a, 'n> {
     pub b: Bench<'a>,
     pub all: Vec<Candidate>,
     listens: bool,
-    /// The bytes on the line are no text.
+    /// What is on the line are numbers, bytes or frames, and no text.
     hex: bool,
     /// The board has said nothing before somebody did something.
     silent: bool,
@@ -67,7 +67,7 @@ struct Question {
 impl<'a, 'n> Player<'a, 'n> {
     pub fn new(d: &'a Design, b: Bench<'a>, all: Vec<Candidate>, listens: bool, notes: &'n mut Vec<Diag>) -> Player<'a, 'n> {
         let terminal = wires::terminal(d);
-        let hex = terminal.is_some_and(|t| wires::is_hex(d, t));
+        let hex = terminal.is_some_and(|t| wires::is_hex(d, t) || wires::is_can(d, t));
         Player { d, b, all, listens, hex, silent: false, never: story::forbidden(d, terminal), notes, now: BTreeMap::new() }
     }
 
@@ -165,7 +165,7 @@ impl<'a, 'n> Player<'a, 'n> {
 
     /// Another device talks to this one.
     pub fn relay(&mut self, line: String, answer: String) {
-        let send = TestAction::Send { text: line, after_seconds: 0.0 };
+        let send = TestAction::Send { text: line, after_seconds: 0.0, then: Vec::new() };
         let wait = self.wait(&answer, ANSWER);
         if self.b.step(&send) != Reading::Done {
             return;
@@ -251,7 +251,7 @@ impl<'a, 'n> Player<'a, 'n> {
     /// the question first would miss a short tone. False if there is no terminal.
     fn tell(&mut self, stage: &Stage, text: &str, after: Option<usize>) -> Result<bool, Diag> {
         let after_seconds = if after.is_none() && self.silent { stage.at } else { 0.0 };
-        let send = TestAction::Send { text: text.into(), after_seconds };
+        let send = TestAction::Send { text: text.into(), after_seconds, then: stage.then.clone() };
         if self.b.step(&send) != Reading::Done {
             return Ok(false);
         }
@@ -570,7 +570,8 @@ mod tests {
         d.scenarios.retain(|s| s.name == scenario);
         let f = nihilo_native::build_firmware(&p, &d).unwrap();
         let net = |name: &str| d.net_by_name(name).unwrap();
-        let serial = Some(SerialPort { tx: net("SERIAL_TX"), rx: d.net_by_name("SERIAL_RX"), baud: 115200, pair: false, hex: false });
+        let serial =
+            Some(SerialPort { tx: net("SERIAL_TX"), rx: d.net_by_name("SERIAL_RX"), baud: 115200, pair: false, hex: false, can: None });
         let good = Stand::new(&p, &d, serial, &f).unwrap();
         let lines = super::super::draft::ToolLines { data: d.net_called("mcu.PD1").unwrap(), clock: None };
         let program = vec![(d.part_by_path("mcu").unwrap(), lines)];
@@ -606,8 +607,10 @@ mod tests {
     fn a_command_is_worth_a_question() {
         let asked = |longest: &str| {
             let all = of_the_sample("beep", longest);
-            let from =
-                all.iter().position(|c| c.step.action == TestAction::Send { text: "beep".into(), after_seconds: 0.0 }).expect("it is sent");
+            let from = all
+                .iter()
+                .position(|c| c.step.action == TestAction::Send { text: "beep".into(), after_seconds: 0.0, then: Vec::new() })
+                .expect("it is sent");
             let asked = all[from + 1..].iter().map(|c| {
                 let TestAction::Operator { prompt, .. } = &c.step.action else { panic!("{c:?}") };
                 assert_eq!(c.after, Some(from));

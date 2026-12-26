@@ -373,8 +373,8 @@ fn programs_that_are_no_image() {
         format!("printf '{octal}' >&0; exec sleep 100")
     };
     is(start(&impostor("short", &greeting(1, 40))), "S021", "nonsense");
-    is(start(&impostor("later", &greeting(14, 47))), "S022", "the image speaks protocol 14, not 13: build it again");
-    is(start(&impostor("empty", &greeting(13, 47))), "S022", "the image was built from another design");
+    is(start(&impostor("later", &greeting(15, 47))), "S022", "the image speaks protocol 15, not 14: build it again");
+    is(start(&impostor("empty", &greeting(14, 47))), "S022", "the image was built from another design");
 }
 
 #[test]
@@ -766,7 +766,8 @@ fn stories_out_of_order() {
     assert_eq!(raw.ask(0, &blank).unwrap().0, 0);
     let begin = |steps: &[u64], windows: &[(u64, u64)]| {
         let mut w = [1_000_000u64.to_ne_bytes(), 25f64.to_ne_bytes(), [0; 8]].concat();
-        w.extend([0; 4]);
+        // No net is recorded, and nobody looks at one.
+        w.extend([0; 4 + 4]);
         w.extend((steps.len() as u32).to_ne_bytes());
         for at in steps {
             // For all devices: an ambient of 0, at once.
@@ -866,6 +867,10 @@ impl Forge<'_> {
                 self.number();
                 self.time(3_000_000_000);
                 (0..self.count()).for_each(|_| self.index());
+                // One time in four a net that somebody looks at: often enough the request has to be a good one.
+                let looked_at = (self.r.below(4) == 0) as u32;
+                self.w.extend(looked_at.to_ne_bytes());
+                (0..looked_at).for_each(|_| self.index());
                 (0..self.count()).for_each(|_| {
                     self.node();
                     self.time(3_000_000_000);

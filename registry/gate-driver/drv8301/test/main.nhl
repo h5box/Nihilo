@@ -238,4 +238,6 @@ scenario converter-shorted for 26ms {
     expect volts converts.u.PWRGD ..0.4V from 9ms to 12ms
     expect volts converts.VOUT 3.30V..3.36V from 22ms
     expect volts converts.u.PWRGD 3.2V.. from 22ms
+    // 2.7 A, the limit, make 0.437 V in this diode, and 2.85 A 0.442 V.
+    expect volts NODE -0.442V.. from 0ms
 }

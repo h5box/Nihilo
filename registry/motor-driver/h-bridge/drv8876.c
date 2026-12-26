@@ -130,11 +130,6 @@ static void go_on(nh_part *p, drv *s) {
     nh_time now = nh_now(p), next = NH_NEVER;
     if (!s->powered)
         return;
-    if (s->flying.at != FLYING_DONE) {
-        next = flying_look(p, &s->flying, ELEM_LIFT_VOLTS, PIN_CPL, "CPH and CPL");
-        if (s->flying.good)
-            nh_tune(p, ELEM_PUMP_VOLTS, 5);
-    }
     if (nh_level(p, PIN_NSLEEP)) {
         s->sleeps_at = 0;
         if (!s->awake && !s->wakes_at) {
@@ -149,6 +144,12 @@ static void go_on(nh_part *p, drv *s) {
     } else if (!s->awake || now >= s->sleeps_at) {
         all_off(p, s);
         rails(p, s, false);
+    }
+    /* After the lift, which may have come just now: the next look is 4 us later. */
+    if (s->flying.at != FLYING_DONE) {
+        next = flying_look(p, &s->flying, ELEM_LIFT_VOLTS, PIN_CPL, "CPH and CPL");
+        if (s->flying.good)
+            nh_tune(p, ELEM_PUMP_VOLTS, 5);
     }
     if (s->awake) {
         bool one = nh_level(p, PIN_EN_IN1), two = nh_level(p, PIN_PH_IN2), fault, weak = pump_fails(p, s);

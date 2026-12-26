@@ -145,12 +145,36 @@ fn around(ends: Ends, at: &Pose) -> Ends {
 /// The solids of a body, each by its name and in the axes of the body. Whether they can be put together like this is for `check`
 /// to say, which takes much longer. Screws are not among them.
 pub fn solids_of(name: &str, all: &[AssemblySpec]) -> Vec<(String, Pose)> {
+    solids_and_skins(name, all).into_iter().map(|s| (s.name, s.pose)).collect()
+}
+
+/// See [`solids_of`].
+#[derive(Clone)]
+pub struct Piece {
+    pub name: String,
+    pub pose: Pose,
+    /// It is what is seen from outside, by the `skin` of an assembly.
+    pub skin: bool,
+    /// What it is called in the assembly: `left.Shell`; nothing if it is all of it.
+    path: String,
+}
+
+pub fn solids_and_skins(name: &str, all: &[AssemblySpec]) -> Vec<Piece> {
     // An assembly comes after those that are put into it.
-    let Some(i) = all.iter().position(|a| a.name == name) else { return vec![(name.into(), Pose::default())] };
+    let Some(i) = all.iter().position(|a| a.name == name) else {
+        return vec![Piece { name: name.into(), pose: Pose::default(), skin: false, path: String::new() }];
+    };
+    let of = all[i].skin.as_ref().map_or(&[][..], |s| &s.of);
     let puts = all[i].steps.iter().filter_map(|s| if let Step::Put(p) = s { Some(p) } else { None });
     puts.flat_map(|p| {
-        let own = solids_of(&p.what, &all[..i]);
-        p.places.iter().flat_map(move |at| own.clone().into_iter().map(|(name, inner)| (name, inner.then(at))))
+        let own = solids_and_skins(&p.what, &all[..i]);
+        p.places.iter().flat_map(move |at| {
+            own.clone().into_iter().map(move |s| {
+                let path = if s.path.is_empty() { p.name.clone() } else { format!("{}.{}", p.name, s.path) };
+                let named = |n: &String| path.strip_prefix(n.as_str()).is_some_and(|rest| rest.is_empty() || rest.starts_with('.'));
+                Piece { skin: s.skin || of.iter().any(named), pose: s.pose.then(at), name: s.name, path }
+            })
+        })
     })
     .collect()
 }

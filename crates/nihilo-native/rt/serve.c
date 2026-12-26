@@ -16,7 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define PROTOCOL 13
+#define PROTOCOL 14
 
 enum {
     START,
@@ -709,6 +709,23 @@ static bool get_traced(reader *r) {
     return true;
 }
 
+/* Nets that somebody looks at: all others may leave out what nobody hears. */
+static bool get_eyed(reader *r) {
+    for (int i = 0; i < nh_nodes; i++) {
+        nh_eye(nh_device_at(i), -1);
+    }
+    for (uint32_t count = get_u32(r); count; count--) {
+        int32_t net = get_i32(r);
+        if (r->bad || !in_range("net", net, nh_board.nets)) {
+            return *refusal ? false : refuse("a list of nets of the wrong length");
+        }
+        for (int i = 0; i < nh_nodes; i++) {
+            nh_eye(nh_device_at(i), net);
+        }
+    }
+    return true;
+}
+
 /* Where joints are put. */
 static bool get_poses(reader *r) {
     uint32_t poses = get_u32(r);
@@ -779,7 +796,7 @@ static bool begin(reader *r) {
     for (int i = 0; i < nh_nodes; i++) {
         nh_clear_story(nh_device_at(i));
     }
-    bool good = get_traced(r) && get_steps(r, origin) && get_checks(r, origin) && get_poses(r) &&
+    bool good = get_traced(r) && get_eyed(r) && get_steps(r, origin) && get_checks(r, origin) && get_poses(r) &&
                 get_acts(r, origin, false) && complete(r);
     for (int i = 0; i < nh_nodes; i++) {
         nh_device *d = nh_device_at(i);
