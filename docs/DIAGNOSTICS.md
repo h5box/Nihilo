@@ -872,6 +872,16 @@ than one, 2 kV across 1500 ohm. The rule counts as protection a part with `esd-c
 there. `nihilo redteam first` strikes them all and computes what arrives (R002). Before the first layout is the time to look:
 a clamp has to sit right at the connector.
 
+### C079 - A breaker that cuts a cable nobody simulates
+
+An electronic breaker or load switch opens within a microsecond, and the current in the cable behind it does not end so fast: with
+0.5 uH, half a metre of two wires, the output of the switch goes 0.8 to 2 V below ground for some microseconds, and with more cable or a
+faster cut farther. Many such chips allow 0.3 V there. The wires of `harness` have no inductance, so no scenario and no attack shows it,
+until `world/cable` stands there: `TwoWires(1m)`, whose far end a scenario shorts with `shorted`. Then S003 tells what is too much. What
+helps is a Schottky diode from ground to the output, large enough for the whole current, close to the switch (F033). The note comes where
+such a switch leads to a connector, straight or through a fuse, a coil or a transistor, and nothing with an inductance hangs there; not
+where the output bears as much below ground as the supply is above it.
+
 ## Static laws: purchase
 
 ### C050 - Firmware and microcontroller do not match

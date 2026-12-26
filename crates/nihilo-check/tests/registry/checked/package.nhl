@@ -1070,3 +1070,37 @@ part Angle {
     footprint "A" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
     body 4.9mm x 3.9mm x 1.75mm
 }
+
+// Opens while its input is low, as an electronic breaker does.
+part Opener {
+    class other
+    param open-while-low text "IN OUT: EN"
+    pin 1 IN power-in operating 2.5V..6V absolute -0.3V..6.5V
+    pin 2 GND ground
+    pin 3 OUT power-out operating 0V..6V absolute -0.3V..6.5V
+    pin 4 EN input vih 1.2V vil 0.6V
+    model { ldo pass IN OUT GND IN volts 9V dropout_ohms 0.1ohm limit 1A iq 60uA }
+    source { mpn "OPENER"; price 0.1USD }
+    footprint "sot23" { dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm; pin1 -3mm 1mm }
+    body 1mm x 1mm x 1mm
+}
+
+part Tough {
+    class other
+    param open-while-low text "IN OUT: EN"
+    pin 1 IN power-in operating 2.5V..6V absolute -0.3V..6.5V
+    pin 2 GND ground
+    pin 3 OUT power-out operating 0V..6V absolute -60V..60V
+    pin 4 EN input vih 1.2V vil 0.6V
+    model { ldo pass IN OUT GND IN volts 9V dropout_ohms 0.1ohm limit 1A iq 60uA }
+    source { mpn "TOUGH"; price 0.1USD }
+    footprint "sot23" { dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm; pin1 -3mm 1mm }
+    body 1mm x 1mm x 1mm
+}
+
+part Wires {
+    class harness
+    pin 1 P passive
+    pin 2 FAR passive
+    model { inductor wire P FAR henries 1uH dcr 0.1ohm }
+}
