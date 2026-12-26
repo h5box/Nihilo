@@ -4,6 +4,6 @@
 - `glitch` records `tw` at `SENSE` (`20 us` typ, p7); `MR` `tw` is `0.001 us` typ, `MR to RESET` `150 ns`, `SENSE to RESET` `20 us`.
 - `output_low` is first `VOL` line (`1.3 V <= VDD < 1.8 V, IOL = 0.4 mA, max 0.3 V`); `1.8..6.5 V, IOL = 1 mA` is `0.4 V` max.
 - `supply_current` uses `VDD = 6.5 V` (`2.7/6 uA`); `VDD = 3.3 V` is `2.4/5 uA`.
-- `operating` `V(Ct)` max is `VDD` (formula, omitted from `limits.csv`); `6.1` gives `CT` abs max `VDD + 0.3 V`.
+- `operating` `V(Ct)` max is `VDD` (formula -> `all,operating,CT,-,-,-`); `6.1` gives `CT` abs max `VDD + 0.3 V`.
 - `junction` is `-40..150 C` from `6.1` (no `TJ` in `6.3`); `6.5` characterizes over `TJ = -40..125 C`, Addendum pp19/22 gives `-40..125 C`.
 - `theta_jb` is `RthetaJB = 27.8 C/W` (`DBV`, p5; not `psiJB = 27.3`); `RthetaJC(bot)` is `N/A`.

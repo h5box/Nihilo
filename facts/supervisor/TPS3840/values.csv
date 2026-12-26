@@ -24,6 +24,6 @@ all,junction_most,-,-,150,C,-,5
 all,shutdown_temperature,-,-,-,C,-,-
 all,shutdown_release,-,-,-,C,-,-
 all,shutdown_hysteresis,-,-,-,C,-,-
-TPS3840DL30DBVR,counts_from,-,VDD,-,-,pin=nMR,5
-TPS3840PL30DBVR,counts_from,-,VDD,-,-,pin=nRESET,5
-TPS3840PL30DBVR,counts_from,-,VDD,-,-,pin=nMR,5
+TPS3840DL30DBVR,counts_from,-,VDD,-,-,pin=MR/NC,5
+TPS3840PL30DBVR,counts_from,-,VDD,-,-,pin=RESET,5
+TPS3840PL30DBVR,counts_from,-,VDD,-,-,pin=MR/NC,5

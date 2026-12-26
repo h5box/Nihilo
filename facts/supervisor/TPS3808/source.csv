@@ -8,4 +8,4 @@ address,https://www.ti.com/lit/ds/symlink/tps3808.pdf,,,,,-
 sha256,b25476cfb25be6ec75733b5a468123cc01a57996e4d75981cef11523876b0c83,,,,,-
 pages,39,,,,,-
 number,TPS3808G01DBVR,SOT-23-6,-40C..125C,reel 3000,-,19
-number,TPS3808G33DBVR,SOT-23-6,-40C..125C,reel 3000,threshold=3.07V hysteresis=1%,22
+number,TPS3808G33DBVR,SOT-23-6,-40C..125C,reel 3000,threshold=3.07V,22

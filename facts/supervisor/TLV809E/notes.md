@@ -1,6 +1,6 @@
-- TI `SLVSES2J` covers TLV803E (open-drain), TLV809E (push-pull active-low), and TLV810E (active-high); `TLV809EA29DBZR` and `TLV809EA30DBZR` use the default DBZ pinout (1=GND, 2=nRESET, 3=VDD; no R/V suffix).
-- `nRESET` abs max is `VDD + 0.3 V` or `6.5 V`, whichever is smaller (p6, footnote 2); recorded with `absolute` high `6.5V`, `over-supply` `0.3V`, and `counts_from=VDD`.
-- `max` `nRESET` is `5 mA` from `7.3` `IRESET` (`±5 mA`, p6; abs max `±20 mA`). `7.3` lists `VRESET` `0..6 V` across the family.
+- TI `SLVSES2J` covers TLV803E (open-drain), TLV809E (push-pull active-low), and TLV810E (active-high); `TLV809EA29DBZR` and `TLV809EA30DBZR` use the default DBZ pinout (1=GND, 2=RESET, 3=VDD; no R/V suffix).
+- `RESET` abs max is `VDD + 0.3 V` or `6.5 V`, whichever is smaller (p6, footnote 2); `7.1` footnote 3 equates `TJ = TA` (`125 C` max; `150 C` is `Tstg`).
+- `max` `RESET` is `5 mA` from `7.3` `IRESET` (`±5 mA`, p6; abs max `±20 mA`). `7.3` lists `VRESET` `0..6 V` across the family.
 - `threshold` records nominal `2.93 V` (`29`) and `3.08 V` (`30`) from Table 12-1 (p26); `7.5` (p8) prints accuracy `-2% / 0.5% / 2%` over `-40..125 C` instead of voltage bounds.
 - `delay` is variant `A` (`200 ms` nominal, `130..270 ms`, p9 & p26).
 - `glitch` records `tGI = 10 us` typ (5% overdrive, p9); `tPD_HL` is `30 us` typ, `50 us` max (p9).

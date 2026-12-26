@@ -83,3 +83,58 @@ step-up/TPS61099,values.csv,TPS610995DRVR: output_range,confirmed
 step-up/TPS61230A,limits.csv,operating,confirmed
 step-up/TPS61230A,case.csv,lead_length,confirmed
 step-up/TPS61230A,case.csv,lead_width,confirmed
+reference/ATL431,values.csv,line_regulation,confirmed
+reference/TLV431,values.csv,line_regulation,confirmed
+supervisor/MAX809,source.csv,revision,confirmed
+supervisor/MAX809,pins.csv,pad 2,corrected
+supervisor/MAX809,limits.csv,absolute,corrected
+supervisor/MAX809,limits.csv,over-supply,corrected
+supervisor/MAX809,limits.csv,MAX809TEUR+T: max,corrected
+supervisor/MAX809,limits.csv,MAX809LEUR+T: max,corrected
+supervisor/MAX809,values.csv,glitch,corrected
+supervisor/MAX809,values.csv,MAX809TEUR+T: output_low,confirmed
+supervisor/MAX809,values.csv,MAX809TEUR+T: output_high,confirmed
+supervisor/MAX809,values.csv,valid_from,confirmed
+supervisor/MAX809,values.csv,MAX809TEUR+T: supply_current,confirmed
+supervisor/MAX809,values.csv,counts_from,corrected
+supervisor/MAX809,values.csv,MAX809LEUR+T: output_low,confirmed
+supervisor/MAX809,values.csv,MAX809LEUR+T: supply_current,confirmed
+supervisor/MAX809,case.csv,pitch,confirmed
+supervisor/TLV803,pins.csv,pad 2,corrected
+supervisor/TLV803,limits.csv,absolute,corrected
+supervisor/TLV803,limits.csv,max,corrected
+supervisor/TLV809E,pins.csv,pad 2,corrected
+supervisor/TLV809E,limits.csv,absolute,corrected
+supervisor/TLV809E,limits.csv,over-supply,corrected
+supervisor/TLV809E,limits.csv,operating,corrected
+supervisor/TLV809E,limits.csv,max,corrected
+supervisor/TLV809E,values.csv,junction_most,confirmed
+supervisor/TLV809E,values.csv,counts_from,corrected
+supervisor/TPS3808,source.csv,TPS3808G33DBVR,corrected
+supervisor/TPS3808,pins.csv,pad 1,corrected
+supervisor/TPS3808,pins.csv,pad 3,corrected
+supervisor/TPS3808,limits.csv,absolute,corrected
+supervisor/TPS3808,limits.csv,operating,corrected
+supervisor/TPS3808,limits.csv,max,corrected
+supervisor/TPS3808,limits.csv,junction,confirmed
+supervisor/TPS3840,source.csv,TPS3840PL30DBVR,corrected
+supervisor/TPS3840,pins.csv,TPS3840DL30DBVR: pad 1,corrected
+supervisor/TPS3840,pins.csv,pad 4,corrected
+supervisor/TPS3840,pins.csv,TPS3840PL30DBVR: pad 1,corrected
+supervisor/TPS3840,limits.csv,TPS3840DL30DBVR: absolute,corrected
+supervisor/TPS3840,limits.csv,absolute,corrected
+supervisor/TPS3840,limits.csv,over-supply,corrected
+supervisor/TPS3840,limits.csv,operating,corrected
+supervisor/TPS3840,limits.csv,max,corrected
+supervisor/TPS3840,limits.csv,TPS3840PL30DBVR: absolute,corrected
+supervisor/TPS3840,limits.csv,TPS3840PL30DBVR: over-supply,corrected
+supervisor/TPS3840,values.csv,counts_from,corrected
+supervisor/TPS3840,values.csv,TPS3840PL30DBVR: counts_from,corrected
+supervisor/TPS3890,source.csv,TPS389001DSER,corrected
+supervisor/TPS3890,pins.csv,pad 3,corrected
+supervisor/TPS3890,pins.csv,pad 6,corrected
+supervisor/TPS3890,limits.csv,absolute,corrected
+supervisor/TPS3890,limits.csv,operating,corrected
+supervisor/TPS3890,limits.csv,max,corrected
+supervisor/TPS3890,values.csv,output_low,corrected
+buck-boost/RT6150B,values.csv,output_capacitor,corrected

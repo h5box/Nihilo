@@ -8,7 +8,7 @@ all,senses,-,supply,-,-,-,1
 all,output,-,push-pull,-,-,-,1
 all,active,-,low,-,-,-,1
 all,delay,100,240,840,ms,ct=-,3
-all,glitch,-,-,-,s,-,-
+all,glitch,-,20,-,us,-; VCC=VTH to (VTH-100mV),3
 MAX809TEUR+T,output_low,-,-,0.3,V,isink=1.2mA vcc=-; VCC=VTH min,3
 MAX809SEUR+T,output_low,-,-,0.3,V,isink=1.2mA vcc=-; VCC=VTH min,3
 MAX809LEUR+T,output_low,-,-,0.4,V,isink=3.2mA vcc=-; VCC=VTH min,3
@@ -29,4 +29,4 @@ all,junction_most,-,-,-,C,-,-
 all,shutdown_temperature,-,-,-,C,-,-
 all,shutdown_release,-,-,-,C,-,-
 all,shutdown_hysteresis,-,-,-,C,-,-
-all,counts_from,-,VCC,-,-,pin=nRESET,2
+all,counts_from,-,VCC,-,-,pin=RESET,2

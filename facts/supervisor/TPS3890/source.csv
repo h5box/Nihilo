@@ -8,4 +8,4 @@ address,https://www.ti.com/lit/ds/symlink/tps3890.pdf,,,,,-
 sha256,ee79599730e7606ba9718d9820b411020e3dcd9ff7d44572f8ee63fead15b9d0,,,,,-
 pages,27,,,,,-
 number,TPS389033DSER,WSON-6,-40C..125C,reel 3000,-,19
-number,TPS389001DSER,WSON-6,-40C..125C,reel 3000,threshold=1.15V threshold_rise=1.157V,19
+number,TPS389001DSER,WSON-6,-40C..125C,reel 3000,threshold=1.15V,19

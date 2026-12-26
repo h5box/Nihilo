@@ -1,7 +1,7 @@
 pad,name,kind
 1,SENSE,analog
 2,GND,ground
-3,nMR,input
+3,MR,input
 4,VDD,power-in
 5,CT,analog
-6,nRESET,open-drain
+6,RESET,open-drain

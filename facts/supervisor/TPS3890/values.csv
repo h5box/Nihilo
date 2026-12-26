@@ -9,7 +9,7 @@ all,output,-,open-drain,-,-,-,1
 all,active,-,low,-,-,-,1
 all,delay,-,25,-,us,ct=open,5
 all,glitch,-,9,-,us,-,5
-all,output_low,-,-,0.25,V,isink=0.4mA vcc=1.5V,5
+all,output_low,-,-,0.25,V,isink=0.4mA vcc=1.5V..,5
 all,output_high,-,-,-,V,isource=- vcc=-,-
 all,valid_from,-,-,0.8,V,-,5
 all,manual_reset,-,yes,-,-,-,3

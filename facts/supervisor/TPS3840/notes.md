@@ -1,6 +1,6 @@
-- TI `SNVSB03E` covers `TPS3840DL30DBVR` (open-drain active-low) and `TPS3840PL30DBVR` (push-pull active-low); `pins.csv` lists `nRESET` as `open-drain` (DL), while PL is push-pull `output`.
-- `nMR` abs max table prints `12 V`, footnote 2 (p5) states `VMR must not be higher than VDD` (`over-supply` `0V` from `VDD`). `6.1` `nRESET` max is `12 V` (DL) vs `VDD + 0.3 V` (PL).
-- `max` `nRESET` is `5 mA` from `6.3` `IRESET` (`±5 mA`, p5; abs max `±70 mA`).
+- TI `SNVSB03E` covers `TPS3840DL30DBVR` (open-drain active-low) and `TPS3840PL30DBVR` (push-pull active-low); `pins.csv` splits by part (`RESET`: `open-drain` DL, `output` PL; overbars stripped, pad 4 `MR/NC`).
+- `MR/NC` abs max prints `12 V`, footnote 2 (p5) states `VMR <= VDD` (`over-supply` `0V` from `VDD`); `6.3` `VMR` is `0..VDD`; `6.1` `RESET` max is `12 V` (DL) vs `VDD + 0.3 V` (PL).
+- `max` `RESET` is `5 mA` from `6.3` `IRESET` (`±5 mA`, p5; abs max `±70 mA`).
 - `threshold` is nominal `3.0 V` from Table 9-2 (p30); `6.5` (p6) prints accuracy `-1.5% / 1% / 1.5%` over `-40..125 C` instead of voltage bounds.
 - `delay` records `CT = open` (`50 us` max, p7); also printed: `CT = 10 nF` (`6.2 ms` typ), `CT = 1 uF` (`619 ms` typ), `tSTRT` (`100/220/350 us`).
 - `glitch` records `tGI_VIT-` (`10 us` typ, 5% overdrive, p7); `tP_HL` is `15 us` typ, `30 us` max.

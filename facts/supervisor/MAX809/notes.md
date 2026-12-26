@@ -1,9 +1,10 @@
 - Legacy Maxim Integrated Products (acquired by Analog Devices) datasheet `19-0344 Rev 4 (12/99)` via LCSC `C16711`; includes Pin Configuration, clean SOT23 temp range, and `21-0051 Rev C` SOT-23 drawing. Newer `Rev 10 (12/15)` adds `+T` lead-free order codes and keeps identical SOT23 specs and `21-0051` package code (though Rev 10 drops the inline pinout/package drawings).
 - `Rev 4` prints `MAX809_EUR-T` (`2.5k` reels); `+T` denotes lead-free/RoHS variant.
-- `watts` is `-` (`320 mW` is at `TA = +70 C`, not `25 C`). `max` `nRESET` uses `VOL` test current (`1.2 mA` for T/S, `3.2 mA` for L; abs max is `20 mA`).
+- `watts` is `-` (`320 mW` is at `TA = +70 C`, not `25 C`). `max` `RESET` uses `VOL` test current (`1.2 mA` for T/S, `3.2 mA` for L; abs max is `20 mA`).
 - `operating` `VCC` is `1.2..5.5 V` (`-40..105 C`; `0..70 C` is `1.0..5.5 V`).
 - `threshold` records 25 C typ and full `-40..105 C` min/max (`T`: `2.92/3.08/3.23`, `S`: `2.78/2.93/3.08`, `L`: `4.40/4.63/4.86 V`).
 - `delay` combines `typ = 240 ms` (`-40..85 C`) and full-range `100..840 ms` (`+85..105 C` extends ends).
 - `MAX809LEUR+T` `output_high` prints `VCC - 1.5 V` (formula, so `-`); `T/S` print `0.8 VCC`.
 - `supply_current` combines `typ` (`-40..85 C`) and `most = 100 uA` (`+85..105 C`).
 - `21-0051 Rev C` (p8) prints `e = 1.778..2.032 mm` between pins 1 and 2; `pitch` is `0.95` per `forms.md` SOT-23 rule. No recommended footprint is printed.
+- Pad 2 prints `RESET` with an overbar (no `n`), recorded as `RESET` per `forms.md`. `glitch` is `20 us` typ (`VCC to Reset Delay`, `VTH` to `VTH - 100 mV`, p3).

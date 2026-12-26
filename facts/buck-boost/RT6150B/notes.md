@@ -4,6 +4,6 @@
 - `in_high_ohms`, `out_high_ohms` use `RDS(ON)_P = 0.15 ohm` typ and `in_low_ohms`, `out_low_ohms` use `RDS(ON)_N = 0.15 ohm` typ (per p3 block diagram: two PMOS high-side switches, two NMOS low-side switches).
 - `quiescent_current` is `60 uA` typ (`IOUT=0mA, PS=0V`, Note 5: not switching, p4).
 - `shutdown_current` is `0.1 / 1 uA` (`EN=0V, not including switch leakage shutdown`, p4).
-- `inductor` is `1.5..4.7 uH`, `2.2 uH` example for 3.3 V output from Li-Ion (p10); `input_capacitor` and `output_capacitor` are minimum `10 uF` (p10).
+- `inductor` is `1.5..4.7 uH`, `2.2 uH` example for 3.3 V output from Li-Ion (p10); `input_capacitor` is minimum `10 uF` (p10); `output_capacitor` is `20 uF` in Typical Application Circuit (p6, curves pp7-8) and minimum `10 uF` (p10).
 - `theta_jc_bottom` is `18.6 C/W` (Note 2 p5: measured at the exposed pad).
 - `W-Type 10L DFN 2.5x2.5` (p13) lists `E=2.400..2.600`, `D=2.400..2.600`, `E2=1.150..1.250` (across), `D2=1.950..2.050` (along). No packing quantity or recommended land pattern is printed in this datasheet.

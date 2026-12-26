@@ -22,4 +22,4 @@ all,junction_most,-,-,125,C,-,6
 all,shutdown_temperature,-,-,-,C,-,-
 all,shutdown_release,-,-,-,C,-,-
 all,shutdown_hysteresis,-,-,-,C,-,-
-all,counts_from,-,VDD,-,-,pin=nRESET,6
+all,counts_from,-,VDD,-,-,pin=RESET,6
