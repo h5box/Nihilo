@@ -233,7 +233,7 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 - **J020 names the first way that it finds.** Close it and ask again: there may be another. It also refuses circuits that are right: many with a part
   of zero ohms at a pin; the block `block/stop-two-channels` with one channel connected; and a gate that the button pulls low through a diode.
 - **Only what `cuts` names is looked at**: not what falls, what still turns, or another supply. In `examples/arm6` the stop is about the drives of base,
-  shoulder and elbow alone. Relays on the boards of the joints make the arm sink and not fall. They hold nothing, a joint tells that a contact at rest has become bad only after a release with its supply on and at least 1 Nm on it (docs/JOINT.md), and with one relay stuck about half the brake is left. The three servos of its wrist may go on pushing: the capacitors on the boards of the joints feed them.
+  shoulder and elbow alone. Relays on the boards of the joints make the arm sink and not fall. They hold nothing, a joint tells that a contact at rest has become bad only after a release with its supply on and at least 1 Nm on it, and with one relay stuck about half the brake is left. The three servos of its wrist may go on pushing: the capacitors on the boards of the joints feed them.
   For how long nobody has computed.
 - **An arm that stops by itself stops pressing, and stays held.** It gives way only to whoever pushes a joint by more than 2 degrees against its spring:
   some 4 Nm in `examples/arm6`, 35 N at 120 mm from the axis. Whoever is pinned and cannot push needs the button or `off`, and then the arm sinks.

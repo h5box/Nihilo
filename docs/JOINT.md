@@ -249,8 +249,8 @@ overshoots.
 
 `examples/joint24` sits behind the motor. What it asks of whoever builds it in:
 
-- a magnet of 6 mm x 2.5 mm, N35, magnetized across, on the axis of the motor, 0.5 to 2 mm above the encoder and within 0.5 mm of
-  its middle. The chip wants 35 to 70 mT, and by calculation this one gives 68 at 0.5 mm, 35 at 2 mm and 27 at 2.5 mm. When the chip
+- a magnet of 6 mm x 2.5 mm, N35, magnetized across, on the axis of the motor, 0.7 to 2 mm above the encoder and within 0.5 mm of
+  its middle. The chip wants 35 to 70 mT, and by calculation this one gives 68 at 0.5 mm, where the strongest and coldest exceeds 70, 35 at 2 mm and 27 at 2.5 mm. When the chip
   says that the field is too weak, the firmware refuses its angle (fault 5). A stronger grade is too strong close by;
 - spacers of 3 mm between the board and the plate of the motor, which is of aluminium: the parts on that side are up to 1.2 mm high. Cut
   what comes through the board of plugs, relays and capacitors to 2 mm;

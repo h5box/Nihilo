@@ -300,14 +300,21 @@ device Joint24 {
     enough: Irlml0060
     enough.D -- COIL_END
     enough.S -- asked.D
-    // While the first is off this keeps the source of the second above its gate: otherwise it rests half open.
+    // While the first is off this keeps the source of the second near its gate: otherwise it rests half open. Not higher: with 45 V at
+    // the end of the coils, when they are let go at 32 V, there are 15 V, and the gate, which the stop pulls to ground, bears 16.
     COIL_END -- rapart1: Res(100k) -- asked.D
-    asked.D -- rapart2: Res(100k) -- GND
+    asked.D -- rapart2: Res(47k) -- GND
     VBUS -- rsag: Res(5.6k) -- zsag.K
     zsag: Zener(12V)
     zsag.A -- enough.G
     enough.G -- renough: Res(10k) -- GND
     enough.G -- cenough: Cap(100nF) -- GND
+    // The line of the stop opens the second as well, past the gate and the controller: a first one that has burnt through, or a gate that
+    // says yes to everything, would otherwise keep the relays from braking.
+    halt: Irlml0060
+    halt.D -- enough.G
+    halt.G -- edge.Y
+    halt.S -- GND
 
     // 0.6 V at 26.7 ohm are 22 mA: the coils draw 30 at least. Broken, or without its plug, no coil lets the gates move.
     flows: Mmbt3906
@@ -543,7 +550,7 @@ device Joint24 {
     }
 
     board {
-        // Behind the motor, with the magnet of its axis 0.5 to 2 mm above the encoder in the middle: within
+        // Behind the motor, with the magnet of its axis 0.7 to 2 mm above the encoder in the middle: within
         // 0.5 mm of the axis its angle is right to 1.2 degrees (its datasheet, page 7).
         circle 76mm
         screws "M3" circle 68mm count 4 from 45deg
@@ -601,6 +608,7 @@ device Joint24 {
         place rcw bottom
         place lift bottom
         place asked bottom
+        place halt bottom
         place enough bottom
         place flows bottom
         place at_u bottom
@@ -868,6 +876,20 @@ scenario stop-pin-held for 260ms {
     expect volts TORQUE -0.05V..0.05V from 234ms
     // Other joints hang on the same line.
     expect volts STOP -0.1V..0.6V from 231ms
+}
+
+// What a jig without motor, magnet and brake can ask a finished board: its supply, crystal, chip, transceiver, both wires and its
+// resistor at the end of the bus. The second frame is the command "off" of docs/JOINT.md.
+scenario asked-by-a-jig for 150ms {
+    set source.volts 24V
+    set plug.closed 1
+    set minus.closed 1
+    set chain.volts 3.3V
+    set end.position 1
+    at 90ms send hub "201##10101410000000000\n"
+    at 100ms send hub "101##100010000000000000000000000000000\n"
+    expect hub "281##101014100" from 90ms to 100ms
+    expect hub "181##1" from 100ms
 }
 
 // The magnet falls off: no angle, no torque.
