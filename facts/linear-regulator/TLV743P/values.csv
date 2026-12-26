@@ -13,7 +13,7 @@ TLV74318PDBVR,short_current,-,-,-,-,-,-
 all,quiescent_current,-,34,60,uA,iout=0mA,6
 all,loaded_current,-,-,-,-,iout=-,-
 all,shutdown_current,-,0.1,1,uA,-,6
-all,line_regulation,-,1,-,mV,vin=vout..vout+1V,6
+all,line_regulation,-,1,-,mV,vin=-; delta VIN=1V from VIN(nom),6
 all,load_regulation,-,16,-,mV,iout=1mA..300mA,6
 TLV74333PDBVR,startup_time,-,800,-,us,-,7
 TLV74318PDBVR,startup_time,-,-,-,-,-,-

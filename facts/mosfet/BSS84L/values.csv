@@ -7,7 +7,7 @@ on_ohms_hot,-,-,-,-,vgs=- tj=-,-
 transconductance,50,-,-,mS,vds=25V id=100mA,2
 input_capacitance,-,36,-,pF,vds=5.0V,2
 output_capacitance,-,17,-,pF,vds=5.0V,2
-reverse_capacitance,-,6.5,-,pF,vds=5.0V,2
+reverse_capacitance,-,6.5,-,pF,vds=-; vdg=5.0V,2
 gate_ohms,-,-,-,-,-,-
 gate_charge,-,2.2,-,nC,vgs=10V vds=40V id=0.5A,2
 gate_source_charge,-,-,-,-,vds=- id=-,-

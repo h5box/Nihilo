@@ -24,10 +24,10 @@ all,output_capacitor,1.5,2.2,47,uF,-,14
 all,output_esr,0,-,0.2,ohm,-,14
 all,discharge_ohms,-,-,-,-,-,-
 all,reverse,-,blocked,-,-,-,13
-all,enable_high,-,-,-,-,-,-
-all,enable_low,-,-,-,-,-,-
-all,enable_rise,0.9,-,-,V,-,5
-all,enable_fall,0,-,0.4,V,-,5
+all,enable_high,0.9,-,-,V,-,5
+all,enable_low,-,-,0.4,V,-,5
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
 all,enable_active,-,high,-,-,-,3
 all,enable_open,-,on,-,-,-,3
 all,enable_ohms,-,-,-,-,-,-
