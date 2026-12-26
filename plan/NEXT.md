@@ -37,8 +37,8 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 ## 3. From an arm to something that walks
 
 1. **More that walks here.** `examples/duck` walks since 26 December with bodies, ground, servos, board and firmware in one simulation, in its shells and by what its own
-   sensor feels: eight seconds ahead. A second of it takes half a minute and more, so turns, a minute, a push and a floor that is not level are still to be played. When its button
-   lets go while it stands, its knees fall against their ends. After it come a servo of 20 g instead of one of 55 g, sensors of distance and a camera's socket, and a gait that was
+   sensor feels: a minute ahead, turns both ways, and with the worst sensor its maker allows. A second of it takes some fifteen seconds, and a push and a floor that is not level are still to be
+   played. Let go while it stands it falls on its bill, so its program lies down first; how stiff the gear of its servo is, which says how hard that is for the teeth, somebody has to measure. After it come a servo of 20 g instead of one of 55 g, sensors of distance and a camera's socket, and a gait that was
    learned with these legs. [examples/duck/README.md]
 2. **Speed.** A second of the arm takes some 130 s of one core, so nobody has played ten minutes of work, in which motors get warm. Units take steps
    of their own length, also behind the switch of a stop, and no single cluster is half of the work any more. `nihilo fit` finds a joint without circuit and firmware
