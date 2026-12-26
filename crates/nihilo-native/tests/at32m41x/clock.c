@@ -187,6 +187,29 @@ TEST(deepsleep_with_a_divided_clock) {
     expect_fault("a real one never wakes");
 }
 
+/* Errata sheet, 1.2.2 */
+static void back_to_hick(nh_time waits) {
+    rig_start_with(8e6);
+    set_bits(CRM_CTRL, BIT(16));
+    CHECK(wait_bits(CRM_CTRL, BIT(17), BIT(17), 5 * NH_MS));
+    set_bits(CRM_CFG, 1);
+    CHECK(wait_bits(CRM_CFG, 0xc, 4, NH_MS));
+    clear_bits(CRM_CTRL, 1);
+    run_for(NH_MS);
+    set_bits(CRM_CTRL, 1);
+    CHECK(wait_bits(CRM_CTRL, 2, 2, 5 * NH_US));
+    run_for(waits);
+    clear_bits(CRM_CFG, 1);
+    CHECK(wait_bits(CRM_CFG, 0xc, 0, NH_MS));
+}
+TEST(hick_says_too_early_that_it_is_ready) {
+    back_to_hick(10 * NH_US);
+    no_fault();
+    rig_end();
+    back_to_hick(0);
+    expect_fault("ES 1.2.2");
+}
+
 int main(void) {
     RUN(after_a_reset);
     RUN(blocks_that_sleep);
@@ -199,5 +222,6 @@ int main(void) {
     RUN(current);
     RUN(deepsleep);
     RUN(deepsleep_with_a_divided_clock);
+    RUN(hick_says_too_early_that_it_is_ready);
     return verdict();
 }

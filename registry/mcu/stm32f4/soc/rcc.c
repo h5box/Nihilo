@@ -136,6 +136,10 @@ static void switch_due(nh_part *p, chip *c, int n) {
     uint32_t to = c->rcc.cfgr & SW;
     if (!oscillator_ready(c, to == SW_PLL ? O_PLL : to == SW_HSE ? O_HSE : O_HSI))
         return;
+#ifdef HSI_SETTLES
+    if (to == SW_HSI && c->now < c->rcc.hsi_settled)
+        nh_fault(p, SAY_HSI_EARLY);
+#endif
     c->rcc.cfgr = (c->rcc.cfgr & ~SWS) | to << 2;
     clocks_update(p, c);
 }
@@ -197,6 +201,10 @@ static void oscillator_switch(nh_part *p, chip *c, int which, bool on) {
         wait_time(c, wait, NEVER);
         return;
     }
+#ifdef HSI_SETTLES
+    if (which == O_HSI)
+        c->rcc.hsi_settled = c->now + HSI_SETTLES;
+#endif
     if (which == O_PLL) {
         clocks_update(p, c);
         pll_check(p, c);

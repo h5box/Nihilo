@@ -5,6 +5,15 @@
  * LSI, the longest that RM 21.4.4 gives. The manual does not say where the prescalers stand when a watchdog is
  * started: both begin to count with the write. */
 
+/* The names of the STM32F4 and the chapters of its manual; a relative has its own. */
+#ifndef SAY_IWDG
+#define SAY_IWDG "IWDG"
+#define SAY_WWDG "WWDG"
+#define SAY_IWDG_KEY "a register of IWDG is written without the key 0x5555 before it (RM 21.3.2): it keeps its value"
+#define SAY_IWDG_BUSY                                                                                                  \
+    "a register of IWDG is written while IWDG_SR says that it is still taking over the value before (RM 21.4.2)"
+#endif
+
 enum { IWDG_KR = 0x00, IWDG_PR = 0x04, IWDG_RLR = 0x08, IWDG_SR = 0x0c, IWDG_WINR = 0x10 };
 enum { KEY_OPEN = 0x5555, KEY_FEED = 0xaaaa, KEY_START = 0xcccc };
 enum { PVU = 1, RVU = 2, WVU = 4 };
@@ -89,7 +98,7 @@ static uint32_t iwdg_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
         value = w->updating;
         break;
     default:
-        no_register(p, "IWDG", reg);
+        no_register(p, SAY_IWDG, reg);
         return 0;
     }
     stays(p, c, NEVER);
@@ -113,10 +122,9 @@ static void iwdg_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value,
             iwdg_counts(c, w->count);
         }
     } else if (what && !w->open) {
-        nh_fault(p, "a register of IWDG is written without the key 0x5555 before it (RM 21.3.2): it keeps its value");
+        nh_fault(p, SAY_IWDG_KEY);
     } else if (what & w->updating) {
-        nh_fault(p, "a register of IWDG is written while IWDG_SR says that it is still taking over the value before "
-                    "(RM 21.4.2)");
+        nh_fault(p, SAY_IWDG_BUSY);
     } else if (what) {
         if (what == PVU)
             w->next.pr = value & 7;
@@ -128,7 +136,7 @@ static void iwdg_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value,
         wait_time(c, WAIT_IWDG_UPDATE, NEVER);
         iwdg_clock(p, c, n);
     } else if (reg != IWDG_SR) {
-        no_register(p, "IWDG", reg);
+        no_register(p, SAY_IWDG, reg);
     }
 }
 
@@ -216,7 +224,7 @@ static uint32_t wwdg_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
         value = w->warned;
         break;
     default:
-        no_register(p, "WWDG", reg);
+        no_register(p, SAY_WWDG, reg);
         return 0;
     }
     stays(p, c, change);
@@ -241,7 +249,7 @@ static void wwdg_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value,
     } else if (reg == WWDG_SR) {
         w->warned &= value & 1;
     } else {
-        no_register(p, "WWDG", reg);
+        no_register(p, SAY_WWDG, reg);
     }
     wwdg_tell(p, c);
 }

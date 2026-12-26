@@ -171,6 +171,7 @@ struct chip {
         uint32_t cr, pllcfgr, cfgr, cir, bdcr, csr; /* CTRL, PLLCFG, CFG, CLKINT, BPDC, CTRLSTS */
         uint32_t reset[BUSES], on[BUSES], in_sleep[BUSES];
         uint32_t picks, misc1, misc2;
+        nh_time hsi_settled;   /* after it was switched on by the program */
         uint64_t sysclk, hclk; /* periods in femtoseconds */
         uint64_t period[5];    /* of the oscillators and behind the PLL, see clock.c */
     } rcc;

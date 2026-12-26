@@ -8,6 +8,11 @@
 #define PLL_STARTS (200 * NH_US)
 #define LSI_STARTS (15 * NH_US)
 #define LSE_STARTS (90 * NH_MS)
+/* ES 1.2.2: after the program has switched HICK off and on again, HICKSTBL comes earlier than the clock is good. */
+#define HSI_SETTLES (10 * NH_US)
+#define SAY_HSI_EARLY                                                                                                  \
+    "SCLK changes to HICK less than 10 us after it was switched on again, and HICKSTBL comes too early then (ES "      \
+    "1.2.2)"
 
 #define SAY_RCC "CRM"
 #define SAY_HSE "HEXT"
@@ -29,7 +34,8 @@ enum { CRM_PICLKS = 0x68, CRM_PLLRESVD = 0x7c, CRM_MISC1 = 0xa0, CRM_MISC2 = 0xa
 #define AUTO_STEP (3u << 4)  /* CRM_MISC2 */
 #define BDCR_MORE (3u << 3)  /* LEXTDRV: how strongly the crystal is driven, which changes nothing here */
 #define NO_RESETS 0u
-#define LPEN_MEMORIES (BIT(15) | BIT(16)) /* the flash and the RAM in CRM_AHBLPEN1, which have no enable (RM 4.3.11) */
+#define LPEN_MEMORIES (BIT(15) | BIT(16)) /* the flash and the RAM in CRM_AHBLPEN1, which have no enable (RM 4.3.11)   \
+                                           */
 
 #include "mcu/stm32f4/soc/rcc.c"
 

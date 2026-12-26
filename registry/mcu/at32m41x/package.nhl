@@ -454,7 +454,7 @@ part At32m412kb {
     need access NRST
 
     // Tables 56, on a board of two layers, 11, 14 and 12
-    // Table 13 has no way of the heat to the pad below. Estimated as for an RP2040, whose pad has about this size.
+    // Table 56 has no way of the heat to the pad below. Estimated as for an RP2040, whose pad has about this size.
     rating { theta-ja 61.3C/W; theta-jb 29C/W; junction -40C..125C; ambient -40C..105C; esd-hbm 6kV }
 
     // Table 30 from -40 to 105 C, and the same at 25 C; tables 31 and 46
@@ -981,7 +981,7 @@ part At32m416kb {
     need access NRST
 
     // Tables 56, on a board of two layers, 11, 14 and 12
-    // Table 13 has no way of the heat to the pad below. Estimated as for an RP2040, whose pad has about this size.
+    // Table 56 has no way of the heat to the pad below. Estimated as for an RP2040, whose pad has about this size.
     rating { theta-ja 61.3C/W; theta-jb 29C/W; junction -40C..125C; ambient -40C..105C; esd-hbm 6kV }
 
     // Table 30 from -40 to 105 C, and the same at 25 C; tables 31 and 46

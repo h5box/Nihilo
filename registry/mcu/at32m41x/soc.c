@@ -66,6 +66,7 @@ enum { IRQS = 95 };
 
 /* Later parts use the names of register bits that earlier ones define. */
 /* clang-format off */
+#include "soc/names.c"
 #include "soc/clock.c"
 #include "soc/functions.c"
 #include "mcu/stm32f4/soc/pins.c"

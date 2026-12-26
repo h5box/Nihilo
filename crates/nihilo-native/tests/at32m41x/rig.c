@@ -17,6 +17,12 @@ void rig_start_with(double crystal) {
     rig_on();
 }
 
+void rig_start_low(double crystal) {
+    rig_new();
+    bench_param(b, PARAM_LSE, crystal);
+    rig_on();
+}
+
 void rig_fast(void) {
     enum { PLL = 2 };
     set_bits(CRM_APB1EN, BIT(28));

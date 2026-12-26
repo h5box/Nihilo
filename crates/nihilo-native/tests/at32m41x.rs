@@ -16,4 +16,4 @@ macro_rules! model {
         }
     )*};
 }
-model!(adc buses clock flash pins serial timer watchdog);
+model!(adc buses clock flash pins rtc serial timer watchdog);

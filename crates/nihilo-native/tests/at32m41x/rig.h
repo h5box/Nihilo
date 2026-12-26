@@ -12,6 +12,8 @@
 
 /* As rig_start(), with a crystal of so many Hz at the inputs of HEXT */
 void rig_start_with(double crystal);
+/* The same at those of LEXT */
+void rig_start_low(double crystal);
 
 /* 180 MHz from HICK through the PLL at 1.3 V, with the clocks of all ports and SCFG on */
 void rig_fast(void);
