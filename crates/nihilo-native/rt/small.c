@@ -1145,16 +1145,6 @@ static void go_ahead(nh_circuit *c, int k) {
             return;
         }
     }
-#ifdef DBG
-    static FILE *f;
-    if (!f)
-        f = fopen("/tmp/claude-0/s/926759985346/scratchpad/dbg.log", "w");
-    fprintf(f, "%d ahead %.9g .. %.9g order %d step %.3g:", k, s->at * 1e-12, s->end * 1e-12, s->order, s->step);
-    for (int p = d->at; p < d->at + d->nodes + d->coils + d->rails; p++)
-        fprintf(f, " %s=%.5g", nh_design.node[p] ? nh_design.node[p] : "", y[p]);
-    fprintf(f, " moves %g\n", moves);
-    fflush(f);
-#endif
     s->stale = false;
     s->moved = false;
     if (!s->lasting && s->corner == NH_NEVER && moves < NH_STILL && seconds(s->at, s->end) >= RESTFUL)
