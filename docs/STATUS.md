@@ -18,12 +18,11 @@ finished, and pass on what concerns yours.
 4. **Parts do what their datasheets say**, mostly with typical numbers. A number that no document gives is an estimate, and the package says so:
    `nihilo explain servo/sts3215` shows that of the servo.
 5. **The time of firmware is counted, not measured.** On the ESP32-C3 80 of 93 short sequences take what the real chip takes, to 1 %. An RP2040, the
-   first Arm chip that was asked, takes exactly the cycles of the simulation in 51 of 67; the other 16 use its ports, its slow bus, the memory of USB or its
-   divider, where one to three cycles for each access are counted wrong. Its drivers take the simulated time to 1 % in 138 of 153 values; 16 readings of the
-   converter take twice as long as simulated, and SPI at 62.5 MHz 22 % longer. For all other chips the cycles come from manuals, and nobody has compared them.
+   first Arm chip that was asked, took exactly the cycles of the simulation in 51 of 67, and in all 67 since its model was corrected by what it had said. Its
+   drivers take the simulated time to 1 % in 141 of 153 values. That is one chip of each kind. For all others the cycles come from manuals, and nobody has compared them.
 6. **The attacks are a list, not everything.** Not on it are mains, surge and burst, a charger that gives 9 to 20 V unasked, vibration, damp and a
    radio nearby. Two faults at the same moment are not played.
-7. **The test of finished boards finds a part of the mistakes** that an assembly line can make: 80 % on `sentinel`, 22 % on `examples/brain`, whose
+7. **The test of finished boards finds a part of the mistakes** that an assembly line can make: 81 % on `sentinel`, 22 % on `examples/brain`, whose
    board runs no firmware of ours. `report.md` says how many on yours, and names the others.
 8. **Mechanics are rigid bodies.** Links pass through each other, gears lose and give what the source says, and their life is a formula. Heat goes
    through still air.
@@ -36,8 +35,8 @@ finished, and pass on what concerns yours.
 - **Protect you from a project.** The models in a project's own packages are C. Whatever simulates a device compiles them and runs them with your
   rights; `check` runs nothing of them. Read the project of a stranger before you run it.
 - **Order.** `deploy` prepares an order and checks that it is what was verified. It tells no factory, and nobody has sent such an order.
-- **Other chips.** Seven controllers can be simulated: CH32V003, ESP32-C3, STM32G031, STM32G431, STM32G474, STM32F405 and one of the two cores of the
-  RP2354A. There is no FPGA, and no radio but a module that brings its firmware along. A computer with Linux, as on `examples/brain`, is replaced by
+- **Other chips.** Eight controllers can be simulated: CH32V003, ESP32-C3, STM32G031, STM32G431, STM32G474, STM32F405, and one of the two cores of the
+  RP2040 and the RP2354A. There is no FPGA, and no radio but a module that brings its firmware along. A computer with Linux, as on `examples/brain`, is replaced by
   something that writes registers.
 - **Some kinds of parts.** The registry has 372 packages. It has no laser that measures a distance, no reader for NFC, no codec,
   no cellular module and no bare radio chip for WLAN or Bluetooth. `nihilo parts` finds what there is. A part of
@@ -107,10 +106,12 @@ a cable that is cut pull an output 2.9 V below ground. Both have been judged aga
 soldered in the wrong way round, which an attack younger than the verdict found; a transistor in its minus wire cures that, and with it the device has borne
 all attacks and has its package for the factory.
 
-The ninth, a toy car, is not fit after two versions. With some pieces of a slotted disc the first went 15 to 18 cm for a step of 10, and the attacks called
+The ninth, a toy car, is not fit after three versions. With some pieces of a slotted disc the first went 15 to 18 cm for a step of 10, and the attacks called
 that unharmed. Today they call most attacks on what it sees and on its pieces `unknown`, and with the word that their hint names they find the discs: write
 `differs` at a stimulus if every promise is to hold at both ends of its range. The second keeps its steps within 4 mm over the spread of its parts and has a
 whole package, and stops on a slippery table after a quarter of its turn, where the first had turned right. Nobody but the judge had asked for such a table.
+The third turns right there, and one car in fifteen now and then goes 14 to 19 cm for a step of 10: a reckoning of 6.6 ms stands in a loop with a beat of 4.
+The simulation shows it for a car that has it, and does not say that the firmware was late for its own beat; no attack plays such a car.
 
 ### Packages
 

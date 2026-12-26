@@ -1,0 +1,10 @@
+part,pad,name,kind
+all,1,P1,passive
+all,2,P2,passive
+all,M1,TAB1,no-connect
+all,M2,TAB2,no-connect
+SM03B-SRSS-TB(LF)(SN),3,P3,passive
+SM06B-SRSS-TB(LF)(SN),3,P3,passive
+SM06B-SRSS-TB(LF)(SN),4,P4,passive
+SM06B-SRSS-TB(LF)(SN),5,P5,passive
+SM06B-SRSS-TB(LF)(SN),6,P6,passive

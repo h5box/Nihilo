@@ -1,0 +1,6 @@
+[machine]
+name = "busbar-row"
+version = "0.1.0"
+
+[machine.devices]
+module = "../../blind/busbar-thermometer"

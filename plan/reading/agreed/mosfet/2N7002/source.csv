@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,"JIANGSU CHANGJIANG ELECTRONICS TECHNOLOGY CO., LTD",-,-,-,-,1
+all,title,SOT-23 Plastic-Encapsulate MOSFETS 2N7002,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,?,-,-,-,-,1
+all,date,"Sep,2016",-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/a141b8bd86b14475955ac8c4d3eea0a8.pdf,-,-,-,-,-
+all,sha256,7941fb423af7c6c6c8979063a7e8819bb19217ece275efcce18948950a41d9f6,-,-,-,-,-
+all,pages,5,-,-,-,-,-
+all,number,2N7002,SOT-23,-,reel 3000,-,5

@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,International Rectifier,-,-,-,-,1
+all,title,IRLML6402PbF HEXFET Power MOSFET,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,April 28 2014,-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/cbb772034cd347699e04b0410a90a146.pdf,-,-,-,-,-
+all,sha256,f132e42181a0ad68abdb4cb3ee90b5e767368991293e118e405fbb5d4f2837ac,-,-,-,-,-
+all,pages,9,-,-,-,-,-
+all,number,IRLML6402TRPBF,SOT-23,-,reel 3000,-,1

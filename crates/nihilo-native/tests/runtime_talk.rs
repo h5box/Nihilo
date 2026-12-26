@@ -683,7 +683,7 @@ fn pulses_that_nobody_hears_cost_nothing() {
         let sc = Scenario { duration: 3e-3, ..d.scenarios[0].clone() };
         let net = d.nets.iter().position(|n| n.name == "WAVE").unwrap();
         let mut s = Session::start(&image, &d, &SessionOptions { fidelity, nodes: 1, chain: None }).unwrap();
-        let options = RunOptions { waves: if curve { vec![net] } else { Vec::new() }, frames_every: None };
+        let options = RunOptions { waves: if curve { vec![net] } else { Vec::new() }, frames_every: None, ..RunOptions::default() };
         s.begin(&d, &sc, &options).unwrap();
         s.run_until(2e-3).unwrap();
         s.reset_stats().unwrap();

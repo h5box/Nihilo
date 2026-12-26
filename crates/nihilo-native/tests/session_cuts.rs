@@ -42,7 +42,7 @@ impl Subject {
     }
 
     fn of((d, image): (Design, Image), scenario: &str, frames_every: f64) -> Subject {
-        let options = RunOptions { waves: (1..d.nets.len()).collect(), frames_every: Some(frames_every) };
+        let options = RunOptions { waves: (1..d.nets.len()).collect(), frames_every: Some(frames_every), ..RunOptions::default() };
         let mut subject = Subject { d, image, scenario: scenario.into(), options, tweaks: Tweaks::default(), busy: Vec::new() };
         let sc = subject.sc();
         let mut s = fake::witnessed(&subject.image, &subject.d, sc);

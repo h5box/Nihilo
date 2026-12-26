@@ -74,7 +74,7 @@ sha256 = "9a73b971e63bd7d63ef7c8f2eda27bee0e1e9faf1a10f827cdf67d8774287a94"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "1b729ffce103873035bd11dd47dc99a2178f72a7850d55d9bb929458e3754565"
+sha256 = "aa0c466e515d079fc0b0fd269414bb44270f41bd0d3dc843a3fd3b280d49842e"
 
 [packages."model/contact"]
 version = "1.0.0"

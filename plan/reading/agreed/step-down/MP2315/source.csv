@@ -8,4 +8,4 @@ all,address,https://atta.szlcsc.com/upload/public/pdf/source/20240315/E986BDF075
 all,sha256,d6b7273aa78f73d302202f0b44cc97fab17be177222ec00f0add0b8828ee6c30,-,-,-,-,-
 all,pages,18,-,-,-,-,-
 all,number,MP2315GJ-Z,TSOT23-8,-40C..125C,-,-,2
-all,number,?,TSOT23-8,?,-,-,2
+all,number,MP2315GJ,TSOT23-8,-40C..125C,-,-,2

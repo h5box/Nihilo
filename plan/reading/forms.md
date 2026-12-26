@@ -25,10 +25,11 @@ stands here has to stand in your form. `facts.py next` writes the empty form for
    if it says "max", "up to", "≤" or "less than", to `least` if it says "min", "at least", "≥" or "more than", else to `typical`. A
    tolerance or accuracy of `±2 %` is `-2` and `2` with `-` between them; before any other number the `±` is left out: `±25 µV` under MAX is
    `most` 25. A cell that spans several lines of a table holds for each of them, and so does the heading above them. A word stands in
-   `typical`.
+   `typical`. A highest temperature (`junction_most`, `shutdown_release` apart) is a maximum and stands in `most`, also in a table with one column.
 5. **`-` is what the document does not give.** Never guess, never take a number from another document or from a similar part. What is
    printed as a formula of another voltage (`VIO + 0.3 V`), as "internally limited" or as "see figure" is `-` as well, unless this page asks
    for it. An empty cell means that you have not looked yet, and the check says so.
+   An item that asks `yes` or `no` is answered `no` when the document shows nothing of it: `-` is no answer there.
 6. **Several lines for one item?** Strike out, in this order, until one is left:
    a. lines for another order number, case or version than yours;
    b. lines for other conditions than the item names;
@@ -101,7 +102,8 @@ Mind drawings that show the part from below.
 (`nRESET`), with its sign if it has one (`IN+`, `D-`), and whole if it has a stroke (`EN/UVLO`); of a second name in brackets nothing is
 taken (`PB7 (SDA)` is `PB7`). `EP` is called `EP`, too; only if the table gives it in one line with another pin it has the name of that pin
 (`GND`, `VIN`), and in a transistor that of its end (`D`); the program compares its kind and not its name. Pads without a connection are
-`NC`. Contacts of a connector without names are `P1`, `P2`, ..; its solder tabs `TAB1`, `TAB2`, .. at pads `M1`, `M2`, ..
+`NC`. Contacts of a connector without names are `P1`, `P2`, ..; its solder tabs `TAB1`, `TAB2`, .. at pads `M1`, `M2`, ..;
+the legs of a metal shell are `SHELL`, all of them, at pads `M1`, `M2`, .. too, whatever the document calls these (`S1`, `EH1`)
 
 `kind`, the first line that fits:
 
@@ -173,8 +175,8 @@ inches, take the millimetres. If the document has no drawing and names none, all
 | `span_along` | mm | the same the other way, only for cases with pads on four sides |
 | `lead_length` | mm | the length of a lead that lies on the board (foot, terminal) |
 | `lead_width` | mm | |
-| `body_across` | mm | the body without leads |
-| `body_along` | mm | |
+| `body_across` | mm | the body without leads, in the direction of `span`: from lead to lead. A diode with a lead at either end has its longer side here, and so has a chip with two pads |
+| `body_along` | mm | the body the other way, the direction in which `pitch` is counted |
 | `height` | mm | from the board to the top |
 | `leads_down` | mm | wired parts: how far the leads reach down from the surface they stand on |
 | `below_across` | mm | the metal pad below the case |
@@ -629,6 +631,9 @@ Pins: `K` (band, pad 1) and `A`, `passive`. Limits and items are those of each n
 
 Surge clamps and ESD protection, also arrays. Pins `passive`: one line `K` (band, pad 1) and `A`, both ways `P` and `N`; arrays with the
 names of the document, its ground `GND` is `ground`.
+
+A series has a line of voltages for each number. Here `differs` names all four that a design needs, for every number but the first:
+`standoff=24V breakdown=26.7V..29.5V clamp=38.9V peak-amps=10.3A`, and `direction=both` before them where the number clamps both ways.
 
 | limit | which number |
 |---|---|

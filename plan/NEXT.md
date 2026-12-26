@@ -6,9 +6,8 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 
 ## 1. What only a real part can say
 
-1. An RP2040 has answered since 26 December, from its RAM: cycles of the Cortex-M0+, the core of our STM32G031 too, its blocks, its drivers and what it draws
-   ([docs/TRUTH.md](../docs/TRUTH.md)). Ours has to take over what it said: the cycles at the ports and buses, the converter, SPI at its fastest, the current.
-   Its watchdog bites when our driver says so. Not asked yet: a program in its flash, I2C and anything else with something at the pins, and the second core.
+1. An RP2040 has answered on 26 December, from its RAM: cycles of the Cortex-M0+, the core of our STM32G031 too, its blocks, its drivers, its open pins and what it draws,
+   and ours has taken it over ([docs/TRUTH.md](../docs/TRUTH.md)). Not asked yet: a program in its flash, anything with something at the pins, and the second core.
 2. An STM32G431 answers it. All joints run on it, and no STM32 has run a line of ours. [docs/TRUTH.md: the ESP32-C3 showed a driver that lost data]
 3. Without buying anything: published recordings of an STS3215 for 12 V, turned into the table that `nihilo fit` reads; and the nine SO-101 arms again, since the
    friction of our servo was changed after the first time. [docs/TRUTH.md, "What others measured"; OLD/facts/measured.md, 1.8 and 2]
@@ -60,7 +59,9 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 
 ## 5. Boards, chips, parts
 
-1. Firmware of others that stops at its start, by the names of the registers. [docs/LIMITS.md, "Firmware and chips"]
+1. Firmware of others that stops at its start, by the names of the registers. [docs/LIMITS.md, "Firmware and chips"] A joint with an AT32M416, once the chip is there (item 9 of
+   the week): the firmware of `examples/joint24` takes 16.6 KiB of RAM without its stack, 11 of them the code of the current loop, and that chip has 16; from its flash,
+   five wait states at 180 MHz, nobody has run the loop.
 2. moteus c1, a motor controller of others, as a measure for the placer: complete with our places after 981 s, with one seed. [OLD/repro/moteus-c1/README.md]
 3. A new exam: fresh devices with one mistake each, by somebody who has not read the rules. The three old ones say little now, for most of what they let through is
    repaired. One is being written since 26 December. [OLD/exam.md]

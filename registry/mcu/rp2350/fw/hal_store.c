@@ -7,20 +7,16 @@
  * Two sectors at the end of the flash take turns: a block goes to the one that does not hold the last. A sector begins
  * with a checksum of all the rest and a word with the length of the block and a number that grows with every block; the
  * page with both is programmed last. */
-#include "hal_mcu.h"
+#include <hal_mcu.h>
 #ifdef HAL_HAS_STORE
 #include "hal_store.h"
-#include "rp2350.h"
+#include <rp2.h>
 
 enum { SECTOR_BYTES = 4096, PAGE_BYTES = 256, HEAD_BYTES = 8 };
 /* From the start of the flash; rp2354a.ld keeps the program out. */
 #define FIRST_SECTOR (0x200000u - 2 * SECTOR_BYTES)
 #define FLASH 0x10000000u
 _Static_assert((HAL_STORE_BYTES + HEAD_BYTES) % PAGE_BYTES == 0, "whole pages");
-
-/* DS 12.14.6: how QMI reads the flash */
-#define QMI_M0_TIMING 0x400d000cu
-#define QMI_M0_RCMD 0x400d0014u
 
 /* Number << 12 | length: a sector bears 100 000 erasures. */
 #define LENGTH(head) ((head) & 0xfffu)
@@ -64,23 +60,6 @@ int hal_store_read(void *to, size_t n) {
         bytes[i] = (uint8_t)(word >> 8 * (i % 4));
     }
     return 0;
-}
-
-/* Erases a sector, or programs a page of it, and leaves the flash as fast as it was. */
-static void flash_does(uint32_t at, const uint8_t *page) {
-    /* DS 5.4.8.7: the ways to read that the ROM can set up, by their commands */
-    uint32_t command = io_get(QMI_M0_RCMD) & 0xff, divider = io_get(QMI_M0_TIMING) & 0xff;
-    uint32_t mode = command == 0xeb ? 3 : command == 0xbb ? 2 : command == 0x0b ? 1 : 0;
-    uint32_t old = io_irq_off();
-    io_rom("IF", 0, 0, 0, 0); /* connect_internal_flash */
-    io_rom("EX", 0, 0, 0, 0); /* flash_exit_xip */
-    if (page)
-        io_rom("RP", at, io_address(page), PAGE_BYTES, 0); /* flash_range_program */
-    else
-        io_rom("RE", at, SECTOR_BYTES, SECTOR_BYTES, 0x20); /* flash_range_erase */
-    io_rom("FC", 0, 0, 0, 0);                               /* flash_flush_cache */
-    io_rom("XM", mode, divider, 0, 0);                      /* flash_select_xip_read_mode */
-    io_irq_restore(old);
 }
 
 /* Four bytes of the block, and zeros behind its end */

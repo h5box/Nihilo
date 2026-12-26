@@ -13,6 +13,7 @@ pub mod gear;
 mod grid;
 mod hard;
 mod kernel;
+mod laid;
 mod making;
 mod names;
 mod rays;
@@ -25,6 +26,7 @@ pub use assembly::{Assembled, Bare, Before, Done, First, List, Piece, assemble, 
 pub use build::{Group, Mass, Mesh, Solid, build};
 pub use cover::{Cover, Filled, Out};
 pub use hard::{Bar, Common, Hard, Shared};
+pub use laid::{Laid, lay};
 pub use making::judge;
 pub use screws::{ScrewsHold, Weakest};
 pub use sheet::{Blank, blank};

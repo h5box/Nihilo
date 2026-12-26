@@ -204,6 +204,7 @@ static void adc_start(nh_part *p, chip *c, uint32_t value) {
     if (c->mux[MUX_PAD + channel] & (FUN_WPU | FUN_WPD) || pad_drives(p, c, channel) != NH_Z)
         nh_note(p, "IO%d is measured while the chip itself drives or pulls it", channel);
     c->adc_code = adc_code(p, c, channel);
+    nh_converted(p, pin_of_pad[channel], c->adc_code);
     /* The controller waits, by its own clock, for the two times in APB_SARADC_FSM_WAIT and 19 clocks that no document
      * mentions, and then takes 20 bits with that clock divided by SAR_CLK_DIV: so a real chip took 1196 cycles of 80
      * MHz where the divider was 2, 876 with 1, 1516 with 3, and up to 150 more now and then, which are left out

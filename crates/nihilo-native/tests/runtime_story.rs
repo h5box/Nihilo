@@ -492,7 +492,7 @@ fn a_scenario_begins_anew() {
     s.send(None, term, b"x").unwrap();
     s.run_until(5e-3).unwrap();
     assert_eq!(s.report().unwrap()[0].consoles["term"], "x");
-    let both = RunOptions { waves: vec![net(&d, "KEY"), net(&d, "VDD"), net(&d, "KEY")], frames_every: None };
+    let both = RunOptions { waves: vec![net(&d, "KEY"), net(&d, "VDD"), net(&d, "KEY")], frames_every: None, ..RunOptions::default() };
     let r = run_scenario(&mut s, &d, &sc, &both).unwrap();
     assert!(r.passed);
     assert_eq!((r.seconds, s.now()), (0.1, 0.105));
@@ -535,7 +535,7 @@ fn nothing_is_left_of_a_scenario() {
             let hertz = nets.iter().map(|n| Expectation::Frequency { net: *n, range, from, to });
             let all = amps.chain(volts).chain(hertz);
             sc.expects = all.map(|check| Expect { node: None, check, text: String::new(), origin: None }).collect();
-            options = RunOptions { waves: nets.clone(), frames_every: Some(MS) };
+            options = RunOptions { waves: nets.clone(), frames_every: Some(MS), ..RunOptions::default() };
         }
         // Cut short, so that everything is still being watched.
         s.begin(&d, &sc, &options).unwrap();
@@ -574,7 +574,7 @@ fn without_a_supply() {
     // Nobody has ever seen a picture on it.
     s.begin(&d, &sc, &RunOptions::default()).unwrap();
     assert_eq!(s.report().unwrap()[0].frames, []);
-    let r = run_scenario(&mut s, &d, &sc, &RunOptions { waves: vec![], frames_every: Some(12.0 * MS) }).unwrap();
+    let r = run_scenario(&mut s, &d, &sc, &RunOptions { waves: vec![], frames_every: Some(12.0 * MS), ..RunOptions::default() }).unwrap();
     let typed: Vec<char> = s.seen().unwrap()[0].iter().filter(|e| e.what == 3).map(|e| e.detail as u8 as char).collect();
     assert_eq!(typed, ['a', 'd']);
     // Said once each time it is off, and in each scenario.
@@ -608,7 +608,7 @@ fn a_picture_of_the_present() {
     let sign = part(&d, "sign");
     let sc = fake::scenario(&d, "empty");
     let mut s = fake::start(&image, &d, sc);
-    s.begin(&d, sc, &RunOptions { waves: vec![], frames_every: Some(MS) }).unwrap();
+    s.begin(&d, sc, &RunOptions { waves: vec![], frames_every: Some(MS), ..RunOptions::default() }).unwrap();
     s.stimulus(None, sign, "lamps", 3.0, 0.0).unwrap();
     s.run_until(MS).unwrap();
     s.stimulus(None, sign, "lamps", 9.0, 0.0).unwrap();
@@ -640,7 +640,7 @@ fn a_picture_of_another_size() {
     let sign = part(&d, "sign");
     let sc = fake::scenario(&d, "empty");
     let mut s = fake::start(&image, &d, sc);
-    s.begin(&d, sc, &RunOptions { waves: vec![], frames_every: Some(MS) }).unwrap();
+    s.begin(&d, sc, &RunOptions { waves: vec![], frames_every: Some(MS), ..RunOptions::default() }).unwrap();
     s.run_until(1.5 * MS).unwrap();
     for (stimulus, until) in [("turned", 2.0), ("turned", 2.5), ("grey", 3.0), ("grey", 4.5)] {
         s.stimulus(None, sign, stimulus, 1.0, 0.0).unwrap();
@@ -869,7 +869,7 @@ fn steps_and_requests() {
         (13.0, set(sign, "lamps", 5.0, 0.0)),
         (13.0, pulse(w, "knob", -7.0, 0.5 * MS)),
     ];
-    let waves = RunOptions { waves: (0..d.nets.len()).filter(|n| *n != d.ground).collect(), frames_every: None };
+    let waves = RunOptions { waves: (0..d.nets.len()).filter(|n| *n != d.ground).collect(), frames_every: None, ..RunOptions::default() };
     let run = |sc: &Scenario, by_hand: bool| {
         let mut s = fake::witnessed(&image, &d, sc);
         s.begin(&d, sc, &waves).unwrap();

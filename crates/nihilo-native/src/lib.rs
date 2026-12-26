@@ -24,6 +24,7 @@ mod quiet;
 pub mod run;
 pub mod rv32;
 pub mod session;
+pub mod small;
 pub mod thumb;
 pub mod who;
 

@@ -5,7 +5,10 @@
 #include <math.h>
 #include <string.h>
 
-#define CYCLE (1e12 / 150e6) /* ps */
+#define CYCLE (1e12 / RIG_HERTZ) /* ps */
+
+/* Nearest whole ns */
+#define NS_OF(cycles) ((uint32_t)((cycles) * (CYCLE / 1e3) + 0.5))
 
 typedef struct {
     uint32_t zero, one, period; /* ns */
@@ -33,7 +36,7 @@ static bool reads(output o, const uint8_t *bytes, size_t n, times t) {
     int all = bench_edges(b, &e);
     size_t bit = 0;
     double shorter = t.zero < t.one ? t.zero : t.one;
-    double step = CYCLE * ceil(round(shorter * 0.15) / 1024);
+    double step = CYCLE * ceil(round(shorter * (RIG_HERTZ / 1e9)) / 1024);
     double period = round(t.period * 1e3 / step) * step;
     nh_time first = 0, rise = 0;
     bool same = true;
@@ -94,9 +97,9 @@ static void any_length(void) {
 static void any_times(void) {
     /* Every length around the places where the program of the machine changes, and then the long ones */
     for (uint32_t cycles = 1; cycles < 110; cycles += cycles < 3 || (cycles > 30 && cycles < 38) ? 1 : 5) {
-        uint32_t zero = (cycles * 20 + 1) / 3;
+        uint32_t zero = NS_OF(cycles);
         for (uint32_t more = 0; more < 40; more += more < 3 || more > 28 ? 1 : 9) {
-            uint32_t one = ((cycles + more) * 20 + 1) / 3;
+            uint32_t one = NS_OF(cycles + more);
             times t = {cycles % 2 ? one : zero, cycles % 2 ? zero : one, one + 40 > 800 ? one + 40 : 800};
             program_start();
             any_bytes(2);

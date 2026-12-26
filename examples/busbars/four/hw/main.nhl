@@ -1,0 +1,44 @@
+// Four of the modules with the reader and the end of the line: small enough to be played with every fault in full.
+use module reader end
+
+machine Four {
+    brief "Four busbar thermometers on one line, and the one that reads them"
+    reader: Reader(MODULES: 4) { with supply }
+    repeat n 1..4 { bar$n: BusbarTemp { set addr.number $n; without psu plc next rest tap } }
+    last: LineEnd
+    cable c0 from reader/line to bar1/j { length 1000mm; section 0.5mm2; wire P1 to P24; wire P2 to GND; wire P3 to A; wire P4 to B }
+    repeat n 1..3 {
+        cable c$n from bar$n/j to bar$n+1/j { length 15000mm; section 0.5mm2 }
+    }
+    cable tail from bar4/j to last/j { length 1000mm; section 0.5mm2; wire GND to P2; wire A to P3; wire B to P4 }
+    limits { ambient -10C..60C; quantity 1 }
+}
+
+scenario all for 3s {
+    repeat n 1..4 { set bar$n/bar.surface 45C }
+    at 0s set bar3/bar.surface 85C
+    expect reader/oled "4 of 4" by 2.5s
+    expect reader/oled "No 3" by 2.5s
+    expect reader/oled never "silent" from 2.5s
+}
+
+// The wire A is torn behind the second module: the first two are read, the others are missed.
+scenario torn for 5s {
+    repeat n 1..4 { set bar$n/bar.surface 45C }
+    at 2.5s cut c2.A
+    expect reader/oled "4 of 4" by 2.5s
+    expect reader/oled "2 of 4" from 4s
+    expect reader/oled "silent 3 4" from 4s
+}
+
+// Somebody has set the same address twice: 2 talks over 2, and nobody has 3. The reader misses both. It would show 2 as "garbled": the two say
+// the same at first and drift apart later. The simulation lets it hear nothing instead (docs/LIMITS.md), so what stands on the display is not asked here.
+scenario twice for 4s {
+    set bar3/addr.number 2
+    set bar1/bar.surface 45C
+    set bar2/bar.surface 45C
+    set bar3/bar.surface 85C
+    set bar4/bar.surface 45C
+    expect reader/oled "2 of 4" from 3s
+    expect reader/oled never "85.0"
+}

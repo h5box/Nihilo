@@ -2,7 +2,7 @@
 
 use crate::check::checked;
 use crate::stages::{currents_of, laid_out, unplayed};
-use crate::{Context, Done, Outcome, bones, frame, openings, pieces};
+use crate::{Context, Done, Outcome, bones, frame, openings, pieces, prints};
 use nihilo_fab::{LayoutOptions, OwnSolid};
 use nihilo_ir::assembly::{AssemblySpec, Step};
 use nihilo_ir::gear::{Cycloid, GearPart};
@@ -216,6 +216,11 @@ pub fn bodies(all: &[Made], together: &[Assembled]) -> Vec<OwnSolid> {
         exact: false,
     };
     all.iter().map(one).chain(screws.into_iter().map(screw)).collect()
+}
+
+/// How many of each solid that is made go into one device.
+pub fn counts(all: &[Made], together: &[Assembled]) -> BTreeMap<String, usize> {
+    bodies(all, together).into_iter().filter(|b| !b.bought).map(|b| (b.name, b.count as usize)).collect()
 }
 
 /// The same in kg, as far as it is known: whole assemblies, and one of each solid that nobody puts anywhere.
@@ -549,7 +554,9 @@ fn of_machine(project: &MachineProject) -> Done {
     for a in &frame.together {
         out.put(&format!("{}.md", a.name), sheet(a).into_bytes())?;
     }
-    let mut text = frame::told(bodies, &frame, true);
+    let prints = prints::all(&frame.solids, &c.machine.as_ref().map(|m| frame.counts(m)).unwrap_or_default())?;
+    prints::files(&prints)?.into_iter().try_for_each(|(name, bytes)| out.put(&name, bytes))?;
+    let mut text = frame::told(bodies, &frame, true) + &prints::told(&prints);
     if let Some(m) = &c.machine {
         diags.extend(frame.compared(m));
         for (name, bytes) in bones::files(&frame, m)? {
@@ -569,7 +576,8 @@ fn of_machine(project: &MachineProject) -> Done {
         }
     }
     out.names.iter().for_each(|name| text += &format!("wrote {name}\n"));
-    let result = json!({ "solids": numbers(&frame.solids), "gears": frame.gears.1, "assemblies": assembled_numbers(&frame.together), "files": out.names });
+    let printed: Vec<Value> = prints.iter().map(prints::Print::numbers).collect();
+    let result = json!({ "solids": numbers(&frame.solids), "prints": printed, "gears": frame.gears.1, "assemblies": assembled_numbers(&frame.together), "files": out.names });
     Ok(Outcome { diags, sources: c.sources, text, result, ..Outcome::default() })
 }
 
@@ -623,11 +631,14 @@ impl Solids {
         for a in &together {
             out.put(&format!("{}.md", a.name), sheet(a).into_bytes())?;
         }
+        let prints = prints::all(&all, &counts(&all, &together))?;
+        prints::files(&prints)?.into_iter().try_for_each(|(name, bytes)| out.put(&name, bytes))?;
         for (name, cut) in cuts.iter().filter(|c| !c.1.triangles.is_empty()) {
             out.put(name, cut.stl(name))?;
         }
         let written = out.names;
-        let mut text = list(&all, true) + &not_looked_at(&all, &compiled.assemblies, &together) + &gears + &steps(&together);
+        let mut text =
+            list(&all, true) + &prints::told(&prints) + &not_looked_at(&all, &compiled.assemblies, &together) + &gears + &steps(&together);
         for (piece, [x, y, z]) in &reach {
             let to = |r: &[f64; 2]| format!("{} to {}", r[0], r[1]);
             let _ = writeln!(text, "  {piece} of the device: x {}, y {}, z {} mm", to(x), to(y), to(z));
@@ -645,7 +656,7 @@ impl Solids {
             diags,
             sources: compiled.sources,
             text,
-            result: json!({ "solids": numbers(&all), "gears": gear_numbers, "assemblies": assembled_numbers(&together), "files": written,
+            result: json!({ "solids": numbers(&all), "prints": prints.iter().map(prints::Print::numbers).collect::<Vec<_>>(), "gears": gear_numbers, "assemblies": assembled_numbers(&together), "files": written,
                 "device_mm": reach.iter().map(|(p, r)| (p.to_string(), json!(r))).collect::<serde_json::Map<_, _>>() }),
             ..Outcome::default()
         })

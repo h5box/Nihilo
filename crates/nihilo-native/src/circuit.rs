@@ -18,8 +18,12 @@ pub const FILES: &[(&str, &str)] = &[
     ("nh_math.h", include_str!("../rt/nh_math.h")),
     ("nh_math.c", include_str!("../rt/nh_math.c")),
     ("circuit_tables.h", include_str!("../rt/circuit_tables.h")),
+    ("nh_cards.h", include_str!("../rt/nh_cards.h")),
     ("circuit.c", include_str!("../rt/circuit.c")),
 ];
+
+/// The same circuit as the small form of a board has it, see [`crate::small`].
+pub const SMALL: &[(&str, &str)] = &[FILES[0], FILES[1], FILES[2], FILES[3], ("small.c", include_str!("../rt/small.c"))];
 
 /// The fidelity for the final word on this circuit: `Exact`, unless it has a bridge with a coil or a motor
 /// behind it. Such a converter makes half a million pulses in a second, and a second of it would take

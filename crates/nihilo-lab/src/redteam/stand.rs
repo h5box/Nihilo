@@ -331,7 +331,7 @@ impl<'a> Stand<'a> {
     pub fn watch(&self, start: Start, seconds: f64, nets: &[NetId], moves: &[(f64, Move)]) -> Result<Vec<Wave>, Diag> {
         let quiet = self.proof.quiet(seconds);
         self.from(start, Fidelity::Fast, |run| {
-            run.s.begin(&self.bench.d, &quiet, &RunOptions { waves: nets.to_vec(), frames_every: None })?;
+            run.s.begin(&self.bench.d, &quiet, &RunOptions { waves: nets.to_vec(), frames_every: None, ..RunOptions::default() })?;
             run.play(run.s.now(), moves, seconds)?;
             Ok(run.s.finish()?.nodes.swap_remove(0).waves)
         })
@@ -659,7 +659,7 @@ impl<'a> Stand<'a> {
             (Fidelity::Fast, Scenario { ambient_c, duration, expects: Vec::new(), ..proof.scenario.clone() })
         };
         self.from(a.start, fidelity, |run| {
-            run.s.begin(&self.bench.d, &sc, &RunOptions { waves: nets.to_vec(), frames_every: None })?;
+            run.s.begin(&self.bench.d, &sc, &RunOptions { waves: nets.to_vec(), frames_every: None, ..RunOptions::default() })?;
             run.play(run.s.now(), &a.moves, sc.duration)?;
             Ok(run.s.finish()?.nodes.swap_remove(0).waves)
         })
