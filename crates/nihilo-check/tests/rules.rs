@@ -457,6 +457,18 @@ fn a_low_level_that_is_none() {
     assert_eq!(with(&format!("{part}g2.A -- r: Watt(1k) -- g.Y")), [""; 0]);
 }
 
+/// A pin of a controller that a contact inside leads to an amplifier takes any voltage, without a converter behind it.
+#[test]
+fn a_pin_that_leads_to_an_amplifier() {
+    let level = |pin: &str| {
+        let part = "part Inside { class other; pin 1 VCC power-in operating 3V..4V; pin 2 GND ground; pin 3 PLUS bidir supply VCC; pin 4 PLAIN bidir supply VCC; pin 5 OUT passive; pin 6 NC no-connect; model { switch way PLUS IN ron 100ohm; opamp amp IN OUT OUT VCC GND gbw 1MHz ohms 100ohm }; footprint \"F\" { dual 6 pitch 1mm span 4mm pad 1mm x 0.5mm rect }; body 3mm x 3mm x 1mm }";
+        let wired = format!("i: Inside\ni.VCC -- V3\ni.GND -- GND\nVIN -- t: Watt(10k) -- i.{pin} -- b: Watt(4.7k) -- GND");
+        codes(&format!("use checked\n{part}\ndevice T {{ {BASE}\n{wired}\n}}")).into_iter().filter(|c| c == "C009").count()
+    };
+    assert_eq!(level("PLAIN"), 1);
+    assert_eq!(level("PLUS"), 0);
+}
+
 #[test]
 fn a_pin_that_may_measure() {
     let level = |pin: &str| {
