@@ -38,8 +38,8 @@ enum { PAD_LIST(PAD_NUMBER) };
 /* The signals of a block, each kind counts its own from 0. The last one stands for those that
  * nothing here knows. */
 enum { SIGNALS = 12, SIG_OTHER = SIGNALS - 1 };
-enum { SIG_CH1, SIG_CH2, SIG_CH3, SIG_CH4, SIG_CH1N, SIG_CH2N, SIG_CH3N, SIG_ETR, SIG_BKIN };
-enum { SIG_TX, SIG_RX, SIG_CTS, SIG_RTS };
+enum { SIG_CH1, SIG_CH2, SIG_CH3, SIG_CH4, SIG_CH1N, SIG_CH2N, SIG_CH3N, SIG_ETR, SIG_BKIN, SIG_CH4N, SIG_BKIN2 };
+enum { SIG_TX, SIG_RX, SIG_CTS, SIG_RTS, SIG_CK };
 enum { SIG_SCK, SIG_MISO, SIG_MOSI, SIG_NSS };
 enum { SIG_SCL, SIG_SDA, SIG_SMBA };
 enum { SIG_DP, SIG_DM, SIG_ID };
@@ -73,7 +73,6 @@ enum {
 };
 
 /* Bits of RCC_CSR that say why the chip started, RM 7.3.21 */
-#define RESET_BOR BIT(25)
 #define RESET_PIN BIT(26)
 #define RESET_POWER BIT(27)
 #define RESET_SOFTWARE BIT(28)
@@ -87,6 +86,7 @@ typedef struct port {
     uint16_t plain;   /* pads that put out their bit of ODR and do nothing else */
     uint16_t digital; /* pads whose Schmitt trigger is on */
     uint8_t lock_step;
+    uint16_t hdrv; /* GPIOx_HDRV of an AT32 */
 } port;
 
 /* A timer: four channels, the external trigger and the break */
@@ -179,6 +179,15 @@ typedef struct rtc {
     bool init, locked, wakes, calls;
 } rtc;
 
+/* A signal that a function brings to a pad; the list of a chip is in its functions.c. */
+typedef struct function {
+    uint8_t pad, number, block, signal;
+    const char *name;
+} function;
+#define PAD_AF(pad, number, block, signal) {pad, number, B_##block, SIG_##signal, #block "_" #signal},
+/* One that nothing here knows */
+#define PAD_OTHER(pad, number, signal) {pad, number, B_SYS, SIG_OTHER, #signal},
+
 /* frame.c */
 typedef struct block {
     uint32_t base, size;
@@ -209,8 +218,16 @@ static void bus_write(nh_part *p, void *state, uint32_t addr, uint32_t value, in
 extern const nh_cortex_chip SOC_(_arm);
 #define arm SOC_(_arm)
 
-/* clock.c */
+/* clock.c, for rcc.c: SYSCLK from the PLL, whether its factors are allowed, which enables a block needs, registers
+ * behind those that all chips have, and what RCC_CR refuses */
 static void clocks_update(nh_part *p, chip *c);
+static void pll_check(nh_part *p, const chip *c);
+static uint32_t clock_bits(int block);
+static void rcc_reset(nh_part *p, chip *c, int n);
+static bool rcc_has_more(uint32_t reg);
+static uint32_t rcc_reads_more(const chip *c, uint32_t reg);
+static void rcc_writes_more(nh_part *p, chip *c, uint32_t reg, uint32_t value);
+static void cr_checks(nh_part *p, const chip *c, uint32_t value);
 static void blocks_open(nh_part *p, chip *c);
 /* Cycles of HCLK in one of the bus of a block */
 static uint32_t bus_cycles(const chip *c, int block);
@@ -224,6 +241,10 @@ static void supply_current(nh_part *p, chip *c);
 static void stop(nh_part *p, chip *c);
 static nh_time go_on(nh_part *p, chip *c);
 
+/* power.c: what else goes with the domain of RTC. flash.c: whether it takes a program */
+static void backup_clears(chip *c);
+static bool flash_programs(const chip *c);
+
 /* rtc.c: its domain is reset */
 static void rtc_clear(nh_part *p, chip *c);
 static void nrst_edge(nh_part *p, chip *c, bool high);
@@ -236,8 +257,21 @@ static void pad_out(nh_part *p, chip *c, int block, int signal);
 static bool pad_connected(const chip *c, int block, int signal);
 /* The level of a signal that comes in. */
 static bool pad_seen(const chip *c, int block, int signal);
+static void port_sort(chip *c, int n);
+static void ports_sort(chip *c);
+static void port_puts(nh_part *p, chip *c, port *port, uint32_t levels);
 /* A line of EXTI has another level: 0 to 15 are pads. */
 static void exti_edge(nh_part *p, chip *c, int line, bool high);
+
+/* syscfg.c: what a port holds after a reset, registers behind those that all chips have, whether a block listens to a
+ * pad that has no function, which it then hears; and the interrupt of a line of EXTI */
+static void port_starts(port *port, int n);
+static bool port_has_more(uint32_t reg);
+static uint32_t port_reads_more(const port *port, uint32_t reg);
+static void port_writes_more(nh_part *p, chip *c, port *port, uint32_t reg, uint32_t value, int bytes);
+static bool pad_minds(const chip *c, int pad);
+static void pad_minded(nh_part *p, chip *c, int pad);
+static int exti_irq(int line);
 
 /* dma.c: a request that is a level, one that has just happened, and one that is taken back */
 static void dma_ask(nh_part *p, chip *c, int request, bool on);

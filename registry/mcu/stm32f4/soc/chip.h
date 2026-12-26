@@ -52,7 +52,21 @@ enum { CLOCKED_LIST(WAIT_NUMBER) CLOCKED, BEFORE_TIMED = CLOCKED - 1, TIMED_LIST
 /* TIM1 to TIM14 are counted from 0. */
 enum { TIMERS = 14, USARTS = 6, SPIS = 3 };
 
+/* The lines of EXTI that there are, RM 12.2.5 */
+#define EXTI_LINES 0x7fffffu
+
 #include "shared.h"
+
+#define RESET_BOR BIT(25) /* beside those of shared.h */
+/* Pads that the chip itself pulls low while it is in reset: none */
+#define PULLED_IN_RESET(pad) false
+
+/* The line of EXTI for the wake-up timer of RTC, RM 12.2.5 */
+#define EXTI_RTC_WAKES 22
+
+/* The pads of the crystal */
+#define HSE_IN PH0
+#define HSE_OUT PH1
 
 /* What asks for DMA, by the names of tables 43 and 44; those of a timer in the order of the bits of its
  * SR. Whether a stream hears it is a matter of dma.c. */

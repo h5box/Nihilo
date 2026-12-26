@@ -9,7 +9,9 @@
 /* Later parts use the names of register bits that earlier ones define. */
 /* clang-format off */
 #include "soc/clock.c"
+#include "soc/functions.c"
 #include "soc/pins.c"
+#include "soc/syscfg.c"
 #include "soc/rtc.c"
 #include "soc/power.c"
 #include "soc/flash.c"

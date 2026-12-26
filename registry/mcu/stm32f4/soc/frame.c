@@ -207,7 +207,7 @@ static void bus_write(nh_part *p, void *state, uint32_t addr, uint32_t value, in
             blocks[n].kind->write(p, c, blocks[n].n, addr - blocks[n].base, value & lanes(bytes), bytes);
     } else if (addr - FLASH_BASE < FLASH_BYTES) {
         flash_store(p, c, addr - FLASH_BASE, value, bytes);
-    } else if (addr < FLASH_BYTES && !(c->flash.cr & F_PG)) {
+    } else if (addr < FLASH_BYTES && !flash_programs(c)) {
         flash_store(p, c, addr, value, bytes);
     } else if (addr < FLASH_BYTES || addr >> 16 == 0x1fff) {
         refuse(p, "writing the flash at its second address, its option bytes or its OTP area");

@@ -70,7 +70,7 @@ static void rtc_tell(nh_part *p, chip *c) {
     if (on == c->rtc.calls)
         return;
     c->rtc.calls = on;
-    exti_edge(p, c, 22, on);
+    exti_edge(p, c, EXTI_RTC_WAKES, on);
 }
 
 static void rtc_plan(chip *c) {
