@@ -1743,6 +1743,20 @@ shutdown, standby or quiescent current in the datasheet, add its highest value t
 package, for example as `load off VIN GND amps 5uA` that the model of the part switches. Not looked at: what flows backwards into the output of
 a chip whose input is dead, chips whose current nobody counts, and promises beyond the first ones that ask for 64 voltages at a time.
 
+### S042 - There is no small form for this part
+
+`nihilo small` replaces the circuit of a board by a simpler one that keeps its firmware, its plugs and what people see and hear. For the
+part in the message there is no rule yet: bridges with a coil or a motor behind them, and motors. Such a device can be played in full only,
+with `nihilo sim`.
+
+### S043 - The small form differs from the device
+
+A scenario was played in full and in the small form, and something that has to be equal is not: a promise, a line that a terminal
+received, a message of a part, a picture, or the current of the supply by more than 5 %. The message names both. The full run is the judge, so
+this small form must not take the place of the device in anything larger. Nothing in the source is wrong by that. Simulate the
+device in full, and tell us: a rule by which the program makes such forms does not hold for this circuit. Where a
+number is shown with a digit that hangs on the rounding of a converter, less than a tenth of its step can be the difference.
+
 ## Layout, enclosure, physics
 
 ### F001 - The parts do not fit on the board
