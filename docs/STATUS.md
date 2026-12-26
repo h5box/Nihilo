@@ -107,10 +107,12 @@ a cable that is cut pull an output 2.9 V below ground. Both have been judged aga
 soldered in the wrong way round, which an attack younger than the verdict found; a transistor in its minus wire cures that, and with it the device has borne
 all attacks and has its package for the factory.
 
-The ninth, a toy car, is not fit after two versions. With some pieces of a slotted disc the first went 15 to 18 cm for a step of 10, and the attacks called
+The ninth, a toy car, is not fit after three versions. With some pieces of a slotted disc the first went 15 to 18 cm for a step of 10, and the attacks called
 that unharmed. Today they call most attacks on what it sees and on its pieces `unknown`, and with the word that their hint names they find the discs: write
 `differs` at a stimulus if every promise is to hold at both ends of its range. The second keeps its steps within 4 mm over the spread of its parts and has a
 whole package, and stops on a slippery table after a quarter of its turn, where the first had turned right. Nobody but the judge had asked for such a table.
+The third turns right there, and one car in fifteen now and then goes 14 to 19 cm for a step of 10: a reckoning of 6.6 ms stands in a loop with a beat of 4.
+The simulation shows it for a car that has it, and does not say that the firmware was late for its own beat; no attack plays such a car.
 
 ### Packages
 

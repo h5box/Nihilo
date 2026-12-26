@@ -123,6 +123,8 @@ were written from the same documents: where both misread one, no test shows it.
 - **Processor.** Time is counted, not measured, on every chip but the ESP32-C3. On the CH32V003 what the chip has fetched ahead is not counted: 5 and
   9 instructions of 4 bytes take 10 and 18 cycles here, 8 and 16 on a real one (github.com/CaiB/CH32V003-Architecture-Exploration). The Arm cores
   follow Arm's manuals; by CoreMark the M4 is up to a quarter slower here than Arm says. Let a timer decide wherever time matters.
+- **A program that is late for itself** is not told. How long a loop stays away from its rest is measured nowhere: a reckoning of 6.6 ms in a beat of
+  4 ms shows only in a scenario in which something comes of it, and then without its reason (row 294 of [the table](../plan/reviews/blind/README.md)).
 - **Firmware of others that sets up a whole chip** may end a scenario with S002 though it runs. What was tried, on 25 December 2026, built from its
   sources and played for 0.3 s with nothing around the chip: Klipper starts without a word on the STM32G431, the STM32G474 and the RP2354A. On the
   STM32F405 it is told of two things that the manual forbids: clocks of blocks that the chip does not have, and an endpoint of USB with less room
