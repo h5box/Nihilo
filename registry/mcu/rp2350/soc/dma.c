@@ -1,4 +1,4 @@
-/* dma.c - the DMA controller (DS 12.6) with its sixteen channels, four pacing timers and the sniffer.
+/* dma.c - the DMA controller (DS 12.6) with its channels, four pacing timers and the sniffer.
  *
  * What the datasheet calls credits is looked up when it matters: a channel of a FIFO may move as long as there is room
  * or something to fetch. Only what happens once, the end of a period of PWM and the tick of a timer, is counted. A
@@ -9,31 +9,19 @@ enum {
     DMA_AL_STRIDE = 0x10,
     DMA_CH_STRIDE = 0x40,
     DMA_INTR = 0x400,
-    DMA_TIMER0 = 0x440,
-    DMA_TRIGGER = 0x450,
-    DMA_SNIFF_CTRL = 0x454,
-    DMA_SNIFF_DATA = 0x458,
-    DMA_LEVELS = 0x460,
-    DMA_ABORT = 0x464,
-    DMA_N_CHANNELS = 0x468,
-    DMA_SECCFG = 0x480,
-    DMA_SECCFG_IRQ0 = 0x4c0,
-    DMA_SECCFG_MISC = 0x4d0,
-    DMA_MPU = 0x500,
-    DMA_MPU_END = 0x544,
     DMA_DEBUG = 0x800,
 };
 /* CTRL */
 #define DMA_EN BIT(0)
 #define DMA_HIGH BIT(1)
-#define DMA_QUIET BIT(23)
-#define DMA_BSWAP BIT(24)
-#define DMA_SNIFF BIT(25)
-#define DMA_BUSY BIT(26)
+#define DMA_QUIET BIT(DMA_QUIET_AT)
+#define DMA_BSWAP BIT(DMA_QUIET_AT + 1)
+#define DMA_SNIFF BIT(DMA_QUIET_AT + 2)
+#define DMA_BUSY BIT(DMA_QUIET_AT + 3)
 #define DMA_WRITE_ERROR BIT(29)
 #define DMA_READ_ERROR BIT(30)
 #define DMA_ERRORS (DMA_WRITE_ERROR | DMA_READ_ERROR)
-#define DMA_CTRL_BITS 0x03ffffffu
+#define DMA_CTRL_BITS (BIT(DMA_QUIET_AT + 3) - 1)
 enum { SELF = 1, ENDLESS = 15 };
 
 /* DS 12.6.4.2: a transfer in each cycle. ESTIMATE: from the request to the end of the write DMA_LATENCY cycles go by.
@@ -41,10 +29,10 @@ enum { SELF = 1, ENDLESS = 15 };
 enum { DMA_LATENCY = 4, DMA_BUNCH = 32, NOBODY = 0xff };
 
 static uint32_t dma_request(const channel *h) {
-    return h->ctrl >> 17 & 63;
+    return h->ctrl >> DMA_REQUEST_AT & 63;
 }
 static int dma_chains(const channel *h) {
-    return h->ctrl >> 13 & 15;
+    return h->ctrl >> DMA_CHAIN_AT & 15;
 }
 
 static bool dma_waits_for(const chip *c, uint32_t request) {
@@ -115,7 +103,7 @@ static uint32_t dma_credits(const chip *c, const channel *h) {
 }
 
 static void dma_irqs(nh_part *p, chip *c) {
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i < DMA_LINES; i++)
         irq_line(p, c, IRQ_DMA_0 + i, (c->dma.raw & c->dma.inte[i]) | c->dma.intf[i]);
 }
 
@@ -230,12 +218,12 @@ static uint32_t dma_sum(const chip *c) {
     return c->dma.sniff & BIT(11) ? ~sum : sum;
 }
 
-/* The address after one item; `field` is the pair of bits that says how it goes on. */
+/* The address after one item; `field` is the bit, or the pair of them, that says how it goes on. */
 static uint32_t dma_step(const channel *h, uint32_t addr, int field, bool write) {
     static const int32_t steps[] = {0, 1, 2, -1};
-    uint32_t next = addr + (uint32_t)steps[h->ctrl >> field & 3] * (1u << (h->ctrl >> 2 & 3));
-    uint32_t ring = h->ctrl >> 8 & 15;
-    if (!ring || (h->ctrl >> 12 & 1) != write)
+    uint32_t next = addr + (uint32_t)steps[h->ctrl >> field & DMA_WAYS] * (1u << (h->ctrl >> 2 & 3));
+    uint32_t ring = h->ctrl >> DMA_RING_AT & 15;
+    if (!ring || (h->ctrl >> (DMA_RING_AT + 4) & 1) != write)
         return next;
     return (addr & ~(BIT(ring) - 1)) | (next & (BIT(ring) - 1));
 }
@@ -252,7 +240,7 @@ static bool dma_moves(nh_part *p, chip *c, channel *h) {
         dma_sniff(c, value, bytes);
     uint32_t to = h->to;
     h->from = dma_step(h, h->from, 4, false);
-    h->to = dma_step(h, h->to, 6, true);
+    h->to = dma_step(h, h->to, DMA_TO_AT, true);
     if (h->mode != ENDLESS)
         h->left--;
     if (!dma_store(p, c, to, value, bytes)) {
@@ -287,8 +275,8 @@ static void dma_start(nh_part *p, chip *c, int i) {
                  i, (unsigned)request);
     if (request >= DREQ_PWM_WRAP0 && request < DREQ_I2C0_TX)
         slice_looks(p, c, (int)(request - DREQ_PWM_WRAP0));
-    h->mode = (uint8_t)(h->count >> 28);
-    h->left = h->count & 0xfffffff;
+    h->mode = (uint8_t)(DMA_MODES ? h->count >> 28 : 0);
+    h->left = DMA_MODES ? h->count & 0xfffffff : h->count;
     h->credits = 0;
     if (request >= DREQ_TIMER0 && request < DREQ_ALWAYS)
         h->ticks = dma_ticks(c, (int)(request - DREQ_TIMER0));
@@ -298,7 +286,7 @@ static void dma_start(nh_part *p, chip *c, int i) {
         if (dma_chains(h) != i || h->mode == SELF)
             nh_fault(p,
                      "channel %d of the DMA is started with TRANS_COUNT = 0 and is to start another one: whether "
-                     "that happens is left to chance (erratum RP2350-E8)",
+                     "that happens is left to chance (" DMA_EMPTY_CHAINS ")",
                      i);
         if (!(h->ctrl & DMA_QUIET))
             c->dma.raw |= BIT(i);
@@ -415,13 +403,13 @@ static uint32_t dma_read(nh_part *p, chip *c, int n, uint32_t reg) {
     case DMA_N_CHANNELS:
         return CHANNELS;
     }
-    if (reg >= DMA_SECCFG && reg < DMA_SECCFG_IRQ0)
+    if (within(reg, DMA_SECCFG, DMA_SECCFG_IRQ0))
         return 3 | (c->dma.locked >> (reg - DMA_SECCFG) / 4 & 1) << 2;
-    if (reg >= DMA_SECCFG_IRQ0 && reg < DMA_SECCFG_MISC)
+    if (within(reg, DMA_SECCFG_IRQ0, DMA_SECCFG_MISC))
         return 3;
     if (reg == DMA_SECCFG_MISC)
         return 0x3ff;
-    if (reg >= DMA_MPU && reg < DMA_MPU_END)
+    if (within(reg, DMA_MPU, DMA_MPU_END))
         return 0;
     if (reg >= DMA_DEBUG && reg < DMA_DEBUG + CHANNELS * DMA_CH_STRIDE && reg % DMA_CH_STRIDE < 8)
         return reg & 4 ? c->dma.channel[i].count : dma_credits(c, &c->dma.channel[i]);
@@ -455,7 +443,7 @@ static void dma_aborts(nh_part *p, chip *c, uint32_t which) {
     for (uint32_t busy = c->dma.busy & which; busy; busy &= busy - 1) {
         int i = __builtin_ctz(busy);
         channel *h = &c->dma.channel[i];
-        if (h->ctrl & DMA_EN && dma_chains(h) != i)
+        if (DMA_ABORT_CHAINS && h->ctrl & DMA_EN && dma_chains(h) != i)
             nh_fault(p,
                      "channel %d of the DMA is aborted while EN is 1 and CHAIN_TO names another one, which may start "
                      "then (erratum RP2350-E5)",
@@ -476,7 +464,7 @@ static void dma_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         if (reg / 4 % 4 == 0 || reg / 4 % 4 == 3)
             c->dma.raw &= ~value;
         else
-            *word = put(*word, value, how) & 0xffff;
+            *word = put(*word, value, how) & (BIT(CHANNELS) - 1);
     } else if (reg >= DMA_TIMER0 && reg < DMA_TRIGGER) {
         int timer = (int)(reg / 4 % 4);
         c->dma.pace[timer] = put(c->dma.pace[timer], value, how);
@@ -499,7 +487,7 @@ static void dma_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         dma_aborts(p, c, value);
     } else if (reg >= DMA_DEBUG && reg < DMA_DEBUG + CHANNELS * DMA_CH_STRIDE && reg % DMA_CH_STRIDE == 0) {
         c->dma.channel[(reg - DMA_DEBUG) / DMA_CH_STRIDE].credits = 0;
-    } else if (reg >= DMA_SECCFG && reg < DMA_MPU_END) {
+    } else if (within(reg, DMA_SECCFG, DMA_MPU_END)) {
         if (put(dma_read(p, c, n, reg), value, how) != dma_read(p, c, n, reg))
             refuse(p, "the security of the DMA (SECCFG_*, MPU_*)");
     } else {

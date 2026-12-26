@@ -1,0 +1,351 @@
+package "0.1.0"
+brief "RP2040: a microcontroller with two Cortex-M0+ cores and its flash outside"
+use mcu/rp2350 // whose drivers and model it shares
+use memory/spi-flash
+use passive
+
+// From the RP2040 datasheet: tables and figures without another name are its own.
+// No document that is at hand tells what the assembler's drawing looks like: the angle is calculated.
+
+part Rp2040 {
+    class mcu
+    brief "Raspberry Pi RP2040: Cortex-M0+, 125 MHz, 264 KiB RAM, flash outside, QFN-56"
+    // The crystal at XIN and XOUT, which the source connects itself with its two capacitors. It has to be there: the
+    // oscillator inside is anywhere from a third to twice its frequency, and USB needs these 12 MHz.
+    param crystal frequency 12MHz
+    // What a computer knows the device by, with `usbfs`. These numbers are for trials only
+    // (https://pid.codes/1209/0001): who sells a device needs their own.
+    param usb-vendor number 4617
+    param usb-product number 1
+
+    // Tables 643, 646 and 647, for an IOVDD of 3.3 V. The output resistance is what the greatest loss at 12 mA comes
+    // to: 0.5 V. No pin stands 5 V. ESTIMATE: the capacitance, which no table has.
+    cell io {
+        supply IOVDD_1; vih 2V; vil 0.8V; absolute -0.5V..3.63V; over-supply 0.5V
+        drive 40ohm; pull 50k; max 12mA; leakage 1uA; capacitance 5pF
+    }
+    cell analog {
+        supply IOVDD_1; vih 2V; vil 0.8V; absolute -0.5V..3.63V; over-supply 0.5V
+        drive 40ohm; pull 50k; max 12mA; leakage 1uA; capacitance 5pF
+    }
+    cell flash {
+        supply IOVDD_49; vih 2V; vil 0.8V; absolute -0.5V..3.63V; over-supply 0.5V
+        drive 40ohm; max 12mA; capacitance 5pF
+    }
+    cell usb { supply USB_VDD; vih 2V; vil 0.8V; absolute -0.5V..3.63V; drive 45ohm; max 12mA; capacitance 5pF }
+    // The levels at the pins above are those for 3.3 V.
+    cell io-supply { operating 2.97V..3.63V; absolute -0.5V..3.63V }
+    cell adc-supply { operating 1.62V..3.63V; absolute -0.5V..3.63V }
+    cell usb-supply { operating 3.135V..3.63V; absolute -0.5V..3.63V }
+    cell core { operating 1.05V..1.16V; absolute -0.5V..1.21V }
+    cell regulator { operating 1.63V..3.63V; absolute -0.5V..3.63V }
+
+    // Figure 2 and table 1
+    pin 1 IOVDD_1 power-in cell io-supply
+    pin 2 GPIO0 bidir cell io
+    pin 3 GPIO1 bidir cell io
+    pin 4 GPIO2 bidir cell io
+    pin 5 GPIO3 bidir cell io
+    pin 6 GPIO4 bidir cell io
+    pin 7 GPIO5 bidir cell io
+    pin 8 GPIO6 bidir cell io
+    pin 9 GPIO7 bidir cell io
+    pin 10 IOVDD_10 power-in cell io-supply
+    pin 11 GPIO8 bidir cell io
+    pin 12 GPIO9 bidir cell io
+    pin 13 GPIO10 bidir cell io
+    pin 14 GPIO11 bidir cell io
+    pin 15 GPIO12 bidir cell io
+    pin 16 GPIO13 bidir cell io
+    pin 17 GPIO14 bidir cell io
+    pin 18 GPIO15 bidir cell io
+    pin 19 TESTEN input cell io
+    pin 20 XIN analog absolute -0.5V..3.63V required
+    pin 21 XOUT analog absolute -0.5V..3.63V
+    pin 22 IOVDD_22 power-in cell io-supply
+    pin 23 DVDD_23 power-in cell core
+    pin 24 SWCLK input cell io
+    pin 25 SWDIO bidir cell io
+    pin 26 RUN input cell io
+    pin 27 GPIO16 bidir cell io
+    pin 28 GPIO17 bidir cell io
+    pin 29 GPIO18 bidir cell io
+    pin 30 GPIO19 bidir cell io
+    pin 31 GPIO20 bidir cell io
+    pin 32 GPIO21 bidir cell io
+    pin 33 IOVDD_33 power-in cell io-supply
+    pin 34 GPIO22 bidir cell io
+    pin 35 GPIO23 bidir cell io
+    pin 36 GPIO24 bidir cell io
+    pin 37 GPIO25 bidir cell io
+    pin 38 GPIO26 bidir cell analog
+    pin 39 GPIO27 bidir cell analog
+    pin 40 GPIO28 bidir cell analog
+    pin 41 GPIO29 bidir cell analog
+    pin 42 IOVDD_42 power-in cell io-supply
+    pin 43 ADC_AVDD power-in cell adc-supply
+    pin 44 VREG_VIN power-in cell regulator
+    pin 45 VREG_VOUT power-out
+    pin 46 USB_DM bidir cell usb
+    pin 47 USB_DP bidir cell usb
+    pin 48 USB_VDD power-in cell usb-supply
+    pin 49 IOVDD_49 power-in cell io-supply
+    pin 50 DVDD_50 power-in cell core
+    pin 51 QSPI_SD3 bidir cell flash
+    pin 52 QSPI_SCLK bidir cell flash
+    pin 53 QSPI_SD0 bidir cell flash
+    pin 54 QSPI_SD2 bidir cell flash
+    pin 55 QSPI_SD1 bidir cell flash
+    pin 56 QSPI_SS bidir cell flash
+    pin 57 GND ground
+
+    // Table 280; function 2
+    function uart tx rx {
+        map UART0 { tx GPIO0 GPIO12 GPIO16 GPIO28; rx GPIO1 GPIO13 GPIO17 GPIO29 }
+        map UART1 { tx GPIO4 GPIO8 GPIO20 GPIO24; rx GPIO5 GPIO9 GPIO21 GPIO25 }
+    }
+    // Function 7: two of the state machines of PIO1 are a port, see fw/hal_half.c.
+    function half data {
+        map PIO1_A { data GPIO2 GPIO3 GPIO4 GPIO5 GPIO6 GPIO7 GPIO8 GPIO9 GPIO10 GPIO11 GPIO12 GPIO13 GPIO14 GPIO15 GPIO16 GPIO17 GPIO18 GPIO19 GPIO20 GPIO21 GPIO22 GPIO23 GPIO24 GPIO25 GPIO0 GPIO1 GPIO26 GPIO27 GPIO28 GPIO29 }
+        map PIO1_B { data GPIO2 GPIO3 GPIO4 GPIO5 GPIO6 GPIO7 GPIO8 GPIO9 GPIO10 GPIO11 GPIO12 GPIO13 GPIO14 GPIO15 GPIO16 GPIO17 GPIO18 GPIO19 GPIO20 GPIO21 GPIO22 GPIO23 GPIO24 GPIO25 GPIO0 GPIO1 GPIO26 GPIO27 GPIO28 GPIO29 }
+    }
+    // Function 1
+    function spi sck mosi miso cs {
+        map SPI0 { sck GPIO18 GPIO22 GPIO2 GPIO6; mosi GPIO19 GPIO23 GPIO3 GPIO7; miso GPIO16 GPIO20 GPIO0 GPIO4; cs any }
+        map SPI1 { sck GPIO10 GPIO14 GPIO26; mosi GPIO11 GPIO15 GPIO27; miso GPIO8 GPIO12 GPIO24 GPIO28; cs any }
+    }
+    // Function 3. The driver works the pins itself and leaves the units alone, see fw/hal_i2c.c.
+    function i2c sda scl {
+        map I2C0 { sda GPIO20 GPIO16 GPIO24 GPIO12 GPIO0 GPIO4 GPIO8 GPIO28; scl GPIO21 GPIO17 GPIO25 GPIO13 GPIO1 GPIO5 GPIO9 GPIO29 }
+        map I2C1 { sda GPIO18 GPIO22 GPIO2 GPIO6 GPIO10 GPIO14 GPIO26; scl GPIO19 GPIO23 GPIO3 GPIO7 GPIO11 GPIO15 GPIO27 }
+    }
+    // Eight slices; the channels 1 and 2 are A and B of the datasheet.
+    function pwm out {
+        map PWM0 channel 1 { out GPIO0 GPIO16 }
+        map PWM0 channel 2 { out GPIO1 GPIO17 }
+        map PWM1 channel 1 { out GPIO2 GPIO18 }
+        map PWM1 channel 2 { out GPIO3 GPIO19 }
+        map PWM2 channel 1 { out GPIO4 GPIO20 }
+        map PWM2 channel 2 { out GPIO5 GPIO21 }
+        map PWM3 channel 1 { out GPIO6 GPIO22 }
+        map PWM3 channel 2 { out GPIO7 GPIO23 }
+        map PWM4 channel 1 { out GPIO8 GPIO24 }
+        map PWM4 channel 2 { out GPIO9 GPIO25 }
+        map PWM5 channel 1 { out GPIO10 GPIO26 }
+        map PWM5 channel 2 { out GPIO11 GPIO27 }
+        map PWM6 channel 1 { out GPIO12 GPIO28 }
+        map PWM6 channel 2 { out GPIO13 GPIO29 }
+        map PWM7 channel 1 { out GPIO14 }
+        map PWM7 channel 2 { out GPIO15 }
+    }
+    function usbfs dp dm {
+        map USB { dp USB_DP; dm USB_DM }
+    }
+    function adc in against ADC_AVDD {
+        map GPIO26 ADC channel 0
+        map GPIO27 ADC channel 1
+        map GPIO28 ADC channel 2
+        map GPIO29 ADC channel 3
+    }
+    // Those of the converter and of the first serial port come last.
+    function out pin { map { pin GPIO2 GPIO3 GPIO4 GPIO5 GPIO6 GPIO7 GPIO8 GPIO9 GPIO10 GPIO11 GPIO12 GPIO13 GPIO14 GPIO15 GPIO16 GPIO17 GPIO18 GPIO19 GPIO20 GPIO21 GPIO22 GPIO23 GPIO24 GPIO25 GPIO0 GPIO1 GPIO26 GPIO27 GPIO28 GPIO29 } }
+    function in pin { map { pin GPIO2 GPIO3 GPIO4 GPIO5 GPIO6 GPIO7 GPIO8 GPIO9 GPIO10 GPIO11 GPIO12 GPIO13 GPIO14 GPIO15 GPIO16 GPIO17 GPIO18 GPIO19 GPIO20 GPIO21 GPIO22 GPIO23 GPIO24 GPIO25 GPIO0 GPIO1 GPIO26 GPIO27 GPIO28 GPIO29 } }
+
+    // 2.9 and 2.10: the regulator inside gives the core its 1.1 V, without a coil.
+    need decoupling VREG_VIN 1uF within 3mm
+    need decoupling VREG_VOUT 1uF within 3mm
+    need decoupling DVDD_23 100nF within 3mm
+    need decoupling DVDD_50 100nF within 3mm
+    need decoupling IOVDD_1 100nF within 3mm
+    need decoupling IOVDD_10 100nF within 3mm
+    need decoupling IOVDD_22 100nF within 3mm
+    need decoupling IOVDD_33 100nF within 3mm
+    need decoupling IOVDD_42 100nF within 3mm
+    need decoupling IOVDD_49 100nF within 3mm
+    need decoupling USB_VDD 100nF within 3mm
+    need decoupling ADC_AVDD 100nF within 3mm
+    need access SWCLK
+    need access SWDIO
+    need access RUN
+    // Low during a reset: the chip takes a new program over USB.
+    need access QSPI_SS
+
+    // Tables 632 and 644
+    rating { theta-ja 48C/W; theta-jb 29.03C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+
+    // The model of the chip sets the first two: what the regulator makes, and what it takes for that. The resistors of
+    // RUN, SWCLK, SWDIO, QSPI_SS and TESTEN are those that the pins have after a reset (tables 637, 639 and 640), within table 646.
+    model {
+        supply ldo VREG_VOUT GND volts 0V ohms 1e6ohm
+        load ldo_in VREG_VIN GND amps 0
+        resistor run_up IOVDD_1 RUN ohms 50k
+        resistor swclk_up IOVDD_1 SWCLK ohms 50k
+        resistor swdio_up IOVDD_1 SWDIO ohms 50k
+        resistor ss_up IOVDD_49 QSPI_SS ohms 50k
+        resistor testen_down TESTEN GND ohms 50k
+        // The resistors of USB, which its unit switches: the values that SIE_CTRL names. Those that pull down have no
+        // number there; USB 2.0, 7.1.5, asks for 14.25 to 24.8 kohm.
+        switch usb-pull USB_VDD USB_DP ron 1.2kohm roff 10M
+        switch usb-weak-pull USB_VDD USB_DP ron 2.3kohm roff 10M
+        switch usb-dp-down USB_DP GND ron 15kohm roff 10M closed 1
+        switch usb-dm-down USB_DM GND ron 15kohm roff 10M closed 1
+    }
+
+    stimulus clock-error 0% -0.1%..0.1% bench -0.005%..0.005% "deviation of the crystal"
+    // 1.8 to 12 MHz where 6 MHz are typical, 2.17
+    stimulus rosc-error 0% -70%..100% bench -70%..100% "deviation of the oscillator that the chip starts with"
+    behavior "rp2040.c" { symbol rp2040; supply IOVDD_1 on 2V off 1.5V }
+    mcu {
+        isa cortex-m0plus
+        // Of the W25Q16JV outside; the model of this chip holds what is in it.
+        flash 2048KiB at 0x10000000
+        ram 264KiB at 0x20000000
+        // The same without a place in the cache, without looking there, and without either
+        window 2048KiB at 0x11000000 of 0x10000000
+        window 2048KiB at 0x12000000 of 0x10000000
+        window 2048KiB at 0x13000000 of 0x10000000
+        cache 16KiB line 8 ways 2
+        rewritable 32KiB
+        startup "fw/startup.c" "fw/hal_system.c"
+        linker-script "fw/rp2040.ld"
+        ram-script "fw/rp2040-ram.ld"
+        uf2 3834380118 // 0xe48bff56
+        include "fw"
+        cflags "-Os"
+        // Its pins are SWDIO, SWCLK and GND: https://openocd.org
+        program "openocd -f interface/cmsis-dap.cfg -f target/rp2040.cfg -c 'program {image} verify reset exit'" "Raspberry Pi Debug Probe"
+    }
+
+    source {
+        maker "Raspberry Pi"; mpn "SC0914(7)"
+        cpl 270deg
+        price 0.8USD from 500
+        as-of "2026-12-26"; datasheet "https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf"
+    }
+
+    // Figure 168
+    footprint "QFN-56-RP2040" {
+        pad 1 roundrect 0.875mm x 0.2mm at -3.4375mm 2.6mm
+        pad 2 roundrect 0.875mm x 0.2mm at -3.4375mm 2.2mm
+        pad 3 roundrect 0.875mm x 0.2mm at -3.4375mm 1.8mm
+        pad 4 roundrect 0.875mm x 0.2mm at -3.4375mm 1.4mm
+        pad 5 roundrect 0.875mm x 0.2mm at -3.4375mm 1mm
+        pad 6 roundrect 0.875mm x 0.2mm at -3.4375mm 0.6mm
+        pad 7 roundrect 0.875mm x 0.2mm at -3.4375mm 0.2mm
+        pad 8 roundrect 0.875mm x 0.2mm at -3.4375mm -0.2mm
+        pad 9 roundrect 0.875mm x 0.2mm at -3.4375mm -0.6mm
+        pad 10 roundrect 0.875mm x 0.2mm at -3.4375mm -1mm
+        pad 11 roundrect 0.875mm x 0.2mm at -3.4375mm -1.4mm
+        pad 12 roundrect 0.875mm x 0.2mm at -3.4375mm -1.8mm
+        pad 13 roundrect 0.875mm x 0.2mm at -3.4375mm -2.2mm
+        pad 14 roundrect 0.875mm x 0.2mm at -3.4375mm -2.6mm
+        pad 15 roundrect 0.2mm x 0.875mm at -2.6mm -3.4375mm
+        pad 16 roundrect 0.2mm x 0.875mm at -2.2mm -3.4375mm
+        pad 17 roundrect 0.2mm x 0.875mm at -1.8mm -3.4375mm
+        pad 18 roundrect 0.2mm x 0.875mm at -1.4mm -3.4375mm
+        pad 19 roundrect 0.2mm x 0.875mm at -1mm -3.4375mm
+        pad 20 roundrect 0.2mm x 0.875mm at -0.6mm -3.4375mm
+        pad 21 roundrect 0.2mm x 0.875mm at -0.2mm -3.4375mm
+        pad 22 roundrect 0.2mm x 0.875mm at 0.2mm -3.4375mm
+        pad 23 roundrect 0.2mm x 0.875mm at 0.6mm -3.4375mm
+        pad 24 roundrect 0.2mm x 0.875mm at 1mm -3.4375mm
+        pad 25 roundrect 0.2mm x 0.875mm at 1.4mm -3.4375mm
+        pad 26 roundrect 0.2mm x 0.875mm at 1.8mm -3.4375mm
+        pad 27 roundrect 0.2mm x 0.875mm at 2.2mm -3.4375mm
+        pad 28 roundrect 0.2mm x 0.875mm at 2.6mm -3.4375mm
+        pad 29 roundrect 0.875mm x 0.2mm at 3.4375mm -2.6mm
+        pad 30 roundrect 0.875mm x 0.2mm at 3.4375mm -2.2mm
+        pad 31 roundrect 0.875mm x 0.2mm at 3.4375mm -1.8mm
+        pad 32 roundrect 0.875mm x 0.2mm at 3.4375mm -1.4mm
+        pad 33 roundrect 0.875mm x 0.2mm at 3.4375mm -1mm
+        pad 34 roundrect 0.875mm x 0.2mm at 3.4375mm -0.6mm
+        pad 35 roundrect 0.875mm x 0.2mm at 3.4375mm -0.2mm
+        pad 36 roundrect 0.875mm x 0.2mm at 3.4375mm 0.2mm
+        pad 37 roundrect 0.875mm x 0.2mm at 3.4375mm 0.6mm
+        pad 38 roundrect 0.875mm x 0.2mm at 3.4375mm 1mm
+        pad 39 roundrect 0.875mm x 0.2mm at 3.4375mm 1.4mm
+        pad 40 roundrect 0.875mm x 0.2mm at 3.4375mm 1.8mm
+        pad 41 roundrect 0.875mm x 0.2mm at 3.4375mm 2.2mm
+        pad 42 roundrect 0.875mm x 0.2mm at 3.4375mm 2.6mm
+        pad 43 roundrect 0.2mm x 0.875mm at 2.6mm 3.4375mm
+        pad 44 roundrect 0.2mm x 0.875mm at 2.2mm 3.4375mm
+        pad 45 roundrect 0.2mm x 0.875mm at 1.8mm 3.4375mm
+        pad 46 roundrect 0.2mm x 0.875mm at 1.4mm 3.4375mm
+        pad 47 roundrect 0.2mm x 0.875mm at 1mm 3.4375mm
+        pad 48 roundrect 0.2mm x 0.875mm at 0.6mm 3.4375mm
+        pad 49 roundrect 0.2mm x 0.875mm at 0.2mm 3.4375mm
+        pad 50 roundrect 0.2mm x 0.875mm at -0.2mm 3.4375mm
+        pad 51 roundrect 0.2mm x 0.875mm at -0.6mm 3.4375mm
+        pad 52 roundrect 0.2mm x 0.875mm at -1mm 3.4375mm
+        pad 53 roundrect 0.2mm x 0.875mm at -1.4mm 3.4375mm
+        pad 54 roundrect 0.2mm x 0.875mm at -1.8mm 3.4375mm
+        pad 55 roundrect 0.2mm x 0.875mm at -2.2mm 3.4375mm
+        pad 56 roundrect 0.2mm x 0.875mm at -2.6mm 3.4375mm
+        // About two thirds of the centre get paste.
+        pad 57 rect 3.2mm x 3.2mm at 0mm 0mm no-paste
+        pad 57 rect 0.87mm x 0.87mm at -1.05mm -1.05mm
+        pad 57 rect 0.87mm x 0.87mm at -1.05mm 0mm
+        pad 57 rect 0.87mm x 0.87mm at -1.05mm 1.05mm
+        pad 57 rect 0.87mm x 0.87mm at 0mm -1.05mm
+        pad 57 rect 0.87mm x 0.87mm at 0mm 0mm
+        pad 57 rect 0.87mm x 0.87mm at 0mm 1.05mm
+        pad 57 rect 0.87mm x 0.87mm at 1.05mm -1.05mm
+        pad 57 rect 0.87mm x 0.87mm at 1.05mm 0mm
+        pad 57 rect 0.87mm x 0.87mm at 1.05mm 1.05mm
+        pin1 -3.9mm 3.2mm
+    }
+    body 7mm x 7mm x 0.85mm color "#202020"
+}
+
+// The chip with all that it cannot do without, after the maker's minimal design and 2.10. `brain: Rp2040Core`, and then
+// `brain.mcu.out(lamp)`, `brain.mcu.usbfs(host)` as ever.
+module Rp2040Core {
+    brief "RP2040 with 2 MiB of flash, its crystal and pads for the debugger; its board needs `rules { track 0.15mm; clearance 0.15mm; via 0.5mm drill 0.3mm }`, at no higher price"
+    port v3v3 3.3V
+    port gnd ground
+
+    mcu: Rp2040(crystal: 12MHz)
+    mcu.IOVDD_1 -- v3v3
+    mcu.IOVDD_10 -- v3v3
+    mcu.IOVDD_22 -- v3v3
+    mcu.IOVDD_33 -- v3v3
+    mcu.IOVDD_42 -- v3v3
+    mcu.IOVDD_49 -- v3v3
+    mcu.USB_VDD -- v3v3
+    mcu.ADC_AVDD -- v3v3
+    mcu.VREG_VIN -- v3v3
+    mcu.TESTEN -- gnd
+    mcu.GND -- gnd
+
+    net core 1.1V
+    mcu.VREG_VOUT -- core
+    mcu.DVDD_23 -- core
+    mcu.DVDD_50 -- core
+
+    flash: W25q16
+    flash.VCC -- v3v3
+    flash.GND -- gnd
+    flash.CS -- mcu.QSPI_SS
+    flash.CLK -- mcu.QSPI_SCLK
+    flash.DI -- mcu.QSPI_SD0
+    flash.DO -- mcu.QSPI_SD1
+    flash.WP -- mcu.QSPI_SD2
+    flash.HOLD -- mcu.QSPI_SD3
+
+    // 15 pF each and what the copper has make the 10 pF of the crystal, and 1 kohm keeps the oscillator from
+    // driving it too hard.
+    y: Rp2350Crystal
+    y.GND -- gnd
+    y.X1 -- mcu.XIN
+    y.X2 -- calm: Res(1k) -- mcu.XOUT
+    y.X1 -- c1: Cap(15pF) -- gnd
+    y.X2 -- c2: Cap(15pF) -- gnd
+
+    layout {
+        place flash near mcu.QSPI_SCLK within 15mm
+        place y near mcu.XIN within 8mm
+        place calm near mcu.XOUT within 5mm
+        place c1 near y.X1 within 5mm
+        place c2 near y.X2 within 5mm
+    }
+}

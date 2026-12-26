@@ -489,7 +489,10 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
     for f in &r.firmware {
         let name = firmware_name(d, f.chip);
         let elf = std::fs::read(&f.elf).map_err(|e| Diag::error("T001", format!("cannot read {}: {e}", f.elf.display())))?;
-        p.add(&format!("firmware/{name}.bin"), "what is flashed, as it was simulated", f.image.clone());
+        for (end, bytes) in f.files() {
+            let what = if f.loaded.is_some() { "what is loaded, as it was simulated" } else { "what is flashed, as it was simulated" };
+            p.add(&format!("firmware/{name}.{end}"), what, bytes);
+        }
         if d.firmware_of(f.chip).is_some_and(|spec| spec.image().is_none()) {
             p.add(&format!("firmware/{name}.elf"), "the same with symbols, for a debugger", elf);
         }

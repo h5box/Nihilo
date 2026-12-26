@@ -1,17 +1,13 @@
-/* pwm.c - twelve slices of PWM (DS 12.5). All of them count clk_sys; the time between two steps of the counter is
+/* pwm.c - the slices of PWM (DS 12.5). All of them count clk_sys; the time between two steps of the counter is
  * kept in sixteenths of a cycle, so that a fractional divider places each step as its delta-sigma
  * modulator does, to a cycle. */
 
 enum { PWM_CSR = 0x00, PWM_DIV = 0x04, PWM_CTR = 0x08, PWM_CC = 0x0c, PWM_TOP = 0x10, PWM_STRIDE = 0x14 };
 enum {
-    PWM_EN = 0xf0,
-    PWM_INTR = 0xf4,
-    PWM_INTE0 = 0xf8,
-    PWM_INTF0 = 0xfc,
-    PWM_INTS0 = 0x100,
-    PWM_INTE1 = 0x104,
-    PWM_INTF1 = 0x108,
-    PWM_INTS1 = 0x10c,
+    PWM_EN = SLICES * PWM_STRIDE,
+    PWM_INTR = PWM_EN + 4,
+    PWM_INTE0 = PWM_EN + 8, /* then INTF and INTS, and the same for each further line */
+    PWM_END = PWM_INTE0 + 12 * PWM_LINES,
 };
 #define CSR_EN BIT(0)
 #define CSR_PH_CORRECT BIT(1)
@@ -59,7 +55,7 @@ static bool slice_goes(slice *s, uint64_t sixteenths) {
 }
 
 static void pwm_irq(nh_part *p, chip *c) {
-    for (int i = 0; i < 2; i++)
+    for (int i = 0; i < PWM_LINES; i++)
         irq_line(p, c, IRQ_PWM_WRAP_0 + i, (c->pwm.raw & c->pwm.inte[i]) | c->pwm.intf[i]);
 }
 
@@ -87,9 +83,17 @@ static wire pwm_out(const chip *c, int signal) {
                   !b || slice_mode(s) == DIVMODE_FREE};
 }
 
+/* Whose interrupts somebody wants */
+static uint32_t slices_minded(const chip *c) {
+    uint32_t all = 0;
+    for (int i = 0; i < PWM_LINES; i++)
+        all |= c->pwm.inte[i];
+    return all;
+}
+
 static bool slice_asked(const chip *c, int n) {
-    return c->io.with[SIG_PWM + 2 * n] | c->io.with[SIG_PWM + 2 * n + 1] |
-           ((c->pwm.inte[0] | c->pwm.inte[1]) >> n & 1) | dma_waits_for(c, DREQ_PWM_WRAP0 + (uint32_t)n);
+    return c->io.with[SIG_PWM + 2 * n] | c->io.with[SIG_PWM + 2 * n + 1] | (slices_minded(c) >> n & 1) |
+           dma_waits_for(c, DREQ_PWM_WRAP0 + (uint32_t)n);
 }
 
 /* The next cycle in which an output changes or the period ends, if anybody wants to know. */
@@ -150,9 +154,9 @@ static void pwm_reset(nh_part *p, chip *c, int n) {
         s->div = 16;
         s->top = s->top_now = 0xffff;
         s->at = c->cycle;
-        if (i < 8)
+        if (i < PADDED_SLICES)
             s->b = signal_in(c, SIG_PWM + 2 * i + 1);
-        if (i < 8)
+        if (i < PADDED_SLICES)
             slice_tell(p, c, i);
     }
     pwm_irq(p, c);
@@ -179,20 +183,14 @@ static uint32_t pwm_read(nh_part *p, chip *c, int n, uint32_t reg) {
     }
     for (int i = 0; i < SLICES; i++) /* of those whose end of a period nobody waits for */
         slice_look(p, c, i), slice_plan(c, i);
-    switch (reg) {
-    case PWM_INTR:
+    if (reg == PWM_INTR)
         return c->pwm.raw;
-    case PWM_INTE0:
-    case PWM_INTE1:
-        return c->pwm.inte[reg == PWM_INTE1];
-    case PWM_INTF0:
-    case PWM_INTF1:
-        return c->pwm.intf[reg == PWM_INTF1];
-    case PWM_INTS0:
-    case PWM_INTS1:
-        return (c->pwm.raw & c->pwm.inte[reg == PWM_INTS1]) | c->pwm.intf[reg == PWM_INTS1];
-    }
-    return no_register(p, "PWM", reg);
+    if (reg >= PWM_END)
+        return no_register(p, "PWM", reg);
+    uint32_t line = (reg - PWM_INTE0) / 12, what = (reg - PWM_INTE0) / 4 % 3;
+    return what == 0   ? c->pwm.inte[line]
+           : what == 1 ? c->pwm.intf[line]
+                       : (c->pwm.raw & c->pwm.inte[line]) | c->pwm.intf[line];
 }
 
 /* The part of a step that has gone by does not outlive another divider. */
@@ -248,30 +246,23 @@ static void pwm_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         return;
     }
     uint32_t was = pwm_read(p, c, n, reg);
-    switch (reg) {
-    case PWM_EN:
+    if (reg == PWM_EN) {
         value = put(was, value, how);
         for (int i = 0; i < SLICES; i++) {
             slice *s = &c->pwm.slice[i];
             slice_look(p, c, i);
             s->csr = (s->csr & ~CSR_EN) | (value >> i & 1);
         }
-        break;
-    case PWM_INTR:
+    } else if (reg == PWM_INTR) {
         c->pwm.raw &= ~value;
-        break;
-    case PWM_INTE0:
-    case PWM_INTE1:
-        c->pwm.inte[reg == PWM_INTE1] = put(was, value, how) & 0xfff;
-        break;
-    case PWM_INTF0:
-    case PWM_INTF1:
-        c->pwm.intf[reg == PWM_INTF1] = put(was, value, how) & 0xfff;
-        break;
+    } else if (reg < PWM_END) {
+        uint32_t line = (reg - PWM_INTE0) / 12, what = (reg - PWM_INTE0) / 4 % 3;
+        if (what < 2)
+            (what ? c->pwm.intf : c->pwm.inte)[line] = put(was, value, how) & (BIT(SLICES) - 1);
     }
-    for (int i = 0; i < 8; i++)
+    for (int i = 0; i < PADDED_SLICES; i++)
         slice_tell(p, c, i);
-    for (int i = 8; i < SLICES; i++)
+    for (int i = PADDED_SLICES; i < SLICES; i++)
         slice_plan(c, i);
     pwm_irq(p, c);
 }

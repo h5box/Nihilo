@@ -380,13 +380,24 @@ fn image(f: &Firmware, mcu: &McuInfo, head: &str, chunks: &[Chunk], table: &Tabl
         "static const nh_range data_in_image[] = {{{}}};",
         if data_in_image.is_empty() { "{0, 0}".into() } else { data_in_image.join(", ") }
     );
+    let loaded = match &f.loaded {
+        Some((base, bytes)) => {
+            out.push_str("static const uint8_t loaded[] = {\n");
+            for line in bytes.chunks(32) {
+                let _ = writeln!(out, "{},", line.iter().map(u8::to_string).collect::<Vec<_>>().join(","));
+            }
+            out.push_str("};\n");
+            format!("loaded, {base:#x}u, sizeof loaded")
+        }
+        None => "NULL, 0, 0".into(),
+    };
     // Static data may reach to the very end of the address space.
     let limit = mcu.ram_base.saturating_add(f.ram_bytes);
     let cache = if mcu.cache.is_some() { "sizeof(nh_lines)" } else { "0" };
     let data = if mcu.data_cache.is_some() { "sizeof(nh_data)" } else { "0" };
     let _ = writeln!(
         out,
-        "\nconst nh_firmware nh_image = {{nh_image_flash, NH_FLASH_BASE, NH_FLASH_SIZE, NH_RAM_BASE, NH_RAM_SIZE, {limit:#x}u, nh_image_run, NH_STACK_REGISTER, {cache}, {}u, NH_PAGES, {data}, NH_CALL(ram), {:#x}u, NH_MAPPED, expected, data_in_image, {}u}};",
+        "\nconst nh_firmware nh_image = {{nh_image_flash, NH_FLASH_BASE, NH_FLASH_SIZE, NH_RAM_BASE, NH_RAM_SIZE, {limit:#x}u, nh_image_run, NH_STACK_REGISTER, {cache}, {}u, NH_PAGES, {data}, NH_CALL(ram), {:#x}u, NH_MAPPED, expected, data_in_image, {}u, {loaded}}};",
         f.image.len(),
         f.stack_top,
         layout.data.len()

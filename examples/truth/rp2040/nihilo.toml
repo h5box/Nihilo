@@ -1,0 +1,6 @@
+[device]
+name = "rp2040"
+version = "0.1.0"
+hardware = "main.nhl"
+firmware = ["main.c", "core.c", "blocks.c", "drive.c"]
+memory = "ram"

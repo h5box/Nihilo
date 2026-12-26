@@ -1,6 +1,5 @@
 /* pins.c - pads (DS 9.6, 9.11.3) with the latches that isolate them (DS 9.7), what the functions
- * bring to them (DS 9.4, 9.11.1), their interrupts (DS 9.5), and SIO, through which the core drives them itself
- * (DS 3.1). */
+ * bring to them (DS 9.4, 9.11.1), and their interrupts (DS 9.5). */
 
 #define PIN_TEXT(n) TEXT(PIN_GPIO##n)
 static const char *const pin_texts[PADS] = {
@@ -10,54 +9,21 @@ static const char *const pin_texts[PADS] = {
     PIN_TEXT(24), PIN_TEXT(25), PIN_TEXT(26), PIN_TEXT(27), PIN_TEXT(28), PIN_TEXT(29)};
 
 /* PADS_BANK0_GPIOn, DS 9.11.3 */
-#define PAD_ISO BIT(8)
 #define PAD_OD BIT(7)
 #define PAD_IE BIT(6)
 #define PAD_PUE BIT(3)
 #define PAD_PDE BIT(2)
-#define PAD_BITS 0x1ffu
-#define PAD_RESET 0x116u
+#define PAD_BITS (0xffu | PAD_ISO)
 /* GPIOn_CTRL, DS 9.11.1 */
 #define FUNCSEL 31u
 #define FUNC_NULL 31u
-#define OUTOVER(ctrl) ((ctrl) >> 12 & 3)
-#define OEOVER(ctrl) ((ctrl) >> 14 & 3)
+#define OUTOVER(ctrl) ((ctrl) >> OUTOVER_SHIFT & 3)
+#define OEOVER(ctrl) ((ctrl) >> OEOVER_SHIFT & 3)
 #define INOVER(ctrl) ((ctrl) >> 16 & 3)
 #define IRQOVER(ctrl) ((ctrl) >> 28 & 3)
-#define CTRL_BITS 0x3003f01fu
+#define OVER_OUTPUT (3u << OUTOVER_SHIFT | 3u << OEOVER_SHIFT)
+#define CTRL_BITS (FUNCSEL | OVER_OUTPUT | 3u << 16 | 3u << 28)
 enum { OVER_NOTHING, OVER_INVERT, OVER_LOW, OVER_HIGH };
-
-enum { F_SPI = 1, F_UART = 2, F_I2C = 3, F_PWM = 4, F_SIO = 5, F_UART_DATA = 11 };
-
-/* DS table 678 as a rule; a test compares it with the lists of the SDK. */
-static int function_signal(int pad, uint32_t function) {
-    int uart = (pad + 4) / 8 % 2 * 4;
-    switch (function) {
-    case F_SPI:
-        return SIG_SPI0_RX + pad / 8 % 2 * 4 + pad % 4;
-    case F_UART:
-        return SIG_UART0_TX + uart + pad % 4;
-    case F_I2C:
-        return SIG_I2C0_SDA + pad % 4;
-    case F_UART_DATA:
-        return pad % 4 < 2 ? SIG_NONE : SIG_UART0_TX + uart + pad % 4 - 2;
-    case F_PWM:
-        return SIG_PWM + pad % 16;
-    case F_SIO:
-        return SIG_SIO;
-    case 6:
-    case 7:
-    case 8:
-        return SIG_PIO0 + (int)function - 6;
-    case 0: /* HSTX */
-        return pad >= 12 && pad <= 19 ? SIG_OTHER : SIG_NONE;
-    case 10: /* whether USB has too much current, whether it has VBUS, and what switches VBUS on for a device */
-        return pad % 3 == 1 ? SIG_USB_VBUS : SIG_OTHER;
-    case 9: /* CLOCK GPIN and GPOUT, the second chip select of the flash, trace */
-        return SIG_OTHER;
-    }
-    return SIG_NONE;
-}
 
 static int pad_signal(const chip *c, int pad) {
     return function_signal(pad, c->io.ctrl[pad] & FUNCSEL);
@@ -168,7 +134,7 @@ static uint32_t pads_raw(const chip *c, int word) {
 
 static void pads_irq(nh_part *p, chip *c) {
     bool asks = false;
-    for (int word = 0; word < 4 && !asks; word++)
+    for (int word = 0; word < (PADS + 7) / 8 && !asks; word++)
         asks = c->io.intf[word] || (c->io.inte[word] && (pads_raw(c, word) & c->io.inte[word]));
     irq_line(p, c, IRQ_IO_BANK0, asks);
 }
@@ -231,14 +197,15 @@ static void pad_level(nh_part *p, chip *c, int pad, bool high) {
 
 /* --------------------------------------------------------- registers of the pads */
 
-#define PADS_SWCLK 0xc4u
-#define PADS_SWD 0xc8u
+#define PADS_SWCLK (4u + 4 * DIE_PADS)
+#define PADS_SWD (PADS_SWCLK + 4)
 
 /* DS 9.7: a reset of the registers does not touch ISO, which goes back with the whole chip only. */
 static void pads_reset(nh_part *p, chip *c, int n) {
     (void)n;
     c->io.volts = 0;
-    c->io.swclk = c->io.swd = 0x5a;
+    c->io.swclk = PAD_SWCLK_RESET;
+    c->io.swd = 0x5a;
     for (int pad = 0; pad < DIE_PADS; pad++) {
         bool open = c->unlatched[pad / 32] >> pad % 32 & 1;
         c->io.pad[pad] = open ? PAD_RESET & ~PAD_ISO : PAD_RESET;
@@ -290,7 +257,13 @@ static const block_kind pads_kind = {.read = pads_read, .write = pads_write, .re
 
 /* -------------------------------------------------------- registers of IO_BANK0 */
 
-enum { IO_SUMMARY = 0x200, IO_INTR0 = 0x230, IO_INTE0 = 0x248, IO_INTF0 = 0x260, IO_INTS0 = 0x278, IO_OTHERS = 0x290 };
+/* One register for eight pads, and one list after the other */
+enum {
+    IO_INTE0 = IO_INTR0 + 4 * PAD_WORDS,
+    IO_INTF0 = IO_INTE0 + 4 * PAD_WORDS,
+    IO_INTS0 = IO_INTF0 + 4 * PAD_WORDS,
+    IO_OTHERS = IO_INTS0 + 4 * PAD_WORDS,
+};
 
 /* Of UART and SPI whole messages go to the runtime, which does not know of overrides. */
 static bool crosses_whole(int signal) {
@@ -313,10 +286,10 @@ static void function_select(nh_part *p, chip *c, int pad, uint32_t ctrl) {
             c->io.with[now] |= BIT(pad);
     }
     if (other && now == SIG_NONE && function != FUNC_NULL)
-        nh_fault(p, "GPIO%d has no function %u (DS table 678)", pad, (unsigned)function);
+        nh_fault(p, "GPIO%d has no function %u (" PAD_FUNCTIONS ")", pad, (unsigned)function);
     if (other && now == SIG_OTHER)
         nh_fault(p, "the function %u of GPIO%d is not modelled", (unsigned)function, pad);
-    if (crosses_whole(now) && ctrl & (3u << 12 | 3u << 14 | 3u << 16) && !(is_deaf(c, pad) && !(ctrl & 15u << 12)))
+    if (crosses_whole(now) && ctrl & (OVER_OUTPUT | 3u << 16) && !(is_deaf(c, pad) && !(ctrl & OVER_OUTPUT)))
         nh_fault(p, "an override of GPIO%d (IO_CTRL = 0x%x) is not modelled while UART or SPI has the pin", pad,
                  (unsigned)ctrl);
     pad_sort(c, pad);
@@ -356,8 +329,7 @@ static uint32_t io_read(nh_part *p, chip *c, int n, uint32_t reg) {
     stays(p, c, NEVER);
     if (reg < 8 * DIE_PADS)
         return reg & 4 ? c->io.ctrl[reg / 8] : io_status(c, (int)reg / 8);
-    uint32_t word = reg / 4 % 6; /* the four lists below begin at multiples of six words, less 2 */
-    word = (word + 6 - IO_INTR0 / 4 % 6) % 6;
+    uint32_t word = (reg - IO_INTR0) / 4 % PAD_WORDS;
     if (reg >= IO_INTR0 && reg < IO_INTE0)
         return pads_raw(c, (int)word);
     if (reg >= IO_INTE0 && reg < IO_INTF0)
@@ -374,7 +346,7 @@ static uint32_t io_read(nh_part *p, chip *c, int n, uint32_t reg) {
         }
         return all;
     }
-    if ((reg > IO_SUMMARY && reg < IO_INTR0) || (reg >= IO_OTHERS && reg < 0x320))
+    if (within(reg, IO_SUMMARY + 4, IO_INTR0) || (reg >= IO_OTHERS && reg < IO_END))
         return 0; /* those of core 1, of the state without security, and for waking from DORMANT */
     return no_register(p, "IO_BANK0", reg);
 }
@@ -400,11 +372,11 @@ static void io_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, h
         words[word] = put(words[word], value, how);
         for (int pad = 8 * (int)word; pad < 8 * (int)word + 8 && pad < PADS; pad++)
             pad_sort(c, pad);
-    } else if (reg >= IO_OTHERS && reg < 0x320) {
+    } else if (reg >= IO_OTHERS && reg < IO_END) {
         if (put(0, value, how))
             refuse(p, "an interrupt of the pads for core 1, or to wake from DORMANT");
         return;
-    } else if (reg < IO_SUMMARY || reg >= 0x320) {
+    } else if (!within(reg, IO_SUMMARY, IO_END)) {
         no_register(p, "IO_BANK0", reg);
         return;
     }
@@ -412,170 +384,6 @@ static void io_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, h
 }
 
 static const block_kind io_kind = {.read = io_read, .write = io_write, .reset = io_reset};
-
-/* ------------------------------------------------------------------- SIO */
-
-enum {
-    SIO_CPUID = 0x000,
-    GPIO_IN = 0x004,
-    GPIO_HI_IN = 0x008,
-    GPIO_OUT = 0x010, /* and for the upper pads, then _SET, _CLR and _XOR */
-    GPIO_OE = 0x030,  /* likewise */
-    FIFO_ST = 0x050,
-    FIFO_WR = 0x054,
-    FIFO_RD = 0x058,
-    SPINLOCK_ST = 0x05c,
-    INTERP0 = 0x080,
-    SPINLOCK0 = 0x100,
-    DOORBELL_OUT_SET = 0x180,
-    DOORBELL_OUT_CLR = 0x184,
-    DOORBELL_IN_SET = 0x188,
-    DOORBELL_IN_CLR = 0x18c,
-    PERI_NONSEC = 0x190,
-    RISCV_SOFTIRQ = 0x1a0,
-    TMDS_CTRL = 0x1c0,
-};
-
-static void sio_reset(nh_part *p, chip *c, int n) {
-    (void)n;
-    memset(&c->sio, 0, sizeof c->sio);
-    c->sio.mtime_ctrl = 13;
-    mtime_tell(p, c);
-    pads_out(p, c, BIT(PADS) - 1);
-}
-
-static void sio_clock(nh_part *p, chip *c, int n) {
-    (void)n;
-    mtime_tell(p, c);
-}
-
-static uint32_t sio_read(nh_part *p, chip *c, int n, uint32_t reg) {
-    (void)n;
-    if (reg >= SPINLOCK0 && reg < DOORBELL_OUT_SET) { /* DS 3.1.4: reading takes it */
-        uint32_t lock = BIT((reg - SPINLOCK0) / 4), had = c->sio.locks;
-        c->sio.locks |= lock;
-        return had & lock ? 0 : lock;
-    }
-    if (reg == MTIME_CTRL || (reg >= MTIME && reg <= MTIMECMPH))
-        return mtime_read(p, c, reg);
-    stays(p, c, NEVER);
-    switch (reg) {
-    case SIO_CPUID:
-        return 0;
-    case GPIO_IN:
-        return c->io.seen;
-    case GPIO_HI_IN: /* the pads of the flash and of USB, which nobody looks after here */
-        nh_core_steady(p, 0);
-        refuse(p, "SIO_GPIO_HI_IN");
-        return 0;
-    case GPIO_OUT:
-    case GPIO_OUT + 4:
-        return c->sio.out[reg >> 2 & 1];
-    case GPIO_OE:
-    case GPIO_OE + 4:
-        return c->sio.oe[reg >> 2 & 1];
-    case FIFO_ST:
-        return 2 | c->sio.fifo; /* room for more, and nothing has come */
-    case FIFO_RD:
-        nh_core_steady(p, 0);
-        c->sio.fifo |= BIT(3);
-        irq_line(p, c, IRQ_SIO_FIFO, true);
-        return 0;
-    case SPINLOCK_ST:
-        return c->sio.locks;
-    case DOORBELL_IN_SET:
-    case DOORBELL_IN_CLR:
-        return c->sio.bells;
-    case DOORBELL_OUT_SET:
-    case DOORBELL_OUT_CLR:
-    case PERI_NONSEC:
-        return 0;
-    case RISCV_SOFTIRQ:
-        return c->sio.softirq;
-    }
-    if (reg > GPIO_OUT + 4 && reg < FIFO_ST)
-        return 0;
-    if (reg >= INTERP0 && reg < SPINLOCK0)
-        refuse(p, "an interpolator of SIO");
-    else if (reg >= TMDS_CTRL && reg < 0x1e8)
-        refuse(p, "the TMDS encoder of SIO");
-    else
-        return no_register(p, "SIO", reg);
-    nh_core_steady(p, 0);
-    return 0;
-}
-
-static uint32_t sio_put(uint32_t old, uint32_t value, uint32_t which) {
-    return which == 0 ? value : which == 1 ? old | value : which == 2 ? old & ~value : old ^ value;
-}
-
-static void sio_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, how how) {
-    (void)n, (void)how;
-    if (reg >= GPIO_OUT && reg < FIFO_ST) {
-        uint32_t bank = reg >> 2 & 1, which = reg >> 3 & 3;
-        /* OUT, OUT_SET, OUT_CLR and OUT_XOR lie 8 bytes from each other from 0x10 on, and OE likewise from 0x30. */
-        which = (which + 2) & 3;
-        uint32_t *word = reg < GPIO_OE ? &c->sio.out[bank] : &c->sio.oe[bank], was = *word;
-        *word = sio_put(was, value, which);
-        if (bank) {
-            if (*word)
-                refuse(p, "the pads of the flash and of USB as outputs (SIO_GPIO_HI_..)");
-            return;
-        }
-        uint32_t changed = (was ^ *word) & (BIT(PADS) - 1);
-        for (; changed; changed &= changed - 1) {
-            int pad = __builtin_ctz(changed);
-            if (pad_signal(c, pad) == SIG_SIO)
-                pad_out(p, c, pad);
-        }
-        return;
-    }
-    if (reg >= SPINLOCK0 && reg < DOORBELL_OUT_SET) {
-        c->sio.locks &= ~BIT((reg - SPINLOCK0) / 4);
-        return;
-    }
-    if (reg == MTIME_CTRL || (reg >= MTIME && reg <= MTIMECMPH)) {
-        mtime_write(p, c, reg, value);
-        return;
-    }
-    switch (reg) {
-    case SIO_CPUID:
-    case GPIO_IN:
-    case GPIO_HI_IN:
-    case SPINLOCK_ST:
-        break;
-    case FIFO_ST:
-        c->sio.fifo &= ~value;
-        irq_line(p, c, IRQ_SIO_FIFO, c->sio.fifo);
-        break;
-    case FIFO_WR:
-    case DOORBELL_OUT_SET:
-        refuse(p, "core 1, to which SIO_FIFO_WR and SIO_DOORBELL_OUT_SET speak,");
-        break;
-    case FIFO_RD:
-    case DOORBELL_OUT_CLR:
-        break;
-    case DOORBELL_IN_SET:
-        c->sio.bells |= value & 0xff;
-        irq_line(p, c, IRQ_SIO_BELL, c->sio.bells);
-        break;
-    case DOORBELL_IN_CLR:
-        c->sio.bells &= ~value;
-        irq_line(p, c, IRQ_SIO_BELL, c->sio.bells);
-        break;
-    case PERI_NONSEC:
-        if (value)
-            refuse(p, "SIO_PERI_NONSEC");
-        break;
-    case RISCV_SOFTIRQ: /* bits 9:8 clear, 1:0 set (DS 3.1.8) */
-        c->sio.softirq = (c->sio.softirq | (value & 3)) & ~(value >> 8 & 3);
-        break;
-    default:
-        sio_read(p, c, n, reg);
-    }
-}
-
-static const block_kind sio_kind = {.read = sio_read, .write = sio_write, .reset = sio_reset, .clock = sio_clock};
 
 /* ------------------------------------------------------------------ reset */
 

@@ -1717,6 +1717,8 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
         cycles: None,
         startup: Vec::new(),
         linker_script: String::new(),
+        ram_script: None,
+        uf2: None,
         include: String::new(),
         cflags: Vec::new(),
         program: None,
@@ -1735,6 +1737,8 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
         "cycles",
         "startup",
         "linker-script",
+        "ram-script",
+        "uf2",
         "include",
         "cflags",
         "program",
@@ -1807,6 +1811,8 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
                 }
             }
             "linker-script" => m.linker_script = file(&mut a)?,
+            "ram-script" => m.ram_script = Some(file(&mut a)?),
+            "uf2" => m.uf2 = Some(a.count("the number of a family")?),
             "include" => {
                 let arg = a.next("a directory")?;
                 let dir = arg.str().ok_or_else(|| wrong(arg, "a directory in quotes"))?;

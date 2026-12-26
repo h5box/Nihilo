@@ -815,12 +815,19 @@ pub struct Bus {
 }
 
 /// What one controller of a device is flashed with.
+fn is_false(b: &bool) -> bool {
+    !b
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct FirmwareSpec {
     pub chip: PartId,
     /// C sources relative to the project root, or a finished image. Never empty.
     pub sources: Vec<String>,
     pub defines: BTreeMap<String, String>,
+    /// It is loaded into the RAM and not flashed.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub ram: bool,
 }
 
 /// Sources of a package that belong to no part.

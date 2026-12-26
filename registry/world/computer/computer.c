@@ -1,6 +1,6 @@
-/* computer.c - a USB host with the driver of a serial port, after USB 2.0 (chapters 5, 7, 8 and 9)
- * and the class specification for abstract control models. It finds out what the device is, asks for
- * nothing that Linux does not ask for, and complains where Linux would give up.
+/* computer.c - a USB host with the drivers of a serial port and of a drive (drive.c), after USB 2.0 (chapters 5, 7, 8
+ * and 9) and the class specification for abstract control models. It finds out what the device is, asks for nothing
+ * that Linux does not ask for, and complains where Linux would give up.
  *
  * How many packets it fetches in a frame, and how long a port stays away whose device was reset, are measured with one
  * computer that runs Windows and a real ESP32-C3: 4096 bytes in 32.5 ms, and 0.5 to 0.6 s.
@@ -14,6 +14,8 @@
 #include <string.h>
 
 #include "nh_model.h"
+
+#include "drive.c"
 
 #define FRAME NH_MS
 #define DEBOUNCE (100 * NH_MS) /* 7.1.7.3 */
@@ -49,6 +51,8 @@ typedef enum {
     CODING,
     LINES,
     NOTHING_MORE,
+    UNITS, /* of a drive, how many it has; and that one of its endpoints is to go on */
+    GO_ON,
 } question;
 
 typedef enum { SETUP, DATA, STATUS } stage;
@@ -89,6 +93,8 @@ typedef struct host {
     int first, waiting, sent;
     nh_time spoke; /* when the last data came */
     bool listens;  /* the next transaction asks for data, for both take turns */
+
+    drive drive;
 } host;
 
 /* ------------------------------------------------------------------- packets */
@@ -134,6 +140,7 @@ static void reset_bus(nh_part *p, host *h) {
     h->address = 0;
     h->packet = 8;
     h->lines = 0;
+    h->drive.there = false;
     nh_drive(p, PIN_DP, NH_LOW);
     nh_drive(p, PIN_DM, NH_LOW);
 }
@@ -141,7 +148,7 @@ static void reset_bus(nh_part *p, host *h) {
 /* It begins from the start, and after some attempts it leaves the device alone. */
 static void fails(nh_part *p, host *h, const char *why) {
     if (h->phase == READY) {
-        nh_note(p, "the serial port is gone: the USB device %s", why);
+        nh_note(p, "the %s is gone: the USB device %s", h->drive.there ? "drive" : "serial port", why);
         to_phase(p, h, SETTLING, GONE);
         h->waiting = 0;
         return;
@@ -250,9 +257,34 @@ static void ask_next(nh_part *p, host *h) {
     case LINES:
         ask_lines(p, h);
         break;
+    case UNITS:
+        ask(p, h, 0xa1, 0xfe, 0, h->control, 1);
+        break;
+    case GO_ON:
+        ask(p, h, 0x02, 1, 0, h->in | 0x80, 0);
+        break;
     case NOTHING_MORE:
         break;
     }
+}
+
+/* Finds the interface and the endpoints of a drive in a configuration: BOT, table 4.5. */
+static bool is_drive(host *h) {
+    bool here = false;
+    h->in = h->out = 0;
+    for (int at = 0; at + 1 < h->count && h->reply[at] >= 2; at += h->reply[at]) {
+        const uint8_t *d = h->reply + at;
+        int left = h->count - at;
+        if (d[1] == 4 && left >= 9) {
+            here = d[5] == 8 && d[6] == 6 && d[7] == 0x50;
+            if (here)
+                h->control = d[2];
+        } else if (d[1] == 5 && left >= 7 && here && (d[3] & 3) == 2) {
+            *(d[2] & 0x80 ? &h->in : &h->out) = d[2] & 15;
+            *(d[2] & 0x80 ? &h->in_most : &h->out_most) = d[4] | (d[5] & 7) << 8;
+        }
+    }
+    return h->in && h->out && h->in_most == 64 && h->out_most == 64;
 }
 
 /* Finds the interfaces and endpoints of a serial port in a configuration. */
@@ -315,8 +347,9 @@ static void answered(nh_part *p, host *h) {
         }
         break;
     case CONFIG:
-        if (!is_serial(h)) {
-            nh_fault(p, "the USB device %04x:%04x has no serial port (CDC-ACM)", h->vendor, h->product);
+        if (!is_serial(h) && !(h->drive.there = is_drive(h))) {
+            nh_fault(p, "the USB device %04x:%04x has no serial port (CDC-ACM), and is no drive", h->vendor,
+                     h->product);
             to_phase(p, h, GIVEN_UP, 0);
             return;
         }
@@ -331,7 +364,22 @@ static void answered(nh_part *p, host *h) {
         break;
     case CONFIGURE:
         h->toggle_in = h->toggle_out = false;
+        if (h->drive.there) {
+            h->question = UNITS;
+            ask_next(p, h);
+            return;
+        }
         break;
+    case UNITS:
+        h->attempts = 0;
+        nh_note(p, "a drive of one unit: %04x:%04x %s", h->vendor, h->product, h->name);
+        to_phase(p, h, READY, 0);
+        simple(p, &h->drive, WHO);
+        return;
+    case GO_ON:
+        h->toggle_in = false;
+        h->drive.unhalts = false;
+        return;
     case LINES:
         if (h->phase != READY) {
             h->attempts = 0;
@@ -366,6 +414,12 @@ static int asked_bytes(const host *h) {
 
 /* ------------------------------------------------------------- what comes back */
 
+/* It is a drive, but nothing can be read from it. */
+static void useless(nh_part *p, host *h, const char *why) {
+    nh_fault(p, "the drive %s", why);
+    to_phase(p, h, GIVEN_UP, 0);
+}
+
 static void data_came(nh_part *p, host *h, const nh_msg *m) {
     bool odd = (m->id & 0xff) == NH_USB_DATA1;
     h->busy = QUIET;
@@ -378,6 +432,12 @@ static void data_came(nh_part *p, host *h, const nh_msg *m) {
             return;
         h->toggle_in = !h->toggle_in;
         h->spoke = nh_now(p);
+        if (h->drive.there) {
+            const char *why = brought(p, &h->drive, m->data, m->length, h->in_most);
+            if (why)
+                useless(p, h, why);
+            return;
+        }
         double most = nh_param(p, PARAM_PACKETS);
         h->in_rests = most > 0 && ++h->fetched >= most;
         for (int i = 0; i < m->length; i++)
@@ -402,6 +462,10 @@ static void agreed(nh_part *p, host *h) {
     h->tries = 0;
     if (h->endpoint) {
         h->toggle_out = !h->toggle_out;
+        if (h->drive.there) {
+            h->drive.part = h->drive.asked ? BRINGS : REPORTS;
+            return;
+        }
         h->first = (h->first + h->sent) % TYPED;
         h->waiting -= h->sent;
         return;
@@ -418,14 +482,22 @@ static void agreed(nh_part *p, host *h) {
 
 static void stalled(nh_part *p, host *h) {
     h->busy = QUIET;
+    if (h->endpoint && h->drive.there && h->drive.part != COMMANDS && !h->drive.twice) {
+        /* BOT 6.7.2: it has no data, or not so much; what became of the command follows. */
+        h->drive.twice = h->drive.part == REPORTS;
+        h->drive.part = REPORTS;
+        h->drive.unhalts = true;
+        return;
+    }
     if (h->endpoint) {
-        fails(p, h, "has stalled an endpoint of its serial port");
+        fails(p, h,
+              h->drive.there ? "has stalled an endpoint of its drive" : "has stalled an endpoint of its serial port");
         return;
     }
     nh_note(p, "the USB device knows no request %02x %02x with the value %02x%02x", h->setup[0], h->setup[1],
             h->setup[3], h->setup[2]);
     /* Linux does without a name and without the settings of the line. */
-    if (h->question == NAME || h->question == CODING || h->question == LINES) {
+    if (h->question == UNITS || h->question == NAME || h->question == CODING || h->question == LINES) {
         h->count = 0; /* of a name nothing is left then */
         answered(p, h);
         return;
@@ -446,7 +518,11 @@ static void act(nh_part *p, host *h) {
     nh_time now = nh_now(p);
     if ((h->phase != ASKING && h->phase != READY) || h->busy != QUIET || now + ROOM > h->frame)
         return;
-    if (h->phase == READY && !h->asks && h->lines != wanted_lines(p, h))
+    if (h->phase == READY && !h->asks && h->drive.there && h->drive.unhalts) {
+        h->question = GO_ON;
+        ask_next(p, h);
+    }
+    if (h->phase == READY && !h->asks && !h->drive.there && h->lines != wanted_lines(p, h))
         ask_lines(p, h);
     if (h->asks && now - h->since > REQUEST) {
         fails(p, h, "takes more than 500 ms for a request");
@@ -456,6 +532,17 @@ static void act(nh_part *p, host *h) {
         return;
     if (h->asks) {
         go_on(p, h);
+        return;
+    }
+    if (h->phase == READY && h->drive.there) {
+        if (now < h->drive.pause || h->in_rests)
+            return;
+        if (now - h->drive.began > COMMAND)
+            fails(p, h, "takes more than 20 s for a command to its drive");
+        else if (h->drive.part == COMMANDS)
+            tell(p, h, NH_USB_OUT, h->out, h->toggle_out, h->drive.command, COMMAND_BYTES);
+        else
+            fetch(p, h, h->in);
         return;
     }
     if (h->phase != READY || nh_stimulus(p, STIM_OPEN) < 0.5)

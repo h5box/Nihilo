@@ -45,6 +45,7 @@ is what counts.
 | `handover` | what the ROM leaves to a program at its first instruction, registers and all; what the system timer, the calibration of the slow oscillator and the converter do as Espressif's software sets them. Every 3 s it says all of it. **The simulation reports a few mistakes**: registers that it does not have, a comparator that hangs, a divider of 0 | `handover-*`, after the button, a watchdog's reset and one by the computer |
 | `speed` | every way to read the flash, and how fast it is. **The simulation refuses most of them**: it knows those that our own start-up code uses | `flash-reading-*` |
 | `stm32g4` | **an STM32G431**: cycles of instructions, the flash with and without its caches, a step of motor control from flash and from RAM, into an interrupt, the converter's scatter, the slow oscillator | none yet |
+| `rp2040` | **an RP2040**, with nothing to install: a file is copied onto the board, and its answers come back as a file. Cycles of a Cortex-M0+ by instruction and bus, interrupts, clocks, and the units that an RP2350 has as well; its own README says how | none yet |
 | `soak` | hours of work: clock, beat, flash, settings, port; `PYTHONPATH=.. python soak.py LOG HOURS` listens | - |
 | `loader` | not a device: `watch.py` shows how long a chip stays in its loader over USB, `calm.py` stops its watchdogs in time (`PYTHONPATH=..`) | - |
 | `stairs` | what the chip draws in ten kinds of work, three seconds each, with a meter in the cable; `steps.py` averages the meter's file | `current-*` |
@@ -86,6 +87,7 @@ By what their makers write; the ESP32-C3 is the only one of these chips that has
 | "SuperMini" | - | its own USB | a shape that many copy: whether two of them are the same circuit, nobody says |
 | [NUCLEO-G431RB](https://www.st.com/resource/en/user_manual/um2505-stm32g4-nucleo64-boards-mb1367-stmicroelectronics.pdf) | an STM32G431, and as a stopwatch of 5.9 ns for other 3.3 V boards | ST-LINK on the board | VREF+ is 3.25 V as delivered, not the supply. Crystal 24 MHz. The serial line to the computer is PA2 and PA3, which are on no header |
 | [WeAct STM32G431CBU6](https://github.com/WeActStudio/WeActStudio.STM32G431CoreBoard) | the same chip for less | an SWD probe, or its ROM over USB | crystal 8 MHz, no serial chip, reference = supply |
+| Waveshare RP2040-Zero | `rp2040` | its own USB, as a drive while BOOT is held | crystal 12 MHz, flash 2 MiB, lamp (WS2812) at GPIO16 |
 | [CH32V003F4P6-EVT-R0](https://github.com/openwch/ch32v003) | a CH32V003 | a WCH-LinkE and nothing else | lamps, serial line and button are wired to nothing: it needs wires. A cable from C to C should give it no power |
 
 No pin of an ESP32-C3 stands 5 V.

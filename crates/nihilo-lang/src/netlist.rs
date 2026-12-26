@@ -4,7 +4,7 @@
 use crate::elab::{DeclaredNet, Elab, Terminal};
 use crate::parser::{Node as Syntax, StmtKind};
 use crate::partdef::Resolved;
-use crate::project::Manifest;
+use crate::project::{FirmwareMemory, Manifest};
 use crate::read::{Args, closest, range};
 use nihilo_ir::*;
 use std::collections::{BTreeMap, BTreeSet};
@@ -586,7 +586,10 @@ pub fn firmware(m: &Manifest, d: &Design, diags: &mut Diags) -> Vec<FirmwareSpec
                     .help("add one to the device, or take `firmware` out of nihilo.toml"),
             ),
             [chip] => {
-                all.insert(chip, FirmwareSpec { chip, sources, defines: m.device.defines.clone() });
+                all.insert(
+                    chip,
+                    FirmwareSpec { chip, sources, defines: m.device.defines.clone(), ram: m.device.memory == FirmwareMemory::Ram },
+                );
             }
             _ => diags.push(
                 Diag::error("C050", format!("`firmware` in nihilo.toml does not say for which of {} controllers it is", chips.len()))
@@ -614,7 +617,7 @@ pub fn firmware(m: &Manifest, d: &Design, diags: &mut Diags) -> Vec<FirmwareSpec
         }
         let mut defines = m.device.defines.clone();
         defines.extend(own.defines.clone());
-        let spec = FirmwareSpec { chip, sources: own.sources.clone(), defines };
+        let spec = FirmwareSpec { chip, sources: own.sources.clone(), defines, ram: own.memory == FirmwareMemory::Ram };
         if all.insert(chip, spec).is_some() {
             diags.push(
                 Diag::error("C050", format!("nihilo.toml has firmware for `{name}` twice"))

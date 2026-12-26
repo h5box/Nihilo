@@ -1,0 +1,6 @@
+# What the simulation may be off by from the record of a real chip. Whatever else `nihilo compare` lists is a difference.
+chip_revision      ignore  # 1 or 2: B1 or B2, which this program does not tell apart
+rom_version        ignore
+regulator          ignore  # only says that nobody has changed it
+temperature_*      ignore  # of the room, and its scatter, which the model leaves out
+khz_32_rosc_*      ignore  # DS 2.17.1: every chip has its own, 1.8 to 12 MHz

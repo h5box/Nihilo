@@ -286,6 +286,8 @@ static bool i2c_sda_low(const i2c *s) { /* what this unit wants of SDA for the p
     return !i2c_gives(s) && s->acknowledges;
 }
 
+static void i2c_rises(nh_part *p, chip *c, int n);
+
 static void i2c_due(nh_part *p, chip *c, int n) {
     i2c *s = &c->i2c[n];
     wait_cycle(c, WAIT_I2C0 + n, NEVER);
@@ -307,6 +309,9 @@ static void i2c_due(nh_part *p, chip *c, int n) {
     case I2C_PLACED:
         s->state = I2C_RISES;
         i2c_pull(p, c, n, false, s->pull_sda);
+        /* ESTIMATE: no document says what it does when it has not seen SCL low, as with INOVER of its pin. */
+        if (s->state == I2C_RISES && s->scl)
+            i2c_rises(p, c, n);
         break;
     case I2C_HIGH:
         if (s->job == FOR_BIT) {

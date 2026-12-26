@@ -63,6 +63,17 @@ pub fn class(costs: &Costs, insn: &Insn, inst: &Inst, next: Option<&Insn>) -> Cl
     if less == 0 && more == 0 { inst.class } else { Class::Cycles((own + more - less) as u8) }
 }
 
+/// The class of `insn` on a Cortex-M0+, where a few take another time than their kind: RP2040 datasheet, table 82.
+pub fn small_class(costs: &Costs, insn: &Insn, inst: &Inst) -> Class {
+    match insn {
+        Insn::Call { .. } => Class::Cycles((3 - costs.jump) as u8),
+        // The return; without it one cycle and one for each register, and two for it.
+        Insn::LoadMany { .. } if inst.jump().is_some() => Class::Cycles((costs.of(inst.class) + 2 - costs.jump) as u8),
+        Insn::Cps { .. } => Class::Simple,
+        _ => inst.class,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use crate::ops::InstructionSet;
@@ -105,5 +116,35 @@ mod tests {
         // Arm DDI 0484C, 3.3, says nothing of the kind about the smaller core.
         assert_eq!(cycles(Core::M0Plus, &[0x6808, 0x6811]), 4);
         assert_eq!(cycles(Core::M0Plus, &[0x3104, 0x6001]), 3);
+    }
+
+    /// RP2040 datasheet, table 82, which is Arm DDI 0484C, 3.3.
+    #[test]
+    fn the_table_of_the_smaller_core() {
+        for (code, takes, what) in [
+            (&[0x434b][..], 1, "muls r3,r1"),
+            (&[0x4687], 2, "mov pc,r0"),
+            (&[0xe000], 2, "b"),
+            (&[0xd000], 2, "beq, taken"),
+            (&[0xf000, 0xf800], 3, "bl"),
+            (&[0x4770], 2, "bx lr"),
+            (&[0x4780], 2, "blx r0"),
+            (&[0x6808], 2, "ldr r0,[r1]"),
+            (&[0xc80e], 4, "ldm r0!,{r1-r3}"),
+            (&[0xb440], 2, "push {r6}"),
+            (&[0xb540], 3, "push {r6,lr}"),
+            (&[0xbc40], 2, "pop {r6}"),
+            (&[0xbd40], 5, "pop {r6,pc}"),
+            (&[0xbd00], 4, "pop {pc}"),
+            (&[0xb672], 1, "cpsid i"),
+            (&[0xb662], 1, "cpsie i"),
+            (&[0xf3ef, 0x8310], 3, "mrs r3,primask"),
+            (&[0xf383, 0x8810], 3, "msr primask,r3"),
+            (&[0xf3bf, 0x8f4f], 3, "dsb"),
+            (&[0xf3bf, 0x8f6f], 3, "isb"),
+            (&[0xbf40], 1, "sev"),
+        ] {
+            assert_eq!(cycles(Core::M0Plus, code), takes, "{what}");
+        }
     }
 }

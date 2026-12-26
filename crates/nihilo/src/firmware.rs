@@ -45,28 +45,38 @@ impl Firmware {
         for f in &all {
             found.extend(f.warnings.clone());
             let chip = s.design.def(f.chip);
-            let file = dir.join(format!("{}.bin", firmware_name(&s.design, f.chip)));
-            nihilo_lang::replace_file(&file, &f.image).map_err(unwritten)?;
-            let (path, file) = (&s.design.parts[f.chip].path, file.display().to_string());
+            let mut files = Vec::new();
+            for (end, bytes) in f.files() {
+                let file = dir.join(format!("{}.{end}", firmware_name(&s.design, f.chip)));
+                nihilo_lang::replace_file(&file, &bytes).map_err(unwritten)?;
+                files.push((end, file.display().to_string()));
+            }
+            let (path, file) = (&s.design.parts[f.chip].path, files[0].1.clone());
             let mcu: Option<&McuInfo> =
                 chip.behavior.as_ref().and_then(|b| if let BehaviorKind::Mcu(m) = &b.kind { Some(&**m) } else { None });
-            let command = mcu.and_then(|m| m.program.as_ref()).map(|c| c.replace("{image}", &quoted(&file)));
-            let programmer = mcu.and_then(|m| m.programmer.as_ref());
-            let _ = writeln!(
-                text,
-                "{path}, {}: {} bytes of {} at {:#010x}",
-                chip.name,
-                f.flash_bytes,
-                mcu.map_or(0, |m| m.flash_bytes),
-                f.base
-            );
-            let _ = writeln!(text, "  {file}");
+            let flashed = mcu.filter(|_| f.loaded.is_none());
+            let command = flashed.and_then(|m| m.program.as_ref()).map(|c| c.replace("{image}", &quoted(&file)));
+            let programmer = flashed.and_then(|m| m.programmer.as_ref());
+            let (bytes, room, base) = match &f.loaded {
+                Some((base, bytes)) => (bytes.len() as u32, mcu.map_or(0, |m| m.ram_bytes), *base),
+                None => (f.flash_bytes, mcu.map_or(0, |m| m.flash_bytes), f.base),
+            };
+            let _ = writeln!(text, "{path}, {}: {bytes} bytes of {room} at {base:#010x}", chip.name);
+            for (_, file) in &files {
+                let _ = writeln!(text, "  {file}");
+            }
+            let drive = files.iter().find(|(end, _)| *end == "uf2").map(|(_, file)| file);
+            if let Some(file) = drive {
+                let into = if f.loaded.is_some() { "RAM, until its supply goes" } else { "flash" };
+                let _ = writeln!(text, "  into the chip's {into}: copy {file} to the drive that it is as a USB device");
+            }
             match (&command, programmer) {
                 (Some(c), Some(p)) => _ = writeln!(text, "  into the chip, with {p}:\n    {c}"),
                 (Some(c), None) => _ = writeln!(text, "  into the chip:\n    {c}"),
+                (None, _) if drive.is_some() => {}
                 (None, _) => _ = writeln!(text, "  package `{}` names no command that writes it into the chip", chip.package),
             }
-            made.push(json!({ "chip": path, "file": file, "sha256": f.sha256, "bytes": f.flash_bytes, "address": f.base, "command": command, "programmer": programmer }));
+            made.push(json!({ "chip": path, "file": file, "sha256": f.sha256, "files": files.iter().map(|(_, file)| file).collect::<Vec<_>>(), "bytes": bytes, "address": base, "command": command, "programmer": programmer }));
         }
         text += "\nNothing was simulated: `nihilo sim` tells whether the device does what it has to with this firmware.\n";
         Ok(Outcome { text, result: json!({ "images": made }), ..s.outcome(found) })

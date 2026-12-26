@@ -28,6 +28,24 @@ pub struct FirmwareSection {
     /// Macros beside those of the device, which they replace where the names are the same.
     #[serde(default)]
     pub defines: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "FirmwareMemory::is_flash")]
+    pub memory: FirmwareMemory,
+}
+
+/// Where a program lies in its controller.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FirmwareMemory {
+    #[default]
+    Flash,
+    /// Loaded once, and gone with the supply: for a trial that leaves the flash as it is.
+    Ram,
+}
+
+impl FirmwareMemory {
+    fn is_flash(&self) -> bool {
+        *self == FirmwareMemory::Flash
+    }
 }
 
 impl Manifest {
@@ -58,6 +76,9 @@ pub struct DeviceSection {
     /// Extra `-D` macros for the firmware of every controller.
     #[serde(default)]
     pub defines: BTreeMap<String, String>,
+    /// Of that firmware.
+    #[serde(default, skip_serializing_if = "FirmwareMemory::is_flash")]
+    pub memory: FirmwareMemory,
 }
 
 fn default_version() -> String {
@@ -112,6 +133,7 @@ impl Project {
                     hardware: default_hardware(),
                     firmware: Vec::new(),
                     defines: BTreeMap::new(),
+                    memory: FirmwareMemory::Flash,
                 },
                 firmware: BTreeMap::new(),
             },

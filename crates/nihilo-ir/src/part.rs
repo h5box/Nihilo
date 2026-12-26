@@ -834,6 +834,13 @@ pub struct McuInfo {
     /// Files compiled into every firmware for this chip.
     pub startup: Vec<String>,
     pub linker_script: String,
+    /// The same for a program that is loaded into the RAM, on a chip that can take one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ram_script: Option<String>,
+    /// The number of its family in files of the format UF2, which such a chip takes as a USB drive:
+    /// https://github.com/microsoft/uf2
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub uf2: Option<u32>,
     /// Directory added to the firmware include path.
     pub include: String,
     pub cflags: Vec<String>,

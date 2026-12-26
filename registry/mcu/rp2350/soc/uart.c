@@ -1,7 +1,8 @@
 /* uart.c - UART0 and UART1, the PL011 by Arm (DS 12.1).
  *
  * A character is a message, so the receiver learns of it when its stop bits are over, half a bit later than
- * on the chip. Left out and refused: IrDA, the loop inside and breaks that it sends. */
+ * on the chip; one that it sends to itself (LBE) comes in time. Left out and refused: IrDA, breaks that it sends, and
+ * LBE while a pin sends or CTS counts. */
 
 enum {
     UARTDR = 0x00,
@@ -150,7 +151,8 @@ static void uart_wire(nh_part *p, chip *c, int n) {
     if (!any)
         return;
     nh_msg as = nh_spi_word(0, (int)word_bits(u), (uint32_t)((u->bit_fs + 500) / 1000), 0);
-    bool hears = receives(u) && rx != NH_NOWHERE && !is_deaf(c, __builtin_ctz(c->io.with[UART_SIGNAL(n, U_RX)]));
+    bool hears = receives(u) && !(u->cr & CR_LBE) && rx != NH_NOWHERE &&
+                 !is_deaf(c, __builtin_ctz(c->io.with[UART_SIGNAL(n, U_RX)]));
     nh_listen(p, NH_CHIP_PORT + n, hears ? &as : NULL);
 }
 
@@ -171,6 +173,7 @@ static void uart_send_next(nh_part *p, chip *c, int n) {
     uart *u = &c->uart[n];
     u->sends = false;
     u->on_wire = false;
+    u->loops = false;
     wait_time(c, WAIT_UART0_TX + n, NH_NEVER);
     if (!u->tx.filled || !transmits(u) || !u->bit_fs || ((u->cr & CR_CTSEN) && !clear_to_send(c, n)))
         return;
@@ -180,7 +183,12 @@ static void uart_send_next(nh_part *p, chip *c, int n) {
         u->raw |= INT_TX;
     u->sends = true;
     u->ends = c->now + bits_time(u, 1 + word_bits(u) + stop_bits(u));
-    if (pin_with(c, UART_SIGNAL(n, U_TX)) == NH_NOWHERE) {
+    if (u->cr & CR_LBE) {
+        /* Heard in the middle of the first stop bit */
+        u->loops = true;
+        u->looped = m;
+        wait_time(c, WAIT_UART0_TX + n, u->ends - bits_time(u, stop_bits(u)) + bits_time(u, 1) / 2);
+    } else if (pin_with(c, UART_SIGNAL(n, U_TX)) == NH_NOWHERE) {
         wait_time(c, WAIT_UART0_TX + n, u->ends);
     } else {
         u->on_wire = true;
@@ -188,7 +196,16 @@ static void uart_send_next(nh_part *p, chip *c, int n) {
     }
 }
 
+static void uart_heard(nh_part *p, chip *c, int n, const nh_msg *m);
+
 static void uart_send_due(nh_part *p, chip *c, int n) {
+    uart *u = &c->uart[n];
+    if (u->loops) {
+        u->loops = false;
+        wait_time(c, WAIT_UART0_TX + n, u->ends);
+        uart_heard(p, c, n, &u->looped);
+        return;
+    }
     uart_send_next(p, c, n);
     uart_tell(p, c, n);
 }
@@ -342,9 +359,13 @@ static uint32_t uart_read(nh_part *p, chip *c, int n, uint32_t reg) {
 static void uart_control(nh_part *p, chip *c, int n, uint32_t value) {
     uart *u = &c->uart[n];
     uint32_t was = u->cr;
-    if (value & (CR_SIREN | CR_LBE))
-        refuse(p, "IrDA and the loop inside a serial port (SIREN, LBE in UARTCR)");
-    u->cr = value & 0xff87 & ~(CR_SIREN | CR_LBE | 4u);
+    if (value & CR_SIREN)
+        refuse(p, "IrDA (SIREN in UARTCR)");
+    if (value & CR_LBE && (value & CR_CTSEN || pin_with(c, UART_SIGNAL(n, U_TX)) != NH_NOWHERE)) {
+        refuse(p, "the loop inside a serial port (LBE in UARTCR) while a pin sends or CTS counts");
+        value &= ~CR_LBE;
+    }
+    u->cr = value & 0xff87 & ~(CR_SIREN | 4u);
     if ((u->cr & ~was & CR_UARTEN) && (!u->ibrd_now || (u->ibrd_now == 0xffff && u->fbrd_now)))
         nh_fault(p,
                  "%s is switched on with IBRD = %u and FBRD = %u: 1 to 65535 are allowed, and they count once "

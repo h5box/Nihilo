@@ -1,11 +1,11 @@
-/* pio.c - three blocks of programmable input and output, each with four state machines and 32 instructions (DS 11).
+/* pio.c - the blocks of programmable input and output, each with four state machines and 32 instructions (DS 11).
  *
  * What the machines do follows from their state alone until the core, the DMA or a pad changes something. So the
  * model runs a copy of that state ahead, up to the first cycle after which somebody could see a difference: a pad,
  * a line of an interrupt, a FIFO that somebody looks at. It wakes up then, and not in each cycle. A machine that
  * goes round in a loop that nobody sees is recognised by its state, which comes back.
  *
- * The three blocks run together, because they see each other's flags. A machine executes in the cycle in which its
+ * All blocks run together, because they see each other's flags. A machine executes in the cycle in which its
  * divider says so, and what it does can be seen from the next one on. Of these the manual does not say, and here is
  * a choice: a divider that is restarted lets the machine run at once; a forced instruction that stalls is tried
  * again with the ticks of the divider. A forced instruction acts in the cycle in which it is written, and one that
@@ -26,11 +26,9 @@ enum {
     PIO_CFGINFO = 0x044,
     PIO_CODE = 0x048,
     PIO_MACHINES = 0x0c8, /* six registers for each */
-    PIO_PUTGET = 0x128,
-    PIO_BASE = 0x168,
-    PIO_INTR = 0x16c,
-    PIO_INTE0 = 0x170, /* then INTF and INTS, and the same for the second line */
-    PIO_END = 0x188,
+    PIO_MACHINES_END = 0x128,
+    PIO_INTE0 = PIO_INTR + 4, /* then INTF and INTS, and the same for the second line */
+    PIO_END = PIO_INTR + 0x1c,
 };
 enum { SM_CLKDIV, SM_EXECCTRL, SM_SHIFTCTRL, SM_ADDR, SM_INSTR, SM_PINCTRL, SM_WORDS };
 
@@ -47,7 +45,6 @@ enum { SM_CLKDIV, SM_EXECCTRL, SM_SHIFTCTRL, SM_ADDR, SM_INSTR, SM_PINCTRL, SM_W
 #define AUTOPUSH BIT(16)
 #define FJOIN_RX_PUT BIT(15)
 #define FJOIN_RX_GET BIT(14)
-#define SHIFT_BITS 0xffffc01fu
 #define TXSTALL(n) BIT(24 + (n))
 #define TXOVER(n) BIT(16 + (n))
 #define RXUNDER(n) BIT(8 + (n))
@@ -157,8 +154,8 @@ static uint32_t flag_named(uint32_t instr, int *b, int i) {
 }
 
 static uint32_t status_of(const chip *c, const pio_state *s, int b, int i, const machine *m) {
-    uint32_t exec = c->pio.block[b].exec[i], n = exec & 31;
-    switch (exec >> 5 & 3) {
+    uint32_t exec = c->pio.block[b].exec[i], n = STATUS_N(exec);
+    switch (STATUS_SEL(exec)) {
     case 0:
         return m->tx < n ? ~0u : 0;
     case 1:
@@ -431,6 +428,19 @@ static outcome does_set(const pio_registers *r, int i, machine *m, uint32_t inst
     return (outcome){.odd = true};
 }
 
+/* What came with version 1, DS 11.1.1: the pad of JMP as something to wait for, flags of other blocks, MOV PINDIRS, and
+ * MOV between a shift register and the RX FIFO */
+static bool pio_unknown(uint32_t instr) {
+    uint32_t op = instr >> 13, arg = instr >> 5 & 7;
+    if (PIO_VERSION)
+        return false;
+    return op == OP_WAIT   ? (arg & 3) == 3 || ((arg & 3) == 2 && instr & 8)
+           : op == OP_IRQ  ? instr & 8
+           : op == OP_MOV  ? arg == 3
+           : op == OP_FIFO ? instr & 0x10
+                           : 0;
+}
+
 /* Lets a machine execute its instruction, or a forced one. The result is how many ticks later comes the next one;
  * 0: it waits for something. */
 static uint32_t machine_does(const chip *c, pio_state *s, int b, int i, const uint16_t *forced, pio_pins *w,
@@ -443,9 +453,9 @@ static uint32_t machine_does(const chip *c, pio_state *s, int b, int i, const ui
     sides = sides > 5 ? 5 : sides;
     uint32_t side = field >> (5 - sides), delay = field & low_bits(5 - sides);
 
-    outcome o = {0};
+    outcome o = {.odd = pio_unknown(instr)};
     pio_pins op = {0};
-    switch (instr >> 13) {
+    switch (o.odd ? 8 : instr >> 13) {
     case OP_JMP:
         o.to = instr & 31;
         o.jumps = jumps(c, s, b, i, m, instr >> 5 & 7);
@@ -610,7 +620,7 @@ static void pio_step(const chip *c, pio_state *s) {
 
 /* INTR, DS table 1071 */
 static uint32_t pio_raw(const chip *c, const pio_state *s, int b) {
-    uint32_t raw = (uint32_t)s->flags[b] << 8;
+    uint32_t raw = (uint32_t)s->flags[b] << 8 & PIO_INT_BITS;
     for (int i = 0; i < MACHINES_EACH; i++) {
         const machine *m = &s->machine[MACHINES_EACH * b + i];
         raw |= (uint32_t)(m->rx > 0) << i | (uint32_t)(m->tx < tx_deep(c->pio.block[b].shift[i])) << (4 + i);
@@ -862,7 +872,10 @@ static void pio_changed(nh_part *p, chip *c) {
 
 static void pio_in(nh_part *p, chip *c) {
     pio_look(p, c);
-    if (c->pio.block[0].bypass | c->pio.block[1].bypass | c->pio.block[2].bypass) {
+    uint32_t bypass = 0;
+    for (int b = 0; b < PIOS; b++)
+        bypass |= c->pio.block[b].bypass;
+    if (bypass) {
         c->pio.now.coming[1] = pio_levels(c);
         machines_look(c, &c->pio.now);
     }
@@ -1019,11 +1032,11 @@ static uint32_t pio_read(nh_part *p, chip *c, int b, uint32_t reg) {
         return rxf_read(p, c, b, (int)(reg - PIO_RXF0) / 4);
     if (reg >= PIO_CODE && reg < PIO_MACHINES)
         return 0; /* only for writing */
-    if (reg >= PIO_MACHINES && reg < PIO_PUTGET) {
+    if (reg >= PIO_MACHINES && reg < PIO_MACHINES_END) {
         uint32_t word = (reg - PIO_MACHINES) / 4;
         return machine_read(c, b, (int)(word / SM_WORDS), word % SM_WORDS);
     }
-    if (reg >= PIO_PUTGET && reg < PIO_BASE) {
+    if (reg >= PIO_PUTGET && reg < PIO_PUTGET + 64) {
         const uint32_t *word = putget(p, c, b, reg, false);
         return word ? *word : 0;
     }
@@ -1041,7 +1054,7 @@ static uint32_t pio_read(nh_part *p, chip *c, int b, uint32_t reg) {
     case PIO_PADOE:
         return s->oe[b];
     case PIO_CFGINFO:
-        return 1u << 28 | 32 << 16 | MACHINES_EACH << 8 | 4;
+        return PIO_VERSION << 28 | 32 << 16 | MACHINES_EACH << 8 | 4;
     case PIO_BASE:
         return r->base;
     }
@@ -1092,7 +1105,7 @@ static void pio_control(chip *c, int b, uint32_t value) {
         machine_restarts(c, &c->pio.now, MACHINES_EACH * b + __builtin_ctz(which));
     dividers_restart(c, b, value >> 8 & 15);
     machines_enable(c, b, value & 15);
-    for (int k = 0; k < 2; k++) {
+    for (int k = 0; k < 2 && PIO_VERSION; k++) {
         int other = (b + (k ? 1 : PIOS - 1)) % PIOS;
         uint32_t which = value >> (k ? 20 : 16) & 15, enabled = c->pio.block[other].enabled;
         if (c->held_blocks >> (R_PIO0 + other) & 1)
@@ -1191,10 +1204,10 @@ static void pio_write(nh_part *p, chip *c, int b, uint32_t reg, uint32_t value, 
     } else if (reg >= PIO_CODE && reg < PIO_MACHINES) {
         uint16_t *word = &r->code[(reg - PIO_CODE) / 4];
         *word = (uint16_t)put(0, value, how);
-    } else if (reg >= PIO_MACHINES && reg < PIO_PUTGET) {
+    } else if (reg >= PIO_MACHINES && reg < PIO_MACHINES_END) {
         uint32_t word = (reg - PIO_MACHINES) / 4;
         machine_write(c, b, (int)(word / SM_WORDS), word % SM_WORDS, value, how);
-    } else if (reg >= PIO_PUTGET && reg < PIO_BASE) {
+    } else if (reg >= PIO_PUTGET && reg < PIO_PUTGET + 64) {
         uint32_t *word = putget(p, c, b, reg, true);
         if (word)
             *word = put(*word, value, how);
@@ -1202,7 +1215,7 @@ static void pio_write(nh_part *p, chip *c, int b, uint32_t reg, uint32_t value, 
         uint32_t word = (reg - PIO_INTE0) / 4;
         uint32_t *list = word % 3 ? &r->intf[word / 3] : &r->inte[word / 3];
         if (word % 3 < 2)
-            *list = put(*list, value, how) & 0xffff;
+            *list = put(*list, value, how) & PIO_INT_BITS;
     } else {
         switch (reg) {
         case PIO_CTRL:

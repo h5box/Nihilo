@@ -1,0 +1,30 @@
+/* ticks.c - the watchdog of time.c with the register TICK, which only this chip has there (DS 4.7.2). */
+
+enum { DOG_TICK = 0x2c };
+
+static void watch_reset(nh_part *p, chip *c, int n) {
+    dog_reset(p, c, n);
+    c->tick = TICK_ENABLE;
+}
+
+static uint32_t watch_read(nh_part *p, chip *c, int n, uint32_t reg) {
+    if (reg != DOG_TICK)
+        return dog_read(p, c, n, reg);
+    if (!ticker_period(c, 0))
+        return c->tick;
+    nh_core_steady(p, 0);
+    refuse(p, "the counter of the tick generator (WATCHDOG_TICK_COUNT)");
+    return c->tick | TICK_RUNNING;
+}
+
+static void watch_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, how how) {
+    if (reg != DOG_TICK) {
+        dog_write(p, c, n, reg, value, how);
+        return;
+    }
+    c->tick = put(c->tick, value, how) & (TICK_ENABLE | 0x1ff);
+    clocks_update(p, c);
+}
+
+static const block_kind watch_kind = {
+    .read = watch_read, .write = watch_write, .reset = watch_reset, .clock = dog_clock};

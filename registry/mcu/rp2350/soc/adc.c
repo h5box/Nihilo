@@ -18,7 +18,6 @@ enum {
 #define CS_START_ONCE BIT(2)
 #define CS_START_MANY BIT(3)
 #define CS_READY BIT(8)
-#define CS_BITS 0x1fff00bu
 /* ADC_FCS */
 #define FCS_EN BIT(0)
 #define FCS_SHIFT BIT(1)

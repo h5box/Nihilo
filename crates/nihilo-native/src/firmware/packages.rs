@@ -75,7 +75,8 @@ fn join(dir: &str, file: &str) -> String {
 }
 
 impl Packages {
-    pub fn of(p: &Project, d: &Design, chip: &PartDef, mcu: &McuInfo) -> Result<Packages, Diags> {
+    /// `script`: the linker script, a file of the package of the chip.
+    pub fn of(p: &Project, d: &Design, chip: &PartDef, mcu: &McuInfo, script: &str) -> Result<Packages, Diags> {
         let mut wrong = Diags::default();
         let mut found = Packages {
             files: BTreeMap::new(),
@@ -83,7 +84,7 @@ impl Packages {
             drivers: BTreeMap::new(),
             chip: chip.package.clone(),
             include: join(&chip.package, &mcu.include),
-            script_file: join(&chip.package, &mcu.linker_script),
+            script_file: join(&chip.package, script),
             core: Core::parse(&mcu.isa),
         };
         let of_parts = d.defs.iter().map(|def| (def.package.as_str(), &def.drivers[..]));
@@ -108,7 +109,7 @@ impl Packages {
             }
         }
         if !found.files.contains_key(&found.script_file) {
-            wrong.push(no_file(&chip.package, &mcu.linker_script));
+            wrong.push(no_file(&chip.package, script));
         }
         if wrong.has_errors() { Err(wrong) } else { Ok(found) }
     }

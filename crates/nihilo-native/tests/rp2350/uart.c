@@ -83,6 +83,30 @@ TEST(sends) {
     CHECK_NEAR((double)(first - from), 0, 0.1 * BIT_1M);
 }
 
+/* DS 12.1.8, UARTCR, LBE: it hears itself, without a pin. A word is there in the middle of its stop bit, as with every
+ * receiver of this kind (DS 12.1.3.2.4), and what the pin of the receiver sees does not matter. */
+TEST(hears_itself) {
+    enum { LBE = 1 << 7 };
+    open(WLEN8 | FEN, 0);
+    set(IO_CTRL(0), 31);
+    set(UART0_ + CR, UARTEN | LBE | TXE | RXE);
+    bench_wire(b, RXD, NH_LOW);
+    set(UART0_ + DR, 0x55);
+    set(UART0_ + DR, 0xa3);
+    run_for((nh_time)(9.4 * BIT_1M));
+    CHECK(get(UART0_ + FR) & RXFE);
+    run_for((nh_time)(0.2 * BIT_1M));
+    CHECK(!(get(UART0_ + FR) & RXFE) && get(UART0_ + FR) & BUSY);
+    CHECK(get(UART0_ + DR) == 0x55);
+    run_for((nh_time)(9.8 * BIT_1M));
+    CHECK(get(UART0_ + FR) & RXFE);
+    run_for((nh_time)(0.2 * BIT_1M));
+    CHECK(!(get(UART0_ + FR) & RXFE) && get(UART0_ + FR) & BUSY);
+    run_for((nh_time)(0.5 * BIT_1M));
+    CHECK(!(get(UART0_ + FR) & BUSY));
+    CHECK(get(UART0_ + DR) == 0xa3);
+}
+
 /* DS 12.1.8, UARTLCR_H: even parity and two stop bits */
 TEST(sends_with_parity) {
     open(WLEN8 | FEN | PEN | EPS | STP2, 0);
@@ -203,6 +227,7 @@ TEST(control_lines) {
 
 int main(void) {
     RUN(sends);
+    RUN(hears_itself);
     RUN(sends_with_parity);
     RUN(sends_from_the_fifo);
     RUN(receives);
