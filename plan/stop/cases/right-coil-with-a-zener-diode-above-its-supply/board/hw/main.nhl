@@ -1,0 +1,28 @@
+use case/parts
+use mcu/ch32v003
+use transistor/ao3400a
+use passive
+use world/bench-supply
+use relay/srd
+use diode/m7, diode/zener
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    mcu: Ch32v003; mcu.VDD -- V5; mcu.VSS -- GND
+    net V12 12V
+    net V24 24V
+    harness { mid: Fixed(12V); mid.P -- V12; mid.N -- GND
+        high: Fixed(24V); high.P -- V24; high.N -- GND }
+    // The button takes 24 V from what is left with the voltage of a coil at the most.
+    net OUT 24V
+    V24 -- stop: Mushroom -- feed: Res(100) -- OUT
+    // What the coil has stored goes into a Zener diode above its supply.
+    net SW
+    k: Srd05; k.COIL1 -- V5; k.COIL2 -- SW
+    q: Ao3400a; q.D -- SW; q.S -- GND; mcu.out(pull) -- q.G
+    SW -- d1: M7 -- z.K
+    z: Zener(5.1V); z.A -- V5
+    SW -- r1: Res(10k) -- OUT
+}
