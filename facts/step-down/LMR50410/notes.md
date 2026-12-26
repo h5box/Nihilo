@@ -1,0 +1,9 @@
+- CB to SW abs max is -0.3 V to 5.5 V (SW-referenced on both ends); recorded as `over-supply` 5.5V counting from SW.
+- SW to GND <10-ns transient abs max is -3.5 V to 38 V (p4), omitted from `limits.csv` (DC/continuous only).
+- EN operating max is `VIN` (footnote 2: must not exceed VIN + 0.3 V); do not apply EN while VIN is 0 V (p11).
+- `ambient` (-40C..150C) is from Package Option Addendum Op temp (p28); sec 7.3/7.5 list junction temperature only.
+- `quiescent_current` is `IQ-nonSW` (80 uA typ, 120 uA max, PFM only); `ISUPPLY` while switching in regulation at no load is 90 uA typ (p6).
+- `input_capacitor`: p20 recommends 2.2 uF or higher plus a 0.1 uF HF bypass capacitor placed close to the pins.
+- Fig 9-1 (p16) draws L=4.7 uH, COUT=10 uF for VOUT=5 V, contradicting Table 9-1 (p16) and Sec 9.2.2 (p18-19) which use 15 uH and 22 uF for 5 V.
+- `source.csv` omits lead-finish variants `.A`, `G4`, `G4.A` from p28 addendum.
+- Package DBV0006A drawing (p32) is rev 4214840/G 08/2024; addendum (p28) is dated 15-Jul-2026; datasheet copyright is 2022.

@@ -1,0 +1,10 @@
+- No issue date is printed in Rev. 1.0E (footer shows `© 2020 Silergy Corp.`; PDF metadata CreationDate is 2024-08-14), and no separate document number is printed (`DS_SY6288C20_D20.pdf` is only the download filename).
+- Neither Recommended Operating Conditions nor Absolute Maximum Ratings lists a continuous or pulsed current, so `amps` and `peak-amps` are `-`; page 1 Ordering Information labels both variants `2A` (`Active High` / `Active Low`), and `ILIM` is 2.2/3.0/3.8 A on page 4.
+- Page 3 gives `All pins: 6V` (no negative minimum) under Absolute Maximum Ratings, `All other pins: 0-5.5V` under Recommended Operating Conditions, and `θJC = 30°C/W` with no side specified (left `-` in `theta_jc_bottom` since SOT23-5 has no exposed pad). Note 2 says `θJA` is on a Silergy Evaluation Board.
+- `IN UVLO Threshold` (2.45 V max, p. 4) omits the word "rising", but the p. 6 plot (`UVLO ON` ~2.31 V, `UVLO OFF` ~2.15 V) and 2.5 V minimum `VIN` indicate it is `lockout_rise`.
+- `VIH` lists `1.5 V min` at `VIN=5V` and `1.35 V min` at `VIN=3.3V` (both `TA=25°C`, p. 4); per rule 6d the first line (`VIN=5V`) is recorded.
+- Page 1 Features claims `1.6ms Rise Time at 3.3VIN`, contradicting p. 4 `TRISE` (`1.9 ms typ` at `VIN=3.3V`, `RL=3 Ω`, `CL=1uF`); `rise_time` uses the highest `vin` line (`5.0V`: 2.2/3.0/3.8 ms).
+- Page 4 gives `OCB Low Resistance` (`ROCB = 10 Ω typ`), not `VOL` or sink current, so `max` for `OCB` and `status_low` are `-`; `ISHDN` with output grounded is also 0.1 typ / 1 max µA (not a separate IN-to-OUT `leakage` line).
+- `IFBC` (`short_current`: 2.1 typ / 2.8 max A) applies at `VIN>3.5V, VOUT<1V`; p. 10 text claims short-circuit foldback is `50%` of normal current limit, whereas 2.1/3.0 = 70%.
+- Page 1 Fig. 1 recommends `CIN = 1 µF` with a note to add an extra `10 µF` ceramic cap if `1 µF` causes large `VIN` spikes (p. 10 also recommends `1 µF`); p. 10 says `OUT` can be forced above `IN` when disabled, while p. 4 gives no `reverse_threshold`.
+- Page 11 prints SOT23-5 body thickness `1.0 - 1.3 mm` and standoff `0.01 - 0.1 mm` separately with no overall seated height `A`, so `height` is `-`.

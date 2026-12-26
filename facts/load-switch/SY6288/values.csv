@@ -1,0 +1,40 @@
+part,item,least,typical,most,unit,condition,page
+all,switches,-,1,-,x,-,2
+all,on_ohms,60,65,75,mohm,vin=5V; iout=0.5A TA=25C,4
+all,quiescent_current,-,35,-,uA,vin=5V,4
+all,shutdown_current,-,0.1,1,uA,vin=5V,4
+all,leakage,-,-,-,-,-,-
+all,limit_current,2.2,3.0,3.8,A,-,4
+all,limit_constant,-,-,-,-,-,-
+all,limit_set,-,-,-,-,-,-
+all,short_current,-,2.1,2.8,A,; VIN>3.5V VOUT<1V,4
+all,limit_delay,-,2,-,us,-,4
+all,on_delay,-,-,-,-,-,-
+all,rise_time,2.2,3.0,3.8,ms,vin=5.0V ct=0F; RL=5ohm CL=1uF,4
+all,off_delay,-,-,-,-,-,-
+all,slope_formula,-,no,-,-,-,2
+all,discharge_ohms,80,90,100,ohm,-,4
+all,reverse,-,blocked,-,-,-,10
+all,reverse_threshold,-,-,-,-,-,-
+all,status_low,-,-,-,-,-,-
+all,status_delay,-,15,-,ms,-,4
+all,input_capacitor,-,1,-,uF,-,10
+all,enable_high,1.5,-,-,V,; VIN=5V TA=25C,4
+all,enable_low,-,-,0.5,V,-,4
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
+SY6288C20AAC,enable_active,-,high,-,-,-,2
+SY6288D20AAC,enable_active,-,low,-,-,-,2
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,-,-,-,-,-
+all,lockout_rise,-,-,2.45,V,-,4
+all,lockout_fall,-,-,-,-,-,-
+all,lockout_hysteresis,-,0.1,-,V,-,4
+all,theta_jb,-,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,3
+all,shutdown_temperature,-,150,-,C,-,4
+all,shutdown_release,-,130,-,C,-,10
+all,shutdown_hysteresis,-,20,-,C,-,4
+all,counts_from,-,-,-,-,-,-

@@ -1,0 +1,44 @@
+item,least,typical,most,unit,condition,page
+switches,-,1,-,x,-,1
+on_ohms,-,79,115,mohm,vin=18V iout=200mA,6
+on_ohms,-,79,115,mohm,vin=12V iout=200mA,6
+on_ohms,-,79,115,mohm,vin=9V iout=200mA,6
+on_ohms,-,79,115,mohm,vin=5V iout=200mA,6
+on_ohms,-,83,125,mohm,vin=3.3V iout=200mA,6
+on_ohms,-,86,130,mohm,vin=2.7V iout=200mA,6
+quiescent_current,-,62,85,uA,vin=18V,5
+shutdown_current,-,0.5,3.8,uA,vin=18V; von=0V vout=0V,5
+leakage,-,-,-,-,-,-
+limit_current,-,-,-,-,-,-
+limit_constant,-,-,-,-,-,-
+limit_set,-,-,-,-,-,-
+short_current,-,-,-,-,-,-
+limit_delay,-,-,-,-,-,-
+on_delay,-,180,-,us,vin=18V; ven=5V rl=10ohm cin=1uF cl=0.1uF ct=2200pF,7
+rise_time,-,700,-,us,vin=18V ct=2200pF; ven=5V rl=10ohm cin=1uF cl=0.1uF,7
+off_delay,-,3.3,-,us,vin=18V; ven=5V rl=10ohm cin=1uF cl=0.1uF ct=2200pF,7
+slope_formula,-,yes,-,-,-,16
+discharge_ohms,-,290,350,ohm,vin=18V; vout=18V ven=0V,6
+reverse,-,diode,-,-,-,18
+reverse_threshold,-,-,-,-,-,-
+status_low,-,-,-,-,-,-
+status_delay,-,-,-,-,-,-
+input_capacitor,1,-,-,uF,-,4
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,1.13,1.23,1.3,V,-,5
+enable_fall,1.08,1.13,1.18,V,-,5
+enable_active,-,high,-,-,-,3
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,0.1,uA,vin=18V,5
+lockout_rise,2,2.54,2.62,V,-,5
+lockout_fall,-,2.4,-,V,-,13
+lockout_hysteresis,-,125,-,mV,-,15
+theta_jb,-,16.9,-,C/W,-,4
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,160,-,C,vin=18V,6
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,30,-,C,vin=18V,6
+counts_from,-,VIN,-,-,pin=VOUT,4

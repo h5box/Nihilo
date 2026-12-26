@@ -1,0 +1,9 @@
+Document DS42002 printed revision "Rev. 3 - 2" (August 2019), retrieved via LCSC (C2158012; C2158003 links the same file) because diodes.com refuses automated clients.
+AP63300WU-7 runs PFM/PWM (skip) with ±6% frequency spread spectrum (FSS); AP63301WU-7 is PWM-only (fixed) without FSS (FSS has no form item).
+Absolute max transient ratings omitted from limits.csv: VIN -0.3V to +40.0V (400ms), SW -2.5V to VIN + 2.0V (20ns). BST low limit is VSW - 0.3V (relative to SW, so - in limits.csv).
+Thermal resistance θJA = 89°C/W is on single-layer FR-4, 2oz copper, minimum recommended pad layout (p5 Note 6). θJC = 39°C/W (p5) gives no side and TSOT26 has no exposed pad, so theta_jc_bottom is -. ESD CDM is 1000V (p5).
+VEN_H and VEN_L are labeled "EN Logic High/Low" (p6) but given as MAX/MIN thresholds (1.18V typ/1.25V max rising; 1.03V min/1.09V typ falling), so entered as enable_rise and enable_fall.
+Block diagram (p4, p15) shows a 20kΩ internal series resistor on EN and pull-up current sources (1.5µA, 4µA); enable_ohms left - as it is a series protection resistor, not a pull-up/down. enable_current uses VEN=1.5V (5.5µA typ, part on); at VEN=1V (off) it is 1/1.5/2µA.
+duty_most is given only in prose as "approximately 100%" effective duty cycle in LDO mode (p18). hiccup_wait is - because p16 states 8192 cycles rather than seconds.
+input_capacitor: Table 1 (p17) lists 10µF, while p18 text says "greater than 10µF is sufficient for most applications" (recorded as least=10, typical=10). p18 text says 22µF to 68µF output capacitor is sufficient; Table 1 3.3V row gives 2 x 22µF = 44µF.
+lockout_fall 3.06V is printed in prose (p15), matching 3.5V - 440mV (p6). shutdown_temperature (160°C typ, p6) matches absolute max TJ (+160°C, p5). IPFMPK (930mA typ) and IZC (60mA typ) on p6 have no form items.

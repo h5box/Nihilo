@@ -1,0 +1,10 @@
+Orderables omitted: `.A`, `G4`, and `G4.A` lead-plating variants and WSON-6 (`DRV`) parts (`TPS22810DRVR`, `TPS22810DRVT`) are omitted per rules; only `SOT-23-6` (`DBV`) is in the list. Page 1 prints `SLVSDH0C` (`C` is Revision C).
+`QOD` (pad 5) is listed as `analog` (discharge set pin, not a logic status output); internally it is an open-drain NMOS to GND enabled by tying `QOD` to `VOUT` directly or through an external resistor.
+Datasheet typos: p. 1 Description says `SOT23-5 (DBV)` instead of `SOT23-6 (DBV)`; p. 5 `IQ, VIN` prints `V = 18 V, I = 0 A` (likely `VEN/UVLO = 18 V, IOUT = 0 A`); p. 11 Fig. 17 labels the 10% `tF` line as `100%`; p. 17 retains leftover `a`/`b` constant wording for Eq. 3 (`SR = 46.62 / Ct`).
+`ISD, VIN` (p. 5) is tested at `VOUT = 0 V` rather than output open; no separate off-state input-to-output `leakage` row is given. `IPLS` was removed in Rev A (p. 2) despite a leftover mention on p. 22.
+`junction` limit is `150C` (Abs Max p. 4 and Sec. 12.3 p. 24); Sec. 9.3.2.2 (p. 14) separately cautions not to exceed `TJ = 125C` during QOD discharge (`CL <= 200 uF` with internal `RPD` only).
+`input_capacitor` (`1 uF`) is in `least` from Recommended Operating Conditions MIN (p. 4); Sec. 10.3/11/12.1 (pp. 18, 23, 24) also recommend `1 uF` typical ceramic bypass.
+`discharge_ohms` (`RPD`, p. 6) uses the first printed row (`VIN = VOUT = 18 V`, `290/350 ohm`); 12 V is `265/350 ohm` and 5 V is `250/400 ohm`.
+`lockout_hysteresis` is printed as `5%` in the table (p. 5) and `125 mV (5% of V(UVR))` in text (p. 15); `lockout_fall` (`2.4 V`) is taken from the block diagrams (pp. 13, 15, 16) because `VUVF` is omitted from the table.
+`VSHUTF` (low-IQ shutdown threshold) is `0.5 / 0.75 / 0.9 V` (p. 5), below `VENF`. `EN/UVLO` must not be left floating (pp. 3, 13, 15, 18), so `enable_open` is `-`.
+`rise_time` uses Sec. 7.6 (p. 7, `700 us` at `VIN = 18 V`, `CT = 2200 pF`) to match `on_delay`/`off_delay`; Table 2 (p. 17) lists `688 us` for the same conditions. Package drawing `4214840/G` is dated `08/2024` (addendum `15-Jul-2026`).

@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,-
+title,"LMR50410 SIMPLE SWITCHER® 4-V to 36-V, 1-A Buck Converter in SOT-23-6 Package",,,,,1
+document,SLUSDW3A,,,,,1
+revision,A,,,,,1
+date,NOVEMBER 2020,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lmr50410.pdf,,,,,-
+sha256,4770812b189b095fc83fa705cf3e1671edd8b262a1b0c7251a2bdf6b29a446a9,,,,,-
+pages,35,,,,,-
+number,LMR50410XDBVR,SOT-23-6,-40C..150C,reel 3000,-,28
+number,LMR50410XFDBVR,SOT-23-6,-40C..150C,reel 3000,light_load=fixed,28

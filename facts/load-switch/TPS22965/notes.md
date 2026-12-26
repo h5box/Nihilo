@@ -1,0 +1,9 @@
+- TI `SLVSBJ0F` (`AUGUST 2016`, 32 pp) bundles Addendum `10-Nov-2025` (p24, omitting `.A`/`G4` plating variants) and `DSG0008A` (`4218900/E`, `08/2022`, pp29-30). `TPS22965N` omits QOD (`discharge_ohms=-`).
+- `operating` `VIN` max is `VBIAS` (formula, `-`); `VOUT` max is `VIN` (omitted). `amps = 6 A` and `peak-amps = 8 A` (`<300 us, 2% duty`) come from `7.1` (p5).
+- `on_ohms` records `7.5` (`VBIAS = 5 V`, p6): `16 mohm` typ (`25 C`) and `25 mohm` max (`-40..105 C`) at all 6 `VIN` levels (`0.8..5 V`). At `VBIAS = 2.5 V` (`7.6`, p7), `RON` is `17..20 mohm` typ / `27..28 mohm` max.
+- `quiescent_current` (`50/75 uA`) and `shutdown_current` (`2 uA` max) use `VBIAS = 5 V` (`7.5`, p6); `ISD VIN` (with `VOUT = 0 V`) is `0.005/5 uA` at `VIN = 5 V` (`leakage = -` since output is grounded, not open).
+- `on_delay` (`660 us`), `rise_time` (`1985 us`), and `off_delay` (`9 us`) come from `7.7` (`VIN = VON = VBIAS = 5 V, CT = 1000 pF, RL = 10 ohm, CL = 0.1 uF`, p8). Table 1 (p17) also lists `CT = 0 pF` (`180 us` at `VIN = 5 V`).
+- `slope_formula` is `yes` (Eq. 1 p17: `SR = 0.38 x CT + 34` in `us/V`, `CT` in `pF`, `VBIAS = 5 V`).
+- `discharge_ohms` (`RPD`, `TPS22965` only) uses `7.5` (`VIN = 5 V, VON = 0 V, IOUT = 15 mA`: `225/300 ohm`); at `VBIAS = 2.5 V` it is `275/325 ohm`.
+- `theta_jb` is `RthetaJB = 42.1 C/W` (p6; not `psiJB = 42.5`); `RthetaJC(bot) = 13.2 C/W`.
+- `case.csv` `below_across` (`0.9 ± 0.1`) and `below_along` (`1.6 ± 0.1`) match `DSG0008A` (p29); `land_*` match p30.

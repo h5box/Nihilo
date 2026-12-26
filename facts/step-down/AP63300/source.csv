@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Diodes Incorporated,,,,,1
+title,"3.8V TO 32V INPUT, 3A LOW IQ SYNCHRONOUS BUCK WITH ENHANCED EMI REDUCTION",,,,,1
+document,DS42002,,,,,1
+revision,3-2,,,,,1
+date,August 2019,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/c1f3632f72592a342b01eb7059f3996a.pdf?productCode=C2158012,,,,,-
+sha256,340ed01139a0147f2e67b786afa4ecd0c7dfde7979f1efcc0383ede7a0848e10,,,,,-
+pages,22,,,,,-
+number,AP63300WU-7,TSOT26,-40C..85C,reel 3000,-,20
+number,AP63301WU-7,TSOT26,-40C..85C,reel 3000,light_load=fixed,20

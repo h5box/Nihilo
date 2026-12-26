@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Silergy,,,,,1
+title,SY6288C20/D20 Low Loss Power Distribution Switch,,,,,1
+document,-,,,,,-
+revision,1.0E,,,,,1
+date,-,,,,,-
+address,https://www.silergy.com/zh/download/downloadFile?id=4372&type=product&ftype=note,,,,,-
+sha256,722f232445ae53b5b53c79b0d327eeb48bdb9dff8ca690dbf2591673fe334d02,,,,,-
+pages,13,,,,,-
+number,SY6288C20AAC,SOT23-5,-40C..85C,reel 3000,-,1
+number,SY6288D20AAC,SOT23-5,-40C..85C,reel 3000,enable_active=low,1
