@@ -1,0 +1,60 @@
+// S003 "average current"
+// A fifth more than the 3 A of its rating.
+use passive
+use power/tps5430
+use bench
+use world/bench-supply
+use world/bench-load
+
+// Figure 9 of the maker: 5 V, with 220 uF of 25 mohm.
+device Tps5430Test {
+    net MAIN 12V
+    net VOUT 5V
+    net SW
+    net BOOT
+    net FB
+    net GND ground
+
+    u: Tps5430
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.EP -- GND
+    u.PH -- SW
+    u.BOOT -- BOOT
+    u.VSENSE -- FB
+    MAIN -- cin: Cap(10uF, volts: 50V) -- GND
+    VOUT -- c1: Cap(100nF) -- GND
+
+    harness {
+        coil: BenchCoil(15uH, ohms: 20mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        upper: BenchOhms(10k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(3.24k)
+        lower.A -- FB
+        lower.B -- GND
+        d: BenchSchottky
+        d.K -- SW
+        d.A -- GND
+        can: BenchCan(220uF, 25mohm)
+        can.A -- VOUT
+        can.B -- GND
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}
+
+scenario carries for 30ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    at 3ms set load.amps 3.6A
+}

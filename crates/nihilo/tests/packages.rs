@@ -747,7 +747,7 @@ fn an_error_at_rest_says_what_kind_of_number_it_is() {
 #[test]
 fn a_transistor_says_how_it_conducts_when_it_is_hot() {
     // Their documents say nothing of it.
-    const SILENT: [&str; 2] = ["M2n7002", "Bss84"];
+    const SILENT: [&str; 3] = ["M2n7002", "Bss84", "Fs8205a"];
     let project = Project { registry: registry(), ..Project::detached() };
     let mut wrong = Vec::new();
     for package in chosen(&project.registry) {
