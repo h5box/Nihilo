@@ -39,6 +39,22 @@ impl Taken {
     }
 }
 
+/// A cache of so many megabytes is worth a line.
+const LARGE_MB: u64 = 100;
+
+/// What the commands on this device leave on the disk, a line, or nothing where it is little.
+pub fn left_behind(p: &Project) -> String {
+    let (root, bytes) = kept::holds(&p.build_dir());
+    let (mb, most) = (bytes >> 20, kept::room().map_or(0, |bytes| bytes >> 20));
+    if mb < LARGE_MB {
+        return String::new();
+    }
+    let whose = if std::env::var_os("NIHILO_CACHE").is_some() { root.display().to_string() } else { "build/cache".into() };
+    format!(
+        "{whose} holds {mb} MB, so that the next run is short, and may be deleted: results take up to {most} MB (NIHILO_CACHE_MB), what was compiled goes 30 days after its last use\n"
+    )
+}
+
 /// A device that `check` has nothing against.
 pub struct Sound {
     pub project: Project,

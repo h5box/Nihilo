@@ -2082,6 +2082,37 @@ fn a_word_that_moves_keeps_the_board() {
     }
 }
 
+/// Three attacks left 356 MB on the disk, and nobody said so.
+#[test]
+fn what_stays_on_the_disk_is_told() {
+    let dir = Dir::new("disk");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let sim = |cache: Option<&std::path::Path>| {
+        let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo"));
+        command.current_dir(&dir.0).arg("sim").env_remove("NIHILO_CACHE");
+        if let Some(cache) = cache {
+            command.env("NIHILO_CACHE", cache);
+        }
+        let said = command.output().unwrap();
+        String::from_utf8(said.stdout).unwrap()
+    };
+    let large = |cache: &std::path::Path| {
+        std::fs::create_dir_all(cache).unwrap();
+        // As long as it says, and the disk gives nothing for it.
+        std::fs::File::create(cache.join("large")).unwrap().set_len(300 << 20).unwrap();
+    };
+    let little = sim(None);
+    assert!(little.contains("passed") && !little.contains(" MB, "), "{little}");
+    let own = dir.0.join("build/cache");
+    large(&own);
+    let said = sim(None);
+    let line = said.lines().find(|l| l.starts_with("build/cache holds 3")).unwrap_or_else(|| panic!("{said}"));
+    assert!(line.contains(" up to 1024 MB (NIHILO_CACHE_MB)"), "{line}");
+    let other = dir.0.join("other");
+    large(&other);
+    assert!(sim(Some(&other)).contains(&format!("{} holds 3", other.display())));
+}
+
 /// The package can be ordered long before the test of finished boards is known, and whoever is in a hurry stops there.
 #[test]
 fn the_test_of_the_boards_can_wait() {

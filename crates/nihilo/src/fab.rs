@@ -3,7 +3,7 @@
 use crate::known::{Known, take};
 use crate::outside::Outside;
 use crate::package::{DIR, Package, Source, changed, source_state};
-use crate::stages::{Sound, attacked, broken, covered, planned, sound};
+use crate::stages::{Sound, attacked, broken, covered, left_behind, planned, sound};
 use crate::weight::Weight;
 use crate::{Context, Done, Outcome, board_picture, jig_sheet, redteam, report, sim, solids, view, whole};
 use nihilo_fab::LayoutOptions;
@@ -152,7 +152,7 @@ impl Fab {
             let done = !(early && self.test_later) && tested(&s, &mut k, &mut ctx.watch()).is_some();
             touched = self::touched(&s, &source, &mut k.found)?;
             if done && !k.found.has_errors() {
-                let taken = s.taken.told();
+                let taken = s.taken.told() + &left_behind(&s.project);
                 let mut out = packed(s, k, &source)?;
                 out.text += &taken;
                 return Ok(out);
@@ -160,7 +160,7 @@ impl Fab {
             if early {
                 let help = "`nihilo fab` goes on where it was: all but the test is known";
                 k.found.push(Diag::note("F040", format!("build/fab holds the board, {NO_TEST}")).help(help));
-                let text = format!("build/fab: the board can be ordered, {NO_TEST}\n{}", s.taken.told());
+                let text = format!("build/fab: the board can be ordered, {NO_TEST}\n{}{}", s.taken.told(), left_behind(&s.project));
                 return Ok(Outcome { text, ..s.outcome(k.found) });
             }
         }
@@ -189,7 +189,7 @@ impl Fab {
                 result["attacked_first"] = json!({ "attacks": r.attacks.len(), "harmful": bad });
             }
         }
-        text += &s.taken.told();
+        text += &(s.taken.told() + &left_behind(&s.project));
         Ok(Outcome { text, result, ..s.outcome(k.found) })
     }
 }
@@ -390,7 +390,7 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
     if let Some(paths) = drawn {
         let _ = writeln!(text, "{paths}");
     }
-    text += &s.taken.told();
+    text += &(s.taken.told() + &left_behind(&s.project));
     Outcome { text, result: b, images, ..s.outcome(k.found) }
 }
 

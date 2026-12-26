@@ -82,6 +82,26 @@ impl Keep<'_> {
     }
 }
 
+/// Where all of it lies, and how many bytes: results, firmware and simulators.
+pub fn holds(build: &Path) -> (PathBuf, u64) {
+    fn bytes(dir: &Path) -> u64 {
+        let all = fs::read_dir(dir).into_iter().flatten().flatten();
+        all.map(|e| match e.metadata() {
+            Ok(m) if m.is_dir() => bytes(&e.path()),
+            Ok(m) => m.len(),
+            Err(_) => 0,
+        })
+        .sum()
+    }
+    let root = root(build);
+    let sum = bytes(&root);
+    (root, sum)
+}
+
+fn root(build: &Path) -> PathBuf {
+    std::env::var_os("NIHILO_CACHE").map_or_else(|| build.join("cache"), PathBuf::from)
+}
+
 impl Kept {
     pub fn new(p: &Project, kind: &str) -> Kept {
         Kept::within(&p.build_dir(), kind)
@@ -89,7 +109,7 @@ impl Kept {
 
     /// Beside what else is built, unless `NIHILO_CACHE` names another place.
     pub fn within(build: &Path, kind: &str) -> Kept {
-        let root = std::env::var_os("NIHILO_CACHE").map_or_else(|| build.join("cache"), PathBuf::from);
+        let root = root(build);
         let (all, Some(program)) = (root.join(kind), program(&root)) else { return Kept::nowhere() };
         // What other versions left behind is of no use to anybody.
         for old in fs::read_dir(&all).into_iter().flatten().flatten().filter(|e| e.file_name() != **program) {
