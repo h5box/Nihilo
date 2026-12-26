@@ -525,9 +525,10 @@ device Joint24 {
         chain: BenchSupply
         chain.P -- button.A
         button: Contact
-        button.B -- in.P3
         chain.N -- in.P4
         brake: Brake
+        button.B -- brake.A
+        brake.B -- in.P3
         brake.TORQUE -- TORQUE
         brake.GND -- GND
         brake.SHAFT -- m.SHAFT
@@ -550,10 +551,10 @@ device Joint24 {
         hub.GND -- in.P4
     }
 
-    // Whatever part has broken: who turns a joint that is off feels its brake, half of it at least. The motor turned at 5.25 turns
-    // in a second is that. In pulses, where one pair of wires is all that is left: every 14 ms.
+    // Whatever part has broken, and whatever the joint does: who opens the stop and turns it feels its brake, half of it at least. The motor
+    // turned at 5.25 turns in a second is that. In pulses, where one pair of wires is all that is left: every 14 ms.
     safety {
-        when set brake.hertz 5.25 {
+        when set brake.stops 1 {
             volts TORQUE ..-0.6V within 40ms
         }
         told by hub
@@ -775,7 +776,7 @@ scenario stop-brakes for 280ms {
     set chain.volts 3.3V
     set end.position 1
     set brake.drives 1
-    set brake.hertz 5.2
+    set brake.hertz 5.25
     at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
     at 92ms send hub "201##10201420007000000\n"
@@ -785,8 +786,7 @@ scenario stop-brakes for 280ms {
     at 97ms send hub "201##10401060000000000\n"
     at 140ms send hub "101##10101000000000000c8002c0100000000\n"
     at 190ms send hub "101##11101000000000000c8002c0100000000\n"
-    at 230ms set button.closed 0
-    at 230ms set brake.hertz 5.25
+    at 230ms set brake.stops 1
     expect volts drv.ENABLE -0.1V..0.8V from 231ms
     // What the coils have stored goes into the Zener diode, above the supply: the more volts, the sooner the contacts fall.
     expect volts COIL_END 34V..41V from 230200us to 230500us
@@ -802,7 +802,7 @@ scenario supply-gone-brakes for 420ms {
     set chain.volts 3.3V
     set end.position 1
     set brake.drives 1
-    set brake.hertz 5.2
+    set brake.hertz 5.25
     at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
     at 92ms send hub "201##10201420007000000\n"
@@ -813,7 +813,6 @@ scenario supply-gone-brakes for 420ms {
     at 140ms send hub "101##10101000000000000c8002c0100000000\n"
     at 190ms send hub "101##11101000000000000c8002c0100000000\n"
     at 230ms set plug.closed 0
-    at 330ms set brake.hertz 5.25
     expect volts HELD -0.1V..0.8V from 330ms
     expect volts TORQUE -2.21V..-1.06V from 350ms
 }

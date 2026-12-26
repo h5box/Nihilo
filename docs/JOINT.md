@@ -323,6 +323,7 @@ relays stay pulled as long as the supply is there, and an arm that is stopped fa
 
 *Broken one by one*, as `nihilo faults` does it: each pin of a part open, joined with its neighbour, its supply or ground, each part shorted, burnt through or stuck, put in
 just before the stop of a joint that is turned; what makes no difference to the circuit is left out. The brake has to hold back within 40 ms.
+These were counted in three scenarios. `nihilo faults` of the example now hits the stop and turns the joint at the end of each of its 23.
 
 | parts | the brake is there | half of it | none |
 |---|---|---|---|
