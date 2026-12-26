@@ -46,15 +46,17 @@ static uint32_t divider_bits(int generator) {
 static const uint8_t counted_from[] = {NO_CLOCK, PLL_SYS, PLL_USB, ROSC,     ROSC,    XOSC,    GPIN,
                                        GPIN,     CLK_REF, CLK_SYS, CLK_PERI, CLK_USB, CLK_ADC, CLK_RTC};
 
-/* DS 2.15.1 and 4.9; what the crystal is off by is allowed for: `error` */
+/* DS 2.15.3: 133 MHz, or 200 MHz with the regulator at 1.15 V; the others DS 2.15.1. What the crystal is off by is
+ * allowed for: `error` */
 static void clocks_check(nh_part *p, const chip *c, double error) {
     static const uint8_t which[] = {CLK_SYS, CLK_PERI, CLK_USB, CLK_ADC};
-    static const double most[] = {133e6, 133e6, 48e6, 48e6};
+    double core = (c->regulator.ctrl >> 4 & 15) >= 12 ? 200e6 : 133e6;
+    const double most[] = {core, core, 48e6, 48e6};
     for (int i = 0; i < 4; i++) {
         double hertz = hertz_of(c->clk.period[which[i]]) / error;
         if (hertz > most[i] + 1e3)
-            nh_fault(p, "%s runs at %.4g MHz, but %.0f MHz are the limit (DS 2.15.1)", generator_names[which[i]],
-                     hertz / 1e6, most[i] / 1e6);
+            nh_fault(p, "%s runs at %.4g MHz, but %.0f MHz are the limit%s (DS 2.15.3)", generator_names[which[i]],
+                     hertz / 1e6, most[i] / 1e6, most[i] == 133e6 ? ", and 200 MHz with VSEL in VREG at 1.15 V" : "");
     }
 }
 

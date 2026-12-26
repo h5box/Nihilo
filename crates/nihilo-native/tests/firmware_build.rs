@@ -102,6 +102,18 @@ fn output(f: &Firmware) -> String {
 
 /// Every way a source can hear of the device and of other files.
 #[test]
+fn a_chip_that_takes_no_program_into_its_ram_is_named() {
+    let mut p = project("to-the-ram", &[("fw/main.c", MAIN)]);
+    p.manifest.device.memory = nihilo_lang::FirmwareMemory::Ram;
+    assert_eq!(
+        complaints(&p),
+        [
+            "C050 nihilo.toml wants the firmware in the RAM, but Small takes no program there [take out `memory = \"ram\"`: then it is flashed]"
+        ]
+    );
+}
+
+#[test]
 fn all_that_firmware_sees() {
     let main = r#"
 #include "board.h"

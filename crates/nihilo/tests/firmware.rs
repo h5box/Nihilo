@@ -35,8 +35,20 @@ fn the_programs_for_a_real_chip_become_images() {
         assert_eq!(made.len(), 1, "{v:#}");
         let file = Path::new(made[0]["file"].as_str().unwrap());
         let image = std::fs::read(file).unwrap();
-        let arm = name == "stm32g4";
-        if arm {
+        let (arm, loaded) = (name == "stm32g4", name == "rp2040");
+        if loaded {
+            // Blocks of UF2 (its specification), all for the RAM of the RP2040, which its ROM takes as a program to
+            // start there: datasheet 2.8.4.2. One for the flash would write over what the board had.
+            let word = |at: usize| u32::from_le_bytes(image[at..at + 4].try_into().unwrap());
+            assert!(!image.is_empty() && image.len().is_multiple_of(512));
+            let blocks = image.len() as u32 / 512;
+            for n in 0..blocks {
+                let at = |i: usize| word(n as usize * 512 + 4 * i);
+                assert_eq!([at(0), at(1), at(127)], [0x0a32_4655, 0x9e5d_5157, 0x0ab1_6f30]);
+                assert_eq!([at(3), at(4), at(5), at(6), at(7)], [0x2000_0000 + 256 * n, 256, n, blocks, 0xe48b_ff56]);
+                assert!(at(2) & 0x2000 != 0 && at(3) < 0x2004_2000);
+            }
+        } else if arm {
             // The top of the stack in its 32 KiB of RAM, and where to start, in Thumb code: Armv7-M manual, B1.5.3.
             let word = |at: usize| u32::from_le_bytes(image[at..at + 4].try_into().unwrap());
             assert!(word(0) > 0x2000_0000 && word(0) <= 0x2000_8000 && word(0) % 8 == 0, "{:#x}", word(0));
@@ -45,8 +57,15 @@ fn the_programs_for_a_real_chip_become_images() {
             // The loader in the chip takes nothing that does not begin so: ESP32-C3 technical reference manual, "direct boot".
             assert_eq!(image[..8], [0x1d, 0x04, 0xdb, 0xae, 0x1d, 0x04, 0xdb, 0xae], "{name}");
         }
-        assert_eq!(made[0]["bytes"].as_u64().unwrap(), image.len() as u64, "{name}");
+        let bytes = made[0]["bytes"].as_u64().unwrap();
+        // Of UF2 it is the program that counts, 256 bytes of it in each block.
+        assert_eq!(if loaded { 512 * bytes.div_ceil(256) } else { bytes }, image.len() as u64, "{name}");
         assert!(!old.exists());
+        if loaded {
+            let said = &nihilo(&dir.0, &["sim"])["result"].to_string();
+            assert!(said.contains("RESULT.TXT"), "{said}");
+            continue;
+        }
         // The path has blanks in it.
         let command = made[0]["command"].as_str().unwrap();
         let path = format!(" \"{}\"", file.display());

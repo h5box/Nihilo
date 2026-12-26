@@ -299,9 +299,10 @@ static void vreg_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value,
     value = put(vreg_read(p, c, n, reg), value, how);
     if (reg == VREG) {
         c->regulator.ctrl = value & 0xf3;
-        if ((value >> 4 & 15) > 11)
+        if ((value >> 4 & 15) > 12)
             nh_fault(p, "the core gets more than the 1.16 V that DVDD may have (VSEL in VREG, DS table 624)");
         wait_time(c, WAIT_REGULATOR, c->now + REGULATOR_STEP);
+        clocks_update(p, c);
     } else if (reg == BOD) {
         c->regulator.bod = value & 0xf1;
     }

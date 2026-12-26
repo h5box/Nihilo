@@ -24,6 +24,9 @@ defines = { LOG_LEVEL = "1" }     # optional macros
 
 `firmware = ["fw/old.bin"]` takes one finished image, the bytes of the flash; it does not follow when the hardware changes.
 
+`memory = "ram"` below the sources puts the whole program into the RAM, for a chip that takes one there, now the RP2040: `nihilo firmware` then
+writes a `.uf2` that its drive starts at once, and its flash keeps what it had. It is gone with the next reset.
+
 **Several controllers** have firmware of their own, by their path:
 
 ```toml

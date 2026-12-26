@@ -858,6 +858,8 @@ With several controllers `firmware` below `[device]` does not say whose it is: g
 own `sources` below `[firmware.<path of the part>]` in `nihilo.toml`. The path must be that of a
 microcontroller, and nobody gets firmware from both places.
 
+`memory = "ram"` in `nihilo.toml` is for a chip whose package has a `ram-script`. For the others take the line out.
+
 ## Static laws: machines
 
 ### J001 - A cable that does not fit its ends
