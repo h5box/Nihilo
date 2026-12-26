@@ -1894,6 +1894,14 @@ its R002 holds for a part right at the contact. The compiler puts such parts the
 the source or the room does not let it. The distance is an estimate; where an area leads there, the
 straight line counts. Whether the track passes the part before it reaches the chip is not checked.
 
+### F033 - The diode behind a switch stands far from it
+
+A note. When a chip in the supply opens (`param open-while-low` in its package), the current of a cable or a motor behind it flows on, through a
+diode from ground to the output, and the copper between the two kicks as the cable does: about 1 nH for each millimetre, 1 V for each when
+1 A stops within a nanosecond and 10 mV within a tenth of a microsecond. The output of the chip is pulled below ground by that much more than by the diode
+itself, and few of them bear more than 0.3 V. Makers ask for the diode close to the pin and give no number: 10 mm are an estimate. Where an area
+leads there, the straight line counts. Diodes that nobody has put there are not asked for.
+
 ### F040 - The package is not what was verified
 
 `nihilo deploy` found no package, a file that differs from the manifest, a source that was
