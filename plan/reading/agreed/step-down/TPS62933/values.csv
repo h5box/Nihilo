@@ -3,7 +3,7 @@ all,output_voltage,-,-,-,-,-
 all,feedback_voltage,784mV,800mV,816mV,-,6
 all,feedback_current,-,-,0.15uA,-,6
 all,output_range,0.8V,-,22V,-,5
-all,frequency,450kHz,500kHz,550kHz,rt=?,7
+all,frequency,450kHz,500kHz,550kHz,rt=open,7
 all,frequency_range,200kHz,-,2200kHz,-,20
 all,high_ohms,-,76mohm,-,-,6
 all,low_ohms,-,32mohm,-,-,6
@@ -38,7 +38,7 @@ all,enable_fall,1.1V,1.17V,-,-,6
 all,enable_active,-,high,-,-,3
 all,enable_open,-,on,-,-,3
 all,enable_ohms,-,-,-,-,-
-all,enable_current,-,?,-,-,6
+all,enable_current,-,1.4uA,-,-,6
 all,lockout_rise,3.4V,3.6V,3.8V,-,6
 all,lockout_fall,3.1V,3.3V,3.5V,-,6
 all,lockout_hysteresis,-,300mV,-,-,6

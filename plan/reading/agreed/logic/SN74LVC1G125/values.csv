@@ -6,14 +6,14 @@ all,output,-,three-state,-,-,1
 all,enable_level,-,low,-,-,1
 all,output_low,-,-,0.1V,vcc=1.65V..5.5V isink=100uA,6
 all,output_low,-,-,0.45V,vcc=1.65V isink=4mA,6
-all,output_low,-,-,?,vcc=1.8V isink=8mA,6
+all,output_low,-,-,0.45V,vcc=1.8V isink=8mA,6
 all,output_low,-,-,0.3V,vcc=2.3V isink=8mA,6
 all,output_low,-,-,0.4V,vcc=3V isink=16mA,6
 all,output_low,-,-,0.55V,vcc=3V isink=24mA,6
 all,output_low,-,-,0.55V,vcc=4.5V isink=32mA,6
 all,output_high,-0.1V,-,-,vcc=1.65V..5.5V isource=100uA,6
 all,output_high,1.2V,-,-,vcc=1.65V isource=4mA,6
-all,output_high,?,-,-,vcc=1.8V isource=8mA,6
+all,output_high,1.4V,-,-,vcc=1.8V isource=8mA,6
 all,output_high,1.9V,-,-,vcc=2.3V isource=8mA,6
 all,output_high,2.4V,-,-,vcc=3V isource=16mA,6
 all,output_high,2.3V,-,-,vcc=3V isource=24mA,6

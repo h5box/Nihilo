@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,"XKB INDUSTRIAL PRECISION CO.,LIMITED",-,-,-,-,1
+all,title,USB TYPE C SMT-16PIN PLUG,-,-,-,-,1
+all,document,X-U262-161N-4BVC11,-,-,-,-,1
+all,revision,A1,-,-,-,-,1
+all,date,2024.11.16,-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/6ab4574fae21ebac789092d44ed82bb5.pdf,-,-,-,-,-
+all,sha256,c12cbf7cc3de99cb6542e22a68a35969e45562d0cdaa882d4b8bb36e33d1ba0b,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,U262-161N-4BVC11,usb-c-16,-55C..105C,-,-,1

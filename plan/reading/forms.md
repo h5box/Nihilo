@@ -101,7 +101,8 @@ Mind drawings that show the part from below.
 (`nRESET`), with its sign if it has one (`IN+`, `D-`), and whole if it has a stroke (`EN/UVLO`); of a second name in brackets nothing is
 taken (`PB7 (SDA)` is `PB7`). `EP` is called `EP`, too; only if the table gives it in one line with another pin it has the name of that pin
 (`GND`, `VIN`), and in a transistor that of its end (`D`); the program compares its kind and not its name. Pads without a connection are
-`NC`. Contacts of a connector without names are `P1`, `P2`, ..; its solder tabs `TAB1`, `TAB2`, .. at pads `M1`, `M2`, ..
+`NC`. Contacts of a connector without names are `P1`, `P2`, ..; its solder tabs `TAB1`, `TAB2`, .. at pads `M1`, `M2`, ..;
+the legs of a metal shell are `SHELL`, all of them, at pads `M1`, `M2`, .. too, whatever the document calls these (`S1`, `EH1`)
 
 `kind`, the first line that fits:
 
