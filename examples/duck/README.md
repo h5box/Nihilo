@@ -39,8 +39,10 @@ it waits for the main board here. It was tried with a plain cable, a battery of 
 |---|---|---|
 | eight seconds at 0.1 m/s | 0.77 m, leans 8° at most, turned by 8° | 0.67 m, 6°, 9° |
 | a minute | 6.65 m, leans 11° at most | 6.1 m, 11° |
-| eight seconds on the spot, 1 rad/s to the left | 198° | 143° |
+| eight seconds on the spot, 1 rad/s to the left, with the program as it was on 25 December | 198° | 143° |
 | the same to the right | 393° | 287° |
+
+Since 26 December the program turns to the left as fast as to the right (374° in MuJoCo). That has not been played on Nihilo's bodies yet.
 
 The feet are balls at the corners of tread and web here and hulls there, and the walk begins a second after the duck stands in the one and at once in the other. Feet do not meet each
 other here.

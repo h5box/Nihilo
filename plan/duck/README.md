@@ -47,6 +47,7 @@ Codes: the next free numbers, M016 for solids, J040 for machines. The words are 
 - [walk](walk): the program for the computer of the duck, and the trained network of the public project with which it walks, with the weight of each of the three skins, in MuJoCo: a minute
   without a fall, ahead and turning on the spot. The network was trained on the servo for 7.4 V; ours for 12 V drag twice as much, and the program makes up for it, else the duck
   treads on the spot. It asks for turn rates and the way up from the board's motion sensor, and for the angles of the servos, fifty times a second.
+- [inside](inside): where board, battery, loudspeaker, socket and button sit, every cable with its length, and the order in which it all goes together.
 - What follows for every skin: the foot stands on a tread of 100 x 30 mm that begins 64 mm behind the middle of the hips; with the feet as they were drawn first it falls
   over backwards. The soles need no switches, so no wire goes further down than the ankle servo.
 
