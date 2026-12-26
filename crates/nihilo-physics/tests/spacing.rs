@@ -76,6 +76,34 @@ fn many_pairs_are_one_warning() {
     assert_eq!(said[1].data["others"][0]["numbers"]["gap_mm"], near.gap_mm);
 }
 
+/// Two pins of one part 0.2 mm apart. A track straight away from one is as close to the other as the pins are; one that leans over is
+/// closer, and one that comes back along the other pin has left its own.
+#[test]
+fn a_track_that_leaves_a_pin_is_as_close_as_the_pins() {
+    let chip = "part Chip { class connector; pin 1 P passive; pin 2 Q passive; footprint \"Chip\" { pad 1 rect 0.3mm x 1mm at 0mm 0mm
+        pad 2 rect 0.3mm x 1mm at 0.5mm 0mm }\n body 1mm x 1mm x 1mm }\n";
+    let d = design(&format!(
+        "{chip}device T {{ net HV 5V; net LV 3.3V; net GND ground; u: Chip; u.P -- HV; u.Q -- LV; board {{ size 60mm x 40mm }} }}"
+    ));
+    let mut l = Layout::default();
+    put(&d, &mut l, &[("u", 20.0, 20.0, 0.0)]);
+    let said = |ways: &[[(f64, f64); 2]]| {
+        let track = |w: &[(f64, f64); 2]| Track { net: net(&d, "HV"), layer: Copper(0), width_mm: 0.25, from: w[0], to: w[1] };
+        let l = Layout { tracks: ways.iter().map(track).collect(), ..l.clone() };
+        found(&d, &l, (0.0, 48.0), (0.0, 0.0)).1
+    };
+    assert_eq!(said(&[[(20.0, 20.0), (20.0, 25.0)]]), []);
+    assert_eq!(said(&[[(20.0, 20.0), (20.06, 20.6)]]), [Severity::Warning]);
+    // Around the pin and along its far side, 0.175 mm from it.
+    assert_eq!(said(&[[(20.0, 20.0), (20.0, 25.0)], [(20.95, 25.0), (20.95, 20.0)]]), [Severity::Warning]);
+    // Between the pins of a part that nobody should put under so many volts.
+    let far = Layout {
+        tracks: vec![Track { net: net(&d, "HV"), layer: Copper(0), width_mm: 0.25, from: (20.0, 20.0), to: (20.0, 25.0) }],
+        ..l.clone()
+    };
+    assert_eq!(found(&d, &far, (0.0, 120.0), (0.0, 0.0)).1, [Severity::Error]);
+}
+
 /// Both swing from 0 to 48 V: they may do so together or in turns, and nobody knows.
 #[test]
 fn what_is_possible_is_no_error() {
