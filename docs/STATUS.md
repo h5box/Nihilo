@@ -118,8 +118,10 @@ the discs: write `differs` at a stimulus if every promise is to hold at both end
 24 packages, drawn by lot, were read against their datasheets once more. All had the right pins and pads. Several did not ask for a part that the
 datasheet demands, or forgave what the chip does not. Their own scenarios noticed 21 of 106 small changes made to them on purpose, so a green test of
 a package says little about its numbers. Of some 330 of the 443 packages the pins and limits were read a second time.
-57 of them were written by a program, `tools/parts`, from tables that two readers had filled in from the same datasheet without seeing each other's;
+64 of them were written by a program, `tools/parts`, from tables that two readers had filled in from the same datasheet without seeing each other's;
 where the two differed the document was looked up (`plan/reading`). Nobody has held their curves against a real part.
+151 parts of the registry have a symbol in the library of KiCad 7 (31 of those written from tables): no pin of ours stands at another pad there, but for a transistor
+whose seven source pads KiCad counts as one (`plan/tools/kicad_pins.py`).
 
 `nihilo add` put each of 539 types of parts once into an empty project with 5 V and 3.3 V. None broke the source or the program. 69 came out clean,
 most of the others with open wires, which it names.
