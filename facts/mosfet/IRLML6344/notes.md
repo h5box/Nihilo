@@ -1,0 +1,7 @@
+- Genuine International Rectifier datasheet (December 19, 2014; Infineon notice on p11), served by LCSC C53550; prints IRLML6344TRPbF.
+- No document number or revision letter is printed on the datasheet.
+- Steady-state RθJA on 1 in^2 Cu board (Note 3) is 100 C/W, chosen over transient t<10s rating of 99 C/W (Note 4).
+- VGS(th) is tested at ID = 10 uA (not 250 uA).
+- Temperature coefficient ΔV(BR)DSS/ΔTJ prints unit "V/°C" (likely misprint for mV/°C).
+- No gate protection diode is drawn or named, so gate_diode is -.
+- Micro3 (SOT-23) package outline conforms to JEDEC TO-236 AB (p8).

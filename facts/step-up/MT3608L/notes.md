@@ -1,0 +1,9 @@
+- Aerosemi MT3608L v1.3.1 (served by LCSC C2932326); no document number or release date printed (copyright 2011).
+- OC pin (pad 6) is absent from Absolute Maximum Ratings (p2). RSET 19k..96k sets peak switch limit 2.5A..0.5A (I_OCP=48000/R3); OC floating gives 2.5A typ.
+- FB input bias current prints MIN -50 nA, TYP -10 nA; entered unsigned as typ 10 nA, most 50 nA per rule 1.9.
+- Page 1 says "Up to 16V Output Voltage", whereas p3/p6 give OVP threshold 20V typ.
+- UVLO (p3) lists 2.2 V MAX without stating rising or falling; entered as lockout_rise.
+- Quiescent current (PFM, VFB=0.7V, no switch) is 100/200 uA; PWM switching current is 0.4/1.0/1.5 mA.
+- Recommended inductor in p6 text is 4.7 to 22 uH; Fig. 1 (p1) shows 4.7 uH, Cin=Cout=22 uF. External Schottky diode means no output disconnect.
+- RθJC (130 C/W, p2) is not entered as theta_jc_bottom because SOT23-6 has no exposed pad.
+- No tape and reel quantity is printed in the datasheet.

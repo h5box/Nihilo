@@ -1,0 +1,7 @@
+- Genuine International Rectifier datasheet (April 28, 2014; IR acquired by Infineon), served by LCSC C2593; prints IRLML6402TRPbF.
+- P-channel device: all voltages and currents entered without minus signs per forms.md rule 1.9.
+- No document number or revision letter is printed on the datasheet.
+- Steady-state RθJA on 1 in^2 1 oz Cu FR4 board (Note 3) lists Typ 75 C/W and Max 100 C/W; typical 75 C/W is entered per forms.md.
+- Temperature coefficient ΔV(BR)DSS/ΔTJ prints unit "V/°C" (likely misprint for mV/°C).
+- No gate protection diode is drawn or named, so gate_diode is -.
+- Micro3 (SOT-23) package outline conforms to JEDEC TO-236 AB (p7); p8 title misprints "TO-263AB".

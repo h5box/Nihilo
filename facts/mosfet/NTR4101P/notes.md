@@ -1,0 +1,6 @@
+- P-channel device: all voltages and currents entered without minus signs per forms.md rule 1.9.
+- NTRV4101PT1G is the automotive AEC-Q101 / PPAP variant of NTR4101PT1G.
+- Steady-state Note 1 ratings (1 in sq pad, 1.127 in sq 1 oz Cu): ID = 2.4 A, PD = 0.73 W, RθJA = 170 C/W (chosen over t <= 10 s: 3.2 A, 1.25 W, 100 C/W, and Note 2 min pad: 1.8 A, 0.42 W, 300 C/W).
+- p2 diode table prints Qrr = 1008 nC (likely a misprint for 10.8 nC or similar given trr = 12.8 ns, IS = 1.6 A).
+- No gate protection diode is drawn or mentioned (ESD HBM Class 0, 225 V), so gate_diode is -.
+- Package drawing CASE 318 Issue AV (date 01 DEC 2026) gives e = 1.90 mm NOM between leads 1 and 2, and 0.95 PITCH on the recommended footprint.

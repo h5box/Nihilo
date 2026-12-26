@@ -1,0 +1,6 @@
+- Genuine International Rectifier datasheet (April 24, 2014; IR acquired by Infineon), served by LCSC C2589; prints IRLML2502TRPbF.
+- No document number or revision letter is printed on the datasheet.
+- RθJA (only rating, FR-4 board t <= 5 sec, Note 3) lists Typ 75 C/W and Max 100 C/W; typical 75 C/W is entered per forms.md.
+- Temperature coefficient ΔV(BR)DSS/ΔTJ prints unit "V/°C" (likely misprint for mV/°C).
+- No gate protection diode is drawn or named, so gate_diode is -.
+- Micro3 (SOT-23) package outline conforms to JEDEC TO-236 AB (p7).

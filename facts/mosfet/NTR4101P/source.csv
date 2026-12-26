@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"MOSFET - Power, Single P-Channel, Trench, SOT-23",,,,,1
+document,NTR4101P/D,,,,,1
+revision,13,,,,,1
+date,"January, 2026",,,,,1
+address,https://www.onsemi.com/pdf/datasheet/ntr4101p-d.pdf,,,,,-
+sha256,db31fd625e9f387abe676d04df5e03da5a67d914d832f09e18ac157b9389ecb2,,,,,-
+pages,8,,,,,-
+number,NTR4101PT1G,SOT-23,-,reel 3000,-,1
+number,NTRV4101PT1G,SOT-23,-,reel 3000,-,1
