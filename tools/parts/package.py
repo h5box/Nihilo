@@ -3,11 +3,11 @@
 import math
 import re
 from case import body, case_name, footprint, mm
-from sheet import Missing, number, plain, split
+from sheet import Missing, number, plain, si, split
 
 COLOR = "#202020"
 # What a rating is called in the language and in limits.csv.
-RATINGS = "watts volts amps peak-amps surge gate hot theta-ja theta-jb junction ambient esd-hbm esd-contact esd-bus standoff leaks wires".split()
+RATINGS = "watts volts amps peak-amps surge gate base hot theta-ja theta-jb junction ambient esd-hbm esd-contact esd-bus standoff leaks wires".split()
 IN_LIMITS = [name for name in RATINGS if name not in ("theta-jb", "hot", "surge", "leaks", "wires")]
 
 
@@ -65,6 +65,8 @@ class Part:
         self.ratings[what] = self.atom(what.replace("-", "_"), text)
         if what in IN_LIMITS:
             low, high = text.split("..") if ".." in text else ("", text)
+            # The second reader has one word for the control voltage of both kinds of transistor.
+            what = {"base": "gate"}.get(what, what)
             self.limits.append((what, "", low, high, page) if page else (what, "", "", "", "-"))
 
     def rate_as_read(self, *names):
@@ -75,7 +77,17 @@ class Part:
             else:
                 self.rate(what, high, page)
 
+    def to_board(self, *items):
+        """`theta-jb` from the first of these items that the document has."""
+        for item in items:
+            line = (self.product.lines(item) or [None])[0]
+            if line and (line.typical or line.most):
+                self.ratings["theta-jb"] = self.atom("theta_jb", line.typical or line.most)
+                return
+
     def draw(self, pads):
+        if "EP" in pads and "theta-ja" in self.ratings and "theta-jb" not in self.ratings:
+            raise Missing("how well the pad below takes the heat, theta_jc_bottom, theta_jc or theta_jb")
         pads = sorted(pads, key=lambda pad: (not pad.isdigit(), int(pad) if pad.isdigit() else 0))
         # The dot lies beside pad 1, that of a diode beside its cathode.
         ends = [(pad, name) for pad, name, kind in self.table if kind != "no-connect"]
@@ -141,7 +153,7 @@ def merge(parts, name, shop):
     cases = {}
     for part in parts:
         cases.setdefault(case_name(part.product), part)
-    lines = ["class " + first.cls, 'brief "%s"' % (first.brief if len(parts) == 1 else "%s, %d versions, %s" % (first.product.sheet.name, len(parts), first.brief.split(", ", 1)[1]))]
+    lines = ["class " + first.cls, 'brief "%s"' % (first.brief if len(parts) == 1 else "%s, %s; and %d more" % (first.product.sheet.name, first.brief.split(", ", 1)[1], len(parts) - 1))]
     rows = []
     if len(parts) > 1:
         lines += ["param %s %s" % (key.replace("_", "-"), kind) for key, kind in first.params if key in columns]
@@ -227,6 +239,27 @@ def write(parts, shop, title, bench):
     for path, text in bench(names).items():
         files["test/" + path] = text.rstrip() + "\n"
     return files
+
+
+def call(name, group, part):
+    return '%s(mpn: "%s")' % (name, part.product.number) if len(group) > 1 else name
+
+
+def stacked(volts):
+    """Nets, their lines in a device, the supplies in its harness and the lines that set them, for a voltage that a supply of the
+    bench (30 V) may not reach alone: as many as it takes stand on each other."""
+    many = max(1, math.ceil(volts / 30))
+    nets = ["V%d" % (i + 1) for i in range(many)]
+    device = "".join("    net %s %s\n" % (net, si(volts * (i + 1) / many, "V", 5)) for i, net in enumerate(nets))
+    harness = "".join("        s%d: BenchSupply\n        s%d.P -- %s\n        s%d.N -- %s\n" % (i + 1, i + 1, net, i + 1, nets[i - 1] if i else "GND") for i, net in enumerate(nets))
+    return nets, device, harness, "".join("    set s%d.volts %s\n" % (i + 1, si(volts / many, "V", 5)) for i in range(many))
+
+
+def stocked(ohms):
+    """The nearest resistor of the series E24."""
+    row = (1.0, 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 2.0, 2.2, 2.4, 2.7, 3.0, 3.3, 3.6, 3.9, 4.3, 4.7, 5.1, 5.6, 6.2, 6.8, 7.5, 8.2, 9.1, 10.0)
+    size = 10.0 ** math.floor(math.log10(ohms))
+    return min((one * size for one in row), key=lambda one: abs(math.log(one / ohms)))
 
 
 def words(text):

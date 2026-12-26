@@ -1,7 +1,7 @@
 """Linear regulators with a fixed output, with and without an enable pin."""
 
 from case import case_name
-from package import Part, derived_watts, words
+from package import Part, call, derived_watts, words
 from sheet import Missing, Product, ends, number, plain, si, split
 
 GROUP = "power"
@@ -187,9 +187,7 @@ def build(sheet, row):
     if "theta-ja" not in part.ratings:
         raise Missing("limits theta-ja")
     derived_watts(part)
-    jb = p.lines("theta_jc_bottom") or p.lines("theta_jb")
-    if jb:
-        part.ratings["theta-jb"] = part.atom("theta_jb", jb[0].typical or jb[0].most)
+    part.to_board("theta_jc_bottom", "theta_jb")
     part.draw([line[0] for line in part.table])
     top_volts = ends(p.limit("operating", vin)[1])[1]
     window = (low_out, high_out)
@@ -197,10 +195,6 @@ def build(sheet, row):
                      iq=iq, rest=rest, top=top_volts, start=start or 0.0, least=number(p.limit("operating", vin)[0] or "0V"),
                      absolute=p.limit("absolute", vin)[1], iq_line=p.lines("quiescent_current")[0], rest_line=(p.lines("shutdown_current") or [None])[0])
     return part
-
-
-def call(name, group, part):
-    return '%s(mpn: "%s")' % (name, part.product.number) if len(group) > 1 else name
 
 
 def near(line, value):

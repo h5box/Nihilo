@@ -2,7 +2,7 @@
 
 import math
 from case import case_name
-from package import Part, derived_watts, words
+from package import Part, call, derived_watts, words, stacked
 from sheet import Missing, Product, number, plain, si, split
 
 GROUP = "diode"
@@ -127,10 +127,6 @@ def build(sheet, row):
     return part
 
 
-def call(name, group, part):
-    return '%s(mpn: "%s")' % (name, part.product.number) if len(group) > 1 else name
-
-
 def bench(names):
     """Each current of the table goes through every diode, which hangs between a supply of its own and a load."""
     device, harness, steps, expects, now = [], [], [], [], 1.0
@@ -172,11 +168,7 @@ def too_much(name, group):
     part, t = group[0], group[0].told
     a, k = t["ends"][0]
     volts = 1.1 * t["volts"]
-    # The supply of the bench ends at 30 V: as many as it takes stand on each other.
-    many = max(1, math.ceil(volts / 30))
-    nets = ["V%d" % (i + 1) for i in range(many)]
-    device = "".join("    net %s %s\n" % (net, si(volts * (i + 1) / many, "V", 5)) for i, net in enumerate(nets))
-    harness = "".join("        s%d: BenchSupply\n        s%d.P -- %s\n        s%d.N -- %s\n" % (i + 1, i + 1, net, i + 1, nets[i - 1] if i else "GND") for i, net in enumerate(nets))
+    nets, device, harness, sets = stacked(volts)
     rest = "".join("    d.%s -- LOW\n" % n for n in t["names"] if n not in (a, k))
     return """// S003
 // A tenth more than it blocks.
@@ -197,5 +189,4 @@ device Wrong {
 
 scenario blocks for 10ms {
 %s}
-""" % (part.path, device, call(name, group, part), k, nets[-1], a, rest, harness,
-       "".join("    set s%d.volts %s\n" % (i + 1, si(volts / many, "V", 5)) for i in range(many)))
+""" % (part.path, device, call(name, group, part), k, nets[-1], a, rest, harness, sets)

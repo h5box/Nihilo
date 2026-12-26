@@ -193,9 +193,7 @@ def ratings(part, kinds):
     else:
         part.rate("peak-amps", si(4 * number(part.atoms["amps"]), "A"), None)
         part.estimate("The document has no current for pulses: four times the lasting one is an estimate.")
-    jb = p.lines("theta_jc") or p.lines("theta_jl")
-    if jb:
-        part.ratings["theta-jb"] = part.atom("theta_jb", jb[0].typical or jb[0].most)
+    part.to_board("theta_jc", "theta_jl")
     esd = p.limit("esd-hbm")
     if esd[1]:
         part.rate("esd-hbm", esd[1], esd[2])

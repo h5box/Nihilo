@@ -1,0 +1,13 @@
+part,item,least,typical,most,condition,page
+all,polarity,-,npn,-,-,1
+all,transistors,-,1x,-,-,1
+all,darlington,-,no,-,-,1
+all,collector_base,-,-,50V,-,1
+BIP45-16,gain,100x,-,250x,ic=100mA vce=1V,2
+BIP45-16,gain,40x,-,-,ic=500mA vce=1V,2
+BIP45-25,gain,160x,-,400x,ic=100mA vce=1V,2
+BIP45-25,gain,60x,-,-,ic=500mA vce=1V,2
+all,saturation,-,-,700mV,ic=500mA ib=50mA,2
+all,base_voltage,-,-,1.2V,ic=500mA vce=1V,2
+all,transition,100MHz,-,-,ic=10mA,2
+all,output_capacitance,-,10pF,-,vcb=10V,2

@@ -18,7 +18,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from package import directory, write  # noqa: E402
 from sheet import Sheet, Trouble, table  # noqa: E402
 
-FAMILIES = {"mosfet": "mosfet", "linear-regulator": "linear_regulator", "connector": "connector", "diode": "diode"}
+FAMILIES = {"mosfet": "mosfet", "linear-regulator": "linear_regulator", "connector": "connector", "diode": "diode", "inductor": "inductor", "bipolar": "bipolar",
+            "supervisor": "supervisor", "load-switch": "load_switch"}
 
 
 def homes(places):
@@ -52,7 +53,7 @@ def package(home, shop):
         notes.append("not needed, and still open: " + ", ".join(dict.fromkeys(unread)))
     if not any(row.get("usd") for row in shop if row["number"] in {r["value"] for r in rows}):
         notes.append("no price")
-    title = parts[0].brief.split(", ", 1)[-1]
+    title = parts[0].brief.split(", ", 1)[-1] + ("; and %d more" % (len(parts) - 1) if len(parts) > 1 else "")
     return path, write(parts, shop, title[0].upper() + title[1:], family.bench), notes
 
 
