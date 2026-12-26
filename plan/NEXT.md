@@ -6,13 +6,17 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 
 ## 1. What only a real part can say
 
-1. An STM32G431 answers `examples/truth`. All joints run on it, and no STM32 has run a line of ours. [docs/TRUTH.md: the ESP32-C3 showed a driver that lost data]
-2. Without buying anything: published recordings of an STS3215 for 12 V, turned into the table that `nihilo fit` reads; and the nine SO-101 arms again, since the
+1. An RP2040 answers `examples/truth`: a small board with one is at hand since 26 December, and no Arm chip has been asked yet. It tells the cycles of the
+   Cortex-M0+, the core of our STM32G031 too, and how the blocks behave that the RP2350 has as well: UART, SPI, I2C, PIO, PWM, DMA, USB. The program runs from RAM,
+   so what the board holds stays, and then shows itself as a small drive with its answers in a text file: whoever has the board needs no program and no wire.
+   The RP2040 becomes a package on the way.
+2. An STM32G431 answers it. All joints run on it, and no STM32 has run a line of ours. [docs/TRUTH.md: the ESP32-C3 showed a driver that lost data]
+3. Without buying anything: published recordings of an STS3215 for 12 V, turned into the table that `nihilo fit` reads; and the nine SO-101 arms again, since the
    friction of our servo was changed after the first time. [docs/TRUTH.md, "What others measured"; OLD/facts/measured.md, 1.8 and 2]
-3. One `examples/joint24`, clamped, without a gear, on a supply with a limit. Probes first at GLx and SPx, at 20 A: whether a gate rises while its neighbour
+4. One `examples/joint24`, clamped, without a gear, on a supply with a limit. Probes first at GLx and SPx, at 20 A: whether a gate rises while its neighbour
    switches, only a board says. Two motor wires that touch carry 460 to 1100 A until the driver opens after 4 us, and the transistors bear 400: by hand.
    [docs/JOINT.md; OLD/reviews/boards.md, 7]
-4. A printed cycloid with a small load: at 0.6 Nm 14 to 32 % were measured, ours passes on 62 %. [registry/gear/reducer/package.nhl]
+5. A printed cycloid with a small load: at 0.6 Nm 14 to 32 % were measured, ours passes on 62 %. [registry/gear/reducer/package.nhl]
 
 ## 2. An arm that hurts nobody
 
