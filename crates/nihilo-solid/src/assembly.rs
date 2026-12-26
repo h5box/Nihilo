@@ -10,6 +10,7 @@ use nihilo_ir::assembly::{AssemblySpec, Fast, Kind, Put, Screws, Skin, Step, Swi
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::solid::{Form, Loop, Material, Pose, SolidSpec, THREADS, Thread, Work};
 use nihilo_ir::{Diag, Diags};
+use serde_json::json;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -948,6 +949,8 @@ impl Axis {
 struct Looked {
     /// What is wrong, and what helps.
     wrong: Option<(String, &'static str)>,
+    /// Nothing is in their way, and nothing is there for them to turn in.
+    no_thread: bool,
     /// How deep the thread sits in material.
     deep_mm: f64,
     gap_mm: f64,
@@ -1027,7 +1030,8 @@ impl Site<'_> {
         let worst = worst?;
         let name = format!("{}: the screws {}", self.spec.name, s.name);
         if let Some((what, help)) = worst.wrong {
-            self.diags.push(about(Diag::error("M010", format!("{name} {what}")).help(help)));
+            let said = about(Diag::error("M010", format!("{name} {what}")).help(help));
+            self.diags.push(if worst.no_thread { said.data(json!({ "no_thread": true })) } else { said });
         } else {
             // A thin nut of ISO 4035 is about so high; plastic asks for more.
             let least = s.wide_mm * if s.kind == Kind::Tapping { 1.5 } else { 0.55 };
@@ -1087,7 +1091,7 @@ impl Site<'_> {
     }
 
     fn look(&self, axis: &Axis, owner: usize, s: &Screws, thread: &Thread, head: &Head, seat: Seat) -> Looked {
-        let mut out = Looked { wrong: None, deep_mm: 0.0, gap_mm: f64::INFINITY, threads: Vec::new(), holds: Vec::new() };
+        let mut out = Looked { wrong: None, no_thread: false, deep_mm: 0.0, gap_mm: f64::INFINITY, threads: Vec::new(), holds: Vec::new() };
         let cone = if let Seat::Cone(wide) = seat { Some(wide) } else { None };
         if let Some(wide) = cone
             && wide < head.wide_mm - TOUCH_MM
@@ -1161,6 +1165,7 @@ impl Site<'_> {
         }
         out.deep_mm = bites.values().map(|b| b.0).sum();
         let Some(first) = bites.values().map(|b| b.1).min_by(f64::total_cmp) else {
+            out.no_thread = true;
             out.wrong = Some((
                 format!("find no thread in their {} mm", s.long_mm),
                 "take longer ones, put a nut or an insert there first, or drill the hole as wide as the core of the thread",
