@@ -1,0 +1,27 @@
+part,what,pin,low,high,page
+all,absolute,IN1 IN2,-0.3V,24V,6
+all,absolute,OUT,-0.3V,24V,6
+all,absolute,OV1 OV2,-0.3V,6V,6
+all,absolute,PR1,-0.3V,6V,6
+TPS2120YFPR,absolute,SEL,-0.3V,6V,6
+TPS2121RUXR,absolute,CP2,-,-,-
+all,absolute,ST,-0.3V,6V,6
+all,absolute,ILM,-,-,-
+all,absolute,SS,-,-,-
+all,operating,IN1 IN2,2.8V,22V,6
+all,operating,OUT,0V,22V,6
+all,operating,OV1 OV2,0V,5.5V,6
+all,operating,PR1,0V,5.5V,6
+TPS2120YFPR,operating,SEL,0V,5.5V,6
+all,operating,ST,0V,5.5V,6
+all,operating,SS,-,4V,6
+all,max,ST,-,-,-
+TPS2121RUXR,amps,,-,4.5A,6
+TPS2120YFPR,amps,,-,3A,6
+all,peak-amps,,-,-,-
+all,watts,,-,-,-
+TPS2121RUXR,theta-ja,,-,72.2C/W,6
+TPS2120YFPR,theta-ja,,-,72.5C/W,6
+all,junction,,-40C,125C,6
+all,ambient,,-40C,125C,41
+all,esd-hbm,,-,2000V,6

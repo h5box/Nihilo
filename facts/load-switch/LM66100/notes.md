@@ -1,0 +1,8 @@
+- Addendum p.16 lists `Op temp` as `-40 to 125` C for `LM66100DCKR` and `-40 to 105` C for `LM66100DCKT`; `.A` plating variants omitted.
+- `on_ohms` `most` uses the `-40C..125C` row (widest range); `quiescent_current`, `shutdown_current`, and `leakage` max rows only go to `105C`.
+- `leakage` uses the first printed condition `VOUT - VIN <= 5.5V` (`4.5V` and `1.0V` rows are also on p.5).
+- `enable_high/low/rise/fall` are `-` because `CE` thresholds are comparator differences `VCE - VIN` (`VON = -250/-150/-80 mV`, `VOFF = 0/35/80 mV`), not voltages against ground.
+- `enable_current` is `ICE` while ON (`VCE < VIN - 250 mV`: `160` typ, `300` max nA); when OFF it rises to `400` typ, `610` max nA.
+- `reverse` is `blocked` (the body diode conducts IN-to-OUT when OFF, so OUT-to-IN is blocked); `reverse_threshold` uses `VOFF` (`0/35/80 mV`), and `IRCB` is `0.5/1 A` on p.5.
+- `on_delay` and `off_delay` are `tON` and `tOFF` at `VIN=5V` (`p.5`); `tFALL` at `VIN=5V` is `7.5 us` (`p.6`), while no `tRISE` is printed.
+- `theta_jc_bottom` is `-` because p.4 gives only `RθJC(top) = 124 C/W` and SC70-6 has no bottom pad.

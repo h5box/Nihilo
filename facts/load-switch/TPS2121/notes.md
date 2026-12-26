@@ -1,0 +1,10 @@
+- Thermal table on p.6-7 mislabels TPS2121's package as `RNW (PKG FAM) 11 PINS` instead of `RUX 12 PINS`; `.A` plating variants omitted from `source.csv`.
+- Abs max table p.6 prints `PRI` (typo for `PR1`) and omits `CP2`, `ILM`, `SS`.
+- `quiescent_current` is `300/400 uA` from EC table p.7 (headline p.1 says `200 uA`).
+- `limit_constant` is `-`: p.13 formulas use `RILM^0.861` (`69.1` for TPS2120, `65.2` for TPS2121), not `K/R`.
+- `on_delay` is `-`: p.7 gives switchover times `tSW = 100 us` and `tFSW = 5 us` (TPS2121 only), not turn-on delay; `tRCB = 10 us` and `IRCB = 0.2/1/2 A` on p.8.
+- `max` on `ST` is `-`: p.6 specifies pull-up `RST = 6..20 kohm` without a sink-current limit or `VOL`.
+- `enable` items are `-`: `PR1`/`OV1`/`OV2`/`SEL`/`CP2` compare against `VREF = 1.06 V` rising / `1.04 V` falling (p.8).
+- `input_capacitor` is `-`: p.33 recommends low-ESR X5R/X7R ceramic caps without specifying a value.
+- `lands.csv` covers `VQFN-HR-12` (unequal pads, center of symmetry `(0,0)`); thermal vias inside pads 1, 2, 7, 8 on p.39 have no diameter printed.
+- `DSBGA-20` is a uniform 4x5 ball grid (`p.35`-`36`), so its land data stay in `case.csv` (`land_width=0.23` mm diameter).

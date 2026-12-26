@@ -1,0 +1,8 @@
+- Downloaded Rev B3 (24/02/23) from DigiKey (`media.digikey.com` robots.txt permits it); `gct.co` robots.txt disallows `/*.pdf$`, and LCSC carries older Rev B (`20V DC`, `10,000` cycles).
+- `amps` is `0.25A`, the smallest per-pin rating (`VBUS`: 5.00A collectively; `GND`: 6.25A collectively; `A5/B5`: 1.25A; others: 0.25A per pin).
+- `volts` is `48V` DC (240W power rating printed alongside).
+- 16 internal contacts share 12 SMT pads (`A1B12`, `A4B9`, `B4A9`, `B1A12` paired) plus 4 through-hole shell stakes (`M1`-`M4`, `SHELL`); `mount` is `surface`.
+- `lead_width` is `0.2` mm for signal leads (bottom view also prints `4x 0.45` mm); `leads_down` is shell stake length `0.95 ± 0.15` mm (`0.8, 0.95, 1.1`).
+- `lands.csv` puts `PCB Edge` at `y=0` with opening facing down; SMT bottom edge is at `y=6.78` (`2.60+4.18`), height `1.15` -> center `y=7.355`.
+- Two non-plated `0.65` mm locating holes are included as `hole` rows at `y=6.28` (`2.60+3.68`).
+- `first` is `left` (`A1B12` on left of component-side layout with opening facing down).
