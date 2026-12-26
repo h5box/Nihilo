@@ -1,0 +1,10 @@
+- Title says 1.6 V to 5 V, while Features and Recommended Operating Conditions (p. 4) specify 1.6 V to 5.5 V; revision table (p. 2) prints `*` for the initial release.
+- Recommended `TA` (p. 4) and the orderable addendum (p. 15) are -40 C to 125 C, but Electrical Characteristics (p. 5-6) are specified only up to 105 C (and 85 C).
+- `amps` (2.5 A) and `peak-amps` (4 A, 1 ms max, 2% duty) appear only in Absolute Maximum Ratings (p. 4); p. 1 and p. 9 clarify 2.5 A per channel.
+- `TJ` is listed as Internally Limited (p. 4), so `junction` and `junction_most` are `-`; `RθJC(top)` is 19.4 C/W and `RθJC(bot)` is N/A (no exposed pad).
+- `quiescent_current` uses `IQ,VIN1` (first printed, p. 5); `IQ,VIN2` is 1.35 uA typ / 4.5 uA max (-40 C to 105 C), and standby currents are 0.22/0.32 uA (`VIN1`) and 0.05/0.09 uA (`VIN2`).
+- `shutdown_current` uses first printed `ISD,VIN1` (`VIN1 > VIN2`, `ON = 5 V`, `VOUT = 0 V`, not open); `leakage` is `-` (p. 8 Figs. 6-7/6-8 show reverse leakage curves only).
+- `RON` max at -40 C to 105 C is printed as 60 mohm at 5 V vs 59 mohm at 3.3 V (copied as printed); p. 6 lists `tSW` (switchover time, 8 us typ at 5 V) but no turn-off delay.
+- `enable_rise` and `enable_fall` both use the single `VON` reference voltage (0.8/1/1.2 V, no hysteresis printed); `ON` is active low, so `ION` (p. 5) is measured in the off state and misprints `PR1 = 5.5 V` for `ON` (Fig. 6-9 also labels channel 4 `PR1`).
+- `max` for open-drain `ST` uses `VOL,ST` test current `IST = 1 mA` (p. 5); `reverse_threshold` uses rising `VRCB,R` (42/70 mV), while `VRCB,F` is 17/40 mV, `tRCB` is 2 us typ, and `IRCB` is 1.4/4 A (p. 6).
+- `LM66200DRLR.A` (p. 15) differs only in lead finish (`SN` vs `Call TI | Sn`) and is omitted; p. 9 recommends at least 0.1 uF on `VOUT` for linear soft start, and p. 12 Eq. 1 computes inrush current from `COUT` and `tSS` (no slope pin/capacitor).

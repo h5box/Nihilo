@@ -1,0 +1,9 @@
+- Maxim Integrated `19-8728; Rev 2; 12/19` (14 pp) via LCSC `C2649430` (`analog.com` refuses automated requests). p13 lists `MAX40200AUK+` (`+T` denotes tape-and-reel; reel qty not printed).
+- `watts` is `-` (`312.60 mW` is at `TA = +70 C`, not `25 C`). `theta-ja` is `255.90 C/W` (multi-layer board, SOT23-5, p2); `theta_jc_bottom` is `-` (`thetaJC = 81 C/W` gives no side and package has no exposed pad).
+- `on_ohms` is `-` because the ideal diode specifies forward voltage drop (`VFWD`, SOT Only, p2: `32/65 mV` at `100 mA`, `46/90 mV` at `200 mA/3.3V`, `97/175 mV` at `500 mA`, `197/350 mV` at `1 A` pulsed).
+- `leakage` is `-` (p2 prints reverse `VDD Leakage Current`, `VDD=0V, VOUT=5.5V`: `-5.5 / -0.55 / +2.5 uA`, and reverse quiescent currents `0.072/1.5 uA` from `VDD` and `1.2/3.5 uA` from `OUT`).
+- `on_delay` (`65 us` typ) and `off_delay` (`1.6 ms` typ) come from `Enable Time` / `Disable Time` (p3, `ROUT=33 ohm, COUT=4.7 uF`, EN toggled `0..3.3 V`).
+- `enable_open` is `on` (`Active-High Enable Input with a Weak Internal Pullup`, p8). `enable_current` records `EN=VDD` (`0.5/2.5 uA`); `EN=0V` is `-1 / -0.1 / +0.1 uA`.
+- `shutdown_hysteresis` is `10 C` from table p3 (p11 text says `12 C`).
+- `input_capacitor` is min `0.33 uF` (p9; `COUT` stable range `0.3..100 uF`, p3). `slope_formula` is `no` (p9: fixed circuitry slew).
+- Package outline `21-0057` (`U5+1`) and land pattern `90-0174` are referenced on p13 as external links to `maximintegrated.com/packages` (redirects to refused `analog.com`), so dimensions other than `pads=5` are `-`.

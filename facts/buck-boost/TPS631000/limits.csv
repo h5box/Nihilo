@@ -1,0 +1,10 @@
+part,what,pin,low,high,page
+all,amps,,-,2A,1
+all,absolute,VOUT LX2 LX1 VIN EN MODE FB,-0.3V,6V,4
+all,operating,VIN,1.6V,5.5V,4
+all,operating,VOUT,1.2V,5.3V,4
+all,watts,,-,-,-
+all,theta-ja,,-,132.7C/W,4
+all,junction,,-40C,125C,4
+all,ambient,,-40C,125C,22
+all,esd-hbm,,-,1000V,4

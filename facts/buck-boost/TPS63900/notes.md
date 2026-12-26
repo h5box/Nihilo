@@ -1,0 +1,10 @@
+- `SLVSET3D` (`OCTOBER 2020`, 40 pp) bundles Addendum `9-Nov-2025` (p33, omitting `.A`/`G4` plating variants) and `DSK0010A` (`4218903/C`, `09/2025`, pp37-38).
+- `source.csv` `ambient` is `-40..125 C` (Addendum p33); `limits.csv` `ambient` is `-40..85 C` (`6.3` `TA`, p4). `title` omits comma after `5.5-V` (actually `1.8-V to 5.5-V, 75-nA IQ`).
+- `CFG1/2/3` are resistor-programming pins (`analog` in `pins.csv`; Table 5-1 marks `I`, must not be left open).
+- `amps` is `0.4 A` (`6.3` `IO` at `VI>=2.0V, VO=3.6V`, p4). No fixed switching frequency is printed (`frequency=-`); burst switching varies with load.
+- `in_high`/`out_high` (`Q1`/`Q4`: `155 mohm` typ) and `in_low`/`out_low` (`Q2`/`Q3`: `110 mohm` typ) match Fig 7-1 (p9).
+- `switch_limit` records `Q1` peak limit, unlimited setting (`VI=1.8V, VO=3.6V`: `1.33/1.45/1.6 A`); `100-mA` setting (`VI=3.6V`) is `0.15/0.29/0.51 A`; startup limit is `0.35..0.83 A` (p5).
+- `softstart_time` is `-` (`tw(SS) = 100/125/150 us` is step duration only; total depends on voltage setting, Table 7-1 p12).
+- `enable_rise` (`max 1.2 V`) and `enable_fall` (`min 0.4 V`) come from `6.5` `VIH`/`VIL` columns (p5); `enable_current` records `±1 / ±10 nA` unsigned.
+- `input_capacitor` combines `6.3` effective min `5 uF` (p4) and `8.2.2.4` recommended `10 uF` (p20); `output_capacitor` combines `10 uF` min (p4) and `22 uF` nom (p20); neither has an upper limit.
+- `disconnects` is `no` (rule 5: datasheet does not explicitly state output disconnect during shutdown); `theta_jb` is `RthetaJB = 31.1 C/W` (p4; not `psiJB = 31.0`); `RthetaJC(bot) = 10.0 C/W` (p5).

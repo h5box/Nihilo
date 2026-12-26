@@ -1,0 +1,10 @@
+- Thermal table (p5) says VQFN 13 PINS though Pin Configuration (p3) and Addendum (p35) list 15 pins; Abs Max (p4) calls VAUX `AUX` and adds <10 ns transients L1 -3..25 V, L2 -3..15 V.
+- `ISD` (p6) prints `Tj = -40°C to 85°C` on both lines (likely a typo on the 26 µA max line, which omits `VIN = 5V` unlike the 2 µA typ / 12 µA max line); recorded 2 µA typ and 26 µA max.
+- `TPS63070` is adjustable (VFB 800 mV, 2.5–9 V); `TPS630701` is fixed 5.0 V (FB tied to VOUT); `TPS630702` adds 200 Ω typ output discharge (not a buck-boost form item, so `differs` is `-`).
+- `VAUX` is marked `analog` (internal regulator bypass cap, must not be loaded externally); `FB2` is marked `open-drain` (internal FET pulls to GND when VSEL=high, 100 µA max sink current on p7).
+- `VIN` start-up requires ≥3.0 V when VOUT < 3.0 V (p6); `EN` must not float (p11); EN, VSEL, PS/SYNC tied to VIN require a 10 kΩ (1 kΩ–1 MΩ) series resistor (p11, p12, p32).
+- `boost_current` uses p1 bullet `2 A (VIN = 4 V; Vout = 5 V)`; `quiescent_current` is 54 µA typ / 133 µA max (p6) vs 50 µA on p1; negative `switch_limit` is 1100 mA min / 1800 mA typ (p7); `softstart_time` takes buck 400 µs (boost 850 µs, tdelay 70 µs, p7).
+- `inductor`, `input_capacitor`, `output_capacitor` are effective values from p4; typical apps (p16, p26) use 1.5 µH, 2×10 µF + 10 µF input, 3×22 µF + 10 µF output nominal (Table 3 p17 recommends 47 µF for 1.5 µH).
+- `case.csv` takes the 2.4–2.6 mm short side as `span`/`body_across` (p39 horizontal, p1 `2.5 mm x 3 mm`); `lead_length` 0.3–0.5 mm covers peripheral pads (pads 9, 11 are 1.05–1.25 mm; pad 10 is 1.4–1.6 mm).
+- `lands.csv` uses RNM0015A top-view p40 (origin PKG/SYMM CL): pads 1–6, 14–15 are NSMD copper (0.6×0.25 mm); SMD pads 9–11 add 0.05 mm min copper all around mask openings (1.45×0.35, 1.8×0.35 mm); joined pads 7–8 (VOUT) and 12–13 (VIN) each share one 0.85×0.70 mm copper pad (notched 0.75×0.60 mm mask opening, 0.25 mm prongs at x=0.275, 0.775 mm).
+- `VFB` on p7 lists `PS/SYNC = VIN` (PFM) as test condition for 800 mV typ; `RθJC(bot)` is `n/a` (p5) and no `lockout_rise` voltage is printed (only fall 1.7–1.95 V and hysteresis 525–850 mV).

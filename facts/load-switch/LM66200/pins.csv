@@ -1,0 +1,9 @@
+pad,name,kind
+1,GND,ground
+2,VOUT,power-out
+3,VIN1,power-in
+4,ON,input
+5,GND,ground
+6,VIN2,power-in
+7,VOUT,power-out
+8,ST,open-drain
