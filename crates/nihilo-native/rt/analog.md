@@ -164,7 +164,12 @@ I < 0          fades in t1 with `takes`, then the coil moves the middle by itsel
 `C` is cds + cgd of both, `kp'` contains lambda. The middle has the voltage of the share of the
 period for which it is high, less what the channels, the shunt and the diodes take. New shares
 count at once. The circuit then takes two damped steps of a hundredth of a period, unless something else
-in it is still on its way: whatever is over sooner is no part of a mean.
+in it is still on its way: whatever is over sooner is no part of a mean. Where only the shares are new and move the
+middle by so little that the coil's current changes by less than 10 mA meanwhile, they are up to a quarter of a period.
+
+A cluster does not begin anew at all, except in `exact`, when a source behind a coil jumps by less than 10 mV, as that
+of a motor's model does every 10 us, or a load by so little that the capacitors of its net let it move by less than a
+hundredth of the band within a nanosecond.
 
 **pmsm** From each terminal to a star point without a connection:
 

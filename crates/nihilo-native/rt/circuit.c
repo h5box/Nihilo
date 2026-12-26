@@ -41,7 +41,7 @@
 #define PARAMS 12
 #define TURN 6.283185307179586
 #define ROOT3_HALF 0.8660254037844386
-/* V: by so much another speed than the one foretold may change what a motor induces. */
+/* V: by so much a voltage behind a coil may jump, such as what a motor induces, without anybody seeing it at once. */
 #define SLIGHT_JUMP 0.01
 /* V: by so much a step may be off at the open end of a coil, except in `exact`. What it rings with there are the few
  * picofarads of a net, and next to nothing goes back and forth between them. The steps become so long that the formula
@@ -7681,6 +7681,14 @@ static void disturb(nh_circuit *c, int k, nh_time t) {
     jump(c, k);
 }
 
+/* A voltage behind a coil has jumped by less than SLIGHT_JUMP, or a load by what is hardly felt: everything goes on as
+ * it did, with a corner too slight to see. A cluster that began anew each time would never get beyond the crude steps
+ * with which it begins. */
+static void go_on(nh_circuit *c, int k, nh_time t) {
+    interrupt(c, k, t);
+    cluster_of(c)[k].still = false;
+}
+
 /* Something has changed of which whatever follows within `most` seconds is no part, such as a mean
  * over periods within a hundredth of one: the damped formula goes to where it ends. Unless
  * something else in the cluster is still on its way. */
@@ -7701,15 +7709,26 @@ static bool averages(const nh_circuit *c, const nh_element_def *e, nh_time t) {
            param_at(c, e->param + LEG_ON, t) >= 0.5;
 }
 
-/* For so long nobody sees that a parameter of such a bridge has changed by so much: a hundredth of its period, and
- * up to a quarter if it is its share and the current of its coil hardly notices. */
-static double unnoticed(const nh_circuit *c, const nh_element_def *e, nh_time t, int which, double by) {
-    double period = 1 / at_least(param_at(c, e->param + LEG_HERTZ, t), 1);
-    if (which != LEG_DUTY)
-        return period / 100;
-    double volts = by * (value_at(c, e->cluster, e->at[0], t) - value_at(c, e->cluster, e->at[2], t));
+/* V: the mean at the middle of a bridge that switches moves by so much when its duty changes by `by`. */
+static double shifted(const nh_circuit *c, const nh_element_def *e, nh_time t, double by) {
+    return by * (value_at(c, e->cluster, e->at[0], t) - value_at(c, e->cluster, e->at[2], t));
+}
+
+/* The mean at the middle of a bridge has moved by so many volts, and nothing else has changed. Nobody sees that for a
+ * hundredth of the period, and for up to a quarter if the current of the coil hardly notices. */
+static void shift_mean(nh_circuit *c, const nh_element_def *e, nh_time t, double volts, double hertz) {
+    double period = 1 / at_least(hertz, 1);
     double most = STAIR_AMPS * choke_henries(c, &nh_design.element[e->choke], t) / at_least(fabs(volts), 1e-9);
-    return smaller(period / 4, larger(period / 100, most));
+    glide(c, e->cluster, t, smaller(period / 4, larger(period / 100, most)));
+}
+
+/* Whether nobody sees at once that a load takes so much more from its net: within a nanosecond the capacitors there let
+ * it move by next to nothing. */
+static bool hardly_felt(const nh_circuit *c, const nh_element_def *e, double amps) {
+    double volts = 0;
+    for (int i = 0; i < 2; i++)
+        volts += e->at[i] ? fabs(amps) * 1e-9 / at_least(grounded(c, e->at[i], 1e-9), 1e-15) : 0;
+    return volts < c->band / 100;
 }
 
 static void set_part_load(nh_circuit *c, int i, nh_time t, double amps) {
@@ -7835,7 +7854,13 @@ static void set_pair(nh_circuit *c, int pair, const nh_half *how, nh_time t) {
     int element = nh_design.pair[pair].bridge, k = nh_design.element[element].cluster;
     if (!memcmp(&pair_of(c)[pair], how, sizeof *how))
         return;
-    if (how->hertz > 0 && pair_of(c)[pair].hertz > 0)
+    const nh_half *was = &pair_of(c)[pair];
+    const nh_element_def *e = &nh_design.element[element];
+    nh_half same = *how;
+    memcpy(same.on, was->on, sizeof same.on);
+    if (how->hertz > 0 && !memcmp(&same, was, sizeof same))
+        shift_mean(c, e, t, shifted(c, e, t, (how->on[0] - how->on[1] - was->on[0] + was->on[1]) / 2), how->hertz);
+    else if (how->hertz > 0 && was->hertz > 0)
         glide(c, k, t, 0.01 / how->hertz);
     else
         disturb(c, k, t);
@@ -8332,15 +8357,22 @@ void nh_circuit_param(nh_circuit *c, nh_time t, int param, double value, nh_time
     bool hidden = q->covered && !tuned, same = now->end <= t && now->to == value;
     nh_ramp next = {
         .from = hidden ? ramp_at(&q->given, t) : ramp_at(now, t), .to = value, .start = t, .end = end > t ? end : t};
+    double by = next.to - next.from;
     bool waits =
         is_switching(c, e) && e->cluster >= 0 && leg_of(c)[e->slot].next != NH_NEVER && param - e->param != LEG_ON;
     if (!hidden && !same && e->cluster >= 0) {
         if (waits)
             interrupt(c, e->cluster, t);
+        else if (c->averaged && e->behind >= 0 && param == e->param && end <= t && fabs(by) < SLIGHT_JUMP)
+            go_on(c, e->cluster, t);
         else if (c->averaged && e->behind >= 0 && param == e->param && end <= t)
-            glide(c, e->cluster, t, unseen(param_at(c, nh_design.element[e->behind].param, t), next.to - next.from));
+            glide(c, e->cluster, t, unseen(param_at(c, nh_design.element[e->behind].param, t), by));
+        else if (c->averaged && e->kind == NH_LOAD && param == e->param && end <= t && hardly_felt(c, e, by))
+            go_on(c, e->cluster, t);
+        else if (averages(c, e, t) && param - e->param == LEG_DUTY && end <= t)
+            shift_mean(c, e, t, shifted(c, e, t, by), param_at(c, e->param + LEG_HERTZ, t));
         else if (averages(c, e, t) && param - e->param <= LEG_HERTZ && end <= t)
-            glide(c, e->cluster, t, unnoticed(c, e, t, param - e->param, next.to - next.from));
+            glide(c, e->cluster, t, 0.01 / at_least(param_at(c, e->param + LEG_HERTZ, t), 1));
         else
             disturb(c, e->cluster, t);
     }
