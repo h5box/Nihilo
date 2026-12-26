@@ -28,6 +28,8 @@ class Part:
         self.limits, self.extra, self.through, self.top = [], [], "", []
         self.color, self.body, self.leads = COLOR, None, None
         self.lands, self.land_notes = [], []
+        # Params that a single number has as well, for whoever asks the part.
+        self.always = []
 
     def atom(self, name, text):
         self.atoms[name] = text
@@ -91,7 +93,7 @@ class Part:
         pads = sorted(pads, key=lambda pad: (not pad.isdigit(), int(pad) if pad.isdigit() else 0))
         # The dot lies beside pad 1, that of a diode beside its cathode.
         ends = [(pad, name) for pad, name, kind in self.table if kind != "no-connect"]
-        marked = next((pad for pad, name in ends if name == "K"), pads[0]) if self.cls == "diode" and len(ends) == 2 else pads[0]
+        marked = next((pad for pad, name in ends if name == "K"), pads[0]) if self.cls in ("diode", "led") and len(ends) == 2 else pads[0]
         self.lands, self.land_notes = footprint(self.product, pads, marked)
         self.body = body(self.product)
 
@@ -166,6 +168,9 @@ def merge(parts, name, shop):
         for i, part in enumerate(parts):
             rows.append([part.product.number] + [found[i].get(c, "") for c in shown] + ([case_name(part.product)] if many else [])
                         + [columns[key][i] for key in columns])
+    for key, kind in first.params:
+        if key in first.always and key not in columns:
+            lines.append("param %s %s %s" % (key.replace("_", "-"), kind.split(" at-least")[0], first.atoms[key]))
     lines += [put(pin) for pin in first.pins]
     lines += first.extra + (["through " + first.through] if first.through else [])
     lines += [put(need) for need in first.needs]

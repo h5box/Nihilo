@@ -161,7 +161,10 @@ def bench(names):
     text += "    harness {\n" + "".join("        %s\n" % line for line in harness)
     text += "    }\n    board { test-points none }\n}\n\nscenario drops for 1000ms {\n"
     text += "".join("    %s\n" % line for line in steps + expects) + "}\n"
-    return {"main.nhl": text, "wrong/too-much-voltage.nhl": too_much(names[0][0], names[0][1])}
+    files = {"main.nhl": text}
+    if names[0][1][0].told["volts"]:
+        files["wrong/too-much-voltage.nhl"] = too_much(names[0][0], names[0][1])
+    return files
 
 
 def too_much(name, group):

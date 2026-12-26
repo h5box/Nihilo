@@ -65,15 +65,20 @@ def bench(names):
             loses.append("expect volts OUT%s %s..%s from 9ms" % (n, si(left - most * flow - 0.0001, "V", 6), si(left - low * flow + 0.0001, "V", 6)))
             # Into the short of the load, 0.1 ohm: after one time constant 63 % of the current flows.
             ohms = 0.15 + t["worst"]
+            if t["henries"] is None:
+                grows.pop()
+                continue
             tau, full = t["henries"] / ohms, flow / 2
             grows += ["set a%s.shorted 1" % n, "at 1ms set s%s.volts %s" % (n, si(full * ohms, "V", 5))]
             grows.append("expect current l%s %s..%s from %sus to %sus" % (n, si(full * (0.632 - NEAR), "A", 4), si(full * (0.632 + NEAR), "A", 4),
                                                                            plain(1000 + tau * 1e6 * 0.95, 9), plain(1000 + tau * 1e6 * 1.05, 9)))
-    text = "// What it loses at its rated current, and how fast the current grows into a short: 63 % after L / R.\n"
+    text = "// What it loses at its rated current%s.\n" % (", and how fast the current grows into a short: 63 % after L / R" if any("expect" in line for line in grows) else "")
     text += "use passive\nuse world/bench-supply\nuse world/bench-load\nuse %s\n\ndevice Test {\n    net GND ground\n" % names[0][1][0].path
     text += "".join("    %s\n" % line for line in device) + "    harness {\n" + "".join("        %s\n" % line for line in harness)
     text += "    }\n    board { test-points none }\n}\n\nscenario loses for 12ms {\n" + "".join("    %s\n" % line for line in sets + loses)
-    text += "}\n\nscenario grows for 2ms {\n" + "".join("    %s\n" % line for line in grows) + "}\n"
+    text += "}\n"
+    if any("expect" in line for line in grows):
+        text += "\nscenario grows for 2ms {\n" + "".join("    %s\n" % line for line in grows) + "}\n"
     return {"main.nhl": text, "wrong/too-much-current.nhl": too_much(names[0][0], names[0][1])}
 
 
