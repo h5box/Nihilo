@@ -1,0 +1,10 @@
+- Source: TI `SLVSDH0C` (Dec 2016 - Rev Jan 2018, 37 pp.); p.26 addendum (15-Jul-2026) lists `DBVR`/`DBVT` (`SOT-23 (DBV) | 6`, 2 A) and `DRVR`/`DRVT` (`WSON (DRV) | 6`, 3 A); `.A`/`G4` omitted. Form covers listed `TPS22810DBVR` (`SOT-23-6`).
+- `limits.csv`: `VOUT` abs max is printed `min(VIN + 0.3, 20) V` (p.4), left `-` per rule 5. `CT` and `QOD` omitted from Sec 7.1 (p.16 notes `CT` up to 2.5 V). `amps` = 2 A at `TA=65 C` (DBV). ESD CDM `±1000 V` (p.4). No `output`/`open-drain`/`bidir` pins so no `max` row.
+- `values.csv` `on_ohms` (p.6): `IOUT = -200 mA`; typ at `25 C`, max across `-40..105 C`.
+- `values.csv` `quiescent_current`/`shutdown_current` (p.5): at `VIN = 18 V`; typ `-40..85 C`, max `-40..105 C`. `ISD,VIN` is tested with `VOUT = 0 V` (not open), and no separate off-state input-to-output `leakage` line is printed.
+- `values.csv` `on_delay`/`rise_time`/`off_delay` (p.7): `VIN = 18 V, VEN/UVLO = 5 V, TA = 25 C, RL = 10 ohm, CIN = 1 uF, CL = 0.1 uF, CT = 2200 pF`. Table 2 (p.17) also lists `tR = 115 us` (`CT = 0 pF`) and `688 us` (`CT = 2200 pF`) at 18 V.
+- `values.csv` `slope_formula` (p.16 Eq. 3): `SR = 46.62 / Ct` (`SR` in `V/us`, `Ct` in `pF`, valid for `Ct >= 1 nF`).
+- `values.csv` `discharge_ohms` (p.6 `RPD`): `VIN = VOUT = 18 V, VEN/UVLO = 0 V` (`290/350 ohm`); 12 V is `265/350 ohm`, 5 V is `250/400 ohm`.
+- `values.csv` `reverse` (p.18 Sec 10.4): integrated NMOS body diode allows current from `VOUT` to `VIN` when `VOUT > VIN`.
+- `values.csv` `lockout_hysteresis`: p.5 prints `5%` (`p.15` text gives `125 mV`); `enable_open`: `EN/UVLO` must not be left floating (p.3).
+- `case.csv` `SOT-23-6` (`DBV0006A`, p.30-31): `4214840/G 08/2024`; exposed NSMD metal pads `1.1 x 0.6` with `2.6` centres (p.31).

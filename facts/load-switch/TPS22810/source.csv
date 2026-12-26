@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS22810, 2.7-18-V, 79-mΩ On-Resistance Load Switch With Thermal Protection",,,,,1
+document,SLVSDH0C,,,,,1
+revision,C,,,,,1
+date,JANUARY 2018,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps22810.pdf,,,,,-
+sha256,16b853c021d0e4603a7edcb5c9e9dc017a540b4addda4ef2382d82942a8893f7,,,,,-
+pages,37,,,,,-
+number,TPS22810DBVR,SOT-23-6,-40C..105C,reel 3000,-,26
+number,TPS22810DBVT,SOT-23-6,-40C..105C,reel 250,-,26
+number,TPS22810DRVR,WSON-6,-40C..105C,reel 3000,amps=3A,26
+number,TPS22810DRVT,WSON-6,-40C..105C,reel 250,amps=3A,26
