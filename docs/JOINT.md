@@ -78,6 +78,8 @@ fault, too.
 seconds. It finds resistance, inductance, pole pairs, direction and angle of the encoder, and the
 error of a magnet that sits beside the axis. It also finds what each leg loses of its pulse: that is the dead
 time and what gate driver and transistors take to switch, which no setting of the timer tells.
+Relay contacts in two of the three wires count as resistance: with 0.1 ohm in each it finds 0.126 ohm, two thirds of `u + v w / (v + w)`,
+0.127. A phase is open (fault 12) when more than 0.4 of the current goes sideways: a wire that is off gives 0.58, a contact of 0.1 ohm 0.29.
 
 ## On the bus
 
@@ -250,6 +252,8 @@ overshoots.
 - a magnet of 6 mm x 2.5 mm, N35, magnetized across, on the axis of the motor, 0.5 to 2 mm above the encoder and within 0.5 mm of
   its middle. The chip wants 35 to 70 mT, and by calculation this one gives 68 at 0.5 mm, 35 at 2 mm and 27 at 2.5 mm. When the chip
   says that the field is too weak, the firmware refuses its angle (fault 5). A stronger grade is too strong close by;
+- spacers of 3 mm between the board and the plate of the motor, which is of aluminium: the parts on that side are up to 1.2 mm high. Cut
+  what comes through the board of plugs, relays and capacitors to 2 mm;
 - no washers under the four screws: one of 7 mm covers copper that carries up to 32 V, with nothing but solder mask between;
 - a fuse of 15 A in the cable of the supply: nothing on the board switches off a supply that feeds a broken transistor. It does not see
   what the capacitors of the other joints send into a short, more than 200 A out of each;

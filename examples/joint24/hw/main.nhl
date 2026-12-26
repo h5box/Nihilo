@@ -452,6 +452,11 @@ device Joint24 {
     spark.L1 -- STOP
     spark.L2 -- STOP
     spark.COM -- GND
+    // One at each plug: a spark into the other would cross the whole board first.
+    spark2: BusClamp("PESD2CAN")
+    spark2.L1 -- STOP
+    spark2.L2 -- STOP
+    spark2.COM -- GND
     // The two joints at the ends of the bus have this at 1.
     // Not the smallest: 24 V by mistake on the bus stand between its contacts and the frame.
     end: SlideSwitchBig
@@ -549,6 +554,7 @@ device Joint24 {
         rules { track 0.15mm; clearance 0.15mm; via 0.45mm drill 0.3mm }
         place calm near in.P1 within 5mm
         place spark near in.P3 within 5mm
+        place spark2 near out.P3 within 5mm
         place enc bottom
         place enc at 38mm 38mm
         place in at 3.5mm 38mm rot 270deg
@@ -563,7 +569,42 @@ device Joint24 {
         place pass at 20.4mm 63mm rot 270deg
         place cb1 at 50mm 64.3mm rot 90deg
         place cb2 at 11.5mm 50mm rot 90deg
-        place cb3 at 64mm 27.5mm rot 90deg
+        place cb3 at 61mm 23.4mm
+        // The relays take the room of what goes to the side of the motor, 3 mm from its plate: nothing there is higher than 1.5 mm.
+        place ku at 14mm 35.2mm rot 270deg
+        place kw at 62mm 37.4mm rot 270deg
+        place reven1 bottom
+        place reven2 bottom
+        place dcoil bottom
+        place zcoil bottom
+        place rrelease bottom
+        place rasked bottom
+        place rapart1 bottom
+        place rapart2 bottom
+        place rsag bottom
+        place zsag bottom
+        place renough bottom
+        place cenough bottom
+        place rbase bottom
+        place rtold1 bottom
+        place rtold2 bottom
+        place rlook bottom
+        place dtry bottom
+        place rtry bottom
+        place rtu bottom
+        place rtw bottom
+        place rbu bottom
+        place rbu2 bottom
+        place rcu bottom
+        place rbw bottom
+        place rbw2 bottom
+        place rcw bottom
+        place lift bottom
+        place asked bottom
+        place enough bottom
+        place flows bottom
+        place at_u bottom
+        place at_w bottom
         place hu at 23mm 53.55mm rot 90deg
         place lu at 23mm 45.6mm rot 90deg
         place shunt_u at 23mm 39.1mm
@@ -631,7 +672,7 @@ scenario stall for 330ms {
     set brake.drives 1
     // What calibrations found on this bridge and motor in firmware/foc/test: 49.4 mohm, 28.6 uH, 7 pole pairs, an
     // encoder that counts the other way round, angle 0, 406 ns.
-    at 90ms send hub "201##102014000a8574a3d\n"
+    at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
     at 92ms send hub "201##10201420007000000\n"
     at 93ms send hub "201##102014300000080bf\n"
@@ -657,7 +698,7 @@ scenario silence for 360ms {
     set chain.volts 3.3V
     set end.position 1
     set brake.drives 1
-    at 90ms send hub "201##102014000a8574a3d\n"
+    at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
     at 92ms send hub "201##10201420007000000\n"
     at 93ms send hub "201##102014300000080bf\n"
@@ -679,7 +720,7 @@ scenario stop for 260ms {
     set chain.volts 3.3V
     set end.position 1
     set brake.drives 1
-    at 90ms send hub "201##102014000a8574a3d\n"
+    at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
     at 92ms send hub "201##10201420007000000\n"
     at 93ms send hub "201##102014300000080bf\n"
@@ -713,7 +754,7 @@ scenario stop-brakes for 280ms {
     set end.position 1
     set brake.drives 1
     set brake.hertz 5.2
-    at 90ms send hub "201##102014000a8574a3d\n"
+    at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
     at 92ms send hub "201##10201420007000000\n"
     at 93ms send hub "201##102014300000080bf\n"
@@ -740,7 +781,7 @@ scenario supply-gone-brakes for 420ms {
     set end.position 1
     set brake.drives 1
     set brake.hertz 5.2
-    at 90ms send hub "201##102014000a8574a3d\n"
+    at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
     at 92ms send hub "201##10201420007000000\n"
     at 93ms send hub "201##102014300000080bf\n"
@@ -764,7 +805,7 @@ scenario falls for 700ms {
     set chain.volts 3.3V
     set end.position 1
     set brake.drives 1
-    at 90ms send hub "201##102014000a8574a3d\n"
+    at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
     at 92ms send hub "201##10201420007000000\n"
     at 93ms send hub "201##102014300000080bf\n"
@@ -789,7 +830,7 @@ scenario contact-welded for 260ms {
     set end.position 1
     set brake.drives 1
     set welded.closed 1
-    at 90ms send hub "201##102014000a8574a3d\n"
+    at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
     at 92ms send hub "201##10201420007000000\n"
     at 93ms send hub "201##102014300000080bf\n"
@@ -811,7 +852,7 @@ scenario stop-pin-held for 260ms {
     set chain.volts 3.3V
     set end.position 1
     set brake.drives 1
-    at 90ms send hub "201##102014000a8574a3d\n"
+    at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
     at 92ms send hub "201##10201420007000000\n"
     at 93ms send hub "201##102014300000080bf\n"
@@ -837,7 +878,7 @@ scenario magnet-lost for 260ms {
     set chain.volts 3.3V
     set end.position 1
     set brake.drives 1
-    at 90ms send hub "201##102014000a8574a3d\n"
+    at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
     at 92ms send hub "201##10201420007000000\n"
     at 93ms send hub "201##102014300000080bf\n"
@@ -859,7 +900,7 @@ scenario magnet-slips for 260ms {
     set chain.volts 3.3V
     set end.position 1
     set brake.drives 1
-    at 90ms send hub "201##102014000a8574a3d\n"
+    at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
     at 92ms send hub "201##10201420007000000\n"
     at 93ms send hub "201##102014300000080bf\n"
@@ -881,7 +922,7 @@ scenario phase-to-ground for 240ms {
     set chain.volts 3.3V
     set end.position 1
     set brake.drives 1
-    at 90ms send hub "201##102014000a8574a3d\n"
+    at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
     at 92ms send hub "201##10201420007000000\n"
     at 93ms send hub "201##102014300000080bf\n"
@@ -904,7 +945,7 @@ scenario wrong-angle for 430ms {
     set chain.volts 3.3V
     set end.position 1
     set brake.drives 0
-    at 90ms send hub "201##102014000a8574a3d\n"
+    at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
     at 92ms send hub "201##10201420007000000\n"
     at 93ms send hub "201##102014300000080bf\n"
@@ -927,7 +968,7 @@ scenario strong for 290ms {
     set chain.volts 3.3V
     set end.position 1
     set brake.drives 1
-    at 90ms send hub "201##102014000a8574a3d\n"
+    at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
     at 92ms send hub "201##10201420007000000\n"
     at 93ms send hub "201##102014300000080bf\n"
@@ -950,7 +991,7 @@ scenario ten-amps for 2s {
     set chain.volts 3.3V
     set end.position 1
     set brake.drives 1
-    at 90ms send hub "201##102014000a8574a3d\n"
+    at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
     at 92ms send hub "201##10201420007000000\n"
     at 93ms send hub "201##102014300000080bf\n"
@@ -991,7 +1032,7 @@ scenario nobody-takes-it-back for 330ms {
     set chain.volts 3.3V
     set end.position 1
     set brake.drives 0
-    at 90ms send hub "201##102014000a8574a3d\n"
+    at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
     at 92ms send hub "201##10201420007000000\n"
     at 93ms send hub "201##102014300000080bf\n"
@@ -1016,7 +1057,7 @@ scenario too-hot for 420ms {
     set chain.volts 3.3V
     set end.position 1
     set brake.drives 1
-    at 90ms send hub "201##102014000a8574a3d\n"
+    at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
     at 92ms send hub "201##10201420007000000\n"
     at 93ms send hub "201##102014300000080bf\n"
@@ -1040,7 +1081,7 @@ scenario remembers for 1500ms {
     set chain.volts 3.3V
     set end.position 1
     set brake.drives 1
-    at 90ms send hub "201##102014000a8574a3d\n"
+    at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
     at 92ms send hub "201##10201420007000000\n"
     at 93ms send hub "201##102014300000080bf\n"
