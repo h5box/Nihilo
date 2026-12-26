@@ -986,34 +986,41 @@ impl Site<'_> {
         let mut worst: Option<Looked> = None;
         let (mut n, mut threads, mut held, mut bodies) = (0, Vec::new(), Vec::new(), Vec::new());
         let shape = Arc::new(screw(&thread, s.long_mm, &head, seat).map_err(|d| self.diags.push(d)).ok()?);
-        // From the other end the hole is a plain one.
-        let turned = match form {
-            Form::Cylinder { height, .. } if s.back => Pose { at_mm: [0.0, 0.0, *height], ..Pose::facing(2, false) },
-            _ if s.back => {
-                self.diags.push(about(
-                    Diag::error("M010", format!("{}: {}.{} has its heads on one side only", self.spec.name, s.part, s.hole))
-                        .help("leave out `back`"),
-                ));
-                return None;
-            }
-            _ => Pose::default(),
+        let sites = if s.into {
+            self.before_threads(s, &owners, places, &head, &about)?
+        } else {
+            // From the other end the hole is a plain one.
+            let turned = match form {
+                Form::Cylinder { height, .. } if s.back => Pose { at_mm: [0.0, 0.0, *height], ..Pose::facing(2, false) },
+                _ if s.back => {
+                    self.diags.push(about(
+                        Diag::error("M010", format!("{}: {}.{} has its heads on one side only", self.spec.name, s.part, s.hole))
+                            .help("leave out `back`"),
+                    ));
+                    return None;
+                }
+                _ => Pose::default(),
+            };
+            let one = |owner: usize, place: &Pose| {
+                let pose = turned.then(place).then(&self.bodies[owner].pose);
+                let deep = deep.max(self.surface(&pose, owner, head.wide_mm / 2.0 - 0.1, form));
+                (owner, Pose { at_mm: pose.point([0.0, 0.0, deep]), ..pose }, deep)
+            };
+            owners.iter().flat_map(|owner| places.iter().map(|p| one(*owner, p))).collect()
         };
-        for owner in &owners {
-            for place in places {
-                let pose = turned.then(place).then(&self.bodies[*owner].pose);
-                let deep = deep.max(self.surface(&pose, *owner, head.wide_mm / 2.0 - 0.1, form));
+        for (owner, pose, sunk) in &sites {
+            {
                 let turned = |v: V| pose.direction(v);
                 let axis = Axis {
-                    at: pose.point([0.0, 0.0, deep]),
-                    sunk: deep,
+                    at: pose.at_mm,
+                    sunk: *sunk,
                     way: turned([0.0, 0.0, 1.0]),
                     across: [turned([1.0, 0.0, 0.0]), turned([0.0, 1.0, 0.0])],
                 };
-                let looked = self.look(&axis, *owner, s, &thread, &head, seat);
+                let looked = self.look(&axis, *owner, s, &thread, &head, if s.into { Seat::Flat(0.0) } else { seat });
                 threads.extend(looked.threads.iter().map(|i| self.bodies[*i].path.clone()));
                 held.extend(looked.holds.iter().chain(&looked.threads).copied());
-                let sunk = Pose { at_mm: axis.at, ..pose };
-                bodies.push(Body::new(s.name.clone(), None, shape.clone(), sunk, (step, n)));
+                bodies.push(Body::new(s.name.clone(), None, shape.clone(), *pose, (step, n)));
                 n += 1;
                 let worse = worst.as_ref().is_none_or(|w| w.wrong.is_none() && (looked.wrong.is_some() || looked.deep_mm < w.deep_mm));
                 if worse {
@@ -1022,7 +1029,8 @@ impl Site<'_> {
             }
         }
         // Over a gap they may pull something against another thing beside them, such as the ring of a bearing.
-        let rests = self.rests(owners[0], &places[0].then(&self.bodies[owners[0]].pose), s.back);
+        let (first, pose, _) = sites.first()?;
+        let rests = self.rests(*first, pose.direction([0.0, 0.0, 1.0]));
         for i in held {
             self.bodies[i].held = true;
         }
@@ -1058,19 +1066,80 @@ impl Site<'_> {
             }
         }
         let into = listed(threads);
+        let through =
+            if s.into { listed(sites.iter().map(|(i, ..)| self.bodies[*i].path.clone())) } else { format!("{}.{}", s.part, s.hole) };
         let text = format!(
-            "turn {n} {} {size} in through {}.{}, {:.1} mm into {into}",
+            "turn {n} {} {size} in through {through}, {:.1} mm into {into}",
             if n == 1 { "screw" } else { "screws" },
-            s.part,
-            s.hole,
             worst.deep_mm
         );
         Some((n, order, text))
     }
 
+    /// What lies before some threads, for heads to sit on: which body, where the head sits, and how deep in that body. Threads
+    /// that have their screw already are left out, and so are those before which nothing lies.
+    fn before_threads(
+        &mut self,
+        s: &Screws,
+        owners: &[usize],
+        places: &[Pose],
+        head: &Head,
+        about: &dyn Fn(Diag) -> Diag,
+    ) -> Option<Vec<(usize, Pose, f64)>> {
+        let far = head.wide_mm / 2.0 - 0.1;
+        let hours = |far: f64| {
+            (0..12).map(move |hour| {
+                let (s, c) = ((f64::from(hour) + 0.27) / 12.0 * std::f64::consts::TAU).sin_cos_();
+                [far * c, far * s, 0.0]
+            })
+        };
+        let found = |thread: usize, place: &Pose| -> Option<(usize, Pose, f64)> {
+            let pose = place.then(&self.bodies[thread].pose);
+            let out = pose.direction([0.0, 0.0, -1.0]);
+            let mut ends: Vec<(f64, usize)> = Vec::new();
+            for side in hours(far) {
+                let from = pose.point(side);
+                let others = self.bodies.iter().enumerate().filter(|(i, _)| *i != thread);
+                let runs = others.flat_map(|(i, b)| b.through_all(from, out).into_iter().map(move |r| (r[1], i)));
+                // A wall beside the head goes on beyond the screw.
+                ends.extend(runs.filter(|r| r.0 > TOUCH_MM && r.0 < s.long_mm).max_by(|a, b| a.0.total_cmp(&b.0)));
+            }
+            // A head may hang over an edge, but not with most of itself.
+            if ends.len() < 6 {
+                return None;
+            }
+            ends.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+            let (until, owner) = ends[ends.len() / 2];
+            let at = add(pose.at_mm, scale(out, until));
+            if self.bodies[owner].solid.is_none() && !self.bodies[owner].own {
+                return None;
+            }
+            let pose = Pose { at_mm: at, ..pose };
+            let above = |side: V| {
+                let runs = self.bodies[owner].through_all(pose.point(side), out);
+                runs.into_iter().find(|r| r[0] < TOUCH_MM && r[1] > 0.0).map_or(0.0, |r| r[1])
+            };
+            Some((owner, pose, hours(head.wide_mm / 2.0 + 0.5).map(above).fold(f64::INFINITY, f64::min)))
+        };
+        let all: Vec<_> = owners.iter().flat_map(|o| places.iter().filter_map(|p| found(*o, p))).collect();
+        let of = owners.len() * places.len();
+        if all.len() == s.only.unwrap_or(of) {
+            return Some(all);
+        }
+        let threads = format!("{}: the screws {} go into {}.{}", self.spec.name, s.name, s.part, s.hole);
+        let (what, help) = if all.is_empty() {
+            let what = format!("{threads}, and nothing for their heads to hold lies before them within {} mm", s.long_mm);
+            (what, "first `put` what they hold, or take longer ones; `into` counts from where the thread begins".to_string())
+        } else {
+            let what = format!("{threads}: before {} of the {of} lies something for a head to hold", all.len());
+            (what, format!("write `only {}` if the others stay empty or get theirs in another step", all.len()))
+        };
+        self.diags.push(about(Diag::error("M010", what).help(help)));
+        None
+    }
+
     /// Whether a body lies on something in the direction that a screw in one of its holes pulls it.
-    fn rests(&self, owner: usize, hole: &Pose, back: bool) -> bool {
-        let way = hole.direction([0.0, 0.0, 1.0]).map(|v| if back { -v } else { v });
+    fn rests(&self, owner: usize, way: V) -> bool {
         let Some(axis) = (0..3).find(|i| way[*i].abs() > 0.999) else { return false };
         let others: Vec<&Body> = self.bodies.iter().enumerate().filter(|(i, _)| *i != owner).map(|(_, b)| b).collect();
         let found = arrive(std::slice::from_ref(&self.bodies[owner]), &others, (axis, way[axis] < 0.0), 0.0);

@@ -84,6 +84,42 @@ fn a_hub_goes_together() {
     assert!(mass.centre_mm[0].abs() < 1e-9 && mass.centre_mm[1].abs() < 1e-9);
 }
 
+/// The same screws said from their threads: the head finds its seat in the sunk hole of the lid.
+#[test]
+fn screws_are_said_from_their_threads() {
+    let from = |line: &str| put_together(&GOOD.replace("screws lid \"M4\" 12mm in Lid.screws", line));
+    let (of_heads, _) = from("screws lid \"M4\" 12mm in Lid.screws");
+    let (all, diags) = from("screws lid \"M4\" 12mm into Box.screws");
+    assert!(diags.0.iter().all(|d| d.code != "M010"), "{:#?}", diags.0);
+    assert_eq!(all[0].steps[3].text, "turn 4 screws M4 x 12 in through Lid, 10.4 mm into Box");
+    assert_eq!(all[0].bought, of_heads[0].bought);
+    let mass = |all: &[Assembled]| all[0].mass.unwrap();
+    let (a, b) = (mass(&all), mass(&of_heads));
+    assert!((a.kg - b.kg).abs() < 1e-9);
+    assert!((0..3).all(|i| (a.centre_mm[i] - b.centre_mm[i]).abs() < 1e-3), "{a:?} {b:?}");
+
+    // A lid over two of the four threads.
+    let half = |line: &str| {
+        let lid = "solid Strap { material \"6061\"; made milled; box plate 60mm x 10mm x 3mm; hole screws 4.5mm in plate.top through grid 2 x 1 by 48mm x 1mm }\nassembly Hub {";
+        let text = GOOD.replace("assembly Hub {", lid);
+        let text = text.replace("put Lid at 0mm 0mm 30mm", "put Strap at 0mm 24mm 30mm");
+        let text = text.replace("screws lid \"M4\" 12mm in Lid.screws", line).replace("on Lid pressed", "on Box pressed");
+        let (all, diags) = put_together(&text);
+        let said = diags.0.iter().filter(|d| d.code == "M010").map(|d| format!("{} | {}", d.message, d.help.clone().unwrap_or_default()));
+        (all.first().and_then(|a| Some(a.steps.get(3)?.text.clone())), said.collect::<Vec<_>>())
+    };
+    let (_, said) = half("screws strap \"M4\" 12mm into Box.screws");
+    let told = "Hub: the screws strap go into Box.screws: before 2 of the 4 lies something for a head to hold | write `only 2` if the others stay empty or get theirs in another step";
+    assert_eq!(said, [told]);
+    let (step, said) = half("screws strap \"M4\" 12mm into Box.screws only 2");
+    assert_eq!((step.as_deref(), said.len()), (Some("turn 2 screws M4 x 12 in through Strap, 9.0 mm into Box"), 0));
+    // A thread takes one screw.
+    let (_, said) = half("screws strap \"M4\" 12mm into Box.screws only 2\nscrews again \"M4\" 12mm into Box.screws only 2");
+    assert!(said.len() == 1 && said[0].contains("the screws again go into Box.screws, and nothing"), "{said:#?}");
+    let (_, said) = half("screws strap \"M4\" 3mm into Box.screws only 2");
+    assert!(said.len() == 1 && said[0].contains("within 3 mm"), "{said:#?}");
+}
+
 #[test]
 fn many_masses_turn_like_one() {
     // Two balls of a dumbbell as cubes: Steiner by hand, turned by 90 degrees and moved.

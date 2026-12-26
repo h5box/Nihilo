@@ -312,7 +312,7 @@ impl<'a> Reader<'a> {
         Ok(())
     }
 
-    /// `screws rim "M3" 16mm [button] ["8.8"] in Plate.rim [back]`
+    /// `screws rim "M3" 16mm [button] ["8.8"] in Plate.rim [back]`, `screws cup "M3" 5mm into servo.horn [only 2]`
     fn screws(&self, n: &Node, span: &Span) -> Read<Screws> {
         let mut a = Args::new(n);
         let name = a.word("a name")?;
@@ -345,10 +345,14 @@ impl<'a> Reader<'a> {
             (_, true) => Kind::Tapping,
             _ => Kind::Socket(class.into()),
         };
-        a.expect("in")?;
+        let into = a.eat("into");
+        if !into {
+            a.expect("in")?;
+        }
         let at = a.next("a hole of a part")?;
         let full = path(at).ok_or_else(|| wrong(at, "a hole of a part").help("for example `Cover.rim`"))?;
-        let back = a.eat("back");
+        let back = !into && a.eat("back");
+        let only = if into && a.eat("only") { Some(a.some("how many")? as usize) } else { None };
         a.done()?;
         self.free(name, &n.head)?;
         let (_, found, rest) = self.follow(at, &full)?;
@@ -369,6 +373,6 @@ impl<'a> Reader<'a> {
         }
         // What is left when the hole is taken away.
         let part = full.strip_suffix(&hole).unwrap_or(&full).trim_end_matches('.').to_string();
-        Ok(Screws { name: name.into(), wide_mm, long_mm, kind, part, hole, back, span: Some(span.clone()) })
+        Ok(Screws { name: name.into(), wide_mm, long_mm, kind, part, hole, back, into, only, span: Some(span.clone()) })
     }
 }

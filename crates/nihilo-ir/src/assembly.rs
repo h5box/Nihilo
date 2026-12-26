@@ -113,7 +113,7 @@ pub enum Kind {
     Tapping,
 }
 
-/// One screw in every place of a hole.
+/// One screw in every place of a hole, or in some.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Screws {
     pub name: String,
@@ -128,5 +128,11 @@ pub struct Screws {
     /// They come from the end where the hole stops.
     #[serde(default)]
     pub back: bool,
+    /// The holes are those of their threads: what their heads hold down lies before them.
+    #[serde(default)]
+    pub into: bool,
+    /// So many of these threads are filled in this step, and not all.
+    #[serde(default)]
+    pub only: Option<usize>,
     pub span: Option<Span>,
 }

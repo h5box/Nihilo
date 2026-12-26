@@ -528,7 +528,8 @@ through that point of the assembly, and is then turned back into its place. On a
 **`screws`** fills every place of a hole, the head where it begins, or with `back` behind it at the other end: `screws lid "M4" 12mm
 "10.9" in Lid.screws`, 8.8 if omitted. In a hole with a `cone` they are countersunk (ISO 10642, length with the head), else they have a
 socket head (ISO 4762), or behind the length `button`, a low round one (ISO 7380-1), or `tapping`, a thread for plastic. A nut or an
-insert is a solid that was bought.
+insert is a solid that was bought. `screws cup "M3" 5mm into servo.horn` says it from the other side, from the holes of the threads: the heads sit where
+what lies before these ends. So the holes of a solid from a file need no names. `only 2` if the other threads stay empty or get theirs in another step.
 
 `check` and `solids` go through the steps: `M009` something is in the way, `M010` a screw is too long, too short, out of reach or
 without a thread, `M011` nothing holds it. `solids` and `fab` write the steps, mass, inertia, and what to make and to buy.

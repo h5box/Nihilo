@@ -2200,6 +2200,9 @@ As a warning too, the thread is in a solid of TPU, which is rubber: the screws p
 A thread is where a hole is narrower than the screw and as wide as its core at least: 3.3 mm for M4. In a nut or an insert that
 means the bore of the solid that stands for it.
 
+With `into` the program goes from the beginning of each thread outwards, no farther than the screw is long, to where most of the ring below the head has
+material behind it. Threads that have a screw are left out. It is an error if so many are not found as there are, or as `only` says.
+
 ### M011 - Nothing holds a part
 
 At the end of an `assembly` a part can leave the way it came: no screw goes through it and nothing stands before it. Add `screws`, or say that it is
