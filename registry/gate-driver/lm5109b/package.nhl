@@ -1,0 +1,56 @@
+package "1.0.0"
+brief "Gate driver for a half bridge, 1 A, 8 V to 14 V, SOIC-8"
+
+use gate-driver/half-bridge
+use model/gate-driver
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SNVS477C, revision C, JANUARY
+// 2016.
+part Lm5109b {
+    class other
+    brief "LM5109BMAX/NOPB, gate driver for a half bridge, 1 A, 8 V to 14 V, SOIC-8"
+    pin 1 VDD power-in draws 600uA operating 8V..14V absolute -0.3V..18V
+    pin 2 HI input supply VDD vih 0.183 vil 0.067 pull 200kohm absolute -0.3V.. over-supply 0.3V
+    pin 3 LI input supply VDD vih 0.183 vil 0.067 pull 200kohm absolute -0.3V.. over-supply 0.3V
+    pin 4 VSS ground
+    pin 5 LO passive supply VDD absolute -0.3V.. over-supply 0.3V
+    pin 6 HS passive absolute -5V..90V required operating -1V..90V
+    pin 7 HO passive supply HB absolute -0.3V.. over-supply 0.3V
+    pin 8 HB passive absolute ..108V supply HS over-supply 18V required
+    param on time 32ns
+    param off time 30ns
+    param dead time 0s
+    param locks number 0
+    param boot_on voltage 6.6V
+    param boot_off voltage 6.2V
+    param boot_most voltage 18V
+    param standby current 300uA
+    need decoupling VDD 1uF within 5mm
+    need decoupling HB to HS 100nF within 5mm
+    assumes "Nothing in it keeps both outputs from being high at once."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "The capacitors of 1 uF at its supply and of 100 nF at each floating one are estimates: what the gates take decides."
+    model {
+        switch h_up HB HO ron 6.83ohm roff 100Mohm
+        switch h_down HO HS ron 6.83ohm roff 100Mohm closed 1
+        switch l_up VDD LO ron 6.83ohm roff 100Mohm
+        switch l_down LO VSS ron 6.83ohm roff 100Mohm closed 1
+        load q HB HS amps 60uA
+    }
+    behavior "model/gate-driver/driver.c" { symbol half_model; supply VDD on 6.7V off 6.2V }
+    rating { watts 0.85W; theta-ja 117.6C/W; theta-jb 58.1C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 1500V }
+    source {
+        maker "Texas Instruments"; mpn "LM5109BMAX/NOPB"; lcsc "C116862"
+        cpl 270deg guessed
+        price 0.7147USD; price 0.5836USD from 10; price 0.518USD from 30
+        price 0.4541USD from 100; price 0.4147USD from 500; price 0.3934USD from 1000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/lm5109b.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.895mm x 4.905mm x 1.75mm color "#202020"
+}

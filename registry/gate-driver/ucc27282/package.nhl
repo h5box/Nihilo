@@ -1,0 +1,112 @@
+package "1.0.0"
+brief "Gate driver for a half bridge, 3 A, 5.5 V to 16 V, VSON-10; and 1 more"
+
+use gate-driver/half-bridge
+use model/gate-driver
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SNVSAQ5B, revision B, MAY
+// 2022.
+part Ucc27282drcr {
+    class other
+    brief "UCC27282DRCR, gate driver for a half bridge, 3 A, 5.5 V to 16 V, VSON-10"
+    pin 1 VDD power-in draws 400uA operating 5.5V..16V absolute -0.3V..20V
+    pin 2 NC no-connect
+    pin 3 HB passive absolute -0.3V..120V supply HS over-supply 20V required
+    pin 4 HO passive supply HB absolute -0.3V.. over-supply 0.3V
+    pin 5 HS passive absolute -10V..100V required operating -8V..100V
+    pin 6 EN input supply VDD vih 0.167 vil 0.058 required pull 250kohm absolute -5V..20V
+    pin 7 HI input supply VDD vih 0.2 vil 0.075 pull 250kohm absolute -5V..20V
+    pin 8 LI input supply VDD vih 0.2 vil 0.075 pull 250kohm absolute -5V..20V
+    pin 9 VSS ground
+    pin 10 LO passive supply VDD absolute -0.3V.. over-supply 0.3V
+    pin EP EP ground
+    param on time 16ns
+    param off time 16ns
+    param dead time 0s
+    param locks number 1
+    param boot_on voltage 3.7V
+    param boot_off voltage 3.3V
+    param boot_most voltage 20V
+    param standby current 300uA
+    param keeps-apart text "HO LO"
+    need decoupling VDD 1uF within 5mm
+    need decoupling HB to HS 100nF within 5mm
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "The capacitors of 1 uF at its supply and of 100 nF at each floating one are estimates: what the gates take decides."
+    assumes "Its diode to the floating supply is an estimate; the document has 0.55 V."
+    model {
+        switch h_up HB HO ron 3.03ohm roff 100Mohm
+        switch h_down HO HS ron 2.53ohm roff 100Mohm closed 1
+        switch l_up VDD LO ron 3.03ohm roff 100Mohm
+        switch l_down LO VSS ron 2.53ohm roff 100Mohm closed 1
+        load q HB HS amps 200uA
+        diode boot VDD HB is 1e-9A rs 2ohm
+    }
+    behavior "model/gate-driver/driver.c" { symbol half_model; supply VDD on 5V off 4.5V }
+    rating { watts 2.4W; theta-ja 47.3C/W; theta-jb 4.4C/W; junction -40C..140C; ambient -40C..125C; esd-hbm 500V }
+    source {
+        maker "Texas Instruments"; mpn "UCC27282DRCR"; lcsc "C2677035"
+        cpl 270deg guessed
+        price 11.8917USD; price 10.2133USD from 10; price 9.1888USD from 30
+        price 8.3316USD from 100; price 8.3316USD from 102; price 8.3316USD from 104
+        as-of "2026-11-16"; datasheet "https://www.ti.com/lit/ds/symlink/ucc27282.pdf"
+    }
+    footprint "VSON-10" {
+        dual 10 pitch 0.5mm span 2.8mm pad 0.6mm x 0.24mm rect
+        thermal EP 1.65mm x 2.4mm vias
+        pin1 -2.2mm 1mm
+    }
+    body 3mm x 3mm x 1mm color "#202020"
+}
+
+part Ucc27282dr {
+    class other
+    brief "UCC27282DR, gate driver for a half bridge, 3 A, 5.5 V to 16 V, SOIC-8"
+    pin 1 VDD power-in draws 400uA operating 5.5V..16V absolute -0.3V..20V
+    pin 2 HB passive absolute -0.3V..120V supply HS over-supply 20V required
+    pin 3 HO passive supply HB absolute -0.3V.. over-supply 0.3V
+    pin 4 HS passive absolute -10V..100V required operating -8V..100V
+    pin 5 HI input supply VDD vih 0.2 vil 0.075 pull 250kohm absolute -5V..20V
+    pin 6 LI input supply VDD vih 0.2 vil 0.075 pull 250kohm absolute -5V..20V
+    pin 7 VSS ground
+    pin 8 LO passive supply VDD absolute -0.3V.. over-supply 0.3V
+    param on time 16ns
+    param off time 16ns
+    param dead time 0s
+    param locks number 1
+    param boot_on voltage 3.7V
+    param boot_off voltage 3.3V
+    param boot_most voltage 20V
+    param standby current 300uA
+    param keeps-apart text "HO LO"
+    need decoupling VDD 1uF within 5mm
+    need decoupling HB to HS 100nF within 5mm
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "The capacitors of 1 uF at its supply and of 100 nF at each floating one are estimates: what the gates take decides."
+    assumes "Its diode to the floating supply is an estimate; the document has 0.55 V."
+    model {
+        switch h_up HB HO ron 3.03ohm roff 100Mohm
+        switch h_down HO HS ron 2.53ohm roff 100Mohm closed 1
+        switch l_up VDD LO ron 3.03ohm roff 100Mohm
+        switch l_down LO VSS ron 2.53ohm roff 100Mohm closed 1
+        load q HB HS amps 200uA
+        diode boot VDD HB is 1e-9A rs 2ohm
+    }
+    behavior "model/gate-driver/driver.c" { symbol half_model; supply VDD on 5V off 4.5V }
+    rating { watts 0.97W; theta-ja 118.3C/W; theta-jb 63.1C/W; junction -40C..140C; ambient -40C..125C; esd-hbm 500V }
+    source {
+        maker "Texas Instruments"; mpn "UCC27282DR"; lcsc "C2867844"
+        cpl 270deg guessed
+        price 2.0686USD; price 1.8276USD from 10; price 1.6588USD from 30
+        price 1.5031USD from 100; price 1.431USD from 500; price 1.4031USD from 1000
+        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/ucc27282.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.895mm x 4.905mm x 1.75mm color "#202020"
+}

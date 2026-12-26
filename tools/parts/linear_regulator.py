@@ -107,6 +107,12 @@ def make(p, reference=False):
         part.estimate("The document names no current limit: one and a half times the rated current is an estimate.")
     limit = max(limit, 1.02 * amps)
     foot = p.value("short_current")
+    # The model lets the limit fall in a straight line with the output, and a regulator in dropout has a lower one.
+    sagged = 1 - drop / drop_amps * amps / volts
+    if foot and foot < limit and foot + (limit - foot) * sagged < 1.1 * amps:
+        least = min((1.1 * amps - limit * sagged) / (1 - sagged), 0.99 * limit)
+        part.notes.append("Its limit falls to %s in a short; here only to %s, for in a straight line it would not leave its rated current in dropout." % (words(si(foot, "A")), words(si(least, "A"))))
+        foot = least
     out = slope(p, "load_regulation", volts, "iout")
     if out is None:
         out = 0.005 * volts / amps

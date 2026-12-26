@@ -1,0 +1,107 @@
+// Frames from one to the others, what the bus has while TXD is held, and the mode that keeps quiet.
+use passive
+use world/bench-supply
+use world/can-node
+use comms/tcan334
+
+device Test {
+    net V33 3.3V
+    net GND ground
+    net H
+    net L
+    net HELDH
+    net HELDL
+    net HELD
+    net QUIET
+    H -- end1: Res(120) -- L
+    H -- end2: Res(120) -- L
+    HELDH -- end3: Res(120) -- HELDL
+    HELDH -- end4: Res(120) -- HELDL
+    u1: Tcan330dr
+    u1.VCC -- V33
+    u1.GND -- GND
+    u1.CANH -- H
+    u1.CANL -- L
+    u1.SHDN -- GND
+    u1.S -- GND
+    net TX1
+    net RX1
+    u1.TXD -- TX1
+    u1.RXD -- RX1
+    u2: Tcan337dr
+    u2.VCC -- V33
+    u2.GND -- GND
+    u2.CANH -- H
+    u2.CANL -- L
+    u2.S -- QUIET
+    net TX2
+    net RX2
+    u2.TXD -- TX2
+    u2.RXD -- RX2
+    u3: Tcan330dr
+    u3.VCC -- V33
+    u3.GND -- GND
+    u3.CANH -- HELDH
+    u3.CANL -- HELDL
+    u3.SHDN -- GND
+    u3.S -- GND
+    u3.TXD -- HELD
+    u3.RXD -- r3: TestPoint
+    harness {
+        s33: BenchSupply
+        s33.P -- V33
+        s33.N -- GND
+        n1: CanController(1000000Hz, volts: 3.3V)
+        n1.GND -- GND
+        n1.TX -- TX1
+        n1.RX -- RX1
+        n2: CanController(1000000Hz, volts: 3.3V)
+        n2.GND -- GND
+        n2.TX -- TX2
+        n2.RX -- RX2
+        held: BenchSupply
+        held.P -- HELD
+        held.N -- GND
+        quiet: BenchSupply
+        quiet.P -- QUIET
+        quiet.N -- GND
+    }
+    board { test-points none }
+}
+
+// Each hears the others, and nobody complains.
+scenario everybody-hears for 6ms {
+    at 0s { set s33.volts 3.3V }
+    at 0s { set held.volts 3.3V; set quiet.volts 0V }
+    at 1ms send n1 "101#41\n"
+    expect n2 "101#41" by 2ms
+    at 3ms send n2 "102#42\n"
+    expect n1 "102#42" by 4ms
+    expect n1 never "error"
+    expect n1 never "alone"
+    expect n2 never "error"
+    expect n2 never "alone"
+}
+
+// Whose mode forbids it says nothing.
+scenario quiet for 4ms {
+    at 0s { set s33.volts 3.3V }
+    at 0s { set held.volts 3.3V; set quiet.volts 0V }
+    at 0.5ms set quiet.volts 3.3V
+    at 1ms send n2 "102#42\n"
+    expect n1 never "102#42"
+    expect n2 "error" by 2ms
+}
+
+// TXD that stays low, at 60 ohm, and the bus at rest before.
+scenario held for 5.38ms {
+    at 0s { set s33.volts 3.3V }
+    at 0s { set held.volts 3.3V; set quiet.volts 0V }
+    at 1ms set held.volts 0V
+    expect volts HELDH 1.665V..2.035V from 0.5ms to 1ms
+    expect volts HELDL 1.665V..2.035V from 0.5ms to 1ms
+    expect volts HELDH 2.52V..3.08V from 1.05ms to 1.9ms
+    expect volts HELDL 495mV..550mV from 1.05ms to 1.9ms
+    expect fault u3 "TXD has been low"
+    expect volts HELDH 1.665V..2.035V from 4.36ms
+}

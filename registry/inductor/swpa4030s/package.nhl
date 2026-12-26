@@ -1,0 +1,29 @@
+package "1.0.0"
+brief "10 uH, 1.6 A, SWPA4030S; and 2 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: Shenzhen Sunlord Electronics Co., Ltd.,
+// SWPA1102230000, revision 11.
+part Swpa4030s {
+    class inductor
+    brief "SWPA4030S, 10 uH, 1.6 A, SWPA4030S; and 2 more"
+    param value inductance
+    param amps current at-least 1mA
+    catalog "swpa4030s.csv"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Its resistance is the highest that the document has, at 25 C."
+    assumes "The simulated coil keeps its inductance whatever flows; the real one has lost 30 % at `peak-amps`, which is therefore judged as a limit."
+    model {
+        inductor l A B henries value dcr dcr
+    }
+    rating { amps amps; peak-amps peak-amps; ambient -40C..125C }
+    source {
+        maker "Shenzhen Sunlord Electronics Co., Ltd."; datasheet "https://www.alfatec.de/fileadmin/productfiles/datasheets/sunlord_swpa4030s_series.pdf"
+    }
+    footprint "SWPA4030S" {
+        dual 2 pitch 1mm span 3mm pad 1.1mm x 3.7mm rect
+        pin1 -2.55mm 0mm
+    }
+    body 4mm x 4mm x 3mm color "#303034"
+}

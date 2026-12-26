@@ -1,0 +1,92 @@
+package "1.0.0"
+brief "3.17 V, open drain, WSON-6; and 1 more"
+
+use model/reset
+use monitor/tps3823
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSD65A, revision A, MAY
+// 2016.
+part Tps389033dser {
+    class logic
+    brief "TPS389033DSER, 3.17 V, open drain, WSON-6"
+    pin 1 SENSE input vih 3.189V vil 3.17V absolute -0.3V..7V required
+    pin 2 GND ground
+    pin 3 nMR input supply VDD vih 0.7 vil 0.3 absolute -0.3V..7V required
+    pin 4 VDD power-in draws 6.5uA operating 1.5V..5.5V absolute -0.3V..7V
+    pin 5 CT analog absolute -0.3V..7V optional
+    pin 6 nRESET open-drain supply VDD drive 625ohm max 5mA absolute -0.3V..7V
+    stimulus delay 25us 25us..25us bench 25us..25us "how long the reset stays once all is well"
+    need decoupling VDD 100nF within 4mm
+    need pull-up nRESET 10k
+    assumes "Left out: that its output is undefined below 800 mV, where it is low here, and that a dip has to last 9 us to be seen."
+    assumes "Left out: what happens at CT; the delay is that with nothing at them."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The levels of nMR are an estimate, three and seven tenths of the supply."
+    assumes "Below which supply it no longer watches is an estimate, a tenth under the lowest that it is made for."
+    model {
+        switch low nRESET GND ron 625ohm roff 1Gohm closed 1
+        load self VDD GND amps 2.29uA volts_min 1V
+    }
+    behavior "model/reset/sense.c" { symbol watcher_model; supply VDD on 1.42V off 1.35V }
+    rating { watts 0.31W; theta-ja 321.3C/W; theta-jb 142.3C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 1000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS389033DSER"; lcsc "C702227"
+        cpl 270deg guessed
+        price 1.9506USD; price 1.667USD from 10; price 1.4884USD from 30
+        price 1.3064USD from 100; price 1.2245USD from 500; price 1.1884USD from 1000
+        as-of "2026-10-21"; datasheet "https://www.ti.com/lit/ds/symlink/tps3890.pdf"
+    }
+    footprint "WSON-6" {
+        pad 1 rect 0.8mm x 0.25mm at -0.55mm 0.5mm
+        pad 2 rect 0.7mm x 0.25mm at -0.6mm 0mm
+        pad 3 rect 0.7mm x 0.25mm at -0.6mm -0.5mm
+        pad 4 rect 0.7mm x 0.25mm at 0.6mm -0.5mm
+        pad 5 rect 0.7mm x 0.25mm at 0.6mm 0mm
+        pad 6 rect 0.7mm x 0.25mm at 0.6mm 0.5mm
+        pin1 -1.65mm 0.5mm
+    }
+    body 1.5mm x 1.5mm x 0.8mm color "#202020"
+}
+
+part Tps389001dser {
+    class logic
+    brief "TPS389001DSER, 1.15 V, open drain, WSON-6"
+    pin 1 SENSE input vih 1.157V vil 1.15V absolute -0.3V..7V required
+    pin 2 GND ground
+    pin 3 nMR input supply VDD vih 0.7 vil 0.3 absolute -0.3V..7V required
+    pin 4 VDD power-in draws 6.5uA operating 1.5V..5.5V absolute -0.3V..7V
+    pin 5 CT analog absolute -0.3V..7V optional
+    pin 6 nRESET open-drain supply VDD drive 625ohm max 5mA absolute -0.3V..7V
+    stimulus delay 25us 25us..25us bench 25us..25us "how long the reset stays once all is well"
+    need decoupling VDD 100nF within 4mm
+    need pull-up nRESET 10k
+    assumes "Left out: that its output is undefined below 800 mV, where it is low here, and that a dip has to last 9 us to be seen."
+    assumes "Left out: what happens at CT; the delay is that with nothing at them."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The levels of nMR are an estimate, three and seven tenths of the supply."
+    assumes "Below which supply it no longer watches is an estimate, a tenth under the lowest that it is made for."
+    model {
+        switch low nRESET GND ron 625ohm roff 1Gohm closed 1
+        load self VDD GND amps 2.29uA volts_min 1V
+    }
+    behavior "model/reset/sense.c" { symbol watcher_model; supply VDD on 1.42V off 1.35V }
+    rating { watts 0.31W; theta-ja 321.3C/W; theta-jb 142.3C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 1000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS389001DSER"; lcsc "C1509297"
+        cpl 270deg guessed
+        price 1.767USD; price 1.4605USD from 10; price 1.2917USD from 30
+        price 1.1015USD from 100; price 1.0163USD from 500; price 0.9786USD from 1000
+        as-of "2026-10-31"; datasheet "https://www.ti.com/lit/ds/symlink/tps3890.pdf"
+    }
+    footprint "WSON-6" {
+        pad 1 rect 0.8mm x 0.25mm at -0.55mm 0.5mm
+        pad 2 rect 0.7mm x 0.25mm at -0.6mm 0mm
+        pad 3 rect 0.7mm x 0.25mm at -0.6mm -0.5mm
+        pad 4 rect 0.7mm x 0.25mm at 0.6mm -0.5mm
+        pad 5 rect 0.7mm x 0.25mm at 0.6mm 0mm
+        pad 6 rect 0.7mm x 0.25mm at 0.6mm 0.5mm
+        pin1 -1.65mm 0.5mm
+    }
+    body 1.5mm x 1.5mm x 0.8mm color "#202020"
+}

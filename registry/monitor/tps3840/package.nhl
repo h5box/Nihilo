@@ -1,0 +1,45 @@
+package "1.0.0"
+brief "3 V, open drain, SOT-23-5"
+
+use model/reset
+use monitor/tps3823
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SNVSB03E, revision E, MAY
+// 2026.
+part Tps3840 {
+    class logic
+    brief "TPS3840DL30DBVR, 3 V, open drain, SOT-23-5"
+    pin 1 nRESET open-drain supply VDD drive 100ohm max 5mA absolute -0.3V..12V
+    pin 2 VDD power-in draws 700nA operating 1.5V..10V absolute -0.3V..12V
+    pin 3 GND ground
+    pin 4 nMR input supply VDD vih 0.7 vil 0.3 absolute -0.3V..12V over-supply 0V
+    pin 5 CT analog absolute -0.3V..5.5V optional
+    stimulus delay 50us 50us..50us bench 50us..50us "how long the reset stays once all is well"
+    need decoupling VDD 100nF within 4mm
+    need pull-up nRESET 10k
+    assumes "The document has one end of its delay alone, and so has the model: 50 us."
+    assumes "Left out: that its output is undefined below 950 mV, where it is low here, and that a dip has to last 10 us to be seen."
+    assumes "Left out: what happens at CT; the delay is that with nothing at them."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The levels of nMR are an estimate, three and seven tenths of the supply."
+    model {
+        switch low nRESET GND ron 100ohm roff 1Gohm closed 1
+        resistor mr_pull VDD nMR ohms 100kohm
+        load self VDD GND amps 300nA volts_min 1V
+    }
+    behavior "model/reset/reset.c" { symbol supervisor_model; supply VDD on 3.1V off 3V }
+    rating { watts 0.53W; theta-ja 187.5C/W; theta-jb 92.8C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS3840DL30DBVR"; lcsc "C2862542"
+        cpl 180deg guessed
+        price 1.3589USD; price 1.2458USD from 10; price 1.1654USD from 30
+        price 1.0999USD from 100; price 1.0786USD from 500; price 1.0655USD from 1000
+        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/tps3840.pdf"
+    }
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

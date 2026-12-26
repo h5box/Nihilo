@@ -217,7 +217,8 @@ def window(line, value):
     """The ends of the table, and a tenth around the number of the model."""
     low, high = value * (1 - NEAR), value * (1 + NEAR)
     if line and line.least and line.most and number(line.least) <= value <= number(line.most):
-        low, high = max(low, number(line.least)), min(high, number(line.most))
+        # A model whose number is itself an end of the table has a hundredth around it.
+        low, high = min(max(low, number(line.least)), 0.99 * value), max(min(high, number(line.most)), 1.01 * value)
     return "%s..%s" % (si(low, "V", 4), si(high, "V", 4))
 
 
@@ -249,7 +250,7 @@ def bench_can(names):
         device += ["%s: %s" % (u, call(own, its, one)), "%s.VCC -- %s" % (u, rails[t["volts"]])] + ["%s.%s -- %s" % (u, pin, rails[t["logic"]]) for pin in one.told["vio"]]
         device += ["%s.%s -- GND" % (u, gnd) for gnd in t["grounds"]]
         device += ["%s.CANH -- %s" % (u, "HELDH" if held else "H"), "%s.CANL -- %s" % (u, "HELDL" if held else "L")]
-        device += ["%s.%s -- %s" % (u, mode, "QUIET" if mode in quiet and not held and i else "GND") for mode in t["modes"]]
+        device += ["%s.%s -- %s" % (u, mode, "QUIET" if mode in quiet and not held and i else "GND") for mode in one.told["modes"]]
         if held:
             device += ["%s.%s -- HELD" % (u, t["tx"]), "%s.%s -- r%d: TestPoint" % (u, t["rx"], i + 1)]
         else:

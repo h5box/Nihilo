@@ -148,7 +148,7 @@ def build(sheet, row):
         raise Missing("limits theta-ja")
     part.to_board("theta_jc_bottom", "theta_jb")
     part.draw([line[0] for line in part.table])
-    part.told = dict(supply=supply, grounds=grounds, legs=legs, enables=enables, volts=volts, on=on, off=off, up=up, down=down, locks=locks, dead=dead, boot=(boot_on, boot_off), absolute=p.limit("absolute", supply)[1])
+    part.told = dict(supply=supply, grounds=grounds, legs=legs, fed=p.text("boot_diode") == "yes", enables=enables, volts=volts, on=on, off=off, up=up, down=down, locks=locks, dead=dead, boot=(boot_on, boot_off), absolute=p.limit("absolute", supply)[1])
     return part
 
 
@@ -169,7 +169,8 @@ def bench(names):
                     harness += ["b%s: BenchSupply" % n, "b%s.P -- B%s" % (n, n), "b%s.N -- GND" % n]
                     delays.append("set b%s.volts 12V" % n)
                     both.append("set b%s.volts 12V" % n)
-                    if t["boot"][1]:
+                    # A diode inside feeds the floating supply, whatever the bench gives it.
+                    if t["boot"][1] and not t["fed"]:
                         low += ["set b%s.volts %s" % (n, si(0.9 * t["boot"][1], "V")), "set p%s.duty 50%%" % n, "expect volts %s.%s ..0.1V from 0.5ms" % (u, outs[0])]
                 delays.append("set p%s.duty 50%%" % n)
                 both += ["set p%s.duty 50%%" % n, "set p%s.both 1" % n]
@@ -197,10 +198,10 @@ def bench(names):
         lines = ["net MAIN %s" % si(1.1 * number(t["absolute"]), "V", 4), "net V5 5V", "net GND ground", "u: " + call(name, group, group[0]), "u.%s -- MAIN" % t["supply"]]
         lines += ["u.%s -- GND" % one for one in t["grounds"]] + ["u.%s -- V5" % one for one in t["enables"]]
         for k, (ins, outs, boot, source) in enumerate(t["legs"]):
-            lines += ["u.%s -- GND" % one for one in ins] + (["net B%d 12V" % k, "u.%s -- B%d" % (boot, k), "u.%s -- GND" % source] if boot else [])
+            lines += ["u.%s -- GND" % one for one in ins] + (["net B%d%s" % (k, "" if t["fed"] else " 12V"), "u.%s -- B%d" % (boot, k), "u.%s -- GND" % source] if boot else [])
         supplies = ["main: BenchSupply", "main.P -- MAIN", "main.N -- GND", "five: BenchSupply", "five.P -- V5", "five.N -- GND"]
         for k, leg in enumerate(t["legs"]):
-            supplies += ["b%d: BenchSupply" % k, "b%d.P -- B%d" % (k, k), "b%d.N -- GND" % k] if leg[2] else []
+            supplies += ["b%d: BenchSupply" % k, "b%d.P -- B%d" % (k, k), "b%d.N -- GND" % k] if leg[2] and not t["fed"] else []
         files["wrong/too-high.nhl"] = "// C004\n// A tenth more than its supply bears.\nuse passive\nuse world/bench-supply\nuse %s\n\ndevice Wrong {\n%s    harness {\n%s    }\n    board { test-points none }\n}\n" % (
             group[0].path, "".join("    %s\n" % line for line in lines), "".join("        %s\n" % line for line in supplies))
     return files

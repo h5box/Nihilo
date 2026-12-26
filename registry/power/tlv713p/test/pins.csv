@@ -1,0 +1,6 @@
+part,pad,name,kind
+Tlv713p,1,IN,power-in
+Tlv713p,2,GND,ground
+Tlv713p,3,EN,input
+Tlv713p,4,NC,no-connect
+Tlv713p,5,OUT,power-out
