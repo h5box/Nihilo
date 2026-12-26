@@ -3,6 +3,7 @@
 use crate::film::{Film, Quantity};
 use crate::model::*;
 use crate::space::*;
+use crate::write::Lost;
 use nihilo_ir::machine::{Drive, JointId, JointKind, LinkId, Machine, MachineAction, MachineScenario};
 use nihilo_ir::solid::Form;
 use nihilo_ir::{Diag, Diags, PinRef};
@@ -207,16 +208,14 @@ impl Moving {
     /// The bodies as a file for other programs needs them. In a simulation the model of a motor brakes its shaft and knows what it can give;
     /// a file has to say both itself: the friction from the package of the motor, the limit from the joint.
     pub fn alone(&self, m: &Machine) -> (Bodies, Diags) {
-        let (mut bodies, mut said) = (self.bodies.clone(), Diags::default());
+        let (mut bodies, mut lost) = (self.bodies.clone(), Lost::default());
         for (j, &link) in m.joints.iter().zip(&self.joints) {
             let Some(d) = &j.drive else { continue };
             let Some(motor) = bodies.links[link].joint.axis_mut().and_then(|a| a.motor.as_mut()) else { continue };
             let turns = d.ratio.abs();
             motor.torque = j.max_torque.map(|t| t / turns);
-            let mut warn = |text: String, help: &str| {
-                said.push(Diag::warning("B004", text).at_opt(j.origin.as_ref()).about(&j.name).help(help));
-            };
             let name = m.part_name(d.unit, d.part);
+            let mut warn = |text: &str, help: &str| lost.add(text, help, &j.name, &name, j.origin.as_ref());
             let on = on_shaft(m, d);
             let params = |p: &PinRef| &m.design(d.unit).parts[p.part].params;
             let value = |p: &PinRef, name: &str| params(p).get(name).map(|q| q.value);
@@ -227,18 +226,17 @@ impl Moving {
             };
             let each: Vec<(f64, f64)> = on.iter().filter_map(rubs).collect();
             if each.is_empty() {
-                let text = format!("no package says what brakes the shaft of {name}: the written file has no friction of it");
+                let text = "no package says what brakes the shaft of @: the written file has no friction of it";
                 warn(text, "add it to `friction` and `damping` of the joint in the file, or say `drag` and `drag-speed` in the package");
             }
             motor.friction = each.iter().map(|r| r.0).sum::<f64>() * turns;
             motor.damping = each.iter().map(|r| r.1).sum::<f64>() * turns * turns;
             if on.iter().any(|p| value(p, "by_load").is_some()) {
-                let text =
-                    format!("what the load adds to the friction of {name} was left out: the format knows none that follows the torque");
+                let text = "what the load adds to the friction of @ was left out: the format knows none that follows the torque";
                 warn(text, "add it to the dry friction of the joint, at the torque that matters most");
             }
         }
-        (bodies, said)
+        (bodies, Diags(lost.said().collect()))
     }
 }
 

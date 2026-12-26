@@ -226,6 +226,7 @@ pub fn write(b: &Bodies) -> (String, Diags) {
         b.around.iter().for_each(|s| solid(&mut out, s));
         out += "  </link>\n";
     }
+    let mut lost = Lost::default();
     for (i, l) in b.links.iter().enumerate() {
         let _ = writeln!(out, "  <link name=\"{}\">", escaped(&l.name));
         if l.mass.kg > 0.0 || l.joint != Joint::Fixed {
@@ -243,9 +244,10 @@ pub fn write(b: &Bodies) -> (String, Diags) {
             joint(&mut out, b, i, &world);
         }
         if let Some(a) = l.joint.axis() {
-            lost(a, &mut said);
+            left_out(a, &mut lost);
         }
     }
+    said.0.extend(lost.said());
     if b.links.iter().flat_map(|l| &l.solids).chain(&b.around).any(|s| matches!(s.shape, Shape::Ellipsoid { .. })) {
         said.push(
             Diag::warning("B004", "ellipsoids became boxes: URDF has none")
@@ -324,7 +326,7 @@ fn joint(out: &mut String, b: &Bodies, i: usize, world: &str) {
 }
 
 /// What of a joint does not fit into the format.
-fn lost(a: &Axis, said: &mut Diags) {
+fn left_out(a: &Axis, lost: &mut Lost) {
     let mut what = Vec::new();
     if a.spring != 0.0 {
         what.push("its spring");
@@ -347,9 +349,8 @@ fn lost(a: &Axis, said: &mut Diags) {
         }
     }
     if !what.is_empty() {
-        let text = format!("URDF has no word for this of joint `{}`: {}", a.name, what.join(", "));
-        said.push(
-            Diag::warning("B004", text).about(&a.name).help("give MJCF to programs that read it, or enter these values there by hand"),
-        );
+        let text = format!("URDF has no word for this of joint @: {}", what.join(", "));
+        let help = "give MJCF to programs that read it, or enter these values there by hand";
+        lost.add(&text, help, &a.name, &format!("`{}`", a.name), None);
     }
 }
