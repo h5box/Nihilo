@@ -330,3 +330,61 @@ scenario tumbles for 1500ms {
         assert!((data["at"].as_f64().unwrap() - theirs[&key][0]).abs() < 2e-3, "{key} {theirs:?} {d:#}");
     }
 }
+
+/// A way from a file. The elbow turns by 1 rad each second while the base goes along x, rises and turns: the forearm is on the table at the same
+/// angle as when it falls, and the film has the base where the file has it.
+#[test]
+fn a_way_from_elsewhere() {
+    let dir = Dir::new("play");
+    std::fs::write(dir.0.join("hw/main.nhl"), arm(60.0, true)).unwrap();
+    let play = |table: &str| -> Value {
+        std::fs::write(dir.0.join("way.csv"), table).unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_nihilo"))
+            .args(["--json", "motion", "--play", "way.csv"])
+            .current_dir(&dir.0)
+            .output()
+            .unwrap();
+        serde_json::from_slice(&out.stdout).unwrap_or_else(|e| panic!("{e}: {}", String::from_utf8_lossy(&out.stderr)))
+    };
+    let head = "time,base.x,base.y,base.z,base.qw,base.qx,base.qy,base.qz,elbow.angle\n";
+    let mut table = String::from(head);
+    for i in 0..=100 {
+        let t = f64::from(i) * 0.01;
+        let half = 0.5 * t;
+        table += &format!("{:.3},{:.4},0,{:.4},{:.9},0,0,{:.9},{:.4}\n", 2.0 + t, 0.3 * t, 0.1 + 0.2 * t, half.cos(), half.sin(), t);
+    }
+    let v = play(&table);
+    let all = found(&v).into_iter().filter(|d| d["severity"] == "error").collect::<Vec<_>>();
+    assert_eq!(all.len(), 1, "{v:#}");
+    let want = (60.1_f64 / 100.0_f64.hypot(5.0)).asin() - (5.0_f64 / 100.0).atan();
+    assert!((all[0]["data"]["at"].as_f64().unwrap() - 2.0 - want).abs() < 2e-4, "{want} {:#}", all[0]);
+    assert!(coded(&v, "J041").is_empty(), "{v:#}");
+
+    // As the page works it out: half a second in, the base has turned by half a radian and gone on by 0.15 and 0.1 m.
+    let page = std::fs::read_to_string(dir.0.join("build/motion/film.html")).unwrap();
+    let data = page.lines().find_map(|l| l.split_once("{\"every\"")).map(|(_, rest)| format!("{{\"every\"{rest}")).unwrap();
+    let film: nihilo_motion::film::Film = serde_json::Deserializer::from_str(&data).into_iter().next().unwrap().unwrap();
+    assert_eq!(film.pictures, 101);
+    let poses = film.poses(0.5);
+    let near = |a: [f64; 3], b: [f64; 3]| a.iter().zip(b).all(|(x, y)| (x - y).abs() < 1e-3);
+    assert!(near(poses[0].at, [0.15, 0.0, 0.2]), "{:?}", poses[0]);
+    assert!((poses[0].turn.0[3] - 0.25_f64.sin()).abs() < 1e-3, "{:?}", poses[0]);
+    // The elbow, 60 mm before the shoulder and 60 mm above the base.
+    assert!(near(poses[2].at, [0.15 + 0.06 * 0.5_f64.cos(), 0.06 * 0.5_f64.sin(), 0.26]), "{:?}", poses[2]);
+    assert!(film.links.iter().any(|l| !l.skins.is_empty()));
+
+    let refused = |table: String, words: &str| {
+        let v = play(&table);
+        let d = coded(&v, "J041");
+        assert!(d.len() == 1 && d[0]["message"].as_str().unwrap().contains(words) && d[0]["help"].is_string(), "{words}: {v:#}");
+        assert_eq!(v["ok"], false, "{v:#}");
+    };
+    refused(table.replace("elbow.angle", "elbo.angle"), "nothing for the column `elbo.angle`");
+    refused(table.replace("time,", "seconds,"), "nothing for the column `seconds`");
+    refused(table.replace("2.500,", "2.300,"), "the time does not go on in line 52");
+    refused(table.replace("2.500,", "2.500,,"), "line 52 does not have 9 numbers");
+    refused(head.into(), "there is no moment in it");
+    refused(format!("{head}0,0,0,0,2,0,0,0,0\n"), "the turn of the base in line 2 has the length 2.000");
+    refused("time,base.x,elbow.angle\n0,0,0\n".into(), "only some of the seven columns");
+    refused("time,elbow.angle\n0,0\n0.5,3.1\n1,0\n".into(), "elbow is at 177.6deg at 0.500 s");
+}

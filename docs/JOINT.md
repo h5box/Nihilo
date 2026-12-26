@@ -309,7 +309,9 @@ through a contact that stands at the bridge: none may while the relays are at re
 contact that sticks on either side, or with a coil that draws no current, says fault 15 and does not start; an open and closed
 stop makes it look again. `ENABLE` hangs on the current of the coils, not on their voltage: with a coil or a wire of it broken no gate moves.
 And with one relay stuck at the bridge when the stop comes, one pair of wires is
-left: about half the brake, in pulses.
+left: about half the brake, in pulses. `nihilo faults` therefore refuses the promise of the example for each relay whose contact at rest does not close.
+**One broken thing takes the whole brake away**: the lower end of the coils, `COIL_END`, joined with ground by a splash of solder or a wire. Then both
+relays stay pulled as long as the supply is there, and an arm that is stopped falls. The joint says fault 15 after it, and does not start with it.
 
 *A contact at rest that has become bad* shows in how the joint sinks. Each time it is let go the joint measures its speed three times
 within 0.3 s, reckons which speed that leads to, and compares: the torque that it carried just before, `kt` and the resistance of the

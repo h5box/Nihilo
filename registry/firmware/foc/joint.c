@@ -377,7 +377,9 @@ static void calibrate(joint *j, const joint_sense *in, foc_ab amps, joint_drive 
             if (j->count == long_enough) {
                 float n = (float)(long_enough - still);
                 float d = j->sum[0] / n, q = j->sum[1] / n;
-                if (foc_abs(q) > 0.2f * foc_abs(d) || d <= 0.1f * aim) {
+                /* Without v or w all of it goes through the other: 1/sqrt(3) = 0.58. Contacts of relays in one of
+                 * the two make the shares unequal as well: 0.4 is five and a half times the resistance. */
+                if (foc_abs(q) > 0.4f * foc_abs(d) || d <= 0.1f * aim) {
                     fail(j, JOINT_NO_MOTOR);
                     return;
                 }

@@ -4,7 +4,8 @@
         their package, "orders": [[s, [deg ..] or null for `rest`] ..], "loose": [s, [joint ..]] or null}
 
 The bodies are MuJoCo's. No board, no firmware and no bus is in it: a brushless joint is the law that it is told to follow,
-120 Nm/rad and 3 Nm s/rad about the way of the hub and ahead of them what the arm weighs, with the friction that the package of the motor says and the efficiency of its gear. A
+120 Nm/rad and 3 Nm s/rad about the way of the hub and ahead of them what the arm weighs, with the friction that the package of the motor says and the efficiency of its gear;
+let go it is a motor whose wires are joined, once the relays have fallen. A
 servo of the wrist with its friction is that of BAM (https://github.com/Rhoban/bam, Apache-2.0), from their package. The way itself is computed by
 `firmware/motion`, as in the hub: it is what both are asked to do.
 """
@@ -33,6 +34,19 @@ FRICTION, DAMPING = 0.193, 0.0053
 # What the source says of the cycloid gears. Teeth that lose a share of the torque by rubbing lose more of it backwards.
 FORWARDS = 0.78
 BACKWARDS = 2 - 1 / FORWARDS
+# The mj5208: ohms of a phase, Nm per ampere, and the turns of its gear. The relays of its board: ohms of a contact, the most that their
+# sheet allows, one each before two of the three wires; seconds until they have fallen, 10 ms of the sheet and one for the current in their coils.
+PHASE, KT, TURNS, CONTACT, FALLS = 0.047, 0.0273, 15, 0.1, 0.011
+
+
+def shorted(ohms=(PHASE + CONTACT, PHASE, PHASE + CONTACT)):
+    """Nm s/rad at the joint by which a motor brakes whose three wires are joined, the mean of a turn: Kirchhoff in a star."""
+    angles = np.linspace(0, 2 * np.pi, 360, endpoint=False)
+    # Volts of each phase at 1 rad/s; a current of the peak i in all three makes KT i.
+    volts = KT / 1.5 * np.sin(angles[:, None] + np.array([0, 2, 4]) * np.pi / 3)
+    siemens = 1 / np.array(ohms)
+    star = (volts * siemens).sum(axis=1, keepdims=True) / siemens.sum()
+    return float((volts * (volts - star) * siemens).sum(axis=1).mean()) * TURNS**2
 
 
 class State(ctypes.Structure):
@@ -113,11 +127,13 @@ class Arm:
         self.servo.q_target[:] = start[WRIST]
         self.told = -1
 
-    def step(self, t, hub, loose):
+    def step(self, t, hub, loose, braked):
         place, speed = hub.wants(t)
         d, tick = self.data, int((t + STEP / 2) / SERVO_SECONDS)
         torque = self.weight(d.qpos)[DRIVES] + KP * (place - d.qpos)[DRIVES] + KD * (speed - d.qvel)[DRIVES]
-        d.qfrc_applied[DRIVES] = torque = np.where(loose[DRIVES], 0, np.clip(torque, -MOST, MOST))
+        d.qfrc_applied[DRIVES] = torque = np.where(
+            loose[DRIVES], -shorted() * braked * d.qvel[DRIVES], np.clip(torque, -MOST, MOST)
+        )
         # What comes through the teeth to the side of the motor, from the step before.
         turning = d.qvel[DRIVES]
         teeth = torque - np.sign(turning) * FRICTION - DAMPING * turning - (self.model.dof_armature * d.qacc)[DRIVES]
@@ -156,7 +172,7 @@ def main(xml, firmware, record):
     for look in time[first:]:
         while time[first] + arm.data.time < look - STEP / 2:
             t = time[first] + arm.data.time
-            arm.step(t, hub, np.array([n in which and t >= since for n in NAMES]))
+            arm.step(t, hub, np.array([n in which and t >= since for n in NAMES]), t >= since + FALLS)
         theirs.append(arm.data.qpos.copy())
     ours, theirs = ours[first:], np.array(theirs)
     apart = np.degrees(np.abs(ours - theirs))

@@ -33,6 +33,7 @@ mod package;
 mod parts;
 mod picture;
 mod pieces;
+mod play;
 mod redteam;
 mod replay;
 mod report;

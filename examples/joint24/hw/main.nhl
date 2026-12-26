@@ -280,9 +280,9 @@ device Joint24 {
     kw.COIL2 -- COIL_END
     COIL_TOP -- reven1: Res(4.7k) -- COIL_MIDDLE -- reven2: Res(4.7k) -- COIL_END
     // What the coils have stored goes into 13 V, in some 1 ms: a diode alone would hold the contacts for longer.
-    COIL_END -- dcoil: Diode4148 -- zcoil.A
+    COIL_END -- dcoil: Diode4148 -- zcoil.K
     zcoil: Zener(12V)
-    zcoil.K -- VBUS
+    zcoil.A -- VBUS
 
     // Two transistors in a row have to conduct. The first asks the line of the stop and the firmware, and one alone is not
     // enough. The second asks the supply: below some 16 V nothing is left that could hold an arm, and the capacitors would
@@ -725,6 +725,8 @@ scenario stop-brakes for 280ms {
     at 230ms set button.closed 0
     at 230ms set brake.hertz 5.25
     expect volts drv.ENABLE -0.1V..0.8V from 231ms
+    // What the coils have stored goes into the Zener diode, above the supply: the more volts, the sooner the contacts fall.
+    expect volts COIL_END 34V..41V from 230200us to 230500us
     expect hub "181##1130A" from 230ms
     expect volts TORQUE -2.21V..-1.06V from 250ms
 }

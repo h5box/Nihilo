@@ -71,6 +71,7 @@ tests! {
     torque_at_speed_is_the_same "speed"
     a_step_at_speed_stays_on_its_axis "step-at-speed"
     calibration_finds_the_motor "calibration"
+    calibration_bears_the_contacts_of_relays "calibration-contacts"
     calibration_refuses_what_is_broken "calibration-faults"
     stiffness_and_damping_are_what_they_say "impedance"
     limits_hold "limits"
