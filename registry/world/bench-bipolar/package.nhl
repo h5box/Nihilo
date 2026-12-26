@@ -1,0 +1,43 @@
+package "1.0.0"
+brief "Current into a base, and at the collector either a voltage or a current. Its own current is that of the collector"
+
+part BenchNpn {
+    class harness
+    brief "For a transistor whose emitter is at ground"
+    pin 1 V passive
+    pin 2 GND ground
+    pin 3 B passive
+    pin 4 C passive
+    stimulus base 0A 0A..5A "into the base"
+    stimulus amps 0A 0A..50A "into the collector"
+    stimulus volts 0V 0V..20V "at the collector instead"
+    stimulus held 0 0..1 "1: the volts and not the amps"
+    model {
+        resistor meter x C ohms 0.01mohm
+        load into_base V B amps base
+        load into_collector V x amps amps
+        supply level m GND volts volts ohms 0.001
+        switch hold m x closed held ron 0.001
+    }
+}
+
+part BenchPnp {
+    class harness
+    brief "For a transistor whose emitter is at E, 10 V above ground whatever flows"
+    pin 1 E passive
+    pin 2 GND ground
+    pin 3 B passive
+    pin 4 C passive
+    stimulus base 0A 0A..5A "out of the base"
+    stimulus amps 0A 0A..50A "out of the collector"
+    stimulus volts 0V 0V..20V "below the emitter at the collector instead"
+    stimulus held 0 0..1 "1: the volts and not the amps"
+    model {
+        resistor meter C x ohms 0.01mohm
+        supply own E GND volts 10V ohms 0.00001
+        load from_base B GND amps base
+        load from_collector x GND amps amps
+        supply level E m volts volts ohms 0.001
+        switch hold m x closed held ron 0.001
+    }
+}

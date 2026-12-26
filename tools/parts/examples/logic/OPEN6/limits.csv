@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+all,absolute,VCC 1A 2A 3A 4A 5A 6A 1Y 2Y 3Y 4Y 5Y 6Y,-0.5V,7V,1
+all,operating,VCC,2V,6V,1
+all,max,1Y 2Y 3Y 4Y 5Y 6Y,-,4mA,1
+all,theta-ja,,-,110C/W,1
+all,junction,,-,150C,1
+all,ambient,,-40C,125C,1

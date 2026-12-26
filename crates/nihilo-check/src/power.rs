@@ -9,6 +9,7 @@ pub fn check(f: &Facts, out: &mut Diags) {
     voltages(f, out);
     unfed(f, out);
     decoupled(f, out);
+    burdened(f, out);
     loaded(f, out);
     clocked(f, out);
     contacts(f, out);
@@ -320,7 +321,9 @@ fn voltages(f: &Facts, out: &mut Diags) {
             let v = v - floor;
             let maker = maker.map(|(from, made)| (from, Range { min: made.min - floor, max: made.max - floor }));
             let show = |x| format_si(x, Unit::Volt);
-            let ceiling = [def.absolute.map(|a| a.max), def.absolute_over_supply.and_then(|o| Some(o + f.cell_volts(*r)? - floor))]
+            // At its own supply it goes up with that.
+            let over = def.absolute_over_supply.filter(|o| *o < 0.0 || f.d.supply_net(*r) != Some(id));
+            let ceiling = [def.absolute.map(|a| a.max), over.and_then(|o| Some(o + f.cell_volts(*r)? - floor))]
                 .into_iter()
                 .flatten()
                 .fold(f64::INFINITY, f64::min);
@@ -431,6 +434,71 @@ fn decoupled(f: &Facts, out: &mut Diags) {
             }
         }
     }
+}
+
+/// What hangs on an output that asks for a least current, or bears only so much capacitance.
+fn burdened(f: &Facts, out: &mut Diags) {
+    for (id, p) in f.d.real_parts() {
+        for need in &f.d.def(id).needs {
+            match *need {
+                Need::LeastLoad { pin, amps } => {
+                    let Some(net) = p.pins[pin] else { continue };
+                    let Some(volts) = f.d.nets[net].volts else { continue };
+                    let sure = volts * f.resistors(net).map(|(_, ohms, to)| to_ground(f, net, ohms, to)).sum::<f64>();
+                    if sure >= 0.95 * amps {
+                        continue;
+                    }
+                    let quiet = [PartClass::Capacitor, PartClass::Resistor, PartClass::Connector, PartClass::TestPoint];
+                    let takers = f.d.nets[net].pins.iter().any(|r| r.part != id && !quiet.contains(&f.d.def(r.part).class));
+                    let name = f.d.pin_path(PinRef { part: id, pin });
+                    let show = |x| format_si(x, Unit::Ampere);
+                    let text = format!("{name} needs a load of {}, and its resistors take {}", show(amps), show(sure));
+                    let help = format!(
+                        "while nothing else draws the rest, its voltage climbs: {} to ground take it, best as the divider itself",
+                        format_si(volts / amps, Unit::Ohm)
+                    );
+                    let d = if takers { Diag::note("C079", text) } else { Diag::warning("C079", text) };
+                    out.push(f.about(d.help(help), id).about(name));
+                }
+                Need::MostLoad { pin, farads, by } => {
+                    let (Some(net), Some(back)) = (p.pins[pin], p.pins[by]) else { continue };
+                    let Some(gain) = noise_gain(f, net, back) else { continue };
+                    let own = |n: NetId| f.d.nets[n].kind == NetKind::Signal && p.pins.contains(&Some(n));
+                    let all: Vec<_> = capacitors(f, net, |n| n != net && !own(n)).collect();
+                    let sum: f64 = all.iter().map(|c| c.1).sum();
+                    let Some((most, _)) = all.iter().max_by(|a, b| a.1.total_cmp(&b.1)).filter(|_| sum > 1.05 * farads * gain) else {
+                        continue;
+                    };
+                    let name = f.d.pin_path(PinRef { part: id, pin });
+                    let show = |x| format_si(x, Unit::Farad);
+                    let text = format!("{} hang on {name}, which stays calm with {}", show(sum), show(farads * gain));
+                    let help = "it rings or oscillates, which the simulation does not show: a resistor of some 100 ohm between the two, behind                                 which nothing is fed back, or a smaller capacitor";
+                    out.push(f.about(Diag::warning("C079", text).help(help), id).about(name).about(f.path(*most)));
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
+/// Siemens from a net to ground through this resistor, and through those behind it.
+fn to_ground(f: &Facts, net: NetId, ohms: f64, to: NetId) -> f64 {
+    let ground = |n: NetId| f.d.nets[n].kind == NetKind::Ground;
+    if ground(to) {
+        return 1.0 / ohms;
+    }
+    let behind: f64 = f.resistors(to).filter(|(_, _, end)| *end != net && ground(*end)).map(|(_, ohms, _)| 1.0 / ohms).sum();
+    if behind > 0.0 { 1.0 / (ohms + 1.0 / behind) } else { 0.0 }
+}
+
+/// How much smaller than at the output a signal is that comes back to the inverting input; none if nothing comes back.
+fn noise_gain(f: &Facts, output: NetId, back: NetId) -> Option<f64> {
+    if output == back {
+        return Some(1.0);
+    }
+    let siemens = |end: &dyn Fn(NetId) -> bool| f.resistors(back).filter(|(.., to)| end(*to)).map(|(_, ohms, _)| 1.0 / ohms).sum::<f64>();
+    let (up, down) = (siemens(&|n| n == output), siemens(&|n| n != output));
+    (up > 0.0).then(|| 1.0 + down / up)
 }
 
 /// What leaves no voltage between two pins that need a capacitor.

@@ -471,6 +471,10 @@ impl<'a> Sheet<'a> {
         }
         let (plain, directed): (Vec<Placed>, Vec<Placed>) = a.placed.iter().partition(|p| self.has_no_direction(p));
         for (sure, title) in [
+            (
+                CplProof::Guessed,
+                "Look at these before all others. Nobody has looked at their drawings yet, and the angle is only that of most parts in such a case:",
+            ),
             (CplProof::Compared, "Look at these first. We know of nobody who has seen them in this preview at the angle in our list:"),
             (CplProof::Alike, "Then at these. Parts that the factory draws alike were right in its preview:"),
             (CplProof::Seen, "These have been right in its preview before:"),
@@ -948,13 +952,15 @@ impl<'a> Sheet<'a> {
 
     fn unverified_assembly(&self, a: &Assembly<'a>, open: &mut Vec<String>) {
         let b = &self.d.board;
-        let unseen: Vec<Placed> =
-            a.placed.iter().filter(|p| !self.has_no_direction(p) && p.frame.proof == CplProof::Compared).copied().collect();
-        if !unseen.is_empty() {
-            open.push(format!(
-                "The angles of {}. They come from comparing drawings, not from the factory's preview.",
-                designators(&unseen, ", ")
-            ));
+        let of = |proof| a.placed.iter().filter(|p| !self.has_no_direction(p) && p.frame.proof == proof).copied().collect::<Vec<Placed>>();
+        for (proof, origin) in [
+            (CplProof::Guessed, "They are those of most parts in such a case: nobody has looked at the drawings of these."),
+            (CplProof::Compared, "They come from comparing drawings, not from the factory's preview."),
+        ] {
+            let unseen = of(proof);
+            if !unseen.is_empty() {
+                open.push(format!("The angles of {}. {origin}", designators(&unseen, ", ")));
+            }
         }
         let aside = |p: &&Placed| p.at.face == Face::Bottom && p.part.source.cpl.is_some_and(|c| (c.x_mm, c.y_mm) != (0.0, 0.0));
         let below: Vec<Placed> = a.placed.iter().filter(aside).copied().collect();

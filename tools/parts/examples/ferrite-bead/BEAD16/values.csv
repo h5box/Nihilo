@@ -1,0 +1,8 @@
+part,item,least,typical,most,condition,page
+BEAD16-600,impedance,-,600ohm,-,-,2
+BEAD16-120,impedance,-,120ohm,-,-,2
+all,tolerance,-,25%,-,-,2
+BEAD16-600,resistance,-,-,150mohm,-,2
+BEAD16-120,resistance,-,-,30mohm,-,2
+BEAD16-600,amps_hot,-,1A,-,ta=125C,2
+BEAD16-120,amps_hot,-,1.5A,-,ta=125C,2

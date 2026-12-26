@@ -1,0 +1,44 @@
+package "1.0.0"
+brief "A coil, a resistor, a capacitor and a Schottky diode of any size, for the bench"
+
+part BenchCoil {
+    class harness
+    brief "Coil"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    param henries inductance
+    param ohms resistance 50mohm
+    model { inductor l A B henries henries dcr ohms }
+}
+
+part BenchOhms {
+    class harness
+    brief "Resistor"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    param ohms resistance
+    model { resistor r A B ohms ohms }
+}
+
+part BenchFarads {
+    class harness
+    brief "Capacitor with a small loss"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    param farads capacitance
+    param ohms resistance 2mohm
+    model { capacitor c A B farads farads esr ohms }
+}
+
+// 0.42 V at 5 A.
+part BenchSchottky {
+    class harness
+    brief "Schottky diode for some amperes"
+    pin 1 K passive
+    pin 2 A passive
+    through A K
+    model { diode d A K is 1e-6A n 1.05 rs 15mohm cj 200pF }
+}

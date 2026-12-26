@@ -1,0 +1,26 @@
+# Diodes Incorporated, DS41326, revision 3 - 2, November 2024
+part,what,pin,low,high,page
+Ap63203wu7,absolute,FB,-0.3V,6.0V,4
+Ap63203wu7,absolute,EN,-0.3V,35.0V,4
+Ap63203wu7,absolute,VIN,-0.3V,35.0V,4
+Ap63203wu7,operating,VIN,3.8V,32V,4
+Ap63203wu7,absolute,BST,,,-
+Ap63203wu7,over-supply,BST,,6.0V,4
+Ap63203wu7,amps,,,2A,1
+Ap63203wu7,theta-ja,,,89C/W,4
+Ap63203wu7,junction,,,160C,4
+Ap63203wu7,ambient,,-40C,85C,4
+Ap63203wu7,esd-hbm,,,2000V,4
+Ap63203wu7,watts,,,,-
+Ap63201wu7,absolute,FB,-0.3V,6.0V,4
+Ap63201wu7,absolute,EN,-0.3V,35.0V,4
+Ap63201wu7,absolute,VIN,-0.3V,35.0V,4
+Ap63201wu7,operating,VIN,3.8V,32V,4
+Ap63201wu7,absolute,BST,,,-
+Ap63201wu7,over-supply,BST,,6.0V,4
+Ap63201wu7,amps,,,2A,1
+Ap63201wu7,theta-ja,,,89C/W,4
+Ap63201wu7,junction,,,160C,4
+Ap63201wu7,ambient,,-40C,85C,4
+Ap63201wu7,esd-hbm,,,2000V,4
+Ap63201wu7,watts,,,,-

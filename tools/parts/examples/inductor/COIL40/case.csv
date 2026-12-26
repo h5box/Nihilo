@@ -1,0 +1,8 @@
+case,item,least,typical,most,unit,page
+4020,pads,-,2,-,x,2
+4020,land_centres,-,3,-,mm,2
+4020,land_length,-,1.2,-,mm,2
+4020,land_width,-,3.7,-,mm,2
+4020,body_across,3.8,4,4.2,mm,2
+4020,body_along,3.8,4,4.2,mm,2
+4020,height,1.8,-,2.1,mm,2

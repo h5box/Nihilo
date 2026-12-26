@@ -1,0 +1,36 @@
+package "1.0.0"
+brief "40 V, 0.5 A, SOD-123"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, MBR0540T1/D, revision 8, October, 2024.
+part Mbr0540 {
+    class diode
+    brief "MBR0540T1G, 40 V, 0.5 A, SOD-123"
+    pin 1 K passive
+    pin 2 A passive
+    through A K
+    assumes "Through the highest forward voltages, which are all that the document has: a typical piece loses less."
+    assumes "Backwards it leaks what the curve has at 25 C, whatever its voltage; `n` and `rs` follow from that and from two points forwards."
+    assumes "Left out: its capacitance, which the document does not tell."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The rated current holds up to 115 C at its case."
+    assumes "Two points leave a choice: that its junction has `n` 1.15, and the rest of the rise is resistance, is an estimate."
+    assumes "It breaks down at 1.2 times the rated voltage, an estimate."
+    model {
+        diode d A K is 2.1e-07A n 1.106 rs 180mohm bv 48V rbv 1ohm
+    }
+    rating { watts 0.6W; volts 40V; amps 0.5A; peak-amps 5.5A; surge 8.3ms; theta-ja 206C/W; theta-jb 118C/W; junction -55C..150C; ambient -55C..150C; leaks 210nA..58uA }
+    source {
+        maker "onsemi"; mpn "MBR0540T1G"; lcsc "C21353"
+        cpl 0deg guessed
+        price 0.061USD; price 0.0486USD from 100; price 0.0422USD from 300
+        price 0.0369USD from 3000; price 0.0351USD from 6000; price 0.034USD from 9000
+        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/mbr0540t1-d.pdf"
+    }
+    footprint "SOD-123" {
+        dual 2 pitch 1mm span 3.27mm pad 0.91mm x 1.22mm rect
+        pin1 -2.59mm 0mm
+    }
+    body 2.69mm x 1.6mm x 1.35mm color "#202020"
+}

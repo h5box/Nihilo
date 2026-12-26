@@ -33,19 +33,39 @@ pub fn check(f: &Facts, out: &mut Diags) {
 }
 
 /// Two outputs that can drive at once. The answers of an SPI bus take turns, as long as each chip
-/// has a select line of its own.
+/// has a select line of its own, and so do outputs that one line switches on at different levels.
 fn both_drive(f: &Facts, drivers: &[PinRef]) -> Option<(PinRef, PinRef)> {
-    let select = |r: &PinRef| {
-        let port =
-            f.d.def(r.part)
-                .ports
-                .iter()
-                .find(|p| p.interface == Interface::Spi && p.roles.iter().any(|(role, pin)| role == "miso" && *pin == r.pin))?;
-        let (_, cs) = port.roles.iter().find(|(role, _)| role == "cs")?;
-        f.d.parts[r.part].pins[*cs].filter(|n| f.d.nets[*n].kind == NetKind::Signal)
-    };
     let pairs = drivers.iter().enumerate().flat_map(|(i, a)| drivers[i + 1..].iter().map(move |b| (*a, *b)));
-    pairs.into_iter().find(|(a, b)| !matches!((select(a), select(b)), (Some(x), Some(y)) if x != y))
+    pairs.into_iter().find(|(a, b)| match (when(f, a), when(f, b)) {
+        (When::Never, _) | (_, When::Never) => false,
+        (When::At(x, high), When::At(y, other)) => x == y && high == other,
+        _ => true,
+    })
+}
+
+/// When an output drives: at one level of a net that somebody leads, or whatever happens.
+enum When {
+    Always,
+    Never,
+    At(NetId, bool),
+}
+
+fn when(f: &Facts, r: &PinRef) -> When {
+    let def = f.d.def(r.part);
+    let own = def.pins[r.pin].off_while.as_ref().and_then(|(by, high)| Some((def.pin(by)?, !high)));
+    let selected = || {
+        let answers = |p: &&PortDef| p.interface == Interface::Spi && p.roles.iter().any(|(role, pin)| role == "miso" && *pin == r.pin);
+        let (_, cs) = def.ports.iter().find(answers)?.roles.iter().find(|(role, _)| role == "cs")?;
+        Some((*cs, false))
+    };
+    let Some((pin, on)) = own.or_else(selected) else { return When::Always };
+    let Some(net) = f.d.parts[r.part].pins[pin] else { return When::Always };
+    match f.d.nets[net].kind {
+        NetKind::Signal => When::At(net, on),
+        // Held off by its board: only what a package says outright counts.
+        kind if own.is_some() && (kind == NetKind::Power) != on => When::Never,
+        _ => When::Always,
+    }
 }
 
 fn contention(f: &Facts, net: NetId, out: &mut Diags) {
@@ -451,6 +471,7 @@ fn pull_ups(f: &Facts, net: NetId) -> (f64, f64) {
 fn addresses(f: &Facts, out: &mut Diags) {
     let mut taken: BTreeMap<(NetId, NetId, u8), PartId> = BTreeMap::new();
     let mut numbered: BTreeMap<(NetId, u64), PartId> = BTreeMap::new();
+    let mut further = Vec::new();
     for (id, p) in f.d.real_parts() {
         let half = f.d.def(id).ports.iter().filter(|p| p.interface == Interface::Half);
         for net in half.filter_map(|port| p.pins[port.roles.iter().find(|(r, _)| r == "data")?.1]) {
@@ -464,6 +485,7 @@ fn addresses(f: &Facts, out: &mut Diags) {
         for port in f.d.def(id).ports.iter().filter(|p| p.interface == Interface::I2c) {
             let net = |role: &str| f.d.parts[id].pins[port.roles.iter().find(|(r, _)| r == role)?.1];
             let (Some(a), Some(data), Some(clock)) = (port.address, net("sda"), net("scl")) else { continue };
+            further.extend(port.also.iter().map(|also| ((data, clock, *also), id)));
             if let Some(other) = taken.insert((data, clock, a), id) {
                 let text = format!("{} and {} both answer to I2C address 0x{a:02x}", f.path(other), f.path(id));
                 out.push(
@@ -472,6 +494,14 @@ fn addresses(f: &Facts, out: &mut Diags) {
                         .help("choose a variant with another address or use a second bus"),
                 );
             }
+        }
+    }
+    // One address for all of a kind is meant to reach several of them. Whoever has it for its own is hit by mistake.
+    for (at, id) in further {
+        if let Some(own) = taken.get(&at).filter(|own| **own != id) {
+            let text = format!("{} answers to I2C address 0x{:02x} as well, which is that of {}", f.path(id), at.2, f.path(*own));
+            let help = format!("until its firmware ends that, each write to {} reaches both: let it do so before all else", f.path(*own));
+            out.push(f.about(Diag::warning("C012", text), id).about(f.path(*own)).help(help));
         }
     }
 }

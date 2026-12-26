@@ -39,8 +39,8 @@ part Bmi088 {
     stimulus gyro_z 0 -3000..3000 bench 0..0 "rotation about z in degrees a second, counter-clockwise from above"
     stimulus temperature 25C -40C..85C "of the chip"
     // What one piece differs from another in.
-    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the 20 mg of the datasheet too much"
-    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the 1 degree/s of the datasheet too much"
+    stimulus accel_bias 0 -4..4 bench -4..4 "error at rest; 1: every axis reads 20 mg too much, a typical number and no limit"
+    stimulus gyro_bias 0 -4..4 bench -4..4 "error at rest; 1: every axis reads 1 degree/s too much, a typical number and no limit"
     stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
     behavior "bmi088.c" { symbol bmi088_model; supply VDD on 2.2V off 2.1V }
     rating { junction -40C..150C; ambient -40C..85C; esd-hbm 2kV }
@@ -110,8 +110,8 @@ part Icm42688p {
     stimulus gyro_z 0 -3000..3000 bench 0..0 "rotation about z in degrees a second, counter-clockwise from above"
     stimulus temperature 25C -40C..85C "of the chip"
     // What one piece differs from another in.
-    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the 20 mg of the datasheet too much"
-    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the 0.5 degrees/s of the datasheet too much"
+    stimulus accel_bias 0 -4..4 bench -4..4 "error at rest; 1: every axis reads 20 mg too much, a typical number and no limit"
+    stimulus gyro_bias 0 -4..4 bench -4..4 "error at rest; 1: every axis reads 0.5 degrees/s too much, a typical number and no limit"
     stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
     behavior "icm42688.c" { symbol icm42688_model; supply VDD on 1.6V off 1.5V }
     driver "icm42688_drv.c" "icm42688_drv.h" "imu_sample.h"
@@ -178,8 +178,8 @@ part Lsm6ds3trc {
     stimulus gyro_z 0 -3000..3000 bench 0..0 "rotation about z in degrees a second, counter-clockwise from above"
     stimulus temperature 25C -40C..85C "of the chip"
     // What one piece differs from another in.
-    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the 40 mg of the datasheet too much"
-    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the 3 degrees/s of the datasheet too much"
+    stimulus accel_bias 0 -4..4 bench -4..4 "error at rest; 1: every axis reads 40 mg too much, one standard deviation in the datasheet, which one piece in three exceeds"
+    stimulus gyro_bias 0 -4..4 bench -4..4 "error at rest; 1: every axis reads 3 degrees/s too much, one standard deviation in the datasheet, which one piece in three exceeds"
     stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
     behavior "lsm6ds3.c" { symbol lsm6ds3_model; supply VDD on 1.6V off 1.5V }
     driver "lsm6ds3_drv.c" "lsm6ds3_drv.h" "imu_sample.h"
@@ -249,8 +249,8 @@ part Qmi8658a {
     stimulus gyro_z 0 -3000..3000 bench 0..0 "rotation about z in degrees a second, counter-clockwise from above"
     stimulus temperature 25C -40C..85C "of the chip"
     // What one piece differs from another in.
-    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the 100 mg that are typical on a board too much"
-    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the 10 degrees/s that are typical on a board too much"
+    stimulus accel_bias 0 -4..4 bench -4..4 "error at rest; 1: every axis reads 100 mg too much, a typical number and no limit"
+    stimulus gyro_bias 0 -4..4 bench -4..4 "error at rest; 1: every axis reads 10 degrees/s too much, a typical number and no limit"
     stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
     behavior "qmi8658.c" { symbol qmi8658_model; supply VDD on 1.1V off 1V }
     driver "qmi8658_drv.c" "qmi8658_drv.h" "imu_sample.h"
@@ -311,7 +311,7 @@ part Lis2dw12 {
     stimulus accel_z 1 -50..50 bench 0.95..1.05 "acceleration along z in g; 1 when the chip lies on its pads"
     stimulus temperature 25C -40C..85C "of the chip"
     // What one piece differs from another in.
-    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the 20 mg of the datasheet too much"
+    stimulus accel_bias 0 -4..4 bench -4..4 "error at rest; 1: every axis reads 20 mg too much, a typical number and no limit"
     stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
     behavior "lis2dw12.c" { symbol lis2dw12_model; supply VDD on 1.6V off 1.5V }
     driver "lis2dw12_drv.c" "lis2dw12_drv.h"

@@ -1,0 +1,10 @@
+# onsemi, NTR4101P/D, revision 13, January 2026
+part,what,pin,low,high,page
+Ntr4101p,volts,,,20V,1
+Ntr4101p,gate,,,8.0V,1
+Ntr4101p,theta-ja,,,170C/W,2
+Ntr4101p,junction,,-55C,150C,1
+Ntr4101p,ambient,,,,-
+Ntr4101p,watts,,,0.73W,1
+Ntr4101p,amps,,,2.4A,1
+Ntr4101p,peak-amps,,,18A,1

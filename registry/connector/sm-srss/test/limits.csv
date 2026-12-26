@@ -1,0 +1,22 @@
+# JST, a document without number or date
+part,what,pin,low,high,page
+Sm02bSrssTbLfSn,max,P1,,0.7A,1
+Sm02bSrssTbLfSn,max,P2,,0.7A,1
+Sm02bSrssTbLfSn,amps,,,0.7A,1
+Sm02bSrssTbLfSn,volts,,,50V,1
+Sm02bSrssTbLfSn,ambient,,-25C,85C,1
+Sm03bSrssTbLfSn,max,P1,,0.7A,1
+Sm03bSrssTbLfSn,max,P2,,0.7A,1
+Sm03bSrssTbLfSn,max,P3,,0.7A,1
+Sm03bSrssTbLfSn,amps,,,0.7A,1
+Sm03bSrssTbLfSn,volts,,,50V,1
+Sm03bSrssTbLfSn,ambient,,-25C,85C,1
+Sm06bSrssTbLfSn,max,P1,,0.7A,1
+Sm06bSrssTbLfSn,max,P2,,0.7A,1
+Sm06bSrssTbLfSn,max,P3,,0.7A,1
+Sm06bSrssTbLfSn,max,P4,,0.7A,1
+Sm06bSrssTbLfSn,max,P5,,0.7A,1
+Sm06bSrssTbLfSn,max,P6,,0.7A,1
+Sm06bSrssTbLfSn,amps,,,0.7A,1
+Sm06bSrssTbLfSn,volts,,,50V,1
+Sm06bSrssTbLfSn,ambient,,-25C,85C,1

@@ -1,0 +1,9 @@
+# Vishay General Semiconductor, 88746, 23-Apr-2020
+part,what,pin,low,high,page
+Ss1xV,volts,,,20V,1
+Ss1xV,amps,,,1.0A,1
+Ss1xV,theta-ja,,,88C/W,2
+Ss1xV,junction,,-65C,150C,1
+Ss1xV,ambient,,,,-
+Ss1xV,peak-amps,,,40A,1
+Ss1xV,watts,,,,-

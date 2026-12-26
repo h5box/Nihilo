@@ -1,0 +1,4 @@
+[device]
+name = "2n7002k-test"
+version = "0.1.0"
+hardware = "main.nhl"

@@ -785,8 +785,19 @@ fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, un
         // Many datasheets give the dropout as a resistance, so that none is left without a load.
         let least = e.params["dropout_volts"];
         let needs = if least > 0.0 { format!("{} more", volts(least)) } else { "more than it makes".into() };
-        let text = format!("{} cannot make {} from {}: it needs {needs}", f.path(id), volts(vo), volts(vi));
-        out.push(f.about(Diag::error("C024", text), id));
+        // A supply that varies: at its other end this holds.
+        let rises = f.d.nets[input].class.varies_to_volts.is_some_and(|most| most - vo > least.max(0.0));
+        if rises {
+            let (from, to) = (&f.d.nets[input].name, &f.d.nets[output].name);
+            let text =
+                format!("below {} at {from} {} no longer holds {to}: its {} go down with it", volts(vo + dropout), f.path(id), volts(vo));
+            let help =
+                format!("whatever hangs on {to} has to work with less, or stop in time; a converter that steps up and down holds it");
+            out.push(f.about(Diag::warning("C024", text).help(help), id).about(to));
+        } else {
+            let text = format!("{} cannot make {} from {}: it needs {needs}", f.path(id), volts(vo), volts(vi));
+            out.push(f.about(Diag::error("C024", text), id));
+        }
     } else if headroom < dropout && load <= e.params["limit"] {
         let text = format!(
             "{} may not hold {}: at {} it needs {} more than that, and gets {}",
