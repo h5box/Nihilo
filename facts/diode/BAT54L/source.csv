@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,Schottky Barrier Diodes BAT54L,,,,,1
+document,BAT54LT1/D,,,,,1
+revision,18,,,,,1
+date,"November, 2024",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/bat54lt1-d.pdf,,,,,-
+sha256,10a1d6faf241d285ac6f1f47500b7376411c146dacba5f55faec946c8a7586d7,,,,,-
+pages,6,,,,,-
+number,BAT54LT1G,SOT-23,-,reel 3000,-,1
+number,NSVBAT54LT1G,SOT-23,-,reel 3000,-,1
+number,BAT54LT3G,SOT-23,-,reel 10000,-,1

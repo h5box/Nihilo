@@ -1,0 +1,10 @@
+- `source.csv`: no operating ambient temperature range is printed (only `TJ, Tstg` max rating `-55` to `+150` C), so `ambient` is `-`.
+- `limits.csv`: Maximum Ratings are per diode. `peak-amps` uses `IFSM` at `t = 10 ms` (`2.5 A`, square wave, `TJ = 25` C prior to surge; half-sine surge is not printed). `watts` (`225 mW`) and `theta-ja` (`556` C/W) are from the first printed board (FR-5, `1.0 x 0.75 x 0.062` in); alumina substrate (`0.4 x 0.3 x 0.024` in) is `300 mW` and `417` C/W. `esd-hbm` is not printed.
+- `values.csv`:
+  - `amps_temperature` is not printed.
+  - `forward_curve`: Figure 2 (page 3) stops at `IF = 100 mA`, so `if=200mA` is left `-`.
+  - `reverse`: measured per diode with second diode unbiased (`Note 3`).
+  - `reverse_curve`: not applicable (silicon switching diode, not Schottky).
+  - `capacitance`: measured at `VR = 0 V, f = 1.0 MHz`.
+  - `recovery`: measured at `IF = IR = 10 mA, IR(REC) = 1.0 mA, RL = 100 ohm`.
+- `case.csv`: CASE 318 Issue AV (`DATE 01 DEC 2026`, page 5). `e` (`1.78..2.04` mm) is the pin 1-to-2 span, so `pitch` is `0.95` mm from the mounting footprint; `2.90` mm is `land_outer`.

@@ -1,0 +1,7 @@
+- `source.csv`: no operating ambient range printed (only `Tstg, TC` and `TJ` max `-55..+150` C).
+- `limits.csv`: `watts` not printed; `theta-ja` (`206` C/W) is 1 sq in pad on FR4 (`Note 2`); `peak-amps` (`5.5 A`) is 60 Hz half-wave (`8.3 ms`); `esd-hbm` only prints class `3B` (no voltage), so `-`.
+- `values.csv`: `surge_time` `8.3 ms` = 60 Hz half-wave. `forward` is pulse test (`<= 250 us, <= 2%`) at `TJ = 25` C (`TJ = 100` C: `0.46 V` at `0.5 A`, `0.61 V` at `1 A`).
+- `forward_curve`: Figure 1 (p.2) starts at `0.1 A`, so `if=0.005A` and `if=0.05A` are omitted (off chart).
+- `reverse`: both `TJ = 25` C and `100` C columns recorded. `reverse_curve`: read at `VR = 8 V` (`40 V / 5`) on Figure 3 (p.3).
+- `capacitance`: only Figure 7 curve (p.3), no table value. `theta_jl`: `118` C/W, min recommended pad on FR4 (`Note 1`).
+- `case.csv`: CASE 425 Issue H (`DATE 29 FEB 2024`, p.5); `L = 0.25` mm is `REF.`; footprint `3.27` mm is `land_centres`.

@@ -1,0 +1,10 @@
+- `source.csv`: no operating ambient temperature range is printed (only `TJ` and `Tstg` max ratings of `-55` to `+150` C), so `ambient` is left `-`.
+- `limits.csv`: `volts` uses `VR` (`30 V`, no `VRRM` printed). `amps` uses `IF` DC (`200 mA`, no `IF(AV)` printed). `peak-amps` is `IFSM` for `tp < 10 msec`. Power dissipation derating above 25 C is printed as `1.6 mW/C`; `theta-ja` is not printed directly, so it is left `-`. `esd-hbm` is not printed.
+- `values.csv`:
+  - `amps_temperature` is not explicitly stated (`IF` max rating has no ambient/lead temperature limit printed).
+  - `surge_time` is `10 ms` (`tp < 10 msec` on page 1).
+  - `forward_curve`: Figure 2 (page 3) stops at `IF = 100 mA`, so `if=200mA` is left `-`.
+  - `reverse_curve`: Figure 3 (page 3) plots `TA = 25`, `85`, `125`, and `150` C (no `100` C curve), so `85` C is used as the nearest curve at `VR = 6 V` (`30 V / 5`).
+  - `capacitance`: measured at `VR = 1.0 V, f = 1.0 MHz`.
+  - `recovery`: measured at `IF = IR = 10 mAdc, IR(REC) = 1.0 mAdc`.
+- `case.csv`: CASE 318 Issue AV (`DATE 01 DEC 2026`). `e` (`1.78..2.04` mm) is the span between pins 1 and 2, so `pitch` is `0.95` mm from the mounting footprint. Footprint dimension `2.90` mm spans the outer pad edges (`land_outer`).

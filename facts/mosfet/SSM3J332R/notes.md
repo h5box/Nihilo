@@ -1,0 +1,7 @@
+- P-channel MOSFET: all voltages and currents written without minus signs per rule 1.9, with least as smaller magnitude.
+- Gate-source Zener ESD protection diode shown in schematic on p.1; forward-biasing gate enters V(BR)DSX mode (22 V min at VGS = 8 V, p.3 note 1).
+- Power dissipation 1 W (steady state, not t <= 10 s 2 W) and Rth(ch-a) 125 C/W are on FR4 25.4x25.4x1.6 mm with 645 mm2 Cu pad.
+- Tch max is 150 C (no min printed); Tstg is -55 to 150 C (p.2).
+- Gate-source charge row is labeled Qgs1 (1.1 nC typ, p.3).
+- No body diode forward voltage/current and no recommended land pattern are printed in this datasheet.
+- Package outline tolerances (2.9 +-0.2, 1.8 +-0.1, 2.4 +-0.1, 0.42 +0.08/-0.05, 0.8 +0.08/-0.05 mm) expanded to min/nom/max. Total lead_length is not printed (only 0.1 mm inner overlap).

@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"Dual Switching Diode Common Cathode BAV70L, SBAV70L",,,,,1
+document,BAV70LT1/D,,,,,1
+revision,15,,,,,1
+date,"September, 2026",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/bav70lt1-d.pdf,,,,,-
+sha256,1941d182428e204cee826f9ba2a72b55bd3d44f6e421143256e7561cf77a1853,,,,,-
+pages,7,,,,,-
+number,BAV70LT1G,SOT-23,-,reel 3000,-,3
+number,BAV70LT1G-NC,SOT-23,-,reel 3000,-,3
+number,SBAV70LT1G,SOT-23,-,reel 3000,-,3
+number,SBAV70LT1G-NC,SOT-23,-,reel 3000,-,3
+number,BAV70LT3G,SOT-23,-,reel 10000,-,3
+number,BAV70LT3G-NC,SOT-23,-,reel 10000,-,3
+number,SBAV70LT3G,SOT-23,-,reel 10000,-,3
+number,SBAV70LT3G-NC,SOT-23,-,reel 10000,-,3

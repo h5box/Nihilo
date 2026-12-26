@@ -1,0 +1,10 @@
+- `source.csv`: `NRVB0530T3G` is marked discontinued (`Note 1`, page 1). No operating ambient range is printed (only `TJ` `-65` to `+125` C and `Tstg` `-65` to `+150` C).
+- `limits.csv`: `watts` is not printed. `theta-ja` (`206` C/W) is for 1 inch square pad size (1 x 0.5 in per lead) on FR4 board (`Note 2`). `peak-amps` (`IFSM = 5.5 A`) is halfwave, single phase, 60 Hz (`8.3 ms`). `esd-hbm` is printed as `> 8000 V` (Class 3B; Machine Model `> 400 V`, Class C).
+- `values.csv`:
+  - `surge_time`: `8.3 ms` corresponding to one half-wave at 60 Hz.
+  - `forward`: pulse test, width `300 us`, duty cycle `<= 2%`.
+  - `forward_curve`: Figure 1 (page 2) curves begin at `0.05 A`, so `if=0.005A` (`amps/100`) is left `-`.
+  - `reverse`: table specifies `TC = 25` C (`Rated DC Voltage` = `30 V`).
+  - `reverse_curve`: Figure 2 (page 2) plots `TJ = 25`, `75`, and `125` C (no `100` C curve; `75` and `125` C are equidistant). Used `125` C (`~1100 uA` at `VR = 6 V`); `75` C is `~48 uA` at `VR = 6 V`.
+  - `capacitance`: Figure 3 (page 3) prints `TYPICAL CAPACITANCE AT 0 V = 170 pF` (no capacitance row in the Electrical Characteristics table).
+- `case.csv`: CASE 425 Issue H (`DATE 29 FEB 2024`, page 4). `L = 0.25` mm is `REF.` without tolerance. Footprint `3.27` mm is center-to-center (`land_centres`).
