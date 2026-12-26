@@ -372,6 +372,14 @@ fn need(d: &PartDef, n: &Need) -> String {
             let bears = under.map_or(String::new(), |v| format!(", that bears what {} gets", d.pins[v].name));
             format!("a diode outside from {} to {to}{bears}", d.pins[anode].name)
         }
+        Need::LeastLoad { pin, amps } => {
+            format!("a load of {} at {}, or its voltage climbs", format_si(amps, Unit::Ampere), d.pins[pin].name)
+        }
+        Need::MostLoad { pin, farads, .. } => format!(
+            "no more than {} at {} as a follower, more with gain, or a resistor in between",
+            format_si(farads, Unit::Farad),
+            d.pins[pin].name
+        ),
         Need::Access { pin } => format!("a test point at {}, added when missing", d.pins[pin].name),
         Need::Magnet(felt) => {
             let place = match felt.circle_mm {

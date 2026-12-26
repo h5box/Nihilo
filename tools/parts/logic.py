@@ -156,6 +156,9 @@ def build(sheet, row):
             text = in_words + " " + text + " required"
         elif kind in ("output", "open-drain", "bidir"):
             text = "supply %s drive %s %s" % (vcc, si(drive, "ohm"), text)
+            by = next((enable for _, out, enable in gates if out == name), None)
+            if by:
+                text += " off-while %s %s" % (by, "low" if active == "high" else "high")
             if carries:
                 text += " max " + carries
                 part.limits.append(("max", name, "", carries, page_))

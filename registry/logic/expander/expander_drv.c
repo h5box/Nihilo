@@ -39,6 +39,8 @@ int mcp23017_write(hal_i2c bus, uint8_t address, uint16_t pins) {
 }
 
 int mcp23017_inputs(hal_i2c bus, uint8_t address, uint16_t which, uint16_t pull_ups) {
+    if (which & MCP23017_OUTPUTS)
+        return HAL_ERANGE;
     int e = put(bus, address, 0x0c, pull_ups);
     return e ? e : put(bus, address, 0x00, which);
 }

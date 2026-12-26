@@ -105,6 +105,7 @@ Another family is a file beside `tools/parts/diode.py` with two functions, `buil
   its largest gain, or its noise if that is more. Without it a net counts as settled at 10 uV. The solver goes down to a tenth, not below 1 nV
 
 - `rests low`, `rests high`: of an `input` that switches a driver on and that the part does not hold: where it keeps still (C029)
+- `off-while OE high`: of an output: the pin and the level at which it lets go, so that another may drive the same line (C007)
 - `required`: must be wired even though nothing drives it
 - `optional`: may stay open, says its maker; not with `required`, `ground` or `no-connect`
 - `thermistor "on ground it charges however cold the cell is"`: where a charger looks for the thermistor of its cell, and what it does
@@ -348,6 +349,8 @@ names the pin whose voltage a converter compares with (C069).
 
 - `idle A B 200mV`: while nobody sends, resistors hold the first so far above the second; judged in a machine
 - `polarity PLUS MINUS 1V`: the first is never more than 1 V below the second; without a number never below
+- `least-load VOUT 10mA`: a regulator whose voltage climbs with less; `most-load OUT 100pF by INN`: an amplifier that rings with more as a
+  follower, INN being its inverting input (C079)
 - `diode GND to SW under VIN`: of a step-down converter whose second switch is a diode outside, which blocks what `VIN` gets; `diode SW`: of a
   step-up converter, from there to its output (C074)
 - `limit IN OUT by ISET 5.1kV..8.5kV`: the resistor at ISET limits what goes from IN to OUT to so many volts divided by its ohms (C024)

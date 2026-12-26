@@ -140,7 +140,7 @@ part Buffer125 {
     pin 1 OE input cell in
     pin 2 A input cell in
     pin 3 GND ground
-    pin 4 Y output cell out
+    pin 4 Y output cell out off-while OE high
     pin 5 VCC power-in draws 1.5mA operating 4.5V..5.5V absolute -0.5V..7V  // draws: p5, input at 3.4V while VCC is 5.5V, no load
     need decoupling VCC 100nF within 5mm
     rating { theta-ja 278C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 1kV }
@@ -166,10 +166,10 @@ part DualBuffer241 {
     cell out { supply VCC; absolute -0.5V..6.5V; drive 23ohm; max 24mA; clamp-max 50mA; capacitance 6.5pF }
     pin 1 1OE input cell in
     pin 2 1A input cell in
-    pin 3 2Y output cell out
+    pin 3 2Y output cell out off-while 2OE low
     pin 4 GND ground
     pin 5 2A input cell in
-    pin 6 1Y output cell out
+    pin 6 1Y output cell out off-while 1OE high
     pin 7 2OE input cell in
     pin 8 VCC power-in draws 10uA operating 1.65V..5.5V absolute -0.5V..6.5V  // draws: p5, static, 1.65V..5.5V, no load, inputs at a rail or 5.5V
     need decoupling VCC 100nF within 5mm
@@ -193,15 +193,15 @@ part QuadBuffer125 {
     cell out { supply VCC; over-supply 0.5V; absolute -0.5V..; drive 55ohm; max 8mA; clamp-max 20mA }
     pin 1 1OE input cell in
     pin 2 1A input cell in
-    pin 3 1Y output cell out
+    pin 3 1Y output cell out off-while 1OE high
     pin 4 2OE input cell in
     pin 5 2A input cell in
-    pin 6 2Y output cell out
+    pin 6 2Y output cell out off-while 2OE high
     pin 7 GND ground
-    pin 8 3Y output cell out
+    pin 8 3Y output cell out off-while 3OE high
     pin 9 3A input cell in
     pin 10 3OE input cell in
-    pin 11 4Y output cell out
+    pin 11 4Y output cell out off-while 4OE high
     pin 12 4A input cell in
     pin 13 4OE input cell in
     pin 14 VCC power-in draws 6mA operating 4.5V..5.5V absolute -0.5V..7V  // draws: p6, four data inputs at 3.4V while VCC is 5.5V, no load

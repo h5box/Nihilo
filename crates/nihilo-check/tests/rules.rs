@@ -157,13 +157,15 @@ fn a_supply_with_a_range() {
     };
     let none: [&str; 0] = [];
     assert_eq!(of("4.5V..6V"), none);
-    let makes_no = |volts: &str| format!("C024 reg cannot make 3.3V from {volts}: it needs more than it makes (with VIN at the lower end)");
-    assert_eq!(of("2.2V..6V"), ["C003 reg.IN gets 2.2V but needs 2.5V..6V (with VIN at the lower end)".to_string(), makes_no("2.2V")]);
+    // Only the lower end is too low for 3.3 V: a warning, after the errors. What the device takes leaves some 80 mV in half an ohm.
+    let below =
+        |volts: &str| format!("C024 below {volts} at VIN reg no longer holds V3: its 3.3V go down with it (with VIN at the lower end)");
+    assert_eq!(of("2.2V..6V"), ["C003 reg.IN gets 2.2V but needs 2.5V..6V (with VIN at the lower end)".to_string(), below("3.375V")]);
     assert_eq!(of("4V..6.4V"), ["C003 reg.IN gets 6.4V but needs 2.5V..6V (with VIN at the upper end)"]);
     assert_eq!(of("4V..7V"), ["C004 7V on reg.IN destroys it (with VIN at the upper end)"]);
     // Both ends are wrong, each in its way.
-    let lower = ["C003 reg.IN gets 2V but needs 2.5V..6V (with VIN at the lower end)".to_string(), makes_no("2V")];
-    assert_eq!(of("2V..7V"), [&lower[..], &["C004 7V on reg.IN destroys it (with VIN at the upper end)".into()]].concat());
+    let lower = "C003 reg.IN gets 2V but needs 2.5V..6V (with VIN at the lower end)".to_string();
+    assert_eq!(of("2V..7V"), [lower, "C004 7V on reg.IN destroys it (with VIN at the upper end)".into(), below("3.382V")]);
     // What is wrong at both in the same way is said once.
     assert_eq!(of("7V..8V").iter().filter(|x| x.starts_with("C004")).count(), 1);
 }
@@ -562,6 +564,83 @@ fn a_serial_line_before_the_firmware_runs() {
     let base = "h: Gate\nh.VCC -- V3\nh.GND -- GND\nh.EN -- V3\nnet TX\nmcu.uart(gps).tx -- TX\nTX -- h.A\n";
     assert_eq!(quiet(wires(base)), ["C013?"]);
     assert_eq!(quiet(wires(&format!("{base}V3 -- up: Res(10k) -- TX"))), [""; 0]);
+}
+
+/// Row 288 of plan/reviews/blind: outputs of which one line switches on the one or the other take turns.
+#[test]
+fn outputs_that_let_go_take_turns() {
+    let two = |a: &str, b: &str, by: [&str; 2]| {
+        let part = |n: &str, by: &str| format!("{n}: Turns\n{n}.VCC -- V3\n{n}.GND -- GND\n{n}.OE -- {by}\n");
+        let source = format!(
+            "net SEL\nnet OTHER\nnet Y\nV3 -- u: Res(10k) -- SEL\nV3 -- v: Res(10k) -- OTHER\nmcu.P0 -- SEL\nmcu.P1 -- OTHER\n{}{}{a} -- Y\n{b} -- Y\nmcu.P2 -- Y",
+            part("a", by[0]),
+            part("b", by[1])
+        );
+        wires(&source).into_iter().filter(|c| c.starts_with("C007")).collect::<Vec<_>>()
+    };
+    assert_eq!(two("a.LOW", "b.HIGH", ["SEL", "SEL"]), [""; 0]);
+    assert_eq!(two("a.LOW", "b.LOW", ["SEL", "OTHER"]), [""; 0]);
+    assert_eq!(two("a.LOW", "b.LOW", ["SEL", "V3"]), [""; 0]);
+    // At once, always, and one of them always.
+    assert_eq!(two("a.LOW", "b.LOW", ["SEL", "SEL"]), ["C007"]);
+    assert_eq!(two("a.LOW", "b.HIGH", ["GND", "V3"]), ["C007"]);
+    assert_eq!(two("a.LOW", "b.HIGH", ["SEL", "V3"]), ["C007"]);
+}
+
+/// Row 288: what a pin may have above its supply does not count where it lies on that, for they rise together.
+#[test]
+fn a_pin_at_its_own_supply() {
+    let on = |net: &str| with(&format!("t: Turns\nt.VCC -- V3\nt.GND -- GND\nt.OE -- GND\nt.REF -- {net}"));
+    assert_eq!(on("V3"), [""; 0]);
+    assert_eq!(on("VIN"), ["C004"]);
+}
+
+/// Row 285: what an output asks for, or bears, is held against the device.
+#[test]
+fn an_output_with_too_little_or_too_much() {
+    let told = |parts: &str| {
+        let found = check(&format!("use checked\ndevice T {{ {BASE}\n{parts}\n}}")).0.into_iter().filter(|d| d.code == "C079");
+        found.map(|d| format!("{:?}: {}", d.severity, d.message)).collect::<Vec<_>>()
+    };
+    // 1.25 V over the upper one is the current: 2.5 mA, then 12.5.
+    let made = |up: &str, low: &str, more: &str| {
+        told(&format!(
+            "net VA 5V\nk: Jack {{ edge right }}\nk.P -- VA\nk.N -- GND\nc: Climbs\nc.IN -- VIN\nc.OUT -- VA\nVA -- t: Watt({up}) -- c.ADJ -- l: Watt({low}) -- GND\n{more}"
+        ))
+    };
+    assert_eq!(made("500", "1.5k", ""), ["Warning: c.OUT needs a load of 10mA, and its resistors take 2.5mA"]);
+    assert_eq!(made("100", "300", ""), [""; 0]);
+    assert_eq!(made("500", "1.5k", "VA -- r: Watt(600) -- GND"), [""; 0]);
+    assert_eq!(
+        made("500", "1.5k", "z: Reg33\nz.IN -- VA\nz.GND -- GND\nnet VB 3.3V\nz.OUT -- VB"),
+        ["Note: c.OUT needs a load of 10mA, and its resistors take 2.5mA"]
+    );
+    let amplifier = |back: &str, more: &str| {
+        told(&format!("net O\nnet B\na: Follows\na.VCC -- V3\na.GND -- GND\na.INP -- V3\na.OUT -- O\n{back}\n{more}"))
+    };
+    let follower = "a.INN -- O";
+    assert_eq!(amplifier(follower, "O -- x: Cap(100nF) -- GND"), ["Warning: 100nF hang on a.OUT, which stays calm with 100pF"]);
+    assert_eq!(amplifier(follower, "O -- r: Watt(100) -- B -- x: Cap(100nF) -- GND"), [""; 0]);
+    // With a gain of 1001 it bears 100.1 nF; one from the output back to the input is no load.
+    let gain = "O -- u: Watt(10k) -- a.INN -- d: Watt(1k) -- GND";
+    assert_eq!(amplifier(&gain.replace("10k", "1M"), "O -- x: Cap(100nF) -- GND"), [""; 0]);
+    assert_eq!(amplifier(gain, "O -- x: Cap(100nF) -- GND"), ["Warning: 100nF hang on a.OUT, which stays calm with 1.1nF"]);
+    assert_eq!(amplifier(gain, "O -- x: Cap(100nF) -- a.INN"), [""; 0]);
+}
+
+/// Row 286: an address for all of a kind, beside that of its own.
+#[test]
+fn a_second_address() {
+    let part = |n: &str, what: &str| format!("{n}: {what}\n{n}.VCC -- V3\n{n}.GND -- GND\nmcu.i2c(bus) -- {n}.i2c\n");
+    let found = |parts: String| {
+        let source = format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nmcu: Tiny\nmcu.VDD -- V3\nmcu.VSS -- GND\n{parts}\n}}");
+        let told = check(&source).0.into_iter().filter(|d| d.code == "C012");
+        told.map(|d| format!("{:?}: {}", d.severity, d.message)).collect::<Vec<_>>()
+    };
+    assert_eq!(found(part("c", "Crier")), [""; 0]);
+    let text = "Warning: c answers to I2C address 0x44 as well, which is that of m";
+    assert_eq!(found(part("c", "Crier") + &part("m", "Meter")), [text]);
+    assert_eq!(found(part("m", "Meter") + &part("c", "Crier")), [text]);
 }
 
 /// The driver of a bus or of a motor keeps still until the firmware runs.

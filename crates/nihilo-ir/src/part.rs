@@ -256,6 +256,9 @@ pub struct PinDef {
     /// The level at which the part keeps still, high or low: the enable of a driver. Nothing in the part holds it there.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rests_high: Option<bool>,
+    /// Of an output: the pin that makes it let go, and whether by a high level.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub off_while: Option<(String, bool)>,
     /// Must be connected for the part to work even though nothing drives it.
     pub required: bool,
     /// Its maker allows that nothing is wired to it.
@@ -277,6 +280,9 @@ pub struct PortDef {
     pub roles: Vec<(String, usize)>,
     /// 7-bit address of an I2C target.
     pub address: Option<u8>,
+    /// Others at which it answers as well from the moment it gets power, such as one for all of its kind.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub also: Vec<u8>,
     pub max_hertz: Option<f64>,
     /// Pull-ups the part already carries, ohms.
     pub pullup_ohms: Option<f64>,
@@ -586,6 +592,18 @@ pub enum Need {
         anode: usize,
         cathode: Option<usize>,
         under: Option<usize>,
+    },
+    /// A regulator whose own current leaves through its output: with less than this drawn there, the voltage climbs.
+    LeastLoad {
+        pin: usize,
+        amps: f64,
+    },
+    /// An amplifier whose output bears no more capacitance than this as a follower, and in proportion more with gain, which the
+    /// resistors at `by`, its inverting input, set.
+    MostLoad {
+        pin: usize,
+        farads: f64,
+        by: usize,
     },
     /// The factory must be able to touch this pin: programming, test.
     Access {

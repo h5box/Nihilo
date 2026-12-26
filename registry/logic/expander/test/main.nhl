@@ -74,7 +74,7 @@ device ExpanderTest {
     m.INTA -- rmi: Res(10k) -- V3V3
     mcu.in(irq_mcp) -- m.INTA
     m.GPA0 -- rml: Res(1k) -- m.GPB0
-    m.GPB7 -- KEY
+    m.GPB6 -- KEY
     // The inputs of the TCA9535 have no pull-ups of their own.
     q.P01 -- GND
     q.P02 -- GND

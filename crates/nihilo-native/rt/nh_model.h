@@ -179,6 +179,9 @@ typedef struct nh_model {
      * acknowledge it. The address itself is acknowledged for each part whose model
      * has this, and for no other. Neither i2c_start nor i2c_stop comes with it. */
     bool (*i2c_general)(nh_part *p, void *state, int port, uint8_t byte);
+    /* Whether it now answers at this address too, beside the one of its port: `also` in the package.
+     * If so, i2c_start and the others follow as they do at its own. */
+    bool (*i2c_also)(nh_part *p, void *state, int port, uint8_t address);
 
     /* A transfer has reached this port, at the moment its last bit has come. On `spi` that is
      * for the controller what the target has answered meanwhile. A serial port of a model with edge()
