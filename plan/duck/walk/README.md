@@ -7,6 +7,7 @@ no Nihilo. `on_board.py` puts the same program and the same body on a main board
     python walk.py                                          # the three looks one after the other, on joints that obey at once
     python walk.py --real                                   # on the servos of registry/servo/sts3215, driven as program.py drives them
     python walk.py --real --look a --way way.csv && nihilo -C examples/duck motion --play way.csv
+    python walk.py --real --look a --links other.json       # other pieces: a copy of links.json with their mass, centre and inertia
     python on_board.py run DEVICE --port pc                 # what the board has to have for it: python on_board.py --help
 
 **The network** is `BEST_WALK_ONNX.onnx` of [Open Duck Mini v2](https://github.com/apirrone/Open_Duck_Mini) (Apache-2.0, [NOTICE](../../../NOTICE)), unchanged. People walk

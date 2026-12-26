@@ -177,6 +177,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--look", choices="abc", action="append")
     p.add_argument("--network", default=os.path.join(HERE, "BEST_WALK_ONNX.onnx"))
+    p.add_argument("--links", default=os.path.join(HERE, "links.json"))
     p.add_argument("--ahead", type=float, default=0.1, help="m/s that are asked for")
     p.add_argument("--aside", type=float, default=0.0, help="m/s to the left")
     p.add_argument("--turn", type=float, default=0.0, help="rad/s to the left")
@@ -200,7 +201,7 @@ def main():
     a = p.parse_args()
     if a.real and (a.small or a.plain is not None):
         p.error("--real is for the servo for 12 V and has a gain of its own")
-    table, network, fell = json.load(open(os.path.join(HERE, "links.json"))), Network(a.network), False
+    table, network, fell = json.load(open(a.links)), Network(a.network), False
     for look in a.look or "abc":
         volts = a.volts or (7.4 if a.small else 11.1)
         if a.real:
