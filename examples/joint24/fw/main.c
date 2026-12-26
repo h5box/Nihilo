@@ -45,6 +45,8 @@
 #define SINKS (PWM_HERTZ / 10)
 /* The worst that the sheet of the relays allows for a contact. */
 #define CONTACT_OHMS 0.1f
+/* What a contact may part from: the sheet says 25 A, and neither for a motor nor above 16 V. */
+#define CONTACT_AMPS 20.0f
 
 #define CAN_HERTZ 1000000
 #define CAN_FAST_HERTZ 5000000
@@ -222,6 +224,18 @@ static void relays_go(int to) {
     relays.since = relays.same = 0;
 }
 
+/* What sinks_judge() has measured since these contacts closed, winding and contact together; 0: nothing. */
+static float shorted_ohms;
+
+/* A motor that is turned while its wires are joined carries kt w / (1.5 R), at most: without its inductance, and
+ * with contacts of 0 ohm unless they have shown what they have. A joint that sinks on poor contacts is fast and
+ * carries little, and has to be caught. */
+static bool parts_gently(void) {
+    const joint_config *c = &the_joint.config;
+    const float ohms = shorted_ohms > c->copper_ohms ? shorted_ohms : c->copper_ohms;
+    return c->kt * c->ratio * foc_abs(the_joint.speed) < 1.5f * CONTACT_AMPS * ohms;
+}
+
 /* `open`: the line of the stop. An open and closed stop is also the way out for one that was stuck. */
 static void relays_step(bool open, uint16_t supply) {
     const bool coil = hal_pin_read(BOARD_COIL), u = !hal_pin_read(BOARD_AWAY_U), w = !hal_pin_read(BOARD_AWAY_W);
@@ -251,7 +265,8 @@ static void relays_step(bool open, uint16_t supply) {
         if (relays.same == LOOKS && !open) {
             relays.stuck = true;
             relays_go(DROPS);
-        } else if (wanted) {
+        } else if (wanted && parts_gently()) {
+            shorted_ohms = 0;
             relays_go(PULLS);
         }
         break;
@@ -317,7 +332,7 @@ static void sinks_judge(void) {
         node.brake_weak = 1;
         node.save = true;
     } else if (knows && load > 1 && down > 0.01f) {
-        node.brake_ohms = down * ohm / load;
+        node.brake_ohms = shorted_ohms = down * ohm / load;
     }
 }
 

@@ -747,7 +747,7 @@ machine Arm {
 firmware: numbers, words, texts. What is in it is called `drive1/q3`, `hub/V3V3`.
 
 - `on` places it on a link by the middle of the underside of its board; `mass` is its weight there.
-- `without bench` leaves out a part of its `harness`. `set end.position 1` sets a switch before every scenario; a termination counts
+- `without bench` leaves out a part of its `harness`. `with weight` says that it belongs to the machine as well, such as what hangs on a shaft: then J007 does not ask. `set end.position 1` sets a switch before every scenario; a termination counts
   only if its switch is on.
 - A motor or a bought servo belongs to the device that it is wired to, `off-board` or in the `harness`, its weight to a link or unit. It
   turns a joint if its package has a `port` with a `shaft`.
@@ -776,6 +776,8 @@ A `pad` is a ball by its radius and its middle. Only pads meet the ground, every
 - One that moves has a `range`, or is a hinge that is `endless`.
 - `ratio 15` are 15 turns of the shaft for one of the joint, `ratio -15` the other way round, as behind a cycloidal gear whose ring stands
   still. The blow of a joint that hits something depends on `stiffness`.
+- `zero -3deg` behind the shaft of a `drive`: how the two are put together. The shaft stands there when the joint is at 0, counted from where
+  its part counts from: a servo with `angle: 40` then believes to be at 37 degrees. If omitted, both are at 0 together.
 - A slide has `force 200N` for `torque`, `lead 8mm` a turn for `ratio`, friction in N, damping in Ns/m, stiffness in N/m.
 - `safe` says what a joint with a `drive` does without orders or supply or after a fault: `safe coast` turns freely, `safe damp` is slowed
   by the shorted motor, `safe hold` keeps its place and needs supply, `safe brake` has a brake.
@@ -830,6 +832,10 @@ scenario reach for 3s {
 - `block` holds a joint until `release`, or `for` some time, as firmly as a wall: the blow depends on the `stiffness` behind `drive`, without
   one it is that of steel on steel. `push` acts on a point of a link, in directions of the base or of the ground, without `at` on
   its centre. `cut trunk` cuts the whole cable.
+- `pinch window 4mm before 0deg at 0mm 380mm 0mm stiffness 10N/mm` puts something into the gap that closes when the joint gets to 0deg: 4 mm
+  thick, at that point of the link that the joint moves, in its frame; a slide needs no `at`. `expect pinch window ..150N` judges how hard the link presses on it. It is a spring
+  without a loss, so the blow counts in full and depends on `stiffness`: take that of the instrument that would measure. It lies between the link and what carries it, on the
+  side of the gap that is open. If the joint had closed too far for it or never came to it, J042 says so. `film.html` does not show it.
 - `angle`, `speed` and `torque`, of a slide `position`, `speed` and `force`, hold all the time without `by`. `rest [JOINT]`: slower than
   1 mrad/s or 1 mm/s from then on. `speed` and `torque` that a joint states hold in every scenario (J027).
 - `height`, `ahead`, `aside` of a link are z, x and y of its origin in the world, `tilt` the angle between its z axis and upright:
@@ -838,7 +844,7 @@ scenario reach for 3s {
 - What nothing can judge makes a scenario `NOT JUDGED`.
 
 `sim` writes `build/sim/SCENARIO/motion.csv`, angles in radians; `--wave tip/V5` records a net; `--frames` writes the film of each
-scenario, `film.html` beside it, with the links as the solids of their `body`. `nihilo motion --play way.csv` does that with a way that
+scenario, `film.html` beside it, with the links as the solids of their `body`. The camera goes along with a machine that goes away. `nihilo motion --play way.csv` does that with a way that
 something else has worked out, such as a gait, and says what hits what on it (J026, J041): `time` in s, `JOINT.angle` in rad or
 `JOINT.position` in m, and for a base that moves `base.x`, `y`, `z` in m and `base.qw`, `qx`, `qy`, `qz`. `redteam` cuts and opens cables, holds
 joints and presses each stop while a joint is at its fastest (R003, R015, R016, R017), and lets firmware go mad after each stop (J025).

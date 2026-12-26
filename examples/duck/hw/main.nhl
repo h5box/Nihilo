@@ -1,5 +1,6 @@
 // A duck that walks: fourteen servos STS3215 in the printed frame of Open Duck Mini v2 (Apache-2.0, NOTICE).
 // README.md tells what is theirs, what is ours and what is missing.
+use board
 use link/sts3215
 
 // The files: plan/duck/frame/README.md. None of them is a form that the language could drill, so what is screwed in truth is `glued` here.
@@ -82,8 +83,8 @@ assembly Trunk {
     put TrunkBottom at -19mm 0mm 64.891mm glued
     put Bearing as left-bearing at -19mm 35mm -20.4mm from z pressed
     put Bearing as right-bearing at -19mm -35mm -20.4mm from z pressed
-    // It does not rub: its front is lifted by 6 to 8 degrees and swung down, for which there is no word here.
-    put TrunkTopShort at -19mm 0mm 64.891mm tilted pressed 0.15mm
+    // Down with its front up, then the front is swung down.
+    put TrunkTopShort at -19mm 0mm 64.891mm from z swung y -24.5deg over -43mm 36mm 31mm pressed 0.15mm
     put Sts3215 as neck at 1mm 9.55mm 90mm turn x -90deg turn y 90deg from z glued
     put Sts3215 as left at -19mm 35mm 55.24mm turn y -180deg from x tilted pressed 0.1mm
     put Sts3215 as right at -19mm -35mm 55.24mm turn y -180deg from x tilted pressed 0.1mm
@@ -165,7 +166,7 @@ assembly Nod {
 assembly Turned {
     put HeadYawToRoll at -20mm 0mm -148.209mm glued
     put Sts3215 as servo at 0mm 0mm -9.5mm from back z tilted pressed 0.1mm
-    put Bearing at -47mm 0mm -19.15mm along x from back x tilted pressed
+    put Bearing at -47mm 0mm -19.15mm along x from back x swung z -15.6deg over -41mm 76mm -53mm pressed 0.05mm
 }
 
 assembly Head {
@@ -203,18 +204,42 @@ machine Duck {
         body RightFoot; mass 49.1g; centre 21.16mm -19.8mm -30.99mm; inertia 0.00002kgm2 0.0000483kgm2 0.0000575kgm2 0.000000917kgm2 0.00000383kgm2 0.000000512kgm2
     }
 
-    joint neck_pitch from trunk to neck { hinge 0 -1 0; at 1mm 19.15mm 90mm; range -20deg..64deg; torque 3Nm; speed 4.9rad/s }
-    joint head_pitch from neck to nod { hinge 0 -1 0; at 0mm 0mm 66mm; range -45deg..45deg; torque 3Nm; speed 4.9rad/s }
-    joint head_yaw from nod to turn { hinge 0 0 1; at 0mm -19.05mm 57mm; range -110deg..110deg; torque 3Nm; speed 4.9rad/s }
-    joint head_roll from turn to head { hinge -1 0 0; at 40.95mm 0mm -19.15mm; range -30deg..30deg; torque 3Nm; speed 4.9rad/s }
-    joint left_hip_yaw from trunk to left_yaw { hinge 0 0 1; at -19mm 35mm 45.94mm; range -30deg..30deg; torque 3Nm; speed 4.9rad/s }
-    joint left_hip_roll from left_yaw to left_hip { hinge -1 0 0; at 19.05mm 0mm -46.01mm; range -25deg..25deg; torque 3Nm; speed 4.9rad/s }
-    joint left_hip_pitch from left_hip to left_thigh { hinge 0 -1 0; at -35.11mm 74.15mm 0mm; range -33.9deg..49deg; torque 3Nm; speed 4.9rad/s }
-    joint left_knee from left_thigh to left_shank { hinge 0 -1 0; at -46.34mm -0.1mm -63.56mm; range -168.4deg..24deg; torque 3Nm; speed 4.9rad/s }
-    joint left_ankle from left_shank to left_foot { hinge 0 -1 0; at 52.92mm -0.1mm -58.18mm; range -47.7deg..126deg; torque 3Nm; speed 4.9rad/s }
-    joint right_hip_yaw from trunk to right_yaw { hinge 0 0 1; at -19mm -35mm 45.94mm; range -30deg..30deg; torque 3Nm; speed 4.9rad/s }
-    joint right_hip_roll from right_yaw to right_hip { hinge -1 0 0; at 19.05mm 0mm -46.01mm; range -25deg..25deg; torque 3Nm; speed 4.9rad/s }
-    joint right_hip_pitch from right_hip to right_thigh { hinge 0 1 0; at -35.11mm -74.15mm 0mm; range -49deg..33.9deg; torque 3Nm; speed 4.9rad/s }
-    joint right_knee from right_thigh to right_shank { hinge 0 -1 0; at -46.34mm 37mm -63.56mm; range -168.4deg..24deg; torque 3Nm; speed 4.9rad/s }
-    joint right_ankle from right_shank to right_foot { hinge 0 -1 0; at 52.92mm -0.1mm -58.18mm; range -47.7deg..126deg; torque 3Nm; speed 4.9rad/s }
+    // The board stands across the belly, its parts ahead and the plugs of the right leg up. The trunk weighs it already.
+    board: DuckBelly { on trunk at 34mm 0mm -1mm turn z 180deg turn x 90deg turn z 90deg; without limbs }
+
+    // The servos have been put on in the pose in which the program begins, and here a joint is at 0 when the duck stands: `zero` is what lies between the two.
+    // Without supply they turn freely, and that is what the button on the back does.
+    joint neck_pitch from trunk to neck { hinge 0 -1 0; at 1mm 19.15mm 90mm; range -20deg..64deg; torque 3Nm; speed 4.9rad/s; drive board/s11.OUT; safe coast }
+    joint head_pitch from neck to nod { hinge 0 -1 0; at 0mm 0mm 66mm; range -45deg..45deg; torque 3Nm; speed 4.9rad/s; drive board/s12.OUT; safe coast }
+    joint head_yaw from nod to turn { hinge 0 0 1; at 0mm -19.05mm 57mm; range -110deg..110deg; torque 3Nm; speed 4.9rad/s; drive board/s13.OUT; safe coast }
+    joint head_roll from turn to head { hinge -1 0 0; at 40.95mm 0mm -19.15mm; range -30deg..30deg; torque 3Nm; speed 4.9rad/s; drive board/s14.OUT; safe coast }
+    joint left_hip_yaw from trunk to left_yaw { hinge 0 0 1; at -19mm 35mm 45.94mm; range -30deg..30deg; torque 3Nm; speed 4.9rad/s; drive board/s1.OUT zero -0.1146deg; safe coast }
+    joint left_hip_roll from left_yaw to left_hip { hinge -1 0 0; at 19.05mm 0mm -46.01mm; range -25deg..25deg; torque 3Nm; speed 4.9rad/s; drive board/s2.OUT zero -3.0367deg; safe coast }
+    joint left_hip_pitch from left_hip to left_thigh { hinge 0 -1 0; at -35.11mm 74.15mm 0mm; range -33.9deg..49deg; torque 3Nm; speed 4.9rad/s; drive board/s3.OUT zero -0.0037deg; safe coast }
+    joint left_knee from left_thigh to left_shank { hinge 0 -1 0; at -46.34mm -0.1mm -63.56mm; range -168.4deg..24deg; torque 3Nm; speed 4.9rad/s; drive board/s4.OUT zero -0.0006deg; safe coast }
+    joint left_ankle from left_shank to left_foot { hinge 0 -1 0; at 52.92mm -0.1mm -58.18mm; range -47.7deg..126deg; torque 3Nm; speed 4.9rad/s; drive board/s5.OUT zero 2.6399deg; safe coast }
+    joint right_hip_yaw from trunk to right_yaw { hinge 0 0 1; at -19mm -35mm 45.94mm; range -30deg..30deg; torque 3Nm; speed 4.9rad/s; drive board/s6.OUT zero 0.1719deg; safe coast }
+    joint right_hip_roll from right_yaw to right_hip { hinge -1 0 0; at 19.05mm 0mm -46.01mm; range -25deg..25deg; torque 3Nm; speed 4.9rad/s; drive board/s7.OUT zero 3.7242deg; safe coast }
+    joint right_hip_pitch from right_hip to right_thigh { hinge 0 1 0; at -35.11mm -74.15mm 0mm; range -49deg..33.9deg; torque 3Nm; speed 4.9rad/s; drive board/s8.OUT zero -0.2828deg; safe coast }
+    joint right_knee from right_thigh to right_shank { hinge 0 -1 0; at -46.34mm 37mm -63.56mm; range -168.4deg..24deg; torque 3Nm; speed 4.9rad/s; drive board/s9.OUT zero -0.6309deg; safe coast }
+    joint right_ankle from right_shank to right_foot { hinge 0 -1 0; at 52.92mm -0.1mm -58.18mm; range -47.7deg..126deg; torque 3Nm; speed 4.9rad/s; drive board/s10.OUT zero 3.3274deg; safe coast }
+}
+
+// Somebody holds the duck, switches it on and waits until its computer has all fourteen servos. Then it stands by itself. The button once more, and a tenth
+// of a second later all joints are free: it goes down on its knees, while the board and its computer run on.
+scenario stands-and-lets-go for 2450ms {
+    set board/charger.connected 0
+    at 0s { block neck_pitch for 1500ms; block head_pitch for 1500ms; block head_yaw for 1500ms; block head_roll for 1500ms; block left_hip_yaw for 1500ms; block left_hip_roll for 1500ms; block left_hip_pitch for 1500ms; block left_knee for 1500ms; block left_ankle for 1500ms; block right_hip_yaw for 1500ms; block right_hip_roll for 1500ms; block right_hip_pitch for 1500ms; block right_knee for 1500ms; block right_ankle for 1500ms }
+    at 50ms set board/button.pressed 1
+    at 150ms set board/button.pressed 0
+    at 400ms set board/zero.program 1
+    at 2000ms set board/button.pressed 1
+    at 2100ms set board/button.pressed 0
+
+    expect volts board/V5 4.75V..5.25V from 100ms
+    expect board/zero "hello: all are there" by 900ms
+    expect board/zero never "RESTART"
+    expect tilt trunk ..3deg to 2000ms
+    expect height trunk 150mm.. to 2000ms
+    expect height trunk ..140mm from 2440ms
 }

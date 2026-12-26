@@ -130,7 +130,7 @@ sha256 = "d2dfda11dd2fbfe3e4ea0b4f1972d2098b733a422d3351958a92fedf73ce393c"
 
 [packages.rig]
 version = "1.0.0"
-sha256 = "cef692aca2588c2bacfe119ec6a86b9d80ae64998f962fcdc64064f89f30a952"
+sha256 = "6d24f65534d8788146e79af22fff6aa2c163f81ef9235b8212e3ce72bea27c2a"
 
 [packages."switch/msk12c02"]
 version = "1.0.0"
@@ -160,15 +160,15 @@ sha256 = "1bf1c1affba75ce3631f8eeb0b1366b2745ebd177c352e71cc943a2d625b3acd"
 "mcu.amps_u" = ["PA0"]
 "mcu.amps_v" = ["PA1"]
 "mcu.amps_w" = ["PA2"]
-"mcu.ask" = ["PB4"]
+"mcu.ask" = ["PB9"]
 "mcu.away_u" = ["PC15"]
-"mcu.away_w" = ["PA15"]
+"mcu.away_w" = ["PB6"]
 "mcu.board_ntc" = ["PA4"]
 "mcu.coil" = ["PC14"]
 "mcu.drive" = ["PA8", "PB13", "PA9", "PB14", "PA10", "PB15"]
 "mcu.enable" = ["PB2"]
 "mcu.enc" = ["PB3", "PB5", "PA6", "PB7"]
-"mcu.led" = ["PB6"]
+"mcu.led" = ["PA15"]
 "mcu.motor_ntc" = ["PA5"]
 "mcu.net" = ["PA12", "PA11"]
 "mcu.permit" = ["PC13"]

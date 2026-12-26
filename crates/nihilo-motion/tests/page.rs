@@ -197,6 +197,16 @@ fn a_page_shows_the_film() {
     let wears = |shape, colour: &str, cover| Worn { shape, pose: Pose::NONE, colour: Some(colour.into()), cover };
     covered.dress(0, vec![wears(0, "#ffff00", true), wears(1, "#0000ff", false)]);
     jobs.push(serde_json::json!({ "name": "covered", "page": covered.page("covered") }));
+    // A brick of some 20 cm that goes 6 m within 4 s, and rolls with it.
+    let brick = read(
+        r#"<mujoco model="goes"><worldbody><body name="brick"><freejoint/><geom type="box" size="0.06 0.06 0.1" mass="1"/></body></worldbody></mujoco>"#,
+    );
+    let there = |t: f64| Pose { at: [1.5 * t, 0.02 * (12.0 * t).sin(), 0.1], turn: Turn::about([0.0, 1.0, 0.0], 0.3 * (12.0 * t).sin()) };
+    let goes = Film::new(&brick, 0.02, &(0..=200).map(|i| vec![there(f64::from(i) * 0.02)]).collect::<Vec<_>>());
+    let times: Vec<f64> = (0..=40).map(|i| f64::from(i) * 0.1).collect();
+    let boxes: Vec<Vec<V3>> =
+        times.iter().map(|&t| corners(brick.links[0].solids[0].shape).into_iter().map(|c| goes.poses(t)[0].apply(c)).collect()).collect();
+    jobs.push(serde_json::json!({ "name": "goes", "page": goes.page("goes"), "times": times, "boxes": boxes }));
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("film-page");
     std::fs::create_dir_all(&dir).unwrap();
     let job = dir.join("job.json");

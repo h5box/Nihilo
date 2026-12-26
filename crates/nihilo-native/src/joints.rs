@@ -51,6 +51,7 @@ impl<'a> Seen<'a> {
             Quantity::Angle | Quantity::Position => &track.angle,
             Quantity::Speed => &track.speed,
             Quantity::Torque => &track.torque,
+            Quantity::Pinch => &track.pinch,
         };
         Seen { at: &motion.at, values, what, slides: m.joints[joint].kind == JointKind::Slide }
     }
@@ -74,6 +75,7 @@ impl<'a> Seen<'a> {
             (Quantity::Position, _) => plain(v * 1e3, "mm"),
             (Quantity::Speed, false) => plain(v.to_degrees(), "deg/s"),
             (Quantity::Speed, true) => plain(v * 1e3, "mm/s"),
+            (Quantity::Pinch, _) => si(v, Unit::Newton),
             (Quantity::Torque, false) => si(v, Unit::NewtonMetre),
             (Quantity::Torque, true) => si(v, Unit::Newton),
         }
@@ -159,7 +161,7 @@ mod tests {
         let angle = at.iter().map(|t| t.min(1.0) * PI / 2.0).collect();
         let speed = at.iter().map(|t| if *t < 1.0 { PI / 2.0 } else { 5e-4 }).collect();
         let torque = at.iter().map(|t| if *t < 1.0 { -0.2 } else { 0.0 }).collect();
-        Motion { at, links: vec![Track { angle, speed, torque }], base: Vec::new(), unsolved: 0 }
+        Motion { at, links: vec![Track { angle, speed, torque, pinch: Vec::new() }], base: Vec::new(), unsolved: 0 }
     }
 
     fn seen(motion: &Motion, what: Quantity) -> Seen<'_> {
@@ -168,6 +170,7 @@ mod tests {
             Quantity::Angle | Quantity::Position => &t.angle,
             Quantity::Speed => &t.speed,
             Quantity::Torque => &t.torque,
+            Quantity::Pinch => &t.pinch,
         };
         Seen { at: &motion.at, values, what, slides: false }
     }

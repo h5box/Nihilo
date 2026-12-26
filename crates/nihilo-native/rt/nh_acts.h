@@ -7,7 +7,7 @@
 
 #include "nh_bodies.h"
 
-typedef enum { NH_HOLD, NH_LET_GO, NH_TWIST, NH_PUSH } nh_deed;
+typedef enum { NH_HOLD, NH_LET_GO, NH_TWIST, NH_PUSH, NH_PINCH } nh_deed;
 
 typedef struct nh_act {
     uint64_t from,
@@ -16,6 +16,7 @@ typedef struct nh_act {
     int link;
     double torque;             /* NH_TWIST: N m, or N of a slide */
     double force[3], point[3]; /* NH_PUSH: N along the world, m in the frame of the link */
+    nh_thing thing;            /* NH_PINCH */
 } nh_act;
 
 /* Tells the bodies what acts at a moment, before the step that begins there. The acts are sorted by `from`. */

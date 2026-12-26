@@ -109,6 +109,8 @@ pub struct Axis {
 pub struct Motor {
     /// Turns of the shaft for one of the joint; negative: the other way round.
     pub ratio: f64,
+    /// Where the shaft stands when the joint is at 0, rad.
+    pub zero: f64,
     /// kg m2 of all that turns with the shaft, at the shaft.
     pub rotor: f64,
     /// N m of dry friction and N m s of all that turns with the shaft, before the gear, but as seen at the joint.
@@ -251,6 +253,7 @@ impl Default for Motor {
     fn default() -> Motor {
         Motor {
             ratio: 1.0,
+            zero: 0.0,
             rotor: 0.0,
             friction: 0.0,
             damping: 0.0,
@@ -380,7 +383,7 @@ impl Bodies {
             let g = m.gear.unwrap_or(Gear { stiffness: 1.0, damping: 0.0, backlash: 0.0 });
             let not_negative =
                 [a.damping, a.friction, a.spring, m.rotor, m.delay, g.stiffness, g.damping, g.backlash, m.friction, m.damping];
-            let finite = [a.zero, a.rest, m.ratio, m.torque.unwrap_or(0.0)];
+            let finite = [a.zero, a.rest, m.ratio, m.zero, m.torque.unwrap_or(0.0)];
             let wrong = |what: String, help: &str| Diag::error("B005", format!("joint `{}` {what}", a.name)).about(&a.name).help(help);
             if not_negative.iter().any(|&x| !(x >= 0.0 && x.is_finite())) || finite.iter().any(|x| !x.is_finite()) {
                 said.push(wrong("has a negative friction, stiffness, inertia or delay, or one without a value".into(), "0 leaves it out"));
@@ -467,6 +470,7 @@ impl Bodies {
                 }
                 if let Some(m) = &a.motor {
                     field("ratio", m.ratio);
+                    field("shift", m.zero);
                     field("rotor", m.rotor);
                     field("rotor_friction", m.friction);
                     field("rotor_damping", m.damping);

@@ -7,7 +7,7 @@ use crate::scenario::{device_expects, device_step, find_net, find_part, moment, 
 use crate::{Compiled, compile};
 use nihilo_ir::machine::*;
 use nihilo_ir::solid::{Form, Pose};
-use nihilo_ir::{Design, Diag, Diags, PartId, Range, Span, Unit as Measure};
+use nihilo_ir::{Design, Diag, Diags, PartId, Range, Span, Unit as Measure, format_si};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// A device that a machine uses, compiled as if it were alone.
@@ -493,10 +493,11 @@ impl Builder<'_> {
             mount: None,
             mass_kg: None,
             replaced: Vec::new(),
+            kept: Vec::new(),
             set: Vec::new(),
             origin: Some(i.name.span.clone()),
         };
-        const KNOWN: &[&str] = &["on", "mass", "without", "set"];
+        const KNOWN: &[&str] = &["on", "mass", "without", "with", "set"];
         let links = self.links();
         let d = &self.m.designs[design];
         let block = i.block.as_deref().unwrap_or(&[]);
@@ -516,7 +517,8 @@ impl Builder<'_> {
                     }
                     u.set.push(Setting { part, stimulus: def.name.clone(), value: setting(&mut a, def)? });
                 }
-                "without" => {
+                // `with`: it has to be there in the machine, too.
+                word @ ("without" | "with") => {
                     while a.peek().is_some() {
                         let arg = a.next("a part of its harness")?;
                         let part = find_part(d, arg)?;
@@ -524,8 +526,13 @@ impl Builder<'_> {
                             let e = wrong(arg, "a part of its `harness` block");
                             return Err(e.help("what is soldered to the board is there in every machine"));
                         }
-                        if !u.replaced.contains(&part) {
-                            u.replaced.push(part);
+                        let (these, others) = if word == "with" { (&mut u.kept, &u.replaced) } else { (&mut u.replaced, &u.kept) };
+                        if others.contains(&part) {
+                            let e = Diag::error("E031", format!("`with` and `without` both name {}", d.parts[part].path)).at(&arg.span);
+                            return Err(e.help("either it is there in the machine or it is not: take one of them out"));
+                        }
+                        if !these.contains(&part) {
+                            these.push(part);
                         }
                     }
                 }
@@ -538,6 +545,7 @@ impl Builder<'_> {
             found.push(Diag::error("E031", text).at(&i.name.span).help("what is not there cannot be set: take one of them out"));
         }
         u.replaced.sort_unstable();
+        u.kept.sort_unstable();
         self.diags.extend(found);
         self.m.units.push(u);
         Ok(())
@@ -810,7 +818,7 @@ impl Builder<'_> {
         Ok(())
     }
 
-    /// drive elbow/motor.shaft ratio 15 efficiency 85% stiffness 500Nm/rad backlash 0.2deg
+    /// drive elbow/motor.shaft ratio 15 zero -3deg efficiency 85% stiffness 500Nm/rad backlash 0.2deg
     fn drive(&self, a: &mut Args, slides: bool) -> Result<Drive, Diag> {
         const WANTED: &str = "the shaft that drives it, such as elbow/motor.shaft";
         let unit = self.of_unit(a, WANTED)?;
@@ -832,7 +840,7 @@ impl Builder<'_> {
             let text = format!("{}.{} is no shaft", self.m.part_name(unit, part), design.def(part).pins[pin].name);
             return Err(Diag::error("J015", text).at(&arg.span).help(there()));
         }
-        let mut d = Drive { unit, part, pin, ratio: 1.0, efficiency: 1.0, stiffness: None, backlash: 0.0 };
+        let mut d = Drive { unit, part, pin, ratio: 1.0, zero: 0.0, efficiency: 1.0, stiffness: None, backlash: 0.0 };
         let mut moves = false;
         while let Some(arg) = a.peek() {
             let word = a.word("a property of the gear")?;
@@ -853,6 +861,7 @@ impl Builder<'_> {
                     d.ratio = std::f64::consts::TAU / lead;
                     moves = true;
                 }
+                "zero" => d.zero = quantity(a.next("an angle of the shaft")?, Measure::Degree)?.to_radians(),
                 "efficiency" => d.efficiency = share(a)?,
                 "stiffness" => {
                     d.stiffness = Some(a.positive(if slides { Measure::NewtonPerMetre } else { Measure::NewtonMetrePerRadian })?);
@@ -861,7 +870,7 @@ impl Builder<'_> {
                 "backlash" => d.backlash = not_negative(a, Measure::Degree)?.to_radians(),
                 _ => {
                     let first = if slides { "lead" } else { "ratio" };
-                    let known = [first, "efficiency", "stiffness", "backlash"];
+                    let known = [first, "zero", "efficiency", "stiffness", "backlash"];
                     return Err(unknown(&Word { text: word.into(), span: arg.span.clone() }, "a drive", &known));
                 }
             }
@@ -1223,6 +1232,19 @@ impl Builder<'_> {
             }
             Ok(true)
         });
+        for e in &s.expects {
+            let (MachineExpectation::Motion { joint, what: Motion::Pinch, .. }
+            | MachineExpectation::MotionBy { joint, what: Motion::Pinch, .. }) = &e.check
+            else {
+                continue;
+            };
+            if !s.steps.iter().any(|x| matches!(&x.action, MachineAction::Pinch { joint: j, .. } if j == joint)) {
+                let name = &self.m.joints[*joint].name;
+                let text = format!("nothing lies in the way of {name} in this scenario");
+                let help = format!("say what it presses on: `at 1s pinch {name} 4mm before ..`");
+                found.push(Diag::error("E070", text).at_opt(e.origin.as_ref()).help(help));
+            }
+        }
         self.diags.extend(found);
         s.steps.sort_by(|a, b| a.at.total_cmp(&b.at));
         self.m.scenarios.push(s);
@@ -1257,6 +1279,59 @@ impl Builder<'_> {
                 let newtons = [a.quantity(Measure::Newton)?, a.quantity(Measure::Newton)?, a.quantity(Measure::Newton)?];
                 let at_mm = if a.eat("at") { point(&mut a)? } else { self.m.mass(link).centre_mm };
                 MachineAction::Push { link, newtons, at_mm, hold: hold(&mut a)? }
+            }
+            // pinch win 4mm before 0deg at 0mm 380mm 0mm stiffness 10N/mm for 2s
+            "pinch" => {
+                let named = a.peek();
+                let (joint, kind) = joint(&mut a)?;
+                let thick = a.positive(Measure::Metre)?;
+                if !a.eat("before") {
+                    return Err(missing(&n.head.span, "where would the gap be closed?".into(), "`pinch window 4mm before 0deg ..`"));
+                }
+                let arg = a.next("where the gap would be closed")?;
+                let j = &self.m.joints[joint];
+                let closed =
+                    if kind == JointKind::Slide { quantity(arg, Measure::Metre)? } else { quantity(arg, Measure::Degree)?.to_radians() };
+                if !(j.range.min.is_finite() && j.range.max.is_finite()) {
+                    let e = Diag::error("E070", format!("{} turns without an end: nothing can be caught at it", j.name));
+                    return Err(e.at(&named.map_or(&n.head.span, |x| &x.span).clone()).help("give it a `range`"));
+                }
+                if !j.range.contains(closed) {
+                    return Err(Diag::error("E070", format!("{} goes from {}", j.name, show_range(&j.range, j.kind))).at(&arg.span));
+                }
+                let mut lever = 0.0;
+                if kind == JointKind::Hinge {
+                    if !a.eat("at") {
+                        let e = "at which point of the link does it lie?".into();
+                        return Err(missing(&n.head.span, e, "`at 0mm 380mm 0mm`, in the frame of the link that the joint moves"));
+                    }
+                    let p = point(&mut a)?;
+                    let along: f64 = p.iter().zip(j.axis).map(|(x, a)| x * a).sum();
+                    lever = (p.iter().map(|x| x * x).sum::<f64>() - along * along).max(0.0).sqrt() * 1e-3;
+                    if lever < thick {
+                        let e = Diag::error(
+                            "E070",
+                            format!(
+                                "that is {} from the axis of {}, nearer than the thing is thick",
+                                format_si(lever, Measure::Metre),
+                                j.name
+                            ),
+                        );
+                        return Err(e
+                            .at(&n.head.span)
+                            .help("`at` is a point in the frame of the link that the joint moves, whose origin the axis goes through"));
+                    }
+                }
+                if !a.eat("stiffness") {
+                    let e = "how far does the thing give way? The blow depends on it".into();
+                    return Err(missing(&n.head.span, e, "`stiffness 10N/mm`, as the instrument has that would measure the force"));
+                }
+                let thing = Thing { thick, closed, lever, stiffness: a.positive(Measure::NewtonPerMetre)? };
+                if !j.range.contains(self.m.touches(joint, &thing).0) {
+                    let e = Diag::error("E070", format!("{} never opens that far: it goes from {}", j.name, show_range(&j.range, j.kind)));
+                    return Err(e.at(&n.head.span));
+                }
+                MachineAction::Pinch { joint, thing, hold: hold(&mut a)? }
             }
             // cut bus; cut bus.CANH for 20ms
             "cut" => {
@@ -1372,10 +1447,23 @@ impl Builder<'_> {
             "position" => Motion::Position,
             "speed" => Motion::Speed,
             "torque" | "force" => Motion::Torque,
+            "pinch" => Motion::Pinch,
             _ => {
                 let Some((unit, inner)) = self.inside(n)? else {
-                    let known =
-                        ["angle", "position", "speed", "torque", "force", "height", "tilt", "ahead", "aside", "temperature", "rest"];
+                    let known = [
+                        "angle",
+                        "position",
+                        "speed",
+                        "torque",
+                        "force",
+                        "pinch",
+                        "height",
+                        "tilt",
+                        "ahead",
+                        "aside",
+                        "temperature",
+                        "rest",
+                    ];
                     let e = wrong(first, "something that a machine shows");
                     let near = first.word().and_then(|w| closest(w, known));
                     return Err(e.help(near.map_or_else(
@@ -1417,7 +1505,8 @@ impl Builder<'_> {
     }
 }
 
-const ACTIONS: &[&str] = &["block", "release", "load", "push", "cut", "stop", "ambient", "set", "pulse", "press", "send", "fill", "hang"];
+const ACTIONS: &[&str] =
+    &["block", "release", "load", "push", "pinch", "cut", "stop", "ambient", "set", "pulse", "press", "send", "fill", "hang"];
 
 /// No further argument; the block is read by the caller.
 fn finished(a: &Args) -> Result<(), Diag> {

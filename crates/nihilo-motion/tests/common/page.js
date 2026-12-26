@@ -178,11 +178,37 @@ async function shades(page) {
   console.log(`a flat face is flat within ${worst.toFixed(2)} degrees`);
 }
 
+/** A machine that goes away stays on the picture, large and near its middle, and the ground passes by. */
+async function goes(browser, job) {
+  const page = await open(browser, job, { locale: "en-US" });
+  let [least, sways] = [1, 0];
+  for (const [i, t] of job.times.entries()) {
+    await page.evaluate((t) => player.show(t), t);
+    const { seen, box, size } = await page.evaluate(traces, [0, job.boxes[i]]);
+    if (box[0] < 0 || box[1] < 0 || box[2] > size[0] || box[3] > size[1]) wrong(job.name, "is cut off at", t, "s");
+    least = Math.min(least, (seen[3] - seen[1]) / size[1]);
+    if (t > 0.3 && t < 3.7) sways = Math.max(sways, Math.abs((seen[0] + seen[2]) / 2 / size[0] - 0.5));
+  }
+  if (least < 0.3) wrong(job.name, "is", least, "of the picture high");
+  if (sways > 0.1) wrong(job.name, "leaves the middle by", sways, "of the picture");
+  const ground = await page.evaluate(() => {
+    player.alone(-2);
+    const [a, b] = [player.project([3, 0, 0]), player.project([3.1, 0, 0])];
+    player.show(2);
+    return [a, b, player.project([3, 0, 0])];
+  });
+  if (!(Math.hypot(ground[0][0] - ground[2][0], ground[0][1] - ground[2][1]) > 50)) wrong(job.name, "the ground does not pass by", JSON.stringify(ground));
+  await page.evaluate(() => player.alone(null));
+  await page.screenshot({ path: path.join(dir, `${job.name}.png`) });
+  console.log(`${job.name}: at least ${(100 * least).toFixed(0)} % of the picture high, at most ${(100 * sways).toFixed(1)} % beside its middle`);
+}
+
 (async () => {
   const browser = await chromium.launch({ args: GL });
   const blind = await chromium.launch({ args: ["--disable-3d-apis"] });
   await Promise.all(jobs.map(async (job) => {
     if (job.name === "covered") return covered(browser, job);
+    if (job.name === "goes") return goes(browser, job);
     const page = await open(browser, job, { locale: "en-US" });
     const names = await page.locator("tbody th").allTextContents();
     if (await page.getByRole("button", { name: "See inside" }).count()) wrong(job.name, "has nothing to look into, but offers it");
