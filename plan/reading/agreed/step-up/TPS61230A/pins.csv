@@ -1,0 +1,8 @@
+part,pad,name,kind
+all,1,CBST,analog
+all,2,EN,input
+all,3,FB,analog
+all,4,VIN,power-in
+all,5,SW,analog
+all,6,GND,ground
+all,7,VOUT,power-out

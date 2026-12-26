@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,-
+all,title,TPS6107x 90% Efficient Synchronous Boost Converter With 600-mA Switch,-,-,-,-,1
+all,document,SLVS510E,-,-,-,-,1
+all,revision,E,-,-,-,-,1
+all,date,MARCH 2015,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps61070.pdf,-,-,-,-,-
+all,sha256,75fcbbb1236b3fc8839e94608140d90e53d19ae57c503222adc310832883e308,-,-,-,-,-
+all,pages,29,-,-,-,-,-
+all,number,TPS61070DDCR,TSOT-23-6,-40C..125C,reel 3000,-,22
+all,number,?,SOT-23-THIN-6,?,?,?,22
+all,number,?,SOT-23-THIN-6,?,?,?,22
+all,number,?,SOT-23-THIN-6,?,?,?,22
