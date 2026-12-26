@@ -19,7 +19,7 @@ use std::rc::Rc;
 
 pub(crate) const SOLID_WORDS: &[&str] = &[
     "brief", "material", "made", "bought", "color", "box", "cylinder", "plate", "turned", "hole", "cut", "round", "bevel", "gear", "hold",
-    "load", "flange", "thin", "file",
+    "load", "flange", "thin", "file", "like",
 ];
 /// What a solid may say beside a `file`: the rest asks for sides that have no names there.
 const FILE_WORDS: &[&str] = &["brief", "material", "made", "bought", "color", "thin", "file"];
@@ -56,7 +56,54 @@ struct Reader<'a> {
     gears: &'a [Cycloid],
 }
 
-pub(crate) fn solid(n: &Node, find: &FindPart, read: &ReadFile, gears: &[Cycloid], diags: &mut Diags) -> Option<SolidSpec> {
+/// `like Sts3215 turned horn idle 36deg`: another solid once more, with features of it turned about its z axis.
+fn like(n: &Node, name: &str, before: &[SolidSpec]) -> Read<SolidSpec> {
+    let mut a = Args::new(n);
+    let at = a.next("a solid")?;
+    let other = path(at).ok_or_else(|| wrong(at, "a solid"))?;
+    let Some(like) = before.iter().find(|s| s.name == other) else {
+        let names: Vec<&str> = before.iter().map(|s| s.name.as_str()).collect();
+        let known = if names.is_empty() { "write that one above".into() } else { format!("there are {}", names.join(", ")) };
+        return Err(Diag::error("E030", format!("no solid before this one is called {other}")).at(&at.span).help(known));
+    };
+    let mut out = SolidSpec { name: name.into(), ..like.clone() };
+    while a.eat("turned") {
+        let mut named = Vec::new();
+        while a.peek().is_some_and(|p| p.num().is_none()) {
+            let at = a.next("a feature")?;
+            let name = path(at).ok_or_else(|| wrong(at, "a feature"))?;
+            let holds = |f: &&Feature| matches!(f.work, Work::Add { .. } | Work::Cut { .. });
+            let Some(i) = out.features.iter().position(|f| f.name == name && holds(&f)) else {
+                let names: Vec<&str> = out.features.iter().filter(holds).map(|f| f.name.as_str()).collect();
+                return Err(Diag::error("E030", format!("{other} has no {name}"))
+                    .at(&at.span)
+                    .help(format!("it has {}", names.join(", "))));
+            };
+            named.push(i);
+        }
+        if named.is_empty() {
+            return Err(Diag::error("E022", "`turned` names nothing").at(&n.head.span).help("for example `like Servo turned horn 30deg`"));
+        }
+        let turn = Pose::default().turned([0.0, 0.0, 1.0], quantity(a.next("an angle")?, Unit::Degree)?);
+        for i in named {
+            if let Work::Add { places, .. } | Work::Cut { places, .. } = &mut out.features[i].work {
+                places.iter_mut().for_each(|p| *p = p.then(&turn));
+            }
+        }
+    }
+    a.done()?;
+    Ok(out)
+}
+
+/// `before` are the solids above it.
+pub(crate) fn solid(
+    n: &Node,
+    before: &[SolidSpec],
+    find: &FindPart,
+    read: &ReadFile,
+    gears: &[Cycloid],
+    diags: &mut Diags,
+) -> Option<SolidSpec> {
     let mut a = Args::new(n);
     let name = match a.word("a name").and_then(|name| a.done().map(|()| name)) {
         Ok(name) => name,
@@ -65,8 +112,20 @@ pub(crate) fn solid(n: &Node, find: &FindPart, read: &ReadFile, gears: &[Cycloid
             return None;
         }
     };
-    let before = diags.0.len();
     let block = n.block.as_deref().unwrap_or(&[]);
+    let another = block.iter().find_map(|s| match &s.kind {
+        StmtKind::Node(n) if n.head.text == "like" => Some(n),
+        _ => None,
+    });
+    if let Some(n) = another {
+        if let Some(more) = block.iter().find(|s| !matches!(&s.kind, StmtKind::Node(m) if std::ptr::eq(m, n))) {
+            let what = "a solid that is `like` another is what the other one is, and has nothing of its own";
+            diags.push(Diag::error("E020", what).at(&more.span).help("say this at the other one, or write this one out"));
+            return None;
+        }
+        return like(n, name, before).map_err(|d| diags.push(d)).ok();
+    }
+    let errors_before = diags.0.len();
     once(block, &["brief", "material", "made", "bought", "color", "file"], diags);
     let from_file = block.iter().any(|s| matches!(&s.kind, StmtKind::Node(n) if n.head.text == "file"));
     let own = |s: &Stmt| {
@@ -99,7 +158,7 @@ pub(crate) fn solid(n: &Node, find: &FindPart, read: &ReadFile, gears: &[Cycloid
         }
     }
     let solid = r.solid;
-    let errors = diags.0[before..].iter().any(Diag::is_error);
+    let errors = diags.0[errors_before..].iter().any(Diag::is_error);
     (!errors).then_some(solid)
 }
 

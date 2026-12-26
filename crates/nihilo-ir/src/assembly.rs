@@ -131,6 +131,12 @@ pub struct Screws {
     /// The holes are those of their threads: what their heads hold down lies before them.
     #[serde(default)]
     pub into: bool,
+    /// Said from their threads, countersunk ones have to say so.
+    #[serde(default)]
+    pub sunk: bool,
+    /// Only those of these threads are filled before which this was put.
+    #[serde(default)]
+    pub through: Option<String>,
     /// So many of these threads are filled in this step, and not all.
     #[serde(default)]
     pub only: Option<usize>,

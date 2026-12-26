@@ -109,10 +109,16 @@ fn screws_are_said_from_their_threads() {
         (all.first().and_then(|a| Some(a.steps.get(3)?.text.clone())), said.collect::<Vec<_>>())
     };
     let (_, said) = half("screws strap \"M4\" 12mm into Box.screws");
-    let told = "Hub: the screws strap go into Box.screws: before 2 of the 4 lies something for a head to hold | write `only 2` if the others stay empty or get theirs in another step";
+    let told = "Hub: the screws strap go into Box.screws: before 2 of the 4 lies something for a head to hold | say `through` what they go, or `only 2` if the others stay empty or get theirs in another step";
     assert_eq!(said, [told]);
     let (step, said) = half("screws strap \"M4\" 12mm into Box.screws only 2");
     assert_eq!((step.as_deref(), said.len()), (Some("turn 2 screws M4 x 12 in through Strap, 9.0 mm into Box"), 0));
+    let (_, said) = from("screws lid \"M4\" 12mm into Box.screws only 3");
+    assert!(said.0.iter().any(|d| d.help.as_deref() == Some("leave out `only`")), "{:#?}", said.0);
+    let (step, said) = half("screws strap \"M4\" 12mm into Box.screws through Strap");
+    assert_eq!((step.as_deref(), said.len()), (Some("turn 2 screws M4 x 12 in through Strap, 9.0 mm into Box"), 0));
+    let (_, said) = half("screws strap \"M4\" 12mm into Box.screws through Bearing");
+    assert!(said.len() == 1 && said[0].contains("that belongs to Bearing"), "{said:#?}");
     // A thread takes one screw.
     let (_, said) = half("screws strap \"M4\" 12mm into Box.screws only 2\nscrews again \"M4\" 12mm into Box.screws only 2");
     assert!(said.len() == 1 && said[0].contains("the screws again go into Box.screws, and nothing"), "{said:#?}");
@@ -252,6 +258,8 @@ fn what_cannot_be_read_is_said() {
         ("put Box; put Lid sideways", "E021", "how it is put"),
         ("put Box; screws a \"M2\" 8mm button in Box.screws", "E021", "no such screws M2"),
         ("put Box; screws a \"M5\" 8mm tapping in Box.screws", "E021", "no such screws M5"),
+        ("put Box; screws a \"M4\" 8mm sunk in Box.screws", "E021", "are called `sunk`"),
+        ("put Box; screws a \"M4\" 8mm into Box.screws through Lid", "E030", "called Lid was put"),
         ("weld Box", "E020", ""),
         ("", "E022", "has no steps"),
     ] {
@@ -272,6 +280,18 @@ fn heads_sit_in_cones() {
         assert!(all[0].steps[3].text.ends_with(deep), "{}", all[0].steps[3].text);
         assert_eq!(all[0].bought[1].0, "screw M4 x 12 ISO 10642 8.8");
     }
+    // Said from the thread the same, measured in the triangles of the lid.
+    let sunk = |hole: &str| {
+        let text = good.replace("through head 8mm depth 4.4mm", hole).replace("12mm in Lid.screws", "12mm sunk into Box.screws");
+        put_together(&text)
+    };
+    for (cone, deep) in [("8.96mm", "6.0 mm into Box"), ("10.96mm", "7.0 mm into Box")] {
+        let (all, diags) = sunk(&format!("through cone {cone}"));
+        assert!(diags.0.is_empty(), "{:#?}", diags.0);
+        assert!(all[0].steps[3].text.ends_with(deep), "{}", all[0].steps[3].text);
+        assert_eq!(all[0].bought[1].0, "screw M4 x 12 ISO 10642 8.8");
+    }
+    assert!(sunk("through").1.0[0].message.contains("Lid has no cone of 90 degrees"));
     let button = good.replace("through head 8mm depth 4.4mm", "through cone 9mm").replace("12mm in", "12mm button in");
     assert!(put_together(&button).1.0[0].message.contains("no head for the cone"));
 }

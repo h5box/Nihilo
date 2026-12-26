@@ -312,7 +312,7 @@ impl<'a> Reader<'a> {
         Ok(())
     }
 
-    /// `screws rim "M3" 16mm [button] ["8.8"] in Plate.rim [back]`, `screws cup "M3" 5mm into servo.horn [only 2]`
+    /// `screws rim "M3" 16mm [button] ["8.8"] in Plate.rim [back]`, `screws cup "M3" 5mm [sunk] into servo.horn [through Cup] [only 2]`
     fn screws(&self, n: &Node, span: &Span) -> Read<Screws> {
         let mut a = Args::new(n);
         let name = a.word("a name")?;
@@ -345,13 +345,30 @@ impl<'a> Reader<'a> {
             (_, true) => Kind::Tapping,
             _ => Kind::Socket(class.into()),
         };
+        let at = a.peek();
+        let sunk = a.eat("sunk");
         let into = a.eat("into");
+        if sunk && (button || !into) {
+            return Err(Diag::error("E021", "only screws `into` a thread are called `sunk`, and `button` is another head")
+                .at_opt(at.map(|a| &a.span))
+                .help("with `in Lid.rim` the `cone` of the hole says it"));
+        }
         if !into {
             a.expect("in")?;
         }
         let at = a.next("a hole of a part")?;
         let full = path(at).ok_or_else(|| wrong(at, "a hole of a part").help("for example `Cover.rim`"))?;
         let back = !into && a.eat("back");
+        let through = if into && a.eat("through") {
+            let at = a.next("what their heads hold")?;
+            let name = path(at).ok_or_else(|| wrong(at, "what their heads hold"))?;
+            if let Some(more) = self.follow(at, &name)?.2.first() {
+                return Err(Diag::error("E021", format!("{more} is inside of a solid")).at(&at.span).help("name the whole solid"));
+            }
+            Some(name)
+        } else {
+            None
+        };
         let only = if into && a.eat("only") { Some(a.some("how many")? as usize) } else { None };
         a.done()?;
         self.free(name, &n.head)?;
@@ -373,6 +390,6 @@ impl<'a> Reader<'a> {
         }
         // What is left when the hole is taken away.
         let part = full.strip_suffix(&hole).unwrap_or(&full).trim_end_matches('.').to_string();
-        Ok(Screws { name: name.into(), wide_mm, long_mm, kind, part, hole, back, into, only, span: Some(span.clone()) })
+        Ok(Screws { name: name.into(), wide_mm, long_mm, kind, part, hole, back, into, sunk, through, only, span: Some(span.clone()) })
     }
 }

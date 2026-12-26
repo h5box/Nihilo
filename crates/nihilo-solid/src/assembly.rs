@@ -11,6 +11,7 @@ use nihilo_ir::math::Exact as _;
 use nihilo_ir::solid::{Form, Loop, Material, Pose, SolidSpec, THREADS, Thread, Work};
 use nihilo_ir::{Diag, Diags};
 use serde_json::json;
+use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -968,14 +969,15 @@ impl Site<'_> {
         let (spec, _) = self.solids[self.bodies[*owners.first()?].solid?];
         let feature = spec.features.iter().find(|f| f.name == s.hole)?;
         let Work::Cut { form, places } = &feature.work else { return None };
-        let seat = seat(form);
         let about = |d: Diag| d.about(&s.name).at_opt(s.span.as_ref());
-        let cone = matches!(seat, Seat::Cone(_));
+        let seat = if s.into { Seat::Flat(0.0) } else { seat(form) };
+        let cone = s.sunk || matches!(seat, Seat::Cone(_));
         let Some((head, standard)) = head(&s.kind, which, cone) else {
             let what = format!("{}: the screws {} have no head for the cone of {}.{}", self.spec.name, s.name, s.part, s.hole);
             self.diags.push(about(Diag::error("M010", what).help("leave out `button`: screws in a cone are countersunk")));
             return None;
         };
+        let seat = if s.sunk { Seat::Cone(head.wide_mm) } else { seat };
         let deep = match seat {
             Seat::Flat(deep) => deep,
             Seat::Cone(wide) => ((wide - head.sharp_mm) / 2.0).max(0.0),
@@ -1017,7 +1019,7 @@ impl Site<'_> {
                     way: turned([0.0, 0.0, 1.0]),
                     across: [turned([1.0, 0.0, 0.0]), turned([0.0, 1.0, 0.0])],
                 };
-                let looked = self.look(&axis, *owner, s, &thread, &head, if s.into { Seat::Flat(0.0) } else { seat });
+                let looked = self.look(&axis, *owner, s, &thread, &head, seat);
                 threads.extend(looked.threads.iter().map(|i| self.bodies[*i].path.clone()));
                 held.extend(looked.holds.iter().chain(&looked.threads).copied());
                 bodies.push(Body::new(s.name.clone(), None, shape.clone(), *pose, (step, n)));
@@ -1093,9 +1095,8 @@ impl Site<'_> {
                 [far * c, far * s, 0.0]
             })
         };
-        let found = |thread: usize, place: &Pose| -> Option<(usize, Pose, f64)> {
-            let pose = place.then(&self.bodies[thread].pose);
-            let out = pose.direction([0.0, 0.0, -1.0]);
+        // Where most of a ring ends that lies before a thread, and in what.
+        let ends = |thread: usize, pose: &Pose, out: V, far: f64| -> Option<(f64, usize)> {
             let mut ends: Vec<(f64, usize)> = Vec::new();
             for side in hours(far) {
                 let from = pose.point(side);
@@ -1104,17 +1105,31 @@ impl Site<'_> {
                 // A wall beside the head goes on beyond the screw.
                 ends.extend(runs.filter(|r| r.0 > TOUCH_MM && r.0 < s.long_mm).max_by(|a, b| a.0.total_cmp(&b.0)));
             }
-            // A head may hang over an edge, but not with most of itself.
-            if ends.len() < 6 {
-                return None;
-            }
             ends.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
-            let (until, owner) = ends[ends.len() / 2];
-            let at = add(pose.at_mm, scale(out, until));
-            if self.bodies[owner].solid.is_none() && !self.bodies[owner].own {
+            // A head may hang over an edge, but not with most of itself.
+            if ends.len() < 6 { None } else { Some(ends[ends.len() / 2]) }
+        };
+        // A place that a countersunk head finds without its cone.
+        let flat = Cell::new(None);
+        let found = |thread: usize, place: &Pose| -> Option<(usize, Pose, f64)> {
+            let pose = place.then(&self.bodies[thread].pose);
+            let out = pose.direction([0.0, 0.0, -1.0]);
+            let (mut until, owner) = ends(thread, &pose, out, far)?;
+            if self.bodies[owner].solid.is_none() && !self.bodies[owner].own
+                || s.through.as_ref().is_some_and(|name| !self.bodies[owner].is(std::slice::from_ref(name)))
+            {
                 return None;
             }
-            let pose = Pose { at_mm: at, ..pose };
+            if s.sunk {
+                // The cone has 90 degrees: what the one ring lies farther out than the other it is higher.
+                let inner = (s.wide_mm / 2.0 + far) / 2.0;
+                let rises = ends(thread, &pose, out, inner).map_or(0.0, |low| until - low.0);
+                if (rises - (far - inner)).abs() > 0.2 {
+                    flat.set(Some(owner));
+                }
+                until += head.sharp_mm / 2.0 - far;
+            }
+            let pose = Pose { at_mm: add(pose.at_mm, scale(out, until)), ..pose };
             let above = |side: V| {
                 let runs = self.bodies[owner].through_all(pose.point(side), out);
                 runs.into_iter().find(|r| r[0] < TOUCH_MM && r[1] > 0.0).map_or(0.0, |r| r[1])
@@ -1122,17 +1137,36 @@ impl Site<'_> {
             Some((owner, pose, hours(head.wide_mm / 2.0 + 0.5).map(above).fold(f64::INFINITY, f64::min)))
         };
         let all: Vec<_> = owners.iter().flat_map(|o| places.iter().filter_map(|p| found(*o, p))).collect();
+        if let Some(owner) = flat.get() {
+            let what = format!(
+                "{}: the screws {} are countersunk, and {} has no cone of 90 degrees for them",
+                self.spec.name, s.name, self.bodies[owner].path
+            );
+            self.diags.push(about(Diag::error("M010", what).help("leave out `sunk`, or give the hole there a cone")));
+            return None;
+        }
         let of = owners.len() * places.len();
-        if all.len() == s.only.unwrap_or(of) {
+        let wanted = s.only.unwrap_or(if s.through.is_some() { all.len().max(1) } else { of });
+        if all.len() == wanted {
             return Some(all);
         }
         let threads = format!("{}: the screws {} go into {}.{}", self.spec.name, s.name, s.part, s.hole);
         let (what, help) = if all.is_empty() {
-            let what = format!("{threads}, and nothing for their heads to hold lies before them within {} mm", s.long_mm);
+            let what = format!(
+                "{threads}, and nothing for their heads to hold lies before them within {} mm{}",
+                s.long_mm,
+                s.through.as_ref().map_or(String::new(), |t| format!(" that belongs to {t}"))
+            );
             (what, "first `put` what they hold, or take longer ones; `into` counts from where the thread begins".to_string())
         } else {
             let what = format!("{threads}: before {} of the {of} lies something for a head to hold", all.len());
-            (what, format!("write `only {}` if the others stay empty or get theirs in another step", all.len()))
+            let help = match all.len() == of {
+                true => "leave out `only`".to_string(),
+                false => {
+                    format!("say `through` what they go, or `only {}` if the others stay empty or get theirs in another step", all.len())
+                }
+            };
+            (what, help)
         };
         self.diags.push(about(Diag::error("M010", what).help(help)));
         None
