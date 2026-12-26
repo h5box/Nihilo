@@ -1,0 +1,6 @@
+part,pad,x,y,width,height,drill,page
+all,1,0,0,-,-,0.9,1
+all,2,2.5,0,-,-,0.9,1
+S3B-XH-A(LF)(SN),3,5,0,-,-,0.9,1
+S4B-XH-A(LF)(SN),3,5,0,-,-,0.9,1
+S4B-XH-A(LF)(SN),4,7.5,0,-,-,0.9,1

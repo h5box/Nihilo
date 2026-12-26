@@ -9,7 +9,7 @@ all,current_limit,320mA,500mA,860mA,-,5
 all,short_current,-,-,-,-,-
 all,quiescent_current,-,35uA,55uA,iout=0mA,5
 all,loaded_current,-,370uA,-,iout=300mA,5
-all,shutdown_current,-,1uA,2uA,-,5
+all,shutdown_current,-,400nA,2000nA,-,5
 all,line_regulation,-,1mV,5mV,vin=vout+0.5V..5.5V,5
 all,load_regulation,-,1mV,15mV,iout=0mA..300mA,5
 all,startup_time,-,100us,-,-,5

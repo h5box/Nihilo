@@ -26,7 +26,7 @@ sha256 = "5d12065cbfe2ea47a9c0ac337d1126bcc0f0d336e85299c1b39f28ac7c3d04fc"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "06ecbba91b41de9c7ead0c8777ce3c2915bab5150c8fc7194ea76cd119477418"
+sha256 = "c793c9a3b0f349e9e14dbbca074b766c4f5037c28e436dcfde86c473edd37510"
 
 [packages."memory/i2c-memory"]
 version = "1.0.0"

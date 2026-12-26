@@ -6,7 +6,7 @@ mod bench;
 use bench::Lab;
 use std::sync::LazyLock;
 
-static LAB: LazyLock<Lab> = LazyLock::new(|| Lab::new("rp2350", "rp2350", "rp2350", &[], &[]));
+static LAB: LazyLock<Lab> = LazyLock::new(|| Lab::new("rp2350", "rp2350", "rp2350", &[], &[], None));
 
 macro_rules! model {
     ($($name:ident)*) => {

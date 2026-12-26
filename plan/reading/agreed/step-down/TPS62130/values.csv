@@ -4,7 +4,7 @@ all,feedback_voltage,785.6mV,800mV,814.4mV,-,5
 all,feedback_current,-,1nA,100nA,-,5
 all,output_range,0.9V,-,6.0V,-,5
 all,frequency,-,2.5MHz,-,rt=-,3
-all,frequency_range,?,-,?,-,3
+all,frequency_range,-,-,-,-,-
 all,high_ohms,-,90mohm,170mohm,-,5
 all,low_ohms,-,40mohm,70mohm,-,5
 all,rectifier,-,inside,-,-,1
@@ -48,6 +48,6 @@ all,junction_most,-,-,150C,-,4
 all,shutdown_temperature,-,160C,-,-,5
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,20C,-,-,5
-all,counts_from,-,?,-,pin=SW,4
+all,counts_from,-,AVIN,-,pin=SW,4
 all,counts_from,-,AVIN,-,pin=SS/TR,4
 all,counts_from,-,AVIN,-,pin=EN,4

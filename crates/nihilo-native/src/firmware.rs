@@ -7,13 +7,14 @@ mod packages;
 mod place;
 mod seal;
 mod sources;
+mod uf2;
 
 pub use lines::{Places, name_places};
 pub use packages::headers;
 
 use crate::aot;
 use crate::cc::{Built, Cc, Key, parallel};
-use crate::elf::{Elf, Section};
+use crate::elf::{Elf, Section, Segment};
 use crate::ops::InstructionSet;
 use crate::thumb::Core;
 use header::Header;
@@ -33,8 +34,12 @@ pub struct Firmware {
     /// What is flashed, from `base` on.
     pub image: Vec<u8>,
     pub base: u32,
+    /// What is loaded into the RAM instead, with its address: then `image` is empty.
+    pub loaded: Option<(u32, Vec<u8>)>,
+    /// The family of its UF2 file, if the chip takes one.
+    pub uf2: Option<u32>,
     pub elf: PathBuf,
-    /// Of the image.
+    /// Of the image, or of what is loaded.
     pub sha256: String,
     pub flash_bytes: u32,
     /// Static data. Unknown and therefore 0 for a finished image.
@@ -103,9 +108,14 @@ fn build_with_lines(p: &Project, d: &Design, spec: &FirmwareSpec, lines: Option<
     let isa = aot::instruction_set(mcu)?;
     let cc = Cc::new(&std::env::var_os("NIHILO_CACHE").map_or_else(|| p.build_dir().join("cache"), PathBuf::from));
     let mut made = if let Some(file) = spec.image() {
+        if spec.ram {
+            let why = format!("`{file}` is an image of the flash, and nihilo.toml wants it in the RAM");
+            return Err(Diag::error("C050", why).help("name the C files, or take out `memory = \"ram\"`").into());
+        }
         finished(&sources::image(p, file)?, mcu, &*isa, &cc?)?
     } else {
-        let mut packages = Packages::of(p, d, chip, mcu);
+        let script = if spec.ram { mcu.ram_script.as_deref().ok_or_else(|| not_loaded(chip))? } else { &mcu.linker_script };
+        let mut packages = Packages::of(p, d, chip, mcu, script);
         let sources = Sources::of(p, &spec.sources, packages.as_ref().ok());
         if let (Ok(packages), Ok(sources)) = (&mut packages, &sources) {
             packages.lend(p, &d.used, sources)?;
@@ -116,6 +126,11 @@ fn build_with_lines(p: &Project, d: &Design, spec: &FirmwareSpec, lines: Option<
     };
     made.chip = spec.chip;
     Ok(made)
+}
+
+fn not_loaded(chip: &nihilo_ir::PartDef) -> Diag {
+    let why = format!("nihilo.toml wants the firmware in the RAM, but {} takes no program there", chip.name);
+    Diag::error("C050", why).help("take out `memory = \"ram\"`: then it is flashed")
 }
 
 /// What somebody else has built. Nothing is known about it but its bytes, so all of
@@ -184,7 +199,7 @@ impl Job<'_> {
         let elf = self.cc.program(&Vec::from_iter(some(false)), &self.link_flags(&others.script, &others.routines, some(true)), "elf");
         let elf = elf.map_err(|e| explain::linking(e, self, &units, &objects))?;
         let mut f = Firmware::read(&self.sealed(&elf.path)?, self.mcu)?;
-        if f.image.is_empty() {
+        if f.image.is_empty() && f.loaded.is_none() {
             let script = &self.packages.script_file;
             return Err(Diag::error("S010", format!("the linker script `{script}` keeps nothing of the firmware")).into());
         }
@@ -372,21 +387,39 @@ impl Firmware {
         let file = std::fs::read(elf).map_err(|e| unreadable(e.to_string()))?;
         let file = Elf::parse(&file).map_err(unreadable)?;
         let ram_bytes = static_data(&file.sections, mcu)?;
-        let image = image(&file, mcu)?;
+        let loaded = loaded(&file, mcu);
+        let image = if loaded.is_some() { Vec::new() } else { image(&file, mcu)? };
         let end = mcu.ram_base.saturating_add(mcu.ram_bytes);
         let inside = |at: &u32| *at > mcu.ram_base.saturating_add(ram_bytes) && *at <= end;
         Ok(Firmware {
             chip: 0,
             base: mcu.flash_base,
             elf: elf.to_path_buf(),
-            sha256: Sha256::digest(&image).iter().map(|b| format!("{b:02x}")).collect(),
+            sha256: Sha256::digest(loaded.as_ref().map_or(&image, |(_, bytes)| bytes)).iter().map(|b| format!("{b:02x}")).collect(),
             flash_bytes: image.len() as u32,
             ram_bytes,
             stack_top: file.symbols.iter().find(|s| s.name == "_estack").map(|s| s.address).filter(inside).unwrap_or(end),
             value_parts: Vec::new(),
             warnings: Diags::default(),
             image,
+            loaded,
+            uf2: mcu.uf2,
         })
+    }
+
+    /// What a user carries to the chip: the ends of the names, and the bytes. The first is what `program` of a package
+    /// writes.
+    pub fn files(&self) -> Vec<(&'static str, Vec<u8>)> {
+        let uf2 = |base, bytes: &[u8], gap| self.uf2.map(|family| ("uf2", uf2::blocks(base, bytes, family, gap)));
+        match &self.loaded {
+            Some((base, bytes)) => vec![uf2(*base, bytes, 0).unwrap_or_else(|| ("bin", bytes.clone()))],
+            None => [("bin", self.image.clone())].into_iter().chain(uf2(self.base, &self.image, 0xff)).collect(),
+        }
+    }
+
+    /// How many bytes there are to flash or to load.
+    pub fn bytes(&self) -> usize {
+        self.loaded.as_ref().map_or(self.image.len(), |(_, bytes)| bytes.len())
     }
 }
 
@@ -396,6 +429,25 @@ fn too_large(memory: &str, needed: u64, available: u32) -> Diag {
     Diag::error("S012", format!("the firmware needs {needed} bytes of {memory}, the chip has {available}"))
         .help(format!("save {more} bytes, or take a larger chip"))
         .data(json!({ "memory": memory, "needed": needed, "available": available }))
+}
+
+/// A program all of which lies in the RAM, and only on a chip that takes one: its bytes in one piece, from the lowest
+/// address on, where it begins. Gaps are 0.
+fn loaded(elf: &Elf, mcu: &McuInfo) -> Option<(u32, Vec<u8>)> {
+    mcu.ram_script.as_ref()?;
+    let all: Vec<_> = elf.segments.iter().filter(|s| !s.bytes.is_empty()).collect();
+    let inside = |s: &&Segment| s.stored == s.address && s.stored.checked_sub(mcu.ram_base).is_some_and(|at| at < mcu.ram_bytes);
+    if !all.iter().all(inside) {
+        return None;
+    }
+    let base = all.iter().map(|s| s.stored).min()?;
+    let mut bytes = Vec::new();
+    for s in all {
+        let (from, to) = ((s.stored - base) as usize, (s.stored - base) as usize + s.bytes.len());
+        bytes.resize(bytes.len().max(to), 0);
+        bytes[from..to].copy_from_slice(&s.bytes);
+    }
+    Some((base, bytes))
 }
 
 /// Flash from its start to the last byte somebody put there. Gaps stay erased.

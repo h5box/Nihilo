@@ -178,6 +178,8 @@ enum Tok {
     /// It begins like a number and is none, and what is wrong with it.
     Digits(String, String),
     Str(String),
+    /// With a `$` in it, and whether it stands where only names do. Gone once `repeat` is written out.
+    Held(String, bool),
     Sym(&'static str),
     Newline,
     Eof,
@@ -308,18 +310,25 @@ fn lex(file: &str, text: &str, diags: &mut Diags) -> Vec<Lexed> {
             i = j;
             continue;
         }
-        if c.is_alphabetic() || c == '_' || (in_path && c.is_ascii_digit()) {
-            let mut j = i + 1;
+        // `lamp$n+1`, `$n*400mm`: only `repeat` knows how much that is.
+        let counts = |k: usize| chars.get(k) == Some(&'$') && chars.get(k + 1).is_some_and(|c| c.is_alphabetic());
+        if c.is_alphabetic() || c == '_' || (in_path && c.is_ascii_digit()) || counts(i) {
+            let mut held = counts(i);
+            let mut j = if held { held_end(&chars, i, in_path) } else { i + 1 };
             while j < chars.len() {
-                let inner_dash = chars[j] == '-' && chars.get(j + 1).copied().is_some_and(is_word);
-                if is_word(chars[j]) || inner_dash {
+                let inner_dash = chars[j] == '-' && (chars.get(j + 1).copied().is_some_and(is_word) || counts(j + 1));
+                if counts(j) {
+                    held = true;
+                    j = held_end(&chars, j, true);
+                } else if is_word(chars[j]) || inner_dash {
                     j += 1;
                 } else {
                     break;
                 }
             }
             let word: String = chars[i..j].iter().collect();
-            out.push(Lexed { tok: Tok::Word(word), span: span(l0, c0, l0, c0 + (j - i) as u32) });
+            let tok = if held { Tok::Held(word, in_path) } else { Tok::Word(word) };
+            out.push(Lexed { tok, span: span(l0, c0, l0, c0 + (j - i) as u32) });
             col += (j - i) as u32;
             i = j;
             continue;
@@ -341,6 +350,235 @@ fn lex(file: &str, text: &str, diags: &mut Diags) -> Vec<Lexed> {
     }
     out.push(Lexed { tok: Tok::Eof, span: span(line, col, line, col) });
     out
+}
+
+// ---------------------------------------------------------------------------
+
+/// So many times at the most, for one `repeat` and for those in each other: nobody means more, and a mistyped number must not fill the memory.
+const MOST_TIMES: i64 = 10_000;
+
+/// Where `$n+1` or `$r*400mm+$n*20mm-10mm` ends that begins at `i` with a `$`. In a name `$r-$n` are two with a dash between them.
+fn held_end(chars: &[char], i: usize, a_name: bool) -> usize {
+    let run = |from: usize| chars[from..].iter().position(|c| !(c.is_alphanumeric() || *c == '_')).map_or(chars.len(), |n| from + n);
+    let digit = |k: usize| chars.get(k).is_some_and(char::is_ascii_digit);
+    let number = |from: usize| {
+        let end = run(from);
+        if chars.get(end) == Some(&'.') && digit(end + 1) { run(end + 1) } else { end }
+    };
+    let mut j = i;
+    loop {
+        // Here stands `$r` or a number.
+        j = if chars[j] == '$' { run(j + 1) } else { number(j) };
+        if chars.get(j) == Some(&'*') && digit(j + 1) {
+            j = number(j + 1);
+        }
+        let more = matches!(chars.get(j), Some('+' | '-'));
+        let counts = !a_name && chars.get(j + 1) == Some(&'$') && chars.get(j + 2).is_some_and(|c| c.is_alphabetic());
+        if !(more && (digit(j + 1) || counts)) {
+            return j;
+        }
+        j += 1;
+    }
+}
+
+/// The number that `$r*400mm+$n*20mm-10mm` stands for.
+fn counted(text: &str, now: &[(String, i64)]) -> Result<Quantity, String> {
+    let mut out: Option<Quantity> = None;
+    let mut rest = text;
+    let mut sign = 1.0;
+    loop {
+        let end = rest.find(['+', '-']).unwrap_or(rest.len());
+        let q = term(&rest[..end], now)?;
+        out = Some(match out {
+            None => q,
+            Some(sum) if sum.unit == q.unit => Quantity::new(sum.value + sign * q.value, q.unit),
+            Some(_) => return Err(format!("`{text}` adds two things of different kinds")),
+        });
+        if end == rest.len() {
+            return Ok(out.unwrap_or(q));
+        }
+        sign = if rest[end..].starts_with('-') { -1.0 } else { 1.0 };
+        rest = &rest[end + 1..];
+    }
+}
+
+/// `$n`, `$n*400mm` or `10mm`
+fn term(text: &str, now: &[(String, i64)]) -> Result<Quantity, String> {
+    let Some(held) = text.strip_prefix('$') else { return Quantity::parse(text) };
+    let (name, by) = held.split_once('*').map_or((held, None), |(name, by)| (name, Some(by)));
+    let Some((_, n)) = now.iter().rev().find(|(known, _)| known == name) else {
+        return Err(match now.is_empty() {
+            true => format!("`${name}` stands in no `repeat`"),
+            false => format!("no `repeat` around `${name}` counts with it"),
+        });
+    };
+    let Some(by) = by else { return Ok(Quantity::new(*n as f64, Unit::One)) };
+    let step = Quantity::parse(by)?;
+    // What has a zero of its own, as degrees Celsius have, is no multiple of anything.
+    if step.unit == Unit::Celsius {
+        return Err(format!("`{by}` is no step"));
+    }
+    Ok(Quantity::new(*n as f64 * step.value, step.unit))
+}
+
+/// `lamp$n+1` is a name, `$n*400mm` alone a number.
+fn told(text: &str, a_name: bool, now: &[(String, i64)]) -> Result<Tok, String> {
+    if text.starts_with('$') && !a_name {
+        let q = counted(text, now)?;
+        let digits = if q.unit == Unit::One { q.value.to_string() } else { q.to_string() };
+        return Ok(Tok::Num(q, digits));
+    }
+    let chars: Vec<char> = text.chars().collect();
+    let (mut out, mut i) = (String::new(), 0);
+    while i < chars.len() {
+        if chars[i] != '$' {
+            out.push(chars[i]);
+            i += 1;
+            continue;
+        }
+        let end = held_end(&chars, i, true);
+        let one: String = chars[i..end].iter().collect();
+        let q = counted(&one, now)?;
+        if q.unit != Unit::One || q.value < 0.0 || q.value.fract() != 0.0 {
+            return Err(format!("`{one}` is {q} here, and a name takes 0, 1, 2, .."));
+        }
+        out += &q.value.to_string();
+        i = end;
+    }
+    Ok(Tok::Word(out))
+}
+
+/// Writes out what stands in `repeat n 1..60 { .. }`, so that nobody behind it has to know of it.
+struct Unroller<'a> {
+    toks: &'a [Lexed],
+    out: Vec<Lexed>,
+    now: Vec<(String, i64)>,
+    times: i64,
+    diags: &'a mut Diags,
+}
+
+impl Unroller<'_> {
+    fn wrong(&mut self, at: &Span, text: String) {
+        // Once, not for every round.
+        if !self.diags.0.iter().any(|d| d.code == "L014" && d.span.as_ref() == Some(at)) {
+            let help = "`repeat n 1..8 { lamp$n: Lamp }` makes lamp1 to lamp8; numbers are `$n`, `$n+1` or `$n*40mm-10mm`";
+            self.diags.push(Diag::error("L014", text).at(at).help(help));
+        }
+    }
+
+    fn whole(&mut self, i: usize) -> Option<i64> {
+        let q = match &self.toks[i].tok {
+            Tok::Num(q, _) => *q,
+            Tok::Held(text, false) => match counted(text, &self.now) {
+                Ok(q) => q,
+                Err(why) => {
+                    self.wrong(&self.toks[i].span.clone(), why);
+                    return None;
+                }
+            },
+            _ => return None,
+        };
+        (q.unit == Unit::One && q.value.fract() == 0.0 && q.value.abs() < 1e9).then_some(q.value as i64)
+    }
+
+    fn tokens(&mut self, mut i: usize, end: usize) {
+        while i < end {
+            let at = |k: usize| self.toks[..end].get(i + k).map(|t| &t.tok);
+            let begins = i == 0 || matches!(self.toks[i - 1].tok, Tok::Newline | Tok::Sym(";" | "{" | "}"));
+            // A part may have a pin of this name.
+            if begins && matches!(at(0), Some(Tok::Word(w)) if w == "repeat") && !matches!(at(1), Some(Tok::Sym(_)) | None) {
+                i = self.repeat(i, end);
+                continue;
+            }
+            let t = &self.toks[i];
+            let tok = match &t.tok {
+                Tok::Held(text, a_name) => match told(text, *a_name, &self.now) {
+                    Ok(tok) => tok,
+                    Err(why) => {
+                        self.wrong(&t.span, why);
+                        Tok::Word(text.replace('$', ""))
+                    }
+                },
+                tok => tok.clone(),
+            };
+            self.out.push(Lexed { tok, span: t.span.clone() });
+            i += 1;
+        }
+    }
+
+    /// From the word `repeat`; what comes back is where the text goes on.
+    fn repeat(&mut self, i: usize, end: usize) -> usize {
+        let head = self.toks[i].span.clone();
+        let line = (i..end).find(|k| matches!(self.toks[*k].tok, Tok::Newline | Tok::Eof | Tok::Sym("{"))).unwrap_or(end);
+        let name = if let Tok::Word(w) = &self.toks[i + 1].tok { Some(w.clone()) } else { None };
+        let range = line == i + 5 && matches!(self.toks[i + 3].tok, Tok::Sym(".."));
+        let ends = if range { self.whole(i + 2).zip(self.whole(i + 4)) } else { None };
+        let opens = matches!(self.toks.get(line).map(|t| &t.tok), Some(Tok::Sym("{")));
+        // Where the block ends, whatever is wrong with the line.
+        let mut depth = 0;
+        let close = (line..end).find(|k| {
+            match self.toks[*k].tok {
+                Tok::Sym("{") => depth += 1,
+                Tok::Sym("}") => depth -= 1,
+                _ => {}
+            }
+            depth == 0
+        });
+        let close = match close {
+            Some(k) if opens => k,
+            _ if opens => {
+                self.diags.push(Diag::error("L012", "`{` is never closed").at(&self.toks[line].span));
+                return end;
+            }
+            _ => {
+                self.wrong(&head, "`repeat` needs a name to count with, a range and a block".into());
+                return line;
+            }
+        };
+        let (Some(name), Some((from, to))) = (name, ends) else {
+            self.wrong(&head, "`repeat` needs a name to count with and a range of whole numbers".into());
+            return close + 1;
+        };
+        if to < from {
+            self.wrong(&head, format!("`repeat` counts up, and {to} is less than {from}"));
+            return close + 1;
+        }
+        if self.now.iter().any(|(known, _)| *known == name) {
+            self.wrong(&head, format!("the `repeat` around this one counts with `{name}` already"));
+            return close + 1;
+        }
+        for n in from..=to {
+            self.times += 1;
+            if self.times > MOST_TIMES {
+                self.wrong(&head, format!("`repeat` would write something more than {MOST_TIMES} times"));
+                break;
+            }
+            self.now.push((name.clone(), n));
+            self.tokens(line + 1, close);
+            self.now.pop();
+            self.out.push(Lexed { tok: Tok::Newline, span: self.toks[close].span.clone() });
+        }
+        close + 1
+    }
+}
+
+/// Whether the front end has to look for either at all.
+fn unrolled(toks: Vec<Lexed>, diags: &mut Diags) -> Vec<Lexed> {
+    let concerns = |t: &Lexed| match &t.tok {
+        Tok::Held(..) => true,
+        Tok::Word(w) => w == "repeat",
+        _ => false,
+    };
+    if !toks.iter().any(concerns) {
+        return toks;
+    }
+    let mut u = Unroller { toks: &toks, out: Vec::new(), now: Vec::new(), times: 0, diags };
+    u.tokens(0, toks.len());
+    if !matches!(u.out.last(), Some(Lexed { tok: Tok::Eof, .. })) {
+        let span = toks[toks.len() - 1].span.clone();
+        u.out.push(Lexed { tok: Tok::Eof, span });
+    }
+    u.out
 }
 
 // ---------------------------------------------------------------------------
@@ -409,6 +647,7 @@ type PResult<T> = Result<T, Diag>;
 pub fn parse(file: &str, text: &str, diags: &mut Diags) -> Vec<Stmt> {
     let before = diags.0.len();
     let toks = lex(file, text, diags);
+    let toks = unrolled(toks, diags);
     let mut behind = vec![0; toks.len()];
     let mut open = Vec::new();
     for (i, t) in toks.iter().enumerate() {
@@ -466,7 +705,7 @@ impl Parser<'_> {
     fn describe(&self) -> String {
         match self.peek() {
             Tok::Word(w) => format!("`{w}`"),
-            Tok::Num(_, text) | Tok::Digits(text, _) => format!("`{text}`"),
+            Tok::Num(_, text) | Tok::Digits(text, _) | Tok::Held(text, _) => format!("`{text}`"),
             Tok::Str(_) => "a string".into(),
             Tok::Sym(s) => format!("`{s}`"),
             Tok::Newline => "end of line".into(),
@@ -863,6 +1102,61 @@ mod tests {
         assert_eq!(c.len(), 3);
         let Elem::Instance(r) = &c[1] else { panic!() };
         assert_eq!(r.args[1].name.as_ref().unwrap().text, "volts");
+    }
+
+    /// Whatever is repeated reads as if somebody had written it out.
+    #[test]
+    fn repeat_is_the_same_as_written_out() {
+        fn plain(stmts: &[Stmt]) -> String {
+            let text = format!("{stmts:?}");
+            let mut out = String::new();
+            let mut rest = text.as_str();
+            while let Some(i) = rest.find("Span {") {
+                out += &rest[..i];
+                rest = &rest[i + rest[i..].find('}').unwrap() + 1..];
+            }
+            out + rest
+        }
+        let same = |short: &str, long: &str| assert_eq!(plain(&ok(short)), plain(&ok(long)), "{short}");
+        same("repeat n 1..3 { lamp$n: Lamp($n) }", "lamp1: Lamp(1); lamp2: Lamp(2); lamp3: Lamp(3)");
+        same(
+            "a {\nrepeat n 1..2 {\n put bar$n at $n*400mm-10mm 0mm\n wire c$n from bar$n/j.$n to bar$n+1/j\n}\n}",
+            "a {\nput bar1 at 390mm 0mm\nwire c1 from bar1/j.1 to bar2/j\nput bar2 at 790mm 0mm\nwire c2 from bar2/j.2 to bar3/j\n}",
+        );
+        same(
+            "repeat r 1..2 { repeat n 1..2 { set x$r-$n/a.b $r*20+$n-20 $r*2V-$n*1V+3V } }",
+            "set x1-1/a.b 1 4V; set x1-2/a.b 2 3V; set x2-1/a.b 21 6V; set x2-2/a.b 22 5V",
+        );
+        same("repeat i 0..1 { repeat k 1..$i+1 { x$i_$k: R } }".replace("$i_", "$i-").as_str(), "x0-1: R; x1-1: R; x1-2: R");
+        same(
+            "repeat n 2..3 { a -- r$n: Res(1k) -- $nb }".replace("$nb", "b$n-1").as_str(),
+            "a -- r2: Res(1k) -- b1; a -- r3: Res(1k) -- b2",
+        );
+        // A pin and a text are left alone.
+        same("repeat: R\nsay \"$n\"", "repeat: R\nsay \"$n\"");
+    }
+
+    #[test]
+    fn repeat_that_cannot_be_written_out() {
+        for bad in [
+            "a$n: R",
+            "a $n",
+            "repeat n { a }",
+            "repeat n 1..x { a }",
+            "repeat n 3..1 { a$n }",
+            "repeat n 1..2.5 { a }",
+            "repeat n 1..2\n",
+            "repeat n 1..2 { a$m }",
+            "repeat n 1..2 { a $n*20mm+1V }",
+            "repeat n 1..2 { a $n*20C }",
+            "repeat n 1..2 { a$n-5 }",
+            "repeat n 1..2 { repeat n 1..2 { a$n } }",
+            "repeat n 1..99999999 { a$n }",
+            "repeat n 1..999 { repeat m 1..999 { a$n } }",
+        ] {
+            assert_eq!(codes(bad), ["L014"], "{bad}");
+        }
+        assert_eq!(codes("repeat n 1..2 { a$n"), ["L012"]);
     }
 
     #[test]

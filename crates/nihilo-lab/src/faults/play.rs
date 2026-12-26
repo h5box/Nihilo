@@ -446,7 +446,7 @@ pub const NOT_PLAYED: &str = "H010";
 
 impl<'a> Player<'a> {
     fn options(&self) -> RunOptions {
-        RunOptions { waves: Vec::new(), frames_every: self.senses.pictures.then_some(PICTURES) }
+        RunOptions { waves: Vec::new(), frames_every: self.senses.pictures.then_some(PICTURES), ..RunOptions::default() }
     }
 
     fn stage<'r, 's>(&'a self, run: &'r mut Run<'s>, story: &'a Story, since: f64, sound: Option<&'a Sound>) -> Stage<'a, 'r, 's> {

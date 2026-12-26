@@ -1,0 +1,28 @@
+# How far the simulated RP2040 may be from ../records/rp2040-pins-silicon-b2.txt.
+# Compared with 0: what a pin reads back, what the pads keep, what wakes the core, and what I2C says.
+
+# How fast the resistors of open pins pull. The model has the least resistance of the datasheet, 50 kohm of 50 to 80,
+# an estimate of 5 pF, and the thresholds that any chip keeps: 53 and 78 cycles. The one that was measured needs 28 to
+# 41 up and 35 to 54 down, and its pins differ. Slower than most is what a design has to stand.
+pin_*_pulled_up_*          26
+pin_*_pulled_down_*        44
+
+# A pin that nothing holds: here the greatest leakage of the datasheet, 1 uA, pulls it low. A real one kept its level.
+pin_*_alone_high_after_us_ ignore
+
+# The converter of the model takes no current. That of the chip pulls against 50 kohm, by 172 steps of 4096 from the
+# supply and 77 from ground, and brings some of the pin before along.
+adc_*_up                   115000
+adc_*_down                 80000
+adc_*_both                 80000
+adc_*_first                170
+adc_*_least                120
+adc_*_most                 120
+adc_low_*                  135
+adc_high_*                 165
+
+# SCL rises through the same resistor: samples of three cycles, and cycles of a whole transfer
+i2c_*_low_least            9
+i2c_*_low_most             9
+i2c_*_high_*               1
+driver_*_cycles            260

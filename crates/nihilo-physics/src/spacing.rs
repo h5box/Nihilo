@@ -3,6 +3,7 @@
 //! IPC-2221B, table 6-1, millimetres by the largest voltage. A pad with its solder is bare, tracks,
 //! vias and areas are under the mask, and laminate insulates best.
 
+use nihilo_geom::classes::PIN_RELIEF_MM;
 use nihilo_geom::copper::{self, Origin};
 use nihilo_geom::{Grid, Point, Rect, Shape, TOLERANCE_MM, distance, edges, gap, point_segment};
 use nihilo_ir::*;
@@ -44,9 +45,9 @@ pub fn better_mm(cover: Cover, volts: f64) -> f64 {
     }
 }
 
-/// Between which two voltages the largest one between two nets lies, over all runs. Only the
+/// Between which two voltages the largest one between two nets lies, over all runs, V. Only the
 /// extremes of each net are known, not whether they came at the same time.
-fn between(runs: &[SimReport], a: NetId, b: NetId) -> (f64, f64) {
+pub fn volts_between(runs: &[SimReport], a: NetId, b: NetId) -> (f64, f64) {
     let one = |r: &NodeReport| {
         let (a, b) = (r.nets.get(a)?, r.nets.get(b)?);
         // When `a` is highest, `b` is no higher than it ever gets.
@@ -65,16 +66,23 @@ struct Conductor<'a> {
     net: NetId,
     form: Form<'a>,
     pad: Option<PartId>,
+    track: Option<&'a Track>,
+}
+
+impl Conductor<'_> {
+    fn is_pad_of(&self, part: PartId, net: NetId) -> bool {
+        self.pad == Some(part) && self.net == net
+    }
 }
 
 /// Every two nets with more than [`FROM_VOLTS`] between them that come closer than
 /// [`better_mm`], at the place that is worst. Pads of one part are as far apart as its maker
-/// made them and do not count.
+/// made them and do not count, nor does a track where it leaves one of them.
 pub fn spacings(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<Spacing> {
     let mut volts: BTreeMap<(NetId, NetId), (f64, f64)> = BTreeMap::new();
     for a in 0..d.nets.len() {
         for b in a + 1..d.nets.len() {
-            let v = between(runs, a, b);
+            let v = volts_between(runs, a, b);
             if v.1 > FROM_VOLTS {
                 volts.insert((a, b), v);
             }
@@ -87,9 +95,15 @@ pub fn spacings(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<Spacing> {
         let outside = d.board.face(layer).is_some();
         let solid = copper::pieces(d, l, layer).into_iter().filter_map(|p| {
             let pad = if let Origin::Pad(part, _) = p.origin { Some(part) } else { None };
-            Some(Conductor { net: p.net?, form: Form::Solid(p.shape), pad })
+            let track = if let Origin::Track(i) = p.origin { Some(&l.tracks[i]) } else { None };
+            Some(Conductor { net: p.net?, form: Form::Solid(p.shape), pad, track })
         });
-        let areas = l.pours.iter().filter(|p| p.layer == layer).map(|p| Conductor { net: p.net, form: Form::Area(&p.polygons), pad: None });
+        let areas = l.pours.iter().filter(|p| p.layer == layer).map(|p| Conductor {
+            net: p.net,
+            form: Form::Area(&p.polygons),
+            pad: None,
+            track: None,
+        });
         let all: Vec<Conductor> = solid.chain(areas).collect();
         for_near(&all, reach, |a, b| {
             let nets = (a.net.min(b.net), a.net.max(b.net));
@@ -103,8 +117,12 @@ pub fn spacings(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<Spacing> {
                 _ => Cover::Mask,
             };
             let (gap_mm, at) = apart(a, b);
-            let share = gap_mm / better_mm(cover, most_volts);
-            if share < 1.0 - 1e-6 && worst.get(&nets).is_none_or(|w| share < w.0) {
+            let better = better_mm(cover, most_volts);
+            let share = gap_mm / better;
+            // Below what the standard asks for, the pins are no excuse.
+            let excused =
+                || gap_mm >= least_mm(cover, most_volts) - 1e-6 && (leaves_pin(&all, a, b, better) || leaves_pin(&all, b, a, better));
+            if share < 1.0 - 1e-6 && worst.get(&nets).is_none_or(|w| share < w.0) && !excused() {
                 let bare = cover == Cover::Bare;
                 let layer = d.board.copper_name(layer);
                 worst.insert(nets, (share, Spacing { nets, layer, at, bare, gap_mm, least_volts, most_volts }));
@@ -112,6 +130,22 @@ pub fn spacings(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<Spacing> {
         });
     }
     worst.into_values().map(|w| w.1).collect()
+}
+
+/// Whether a track comes closer than `better` to a pad only where it leaves a pin of the same part, and there no closer than the two pins
+/// are to each other.
+fn leaves_pin(all: &[Conductor], track: &Conductor, pad: &Conductor, better: f64) -> bool {
+    const LOOK_MM: f64 = 0.01;
+    let (Some(t), Some(part), Form::Solid(shape)) = (track.track, pad.pad, &pad.form) else { return false };
+    let pins = all.iter().filter(|c| c.is_pad_of(part, track.net));
+    let pins: Vec<(&Shape, f64)> =
+        pins.filter_map(|c| if let Form::Solid(s) = &c.form { Some((s, s.distance(shape))) } else { None }).collect();
+    let (dx, dy) = (t.to.0 - t.from.0, t.to.1 - t.from.1);
+    let steps = (nihilo_geom::length((dx, dy)) / LOOK_MM).ceil().max(1.0) as usize;
+    (0..=steps).map(|k| k as f64 / steps as f64).map(|k| (t.from.0 + k * dx, t.from.1 + k * dy)).all(|q| {
+        let gap = shape.distance_to(q) - t.width_mm / 2.0;
+        gap >= better - 1e-6 || pins.iter().any(|(own, apart)| own.distance_to(q) <= PIN_RELIEF_MM && gap >= apart - 1e-6)
+    })
 }
 
 /// Calls `f` with every two pieces of which the boxes are no farther apart than `reach`.

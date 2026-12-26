@@ -19,8 +19,8 @@ use nihilo_ir::math::Exact as _;
 use nihilo_ir::{
     Action, Body, Bus, CheckResult, Design, Diag, Diags, Element, ElementKind, End, Expect, Expectation, Fidelity, Fight, FirmwareSpec,
     Limits, Net, NetId, NetKind, NetStress, Node, NodeReport, Part, PartClass, PartDef, PartId, PartStress, PinDef, PinFunction, PinKind,
-    PinRef, PinStress, Quantity, Range, Ratings, Read, Scenario, SimReport, Sourcing, Step, StimulusDef, Undebugged, Unit, Warmth, Wear,
-    format_si,
+    PinRef, PinStress, Quantity, Range, Ratings, Read, Readings, Scenario, SimReport, Sourcing, Step, StimulusDef, Undebugged, Unit,
+    Warmth, Wear, format_si,
 };
 use nihilo_lang::Project;
 use nihilo_motion::film::Film;
@@ -388,6 +388,8 @@ impl Whole {
                 .iter()
                 .filter_map(|u| Some(Undebugged { pin: PinRef { part: own[u.pin.part]?, ..u.pin }, ..*u }))
                 .collect(),
+            readings: n.readings.iter().filter_map(|r| Some(Readings { pin: pin(r.pin)?, codes: r.codes.clone() })).collect(),
+            unread: n.unread,
             worn: n.worn.iter().filter_map(|w| Some(Wear { part: own[w.part]?, ..*w })).collect(),
             ..NodeReport::default()
         };
@@ -449,7 +451,7 @@ impl Whole {
         }
         let mut out = Diags::default();
         for (to, (volts, margin, from, r)) in worst {
-            let unit = |p: PinRef| d.parts[p.part].path.split('/').next().unwrap_or_default().to_string();
+            let unit = |p: PinRef| d.parts[p.part].path.rsplit_once('/').map_or("", |(unit, _)| unit).to_string();
             let text = format!(
                 "in `{}` the ground of `{}` is up to {} above that of `{}`: a low from {} may be none at {}, which bears {}",
                 r.scenario,

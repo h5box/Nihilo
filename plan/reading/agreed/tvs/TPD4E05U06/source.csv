@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPDxE05U06 1, 4, 6 Channel ESD Protection Device for Super-Speed (Up to 6 Gbps) Interface",-,-,-,-,1
+all,document,SLVSBO7O,-,-,-,-,1
+all,revision,O,-,-,-,-,1
+all,date,AUGUST 2024,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tpd4e05u06.pdf,-,-,-,-,-
+all,sha256,798ab5d3cf58d18abb1de446de304b402e794f10dbdba0d04bc40ea256002df8,-,-,-,-,-
+all,pages,39,-,-,-,-,-
+all,number,TPD4E05U06DQAR,USON-10,-40C..125C,reel 3000,-,37

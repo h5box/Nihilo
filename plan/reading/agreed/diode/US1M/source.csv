@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,MDD (Microdiode Semiconductor),-,-,-,-,1
+all,title,SURFACE MOUNT ULTRA FAST RECTIFIER US1A THRU US1M,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,2025A6,-,-,-,-,1
+all,date,-,-,-,-,-,-
+all,address,https://datasheet.lcsc.com/datasheet/pdf/89b4a1927916d4412d7e6f222faa3abd.pdf,-,-,-,-,-
+all,sha256,697dd8d49fb65a825ccfddf2ef87990a4a4a16387d91da1e03116ae239186e48,-,-,-,-,-
+all,pages,3,-,-,-,-,-
+all,number,US1M,SMA,-,-,-,1

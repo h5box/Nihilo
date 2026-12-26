@@ -1,0 +1,15 @@
+// Twenty modules along a busbar, a metre apart, each with a cable to the next. The weights are estimates.
+use module
+
+machine Row {
+    brief "Twenty thermometers beside a busbar"
+    link rail { box 20000mm x 40mm x 5mm; mass 3kg }        // of plastic, an estimate
+    repeat n 1..20 {
+        bar$n: BusbarTemp { on rail at $n*1000mm-10500mm 0mm 5mm; mass 40g; set addr.number $n; without psu plc next rest tap }
+    }
+    repeat n 1..19 {
+        cable c$n from bar$n/j to bar$n+1/j { length 1000mm; section 0.5mm2 }
+    }
+    fed bar1/P24            // by the machine that it stands in
+    limits { ambient -10C..60C; quantity 3 }
+}

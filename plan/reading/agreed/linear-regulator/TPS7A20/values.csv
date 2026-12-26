@@ -5,7 +5,7 @@ all,reference_voltage,-,-,-,-,-
 all,adjust_current,-,-,-,-,-
 all,adjust_range,-,-,-,-,-
 TPS7A2033PDBVR,dropout,-,-,145mV,iout=300mA,6
-all,current_limit,360mA,520mA,?,-,7
+all,current_limit,360mA,520mA,730mA,-,7
 all,short_current,-,160mA,-,-,7
 all,quiescent_current,-,6.5uA,15uA,iout=0mA,6
 all,loaded_current,-,2000uA,-,iout=300mA,6
@@ -14,10 +14,10 @@ all,line_regulation,-,0.03%/V,-,vin=vout+0.3V..6.0V,6
 all,load_regulation,-,19mV,-,iout=1mA..300mA,6
 all,startup_time,-,750us,1150us,-,7
 all,input_capacitor,-,1uF,-,-,5
-all,output_capacitor,1uF,?,200uF,-,5
+all,output_capacitor,1uF,-,200uF,-,5
 all,output_esr,-,-,100mohm,-,5
 all,discharge_ohms,-,150ohm,-,-,7
-all,reverse,-,?,-,-,26
+all,reverse,-,diode,-,-,26
 all,enable_high,0.9V,-,-,-,7
 all,enable_low,-,-,0.3V,-,7
 all,enable_rise,-,-,-,-,-

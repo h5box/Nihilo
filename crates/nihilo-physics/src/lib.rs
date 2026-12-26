@@ -43,4 +43,4 @@ pub use judge::{demands, findings, lasting_amps, overloaded_contacts};
 pub use load::{Growing, Once, from_nowhere, growing, lasting_watts, seldom, stated, watts};
 pub use shunt::shunts;
 pub use signal::edges;
-pub use spacing::spacings;
+pub use spacing::{spacings, volts_between};

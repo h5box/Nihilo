@@ -1,5 +1,5 @@
-/* time.c - what counts: the counter that others are built from, TIMER0 and TIMER1 (DS 12.8), the watchdog
- * (DS 12.9) and the timer of the RISC-V architecture, which the Arm cores can use as well (DS 3.1.8). */
+/* time.c - what counts: the counter that others are built from, the timers (DS 12.8) and the watchdog
+ * (DS 12.9). */
 
 static uint64_t counted(const chip *c, const counter *k) {
     nh_time gone = c->now - k->since;
@@ -46,12 +46,9 @@ enum {
     TIMERAWL = 0x28,
     DBGPAUSE = 0x2c,
     TIMER_PAUSE = 0x30,
-    TIMER_LOCKED = 0x34,
-    TIMER_SOURCE = 0x38,
-    TIMER_INTR = 0x3c,
-    TIMER_INTE = 0x40,
-    TIMER_INTF = 0x44,
-    TIMER_INTS = 0x48,
+    TIMER_INTE = TIMER_INTR + 4,
+    TIMER_INTF = TIMER_INTR + 8,
+    TIMER_INTS = TIMER_INTR + 12,
 };
 
 static uint64_t timer_tick(const chip *c, int n) {
@@ -189,13 +186,14 @@ enum { DOG_CTRL = 0x00, DOG_LOAD = 0x04, DOG_REASON = 0x08, DOG_SCRATCH0 = 0x0c,
 #define REASON_FORCE BIT(1)
 
 static uint32_t dog_left(const chip *c) {
-    uint64_t gone = counted(c, &c->dog.gone);
+    uint64_t gone = counted(c, &c->dog.gone) * DOG_STEPS;
     return gone < c->dog.load ? c->dog.load - (uint32_t)gone : 0;
 }
 
 static void dog_plan(chip *c) {
     counter_tick(c, &c->dog.gone, c->dog.ctrl & DOG_ENABLE ? ticker_period(c, TICK_WATCHDOG) : 0);
-    wait_time(c, WAIT_WATCHDOG, c->dog.gone.tick ? counted_at(&c->dog.gone, c->dog.load) : NH_NEVER);
+    wait_time(c, WAIT_WATCHDOG,
+              c->dog.gone.tick ? counted_at(&c->dog.gone, (c->dog.load + DOG_STEPS - 1) / DOG_STEPS) : NH_NEVER);
 }
 
 static void watchdog_due(nh_part *p, chip *c, int n) {
@@ -239,7 +237,7 @@ static void dog_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         c->dog.ctrl = put(was, value, how) & (DOG_ENABLE | 7u << 24);
         c->core.cpu.watched |= (c->dog.ctrl & DOG_ENABLE) != 0;
         if ((c->dog.ctrl & ~was & DOG_ENABLE) && !ticker_period(c, TICK_WATCHDOG))
-            nh_fault(p, "the watchdog is switched on while its ticks are off (TICKS_WATCHDOG_CTRL): it never bites");
+            nh_fault(p, "the watchdog is switched on while its ticks are off (" DOG_TICKS_AT "): it never bites");
         dog_plan(c);
         if (trigger)
             watchdog_bites(p, c, REASON_FORCE);
@@ -256,49 +254,3 @@ static void dog_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
 }
 
 static const block_kind dog_kind = {.read = dog_read, .write = dog_write, .reset = dog_reset, .clock = dog_clock};
-
-/* ---------------------------------------------------- MTIME, part of SIO */
-
-enum { MTIME_CTRL = 0x1a4, MTIME = 0x1b0, MTIMEH = 0x1b4, MTIMECMP = 0x1b8, MTIMECMPH = 0x1bc };
-#define MTIME_EN BIT(0)
-#define MTIME_FULLSPEED BIT(1)
-
-/* The interrupt is a level: it is there as long as the time has got to the value. */
-static void mtime_tell(nh_part *p, chip *c) {
-    uint32_t ctrl = c->sio.mtime_ctrl;
-    counter_tick(c, &c->sio.mtime,
-                 !(ctrl & MTIME_EN)       ? 0
-                 : ctrl & MTIME_FULLSPEED ? c->clk.period[CLK_SYS]
-                                          : ticker_period(c, TICK_RISCV));
-    uint64_t end = (uint64_t)c->sio.compare[1] << 32 | c->sio.compare[0], now = counted(c, &c->sio.mtime);
-    irq_line(p, c, IRQ_MTIMECMP, now >= end);
-    wait_time(c, WAIT_MTIME, now >= end ? NH_NEVER : counted_at(&c->sio.mtime, end));
-}
-
-static void mtime_due(nh_part *p, chip *c, int n) {
-    (void)n;
-    mtime_tell(p, c);
-}
-
-static uint32_t mtime_read(nh_part *p, chip *c, uint32_t reg) {
-    uint64_t now = counted(c, &c->sio.mtime);
-    if (reg == MTIME || reg == MTIMEH) {
-        counter_stays(p, c, &c->sio.mtime);
-        return (uint32_t)(now >> (reg == MTIMEH ? 32 : 0));
-    }
-    stays(p, c, NEVER);
-    return reg == MTIME_CTRL ? c->sio.mtime_ctrl : c->sio.compare[reg == MTIMECMPH];
-}
-
-static void mtime_write(nh_part *p, chip *c, uint32_t reg, uint32_t value) {
-    uint64_t now = counted(c, &c->sio.mtime);
-    if (reg == MTIME)
-        counter_set(c, &c->sio.mtime, now >> 32 << 32 | value);
-    else if (reg == MTIMEH)
-        counter_set(c, &c->sio.mtime, (uint64_t)value << 32 | (uint32_t)now);
-    else if (reg == MTIME_CTRL)
-        c->sio.mtime_ctrl = value & 15;
-    else
-        c->sio.compare[reg == MTIMECMPH] = value;
-    mtime_tell(p, c);
-}

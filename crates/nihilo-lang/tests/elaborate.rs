@@ -117,7 +117,7 @@ fn windows_to_memory() {
         if path.ends_with("package.nhl") {
             let text = String::from_utf8(bytes).unwrap();
             let ram = "ram 2KiB at 0x20000000;";
-            let more = "data-ram 4KiB at 0x18000000; window 1KiB at 0x10000000 of 0x20000400; window 16KiB at 0x8000000 of 0; cache 1KiB line 32 ways 4 oldest-first; data-cache 64B line 16 ways 2; rewritable 4KiB; cycles divide 3 divisor-zeros 1 unaligned 2 load 1 load-use 1 across 4;";
+            let more = "data-ram 4KiB at 0x18000000; window 1KiB at 0x10000000 of 0x20000400; window 16KiB at 0x8000000 of 0 no-lookup no-allocate; cache 1KiB line 32 ways 4 oldest-first; data-cache 64B line 16 ways 2; rewritable 4KiB; cycles divide 3 divisor-zeros 1 unaligned 2 load 1 load-use 1 across 4; bus 1024KiB at 0x40000000 load 4 store 5; bus 4KiB at 0xd0000000 load 1 store 1;";
             assert!(text.contains(ram));
             bytes = text.replace(ram, &format!("{ram} {more}")).into_bytes();
         }
@@ -128,7 +128,7 @@ fn windows_to_memory() {
     let c = compile(&project);
     let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
     let BehaviorKind::Mcu(mcu) = &d.def(d.mcus().next().unwrap()).behavior.as_ref().unwrap().kind else { panic!("it is a processor") };
-    let window = |base, bytes, of| MemoryWindow { base, bytes, of };
+    let window = |base, bytes, of| MemoryWindow { base, bytes, of, no_lookup: base == 0x800_0000, no_allocate: base == 0x800_0000 };
     assert_eq!(mcu.cache, Some(MemoryCache { bytes: 1024, line: 32, ways: 4, oldest: true }));
     assert_eq!(mcu.data_cache, Some(MemoryCache { bytes: 64, line: 16, ways: 2, oldest: false }));
     assert_eq!(mcu.data_ram, Some(MemoryRange { base: 0x1800_0000, bytes: 4096 }));
@@ -137,6 +137,8 @@ fn windows_to_memory() {
         mcu.cycles,
         Some(CoreCycles { divide: 3, divisor_zeros: 1, unaligned: 2, load: 1, load_use: 1, across: 4, ..Default::default() })
     );
+    let bus = |base, bytes, load, store| UnitBus { base, bytes, load, store };
+    assert_eq!(mcu.buses, [bus(0x4000_0000, 1 << 20, 4, 5), bus(0xd000_0000, 4096, 1, 1)]);
     assert_eq!(mcu.windows, [window(0x1000_0000, 0x400, 0x2000_0400), window(0x800_0000, 0x4000, 0)]);
 }
 
@@ -159,6 +161,33 @@ fn a_library_that_cannot_be_meant() {
     assert_eq!(said("driver \"b.c\""), ["E023 package a/b has no file `b.c`"]);
     assert_eq!(said("driver a.c"), ["E021 expected a file name in quotes, found `a.c`"]);
     assert_eq!(said("driver"), ["E021 `driver` needs a file name in quotes"]);
+}
+
+/// Two chips of a family share drivers; the lock file has to know the package they come from.
+#[test]
+fn a_chip_starts_with_files_of_another_package() {
+    let said = |used: &str, startup: &str| {
+        let chip = format!(
+            "package \"1.0.0\"\n{used}\npart Chip {{\nclass mcu\npin 1 VDD power-in operating 2V..5V\npin 2 GND ground\n\
+             behavior \"chip.c\" {{ symbol chip; supply VDD on 2V off 1V }}\n\
+             mcu {{ isa rv32ec; flash 16KiB at 0x0; ram 2KiB at 0x20000000; startup {startup}; linker-script \"chip.c\"; include \".\" }}\n\
+             footprint \"F\" {{ dual 2 pitch 1mm span 2mm pad 1mm x 1mm }}\n}}\n"
+        );
+        let mut project = Project::detached();
+        for (path, name, text) in [("a/chip", "package.nhl", &chip[..]), ("a/other", "package.nhl", "package \"1.0.0\"\n")] {
+            let files = [(name, text), ("chip.c", ""), ("fw.c", "")];
+            let files = files.into_iter().filter(|(n, _)| *n != "fw.c" || path == "a/other");
+            let files = files.map(|(name, text)| (name.to_string(), text.as_bytes().to_vec().into())).collect();
+            project.registry.insert(Package { path: path.into(), files });
+        }
+        project.overlay.insert("hw/main.nhl".into(), "use a/chip\ndevice T { net GND ground }".into());
+        let all = compile(&project).diags.0.into_iter().filter(Diag::is_error);
+        all.map(|d| format!("{} {} [{}]", d.code, d.message, d.help.unwrap_or_default())).collect::<Vec<_>>()
+    };
+    assert_eq!(said("use a/other", "\"chip.c\" \"a/other/fw.c\""), [""; 0]);
+    let wanted = "E023 package a/chip has no file `a/other/fw.c` [to take it from there, write `use a/other` above the part]";
+    assert_eq!(said("", "\"a/other/fw.c\""), [wanted]);
+    assert_eq!(said("use a/other", "\"a/other/no.c\""), ["E023 package a/chip has no file `a/other/no.c` []"]);
 }
 
 #[test]

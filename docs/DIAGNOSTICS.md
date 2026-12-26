@@ -66,6 +66,12 @@ The span points at the brace that was left open.
 Blocks, lists and brackets may lie 64 levels deep in each other. Nobody writes that on
 purpose; look for a brace that was meant to close.
 
+### L014 - This cannot be repeated
+
+`repeat n 1..60 { .. }` writes its block sixty times, with 1 to 60 for `$n`. It needs a name, two whole numbers of which the second is not the smaller one, and a block, and writes
+no more than 10000 times. In the block `lamp$n` and `lamp$n+1` are names, `$n` and `$n*400mm-10mm` numbers; a text in quotes stays as it is. `evolve` cannot give a value to a
+single part that `repeat` has made: write that one out.
+
 ## Project and packages
 
 ### E001 - No project here, or one too many
@@ -877,13 +883,16 @@ With several controllers `firmware` below `[device]` does not say whose it is: g
 own `sources` below `[firmware.<path of the part>]` in `nihilo.toml`. The path must be that of a
 microcontroller, and nobody gets firmware from both places.
 
+`memory = "ram"` in `nihilo.toml` is for a chip whose package has a `ram-script`. For the others take the line out.
+
 ## Static laws: machines
 
 ### J001 - A cable that does not fit its ends
 
 A cable ends at a part that is no connector, two cables are plugged into the same one, or a wire
 comes to a contact that the board leaves open. Give the board a connector for each cable; what
-passes a supply on needs two. Or a wire is thinner or thicker than what the contacts hold: `section` of the cable
+passes a supply on needs two. Contacts with screws may hold two wires, of cables that lead on to the next board: `twin 0.5mm2` in the `rating` of the
+connector says how thick each may be then. Or a wire is thinner or thicker than what the contacts hold: `section` of the cable
 against `wires` in the `rating` of the connector. Without `wires` in its package nobody compares them.
 
 ### J002 - A missing or wrong ground
@@ -905,7 +914,8 @@ The boards at the ends of a cable state voltages for this net that are more than
 No unit delivers power to nets that cables join, usually because `without` took the bench supply
 away: the machine needs a unit with the battery, or one that keeps its supply. If several units feed
 the same net, most often the bench supply of a device is still there; currents and losses are then
-worked out as if the first of them were alone.
+worked out as if the first of them were alone. `fed pump/V24` in a machine that is a part of a
+larger one says that it gets this supply from there; in the larger one it counts no more, and something has to feed it.
 
 A board may pass on what it gets by cable, through a switch, a fuse, a shunt or a regulator. If such
 boards feed each other in a ring, there is no source at all.
@@ -1355,6 +1365,11 @@ real gear lets the joint go to and fro, printed ones and cheap gear motors by de
 turns without its joint for a fault, may work here and fail on the table. `backlash 0deg` says that none is meant. It is not asked of a `drive` that names
 only a shaft, though a servo has a gear inside.
 
+### J044 - A machine in air that it was not made for
+
+A machine that stands in another one says in its `limits` for which `ambient` it is made, or is taken to stand in a room of 15 to 35 °C, and the machine around it stands in warmer or colder
+air. Give the inner one the range that it will meet and check it alone: its devices are judged by their own limits.
+
 ## Firmware and simulation
 
 ### S001 - An expectation did not come true
@@ -1743,6 +1758,27 @@ shutdown, standby or quiescent current in the datasheet, add its highest value t
 package, for example as `load off VIN GND amps 5uA` that the model of the part switches. Not looked at: what flows backwards into the output of
 a chip whose input is dead, chips whose current nobody counts, and promises beyond the first ones that ask for 64 voltages at a time.
 
+### S042 - There is no small form for this part
+
+`nihilo small` replaces the circuit of a board by a simpler one that keeps its firmware, its plugs and what people see and hear. For the
+part in the message there is no rule yet: bridges with a coil or a motor behind them, and motors. Such a device can be played in full only,
+with `nihilo sim`.
+
+### S043 - The small form differs from the device
+
+A scenario was played in full and in the small form, and something that has to be equal is not. The message names both. Equal have to be: whether
+each promise is kept, the words, lines and order of texts, the messages of parts, the pictures; and nothing may come more than 1 ms earlier or
+later, or 2 ms from the first line on that has another number of characters, as `-10.0` for `-9.8`: a program that waits for its end waits for one
+tick more. The current of the supply may differ by 5 %.
+
+What a converter tells the firmware may differ by one step, for two voltages that are as near as one likes can lie at both sides of an edge
+between two steps. More is allowed only where the full runs with coarse and with fine tolerances differ by as much at the same pin.
+A number in a text may be another one only after a converter has told another one, and a picture only if one of the full runs has shown it. `nihilo small`
+writes how many differ and by how much. The converters of controllers are looked at; behind any other one all numbers have to be equal.
+
+The full run is the judge, so this small form must not take the place of the device in anything larger. Nothing in the source is wrong by that. Simulate the
+device in full, and tell us: a rule by which the program makes such forms does not hold for this circuit.
+
 ## Layout, enclosure, physics
 
 ### F001 - The parts do not fit on the board
@@ -2093,7 +2129,8 @@ or made from a `sheet`.
 - Milled: no tool reaches a face along x, y or z, from either end. Or two walls meet in a sharp inner corner,
   and an end mill is round: a corner so deep needs a tenth of its depth plus 0.5 mm as radius.
 - Printed from filament: something hangs over and needs supports, which leave marks. A note, because it can be
-  meant; one for all if there are more than three such solids, with the worst of them, and `nihilo solids` has the rest.
+  meant; one for all if there are more than three such solids, with the worst of them, and `nihilo solids` has the rest. It speaks of the solid
+  as it is drawn; `nihilo solids` also writes `print.md`, which says how it lies better.
 
 - From a sheet, which is as thick as t: it is thinner than 0.5 mm or thicker than 6; a bend is tighter than t, or than 3 t for 6061,
   which cracks; a flange is shorter than 3 t; a hole is narrower than t, nearer than 1.5 t to an edge or than 2 t to a bend; a cut
@@ -2373,7 +2410,8 @@ a boot supply that rides on its switch looks like more volts than it has. Each e
 one, about the worst pair, and `data.others` has the rest.
 
 Move the parts or tracks apart, or raise `clearance` in `rules` for the whole board. Pads of the same
-part are as its maker made them and do not count. This is no judgement on mains voltage or on
+part are as its maker made them and do not count, nor does a track within 0.25 mm of its own pin that is no closer to the next pin than
+the two pins are to each other. This is no judgement on mains voltage or on
 insulation that protects people: other standards ask for ten times as much there.
 
 ### P012 - A contact carries more than it is made for

@@ -145,7 +145,7 @@ fn counts_are_those_of_the_report() {
     let (d, image) = fake::example().unwrap();
     let sc = fake::scenario(&d, "boot");
     let mut s = fake::start(&image, &d, sc);
-    s.begin(&d, sc, &RunOptions { waves: (1..d.nets.len()).collect(), frames_every: Some(0.1) }).unwrap();
+    s.begin(&d, sc, &RunOptions { waves: (1..d.nets.len()).collect(), frames_every: Some(0.1), ..RunOptions::default() }).unwrap();
     for t in [0.0, 0.7, 1.3] {
         s.run_until(t).unwrap();
         let recorded = |n: NodeReport| NodeReport {

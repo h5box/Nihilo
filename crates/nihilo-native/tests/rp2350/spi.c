@@ -3,12 +3,11 @@
 
 #include <string.h>
 
-#define SPI0_ 0x40080000u
 enum { CR0 = 0, CR1 = 4, DR = 8, SR = 0xc, CPSR = 0x10, IMSC = 0x14, RIS = 0x18, MIS = 0x1c, ICR = 0x20 };
 enum { SPO = 64, SPH = 128, LBM = 1, SSE = 2, MS = 4 };
 enum { TFE = 1, TNF = 2, RNE = 4, RFF = 8, BSY = 16 };
 enum { ROR = 1, RT = 2, RX = 4, TX = 8 };
-enum { IRQ_SPI0 = 31, F_SPI = 1, IE = 0x40 };
+enum { F_SPI = 1, IE = 0x40 };
 enum { MISO = PIN_GPIO16, NSS = PIN_GPIO17, SCK = PIN_GPIO18, MOSI = PIN_GPIO19 };
 
 /* --------------------------------------------------------------- the target */
@@ -64,12 +63,12 @@ static void pins(void) {
         set(IO_CTRL(n), F_SPI);
     }
 }
-/* SCK is 150 MHz / divider / (1 + rate). */
+/* SCK is clk_peri / divider / (1 + rate). */
 static void ready(int mode, int bits, uint32_t divider, uint32_t rate) {
     rig_start();
     rig_ram(); /* moving the state for each of so many edges takes a minute */
     rig_fast();
-    unreset(BIT(6) | BIT(9) | BIT(18));
+    unreset(R_PINS | R_SPI0);
     memset(&t, 0, sizeof t);
     t.spo = mode >> 1;
     t.sph = mode & 1;
@@ -86,7 +85,7 @@ static void ready(int mode, int bits, uint32_t divider, uint32_t rate) {
     CHECK(get(SPI0_ + SR) == (TFE | TNF));
 }
 
-#define CLOCK (1e12 / 150e6)
+#define CLOCK (1e12 / RIG_HERTZ)
 
 /* All modes and lengths; words of which more bits are written than are sent */
 TEST(frames) {
@@ -135,7 +134,8 @@ TEST(rates) {
 
 /* DS 12.3.4.14 and the registers: levels of four words, words that are lost, and one that nobody fetches */
 TEST(interrupts) {
-    ready(1, 8, 2, 14); /* 5 MHz */
+    ready(1, 8, 2, 14);
+    nh_time bit = (nh_time)(30 * CLOCK);
     set(SPI0_ + CR1, 0);
     CHECK(get(SPI0_ + RIS) == TX);
     for (int n = 0; n < 8; n++) /* before it is switched on */
@@ -144,7 +144,7 @@ TEST(interrupts) {
     enable(IRQ_SPI0);
     set(SPI0_ + IMSC, TX);
     set(SPI0_ + CR1, SSE);
-    run_for(4 * 1600 * NH_NS);
+    run_for(32 * bit);
     CHECK(entered() == IRQ_SPI0 && get(SPI0_ + MIS) == TX);
     set(SPI0_ + IMSC, RX | RT | ROR);
     leave();
@@ -159,9 +159,9 @@ TEST(interrupts) {
     for (int n = 0; n < 7; n++)
         CHECK(get(SPI0_ + DR) == t.answer[n]);
     CHECK(get(SPI0_ + MIS) == 0);
-    run_for(32 * 200 * NH_NS - 100 * NH_NS);
+    run_for(32 * bit - bit / 2);
     CHECK(get(SPI0_ + MIS) == 0);
-    run_for(200 * NH_NS);
+    run_for(bit);
     CHECK(get(SPI0_ + MIS) == RT); /* 32 bits after the last read */
     CHECK(get(SPI0_ + DR) == t.answer[7] && get(SPI0_ + RIS) == TX);
     leave();

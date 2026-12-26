@@ -9,8 +9,8 @@ all,body_across,1.9mm,-,2.1mm,36
 all,body_along,1.9mm,-,2.1mm,36
 all,height,0.7mm,-,0.8mm,36
 all,leads_down,-,-,-,-
-all,below_across,?,0.9mm,?,36
-all,below_along,?,1.6mm,?,36
+all,below_across,0.8mm,0.9mm,1.0mm,36
+all,below_along,1.5mm,1.6mm,1.7mm,36
 all,tab_width,-,-,-,-
 all,tab_length,-,-,-,-
 all,land_pitch,-,0.5mm,-,37

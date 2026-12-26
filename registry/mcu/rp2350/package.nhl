@@ -201,8 +201,8 @@ part Rp2354a {
         switch usb-dm-down USB_DM GND ron 15kohm roff 10M closed 1
     }
 
-    stimulus clock-error 0% -0.1%..0.1% bench -0.005%..0.005% "deviation of the crystal"
-    stimulus rosc-error 0% -50%..100% bench -50%..100% "deviation of the oscillator that the chip starts with"
+    stimulus clock-error 0% -0.1%..0.1% bench -0.005%..0.005% "deviation of the crystal; above 0 every clock made from it runs too fast"
+    stimulus rosc-error 0% -50%..100% bench -50%..100% "deviation of the oscillator that the chip starts with; above 0 it runs too fast"
     behavior "rp2350.c" { symbol rp2350; supply IOVDD_1 on 2V off 1.5V }
     mcu {
         isa cortex-m33
@@ -212,7 +212,7 @@ part Rp2354a {
         window 2048KiB at 0x14000000 of 0x10000000
         cache 16KiB line 8 ways 2
         rewritable 32KiB
-        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_uart.c" "fw/hal_pwm.c" "fw/hal_pulses.c" "fw/hal_half.c" "fw/hal_adc.c" "fw/hal_timer.c" "fw/hal_spi.c" "fw/hal_i2c.c" "fw/hal_store.c" "fw/hal_usb.c"
+        startup "fw/startup.c" "fw/hal_system.c" "fw/flash.c" "fw/hal_uart.c" "fw/hal_pwm.c" "fw/hal_pulses.c" "fw/hal_half.c" "fw/hal_adc.c" "fw/hal_timer.c" "fw/hal_spi.c" "fw/hal_i2c.c" "fw/hal_store.c" "fw/hal_usb.c"
         linker-script "fw/rp2354a.ld"
         include "fw"
         cflags "-Os"
