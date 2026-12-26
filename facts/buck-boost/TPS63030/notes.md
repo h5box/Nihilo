@@ -1,0 +1,10 @@
+- Both parts share SLVS696D (Rev D, April 2020) in WSON-10 (DSK, DSK0010A); TPS63030 is adjustable (1.2-5.5 V) and TPS63031 is fixed 3.3 V.
+- Page 19 Op temp says -40 to 125 C (used in source.csv), whereas Section 7.3 (page 4) and page 1 specify TA = -40 to 85 C and TJ = -40 to 125 C (used in limits.csv).
+- Misprint in Section 7.1 (page 4): Absolute Maximum Ratings lists ILIM and SS (pins this part does not have) instead of PS/SYNC; PS/SYNC absolute limit is therefore -.
+- Section 7.5 (page 5) lists TPS63031 output voltage and TPS63030 FB voltage under PS/SYNC = VIN (fixed frequency: ±1%, recorded) and under PS/SYNC = GND (power-save: -3% / +6%).
+- Section 7.5 lists single High-side and Low-side switch ON-resistance specs (both 200 mohm typ at VIN = VINA = 3.6 V) without L1/L2 separation; all four switch items use 200 mohm.
+- Oscillator frequency is 2200-2600 kHz (2400 kHz typ; sync range identical, page 5); misprint on page 12 Eq. 3 says "typical 2.5 MHz".
+- Section 7.5 lists VIN minimum start-up voltage as 1.6 / 1.8 / 2.0 V full range (1.6 / 1.8 / 1.9 V for 0-85 C); lockout_fall records VUVLO decreasing on VINA (1.4 / 1.5 / 1.6 V).
+- Table 2 (page 11) uses C1 = 10 uF and C2 = 2 x 10 uF (20 uF total, matching pages 1 and 10); page 12 text recommends >= 4.7 uF input, 0.1 uF (<= 0.22 uF) VINA bypass, and 10 uF nominal output capacitance.
+- Table 1 (page 3) prints package marking CEF for both TPS63030DSK and TPS63031DSK; page 19 addendum lists CEE for TPS63030 and CEF for TPS63031.
+- No PGOOD pin exists (no max current limit row in limits.csv), no fixed soft-start timer is specified, and no 25 C max dissipation rating (watts) is printed.
