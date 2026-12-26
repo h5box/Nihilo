@@ -1,0 +1,7 @@
+- Datasheet is genuine legacy International Rectifier PD - 97439A (03/09/12), retrieved via LCSC C67274 (Infineon Technologies acquired International Rectifier in 2015).
+- Page 1 lists `VGS` Absolute Maximum Rating as `±16 V`, whereas page 2 `IGSS` leakage is tested at `VGS = 20 V` and `-20 V`; `limits.csv` records `16V` from the Absolute Maximum Ratings table.
+- Page 1 lists steady-state `RthetaJA` max `100 C/W` (Note 3: surface mounted on 1 in square Cu board) and transient `RthetaJA (t<10s)` max `99 C/W` (Note 4); steady-state `100C/W` is recorded in `limits.csv`.
+- Page 2 `VGS(th)` is tested at `ID = 25uA` (not the usual `250uA`).
+- Page 8 package name is `Micro3 (SOT-23)`, conforming to JEDEC `TO-236AB`. `L1 = 0.54 REF` is not used for `lead_length`; Note 7 states dimension `L` (`0.40..0.60 mm`) is the lead length for soldering to a substrate.
+- Page 8 Recommended Footprint marks `2.742` across the outer edges of the top and bottom pads (`land_outer`), `0.972` pad length, `0.802` pad width, `0.950` pitch, and `1.900` between bottom pad centres.
+- Page 10 lists `Orderable part number` `IRLML0060TRPbF` (tape and reel, 3000) with `Qualification level: Consumer` and `MSL1`.

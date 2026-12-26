@@ -1,0 +1,8 @@
+- P-channel part: all voltages and currents entered without minus signs per forms.md.
+- Marked "NOT RECOMMENDED FOR NEW DESIGN, USE DMP2045U" across the datasheet.
+- Page 1 equivalent circuit explicitly shows a back-to-back Zener "Gate Protection Diode" (gate_diode = yes); ESD protected up to 3 kV.
+- Page 2 PD (0.9 W), RthetaJA (139 C/W), and RthetaJC (32 C/W) assume Note 6 (FR-4, minimum recommended pad layout). Page 5 Fig. 12 prints RthetaJA = 171 C/W; table value (139 C/W) is entered.
+- Page 2 RthetaJC (32 C/W) specifies no side; SOT-23 has no exposed pad below.
+- Body diode voltage and current are not printed in the page 2 table.
+- Page 6 SOT23 table uses D = 0.89 / 0.915 / 1.03 mm for pitch; pad layout X1 = 1.35 mm runs from centerline to outer edge, so land_pitch and land_inner are -.
+- Downloaded genuine Diodes Incorporated DS31735 Rev. 13 - 3 PDF via LCSC (C96616); diodes.com is refused.

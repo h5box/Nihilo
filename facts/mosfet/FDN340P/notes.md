@@ -1,0 +1,7 @@
+- P-channel part: all voltages and currents entered without minus signs per forms.md.
+- Case is onsemi SUPERSOT-23 / CASE 527AG (slightly wider span and larger recommended pads than standard CASE 318 SOT-23).
+- Page 1 ID (2 A), PD (0.5 W), and RthetaJA (250 C/W) use Note 1a (0.02 in^2 pad of 2 oz Cu, largest copper area; Note 1b prints "001 in^2" -> 0.46 W / 270 C/W).
+- Page 1 RthetaJC = 75 C/W is referenced to the solder mounting surface of the drain pins (Note 1).
+- Page 2 RDS(on) at TJ = 125 C, VGS = -4.5 V, ID = -2 A is 77 typ / 120 max mohm (entered in on_ohms_hot).
+- Page 2 IS (diode continuous forward current) = -0.42 A is in the MAX column (entered in most).
+- Page 2 gate leakage is split into IGSSF (100 nA) and IGSSR (-100 nA).

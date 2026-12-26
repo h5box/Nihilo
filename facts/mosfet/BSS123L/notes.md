@@ -1,0 +1,6 @@
+- Page 1 gate rating is +-20 Vdc continuous (+-40 Vpk non-repetitive, tp <= 50 us).
+- Page 1 PD (225 mW) and RthetaJA (556 C/W) assume FR-5 board 1.0 x 0.75 x 0.062 in.
+- Page 1 schematic shows no gate protection diode (gate_diode = no); Note 4 mentions "ESD between the gate and source serves only" alongside HBM Class 0A.
+- Page 2 prints gfs = 80 mmhos min (entered as 80 mS).
+- Page 2 switching characteristics carry a stray "(4)" reference; test condition labels drain current "IC" and gate resistor "RGS".
+- Page 5 CASE 318 table prints e = 1.78 / 1.90 / 2.04 mm (between pins 1 and 2); adjacent pad pitch is 0.95 mm from the footprint.

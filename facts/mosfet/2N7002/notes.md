@@ -1,0 +1,7 @@
+- Downloaded genuine JSCJ/JCET PDF (J,Sep,2016) via LCSC (C8545); footer shows www.cj-elec.com.
+- Page 1 TJ max is 150 C (no min TJ printed) and Tstg is -50 to +150 C (entered as junction range; note -50 C, not -55 C).
+- Page 2 prints "ms" for gfs (meaning mS); Ciss, Coss, Crss, td(on), td(off) carry a footnote "*These parameters have no way to verify."
+- Page 2 capacitance values are under MAX (no TYP printed).
+- Page 4 SOT-23 drawing defines L1 = 0.300..0.500 mm as the lead foot on the board (used for lead_length); L = 0.550 REF is the total protruding leg.
+- Page 4 suggested pad layout prints 1.9 mm center-to-center between pins 1 and 2 (not adjacent pitch), so land_pitch is left -.
+- Page 5 specifies standard 7" reel packing = 3000 pcs.

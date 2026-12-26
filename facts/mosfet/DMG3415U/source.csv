@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Diodes Incorporated,,,,,1
+title,DMG3415U P-CHANNEL ENHANCEMENT MODE MOSFET,,,,,1
+document,DS31735,,,,,1
+revision,13 - 3,,,,,1
+date,March 2018,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/6b1b9f621f8674f7d69ad8e7916f5c28.pdf,,,,,-
+sha256,e660da6061b22a681c25a4e18e2f6e0c58fcacbadab8d1d16c65a791ee503e8f,,,,,-
+pages,7,,,,,-
+number,DMG3415U-7,SOT-23,-,reel 3000,-,1
+number,DMG3415UQ-7,SOT-23,-,reel 3000,-,1
+number,DMG3415U-13,SOT-23,-,reel 10000,-,1
