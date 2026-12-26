@@ -189,6 +189,7 @@ pub struct Elab<'p> {
     places: Vec<Place>,
     values: Vec<NewValue>,
     texts: Vec<(String, Syntax)>,
+    magnets: Vec<(String, Syntax)>,
 }
 
 /// Far more than fits on a board. Modules that hold each other many times over would fill
@@ -235,6 +236,7 @@ impl<'p> Elab<'p> {
             places: Vec::new(),
             values: Vec::new(),
             texts: Vec::new(),
+            magnets: Vec::new(),
         }
     }
 
@@ -920,6 +922,10 @@ impl<'p> Elab<'p> {
                             self.texts.push((scope.prefix.clone(), b.clone()));
                             Ok(())
                         }
+                        "magnet" => {
+                            self.magnets.push((scope.prefix.clone(), b.clone()));
+                            Ok(())
+                        }
                         "test-points" => test_points(b).map(|on| (self.wants_test_points, self.board.spots) = (on, on)),
                         _ => crate::device::board_statement(b, &s.span, &mut self.board, &mut self.stated, &mut self.diags),
                     };
@@ -1392,6 +1398,12 @@ impl<'p> Elab<'p> {
                     Err(d) => self.diags.push(d),
                 }
             }
+            for (prefix, n) in std::mem::take(&mut self.magnets) {
+                match self.shaft_magnet(&n, &prefix) {
+                    Ok(m) => self.board.shaft_magnets.push(m),
+                    Err(d) => self.diags.push(d),
+                }
+            }
         }
     }
 
@@ -1511,6 +1523,40 @@ impl<'p> Elab<'p> {
         };
         a.done()?;
         Ok(BoardText { text, place })
+    }
+
+    /// `magnet 6mm x 2.5mm N35 over enc gap 0.5mm..2mm outside`
+    fn shaft_magnet(&self, n: &Syntax, prefix: &str) -> Result<ShaftMagnet, Diag> {
+        let mut a = Args::new(n);
+        let (across_mm, thick_mm) = a.size2()?;
+        let grades: Vec<(&str, &str)> = GRADES.iter().map(|g| (g.0, g.0)).collect();
+        let grade = a.one_of("a grade", &grades)?.to_string();
+        a.expect("over")?;
+        let at = a.peek().map(|x| x.span.clone());
+        let (over, _) = self.target(&mut a, prefix)?;
+        let need = |n: &Need| matches!(n, Need::Magnet(_));
+        if !self.parts[over].template.def.needs.iter().any(need) {
+            let name = &self.parts[over].template.def.name;
+            let e = Diag::error("E021", format!("the package of {name} does not say which field it needs"));
+            let e = e.help("if its datasheet does, add `need magnet 30..90 deep 0.459mm circle 1mm` to it");
+            return Err(at.iter().fold(e, |e, at| e.at(at)));
+        }
+        a.expect("gap")?;
+        let at = a.peek().map(|x| x.span.clone());
+        let gap_mm = if let Some(Value::Num(_)) = a.peek().map(|x| &x.value) {
+            let gap = a.gap()?;
+            Range::new(gap, gap)
+        } else {
+            let m = a.range(Unit::Metre)?;
+            Range::new(m.min * 1e3, m.max * 1e3)
+        };
+        if !(gap_mm.min >= 0.0 && gap_mm.max.is_finite()) {
+            let e = Diag::error("E021", "the gap below a magnet lies between two lengths").help("for example `gap 0.5mm..2mm`");
+            return Err(at.iter().fold(e, |e, at| e.at(at)));
+        }
+        let outside = a.eat("outside");
+        a.done()?;
+        Ok(ShaftMagnet { across_mm, thick_mm, grade, over, gap_mm, outside })
     }
 
     fn target(&self, a: &mut Args, prefix: &str) -> Result<(usize, Option<usize>), Diag> {

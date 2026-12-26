@@ -277,6 +277,10 @@ bought.
 device and, behind `through`, that of the pad between, thickness / (conductivity x area). `with 8W` adds heat of others. No
 part stands there (P010). Order it yourself, with a pad that insulates.
 
+**`magnet 6mm x 2.5mm N35 over enc gap 0.5mm..2mm`** is the one on the shaft above a chip, so far from the top of it; with `outside`
+behind it, from the outside of the case. Its field is reckoned where the chip feels it (C076), and it stands in the list of what to
+buy. It is round and magnetized across, of `N35`, `N42`, `N45`, `N48` or `N52`.
+
 **Layers.** `layers 4` has ground on the second and supplies on the third, `layers 6` two of ground and one for supplies.
 `copper` is that of the outer two, 35 or 70 um; inside it is 15.2. Six need `finish enig`. `stackup "JLC04161H-3313"` is
 another build, without the cheaper assembly service. docs/FAB.md lists them; C060 says what does not go together.

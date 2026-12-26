@@ -9,7 +9,7 @@ use crate::cost::{AS_OF, charges, holder_usd, unlike_quoted, vias_cost_more, x_r
 use crate::gerber::number;
 use crate::markdown::Page;
 use crate::order::{Assembly, Order, STANDARD_MM, Service};
-use crate::purchase::{door_screws, magnets, owner, parts, screws};
+use crate::purchase::{door_screws, magnets, owner, parts, screws, shaft_magnets};
 use nihilo_geom::copper::{Origin, holes};
 use nihilo_geom::surface::{Opening, dots_over_vias, openings, text_face};
 use nihilo_geom::{Rect, Shape, place};
@@ -692,9 +692,27 @@ impl<'a> Sheet<'a> {
         for b in screws.iter().chain(&doors).chain(&magnets) {
             rows.push(["enclosure".into(), format!("{}, {}", b.description, b.source.mpn), String::new(), b.buy.to_string(), price(b)]);
         }
-        if buys {
+        let turning = shaft_magnets(self.d, self.o.devices);
+        for b in &turning {
+            rows.push([b.description.clone(), b.source.mpn.clone(), String::new(), b.buy.to_string(), price(b)]);
+        }
+        if buys || !turning.is_empty() {
             p.table(["for", "what", "number at lcsc.com", "pieces", "USD"], rows);
             p.say(format!("That is for {}. Any shop will do.", many(self.o.devices, "device")));
+        }
+        for m in &self.d.board.shaft_magnets {
+            let from = match (m.outside, m.half(self.d)) {
+                (false, _) => "the top of the chip",
+                (true, Face::Top) => "the outside of the lid",
+                (true, Face::Bottom) => "the outside of the base",
+            };
+            let (low, high) = (number(m.gap_mm.min), number(m.gap_mm.max));
+            let gap = if low == high { low } else { format!("{low} to {high}") };
+            p.say(format!(
+                "The magnet over {} goes on the end of the shaft, its poles to the left and right of the axis and not above each other, \
+                 {gap} mm from {from}.",
+                self.d.parts[m.over].refdes
+            ));
         }
         if !own.is_empty() {
             p.say("How the parts are soldered:");

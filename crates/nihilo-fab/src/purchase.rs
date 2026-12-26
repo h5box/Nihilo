@@ -70,6 +70,17 @@ pub fn magnets(d: &Design, devices: u32) -> Vec<BomLine> {
     sizes.into_iter().map(line).collect()
 }
 
+/// The magnets that turn above chips.
+pub fn shaft_magnets(d: &Design, devices: u32) -> Vec<BomLine> {
+    let line = |m: &ShaftMagnet| {
+        let size = format!("{} x {} mm, {}, magnetized across", number(m.across_mm), number(m.thick_mm), m.grade);
+        let source = Sourcing { mpn: size, ..Default::default() };
+        let description = format!("round magnet, for the shaft over {}", d.parts[m.over].refdes);
+        priced(BomLine { description, source, count: 1, ..Default::default() }, devices)
+    };
+    d.board.shaft_magnets.iter().map(line).collect()
+}
+
 /// The screws that close the enclosure, one line per thread. Their length is decided
 /// where the enclosure is built, so not everybody knows it; the price hardly depends on it.
 pub fn screws(d: &Design, devices: u32, length_mm: Option<f64>) -> Vec<BomLine> {
@@ -123,6 +134,7 @@ pub fn shopping_list(o: &Order, screw_mm: Option<f64>, door_mm: Option<f64>) -> 
         .into_iter()
         .chain(door_screws(o.d, o.devices, door_mm))
         .chain(magnets(o.d, o.devices))
+        .chain(shaft_magnets(o.d, o.devices))
         .map(|line| Purchase { by_assembler: false, line });
     all.splice(first_of_assembler..first_of_assembler, screws);
     for Purchase { by_assembler, line: b } in all {

@@ -310,6 +310,8 @@ names the pin whose voltage a converter compares with (C069).
 - `diode GND to SW under VIN`: of a step-down converter whose second switch is a diode outside, which blocks what `VIN` gets; `diode SW`: of a
   step-up converter, from there to its output (C074)
 - `limit IN OUT by ISET 5.1kV..8.5kV`: the resistor at ISET limits what goes from IN to OUT to so many volts over it (C024)
+- `magnet 30..90 deep 0.459mm circle 1mm`: the field in mT that a chip needs from the magnet of a shaft above it, how far below the top of its
+  case, and upright on a circle around its middle; without `circle` in the plane of the chip (C076)
 
 **`rating`** holds what the part survives:
 

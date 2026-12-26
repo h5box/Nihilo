@@ -2024,3 +2024,45 @@ fn a_diode_across_the_supply() {
     let told: Vec<_> = d.0.iter().map(|d| (d.code.as_str(), d.help.clone().unwrap_or_default())).collect();
     assert_eq!(told, [("C020", "turn it around: its anode is on VIN, its cathode on GND".to_string())]);
 }
+
+/// A magnet of 10 x 5 mm outside a lid that lies 5.3 to 6.3 mm above the die gave 10 to 15 mT in the reckoning of a designer who
+/// built with an AS5600; its datasheet asks for 30 to 90 and says 0.5 to 3 mm for one of 6 mm.
+#[test]
+fn a_magnet_that_its_chip_feels() {
+    let said = |magnet: &str, more: &str| -> Vec<(String, String)> {
+        let base = BASE.replace("place j edge left", &format!("place j edge left; {magnet}"));
+        let all = check(&format!("use checked\ndevice T {{ {base}\n angle: Angle\n angle.A -- VIN\n angle.B -- GND\n {more} }}"));
+        all.0.into_iter().filter(|d| d.code == "C076").map(|d| (d.message, d.help.unwrap_or_default())).collect()
+    };
+    assert_eq!(said("magnet 6mm x 2.5mm N35 over angle gap 0.5mm..1.5mm", ""), []);
+    let far = said("magnet 10mm x 5mm N35 over angle gap 4.84mm..5.84mm", "");
+    let read = |text: &str| -> Vec<f64> { text.split(' ').filter_map(|w| w.parse().ok()).collect() };
+    let [_, _, low, high, ..] = read(&far[0].0)[..] else { panic!("{far:?}") };
+    assert!((9.0..11.0).contains(&low) && (14.0..16.0).contains(&high), "{far:?}");
+    assert!(far[0].1.contains("does with `gap 0"), "{far:?}");
+    // With what the hint says it does.
+    let gap = far[0].1.split('`').nth(1).unwrap();
+    assert_eq!(said(&format!("magnet 10mm x 5mm N35 over angle {gap}"), ""), []);
+    // The lid counts: 2 mm of it, and the air below.
+    let case = "enclosure { wall 2mm; above 6mm }";
+    assert_eq!(said("magnet 10mm x 5mm N35 over angle gap 0.5mm..1mm", case), []);
+    let behind = said("magnet 10mm x 5mm N35 over angle gap 0.5mm..1mm outside", case);
+    assert!(behind.len() == 1 && behind[0].1.contains("the case takes"), "{behind:?}");
+    // Nobody says which magnet.
+    assert!(said("", "")[0].0.contains("nobody says which"));
+    // And what a chip says nothing of cannot be judged.
+    let base = BASE.replace("place j edge left", "place j edge left; magnet 6mm x 2mm N35 over reg gap 1mm");
+    let found = compile_errors(&format!("use checked\ndevice T {{ {base} }}"));
+    assert!(found.contains("does not say which field it needs"), "{found}");
+}
+
+fn compile_errors(source: &str) -> String {
+    let mut project = Project::detached();
+    project.registry = Registry::default();
+    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    project.registry.add_dir(&here.join("../nihilo-lang/tests/registry"));
+    project.registry.add_dir(&here.join("tests/registry"));
+    project.overlay.insert("hw/main.nhl".into(), source.into());
+    let c = compile(&project);
+    c.diags.render(&c.sources)
+}

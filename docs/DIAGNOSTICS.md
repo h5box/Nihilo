@@ -663,6 +663,15 @@ that belongs to something else. Compare it with the datasheet. Where the leads r
 body, as those of a band around a battery, this note changes nothing; the picture shows them bent. Nothing
 is said of a body that lies no higher than its leads are beside it, like a resistor held off the board.
 
+### C076 - A magnet that its chip does not feel
+
+A chip that tells the angle of a shaft needs a magnet that gives a field between two numbers of its datasheet: too weak, and the
+angle is noise; too strong, and it bends. `magnet 6mm x 2.5mm N35 over enc gap 0.5mm..2mm` in `board` says which one there is and how
+far away; `outside` behind it adds the lid and the air below. The field is computed where the datasheet measures it, for the
+weakest piece of its grade, farthest away and at the highest `ambient`, and for the strongest, nearest and coldest. The hint says
+from where to where this magnet does. Left out: iron nearby, which bends the field, a magnet beside the axis, and one that has been so hot
+that it lost some for good (N35 from 80 °C). As a note, it says that nobody has named a magnet.
+
 ### C060 - Nobody presses such a board
 
 Boards of four and six layers are made of sheets that the factory has, and `thickness`,

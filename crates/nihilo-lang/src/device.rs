@@ -27,6 +27,7 @@ const BOARD_WORDS: &[&str] = &[
     "rules",
     "place",
     "text",
+    "magnet",
     "test-points",
 ];
 

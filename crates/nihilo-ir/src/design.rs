@@ -872,6 +872,8 @@ pub struct BoardSpec {
     pub rules: DesignRules,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub heatsinks: Vec<HeatSink>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub shaft_magnets: Vec<crate::ShaftMagnet>,
     /// Whether nets get bare [`Spot`](crate::Spot)s for the contacts of a jig, where there is room.
     #[serde(default = "yes", skip_serializing_if = "is_yes")]
     pub spots: bool,
@@ -928,6 +930,7 @@ impl Default for BoardSpec {
             finish: Finish::default(),
             rules: DesignRules::default(),
             heatsinks: Vec::new(),
+            shaft_magnets: Vec::new(),
             spots: true,
         }
     }
