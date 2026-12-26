@@ -1564,7 +1564,8 @@ differs by more. Then the coil may be too small, so that the current reaches a l
 swings. `nihilo sim <scenario> --exact` computes every pulse of the whole scenario, and `--wave` shows them.
 
 A part that gets more than its rating in the pulses, and not in their mean, is `S003`: that is an error, and nothing is packed for a
-factory. The diode of a converter is the usual one.
+factory. The diode of a converter is the usual one. What counts is the heat and the current of the whole scenario and what the pulses
+add to them in the stretch: a capacitor that is charged once in it is no matter of the pulses.
 
 ### S027 - Nothing holds a gate
 
