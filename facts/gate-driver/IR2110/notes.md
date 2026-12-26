@@ -1,0 +1,9 @@
+- International Rectifier datasheet PD60147 rev.U (IR2110/IR2113, acquired by Infineon); p.18 prints IR2110SPBF without the TR reel suffix of IR2110STRPBF, and packing quantity is not given.
+- IR2113SPBF differs from IR2110SPBF in voltage rating (VB abs max 625 V vs 525 V, VS op max 600 V vs 500 V) and delay matching (20 ns vs 10 ns); gate-driver has no voltage limit field so differs is left -.
+- Absolute maximum ratings on p.2 are relative to COM and several depend on other pins: VS (VB-25..VB+0.3 V), HO (VS-0.3..VB+0.3 V), VSS (VCC-25..VCC+0.3 V), and HIN/LIN/SD (VSS-0.3..VDD+0.3 V).
+- Recommended VS min is Note 1: logic operational -4 V to +500 V, logic state held -4 V to -VBS; recommended VSS min is -5 V (limited to -VDD when VDD < 5 V).
+- Recommended VDD is VSS+3 to VSS+20 V (p.1 states 3.3 V to 20 V logic supply range); HO is VS..VB and LO is 0..VCC; HIN/LIN/SD are VSS..VDD.
+- Functional block diagram (p.4) has independent HIN and LIN channels with no high/low shoot-through interlock; p.1 only mentions minimum driver cross-conduction in the output buffer stage.
+- Quiescent logic supply current IQDD (p.3) is 15 uA typ / 30 uA max (separate from IQCC 180/340 uA); shutdown propagation delay tsd is 110 ns typ / 140 ns max; offset leakage ILK is 50 uA max.
+- Dynamic and static electrical characteristics (p.3) are measured at VBIAS(VCC, VBS, VDD) = 15 V, TA = 25 C, VSS = COM, and CL = 1000 pF for switching times.
+- No ESD HBM rating and no recommended PCB land pattern are included in PD60147 rev.U; all land_* fields are -.
