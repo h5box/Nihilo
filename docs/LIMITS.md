@@ -196,7 +196,8 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
 - **Printing** (`print.md`): hours and grams are estimates for one slicer at its usual speeds, fitted to it and not to a printer. How a piece
   lies is chosen by time alone, among some forty ways: which side shall look good, how strong it is across its layers without a `load`, and
   where supports cannot be taken out again, nobody asked. For 63 pieces of `examples/duck` the slicer itself takes 142 h as they are laid and
-  194 h as they are drawn; six of them would be faster as drawn, one of these by a quarter.
+  194 h as they are drawn; six of them would be faster as drawn, one of these by a quarter. What is of rubber (TPU) was held against nothing,
+  and the sheet says so.
 - **Shapes from files** (`file` in a `solid`) are taken as full. What they bear is not looked at, and
   where closed bodies in one file overlap, their weight counts twice. Two of neighbouring links may lie in each other around their joint: `check` tells
   where they do so farther from the axis than at rest, not whether the opening that this needs can be cut without a hole in the skin.
