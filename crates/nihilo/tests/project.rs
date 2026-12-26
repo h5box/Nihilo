@@ -2525,3 +2525,59 @@ fn a_machine_of_machines_is_checked_as_one() {
         "{text}"
     );
 }
+
+/// Two levers on a bench do what each does alone, under names with one more stroke, also at a different moment. A wire cut in one is none of the
+/// other's business.
+#[test]
+fn a_machine_in_a_machine_is_played_like_the_one_alone() {
+    let dir = lever("nested-sim");
+    std::fs::create_dir_all(dir.0.join("bench/hw")).unwrap();
+    std::fs::write(dir.0.join("bench/nihilo.toml"), "[machine]\nname = \"bench\"\n[machine.devices]\nlever = \"..\"\n").unwrap();
+    let main = "use lever\nmachine Bench {\n    link table { box 1000mm x 500mm x 30mm; mass 5kg }\n\
+        repeat n 1..2 { l$n: Lever { on table at $n*500mm-750mm 0mm 30mm } }\n    limits { cable-drop 3% }\n}\n\
+        scenario both for 3s {\n    pose l1/pivot 10deg\n    pose l2/pivot 10deg\n    at 100ms cut l2/lead.P2\n\
+        at 200ms { press l1/tip/touch for 100ms; press l2/tip/touch for 100ms }\n\
+        expect l1/hub/term \"tip 7 touched\" by 500ms\n    expect l2/hub/term never \"touched\"\n\
+        expect angle l1/pivot 55deg..60deg by 2s\n    expect temperature l2/tip/mcu 0C..90C\n}\n";
+    std::fs::write(dir.0.join("bench/hw/main.nhl"), main).unwrap();
+    let bench = dir.0.join("bench");
+    let v = nihilo(&bench, &["sim", "--wave", "l2/tip/V5"]);
+    assert_eq!((v["ok"].as_bool(), codes(&v)), (Some(true), vec![]), "{v:#}");
+    let run = &v["result"]["runs"][0];
+    assert_eq!((run["passed"].as_bool(), run["not_judged"].as_array().unwrap().len()), (Some(true), 0), "{run:#}");
+    assert!(bench.join("build/sim/both/l2/tip/V5.csv").is_file());
+
+    // The same fall to the last digit but those that depend on which steps the circuit takes.
+    assert_eq!(nihilo(&dir.0, &["sim", "falls"])["ok"], true);
+    let ways = |at: &Path, columns: &[&str]| -> Vec<Vec<f64>> {
+        let table = std::fs::read_to_string(at).unwrap();
+        let head: Vec<&str> = table.lines().next().unwrap().split(',').collect();
+        let at: Vec<usize> =
+            columns.iter().map(|c| head.iter().position(|h| h == c).unwrap_or_else(|| panic!("{c} in {head:?}"))).collect();
+        table
+            .lines()
+            .skip(1)
+            .map(|l| l.split(',').collect::<Vec<_>>())
+            .map(|l| at.iter().map(|i| l[*i].parse().unwrap()).collect())
+            .collect()
+    };
+    let alone = ways(&dir.0.join("build/sim/falls/motion.csv"), &["pivot.angle"]);
+    let two = ways(&bench.join("build/sim/both/motion.csv"), &["l1/pivot.angle", "l2/pivot.angle"]);
+    assert!(alone.len() > 100 && alone.len() == two.len());
+    for (a, b) in alone.iter().zip(&two) {
+        assert!((a[0] - b[0]).abs() < 1e-3 && (a[0] - b[1]).abs() < 1e-3, "{a:?} {b:?}");
+    }
+
+    // A mistake in the firmware of a board deep inside is told with its place from here.
+    let tip = dir.0.join("tip/fw");
+    let file = std::fs::read_dir(&tip).unwrap().map(|e| e.unwrap().path()).find(|p| p.extension().is_some_and(|x| x == "c")).unwrap();
+    let good = std::fs::read_to_string(&file).unwrap();
+    std::fs::write(&file, format!("{good}\nint broken = nothing_at_all;\n")).unwrap();
+    let v = nihilo(&bench, &["sim"]);
+    let told = v["diagnostics"][0]["span"]["file"].as_str().unwrap();
+    assert!(v["ok"] == false && told.starts_with("lever/tip/fw/"), "{v:#}");
+    std::fs::write(&file, good).unwrap();
+
+    let motion = nihilo(&bench, &["motion"]);
+    assert_eq!(motion["ok"], true, "{motion:#}");
+}

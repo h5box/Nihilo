@@ -161,6 +161,8 @@ were written from the same documents: where both misread one, no test shows it.
   In plain `sim` a clock at a pin with nothing else on its net rests as well, unless an `expect`, a promise or `--wave` names the net.
 - **SPI as a target.** An STM32 that answers another chip follows each edge of the clock, also in plain `sim`: its bytes cost sixteen events each.
   Its registers are there; `hal_spi.h` is for controllers only, and the ESP32-C3 and the RP2354A cannot be targets here.
+- **Two that talk at once on RS-485** are heard by nobody: whoever listens gets no character at all. A real one gets those bits in which the two agree, and
+  nonsense or a bad stop bit where they do not. A test for that sees silence where it should see garbage.
 - **Lines** are judged by their levels and one time constant. Nothing is reflected: a missing resistor at the end of an RS-485 line shows only if the
   levels suffer. Transceivers have typical values.
 - **USB** was tried with `world/computer`, which follows the standard but is ours too, and with one real computer on an ESP32-C3. The simulated one

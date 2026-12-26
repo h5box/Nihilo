@@ -1124,8 +1124,8 @@ mod tests {
             "a {\nput bar1 at 390mm 0mm\nwire c1 from bar1/j.1 to bar2/j\nput bar2 at 790mm 0mm\nwire c2 from bar2/j.2 to bar3/j\n}",
         );
         same(
-            "repeat r 1..2 { repeat n 1..2 { set x$r-$n/a.b $r*20+$n-20 $r*1m-$n*1mm+0.5mm } }",
-            "set x1-1/a.b 1 0.9995m; set x1-2/a.b 2 0.9985m; set x2-1/a.b 21 1.9995m; set x2-2/a.b 22 1.9985m",
+            "repeat r 1..2 { repeat n 1..2 { set x$r-$n/a.b $r*20+$n-20 $r*2V-$n*1V+3V } }",
+            "set x1-1/a.b 1 4V; set x1-2/a.b 2 3V; set x2-1/a.b 21 6V; set x2-2/a.b 22 5V",
         );
         same("repeat i 0..1 { repeat k 1..$i+1 { x$i_$k: R } }".replace("$i_", "$i-").as_str(), "x0-1: R; x1-1: R; x1-2: R");
         same(

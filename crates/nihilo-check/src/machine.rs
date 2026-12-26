@@ -829,10 +829,24 @@ fn benches(m: &Machine, out: &mut Diags) {
     }
 }
 
+/// Whether any joint between a link and the base can move: one that is fixed to the base is part of it.
+fn swings(m: &Machine, link: LinkId) -> bool {
+    let mut at = link;
+    // A ring of joints is an error of its own.
+    for _ in 0..m.links.len() {
+        let Some(j) = m.holds(at) else { return m.base() != Some(at) };
+        if m.joints[j].kind != JointKind::Fixed {
+            return true;
+        }
+        at = m.joints[j].parent;
+    }
+    true
+}
+
 fn bodies(m: &Machine, out: &mut Diags) {
     for u in &m.units {
         if let (Some((link, _)), None) = (&u.mount, u.mass_kg)
-            && m.base() != Some(*link)
+            && swings(m, *link)
         {
             let text = format!("nobody says what {} weighs, so {} carries nothing for it", u.name, m.links[*link].name);
             out.push(

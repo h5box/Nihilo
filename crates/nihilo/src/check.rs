@@ -314,15 +314,27 @@ fn machine_summary(m: &nihilo_ir::machine::Machine) -> String {
     s
 }
 
+/// Names, those that only count on as the first and the last of them: `a, row1/bar1 to row1/bar20, b`.
+fn in_short(names: &[String]) -> String {
+    let split = |name: &str| {
+        let word = name.trim_end_matches(|c: char| c.is_ascii_digit());
+        name[word.len()..].parse::<u64>().ok().map(|n| (word.to_string(), n))
+    };
+    let next =
+        |a: &String, b: &String| matches!((split(a), split(b)), (Some((a, n)), Some((b, m))) if a == b && Some(m) == n.checked_add(1));
+    let run = |run: &[String]| if run.len() > 4 { format!("{} to {}", run[0], run[run.len() - 1]) } else { run.join(", ") };
+    names.chunk_by(next).map(run).collect::<Vec<_>>().join(", ")
+}
+
 /// What the parts of a machine ask of each other, and what they bear.
 pub fn told(n: &nihilo_check::Numbers) -> String {
     let mut s = String::new();
     // Of units that say nothing there is no sum.
     for f in n.feeds.iter().filter(|f| f.silent.len() < f.units.len()) {
-        let _ = write!(s, "  {} gives at most {} to {}", f.from, format_si(f.amps, Unit::Ampere), f.units.join(", "));
+        let _ = write!(s, "  {} gives at most {} to {}", f.from, format_si(f.amps, Unit::Ampere), in_short(&f.units));
         let _ = match f.silent.is_empty() {
             true => writeln!(s),
-            false => writeln!(s, ", not counting {}", f.silent.join(", ")),
+            false => writeln!(s, ", not counting {}", in_short(&f.silent)),
         };
     }
     for h in &n.holds {
