@@ -1175,7 +1175,8 @@ scenario steps for 15ms {{
 
 /// Boards that do what their datasheets say, each in a run that a judgement might take for more than it is: the outputs of
 /// bridges, on which their source writes the most that they get; capacitors that are filled or emptied once, late in a short
-/// run; and 3.9 V for less than 1 ns at the 0.2 ohm of a stepper driver, the charge of the node of its output.
+/// run; 3.9 V for less than 1 ns at the 0.2 ohm of a stepper driver, the charge of the node of its output; and what flows there
+/// in the microseconds that a chip takes to end a short circuit, or to see that its limit is reached.
 #[test]
 fn boards_that_are_sound() {
     let boards = [
@@ -1183,6 +1184,8 @@ fn boards_that_are_sound() {
         ("block/three-bridges", "unplugged", ""),
         ("block/half-bridge", "unplugged", "S003"),
         ("motor-driver/stepper", "places", "S003"),
+        ("motor-driver/stepper", "short", "S003"),
+        ("motor-driver/h-bridge", "held-at-the-limit", "S003"),
     ];
     for (package, scenario, code) in boards {
         let test = format!("{}/../../registry/{package}/test", env!("CARGO_MANIFEST_DIR"));
@@ -1194,6 +1197,57 @@ fn boards_that_are_sound() {
         let blamed: Vec<String> = findings(&d, &[r]).0.into_iter().filter(|x| x.code.contains(code)).map(|x| x.message).collect();
         assert_eq!(blamed, [""; 0], "{package}");
     }
+}
+
+/// Where a chip measures the current of its own transistors a few microseconds beyond what the pin bears are its own way of
+/// working. What lasts is not, however often it is cut short.
+#[test]
+fn a_chip_that_ends_its_current_bears_microseconds() {
+    const CHIP: &str = "package \"1.0.0\"\npart Low { class logic\n brief \"a switch\"
+ pin 1 OUT passive\n pin 2 SENSE passive absolute -0.5V..0.5V\n
+ stimulus on 0 0..1 \"it conducts\"\n model { switch low OUT SENSE ron 10mohm roff 100Mohm closed on }\n FOOTPRINT }\n";
+    let blamed = |seconds: f64| {
+        let mut p = fake::project(&format!(
+            "use lab/low, passive, world/bench-supply
+device Ends {{
+    net V 5V
+    net OUT
+    net SENSE
+    net GND ground
+    V -- r: Res(2.2ohm) -- OUT
+    u: Low
+    u.OUT -- OUT
+    u.SENSE -- SENSE
+    SENSE -- rs: Res(1ohm) -- GND
+    harness {{
+        s: BenchSupply
+        s.P -- V
+        s.N -- GND
+    }}
+}}
+scenario conducts for 2ms {{ at 0ms set s.volts 5V
+ at 1ms set u.on 1
+ at {:.4}ms set u.on 0 }}
+",
+            1.0 + seconds * 1e3
+        ));
+        let pads = (1..3).map(|i| format!("pad {i} rect 0.6mm x 0.6mm at {i}mm 0mm\n")).collect::<String>();
+        let text = CHIP.replace("FOOTPRINT", &format!("footprint \"X\" {{\n{pads}}}\n body 5mm x 2mm x 1mm"));
+        p.registry.insert(Package { path: "lab/low".into(), files: [("package.nhl".to_string(), text.into_bytes().into())].into() });
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        findings(&d, &[r])
+            .0
+            .into_iter()
+            .filter(|x| x.code == "S003" && x.message.contains("u.SENSE"))
+            .map(|x| x.message)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(blamed(3e-6), [""; 0]);
+    let long = blamed(20e-6);
+    assert!(long.len() == 1 && long[0].contains("voltage of 1.5"), "{long:?}");
 }
 
 /// A regulator that is switched off takes nothing in its model, though its sheet says 0.1 to 1 uA for the like of it, and

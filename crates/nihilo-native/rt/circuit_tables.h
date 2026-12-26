@@ -983,6 +983,7 @@ typedef struct nh_net_def {
     double volts;    /* nominal voltage of a supply net, else 0 */
     int cell;        /* watch of the first pin with an input, or -1 */
     double swing;    /* nominal voltage of that pin */
+    double hold;     /* s that a voltage has to last to count at a pin that nothing protects */
 } nh_net_def;
 
 typedef struct nh_part_def {
