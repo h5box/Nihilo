@@ -1,0 +1,17 @@
+part,pad,name,kind
+all,1,LO,passive
+all,2,COM,ground
+all,3,VCC,power-in
+all,4,NC,no-connect
+all,5,NC,no-connect
+all,6,VS,passive
+all,7,VB,passive
+all,8,HO,passive
+all,9,NC,no-connect
+all,10,NC,no-connect
+all,11,VDD,power-in
+all,12,HIN,input
+all,13,SD,input
+all,14,LIN,input
+all,15,VSS,ground
+all,16,NC,no-connect

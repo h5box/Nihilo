@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"bq21040 0.8-A, Single-Input, Single Cell Li-Ion and Li-Pol Battery Charger",-,-,-,-,1
+all,document,SLUSCE2D,-,-,-,-,1
+all,revision,D,-,-,-,-,1
+all,date,APRIL 2016-REVISED JANUARY 2019,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/bq21040.pdf,-,-,-,-,-
+all,sha256,66c454e4978439d20bfa64038ffd8e0b85bb0d9c0cc421c6b7a972cbdbb82f3f,-,-,-,-,-
+all,pages,31,-,-,-,-,-
+all,number,BQ21040DBVR,SOT-23-6,0C..125C,reel 3000,-,25
+all,number,BQ21040DBVT,SOT-23-6,0C..125C,reel 250,-,25
