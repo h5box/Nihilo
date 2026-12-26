@@ -367,6 +367,9 @@ struct chip {
     } dma;
     adc adc[ADCS];
     uint32_t adc_ccr[2]; /* of ADC1 and ADC2, and of the others */
+    struct {
+        uint32_t sum, idr, cr, init, polynomial;
+    } crc;
 #ifndef CHIP_IS_G0
     NH_CACHE(CACHE_LINES) cache;
     NH_CACHE(DATA_CACHE_LINES) data_cache;
@@ -383,9 +386,6 @@ struct chip {
         bool runs, pending;  /* one is calculated; the next waits for it */
         bool given, stale;   /* the second argument was written; and for another function */
     } cordic;
-    struct {
-        uint32_t sum, idr, cr, init, polynomial;
-    } crc;
     struct {
         int16_t memory[256];
         uint32_t x1, x2, y, param, cr, errors; /* registers; OVFL, UNFL and SAT */

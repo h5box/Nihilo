@@ -56,6 +56,15 @@ typedef struct spi {
     nh_time rose;                     /* the first edge of the last bit */
 } spi;
 
+typedef struct rng {
+    uint32_t cr, last; /* `last`: the number given last, 0 before the first */
+    uint8_t count;     /* numbers in the buffer */
+    bool started;      /* it has given its first ones */
+    bool works, spare; /* a round is under way; four more wait behind the buffer */
+    bool slow, late;   /* CECS, CEIS */
+    bool calls;
+} rng;
+
 enum { CAN_DEEP = 3, CAN_RAM_WORDS = 212 };
 
 typedef struct can_fifo {
@@ -138,6 +147,7 @@ typedef struct comms {
     fdcan can[CANS];
     usb usb;
     crs crs;
+    rng rng;
 #endif
 } comms;
 
@@ -187,7 +197,8 @@ typedef struct comms {
     B(WWDG, 0x40002c00, 0x400, APB1, 11, wwdg_kind, 0)
 
 #define COMMS_CLOCKED(W)                                                                                               \
-    W(SPI1_END, spi_unheard, 0) W(SPI2_END, spi_unheard, 1) W(SPI3_END, spi_unheard, 2) W(WWDG, wwdg_due, 0)
+    W(SPI1_END, spi_unheard, 0)                                                                                        \
+    W(SPI2_END, spi_unheard, 1) W(SPI3_END, spi_unheard, 2) W(WWDG, wwdg_due, 0) W(RNG, rng_due, 0)
 /* The program for layouts finds another one for such a list each time. */
 /* clang-format off */
 #define COMMS_TIMED(W) \

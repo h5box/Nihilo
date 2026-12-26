@@ -33,10 +33,10 @@
 #include "soc/opamp.c"
 #include "soc/comp.c"
 #include "soc/cordic.c"
-#include "soc/crc.c"
 #include "soc/lptim.c"
 #include "soc/fmac.c"
 #endif
+#include "soc/crc.c"
 #include "soc/talk.c"
 #include "soc/usart.c"
 #include "soc/spi.c"
@@ -47,6 +47,7 @@
 #include "soc/can.c"
 #include "soc/crs.c"
 #include "soc/usb.c"
+#include "soc/rng.c"
 #endif
 #include "soc/comms.c"
 /* clang-format on */
