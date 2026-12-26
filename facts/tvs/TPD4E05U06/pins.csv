@@ -1,0 +1,11 @@
+pad,name,kind
+1,D1+,passive
+2,D1-,passive
+3,GND,ground
+4,D2+,passive
+5,D2-,passive
+6,NC,no-connect
+7,NC,no-connect
+8,GND,ground
+9,NC,no-connect
+10,NC,no-connect

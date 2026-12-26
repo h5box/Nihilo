@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Nexperia,,,,,1
+title,Ultra low capacitance double rail-to-rail ESD protection diode,,,,,1
+document,PRTR5V0U2X,,,,,9
+revision,v.4,,,,,9
+date,1 April 2023,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/a46d0db476ee6243f6185ddf79ff89f8.pdf?productCode=C12333,,,,,-
+sha256,70105e57571142f00f389b9bf6fe5145cc4832232ec71730d818a77a655bde11,,,,,-
+pages,11,,,,,-
+number,"PRTR5V0U2X,215",SOT143B,-40C..85C,-,-,2

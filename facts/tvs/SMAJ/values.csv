@@ -1,0 +1,29 @@
+part,item,least,typical,most,unit,condition,page
+SMAJ12A,direction,-,one,-,-,-,2
+SMAJ24A,direction,-,one,-,-,-,2
+SMAJ24CA,direction,-,both,-,-,-,2
+SMAJ58A,direction,-,one,-,-,-,2
+all,lines,-,1,-,x,-,1
+SMAJ12A,breakdown,13.30,-,14.70,V,it=1mA; TA=25C,2
+SMAJ24A,breakdown,26.70,-,29.50,V,it=1mA; TA=25C,2
+SMAJ24CA,breakdown,26.70,-,29.50,V,it=1mA; TA=25C,2
+SMAJ58A,breakdown,64.40,-,71.20,V,it=1mA; TA=25C,2
+SMAJ12A,clamp,-,-,19.9,V,ipp=20.1A pulse=10/1000us,2
+SMAJ24A,clamp,-,-,38.9,V,ipp=10.3A pulse=10/1000us,2
+SMAJ24CA,clamp,-,-,38.9,V,ipp=10.3A pulse=10/1000us,2
+SMAJ58A,clamp,-,-,93.6,V,ipp=4.3A pulse=10/1000us,2
+all,pulse_power,-,-,400,W,pulse=10/1000us; single die; TA=25C,1
+SMAJ12A,reverse,-,-,1,uA,vr=12.0V; TA=25C,2
+SMAJ24A,reverse,-,-,1,uA,vr=24.0V; TA=25C,2
+SMAJ24CA,reverse,-,-,1,uA,vr=24.0V; TA=25C,2
+SMAJ58A,reverse,-,-,1,uA,vr=58.0V; TA=25C,2
+all,capacitance,-,-,-,-,vr=-,-
+SMAJ12A,capacitance_curve,-,400,-,pF,vr=12.0V; curve 10%; Fig. 5 at VBR=14.0V,4
+SMAJ24A,capacitance_curve,-,190,-,pF,vr=24.0V; curve 10%; Fig. 5 at VBR=28.1V,4
+SMAJ24CA,capacitance_curve,-,190,-,pF,vr=24.0V; curve 10%; Fig. 5 at VBR=28.1V,4
+SMAJ58A,capacitance_curve,-,77,-,pF,vr=58.0V; curve 10%; Fig. 5 at VBR=67.8V,4
+SMAJ12A,forward,-,-,3.5,V,if=25A; unidirectional single die,1
+SMAJ24A,forward,-,-,3.5,V,if=25A; unidirectional single die,1
+SMAJ24CA,forward,-,-,-,-,if=-,-
+SMAJ58A,forward,-,-,3.5,V,if=25A; unidirectional single die,1
+all,dynamic_ohms,-,-,-,-,-,-

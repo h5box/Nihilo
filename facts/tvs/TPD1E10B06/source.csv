@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TPD1E10B06 Single-Channel ESD Protection Diode,,,,,1
+document,SLLSEB1G,,,,,1
+revision,G,,,,,1
+date,FEBRUARY 2012 - REVISED AUGUST 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tpd1e10b06.pdf,,,,,-
+sha256,62f83175c720f1b81789501a5b895f9ea5817647bf5bd639ee39bfbfebb43db3,,,,,-
+pages,33,,,,,-
+number,TPD1E10B06DPYR,X1SON,-40C..125C,reel 10000,-,22
+number,TPD1E10B06DPYT,X1SON,-40C..125C,reel 250,-,22
