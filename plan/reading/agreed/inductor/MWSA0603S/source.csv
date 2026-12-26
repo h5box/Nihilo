@@ -1,0 +1,35 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,"Shenzhen Sunlord Electronics Co., Ltd.",-,-,-,-,1
+all,title,Wire Wound Molded SMD Power Inductors - MWSA-S Series,-,-,-,-,1
+all,document,MWSA50230000,-,-,-,-,1
+all,revision,01,-,-,-,-,2
+all,date,-,-,-,-,-,-
+all,address,https://www.alfatec.de/fileadmin/productfiles/datasheets/sunlord_mwsa_s_series.pdf,-,-,-,-,-
+all,sha256,a42edaeb8ac5719ed210e4e080217b8d555f8a028608ffa9208d0209b0385747,-,-,-,-,-
+all,pages,46,-,-,-,-,-
+all,number,MWSA0603S-4R7MT,MWSA0603S,-55C..125C,reel 1500,-,15
+all,number,MWSA0603S-2R2MT,MWSA0603S,-55C..125C,reel 1500,inductance=2.2uH,15
+all,number,MWSA0603S-R10MT,MWSA0603S,-55C..125C,reel 1500,inductance=0.10uH,15
+all,number,MWSA0603S-R12MT,MWSA0603S,-55C..125C,reel 1500,inductance=0.12uH,15
+all,number,MWSA0603S-R22MT,MWSA0603S,-55C..125C,reel 1500,inductance=0.22uH,15
+all,number,MWSA0603S-R24MT,MWSA0603S,-55C..125C,reel 1500,inductance=0.24uH,15
+all,number,MWSA0603S-R24MTY02,MWSA0603S,-55C..125C,reel 1500,?,15
+all,number,MWSA0603S-R33MT,MWSA0603S,-55C..125C,reel 1500,inductance=0.33uH,15
+all,number,MWSA0603S-R47MT,MWSA0603S,-55C..125C,reel 1500,inductance=0.47uH,15
+all,number,MWSA0603S-R56MT,MWSA0603S,-55C..125C,reel 1500,inductance=0.56uH,15
+all,number,MWSA0603S-R68MT,MWSA0603S,-55C..125C,reel 1500,inductance=0.68uH,15
+all,number,MWSA0603S-R82MT,MWSA0603S,-55C..125C,reel 1500,inductance=0.82uH,15
+all,number,MWSA0603S-1R0MT,MWSA0603S,-55C..125C,reel 1500,inductance=1.0uH,15
+all,number,MWSA0603S-1R5MT,MWSA0603S,-55C..125C,reel 1500,inductance=1.5uH,15
+all,number,MWSA0603S-1R5MTB01,MWSA0603S,-55C..125C,reel 1500,?,15
+all,number,MWSA0603S-1R8MT,MWSA0603S,-55C..125C,reel 1500,inductance=1.8uH,15
+all,number,MWSA0603S-3R3MT,MWSA0603S,-55C..125C,reel 1500,inductance=3.3uH,15
+all,number,MWSA0603S-5R6MT,MWSA0603S,-55C..125C,reel 1500,inductance=5.6uH,15
+all,number,MWSA0603S-6R8MT,MWSA0603S,-55C..125C,reel 1500,inductance=6.8uH,15
+all,number,MWSA0603S-8R2MT,MWSA0603S,-55C..125C,reel 1500,inductance=8.2uH,15
+all,number,MWSA0603S-100MT,MWSA0603S,-55C..125C,reel 1500,inductance=10uH,15
+all,number,MWSA0603S-150MT,MWSA0603S,-55C..125C,reel 1500,inductance=15uH,15
+all,number,MWSA0603S-220MT,MWSA0603S,-55C..125C,reel 1500,inductance=22uH,15
+all,number,MWSA0603S-330MT,MWSA0603S,-55C..125C,reel 1500,inductance=33uH,15
+all,number,MWSA0603S-330MTB01,MWSA0603S,-55C..125C,reel 1500,?,15
+all,number,MWSA0603S-470MT,MWSA0603S,-55C..125C,reel 1500,inductance=47uH,15

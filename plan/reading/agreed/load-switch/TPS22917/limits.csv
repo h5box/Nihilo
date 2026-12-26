@@ -14,4 +14,4 @@ all,theta-ja,,-,183C/W,5
 all,junction,,-,125C,5
 all,ambient,,-40C,125C,22
 all,esd-hbm,,-,2000V,5
-all,operating,ON,?,?,5
+all,operating,ON,0V,5.5V,5
