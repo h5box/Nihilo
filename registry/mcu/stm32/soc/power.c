@@ -13,8 +13,9 @@ enum {
     PWR_CR5 = 0x80, /* not in an STM32G0 */
 };
 /* The last of the registers PWR_PDCRx */
-#define PLS 0xeu   /* PWR_CR2 */
-#define VBE BIT(8) /* PWR_CR4 */
+#define PLS 0xeu    /* PWR_CR2 */
+#define APC BIT(10) /* PWR_CR3 */
+#define VBE BIT(8)  /* PWR_CR4 */
 #define PWR_PULLS_END (CHIP_PORTS * 8 + PWR_PUCRA)
 #define VOSF BIT(10)
 #ifdef CHIP_IS_G0
@@ -298,6 +299,14 @@ static uint32_t pwr_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
     return value >> 8 * (reg & 3) & lanes(bytes);
 }
 
+static void pulls_applied(nh_part *p, const chip *c) {
+    bool any = false;
+    for (size_t i = 0; i < sizeof c->pwr.pulls / sizeof *c->pwr.pulls; i++)
+        any |= c->pwr.pulls[i] != 0;
+    if (any && c->pwr.cr3 & APC)
+        refuse(p, "the pulls of PWR_PUCRx and PWR_PDCRx (APC in PWR_CR3)");
+}
+
 static void pwr_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, int bytes) {
     uint32_t word = reg & ~3u, was = pwr_read(p, c, n, word, 4);
     value = merged(was, value, reg & 3, bytes);
@@ -321,12 +330,11 @@ static void pwr_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         c->pwr.cr5 = c->pwr_cr5 = value & BIT(8);
         clocks_update(p, c);
     } else if (word == PWR_CR3) {
-        if (value & BIT(10))
-            refuse(p, "the pulls of PWR_PUCRx and PWR_PDCRx (APC in PWR_CR3)");
-        c->pwr.cr3 = value & 0xe11f; /* EWUPx and RRS matter in Standby only */
+        c->pwr.cr3 = value & (0xe11f | APC); /* EWUPx and RRS matter in Standby only */
 #ifndef CHIP_IS_G0
         dead_battery(p, c);
 #endif
+        pulls_applied(p, c);
     } else if (word == PWR_CR2) {
         if (value & ~PLS)
             refuse(p, "the voltage detectors (PWR_CR2)");
@@ -339,6 +347,7 @@ static void pwr_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         nh_fault(p, "PWR_SR1 and PWR_SR2 can only be read (" CITE("6.4.5", "4.4.5") ")");
     } else if (word >= PWR_PUCRA && word < PWR_PULLS_END) {
         c->pwr.pulls[(word - PWR_PUCRA) / 4] = value & 0xffff; /* nothing before APC in PWR_CR3 */
+        pulls_applied(p, c);
     } else if (word != PWR_SCR) {
         no_register(p, "PWR", reg);
     }

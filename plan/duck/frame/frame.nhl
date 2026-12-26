@@ -1,0 +1,116 @@
+// The printed frame of the duck as frame.json has it, with the duck standing at 0: a source to begin from, not a device.
+// Every link has the axes of the trunk; its origin is its joint. The files: README.md beside this one.
+
+solid TrunkBottom { file "trunk_bottom.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid TrunkTopShort { file "trunk_top_short.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid RollMotorBottom { file "roll_motor_bottom.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid RollMotorTop { file "roll_motor_top.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid LeftRollToPitch { file "left_roll_to_pitch.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid RightRollToPitch { file "right_roll_to_pitch.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid LegSpacer { file "leg_spacer.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid KneeToAnkleLeftSheet { file "knee_to_ankle_left_sheet.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid KneeToAnkleRightSheet { file "knee_to_ankle_right_sheet.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid NeckLeftSheet { file "neck_left_sheet.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid NeckRightSheet { file "neck_right_sheet.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid HeadPitchToYaw { file "head_pitch_to_yaw.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid HeadYawToRoll { file "head_yaw_to_roll.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid HeadRollMount { file "head_roll_mount.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid Keel { file "keel.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid Gate { file "gate.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+
+assembly Trunk {
+    put TrunkBottom at -19mm 0mm 64.891mm glued
+    put TrunkTopShort at -19mm 0mm 64.891mm glued
+    put Keel at 0mm 0mm -27.9mm from back z glued
+    put Gate at 24mm 0mm -36mm turn x 90deg turn z 90deg from back z glued
+}
+
+assembly LeftYaw {
+    put RollMotorBottom at 0mm -35mm 19.051mm glued
+    put RollMotorTop at 0mm -35mm 19.051mm glued
+}
+
+assembly RightYaw {
+    put RollMotorBottom at 0mm -35mm 19.051mm glued
+    put RollMotorTop at 0mm -35mm 19.051mm glued
+}
+
+assembly LeftHip {
+    put LeftRollToPitch at -19.05mm -35mm 64.996mm glued
+}
+
+assembly RightHip {
+    put RightRollToPitch at -19.05mm 35mm 64.996mm glued
+}
+
+assembly LeftThigh {
+    put LegSpacer at 97.608mm -109.25mm 106.607mm turn y 36.093deg glued
+    put KneeToAnkleLeftSheet at 97.608mm -109.15mm 106.607mm turn y 36.093deg from y glued
+    put KneeToAnkleRightSheet at 97.608mm -109.15mm 106.607mm turn y 36.093deg from back y glued
+}
+
+assembly LeftShank {
+    put LegSpacer at -84.764mm -109.25mm 117.084mm turn y -42.284deg glued
+    put KneeToAnkleLeftSheet at -84.764mm -109.15mm 117.084mm turn y -42.284deg from y glued
+    put KneeToAnkleRightSheet at -84.764mm -109.15mm 117.084mm turn y -42.284deg from back y glued
+}
+
+assembly RightThigh {
+    put LegSpacer at 97.608mm -72.15mm 106.607mm turn y 36.093deg glued
+    put KneeToAnkleLeftSheet at 97.608mm -72.05mm 106.607mm turn y 36.093deg from y glued
+    put KneeToAnkleRightSheet at 97.608mm -72.05mm 106.607mm turn y 36.093deg from back y glued
+}
+
+assembly RightShank {
+    put LegSpacer at -84.764mm -109.25mm 117.084mm turn y -42.284deg glued
+    put KneeToAnkleLeftSheet at -84.764mm -109.15mm 117.084mm turn y -42.284deg from y glued
+    put KneeToAnkleRightSheet at -84.764mm -109.15mm 117.084mm turn y -42.284deg from back y glued
+}
+
+assembly Neck {
+    put NeckLeftSheet at -20mm -19.05mm -25.109mm from y glued
+    put NeckRightSheet at -20mm -19.05mm -25.109mm from back y glued
+}
+
+assembly Nod {
+    put HeadPitchToYaw at -20mm -19.05mm -91.109mm glued
+}
+
+assembly Turn {
+    put HeadYawToRoll at -20mm 0mm -148.209mm glued
+}
+
+assembly Head {
+    put HeadRollMount at -60.95mm 0mm -129.059mm glued
+}
+
+machine Frame {
+    brief "The printed parts of the duck, nothing else"
+    link trunk { body Trunk; mass 338.2g; centre -22.71mm 0.01mm 31.41mm; inertia 0.000580790275kgm2 0.000660141731kgm2 0.000372965852kgm2 -0.000000083143kgm2 0.000102496902kgm2 -0.000000122492kgm2 }
+    link left_yaw { body LeftYaw; mass 21.9g; centre -0.17mm 0mm -29.52mm; inertia 0.000014517908kgm2 0.000014871321kgm2 0.000004387234kgm2 0.00000000003kgm2 -0.000000023466kgm2 -0.00000000002kgm2 }
+    link right_yaw { body RightYaw; mass 21.9g; centre -0.17mm 0mm -29.52mm; inertia 0.000014517908kgm2 0.000014871321kgm2 0.000004387234kgm2 0.00000000003kgm2 -0.000000023466kgm2 -0.00000000002kgm2 }
+    link left_hip { body LeftHip; mass 36.7g; centre -11.97mm 36.18mm 1.53mm; inertia 0.000019100351kgm2 0.000012362599kgm2 0.00002520747kgm2 -0.000004037917kgm2 0.000000300806kgm2 -0.000001054715kgm2 }
+    link right_hip { body RightHip; mass 36.7g; centre -11.97mm -36.18mm 1.53mm; inertia 0.00001910034kgm2 0.000012362595kgm2 0.000025207462kgm2 0.000004037923kgm2 0.0000003008kgm2 0.000001054694kgm2 }
+    link left_thigh { body LeftThigh; mass 27.1g; centre -16.7mm -17.15mm -22.93mm; inertia 0.000013612897kgm2 0.000009278046kgm2 0.000012036239kgm2 0.000000447189kgm2 -0.000002453299kgm2 0.000000613405kgm2 }
+    link left_shank { body LeftShank; mass 27.1g; centre 19.09mm -17.15mm -20.98mm; inertia 0.000013068504kgm2 0.000009278046kgm2 0.000012580632kgm2 -0.000000510731kgm2 0.000002565275kgm2 0.000000561602kgm2 }
+    link right_thigh { body RightThigh; mass 27.1g; centre -16.7mm 19.95mm -22.93mm; inertia 0.000013612897kgm2 0.000009278046kgm2 0.000012036239kgm2 0.000000447189kgm2 -0.000002453299kgm2 0.000000613405kgm2 }
+    link right_shank { body RightShank; mass 27.1g; centre 19.09mm -17.15mm -20.98mm; inertia 0.000013068504kgm2 0.000009278046kgm2 0.000012580632kgm2 -0.000000510731kgm2 0.000002565275kgm2 0.000000561602kgm2 }
+    link neck { body Neck; mass 17.6g; centre 0mm -16.16mm 24.19mm; inertia 0.000010021628kgm2 0.000004620893kgm2 0.000007916141kgm2 -0.000000000236kgm2 0.000000000158kgm2 -0.000000355413kgm2 }
+    link nod { body Nod; mass 16.8g; centre -7.66mm -18.67mm 26.02mm; inertia 0.000009350747kgm2 0.000007961424kgm2 0.000004608635kgm2 -0.000000030349kgm2 0.000001341073kgm2 0.000000083578kgm2 }
+    link turn { body Turn; mass 36.5g; centre -6.98mm 0mm -28.59mm; inertia 0.000016620996kgm2 0.000039186642kgm2 0.000045895158kgm2 0.000000000038kgm2 0.000000340181kgm2 -0.000000000011kgm2 }
+    link head { body Head; mass 16.6g; centre 18.98mm 0mm 31.15mm; inertia 0.000004915932kgm2 0.000003473415kgm2 0.000007632594kgm2 0.000000000049kgm2 -0.00000000295kgm2 -0.000000000014kgm2 }
+    joint left_hip_yaw from trunk to left_yaw { hinge 0 0 1; at -19mm 35mm 45.94mm; range -30deg..30deg; torque 3Nm; speed 4.9rad/s }
+    joint left_hip_roll from left_yaw to left_hip { hinge -1 0 0; at 19.05mm 0mm -46.01mm; range -25deg..25deg; torque 3Nm; speed 4.9rad/s }
+    joint left_hip_pitch from left_hip to left_thigh { hinge 0 -1 0; at -35.11mm 74.15mm 0mm; range -33.9deg..50.1deg; torque 3Nm; speed 4.9rad/s }
+    joint left_knee from left_thigh to left_shank { hinge 0 -1 0; at -46.34mm -0.1mm -63.56mm; range -168.4deg..11.6deg; torque 3Nm; speed 4.9rad/s }
+    // left_ankle, from left_shank to left_foot: no print of the frame lies on the far side
+    joint neck_pitch from trunk to neck { hinge 0 -1 0; at 1mm 19.15mm 90mm; range -20deg..64deg; torque 3Nm; speed 4.9rad/s }
+    joint head_pitch from neck to nod { hinge 0 -1 0; at 0mm 0mm 66mm; range -45deg..45deg; torque 3Nm; speed 4.9rad/s }
+    joint head_yaw from nod to turn { hinge 0 0 1; at 0mm -19.05mm 57mm; range -110deg..110deg; torque 3Nm; speed 4.9rad/s }
+    joint head_roll from turn to head { hinge -1 0 0; at 40.95mm 0mm -19.15mm; range -30deg..30deg; torque 3Nm; speed 4.9rad/s }
+    joint right_hip_yaw from trunk to right_yaw { hinge 0 0 1; at -19mm -35mm 45.94mm; range -30deg..30deg; torque 3Nm; speed 4.9rad/s }
+    joint right_hip_roll from right_yaw to right_hip { hinge -1 0 0; at 19.05mm 0mm -46.01mm; range -25deg..25deg; torque 3Nm; speed 4.9rad/s }
+    joint right_hip_pitch from right_hip to right_thigh { hinge 0 1 0; at -35.11mm -74.15mm 0mm; range -50.1deg..33.9deg; torque 3Nm; speed 4.9rad/s }
+    joint right_knee from right_thigh to right_shank { hinge 0 -1 0; at -46.34mm 37mm -63.56mm; range -168.4deg..11.6deg; torque 3Nm; speed 4.9rad/s }
+    // right_ankle, from right_shank to right_foot: no print of the frame lies on the far side
+}

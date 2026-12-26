@@ -1,0 +1,54 @@
+package "1.0.0"
+brief "What a Compute Module 5 does at its pins, as far as this board has to bear it; nothing of it is on the board"
+
+use world/spi-node
+
+// All of it lives from the 3.3 V that the module makes. `world/spi-node` and `world/bench-touch` have a supply of their own and
+// would push a high level into a board that has none.
+
+// "Raspberry Pi Compute Module 5", pages 26 and 27: 37, 55 or 86 kohm up and 35, 55 or 98 kohm down. Which way each
+// goes the kernel says: GPIO15 up. For GPIO23 down is the worst.
+part ModulePulls {
+    class harness
+    brief "37 kohm up at the input of the console, 35 kohm down at the line of the stop"
+    pin 1 V passive
+    pin 2 G ground
+    pin 3 HEARS passive
+    pin 4 STOP passive
+    model {
+        resistor up V HEARS ohms 37kohm
+        resistor down STOP G ohms 35kohm
+    }
+}
+
+// 6.8 mA with 0.4 V lost, as in `connector/raspberry-cm5`.
+part ModuleOutput {
+    class harness
+    brief "A pin of the module that is an output, and high"
+    pin 1 V passive
+    pin 2 PIN passive
+    stimulus high 0 0..1 instrument "whether the pin is an output"
+    model {
+        resistor strength V inner ohms 59ohm
+        switch contact inner PIN ron 1mohm roff 1Gohm closed high
+    }
+}
+
+// Lines of hexadecimal bytes, as `world/spi-node` takes them. Its CS comes up only with VCC.
+part ModuleSpi {
+    class harness
+    brief "SPI controller of the module, one part selected by CS"
+    param hertz frequency 8MHz "rate of the clock"
+    param mode number 0 "0 to 3, as datasheets count polarity and phase"
+    param gap time 1us "from one word to the next"
+    cell out { supply VCC; drive 59ohm }
+    pin 1 SCK output cell out
+    pin 2 MOSI output cell out
+    pin 3 MISO input vih 2V vil 0.8V
+    pin 4 CS output cell out
+    pin 5 GND ground
+    pin 6 VCC power-in draws 1uA operating 3V..3.6V
+    port spi SPI { sck SCK; mosi MOSI; miso MISO }
+    stimulus connected 1 0..1 "cable plugged in"
+    behavior "spi.c" { symbol spi_node; lines; supply VCC on 2.8V off 2.6V }
+}

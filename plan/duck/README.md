@@ -10,6 +10,10 @@ about 2 kg. Three looks are being made now; the owner picks one. Nihilo gets no 
 in its pose at 0: the parts as closed bodies (STL), the room they sweep while the joints move, and a table in JSON: joints with place, axis and
 range, boxes of the parts, and every plug, button, lamp, card and loudspeaker with its place, direction and the opening that it wants.
 [bones.json](bones.json) and [bones/](bones/) were made by hand and show what was enough for a designer.
+They stand in the pose of walking, each joint at its `stands_deg` (hip pitch -36, knee 78, ankle -42), not at 0; the places of the joints are those of this pose too.
+
+The brackets of the public robot meet one another before two of its joints reach the end that its file gives: hip pitch beyond +14 degrees on the left, -14 on the right, head yaw beyond 110 either way.
+`examples/duck` stops there.
 
 **2. Take a skin in.** A `solid` whose form is a file, STL or STEP, and which then stands wherever a solid may stand: `body` of a link, `put` in an assembly, film,
 `solids`, `fab` (the file to print comes out as it went in). For instance
@@ -36,6 +40,15 @@ with a hint for now.
 designed blind (goal 1). It walks on this board in the simulator, and `fab` writes what one orders and prints.
 
 Codes: the next free numbers, M016 for solids, J040 for machines. The words are the owners' to choose; the line above is an example.
+
+## What there is
+
+- [frame](frame): everything printed below the skin, with the place of each copy, the screws and the order of assembly. **Five servos in each leg, four in neck and head.**
+- [walk](walk): the program for the computer of the duck, and the trained network of the public project with which it walks, with the weight of each of the three skins, in MuJoCo: a minute
+  without a fall, ahead and turning on the spot. The network was trained on the servo for 7.4 V; ours for 12 V drag twice as much, and the program makes up for it, else the duck
+  treads on the spot. It asks for turn rates and the way up from the board's motion sensor, and for the angles of the servos, fifty times a second.
+- What follows for every skin: the foot stands on a tread of 100 x 30 mm that begins 64 mm behind the middle of the hips; with the feet as they were drawn first it falls
+  over backwards. The soles need no switches, so no wire goes further down than the ankle servo.
 
 ## What it is measured with
 

@@ -1,5 +1,5 @@
 //! TinyUSB on a chip of the registry: a driver for USB that is not ours, against a model that is. Its sources are not
-//! here. `NIHILO_TINYUSB` names a checkout of <https://github.com/hathach/tinyusb>; commit 2d09fd9b is known to work.
+//! here: tools/tinyusb.sh fetches them, or `NIHILO_TINYUSB` names a checkout of <https://github.com/hathach/tinyusb>.
 
 mod fake;
 
@@ -36,8 +36,8 @@ fn c_files(dir: &Path, list: &mut Vec<PathBuf>) {
 
 /// Its example `cdc_msc`, which sends back what comes, for the board in tinyusb/. None if something is not installed.
 fn echo() -> Option<PathBuf> {
-    let Some(usb) = std::env::var_os("NIHILO_TINYUSB").map(PathBuf::from) else {
-        eprintln!("NIHILO_TINYUSB names no checkout of TinyUSB: its driver is not tried");
+    let Some(usb) = fake::fetched("NIHILO_TINYUSB", "/opt/nihilo-tinyusb") else {
+        eprintln!("not tried: the sources of TinyUSB are not there, tools/tinyusb.sh fetches them");
         return None;
     };
     let compiler = "arm-none-eabi-gcc";

@@ -1,0 +1,3723 @@
+{
+ "units": "mm, grams, degrees",
+ "axes": "of the trunk: x ahead, y left, z up; the origin lies between the hips, 90 mm below the neck joint. All places are given in these axes, also those of parts on other links.",
+ "place": "`at` and `turn` as in the language: the file is turned about x, then y, then z, three axes that stay, and then moved to `at`; `matrix` says the same in three rows of four.",
+ "poses": {
+  "zero": "all joints of the public robot at 0",
+  "standing": "its walking pose: each joint at `stands_deg`; this is 0 of the machine in examples/duck and the pose of ../bones.json"
+ },
+ "joints": {
+  "left_hip_yaw": {
+   "on": "trunk",
+   "turns": "left_yaw",
+   "zero": {
+    "at": [
+     -19,
+     35,
+     45.94
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ]
+   },
+   "standing": {
+    "at": [
+     -19,
+     35,
+     45.94
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ]
+   },
+   "range_deg": [
+    -30,
+    30
+   ],
+   "stands_deg": 0
+  },
+  "left_hip_roll": {
+   "on": "left_yaw",
+   "turns": "left_hip",
+   "zero": {
+    "at": [
+     0.05,
+     35,
+     -0.07
+    ],
+    "axis": [
+     -1,
+     0,
+     0
+    ]
+   },
+   "standing": {
+    "at": [
+     0.05,
+     35,
+     -0.07
+    ],
+    "axis": [
+     -1,
+     0,
+     0
+    ]
+   },
+   "range_deg": [
+    -25,
+    25
+   ],
+   "stands_deg": 0
+  },
+  "left_hip_pitch": {
+   "on": "left_hip",
+   "turns": "left_thigh",
+   "zero": {
+    "at": [
+     -35.06,
+     109.15,
+     -0.07
+    ],
+    "axis": [
+     0,
+     -1,
+     0
+    ]
+   },
+   "standing": {
+    "at": [
+     -35.06,
+     109.15,
+     -0.07
+    ],
+    "axis": [
+     0,
+     -1,
+     0
+    ]
+   },
+   "range_deg": [
+    -70,
+    30
+   ],
+   "stands_deg": -36.1,
+   "free_deg": [
+    -70,
+    14
+   ],
+   "why": "beyond this meet left_hip and left_thigh"
+  },
+  "left_knee": {
+   "on": "left_thigh",
+   "turns": "left_shank",
+   "zero": {
+    "at": [
+     -35.06,
+     109.05,
+     -78.72
+    ],
+    "axis": [
+     0,
+     -1,
+     0
+    ]
+   },
+   "standing": {
+    "at": [
+     -81.4,
+     109.05,
+     -63.63
+    ],
+    "axis": [
+     0,
+     -1,
+     0
+    ]
+   },
+   "range_deg": [
+    -90,
+    90
+   ],
+   "stands_deg": 78.38
+  },
+  "left_ankle": {
+   "on": "left_shank",
+   "turns": "left_foot",
+   "zero": {
+    "at": [
+     -35.06,
+     108.95,
+     -157.37
+    ],
+    "axis": [
+     0,
+     -1,
+     0
+    ]
+   },
+   "standing": {
+    "at": [
+     -28.48,
+     108.95,
+     -121.81
+    ],
+    "axis": [
+     0,
+     -1,
+     0
+    ]
+   },
+   "range_deg": [
+    -90,
+    90
+   ],
+   "stands_deg": -42.28
+  },
+  "neck_pitch": {
+   "on": "trunk",
+   "turns": "neck",
+   "zero": {
+    "at": [
+     1,
+     19.15,
+     90
+    ],
+    "axis": [
+     0,
+     -1,
+     0
+    ]
+   },
+   "standing": {
+    "at": [
+     1,
+     19.15,
+     90
+    ],
+    "axis": [
+     0,
+     -1,
+     0
+    ]
+   },
+   "range_deg": [
+    -20,
+    65
+   ],
+   "stands_deg": 0,
+   "free_deg": [
+    -20,
+    64
+   ],
+   "why": "beyond this meet trunk_top_short and neck_left_sheet"
+  },
+  "head_pitch": {
+   "on": "neck",
+   "turns": "nod",
+   "zero": {
+    "at": [
+     1,
+     19.15,
+     156
+    ],
+    "axis": [
+     0,
+     -1,
+     0
+    ]
+   },
+   "standing": {
+    "at": [
+     1,
+     19.15,
+     156
+    ],
+    "axis": [
+     0,
+     -1,
+     0
+    ]
+   },
+   "range_deg": [
+    -45,
+    45
+   ],
+   "stands_deg": 0
+  },
+  "head_yaw": {
+   "on": "nod",
+   "turns": "turn",
+   "zero": {
+    "at": [
+     1,
+     0.1,
+     213
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ]
+   },
+   "standing": {
+    "at": [
+     1,
+     0.1,
+     213
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ]
+   },
+   "range_deg": [
+    -160,
+    160
+   ],
+   "stands_deg": 0,
+   "free_deg": [
+    -110,
+    110
+   ],
+   "why": "beyond this meet nod and turn"
+  },
+  "head_roll": {
+   "on": "turn",
+   "turns": "head",
+   "zero": {
+    "at": [
+     41.95,
+     0.1,
+     193.85
+    ],
+    "axis": [
+     -1,
+     0,
+     0
+    ]
+   },
+   "standing": {
+    "at": [
+     41.95,
+     0.1,
+     193.85
+    ],
+    "axis": [
+     -1,
+     0,
+     0
+    ]
+   },
+   "range_deg": [
+    -30,
+    30
+   ],
+   "stands_deg": 0
+  },
+  "right_hip_yaw": {
+   "on": "trunk",
+   "turns": "right_yaw",
+   "zero": {
+    "at": [
+     -19,
+     -35,
+     45.94
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ]
+   },
+   "standing": {
+    "at": [
+     -19,
+     -35,
+     45.94
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ]
+   },
+   "range_deg": [
+    -30,
+    30
+   ],
+   "stands_deg": 0
+  },
+  "right_hip_roll": {
+   "on": "right_yaw",
+   "turns": "right_hip",
+   "zero": {
+    "at": [
+     0.05,
+     -35,
+     -0.07
+    ],
+    "axis": [
+     -1,
+     0,
+     0
+    ]
+   },
+   "standing": {
+    "at": [
+     0.05,
+     -35,
+     -0.07
+    ],
+    "axis": [
+     -1,
+     0,
+     0
+    ]
+   },
+   "range_deg": [
+    -25,
+    25
+   ],
+   "stands_deg": 0
+  },
+  "right_hip_pitch": {
+   "on": "right_hip",
+   "turns": "right_thigh",
+   "zero": {
+    "at": [
+     -35.06,
+     -109.15,
+     -0.07
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   },
+   "standing": {
+    "at": [
+     -35.06,
+     -109.15,
+     -0.07
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   },
+   "range_deg": [
+    -30,
+    70
+   ],
+   "stands_deg": 36.1,
+   "free_deg": [
+    -14,
+    70
+   ],
+   "why": "beyond this meet right_hip and right_thigh"
+  },
+  "right_knee": {
+   "on": "right_thigh",
+   "turns": "right_shank",
+   "zero": {
+    "at": [
+     -35.06,
+     -72.15,
+     -78.72
+    ],
+    "axis": [
+     0,
+     -1,
+     0
+    ]
+   },
+   "standing": {
+    "at": [
+     -81.4,
+     -72.15,
+     -63.63
+    ],
+    "axis": [
+     0,
+     -1,
+     0
+    ]
+   },
+   "range_deg": [
+    -90,
+    90
+   ],
+   "stands_deg": 78.38
+  },
+  "right_ankle": {
+   "on": "right_shank",
+   "turns": "right_foot",
+   "zero": {
+    "at": [
+     -35.06,
+     -72.25,
+     -157.37
+    ],
+    "axis": [
+     0,
+     -1,
+     0
+    ]
+   },
+   "standing": {
+    "at": [
+     -28.48,
+     -72.25,
+     -121.81
+    ],
+    "axis": [
+     0,
+     -1,
+     0
+    ]
+   },
+   "range_deg": [
+    -90,
+    90
+   ],
+   "stands_deg": -42.28
+  }
+ },
+ "prints": [
+  {
+   "name": "trunk_bottom",
+   "file": "trunk_bottom.stl",
+   "count": 1,
+   "what": "carries both hip yaw bearings; four M3 inserts from below carry the keel",
+   "whose": "Open Duck Mini v2, unchanged",
+   "volume_mm3": 82562,
+   "triangles": 4446,
+   "closed": true,
+   "printed_g": 38.4,
+   "at": [
+    {
+     "link": "trunk",
+     "zero": {
+      "at": [
+       -19,
+       0,
+       64.891
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        1,
+        64.8909
+       ]
+      ]
+     },
+     "standing": {
+      "at": [
+       -19,
+       0,
+       64.891
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        1,
+        64.8909
+       ]
+      ]
+     }
+    }
+   ],
+   "screws": [],
+   "inserts": [
+    {
+     "kind": "M3, 4.0 mm hole 5.8 mm deep",
+     "count_each": 4,
+     "where": "from below, z -23.9"
+    },
+    {
+     "kind": "M3, 4.0 mm hole 5.8 mm deep",
+     "count_each": 2,
+     "where": "from above, at x 5.3, y +-7"
+    }
+   ]
+  },
+  {
+   "name": "trunk_top_short",
+   "file": "trunk_top_short.stl",
+   "count": 1,
+   "what": "holds both hip yaw servos and the neck servo; its rear shelf is cut off, see changed",
+   "whose": "Open Duck Mini v2, shortened by us",
+   "volume_mm3": 122818,
+   "triangles": 11312,
+   "closed": true,
+   "printed_g": 58.6,
+   "changed": "everything behind x -59.11 is cut off, and the cut closed",
+   "at": [
+    {
+     "link": "trunk",
+     "zero": {
+      "at": [
+       -19,
+       0,
+       64.891
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        1,
+        64.8909
+       ]
+      ]
+     },
+     "standing": {
+      "at": [
+       -19,
+       0,
+       64.891
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        1,
+        64.8909
+       ]
+      ]
+     }
+    }
+   ],
+   "screws": [
+    {
+     "kind": "M3",
+     "length_mm": 10,
+     "count_each": 2,
+     "into": "insert in trunk_bottom",
+     "thread_engaged_mm": 2.9,
+     "head_recess_mm": 6.5,
+     "at_in_file": [
+      [
+       24.3,
+       -7.0,
+       -16.5
+      ],
+      [
+       24.3,
+       7.0,
+       -16.5
+      ]
+     ]
+    },
+    {
+     "kind": "M2 self-tapping",
+     "length_mm": 6,
+     "count_each": 4,
+     "into": "servo case",
+     "thread_engaged_mm": null,
+     "head_recess_mm": null,
+     "at_in_file": [
+      [
+       -8.3,
+       -45.2,
+       17.5
+      ],
+      [
+       -8.3,
+       -24.8,
+       17.5
+      ],
+      [
+       -8.3,
+       24.8,
+       17.5
+      ],
+      [
+       -8.3,
+       45.2,
+       17.5
+      ]
+     ]
+    },
+    {
+     "kind": "M2 self-tapping",
+     "length_mm": 6,
+     "count_each": 2,
+     "into": "servo case, back",
+     "thread_engaged_mm": 2.5,
+     "head_recess_mm": 5.0,
+     "at_in_file": [
+      [
+       9.8,
+       -17.9,
+       -7.6
+      ],
+      [
+       30.2,
+       -17.9,
+       -7.6
+      ]
+     ]
+    },
+    {
+     "kind": "M2 self-tapping",
+     "length_mm": 6,
+     "count_each": 4,
+     "into": "servo case, back",
+     "thread_engaged_mm": 3.2,
+     "head_recess_mm": 4.0,
+     "at_in_file": [
+      [
+       -32.8,
+       -45.2,
+       17.5
+      ],
+      [
+       -32.8,
+       -24.8,
+       17.5
+      ],
+      [
+       -32.8,
+       24.8,
+       17.5
+      ],
+      [
+       -32.8,
+       45.2,
+       17.5
+      ]
+     ]
+    },
+    {
+     "kind": "M2 self-tapping",
+     "length_mm": 6,
+     "count_each": 2,
+     "into": "servo case, gear side",
+     "thread_engaged_mm": 2.3,
+     "head_recess_mm": 5.0,
+     "at_in_file": [
+      [
+       9.8,
+       17.9,
+       -3.9
+      ],
+      [
+       30.2,
+       17.9,
+       -3.9
+      ]
+     ]
+    },
+    {
+     "kind": "M2 self-tapping",
+     "length_mm": 6,
+     "count_each": 8,
+     "into": "servo case, gear side",
+     "thread_engaged_mm": 3.6,
+     "head_recess_mm": 4.0,
+     "at_in_file": [
+      [
+       -29.0,
+       -45.2,
+       -17.1
+      ],
+      [
+       -29.0,
+       -24.8,
+       -17.1
+      ],
+      [
+       -29.0,
+       24.8,
+       -17.1
+      ],
+      [
+       -29.0,
+       45.2,
+       -17.1
+      ],
+      [
+       -8.3,
+       -45.2,
+       -17.1
+      ],
+      [
+       -8.3,
+       -24.8,
+       -17.1
+      ],
+      [
+       -8.3,
+       24.8,
+       -17.1
+      ],
+      [
+       -8.3,
+       45.2,
+       -17.1
+      ]
+     ]
+    }
+   ],
+   "inserts": []
+  },
+  {
+   "name": "roll_motor_bottom",
+   "file": "roll_motor_bottom.stl",
+   "count": 2,
+   "what": "hip yaw, below; turns in the bearing",
+   "whose": "Open Duck Mini v2, unchanged",
+   "volume_mm3": 8495,
+   "triangles": 1360,
+   "closed": true,
+   "printed_g": 7.6,
+   "at": [
+    {
+     "link": "left_yaw",
+     "zero": {
+      "at": [
+       -19,
+       0,
+       64.991
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        1,
+        64.9909
+       ]
+      ]
+     },
+     "standing": {
+      "at": [
+       -19,
+       0,
+       64.991
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        1,
+        64.9909
+       ]
+      ]
+     }
+    },
+    {
+     "link": "right_yaw",
+     "zero": {
+      "at": [
+       -19,
+       -70,
+       64.991
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        -70
+       ],
+       [
+        0,
+        0,
+        1,
+        64.9909
+       ]
+      ]
+     },
+     "standing": {
+      "at": [
+       -19,
+       -70,
+       64.991
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        -70
+       ],
+       [
+        0,
+        0,
+        1,
+        64.9909
+       ]
+      ]
+     }
+    }
+   ],
+   "screws": [
+    {
+     "kind": "M2 self-tapping",
+     "length_mm": 6,
+     "count_each": 2,
+     "into": "servo case",
+     "thread_engaged_mm": null,
+     "head_recess_mm": null,
+     "at_in_file": [
+      [
+       -16.8,
+       24.8,
+       -56.8
+      ],
+      [
+       -16.8,
+       45.2,
+       -56.8
+      ]
+     ]
+    }
+   ],
+   "inserts": []
+  },
+  {
+   "name": "roll_motor_top",
+   "file": "roll_motor_top.stl",
+   "count": 2,
+   "what": "hip yaw, on the disc of the hip yaw servo",
+   "whose": "Open Duck Mini v2, unchanged",
+   "volume_mm3": 9175,
+   "triangles": 3674,
+   "closed": true,
+   "printed_g": 7.4,
+   "at": [
+    {
+     "link": "left_yaw",
+     "zero": {
+      "at": [
+       -19,
+       0,
+       64.991
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        1,
+        64.9909
+       ]
+      ]
+     },
+     "standing": {
+      "at": [
+       -19,
+       0,
+       64.991
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        1,
+        64.9909
+       ]
+      ]
+     }
+    },
+    {
+     "link": "right_yaw",
+     "zero": {
+      "at": [
+       -19,
+       -70,
+       64.991
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        -70
+       ],
+       [
+        0,
+        0,
+        1,
+        64.9909
+       ]
+      ]
+     },
+     "standing": {
+      "at": [
+       -19,
+       -70,
+       64.991
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        -70
+       ],
+       [
+        0,
+        0,
+        1,
+        64.9909
+       ]
+      ]
+     }
+    }
+   ],
+   "screws": [
+    {
+     "kind": "M3",
+     "length_mm": 5,
+     "count_each": 4,
+     "into": "drive_disc of the servo of trunk",
+     "thread_engaged_mm": 2.3,
+     "head_recess_mm": 6.5,
+     "at_in_file": [
+      [
+       -7.0,
+       35.0,
+       -20.4
+      ],
+      [
+       0.0,
+       28.0,
+       -20.4
+      ],
+      [
+       0.0,
+       42.0,
+       -20.4
+      ],
+      [
+       7.0,
+       35.0,
+       -20.4
+      ]
+     ]
+    },
+    {
+     "kind": "M2 self-tapping",
+     "length_mm": 6,
+     "count_each": 4,
+     "into": "servo case",
+     "thread_engaged_mm": null,
+     "head_recess_mm": null,
+     "at_in_file": [
+      [
+       -17.5,
+       24.8,
+       -32.3
+      ],
+      [
+       -17.5,
+       45.2,
+       -32.3
+      ],
+      [
+       17.5,
+       24.8,
+       -36.1
+      ],
+      [
+       17.5,
+       45.2,
+       -36.1
+      ]
+     ]
+    }
+   ],
+   "inserts": []
+  },
+  {
+   "name": "left_roll_to_pitch",
+   "file": "left_roll_to_pitch.stl",
+   "count": 1,
+   "what": "fork of the hip roll, seat of the hip pitch servo",
+   "whose": "Open Duck Mini v2, unchanged",
+   "volume_mm3": 29635,
+   "triangles": 7976,
+   "closed": true,
+   "printed_g": 24.1,
+   "at": [
+    {
+     "link": "left_hip",
+     "zero": {
+      "at": [
+       -19,
+       0,
+       64.926
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        1,
+        64.9259
+       ]
+      ]
+     },
+     "standing": {
+      "at": [
+       -19,
+       0,
+       64.926
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        1,
+        64.9259
+       ]
+      ]
+     }
+    }
+   ],
+   "screws": [
+    {
+     "kind": "M3",
+     "length_mm": 5,
+     "count_each": 4,
+     "into": "drive_disc of the servo of left_yaw",
+     "thread_engaged_mm": 2.0,
+     "head_recess_mm": 6.5,
+     "at_in_file": [
+      [
+       20.6,
+       35.0,
+       -72.0
+      ],
+      [
+       20.6,
+       35.0,
+       -58.0
+      ],
+      [
+       20.6,
+       42.0,
+       -65.0
+      ],
+      [
+       21.3,
+       28.0,
+       -65.0
+      ]
+     ]
+    },
+    {
+     "kind": "M3",
+     "length_mm": 5,
+     "count_each": 1,
+     "into": "passive_disc of the servo of left_yaw",
+     "thread_engaged_mm": 1.9,
+     "head_recess_mm": 6.5,
+     "at_in_file": [
+      [
+       -20.1,
+       28.0,
+       -65.0
+      ]
+     ]
+    },
+    {
+     "kind": "M3",
+     "length_mm": 5,
+     "count_each": 3,
+     "into": "passive_disc of the servo of left_yaw",
+     "thread_engaged_mm": 2.0,
+     "head_recess_mm": 6.5,
+     "at_in_file": [
+      [
+       -19.3,
+       35.0,
+       -72.0
+      ],
+      [
+       -19.3,
+       35.0,
+       -58.0
+      ],
+      [
+       -19.3,
+       42.0,
+       -65.0
+      ]
+     ]
+    },
+    {
+     "kind": "M2 self-tapping",
+     "length_mm": 6,
+     "count_each": 2,
+     "into": "servo case",
+     "thread_engaged_mm": null,
+     "head_recess_mm": null,
+     "at_in_file": [
+      [
+       16.7,
+       72.5,
+       -75.2
+      ],
+      [
+       16.7,
+       72.5,
+       -54.8
+      ]
+     ]
+    },
+    {
+     "kind": "M2 self-tapping",
+     "length_mm": 6,
+     "count_each": 3,
+     "into": "servo case, gear side",
+     "thread_engaged_mm": 3.8,
+     "head_recess_mm": 4.0,
+     "at_in_file": [
+      [
+       -7.8,
+       107.1,
+       -54.8
+      ],
+      [
+       12.9,
+       107.1,
+       -75.2
+      ],
+      [
+       12.9,
+       107.1,
+       -54.8
+      ]
+     ]
+    }
+   ],
+   "inserts": []
+  },
+  {
+   "name": "right_roll_to_pitch",
+   "file": "right_roll_to_pitch.stl",
+   "count": 1,
+   "what": "fork of the hip roll, seat of the hip pitch servo",
+   "whose": "Open Duck Mini v2, unchanged",
+   "volume_mm3": 29635,
+   "triangles": 7976,
+   "closed": true,
+   "printed_g": 23.7,
+   "at": [
+    {
+     "link": "right_hip",
+     "zero": {
+      "at": [
+       -19,
+       0,
+       64.926
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        1,
+        64.9259
+       ]
+      ]
+     },
+     "standing": {
+      "at": [
+       -19,
+       0,
+       64.926
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        1,
+        64.9259
+       ]
+      ]
+     }
+    }
+   ],
+   "screws": [
+    {
+     "kind": "M3",
+     "length_mm": 5,
+     "count_each": 4,
+     "into": "drive_disc of the servo of right_yaw",
+     "thread_engaged_mm": 2.0,
+     "head_recess_mm": 6.5,
+     "at_in_file": [
+      [
+       20.6,
+       -42.0,
+       -65.0
+      ],
+      [
+       20.6,
+       -35.0,
+       -72.0
+      ],
+      [
+       20.6,
+       -35.0,
+       -58.0
+      ],
+      [
+       21.3,
+       -28.0,
+       -65.0
+      ]
+     ]
+    },
+    {
+     "kind": "M3",
+     "length_mm": 5,
+     "count_each": 1,
+     "into": "passive_disc of the servo of right_yaw",
+     "thread_engaged_mm": 1.9,
+     "head_recess_mm": 6.5,
+     "at_in_file": [
+      [
+       -20.1,
+       -28.0,
+       -65.0
+      ]
+     ]
+    },
+    {
+     "kind": "M3",
+     "length_mm": 5,
+     "count_each": 3,
+     "into": "passive_disc of the servo of right_yaw",
+     "thread_engaged_mm": 2.0,
+     "head_recess_mm": 6.5,
+     "at_in_file": [
+      [
+       -19.3,
+       -42.0,
+       -65.0
+      ],
+      [
+       -19.3,
+       -35.0,
+       -72.0
+      ],
+      [
+       -19.3,
+       -35.0,
+       -58.0
+      ]
+     ]
+    },
+    {
+     "kind": "M2 self-tapping",
+     "length_mm": 6,
+     "count_each": 2,
+     "into": "servo case",
+     "thread_engaged_mm": null,
+     "head_recess_mm": null,
+     "at_in_file": [
+      [
+       16.7,
+       -72.5,
+       -75.2
+      ],
+      [
+       16.7,
+       -72.5,
+       -54.8
+      ]
+     ]
+    },
+    {
+     "kind": "M2 self-tapping",
+     "length_mm": 6,
+     "count_each": 3,
+     "into": "servo case, gear side",
+     "thread_engaged_mm": 3.8,
+     "head_recess_mm": 4.0,
+     "at_in_file": [
+      [
+       -7.8,
+       -107.1,
+       -54.8
+      ],
+      [
+       12.9,
+       -107.1,
+       -75.2
+      ],
+      [
+       12.9,
+       -107.1,
+       -54.8
+      ]
+     ]
+    }
+   ],
+   "inserts": []
+  },
+  {
+   "name": "leg_spacer",
+   "file": "leg_spacer.stl",
+   "count": 4,
+   "what": "between the two sheets of thigh and shank; four M3 inserts each",
+   "whose": "Open Duck Mini v2, unchanged",
+   "volume_mm3": 7051,
+   "triangles": 2292,
+   "closed": true,
+   "printed_g": 6.2,
+   "at": [
+    {
+     "link": "left_thigh",
+     "zero": {
+      "at": [
+       -19,
+       -0.1,
+       143.576
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        -0.1
+       ],
+       [
+        0,
+        0,
+        1,
+        143.5759
+       ]
+      ]
+     },
+     "standing": {
+      "at": [
+       62.548,
+       -0.1,
+       106.537
+      ],
+      "turn": [
+       0,
+       36.093,
+       0
+      ],
+      "matrix": [
+       [
+        0.808,
+        0,
+        0.5891,
+        62.5476
+       ],
+       [
+        0,
+        1,
+        0,
+        -0.1
+       ],
+       [
+        -0.5891,
+        0,
+        0.808,
+        106.5374
+       ]
+      ]
+     }
+    },
+    {
+     "link": "left_shank",
+     "zero": {
+      "at": [
+       -19,
+       -0.2,
+       64.926
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        -0.2
+       ],
+       [
+        0,
+        0,
+        1,
+        64.9259
+       ]
+      ]
+     },
+     "standing": {
+      "at": [
+       -166.164,
+       -0.2,
+       53.454
+      ],
+      "turn": [
+       0,
+       -42.284,
+       0
+      ],
+      "matrix": [
+       [
+        0.7398,
+        0,
+        -0.6728,
+        -166.1639
+       ],
+       [
+        0,
+        1,
+        0,
+        -0.2
+       ],
+       [
+        0.6728,
+        0,
+        0.7398,
+        53.4544
+       ]
+      ]
+     }
+    },
+    {
+     "link": "right_thigh",
+     "zero": {
+      "at": [
+       -19,
+       -181.3,
+       143.576
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        -181.3
+       ],
+       [
+        0,
+        0,
+        1,
+        143.5759
+       ]
+      ]
+     },
+     "standing": {
+      "at": [
+       62.548,
+       -181.3,
+       106.537
+      ],
+      "turn": [
+       0,
+       36.093,
+       0
+      ],
+      "matrix": [
+       [
+        0.808,
+        0,
+        0.5891,
+        62.5476
+       ],
+       [
+        0,
+        1,
+        0,
+        -181.3
+       ],
+       [
+        -0.5891,
+        0,
+        0.808,
+        106.5374
+       ]
+      ]
+     }
+    },
+    {
+     "link": "right_shank",
+     "zero": {
+      "at": [
+       -19,
+       -181.4,
+       64.926
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        -181.4
+       ],
+       [
+        0,
+        0,
+        1,
+        64.9259
+       ]
+      ]
+     },
+     "standing": {
+      "at": [
+       -166.164,
+       -181.4,
+       53.454
+      ],
+      "turn": [
+       0,
+       -42.284,
+       0
+      ],
+      "matrix": [
+       [
+        0.7398,
+        0,
+        -0.6728,
+        -166.1639
+       ],
+       [
+        0,
+        1,
+        0,
+        -181.4
+       ],
+       [
+        0.6728,
+        0,
+        0.7398,
+        53.4544
+       ]
+      ]
+     }
+    }
+   ],
+   "screws": [],
+   "inserts": [
+    {
+     "kind": "M3, 4.0 mm hole 5.8 mm deep",
+     "count_each": 4,
+     "where": "two from each side"
+    }
+   ]
+  },
+  {
+   "name": "knee_to_ankle_left_sheet",
+   "file": "knee_to_ankle_left_sheet.stl",
+   "count": 4,
+   "what": "thigh and shank; left leg outside, right leg inside",
+   "whose": "Open Duck Mini v2, unchanged",
+   "volume_mm3": 8260,
+   "triangles": 4544,
+   "closed": true,
+   "printed_g": 7.4,
+   "comes_from": "y",
+   "at": [
+    {
+     "link": "left_thigh",
+     "zero": {
+      "at": [
+       -19,
+       0,
+       143.576
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        1,
+        143.5759
+       ]
+      ]
+     },
+     "standing": {
+      "at": [
+       62.548,
+       0,
+       106.537
+      ],
+      "turn": [
+       0,
+       36.093,
+       0
+      ],
+      "matrix": [
+       [
+        0.808,
+        0,
+        0.5891,
+        62.5476
+       ],
+       [
+        0,
+        1,
+        0,
+        0
+       ],
+       [
+        -0.5891,
+        0,
+        0.808,
+        106.5374
+       ]
+      ]
+     }
+    },
+    {
+     "link": "left_shank",
+     "zero": {
+      "at": [
+       -19,
+       -0.1,
+       64.926
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        -0.1
+       ],
+       [
+        0,
+        0,
+        1,
+        64.9259
+       ]
+      ]
+     },
+     "standing": {
+      "at": [
+       -166.164,
+       -0.1,
+       53.454
+      ],
+      "turn": [
+       0,
+       -42.284,
+       0
+      ],
+      "matrix": [
+       [
+        0.7398,
+        0,
+        -0.6728,
+        -166.1639
+       ],
+       [
+        0,
+        1,
+        0,
+        -0.1
+       ],
+       [
+        0.6728,
+        0,
+        0.7398,
+        53.4544
+       ]
+      ]
+     }
+    },
+    {
+     "link": "right_thigh",
+     "zero": {
+      "at": [
+       -19,
+       -181.2,
+       143.576
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        -181.2
+       ],
+       [
+        0,
+        0,
+        1,
+        143.5759
+       ]
+      ]
+     },
+     "standing": {
+      "at": [
+       62.548,
+       -181.2,
+       106.537
+      ],
+      "turn": [
+       0,
+       36.093,
+       0
+      ],
+      "matrix": [
+       [
+        0.808,
+        0,
+        0.5891,
+        62.5476
+       ],
+       [
+        0,
+        1,
+        0,
+        -181.2
+       ],
+       [
+        -0.5891,
+        0,
+        0.808,
+        106.5374
+       ]
+      ]
+     }
+    },
+    {
+     "link": "right_shank",
+     "zero": {
+      "at": [
+       -19,
+       -181.3,
+       64.926
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        -181.3
+       ],
+       [
+        0,
+        0,
+        1,
+        64.9259
+       ]
+      ]
+     },
+     "standing": {
+      "at": [
+       -166.164,
+       -181.3,
+       53.454
+      ],
+      "turn": [
+       0,
+       -42.284,
+       0
+      ],
+      "matrix": [
+       [
+        0.7398,
+        0,
+        -0.6728,
+        -166.1639
+       ],
+       [
+        0,
+        1,
+        0,
+        -181.3
+       ],
+       [
+        0.6728,
+        0,
+        0.7398,
+        53.4544
+       ]
+      ]
+     }
+    }
+   ],
+   "screws": [
+    {
+     "kind": "M3",
+     "length_mm": 5,
+     "count_each": 4,
+     "into": "drive_disc of the servo of left_hip",
+     "thread_engaged_mm": 2.1,
+     "head_recess_mm": 6.5,
+     "at_in_file": [
+      [
+       -23.1,
+       110.6,
+       -143.7
+      ],
+      [
+       -16.1,
+       110.6,
+       -150.7
+      ],
+      [
+       -16.1,
+       111.3,
+       -136.7
+      ],
+      [
+       -9.1,
+       110.6,
+       -143.7
+      ]
+     ]
+    },
+    {
+     "kind": "M3",
+     "length_mm": 6,
+     "count_each": 2,
+     "into": "insert in leg_spacer",
+     "thread_engaged_mm": 3.9,
+     "head_recess_mm": 6.5,
+     "at_in_file": [
+      [
+       -24.1,
+       110.1,
+       -164.0
+      ],
+      [
+       -8.1,
+       110.1,
+       -164.0
+      ]
+     ]
+    },
+    {
+     "kind": "M2 self-tapping",
+     "length_mm": 6,
+     "count_each": 2,
+     "into": "servo case, gear side",
+     "thread_engaged_mm": 3.7,
+     "head_recess_mm": 5.0,
+     "at_in_file": [
+      [
+       -26.3,
+       107.0,
+       -193.3
+      ],
+      [
+       -5.8,
+       107.0,
+       -193.3
+      ]
+     ]
+    }
+   ],
+   "inserts": []
+  },
+  {
+   "name": "knee_to_ankle_right_sheet",
+   "file": "knee_to_ankle_right_sheet.stl",
+   "count": 4,
+   "what": "thigh and shank; left leg inside, right leg outside",
+   "whose": "Open Duck Mini v2, unchanged",
+   "volume_mm3": 6542,
+   "triangles": 4644,
+   "closed": true,
+   "printed_g": 6.6,
+   "comes_from": "back y",
+   "at": [
+    {
+     "link": "left_thigh",
+     "zero": {
+      "at": [
+       -19,
+       0,
+       143.576
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        1,
+        143.5759
+       ]
+      ]
+     },
+     "standing": {
+      "at": [
+       62.548,
+       0,
+       106.537
+      ],
+      "turn": [
+       0,
+       36.093,
+       0
+      ],
+      "matrix": [
+       [
+        0.808,
+        0,
+        0.5891,
+        62.5476
+       ],
+       [
+        0,
+        1,
+        0,
+        0
+       ],
+       [
+        -0.5891,
+        0,
+        0.808,
+        106.5374
+       ]
+      ]
+     }
+    },
+    {
+     "link": "left_shank",
+     "zero": {
+      "at": [
+       -19,
+       -0.1,
+       64.926
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        -0.1
+       ],
+       [
+        0,
+        0,
+        1,
+        64.9259
+       ]
+      ]
+     },
+     "standing": {
+      "at": [
+       -166.164,
+       -0.1,
+       53.454
+      ],
+      "turn": [
+       0,
+       -42.284,
+       0
+      ],
+      "matrix": [
+       [
+        0.7398,
+        0,
+        -0.6728,
+        -166.1639
+       ],
+       [
+        0,
+        1,
+        0,
+        -0.1
+       ],
+       [
+        0.6728,
+        0,
+        0.7398,
+        53.4544
+       ]
+      ]
+     }
+    },
+    {
+     "link": "right_thigh",
+     "zero": {
+      "at": [
+       -19,
+       -181.2,
+       143.576
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        -181.2
+       ],
+       [
+        0,
+        0,
+        1,
+        143.5759
+       ]
+      ]
+     },
+     "standing": {
+      "at": [
+       62.548,
+       -181.2,
+       106.537
+      ],
+      "turn": [
+       0,
+       36.093,
+       0
+      ],
+      "matrix": [
+       [
+        0.808,
+        0,
+        0.5891,
+        62.5476
+       ],
+       [
+        0,
+        1,
+        0,
+        -181.2
+       ],
+       [
+        -0.5891,
+        0,
+        0.808,
+        106.5374
+       ]
+      ]
+     }
+    },
+    {
+     "link": "right_shank",
+     "zero": {
+      "at": [
+       -19,
+       -181.3,
+       64.926
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        -181.3
+       ],
+       [
+        0,
+        0,
+        1,
+        64.9259
+       ]
+      ]
+     },
+     "standing": {
+      "at": [
+       -166.164,
+       -181.3,
+       53.454
+      ],
+      "turn": [
+       0,
+       -42.284,
+       0
+      ],
+      "matrix": [
+       [
+        0.7398,
+        0,
+        -0.6728,
+        -166.1639
+       ],
+       [
+        0,
+        1,
+        0,
+        -181.3
+       ],
+       [
+        0.6728,
+        0,
+        0.7398,
+        53.4544
+       ]
+      ]
+     }
+    }
+   ],
+   "screws": [
+    {
+     "kind": "M3",
+     "length_mm": 6,
+     "count_each": 2,
+     "into": "insert in leg_spacer",
+     "thread_engaged_mm": 4.1,
+     "head_recess_mm": 6.5,
+     "at_in_file": [
+      [
+       -24.1,
+       71.1,
+       -164.0
+      ],
+      [
+       -8.1,
+       71.1,
+       -164.0
+      ]
+     ]
+    },
+    {
+     "kind": "M3",
+     "length_mm": 5,
+     "count_each": 4,
+     "into": "passive_disc of the servo of left_hip",
+     "thread_engaged_mm": 1.9,
+     "head_recess_mm": 6.5,
+     "at_in_file": [
+      [
+       -23.1,
+       70.6,
+       -143.7
+      ],
+      [
+       -16.1,
+       69.9,
+       -136.7
+      ],
+      [
+       -16.1,
+       70.6,
+       -150.7
+      ],
+      [
+       -9.1,
+       70.6,
+       -143.7
+      ]
+     ]
+    },
+    {
+     "kind": "M2 self-tapping",
+     "length_mm": 6,
+     "count_each": 2,
+     "into": "servo case, back",
+     "thread_engaged_mm": 4.0,
+     "head_recess_mm": 5.0,
+     "at_in_file": [
+      [
+       -26.3,
+       73.0,
+       -189.6
+      ],
+      [
+       -5.8,
+       73.0,
+       -189.6
+      ]
+     ]
+    }
+   ],
+   "inserts": []
+  },
+  {
+   "name": "neck_left_sheet",
+   "file": "neck_left_sheet.stl",
+   "count": 1,
+   "what": "neck, on the drive disc side",
+   "whose": "Open Duck Mini v2, unchanged",
+   "volume_mm3": 8060,
+   "triangles": 3428,
+   "closed": true,
+   "printed_g": 6,
+   "comes_from": "y",
+   "at": [
+    {
+     "link": "neck",
+     "zero": {
+      "at": [
+       -19,
+       0.1,
+       64.891
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        0.1
+       ],
+       [
+        0,
+        0,
+        1,
+        64.8909
+       ]
+      ]
+     },
+     "standing": {
+      "at": [
+       -19,
+       0.1,
+       64.891
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        0.1
+       ],
+       [
+        0,
+        0,
+        1,
+        64.8909
+       ]
+      ]
+     }
+    }
+   ],
+   "screws": [
+    {
+     "kind": "M3",
+     "length_mm": 4,
+     "count_each": 4,
+     "into": "drive_disc of the servo of trunk",
+     "thread_engaged_mm": 2.0,
+     "head_recess_mm": 6.5,
+     "at_in_file": [
+      [
+       13.0,
+       20.1,
+       25.1
+      ],
+      [
+       20.0,
+       20.1,
+       32.1
+      ],
+      [
+       20.0,
+       20.8,
+       18.1
+      ],
+      [
+       27.0,
+       20.1,
+       25.1
+      ]
+     ]
+    },
+    {
+     "kind": "M2 self-tapping",
+     "length_mm": 6,
+     "count_each": 2,
+     "into": "servo case, gear side",
+     "thread_engaged_mm": 2.7,
+     "head_recess_mm": 5.0,
+     "at_in_file": [
+      [
+       9.8,
+       17.5,
+       62.1
+      ],
+      [
+       30.2,
+       17.5,
+       62.1
+      ]
+     ]
+    }
+   ],
+   "inserts": []
+  },
+  {
+   "name": "neck_right_sheet",
+   "file": "neck_right_sheet.stl",
+   "count": 1,
+   "what": "neck, on the idle disc side",
+   "whose": "Open Duck Mini v2, unchanged",
+   "volume_mm3": 6162,
+   "triangles": 3500,
+   "closed": true,
+   "printed_g": 5.5,
+   "comes_from": "back y",
+   "at": [
+    {
+     "link": "neck",
+     "zero": {
+      "at": [
+       -19,
+       0.1,
+       64.891
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        0.1
+       ],
+       [
+        0,
+        0,
+        1,
+        64.8909
+       ]
+      ]
+     },
+     "standing": {
+      "at": [
+       -19,
+       0.1,
+       64.891
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        0.1
+       ],
+       [
+        0,
+        0,
+        1,
+        64.8909
+       ]
+      ]
+     }
+    }
+   ],
+   "screws": [
+    {
+     "kind": "M3",
+     "length_mm": 4,
+     "count_each": 1,
+     "into": "passive_disc of the servo of trunk",
+     "thread_engaged_mm": 1.9,
+     "head_recess_mm": 6.5,
+     "at_in_file": [
+      [
+       20.0,
+       -19.6,
+       18.1
+      ]
+     ]
+    },
+    {
+     "kind": "M3",
+     "length_mm": 4,
+     "count_each": 3,
+     "into": "passive_disc of the servo of trunk",
+     "thread_engaged_mm": 2.0,
+     "head_recess_mm": 6.5,
+     "at_in_file": [
+      [
+       13.0,
+       -18.8,
+       25.1
+      ],
+      [
+       20.0,
+       -18.8,
+       32.1
+      ],
+      [
+       27.0,
+       -18.8,
+       25.1
+      ]
+     ]
+    },
+    {
+     "kind": "M2 self-tapping",
+     "length_mm": 6,
+     "count_each": 2,
+     "into": "servo case, back",
+     "thread_engaged_mm": 4.1,
+     "head_recess_mm": 5.0,
+     "at_in_file": [
+      [
+       9.8,
+       -16.9,
+       58.4
+      ],
+      [
+       30.2,
+       -16.9,
+       58.4
+      ]
+     ]
+    }
+   ],
+   "inserts": []
+  },
+  {
+   "name": "head_pitch_to_yaw",
+   "file": "head_pitch_to_yaw.stl",
+   "count": 1,
+   "what": "block between head pitch and head yaw",
+   "whose": "Open Duck Mini v2, unchanged",
+   "volume_mm3": 13548,
+   "triangles": 10710,
+   "closed": true,
+   "printed_g": 12.2,
+   "at": [
+    {
+     "link": "nod",
+     "zero": {
+      "at": [
+       -19,
+       0.1,
+       64.891
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        0.1
+       ],
+       [
+        0,
+        0,
+        1,
+        64.8909
+       ]
+      ]
+     },
+     "standing": {
+      "at": [
+       -19,
+       0.1,
+       64.891
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        0.1
+       ],
+       [
+        0,
+        0,
+        1,
+        64.8909
+       ]
+      ]
+     }
+    }
+   ],
+   "screws": [
+    {
+     "kind": "M3",
+     "length_mm": 4,
+     "count_each": 4,
+     "into": "drive_disc of the servo of neck",
+     "thread_engaged_mm": 2.0,
+     "head_recess_mm": 5.5,
+     "at_in_file": [
+      [
+       13.0,
+       20.1,
+       91.1
+      ],
+      [
+       20.0,
+       20.1,
+       98.1
+      ],
+      [
+       20.0,
+       20.6,
+       84.1
+      ],
+      [
+       27.0,
+       20.1,
+       91.1
+      ]
+     ]
+    },
+    {
+     "kind": "M3",
+     "length_mm": 4,
+     "count_each": 4,
+     "into": "drive_disc of the servo of turn",
+     "thread_engaged_mm": 2.0,
+     "head_recess_mm": 5.5,
+     "at_in_file": [
+      [
+       13.0,
+       0.0,
+       149.1
+      ],
+      [
+       20.0,
+       -7.0,
+       149.1
+      ],
+      [
+       20.0,
+       7.0,
+       149.1
+      ],
+      [
+       27.0,
+       0.0,
+       149.6
+      ]
+     ]
+    },
+    {
+     "kind": "M3",
+     "length_mm": 4,
+     "count_each": 4,
+     "into": "passive_disc of the servo of neck",
+     "thread_engaged_mm": 1.9,
+     "head_recess_mm": 5.5,
+     "at_in_file": [
+      [
+       13.0,
+       -18.9,
+       91.1
+      ],
+      [
+       20.0,
+       -19.4,
+       84.1
+      ],
+      [
+       20.0,
+       -18.9,
+       98.1
+      ],
+      [
+       27.0,
+       -18.9,
+       91.1
+      ]
+     ]
+    },
+    {
+     "kind": "M3",
+     "length_mm": 4,
+     "count_each": 4,
+     "into": "passive_disc of the servo of turn",
+     "thread_engaged_mm": 1.9,
+     "head_recess_mm": 5.5,
+     "at_in_file": [
+      [
+       13.0,
+       0.0,
+       110.2
+      ],
+      [
+       20.0,
+       -7.0,
+       110.2
+      ],
+      [
+       20.0,
+       7.0,
+       110.2
+      ],
+      [
+       27.0,
+       0.0,
+       109.7
+      ]
+     ]
+    }
+   ],
+   "inserts": []
+  },
+  {
+   "name": "head_yaw_to_roll",
+   "file": "head_yaw_to_roll.stl",
+   "count": 1,
+   "what": "turns with the head, holds the head yaw servo",
+   "whose": "Open Duck Mini v2, unchanged",
+   "volume_mm3": 29422,
+   "triangles": 5636,
+   "closed": true,
+   "printed_g": 20.1,
+   "at": [
+    {
+     "link": "turn",
+     "zero": {
+      "at": [
+       -19,
+       0.1,
+       64.791
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        0.1
+       ],
+       [
+        0,
+        0,
+        1,
+        64.7909
+       ]
+      ]
+     },
+     "standing": {
+      "at": [
+       -19,
+       0.1,
+       64.791
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        0.1
+       ],
+       [
+        0,
+        0,
+        1,
+        64.7909
+       ]
+      ]
+     }
+    }
+   ],
+   "screws": [
+    {
+     "kind": "M3",
+     "length_mm": 4,
+     "count_each": 4,
+     "into": "drive_disc of the servo of head",
+     "thread_engaged_mm": 2.2,
+     "head_recess_mm": 5.5,
+     "at_in_file": [
+      [
+       60.0,
+       -7.0,
+       129.1
+      ],
+      [
+       60.0,
+       0.0,
+       122.1
+      ],
+      [
+       60.0,
+       0.0,
+       136.1
+      ],
+      [
+       60.0,
+       7.0,
+       129.1
+      ]
+     ]
+    },
+    {
+     "kind": "M2 self-tapping",
+     "length_mm": 6,
+     "count_each": 2,
+     "into": "servo case, back",
+     "thread_engaged_mm": 3.0,
+     "head_recess_mm": 4.0,
+     "at_in_file": [
+      [
+       52.8,
+       -10.2,
+       111.5
+      ],
+      [
+       52.8,
+       10.2,
+       111.5
+      ]
+     ]
+    },
+    {
+     "kind": "M2 self-tapping",
+     "length_mm": 6,
+     "count_each": 2,
+     "into": "servo case, gear side",
+     "thread_engaged_mm": 3.8,
+     "head_recess_mm": 4.0,
+     "at_in_file": [
+      [
+       49.0,
+       -10.2,
+       146.2
+      ],
+      [
+       49.0,
+       10.2,
+       146.2
+      ]
+     ]
+    }
+   ],
+   "inserts": []
+  },
+  {
+   "name": "head_roll_mount",
+   "file": "head_roll_mount.stl",
+   "count": 1,
+   "what": "holds the head roll servo; its four lugs carry the head",
+   "whose": "Open Duck Mini v2, unchanged",
+   "volume_mm3": 13368,
+   "triangles": 4564,
+   "closed": true,
+   "printed_g": 12.8,
+   "at": [
+    {
+     "link": "head",
+     "zero": {
+      "at": [
+       -19,
+       0.1,
+       64.791
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        0.1
+       ],
+       [
+        0,
+        0,
+        1,
+        64.7909
+       ]
+      ]
+     },
+     "standing": {
+      "at": [
+       -19,
+       0.1,
+       64.791
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        -19
+       ],
+       [
+        0,
+        1,
+        0,
+        0.1
+       ],
+       [
+        0,
+        0,
+        1,
+        64.7909
+       ]
+      ]
+     }
+    }
+   ],
+   "screws": [
+    {
+     "kind": "M2 self-tapping",
+     "length_mm": 6,
+     "count_each": 2,
+     "into": "servo case, back",
+     "thread_engaged_mm": 5.0,
+     "head_recess_mm": 5.5,
+     "at_in_file": [
+      [
+       96.5,
+       -10.2,
+       161.8
+      ],
+      [
+       96.5,
+       10.2,
+       161.8
+      ]
+     ]
+    },
+    {
+     "kind": "M2 self-tapping",
+     "length_mm": 5,
+     "count_each": 2,
+     "into": "servo case, gear side",
+     "thread_engaged_mm": 3.8,
+     "head_recess_mm": 5.5,
+     "at_in_file": [
+      [
+       63.5,
+       -10.2,
+       158.1
+      ],
+      [
+       63.5,
+       10.2,
+       158.1
+      ]
+     ]
+    }
+   ],
+   "inserts": []
+  },
+  {
+   "name": "keel",
+   "file": "keel.stl",
+   "count": 1,
+   "what": "the pack in a tray that leans back by 25 degrees, the gate under its two feet, four seats for the skin",
+   "whose": "ours",
+   "volume_mm3": 43134,
+   "triangles": 2056,
+   "closed": true,
+   "printed_g": 36.2,
+   "print": "as it lies in the file, z up, no supports; roofs of 4 mm holes are bridged",
+   "sits_on": "the four M3 inserts in the underside of trunk_bottom at x -29 and -9, y +-10, z -23.9: 4 M3 x 8 button heads from below",
+   "comes_from": "back z",
+   "at": [
+    {
+     "link": "trunk",
+     "zero": {
+      "at": [
+       0,
+       0,
+       -27.9
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        1,
+        -27.9
+       ]
+      ]
+     },
+     "standing": {
+      "at": [
+       0,
+       0,
+       -27.9
+      ],
+      "turn": [
+       0,
+       0,
+       0
+      ],
+      "matrix": [
+       [
+        1,
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        1,
+        -27.9
+       ]
+      ]
+     }
+    }
+   ],
+   "screws": [],
+   "inserts": []
+  },
+  {
+   "name": "gate",
+   "file": "gate.stl",
+   "count": 1,
+   "what": "the main board by its four holes on rests that stand 3.5 mm out of the frame, the loudspeaker in a glued cup with an open back",
+   "whose": "ours",
+   "volume_mm3": 24209,
+   "triangles": 3332,
+   "closed": true,
+   "printed_g": 20.6,
+   "print": "on its back, as it lies in the file, no supports",
+   "sits_on": "the undersides of the two feet of the keel at x 33.8, y +-54.6, z -27.9: 2 M3 x 12 button heads from below through its shoes into the inserts of the keel",
+   "comes_from": "back z",
+   "at": [
+    {
+     "link": "trunk",
+     "zero": {
+      "at": [
+       24,
+       0,
+       -36
+      ],
+      "turn": [
+       90,
+       0,
+       90
+      ],
+      "matrix": [
+       [
+        0,
+        0,
+        1,
+        24
+       ],
+       [
+        1,
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0,
+        -36
+       ]
+      ]
+     },
+     "standing": {
+      "at": [
+       24,
+       0,
+       -36
+      ],
+      "turn": [
+       90,
+       0,
+       90
+      ],
+      "matrix": [
+       [
+        0,
+        0,
+        1,
+        24
+       ],
+       [
+        1,
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0,
+        -36
+       ]
+      ]
+     }
+    }
+   ],
+   "screws": [],
+   "inserts": []
+  }
+ ],
+ "bought": {
+  "servo STS3215": 14,
+  "ball bearing 32 x 20 x 7 mm": 3,
+  "M3 insert for a hole of 4 mm": 32
+ },
+ "screws": {
+  "M2 self-tapping x 5": 2,
+  "M2 self-tapping x 6": 68,
+  "M3 x 4": 28,
+  "M3 x 5": 56,
+  "M3 x 6": 16,
+  "M3 x 10": 2,
+  "M3 x 8 button head, keel to trunk_bottom": 4,
+  "M3 x 6 button head, board to gate": 4,
+  "M3 x 12 button head, gate to keel": 2
+ },
+ "screws_note": "Places, grips and thread depths are measured in the files. The guide of the robot names two M3 x 10 (trunk_bottom to trunk_top), M3 inserts and \"the plastic screws that came with the motors\", and leaves the number of M3 open. Lengths of M3 are the longest that do not go beyond the 2.5 mm deep threads of the discs; 6 mm for the case screws is taken from the package of this servo in registry/link/arm-mj5208. The discs of the ankles take 8 more M3 for each of our feet.",
+ "board": {
+  "what": "where the main board sits, in the axes of the trunk: corner (0, 0) of the side of its parts, and its axes as columns x, y, z over the rows ahead, left, up. The size is that of a board that is not finished yet.",
+  "size": [
+   99,
+   64,
+   1.6
+  ],
+  "turn": [
+   [
+    0,
+    0,
+    1
+   ],
+   [
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    -1,
+    0
+   ]
+  ],
+  "origin": [
+   35.6,
+   49.5,
+   31.0
+  ],
+  "holes": [
+   [
+    35.6,
+    46.0,
+    27.5
+   ],
+   [
+    35.6,
+    -46.0,
+    27.5
+   ],
+   [
+    35.6,
+    46.0,
+    -29.5
+   ],
+   [
+    35.6,
+    -46.0,
+    -29.5
+   ]
+  ]
+ },
+ "order_of_assembly": [
+  {
+   "step": 1,
+   "title": "Inserts",
+   "what": "Press the M3 inserts in while the parts lie alone: trunk_bottom 4 below and 2 above, each of the four leg_spacer 4, keel 6 (four from below in its feet, two behind), gate 4 (ahead, in its four rests). 32 in all, 4.0 mm holes."
+  },
+  {
+   "step": 2,
+   "title": "Trunk",
+   "what": "Set trunk_top_short onto trunk_bottom from above, 2.5 mm too far back and with its front 6 to 8 degrees raised, and swing the front down (straight from above it would rub), 2 M3 x 10 from above. The bearings stay out for now: the seats below them are the way of the screwdriver in steps 4 and 5.",
+   "why": "The neck servo covers these two later."
+  },
+  {
+   "step": 3,
+   "title": "Neck servo",
+   "what": "Plug two cables into the neck pitch servo, lower it from above into trunk_top_short, 4 M2 x 6 from both sides.",
+   "why": "Before the hip yaw servos: they cover two of the four."
+  },
+  {
+   "step": 4,
+   "title": "Hip yaw servos",
+   "what": "Slide both hip yaw servos from ahead into trunk_top_short, 8 M2 x 6 each: four from above, four from below, those further ahead through the empty bearing seats."
+  },
+  {
+   "step": 5,
+   "title": "Upper hip cups",
+   "what": "Slide roll_motor_top from ahead under the disc of each hip yaw servo, 4 M3 x 5 each, from below through the empty bearing seats."
+  },
+  {
+   "step": 6,
+   "title": "Hip roll servos",
+   "what": "Bring each bearing in from outside 8 mm too high and press it down into trunk_bottom, then roll_motor_bottom into it in the same way, plug the cable from the hip yaw servo into each hip roll servo and slide it from behind between the cups: 4 + 2 M2 x 6 each, from ahead and from behind."
+  },
+  {
+   "step": 7,
+   "title": "Shanks, Thighs",
+   "what": "On the bench: two cables into the ankle servo, the two sheets round servo and leg_spacer, 4 M2 x 6 and 4 M3 x 6 for each. Where a skin sits, its M3 x 10 comes later in place of the M3 x 6. Then: The same with the knee servos: 4 M2 x 6 and 4 M3 x 6 for each thigh."
+  },
+  {
+   "step": 8,
+   "title": "Feet",
+   "what": "Our feet onto the discs of the ankle servos, 4 + 4 M3 each (length: 2 mm of thread in the disc and the wall of the foot).",
+   "why": "The feet are not drawn yet: reached only if their sides are open there."
+  },
+  {
+   "step": 9,
+   "title": "Knees",
+   "what": "Each shank onto the discs of its knee servo, 4 + 4 M3 x 5. The cable from the knee goes through the channel of knee_to_ankle_right_sheet."
+  },
+  {
+   "step": 10,
+   "title": "Hip pitch servos",
+   "what": "Two cables into each hip pitch servo, the short one to the knee and the long one that goes to the board; then each thigh onto its discs, 4 + 4 M3 x 5.",
+   "why": "Before the servo goes into its bracket: that covers the inner disc and the plugs."
+  },
+  {
+   "step": 11,
+   "title": "Hip brackets",
+   "what": "Slide each hip pitch servo from behind into its roll_to_pitch, cables out to the rear: 3 M2 x 6 from outside, 2 from inside. Turn the thigh away by hand where it covers a screw."
+  },
+  {
+   "step": 12,
+   "title": "Legs",
+   "what": "Slide each fork from outside over its hip roll servo, 4 M3 x 5 from ahead and 4 from behind; first pass the long cable of the leg from the back of the hip roll servo up beside the place of the pack, from there to the board.",
+   "why": "Before the keel: its tray stands behind these screws."
+  },
+  {
+   "step": 13,
+   "title": "Keel",
+   "what": "Keel from below against trunk_bottom, 4 M3 x 8 button heads. Lay the cable to the pack along it."
+  },
+  {
+   "step": 14,
+   "title": "Neck, Neck onto the trunk",
+   "what": "On the bench: two cables into the head pitch servo, the two neck sheets onto it, 4 M2 x 6. Then: Lower the neck over the discs of the neck pitch servo, 4 + 4 M3 x 4 from both sides."
+  },
+  {
+   "step": 15,
+   "title": "Head roll servo, Head mount",
+   "what": "On the bench: the disc of the head roll servo onto head_yaw_to_roll, 4 M3 x 4 from inside. Then: head_roll_mount onto the head roll servo, 2 M2 x 5 from behind and 2 M2 x 6 from ahead; press the third bearing onto the boss behind.",
+   "why": "Before the head yaw servo, which then stands in front of these screws."
+  },
+  {
+   "step": 16,
+   "title": "Head yaw servo, Head yaw and roll",
+   "what": "Two cables into the head yaw servo, head_pitch_to_yaw onto its discs, 4 M3 x 4 from above and 4 from below. Then: Pass head_pitch_to_yaw through the ring of head_yaw_to_roll and screw this onto the case of the head yaw servo, 4 M2 x 6, two from above and two from below."
+  },
+  {
+   "step": 17,
+   "title": "Head onto the neck",
+   "what": "head_pitch_to_yaw over the head pitch servo, 4 + 4 M3 x 4 from both sides; the cable goes up ahead of it through the ring."
+  },
+  {
+   "step": 18,
+   "title": "Trunk skin, Gate on the bench",
+   "what": "The button of the back and the charger's socket go into the trunk skin from outside, their cables first, ring nuts from inside. Then the trunk skin goes on, all but its belly: legs, neck and head are on already, so it has to come in two parts or more, how is for whoever draws it; both cables hang down through the opening. Then: Glue the loudspeaker from ahead into the cup of the gate. Lay the board with its back on the four rests, its edge with the charger to the left, seen as the duck stands, and the edge \"right leg\" up: 4 M3 x 6 from ahead. Plug the loudspeaker in. The card for the Pi goes in now.",
+   "why": "Before the gate: the plug of the button goes to the upper edge of the board, which no hand reaches once the gate is in its place."
+  },
+  {
+   "step": 19,
+   "title": "Gate, Cables",
+   "what": "Hold the gate about 50 mm below its place, between the two feet of the keel, and plug in what goes to its upper edge: right leg twice, the button of the back. Push it straight up until its shoes touch the feet, 2 M3 x 12 from below. It comes out the same way: battery first, then the other plugs of the lower, left and right edge, the two screws, 50 mm down, the plugs of the upper edge. Then: From below, belly open: left leg twice at the lower edge of the board, neck at the right, charger and last the battery at the left.",
+   "why": "After the legs, the neck and the head: it stands in front of the screws of the hip yaw servos, and nothing of the brackets has to go for the board to come out."
+  },
+  {
+   "step": 20,
+   "title": "Skins, Pack",
+   "what": "The belly, with its two screws from below, and the skins of neck, head, thighs and shanks; the inner thigh shells went on before the legs (step 12). Then: Through the hatch under the tail: slide the pack up along the tray until it stands on the ledge, lay the strap of 20 mm round wall and pack into the two notches, join its XT30 to the leads that come from the board and push both behind the hatch."
+  }
+ ]
+}

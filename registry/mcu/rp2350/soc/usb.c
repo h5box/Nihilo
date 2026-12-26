@@ -541,8 +541,9 @@ static uint32_t usb_read(nh_part *p, chip *c, int n, uint32_t reg) {
         return u->tx_error;
     case USB_RX_ERROR:
         return u->rx_error;
-    case USB_SOF_WR:
     case USB_INT_EP_CTRL:
+        return u->host_ends;
+    case USB_SOF_WR:
     case USB_DIRECT:
     case USB_DIRECT_OVERRIDE:
     case USB_WATCHDOG:
@@ -561,7 +562,6 @@ static const struct {
     const char *what;
 } usb_fixed[] = {
     {USB_SOF_WR, 0, "USB as a host (SOF_WR)"},
-    {USB_INT_EP_CTRL, 0, "USB as a host (INT_EP_CTRL)"},
     {USB_NAK_POLL, 0x00100010, "USB as a host (NAK_POLL)"},
     {USB_DIRECT, 0, "driving the wires of USB by hand (USBPHY_DIRECT)"},
     {USB_DIRECT_OVERRIDE, 0, "driving the wires of USB by hand (USBPHY_DIRECT_OVERRIDE)"},
@@ -580,6 +580,9 @@ static void usb_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         return;
     }
     switch (reg) {
+    case USB_INT_EP_CTRL: /* which endpoints a host asks by itself, and HOST_NDEVICE is refused */
+        u->host_ends = put(u->host_ends, value, how) & 0xfffe;
+        break;
     case USB_ADDR_ENDP:
         u->address = put(u->address, value, how) & 0xf007f;
         break;

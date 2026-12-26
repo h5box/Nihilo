@@ -7,17 +7,23 @@
 enum {
     SYS_CPU_PERI_CLK_EN,
     SYS_CPU_PER_CONF = 0x08 / 4,
+    SYS_MEM_PD_MASK,
     SYS_CLK_EN0 = 0x10 / 4,
     SYS_CLK_EN1,
     SYS_RST_EN0,
     SYS_RST_EN1,
-    SYS_FROM_CPU = 0x28 / 4,
+    SYS_BT_LPCK_INT = 0x20 / 4,
+    SYS_BT_LPCK_FRAC,
+    SYS_FROM_CPU,
     SYS_SYSCLK_CONF = 0x58 / 4,
 };
 
 static const reg system_regs[] = {
     {SYS_CPU_PERI_CLK_EN, 1, PLAIN, 0, 0, "SYSTEM_CPU_PERI_CLK_EN_REG"},
-    {SYS_CPU_PER_CONF, 1, PLAIN, 0x0c, 3, "SYSTEM_CPU_PER_CONF_REG"},
+    {SYS_CPU_PER_CONF, 1, PLAIN, 0x0c, BIT(3) | 3, "SYSTEM_CPU_PER_CONF_REG"},
+    {SYS_MEM_PD_MASK, 1, PLAIN, 1, 1, "SYSTEM_MEM_PD_MASK_REG"}, /* for a sleep that is not modelled */
+    {SYS_BT_LPCK_INT, 1, PLAIN, 0xff, 0xfff, "SYSTEM_BT_LPCK_DIV_INT_REG"},
+    {SYS_BT_LPCK_FRAC, 1, PLAIN, 0x02001001, 0x1fffffff, "SYSTEM_BT_LPCK_DIV_FRAC_REG"}, /* a clock of the radio */
     {SYS_CLK_EN0, 1, PLAIN, 0xf9c1e06f, ~0u, "SYSTEM_PERIP_CLK_EN0_REG"},
     {SYS_CLK_EN1, 1, PLAIN, 0x200, 0x7fe, "SYSTEM_PERIP_CLK_EN1_REG"},
     {SYS_RST_EN0, 1, PLAIN, 0, ~0u, "SYSTEM_PERIP_RST_EN0_REG"},
@@ -122,6 +128,8 @@ static void digital_reset(nh_part *p, chip *c) {
     c->mstatus = MPP;
     c->mtvec = 1;
     c->mpcer = c->mpcmr = c->mpccr = 0;
+    guards_reset(c);
+    lone_reset(c);
     c->latched = c->lines = 0;
     c->sources = 0;
     units_reset(p, c);
