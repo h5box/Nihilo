@@ -1,6 +1,7 @@
 /* Waveshare's 2.13 inch electronic paper, version 4: an SSD1680, after "SSD1680", Rev 0.14 of Solomon Systech, its
  * glass, and the board with its switch on RST. How long a picture takes and what it draws: "2.13inch e-Paper V4
- * Specification", page 9.
+ * Specification", page 9. SPI is that of its pages 10 and 12, whose clock is low before the first bit and after the
+ * last: mode 0.
  *
  * Estimates: how long the resets keep it busy, how long RST may be low until the board has lost its supply, and that a
  * picture that is interrupted stays as it was.
@@ -16,8 +17,6 @@
 #define SPI_SCK PIN_CLK
 #define SPI_MOSI PIN_DIN
 #define SPI_MISO PIN_DIN /* never driven: the board has no way back */
-#define SPI_CPOL nh_level(p, SPI_SCK)
-#define SPI_CPHA (w->rests)
 #include "model/spi/spi.h"
 
 enum { DRIVER_OUTPUT = 0x01, DEEP_SLEEP = 0x10, ENTRY = 0x11, SOFT_RESET = 0x12, ACTIVATE = 0x20, UPDATE_1 = 0x21 };
