@@ -310,6 +310,24 @@ const FIRM: f64 = 10e-6;
 /// A net with less goes wherever the coil of a cable pulls it, F.
 const LOOSE: f64 = 1e-6;
 
+/// s that a voltage has to last to count at a pin that nothing protects. What is shorter is the charge of the node itself:
+/// the inductance of a millimetre of track, 1 nH, already keeps it from flowing so fast. An estimate.
+pub const BRIEF: f64 = 10e-9;
+
+/// s that it has to last where a chip ends the current itself. It is blind for the first microseconds and then takes some to
+/// switch off, 3 us in an A4950 and for the short circuit of a DRV8825, while the current goes on beyond what it is set to.
+/// Their makers let it be set to the very voltage that the pin bears for good (A4950: 5 V / 10 of 0.5 V). An estimate.
+pub const REACTS: f64 = 5e-6;
+
+/// Whether the current of a chip's own transistors leaves it here for a resistor, over which it measures it: a passive pin
+/// that bears no more than a volt.
+pub fn ends_itself(d: &Design, r: PinRef) -> bool {
+    use ElementKind::{Bridge, Nmos, Switch};
+    let pin = &d.def(r.part).pins[r.pin];
+    let mut own = d.parts[r.part].elements.iter().filter(|e| matches!(e.kind, Switch | Nmos | Bridge));
+    pin.kind == PinKind::Passive && pin.absolute.is_some_and(|a| a.max <= 1.0) && own.any(|e| e.nodes.contains(&Node::Pin(r.pin)))
+}
+
 /// Who draws from whom, by number.
 type Draws = BTreeSet<(usize, usize)>;
 

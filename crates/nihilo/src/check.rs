@@ -129,7 +129,7 @@ impl Check {
         if c.bodies.is_some() {
             (ctx.progress)("makes the solids and looks at what they bear");
         }
-        let frame = c.bodies.as_ref().map(frame::made);
+        let frame = c.bodies.as_ref().map(|b| frame::made(b, Some(m)));
         let frame = frame.map(|(f, wrong)| {
             diags.extend(wrong);
             diags.extend(f.compared(m));

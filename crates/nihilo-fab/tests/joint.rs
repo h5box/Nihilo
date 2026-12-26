@@ -21,7 +21,9 @@ fn is_routed_and_kicad_has_nothing_against_it() {
     // What its scenarios show, rounded up: a plug that is pushed in under voltage, and gates above their supply.
     let volts = [("VIN", 43.0), ("VBUS", 31.0), ("LET", 31.0), ("let_in.VCAP", 56.0), ("let_in.GATE", 43.0), ("drv.VCP", 42.0)];
     let gates = ["drv.GHA", "drv.GHB", "drv.GHC"].map(|n| (n, 35.0));
-    let volts = volts.into_iter().chain(gates).map(|(n, v)| (d.net_by_name(n).unwrap(), v)).collect();
+    // A relay that opens under current draws an arc. These two keep 0.8 mm, and the gates only 0.3 mm as before.
+    let arcs = [("MOTOR_U", -120.0), ("MOTOR_W", 80.0)];
+    let volts = volts.into_iter().chain(gates).chain(arcs).map(|(n, v)| (d.net_by_name(n).unwrap(), v)).collect();
     let shown = Shown { volts, ..Default::default() };
     let l = layout_for(&d, &shown, &LayoutOptions { effort: 2, ..Default::default() }, &mut |_| {}).unwrap();
     assert!(l.unrouted.is_empty(), "{:?}", l.unrouted);

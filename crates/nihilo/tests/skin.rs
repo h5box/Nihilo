@@ -279,3 +279,64 @@ fn a_page_shows_a_large_skin_coarsely() {
     assert!(page.contains("{\"gap\":\"coarse\",\"names\":\"Dome\"}"));
     assert!(page.len() < 4_000_000, "{} bytes", page.len());
 }
+
+const HOODED: &str = r#"
+solid Shin { material "PLA"; made printed; box b from -35mm -35mm 0mm to 35mm 35mm 50mm; cut box room from -32mm -32mm 3mm to 32mm 32mm 50mm }
+solid Post { material "PLA"; made printed; box b from -28mm -5mm 3mm to -22mm 5mm 45mm }
+solid Horn { material "PLA"; made printed; box b from 52mm -3mm 42mm to 58mm 3mm 48mm }
+solid Hood { material "PLA"; made printed; box b from -45mm -45mm -20mm to 45mm 45mm 40mm; cut box room from -42mm -42mm -20mm to 42mm 42mm 37mm }
+solid Beam { material "PLA"; made printed; box b from -5mm -5mm 0mm to 5mm 5mm 30mm }
+assembly Stand { put Shin; put Post glued; skin Shin openings 30mm }
+assembly Arm { put Beam; put Hood glued; skin Hood }
+"#;
+
+/// The hood of the arm closes the shin of the stand from above: what is in there is bare for the skin of its own link, and covered on
+/// the machine until the hood swings aside.
+#[test]
+fn the_skin_of_the_next_link_covers_too() {
+    let dir = Dir::new("hood");
+    let lever = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/lever/hw/main.nhl")).unwrap();
+    let mass = "mass 200g; centre 0mm 0mm 20mm; inertia 1e-3kgm2 1e-3kgm2 1e-3kgm2";
+    let arm = "link arm {\n        box 20mm x 12mm x 200mm\n        material aluminium\n    }";
+    let machine = lever
+        .replace("link stand { box 80mm x 80mm x 60mm; material PETG }", &format!("link stand {{ body Stand; {mass} }}"))
+        .replace(arm, &format!("link arm {{ body Arm; {mass} }}"))
+        .replace("at 0mm -40mm 30mm turn x 90deg", "at 5mm 0mm 20mm")
+        .replace("at 0mm 7mm 180mm turn x -90deg", "at 0mm 0mm 32mm");
+    assert_eq!(machine.matches("{ body ").count(), 2);
+    let found = |solids: &str, range: &str| -> Vec<(bool, String)> {
+        let source = format!("{solids}\n{}", machine.replace("-60deg..60deg", range));
+        let source = source.replacen("use hub\nuse tip\n", "", 1);
+        dir.write("hw/main.nhl", format!("use hub\nuse tip\n{source}").as_bytes());
+        let v = dir.run("check");
+        let all = v["diagnostics"].as_array().unwrap_or_else(|| panic!("{v:#}"));
+        assert!(all.iter().all(|d| !d["code"].as_str().unwrap().starts_with('E')), "{v:#}");
+        let one = |d: &Value| (d["severity"] == "error", d["message"].as_str().unwrap().to_string());
+        all.iter().filter(|d| d["code"] == "M017").map(one).collect()
+    };
+    assert_eq!(found(HOODED, "-12deg..12deg"), []);
+
+    // Turned aside it shows them, and that is a warning with the joint and the angle.
+    let wide = found(HOODED, "-60deg..60deg");
+    let says =
+        |x: &(bool, String)| !x.0 && x.1.starts_with("lever: with pivot at ") && x.1.contains("60° something looks out of the skins");
+    assert!(!wide.is_empty() && wide.len() <= 2 && wide.iter().all(says), "{wide:#?}");
+    let all = wide.iter().map(|x| x.1.as_str()).collect::<String>();
+    assert!(all.matches("Stand.Post by ").count() == 1 && all.matches("the board of hub by ").count() == 1, "{all}");
+
+    // A hood that is no skin covers nothing.
+    let bare = found(&HOODED.replace("glued; skin Hood", "glued"), "-12deg..12deg");
+    assert!(bare.iter().any(|x| x.0 && x.1.contains("Stand: the skin is open at ") && x.1.contains("behind that lie Post")), "{bare:#?}");
+
+    // Beside both: 13 mm from the hood, less what the cells of 1 mm swallow, and the place in the axes of the link.
+    let horned = found(&HOODED.replace("put Post glued", "put Post glued; put Horn glued"), "-12deg..12deg");
+    let [(true, one)] = &horned[..] else { panic!("{horned:#?}") };
+    assert!(
+        one.starts_with("lever: Stand.Horn sticks out of all skins by ")
+            && one.contains(" at 58.0 ")
+            && one.ends_with("in the axes of stand"),
+        "{one}"
+    );
+    let mm: f64 = one.split("skins by ").nth(1).unwrap().split(' ').next().unwrap().parse().unwrap();
+    assert!((11.0..=13.5).contains(&mm), "{one}");
+}
