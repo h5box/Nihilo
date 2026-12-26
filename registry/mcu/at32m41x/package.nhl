@@ -1,0 +1,496 @@
+part At32m412cb {
+    // pins of At32m412cb: written by tools/at32_pins.py
+    pin 1 PF8 bidir cell ft
+    pin 2 PC13 bidir cell slow
+    pin 3 PC14 bidir cell slow
+    pin 4 PC15 bidir cell slow
+    pin 5 PF0 bidir cell ft
+    pin 6 PF1 bidir cell ft
+    pin 7 NRST bidir cell reset
+    pin 8 PF9 bidir cell ft
+    pin 9 PF10 bidir cell ft
+    pin 10 PA0 bidir cell ft
+    pin 11 PA1 bidir cell ft
+    pin 12 PA2 bidir cell ft
+    pin 13 PA3 bidir cell ft
+    pin 14 PA4 bidir cell ft
+    pin 15 PA5 bidir cell ft
+    pin 16 PA6 bidir cell ft
+    pin 17 PA7 bidir cell ft
+    pin 18 PB0 bidir cell ft
+    pin 19 PB1 bidir cell ft
+    pin 20 PB2 bidir cell ft
+    pin 21 PB10 bidir cell ft
+    pin 22 PB11 bidir cell ft
+    pin 23 PF12 bidir cell ft
+    pin 24 PF13 bidir cell ft
+    pin 25 PB12 bidir cell ft
+    pin 26 PB13 bidir cell ft
+    pin 27 PB14 bidir cell ft
+    pin 28 PB15 bidir cell ft
+    pin 29 PA8 bidir cell ft
+    pin 30 PA9 bidir cell ft
+    pin 31 PA10 bidir cell ft
+    pin 32 PA11 bidir cell strong
+    pin 33 PA12 bidir cell strong
+    pin 34 PA13 bidir cell ft
+    pin 35 PF6 bidir cell ft
+    pin 36 PF7 bidir cell ft
+    pin 37 PA14 bidir cell ft
+    pin 38 PA15 bidir cell ft
+    pin 39 PB3 bidir cell ft
+    pin 40 PB4 bidir cell ft
+    pin 41 PB5 bidir cell ft
+    pin 42 PB6 bidir cell ft
+    pin 43 PB7 bidir cell ft
+    pin 44 BOOT0 input cell boot
+    pin 45 PB8 bidir cell strong
+    pin 46 PB9 bidir cell strong
+    pin 47 VSS ground
+    pin 48 VDD power-in cell supply
+    function uart tx rx {
+        map USART1 { tx PA9 PA15 PF1 PB6 PB8; rx PA10 PF0 PB7 }
+        map USART2 { tx PA8 PA2 PB3 PA11; rx PA0 PA3 PA15 PB0 PA12 PB4 }
+    }
+    function half data {
+        map USART1 { data PA9 PA15 PF1 PB6 PB8 }
+        map USART2 { data PA8 PA2 PB3 PA11 }
+    }
+    function spi sck mosi miso cs {
+        map SPI1 { sck PA1 PA5 PB3; mosi PA2 PB1 PB5 PA7; miso PA6 PB0 PB4; cs any }
+        map SPI2 { sck PB10 PA9 PA0 PB1 PB13 PF1 PB3 PB8; mosi PB11 PB5 PB15 PA11 PB7; miso PB2 PA10 PA3 PB14 PA12 PB4; cs any }
+    }
+    function i2c sda scl {
+        map I2C1 { sda PA8 PA10 PF0 PB7 PB9; scl PA9 PA15 PF1 PA4 PB6 PB8 }
+        map I2C2 { sda PF7 PB11 PA1 PB14 PB3 PA12 PB4 PB9; scl PF6 PB10 PA8 PA0 PB13 PA7 PA11 }
+    }
+    function can tx rx {
+        map CAN1 { tx PA3 PB13 PA12 PB6 PB9; rx PB12 PA2 PB5 PA11 PB8 }
+    }
+    function pwm out {
+        map TMR1 channel 1 { out PA8 PF0 }
+        map TMR1 channel 1 { out PB13 PA7 PA11 PB7; attr complementary 1 }
+        map TMR1 channel 2 { out PA9 PB3 }
+        map TMR1 channel 2 { out PB0 PB14 PF1 PA12 PB8; attr complementary 1 }
+        map TMR1 channel 3 { out PA10 }
+        map TMR1 channel 3 { out PB1 PB15 PF0 PB6 PB9; attr complementary 1 }
+        map TMR1 channel 4 { out PA11 }
+        map TMR1 channel 4 { out PB4; attr complementary 1 }
+        map TMR3 channel 1 { out PA6 PB4 }
+        map TMR3 channel 2 { out PB5 PA4 PA7 }
+        map TMR3 channel 3 { out PB0 PB3 }
+        map TMR3 channel 4 { out PB1 PB7 }
+        map TMR4 channel 1 { out PF9 PA11 PB6 }
+        map TMR4 channel 2 { out PF10 PA12 PB7 }
+        map TMR4 channel 3 { out PB8 }
+        map TMR4 channel 4 { out PB9 }
+        map TMR9 channel 1 { out PF9 PA2 PB14 }
+        map TMR9 channel 1 { out PA1 PB13 PB15 PF1; attr complementary 1 }
+        map TMR9 channel 2 { out PF10 PA3 PB15 }
+        map TMR9 channel 2 { out PB12 PA0; attr complementary 1 }
+        map TMR10 channel 1 { out PA6 PA12 PB4 PB8 }
+        map TMR10 channel 1 { out PA5 PB6; attr complementary 1 }
+        map TMR11 channel 1 { out PB5 PA7 PF0 PB9 }
+        map TMR11 channel 1 { out PB7; attr complementary 1 }
+    }
+    function bridge uh ul vh vl wh wl {
+        map TMR1 { uh PA8 PF0; ul PB13 PA7 PA11 PB7; vh PA9 PB3; vl PB0 PB14 PF1 PA12 PB8; wh PA10; wl PB1 PB15 PF0 PB6 PB9 }
+    }
+    function encoder a b {
+        map TMR1 { a PA8 PF0; b PA9 PB3 }
+        map TMR3 { a PA6 PB4; b PB5 PA4 PA7 }
+        map TMR4 { a PF9 PA11 PB6; b PF10 PA12 PB7 }
+    }
+    function adc in against VDD {
+        map PA0 ADC1 channel 0
+        map PA1 ADC2 channel 1
+        map PA2 ADC1 channel 2
+        map PA3 ADC2 channel 3
+        map PA4 ADC1 channel 4
+        map PA5 ADC2 channel 5
+        map PA6 ADC1 channel 6
+        map PA7 ADC2 channel 7
+        map PB0 ADC2 channel 8
+        map PB1 ADC1 channel 9
+        map PB2 ADC2 channel 10
+        map PB11 ADC1 channel 11
+        map PB12 ADC1 channel 12
+        map PB14 ADC1 channel 14
+        map PB15 ADC1 channel 15
+        map PF9 ADC1 channel 23
+        map PF10 ADC1 channel 24
+        map PF12 ADC1 channel 26
+    }
+    function dac out {
+        map PA4 DAC channel 1
+        map PA5 DAC channel 2
+    }
+    function out pin {
+        map { pin PF8 PF13 PF6 PF7 PF12 PB2 PB10 PB11 PF9 PF10 PA1 PA5 PA6 PA8 PA9 PA10 PB12 PA0 PA2 PA3 PA15 PB0 PB1 PB5 PB13 PB14 PB15 PF1 PA4 PA7 PB3 PF0 PA11 PA12 PB4 PB6 PB7 PB8 PB9 }
+    }
+    function in pin {
+        map { pin PC13 PC14 PC15 PF8 PF13 PF6 PF7 PF12 PB2 PB10 PB11 PF9 PF10 PA1 PA5 PA6 PA8 PA9 PA10 PB12 PA0 PA2 PA3 PA15 PB0 PB1 PB5 PB13 PB14 PB15 PF1 PA4 PA7 PB3 PF0 PA11 PA12 PB4 PB6 PB7 PB8 PB9 }
+    }
+    // end of pins
+}
+part At32m412kb {
+    // pins of At32m412kb: written by tools/at32_pins.py
+    pin 1 VDD power-in cell supply
+    pin 2 PF0 bidir cell ft
+    pin 3 PF1 bidir cell ft
+    pin 4 NRST bidir cell reset
+    pin 5 PF9 bidir cell ft
+    pin 6 PA0 bidir cell ft
+    pin 7 PA1 bidir cell ft
+    pin 8 PA2 bidir cell ft
+    pin 9 PA3 bidir cell ft
+    pin 10 PA4 bidir cell ft
+    pin 11 PA5 bidir cell ft
+    pin 12 PA6 bidir cell ft
+    pin 13 PA7 bidir cell ft
+    pin 14 PB0 bidir cell ft
+    pin 15 PB1 bidir cell ft
+    pin 16 PB2 bidir cell ft
+    pin 17 PB10 bidir cell ft
+    pin 18 PA8 bidir cell ft
+    pin 19 PA9 bidir cell ft
+    pin 20 PA10 bidir cell ft
+    pin 21 PA11 bidir cell strong
+    pin 22 PA12 bidir cell strong
+    pin 23 PA13 bidir cell ft
+    pin 24 PA14 bidir cell ft
+    pin 25 PA15 bidir cell ft
+    pin 26 PB3 bidir cell ft
+    pin 27 PB4 bidir cell ft
+    pin 28 PB5 bidir cell ft
+    pin 29 PB6 bidir cell ft
+    pin 30 PB7 bidir cell ft
+    pin 31 BOOT0 input cell boot
+    pin 32 PB8 bidir cell strong
+    pin 33 VSS ground
+    function uart tx rx {
+        map USART1 { tx PA9 PA15 PF1 PB6 PB8; rx PA10 PF0 PB7 }
+        map USART2 { tx PA8 PA2 PB3 PA11; rx PA0 PA3 PA15 PB0 PA12 PB4 }
+    }
+    function half data {
+        map USART1 { data PA9 PA15 PF1 PB6 PB8 }
+        map USART2 { data PA8 PA2 PB3 PA11 }
+    }
+    function spi sck mosi miso cs {
+        map SPI1 { sck PA1 PA5 PB3; mosi PA2 PB1 PB5 PA7; miso PA6 PB0 PB4; cs any }
+        map SPI2 { sck PB10 PA9 PA0 PB1 PF1 PB3 PB8; mosi PB5 PA11 PB7; miso PB2 PA10 PA3 PA12 PB4; cs any }
+    }
+    function i2c sda scl {
+        map I2C1 { sda PA8 PA10 PF0 PB7; scl PA9 PA15 PF1 PA4 PB6 PB8 }
+        map I2C2 { sda PA1 PB3 PA12 PB4; scl PB10 PA8 PA0 PA7 PA11 }
+    }
+    function can tx rx {
+        map CAN1 { tx PA3 PA12 PB6; rx PA2 PB5 PA11 PB8 }
+    }
+    function pwm out {
+        map TMR1 channel 1 { out PA8 PF0 }
+        map TMR1 channel 1 { out PA7 PA11 PB7; attr complementary 1 }
+        map TMR1 channel 2 { out PA9 PB3 }
+        map TMR1 channel 2 { out PB0 PF1 PA12 PB8; attr complementary 1 }
+        map TMR1 channel 3 { out PA10 }
+        map TMR1 channel 3 { out PB1 PF0 PB6; attr complementary 1 }
+        map TMR1 channel 4 { out PA11 }
+        map TMR1 channel 4 { out PB4; attr complementary 1 }
+        map TMR3 channel 1 { out PA6 PB4 }
+        map TMR3 channel 2 { out PB5 PA4 PA7 }
+        map TMR3 channel 3 { out PB0 PB3 }
+        map TMR3 channel 4 { out PB1 PB7 }
+        map TMR4 channel 1 { out PF9 PA11 PB6 }
+        map TMR4 channel 2 { out PA12 PB7 }
+        map TMR4 channel 3 { out PB8 }
+        map TMR9 channel 1 { out PF9 PA2 }
+        map TMR9 channel 1 { out PA1 PF1; attr complementary 1 }
+        map TMR9 channel 2 { out PA3 }
+        map TMR9 channel 2 { out PA0; attr complementary 1 }
+        map TMR10 channel 1 { out PA6 PA12 PB4 PB8 }
+        map TMR10 channel 1 { out PA5 PB6; attr complementary 1 }
+        map TMR11 channel 1 { out PB5 PA7 PF0 }
+        map TMR11 channel 1 { out PB7; attr complementary 1 }
+    }
+    function bridge uh ul vh vl wh wl {
+        map TMR1 { uh PA8 PF0; ul PA7 PA11 PB7; vh PA9 PB3; vl PB0 PF1 PA12 PB8; wh PA10; wl PB1 PF0 PB6 }
+    }
+    function encoder a b {
+        map TMR1 { a PA8 PF0; b PA9 PB3 }
+        map TMR3 { a PA6 PB4; b PB5 PA4 PA7 }
+        map TMR4 { a PF9 PA11 PB6; b PA12 PB7 }
+    }
+    function adc in against VDD {
+        map PA0 ADC1 channel 0
+        map PA1 ADC2 channel 1
+        map PA2 ADC1 channel 2
+        map PA3 ADC2 channel 3
+        map PA4 ADC1 channel 4
+        map PA5 ADC2 channel 5
+        map PA6 ADC1 channel 6
+        map PA7 ADC2 channel 7
+        map PB0 ADC2 channel 8
+        map PB1 ADC1 channel 9
+        map PB2 ADC2 channel 10
+        map PF9 ADC1 channel 23
+    }
+    function dac out {
+        map PA4 DAC channel 1
+        map PA5 DAC channel 2
+    }
+    function out pin {
+        map { pin PB2 PB10 PF9 PA1 PA5 PA6 PA8 PA9 PA10 PA0 PA2 PA3 PA15 PB0 PB1 PB5 PF1 PA4 PA7 PB3 PF0 PA11 PA12 PB4 PB6 PB7 PB8 }
+    }
+    function in pin {
+        map { pin PB2 PB10 PF9 PA1 PA5 PA6 PA8 PA9 PA10 PA0 PA2 PA3 PA15 PB0 PB1 PB5 PF1 PA4 PA7 PB3 PF0 PA11 PA12 PB4 PB6 PB7 PB8 }
+    }
+    // end of pins
+}
+part At32m416cb {
+    // pins of At32m416cb: written by tools/at32_pins.py
+    pin 1 PF8 bidir cell ft
+    pin 2 PC13 bidir cell slow
+    pin 3 PC14 bidir cell slow
+    pin 4 PC15 bidir cell slow
+    pin 5 PF0 bidir cell ft
+    pin 6 PF1 bidir cell ft
+    pin 7 NRST bidir cell reset
+    pin 8 PF9 bidir cell ft
+    pin 9 PF10 bidir cell ft
+    pin 10 PA0 bidir cell ft
+    pin 11 PA1 bidir cell ft
+    pin 12 PA2 bidir cell ft
+    pin 13 PA3 bidir cell ft
+    pin 14 PA4 bidir cell ft
+    pin 15 PA5 bidir cell ft
+    pin 16 PA6 bidir cell ft
+    pin 17 PA7 bidir cell ft
+    pin 18 PB0 bidir cell ft
+    pin 19 PB1 bidir cell ft
+    pin 20 PB2 bidir cell ft
+    pin 21 PB10 bidir cell ft
+    pin 22 PB11 bidir cell ft
+    pin 23 PF12 bidir cell ft
+    pin 24 PF13 bidir cell ft
+    pin 25 PB12 bidir cell ft
+    pin 26 PB13 bidir cell ft
+    pin 27 PB14 bidir cell ft
+    pin 28 PB15 bidir cell ft
+    pin 29 PA8 bidir cell ft
+    pin 30 PA9 bidir cell ft
+    pin 31 PA10 bidir cell ft
+    pin 32 PA11 bidir cell strong
+    pin 33 PA12 bidir cell strong
+    pin 34 PA13 bidir cell ft
+    pin 35 PF6 bidir cell ft
+    pin 36 PF7 bidir cell ft
+    pin 37 PA14 bidir cell ft
+    pin 38 PA15 bidir cell ft
+    pin 39 PB3 bidir cell ft
+    pin 40 PB4 bidir cell ft
+    pin 41 PB5 bidir cell ft
+    pin 42 PB6 bidir cell ft
+    pin 43 PB7 bidir cell ft
+    pin 44 BOOT0 input cell boot
+    pin 45 PB8 bidir cell strong
+    pin 46 PB9 bidir cell strong
+    pin 47 VSS ground
+    pin 48 VDD power-in cell supply
+    function uart tx rx {
+        map USART1 { tx PA9 PA15 PF1 PB6 PB8; rx PA10 PF0 PB7 }
+        map USART2 { tx PA8 PA2 PB3 PA11; rx PA0 PA3 PA15 PB0 PA12 PB4 }
+    }
+    function half data {
+        map USART1 { data PA9 PA15 PF1 PB6 PB8 }
+        map USART2 { data PA8 PA2 PB3 PA11 }
+    }
+    function spi sck mosi miso cs {
+        map SPI1 { sck PA1 PA5 PB3; mosi PA2 PB1 PB5 PA7; miso PA6 PB0 PB4; cs any }
+        map SPI2 { sck PB10 PA9 PA0 PB1 PB13 PF1 PB3 PB8; mosi PB11 PB5 PB15 PA11 PB7; miso PB2 PA10 PA3 PB14 PA12 PB4; cs any }
+    }
+    function i2c sda scl {
+        map I2C1 { sda PA8 PA10 PF0 PB7 PB9; scl PA9 PA15 PF1 PA4 PB6 PB8 }
+        map I2C2 { sda PF7 PB11 PA1 PB14 PB3 PA12 PB4 PB9; scl PF6 PB10 PA8 PA0 PB13 PA7 PA11 }
+    }
+    function can tx rx {
+        map CAN1 { tx PA3 PB13 PA12 PB6 PB9; rx PB12 PA2 PB5 PA11 PB8 }
+    }
+    function pwm out {
+        map TMR1 channel 1 { out PA8 PF0 }
+        map TMR1 channel 1 { out PB13 PA7 PA11 PB7; attr complementary 1 }
+        map TMR1 channel 2 { out PA9 PB3 }
+        map TMR1 channel 2 { out PB0 PB14 PF1 PA12 PB8; attr complementary 1 }
+        map TMR1 channel 3 { out PA10 }
+        map TMR1 channel 3 { out PB1 PB15 PF0 PB6 PB9; attr complementary 1 }
+        map TMR1 channel 4 { out PA11 }
+        map TMR1 channel 4 { out PB4; attr complementary 1 }
+        map TMR3 channel 1 { out PA6 PB4 }
+        map TMR3 channel 2 { out PB5 PA4 PA7 }
+        map TMR3 channel 3 { out PB0 PB3 }
+        map TMR3 channel 4 { out PB1 PB7 }
+        map TMR4 channel 1 { out PF9 PA11 PB6 }
+        map TMR4 channel 2 { out PF10 PA12 PB7 }
+        map TMR4 channel 3 { out PB8 }
+        map TMR4 channel 4 { out PB9 }
+        map TMR9 channel 1 { out PF9 PA2 PB14 }
+        map TMR9 channel 1 { out PA1 PB13 PB15 PF1; attr complementary 1 }
+        map TMR9 channel 2 { out PF10 PA3 PB15 }
+        map TMR9 channel 2 { out PB12 PA0; attr complementary 1 }
+        map TMR10 channel 1 { out PA6 PA12 PB4 PB8 }
+        map TMR10 channel 1 { out PA5 PB6; attr complementary 1 }
+        map TMR11 channel 1 { out PB5 PA7 PF0 PB9 }
+        map TMR11 channel 1 { out PB7; attr complementary 1 }
+    }
+    function bridge uh ul vh vl wh wl {
+        map TMR1 { uh PA8 PF0; ul PB13 PA7 PA11 PB7; vh PA9 PB3; vl PB0 PB14 PF1 PA12 PB8; wh PA10; wl PB1 PB15 PF0 PB6 PB9 }
+    }
+    function encoder a b {
+        map TMR1 { a PA8 PF0; b PA9 PB3 }
+        map TMR3 { a PA6 PB4; b PB5 PA4 PA7 }
+        map TMR4 { a PF9 PA11 PB6; b PF10 PA12 PB7 }
+    }
+    function adc in against VDD {
+        map PA0 ADC1 channel 0
+        map PA1 ADC2 channel 1
+        map PA2 ADC1 channel 2
+        map PA3 ADC2 channel 3
+        map PA4 ADC1 channel 4
+        map PA5 ADC2 channel 5
+        map PA6 ADC1 channel 6
+        map PA7 ADC2 channel 7
+        map PB0 ADC2 channel 8
+        map PB1 ADC1 channel 9
+        map PB2 ADC2 channel 10
+        map PB11 ADC1 channel 11
+        map PB12 ADC1 channel 12
+        map PB14 ADC1 channel 14
+        map PB15 ADC1 channel 15
+        map PF9 ADC1 channel 23
+        map PF10 ADC1 channel 24
+        map PF12 ADC1 channel 26
+    }
+    function dac out {
+        map PA4 DAC channel 1
+        map PA5 DAC channel 2
+    }
+    function out pin {
+        map { pin PF8 PF13 PF6 PF7 PF12 PB2 PB10 PB11 PF9 PF10 PA1 PA5 PA6 PA8 PA9 PA10 PB12 PA0 PA2 PA3 PA15 PB0 PB1 PB5 PB13 PB14 PB15 PF1 PA4 PA7 PB3 PF0 PA11 PA12 PB4 PB6 PB7 PB8 PB9 }
+    }
+    function in pin {
+        map { pin PC13 PC14 PC15 PF8 PF13 PF6 PF7 PF12 PB2 PB10 PB11 PF9 PF10 PA1 PA5 PA6 PA8 PA9 PA10 PB12 PA0 PA2 PA3 PA15 PB0 PB1 PB5 PB13 PB14 PB15 PF1 PA4 PA7 PB3 PF0 PA11 PA12 PB4 PB6 PB7 PB8 PB9 }
+    }
+    // end of pins
+}
+part At32m416kb {
+    // pins of At32m416kb: written by tools/at32_pins.py
+    pin 1 VDD power-in cell supply
+    pin 2 PF0 bidir cell ft
+    pin 3 PF1 bidir cell ft
+    pin 4 NRST bidir cell reset
+    pin 5 PF9 bidir cell ft
+    pin 6 PA0 bidir cell ft
+    pin 7 PA1 bidir cell ft
+    pin 8 PA2 bidir cell ft
+    pin 9 PA3 bidir cell ft
+    pin 10 PA4 bidir cell ft
+    pin 11 PA5 bidir cell ft
+    pin 12 PA6 bidir cell ft
+    pin 13 PA7 bidir cell ft
+    pin 14 PB0 bidir cell ft
+    pin 15 PB1 bidir cell ft
+    pin 16 PB2 bidir cell ft
+    pin 17 PB10 bidir cell ft
+    pin 18 PA8 bidir cell ft
+    pin 19 PA9 bidir cell ft
+    pin 20 PA10 bidir cell ft
+    pin 21 PA11 bidir cell strong
+    pin 22 PA12 bidir cell strong
+    pin 23 PA13 bidir cell ft
+    pin 24 PA14 bidir cell ft
+    pin 25 PA15 bidir cell ft
+    pin 26 PB3 bidir cell ft
+    pin 27 PB4 bidir cell ft
+    pin 28 PB5 bidir cell ft
+    pin 29 PB6 bidir cell ft
+    pin 30 PB7 bidir cell ft
+    pin 31 BOOT0 input cell boot
+    pin 32 PB8 bidir cell strong
+    pin 33 VSS ground
+    function uart tx rx {
+        map USART1 { tx PA9 PA15 PF1 PB6 PB8; rx PA10 PF0 PB7 }
+        map USART2 { tx PA8 PA2 PB3 PA11; rx PA0 PA3 PA15 PB0 PA12 PB4 }
+    }
+    function half data {
+        map USART1 { data PA9 PA15 PF1 PB6 PB8 }
+        map USART2 { data PA8 PA2 PB3 PA11 }
+    }
+    function spi sck mosi miso cs {
+        map SPI1 { sck PA1 PA5 PB3; mosi PA2 PB1 PB5 PA7; miso PA6 PB0 PB4; cs any }
+        map SPI2 { sck PB10 PA9 PA0 PB1 PF1 PB3 PB8; mosi PB5 PA11 PB7; miso PB2 PA10 PA3 PA12 PB4; cs any }
+    }
+    function i2c sda scl {
+        map I2C1 { sda PA8 PA10 PF0 PB7; scl PA9 PA15 PF1 PA4 PB6 PB8 }
+        map I2C2 { sda PA1 PB3 PA12 PB4; scl PB10 PA8 PA0 PA7 PA11 }
+    }
+    function can tx rx {
+        map CAN1 { tx PA3 PA12 PB6; rx PA2 PB5 PA11 PB8 }
+    }
+    function pwm out {
+        map TMR1 channel 1 { out PA8 PF0 }
+        map TMR1 channel 1 { out PA7 PA11 PB7; attr complementary 1 }
+        map TMR1 channel 2 { out PA9 PB3 }
+        map TMR1 channel 2 { out PB0 PF1 PA12 PB8; attr complementary 1 }
+        map TMR1 channel 3 { out PA10 }
+        map TMR1 channel 3 { out PB1 PF0 PB6; attr complementary 1 }
+        map TMR1 channel 4 { out PA11 }
+        map TMR1 channel 4 { out PB4; attr complementary 1 }
+        map TMR3 channel 1 { out PA6 PB4 }
+        map TMR3 channel 2 { out PB5 PA4 PA7 }
+        map TMR3 channel 3 { out PB0 PB3 }
+        map TMR3 channel 4 { out PB1 PB7 }
+        map TMR4 channel 1 { out PF9 PA11 PB6 }
+        map TMR4 channel 2 { out PA12 PB7 }
+        map TMR4 channel 3 { out PB8 }
+        map TMR9 channel 1 { out PF9 PA2 }
+        map TMR9 channel 1 { out PA1 PF1; attr complementary 1 }
+        map TMR9 channel 2 { out PA3 }
+        map TMR9 channel 2 { out PA0; attr complementary 1 }
+        map TMR10 channel 1 { out PA6 PA12 PB4 PB8 }
+        map TMR10 channel 1 { out PA5 PB6; attr complementary 1 }
+        map TMR11 channel 1 { out PB5 PA7 PF0 }
+        map TMR11 channel 1 { out PB7; attr complementary 1 }
+    }
+    function bridge uh ul vh vl wh wl {
+        map TMR1 { uh PA8 PF0; ul PA7 PA11 PB7; vh PA9 PB3; vl PB0 PF1 PA12 PB8; wh PA10; wl PB1 PF0 PB6 }
+    }
+    function encoder a b {
+        map TMR1 { a PA8 PF0; b PA9 PB3 }
+        map TMR3 { a PA6 PB4; b PB5 PA4 PA7 }
+        map TMR4 { a PF9 PA11 PB6; b PA12 PB7 }
+    }
+    function adc in against VDD {
+        map PA0 ADC1 channel 0
+        map PA1 ADC2 channel 1
+        map PA2 ADC1 channel 2
+        map PA3 ADC2 channel 3
+        map PA4 ADC1 channel 4
+        map PA5 ADC2 channel 5
+        map PA6 ADC1 channel 6
+        map PA7 ADC2 channel 7
+        map PB0 ADC2 channel 8
+        map PB1 ADC1 channel 9
+        map PB2 ADC2 channel 10
+        map PF9 ADC1 channel 23
+    }
+    function dac out {
+        map PA4 DAC channel 1
+        map PA5 DAC channel 2
+    }
+    function out pin {
+        map { pin PB2 PB10 PF9 PA1 PA5 PA6 PA8 PA9 PA10 PA0 PA2 PA3 PA15 PB0 PB1 PB5 PF1 PA4 PA7 PB3 PF0 PA11 PA12 PB4 PB6 PB7 PB8 }
+    }
+    function in pin {
+        map { pin PB2 PB10 PF9 PA1 PA5 PA6 PA8 PA9 PA10 PA0 PA2 PA3 PA15 PB0 PB1 PB5 PF1 PA4 PA7 PB3 PF0 PA11 PA12 PB4 PB6 PB7 PB8 }
+    }
+    // end of pins
+}
