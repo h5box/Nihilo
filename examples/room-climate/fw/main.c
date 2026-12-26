@@ -42,30 +42,46 @@ static char *hundredths(char *at, int32_t value) {
     return at;
 }
 
-static void report(void) {
+/* The device is for nothing else, so it goes on with nothing else before the sensor answers. */
+static void measure(sht40_sample *air) {
+    bool lit = true;
+    while (sht40_read(BOARD_BUS, BOARD_ENV_ADDRESS, air)) {
+        lit = !lit;
+        hal_pin_write(BOARD_LIGHT, lit);
+        hal_sleep_ms(125);
+    }
+}
+
+static int report(void) {
     sht40_sample air;
     char text[32], *at;
-    if (sht40_read(BOARD_BUS, BOARD_ENV_ADDRESS, &air))
-        return;
+    measure(&air);
     at = hundredths(text, air.centi_celsius);
     *at++ = ' ', *at++ = 'C', *at++ = ' ';
     at = hundredths(at, air.centi_percent);
     *at++ = ' ', *at++ = '%';
-    esp_at_mqtt_publish(&radio, TOPIC, text, (size_t)(at - text), true);
+    return esp_at_mqtt_publish(&radio, TOPIC, text, (size_t)(at - text), true);
 }
 
 int main(void) {
     hal_init();
     hal_uart_init(BOARD_RADIO, 115200);
     hal_i2c_init(BOARD_BUS, BOARD_BUS_HERTZ);
+    hal_pin_write(BOARD_LIGHT, true);
+    hal_pin_mode(BOARD_LIGHT, HAL_OUT);
+    sht40_sample first;
+    measure(&first);
+    hal_pin_write(BOARD_LIGHT, true);
     uint32_t last = hal_millis() - EVERY;
     for (;;) {
         esp_at_poll(&radio);
+        if (!radio.online)
+            hal_pin_write(BOARD_LIGHT, true);
         if (!radio.online && go_online()) {
             hal_sleep_ms(1000);
         } else if (hal_millis() - last >= EVERY) {
             last = hal_millis();
-            report();
+            hal_pin_write(BOARD_LIGHT, report() != 0);
         }
     }
 }
