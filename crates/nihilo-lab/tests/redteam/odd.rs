@@ -3,6 +3,8 @@
 use crate::devices::{Case, HEALTHY, LAMP, alarms, attack, bad, tell};
 use nihilo_ir::{AttackResult, Diag, PassedOver, RedteamReport, Verdict};
 use nihilo_lab::{RedteamOptions, Watch};
+use nihilo_lang::{Project, compile};
+use std::path::Path;
 use std::sync::atomic::AtomicBool;
 
 const fn lamp(changes: &'static [(&'static str, &'static str)]) -> Case {
@@ -473,6 +475,36 @@ scenario rest for 100ms {
         assert!(names.contains(&"stimulus cell.charge at 0") && names.contains(&"stimulus cell.connected at 0"), "{names:?}");
         assert!(bad(&r).is_empty(), "{part}: {}", tell(&bad(&r)));
     }
+}
+
+/// One that is soldered to the board is emptied by people as well, and whoever solders it may exchange its wires. No good
+/// piece is made like that.
+#[test]
+fn a_cell_that_is_soldered_to_the_board() {
+    let board = "use passive\nuse my/cell\n
+device Lantern {
+    net BAT 3.7V
+    net GND ground
+    cell: Lp803448
+    cell.PLUS -- BAT
+    cell.MINUS -- GND
+    BAT -- r: Res(10k) -- GND
+}
+
+scenario rest for 100ms {
+    expect volts BAT 3.2V..4.21V from 20ms
+}
+";
+    let mut p = Project::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/blind/hand-warmer")).unwrap();
+    p.root = Path::new(env!("CARGO_TARGET_TMPDIR")).join("soldered");
+    p.manifest.device.firmware = Vec::new();
+    p.overlay.insert(p.manifest.device.hardware.clone(), board.into());
+    let c = compile(&p);
+    let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+    let r = attack(&p, &d, &["tolerance", "stimulus", "supply cell reversed"]);
+    let names: Vec<&str> = r.attacks.iter().map(|a| a.name.as_str()).collect();
+    assert!(names.contains(&"stimulus cell.charge at 20m") && names.contains(&"supply cell reversed"), "{names:?}");
+    assert!(bad(&r).is_empty(), "{}", tell(&bad(&r)));
 }
 
 /// A cell says itself what becomes of it when it is put in the wrong way round: two of them in a row turn their voltage

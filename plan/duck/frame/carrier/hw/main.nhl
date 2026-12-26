@@ -1,0 +1,252 @@
+// The carrier in the belly of the duck: `Keel` hangs under trunk_bottom of the public robot on the four M3 inserts that
+// this has, and holds the pack behind the hips; `Gate` hangs under the two feet of the keel ahead of the hips and holds the
+// main board by its four holes, and the loudspeaker. With the belly off, two screws from below let the gate come down
+// with everything on it. Both are printed as they are drawn, z up, without supports.
+//
+// Axes of Keel: x ahead, y left, both from the middle between the hips, z from the print bed, 27.9 mm below that middle.
+// Axes of Gate: x is left, y up from the lower side of its shoes, 36 mm below that middle, z ahead from its back, which lies
+// on the print bed and stands 24 mm ahead of the middle.
+// The board stands across the duck, its parts look ahead, its edge "right leg" is up: board x is right, y down, z ahead.
+
+machine Inside {
+    brief "Carrier of board, pack and loudspeaker in the trunk of a walking duck"
+    link trunk { body Belly; mass 413g; centre -16.91mm 0.05mm 41.6mm; inertia 0.00061kgm2 0.00139kgm2 0.00124kgm2 -0.00000112kgm2 0.00014kgm2 -0.000000193kgm2 }
+}
+
+solid Keel {
+    material "PLA"
+    color "#e8b04a"
+
+    // Under trunk_bottom, then wider ahead of the hips; through the two windows go the cables from the lower edge of the board.
+    plate floor 4mm {
+        point -41.5mm -16mm
+        point -41.5mm 16mm
+        point 0mm 16mm
+        point 12.5mm 36mm
+        point 17.5mm 45mm
+        point 23.5mm 45mm
+        point 23.5mm -45mm
+        point 17.5mm -45mm
+        point 12.5mm -36mm
+        point 0mm -16mm
+    }
+    box beam from 17.5mm -44mm 0mm to 23.5mm 44mm 7mm
+
+    // The feet reach round the gate, which comes up between them from below. What the hips sweep lies close behind them.
+    plate neck-left 13mm {
+        point 17.5mm 40mm
+        point 17.5mm 44.5mm
+        point 19.8mm 50mm
+        point 22.8mm 54mm
+        point 25.2mm 58mm
+        point 26.2mm 59.6mm
+        point 29.5mm 59.6mm
+        point 25.6mm 50.4mm
+        point 23.5mm 50.4mm
+        point 23.5mm 40mm
+    }
+    plate neck-right 13mm {
+        point 17.5mm -40mm
+        point 17.5mm -44.5mm
+        point 19.8mm -50mm
+        point 22.8mm -54mm
+        point 25.2mm -58mm
+        point 26.2mm -59.6mm
+        point 29.5mm -59.6mm
+        point 25.6mm -50.4mm
+        point 23.5mm -50.4mm
+        point 23.5mm -40mm
+    }
+    box foot-left from 24mm 50.4mm 0mm to 47.2mm 59.6mm 6.5mm
+    box foot-right from 24mm -59.6mm 0mm to 47.2mm -50.4mm 6.5mm
+    cut plate behind-left 6.6mm { point 23.9mm 55.8mm; point 25.2mm 58mm; point 26.2mm 59.7mm; point 23.9mm 59.7mm }
+    cut plate behind-right 6.6mm { point 23.9mm -55.8mm; point 25.2mm -58mm; point 26.2mm -59.7mm; point 23.9mm -59.7mm }
+
+    // Behind the hips: a web rises from the floor and carries the ledge, the wall and the cheeks for the pack.
+    plate web 32mm at 0mm 16mm 0mm along back y {
+        point -41.5mm 0mm
+        point -39.4mm 0mm
+        point -39.4mm 21mm
+        point -43.1mm 28.8mm
+        point -48mm 30mm
+        point -48mm 6.5mm
+    }
+    plate tray 14mm at -60.5mm 0mm 0mm along x {
+        point -16mm 4mm
+        point 16mm 4mm
+        point 32mm 20mm
+        point 32mm 60mm
+        point -32mm 60mm
+        point -32mm 20mm
+    }
+    // Nothing of the tray stands ahead of the wall, and its underside rises by 45 degrees: no supports.
+    cut plate front 82mm at 0mm 41mm 0mm along back y { point -44mm 28mm; point -59mm 60.3mm; point -40mm 60.3mm; point -40mm 28mm }
+    cut plate under 82mm at 0mm 41mm 0mm along back y { point -41.5mm 0mm; point -70mm 28.5mm; point -70mm 0mm }
+    plate wall 64mm at 0mm 32mm 0mm along back y {
+        point -42.9mm 22.4mm
+        point -40.6mm 23.4mm
+        point -68.5mm 83.2mm
+        point -70.8mm 82.2mm
+    }
+    // Seats for the skin beside the pack, a screwdriver comes from behind.
+    plate ear-left 8.5mm at -60.5mm 0mm 0mm along x {
+        point 31mm 22.5mm
+        point 40.5mm 32mm
+        point 40.5mm 41mm
+        point 31mm 41mm
+    }
+    plate ear-right 8.5mm at -60.5mm 0mm 0mm along x {
+        point -31mm 22.5mm
+        point -40.5mm 32mm
+        point -40.5mm 41mm
+        point -31mm 41mm
+    }
+
+    // What the hips sweep, below the wall and beside the web.
+    cut plate hip-left 20mm at -46.5mm 0mm 0mm along x { point 16mm 24mm; point 34mm 42mm; point 34mm 4.1mm; point 16mm 4.1mm }
+    cut plate hip-right 20mm at -46.5mm 0mm 0mm along x { point -16mm 24mm; point -34mm 42mm; point -34mm 4.1mm; point -16mm 4.1mm }
+    // Between web and cheeks the lower edge of the wall rises by 45 degrees as well.
+    cut plate arch-left 6mm at -52mm 0mm 0mm along x { point 16mm 27.6mm; point 29.5mm 27.6mm; point 29.5mm 41.1mm }
+    cut plate arch-right 6mm at -52mm 0mm 0mm along x { point -16mm 27.6mm; point -29.5mm 27.6mm; point -29.5mm 41.1mm }
+    // The pack, 72 x 58 x 22 mm, leans back by 25 degrees. It comes out backwards and down.
+    cut plate pack 59mm at 0mm 29.5mm 0mm along back y {
+        point -45.4mm 27.8mm
+        point -83.5mm 109.4mm
+        point -120mm 109.4mm
+        point -120mm -7mm
+    }
+    // Notches keep the strap of 20 mm around wall and pack in its place.
+    cut plate notch-left 3mm at 0mm 32.5mm 0mm along back y { point -61.9mm 60.9mm; point -57.9mm 62.8mm; point -66.3mm 80.9mm; point -70.4mm 79mm }
+    cut plate notch-right 3mm at 0mm -29.5mm 0mm along back y { point -61.9mm 60.9mm; point -57.9mm 62.8mm; point -66.3mm 80.9mm; point -70.4mm 79mm }
+
+    // For cables, and for air behind the board.
+    cut plate window-left 6mm { point 7mm 6mm round 1.5mm; point 15mm 6mm round 1.5mm; point 15mm 33mm round 1.5mm; point 7mm 20mm round 1.5mm }
+    cut plate window-right 6mm { point 7mm -6mm round 1.5mm; point 15mm -6mm round 1.5mm; point 15mm -33mm round 1.5mm; point 7mm -20mm round 1.5mm }
+
+    hole mount 3.4mm in floor.bottom through at -29mm 10mm, -29mm -10mm, -9mm 10mm, -9mm -10mm
+    hole gate-left 4mm in foot-left.bottom through at 33.8mm 54.6mm
+    hole gate-right 4mm in foot-right.bottom through at 33.8mm -54.6mm
+    hole skin-left 4mm in foot-left.bottom through at 42.5mm 55.5mm
+    hole skin-right 4mm in foot-right.bottom through at 42.5mm -55.5mm
+    hole rear-left 4mm in ear-left.bottom depth 6.2mm at 36.2mm 35.6mm
+    hole rear-right 4mm in ear-right.bottom depth 6.2mm at -36.2mm 35.6mm
+
+    // Ten times the weight of the pack, and of board and loudspeaker with the gate.
+    hold floor.top
+    load pack-down 15N along back z on ear-left ear-right
+    load pack-back 15N along back x on ear-left ear-right
+    load gate-down 18N along back z on foot-left.bottom foot-right.bottom
+    load gate-ahead 18N along x on foot-left.bottom foot-right.bottom
+}
+
+solid Gate {
+    material "PLA"
+    color "#5aa7c7"
+
+    // Two posts behind the short edges of the board, two bars between them. The ends of the wires behind the board stay clear.
+    box post-left from 40mm 1mm 0mm to 50mm 68mm 6.5mm
+    box post-right from -50mm 1mm 0mm to -40mm 68mm 6.5mm
+    box bar from -41mm 59mm 0mm to 41mm 68mm 6.5mm
+    box sill from -41mm 1mm 0mm to 41mm 7mm 4.5mm
+    // The board sits 3 mm and a half ahead of them on four rests with an insert in each.
+    cylinder rest-1 8.4mm x 10mm at -46mm 6.5mm 0mm
+    cylinder rest-2 8.4mm x 10mm at 46mm 6.5mm 0mm
+    cylinder rest-3 8.4mm x 10mm at -46mm 63.5mm 0mm
+    cylinder rest-4 8.4mm x 10mm at 46mm 63.5mm 0mm
+
+    // The shoes lie under the feet of the keel, a screw comes from below.
+    plate shoe-left 8.1mm at 0mm 8.1mm 0mm along back y { point 46mm 0mm; point 50.2mm 0mm; point 59.6mm 9.4mm; point 59.6mm 13.8mm; point 50.3mm 13.8mm; point 50.3mm 7.5mm; point 49.3mm 6.5mm; point 46mm 6.5mm }
+    plate shoe-right 8.1mm at 0mm 8.1mm 0mm along back y { point -46mm 0mm; point -50.2mm 0mm; point -59.6mm 9.4mm; point -59.6mm 13.8mm; point -50.3mm 13.8mm; point -50.3mm 7.5mm; point -49.3mm 6.5mm; point -46mm 6.5mm }
+
+    // The loudspeaker is glued into a cup with an open back. Below it is room for the plugs of the upper edge.
+    plate strut-left 6.5mm { point 8mm 66mm; point 28mm 66mm; point 21mm 93mm; point 13mm 87mm }
+    plate strut-right 6.5mm { point -8mm 66mm; point -28mm 66mm; point -21mm 93mm; point -13mm 87mm }
+    cylinder cup 45.2mm x 8.6mm at 0mm 100.2mm 0mm
+    cut cylinder room 40.6mm x 10mm at 0mm 100.2mm 2.2mm
+    cut cylinder back 34mm x 6mm at 0mm 100.2mm -1mm
+
+    hole board-1 4mm in rest-1.top depth 7mm
+    hole board-2 4mm in rest-2.top depth 7mm
+    hole board-3 4mm in rest-3.top depth 7mm
+    hole board-4 4mm in rest-4.top depth 7mm
+    hole left 3.4mm in shoe-left.top through at 54.6mm 9.8mm
+    hole right 3.4mm in shoe-right.top through at -54.6mm 9.8mm
+
+    // Ten times the weight of board and loudspeaker, down, ahead and to the side.
+    hold shoe-left.bottom shoe-right.bottom
+    load down 15N along back y on rest-1.top rest-2.top rest-3.top rest-4.top
+    load ahead 15N along z on rest-1.top rest-2.top rest-3.top rest-4.top
+    load speaker-ahead 4N along z on cup.top
+    load aside 15N along x on rest-1.top rest-2.top rest-3.top rest-4.top
+}
+
+// What is bought or comes from the public robot is drawn as far as others meet it. Weights without a source are guesses.
+solid InsertM3 { bought "threaded insert M3 x 5.8 for a hole of 4 mm" 0.4g; cylinder sleeve 4mm x 5.8mm; cut cylinder thread 2.5mm x 5.8mm }
+solid TrunkBottom {
+    bought "trunk_bottom of open_duck_mini, printed" 38g
+    box base from -38mm -54mm 4mm to 0mm 54mm 15mm
+    cut cylinder inserts 2.5mm x 5.8mm at -29mm 10mm 4mm, -29mm -10mm 4mm, -9mm 10mm 4mm, -9mm -10mm 4mm
+    cut cylinder behind 3.2mm x 5.2mm at -29mm 10mm 9.8mm, -29mm -10mm 9.8mm, -9mm 10mm 9.8mm, -9mm -10mm 9.8mm
+}
+// The main board in its own axes: from the lower left corner, x right, y up, z from the side of the parts. Boxes; the plugs are not in it.
+solid Board {
+    bought "main board 99 x 64 mm with Pi Zero 2 W" 90g
+    box circuit from 0mm 0mm -1.6mm to 99mm 64mm 0mm
+    box wires from 8.5mm 0.5mm -4.6mm to 90.5mm 63.5mm -1.6mm
+    box wires-left from 0.5mm 8.5mm -4.6mm to 8.5mm 55.5mm -1.6mm
+    box wires-right from 90.5mm 8.5mm -4.6mm to 98.5mm 55.5mm -1.6mm
+    box parts from 7.5mm 1mm 0mm to 91.5mm 63mm 8.2mm
+    box pi from 17.5mm 34mm 11mm to 82.5mm 64mm 18mm
+    box pi-socket from 24.6mm 34.9mm 8.2mm to 75.4mm 40.1mm 11mm
+    box battery from -0.5mm 40mm 0mm to 13.4mm 50mm 5mm
+    box charger from -0.5mm 11.5mm 0mm to 13.3mm 20.5mm 10.9mm
+    box left-leg-1 from 29mm 56.5mm 0mm to 39mm 64.5mm 4.9mm
+    box left-leg-2 from 42mm 56.5mm 0mm to 52mm 64.5mm 4.9mm
+    box right-leg-1 from 37mm -0.5mm 0mm to 47mm 7.5mm 4.9mm
+    box right-leg-2 from 50mm -0.5mm 0mm to 60mm 7.5mm 4.9mm
+    box neck from 91.5mm 31mm 0mm to 99.5mm 41mm 4.9mm
+    box loudspeaker from 91.9mm 21mm 0mm to 99.5mm 27mm 4.8mm
+    box sole-left from 83.3mm 57.1mm 0mm to 90.7mm 62.9mm 10mm
+    box sole-right from 64.3mm 1.1mm 0mm to 71.7mm 6.9mm 10mm
+    box button from 76.3mm 1.1mm 0mm to 83.7mm 6.9mm 10mm
+    cut cylinder holes 3.2mm x 1.6mm at 3.5mm 3.5mm -1.6mm, 95.5mm 3.5mm -1.6mm, 3.5mm 60.5mm -1.6mm, 95.5mm 60.5mm -1.6mm
+}
+solid Loudspeaker { bought "loudspeaker 40 mm across, 20 mm high" 40g; cylinder all 40mm x 20mm }
+solid Pack {
+    bought "pack of three cells 72 x 58 x 22 mm" 150g
+    plate cells 58mm at 0mm 29mm 0mm along back y {
+        point -45.8mm 27.9mm
+        point -76.2mm 93.2mm
+        point -96.2mm 83.9mm
+        point -65.7mm 18.7mm
+    }
+}
+
+assembly GateReady {
+    put Gate
+    put InsertM3 as rest-1 at -46mm 6.5mm 4.2mm pressed
+    put InsertM3 as rest-2 at 46mm 6.5mm 4.2mm pressed
+    put InsertM3 as rest-3 at -46mm 63.5mm 4.2mm pressed
+    put InsertM3 as rest-4 at 46mm 63.5mm 4.2mm pressed
+    put Loudspeaker at 0mm 100.2mm 2.2mm glued
+    put Board at 49.5mm 67mm 11.6mm turn z 180deg
+    screws board "M3" 6mm button in Board.holes back
+}
+assembly KeelReady {
+    put Keel
+    put InsertM3 as gate-left at 33.8mm 54.6mm 0mm from back z pressed
+    put InsertM3 as gate-right at 33.8mm -54.6mm 0mm from back z pressed
+    put InsertM3 as front-left at 42.5mm 55.5mm 0mm from back z pressed
+    put InsertM3 as front-right at 42.5mm -55.5mm 0mm from back z pressed
+    put InsertM3 as rear-left at -60.5mm 36.2mm 35.6mm along x from back x pressed
+    put InsertM3 as rear-right at -60.5mm -36.2mm 35.6mm along x from back x pressed
+}
+assembly Belly {
+    put TrunkBottom
+    put KeelReady from back z
+    screws keel "M3" 8mm button in KeelReady.Keel.mount
+    put GateReady at 24mm 0mm -8.1mm turn x 90deg turn z 90deg from back z
+    screws gate-left "M3" 12mm button in GateReady.Gate.left
+    screws gate-right "M3" 12mm button in GateReady.Gate.right
+    put Pack from back x pressed
+}
