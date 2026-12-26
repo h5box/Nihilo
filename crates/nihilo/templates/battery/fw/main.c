@@ -17,7 +17,7 @@ static uint32_t cell_mv(void) {
 int main(void) {
     hal_watchdog_start(WATCHDOG_MS);
     hal_i2c_init(BOARD_BUS, BOARD_BUS_HERTZ);
-    hal_sleep_ms(100); /* until the capacitor at the divider is charged through a megaohm */
+    hal_sleep_ms(100); /* until the display and the sensor have started */
     for (;;) {
         sht40_sample air;
         if (sht40_read(BOARD_BUS, BOARD_ENV_ADDRESS, &air) == HAL_OK)

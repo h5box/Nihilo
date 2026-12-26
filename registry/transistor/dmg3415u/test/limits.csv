@@ -1,0 +1,10 @@
+# Diodes Incorporated, DS31735, revision 13 - 3, March 2018
+part,what,pin,low,high,page
+Dmg3415u,volts,,,20V,2
+Dmg3415u,gate,,,8V,2
+Dmg3415u,theta-ja,,,139C/W,2
+Dmg3415u,junction,,-55C,150C,2
+Dmg3415u,ambient,,,,-
+Dmg3415u,watts,,,0.9W,2
+Dmg3415u,amps,,,4.0A,2
+Dmg3415u,peak-amps,,,30A,2

@@ -408,7 +408,7 @@ docs/PACKAGES.md, "Parameters and catalogs", has the types of a `param`.
 
 A bracket, link or housing is a `solid` beside `device`; `nihilo solids` writes it to `build/solids` as STEP and STL.
 What a filament printer makes and what lies better another way is there once more, in `print/`, turned as it goes onto the bed, and `print.md` says of each piece how many there
-are, how it lies, what it and its supports weigh and how long it takes. What bears a `load` stays as it is drawn, for layers are weaker across.
+are, how it lies, with a picture, what it and its supports weigh and how long it takes. What bears a `load` stays as it is drawn, for layers are weaker across.
 
 ```
 solid Shoulder {

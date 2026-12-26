@@ -1,0 +1,10 @@
+# onsemi, 2N7002K/D, revision 21, November, 2026
+part,what,pin,low,high,page
+N2n7002k,volts,,,60V,1
+N2n7002k,gate,,,20V,1
+N2n7002k,theta-ja,,,300C/W,2
+N2n7002k,junction,,-55C,150C,1
+N2n7002k,ambient,,,,-
+N2n7002k,watts,,,420mW,1
+N2n7002k,amps,,,380mA,1
+N2n7002k,peak-amps,,,5.0A,1

@@ -1,0 +1,10 @@
+# onsemi, BSS123LT1/D, revision 13, May, 2024
+part,what,pin,low,high,page
+Bss123l,volts,,,100V,1
+Bss123l,gate,,,20V,1
+Bss123l,theta-ja,,,556C/W,1
+Bss123l,junction,,-55C,150C,1
+Bss123l,ambient,,,,-
+Bss123l,watts,,,225mW,1
+Bss123l,amps,,,0.17A,1
+Bss123l,peak-amps,,,0.68A,1

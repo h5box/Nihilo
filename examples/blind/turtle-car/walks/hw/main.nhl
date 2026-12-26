@@ -1,0 +1,1006 @@
+// A small car for programming lessons on a table: arrows are pressed one after the other, then GO, and the car
+// walks them step by step. 10 cm a step, 90 degrees a turn by its gyro, stops at the edge of the table.
+
+use passive
+use mcu/stm32
+use crystal/smd3225
+use connector/usb-c
+use connector/jst-xh
+use connector/screw-terminal
+use battery/tp4056
+use power/me6211
+use my/bridge
+use transistor/ao3400a
+use transistor/ao3401a
+use diode/1n4148w
+use diode/zener
+use transistor/bipolar
+use diode/smf5v0a
+use diode/esd5z5v0
+use led/indicator
+use switch/ts1187a
+use sounder/mlt8530
+use my/tt-motor
+use my/interrupter
+use my/disc
+use my/thermistor
+use my/eye
+use my/gyro
+use my/pack
+use my/seats
+use my/desk
+use my/plug
+use world/usb-host
+use world/terminal
+
+device TurtleCar {
+    brief "Walks a list of arrows on a table"
+
+    net VBUS 5V
+    net VBAT 4.2V amps 2A       // the cell behind its protection against a wrong plug
+    net V3V3 3.3V
+    net GND ground
+    net BATT amps 2A volts 4.3V // the cell itself
+    net BATTOK amps 2A volts 4.3V // the cell, if it is the right way round
+    net NSLEEP                  // low: both motors are off
+
+    // ---------------------------------------------------------------- charging, 5 V from any USB-C charger
+    usb: UsbC5V
+    usb.VBUS -- VBUS
+    usb.GND -- GND
+    usb.SHELL -- GND
+    usb.CC1 -- rcc1: Res(5.1k) -- GND
+    usb.CC2 -- rcc2: Res(5.1k) -- GND
+    VBUS -- dbus: Smf5v0a -- GND
+
+    // 1200 V / 5.1 kohm = 235 mA. The keys are beside this chip, and what it does not pass on to the cell becomes heat: with 545 mA it got
+    // 77 K warmer than the room at an empty cell, now 41 K. What two lessons take is back in an hour or so, an empty cell of 2600 mAh is
+    // full in a night, 12 hours.
+    chg: Tp4056
+    chg.VCC -- VBUS
+    chg.CE -- VBUS
+    chg.GND -- GND
+    chg.EP -- GND
+    // Below some 6 C and above some 45 C it does not charge: the thermistor touches the cell, and the charger waits while its
+    // TEMP lies above 80 % or below 45 % of 5 V. With its worst share, 82 %, the worst thermistor and 1 % resistors it stops
+    // at 1.7 C at the latest. A wire that breaks stops it as well.
+    VBUS -- rtmp1: Res(5.1k) -- chg.TEMP -- rtmp2: Res(150k) -- GND
+    rntc: CellThermistor
+    chg.TEMP -- rntc -- GND
+    chg.PROG -- rprog: Res(5.1k) -- GND
+    chg.BAT -- VBAT
+    VBUS -- rred: Res(1k) -- dred: Led(red) -- chg.CHRG
+    VBUS -- rgrn: Res(1k) -- dgrn: Led(green) -- chg.STDBY
+
+    // ---------------------------------------------------------------- the cell and the switch that it turns off itself
+    pack: CellPack
+    jbat: Xh2
+    pack.P -- jbat.P1
+    pack.N -- jbat.P2
+    jbat.P1 -- BATT
+    jbat.P2 -- GND
+    // Of a cell the wrong way round nothing comes through this transistor.
+    qrev: Ao3401a
+    qrev.D -- BATT
+    qrev.S -- BATTOK
+    qrev.G -- rrev: Res(10k) -- GND
+    // And nothing of a pack of two cells, whose plug fits as well: above 5.1 V + 0.6 V qhigh shuts qover.
+    qover: Ao3401a
+    qover.S -- BATTOK
+    qover.D -- VBAT
+    qover.G -- rover: Res(100k) -- GND
+    qhigh: Mmbt3906
+    qhigh.E -- BATTOK
+    qhigh.C -- qover.G
+    BATTOK -- rhigh1: Res(100k) -- qhigh.B
+    dhigh: Zener(5.1V)
+    qhigh.B -- dhigh -- rhigh2: Res(10k) -- GND
+
+    // GO switches the regulator on, the program holds it, and lets go after five minutes without a key.
+    ldo: Me6211c33
+    ldo.VIN -- VBAT
+    ldo.VSS -- GND
+    ldo.VOUT -- V3V3
+    net KEEP
+    ldo.CE -- KEEP -- rkeep: Res(100k) -- GND
+    net GOKEY
+    VBAT -- sgo: Button -- GOKEY
+    GOKEY -- dgo: Diode4148 -- KEEP
+    mcu.out(hold) -- dhold: Diode4148 -- KEEP
+    // At a charger the controller is awake as well: it refuses to walk, and the jig of the factory can write its program.
+    VBUS -- dvb: Diode4148 -- rvb: Res(47k) -- KEEP
+    // 4.2 V of the cell become 3.4 V, which this pin bears also while the controller has no supply.
+    GOKEY -- rgo: Res(22k) -- mcu.in(go)
+    mcu.in(go) -- rgo2: Res(100k) -- GND
+
+    VBAT -- cbat1: Cap(22uF, volts: 10V) -- GND
+    VBAT -- cbat2: Cap(22uF, volts: 10V) -- GND
+
+    // ---------------------------------------------------------------- controller
+    mcu: Stm32g474rb(hse: 8MHz)
+    V3V3 -- mcu.VBAT
+    V3V3 -- mcu.VDD_16
+    V3V3 -- mcu.VDD_32
+    V3V3 -- mcu.VDD_48
+    V3V3 -- mcu.VDD_64
+    V3V3 -- mcu.VDDA
+    V3V3 -- mcu.VREF
+    GND -- mcu.VSS_15
+    GND -- mcu.VSS_31
+    GND -- mcu.VSS_47
+    GND -- mcu.VSS_63
+    GND -- mcu.VSSA
+    y1: Crystal8M
+    mcu.PF0 -- y1.X1
+    mcu.PF1 -- y1.X2
+    y1.CASE -- GND
+    y1.X1 -- cx1: Cap(18pF) -- GND
+    y1.X2 -- cx2: Cap(18pF) -- GND
+
+    // Is a charger there, and how much has the cell?
+    VBUS -- rusb1: Res(22k) -- mcu.in(charger) -- rusb2: Res(47k) -- GND
+    VBAT -- rcell1: Res(1M) -- mcu.adc(cell) -- rcell2: Res(1M) -- GND
+    mcu.adc(cell) -- ccell: Cap(100nF) -- GND
+
+    // ---------------------------------------------------------------- motors
+    // While 5 V are at the socket q_no holds both drivers asleep, whatever the program wants.
+    mcu.out(motors) -- rslp: Res(4.7k) -- NSLEEP -- rslp2: Res(47k) -- GND
+    qno: Ao3400a
+    qno.D -- NSLEEP
+    qno.S -- GND
+    VBUS -- rno1: Res(47k) -- qno.G -- rno2: Res(100k) -- GND
+
+    drvl: Drv8837m
+    drvr: Drv8837m
+    drvl.VM -- VBAT
+    drvl.VCC -- V3V3
+    drvl.GND -- GND
+    drvl.PAD -- GND
+    drvl.nSLEEP -- NSLEEP
+    mcu.pwm(left_fwd) -- drvl.IN1
+    mcu.pwm(left_rev) -- drvl.IN2
+    drvr.VM -- VBAT
+    drvr.VCC -- V3V3
+    drvr.GND -- GND
+    drvr.PAD -- GND
+    drvr.nSLEEP -- NSLEEP
+    mcu.pwm(right_fwd) -- drvr.IN1
+    mcu.pwm(right_rev) -- drvr.IN2
+
+    jl: Screw2
+    jr: Screw2
+    ml: TtMotor
+    mr: TtMotor
+    // Stalled a motor takes 1.4 A.
+    net ML_A amps 1.5A
+    net ML_B amps 1.5A
+    net MR_A amps 1.5A
+    net MR_B amps 1.5A
+    drvl.OUT1 -- ML_A -- jl.P1 -- ml.P
+    drvl.OUT2 -- ML_B -- jl.P2 -- ml.N
+    drvr.OUT1 -- MR_A -- jr.P1 -- mr.P
+    drvr.OUT2 -- MR_B -- jr.P2 -- mr.N
+    // Against the noise of the brushes; more would be a short for each pulse of the bridge.
+    jl.P1 -- cml: Cap(10nF) -- jl.P2
+    jr.P1 -- cmr: Cap(10nF) -- jr.P2
+    seatl: MotorSeat
+    seatr: MotorSeat
+    seatl.H1 -- GND
+    seatl.H2 -- GND
+    seatr.H1 -- GND
+    seatr.H2 -- GND
+    strapf: Strap
+    strapr: Strap
+    strapf.S1 -- GND
+    strapf.S2 -- GND
+    strapr.S1 -- GND
+    strapr.S2 -- GND
+    skidf: Skid
+    skidr: Skid
+    skidf.H -- GND
+    skidr.H -- GND
+
+    // ---------------------------------------------------------------- how far the wheels have turned
+    // Two forks look at the slotted disc of each wheel: 40 edges a turn from each, 5.1 mm of table. How the two lie to each
+    // other depends on how high the axle sits, so the program counts each for itself and compares them. It measures their
+    // current, 0.24 mA to 1.9 mA by the piece, as 0.24 V to 1.9 V: no piece reaches the end of the scale.
+    net FORKS                   // their light, on while the car walks
+    dl: SlottedDisc
+    dr: SlottedDisc
+    fla: Itr9608
+    flb: Itr9608
+    fra: Itr9608
+    frb: Itr9608
+    V3V3 -- rfla: Res(220) -- fla.A
+    V3V3 -- rflb: Res(220) -- flb.A
+    V3V3 -- rfra: Res(220) -- fra.A
+    V3V3 -- rfrb: Res(220) -- frb.A
+    fla.K -- FORKS
+    flb.K -- FORKS
+    fra.K -- FORKS
+    frb.K -- FORKS
+    qfork: Ao3400a
+    qfork.D -- FORKS
+    qfork.S -- GND
+    mcu.out(forklight) -- qfork.G -- rfork: Res(100k) -- GND
+    fla.C -- V3V3
+    flb.C -- V3V3
+    fra.C -- V3V3
+    frb.C -- V3V3
+    fla.E -- rla: Res(1k) -- GND
+    flb.E -- rlb: Res(1k) -- GND
+    fra.E -- rra: Res(1k) -- GND
+    frb.E -- rrb: Res(1k) -- GND
+    mcu.adc(left_a) -- fla.E
+    mcu.adc(left_b) -- flb.E
+    mcu.adc(right_a) -- fra.E
+    mcu.adc(right_b) -- frb.E
+
+    // ---------------------------------------------------------------- how far the car has turned
+    imu: CarGyro
+    imu.VDD -- V3V3
+    imu.VDDIO -- V3V3
+    imu.GND -- GND
+    imu.SDx -- GND
+    imu.SCx -- GND
+    mcu.spi(gyro) -- imu.spi
+
+    // ---------------------------------------------------------------- four eyes that look for the table
+    // Their light is on for 4 ms and off for 4 ms, so that the sun on the floor is not taken for a table.
+    net LAMPS
+    eyefl: TableEye
+    eyefr: TableEye
+    eyerl: TableEye
+    eyerr: TableEye
+    V3V3 -- refl: Res(220) -- eyefl.A
+    V3V3 -- refr: Res(220) -- eyefr.A
+    V3V3 -- rerl: Res(220) -- eyerl.A
+    V3V3 -- rerr: Res(220) -- eyerr.A
+    eyefl.K -- LAMPS
+    eyefr.K -- LAMPS
+    eyerl.K -- LAMPS
+    eyerr.K -- LAMPS
+    qeye: Ao3400a
+    qeye.D -- LAMPS
+    qeye.S -- GND
+    mcu.out(eyelight) -- qeye.G -- reye: Res(100k) -- GND
+    eyefl.C -- V3V3
+    eyefr.C -- V3V3
+    eyerl.C -- V3V3
+    eyerr.C -- V3V3
+    eyefl.E -- rsfl: Res(3.3k) -- GND
+    eyefr.E -- rsfr: Res(3.3k) -- GND
+    eyerl.E -- rsrl: Res(3.3k) -- GND
+    eyerr.E -- rsrr: Res(3.3k) -- GND
+    mcu.adc(eye_fl) -- eyefl.E
+    mcu.adc(eye_fr) -- eyefr.E
+    mcu.adc(eye_rl) -- eyerl.E
+    mcu.adc(eye_rr) -- eyerr.E
+
+    // ---------------------------------------------------------------- keys, lights, sound
+    mcu.in(k_up) -- sup: Button -- GND
+    mcu.in(k_down) -- sdown: Button -- GND
+    mcu.in(k_left) -- sleft: Button -- GND
+    mcu.in(k_right) -- sright: Button -- GND
+    mcu.in(k_clear) -- sclear: Button -- GND
+    mcu.out(l_up) -- rup: Res(1k) -- dup: Led(green) -- GND
+    mcu.out(l_down) -- rdown: Res(1k) -- ddown: Led(green) -- GND
+    mcu.out(l_left) -- rleft: Res(1k) -- dleft: Led(green) -- GND
+    mcu.out(l_right) -- rright: Res(1k) -- dright: Led(green) -- GND
+    mcu.out(l_bad) -- rbad: Res(1k) -- dbad: Led(red) -- GND
+    bz: Buzzer
+    bz.vcc -- V3V3
+    bz.gnd -- GND
+    mcu.pwm(tone) -- bz.drive
+
+    // What the car has to say to who tests or teaches it: 115200 baud.
+    mcu.uart(say).tx -- rsay: Res(1k) -- tsay: TestPoint
+    GND -- tgnd: TestPoint
+
+    harness {
+        charger: UsbHost
+        plug: ChargerPlug
+        charger.cable -- plug.charger
+        plug.cable -- usb.usb
+        term: Terminal
+        term.GND -- GND
+        term.RX -- tsay.P
+        desk: Desk(track: 130mm, eyes_x: 54.5mm, eyes_y: 43mm, skid: 35mm, kilos: 0.27)
+        desk.left -- ml.shaft
+        ml.shaft -- dl.shaft
+        dl.front -- fla.disc
+        dl.rear -- flb.disc
+        desk.right -- mr.shaft
+        mr.shaft -- dr.shaft
+        dr.front -- fra.disc
+        dr.rear -- frb.disc
+        desk.body -- imu.body
+        desk.fl -- eyefl.table
+        desk.fr -- eyefr.table
+        desk.rl -- eyerl.table
+        desk.rr -- eyerr.table
+    }
+
+    // x to the right, y to the front; the axle lies across the middle, at y = 60 mm.
+    board {
+        size 100mm x 120mm
+        corner 4mm
+        // Two layers left one or two connections without a way in eight attempts: the motors, the cell and the forks take the room.
+        layers 4
+        // Motors along both sides, the cell between them, a skid in front of and behind the axle.
+        place seatl at 10.2mm 36mm
+        place seatr at 89.8mm 36mm
+        place strapf at 50mm 58mm
+        place strapr at 50mm 12mm
+        place skidf at 50mm 95mm; place skidf bottom
+        place skidr at 50mm 25mm; place skidr bottom
+        // The discs turn in a plane 7.2 mm inside of each gear box; the fork in front is `a`.
+        place fla at 26.8mm 67.35mm
+        place flb at 26.8mm 52.65mm
+        place fra at 73.2mm 67.35mm
+        place frb at 73.2mm 52.65mm
+        place eyefl at 7mm 114.5mm; place eyefl bottom
+        place eyefr at 93mm 114.5mm; place eyefr bottom
+        place eyerl at 7mm 5.5mm; place eyerl bottom
+        place eyerr at 93mm 5.5mm; place eyerr bottom
+        // What a child touches is in front.
+        place usb edge top at 50mm
+        place sup at 28mm 103mm
+        place sdown at 28mm 83mm
+        place sleft at 18mm 93mm
+        place sright at 38mm 93mm
+        place dup at 28mm 97.5mm
+        place ddown at 28mm 88.5mm
+        place dleft at 24mm 93mm
+        place dright at 32mm 93mm
+        place sgo at 70mm 88mm
+        place sclear at 86mm 88mm
+        place dbad at 78mm 94mm
+        place bz.bz at 82mm 104mm
+        place jl edge bottom at 28mm
+        place jr edge bottom at 72mm
+        place drvl near jl within 26mm
+        place drvr near jr within 26mm
+        place jbat at 50mm 80mm
+        // The controller lies in the middle, below the cell, which rests 3 mm above the board: all ways are short.
+        place mcu at 50mm 42mm
+        place imu at 50mm 67mm
+        place chg at 64mm 106mm
+        // Between the strips of foam, below the edge of the cell, away from the warm charger.
+        place rntc at 61.5mm 30mm rot 90deg
+        body "18650 cell with protection board" 19mm x 70mm x 19mm at 50mm 38mm above 3mm
+        place dred near usb within 14mm
+        place dgrn near usb within 14mm
+        text "FWD" at 28mm 108mm
+        text "BACK" at 28mm 78.5mm
+        text "LEFT" at 18mm 88.3mm
+        text "RIGHT" at 38mm 88.3mm
+        text "GO" at 70mm 83.5mm
+        text "CLEAR" at 86mm 83.5mm
+        text "CELL +" near jbat.P1
+        text "MOTOR L" at 28mm 13mm
+        text "MOTOR R" at 72mm 13mm
+        text "RED" near jl.P1
+        text "BLK" near jl.P2
+        text "RED" near jr.P1
+        text "BLK" near jr.P2
+    }
+
+    // Whatever the program does, even one that has gone mad: a motor held fast takes 1.5 A at most, and what the board is made for is
+    // 2 A; and no motor runs while a charger is there, for a transistor sees to it (`plugged-in`).
+    safety {
+        current ml ..2A
+        current mr ..2A
+        when set plug.there 1 { volts NSLEEP ..0.8V within 200ms }
+    }
+
+    limits {
+        quantity 15
+        cost 25.3USD                // 170 yuan at 6.71
+        ambient -10C..40C           // a class room over a cold week-end
+    }
+}
+
+// ------------------------------------------------------------------------------------------------ what was asked for
+//
+// `desk` is a person with a ruler: it writes what the car has done each time it stands still.
+//
+// This project is ../car with all that the car is to do in it: the same packages, firmware and circuit (`diff -r` tells). The
+// package for the factory is made in ../car, whose red team repeats every scenario more than a hundred times, so that one has only
+// `start`. What is changed in one of them has to be changed in the other.
+
+// CLEAR held while GO switches the car on: no sounds until it is off again. A class is glad of it, and so is the simulator, which
+// spends a quarter of its time on the buzzer where there is one.
+before quiet {
+    at 5ms press sclear for 215ms
+}
+
+// The one that the red team repeats some hundred times and by which it tells harm, so it is as short as it can be: the cell and a
+// charger are at their plugs, GO switches the car on, it says what it hears, the cell is charged, and no motor may run.
+scenario start for 380ms {
+    judge
+    set plug.there 1
+    at 5ms press sgo for 50ms
+    at 160ms press sup for 50ms
+    at 240ms press sclear for 50ms
+    expect volts V3V3 2.6V..3.4V from 60ms     // 2.7 V with an empty cell: what is on it works from 2 V on
+    expect term "ready" by 158ms
+    expect term "+F 1" by 230ms
+    expect term "cleared" by 325ms
+    expect volts NSLEEP ..0.5V
+    // The buzzer is quiet again. What the charger gives, less the 45 mA of the car; a cell that is not charged would give those.
+    expect current pack 130mA..300mA from 345ms
+}
+
+// One step, and what the ruler says. Everything that differs from car to car is played through this one: slots narrow and
+// wide, axles high and low, weak forks and strong ones, tyres, tables, motors and how hard their gears hold at rest.
+scenario one-step for 2.7s {
+    before quiet
+    at 30ms press sgo for 60ms
+    at 220ms press sup for 50ms
+    at 320ms press sgo for 50ms
+    expect volts V3V3 3.2V..3.4V from 100ms
+    expect term "go 1" by 850ms
+    expect volts NSLEEP ..0.3V to 700ms
+    expect desk "forward 10 cm kept" by 2.6s
+    expect current pack ..900mA
+    expect term "done 1" by 2.65s
+    expect term never "stop"
+}
+
+// A car that raced up to version 3: the slots of its right disc are wide and that axle sits high, so that both ends of a slot pass one fork
+// between two of the other. The firmware then reckoned the same thing anew in every beat, for longer than a beat, and did not look at the
+// forks any more: 158 mm instead of 100, and the rear foot over the edge that lies 18 cm behind the axle here.
+scenario uneven-disc for 2.7s {
+    before quiet
+    set dr.slot 0.6
+    set dr.axle 0.57mm
+    set dr.start 0.28
+    set desk.behind 0.18m
+    at 30ms press sgo for 60ms
+    at 220ms press sdown for 50ms
+    at 320ms press sgo for 50ms
+    expect desk "back 10 cm kept" by 2.6s
+    expect term "done 1" by 2.65s
+    expect term never "stop"
+}
+
+// One turn.
+scenario turn for 2.9s {
+    before quiet
+    at 30ms press sgo for 60ms
+    at 220ms press sleft for 50ms
+    at 320ms press sgo for 50ms
+    expect desk "left 90 deg kept" by 2.8s
+    expect term "done 1" by 2.85s
+    expect term never "stop"
+}
+
+// The other three keys: a turn, a step back, a turn the other way.
+scenario other-keys for 6.9s {
+    before quiet
+    at 30ms press sgo for 60ms
+    at 220ms press sleft for 50ms
+    at 320ms press sdown for 50ms
+    at 420ms press sright for 50ms
+    at 520ms press sgo for 50ms
+    expect desk "left 90 deg kept" by 3.1s
+    expect desk "back 10 cm kept" by 4.9s
+    expect desk "right 90 deg kept" by 6.8s
+    expect term "done 3" by 6.85s
+    expect desk never "MISSED"
+}
+
+// A table on which the car turns by seven tenths of what its wheels suggest: smooth, dusty. The gyro says how far it has turned, so the
+// wheels go further there, and the square closes.
+scenario slippery for 18s {
+    before quiet
+    set desk.turns 0.7
+    set desk.grip 0.25
+    at 50ms press sgo for 100ms
+    at 280ms press sup for 60ms
+    at 410ms press sleft for 60ms
+    at 540ms press sup for 60ms
+    at 670ms press sleft for 60ms
+    at 800ms press sup for 60ms
+    at 930ms press sleft for 60ms
+    at 1060ms press sup for 60ms
+    at 1190ms press sleft for 60ms
+    at 1320ms press sgo for 60ms
+    expect term "done 8" by 18s
+    expect desk "home within 2 cm" by 17.8s
+    expect desk never "MISSED"
+    expect term never "stop"
+}
+
+// And one on which it turns by a fifth more than they suggest.
+scenario turns-more for 2.9s {
+    before quiet
+    set desk.turns 1.2
+    set desk.grip 1
+    at 30ms press sgo for 60ms
+    at 220ms press sright for 50ms
+    at 320ms press sgo for 50ms
+    expect desk "right 90 deg kept" by 2.8s
+    expect term "done 1" by 2.85s
+    expect term never "stop"
+}
+
+// Two gears that hold twice as hard at rest as they do while they turn, and one of them is tight besides.
+scenario tight-gears for 5s {
+    before quiet
+    set ml.sticks 2
+    set mr.sticks 2
+    set ml.drag 1.6
+    set mr.drag 0.6
+    at 30ms press sgo for 60ms
+    at 220ms press sup for 50ms
+    at 320ms press sright for 50ms
+    at 420ms press sgo for 50ms
+    expect desk "forward 10 cm kept" by 2.8s
+    expect desk "right 90 deg kept" by 4.9s
+    expect term "done 2" by 4.95s
+    expect term never "stop"
+}
+
+// A crumb in front of the light of one fork: that fork counts no more, the other one does, and the car stops at once and says so.
+scenario lost-count for 2.3s {
+    before quiet
+    at 30ms press sgo for 60ms
+    at 220ms press sup for 50ms
+    at 320ms press sgo for 50ms
+    at 1.6s set fla.blocked 1
+    expect volts NSLEEP 2.9V..3.4V from 1.3s to 1.6s
+    expect term "stop 0: lost count" by 2.05s
+    expect volts NSLEEP ..0.3V from 2.2s
+    expect term never "done"
+}
+
+// The sun blinds all four forks for 0.4 s. A gear that sticks is pushed harder, but two at once hardly do: the car stops and
+// says so, and does not race with its eyes shut. Up to version 3 it went on for 15 to 20 cm.
+scenario sun for 2.3s {
+    before quiet
+    at 30ms press sgo for 60ms
+    at 220ms press sup for 50ms
+    at 320ms press sgo for 50ms
+    at 1.5s set fla.blocked 1
+    at 1.5s set flb.blocked 1
+    at 1.5s set fra.blocked 1
+    at 1.5s set frb.blocked 1
+    at 1.9s set fla.blocked 0
+    at 1.9s set flb.blocked 0
+    at 1.9s set fra.blocked 0
+    at 1.9s set frb.blocked 0
+    expect volts NSLEEP 2.9V..3.4V from 1.3s to 1.5s
+    expect term "stop 0: lost count" by 1.9s
+    expect volts NSLEEP ..0.3V from 2.05s
+    expect term never "done"
+}
+
+// The same in the middle of a turn, on a slippery table: the car does not take it for the table's doing.
+scenario lost-count-turning for 2.5s {
+    before quiet
+    set desk.turns 0.8
+    set desk.grip 0.25
+    at 30ms press sgo for 60ms
+    at 220ms press sleft for 50ms
+    at 320ms press sgo for 50ms
+    at 1.6s set frb.blocked 1
+    expect volts NSLEEP 2.9V..3.4V from 1.3s to 1.6s
+    expect term "stop 0: lost count" by 2.2s
+    expect volts NSLEEP ..0.3V from 2.35s
+    expect term never "done"
+}
+
+// A disc comes loose on its shaft and stands while the wheel turns, on the same table.
+scenario loose-disc for 2.5s {
+    before quiet
+    set desk.turns 0.8
+    set desk.grip 0.25
+    at 30ms press sgo for 60ms
+    at 220ms press sright for 50ms
+    at 320ms press sgo for 50ms
+    at 1.5s set dl.loose 1
+    expect volts NSLEEP 2.9V..3.4V from 1.3s to 1.5s
+    expect term "stop 0: " by 2.2s
+    expect volts NSLEEP ..0.3V from 2.35s
+    expect term never "done"
+}
+
+// A disc that slips by a tenth on its shaft. In one step that is less than a table can do; the car remembers it over some steps, and at the
+// third at the latest it stops.
+scenario slipping-disc for 5.9s {
+    before quiet
+    set dl.loose 0.1
+    at 30ms press sgo for 60ms
+    at 220ms press sup for 50ms
+    at 320ms press sup for 50ms
+    at 420ms press sup for 50ms
+    at 520ms press sgo for 50ms
+    expect term "discs and gyro disagree" by 5.8s
+    expect term never "done"
+}
+
+// The wheel test after a car has been put together: FORWARD and BACK held for two seconds. The right motor has its two wires in
+// each other's holes; the car finds that out by its gyro and walks as it should from then on. It measures how hard each gear holds and
+// how much it takes while it turns, and shows that by flashes of LEFT and RIGHT.
+scenario wheel-test for 18s {
+    set mr.swapped 1
+    set ml.sticks 2
+    set ml.drag 1.5
+    set mr.sticks 1.2
+    at 30ms press sgo for 60ms
+    at 200ms press sup for 2.2s
+    at 200ms press sdown for 2.2s
+    at 15.6s press sup for 50ms
+    at 15.8s press sgo for 50ms
+    expect term "left motor fine" by 10s
+    expect term "right motor turned round" by 10s
+    expect term "left gear holds" by 10s
+    expect term "right gear holds" by 13s
+    expect desk "forward 10 cm kept" by 17.9s
+    expect term "done 1" by 17.95s
+}
+
+// Twenty steps on a smooth, dusty table, with a gyro whose scale is 1 % off and one motor weaker than the other: a square
+// to the right, one to the left, there and back twice. The mean current says how long a cell lasts: at 450 mA 90 minutes
+// take 675 mAh of 2600.
+scenario twenty for 43s {
+    before quiet
+    set desk.grip 0.25
+    set desk.turns 0.8
+    set imu.scale 1
+    set imu.gyro_bias 1
+    set ml.constant 0.19
+    set mr.constant 0.225
+    at 50ms press sgo for 100ms
+    at 280ms press sup for 60ms
+    at 410ms press sright for 60ms
+    at 540ms press sup for 60ms
+    at 670ms press sright for 60ms
+    at 800ms press sup for 60ms
+    at 930ms press sright for 60ms
+    at 1060ms press sup for 60ms
+    at 1190ms press sright for 60ms
+    at 1320ms press sup for 60ms
+    at 1450ms press sleft for 60ms
+    at 1580ms press sup for 60ms
+    at 1710ms press sleft for 60ms
+    at 1840ms press sup for 60ms
+    at 1970ms press sleft for 60ms
+    at 2100ms press sup for 60ms
+    at 2230ms press sleft for 60ms
+    at 2360ms press sup for 60ms
+    at 2490ms press sdown for 60ms
+    at 2620ms press sup for 60ms
+    at 2750ms press sdown for 60ms
+    at 2880ms press sgo for 60ms
+    expect term "go 20" by 4s
+    expect desk "forward 10 cm kept" by 6s
+    expect desk "right 90 deg kept" by 9s
+    expect desk "left 90 deg kept" by 25s
+    expect desk "back 10 cm kept" by 40s
+    expect desk "home within 2 cm" by 21s
+    expect term "done 20" by 43s
+    expect desk never "MISSED"
+    expect term never "stop"
+    expect current pack ..450mA from 4s to 38s
+}
+
+// A square to the left on rough wood, tyres a little small, gears that turn hard on one side.
+scenario square-rough for 18s {
+    before quiet
+    set desk.grip 1
+    set desk.turns 1.1
+    set desk.wheel 64mm
+    set imu.scale -1
+    set imu.gyro_bias -1
+    set ml.drag 1.5
+    set mr.drag 0.7
+    at 50ms press sgo for 100ms
+    at 280ms press sup for 60ms
+    at 410ms press sleft for 60ms
+    at 540ms press sup for 60ms
+    at 670ms press sleft for 60ms
+    at 800ms press sup for 60ms
+    at 930ms press sleft for 60ms
+    at 1060ms press sup for 60ms
+    at 1190ms press sleft for 60ms
+    at 1320ms press sgo for 60ms
+    expect term "done 8" by 18s
+    expect desk "home within 2 cm" by 17.8s
+    expect desk never "MISSED"
+}
+
+// The gyro is 1 % off, which makes 0.9 degrees in a right angle. A teacher turns the car five times by hand and presses GO;
+// from then on the car knows.
+scenario calibrated for 13.8s {
+    before quiet
+    set imu.scale 1
+    at 50ms press sgo for 200ms
+    at 450ms press sleft for 2.3s
+    at 450ms press sright for 2.3s
+    at 4s set desk.spin 360
+    at 9s set desk.spin 0
+    at 9.3s press sgo
+    at 10s press sleft
+    at 10.2s press sgo
+    expect term "gyro scale 1/1000: 99" by 10s
+    expect desk "to 0.6 deg" by 13.7s
+}
+
+// The edge of the table comes in the middle of the first step.
+scenario edge-front for 2.5s {
+    before quiet
+    set desk.ahead 0.12m
+    at 30ms press sgo for 60ms
+    at 220ms press sup for 50ms
+    at 320ms press sgo for 50ms
+    expect volts NSLEEP 2.9V..3.4V from 1.4s to 1.55s
+    expect term "edge of the table" by 2.2s
+    expect term never "done"
+    expect volts NSLEEP ..0.3V from 2.35s
+}
+
+// And backwards, on a smooth and dusty table.
+scenario edge-back for 2.5s {
+    before quiet
+    set desk.behind 0.12m
+    set desk.grip 0.25
+    at 30ms press sgo for 60ms
+    at 220ms press sdown for 50ms
+    at 320ms press sgo for 50ms
+    expect volts NSLEEP 2.9V..3.4V from 1.4s to 1.55s
+    expect term "edge of the table" by 2.2s
+    expect term never "done"
+    expect volts NSLEEP ..0.3V from 2.35s
+}
+
+// It comes near the edge beside it at 10 degrees, so that the outer wheel is over it before an eye is: the car leans, and
+// stops. That is the worst that can happen on a table, and it stays on it.
+scenario edge-aside for 6.5s {
+    before quiet
+    set desk.aside 0.09m
+    at 50ms press sgo for 200ms
+    at 500ms set desk.spin 40
+    at 750ms set desk.spin 0
+    at 900ms press sup
+    at 1050ms press sup
+    at 1200ms press sup
+    at 1400ms press sgo
+    expect desk "one wheel hangs over the edge" by 6.1s
+    expect term "stop" by 6.3s
+    expect term never "done"
+    expect volts NSLEEP ..0.3V from 6.3s
+}
+
+// A child takes it off the table in the middle of a step: the wheels are braked at once and the motors off in 0.2 s.
+scenario lifted for 2.7s {
+    at 50ms press sgo for 200ms
+    at 450ms press sup for 60ms
+    at 600ms press sup for 60ms
+    at 800ms press sgo
+    at 2.3s set desk.held 1
+    expect volts NSLEEP 2.9V..3.4V from 1.9s to 2.2s
+    expect volts NSLEEP ..0.3V from 2.5s
+    expect current ml -500mA..50mA from 2.35s
+    expect term "not on the table" by 2.6s
+}
+
+// It lies on its back: GO does nothing.
+scenario turned-over for 1.6s {
+    set desk.held 1
+    set desk.tilt 180deg
+    at 50ms press sgo for 200ms
+    at 450ms press sup for 60ms
+    at 650ms press sgo
+    expect volts NSLEEP ..0.3V
+    expect term "not on the table" by 1.5s
+}
+
+// Fingers hold a wheel in the middle of a step: the motors are off within half a second and stay off. A motor that pushes longer
+// than that against a finger fails every scenario, see my/desk.
+scenario pinched for 2.3s {
+    before quiet
+    at 30ms press sgo for 60ms
+    at 220ms press sup for 50ms
+    at 320ms press sgo for 50ms
+    at 1.6s set desk.pinch 1
+    expect volts NSLEEP 2.9V..3.4V from 1.4s to 1.6s
+    expect volts NSLEEP ..0.3V from 2.1s
+    expect term "a wheel is held" by 2.25s
+    expect current ml -10mA..10mA from 2.1s
+    expect term never "done"
+}
+
+// The same with the other wheel and near the end of the step.
+scenario pinched-late for 2.7s {
+    before quiet
+    at 30ms press sgo for 60ms
+    at 220ms press sup for 50ms
+    at 320ms press sgo for 50ms
+    at 1.95s set desk.pinch -1
+    expect volts NSLEEP 2.9V..3.4V from 1.4s to 1.9s
+    expect volts NSLEEP ..0.3V from 2.45s
+    expect current mr -10mA..10mA from 2.45s
+}
+
+// Fingers are there before it starts.
+scenario pinched-first for 1.8s {
+    before quiet
+    set desk.pinch 1
+    at 30ms press sgo for 60ms
+    at 220ms press sleft for 50ms
+    at 320ms press sgo for 50ms
+    expect term "stop 0: a wheel is held" by 1.4s
+    expect volts NSLEEP ..0.3V from 1.4s
+    expect term never "done"
+}
+
+// The cell is as cold as the class room after a week-end: the charger waits, and the car, switched off with CLEAR, takes next
+// to nothing out of the cell meanwhile. Then somebody turns the heating on, and a key wakes the car up.
+scenario frost for 4.4s {
+    set plug.there 1
+    set rntc.temperature -5C
+    at 300ms press sclear for 2.2s
+    at 3.2s set rntc.temperature 15C
+    at 3.8s press sup for 150ms
+    expect current pack ..30mA from 200ms to 3.1s
+    expect term "off" by 2.6s
+    expect current pack ..5mA from 2.8s to 3.1s     // see `frost-weekend` for what flows later
+    expect current pack 150mA..280mA from 3.6s
+    expect term "+F 1" by 4.2s
+    expect volts NSLEEP ..0.5V
+}
+
+// The same for longer: two minutes after it has fallen asleep the car looks at its keys less often, just often enough for a tap of 40 ms,
+// and what it takes then is all that a cell too cold to be charged has to give. That is so for an hour, 2.5 mAh of 2600. After it the car
+// looks half as often, which no scenario waits for: version 3 did so after two minutes already and kept within 1.5 mA, 90 mAh in 60 hours.
+scenario frost-weekend for 126s {
+    set plug.there 1
+    set rntc.temperature -5C
+    at 300ms press sclear for 2.2s
+    at 125.5s press sright for 40ms
+    expect term "off" by 2.6s
+    expect current pack ..2.6mA from 123.5s to 125.4s
+    expect term "+R 1" by 125.8s
+    expect term never "+R 2"
+}
+
+// With the charger in its socket the car is awake and hears every key, but nothing moves, and the cell takes its 0.2 A.
+// The factory plays this one at its jig, so all six keys are in it.
+scenario charging for 1.6s {
+    set plug.there 1
+    at 480ms press sup for 60ms
+    at 610ms press sdown for 60ms
+    at 740ms press sleft for 60ms
+    at 870ms press sright for 60ms
+    at 1000ms press sgo for 60ms
+    at 1200ms press sclear for 60ms
+    expect volts V3V3 3.2V..3.4V from 300ms
+    expect term "ready" by 480ms
+    expect term "+F 1" by 600ms
+    expect term "+B 2" by 730ms
+    expect term "+L 3" by 860ms
+    expect term "+R 4" by 990ms
+    expect term "stop 0: charger" by 1.15s
+    expect term "cleared" by 1.35s
+    expect term never "go "
+    expect volts NSLEEP ..0.5V
+    expect desk never "stop"
+    expect current pack 150mA..280mA from 1.2s
+}
+
+// The hottest that the charger chip can get: an empty cell. The keys are beside it.
+scenario charging-empty for 600ms {
+    set plug.there 1
+    set pack.charge 0
+    expect current pack 150mA..280mA from 300ms
+    expect temperature chg ..70C from 300ms     // in a room of 25 C, if the cell stayed as empty as that
+}
+
+// Somebody plugs it in while it walks.
+scenario plugged-in for 2.6s {
+    before quiet
+    at 50ms press sgo for 200ms
+    at 450ms press sup
+    at 650ms press sgo
+    at 2s set plug.there 1
+    expect volts NSLEEP 2.9V..3.4V from 1.8s to 1.95s
+    expect volts NSLEEP ..0.5V from 2.4s
+    expect term "charger" by 2.5s
+}
+
+// Steps that were put in beside the charger outlast it: the car has fallen asleep there, the plug is pulled, and it still has them.
+scenario unplugged-asleep for 14.6s {
+    set plug.there 1
+    at 500ms press sup for 60ms
+    at 700ms press sleft for 60ms
+    at 13s set plug.there 0
+    at 13.8s press sgo for 60ms
+    expect term "off" from 10s to 12s
+    expect term "unplugged, steps: 2" from 13s to 13.4s
+    expect term "go 2" by 14.5s
+}
+
+// CLEAR held for two seconds switches it off. What still flows then: 14 days of 0.1 mA are 34 mAh of 2600.
+scenario switched-off for 3.8s {
+    at 50ms press sgo for 200ms
+    at 500ms press sclear for 2.5s
+    expect term "off" by 3s
+    expect current pack ..100uA from 3.5s
+}
+
+// Nobody switches it off: it does so itself five minutes after the last key. While nobody does anything the controller sleeps between
+// two looks at the keys, and still hears one that is pressed for a moment.
+scenario forgotten for 314s {
+    at 50ms press sgo for 200ms
+    at 10s press sup for 40ms
+    expect term "+F 1" by 10.2s
+    expect term "off" from 309s to 313s
+    expect current pack ..100uA from 313.5s
+}
+
+// At the charger the car sleeps ten seconds after the last key, for as long as nobody comes. A key wakes it up and counts once, whether
+// a finger only taps it or stays on it. Then the plug is pulled out, and it walks.
+scenario forgotten-at-charger for 39s {
+    set plug.there 1
+    at 12s press sup for 40ms
+    at 23.5s press sleft for 330ms
+    at 35s press sright for 1.2s
+    at 36.5s set plug.there 0
+    at 37s press sgo for 50ms
+    expect term "off" from 9.5s to 11.5s
+    expect current pack 150mA..280mA from 11s to 12s
+    expect term "+F 1" from 12s to 12.2s
+    expect term "off" from 22s to 23.4s
+    expect term "+L 2" from 23.5s to 23.7s
+    expect term "off" from 33.5s to 34.9s
+    expect term "+R 3" from 35s to 35.2s
+    expect term never "+F 2"
+    expect term never "+L 3"
+    expect term never "+R 4"
+    expect term "go 3" by 38s
+}
+
+// Taps of 40 ms, as quick as a finger can be, on a car that dozes between two of them: each one counts, and once.
+scenario quick-taps for 13.4s {
+    before quiet
+    at 30ms press sgo for 60ms
+    at 3.011s press sup for 40ms
+    at 5.517s press sleft for 40ms
+    at 8.023s press sdown for 40ms
+    at 10.532s press sright for 40ms
+    at 13.039s press sup for 40ms
+    expect term "+F 1" from 3s to 3.1s
+    expect term "+L 2" from 5.5s to 5.6s
+    expect term "+B 3" from 8s to 8.1s
+    expect term "+R 4" from 10.5s to 10.62s
+    expect term "+F 5" from 13s to 13.13s
+    expect term never "+F 2"
+    expect term never " 6"
+}
+
+// The cell is empty: it says so and stays where it is.
+scenario empty for 1.4s {
+    before quiet
+    set pack.charge 0.04
+    at 50ms press sgo for 200ms
+    at 450ms press sup
+    at 650ms press sgo
+    expect term "battery empty" by 1.3s
+    expect volts NSLEEP ..0.3V
+}
+
+// Below each motor, two for a car: it brings the axle to 14.7 mm above the board, which the forks need, and two cable
+// ties of 4.8 mm run through its grooves around the motor. M3 x 5 come from below the board and cut their own thread. On the board
+// `my/seats` keeps the room of bracket and motor free.
+solid MotorBase {
+    material "PETG"
+    box base from -9.4mm -25mm 0mm to 9.4mm 35mm 3.5mm
+    cut box tie1 22mm x 5.4mm x 1.4mm at 0mm 6mm 0mm
+    cut box tie2 22mm x 5.4mm x 1.4mm at 0mm -10mm 0mm
+    hole screws 2.7mm in base.top through at 0mm 16mm, 0mm -20mm
+    hold base.bottom
+    load weight 5N along back z on base.top
+}

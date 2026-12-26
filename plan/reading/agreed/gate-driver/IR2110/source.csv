@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,International Rectifier,-,-,-,-,1
+all,title,HIGH AND LOW SIDE DRIVER,-,-,-,-,1
+all,document,?,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,3/23/2005,-,-,-,-,18
+all,address,https://datasheet.lcsc.com/datasheet/pdf/33edbacf4a2a185dfbe1456f7ea95eb1.pdf,-,-,-,-,-
+all,sha256,3de3f1ff4244dc9ffb5542cd5ad52bd970f4c0fc1cc45e67aa8962b52166786c,-,-,-,-,-
+all,pages,18,-,-,-,-,-
+all,number,IR2110STRPBF,SOIC-16W,-40C..125C,-,-,18
+all,number,IR2113SPBF,SOIC-16W,-40C..125C,-,-,18

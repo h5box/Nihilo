@@ -1,0 +1,15 @@
+part,what,pin,low,high,page
+all,absolute,IN,-0.3V,6V,4
+all,absolute,VOUT,-0.3V,6V,4
+all,absolute,ON,-0.3V,6V,4
+all,absolute,QOD,-0.3V,6V,4
+all,operating,IN,1.6V,5.5V,4
+all,operating,VOUT,0V,5.5V,4
+all,amps,,-,1.5A,4
+all,peak-amps,,-,2.5A,4
+all,watts,,-,-,-
+all,theta-ja,,-,210.7C/W,4
+all,junction,,?,?,1
+all,ambient,,-40C,105C,4
+all,esd-hbm,,-,2000V,4
+all,operating,ON,?,?,4

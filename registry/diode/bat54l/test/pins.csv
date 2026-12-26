@@ -1,0 +1,4 @@
+part,pad,name,kind
+Bat54l,1,A,passive
+Bat54l,2,NC,no-connect
+Bat54l,3,K,passive

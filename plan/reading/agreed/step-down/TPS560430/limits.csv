@@ -14,5 +14,5 @@ all,operating,FB,0V,4.5V,4
 all,watts,,-,-,-
 all,theta-ja,,-,173C/W,4
 all,junction,,-40C,125C,4
-all,ambient,,?,?,26
+all,ambient,,-40C,125C,26
 all,esd-hbm,,-,2500V,4

@@ -395,7 +395,8 @@ Whenever they disagree they short each other. Use open-drain outputs with a pull
 or a buffer that can be switched off.
 
 Chips that share the answering wire of an `spi` take turns as long as each has a chip select of its own. With one net for two of them, or
-with one on ground, both answer at once.
+with one on ground, both answer at once. Any other output takes turns where its package says which pin makes it let go,
+`off-while OE high`: two of them that one line switches on at different levels never meet, and with a line for each it is up to the firmware.
 
 ### C008 - An output is shorted
 
@@ -426,6 +427,9 @@ its own chip has for that: an analog pin of the same part counts as a level.
 
 Change the address if a part offers that, use another bus, or another part. The same is said of two servos on one wire that have
 the same `id`: `Sts3215(id: 2)`.
+
+A warning tells of a chip that answers to a second address as well from the moment it gets power, as one for all of its kind (`also` in its
+package): what is meant for the chip that has this address for its own reaches both, until firmware ends it. `nihilo sim` does the same.
 
 ### C013 - Pull-ups are missing or wrong
 
@@ -536,7 +540,8 @@ capacitance; above the rating they fail short. Ask for more: `Cap(10uF, volts: 2
 
 ### C024 - The regulator cannot do this
 
-Its input is too low for the output, or its output does not match the declared net. Where a
+Its input is too low for the output, or its output does not match the declared net. Where the input is a supply that varies, `net CELL 3V..4.2V`,
+and high enough at its upper end, a warning names the voltage below which the output goes down with it. Where a
 cell hangs on that net, as `net BAT 3.7V`, a charger may go up to the voltage of the full cell. A
 warning means that it could not carry what hangs on its output: what the supply pins there `draws`, the
 resistors, or what the net is said to carry (`net V3V3 3.3V amps 200mA`), and never more than
@@ -639,7 +644,8 @@ remains between them, as under a display on a pin header, unless the lower one n
 opening in the lid; beside each other they need 0.3 mm as well, because parts are not made more
 exactly. In an enclosure the plugs of two sockets, grips included, need room side by side, and
 no body may stand where one of them passes the edge. The pads of a socket at the edge may not
-keep the `edge` of `rules`; then no place helps, but a smaller `edge` does. A rounded corner takes room that the size of the
+keep the `edge` of `rules`; then no place helps, but a smaller `edge` does. A socket that the source puts where it does not reach
+through an edge of the board takes no plug, whatever stands before it: `edge` and the side put it there. A rounded corner takes room that the size of the
 board still counts; the message then names the largest `corner` with which the part fits. It also gives
 the room of each part in board coordinates, and `data` does too, with the screws as
 `[x, y, diameter]`.
@@ -871,6 +877,27 @@ than one, 2 kV across 1500 ohm. The rule counts as protection a part with `esd-c
 `class connector` that carry a signal, and says one line for each connector; it is a note, for nobody but you knows whether a hand gets
 there. `nihilo redteam first` strikes them all and computes what arrives (R002). Before the first layout is the time to look:
 a clamp has to sit right at the connector.
+
+### C079 - An output with too little or too much on it
+
+The current that an adjustable regulator takes for itself leaves through its output. When all that hangs there takes less, the voltage climbs,
+towards that of the input: `need least-load VOUT 10mA` in its package. Only resistors to ground count, the divider among them, as nobody knows
+that anything else always draws. It is a warning where nothing else is on the net, or only a plug that somebody may pull out, and a note
+where other parts are. `nihilo sim` shows the climb for a typical piece.
+
+An amplifier whose output holds a capacitor directly rings, or never comes to rest: `need most-load OUT 100pF by INN`. The number holds for a
+follower; with resistors at the inverting input it is multiplied by the gain that they set. The simulation does not show it. Put a resistor
+between the output and the capacitor, and take the feedback from the output itself.
+
+### C080 - A breaker that cuts a cable nobody simulates
+
+An electronic breaker or load switch opens within a microsecond, and the current in the cable behind it does not end so fast: with
+0.5 uH, half a metre of two wires, the output of the switch goes 0.8 to 2 V below ground for some microseconds, and with more cable or a
+faster cut farther. Many such chips allow 0.3 V there. The wires of `harness` have no inductance, so no scenario and no attack shows it,
+until `world/cable` stands there: `TwoWires(1m)`, whose far end a scenario shorts with `shorted`. Then S003 tells what is too much. What
+helps is a Schottky diode from ground to the output, large enough for the whole current, close to the switch (F033). The note comes where
+such a switch leads to a connector, straight or through a fuse, a coil or a transistor, and nothing with an inductance hangs there; not
+where the output bears as much below ground as the supply is above it.
 
 ## Static laws: purchase
 

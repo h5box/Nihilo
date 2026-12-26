@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+all,absolute,K,-,-,1
+all,amps,,-,15mA,1
+all,theta-ja,,-,220C/W,1
+all,junction,,-40C,150C,1
+all,ambient,,-40C,125C,1
+all,esd-hbm,,-,2kV,1

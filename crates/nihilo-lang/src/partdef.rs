@@ -143,6 +143,7 @@ const PART_WORDS: &[&str] = &[
     "plug",
     "mass",
     "forgets",
+    "assumes",
     "param",
     "catalog",
     "source",
@@ -306,6 +307,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             plug: None,
             mass_g: None,
             forgets: None,
+            assumes: Vec::new(),
             fails: Vec::new(),
             tells_temperature: false,
             span: Some(name.span.clone()),
@@ -510,6 +512,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             "plug" => def.plug = Some(a.string("the number of the housing in quotes, like \"PHR-2\"")?.to_string()),
             "mass" => def.mass_g = Some(a.positive(Unit::Gram)?),
             "forgets" => def.forgets = Some(a.string("in quotes, what it no longer knows after its supply was gone")?.to_string()),
+            "assumes" => def.assumes.push(a.string("in quotes, what its model leaves out or which number is an estimate")?.to_string()),
             "model" => {
                 for s in n.block.iter().flatten() {
                     let StmtKind::Node(e) = &s.kind else {
@@ -690,6 +693,11 @@ fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags
             complain("E041", format!("pin {} is defined twice", p.name), None);
         } else if let Some((q, pad)) = earlier.iter().find_map(|q| Some((q, q.pads.iter().find(|x| p.pads.contains(x))?))) {
             complain("E041", format!("pad {pad} belongs to {} and to {}", q.name, p.name), None);
+        }
+        if let Some((by, _)) = &p.off_while
+            && !def.pins.iter().any(|q| q.name == *by)
+        {
+            complain("E022", format!("pin {} goes off with the unknown pin {by}", p.name), None);
         }
         match &p.supply {
             Some(s) if !def.pins.iter().any(|q| q.name == *s) => {
@@ -961,6 +969,7 @@ pub const PIN_ATTRS: &[&str] = &[
     "draws",
     "resolution",
     "rests",
+    "off-while",
     "capacitance",
     "required",
     "optional",
@@ -1079,6 +1088,20 @@ fn pin_attribute(attr: &str, a: &mut Args, p: &mut PinDef, cells: &BTreeMap<Stri
                 x if x.word() == Some("high") => true,
                 other => return Err(wrong(other, "`low` or `high`").help("the level at which the part keeps still: `rests low`")),
             });
+        }
+        // off-while OE high
+        "off-while" => {
+            if let (true, Some(arg)) = (matches!(p.kind, PinKind::Input | PinKind::Ground | PinKind::PowerIn), a.peek()) {
+                return Err(wrong(arg, "`off-while` at an output only").help("it names the pin that makes this output let go"));
+            }
+            let arg = a.next("the pin that switches this output off")?;
+            let by = arg.called().ok_or_else(|| wrong(arg, "a pin name"))?.to_string();
+            let high = match a.next("`low` or `high`")? {
+                x if x.word() == Some("low") => false,
+                x if x.word() == Some("high") => true,
+                other => return Err(wrong(other, "`low` or `high`").help("the level at which the output lets go: `off-while OE high`")),
+            };
+            p.off_while = Some((by, high));
         }
         "required" => p.required = true,
         "optional" => p.optional = true,
@@ -1268,6 +1291,7 @@ fn source_statement(n: &Syntax, s: &mut Sourcing) -> Result<bool, Diag> {
             let proof = match () {
                 () if a.eat("seen") => CplProof::Seen,
                 () if a.eat("alike") => CplProof::Alike,
+                () if a.eat("guessed") => CplProof::Guessed,
                 () => CplProof::Compared,
             };
             s.cpl = Some(CplFrame { x_mm, y_mm, rot_deg, proof });
@@ -1286,7 +1310,7 @@ const LIFECYCLES: &Words<Lifecycle> =
 fn port(n: &Syntax, a: &mut Args, def: &PartDef, diags: &mut Diags) -> Result<PortDef, Diag> {
     let name = a.word("a port name")?.to_string();
     let interface = interface(a.next("an interface")?, "an interface")?;
-    let mut port = PortDef { name, interface, roles: Vec::new(), address: None, max_hertz: None, pullup_ohms: None };
+    let mut port = PortDef { name, interface, roles: Vec::new(), address: None, also: Vec::new(), max_hertz: None, pullup_ohms: None };
     for s in n.block.iter().flatten() {
         let StmtKind::Node(m) = &s.kind else {
             diags.push(Diag::error("E020", "expected `role PIN`").at(&s.span));
@@ -1294,13 +1318,17 @@ fn port(n: &Syntax, a: &mut Args, def: &PartDef, diags: &mut Diags) -> Result<Po
         };
         let mut a = Args::new(m);
         match m.head.text.as_str() {
-            "address" => {
+            "address" | "also" => {
                 let v = a.count("a 7-bit address")?;
                 // The first eight and the last eight mean something else on every bus.
                 if !(0x08..=0x77).contains(&v) {
                     return Err(Diag::error("E021", format!("0x{v:02x} is not a 7-bit I2C address of a device")).at(&s.span));
                 }
-                port.address = Some(v as u8);
+                if m.head.text == "also" {
+                    port.also.push(v as u8);
+                } else {
+                    port.address = Some(v as u8);
+                }
             }
             "max" => port.max_hertz = Some(a.positive(Unit::Hertz)?),
             "pull-up" => port.pullup_ohms = Some(a.positive(Unit::Ohm)?),
@@ -1480,6 +1508,14 @@ fn need(a: &mut Args, def: &PartDef, params: &[Param]) -> Result<Need, Diag> {
             let pins = two_pins(a, def)?;
             Need::Polarity { pins, reverse: if a.peek().is_some() { a.positive(Unit::Volt)? } else { 0.0 } }
         }
+        // need least-load VOUT 10mA
+        "least-load" => Need::LeastLoad { pin: pin_arg(a.next("a pin")?, &def.pins)?, amps: a.positive(Unit::Ampere)? },
+        // need most-load OUT 100pF by INN
+        "most-load" => {
+            let (pin, farads) = (pin_arg(a.next("a pin")?, &def.pins)?, a.positive(Unit::Farad)?);
+            a.eat("by");
+            Need::MostLoad { pin, farads, by: pin_arg(a.next("the inverting input")?, &def.pins)? }
+        }
         // need tie TEST GND
         "tie" => {
             let (pin, to) = two_pins(a, def)?;
@@ -1523,7 +1559,12 @@ fn need(a: &mut Args, def: &PartDef, params: &[Param]) -> Result<Need, Diag> {
             let circle_mm = if a.eat("circle") { Some(a.size()?) } else { None };
             Need::Magnet(Felt { field, deep_mm, circle_mm })
         }
-        _ => return Err(wrong(arg, "decoupling, pull-up, pull-down, load, crystal, polarity, tie, idle, limit, diode, access or magnet")),
+        _ => {
+            return Err(wrong(
+                arg,
+                "decoupling, pull-up, pull-down, load, crystal, polarity, tie, idle, limit, diode, least-load, most-load, access or magnet",
+            ));
+        }
     })
 }
 
@@ -1557,6 +1598,7 @@ const RATING_WORDS: &[&str] = &[
     "gate",
     "base",
     "wires",
+    "hot",
     "twin",
 ];
 
@@ -1567,6 +1609,7 @@ fn rating(n: &Syntax, r: &mut Ratings) -> Result<bool, Diag> {
         "volts" => r.volts = Some(a.positive(Unit::Volt)?),
         "amps" => r.amps = Some(a.positive(Unit::Ampere)?),
         "leaks" => r.leaks_amps = Some(a.range(Unit::Ampere)?),
+        "hot" => r.hot = Some(a.positive(Unit::One)?),
         "standoff" => r.standoff_volts = Some(a.positive(Unit::Volt)?),
         "gate" | "base" => r.gate_volts = Some(a.positive(Unit::Volt)?),
         "peak-amps" => r.peak_amps = Some(a.positive(Unit::Ampere)?),
@@ -2489,6 +2532,7 @@ fn row_source(row: &Row, s: &mut Sourcing) -> Result<(), String> {
                 let proof = match proof.trim() {
                     "seen" => CplProof::Seen,
                     "alike" => CplProof::Alike,
+                    "guessed" => CplProof::Guessed,
                     _ => return None,
                 };
                 let q = Quantity::parse(angle).ok().filter(|q| matches!(q.unit, Unit::Degree | Unit::One))?;

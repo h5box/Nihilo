@@ -1,0 +1,17 @@
+# Texas Instruments, SLUSEA4D, revision D, AUGUST 2022
+part,what,pin,low,high,page
+Tps62933,absolute,RT,-0.3V,6V,5
+Tps62933,absolute,EN,-0.3V,6V,5
+Tps62933,absolute,VIN,-0.3V,32V,5
+Tps62933,operating,VIN,3.8V,30V,5
+Tps62933,absolute,SW,,32V,5
+Tps62933,absolute,BST,-0.3V,,5
+Tps62933,over-supply,BST,,6V,5
+Tps62933,absolute,SS,-0.3V,6V,5
+Tps62933,absolute,FB,-0.3V,6V,5
+Tps62933,amps,,,3A,5
+Tps62933,theta-ja,,,112.2C/W,6
+Tps62933,junction,,-40C,150C,5
+Tps62933,ambient,,-40C,150C,44
+Tps62933,esd-hbm,,,2000V,5
+Tps62933,watts,,,,-

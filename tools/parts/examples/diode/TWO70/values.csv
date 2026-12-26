@@ -1,0 +1,9 @@
+part,item,least,typical,most,condition,page
+all,diodes,-,2x,-,-,1
+all,arrangement,-,common-cathode,-,-,1
+all,forward,-,-,715mV,if=1mA,2
+all,forward,-,-,855mV,if=10mA,2
+all,forward,-,-,1V,if=50mA,2
+all,forward,-,-,1.25V,if=150mA,2
+all,capacitance,-,-,2pF,vr=0V,2
+all,recovery,-,-,6ns,-,2

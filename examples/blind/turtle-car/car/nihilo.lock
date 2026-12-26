@@ -1,0 +1,171 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."battery/tp4056"]
+version = "1.0.0"
+sha256 = "86c5253035ddc1e94fed580b18a9cd5d575f8b263f0686ae4f9a58841c808e5d"
+
+[packages."connector/jst-xh"]
+version = "1.0.0"
+sha256 = "2f0f585988670fd0d03b404d7926d1184184dc58d8fbeead974a7484d2620a89"
+
+[packages."connector/screw-terminal"]
+version = "1.0.0"
+sha256 = "1196d50136fc441280b59ab6e558026f6e14a37abd26d2d109acff52b65addea"
+
+[packages."connector/usb-c"]
+version = "1.0.0"
+sha256 = "3805b3028b606441524ce6beaeb05f19dd4b46f642b48f4645717f4d0afe5821"
+
+[packages."crystal/smd3225"]
+version = "1.0.0"
+sha256 = "5a36345a2251ce52b22c1c527770076d0bc256d74f549f5bae53eb56cf9ee924"
+
+[packages."diode/1n4148w"]
+version = "1.0.0"
+sha256 = "7c4a03b9d33cc7cbe278af34195224a8800e859ccad39e55f2121257f24d06ca"
+
+[packages."diode/esd5z5v0"]
+version = "1.0.0"
+sha256 = "80b4acbe21a2baff02e7d5a23798e361f06c82a362746fe0b4eeb9b75cd71155"
+
+[packages."diode/smf5v0a"]
+version = "1.0.0"
+sha256 = "d0418e9585d071ea273b65cacde759a0ab37c3a91dc4781ffaaa4ba2638bc981"
+
+[packages."diode/zener"]
+version = "1.2.0"
+sha256 = "6789fdb5a918b193d41cc7dd8ef8ae8620877baf4c43d5fee7dba90ab631f631"
+
+[packages."imu/six-axis"]
+version = "1.0.0"
+sha256 = "8983e68897db363cc819b3aa51932fd72bc532a371d70e3870b1315327adbbc5"
+
+[packages."led/indicator"]
+version = "1.0.0"
+sha256 = "d09865fda9733020b76eda9df16de8a37090dc0a52706c3fa974c48955df5fc6"
+
+[packages."mcu/stm32"]
+version = "0.1.0"
+sha256 = "aa0c466e515d079fc0b0fd269414bb44270f41bd0d3dc843a3fd3b280d49842e"
+
+[packages."model/charger"]
+version = "1.0.0"
+sha256 = "845dac2c3fa1ad35da753c791a5e64e114af1f5afcd5275b443c34a107e6c084"
+
+[packages."my/bridge"]
+version = "1.0.0"
+sha256 = "26e81997dba4e24fbf05018de14ce225e98b0eec7d08e673262d0b2281a71a5a"
+
+[packages."my/desk"]
+version = "1.0.0"
+sha256 = "519a745d616ee82e2ba6d152bcfcd0f8dbcb57d46162488896e65fc6dca89e17"
+
+[packages."my/disc"]
+version = "1.0.0"
+sha256 = "0aadc1dbd310d79b398a8ae7c63a6fa79f64c96e276d46d9abd1ea652dc68933"
+
+[packages."my/eye"]
+version = "1.0.0"
+sha256 = "cf63abdb5f50df6d9ca9df550ba32f1fd2131f3b5f8880a6ffa2d10284dc3f14"
+
+[packages."my/gyro"]
+version = "1.0.0"
+sha256 = "88184def1e524d2ae181ed1f39d07aa115b25a48b93cebae697434c150ff2b6a"
+
+[packages."my/interrupter"]
+version = "1.0.0"
+sha256 = "5ad2ccfcafbd0682d40cbbdbed2b5b842a365d1e10858632cbe99cab67607040"
+
+[packages."my/pack"]
+version = "1.0.0"
+sha256 = "70f9bca71b6fcd37eeb0815df37a91cbb80908be4ac3aa2749ab8b5217ab72c5"
+
+[packages."my/plug"]
+version = "1.0.0"
+sha256 = "bd134d3366cc2e349b7d083ca376f29eac4b821bfcfd77b482bc864df69cccd3"
+
+[packages."my/seats"]
+version = "1.0.0"
+sha256 = "bf4948b140f8c4869b664c559eb22b6f800de3a55d2ad5826ab16435c5784e31"
+
+[packages."my/thermistor"]
+version = "1.0.0"
+sha256 = "a1d025998ae13d29096a47ba9d0bf985ed45509f0be69ff80d8629b6aa69ace0"
+
+[packages."my/tt-motor"]
+version = "1.0.0"
+sha256 = "55dba553cfdfad9abd798a979b786f016d9310c8ac56a7a94a5bb2ab4f370e8b"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+
+[packages."power/me6211"]
+version = "1.0.0"
+sha256 = "7d4296261c2869ff392fd91fcd16cef18f4c237dc518a57a866a684756eebad3"
+
+[packages."sounder/mlt8530"]
+version = "1.0.0"
+sha256 = "a6e57f9b7ce16d0ba025ef6a162232da00b50bfa90447d84561c084af397b468"
+
+[packages."switch/ts1187a"]
+version = "1.0.0"
+sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
+
+[packages."transistor/ao3400a"]
+version = "1.0.0"
+sha256 = "42292a0372de415691b0ab588c2cc6f44d359b6492559ec9707dbab4bf4c14a2"
+
+[packages."transistor/ao3401a"]
+version = "1.0.0"
+sha256 = "49524fb6c22a49c54aa949d27f9448d6b2e52f036c6a04d230f036dfe9de8608"
+
+[packages."transistor/bipolar"]
+version = "1.0.0"
+sha256 = "81236cbac01b461d226b3ef924ff3b8351f82d3c7c56b9d6548a31b7b1e1f080"
+
+[packages."transistor/mosfet"]
+version = "1.0.0"
+sha256 = "52f447418937dd22012c5283f14fba2877788dbff9aef45410b6c05e9e42ab8f"
+
+[packages."world/terminal"]
+version = "1.0.0"
+sha256 = "4cf9ec5b5dd85d5e0fc0fc49fe6c122b98627166c13b426b82cecf1f2aecc79f"
+
+[packages."world/usb-host"]
+version = "1.0.0"
+sha256 = "7e4e1409ae18c4fceb747b76be9c33b83b402dd18f945eb824852d74929b9b38"
+
+[pins]
+"mcu.cell" = ["PA0"]
+"mcu.charger" = ["PC14"]
+"mcu.eye_fl" = ["PA1"]
+"mcu.eye_fr" = ["PA2"]
+"mcu.eye_rl" = ["PA3"]
+"mcu.eye_rr" = ["PA4"]
+"mcu.eyelight" = ["PC8"]
+"mcu.forklight" = ["PC7"]
+"mcu.go" = ["PC13"]
+"mcu.gyro" = ["PB3", "PB5", "PB4", "PB7"]
+"mcu.hold" = ["PD2"]
+"mcu.k_clear" = ["PC3"]
+"mcu.k_down" = ["PC12"]
+"mcu.k_left" = ["PA10"]
+"mcu.k_right" = ["PA12"]
+"mcu.k_up" = ["PC10"]
+"mcu.l_bad" = ["PA11"]
+"mcu.l_down" = ["PA6"]
+"mcu.l_left" = ["PA8"]
+"mcu.l_right" = ["PA9"]
+"mcu.l_up" = ["PC11"]
+"mcu.left_a" = ["PA7"]
+"mcu.left_b" = ["PB0"]
+"mcu.left_fwd" = ["PC0"]
+"mcu.left_rev" = ["PA5"]
+"mcu.motors" = ["PC4"]
+"mcu.right_a" = ["PB1"]
+"mcu.right_b" = ["PC2"]
+"mcu.right_fwd" = ["PC6"]
+"mcu.right_rev" = ["PB6"]
+"mcu.say" = ["PC1", "PB10"]
+"mcu.tone" = ["PB2"]

@@ -29,7 +29,7 @@ The state of a097bb619, all sixteen parts of its tests green, and in `main`. Onl
 | line | then | now |
 |---|---|---|
 | commands typed wrongly | 7 of 55 led astray | those seven lead on, and so do ten new ones |
-| A `examples/arm-driver` | 2 of 472 attacks fail | played again from the beginning, 511 attacks now; not at its end yet |
+| A `examples/arm-driver` | 2 of 472 attacks fail | played again from the beginning and to its end: 2 of 512 attacks fail, the corners of all tolerances, 11.39 V for the servos where 11.5 V are promised. 20 faults of single parts break its safety, 16 of them leave the servos on after the stop: it has one channel. No package |
 | B `examples/joint24` | 217 of 252 attacks without a trace | has relays that make brakes of its motor: 277 attacks, 240 without a trace, 34 with a recovery, 3 that nobody could judge, none that damages. Turned from outside at 120 turns/s the contacts take 53 to 76 A, and their document allows 25. `fab` refuses its files: three times for faults of the simulation (rows 254, 255 and 257 of [the table](reviews/blind/README.md)), once for a fault of the board, three signals with too low a level |
 | C `examples/arm6` | falls after the button: the hand hits the table with 4 m/s, the shoulder turns with 635 degrees/s | sinks: the shoulder turns with 8 to 17 degrees/s in the scenarios `stop` and `cable-cut`; the hand meets the table with 0.27 to 0.61 m/s, reckoned again beside its author (who has 0.25 to 0.6), and with 0.87 m/s and 0.13 J if the gears lost nothing |
 | C a second of it | about 200 s of one core | about 100 s |

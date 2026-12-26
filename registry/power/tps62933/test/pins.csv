@@ -1,0 +1,9 @@
+part,pad,name,kind
+Tps62933,1,RT,analog
+Tps62933,2,EN,input
+Tps62933,3,VIN,power-in
+Tps62933,4,GND,ground
+Tps62933,5,SW,power-out
+Tps62933,6,BST,analog
+Tps62933,7,SS,analog
+Tps62933,8,FB,analog

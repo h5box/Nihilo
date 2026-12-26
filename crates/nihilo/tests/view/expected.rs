@@ -462,7 +462,7 @@ fn gaps(s: &Show) -> Vec<(&'static str, String)> {
     let either_way = [PartClass::Resistor, PartClass::Capacitor, PartClass::Inductor, PartClass::Fuse, PartClass::TestPoint];
     let unseen = d.real_parts().filter(|(id, p)| {
         let turned = !either_way.contains(&d.def(*id).class) || d.footprint(*id).pin1_mark.is_some();
-        turned && p.source.cpl.unwrap_or_default().proof == CplProof::Compared && !OWN.contains(&p.refdes.as_str())
+        turned && p.source.cpl.unwrap_or_default().proof <= CplProof::Compared && !OWN.contains(&p.refdes.as_str())
     });
     // The slots of the socket are 0.6 mm wide, where pages of the factory disagree.
     let slots =

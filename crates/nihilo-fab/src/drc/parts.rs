@@ -1,7 +1,7 @@
 //! Parts in each other's way, and wishes of the source that a layout does not keep.
 
 use super::fault::{short, spot};
-use nihilo_geom::place::{self, Clash, MILLED_MM};
+use nihilo_geom::place::{self, Clash};
 use nihilo_geom::{Shape, surface};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
@@ -11,8 +11,6 @@ use serde_json::json;
 const SAME_MM: f64 = 0.001;
 /// Between two texts.
 const GAP_MM: f64 = 0.2;
-/// Cosine of one degree.
-const STRAIGHT: f64 = 0.99985;
 
 pub fn clashes(d: &Design, l: &Layout, out: &mut Diags) {
     for (a, b, clash) in place::clashes(d, &l.placements) {
@@ -67,38 +65,11 @@ pub fn wishes(d: &Design, l: &Layout, out: &mut Diags) {
 /// A socket that does not reach through the edge, whoever put it there: no plug goes in.
 fn shut(d: &Design, p: &Placement) -> Option<Diag> {
     let part = &d.parts[p.part];
-    let what = match short_of_edge(d, p, d.footprint(p.part).edge?) {
-        Some(inside) if inside < MILLED_MM + SAME_MM => return None,
-        Some(inside) => format!("ends {} mm inside", short(inside)),
-        None => "faces none".into(),
-    };
+    let what = place::shut(d, p)?;
     let text =
         format!("{} at {} has to reach through an edge of the board but {what}", part.path, spot((p.x_mm, p.y_mm), Some(p.face.into())));
     let help = format!("write `place {} edge` and the side, or leave the place to the compiler", part.path);
     Some(Diag::error("F021", text).about(part.path.clone()).at_opt(part.origin.as_ref()).help(help))
-}
-
-/// How far inside the edge a part ends that should reach through it; negative if it ends
-/// beyond. None if it faces no edge.
-fn short_of_edge(d: &Design, p: &Placement, e: EdgeMount) -> Option<f64> {
-    let b = &d.board;
-    let out = match e.faces {
-        Side::Left => (-1.0, 0.0),
-        Side::Right => (1.0, 0.0),
-        Side::Top => (0.0, 1.0),
-        Side::Bottom => (0.0, -1.0),
-    };
-    let at = |mm: f64| p.apply((mm * out.0, mm * out.1));
-    let (end, next) = (at(e.offset_mm), at(e.offset_mm + 1.0));
-    let sides = [
-        ((-1.0, 0.0), Side::Left, end.0, p.y_mm),
-        ((1.0, 0.0), Side::Right, b.width_mm - end.0, p.y_mm),
-        ((0.0, -1.0), Side::Bottom, end.1, p.x_mm),
-        ((0.0, 1.0), Side::Top, b.height_mm - end.1, p.x_mm),
-    ];
-    let faced = sides.into_iter().find(|((x, y), ..)| (next.0 - end.0) * x + (next.1 - end.1) * y > STRAIGHT);
-    // The end of a socket is straight. A round edge counts where the two meet.
-    faced.map(|(_, side, inside, along)| inside - place::Dock::new(d, p.part, side).bow(along))
 }
 
 /// The wish in the words of the source.

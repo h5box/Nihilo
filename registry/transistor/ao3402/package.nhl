@@ -1,0 +1,35 @@
+package "1.0.0"
+brief "N-channel, 30 V, 4 A, 60 mohm at 2.5 V, SOT-23"
+
+use model/gate
+
+// Written by tools/parts from the tables that were read from its datasheet: Alpha & Omega Semiconductor, revision 6.1,
+// December 2023. The case is drawn in SOT23 PACKAGE OUTLINE.
+part Ao3402 {
+    class transistor
+    brief "AO3402, N-channel, 30 V, 4 A, 60 mohm at 2.5 V, SOT-23"
+    pin 1 G passive required
+    pin 2 S passive required
+    pin 3 D passive required
+    param least voltage 500mV
+    param most voltage 1.5V
+    assumes "The capacitances of the gate take the charge that the document tells, which is what switching costs."
+    assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
+    model {
+        nmos n1 D G S vto 1.37V kp 47.8 lambda 0.01 rds 40.4mohm cgs 733pF cgd 107pF cds 17pF body_is 1.58e-10A body_n 1.2 body_rs 50mohm
+    }
+    behavior "model/gate/gate.c" { symbol gate_model }
+    rating { watts 1.4W; volts 30V; amps 4A; peak-amps 15A; gate 12V; hot 1.63; theta-ja 100C/W; theta-jb 63C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "Alpha & Omega Semiconductor"; mpn "AO3402"; lcsc "C14385"
+        cpl 180deg guessed
+        price 0.0776USD; price 0.0625USD from 50; price 0.0546USD from 150
+        price 0.0482USD from 500; price 0.0399USD from 3000; price 0.0382USD from 6000
+        as-of "2026-10-15"; datasheet "https://www.aosmd.com/sites/default/files/res/datasheets/AO3402.pdf"
+    }
+    footprint "SOT-23" {
+        sot 3 pitch 0.95mm span 2.4mm pad 0.8mm x 0.8mm rect
+        pin1 -2.1mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.25mm color "#202020"
+}

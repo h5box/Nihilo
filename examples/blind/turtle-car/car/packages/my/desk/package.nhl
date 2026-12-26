@@ -1,0 +1,51 @@
+package "1.0.0"
+brief "A table top, the car that stands on it, and the hands of a child"
+
+// The world of the car in the simulator. The wheels of the motors meet the table here, with friction that ends where
+// the tyre slips; skids, mass and the table's edges are here too. It tells the gyro how the car turns and each eye how
+// much light the table under it gives back.
+//
+// On its console it writes what somebody with a ruler and a square would find each time the car stands still, and
+// whether that is within what was asked for: 10 cm +- 5 mm, 90 degrees +- 2 degrees, home within 20 mm. A finger on a wheel that is
+// driven against it for more than half a second is a fault as well, and fails the scenario.
+// Both wheels, a skid or the weight of the car beyond the edge of the table are a fault, which fails the scenario. With
+// one wheel over the edge the car leans, and the console says so.
+part Desk {
+    class harness
+    brief "Table, car body and hands"
+    param track length 130mm        // between the middles of the tyres
+    param eyes_x length 55mm        // of the eyes in front of and behind the axle
+    param eyes_y length 44mm        // of the eyes beside the middle
+    param skid length 35mm          // of the skids in front of and behind the axle
+    param kilos number 0.27         // mass of the car, by the parts in it
+    pin 1 LEFT passive
+    pin 2 RIGHT passive
+    pin 3 BODY passive
+    pin 4 FL passive
+    pin 5 FR passive
+    pin 6 RL passive
+    pin 7 RR passive
+    port left shaft { shaft LEFT }
+    port right shaft { shaft RIGHT }
+    port body shaft { shaft BODY }
+    port fl shaft { shaft FL }
+    port fr shaft { shaft FR }
+    port rl shaft { shaft RL }
+    port rr shaft { shaft RR }
+    stimulus grip 0.6 0.25..1 differs "friction of the tyres on the table: 0.25 is smooth and dusty, 1 is rubber on rough wood"
+    stimulus bright 0.6 0.2..1 differs "infrared light that the table gives back, 1 is white paper"
+    stimulus wheel 65mm 64mm..66mm differs "diameter on which the tyres roll"
+    // In a turn a tyre scrubs over the table, for it touches in a patch and not in a point: on a smooth or dusty top the car turns by
+    // less than its wheels suggest, and by more when the inner edges of the tyres carry it. An estimate, a wide one.
+    stimulus turns 1 0.7..1.2 differs "how far the car turns for what its wheels go, 1: as far as the middles of the tyres say"
+    stimulus creep 0.005 0..0.01 differs "share by which rolling tyres fall behind on any table, an estimate; no sensor of the car feels it"
+    stimulus ahead 1m 0.1m..2m "from the axle to the edge of the table in front of the car, at the start"
+    stimulus behind 1m 0.1m..2m "from the axle to the edge of the table behind the car, at the start"
+    stimulus held 0 0..1 passing "1: a hand holds the car in the air"
+    stimulus tilt 0deg 0deg..180deg passing "how far the hand has turned it over"
+    stimulus back 2.9deg 0.5deg..5deg differs "how far it leans back, on its wheels and the rear skid: 0.4 to 3 mm of air over 35 mm"
+    stimulus pinch 0 -1..1 passing "1: fingers hold the left wheel, -1: the right one"
+    stimulus aside 1m 0.05m..2m "from the middle of the car to the edge on its left"
+    stimulus spin 0 -400..400 passing "a hand turns the car on the spot, degrees a second to the left"
+    behavior "desk.c" { symbol desk_model }
+}

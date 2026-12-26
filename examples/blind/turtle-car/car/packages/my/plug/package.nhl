@@ -1,0 +1,25 @@
+package "1.0.0"
+brief "The plug of the phone charger, which somebody puts into the car now and then"
+
+// In a class room the charger is not in its socket: this part keeps the two apart until a scenario puts `there` to 1. The charger
+// behind it is the one of the registry and stays switched on.
+part ChargerPlug {
+    class harness
+    brief "Plug of a USB-C charger, out of its socket at the start"
+    pin 1 VBUS_IN passive
+    pin 2 VBUS_OUT passive
+    pin 3 CC1_IN passive
+    pin 4 CC1_OUT passive
+    pin 5 CC2_IN passive
+    pin 6 CC2_OUT passive
+    pin 7 GND ground
+    port charger USB { vbus VBUS_IN; gnd GND; cc1 CC1_IN; cc2 CC2_IN }
+    port cable USB { vbus VBUS_OUT; gnd GND; cc1 CC1_OUT; cc2 CC2_OUT }
+    model {
+        switch vbus VBUS_IN VBUS_OUT ron 20mohm roff 100Mohm closed 0
+        switch cc1 CC1_IN CC1_OUT ron 20mohm roff 100Mohm closed 0
+        switch cc2 CC2_IN CC2_OUT ron 20mohm roff 100Mohm closed 0
+    }
+    stimulus there 0 0..1 passing "1: the plug is in the socket of the car"
+    behavior "plug.c" { symbol plug_model }
+}

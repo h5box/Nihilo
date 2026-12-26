@@ -1,4 +1,4 @@
-/* TPS62130: 2.5 or 1.25 MHz, peak current limit, power save mode, tracking. Typical values of SLVSAG7C. */
+/* TPS62130: 2.5 or 1.25 MHz, peak current limit, power save mode, tracking. Typical values of SLVSAG7F. */
 #define PIN_VIN PIN_PVIN
 #define CONVERTER_GOOD PIN_PG
 #define CONVERTER_SS PIN_SS

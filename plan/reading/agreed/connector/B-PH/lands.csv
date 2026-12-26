@@ -1,0 +1,6 @@
+part,pad,x,y,width,height,drill,page
+all,1,0,0,-,-,0.7,1
+all,2,2,0,-,-,0.7,1
+B3B-PH-K-S(LF)(SN),3,4,0,-,-,0.7,1
+B4B-PH-K-S(LF)(SN),3,4,0,-,-,0.7,1
+B4B-PH-K-S(LF)(SN),4,6,0,-,-,0.7,1

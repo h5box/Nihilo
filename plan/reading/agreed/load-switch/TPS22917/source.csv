@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS22917x 1 V-5.5-V, 2-A, 80-mΩ Ultra-Low Leakage Load Switch",-,-,-,-,1
+all,document,SLVSDW8B,-,-,-,-,1
+all,revision,B,-,-,-,-,1
+all,date,SEPTEMBER 2017 - REVISED DECEMBER 2021,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps22917.pdf,-,-,-,-,-
+all,sha256,9e428109074d48937f40f0d93237440cfaef04f8fa2d7852ae61d8fa7728ddf3,-,-,-,-,-
+all,pages,29,-,-,-,-,-
+all,number,TPS22917DBVR,SOT-23-6,-40C..125C,reel 3000,-,22
+all,number,TPS22917DBVT,SOT-23-6,-40C..125C,reel 250,-,22
+all,number,TPS22917LDBVR,SOT-23-6,-45C..125C,reel 3000,enable_active=low,22
