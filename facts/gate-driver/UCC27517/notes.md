@@ -1,0 +1,9 @@
+- TI datasheet SLUSAY4D (March 2012, revised Dec 2014) covers UCC27516 (6-pin WSON) and UCC27517 (5-pin SOT-23 DBV); Package Option Addendum p.27 also lists UCC27517DBVT (reel 250).
+- Single-channel low-side driver with dual inputs: IN+ is noninverting (230 kohm internal pull-down to GND) and IN- is inverting (200 kohm internal pull-up to VDD); OUT is high only when IN+ is high and IN- is low (p.13, p.15). Pin 4 is named INN in these tables only because `facts.py:288` calls `.strip("-")` on `pin=`, turning `IN-` into `IN`.
+- Section 9.3.4 (p.15) has a typo saying "IN- is pulled down to VDD" where it means tied to VDD to disable output.
+- OUT abs max (p.5) is -0.3 V to VDD+0.3 V DC; repetitive pulse <200 ns allows -2 V to VDD+0.3 V. IN+ and IN- abs max are -0.3 V to 20 V, independent of VDD.
+- Input specs on p.6 are threshold values (VIN_H typ 2.2 / max 2.4 V, VIN_L min 1.0 / typ 1.2 V, VIN_HYS typ 1.0 V), so they are placed in input_rise/input_fall.
+- Operating quiescent current is stated only in Section 12.4 (p.24) as "less than 1 mA"; Electrical Characteristics (p.6) only prints startup current IDD(off) at VDD=3.4 V (20..160 uA depending on input states).
+- Switching times (p.7) and ROH/ROL (p.6) are taken at VDD=12 V (first/nominal row); at VDD=4.5 V: ROH 5.0/11.0 ohm, ROL 0.6/1.2 ohm, tR 16/22 ns, tF 7/11 ns, tD1 4/15/26 ns, tD2 4/19/30 ns.
+- UVLO VON min/max (3.70/4.65 V) are from TA=-40..140 C, while typ (4.20 V) is from TA=25 C. Package dissipation rating (watts) and input leakage current are not printed.
+- Section 8.1 notes TJ max 150 C, Section 8.3 TJ op -40..140 C, Addendum p.27 Op temp -40..140 C; p.5 RthetaJC(bot) is n/a (no exposed pad on SOT-23-5).

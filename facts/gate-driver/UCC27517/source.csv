@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"UCC2751x Single-Channel, High-Speed, Low-Side Gate Driver (With 4-A Peak Source and 4-A Peak Sink)",,,,,1
+document,SLUSAY4D,,,,,1
+revision,D,,,,,1
+date,MARCH 2012-REVISED DECEMBER 2014,,,,,1
+address,https://www.ti.com/lit/ds/symlink/ucc27517.pdf,,,,,-
+sha256,6b7b8c088746010dfbce36367a03de3e971a91bd6fb705adad0c6258d44bf90c,,,,,-
+pages,37,,,,,-
+number,UCC27517DBVR,SOT-23-5,-40C..140C,reel 3000,-,27
+number,UCC27517DBVT,SOT-23-5,-40C..140C,reel 250,-,27

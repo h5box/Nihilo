@@ -1,0 +1,8 @@
+Datasheet SNVS477C (revised January 2016); package option addendum dated 10-Nov-2025, pack materials dated 10-Nov-2026. WSON-8 (NGT) numbers (`LM5109BSD*`) and `.A`/`.B` finish suffixes are excluded from `source.csv`.
+`HS` absolute min (-5 V) and operating min (-1 V) carry footnotes requiring negative transients never to drop below `VDD - 15 V`. `HO` min (`VHS - 0.3 V`) and `HB`-to-`HS` min (-0.3 V) are relative to `HS` and not representable in `over-supply` (`low` is `-`).
+`HB` recommended operating range is `VHS + 8 V` to `VHS + 14 V` (entered as `-` in `limits.csv` and `8..14 V` in `boot_operating`). `HS` slew rate max is 50 V/ns.
+`ambient` (-40C..125C) comes from the Addendum Op temp column (p.18) because Recommended Operating Conditions and Electrical/Switching tables specify `TJ` only.
+`VIH` (typ 1.8 V, max 2.2 V) and `VIL` (min 0.8 V, typ 1.8 V) are switching thresholds, entered in `input_rise`/`input_fall` (p.5); Fig. 12-13 (p.8) show rising/falling curves near 1.88/1.84 V with small hysteresis while p.5 prints 1.8 V typ for both. `input_current` is not tabulated.
+`pullup_ohms`/`pulldown_ohms` are not tabulated (`VOLL`/`VOLH` are 0.38 V typ, 0.65 V max and `VOHL`/`VOHH` are 0.72 V typ, 1.2 V max at 100 mA; p.13 estimates `V_OHH/I_HO`, p.14 uses 12 ohm as an example average). Note p.5 `VOLL` test condition misprints `VOHL = VLO - VSS`.
+`boot_current` uses `IHB` (0.06 mA typ, 0.2 mA max); `IHBS` quiescent `HB`-to-`VSS` current at `VHS = VHB = 90 V` is 0.1 uA typ, 10 uA max.
+`lockout_fall` and `boot_lockout_fall` are not tabulated separately (only rising thresholds and hysteresis). D0008A (4214825/C, p.26-27) states controlling dimensions are inches; bracketed mm values are copied.

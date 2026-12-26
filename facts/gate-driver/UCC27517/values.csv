@@ -1,0 +1,43 @@
+item,least,typical,most,unit,condition,page
+outputs,-,1,-,x,-,1
+arrangement,-,low-side,-,-,-,1
+control,-,one,-,-,-,1
+inverted,-,none,-,-,-,1
+interlock,-,no,-,-,-,1
+dead_time,-,-,-,-,rdt=-,-
+source_current,-,4,-,A,; CLOAD=0.22uF FSW=1kHz,6
+sink_current,-,4,-,A,; CLOAD=0.22uF FSW=1kHz,6
+pullup_ohms,-,5.0,7.5,ohm,; VDD=12V IOUT=-10mA,6
+pulldown_ohms,-,0.5,1.0,ohm,; VDD=12V IOUT=10mA,6
+rise_time,-,8,12,ns,cl=1.8nF; VDD=12V,7
+fall_time,-,7,11,ns,cl=1.8nF; VDD=12V,7
+delay_on,4,13,23,ns,; tD1 IN+ to OUT VDD=12V CLOAD=1.8nF,7
+delay_off,4,13,23,ns,; tD1 IN+ to OUT VDD=12V CLOAD=1.8nF,7
+delay_match,-,-,-,-,-,-
+boot_lockout_rise,-,-,-,-,-,-
+boot_lockout_fall,-,-,-,-,-,-
+boot_lockout_hysteresis,-,-,-,-,-,-
+boot_operating,-,-,-,-,-,-
+supply_current,-,-,1,mA,; sec 12.4 p.24 less than 1 mA,24
+boot_current,-,-,-,-,-,-
+boot_diode,-,no,-,-,-,1
+boot_diode_voltage,-,-,-,-,if=-,-
+input_high,-,-,-,-,pin=- vcc=-,-
+input_low,-,-,-,-,pin=- vcc=-,-
+input_rise,-,2.2,2.4,V,pin=IN+/INN vcc=12V,6
+input_fall,1.0,1.2,-,V,pin=IN+/INN vcc=12V,6
+input_ohms,-,230,-,kohm,pin=IN+,13
+input_ohms,-,200,-,kohm,pin=INN,13
+input_pull,-,down,-,-,pin=IN+,13
+input_pull,-,up,-,-,pin=INN,13
+input_current,-,-,-,-,pin=-,-
+lockout_rise,3.70,4.20,4.65,V,; min/max -40C..140C typ 25C,6
+lockout_fall,3.45,3.9,4.35,V,-,6
+lockout_hysteresis,0.2,0.3,0.5,V,-,6
+theta_jb,-,44.0,-,C/W,-,5
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,5
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VDD,-,-,pin=OUT,5
