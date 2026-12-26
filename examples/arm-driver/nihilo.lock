@@ -2,7 +2,7 @@
 
 [packages.arm-bench]
 version = "1.0.0"
-sha256 = "d70f94c88f40d72bb41e748ceb67329ade3db8278235a8e487e77baa3a6bec76"
+sha256 = "89d0d5b85ff75ff24b3c3eb27ae8a50acc3ca5c1c338ebad058ddadf4c174a48"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -145,6 +145,8 @@ sha256 = "7e4e1409ae18c4fceb747b76be9c33b83b402dd18f945eb824852d74929b9b38"
 "mcu.button" = ["IO1"]
 "mcu.chain" = ["IO4"]
 "mcu.computer" = ["IO19", "IO18"]
+"mcu.disarm" = ["IO2"]
+"mcu.parted" = ["IO8"]
 "mcu.permitted" = ["IO6"]
 "mcu.sends" = ["IO7"]
 "mcu.sense" = ["IO10", "IO3"]

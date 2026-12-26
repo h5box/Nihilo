@@ -164,6 +164,7 @@ static void told_by_board(nh_part *p, leader *l, const uint8_t *data) {
         "is made for less volts",
         "supply too weak",
         "too much for one socket",
+        "the two ways to stop do not agree",
     };
     if (l->board[0] == data[0] && l->board[1] == data[1] && l->board[2] == data[2])
         return;
