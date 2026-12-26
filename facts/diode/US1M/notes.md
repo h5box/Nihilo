@@ -1,0 +1,10 @@
+- `source.csv`: reel packing table (p.3) lists 13" reels of `5,000` and `7,500` pcs with no part-number suffix, so `packing` is `-`. No operating ambient range printed (only `TJ, TSTG` `-55..+150` C). No document number or separate date printed.
+- `limits.csv`: `watts` and `esd-hbm` not printed. `theta-ja` (`55.0` C/W) is typical on `2.0x2.0" (5.0x5.0 cm)` copper pad areas (`Note 2`, p.1).
+- `values.csv`:
+  - `amps_temperature`: table (p.1) specifies `TL = 125` C (`where=lead`); Fig. 1 (p.2) labels the axis `Case Temperature` with knee at `125` C.
+  - `forward_curve`: Fig. 3 (p.2), `US1J~US1M` curve (rightmost, light gray) at `TJ = 25` C.
+  - `reverse`: table specifies `TA = 25` C and `TA = 125` C at rated DC blocking voltage (`1000 V`).
+  - `reverse_curve`: not applicable (ultra-fast silicon rectifier, not Schottky).
+  - `capacitance`: measured at `1 MHz, VR = 4.0 V DC` (`Note 3`). `recovery`: `IF = 0.5 A, IR = 1.0 A, Irr = 0.25 A` (`Note 1`).
+  - `theta_jl`: table prints `RθJC = 11.0` C/W (`junction to case`, used per `forms.md`).
+- `case.csv`: `DO-214AC/SMA` outline on p.1, suggested pad layout on p.3.

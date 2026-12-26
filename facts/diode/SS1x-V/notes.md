@@ -1,0 +1,9 @@
+- `source.csv`: base numbers `SS12` and `SS16` cover suffix options (`-E3`, `-M3`, `HE3`, `HM3`, `61T`/`5AT` reels of 1800/7500). No operating ambient range is printed (only `TJ`, `TSTG` `-65..+150` C).
+- `limits.csv`: `watts` and `esd-hbm` are not printed. `theta-ja` (`88` C/W) and `theta_jl` (`28` C/W) are typical values with `0.2" x 0.2"` (`5.0 x 5.0` mm) copper pad areas (`Note 1`, p.2).
+- `values.csv`:
+  - `amps_temperature`: `130` C lead temperature knee read from Fig. 1 (p.3).
+  - `forward`: pulse test (`300 us`, `1%` duty cycle).
+  - `forward_curve`: Fig. 3 (p.3), solid = `SS12`, dashed = `SS16`, at `TJ = 25` C.
+  - `reverse`: pulse test (`<= 40 ms`) at rated DC blocking voltage (`20 V` for `SS12`, `60 V` for `SS16`).
+  - `reverse_curve`: Fig. 4 (p.3) at `20%` of rated `VRRM` (`4 V` for `SS12`, `12 V` for `SS16`); no `100` C curve (`75` C and `125` C equidistant), used `125` C (`75` C: `~110 uA` for `SS12`, `~25 uA` for `SS16`).
+- `case.csv`: `SMA (DO-214AC)` (p.4), metric values in parentheses; `land_outer` `5.28` mm is `REF.`.

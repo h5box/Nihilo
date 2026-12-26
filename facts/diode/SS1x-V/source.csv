@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Vishay General Semiconductor,,,,,1
+title,"Surface-Mount Schottky Barrier Rectifier SS12, SS13, SS14, SS15, SS16",,,,,1
+document,88746,,,,,1
+revision,23-Apr-2020,,,,,1
+date,23-Apr-2020,,,,,1
+address,https://www.vishay.com/docs/88746/ss12.pdf,,,,,-
+sha256,b32a2d93d2d2cf9f48d6cf678ab03713956b7501029c0424c6a554425df562da,,,,,-
+pages,5,,,,,-
+number,SS12,SMA,-,-,-,1
+number,SS16,SMA,-,-,-,1

@@ -1,0 +1,9 @@
+part,what,pin,low,high,page
+SS32,volts,,-,20V,1
+SS36,volts,,-,60V,1
+all,amps,,-,3.0A,1
+all,peak-amps,,-,100A,1
+all,watts,,-,-,-
+all,theta-ja,,-,55C/W,2
+all,junction,,-55C,150C,1
+all,esd-hbm,,-,-,-

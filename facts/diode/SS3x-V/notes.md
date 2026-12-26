@@ -1,0 +1,9 @@
+- `source.csv`: base numbers `SS32` and `SS36` cover suffix options (`-E3`, `-M3`, `HE3`, `HM3`, reels of 850/3500). No operating ambient range printed (only `TJ`, `TSTG` `-55..+150` C).
+- `limits.csv`: `watts` and `esd-hbm` not printed. `theta-ja` (`55` C/W) and `theta_jl` (`17` C/W) are typical values on `0.55" x 0.55"` (`14 x 14` mm) copper pad areas (`Note 1`, p.2).
+- `values.csv`:
+  - `amps_temperature`: `120` C lead temperature knee read from Fig. 1 (p.2).
+  - `forward`: pulse test (`300 us`, `1%` duty cycle).
+  - `forward_curve`: Fig. 3 (p.3), solid = `SS32`, dashed = `SS36`, at `TJ = 25` C.
+  - `reverse`: pulse test at rated DC blocking voltage (`20 V` for `SS32`, `60 V` for `SS36`).
+  - `reverse_curve`: Fig. 4 (p.3) at `20%` of `VRRM` (`4 V` for `SS32`, `12 V` for `SS36`); no `100` C curve (`75`/`125` C equidistant), used `125` C (`75` C: `~0.38 mA` for `SS32`, `~0.081 mA` for `SS36`).
+- `case.csv`: `SMC (DO-214AB)` (p.3), metric values in parentheses; `land_outer` `8.13` mm is `REF.`.
