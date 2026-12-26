@@ -1,0 +1,19 @@
+item,value,case,ambient,packing,differs,page
+maker,Holtek Semiconductor Inc.,,,,,9
+title,HT73xx Series Low Power Consumption LDO,,,,,1
+document,-,,,,,-
+revision,1.60,,,,,1
+date,"August 04, 2018",,,,,1
+address,https://static.chipdip.ru/lib/491/DOC014491752.pdf,,,,,-
+sha256,b98159c5ac8ea90f7d2c48f85ce6eceefe349d8e8dea9388e539c0617f307371,,,,,-
+pages,9,,,,,-
+number,HT7333-A,SOT-89-3,-40C..85C,-,-,1
+number,HT7350-A,SOT-89-3,-40C..85C,-,output_voltage=5.0V,1
+number,HT7318,SOT-89-3,-40C..85C,-,output_voltage=1.8V,1
+number,HT7325,SOT-89-3,-40C..85C,-,output_voltage=2.5V,1
+number,HT7327,SOT-89-3,-40C..85C,-,output_voltage=2.7V,1
+number,HT7330,SOT-89-3,-40C..85C,-,output_voltage=3.0V,1
+number,HT7333,SOT-89-3,-40C..85C,-,-,1
+number,HT7335,SOT-89-3,-40C..85C,-,output_voltage=3.5V,1
+number,HT7341,SOT-89-3,-40C..85C,-,output_voltage=4.15V,1
+number,HT7350,SOT-89-3,-40C..85C,-,output_voltage=5.0V,1

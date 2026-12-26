@@ -1,0 +1,9 @@
+- Genuine Microne V22 Chinese datasheet (www.microne.com.cn) served by LCSC (C487911), covering ME6206A33M3G (LCSC C35259 serves an older V12 revision). No document number, date, or packing quantity is printed.
+- M3 denotes SOT23-3 (pp. 2, 3, 12); Microne's SOT23 (X) is a distinct smaller package (Pd = 0.38 W, theta-JA = 328 C/W, pp. 4, 14). Only SOT23-3 full orderables from p. 2 are listed in source.csv.
+- Vout absolute max is printed as Vss-0.3 ~ Vout+0.3 (p. 4), likely a misprint for VIN+0.3; limits.csv records low = -0.3V and high = - without guessing an over-supply pin. No low bound is printed for VIN AMR or operating voltage.
+- Headline (p. 1) and selection table (p. 2) state ISS = 8 uA typ for ME6206A33M3G, whereas the ME6206A33 electrical table (p. 6) gives 9 uA typ, 15 uA max (VIN = Vout + 1 V).
+- Output voltage limits in the ME6206A33 table are multipliers (X 0.98, X 1.02), recorded as output_tolerance -2..2 %; output_voltage is 3.3 V (p. 2).
+- Foldback short-circuit protection: current_limit (Ilimit) is 500 mA typ and short_current (Ishort) is 30 mA typ / 60 mA max (p. 7).
+- IOUT(max) is printed only in the TYP column as 300 mA at VIN = Vout + 1 V (p. 6); check thermal limit (Pd = 0.54 W, theta-JA = 230 C/W, p. 4) at higher VIN - VOUT.
+- No ESD rating, enable pin, UVLO, thermal shutdown, reverse-current behavior, ESR limit, startup time, or recommended land pattern is printed in V22.
+- Pinout check: SOT23-3 (M3) is 1=VSS, 2=VOUT, 3=VIN; SOT89-3 (P/P1) and TO92 (T) differ (p. 3).

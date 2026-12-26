@@ -1,0 +1,8 @@
+- Datasheet covers both **Legacy chip** (CSO: DLN/GF8) and **New chip** (CSO: RFB, guaranteed by `M3` suffix). Since `LP2985-33DBVR`/`-50DBVR` have no `M3` suffix (and Legacy chip is listed first on every table row), all values/limits follow **Legacy chip, standard grade**.
+- New chip differs significantly: `VIN` abs max `18 V`, `VOUT` `VIN+0.3 V or 9 V`, `BYPASS` `-0.3..3 V`, ESD HBM `3000 V`, `RθJA` `178.6 C/W`, tolerance `±1%` over load/temp, `UVLO` `2.2/2.4 V` rising (`1.9 V` min falling), `TSD` `170/150 C`, output pulldown present (no ohms printed), `COUT` `1/2.2/200 uF` (`ESR <= 1 ohm`), `ISD` `1.12/2.75 uA`.
+- `LP2985A` (A-grade legacy chip) tolerance is `±3.5%` over `1..150 mA, -40..125 C` (standard grade `±4.0%`).
+- `short_current` left `-`: `IO(SC) = 400 mA` typ (p7) is higher than `IO(PK)` (`300/350 mA`), not a foldback limit.
+- `enable_current` taken at `VON/OFF = 5 V` (`5/15 uA` max magnitude; at `0 V` it is `0.01/-1 uA`).
+- `output_esr` for legacy chip is `5 mOhm` min (p21); max ESR is given in curves (Fig 5-36..38).
+- Addendum p34 typo: `LP2985A-25DBVRM3` prints `-45 to 125 C`. `.A`, `.B`, `E4` plating rows omitted.
+- Drawing `DBV0005A` dated `4214839/K 08/2024`; addendum `5-Mar-2026`.

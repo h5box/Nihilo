@@ -1,0 +1,44 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,-,-,-,-,-
+title,"LP2985 150mA, Low-Noise, Low-Dropout Regulator With Shutdown",-,-,-,-,1
+document,SLVS522S,-,-,-,-,1
+revision,S,-,-,-,-,1
+date,MAY 2025,-,-,-,-,1
+address,https://www.ti.com/lit/ds/symlink/lp2985.pdf,-,-,-,-,-
+sha256,29a9758cb28a12c1990cb8dba96cb792554906f00fe625aa310bc6cd6ea3f26f,-,-,-,-,-
+pages,43,-,-,-,-,-
+number,LP2985-33DBVR,SOT-23-5,-40C..125C,reel 3000,-,33
+number,LP2985-50DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=5.0V,33
+number,LP2985-10DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.0V,32
+number,LP2985-10DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=1.0V,32
+number,LP2985-18DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V,32
+number,LP2985-18DBVRM3,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V,32
+number,LP2985-18DBVT,SOT-23-5,-40C..125C,-,output_voltage=1.8V,32
+number,LP2985-25DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.5V,32
+number,LP2985-25DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=2.5V,32
+number,LP2985-28DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.8V,32
+number,LP2985-29DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.9V,32
+number,LP2985-30DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V,32
+number,LP2985-30DBVT,SOT-23-5,-40C..125C,-,output_voltage=3.0V,32
+number,LP2985-33DBVRM3,SOT-23-5,-40C..125C,reel 3000,-,33
+number,LP2985-33DBVT,SOT-23-5,-40C..125C,reel 250,-,33
+number,LP2985-33DBVTM3,SOT-23-5,-40C..125C,reel 250,-,33
+number,LP2985-50DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=5.0V,33
+number,LP2985-50DBVTM3,SOT-23-5,-40C..125C,reel 250,output_voltage=5.0V,33
+number,LP2985A-10DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.0V output_tolerance=3.5%,33
+number,LP2985A-10DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=1.0V output_tolerance=3.5%,33
+number,LP2985A-18DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V output_tolerance=3.5%,33
+number,LP2985A-18DBVT,SOT-23-5,-40C..125C,-,output_voltage=1.8V output_tolerance=3.5%,33
+number,LP2985A-25DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.5V output_tolerance=3.5%,33
+number,LP2985A-25DBVRM3,SOT-23-5,-45C..125C,reel 3000,output_voltage=2.5V output_tolerance=3.5%,34
+number,LP2985A-25DBVT,SOT-23-5,-40C..125C,-,output_voltage=2.5V output_tolerance=3.5%,34
+number,LP2985A-28DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.8V output_tolerance=3.5%,34
+number,LP2985A-29DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.9V output_tolerance=3.5%,34
+number,LP2985A-30DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V output_tolerance=3.5%,34
+number,LP2985A-30DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=3.0V output_tolerance=3.5%,34
+number,LP2985A-33DBVR,SOT-23-5,-40C..125C,reel 3000,output_tolerance=3.5%,34
+number,LP2985A-33DBVRM3,SOT-23-5,-40C..125C,reel 3000,output_tolerance=3.5%,34
+number,LP2985A-33DBVT,SOT-23-5,-40C..125C,reel 250,output_tolerance=3.5%,34
+number,LP2985A-50DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=5.0V output_tolerance=3.5%,34
+number,LP2985A-50DBVRM3,SOT-23-5,-40C..125C,reel 3000,output_voltage=5.0V output_tolerance=3.5%,34
+number,LP2985A-50DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=5.0V output_tolerance=3.5%,35

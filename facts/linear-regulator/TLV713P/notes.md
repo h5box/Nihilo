@@ -1,0 +1,8 @@
+- `dropout` max values at `150 mA` taken from widest temp range (`-40..125 C`: `540 mV` for `3.3 V`, `695 mV` for `1.8 V`; `-40..85 C` max are `420 mV` and `575 mV`).
+- `output_capacitor`: sec 6.3 gives `0/0.1/100 uF` (stable with no cap); p5 pin description recommends `1 uF` for best transient response; sec 6.5 test condition uses `COUT = 0.47 uF`.
+- `reverse`: p14 states PMOS pass element has a built-in body diode that conducts when `OUT > IN` (not limited).
+- `current_limit` (`180 mA` min) is specified at `-40..85 C`; foldback `ISC = 40 mA` typ.
+- `line_regulation` condition is `Max{VOUT(nom)+0.5V, 2.0V} <= VIN <= 5.5V` (so `2.3..5.5 V` for `1.8 V`, `3.8..5.5 V` for `3.3 V`).
+- `junction_most` is `125 C` (sec 6.1 `TJ -55..125 C`, p6). `RθJC(bot)` is `n/a` for DBV.
+- `DQN` (4-pin X2SON), non-`P` variants, `.A`, and `G4` rows omitted from `source.csv`.
+- Drawing `DBV0005A` dated `4214839/K 08/2024`; addendum `20-Sep-2026`.

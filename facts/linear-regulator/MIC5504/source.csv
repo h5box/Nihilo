@@ -1,0 +1,22 @@
+item,value,case,ambient,packing,differs,page
+maker,Microchip Technology Inc.,,,,,5
+title,MIC5501/2/3/4 - 300 mA Single Output LDO in Small Packages,,,,,5
+document,DS20006006D,,,,,5
+revision,D,,,,,25
+date,November 2026,,,,,25
+address,https://www.farnell.com/datasheets/4830128.pdf,,,,,-
+sha256,72e210626ebee9a4073f246369136adbf63a581c33a66f56bd3c2fc00727a43a,,,,,-
+pages,29,,,,,-
+number,MIC5504-3.3YM5-TR,SOT-23-5,-,reel 3000,-,3
+number,MIC5504-1.2YM5-T5,SOT-23-5,-,-,output_voltage=1.2V,3
+number,MIC5504-1.2YM5-TR,SOT-23-5,-,reel 3000,output_voltage=1.2V,3
+number,MIC5504-1.8YM5-T5,SOT-23-5,-,-,output_voltage=1.8V,3
+number,MIC5504-1.8YM5-TR,SOT-23-5,-,reel 3000,output_voltage=1.8V,3
+number,MIC5504-2.5YM5-T5,SOT-23-5,-,-,output_voltage=2.5V,3
+number,MIC5504-2.5YM5-TR,SOT-23-5,-,reel 3000,output_voltage=2.5V,3
+number,MIC5504-2.8YM5-T5,SOT-23-5,-,-,output_voltage=2.8V,3
+number,MIC5504-2.8YM5-TR,SOT-23-5,-,reel 3000,output_voltage=2.8V,3
+number,MIC5504-3.3YM5-T5,SOT-23-5,-,-,-,3
+number,MIC5504-3.0YM5-TR,SOT-23-5,-,reel 3000,output_voltage=3.0V,3
+number,MIC5501-3.0YM5-T5,SOT-23-5,-,-,output_voltage=3.0V discharge_ohms=- enable_ohms=- enable_open=-,4
+number,MIC5501-3.0YM5-TR,SOT-23-5,-,reel 3000,output_voltage=3.0V discharge_ohms=- enable_ohms=- enable_open=-,4
