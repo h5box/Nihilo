@@ -60,8 +60,10 @@ against it. Since 26 December an AO3400A lies in the minus wire. Its gate hangs 
 -0.03 V at most, and with the wires as they should be the device works again. The same transistor for the plus wire, an AO3401A, has twice the resistance, and the last quarter of the cell
 no longer gave full heat. `stimulus turned` in the package of the cell exchanges the wires. The attack by itself lays the turned cell against the ground of the board, past what sits in its minus wire.
 
-**There is no package for the factory yet.** With all these changes the 13 scenarios pass, the board is laid out without a missing connection in the same size, and one costs 6.46 USD at 50;
-the whole of the attacks and `nihilo fab` are still to be run.
+**The package for the factory is complete since 26 December.** With all these changes `nihilo fab --effort 2` has run through, two hours on a machine with four cores: 13 scenarios with 52
+promises, 272 attacks of which 269 do no harm and three turn the simulated hand, which no promise looks at, a board without a complaint from KiCad, and 6.46 USD for one at 50. No jig can hold
+the board at three places, so its production test is done by hand; it finds 53 % of 894 mistakes of assembly. `fab` puts each broken part in at one moment only, the hottest, when the heater is
+off already, and there 682 of 687 make no difference. What they do at every other moment, `nihilo faults` is still to say.
 
 A lithium cell in a glove is not harmless, whatever a simulation says.
 
