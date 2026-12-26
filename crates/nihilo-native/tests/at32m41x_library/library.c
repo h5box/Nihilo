@@ -1,6 +1,7 @@
-/* A program on Artery's own library for the AT32M412 and M416: clocks, buses, a scan, a pulse, the flash, a deep sleep
- * and both watchdogs. What it says is held against what the parts around it hold and the manual promises; the library
- * is by people who have never seen our models. system_clock_config() is that of their template. */
+/* A program on Artery's own library for the AT32M412 and M416: clocks, buses, a scan, a pulse, frames of CAN, the
+ * flash, a deep sleep and both watchdogs. What it says is held against what the parts around it hold and the manual
+ * promises; the library is by people who have never seen our models. system_clock_config() is that of their template.
+ */
 #include "at32m412_416_clock.h"
 #include "i2c_application.h"
 #include <stdbool.h>
@@ -258,6 +259,68 @@ static void timers_work(void) {
     num("high", tmr_channel_value_get(TMR3, TMR_SELECT_CHANNEL_2));
 }
 
+/* After Artery's examples communication_mode and filter: 1 Mbit/s of 180 MHz, one frame out of each kind of buffer, and
+ * in with what the filter lets in. The other nodes speak 430 ms after the start. */
+static void can_works(void) {
+    pin(GPIOA, GPIO_PINS_11 | GPIO_PINS_12, GPIO_MODE_MUX, GPIO_OUTPUT_PUSH_PULL, 9);
+    crm_periph_clock_enable(CRM_CAN1_PERIPH_CLOCK, TRUE);
+    crm_can_clock_select(CRM_CAN1, CRM_CAN_CLOCK_SOURCE_PLL);
+    can_software_reset(CAN1, TRUE);
+    can_bittime_type bits;
+    can_bittime_default_para_init(&bits);
+    bits.bittime_div = 1;
+    bits.ac_bts1_size = 135;
+    bits.ac_bts2_size = 45;
+    bits.ac_rsaw_size = 45;
+    can_bittime_set(CAN1, &bits);
+    can_stb_transmit_mode_set(CAN1, CAN_STB_TRANSMIT_BY_FIFO);
+    can_filter_config_type wanted;
+    can_filter_default_para_init(&wanted);
+    wanted.code_para.id = 0x123;
+    wanted.code_para.id_type = CAN_ID_STANDARD;
+    wanted.mask_para.id = 0;
+    wanted.mask_para.id_type = FALSE;
+    wanted.mask_para.data_length = 0xf;
+    wanted.mask_para.frame_type = TRUE;
+    wanted.mask_para.recv_frame = TRUE;
+    can_filter_set(CAN1, CAN_FILTER_NUM_0, &wanted);
+    can_software_reset(CAN1, FALSE);
+    can_filter_enable(CAN1, CAN_FILTER_NUM_0, TRUE);
+    can_retransmission_limit_set(CAN1, CAN_RE_TRANS_TIMES_UNLIMIT);
+    can_rearbitration_limit_set(CAN1, CAN_RE_ARBI_TIMES_UNLIMIT);
+    can_mode_set(CAN1, CAN_MODE_COMMUNICATE);
+    can_txbuf_type t = {0};
+    t.id = 0x400;
+    t.id_type = CAN_ID_STANDARD;
+    t.frame_type = CAN_FRAME_DATA;
+    t.data_length = CAN_DLC_BYTES_2;
+    t.data[0] = 'A';
+    t.data[1] = 'r';
+    bool sent =
+        can_txbuf_write(CAN1, CAN_TXBUF_PTB, &t) == SUCCESS && can_txbuf_transmit(CAN1, CAN_TRANSMIT_PTB) == SUCCESS;
+    while (can_flag_get(CAN1, CAN_TPIF_FLAG) != SET) {
+    }
+    can_flag_clear(CAN1, CAN_TPIF_FLAG);
+    t.id = 0x12345678;
+    t.id_type = CAN_ID_EXTENDED;
+    t.data[0] = 't';
+    sent = sent && can_txbuf_write(CAN1, CAN_TXBUF_STB, &t) == SUCCESS &&
+           can_txbuf_transmit(CAN1, CAN_TRANSMIT_STB_ALL) == SUCCESS;
+    while (can_flag_get(CAN1, CAN_TSIF_FLAG) != SET) {
+    }
+    num("can-sends", sent);
+    while (ticks < 450) {
+    }
+    can_rxbuf_type r;
+    uint32_t good = 0;
+    while (can_rxbuf_status_get(CAN1) != CAN_RXBUF_STATUS_EMPTY && can_rxbuf_read(CAN1, &r) == SUCCESS)
+        good = 10 * good + (r.id == 0x123 && r.id_type == CAN_ID_STANDARD && r.data_length == CAN_DLC_BYTES_2 &&
+                            r.data[0] == (good ? 'b' : 'a'));
+    num("can-hears", good);
+    num("can-errors", can_receive_error_counter_get(CAN1) + can_transmit_error_counter_get(CAN1));
+    can_reset(CAN1); /* it will sleep, and then the PLL stops */
+}
+
 static void flash_works(void) {
     flash_unlock();
     num("flash", flash_sector_erase(SETTINGS) == FLASH_OPERATE_DONE &&
@@ -329,6 +392,7 @@ int main(void) {
         i2c_works();
         adc_works();
         timers_work();
+        can_works();
         flash_works();
         sleeps();
         /* 40 periods of 32 / 35 kHz; it is fed three times before they are over. */

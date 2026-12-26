@@ -498,7 +498,8 @@ static void can_clock(nh_part *p, chip *c, int n) {
     f->clock = clock;
     if (f->ctrl & CAN_RESET)
         return;
-    if (ran)
+    bool held = c->rcc.reset[blocks[B_CAN1].bus] & clock_bits(B_CAN1); /* by CAN1RST, which ends all anyway */
+    if (ran && !held)
         nh_fault(p, "the clock of CAN1 changes while it takes part in the bus");
     can_leave(p, c);
     can_join(p, c);
@@ -565,12 +566,20 @@ static uint32_t *can_word(can_frame *e, uint32_t reg) {
     return reg < 12 ? &e->head[reg / 4] : reg >= 16 && reg < 80 ? &e->data[(reg - 16) / 4] : NULL;
 }
 
+/* The buffer that CAN_TBUF is now */
+static can_frame *can_filled(can *f) {
+    return f->ctrl & CAN_TBSEL ? &f->stb[(f->first + f->fill_stb) % CAN_SECONDARIES] : &f->ptb;
+}
+
 static uint32_t can_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
     (void)n;
     can *f = &c->can;
     uint32_t v = 0, at = reg & 3, word = reg & ~3u, filter = f->acfctrl & 15;
-    if (bytes != 4 && word > CAN_ACFCTRL && word < CAN_TBUF_END)
-        nh_fault(p, "a frame or filter of CAN1 is read in parts (RM 22.7)");
+    /* No fault: the loop of can_rxbuf_read() in Artery's own library becomes such reads when clang translates it. */
+    if (bytes != 4 && word > CAN_ACFCTRL && word < CAN_TBUF_END && !f->in_parts) {
+        f->in_parts = true;
+        nh_note(p, "a frame or filter of CAN1 is read in parts, where the manual allows only whole words (RM 22.7)");
+    }
     if (word >= CAN_RBUF && word < CAN_RBUF_END) {
         const uint32_t *r = f->fill ? can_word(&f->rb[f->get], word - CAN_RBUF) : NULL;
         return (r ? *r : 0) >> 8 * at & lanes(bytes);
@@ -579,6 +588,10 @@ static uint32_t can_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
         const uint32_t *set = word < CAN_FMID ? f->code[filter] : f->mask[filter];
         uint32_t k = (word - (word < CAN_FMID ? CAN_FCID : CAN_FMID)) / 4;
         return (k < 3 ? set[k] : 0) >> 8 * at & lanes(bytes);
+    }
+    if (word >= CAN_TBUF && word < CAN_TBUF_END) { /* Artery's library writes its fields one after the other. */
+        const uint32_t *t = can_word(can_filled(f), word - CAN_TBUF);
+        return (t ? *t : 0) >> 8 * at & lanes(bytes);
     }
     switch (word) {
     case CAN_TNCFG:
@@ -625,8 +638,7 @@ static uint32_t can_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
         v = f->inten;
         break;
     default:
-        if (word < CAN_TBUF || word >= CAN_TBUF_END)
-            no_register(p, "CAN1", reg);
+        no_register(p, "CAN1", reg);
     }
     stays(p, c, NEVER);
     return v >> 8 * at & lanes(bytes);
@@ -709,7 +721,7 @@ static void can_write_frame(nh_part *p, can *f, uint32_t reg, uint32_t value) {
                  others ? "none of the secondary buffers is free" : "the primary buffer waits to be sent");
         return;
     }
-    uint32_t *to = can_word(others ? &f->stb[(f->first + f->fill_stb) % CAN_SECONDARIES] : &f->ptb, reg);
+    uint32_t *to = can_word(can_filled(f), reg);
     if (to)
         *to = value;
     if (reg == 0 && value >> 31)

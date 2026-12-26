@@ -43,6 +43,8 @@ static const struct {
     {"TMR9", "OPT2", 1},
     {"TMR10", "OPT2", 1},
     {"TMR11", "OPT2", 1},
+    {"CAN1", "TNCFG", 0x02010807}, /* RM table 22-9 */
+    {"CAN1", "LLCSIZE", 0x00100000},
     {"SPI1", "I2SCLK", 2},
     {"SPI2", "I2SCLK", 2},
     {"ERTC", "SBS", 0xff},  /* it counts down from the divider as soon as it has a clock */
@@ -67,15 +69,6 @@ static bool is_none(size_t i) {
            !strcmp(all[i].name, "STIR");
 }
 
-/* Blocks that the model does not have, and says so */
-static bool is_absent(size_t i) {
-    static const char *const blocks[] = {"CAN1"};
-    for (size_t k = 0; k < sizeof blocks / sizeof *blocks; k++)
-        if (!strcmp(all[i].block, blocks[k]))
-            return true;
-    return false;
-}
-
 int main(void) {
     static const uint32_t enables[] = {CRM_AHBEN1, CRM_APB1EN, CRM_APB2EN};
     static const uint32_t blocks[] = {0x00401027, 0x32624836, 0x00075311}; /* RM 4.3.10 to 4.3.12 */
@@ -91,7 +84,7 @@ int main(void) {
         for (int k = 0; k < 3; k++)
             is = all[i].address == enables[k] ? was : is;
         const char *said = strstr(bench_log(b), "FAULT");
-        if (is_absent(i) || is_none(i) ? !said : said || is != first(i)) {
+        if (is_none(i) ? !said : said || is != first(i)) {
             wrong++;
             printf("%s_%s at 0x%08x is 0x%08x, not 0x%08x%s%.200s\n", all[i].block, all[i].name,
                    (unsigned)all[i].address, (unsigned)is, (unsigned)first(i), said ? ": " : "", said ? said : "");

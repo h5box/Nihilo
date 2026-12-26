@@ -15,6 +15,7 @@ void set(uint32_t addr, uint32_t value);
 #define CRM_PLLCFG (CRM + 0x04)
 #define CRM_CFG (CRM + 0x08)
 #define CRM_CLKINT (CRM + 0x0c)
+#define CRM_APB1RST (CRM + 0x20)
 #define CRM_AHBEN1 (CRM + 0x30)
 #define CRM_APB1EN (CRM + 0x40)
 #define CRM_APB2EN (CRM + 0x44)

@@ -346,8 +346,22 @@ TEST(what_it_has) {
     CHECK(reg(LLCSIZE) == (80 << 16 | 64));
     put(LLCFORMAT, 15);
     CHECK(reg(LLCSIZE) == (24 << 16 | 8));
+    CHECK(get8(CAN1 + LLCSIZE + 2) == 24);
+    fill(STANDARD(0x123), 0, 5, "abc"); /* can be read, too */
+    CHECK(reg(TBUF) == STANDARD(0x123) && reg(TBUF + 4) == 3 && reg(TBUF + 16) == 0x636261);
+    add(TBSEL);
+    CHECK(reg(TBUF) != STANDARD(0x123));
+    put(CTRLSTAT, reg(CTRLSTAT) & ~(uint32_t)TBSEL);
     put(TTCFG, 1 << 24);
     expect_fault("time triggered CAN");
+    /* Artery's library reads the data of a frame in parts when clang translates it. */
+    CHECK(get8(CAN1 + RBUF) == 0);
+    CHECK(strstr(bench_log(b), "is read in parts"));
+    set_bits(CRM_APB1RST, BIT(25));
+    clear_bits(CRM_APB1RST, BIT(25));
+    CHECK(reg(CTRLSTAT) == 0x00900080);
+    no_fault();
+    start();
     fill(STANDARD(1), FDF, 6, "a");
     add(TPE);
     if (bench_listens(b, PORT)->flags & NH_FD) { /* an AT32M416 */

@@ -39,7 +39,7 @@ fn image(dir: &Path) -> Option<()> {
         &format!("{LIBRARY}/middlewares/i2c_application_library"),
     ];
     flags.extend(headers.iter().map(|d| format!("-I{d}")));
-    let modules = "adc crm dma ertc exint flash gpio i2c misc pwc scfg spi tmr usart wdt wwdt";
+    let modules = "adc can crm dma ertc exint flash gpio i2c misc pwc scfg spi tmr usart wdt wwdt";
     let mut sources: Vec<String> = modules.split(' ').map(|m| format!("{LIBRARY}/libraries/drivers/src/at32m412_416_{m}.c")).collect();
     sources.push(format!("{device}/system_at32m412_416.c"));
     sources.push(format!("{device}/startup/gcc/startup_at32m412_416.s"));
@@ -81,6 +81,23 @@ device Library {
     mcu.PA9 -- tx: TestPoint
     mcu.PA0 -- level: TestPoint
     mcu.PA8 -- mcu.PA6
+    net HIGH
+    net LOW
+    own: CanDriver
+    far: CanDriver
+    own.VCC -- V3V3
+    own.GND -- GND
+    own.S -- GND
+    far.VCC -- V3V3
+    far.GND -- GND
+    far.S -- GND
+    mcu.PA12 -- own.D
+    mcu.PA11 -- own.R
+    own.bus -- far.bus
+    own.H -- HIGH
+    own.L -- LOW
+    HIGH -- end1: Res(100ohm) -- LOW
+    HIGH -- end2: Res(100ohm) -- LOW
     V3V3 -- up_sda: Res(2.2k) -- mcu.PB7
     V3V3 -- up_scl: Res(2.2k) -- mcu.PB6
     harness {
@@ -97,6 +114,9 @@ device Library {
         memory.GND -- GND
         memory.SDA -- mcu.PB7
         memory.SCL -- mcu.PB6
+        friend: CanNode(0x123, length: 2)
+        friend.GND -- GND
+        friend.can -- far.can
         echo: SpiPart
         echo.GND -- GND
         echo.SCK -- mcu.PB3
@@ -105,11 +125,12 @@ device Library {
         echo.CS -- mcu.PB0
     }
 }
-scenario it for 2600ms {
+scenario it for 3100ms {
     at 0s set supply.volts 3.3V
     at 0s set hand.volts 1V
-    expect term \"no more\" by 2400ms
-    expect term \"done\" by 2500ms
+    at 430ms send friend \"ab\"
+    expect term \"no more\" by 2900ms
+    expect term \"done\" by 3000ms
 }
 ";
 
@@ -127,6 +148,9 @@ const EXPECTED: &[(&str, i64, i64)] = &[
     ("scan", 1489, 3),
     ("period", 9000, 1), // 180 MHz / 20 kHz
     ("high", 3400, 1),
+    ("can-sends", 1, 0),
+    ("can-hears", 11, 0),
+    ("can-errors", 0, 0),
     ("flash", 1, 0),
     ("again", 1, 0), // RM 5.2.3: what has been programmed takes nothing but zeros
     ("woken", 1, 0),
@@ -162,6 +186,8 @@ fn artery_runs_an_at32m412() {
     let text = report.nodes[0].consoles.get("term").cloned().unwrap_or_default();
     let faults: Vec<_> = report.nodes[0].log.iter().filter(|l| l.fault).map(|l| format!("{} {}: {}", l.at, l.part, l.text)).collect();
     assert!(report.passed && faults.is_empty(), "{text}\n{faults:#?}\n{:#?}", report.checks);
+    let heard = report.nodes[0].log.iter().filter(|l| l.part == "friend").filter_map(|l| l.text.split_once(" at "));
+    assert_eq!(heard.map(|l| l.0).collect::<Vec<_>>(), ["heard 41 from 400", "heard 74 from 12345678", "sent 61", "sent 62"]);
     let said: Vec<(&str, i64)> = text.lines().filter_map(|l| l.split_once('=')).map(|(n, v)| (n, v.parse().unwrap())).collect();
     let names = |list: Vec<&str>| list.join(" ");
     assert_eq!(names(said.iter().map(|s| s.0).collect()), names(EXPECTED.iter().map(|e| e.0).collect()));

@@ -185,7 +185,8 @@ typedef struct can {
     bool primary, one, all;             /* what it has been asked to send */
     bool aborts_primary, aborts_others; /* once nothing of them is on the wire */
     bool next;                          /* TSNEXT waits for a buffer that is free */
-    bool rov, rop, joined, off, noted;  /* a frame was lost; restricted; part of the bus; bus-off; that it went off */
+    bool rov, rop, joined, off, noted,
+        in_parts; /* a frame was lost; restricted; part of the bus; bus-off; two notes that come once */
 } can;
 
 /* Numbers of the ports for messages, see talk.c */
