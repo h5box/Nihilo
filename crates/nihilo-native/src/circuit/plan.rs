@@ -951,6 +951,17 @@ impl<'d> Plan<'d> {
         for e in self.elements.iter().filter(|e| self.is_cable(e)).filter(direct) {
             join(e.nodes.clone());
         }
+        // A regulator holds its output through milliohms, and a switch or a shunt ties two firm nets as closely. Apart,
+        // one side would take a long step with a millivolt that the other lost in its last microsecond, and that times
+        // a hundred siemens for the whole step is a charge that nobody gave.
+        for e in self.elements.iter().filter(|e| !self.is_cable(e)) {
+            let ends: Vec<NodeId> = e.carrying().filter(|n| *n != self.ground && within.contains(n)).collect();
+            if e.kind == ElementKind::Ldo || ends.iter().all(|n| firm.contains(n)) {
+                for w in ends.windows(2) {
+                    together.join(w[0], w[1]);
+                }
+            }
+        }
         let mut found: Vec<Vec<NodeId>> = Vec::new();
         let mut draws = Draws::new();
         self.give_firm(&firm, within, &mut together, &mut draws);
