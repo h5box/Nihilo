@@ -37,8 +37,8 @@ finished, and pass on what concerns yours.
 - **Other chips.** Seven controllers can be simulated: CH32V003, ESP32-C3, STM32G031, STM32G431, STM32G474, STM32F405 and one of the two cores of the
   RP2354A. There is no FPGA, and no radio but a module that brings its firmware along. A computer with Linux, as on `examples/brain`, is replaced by
   something that writes registers.
-- **Some kinds of parts.** The registry has 367 packages. It has no sensor that measures a distance with light, no reader for NFC, no codec, no motor
-  that vibrates, no electronic paper, no cellular module and no bare radio chip for WLAN or Bluetooth. `nihilo parts` finds what there is. A part of
+- **Some kinds of parts.** The registry has 372 packages. It has no laser that measures a distance, no reader for NFC, no codec,
+  no cellular module and no bare radio chip for WLAN or Bluetooth. `nihilo parts` finds what there is. A part of
   your own goes into the project, see [PACKAGES.md](PACKAGES.md).
 - **Other boards** than flat, stiff ones with two, four or six layers and holes that go all the way through.
 - **Learn from the field.** Nothing comes back by itself. `nihilo replay` plays the record that a device kept, if somebody brings it.
@@ -111,7 +111,7 @@ find the discs: write `differs` at a stimulus if every promise is to hold at bot
 
 24 packages, drawn by lot, were read against their datasheets once more. All had the right pins and pads. Several did not ask for a part that the
 datasheet demands, or forgave what the chip does not. Their own scenarios noticed 21 of 106 small changes made to them on purpose, so a green test of
-a package says little about its numbers. Of some 270 of the 367 packages the pins and limits were read a second time.
+a package says little about its numbers. Of some 270 of the 372 packages the pins and limits were read a second time.
 
 `nihilo add` put each of 539 types of parts once into an empty project with 5 V and 3.3 V. None broke the source or the program. 69 came out clean,
 most of the others with open wires, which it names.
@@ -166,16 +166,17 @@ closed case 35.6 K above the room where 30 K were measured. [PHYSICS.md](PHYSICS
 
 ### Devices of this repository
 
-None of them was built. `nihilo fab` ends with a package for the factory for `sentinel`, `examples/wifi-lamp`, `examples/lever`, `examples/joint24`,
-and `scale` and `valve-guard` of `examples/blocks`. Of 172 mistakes in the assembly of `examples/wifi-lamp` the test of finished boards finds 103; 27
+None of them was built. `nihilo fab` ends with a package for the factory for `sentinel`, `examples/wifi-lamp`, `examples/lever`, `scale` and
+`valve-guard` of `examples/blocks`, and for `examples/joint24` as it was before it had its relays. Of 172 mistakes in the assembly of `examples/wifi-lamp` the test of finished boards finds 103; 27
 do no harm, 27 no instrument shows, and 15 pass.
 
 - `examples/arm-driver`, a board for the servos of an SO-101 arm: the unmodified LeRobot moves the simulated arm through its USB port, within
   0.2 degrees of MuJoCo's bodies on the same servo. It cannot tell whether the program on the computer has crashed or is silent. `fab` refuses its
   package: 2 of 472 attacks leave the servos off until somebody presses the button. When the supply comes back, also from cold, the board takes 6.6 A
   for a short circuit; it starts into 6 A.
-- `examples/joint24`, a joint with an STM32G431: its torque at stall is within 5 % of what the motor gives at 5, 10 and 20 A. Of 252 attacks 217 leave
-  it as it was, after 32 it works again, 3 nobody could judge, and none does damage. Yet a supply that ripples at 10 kHz for good, by 2.4 V, would
+- `examples/joint24`, a joint with an STM32G431: its torque at stall is within 5 % of what the motor gives at 5, 10 and 20 A. Before it had its
+  relays 217 of 252 attacks left it as it was, after 32 it worked again, 3 nobody could judge, and none did damage. With them it keeps its
+  promises, but nobody has attacked it and no whole `fab` has been run. A supply that ripples at 10 kHz for good, by 2.4 V, would
   overload its capacitors, and the program does not say so. With 10 A in a room of 40 °C its driver ends at 79 °C. Its test of finished boards lets
   good ones pass and finds 56 % of 888 mistakes in the assembly. It never moves the motor and never opens the stop, for nobody at the jig can set the
   slide switch or push in a live plug: a board that lacks a part of the stop passes. Try the motor, the bus and the stop of every board by hand. At
@@ -184,8 +185,8 @@ do no harm, 27 no instrument shows, and 15 pass.
   whether the stop still works when the driver, the chip, the transceiver, the encoder or a transistor is broken.
 - `examples/arm6`, an arm of six joints with a hub: it moves within 0.3 degrees of MuJoCo. Its masses, friction and gears are estimates in part.
   Minutes of work and their heat were not simulated, and no whole `fab` of the hub has ended.
-- `examples/brain`, a carrier for a Raspberry Pi CM5: 6 of 349 attacks damage a part, four of them 24 V at the plug of the stop, and 30 nobody could
-  judge. One is a fault of its harness; whether the board or a model causes the others has not been looked into. `fab` writes no files for the factory.
+- `examples/brain`, a carrier for a Raspberry Pi CM5: none of 355 attacks damages a part, after 81 it works again, and 30 nobody could judge, for no
+  scenario looks at what its inertial sensor says. No whole `fab` has ended yet, so there are no files for the factory.
 - `examples/walker`, a biped in MuJoCo whose ten servos are moved by the simulated board and firmware, at a third of the speed of the clock. Nothing
   real stands beside it.
 - `examples/duck`, a walking duck: fourteen servos in the printed frame of a public robot. Its parts get to their places and turn through their ranges without meeting,
@@ -229,8 +230,8 @@ What helps most comes first.
 2. **An arm that holds itself.** With the relays of `examples/joint24` it sinks and does not fall when the stop is pressed or the supply is gone; what
    would hold it is a brake with a spring. And a second contact in the emergency stop, read by the hub.
 3. **What the simulation should learn.** Losses at the edges, recovery and saturation. Two grounds. The second core of the RP2350, Standby and the
-   HRTIM of the STM32. Surge, burst, and 9 to 20 V at a USB socket. How exact the hand of an arm is, with the play of its gears. A machine without a
-   fixed base. A machine at a speed at which one can work with it.
+   HRTIM of the STM32. Surge, burst, and 9 to 20 V at a USB socket. How exact the hand of an arm is, with the play of its gears. A machine at a
+   speed at which one can work with it.
 4. **What the factory side lacks.** An order that somebody sends. A copy of the assembler's preview, so that a wrong angle is seen in time. Prices for
    four and six layers and for milled parts.
 5. **What a source should be able to say.** The emergency stop of a single device. That a warning is accepted, and why. How wide the copper of a

@@ -33,8 +33,9 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 
 ## 3. From an arm to something that walks
 
-1. **A machine without a fixed base.** The bodies of `examples/walker` live in MuJoCo, and only board and servos here, at 0.3 times real time. The first small
-   step is a car: two wheels, a gyroscope, a table with an edge. [examples/walker/README.md; OLD/reviews/blind/README.md, 109]
+1. **Something that walks here.** A machine may stand on the ground now: `loose`, `ground`, `pad` in [docs/LANGUAGE.md](../docs/LANGUAGE.md). Nothing with legs has
+   walked in `sim` yet with its motors and its board: the bodies of `examples/walker` live in MuJoCo, and only board and servos here, at 0.3 times real time. The
+   first small step is a car: two wheels, a gyroscope, a table with an edge. [examples/walker/README.md; OLD/reviews/blind/README.md, 109]
    After a board that lets a robot of 40 cm walk come a servo of 20 g instead of one of 55 g, sensors of distance and a camera's socket, a gait that was
    learned from outside and feels what the sensors feel. Its shells come from outside: [duck/README.md](duck/README.md), goal 4 of this week.
 2. **Speed.** A second of the arm takes some 100 s of one core, so nobody has played ten minutes of work, in which motors get warm. Units take steps

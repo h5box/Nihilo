@@ -179,6 +179,9 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
 - **Shapes from files** (`file` in a `solid`) are taken as full. What they bear is not looked at, and
   where closed bodies in one file overlap, their weight counts twice. Two of neighbouring links may lie in each other around their joint: `check` tells
   where they do so farther from the axis than at rest, not whether the opening that this needs can be cut without a hole in the skin.
+- **Skins** of triangles (STL) do not go into the STEP file of the machine. A free form of a STEP file is measured by triangles within 0.005 mm of
+  it; one free form within another, as a curved shell has it, is refused: bring that as STL. Screws and cables behind a skin are not looked at. An
+  opening is judged for parts of which the source says where they stand, and only that the way is free, not that a plug or a finger gets there.
 - **Screws** are computed as EN 1993-1-8 does, without its safety factors, but not whether they come loose or what a threaded insert holds.
 - **Making it.** Walls, sizes and corners are held against what two makers publish, but not the reach of a tool, clamping, warping, fits, or whether a
   press gets between two flanges.
@@ -339,4 +342,4 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 - How wide the copper of a `module` has to be, but in its brief.
 - One cable that ends in more than two connectors.
 - For a package: a lowest voltage that follows another pin, such as 0.3 V below VS at the upper output of a gate driver.
-- A machine without a fixed base, a closed chain of links, a planetary gear or a belt but as a `ratio`.
+- A closed chain of links, a planetary gear or a belt but as a `ratio`.
