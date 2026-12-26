@@ -194,8 +194,8 @@ do no harm, 27 no instrument shows, and 15 pass.
   keep the line at 3 V, whatever the button does; four came to no verdict. No whole `fab` has ended yet, so there are no files for the factory.
 - `examples/walker`, a biped in MuJoCo whose ten servos are moved by the simulated board and firmware, at a third of the speed of the clock. Nothing
   real stands beside it.
-- `examples/duck`, a walking duck: fourteen servos in the printed frame of a public robot. Its parts get to their places and turn through their ranges without meeting,
-  and it walks in MuJoCo with servos of the package `servo/sts3215`. It has no board, no screws and no skin yet, and nobody has built it.
+- `examples/duck`, a walking duck: fourteen servos in the printed frame of a public robot, in 49 printed shells and with a main board of its own. Its parts get to their places and
+  turn through their ranges without meeting, and it walks in the simulator on the simulated board. Its screws are not modelled, and nobody has built it.
 
 ### Records of real devices
 
