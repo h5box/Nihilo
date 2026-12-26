@@ -1,0 +1,58 @@
+// An RP2040 as it stands on small boards from a shop, for example the RP2040-Zero of Waveshare: 2 MiB of flash, a
+// crystal of 12 MHz, a light at GPIO16. Its program is loaded into the RAM as that of ../rp2040.
+use led/ws2812b
+use mcu/rp2040
+use passive
+use power/usb-c-3v3
+use world/computer
+use world/usb-host
+
+device Rp2040Stairs {
+    brief "A bare RP2040 that does one thing after the other, for a meter in its cable"
+
+    net VBUS 5V
+    net V3V3 3.3V
+    net DP
+    net DM
+    net GND ground
+
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+
+    brain: Rp2040Core
+    brain.v3v3 -- V3V3
+    brain.gnd -- GND
+    lamp: Ws2812b
+    brain.mcu.out(light, pin: GPIO16) -- lamp.DIN
+    lamp.VDD -- V3V3
+    lamp.VSS -- GND
+    // DS 5.5.3.4 wants 27 ohm in each wire: the next that the registry has.
+    brain.mcu.usbfs(host).dp -- rdp: Res(22ohm) -- DP
+    brain.mcu.usbfs(host).dm -- rdm: Res(22ohm) -- DM
+    DP -- usb.j.DP1 -- usb.j.DP2
+    DM -- usb.j.DN1 -- usb.j.DN2
+
+    board {
+        size 45mm x 50mm
+        rules { track 0.15mm; clearance 0.15mm; edge 0.3mm; via 0.5mm drill 0.3mm }
+        place brain.mcu at 22mm 25mm
+        place usb.j edge bottom at 22mm
+    }
+
+    harness {
+        source: UsbHost
+        source.cable -- usb.cable
+        pc: Computer
+        pc.GND -- GND
+        pc.DP -- usb.j.DP1
+        pc.DM -- usb.j.DN1
+    }
+}
+
+// A round is 2 s of marks and then its steps of 3 s; the second has the computer.
+scenario rounds for 94s {
+    expect pc "step 0 rest" by 52s
+    expect pc "that was all" by 93s
+}
