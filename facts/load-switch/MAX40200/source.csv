@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Maxim Integrated,,,,,1
+title,"MAX40200 Ultra-Tiny Micropower, 1A Ideal Diode with Ultra-Low Voltage Drop",,,,,1
+document,19-8728,,,,,1
+revision,3,,,,,1
+date,2/20,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/a6ea4fb42ef6eccc526550ac52976fd2.pdf?productCode=C3227637,,,,,-
+sha256,2784a9bf52ca50766ceb644921682fdf97592f5d9ba25e51ef56785ed67dff31,,,,,-
+pages,14,,,,,-
+number,MAX40200AUK+T,SOT-23-5,-40C..125C,-,-,13
+number,MAX40200AUK+,SOT-23-5,-40C..125C,-,-,13

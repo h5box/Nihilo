@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS22965 5.7-V, 6-A, 16-mΩ On-Resistance Load Switch",,,,,1
+document,SLVSBJ0F,,,,,1
+revision,F,,,,,1
+date,AUGUST 2016,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps22965.pdf,,,,,-
+sha256,3300eef743d7871f96c752227ae8f958006a902123ce2df351cf0772ec95a7e1,,,,,-
+pages,32,,,,,-
+number,TPS22965DSGR,WSON-8,-40C..105C,reel 3000,-,24
+number,TPS22965DSGT,WSON-8,-40C..105C,reel 250,-,24
+number,TPS22965NDSGR,WSON-8,-40C..105C,reel 3000,-,24

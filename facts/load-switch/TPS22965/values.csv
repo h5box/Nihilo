@@ -1,0 +1,44 @@
+item,least,typical,most,unit,condition,page
+switches,-,1,-,x,-,1
+on_ohms,-,16,25,mohm,vin=5V; VBIAS=5V,6
+on_ohms,-,16,25,mohm,vin=3.3V; VBIAS=5V,6
+on_ohms,-,16,25,mohm,vin=1.8V; VBIAS=5V,6
+on_ohms,-,16,25,mohm,vin=1.5V; VBIAS=5V,6
+on_ohms,-,16,25,mohm,vin=1.2V; VBIAS=5V,6
+on_ohms,-,16,25,mohm,vin=0.8V; VBIAS=5V,6
+quiescent_current,-,50,75,uA,vin=5V,6
+shutdown_current,-,-,2,uA,vin=5V,6
+leakage,-,-,-,-,vin=-,-
+limit_current,-,-,-,-,-,-
+limit_constant,-,-,-,-,-,-
+limit_set,-,-,-,-,rset=-,-
+short_current,-,-,-,-,-,-
+limit_delay,-,-,-,-,-,-
+on_delay,-,660,-,us,vin=5V,8
+rise_time,-,1985,-,us,vin=5V ct=1000pF,8
+off_delay,-,9,-,us,vin=5V,8
+slope_formula,-,yes,-,-,-,17
+discharge_ohms,-,225,300,ohm,-,6
+reverse,-,diode,-,-,-,18
+reverse_threshold,-,-,-,-,-,-
+status_low,-,-,-,-,isink=-,-
+status_delay,-,-,-,-,-,-
+input_capacitor,1,-,-,uF,-,5
+enable_high,1.1,-,-,V,-,5
+enable_low,-,-,0.5,V,-,5
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,4
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,0.5,uA,-,6
+lockout_rise,-,-,-,-,-,-
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,42.1,-,C/W,-,6
+theta_jc_bottom,-,13.2,-,C/W,-,6
+junction_most,-,-,125,C,-,5
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

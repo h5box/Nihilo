@@ -1,0 +1,10 @@
+- Downloaded from LCSC (`19-8728; Rev 3; 2/20`) under Maxim Integrated branding (now Analog Devices); `analog.com` refuses programs.
+- Page 13 references `MAX40200AUK+` (without `+T` reel suffix; reel quantity unstated) and external drawings `21-0057` / `90-0174` at `maximintegrated.com/packages` (unavailable via `analog.com` or distributors), so `case.csv` has only `pads=5`.
+- `MAX40200AUK+T` is SOT-23-5 (1.0 A abs max); p.1 headline drops (43 mV at 500 mA, 85 mV at 1 A) and 1.2 A rating belong to the WLP package, excluded here.
+- No `on_ohms` is specified; SOT-only forward voltage drop (`V_FWD`, p.2) is 32/65 mV (100 mA), 63/110 mV (200 mA, 1.5 V), 46/90 mV (200 mA, 3.3 V), 97/175 mV (500 mA), and 197/350 mV (1 A pulsed, Note 3).
+- `watts` is `-` because p.2 prints 312.60 mW at +70 C (derate 3.90 mW/C above +70 C), not at 25 C; `theta_JC` is 81 C/W (omitted from `theta_jc_bottom`, no exposed pad). Continuous current into EN abs max is 10 mA.
+- No ESD rating or UVLO is given. Page 9 prose calls it "500mA that the MAX40200 is specified for", whereas p.1 and p.2 allow 1.0 A.
+- Thermal protection hysteresis is 10 C in Table p.3 vs. 12 C in prose p.11; `shutdown_hysteresis` takes 10 C.
+- `on_delay` (65 us) is Enable Time to 90% and `off_delay` (1.6 ms) is Disable Time to <=1 mA (ROUT=33 ohm, COUT=4.7 uF; p.3 has a typo saying EN "toggled from 0V to 3.3V" for Disable Time). Power-Up Delay Time is also 65 us.
+- Reverse operation currents (EN=VDD, VOUT-VDD=0.1 V): -1.5/0.072/1.5 uA (VDD), 1.2/3.5 uA (OUT); reverse VDD leakage (VDD=0 V, VOUT=5.5 V): -5.5/-0.55/+2.5 uA. No forward off-state leakage is given.
+- `reverse_threshold` (20 mV typ) says "Voltage between VDD and VOUT" without stating polarity. EN has a weak internal pullup (no value; Rev 2/3 updated Pin Description), hysteresis 50 mV typ, yet EN=VDD draws 0.5/2.5 uA (EN=0 V: -1/-0.1/+0.1 uA).

@@ -1,0 +1,39 @@
+item,least,typical,most,unit,condition,page
+switches,-,1,-,x,-,1
+on_ohms,-,-,-,-,vin=-,-
+quiescent_current,-,7,18,uA,vin=3.3V,2
+shutdown_current,-,0.7,2.5,uA,vin=3.3V,2
+leakage,-,-,-,-,vin=-,-
+limit_current,-,-,-,-,-,-
+limit_constant,-,-,-,-,-,-
+limit_set,-,-,-,-,rset=-,-
+short_current,-,-,-,-,-,-
+limit_delay,-,-,-,-,-,-
+on_delay,-,65,-,us,vin=3.3V; Enable Time to 90% ROUT=33ohm COUT=4.7uF,3
+rise_time,-,-,-,-,vin=- ct=-,-
+off_delay,-,1.6,-,ms,vin=3.3V; Disable Time to <=1mA ROUT=33ohm COUT=4.7uF,3
+slope_formula,-,no,-,-,-,8
+discharge_ohms,-,-,-,-,-,-
+reverse,-,blocked,-,-,-,1
+reverse_threshold,-,20,-,mV,-,2
+status_low,-,-,-,-,isink=-,-
+status_delay,-,-,-,-,-,-
+input_capacitor,0.33,-,-,uF,-,9
+enable_high,1.2,-,-,V,-,3
+enable_low,-,-,0.6,V,-,3
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,8
+enable_open,-,on,-,-,-,8
+enable_ohms,-,-,-,-,-,-
+enable_current,-,0.5,2.5,uA,-,3
+lockout_rise,-,-,-,-,-,-
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,2
+shutdown_temperature,-,154,-,C,-,3
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,10,-,C,-,3
+counts_from,-,-,-,-,pin=-,-

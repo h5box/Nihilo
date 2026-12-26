@@ -1,0 +1,10 @@
+- Source: TI `SLVSBJ0F` (Aug 2012 - Rev Aug 2016, 32 pp.); p.24 addendum (10-Nov-2025) lists `TPS22965DSGR` (reel 3000), `TPS22965DSGT` (reel 250), and `TPS22965NDSGR` (reel 3000, no QOD per p.4/p.17); `.A`/`G4` omitted.
+- `limits.csv`: `operating` `VIN` max is printed `VBIAS` (p.5), left `-` per rule 5. `CT` omitted from Sec 7.1 (p.17 notes `CT` up to 12 V). `peak-amps` = 8 A (<300 us, 2% duty). ESD CDM `±1000 V` (p.5).
+- `values.csv` `on_ohms` (p.6): from Sec 7.5 `VBIAS = 5 V` (`IOUT = -200 mA`; typ 25 C, max -40..105 C). Sec 7.6 (`VBIAS = 2.5 V`, p.7) lists 17..20 mohm typ / 27..28 mohm max for `VIN = 0.8..2.5 V`.
+- `values.csv` `quiescent_current`/`shutdown_current` (p.6): `IQ VVBIAS` (`50/75 uA`) and `ISD VBIAS` (`2 uA` max, `VOUT = 0 V`) at `VBIAS = 5 V`. `ISD VIN` (`VON = GND, VOUT = 0 V`) is `0.005/5 uA` at `VIN = 5 V`; no separate open-output `shutdown_current` or input-to-output `leakage` row.
+- `values.csv` `on_delay`/`rise_time`/`off_delay` (p.8): `VIN = VON = VBIAS = 5 V, TA = 25 C, RL = 10 ohm, CL = 0.1 uF, CT = 1000 pF`. Table 1 (p.17) also lists `tR = 180 us` (`CT = 0 pF`) and `1983 us` (`CT = 1000 pF`) at `VIN = 5 V`.
+- `values.csv` `slope_formula` (p.17 Eq. 1): `SR = 0.38 * CT + 34` (`SR` in `us/V`, `CT` in `pF`, `VBIAS = 5 V`, not for `CT = 0 pF`).
+- `values.csv` `discharge_ohms` (p.6 `RPD`): `TPS22965` only (`225/300 ohm` at `VIN = VBIAS = 5 V`; `275/325 ohm` at `2.5 V`, p.7). `TPS22965N` has no QOD.
+- `values.csv` `reverse` (p.18 Sec 10.1.3): integrated NMOS body diode allows current from `VOUT` to `VIN` if `VOUT > VIN`.
+- `values.csv` `enable_open`: `ON` must not be left floating (p.4). No UVLO or thermal shutdown specified.
+- `case.csv` `WSON-8` (`DSG0008A`, p.29-30): `4218900/E 08/2022`; exposed thermal pad `0.9±0.1 x 1.6±0.1` (p.29), NSMD metal pads `0.5 x 0.25` with `1.9` centres (p.30).
