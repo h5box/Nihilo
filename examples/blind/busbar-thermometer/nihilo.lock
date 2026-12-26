@@ -6,11 +6,11 @@ sha256 = "24fbc98447bc7dd182bf12aedfb852351adde037353066fc5ef0bb22b95b18fd"
 
 [packages."comms/rs485"]
 version = "1.0.0"
-sha256 = "625f87c7713537e84f6c6a4d92dd70c83ec1fc861bc70b7144cf60a24092487b"
+sha256 = "f5d7f355547cc22e3b9655c0ab1af94f2bab2230bbcdef3b809bea8450fe7852"
 
 [packages."diode/b5819w"]
 version = "1.0.0"
-sha256 = "544c5a208bb2ec8f854a113469cade43762595490e75d82ef10b0224736e9ac2"
+sha256 = "ae94e9aa0e3c9b6c653109a23983629c7f81bd9bf8d7cf70da4c04aeea371d5e"
 
 [packages."diode/m7"]
 version = "1.0.0"
