@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,-,-,-,-,1
+title,"UCC27524 Dual 5A, High-Speed, Low-Side Gate Driver With Negative Input Voltage Capability",-,-,-,-,1
+document,SLUSFA9,-,-,-,-,1
+revision,-,-,-,-,-,-
+date,2024-06,-,-,-,-,1
+address,https://www.ti.com/lit/ds/symlink/ucc27524.pdf,-,-,-,-,-
+sha256,c6d6c5d4f20a82721963400f80484242c730bd89b539246847fdd0fa7f43cf3e,-,-,-,-,-
+pages,50,-,-,-,-,-
+number,UCC27524DSDR,WSON-8,-40C..140C,reel 3000,-,30
+number,UCC27524DSDT,WSON-8,-40C..140C,reel 250,-,30

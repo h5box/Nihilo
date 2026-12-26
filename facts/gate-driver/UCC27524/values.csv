@@ -1,0 +1,46 @@
+item,least,typical,most,unit,condition,page
+outputs,-,2,-,x,-,1
+arrangement,-,low-side,-,-,-,1
+control,-,two,-,-,-,1
+inverted,-,none,-,-,-,1
+interlock,-,-,-,-,-,-
+dead_time,-,-,-,-,rdt=-,-
+source_current,-,5,-,A,-,7
+sink_current,-,5,-,A,-,7
+pullup_ohms,2.5,5,7.5,ohm,-,7
+pulldown_ohms,0.15,0.5,1,ohm,-,7
+rise_time,-,7,18,ns,cl=1.8nF,8
+fall_time,-,6,10,ns,cl=1.8nF,8
+delay_on,6,13,23,ns,-,8
+delay_off,6,13,23,ns,-,8
+delay_match,-,1,4,ns,-,8
+boot_lockout_rise,-,-,-,-,-,-
+boot_lockout_fall,-,-,-,-,-,-
+boot_lockout_hysteresis,-,-,-,-,-,-
+boot_operating,-,-,-,-,-,-
+supply_current,-,-,-,-,-,-
+boot_current,-,-,-,-,-,-
+boot_diode,-,-,-,-,-,-
+boot_diode_voltage,-,-,-,-,if=,-
+input_high,-,-,-,-,pin= vcc=,-
+input_low,-,-,-,-,pin= vcc=,-
+input_rise,1.9,2.1,2.3,V,pin=INA/INB vcc=12V,7
+input_rise,1.9,2.1,2.3,V,pin=ENA/ENB vcc=12V,7
+input_fall,1,1.2,1.4,V,pin=INA/INB vcc=12V,7
+input_fall,0.95,1.15,1.35,V,pin=ENA/ENB vcc=12V,7
+input_ohms,-,120,-,kohm,pin=INA/INB,15
+input_ohms,-,200,-,kohm,pin=ENA/ENB,15
+input_pull,-,down,-,-,pin=INA/INB,15
+input_pull,-,up,-,-,pin=ENA/ENB,15
+input_current,-,-,-,-,pin=,-
+lockout_rise,3.7,4.2,4.65,V,-,6
+lockout_fall,3.4,3.9,4.4,V,-,6
+lockout_hysteresis,0.2,0.3,0.5,V,-,6
+theta_jb,-,22.4,-,C/W,-,6
+theta_jc_bottom,-,9.5,-,C/W,-,6
+junction_most,-,150,-,C,-,5
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VDD,-,-,pin=OUTA,5
+counts_from,-,VDD,-,-,pin=OUTB,5

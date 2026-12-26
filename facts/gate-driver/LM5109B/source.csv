@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,-,-,-,-,1
+title,"LM5109B High Voltage 1-A Peak Half-Bridge Gate Driver",-,-,-,-,1
+document,SNVS477C,-,-,-,-,1
+revision,C,-,-,-,-,1
+date,2016-01,-,-,-,-,1
+address,https://www.ti.com/lit/ds/symlink/lm5109b.pdf,-,-,-,-,-
+sha256,b6745907155e2e95d8c960f653108c734440bbbc7ebf7fafc2869af9f569e545,-,-,-,-,-
+pages,29,-,-,-,-,-
+number,LM5109BMAX/NOPB,SOIC-8,-40C..125C,reel 2500,-,18
+number,LM5109BMA/NOPB,SOIC-8,-40C..125C,tube 95,-,18
