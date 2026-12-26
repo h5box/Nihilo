@@ -967,7 +967,8 @@ fn clamps(p: &Project) -> Vec<Clamp> {
                 let r = &part.variants.get(i).unwrap_or(&part.def).ratings;
                 r.esd_contact_volts.filter(|v| *v >= lists::HARDEST_SPARK)?;
                 let bv = circuit.iter().find(|e| e.kind == ElementKind::Diode)?.params["bv"];
-                let mpn = part.rows.get(i).map(|(_, s)| s.mpn.clone());
+                let own = || Some(&part.source).filter(|_| info.parts.len() > 1);
+                let mpn = part.rows.get(i).map(|(_, s)| s).or_else(own).map(|s| s.mpn.clone());
                 Some(Clamp { package: path.to_string(), mpn, volts: bv, amps: r.peak_amps? })
             };
             out.extend(part.elements.iter().enumerate().filter_map(product));

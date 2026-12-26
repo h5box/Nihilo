@@ -783,6 +783,7 @@ mod tests {
         let strongest = |least: f64| fits(least).map(|c| (c.package.as_str(), c.mpn.as_deref()));
         assert_eq!(strongest(5.5), Some(("diode/tvs", Some("SMAJ5.0A"))), "{clamps:?}");
         // Its SMBJ24CA bears 15.5 A, the SMBJ24A of `tvs` 15.42 A.
-        assert_eq!(strongest(26.4), Some(("diode/smbj", None)), "{clamps:?}");
+        // The package has one for 14 V as well, so its name alone would not do.
+        assert_eq!(strongest(26.4), Some(("diode/smbj", Some("SMBJ24CA"))), "{clamps:?}");
     }
 }
