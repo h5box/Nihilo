@@ -122,7 +122,7 @@ sha256 = "74630c57c7e218d46077b2fe03fb0b28b5d238fc803a80587f739e32856082a3"
 
 [packages."power/tlv702"]
 version = "1.0.0"
-sha256 = "f0d72c3e66074c5e2050eade99a4586faf17939b2b6bfe61b2e98a7d8914d79a"
+sha256 = "e7802f852cce477a188ba6d26306f6363dcaeaef65dbe2f60620823902d85ac8"
 
 [packages."relay/grk"]
 version = "1.0.0"
