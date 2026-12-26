@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS22919 5.5 V, 1.5 A, 90-mΩ Self-Protected Load Switch with Controlled Rise Time",-,-,-,-,1
+all,document,SLVSEN5B,-,-,-,-,1
+all,revision,B,-,-,-,-,1
+all,date,OCTOBER 2018-REVISED MAY 2019,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps22919.pdf,-,-,-,-,-
+all,sha256,743c59b01fb0891d2d0f1faba779161cd2d2b6c18edf68e6d5b3279016240c84,-,-,-,-,-
+all,pages,27,-,-,-,-,-
+all,number,TPS22919DCKR,SC70-6,-40C..105C,reel 3000,-,20
+all,number,TPS22919DCKT,SC70-6,-40C..105C,reel 250,-,20

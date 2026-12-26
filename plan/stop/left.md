@@ -38,20 +38,19 @@ machines 33 of 928 (9 by a diode that passes all volts, 9 by pins without resist
 `all 377`, `chips 370` say the same with 547e5050e.
 
 **The arm lost its J021** with the relays of joint24 (279d14c70), and nobody saw it: `examples/arm6` says J024 of all three drives, "nothing limits how high
-ENABLE is". One joint and the hub show it in 2 s. Each of three things does it alone, and all have to go for J021 to come back: the coils of the relays, which
-give back into a Zener diode above the supply (`bridge` knows only diodes of a transistor); the contacts between bridge and motor, whose far end has no diode
-of its own; and the pin `ask`, which feeds a phase from 3.3 V through 1 kohm, some 3 mW, while `lives_on` wants a single supply. The circuit does no harm by
-calculation: what a coil gives back came from the supply, an end behind an open contact touches nothing, and 3 mW do not lift a supply with 70 kohm at it.
+ENABLE is". One joint and the hub show it. Three of the things that did it are looked at since 26 December, each with a right and a wrong machine in `cases/`:
 
-How each of the three could go, read from `boost`, `bridge` and `lives_on` on 26 December, nothing of it written yet, and what would make a false proof of it:
+| what | right | wrong |
+|---|---|---|
+| a coil that gives back into a Zener diode above its supply | `right-coil-with-a-zener-diode-above-its-supply` | `coil-with-a-zener-diode-of-too-many-volts` |
+| a contact between a bridge and a coil | `right-contact-between-a-bridge-and-a-coil` | `megohm-at-a-coil-behind-a-contact` |
+| a pin that feeds a bridge through a diode and a resistor | `right-bridge-with-a-weak-feed` | `bridge-with-a-weak-feed-and-little-load` |
 
-1. *A coil that gives back into a Zener diode above its supply.* `bridge` asks for a sure diode from the switched end to the supply. A way there through diodes that break
-   down on it bounds the end as well, at the supply plus the sum of what they break down at, a tenth more, and their ohms times the most that the coil carries, volts by
-   `dcr`. The end needs that as a `Way` from the supply, not `BELOW_GROUND` alone: behind it hang gates that bear less. *False proof:* a Zener diode of which a
-   machine or a stimulus sets the volts; one behind a resistor; one to another supply than that of the coil.
-2. *A contact between a bridge and a motor.* Its far end has no diode when it is open. The end may pass if every way from it but the coils leads through contacts, and each to a node that
-   has both diodes. *False proof:* anything else at that end, a resistor of a megohm included, for it carries what an interrupted coil makes; and a `cuts` of that net itself.
-3. *A weak feed from another supply.* `lives_on` wants none. One through a resistor brings no more than V²/4R, and a supply with a resistance to ground of its own is not lifted beyond the root of
-   that power times this resistance. If this is less than what the net is named for, it does no harm. *False proof:* several such feeds, which add up; a load that a transistor or a contact can take away.
+More wrong ones, which need no ngspice, stand in `crates/nihilo-check/tests/stop.rs`: a Zener diode behind a resistor, to another supply or of which a hand sets
+the volts, a capacitor or a pin at the open end, several weak feeds, one from above.
 
-Each wants a right and a wrong machine in `cases/` before the first line is changed, and `tools/judge.sh` afterwards.
+What still keeps the arm from it are the small transistors that look at the coils and the phases (`flows`, `at_u`, `at_w` in joint24). Each hangs on a coil or a phase
+with its base, and on a pin of 3.3 V with its collector, behind 10 kohm or 100 kohm. `lives_on` follows the diode from collector to base, which breaks down at some 60 V
+and may let anything through for this proof, comes to the pin and gives up. Two ways out: to count every resistor of 10 kohm and more as a weak feed of the highest voltage around
+(V^2/4R, 2 mW at 24 V and 100 kohm; its far end then needs `overrun`), or to know how far below its breakdown a diode lets nothing through. *False proof:* a transistor
+that interrupts the current of a coil behind such a resistor, at an end of the coil that no diode clamps.

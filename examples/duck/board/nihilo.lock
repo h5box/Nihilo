@@ -36,17 +36,9 @@ sha256 = "d8dbc3770dcd52ebf7e674bdee1bbca99d1e13ffc1468c3a5a8c5ad6dc57acd4"
 version = "1.0.0"
 sha256 = "7c4a03b9d33cc7cbe278af34195224a8800e859ccad39e55f2121257f24d06ca"
 
-[packages."diode/bat54c"]
-version = "1.0.0"
-sha256 = "b31cebd1a2ae454ccb8009c5cd34b94d3e45a1647de3eef48e3dd24eaf139cec"
-
 [packages."diode/esd5z12"]
 version = "1.0.0"
 sha256 = "bafd5a743d0a2b4a022fb4b0c31c9f54df887b0fa864f668ac59d228b8694b08"
-
-[packages."diode/esd5z5v0"]
-version = "1.0.0"
-sha256 = "80b4acbe21a2baff02e7d5a23798e361f06c82a362746fe0b4eeb9b75cd71155"
 
 [packages."diode/schottky"]
 version = "1.0.0"
@@ -55,6 +47,10 @@ sha256 = "c46d24e12abbb647e24c5cef2406e87cb55ee1b207f69c12589b8ca49ee928ae"
 [packages."diode/tvs"]
 version = "1.0.0"
 sha256 = "1d5984beb05072caa7144903d27e1630c8b8a89ea37419600af572ff608478fa"
+
+[packages."diode/zener"]
+version = "1.2.0"
+sha256 = "6789fdb5a918b193d41cc7dd8ef8ae8620877baf4c43d5fee7dba90ab631f631"
 
 [packages."firmware/sts-servo"]
 version = "1.0.0"
@@ -94,11 +90,15 @@ sha256 = "2434b6badbcebeb8acae385af6e88f9955c6a604b6b2b136bf443effc33233d3"
 
 [packages."my/pack"]
 version = "0.1.0"
-sha256 = "0f7fdaad653bda546bf81c8887816e5e4427964bd4960a6899346aa5bf57855f"
+sha256 = "2172b9a532ca9aa0e2f0d4048de4b55ffdbb28926d6f9348340560cee2f41967"
 
 [packages."my/pi-zero-2w"]
 version = "0.1.0"
 sha256 = "ae03be696c0cdb923a36a38e688f6ad8614711e13a56b3b88d2a5e8e16e92d09"
+
+[packages."my/ss54"]
+version = "0.1.0"
+sha256 = "eae4116306b75a19c0074da7819a78cf644c8a81a23f8dd2ba00f7c5d3050d6b"
 
 [packages."my/worn-wire"]
 version = "0.1.0"

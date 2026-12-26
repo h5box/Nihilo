@@ -1,0 +1,16 @@
+# Texas Instruments, SLVS139Z, revision Z, JUNE 2024
+part,what,pin,low,high,page
+Tlv431bidbzr,absolute,CATHODE,,7V,4
+Tlv431bidbzr,amps,,,20mA,4
+Tlv431bidbzr,theta-ja,,,206C/W,4
+Tlv431bidbzr,junction,,,150C,4
+Tlv431bidbzr,ambient,,-40C,85C,4
+Tlv431bidbzr,esd-hbm,,,2000V,4
+Tlv431bidbzr,watts,,,,-
+Tlv431aidbzr,absolute,CATHODE,,7V,4
+Tlv431aidbzr,amps,,,20mA,4
+Tlv431aidbzr,theta-ja,,,206C/W,4
+Tlv431aidbzr,junction,,,150C,4
+Tlv431aidbzr,ambient,,-40C,85C,4
+Tlv431aidbzr,esd-hbm,,,2000V,4
+Tlv431aidbzr,watts,,,,-

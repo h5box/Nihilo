@@ -1,6 +1,8 @@
 """A package as it stands in the registry, written from what a family has said about each of its order numbers."""
 
+import csv
 import math
+import os
 import re
 from case import body, case_name, footprint, mm, narrowest
 from sheet import Missing, number, plain, si, split
@@ -32,6 +34,8 @@ class Part:
         self.lands, self.land_notes = [], []
         # Params that a single number has as well, for whoever asks the part.
         self.always = []
+        if product.lines("enable_rise") and not product.lines("enable_low") and not product.lines("enable_fall"):
+            self.estimate("What surely switches it off is an estimate, four fifths of the least that switches it on.")
 
     def atom(self, name, text):
         self.atoms[name] = text
@@ -286,10 +290,21 @@ def stacked(volts):
     return nets, device, harness, "".join("    set s%d.volts %s\n" % (i + 1, si(volts / many, "V", 5)) for i in range(many))
 
 
+def resistors():
+    """Ohms of the series E12 that `passive` has with 1 %."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "registry", "passive", "resistors.csv")
+    with open(path, encoding="utf-8") as one:
+        texts = [row["value"] for row in csv.DictReader(one) if row["tolerance"] == "1%"]
+    has = [number(text + "ohm") for text in texts]
+    return [ohms for ohms in has if any(abs(ohms / 10.0 ** math.floor(math.log10(ohms) + 1e-9) / step - 1) < 1e-6 for step in E12)]
+
+
+E12 = (1.0, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2)
+
+
 def stocked(ohms):
-    """The nearest resistor of the series E12, all of which `passive` has."""
-    size = 10.0 ** math.floor(math.log10(ohms))
-    return min((one * size for one in (1.0, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2, 10.0)), key=lambda one: abs(math.log(one / ohms)))
+    """The nearest of them."""
+    return min(resistors(), key=lambda one: abs(math.log(one / ohms)))
 
 
 def words(text):

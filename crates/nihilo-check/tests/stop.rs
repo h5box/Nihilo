@@ -35,6 +35,8 @@ const PARTS: &str = "package \"1.0.0\"\n\
     pad 4 circle 1mm x 1mm at 6mm 0mm; pad 5 circle 1mm x 1mm at 8mm 0mm } }\n\
     part Magnet { class other; pin 1 A passive; pin 2 B passive; model { inductor l A B henries 10mH dcr 70ohm }\n\
     footprint \"L\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n\
+    part ZenerSet { class diode; stimulus volts 5.1V 3V..30V \"a hand\"; pin 1 A passive; pin 2 K passive; model { diode d A K is 1e-14A bv volts }\n\
+    footprint \"D\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n\
     part Zener { class diode; pin 1 A passive; pin 2 K passive; model { diode d A K is 1e-14A bv 5.1V }\n\
     footprint \"D\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n\
     part Coil { class inductor; pin 1 A passive; pin 2 B passive; model { inductor l A B henries 10uH dcr 0.1ohm }\n\
@@ -1225,5 +1227,104 @@ fn a_load_switch_that_counts_either_way() {
         assert_eq!(said.starts_with("J021 "), good, "{name}: {said}");
         let which = if part == "Shuts" { "an input of b/s may be low" } else { "b/s" };
         assert!(good || said.contains(which), "{name}: {said}");
+    }
+}
+
+/// A supply that the stop does not take away, coils on it, and OUT behind 10 kohm: whatever lifts these above 20 V keeps OUT alive. Before the
+/// button 24 V do.
+const BESIDE: &str = "harness { more: Bench(24V)\nmore.P -- W\nmore.N -- GND }\nnet W 24V\nW -- stop: Nc -- feed: Res(100) -- OUT\n";
+
+fn beside(name: &str, uses: &str, circuit: &str) -> String {
+    said_with(name, uses, &format!("{BESIDE}{circuit}"), "b/stop", "", "20V")
+}
+
+/// A zener diode above the supply ends what a coil gives back: 12 V, 5.1 V of it and a diode, 18.0 V in ngspice.
+#[test]
+fn a_coil_that_gives_back_into_a_zener_diode() {
+    let coil = |diode: &str| {
+        format!(
+            "k: Magnet\nk.A -- V\nk.B -- SW\nnet SW\nq: Nfet\nmcu.out(on) -- q.G\nq.S -- GND\nq.D -- SW\n{diode}\nSW -- r: Res(10k) -- OUT"
+        )
+    };
+    let zener = "d: Rect\nd.A -- SW\nd.B -- z.K\nz: Zener\nz.A -- ";
+    let right = beside("zener-above", "", &coil(&format!("{zener}V")));
+    assert!(right.starts_with("J021") && right.contains("b/z"), "{right}");
+    for (name, wrong) in [
+        ("zener-none", String::new()),
+        ("zener-behind-a-resistor", "d: Rect\nd.A -- SW\nd.B -- slow: Res(1k) -- z.K\nz: Zener\nz.A -- V".into()),
+        // Twice as many volts are more than the stop allows, and one to another supply counts from there.
+        ("zeners-in-a-row", "d: Rect\nd.A -- SW\nd.B -- z.K\nz: Zener\nz.A -- y.K\ny: Zener\ny.A -- V".into()),
+        ("zener-to-another", format!("{zener}W")),
+        ("zener-that-is-set", "d: Rect\nd.A -- SW\nd.B -- z.K\nz: ZenerSet\nz.A -- V".into()),
+    ] {
+        let said = beside(name, "", &coil(&wrong));
+        assert!(said.starts_with("J024"), "{name}: {said}");
+    }
+}
+
+/// The bridge of a motor whose wire a relay opens. The open end of the motor touches nothing that could take harm.
+fn bridge_behind_a_relay(more: &str) -> String {
+    let half = |n: &str| {
+        format!(
+            "h{n}: Nfet\nh{n}.D -- V\nh{n}.S -- P{n}\nmcu.out(h{n}) -- h{n}.G\nl{n}: Nfet\nl{n}.D -- P{n}\nl{n}.S -- GND\nmcu.out(l{n}) -- l{n}.G\nnet P{n}\n"
+        )
+    };
+    format!(
+        "{}{}net MOVES\nw: Magnet\nw.A -- MOVES\nw.B -- P2\nk: Grk112\nk.COM -- MOVES\nk.NO -- P1\nk.NC -- P2\nk.COIL1 -- V\nk.COIL2 -- LOWER\n\
+         net LOWER\nd: Rect\nd.A -- LOWER\nd.B -- V\nq: Nfet\nmcu.out(pull) -- q.G\nq.D -- LOWER\nq.S -- GND\nP1 -- r: Res(10k) -- OUT\n{more}",
+        half("1"),
+        half("2")
+    )
+}
+
+#[test]
+fn a_contact_between_a_bridge_and_its_motor() {
+    let said = |name: &str, more: &str| beside(name, "use relay/grk", &bridge_behind_a_relay(more));
+    let right = said("relay-in-the-motor", "");
+    assert!(right.starts_with("J021"), "{right}");
+    for (name, wrong) in [
+        ("relay-and-a-megohm", "MOVES -- leak: Res(1M) -- OUT"),
+        ("relay-and-a-capacitor", "MOVES -- c: Cap(100nF, volts: 50V) -- OUT"),
+        ("relay-and-a-pin", "MOVES -- x.B\nx: Two\nx.G -- GND\nx.VCC -- V3"),
+    ] {
+        let said = said(name, wrong);
+        assert!(said.starts_with("J024"), "{name}: {said}");
+    }
+    // The end of the motor is itself what the stop has to cut.
+    let whole = bridge_behind_a_relay("").replace("P1 -- r: Res(10k) -- OUT\n", "").replace("net MOVES\n", "").replace("MOVES", "OUT");
+    let end = beside("relay-and-the-end-itself", "use relay/grk", &whole);
+    assert!(end.starts_with("J024"), "{end}");
+}
+
+/// A pin of 3.3 V that feeds a bridge through 1 kohm gives 3 mW, which lift 100 kohm by 18 V and 10 Mohm by 180.
+#[test]
+fn a_weak_feed_into_a_bridge() {
+    let half = |n: &str| {
+        format!(
+            "h{n}: Nfet\nh{n}.D -- VM\nh{n}.S -- P{n}\nmcu.out(h{n}) -- h{n}.G\nl{n}: Nfet\nl{n}.D -- P{n}\nl{n}.S -- GND\nmcu.out(l{n}) -- l{n}.G\nnet P{n}\n"
+        )
+    };
+    let bridge = format!(
+        "net VM\nonce: Rect\nonce.A -- V\nonce.B -- VM\n{}{}w: Magnet\nw.A -- P1\nw.B -- P2\nP1 -- r: Res(10k) -- OUT\n",
+        half("1"),
+        half("2")
+    );
+    let said = |name: &str, more: &str| beside(name, "", &format!("{bridge}{more}"));
+    let feed = |n: &str, end: &str| format!("mcu.out(ask{n}) -- d{n}.A\nd{n}: Rect\nd{n}.B -- rask{n}: Res(1k) -- {end}\n");
+    let one = feed("", "P1");
+    let right = said("weak-feed", &format!("{one}VM -- load: Res(47k) -- GND"));
+    assert!(right.starts_with("J021"), "{right}");
+    for (name, more) in [
+        ("weak-feed-and-no-load", String::new()),
+        ("weak-feed-and-little-load", "VM -- load: Res(10M) -- GND".into()),
+        ("two-weak-feeds", format!("{}VM -- load: Res(82k) -- GND", feed("2", "P2"))),
+        ("weak-feed-without-resistor", "mcu.out(also) -- d2.A\nd2: Rect\nd2.B -- P2\nVM -- load: Res(47k) -- GND".into()),
+        // The bridge lifts the supply of the pin through it.
+        ("weak-feed-without-diode", "mcu.out(also) -- ralso: Res(1k) -- P2\nVM -- load: Res(47k) -- GND".into()),
+        // Before the diode stands more than the pin gives.
+        ("weak-feed-from-above", "V -- lift: Res(1k) -- d.A\nVM -- load: Res(47k) -- GND".into()),
+    ] {
+        let said = said(name, &format!("{one}{more}"));
+        assert!(said.starts_with("J024"), "{name}: {said}");
     }
 }

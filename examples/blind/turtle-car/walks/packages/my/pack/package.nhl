@@ -1,0 +1,27 @@
+package "1.0.0"
+brief "One lithium cell with its protection board and a plug"
+
+// An 18650 cell in shrink tube with a protection board that opens on short circuit, below about 2.5 V and above
+// about 4.28 V. The voltages without load are those of an NMC cell at 25 C, an estimate; so is the resistance of cell,
+// protection board, 100 mm of wire and plug.
+part CellPack {
+    class battery
+    off-board
+    mass 49g
+    brief "18650, 3.7 V, 2600 mAh, with protection board, 100 mm of wire and an XH2.54 plug"
+    pin 1 P power-out
+    pin 2 N passive
+    model { battery cell P N v0 3.0 v20 3.55 v40 3.65 v60 3.78 v80 3.97 v100 4.18 ohms 130mohm coulombs 9360 charge charge }
+    // The cells of this size may be charged between 0 and 45 C; their protection boards open at 3 A and more.
+    rating { amps 3A; charge-ambient 0C..45C }
+    stimulus charge 0.8 0..1 "how full it is at the start"
+    source {
+        maker "no-name"; mpn "18650 3.7 V 2600 mAh, protection board, XH2.54-2P plug"; supplier "Alibaba, 1688 or Taobao"
+        price 2.15USD; price 1.50USD from 100
+        as-of "2026-12-24"; datasheet "https://www.alibaba.com/showroom/18650-battery-jst.html"
+    }
+    accessory 1 "foam tape 3 mm thick, 12 x 12 mm, sticky on one side: over the charger chip U1, which gets warm where fingers are" {
+        maker "no-name"; mpn "EVA foam tape 3 mm x 15 mm"; supplier "any shop, Taobao: EVA泡棉胶带 3mm"
+        price 0.03USD; as-of "2026-12-26"
+    }
+}

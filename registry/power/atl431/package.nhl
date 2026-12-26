@@ -1,0 +1,42 @@
+package "1.0.0"
+brief "2.5 V to 36 V, 150 mA, shunt, SOT-23"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSCV5E, revision E,
+// DECEMBER 2024.
+part Atl431 {
+    class regulator
+    brief "ATL431BIDBZR, 2.5 V to 36 V, 150 mA, shunt, SOT-23"
+    pin 1 CATHODE analog absolute ..40V required
+    pin 2 REF analog required
+    pin 3 ANODE analog required
+    stimulus volts 2.5V 2.487V..2.512V "at REF"
+    assumes "The resistor in front must leave it 35 uA at full load: with less it does not regulate."
+    assumes "Left out: that some capacitors beside it make it oscillate."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How it begins to draw current, from four fifths of its voltage on, and its bandwidth, 1 MHz, are estimates."
+    model {
+        npn pass CATHODE BASE FOOT is 1e-14A bf 200
+        supply reference IDEAL ANODE volts volts ohms 1ohm
+        supply shift IDEAL NEEDED volts 415.3uV ohms 1ohm
+        sense error REF NEEDED BASE ANODE CATHODE ANODE gain 1513 gbw 5.29kHz ohms 100ohm low 0V high 1.31V
+        resistor foot FOOT ANODE ohms 1.78ohm
+        nmos knee CATHODE REF ANODE vto 2V kp 0.00016 body_is 1e-14
+        diode reverse ANODE CATHODE is 1e-14A rs 1ohm
+        load bias REF ANODE amps 30nA volts_min 1V
+    }
+    rating { watts 0.37W; amps 150mA; theta-ja 331.8C/W; theta-jb 64.6C/W; junction -40C..150C; ambient -40C..85C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "ATL431BIDBZR"; lcsc "C701718"
+        cpl 180deg guessed
+        price 0.4754USD; price 0.3803USD from 10; price 0.3344USD from 30
+        price 0.2934USD from 100; price 0.282USD from 500; price 0.2754USD from 1000
+        as-of "2026-10-21"; datasheet "https://www.ti.com/lit/ds/symlink/atl431.pdf"
+    }
+    footprint "SOT-23" {
+        sot 3 pitch 0.95mm span 2.1mm pad 1.3mm x 0.6mm rect
+        pin1 -2.2mm 0.95mm
+    }
+    body 1.3mm x 2.92mm x 1.12mm color "#202020"
+}

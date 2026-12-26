@@ -1068,8 +1068,13 @@ Both kinds of ways are looked at with the worst that can be:
   transistor there the net goes up and down; behind a diode nothing stands still, which is how a doubler works. What lives on one supply alone cannot lift
   that one. What a pump inside a chip makes stands in its package (docs/PACKAGES.md, "Parameters that the search behind a stop reads");
 - a motor or another coil between bridges, whose transistors have diodes to the supply and from ground, and which gets current from
-  nowhere else, not through a resistor either, gives no more than that
+  nowhere else, not through a resistor either but for the last case below, gives no more than that
   supply. That it does not lift the supply itself is counted on, and J021 says so;
+  A Zener diode above that supply, with nothing but diodes before it, does the same, only higher by a tenth more than its volts and by what the
+  current of the coil makes in it. An open contact between such a bridge and its coil leaves an end that touches nothing: that end may have any
+  voltage, and it reaches no net, unless anything but coils and contacts is at it. What a pin of another supply gives such a bridge through a
+  diode and a resistor of R ohms is no more than V²/4R watts; with the resistors to ground at the supply that lifts it to the root of these watts
+  times their ohms, and no higher. J021 names the diodes and says how high;
 - a chip looks at everything from its own ground pin: once a contact takes that away, what lifts it lifts all pins of the chip;
 - a diode lets back four times the current of its model, as on a board 20 degrees warmer: at 1 Mohm that of a Schottky diode opens a gate;
   a zener lets all through that is behind it, because microamperes come long before its voltage;

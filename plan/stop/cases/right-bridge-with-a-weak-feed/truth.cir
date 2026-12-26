@@ -1,0 +1,31 @@
+right-bridge-with-a-weak-feed: after the press
+* The pin is high, the lower switch of P2 beats, and its upper diode carries what the coil then has to VM.
+v12 v12 0 12
+.model low sw vt=0.5 ron=0.05 roff=1e9
+.model body d is=1e-12 rs=0.05
+d1 v12 vm body
+c1 vm 0 1u
+rl vm 0 22k
+vp pin 0 5
+d2 pin a body
+r2 a p1 1k
+l1 p1 m 0.2
+rdc m p2 70
+vb b 0 pulse(0 1 0 100n 100n 200u 400u)
+sl2 p2 0 b 0 low
+dh2 p2 vm body
+dl2 0 p2 body
+dh1 p1 vm body
+dl1 0 p1 body
+* The upper one of P1 looks at VM for a moment.
+vh h 0 pulse(0 1 900m 1u 1u 100u 10)
+sh1 vm p1 h 0 low
+r1 p1 out 10k
+rleak out 0 100meg
+.control
+tran 10u 905m 0 5u uic
+meas tran level max v(out) from=850m to=905m
+echo v(out) = $&level
+quit
+.endc
+.end
