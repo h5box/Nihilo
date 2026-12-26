@@ -37,10 +37,12 @@ mod parts;
 mod picture;
 mod pieces;
 mod play;
+mod prints;
 mod redteam;
 mod replay;
 mod report;
 mod sim;
+mod small;
 mod solids;
 mod stages;
 pub mod step;
@@ -115,6 +117,8 @@ commands! {
     sim: Sim, Effect::Build;
     /// Try the variants the `evolve` block allows and list those that no other beats
     evolve: Evolve, Effect::Build;
+    /// Make the small form of the device, play every scenario with it and in full, and say how fast it is and where the two differ
+    small: Small, Effect::Build;
     /// Attack the simulated device: supply, sparks, heat, cut power, disturbed buses
     redteam: Redteam, Effect::Build;
     /// Name what can break in the device, every part by itself, in the words that `exclude` takes

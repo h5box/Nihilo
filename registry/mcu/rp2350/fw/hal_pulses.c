@@ -1,22 +1,22 @@
-/* hal_pulses.c - hal_pulses() and hal_pulses_from() of hal.h for the RP2350, by a state machine of PIO2 (DS 11).
+/* hal_pulses.c - hal_pulses() and hal_pulses_from() of hal.h for the RP2350, by a state
+ * machine of PIO2 (DS 11), and for the RP2040, by one of PIO0. The other machines are left alone.
  *
  * Its program is written for each call, because the lengths of an instruction are part of it. The machine has
  * three lengths to keep: that of the shorter pulse is in the program, how much longer the other one is lies in ISR,
  * and the rest of the period in Y. X counts them down. */
 #include "hal_timer.h"
-#include "rp2350.h"
+#include <rp2.h>
 
-#define PIO2 0x50400000u
-#define PIO_CTRL (PIO2 + 0x00)
-#define PIO_FSTAT (PIO2 + 0x04)
-#define PIO_FDEBUG (PIO2 + 0x08)
-#define PIO_TXF (PIO2 + 0x10)
-#define PIO_CODE(n) (PIO2 + 0x48 + 4 * (n))
-#define PIO_CLKDIV (PIO2 + 0xc8)
-#define PIO_EXECCTRL (PIO2 + 0xcc)
-#define PIO_SHIFTCTRL (PIO2 + 0xd0)
-#define PIO_INSTR (PIO2 + 0xd8)
-#define PIO_PINCTRL (PIO2 + 0xdc)
+#define PIO_CTRL (PULSES_PIO + 0x00)
+#define PIO_FSTAT (PULSES_PIO + 0x04)
+#define PIO_FDEBUG (PULSES_PIO + 0x08)
+#define PIO_TXF (PULSES_PIO + 0x10)
+#define PIO_CODE(n) (PULSES_PIO + 0x48 + 4 * (n))
+#define PIO_CLKDIV (PULSES_PIO + 0xc8)
+#define PIO_EXECCTRL (PULSES_PIO + 0xcc)
+#define PIO_SHIFTCTRL (PULSES_PIO + 0xd0)
+#define PIO_INSTR (PULSES_PIO + 0xd8)
+#define PIO_PINCTRL (PULSES_PIO + 0xdc)
 #define ENABLED BIT(0)  /* in CTRL, of machine 0 */
 #define RESTARTS BIT(4) /* which empties ISR */
 #define DIVIDER_RESTARTS BIT(8)
@@ -24,7 +24,7 @@
 #define TX_STALLED BIT(24) /* in FDEBUG */
 #define AUTOPULL BIT(17)   /* in SHIFTCTRL, after 32 bits, the most significant first */
 #define JOINED BIT(30)     /* all eight words of the FIFOs are for what is sent */
-enum { RESET_PIO2 = 13, FUNCTION_PWM = 4, FUNCTION_PIO2 = 8 };
+enum { FUNCTION_PWM = 4 };
 enum { PWM_CSR = 0x00, PWM_DIV = 0x04, PWM_CC = 0x0c, PWM_TOP = 0x10 };
 
 /* DS 11.4 */
@@ -139,9 +139,10 @@ static void machine_does(uint32_t instruction) {
 
 /* The machine stands before its first bit, with the output low, and has the first word. */
 static void set_up(const train *t, hal_pin pin, source *s) {
-    if (io_get(RESETS_RESET) & BIT(RESET_PIO2))
-        block_on(RESET_PIO2);
-    io_put(PIO_CTRL, RESTARTS);
+    if (io_get(RESETS_RESET) & BIT(RESET_PULSES_PIO))
+        block_on(RESET_PULSES_PIO);
+    io_clear(PIO_CTRL, ENABLED);
+    io_set(PIO_CTRL, RESTARTS);
     uint32_t last = write_program(t);
     io_put(PIO_CLKDIV, t->divider << 16);
     io_put(PIO_EXECCTRL, last << 12);
@@ -220,11 +221,11 @@ int hal_pulses_from(hal_pwm out, uint8_t (*next)(void *state), void *state, size
 
     source s = {.next = next, .state = state, .left = n, .inverted = t.zero_is_longer ? 0xffffffffu : 0};
     set_up(&t, out.pin, &s);
-    pin_function(out.pin, FUNCTION_PIO2, NO_PULL);
+    pin_function(out.pin, FUNCTION_PULSES_PIO, NO_PULL);
     while (s.left && !(io_get(PIO_FSTAT) & TX_FULL))
         io_put(PIO_TXF, word(&s, 4));
     io_put(PIO_FDEBUG, TX_STALLED);
-    io_put(PIO_CTRL, ENABLED | DIVIDER_RESTARTS);
+    io_set(PIO_CTRL, ENABLED | DIVIDER_RESTARTS);
     /* 200 pulses are ready, of which an interrupt may take 100, and hal_idle() takes a millisecond. */
     bool slow = period_ns > 10000;
     bool in_time = feed(&s, slow);
@@ -236,7 +237,7 @@ int hal_pulses_from(hal_pwm out, uint8_t (*next)(void *state), void *state, size
         for (uint32_t start = hal_cycles(); hal_cycles() - start < 3 * t.divider;) {
         }
     }
-    io_put(PIO_CTRL, 0);
+    io_clear(PIO_CTRL, ENABLED);
     machine_does(SET_PIN);
     if (!used)
         io_clear(slice + PWM_CC, 0xffffu << shift);

@@ -5,22 +5,31 @@ chip, 4 MiB of flash inside, a computer with Windows. Nothing was connected but 
 own chip and say `name value`; the same image runs in the simulation. They stand in [examples/truth](../examples/truth/README.md),
 with what the chip answered in `records/` and a way to ask your own: one chip of one revision is little to go by.
 
-On 26 December an RP2040 (two Cortex-M0+, silicon B2) measured itself, twice, with a program that lay in its RAM only: `records/rp2040-silicon-b2.txt`. 51 of 67 short sequences of instructions take
-exactly the cycles of the simulation. The other 16 use what stands around the processor: a load or store at the ports (SIO) takes one cycle and not two, one at the slow bus (APB) four or five and not two, a
-load from the memory of USB three. So the ways of the DMA, of SPI and of the cache of the flash differ as well, and the UART never tells the timeout that the model tells. That is being repaired, in the model of
-the RP2354A too.
+On 26 December an RP2040 (two Cortex-M0+, silicon B2) measured itself, twice, with a program that lay in its RAM only: `records/rp2040-silicon-b2.txt`. 51 of 67 short sequences of instructions took
+exactly the cycles of the simulation. The other 16 used what stands around the processor: a load or store at the ports (SIO) takes one cycle and not two, one at the slow bus (APB) four or five and not two, a
+load from the memory of USB three. The model has taken that over, with the ways of DMA, SPI and the cache of the flash that hang on it, and the chip was asked again, with a longer list (`records/rp2040-exact-2-silicon-b2.txt`).
+All 67 are right to the cycle now, and of seven new ones six; three words that one LDM fetches from SIO take five cycles there and two in the model. Of all 852 values 680 are those of the simulation to 1 %. Most of the rest
+are a few cycles in which a unit hands a word from its own clock to that of the bus; DMA of 256 words beside a core at work takes 313 cycles and 270 in the model, where the two never wait for each other. What may differ, and
+why, stands beside each program in its `tolerances.txt`, and `cargo test -p nihilo --test compare` holds the model against the records. It is one chip, and a model corrected by it, which says little about the next one: the
+RP2354A has other cores and other buses, and nobody has asked one.
 
 Its drivers then tried themselves, twice, from the RAM again (`records/rp2040-drivers-silicon-b2.txt`): delays, sleep, a beat of up to 33 kHz, PWM and the pulses of a lamp, watched at the pin by a machine of the
 chip itself; UART at six settings up to 7.8 MBd, half duplex up to 3 MBd, SPI in all four modes at 1 MHz and in two of them up to 62.5 MHz, each heard by the chip itself; and the serial port over USB. No byte was wrong, none was lost but the 44
-for which the driver has no room. 138 of 153 values are those of the simulation to 1 %. Off are the converter (16 readings take 157 us, simulated 79 us), SPI at 62.5 MHz (256 bytes in 90 us, simulated
-74 us) and USB, which carried 259 kB/s on that computer and 130 kB/s in the simulation. Not tried: I2C, the flash, the second core, and anything at a pin.
+for which the driver has no room. 141 of 153 values are those of the simulation to 1 %, among them, since the model knows the buses, SPI at 62.5 MHz (256 bytes in 90 us). Off are seven cycles in front of the first word
+of SPI; 16 readings of the converter, 157 us and 80 in the model, at a pin that nothing held: `hal_adc_read()` divides, which this core does in steps, and the simulated pin read 0, which is quick to divide; and USB, which carried
+259 kB/s on that computer and 130 kB/s in the simulation. Not tried: the flash, the second core, and anything at a pin.
+
+A fourth program asked its open pins, its I2C with nobody there and its converter (`records/rp2040-pins-silicon-b2.txt`, twice). What a pin does is seen by the core in the third cycle, in the first with the two flip-flops
+bypassed, and an edge wakes it in ten; the model does the same now. The rest is left as it was, on the side that a design has to stand: the resistors of the chip pull an open pin up in 28 to 41 cycles and down in 35 to 54, those of
+the model in 53 and 78; an open pin of the chip kept its level for the 10 ms that it was watched, and in the model the greatest leakage of the datasheet pulls it low; and the converter draws some current from its pin, which the
+model leaves out: 172 steps of 4096 below the supply through the pin's own resistor.
 
 Its watchdog bites, and our driver of it works (`records/rp2040-dog-silicon-b2.txt`, twice the same to the letter): set to 200 ms and left alone, it reset the chip after 199 999 us; fed, it let the chip go on for the second
 that was asked for; and a reset by hand came at once. The register REASON told the two apart, and the ROM began the program in the RAM anew each time, as its scratch registers asked. Only the TIME that the register CTRL shows
 stands still, at 1000000, whatever is loaded and while it counts (`dog_*` in `records/rp2040-exact-2-silicon-b2.txt`): nobody should wait for that number to change, and the driver does not read it.
 
 What it draws in fifteen steps of work and rest is in `records/rp2040-current-silicon-b2.txt`, measured in the USB cable, so with the regulator and the lamp of the board: 23.1 mA asleep at 125 MHz, 27.8 mA while the
-DMA copies, 3.0 mA asleep at 12 MHz. It has not been compared with the package yet.
+DMA copies, 3.0 mA asleep at 12 MHz. The package takes from there what the chip draws at rest and at work; what DMA, PIO and the other units take on top of that is left out.
 
 Nothing else has run on a real chip: no CH32V003, no STM32, no RP2354A, no board that this compiler has made.
 

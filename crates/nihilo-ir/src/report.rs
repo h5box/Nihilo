@@ -97,6 +97,12 @@ pub struct NodeReport {
     /// One for each controller that has firmware, in the order of the parts.
     pub firmware: Vec<FirmwareUse>,
     pub waves: Vec<Wave>,
+    /// What converters have told, by pin, if somebody asked for it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub readings: Vec<Readings>,
+    /// Numbers of converters beyond those that are kept.
+    #[serde(default)]
+    pub unread: u64,
     /// Only where a usual processor needs longer for it than the device itself.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub laborious: Option<Laborious>,
@@ -180,6 +186,14 @@ pub struct Warmth {
     pub now_c: f64,
     pub min_c: f64,
     pub max_c: f64,
+}
+
+/// What a converter has told of the voltage at a pin.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Readings {
+    pub pin: PinRef,
+    /// Scenario time in s, and the number, in steps of the full resolution.
+    pub codes: Vec<(f64, u32)>,
 }
 
 /// A pin that firmware has taken away from the debugger.

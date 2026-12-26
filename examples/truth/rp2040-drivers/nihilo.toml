@@ -1,0 +1,6 @@
+[device]
+name = "rp2040-drivers"
+version = "0.1.0"
+hardware = "main.nhl"
+firmware = ["main.c", "sampler.c"]
+memory = "ram"

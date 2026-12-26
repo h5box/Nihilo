@@ -18,7 +18,8 @@
 
 /* What an input sees of a sender: nothing, everything, everything upside down, or a line that never
  * rises. */
-enum { NOTHING, CLEAN, FLIPPED, LOW };
+/* FOUGHT: another one drives the same pair, so only what both say comes through. */
+enum { NOTHING, CLEAN, FLIPPED, LOW, FOUGHT };
 
 /* A way is looked at again after this time, because supplies and ramps move. */
 #define HOLDS NH_MS
@@ -783,7 +784,7 @@ static nh_way behind(nh_way first, nh_way then, nh_time delay) {
     if (then.how == NOTHING || then.how == LOW) {
         return then;
     }
-    then.how = first.how == then.how ? CLEAN : FLIPPED;
+    then.how = first.how == FOUGHT || then.how == FOUGHT ? FOUGHT : first.how == then.how ? CLEAN : FLIPPED;
     then.mark = sum(then.mark, first.mark + delay);
     then.space = sum(then.space, first.space + delay);
     return then;
@@ -852,6 +853,25 @@ static bool wants_edges(nh_device *d, int out) {
     return false;
 }
 
+/* Whether another transceiver drives the wires of the last look_around(), as port `out` does. */
+static bool is_fought(const nh_device *d, int out) {
+    if (talker_at(d, out)->kind != NH_RS485) {
+        return false;
+    }
+    for (int i = 0; i < nh_board.talkers; i++) {
+        const nh_talker *t = talker_at(d, i);
+        int into = t->to[0] >= 0 ? t->to[0] : t->to[1], pin[2];
+        if (into < 0 || into == out || !is_on(d, i) || talker_at(d, into)->kind != NH_RS485) {
+            continue;
+        }
+        ends_of(talker_at(d, into), true, pin);
+        if (pin[0] >= 0 && pin[1] >= 0 && place[nh_pins[pin[0]].net] > 0 && place[nh_pins[pin[1]].net] > 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* From one that sends to all who hear it, through whoever passes it on. */
 static void find_ways(nh_device *d, int from) {
     struct {
@@ -870,8 +890,8 @@ static void find_ways(nh_device *d, int from) {
         if (!is_on(d, out) || !look_around(d, output_of(d, out))) {
             continue;
         }
-        bool serial = is_serial(talker_at(d, out)->kind);
-        if (serial && (d->exact || wants_edges(d, out))) {
+        bool serial = is_serial(talker_at(d, out)->kind), fought = is_fought(d, out);
+        if (serial && todo[done].way.how != FOUGHT && (d->exact || wants_edges(d, out))) {
             way_at(d, from, out)->aloud = todo[done].way.how;
         }
         for (int i = 0; i < nh_board.talkers; i++) {
@@ -888,7 +908,9 @@ static void find_ways(nh_device *d, int from) {
             if ((i == out && in[0] == own[0] && !passes_on && !is_can(t)) || !view_of(d, t->kind, in, &v)) {
                 continue;
             }
-            nh_way w = behind(todo[done].way, seen(&v), 0);
+            nh_way own_way = seen(&v);
+            own_way.how = fought && own_way.how == NOTHING ? FOUGHT : own_way.how;
+            nh_way w = behind(todo[done].way, own_way, 0);
             for (int k = 0; k < 2; k++) {
                 bool known = t->to[k] < 0 || w.how == NOTHING || w.how == LOW;
                 for (int j = 0; j < count; j++) {
@@ -1170,13 +1192,14 @@ static uint32_t levels_of(const nh_msg *m, int *count) {
 }
 
 static wave wave_of(const nh_msg *m, nh_way way) {
-    wave w = {.first = way.how == CLEAN};
+    bool upright = way.how != FLIPPED;
+    wave w = {.first = upright};
     double t = 0;
     int count;
     uint32_t levels = levels_of(m, &count);
     for (int i = 0; i < count; i++, t += m->bit_ps) {
         bool level = levels >> i & 1;
-        turn_to(&w, level == (way.how == CLEAN), t + (level ? way.mark : way.space));
+        turn_to(&w, level == upright, t + (level ? way.mark : way.space));
     }
     return w;
 }
@@ -1294,7 +1317,9 @@ static void tell_rates(nh_device *d, int to, const nh_msg *as, const nh_msg *m, 
 static void deliver_character(nh_device *d, int from, int to, const nh_msg *m, bool damaged) {
     const nh_talker *t = talker_at(d, to);
     nh_way way = *way_at(d, from, to);
-    if (way.how == NOTHING || t->deaf) {
+    /* Of two that fight for a pair one alone says nothing: at its spaces the wires lie between the levels. */
+    if (way.how == NOTHING || t->deaf ||
+        (way.how == FOUGHT && (!talker_at(d, from)->meets || talker_at(d, from)->yields))) {
         return;
     }
     nh_msg as = t->set ? t->as : *m, out;
@@ -1962,11 +1987,30 @@ static void collide(nh_device *d, int from) {
         if (i == from || !other->sending || is_clocked(other) || is_can(other)) {
             continue;
         }
-        bool meet = way_at(d, from, i)->how && (other->kind == NH_HALF || is_usb(other));
+        bool meet = way_at(d, from, i)->how && (other->kind == NH_HALF || is_usb(other)), fight = false;
         for (int k = 0; k < nh_board.talkers; k++) {
-            meet |= way_at(d, from, k)->how && way_at(d, i, k)->how;
+            bool both = way_at(d, from, k)->how && way_at(d, i, k)->how;
+            meet |= both;
+            fight |= both && way_at(d, from, k)->how == FOUGHT;
         }
-        if (meet) {
+        if (!meet) {
+            continue;
+        }
+        /* It is over before the first bit is looked at. */
+        if (fight && other->ends - t->begun <= t->queue[0].bit_ps / 4) {
+            continue;
+        }
+        if (fight) {
+            /* A receiver makes one character of both. */
+            t->meets = other->meets = true;
+            (from < i ? other : t)->yields = true;
+        }
+        /* Two that say the same at the same time do not disturb each other. */
+        const nh_msg *a = &t->queue[0], *b = &other->queue[0];
+        bool same = fight && t->begun - other->begun <= a->bit_ps / 4 && a->bit_ps == b->bit_ps &&
+                    a->length == b->length && a->flags == b->flags && a->bits == b->bits &&
+                    memcmp(a->data, b->data, a->length) == 0;
+        if (!same) {
             t->damaged = other->damaged = true;
         }
     }
@@ -1978,7 +2022,7 @@ static void begin(nh_device *d, int from) {
     if (t->edges) {
         says_edges(d, from, t->edges - 1);
     }
-    t->damaged = false;
+    t->damaged = t->meets = t->yields = false;
     if (is_can(t) && !wins(d, from)) {
         return;
     }

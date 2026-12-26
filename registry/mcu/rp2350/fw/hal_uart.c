@@ -1,5 +1,6 @@
-/* hal_uart.c - hal_uart_*() of hal.h for the RP2350 (DS 12.1). Received bytes wait in a ring in memory. */
-#include "rp2350.h"
+/* hal_uart.c - hal_uart_*() of hal.h for the RP2350 (DS 12.1) and the RP2040. Received bytes wait in a ring in memory.
+ */
+#include <rp2.h>
 
 #define DR(u) ((u) + 0x00)
 #define FR(u) UART_FR(u)
@@ -31,7 +32,6 @@
 #define INT_RT BIT(6)
 
 static const uint32_t bases[HAL_SERIAL_PORTS] = {UART0, UART1};
-#define IRQ_UART0 33
 
 typedef struct {
     uint8_t bytes[HAL_UART_BUFFER];
@@ -65,7 +65,8 @@ void UART1_IRQ_IRQHandler(void) {
     interrupt(HAL_UART1);
 }
 
-/* DS 9.4: the first two pins of four have TX and RX as function 2, the others as function 11. */
+/* DS 9.4: the first two pins of four have TX and RX as function 2, the others as function 11. An RP2040 has only the
+ * first. */
 static uint32_t function_of(hal_pin pin) {
     return pin % 4 < 2 ? 2 : 11;
 }

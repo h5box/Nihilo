@@ -1,5 +1,5 @@
 part,what,pin,low,high,page
-all,absolute,VIN,?,6.5V,3
+all,absolute,VIN,-,6.5V,3
 all,absolute,VOUT,-0.3V,-,3
 all,over-supply,VOUT,-,0.3V,3
 all,operating,VIN,2.3V,6.0V,3

@@ -27,7 +27,7 @@ all,hiccup_wait,-,135ms,-,-,14
 all,good_rise,-,-,-,-,-
 all,good_fall,-,-,-,-,-
 all,inductor,-,5.6uH,-,vout=3.3V,16
-all,input_capacitor,?,?,-,-,19
+all,input_capacitor,4.7uF,-,-,-,19
 all,output_capacitor,-,44uF,-,vout=3.3V,16
 all,boot_capacitor,-,0.1uF,-,-,14
 all,discharge_ohms,-,-,-,-,-
