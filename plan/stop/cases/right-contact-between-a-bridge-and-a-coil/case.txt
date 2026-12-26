@@ -1,0 +1,5 @@
+kind = alarm
+press = set b/stop.pressed 1
+net = b/OUT
+limit = 15V
+why = the end of a coil behind an open contact touches nothing, and the other one has the diodes of the bridge

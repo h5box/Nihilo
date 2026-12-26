@@ -1,0 +1,46 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,"Shenzhen Sunlord Electronics Co., Ltd.",-,-,-,-,1
+all,title,Specifications for Wire Wound SMD Power Inductor SWPA4030S Series,-,-,-,-,1
+all,document,SWPA1102230000,-,-,-,-,1
+all,revision,11,-,-,-,-,1
+all,date,-,-,-,-,-,-
+all,address,https://www.alfatec.de/fileadmin/productfiles/datasheets/sunlord_swpa4030s_series.pdf,-,-,-,-,-
+all,sha256,b8dce93b47f4127c607e3cd0080f25ce32798f2d4dc17d7fb8063c9297ac2b21,-,-,-,-,-
+all,pages,17,-,-,-,-,-
+all,number,SWPA4030S100MT,SWPA4030S,-40C..125C,reel 2000,-,12
+all,number,SWPA4030S4R7MT,SWPA4030S,-40C..125C,reel 2000,inductance=4.7uH,12
+all,number,SWPA4030S220MT,SWPA4030S,-40C..125C,reel 2000,inductance=22uH,12
+all,number,SWPA4030SR68NT,SWPA4030S,-40C..125C,reel 2000,inductance=0.68uH,12
+all,number,SWPA4030SR91NT,SWPA4030S,-40C..125C,reel 2000,inductance=0.91uH,12
+all,number,SWPA4030S1R0NT,SWPA4030S,-40C..125C,reel 2000,inductance=1.0uH,12
+all,number,SWPA4030S1R2NT,SWPA4030S,-40C..125C,reel 2000,inductance=1.2uH,12
+all,number,SWPA4030S1R5NT,SWPA4030S,-40C..125C,reel 2000,inductance=1.5uH,12
+all,number,SWPA4030S1R8NT,SWPA4030S,-40C..125C,reel 2000,inductance=1.8uH,12
+all,number,SWPA4030S2R2NT,SWPA4030S,-40C..125C,reel 2000,inductance=2.2uH,12
+all,number,SWPA4030S3R3MT,SWPA4030S,-40C..125C,reel 2000,inductance=3.3uH,12
+all,number,SWPA4030S3R9MT,SWPA4030S,-40C..125C,reel 2000,inductance=3.9uH,12
+all,number,SWPA4030S4R3MT,SWPA4030S,-40C..125C,reel 2000,inductance=4.3uH,12
+all,number,SWPA4030S5R6MT,SWPA4030S,-40C..125C,reel 2000,inductance=5.6uH,12
+all,number,SWPA4030S6R8MT,SWPA4030S,-40C..125C,reel 2000,inductance=6.8uH,12
+all,number,SWPA4030S7R5MT,SWPA4030S,-40C..125C,reel 2000,inductance=7.5uH,12
+all,number,SWPA4030S8R2MT,SWPA4030S,-40C..125C,reel 2000,inductance=8.2uH,12
+all,number,SWPA4030S120MT,SWPA4030S,-40C..125C,reel 2000,inductance=12uH,12
+all,number,SWPA4030S150MT,SWPA4030S,-40C..125C,reel 2000,inductance=15uH,12
+all,number,SWPA4030S180MT,SWPA4030S,-40C..125C,reel 2000,inductance=18uH,12
+all,number,SWPA4030S330MT,SWPA4030S,-40C..125C,reel 2000,inductance=33uH,12
+all,number,SWPA4030S360MT,SWPA4030S,-40C..125C,reel 2000,inductance=36uH,12
+all,number,SWPA4030S390MT,SWPA4030S,-40C..125C,reel 2000,inductance=39uH,12
+all,number,SWPA4030S470MT,SWPA4030S,-40C..125C,reel 2000,inductance=47uH,12
+all,number,SWPA4030S510MT,SWPA4030S,-40C..125C,reel 2000,inductance=51uH,12
+all,number,SWPA4030S560MT,SWPA4030S,-40C..125C,reel 2000,inductance=56uH,12
+all,number,SWPA4030S620MT,SWPA4030S,-40C..125C,reel 2000,inductance=62uH,12
+all,number,SWPA4030S680MT,SWPA4030S,-40C..125C,reel 2000,inductance=68uH,12
+all,number,SWPA4030S750MT,SWPA4030S,-40C..125C,reel 2000,inductance=75uH,12
+all,number,SWPA4030S820MT,SWPA4030S,-40C..125C,reel 2000,inductance=82uH,12
+all,number,SWPA4030S910MT,SWPA4030S,-40C..125C,reel 2000,inductance=91uH,12
+all,number,SWPA4030S101MT,SWPA4030S,-40C..125C,reel 2000,inductance=100uH,12
+all,number,SWPA4030S121MT,SWPA4030S,-40C..125C,reel 2000,inductance=120uH,12
+all,number,SWPA4030S151MT,SWPA4030S,-40C..125C,reel 2000,inductance=150uH,12
+all,number,SWPA4030S471KT,SWPA4030S,-40C..125C,reel 2000,inductance=470uH,12
+all,number,SWPA4030S501MT,SWPA4030S,-40C..125C,reel 2000,inductance=500uH,12
+all,number,SWPA4030S681MT,SWPA4030S,-40C..125C,reel 2000,inductance=680uH,12

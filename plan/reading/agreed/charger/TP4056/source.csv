@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,NanJing Top Power ASIC Corp.,-,-,-,-,1
+all,title,TP4056 (1A Standalone Linear Li-Ion Battery Charger),-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,REV_2.4,-,-,-,-,1
+all,date,-,-,-,-,-,-
+all,address,https://www.toppwr.com/uploadfile/file/20260702/6a45ff9f6dfe2.pdf,-,-,-,-,-
+all,sha256,acf5a4d168a46a187b030bc4c711de65340dc267feba387ab9722b83b8c83a47,-,-,-,-,-
+all,pages,15,-,-,-,-,-
+all,number,TP4056-42-ESOP8,ESOP8,-40C..85C,-,-,4

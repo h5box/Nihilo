@@ -1,0 +1,66 @@
+package "1.0.0"
+brief "Gyro that turns with the car"
+use imu/six-axis
+
+// ST LSM6DS3TR-C as in imu/six-axis, with the same registers, pins, pads and driver. This package differs in what it
+// feels: how the car turns and which way is up, which the part `my/desk` tells over the port `body`.
+part CarGyro {
+    class sensor
+    brief "ST LSM6DS3TR-C, gyro and accelerometer, fixed to the car"
+    cell io { supply VDDIO; over-supply 0.3V; vih 0.7; vil 0.3; drive 50ohm; max 4mA }
+    pin 1 "SDO/SA0" bidir cell io
+    pin 2 SDx bidir cell io required
+    pin 3 SCx bidir cell io required
+    pin 4 INT1 output cell io
+    pin 5 VDDIO power-in operating 1.62V..3.6V absolute -0.3V..4.8V
+    pin 6 7 GND ground
+    pin 8 VDD power-in operating 1.71V..3.6V absolute -0.3V..4.8V
+    pin 9 INT2 bidir cell io
+    pin 10 11 NC no-connect
+    pin 12 CS input cell io required
+    pin 13 SCL input cell io required
+    pin 14 SDA bidir cell io required
+    pin 15 BODY passive
+    port i2c I2C { sda SDA; scl SCL; address 0x6a; max 400kHz }
+    port spi SPI { sck SCL; mosi SDA; miso "SDO/SA0"; cs CS }
+    port body shaft { shaft BODY }
+    need decoupling VDD 100nF within 3mm
+    need decoupling VDDIO 100nF within 3mm
+    rating { ambient -40C..85C; esd-hbm 2kV }
+    stimulus accel_x 0 -50..50 bench -0.2..0.2 "acceleration along x in g; 1 when x points up at rest"
+    stimulus accel_y 0 -50..50 bench -0.2..0.2 "acceleration along y in g; 1 when y points up at rest"
+    stimulus accel_z 1 -50..50 bench 0.95..1.05 "acceleration along z in g; 1 when the chip lies on its pads"
+    stimulus gyro_x 0 -3000..3000 bench 0..0 "rotation about x in degrees a second"
+    stimulus gyro_y 0 -3000..3000 bench 0..0 "rotation about y in degrees a second"
+    stimulus gyro_z 0 -3000..3000 bench 0..0 "rotation about z in degrees a second, counter-clockwise from above"
+    stimulus temperature 25C -40C..85C "of the chip"
+    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 40 mg of the datasheet"
+    stimulus gyro_bias 0 -1..1 differs "error at rest, as a share of the 3 degrees/s of the datasheet"
+    stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
+    stimulus scale 0 -1..1 differs "error of its scale as a share of 1 %, the tolerance that ST states for the LSM6DSM"
+    behavior "gyro.c" { symbol lsm6ds3_model; supply VDD on 1.6V off 1.5V }
+    source {
+        maker "STMicroelectronics"; mpn "LSM6DS3TR-C"; lcsc "C967633"; cpl 0deg
+        price 1.3252USD; price 1.1509USD from 10; price 0.9865USD from 30; price 0.8648USD from 100
+        as-of "2026-12-24"; datasheet "https://www.st.com/resource/en/datasheet/lsm6ds3tr-c.pdf"
+    }
+    footprint "LGA-14 3x2.5" {
+        pad 1 rect 0.475mm x 0.25mm at -1.1625mm 0.75mm
+        pad 2 rect 0.475mm x 0.25mm at -1.1625mm 0.25mm
+        pad 3 rect 0.475mm x 0.25mm at -1.1625mm -0.25mm
+        pad 4 rect 0.475mm x 0.25mm at -1.1625mm -0.75mm
+        pad 5 rect 0.25mm x 0.475mm at -0.5mm -0.9125mm
+        pad 6 rect 0.25mm x 0.475mm at 0mm -0.9125mm
+        pad 7 rect 0.25mm x 0.475mm at 0.5mm -0.9125mm
+        pad 8 rect 0.475mm x 0.25mm at 1.1625mm -0.75mm
+        pad 9 rect 0.475mm x 0.25mm at 1.1625mm -0.25mm
+        pad 10 rect 0.475mm x 0.25mm at 1.1625mm 0.25mm
+        pad 11 rect 0.475mm x 0.25mm at 1.1625mm 0.75mm
+        pad 12 rect 0.25mm x 0.475mm at 0.5mm 0.9125mm
+        pad 13 rect 0.25mm x 0.475mm at 0mm 0.9125mm
+        pad 14 rect 0.25mm x 0.475mm at -0.5mm 0.9125mm
+        pin1 -1.75mm 0.75mm
+        courtyard 3.7mm x 3mm at -0.1mm 0mm
+    }
+    body 3mm x 2.5mm x 0.86mm color "#202020"
+}

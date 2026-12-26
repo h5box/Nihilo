@@ -29,6 +29,10 @@ enum { CUT, WAKING, LOOSE, EASING, FIRM };
 #define MS_TRIPPED                                                                                                     \
     10 /* so long without volts behind its breaker, and a limb is given up: a short circuit, or blocked servos */
 #define MV_DEAD 6000 /* servos work from 6 V on */
+#define MS_RISES                                                                                                       \
+    25 /* its breaker lifts a sound limb by 0.43 V a millisecond (4.7 nF), the slowest that is sold by 0.16: from here \
+          on one that has not got 0.1 V for each is taken for shorted. The breaker turns the short circuit into heat   \
+          for as long as somebody lets it try */
 #define MA_ALL                                                                                                         \
     12000 /* three limbs together. With the 9 % by which their breakers may be wrong and 1.2 A for the computer        \
            * that is less than the 15 A at which the pack opens */
@@ -337,15 +341,15 @@ static void mind(limb *l) {
      * pin PG is no use: it says `not good`, too, while a joint that is stopped gives current back and lifts the limb
      * above the battery, and while a short circuit in another limb pulls the battery below what is left in this one.
      * Neither is a reason to do anything. */
-    if (l->mv > MV_DEAD)
+    uint32_t least = MV_DEAD, up = hal_millis() - l->since;
+    if (l->mode == WAKING && 100 * up < least)
+        least = up < MS_RISES ? 0 : 100 * up;
+    if (l->mv >= least) {
         l->bad = hal_millis();
-    else if (past(l->since, 80) || l->mode != WAKING) {
-        if (past(l->bad, MS_TRIPPED)) {
-            cut(l);
-            return;
-        }
-    } else
-        l->bad = hal_millis();
+    } else if (past(l->bad, l->mode == WAKING ? 3 : MS_TRIPPED)) {
+        cut(l);
+        return;
+    }
 
     /* While the computer waits for answers on this bus nothing else may be said there. That lasts 5 ms at most. */
     bool quiet = !l->awaited;
@@ -632,7 +636,8 @@ static void look_at_battery(void) {
         uint32_t mv = hal_supply_mv();
         supply = mv ? mv : supply;
     }
-    quick = volts_at(BOARD_BATTERY) * (BOARD_RV1_OHMS / 1000 + BOARD_RV2_OHMS / 1000) / (BOARD_RV2_OHMS / 1000);
+    static const uint32_t below = (BOARD_RV2_OHMS + BOARD_RV3_OHMS) / 1000;
+    quick = volts_at(BOARD_BATTERY) * (BOARD_RV1_OHMS / 1000 + below) / below;
     if (calm == 0)
         calm = (float)quick;
     calm += ((float)quick - calm) * 0.0005f; /* 2 s, for one look each millisecond */

@@ -1,0 +1,19 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,BQ2407x Standalone 1-Cell 1.5-A Linear Battery Chargers with Power Path,-,-,-,-,1
+all,document,SLUS810N,-,-,-,-,1
+all,revision,N,-,-,-,-,1
+all,date,SEPTEMBER 2008-REVISED OCTOBER 2021,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/bq24072.pdf,-,-,-,-,-
+all,sha256,4fe4e4f9855501f83b400c6932e3098439e51c50539e40dc45b44a8d509e8db1,-,-,-,-,-
+all,pages,55,-,-,-,-,-
+all,number,BQ24072RGTR,VQFN-16,-40C..85C,reel 3000,-,44
+all,number,BQ24073RGTR,VQFN-16,-40C..85C,reel 3000,-,44
+all,number,BQ24075RGTR,VQFN-16,-40C..85C,reel 3000,-,44
+all,number,BQ24072RGTT,VQFN-16,-40C..85C,reel 250,-,44
+all,number,BQ24073RGTT,VQFN-16,-40C..85C,reel 250,-,44
+all,number,BQ24074RGTR,VQFN-16,-40C..85C,reel 3000,-,44
+all,number,BQ24074RGTT,VQFN-16,-40C..85C,reel 250,-,44
+all,number,BQ24075RGTT,VQFN-16,-40C..85C,reel 250,-,45
+all,number,BQ24079RGTR,VQFN-16,-40C..85C,reel 3000,charge_voltage=4.1V,45
+all,number,BQ24079RGTT,VQFN-16,-40C..85C,reel 250,charge_voltage=4.1V,45

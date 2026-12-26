@@ -1,0 +1,49 @@
+part,item,least,typical,most,condition,page
+all,outputs,-,1x,-,-,1
+all,arrangement,-,low-side,-,-,1
+all,control,-,?,-,-,1
+all,inverted,-,none,-,-,1
+all,interlock,-,?,-,-,1
+all,dead_time,-,-,-,-,-
+all,source_current,-,4A,-,-,6
+all,sink_current,-,4A,-,-,6
+all,pullup_ohms,-,5.0ohm,7.5ohm,-,6
+all,pulldown_ohms,-,0.5ohm,1.0ohm,-,6
+all,rise_time,-,8ns,12ns,cl=1.8nF,7
+all,fall_time,-,7ns,11ns,cl=1.8nF,7
+all,delay_on,4ns,13ns,23ns,-,7
+all,delay_off,4ns,13ns,23ns,-,7
+all,delay_match,-,-,-,-,-
+all,boot_lockout_rise,-,-,-,-,-
+all,boot_lockout_fall,-,-,-,-,-
+all,boot_lockout_hysteresis,-,-,-,-,-
+all,boot_operating,-,-,-,-,-
+all,supply_current,-,-,?,-,24
+all,boot_current,-,-,-,-,-
+all,boot_diode,-,?,-,-,1
+all,boot_diode_voltage,-,-,-,-,-
+all,input_high,-,-,-,-,-
+all,input_low,-,-,-,-,-
+all,input_rise,-,2.2V,2.4V,pin=IN+ vcc=12V,6
+all,input_rise,-,?,?,pin=INN vcc=12V,6
+all,input_fall,1.0V,1.2V,-,pin=IN+ vcc=12V,6
+all,input_fall,?,?,-,pin=INN vcc=12V,6
+all,input_ohms,-,230kohm,-,pin=IN+,13
+all,input_ohms,-,?,-,pin=INN,13
+all,input_pull,-,down,-,pin=IN+,13
+all,input_pull,-,?,-,pin=INN,13
+all,input_current,-,-,-,-,-
+all,lockout_rise,3.70V,4.20V,4.65V,-,6
+all,lockout_fall,3.45V,3.9V,4.35V,-,6
+all,lockout_hysteresis,0.2V,0.3V,0.5V,-,6
+all,theta_jb,-,44.0C/W,-,-,5
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,5
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,VDD,-,pin=OUT,5
+all,input_rise,-,?,?,pin=IN- vcc=12V,6
+all,input_fall,?,?,-,pin=IN- vcc=12V,6
+all,input_ohms,-,?,-,pin=IN-,13
+all,input_pull,-,?,-,pin=IN-,13

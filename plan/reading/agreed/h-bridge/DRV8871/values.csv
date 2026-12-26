@@ -1,0 +1,45 @@
+part,item,least,typical,most,condition,page
+all,bridges,-,1x,-,-,1
+all,high_ohms,-,307mohm,360mohm,-,5
+all,low_ohms,-,258mohm,320mohm,-,5
+all,both_ohms,-,-,-,-,-
+all,limit_constant,59kV,64kV,69kV,-,5
+all,sense_gain,-,-,-,-,-
+all,trip_current,3.7A,4.5A,6.4A,-,5
+all,trip_delay,-,1.5us,-,-,5
+all,retry_time,-,3ms,-,-,5
+all,off_time,-,25us,-,-,5
+all,dead_time,-,220ns,-,-,5
+all,wake_time,-,40us,50us,-,5
+all,pwm_most,-,-,200kHz,-,4
+all,supply_current,-,3mA,10mA,-,5
+all,sleep_current,-,-,10uA,-,5
+all,diode_voltage,-,0.8V,1V,if=1A,5
+all,fault_low,-,-,-,-,-
+all,input_high,?,-,-,pin=IN1 vcc=-,5
+all,input_high,?,-,-,pin=IN2 vcc=-,5
+all,input_low,-,-,?,pin=IN1 vcc=-,5
+all,input_low,-,-,?,pin=IN2 vcc=-,5
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,100kohm,-,pin=IN1,5
+all,input_ohms,-,100kohm,-,pin=IN2,5
+all,input_pull,-,down,-,pin=IN1,5
+all,input_pull,-,down,-,pin=IN2,5
+all,input_current,-,?,100uA,pin=IN1,5
+all,input_current,-,?,100uA,pin=IN2,5
+all,lockout_rise,-,6.3V,6.5V,-,5
+all,lockout_fall,-,6.1V,6.4V,-,5
+all,lockout_hysteresis,100mV,180mV,-,-,5
+all,theta_jb,-,23.1C/W,-,-,4
+all,theta_jc_bottom,-,2.7C/W,-,-,4
+all,junction_most,-,-,150C,-,3
+all,shutdown_temperature,150C,175C,-,-,5
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,40C,-,-,5
+all,counts_from,-,VM,-,pin=OUT1,3
+all,counts_from,-,VM,-,pin=OUT2,3
+all,input_high,?,-,-,pin=IN1 vcc=6.5V..45V,5
+all,input_high,?,-,-,pin=IN2 vcc=6.5V..45V,5
+all,input_low,-,-,?,pin=IN1 vcc=6.5V..45V,5
+all,input_low,-,-,?,pin=IN2 vcc=6.5V..45V,5

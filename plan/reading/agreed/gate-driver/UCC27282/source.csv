@@ -1,0 +1,15 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,UCC27282 3-A 120-V Half-Bridge Driver with Cross Conduction Protection and Low Switching Losses,-,-,-,-,1
+all,document,SNVSAQ5B,-,-,-,-,1
+all,revision,B,-,-,-,-,1
+all,date,MAY 2022,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/ucc27282.pdf,-,-,-,-,-
+all,sha256,b7777b9862e213d58085a2f3bc918bba2741d54903d07815cb440f60ac1a6c56,-,-,-,-,-
+all,pages,44,-,-,-,-,-
+all,number,UCC27282DRCR,VSON-10,-40C..125C,reel 3000,-,29
+all,number,UCC27282DR,SOIC-8,-40C..125C,reel 2500,-,29
+all,number,UCC27282D,SOIC-8,-40C..125C,tube 75,-,29
+all,number,UCC27282DRCT,VSON-10,-40C..125C,reel 250,-,29
+all,number,UCC27282DRCTG4,VSON-10,-40C..140C,reel 250,-,29
+all,number,UCC27282DRG4,SOIC-8,-40C..140C,reel 2500,-,29

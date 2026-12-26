@@ -18,7 +18,7 @@ The simulation runs the firmware of all four boards, each on its own chip in its
 - **What turns goes on turning for a moment.** The base at its 2 rad/s, with the arm stretched out, turns 3 degrees more, 19 mm at the hand, and stands 0.05 s after the button (scenario `stop-far`).
 - **What the button does and what nobody knows about it.** `nihilo check` looks for a way on which the gate drivers of the three big joints could stay on while the button is
   pressed, through every part and every pin whatever the firmware does with it, and found none (J021) until the boards got their relays. Since 25 December 2026 it says of all three
-  that it cannot tell (J024): it knows no limit for what the coils of motors and relays give back through contacts, see `plan/stop/left.md`. It never was a proof. It lists what the stop rests on: a contact that
+  that it cannot tell (J024): it knows no limit for what motors and relays give back while small transistors look at their coils, see `plan/stop/left.md`. It never was a proof. It lists what the stop rests on: a contact that
   welds or one of these parts that breaks, and it stops nothing. The search leaves out the three servos of the wrist; the hub tells them to let go, but they may keep their supply for a
   while: count on it that the wrist still pushes. The button has one channel and belongs to no safety category. What else goes wrong with it stands in `hub/README.md`.
 - **It does not feel you.** A joint gives up to 8 Nm, 67 N at the end of a link of 120 mm. When something held the elbow, the hub gave up after 0.2 s; until then it
