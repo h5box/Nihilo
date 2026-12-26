@@ -1052,8 +1052,8 @@ fn every_source_of_the_world() {
         .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
         .collect();
     sources.sort();
-    // Their outputs show a current and a temperature as volts, and feed nothing.
-    for shows in ["coil", "heated-body"] {
+    // Their outputs show a time, a current and a temperature as volts, and feed nothing.
+    for shows in ["bench-edges", "coil", "heated-body"] {
         let at = sources.iter().position(|s| s == shows).expect("still there");
         sources.remove(at);
     }
