@@ -45,9 +45,20 @@ TEST(pulled_in_a_reset) {
     CHECK(bench_pulls(b, PIN_PB8) == NH_Z);
 }
 
+/* The ROM table of the core says who made the chip: page 9 and number 0x3b of JEP106, the list of JEDEC in OpenOCD's
+ * jep106.inc, where a debugger finds "ArteryTek". */
+TEST(says_who_made_it) {
+    rig_start();
+    uint32_t pidr1 = get(0xe00fffe4), pidr2 = get(0xe00fffe8), pidr4 = get(0xe00fffd0);
+    CHECK((pidr4 & 15) == 9 && pidr2 & 8 && ((pidr2 & 7) << 4 | pidr1 >> 4) == 0x3b);
+    CHECK(get(0xe00ffff0) == 0x0d && get(0xe00ffff4) == 0x10 && get(0xe00ffff8) == 0x05 && get(0xe00ffffc) == 0xb1);
+    no_fault();
+}
+
 int main(void) {
     RUN(clears_and_toggles);
     RUN(edges);
     RUN(pulled_in_a_reset);
+    RUN(says_who_made_it);
     return verdict();
 }

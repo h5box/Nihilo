@@ -241,6 +241,37 @@ TEST(inputs) {
     CHECK(get(CVAL(TMR3)) == 5);
 }
 
+/* RM 14.6.4.7, CxC = 11: STCI, here both edges of C1 (STIS = 100), and those of a master */
+TEST(captures_of_a_trigger) {
+    start();
+    pin_function(A, 8, 1);
+    bench_wire(b, PIN_PA8, NH_LOW);
+    set(CM2(TMR1), 3);
+    set(CCTRL(TMR1), 0x100); /* the rising ones, which says nothing about pulses made of both */
+    set(STCTRL(TMR1), 4 << 4);
+    set(CTRL1(TMR1), TMREN);
+    run_for(5 * NH_US);
+    for (int i = 0; i < 4; i++) {
+        uint32_t before = get(CDT(TMR1, 3));
+        bench_wire(b, PIN_PA8, i & 1 ? NH_LOW : NH_HIGH);
+        uint32_t now = get(CVAL(TMR1));
+        CHECK(get(CDT(TMR1, 3)) != before && now - get(CDT(TMR1, 3)) < 20);
+        run_for(3 * NH_US);
+    }
+
+    /* TMR3 turns over every 10 us and tells TMR1, whose input 2 it is (RM table 14-4). */
+    set(PR(TMR3), 1799);
+    set(CTRL2(TMR3), 2 << 4);
+    set(CM2(TMR1), 3 | 1 << 2); /* every second one */
+    set(STCTRL(TMR1), 2 << 4);
+    set(ISTS(TMR1), 0);
+    set(CTRL1(TMR3), TMREN);
+    CHECK(wait_bits(ISTS(TMR1), 1 << 3, 1 << 3, 30 * NH_US));
+    uint32_t first = get(CDT(TMR1, 3)); /* and with it the flag is gone */
+    CHECK(wait_bits(ISTS(TMR1), 1 << 3, 1 << 3, 30 * NH_US));
+    CHECK_NEAR(get(CDT(TMR1, 3)) - first, 3600, 1);
+}
+
 /* RM table 9-3: a request for each event of each timer, seen by a channel that moves a word each time */
 TEST(requests) {
     static const struct {
@@ -286,6 +317,7 @@ int main(void) {
     RUN(cascades);
     RUN(interrupts);
     RUN(inputs);
+    RUN(captures_of_a_trigger);
     RUN(requests);
     RUN(channels_inside);
     return verdict();

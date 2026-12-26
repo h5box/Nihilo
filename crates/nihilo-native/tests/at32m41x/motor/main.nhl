@@ -165,7 +165,7 @@ device Board {
 
 // The lamps blink for 3 s before the program looks at what it has been told. Of what it is asked: 7 how it is, 56 what
 // is wrong, 62 the current that makes the torque, 29 how fast it turns
-scenario turns for 5.1s {
+scenario turns for 4.9s {
     set logic.volts 3.3V
     set gates.volts 10V
     set source.volts 24V
@@ -177,17 +177,15 @@ scenario turns for 5.1s {
     at 4.5s set desk.ask 62
     at 4.5s set halls.look 1
     at 4.52s set halls.load 0.04
-    at 4.8s set desk.ask 62
-    at 4.82s set desk.ask 62
-    at 4.84s set desk.ask 62
-    at 4.86s set desk.ask 62
-    at 4.88s set desk.ask 62
-    at 4.9s set desk.ask 62
-    at 4.92s set desk.ask 62
-    at 4.94s set desk.ask 62
-    at 4.96s set desk.ask 29
-    at 4.96s set halls.look 2
-    at 4.98s set desk.ask 56
-    at 5s set desk.run 0
-    at 5.05s set desk.ask 7
+    at 4.7s set halls.look 2
+    at 4.71s set desk.ask 62
+    at 4.73s set desk.ask 62
+    at 4.75s set desk.ask 62
+    at 4.77s set desk.ask 62
+    at 4.79s set desk.ask 62
+    at 4.8s set halls.look 3
+    at 4.81s set desk.ask 29
+    at 4.83s set desk.ask 56
+    at 4.85s set desk.run 0
+    at 4.87s set desk.ask 7
 }

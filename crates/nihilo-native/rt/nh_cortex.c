@@ -1409,7 +1409,7 @@ static void scs_write(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint32_
     unknown(p, SCS + reg, "a write to");
 }
 
-/* Who made the chip, from the identification at the end of the ROM table: v7-M B1.2 and the CoreSight architecture on
+/* Who made the chip, from the identification at the end of the ROM table: the CoreSight architecture on
  * PIDR0 to PIDR7 and CIDR0 to CIDR3, which debuggers read, and programs that run on the chips of one maker only. The
  * number of the part and its revision, which no manual of a chip here names, are left at 0. */
 static bool in_rom_table(const nh_cortex_chip *k, uint32_t addr) {

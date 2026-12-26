@@ -103,13 +103,14 @@ fn arterys_program_turns_its_motor() {
     // ESC_STATE_SAFETY_READY, _RUNNING, _FREE_RUN
     assert_eq!((*ready, *running, *stops), (1, 4, 5));
     let truth: Vec<f64> = node.consoles["halls"].lines().map(|l| l.strip_suffix(" rpm").unwrap().parse().unwrap()).collect();
-    assert_eq!(truth.len(), 2);
-    assert!(truth.iter().all(|v| (v - 1000.0).abs() < 20.0), "{truth:?} rpm");
-    assert!((*told as f64 - truth[1]).abs() < 20.0, "{told} instead of {truth:?}");
-    // 0.04 Nm more need 0.04 / 0.02843 A. The program counts them in 58.7 A / 32767, CURRENT_BASE in mc_foc_globals.h,
-    // for transistors of 2.6 mohm; these have 2.1 and see less.
-    assert_eq!(loaded.len(), 8);
-    let amps = (loaded.iter().sum::<i32>() as f64 / 8.0 - *idle as f64) * 58.7 / 32767.0;
-    let expected = 0.04 / 0.02843 * 2.1 / 2.6;
+    let [idling, before, after] = truth[..] else { panic!("{truth:?}") };
+    assert!((idling - 1000.0).abs() < 20.0, "{truth:?} rpm");
+    // Its regulator takes seconds to make good what a load has taken from the speed, but it knows how fast it turns.
+    assert!((*told as f64 - after).abs() < 0.02 * after, "{told} instead of {truth:?}");
+    // The load wants 0.04 Nm at 1000 rpm, 0.04 / 0.02843 A. The program counts them in 58.7 A / 32767, CURRENT_BASE in
+    // mc_foc_globals.h, for transistors of 2.6 mohm; these have 2.1 and see less.
+    assert_eq!(loaded.len(), 5);
+    let amps = (loaded.iter().sum::<i32>() as f64 / 5.0 - *idle as f64) * 58.7 / 32767.0;
+    let expected = 0.04 * (before + after) / 2000.0 / 0.02843 * 2.1 / 2.6;
     assert!((amps / expected - 1.0).abs() < 0.1, "{amps} A instead of {expected}");
 }

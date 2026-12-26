@@ -32,7 +32,8 @@ fn an_at32m412_measures_the_same() {
     let none = measures("shunts-at32", |board| {
         let (before, rest) = board.split_once("    mcu: Stm32g431cb").unwrap();
         let after = rest.split_once("mcu.VSSA -- GND\n").unwrap().1;
-        let chip = "    mcu: At32m412cb(hse: 8MHz)\n    mcu.PF0 -- crystal: Res(100k) -- mcu.PF1\n    mcu.VDD -- V3V3\n    mcu.VSS -- GND\n";
+        let chip =
+            "    mcu: At32m412cb(hse: 8MHz)\n    mcu.PF0 -- crystal: Res(100k) -- mcu.PF1\n    mcu.VDD -- V3V3\n    mcu.VSS -- GND\n";
         format!("{}{chip}{after}", before.replace("use mcu/stm32\n", "use mcu/at32m41x\n"))
     });
     for steps in none {
