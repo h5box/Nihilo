@@ -1,4 +1,4 @@
 [device]
 name = "duck-belly"
 version = "0.1.0"
-firmware = ["fw/main.c", "fw/answer.c", "fw/attitude.c"]
+firmware = ["fw/main.c", "fw/answer.c", "fw/attitude.c", "fw/check.c"]

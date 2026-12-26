@@ -1,0 +1,26 @@
+# An RP2040 has let its watchdog bite: https://github.com/h5box/nihilo, examples/truth/rp2040-dog
+life_1_reason 1
+life_1_ctrl 1000000
+life_1_psm_wdsel 131068
+life_1_scratch4 0
+life_1_loaded 1000000
+life_1_counts_in_1_ms 0
+by_hand_bites 1
+by_hand_after_us 0
+life_2_reason 2
+life_2_ctrl 1000000
+life_2_psm_wdsel 131068
+life_2_scratch4 0
+life_2_loaded 1000000
+life_2_counts_in_1_ms 0
+fed_bites 0
+fed_after_us 1000000
+hungry_bites 1
+hungry_after_us 199999
+life_3_reason 1
+life_3_ctrl 1000000
+life_3_psm_wdsel 131068
+life_3_scratch4 0
+life_3_loaded 1000000
+life_3_counts_in_1_ms 0
+dog_done 1

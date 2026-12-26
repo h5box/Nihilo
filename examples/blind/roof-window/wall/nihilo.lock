@@ -1,0 +1,99 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."block/rs485"]
+version = "2.0.0"
+sha256 = "7eb176ea3c5680a1cb9268bfc260f3c3abbde531b4a2a45b67d4d08b78c14874"
+
+[packages."comms/rs485"]
+version = "1.0.0"
+sha256 = "f5d7f355547cc22e3b9655c0ab1af94f2bab2230bbcdef3b809bea8450fe7852"
+
+[packages."diode/1n4148w"]
+version = "1.0.0"
+sha256 = "7c4a03b9d33cc7cbe278af34195224a8800e859ccad39e55f2121257f24d06ca"
+
+[packages."diode/esd5z5v0"]
+version = "1.0.0"
+sha256 = "80b4acbe21a2baff02e7d5a23798e361f06c82a362746fe0b4eeb9b75cd71155"
+
+[packages."diode/m7"]
+version = "1.0.0"
+sha256 = "58d42d8ff52e6f3ddbe51791d6441c75adcb996e3da0a3fc3c86d7dfbe017802"
+
+[packages."diode/tvs"]
+version = "1.0.0"
+sha256 = "1d5984beb05072caa7144903d27e1630c8b8a89ea37419600af572ff608478fa"
+
+[packages."diode/tvs-both"]
+version = "1.0.0"
+sha256 = "25d9c1cb0a6f091de4b5e782ef679ebafaa4a5e6d442909673c1e9dc5aa1f712"
+
+[packages."display/oled-096"]
+version = "1.0.0"
+sha256 = "718ebe968d30d0164f219d8701c1df6e2f31d9406fd2dd33aab4c1f8c7a4646e"
+
+[packages."mcu/ch32v003"]
+version = "1.0.0"
+sha256 = "06ecbba91b41de9c7ead0c8777ce3c2915bab5150c8fc7194ea76cd119477418"
+
+[packages."my/bench"]
+version = "1.0.0"
+sha256 = "72363e865056b9f9629d8413014b1a6d03a9de8b7978cd87b9602dfd9a97bd34"
+
+[packages."my/field"]
+version = "1.0.0"
+sha256 = "1b02366aebbec1eb72ae5ce2f936ad030b95e480ee9915658d385c6391dfa384"
+
+[packages."my/key"]
+version = "1.0.0"
+sha256 = "73aa3146bd7419f136e3058abe17a75d90ce0b6075032a87f49650d4c6bc3c3b"
+
+[packages."my/link"]
+version = "1.0.0"
+sha256 = "672468228f5db31ce29e5baddb936f63f55491420b3e9b27ec3cb68a32ef8154"
+
+[packages."my/probe"]
+version = "1.0.0"
+sha256 = "953f5858ab87630bb6010605999baa29f90d6c7f8a21438f067595ad8d1b6c63"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+
+[packages."power/ap2112k"]
+version = "1.0.0"
+sha256 = "f8a11f02bace4b3cb4fd82068b95695dda0eb2d64b4c06bc1eac985ece20a2bf"
+
+[packages."power/l78m05"]
+version = "1.0.0"
+sha256 = "5c45263b120a70e6947ef4799f917643d5a04e01f1cce9793c53f8d78811451f"
+
+[packages."power/tps26600"]
+version = "1.0.0"
+sha256 = "f7fb62cafa3cfa6c27d646d6816c29311880ff1ccc61631d75f2bd5f8783473b"
+
+[packages."sounder/mlt8530"]
+version = "1.0.0"
+sha256 = "a6e57f9b7ce16d0ba025ef6a162232da00b50bfa90447d84561c084af397b468"
+
+[packages."switch/ts1187a"]
+version = "1.0.0"
+sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
+
+[packages."transistor/ao3400a"]
+version = "1.0.0"
+sha256 = "34d28f59c2597eea8e0d17d6345a9ae530bfe8d14efc96174fa04c08997f41d7"
+
+[packages."transistor/mosfet"]
+version = "1.0.0"
+sha256 = "b1e4fb82295ec0d3b2ab0c3d6e3d01aacd34533cfcb1ce99a797c08cb91d4875"
+
+[pins]
+"mcu.bus" = ["PC1", "PC2"]
+"mcu.down" = ["PC0"]
+"mcu.feed" = ["PC7"]
+"mcu.line" = ["PD5", "PD6"]
+"mcu.probe" = ["PA2"]
+"mcu.talk" = ["PC5"]
+"mcu.tone" = ["PD2"]
+"mcu.up" = ["PC3"]

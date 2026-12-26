@@ -1,0 +1,27 @@
+package "1.0.0"
+brief "Screw terminal for two wires, soldered by hand on the solder side so that the lid can lie low"
+
+// Drawing, pads and prices are those of `connector/screw-terminal`, Screw2Wide. The makers' lists do not
+// agree on the thinnest wire (22 or 26 AWG): 0.22 mm2 gets a crimped ferrule first.
+part FieldTerminal {
+    class connector
+    brief "Kefa KF128-5.08-2P, screw terminal, 2 wires up to 2.5 mm2, 5.08 mm, 10 A"
+    pin 1 P1 passive max 10A
+    pin 2 P2 passive max 10A
+    rating { volts 250V; amps 10A; ambient -40C..105C }
+    source {
+        maker "Cixi Kefa Electronics"; mpn "KF128-5.08-2P-AA"; lcsc "C474952"; by-hand
+        price 0.1945USD; price 0.1522USD from 50; price 0.1316USD from 150
+        as-of "2026-12-24"; datasheet "http://en.cnkefa.com/"
+        fitting "On the solder side, wire entries towards the edge of the board."
+    }
+    footprint "KF128-5.08-2P" {
+        pad 1 tht rect 2.6mm x 2.6mm at -2.54mm 0mm drill 1.4mm
+        pad 2 tht oval 2.6mm x 2.6mm at 2.54mm 0mm drill 1.4mm
+        edge bottom 5.3mm
+        courtyard 11.23mm x 11.2mm at -0.285mm 0.05mm
+        pin1 -5.7mm 0mm
+    }
+    body 10.16mm x 10.7mm x 14.1mm at 0mm 0.05mm 0mm leads 4.3mm color "#2a7a3a"
+    opening plug 10mm x 6mm at 0mm -5.3mm 3.7mm
+}

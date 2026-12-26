@@ -58,10 +58,15 @@ skins. What it hears of how it stands is wrong mostly because it hears it late: 
     nihilo -C examples/duck/board check
 
 Supply, charger, three breakers and the wires of the fourteen servos, a sensor that knows which way is up, a button that lets all joints go, and a loudspeaker, with a Raspberry Pi Zero 2 W on top: 100 x 65 x 15 mm,
-41.40 USD at five. Somebody made it who had the words of its owner, [wish.txt](board/wish.txt) and later [letter.txt](board/letter.txt), and this program. Two others judged it: **fit, with remarks**
-([what they found](../../plan/reviews/blind/README.md)). On it, in the simulator, the duck walks as said above and knows only what the board tells.
+41.40 USD at five. Somebody made it who had the words of its owner, [wish.txt](board/wish.txt), [letter.txt](board/letter.txt) and [letter2.txt](board/letter2.txt), and this program. Two others judged its
+second version: **fit, with remarks** ([what they found](../../plan/reviews/blind/README.md)). On that one, in the simulator, the duck walks 6.75 m in a minute and knows only what the board tells.
 
-**It cannot be ordered yet.** The files for the factory are not made, and a sensor with more than the usual error is not learned by its firmware. Nobody has built one.
+This is the third version, the same board with another program, and no judge has seen it. It measures its own sensor, which may be wrong by up to 10 degrees a second about each axis; it tells with beeps how full
+the battery is; it lets go of a leg that is stuck before the transistor behind its breaker gets too hot; and a finished board is tried on a table with nothing but battery and button
+([how](board/HANDOVER.en.md)).
+
+**It cannot be ordered yet.** One long run of `nihilo fab` makes the files for the factory and attacks the board with this program; it has not ended. Board and program have to come from the same run, for
+`nihilo.lock` says which pin of the controller does what. Nobody has built one.
 
 ## What is missing
 
