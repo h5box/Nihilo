@@ -3,7 +3,7 @@ side-24,pads,-,26,-,x,4
 side-24,pitch,-,0.5,-,mm,4
 side-24,span,-,-,-,mm,-
 side-24,span_along,-,-,-,mm,-
-side-24,lead_length,-,0.8,-,mm,4
+side-24,lead_length,-,-,-,mm,-
 side-24,lead_width,-,0.2,-,mm,4
 side-24,body_across,-,5.6,-,mm,4
 side-24,body_along,-,15.1,-,mm,4
@@ -27,7 +27,7 @@ side-30,pads,-,32,-,x,4
 side-30,pitch,-,0.5,-,mm,4
 side-30,span,-,-,-,mm,-
 side-30,span_along,-,-,-,mm,-
-side-30,lead_length,-,0.8,-,mm,4
+side-30,lead_length,-,-,-,mm,-
 side-30,lead_width,-,0.2,-,mm,4
 side-30,body_across,-,5.6,-,mm,4
 side-30,body_along,-,18.1,-,mm,4
@@ -51,7 +51,7 @@ side-40,pads,-,42,-,x,4
 side-40,pitch,-,0.5,-,mm,4
 side-40,span,-,-,-,mm,-
 side-40,span_along,-,-,-,mm,-
-side-40,lead_length,-,0.8,-,mm,4
+side-40,lead_length,-,-,-,mm,-
 side-40,lead_width,-,0.2,-,mm,4
 side-40,body_across,-,5.6,-,mm,4
 side-40,body_along,-,23.1,-,mm,4

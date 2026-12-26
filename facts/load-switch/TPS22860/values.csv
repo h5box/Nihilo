@@ -4,7 +4,7 @@ on_ohms,-,0.92,1.31,ohm,vin=3.3V; iout=100mA vbias=3.3V,4
 on_ohms,-,1.2,1.7,ohm,vin=2V; iout=100mA vbias=3.3V,4
 on_ohms,-,0.95,1.35,ohm,vin=1.8V; iout=100mA vbias=3.3V,4
 quiescent_current,-,10,100,nA,vin=3.3V; vbias=3.3V,4
-shutdown_current,-,10,100,nA,vin=3.3V; vbias=3.3V,4
+shutdown_current,-,10,100,nA,vin=-; vbias=3.3V,4
 leakage,-,2,50,nA,vin=3.0V; vout=1V,4
 limit_current,-,-,-,-,-,-
 limit_constant,-,-,-,-,-,-

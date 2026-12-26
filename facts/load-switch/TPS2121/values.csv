@@ -1,7 +1,7 @@
 part,item,least,typical,most,unit,condition,page
 all,switches,-,2,-,x,-,1
-TPS2121RUXR,on_ohms,-,56,100,mohm,vin=5V..22V; iout=200mA,7
-TPS2120YFPR,on_ohms,-,62,120,mohm,vin=5V..22V; iout=200mA,7
+TPS2121RUXR,on_ohms,-,56,100,mohm,vin=5V..; iout=200mA,7
+TPS2120YFPR,on_ohms,-,62,120,mohm,vin=5V..; iout=200mA,7
 all,quiescent_current,-,300,400,uA,vin=-; out=open,7
 all,shutdown_current,-,15,25,uA,vin=-; standby,7
 all,leakage,-,-,500,uA,vin=-; |vin-vout|<=22V,7

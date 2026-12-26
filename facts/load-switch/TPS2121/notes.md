@@ -6,3 +6,4 @@
 - p39 RUX0012A places pins 3..6 at bottom, 9..12 at top, 1/2 on left, 7/8 on right (top view, counter-clockwise); p36 DSBGA-20 places A1 at top-left, 1..4 across, A..E down.
 - p16 notes TPS2120 has no CP2 pin (SEL instead); p8 I_LM with R_ILM<1kohm is written as rset=..1kohm.
 - Absolute max I_OUT and T_J,MAX are printed "Internally Limited".
+- p35 DSBGA-20 has no protruding leads (span/span_along equal body) and lead_width is ball diameter (0.21-0.25 mm); p14 gives absolute TSD hysteresis as T(TSD) - 10 C (20 C is for relative FET TSD).

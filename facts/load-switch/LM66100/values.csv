@@ -20,7 +20,7 @@ reverse,-,blocked,-,-,-,5
 reverse_threshold,0,35,80,mV,; VOFF = VCE-VIN with CE=VOUT,5
 status_low,-,-,0.1,V,isink=1mA,5
 status_delay,-,1,-,us,-,5
-input_capacitor,-,-,-,-,-,-
+input_capacitor,-,1,-,uF,-,13
 enable_high,-,-,-,-,-,-
 enable_low,-,-,-,-,-,-
 enable_rise,-,-,-,-,-,-

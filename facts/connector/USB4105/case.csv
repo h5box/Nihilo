@@ -8,7 +8,7 @@ usb-c-16,lead_width,-,0.20,-,mm,1
 usb-c-16,body_across,-,7.35,-,mm,1
 usb-c-16,body_along,-,8.94,-,mm,1
 usb-c-16,height,-,3.31,-,mm,1
-usb-c-16,leads_down,-,0.95,-,mm,1
+usb-c-16,leads_down,0.80,0.95,1.10,mm,1
 usb-c-16,below_across,-,-,-,mm,-
 usb-c-16,below_along,-,-,-,mm,-
 usb-c-16,tab_width,-,-,-,mm,-

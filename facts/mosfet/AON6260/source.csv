@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Alpha & Omega Semiconductor,,,,,1
+title,60V N-Channel MOSFET,,,,,1
+document,-,,,,,-
+revision,1.1,,,,,1
+date,September 2023,,,,,1
+address,https://www.aosmd.com/sites/default/files/res/data_sheets/AON6260.pdf,,,,,-
+sha256,53efa4f8ee520c555d72c80a4ebd8a870b3f55d73a0ef41c11d4d72a6581b854,,,,,-
+pages,6,,,,,-
+title_b,DFN5x6_8L_EP1_P PACKAGE OUTLINE,,,,,B1
+document_b,PO-00044,,,,,B1
+revision_b,I,,,,,B1
+date_b,-,,,,,-
+address_b,https://www.aosmd.com/sites/default/files/res/package/DFN5x6_8L_EP1_P_0.pdf,,,,,-
+sha256_b,6025d97ac1378e8f6957740620a3a21c5532b410098c0ab0250049243cd607d1,,,,,-
+pages_b,1,,,,,-
+number,AON6260,DFN5x6,-,-,-,1
