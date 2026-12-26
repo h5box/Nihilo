@@ -1272,7 +1272,7 @@ Two shapes from files (`file` in a `solid`) that lie in each other at rest, with
 error comes where they do so more than 1 mm farther from the axis that turns than at rest, and says how much farther. These are looked at with one
 joint away from rest only.
 
-As a note: two joints at the ends of what each can reach alone, all others at rest, and links stand in each other. No `range` prevents that.
+As a note: two joints at the ends of what each can reach alone, all others at rest, and links stand in each other. No `range` prevents that. The note names four pairs, and `--json` has all of them in `data.pairs`, with angles in rad or m.
 
 What is not looked at: three and more joints away from rest, and what lies between the ends of two. No point goes farther than 2 mm between two looks,
 and less than 0.1 mm counts as touching, so a gap that is too small for a screw head or a cable is not told.

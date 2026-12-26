@@ -15,7 +15,7 @@ The simulation runs the firmware of all four boards, each on its own chip in its
   metre; stretched out level after 0.18 s with 2.4 m/s and 1.3 J. The shoulder then turns with 635 degrees/s. That is what is left if a splash of solder joins the end of the coils
   with ground, and with one bad relay half of the brake is left. So **no hand and no face below it or beside it, ever, and least of all when you press.** Hold the arm or let it rest on
   something before you press the button to work at it.
-- **What turns goes on turning for a moment.** The base at its 2 rad/s, with the arm stretched out, turns 4 degrees more, 26 mm at the hand, and stands 0.1 s after the button (scenario `stop-far`).
+- **What turns goes on turning for a moment.** The base at its 2 rad/s, with the arm stretched out, turns 3 degrees more, 19 mm at the hand, and stands 0.05 s after the button (scenario `stop-far`).
 - **What the button does and what nobody knows about it.** `nihilo check` looks for a way on which the gate drivers of the three big joints could stay on while the button is
   pressed, through every part and every pin whatever the firmware does with it, and found none (J021) until the boards got their relays. Since 25 December 2026 it says of all three
   that it cannot tell (J024): it knows no limit for what the coils of motors and relays give back through contacts, see `plan/stop/left.md`. It never was a proof. It lists what the stop rests on: a contact that
@@ -44,7 +44,7 @@ simulator is built and `check` looks for ways around the stop.
 | `let-go` | the same for 70 ms, then the elbow is free again | it catches up with 2.18 rad/s at most, and all go on: `there` 0.7 s after the order |
 | `cable-cut` | the bus breaks between base and shoulder | 36 ms later `stopped: joint 2 says nothing`; base and wrist hold, shoulder and elbow let go: the shoulder sinks from 9 to 13.5 degrees in 0.4 s |
 | `stop` | the button is pressed on the way | reported after 0.5 ms; all six let go, base and elbow stand after 50 ms, and the shoulder sinks from 9 to 13.5 degrees in 0.4 s |
-| `stop-far` | the button is pressed with the arm stretched out and the base at full speed | the base stands after 0.1 s, 4 degrees further; the shoulder sinks from 41 to 100 degrees in 0.7 s, with 1.8 rad/s at the most, the hand with 0.65 m/s |
+| `stop-far` | the button is pressed with the arm stretched out and the base at full speed | the base stands after 0.05 s, 3 degrees further; the shoulder sinks from 41 to 100 degrees in 1.15 s, after the first 30 ms with 1.3 rad/s at the most, the hand with 0.46 m/s |
 
 Each begins like a real arm: 24 V come, the hub answers after 0.32 s, the computer gives each joint its calibration, tells it its
 place, starts, and allows the full speed. Nobody gets a supply before the button was pressed once and let go.

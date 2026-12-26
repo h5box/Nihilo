@@ -4,7 +4,7 @@ use crate::model::*;
 use crate::space::*;
 use crate::write::*;
 use crate::xml::escaped;
-use nihilo_ir::{Diag, Diags};
+use nihilo_ir::Diags;
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
@@ -195,18 +195,21 @@ impl Writer<'_> {
             self.line(1, "</tendon>");
         }
         let driven: Vec<(&Axis, &Motor)> = axes.iter().filter_map(|a| Some((*a, a.motor.as_ref()?))).collect();
+        let mut lost = Lost::default();
         for (a, m) in &driven {
+            let name = format!("`{}`", a.name);
             if m.lasting.is_some() {
-                let text = format!("what the motor of `{}` can do for good was left out: this file has no word for it", a.name);
+                let text = "what the motor of @ can do for good was left out: this file has no word for it";
                 let help = "the greatest torque of the motor is written; keep the mean below the other one yourself";
-                self.said.push(Diag::warning("B004", text).about(&a.name).help(help));
+                lost.add(text, help, &a.name, &name, None);
             }
             if m.efficiency != 1.0 || m.efficiency_back != 1.0 {
-                let text = format!("the losses of the gear of `{}` were left out: MuJoCo knows none that follow the torque", a.name);
+                let text = "the losses of the gear of @ were left out: MuJoCo knows none that follow the torque";
                 let help = "add them to the dry friction of the joint, at the torque that matters most";
-                self.said.push(Diag::warning("B004", text).about(&a.name).help(help));
+                lost.add(text, help, &a.name, &name, None);
             }
         }
+        self.said.0.extend(lost.said());
         // An inertia alone is no motor.
         let acts = |m: &Motor| m.servo.is_some() || m.torque.is_some() || m.ratio != 1.0 || m.friction != 0.0 || m.damping != 0.0;
         let driven: Vec<(&Axis, &Motor)> = driven.into_iter().filter(|(_, m)| acts(m)).collect();
