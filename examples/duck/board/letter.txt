@@ -1,0 +1,42 @@
+Thank you. It walks on your board, a short circuit in one leg leaves the others alone, and it costs less than I feared. Meanwhile the body is finished, and the program is another one, a better one. And
+somebody who knows electronics has gone through your papers with me. So please do the same board once more, changed where it has to be. The new program and everything to try it with lie in the folder
+`duck2`, numbers about the body in `duck2/body.json`; the old folder `duck` does not count any more.
+
+What has changed on my side
+
+1. Other joints. Each leg has five servos and not six, and neck and head have four and not two: still fourteen, still the ones that I have bought. 1 to 5 sit in the left leg, 6 to 10 in the right one, 11 to 14
+in neck and head; the names are in body.json. Only one cable goes up into the neck, with four servos on it.
+
+2. The board does not lie flat. It stands upright across the belly: the side with the parts looks ahead, the edge with the plugs of the right leg is up, the edge with the charger's socket is on the left of the
+duck. When the duck stands still, your sensor will read what body.json says, and which way is up has to be right there and while it walks, as I asked before. The place, the size and the screws of the board are
+built into the body now; please leave them, and the plugs on their edges, as they are. Small shifts along an edge do not matter.
+
+3. The charger is plugged in on the left side of the body, not at the board: from there a cable leads to the board. The button sits in the back, on its cable. Switches in the soles are not needed any more, the
+walk does without them; leave them out unless they are good for something.
+
+4. The program. It is finished now, and it stays as it is. The servos turn with less force and no ramp of their own, and the program waits 10 milliseconds for the fourteen answers. What it takes from the battery at 11 volts,
+worked out with the motor and the friction of these servos: walking, a leg 0.7 to 0.8 A and for moments 2.5 A, neck and head together 0.3 A and 1.8 A, everything 1.8 A and 4.7 A. When it turns on the spot to
+the right, the right leg takes up to 4.7 A for up to 20 milliseconds, everything together up to 6.9 A. That has to go through, and what I wrote about blocked servos still counts.
+
+5. On the board that you sent me the new program walks for eight seconds, and then the duck falls. We have looked: when a joint is stopped, its servo gives current back, the supply of the neck climbs a little above
+the battery for 30 to 40 milliseconds, and your board takes that for a short circuit and switches the neck off, then a leg. Try it with `duck2/on_board.py`; I want it to walk and to turn, for a minute if you like.
+
+What the person who knows electronics did not like
+
+6. When the supply wire of a leg touches ground somewhere down in the leg, the wire up to there is long. They have calculated that in the moment in which your breaker cuts, its output is pulled some
+two volts below ground, for some millionths of a second, and the maker of the chip allows a third of a volt. They would like it to stay within what the maker allows, with a wire as long as in a leg.
+
+7. If I hold the duck and turn it slowly while I set it down, and it walks off at once, "up" is wrong by several degrees and stays so for half a minute. It must not learn a turn of my hand as if it were a fault of
+the sensor.
+
+8. If the pack has been empty for so long that its own protection has opened: does your charger wake it, or do I have to take it out? A sentence is enough, if it cannot be had for little money.
+
+9. Before I plug a servo into a leg's socket for the first time: tell me what to measure there and where, so that I do not plug plus and minus the wrong way round.
+
+And the files for the factory. Last time they were not there because the word BATTERY found no place, and when I moved it, a capacitor sat a twentieth of a millimetre too far from the chip and a piece of the
+copper of a leg was too narrow. Please bring it to where the files come out. All attacks together take longer than I want to wait: the layout without a complaint, the attacks called `first` and those that cut the
+supply are enough, the rest runs on another computer.
+
+Your page for me may stay in Chinese for the friend who builds it; I need the same in English.
+
+What was good should stay as it is, and the price as well. Three hours, then send me what there is.
