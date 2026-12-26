@@ -91,13 +91,13 @@ nihilo fab
 
 ```text
 ...
-monitor 0.1.0: 7 scenarios passed, 22 promises kept
+monitor 0.1.0: 8 scenarios passed, 25 promises kept
 attacks   303 survived, 2 not judged
           judged by scenario `boot`, 2.5 s long, unless a finding names another
           ...
 heat      usb.ldo at 62 C inside, with 50 C around the device
-test      finds 80 % of 220 assembly mistakes in 87 s, with 7 contacts and 2 plugs
-          93 % of the 190 that an instrument can show; only looking finds 26
+test      finds 81 % of 220 assembly mistakes in 91 s, with 8 contacts and 2 plugs
+          94 % of the 190 that an instrument can show; only looking finds 26
           a board passes even without buzzer.dfly, drx, dtx, usb.tvs
 outside   54.8 x 42.8 x 14.9 mm, and 1.0 mm stand out of the lid, no lower because of oled; ...
 weight    21 to 50 g

@@ -90,13 +90,13 @@ nihilo fab
 
 ```text
 ...
-monitor 0.1.0: 7 scenarios passed, 22 promises kept
+monitor 0.1.0: 8 scenarios passed, 25 promises kept
 attacks   303 survived, 2 not judged
           judged by scenario `boot`, 2.5 s long, unless a finding names another
           ...
 heat      usb.ldo at 62 C inside, with 50 C around the device
-test      finds 80 % of 220 assembly mistakes in 87 s, with 7 contacts and 2 plugs
-          93 % of the 190 that an instrument can show; only looking finds 26
+test      finds 81 % of 220 assembly mistakes in 91 s, with 8 contacts and 2 plugs
+          94 % of the 190 that an instrument can show; only looking finds 26
           a board passes even without buzzer.dfly, drx, dtx, usb.tvs
 outside   54.8 x 42.8 x 14.9 mm, and 1.0 mm stand out of the lid, no lower because of oled; ...
 weight    21 to 50 g
@@ -125,6 +125,7 @@ Other beginnings: without `--from` a light that blinks, `battery` a thermometer 
 | `add` | Bring a part in; supply and buses are wired by their electrical types |
 | `check` | Static checks: voltages, currents, buses, pins, sizes, and whether anything can stay alive after the emergency stop |
 | `sim` | Run the real firmware on the simulated circuit, scenario by scenario. `--live` keeps pace with the clock, and other programs can talk to its serial ports |
+| `small` | Make a small model out of a board that has been simulated: the firmware stays as it is, only its circuit is solved more coarsely, so that it runs many times faster. Plays every scenario in full and small, and says what differs |
 | `evolve` | Try other parts and values where the source allows it; list the variants that no other beats |
 | `redteam` | Attack the simulated device: supply, sparks, heat and cold, power cuts, disturbed buses, wrong wiring, the clock that begins anew after 49.7 days; for a machine also cut cables, loose joints, blocked joints and the emergency stop |
 | `faults` | Break every part once: does a promise of `safety` break, and is anybody told? |
