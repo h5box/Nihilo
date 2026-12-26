@@ -331,7 +331,8 @@ names the pin whose voltage a converter compares with (C069).
 
 - `watts volts amps peak-amps`; `surge 8.3ms`: `peak-amps` of a rectifier holds for half a sine wave so long (S003)
 - `theta-ja 180C/W`; `theta-jb 0.8C/W`: from the chip to the copper below the pads, or theta-JC of a die pad that is soldered down
-- `junction -40C..125C`, `ambient -40C..85C`, `charge-ambient 0C..45C` for charging a cell
+- `junction -40C..125C`: the hottest place inside, of a chip or of a winding; `ambient -40C..85C`: the air around it, of a resistor, a capacitor, a
+  coil and a connector the part itself; `charge-ambient 0C..45C` for charging a cell
 - `esd-hbm 2kV`: a charged person touches the bare part; `esd-contact 8kV`: a protected contact, IEC 61000-4-2
 - `esd-bus 12kV`: the same discharge into the pins of a transceiver for wires that lead outside, those that may go below -1 V: they bear it
   themselves and protect nothing beside them

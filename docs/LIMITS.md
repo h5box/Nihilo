@@ -217,6 +217,11 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
 
 - **Heat is an average over the scenario.** An alarm that sounds for one second out of five gives only a warning (P001, P003), even if it sounds in
   the field until somebody comes.
+- **How seldom something happens** nobody checks: `once in 10min` in a scenario is what its designer says, and `check` and the report list it. Within
+  such a scenario its average heat is judged, and its worst second gives a warning only. P002, P003 and P012 take it for something that goes on.
+- **What a part bears inside** is judged where its package names `junction`. With `ambient` alone only what surrounds it is, and P015 tells of it
+  when its own heat goes beyond that. Of coils (`Inductor`) some makers mean the air as well, Murata does; `fab` counts their own heat, on the
+  safe side.
 - **In `sim` every part is as warm as the room.** What gets hot goes on working as if cool. `P007` tells by how much a sensor will feel its own
   device.
 - **Heat from a part of the `harness`** warms neither board nor case. What will sit inside the device has to be a part of its board.

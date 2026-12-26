@@ -172,7 +172,7 @@ in it is still on its way: whatever is over sooner is no part of a mean. Where o
 middle by so little that the coil's current changes by less than 10 mA meanwhile, they are up to a quarter of a period.
 
 A cluster does not begin anew at all, except in `exact`, when a source behind a coil jumps by less than 10 mV, as that
-of a motor's model does every 10 us.
+of a motor's model does every 10 us, or a load beside such a motor by so little that the capacitors let its net move by next to nothing.
 
 **pmsm** From each terminal to a star point without a connection:
 

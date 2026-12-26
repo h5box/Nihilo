@@ -249,7 +249,8 @@ a sounder beside a motor. The chip has no free timer for these pins; free one, o
 
 It has more than 64 nodes, addresses one that it does not have, looks at a moment after its
 end or at an empty window, expects an empty text, counts edges on a net that no input listens
-to, or waits for darkness `by` some moment: before anything happens everything is dark.
+to, waits for darkness `by` some moment (before anything happens everything is dark), or says `once in` a time that is shorter than itself or than
+a second.
 
 ### E071 - This current is only one of several
 
@@ -1416,7 +1417,8 @@ and of a run of less than two seconds only the second half. What fills or emptie
 100 kHz; the program does not know by how much, so the number in the package is that of its datasheet at 100 kHz.
 
 The `amps` of a step-down converter are what it gives: they are held against the mean current into its coil, not against what it takes
-from its supply, which is less by as much as its output is lower.
+from its supply, which is less by as much as its output is lower. The peak in that coil is not held against `peak-amps`: the converter ends it itself,
+and into a short it goes up to that current again and again. A load that asks for more than `peak-amps` for less than a second is not told of.
 
 With a `heatsink` on the board a chip is an error only if it got too warm in the middle of it. Where it lies nobody knows before
 the board is laid out, so what would be too much without the heat sink is a warning, and `P001` of `nihilo fab` decides.
@@ -2104,7 +2106,7 @@ or made from a `sheet`.
 - Milled: no tool reaches a face along x, y or z, from either end. Or two walls meet in a sharp inner corner,
   and an end mill is round: a corner so deep needs a tenth of its depth plus 0.5 mm as radius.
 - Printed from filament: something hangs over and needs supports, which leave marks. A note, because it can be
-  meant.
+  meant; one for all if there are more than three such solids, with the worst of them, and `nihilo solids` has the rest.
 
 - From a sheet, which is as thick as t: it is thinner than 0.5 mm or thicker than 6; a bend is tighter than t, or than 3 t for 6061,
   which cracks; a flange is shorter than 3 t; a hole is narrower than t, nearer than 1.5 t to an edge or than 2 t to a bend; a cut
@@ -2146,6 +2148,10 @@ in one another along the way it comes. Up to 0.03 mm count as touching. Put it `
 say from which side it comes: `from x`, `from back z`. A part that is meant to be larger than its seat is `pressed 0.02mm`; the hint names a
 number with which it goes, up to 0.5 mm, if there is one. Pieces of the device are not held against one another: `solids` says from where to
 where each of them reaches.
+
+A board on a link with a skin is held against the solids there too. If one of them only stands for the board, the unit says `stand-in Board`; that has to be `bought`, in the body of that link, and
+where the board is, up to 1 mm (an estimate). As a warning: parts of the board reach farther than that beyond the box around the solid, and whether the board gets to its place was looked at
+with the solid.
 
 Lines about half a millimetre apart look for that, and closer ones for small parts: a corner that is thinner may slip through. Ways are straight,
 or straight and then one turn about one line: `put Lid swung y -8deg over -30mm 0mm 25mm` for a lid whose foot goes under a lip. While it turns,
@@ -2249,7 +2255,14 @@ A part or the board gets hotter than its limit in the warmest room that `ambient
 average. As a warning: it would with a rise that is a quarter larger, and the estimate can be
 that wrong; or it would if the worst second of a scenario lasted, and then it says after how many
 seconds that is too hot. If it can last, like an alarm
-that sounds until somebody comes, write a scenario in which it does.
+that sounds until somebody comes, write a scenario in which it does. If a scenario happens once in a while only, such as a fall or a crash, say
+how often at most, and why: `once in 10min "somebody has to lift it first"`. Its heat is spread over that time then, and what gets too hot while
+it lasts is an error all the same.
+
+A part that states no `junction` has the limit `ambient`. Of a resistor, a capacitor, a coil and a connector that is the temperature of the part
+itself, with its own heat. Of every other part it is that of the air around it: the message tells how hot it gets there by the heat of all the
+others, and P015 what its own does.
+
 Parts that heat themselves want more copper around their pads, less power, or a larger
 package. Parts that heat nothing are warmed by their neighbours or by the air in the
 enclosure.
@@ -2402,6 +2415,13 @@ of the usual width carries. Copper is judged between the place where a current c
 take it. Here the first is unknown, so the net gets no wider copper for what the scenarios have shown,
 and nobody has looked at its heat and lost volts. Write how it is on the finished device: `supply.P --
 power.PLUS` instead of `supply.P -- VIN`. Then the fuse and the switch in between carry the current, too.
+
+### P015 - Nobody has judged whether this part bears its own heat
+
+Its package names the air that the part bears, `ambient`, and no limit for its inside. By the heat of others it stays within that, but its own makes
+it hotter inside than that air may be. The coil of a relay may be: that of a GRK gets 140 C in air of 85 C, and its maker has counted
+it. A chip in a small case may not. Look into its datasheet for the largest temperature of the chip or the winding, or for the class of its
+insulation (B is 130 C, F is 155 C), and write `rating { junction ..150C }` into the package: P001 judges by that from then on.
 
 ## Reading boards back
 

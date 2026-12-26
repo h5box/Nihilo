@@ -778,7 +778,9 @@ fn wire_of_pulses(switches: bool) {
 #[test]
 fn pulses_around_the_middle() {
     let wires = "p: Pulser\np.GND -- GND\nf: Follower\nf.GND -- GND\np.OUT -- f.IN\n";
-    let story = "at 0ms set p.around 1\nat 1ms set p.duty 0.25\nat 1.21ms set p.around 0\nat 1.27ms set p.hertz 0";
+    // What is set at 0 s is heard: without a frequency there are no pulses yet, and the first period begins at 1 ms.
+    let story = "at 0ms set p.hertz 0\nat 0ms set p.around 1\nat 0.5ms set p.duty 0.25\nat 1ms set p.hertz 20000\n\
+                 at 1.21ms set p.around 0\nat 1.27ms set p.hertz 0";
     let told = play("", wires, story);
     let first = "20000.0 Hz 0.2500 around from 1000.000 at 1000.000 us";
     assert_eq!(told["f"][0], first);
