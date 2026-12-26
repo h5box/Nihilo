@@ -1,0 +1,57 @@
+// An RP2040 as it stands on small boards from a shop, for example the RP2040-Zero of Waveshare: 2 MiB of flash, a
+// crystal of 12 MHz, a light at GPIO16. Its program is loaded into the RAM as that of ../rp2040.
+use mcu/rp2040
+use passive
+use power/usb-c-3v3
+use world/computer
+use world/usb-host
+
+device Rp2040Drivers {
+    brief "A bare RP2040 that tries its drivers and says the results at a serial port"
+
+    net VBUS 5V
+    net V3V3 3.3V
+    net DP
+    net DM
+    net GND ground
+
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+
+    brain: Rp2040Core
+    brain.v3v3 -- V3V3
+    brain.gnd -- GND
+    // The light of the real board hangs here. What the drivers send is no colour, so it shines as it likes; it is left
+    // out, for it would only be told so.
+    brain.mcu.out(light, pin: GPIO16) -- tlight: TestPoint
+    // DS 5.5.3.4 wants 27 ohm in each wire: the next that the registry has.
+    brain.mcu.usbfs(host).dp -- rdp: Res(22ohm) -- DP
+    brain.mcu.usbfs(host).dm -- rdm: Res(22ohm) -- DM
+    DP -- usb.j.DP1 -- usb.j.DP2
+    DM -- usb.j.DN1 -- usb.j.DN2
+
+    board {
+        size 45mm x 50mm
+        rules { track 0.15mm; clearance 0.15mm; edge 0.3mm; via 0.5mm drill 0.3mm }
+        place brain.mcu at 22mm 25mm
+        place usb.j edge bottom at 22mm
+    }
+
+    harness {
+        source: UsbHost
+        source.cable -- usb.cable
+        pc: Computer
+        pc.GND -- GND
+        pc.DP -- usb.j.DP1
+        pc.DM -- usb.j.DN1
+    }
+}
+
+// The computer says something to the serial port, which has to come back.
+scenario tries for 8s {
+    at 3s send pc "abc"
+    expect pc "abc" by 3.1s
+    expect pc "tries_done 1" by 7.9s
+}
