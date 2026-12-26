@@ -317,7 +317,12 @@ device Joint24 {
     // says yes to everything, would otherwise keep the relays from braking.
     halt: Irlml0060
     halt.D -- MAY
-    halt.G -- edge.Y
+    // An inverter of its own: `edge` stuck low, or its output joined with ground, would else let the gates and the coils go on together.
+    falls: SchmittInverter
+    falls.VCC -- V3V3
+    falls.GND -- GND
+    edge.A -- falls.A
+    falls.Y -- halt.G
     halt.S -- GND
 
     // 0.6 V at 26.7 ohm are 22 mA: the coils draw 30 at least. Broken, or without its plug, no coil lets the gates move.
@@ -613,6 +618,7 @@ device Joint24 {
         place lift bottom
         place asked bottom
         place halt bottom
+        place falls bottom
         place rgate1 bottom
         place rgate2 bottom
         place enough bottom

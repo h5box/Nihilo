@@ -312,7 +312,7 @@ two phases goes through contacts for good.
 through a contact that stands at the bridge: none may while the relays are at rest, both have to once they have pulled in. A joint with a
 contact that sticks on either side, or with a coil that draws no current, says fault 15 and does not start; an open and closed
 stop makes it look again. `ENABLE` hangs on the current of the coils, not on their voltage: with a coil or a wire of it broken no gate moves.
-The line of the stop opens both transistors of the coils, the first through the gate that also asks the firmware, the second by a transistor of its own:
+The line of the stop opens both transistors of the coils, the first through the gate that also asks the firmware, the second by an inverter and a transistor of its own:
 one that has burnt through, or a gate that says yes to everything, leaves the other.
 And with one relay stuck at the bridge when the stop comes, one pair of wires is
 left: about half the brake, in pulses. `nihilo faults` therefore refuses the promise of the example for each relay whose contact at rest does not close.
