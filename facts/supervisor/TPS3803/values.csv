@@ -1,0 +1,27 @@
+part,item,least,typical,most,unit,condition,page
+TPS3803-01DCKR,threshold,1.208,1.226,1.244,V,-,6
+TPS3803G15DCKR,threshold,1.379,1.4,1.421,V,-,6
+all,threshold_rise,-,-,-,-,-,-
+all,hysteresis,-,15,-,mV,-,6
+TPS3803-01DCKR,senses,-,pin,-,-,-,4
+TPS3803G15DCKR,senses,-,supply,-,-,-,4
+all,output,-,open-drain,-,-,-,4
+all,active,-,low,-,-,-,4
+all,delay,-,5,100,us,ct=-,6
+all,glitch,5.5,-,-,us,-,6
+all,output_low,-,-,0.3,V,isink=1.0mA vcc=1.5V,6
+all,output_high,-,-,-,-,isource=- vcc=-,-
+all,valid_from,1.0,-,-,V,-,6
+all,manual_reset,-,no,-,-,-,4
+all,manual_ohms,-,-,-,-,-,-
+all,watchdog_time,-,-,-,-,-,-
+all,watchdog_pulse,-,-,-,-,-,-
+TPS3803-01DCKR,supply_current,-,2,4,uA,vcc=6V,6
+TPS3803G15DCKR,supply_current,-,4,6,uA,vcc=6V,6
+all,theta_jb,-,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,-,-,-,-
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,-,-,-,pin=-,-

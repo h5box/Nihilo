@@ -1,0 +1,12 @@
+part,what,pin,low,high,page
+all,absolute,VDD,-,7V,5
+all,absolute,RESET,-0.3V,7V,5
+TPS3803-01DCKR,absolute,SENSE,-0.3V,7V,5
+all,operating,VDD,1.3V,6V,5
+TPS3803-01DCKR,operating,SENSE,0V,-,5
+all,max,RESET,-,2mA,6
+all,watts,,-,321mW,5
+all,theta-ja,,-,-,-
+all,junction,,-,-,-
+all,ambient,,-40C,85C,5
+all,esd-hbm,,-,-,-

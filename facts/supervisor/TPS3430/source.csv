@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TPS3430 Window Watchdog Timer with Programmable Reset Delay,,,,,1
+document,SBVS366A,,,,,1
+revision,A,,,,,2
+date,OCTOBER 2021,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps3430.pdf,,,,,-
+sha256,f9887a28788bac6ae6743e211ae50dddd809e3ff7bf0d6a3447c8d71f62c6b4d,,,,,-
+pages,37,,,,,-
+number,TPS3430WDRCR,VSON-10,-40C..125C,reel 3000,-,29

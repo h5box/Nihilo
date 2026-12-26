@@ -1,0 +1,12 @@
+pad,name,kind
+1,VDD1,power-in
+2,CWD,analog
+3,SET0,input
+4,CRST,analog
+5,GND,ground
+6,SET1,input
+7,WDI,input
+8,WDO,open-drain
+9,NC,no-connect
+10,VDD2,power-in
+EP,EP,ground

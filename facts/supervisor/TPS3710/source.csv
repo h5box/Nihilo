@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,-
+title,TPS3710 Wide VIN Voltage Detector,,,,,1
+document,SBVS271A,,,,,1
+revision,A,,,,,1
+date,FEBRUARY 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps3710.pdf,,,,,-
+sha256,b47e24e09ad64ac7d930bb8b41ede63d833d66191ddca5694efda1da526293b2,,,,,-
+pages,27,,,,,-
+number,TPS3710DDCR,SOT-23-6,-40C..125C,reel 3000,-,17
+number,TPS3710DDCT,SOT-23-6,-40C..125C,reel 250,-,17

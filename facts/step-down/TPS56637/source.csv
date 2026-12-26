@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS56637 4.5-V to 28-V Input, 6-A Synchronous Buck Converter",,,,,1
+document,SLVSEG1A,,,,,1
+revision,A,,,,,1
+date,JULY 2018-REVISED SEPTEMBER 2019,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps56637.pdf,,,,,-
+sha256,18edaff6769b0d5c3d0cdef66df1232538cd357bbaac214df138969f9b0d6745,,,,,-
+pages,31,,,,,-
+number,TPS56637RPAR,VQFN-HR-10,-40C..150C,reel 3000,-,27

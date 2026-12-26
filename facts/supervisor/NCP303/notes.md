@@ -1,0 +1,10 @@
+- Both `NCP303LSN29T1G` and `NCP303LSN30T1G` appear in the DISCONTINUED table (p24); active equivalents are `NCV303LSN29T1G` and `NCV303LSN30T1G` (p22).
+- `NCP303LSN29T1G` has no dedicated Electrical Characteristics table on pp3-6; only Table 3 (p9, +25 C) lists it, so `threshold` (`2.842..2.958 V`) is at +25 C while Note 16 states `VNOM +-3%` over -40 C to +125 C (not computed).
+- `operating` (`0.80V..10V`) and `valid_from` (`0.55 V` typ at 25 C, `0.80 V` max over -40..+125 C) are identical across all 1.8-4.7 V EC tables (pp3-6) and p1; Table 3 omits `Vin(min)`/`Vin(max)`.
+- `max` on `RESET` differs: `NCP303LSN30T1G` uses its EC Min Nch sink current (`1.0 mA` at `Vin=1.5 V, VOUT=0.50 V`, p5); `NCP303LSN29T1G` has no Min in Table 3 (only Typ `2.0 mA`), so the `70 mA` abs max (p2) is used.
+- Table 3 (p9) contradicts p5 on 3.0 V Nch sink current (`Vin=1.5 V, VOUT=0.5 V`): Typ `2.0 mA` on p9 vs Typ `3.5 mA` (Min `1.0 mA`) on p5.
+- No `VOL` spec is printed; instead, EC tables give Nch sink current `IOUT` at fixed `VOUT=0.05 V` (`Vin=0.70 V`) and `VOUT=0.50 V` (`Vin=1.5 V`), so `output_low` is `-`.
+- `threshold_rise` (`VDET+`) is not printed as a number (p7 defines it as `VDET- + VHYS`), and `watts` is printed only as the formula `PD = (TJ(max) - TA) / RθJA` (p2 Note 2).
+- `delay` (`tD2`) and `glitch` (`tD1`) appear only as curves for 0.9 V, 2.7 V, and 4.5 V options (Figs 30-35, pp14-15), plus the estimate `tD2 ≈ RD * CD` on p21 (`RD` = 0.5-2.0 MΩ, typ 1.0 MΩ; `VTCD` typ `0.675 * Vin`, `2.23 V` at `Vin=3.3 V` for 3.0 V).
+- `source.csv` omits four non-Pb-Free discontinued duplicates (`NCV303LSN44T1`, `46T1`, `47T1`, `49T1`) that differ only in lead finish from their `G` parts; NCV 0.9-1.1 V uses `-40C..125C` per p22 footnote `*`, though p2 Maximum Ratings states `-40..+85 C` for all 0.9-1.1 V options.
+- Case is labeled `TSOP-5 / SOT23-5, CASE 483` on p1 and `TSOP-5 3.00x1.50x0.95, 0.95P CASE 483 ISSUE P` (01 Apr 2024) on p25; note `NCP303LSN17T1G` is printed as `TSOP-5` without `(Pb-Free)` on p23.

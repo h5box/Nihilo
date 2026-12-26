@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS3803-01, TPS3803G15, TPS3805H33 VOLTAGE DETECTOR",,,,,1
+document,SLVS392A,,,,,1
+revision,A,,,,,1
+date,JUNE 2007,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps3803.pdf,,,,,-
+sha256,0f4ff4aca5e236e13ce768e6688bb66f9e91b12032a72c8937cfcb56836a093d,,,,,-
+pages,19,,,,,-
+number,TPS3803-01DCKR,SC-70-5,-40C..85C,reel 3000,-,12
+number,TPS3803G15DCKR,SC-70-5,-40C..85C,reel 3000,threshold=1.4V senses=supply,12
+number,TPS3805H33DCKR,SC-70-5,-40C..85C,reel 3000,threshold=3.05V output=push-pull,12

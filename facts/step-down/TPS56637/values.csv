@@ -1,0 +1,51 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,-,-,-,-,-
+feedback_voltage,0.591,0.6,0.609,V,-; vout=5V ccm,5
+feedback_current,-,-,-,-,-,-
+output_range,0.6,-,13,V,-,1
+frequency,-,500,-,kHz,rt=-; vout=5V ccm,5
+frequency_range,-,-,-,-,-,-
+high_ohms,-,26,-,mohm,-; tj=25C vbst-vsw=5V,5
+low_ohms,-,12,-,mohm,-; tj=25C,5
+rectifier,-,inside,-,-,-,1
+high_limit,-,-,-,-,-,-
+low_limit,6.3,7.5,8.6,A,-,5
+on_time_least,-,50,-,ns,-,6
+off_time_least,-,200,300,ns,-; vfb=0.5V eco-mode,6
+duty_most,-,-,-,-,-,-
+softstart_time,-,2,-,ms,-,6
+softstart_current,-,-,-,-,-,-
+quiescent_current,-,140,-,uA,-; ulq mode,5
+shutdown_current,-,2,-,uA,-; tj=25C ven=0V,5
+light_load,-,pin,-,-,-,12
+control,-,on-time,-,-,-,12
+compensation,-,inside,-,-,-,12
+amplifier_gm,-,-,-,-,-,-
+power_gm,-,-,-,-,-,-
+overload,-,hiccup,-,-,-,15
+hiccup_wait,-,25,-,ms,-,6
+good_rise,-,90,-,%,-,5
+good_fall,-,85,-,%,-,5
+inductor,-,2.2,-,uH,vout=3.3V,19
+input_capacitor,10,20,-,uF,-,20
+output_capacitor,20,35,100,uF,vout=3.3V,19
+boot_capacitor,-,0.1,-,uF,-,3
+discharge_ohms,-,200,-,ohm,-; ven=0 vsw=0.5V tj=25C,5
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,-,1.18,1.26,V,-,5
+enable_fall,1.04,1.12,-,V,-,5
+enable_active,-,high,-,-,-,5
+enable_open,-,on,-,-,-,3
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,-,-,-,-
+lockout_rise,4.0,4.2,4.4,V,-,5
+lockout_fall,3.6,3.7,3.8,V,-,5
+lockout_hysteresis,-,500,-,mV,-,5
+theta_jb,-,16.1,-,C/W,-,4
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,165,-,C,-,5
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,30,-,C,-,5
+counts_from,-,SW,-,-,pin=BOOT,4

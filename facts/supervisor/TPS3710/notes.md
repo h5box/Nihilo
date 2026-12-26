@@ -1,0 +1,9 @@
+- `source.csv` includes only DDC (SOT-23-6) orderables (omitting `.A`/`G4` lead-plating variants and DSE/WSON-6 `TPS3710DSER`/`DSET`, p17).
+- `max` on `OUT` is 5 mA (VOL test current at highest VDD=5 V, p5); abs max sink current is 40 mA (p4).
+- `output_low` takes the first VOL line (`VDD=1.3 V, 0.4 mA`, 250 mV max); `VDD=1.8 V, 3 mA` and `VDD=5 V, 5 mA` also have 250 mV max (p5).
+- No reset pulse-stretching delay (`delay` = `-`); p6 gives comparator `tpd(HL)`=18 us, `tpd(LH)`=29 us, and startup delay `td(start)`=150 us.
+- `glitch` immunity is curve-only (Fig 5-7, mentioned p10).
+- `UVLO` on VDD falling is 1.3..1.7 V (p5); below UVLO down to `V(POR)` (0.8 V max), OUT is held low regardless of SENSE.
+- `junction_most` is 125 C from 5.1 Abs Max `Operating junction, TJ` (p4); storage max is 150 C.
+- `theta_jb` is 54.3 C/W (not `psiJB=52.8`); `RthetaJC(bot)` is N/A (p4).
+- `DDC0006A` drawing (p21-22) is rev 4214841/E 08/2024; addendum p17 is 9-Jan-2026.

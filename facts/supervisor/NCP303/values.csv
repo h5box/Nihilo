@@ -1,0 +1,27 @@
+part,item,least,typical,most,unit,condition,page
+NCP303LSN29T1G,threshold,2.842,2.9,2.958,V,-;TA=+25C only; note 16 says VNOM +-3% over -40C..125C,9
+NCP303LSN30T1G,threshold,2.91,3.00,3.09,V,-,5
+all,threshold_rise,-,-,-,-,-,-
+NCP303LSN29T1G,hysteresis,0.087,0.145,0.203,V,-;TA=+25C,9
+NCP303LSN30T1G,hysteresis,0.09,0.15,0.21,V,-,5
+all,senses,-,supply,-,-,-,2
+all,output,-,open-drain,-,-,-,1
+all,active,-,low,-,-,-,1
+all,delay,-,-,-,-,ct=-,-
+all,glitch,-,-,-,-,-,-
+all,output_low,-,-,-,-,isink=- vcc=-,-
+all,output_high,-,-,-,-,isource=- vcc=-,-
+all,valid_from,-,0.55,0.80,V,-,5
+all,manual_reset,-,no,-,-,-,1
+all,manual_ohms,-,-,-,-,-,-
+all,watchdog_time,-,-,-,-,-,-
+all,watchdog_pulse,-,-,-,-,-,-
+NCP303LSN29T1G,supply_current,-,0.50,-,uA,vcc=4.9V;Vin=VDET-+2.0V at +25C,9
+NCP303LSN30T1G,supply_current,-,0.50,1.3,uA,vcc=5.0V,5
+all,theta_jb,-,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,2
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,INPUT,-,-,pin=CD,2
