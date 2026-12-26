@@ -36,7 +36,7 @@ part Ina226 {
     }
     behavior "ina226.c" { symbol ina226; supply VS on 2V off 1.9V }
     driver "ina226_drv.c" "ina226_drv.h"
-    rating { theta-ja 171.4C/W; junction ..150C; ambient -40C..125C; esd-hbm 2.5kV }
+    rating { theta-ja 144.6C/W; junction ..150C; ambient -40C..125C; esd-hbm 2.5kV }
     source {
         maker "Texas Instruments"; mpn "INA226AIDGSR"; lcsc "C49851"
         cpl 270deg

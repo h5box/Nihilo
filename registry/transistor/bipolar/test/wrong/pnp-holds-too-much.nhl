@@ -1,0 +1,23 @@
+// S003
+// A PNP transistor that is off has to hold 60 V, 40 V is what it is made for.
+use transistor/bipolar
+use world/bench-source
+
+device TooHigh {
+    net BUS
+    net GND ground
+    q: Mmbt3906
+    q.E -- BUS
+    q.B -- BUS
+    q.C -- GND
+    harness {
+        source: BenchSource(100kohm)
+        source.P -- BUS
+        source.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario on for 10ms {
+    at 0s set source.volts 60V
+}

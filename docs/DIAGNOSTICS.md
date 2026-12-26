@@ -89,6 +89,12 @@ An option or a command that does not exist, or a value it does not take. With `-
 answer is an object like any other; `nihilo sim --help` lists what `sim` takes. The exit code
 is 2, not 1 as for a device with errors.
 
+### E005 - A file of another program cannot be taken over
+
+`nihilo import` reads symbols and footprints of KiCad 6 and newer and the `.model` lines of diodes and of bipolar
+transistors. The message says what the file has that a package cannot hold, such as a pad that is turned by 45 degrees or a
+`.subckt`. Change it there, or write that line of the package yourself: docs/PACKAGES.md.
+
 ### E010 - Nothing by that name
 
 There is no such package, or it is damaged. `nihilo add` without arguments lists all

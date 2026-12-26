@@ -58,8 +58,8 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 ## 5. Boards, chips, parts
 
 1. Firmware of others that stops at its start, by the names of the registers. [docs/LIMITS.md, "Firmware and chips"]
-2. Limits that count from another pin than ground, such as those of a bootstrap pin over SW, are in few packages. [docs/LIMITS.md, "Power"; one that has them:
-   `battery/bq25756`]
+2. Limits above 1 V that count from another pin than ground stand in the packages now (`over-supply`), but S003 does not judge them: 13 V at a BOOT
+   that bears 8 V is green. The runtime measures them. [docs/LIMITS.md, "Power"; crates/nihilo-native/src/judge.rs, `overloads`]
 3. moteus c1, a motor controller of others, as a measure for the placer: complete with our places after 981 s, with one seed. [OLD/repro/moteus-c1/README.md]
 4. A new exam: fresh devices with one mistake each, by somebody who has not read the rules. The three old ones say little now, for most of what they let through is
    repaired. [OLD/exam.md]

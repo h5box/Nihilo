@@ -22,7 +22,7 @@ sha256 = "3805b3028b606441524ce6beaeb05f19dd4b46f642b48f4645717f4d0afe5821"
 
 [packages."diode/b5819w"]
 version = "1.0.0"
-sha256 = "544c5a208bb2ec8f854a113469cade43762595490e75d82ef10b0224736e9ac2"
+sha256 = "ae94e9aa0e3c9b6c653109a23983629c7f81bd9bf8d7cf70da4c04aeea371d5e"
 
 [packages."diode/esd5z12"]
 version = "1.0.0"
@@ -45,8 +45,8 @@ version = "1.0.0"
 sha256 = "d0418e9585d071ea273b65cacde759a0ab37c3a91dc4781ffaaa4ba2638bc981"
 
 [packages."diode/zener"]
-version = "1.1.0"
-sha256 = "7a20b0ee05ffb87954529b008be216c22ed153d97ae4e7311de1d4084461b7c7"
+version = "1.2.0"
+sha256 = "6789fdb5a918b193d41cc7dd8ef8ae8620877baf4c43d5fee7dba90ab631f631"
 
 [packages."firmware/sts-servo"]
 version = "1.0.0"
@@ -74,7 +74,7 @@ sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
 
 [packages."monitor/ina226"]
 version = "1.0.0"
-sha256 = "b082cc8f2c2a8d8678b1ae02e6cdc18e917219578f075f2bc3cfecaf83335fad"
+sha256 = "c0241926c536e31ef90f3593a79a35d423516e702cc401b71d9805aacbd7150c"
 
 [packages."monitor/tlv803"]
 version = "1.0.0"
@@ -106,7 +106,7 @@ sha256 = "5c45263b120a70e6947ef4799f917643d5a04e01f1cce9793c53f8d78811451f"
 
 [packages."power/lm74502"]
 version = "1.0.0"
-sha256 = "f44ea32d7329b58d3530af5d49f4cbd05ab28ccf1e1f3aba20f1e2e45d96303c"
+sha256 = "f8a9464817212bc5878ded1be63bcbebad79e25c290bc6fdc170912fb13c6768"
 
 [packages."protection/tpd2s701"]
 version = "1.0.0"

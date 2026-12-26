@@ -5,7 +5,6 @@
 # Limits that hang on another pin, or that the package has no word for:
 # Lmr33630 absolute EN: -0.3V to VIN+0.3V, page 5
 # Lmr33630 absolute SW: -0.3V to VIN+0.3V, page 5
-# Lmr33630 absolute BOOT: SW-0.3V to SW+5.5V, page 5
 # Lmr33630 operating EN: 0V to VIN, page 5
 # Lmr33630 operating PG: 0V to 18V|VIN+0.3V, page 5
 part,what,pin,low,high,page
@@ -26,3 +25,4 @@ Lmr33630,over-supply,EN,,0.3V,5
 # BOOT: SW + 5.5 V, so 43.5 V.
 Lmr33630,absolute,BOOT,,,-
 Lmr33630,operating,VCC,,,-
+Lmr33630,over-supply,BOOT,,5.5V,5

@@ -23,7 +23,7 @@ part Ads1220 {
     pin 9 REFP0 analog cell ana
     pin 10 AIN1 analog cell ana resolution 2nV
     pin 11 AIN0 analog cell ana resolution 2nV
-    pin 12 AVDD power-in operating 2.3V..5.5V absolute -0.3V..7V
+    pin 12 AVDD power-in draws 0.77mA operating 2.3V..5.5V absolute -0.3V..7V  // draws: p8, normal mode, gain 64 and more, reference and current sources on
     pin 13 DVDD power-in draws 110uA operating 2.3V..5.5V absolute -0.3V..7V  // draws: p8, normal mode, internal oscillator
     pin 14 DRDY output cell out
     pin 15 DOUT output cell out

@@ -101,6 +101,7 @@ device Wrong {
         term.RX -- j.P2
         cells: BenchStack(1k)
         cells.M -- GND
+        cells.G -- GND
         cells.P -- FIVE
         cells.C0 -- d.VC0
         cells.C1 -- W1
@@ -110,6 +111,7 @@ device Wrong {
         cells.C5 -- d.VC5
         upper: BenchStack(1k)
         upper.M -- FIVE
+        upper.G -- FIVEF
         upper.P -- TEN
         upper.C0 -- d.VC5B
         upper.C1 -- d.VC6
@@ -119,6 +121,7 @@ device Wrong {
         upper.C5 -- d.VC10
         top: BenchStack(1k)
         top.M -- TEN
+        top.G -- TENF
         top.P -- BAT
         top.C0 -- d.VC10B
         top.C1 -- d.VC11

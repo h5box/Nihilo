@@ -1,0 +1,46 @@
+package "1.0.0"
+brief "Electronic paper of 2.13 inch on a cable: keeps its picture asleep, for clocks and signs that run from a battery"
+use model/spi
+use display/oled-096
+
+// Waveshare, "2.13inch e-Paper V4 Specification", pages 5 to 12, 28 and 29; the schematic of its board; the page of the shop. The controller is an
+// SSD1680 of Solomon Systech, "SSD1680", Rev 0.14, June 2019.
+// The board has a regulator for 3.3 V and a level shifter TXS0108E between its plug and the glass, so it works at 3.3 V and at 5 V, with
+// signals as high as its supply. Two transistors on RST cut its supply when RST stays low:
+// so the pulse of a reset has to be short, and a device that sleeps for long holds RST low, for the glass alone would save nothing: the regulator and RST
+// take 3 mA. epaper_sleep() does that. The picture stays.
+// The maker wants 180 s from one picture to the next, a new one within 24 hours, sleep in between and no direct sun.
+// It works from 0 to 50 C.
+part Epaper213 {
+    class display
+    off-board
+    mass 28g
+    brief "Waveshare 2.13inch e-Paper HAT V4, 122 x 250 pixels in black and white, SPI, 3 s for a picture"
+    // TXS0108E, SCES642L: it passes on what is within 0.15 V of ground or 0.4 V of the supply, and pulls up with 4 kohm behind a high level.
+    cell in { supply VCC; vih 1 -0.4V; vil 0.15V; absolute -0.5V..6.5V }
+    // The numbers are those of the plug, from the schematic.
+    // The shop names 3.3 V and 5 V; that it takes 3 V to 5.5 V is an estimate from the parts of the board.
+    pin 1 VCC power-in operating 3V..5.5V
+    pin 2 GND ground
+    pin 3 DIN input cell in
+    pin 4 CLK input cell in
+    pin 5 CS input cell in
+    // Low with a command, high with data.
+    pin 6 DC input cell in
+    pin 7 RST input cell in
+    pin 8 BUSY output supply VCC drive 100ohm // the drive is an estimate
+    port spi SPI { sck CLK; mosi DIN; cs CS; max 20MHz }
+    // RST feeds the base of the transistor that switches the supply on: 2.6 mA as long as it is high at 3.3 V.
+    model {
+        resistor base RST B ohms 1kohm
+        diode junction B GND is 1e-14A n 1
+    }
+    rating { ambient 0C..50C }
+    behavior "ssd1680.c" { symbol ssd1680; supply VCC on 2.5V off 2.2V }
+    driver "epaper.c" "epaper.h" "display/oled-096/font8x8.h"
+    source {
+        maker "Waveshare"; mpn "2.13inch e-Paper HAT"; supplier "Waveshare"
+        price 14.99USD; as-of "2026-12-25"; datasheet "https://files.waveshare.com/upload/4/4e/2.13inch_e-Paper_V4_Specification.pdf"
+        fitting "Its plug takes the cable of 8 wires that comes with it. Hold the glass by its edges and do not bend the film."
+    }
+}

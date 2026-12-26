@@ -6,6 +6,7 @@ use comms/can
 
 // NXP TJA1051 rev. 8, tables 3 to 8: its wires bear 58 V to ground either way for good, 27 V between them, and sparks of
 // 8 kV after IEC 61000-4-2, without a clamp. A clamp of 24 V would end when a wire touches a full battery of 29.4 V.
+// That battery is a little too much for the 27 V, too: the middle of the 120 ohm keeps the other wire at ground for some microseconds.
 module CanFd {
     brief "One node of a bus of two wires and ground. Exactly two nodes of the bus are CanFdEnd, the ones at its ends; the bus is led through each node, stubs below 0.3 m at 1 Mbit/s and shorter for faster data. Above 1 Mbit/s of data the controller needs its transmitter delay compensation: what it sends comes back up to 250 ns later. The wires bear 58 V to ground, 27 V between them, and 8 kV of sparks. Takes 70 mA of v5 during a dominant bit, 110 mA with the bus shorted"
     port v5 5V amps 70mA

@@ -1,0 +1,77 @@
+// A vibration motor against the curves of its maker, leader-3176, page 6, and its limits, page 1. 1 V at SPEED is 1000 rpm.
+use motor/vibration
+use passive
+use world/bench-supply
+use rig
+
+device Bench {
+    net GND ground
+    net V3 3.3V
+    net DRIVE
+    bare: Lcm0720a
+    bare.N -- GND
+    switched: Lcm0720a
+    s: VibrationSwitch
+    s.vcc -- V3
+    s.gnd -- GND
+    s.drive -- DRIVE
+    s.plus -- switched.P
+    s.minus -- switched.N
+    harness {
+        source: BenchSupply
+        source.P -- bare.P
+        source.N -- GND
+        other: BenchSupply
+        other.P -- V3
+        other.N -- GND
+        pin: BenchSupply
+        pin.P -- DRIVE
+        pin.N -- GND
+        t1: Tachometer
+        t1.SHAFT -- bare.SHAFT
+        t1.GND -- GND
+        speed: Meter
+        speed.X -- t1.SPEED
+        t2: Tachometer
+        t2.SHAFT -- switched.SHAFT
+        t2.GND -- GND
+        turning: Meter
+        turning.X -- t2.SPEED
+    }
+    board { test-points none }
+}
+
+// 14300 rpm and 47 mA at 3 V, 12500 rpm and 37 mA at 2.6 V, within 6 %.
+scenario curve for 2s {
+    set source.volts 3V
+    set other.volts 3V
+    at 1s set source.volts 2.6V
+    expect volts speed.X 13.5V..15.1V from 900ms to 1s
+    expect current source 44.2mA..49.8mA from 900ms to 1s
+    expect volts speed.X 11.75V..13.25V from 1.9s
+    expect current source 34.8mA..39.2mA from 1.9s
+}
+
+// It starts at 2.5 V, not at 2.4 V and what does not turn takes what the 35 ohm let through.
+scenario starts for 2s {
+    set source.volts 2.4V
+    set other.volts 3V
+    at 500ms set source.volts 2.55V
+    at 1.2s set source.volts 0V
+    expect volts speed.X -10mV..10mV from 0ms to 500ms
+    expect current source 67mA..70mA from 100ms to 450ms
+    expect volts speed.X 11.5V..13.25V from 1.1s to 1.2s
+    expect volts speed.X -1mV..1mV from 1.9s
+}
+
+scenario switched for 1500ms {
+    set source.volts 0V
+    set other.volts 3V
+    set pin.volts 0V
+    at 200ms set pin.volts 3V
+    at 1s set pin.volts 0V
+    expect volts turning.X -1mV..1mV from 0ms to 200ms
+    expect volts turning.X 13.4V..15V from 900ms to 1s
+    expect volts turning.X ..100mV from 1.4s
+    expect volts switched.N ..4.2V from 0ms
+}

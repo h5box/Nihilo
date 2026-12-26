@@ -20,3 +20,4 @@ Lmr16030,amps,,,3A,1
 Lmr16030,theta-ja,,,42.5C/W,5
 Lmr16030,esd-hbm,,,2kV,4
 Lmr16030,junction,,-40C,150C,4
+Lmr16030,over-supply,BOOT,,6.5V,4

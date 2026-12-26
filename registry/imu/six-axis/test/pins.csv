@@ -3,7 +3,7 @@
 #   LSM6DS3TR-C: pages 18 and 20. QMI8658A: pages 11 and 12. LIS2DW12: page 9.
 part,pad,name,kind
 Bmi088,1,INT2,bidir
-Bmi088,2,NC,no-connect
+Bmi088,2,NC,passive
 Bmi088,3,VDD,power-in
 Bmi088,4,GNDA,ground
 Bmi088,5,CSB2,input

@@ -38,7 +38,7 @@ part Tja1051t3 {
     pin 4 RXD output supply VIO drive 100ohm max 2mA absolute -0.3V..7V
     pin 5 VIO power-in draws 500uA operating 2.8V..5.5V absolute -0.3V..7V  // draws: p8, dominant, Tvj -40C..150C
     pin 6 CANL analog absolute -58V..58V capacitance 20pF required
-    pin 7 CANH analog absolute -58V..58V capacitance 20pF required
+    pin 7 CANH analog supply CANL over-supply 27V absolute -58V..58V capacitance 20pF required
     pin 8 S input cell in pull 1.25Mohm
     need decoupling VCC 100nF within 5mm
     need decoupling VIO 100nF within 5mm
@@ -53,6 +53,7 @@ part Tja1051t3 {
         resistor in_l m CANL ohms 15kohm
     }
     behavior "can.c" { symbol can_transceiver; supply VCC on 4.1V off 3.9V }
+    // Contact: IEC 61000-4-2, on CANH and CANL.
     rating { theta-ja 155C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV; esd-bus 8kV }
     source {
         maker "NXP"; mpn "TJA1051T/3/1J"; lcsc "C38695"; cpl 270deg
@@ -86,7 +87,7 @@ part Tja1042t3 {
     pin 4 RXD output supply VIO drive 100ohm max 2mA absolute -0.3V..7V
     pin 5 VIO power-in draws 1mA operating 2.8V..5.5V absolute -0.3V..7V  // draws: p2, normal mode, dominant
     pin 6 CANL analog absolute -58V..58V capacitance 20pF required
-    pin 7 CANH analog absolute -58V..58V capacitance 20pF required
+    pin 7 CANH analog supply CANL over-supply 27V absolute -58V..58V capacitance 20pF required
     pin 8 STB input cell in pull 1Mohm
     need decoupling VCC 100nF within 5mm
     need decoupling VIO 100nF within 5mm
@@ -101,6 +102,7 @@ part Tja1042t3 {
         resistor in_l m CANL ohms 15kohm
     }
     behavior "can.c" { symbol can_transceiver; supply VCC on 4.1V off 3.9V }
+    // Contact: IEC 61000-4-2, on CANH and CANL.
     rating { theta-ja 145C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV; esd-bus 8kV }
     source {
         maker "NXP"; mpn "TJA1042T/3/1J"; lcsc "C132227"; cpl 270deg
@@ -148,6 +150,7 @@ part Tja1050 {
         resistor half_l Vref GND ohms 10kohm
     }
     behavior "can.c" { symbol can_transceiver; supply VCC on 4.5V off 4.3V }
+    // The document names no contact discharge of IEC 61000-4-2: at a plug it needs a clamp.
     rating { theta-ja 145C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV }
     source {
         maker "NXP"; mpn "TJA1050T/CM,118"; lcsc "C6952"; cpl 270deg
@@ -182,7 +185,7 @@ part Tcan1042v {
     pin 4 RXD output supply VIO drive 100ohm max 2mA absolute -0.3V..7V over-supply 0.3V
     pin 5 VIO power-in draws 300uA operating 3V..5.5V absolute -0.3V..7V  // draws: p9, normal mode, RXD floating
     pin 6 CANL analog absolute -58V..58V capacitance 20pF required
-    pin 7 CANH analog absolute -58V..58V capacitance 20pF required
+    pin 7 CANH analog supply CANL over-supply 58V absolute -58V..58V capacitance 20pF required
     pin 8 STB input cell in pull 1Mohm
     need decoupling VCC 100nF within 5mm
     need decoupling VIO 100nF within 5mm
@@ -197,6 +200,7 @@ part Tcan1042v {
         resistor in_l m CANL ohms 27kohm
     }
     behavior "can.c" { symbol can_transceiver; supply VCC on 4.2V off 4V }
+    // Contact: IEC 61000-4-2, on CANH and CANL, while it is powered; 15 kV without a supply.
     rating { theta-ja 105.8C/W; junction ..150C; ambient -40C..125C; esd-hbm 6kV; esd-bus 8kV }
     source {
         maker "Texas Instruments"; mpn "TCAN1042VDRQ1"; lcsc "C485806"; cpl 270deg
@@ -230,7 +234,7 @@ part Tcan1044v {
     pin 4 RXD output supply VIO drive 100ohm max 2mA absolute -0.3V..6V
     pin 5 VIO power-in draws 300uA operating 1.7V..5.5V absolute -0.3V..6V  // draws: p5, normal mode, dominant, RXD floating
     pin 6 CANL analog absolute -58V..58V capacitance 20pF required
-    pin 7 CANH analog absolute -58V..58V capacitance 20pF required
+    pin 7 CANH analog supply CANL over-supply 45V absolute -58V..58V capacitance 20pF required
     pin 8 STB input cell in pull 1Mohm
     need decoupling VCC 100nF within 5mm
     need decoupling VIO 100nF within 5mm
@@ -245,6 +249,7 @@ part Tcan1044v {
         resistor in_l m CANL ohms 32kohm
     }
     behavior "can.c" { symbol can_transceiver; supply VCC on 4.2V off 4V }
+    // 8 kV by contact are told for the test of SAE J2962-2 only, not for IEC 61000-4-2.
     rating { theta-ja 128.1C/W; junction ..150C; ambient -40C..125C; esd-hbm 3kV }
     source {
         maker "Texas Instruments"; mpn "TCAN1044VDRQ1"; lcsc "C1852061"; cpl 270deg
@@ -276,7 +281,7 @@ part Tcan3414 {
     pin 4 RXD output supply VCC drive 100ohm max 2mA absolute -0.3V..6V
     pin 5 SHDN input cell in pull 1Mohm
     pin 6 CANL analog absolute -58V..58V capacitance 20pF required
-    pin 7 CANH analog absolute -58V..58V capacitance 20pF required
+    pin 7 CANH analog supply CANL over-supply 58V absolute -58V..58V capacitance 20pF required
     pin 8 STB input cell in pull 1Mohm
     need decoupling VCC 100nF within 5mm
     port can can { tx TXD; rx RXD }
@@ -290,6 +295,7 @@ part Tcan3414 {
         resistor in_l m CANL ohms 19kohm
     }
     behavior "can.c" { symbol can_transceiver; supply VCC on 2.75V off 2.65V }
+    // Contact: IEC 61000-4-2, on CANH and CANL.
     rating { theta-ja 114.4C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV; esd-bus 10kV }
     source {
         maker "Texas Instruments"; mpn "TCAN3414DR"; lcsc "C22396693"; cpl 270deg
@@ -333,6 +339,7 @@ part Tcan332 {
         resistor in_l m CANL ohms 27kohm
     }
     behavior "can.c" { symbol can_transceiver; supply VCC on 2.2V off 2V }
+    // Contact: IEC 61000-4-2, on CANH and CANL.
     rating { theta-ja 114.4C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV; esd-bus 12kV }
     source {
         maker "Texas Instruments"; mpn "TCAN332DR"; lcsc "C73651"; cpl 270deg
@@ -380,6 +387,7 @@ part Sn65hvd230 {
         resistor half_l Vref GND ohms 10kohm
     }
     behavior "can.c" { symbol can_transceiver; supply VCC on 2.5V off 2.3V }
+    // The document names no contact discharge of IEC 61000-4-2: at a plug it needs a clamp.
     rating { theta-ja 76.8C/W; junction ..150C; ambient -40C..85C; esd-hbm 4kV }
     source {
         maker "Texas Instruments"; mpn "SN65HVD230DR"; lcsc "C12084"; cpl 270deg

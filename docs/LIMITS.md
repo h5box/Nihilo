@@ -74,9 +74,10 @@ No factory has made a board from these files. The ten most important things, and
   has no thermal shutdown, and takes nothing while it is switched off.
 - **Enable, UVLO and OVLO pins** switch at their typical voltage, which `check` takes for guaranteed. Real pieces lie up to 15 % beside it
   ([ESTIMATES.md](ESTIMATES.md)): give a divider that much to spare.
-- **Limits that count from another pin** than ground are not all judged: not those of most bootstrap pins (5.5 to 8 V above SW), nor of the TPS55288,
-  TPS26600, LM74700, LM74502, BQ25895, BQ76930, BQ76940, BQ76952, TSC2046 and DAC8552, nor between the inputs of an INA228 or INA237 or the wires of
-  CAN. [ESTIMATES.md](ESTIMATES.md) has the pins and volts.
+- **Limits that count from another pin** than ground, such as those of a bootstrap pin over SW, stand in the packages (`over-supply`). Above 1 V only
+  `check` looks at them, where both nets have a stated voltage: S003 does not. Nobody looks how far a pin lies below another one. A pin has one such
+  limit: of a cell's pin of the BQ76930 and BQ76940 it is that against the cell below. The TSC2046 wants IOVDD, and the DAC8552 VREF, no higher
+  than VCC and VDD, and TS1 to TS3 of the BQ76952 as thermistor inputs no more than 0.3 V above REG18: not looked at.
 - **A capacitor with a plus** between two nets that both move can have had more volts the wrong way round than S003 counts from their extremes.
 - **Warm diodes.** A Schottky diode lets a hundred times as much back at 100 °C as at 25 °C. The circuit does not have that; `check` warns of it by a
   rule of thumb (C072).
@@ -319,8 +320,6 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 
 ## What the commands leave out
 
-- `nihilo init --from battery` makes a device that keeps its promises, but `fab` refuses it: 9 V or 12 V in place of its cell destroys the regulator (R003).
-  Protect that plug, or take another regulator.
 - `nihilo sim --live` keeps pace with the clock as well as the computer allows. Its ports have no DTR and RTS, and on Windows every program of that
   computer can connect to them.
 - `nihilo replay` explains a difference by one number, one bad joint or one bridge, not by two defects at once or a damaged part. What the firmware

@@ -31,6 +31,7 @@
 typedef struct buck {
     converter_state control;
     double full, hertz; /* what the resistor says, and what it is */
+    int slower;         /* so many times; 0: not known yet */
 } buck;
 
 static converter_numbers buck_numbers(const buck *b) {
@@ -73,18 +74,20 @@ static double buck_resistor(nh_part *p) {
 }
 
 /* Slower while the output is too low, so that the coil can lose what it got. */
-static void buck_time_pulses(nh_part *p, buck *b) {
-    double back = nh_volts(p, PIN_VSENSE);
-    double wanted = b->full / (back >= 0.6 ? 1 : back >= 0.4 ? 2 : back >= 0.2 ? 4 : 8);
-    if (wanted == b->hertz || b->control.first)
-        return;
-    b->hertz = wanted;
-    b->control.share = -1; /* the last period says nothing about the next */
-    nh_tune(p, ELEM_STAGE_HERTZ, wanted);
+static bool buck_time_pulses(nh_part *p, buck *b) {
+    int slower = converter_slower(nh_volts(p, PIN_VSENSE) / 0.8, b->slower);
+    if (slower == b->slower || b->control.first)
+        return false;
+    b->slower = slower;
+    b->hertz = b->full / slower;
+    converter_numbers k = buck_numbers(b);
+    converter_paces(p, &k, &b->control);
+    return true;
 }
 
 static void buck_off(nh_part *p, buck *b) {
     b->full = b->hertz = 500e3; /* RT_CLK is read before the first pulse */
+    b->slower = 0;
     b->control.drawn = -1;
     converter_numbers k = buck_numbers(b);
     converter_stop(p, &k, &b->control);
@@ -98,8 +101,8 @@ static nh_time buck_go_on(nh_part *p, buck *b) {
         return s->due;
     if (s->back == 0)
         b->full = buck_resistor(p);
-    if (!s->half)
-        buck_time_pulses(p, b);
+    if (!s->half && buck_time_pulses(p, b))
+        return s->due;
     k = buck_numbers(b);
     converter_wake(p, &k, s);
     return s->due;

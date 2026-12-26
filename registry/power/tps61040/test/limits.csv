@@ -1,5 +1,6 @@
 # TPS61040, SLVS413F, December 2010
 # EN and FB: up to 0.3 V above VIN, which bears 7 V. The switch limits itself to 0.4 A; no current is named for the pins.
+# Theta-JA after SLVS413L, August 2026: 250 C/W before.
 part,what,pin,low,high,page
 Tps61040,absolute,VIN,-0.3V,7V,4
 Tps61040,absolute,EN FB,-0.3V,7.3V,4
@@ -7,6 +8,6 @@ Tps61040,over-supply,EN FB,,0.3V,4
 Tps61040,absolute,SW,,30V,4
 Tps61040,operating,VIN,1.8V,6V,5
 Tps61040,amps,,,,-
-Tps61040,theta-ja,,,250C/W,4
+Tps61040,theta-ja,,,205.2C/W,4
 Tps61040,junction,,-40C,150C,4
 Tps61040,ambient,,-40C,85C,5

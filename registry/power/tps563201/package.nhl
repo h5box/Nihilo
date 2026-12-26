@@ -20,7 +20,7 @@ part Tps563201 {
     pin 3 VIN power-in operating 4.5V..17V absolute -0.3V..19V
     pin 4 VFB analog absolute -0.3V..6V required
     pin 5 EN input vih 1.6V vil 0.8V absolute -0.3V..19V
-    pin 6 VBST analog absolute -0.3V..25V required
+    pin 6 VBST analog supply SW over-supply 6V absolute -0.3V..25V required
     need decoupling VIN 10uF within 5mm
     need decoupling VBST to SW 100nF within 5mm
     model {

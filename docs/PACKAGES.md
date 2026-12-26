@@ -41,6 +41,11 @@ part Sht40 {
 }
 ```
 
+**`nihilo import my/level --symbol FILE.kicad_sym --footprint FILE.kicad_mod --spice FILE.lib`** begins one from what you have of the part: its pins with
+their kinds, its pads, holes and courtyard, and the `.model` of a diode or of a bipolar transistor. It says what it left out and what the
+compiler still misses. Limits, levels, ratings and prices are in none of these files: they come from the datasheet, and so does the proof that the pads are right.
+A `.subckt` is not taken over; whether you may pass on what you imported its owner says.
+
 Beside `part` may stand `module` (docs/LANGUAGE.md, "Modules"), `footprint`, `solid`, `gear`, `assembly` and a `driver` of its own.
 
 **`class`** sets the letter of the designator and what the checks expect: `resistor`, `capacitor`, `inductor`, `fuse`, `diode`, `led`,

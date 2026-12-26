@@ -1,0 +1,9 @@
+# Sharp E4-A00201EN, page 3. VO may be 0.3 V above VCC. ElecFreaks names no limits for the HC-SR04.
+part,what,pin,low,high,page
+Gp2y0a21,absolute,VCC,-0.3V,7V,3
+Gp2y0a21,absolute,VO,-0.3V,,3
+Gp2y0a21,over-supply,VO,,0.3V,3
+Gp2y0a21,ambient,,-10C,60C,3
+Gp2y0a21,operating,VCC,4.5V,5.5V,3
+# "Working Voltage DC 5 V" on page 1 is all that is said: no range.
+HcSr04,operating,VCC,,,-

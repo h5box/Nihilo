@@ -1,0 +1,19 @@
+package "1.0.0"
+brief "Looks at the weight inside a vibration motor"
+
+part Tachometer {
+    class harness
+    brief "1 V for 1000 turns in a minute"
+    pin 1 SHAFT passive
+    pin 2 SPEED passive
+    pin 3 GND ground
+    port shaft SHAFT { shaft SHAFT }
+    model { supply speed SPEED GND volts 0V ohms 1ohm }
+    behavior "tachometer.c" { symbol tachometer_model }
+}
+
+part Meter {
+    class harness
+    brief "Looks at a voltage"
+    pin 1 X passive
+}
