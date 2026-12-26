@@ -63,6 +63,8 @@ not search longer than twenty minutes.
 - **`registry/`.** A few parts are read again although the library has them, to see how good the reading is. Do not open it, do not search
   in it, and leave out of a search over the whole repository what comes from there.
 - **The branches of the other readers.** Fetch `main` and your own.
+- **`plan/reading/agreed/`.** What two have read alike, for the program that makes the library of it. A `?` there would tell you what the
+  other one had to say about your part.
 - Speak to nobody about the work: no pull request, no issue, no comment, no message. What has to be said, also of these pages if they are
   wrong or cannot be followed, goes into `notes.md` of the part.
 
@@ -113,5 +115,6 @@ Each block has 25 parts. In ten blocks everybody meets everybody once; then the 
     python3 plan/reading/facts.py compare origin/reading/01 origin/reading/02 origin/reading/03 origin/reading/04 origin/reading/05 --to DIR
 
 writes `DIR/agreed/` (a `?` where the two differ), `DIR/differ.csv` (both values; who decides writes `A`, `B` or the right value under
-`decided`, and the next run takes it) and `DIR/again/`, which goes to `plan/reading/again/` on the main line. `facts.py score` holds a
+`decided`, and the next run takes it) and `DIR/again/`. `agreed/` and `again/` go to `plan/reading/` on the main line, as the program has
+written them; nothing else of a reader's branch does. `facts.py score` holds a
 reader against packages that were read before.

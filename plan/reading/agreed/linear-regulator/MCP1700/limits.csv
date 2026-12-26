@@ -1,0 +1,12 @@
+part,what,pin,low,high,page
+all,absolute,VIN,?,6.5V,3
+all,absolute,VOUT,-0.3V,-,3
+all,over-supply,VOUT,-,0.3V,3
+all,operating,VIN,2.3V,6.0V,3
+MCP1700T-3302E/TT,amps,,-,250mA,3
+all,watts,,-,-,-
+all,theta-ja,,-,336C/W,4
+all,junction,,-40C,125C,4
+all,ambient,,-40C,125C,4
+all,esd-hbm,,-,4kV,3
+MCP1700T-1802E/TT,amps,,-,200mA,3
