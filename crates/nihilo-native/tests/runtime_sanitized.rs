@@ -21,7 +21,7 @@ fn nothing_undefined() {
         let sc = fake::scenario(&d, name);
         let tweaks = Tweaks { witness: true, ..Tweaks::default() };
         let mut s = Session::start_with(&image, &d, &fake::options(sc), &tweaks).unwrap();
-        let options = RunOptions { waves: nets.clone(), frames_every: Some(1e-3) };
+        let options = RunOptions { waves: nets.clone(), frames_every: Some(1e-3), ..RunOptions::default() };
         s.run_until(1e-3).unwrap();
         s.begin(&d, sc, &options).unwrap();
         let mut kept = s.snapshot().unwrap();

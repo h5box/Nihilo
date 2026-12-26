@@ -502,6 +502,11 @@ void nh_lean(nh_part *p, int param, double by);
 void nh_console(nh_part *p, uint8_t byte);
 #define NH_LINK_DELAY (100 * NH_US)
 
+/* What a converter has made of the voltage at `pin`, in the steps in which firmware reads it. Kept only if somebody
+ * asked for it, who compares two simulations: numbers of a converter that does not call this have to be equal there to
+ * the last digit. */
+void nh_converted(nh_part *p, int pin, uint32_t code);
+
 /* Log lines. A fault is something the real part would not forgive, such as a
  * command sequence the datasheet forbids; it fails the scenario. The same
  * text is reported once, and of the different ones that one `format` makes the first four; the rest is counted. */

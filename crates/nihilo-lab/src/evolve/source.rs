@@ -24,8 +24,14 @@ pub fn written(p: &Project, values: &[(&str, Quantity)]) -> Result<Project, Diag
     for (path, value) in values {
         let given = block.iter().filter_map(|s| node(s, "value")).find(|n| names(n, path));
         if let Some(i) = instances(block).find(|i| i.name.text == *path) {
+            if instances(block).any(|other| other.name.text != *path && other.name.span == i.name.span) {
+                return Err(repeated(path, &i.name.span));
+            }
             edits.push(argument(i, &text, principal(&definition(p, &file, &i.ty.text)?), *value));
-        } else if let Some(old) = given.and_then(|n| n.args.get(1)) {
+        } else if let Some((said, old)) = given.and_then(|n| Some((n, n.args.get(1)?))) {
+            if block.iter().filter_map(|s| node(s, "value")).any(|n| !names(n, path) && n.head.span == said.head.span) {
+                return Err(repeated(path, &said.head.span));
+            }
             edits.push((old.span.clone(), exact(*value)));
         } else {
             more += &format!("\nvalue {path} {}", exact(*value));
@@ -91,6 +97,11 @@ fn instances(block: &[Stmt]) -> impl Iterator<Item = &Instance> {
 fn principal(part: &Stmt) -> Option<&str> {
     let block = node(part, "part")?.block.as_deref()?;
     block.iter().find_map(|s| node(s, "param"))?.args.first()?.word()
+}
+
+fn repeated(path: &str, at: &Span) -> Diag {
+    let text = format!("`{path}` is made by `repeat`, and gets no value of its own");
+    Diag::error("L014", text).at(at).help("write it out, or leave it out of `evolve`")
 }
 
 /// Gives an instance another principal value.
@@ -243,6 +254,25 @@ device T {
         assert_eq!((before["usb.cout"].as_str(), after["usb.cout"].as_str()), ("10uF", "22uF"));
         assert_eq!((before["s.c_vdd"].as_str(), after["s.c_vdd"].as_str()), ("100nF", "1uF"));
         assert_eq!(before.len(), after.len());
+    }
+
+    /// One line that stands for many has no place for the value of one of them.
+    #[test]
+    fn a_part_that_was_repeated() {
+        for (many, one) in [
+            ("repeat n 1..2 { V -- x$n: Res(1k) -- GND }", "x1"),
+            ("V -- x1: Res(1k) -- GND\nV -- x2: Res(1k) -- GND\nrepeat n 1..2 { value m.x$n 2k }", "m.x1"),
+        ] {
+            let mut p = Project::detached();
+            p.overlay.insert("hw/main.nhl".into(), format!("device T {{ net V 3.3V; net GND ground\n{many}\nV -- y: Res(1k) -- GND }}\n"));
+            let wrong = written(&p, &[(one, Quantity::new(2200.0, Unit::Ohm))]).err().unwrap();
+            assert_eq!(wrong.code, "L014", "{many}");
+            let right = written(&p, &[("y", Quantity::new(2200.0, Unit::Ohm))]).unwrap();
+            assert!(
+                right.source("hw/main.nhl").unwrap().contains("y: Res(2.2k")
+                    && right.source("hw/main.nhl").unwrap().contains("repeat n 1..2")
+            );
+        }
     }
 
     #[test]

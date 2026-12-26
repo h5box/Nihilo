@@ -7,7 +7,7 @@ enum { CTS_FLAG = 1, BUSY = 8, RXFE = 16, TXFF = 32, RXFF = 64, TXFE = 128 };
 enum { FEN = 16, WLEN8 = 3 << 5, PEN = 2, EPS = 4, STP2 = 8 };
 enum { UARTEN = 1, TXE = 1 << 8, RXE = 1 << 9, RTSEN = 1 << 14, CTSEN = 1 << 15 };
 enum { INT_RX = 16, INT_TX = 32, INT_RT = 64, INT_FE = 128, INT_PE = 256, INT_BE = 512, INT_OE = 1024 };
-enum { IRQ_UART0 = 33, TXD = PIN_GPIO0, RXD = PIN_GPIO1, CTSD = PIN_GPIO2, RTSD = PIN_GPIO3 };
+enum { TXD = PIN_GPIO0, RXD = PIN_GPIO1, CTSD = PIN_GPIO2, RTSD = PIN_GPIO3 };
 #define BIT_1M ((double)NH_US)
 
 static nh_time edge_of(int pin, bool high, nh_time from) {
@@ -48,15 +48,15 @@ static void peer_sends(uint32_t byte) {
     peer_levels(byte << 1 | 1u << 9, 10);
 }
 
-/* 1 MBd: 150 MHz / 16 = 9 + 24 / 64, exactly */
+/* 1 MBd, exactly */
 static void open(uint32_t lcr, uint32_t cr) {
     rig_start();
     rig_fast();
-    unreset(BIT(26));
+    unreset(R_PINS | R_UART0);
     bench_wire(b, RXD, NH_HIGH);
     bench_wire(b, CTSD, NH_LOW);
-    set(UART0_ + IBRD, 9);
-    set(UART0_ + FBRD, 24);
+    set(UART0_ + IBRD, UART_1M_WHOLE);
+    set(UART0_ + FBRD, UART_1M_64TH);
     set(UART0_ + LCR_H, lcr);
     set(UART0_ + CR, cr | UARTEN | TXE | RXE);
     for (uint32_t pin = 0; pin < 4; pin++) {
@@ -81,6 +81,30 @@ TEST(sends) {
     CHECK(peer_takes(first + (nh_time)(9.5 * BIT_1M), 8, &second) == 0xa3);
     CHECK_NEAR((double)(second - first), 10 * BIT_1M, 20);
     CHECK_NEAR((double)(first - from), 0, 0.1 * BIT_1M);
+}
+
+/* DS 12.1.8, UARTCR, LBE: it hears itself, without a pin. A word is there in the middle of its stop bit, as with every
+ * receiver of this kind (DS 12.1.3.2.4), and what the pin of the receiver sees does not matter. */
+TEST(hears_itself) {
+    enum { LBE = 1 << 7 };
+    open(WLEN8 | FEN, 0);
+    set(IO_CTRL(0), 31);
+    set(UART0_ + CR, UARTEN | LBE | TXE | RXE);
+    bench_wire(b, RXD, NH_LOW);
+    set(UART0_ + DR, 0x55);
+    set(UART0_ + DR, 0xa3);
+    run_for((nh_time)(9.4 * BIT_1M));
+    CHECK(get(UART0_ + FR) & RXFE);
+    run_for((nh_time)(0.2 * BIT_1M));
+    CHECK(!(get(UART0_ + FR) & RXFE) && get(UART0_ + FR) & BUSY);
+    CHECK(get(UART0_ + DR) == 0x55);
+    run_for((nh_time)(9.8 * BIT_1M));
+    CHECK(get(UART0_ + FR) & RXFE);
+    run_for((nh_time)(0.2 * BIT_1M));
+    CHECK(!(get(UART0_ + FR) & RXFE) && get(UART0_ + FR) & BUSY);
+    run_for((nh_time)(0.5 * BIT_1M));
+    CHECK(!(get(UART0_ + FR) & BUSY));
+    CHECK(get(UART0_ + DR) == 0xa3);
 }
 
 /* DS 12.1.8, UARTLCR_H: even parity and two stop bits */
@@ -143,6 +167,27 @@ TEST(receives) {
     CHECK(entered() == NO_HANDLER);
 }
 
+/* The manual of the PL011 (ARM DDI 0183, 3.3.10) lets the raw state of the timeout come only with its mask. A real
+ * RP2040 counts the 32 bits from the opening of the mask on, forgets the timeout with it, and begins with the four
+ * changes of the lines of a modem (uart_exact_1m_ in examples/truth/records/rp2040-exact-silicon-b2.txt). */
+TEST(times_out_only_for_who_wants_it) {
+    open(WLEN8 | FEN, 0);
+    CHECK((get(UART0_ + RIS) & 15) == 15);
+    peer_sends(0x7f);
+    run_for((nh_time)(100 * BIT_1M));
+    CHECK(!(get(UART0_ + RIS) & INT_RT) && !(get(UART0_ + FR) & RXFE));
+    set(UART0_ + IMSC, INT_RT);
+    run_for((nh_time)(31 * BIT_1M));
+    CHECK(!(get(UART0_ + RIS) & INT_RT));
+    run_for((nh_time)(2 * BIT_1M));
+    CHECK(get(UART0_ + RIS) & INT_RT);
+    set(UART0_ + IMSC, 0);
+    CHECK(!(get(UART0_ + RIS) & INT_RT) && get(UART0_ + DR) == 0x7f);
+    set(UART0_ + IMSC, INT_RT);
+    run_for((nh_time)(100 * BIT_1M));
+    CHECK(!(get(UART0_ + RIS) & INT_RT));
+}
+
 /* DS 12.1.3.2.4: errors stand beside the word that has them, an overrun beside the next that fits. */
 /* DS 9.11.1, INOVER: with 3 the unit gets a 1, whatever the pad does. */
 TEST(hears_nothing) {
@@ -203,9 +248,11 @@ TEST(control_lines) {
 
 int main(void) {
     RUN(sends);
+    RUN(hears_itself);
     RUN(sends_with_parity);
     RUN(sends_from_the_fifo);
     RUN(receives);
+    RUN(times_out_only_for_who_wants_it);
     RUN(hears_nothing);
     RUN(tells_errors);
     RUN(control_lines);

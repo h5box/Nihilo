@@ -1,0 +1,29 @@
+part,item,least,typical,most,condition,page
+SMAJ12A,direction,-,one,-,-,2
+SMAJ24A,direction,-,one,-,-,2
+SMAJ58A,direction,-,one,-,-,2
+all,lines,-,1x,-,-,1
+SMAJ12A,breakdown,13.30V,-,14.70V,it=1mA,2
+SMAJ12A,clamp,-,-,19.9V,ipp=20.1A pulse=10/1000us,2
+all,pulse_power,-,?,?,pulse=10/1000us,1
+SMAJ12A,reverse,-,-,1uA,vr=12.0V,2
+all,capacitance,-,-,-,-,-
+SMAJ12A,capacitance_curve,-,410pF,-,vr=12.0V,4
+SMAJ12A,forward,-,-,3.5V,if=25A,1
+SMAJ24A,forward,-,-,3.5V,if=25A,1
+SMAJ58A,forward,-,-,3.5V,if=25A,1
+all,dynamic_ohms,-,-,-,-,-
+SMAJ24A,breakdown,26.70V,-,29.50V,it=1mA,2
+SMAJ24CA,breakdown,26.70V,-,29.50V,it=1mA,2
+SMAJ24A,clamp,-,-,38.9V,ipp=10.3A pulse=10/1000us,2
+SMAJ24CA,clamp,-,-,38.9V,ipp=10.3A pulse=10/1000us,2
+SMAJ24A,reverse,-,-,1uA,vr=24.0V,2
+SMAJ24CA,reverse,-,-,1uA,vr=24.0V,2
+SMAJ24A,capacitance_curve,-,194pF,-,vr=24.0V,4
+SMAJ24CA,capacitance_curve,-,194pF,-,vr=24.0V,4
+SMAJ24CA,direction,-,both,-,-,2
+SMAJ24CA,forward,-,-,-,-,-
+SMAJ58A,breakdown,64.40V,-,71.20V,it=1mA,2
+SMAJ58A,clamp,-,-,93.6V,ipp=4.3A pulse=10/1000us,2
+SMAJ58A,reverse,-,-,1uA,vr=58.0V,2
+SMAJ58A,capacitance_curve,-,74pF,-,vr=58.0V,4

@@ -6,6 +6,7 @@ mod cpu;
 use cpu::{INTERPRETED, MIXED, firmware, firmware_for, for_qemu, mcu, referee, simulator, simulator_for};
 use nihilo_ir::{McuInfo, MemoryCache, MemoryRange, MemoryWindow};
 use nihilo_native::Firmware;
+use nihilo_native::elf::Elf;
 use std::process::{Command, Output};
 
 const CORES: [&str; 2] = ["cortex-m0plus", "cortex-m4"];
@@ -67,7 +68,7 @@ fn through_windows() {
         let source = [("control.c", include_str!("cpu/control.c"))];
         let as_usual = firmware(core, "-O2", &source);
         let whole = mcu(core);
-        let window = |base, bytes, of| MemoryWindow { base, bytes, of };
+        let window = |base, bytes, of| MemoryWindow { base, bytes, of, no_lookup: false, no_allocate: false };
         let last = whole.ram_base + whole.ram_bytes - 0x2000;
         let mcu = if core == "cortex-m4" {
             let cache = Some(MemoryCache { bytes: 1024, line: 32, ways: 32, oldest: false });
@@ -91,6 +92,40 @@ fn through_windows() {
             before = said;
         }
         println!("{core} through windows: {before}");
+    }
+}
+
+/// Windows of the flash that go around its cache, wholly or in part, from code that knows the address ahead of time and
+/// from code that does not.
+#[test]
+fn windows_beside_the_cache() {
+    for core in ["cortex-m0plus", "rv32imc"] {
+        let whole = mcu(core);
+        let window = |n: u32, no_lookup, no_allocate| {
+            let base = 0x6000_0000 + (n << 24);
+            MemoryWindow { base, bytes: whole.flash_bytes, of: whole.flash_base, no_lookup, no_allocate }
+        };
+        let windows = vec![window(0, false, true), window(1, true, false), window(2, true, true)];
+        let cache = Some(MemoryCache { bytes: 0x4000, line: 4, ways: 2, oldest: false });
+        let mcu = McuInfo { cache, windows, ..whole.clone() };
+        // Where the table lies is known once it has been linked.
+        let program = |far: u32| {
+            let flags = [format!("-DFLASH={:#x}u", whole.flash_base), format!("-DFAR={far:#x}u")];
+            firmware_for(&whole, &["-Os", &flags[0], &flags[1]], &[("sights.c", include_str!("cpu/sights.c"))])
+        };
+        let first = program(0x1_2340);
+        let symbol =
+            |f: &Firmware| Elf::parse(&std::fs::read(&f.elf).unwrap()).unwrap().symbols.iter().find(|s| s.name == "far").unwrap().address;
+        let f = program(symbol(&first));
+        assert_eq!(symbol(&f), symbol(&first));
+        let mut before = String::new();
+        for (how, define) in [("translated", "NH_AS_USUAL"), ("interpreted", INTERPRETED), ("mixed", MIXED)] {
+            let ours = Command::new(simulator_for(&mcu, &f, &[define])).args(["--fill", "1000"]).output().unwrap();
+            let said = numbers(&ours);
+            assert!(said.starts_with("code 42 ") && said.contains(" faults 0 "), "{core} {how}: {said} {:?}", ours.stdout);
+            assert!(before.is_empty() || said == before, "{core} {how}: {said} instead of {before}");
+            before = said;
+        }
     }
 }
 

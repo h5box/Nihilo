@@ -60,6 +60,16 @@ def fit(p, part, amps):
                 part.estimate("Two points leave a choice: that its junction has `n` %s, and the rest of the rise is resistance, is an estimate." % plain(top))
             else:
                 part.estimate("Two points leave a choice: that 30 % of the rise is resistance is an estimate.")
+    # What it leaks at 25 degrees is known better than it follows from a curve that ends far above.
+    leak = next((amps_ for warm, amps_ in points(p, "reverse_curve", "tj") if warm < 40), None)
+    if leak and len(picked) > 1:
+        (a, u), (c, w) = picked[0], picked[-1]
+        first, last = WARM * math.log(a / leak), WARM * math.log(c / leak)
+        steep = (w * a - u * c) / (last * a - first * c)
+        rest = (w - steep * last) / c
+        if 0.7 <= steep <= 2.5 and rest >= 0:
+            part.notes.append("Backwards it leaks what the curve has at 25 C, whatever its voltage; `n` and `rs` follow from that and from two points forwards.")
+            return leak, steep, rest
     at, volts = picked[-1]
     start = at * math.exp(-(volts - at * rs) / (n * WARM))
     return start, n, rs

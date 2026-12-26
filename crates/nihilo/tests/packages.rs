@@ -758,8 +758,7 @@ fn a_knob_for_an_error_says_which_way_it_goes() {
         &["deviation", "error", "bias", "offset", "gain", "drift", "linearity", "late", "zero", "span", "creep", "bend"];
     let project = Project { registry: registry(), ..Project::detached() };
     let mut wrong = Vec::new();
-    // The controllers say how far their clocks are off in per cent of the frequency.
-    for package in chosen(&project.registry).into_iter().filter(|p| !p.starts_with("mcu/")) {
+    for package in chosen(&project.registry) {
         let info = describe(&project, &package).unwrap_or_else(|d| panic!("{package}: {:#?}", d.0));
         for d in info.parts.iter().map(|p| &p.def) {
             let signed = d.stimuli.iter().filter(|s| s.range.is_some_and(|r| r.min < 0.0 && r.max > 0.0));

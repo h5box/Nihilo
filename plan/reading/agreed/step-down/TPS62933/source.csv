@@ -1,0 +1,14 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS6293x 3.8-V to 30-V, 2-A, 3-A Synchronous Buck Converters in a SOT583 Package",-,-,-,-,1
+all,document,SLUSEA4D,-,-,-,-,1
+all,revision,D,-,-,-,-,1
+all,date,AUGUST 2022,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps62933.pdf,-,-,-,-,-
+all,sha256,16ec2eac43c7374eb9e7edd7df7bdb24de6862f695e1582c68716ced4820e5f6,-,-,-,-,-
+all,pages,51,-,-,-,-,-
+all,number,TPS62933DRLR,SOT583,-40C..150C,reel 4000,-,44
+all,number,TPS62932DRLR,SOT583,-40C..150C,reel 4000,amps=2A,44
+all,number,TPS62933FDRLR,SOT583,-40C..150C,reel 4000,light_load=fixed,44
+all,number,TPS62933ODRLR,SOT583,-40C..150C,reel 4000,softstart_time=2ms,44
+all,number,TPS62933PDRLR,SOT583,-40C..150C,reel 4000,softstart_time=2ms,44

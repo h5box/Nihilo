@@ -538,3 +538,40 @@ fn one_gear_said_twice() {
     assert_eq!(on_the_shaft("once", gears, &[("x/t.S ratio 10", "x/g.O")]), [""; 0]);
     assert_eq!(on_the_shaft("idle", gears, &[]), ["J007 x/g is still on x/t.S, which moves joint turn now"]);
 }
+
+/// A line goes from board to board with two cables in each plug, if its contacts are said to hold that.
+#[test]
+fn two_wires_in_one_contact() {
+    let two = |name: &str, parts: &str, of: &str| {
+        let more = format!("}}\ncable three from x/c to y/a {{ length 1000mm; section {of}; wire V to V; wire G to G }}\n");
+        let at = GOOD.find("cable two").unwrap();
+        let mut source = GOOD.to_string();
+        let end = at + source[at..].find('}').unwrap();
+        source.replace_range(end..=end, &more);
+        told(found_in(name, parts, &[("hub", HUB), ("leaf", LEAF)], &source))
+            .into_iter()
+            .filter(|x| x.starts_with("J001"))
+            .collect::<Vec<_>>()
+    };
+    let twin = |each: &str| PARTS.replace("wires 0.32mm2..2.1mm2", &format!("wires 0.32mm2..2.1mm2; twin {each}"));
+    assert_ne!(twin("1mm2"), PARTS);
+    let none = two("twin-none", PARTS, "1mm2");
+    assert_eq!(none, ["J001! cables two and three are both plugged into x/c", "J001! cables two and three are both plugged into y/a"]);
+    assert_eq!(two("twin", &twin("1mm2"), "1mm2"), [""; 0]);
+    let thick = two("twin-thick", &twin("1mm2"), "1.5mm2");
+    assert_eq!(thick[0], "J001! cables two and three are both plugged into x/c, and of two wires V holds 1 mm2 each, not 1.5");
+}
+
+/// A machine that is made to stand in a larger one gets its supply from there. What it takes is that of all its boards.
+#[test]
+fn fed_from_outside() {
+    let alone = GOOD.replace("hub: Hub { on base }", "hub: Hub { on base; without b }");
+    let told_of = |name: &str, source: &str| told(found(name, HUB, LEAF, source));
+    assert!(told_of("fed-not", &alone)[0].starts_with("J004! nothing in the machine feeds hub/V"));
+    let fed = alone.replace("cable one from", "fed hub/V\ncable one from");
+    // 5 A of the hub itself and 1 A of each leaf are more than its plug bears: only what goes on through the cables counts there.
+    assert_eq!(told_of("fed", &fed), [""; 0]);
+    let feeds = of_machine("fed-sum", PARTS, &[("hub", HUB), ("leaf", LEAF)], &fed, |m| nihilo_check::numbers(m).feeds);
+    let [one] = &feeds[..] else { panic!("one supply") };
+    assert_eq!((one.from.as_str(), one.amps, one.units.join(" ")), ("what feeds hub/V from outside", 7.0, "hub x y".to_string()));
+}

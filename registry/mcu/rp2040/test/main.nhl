@@ -1,0 +1,109 @@
+// An RP2040 with its flash, its crystal and its drivers: it blinks, answers at one serial port and hears
+// itself at another, keeps a word in a memory on SPI, reads a thermometer on I2C and sets a lamp, with real
+// instructions on the model of the chip.
+use mcu/rp2040
+use led/indicator
+use led/ws2812b
+use memory/spi-flash
+use passive
+use sensor/tmp112
+use world/bench-supply
+use world/terminal
+
+device Rp2040Test {
+    board { rules { track 0.15mm; clearance 0.15mm; via 0.5mm drill 0.3mm } }
+    net V3V3 3.3V
+    net GND ground
+    brain: Rp2040Core
+    brain.v3v3 -- V3V3
+    brain.gnd -- GND
+    brain.mcu.out(blink) -- r: Res(1k) -- d: Led(red) -- GND
+    net KEY
+    brain.mcu.in(key) -- KEY
+    brain.mcu.uart(near, tx: GPIO4, rx: GPIO5).tx -- brain.mcu.uart(near).rx
+
+    memory: W25q16
+    memory.VCC -- V3V3
+    memory.GND -- GND
+    brain.mcu.spi(bus, sck: GPIO10, cs: GPIO9) -- memory.spi
+
+    probe: Tmp112
+    probe.VDD -- V3V3
+    probe.GND -- GND
+    probe.ADD0 -- GND
+    brain.mcu.i2c(cold) -- probe.i2c
+
+    // No pin stands more than 0.5 V above the supply, also when that is off and the other end of a wire is not.
+    net HEARS
+    HEARS -- guard: Res(1k) -- brain.mcu.uart(serial).rx
+
+    net HALF
+    KEY -- upper: Res(1k) -- HALF -- lower: Res(1k) -- GND
+    brain.mcu.adc(level) -- KEY
+    brain.mcu.adc(half) -- HALF
+    brain.mcu.pwm(tone) -- load: Res(10k) -- GND
+    lamp: Ws2812b
+    lamp.VDD -- V3V3
+    lamp.VSS -- GND
+    brain.mcu.pwm(lights) -- lamp.DIN
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        hand: BenchSupply
+        hand.P -- KEY
+        hand.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- brain.mcu.uart(serial, tx: GPIO0, rx: GPIO1).tx
+        term.TX -- HEARS
+    }
+}
+
+scenario talks for 400ms {
+    at 0s set supply.volts 3.3V
+    at 0s set hand.volts 0V
+    // Before main() most of the RAM is cleared, 248 KB at the 6 MHz that the chip starts with: 83 ms.
+    expect term "ready after power\r\n" by 95ms
+    // The program writes and reads nearly all of the RAM.
+    expect term "memory good\r\n" by 97ms
+    // Instructions that it puts together in RAM
+    expect term "chain good\r\n" by 98ms
+    at 200ms send term "abc\r"
+    expect term "heard abc" from 200ms to 210ms
+    at 230ms set hand.volts 3.3V
+    expect term "key 1" from 230ms to 235ms
+    expect frequency blink 99.9Hz..100.1Hz from 110ms
+    // DS table 193: 3 % around 1.1 V
+    expect volts brain.core 1.067V..1.133V from 5ms
+}
+
+scenario drives for 300ms {
+    at 0s set supply.volts 3.3V
+    at 0s set hand.volts 2V
+    at 0s set probe.temperature 21.5C
+    at 200ms send term "?\r"
+    // A step of the converter is 0.8 mV of a supply that the current of the lamp lowers a little.
+    expect term "level 2001 half 1000 mV near good memory good 21.5 C" from 200ms to 215ms
+    expect color lamp "#200a03" from 110ms
+    expect frequency tone 999Hz..1001Hz from 110ms
+}
+
+// A supply that breaks down for a moment
+scenario browns-out for 300ms {
+    at 0s set supply.volts 3.3V
+    at 0s set hand.volts 0V
+    expect term "ready after power\r\n" by 95ms
+    at 150ms set supply.volts 0.5V over 1ms
+    at 170ms set supply.volts 3.3V over 1ms
+    expect term "ready after power\r\n" from 230ms to 270ms
+}
+
+// A program that hangs is started again by the watchdog.
+scenario hangs for 400ms {
+    at 0s set supply.volts 3.3V
+    at 0s set hand.volts 0V
+    at 150ms send term "!\r"
+    expect term "ready after watchdog\r\n" from 200ms to 320ms
+}

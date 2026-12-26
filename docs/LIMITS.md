@@ -118,11 +118,14 @@ were written from the same documents: where both misread one, no test shows it.
 | STM32G431, STM32G474 | Standby, Shutdown, MCO, option bytes, random numbers, UCPD, pulses of NSS between words of SPI (NSSP, which STM32CubeMX sets), amplifiers that drive a pin, converters that take turns, I2C as a target, SMBus, SPI with a single data line, receiving only or with a CRC; HRTIM1, SPI4, FMC and QUADSPI of the G474 | amplifiers follow at once, where a real one takes 0.2 us at a gain of 16; the offset of comparators, up to 9 mV, and the linearity and drift of the converters are missing; asleep an input that hangs costs nothing |
 | STM32G031 | LPTIM1, LPTIM2, CRC, oversampling, NSSP, PA9 and PA10 at the pins of PA11 and PA12; it has no `hal_motor.h` | loops that jump about take longer on the chip; one that was never programmed starts its boot loader until its supply has been off once |
 | STM32F405 | USB as a host, OTG_HS, Standby, what a battery at VBAT holds up, option bytes, random numbers, SMBus, SPI with a single data line, receiving only or with a CRC, converters that work together | the converters are exact; a miss of the flash caches and DMA cost the core no time; our firmware leaves the brown-out detector off: with a supply that falls slowly the chip runs on below the 2.7 V that 168 MHz need (`redteam` warns), and it uses no crystal for the calendar |
-| RP2354A | the second core, USB as a host, HSTX, OTP, random numbers, SHA-256, the RISC-V cores, states of low power, programs that run from RAM, images that name their entry (ENTRY_POINT) | the converter is exact; the ripple of the core supply is missing; a change of clock takes no time, and DMA costs the core none; an old line of the cache after an erase is not noticed |
+| RP2040 | the second core, the interpolators, the RTC, USB as a host, the counters and the streaming of XIP and the flash without its cache, interrupts and DMA of the SSI and DDR, commands to the flash but those that read, SLEEP and DORMANT, the reference of SysTick, the tables of the ROM for floating point and whatever else stands in it but its functions; its `hal.h` has no `hal_motor.h`, no sleep, no supply voltage | the flash beside the chip is part of its model: what stands there comes from the firmware, and the wires to it are shown at rest, so a fault in them is not found by a run; two that want the same bank of RAM do not wait, so a block that the DMA moves while the core polls comes up to 15% too soon; an LDM from SIO is a cycle too quick for each of its words; units take a word some 5 to 10 cycles sooner than a real chip; which of two lines of the cache of the flash goes for a new one differs on a real chip from run to run, and here it is always the one that was used least recently; TIME of the watchdog reads 1000000 for ever after a start from the RAM, as on a real chip, though the watchdog bites in time, and for a program in the flash it counts as the datasheet says, which nobody has compared; a PIO that listens at the pin of the chip's own serial port or SPI hears nothing of it; DMA, PIO and the other units draw no current of their own; where the ROM shows itself as a drive to take a program the chip only says so and stands; the converter is exact and takes no current, where a real one shows 77 of 4096 at a pin that only its own resistor holds low, and 172 less than all at one that it holds high; an open pin that nothing holds falls to low within microseconds, by the greatest leakage of the datasheet, and a real one kept its level for 10 ms. Its second stage has not run on a real chip yet |
+| RP2354A | the second core, USB as a host, HSTX, OTP, random numbers, SHA-256, the RISC-V cores, states of low power, programs that run from RAM, images that name their entry (ENTRY_POINT) | the converter is exact; the ripple of the core supply is missing; a change of clock takes no time, and DMA costs the core none; an old line of the cache after an erase is not noticed; the two cycles until the core sees what a pad does are left out |
 
 - **Processor.** Time is counted, not measured, on every chip but the ESP32-C3. On the CH32V003 what the chip has fetched ahead is not counted: 5 and
   9 instructions of 4 bytes take 10 and 18 cycles here, 8 and 16 on a real one (github.com/CaiB/CH32V003-Architecture-Exploration). The Arm cores
   follow Arm's manuals; by CoreMark the M4 is up to a quarter slower here than Arm says. Let a timer decide wherever time matters.
+- **A program that is late for itself** is not told. How long a loop stays away from its rest is measured nowhere: a reckoning of 6.6 ms in a beat of
+  4 ms shows only in a scenario in which something comes of it, and then without its reason (row 294 of [the table](../plan/reviews/blind/README.md)).
 - **Firmware of others that sets up a whole chip** may end a scenario with S002 though it runs. What was tried, on 25 December 2026, built from its
   sources and played for 0.3 s with nothing around the chip: Klipper starts without a word on the STM32G431, the STM32G474 and the RP2354A. On the
   STM32F405 it is told of two things that the manual forbids: clocks of blocks that the chip does not have, and an endpoint of USB with less room
@@ -160,12 +163,14 @@ were written from the same documents: where both misread one, no test shows it.
   serial lines, SPI and I2S. CAN and the pair of RS-485 stay at rest even there.
   In plain `sim` a clock at a pin with nothing else on its net rests as well, unless an `expect`, a promise or `--wave` names the net.
 - **SPI as a target.** An STM32 that answers another chip follows each edge of the clock, also in plain `sim`: its bytes cost sixteen events each.
-  Its registers are there; `hal_spi.h` is for controllers only, and the ESP32-C3 and the RP2354A cannot be targets here.
+  Its registers are there; `hal_spi.h` is for controllers only, and the ESP32-C3, the RP2040 and the RP2354A cannot be targets here.
+- **Two that talk at once on RS-485** are heard as one: where both say the same at the same time the character is good, where they differ it is broken.
+  On a real pair it may then also be a wrong one that looks right, for nobody asks here which of the two drivers is the stronger.
 - **Lines** are judged by their levels and one time constant. Nothing is reflected: a missing resistor at the end of an RS-485 line shows only if the
   levels suffer. Transceivers have typical values.
 - **USB** was tried with `world/computer`, which follows the standard but is ours too, and with one real computer on an ESP32-C3. The simulated one
   knows no hubs, and notices every reset at once, which the real one did not. The firmware of the STM32G4 gives the computer ST's vendor number 0483,
-  that of the RP2354A and the STM32F405 a number for trials unless `usb-vendor` names another. To sell a device you need your own.
+  that of the RP2040, the RP2354A and the STM32F405 a number for trials unless `usb-vendor` names another. To sell a device you need your own.
 
 **Wireless network.** `radio/esp-at` is the module with the ESP32-C3 and Espressif's firmware ESP-AT. The model follows the published guide and was
 compared neither with that firmware nor with a module. TLS, UDP, HTTP, Bluetooth and sleep are faults with their name, so what is sent goes out in the
@@ -188,6 +193,10 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
   more slowly at high current. Motor and circuit hear of each other every 50 us, 20 us with `--exact`: one whose L/R is shorter is not right.
 - **Loads on solids** are those that you write, at rest and at room temperature. Buckling, fatigue, creep of plastics, blows, the solid's own weight
   and prints that are hollow inside are left out: a printed bracket that holds a load for months can break though `check` is content.
+- **Printing** (`print.md`): hours and grams are estimates for one slicer at its usual speeds, fitted to it and not to a printer. How a piece
+  lies is chosen by time alone, among some forty ways: which side shall look good, how strong it is across its layers without a `load`, and
+  where supports cannot be taken out again, nobody asked. For 63 pieces of `examples/duck` the slicer itself takes 142 h as they are laid and
+  194 h as they are drawn; six of them would be faster as drawn, one of these by a quarter.
 - **Shapes from files** (`file` in a `solid`) are taken as full. What they bear is not looked at, and
   where closed bodies in one file overlap, their weight counts twice. Two of neighbouring links may lie in each other around their joint: `check` tells
   where they do so farther from the axis than at rest, not whether the opening that this needs can be cut without a hole in the skin.
@@ -340,14 +349,21 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 - **Temperature.** Parts on boards are judged as if the scenario went on for good, a winding only by what it reaches within it: one that takes minutes
   to get hot passes.
 - A machine has no `safety` and no `limits { cost }`, and does not hold its devices to their `supply-current`. Links, bearings, screws and cables have
-  no price.
+  no price: `check` and `fab` add up the boards.
+- **A machine in a machine** is checked as one whole: the `cable-drop` of the outermost counts, not that of the inner one, and scenarios of the inner one are not played. All its boards are
+  played in full, which takes hours for dozens of them: `examples/busbars` with its 62 has been checked and not simulated.
 
 ## What the commands leave out
 
 - `nihilo sim --live` keeps pace with the clock as well as the computer allows. Its ports have no DTR and RTS, and on Windows every program of that
   computer can connect to them.
-- `nihilo small` knows neither bridges nor motors yet (S042). It says how the small form did in the scenarios of the device, and not yet in which range of volts,
-  amperes and temperatures that holds; nothing uses the form in place of a device so far. Of a machine it makes none.
+- `nihilo small` knows neither bridges nor motors yet (S042). It says how the small form did in the scenarios of the device, and not yet in which
+  range of volts, amperes and temperatures that holds; nothing uses the form in place of a device so far. Of a machine it makes none. On 26 December
+  `examples/sentinel` was equal in all of its 8 scenarios, with every number of its converter, and `examples/blind/hand-warmer` in all of its 13: at
+  each scenario its converter told at most 60 of some 1100 numbers otherwise, by one step but where the full runs with coarse and with fine tolerances
+  differ by more, and those two differ in 54. The first was 1.5 to 11 times faster than in full and 9 to 88 times as fast as the clock, the second
+  only 1.5 to 3 times and 2 to 5. Other boards have not been tried. Not compared yet: the order in which outputs of a controller turn, and tones, but
+  by what the promises of a scenario ask of them.
 - `nihilo replay` explains a difference by one number, one bad joint or one bridge, not by two defects at once or a damaged part. What the firmware
   does not note it cannot see.
 - `nihilo diff` compares sources, not layouts, and of firmware only the number of lines unless told `--measured`.

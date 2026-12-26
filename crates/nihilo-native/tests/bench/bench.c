@@ -595,6 +595,10 @@ double nh_volts(nh_part *p, int pin) {
     double v = p->b->volts[pin];
     return isnan(v) ? (p->b->level[pin] ? 3.3 : 0) : v;
 }
+/* On the bench nobody compares two runs. */
+void nh_converted(nh_part *p, int pin, uint32_t code) {
+    (void)p, (void)pin, (void)code;
+}
 bool nh_hangs(nh_part *p, int pin) {
     const bench *b = p->b;
     return b->hangs[pin] && b->drive[pin] == NH_Z && b->pull[pin] == NH_Z;

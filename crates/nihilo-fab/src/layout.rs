@@ -22,9 +22,10 @@ pub use spots::add as add_spots;
 use crate::drc::drc;
 use crew::{Crew, news};
 use demands::Most;
-use nihilo_ir::{BoardSpec, BoardText, Design, Diags, Layout, Placement, TextPlace, Track, Unit, format_si};
+use nihilo_ir::{BoardSpec, BoardText, Design, Diags, Layout, NetId, Placement, TextPlace, Track, Unit, format_si};
 use place::{Found, Placer, Random};
 use route::{Care, FURTHER, insist, route_quick};
+use std::collections::BTreeSet;
 use std::num::NonZero;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -122,7 +123,7 @@ fn layout_on(d: &Design, most: &[Most], o: &LayoutOptions, crew: &mut Crew) -> R
     // Where many are missing that is not the reason, and every attempt takes long.
     let pads = d.nets.iter().enumerate().filter(|(n, _)| *n != d.ground).map(|(_, n)| n.pins.len()).sum::<usize>();
     if best.score.unrouted > 0 {
-        crew.say(&format!("{} connections are missing; trying more room between the pins of both sides", best.score.unrouted));
+        crew.say(&format!("{}; trying more room between the pins of both sides", lacks(d, &best.layout)));
         let (spread, few) = (placer.spread(), effort.div_ceil(2));
         let mut found = crew.all(PLACING, SIFTED * few, |k| spread.search(seed(MORE + k)));
         found.sort_by(|a, b| (a.clashes, a.missed).cmp(&(b.clashes, b.missed)).then(a.cost.total_cmp(&b.cost)));
@@ -144,7 +145,7 @@ fn layout_on(d: &Design, most: &[Most], o: &LayoutOptions, crew: &mut Crew) -> R
         if best.score.unrouted == 0 || best.score.unrouted * FEW > pads {
             break;
         }
-        crew.say(&format!("{} connections are missing; trying more room between the parts", best.score.unrouted));
+        crew.say(&format!("{}; trying more room between the parts", lacks(d, &best.layout)));
         let roomy = placer.with_room(times);
         let own = |i: usize| seed(effort * (k + 2) + i);
         let half = effort.div_ceil(2);
@@ -284,7 +285,8 @@ impl Attempt {
         let care = Attempt::care(most, &self.found);
         let again = |k| insist(d, &self.layout, &care, k).map(|l| Attempt::new(d, most, self.found.clone(), l));
         let complete = |other: &Option<Attempt>| other.as_ref().is_some_and(|other| other.score.unrouted == 0);
-        let others = crew.until("beginning anew for what is missing", FURTHER, again, complete).into_iter().flatten();
+        let what = format!("{}; beginning anew", lacks(d, &self.layout));
+        let others = crew.until(&what, FURTHER, again, complete).into_iter().flatten();
         let best = others.reduce(|a, b| if b.score < a.score { b } else { a });
         let other = best.filter(|other| other.score.unrouted < self.score.unrouted);
         Attempt { insisted: true, ..other.unwrap_or(self) }
@@ -316,6 +318,17 @@ impl Attempt {
         };
         Attempt { found, layout, score, warmest: warm.into_iter().next().map(|f| f.message), insisted: false }
     }
+}
+
+/// What the best layout so far lacks, by the names of its nets.
+fn lacks(d: &Design, l: &Layout) -> String {
+    /// More names help nobody who reads along.
+    const NAMED: usize = 5;
+    let nets: BTreeSet<NetId> = l.unrouted.iter().map(|u| u.net).collect();
+    let names: Vec<&str> = nets.iter().take(NAMED).map(|n| d.nets[*n].name.as_str()).collect();
+    let more = if nets.len() > NAMED { format!(" and {} more", nets.len() - NAMED) } else { String::new() };
+    let what = if l.unrouted.len() == 1 { "connection is" } else { "connections are" };
+    format!("{} {what} missing, of {}{more}", l.unrouted.len(), names.join(", "))
 }
 
 /// Of all tracks, with what a via is worth. Those into the ground do not count:

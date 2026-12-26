@@ -599,8 +599,8 @@ void nh_clear_story(nh_device *d) {
         }
     }
     trace(d, false);
-    static const int cleared[] = {NH_TOLD,   NH_PICTURES, NH_STEPS, NH_TEXTS, NH_CHECKS,
-                                  NH_TRACED, NH_SEEN,     NH_ACTS,  NH_MOTION};
+    static const int cleared[] = {NH_TOLD,   NH_PICTURES, NH_STEPS, NH_TEXTS,  NH_CHECKS,
+                                  NH_TRACED, NH_SEEN,     NH_ACTS,  NH_MOTION, NH_READINGS};
     for (size_t i = 0; i < sizeof cleared / sizeof *cleared; i++) {
         nh_tape_at(d, cleared[i])->length = 0;
     }
@@ -609,17 +609,18 @@ void nh_clear_story(nh_device *d) {
         nh_part_at(d, part)->missed = false;
     }
     nh_forget_words(d);
-    d->steps_done = d->points = 0;
+    d->steps_done = d->points = d->unread = 0;
     d->curve_step = 1000000; /* 1 us */
     d->origin = d->acted = d->now;
 }
 
 /* Steps, expectations and nets to trace are on their tapes. */
-void nh_begin(nh_device *d, nh_time length, double ambient, nh_time look_every) {
+void nh_begin(nh_device *d, nh_time length, double ambient, nh_time look_every, bool reads) {
     nh_forget(d);
     trace(d, true);
     d->end = d->now + length;
     d->look_every = look_every;
+    d->reads = reads;
     d->next_look = look_every ? d->now : NH_NEVER;
     warm(d, ambient, 0);
     nh_check_next(d);

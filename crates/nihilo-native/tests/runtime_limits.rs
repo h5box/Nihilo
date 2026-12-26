@@ -50,7 +50,7 @@ fn run(d: &Design, image: &Image, sc: &Scenario, tight: usize, every: Option<f64
     let tweaks = Tweaks { tight, ..Tweaks::default() };
     let mut s = Session::start_with(image, d, &fake::options(sc), &tweaks).unwrap();
     let waves = waves.iter().map(|n| d.net_by_name(n).unwrap()).collect();
-    s.begin(d, sc, &RunOptions { waves, frames_every: every }).unwrap();
+    s.begin(d, sc, &RunOptions { waves, frames_every: every, ..RunOptions::default() }).unwrap();
     if sine {
         s.run_until(0.0123).unwrap();
         let sine = Injection::Sine { offset: 2.0, amplitude: 1.5, hertz: 37e3, ohms: 1.0 };

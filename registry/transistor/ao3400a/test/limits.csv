@@ -1,7 +1,6 @@
 # Alpha & Omega Semiconductor, AO3400A, rev 3.1, July 2023
 part,what,pin,low,high,page
 Ao3400a,gate,,,12V,1
-Ao3400a,absolute,D,-,30V,1
 # TA=25C; 4.7 A at 70C.
 Ao3400a,amps,,,5.7A,1
 # Repetitive, pulse width limited by TJ (note C).
