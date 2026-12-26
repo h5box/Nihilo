@@ -23,32 +23,38 @@ part At32m412cb {
     // bears and 5.5 V what it may have. The output resistance is what the greatest loss at 4 mA comes to, with the
     // drive that a pin has after a reset.
     cell ft {
-        supply VDD; vih 0.58; vil 0.3; absolute -0.3V..6V
+        supply VDD; vih 0.58; vil 0.3; operating -0.3V..5.5V; absolute -0.3V..6V
         drive 100ohm; pull 70k; max 25mA; leakage 1uA; capacitance 9pF
     }
     // These can sink 20 mA with GPIOx_HDRV, which the drivers leave alone.
     cell strong {
-        supply VDD; vih 0.58; vil 0.3; absolute -0.3V..6V
+        supply VDD; vih 0.58; vil 0.3; operating -0.3V..5.5V; absolute -0.3V..6V
         drive 100ohm; pull 70k; max 25mA; leakage 1uA; capacitance 9pF
     }
-    // Beside a crystal: inputs, but no outputs that the compiler would choose.
+    // Pins for a crystal, which do not bear 5 V: inputs, but no outputs that the compiler would choose.
     cell slow {
-        supply VDD; vih 0.58; vil 0.3; absolute -0.3V..6V
+        supply VDD; vih 0.58; vil 0.3; absolute -0.3V..4V; over-supply 0.3V
+        drive 100ohm; pull 70k; max 25mA; leakage 1uA; capacitance 9pF
+    }
+    // Table 35, note 3: no more than the supply and 0.3 V with a resistor of their own, and after each reset SWDIO, SWCLK
+    // and SWO have one (table 8, note 8).
+    cell pulled {
+        supply VDD; vih 0.58; vil 0.3; operating -0.3V..5.5V; absolute -0.3V..6V; over-supply 0.3V
         drive 100ohm; pull 70k; max 25mA; leakage 1uA; capacitance 9pF
     }
     // Table 38: low below 0.72 V, high above 2 V. How strongly the chip pulls its reset low stands nowhere. Estimated as
     // for an STM32F405, whose pin is described in the same words.
     cell reset {
-        supply VDD; vih 0.67; vil 0.2; absolute -0.3V..4V
+        supply VDD; vih 0.67; vil 0.2; absolute -0.3V..4V; over-supply 0.3V
         drive 150ohm; pull 40k; max 25mA; leakage 1uA; capacitance 9pF
     }
-    cell boot { supply VDD; vih 0.58; vil 0.3; absolute -0.3V..6V; leakage 1uA; capacitance 9pF }
+    cell boot { supply VDD; vih 0.58; vil 0.3; absolute -0.3V..4V; over-supply 0.3V; max 25mA; leakage 1uA; capacitance 9pF }
     // Table 14
     cell supply { operating 2.4V..3.6V; absolute -0.3V..4V }
 
     // pins of At32m412cb: written by tools/at32_pins.py
     pin 1 PF8 bidir cell ft
-    pin 2 PC13 bidir cell slow
+    pin 2 PC13 bidir cell ft
     pin 3 PC14 bidir cell slow
     pin 4 PC15 bidir cell slow
     pin 5 PF0 bidir cell ft
@@ -80,12 +86,12 @@ part At32m412cb {
     pin 31 PA10 bidir cell ft
     pin 32 PA11 bidir cell strong
     pin 33 PA12 bidir cell strong
-    pin 34 PA13 bidir cell ft
+    pin 34 PA13 bidir cell pulled
     pin 35 PF6 bidir cell ft
     pin 36 PF7 bidir cell ft
-    pin 37 PA14 bidir cell ft
+    pin 37 PA14 bidir cell pulled
     pin 38 PA15 bidir cell ft
-    pin 39 PB3 bidir cell ft
+    pin 39 PB3 bidir cell pulled
     pin 40 PB4 bidir cell ft
     pin 41 PB5 bidir cell ft
     pin 42 PB6 bidir cell ft
@@ -116,13 +122,13 @@ part At32m412cb {
     }
     function pwm out {
         map TMR1 channel 1 { out PA8 PF0 }
-        map TMR1 channel 1 { out PB13 PA7 PA11 PB7; attr complementary 1 }
+        map TMR1 channel 1 { out PC13 PB13 PA7 PA11 PB7; attr complementary 1 }
         map TMR1 channel 2 { out PA9 PB3 }
         map TMR1 channel 2 { out PB0 PB14 PF1 PA12 PB8; attr complementary 1 }
         map TMR1 channel 3 { out PA10 }
         map TMR1 channel 3 { out PB1 PB15 PF0 PB6 PB9; attr complementary 1 }
         map TMR1 channel 4 { out PA11 }
-        map TMR1 channel 4 { out PB4; attr complementary 1 }
+        map TMR1 channel 4 { out PC13 PB4; attr complementary 1 }
         map TMR3 channel 1 { out PA6 PB4 }
         map TMR3 channel 2 { out PB5 PA4 PA7 }
         map TMR3 channel 3 { out PB0 PB3 }
@@ -141,7 +147,7 @@ part At32m412cb {
         map TMR11 channel 1 { out PB7; attr complementary 1 }
     }
     function bridge uh ul vh vl wh wl {
-        map TMR1 { uh PA8 PF0; ul PB13 PA7 PA11 PB7; vh PA9 PB3; vl PB0 PB14 PF1 PA12 PB8; wh PA10; wl PB1 PB15 PF0 PB6 PB9 }
+        map TMR1 { uh PA8 PF0; ul PC13 PB13 PA7 PA11 PB7; vh PA9 PB3; vl PB0 PB14 PF1 PA12 PB8; wh PA10; wl PB1 PB15 PF0 PB6 PB9 }
     }
     function encoder a b {
         map TMR1 { a PA8 PF0; b PA9 PB3 }
@@ -173,10 +179,10 @@ part At32m412cb {
         map PA5 DAC channel 2
     }
     function out pin {
-        map { pin PF8 PF13 PF6 PF7 PF12 PB2 PB10 PB11 PF9 PF10 PA1 PA5 PA6 PA8 PA9 PA10 PB12 PA0 PA2 PA3 PA15 PB0 PB1 PB5 PB13 PB14 PB15 PF1 PA4 PA7 PB3 PF0 PA11 PA12 PB4 PB6 PB7 PB8 PB9 }
+        map { pin PF8 PF13 PF6 PF7 PF12 PB2 PB10 PC13 PB11 PF9 PF10 PA1 PA5 PA6 PA8 PA9 PA10 PB12 PA0 PA2 PA3 PA15 PB0 PB1 PB5 PB13 PB14 PB15 PF1 PA4 PA7 PB3 PF0 PA11 PA12 PB4 PB6 PB7 PB8 PB9 }
     }
     function in pin {
-        map { pin PC13 PC14 PC15 PF8 PF13 PF6 PF7 PF12 PB2 PB10 PB11 PF9 PF10 PA1 PA5 PA6 PA8 PA9 PA10 PB12 PA0 PA2 PA3 PA15 PB0 PB1 PB5 PB13 PB14 PB15 PF1 PA4 PA7 PB3 PF0 PA11 PA12 PB4 PB6 PB7 PB8 PB9 }
+        map { pin PC14 PC15 PF8 PF13 PF6 PF7 PF12 PB2 PB10 PC13 PB11 PF9 PF10 PA1 PA5 PA6 PA8 PA9 PA10 PB12 PA0 PA2 PA3 PA15 PB0 PB1 PB5 PB13 PB14 PB15 PF1 PA4 PA7 PB3 PF0 PA11 PA12 PB4 PB6 PB7 PB8 PB9 }
     }
     // end of pins
 
@@ -299,21 +305,27 @@ part At32m412kb {
     // bears and 5.5 V what it may have. The output resistance is what the greatest loss at 4 mA comes to, with the
     // drive that a pin has after a reset.
     cell ft {
-        supply VDD; vih 0.58; vil 0.3; absolute -0.3V..6V
+        supply VDD; vih 0.58; vil 0.3; operating -0.3V..5.5V; absolute -0.3V..6V
         drive 100ohm; pull 70k; max 25mA; leakage 1uA; capacitance 9pF
     }
     // These can sink 20 mA with GPIOx_HDRV, which the drivers leave alone.
     cell strong {
-        supply VDD; vih 0.58; vil 0.3; absolute -0.3V..6V
+        supply VDD; vih 0.58; vil 0.3; operating -0.3V..5.5V; absolute -0.3V..6V
+        drive 100ohm; pull 70k; max 25mA; leakage 1uA; capacitance 9pF
+    }
+    // Table 35, note 3: no more than the supply and 0.3 V with a resistor of their own, and after each reset SWDIO, SWCLK
+    // and SWO have one (table 8, note 8).
+    cell pulled {
+        supply VDD; vih 0.58; vil 0.3; operating -0.3V..5.5V; absolute -0.3V..6V; over-supply 0.3V
         drive 100ohm; pull 70k; max 25mA; leakage 1uA; capacitance 9pF
     }
     // Table 38: low below 0.72 V, high above 2 V. How strongly the chip pulls its reset low stands nowhere. Estimated as
     // for an STM32F405, whose pin is described in the same words.
     cell reset {
-        supply VDD; vih 0.67; vil 0.2; absolute -0.3V..4V
+        supply VDD; vih 0.67; vil 0.2; absolute -0.3V..4V; over-supply 0.3V
         drive 150ohm; pull 40k; max 25mA; leakage 1uA; capacitance 9pF
     }
-    cell boot { supply VDD; vih 0.58; vil 0.3; absolute -0.3V..6V; leakage 1uA; capacitance 9pF }
+    cell boot { supply VDD; vih 0.58; vil 0.3; absolute -0.3V..4V; over-supply 0.3V; max 25mA; leakage 1uA; capacitance 9pF }
     // Table 14
     cell supply { operating 2.4V..3.6V; absolute -0.3V..4V }
 
@@ -340,10 +352,10 @@ part At32m412kb {
     pin 20 PA10 bidir cell ft
     pin 21 PA11 bidir cell strong
     pin 22 PA12 bidir cell strong
-    pin 23 PA13 bidir cell ft
-    pin 24 PA14 bidir cell ft
+    pin 23 PA13 bidir cell pulled
+    pin 24 PA14 bidir cell pulled
     pin 25 PA15 bidir cell ft
-    pin 26 PB3 bidir cell ft
+    pin 26 PB3 bidir cell pulled
     pin 27 PB4 bidir cell ft
     pin 28 PB5 bidir cell ft
     pin 29 PB6 bidir cell ft
@@ -537,32 +549,38 @@ part At32m416cb {
     // bears and 5.5 V what it may have. The output resistance is what the greatest loss at 4 mA comes to, with the
     // drive that a pin has after a reset.
     cell ft {
-        supply VDD; vih 0.58; vil 0.3; absolute -0.3V..6V
+        supply VDD; vih 0.58; vil 0.3; operating -0.3V..5.5V; absolute -0.3V..6V
         drive 100ohm; pull 70k; max 25mA; leakage 1uA; capacitance 9pF
     }
     // These can sink 20 mA with GPIOx_HDRV, which the drivers leave alone.
     cell strong {
-        supply VDD; vih 0.58; vil 0.3; absolute -0.3V..6V
+        supply VDD; vih 0.58; vil 0.3; operating -0.3V..5.5V; absolute -0.3V..6V
         drive 100ohm; pull 70k; max 25mA; leakage 1uA; capacitance 9pF
     }
-    // Beside a crystal: inputs, but no outputs that the compiler would choose.
+    // Pins for a crystal, which do not bear 5 V: inputs, but no outputs that the compiler would choose.
     cell slow {
-        supply VDD; vih 0.58; vil 0.3; absolute -0.3V..6V
+        supply VDD; vih 0.58; vil 0.3; absolute -0.3V..4V; over-supply 0.3V
+        drive 100ohm; pull 70k; max 25mA; leakage 1uA; capacitance 9pF
+    }
+    // Table 35, note 3: no more than the supply and 0.3 V with a resistor of their own, and after each reset SWDIO, SWCLK
+    // and SWO have one (table 8, note 8).
+    cell pulled {
+        supply VDD; vih 0.58; vil 0.3; operating -0.3V..5.5V; absolute -0.3V..6V; over-supply 0.3V
         drive 100ohm; pull 70k; max 25mA; leakage 1uA; capacitance 9pF
     }
     // Table 38: low below 0.72 V, high above 2 V. How strongly the chip pulls its reset low stands nowhere. Estimated as
     // for an STM32F405, whose pin is described in the same words.
     cell reset {
-        supply VDD; vih 0.67; vil 0.2; absolute -0.3V..4V
+        supply VDD; vih 0.67; vil 0.2; absolute -0.3V..4V; over-supply 0.3V
         drive 150ohm; pull 40k; max 25mA; leakage 1uA; capacitance 9pF
     }
-    cell boot { supply VDD; vih 0.58; vil 0.3; absolute -0.3V..6V; leakage 1uA; capacitance 9pF }
+    cell boot { supply VDD; vih 0.58; vil 0.3; absolute -0.3V..4V; over-supply 0.3V; max 25mA; leakage 1uA; capacitance 9pF }
     // Table 14
     cell supply { operating 2.4V..3.6V; absolute -0.3V..4V }
 
     // pins of At32m416cb: written by tools/at32_pins.py
     pin 1 PF8 bidir cell ft
-    pin 2 PC13 bidir cell slow
+    pin 2 PC13 bidir cell ft
     pin 3 PC14 bidir cell slow
     pin 4 PC15 bidir cell slow
     pin 5 PF0 bidir cell ft
@@ -594,12 +612,12 @@ part At32m416cb {
     pin 31 PA10 bidir cell ft
     pin 32 PA11 bidir cell strong
     pin 33 PA12 bidir cell strong
-    pin 34 PA13 bidir cell ft
+    pin 34 PA13 bidir cell pulled
     pin 35 PF6 bidir cell ft
     pin 36 PF7 bidir cell ft
-    pin 37 PA14 bidir cell ft
+    pin 37 PA14 bidir cell pulled
     pin 38 PA15 bidir cell ft
-    pin 39 PB3 bidir cell ft
+    pin 39 PB3 bidir cell pulled
     pin 40 PB4 bidir cell ft
     pin 41 PB5 bidir cell ft
     pin 42 PB6 bidir cell ft
@@ -630,13 +648,13 @@ part At32m416cb {
     }
     function pwm out {
         map TMR1 channel 1 { out PA8 PF0 }
-        map TMR1 channel 1 { out PB13 PA7 PA11 PB7; attr complementary 1 }
+        map TMR1 channel 1 { out PC13 PB13 PA7 PA11 PB7; attr complementary 1 }
         map TMR1 channel 2 { out PA9 PB3 }
         map TMR1 channel 2 { out PB0 PB14 PF1 PA12 PB8; attr complementary 1 }
         map TMR1 channel 3 { out PA10 }
         map TMR1 channel 3 { out PB1 PB15 PF0 PB6 PB9; attr complementary 1 }
         map TMR1 channel 4 { out PA11 }
-        map TMR1 channel 4 { out PB4; attr complementary 1 }
+        map TMR1 channel 4 { out PC13 PB4; attr complementary 1 }
         map TMR3 channel 1 { out PA6 PB4 }
         map TMR3 channel 2 { out PB5 PA4 PA7 }
         map TMR3 channel 3 { out PB0 PB3 }
@@ -655,7 +673,7 @@ part At32m416cb {
         map TMR11 channel 1 { out PB7; attr complementary 1 }
     }
     function bridge uh ul vh vl wh wl {
-        map TMR1 { uh PA8 PF0; ul PB13 PA7 PA11 PB7; vh PA9 PB3; vl PB0 PB14 PF1 PA12 PB8; wh PA10; wl PB1 PB15 PF0 PB6 PB9 }
+        map TMR1 { uh PA8 PF0; ul PC13 PB13 PA7 PA11 PB7; vh PA9 PB3; vl PB0 PB14 PF1 PA12 PB8; wh PA10; wl PB1 PB15 PF0 PB6 PB9 }
     }
     function encoder a b {
         map TMR1 { a PA8 PF0; b PA9 PB3 }
@@ -687,10 +705,10 @@ part At32m416cb {
         map PA5 DAC channel 2
     }
     function out pin {
-        map { pin PF8 PF13 PF6 PF7 PF12 PB2 PB10 PB11 PF9 PF10 PA1 PA5 PA6 PA8 PA9 PA10 PB12 PA0 PA2 PA3 PA15 PB0 PB1 PB5 PB13 PB14 PB15 PF1 PA4 PA7 PB3 PF0 PA11 PA12 PB4 PB6 PB7 PB8 PB9 }
+        map { pin PF8 PF13 PF6 PF7 PF12 PB2 PB10 PC13 PB11 PF9 PF10 PA1 PA5 PA6 PA8 PA9 PA10 PB12 PA0 PA2 PA3 PA15 PB0 PB1 PB5 PB13 PB14 PB15 PF1 PA4 PA7 PB3 PF0 PA11 PA12 PB4 PB6 PB7 PB8 PB9 }
     }
     function in pin {
-        map { pin PC13 PC14 PC15 PF8 PF13 PF6 PF7 PF12 PB2 PB10 PB11 PF9 PF10 PA1 PA5 PA6 PA8 PA9 PA10 PB12 PA0 PA2 PA3 PA15 PB0 PB1 PB5 PB13 PB14 PB15 PF1 PA4 PA7 PB3 PF0 PA11 PA12 PB4 PB6 PB7 PB8 PB9 }
+        map { pin PC14 PC15 PF8 PF13 PF6 PF7 PF12 PB2 PB10 PC13 PB11 PF9 PF10 PA1 PA5 PA6 PA8 PA9 PA10 PB12 PA0 PA2 PA3 PA15 PB0 PB1 PB5 PB13 PB14 PB15 PF1 PA4 PA7 PB3 PF0 PA11 PA12 PB4 PB6 PB7 PB8 PB9 }
     }
     // end of pins
 
@@ -813,21 +831,27 @@ part At32m416kb {
     // bears and 5.5 V what it may have. The output resistance is what the greatest loss at 4 mA comes to, with the
     // drive that a pin has after a reset.
     cell ft {
-        supply VDD; vih 0.58; vil 0.3; absolute -0.3V..6V
+        supply VDD; vih 0.58; vil 0.3; operating -0.3V..5.5V; absolute -0.3V..6V
         drive 100ohm; pull 70k; max 25mA; leakage 1uA; capacitance 9pF
     }
     // These can sink 20 mA with GPIOx_HDRV, which the drivers leave alone.
     cell strong {
-        supply VDD; vih 0.58; vil 0.3; absolute -0.3V..6V
+        supply VDD; vih 0.58; vil 0.3; operating -0.3V..5.5V; absolute -0.3V..6V
+        drive 100ohm; pull 70k; max 25mA; leakage 1uA; capacitance 9pF
+    }
+    // Table 35, note 3: no more than the supply and 0.3 V with a resistor of their own, and after each reset SWDIO, SWCLK
+    // and SWO have one (table 8, note 8).
+    cell pulled {
+        supply VDD; vih 0.58; vil 0.3; operating -0.3V..5.5V; absolute -0.3V..6V; over-supply 0.3V
         drive 100ohm; pull 70k; max 25mA; leakage 1uA; capacitance 9pF
     }
     // Table 38: low below 0.72 V, high above 2 V. How strongly the chip pulls its reset low stands nowhere. Estimated as
     // for an STM32F405, whose pin is described in the same words.
     cell reset {
-        supply VDD; vih 0.67; vil 0.2; absolute -0.3V..4V
+        supply VDD; vih 0.67; vil 0.2; absolute -0.3V..4V; over-supply 0.3V
         drive 150ohm; pull 40k; max 25mA; leakage 1uA; capacitance 9pF
     }
-    cell boot { supply VDD; vih 0.58; vil 0.3; absolute -0.3V..6V; leakage 1uA; capacitance 9pF }
+    cell boot { supply VDD; vih 0.58; vil 0.3; absolute -0.3V..4V; over-supply 0.3V; max 25mA; leakage 1uA; capacitance 9pF }
     // Table 14
     cell supply { operating 2.4V..3.6V; absolute -0.3V..4V }
 
@@ -854,10 +878,10 @@ part At32m416kb {
     pin 20 PA10 bidir cell ft
     pin 21 PA11 bidir cell strong
     pin 22 PA12 bidir cell strong
-    pin 23 PA13 bidir cell ft
-    pin 24 PA14 bidir cell ft
+    pin 23 PA13 bidir cell pulled
+    pin 24 PA14 bidir cell pulled
     pin 25 PA15 bidir cell ft
-    pin 26 PB3 bidir cell ft
+    pin 26 PB3 bidir cell pulled
     pin 27 PB4 bidir cell ft
     pin 28 PB5 bidir cell ft
     pin 29 PB6 bidir cell ft

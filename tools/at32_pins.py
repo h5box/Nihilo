@@ -136,9 +136,11 @@ def signal_table(functions):
 
 
 def cell_of(name, structure):
-    if name in ("PC13", "PC14", "PC15"):
+    if structure == "TC":
         return "slow"
-    return {"FT": "ft", "FTa": "ft", "FTf": "strong", "TC": "tc", "BOOT0": "boot"}[structure]
+    if name in ("PA13", "PA14", "PB3"):  # note 8 of table 8: with a resistor inside after each reset
+        return "pulled"
+    return {"FT": "ft", "FTa": "ft", "FTf": "strong", "BOOT0": "boot"}[structure]
 
 
 def package_text(rows, table, package):
