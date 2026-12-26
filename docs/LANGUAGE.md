@@ -282,7 +282,8 @@ part stands there (P010). Order it yourself, with a pad that insulates.
 
 **`magnet 6mm x 2.5mm N35 over enc gap 0.5mm..2mm`** is the one on the shaft above a chip, so far from the top of it; with `outside`
 behind it, from the outside of the case. Its field is reckoned where the chip feels it (C076), and it stands in the list of what to
-buy. It is round and magnetized across, of `N35`, `N42`, `N45`, `N48` or `N52`.
+buy. It is round and magnetized across; with three lengths, `6mm x 6mm x 2.5mm`, a block whose poles are at the
+ends of the first. The grades are `N35`, `N42`, `N45`, `N48` or `N52`.
 
 **`body "18650 cell" 65mm x 18mm x 18mm at 30mm 20mm [rot 90deg] above 3mm [weighs 47g]`** is something that lies over the board and is
 soldered to nothing: a cell, a motor, a weight. `at` is its middle, `above` its distance from the component side, `below` from the solder
@@ -654,6 +655,12 @@ scenario relay for 3s {
 `judge` in a scenario makes it the one by which `redteam` tells harm (R008). Take a short one in which the device does what can become
 dangerous: every attack plays it from its beginning.
 
+`once in 10min "the arm has to be lifted by hand before it can fall again"` in a scenario says that it happens so often at most, and why. Without
+it a scenario counts as if it went on for good, one of less than a second as if it came once a second. With it its heat is spread over that
+time, on top of the usual one, and `fab` looks whether the board bears it once as long as it lasts (P001). It changes nothing else: volts,
+currents, levels and tracks are judged as ever. No program can know such a thing: `check` and the report list it, with the faults that `exclude`
+leaves out, under what the designer answers for. A scenario of a machine does not have it.
+
 Devices of other pieces (`differs`, tolerances) are played through the other scenarios as well. **What a scenario sets itself stays as it
 says**, for it is about that piece; whatever it does not set takes every value that its package names, also in a scenario in which the world
 outside is already at fault. Then both have to be borne at once. Who does not promise that sets the usual value there, and the
@@ -748,7 +755,7 @@ machine Arm {
 firmware: numbers, words, texts. What is in it is called `drive1/q3`, `hub/V3V3`.
 
 - `on` places it on a link by the middle of the underside of its board; `mass` is its weight there.
-- `without bench` leaves out a part of its `harness`. `set end.position 1` sets a switch before every scenario; a termination counts
+- `without bench` leaves out a part of its `harness`. `with weight` says that it belongs to the machine as well, such as what hangs on a shaft: then J007 does not ask. `set end.position 1` sets a switch before every scenario; a termination counts
   only if its switch is on.
 - A motor or a bought servo belongs to the device that it is wired to, `off-board` or in the `harness`, its weight to a link or unit. It
   turns a joint if its package has a `port` with a `shaft`.
@@ -777,6 +784,8 @@ A `pad` is a ball by its radius and its middle. Only pads meet the ground, every
 - One that moves has a `range`, or is a hinge that is `endless`.
 - `ratio 15` are 15 turns of the shaft for one of the joint, `ratio -15` the other way round, as behind a cycloidal gear whose ring stands
   still. The blow of a joint that hits something depends on `stiffness`.
+- `zero -3deg` behind the shaft of a `drive`: how the two are put together. The shaft stands there when the joint is at 0, counted from where
+  its part counts from: a servo with `angle: 40` then believes to be at 37 degrees. If omitted, both are at 0 together.
 - A slide has `force 200N` for `torque`, `lead 8mm` a turn for `ratio`, friction in N, damping in Ns/m, stiffness in N/m.
 - `safe` says what a joint with a `drive` does without orders or supply or after a fault: `safe coast` turns freely, `safe damp` is slowed
   by the shorted motor, `safe hold` keeps its place and needs supply, `safe brake` has a brake.
@@ -807,7 +816,7 @@ searches the circuit for a way that keeps such a net alive after the press, what
 worst. It finds one (J020), it finds none and says on what that rests (J021), or it cannot rule a small one out (J024). That is a search in
 a drawing, no certificate: somebody who knows safety has to look at the machine.
 
-**Scenarios of a machine** have the unit in front of names, no `node` and no `judge`. `ambient`, `before`, `set`, `pulse`, `press`, `send`,
+**Scenarios of a machine** have the unit in front of names, no `node`, no `judge` and no `once`. `ambient`, `before`, `set`, `pulse`, `press`, `send`,
 `fill` and `hang` are those of a device; the rest is about what moves:
 
 ```
@@ -831,6 +840,10 @@ scenario reach for 3s {
 - `block` holds a joint until `release`, or `for` some time, as firmly as a wall: the blow depends on the `stiffness` behind `drive`, without
   one it is that of steel on steel. `push` acts on a point of a link, in directions of the base or of the ground, without `at` on
   its centre. `cut trunk` cuts the whole cable.
+- `pinch window 4mm before 0deg at 0mm 380mm 0mm stiffness 10N/mm` puts something into the gap that closes when the joint gets to 0deg: 4 mm
+  thick, at that point of the link that the joint moves, in its frame; a slide needs no `at`. `expect pinch window ..150N` judges how hard the link presses on it. It is a spring
+  without a loss, so the blow counts in full and depends on `stiffness`: take that of the instrument that would measure. It lies between the link and what carries it, on the
+  side of the gap that is open. If the joint had closed too far for it or never came to it, J042 says so. `film.html` does not show it.
 - `angle`, `speed` and `torque`, of a slide `position`, `speed` and `force`, hold all the time without `by`. `rest [JOINT]`: slower than
   1 mrad/s or 1 mm/s from then on. `speed` and `torque` that a joint states hold in every scenario (J027).
 - `height`, `ahead`, `aside` of a link are z, x and y of its origin in the world, `tilt` the angle between its z axis and upright:
@@ -839,7 +852,7 @@ scenario reach for 3s {
 - What nothing can judge makes a scenario `NOT JUDGED`.
 
 `sim` writes `build/sim/SCENARIO/motion.csv`, angles in radians; `--wave tip/V5` records a net; `--frames` writes the film of each
-scenario, `film.html` beside it, with the links as the solids of their `body`. `nihilo motion --play way.csv` does that with a way that
+scenario, `film.html` beside it, with the links as the solids of their `body`. The camera goes along with a machine that goes away. `nihilo motion --play way.csv` does that with a way that
 something else has worked out, such as a gait, and says what hits what on it (J026, J041): `time` in s, `JOINT.angle` in rad or
 `JOINT.position` in m, and for a base that moves `base.x`, `y`, `z` in m and `base.qw`, `qx`, `qy`, `qz`. `redteam` cuts and opens cables, holds
 joints and presses each stop while a joint is at its fastest (R003, R015, R016, R017), and lets firmware go mad after each stop (J025).

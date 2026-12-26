@@ -22,7 +22,7 @@ sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
 
 [packages."power/ap2112k"]
 version = "1.0.0"
-sha256 = "db2a9a012b301e2b844f29c40cf30b62135cda76a95dd9f34e9afe4877802b8c"
+sha256 = "60a3fd81c096e9effedb9f4f7c279b5b12efce410526875767ed052e22b15d59"
 
 [packages."power/usb-c-3v3"]
 version = "1.0.0"

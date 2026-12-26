@@ -27,28 +27,55 @@ fn goes_on(r: &SimReport, n: &NodeReport, part: PartId) -> f64 {
     }
 }
 
-/// Heat of every part, by id, in the scenario that heats it most.
-pub fn watts(d: &Design, runs: &[SimReport]) -> Vec<f64> {
-    let mut out = vec![0.0f64; d.parts.len()];
-    for (r, n) in runs.iter().flat_map(|r| r.nodes.iter().map(move |n| (r, n))) {
-        for (part, o) in out.iter_mut().enumerate().take(n.parts.len()) {
-            *o = o.max(goes_on(r, n, part));
-        }
-    }
-    out
+/// How often the scenario of a run happens at most, where the source says so.
+pub(crate) fn often<'a>(d: &'a Design, r: &SimReport) -> Option<&'a Often> {
+    d.scenarios.iter().find(|s| s.name == r.scenario)?.seldom.as_ref()
 }
 
-/// The same if the worst second of every part went on for good. None if that is no more.
+/// The share of the time that such a scenario takes at most.
+pub(crate) fn share(d: &Design, r: &SimReport) -> Option<f64> {
+    Some((r.seconds / often(d, r)?.every).min(1.0))
+}
+
+/// Heat of every part, by id, in the scenario that heats it most. What happens once in a while adds what it makes beyond
+/// that, spread over the time until it may come again.
+pub fn watts(d: &Design, runs: &[SimReport]) -> Vec<f64> {
+    loads(d, runs, false).into_iter().map(|x| x.0).collect()
+}
+
+/// The same if the worst second of every part went on for good. None if that is no more. Of what happens once in a while
+/// the designer has said that it does not go on: there only a second that is clearly worse than the rest of it counts.
 pub fn lasting_watts(d: &Design, runs: &[SimReport]) -> Option<Vec<f64>> {
     let average = watts(d, runs);
-    let mut out = average.clone();
-    for n in runs.iter().flat_map(|r| &r.nodes) {
-        for (o, s) in out.iter_mut().zip(&n.parts) {
-            *o = o.max(s.second_watts);
-        }
-    }
+    let out: Vec<f64> = loads(d, runs, true).into_iter().map(|x| x.0).collect();
     let all: f64 = out.iter().sum();
     out.iter().zip(&average).any(|(o, a)| o - a > ALIKE * all).then_some(out)
+}
+
+/// What a scenario that happens once in a while does to a board at rest.
+pub struct Once<'a> {
+    pub scenario: &'a str,
+    pub every: f64,
+    /// So long the heat lasts. That of less than a second counts as if it were spread over a whole one, for bodies of
+    /// parts count as if they stored none.
+    pub seconds: f64,
+    pub watts: Vec<f64>,
+    pub growing: Vec<Growing>,
+}
+
+/// These, each with the heat of its parts while it lasts, and no less than the usual one.
+pub fn seldom<'a>(d: &Design, runs: &'a [SimReport]) -> Vec<Once<'a>> {
+    let rest = loads(d, runs, false);
+    let one = |r: &'a SimReport| {
+        let (every, share) = (often(d, r)?.every, r.seconds.min(1.0));
+        let load = |part: PartId| {
+            let (watts, growing) = most(d, r, part, Of::Whole);
+            if share * watts > rest[part].0 { (share * watts, growing.times(share)) } else { rest[part] }
+        };
+        let (watts, growing) = (0..d.parts.len()).map(load).unzip();
+        Some(Once { scenario: &r.scenario, every, seconds: r.seconds.max(1.0), watts, growing })
+    };
+    runs.iter().filter_map(one).collect()
 }
 
 /// Heat of a part that grows as it gets warm, watts at 25 C.
@@ -65,6 +92,10 @@ impl Growing {
     pub(crate) fn more(&self, celsius: f64) -> f64 {
         self.channel * (channel_ohms(celsius) - 1.0) + self.wire * (warmer(celsius) / warmer(25.0) - 1.0)
     }
+
+    fn times(self, share: f64) -> Growing {
+        Growing { channel: self.channel * share, wire: self.wire * share }
+    }
 }
 
 /// What of [`watts`], or of [`lasting_watts`], grows with the temperature: all heat of a coil, of a
@@ -75,12 +106,53 @@ impl Growing {
 /// Of a chip that switches a load through its own transistors only the current of its supply is known,
 /// which may be that of the load for a part of the time: the largest counts, and no more than all its heat.
 pub fn growing(d: &Design, runs: &[SimReport], lasting: bool) -> Vec<Growing> {
-    let one = |p: PartId, r: &SimReport, n: &NodeReport| -> (f64, Growing) {
-        let s = &n.parts[p];
-        let usual = goes_on(r, n, p);
-        let (amps, watts) = match lasting && s.second_watts > usual {
-            true => (s.second_amps, s.second_watts),
-            false => (s.avg_amps, usual),
+    loads(d, runs, lasting).into_iter().map(|x| x.1).collect()
+}
+
+/// Of which heat of a part in a scenario one asks.
+#[derive(Clone, Copy)]
+enum Of {
+    /// See [`goes_on`].
+    Rest,
+    Whole,
+    Second,
+}
+
+/// Heat of every part, and what of it grows.
+fn loads(d: &Design, runs: &[SimReport], lasting: bool) -> Vec<(f64, Growing)> {
+    let one = |part: PartId| {
+        let larger = |a: (f64, Growing), b: (f64, Growing)| if b.0 > a.0 { b } else { a };
+        let usual = runs.iter().filter(|r| often(d, r).is_none()).map(|r| most(d, r, part, Of::Rest));
+        let rest = usual.fold(Default::default(), larger);
+        let mut out = rest;
+        for (r, share) in runs.iter().filter_map(|r| Some((r, share(d, r)?))) {
+            let (watts, growing) = most(d, r, part, Of::Whole);
+            if watts > rest.0 {
+                // Of what it adds the same share grows as of all its heat.
+                let (more, grows) = (share * (watts - rest.0), growing.times(share * (watts - rest.0) / watts));
+                out = (out.0 + more, Growing { channel: out.1.channel + grows.channel, wire: out.1.wire + grows.wire });
+            }
+        }
+        let seconds = runs.iter().filter(|r| lasting && (often(d, r).is_none() || worse_for_a_while(r, part)));
+        seconds.map(|r| most(d, r, part, Of::Second)).fold(out, larger)
+    };
+    (0..d.parts.len()).map(one).collect()
+}
+
+/// Whether a part has a second in a scenario of several that is clearly worse than the whole of it.
+fn worse_for_a_while(r: &SimReport, part: PartId) -> bool {
+    let worse = |s: &PartStress| s.second_watts > (1.0 + ALIKE) * s.avg_watts;
+    r.seconds > 1.0 && r.nodes.iter().filter_map(|n| n.parts.get(part)).any(worse)
+}
+
+/// Heat of a part in the device of a run that has most of it, and what of that grows.
+fn most(d: &Design, r: &SimReport, p: PartId, of: Of) -> (f64, Growing) {
+    let one = |n: &NodeReport| -> Option<(f64, Growing)> {
+        let s = n.parts.get(p)?;
+        let (amps, watts) = match of {
+            Of::Rest => (s.avg_amps, goes_on(r, n, p)),
+            Of::Whole => (s.avg_amps, s.avg_watts),
+            Of::Second => (s.second_amps, s.second_watts),
         };
         let elements = &d.parts[p].elements;
         let channels = elements.iter().filter(|e| matches!(e.kind, ElementKind::Nmos | ElementKind::Pmos)).count();
@@ -96,13 +168,9 @@ pub fn growing(d: &Design, runs: &[SimReport], lasting: bool) -> Vec<Growing> {
             }
             _ => Growing { channel: (s.peak_amps.powi_(2) * inner_ohms(elements)).min(watts), ..Growing::default() },
         };
-        (watts, growing)
+        Some((watts, growing))
     };
-    let all = |p: PartId| {
-        let nodes = runs.iter().flat_map(|r| r.nodes.iter().map(move |n| (r, n))).map(|(r, n)| one(p, r, n));
-        nodes.fold((0.0, Growing::default()), |most, x| if x.0 > most.0 { x } else { most }).1
-    };
-    (0..d.parts.len()).map(all).collect()
+    r.nodes.iter().filter_map(one).fold(Default::default(), |a, b| if b.0 > a.0 { b } else { a })
 }
 
 /// Ohms of the transistors with which a chip switches a load, one behind the other. 0 for one that takes volts away
@@ -151,7 +219,7 @@ pub fn stated(d: &Design, runs: &[SimReport]) -> Vec<StatedCurrent> {
         return out;
     }
     for r in runs {
-        let flows = currents(d, std::slice::from_ref(r));
+        let flows = currents(d, std::iter::once(r));
         for x in &mut out {
             let most = flows.get(&x.net).into_iter().flatten().map(|f| f.pins.values().filter(|a| **a > 0.0).sum::<f64>());
             if let Some(amps) = most.reduce(f64::max).filter(|a| x.seen.as_ref().is_none_or(|(seen, _)| a > seen)) {
@@ -188,11 +256,12 @@ pub fn from_nowhere(d: &Design, runs: &[SimReport]) -> Vec<FromNowhere> {
 /// The currents of every net that carries any, scenario by scenario and busy second by
 /// busy second, the largest first. Those in which every pin takes less than in an earlier one
 /// are left out, but no second stands for a scenario: it need not last.
-pub(crate) fn currents(d: &Design, runs: &[SimReport]) -> BTreeMap<NetId, Vec<Flow>> {
+pub(crate) fn currents<'a>(d: &Design, runs: impl IntoIterator<Item = &'a SimReport, IntoIter: Clone>) -> BTreeMap<NetId, Vec<Flow>> {
+    let runs = runs.into_iter();
     let through = |c: &Currents| c.values().filter(|a| **a > 0.0).sum::<f64>();
     let mut all: BTreeMap<NetId, Vec<Flow>> = BTreeMap::new();
     let each = |look: &mut dyn FnMut(Over, &[f64])| {
-        for n in runs.iter().flat_map(|r| &r.nodes) {
+        for n in runs.clone().flat_map(|r| &r.nodes) {
             look(Over::Scenario, &n.parts.iter().map(|s| s.avg_amps).collect::<Vec<_>>());
             n.busy.iter().for_each(|b| look(Over::Second, b));
         }

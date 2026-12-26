@@ -60,6 +60,9 @@ pub(crate) const EMISSION_ERROR_DB: f64 = 20.0;
 pub fn findings(d: &Design, r: &PhysicsReport) -> Diags {
     let mut out = Diags::default();
     out.0.extend(warm(d, r.thermal.as_ref(), r.lasting.as_ref(), r.endurance.as_ref()));
+    let already = out.0.clone();
+    out.0.extend(r.seldom.iter().flat_map(|s| within(d, s, &already)));
+    out.0.extend(r.thermal.iter().flat_map(|t| t.parts.iter().filter_map(|p| own_heat(d, t, p))));
     out.0.extend(r.thermal.iter().flat_map(|t| held_off(d, t)));
     out.0.extend(r.rails.iter().filter_map(|x| lost_voltage(d, &r.rails, x)));
     out.0.extend(r.rails.iter().filter_map(|x| dense_current(d, x)));
@@ -101,9 +104,7 @@ fn warm(d: &Design, usual: Option<&ThermalReport>, lasting: Option<&ThermalRepor
         let part = |p: &&(PartId, f64)| d.parts[p.0].path == *subject;
         if subject == "board" { endurance?.board } else { Some(endurance?.parts.iter().find(part)?.1) }
     };
-    let all = |t: &ThermalReport| -> Vec<Diag> {
-        t.parts.iter().filter_map(|p| hot_part(d, t, p)).chain(hot_board(d, t)).chain(soft_case(d, t)).collect()
-    };
+    let all = |t: &ThermalReport| too_warm(d, t);
     let mut out = usual.map(all).unwrap_or_default();
     // What a sensor reads for a second too much is of no interest.
     out.extend(usual.iter().flat_map(|t| t.parts.iter().filter_map(|p| warmed_sensor(d, t, p))));
@@ -129,6 +130,42 @@ fn warm(d: &Design, usual: Option<&ThermalReport>, lasting: Option<&ThermalRepor
         out.push(late);
     }
     told_once(d, usual, lasting, out)
+}
+
+fn too_warm(d: &Design, t: &ThermalReport) -> Vec<Diag> {
+    t.parts.iter().filter_map(|p| hot_part(d, t, p)).chain(hot_board(d, t)).chain(soft_case(d, t)).collect()
+}
+
+/// What gets too hot while a scenario lasts that happens once in a while, and is not told of anyway.
+fn within(d: &Design, s: &Seldom, already: &[Diag]) -> Vec<Diag> {
+    let known = |x: &Diag| already.iter().any(|y| y.severity == Severity::Error && y.code == x.code && y.subject == x.subject);
+    let mut out: Vec<Diag> = too_warm(d, &s.thermal).into_iter().filter(|x| x.severity == Severity::Error && !known(x)).collect();
+    for x in &mut out {
+        let seconds = format_si(s.seconds, Unit::Second);
+        x.message = format!("within the {seconds} of `{}`, however seldom it happens: {}", s.scenario, x.message);
+        if let Some(numbers) = x.data.as_object_mut() {
+            numbers.insert("scenario".into(), json!(s.scenario));
+        }
+    }
+    told_once(d, Some(&s.thermal), None, out)
+}
+
+/// A part of which only the air around it has a limit, and whose own heat makes it far warmer inside than that: whether it
+/// bears that no document has said here.
+fn own_heat(d: &Design, t: &ThermalReport, p: &PartHeat) -> Option<Diag> {
+    let (limit, around) = (p.limit_c?, p.without_own_c?);
+    if p.junction_c <= limit || around > limit {
+        return None;
+    }
+    let path = &d.parts[p.part].path;
+    let text = format!(
+        "{path} makes {} and gets {:.0} C inside. Its package names the air that it bears, {limit:.0} C, and what is around it gets {around:.0} C: whether its inside bears its own heat was not judged",
+        format_si(format!("{:.2e}", p.watts).parse().unwrap_or(p.watts), Unit::Watt),
+        p.junction_c
+    );
+    let help = "look into its datasheet for the largest temperature of its chip or its winding, write `rating { junction ..150C }` into its package, and P001 judges by that";
+    let numbers = json!({ "inside_c": p.junction_c, "around_c": around, "limit_c": limit, "watts": p.watts, "ambient_c": t.ambient_c });
+    Some(Diag::warning("P015", text).about(path).help(help).data(numbers))
 }
 
 /// Less than this share of what a net is made for says little about the device at full load: at half
@@ -182,7 +219,7 @@ fn graded(code: &str, broken: bool, near: bool, message: impl FnOnce(bool) -> St
 
 /// Whether a temperature breaks a limit, or would with a rise that is larger by the
 /// error of the method.
-fn against(celsius: f64, ambient: f64, limit: f64) -> (bool, bool) {
+pub(crate) fn against(celsius: f64, ambient: f64, limit: f64) -> (bool, bool) {
     (celsius > limit, celsius + HEAT_ERROR * (celsius - ambient).max(0.0) > limit)
 }
 
@@ -275,14 +312,20 @@ const IF_IT_CAN_LAST: &str = "if it can last, write a scenario in which it does,
 fn hot_part(d: &Design, t: &ThermalReport, p: &PartHeat) -> Option<Diag> {
     let limit = p.limit_c?;
     let path = &d.parts[p.part].path;
-    let (broken, near) = against(p.junction_c, t.ambient_c, limit);
-    let (hot, room) = (p.junction_c, t.ambient_c);
+    let (hot, room) = (p.judged_c(), t.ambient_c);
+    let (broken, near) = against(hot, room, limit);
     let (says, of) = apart(hot, limit);
     let diag = graded("P001", broken, near, |broken| match broken {
+        true if p.without_own_c.is_some() => {
+            format!("it gets {says} hot around {path} in a room of {room:.0} C, its own heat not counted, and it bears {of}")
+        }
         true => format!("{path} gets {says} hot in a room of {room:.0} C, its limit is {of}"),
         false => format!("{path} comes close to its limit: {says} of {of} in a room of {room:.0} C"),
     })?;
-    let own = p.watts * d.def(p.part).ratings.theta_ja.unwrap_or(ALONE_K_PER_W);
+    let own = match p.without_own_c {
+        Some(_) => 0.0,
+        None => p.watts * d.def(p.part).ratings.theta_ja.unwrap_or(ALONE_K_PER_W),
+    };
     let (by, help) = if by_copper(t) {
         ("copper", BY_COPPER)
     } else if own > OWN_SHARE * (hot - room) {

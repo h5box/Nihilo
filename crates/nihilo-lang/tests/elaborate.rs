@@ -1666,6 +1666,28 @@ fn scenarios_stay_within_their_limits() {
     }
 }
 
+/// `once in` says how seldom a scenario happens, and why.
+#[test]
+fn a_scenario_that_happens_once_in_a_while() {
+    let source = |line: &str| format!("{}scenario s for 2s {{\n{line}\n}}\n", device(""));
+    let d = design(&source("once in 10min \"somebody has to lift it\""));
+    let said = d.scenarios[0].seldom.as_ref().unwrap();
+    assert_eq!((said.every, said.reason.as_str()), (600.0, "somebody has to lift it"));
+    assert_eq!(design(&source("")).scenarios[0].seldom, None);
+    for (line, code) in [
+        ("once in 10min", "E022"),
+        ("once in 10min \" \"", "E022"),
+        ("once 10min \"why\"", "E021"),
+        ("once in 10V \"why\"", "E021"),
+        ("once in 10min \"why\" twice", "E021"),
+        ("once in 1s \"faster than it lasts\"", "E070"),
+        ("once in 10min \"one\"\nonce in 20min \"two\"", "E041"),
+    ] {
+        let found = run(&source(line)).diags.0;
+        assert!(found.iter().any(|x| x.code == code), "{line}: {found:?}");
+    }
+}
+
 /// A flag that only pulls down has no levels, so with it alone on a net all edges would be missed.
 #[test]
 fn a_flag_counts_no_edges() {

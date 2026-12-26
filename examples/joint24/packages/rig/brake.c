@@ -10,10 +10,13 @@ typedef struct brake {
 static void wake(nh_part *p, void *state) {
     brake *b = state;
     double torque = 0;
-    bool drives = nh_stimulus(p, STIM_DRIVES) > 0;
+    bool stops = nh_stimulus(p, STIM_STOPS) > 0;
+    bool drives = stops || nh_stimulus(p, STIM_DRIVES) > 0;
+    double hertz = stops ? 5.25 : nh_stimulus(p, STIM_HERTZ);
+    nh_tune(p, ELEM_STOP_CLOSED, stops ? 0 : 1);
     nh_inertia(p, PIN_SHAFT, drives ? 0.01 : 1e-4);
     if (drives)
-        torque = 50 * (nh_stimulus(p, STIM_HERTZ) * 6.283185307179586 - nh_speed(p, PIN_SHAFT));
+        torque = 50 * (hertz * 6.283185307179586 - nh_speed(p, PIN_SHAFT));
     nh_torque(p, PIN_SHAFT, torque);
     b->push += (-torque - b->push) * 0.01;
     nh_tune(p, ELEM_TORQUE_VOLTS, b->push * 10);

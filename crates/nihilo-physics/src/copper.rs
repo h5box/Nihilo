@@ -2,7 +2,7 @@
 
 use crate::heat::by_currents;
 use crate::judge;
-use crate::load::{Flow, Over, currents};
+use crate::load::{Flow, Over, currents, share};
 use crate::network::Network;
 use crate::sheet::{Groups, Lattice, Sheet};
 use crate::stack::{Foil, foils};
@@ -154,17 +154,57 @@ pub struct CopperHeat {
 
 /// The heat of the copper of every net in the scenario in which it carries most, or, with
 /// `lasting`, in its worst second as if that went on for good. A net whose currents would warm
-/// the thinnest track by less than 10 K is left out.
+/// the thinnest track by less than 10 K is left out. What happens once in a while adds its heat, spread over the time
+/// until it may come again.
 pub fn copper_heat(d: &Design, l: &Layout, runs: &[SimReport], lasting: bool) -> Vec<CopperHeat> {
-    let one = |(net, flows): (NetId, Vec<Flow>)| {
-        let all = flows.iter().filter(|f| lasting || f.over == Over::Scenario);
-        let most = all.max_by(|a, b| through(a).total_cmp(&through(b)))?;
-        if judge::stays_cool(d, through(most), thinnest(d, l, net)) {
-            return None;
+    let (usual, seldom): (Vec<_>, Vec<_>) = runs.iter().partition(|r| share(d, r).is_none());
+    let mut most = strongest(d, usual.into_iter(), |over| lasting || over == Over::Scenario);
+    if lasting {
+        for (net, flow) in strongest(d, seldom.iter().copied(), |over| over == Over::Second) {
+            let more = most.get(&net).is_none_or(|f| through(&flow) > through(f));
+            most.extend(more.then_some((net, flow)));
         }
-        Some(copper_heat_at(d, l, net, &loads(most)))
+    }
+    let mut out: Vec<CopperHeat> = most.iter().flat_map(|(net, flow)| warmed_copper(d, l, *net, flow, 1.0)).collect();
+    for (r, share) in seldom.iter().filter_map(|r| Some((r, share(d, r)?))) {
+        let own = strongest(d, std::iter::once(*r), |over| over == Over::Scenario);
+        out.extend(own.iter().flat_map(|(net, flow)| warmed_copper(d, l, *net, flow, share)));
+    }
+    out
+}
+
+/// That of a scenario which happens once in a while, as long as it lasts, or the usual one of a net where that is more.
+pub fn copper_heat_once(d: &Design, l: &Layout, runs: &[SimReport], scenario: &str) -> Vec<CopperHeat> {
+    let usual = strongest(d, runs.iter().filter(|r| share(d, r).is_none()), |over| over == Over::Scenario);
+    let mut most: BTreeMap<NetId, (Flow, f64)> = usual.into_iter().map(|(net, flow)| (net, (flow, 1.0))).collect();
+    for r in runs.iter().filter(|r| r.scenario == scenario) {
+        // As in [`crate::load::Once::seconds`].
+        let share = r.seconds.min(1.0);
+        for (net, flow) in strongest(d, std::iter::once(r), |over| over == Over::Scenario) {
+            let heat = |(f, share): &(Flow, f64)| through(f).powi_(2) * share;
+            let own = (flow, share);
+            let more = most.get(&net).is_none_or(|x| heat(&own) > heat(x));
+            most.extend(more.then_some((net, own)));
+        }
+    }
+    most.iter().flat_map(|(net, (flow, share))| warmed_copper(d, l, *net, flow, *share)).collect()
+}
+
+/// The largest current of every net among those that are asked for.
+fn strongest<'a>(d: &Design, runs: impl Iterator<Item = &'a SimReport> + Clone, asked: impl Fn(Over) -> bool) -> BTreeMap<NetId, Flow> {
+    let one = |(net, flows): (NetId, Vec<Flow>)| {
+        let all = flows.into_iter().filter(|f| asked(f.over));
+        Some((net, all.max_by(|a, b| through(a).total_cmp(&through(b)))?))
     };
-    currents(d, runs).into_iter().filter_map(one).flatten().collect()
+    currents(d, runs).into_iter().filter_map(one).collect()
+}
+
+fn warmed_copper(d: &Design, l: &Layout, net: NetId, flow: &Flow, share: f64) -> Vec<CopperHeat> {
+    if judge::stays_cool(d, through(flow), thinnest(d, l, net)) {
+        return Vec::new();
+    }
+    let all = copper_heat_at(d, l, net, &loads(flow)).into_iter();
+    all.map(|h| CopperHeat { watts: h.watts * share, ..h }).collect()
 }
 
 /// The same for one net and stated currents, as in [`rail_drop`].

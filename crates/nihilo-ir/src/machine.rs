@@ -83,6 +83,9 @@ pub struct Unit {
     /// Parts of its `harness` that are not there in the machine, because a cable comes to
     /// where they were.
     pub replaced: Vec<PartId>,
+    /// Parts of its `harness` that somebody says have to be there in the machine as well.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub kept: Vec<PartId>,
     /// How whoever builds the machine sets what can be set on this one, such as a switch.
     pub set: Vec<Setting>,
     pub origin: Option<Span>,
@@ -186,6 +189,8 @@ pub struct Drive {
     /// Radians of the shaft for one of the joint, or for one metre. Negative if they turn
     /// against each other.
     pub ratio: f64,
+    /// Where the shaft stands when the joint is at 0, rad: how somebody has put the two together.
+    pub zero: f64,
     /// Share of the power that comes through.
     pub efficiency: f64,
     /// N m/rad or N/m at the joint; `None` is stiff.
@@ -347,6 +352,12 @@ pub enum MachineAction {
         at_mm: [f64; 3],
         hold: Option<f64>,
     },
+    /// Something lies in the way of a joint.
+    Pinch {
+        joint: JointId,
+        thing: Thing,
+        hold: Option<f64>,
+    },
     /// Interrupts one wire of a cable, or all.
     Cut {
         cable: CableId,
@@ -357,6 +368,19 @@ pub enum MachineAction {
     Stop {
         stop: StopId,
     },
+}
+
+/// What lies between a link and what carries it, where the two would meet at `closed`.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Thing {
+    /// m
+    pub thick: f64,
+    /// rad or m at which nothing would be left of the gap.
+    pub closed: f64,
+    /// m from the axis of a hinge; 0 of a slide.
+    pub lever: f64,
+    /// N/m
+    pub stiffness: f64,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -377,6 +401,8 @@ pub enum Motion {
     Speed,
     /// What the drive gives to the joint, after its gear; for a slide the force.
     Torque,
+    /// How hard it presses on a [`Thing`], N.
+    Pinch,
 }
 
 /// How a link stands in the world: that of a machine that is held is its base.
@@ -419,6 +445,7 @@ pub const REST_SPEED: f64 = 1e-3;
 impl Motion {
     pub fn measure(self, kind: JointKind) -> Measure {
         match (self, kind) {
+            (Motion::Pinch, _) => Measure::Newton,
             (Motion::Angle, _) => Measure::Degree,
             (Motion::Position, _) => Measure::Metre,
             (Motion::Speed, JointKind::Slide) => Measure::MetrePerSecond,
@@ -430,6 +457,15 @@ impl Motion {
 }
 
 impl Machine {
+    /// Where a joint touches a thing in its way, rad or m, and from which side: 1 from above, -1 from below. It closes towards the end of its
+    /// range that is nearer.
+    pub fn touches(&self, joint: JointId, t: &Thing) -> (f64, f64) {
+        let j = &self.joints[joint];
+        let side = if t.closed - j.range.min <= j.range.max - t.closed { 1.0 } else { -1.0 };
+        let opened = if j.kind == JointKind::Slide { t.thick } else { 2.0 * (0.5 * t.thick / t.lever).min(1.0).asin_() };
+        (t.closed + side * opened, side)
+    }
+
     pub fn design(&self, unit: UnitId) -> &Design {
         &self.designs[self.units[unit].design]
     }

@@ -74,7 +74,7 @@ sha256 = "9a73b971e63bd7d63ef7c8f2eda27bee0e1e9faf1a10f827cdf67d8774287a94"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "b75a29e0276a336ac6657148f5eb60b05f0c7e4b6549955f7dbd6a79d6bddc11"
+sha256 = "1b729ffce103873035bd11dd47dc99a2178f72a7850d55d9bb929458e3754565"
 
 [packages."model/contact"]
 version = "1.0.0"
@@ -122,7 +122,7 @@ sha256 = "74630c57c7e218d46077b2fe03fb0b28b5d238fc803a80587f739e32856082a3"
 
 [packages."power/tlv702"]
 version = "1.0.0"
-sha256 = "e7802f852cce477a188ba6d26306f6363dcaeaef65dbe2f60620823902d85ac8"
+sha256 = "f0d72c3e66074c5e2050eade99a4586faf17939b2b6bfe61b2e98a7d8914d79a"
 
 [packages."relay/grk"]
 version = "1.0.0"
@@ -130,7 +130,7 @@ sha256 = "2df97bc9dbb59c045f01f094777f2f3c6f5d9d55541834ebcd032656dc352714"
 
 [packages.rig]
 version = "1.0.0"
-sha256 = "cef692aca2588c2bacfe119ec6a86b9d80ae64998f962fcdc64064f89f30a952"
+sha256 = "6d24f65534d8788146e79af22fff6aa2c163f81ef9235b8212e3ce72bea27c2a"
 
 [packages."switch/msk12c02"]
 version = "1.0.0"
@@ -160,15 +160,15 @@ sha256 = "1bf1c1affba75ce3631f8eeb0b1366b2745ebd177c352e71cc943a2d625b3acd"
 "mcu.amps_u" = ["PA0"]
 "mcu.amps_v" = ["PA1"]
 "mcu.amps_w" = ["PA2"]
-"mcu.ask" = ["PA15"]
+"mcu.ask" = ["PB9"]
 "mcu.away_u" = ["PC15"]
-"mcu.away_w" = ["PB4"]
+"mcu.away_w" = ["PB6"]
 "mcu.board_ntc" = ["PA4"]
 "mcu.coil" = ["PC14"]
 "mcu.drive" = ["PA8", "PB13", "PA9", "PB14", "PA10", "PB15"]
 "mcu.enable" = ["PB2"]
 "mcu.enc" = ["PB3", "PB5", "PA6", "PB7"]
-"mcu.led" = ["PB6"]
+"mcu.led" = ["PA15"]
 "mcu.motor_ntc" = ["PA5"]
 "mcu.net" = ["PA12", "PA11"]
 "mcu.permit" = ["PC13"]

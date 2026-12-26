@@ -1,10 +1,10 @@
 //! All results of `fab` in words.
 
-use crate::assumed;
 use crate::fab::Results;
 use crate::outside::Outside;
 use crate::redteam::{judged, word};
 use crate::weight::Weight;
+use crate::{answers, assumed};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use std::collections::BTreeMap;
@@ -262,6 +262,7 @@ pub fn full(d: &Design, r: &Results, remarks: &Diags) -> String {
     physics(d, &r.physics, &mut s);
     cost(&r.cost, &mut s);
     test(d, r, &mut s);
+    s.push_str(&answers::section(d));
     s.push_str(&assumed::section(d));
     if !remarks.0.is_empty() {
         s.push_str("\n## Remarks\n\n");
@@ -461,12 +462,25 @@ fn physics(d: &Design, p: &PhysicsReport, s: &mut String) {
         let mut parts: Vec<&PartHeat> = t.parts.iter().filter(|p| p.watts > 1e-6).collect();
         parts.sort_by(|a, b| b.junction_c.total_cmp(&a.junction_c));
         for h in parts.iter().take(WORST) {
-            let limit = h.limit_c.map_or("-".into(), |l| format!("{l:.0} C"));
+            let limit = match (h.limit_c, h.without_own_c) {
+                (Some(l), Some(around)) => format!("{l:.0} C around it, where it gets {around:.0} C"),
+                (limit, _) => limit.map_or("-".into(), |l| format!("{l:.0} C")),
+            };
             let path = &d.parts[h.part].path;
             let _ = writeln!(s, "| {path} | {} | {:.0} C | {:.0} C | {limit} |", si(h.watts, Unit::Watt), h.board_c, h.junction_c);
         }
         if let Some(line) = while_it_lasts(d, p) {
             let _ = writeln!(s, "\nThe {line}.");
+        }
+        for x in &p.seldom {
+            let Some(h) = x.thermal.parts.iter().max_by(|a, b| a.junction_c.total_cmp(&b.junction_c)) else { continue };
+            let [seconds, every] = [x.seconds, x.every].map(|t| si(t, Unit::Second));
+            let path = &d.parts[h.part].path;
+            let _ = writeln!(
+                s,
+                "\nThe heat of `{}` is spread over {every}. At the end of its {seconds} {path} is hottest, {:.0} C.",
+                x.scenario, h.junction_c
+            );
         }
     }
     if !p.rails.is_empty() {
@@ -696,7 +710,14 @@ mod tests {
             nodes: vec![node],
         };
         let again = SimReport { scenario: "too-hot".into(), checks: Vec::new(), ..run.clone() };
-        let heat = |path: &str, watts, junction_c| PartHeat { part: part(path), watts, board_c: 55.0, junction_c, limit_c: Some(125.0) };
+        let heat = |path: &str, watts, junction_c| PartHeat {
+            part: part(path),
+            watts,
+            board_c: 55.0,
+            junction_c,
+            limit_c: Some(125.0),
+            without_own_c: None,
+        };
         let sda = d.net_of(part("env"), "SDA").unwrap();
         let attack = AttackResult {
             name: "esd +8kV on link.P2".into(),
@@ -721,6 +742,7 @@ mod tests {
             firmware: Vec::new(),
             runs: vec![run, again],
             physics: PhysicsReport {
+                seldom: Vec::new(),
                 thermal: Some(ThermalReport {
                     ambient_c: 50.0,
                     inside_c: 54.2,
@@ -860,6 +882,21 @@ mod tests {
         assert!(short(&d, &r).contains("\nattacks   1 survived, 1 not judged\n"), "{}", short(&d, &r));
         let text = full(&d, &r, &Diags::default());
         assert!(text.contains("\n1 attack was not judged: no scenario would notice, or it could not be simulated.\n"), "{text}");
+    }
+
+    #[test]
+    fn what_the_designer_answers_for() {
+        let c = compile(&Project::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/sentinel").as_ref()).unwrap());
+        let mut d = c.design.unwrap();
+        let r = results(&d);
+        assert!(!full(&d, &r, &Diags::default()).contains("answers for"));
+        assert_eq!((answers::lines(&d), answers::numbers(&d)), (String::new(), serde_json::json!([])));
+        let boot = d.scenarios.iter_mut().find(|s| s.name == "boot").unwrap();
+        boot.seldom = Some(Often { every: 600.0, reason: "nobody | plugs it in more often".into() });
+        let text = full(&d, &r, &Diags::default());
+        let line = "| `boot` happens once in 600s at most | its heat is spread over that time | nobody \\| plugs it in more often |\n";
+        assert!(text.contains("## What the designer answers for\n") && text.contains(line), "{text}");
+        assert!(answers::lines(&d).ends_with("\n  `boot` happens once in 600s at most: nobody | plugs it in more often\n"));
     }
 
     #[test]

@@ -117,7 +117,7 @@ fn layout_on(d: &Design, most: &[Most], o: &LayoutOptions, crew: &mut Crew) -> R
             return Err(why);
         }
     }
-    let mut best = race(d, most, crew, None, &first).expect("one of them has no clashes").insisting(d, most, crew);
+    let mut best = race(d, most, crew, None, &first).expect("one of them has no clashes");
     // Parts that stand as close as the length of their wires wants may leave no way for them.
     // Where many are missing that is not the reason, and every attempt takes long.
     let pads = d.nets.iter().enumerate().filter(|(n, _)| *n != d.ground).map(|(_, n)| n.pins.len()).sum::<usize>();
@@ -137,6 +137,8 @@ fn layout_on(d: &Design, most: &[Most], o: &LayoutOptions, crew: &mut Crew) -> R
         if best.score < before {
             placer = other;
         }
+        // Only then: it takes several times as long as other places for the parts.
+        best = best.insisting(d, most, crew);
     }
     for (k, times) in ROOMIER.into_iter().enumerate() {
         if best.score.unrouted == 0 || best.score.unrouted * FEW > pads {

@@ -243,7 +243,8 @@ a sounder beside a motor. The chip has no free timer for these pins; free one, o
 
 It has more than 64 nodes, addresses one that it does not have, looks at a moment after its
 end or at an empty window, expects an empty text, counts edges on a net that no input listens
-to, or waits for darkness `by` some moment: before anything happens everything is dark.
+to, waits for darkness `by` some moment (before anything happens everything is dark), or says `once in` a time that is shorter than itself or than
+a second.
 
 ### E071 - This current is only one of several
 
@@ -926,7 +927,7 @@ connector says, and several contacts share their current evenly.
 
 A part of the `harness` of a device is on a net where a cable comes to. It stood for what is now at
 the other end: `without term` in the unit takes it away. Or it is on the shaft of a motor that moves a joint now,
-such as the load of a test bench. A bench supply may stay where the machine
+such as the load of a test bench. What has to be there in the machine as well stays without this question after `with term`. A bench supply may stay where the machine
 is fed from outside; J004 tells when there are two.
 
 ### J008 - A source, fuse or switch for too much current
@@ -1340,6 +1341,12 @@ turns is said by J028. Not said of what is drawn in the source, where a shaft in
 `nihilo motion --play FILE` reads a way that something else has worked out, a gait from MuJoCo for instance, and the file does not fit the machine:
 a column that no joint has, a line with too few numbers, a time that does not go on, a turn of the base that is no unit quaternion, or a joint
 beyond its `range`. The way is played all the same if only a range is broken. What hits what on it is said by J026.
+
+### J042 - Nothing was pinched
+
+A scenario puts something into the gap of a joint with `pinch`. As an error: the joint had already closed too far for it, so the thing was forced
+in, and its force is not that of the machine. Put it there earlier, or let the scenario begin with the joint open (`pose`). As a warning: the joint
+never came to it, and what the scenario expects of the force holds without having been tried.
 
 ## Firmware and simulation
 
@@ -2189,6 +2196,11 @@ widest ball that fits through, and what lies behind them. A place counts as behi
 a link with such a body are looked at too, with those of their parts of which the source of the board says where they stand (`at`, `edge .. at`). What
 somebody presses, sees or plugs in may look out.
 
+In a `machine` the skin of one link may cover what belongs to the next. What the skin of its own link leaves bare is therefore looked at with the skins
+of all links on: with every joint at 0, where what stays bare is an error, and with each joint alone at both ends of its `range` (one without ends
+at -90, 90 and 180 degrees), where it is a warning with the joint and the angle, each part once, where it looks out most. Two joints that
+are both turned are not looked at, nor the angles in between. The cells are those of the whole machine then, up to 2 mm wide.
+
 Outside is where a ball as wide as `openings` can roll to, 50 mm if nothing is said: what lies behind a wider opening counts as outside. It is
 computed in cells of a 150th of the skin's length, at least 0.4 and at most 2 mm; less than one cell or 1 mm is not told. That a part lies in
 the wall says `M009`. Screws and cables are not looked at.
@@ -2218,7 +2230,14 @@ A part or the board gets hotter than its limit in the warmest room that `ambient
 average. As a warning: it would with a rise that is a quarter larger, and the estimate can be
 that wrong; or it would if the worst second of a scenario lasted, and then it says after how many
 seconds that is too hot. If it can last, like an alarm
-that sounds until somebody comes, write a scenario in which it does.
+that sounds until somebody comes, write a scenario in which it does. If a scenario happens once in a while only, such as a fall or a crash, say
+how often at most, and why: `once in 10min "somebody has to lift it first"`. Its heat is spread over that time then, and what gets too hot while
+it lasts is an error all the same.
+
+A part that states no `junction` has the limit `ambient`. Of a resistor, a capacitor, a coil and a connector that is the temperature of the part
+itself, with its own heat. Of every other part it is that of the air around it: the message tells how hot it gets there by the heat of all the
+others, and P015 what its own does.
+
 Parts that heat themselves want more copper around their pads, less power, or a larger
 package. Parts that heat nothing are warmed by their neighbours or by the air in the
 enclosure.
@@ -2371,6 +2390,13 @@ of the usual width carries. Copper is judged between the place where a current c
 take it. Here the first is unknown, so the net gets no wider copper for what the scenarios have shown,
 and nobody has looked at its heat and lost volts. Write how it is on the finished device: `supply.P --
 power.PLUS` instead of `supply.P -- VIN`. Then the fuse and the switch in between carry the current, too.
+
+### P015 - Nobody has judged whether this part bears its own heat
+
+Its package names the air that the part bears, `ambient`, and no limit for its inside. By the heat of others it stays within that, but its own makes
+it hotter inside than that air may be. The coil of a relay may be: that of a GRK gets 140 C in air of 85 C, and its maker has counted
+it. A chip in a small case may not. Look into its datasheet for the largest temperature of the chip or the winding, or for the class of its
+insulation (B is 130 C, F is 155 C), and write `rating { junction ..150C }` into the package: P001 judges by that from then on.
 
 ## Reading boards back
 

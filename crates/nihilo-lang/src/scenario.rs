@@ -69,12 +69,14 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
         nodes: 1,
         chain: None,
         judge: false,
+        seldom: None,
         steps: Vec::new(),
         expects: Vec::new(),
         origin: Some(n.head.span.clone()),
     };
-    once(n.block.as_deref().unwrap_or(&[]), &["ambient", "nodes", "judge"], diags);
-    const WORDS: &[&str] = &["before", "ambient", "nodes", "judge", "at", "set", "pulse", "press", "send", "fill", "hang", "expect"];
+    once(n.block.as_deref().unwrap_or(&[]), &["ambient", "nodes", "judge", "once"], diags);
+    const WORDS: &[&str] =
+        &["before", "ambient", "nodes", "judge", "once", "at", "set", "pulse", "press", "send", "fill", "hang", "expect"];
     each_node(n.block.as_deref().unwrap_or(&[]), "a scenario", WORDS, diags, |x, span, _| {
         match x.head.text.as_str() {
             // Sets the starting temperature; later changes use `at`.
@@ -103,6 +105,7 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
                 Args::new(x).done()?;
                 s.judge = true;
             }
+            "once" => s.seldom = Some(seldom(x, duration)?),
             // at 500ms press sw for 80ms
             // at 1s { set env.temperature 45C; send term "x" }
             "at" => {
@@ -162,6 +165,36 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
     }
     s.steps.sort_by(|a, b| a.at.total_cmp(&b.at));
     Some(s)
+}
+
+/// `once in 10min "why"`
+fn seldom(x: &Syntax, duration: f64) -> Result<Often, Diag> {
+    const FOR_EXAMPLE: &str = "for example `once in 10min \"the arm is locked until somebody frees it by hand\"`";
+    let mut a = Args::new(x);
+    if !a.eat("in") {
+        return Err(Diag::error("E021", "expected `once in` and a time").at(&x.head.span).help(FOR_EXAMPLE));
+    }
+    let every = a.positive(Unit::Second)?;
+    let Some(why) = x.args.get(2) else {
+        let e = Diag::error("E022", "how seldom something happens needs its reason").at(&x.head.span);
+        return Err(e.help(FOR_EXAMPLE));
+    };
+    let reason = why.str().ok_or_else(|| wrong(why, "the reason in quotes"))?.trim();
+    if reason.is_empty() {
+        return Err(Diag::error("E022", "this reason says nothing").at(&why.span));
+    }
+    a.next("the reason")?;
+    a.done()?;
+    // Heat of less than a second is spread over a whole one anyway.
+    let least = duration.max(1.0);
+    if every < least {
+        let text =
+            format!("a scenario of {} cannot begin again after {}", format_si(duration, Unit::Second), format_si(every, Unit::Second));
+        let help =
+            format!("say {} or more, or leave the line out: then it counts as if it went on for good", format_si(least, Unit::Second));
+        return Err(Diag::error("E070", text).at(&x.args[1].span).help(help));
+    }
+    Ok(Often { every, reason: reason.into() })
 }
 
 /// The current of a part without a supply pin is that through its first element. A second way through the part, such as

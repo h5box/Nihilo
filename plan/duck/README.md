@@ -62,7 +62,8 @@ inertia trimesh is the referee, for STEP the numbers of our own solids written o
 Seven spoilt copies of the skin that was picked have to be refused, each at the right place: 10 % smaller, moved by 5 mm, in metres, with some triangles missing,
 with a wall of 0.5 mm, with a plug's opening closed, with a trunk 10 mm wider at each side. The skin itself has to pass.
 
-`check` of the whole duck takes less than a minute on one core. The same input gives the same bytes.
+`check` of the whole duck takes less than a minute on one core. The same input gives the same bytes. On 26 December it is far from that: three checks side by
+side, with the skins declared, took 57 minutes each on four busy cores.
 
 ## Who, and until when
 
@@ -71,7 +72,7 @@ with a wall of 0.5 mm, with a plug's opening closed, with a trunk 10 mm wider at
 | 26 December | three looks, the owner picks: the robot duckling; then hollow shells with seats, screws and openings. Both done | coordinator |
 | 27 December, 18:00 | files are read and judged: a, b, c. Skins that meet: e. The words | boards; robots |
 | 28 December, 18:00 | openings, bones handed out, view; `examples/duck` complete, `check` without errors | boards; robots |
-| 29 December, 18:00 | the duck walks on its board in the simulator, with its skin in the film | robots |
+| 29 December, 18:00 | the duck walks on its board in the simulator, with its skin in the film. Done on the 26th: a minute, 5.6 m, and turns on the spot | robots |
 | 31 December | board, prints, purchases with prices, steps of assembly | all |
 
 Who begins earlier with the easy half helps the other. If something here is wrong or a better cut offers itself, say so in a line and go on.

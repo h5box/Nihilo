@@ -62,6 +62,13 @@ pub fn high() -> Design {
     d
 }
 
+/// With 200 V beside the 48 V: two nets that keep more than `clearance`, and not the same.
+pub fn unequal() -> Design {
+    let mut d = high();
+    d.nets.iter_mut().filter(|n| n.name == "V3").for_each(|n| n.volts = Some(200.0));
+    d
+}
+
 /// Parts anywhere, at any angle, also over each other and over the edge.
 pub fn scattered(d: &Design, r: &mut Random) -> Vec<Placement> {
     let place = |(part, _)| Placement {

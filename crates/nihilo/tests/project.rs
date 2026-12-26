@@ -1480,6 +1480,8 @@ fn every_command_is_explained_by_its_help() {
         assert!(text.starts_with(help.trim_end()), "{name}: {text}");
     }
     assert!(said(&["explain", "solids"]).contains("from `nihilo explain language`:"));
+    let attack = said(&["explain", "attack"]);
+    assert!(attack.starts_with("`nihilo redteam` does this") && attack.contains(said(&["redteam", "--help"]).trim_end()), "{attack}");
     assert!(said(&["explain", "motion"]).contains("use firmware/motion"));
     assert!(said(&["explain", "firmware"]).contains("\n  firmware/foc "));
 }
@@ -1865,6 +1867,21 @@ fn a_machine_is_played_as_a_whole() {
     change("    at 200ms press tip/touch for 100ms\n", "    at 200ms press tip/touch for 100ms\n    at 300ms block pivot\n");
     assert_eq!(codes(&nihilo(&dir.0, &["sim", "touched"])), ["S032"]);
     change("    at 300ms block pivot\n", "");
+
+    // Something before its stop: how hard it presses, whether it came to it, and whether it had room.
+    let falls = |more: &str| {
+        change("    pose pivot 10deg\n    at 2.5s block pivot\n", &format!("    pose pivot 10deg\n{more}"));
+        let v = nihilo(&dir.0, &["sim", "falls"]);
+        change(&format!("    pose pivot 10deg\n{more}"), "    pose pivot 10deg\n    at 2.5s block pivot\n");
+        (v["ok"].as_bool().unwrap(), codes(&v).join(" "))
+    };
+    let thing = |when: &str, thick: &str, most: &str| {
+        format!("    {when}pinch pivot {thick} before 60deg at 0mm 0mm 180mm stiffness 10N/mm\n    expect pinch pivot ..{most}\n")
+    };
+    assert_eq!(falls(&thing("", "4mm", "100N")), (true, String::new()));
+    assert_eq!(falls(&thing("", "4mm", "5N")), (false, "S001".into()));
+    assert_eq!(falls(&thing("at 2.5s ", "4mm", "2000N")), (false, "J042".into()));
+    assert_eq!(falls("    pinch pivot 4mm before -60deg at 0mm 0mm 180mm stiffness 10N/mm\n"), (true, "J042".into()));
 
     // A scenario says itself what it cut.
     change("    at 200ms press tip/touch for 100ms\n", "    at 100ms cut lead.P2\n    at 200ms press tip/touch for 100ms\n");

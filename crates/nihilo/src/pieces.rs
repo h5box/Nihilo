@@ -142,6 +142,13 @@ pub fn waiting(specs: &[AssemblySpec]) -> Vec<&str> {
 /// The assemblies of the source, step by step, and what is wrong with them. Those with the device in them are left out
 /// as long as nobody knows where its parts are.
 pub fn assembled(specs: &[AssemblySpec], all: &[Made], d: Option<&Design>, there: Option<Placed>) -> (Vec<Assembled>, Diags) {
+    let (out, mut diags) = put_together(specs, all, d, there);
+    out.iter().for_each(|a| diags.extend(a.uncovered(|_| true)));
+    (out, diags)
+}
+
+/// The same without a word about what their skins do not cover.
+pub fn put_together(specs: &[AssemblySpec], all: &[Made], d: Option<&Design>, there: Option<Placed>) -> (Vec<Assembled>, Diags) {
     let mut diags = d.map(|d| missing(specs, d)).unwrap_or_default();
     let there = there.filter(|_| !diags.has_errors());
     let later: Vec<&str> = if there.is_some() { Vec::new() } else { waiting(specs) };

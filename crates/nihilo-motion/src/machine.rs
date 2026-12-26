@@ -58,6 +58,20 @@ pub enum Deed {
         force: V3,
         point: V3,
     },
+    Pinch(Thing),
+}
+
+/// Something in the way of a joint: `nh_thing` of nh_bodies.h.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Thing {
+    /// rad or m at which the joint reaches it.
+    pub angle: f64,
+    /// 1: it holds the joint above that angle, -1: below.
+    pub side: i32,
+    /// N/m
+    pub stiffness: f64,
+    /// m from the axis; 1 of a slide.
+    pub lever: f64,
 }
 
 impl Moving {
@@ -161,7 +175,7 @@ impl Moving {
     }
 
     /// What a scenario does to joints and links. Everything else it does is no matter of the bodies.
-    pub fn acts(&self, s: &MachineScenario) -> Vec<Act> {
+    pub fn acts(&self, m: &Machine, s: &MachineScenario) -> Vec<Act> {
         let mut out: Vec<Act> = Vec::new();
         for step in &s.steps {
             let of = |joint: JointId, deed: Deed, hold: Option<f64>| (self.joints[joint], deed, hold);
@@ -173,6 +187,11 @@ impl Moving {
                     // The world of the bodies is the frame of the base, or what a loose machine stands on.
                     let point = scale(*at_mm, 1e-3);
                     (self.links[*link], Deed::Push { force: *newtons, point }, *hold)
+                }
+                MachineAction::Pinch { joint, thing, hold } => {
+                    let (angle, side) = m.touches(*joint, thing);
+                    let lever = if m.joints[*joint].kind == JointKind::Slide { 1.0 } else { thing.lever };
+                    of(*joint, Deed::Pinch(Thing { angle, side: side as i32, stiffness: thing.stiffness, lever }), *hold)
                 }
                 MachineAction::Unit { .. } | MachineAction::Ambient { .. } | MachineAction::Cut { .. } | MachineAction::Stop { .. } => {
                     continue;
@@ -301,6 +320,7 @@ fn link(m: &Machine, id: LinkId, places: &[usize], rotor: &impl Fn(&Drive) -> Op
         }
         Motor {
             ratio: d.ratio,
+            zero: d.zero,
             rotor: turns.unwrap_or(0.0),
             efficiency: d.efficiency,
             // What is lost is taken for dry friction between the teeth: that takes as much on the way back.
@@ -327,6 +347,10 @@ pub fn acts_table(acts: &[Act], symbol: &str) -> String {
             Deed::LetGo => "NH_LET_GO, .link = ".into(),
             Deed::Twist(torque) => format!("NH_TWIST, .torque = {torque:e}, .link = "),
             Deed::Push { force, point } => format!("NH_PUSH, .force = {}, .point = {}, .link = ", list(force), list(point)),
+            Deed::Pinch(t) => format!(
+                "NH_PINCH, .thing = {{.angle = {:e}, .side = {}, .stiffness = {:e}, .lever = {:e}}}, .link = ",
+                t.angle, t.side, t.stiffness, t.lever
+            ),
         };
         let _ = writeln!(out, "    {{.from = {}, .until = {until}, .deed = {deed}{}}},", picoseconds(a.from), a.link);
     }

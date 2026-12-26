@@ -112,12 +112,12 @@ jobs:
       # Large, and only some parts ask them. Branches go without: there it is one part that has
       # another name.
       - uses: actions/cache@v5
-        if: ${{ startsWith(matrix.part, 'simulator') || matrix.part == 'program' || matrix.part == 'whole arm' }}
+        if: ${{ startsWith(matrix.part, 'simulator') || startsWith(matrix.part, 'program') || matrix.part == 'whole arm' }}
         with:
           path: ~/lerobot
           key: lerobot-${{ hashFiles('tools/lerobot.txt') }}
       - name: LeRobot for the bus servo and the arm
-        if: ${{ startsWith(matrix.part, 'simulator') || matrix.part == 'program' || matrix.part == 'whole arm' }}
+        if: ${{ startsWith(matrix.part, 'simulator') || startsWith(matrix.part, 'program') || matrix.part == 'whole arm' }}
         run: |
           python3 -m venv .venv-lerobot
           .venv-lerobot/bin/pip install --cache-dir ~/lerobot -r tools/lerobot.txt
@@ -192,7 +192,7 @@ jobs:
             awk '/^successes:$/ { quiet = 1 } /^(failures:$|test result:)/ { quiet = 0 } !quiet { print; fflush() }'
       # The tests have checked every example where it lies, and `check` writes a lock file that is old anew.
       - name: The lock files of the examples fit the packages
-        if: ${{ !cancelled() && matrix.part == 'program' }}
+        if: ${{ !cancelled() && matrix.part == 'program, devices' }}
         run: |
           git diff --exit-code --stat -- examples || {
             echo "::error::a package has changed below these examples: run nihilo check in each and commit nihilo.lock"

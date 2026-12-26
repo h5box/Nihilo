@@ -3,7 +3,8 @@
 
 OLD and NEW are what `nihilo --json sim` of the one and of the other has written, each with the packages built into it and a NIHILO_CACHE of its own.
 A test that is green says that a promise was kept, not that the volts are right: on 26 December 2026 every test was green, and behind one cable a
-supply of 3.3 V was computed as 9 V. Names the nets whose highest or lowest volts, and the parts whose peak current, have moved, and ends with 1.
+supply of 3.3 V was computed as 9 V. Names the nets whose highest or lowest volts, and the parts whose peak or mean current, have moved, first those
+that have lost all of it, and ends with 1.
 """
 import json
 import sys
@@ -15,7 +16,7 @@ def runs(path):
 
 
 def moved(old, new):
-    """(by how much, a line) of what differs: volts by 0.15 and by a twentieth, peaks by 0.2 A and by a third."""
+    """(by how much, a line) of what differs: volts by 0.15 and by a twentieth, peaks by 0.2 A and by a third, means by 2 mA and by half."""
     for name in old["nets"].keys() & new["nets"].keys():
         a, b = old["nets"][name], new["nets"][name]
         by = max(abs(a[k] - b[k]) for k in ("min_volts", "max_volts"))
@@ -25,6 +26,11 @@ def moved(old, new):
         a, b = old["parts"][name].get("peak_amps") or 0, new["parts"][name].get("peak_amps") or 0
         if abs(a - b) > 0.2 + max(a, b) / 4:
             yield abs(a - b), f"{name}: {a:.2f} A at most, now {b:.2f} A"
+        a, b = old["parts"][name].get("avg_amps") or 0, new["parts"][name].get("avg_amps") or 0
+        if abs(a - b) > max(2e-3, max(abs(a), abs(b)) / 2):
+            # What is not counted any more is judged by nobody.
+            lost = 1000 if min(abs(a), abs(b)) < max(abs(a), abs(b)) / 50 else 0
+            yield lost + abs(a - b), f"{name}: {1e3 * a:.0f} mA on average, now {1e3 * b:.0f} mA"
 
 
 old, new = map(runs, sys.argv[1:3])

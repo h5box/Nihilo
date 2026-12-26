@@ -64,7 +64,8 @@ struct Hollows {
     holes: Vec<Vec<Hole>>,
 }
 
-pub(crate) struct Cover {
+/// See above.
+pub struct Cover {
     grid: Grid,
     /// Half of the widest opening that nothing looks out of.
     radius: f64,
