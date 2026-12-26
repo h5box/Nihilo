@@ -53,10 +53,6 @@ xip_missed_in_turns_of_*  ignore
 xip_3_lines_of_a_set_24   ignore
 xip_*_wrong        0
 
-# After a start from the RAM the TIME of a real watchdog stands still, whatever is written: nobody knows why
-dog_*              ignore
-dog_reason         0
-dog_psm_wdsel      0
-dog_resets_wdsel   0
-watchdog_counts_*  ignore
-dog_wakes_*        ignore
+# The registers of the watchdog and the first of its loads are the same. Its tick is somewhere in its count.
+dog_wakes_tick        ignore
+dog_wakes_tick_later  ignore

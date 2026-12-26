@@ -97,6 +97,13 @@ TEST(goes_on_where_it_is_told) {
     set(CTRL, BIT(31));
     run_for(10 * NH_MS);
     CHECK(rig_runs() && core()->cpu.pc != (ENTRY & ~1u));
+    /* REASON has the last one only, and PSM_WDSEL and the pauses stay: rp2040-dog-silicon-b2.txt of examples/truth */
+    set(CTRL, 0);
+    set(CTRL + 0x2c, BIT(9) | 12);
+    set(CTRL + 4, 2000);
+    set(CTRL, BIT(30));
+    run_for(10 * NH_MS);
+    CHECK(rig_runs() && get(CTRL + 8) == 1 && get(0x40010008) == 0x1fffc && !(get(CTRL) & 7u << 24));
 }
 
 /* examples/truth/records/rp2040-current-silicon-b2.txt, in the cable of a board: at rest 20.10 mA more at 125 MHz than

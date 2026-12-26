@@ -107,6 +107,8 @@ static void chip_reset(nh_part *p, chip *c) {
     flash_breaks(p, c, c->cause & HAD_POR);
     uint32_t cause = c->cause, spares = cause & (HAD_POR | HAD_RUN) ? 0 : ~c->psm_wdsel;
     nh_time regulator = c->due[WAIT_REGULATOR], crystal_ = c->due[WAIT_XOSC];
+    /* What a watchdog does it does not do to itself: examples/truth/records/rp2040-dog-silicon-b2.txt */
+    uint32_t wdsel = cause & HAD_WATCHDOG ? c->psm_wdsel : 0, pauses = c->dog.ctrl & 7u << 24;
     memset((char *)c + offsetof(chip, due), 0, sizeof *c - offsetof(chip, due));
     for (int i = 0; i < WAITS; i++)
         c->due[i] = NEVER;
@@ -136,6 +138,10 @@ static void chip_reset(nh_part *p, chip *c) {
     for (int n = 0; n < BLOCKS; n++)
         if (blocks[n].kind->reset)
             blocks[n].kind->reset(p, c, blocks[n].n);
+    if (cause & HAD_WATCHDOG) {
+        c->psm_wdsel = wdsel;
+        c->dog.ctrl = pauses;
+    }
     clocks_update(p, c);
     xip_starts(p, c);
     core_waits(p, c);
@@ -180,7 +186,7 @@ static void power_up(nh_part *p, chip *c) {
 
 /* DS 4.7.4: what a watchdog resets is chosen by PSM_WDSEL and RESETS_WDSEL. */
 static void watchdog_bites(nh_part *p, chip *c, uint32_t reason) {
-    c->kept.reason |= reason;
+    c->kept.reason = reason;
     if (c->psm_wdsel) {
         /* The SDK's choice, everything but the two oscillators, and all of it are looked after. */
         uint32_t spared = PSM_ALL & ~c->psm_wdsel;

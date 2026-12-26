@@ -7,7 +7,16 @@ static void watch_reset(nh_part *p, chip *c, int n) {
     c->tick = TICK_ENABLE;
 }
 
+/* TIME in CTRL is to say how much is left. After a start from the RAM it says this on a real chip, whatever is loaded,
+ * on or off, while the counter behind it runs and bites in time (examples/truth/records/rp2040-dog-silicon-b2.txt).
+ * Nobody has asked yet what it says to a program in the flash; there it counts here as DS 4.7.6 has it. */
+#define TIME_FROM_RAM 1000000u
+
 static uint32_t watch_read(nh_part *p, chip *c, int n, uint32_t reg) {
+    if (reg == 0 && c->loaded) {
+        stays(p, c, NEVER);
+        return c->dog.ctrl | TIME_FROM_RAM;
+    }
     if (reg != DOG_TICK)
         return dog_read(p, c, n, reg);
     if (!ticker_period(c, 0))

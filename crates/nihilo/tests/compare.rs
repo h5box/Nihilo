@@ -119,6 +119,11 @@ fn an_rp2040_measures_itself_as_a_real_one() {
 }
 
 #[test]
+fn the_watchdog_of_the_rp2040_bites_like_a_real_one() {
+    as_a_real_one("rp2040-dog", "rp2040-dog-silicon-b2.txt", 25);
+}
+
+#[test]
 fn the_drivers_of_the_rp2040_do_as_on_a_real_one() {
     as_a_real_one("rp2040-drivers", "rp2040-drivers-silicon-b2.txt", 150);
 }

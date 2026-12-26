@@ -257,7 +257,7 @@ static void power_up(nh_part *p, chip *c) {
  * counts, and that is what POWMAN_CHIP_RESET shows. */
 static void watchdog_bites(nh_part *p, chip *c, uint32_t reason) {
     uint32_t select = c->powman.wdsel, core = BIT(23);
-    c->kept.reason |= reason;
+    c->kept.reason = reason;
     uint32_t cause = select & BIT(0)    ? HAD_WATCHDOG_POWMAN_ASYNC
                      : select & BIT(4)  ? HAD_WATCHDOG_POWMAN
                      : select & BIT(8)  ? HAD_WATCHDOG_SWCORE
