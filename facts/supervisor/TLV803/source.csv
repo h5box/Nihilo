@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,-
+title,TLV8x3 3-Pin Voltage Supervisors with Active-Low Open-Drain Reset,,,,,1
+document,SBVS157E,,,,,1
+revision,E,,,,,1
+date,DECEMBER 2020,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tlv803.pdf,,,,,-
+sha256,06903c775157dc9d5ce422a18b84bb003c76e20f6f0ec66084f0841f298acf89,,,,,-
+pages,25,,,,,-
+number,TLV803SDBZR,SOT-23,-40C..125C,reel 3000,-,16

@@ -1,0 +1,25 @@
+part,item,least,typical,most,unit,condition,page
+TLV809EA29DBZR,threshold,-,2.93,-,V,-,26
+TLV809EA30DBZR,threshold,-,3.08,-,V,-,26
+all,threshold_rise,-,-,-,V,-,-
+all,hysteresis,0.9,1.2,1.5,%,-,8
+all,senses,-,supply,-,-,-,1
+all,output,-,push-pull,-,-,-,1
+all,active,-,low,-,-,-,1
+all,delay,130,200,270,ms,ct=-,9
+all,glitch,-,10,-,us,-,9
+all,output_low,-,-,300,mV,isink=500uA vcc=1.7V,8
+all,output_high,0.8,-,-,xVCC,isource=4mA vcc=6V,8
+all,valid_from,-,-,700,mV,-,8
+all,manual_reset,-,no,-,-,-,5
+all,manual_ohms,-,-,-,ohm,-,-
+all,watchdog_time,-,-,-,s,-,-
+all,watchdog_pulse,-,-,-,s,-,-
+all,supply_current,-,0.4,1.2,uA,vcc=6V,8
+all,theta_jb,-,140.1,-,C/W,-,7
+all,theta_jc_bottom,-,-,-,C/W,-,-
+all,junction_most,-,-,125,C,-,6
+all,shutdown_temperature,-,-,-,C,-,-
+all,shutdown_release,-,-,-,C,-,-
+all,shutdown_hysteresis,-,-,-,C,-,-
+all,counts_from,-,VDD,-,-,pin=nRESET,6

@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,-
+title,"TLV803E, TLV809E, TLV810E Low Power 250-nA IQ and Small Size Supply Voltage Supervisors",,,,,1
+document,SLVSES2J,,,,,1
+revision,J,,,,,1
+date,MAY 2021,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tlv809e.pdf,,,,,-
+sha256,63952e401ebc990645372b4c55ca3a5235da84aa004d68fd91d1d9c42bf96a18,,,,,-
+pages,52,,,,,-
+number,TLV809EA29DBZR,SOT-23,-40C..125C,reel 3000,-,31
+number,TLV809EA30DBZR,SOT-23,-40C..125C,reel 3000,threshold=3.08V,31

@@ -1,0 +1,8 @@
+- TI `SBVS157E` covers TLV803/TLV853/TLV863 (alternate pinouts); `pins.csv` uses Figure 6-1 (TLV803: 1=GND, 2=nRESET, 3=VDD).
+- `nRESET` pull-up voltage is not limited by `VDD` (p4); `absolute` max is `6.5 V` (`VDD` and all other pins, footnote 2 notes `<= 1000 h` at `6.5 V`).
+- `max` `nRESET` is `2 mA` from `VOL` test line at `VDD = 3.3 V` (p6); `VDD = 6 V` line tests `4 mA`, and abs max `IOL` is `5 mA` (p5).
+- `output_low` records the first `VOL` line (`VDD = 2..6 V, IOL = 500 uA, max 0.3 V`); `3.3 V` and `6 V` lines are `0.4 V` max.
+- `supply_current` uses the highest `VDD` line (`6 V`: `20 uA` typ, `30 uA` max); `2 V` line is `9 uA` typ, `15 uA` max.
+- `ambient` `-40..125 C` is from Addendum p16 (also stated on p1); section 7.4 specifies `TJ = -40..125 C` only.
+- `theta_jb` is `RthetaJB = 58.3 C/W` (not `psiJB = 59.6`); `RthetaJC(bot)` is `N/A`.
+- Package drawing `DBZ0003A` (`4214838/F`, `08/2024`, pp22-23) prints standoff `0.01..0.10 mm` (`leads_down` is through-hole only -> `-`).

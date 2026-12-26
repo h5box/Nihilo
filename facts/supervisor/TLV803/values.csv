@@ -1,0 +1,24 @@
+item,least,typical,most,unit,condition,page
+threshold,2.87,2.93,2.99,V,-,6
+threshold_rise,-,-,-,-,-,-
+hysteresis,-,40,-,mV,-,6
+senses,-,supply,-,-,-,1
+output,-,open-drain,-,-,-,4
+active,-,low,-,-,-,1
+delay,120,200,280,ms,ct=-,6
+glitch,-,10,-,us,-,6
+output_low,-,-,0.3,V,isink=500uA vcc=2V..6V,6
+output_high,-,-,-,-,isource=- vcc=-,-
+valid_from,1.1,-,-,V,-,6
+manual_reset,-,no,-,-,-,4
+manual_ohms,-,-,-,-,-,-
+watchdog_time,-,-,-,-,-,-
+watchdog_pulse,-,-,-,-,-,-
+supply_current,-,20,30,uA,vcc=6V,6
+theta_jb,-,58.3,-,C/W,-,5
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,125,C,-,5
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

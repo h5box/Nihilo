@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,-
+title,TPS3840 Nano Power High Input Voltage Supervisor With MR and Programmable Delay,,,,,1
+document,SNVSB03E,,,,,1
+revision,E,,,,,1
+date,MAY 2026,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps3840.pdf,,,,,-
+sha256,052f98de1256ff235b09499ae54008e1113a9f0bd55fe826165c6c0e628020c0,,,,,-
+pages,51,,,,,-
+number,TPS3840DL30DBVR,SOT-23-5,-40C..125C,reel 3000,-,33
+number,TPS3840PL30DBVR,SOT-23-5,-40C..125C,reel 3000,output=push-pull valid_from=300mV,35
