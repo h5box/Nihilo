@@ -1,0 +1,8 @@
+- `source.csv` `ambient` is `-40C..125C` from Addendum p22 (`TPS61070DDCR`); `limits.csv` `ambient` is `-40C..85C` from Recommended Operating Conditions `8.3` (p4).
+- `TPS61071`, `TPS61072`, `TPS61073` share this datasheet with different power-save mode, frequency, and EN thresholds; omitted since only `TPS61070DDCR` is listed.
+- `amps` is `-` because Recommended Operating Conditions promises no continuous output current (p1 cites 75 mA / 150 mA / 200 mA examples; 600 mA is the peak switch limit).
+- `enable_high` (`0.8 x VBAT`) and `enable_low` (`0.2 x VBAT`) are recorded in `xVCC` (p5).
+- `feedback_current` (`0.01 uA` typ) and `compensation=inside` come from section `11.2.2.1` (p12).
+- `inductor` is `2.2..10 uH`, typ `4.7 uH` (p13); `input_capacitor` is `10 uF` min/typ (p13); `output_capacitor` is `10 uF` typ (p14; `4.5 uF` is a ripple example calculation, not a hard IC min).
+- `theta_jc_bottom` is `-` (`8.4` prints `n/a`; `DDC0006A` has no exposed pad below).
+- `DDC0006A` (p26-27) is `SOT-23-THIN` (`1.1 max height`, JEDEC `MO-193`); land pattern prints `2.7` centre-to-centre (`land_centres`).

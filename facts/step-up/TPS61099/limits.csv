@@ -1,0 +1,15 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+all,absolute,VOUT,-0.3V,6.0V,4
+all,absolute,FB,-0.3V,6.0V,4
+all,absolute,EN,-0.3V,6.0V,4
+all,absolute,SW,-0.3V,6.0V,4
+all,absolute,VIN,-0.3V,6.0V,4
+all,operating,VIN,0.7V,5.5V,4
+all,operating,VOUT,1.8V,5.5V,4
+all,watts,,-,-,-
+all,theta-ja,,-,71.7C/W,4
+all,junction,,-40C,125C,4
+TPS61099DRVR,ambient,,-40C,150C,22
+TPS610995DRVR,ambient,,-40C,125C,22
+all,esd-hbm,,-,2000V,4

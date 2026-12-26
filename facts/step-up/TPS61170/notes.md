@@ -1,0 +1,10 @@
+- `source.csv` `ambient` is `-40C..125C` (Addendum p26); `limits.csv` `ambient` is `-40C..85C` from Recommended Operating Conditions `7.3` (p4).
+- `amps` is `-` (p1 cites 300 mA at 12 V / 150 mA at 24 V typical; `7.3` promises no continuous output current; 1.2 A is switch limit).
+- `output_range` `least` is `-` (`7.3` prints formula `VIN` as min, max `38 V`).
+- `low_ohms` (`0.3/0.6 ohm`) is at `VIN = 3.6 V` (highest voltage printed, p5); `VIN = 3.0 V` gives `0.7 ohm` max.
+- `limit_kind` is `-` (text p10 says inductor current triggers cycle-by-cycle turn-off without printing the word `peak`).
+- `quiescent_current` is `-` (`2.3 mA` max on p5 is "Device PWM switching no load", not non-switching).
+- `softstart_time` is `-` (p10 states 32 steps x 213 us; not multiplied per rule 1).
+- `amplifier_gm` (`240/320/400 uA/V`) is printed as `umho` on p5; `power_gm` is `-` (p19 gives `Rsense = 100 mohm`).
+- `input_capacitor` (`1 uF` min, `4.7 uF` typ, p1/p19) and `output_capacitor` (`1..10 uF`, p4; `4.7 uF` typ in Fig 1 p1).
+- `DRV0006D` (p31-32, `12/2019`) and `DRV0006A` (p34-35, `09/2026`) share identical dimensions.

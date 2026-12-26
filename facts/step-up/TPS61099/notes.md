@@ -1,0 +1,10 @@
+- `TPS61099DRVR` is adjustable (`VREF = 0.98/1.00/1.02 V` PWM, `1.03 V` PFM; Op temp `-40..150 C`); `TPS610995DRVR` is fixed `3.6 V` (`3.53/3.6/3.67 V` PWM, `3.71 V` PFM; Op temp `-40..125 C`).
+- `amps` is `-` (p1 cites 300 mA example; `6.3` promises no continuous output current; 1 A is peak switch limit).
+- `frequency` is `-` (hysteretic control, not fixed, p10).
+- `low_ohms` (`250 mohm`) and `high_ohms` (`300/350 mohm`) are at `VOUT = 5.0 V` (highest printed, p5).
+- `switch_limit` (`0.8/1/1.25 A`) is for `VOUT >= 2.5 V` boost operation; for `VOUT < 2.5 V` it is `0.5/0.75 A` (p5).
+- `enable_rise` (`max 1.2 V`) and `enable_fall` (`min 0.4 V`) are thresholds for `VIN > 1.5 V` per `forms.md` because high is under MAX and low under MIN; for `VIN <= 1.5 V`, `VIH` max is `0.8 x VIN` and `VIL` min is `0.2 x VIN` (p6).
+- `softstart_time` is `-` (p11 describes a 500 us ramp to `0.7 x ILIM` after `VOUT > 1.6 V`, p12 says total start-up time depends on `VIN` and load).
+- `lockout_fall` (`0.4 V` typ) comes from section `7.3.2` (p11).
+- `DRV0006A` thermal metrics (p4) are used (`RthetaJA = 71.7`, `RthetaJB = 33.9`, `RthetaJCbot = 14.4 C/W`); `YFF` DSBGA variants are omitted.
+- Package outline `DRV0006A` (`p28-29`, rev `09/2026`) gives `below_across = 1 +/- 0.1 mm` and `below_along = 1.6 +/- 0.1 mm` (`7` pins incl. `EP`).

@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,-
+title,TPS61170 1.2-A High-Voltage Boost Converter in 2-mm x 2-mm QFN Package,,,,,1
+document,SLVS789D,,,,,1
+revision,D,,,,,1
+date,DECEMBER 2014,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps61170.pdf,,,,,-
+sha256,a6dfb2926a3cf92aeae68c9f9339a35c0d650b92cff23415a056ea7f82519106,,,,,-
+pages,37,,,,,-
+number,TPS61170DRVR,WSON-6,-40C..125C,reel 3000,-,26

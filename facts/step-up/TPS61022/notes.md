@@ -1,0 +1,10 @@
+- `amps` is `-`: 8 A is the valley switch current limit; Recommended Operating Conditions (p4) promises no output current (Table 8-1 shows 3 A design example).
+- `operating` `VIN` is `0.5V..5.5V` (`VOUT` pre-biased > 0.7 V); max drops to `4.8V` when `VOUT` is pre-biased < 0.7 V (p4).
+- `feedback_voltage` records PWM mode (`585/600/615 mV`); PFM mode is `590/606 mV` (p5).
+- `frequency` records `1.0 MHz` at `VIN = 3.6 V`; it drops to `0.6 MHz` at `VIN = 1.0 V` (p5).
+- `shutdown_current` mixes `typ=0.25 uA` (25 C) and `most=3.5 uA` (`TJ` up to 85 C); max at 25 C is `0.6 uA` (p5).
+- `output_capacitor` records the first row (`IOUT >= 3 A`: `30/30/1000 uF`, p4); `IOUT` 1.5..3 A needs `20 uF` min, `<= 1.5 A` needs `10 uF` min.
+- `enable_rise` / `enable_fall` are thresholds per `forms.md` because `VEN_H` (`1.2 V`) sits under MAX and `VEN_L` (`0.35/0.42/0.45 V`) has a typ between min and max (p5).
+- `lockout_rise` records `VIN` rising at `VOUT = 0 V` (`1.7/1.8 V`); at `VOUT > 2.2 V` it is `1.3/1.6 V` (p5).
+- `theta_jc_bottom` is `-` (no center thermal pad; `6.4` lists `RthetaJC = 70.2 C/W`). `case.csv` `lead_length` / `lead_width` give the 4 right-side leads (`0.2..0.3 mm`); pads 1/3 are `0.85..1.05 x 0.3..0.4 mm`, pad 2 is `1.15..1.35 x 0.15..0.25 mm` (p25).
+- `lands.csv` uses RWU0007A top-view land pattern (p26) with origin at `PKG CL`, so all `land_*` in `case.csv` are `-`.

@@ -1,0 +1,7 @@
+- `amps` is `-` (`6.3` promises no continuous output current; p1/p12 cite 2.4 A example; 6.3 A is typ valley switch limit).
+- `theta-ja` is `93C/W` (Standard, no vias, first printed, p4); with vias underneath is `56C/W`, EVM is `60.0C/W`.
+- `feedback_voltage` records PWM mode (`1.171/1.195/1.219 V`); PFM mode is `101.2% VFB` (p5).
+- `enable_rise` (`max 1.0 V`) and `enable_fall` (`min 0.4 V`) come from table `6.5` (p5) as thresholds; p3 Pin Functions mentions `> 1.2 V`.
+- `theta_jc_bottom` is `-` (no center thermal pad; `6.4` gives `RthetaJC = 57.8 C/W`).
+- `case.csv` `lead_length` / `lead_width` give pads 1-4 (`0.35..0.45 x 0.2..0.3 mm`); pads 6/7 are `0.6..0.8` / `0.9..1.1 x 0.25..0.35 mm` (p22).
+- `lands.csv` uses `RNS0007A` top view (p23, origin at `PKG CL`; pin 5 centreline sits `0.015` below `PKG CL`). Note pads 1-4 are NSMD (red copper `0.25 x 0.6`), while pads 5-7 are SMD whose printed dimensions (`2.4 x 0.25`, `0.9 x 0.3`, `1.2 x 0.3`) mark the green solder mask openings (copper extends `>= 0.05 mm` all around).
