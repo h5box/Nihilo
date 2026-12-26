@@ -71,6 +71,7 @@ not search longer than twenty minutes.
     python3 plan/reading/facts.py check facts/        # 0 faults
     git add facts && git commit -m "Block 7" && git push origin reading/0N
     git fetch origin main && git merge --no-edit origin/main
+    git diff ORIG_HEAD HEAD -- plan/reading/forms.md        # what the merge has made clearer: read it before you go on
     python3 plan/reading/facts.py next N facts/
 
 Commit and push after every fifth part as well, so that nothing is lost when your allowance ends, and say so if a push is refused.
