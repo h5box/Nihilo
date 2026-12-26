@@ -76,6 +76,10 @@ shutdown.
 
 **switch** a resistor of `ron` when `closed ≥ 0.5`, else `roff`. With `limit` above 0, as a load switch has it, no more than that
 flows in either direction, and what is over stays as a voltage across it. The corner is not rounded.
+With `arc` above 0, as the contact of a relay has it, opening with more than 0.4 A draws an arc: beyond ± `V` the current
+is `20 S · (|v| - V)`, up to `V` that of `roff`, with `V = 12 V + (arc - 12 V) · min(t / 1 ms, 1)`, or `arc` if that is less,
+`t` after the contact opened. It is out at the first step after 1 µs that ends with less than 0.4 A, or when the contact closes.
+What it burns is heat of the contact. A supply that is stronger than `arc` keeps it for ever.
 
 **supply** `i = (volts - (vp - vm)) / ohms`, sourcing or sinking.
 
@@ -164,7 +168,11 @@ I < 0          fades in t1 with `takes`, then the coil moves the middle by itsel
 `C` is cds + cgd of both, `kp'` contains lambda. The middle has the voltage of the share of the
 period for which it is high, less what the channels, the shunt and the diodes take. New shares
 count at once. The circuit then takes two damped steps of a hundredth of a period, unless something else
-in it is still on its way: whatever is over sooner is no part of a mean.
+in it is still on its way: whatever is over sooner is no part of a mean. Where only the shares are new and move the
+middle by so little that the coil's current changes by less than 10 mA meanwhile, they are up to a quarter of a period.
+
+A cluster does not begin anew at all, except in `exact`, when a source behind a coil jumps by less than 10 mV, as that
+of a motor's model does every 10 us, or a load beside such a motor by so little that the capacitors let its net move by next to nothing.
 
 **pmsm** From each terminal to a star point without a connection:
 
@@ -264,6 +272,11 @@ too much of a unit that is alone is put right in the next steps. That takes the 
 
 Nodes inside of a part that only resistors, coils, switches and sources lead to have no voltage of their own that a
 formula could get wrong, so they do not make steps shorter.
+
+What a cluster took from a net and what the net was told of it are compared whenever the two meet again. Where a net of
+1 µF or more is off by more than 0.3 V for that, at a current of more than 1 mA, the simulation ends and says so (S020).
+What stays below is made up for in the next steps. A signal cluster that slept for 0.15 s behind 62 Ω and a diode was seen
+to be off by 1.2 µC when its supply went: the last half millivolt counts for all of its sleep.
 
 What remains falls apart into **signal clusters** that share no free node. They see
 the supply nets as fixed voltages.

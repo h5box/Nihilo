@@ -387,8 +387,8 @@ const ALUMINIUM: &str = "typical values of the Aluminum Association for temper T
 /// Printed samples were filled to 100 % and tested at room temperature.
 ///
 /// Estimates, for want of a document: Poisson's ratio of the plastics and the steels, and the strength of PLA
-/// across the layers, which is taken to fall as that of PETG does.
-pub const MATERIALS: [Material; 10] = [
+/// across the layers, which is taken to fall as that of PETG does. Rubber keeps its volume, so TPU has almost 0.5.
+pub const MATERIALS: [Material; 11] = [
     Material {
         name: "PLA",
         density: 1.24,
@@ -434,6 +434,16 @@ pub const MATERIALS: [Material; 10] = [
         poisson: 0.38,
         source: "HP 3D High Reusability PA 12, data sheet",
     },
+    // It does not yield: the strength is the stress at which it tears, six times as long as before.
+    Material {
+        name: "TPU",
+        density: 1.22,
+        strength_mpa: 23.7,
+        across_mpa: 6.4,
+        modulus_mpa: 67.0,
+        poisson: 0.48,
+        source: "UltiMaker TPU 95A, technical data sheet v2.01 of 2025-09-15",
+    },
     Material { name: "6061", density: 2.70, strength_mpa: 276.0, across_mpa: 276.0, modulus_mpa: 68.9e3, poisson: 0.33, source: ALUMINIUM },
     Material { name: "7075", density: 2.81, strength_mpa: 503.0, across_mpa: 503.0, modulus_mpa: 71.7e3, poisson: 0.33, source: ALUMINIUM },
     Material {
@@ -466,6 +476,12 @@ pub const MATERIALS: [Material; 10] = [
 ];
 
 impl Material {
+    /// Whether it stretches like rubber: it holds no thread, and what is computed for small strains says nothing about it. All others
+    /// here are twenty times as stiff.
+    pub fn is_soft(&self) -> bool {
+        self.modulus_mpa < 500.0
+    }
+
     pub fn named(name: &str) -> Option<Material> {
         MATERIALS.into_iter().find(|m| m.name.eq_ignore_ascii_case(name))
     }

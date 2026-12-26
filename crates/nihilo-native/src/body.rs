@@ -4,7 +4,7 @@ use crate::number::Numbers;
 use crate::session::wire::{Reader, Writer};
 use nihilo_ir::{Design, PinRef};
 use nihilo_motion::Bodies;
-use nihilo_motion::machine::{ACTS, Act, Deed};
+use nihilo_motion::machine::{ACTS, Act, Deed, Thing};
 use nihilo_motion::model::ENGINE;
 use nihilo_motion::space::{Pose, Turn};
 
@@ -62,12 +62,13 @@ impl Moves {
         acts.sort_by_key(|a| picoseconds(a.from));
         w.u32(acts.len());
         for a in acts {
-            let nothing = [0.0; 3];
-            let (deed, torque, force, point) = match a.deed {
-                Deed::Hold => (0, 0.0, nothing, nothing),
-                Deed::LetGo => (1, 0.0, nothing, nothing),
-                Deed::Twist(torque) => (2, torque, nothing, nothing),
-                Deed::Push { force, point } => (3, 0.0, force, point),
+            let (nothing, none) = ([0.0; 3], Thing::default());
+            let (deed, torque, force, point, thing) = match a.deed {
+                Deed::Hold => (0, 0.0, nothing, nothing, none),
+                Deed::LetGo => (1, 0.0, nothing, nothing, none),
+                Deed::Twist(torque) => (2, torque, nothing, nothing, none),
+                Deed::Push { force, point } => (3, 0.0, force, point, none),
+                Deed::Pinch(thing) => (4, 0.0, nothing, nothing, thing),
             };
             w.u64(picoseconds(a.from));
             w.u64(a.until.map_or(u64::MAX, picoseconds));
@@ -75,6 +76,10 @@ impl Moves {
             w.u32(a.link);
             w.f64(torque);
             force.into_iter().chain(point).for_each(|x| w.f64(x));
+            w.f64(thing.angle);
+            w.u32(thing.side as u32 as usize);
+            w.f64(thing.stiffness);
+            w.f64(thing.lever);
         }
     }
 }
@@ -102,6 +107,8 @@ pub struct Track {
     pub speed: Vec<f64>,
     /// What the gear did to the joint in the step before, N m or N.
     pub torque: Vec<f64>,
+    /// How hard it pressed on what lay in its way, N.
+    pub pinch: Vec<f64>,
 }
 
 impl Motion {
@@ -141,6 +148,7 @@ impl Motion {
                 t.angle.push(rest.f64()?);
                 t.speed.push(rest.f64()?);
                 t.torque.push(rest.f64()?);
+                t.pinch.push(rest.f64()?);
             }
             if loose {
                 let mut seven = [0.0; 7];

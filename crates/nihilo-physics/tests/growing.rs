@@ -102,6 +102,34 @@ fn what_grows() {
     assert_eq!(watts(&d, &[run(&d, "low", 0.5)])[part(&d, "low")], 0.5);
 }
 
+/// A relay: its coil of 225 ohm at 12 V, by hand 0.64 W, is copper. What its contacts make of the current of a motor
+/// stays, or a loop that is not there heats it until copper melts.
+#[test]
+fn contacts_are_no_copper_wire() {
+    let d = design(
+        "use relay/grk\n
+         device T { net V 12V; net GND ground; net A; net B
+            k: Grk112; k.COIL1 -- V; k.COIL2 -- GND; k.COM -- A; k.NC -- B
+            board { size 60mm x 40mm } }",
+    );
+    let k = part(&d, "k");
+    let of = |amps: f64, heat: f64, lasting: bool| {
+        let mut r = quiet_run(&d, 2.0);
+        let s = PartStress { avg_amps: amps, peak_amps: 12.0 / 225.0, avg_watts: heat, ..PartStress::default() };
+        r.nodes[0].parts[k] = PartStress { second_amps: 12.0 / 225.0, second_watts: heat + 0.1, ..s };
+        growing(&d, &[r], lasting)[k]
+    };
+    let coil = 12.0 * 12.0 / 225.0;
+    let grows = of(12.0 / 225.0, coil + 9.4, false);
+    assert!((grows.wire / coil - 1.0).abs() < 1e-9 && grows.channel == 0.0, "{grows:?}");
+    // For half of the time, and in the worst second all of it.
+    assert!((of(6.0 / 225.0, 5.0, false).wire / coil - 0.5).abs() < 1e-9);
+    assert!((of(6.0 / 225.0, 5.0, true).wire / coil - 1.0).abs() < 1e-9);
+    // Without a current in the coil, and never more than there is.
+    assert_eq!(of(0.0, 12.5, false), Growing::default());
+    assert_eq!(of(12.0 / 225.0, 0.2, false).wire, 0.2);
+}
+
 /// A bridge in one chip: DRV8871, whose data sheet draws in figure 1 1.55 times the resistance at 125 C. A regulator
 /// carries as much, but its heat is that of volts that it takes away.
 #[test]

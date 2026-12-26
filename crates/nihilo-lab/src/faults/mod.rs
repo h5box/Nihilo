@@ -29,7 +29,7 @@ use watch::lines;
 /// Parts that break one after the other because the one before did, the first included, and runs
 /// for it.
 const LINKS: usize = 3;
-const CHAIN_RUNS: usize = 16;
+const CHAIN_RUNS: usize = 32;
 /// Second faults that are tried with one of which nobody was told.
 const PARTNERS: usize = 16;
 /// The last round: before it one moment each, the other moments, second faults; then what cannot
@@ -72,6 +72,14 @@ struct Crew<'a> {
     store: &'a Kept,
     /// Hash of everything that a run follows from, up to which one it is.
     base: String,
+}
+
+/// A part that breaks because of what broke before it, and in which of its ways.
+#[derive(Clone, Copy, Debug)]
+struct Link {
+    part: PartId,
+    case: usize,
+    way: usize,
 }
 
 /// What is known of a case so far.
@@ -268,12 +276,13 @@ impl<'a> Crew<'a> {
     /// Every way of a case at one moment.
     fn try_at(&self, rig: &Rig<'a>, case: usize, moment: usize) -> Vec<Seen> {
         let story = &self.stories[self.moments[moment].story];
-        let one = |way: &Vec<list::Effect>| {
-            let acts = rig.prepared.acts(way, &self.highest);
+        let one = |(way, effects): (usize, &Vec<list::Effect>)| {
+            let acts = rig.prepared.acts(effects, &self.highest);
             let script = Script { story, acts: &acts, then: &[] };
-            self.player.play(&rig.bench, &script, &rig.states[&moment], &rig.sounds[&self.moments[moment].story])
+            let seen = self.player.play(&rig.bench, &script, &rig.states[&moment], &rig.sounds[&self.moments[moment].story]);
+            Seen { way, ..seen }
         };
-        self.cases[case].ways.iter().map(one).collect()
+        self.cases[case].ways.iter().enumerate().map(one).collect()
     }
 
     fn rounds(
@@ -380,37 +389,47 @@ impl<'a> Crew<'a> {
         (0..self.cases.len()).filter(mine).filter(|c| !self.cases[*c].ways.iter().flatten().any(clock)).collect()
     }
 
-    /// What a broken part overloads breaks too, in each of its own ways.
+    /// What a broken part overloads breaks too, in each of its own ways, and this for each way of the first fault that
+    /// overloads anything.
     fn chain(&self, case: usize, k: &Known) -> Result<Vec<(usize, Vec<String>, Seen)>, Diags> {
-        let first = k.runs.iter().find_map(|(m, then, s)| Some((*m, s.overload.clone().filter(|_| then.is_empty())?)));
-        let Some((moment, beyond)) = first else {
-            return Ok(Vec::new());
-        };
+        // A way at a moment, what broke after it so far, and the part that is beyond its rating now.
+        let mut open: Vec<(usize, usize, Vec<Link>, Beyond)> = Vec::new();
+        for (moment, then, seen) in &k.runs {
+            let Some(beyond) = seen.overload.as_ref().filter(|_| then.is_empty()) else { continue };
+            if open.iter().all(|o| o.1 != seen.way) {
+                open.push((*moment, seen.way, Vec::new(), beyond.clone()));
+            }
+        }
+        let was = |moment: usize, way: usize| k.runs.iter().any(|(m, then, s)| *m == moment && s.way == way && !then.is_empty());
+        open.retain(|o| !was(o.0, o.1));
         let mut out: Vec<(usize, Vec<String>, Seen)> = Vec::new();
-        // What broke so far, and the part that is beyond its rating now.
-        let mut open: Vec<(Vec<(PartId, usize)>, Beyond)> = vec![(Vec::new(), beyond)];
-        while let Some((before, beyond)) = (!open.is_empty()).then(|| open.remove(0)) {
+        while let Some((moment, way, before, beyond)) = (!open.is_empty()).then(|| open.remove(0)) {
             // What broke in one way does not break in another.
-            let next: Vec<usize> = self.next(&beyond).into_iter().filter(|c| *c != case && before.iter().all(|b| b.1 != *c)).collect();
-            let next = &next[..next.len().min(CHAIN_RUNS - out.len())];
-            if next.is_empty() {
+            let next: Vec<usize> = self.next(&beyond).into_iter().filter(|c| *c != case && before.iter().all(|b| b.case != *c)).collect();
+            if next.is_empty() || out.len() >= CHAIN_RUNS {
                 continue;
             }
-            let others: Vec<usize> = before.iter().map(|b| b.1).chain(next.iter().copied()).collect();
+            let others: Vec<usize> = before.iter().map(|b| b.case).chain(next.iter().copied()).collect();
             let rig = self.joint(case, &others, moment, &[])?;
-            for c in next {
-                let links: Vec<(PartId, usize)> = before.iter().copied().chain([(beyond.part, *c)]).collect();
-                let seen = self.play_chain(&rig, case, &links, moment);
+            // First each fault in one of its ways.
+            let mut links: Vec<Link> = Vec::new();
+            for way in 0..next.iter().map(|c| self.cases[*c].ways.len()).max().unwrap_or(0) {
+                let of = next.iter().filter(|c| way < self.cases[**c].ways.len());
+                links.extend(of.map(|c| Link { part: beyond.part, case: *c, way }));
+            }
+            for link in links.into_iter().take(CHAIN_RUNS - out.len()) {
+                let links: Vec<Link> = before.iter().copied().chain([link]).collect();
+                let seen = self.play_chain(&rig, (case, way), &links, moment);
                 if seen.breach.is_none()
                     && let Some(more) = &seen.overload
                     && links.len() + 1 < LINKS
                 {
-                    open.push((links.clone(), more.clone()));
+                    open.push((moment, way, links.clone(), more.clone()));
                 }
-                let names = links.iter().map(|l| self.name(l.1).to_string()).collect();
+                let names = links.iter().map(|l| self.name(l.case).to_string()).collect();
                 let broken = seen.breach.is_some();
                 out.push((moment, names, seen));
-                if broken || out.len() >= CHAIN_RUNS {
+                if broken {
                     return Ok(out);
                 }
             }
@@ -418,13 +437,13 @@ impl<'a> Crew<'a> {
         Ok(out)
     }
 
-    fn play_chain(&self, rig: &Rig<'a>, case: usize, links: &[(PartId, usize)], moment: usize) -> Seen {
+    fn play_chain(&self, rig: &Rig<'a>, (case, way): (usize, usize), links: &[Link], moment: usize) -> Seen {
         let story = self.moments[moment].story;
-        let acts = |c: usize| rig.prepared.acts(&self.cases[c].ways[0], &self.highest);
-        let then: Vec<_> = links.iter().map(|(part, c)| (*part, acts(*c))).collect();
-        let first = acts(case);
+        let acts = |c: usize, way: usize| rig.prepared.acts(&self.cases[c].ways[way], &self.highest);
+        let then: Vec<_> = links.iter().map(|l| (l.part, acts(l.case, l.way))).collect();
+        let first = acts(case, way);
         let script = Script { story: &self.stories[story], acts: &first, then: &then };
-        self.player.play(&rig.bench, &script, &rig.states[&moment], &rig.sounds[&story])
+        Seen { way, ..self.player.play(&rig.bench, &script, &rig.states[&moment], &rig.sounds[&story]) }
     }
 
     fn name(&self, case: usize) -> &str {

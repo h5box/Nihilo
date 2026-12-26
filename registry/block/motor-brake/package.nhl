@@ -64,12 +64,13 @@ module MotorBrake {
     switch.G -- gate
     switch.S -- gnd
     switch.D -- resistor
-    // What flows in pulses comes from here, 5 A of them at the worst with 3 ohm and
-    // 1 A for each with 5 ohm: they bear 1.4 A at 100 kHz for good. With 0.1 ohm more it would fall by more than the
+    // What flows in pulses comes from here: with 3 ohm that draw 10 A half of the time while a motor brings 5 A, 5 A go in and
+    // out, 1.25 A for each of four, and 0.75 A with 5 ohm. They bear 1.4 A at 100 kHz for good. With 0.1 ohm more it would fall by more than the
     // 1.2 V with each pulse, and it would open and close without end.
     bus -- c_1: Hybrid(56uF) -- gnd
     bus -- c_2: Hybrid(56uF) -- gnd
     bus -- c_3: Hybrid(56uF) -- gnd
+    bus -- c_4: Hybrid(56uF) -- gnd
     // The resistor and its wires are a coil too: what flows in it goes on here.
     resistor -- freewheel: Schottky(5A) -- bus
 
@@ -77,6 +78,7 @@ module MotorBrake {
         place c_1 near switch.S within 15mm
         place c_2 near switch.S within 20mm
         place c_3 near switch.S within 25mm
+        place c_4 near switch.S within 30mm
         place freewheel near switch.D within 10mm
         place r_gate near switch.G within 8mm
         place drive near switch.G within 12mm

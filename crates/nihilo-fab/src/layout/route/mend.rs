@@ -26,7 +26,7 @@ const THOROUGH: u64 = 3;
 
 /// The ways of a net.
 #[derive(Clone)]
-struct Kept {
+pub struct Kept {
     net: usize,
     chains: Vec<Path>,
     links: Vec<Path>,
@@ -34,7 +34,7 @@ struct Kept {
 }
 
 impl Kept {
-    fn of(net: usize, nets: &[Net]) -> Kept {
+    pub fn of(net: usize, nets: &[Net]) -> Kept {
         let n = &nets[net];
         Kept { net, chains: n.chains.clone(), links: n.links.clone(), missing: n.missing.clone() }
     }
@@ -53,7 +53,7 @@ struct Push {
 }
 
 impl Router<'_> {
-    fn lacking(&self) -> usize {
+    pub fn lacking(&self) -> usize {
         self.nets.iter().map(|net| net.missing.len()).sum()
     }
 
@@ -133,6 +133,11 @@ impl Router<'_> {
         (best.0 < start, tries)
     }
 
+    /// Lays a net without any track, and those anew that are in its way.
+    pub fn push_anew(&mut self, n: usize, order: &[usize], pressure: u32, most: usize) -> Vec<Kept> {
+        self.push_through(n, order, &Push { pressure, link: false, whole: false, most })
+    }
+
     /// Lays a net where it would like to be, and those anew that are in its way. Returns how all of
     /// them lay before. Stops as soon as too much is missing, for then all is taken back.
     fn push_through(&mut self, n: usize, order: &[usize], &Push { pressure, link, whole, most }: &Push) -> Vec<Kept> {
@@ -173,7 +178,7 @@ impl Router<'_> {
         before
     }
 
-    fn restore(&mut self, kept: Vec<Kept>) {
+    pub fn restore(&mut self, kept: Vec<Kept>) {
         // First all go: two of them may lie in each other's way.
         kept.iter().for_each(|k| self.lift(k.net));
         for k in kept {
@@ -184,7 +189,7 @@ impl Router<'_> {
     }
 
     /// Remembers where a net lies otherwise than before.
-    fn note_changes(&mut self, before: &Kept) {
+    pub fn note_changes(&mut self, before: &Kept) {
         let old: Vec<&Path> = before.chains.iter().chain(&before.links).collect();
         let new: Vec<Path> = self.nets[before.net].paths().cloned().collect();
         old.iter().filter(|p| !new.contains(p)).for_each(|p| self.note(p));

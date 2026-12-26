@@ -12,6 +12,9 @@ LEG = ("hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle")
 JOINTS = ["left_" + n for n in LEG] + ["neck_pitch", "head_pitch", "head_yaw", "head_roll"] + ["right_" + n for n in LEG]
 # The pose round which the network was trained, rad: init_pos in experiments/v2/onnx_AWD_mujoco.py of the project, without its two antennas.
 HOME = np.array([0.002, 0.053, -0.63, 1.368, -0.784, 0, 0, 0, 0, -0.003, -0.065, 0.635, 1.379, -0.796])
+# How it lies when all joints are free: on its breast, the knees bent as far as the shells let them, the feet flat, the bill up. Rad from HOME, left and right.
+DOWN = dict(left_hip_pitch=0.48, right_hip_pitch=-0.48, left_knee=0.235, right_knee=0.225, left_ankle=0.6, right_ankle=0.6, neck_pitch=0.28, head_pitch=0.36)
+LYING = HOME + [DOWN.get(n, 0) for n in JOINTS]
 TICK = 0.02  # s between two answers of the network
 BEAT = 27  # ticks for two steps
 REACH = 0.25  # rad for an answer of 1
@@ -173,9 +176,18 @@ class Program:
     def __init__(self, port, feel, network, joints=None):
         self.port, self.feel, self.walker, self.joints = port, feel, Walker(network), joints or Joints()
         self.wish = None  # m/s ahead, m/s to the left, rad/s to the left, from whoever steers; None: it stands in its pose and the network rests
+        self.pose, self.goes = HOME, iter(())  # where it is while nobody steers, and the poses on the way to where it shall be
         self.asked, self.missing, self.silent = 0, 0, []
         self.forgot = set()  # servos that have been silent: without supply they forget how they shall move
         self.angles, self.speeds = HOME.copy(), np.zeros(14)  # in the order of the network
+
+    def lie_down(self, seconds=3.0):
+        """Before all joints are let go: who stands then falls on the bill, and the stops of the knees take the blow."""
+        self.wish, begins, n = None, self.pose, round(seconds / TICK)
+        self.goes = iter([begins + (LYING - begins) * (1 - math.cos(math.pi * (i + 1) / n)) / 2 for i in range(n)])
+
+    def lies(self):
+        return self.pose is not HOME and np.allclose(self.pose, LYING)
 
     def say(self, goal):
         steps = [min(4095, max(0, round(goal[j] / STEP) + MIDDLE)) for j in ORDER]
@@ -213,8 +225,10 @@ class Program:
             self.listen(heard)
             if self.wish is None:
                 self.walker.rest()
-                self.say(HOME)
+                self.pose = next(self.goes, self.pose)
+                self.say(self.pose)
             else:
+                self.pose, self.goes = HOME, iter(())
                 turns, up = self.feel()
                 goal = self.walker.step(turns, 9.81 * up, self.angles, self.speeds, *self.wish)
                 self.say(self.joints.goals(goal, self.angles, self.speeds))

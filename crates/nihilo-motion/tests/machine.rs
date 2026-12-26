@@ -57,7 +57,7 @@ fn the_lever_falls_as_in_mujoco() {
     let falls = m.scenarios.iter().find(|s| s.name == "falls").unwrap();
     let start = moving.start(falls);
     let pivot = moving.joints[0];
-    assert_eq!((start[pivot], moving.acts(falls)), (10f64.to_radians(), Vec::new()));
+    assert_eq!((start[pivot], moving.acts(&m, falls)), (10f64.to_radians(), Vec::new()));
     let ask = json!([{"what": "path", "qpos": [start[pivot]], "step": 2e-5, "every": 2500, "points": 60, "stops": [5e-5, 6.0]}]);
     let Some(theirs) = referee(LEVER, ask) else { return };
     // A tenth of the usual step: the error is proportional to it.
@@ -122,7 +122,7 @@ fn a_scenario_pushes_as_mujoco_does() {
     // rail, sled, arm, hand: whoever carries comes first.
     assert_eq!((&moving.links[..], &moving.joints[..]), (&[0, 3, 1, 2][..], &[3, 1, 2][..]));
     let s = &m.scenarios[0];
-    let acts = moving.acts(s);
+    let acts = moving.acts(&m, s);
     assert_eq!(acts.len(), 5);
     let none = [0.0; 3];
     let act = |from: f64, until: f64, body: &str, torque: [f64; 3], force: [f64; 3], point: [f64; 3]| json!({"from": from, "until": until, "body": body, "torque": torque, "force": force, "point": point});
@@ -152,7 +152,7 @@ fn a_held_joint_stands() {
     let held = TWO.replace("at 600ms load slip 0N", "at 400ms block shoulder\nat 450ms block slip for 100ms\nat 800ms release shoulder");
     let m = written("held", &held);
     let (moving, _) = moving(&m);
-    let acts = moving.acts(&m.scenarios[0]);
+    let acts = moving.acts(&m, &m.scenarios[0]);
     let script: String = (0..100).map(|i| format!("play {} 10 1000\nangles\n", i as f64 * 0.01)).collect();
     let seen = Engine::with(&moving.bodies, &acts).play(&(placed(&moving.start(&m.scenarios[0])) + &script));
     let moves = |link: usize, from: usize, to: usize| (seen[to][link] - seen[from][link]).abs();
@@ -162,6 +162,45 @@ fn a_held_joint_stands() {
     assert!(moves(slip, 44, 54) < 1e-9 && moves(slip, 54, 60) > 1e-4, "{} {}", moves(slip, 44, 54), moves(slip, 54, 60));
 }
 
+/// A sash of 2 kg falls 50 mm onto something: by its energy a spring takes m g + sqrt((m g)^2 + 2 k m g d) at most, and once it is at rest m g.
+/// A flap leans on something at 0.3 m with its weight at 0.2 m.
+#[test]
+fn how_hard_it_presses_on_what_lies_in_its_way() {
+    let source = "machine Window {
+        link frame { box 100mm x 100mm x 20mm; material steel }
+        link sash { box 60mm x 60mm x 40mm; mass 2kg }
+        link flap { mass 1kg; centre 200mm 0mm 0mm; inertia 1e-3kgm2 1e-3kgm2 1e-3kgm2 }
+        joint falls from frame to sash { slide z; range 0mm..200mm }
+        joint leans from frame to flap { hinge y; range -90deg..30deg; damping 2Nms/rad }
+    }
+    scenario caught for 3s {
+        pose falls 54mm
+        pose leans -10deg
+        pinch falls 4mm before 0mm stiffness 1000N/mm for 1s
+        pinch leans 30mm before 30deg at 300mm 20mm 0mm stiffness 100N/mm
+        expect pinch falls ..1500N to 1s
+    }";
+    let m = written("window", source);
+    let (moving, _) = moving(&m);
+    let s = &m.scenarios[0];
+    let acts = moving.acts(&m, s);
+    let (falls, leans) = (moving.joints[0], moving.joints[1]);
+    let script: String = (0..5000).map(|i| format!("play {} 1 100\npinched {falls}\n", i as f64 * 1e-4)).collect();
+    let engine = Engine::with(&moving.bodies, &acts);
+    let seen = engine.play(&(placed(&moving.start(s)) + &script + "play 0.5 25000 100\nangles\npinched " + &leans.to_string() + "\n"));
+    let most = seen[..5000].iter().map(|x| x[0]).fold(0.0, f64::max);
+    let weight = 2.0 * 9.81;
+    let theirs = weight + (weight * weight + 2.0 * 1e6 * weight * 0.05f64).sqrt();
+    println!("{most} N, by hand {theirs}");
+    assert!((most / theirs - 1.0).abs() < 0.01, "{most} {theirs}");
+    // Between 30 mm before 30 degrees and there it stands, and what it presses with is its weight by the levers.
+    let angle = seen[5000][leans];
+    let touches = 30f64.to_radians() - 2.0 * (0.015f64 / (0.3f64.powi(2) + 0.0f64).sqrt()).asin();
+    assert!((angle - touches).abs() < 1e-3, "{angle} {touches}");
+    let theirs = 9.81 * 0.2 * angle.cos() / 0.3;
+    assert!((seen[5001][0] / theirs - 1.0).abs() < 1e-3, "{:?} {theirs}", seen[5001]);
+}
+
 /// What reaches the joint is what the motor gives less the losses of the gear; friction of the joint comes after it.
 #[test]
 fn a_drive_turns_its_joint() {
@@ -169,7 +208,7 @@ fn a_drive_turns_its_joint() {
     let backlash = 0.2f64.to_radians();
     let j = &mut m.joints[0];
     (j.range, j.damping) = (nihilo_ir::Range::new(f64::NEG_INFINITY, f64::INFINITY), 1.0);
-    j.drive = Some(Drive { unit: 0, part: 0, pin: 0, ratio: -15.0, efficiency: 0.85, stiffness: Some(500.0), backlash });
+    j.drive = Some(Drive { unit: 0, part: 0, pin: 0, ratio: -15.0, zero: 0.0, efficiency: 0.85, stiffness: Some(500.0), backlash });
     let slow = |moving: &Moving| {
         let mut b = moving.bodies.clone();
         b.gravity = [0.0; 3];
@@ -221,7 +260,7 @@ fn a_file_has_the_motors() {
         let mut m = compiled(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/lever"));
         let j = &mut m.joints[0];
         (j.friction, j.damping, j.max_torque) = (0.0, 0.0, Some(0.75));
-        j.drive = Some(Drive { unit: 0, part: 0, pin: 0, ratio, efficiency: 1.0, stiffness: None, backlash: 0.0 });
+        j.drive = Some(Drive { unit: 0, part: 0, pin: 0, ratio, zero: 0.0, efficiency: 1.0, stiffness: None, backlash: 0.0 });
         let (moving, _) = Moving::new(&m, |_| Some(1e-5));
         let (_, said) = moving.alone(&m);
         assert!(said.0.len() == 1 && said.0[0].code == "B004" && said.0[0].message.contains("no package says what brakes"), "{said:?}");
@@ -247,7 +286,7 @@ fn a_file_has_the_motors() {
 #[test]
 fn a_rotor_before_its_gear() {
     let mut m = compiled(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/lever"));
-    let drive = Drive { unit: 0, part: 0, pin: 0, ratio: 1.0, efficiency: 1.0, stiffness: None, backlash: 0.0 };
+    let drive = Drive { unit: 0, part: 0, pin: 0, ratio: 1.0, zero: 0.0, efficiency: 1.0, stiffness: None, backlash: 0.0 };
     let number = |value| nihilo_ir::Quantity { value, unit: nihilo_ir::Unit::One };
     assert_eq!(rotor(&m, &drive), None);
     m.designs[0].parts[0].params.insert("rotor".into(), number(5e-6));
@@ -262,7 +301,7 @@ fn a_rotor_before_its_gear() {
 #[test]
 fn a_film_of_a_machine() {
     let mut m = written("film", TWO);
-    m.joints[2].drive = Some(Drive { unit: 0, part: 0, pin: 0, ratio: 5.0, efficiency: 1.0, stiffness: None, backlash: 0.0 });
+    m.joints[2].drive = Some(Drive { unit: 0, part: 0, pin: 0, ratio: 5.0, zero: 0.0, efficiency: 1.0, stiffness: None, backlash: 0.0 });
     m.joints[2].max_torque = Some(3.0);
     // Without units nobody can be asked for the name of the motor.
     let (moving, _) = Moving::new(&m, |_| Some(1e-5));

@@ -23,11 +23,12 @@ part Tps22918 {
     model {
         nmos pass VIN CT VOUT vto 0.6V kp 50 rds 48mohm body_is 1e-9A body_rs 20mohm
         supply pump PUMP VIN volts 7V ohms 1kohm
-        load charge PUMP CT amps 1.66uA volts_min 0.5V
+        load charge PUMP CT amps 0A volts_min 0.5V
         capacitor own CT GND farads 55pF
         switch hold CT GND ron 600ohm roff 1e12ohm closed 1
         switch qod QOD GND ron 24ohm roff 1Gohm
-        load self VIN GND amps 8.7uA volts_min 0.9V
+        // With ON low; the model takes more while it is on.
+        load self VIN GND amps 0.5uA volts_min 0.9V
     }
     behavior "loadswitch.c" { symbol loadswitch; supply VIN on 0.95V off 0.9V }
     rating { amps 2A; peak-amps 2.5A; theta-ja 183.2C/W; junction ..150C; ambient -40C..105C; esd-hbm 2kV }

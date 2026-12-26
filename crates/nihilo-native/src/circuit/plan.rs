@@ -6,7 +6,7 @@
 
 use crate::number::Numbers;
 use nihilo_ir::bus::{PIN_FARADS, TRACE_FARADS_PER_PIN};
-use nihilo_ir::{Design, Element, ElementKind, Interface, NetKind, Node, PartId, PinDef, PinKind, PinRef};
+use nihilo_ir::{Design, Element, ElementKind, Interface, NetKind, Node, PartClass, PartId, PinDef, PinKind, PinRef};
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -122,6 +122,9 @@ pub struct PlacedElement {
     pub behind: Option<usize>,
     /// The next bridge with the same choke, round in a ring.
     pub mate: Option<usize>,
+    /// Another transistor, diode or contact of a part of several, by its number among these: it bears what the first bears.
+    /// Or the way of a converter to its coil: what a converter may give is said for there, not for what it takes.
+    pub beside: Option<usize>,
     /// It stands for these two transistors while their driver says how they switch, and is in no
     /// design.
     pub pair: Option<usize>,
@@ -241,6 +244,8 @@ pub struct Load {
 pub enum MeterKind {
     /// Through the elements of a part that count, unless they are steep.
     Through(PartId),
+    /// Through another element of its kind, by number, unless that is steep.
+    Beside(usize),
     /// Into its supply pin.
     Amps(PartId),
     /// Through the output stage of a pin, by number.
@@ -255,6 +260,8 @@ pub enum MeterKind {
     /// Through an element that is steep, by number.
     Steep(usize),
     Volts(PartId),
+    /// Across an element beside the first, by number.
+    VoltsBeside(usize),
     /// Between gate and source, by number of the element.
     Gate(usize),
     /// Current out of a supply node.
@@ -303,6 +310,24 @@ const FIRM: f64 = 10e-6;
 
 /// A net with less goes wherever the coil of a cable pulls it, F.
 const LOOSE: f64 = 1e-6;
+
+/// s that a voltage has to last to count at a pin that nothing protects. What is shorter is the charge of the node itself:
+/// the inductance of a millimetre of track, 1 nH, already keeps it from flowing so fast. An estimate.
+pub const BRIEF: f64 = 10e-9;
+
+/// s that it has to last where a chip ends the current itself. It is blind for the first microseconds and then takes some to
+/// switch off, 3 us in an A4950 and for the short circuit of a DRV8825, while the current goes on beyond what it is set to.
+/// Their makers let it be set to the very voltage that the pin bears for good (A4950: 5 V / 10 of 0.5 V). An estimate.
+pub const REACTS: f64 = 5e-6;
+
+/// Whether the current of a chip's own transistors leaves it here for a resistor, over which it measures it: a passive pin
+/// that bears no more than a volt.
+pub fn ends_itself(d: &Design, r: PinRef) -> bool {
+    use ElementKind::{Bridge, Nmos, Switch};
+    let pin = &d.def(r.part).pins[r.pin];
+    let mut own = d.parts[r.part].elements.iter().filter(|e| matches!(e.kind, Switch | Nmos | Bridge));
+    pin.kind == PinKind::Passive && pin.absolute.is_some_and(|a| a.max <= 1.0) && own.any(|e| e.nodes.contains(&Node::Pin(r.pin)))
+}
 
 /// Who draws from whom, by number.
 type Draws = BTreeSet<(usize, usize)>;
@@ -459,8 +484,34 @@ impl<'d> Plan<'d> {
         out
     }
 
+    /// Whether a part that is nothing but some transistors, diodes or contacts has a limit for each of them, and this is one
+    /// that stands beside the first.
+    fn is_beside(&self, part: PartId, index: usize) -> bool {
+        use ElementKind::*;
+        let (def, elements) = (self.design.def(part), &self.design.parts[part].elements);
+        if super::way_to_coil(self.design, part) == Some(index) {
+            return true;
+        }
+        let single = matches!(def.class, PartClass::Diode | PartClass::Led | PartClass::Transistor | PartClass::Switch | PartClass::Relay);
+        let family = |kind| match kind {
+            Nmos | Pmos => Some(0),
+            Npn | Pnp => Some(1),
+            Diode => Some(2),
+            Switch => Some(3),
+            _ => None,
+        };
+        let outside = |e: &nihilo_ir::Element| e.nodes.iter().all(|n| matches!(n, Node::Pin(_)));
+        single
+            && index > 0
+            && self.fed_at(part).is_none()
+            && def.pins.len() > 2
+            && family(elements[index].kind).is_some_and(|x| Some(x) == family(elements[0].kind))
+            && outside(&elements[index])
+    }
+
     fn place_elements(&mut self) {
         let feeders = super::feeders(self.design);
+        let mut others = 0;
         for (part, p) in self.design.parts.iter().enumerate() {
             let mut inner: BTreeMap<&str, NodeId> = BTreeMap::new();
             let counted = self.counted(part);
@@ -478,6 +529,10 @@ impl<'d> Plan<'d> {
                     .collect();
                 let measured = index == 0 && self.fed_at(part).is_none();
                 let harness = !self.design.def(part).on_board();
+                let beside = (counted[index].is_none() && self.is_beside(part, index)).then(|| {
+                    others += 1;
+                    others - 1
+                });
                 let feeds = matches!(e.kind, ElementKind::Supply | ElementKind::Battery) && feeders.contains(&part);
                 self.elements.push(PlacedElement {
                     part,
@@ -489,12 +544,14 @@ impl<'d> Plan<'d> {
                     cluster: None,
                     measured,
                     counted: counted[index],
-                    limited: e.kind == ElementKind::Switch && (e.params["limit"] != 0.0 || e.bind.contains_key("limit")),
+                    limited: e.kind == ElementKind::Switch
+                        && ["limit", "arc"].iter().any(|x| e.params.get(*x).is_some_and(|v| *v != 0.0) || e.bind.contains_key(*x)),
                     choke: None,
                     choke_end: 0,
                     arms: 0,
                     behind: None,
                     mate: None,
+                    beside,
                     pair: None,
                 });
             }
@@ -540,6 +597,7 @@ impl<'d> Plan<'d> {
                 cluster: None,
                 measured: false,
                 counted: None,
+                beside: None,
                 limited: false,
                 choke: None,
                 choke_end: 0,
@@ -1288,7 +1346,12 @@ impl<'d> Plan<'d> {
         if self.elements[coil].kind != Inductor {
             return Vec::new();
         }
-        let middles: Vec<NodeId> = self.elements.iter().filter(|e| e.kind == Bridge).map(|e| e.nodes[1]).collect();
+        // A bridge ends at its middle, or behind the contacts between that and its coil.
+        let mut middles = Vec::new();
+        for e in self.elements.iter().filter(|e| e.kind == Bridge) {
+            middles.push(e.nodes[1]);
+            middles.extend(self.behind_contacts([e.nodes[0], e.nodes[1], e.nodes[2]]).map(|(node, ..)| node));
+        }
         let mut nodes = vec![self.elements[coil].nodes[1 - end]];
         let (mut next, mut found) = (0, BTreeSet::new());
         while let Some(n) = nodes.get(next).copied() {
@@ -1573,6 +1636,11 @@ impl<'d> Plan<'d> {
                     kinds.insert(MeterKind::Steep(number));
                 } else if e.counted.is_some() {
                     kinds.insert(MeterKind::Through(e.part));
+                } else if e.beside.is_some() {
+                    kinds.insert(MeterKind::Beside(number));
+                }
+                if e.bears_volts_beside() {
+                    kinds.insert(MeterKind::VoltsBeside(number));
                 }
                 if e.measured {
                     kinds.insert(MeterKind::Volts(e.part));
@@ -1630,6 +1698,11 @@ impl<'d> Plan<'d> {
         }
     }
 
+    /// How many elements stand beside the first of their parts.
+    pub fn others(&self) -> usize {
+        self.elements.iter().filter(|e| e.beside.is_some()).count()
+    }
+
     /// A pin with an output stage.
     pub fn drives(&self, pin: usize) -> bool {
         let q = self.pin_def(self.pins[pin].r);
@@ -1652,6 +1725,10 @@ impl PlacedElement {
     pub fn carrying(&self) -> impl Iterator<Item = NodeId> + '_ {
         let n = if self.kind == ElementKind::Ldo { 3 } else { self.nodes.len() };
         self.nodes[..n].iter().copied()
+    }
+    /// What the way of a converter to its coil drops is no voltage that its part has to bear.
+    pub fn bears_volts_beside(&self) -> bool {
+        self.beside.is_some() && self.kind != ElementKind::Resistor
     }
     /// The current is no straight function of the voltages. Whether a capacitor
     /// loses capacitance under bias is a matter of values, so any may bend.
@@ -1688,8 +1765,13 @@ pub fn has_cell(q: &PinDef) -> bool {
 /// 0.7 V there, a few 1 V. What stands more, as the pin of a bootstrap or of a charge pump does, has no such diode.
 pub const DIODE_VOLTS: f64 = 1.0;
 
+/// Whether a pin that goes below ground meets a diode there. One that bears more than a volt has none.
+pub fn is_clamped(q: &PinDef) -> bool {
+    has_cell(q) && q.absolute.is_none_or(|a| a.min >= -1.0)
+}
+
 fn guard(q: &PinDef) -> Guard {
-    if !has_cell(q) || q.absolute.is_some_and(|a| a.min < -1.0) {
+    if !is_clamped(q) {
         return Guard::None;
     }
     match (q.supply.is_some(), q.absolute, q.absolute_over_supply) {

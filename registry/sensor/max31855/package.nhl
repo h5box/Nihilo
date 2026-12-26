@@ -31,8 +31,8 @@ part Max31855K {
     rating { theta-ja 170C/W; junction ..150C; ambient -40C..125C; esd-hbm 2kV }
     stimulus temperature 25C -40C..125C "temperature of the chip, which has to be that of the cold end" ask "temperature beside the jig" "治具旁的温度" within 2C
     // What one chip differs from another in, from -20 to 85 C.
-    stimulus error 0C -2C..2C bench -2C..2C "error of the thermocouple's temperature"
-    stimulus own_error 0C -2C..2C bench -2C..2C "error of its own temperature"
+    stimulus error 0C -2C..2C bench -2C..2C "error of the thermocouple's temperature; above 0 it reads too much"
+    stimulus own_error 0C -2C..2C bench -2C..2C "error of its own temperature; above 0 it reads too much, and the thermocouple with it"
     behavior "max31855.c" { symbol max31855; supply VCC on 2.5V off 2.3V }
     driver "max31855_drv.c" "max31855_drv.h"
     driver "model/spi/spi_hand.c" "model/spi/spi_hand.h"

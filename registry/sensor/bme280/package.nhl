@@ -35,7 +35,7 @@ part Bme280 {
         maker "Bosch Sensortec"; mpn "BME280"; lcsc "C92489"
         cpl 0deg; look-for "the hole in the lid lies beside pins 2 and 3"
         price 11.7411USD; price 10.6092USD from 10; price 9.8864USD from 30; price 7.7458USD from 100
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/ad76ddf396e919f95af704854cf6feea.pdf"
+        as-of "2026-12-24"; datasheet "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme280-ds002.pdf"
     }
     // Seen from above its pins count clockwise, and pin 1 is at the upper right.
     footprint "LGA-8-2.5x2.5" {

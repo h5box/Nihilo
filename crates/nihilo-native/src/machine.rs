@@ -284,6 +284,7 @@ impl Builder<'_> {
             off_board: false,
             plug: None,
             mass_g: None,
+            forgets: None,
             fails: Vec::new(),
             tells_temperature: false,
             pins,
@@ -530,6 +531,7 @@ impl Whole {
             nodes: 1,
             chain: None,
             judge: false,
+            seldom: None,
             steps,
             expects: expects.collect::<Result<_, _>>()?,
             origin: sc.origin.clone(),
@@ -583,6 +585,7 @@ impl Whole {
             | MachineAction::Release { .. }
             | MachineAction::Load { .. }
             | MachineAction::Push { .. }
+            | MachineAction::Pinch { .. }
             | MachineAction::Cut { .. } => return Ok(None),
         }))
     }
@@ -735,6 +738,6 @@ impl Stand {
     pub fn moves(&self, sc: &MachineScenario) -> Moves {
         let moves = |l: &usize| self.moving.bodies.links[*l].joint.axis().is_some();
         let pose = self.moving.start(sc).into_iter().enumerate().filter(|(l, _)| moves(l)).collect();
-        Moves { pose, acts: self.moving.acts(sc) }
+        Moves { pose, acts: self.moving.acts(&self.whole.machine, sc) }
     }
 }

@@ -778,7 +778,9 @@ fn wire_of_pulses(switches: bool) {
 #[test]
 fn pulses_around_the_middle() {
     let wires = "p: Pulser\np.GND -- GND\nf: Follower\nf.GND -- GND\np.OUT -- f.IN\n";
-    let story = "at 0ms set p.around 1\nat 1ms set p.duty 0.25\nat 1.21ms set p.around 0\nat 1.27ms set p.hertz 0";
+    // What is set at 0 s is heard: without a frequency there are no pulses yet, and the first period begins at 1 ms.
+    let story = "at 0ms set p.hertz 0\nat 0ms set p.around 1\nat 0.5ms set p.duty 0.25\nat 1ms set p.hertz 20000\n\
+                 at 1.21ms set p.around 0\nat 1.27ms set p.hertz 0";
     let told = play("", wires, story);
     let first = "20000.0 Hz 0.2500 around from 1000.000 at 1000.000 us";
     assert_eq!(told["f"][0], first);
@@ -1094,6 +1096,36 @@ fn a_terminal_hears_through_transceivers() {
     let swapped = board.replace("ta.A -- tb.A", "ta.A -- tb.B").replace("ta.B -- tb.B", "ta.B -- tb.A");
     let (shown, _) = with_terminal(&swapped, harness, "at 1ms send a \"over the pair\"");
     assert_ne!(shown, "over the pair");
+}
+
+/// A transceiver whose model drives its output in the middle of a character that shows there: the character stays whole, and
+/// after it the output is where the model wants it. One that lets go does so at once, for its receiver is off.
+#[test]
+fn an_output_goes_where_its_model_says_after_a_character() {
+    let mut board =
+        String::from("net HEARD\nta.A -- tb.A\nta.B -- tb.B\nta.A -- r1: Res(100ohm) -- ta.B\nHEARD -- down: Res(10k) -- GND\n");
+    for (n, part, level) in [("a", "PairDriver", "VDD"), ("b", "PairMinded", "GND")] {
+        board += &format!("t{n}: {part}\nt{n}.VCC -- VDD\nt{n}.GND -- GND\nt{n}.NRE -- GND\nt{n}.DE -- {level}\n");
+    }
+    let harness =
+        "tb.R -- HEARD\na: Serial(1000000baud)\na.GND -- GND\na.TX -- ta.D\nx: BitTerminal(1000000baud)\nx.GND -- GND\nx.RX -- HEARD\n";
+    let volts = |before: u32, after: u32| {
+        let story = format!("at 0ms set tb.rest {before}\nat 1ms send a \"U\"\nat 1.0042ms set tb.rest {after}");
+        let (d, image) = build(&board, harness, &story);
+        let sc = Scenario { duration: 1.1e-3, ..d.scenarios[0].clone() };
+        let mut s = Session::start(&image, &d, &SessionOptions { fidelity: Fidelity::Fast, nodes: 1, chain: None }).unwrap();
+        s.begin(&d, &sc, &RunOptions::default()).unwrap();
+        s.run_until(1.05e-3).unwrap();
+        let rests = s.volts(0, d.nets.iter().position(|n| n.name == "HEARD").unwrap()).unwrap();
+        s.run_until(sc.duration).unwrap();
+        (rests, s.finish().unwrap().nodes[0].consoles["x"].clone())
+    };
+    let (high, text) = volts(0, 1);
+    assert!(high > 4.0 && text.contains('U'), "{high} {text:?}");
+    let (low, text) = volts(1, 0);
+    assert!(low < 0.1 && text.contains('U'), "{low} {text:?}");
+    let (free, text) = volts(1, 2);
+    assert!(free < 0.1 && !text.contains('U'), "{free} {text:?}");
 }
 
 /// In `exact` the pair and the pins of its transceivers have the bits too, and nobody takes them for edges of others.

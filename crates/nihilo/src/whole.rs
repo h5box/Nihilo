@@ -32,7 +32,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
         return Ok(out);
     };
     let frame = c.bodies.as_ref().map(|b| {
-        let (f, wrong) = frame::made(b);
+        let (f, wrong) = frame::made(b, Some(m));
         out.diags.extend(Diags(wrong.0.into_iter().chain(f.compared(m).0).filter(|x| x.severity > Severity::Note).collect()));
         f
     });

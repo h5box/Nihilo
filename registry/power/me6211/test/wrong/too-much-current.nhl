@@ -1,0 +1,30 @@
+// S003 "average current"
+// A tenth more than the 500 mA of its rating, for as long as it takes to get hot.
+use passive
+use power/me6211
+use world/bench-supply
+use world/bench-load
+
+device Wrong {
+    net MAIN 4.3V
+    net OUT 3.3V
+    net GND ground
+    u: Me6211c33
+    u.VIN -- MAIN
+    u.CE -- MAIN
+    u.VSS -- GND
+    u.VOUT -- OUT
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- OUT
+        load.N -- GND
+    }
+}
+
+scenario carries for 1200ms {
+    set main.volts 4.3V
+    at 5ms set load.amps 550mA
+}

@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Alpha & Omega Semiconductor,-,-,-,-,1
+all,title,AO3401A 30V P-Channel MOSFET,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,3.1,-,-,-,-,1
+all,date,December 2023,-,-,-,-,1
+all,address,https://www.aosmd.com/sites/default/files/res/datasheets/AO3401A.pdf,-,-,-,-,-
+all,sha256,0d8e3261ae280e007b5837fff60c55142f2d92af71edc4d02aee6f7a760a785c,-,-,-,-,-
+all,pages,5,-,-,-,-,-
+all,title_b,SOT23 PACKAGE OUTLINE,-,-,-,-,B1
+all,document_b,PO-00001,-,-,-,-,B1
+all,revision_b,N,-,-,-,-,B1
+all,date_b,-,-,-,-,-,-
+all,address_b,https://www.aosmd.com/sites/default/files/res/package/SOT23.pdf,-,-,-,-,-
+all,sha256_b,b6fac64d55f133ce74dd85ddddc618c3d5408e9531cb21e660f6a8ef3d8c5408,-,-,-,-,-
+all,pages_b,1,-,-,-,-,-
+all,number,AO3401A,SOT-23,-,-,-,1

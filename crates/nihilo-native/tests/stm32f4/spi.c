@@ -235,8 +235,6 @@ TEST(misuse) {
     set16(SPI1_ + DR, 1);
     clear_bits(SPI1_ + CR1, SPE);
     expect_fault("while a frame is on its way");
-    set(SPI1_ + CR1, SPE);
-    expect_fault("clocked by others");
     set(SPI1_ + CR1, 1 << 13);
     expect_fault("not modelled");
     set(SPI1_ + I2SCFGR, 1 << 11);

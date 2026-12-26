@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS62840 1.8-V to 6.5-V, 750-mA, 60-nA IQ Step-Down Converter",-,-,-,-,1
+all,document,SLVSEC6D,-,-,-,-,1
+all,revision,D,-,-,-,-,1
+all,date,MARCH 2020,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps62840.pdf,-,-,-,-,-
+all,sha256,b715ae80beb8f08b5c4a417537c5f52e01ad0a52f3791c240146b72fec5f3214,-,-,-,-,-
+all,pages,45,-,-,-,-,-
+all,number,TPS62840DLCR,VSON-HR-8,-40C..125C,reel 3000,-,31
+all,number,TPS62841DLCR,VSON-HR-8,-40C..125C,reel 3000,output_range=0.8V..1.55V,31
+all,number,TPS62849DLCR,VSON-HR-8,-40C..125C,reel 3000,output_voltage=3.4V,31

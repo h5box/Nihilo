@@ -35,7 +35,9 @@ into the files a factory needs to build it. There is nothing to draw.
    `--exact` takes the finer steps that `redteam` and `fab` insist on; run it once before them.
 6. **`nihilo evolve`** tries the variants the `evolve` block allows and lists those
    that no other beats.
-7. **`nihilo redteam`** attacks the device: reversed and noisy supply, sparks, heat,
+7. **`nihilo redteam first`** before the first draft of a board: a spark into each contact, slipping
+   wires, a supply the wrong way round. What it breaks wants parts at the connectors, and so another layout.
+   **`nihilo redteam`** attacks the device: reversed and noisy supply, sparks, heat,
    cold, cut power, garbage on the buses. Fix what breaks and run it again. A finding ends
    with the command that repeats that one attack and writes its voltages to
    `build/redteam/`: start with the first thing that goes beyond its limit there.
