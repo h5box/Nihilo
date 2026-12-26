@@ -2,13 +2,13 @@
 
 mod fake;
 
-use nihilo_ir::{Design, Scenario, SimReport};
+use nihilo_ir::{Design, Frame, Scenario, SimReport};
 use nihilo_native::build::{Image, Pieces, assemble};
 use nihilo_native::small::{Apart, apart};
 use nihilo_native::{RunOptions, build_firmware, circuit, run_scenario, small};
 
 fn play(image: &Image, d: &Design, sc: &Scenario) -> SimReport {
-    let o = RunOptions { waves: Vec::new(), frames_every: Some(0.02), readings: true };
+    let o = RunOptions { waves: Vec::new(), frames_every: Some(0.02), readings: true, within: Vec::new() };
     run_scenario(&mut fake::start(image, d, sc), d, sc, &o).unwrap()
 }
 
@@ -87,6 +87,52 @@ fn what_comes_too_late_is_refused() {
     let mut dark = run.clone();
     dark.nodes[0].frames.clear();
     assert!(apart(&d, &run, &dark, None).wrong[0].starts_with("picture 1 of oled"));
+}
+
+/// Pictures as they are seen every 20 ms. One that is being drawn is half of the one before and half of the one behind.
+#[test]
+fn a_picture_that_is_being_drawn_is_none() {
+    let Some((d, full)) = fake::example() else { return };
+    let mut run = play(&full, &d, fake::scenario(&d, "boot"));
+    let last = run.nodes[0].frames.last().unwrap().clone();
+    // Six grey pixels.
+    let of = |at: f64, pixels: &str| Frame { at, width: 6, height: 1, channels: 1, pixels: pixels.into(), ..last.clone() };
+    let (dark, half, whole, other) = ("AAAAAAAA", "AQIDAAAA", "AQIDBAUG", "BgUEAwIB");
+    run.nodes[0].frames = vec![of(1.0, dark), of(1.02, whole)];
+    let with = |frames| {
+        let mut small = run.clone();
+        small.nodes[0].frames = frames;
+        apart(&d, &run, &small, None).wrong
+    };
+    assert_eq!(with(vec![of(1.0, dark), of(1.02, half), of(1.04, whole)]), Vec::<String>::new());
+    // Quite another one, one that never gets ready, and one that comes too late.
+    for wrong in [vec![of(1.02, other)], vec![of(1.02, half)], vec![of(1.1, whole)]] {
+        let all = [vec![of(1.0, dark)], wrong].concat();
+        assert!(!with(all.clone()).is_empty(), "{all:?}");
+    }
+}
+
+/// A thermometer of the hand warmer that tells each voltage two steps too high.
+#[test]
+fn readings_off_by_two_are_refused() {
+    let p = fake::copied("../../examples/blind/hand-warmer");
+    let d = fake::compile(&p);
+    let run = play(&nihilo_native::build(&p, &d).unwrap(), &d, fake::scenario(&d, "empty"));
+    let off = |by: u32| {
+        let mut other = run.clone();
+        other.nodes[0].readings.iter_mut().flat_map(|r| &mut r.codes).for_each(|(_, code)| *code += by);
+        assert!(other.nodes[0].readings.iter().any(|r| !r.codes.is_empty()));
+        apart(&d, &run, &other, None).wrong
+    };
+    assert_eq!(off(1), Vec::<String>::new());
+    assert!(off(2)[0].starts_with("the converter tells "), "{:?}", off(2));
+}
+
+/// The transceiver of this board drives a bus that a surge pulls to -44 V. The gates between it and its supply took an old voltage of
+/// that supply for the one of the step before, and a current flowed that nobody sent.
+#[test]
+fn a_supply_that_moves_leaves_no_current_behind() {
+    alike("blind/busbar-thermometer", "frames");
 }
 
 /// A comparator gets its supply in the middle of a step of the circuit that it listens to. That one then told the supply what
@@ -231,4 +277,39 @@ fn a_converter_may_be_one_step_off_and_not_two() {
     let text = other.nodes[0].consoles.get_mut("term").unwrap();
     *text = text.replacen("V=", "W=", 1);
     assert!(wrong(&other, None)[0].starts_with("term reads "));
+}
+
+/// A form holds for what it has been tried with. Here it was tried with `boot` alone: the same again is within that, but not a buzzer,
+/// nor a supply of 5.5 V, nor a day of 60 °C.
+#[test]
+fn who_leaves_the_range_says_so() {
+    let Some((d, _)) = fake::example() else { return };
+    let p = fake::example_project();
+    let small = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
+    let boot = fake::scenario(&d, "boot");
+    let range = small::Range::of(&d, &[play(&small, &d, boot)]).unwrap();
+    println!("{range:?}");
+    // All on a day like that of `boot`.
+    let left = |sc: &Scenario| {
+        let o = RunOptions { within: range.within(&d), ..RunOptions::default() };
+        let run = run_scenario(&mut fake::start(&small, &d, sc), &d, sc, &o).unwrap();
+        range.left(&d, sc, &run)
+    };
+    assert_eq!(left(boot), None);
+
+    let (at, words) = left(&Scenario { ambient_c: boot.ambient_c, ..fake::scenario(&d, "beep").clone() }).unwrap();
+    println!("{at} {words}");
+    assert!(words.contains("are taken from"), "{words}");
+
+    let mut more = boot.clone();
+    let host = d.parts.iter().position(|p| p.path == "host").unwrap();
+    let step = |action| nihilo_ir::Step { at: 1.5, node: None, action };
+    more.steps = vec![step(nihilo_ir::Action::Set { part: host, stimulus: "volts".into(), value: 5.5, over: 0.0 })];
+    let (at, words) = left(&more).unwrap();
+    println!("{at} {words}");
+    assert!((1.5..1.501).contains(&at), "{at}");
+    assert!(words.contains(" is at 5."), "{words}");
+
+    more.steps = vec![step(nihilo_ir::Action::Ambient { celsius: 60.0, over: 0.0 })];
+    assert_eq!(left(&more), Some((1.5, "it is 60 °C around it, and it was tried from 23 to 23 °C".into())));
 }

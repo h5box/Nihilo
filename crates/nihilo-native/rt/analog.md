@@ -472,6 +472,8 @@ each of these has a reason why nobody at a plug, no input of the firmware, no ey
 | A cluster with a filter gets the mean of a supply since the last time, and after 1 ms also what is less | A filter before a converter adds up small errors for as long as its time constant |
 | Whoever reads a voltage gets it solved for this moment, with the supplies behind it, where the line through a step may be 0.1 mV off | A converter tells 1 mV apart, and a step that is good for a level is not good for it |
 | A comparator or a protection whose inputs are far from turning does not look at them, but is told when one has moved half the way (`nh_call_when`) | It would see nothing new. The way is at least twice what the voltages may be off, or it looks as before |
+| What a converter looks at, the supplies of that, and what else hangs on these with capacitors is solved to 0.4 mV and 0.2 ‰, everything else to 5 mV and 1 % | One of 10 bits has steps of 3 mV. A filter beside it that nobody reads gives back a charge, and the supply misses it if the filter is wrong |
+| An input hears nothing while its chip has no supply | In full it does neither, and what a line does then says nothing of anybody |
 | A chip that asks for its own supply gets the line through the step, but not one that has just read an input | It wants to know what it takes. A converter compares both, and gets both solved |
 | No crests, no heat of a moment, no doubts about levels, no slopes | Only the judge of single parts asks for them, and the board has been judged. They are 0 in the report of a small run |
 

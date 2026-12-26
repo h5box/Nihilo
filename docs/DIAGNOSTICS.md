@@ -1752,17 +1752,32 @@ with `nihilo sim`.
 ### S043 - The small form differs from the device
 
 A scenario was played in full and in the small form, and something that has to be equal is not. The message names both. Equal have to be: whether
-each promise is kept, the words, lines and order of texts, the messages of parts, the pictures; and nothing may come more than 1 ms earlier or
-later, or 2 ms from the first line on
-that has another number of characters, as `-10.0` for `-9.8`: a program that waits for its end waits for one tick more. The current of the supply may differ by 5 %.
+each promise is kept, the words, lines and order of texts, the messages of parts, the pictures, and in scenarios without any other reading how often
+each line goes up and down that a controller drives; and no line may come more than 1 ms earlier or
+later, or 2 ms from the first line on that has another number of characters, as `-10.0` for `-9.8`: a program that waits for its end waits for one tick
+more. The current of the supply may differ by 5 %.
 
 What a converter tells the firmware may differ by one step, for two voltages that are as near as one likes can lie at both sides of an edge
 between two steps. More is allowed only where the full runs with coarse and with fine tolerances differ by as much at the same pin.
-A number in a text may be another one only after a converter has told another one, and a picture only if one of the full runs has shown it. `nihilo small`
-writes how many differ and by how much. The converters of controllers are looked at; behind any other one all numbers have to be equal.
+A number in a text may be another one only after a converter has told another one. The displays are looked at every 20 ms. A picture may come one look
+earlier or later, and one that is just being drawn is made of the one before and the one behind; quite another picture may be there only after a converter has
+told another number, and only if one of the full runs has shown it. `nihilo small` writes how many numbers differ and by how much. The converters of
+controllers are looked at; behind any other one all numbers have to be equal. Of the full runs with coarse and with fine tolerances it is enough to be the same as one.
 
 The full run is the judge, so this small form must not take the place of the device in anything larger. Nothing in the source is wrong by that. Simulate the
 device in full, and tell us: a rule by which the program makes such forms does not hold for this circuit.
+
+### S044 - There is no small form that may be used
+
+`nihilo small --play` plays a device in its small form alone. It does so only if `nihilo small` has compared the two for exactly this source, firmware,
+packages and program, and found them equal in every scenario that it played. What it found stands in `build/small/form.json`; scenarios that are played
+one after the other add up there. Run `nihilo small` again after each change.
+
+### S045 - A scenario leaves what the small form has been tried with
+
+A small form is known to be right for the voltages of supplies and plugs, the currents taken from the supplies and the ambients of the scenarios in which it
+was compared with the device in full. It counts as tried up to 2 % and 10 mV, 5 % and 1 mA, and 1 °C more than that. The message says when the scenario went beyond that, where, and with what
+number. The scenario was then played in full from its start, and the verdict is that of the full run: nothing is wrong by this, it only took longer. To make the range wider, write a scenario that goes there and run `nihilo small`.
 
 ## Layout, enclosure, physics
 

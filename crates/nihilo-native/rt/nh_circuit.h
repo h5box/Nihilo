@@ -197,6 +197,26 @@ void nh_trace(nh_circuit *c, int net, nh_time t, double volts);
 void nh_circuit_rest(const nh_circuit *c, nh_time t, int net, void (*point)(void *to, nh_time t, double volts),
                      void *to);
 
+/* What a net of a supply or of a plug may do before this circuit says that nobody has tried that, V; and what may be
+ * taken from a supply on the average of a millisecond or longer, A. */
+typedef struct nh_within {
+    int net;
+    double low, high, amps;
+} nh_within;
+/* The first time that one of them was left: `number` is a voltage, or a current if `taken`. */
+typedef struct nh_left {
+    bool there, taken;
+    int net;
+    nh_time at;
+    double number;
+} nh_left;
+/* From t on these count, and none before. False: this is the whole circuit, which bears anything. */
+bool nh_circuit_within(nh_circuit *c, nh_time t, int count, const nh_within *range);
+nh_left nh_circuit_left(const nh_circuit *c);
+/* The most that was taken from a net on such an average since the last reset, A. NAN: it is no supply, or this is the
+ * whole circuit. */
+double nh_circuit_taken(const nh_circuit *c, int net);
+
 /* What the circuit has done since the start, in units of about a hundred instructions: as
  * good as the processor time that it took, but the same on every machine and in every run
  * with the same input. Belongs to the state, so a snapshot brings it back. */

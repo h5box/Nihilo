@@ -103,11 +103,33 @@ pub struct NodeReport {
     /// Numbers of converters beyond those that are kept.
     #[serde(default)]
     pub unread: u64,
+    /// Only of the small form of a board.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tried: Option<Tried>,
     /// Only where a usual processor needs longer for it than the device itself.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub laborious: Option<Laborious>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub silent: Vec<Silence>,
+}
+
+/// What the small form of a board says of the range for which it holds.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Tried {
+    /// The most that was taken from each supply on the average of a millisecond or longer, A.
+    pub amps: Vec<(NetId, f64)>,
+    /// The first time that it left what it had been tried with.
+    pub left: Option<Left>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Left {
+    /// Seconds since the scenario began.
+    pub at: f64,
+    pub net: NetId,
+    /// Whether `number` is what was taken from the net, A, and not its voltage, V.
+    pub taken: bool,
+    pub number: f64,
 }
 
 /// Chips that had a supply and took nothing at all from it, and sources that gave nothing, while a promise of a small

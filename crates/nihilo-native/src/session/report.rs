@@ -4,8 +4,9 @@ use super::Heard;
 use super::wire::Reader;
 use crate::number::Numbers;
 use nihilo_ir::{
-    BITES_TOLD, Beside, Design, ElementKind, Fight, FirmwareUse, Frame, Laborious, LogLine, Loose, NetId, NetStress, NodeReport, PartClass,
-    PartId, PartStress, PinKind, PinRef, PinStress, Pulses, Read, Readings, SupplyUse, Together, Undebugged, Warmth, Wave, Wear,
+    BITES_TOLD, Beside, Design, ElementKind, Fight, FirmwareUse, Frame, Laborious, Left, LogLine, Loose, NetId, NetStress, NodeReport,
+    PartClass, PartId, PartStress, PinKind, PinRef, PinStress, Pulses, Read, Readings, SupplyUse, Together, Tried, Undebugged, Warmth,
+    Wave, Wear,
 };
 use std::ops::Range;
 
@@ -127,6 +128,7 @@ impl Layout<'_> {
         }
         n.readings.sort_by_key(|of| of.pin);
         n.unread = r.u64()?;
+        n.tried = tried(r, seconds)?;
         Some((n, seen(Reader(r.text()?))?))
     }
 
@@ -346,6 +348,19 @@ fn firmware(r: &mut Reader, mean: impl Fn(f64) -> f64, seconds: impl Fn(u64) -> 
     let stack_bytes = if lowest == u32::MAX { 0 } else { stack_top.saturating_sub(lowest) };
     let ram_bytes = stack_limit.wrapping_sub(ram_base).wrapping_add(stack_bytes);
     Some(FirmwareUse { chip, busy, instructions, flash_bytes, flash_total, ram_bytes, ram_total, stack_bytes, watched, bites, bitten })
+}
+
+/// Only a small form knows what is taken from its supplies.
+fn tried(r: &mut Reader, seconds: impl Fn(u64) -> f64) -> Option<Option<Tried>> {
+    let mut amps = Vec::new();
+    while r.u32()? == 1 {
+        amps.push((r.u32()? as usize, r.f64()?));
+    }
+    let left = match r.u32()? {
+        0 => None,
+        _ => Some(Left { at: seconds(r.u64()?), net: r.u32()? as usize, taken: r.u32()? != 0, number: r.f64()? }),
+    };
+    Some((!amps.is_empty()).then_some(Tried { amps, left }))
 }
 
 fn frame(r: &mut Reader, seconds: impl Fn(u64) -> f64) -> Option<Frame> {

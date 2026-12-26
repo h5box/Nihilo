@@ -324,6 +324,7 @@ mod tests {
             undebugged: Vec::new(),
             readings: Vec::new(),
             unread: 0,
+            tried: None,
             worn: Vec::new(),
             hanging: Vec::new(),
             consoles: Default::default(),

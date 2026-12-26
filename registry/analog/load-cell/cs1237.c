@@ -102,7 +102,10 @@ static int32_t convert(nh_part *p, cs1237 *c) {
     double seen = (plus - minus) * (1 + 0.005 * nh_stimulus(p, STIM_GAIN_ERROR)) + 1.4e-6 * nh_stimulus(p, STIM_OFFSET);
     seen = filter_step(&c->filter, settles(c), seen) + spread * noise(&c->dice) * nh_stimulus(p, STIM_NOISE);
     double x = floor(seen * gain / (reference / 2) * (FULL - 1) + 0.5);
-    return (int32_t)fmin(fmax(x, -FULL), FULL - 1);
+    int32_t told = (int32_t)fmin(fmax(x, -FULL), FULL - 1);
+    /* What is below the noise says nothing of the voltage. How many counts that are is taken for a reference of 3 V. */
+    nh_converted(p, PIN_AINP, (uint32_t)((told + FULL) / fmax(spread * gain / 1.5 * FULL, 1)));
+    return told;
 }
 
 static void finish(nh_part *p, cs1237 *c) {

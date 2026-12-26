@@ -16,7 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define PROTOCOL 15
+#define PROTOCOL 16
 
 enum {
     START,
@@ -393,6 +393,28 @@ static void put_curves(nh_device *d) {
     }
 }
 
+/* What it has taken from each supply, and where it has left what it had been tried with. */
+static void put_ranges(const nh_device *d) {
+    const nh_circuit *c = nh_circuit_at((nh_device *)d);
+    for (int net = 0; net < nh_board.nets; net++) {
+        double amps = nh_circuit_taken(c, net);
+        if (!isnan(amps)) {
+            put_u32(1);
+            put_u32((uint32_t)net);
+            put_f64(amps);
+        }
+    }
+    put_u32(0);
+    nh_left left = nh_circuit_left(c);
+    put_u32(left.there);
+    if (left.there) {
+        put_u64(left.at);
+        put_u32((uint32_t)left.net);
+        put_u32(left.taken);
+        put_f64(left.number);
+    }
+}
+
 static bool report(reader *r) {
     if (!complete(r)) {
         return false;
@@ -412,6 +434,7 @@ static bool report(reader *r) {
         const nh_tape *readings = nh_tape_at(d, NH_READINGS);
         put_text(readings->bytes, readings->length);
         put_u64(d->unread);
+        put_ranges(d);
         const nh_tape *seen = nh_tape_at(d, NH_SEEN);
         put_text(seen->bytes, seen->length);
     }
@@ -443,6 +466,7 @@ static bool counts(reader *r) {
         put_u64(d->curve_step);
         put_text("", 0); /* readings */
         put_u64(0);
+        put_ranges(d);
         put_text("", 0);
     }
     return true;
@@ -798,6 +822,30 @@ static bool get_acts(reader *r, nh_time origin, bool now) {
     return true;
 }
 
+/* What a small form has been tried with. */
+static bool get_ranges(reader *r) {
+    uint32_t count = get_u32(r);
+    nh_within *all = calloc((size_t)count + 1, sizeof *all);
+    if (count > (uint32_t)nh_board.nets || !all) {
+        free(all);
+        return refuse("ranges of %u nets", count);
+    }
+    bool good = true;
+    for (uint32_t i = 0; i < count; i++) {
+        all[i].net = get_i32(r);
+        all[i].low = get_f64(r);
+        all[i].high = get_f64(r);
+        all[i].amps = get_f64(r);
+        good = good && in_range("net", all[i].net, nh_board.nets);
+    }
+    for (int i = 0; good && i < nh_nodes; i++) {
+        nh_device *d = nh_device_at(i);
+        good = nh_circuit_within(nh_circuit_at(d), d->now, (int)count, all) || refuse("this is no small form");
+    }
+    free(all);
+    return good;
+}
+
 static bool begin(reader *r) {
     nh_time length = get_u64(r), origin = nh_device_at(0)->now;
     double ambient = get_f64(r);
@@ -809,8 +857,8 @@ static bool begin(reader *r) {
     for (int i = 0; i < nh_nodes; i++) {
         nh_clear_story(nh_device_at(i));
     }
-    bool good = get_traced(r) && get_eyed(r) && get_steps(r, origin) && get_checks(r, origin) && get_poses(r) &&
-                get_acts(r, origin, false) && complete(r);
+    bool good = get_ranges(r) && get_traced(r) && get_eyed(r) && get_steps(r, origin) && get_checks(r, origin) &&
+                get_poses(r) && get_acts(r, origin, false) && complete(r);
     for (int i = 0; i < nh_nodes; i++) {
         nh_device *d = nh_device_at(i);
         if (!good) {

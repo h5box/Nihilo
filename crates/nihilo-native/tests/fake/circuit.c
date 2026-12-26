@@ -719,6 +719,21 @@ bool nh_circuit_half_now(const nh_circuit *c, nh_time t, int high, nh_half_now *
     return false;
 }
 
+bool nh_circuit_within(nh_circuit *c, nh_time t, int count, const nh_within *range) {
+    (void)c, (void)t, (void)range;
+    return count == 0;
+}
+
+nh_left nh_circuit_left(const nh_circuit *c) {
+    (void)c;
+    return (nh_left){0};
+}
+
+double nh_circuit_taken(const nh_circuit *c, int net) {
+    (void)c, (void)net;
+    return NAN;
+}
+
 void nh_circuit_every_pulse(nh_circuit *c, nh_time t) {
     (void)c, (void)t;
 }
