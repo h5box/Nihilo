@@ -1,0 +1,14 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,NXP Semiconductors,-,-,-,-,2
+all,title,TJA1057 High-speed CAN transceiver,-,-,-,-,1
+all,document,TJA1057,-,-,-,-,26
+all,revision,8.1,-,-,-,-,1
+all,date,2 March 2026,-,-,-,-,1
+all,address,https://www.nxp.com/docs/en/data-sheet/TJA1057.pdf,-,-,-,-,-
+all,sha256,65a502b18c2f52f77f4bf2a93c860698ab73b996e47b652c9022021173ff9543,-,-,-,-,-
+all,pages,26,-,-,-,-,-
+all,number,TJA1057GT/3,SO8,-,-,-,3
+all,number,TJA1057GT,SO8,-,-,-;no-VIO-pin,3
+all,number,TJA1057T,SO8,-,-,data_rate=1Mbit/s,3
+all,number,TJA1057BT,SO8,-,-,loop_delay=195ns,3
+all,number,TJA1057CT,SO8,-,-,loop_delay=195ns,3

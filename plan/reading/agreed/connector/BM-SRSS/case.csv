@@ -3,7 +3,7 @@ BM04B-SRSS-TB(LF)(SN),pads,-,6x,-,3
 all,pitch,-,1mm,-,3
 all,span,-,-,-,-
 all,span_along,-,-,-,-
-all,lead_length,-,?,-,3
+all,lead_length,-,0.7mm,-,3
 all,lead_width,-,-,-,-
 all,body_across,-,2.9mm,-,3
 BM04B-SRSS-TB(LF)(SN),body_along,-,6.0mm,-,3

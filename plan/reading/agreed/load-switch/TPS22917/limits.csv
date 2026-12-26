@@ -6,6 +6,7 @@ all,absolute,QOD,-0.3V,6V,5
 all,absolute,CT,-,-,-
 all,operating,VIN,1V,5.5V,5
 all,operating,VOUT,0V,5.5V,5
+all,operating,ON,0V,5.5V,5
 all,operating,QOD,0V,5.5V,5
 all,amps,,-,2A,5
 all,peak-amps,,-,2.5A,5
@@ -14,4 +15,3 @@ all,theta-ja,,-,183C/W,5
 all,junction,,-,125C,5
 all,ambient,,-40C,125C,22
 all,esd-hbm,,-,2000V,5
-all,operating,ON,0V,5.5V,5
