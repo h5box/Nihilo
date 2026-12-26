@@ -1,0 +1,8 @@
+- `source.csv`: official Sunlord specification PDF served by authorized distributor alfatec.de (`SPEC No.: SWPA1102230000`, header `Rev.11`, 17 pages); p.1 checks "New Released" and p.2 version history only lists `01 / New released` with no effective date.
+- `source.csv` `packing`: p.8 Section 8.1.5 specifies 2000 inductors per tape & reel (`reel 2000`).
+- `limits.csv` `ambient`: p.4 specifies `-40C..+125C` including self-heating (p.13 repeats ambient + temp. rise <= 125C).
+- `limits.csv` `amps` (`Irms`) and `peak-amps` (`Isat`): per forms.md, `typical` is chosen when both `Max.` and `Typ.` are printed. The guaranteed `Max.` values on p.12 (at dT<40C / dL<30%) are lower: `SWPA4030S100MT` Isat 1.95A / Irms 1.50A, `SWPA4030S4R7MT` Isat 2.90A / Irms 2.00A, `SWPA4030S220MT` Isat 1.30A / Irms 1.00A.
+- `values.csv` `inductance`: test condition on p.12 is `0.1MHz/1V` (p.4 says "Please refer to Appendix A (Page 13)", though Appendix A is actually on p.12).
+- `values.csv` `saturation_drop`/`heating_rise`: p.13 Note 2 defines Isat at 30% inductance drop; Note 3 defines Irms at dT=40C approx (typ) / <40C (max) from 20C ambient.
+- `values.csv` `shield`: p.5 Fig.4-3 / Table 4-2 shows epoxy resin + magnetic powder glue around the winding (`half`).
+- `case.csv`: p.4 Fig.4-1 / Table 4-1 gives `A=B=4.0±0.2mm`, `C=3.0Max`, `D=3.3±0.2mm`, `E=0.95±0.2mm`; recommended reflow land pattern gives `a=1.90Typ`, `b=1.10Typ`, `c=3.70Typ`. Terminal clearance `Δf` (Fig.4-2) is 0.1mm max.

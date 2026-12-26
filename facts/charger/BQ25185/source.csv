@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"BQ25185 1-Cell, 1A Standalone Linear Battery Charger With Power Path, Factory Mode, and Battery Tracking VINDPM",,,,,1
+document,SLUSF65B,,,,,1
+revision,B,,,,,1
+date,2026-08,,,,,1
+address,https://www.ti.com/lit/ds/symlink/bq25185.pdf,,,,,-
+sha256,dc4ae690f5439d7537c462c1440cd63e859e9b7caab1f388a995a4c5869be30f,,,,,-
+pages,32,,,,,-
+number,BQ25185DLHR,WSON-10,-40C..125C,reel 3000,-,26

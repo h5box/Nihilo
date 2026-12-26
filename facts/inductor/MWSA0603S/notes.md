@@ -1,0 +1,7 @@
+- `source.csv`: Sunlord specification `MWSA50230000` Rev. 01 hosted by distributor Alfatec; p.2 Effective Date is `/`, while PDF title/metadata references `20230819`/`2023-08-21`. All 26 `MWSA0603S-*` variants on p.15 share case `MWSA0603S` and `reel 1500` (p.7).
+- `source.csv` `differs`: variants `R24MTY02`, `1R5MTB01`, and `330MTB01` also list `resistance=` because their DCR differs from the base part of the same inductance.
+- `limits.csv` `amps`/`peak-amps`: p.15 prints both `Max.` and `Typ.` columns; per `forms.md`, `Typ.` is recorded (`Isat(Typ)`: ~30% drop; `Irms(Typ)`: ΔT=40°C from 20°C ambient, p.21 ※3/※5). `Max.` values correspond to ΔT=20°C (`Irms`: 5.00A for 4R7MT, 8.50A for 2R2MT) and <30% drop (`Isat`: 7.20A, 8.00A).
+- `limits.csv` `volts`: p.21 footnote ※7 prints "Absolute maximum voltage 30VDC"; no separate operating voltage is specified.
+- `values.csv` `shield`: the word "shielded" does not appear in this PDF; `yes` reflects the molded wire-wound enclosed alloy-sponge-powder core shown on p.5.
+- `values.csv` `resonance`: SRF is not printed; p.21 Appendix gives "Max frequency of application" only for selected parts (not 4R7MT or 2R2MT).
+- `case.csv`: p.4 Fig.4-1 shows `B` (`7.0±0.3mm`) spanning the outer edges of the slightly protruding terminals, so it is recorded as `span` and `body_across` is left `-`.

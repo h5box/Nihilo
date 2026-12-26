@@ -1,0 +1,11 @@
+part,item,least,typical,most,unit,condition,page
+SRN4018-4R7M,inductance,-,4.7,-,uH,-;100kHz 1V,1
+SRN4018-100M,inductance,-,10,-,uH,-;100kHz 1V,1
+all,tolerance,-20,-,20,%,-,1
+SRN4018-4R7M,resistance,-,-,0.084,ohm,-,1
+SRN4018-100M,resistance,-,-,0.180,ohm,-,1
+all,saturation_drop,-,30,-,%,-,1
+all,heating_rise,-,40,-,C,-,1
+SRN4018-4R7M,resonance,-,35,-,MHz,-,1
+SRN4018-100M,resonance,-,25,-,MHz,-,1
+all,shield,-,half,-,-,-,1

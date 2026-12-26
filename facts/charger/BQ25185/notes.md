@@ -1,0 +1,10 @@
+- `limits.csv` `operating` IN: Section 5.4 Recommended Operating Conditions (p.5) prints `VIN` 2.7..5.5V, contradicting p.1 features (`3.0V to 18V`), p.6 EC `VIN_OP` (`3.6..18V`), and p.23 Section 7.3 (`3.3V and 18V`).
+- `values.csv` `charge_voltage`: p.1 features list `4.02V`, whereas Table 6-1 (p.16) lists `4.05V` (`RILIM/VSET` = 9.1k / 6.8k). Table 6-1 sets 3.6, 3.65, 4.05, 4.1, 4.2, 4.35, 4.4V; p.7 `VREG_RANGE` gives 3.6..4.4V (`VREG_ACC` ±0.5%).
+- `values.csv` `slow_current`: `IPRECHG` (p.7) gives 20% typ; p.7 also prints `IPRECHG_ACC` at `VBAT=2.5V`: `RISET=375ohm` 144/160/176mA, `600ohm` 90/100/110mA, `2.0kohm` 26.5/30/34.5mA, `30kohm` 1.6/2/2.4mA.
+- `values.csv` `end_current`: `ITERM` (p.7) gives 10% typ; `ITERM_ACC` prints -15%..+10% at `IBAT=3mA (ICHG=150mA), TJ=25C`.
+- `values.csv` `pass_ohms`: `RON_BAT` (p.7) 115/140mohm (`VBAT=4.5V, IBAT=400mA`); `RON_IN` is 330/470mohm (`VIN=5V, IIN=1A`).
+- `values.csv` `timer`: printed as `360 min` (p.8 `tMAXCHG`), written in seconds (`21600 s`). Precharge safety timer `tPRECHG` is `0.25 * tMAXCHG`.
+- `values.csv` `standby_current`: left `-`; p.6 prints `ISLEEP_IN` 30uA typ (`VIN=3.6V, VBAT=3.7V`, sleep mode, not charge termination). `IBAT_FACT` (factory mode) is 3.2/5uA (`0C < TJ < 85C`).
+- `values.csv` `input_capacitor`/`output_capacitor`: p.21 Table gives `CIN` min 1uF (p.20 Fig.7-1 shows 1uF), `CSYS` 1/10/100uF, and `CBAT` 1uF min / 1uF typ.
+- `values.csv` `enable_*`: `/CE` pin is active-low (p.4 Table 4-1); `VIH`/`VIL` on p.8 are specified at `VPULLUP=1.8V`. No internal pull resistor, leakage current, or open-pin state is tabulated.
+- `values.csv` `lockout_*`: `VIN_UVLOZ` rising 3V max, `VIN_UVLO` falling 2.7V max (p.6); `VIN_LOWV` 3/3.15V rising, `VIN_LOWVZ` 2.95/3.1V falling. `case.csv`: `DLH0010A` (p.29) `2.1..2.3mm` across pins, `1.9..2.1mm` along pin rows, thermal pad 11 tied to GND (p.23); p.30 land `(0.5)x(0.2)`, pitch `(0.4)`, centres `(2.1)`, pad `(0.9)x(1.5)`.

@@ -1,0 +1,16 @@
+part,what,pin,low,high,page
+all,amps,,-,500mA,5
+all,absolute,CHRG,-0.3V,9V,3
+all,absolute,BAT,-4.2V,7V,3
+all,absolute,VCC,-0.3V,9V,3
+all,absolute,STDBY,-,-,-
+all,absolute,PROG,-0.3V,-,3
+all,over-supply,PROG,-,0.3V,3
+all,operating,VCC,4.0V,9V,5
+all,max,CHRG,-,5mA,5
+all,max,STDBY,-,-,-
+all,watts,,-,-,-
+all,theta-ja,,-,-,-
+all,junction,,-,145C,3
+all,ambient,,-40C,85C,3
+all,esd-hbm,,-,-,-

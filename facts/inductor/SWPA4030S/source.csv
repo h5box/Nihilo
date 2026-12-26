@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,"Shenzhen Sunlord Electronics Co., Ltd.",,,,,1
+title,Specifications for Wire Wound SMD Power Inductor SWPA4030S Series,,,,,1
+document,SWPA1102230000,,,,,1
+revision,11,,,,,1
+date,-,,,,,-
+address,https://www.alfatec.de/fileadmin/productfiles/datasheets/sunlord_swpa4030s_series.pdf,,,,,-
+sha256,b8dce93b47f4127c607e3cd0080f25ce32798f2d4dc17d7fb8063c9297ac2b21,,,,,-
+pages,17,,,,,-
+number,SWPA4030S100MT,SWPA4030S,-40C..125C,reel 2000,-,12
+number,SWPA4030S4R7MT,SWPA4030S,-40C..125C,reel 2000,inductance=4.7uH,12
+number,SWPA4030S220MT,SWPA4030S,-40C..125C,reel 2000,inductance=22uH,12

@@ -1,0 +1,9 @@
+- `source.csv`: official toppwr.com PDF (`REV_2.4`, PDF metadata date 2026-07-02) prints no document number or date on the pages. `TP4056-42-EMSOP8` is omitted because its case differs from `TP4056-42-ESOP8`.
+- `limits.csv` p.2 misprints: `ABSOLUTE MAXIMUM RATINGS` prints `BAT: -0.3V~0.7V` (copied verbatim; likely a misprint for 7V) and `EMBED PBrush: -0.3V~10V` (missing embedded pin-name graphic), so `STDBY` and `CHRG` `absolute` are `-`.
+- `limits.csv` `theta-ja`: no package rating is tabulated; `θJA` only appears as plot conditions (130C/W p.2; 125/85/80C/W p.6; 125C/W p.13) and an example assumption (`Assuming θJA is 125°C/W`, p.12), so left `-`.
+- `values.csv` `charge_current`/`end_current`: p.5 characteristics table lists `RPROG=2.4k` and `1.1k` (used here; `end_current` takes first line `2.4kohm`, `1.1kohm` is 120/130/140 mA). p.9 adds an 11-row reference table (30k=50mA to 1.1k=1000mA). Note `2.4k` prints 500mA typ despite `1100V/RPROG`.
+- `values.csv` thermal limits: p.5 (`TLIM`), p.8, and p.12 give 145C for thermal regulation, while p.10 says limiting starts at ~140C and reduces current to zero beyond 150C (`shutdown_temperature`).
+- `values.csv` text/table differences: p.5 has `VTRIKL` 2.9V (p.8/p.9 say 3V), `VUV` 3.7V (p.10 Fig.1 says 3.6V), Sleep Mode `IBAT` -1/-2 uA (p.9 says <3 uA); p.10 Fig.1 shows `CHRG` pulled down in Standby Mode, contradicting p.9 and p.10 table.
+- `values.csv` `current_constant`: p.9 prints `RPROG=1100/IBAT`, p.7 writes `(VPROG/RPROG)*1100` (VPROG=1V in CC), and p.5 `tss` writes `1100V/RPROG`.
+- `pins.csv`/`case.csv`: p.13 ties the exposed backside pad to PCB ground (`EP`, `ground`), so `pads` is 9. p.14 ESOP8 front view is inverted for `C`/`C3` (`C3` 0.00..0.09mm is standoff). No recommended land pattern is given.
+- `values.csv` capacitors: p.3 circuits 1, 2, 3, and 5 use 10uF at both `Vcc` and `BAT`; p.12 Fig.3 uses 1uF at `Vcc`.
