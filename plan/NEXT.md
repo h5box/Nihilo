@@ -84,7 +84,8 @@ back as a small model of a few numbers, which the simulator plays. What two chip
 3. **Heavy pulses.** Nobody judges what a transistor bears for a millisecond (its safe operating area), and tracks are ideal while a device runs.
    [docs/LIMITS.md, "What can go wrong with a board that passed", 6]
 4. **Belts, rods and play.** A belt is a mere ratio, a closed chain of links cannot be written, and the play of a gear stands in no number of `sim`. See 2.5 and 2.6.
-5. **A finished board as a small model in a larger machine**, opened only where somebody looks. `nh_reduced` is its seed, see 3.2.
+5. **A finished board as one part of something larger**: its firmware as it is, its circuit reduced to what its plugs, its firmware and people notice, made and compared with
+   the full run by the program itself, and opened only where it leaves what it was tried for. How, and when it is right: [small.md](small.md).
 6. **Heat in solids**: heat sinks, cases, the tip of an iron. Today only copper and laminate store any.
 7. **Noise** of amplifiers and references, as one pass over the same circuit beside its run in time.
 8. **Talk.** USB Power Delivery above 20 V, a way from `world/wlan` to a real network, sleep of the ESP32-C3 deeper than Light-sleep.

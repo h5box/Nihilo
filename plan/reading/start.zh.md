@@ -4,7 +4,8 @@
 
 > 你的编号是 N。
 >
-> 请在本仓库的克隆里工作。先完整阅读 `plan/reading/README.md`，再读 `plan/reading/forms.md` 的第 1 到 9 节，然后严格照做。
+> 在这个仓库的克隆里工作。先运行 `git fetch origin main && git checkout origin/main`，再完整阅读 `plan/reading/README.md`，然后读
+> `plan/reading/forms.md` 的第 1 到 9 节，严格照做。
 > 用 `python3 plan/reading/facts.py next 编号 facts/` 取下一个元件，一个接一个地读数据手册、填表，直到它说没有剩下的为止。
 > 每读完一批（25 个元件）就检查、提交，并且只推送到你自己的分支 `reading/0编号`；不开 PR，不开 issue，不推送别的任何东西。
 > 手册里没有的数字写 `-`，绝不猜。不要打开 `registry/`，不要看其他读者的分支。
