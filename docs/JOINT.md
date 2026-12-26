@@ -380,7 +380,7 @@ The lamp, in each second:
 2. Connect a probe for SWD to the same row. `nihilo firmware` builds the firmware and says which command writes it. The lamp
    then gives one short flash a second.
 3. **Number the joints one at a time.** Every new board is node 1, and two of the same number answer over each other: errors on
-   the bus, and neither can be reached. So: only this joint and the hub on the bus, with the terminating switch at 1; write
+   the bus, and neither can be reached. So: only this joint and the hub on the bus, with the four levers of its terminating switch at ON; write
    parameter 1, `node`, a number from 1 to 127; save (action 5), which goes to the new number already, for the board answers to it
    from the next frame on; switch off; the next one. A new board that joins an old
    chain first gets its number alone, too.
