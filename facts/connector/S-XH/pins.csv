@@ -1,0 +1,10 @@
+part,pad,name,kind
+S2B-XH-A(LF)(SN),1,P1,passive
+S2B-XH-A(LF)(SN),2,P2,passive
+S3B-XH-A(LF)(SN),1,P1,passive
+S3B-XH-A(LF)(SN),2,P2,passive
+S3B-XH-A(LF)(SN),3,P3,passive
+S4B-XH-A(LF)(SN),1,P1,passive
+S4B-XH-A(LF)(SN),2,P2,passive
+S4B-XH-A(LF)(SN),3,P3,passive
+S4B-XH-A(LF)(SN),4,P4,passive

@@ -1,0 +1,6 @@
+- Same JST XH datasheet downloaded from LCSC (`C158012`); jst.com returned 403 earlier.
+- `S*B-XH-A-1` variants are excluded from `source.csv` because pin-to-front-edge is `7.6` mm instead of `9.2` mm (different case).
+- `first` is `-`: neither the p.3 header drawing nor the p.1 hole pattern marks Circuit No.1.
+- `ratings` is `-`: p.1 lists UL E60389, CSA LR20812, and TUV J50014297 without separate current/voltage values.
+- `body_across` is `11.5` mm (full body depth to front wall tips; main cavity rear depth is `7` mm); `height` is `6.1` mm (p.1 unbracketed, p.3 `(6.1)`).
+- `lands.csv` uses `0.9` mm drill for all side-entry circuit counts (p.1).

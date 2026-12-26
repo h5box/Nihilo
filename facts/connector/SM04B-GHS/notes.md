@@ -1,0 +1,7 @@
+- Downloaded from LCSC (`C189895`); jst.com returned 403 earlier.
+- `first` is `left` from the p.2 front view looking into the opening.
+- `ratings` is `-`: p.1 lists UL E60389 without separate current/voltage values.
+- `crimp` is `SSHL-002T-P0.2` (p.1 Note 2 spells it with a dot; the table prints a comma).
+- `height` is `4.25` mm from the p.2 header drawing; the p.1 mated assembly drawing prints `4.35` mm.
+- `lead_length` is `0.8` mm rear protrusion beyond the `4.05` mm body on p.2.
+- `lands.csv` places signal pad centers at `y=0` (`0.6 x 1.7` mm, height `5.4 - 3.7 = 1.7`) and tab pads at `y=-3.2` (`1 x 2.7` mm); p.1 opening already faces down.

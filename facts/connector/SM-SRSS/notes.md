@@ -1,0 +1,6 @@
+- Same JST SR/SZ datasheet downloaded from LCSC (`C160390`); jst.com returned 403 earlier.
+- `first` is `-`: neither the p.3 SMT side-entry drawing nor the p.2 SMT land pattern marks No. 1 circuit.
+- `ratings` is `-`: p.1 lists UL E60389 and CSA LR20812 without separate current/voltage ratings.
+- `height` is `2.9` mm from the p.3 header drawing; the p.2 mated assembly drawing prints `2.95` mm.
+- `lead_length` is `0.7` mm (rear protrusion beyond the `4.25` mm body on p.3); `tab_length` is `1.5` mm.
+- `lands.csv` puts signal pad centers at `y=0` (`0.6 x 1.55` mm, height `5.55 - 4 = 1.55`) and tab pads at `y=-3.875` (`1.2 x 1.8` mm); `p.2` opening already faces down.

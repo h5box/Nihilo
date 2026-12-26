@@ -1,0 +1,9 @@
+- Downloaded from LCSC (`C319148`); title block says `USB TYPE C SMT-16PIN PLUG`, though the 3D view is a receptacle.
+- `amps` is `0.25A`, the smallest contact rating printed (`VBUS/GND: 3A`, `CC: 1.25A`, `other: 0.25A`).
+- 16 internal contacts share 12 SMT pads (`A1B12`, `A4B9`, `B4A9`, `B1A12` paired) plus 4 through-hole shell legs (`M1`-`M4`, `SHELL`); `mount` is `surface`.
+- `lead_width` is `0.2` mm for signal pins (bottom view also prints `0.42` mm for wide VBUS/GND pins); `leads_down` is shell leg depth `1.21` mm.
+- `lands.csv` puts `Product Edge` at `y=0` with opening facing down; rear slot center is `y=6.74` (`2.60+4.14`; side view prints `4.15`).
+- The PCB drawing omits SMT pad height (scaled ~`1.15` mm above the rear slot centerline `y=6.74`) and wide-pad width (scaled ~`0.60` mm from `6.40`/`4.80` spans), so those are `-` and `y=6.74` marks the SMT pad bottom edge.
+- Two non-plated `0.65` mm locating holes are included as `hole` rows at `y=6.25` (`2.60+3.65`).
+- `first` is `left` (`A1B12` on the left of the top-view layout with opening facing down).
+- `packing` is not specified on this single-page drawing.

@@ -1,0 +1,19 @@
+part,item,least,typical,most,unit,condition,page
+S2B-PH-SM4-TB(LF)(SN),contacts,-,2,-,x,-,3
+S4B-PH-SM4-TB(LF)(SN),contacts,-,4,-,x,-,3
+all,rows,-,1,-,x,-,3
+all,mount,-,surface,-,-,-,3
+all,facing,-,side,-,-,-,3
+all,first,-,left,-,-,-,3
+S2B-PH-SM4-TB(LF)(SN),mates,-,PHR-2,-,-,-,2
+S4B-PH-SM4-TB(LF)(SN),mates,-,PHR-4,-,-,-,2
+all,crimp,-,SPH-002T-P0.5S,-,-,-,2
+all,wire,24,-,32,AWG,-,1
+all,ratings,-,-,-,-,norm=- v=-,-
+all,contact_ohms,-,-,10,mohm,-,1
+all,withstand,-,800,-,V,-,1
+all,cycles,-,-,-,-,-,-
+all,torque,-,-,-,-,-,-
+all,strip,-,-,-,-,-,-
+all,edge,-,-,-,-,-,-
+all,mated_height,-,-,-,-,-,-

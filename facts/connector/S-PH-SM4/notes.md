@@ -1,0 +1,7 @@
+- Same JST PH datasheet (`TSSC017.01(PH)`) downloaded from LCSC (`C131337`); jst.com returned 403 earlier.
+- `first` is `left` (opening pointing down, matching both p.3 front view and p.1 layout rotated 180 deg).
+- `ratings` is `-`: p.1 lists UL E60389, CSA LR20812, and TUV R75087 file numbers without separate current/voltage ratings.
+- `amps` is `2A` (with AWG #24 wire); p.1 also gives `ambient` including current heating.
+- `body_across` is `7.6` mm (p.1 full wafer depth; p.3 splits it as `6` + `1.6`); `lead_length` is `1` mm rear protrusion from p.1 (`p.3` gives `(2.6)` from the `6` mm body face).
+- `lands.csv` is rotated 180 deg from p.1 component-side layout so mating opening faces down (`M1`/`M2` at `y=-5.75`, signal pads at `y=0`); contact pad width uses `1 min` and height `9 min - 5.5 max = 3.5` mm.
+- `crimp` lists `SPH-002T-P0.5S`, the first contact printed on p.2; `mates` lists `PHR-2` / `PHR-4`.

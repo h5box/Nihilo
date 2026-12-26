@@ -1,0 +1,17 @@
+pad,name,kind
+A1B12,GND,ground
+A4B9,VBUS,passive
+B8,SBU2,passive
+A5,CC1,passive
+B7,Dn2,passive
+A6,Dp1,passive
+A7,Dn1,passive
+B6,Dp2,passive
+A8,SBU1,passive
+B5,CC2,passive
+B4A9,VBUS,passive
+B1A12,GND,ground
+M1,SHELL,passive
+M2,SHELL,passive
+M3,SHELL,passive
+M4,SHELL,passive
