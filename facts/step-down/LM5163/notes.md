@@ -1,0 +1,10 @@
+- Page 1 title/text say 0.5 A output current (and 0.34 ohm LS FET); p. 4 Rec. Op. lists ILOAD NOM 0.5 A / MAX 0.6 A (entered as 0.6 A), p. 5 lists RDSON-LS = 0.33 ohm.
+- SW 20 ns transient abs max is -3 V (p. 4); BST-SW capacitor CBST is strictly limited to 1.5..2.5 nF (2.2 nF nom, pp. 4, 12).
+- Addendum (p. 29) also lists .A lead-finish variant (omitted per rules); Op temp is -40..150 C.
+- Page 5 lists IQ-SLEEP1 = 10.5/25 uA (VEN=2.5 V, VFB=1.5 V, entered as quiescent_current); IQ-ACTIVE is 600/880 uA (VEN=2.5 V).
+- EN/UVLO has two thresholds (p. 5): shutdown VSD-RISING 1.1 V max / VSD-FALLING 0.45 V min, and enable VEN-RISING 1.45/1.5/1.55 V / VEN-FALLING 1.35/1.4/1.44 V.
+- Table 7-1 (p. 17) specifies 2x2.2 uF for CIN (entered as 4.4 uF); Fig. 7-1 (p. 16) and p. 1 draw a single 2.2 uF.
+- Minimum off-time is 50 ns typ, forced to 250 ns when tON < 300 ns (p. 13).
+- PGOOD pulldown resistance RPG is 30 ohm (p. 5); p. 14 says 25 ohm typ.
+- DDA0008B (p. 37) metal pad copper is (2.95) x (4.9) mm; solder mask opening is (2.71) x (3.4) mm.
+- Page 5 lists RthetaJC(top) 59.5 C/W, psi_JT 4.0 C/W, psi_JB 16.3 C/W; ESD CDM is +/-500 V (p. 4).
