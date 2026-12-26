@@ -13,7 +13,7 @@ all,limit_set,110mA,130mA,150mA,rset=210kohm,7
 all,short_current,-,-,-,-,-
 all,limit_delay,-,2us,-,-,7
 all,on_delay,-,-,3ms,vin=?,6
-all,rise_time,-,1.1ms,1.5ms,vin=6.5V ct=?,6
+all,rise_time,-,1.1ms,1.5ms,vin=6.5V ct=0F,6
 all,off_delay,-,-,3ms,vin=?,6
 all,slope_formula,-,no,-,-,6
 all,discharge_ohms,-,-,-,-,-

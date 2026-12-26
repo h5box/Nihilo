@@ -7,7 +7,7 @@ all,adjust_range,-,-,-,-,-
 all,reference_current,-,-,-,-,-
 all,sink_current,-,-,5mA,-,4
 all,load_regulation,-,20ppm/mA,60ppm/mA,iout=0mA..10mA,5
-all,line_regulation,-,40ppm/V,120ppm/V,vin=?,5
+all,line_regulation,-,40ppm/V,120ppm/V,vin=vout+vdo..6V,5
 all,dropout,-,-,120mV,iout=5mA,5
 all,dropout,-,-,250mV,iout=10mA,5
 all,short_current,-,33mA,-,-,5
@@ -31,6 +31,6 @@ all,junction_most,-,-,-,-,-
 all,shutdown_temperature,-,-,-,-,-
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-
-all,counts_from,-,?,-,pin=EN,4
-all,counts_from,-,?,-,pin=VREF,4
+all,counts_from,-,VIN,-,pin=EN,4
+all,counts_from,-,VIN,-,pin=VREF,4
 REF35330QDBVR,output_voltage,-,3.3V,-,-,3

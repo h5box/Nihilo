@@ -1,0 +1,21 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,-
+all,title,"TLV803E, TLV809E, TLV810E Low Power 250-nA IQ and Small Size Supply Voltage Supervisors",-,-,-,-,1
+all,document,SLVSES2J,-,-,-,-,1
+all,revision,J,-,-,-,-,1
+all,date,MAY 2021,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tlv809e.pdf,-,-,-,-,-
+all,sha256,63952e401ebc990645372b4c55ca3a5235da84aa004d68fd91d1d9c42bf96a18,-,-,-,-,-
+all,pages,52,-,-,-,-,-
+all,number,TLV809EA29DBZR,SOT-23,-40C..125C,reel 3000,-,31
+all,number,TLV809EA30DBZR,SOT-23,-40C..125C,reel 3000,threshold=3.08V,31
+all,number,TLV809EA17DBZR,SOT-23-3,-40C..125C,reel 3000,threshold=1.7V,30
+all,number,TLV809EA22DBZR,SOT-23-3,-40C..125C,reel 3000,threshold=2.25V,30
+all,number,TLV809EA26DBZR,SOT-23-3,-40C..125C,reel 3000,threshold=2.64V,30
+all,number,TLV809EA43DBZR,SOT-23-3,-40C..125C,reel 3000,threshold=4.38V,31
+all,number,TLV809EA45DBZR,SOT-23-3,-40C..125C,reel 3000,threshold=4.55V,31
+all,number,TLV809EA46DBZR,SOT-23-3,-40C..125C,reel 3000,threshold=4.63V,31
+all,number,TLV809EC26DBZR,SOT-23-3,-40C..125C,reel 3000,threshold=2.64V delay=10ms,31
+all,number,TLV809EC46DBZR,SOT-23-3,-40C..125C,reel 3000,threshold=4.63V delay=10ms,31
+all,number,TLV809ED29DBZR,SOT-23-3,-40C..125C,reel 3000,delay=50ms,31
+all,number,TLV809EF30DBZR,SOT-23-3,-40C..125C,reel 3000,threshold=3.08V delay=400ms,32

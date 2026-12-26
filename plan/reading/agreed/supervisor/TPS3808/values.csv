@@ -1,0 +1,26 @@
+part,item,least,typical,most,condition,page
+TPS3808G01DBVR,threshold,-,0.405V,-,-,3
+all,threshold_rise,-,-,-,-,-
+TPS3808G01DBVR,hysteresis,-,1.5%,3%,-,6
+all,senses,-,pin,-,-,4
+all,output,-,open-drain,-,-,1
+all,active,-,low,-,-,1
+all,delay,12ms,20ms,28ms,ct=open,7
+all,glitch,-,20us,-,-,7
+all,output_low,-,-,0.3V,isink=0.4mA vcc=1.3V..1.8V,6
+all,output_high,-,-,-,-,-
+all,valid_from,-,-,0.8V,-,6
+all,manual_reset,-,yes,-,-,4
+all,manual_ohms,70kohm,90kohm,-,-,6
+all,watchdog_time,-,-,-,-,-
+all,watchdog_pulse,-,-,-,-,-
+all,supply_current,-,2.7uA,6uA,vcc=6.5V,6
+all,theta_jb,-,27.8C/W,-,-,5
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,5
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,VDD,-,pin=CT,5
+TPS3808G33DBVR,threshold,-,3.07V,-,-,3
+TPS3808G33DBVR,hysteresis,-,1%,2.5%,-,6
