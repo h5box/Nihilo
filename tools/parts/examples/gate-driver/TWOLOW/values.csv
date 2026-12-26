@@ -1,0 +1,19 @@
+part,item,least,typical,most,condition,page
+all,outputs,-,2x,-,-,2
+all,arrangement,-,low-side,-,-,2
+all,control,-,two,-,-,2
+all,inverted,-,none,-,-,2
+all,interlock,-,no,-,-,2
+all,source_current,-,4A,-,-,2
+all,sink_current,-,5A,-,-,2
+all,delay_on,-,14ns,25ns,-,2
+all,delay_off,-,14ns,25ns,-,2
+all,lockout_rise,3.9V,4.2V,4.5V,-,2
+all,lockout_fall,3.6V,3.9V,4.2V,-,2
+all,supply_current,-,110uA,175uA,-,2
+all,input_high,2.3V,-,-,pin=INA/INB vcc=-,2
+all,input_low,-,-,1V,pin=INA/INB vcc=-,2
+all,input_high,2.3V,-,-,pin=ENA/ENB vcc=-,2
+all,input_low,-,-,0.95V,pin=ENA/ENB vcc=-,2
+all,input_ohms,-,200kohm,-,pin=ENA/ENB,2
+all,input_pull,-,up,-,pin=ENA/ENB,2
