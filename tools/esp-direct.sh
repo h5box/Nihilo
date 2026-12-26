@@ -7,7 +7,7 @@ to=/opt/nihilo-esp-direct
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cd "$work"
-curl -sSfL --retry 3 -o gcc.tar.gz \
+curl -sSfL --retry 8 --retry-all-errors --retry-max-time 300 -o gcc.tar.gz \
     "https://github.com/xpack-dev-tools/riscv-none-elf-gcc-xpack/releases/download/v12.2.0-3/xpack-riscv-none-elf-gcc-12.2.0-3-linux-x64.tar.gz"
 echo "0bb5f0c6a36f5197888fcd176e3734ec5b74167b5a631883f72ae3cbd47a97c3  gcc.tar.gz" | sha256sum -c -
 tar -xzf gcc.tar.gz
