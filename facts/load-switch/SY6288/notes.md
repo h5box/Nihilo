@@ -1,0 +1,10 @@
+- No separate document number is printed; date `2020` comes from the copyright notice (`Rev. 1.0E`, p1-p13).
+- Neither Absolute Maximum Ratings nor Recommended Operating Conditions (p3) lists a current rating; `amps` (`2A`) is taken from Ordering Information (p1), while `ILIM` is 2.2/3.0/3.8 A (p4).
+- `SY6288C20AAC` (pin 4 `EN`, active high) and `SY6288D20AAC` (pin 4 `ENB`, active low) share the datasheet; p2 says do not leave EN/ENB floating.
+- Absolute Maximum Ratings (p3) lists "All pins: 6V" with no lower limit; `θJC` is `30 C/W` with no side specified, so `theta_jc_bottom` is `-` (SOT-23-5 has no exposed pad).
+- Electrical Characteristics header (p4) says "per channel", though SY6288C20/D20 is a single-channel switch (p2 block diagram).
+- Features (p1) quotes `1.6 ms` rise time at 3.3 V IN, whereas Electrical Characteristics (p4) gives `TRISE` = 1.4/1.9/2.5 ms at 3.3 V (`RL=3 ohm, CL=1uF`) and 2.2/3.0/3.8 ms at 5.0 V (`RL=5 ohm, CL=1uF`).
+- `ISHDN` (p4) is `0.1 uA` typ / `1 uA` max both with open load and with output grounded; `OCB` prints only `ROCB = 10 ohm` typ (no `VOL` or sink current rating), so `OCB` `max` and `status_low` are `-`.
+- `IFBC` (p4) is 2.1 A typ / 2.8 A max (`VIN>3.5V, VOUT<1V`), whereas Operation text (p10) states short-circuit limit folds back to 50%; `TSD` (p4) is 150 C typ, `THYS` 20 C typ, and p10 gives restart below 130 C.
+- `EN/EN` `VIH` (p4) is `1.5 V` min at `VIN=5V` (taken) and `1.35 V` min at `VIN=3.3V`; `VIN,UVLO` is `2.45 V` max (no rising/falling label; p6 curve shows ~2.31 V ON / ~2.15 V OFF).
+- Operation (p10) recommends `1 uF` ceramic `CIN` (p1 adds: extra `10 uF` if large Vin spike) and low-ESR `150 uF` `COUT`; p11 prints body height `1.0-1.3 mm` and standoff `0.01-0.1 mm` without total seated height from the board.
