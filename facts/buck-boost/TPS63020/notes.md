@@ -1,0 +1,10 @@
+- `source.csv` `ambient` (`-40C..125C`) is from the package addendum (p27 `Op temp`), whereas Sec. 3 (p1) and Sec. 6.3 (p5) specify free-air `TA = -40..85 C` and `TJ = -40..125 C`. `.A`, `.B`, and `G4` plating/fab variants omitted.
+- `amps` uses p1 `3 A` (p1 also prints `2 A` for `VIN > 2.5 V, VOUT = 3.3 V`, placed in `boost_current`); Sec. 8.1 (p13) notes up to `2 A` boost and `4 A` buck.
+- `L1, L2` AC (<10 ns) rating in Sec. 6.1 (p5) is `-3..10 V`. `esd-hbm` uses lowest rating `500 V` (`VIN, VINA, L1`); all other pins are `±2000 V`, CDM `±1500 V`.
+- Table 6.5 (p6) prints generic high-side (`50 mohm`) and low-side (`50 mohm`) switch resistances without separating L1 and L2; all four items use `50 mohm`.
+- `frequency` is `2200/2400/2600 kHz` (Table 6.5, p6); Eq. 2 text (p14) mentions `2.5 MHz` typical.
+- `inductor` is `1.5 uH` (Fig. 7, Table 1, Table 2); Sec. 8.2.2 (p14) states `>= 1 uH` min (`1.0` or `1.5 uH` for 1.5–2 A, `2.2 uH` for lower loads).
+- `input_capacitor` is `20 uF` (`2×10 uF` in p1, Fig. 7, Table 4); Sec. 8.2.2.4 text (p15) recommends a `10 uF` ceramic capacitor.
+- `EN` and `PS/SYNC` must not be left open (`enable_open=-`). `PG` `max` uses `VOL` test current `10 uA` at `VOUT = 3.3 V` (Table 6.5, p6).
+- `lockout_rise` uses `Min VIN for start-up` (`1.5/1.8/2.0 V`, full temp; `1.5/1.8/1.9 V` at `0..85 C`), `lockout_fall` uses `UVLO` (`VINA` decreasing `1.4/1.5/1.6 V`), hysteresis `200 mV`.
+- `EP` (`PGND`) has 4 unnumbered `0.20 mm` fingers per end reaching `4.4 mm` overall on land pattern (p33); `below_along`/`land_below_along` give the central pad (`2.85 mm`).

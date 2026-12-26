@@ -1,0 +1,38 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,-,-,-,-,-
+feedback_voltage,495,500,505,mV,-,6
+output_range,1.2,-,5.5,V,-,6
+frequency,2200,2400,2600,kHz,rt=-,6
+in_high_ohms,-,50,-,mohm,-,6
+in_low_ohms,-,50,-,mohm,-,6
+out_low_ohms,-,50,-,mohm,-,6
+out_high_ohms,-,50,-,mohm,-,6
+switch_limit,3500,4000,4500,mA,vin=3.6V,6
+boost_current,-,2,-,A,vin=2.5V..; vout=3.3V,1
+softstart_time,-,-,-,-,-,-
+quiescent_current,-,25,50,uA,-,6
+output_current_own,-,5,10,uA,-,6
+shutdown_current,-,0.1,1,uA,-,6
+disconnects,-,yes,-,-,-,8
+light_load,-,pin,-,-,-,12
+inductor,-,1.5,-,uH,-,13
+input_capacitor,-,20,-,uF,; 2x10uF in Fig 7 / Table 4,13
+output_capacitor,-,66,-,uF,; 3x22uF,13
+enable_high,1.2,-,-,V,-,6
+enable_low,-,-,0.4,V,-,6
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,4
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,0.01,0.1,uA,-,6
+lockout_rise,1.5,1.8,2.0,V,; Min VIN for start-up (-40..85C),6
+lockout_fall,1.4,1.5,1.6,V,; VINA decreasing,6
+lockout_hysteresis,-,200,-,mV,-,6
+theta_jb,-,17,-,C/W,-,5
+theta_jc_bottom,-,3.6,-,C/W,-,5
+junction_most,-,-,150,C,-,5
+shutdown_temperature,-,140,-,C,-,6
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,20,-,C,-,6
+counts_from,-,-,-,-,pin=-,-

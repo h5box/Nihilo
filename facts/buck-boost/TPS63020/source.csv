@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TPS6302x High Efficiency Single Inductor Buck-boost Converter with 4-A Switches,,,,,1
+document,SLVS916I,,,,,1
+revision,I,,,,,2
+date,OCTOBER 2019,,,,,1
+address,https://www.ti.com/lit/pdf/slvs916,,,,,-
+sha256,d117773bb7370fd79377bc70ce987eec3469ea5979547a09df52fca5f95b2e69,,,,,-
+pages,34,,,,,-
+number,TPS63020DSJR,VSON-14,-40C..125C,reel 3000,-,27
+number,TPS63020DSJT,VSON-14,-40C..125C,reel 250,-,27
+number,TPS63021DSJR,VSON-14,-40C..125C,reel 3000,output_voltage=3.3V,27
+number,TPS63021DSJT,VSON-14,-40C..125C,reel 250,output_voltage=3.3V,27
