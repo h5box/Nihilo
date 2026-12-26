@@ -5,5 +5,5 @@
 - `standby_current` is `IOUT(DONE) = 6 uA` max (charging terminated, p.5); `IIN(STDBY)` with `TS` low is `125 uA` max.
 - `again_threshold` is printed as `VO(REG) - 120 / -95 / -70 mV`, recorded as offset below regulation (`70/95/120 mV`).
 - `TS` doubles as disable (`VTS-EN-10K = 80/88/96 mV`, p.6) and TTDM mode (> `1.6 V`); `enable_*` are left `-`.
-- `max` on `CHG` is `5 mA` (`VOL` test current, p.6; abs max is `15 mA`, p.3).
-- `p.23` thermal note mistakenly mentions an MLP thermal pad; SOT-23-6 (DBV) has no exposed pad.
+- `max` on `CHG` is `5 mA` (`VOL` test current, p.6; abs max is `15 mA`, p.3); `p.23` thermal note mistakenly mentions an MLP thermal pad (DBV has none).
+- `input_capacitor`/`output_capacitor` are `1..10 uF` from p.3 Pin Functions (no typical there); p.1/p.17 schematics recommend `1 uF`, and p.3 gives `RISET` range `10.8kohm (50mA)` to `675ohm (800mA)` (no discrete EC rows for `charge_current`).

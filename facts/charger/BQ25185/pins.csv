@@ -9,4 +9,4 @@ pad,name,kind
 8,ISET,analog
 9,STAT1,open-drain
 10,IN,power-in
-11,EP,ground
+EP,EP,ground

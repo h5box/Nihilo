@@ -4,6 +4,6 @@
 - `limit_set` omits the `TPS25530-1` `10kohm` row; shorting `ILIM` to `IN` gives `50/75/100 mA` (p.7).
 - `quiescent_current` uses the first applicable row (`RILIM=20kohm`: `120/150 uA`); `RILIM=210kohm` gives `100/130 uA` (p.7).
 - `status_delay` uses the overcurrent deglitch (`3/7.5/11 ms`); reverse-voltage deglitch is `2/4/7 ms` (p.7).
-- `reverse` turn-off delay is `3/5/7 ms` at `VIN=5V` (p.7); `input_capacitor` is `0.1 uF` min (p.5) and typical on p.1.
-- `shutdown_temperature` is `155C` min (ambient sensor); in current limit the thermal shutdown threshold drops to `135C` min (p.7).
-- `enable_high`/`enable_low` come from p.5 Recommended Operating Conditions; p.6 EC table lists `0.66..1.1 V` turn-on/off threshold.
+- `reverse` turn-off delay is `3/5/7 ms` at `VIN=5V` (p.7); `input_capacitor` is `0.1 uF` min only on p.5 (NOM blank; p.1/p.25 show `0.1 uF`).
+- `shutdown_temperature` is `155C` min (ambient sensor); in current limit it drops to `135C` min (p.7). `enable_high`/`enable_low` are from p.5; p.6 gives `0.66..1.1 V` threshold.
+- `on_delay`/`off_delay` are `-`: p.6 `ton` and `toff` (`3 ms` max) are total turn-on/off times to 90%/10% `VOUT` (Figure 7-2, p.12), including `tr`/`tf`.

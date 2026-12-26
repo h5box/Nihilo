@@ -1,7 +1,7 @@
 case,item,least,typical,most,unit,page
 WSON-10,pads,-,11,-,x,29
 WSON-10,pitch,-,0.4,-,mm,29
-WSON-10,span,-,-,-,mm,-
+WSON-10,span,2.1,-,2.3,mm,29
 WSON-10,span_along,-,-,-,mm,-
 WSON-10,lead_length,0.25,-,0.35,mm,29
 WSON-10,lead_width,0.15,-,0.25,mm,29

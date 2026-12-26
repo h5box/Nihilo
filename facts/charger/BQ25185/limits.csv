@@ -3,9 +3,8 @@ all,amps,,-,1A,7
 all,absolute,IN,-0.3V,25V,5
 all,absolute,SYS BAT STAT1 STAT2 /CE TS/MR ILIM/VSET ISET,-0.3V,5.5V,5
 all,operating,IN,2.7V,5.5V,5
-all,max,IN,-,1.1A,5
-all,max,SYS,-,3.125A,5
-all,max,STAT1 STAT2,-,20mA,5
+all,operating,BAT,2.2V,4.6V,5
+all,max,STAT1 STAT2,-,5mA,8
 all,watts,,-,-,-
 all,theta-ja,,-,68.3C/W,5
 all,junction,,-40C,125C,6

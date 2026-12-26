@@ -1,8 +1,8 @@
 case,item,least,typical,most,unit,page
 VQFN-16,pads,-,17,-,x,52
 VQFN-16,pitch,-,0.5,-,mm,52
-VQFN-16,span,-,-,-,mm,-
-VQFN-16,span_along,-,-,-,mm,-
+VQFN-16,span,2.9,-,3.1,mm,52
+VQFN-16,span_along,2.9,-,3.1,mm,52
 VQFN-16,lead_length,0.3,-,0.5,mm,52
 VQFN-16,lead_width,0.18,-,0.3,mm,52
 VQFN-16,body_across,2.9,-,3.1,mm,52
