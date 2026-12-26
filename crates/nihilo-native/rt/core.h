@@ -202,6 +202,7 @@ typedef struct nh_wear {
 /* A net that somebody holds from outside. */
 typedef struct nh_touch {
     double volts, siemens;
+    int64_t there; /* of any kind; as wide as the others, so that no byte is left to chance */
 } nh_touch;
 
 /* Pulses at a pin. */
@@ -211,6 +212,7 @@ typedef struct nh_train {
     bool told; /* as a message; no edges */
     bool ask;  /* those who hear it, when the next period begins */
     bool around, next_around;
+    bool rewired;                            /* somebody may have been cut off from it */
     nh_time period, start, rise, fall, next; /* period 0: ended */
     double duty;
     nh_time next_period; /* from the next period on */
@@ -297,7 +299,7 @@ static inline bool nh_of_pixels(const nh_check *k) {
 /* Where the pieces of a block lie, in bytes. */
 typedef struct nh_layout {
     size_t size, parts, knobs, buses, alarms, values, outs, circuit;
-    size_t talkers, stirs, eyed, ways, chatty, touches, trains, shafts, turners, bodies;
+    size_t talkers, stirs, eyed, ways, chatty, touches, trains, told, shafts, turners, bodies;
     size_t cores, tellings, begins, debugs, wears;
     size_t *states; /* by part; that of a chip begins with an nh_cpu */
     size_t *cpus;   /* the same by core */
