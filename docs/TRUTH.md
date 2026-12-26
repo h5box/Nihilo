@@ -13,7 +13,10 @@ the RP2354A too.
 Its drivers then tried themselves, twice, from the RAM again (`records/rp2040-drivers-silicon-b2.txt`): delays, sleep, a beat of up to 33 kHz, PWM and the pulses of a lamp, watched at the pin by a machine of the
 chip itself; UART at six settings up to 7.8 MBd, half duplex up to 3 MBd, SPI in all four modes at 1 MHz and in two of them up to 62.5 MHz, each heard by the chip itself; and the serial port over USB. No byte was wrong, none was lost but the 44
 for which the driver has no room. 138 of 153 values are those of the simulation to 1 %. Off are the converter (16 readings take 157 us, simulated 79 us), SPI at 62.5 MHz (256 bytes in 90 us, simulated
-74 us) and USB, which carried 259 kB/s on that computer and 130 kB/s in the simulation. Not tried: I2C, the flash, the second core, the watchdog, and anything at a pin.
+74 us) and USB, which carried 259 kB/s on that computer and 130 kB/s in the simulation. Not tried: I2C, the flash, the second core, and anything at a pin.
+
+The time of its watchdog stands still, at 1000000, whatever is loaded: with the watchdog on or off, its pauses cleared, its tick running and started anew (`dog_*` in `records/rp2040-exact-2-silicon-b2.txt`). The chip
+had been started by the ROM from its RAM each time. Why, nobody knows yet, and whether our driver of the watchdog works on this chip is open until one has bitten.
 
 What it draws in fifteen steps of work and rest is in `records/rp2040-current-silicon-b2.txt`, measured in the USB cable, so with the regulator and the lamp of the board: 23.1 mA asleep at 125 MHz, 27.8 mA while the
 DMA copies, 3.0 mA asleep at 12 MHz. It has not been compared with the package yet.
