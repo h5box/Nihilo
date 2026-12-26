@@ -153,7 +153,7 @@ def build_can(sheet, row):
               ("amps_off", "current", si(asleep, "A")), ("amps_standby", "current", si(waits, "A")), ("amps_silent", "current", si(waits if "S" in modes else rests, "A")),
               ("amps_normal", "current", si(rests, "A"))]
     part.estimate("That it takes 10 us to change its mode, and that it draws %s while it is off, are estimates." % words(si(asleep, "A")))
-    apart = p.limit("over-supply", "CANH")[1]
+    apart = p.limit("over-supply", "CANH", top=True)[1]
     if apart:
         params.append(("apart", "voltage", apart))
     if io == "VIO":

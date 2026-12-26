@@ -82,7 +82,7 @@ def build(sheet, row):
     if quiet is None:
         raise Missing("supply_current")
     boot_on, boot_off = lockout(p, "boot_lockout") if halves else (None, None)
-    bears = p.limit("over-supply", legs[0][2])[1] if halves else None
+    bears = p.limit("over-supply", legs[0][2], top=True)[1] if halves else None
     if halves and not bears:
         raise Missing("limits over-supply " + legs[0][2])
     if halves and boot_on is None:

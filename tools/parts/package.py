@@ -69,7 +69,7 @@ class Part:
         if low or high:
             out += " absolute %s..%s" % (low or "", high or "")
             self.limits.append(("absolute", shown or pin, low or "", high or "", page))
-        _, over, page = self.product.limit("over-supply", pin)
+        _, over, page = self.product.limit("over-supply", pin, top=True)
         if over and not low:
             out = " absolute -0.3V..%s" % (high or "")
             self.estimate("That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate.")
