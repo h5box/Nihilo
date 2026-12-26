@@ -1,0 +1,16 @@
+part,what,pin,low,high,page
+all,absolute,IN,-0.3V,7V,5
+all,absolute,OUT,-0.3V,7V,5
+all,absolute,EN,-0.3V,7V,5
+all,absolute,ILIM,-0.3V,7V,5
+all,absolute,FAULT,-0.3V,7V,5
+all,operating,IN,2.5V,6.5V,5
+all,operating,EN,0V,6.5V,5
+all,max,FAULT,-,10mA,5
+all,amps,,-,1.2A,5
+all,peak-amps,,-,-,-
+all,watts,,-,-,-
+all,theta-ja,,-,182.6C/W,6
+all,junction,,-40C,125C,6
+all,ambient,,-40C,125C,29
+all,esd-hbm,,-,2000V,5
