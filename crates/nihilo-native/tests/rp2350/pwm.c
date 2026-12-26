@@ -140,11 +140,28 @@ TEST(interrupts) {
     CHECK(entered() == NO_HANDLER);
 }
 
+/* DS 2.13.5 and 7.4: a watchdog resets the blocks together with the core, which must not find what they asked before.
+ */
+TEST(a_reset_takes_the_interrupt_back) {
+    ready();
+    set(PWM_IRQ0_INTE + 4, BIT(5)); /* INTF: the line is high until somebody ends it */
+    CHECK(get(NVIC_PENDING(IRQ_PWM)) >> IRQ_PWM % 32 & 1);
+    set(PSM_WDSEL, PSM_BUT_OSCILLATORS);
+    on(WATCHDOG_CTRL, BIT(31));
+    run_for(100 * NH_US);
+    CHECK(!rig_runs());
+    run_for(20 * NH_MS);
+    CHECK(rig_runs());
+    CHECK(get(WATCHDOG_REASON) == 2);
+    CHECK(get(NVIC_PENDING(IRQ_PWM)) == 0);
+}
+
 int main(void) {
     RUN(edge_aligned);
     RUN(phase_correct);
     RUN(divides);
     RUN(counts_edges_at_b);
     RUN(interrupts);
+    RUN(a_reset_takes_the_interrupt_back);
     return verdict();
 }

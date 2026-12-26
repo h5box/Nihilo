@@ -1476,7 +1476,7 @@ fn explained(from: &Path, what: &str) -> String {
 #[test]
 fn a_header_of_several_controllers_is_the_one_of_the_project() {
     let outside = Dir::new("no-project");
-    let chips = ["mcu/ch32v003", "mcu/esp32c3", "mcu/rp2350", "mcu/stm32", "mcu/stm32f4"];
+    let chips = ["mcu/ch32v003", "mcu/esp32c3", "mcu/rp2040", "mcu/rp2350", "mcu/stm32", "mcu/stm32f4"];
     let project = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry/mcu/esp32c3/test");
     let shown = |text: &str| chips.into_iter().filter(|c| text.contains(&format!("`hal_mcu.h` of package {c}:\n"))).collect::<Vec<_>>();
     let own = explained(&project, "hal_mcu.h");
@@ -1498,7 +1498,7 @@ fn a_header_of_several_controllers_is_the_one_of_the_project() {
     let list = nihilo(&project, &["explain"]);
     let headers: Vec<&str> = list["result"]["headers"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
     assert!(headers.contains(&"hal_mcu.h") && headers.contains(&"button.h"));
-    for inner in ["stm32.h", "stm32_io.h", "af_g4.h", "rp2350.h", "irq.h", "uart.h", "esp32c3.h"] {
+    for inner in ["stm32.h", "stm32_io.h", "af_g4.h", "rp2350.h", "rp2.h", "irq.h", "uart.h", "esp32c3.h"] {
         assert!(!headers.contains(&inner), "{inner}");
     }
 }

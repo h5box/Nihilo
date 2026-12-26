@@ -110,6 +110,8 @@ TEST(watchdog_needs_ticks_and_a_choice) {
 
 TEST(mtime) {
     ready();
+    CHECK(get(SIO_MTIMECMP) == ~0u && get(SIO_MTIMECMPH) == ~0u &&
+          !(get(NVIC_PENDING(IRQ_MTIMECMP)) >> IRQ_MTIMECMP & 1));
     enable(IRQ_MTIMECMP);
     set(SIO_MTIMECMPH, 0);
     set(SIO_MTIMECMP, 300);

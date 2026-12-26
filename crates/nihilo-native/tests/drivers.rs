@@ -106,6 +106,20 @@ const CHIPS: &[Chip] = &[
         // Of that the ROM takes 3 ms, clearing the RAM and the crystal the rest.
         boots: 8,
     },
+    Chip {
+        name: "rp2040",
+        package: "mcu/rp2040",
+        define: "",
+        // The model of the chip has the flash: nothing hangs at its pins here.
+        wiring: "net V1V1 1.1V\nmcu: Rp2040(crystal: 12MHz)
+                 mcu.IOVDD_1 -- V3V3\nmcu.IOVDD_10 -- V3V3\nmcu.IOVDD_22 -- V3V3\nmcu.IOVDD_33 -- V3V3\nmcu.IOVDD_42 -- V3V3
+                 mcu.IOVDD_49 -- V3V3\nmcu.USB_VDD -- V3V3\nmcu.ADC_AVDD -- V3V3\nmcu.VREG_VIN -- V3V3\nmcu.TESTEN -- GND
+                 mcu.VREG_VOUT -- V1V1\nmcu.DVDD_23 -- V1V1\nmcu.DVDD_50 -- V1V1\nmcu.GND -- GND
+                 mcu.XIN -- cx1: Cap(33pF) -- GND\nmcu.XOUT -- cx2: Cap(33pF) -- GND
+                 y: Crystal3225(12MHz)\ny.X1 -- mcu.XIN\ny.X2 -- mcu.XOUT\ny.GND -- GND\n",
+        trip: "",
+        boots: 8,
+    },
 ];
 
 const SUPPLY: &str = "

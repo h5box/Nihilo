@@ -74,6 +74,7 @@ static void sio_reset(nh_part *p, chip *c, int n) {
     (void)n;
     memset(&c->sio, 0, sizeof c->sio);
     c->sio.mtime_ctrl = 13;
+    c->sio.compare[0] = c->sio.compare[1] = ~0u;
     mtime_tell(p, c);
     pads_out(p, c, BIT(PADS) - 1);
 }

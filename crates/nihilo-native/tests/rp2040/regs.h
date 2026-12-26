@@ -27,6 +27,8 @@
 #define FC0_STATUS (CLOCKS_ + 0x98)
 #define FC0_RESULT (CLOCKS_ + 0x9c)
 #define PSM_WDSEL 0x40010008u
+#define PSM_BUT_OSCILLATORS (0x1ffff & ~(BIT(0) | BIT(1)))
+#define NVIC_PENDING(irq) (0xe000e200u + 4 * ((irq) / 32))
 #define RESETS_RESET 0x4000c000u
 #define RESETS_WDSEL 0x4000c004u
 #define RESETS_RESET_DONE 0x4000c008u

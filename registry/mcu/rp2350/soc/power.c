@@ -207,6 +207,8 @@ static void chip_reset(nh_part *p, chip *c) {
         xosc_power(c);
     else if (xosc_on(c) && !c->xosc.stable)
         c->due[WAIT_XOSC] = crystal_;
+    for (int irq = 0; irq < IRQS; irq++) /* the blocks ask for nothing any more */
+        irq_line(p, c, irq, false);
     c->held_blocks = ALL_RESETS;
     for (int n = 0; n < BLOCKS; n++)
         if (blocks[n].kind->reset)
