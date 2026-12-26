@@ -1,0 +1,43 @@
+part,item,least,typical,most,unit,condition,page
+all,switches,-,1,-,x,-,1
+all,on_ohms,-,85,135,mohm,vin=-,6
+all,quiescent_current,-,120,150,uA,vin=6.5V; rset=20kohm,7
+all,shutdown_current,-,0.1,1,uA,vin=6.5V,7
+all,leakage,-,0.01,1,uA,vin=0V; vout=6.5V,7
+all,limit_current,-,-,-,-,-,-
+all,limit_constant,-,-,-,-,-,-
+all,limit_set,1610,1700,1800,mA,rset=15kohm,7
+all,limit_set,1200,1295,1375,mA,rset=20kohm,7
+all,limit_set,475,520,565,mA,rset=49.9kohm,7
+all,limit_set,110,130,150,mA,rset=210kohm,7
+all,short_current,-,-,-,-,-,-
+all,limit_delay,-,2,-,us,-,7
+all,on_delay,-,-,3,ms,vin=-,6
+all,rise_time,-,1.1,1.5,ms,vin=6.5V ct=-,6
+all,off_delay,-,-,3,ms,vin=-,6
+all,slope_formula,-,no,-,-,-,6
+all,discharge_ohms,-,-,-,-,-,-
+all,reverse,-,blocked,-,-,-,7
+all,reverse_threshold,95,135,190,mV,-,7
+all,status_low,-,-,180,mV,isink=1mA,7
+all,status_delay,3,7.5,11,ms,-,7
+all,input_capacitor,0.1,0.1,-,uF,-,5
+all,enable_high,1.1,-,-,V,-,5
+all,enable_low,-,-,0.66,V,-,5
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
+TPS2553DBVR,enable_active,-,high,-,-,-,4
+TPS2552DBVR,enable_active,-,low,-,-,-,4
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,-,0.5,uA,-,6
+all,lockout_rise,-,2.35,2.45,V,-,7
+all,lockout_fall,-,-,-,-,-,-
+all,lockout_hysteresis,-,25,-,mV,-,7
+all,theta_jb,-,29.4,-,C/W,-,6
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,150,-,C,-,5
+all,shutdown_temperature,155,-,-,C,-,7
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,10,-,C,-,7
+all,counts_from,-,-,-,-,pin=-,-

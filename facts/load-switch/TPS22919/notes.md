@@ -1,0 +1,8 @@
+- Addendum p.20 lists `-40 to 105` C for `TPS22919DCKR`/`DCKT` (obsolete `PTPS22919DCKR` and `.A` plating variants omitted).
+- Overview p.12 misprints `SOT-23`; p.1, p.3, p.4, p.20, and p.24 all specify `SC-70 (DCK)` 6-pin.
+- `on_ohms` `most` uses the `-40C..125C` rows; `quiescent_current` and `shutdown_current` combine `25C` typ with `-40..125C` max.
+- `limit_current` is `3 A` (`VOUT <= VIN - 1.5V`); `short_current` is the foldback hard-short limit `30/500/900 mA` (`VOUT <= VSC`).
+- `enable_ohms` is the smart pulldown `RPD, ON = 530 kohm` (active only when `VON <= VIL`, disconnected when ON); p.3 warns not to leave `ON` floating.
+- `junction` is `-` because abs max p.4 prints `Internally Limited`.
+- `reverse` is `-`: no OFF-state reverse current blocking specification appears in the datasheet.
+- `theta_jc_bottom` is `-`: p.4 gives only `RθJC(top) = 142.0 C/W` and SC70-6 has no bottom pad.

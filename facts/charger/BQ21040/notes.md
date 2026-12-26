@@ -1,0 +1,9 @@
+- `.B` plating variants omitted from `source.csv`; Addendum p.25 lists `Op temp = 0 to 125` C (matching `TJ` in `7.3`).
+- `operating VIN` is `3.5..28V` (first row, p.4); second row restricts active operation to `4.45..6.45V` (VDPM/VOVP).
+- `current_constant` uses the `60mA < I < 1000mA` row (`490/540/590 V`); lower ranges are `470/527/605` and `340/520/685` (p.5).
+- `timer` is `36000 s` (10-hour fixed fast-charge safety timer, p.15; precharge timer is 30 min).
+- `standby_current` is `IOUT(DONE) = 6 uA` max (charging terminated, p.5); `IIN(STDBY)` with `TS` low is `125 uA` max.
+- `again_threshold` is printed as `VO(REG) - 120 / -95 / -70 mV`, recorded as offset below regulation (`70/95/120 mV`).
+- `TS` doubles as disable (`VTS-EN-10K = 80/88/96 mV`, p.6) and TTDM mode (> `1.6 V`); `enable_*` are left `-`.
+- `max` on `CHG` is `5 mA` (`VOL` test current, p.6; abs max is `15 mA`, p.3).
+- `p.23` thermal note mistakenly mentions an MLP thermal pad; SOT-23-6 (DBV) has no exposed pad.

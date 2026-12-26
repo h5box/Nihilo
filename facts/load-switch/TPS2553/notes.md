@@ -1,0 +1,9 @@
+- `.A`/`.B`/`G4`/`11G4` plating variants omitted from `source.csv`; `-1` suffix indicates latch-off fault response (vs auto-retry).
+- `amps` is `1.2A` for `-40..125C` (`p.5` Recommended Operating Conditions also lists `1.5A` for `-40..105C`); abs max `TJ` is `150C`.
+- `limit_constant` is `-`: p.16-17 formulas use `RILIM^0.94`, `^0.977`, and `^1.016`, not `K/R`.
+- `limit_set` omits the `TPS25530-1` `10kohm` row; shorting `ILIM` to `IN` gives `50/75/100 mA` (p.7).
+- `quiescent_current` uses the first applicable row (`RILIM=20kohm`: `120/150 uA`); `RILIM=210kohm` gives `100/130 uA` (p.7).
+- `status_delay` uses the overcurrent deglitch (`3/7.5/11 ms`); reverse-voltage deglitch is `2/4/7 ms` (p.7).
+- `reverse` turn-off delay is `3/5/7 ms` at `VIN=5V` (p.7); `input_capacitor` is `0.1 uF` min (p.5) and typical on p.1.
+- `shutdown_temperature` is `155C` min (ambient sensor); in current limit the thermal shutdown threshold drops to `135C` min (p.7).
+- `enable_high`/`enable_low` come from p.5 Recommended Operating Conditions; p.6 EC table lists `0.66..1.1 V` turn-on/off threshold.

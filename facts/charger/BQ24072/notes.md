@@ -1,0 +1,9 @@
+- `.A`/`.B`/`G4` plating variants omitted from `source.csv`; `p.6` compares `VOUT(REG)`, `VDPPM`, `VOVP`, and pin 15 (`TD`/`ITERM`/`SYSOFF`).
+- `operating IN` is `4.35..26V` (first row, p.10); second row restricts active operation of `'72/'73/'75/'79` to `4.35..6.4V`.
+- `junction` is `-40..125C` from `8.3` (p.10); EC header p.12 says `0 <= TJ <= 125C`; abs max `TJ` is `-40..150C`.
+- `slow_current` is `-`: p.13 gives `KPRECHG = 70/88/106 A*ohm` (`IPRECHG = KPRECHG/RISET`), not a fixed current or percent of `ISET`.
+- `end_current` uses the `(EN1,EN2)!=(LO,LO)` row (`9/10/11%` of `ICHG`); `USB100` mode uses `2.7/3.3/4.0%`.
+- `standby_current` uses the `VIN=6V, TJ=85C` row (`41.3/50 uA`); `VIN=10V` gives `99.8/200 uA` (p.12).
+- `timer` is `14400/18000/21600 s` (`TMR` floating, default 5 h fast charge; programmable via `RTMR` on p.13).
+- `again_threshold` is printed as `VBAT(REG) - 140/-100/-60 mV`, recorded as offset (`60/100/140 mV`).
+- `max` on `PGOOD`/`CHG` is `5 mA` (`VOL` test current p.14; abs max `15 mA` p.10); `dropout` `VDO(IN-OUT)` is at `IIN=1A` (p.12).
