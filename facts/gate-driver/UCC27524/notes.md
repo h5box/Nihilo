@@ -1,0 +1,9 @@
+Document SLUSFA9 (June 2024; Rev `*` initial standalone release p.28, addendum 31-Oct-2025, pack materials 1-Oct-2026). Read for DSD (WSON-8, DSD0008D); D/DGN/P packages and `.A`/`G4` suffixes excluded (`UCC27524DSDTG4` lists -40 to 150 C Op temp on p.30 vs -40 to 140 C for `DSDR`/`DSDT`).
+DSD differs substantially from D/DGN: `INA`/`INB`/`ENA`/`ENB` abs min is -0.3 V (not -5 V from p.1 headline), `INA`/`INB` op min is 0 V (not -2 V), ESD HBM is 4000 V (not 2000 V), and separate UVLO, threshold, output, and switching subtables apply.
+`OUTA`/`OUTB` abs min -2 V is for repetitive pulses < 200 ns (DC -0.3 V recorded). `IOUT_DC` abs max is 0.3 A (`IOUT_pulsed` 0.5 us is 5 A).
+Temperature discrepancy: Section 6.3 (`Operating junction temperature`), DSD `VON` (p.6), and Addendum Op temp (p.30) give -40..140 C, while Section 6.5/6.6 headers print `TA = TJ = -40..150 C` (`ambient` takes header per forms.md) and Abs Max `TJ` is -40..150 C.
+`EP` (pad 9) is omitted from Table 5-1; DSD0008D Note 3 requires soldering it for thermal/mechanical performance, and Section 10.3 states the exposed pad (for DGN) connects internally to substrate/GND, so `EP` is marked `ground`.
+`supply_current` is `-` because `BIAS CURRENTS (D, DGN)` is for D/DGN only; DSD only tabulates `IDD(off)` start-up current at `VDD = 3.4 V` below UVLO (55/110/175 uA inputs high, 25/75/145 uA inputs low).
+`ROH` (2.5/5/7.5 ohm) is a DC PMOS-only measurement; Section 7.3.4 notes a parallel NMOS (`RNMOS` approx 1.04 ohm) assists during turn-on.
+`input_ohms` (120 kohm `INA`/`INB`, 200 kohm `ENA`/`ENB`) come from the p.15 block diagram caption (`R_INx`/`R_ENx` rows appear only under D/DGN). `interlock` is `no` (independent channels; anti-shoot-through applies within each output stage, p.17).
+`input_rise`/`input_fall` hold `VIN_H`/`VIN_L` and `VEN_H`/`VEN_L` thresholds (TYP between MIN and MAX); `input_current` is not tabulated.
