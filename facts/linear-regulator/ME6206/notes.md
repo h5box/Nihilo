@@ -1,0 +1,9 @@
+- Maker site microne.com.cn lists ME6206A (product 269) with no PDF download link on either the English or Chinese page; used the official Microne Chinese datasheet (Ver 12, 南京微盟电子有限公司) served by LCSC for ME6206A33M3G (C35259).
+- No revision date or document number is printed on pages 1-10 (PDF metadata title ME6206系列-C12.0.doc, created 2009-10-28, modified 2016-07-26). The G suffix is not documented in Ver 12; p1 only gives a part-number key, not full orderable numbers, so only ME6206A33M3G is listed.
+- Absolute maximum ratings (p2) print Vout voltage as Vss-0.3 ~ Vout+0.3 V, almost certainly a misprint for Vin+0.3 V; copied verbatim as over-supply with counts_from Vout per rule 1.11. Vout abs max current is 500 mA.
+- Topr (-25 ~ +85 °C) appears in the abs max table without saying ambient vs junction; recorded as ambient since characteristics and curves use Ta/TA and Tj is never mentioned. Pd = 300 mW (SOT-23-3) does not specify Ta or PCB copper area.
+- Page 1 headline differs from the ME6206A33 table (p5): Iq typ 8.0 uA vs 9 uA, dropout 0.2 V at 90 mA / 0.40 V at 200 mA vs 180 mV at 80 mA / 380 mV at 200 mA; p5 table values were used.
+- short_current (30 mA) is at Vin=Vout(T)+1.5V, Vout=Vss; line_regulation (0.03 %/V) is at IOUT=40mA; Vdif is defined in Note 3 as VIN1 - VOUT(E)' at 98% of VOUT(E).
+- Output tolerance is printed symbolically (VOUT(T)*0.98..*1.02) on p5 and as ±2% on p1; curves on p6-p7 are for ME6206A30 only.
+- The SOT23-3 drawing on p8 is a low-resolution bitmap: span reads 2.8 +0.2 / -0.6 (2.2..3.0 mm) and body_across reads 1.6 mm; body thickness 1.1±0.1 mm, standoff 0 to 0.1 mm, and lead thickness 0.16 +0.1/-0.05 mm are also printed.
+- Microne's web overview table lists ME6206A with ±1%, 6 uA, 150 mV (different from Ver 12), not used since no PDF datasheet is published there.

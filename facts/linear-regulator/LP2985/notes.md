@@ -1,0 +1,9 @@
+- `source.csv` / chip selection: SLVS522S distinguishes "Legacy chip" (CSO DLN/GF8) and "New chip" (CSO RFB, `M3` suffix, p.30). `LP2985-33DBVR` and `LP2985-50DBVR` have no `M3` or `A` suffix, so tables record the first-printed Legacy standard-grade values (safe worst case); `New chip` differences are summarized below.
+- `limits.csv` (new chip vs legacy): abs max `VIN`/`ON/OFF` 18V (vs 16V), `VOUT` min(VIN+0.3, 9V) (vs 9V), `BYPASS` 3V (new chip only), ESD HBM 3000V (vs 2000V), `VIN` rec 2.5..16V (vs 2.2..16V), `RθJA` 178.6C/W (vs 205.4C/W), `RθJB` 47.2C/W (vs 46.7C/W).
+- `values.csv` `output_tolerance`: legacy standard grade ±4.0% (`1..150mA, -40..125C`, p.5); legacy A grade ±3.5%; new chip ±1%.
+- `values.csv` `dropout` (new chip at 150mA): 180mV typ / 254mV max (`-40..125C`, p.6) vs legacy 280/575mV.
+- `values.csv` `short_current`: left `-` because `IO(SC)` (400mA typ legacy, 375mA new, p.7) is higher than `IO(PK)` (300/350mA), not foldback.
+- `values.csv` `quiescent_current`/`loaded_current`/`shutdown_current` (new chip): 69/123uA at 0mA, 765/1060uA at 150mA (p.6), shutdown 1.12/2.75uA (`VON/OFF<0.15V`, p.7).
+- `values.csv` `output_capacitor`/`output_esr`: legacy min 2.2uF, nom 4.7uF (p.4), ESR via curves Fig.5-36..5-38 (p.14). New chip: 1/2.2/200uF, ESR 0..1ohm (p.4).
+- `values.csv` `lockout_*` / `shutdown_*`: UVLO (`2.2/2.4V` rise, `1.9V` fall, `0.130V` hyst) and `Tsd+`/`Tsd-` (`170`/`150C`) on p.7 are labeled "New chip" (`lockout_*` left `-` since legacy lacks it). `reverse`: p.18 warns of reverse current and p.22 Fig.7-1 draws an internal body diode.
+- `values.csv` `enable_current`: p.7 prints `15uA` max at `VON/OFF=5V` (`-40..125C`; new chip 2.20uA); at `VON/OFF=0V`, `-1uA` max. Legacy requires >=40mV/us slew on `ON/OFF` (p.16).

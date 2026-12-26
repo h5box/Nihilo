@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,"Micrel, Inc.",,,,,1
+title,MIC5501/2/3/4 Single 300mA LDO in 1.0mm x 1.0mm DFN Package,,,,,1
+document,-,,,,,-
+revision,2.3,,,,,1
+date,"April 20, 2015",,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/c98548f6fd360db5200b25efc9432615.pdf,,,,,-
+sha256,ecd89dfc7e29efd0b3ea08d15ec97cf920277edfce9165f838fce911785f0e9a,,,,,-
+pages,15,,,,,-
+number,MIC5504-3.3YM5-TR,SOT-23-5,-40C..125C,-,-,2

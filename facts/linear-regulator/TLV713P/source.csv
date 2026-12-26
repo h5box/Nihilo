@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TLV713 Capacitor-Free, 150-mA, Low-Dropout Regulator With Foldback Current Limit for Portable Devices",,,,,1
+document,SBVS195F,,,,,1
+revision,F,,,,,1
+date,SEPTEMBER 2012-REVISED AUGUST 2019,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tlv713p.pdf,,,,,-
+sha256,0c4fadac13a91715e790163bbeb314b335a91fca4ff3a890a9a000c44fb474f1,,,,,-
+pages,39,,,,,-
+number,TLV71333PDBVR,SOT-23-5,-40C..125C,reel 3000,-,26
+number,TLV71318PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V,24

@@ -1,0 +1,8 @@
+- `source.csv`: official Micrel (pre-Microchip acquisition) `MIC5501/2/3/4` Rev. 2.3 datasheet served by LCSC for `C88419` (`microchip.com` is on the skip list); p.2 prints `MIC5504-3.3YM5` (`-TR` packing suffix not printed, no reel quantity given).
+- `limits.csv` `theta-ja`: p.4 gives `253C/W` for `5-pin SOT23` (`250C/W` is for Thin DFN-4). `VOUT` has no absolute maximum rating printed.
+- `limits.csv` `esd-hbm`: p.4 prints `3kV` with Note 8 specifying HBM (`1.5kΩ in series with 100pF`).
+- `values.csv` `output_tolerance`: p.4 prints `±2.0%` at 25C and bold `±3.0%` over `-40C..+125C` (widest range used).
+- `values.csv` `enable_current`: p.4 `MIC5503, MIC5504` rows print `0.01/1 uA` at `VEN=0V` and `1.4/2 uA` at `VEN=5.5V` (`1.4/2 uA` used as largest).
+- `values.csv` `input_capacitor`/`output_capacitor`: p.9 states 1uF required on input and 1uF or greater required on output (optimized for 1uF ceramic, low ESR; no ohm limit printed).
+- `values.csv` `shutdown_temperature`: thermal shutdown is mentioned on p.1 and p.9 without a temperature value.
+- `case.csv` `land_centres`: p.14 SOT-23-5 recommended land pattern prints `2.60±0.05` (centre-to-centre), `3.63±0.05` (outer), `1.00±0.02` (pad length), `0.66±0.02` (pad width), `0.95 BSC` (pitch).

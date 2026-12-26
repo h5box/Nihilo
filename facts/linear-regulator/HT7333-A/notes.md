@@ -1,0 +1,8 @@
+- Holtek Rev. 1.40 (Jan 2006) served by aitendo; holtek.com serves an Incapsula challenge and LCSC C21583/C7874 link no Holtek PDF.
+- Selection table p.1 lists HT7333/HT7350 (and HT7318/25/27/30/35) with marking 73XX-A; TO-92 is also in Rev. 1.40 but omitted as HT7333-A/HT7350-A are SOT-89-3 parts.
+- Pin assignment p.2 shows 3 leads (GND, VIN, VOUT) and no tab connection or separate bottom pad, so pins.csv has 3 pads.
+- Supply absolute max on p.2 is printed as VSS-0.3V to VSS+14V (-0.3V to 14V vs GND); VOUT abs max is not listed.
+- Power Consumption 500 mW on p.2 states no ambient temperature; Operating Temperature -40C to 85C is in Absolute Maximum Ratings (Storage -50C to 125C; no Tj or RthJA).
+- HT7333 (p.4) and HT7350 (p.5) share 250 mA min IOUT(MAX), 3.5 uA typ / 7 uA max Iq, and 12 V max VIN; load regulation goes to 80 mA for HT7333 vs 100 mA for HT7350.
+- Application circuit p.5 shows polarized 10 uF C1 and C2; text says "current limited output driver" with no numeric limit.
+- SOT-89 outline dimensions on p.7 are printed in mil only (no mm, no land pattern); center lead width G is 17..22 mil (outer leads F are 14..19 mil).

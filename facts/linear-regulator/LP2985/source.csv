@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LP2985 150mA, Low-Noise, Low-Dropout Regulator With Shutdown",,,,,1
+document,SLVS522S,,,,,1
+revision,S,,,,,1
+date,JULY 2004-REVISED MAY 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lp2985.pdf,,,,,-
+sha256,29a9758cb28a12c1990cb8dba96cb792554906f00fe625aa310bc6cd6ea3f26f,,,,,-
+pages,43,,,,,-
+number,LP2985-33DBVR,SOT-23-5,-40C..125C,reel 3000,-,33
+number,LP2985-50DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=5V,33

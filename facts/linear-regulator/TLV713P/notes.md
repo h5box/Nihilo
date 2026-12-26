@@ -1,0 +1,8 @@
+- `source.csv`: SBVS195F covers both `TLV713` and `TLV713P` (active pulldown); PDF footer says `TLV713`. Note p.23–26 Addendum `Op temp` is `-40..125C` for both `TLV71333PDBVR` and `TLV71318PDBVR` (`reel 3000`).
+- `limits.csv` `junction`: both Abs Max (p.6) and Recommended Operating Conditions (p.6) limit `TJ` max to `125C` (`-55..125C` abs max, `-40..125C` operating).
+- `values.csv` `output_tolerance`: p.7 gives `±1.0%` at `TJ=25C` (`VOUT>=1.8V`) and `±1.5%` over `-40..125C` (`VOUT>=1.2V`, widest range used).
+- `values.csv` `dropout`: p.7 prints `IOUT=30mA` typ only under `-40..85C` (`46mV` for 3.3V, `70mV` for 1.8V) and `IOUT=150mA` over `-40..125C` (`230/540mV` for 3.3V, `350/695mV` for 1.8V).
+- `values.csv` `line_regulation`: p.7 specifies `Max {VOUT(nom) + 0.5V, VIN = 2.0V} <= VIN <= 5.5V` (`2.0V` floor applies below 1.5V output).
+- `values.csv` `input_capacitor`/`output_capacitor`: p.6 Table 6.3 gives `CIN` 0/1 uF and `COUT` 0/0.1/100 uF (stable capacitor-free; p.5 notes 1uF recommended for best transient response; p.1 text states stable with any output capacitor).
+- `values.csv` `discharge_ohms`: p.7 `RPULLDOWN` is `120ohm` typ (`TLV713P only`).
+- `values.csv` `reverse`: p.13 Fig.25 draws an internal body diode from OUT to IN; p.14 Section 7.3.3 warns it conducts unrestricted when `VOUT > VIN`.
