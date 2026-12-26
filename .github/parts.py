@@ -26,7 +26,9 @@ BOARD = "joint"
 # Test programs of the program: `chain` plays whole devices from source to factory.
 CHAIN = ["chain", "import", "operator", "templates"]
 # Those that build and play devices one after the other, about half of the rest.
-DEVICES = ["brain", "examples", "project"]
+DEVICES = ["brain", "project"]
+# Every example is checked, and the blind ones are played: beside the hard boards, whose machine would be done after five minutes.
+EXAMPLES = "examples"
 # Tests of half an hour, which are ignored elsewhere: a motor calibrated by the tool and the firmware of its maker, and a
 # whole arm beside MuJoCo.
 LONG = {"foreign firmware": "moteus", "whole arm": "arm6"}
@@ -75,12 +77,13 @@ def everything():
     include.append({"part": "simulator, chips", "run": of_program(chips, crate="nihilo-native")})
     include.append({"part": "libraries by others", "run": of_program(FETCHED, crate="nihilo-native")})
     chain = [t for t in programs() if t in CHAIN]
-    rest = [t for t in programs() if t not in CHAIN + DEVICES + [LONG["foreign firmware"], PACKAGES]]
+    rest = [t for t in programs() if t not in CHAIN + DEVICES + [EXAMPLES, LONG["foreign firmware"], PACKAGES]]
     include.append({"part": "whole chain", "run": of_program(chain)})
     for name, test in LONG.items():
         include.append({"part": name, "run": f"{TEST} --release -p nihilo --test {test}{SAY} --include-ignored"})
     # Boards that the router once did not finish: a quarter of an hour, ignored elsewhere too.
-    include.append({"part": "hard boards", "run": f"{TEST} --release -p nihilo-fab --test hard{SAY} --include-ignored"})
+    hard = f"{TEST} --release -p nihilo-fab --test hard{SAY} --include-ignored"
+    include.append({"part": "hard boards, examples", "run": both([hard, f"{TEST} --release -p nihilo --test {EXAMPLES}{SAY}"])})
     include.append({"part": "program", "run": both([of_program(rest, " --lib --bins"), f"{TEST} -p nihilo --doc{SAY}"])})
     include.append({"part": "program, devices", "run": of_program([t for t in programs() if t in DEVICES])})
     if PACKAGES in programs():

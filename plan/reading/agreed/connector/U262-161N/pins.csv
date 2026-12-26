@@ -1,0 +1,17 @@
+part,pad,name,kind
+all,A1B12,GND,ground
+all,A4B9,VBUS,passive
+all,B8,SBU2,passive
+all,A5,CC1,passive
+all,B7,Dn2,passive
+all,A6,Dp1,passive
+all,A7,Dn1,passive
+all,B6,Dp2,passive
+all,A8,SBU1,passive
+all,B5,CC2,passive
+all,B4A9,VBUS,passive
+all,B1A12,GND,ground
+all,M1,SHELL,passive
+all,M2,SHELL,passive
+all,M3,SHELL,passive
+all,M4,SHELL,passive

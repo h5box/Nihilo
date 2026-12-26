@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,TPS22860 Ultra-Low Leakage Load Switch,-,-,-,-,1
+all,document,SLVSD04,-,-,-,-,1
+all,revision,-,-,-,-,-,1
+all,date,APRIL 2015,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps22860.pdf,-,-,-,-,-
+all,sha256,27481aca0527163b3eb18bf4bca0c6e42dc52143edd9bd622fe0e21b226a5141,-,-,-,-,-
+all,pages,18,-,-,-,-,-
+all,number,TPS22860DBVR,SOT-23-6,-40C..85C,reel 3000,-,12

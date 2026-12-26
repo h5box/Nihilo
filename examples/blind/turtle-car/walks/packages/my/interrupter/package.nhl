@@ -1,0 +1,45 @@
+package "1.0.0"
+brief "Fork light barrier that reads the slotted disc of a wheel, see my/disc"
+
+// Everlight DRX-0000076 rev. 7. The gap lies between the two towers, along x; the axis of the light is 6.8 mm above
+// the board, the floor of the gap 2.0 mm.
+part Itr9608 {
+    class sensor
+    brief "Everlight ITR9608-F, fork light barrier, 5 mm gap"
+    pin 1 A passive
+    pin 2 K passive
+    pin 3 C passive
+    pin 4 E passive
+    pin 5 DISC passive
+    port disc shaft { shaft DISC }
+    // 1.2 V at 20 mA. The current of the transistor is told by the model; 0.4 V are left when it saturates.
+    model {
+        diode led A K is 7.2e-16 n 1.5 rs 0.5
+        load pt C E amps 0 volts_min 0.3
+    }
+    // The datasheet names no most: 8 times the least is an estimate.
+    stimulus gain 2 1..8 differs "current of this very piece, 1 is the least that the datasheet allows"
+    stimulus daylight 0A 0A..100uA "current that the light of the room alone makes, an estimate: a filter keeps most of it out"
+    stimulus blocked 0 0..1 "1: a hair or a crumb in front of its light"
+    behavior "itr9608.c" { symbol itr9608_model }
+    rating { watts 75mW; volts 30V; ambient -25C..85C }
+    source {
+        maker "Everlight"; mpn "ITR9608-F"; lcsc "C3656393"
+        by-hand
+        fitting "the side with the bevel is the diode: it goes to the pads A and K; press the body flat onto the board"
+        price 0.3029USD
+        as-of "2026-12-26"; datasheet "https://www.everlighteurope.com/custom/files/datasheets/DRX-0000076.pdf"
+    }
+    footprint "ITR9608" {
+        pad 1 tht circle 1.7mm x 1.7mm at -5mm 1.27mm drill 0.8mm
+        pad 2 tht circle 1.7mm x 1.7mm at -5mm -1.27mm drill 0.8mm
+        pad 3 tht circle 1.7mm x 1.7mm at 5mm -1.27mm drill 0.8mm
+        pad 4 tht circle 1.7mm x 1.7mm at 5mm 1.27mm drill 0.8mm
+        silk -6.5mm 3mm to 6.5mm 3mm
+        silk -6.5mm -3mm to 6.5mm -3mm
+        silk -6.5mm -3mm to -6.5mm 3mm
+        silk 6.5mm -3mm to 6.5mm 3mm
+        pin1 -5mm 2.55mm
+    }
+    body 13mm x 6mm x 10mm leads 6mm color "#202020"
+}

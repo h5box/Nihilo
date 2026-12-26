@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,"MOSFET – Power 170 mAmps, 100 Volts N-Channel SOT-23 BSS123LT1G, BVSS123LT1G",-,-,-,-,1
+all,document,BSS123LT1/D,-,-,-,-,1
+all,revision,13,-,-,-,-,1
+all,date,"May, 2024",-,-,-,-,1
+all,address,https://www.onsemi.com/download/data-sheet/pdf/bss123lt1-d.pdf,-,-,-,-,-
+all,sha256,395da200dfd688027b33f752b180284b6c68f7d6af253a58222621d9144d0e57,-,-,-,-,-
+all,pages,7,-,-,-,-,-
+all,number,BSS123LT1G,SOT-23,-,reel 3000,-,2
+all,number,BVSS123LT1G,SOT-23,-,reel 3000,-,2
+all,number,BSS123LT7G,SOT-23,-,reel 3500,-,2

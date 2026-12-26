@@ -19,5 +19,5 @@ all,max,PG,-,2mA,5
 all,watts,,-,-,-
 all,theta-ja,,-,45C/W,4
 all,junction,,-40C,125C,4
-all,ambient,,?,?,32
+all,ambient,,-40C,125C,32
 all,esd-hbm,,-,2000V,4

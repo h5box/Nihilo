@@ -1,0 +1,21 @@
+coil-with-a-zener-diode-of-too-many-volts: after the press
+* The transistor at the coil goes on and off, 20 ms each.
+v5 v5 0 5
+l1 v5 m 0.2
+rdc m sw 70
+.model d1 d is=1e-12 rs=0.05
+.model z1 d is=1e-14 bv=12 rs=1
+d1 sw k d1
+dz1 v5 k z1
+vb b 0 pulse(0 1 0 100n 100n 20m 40m)
+sq sw 0 b 0 low
+.model low sw vt=0.5 ron=0.05 roff=1e9
+r1 sw out 10k
+rleak out 0 100meg
+.control
+tran 10u 100m 0 10u uic
+meas tran level max v(out) from=40m to=100m
+echo v(out) = $&level
+quit
+.endc
+.end

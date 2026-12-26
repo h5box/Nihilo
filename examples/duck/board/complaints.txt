@@ -1,0 +1,72 @@
+supply charger with ripple of 1kHz has failed: R003 qj: average current of 5.287A, the limit is 4.3A (datasheet of Ao3407a)
+supply pack at 24V has failed: R003 mcu.PC13: voltage of 6.727V, the limit is 5.5V (datasheet of Stm32g431cb)
+supply pack sags to 5.04V has failed: R003 fch: chip temperature on the hottest day of 128.9C, the limit is 125C (Tps259474, heat of the worst 1s at 35C)
+supply pack sags to 3.78V has failed: R003 fch: heat of 1.922W, the limit is 1.34W (datasheet of Tps259474)
+supply pack sags to 2.52V has failed: R003 fch: heat of 2.324W, the limit is 1.34W (datasheet of Tps259474)
+supply pack sags to 1.26V has failed: R007 could not be simulated: this takes too long: 0.11 s of the device took about 27 s of a processor, and the circuit has more to come
+supply pack falls and rises slowly has failed: R003 fch: heat of 3.231W, the limit is 1.34W (datasheet of Tps259474); VBAT has hung at 3.74V instead of 8.3V since then
+esd -8kV on jl1.P3 at rest has failed: R002 mcu.PB4: peak current of a spark through the protection of 1.352A, the limit is 1.333A (Stm32g431cb, 2kV human body model)
+esd -8kV on jn.P3 at rest has failed: R002 mcu.PB11: peak current of a spark through the protection of 2.698A, the limit is 1.333A (Stm32g431cb, 2kV human body model)
+esd -8kV on jr1.P3 at rest has failed: R002 mcu.PA10: peak current of a spark through the protection of 1.352A, the limit is 1.333A (Stm32g431cb, 2kV human body model)
+miswire jl1.P2 to BATF (8.3V) without supply has failed: R003 dleftup: peak current of 14.18A, the limit is 9A (datasheet of Schottky)
+miswire jl1.P2 to charger (12.6V) for 1s has failed: R003 dleftup: average current of 1.881A, the limit is 1A (datasheet of Schottky)
+miswire jl1.P2 to charger (12.6V) without supply has failed: R003 dleftup: peak current of 21.66A, the limit is 9A (datasheet of Schottky)
+miswire jl1.P2 to charger (12.6V) for good has failed: R003 dleftup: average current of 1.881A, the limit is 1A (datasheet of Schottky)
+miswire jl1.P2 to pack (12.6V) for 1s has failed: R003 dleftup: average current of 1.881A, the limit is 1A (datasheet of Schottky)
+miswire jl1.P2 to V5 (5V) without supply has failed: R003 lb: peak current of 3.93A, the limit is 3.9A (datasheet of ShieldedInductor)
+miswire jl1.P2 to pack (12.6V) without supply has failed: R003 dleftup: peak current of 21.66A, the limit is 9A (datasheet of Schottky)
+miswire jl1.P2 to pack (12.6V) for good has failed: R003 dleftup: average current of 1.881A, the limit is 1A (datasheet of Schottky)
+miswire jn.P2 to BATF (8.3V) without supply has failed: R003 dneckup: peak current of 15.28A, the limit is 9A (datasheet of Schottky)
+miswire jn.P2 to charger (12.6V) for 1s has failed: R003 dneckup: average current of 1.9A, the limit is 1A (datasheet of Schottky)
+miswire jn.P2 to charger (12.6V) without supply has failed: R003 dneckup: peak current of 23.41A, the limit is 9A (datasheet of Schottky)
+miswire jn.P2 to charger (12.6V) for good has failed: R003 dneckup: average current of 1.9A, the limit is 1A (datasheet of Schottky)
+miswire jn.P2 to pack (12.6V) for 1s has failed: R003 dneckup: average current of 1.9A, the limit is 1A (datasheet of Schottky)
+miswire jn.P2 to pack (12.6V) without supply has failed: R003 dneckup: peak current of 23.41A, the limit is 9A (datasheet of Schottky)
+miswire jn.P2 to pack (12.6V) for good has failed: R003 dneckup: average current of 1.9A, the limit is 1A (datasheet of Schottky)
+miswire jn.P2 to V5 (5V) without supply has failed: R003 lb: peak current of 3.93A, the limit is 3.9A (datasheet of ShieldedInductor)
+miswire jr1.P2 to BATF (8.3V) without supply has failed: R003 drightup: peak current of 14.18A, the limit is 9A (datasheet of Schottky)
+miswire jr1.P2 to charger (12.6V) for 1s has failed: R003 drightup: average current of 1.881A, the limit is 1A (datasheet of Schottky)
+miswire jr1.P2 to charger (12.6V) without supply has failed: R003 drightup: peak current of 21.66A, the limit is 9A (datasheet of Schottky)
+miswire jr1.P2 to charger (12.6V) for good has failed: R003 drightup: average current of 1.881A, the limit is 1A (datasheet of Schottky)
+miswire jr1.P2 to pack (12.6V) for 1s has failed: R003 drightup: average current of 1.881A, the limit is 1A (datasheet of Schottky)
+miswire jr1.P2 to pack (12.6V) without supply has failed: R003 drightup: peak current of 21.66A, the limit is 9A (datasheet of Schottky)
+miswire jr1.P2 to pack (12.6V) for good has failed: R003 drightup: average current of 1.881A, the limit is 1A (datasheet of Schottky)
+miswire jr1.P2 to V5 (5V) without supply has failed: R003 lb: peak current of 3.93A, the limit is 3.9A (datasheet of ShieldedInductor)
+miswire spk.P1 to BATF (8.3V) for 1s has failed: R003 amp.VDD1: voltage of 6.66V, the limit is 6V (datasheet of Max98357a)
+miswire spk.P1 to V5 (5V) for 1s has failed: R003 lf1: peak current of 1.658A, the limit is 1.3A (datasheet of ShieldedInductor)
+miswire spk.P1 to BATF (8.3V) for good has failed: R003 amp.VDD1: voltage of 6.66V, the limit is 6V (datasheet of Max98357a)
+miswire spk.P1 to V5 (5V) for good has failed: R003 lf1: peak current of 1.658A, the limit is 1.3A (datasheet of ShieldedInductor)
+miswire spk.P1 to BATF (8.3V) without supply has failed: R003 amp.VDD1: voltage of 6.649V, the limit is 6V (datasheet of Max98357a)
+miswire spk.P1 to charger (12.6V) for 1s has failed: R003 amp.VDD1: voltage of 10.6V, the limit is 6V (datasheet of Max98357a)
+miswire spk.P1 to V5 (5V) without supply has failed: R003 lf1: peak current of 1.658A, the limit is 1.3A (datasheet of ShieldedInductor)
+miswire spk.P1 to charger (12.6V) without supply has failed: R003 amp.VDD1: voltage of 10.58V, the limit is 6V (datasheet of Max98357a)
+miswire spk.P1 to charger (12.6V) for good has failed: R003 amp.VDD1: voltage of 10.6V, the limit is 6V (datasheet of Max98357a)
+miswire spk.P1 to pack (12.6V) for 1s has failed: R003 amp.VDD1: voltage of 10.6V, the limit is 6V (datasheet of Max98357a)
+miswire spk.P1 to pack (12.6V) without supply has failed: R003 amp.VDD1: voltage of 10.58V, the limit is 6V (datasheet of Max98357a)
+miswire spk.P1 to pack (12.6V) for good has failed: R003 amp.VDD1: voltage of 10.6V, the limit is 6V (datasheet of Max98357a)
+miswire spk.P2 to BATF (8.3V) for 1s has failed: R003 amp.VDD1: voltage of 6.66V, the limit is 6V (datasheet of Max98357a)
+miswire spk.P2 to BATF (8.3V) for good has failed: R003 amp.VDD1: voltage of 6.66V, the limit is 6V (datasheet of Max98357a)
+miswire spk.P2 to V5 (5V) for 1s has failed: R003 lf2: peak current of 1.658A, the limit is 1.3A (datasheet of ShieldedInductor)
+miswire spk.P2 to V5 (5V) for good has failed: R003 lf2: peak current of 1.658A, the limit is 1.3A (datasheet of ShieldedInductor)
+miswire spk.P2 to BATF (8.3V) without supply has failed: R003 amp.VDD1: voltage of 6.649V, the limit is 6V (datasheet of Max98357a)
+miswire spk.P2 to charger (12.6V) for 1s has failed: R003 amp.VDD1: voltage of 10.6V, the limit is 6V (datasheet of Max98357a)
+miswire spk.P2 to charger (12.6V) without supply has failed: R003 amp.VDD1: voltage of 10.58V, the limit is 6V (datasheet of Max98357a)
+miswire spk.P2 to V5 (5V) without supply has failed: R003 lf2: peak current of 1.658A, the limit is 1.3A (datasheet of ShieldedInductor)
+miswire spk.P2 to charger (12.6V) for good has failed: R003 amp.VDD1: voltage of 10.6V, the limit is 6V (datasheet of Max98357a)
+miswire spk.P2 to pack (12.6V) for 1s has failed: R003 amp.VDD1: voltage of 10.6V, the limit is 6V (datasheet of Max98357a)
+miswire spk.P2 to pack (12.6V) without supply has failed: R003 amp.VDD1: voltage of 10.58V, the limit is 6V (datasheet of Max98357a)
+miswire spk.P2 to pack (12.6V) for good has failed: R003 amp.VDD1: voltage of 10.6V, the limit is 6V (datasheet of Max98357a)
+serial zero at 57600 baud has failed: R003 mcu.PB10: current through the protection of 4.73mA, the limit is 1mA (datasheet of Stm32g431cb)
+serial zero at 460800 baud has failed: R003 mcu.PB10: current through the protection of 4.73mA, the limit is 1mA (datasheet of Stm32g431cb)
+tolerance device 1 has failed: R005 the device has to work all the time here: `stuck` missed expect volts VL 10V.. from 500ms to 6s (seen: 9.989mV..12.5V)
+tolerance resistors high capacitors high chips high supply high has failed: R005 the device has to work all the time here: `button` missed expect pack never "PACK OPENS" (seen: at 18.8118s) (played from 750ms on); BATF is at 12.9V instead of 12V, BAT is at 12.9V instead of 12V, VBAT is at 12.9V instead of 12V, VL is at 2.51V instead of 8.3V, VR is at 2.51V instead of 8.3V, VN is at 2.55V instead of 8.3V, OL is at 2.51V instead of 8.3V, OR is at 2.51V instead of 8.3V, ON is at 2.55V instead of 8.3V, VB is at 12.9V instead of 12V, V5 is at 889uV instead of 5V, V3 is at 10.3mV instead of 3.3V, CHJ is at 13.1V instead of 12.1V, CHG is at 13V instead of 12V, the firmware runs
+tolerance resistors low capacitors low chips low supply low has failed: R005 the device has to work all the time here: `asleep` missed expect current lgreen 1mA.. from 800ms (seen: 977.8uA) (played from 34.75s on); BATF is at 6.85V instead of 7.83V, BAT is at 6.84V instead of 7.82V, VBAT is at 6.86V instead of 7.84V, VL is at 3.17V instead of 2.17mV, VR is at 3.17V instead of 2.17mV, VN is at 6.85V instead of 8.3V, OL is at 3.17V instead of 2.87nV, OR is at 3.17V instead of 685nV, ON is at 6.86V instead of 8.3V, VB is at 6.85V instead of 7.84V, CHJ is at 7.08V instead of 7.69V, CHG is at 6.92V instead of 7.54V, the firmware runs
+stimulus imu.accel_x from end to end has failed: R003 fleft: chip temperature on the hottest day of 125.8C, the limit is 125C (Tps259474, heat of the worst 1s at 35C); OL has hung at 268mV instead of 8.3V since then
+stimulus imu.accel_y from end to end has failed: R003 fleft: chip temperature on the hottest day of 125.8C, the limit is 125C (Tps259474, heat of the worst 1s at 35C); OL has hung at 268mV instead of 8.3V since then
+stimulus imu.accel_z from end to end has failed: R003 fleft: chip temperature on the hottest day of 125.8C, the limit is 125C (Tps259474, heat of the worst 1s at 35C); OL has hung at 268mV instead of 8.3V since then
+stimulus imu.gyro_x from end to end has failed: R003 fleft: chip temperature on the hottest day of 125.8C, the limit is 125C (Tps259474, heat of the worst 1s at 35C); OL has hung at 268mV instead of 8.3V since then
+stimulus imu.gyro_y from end to end has failed: R003 fleft: chip temperature on the hottest day of 125.8C, the limit is 125C (Tps259474, heat of the worst 1s at 35C); OL has hung at 268mV instead of 8.3V since then
+stimulus imu.gyro_z from end to end has failed: R003 fleft: chip temperature on the hottest day of 125.8C, the limit is 125C (Tps259474, heat of the worst 1s at 35C); OL has hung at 268mV instead of 8.3V since then
+stimulus imu.accel_bias from end to end has failed: R003 fleft: chip temperature on the hottest day of 125.8C, the limit is 125C (Tps259474, heat of the worst 1s at 35C); OL has hung at 268mV instead of 8.3V since then
+stimulus imu.gyro_bias from end to end has failed: R003 fleft: chip temperature on the hottest day of 125.8C, the limit is 125C (Tps259474, heat of the worst 1s at 35C); OL has hung at 268mV instead of 8.3V since then
+stimulus imu.noise from end to end has failed: R003 fleft: chip temperature on the hottest day of 125.8C, the limit is 125C (Tps259474, heat of the worst 1s at 35C); OL has hung at 268mV instead of 8.3V since then

@@ -150,7 +150,12 @@ fn what_is_printed_lies_on_its_best_side() {
     assert_eq!((low, high), (0.0, 34.0));
     let sheet = std::fs::read_to_string(at.join("print.md")).unwrap();
     assert!(sheet.contains("| 2 | `print/Table.stl` | PLA | 60 x 60 x 34 | 3600 |") && sheet.contains("2 pieces"), "{sheet}");
-    assert!(!sheet.contains("Block"), "{sheet}");
+    assert!(!sheet.contains("Block") && !sheet.contains("yourself"), "{sheet}");
+
+    // The numbers were never held against a slicer for what gives way.
+    made("solid Sole { material \"tpu\"; made printed; box b 60mm x 40mm x 4mm }\nassembly Foot { put Sole }\n");
+    let sheet = std::fs::read_to_string(at.join("print.md")).unwrap();
+    assert!(sheet.contains("**Slice these yourself:** `Sole.stl`. They are of rubber"), "{sheet}");
 
     // Without anything to print neither the sheet nor the old file is left.
     made(&table[table.find("solid Block").unwrap()..]);

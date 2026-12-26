@@ -20,9 +20,9 @@ use inductor/fnr
 use fuse/0451
 use diode/schottky
 use diode/tvs
-use diode/bat54c
+use diode/1n4148w
+use diode/zener
 use diode/esd5z12
-use diode/esd5z5v0
 use transistor/mosfet
 use amplifier/max98357a
 use imu/lsm6dsv16x
@@ -35,6 +35,7 @@ use my/pi-zero-2w
 use my/pack
 use my/contact
 use my/worn-wire
+use my/ss54
 use world/adapter
 use world/bench-load
 use world/speaker
@@ -58,12 +59,13 @@ device DuckBelly {
     net VB 8.3V..12.6V amps 2A            // behind the fuse of the converter
     net V5 5V amps 2A
     net V3 3.3V
-    net CHJ 5V..20V amps 2.2A             // at the socket, and behind the transistor against a plug with plus outside
-    net CHG 5V..20V amps 2.2A
+    net CHJ 5.5V..20V amps 2.2A             // at the socket, and behind the transistor against a plug with plus outside
+    net CHG 5.5V..20V amps 2.2A
     net GQB; net GQN; net GQG
     net CHS; net CHU; net PGC; net LAMPS
+    net SPA; net SPB; net SPG; net SPX; net SPY; net SPU; net SPT
     net KEY; net KG; net PRESSED; net DOWN; net HELD; net WAKE
-    net LEVEL
+    net LEVEL; net OVL
     net SW amps 730mA                     // what `everyday` brings: so the board is the same whether the scenarios have run or not
     net BL; net BR; net BN                // data on the side of the controller
     net DL; net DR; net DN                // and on the cables
@@ -73,26 +75,29 @@ device DuckBelly {
     xt: Xt30Plug
     xt.MINUS -- GND
     xt.PLUS -- BAT -- main: Fuse0451015 -- BATF
-    // Lets in only a battery the right way round, 6 mohm. It is the battery itself that opens it, not VBAT, which may come from the charger.
+    // Lets in only a battery the right way round, 6 mohm. It is the battery itself that opens it, not VBAT, which may come from the charger: one of 7.5 V
+    // always, one of less than 5 V hardly (qbn opens at 0.5 to 1.5 V, and that is 2.2 to 6.5 V of the battery). Whatever is lower is dead, and to be
+    // left alone.
     qb: Aod403
     qb.D -- BATF; qb.S -- VBAT; qb.G -- GQB
     VBAT -- rqu: Res(1M) -- GQB
-    VBAT -- cqb: Cap(100nF, volts: 25V) -- GQB       // its own capacitance must not open it when the plug goes in
-    GQB -- rqb: Res(10k) -- GQN
+    VBAT -- cqb: Cap(4.7nF, volts: 25V) -- GQB       // with a battery the wrong way round its own capacitance must not open it
+    GQB -- rqb: Res(100k) -- GQN
     qbn: Bss138
     qbn.D -- GQN; qbn.S -- GND; qbn.G -- GQG
-    BATF -- rqg: Res(100k) -- GQG
+    BATF -- rqg: Res(1M) -- GQG -- rqh: Res(300k) -- GND
     // An empty pack whose own protection has opened shows no volts, and the transistor would stay closed. The charger lifts it through this
     // resistor, the transistor opens, and the pack is charged. A pack the wrong way round pulls 0.1 mA through it: dbdn takes them.
     VBAT -- rwake: Res(100k) -- BATF
-    GND -- dbdn: Schottky(mpn: "B5819W SL") -- VBAT
+    GND -- dbdn: Schottky(mpn: "SS34") -- VBAT
     VBAT -- tvs: Tvs(mpn: "SMBJ24A") -- GND
     VBAT -- cbat1: Electrolytic(100uF) -- GND        // 8 mm high: they fit below the computer
     VBAT -- cbat2: Electrolytic(100uF) -- GND
     VBAT -- c1: Cap(10uF, volts: 25V) -- GND
 
     // The charger. Its cable rings when it is plugged in: 19 V would become 38 V without the two resistors and cch.
-    // Of the wrong one nothing passes: refused above 14.4 V (13.9 to 14.9), taken again below 13.1 V.
+    // Of the wrong one nothing passes: refused above 14.5 V (14 to 15), taken again below 13.2 V. It stays on down to 4.7 V: a battery that is nearly dead
+    // pulls the charger down to its own volts, and a breaker that lets go at 7 V would go on and off for ever and turn 12 V into heat each time.
     jack: DcJack
     jack.CENTRE -- CHJ; jack.SLEEVE -- GND
     qj: Ao3407a                                      // stays closed for a plug with plus outside
@@ -104,15 +109,15 @@ device DuckBelly {
     CHS -- cch: Cap(10uF, volts: 50V) -- GND         // 2 uF of them are left at 19 V
     fch: Tps259474
     fch.IN -- CHG; fch.OUT -- VBAT; fch.GND -- GND
-    CHG -- rc1: Res(100k) -- CHU
+    CHG -- rc1: Res(120k) -- CHU
     CHU -- fch.EN_UVLO; CHU -- fch.PGTH
-    CHU -- rc2: Res(10k) -- fch.OVLO
-    fch.OVLO -- rc3: Res(10k) -- GND
-    fch.ILM -- rci: Res(820) -- GND
-    fch.ITIMER -- cct: Cap(1nF) -- GND
+    CHU -- rc2: Res(24k) -- fch.OVLO
+    fch.OVLO -- rc3: Res(13k) -- GND
+    fch.ILM -- rci: Res(820) -- GND                  // 4.07 A (3.62 to 4.43): twice what the charger gives
+    fch.ITIMER -- cct: Cap(330pF) -- GND             // for 0.3 ms more: the jolt when a leg starts, but no charger that hums
     fch.DVDT -- ccd: Cap(4.7nF) -- GND
     // Green alone: it charges. Green and red: a wrong charger, or one to be drawn and plugged in again.
-    CHG -- rlg: Res(4.7k) -- lgreen: Led(green) -- LAMPS
+    CHG -- rlg: Res(3.3k) -- lgreen: Led(green) -- LAMPS
     LAMPS -- lred: Led(red) -- GND
     qc: Bss138
     qc.D -- LAMPS; qc.S -- GND; qc.G -- PGC; fch.PG -- PGC
@@ -122,18 +127,17 @@ device DuckBelly {
     key: Xh2
     key.P1 -- KEY; key.P2 -- GND
     KEY -- ek: Esd5z12 -- GND
-    KEY -- rkg: Res(10k) -- KG
+    KEY -- rkg: Res(330k) -- KG                      // its gate bears 20 V: with a battery of 24 V it gets 18
     VBAT -- rku: Res(1M) -- KG
     VBAT -- ckg: Cap(4.7nF, volts: 25V) -- KG
     qk: Bss84
     qk.S -- VBAT; qk.G -- KG; qk.D -- PRESSED
     PRESSED -- rk1: Res(100k) -- DOWN -- rk2: Res(39k) -- GND
     mcu.in(pressed_down, pin: PC13) -- DOWN           // 3.5 V, before the controller has its 3.3 V: this pin bears it
-    PRESSED -- rk3: Res(1k) -- dk.A1
-    dk: Bat54c
-    mcu.out(hold) -- HELD -- rho: Res(1k) -- dk.A2
-    HELD -- rhd: Res(100k) -- GND                    // the diode leaks backwards while the button is down
-    dk.K -- WAKE
+    DOWN -- ddown: Diode4148 -- V3                   // and from a pack of 24 V it gets 3.9 V instead of 6.7
+    PRESSED -- rk3: Res(1k) -- dk1: Diode4148 -- WAKE
+    mcu.out(hold) -- HELD -- rho: Res(1k) -- dk2: Diode4148 -- WAKE
+    HELD -- rhd: Res(100k) -- GND                    // its diode leaks backwards while the button is down
     WAKE -- ren: Res(100k) -- GND
     WAKE -- cen: Cap(1uF, volts: 25V) -- GND         // 0.1 s, longer than the controller needs for a start
     WAKE -- rke: Res(10k) -- buck.EN                 // it must not lie above VIN: this limits what flows when the plug is drawn
@@ -145,7 +149,7 @@ device DuckBelly {
     V5 -- rfb1: Res(120k) -- buck.FB
     buck.FB -- rfb2: Res(30k) -- GND                 // 1.0 V x 5
     VB -- cb1: Cap(10uF, volts: 25V) -- GND
-    buck.SW -- SW -- lb: ShieldedInductor(6.8uH, amps: 3A) -- V5
+    buck.SW -- SW -- lb: ShieldedInductor(4.7uH, amps: 3A) -- V5
     V5 -- cb2: Cap(22uF, volts: 10V) -- GND
     V5 -- cb3: Cap(22uF, volts: 10V) -- GND
     V5 -- cb4: Cap(22uF, volts: 10V) -- GND
@@ -165,8 +169,11 @@ device DuckBelly {
     xtal.X1 -- mcu.PF0; xtal.X2 -- mcu.PF1; xtal.GND -- GND
     mcu.PF0 -- cx1: Cap(15pF) -- GND
     mcu.PF1 -- cx2: Cap(15pF) -- GND
-    VBAT -- rv1: Res(1M) -- LEVEL -- rv2: Res(330k) -- GND
+    // The volts of the battery. The second tap keeps legs and neck without supply above 15.8 V (15.3 to 16.5) until there are less than 14.4: somebody has
+    // plugged in the battery of something larger, and neither the servos nor the gates of pleft, pright and pneck bear 24 V.
+    VBAT -- rv1: Res(1M) -- LEVEL -- rv2: Res(220k) -- OVL -- rv3: Res(100k) -- GND
     LEVEL -- cv: Cap(4.7nF) -- GND
+    OVL -- cov: Cap(1nF) -- GND
     mcu.adc(battery) -- LEVEL
 
     // ---- left: its own breaker, its own data wire. The three ports are on pins that bear 5 V: when 12 V touch a data
@@ -179,7 +186,7 @@ device DuckBelly {
     // when the short circuit is at the socket: more than the 25 A of its table, 3 to 64 K of heat (Zth 0.3 K/W at 10 us).
     pleft: Ao3407a
     pleft.S -- OL; pleft.D -- VL; pleft.G -- GND
-    fleft.OVLO -- GND
+    fleft.OVLO -- OVL
     mcu.out(on_left) -- fleft.EN_UVLO
     fleft.EN_UVLO -- rleften: Res(100k) -- GND
     fleft.ILM -- rleftilm: Res(820) -- GND
@@ -191,9 +198,9 @@ device DuckBelly {
     mcu.adc(volts_left) -- PGTL
     OL -- cleftc: Cap(100nF, volts: 25V) -- GND             // small: it holds the 2 V that are left when the transistor closes
     VL -- clefts: Cap(10uF, volts: 25V) -- GND          // for the sparks, and for the servos
-    VL -- dleftup: Schottky(mpn: "B5819W SL") -- VBAT        // what a pushed leg gives back goes to the battery
+    VL -- dleftup: Ss54 -- VBAT        // what a pushed leg gives back goes to the battery
     mcu.uart(left, tx: PB3, rx: PB4).tx -- rlefttx: Res(330) -- BL
-    mcu.uart(left).rx -- BL
+    mcu.uart(left).rx -- rleftrx: Res(1k) -- BL
     qleft: Bss138
     qleft.S -- BL; qleft.G -- V3; qleft.D -- DL
     V3 -- rleftpu: Res(10k) -- DL
@@ -205,7 +212,7 @@ device DuckBelly {
     fright.IN -- VBAT; fright.OUT -- OR; fright.GND -- GND
     pright: Ao3407a
     pright.S -- OR; pright.D -- VR; pright.G -- GND
-    fright.OVLO -- GND
+    fright.OVLO -- OVL
     mcu.out(on_right) -- fright.EN_UVLO
     fright.EN_UVLO -- rrighten: Res(100k) -- GND
     fright.ILM -- rrightilm: Res(820) -- GND
@@ -217,9 +224,9 @@ device DuckBelly {
     mcu.adc(volts_right) -- PGTR
     OR -- crightc: Cap(100nF, volts: 25V) -- GND             // small: it holds the 2 V that are left when the transistor closes
     VR -- crights: Cap(10uF, volts: 25V) -- GND          // for the sparks, and for the servos
-    VR -- drightup: Schottky(mpn: "B5819W SL") -- VBAT        // what a pushed leg gives back goes to the battery
+    VR -- drightup: Ss54 -- VBAT        // what a pushed leg gives back goes to the battery
     mcu.uart(right, tx: PA9, rx: PA10).tx -- rrighttx: Res(330) -- BR
-    mcu.uart(right).rx -- BR
+    mcu.uart(right).rx -- rrightrx: Res(1k) -- BR
     qright: Bss138
     qright.S -- BR; qright.G -- V3; qright.D -- DR
     V3 -- rrightpu: Res(10k) -- DR
@@ -231,7 +238,7 @@ device DuckBelly {
     fneck.IN -- VBAT; fneck.OUT -- ON; fneck.GND -- GND
     pneck: Ao3407a
     pneck.S -- ON; pneck.D -- VN; pneck.G -- GND
-    fneck.OVLO -- GND
+    fneck.OVLO -- OVL
     mcu.out(on_neck) -- fneck.EN_UVLO
     fneck.EN_UVLO -- rnecken: Res(100k) -- GND
     fneck.ILM -- rneckilm: Res(1.2k) -- GND
@@ -243,9 +250,9 @@ device DuckBelly {
     mcu.adc(volts_neck) -- PGTN
     ON -- cneckc: Cap(100nF, volts: 25V) -- GND             // small: it holds the 2 V that are left when the transistor closes
     VN -- cnecks: Cap(10uF, volts: 25V) -- GND          // for the sparks, and for the servos
-    VN -- dneckup: Schottky(mpn: "B5819W SL") -- VBAT        // what a pushed leg gives back goes to the battery
+    VN -- dneckup: Ss54 -- VBAT        // what a pushed leg gives back goes to the battery
     mcu.uart(neck, tx: PB9, rx: PB11).tx -- rnecktx: Res(330) -- BN
-    mcu.uart(neck).rx -- BN
+    mcu.uart(neck).rx -- rneckrx: Res(1k) -- BN
     qneck: Bss138
     qneck.S -- BN; qneck.G -- V3; qneck.D -- DN
     V3 -- rneckpu: Res(10k) -- DN
@@ -262,7 +269,7 @@ device DuckBelly {
     // ---- the computer
     pi: PiSocket
     pi.5V -- V5; pi.GND -- GND
-    pi.GPIO14 -- rp1: Res(330) -- mcu.uart(host).rx
+    pi.GPIO14 -- rp1: Res(3.3k) -- mcu.uart(host).rx       // less than 1 mA goes into a controller that is off, whoever speaks here
     mcu.uart(host).tx -- rp2: Res(330) -- pi.GPIO15
     pi.GPIO8 -- rp3: Res(330) -- mcu.in(att_cs, pin: PB1)
     pi.GPIO11 -- rp4: Res(330) -- mcu.in(att_clk, pin: PB0)
@@ -277,10 +284,37 @@ device DuckBelly {
     pi.GPIO18 -- amp.BCLK; pi.GPIO19 -- amp.LRCLK; pi.GPIO21 -- amp.DIN
     pi.GPIO4 -- rsd: Res(510k) -- amp.SD_MODE        // the mean of left and right
     spk: PhSide2
-    amp.OUTP -- lf1: ShieldedInductor(22uH, amps: 1A) -- spk.P1    // a spark is over before they let it through, and the cable of
-    amp.OUTN -- lf2: ShieldedInductor(22uH, amps: 1A) -- spk.P2    // the loudspeaker radiates less
-    spk.P1 -- es1: Esd5z5v0 -- GND
-    spk.P2 -- es2: Esd5z5v0 -- GND
+    // The wires of the loudspeaker are bare where somebody solders them, and one day one of them touches 12 V. The amplifier bears 6 V, and through it
+    // the 5 V of the computer would become 11. So a transistor stands in each lead, open to all that the amplifier says as long as the gates lie as
+    // high as the battery: when a contact comes 1.3 to 2.5 V above V5, qsp notices, qs3 takes the gates to ground within two millionths of a second,
+    // and nothing gets past them, whether the duck is on, off or without its battery. When the wire is gone, the sound is back after milliseconds.
+    // The coils are there for these two millionths, for those that the amplifier needs to stop when its wire touches 5 V, and for sparks, which are over
+    // before a coil lets much of them through. What still pushes then goes by dop and don into the capacitors of the 5 volts, not into the amplifier.
+    amp.OUTP -- dop: Schottky(mpn: "B5819W SL") -- V5
+    amp.OUTN -- don: Schottky(mpn: "B5819W SL") -- V5
+    qs1: Irlml0060
+    qs1.S -- amp.OUTP; qs1.D -- SPA; qs1.G -- SPG
+    qs2: Irlml0060
+    qs2.S -- amp.OUTN; qs2.D -- SPB; qs2.G -- SPG
+    SPA -- lf1: ShieldedInductor(4.7uH, amps: 3A) -- spk.P1
+    SPB -- lf2: ShieldedInductor(4.7uH, amps: 3A) -- spk.P2
+    SPA -- rda: Res(330) -- spk.P1                   // without them every pulse of the amplifier would ring in the coils and the cable
+    SPB -- rdb: Res(330) -- spk.P2
+    SPA -- es3: Esd5z12 -- GND                       // takes what still pushes in the coil when its transistor has closed
+    SPB -- es4: Esd5z12 -- GND
+    spk.P1 -- es1: Esd5z12 -- GND                    // the sparks
+    spk.P2 -- es2: Esd5z12 -- GND
+    VBAT -- rsg: Res(1M) -- SPG -- zsg: Zener(12V) -- GND      // for a battery of more than 13 V: the gates bear 16 V
+    spk.P1 -- rsa: Res(4.7k) -- SPX -- csa: Cap(47pF) -- GND    // a spark is over before it gets through: only what lasts counts
+    spk.P2 -- rsb: Res(4.7k) -- SPY -- csb: Cap(47pF) -- GND
+    SPX -- dsa: Diode4148 -- SPU
+    SPY -- dsb: Diode4148 -- SPU
+    qsp: Bss84
+    qsp.S -- SPU; qsp.G -- V5; qsp.D -- SPT
+    SPT -- rst: Res(100k) -- GND
+    qs3: Bss138
+    qs3.G -- SPT; qs3.S -- GND
+    SPG -- rso: Res(330) -- qs3.D
     beep: Buzzer
     beep.vcc -- V3; beep.gnd -- GND
     mcu.pwm(tone) -- beep.drive
@@ -375,6 +409,9 @@ device DuckBelly {
         VR -- shortRG -- GND
         VR -- shortRD -- DR
         DR -- dataRG -- GND
+        // the bare end of a loudspeaker's wire that slips onto 12 V
+        slipped: WornWire
+        slipped.P -- VBAT; slipped.N -- spk.P1
         limbs: Limbs(joints: 14, a1: 0.1146, a2: 3.0367, a3: -36.0963, a4: 78.3806, a5: -44.9199, a6: -0.1719, a7: -3.7242, a8: 36.3828, a9: 79.0109, a10: -45.6074, a11: 0.0000, a12: 0.0000, a13: 0.0000, a14: 0.0000)
         s1.out -- limbs.s1; s2.out -- limbs.s2; s3.out -- limbs.s3; s4.out -- limbs.s4
         s5.out -- limbs.s5; s6.out -- limbs.s6; s7.out -- limbs.s7; s8.out -- limbs.s8
@@ -419,14 +456,20 @@ device DuckBelly {
         place qb near main within 12mm
         place qj near jack.CENTRE within 10mm
         place ek near key.P1 within 8mm
-        place lf1 near amp.OUTP within 8mm
-        place lf2 near amp.OUTN within 8mm
-        place es1 near spk.P1 within 8mm
-        place es2 near spk.P2 within 8mm
+        place es1 near spk.P1 within 4mm              // a spark has no 10 mm of copper before it (F032)
+        place es2 near spk.P2 within 4mm
+        place lf1 near spk.P1 within 14mm
+        place lf2 near spk.P2 within 14mm
+        place qs1 near amp.OUTP within 10mm
+        place qs2 near amp.OUTN within 10mm
+        place dop near amp.OUTP within 9mm
+        place don near amp.OUTN within 9mm
+        place es3 near lf1 within 8mm
+        place es4 near lf2 within 8mm
         place fch near qj.S within 12mm
         place fleft near jl1.P2 within 26mm
         place fright near jr1.P2 within 20mm
-        place fneck near jn.P2 within 20mm
+        place fneck near jn.P2 within 22mm
         // The transistor stands beside its breaker: what lies between them has an inductance too.
         place eleft at 37.2mm 54.8mm                  // right beside the data contacts
         place eleft2 at 50.2mm 54.8mm
@@ -576,6 +619,20 @@ scenario worn_and_heavy for 1.2s {
     expect volts VR 10V.. from 900ms to 1s
     expect volts VN 10V.. from 1.05s to 1.1s
     at 1.1s { set pullL.amps 7A; set pullR.amps 7A; set pullN.amps 5A }
+}
+
+// The wires of the loudspeaker are bare where somebody has soldered them. One of them slips onto 12 V in the middle of a quack: the amplifier and the
+// computer, which bear 6 V, notice nothing of it, and when it has slipped off again the quack goes on.
+scenario speaker_wire for 1.4s {
+    before on
+    at 300ms set zero.quack 1
+    expect speaker "tone 1000 Hz" from 400ms to 700ms
+    at 700ms set slipped.touches 1
+    at 900ms set slipped.touches 0
+    expect speaker "tone 1000 Hz" from 950ms to 1.4s
+    expect volts V5 4.75V..5.25V from 100ms
+    expect volts amp.OUTP ..5.6V from 100ms
+    expect volts amp.OUTN ..5.6V from 100ms
 }
 
 // Somebody holds the duck by one leg and a knee and hip of the other and bends them against its will: half of its servos are blocked and want 19 A
@@ -843,10 +900,13 @@ scenario table_bad for 6s {
     expect senses "THE SENSOR IS BAD" by 6s
 }
 
-// A leg is stuck and pushes: 3.9 A for good, which its breaker allows and the small transistor behind it does not bear for minutes, 1.0 W. After some
-// seconds the board lets it go, and the others notice nothing.
+// A leg is stuck and pushes: 3.9 A for good, which the small transistor behind its breaker does not bear for minutes, 1.0 W. After some seconds the
+// board lets it go, and the others notice nothing. The breaker is the least cautious that is sold, for behind that one the transistor has to bear the
+// most: it lets 4.4 A through, 9 % more than its resistor asks for. The leg takes 4.05 A with its servos; the usual breaker may let go of that by
+// itself, the most cautious one does at 3.6 A, and then nothing gets warm.
 scenario stuck for 12.5s {
     before on
+    at 0s set fleft.share 1.09
     at 1s set pullL.amps 3.9A
     expect volts VL 10V.. from 500ms to 6s
     expect volts VL ..1V from 11s

@@ -23,6 +23,7 @@ attacks in the table are those of the judged device.
 | `gripper-board` | five buttons and a USB console for the two bus servos of a gripper, with an emergency stop that needs no firmware | 85 x 54 mm, a bare board | 15.09 USD at 10 | 9 scenarios, 354 attacks |
 | `honey-scale` | shows whole grams while honey runs into a jar, green at 500 and red above 505; one button, one weight to calibrate it | 88.2 x 58.2 x 29.4 mm without its plate | 7.81 USD at 30, without the weighing bar | 18 scenarios, 235 attacks |
 | `roof-window` | opens the window in the roof of a greenhouse above 26 °C, closes it below 22 and stops at a hand: a box with a display by the door, one with the motor at the hinge, four thin wires between | 105 x 69 x 28 and 115 x 65 x 24 mm | 35.59 USD at 10, both boxes with their magnets | 27 scenarios of the whole machine, 19 of the boxes; 509 attacks on the boxes, none of them harmed one, 4 not judged |
+| `turtle-car` | a car for a table at school: put steps of 10 cm and turns of 90° into a row, press GO, and it walks them and stops at the edge of the table; six keys, a gyroscope, two geared motors | 100 x 120 mm, a bare board on wheels | 21.77 USD at 15, without motors and wheels | 1 scenario of the device and 36 on a table; 463 attacks, none of them harmed it, 117 not judged |
 
 ## freezer-door: fit
 
@@ -126,3 +127,15 @@ very moment in which the window met its frame. Boards, wires and program are unt
 Weak spots. It does not notice a hard thing of 2 mm or less at the front edge, nor a soft one that the weight of the window alone presses flat. A finger ten centimetres from the hinge gets 5 kg for up to 0.9 s, so the gaps at the sides want a cover. If the 30 kg cm on the
 motor's label are what it does when it is blocked, and not for good, it does not lift the window past the level on a hot day. The box at the door cannot say that it has died itself. And a chain
 has to hold the window, in a storm and when the cap with the magnets slips on its axis while it opens: then it would go on to 52 degrees.
+
+## turtle-car: fit, with remarks, in the fourth round
+
+A child puts arrows into a row and presses GO. `car/` is the device, with the one scenario that the attacks repeat; `walks/` is the same circuit and program with 36 scenarios on a simulated table, `nihilo -C examples/blind/turtle-car/walks sim`.
+[assembly.pdf](turtle-car/assembly.pdf) is the page for whoever puts it together: wires, ten steps, six tests, and what to buy.
+
+Three judges have looked at it. The first version walked 13 to 18 cm instead of 10 when the slots of a disc were cut wide. The second stopped for nothing on a slippery table. The third ran away, up to 19 cm, in one of 160 programs of cars whose parts were drawn at random: while it reckoned for 11 ms
+it did not look at its wheels, and with some discs it reckoned again and again. The fourth has a formula for that, which takes 0.5 ms, once, and the judge of the third could not make it run away: 0 of 5000 random programs, 0 of 90 cars with every part at one end of its range. 93 of their 95 steps came within half a centimetre, turns within 88.1 and 91.4 degrees. It stands
+45 mm before an edge, lets go of a wheel that a finger holds after 0.44 s at most, does not charge below 6 °C, and takes 5 uA when it has been forgotten.
+
+Weak spots. A wheel that gives no counts makes it run still, 13 to 24 cm, and off a table that ends behind it: its disc has come off the shaft, or dust or a low sun blinds both forks of that side. With all four forks blind for 0.2 s a step got 16 cm long, and the car said "done". Where the two tyres
+lose different shares of their way, it stops often and says that disc and gyroscope disagree. Two sentences of its hand-over said less than that and have been put right since. No motor, table or sun but simulated ones has been tried.

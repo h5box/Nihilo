@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,JST,-,-,-,-,1
+all,title,SR/SZ CONNECTOR 1.0 mm pitch/Wire-to-Board connectors/IDC style and Mating style,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://datasheet.lcsc.com/datasheet/pdf/00659630c8ad1e2184fc3218d8262faf.pdf,-,-,-,-,-
+all,sha256,25c2aa750d4a0918ba86cd8181b9eb7f30db70c22dc4ec975a07bcdb17257655,-,-,-,-,-
+all,pages,4,-,-,-,-,-
+all,number,SM02B-SRSS-TB(LF)(SN),side-2,-25C..85C,reel 3000,-,3
+all,number,SM03B-SRSS-TB(LF)(SN),side-3,-25C..85C,reel 3000,contacts=3,3
+all,number,SM06B-SRSS-TB(LF)(SN),side-6,-25C..85C,reel 3000,contacts=6,3
