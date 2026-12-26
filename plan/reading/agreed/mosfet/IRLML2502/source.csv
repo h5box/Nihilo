@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,International Rectifier,-,-,-,-,1
+all,title,IRLML2502PbF HEXFET Power MOSFET,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,April 24 2014,-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/fceb6ba45f01d0b01a1a705cfebd70ad.pdf,-,-,-,-,-
+all,sha256,e554e5fbf52921634f0f2787a09897309a37942560dbd1dcac451ace6eb84f65,-,-,-,-,-
+all,pages,9,-,-,-,-,-
+all,number,IRLML2502TRPBF,SOT-23,-,reel 3000,-,1

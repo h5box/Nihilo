@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,International Rectifier,-,-,-,-,1
+all,title,IRLML6344TRPbF HEXFET Power MOSFET,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,December 19 2014,-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/7315a07892a30fcb4c99c87cd284d4a2.pdf,-,-,-,-,-
+all,sha256,fc12d243f636fdbf423159e3d5e5eaf858bc29c204d9dc7592b168189efd4275,-,-,-,-,-
+all,pages,11,-,-,-,-,-
+all,number,IRLML6344TRPBF,SOT-23,-,reel 3000,-,1

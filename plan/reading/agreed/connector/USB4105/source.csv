@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,GCT,-,-,-,-,1
+all,title,"USB Type C Receptacle for USB 2.0 SMT Type, PCB Top Mount",-,-,-,-,1
+all,document,USB4105,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,24/02/23,-,-,-,-,1
+all,address,https://media.digikey.com/pdf/Data%20Sheets/GCT%20PDFs/USB4105%20-%20Product%20Drawing.pdf,-,-,-,-,-
+all,sha256,aff194b6a5926126b9ec863396f0540dfc0aa908907bb5e646e59777f103541f,-,-,-,-,-
+all,pages,2,-,-,-,-,-
+all,number,USB4105-GF-A,usb-c-16,-40C..85C,reel 800,-,1

@@ -16,10 +16,10 @@ all,output_high,1.9V,-,-,vcc=2.3V isource=8mA,6
 all,output_high,2.4V,-,-,vcc=3V isource=16mA,6
 all,output_high,2.3V,-,-,vcc=3V isource=24mA,6
 all,output_high,3.8V,-,-,vcc=4.5V isource=32mA,6
-all,delay,?,-,?,vcc=1.65V..1.95V,6
-all,delay,?,-,?,vcc=2.3V..2.7V,6
-all,delay,?,-,?,vcc=3V..3.6V,6
-all,delay,?,-,?,vcc=4.5V..5.5V,6
+all,delay,2.2ns,-,7.2ns,vcc=1.65V..1.95V,6
+all,delay,0.9ns,-,4.4ns,vcc=2.3V..2.7V,6
+all,delay,0.8ns,-,3.8ns,vcc=3V..3.6V,6
+all,delay,0.8ns,-,3.4ns,vcc=4.5V..5.5V,6
 all,supply_current,-,-,10uA,vcc=1.65V..5.5V,6
 all,supply_current_step,-,-,500uA,vcc=3V..5.5V,6
 all,input_capacitance,-,4pF,-,-,6
@@ -54,7 +54,7 @@ all,shutdown_temperature,-,-,-,-,-
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-
 all,counts_from,-,VCC,-,pin=Y,4
-all,delay,?,-,?,vcc=1.8V,6
-all,delay,?,-,?,vcc=2.5V,6
-all,delay,?,-,?,vcc=3.3V,6
-all,delay,?,-,?,vcc=5V,6
+all,delay,-,-,-,vcc=1.8V,6
+all,delay,-,-,-,vcc=2.5V,6
+all,delay,-,-,-,vcc=3.3V,6
+all,delay,-,-,-,vcc=5V,6

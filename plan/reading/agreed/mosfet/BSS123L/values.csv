@@ -19,4 +19,4 @@ all,case_amps,-,-,-,-,-
 all,case_amps_package,-,-,-,-,-
 all,theta_jc,-,-,-,-,-
 all,theta_jl,-,-,-,-,-
-all,gate_diode,-,?,-,-,1
+all,gate_diode,-,no,-,-,1
