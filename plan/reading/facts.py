@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks, compares and scores the forms that forms.md describes and README.md hands out.
 
-    facts.py next READER facts/            what this reader does next; lays the empty form there
+    facts.py next READER facts/ [HOW_MANY] what this reader does next, or the next parts for him and his helpers; lays the empty forms there
     facts.py check DIR..                   one line for each fault; exit 1 if there is any
     facts.py compare A B.. [--to DIR]      readers' directories or git refs; writes agreed/, differ.csv, again/NN.csv
     facts.py score READER REGISTRY KNOWN   pins and limits against packages of the registry that were read before
@@ -548,8 +548,8 @@ def lay(name, home):
     write(os.path.join(home, "notes.md"), [])
 
 
-def next_part(reader, facts):
-    """The first part of this reader's blocks that is neither without faults nor in missing.csv."""
+def next_part(reader, facts, many=1):
+    """The first parts of this reader's blocks, as many as are read at once, that are neither without faults nor in missing.csv."""
     os.makedirs(facts, exist_ok=True)
     parts, beside = load(facts)
     if "missing.csv" not in beside:
@@ -559,7 +559,10 @@ def next_part(reader, facts):
         print("First the second look: %d lines of facts/again.csv have no word under `said` (README.md)." % look)
     gone = [row.cells.get("family", "") + "/" + row.cells.get("name", "") for row in table(beside.get("missing.csv", ""))[1]]
     mine = [name for name, row in LIST.items() if int(row["block"]) and reader in PAIRS[(int(row["block"]) - 1) % len(PAIRS)]]
+    left = many
     for place, name in enumerate(mine, 1):
+        if not left:
+            return
         faults = Part(name, parts[name]).faults if name in parts else None
         if name in gone or faults == []:
             continue
@@ -568,8 +571,10 @@ def next_part(reader, facts):
         print("Block %s, part %d of your %d: %s, %s\nNumbers: %s\nForm: forms.md, section %s" % words)
         if faults is None:
             lay(name, home)
-        return print(home, "is laid out" if faults is None else "is begun and has %d faults" % len(faults))
-    print("Nothing is left: you have read your blocks. Thank you.")
+        print(home, "is laid out" if faults is None else "is begun and has %d faults" % len(faults))
+        left -= 1
+    if left == many:
+        print("Nothing is left: you have read your blocks. Thank you.")
 
 
 def check(places):
@@ -598,8 +603,8 @@ def main(words):
     given = words[1 : words.index("--to")] if "--to" in words else words[1:]
     if words[:1] == ["check"] and given:
         return check(given)
-    if words[:1] == ["next"] and len(given) == 2 and given[0].isdigit() and int(given[0]) in sum(PAIRS, ()):
-        return next_part(int(given[0]), given[1])
+    if words[:1] == ["next"] and len(given) in (2, 3) and given[0].isdigit() and int(given[0]) in sum(PAIRS, ()) and re.fullmatch("[1-9]", (given + ["1"])[2]):
+        return next_part(int(given[0]), given[1], int((given + ["1"])[2]))
     if words[:1] == ["compare"] and len(given) > 1:
         return compare(given, to)
     if words[:1] == ["score"] and len(given) == 3:
