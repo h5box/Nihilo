@@ -93,7 +93,7 @@
   "size": "guess: no part was at hand. Hole 12 mm; flange and ring nut 18 mm across; 14 mm across and 25 mm deep behind the skin with its wires"
  },
  "level_button": {
-  "what": "hole of 3 mm in the breast ahead of LEVEL on the board, for a pin, once",
+  "what": "hole of 4.2 mm in the breast ahead of LEVEL on the board, for a stick of 3 to 4 mm, once",
   "at_y_z": [-42.5, 17],
   "behind_the_skin_mm": 33
  },

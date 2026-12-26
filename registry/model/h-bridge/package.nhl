@@ -1,0 +1,6 @@
+package "1.0.0"
+brief "Full bridges for motors with brushes whose numbers are parameters of the part"
+use motor-driver/h-bridge
+
+// `bridge.c` says which names of pins it knows and which params and elements a part needs; what a bridge does with a dead time,
+// a limit of the current and a short is motor-driver/h-bridge's `h_bridge.h`.

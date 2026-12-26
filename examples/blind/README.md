@@ -98,6 +98,10 @@ On 26 December `nihilo faults` broke its 75 parts, one fault at a time, 395 in a
 3.3 V, on which such a servo does not move: the first contact of the servos' plug open, and `rsv1` shorted, which then shorts a pin of the controller to 3.3 V. The third leaves 12 V: the two wires of the button that touch.
 What 62 others do no scenario shows.
 
+That night its worst fault came to light, and not here: whoever wrote the shopping list of the duck held the drawing of the servo beside our sockets. The servo has its signal at the bevelled corner of the plug,
+this board had ground there, and so had the main board of the duck. A bought cable would have led the current of the motors back through the signal. Neither the designer nor the judge nor any attack had seen it: the
+program knows the servo by its wires and not by its plug. Both boards are put right.
+
 ## honey-scale: fit, in the second round
 
 The first version was unfit for one reason: honey that ran in was weighed right, but a weight that was put on gave `HANDS OFF!` for as long as it lay there. The second one was judged by somebody else.

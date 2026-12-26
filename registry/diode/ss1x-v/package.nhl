@@ -1,5 +1,5 @@
 package "1.0.0"
-brief "20 V, 1.0 A, SMA"
+brief "20 V, 1.0 A, SMA; and 1 more"
 
 use passive
 
@@ -7,7 +7,9 @@ use passive
 // 23-Apr-2020.
 part Ss1xV {
     class diode
-    brief "SS12, 20 V, 1.0 A, SMA"
+    brief "SS1x-V, 20 V, 1.0 A, SMA; and 1 more"
+    param volts voltage at-least
+    catalog "ss1xv.csv"
     pin 1 K passive
     pin 2 A passive
     through A K
@@ -17,12 +19,11 @@ part Ss1xV {
     assumes "The rated current holds up to 130 C at its lead."
     assumes "It breaks down at 1.2 times the rated voltage, an estimate."
     model {
-        diode d A K is 3e-06A n 1.191 rs 28.5mohm bv 24V rbv 1ohm
+        diode d A K is is n n rs rs bv bv rbv 1ohm
     }
-    rating { watts 1.4W; volts 20V; amps 1.0A; peak-amps 40A; surge 8.3ms; theta-ja 88C/W; theta-jb 28C/W; junction -65C..150C; ambient -65C..150C; leaks 3uA..1.8mA }
+    rating { watts 1.4W; volts volts; amps 1.0A; peak-amps 40A; surge 8.3ms; theta-ja 88C/W; theta-jb 28C/W; junction -65C..150C; ambient -65C..150C; leaks leaks }
     source {
-        maker "Vishay General Semiconductor"; mpn "SS12"
-        datasheet "https://www.vishay.com/docs/88746/ss12.pdf"
+        maker "Vishay General Semiconductor"; datasheet "https://www.vishay.com/docs/88746/ss12.pdf"
     }
     footprint "SMA" {
         dual 2 pitch 1mm span 3.76mm pad 1.52mm x 1.68mm rect
