@@ -1,0 +1,10 @@
+- Source: TI `SLVSC58B` (Jun 2016 - Rev Mar 2019, 42 pp.); p.35 addendum (9-Dec-2025) lists `TPS63070`, `TPS630701` (5 V fixed), and `TPS630702` (adj, output discharge on, `ROD = 200 ohm` p.7) in `RNMR` (reel 3000) and `RNMT` (reel 250), `VQFN-HR (RNM) | 15`; `.A` omitted.
+- `limits.csv`: `L1` transient `<10 ns` `-3..25 V`, `L2` transient `<10 ns` `-3..15 V` (p.4); `VAUX` labeled `AUX` in Sec 7.1. Rec Op `TJ` is `-40..125 C`, Abs Max `TJ` is `-40..150 C`. No `TA` limit given. ESD CDM `±500 V` (p.4).
+- `limits.csv` `operating` `VIN`: `2.0..16 V` once started (`Vout >= 3.0 V`); startup requires `3.0..16 V` when `Vout < 3.0 V` (p.6).
+- `values.csv` `output_voltage`/`feedback_voltage`: `VOUT` (`TPS630701`) and `VFB` (`TPS63070`) accuracy is `±1%` in PWM (`PS/SYNC=GND`) and `-1..+3%` in PFM (`PS/SYNC=VIN, VIN>=3 V`, p.7).
+- `values.csv` `switch_limit` (`IIN,max`, p.7): `VIN=5.0 V, VOUT=6.5 V, Tj=0..125 C`; negative limit `1100` min / `1800` typ mA.
+- `values.csv` `softstart_time` (p.7): `400 us` typ in buck mode (`VIN=7.2 V, VOUT=3.3 V, IOUT=500 mA`); boost mode is `850 us` typ (`VIN=3.0 V, VOUT=3.3 V, IOUT=250 mA`).
+- `values.csv` `quiescent_current`/`output_current_own`/`shutdown_current` (p.6): max uses widest rows (`133 uA`/`17 uA` for `Tj=-40..125 C`; `103`/`9 uA` at `85 C`; `ISD` `26 uA` full range, `12 uA` at `VIN=5 V`).
+- `values.csv` `input_capacitor` (p.4): Rec Op `4.7` min, `10` nom uF (p.16 BOM uses `2x10 uF + 10 uF`). `output_capacitor` (p.17 Table 3): `47` (typ), `68`, `100` uF nominal (p.4 Rec Op effective `15..470 uF`).
+- `values.csv` `theta_jc_bottom`: p.5 lists `n/a`. `enable_open` (p.11): EN must not be left floating.
+- `case.csv` / `lands.csv` (`RNM0015A`, p.39-40): unequal HotRod pads; `lead_length` `0.3..0.5` is for pads 1-8,12-15 (pads 9,11 `1.05..1.25`, pad 10 `1.4..1.6`). `lands.csv` matches top-view orientation (`p.3` rotated 90 CW); pads 7-13 are SMD (`0.05` min overlap beyond printed mask openings) and 7/8, 12/13 are joined U-shaped pads (`0.75 x 0.6`, entered per pin finger).

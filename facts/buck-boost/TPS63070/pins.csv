@@ -1,0 +1,16 @@
+pad,name,kind
+1,PS/SYNC,input
+2,PG,open-drain
+3,VAUX,analog
+4,GND,ground
+5,FB,analog
+6,FB2,analog
+7,VOUT,power-out
+8,VOUT,power-out
+9,L2,analog
+10,PGND,ground
+11,L1,analog
+12,VIN,power-in
+13,VIN,power-in
+14,EN,input
+15,VSEL,input
