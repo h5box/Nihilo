@@ -2,8 +2,8 @@
 
 use crate::parser::{Arg, Node, StmtKind, Value, Word};
 use crate::read::{Args, quantity, unknown, wrong};
-use crate::solid::{CLASSES, axis, path, point};
-use nihilo_ir::assembly::{AssemblySpec, Fast, Kind, OPENINGS_MM, PIECES, Put, Screws, Skin, Step, Swing};
+use crate::solid::{CLASSES, askew, axis, path, point};
+use nihilo_ir::assembly::{AssemblySpec, Do, Fast, Kind, OPENINGS_MM, PIECES, Put, Screws, Skin, Step, Swing};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::solid::{Form, Pose, SolidSpec, THREADS, Work};
 use nihilo_ir::{Diag, Diags, Span, Unit};
@@ -55,11 +55,12 @@ pub(crate) fn assembly(
         let step = match &s.kind {
             StmtKind::Node(n) if n.head.text == "put" => r.put(n, &s.span).map(Step::Put),
             StmtKind::Node(n) if n.head.text == "screws" => r.screws(n, &s.span).map(Step::Screws),
+            StmtKind::Node(n) if n.head.text == "do" => r.by_hand(n, &s.span).map(Step::Do),
             StmtKind::Node(n) if n.head.text == "skin" => {
                 r.skin(n, &s.span).unwrap_or_else(|d| diags.push(d));
                 continue;
             }
-            StmtKind::Node(n) => Err(unknown(&n.head, "an assembly", &["put", "screws", "skin"])),
+            StmtKind::Node(n) => Err(unknown(&n.head, "an assembly", &["put", "screws", "do", "skin"])),
             _ => Err(Diag::error("E020", "an assembly has only steps").at(&s.span).help("such as `put Cover at 0mm 0mm 40mm`")),
         };
         match step {
@@ -125,6 +126,7 @@ impl<'a> Reader<'a> {
         let taken = self.out.steps.iter().find_map(|s| match s {
             Step::Put(p) => (p.name == name).then_some("put"),
             Step::Screws(s) => (s.name == name).then_some("screws"),
+            Step::Do(_) => None,
         });
         if let Some(by) = taken {
             let own = if at.text == "screws" { "`screws rim \"M3\" ..`" } else { "`put Bearing as front ..`" };
@@ -155,6 +157,7 @@ impl<'a> Reader<'a> {
             device: matches!(named, Some(Found::Device)),
             places: Vec::new(),
             from: (2, true),
+            askew: None,
             swung: None,
             tilted: false,
             fast: Fast::Loose,
@@ -222,7 +225,10 @@ impl<'a> Reader<'a> {
                 }
                 Some("from") => {
                     a.eat("from");
-                    put.from = axis(&mut a)?;
+                    put.askew = askew(&mut a)?;
+                    if put.askew.is_none() {
+                        put.from = axis(&mut a)?;
+                    }
                 }
                 Some("swung") => {
                     a.eat("swung");
@@ -256,6 +262,9 @@ impl<'a> Reader<'a> {
             }
         }
         a.done()?;
+        if put.swung.is_some() && put.askew.is_some() {
+            return Err(Diag::error("E021", "what is swung into its place comes along an axis").at(span).help("such as `from back z`"));
+        }
         self.free(&put.name, &n.head)?;
         if middles.is_empty() {
             middles.push([0.0; 3]);
@@ -263,6 +272,35 @@ impl<'a> Reader<'a> {
         let one = |m: &[f64; 3], [x, y]: [f64; 2]| Pose { at_mm: Pose { at_mm: *m, ..turn }.point([x, y, 0.0]), ..turn }.then(&outer);
         put.places = middles.iter().flat_map(|m| pattern.iter().map(move |p| one(m, *p))).collect();
         Ok(put)
+    }
+
+    /// `do "Plug two cables into the servo." at servo`
+    fn by_hand(&self, n: &Node, span: &Span) -> Read<Do> {
+        let mut a = Args::new(n);
+        let text = a.string("what to do, in quotes")?.to_string();
+        let example = "for example `do \"Plug two cables into the servo.\" at servo`";
+        if text.trim().is_empty() {
+            return Err(Diag::error("E022", "`do` says nothing").at(span).help(example));
+        }
+        let mut names = Vec::new();
+        if a.eat("at") {
+            while a.peek().is_some() {
+                let at = a.next("what it is done to")?;
+                let name = path(at).ok_or_else(|| wrong(at, "a name").help(example))?;
+                if let Some(more) = self.follow(at, &name)?.2.first() {
+                    return Err(Diag::error("E021", format!("{more} is inside of a solid; `do` names a whole one")).at(&at.span));
+                }
+                names.push(name);
+            }
+            if names.is_empty() {
+                return Err(Diag::error("E022", "`at` names nothing").at(span).help(example));
+            }
+        }
+        a.done()?;
+        if !self.out.steps.iter().any(|s| matches!(s, Step::Put(_))) {
+            return Err(Diag::error("E022", "nothing is there yet to do it to").at(span).help("`put` something first"));
+        }
+        Ok(Do { text, at: names, span: Some(span.clone()) })
     }
 
     /// `skin Front Back shows Horn Foot hides hub/led openings 60mm`

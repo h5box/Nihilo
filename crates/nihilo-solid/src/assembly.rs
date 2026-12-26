@@ -105,6 +105,24 @@ pub struct Piece {
 pub struct Done {
     pub name: String,
     pub text: String,
+    /// The way it moves to its place, if it is put to something that is there.
+    pub moves: Option<V>,
+    /// So far back along that nothing is before it or beside it. Of what is tilted in nobody knows.
+    pub clear_mm: Option<f64>,
+    /// What is there and has something done to it.
+    pub at: Vec<String>,
+}
+
+/// One solid or screw at its place, for a picture. See [`Assembled::stands`].
+pub struct Stands<'a> {
+    pub path: &'a str,
+    pub mesh: Mesh,
+    /// The step that brought it, and its place in it.
+    pub step: (usize, usize),
+    /// The steps after that in which something is done to it.
+    pub touched: Vec<usize>,
+    /// Of a screw that this assembly turns in: its way in, and how far back along that it is seen before its hole.
+    pub screw: Option<(V, f64)>,
 }
 
 struct Shape {
@@ -134,6 +152,8 @@ struct Body {
     own: bool,
     /// It is the board of the device.
     plate: bool,
+    /// Of a screw: so far back it is out of its hole.
+    out_mm: f64,
 }
 
 /// Of a screw, and how far its key looks out of the socket.
@@ -184,8 +204,11 @@ const CONES: [[f64; 4]; 9] = [
     [19.22, 22.40, 3.6, 38.0],
     [23.12, 26.88, 4.3, 44.0],
 ];
-/// Of screws for plastic, M2 to M4: the countersunk heads of DIN 965. Their other heads are taken as high as those of ISO 4762.
+/// Of screws for plastic, M2 to M4: the countersunk heads of DIN 965.
 const TAPPING: [f64; 4] = [3.8, 4.7, 5.6, 7.5];
+/// Their pan heads, width and height: Westfield Fasteners, thread forming screws for plastics with a phillips pan head, table 1, which begins at
+/// 2.5 mm. That of M2 is taken as high as this one, and none is taken narrower than its socket head.
+const PANS: [[f64; 2]; 4] = [[3.8, 1.7], [4.5, 1.7], [5.5, 2.0], [7.0, 2.7]];
 /// The blade of a small screwdriver, an estimate.
 const BLADE_MM: f64 = 40.0;
 
@@ -201,7 +224,7 @@ fn head(kind: &Kind, which: usize, cone: bool) -> Option<(Head, String)> {
         (Kind::Button(class), false) => (flat(*BUTTONS.get(which.checked_sub(2)?)?), format!("ISO 7380-1 {class}")),
         (Kind::Button(_), true) => return None,
         (Kind::Tapping, false) => {
-            let [wide, high, ..] = CYLINDERS[which];
+            let [wide, high] = *PANS.get(which)?;
             (flat([wide, high, 0.0, BLADE_MM]), "for plastic".into())
         }
         (Kind::Tapping, true) => {
@@ -212,6 +235,13 @@ fn head(kind: &Kind, which: usize, cone: bool) -> Option<(Head, String)> {
 }
 
 impl Assembled {
+    /// Everything in it, in the order in which it came. The screws of an assembly that is put into it are none of its own.
+    pub fn stands(&self) -> Vec<Stands<'_>> {
+        let touched = |b: &Body| (0..self.steps.len()).filter(|i| b.is(&self.steps[*i].at)).collect();
+        let screw = |b: &Body| (b.out_mm > 0.0).then(|| (b.pose.direction([0.0, 0.0, 1.0]), b.out_mm));
+        self.bodies.iter().map(|b| Stands { path: &b.path, mesh: b.mesh(), step: b.group, touched: touched(b), screw: screw(b) }).collect()
+    }
+
     /// The box around it in its own axes. None around nothing.
     pub fn bounds(&self) -> Option<(V, V)> {
         let join = |a: (V, V), b: (V, V)| ([0, 1, 2].map(|i| a.0[i].min(b.0[i])), [0, 1, 2].map(|i| a.1[i].max(b.1[i])));
@@ -483,7 +513,7 @@ impl Body {
             axis[i] = 1.0;
             pose.direction(axis)
         });
-        Body { path, solid, shape, pose, turn, low, high, group, held: false, own: false, plate: false }
+        Body { path, solid, shape, pose, turn, low, high, group, held: false, own: false, plate: false, out_mm: 0.0 }
     }
 
     fn mesh(&self) -> Mesh {
@@ -697,6 +727,25 @@ fn end(from: (usize, bool)) -> String {
     format!("{}{}", if from.1 { '+' } else { '-' }, ["x", "y", "z"][from.0])
 }
 
+/// `+x`, or three numbers.
+fn whence(p: &Put) -> String {
+    match p.askew {
+        Some(way) => way.map(|v| format!("{}", (v * 1000.0).round() / 1000.0)).join(" "),
+        None => end(p.from),
+    }
+}
+
+/// See [`arrive`], along any line.
+fn comes(p: &Put, moving: &[Body], standing: &[&Body], over_mm: f64) -> BTreeMap<(usize, usize), Seen> {
+    let Some(turn) = p.askew.and_then(Pose::towards) else { return arrive(moving, standing, p.from, over_mm) };
+    // Everything is turned until it comes from above.
+    let turn = turn.turned_back();
+    let turned = |b: &Body| Body { own: b.own, ..Body::new(String::new(), b.solid, b.shape.clone(), b.pose.then(&turn), b.group) };
+    let moving: Vec<Body> = moving.iter().map(turned).collect();
+    let standing: Vec<Body> = standing.iter().map(|b| turned(b)).collect();
+    arrive(&moving, &standing.iter().collect::<Vec<_>>(), (2, true), over_mm)
+}
+
 /// `Cover, Housing and Motor`, each once.
 fn listed(names: impl IntoIterator<Item = String>) -> String {
     let mut all: Vec<String> = Vec::new();
@@ -734,12 +783,20 @@ impl Site<'_> {
                             None => count(&mut made, &s.name, n),
                         }
                     }
-                    steps.push(Done { name: p.name.clone(), text });
+                    let clear_mm = self.clear(i, p);
+                    let mut moves = p.askew.unwrap_or_default().map(|v| -v);
+                    if p.askew.is_none() {
+                        moves[p.from.0] = if p.from.1 { -1.0 } else { 1.0 };
+                    }
+                    steps.push(Done { name: p.name.clone(), text, moves: (i > 0).then_some(moves), clear_mm, at: Vec::new() });
                 }
                 Step::Screws(s) => {
                     let (n, order, text) = self.screws(i, s)?;
                     count(&mut bought, &order, n);
-                    steps.push(Done { name: s.name.clone(), text });
+                    steps.push(Done { name: s.name.clone(), text, moves: None, clear_mm: None, at: Vec::new() });
+                }
+                Step::Do(d) => {
+                    steps.push(Done { name: String::new(), text: d.text.clone(), moves: None, clear_mm: None, at: d.at.clone() });
                 }
             }
         }
@@ -787,7 +844,7 @@ impl Site<'_> {
             let collides = |found: &BTreeMap<(usize, usize), Seen>| found.iter().filter(other).any(|x| x.1.inside + x.1.blocks > 0);
             let found = match &p.swung {
                 Some(swing) => swung(swing, &moving, &standing, p.from, over),
-                None => arrive(&moving, &standing, p.from, over),
+                None => comes(p, &moving, &standing, over),
             };
             let name = |of: &Body| if p.places.len() > 1 { format!("{} at place {}", of.path, place + 1) } else { of.path.clone() };
             let inside = found.iter().filter(other).filter(|x| x.1.inside > 0).max_by_key(|x| x.1.inside);
@@ -799,10 +856,10 @@ impl Site<'_> {
                     name(&moving[*m]),
                     seen.deep_mm,
                     standing[*s].path,
-                    end(p.from)
+                    whence(p)
                 );
                 // The number that lets it in is told, for it is not the depth: that is measured along the way.
-                let goes = |mm: &f64| !collides(&arrive(&moving, &standing, p.from, *mm));
+                let goes = |mm: &f64| !collides(&comes(p, &moving, &standing, *mm));
                 let tight = PRESSED_MM.iter().filter(|mm| **mm > over && p.swung.is_none());
                 let tight = if tight.clone().next_back().is_some_and(goes) { tight.copied().find(goes) } else { None };
                 let tight = tight.map_or(String::new(), |mm| format!(", or say `pressed {mm}mm` if it is meant to sit that tight"));
@@ -812,7 +869,7 @@ impl Site<'_> {
                     "{} does not get to its place: {} is in the way when it comes from {}",
                     name(&moving[*m]),
                     standing[*s].path,
-                    end(p.from)
+                    whence(p)
                 );
                 let help = "put it earlier, let it come from another side with `from x`, `from back z` or the like, tilt it in, `swung y 7deg over 0mm 0mm 40mm`, or say `tilted` if nobody is to follow its way";
                 diag = Some((what, help.to_string()));
@@ -836,7 +893,7 @@ impl Site<'_> {
         };
         let mut text = format!("{verb} {many}{what}");
         if step > 0 {
-            text += &format!(", from {}{}", end(p.from), if p.tilted { ", tilted on its way" } else { "" });
+            text += &format!(", from {}{}", whence(p), if p.tilted { ", tilted on its way" } else { "" });
             if let Some(s) = &p.swung {
                 let [x, y, z] = s.over_mm;
                 text += &format!(", turned by {} degrees about {} over {x}, {y}, {z} mm, and swing it back", s.degrees, end(s.about));
@@ -850,6 +907,35 @@ impl Site<'_> {
             };
         }
         Some(text)
+    }
+
+    /// See [`Done::clear_mm`].
+    fn clear(&self, step: usize, p: &Put) -> Option<f64> {
+        /// So many corners of each solid are followed, a little beside it.
+        const CORNERS: usize = 16;
+        const BESIDE_MM: f64 = 1.0;
+        if step == 0 || p.tilted || p.swung.is_some() {
+            return None;
+        }
+        let mut back = p.askew.unwrap_or_default();
+        if p.askew.is_none() {
+            back[p.from.0] = if p.from.1 { 1.0 } else { -1.0 };
+        }
+        let (mine, others): (Vec<&Body>, Vec<&Body>) = self.bodies.iter().partition(|b| b.group.0 == step);
+        let mut clear = 0.0_f64;
+        for m in mine {
+            let all = &m.shape.corners;
+            let middle = scale(add(m.low, m.high), 0.5);
+            for c in all.iter().step_by(all.len().div_ceil(CORNERS).max(1)) {
+                let at = m.pose.point(*c);
+                let away = sub(at, middle);
+                let away = sub(away, scale(back, dot(away, back)));
+                let from = add(at, scale(away, BESIDE_MM / dot(away, away).sqrt().max(BESIDE_MM)));
+                let ends = others.iter().flat_map(|b| b.through_all(from, back)).map(|r| r[1]);
+                clear = ends.fold(clear, f64::max);
+            }
+        }
+        Some(clear)
     }
 
     /// Warns of what falls out again.
@@ -866,7 +952,7 @@ impl Site<'_> {
                     continue;
                 }
                 let mine: Vec<Body> = mine.into_iter().cloned().collect();
-                if arrive(&mine, &others, p.from, 0.0).values().all(|s| s.blocks == 0) {
+                if comes(p, &mine, &others, 0.0).values().all(|s| s.blocks == 0) {
                     loose.push(p);
                     break;
                 }
@@ -978,7 +1064,8 @@ impl Site<'_> {
         };
         let deep = match seat {
             Seat::Flat(deep) => deep,
-            Seat::Cone(wide) => ((wide - head.sharp_mm) / 2.0).max(0.0),
+            // In a cone narrower than its edge would be it stands out.
+            Seat::Cone(wide) => (wide - head.sharp_mm) / 2.0,
         };
         let size =
             if s.kind == Kind::Tapping { format!("{} x {}", s.wide_mm, s.long_mm) } else { format!("M{} x {}", s.wide_mm, s.long_mm) };
@@ -1001,7 +1088,7 @@ impl Site<'_> {
         for owner in &owners {
             for place in places {
                 let pose = turned.then(place).then(&self.bodies[*owner].pose);
-                let deep = deep.max(self.surface(&pose, *owner, head.wide_mm / 2.0 - 0.1, form));
+                let deep = if cone { deep } else { deep.max(self.surface(&pose, *owner, head.wide_mm / 2.0, form)) };
                 let turned = |v: V| pose.direction(v);
                 let axis = Axis {
                     at: pose.point([0.0, 0.0, deep]),
@@ -1013,7 +1100,9 @@ impl Site<'_> {
                 threads.extend(looked.threads.iter().map(|i| self.bodies[*i].path.clone()));
                 held.extend(looked.holds.iter().chain(&looked.threads).copied());
                 let sunk = Pose { at_mm: axis.at, ..pose };
-                bodies.push(Body::new(s.name.clone(), None, shape.clone(), sunk, (step, n)));
+                // Half as long again as the way that it sinks in, so that its line to the hole is seen.
+                let out_mm = 1.8 * s.long_mm + self.out_of(&axis, head.wide_mm / 2.0);
+                bodies.push(Body { out_mm, ..Body::new(s.name.clone(), None, shape.clone(), sunk, (step, n)) });
                 n += 1;
                 let worse = worst.as_ref().is_none_or(|w| w.wrong.is_none() && (looked.wrong.is_some() || looked.deep_mm < w.deep_mm));
                 if worse {
@@ -1036,7 +1125,10 @@ impl Site<'_> {
             // A thin nut of ISO 4035 is about so high; plastic asks for more.
             let least = s.wide_mm * if s.kind == Kind::Tapping { 1.5 } else { 0.55 };
             if worst.deep_mm < least - TOUCH_MM {
-                let what = format!("{name} sit only {:.1} mm deep in their thread, {least:.1} mm are the least", worst.deep_mm);
+                let deep = worst.deep_mm;
+                // Two equal numbers would say nothing.
+                let digits = if format!("{deep:.1}") == format!("{least:.1}") { 2 } else { 1 };
+                let what = format!("{name} sit only {deep:.digits$} mm deep in their thread, {least:.digits$} mm are the least");
                 self.diags.push(about(
                     Diag::warning("M010", what).help("take longer ones; in aluminium or plastic one to two diameters are usual"),
                 ));
@@ -1068,6 +1160,21 @@ impl Site<'_> {
         Some((n, order, text))
     }
 
+    /// How far above its head the well around a screw ends, and a little more.
+    fn out_of(&self, axis: &Axis, wide: f64) -> f64 {
+        /// The wall of a well is looked for so far beside the head, and goes on over gaps so wide.
+        const BESIDE_MM: f64 = 1.5;
+        const GAP_MM: f64 = 3.0;
+        let back = scale(axis.way, -1.0);
+        let ends = (0..12).step_by(3).map(|hour| {
+            let from = axis.point(wide + BESIDE_MM, hour, 0.0);
+            let mut runs: Vec<[f64; 2]> = self.bodies.iter().flat_map(|b| b.through_all(from, back)).collect();
+            runs.sort_by(|a, b| a[0].total_cmp(&b[0]));
+            runs.iter().fold(0.0, |end: f64, r| if r[0] <= end + GAP_MM { end.max(r[1]) } else { end })
+        });
+        ends.fold(0.0, f64::max) + GAP_MM
+    }
+
     /// Whether a body lies on something in the direction that a screw in one of its holes pulls it.
     fn rests(&self, owner: usize, hole: &Pose, back: bool) -> bool {
         let way = hole.direction([0.0, 0.0, 1.0]).map(|v| if back { -v } else { v });
@@ -1077,11 +1184,13 @@ impl Site<'_> {
         found.values().any(|s| s.touches > 0)
     }
 
-    /// Where a plain hole comes out of the solid: it may begin above it.
+    /// Where a plain hole comes out of the solid below a head so wide: it may begin above it.
     fn surface(&self, pose: &Pose, owner: usize, far: f64, form: &Form) -> f64 {
         let Form::Cylinder { height, .. } = form else { return 0.0 };
         let way = pose.direction([0.0, 0.0, 1.0]);
-        let begins = (0..12).filter_map(|hour| {
+        // At the rim of the head as well, for the surface may be bent.
+        let around = [0.1, TOUCH_MM].into_iter().flat_map(|less| (0..12).map(move |hour| (far - less, hour)));
+        let begins = around.filter_map(|(far, hour)| {
             let (s, c) = (f64::from(hour) / 12.0 * std::f64::consts::TAU + 0.1).sin_cos_();
             let runs = self.bodies[owner].through_all(pose.point([far * c, far * s, 0.0]), way);
             runs.into_iter().find(|r| r[1] > TOUCH_MM).map(|r| r[0].max(0.0))
