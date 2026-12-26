@@ -596,7 +596,7 @@ Above three quarters routing gets hard, above one the parts do not fit. Enlarge
 `limits { size .. }` is the outer size. Walls and gaps count; so do the tallest part and
 what stands out of the lid, such as the plunger of a button, and out of a wall, such as an antenna. Without an enclosure it is the
 size of the board with everything that stands on it or reaches over its edges. The device is not turned to make it fit: the
-message says when swapping width and depth would do. `check` knows what the source says; once the parts have
+message says when swapping width and depth would do. `check` knows what the source says, also of an `assembly` around the device; once the parts have
 their places, `fab`, `fab --draft` and `view` measure again, and if there is an `assembly` with the device in it, the last such one with all that it
 puts together. The message names what reaches out farthest at both ends.
 
@@ -1680,7 +1680,7 @@ There is no arrangement that keeps the parts, screws and wishes of the source cl
 other. Make the board larger, allow parts on the solder side (`place .. bottom`), or give up
 a wish that takes room. Some wishes come from the compiler, such as a capacitor close to its
 pin; the message says so and names the rule behind it. `data` holds the places of the best
-arrangement, `at_mm`.
+arrangement, `arrangement`, and `fab --draft` draws it into `build/draft`: there it is seen what stands in whose way.
 
 Parts whose places are given and that stand closer than 0.5 mm need another `part-gap` in `rules`.
 
@@ -1869,7 +1869,8 @@ tried for it. More room helps: a larger board, `layers 4`, `copper 70um`.
 
 One device at the quantity in `limits`, or at that of `cost .. from ..`, costs more than `limits { cost .. }` allows: parts, bare
 board, assembly, enclosure and screws, as docs/FAB.md adds them up. Setting up the line is
-shared by all pieces, so small quantities are expensive. Of printed plastic only the material counts:
+shared by all pieces, so small quantities are expensive. `check` says it, and `fab` before anything is played, where it is so
+wherever the parts come to stand and without the case; the rest is known with the layout. Of printed plastic only the material counts:
 a service that prints for you asks for its work as well, and the limit does not know it.
 
 ### F031 - The scenarios need more copper than the source says
@@ -2043,13 +2044,16 @@ their middle; the feature is no round hole, or the screw does not go through it.
 
 ### M009 - A part does not get to its place
 
-In a step of an `assembly` a part would stand in another one, or something is in its way there. The message says which two, and how deep they
-are in one another along the way it comes. Up to 0.03 mm count as touching. Put it `at` another place, make room, change the order of
-the steps, or say from which side it comes: `from x`, `from back z`. A part that is meant to be larger than its seat is
-`pressed 0.02mm`. Pieces of the device are not held against one another: `solids` says from where to where each of them reaches.
+In a step of an `assembly` a part would stand in another one, or something is in its way there. The message says which two, and how deep they are
+in one another along the way it comes. Up to 0.03 mm count as touching. Put it `at` another place, make room, change the order of the steps, or
+say from which side it comes: `from x`, `from back z`. A part that is meant to be larger than its seat is `pressed 0.02mm`; the hint names a
+number with which it goes, up to 0.5 mm, if there is one. Pieces of the device are not held against one another: `solids` says from where to
+where each of them reaches.
 
-Lines about half a millimetre apart look for that, and closer ones for small parts: a corner that is thinner may slip through. Only straight ways
-are known. What has to be turned or tilted in cannot be said.
+Lines about half a millimetre apart look for that, and closer ones for small parts: a corner that is thinner may slip through. Ways are straight,
+or straight and then one turn about one line: `put Lid swung y -8deg over -30mm 0mm 25mm` for a lid whose foot goes under a lip. While it turns,
+it is looked at each time that its farthest corner has gone a millimetre, and may be deep in nothing; the message says how deep it was at most. A
+point of the line that lies above the seam also moves the foot back while the front is up.
 
 ### M010 - Screws do not fit
 
@@ -2074,7 +2078,7 @@ the sounder to the lid keeps the sound together; it is not seen here, so the not
 
 ### M013 - Metal lies close to bare contacts
 
-In an `assembly` a solid of metal, something bought, or a screw lies less than 1 mm before contacts of different nets on the board, with nothing
+In an `assembly` a solid of metal, something bought whose `material` nobody names, or a screw lies less than 1 mm before contacts of different nets on the board, with nothing
 between them. Solder stands up, prints warp and screws pull a plate crooked: whoever touches both makes a short. Leave more air, or put a sheet of
 plastic between, as a `solid` of its own or as the case. The millimetre is an estimate. Looked at are the pads of the board, straight up
 from them, and the ends of leads; not the metal caps of the parts, which stand higher, nor whether paint or anodising would insulate.
@@ -2123,6 +2127,13 @@ the skin or something else. The finding has the size of the opening that its pac
 Sockets of the cables of a `machine` need none. What else nobody needs from outside stands behind `hides`: `skin Front Back hides hub/led hub/log`, or a
 whole board, `hides hub`. As a warning: the source of the board does not say where the part stands, so its opening can be drawn nowhere. Not looked
 at: whether a finger or a plug gets as deep as the part lies.
+
+### M019 - No assembly has the device in it
+
+A note. `limits` and the report speak of the device as it is delivered. With `put Lamp`, or `put Lamp.board`, `Lamp.base` and the like in an
+`assembly`, size and weight are those of the whole. Without it the size is that of the device alone, and the weight is that of the device and of
+all assemblies: a solid that stands for the board or for a part of it, `solid Board { bought "the assembled board" 10g }`, counts twice.
+If the assembly is a thing of its own, nothing has to be done.
 
 ### P001 - Too hot
 

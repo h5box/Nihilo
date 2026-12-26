@@ -1,11 +1,31 @@
 //! Several attempts at the same time, and a word now and then to whoever waits for them.
 
+use std::cell::RefCell;
+use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{RecvTimeoutError, channel};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 /// After so long without a word somebody thinks that the program hangs.
 const SILENT: Duration = Duration::from_secs(10);
+
+/// How far each attempt is that somebody works at, by its number.
+type News = Arc<Mutex<BTreeMap<usize, String>>>;
+
+thread_local! {
+    /// Where the attempt of this thread tells how far it is.
+    static NEWS: RefCell<Option<(News, usize)>> = const { RefCell::new(None) };
+}
+
+/// Tells how far this attempt is, for whoever waits. It changes nothing that comes out.
+pub fn news(what: impl FnOnce() -> String) {
+    NEWS.with_borrow(|n| {
+        if let Some((news, k)) = n {
+            news.lock().unwrap_or_else(PoisonError::into_inner).insert(*k, what());
+        }
+    });
+}
 
 pub struct Crew<'a> {
     threads: usize,
@@ -37,6 +57,11 @@ impl<'a> Crew<'a> {
         self.until(what, count, f, |_| false)
     }
 
+    /// A single piece of work that may take long.
+    pub fn one<T: Send>(&mut self, what: &str, f: impl Fn() -> T + Sync) -> T {
+        self.all(what, 1, |_| f()).pop().expect("one was made")
+    }
+
     /// The same up to the first result in that order that is `enough`. What comes after it is not begun
     /// any more, or is thrown away: which one it is must not depend on who was quicker.
     pub fn until<T: Send>(
@@ -50,6 +75,7 @@ impl<'a> Crew<'a> {
         // Who is after this one is not needed.
         let last = AtomicUsize::new(count);
         let (send, finished) = channel();
+        let told = News::default();
         let mut done: Vec<(usize, T)> = Vec::with_capacity(count);
         std::thread::scope(|s| {
             for _ in 0..self.threads.min(count) {
@@ -57,7 +83,10 @@ impl<'a> Crew<'a> {
                 s.spawn(|| {
                     let send = send;
                     while let Some(k) = Some(next.fetch_add(1, Ordering::Relaxed)).filter(|k| *k < last.load(Ordering::Relaxed)) {
+                        NEWS.set(Some((told.clone(), k)));
                         let one = f(k);
+                        NEWS.set(None);
+                        told.lock().unwrap_or_else(PoisonError::into_inner).remove(&k);
                         if enough(&one) {
                             last.fetch_min(k, Ordering::Relaxed);
                         }
@@ -71,7 +100,11 @@ impl<'a> Crew<'a> {
                     Ok(one) => done.push(one),
                     Err(RecvTimeoutError::Timeout) => {
                         let gone = self.begun.elapsed().as_secs();
-                        self.say(&format!("{what}: {} of {count} attempts done, {gone} s so far", done.len()));
+                        // The first of those that are not done is told of: with several it says enough.
+                        let first = told.lock().unwrap_or_else(PoisonError::into_inner).first_key_value().map(|(_, v)| format!("; {v}"));
+                        let first = first.unwrap_or_default();
+                        let many = if count == 1 { String::new() } else { format!("{} of {count} attempts done, ", done.len()) };
+                        self.say(&format!("{what}: {many}{gone} s so far{first}"));
                     }
                     Err(RecvTimeoutError::Disconnected) => break,
                 }
@@ -121,5 +154,28 @@ mod tests {
         // The second takes longer than the silence that is allowed.
         crew.all("placing", 2, |k| std::thread::sleep(Duration::from_millis(300 * k as u64)));
         assert!(heard.iter().any(|h| h.starts_with("placing: 1 of 2 attempts done, ")), "{heard:?}");
+    }
+
+    #[test]
+    fn who_waits_long_hears_how_far_it_is() {
+        let mut heard: Vec<String> = Vec::new();
+        let mut say = |what: &str| heard.push(what.into());
+        let mut crew = Crew { silent: Duration::from_millis(20), ..Crew::new(2, &mut say) };
+        let made = crew.all("laying", 2, |k| {
+            news(|| format!("{} are missing", 7 + k));
+            std::thread::sleep(Duration::from_millis(150 + 150 * k as u64));
+            k
+        });
+        let alone = crew.one("checking", || {
+            std::thread::sleep(Duration::from_millis(100));
+            7
+        });
+        assert_eq!((made, alone), (vec![0, 1], 7));
+        let has = |begin: &str, end: &str| heard.iter().any(|h| h.starts_with(begin) && h.ends_with(end));
+        assert!(has("laying: 0 of 2 attempts done, ", " so far; 7 are missing"), "{heard:?}");
+        assert!(has("laying: 1 of 2 attempts done, ", " so far; 8 are missing"), "{heard:?}");
+        assert!(has("checking: 0 s so far", ""), "{heard:?}");
+        // Nobody listens outside of an attempt.
+        news(|| panic!("nobody asked"));
     }
 }

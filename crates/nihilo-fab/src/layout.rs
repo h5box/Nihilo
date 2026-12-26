@@ -20,7 +20,7 @@ pub use route::route;
 pub use spots::add as add_spots;
 
 use crate::drc::drc;
-use crew::Crew;
+use crew::{Crew, news};
 use demands::Most;
 use nihilo_ir::{Design, Diags, Layout, Placement, Track, Unit, format_si};
 use place::{Found, Placer, Random};
@@ -161,9 +161,12 @@ fn layout_on(d: &Design, most: &[Most], o: &LayoutOptions, crew: &mut Crew) -> R
     // The others start from what came out best.
     let again = crew.all(PLACING, effort.saturating_sub(first.len()), |k| placer.improve(&best.found, seed(first.len() + k)));
     let last = race(d, most, crew, Some(best), &again).expect("there is one already").insisting(d, most, crew);
-    let mut done = last.cooler(d, most, crew).layout;
-    spots::add(d, &mut done);
-    Ok(done)
+    let done = last.cooler(d, most, crew).layout;
+    Ok(crew.one("adding contacts for the jig", || {
+        let mut done = done.clone();
+        spots::add(d, &mut done);
+        done
+    }))
 }
 
 /// Routes parts that have their places, and goes on where much flows until the copper stays
@@ -275,7 +278,8 @@ impl Attempt {
     /// The same arrangement with other tracks, if large currents warm its copper less then.
     fn cooler(self, d: &Design, most: &[Most], crew: &mut Crew) -> Attempt {
         let what_counts = |s: &Score| (s.unrouted, s.warm, s.faults, s.missed);
-        let other = cool::cooled(d, most, &self.layout, self.found.seed, crew).map(|l| Attempt::new(d, most, self.found.clone(), l));
+        let cooled = cool::cooled(d, most, &self.layout, self.found.seed, crew);
+        let other = cooled.map(|l| crew.one("checking what is cooler", || Attempt::new(d, most, self.found.clone(), l.clone())));
         other.filter(|other| what_counts(&other.score) <= what_counts(&self.score)).unwrap_or(self)
     }
 
@@ -283,6 +287,7 @@ impl Attempt {
     fn new(d: &Design, most: &[Most], found: Found, mut layout: Layout) -> Attempt {
         /// Connections that are missing, and wishes.
         const COUNTED: [&str; 2] = ["F002", "F021"];
+        news(|| "printing the names and checking the board".into());
         let letters = letters::letters(d, &layout);
         layout.texts = letters.texts;
         let warm = warm::too_warm(d, most, &layout);

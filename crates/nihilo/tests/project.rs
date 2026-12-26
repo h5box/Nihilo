@@ -258,6 +258,9 @@ fn metal_keeps_away_from_contacts() {
         let bar = format!(
             "solid Bar {{ material \"{material}\"; box b 60mm x 50mm x 4mm }}\nsolid Sheet {{ material \"PETG\"; box s 60mm x 50mm x 0.2mm }}\n"
         );
+        let bar = bar
+            .replace("material \"bought\"", "bought \"a film\" 1g")
+            .replace("material \"film\"", "bought \"a film\" 1g; material \"PETG\"");
         let stand = format!("assembly Stand {{ put Bar at 20mm 15mm {}mm\n{more}\n}}\n", -5.6 - air);
         std::fs::write(&main, format!("{device}\n{bar}{stand}")).unwrap();
         let v = nihilo(&dir.0, &["solids"]);
@@ -272,6 +275,9 @@ fn metal_keeps_away_from_contacts() {
     assert_eq!(near[0]["subject"].as_array().unwrap().len(), 2);
     assert!(found(&open, "6061", 1.1, "put Thing.board glued").is_empty());
     assert!(found(&open, "PLA", 0.5, "put Thing.board glued").is_empty());
+    // What is bought is metal until somebody says of what it is.
+    assert_eq!(found(&open, "bought", 0.5, "put Thing.board glued").len(), 1);
+    assert!(found(&open, "film", 0.5, "put Thing.board glued").is_empty());
     assert!(found(&open, "6061", 0.5, "put Sheet at 20mm 15mm -2mm glued\nput Thing.board glued").is_empty());
     // The floor of the case is in between.
     assert!(found(&device, "6061", 5.2, "put Thing glued").is_empty());
@@ -423,7 +429,7 @@ fn a_package_without_a_jig_says_so() {
     // What the runs say of the board is heard before the attacks and the test, which take most of the time.
     let heard = String::from_utf8_lossy(&out.stderr).into_owned();
     let early = heard.split("to come: the attacks").next().unwrap();
-    assert!(early.len() < heard.len() && early.contains("P013: V3V3 is made for 1A"), "{heard}");
+    assert!(early.len() < heard.len() && early.contains("warning[P013]: V3V3 is made for 1A"), "{heard}");
     let said = String::from_utf8(out.stdout).unwrap();
     assert!(said.contains("THERE IS NO JIG"), "{said}{}", String::from_utf8_lossy(&out.stderr));
     assert!(said.contains("without what is plugged into usb.j"), "{said}");
@@ -1999,6 +2005,71 @@ fn a_stop_is_seen_to_stop() {
     );
 }
 
+/// A box was played for twenty minutes, and then its size and its price were refused, which both stood in the source.
+#[test]
+fn what_the_source_makes_too_large_or_too_dear_is_said_first() {
+    let dir = Dir::new("too-much");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let text = std::fs::read_to_string(&main).unwrap();
+    let with = |limit: &str, more: &str| {
+        let new = text.replace("        quantity 10\n", &format!("        quantity 10\n        {limit}\n"));
+        assert_ne!(new, text);
+        std::fs::write(&main, new + more).unwrap();
+    };
+    let block = |high: f64| {
+        format!(
+            "\nsolid Block {{ material \"PLA\"; box b 20mm x 20mm x {high}mm }}\nassembly Whole {{ put Block at 20mm 15mm -80mm; put Thing glued }}\n"
+        )
+    };
+    let refused = |code: &str, words: &str| {
+        for args in [&["check"][..], &["fab"]] {
+            let v = nihilo(&dir.0, args);
+            let said = v["diagnostics"].as_array().unwrap().iter().find(|d| d["code"] == code).unwrap_or_else(|| panic!("{args:?} {v:#}"));
+            assert!(said["severity"] == "error" && said["message"].as_str().unwrap().contains(words), "{said:#}");
+            assert!(v["result"]["attacked_first"].is_null() && !dir.0.join("build/view.html").exists(), "it was played: {v:#}");
+        }
+    };
+    // The parts alone would cost less, and of them C043 speaks.
+    with("cost 2USD", "");
+    refused("F030", "at the very least one device costs");
+    with("size 60mm x 60mm x 50mm", &block(60.0));
+    refused("C032", "Whole");
+    // The same thing where there is room for it, and a price that it keeps.
+    with("size 60mm x 60mm x 150mm\n        cost 100USD", &block(60.0));
+    let v = nihilo(&dir.0, &["check"]);
+    assert_eq!(v["ok"], true, "{v:#}");
+    assert!(!codes(&v).contains(&"M019"), "{v:#}");
+    // A hand warmer weighed twice what it does: its board stood once more in the assembly, as a solid.
+    let stands_for = "\nsolid Board { bought \"the assembled board\" 10g; box b 40mm x 30mm x 1.6mm }\nassembly Whole { put Board }\n";
+    with("cost 100USD", stands_for);
+    let v = nihilo(&dir.0, &["check"]);
+    assert_eq!((v["ok"].as_bool(), codes(&v).contains(&"M019")), (Some(true), true), "{v:#}");
+}
+
+/// A draft without a layout left no picture and no word on how full the board is.
+#[test]
+fn a_board_that_is_too_small_is_drawn_all_the_same() {
+    let dir = Dir::new("too-small");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let text = std::fs::read_to_string(&main).unwrap();
+    let kept = |l: &&str| !l.trim_start().starts_with("place ") && !l.contains("enclosure { wall 2mm }");
+    let small = text.lines().filter(kept).collect::<Vec<_>>().join("\n").replace("size 40mm x 30mm", "size 23mm x 16mm");
+    assert!(small.contains("size 23mm x 16mm"));
+    std::fs::write(&main, small).unwrap();
+    let v = nihilo(&dir.0, &["fab", "--draft"]);
+    let said = v["diagnostics"].as_array().unwrap().iter().find(|d| d["code"] == "F001").unwrap_or_else(|| panic!("{v:#}"));
+    let words = said["message"].as_str().unwrap();
+    assert!(
+        words.contains("the parts do not fit on a board of 23 mm x 16 mm (they take ") && words.contains(" of the component side"),
+        "{words}"
+    );
+    for side in ["top", "bottom"] {
+        assert!(dir.0.join(format!("build/draft/board-{side}.png")).exists(), "{v:#}");
+    }
+}
+
 /// Whoever has to change the board anyway hears at once what destroys the circuit on it.
 #[test]
 fn a_board_that_cannot_be_made_is_attacked_a_little() {
@@ -2006,12 +2077,20 @@ fn a_board_that_cannot_be_made_is_attacked_a_little() {
     nihilo(&dir.0, &["init", "--name", "thing"]);
     let main = dir.0.join("hw/main.nhl");
     let text = std::fs::read_to_string(&main).unwrap();
-    let dear = text.replace("        quantity 10\n", "        quantity 10\n        cost 3USD\n");
-    assert_ne!(dear, text);
-    std::fs::write(&main, &dear).unwrap();
+    // The socket stands over an edge, wherever the placer puts it.
+    let kept = |l: &&str| !l.trim_start().starts_with("place ") && !l.contains("enclosure { wall 2mm }");
+    let open = text.lines().filter(kept).collect::<Vec<_>>().join("\n");
+    let large = open.replace("        quantity 10\n", "        quantity 10\n        size 40.1mm x 30.1mm x 50mm\n");
+    assert_ne!(large, open);
+    std::fs::write(&main, &large).unwrap();
     let said = nihilo(&dir.0, &["fab"]);
-    // Too dear, what no spark went into, and that nobody knows what the resistors of the socket make of one.
-    assert_eq!(codes(&said), ["F030", "R009", "R020"], "{said:#}");
+    // A socket with no edge chosen, too large, what no spark went into, and that nobody knows what the resistors of the socket make of one.
+    assert_eq!(codes(&said), ["C033", "C032", "R009", "R020"], "{said:#}");
+    // Who waits reads that it is an error and what comes of it, before the attacks.
+    let again = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(&dir.0).args(["fab"]).output().unwrap();
+    let heard = String::from_utf8(again.stderr).unwrap();
+    let wrong = heard.find("error[C032]: the device becomes").unwrap_or_else(|| panic!("{heard}"));
+    assert!(heard[wrong..].contains("with these errors there will be no package"), "{heard}");
     let first = &said["result"]["attacked_first"];
     assert!(first["attacks"].as_u64().unwrap() >= 3 && first["harmful"] == 0, "{said:#}");
     // Nobody may take a few attacks for all of them.
@@ -2156,7 +2235,7 @@ fn a_contact_without_room_is_heard_of_early() {
     let out = draft.current_dir(&dir.0).args(["fab", "--draft", "--effort", "1"]).output().unwrap();
     let [said, told] = [out.stderr, out.stdout].map(|b| String::from_utf8(b).unwrap());
     let at = |what: &str| said.find(what).unwrap_or_else(|| panic!("{what}: {said}\n{told}"));
-    let (early, played) = (at("Q008: no room for a contact on"), at("a good board in the jig"));
+    let (early, played) = (at("note[Q008]: no room for a contact on"), at("a good board in the jig"));
     assert!(early < played, "{said}");
     // Once more among the findings, and not twice.
     let findings = said[played..].to_string() + &told;

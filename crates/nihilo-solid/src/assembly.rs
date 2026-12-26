@@ -6,7 +6,7 @@ use crate::columns::Columns;
 use crate::cover::{Cover, Out};
 use crate::rays::{Rays, V, add, dot, scale, sub};
 use crate::{Mass, Mesh, Solid, build};
-use nihilo_ir::assembly::{AssemblySpec, Fast, Kind, Put, Screws, Skin, Step};
+use nihilo_ir::assembly::{AssemblySpec, Fast, Kind, Put, Screws, Skin, Step, Swing};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::solid::{Form, Loop, Material, Pose, SolidSpec, THREADS, Thread, Work};
 use nihilo_ir::{Diag, Diags};
@@ -19,6 +19,15 @@ const ERROR_MM: f64 = 0.01;
 const TOUCH_MM: f64 = 0.03;
 /// About so many lines look at one step.
 const LINES: f64 = 40_000.0;
+/// Eight ways aside, of the length one.
+const ASIDE: [[f64; 2]; 8] = {
+    const D: f64 = std::f64::consts::FRAC_1_SQRT_2;
+    [[1.0, 0.0], [-1.0, 0.0], [0.0, 1.0], [0.0, -1.0], [D, D], [-D, -D], [D, -D], [-D, D]]
+};
+/// What is swung into its place is looked at every time that its farthest corner has gone so far.
+const SWING_STEP_MM: f64 = 1.0;
+/// What a part may be larger than its seat, to be tried for the advice.
+const PRESSED_MM: [f64; 8] = [0.02, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5];
 /// Grams per cubic centimetre of a steel screw.
 const STEEL: f64 = 7.85;
 
@@ -490,10 +499,11 @@ fn arrive(moving: &[Body], standing: &[&Body], from: (usize, bool), over_mm: f64
                 for (s, standing_runs) in under.iter() {
                     let mut seen = meet(&runs, standing_runs);
                     if seen.blocks + seen.inside > 0 {
-                        // A wall that is a hair too far to one side is no obstacle.
-                        for [du, dv] in [[side, 0.0], [-side, 0.0], [0.0, side], [0.0, -side]] {
-                            let near = [p[0] + du, p[1] + dv];
-                            let there = meet(&through(b, &of_moving[m], near), &through(standing[*s], &of_standing[*s], near));
+                        // A wall that is a hair too far to one side is no obstacle. Only the moving part is held aside: with both
+                        // of them twice as much would pass, half of it at either face.
+                        let standing = &standing_runs;
+                        for [du, dv] in ASIDE {
+                            let there = meet(&through(b, &of_moving[m], [p[0] + du * side, p[1] + dv * side]), standing);
                             seen.blocks = seen.blocks.min(there.blocks);
                             seen.inside = seen.inside.min(there.inside);
                         }
@@ -529,6 +539,39 @@ fn arrive(moving: &[Body], standing: &[&Body], from: (usize, bool), over_mm: f64
         sum.blocks += seen.blocks;
         sum.touches += seen.touches;
         sum.deep_mm = sum.deep_mm.max(seen.deep_mm);
+    }
+    all
+}
+
+/// The same for a part that arrives turned and is swung into its place. Nothing may stand in its way before it is turned back,
+/// and it may be deep in nothing while it is.
+fn swung(swing: &Swing, moving: &[Body], standing: &[&Body], from: (usize, bool), over_mm: f64) -> BTreeMap<(usize, usize), Seen> {
+    let turned = |share: f64| -> Vec<Body> {
+        let one = |b: &Body| {
+            let pose = swing.before(&b.pose, share);
+            Body { own: b.own, plate: b.plate, ..Body::new(b.path.clone(), b.solid, b.shape.clone(), pose, b.group) }
+        };
+        moving.iter().map(one).collect()
+    };
+    let there = turned(1.0);
+    let mut all = arrive(&there, standing, from, over_mm);
+    // What it touches on the way holds it nowhere.
+    all.values_mut().for_each(|seen| seen.touches = 0);
+    let (a, b) = ((swing.about.0 + 1) % 3, (swing.about.0 + 2) % 3);
+    let away = |v: f64, axis: usize| (v - swing.over_mm[axis]).powi_(2);
+    let far = |b_: &Body| away(b_.low[a], a).max(away(b_.high[a], a)) + away(b_.low[b], b).max(away(b_.high[b], b));
+    let arc = moving.iter().map(far).fold(0.0, f64::max).sqrt() * swing.degrees.abs().to_radians();
+    let steps = (arc / SWING_STEP_MM).ceil().max(4.0) as usize;
+    for k in (0..steps).rev() {
+        let now = turned(k as f64 / steps as f64);
+        for (pair, seen) in arrive(&now, standing, from, over_mm) {
+            let sum = all.entry(pair).or_default();
+            sum.inside = sum.inside.max(seen.inside);
+            sum.deep_mm = sum.deep_mm.max(seen.deep_mm);
+            if k == 0 {
+                sum.touches = seen.touches;
+            }
+        }
     }
     all
 }
@@ -633,9 +676,13 @@ impl Site<'_> {
         for place in 0..p.places.len() {
             let moving = self.copies(step, p, place)?;
             let standing: Vec<&Body> = self.bodies.iter().collect();
-            let found = arrive(&moving, &standing, p.from, over);
-            let name = |of: &Body| if p.places.len() > 1 { format!("{} at place {}", of.path, place + 1) } else { of.path.clone() };
             let other = |x: &(&(usize, usize), &Seen)| !(moving[x.0.0].own && standing[x.0.1].own);
+            let collides = |found: &BTreeMap<(usize, usize), Seen>| found.iter().filter(other).any(|x| x.1.inside + x.1.blocks > 0);
+            let found = match &p.swung {
+                Some(swing) => swung(swing, &moving, &standing, p.from, over),
+                None => arrive(&moving, &standing, p.from, over),
+            };
+            let name = |of: &Body| if p.places.len() > 1 { format!("{} at place {}", of.path, place + 1) } else { of.path.clone() };
             let inside = found.iter().filter(other).filter(|x| x.1.inside > 0).max_by_key(|x| x.1.inside);
             let blocks = found.iter().filter(other).filter(|x| x.1.blocks > 0).max_by_key(|x| x.1.blocks);
             let mut diag = None;
@@ -647,7 +694,12 @@ impl Site<'_> {
                     standing[*s].path,
                     end(p.from)
                 );
-                diag = Some((what, "move one of them, make room for it, or say `pressed 0.02mm` if it is meant to sit that tight"));
+                // The number that lets it in is told, for it is not the depth: that is measured along the way.
+                let goes = |mm: &f64| !collides(&arrive(&moving, &standing, p.from, *mm));
+                let tight = PRESSED_MM.iter().filter(|mm| **mm > over && p.swung.is_none());
+                let tight = if tight.clone().next_back().is_some_and(goes) { tight.copied().find(goes) } else { None };
+                let tight = tight.map_or(String::new(), |mm| format!(", or say `pressed {mm}mm` if it is meant to sit that tight"));
+                diag = Some((what, format!("move one of them, or make room for it{tight}")));
             } else if let Some(((m, s), _)) = blocks {
                 let what = format!(
                     "{} does not get to its place: {} is in the way when it comes from {}",
@@ -655,7 +707,8 @@ impl Site<'_> {
                     standing[*s].path,
                     end(p.from)
                 );
-                diag = Some((what, "put it earlier, or let it come from another side with `from x`, `from back z` or the like"));
+                let help = "put it earlier, let it come from another side with `from x`, `from back z` or the like, or tilt it in: `swung y 7deg over 0mm 0mm 40mm`";
+                diag = Some((what, help.to_string()));
             }
             let rests: Vec<String> = found.iter().filter(|x| x.1.touches > 0).map(|((_, s), _)| standing[*s].path.clone()).collect();
             all_rest &= !rests.is_empty();
@@ -677,6 +730,10 @@ impl Site<'_> {
         let mut text = format!("{verb} {many}{what}");
         if step > 0 {
             text += &format!(", from {}", end(p.from));
+            if let Some(s) = &p.swung {
+                let [x, y, z] = s.over_mm;
+                text += &format!(", turned by {} degrees about {} over {x}, {y}, {z} mm, and swing it back", s.degrees, end(s.about));
+            }
             text += &match p.fast {
                 // It has screws of its own.
                 _ if self.of_device(p) && !all_rest => String::new(),

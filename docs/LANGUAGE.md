@@ -468,8 +468,8 @@ nuts (`M008`). Classes: 8.8, 10.9, 12.9, A2-70. Sizes: "M2" to "M12".
 
 ### Putting it together
 
-A solid with `bought "bearing 61811-2Z" 81g` comes finished: draw it as far as others meet it. `assembly` puts solids together, in
-the order in which somebody does it:
+A solid with `bought "bearing 61811-2Z" 81g` comes finished: draw it as far as others meet it. It counts as metal unless `material
+"PETG"` or the like stands beside it. `assembly` puts solids together, in the order in which somebody does it:
 
 ```
 solid Box {
@@ -497,9 +497,11 @@ assembly Pair {
 }
 ```
 
-**`put`** takes a solid or an assembly that stands above. `as` names it; `at`, `along` and `turn` place it like a form; `ring 8
-across 99mm start 11deg` puts eight; `on left.Box` measures from the axes of something that is there. It moves in from above, or
-`from x`, `from back z`. `glued` or `pressed` hold it without screws; `pressed 0.02mm` is how much too large it is.
+**`put`** takes a solid or an assembly that stands above. `as` names it; `at`, `along` and `turn` place it like a form; `ring 8 across 99mm
+start 11deg` puts eight; `on left.Box` measures from the axes of something that is there. It moves in from above, or `from x`, `from back
+z`. What goes in tilted is `swung y -8deg over -30mm 0mm 25mm`: it comes straight to where it stands turned by so much about a line along y
+through that point of the assembly, and is then turned back into its place. `glued` or `pressed` hold it without screws; `pressed 0.02mm` is
+how far each of its sides may stand in the other's.
 
 **`screws`** fills every place of a hole, the head where it begins, or with `back` behind it at the other end: `screws lid "M4" 12mm
 "10.9" in Lid.screws`, 8.8 if omitted. In a hole with a `cone` they are countersunk (ISO 10642, length with the head), else they have a

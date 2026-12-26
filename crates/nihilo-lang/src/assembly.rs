@@ -3,7 +3,7 @@
 use crate::parser::{Arg, Node, StmtKind, Value, Word};
 use crate::read::{Args, quantity, unknown, wrong};
 use crate::solid::{CLASSES, axis, path, point};
-use nihilo_ir::assembly::{AssemblySpec, Fast, Kind, OPENINGS_MM, PIECES, Put, Screws, Skin, Step};
+use nihilo_ir::assembly::{AssemblySpec, Fast, Kind, OPENINGS_MM, PIECES, Put, Screws, Skin, Step, Swing};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::solid::{Form, Pose, SolidSpec, THREADS, Work};
 use nihilo_ir::{Diag, Diags, Span, Unit};
@@ -133,7 +133,7 @@ impl<'a> Reader<'a> {
         Ok(())
     }
 
-    /// `put Bearing as front ring 3 across 40mm at 0mm 0mm 12mm along x turn z 30deg on Plate from back z pressed 0.02mm`
+    /// `put Bearing as front ring 3 across 40mm at 0mm 0mm 12mm along x turn z 30deg on Plate from back z swung y 7deg over 0mm 0mm 40mm pressed 0.02mm`
     fn put(&self, n: &Node, span: &Span) -> Read<Put> {
         let mut a = Args::new(n);
         let at = a.next("a solid or an assembly")?;
@@ -153,6 +153,7 @@ impl<'a> Reader<'a> {
             device: matches!(named, Some(Found::Device)),
             places: Vec::new(),
             from: (2, true),
+            swung: None,
             fast: Fast::Loose,
             span: Some(span.clone()),
         };
@@ -220,6 +221,17 @@ impl<'a> Reader<'a> {
                     a.eat("from");
                     put.from = axis(&mut a)?;
                 }
+                Some("swung") => {
+                    a.eat("swung");
+                    let about = axis(&mut a)?;
+                    let at = a.next("an angle")?;
+                    let degrees = quantity(at, Unit::Degree)?;
+                    if degrees == 0.0 || degrees.abs() > 90.0 {
+                        return Err(Diag::error("E021", "a part is swung by up to 90 degrees, either way").at(&at.span));
+                    }
+                    a.expect("over")?;
+                    put.swung = Some(Swing { about, degrees, over_mm: point(&mut a)? });
+                }
                 Some("glued") => {
                     a.eat("glued");
                     put.fast = Fast::Glued;
@@ -230,7 +242,7 @@ impl<'a> Reader<'a> {
                     put.fast = Fast::Pressed { over_mm: if size { a.gap()? } else { 0.0 } };
                 }
                 _ => {
-                    return Err(wrong(at, "how it is put").help("known are as, ring, at, along, turn, on, from, glued and pressed"));
+                    return Err(wrong(at, "how it is put").help("known are as, ring, at, along, turn, on, from, swung, glued and pressed"));
                 }
             }
         }

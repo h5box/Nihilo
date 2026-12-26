@@ -40,6 +40,13 @@ impl Pose {
         Pose { at_mm: self.at_mm, quat: self.then(&turn).quat }
     }
 
+    /// Turned about a line that points along `axis` through `over`, both of the outside.
+    pub fn swung(&self, over: [f64; 3], axis: [f64; 3], degrees: f64) -> Pose {
+        let turn = Pose::default().turned(axis, degrees);
+        let moved = turn.direction(over);
+        self.then(&Pose { at_mm: [0, 1, 2].map(|i| over[i] - moved[i]), ..turn })
+    }
+
     /// A direction seen from outside. Right angles come out exact.
     pub fn direction(&self, v: [f64; 3]) -> [f64; 3] {
         let m = self.matrix();

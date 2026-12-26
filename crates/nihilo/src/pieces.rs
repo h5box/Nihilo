@@ -102,6 +102,20 @@ pub fn has_device(specs: &[AssemblySpec]) -> bool {
     of_device(specs).next().is_some()
 }
 
+/// An assembly beside a device that holds nothing of it: size and weight of the device cannot know what it stands for.
+pub fn apart(specs: &[AssemblySpec], d: &Design) -> Option<Diag> {
+    let a = specs.last().filter(|_| !has_device(specs))?;
+    let text = format!(
+        "no assembly has {} in it: its size is measured without {}, and what the assemblies put together is weighed on top of it",
+        d.name, a.name
+    );
+    let help = format!(
+        "`put {}` puts the device into an assembly, `put {0}.board` its board alone; a solid that only stands for them would count twice",
+        d.name
+    );
+    Some(Diag::note("M019", text).at_opt(a.span.as_ref()).help(help))
+}
+
 /// What is wrong with the pieces, whatever place the parts get.
 fn missing(specs: &[AssemblySpec], d: &Design) -> Diags {
     let lacks = |p: &&Put| d.enclosure.is_none() && ["base", "lid", "buttons", "doors"].iter().any(|x| p.what.ends_with(&format!(".{x}")));
@@ -180,7 +194,7 @@ pub fn around(together: &[Assembled], all: &[Made]) -> Vec<Around> {
         }
         Around {
             mesh: nihilo_mech::Mesh { vertices: mesh.corners.iter().map(|c| c.map(|v| v as f32)).collect(), triangles: mesh.triangles },
-            metal: solid.and_then(|i| all.get(i)).is_none_or(|m| m.spec.stock.is_some() || Plastic::named(&m.spec.material).is_none()),
+            metal: solid.and_then(|i| all.get(i)).is_none_or(|m| Plastic::named(&m.spec.material).is_none()),
             coarse,
         }
     };
@@ -208,11 +222,12 @@ const METAL_MPA: f64 = 20e3;
 /// Bare contacts of different nets with the same piece of metal right in front of them.
 fn shorted(a: &Assembled, all: &[Made], there: &Placed) -> Option<Diag> {
     let (d, thick) = (there.design, there.design.board.thickness_mm);
-    // What is bought may be of anything; most of it is a bearing or a nut.
+    // What is bought may be of anything, unless `material` says of what; most of it is a bearing or a nut.
     let metal = |solid: Option<usize>| {
-        solid
-            .and_then(|i| all.get(i))
-            .is_none_or(|m| m.spec.stock.is_some() || Material::named(&m.spec.material).is_some_and(|m| m.modulus_mpa > METAL_MPA))
+        solid.and_then(|i| all.get(i)).is_none_or(|m| match Material::named(&m.spec.material) {
+            Some(of) => of.modulus_mpa > METAL_MPA,
+            None => m.spec.stock.is_some(),
+        })
     };
     let mut found: BTreeMap<&str, Vec<(f64, String, NetId)>> = BTreeMap::new();
     for board in a.boards() {
@@ -247,6 +262,8 @@ fn shorted(a: &Assembled, all: &[Made], there: &Placed) -> Option<Diag> {
         "{}: the metal of {name} is {:.2} mm away from the bare contact {} and {:.2} mm from {}: what makes it touch both is a short",
         a.name, near[0].0, near[0].1, other.0, other.1
     );
-    let help = format!("leave {NEAR_MM} mm at least, or `put` a sheet of plastic between them");
+    let help = format!(
+        "leave {NEAR_MM} mm at least, or `put` a sheet of plastic between them; of something bought that is plastic say so, `material \"PETG\"`"
+    );
     Some(Diag::warning("M013", text).about(&near[0].1).about(&other.1).help(help))
 }
