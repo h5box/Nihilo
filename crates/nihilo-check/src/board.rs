@@ -471,7 +471,8 @@ fn board(d: &Design, clash: place::Clash, data: &mut serde_json::Map<String, ser
             format!("{} lies at {}, {} mm from {from} to {to} mm {side} the board", l.name, l.x_mm, l.y_mm)
         };
         let all: Vec<String> = b.bodies.iter().map(one).collect();
-        return format!("{}, and {AIR_MM} mm of air belong between", all.join(", "));
+        let room = "of air belong between; over an opening for light, air, sound or a finger nothing lies";
+        return format!("{}, and {} mm {room}", all.join(", "), place::AIR_MM);
     }
     if clash == place::Clash::Outline && !b.outline.is_empty() {
         let all: Vec<String> = b.outline.iter().map(|c| format!("({}, {})", c.x_mm, c.y_mm)).collect();

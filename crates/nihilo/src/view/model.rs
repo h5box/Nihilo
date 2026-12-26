@@ -245,7 +245,7 @@ fn light(d: &Design, part: PartId) -> Light {
 }
 
 /// What lies over the board.
-fn loose(d: &Design) -> Vec<Solid> {
+pub fn loose(d: &Design) -> Vec<Solid> {
     let one = |l: &LooseBody| {
         let mut s = Solid::new(&l.name, "");
         let (low, high) = nihilo_geom::place::standing(l.side, d.board.thickness_mm, (l.above_mm, l.top_mm()));

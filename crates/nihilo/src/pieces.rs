@@ -32,7 +32,7 @@ fn part(name: &str, s: &Printed) -> Piece {
 }
 
 impl Placed<'_> {
-    /// The plate and every part on it, a part as the box and the leads that the case makes room for.
+    /// The plate and every part on it, a part as the box and the leads that the case makes room for, and what lies over it.
     fn board(&self) -> Vec<Piece> {
         let mut out = vec![Piece { name: String::new(), mesh: mesh(&crate::view::board(self.design, self.layout)), plate: true }];
         for item in placed(self.design, self.layout) {
@@ -42,6 +42,7 @@ impl Placed<'_> {
                 out.push(part(item.path(), &s));
             }
         }
+        out.extend(crate::view::loose(self.design).iter().map(|s| part(&s.name, s)));
         out
     }
 

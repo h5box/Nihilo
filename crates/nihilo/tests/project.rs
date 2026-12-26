@@ -461,13 +461,18 @@ fn the_weight_has_a_limit() {
     // 40 x 30 x 1.6 mm of FR-4 are 3.55 g, less the holes.
     assert!((3.3..3.56).contains(&alone[0]) && (4.0..20.0).contains(&alone[1]), "{alone:?}");
     // What lies over the board is weighed.
-    let laden = device.replacen("board {", "board { body \"cell\" 20mm x 10mm x 10mm at 20mm 15mm below 3mm GRAMS;", 1);
+    let laden = device.replacen("board {", "board { body \"cell\" 20mm x 10mm x 10mm at 35mm 15mm below 3mm GRAMS;", 1);
     let cell = |grams: &str| {
         std::fs::write(&main, laden.replacen("board {", "limits { mass 1kg }\n board {", 1).replace("GRAMS", grams)).unwrap();
         nihilo(&dir.0, &["fab", "--draft"])
     };
     let v = cell("weighs 20g");
     assert!((v["result"]["mass_g"][0].as_f64().unwrap() - alone[0] - 20.0).abs() < 0.01, "{v:#}");
+    let size = |v: &Value| -> Vec<f64> { v["result"]["size_mm"].as_array().unwrap().iter().map(|x| x.as_f64().unwrap()).collect() };
+    // It reaches 5 mm over the right edge, and 13 mm down.
+    std::fs::write(&main, &device).unwrap();
+    let (without, with) = (size(&nihilo(&dir.0, &["fab", "--draft"])), size(&v));
+    assert!((with[0] - without[0] - 5.0).abs() < 0.01 && with[2] > 14.6 && with[2] < without[2] + 13.0 + 0.01, "{without:?} {with:?}");
     let v = cell("");
     assert!(v["diagnostics"].to_string().contains("nobody says what cell weighs"), "{v:#}");
     let (_, said) = draft("mass 4g", "");
