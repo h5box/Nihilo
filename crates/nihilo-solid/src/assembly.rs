@@ -30,6 +30,8 @@ const SWING_STEP_MM: f64 = 1.0;
 const PRESSED_MM: [f64; 8] = [0.02, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5];
 /// Grams per cubic centimetre of a steel screw.
 const STEEL: f64 = 7.85;
+/// So many skins are looked at side by side, each with some hundred megabytes at most.
+const AT_ONCE: usize = 4;
 
 /// Names, and how many there are.
 pub type List = Vec<(String, usize)>;
@@ -221,6 +223,19 @@ impl Assembled {
     pub fn behind_skin(&self) -> Vec<(usize, Pose)> {
         let skin = self.skin().map_or(&[][..], |s| &s.of);
         self.bodies.iter().filter(|b| !b.is(skin)).filter_map(|b| Some((b.solid?, b.pose))).collect()
+    }
+
+    /// What sticks out of the skin although nobody says that it may; a screw is meant to be seen from where its key comes.
+    fn covered(&self, skin: &Skin) -> Option<Covered> {
+        let skins: Vec<Mesh> = self.bodies.iter().filter(|b| b.is(&skin.of)).map(Body::mesh).collect();
+        let cover = Cover::new(&skins, skin.openings_mm)?;
+        let bare = |b: &Body| {
+            let mesh = b.mesh();
+            Some(Bare { path: b.path.clone(), out: cover.out(&mesh)?, mesh })
+        };
+        let looked = |b: &&Body| (b.solid.is_some() || b.own) && !b.is(&skin.of) && !b.is(&skin.shows);
+        let bare = self.bodies.iter().filter(looked).filter_map(bare).collect();
+        Some(Covered { skin: skin.clone(), cover, bare })
     }
 
     /// The pieces of the skin, in its own axes.
@@ -423,7 +438,16 @@ pub fn assemble(specs: &[AssemblySpec], solids: &[(&SolidSpec, &Solid)], ready: 
         diags.extend(site.diags);
         done.extend(out);
     }
-    (done.split_off(given), diags)
+    let mut out = done.split_off(given);
+    // Each fills a room of cells and needs none of the others.
+    let skin = |a: &Assembled| specs.iter().find(|s| s.name == a.name)?.skin.as_ref();
+    let mut worn: Vec<(&mut Assembled, &Skin)> = out.iter_mut().filter_map(|a| skin(a).map(|s| (a, s))).collect();
+    for some in worn.chunks_mut(AT_ONCE) {
+        std::thread::scope(|scope| {
+            some.iter_mut().for_each(|(a, skin)| drop(scope.spawn(|| a.covers = a.covered(skin).map(Arc::new))));
+        });
+    }
+    (out, diags)
 }
 
 fn shape(spec: &SolidSpec, solid: &Solid) -> Result<Shape, Diag> {
@@ -714,7 +738,6 @@ impl Site<'_> {
             }
         }
         self.loose();
-        let covers = self.spec.skin.as_ref().and_then(|s| self.covered(s)).map(Arc::new);
         let mass = self.mass();
         let put = |s: &Step| if let Step::Put(p) = s { Some(p.what.clone()) } else { None };
         let within = self.spec.steps.iter().filter_map(put).filter(|w| self.before.iter().any(|a| a.name == *w)).collect();
@@ -725,7 +748,7 @@ impl Site<'_> {
             bought,
             within,
             mass,
-            covers,
+            covers: None,
             bodies: std::mem::take(&mut self.bodies),
         })
     }
@@ -848,19 +871,6 @@ impl Site<'_> {
             let help = "add `screws`, put something in front of it, or say how it stays: `glued` or `pressed`";
             self.diags.push(Diag::warning("M011", what).about(&p.name).at_opt(p.span.as_ref()).help(help));
         }
-    }
-
-    /// What sticks out of the skin although nobody says that it may; a screw is meant to be seen from where its key comes.
-    fn covered(&self, skin: &Skin) -> Option<Covered> {
-        let skins: Vec<Mesh> = self.bodies.iter().filter(|b| b.is(&skin.of)).map(Body::mesh).collect();
-        let cover = Cover::new(&skins, skin.openings_mm)?;
-        let bare = |b: &Body| {
-            let mesh = b.mesh();
-            Some(Bare { path: b.path.clone(), out: cover.out(&mesh)?, mesh })
-        };
-        let looked = |b: &&Body| (b.solid.is_some() || b.own) && !b.is(&skin.of) && !b.is(&skin.shows);
-        let bare = self.bodies.iter().filter(looked).filter_map(bare).collect();
-        Some(Covered { skin: skin.clone(), cover, bare })
     }
 
     /// Of all together, about their common centre.
