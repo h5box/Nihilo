@@ -1450,7 +1450,10 @@ fn explained(from: &Path, what: &str) -> String {
 /// Whoever leads a servo has to know what to write again when its supply comes back.
 #[test]
 fn what_a_part_forgets_is_told() {
-    let text = explained(&Dir::new("forgets").0, "servo/sts3215");
+    let dir = Dir::new("forgets");
+    let explain = ["explain", "servo/sts3215"];
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(&dir.0).args(explain).output().unwrap();
+    let text = String::from_utf8(out.stdout).unwrap();
     let lines: Vec<&str> = text.lines().filter_map(|l| l.strip_prefix("  forgets without its supply: ")).collect();
     assert_eq!(lines.len(), 2, "{text}");
     for line in lines {
