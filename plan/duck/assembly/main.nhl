@@ -1,0 +1,682 @@
+// A duck that walks: fourteen servos STS3215 in the printed frame of Open Duck Mini v2 (Apache-2.0, NOTICE), in shells of its own.
+// README.md tells what is theirs, what is ours and what is missing.
+use board
+use link/sts3215
+
+// The files: plan/duck/frame/README.md. None of them is a form that the language could drill, so what is screwed in truth is `glued` here.
+solid TrunkBottom { file "frame/trunk_bottom.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid TrunkTopShort { file "frame/trunk_top_short.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid RollMotorBottom { file "frame/roll_motor_bottom.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid RollMotorTop { file "frame/roll_motor_top.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid LeftRollToPitch { file "frame/left_roll_to_pitch.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid RightRollToPitch { file "frame/right_roll_to_pitch.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid LegSpacer { file "frame/leg_spacer.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid KneeToAnkleLeftSheet { file "frame/knee_to_ankle_left_sheet.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid KneeToAnkleRightSheet { file "frame/knee_to_ankle_right_sheet.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid NeckLeftSheet { file "frame/neck_left_sheet.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid NeckRightSheet { file "frame/neck_right_sheet.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid HeadPitchToYaw { file "frame/head_pitch_to_yaw.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid HeadYawToRoll { file "frame/head_yaw_to_roll.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid HeadRollMount { file "frame/head_roll_mount.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid Keel { file "frame/keel.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid Gate { file "frame/gate.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+
+solid Bearing {
+    bought "ball bearing 6804, 32 x 20 x 7 mm" 18g // weight: an estimate
+    cylinder ring 32mm x 7mm
+    cut cylinder bore 20mm x 7mm
+}
+
+// Stands in for the main board, as large as that: corner of the side of its parts, x to the right leg, y down, z ahead.
+solid Board {
+    bought "main board with a Raspberry Pi Zero 2 W" 90g // an estimate
+    box circuit from 0mm 0mm -1.6mm to 99mm 64mm 0mm
+    box parts from 7.5mm 1mm 0mm to 91.5mm 63mm 8.2mm
+    // The plugs at the edges, with their pins below, where they stand on the board itself.
+    box charger from -0.5mm 10.4mm -4.3mm to 14.2mm 20.5mm 10.9mm
+    box battery from -0.5mm 38.7mm -3mm to 14.4mm 51.3mm 5mm
+    box right-leg from 37mm -0.5mm -3.5mm to 60mm 7.5mm 4.9mm
+    box left-leg from 29mm 56.5mm -3.5mm to 52mm 64.5mm 4.9mm
+    box neck from 91.5mm 31mm -3.5mm to 99.5mm 41mm 4.9mm
+    box speaker from 91.4mm 21mm -3.4mm to 99.5mm 27mm 4.8mm
+    box button from 76.3mm 0.6mm -3.4mm to 83.7mm 6.3mm 7mm
+    box pi from 17.5mm 34mm 11mm to 82.5mm 64mm 18mm
+    box pi-socket from 24.6mm 34.9mm 8.2mm to 75.4mm 40.1mm 11mm
+    cut cylinder holes 3.2mm x 1.6mm at 3.5mm 3.5mm -1.6mm, 95.5mm 3.5mm -1.6mm, 3.5mm 60.5mm -1.6mm, 95.5mm 60.5mm -1.6mm
+}
+
+solid Insert { bought "threaded insert M3 for a hole of 4.0 mm, 4 mm long" 0.3g; cylinder all 4mm x 4mm; hole thread 2.5mm in all.top through } // weight: an estimate
+// Hip, knee and ankle stand bent when the duck stands, and with them the discs of their servos.
+solid LeftHipServo { like Sts3215 turned horn idle 36.093deg }
+solid RightHipServo { like Sts3215 turned horn idle -36.093deg }
+solid KneeServo { like Sts3215 turned horn idle 11.623deg }
+solid AnkleServo { like Sts3215 turned horn idle 42.284deg }
+solid Loudspeaker { bought "loudspeaker 40 mm across, 20 mm high" 40g; cylinder all 40mm x 20mm } // an estimate
+
+// Leans back by 25 degrees in the tray of the keel.
+solid Pack {
+    bought "three cells 18650 with their protection, 72 x 58 x 22 mm" 150g // an estimate
+    plate cells 58mm at 0mm 29mm -27.9mm along back y {
+        point -45.8mm 27.9mm
+        point -76.2mm 93.2mm
+        point -96.2mm 83.9mm
+        point -65.7mm 18.7mm
+    }
+}
+
+// The shells, feet and soles: plan/duck/skin/README.md. Their beads, snaps and screws are `glued` here as well; what snaps in is `pressed`.
+solid SkinTrunkBack { file "skins/trunk_back.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinWingLeft { file "skins/wing_left.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinWingRight { file "skins/wing_right.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinTrunkFront { file "skins/trunk_front.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinTrunkBelly { file "skins/trunk_belly.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinTrunkHatch { file "skins/trunk_hatch.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinNeckBack { file "skins/neck_back.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinNeckFront { file "skins/neck_front.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinHeadTop { file "skins/head_top.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinEyeRingLeft { file "skins/eye_ring_left.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinEyeRingRight { file "skins/eye_ring_right.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinEyeDomeLeft { file "skins/eye_dome_left.stl" in mm; material "PLA"; made printed; color "#111111"; thin file 1mm }
+solid SkinEyeDomeRight { file "skins/eye_dome_right.stl" in mm; material "PLA"; made printed; color "#111111"; thin file 1mm }
+solid SkinEyeGlintLeft { file "skins/eye_glint_left.stl" in mm; material "PLA"; made printed; color "#ffffff"; thin file 1mm }
+solid SkinEyeGlintRight { file "skins/eye_glint_right.stl" in mm; material "PLA"; made printed; color "#ffffff"; thin file 1mm }
+solid SkinBill { file "skins/bill.stl" in mm; material "PLA"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinHeadBottom { file "skins/head_bottom.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinThighInnerLeft { file "skins/thigh_inner_left.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinThighInnerRight { file "skins/thigh_inner_right.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinThighOuterLeft { file "skins/thigh_outer_left.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinThighOuterRight { file "skins/thigh_outer_right.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinShankInnerLeft { file "skins/shank_inner_left.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinShankInnerRight { file "skins/shank_inner_right.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinShankOuterLeft { file "skins/shank_outer_left.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinShankOuterRight { file "skins/shank_outer_right.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinCapAnkleInnerLeft { file "skins/cap_ankle_inner_left.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinCapAnkleInnerRight { file "skins/cap_ankle_inner_right.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinCapAnkleOuterLeft { file "skins/cap_ankle_outer_left.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinCapAnkleOuterRight { file "skins/cap_ankle_outer_right.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinCapHipLeft { file "skins/cap_hip_left.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinCapHipRight { file "skins/cap_hip_right.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinCapKneeInnerLeft { file "skins/cap_knee_inner_left.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinCapKneeInnerRight { file "skins/cap_knee_inner_right.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinCapKneeOuterLeft { file "skins/cap_knee_outer_left.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinCapKneeOuterRight { file "skins/cap_knee_outer_right.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinDiscAnkleInnerLeft { file "skins/disc_ankle_inner_left.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinDiscAnkleInnerRight { file "skins/disc_ankle_inner_right.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinDiscAnkleOuterLeft { file "skins/disc_ankle_outer_left.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinDiscAnkleOuterRight { file "skins/disc_ankle_outer_right.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinDiscHipLeft { file "skins/disc_hip_left.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinDiscHipRight { file "skins/disc_hip_right.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinDiscKneeInnerLeft { file "skins/disc_knee_inner_left.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinDiscKneeInnerRight { file "skins/disc_knee_inner_right.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinDiscKneeOuterLeft { file "skins/disc_knee_outer_left.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinDiscKneeOuterRight { file "skins/disc_knee_outer_right.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinFootLeft { file "skins/foot_left.stl" in mm; material "PLA"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinFootRight { file "skins/foot_right.stl" in mm; material "PLA"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinSoleLeft { file "skins/sole_left.stl" in mm; material "TPU"; made printed; color "#1c1c1c"; thin file 1mm }
+solid SkinSoleRight { file "skins/sole_right.stl" in mm; material "TPU"; made printed; color "#1c1c1c"; thin file 1mm }
+
+assembly TrunkBottomReady {
+    put TrunkBottom at -19mm 0mm 64.891mm
+    put Insert as above at 5.3mm -7mm 40.79mm, 5.3mm 7mm 40.79mm pressed 0.3mm
+    put Insert as below at -29mm -10mm -19.88mm, -29mm 10mm -19.88mm, -9mm -10mm -19.88mm, -9mm 10mm -19.88mm along back z from back z pressed 0.3mm
+}
+
+assembly SpacerReady {
+    // In the axes of the file.
+    put LegSpacer
+    put Insert as left at -24.1mm 105.05mm -164mm, -8.1mm 105.05mm -164mm along y from y pressed 0.3mm
+    put Insert as right at -24.1mm 76.15mm -164mm, -8.1mm 76.15mm -164mm along back y from back y pressed 0.3mm
+}
+
+assembly KeelReady {
+    put Keel at 0mm 0mm -27.9mm
+    put Insert as below at 33.8mm -54.6mm -23.9mm, 33.8mm 54.6mm -23.9mm, 42.5mm -55.5mm -23.9mm, 42.5mm 55.5mm -23.9mm along back z from back z pressed 0.3mm
+    put Insert as behind at -56.5mm -36.2mm 7.7mm, -56.5mm 36.2mm 7.7mm along back x from back x pressed 0.3mm
+}
+
+assembly TrunkBackReady {
+    put SkinTrunkBack
+    put Insert as seam-left at 10.24mm 54.241mm 37.077mm turn y 41.806deg turn x 175.514deg tilted pressed 0.3mm
+    put Insert as seam-right at 10.24mm -54.241mm 37.077mm turn y 41.806deg turn x -175.514deg tilted pressed 0.3mm
+    put Insert as hatch at -129.085mm 0mm 50.168mm turn y -64.975deg turn x -180deg tilted pressed 0.3mm
+    put SkinWingLeft from y glued
+    put SkinWingRight from back y glued
+}
+
+assembly BillReady {
+    put SkinBill
+    put Insert as insert-left at 99.82mm 16mm 189mm turn y -90deg tilted pressed 0.3mm
+    put Insert as insert-right at 99.82mm -16mm 189mm turn y -90deg tilted pressed 0.3mm
+}
+
+assembly HeadTopReady {
+    put SkinHeadTop
+    put Insert as mount-left at 46mm 27.37mm 227.84mm turn x -180deg tilted pressed 0.3mm
+    put Insert as mount-right at 46mm -27.37mm 227.84mm turn x -180deg tilted pressed 0.3mm
+    put Insert as seam-left at -35.784mm 35mm 199.165mm turn y -2.728deg turn x -180deg tilted pressed 0.3mm
+    put Insert as seam-right at -35.784mm -35mm 199.165mm turn y -2.728deg turn x -180deg tilted pressed 0.3mm
+    put SkinEyeRingLeft tilted glued
+    put SkinEyeRingRight tilted glued
+    put SkinEyeDomeLeft tilted glued
+    put SkinEyeDomeRight tilted glued
+    put SkinEyeGlintLeft tilted glued
+    put SkinEyeGlintRight tilted glued
+    put BillReady as bill from x
+    screws bill-left "M3" 12mm into bill.insert-left.thread through SkinHeadTop
+    screws bill-right "M3" 12mm into bill.insert-right.thread through SkinHeadTop
+}
+
+// Two screws below the belly let these down in one piece: before the belly closes, between it and the breast.
+assembly GateReady {
+    put Gate at 24mm 0mm -36mm turn x 90deg turn z 90deg
+    put Insert as rests at 30mm -46mm -29.5mm, 30mm 46mm -29.5mm, 30mm -46mm 27.5mm, 30mm 46mm 27.5mm along x from x pressed 0.3mm
+}
+
+assembly Load {
+    put GateReady as gate
+    put Loudspeaker at 26.2mm 0mm 64.2mm along x from x glued
+    put Board at 35.6mm 49.5mm 31mm turn z 180deg turn x 90deg turn z 90deg from x
+    screws board "M3" 6mm button into gate.rests.thread
+}
+
+assembly TrunkFrame {
+    put TrunkBottomReady as bottom
+    // Down with its front up, then the front is swung down.
+    put TrunkTopShort at -19mm 0mm 64.891mm from z swung y -24.5deg over -43mm 36mm 31mm pressed 0.15mm
+    screws halves "M3" 10mm into bottom.above.thread
+    note "Two cables into the servo of the neck before it goes in: it covers its plugs, and the servos of the hips cover its screws."
+    put Sts3215 as neck at 1mm 9.55mm 90mm turn x -90deg turn y 90deg from z
+    screws neck-gears "M2" 6mm tapping into neck.gears only 2
+    screws neck-back "M2" 6mm tapping into neck.back only 2
+    note "One cable into each of the two servos of the hips, which come from ahead."
+    put Sts3215 as left at -19mm 35mm 55.24mm turn y -180deg from x tilted pressed 0.1mm
+    put Sts3215 as right at -19mm -35mm 55.24mm turn y -180deg from x tilted pressed 0.1mm
+    screws left-gears "M2" 6mm tapping into left.gears
+    screws left-back "M2" 6mm tapping into left.back
+    screws right-gears "M2" 6mm tapping into right.gears
+    screws right-back "M2" 6mm tapping into right.back
+}
+
+assembly Trunk {
+    put TrunkFrame as frame
+    put Bearing as left-bearing at -19mm 35mm -20.4mm from z tilted pressed
+    put Bearing as right-bearing at -19mm -35mm -20.4mm from z tilted pressed
+    put KeelReady as keel from back z
+    screws keel-screws "M3" 8mm button into frame.bottom.below.thread
+    put TrunkBackReady as back from back x tilted
+    screws back-screws "M3" 8mm into keel.behind.thread through back
+    note "The front comes from ahead and a little below, its shoulders under the front ends of the wings."
+    put SkinTrunkFront tilted
+    screws body-left "M3" 8mm into back.seam-left.thread through SkinTrunkFront
+    screws body-right "M3" 8mm into back.seam-right.thread through SkinTrunkFront
+    note "Turn the legs aside. Hold the gate 50 mm below its place and plug in what goes to the upper edge of the board: the right leg twice, the button of the back."
+    put Load from back z tilted
+    screws gate "M3" 12mm button into keel.below.thread through Load
+    note "Plug in the rest from below: the left leg twice at the lower edge, the neck at the right, the charger at the left. The battery comes last."
+    put SkinTrunkBelly from back z tilted
+    screws belly "M3" 8mm into keel.below.thread through SkinTrunkBelly
+    note "Slide the pack through the hatch, up along its tray until it stands on the ledge, lay a strap of 20 mm round wall and pack into the two notches, and join its plug to the leads of the board."
+    put Pack tilted glued
+    put SkinTrunkHatch tilted
+    screws hatch "M3" 8mm into back.hatch.thread through SkinTrunkHatch
+    // From outside one gets at the button LEVEL alone. Plugs of the servos, buzzer, lamps and computer stay in here. The collar of the neck and the openings of the legs are wide.
+    skin back.SkinTrunkBack back.SkinWingLeft back.SkinWingRight SkinTrunkFront SkinTrunkBelly SkinTrunkHatch hides board/jack board/jl1 board/jl2 board/jn board/jr1 board/jr2 board/key board/spk board/xt board/beep.bz board/lgreen board/lred board/lstate openings 75mm
+}
+
+assembly LeftYaw {
+    put RollMotorBottom at 0mm -35mm 19.051mm
+    put RollMotorTop at 0mm -35mm 19.051mm glued
+    put Sts3215 as servo at 9.6mm 0mm -46.01mm turn x 180deg turn y -90deg from back x tilted
+    screws gears "M2" 6mm tapping into servo.gears only 2
+    screws back "M2" 6mm tapping into servo.back at 2 3 4
+}
+
+assembly LeftHip {
+    put LeftRollToPitch at -19.05mm -35mm 64.996mm
+    put LeftHipServo as servo at -35.11mm 64.55mm 0mm turn x -90deg from back x pressed 0.05mm
+    screws gears "M2" 6mm tapping into servo.gears only 3
+    screws back "M2" 6mm tapping into servo.back only 2
+}
+
+assembly LeftThigh {
+    put KneeServo as servo at -46.34mm -9.7mm -63.56mm turn z 180deg turn x -90deg turn y 126.09deg
+    put SpacerReady as spacer at 97.608mm -109.25mm 106.607mm turn y 36.093deg tilted
+    put KneeToAnkleLeftSheet as left at 97.608mm -109.15mm 106.607mm turn y 36.093deg from y
+    put KneeToAnkleRightSheet as right at 97.608mm -109.15mm 106.607mm turn y 36.093deg from back y pressed 0.15mm
+    screws gears "M2" 6mm tapping into servo.gears only 2
+    screws back "M2" 6mm tapping into servo.back only 2
+    put SkinThighInnerLeft at 35.06mm -109.15mm 0.07mm from back y
+    screws inner "M3" 10mm sunk into spacer.right.thread
+    put SkinCapKneeInnerLeft at 35.06mm -109.15mm 0.07mm from back y glued
+    put SkinDiscKneeInnerLeft at 35.06mm -109.15mm 0.07mm from back y pressed 0.3mm
+    put SkinThighOuterLeft at 35.06mm -109.15mm 0.07mm from y
+    screws outer "M3" 10mm sunk into spacer.left.thread
+    put SkinCapHipLeft at 35.06mm -109.15mm 0.07mm from y glued
+    put SkinDiscHipLeft at 35.06mm -109.15mm 0.07mm from y pressed 0.3mm
+    put SkinCapKneeOuterLeft at 35.06mm -109.15mm 0.07mm from y glued
+    put SkinDiscKneeOuterLeft at 35.06mm -109.15mm 0.07mm from y pressed 0.3mm
+    skin SkinThighInnerLeft SkinThighOuterLeft SkinCapHipLeft SkinCapKneeInnerLeft SkinCapKneeOuterLeft SkinDiscHipLeft SkinDiscKneeInnerLeft SkinDiscKneeOuterLeft
+}
+
+assembly LeftShankFrame {
+    note "One cable into the servo of the ankle."
+    put AnkleServo as servo at 52.92mm -9.7mm -58.18mm turn z 180deg turn x -90deg turn y 47.71deg
+    put SpacerReady as spacer at -84.764mm -109.25mm 117.084mm turn y -42.284deg tilted
+    put KneeToAnkleLeftSheet as left at -84.764mm -109.15mm 117.084mm turn y -42.284deg from y
+    put KneeToAnkleRightSheet as right at -84.764mm -109.15mm 117.084mm turn y -42.284deg from back y pressed 0.15mm
+    screws spacer-left "M3" 6mm button into spacer.left.thread
+    screws spacer-right "M3" 6mm button into spacer.right.thread
+}
+
+assembly LeftShank {
+    put LeftShankFrame as frame
+    put SkinShankInnerLeft at 81.4mm -109.05mm 63.63mm from back y
+    screws inner "M2" 10mm tapping into frame.servo.back through SkinShankInnerLeft
+    put SkinShankOuterLeft at 81.4mm -109.05mm 63.63mm from y
+    screws outer "M2" 12mm tapping into frame.servo.gears through SkinShankOuterLeft
+    put SkinCapAnkleInnerLeft at 81.4mm -109.05mm 63.63mm from back y glued
+    put SkinDiscAnkleInnerLeft at 81.4mm -109.05mm 63.63mm from back y pressed 0.3mm
+    put SkinCapAnkleOuterLeft at 81.4mm -109.05mm 63.63mm from y glued
+    put SkinDiscAnkleOuterLeft at 81.4mm -109.05mm 63.63mm from y pressed 0.3mm
+    skin SkinShankInnerLeft SkinShankOuterLeft SkinCapAnkleInnerLeft SkinCapAnkleOuterLeft SkinDiscAnkleInnerLeft SkinDiscAnkleOuterLeft
+}
+
+assembly LeftFoot {
+    put SkinFootLeft at 28.48mm -108.95mm 121.81mm from back z glued
+    put SkinSoleLeft at 28.48mm -108.95mm 121.81mm from back z pressed 0.5mm
+    skin SkinFootLeft SkinSoleLeft
+}
+
+assembly RightYaw {
+    put RollMotorBottom at 0mm -35mm 19.051mm
+    put RollMotorTop at 0mm -35mm 19.051mm glued
+    put Sts3215 as servo at 9.6mm 0mm -46.01mm turn x 180deg turn y -90deg from back x tilted
+    screws gears "M2" 6mm tapping into servo.gears only 2
+    screws back "M2" 6mm tapping into servo.back at 1 3 4
+}
+
+assembly RightHip {
+    put RightRollToPitch at -19.05mm 35mm 64.996mm
+    put RightHipServo as servo at -35.11mm -64.55mm 0mm turn x 90deg from back x pressed 0.05mm
+    screws gears "M2" 6mm tapping into servo.gears only 3
+    screws back "M2" 6mm tapping into servo.back only 2
+}
+
+assembly RightThigh {
+    put KneeServo as servo at -46.34mm 27.4mm -63.56mm turn y -180deg turn x 90deg turn y 126.09deg
+    put SpacerReady as spacer at 97.608mm -72.15mm 106.607mm turn y 36.093deg tilted
+    put KneeToAnkleLeftSheet as left at 97.608mm -72.05mm 106.607mm turn y 36.093deg from y
+    put KneeToAnkleRightSheet as right at 97.608mm -72.05mm 106.607mm turn y 36.093deg from back y pressed 0.15mm
+    screws gears "M2" 6mm tapping into servo.gears only 2
+    screws back "M2" 6mm tapping into servo.back only 2
+    put SkinThighInnerRight at 35.06mm 109.15mm 0.07mm from y
+    screws inner "M3" 10mm sunk into spacer.left.thread
+    put SkinCapKneeInnerRight at 35.06mm 109.15mm 0.07mm from y glued
+    put SkinDiscKneeInnerRight at 35.06mm 109.15mm 0.07mm from y pressed 0.3mm
+    put SkinThighOuterRight at 35.06mm 109.15mm 0.07mm from back y
+    screws outer "M3" 10mm sunk into spacer.right.thread
+    put SkinCapHipRight at 35.06mm 109.15mm 0.07mm from back y glued
+    put SkinDiscHipRight at 35.06mm 109.15mm 0.07mm from back y pressed 0.3mm
+    put SkinCapKneeOuterRight at 35.06mm 109.15mm 0.07mm from back y glued
+    put SkinDiscKneeOuterRight at 35.06mm 109.15mm 0.07mm from back y pressed 0.3mm
+    skin SkinThighInnerRight SkinThighOuterRight SkinCapHipRight SkinCapKneeInnerRight SkinCapKneeOuterRight SkinDiscHipRight SkinDiscKneeInnerRight SkinDiscKneeOuterRight
+}
+
+assembly RightShankFrame {
+    note "One cable into the servo of the ankle."
+    put AnkleServo as servo at 52.92mm -9.7mm -58.18mm turn z 180deg turn x -90deg turn y 47.71deg
+    put SpacerReady as spacer at -84.764mm -109.25mm 117.084mm turn y -42.284deg tilted
+    put KneeToAnkleLeftSheet as left at -84.764mm -109.15mm 117.084mm turn y -42.284deg from y
+    put KneeToAnkleRightSheet as right at -84.764mm -109.15mm 117.084mm turn y -42.284deg from back y pressed 0.15mm
+    screws spacer-left "M3" 6mm button into spacer.left.thread
+    screws spacer-right "M3" 6mm button into spacer.right.thread
+}
+
+assembly RightShank {
+    put RightShankFrame as frame
+    put SkinShankInnerRight at 81.4mm 72.15mm 63.63mm from y
+    screws inner "M2" 12mm tapping into frame.servo.gears through SkinShankInnerRight
+    put SkinShankOuterRight at 81.4mm 72.15mm 63.63mm from back y
+    screws outer "M2" 10mm tapping into frame.servo.back through SkinShankOuterRight
+    put SkinCapAnkleInnerRight at 81.4mm 72.15mm 63.63mm from y glued
+    put SkinDiscAnkleInnerRight at 81.4mm 72.15mm 63.63mm from y pressed 0.3mm
+    put SkinCapAnkleOuterRight at 81.4mm 72.15mm 63.63mm from back y glued
+    put SkinDiscAnkleOuterRight at 81.4mm 72.15mm 63.63mm from back y pressed 0.3mm
+    skin SkinShankInnerRight SkinShankOuterRight SkinCapAnkleInnerRight SkinCapAnkleOuterRight SkinDiscAnkleInnerRight SkinDiscAnkleOuterRight
+}
+
+assembly RightFoot {
+    put SkinFootRight at 28.48mm 72.25mm 121.81mm from back z glued
+    put SkinSoleRight at 28.48mm 72.25mm 121.81mm from back z pressed 0.5mm
+    skin SkinFootRight SkinSoleRight
+}
+
+assembly Neck {
+    put Sts3215 as servo at 0mm -9.6mm 66mm turn x -90deg turn y 90deg
+    put NeckLeftSheet as left at -20mm -19.05mm -25.109mm from y
+    put NeckRightSheet as right at -20mm -19.05mm -25.109mm from back y pressed 0.15mm
+    put SkinNeckBack at -1mm -19.15mm -90mm from back x
+    put SkinNeckFront at -1mm -19.15mm -90mm from x
+    screws neck-shell-left "M2" 14mm tapping into servo.gears only 2
+    screws neck-shell-right "M2" 12mm tapping into servo.back only 2
+    skin SkinNeckBack SkinNeckFront
+}
+
+assembly Nod {
+    put HeadPitchToYaw at -20mm -19.05mm -91.109mm glued
+}
+
+assembly Turned {
+    put Sts3215 as servo at 0mm 0mm -9.5mm
+    put HeadYawToRoll at -20mm 0mm -148.209mm from z tilted pressed 0.1mm
+    screws gears "M2" 6mm tapping into servo.gears only 2
+    screws back "M2" 6mm tapping into servo.back only 2
+    put Bearing at -47mm 0mm -19.15mm along x from back x swung z -15.6deg over -41mm 76mm -53mm pressed 0.05mm
+}
+
+assembly HeadFrame {
+    put Sts3215 as servo at 9.45mm 0mm 0mm turn y -90deg
+    put HeadRollMount at -60.95mm 0mm -129.059mm tilted
+    screws gears "M2" 5mm tapping into servo.gears only 2
+    screws back "M2" 6mm tapping into servo.back only 2
+}
+
+assembly Head {
+    put HeadFrame as frame
+    // The frame of the head stands 0.1 mm to the left of the middle, and its shells go where their screws lead them.
+    put HeadTopReady as top at -41.95mm 0mm -193.85mm from z
+    screws head-left "M3" 8mm into top.mount-left.thread through frame.HeadRollMount
+    screws head-right "M3" 8mm into top.mount-right.thread through frame.HeadRollMount
+    put SkinHeadBottom at -41.95mm 0mm -193.85mm tilted
+    screws seam-left "M3" 8mm into top.seam-left.thread through SkinHeadBottom
+    screws seam-right "M3" 8mm into top.seam-right.thread through SkinHeadBottom
+    skin top.SkinHeadTop top.SkinEyeRingLeft top.SkinEyeRingRight top.SkinEyeDomeLeft top.SkinEyeDomeRight top.SkinEyeGlintLeft top.SkinEyeGlintRight top.bill.SkinBill SkinHeadBottom
+}
+
+assembly LeftLeg {
+    put LeftShankFrame as shank at -81.45mm 74.05mm -63.56mm
+    put SkinFootLeft as foot at -0.05mm -35mm 0.07mm from y tilted pressed 0.4mm
+    screws ankle-drive "M3" 6mm sunk into shank.servo.horn
+    screws ankle-idle "M3" 6mm sunk into shank.servo.idle
+    put SkinSoleLeft as sole at -0.05mm -35mm 0.07mm from back z pressed 0.5mm
+    put SkinShankInnerLeft at -0.05mm -35mm 0.07mm from back y
+    screws shank-inner "M2" 10mm tapping into shank.servo.back through SkinShankInnerLeft
+    put SkinShankOuterLeft at -0.05mm -35mm 0.07mm from y
+    screws shank-outer "M2" 12mm tapping into shank.servo.gears through SkinShankOuterLeft
+    put SkinCapAnkleInnerLeft at -0.05mm -35mm 0.07mm from back y glued
+    put SkinDiscAnkleInnerLeft at -0.05mm -35mm 0.07mm from back y pressed 0.3mm
+    put SkinCapAnkleOuterLeft at -0.05mm -35mm 0.07mm from y glued
+    put SkinDiscAnkleOuterLeft at -0.05mm -35mm 0.07mm from y pressed 0.3mm
+    put KneeServo as thigh-servo at -81.45mm 64.45mm -63.56mm turn z 180deg turn x -90deg turn y 126.09deg pressed 0.1mm
+    put SpacerReady as thigh-spacer at 62.498mm -35.1mm 106.607mm turn y 36.093deg tilted
+    put KneeToAnkleLeftSheet as thigh-left at 62.498mm -35mm 106.607mm turn y 36.093deg from y
+    put KneeToAnkleRightSheet as thigh-right at 62.498mm -35mm 106.607mm turn y 36.093deg from back y pressed 0.15mm
+    screws thigh-gears "M2" 6mm tapping into thigh-servo.gears only 2
+    screws thigh-back "M2" 6mm tapping into thigh-servo.back only 2
+    screws knee-drive "M3" 5mm button into thigh-servo.horn
+    screws knee-idle "M3" 5mm button into thigh-servo.idle
+    note "Two cables into the servo of the hip: the short one goes to the knee, the long one to the board. The cable from knee to ankle lies in the channel of KneeToAnkleRightSheet."
+    put LeftHipServo as servo at -35.11mm 64.55mm 0mm turn x -90deg tilted pressed 0.1mm
+    screws hip-drive "M3" 5mm button into servo.horn
+    screws hip-idle "M3" 5mm button into servo.idle
+    put LeftRollToPitch as bracket at -19.05mm -35mm 64.996mm from y tilted pressed 0.05mm
+    screws gears "M2" 6mm tapping into servo.gears only 3
+    screws back "M2" 6mm tapping into servo.back only 2
+    put SkinThighInnerLeft at -0.05mm -35mm 0.07mm from back y
+    screws thigh-inner "M3" 10mm sunk into thigh-spacer.right.thread
+    put SkinCapKneeInnerLeft at -0.05mm -35mm 0.07mm from back y glued
+    put SkinDiscKneeInnerLeft at -0.05mm -35mm 0.07mm from back y pressed 0.3mm
+}
+
+assembly RightLeg {
+    put RightShankFrame as shank at -81.45mm -37.15mm -63.56mm
+    put SkinFootRight as foot at -0.05mm 35mm 0.07mm from y tilted pressed 0.4mm
+    screws ankle-drive "M3" 6mm sunk into shank.servo.horn
+    screws ankle-idle "M3" 6mm sunk into shank.servo.idle
+    put SkinSoleRight as sole at -0.05mm 35mm 0.07mm from back z pressed 0.5mm
+    put SkinShankInnerRight at -0.05mm 35mm 0.07mm from y
+    screws shank-inner "M2" 12mm tapping into shank.servo.gears through SkinShankInnerRight
+    put SkinShankOuterRight at -0.05mm 35mm 0.07mm from back y
+    screws shank-outer "M2" 10mm tapping into shank.servo.back through SkinShankOuterRight
+    put SkinCapAnkleInnerRight at -0.05mm 35mm 0.07mm from y glued
+    put SkinDiscAnkleInnerRight at -0.05mm 35mm 0.07mm from y pressed 0.3mm
+    put SkinCapAnkleOuterRight at -0.05mm 35mm 0.07mm from back y glued
+    put SkinDiscAnkleOuterRight at -0.05mm 35mm 0.07mm from back y pressed 0.3mm
+    put KneeServo as thigh-servo at -81.45mm -46.75mm -63.56mm turn y -180deg turn x 90deg turn y 126.09deg pressed 0.1mm
+    put SpacerReady as thigh-spacer at 62.498mm -146.3mm 106.607mm turn y 36.093deg tilted
+    put KneeToAnkleLeftSheet as thigh-left at 62.498mm -146.2mm 106.607mm turn y 36.093deg from y
+    put KneeToAnkleRightSheet as thigh-right at 62.498mm -146.2mm 106.607mm turn y 36.093deg from back y pressed 0.15mm
+    screws thigh-gears "M2" 6mm tapping into thigh-servo.gears only 2
+    screws thigh-back "M2" 6mm tapping into thigh-servo.back only 2
+    screws knee-drive "M3" 5mm button into thigh-servo.horn
+    screws knee-idle "M3" 5mm button into thigh-servo.idle
+    note "Two cables into the servo of the hip: the short one goes to the knee, the long one to the board. The cable from knee to ankle lies in the channel of KneeToAnkleRightSheet."
+    put RightHipServo as servo at -35.11mm -64.55mm 0mm turn x 90deg tilted pressed 0.1mm
+    screws hip-drive "M3" 5mm button into servo.horn
+    screws hip-idle "M3" 5mm button into servo.idle
+    put RightRollToPitch as bracket at -19.05mm 35mm 64.996mm from back y tilted pressed 0.05mm
+    screws gears "M2" 6mm tapping into servo.gears only 3
+    screws back "M2" 6mm tapping into servo.back only 2
+    put SkinThighInnerRight at -0.05mm 35mm 0.07mm from y
+    screws thigh-inner "M3" 10mm sunk into thigh-spacer.left.thread
+    put SkinCapKneeInnerRight at -0.05mm 35mm 0.07mm from y glued
+    put SkinDiscKneeInnerRight at -0.05mm 35mm 0.07mm from y pressed 0.3mm
+}
+
+assembly YawFrame {
+    note "Two cables into the servo."
+    put Sts3215 as servo at 0mm 0mm -9.5mm
+    // Its fork gives way by the 0.25 mm that it is narrower than the servo in its drawing.
+    put HeadPitchToYaw as nod at -20mm -0mm -148.109mm from z tilted pressed 0.3mm
+    screws drive "M3" 4mm into servo.horn
+    screws idle "M3" 4mm into servo.idle
+}
+
+assembly HeadsFrame {
+    put HeadYawToRoll as arm at -20mm 0mm -148.209mm
+    put Sts3215 as roll at 50.4mm 0mm -19.15mm turn y -90deg from x tilted pressed 0.15mm
+    screws roll-disc "M3" 4mm into roll.horn
+    put HeadRollMount as mount at -20mm 0mm -148.209mm tilted
+    screws mount-gears "M2" 5mm tapping into roll.gears only 2
+    screws mount-back "M2" 6mm tapping into roll.back only 2
+    put Bearing at -47mm 0mm -19.15mm along x from back x swung z -15.6deg over -41mm 76mm -53mm pressed 0.05mm
+    // The block of the nod goes through the ring first.
+    put YawFrame as yaw from back z tilted pressed 0.1mm
+    screws yaw-gears "M2" 6mm tapping into yaw.servo.gears through arm
+    screws yaw-back "M2" 6mm tapping into yaw.servo.back through arm
+}
+
+// All of it, with every joint where the duck stands.
+assembly Whole {
+    note "What is glued of the shells is held by small screws in truth, the wings by 2 x 4 and the caps by 2.2 x 6.5, all countersunk: plan/duck/skin/README.md."
+    put TrunkFrame as trunk
+    put RollMotorTop as left-cup at -19mm 0mm 64.991mm from x tilted pressed 0.3mm
+    screws left-yaw "M3" 5mm button into trunk.left.horn
+    put RollMotorTop as right-cup at -19mm -70mm 64.991mm from x tilted pressed 0.3mm
+    screws right-yaw "M3" 5mm button into trunk.right.horn
+    note "The bearing comes from outside, 8 mm too high, and is pressed down; so is the seat. Then plug the cable of the servo above into the next one."
+    put Bearing as left-bearing at -19mm 35mm -20.4mm from z tilted pressed
+    put RollMotorBottom as left-seat at -19mm 0mm 64.991mm from z tilted
+    put Sts3215 as left-roll at -9.4mm 35mm -0.07mm turn x 180deg turn y -90deg from back x tilted
+    screws left-roll-gears "M2" 6mm tapping into left-roll.gears only 2
+    // The fourth would have its head where the bracket of the leg turns.
+    screws left-roll-back "M2" 6mm tapping into left-roll.back at 2 3 4
+    note "The bearing comes from outside, 8 mm too high, and is pressed down; so is the seat. Then plug the cable of the servo above into the next one."
+    put Bearing as right-bearing at -19mm -35mm -20.4mm from z tilted pressed
+    put RollMotorBottom as right-seat at -19mm -70mm 64.991mm from z tilted
+    put Sts3215 as right-roll at -9.4mm -35mm -0.07mm turn x 180deg turn y -90deg from back x tilted
+    screws right-roll-gears "M2" 6mm tapping into right-roll.gears only 2
+    // The fourth would have its head where the bracket of the leg turns.
+    screws right-roll-back "M2" 6mm tapping into right-roll.back at 1 3 4
+    note "Pass the long cable of the leg from behind the servo up beside the place of the pack. Then slide the fork over its servo."
+    put LeftLeg as left-leg at 0.05mm 35mm -0.07mm from y tilted pressed 0.3mm
+    screws left-roll-drive "M3" 5mm button into left-roll.horn
+    screws left-roll-idle "M3" 5mm button into left-roll.idle
+    note "Pass the long cable of the leg from behind the servo up beside the place of the pack. Then slide the fork over its servo."
+    put RightLeg as right-leg at 0.05mm -35mm -0.07mm from back y tilted pressed 0.3mm
+    screws right-roll-drive "M3" 5mm button into right-roll.horn
+    screws right-roll-idle "M3" 5mm button into right-roll.idle
+    put SkinThighOuterLeft at 0mm 0mm 0mm from y
+    screws left-thigh-outer "M3" 10mm sunk into left-leg.thigh-spacer.left.thread
+    put SkinCapHipLeft at 0mm 0mm 0mm from y glued
+    put SkinDiscHipLeft at 0mm 0mm 0mm from y pressed 0.3mm
+    put SkinCapKneeOuterLeft at 0mm 0mm 0mm from y glued
+    put SkinDiscKneeOuterLeft at 0mm 0mm 0mm from y pressed 0.3mm
+    put SkinThighOuterRight at 0mm 0mm 0mm from back y
+    screws right-thigh-outer "M3" 10mm sunk into right-leg.thigh-spacer.right.thread
+    put SkinCapHipRight at 0mm 0mm 0mm from back y glued
+    put SkinDiscHipRight at 0mm 0mm 0mm from back y pressed 0.3mm
+    put SkinCapKneeOuterRight at 0mm 0mm 0mm from back y glued
+    put SkinDiscKneeOuterRight at 0mm 0mm 0mm from back y pressed 0.3mm
+    put KeelReady as keel from back z tilted
+    screws keel-screws "M3" 8mm button into trunk.bottom.below.thread
+    put Sts3215 as neck-servo at 1mm 9.55mm 156mm turn x -90deg turn y 90deg tilted
+    put NeckLeftSheet as neck-left at -19mm 0.1mm 64.891mm from y
+    put NeckRightSheet as neck-right at -19mm 0.1mm 64.891mm from back y pressed 0.4mm
+    note "Until the shells of the neck are on, four screws 2 x 6 hold the sheets to the servo above, in the holes of the longer ones."
+    screws neck-drive "M3" 4mm into trunk.neck.horn
+    screws neck-idle "M3" 4mm into trunk.neck.idle
+    note "Hang the lower half of the head, SkinHeadBottom, round the neck: later the ring of the head no longer passes through it."
+    put HeadsFrame as head at 1mm 0.1mm 213mm from z tilted pressed 0.3mm
+    screws nod-drive "M3" 4mm into neck-servo.horn
+    screws nod-idle "M3" 4mm into neck-servo.idle
+    put SkinNeckBack from back x tilted
+    put SkinNeckFront from x tilted
+    screws neck-shell-left "M2" 14mm tapping into neck-servo.gears only 2
+    screws neck-shell-right "M2" 12mm tapping into neck-servo.back only 2
+    put HeadTopReady as top at 0mm 0.1mm 0mm from z
+    screws head-left "M3" 8mm into top.mount-left.thread through head.mount
+    screws head-right "M3" 8mm into top.mount-right.thread through head.mount
+    put SkinHeadBottom at 0mm 0.1mm 0mm tilted
+    screws seam-left "M3" 8mm into top.seam-left.thread through SkinHeadBottom
+    screws seam-right "M3" 8mm into top.seam-right.thread through SkinHeadBottom
+    put TrunkBackReady as back from back x tilted
+    screws back-screws "M3" 8mm into keel.behind.thread through back
+    note "The front comes from ahead and a little below, its shoulders under the front ends of the wings."
+    put SkinTrunkFront tilted
+    screws body-left "M3" 8mm into back.seam-left.thread through SkinTrunkFront
+    screws body-right "M3" 8mm into back.seam-right.thread through SkinTrunkFront
+    note "Turn the legs aside. Hold the gate 50 mm below its place and plug in what goes to the upper edge of the board: the right leg twice, the button of the back."
+    put Load from back z tilted
+    screws gate "M3" 12mm button into keel.below.thread through Load
+    note "Plug in the rest from below: the left leg twice at the lower edge, the neck at the right, the charger at the left. The battery comes last."
+    put SkinTrunkBelly from back z tilted
+    screws belly "M3" 8mm into keel.below.thread through SkinTrunkBelly
+    note "Slide the pack through the hatch, up along its tray until it stands on the ledge, lay a strap of 20 mm round wall and pack into the two notches, and join its plug to the leads of the board."
+    put Pack tilted glued
+    put SkinTrunkHatch tilted
+    screws hatch "M3" 8mm into back.hatch.thread through SkinTrunkHatch
+}
+
+machine Duck {
+    brief "A walking duck of fourteen servos"
+    body Whole
+    // Nothing holds it. It stands on the corners of its treads, on a floor on which its network walks well; both numbers are estimates.
+    loose at 0mm 0mm 160.96mm
+    ground friction 0.8 stiffness 20kN/m
+    // Where its shells meet the floor when it lies says plan/duck/skin/ground.py.
+    // In the axes of the trunk, all of them: x to the front, y to the left, z up.
+    link trunk {
+        pad 4mm at 42.8mm -110.2mm 6.5mm; pad 4mm at 43.1mm 109.9mm 10.3mm; pad 4mm at 41.1mm 101.8mm -16.6mm; pad 4mm at 40.6mm -101.7mm -17.1mm;
+        pad 4mm at -166.5mm 1.1mm 100.3mm; pad 4mm at 40.5mm 97.5mm 45.1mm; pad 4mm at 40.1mm -97.2mm 45.9mm; pad 4mm at 49.0mm 1.2mm -43.6mm;
+        pad 4mm at 50.2mm -0.0mm 94.9mm; pad 4mm at 69.1mm 0.5mm 19.9mm; pad 4mm at 4.8mm 52.4mm 95.6mm; pad 4mm at 4.8mm -53.0mm 95.1mm;
+        pad 4mm at -37.8mm -3.9mm 106.1mm; pad 4mm at -116.7mm 0.8mm 26.0mm; pad 4mm at -83.8mm -39.2mm 11.5mm; pad 4mm at -80.4mm 41.4mm 10.3mm;
+        body Trunk; mass 1132g; centre -20.67mm 0.01mm 34mm; inertia 0.00297kgm2 0.00413kgm2 0.00373kgm2 -0.00000204kgm2 0.000554kgm2 0.00000321kgm2
+    }
+    link neck { body Neck; mass 109g; centre 0mm -18.66mm 43.96mm; inertia 0.0000698kgm2 0.0000572kgm2 0.0000496kgm2 0.00000000279kgm2 -0.0000000206kgm2 0.000000444kgm2 }
+    link nod { body Nod; mass 16.8g; centre -7.66mm -18.67mm 26.02mm; inertia 0.00000935kgm2 0.00000796kgm2 0.00000461kgm2 -0.0000000303kgm2 0.00000134kgm2 0.0000000836kgm2 }
+    link turn { body Turned; mass 109g; centre -3.14mm 0mm -22.31mm; inertia 0.0000298kgm2 0.000101kgm2 0.000103kgm2 0.0000000000341kgm2 -0.000000864kgm2 -0.0000000000175kgm2 }
+    link head {
+        pad 4mm at 99.5mm 0.1mm -10.0mm; pad 4mm at -102.2mm -0.4mm 2.6mm; pad 4mm at 93.1mm -18.7mm -9.4mm; pad 4mm at 92.7mm 18.9mm -9.4mm;
+        pad 4mm at -93.4mm -1.3mm -19.5mm; pad 4mm at -87.9mm 35.3mm 0.9mm; pad 4mm at -86.5mm -36.9mm 0.8mm; pad 4mm at -83.9mm -33.2mm -14.9mm;
+        pad 4mm at -82.9mm 34.1mm -14.9mm; pad 4mm at -88.5mm 0.4mm 36.4mm; pad 4mm at -80.2mm -30.0mm 30.9mm; pad 4mm at -80.3mm 29.2mm 31.4mm;
+        pad 4mm at -43.2mm 44.5mm -19.9mm; pad 4mm at -43.0mm -44.3mm -20.3mm; pad 4mm at -16.8mm 54.3mm 11.7mm; pad 4mm at -16.6mm -54.5mm 14.4mm;
+        pad 4mm at 35.5mm 39.1mm 28.1mm; pad 4mm at 35.5mm -39.3mm 28.1mm; pad 4mm at -18.4mm 38.7mm 49.5mm; pad 4mm at -18.0mm -39.2mm 49.2mm;
+        pad 4mm at -17.4mm 0.5mm 65.6mm; pad 4mm at -7.8mm 1.8mm -35.0mm;
+        body Head; mass 238g; centre -4.01mm 0mm 12.69mm; inertia 0.00031kgm2 0.000754kgm2 0.000797kgm2 0.0000000862kgm2 0.00000262kgm2 -0.0000000205kgm2
+    }
+    link left_yaw { body LeftYaw; mass 78.5g; centre -0.08mm -0.04mm -32.03mm; inertia 0.0000272kgm2 0.0000303kgm2 0.0000129kgm2 -0.0000000555kgm2 0.0000000927kgm2 -0.000000019kgm2 }
+    link left_hip { body LeftHip; mass 91.7g; centre -18.28mm 47.38mm 0.61mm; inertia 0.0000347kgm2 0.0000267kgm2 0.0000497kgm2 0.000000391kgm2 -0.000000055kgm2 -0.000000423kgm2 }
+    link left_thigh {
+        pad 4mm at -60.9mm -40.5mm -78.4mm; pad 4mm at -61.0mm 3.9mm -77.9mm; pad 4mm at -46.7mm 3.4mm -84.6mm; pad 4mm at -46.5mm -42.1mm -83.7mm;
+        pad 4mm at -67.3mm 3.4mm -62.0mm; pad 4mm at -66.7mm -32.7mm -63.6mm; pad 4mm at 29.8mm 2.6mm 30.1mm; pad 4mm at 30.2mm -32.7mm 30.7mm;
+        pad 4mm at 0.1mm 2.5mm 42.4mm; pad 4mm at -0.7mm -31.5mm 43.0mm; pad 4mm at -46.3mm -43.7mm -70.2mm; pad 4mm at 42.7mm -39.2mm 0.7mm;
+        pad 4mm at 42.6mm 2.2mm -0.5mm; pad 4mm at -31.0mm 2.1mm 29.4mm; pad 4mm at -30.4mm -31.4mm 30.4mm; pad 4mm at 32.1mm 2.6mm -27.6mm;
+        pad 4mm at 30.8mm -39.1mm -29.6mm;
+        body LeftThigh; mass 175g; centre -22.84mm -16.13mm -29.64mm; inertia 0.000229kgm2 0.0003kgm2 0.00018kgm2 -0.0000125kgm2 -0.0000839kgm2 -0.0000141kgm2
+    }
+    link left_shank {
+        pad 4mm at 64.7mm 3.6mm -67.9mm; pad 4mm at 63.9mm -40.8mm -68.4mm; pad 4mm at -3.9mm 0.2mm -22.2mm; pad 4mm at -3.8mm -37.1mm -22.1mm;
+        pad 4mm at 23.4mm 0.8mm -2.6mm; pad 4mm at 23.5mm -37.5mm -2.6mm; pad 4mm at 42.5mm -40.8mm -68.9mm; pad 4mm at 42.1mm 3.6mm -68.9mm;
+        pad 4mm at 33.7mm -39.9mm -15.1mm; pad 4mm at 33.7mm 3.2mm -15.1mm;
+        body LeftShank; mass 116g; centre 36.18mm -18.53mm -39.44mm; inertia 0.0000631kgm2 0.0000708kgm2 0.0000616kgm2 0.000000323kgm2 0.0000249kgm2 -0.000000355kgm2
+    }
+    // The tread on which the walk was tried, and 3 mm higher the web of the feet: without that the duck falls over ahead within a minute.
+    link left_foot {
+        pad 4mm at -31.52mm -26.45mm -35.15mm; pad 4mm at -31.52mm -12.45mm -35.15mm; pad 4mm at -27.52mm -30.45mm -35.15mm; pad 4mm at -27.52mm -8.45mm -35.15mm; pad 4mm at 55.48mm -30.45mm -35.15mm; pad 4mm at 55.48mm -8.45mm -35.15mm; pad 4mm at 59.48mm -26.45mm -35.15mm; pad 4mm at 59.48mm -12.45mm -35.15mm;
+        pad 2mm at -12.2mm -16.3mm -34.15mm; pad 2mm at -9.6mm -24.6mm -34.15mm; pad 2mm at 9.8mm -38.7mm -34.15mm; pad 2mm at 62.1mm -56.7mm -34.15mm; pad 2mm at 67.2mm -56.7mm -34.15mm; pad 2mm at 71.9mm -51.9mm -34.15mm; pad 2mm at 77.8mm -13.1mm -34.15mm; pad 2mm at 71.4mm 20.5mm -34.15mm; pad 2mm at 69.3mm 24.9mm -34.15mm; pad 2mm at 63.7mm 28.5mm -34.15mm; pad 2mm at 56.8mm 27mm -34.15mm; pad 2mm at 12.7mm 7.6mm -34.15mm; pad 2mm at -2.5mm -2.2mm -34.15mm; pad 2mm at -10.6mm -10.6mm -34.15mm;
+        body LeftFoot; mass 57.9g; centre 14.44mm -17.68mm -27.27mm; inertia 0.0000243kgm2 0.0000546kgm2 0.0000679kgm2 -0.00000103kgm2 0.00000339kgm2 -0.0000000103kgm2
+    }
+    link right_yaw { body RightYaw; mass 78.5g; centre -0.08mm 0.04mm -32.03mm; inertia 0.0000272kgm2 0.0000303kgm2 0.0000129kgm2 0.0000000555kgm2 0.0000000927kgm2 0.0000000189kgm2 }
+    link right_hip { body RightHip; mass 91.7g; centre -18.28mm -47.38mm 0.61mm; inertia 0.0000347kgm2 0.0000267kgm2 0.0000497kgm2 -0.000000391kgm2 -0.000000055kgm2 0.000000423kgm2 }
+    link right_thigh {
+        pad 4mm at -60.9mm 40.5mm -78.4mm; pad 4mm at -61.0mm -3.9mm -77.9mm; pad 4mm at -46.7mm -3.4mm -84.6mm; pad 4mm at -46.5mm 42.1mm -83.7mm;
+        pad 4mm at -67.3mm -3.4mm -62.0mm; pad 4mm at -66.7mm 32.7mm -63.6mm; pad 4mm at 29.8mm -2.6mm 30.1mm; pad 4mm at 30.2mm 32.7mm 30.7mm;
+        pad 4mm at 0.1mm -2.5mm 42.4mm; pad 4mm at -0.7mm 31.5mm 43.0mm; pad 4mm at -46.3mm 43.7mm -70.2mm; pad 4mm at 42.7mm 39.2mm 0.7mm;
+        pad 4mm at 42.6mm -2.2mm -0.5mm; pad 4mm at -31.0mm -2.1mm 29.4mm; pad 4mm at -30.4mm 31.4mm 30.4mm; pad 4mm at 32.1mm -2.6mm -27.6mm;
+        pad 4mm at 30.8mm 39.1mm -29.6mm;
+        body RightThigh; mass 175g; centre -22.84mm 16.12mm -29.64mm; inertia 0.000229kgm2 0.0003kgm2 0.00018kgm2 0.0000119kgm2 -0.0000839kgm2 0.0000132kgm2
+    }
+    link right_shank {
+        pad 4mm at 64.7mm -40.5mm -67.9mm; pad 4mm at 63.9mm 3.9mm -68.4mm; pad 4mm at -3.9mm -37.1mm -22.2mm; pad 4mm at -3.8mm 0.2mm -22.1mm;
+        pad 4mm at 23.4mm -37.7mm -2.6mm; pad 4mm at 23.5mm 0.6mm -2.6mm; pad 4mm at 42.5mm 3.9mm -68.9mm; pad 4mm at 42.1mm -40.5mm -68.9mm;
+        pad 4mm at 33.7mm 3.0mm -15.1mm; pad 4mm at 33.7mm -40.1mm -15.1mm;
+        body RightShank; mass 116g; centre 36.18mm -18.51mm -39.44mm; inertia 0.0000631kgm2 0.0000708kgm2 0.0000616kgm2 0.000000339kgm2 0.0000249kgm2 -0.000000379kgm2
+    }
+    link right_foot {
+        pad 4mm at -31.52mm -24.25mm -35.15mm; pad 4mm at -31.52mm -10.25mm -35.15mm; pad 4mm at -27.52mm -28.25mm -35.15mm; pad 4mm at -27.52mm -6.25mm -35.15mm; pad 4mm at 55.48mm -28.25mm -35.15mm; pad 4mm at 55.48mm -6.25mm -35.15mm; pad 4mm at 59.48mm -24.25mm -35.15mm; pad 4mm at 59.48mm -10.25mm -35.15mm;
+        pad 2mm at -12.2mm -20.4mm -34.15mm; pad 2mm at -9.6mm -12.1mm -34.15mm; pad 2mm at 9.8mm 2mm -34.15mm; pad 2mm at 62.1mm 20mm -34.15mm; pad 2mm at 67.2mm 20mm -34.15mm; pad 2mm at 71.9mm 15.2mm -34.15mm; pad 2mm at 77.8mm -23.6mm -34.15mm; pad 2mm at 71.4mm -57.2mm -34.15mm; pad 2mm at 69.3mm -61.6mm -34.15mm; pad 2mm at 63.7mm -65.2mm -34.15mm; pad 2mm at 56.8mm -63.7mm -34.15mm; pad 2mm at 12.7mm -44.3mm -34.15mm; pad 2mm at -2.5mm -34.5mm -34.15mm; pad 2mm at -10.6mm -26.1mm -34.15mm;
+        body RightFoot; mass 57.9g; centre 14.44mm -19.02mm -27.27mm; inertia 0.0000243kgm2 0.0000546kgm2 0.0000679kgm2 0.00000103kgm2 0.00000339kgm2 0.0000000103kgm2
+    }
+
+    // The board stands across the belly, its parts ahead and the plugs of the right leg up. The trunk has its weight and its step already, as the solid Board.
+    board: DuckBelly { on trunk at 34mm 0mm -1mm turn z 180deg turn x 90deg turn z 90deg; stand-in Board; without limbs }
+
+    // The servos have been put on in the pose in which the program begins, and here a joint is at 0 when the duck stands: `zero` is what lies between the two.
+    // Without supply they turn freely, and that is what the button on the back does. A range ends where the shells of two links meet, so the program of
+    // the walk (plan/duck/walk/program.py) keeps a little short of that.
+    joint neck_pitch from trunk to neck { hinge 0 -1 0; at 1mm 19.15mm 90mm; range -18.7deg..16.9deg; torque 3Nm; speed 4.9rad/s; drive board/s11.OUT; safe coast }
+    joint head_pitch from neck to nod { hinge 0 -1 0; at 0mm 0mm 66mm; range -23.7deg..21.2deg; torque 3Nm; speed 4.9rad/s; drive board/s12.OUT; safe coast }
+    joint head_yaw from nod to turn { hinge 0 0 1; at 0mm -19.05mm 57mm; range -110deg..110deg; torque 3Nm; speed 4.9rad/s; drive board/s13.OUT; safe coast }
+    joint head_roll from turn to head { hinge -1 0 0; at 40.95mm 0mm -19.15mm; range -14.3deg..14.3deg; torque 3Nm; speed 4.9rad/s; drive board/s14.OUT; safe coast }
+    joint left_hip_yaw from trunk to left_yaw { hinge 0 0 1; at -19mm 35mm 45.94mm; range -12.5deg..15.1deg; torque 3Nm; speed 4.9rad/s; drive board/s1.OUT zero -0.1146deg; safe coast }
+    joint left_hip_roll from left_yaw to left_hip { hinge -1 0 0; at 19.05mm 0mm -46.01mm; range -13.2deg..21.7deg; torque 3Nm; speed 4.9rad/s; drive board/s2.OUT zero -3.0367deg; safe coast }
+    joint left_hip_pitch from left_hip to left_thigh { hinge 0 -1 0; at -35.11mm 74.15mm 0mm; range -33.9deg..34.1deg; torque 3Nm; speed 4.9rad/s; drive board/s3.OUT zero -0.0037deg; safe coast }
+    joint left_knee from left_thigh to left_shank { hinge 0 -1 0; at -46.34mm -0.1mm -63.56mm; range -34.9deg..14deg; torque 3Nm; speed 4.9rad/s; drive board/s4.OUT zero -0.0006deg; safe coast }
+    joint left_ankle from left_shank to left_foot { hinge 0 -1 0; at 52.92mm -0.1mm -58.18mm; range -34.6deg..32.5deg; torque 3Nm; speed 4.9rad/s; drive board/s5.OUT zero 2.6399deg; safe coast }
+    joint right_hip_yaw from trunk to right_yaw { hinge 0 0 1; at -19mm -35mm 45.94mm; range -15.1deg..12.5deg; torque 3Nm; speed 4.9rad/s; drive board/s6.OUT zero 0.1719deg; safe coast }
+    joint right_hip_roll from right_yaw to right_hip { hinge -1 0 0; at 19.05mm 0mm -46.01mm; range -21.8deg..13.2deg; torque 3Nm; speed 4.9rad/s; drive board/s7.OUT zero 3.7242deg; safe coast }
+    joint right_hip_pitch from right_hip to right_thigh { hinge 0 1 0; at -35.11mm -74.15mm 0mm; range -34.1deg..33.9deg; torque 3Nm; speed 4.9rad/s; drive board/s8.OUT zero -0.2828deg; safe coast }
+    joint right_knee from right_thigh to right_shank { hinge 0 -1 0; at -46.34mm 37mm -63.56mm; range -34.9deg..14.1deg; torque 3Nm; speed 4.9rad/s; drive board/s9.OUT zero -0.6309deg; safe coast }
+    joint right_ankle from right_shank to right_foot { hinge 0 -1 0; at 52.92mm -0.1mm -58.18mm; range -34.6deg..32.5deg; torque 3Nm; speed 4.9rad/s; drive board/s10.OUT zero 3.3274deg; safe coast }
+}
+
+// Somebody holds the duck, switches it on and waits until its computer has all fourteen servos. Then it stands by itself. The button once more, and a tenth
+// of a second later all joints are free: its knees bend as far as they can, and it falls on its bill, while the board and its computer run on.
+scenario stands-and-lets-go for 3500ms {
+    set board/charger.connected 0
+    at 0s { block neck_pitch for 1500ms; block head_pitch for 1500ms; block head_yaw for 1500ms; block head_roll for 1500ms; block left_hip_yaw for 1500ms; block left_hip_roll for 1500ms; block left_hip_pitch for 1500ms; block left_knee for 1500ms; block left_ankle for 1500ms; block right_hip_yaw for 1500ms; block right_hip_roll for 1500ms; block right_hip_pitch for 1500ms; block right_knee for 1500ms; block right_ankle for 1500ms }
+    at 50ms set board/button.pressed 1
+    at 150ms set board/button.pressed 0
+    at 400ms set board/zero.program 1
+    at 2000ms set board/button.pressed 1
+    at 2100ms set board/button.pressed 0
+
+    expect volts board/V5 4.75V..5.25V from 100ms
+    expect board/zero "hello: all are there" by 900ms
+    expect board/zero never "RESTART"
+    expect tilt trunk ..3deg to 2000ms
+    expect height trunk 150mm.. to 2000ms
+    expect height trunk 85mm..100mm from 3000ms
+    expect tilt trunk 65deg..85deg from 3000ms
+}
