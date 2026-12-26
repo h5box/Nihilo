@@ -923,8 +923,9 @@ static bool rom_called(nh_part *p, chip *c, uint32_t at) {
     case 0x40000048: /* ets_install_uart_printf */
         bus_write(p, c, ROM_PUTC1, OWN_PUTC, 4);
         break;
-    case 0x40000140: { /* esp_rom_spiflash_unlock: it writes the status of the flash anew and waits. No bit that
-                          protects is ever set here. */
+    case 0x40000140: { /* esp_rom_spiflash_unlock(): as in esp_rom_spiflash.c of ESP-IDF, and as it writes the
+                          registers in Espressif's emulator, it writes the status of the flash anew, waits for that
+                          and ends without leave to write. No bit that protects is ever set here. */
         nh_time from = c->flash.bytes ? c->due[WAIT_FLASH] : c->now;
         A(0) = 0;
         c->flash.enabled = false;
