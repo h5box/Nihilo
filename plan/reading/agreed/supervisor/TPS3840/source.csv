@@ -8,7 +8,7 @@ all,address,https://www.ti.com/lit/ds/symlink/tps3840.pdf,-,-,-,-,-
 all,sha256,052f98de1256ff235b09499ae54008e1113a9f0bd55fe826165c6c0e628020c0,-,-,-,-,-
 all,pages,51,-,-,-,-,-
 all,number,TPS3840DL30DBVR,SOT-23-5,-40C..125C,reel 3000,-,33
-all,number,TPS3840PL30DBVR,SOT-23-5,-40C..125C,reel 3000,?,35
+all,number,TPS3840PL30DBVR,SOT-23-5,-40C..125C,reel 3000,output=push-pull,35
 all,number,TPS3840DL16DBVR,SOT-23-5,-40C..125C,reel 3000,threshold=1.6V,33
 all,number,TPS3840DL17DBVR,SOT-23-5,-40C..125C,reel 3000,threshold=1.7V,33
 all,number,TPS3840DL18DBVR,SOT-23-5,-40C..125C,reel 3000,threshold=1.8V,33

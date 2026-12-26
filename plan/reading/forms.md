@@ -98,9 +98,10 @@ number. If the document prints no numbers but only names, count as the case is a
 mark, or the upper left one of the side with more leads, against the clock (SOT-23 with three leads: 1 and 2 on the side with two, 3 alone).
 Mind drawings that show the part from below.
 
-`name` is that of the table of pins (not of the ratings), without a bar, star or slash for "active low", but with a letter that is printed
-(`nRESET`), with its sign if it has one (`IN+`, `D-`), and whole if it has a stroke (`EN/UVLO`); of a second name in brackets nothing is
-taken (`PB7 (SDA)` is `PB7`). `EP` is called `EP`, too; only if the table gives it in one line with another pin it has the name of that pin
+`name` is that of the table of pins (not of the ratings). A bar, star or slash for "active low" is written as an `n` before it (`nRESET`,
+`nMR`; an `n` that is printed is not doubled), a sign as it is printed (`IN+`, `D-`, not `INN`), and a name with a stroke whole
+(`EN/UVLO`); of a second name in brackets nothing is taken (`PB7 (SDA)` is `PB7`). Parts that were finished before 27 December may stay
+without that `n`. `EP` is called `EP`, too; only if the table gives it in one line with another pin it has the name of that pin
 (`GND`, `VIN`), and in a transistor that of its end (`D`); the program compares its kind and not its name. Pads without a connection are
 `NC`. Contacts of a connector without names are `P1`, `P2`, ..; its solder tabs `TAB1`, `TAB2`, .. at pads `M1`, `M2`, ..;
 the legs of a metal shell are `SHELL`, all of them, at pads `M1`, `M2`, .. too, whatever the document calls these (`S1`, `EH1`)
@@ -276,7 +277,8 @@ itself.
 ### inputs
 
 Each logic input, also the enable input of a logic or interface chip; levels and thresholds are told apart as under `enable`. Pins with one
-line in the table share one: `pin=IN1/IN2`. `vcc` is the range of supply that the line holds for, `vcc=-` if the table names none.
+line in the table share one: `pin=IN1/IN2`. `vcc` is the range of supply that the line holds for, `vcc=-` if the table names none or has one
+line for the whole range.
 
 | item | unit | at | which number |
 |---|---|---|---|
@@ -1158,11 +1160,15 @@ Bridges for motors that are controlled by pins alone. Pins: motor and logic supp
 | both_ohms | ohm | | of both together, if that is what is printed |
 | limit_constant | V | | K of I = K / R, amperes times ohms, for a limit set by a resistor to ground |
 | sense_gain | V/V | | for a limit by a shunt: reference voltage over shunt voltage (10 in I = VREF / (10 R)) |
+| mirror_ratio | A/A | | current out of the mirror pin (IPROPI) for one ampere of the motor, as printed: `1575 uA/A` |
 | trip_current | A | | overcurrent protection |
 | trip_delay | s | | |
 | retry_time | s | | |
 | off_time | s | | fixed off-time of the current limit |
+| blank_time | s | | after switching on, how long the current limit does not look |
 | dead_time | s | | |
+| input_delay | s | | from an input to its output, the longer way if they differ |
+| sleep_delay | s | | how long the inputs, or nSLEEP, must be low until it sleeps |
 | wake_time | s | | |
 | pwm_most | Hz | | highest frequency at the inputs |
 | supply_current | A | | motor supply, on, no load |

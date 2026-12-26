@@ -9,12 +9,12 @@ all,absolute,OUTA,-0.3V,-,5
 all,over-supply,OUTA,-,0.3V,5
 all,absolute,ENB,-0.3V,20V,5
 all,operating,VDD,4.5V,18V,5
-all,operating,INA,?,?,5
-all,operating,INB,?,?,5
-all,operating,ENA,?,?,5
-all,operating,ENB,?,?,5
+all,operating,INA,0V,18V,5
+all,operating,INB,0V,18V,5
+all,operating,ENA,-2V,18V,5
+all,operating,ENB,-2V,18V,5
 all,watts,,-,-,-
 all,theta-ja,,-,46.7C/W,6
 all,junction,,-40C,140C,5
-all,ambient,,-40C,?,6
+all,ambient,,-40C,150C,6
 all,esd-hbm,,-,4000V,5
