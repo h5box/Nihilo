@@ -11,23 +11,31 @@ enum {
     SCFG_IOKEY = 0x64,
 };
 
+/* comp.c: the comparators are among these registers. */
+static void comp_reset(nh_part *p, chip *c);
+static bool comp_owns(uint32_t reg);
+static uint32_t comp_read(nh_part *p, chip *c, uint32_t reg);
+static void comp_write(nh_part *p, chip *c, uint32_t reg, uint32_t value);
+
 static void syscfg_reset(nh_part *p, chip *c, int n) {
-    (void)p;
     (void)n;
     memset(c->cfg, 0, sizeof c->cfg);
     c->uhdrv = 0;
+    comp_reset(p, c);
     memset(c->exticr, 0, sizeof c->exticr);
     ports_sort(c);
 }
 
 static uint32_t syscfg_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
-    (void)n, (void)bytes;
+    (void)n;
     if (reg <= SCFG_CFG2)
         return c->cfg[reg / 4];
     if (reg >= SCFG_EXINTC1 && reg <= SCFG_EXINTC4 + 3)
         return c->exticr[(reg - SCFG_EXINTC1) / 4];
     if (reg == SCFG_UHDRV)
         return c->uhdrv;
+    if (comp_owns(reg))
+        return comp_read(p, c, reg & ~3u) >> 8 * (reg & 3) & lanes(bytes);
     if (reg != SCFG_IOCFG && reg != SCFG_IOKEY)
         no_register(p, "SCFG", reg);
     return 0;
@@ -48,6 +56,8 @@ static void syscfg_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t valu
     } else if (reg >= SCFG_EXINTC1 && reg <= SCFG_EXINTC4) {
         c->exticr[(reg - SCFG_EXINTC1) / 4] = value & 0xffff;
         ports_sort(c);
+    } else if (comp_owns(reg)) {
+        comp_write(p, c, reg, value);
     } else if (reg == SCFG_UHDRV) { /* pads have the output resistance of the package either way */
         c->uhdrv = value & 0x6a;
     } else if (reg == SCFG_IOCFG) {

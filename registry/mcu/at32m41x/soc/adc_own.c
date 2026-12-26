@@ -108,6 +108,8 @@ static bool inner_volts(nh_part *p, chip *c, int n, int channel, double *volts) 
         *volts = nh_volts(p, PIN_VDDA);
     else if (n == 1 && channel == 17)
         *volts = 0;
+    else if (channel >= 19 && channel < (n == 0 ? 23 : 21)) /* RM table 21-2 */
+        *volts = op_volts(p, c, channel - 19);
     else
         return false;
     return true;

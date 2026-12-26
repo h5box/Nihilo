@@ -46,7 +46,7 @@ enum { IRQS = 95 };
     B(I2C2, 0x40005800, 0x400, APB1, 22, i2c_kind, 1)                                                                    \
     B(CAN1, 0x40006400, 0x400, APB1, 25, absent, 0)                                                                    \
     B(PWC, 0x40007000, 0x400, APB1, 28, pwr_kind, 0)                                                                   \
-    B(DAC, 0x40007400, 0x400, APB1, 29, absent, 0)                                                                     \
+    B(DAC, 0x40007400, 0x400, APB1, 29, dac_kind, 0)                                                                     \
     B(TMR1, 0x40010000, 0x400, APB2, 0, timer_kind, 0)                                                                     \
     B(USART1, 0x40011000, 0x400, APB2, 4, usart_kind, 0)                                                                   \
     B(ADC1, 0x40012000, 0x100, APB2, 8, adc_kind, 0)                                                                     \
@@ -58,9 +58,9 @@ enum { IRQS = 95 };
     B(TMR9, 0x40014000, 0x400, APB2, 16, timer_kind, 5)                                                                    \
     B(TMR10, 0x40014400, 0x400, APB2, 17, timer_kind, 6)                                                                   \
     B(TMR11, 0x40014800, 0x400, APB2, 18, timer_kind, 7)                                                                   \
-    B(OP, 0x40013b00, 0x100, APB2, 14, absent, 0)                                                                      \
-    B(CMP1, 0x40000000, 0, APB2, 14, absent, 0)                                                                        \
-    B(CMP2, 0x40000100, 0, APB2, 14, absent, 1)
+    B(OP, 0x40013b00, 0x100, APB2, 14, op_kind, 0)                                                                      \
+    B(CMP1, 0x40000000, 0, APB2, 14, comp_pin_kind, 0)                                                                        \
+    B(CMP2, 0x40000100, 0, APB2, 14, comp_pin_kind, 1)
 
 #include "soc/chip.h"
 
@@ -89,6 +89,9 @@ enum { IRQS = 95 };
 #define CITE(g4, g0) "RM chapter 14"
 #include "mcu/stm32/soc/timer.c"
 #include "soc/timer_own.c"
+#include "soc/dac.c"
+#include "soc/op.c"
+#include "soc/comp.c"
 #include "mcu/stm32f4/soc/adc.c"
 #include "soc/adc_own.c"
 #define CRC_IDR_BITS 0xffu /* RM 10.3.2 */
@@ -139,21 +142,8 @@ static void sent(nh_part *p, void *state, int port, const nh_msg *m, bool good) 
 }
 
 static void power_off(nh_part *p, chip *c) {
-    (void)p, (void)c;
-}
-
-/* No converter to analog is modelled yet that could want to know. */
-static void dac_line(nh_part *p, chip *c, int line) {
-    (void)p, (void)c, (void)line;
-}
-
-static void dac_hears(nh_part *p, chip *c, int timer, int what, uint32_t edges) {
-    (void)p, (void)c, (void)timer, (void)what, (void)edges;
-}
-
-static uint32_t dac_listens(const chip *c, int timer) {
-    (void)c, (void)timer;
-    return 0;
+    dac_power_off(p, c);
+    op_power_off(p, c);
 }
 
 #include "mcu/stm32f4/soc/frame.c"

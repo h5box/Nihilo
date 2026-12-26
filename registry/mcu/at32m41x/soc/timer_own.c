@@ -17,8 +17,36 @@ static int trigger_input(int slave, int n) {
     return -1;
 }
 
+/* CHxSEL (RM 14.2.4.22, 14.2.4.23, 14.3.4.19, 14.3.5.17 and 14.4.4.27): the number of the comparator that is an input
+ * instead of the pin, -1 for the pin and -2 for what is not modelled or reserved */
+static int input_from(int n, int input, uint32_t code) {
+    int block = traits[n].block;
+    if (!code)
+        return -1;
+    if (input < 2 && code <= 2)
+        return (int)code - 1;
+    if ((block == B_TMR3 || block == B_TMR4) && input >= 2 && code == 1)
+        return (block == B_TMR3) == (input == 2) ? 0 : 1;
+    return -2;
+}
+
+static int input_of(const chip *c, int n, int input) {
+    return input_from(n, input, c->tim[n].tisel >> 8 * input & 15);
+}
+
 static bool input_line(const chip *c, int n, int input) {
-    return pad_seen(c, traits[n].block, SIG_CH1 + input);
+    int from = input_of(c, n, input);
+    return from >= 0 ? c->comp[from].told : pad_seen(c, traits[n].block, SIG_CH1 + input);
+}
+
+static void timers_hear_comp(nh_part *p, chip *c, int comp) {
+    for (int n = 0; n < TIMERS; n++) {
+        if ((c->tim[n].af1 | c->tim[n].af2) & BIT(1 + comp))
+            breaks_change(p, c, n);
+        for (int i = 0; c->tim[n].tisel && i < traits[n].channels; i++)
+            if (input_of(c, n, i) == comp)
+                timer_input(p, c, n, i, input_line(c, n, i));
+    }
 }
 
 static void slow_plan(chip *c) {
@@ -26,27 +54,18 @@ static void slow_plan(chip *c) {
 }
 
 static void write_tisel(nh_part *p, chip *c, int n, uint32_t value) {
-    (void)c;
-    (void)n;
-    if (value)
-        refuse(p, "another input of a timer than its pin (TMRx_CHSEL)");
+    for (int i = 0; i < traits[n].channels; i++)
+        if (input_from(n, i, value >> 8 * i & 15) == -2) {
+            refuse(p, "another input of a timer than its pin or a comparator (TMRx_CHSEL)");
+            value &= ~(15u << 8 * i);
+        }
+    c->tim[n].tisel = value & 0x0f0f0f0f;
+    for (int i = 0; i < traits[n].channels; i++)
+        timer_input(p, c, n, i, input_line(c, n, i));
 }
 
 static bool comp_told(const chip *c, int i) {
-    (void)c;
-    (void)i;
-    return false;
-}
-
-static uint32_t comp_blanks(const chip *c, int n) {
-    (void)c;
-    (void)n;
-    return 0;
-}
-
-static void comp_tells(nh_part *p, chip *c) {
-    (void)p;
-    (void)c;
+    return c->comp[i].told;
 }
 
 /* RM 4.1.4: the clock fail detector is a brake of TMR1, TMR9, TMR10 and TMR11. Only TMR1 has a flag of its own for it

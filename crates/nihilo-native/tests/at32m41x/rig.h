@@ -6,6 +6,7 @@
 #define RIG_FLASH_BYTES 0x20000
 #define RIG_VECTORS 111
 #define RIG_STACK 0x20004000u
+#define PINS (PIN_VDD + 1) /* the last of the package */
 
 #include "cortex_rig.h"
 #include "regs.h"

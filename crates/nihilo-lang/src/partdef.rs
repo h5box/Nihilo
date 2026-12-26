@@ -83,6 +83,8 @@ pub struct ElementTemplate {
     pub kind: ElementKind,
     pub nodes: Vec<Node>,
     pub params: Vec<(String, Expr, Span)>,
+    /// The parameter without which this switch reaches no pin.
+    pub only: Option<(String, Span)>,
     pub span: Span,
 }
 
@@ -1625,9 +1627,15 @@ fn element(n: &Syntax, def: &PartDef) -> Result<ElementTemplate, Diag> {
         });
     }
     let mut params = Vec::new();
+    let mut only = None;
     while a.peek().is_some() {
         let key = a.next("a parameter")?;
         let k = key.word().ok_or_else(|| wrong(key, "a parameter name"))?;
+        if k == "only" && kind == ElementKind::Switch && only.is_none() {
+            let name = a.next("a parameter of the part")?;
+            only = Some((name.word().ok_or_else(|| wrong(name, "a parameter of the part"))?.to_string(), name.span.clone()));
+            continue;
+        }
         if !kind.params().iter().any(|(p, _)| *p == k) {
             let head = Word { text: k.into(), span: key.span.clone() };
             let known: Vec<&str> = kind.params().iter().map(|(p, _)| *p).collect();
@@ -1655,7 +1663,7 @@ fn element(n: &Syntax, def: &PartDef) -> Result<ElementTemplate, Diag> {
             return Err(Diag::error("E022", format!("{} {name} needs `{p}`", kind.name())).at(&n.head.span));
         }
     }
-    Ok(ElementTemplate { name, kind, nodes, params, span: n.head.span.clone() })
+    Ok(ElementTemplate { name, kind, nodes, params, only, span: n.head.span.clone() })
 }
 
 /// Whether this name stands in a program, not only as a part of longer ones.
@@ -2053,7 +2061,9 @@ impl PartTemplate {
         }
         // A price under a misspelt name would be missing without a word.
         let used = |name: &str| {
-            let in_model = |e: &ElementTemplate| e.params.iter().any(|(_, x, _)| matches!(x, Expr::Name(n) if n == name));
+            let in_model = |e: &ElementTemplate| {
+                e.params.iter().any(|(_, x, _)| matches!(x, Expr::Name(n) if n == name)) || e.only.as_ref().is_some_and(|(n, _)| n == name)
+            };
             ORDERING.contains(&name)
                 || in_definition.contains(name)
                 || self.params.iter().any(|p| p.name == name)
@@ -2427,7 +2437,20 @@ impl PartTemplate {
                 }
                 params.insert(key.clone(), v);
             }
-            out.push(Element { name: t.name.clone(), kind: t.kind, nodes: t.nodes.clone(), params, bind });
+            let mut nodes = t.nodes.clone();
+            if let Some((name, span)) = &t.only {
+                match env.get(name) {
+                    Some(ParamValue::Num(q)) if q.value != 0.0 => {}
+                    // It stays in the list, for the model counts its elements, but no net gets another neighbour by it.
+                    Some(ParamValue::Num(_)) => {
+                        for n in nodes.iter_mut().filter(|n| matches!(n, Node::Pin(_))) {
+                            *n = Node::Internal(format!("{}.open", t.name));
+                        }
+                    }
+                    _ => return Err(Diag::error("E040", format!("`{name}` is no parameter with a number")).at(span)),
+                }
+            }
+            out.push(Element { name: t.name.clone(), kind: t.kind, nodes, params, bind });
         }
         Ok(out)
     }
@@ -2690,6 +2713,27 @@ mod tests {
         let r = t.resolve(&[], &at(), &BTreeMap::new()).unwrap();
         assert_eq!(r.elements[0].bind["closed"], "pressed");
         assert_eq!(r.elements[0].params["roff"], 1e9);
+    }
+
+    #[test]
+    fn a_switch_may_be_there_only_for_who_asks() {
+        let of = |only: &str| {
+            let model = format!("model {{ resistor r IN N ohms 1kohm switch s IN A closed 0 only {only} }}");
+            let model = model.replace(" switch", "\n switch");
+            template(&format!("part Amp {{ class harness; pin 1 A passive; pin 2 N ground\n param wired number 0\n {model} }}"), &[])
+        };
+        let (t, d) = of("wired");
+        assert!(d.0.is_empty(), "{:#?}", d.0);
+        let ends = |given: &str| {
+            let r = t.resolve(&args(given), &at(), &BTreeMap::new()).unwrap();
+            assert_eq!((r.elements.len(), r.elements[1].params["roff"]), (2, 1e9));
+            r.elements[1].nodes.clone()
+        };
+        let inside = |n: &str| Node::Internal(n.into());
+        assert_eq!(ends("wired: 1"), [inside("IN"), Node::Pin(0)]);
+        assert_eq!(ends("wired: 0"), [inside("IN"), inside("s.open")]);
+        let t = of("wird").0;
+        assert_eq!(t.resolve(&args("wired: 1"), &at(), &BTreeMap::new()).err().map(|e| e.code), Some("E040".into()));
     }
 
     #[test]

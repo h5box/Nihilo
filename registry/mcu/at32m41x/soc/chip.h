@@ -37,13 +37,15 @@ enum { AHB1, APB1 = 4, APB2, FREE, BUSES };
     W(VOLTAGE, voltage_due, 0) W(RESET, reset_due, 0) W(FLASH, flash_due, 0) W(IWDG, iwdg_due, 0) \
     W(USART1_TX, usart_send_due, 0) W(USART2_TX, usart_send_due, 1) W(USART1_RX, usart_receive_due, 0) \
     W(USART2_RX, usart_receive_due, 1) W(I2C1, i2c_due, 0) W(I2C2, i2c_due, 1) \
-    W(IWDG_UPDATE, iwdg_updated, 0) W(CRYSTAL, crystal_due, 0) W(FUNCTIONS, functions_due, 0)
+    W(IWDG_UPDATE, iwdg_updated, 0) W(CRYSTAL, crystal_due, 0) W(FUNCTIONS, functions_due, 0) \
+    W(DAC1, dac_due, 0) W(DAC2, dac_due, 1) W(OP1, op_due, 0) W(OP2, op_due, 1) W(OP3, op_due, 2) \
+    W(OP4, op_due, 3) W(COMP, comp_due, 0)
 /* clang-format on */
 #define WAIT_NUMBER(name, ...) WAIT_##name,
 enum { CLOCKED_LIST(WAIT_NUMBER) CLOCKED, BEFORE_TIMED = CLOCKED - 1, TIMED_LIST(WAIT_NUMBER) WAITS };
 
 /* TMR1, 3, 4, 6, 7, 9, 10 and 11 in this order */
-enum { TIMERS = 8, USARTS = 2, SPIS = 2, I2CS = 2, ADCS = 2, COMPARATORS = 0 };
+enum { TIMERS = 8, USARTS = 2, SPIS = 2, I2CS = 2, ADCS = 2, COMPARATORS = 2, DAC_CHANNELS = 2, OPS = 4 };
 enum { DMAS = 1, DMA_CHANNELS = 7, DMA_ALL = DMAS * DMA_CHANNELS };
 #define TIMERS_AS_IN_G0 /* their registers */
 
@@ -135,6 +137,29 @@ typedef struct adc {
     uint32_t digital;           /* channels whose pins are not analog, which has been told */
 } adc;
 
+typedef struct dac {
+    uint32_t ctrl, outen;
+    uint8_t dth[DAC_CHANNELS], odt[DAC_CHANNELS];
+    nh_time ready[DAC_CHANNELS];
+    bool late[DAC_CHANNELS]; /* a request for DMA came before the last one was served */
+} dac;
+
+typedef struct op {
+    uint32_t ctrl, tc;
+    nh_time ready, trimmed; /* when it works, and when the comparison with itself says something */
+    bool told;              /* that it is not in the circuit */
+} op;
+
+typedef struct comparator {
+    uint32_t csr;
+    uint8_t filter, pulse[2]; /* the glitch filter: on, and its counts for high and low */
+    bool wants, high, told;   /* what the inputs say; what the filter puts out; and after blanking and polarity */
+    nh_time ready;
+    nh_time follows; /* when `high` becomes `wants` */
+    nh_time looked;
+    double above; /* V, at that time */
+} comparator;
+
 /* Numbers of the ports for messages, see talk.c */
 enum { TALK_SPI = USARTS, TALKS = TALK_SPI + SPIS };
 
@@ -162,6 +187,8 @@ struct chip {
     uint64_t clocked_with; /* what the core has been told: the period of HCLK and the wait states */
     uint32_t waits_with;
     double amps;
+    bool dac_shown[DAC_CHANNELS]; /* what the elements of the circuit hold, which a reset does not undo itself */
+    uint16_t op_closed[OPS];
     uint32_t debug[4]; /* DEBUG_CTRL to DEBUG_APB3_PAUSE, RM 24.4 */
 
     /* Everything from here on returns to its initial value on a reset. */
@@ -219,12 +246,16 @@ struct chip {
     } dma;
     adc adc[ADCS];
     uint32_t adc_ccr;
+    dac dac;
+    op op[OPS];
+    comparator comp[COMPARATORS];
     uint32_t shares[IRQS]; /* who asks for an interrupt that several have */
 };
 
 /* timer.c, for the pads: whether a signal of timer n is told as a pulse train; the pads of some may have changed. */
 static bool timer_pulses(const chip *c, int n, int signal);
 static void timers_rewired(nh_part *p, chip *c);
+static void timers_hear_comp(nh_part *p, chip *c, int comp);
 static void timer_due(nh_part *p, chip *c, int n);
 static void timer_sync(nh_part *p, chip *c, int n);
 static void timer_plan(nh_part *p, chip *c, int n);

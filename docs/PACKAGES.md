@@ -195,6 +195,8 @@ Elements with their terminals and parameters; `=` gives the default:
   `en_volts=0` (works from 1 V on `in`), `out_ohms=0.02`, `line=0.001`, `soft_start=0`
 - `switch` a b: `ron=0.05`, `roff=1e9`, `closed=0`, `limit=0` (none), either way; `arc=0`: a contact of metal that opens with more than 0.4 A
   goes on conducting at 12 V and, as its gap grows, at up to so many volts. A relay has here the direct voltage that its sheet lets it switch
+  `only PARAM` at its end: with 0 for this parameter of the part no pin has it, so a board that does not ask for it does not pay for solving
+  its nets together. `At32m412cb(amplifiers: 1)` has its amplifiers in the circuit
 - `supply` plus minus: `volts`, `ohms=0.1`
 - `load` plus minus: `amps`, `volts_min=1`
 - `battery` plus minus: `v0 v20 v40 v60 v80 v100` without load at this charge in percent, `ohms`, `r1=0` and `c1=0` in parallel behind them,

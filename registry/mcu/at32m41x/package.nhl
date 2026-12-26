@@ -18,6 +18,10 @@ part At32m412cb {
     param hse-lasts time 0s
     // The one of 32.768 kHz at PC14 and PC15, for the calendar and what else is to run from it; the drivers do without.
     param lse frequency 0Hz
+    // 1: the operational amplifiers are in the circuit, for those with their output at a pin. One that a converter
+    // inside listens to works without; the simulation is slower with them, for it solves all pins that they can reach
+    // together.
+    param amplifiers number 0
 
     // Tables 9, 10, 35 and 36. VIL is 0.28 VDD + 0.1 V, VIH 0.31 VDD + 0.8 V, here at 3 V. 6 V are the most that a pin
     // bears and 5.5 V what it may have. The output resistance is what the greatest loss at 4 mA comes to, with the
@@ -184,6 +188,74 @@ part At32m412cb {
     function in pin {
         map { pin PC14 PC15 PF8 PF13 PF6 PF7 PF12 PB2 PB10 PC13 PB11 PF9 PF10 PA1 PA5 PA6 PA8 PA9 PA10 PB12 PA0 PA2 PA3 PA15 PB0 PB1 PB5 PB13 PB14 PB15 PF1 PA4 PA7 PB3 PF0 PA11 PA12 PB4 PB6 PB7 PB8 PB9 }
     }
+    model {
+        // Table 48
+        supply dac1 DAC1 VSS volts 0V ohms 68kohm
+        switch dac1-on DAC1 PA4 ron 1ohm closed 0
+        supply dac2 DAC2 VSS volts 0V ohms 68kohm
+        switch dac2-on DAC2 PA5 ron 1ohm closed 0
+        // Table 50; what the output has inside of its limit of current is an estimate, and so are the leaks
+        opamp op1-amp OP1P OP1M OP1O VDD VSS gain 17800 gbw 8.5MHz slew 8000000 ohms 100ohm low 0.1V high 0.1V amps 1mA
+        switch op1-p0 OP1P PA1 ron 10ohm closed 0 only amplifiers
+        switch op1-p1 OP1P PA3 ron 10ohm closed 0 only amplifiers
+        switch op1-p2 OP1P PA7 ron 10ohm closed 0 only amplifiers
+        supply op1-dac OP1D VSS volts 0V ohms 1kohm
+        switch op1-pd OP1P OP1D ron 10ohm closed 0
+        resistor op1-leak-p OP1P VSS ohms 100Mohm
+        switch op1-m0 OP1M PA3 ron 10ohm closed 0 only amplifiers
+        switch op1-m1 OP1M VSS ron 10ohm closed 0
+        resistor op1-leak-m OP1M VSS ohms 100Mohm
+        switch op1-out OP1O PA2 ron 10ohm closed 0 only amplifiers
+        resistor op1-feedback OP1O OP1M ohms 1Gohm
+        resistor op1-foot OP1M OP1F ohms 1Gohm
+        switch op1-grounded OP1F VSS ron 10ohm closed 0
+        switch op1-bias OP1F PA3 ron 10ohm closed 0 only amplifiers
+        opamp op2-amp OP2P OP2M OP2O VDD VSS gain 17800 gbw 8.5MHz slew 8000000 ohms 100ohm low 0.1V high 0.1V amps 1mA
+        switch op2-p0 OP2P PA7 ron 10ohm closed 0 only amplifiers
+        switch op2-p1 OP2P PB14 ron 10ohm closed 0 only amplifiers
+        switch op2-p2 OP2P PB0 ron 10ohm closed 0 only amplifiers
+        supply op2-dac OP2D VSS volts 0V ohms 1kohm
+        switch op2-pd OP2P OP2D ron 10ohm closed 0
+        resistor op2-leak-p OP2P VSS ohms 100Mohm
+        switch op2-m0 OP2M PA5 ron 10ohm closed 0 only amplifiers
+        switch op2-m1 OP2M VSS ron 10ohm closed 0
+        resistor op2-leak-m OP2M VSS ohms 100Mohm
+        switch op2-out OP2O PA6 ron 10ohm closed 0 only amplifiers
+        resistor op2-feedback OP2O OP2M ohms 1Gohm
+        resistor op2-foot OP2M OP2F ohms 1Gohm
+        switch op2-grounded OP2F VSS ron 10ohm closed 0
+        switch op2-bias OP2F PA5 ron 10ohm closed 0 only amplifiers
+        opamp op3-amp OP3P OP3M OP3O VDD VSS gain 17800 gbw 8.5MHz slew 8000000 ohms 100ohm low 0.1V high 0.1V amps 1mA
+        switch op3-p0 OP3P PB0 ron 10ohm closed 0 only amplifiers
+        switch op3-p1 OP3P PB13 ron 10ohm closed 0 only amplifiers
+        switch op3-p2 OP3P PA1 ron 10ohm closed 0 only amplifiers
+        supply op3-dac OP3D VSS volts 0V ohms 1kohm
+        switch op3-pd OP3P OP3D ron 10ohm closed 0
+        resistor op3-leak-p OP3P VSS ohms 100Mohm
+        switch op3-m0 OP3M PB2 ron 10ohm closed 0 only amplifiers
+        switch op3-m1 OP3M PB10 ron 10ohm closed 0 only amplifiers
+        resistor op3-leak-m OP3M VSS ohms 100Mohm
+        switch op3-out OP3O PB1 ron 10ohm closed 0 only amplifiers
+        resistor op3-feedback OP3O OP3M ohms 1Gohm
+        resistor op3-foot OP3M OP3F ohms 1Gohm
+        switch op3-grounded OP3F VSS ron 10ohm closed 0
+        switch op3-bias OP3F PB2 ron 10ohm closed 0 only amplifiers
+        opamp op4-amp OP4P OP4M OP4O VDD VSS gain 17800 gbw 8.5MHz slew 8000000 ohms 100ohm low 0.1V high 0.1V amps 1mA
+        switch op4-p0 OP4P PB13 ron 10ohm closed 0 only amplifiers
+        switch op4-p1 OP4P VSS ron 10ohm closed 0
+        switch op4-p2 OP4P PB11 ron 10ohm closed 0 only amplifiers
+        supply op4-dac OP4D VSS volts 0V ohms 1kohm
+        switch op4-pd OP4P OP4D ron 10ohm closed 0
+        resistor op4-leak-p OP4P VSS ohms 100Mohm
+        switch op4-m0 OP4M PB10 ron 10ohm closed 0 only amplifiers
+        switch op4-m1 OP4M VSS ron 10ohm closed 0
+        resistor op4-leak-m OP4M VSS ohms 100Mohm
+        switch op4-out OP4O PB12 ron 10ohm closed 0 only amplifiers
+        resistor op4-feedback OP4O OP4M ohms 1Gohm
+        resistor op4-foot OP4M OP4F ohms 1Gohm
+        switch op4-grounded OP4F VSS ron 10ohm closed 0
+        switch op4-bias OP4F PB10 ron 10ohm closed 0 only amplifiers
+    }
     // end of pins
 
     // Figure 6
@@ -300,6 +372,10 @@ part At32m412kb {
     param hse-lasts time 0s
     // This package has no pins for a crystal of 32.768 kHz.
     param lse frequency 0Hz
+    // 1: the operational amplifiers are in the circuit, for those with their output at a pin. One that a converter
+    // inside listens to works without; the simulation is slower with them, for it solves all pins that they can reach
+    // together.
+    param amplifiers number 0
 
     // Tables 9, 10, 35 and 36. VIL is 0.28 VDD + 0.1 V, VIH 0.31 VDD + 0.8 V, here at 3 V. 6 V are the most that a pin
     // bears and 5.5 V what it may have. The output resistance is what the greatest loss at 4 mA comes to, with the
@@ -439,6 +515,74 @@ part At32m412kb {
     function in pin {
         map { pin PB2 PB10 PF9 PA1 PA5 PA6 PA8 PA9 PA10 PA0 PA2 PA3 PA15 PB0 PB1 PB5 PF1 PA4 PA7 PB3 PF0 PA11 PA12 PB4 PB6 PB7 PB8 }
     }
+    model {
+        // Table 48
+        supply dac1 DAC1 VSS volts 0V ohms 68kohm
+        switch dac1-on DAC1 PA4 ron 1ohm closed 0
+        supply dac2 DAC2 VSS volts 0V ohms 68kohm
+        switch dac2-on DAC2 PA5 ron 1ohm closed 0
+        // Table 50; what the output has inside of its limit of current is an estimate, and so are the leaks
+        opamp op1-amp OP1P OP1M OP1O VDD VSS gain 17800 gbw 8.5MHz slew 8000000 ohms 100ohm low 0.1V high 0.1V amps 1mA
+        switch op1-p0 OP1P PA1 ron 10ohm closed 0 only amplifiers
+        switch op1-p1 OP1P PA3 ron 10ohm closed 0 only amplifiers
+        switch op1-p2 OP1P PA7 ron 10ohm closed 0 only amplifiers
+        supply op1-dac OP1D VSS volts 0V ohms 1kohm
+        switch op1-pd OP1P OP1D ron 10ohm closed 0
+        resistor op1-leak-p OP1P VSS ohms 100Mohm
+        switch op1-m0 OP1M PA3 ron 10ohm closed 0 only amplifiers
+        switch op1-m1 OP1M VSS ron 10ohm closed 0
+        resistor op1-leak-m OP1M VSS ohms 100Mohm
+        switch op1-out OP1O PA2 ron 10ohm closed 0 only amplifiers
+        resistor op1-feedback OP1O OP1M ohms 1Gohm
+        resistor op1-foot OP1M OP1F ohms 1Gohm
+        switch op1-grounded OP1F VSS ron 10ohm closed 0
+        switch op1-bias OP1F PA3 ron 10ohm closed 0 only amplifiers
+        opamp op2-amp OP2P OP2M OP2O VDD VSS gain 17800 gbw 8.5MHz slew 8000000 ohms 100ohm low 0.1V high 0.1V amps 1mA
+        switch op2-p0 OP2P PA7 ron 10ohm closed 0 only amplifiers
+        switch op2-p1 OP2P VSS ron 10ohm closed 0
+        switch op2-p2 OP2P PB0 ron 10ohm closed 0 only amplifiers
+        supply op2-dac OP2D VSS volts 0V ohms 1kohm
+        switch op2-pd OP2P OP2D ron 10ohm closed 0
+        resistor op2-leak-p OP2P VSS ohms 100Mohm
+        switch op2-m0 OP2M PA5 ron 10ohm closed 0 only amplifiers
+        switch op2-m1 OP2M VSS ron 10ohm closed 0
+        resistor op2-leak-m OP2M VSS ohms 100Mohm
+        switch op2-out OP2O PA6 ron 10ohm closed 0 only amplifiers
+        resistor op2-feedback OP2O OP2M ohms 1Gohm
+        resistor op2-foot OP2M OP2F ohms 1Gohm
+        switch op2-grounded OP2F VSS ron 10ohm closed 0
+        switch op2-bias OP2F PA5 ron 10ohm closed 0 only amplifiers
+        opamp op3-amp OP3P OP3M OP3O VDD VSS gain 17800 gbw 8.5MHz slew 8000000 ohms 100ohm low 0.1V high 0.1V amps 1mA
+        switch op3-p0 OP3P PB0 ron 10ohm closed 0 only amplifiers
+        switch op3-p1 OP3P VSS ron 10ohm closed 0
+        switch op3-p2 OP3P PA1 ron 10ohm closed 0 only amplifiers
+        supply op3-dac OP3D VSS volts 0V ohms 1kohm
+        switch op3-pd OP3P OP3D ron 10ohm closed 0
+        resistor op3-leak-p OP3P VSS ohms 100Mohm
+        switch op3-m0 OP3M PB2 ron 10ohm closed 0 only amplifiers
+        switch op3-m1 OP3M PB10 ron 10ohm closed 0 only amplifiers
+        resistor op3-leak-m OP3M VSS ohms 100Mohm
+        switch op3-out OP3O PB1 ron 10ohm closed 0 only amplifiers
+        resistor op3-feedback OP3O OP3M ohms 1Gohm
+        resistor op3-foot OP3M OP3F ohms 1Gohm
+        switch op3-grounded OP3F VSS ron 10ohm closed 0
+        switch op3-bias OP3F PB2 ron 10ohm closed 0 only amplifiers
+        opamp op4-amp OP4P OP4M OP4O VDD VSS gain 17800 gbw 8.5MHz slew 8000000 ohms 100ohm low 0.1V high 0.1V amps 1mA
+        switch op4-p0 OP4P VSS ron 10ohm closed 0
+        switch op4-p1 OP4P VSS ron 10ohm closed 0
+        switch op4-p2 OP4P VSS ron 10ohm closed 0
+        supply op4-dac OP4D VSS volts 0V ohms 1kohm
+        switch op4-pd OP4P OP4D ron 10ohm closed 0
+        resistor op4-leak-p OP4P VSS ohms 100Mohm
+        switch op4-m0 OP4M PB10 ron 10ohm closed 0 only amplifiers
+        switch op4-m1 OP4M VSS ron 10ohm closed 0
+        resistor op4-leak-m OP4M VSS ohms 100Mohm
+        switch op4-out OP4O VSS ron 10ohm closed 0
+        resistor op4-feedback OP4O OP4M ohms 1Gohm
+        resistor op4-foot OP4M OP4F ohms 1Gohm
+        switch op4-grounded OP4F VSS ron 10ohm closed 0
+        switch op4-bias OP4F PB10 ron 10ohm closed 0 only amplifiers
+    }
     // end of pins
 
     // Figure 6
@@ -545,6 +689,10 @@ part At32m416cb {
     param hse-lasts time 0s
     // The one of 32.768 kHz at PC14 and PC15, for the calendar and what else is to run from it; the drivers do without.
     param lse frequency 0Hz
+    // 1: the operational amplifiers are in the circuit, for those with their output at a pin. One that a converter
+    // inside listens to works without; the simulation is slower with them, for it solves all pins that they can reach
+    // together.
+    param amplifiers number 0
 
     // Tables 9, 10, 35 and 36. VIL is 0.28 VDD + 0.1 V, VIH 0.31 VDD + 0.8 V, here at 3 V. 6 V are the most that a pin
     // bears and 5.5 V what it may have. The output resistance is what the greatest loss at 4 mA comes to, with the
@@ -711,6 +859,74 @@ part At32m416cb {
     function in pin {
         map { pin PC14 PC15 PF8 PF13 PF6 PF7 PF12 PB2 PB10 PC13 PB11 PF9 PF10 PA1 PA5 PA6 PA8 PA9 PA10 PB12 PA0 PA2 PA3 PA15 PB0 PB1 PB5 PB13 PB14 PB15 PF1 PA4 PA7 PB3 PF0 PA11 PA12 PB4 PB6 PB7 PB8 PB9 }
     }
+    model {
+        // Table 48
+        supply dac1 DAC1 VSS volts 0V ohms 68kohm
+        switch dac1-on DAC1 PA4 ron 1ohm closed 0
+        supply dac2 DAC2 VSS volts 0V ohms 68kohm
+        switch dac2-on DAC2 PA5 ron 1ohm closed 0
+        // Table 50; what the output has inside of its limit of current is an estimate, and so are the leaks
+        opamp op1-amp OP1P OP1M OP1O VDD VSS gain 17800 gbw 8.5MHz slew 8000000 ohms 100ohm low 0.1V high 0.1V amps 1mA
+        switch op1-p0 OP1P PA1 ron 10ohm closed 0 only amplifiers
+        switch op1-p1 OP1P PA3 ron 10ohm closed 0 only amplifiers
+        switch op1-p2 OP1P PA7 ron 10ohm closed 0 only amplifiers
+        supply op1-dac OP1D VSS volts 0V ohms 1kohm
+        switch op1-pd OP1P OP1D ron 10ohm closed 0
+        resistor op1-leak-p OP1P VSS ohms 100Mohm
+        switch op1-m0 OP1M PA3 ron 10ohm closed 0 only amplifiers
+        switch op1-m1 OP1M VSS ron 10ohm closed 0
+        resistor op1-leak-m OP1M VSS ohms 100Mohm
+        switch op1-out OP1O PA2 ron 10ohm closed 0 only amplifiers
+        resistor op1-feedback OP1O OP1M ohms 1Gohm
+        resistor op1-foot OP1M OP1F ohms 1Gohm
+        switch op1-grounded OP1F VSS ron 10ohm closed 0
+        switch op1-bias OP1F PA3 ron 10ohm closed 0 only amplifiers
+        opamp op2-amp OP2P OP2M OP2O VDD VSS gain 17800 gbw 8.5MHz slew 8000000 ohms 100ohm low 0.1V high 0.1V amps 1mA
+        switch op2-p0 OP2P PA7 ron 10ohm closed 0 only amplifiers
+        switch op2-p1 OP2P PB14 ron 10ohm closed 0 only amplifiers
+        switch op2-p2 OP2P PB0 ron 10ohm closed 0 only amplifiers
+        supply op2-dac OP2D VSS volts 0V ohms 1kohm
+        switch op2-pd OP2P OP2D ron 10ohm closed 0
+        resistor op2-leak-p OP2P VSS ohms 100Mohm
+        switch op2-m0 OP2M PA5 ron 10ohm closed 0 only amplifiers
+        switch op2-m1 OP2M VSS ron 10ohm closed 0
+        resistor op2-leak-m OP2M VSS ohms 100Mohm
+        switch op2-out OP2O PA6 ron 10ohm closed 0 only amplifiers
+        resistor op2-feedback OP2O OP2M ohms 1Gohm
+        resistor op2-foot OP2M OP2F ohms 1Gohm
+        switch op2-grounded OP2F VSS ron 10ohm closed 0
+        switch op2-bias OP2F PA5 ron 10ohm closed 0 only amplifiers
+        opamp op3-amp OP3P OP3M OP3O VDD VSS gain 17800 gbw 8.5MHz slew 8000000 ohms 100ohm low 0.1V high 0.1V amps 1mA
+        switch op3-p0 OP3P PB0 ron 10ohm closed 0 only amplifiers
+        switch op3-p1 OP3P PB13 ron 10ohm closed 0 only amplifiers
+        switch op3-p2 OP3P PA1 ron 10ohm closed 0 only amplifiers
+        supply op3-dac OP3D VSS volts 0V ohms 1kohm
+        switch op3-pd OP3P OP3D ron 10ohm closed 0
+        resistor op3-leak-p OP3P VSS ohms 100Mohm
+        switch op3-m0 OP3M PB2 ron 10ohm closed 0 only amplifiers
+        switch op3-m1 OP3M PB10 ron 10ohm closed 0 only amplifiers
+        resistor op3-leak-m OP3M VSS ohms 100Mohm
+        switch op3-out OP3O PB1 ron 10ohm closed 0 only amplifiers
+        resistor op3-feedback OP3O OP3M ohms 1Gohm
+        resistor op3-foot OP3M OP3F ohms 1Gohm
+        switch op3-grounded OP3F VSS ron 10ohm closed 0
+        switch op3-bias OP3F PB2 ron 10ohm closed 0 only amplifiers
+        opamp op4-amp OP4P OP4M OP4O VDD VSS gain 17800 gbw 8.5MHz slew 8000000 ohms 100ohm low 0.1V high 0.1V amps 1mA
+        switch op4-p0 OP4P PB13 ron 10ohm closed 0 only amplifiers
+        switch op4-p1 OP4P VSS ron 10ohm closed 0
+        switch op4-p2 OP4P PB11 ron 10ohm closed 0 only amplifiers
+        supply op4-dac OP4D VSS volts 0V ohms 1kohm
+        switch op4-pd OP4P OP4D ron 10ohm closed 0
+        resistor op4-leak-p OP4P VSS ohms 100Mohm
+        switch op4-m0 OP4M PB10 ron 10ohm closed 0 only amplifiers
+        switch op4-m1 OP4M VSS ron 10ohm closed 0
+        resistor op4-leak-m OP4M VSS ohms 100Mohm
+        switch op4-out OP4O PB12 ron 10ohm closed 0 only amplifiers
+        resistor op4-feedback OP4O OP4M ohms 1Gohm
+        resistor op4-foot OP4M OP4F ohms 1Gohm
+        switch op4-grounded OP4F VSS ron 10ohm closed 0
+        switch op4-bias OP4F PB10 ron 10ohm closed 0 only amplifiers
+    }
     // end of pins
 
     // Figure 6
@@ -827,6 +1043,10 @@ part At32m416kb {
     param hse-lasts time 0s
     // This package has no pins for a crystal of 32.768 kHz.
     param lse frequency 0Hz
+    // 1: the operational amplifiers are in the circuit, for those with their output at a pin. One that a converter
+    // inside listens to works without; the simulation is slower with them, for it solves all pins that they can reach
+    // together.
+    param amplifiers number 0
 
     // Tables 9, 10, 35 and 36. VIL is 0.28 VDD + 0.1 V, VIH 0.31 VDD + 0.8 V, here at 3 V. 6 V are the most that a pin
     // bears and 5.5 V what it may have. The output resistance is what the greatest loss at 4 mA comes to, with the
@@ -965,6 +1185,74 @@ part At32m416kb {
     }
     function in pin {
         map { pin PB2 PB10 PF9 PA1 PA5 PA6 PA8 PA9 PA10 PA0 PA2 PA3 PA15 PB0 PB1 PB5 PF1 PA4 PA7 PB3 PF0 PA11 PA12 PB4 PB6 PB7 PB8 }
+    }
+    model {
+        // Table 48
+        supply dac1 DAC1 VSS volts 0V ohms 68kohm
+        switch dac1-on DAC1 PA4 ron 1ohm closed 0
+        supply dac2 DAC2 VSS volts 0V ohms 68kohm
+        switch dac2-on DAC2 PA5 ron 1ohm closed 0
+        // Table 50; what the output has inside of its limit of current is an estimate, and so are the leaks
+        opamp op1-amp OP1P OP1M OP1O VDD VSS gain 17800 gbw 8.5MHz slew 8000000 ohms 100ohm low 0.1V high 0.1V amps 1mA
+        switch op1-p0 OP1P PA1 ron 10ohm closed 0 only amplifiers
+        switch op1-p1 OP1P PA3 ron 10ohm closed 0 only amplifiers
+        switch op1-p2 OP1P PA7 ron 10ohm closed 0 only amplifiers
+        supply op1-dac OP1D VSS volts 0V ohms 1kohm
+        switch op1-pd OP1P OP1D ron 10ohm closed 0
+        resistor op1-leak-p OP1P VSS ohms 100Mohm
+        switch op1-m0 OP1M PA3 ron 10ohm closed 0 only amplifiers
+        switch op1-m1 OP1M VSS ron 10ohm closed 0
+        resistor op1-leak-m OP1M VSS ohms 100Mohm
+        switch op1-out OP1O PA2 ron 10ohm closed 0 only amplifiers
+        resistor op1-feedback OP1O OP1M ohms 1Gohm
+        resistor op1-foot OP1M OP1F ohms 1Gohm
+        switch op1-grounded OP1F VSS ron 10ohm closed 0
+        switch op1-bias OP1F PA3 ron 10ohm closed 0 only amplifiers
+        opamp op2-amp OP2P OP2M OP2O VDD VSS gain 17800 gbw 8.5MHz slew 8000000 ohms 100ohm low 0.1V high 0.1V amps 1mA
+        switch op2-p0 OP2P PA7 ron 10ohm closed 0 only amplifiers
+        switch op2-p1 OP2P VSS ron 10ohm closed 0
+        switch op2-p2 OP2P PB0 ron 10ohm closed 0 only amplifiers
+        supply op2-dac OP2D VSS volts 0V ohms 1kohm
+        switch op2-pd OP2P OP2D ron 10ohm closed 0
+        resistor op2-leak-p OP2P VSS ohms 100Mohm
+        switch op2-m0 OP2M PA5 ron 10ohm closed 0 only amplifiers
+        switch op2-m1 OP2M VSS ron 10ohm closed 0
+        resistor op2-leak-m OP2M VSS ohms 100Mohm
+        switch op2-out OP2O PA6 ron 10ohm closed 0 only amplifiers
+        resistor op2-feedback OP2O OP2M ohms 1Gohm
+        resistor op2-foot OP2M OP2F ohms 1Gohm
+        switch op2-grounded OP2F VSS ron 10ohm closed 0
+        switch op2-bias OP2F PA5 ron 10ohm closed 0 only amplifiers
+        opamp op3-amp OP3P OP3M OP3O VDD VSS gain 17800 gbw 8.5MHz slew 8000000 ohms 100ohm low 0.1V high 0.1V amps 1mA
+        switch op3-p0 OP3P PB0 ron 10ohm closed 0 only amplifiers
+        switch op3-p1 OP3P VSS ron 10ohm closed 0
+        switch op3-p2 OP3P PA1 ron 10ohm closed 0 only amplifiers
+        supply op3-dac OP3D VSS volts 0V ohms 1kohm
+        switch op3-pd OP3P OP3D ron 10ohm closed 0
+        resistor op3-leak-p OP3P VSS ohms 100Mohm
+        switch op3-m0 OP3M PB2 ron 10ohm closed 0 only amplifiers
+        switch op3-m1 OP3M PB10 ron 10ohm closed 0 only amplifiers
+        resistor op3-leak-m OP3M VSS ohms 100Mohm
+        switch op3-out OP3O PB1 ron 10ohm closed 0 only amplifiers
+        resistor op3-feedback OP3O OP3M ohms 1Gohm
+        resistor op3-foot OP3M OP3F ohms 1Gohm
+        switch op3-grounded OP3F VSS ron 10ohm closed 0
+        switch op3-bias OP3F PB2 ron 10ohm closed 0 only amplifiers
+        opamp op4-amp OP4P OP4M OP4O VDD VSS gain 17800 gbw 8.5MHz slew 8000000 ohms 100ohm low 0.1V high 0.1V amps 1mA
+        switch op4-p0 OP4P VSS ron 10ohm closed 0
+        switch op4-p1 OP4P VSS ron 10ohm closed 0
+        switch op4-p2 OP4P VSS ron 10ohm closed 0
+        supply op4-dac OP4D VSS volts 0V ohms 1kohm
+        switch op4-pd OP4P OP4D ron 10ohm closed 0
+        resistor op4-leak-p OP4P VSS ohms 100Mohm
+        switch op4-m0 OP4M PB10 ron 10ohm closed 0 only amplifiers
+        switch op4-m1 OP4M VSS ron 10ohm closed 0
+        resistor op4-leak-m OP4M VSS ohms 100Mohm
+        switch op4-out OP4O VSS ron 10ohm closed 0
+        resistor op4-feedback OP4O OP4M ohms 1Gohm
+        resistor op4-foot OP4M OP4F ohms 1Gohm
+        switch op4-grounded OP4F VSS ron 10ohm closed 0
+        switch op4-bias OP4F PB10 ron 10ohm closed 0 only amplifiers
     }
     // end of pins
 

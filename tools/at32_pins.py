@@ -37,6 +37,13 @@ KNOWN = {
     "CAN": {"TX": "TX", "RX": "RX", "STB": "STB"},
     "CMP": {"OUT": "OUT"},
 }
+# Table 21-1 of the reference manual: inputs INP0 to INP2 and INM0 and INM1, output. None: not a pad
+AMPLIFIERS = {
+    1: (("PA1", "PA3", "PA7"), ("PA3", None), "PA2"),
+    2: (("PA7", "PB14", "PB0"), ("PA5", None), "PA6"),
+    3: (("PB0", "PB13", "PA1"), ("PB2", "PB10"), "PB1"),
+    4: (("PB13", None, "PB11"), ("PB10", None), "PB12"),
+}
 DEBUG = {"SWDIO": "PA13", "SWCLK": "PA14", "SWO": "PB3"}
 
 Word = collections.namedtuple("Word", "page x y text")
@@ -143,6 +150,41 @@ def cell_of(name, structure):
     return {"FT": "ft", "FTa": "ft", "FTf": "strong", "BOOT0": "boot"}[structure]
 
 
+def elements(there):
+    """What the converters to analog and the amplifiers are in the circuit; soc/dac.c and soc/op.c work the switches."""
+    lines = ["model {", "    // Table 48"]
+    for n, pad in ((1, "PA4"), (2, "PA5")):
+        lines.append(f"    supply dac{n} DAC{n} VSS volts 0V ohms 68kohm")
+        lines.append(f"    switch dac{n}-on DAC{n} {pad} ron 1ohm closed 0")
+    lines.append("    // Table 50; what the output has inside of its limit of current is an estimate, and so are the leaks")
+    for n, (plus, minus, out) in AMPLIFIERS.items():
+
+        def switch(name, a, pad):
+            """Where a pad does not come out the model never closes the switch."""
+            only = " only amplifiers" if pad in there else ""
+            lines.append(f"    switch op{n}-{name} OP{n}{a} {pad if pad in there else 'VSS'} ron 10ohm closed 0{only}")
+
+        lines.append(
+            f"    opamp op{n}-amp OP{n}P OP{n}M OP{n}O VDD VSS gain 17800 gbw 8.5MHz slew 8000000 ohms 100ohm "
+            "low 0.1V high 0.1V amps 1mA"
+        )
+        for i in range(3):
+            switch(f"p{i}", "P", plus[i])
+        lines.append(f"    supply op{n}-dac OP{n}D VSS volts 0V ohms 1kohm")
+        lines.append(f"    switch op{n}-pd OP{n}P OP{n}D ron 10ohm closed 0")
+        lines.append(f"    resistor op{n}-leak-p OP{n}P VSS ohms 100Mohm")
+        for i in range(2):
+            switch(f"m{i}", "M", minus[i])
+        lines.append(f"    resistor op{n}-leak-m OP{n}M VSS ohms 100Mohm")
+        switch("out", "O", out)
+        lines.append(f"    resistor op{n}-feedback OP{n}O OP{n}M ohms 1Gohm")
+        lines.append(f"    resistor op{n}-foot OP{n}M OP{n}F ohms 1Gohm")
+        lines.append(f"    switch op{n}-grounded OP{n}F VSS ron 10ohm closed 0")
+        switch("bias", "F", minus[0])
+    lines.append("}")
+    return lines
+
+
 def package_text(rows, table, package):
     pins = sorted((pads[package], name, structure, analog) for name, structure, pads, analog in rows if package in pads)
     lines = []
@@ -213,6 +255,7 @@ def package_text(rows, table, package):
     fast = [n for n in ranked if n not in slow]
     for kind, some in (("out", fast), ("in", slow + fast)):
         lines += [f"function {kind} pin {{", f"    map {{ pin {' '.join(some)} }}", "}"]
+    lines += elements({p[1] for p in pins})
     return "".join(f"    {line}\n" for line in lines)
 
 

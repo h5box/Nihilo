@@ -69,7 +69,7 @@ static bool is_none(size_t i) {
 
 /* Blocks that the model does not have, and says so */
 static bool is_absent(size_t i) {
-    static const char *const blocks[] = {"CAN1", "DAC", "CMP", "OP"};
+    static const char *const blocks[] = {"CAN1"};
     for (size_t k = 0; k < sizeof blocks / sizeof *blocks; k++)
         if (!strcmp(all[i].block, blocks[k]))
             return true;
