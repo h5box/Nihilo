@@ -643,3 +643,191 @@ fn a_low_that_is_none_on_the_other_ground() {
     let (volts, found) = told("machine-told-less", "2A");
     assert!((0.252..0.256).contains(&volts) && found.is_empty(), "{volts} V, {found:#?}");
 }
+
+/// Two regulators in a row, each with more to ground than the one before, beside a switch that limits what it passes into a cable.
+const WALL: &str = "use passive, connector/header, world/bench-supply, world/bench-load
+part Log {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { capacitor c P N farads 20uF }
+}
+part Great {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { capacitor c P N farads 22uF }
+}
+part Greatest {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { capacitor c P N farads 24uF }
+}
+part Way {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    through P N
+    stimulus closed 0 0..1 \"what the firmware says\"
+    model { switch way P N ron 150mohm roff 1Mohm closed closed limit 1.2A }
+}
+part Five {
+    class harness
+    pin 1 IN passive
+    pin 2 OUT passive
+    pin 3 GND passive
+    model { ldo reg IN OUT GND IN volts 5V dropout_volts 1.5V dropout_ohms 1ohm limit 700mA iq 6mA out_ohms 100mohm line 0 }
+}
+part Three {
+    class harness
+    pin 1 IN passive
+    pin 2 OUT passive
+    pin 3 GND passive
+    model { ldo reg IN OUT GND IN volts 3.3V dropout_ohms 400mohm limit 600mA iq 55uA out_ohms 7mohm line 0 }
+}
+device Wall {
+    net V24 24V
+    net VLOG 24V
+    net V5 5V
+    net V3V3 3.3V
+    net OUT
+    net GND ground
+    out: Header4
+    out.P1 -- OUT
+    out.P4 -- GND
+    OUT -- empty: Res(22k) -- GND
+    harness {
+        bench: BenchSupply
+        bench.P -- V24
+        bench.N -- GND
+        way: Way
+        way.P -- V24
+        way.N -- OUT
+        r: Ohm62
+        r.P -- V24
+        r.N -- VLOG
+        c_log: Log
+        c_log.P -- VLOG
+        c_log.N -- GND
+        five: Five
+        five.IN -- VLOG
+        five.OUT -- V5
+        five.GND -- GND
+        c_5: Great
+        c_5.P -- V5
+        c_5.N -- GND
+        three: Three
+        three.IN -- V5
+        three.OUT -- V3V3
+        three.GND -- GND
+        c_3: Greatest
+        c_3.P -- V3V3
+        c_3.N -- GND
+        load: BenchLoad
+        load.P -- V3V3
+        load.N -- GND
+    }
+    limits { supply-current 5A }
+}
+part Ohm62 {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { resistor r P N ohms 62ohm }
+}
+";
+const FAR: &str = "use connector/header, world/bench-supply
+part Bulk {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { capacitor c P N farads 100uF esr 20mohm }
+}
+device Far {
+    net V24 24V
+    net GND ground
+    in: Header4
+    in.P1 -- V24
+    in.P4 -- GND
+    harness {
+        bench: BenchSupply
+        bench.P -- V24
+        bench.N -- GND
+        c: Bulk
+        c.P -- V24
+        c.N -- GND
+    }
+    limits { supply-current 5A }
+}
+";
+
+/// What the 3.3 V lose within a microsecond is not what they lacked for the whole millisecond before. Their regulator
+/// is stiff, so whoever takes it so finds charge that nobody gave: 5 V rise to 7 V, and the supply gives 60 A.
+#[test]
+fn regulators_in_a_row_beside_a_switch() {
+    let machine = "use wall, far\nmachine Window {\n    wall: Wall\n    far: Far { without bench }\n    \
+        cable lead from wall/out to far/in { length 8000mm; section 0.22mm2; wire P1 to P1; wire P4 to P4 }\n    \
+        limits { cable-drop 50% }\n}\nscenario feeds for 25ms { at 0ms set wall/bench.volts 24V }\n";
+    let m = made(&written(
+        "machine-window",
+        &[
+            ("nihilo.toml", "[machine]\nname = \"window\"\n"),
+            ("hw/main.nhl", machine),
+            ("wall/nihilo.toml", "[device]\nname = \"wall\"\n"),
+            ("wall/hw/main.nhl", WALL),
+            ("far/nihilo.toml", "[device]\nname = \"far\"\n"),
+            ("far/hw/main.nhl", FAR),
+        ],
+    ));
+    let part = |name: &str| m.machine.design(0).part_by_path(name).unwrap();
+    // Something warms up and draws more and more. Then the controller wakes up, and gives the cable its current.
+    let wakes = [(0.0, 0.1, 0.0), (2e-6, 0.13, 0.0), (5e-6, 0.05, 0.0), (9.3e-6, 0.12, 0.0), (300e-6, 0.003, 0.0), (301e-6, 0.03, 1.3e-3)];
+    // s, A, s that it takes.
+    let mut loads = vec![(1e-3, 0.003, 0.0)];
+    loads.extend((0..5).flat_map(|n| wakes.map(|(t, amps, over)| (17e-3 + 1.613e-3 * n as f64 + t, amps, over))));
+    let mut acts = vec![(20.2301e-3, "way", "closed", 1.0, 0.0)];
+    acts.extend(loads.iter().map(|(t, amps, over)| (*t, "load", "amps", *amps, *over)));
+    acts.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let acts: Vec<(f64, MachineAction)> = acts
+        .iter()
+        .map(|(t, name, stimulus, value, over)| {
+            let action = Action::Set { part: part(name), stimulus: (*stimulus).into(), value: *value, over: *over };
+            (*t, MachineAction::Unit { unit: 0, action })
+        })
+        .collect();
+    let sc = m.with("feeds", &acts);
+    let mut steps = String::from("0 3m");
+    let mut now = 0.003;
+    for (t, amps, over) in &loads[1..] {
+        steps += &format!(" {t:e} {now} {:e} {amps}", t + over.max(10e-9));
+        now = *amps;
+    }
+    // It starts where everything has settled.
+    let text = format!(
+        "* two regulators\nVs s 0 24\nRs s a 0.05\nVc g 0 PWL(0 0 20.2301m 0 20.2302m 1)\n\
+         Bw a w I = v(g) * min(v(a,w) / 0.15, 1.2)\nRw w 0 22k\nCw w 0 100u\nR1 a l 62\nCl l 0 20u\nF5 l 0 V5s 1\nI5 l 0 6m\nV5s s5 o5 0\nVr5 s5 0 5\nRo5 o5 b 0.1\n\
+         Cb b 0 22u\nF3 b 0 V3s 1\nI3 b 0 55u\nV3s s3 o3 0\nVr3 s3 0 3.3\nRo3 o3 c 7m\nCc c 0 24u\n\
+         I1 c 0 PWL({steps})\n.options reltol=1e-6\n.tran 100n 25m 17m 100n\n.control\nrun\nset wr_singlescale\nset numdgt=9\n\
+         wrdata out.txt v(l) v(b) v(c)\nquit\n.endc\n.end\n"
+    );
+    let dir = written("referee-window", &[("window.cir", &text)]);
+    let Ok(out) = Command::new("ngspice").current_dir(&dir).args(["-b", "window.cir"]).output() else { return println!("no ngspice") };
+    let table = std::fs::read_to_string(dir.join("out.txt")).unwrap_or_else(|_| panic!("{}", String::from_utf8_lossy(&out.stderr)));
+    let rows: Vec<Vec<f64>> = table.lines().map(|l| l.split_whitespace().filter_map(|x| x.parse().ok()).collect()).collect();
+    let nets = ["wall/VLOG", "wall/V5", "wall/V3V3"];
+    for f in [Fidelity::Fast, Fidelity::Exact] {
+        let p = m.play(&sc, f, &nets);
+        let mut wrong = String::new();
+        for (i, wave) in p.report.nodes[0].waves.iter().enumerate() {
+            let right: Vec<(f64, f64)> = rows.iter().filter(|r| r.len() == 4).map(|r| (r[0], r[i + 1])).collect();
+            let off = |t: f64| (at(&wave.points, t) - at(&right, t)).abs();
+            let worst = (0..68000).map(|n| 18e-3 + n as f64 * 0.1e-6).map(|t| (off(t), t)).max_by(|a, b| a.0.total_cmp(&b.0)).unwrap();
+            println!("{f:?} {}: {worst:?}, {} points", nets[i], wave.points.len());
+            if worst.0 > 0.02 {
+                wrong += &format!("{f:?} {}: {worst:?}\n", nets[i]);
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong}");
+    }
+}

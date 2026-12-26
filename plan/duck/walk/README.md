@@ -96,6 +96,28 @@ sides. So for these two the program shows the network everything with left and r
 | what is measured comes 20 ms later still | 0.51 to 0.54 m |
 | 40 ms later still | one of three looks falls: the bus has to be quick |
 
+## In its shells
+
+The tables above were measured while the looks were no more than pictures: their skins weighed what 2 mm of plastic weigh. Look c has [real shells](../skin) now, and in `links.json` it weighs what
+`nihilo check` of them, the frame and what is bought says: 2.57 kg instead of 2.27 kg. A shell also stops a leg sooner than the frame does. So `Joints` asks no joint for a place beyond `TURNS` in
+`program.py`, half a degree before the way that the shells leave. In ordinary walking no joint gets there; it is for the moment when the duck is pushed or a servo comes back.
+
+| look c, 11.1 V, 0.1 m/s asked for, eight seconds with the first one standing, unless the row says otherwise | |
+|---|---|
+| ahead | 0.58 m, leans 8.1° at most, turned by 19° |
+| asked for 0.15 m/s | 0.83 m, 11.8° |
+| a minute | stands, 8.4°; 5.9 m, 1.4 m to the right of a straight line, turned by 19° in the end |
+| 0.6 rad/s on the spot, to the left, to the right | 213° and 218°, leans 7.4° |
+| 1 rad/s on the spot, to the left, to the right | 181° and 302°, leans 8.3° |
+| 0.3 rad/s while it walks, to the left, to the right | 134° and 115°, leans 8.9° |
+| weight times 0.9 and 1.15, floor 0.4 and 1.2, straight on and turning, 8 runs | nobody falls, leans 8.1° at most; the light one on the slippery floor treads on the spot, 0.05 m |
+| pushed while it walks, by 0.7 Ns to any side, three moments of a step | never falls, leans 12.4° at most |
+| 9.6 V, 10.5 V, 12.6 V | 0.44 m, 0.55 m, 0.61 m |
+| friction times 0.6, times 1.4 | 0.67 m, 0.58 m |
+| winding of the worst knee, eight seconds, a minute | 0.79 A and 0.85 A in the mean square; the datasheet allows 0.9 A for good |
+
+Played in the shells themselves (`nihilo motion --play`), three of these ways touched nothing.
+
 ## The currents
 
 From 11.1 V, on the servos themselves, walking at 0.1 m/s for eight seconds, a look after the other:
@@ -135,4 +157,4 @@ Treads from -50..40 to -70..30 mm and 20 to 50 mm wide walked as well, and the n
 - One knee goes 0.4° beyond the 90° that the public robot allows it. The brackets in [frame](../frame) meet at 107°, says `nihilo check`: a knee may be given 25° from where the
   duck stands, and not 12°.
 - Three metres on a flat, hard floor are not a room with a carpet.
-- The weights: the skins are shells of 2 mm of forms that are not chosen yet, the board is a guess of 90 g.
+- The weights: those of the looks a and b are shells of 2 mm of forms that nobody made; of look c the main board with its computer is a guess of 90 g, the loudspeaker one of 40 g.
