@@ -183,6 +183,9 @@ fn hundred_of_one_side_by_hand() {
     let is = order(d, l, 5);
     assert_usd(is["set-up and stencil"], 8.18 + 1.53);
     assert_usd(is["feeders"], 9.0 * 3.07);
+    // Known before there is a board.
+    let five = Design { limits: Limits { quantity: 5, ..d.limits.clone() }, ..d.clone() };
+    assert_usd(nihilo_fab::feeders(&five).unwrap().usd, 9.0 * 3.07);
     assert_usd(is["surface joints"], 100.0 * 5.0 * 0.0016);
     assert_usd(is["joints by hand"], 3.58 + 8.0 * 5.0 * 0.0164);
     assert!(!is.contains_key("packing"));

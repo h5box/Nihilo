@@ -586,6 +586,11 @@ fn a_gear_is_judged() {
     assert!(safety(&good) > 2.0 && (1.0..2.0).contains(&safety(&warned)));
     let broken = check("torque 300Nm");
     assert_eq!((broken["ok"].as_bool(), codes(&broken)), (Some(false), vec!["M005"]), "{broken:#}");
+    assert!(gear.contains("material \"PA12\""));
+    std::fs::write(&main, format!("{device}\n{}\n", gear.replace("material \"PA12\"", "material \"TPU\""))).unwrap();
+    let soft = nihilo(&dir.0, &["check"]);
+    assert!(soft["ok"] == false && codes(&soft).contains(&"M005"), "{soft:#}");
+    assert!(soft["result"]["gears"][0]["load"].is_null(), "{soft:#}");
 }
 
 /// A bracket that holds, one that is loaded too much, and one that nothing holds.
@@ -1535,13 +1540,13 @@ fn a_draft_after_a_run_by_hand_knows_the_currents() {
             let mut said = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo"));
             said.current_dir(&dir.0).env("NIHILO_CACHE", &cache).args(["fab", "--draft", "--effort", "1"]);
             let text = String::from_utf8(said.output().unwrap().stdout).unwrap();
-            assert!(text.contains("a draft: "), "{text}");
+            assert!(text.contains("nothing but a draft: "), "{text}");
             text.lines().find(|l| l.contains("`nihilo sim --")).map(String::from)
         };
         for args in [&["sim"][..], &["sim", other]] {
             assert_eq!(run(args)["ok"], true);
             let missing = draft().unwrap_or_else(|| panic!("{args:?} is not what `fab` goes by"));
-            assert!(missing.contains(&format!("`nihilo sim {how}`")), "{missing}");
+            assert!(missing.starts_with("a draft: not all scenarios") && missing.contains(&format!("`nihilo sim {how}`")), "{missing}");
         }
         assert_eq!(run(&["sim", how])["ok"], true);
         assert_eq!(draft(), None, "after `sim {how}`");
@@ -2177,6 +2182,9 @@ fn a_board_that_cannot_be_made_is_attacked_a_little() {
     let heard = String::from_utf8(again.stderr).unwrap();
     let wrong = heard.find("error[C032]: the device becomes").unwrap_or_else(|| panic!("{heard}"));
     assert!(heard[wrong..].contains("with these errors there will be no package"), "{heard}");
+    let checked = heard.find("checking the board").unwrap_or_else(|| panic!("{heard}"));
+    let of_board = heard[checked..].find("error[C032]").unwrap();
+    assert!(heard[checked..].find("with these errors").unwrap() > of_board && heard.matches("error[C032]").count() == 1, "{heard}");
     let first = &said["result"]["attacked_first"];
     assert!(first["attacks"].as_u64().unwrap() >= 3 && first["harmful"] == 0, "{said:#}");
     // Nobody may take a few attacks for all of them.

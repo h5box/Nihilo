@@ -178,6 +178,9 @@ fn part(s: &mut String, p: &PartInfo) {
     }
     if !p.source.mpn.is_empty() {
         let _ = writeln!(s, "  {}", product(&p.source));
+        if nihilo_fab::needs_feeder(d, &p.source) {
+            let _ = writeln!(s, "  needs a feeder of its own, {} USD an order", nihilo_fab::FEEDER_USD);
+        }
         if let Some(aged) = crate::parts::aged(&p.source) {
             let _ = writeln!(s, "  {aged}");
         }
@@ -195,13 +198,20 @@ fn part(s: &mut String, p: &PartInfo) {
     let sold: Vec<&Sourcing> = p.rows.iter().map(|(_, x)| x).filter(|x| !x.mpn.is_empty()).collect();
     if sold.len() <= FEW {
         for x in sold {
-            let _ = writeln!(s, "  to buy: {}", product(x));
+            let feeder =
+                if nihilo_fab::needs_feeder(d, x) { format!("; a feeder, {} USD an order", nihilo_fab::FEEDER_USD) } else { String::new() };
+            let _ = writeln!(s, "  to buy: {}{feeder}", product(x));
             angle(s, x);
         }
     } else {
         let prices = sold.iter().filter_map(|x| x.unit_price(100));
         let (low, high) = prices.fold((f64::INFINITY, 0.0f64), |(a, b), v| (a.min(v), b.max(v)));
         let _ = writeln!(s, "  to buy: {} products, {low:.4} to {high:.4} USD each from 100", sold.len());
+        let dear = sold.iter().filter(|x| nihilo_fab::needs_feeder(d, x)).count();
+        if dear > 0 {
+            let all = sold.len();
+            let _ = writeln!(s, "  {dear} of the {all} need a feeder, {} USD an order: `nihilo parts` tells which", nihilo_fab::FEEDER_USD);
+        }
     }
     for a in &d.accessories {
         let _ = writeln!(s, "  bought along: {} x {}, {}", a.count, a.brief, product(&a.source));

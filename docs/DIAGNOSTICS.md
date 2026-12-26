@@ -290,6 +290,9 @@ scenarios say what that means. Write at least one.
 The datasheet asks for one at this pin. Yours counts instead if it connects the same
 two nets, has at least half the value, and is placed `near` that pin.
 
+A value that the assembler does not have on its line costs a feeder, as much as hundreds of capacitors. If another
+capacitor of the board in the same case has up to ten times the value, a supply pin gets one more of those; the note says so.
+
 ### I002 - Added an I2C pull-up
 
 Sized so that the edges meet the standard with the capacitance of everything on the bus,
@@ -2022,7 +2025,8 @@ or made from a `sheet`.
 - It is larger than the machine.
 - A wall is thinner than a part of this size needs: for prints 1 to 2.5 mm, for metal 0.8 mm (an
   error below 0.5), for milled plastic 1.5 mm (below 1). A print with less than three tenths of that is an error as well unless it is one flat sheet (an estimate:
-  no maker names a floor). `thin NAME 0.6mm` allows less beside a feature, `thin file 0.6mm` in a solid from a file.
+  no maker names a floor). `thin NAME 0.6mm` allows less beside a feature, `thin file 0.6mm` in a solid from a file. There
+  a wall is what is thin below a whole disc of 6 mm (an estimate): lips, creases and splinters of free forms are none and are not told.
 - Milled: no tool reaches a face along x, y or z, from either end. Or two walls meet in a sharp inner corner,
   and an end mill is round: a corner so deep needs a tenth of its depth plus 0.5 mm as radius.
 - Printed from filament: something hangs over and needs supports, which leave marks. A note, because it can be
@@ -2046,6 +2050,7 @@ material is used most.
   holds less than six times the load. In a sharp inner corner
   that is always so: round it.
 - There is a `load` and no `hold`, no material, or the side that is meant was cut away.
+- As a warning: it is of TPU. Rubber stretches by half before it carries much, and all of this is reckoned for small strains.
 
 Nearer to a held side than one cell (about a fourteenth of the edge of a cube with the same volume) nobody looks:
 a real screw or clamp gives way a little there, `hold` does not.
@@ -2079,6 +2084,8 @@ where it ends is looked at.
 In a step of an `assembly` the screws meet something before their heads sit, find no thread, cut into the part that they should pull, do not fit
 with their heads, or cannot be reached: the screw needs its own length above its hole, and its key the length of the short arm (ISO 2936). As a warning
 they sit less deep than a thin nut is high (0.55 of their width, for plastic 1.5), or pull across a gap at what rests on nothing.
+
+As a warning too, the thread is in a solid of TPU, which is rubber: the screws pull out.
 
 A thread is where a hole is narrower than the screw and as wide as its core at least: 3.3 mm for M4. In a nut or an insert that
 means the bore of the solid that stands for it.
@@ -2128,7 +2135,9 @@ finish, for which STL is the way. A solid of triangles is not written as STEP. A
 ### M017 - Something sticks out of the skin
 
 `skin Front Back shows Horn` in an `assembly` says that all the rest lies behind `Front` and `Back`, except `Horn`. The finding has the
-part, how many millimetres it lies beyond the skin where it does most, and the place in the axes of the assembly. Boards that a `machine` mounts on
+part, how many millimetres it lies beyond the skin where it does most, and the place in the axes of the assembly. Where the
+skin is open wider than `openings` and that is why something behind it can be seen, one finding names the openings, each with its middle and the
+widest ball that fits through, and what lies behind them. A place counts as behind the skin if more than half of all ways from it end at the skin. Boards that a `machine` mounts on
 a link with such a body are looked at too, with those of their parts of which the source of the board says where they stand (`at`, `edge .. at`). What
 somebody presses, sees or plugs in may look out.
 

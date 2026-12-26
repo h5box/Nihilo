@@ -1,6 +1,6 @@
 //! `nihilo fab`: everything a factory needs, or nothing.
 
-use crate::known::{Known, take};
+use crate::known::{Known, take, tell};
 use crate::outside::Outside;
 use crate::package::{DIR, Package, Source, changed, source_state};
 use crate::stages::{Sound, attacked, broken, covered, left_behind, planned, sound};
@@ -223,9 +223,9 @@ fn stages(s: &Sound, o: &LayoutOptions, k: &mut Known, w: &mut Watch) -> Option<
     k.lay_out(s, o, w);
     if k.found.has_errors() {
         // Whoever has to change the board hears at once what destroys the circuit on it.
-        warned(&k.found, w);
+        tell(&k.found, &mut k.told, w);
         if works && k.layout.is_some() {
-            w.say("with these errors there will be no package; only the cheapest attacks are tried, for whoever changes the board now");
+            w.say("with these errors there will be no package; only the cheapest attacks are tried, for whoever changes the board now. Who knows enough may stop here: the board and the scenarios are kept");
             let only = vec![FIRST.to_string()];
             let attacks = take(attacked(s, k.image.as_ref()?, &RedteamOptions { only, ..RedteamOptions::default() }, w), &mut k.found)?;
             k.found.extend(redteam::findings(&attacks));
@@ -239,7 +239,7 @@ fn stages(s: &Sound, o: &LayoutOptions, k: &mut Known, w: &mut Watch) -> Option<
     let layout = k.layout.as_ref()?;
     out_of_reach(d, layout, &k.firmware, &mut k.found, w);
     // Whoever hears of the heat now need not wait for the end to change the board.
-    warned(&k.found, w);
+    tell(&k.found, &mut k.told, w);
     // Seconds, and without it all the minutes of the attacks would lead to no package.
     let work = take(nihilo_lab::starts(&s.project, d, layout, &k.firmware, w), &mut k.found)?;
     w.say(format!("to come: the attacks, then build/fab is written; then its test, {work}"));
@@ -250,11 +250,6 @@ fn stages(s: &Sound, o: &LayoutOptions, k: &mut Known, w: &mut Watch) -> Option<
     k.found.extend(k.faults.as_ref().map_or_else(Diags::default, |r| r.diags.clone()));
     // The test belongs to a circuit that is going to change now.
     (!k.found.has_errors()).then_some(())
-}
-
-/// Says at once what stands in the answer when all is done.
-fn warned(found: &Diags, w: &mut Watch) {
-    found.0.iter().filter(|x| x.severity > Severity::Note).for_each(|x| w.say(x.headline()));
 }
 
 /// Whoever can still move a contact hears at once which one the jig does not get to.
@@ -341,13 +336,18 @@ fn packed(s: Sound, k: Known, source: &Source) -> Done {
 /// The board alone.
 fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
     let mut k = Known::default();
+    let unplayed = crate::stages::unplayed(&s.project, &s.design)
+        .map(|why| format!("{why}: large currents have room only where `amps` states them, and `nihilo fab` may place parts otherwise"));
+    // Before the minutes that it takes, not after them.
+    if let Some(why) = &unplayed {
+        w.say(format!("a draft: {why}"));
+    }
     k.lay_out(&s, o, w);
     let (Some(l), Some(cost)) = (&k.layout, &k.cost) else { return refused(s, k.found) };
     let mut b = board(&s.design, l, k.outside.as_ref(), k.weight.as_ref());
     b["cost"] = json!(cost);
-    let unplayed = crate::stages::unplayed(&s.project, &s.design);
     b["currents_known"] = json!(unplayed.is_none());
-    let mut text = String::new();
+    let mut text = unplayed.map_or_else(String::new, |why| format!("a draft: {why}\n"));
     let _ = writeln!(
         text,
         "{} x {} mm, {} parts, {} vias, {:.0} mm of tracks, {} connections missing",
@@ -365,7 +365,7 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
     let drawn = take(crate::stages::write_all(&s.project.build_dir(), "draft", &images), &mut k.found);
     let drawn = drawn.map(|paths| paths.iter().map(|p| p.display().to_string()).collect::<Vec<_>>().join("  "));
     w.say(format!("{text}{}", drawn.as_deref().unwrap_or_default()));
-    warned(&k.found, w);
+    tell(&k.found, &mut k.told, w);
     match worth(&s, l, &mut k.found, w) {
         Ok(c) => {
             text.push_str(&report::found_by_test(&s.design, &c, None));
@@ -382,11 +382,8 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
         }
     }
     text.push_str(
-        "a draft: no promise was held against the device, nothing was attacked or packed, and heat, voltage drop and radiation of the copper are not looked at\n",
+        "nothing but a draft: no promise was held against the device, nothing was attacked or packed, and heat, voltage drop and radiation of the copper are not looked at\n",
     );
-    if let Some(why) = unplayed {
-        let _ = writeln!(text, "{why}: large currents have room only where `amps` states them, and `nihilo fab` may place parts otherwise");
-    }
     if let Some(paths) = drawn {
         let _ = writeln!(text, "{paths}");
     }

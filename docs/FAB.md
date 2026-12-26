@@ -337,7 +337,7 @@ pieces with four layers 106.30 (March 2024), with six 670 to 950 for 100 x 80 mm
 estimate in proportion to two layers, for six from the middle of that range, and the item says so.
 
 **Plastic** counts as solid, material only: PLA 1.24 g/cm3 at 19.99 a kilogram, PETG 1.27 at 20.99, ABS 1.04 at 19.99, ASA 1.07 at 29.99. So
-does every `solid` printed in one of these; the report names the others. **Screws** cost 0.0069 from 50, the smallest order, 0.0064 from
+does every `solid` printed in one of these; the report names the others, TPU among them. **Screws** cost 0.0069 from 50, the smallest order, 0.0064 from
 500, 0.0054 from 10,000.
 
 **A machine of several boards** is an order for each kind of board, and each costs what it costs alone. Only parts and screws that a person

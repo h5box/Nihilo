@@ -70,6 +70,21 @@ pub fn cost(d: &Design, l: &Layout, bodies: &Bodies, devices: u32) -> CostReport
     CostReport { quantity: order.devices, lines, parts_usd, extras, total_usd, judged: None, as_of }
 }
 
+/// What an order pays in the Economic service for each product that is not on the assembly line. The Standard one takes half of that for every product.
+pub const FEEDER_USD: f64 = 3.07;
+
+/// Whether an order with this part pays for a feeder, on any board that does not need the Standard service.
+pub fn needs_feeder(def: &PartDef, source: &Sourcing) -> bool {
+    !source.basic && !source.by_hand && !def.is_virtual() && def.footprints.iter().any(|f| f.pads.iter().any(|p| p.kind == PadKind::Smd))
+}
+
+/// The feeders of an order as far as they can be known before a board is laid out: every part on one side.
+pub fn feeders(d: &Design) -> Option<Charge> {
+    let at = |(part, _)| Placement { part, x_mm: 0.0, y_mm: 0.0, rot_deg: 0.0, face: Face::Top };
+    let l = Layout { placements: d.real_parts().map(at).collect(), ..Layout::default() };
+    charges(&Order::new(d, &l, d.limits.quantity)).into_iter().find(|c| c.what == "feeders")
+}
+
 /// Everything but parts and screws: what the factory asks, and the printed plastic.
 pub fn work(o: &Order, bodies: &Bodies) -> Vec<Charge> {
     let mut out = charges(o);
@@ -93,7 +108,7 @@ pub fn charges(o: &Order) -> Vec<Charge> {
     let zh = format!("{}服务（{}），{}{setup} + {stencil}", if standard { "标准型" } else { "经济型" }, a.why.zh, each.zh);
     add("set-up and stencil", sides * (setup + stencil), both(en, zh));
 
-    // Parts with leads only are put in by hand and need no feeder.
+    // Parts with leads only are put in by hand.
     let on_reels: Vec<_> = kinds(o.d, &a.placed).into_iter().filter(|k| surface_pads(o.d, k.parts[0].id) > 0).collect();
     let count = on_reels.len();
     let dear: Vec<&str> = on_reels.iter().filter(|k| !k.parts[0].part.source.basic).map(|k| k.number).collect();
@@ -102,10 +117,10 @@ pub fn charges(o: &Order) -> Vec<Charge> {
     } else if !dear.is_empty() {
         let (n, names) = (dear.len(), dear.join(", "));
         let basis = both(
-            format!("{n} of {count} part numbers are not Basic, 3.07 each: {names}"),
-            format!("{count} 种元件里有 {n} 种不属于基础库，每种 3.07：{names}"),
+            format!("{n} of {count} part numbers are not Basic, {FEEDER_USD} each: {names}"),
+            format!("{count} 种元件里有 {n} 种不属于基础库，每种 {FEEDER_USD}：{names}"),
         );
-        add("feeders", 3.07 * n as f64, basis);
+        add("feeders", FEEDER_USD * n as f64, basis);
     }
 
     let per_board: usize = a.placed.iter().map(|p| surface_pads(o.d, p.id)).sum();
