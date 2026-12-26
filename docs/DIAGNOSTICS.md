@@ -2125,7 +2125,8 @@ number with which it goes, up to 0.5 mm, if there is one. Pieces of the device a
 where each of them reaches.
 
 A board on a link with a skin is held against the solids there too. If one of them only stands for the board, the unit says `stand-in Board`; that has to be `bought`, in the body of that link, and
-where the board is, up to 1 mm (an estimate).
+where the board is, up to 1 mm (an estimate). As a warning: parts of the board reach farther than that beyond the box around the solid, and whether the board gets to its place was looked at
+with the solid.
 
 Lines about half a millimetre apart look for that, and closer ones for small parts: a corner that is thinner may slip through. Ways are straight,
 or straight and then one turn about one line: `put Lid swung y -8deg over -30mm 0mm 25mm` for a lid whose foot goes under a lip. While it turns,

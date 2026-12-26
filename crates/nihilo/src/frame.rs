@@ -25,6 +25,8 @@ const ERROR_MM: f64 = 0.02;
 const DEEP_MM: f64 = 0.1;
 /// As the solid for a board is drawn before there is one, so far the board may look out of it: an estimate.
 const STAND_IN_MM: f64 = 1.0;
+/// Of what is larger than that so many are named.
+const NAMED: usize = 6;
 
 pub struct Frame {
     pub solids: Vec<Made>,
@@ -42,7 +44,7 @@ pub fn made(b: &Bodies, m: Option<&Machine>) -> (Frame, Diags) {
     let (together, wrong) = pieces::put_together(&b.assemblies, &all, None, None);
     diags.extend(wrong);
     let of_link = |a: &&Assembled| m.is_some_and(|m| m.links.iter().any(|l| l.body.as_deref() == Some(&*a.name)));
-    together.iter().filter(|a| !of_link(a)).for_each(|a| diags.extend(a.uncovered(|_| true)));
+    together.iter().filter(|a| !of_link(a)).for_each(|a| diags.extend(a.uncovered(|_| true, &BTreeMap::new())));
     (Frame { solids: all, together, gears: (text, numbers) }, diags)
 }
 
@@ -193,22 +195,32 @@ impl Frame {
             return wrong(text, "`stand-in` names a solid with `bought \"..\" 90g` that the assembly of the link has where the board goes");
         };
         let (low, high) = self.solids[which].solid.bounds().unwrap_or_default();
-        let board = plate(&m.designs[u.design])?.placed(at);
-        // How far a corner of the board is out of the box around the solid.
-        let out_of = |pose: &Pose| {
+        let d = &m.designs[u.design];
+        // How far a corner of something on the board is out of the box around the solid.
+        let out_of = |mesh: &Mesh, pose: &Pose| {
             let axes = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]].map(|a| pose.direction(a));
             let far = |p: &[f64; 3]| {
+                let p = at.point(*p);
                 let own = axes.map(|a| (0..3).map(|i| a[i] * (p[i] - pose.at_mm[i])).sum::<f64>());
                 (0..3).map(|i| (low[i] - own[i]).max(own[i] - high[i])).fold(0.0, f64::max)
             };
-            board.corners.iter().map(far).fold(0.0, f64::max)
+            mesh.corners.iter().map(far).fold(0.0, f64::max)
         };
-        let mm = there.iter().map(out_of).fold(f64::INFINITY, f64::min);
-        if mm <= STAND_IN_MM {
-            return None;
+        let board = plate(d)?;
+        let (mm, pose) = there.iter().map(|pose| (out_of(&board, pose), pose)).min_by(|a, b| a.0.total_cmp(&b.0))?;
+        if mm > STAND_IN_MM {
+            let text =
+                format!("the board of {} is {mm:.1} mm outside of {name}, which stands in for it in the body of {}", u.name, link.name);
+            return wrong(text, "put both in the same place: what the assembly was looked at with is the solid, not the board");
         }
-        let text = format!("the board of {} is {mm:.1} mm outside of {name}, which stands in for it in the body of {}", u.name, link.name);
-        wrong(text, "put both in the same place: what the assembly was looked at with is the solid, not the board")
+        let mut larger: Vec<(f64, String)> = parts(u, d).into_iter().map(|t| (out_of(&t.mesh, pose), t.name)).collect();
+        larger.retain(|x| x.0 > STAND_IN_MM);
+        larger.sort_by(|a, b| b.0.total_cmp(&a.0));
+        let told: Vec<String> = larger.iter().take(NAMED).map(|(mm, name)| format!("{name} by {mm:.1} mm")).collect();
+        let more = if larger.len() > NAMED { format!(" and {} more", larger.len() - NAMED) } else { String::new() };
+        let text = format!("{name}, which stands in for {}, is smaller than that: beyond it reach {}{more}", u.name, told.join(", "));
+        let help = "make the solid larger: whether the board gets to its place was looked at with that, not with these parts";
+        (!larger.is_empty()).then(|| Diag::warning("M009", text).about(&u.name).at_opt(u.origin.as_ref()).help(help))
     }
 
     fn body_of(&self, m: &Machine, link: usize) -> Option<&Assembled> {
@@ -225,8 +237,8 @@ impl Frame {
         let skins = Skins::new(m, |l| self.body_of(m, l));
         // What another skin may cover.
         let mut bare: Vec<Bare> = Vec::new();
-        // Two links may have the same body.
-        let mut told: Vec<Diag> = Vec::new();
+        // What only its own skin can cover, by the body of each link.
+        let mut alone: Vec<(&Assembled, Vec<usize>)> = Vec::new();
         for link in 0..m.links.len() {
             let Some((body, skin)) = self.body_of(m, link).and_then(|a| Some((a, a.skin()?))) else { continue };
             let one = |b: &nihilo_solid::Bare| Bare {
@@ -238,17 +250,15 @@ impl Frame {
                 mesh: b.mesh.clone(),
                 origin: skin.span.as_ref(),
             };
-            let (theirs, own): (Vec<_>, Vec<_>) = body.bare().iter().map(one).enumerate().partition(|(_, b)| skins.may_cover(b));
-            for d in body.uncovered(|i| own.iter().any(|o| o.0 == i)).0 {
-                if !told.contains(&d) {
-                    told.push(d);
-                }
-            }
+            // The board itself is looked at below.
+            let stand_ins = self.stand_ins(m, &body.name);
+            let real = body.bare().iter().enumerate().filter(|(_, b)| !b.solid.is_some_and(|i| stand_ins.contains(&i)));
+            let (theirs, own): (Vec<_>, Vec<_>) = real.map(|(i, b)| (i, one(b))).partition(|(_, b)| skins.may_cover(b));
+            alone.push((body, own.into_iter().map(|o| o.0).collect()));
             bare.extend(theirs.into_iter().map(|x| x.1));
         }
-        out.0.extend(told);
-        // What lies behind an opening that is too wide is told once, with the opening.
-        let mut open: BTreeMap<(&str, usize), Vec<(String, &Unit)>> = BTreeMap::new();
+        // Of the boards what lies behind an opening that is too wide, by the body.
+        let mut open: BTreeMap<&str, BTreeMap<usize, Vec<[String; 2]>>> = BTreeMap::new();
         for u in &m.units {
             let Some((link, at)) = &u.mount else { continue };
             let Some((body, skin)) = self.body_of(m, *link).and_then(|a| Some((a, a.skin()?))) else { continue };
@@ -301,7 +311,7 @@ impl Frame {
                         continue;
                     }
                     if let Some(hollow) = body.hollow(&mesh) {
-                        open.entry((body.name.as_str(), hollow)).or_default().push((t.what, u));
+                        open.entry(&body.name).or_default().entry(hollow).or_default().push([t.what, u.name.clone()]);
                         continue;
                     }
                     let help = "move the board (`on LINK at ..`), or make the skin larger there; what lies behind an opening wider than `openings` of the `skin` counts as outside";
@@ -309,13 +319,16 @@ impl Frame {
                 }
             }
         }
-        for ((name, hollow), all) in open {
-            let names: Vec<&str> = all.iter().map(|(what, _)| what.as_str()).collect();
-            let Some((what, help)) = self.assembled(name).and_then(|b| b.open(hollow, &names)) else { continue };
-            let mut said = Diag::error("M017", format!("the skin of {name} {what}")).at_opt(all[0].1.origin.as_ref()).help(help);
-            said.subject = all.iter().map(|(_, u)| u.name.clone()).collect();
-            out.push(said);
+        // Each opening is told once, with all that lies behind it. Two links may have the same body.
+        let mut told: Vec<Diag> = Vec::new();
+        for (body, own) in alone {
+            for d in body.uncovered(|i| own.contains(&i), open.get(&*body.name).unwrap_or(&BTreeMap::new())).0 {
+                if !told.contains(&d) {
+                    told.push(d);
+                }
+            }
         }
+        out.0.extend(told);
         // What a skin covers that cannot be put on nobody knows, and why it cannot has been said.
         if (0..m.links.len()).all(|l| self.is_there(m, l)) {
             out.extend(skins.judge(bare));

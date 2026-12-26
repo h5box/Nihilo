@@ -27,11 +27,19 @@ solid Bearing {
     cut cylinder bore 20mm x 7mm
 }
 
-// Where the main board goes, as large as it will be: corner of the side of its parts, x to the right leg, y down, z ahead.
+// Stands in for the main board, as large as that: corner of the side of its parts, x to the right leg, y down, z ahead.
 solid Board {
     bought "main board with a Raspberry Pi Zero 2 W" 90g // an estimate
     box circuit from 0mm 0mm -1.6mm to 99mm 64mm 0mm
     box parts from 7.5mm 1mm 0mm to 91.5mm 63mm 8.2mm
+    // The plugs at the edges, with their pins below, where they stand on the board itself.
+    box charger from -0.5mm 10.4mm -4.3mm to 14.2mm 20.5mm 10.9mm
+    box battery from -0.5mm 38.7mm -3mm to 14.4mm 51.3mm 5mm
+    box right-leg from 37mm -0.5mm -3.5mm to 60mm 7.5mm 4.9mm
+    box left-leg from 29mm 56.5mm -3.5mm to 52mm 64.5mm 4.9mm
+    box neck from 91.5mm 31mm -3.5mm to 99.5mm 41mm 4.9mm
+    box speaker from 91.4mm 21mm -3.4mm to 99.5mm 27mm 4.8mm
+    box button from 76.3mm 0.6mm -3.4mm to 83.7mm 6.3mm 7mm
     box pi from 17.5mm 34mm 11mm to 82.5mm 64mm 18mm
     box pi-socket from 24.6mm 34.9mm 8.2mm to 75.4mm 40.1mm 11mm
     cut cylinder holes 3.2mm x 1.6mm at 3.5mm 3.5mm -1.6mm, 95.5mm 3.5mm -1.6mm, 3.5mm 60.5mm -1.6mm, 95.5mm 60.5mm -1.6mm

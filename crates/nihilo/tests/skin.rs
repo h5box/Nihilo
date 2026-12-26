@@ -145,25 +145,30 @@ fn a_solid_may_stand_in_for_the_board() {
     let main = std::fs::read_to_string(dir.0.join("hw/main.nhl")).unwrap();
     let unit = "    hub: Hub {\n";
     assert!(main.contains(unit));
-    let with = |put: &str, says: &str| {
+    let with = |high: &str, put: &str, says: &str| {
         // Half a millimetre more than the board at each side, and low enough for the arm above it.
-        let solid = "solid Room { bought \"a board\" 20g; box all 41mm x 41mm x 5mm }\nassembly Stand {";
-        let source = main.replace("assembly Stand {", solid).replace("    put Left", &format!("    {put}\n    put Left"));
+        let solid = format!("solid Room {{ bought \"a board\" 20g; box all 41mm x 41mm x {high} }}\nassembly Stand {{");
+        let source = main.replace("assembly Stand {", &solid).replace("    put Left", &format!("    {put}\n    put Left"));
         dir.write("hw/main.nhl", source.replace(unit, &format!("{unit}        {says}\n")).as_bytes());
         dir.found(&skin)
     };
     let there = "put Room at 0mm 25mm 39.5mm turn z 180deg glued";
-    assert_eq!(with(there, "stand-in Room"), [""; 0]);
+    assert_eq!(with("5mm", there, "stand-in Room"), [""; 0]);
     // Without the word both are there.
-    let twice = with(there, "");
+    let twice = with("5mm", there, "");
     assert!(twice.iter().any(|f| f.starts_with("M009 the board of hub is ") && f.contains(" deep in Room")), "{twice:#?}");
     let one = |found: Vec<String>, words: &str| assert!(found.len() == 1 && found[0].contains(words), "{words}: {found:#?}");
     one(
-        with("put Room at 0mm 25mm 45mm turn z 180deg glued", "stand-in Room"),
+        with("5mm", "put Room at 0mm 25mm 45mm turn z 180deg glued", "stand-in Room"),
         "M009 the board of hub is 5.0 mm outside of Room, which stands in for it",
     );
-    one(with("", "stand-in Core"), "M009 no solid Core that is bought is in the body of stand, to stand in for hub");
-    one(with(there, "stand-in Rom"), "E040 there is no solid `Rom`");
+    one(with("5mm", "", "stand-in Core"), "M009 no solid Core that is bought is in the body of stand, to stand in for hub");
+    one(with("5mm", there, "stand-in Rom"), "E040 there is no solid `Rom`");
+    // Its socket is higher than that.
+    one(
+        with("2.4mm", there, "stand-in Room"),
+        "M009 Room, which stands in for hub, is smaller than that: beyond it reach hub/usb.j by 3.0 mm",
+    );
 }
 
 /// What a program for solids makes of a skin and the bodies that are to be cut out of it.
@@ -355,7 +360,10 @@ fn the_skin_of_the_next_link_covers_too() {
 
     // A hood that is no skin covers nothing.
     let bare = found(&HOODED.replace("glued; skin Hood", "glued"), "-12deg..12deg");
-    assert!(bare.iter().any(|x| x.0 && x.1.contains("Stand: the skin is open at ") && x.1.contains("behind that lie Post")), "{bare:#?}");
+    let behind = "behind that lie Post, the board of hub";
+    assert!(bare.iter().any(|x| x.0 && x.1.contains("Stand: the skin is open at ") && x.1.contains(behind)), "{bare:#?}");
+    // One opening, one finding.
+    assert_eq!(bare.iter().filter(|x| x.1.contains("is open at ")).count(), 1, "{bare:#?}");
 
     // Beside both: 13 mm from the hood, less what the cells of 1 mm swallow, and the place in the axes of the link.
     let horned = found(&HOODED.replace("put Post glued", "put Post glued; put Horn glued"), "-12deg..12deg");

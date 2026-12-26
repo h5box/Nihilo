@@ -143,7 +143,7 @@ pub fn waiting(specs: &[AssemblySpec]) -> Vec<&str> {
 /// as long as nobody knows where its parts are.
 pub fn assembled(specs: &[AssemblySpec], all: &[Made], d: Option<&Design>, there: Option<Placed>) -> (Vec<Assembled>, Diags) {
     let (out, mut diags) = put_together(specs, all, d, there);
-    out.iter().for_each(|a| diags.extend(a.uncovered(|_| true)));
+    out.iter().for_each(|a| diags.extend(a.uncovered(|_| true, &BTreeMap::new())));
     (out, diags)
 }
 
