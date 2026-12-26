@@ -1895,13 +1895,14 @@ instance. Whoever knows it writes the line of the note into the source, with the
 
 ### F032 - A spark has a long way to what takes it
 
-A TVS diode, or another part whose datasheet names the spark that it takes, is connected to a contact
-of a connector, but more than 10 mm of copper lie between the two. A spark rises to 30 A within a
-nanosecond, a millimetre of track has about 1 nH, so each adds about 30 V to what the part lets
-through, and everything connected there gets them. The red team reckons without these millimetres:
-its R002 holds for a part right at the contact. The compiler puts such parts there on its own, unless
-the source or the room does not let it. The distance is an estimate; where an area leads there, the
-straight line counts. Whether the track passes the part before it reaches the chip is not checked.
+A TVS diode, or another part whose datasheet names the spark that it takes, is connected to a contact of a connector,
+but more than 10 mm of copper lie between the two. A spark rises to 30 A within a nanosecond, a millimetre of track has
+about 1 nH, so each adds about 30 V to what the part lets through, and everything connected there gets them. The red
+team reckons without these millimetres: its R002 holds for a part right at the contact. The compiler puts such parts
+there on its own, unless the source or the room does not let it, and lays the track from the contact to them first where
+it would be longer than those 10 mm. The second distance is that of the two in a straight line: where both are alike,
+only another place or another part helps. The limit is an estimate; where an area leads there, the straight line counts.
+Whether the track passes the part before it reaches the chip is not checked.
 
 ### F033 - The diode behind a switch stands far from it
 

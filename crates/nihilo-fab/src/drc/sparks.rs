@@ -13,6 +13,7 @@ struct Far {
     contact: PinRef,
     clamp: PartId,
     mm: f64,
+    straight_mm: f64,
 }
 
 /// One warning for each plug, about the contact that is worst off.
@@ -23,7 +24,10 @@ pub fn check(s: &Scene, out: &mut Diags) {
         for &plug in &net.plugs {
             let pins = s.d.parts[plug].pins.iter().enumerate().filter(|(_, n)| **n == Some(net.net)).map(|(pin, _)| pin);
             for contact in pins.map(|pin| PinRef { part: plug, pin }) {
-                let far = |clamp: &PartId| Some(Far { contact, clamp: *clamp, mm: between(s, &ways, net.net, contact, *clamp)? });
+                let far = |clamp: &PartId| {
+                    let (mm, straight_mm) = between(s, &ways, net.net, contact, *clamp)?;
+                    Some(Far { contact, clamp: *clamp, mm, straight_mm })
+                };
                 let closest = net.clamps.iter().filter_map(far).min_by(|a, b| a.mm.total_cmp(&b.mm));
                 worst.entry(plug).or_default().extend(closest.filter(|f| f.mm > SPARK_MM));
             }
@@ -34,13 +38,14 @@ pub fn check(s: &Scene, out: &mut Diags) {
         let (contact, clamp) = (d.pin_path(far.contact), &d.parts[far.clamp]);
         let plug = &d.parts[far.contact.part].path;
         let text = format!(
-            "a spark into {contact} runs through {} mm of copper before {} takes it: what is connected gets the volts that build up on the way",
+            "a spark into {contact} runs through {} mm of copper before {}, {} mm away, takes it: what is connected gets the volts that build up on the way",
             short(far.mm),
-            clamp.path
+            clamp.path,
+            short(far.straight_mm)
         );
         let help = format!("write `place {} near {plug} within 4mm`, or give {plug} a part of its own for it", clamp.path);
         let diag = Diag::warning("F032", text).about(contact).about(clamp.path.clone()).at_opt(clamp.origin.as_ref());
-        out.push(diag.help(help).data(json!({ "is_mm": far.mm, "wanted_mm": SPARK_MM })));
+        out.push(diag.help(help).data(json!({ "is_mm": far.mm, "straight_mm": far.straight_mm, "wanted_mm": SPARK_MM })));
     }
 }
 
@@ -65,7 +70,7 @@ pub fn kicks(s: &Scene, out: &mut Diags) {
             };
             let ways = Ways::new(s, net);
             let contact = PinRef { part: switch, pin: output };
-            let far = (0..d.parts.len()).filter(takes).filter_map(|x| Some((between(s, &ways, net, contact, x)?, x)));
+            let far = (0..d.parts.len()).filter(takes).filter_map(|x| Some((between(s, &ways, net, contact, x)?.0, x)));
             let Some((mm, diode)) = far.min_by(|a, b| a.0.total_cmp(&b.0)).filter(|x| x.0 > KICK_MM) else { continue };
             let (name, pin) = (&d.parts[diode].path, d.pin_path(contact));
             let text = format!(
@@ -80,9 +85,9 @@ pub fn kicks(s: &Scene, out: &mut Diags) {
     }
 }
 
-/// Millimetres from the contact to the closest pad of the clamp. An area is taken to lead straight there,
+/// Millimetres from the contact to the closest pad of the clamp, along the copper and straight. An area is taken to lead straight there,
 /// which is the least that it can be. `None` where no copper does: that is another fault.
-fn between(s: &Scene, ways: &Ways, net: NetId, contact: PinRef, clamp: PartId) -> Option<f64> {
+fn between(s: &Scene, ways: &Ways, net: NetId, contact: PinRef, clamp: PartId) -> Option<(f64, f64)> {
     let ends = |is: &dyn Fn(PartId, &Pad) -> bool| {
         let layers = s.copper.iter().enumerate().flat_map(|(layer, all)| all.iter().enumerate().map(move |(i, c)| (layer, i, c)));
         let own = layers.filter(|(.., c)| matches!(c.what, What::Pad(part, k) if is(part, &s.d.footprint(part).pads[k])));
@@ -90,10 +95,11 @@ fn between(s: &Scene, ways: &Ways, net: NetId, contact: PinRef, clamp: PartId) -
     };
     let from = ends(&|part, pad| part == contact.part && s.d.pad_pin(part, pad) == Some(contact));
     let to = ends(&|part, pad| part == clamp && s.d.pad_net(part, pad) == Some(net));
+    let all = from.iter().flat_map(|a| to.iter().map(move |b| nihilo_geom::length((a.1.0 - b.1.0, a.1.1 - b.1.1))));
+    let straight = all.min_by(f64::total_cmp)?;
     if s.l.pours.iter().any(|p| p.net == net) {
-        let all = from.iter().flat_map(|a| to.iter().map(move |b| nihilo_geom::length((a.1.0 - b.1.0, a.1.1 - b.1.1))));
-        return all.min_by(f64::total_cmp);
+        return Some((straight, straight));
     }
     let pads = |all: &[((usize, usize), nihilo_geom::Point)]| all.iter().map(|e| e.0).collect::<Vec<_>>();
-    ways.between(&pads(&from), &pads(&to)).map(|w| w.mm)
+    ways.between(&pads(&from), &pads(&to)).map(|w| (w.mm, straight))
 }

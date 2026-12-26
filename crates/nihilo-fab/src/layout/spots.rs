@@ -487,7 +487,15 @@ impl<'a> Finder<'a> {
             }
         }
         let lines = |(layer, way): (Copper, Vec<Point>)| {
-            let way = straightened(&way);
+            let mut way = straightened(&way);
+            // The step from copper that was there onto the raster is shorter than the track is wide: KiCad takes such a piece for a
+            // loose end. The way leads straight to the next corner where that has room.
+            if let [.., next, step, from] = way[..]
+                && far(step, from) < r.track_mm
+                && self.copper_fits(net, &Shape::stroke(from, next, r.track_mm), layer)
+            {
+                way.remove(way.len() - 2);
+            }
             way.windows(2).map(|w| Track { net, layer, width_mm: r.track_mm, from: w[1], to: w[0] }).collect::<Vec<_>>()
         };
         let via = hole.map(|(x_mm, y_mm)| Via { net, x_mm, y_mm, drill_mm: r.via_drill_mm, diameter_mm: r.via_mm });
