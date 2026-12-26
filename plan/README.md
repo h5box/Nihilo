@@ -21,7 +21,7 @@ gets it to files that one may order. It is reached when
    real board, which is put off, no board is bought for now);
 5. of the seven boards on which the router fails most, laid out twice each, twelve of the fourteen runs are complete (six today);
 6. a second of `examples/arm6` takes a tenth of what it takes today, about 200 seconds of one processor;
-7. the first answers of a real Arm chip: an RP2040 on a small board that is at hand since 26 December ([NEXT.md](NEXT.md), 1.1).
+7. the first answers of a real Arm chip: an RP2040 on a small board gave them on 26 December ([NEXT.md](NEXT.md), 1.1); ours has to take them over.
 
 ## Who does what
 
