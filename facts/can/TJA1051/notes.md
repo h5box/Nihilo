@@ -1,0 +1,10 @@
+- Table 2 (p3) lists `TJA1051T/3` without the `/1J` packing suffix and gives no packing quantity or ambient temp range; only `Tvj = -40..150 C` is specified.
+- `TJA1051T` (pin 5 n.c., internal `VIO=VCC`) and `TJA1051T/E` (pin 5 `EN`, adds Off mode besides Silent) share the SO8 (`SOT96-1`) case; `TJA1051TK/3` is HVSON8 so omitted.
+- Table 5 (p7) transient ratings `Vtrt` on CANH/CANL (IEC TS 62228 / ISO 7637-2): pulse 1 `-100 V` min, pulse 2a `75 V` max, pulse 3a `-150 V` min, pulse 3b `100 V` max.
+- Table 5 (p7) ESD HBM is `±8 kV` on CANH/CANL and `±4 kV` on any other pin (lowest `4 kV` used); MM is `±300 V`, CDM `±500 V` (`±750 V` corner pins).
+- No separate recommended operating conditions table; `VCC` and `VIO` operating ranges come from Table 7 (p8), and `theta-ja` is printed as `155 K/W` in Table 6 (p7).
+- `RXD` `max` uses `IOL` min `2 mA` at `VRXD = 0.4 V`; `IOH` is `-1` to `-8 mA` at `VRXD = VIO - 0.4 V` (smallest magnitude `1 mA`).
+- `VO(rec)` typ is printed as `0.5 VCC` (left `-`); `IL` is `-5..+5 uA`, `bus_short` CANH is `-100/-70/-40 mA`, and TXD `IIL` is `-260/-150/-30 uA` (pull-up to `VIO`).
+- Table 1 (p2) quick reference prints `ICC` min `2.5 mA` (recessive) and `20 mA` (dominant), absent in Table 7 (p8); Table 7 is used. `tto(dom)TXD` min `0.3 ms` is legacy ISO; SAE J2284 requires `0.8 ms`.
+- `Vuvd(VIO)` is `1.3 / 2.0 / 2.7 V` (Table 7, p8); `loop_delay` uses `VIO`-pin version (`40..250 ns` vs `40..220 ns` for non-`VIO`). `VIH`/`VIL` reference `VIO` (`2.8..5.5 V`).
+- Fig 9 (`SOT96-1`, p15) has no land pattern (`land_*` left `-`); `D` and `E` exclude mold/metal protrusions (0.15 mm and 0.25 mm max per side). Contents page (p25) numbers are off by 1 vs PDF pages.

@@ -1,0 +1,10 @@
+- All three parts share SLLSEQ7F (Rev F, May 2025) in SOIC-8 (D, D0008A); only G-suffix variants support 5 Mbps CAN FD, while TCAN330/334/337 support 1 Mbps.
+- TCAN330DR and TCAN334DR each have two mode pins (pin 5 SHDN plus pin 8 S or STB); modes records pin 8 (silent, standby) because only one word is allowed, and TCAN337DR adds open-drain FAULT on pin 5.
+- Shutdown mode supply current (SHDN = VCC) is 1 uA max at TA < 85 C and 2.5 uA max over full range; current_standby records Silent (2.5 mA max) for TCAN330DR/TCAN337DR and Standby (20 uA max; 15 uA max at TA < 85 C) for TCAN334DR.
+- Misprint on page 5 (Section 5.2): prints IEC 61400-4-2 instead of IEC 61000-4-2 (page 1 prints IEC61000-4-2).
+- Section 5.2 HBM ESD is ±4000 V on all pins except CANH/CANL (±25000 V); esd-hbm records the lower value (4000 V).
+- For TCAN337DR open-drain FAULT, max uses ICL min 4 mA (page 8) rather than Section 5.3 push-pull IOH/IOL (±2 mA, page 5); IO(LOGIC) abs max is 8 mA (page 5).
+- Section 5.4 PD = 65 mW (page 6) is average operating dissipation at TJ = 27 C, 500 kHz, not a package maximum rating, so watts is -.
+- UV(VCC) rising is 2.2 V typ / 2.6 V max with 200 mV typ hysteresis (page 6); lockout records falling (1.65 / 2 / 2.5 V). tRXD_DTO is 1.6 / 3 / 5 ms (page 9); dominant_timeout records tTXD_DTO.
+- Section 5.6 also lists highly loaded loop delay (RL = 120 ohm, CL = 200 pF): 120 ns typ / 180 ns max; loop_delay records the 60 ohm row.
+- VOD(R) with RL = 60 ohm is -120 to 12 mV (page 7); recessive_difference records the no-load full-temperature row (-50 to 100 mV).

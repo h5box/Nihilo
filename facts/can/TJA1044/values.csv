@@ -1,0 +1,53 @@
+part,item,least,typical,most,unit,condition,page
+all,data_rate,-,-,5,Mbit/s,-,1
+TJA1044T,data_rate,-,-,1,Mbit/s,-,1
+all,modes,-,standby,-,-,-,1
+all,dominant_h,2.75,3.5,4.5,V,; RL=50..65ohm TXD=0V,12
+all,dominant_l,0.5,1.5,2.25,V,; RL=50..65ohm TXD=0V,12
+all,dominant_difference,1.5,-,3,V,; RL=50..65ohm,12
+all,recessive,2,-,3,V,; Normal mode no load typ 0.5VCC,12
+all,recessive_difference,-50,-,50,mV,; Normal mode no load,12
+all,receiver_threshold,0.5,-,0.9,V,; Normal mode -12V<=VCAN<=12V,12
+all,receiver_hysteresis,50,-,300,mV,; Normal mode,12
+all,common_range,-12,-,12,V,; VCANL/VCANH receiver,12
+all,bus_ohms,9,15,28,kohm,; Ri -2V<=VCAN<=7V,13
+all,bus_leakage,-,-,5,uA,; IL VCC=VIO=0V VCANH=VCANL=5V unsigned -5..5uA,13
+all,bus_short,-,70,100,mA,; IO(sc)dom CANH=-100..-70mA unsigned,12
+all,delay_dominant,-,65,100,ns,; other variants Normal mode,14
+all,delay_recessive,-,90,100,ns,; other variants Normal mode,14
+all,delay_receive_dominant,-,60,140,ns,; other variants Normal mode,14
+all,delay_receive_recessive,-,65,125,ns,; other variants Normal mode,14
+all,loop_delay,50,-,210,ns,; td(TXDL-RXDL) Normal mode,14
+TJA1044T,loop_delay,50,-,230,ns,; td(TXDL-RXDL) Normal mode,14
+all,dominant_timeout,0.8,3,6.5,ms,; tto(dom)TXD,14
+all,bus_capacitance,-,-,20,pF,; Ci(cm),13
+all,current_dominant,20,45,60,mA,; Normal mode TXD=0V RL=60ohm,10
+all,current_recessive,2,5,10,mA,; Normal mode TXD=VIO,10
+all,current_standby,-,10,15,uA,; ICC Standby VTXD=VCC,10
+TJA1044GT/3,current_standby,-,0.1,1,uA,; ICC Standby VTXD=VIO,10
+all,io_current,-,-,-,-,-,-
+TJA1044GT/3,io_current,-,170,300,uA,; IIO Normal dominant VTXD=0V,11
+all,lockout,1.3,2.4,3.4,V,; Vuvd(swoff)(VCC),10
+TJA1044GT/3,lockout,2.4,2.6,2.8,V,; Vuvd(swoff)(VIO),11
+all,input_high,2,-,-,V,pin=TXD/STB vcc=4.5V..5.5V,11
+TJA1044GT/3,input_high,0.7,-,-,xVCC,pin=TXD/STB vcc=2.91V..5.5V,11
+all,input_low,-,-,0.8,V,pin=TXD/STB vcc=4.5V..5.5V,11
+TJA1044GT/3,input_low,-,-,0.3,xVCC,pin=TXD/STB vcc=2.91V..5.5V,11
+all,input_rise,-,-,-,-,pin=- vcc=-,-
+all,input_fall,-,-,-,-,pin=- vcc=-,-
+all,input_ohms,-,-,-,-,pin=-,-
+all,input_pull,-,up,-,-,pin=TXD/STB,7
+all,input_current,-,-,270,uA,pin=TXD; IIL -270..-65uA (-60uA GT/3) unsigned,11
+all,input_current,-,-,15,uA,pin=STB; IIL -15..-1uA unsigned,11
+all,theta_jb,-,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,9
+all,shutdown_temperature,-,185,-,C,-,13
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+TJA1044GT/3,counts_from,-,CANL,-,-,pin=CANH,9
+TJA1044GT/3,counts_from,-,VIO,-,-,pin=TXD/RXD/STB,9
+TJA1044GT,counts_from,-,CANL,-,-,pin=CANH,9
+TJA1044GT,counts_from,-,VCC,-,-,pin=TXD/RXD/STB,9
+TJA1044T,counts_from,-,CANL,-,-,pin=CANH,9
+TJA1044T,counts_from,-,VCC,-,-,pin=TXD/RXD/STB,9

@@ -1,0 +1,9 @@
+- NXP product data sheet TJA1044 Rev. 7 (16 January 2023, 29 pp., from LCSC mirror after nxp.com returned 404); HVSON8 variants (BTK/CTK/GTK/GTK/3) are omitted from source.csv.
+- Pin 5 is VIO (power-in) on TJA1044GT/3 and NC on TJA1044GT and TJA1044T; Table 2 (p.3) gives no packing qty or ambient TA (all specs use virtual junction Tvj = -40..+150 C).
+- TJA1044T supports up to 1 Mbit/s (loop delay max 230 ns); TJA1044GT and TJA1044GT/3 support CAN FD up to 5 Mbit/s (loop delay max 210 ns).
+- Abs max V(CANH-CANL) is -27..+27 V (p.9); other non-supply pins are -0.3 V to VIO+0.3 V (VCC+0.3 V for non-VIO), never exceeding 7 V (Note 2).
+- HBM ESD (p.9) is +/-4 kV on any pin and +/-8 kV on CANH/CANL; esd-hbm records the lowest (4000 V). IEC 61000-4-2 on CANH/CANL is +/-8 kV (esd-bus).
+- Standby UVLO Vuvd(stb)(VCC) is 3.5/4/4.3 V (p.10); switch-off UVLO Vuvd(swoff)(VCC) is 1.3/2.4/3.4 V for TJA1044T/GT and Vuvd(swoff)(VIO) is 2.4/2.6/2.8 V for TJA1044GT/3.
+- RXD max uses IOL min 1 mA (p.11, IOL 1..12 mA, IOH -9..-1 mA); TXD and STB have internal pull-ups to VCC/VIO (p.7 Sec 7.3.2).
+- Standby IIO on TJA1044GT/3 is 10 typ / 16.5 max uA (p.11); normal recessive IIO is 10/17/30 uA. Thermal Table 6 (p.10) gives Rth(j-a) = 94 K/W typ for SO8 (no Rth(j-c) or watts).
+- SOT96-1 (SO8) package outline (p.19) has no recommended PCB land pattern in this datasheet; all land_* fields are -.

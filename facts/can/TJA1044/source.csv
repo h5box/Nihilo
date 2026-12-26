@@ -1,0 +1,14 @@
+item,value,case,ambient,packing,differs,page
+maker,NXP Semiconductors,,,,,1
+title,High-speed CAN transceiver with Standby mode,,,,,1
+document,TJA1044,,,,,1
+revision,7,,,,,1
+date,16 January 2023,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/bda031034c4cd77469bdb9c780fe6a9f.pdf,,,,,-
+sha256,7b46c806db7f44198f14aec2de8923155873b083780c643794e41232d565018b,,,,,-
+pages,29,,,,,-
+number,TJA1044GT/3,SO8,-,-,-,3
+number,TJA1044GT,SO8,-,-,-,3
+number,TJA1044T,SO8,-,-,data_rate=1Mbit/s,3
+number,TJA1044BT,SO8,-,-,-,3
+number,TJA1044CT,SO8,-,-,-,3
