@@ -696,7 +696,7 @@ assembly Duckling {
     screws neck-back-right "M2" 12mm tapping in SkinNeckBack.servo-right
     screws neck-front-right "M2" 12mm tapping in SkinNeckFront.servo-right
     put HeadTopReady as head-top at 0mm 0.1mm 0mm from z
-    screws head-ahead "M3" 8mm button in head.mount.shell
+    screws head-ahead "M3" 8mm in head.mount.shell
     put SkinHeadBottom at 0mm 0.1mm 0mm from back z tilted glued
     screws head-behind "M3" 8mm button in SkinHeadBottom.seam
     put TrunkBackReady as back from back x tilted
