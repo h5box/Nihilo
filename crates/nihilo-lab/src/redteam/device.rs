@@ -428,11 +428,11 @@ pub fn is_told_by_the_world(class: PartClass) -> bool {
     matches!(class, PartClass::Sensor | PartClass::Switch | PartClass::Harness | PartClass::Motor | PartClass::Servo)
 }
 
-/// The class of a part, by who has it in hands. A battery that is wired to the device is delivered with it, but is
-/// plugged, turned round, emptied and filled by people, like what the harness brings.
+/// The class of a part, by who has it in hands. A battery is delivered with the device, but is plugged or soldered in,
+/// turned round, emptied and filled by people, like what the harness brings.
 pub fn handled(d: &Design, part: PartId) -> PartClass {
-    let def = d.def(part);
-    if def.class == PartClass::Battery && !def.on_board() { PartClass::Harness } else { def.class }
+    let class = d.def(part).class;
+    if class == PartClass::Battery { PartClass::Harness } else { class }
 }
 
 fn knobs(d: &Design) -> (Vec<Knob>, Vec<String>) {
