@@ -1,0 +1,10 @@
+- Target LMR38010FDDAR is FPWM (no spread spectrum); SDDAR is PFM + spread spectrum, FSDDAR is FPWM + spread spectrum (p. 3); .A variants omitted (p. 32).
+- IQ(Non-SW)=40 uA (p. 5) and ISUPPLY=40 uA (p. 7) apply to PFM variants only, so quiescent_current is - for FDDAR; IL-NEG=-0.5 A (FPWM), IL-ZC=0.01 A (PFM).
+- SW <10 ns transient abs max is -5.0..85.3 V; ESD CDM is +/-500 V (p. 4); RthetaJA on TI EVM is 29 C/W (p. 5).
+- SYNC frequency range is 300..2100 kHz (p. 4); spread spectrum span is +/-8% max (p. 6) vs +/-4% typ (p. 7).
+- Table 7.5 (p. 5) lists tON-MIN 80 ns typ / 131 ns max (p. 14 text says 75 ns typ); tON-MAX is 5 us typ.
+- EN must not float (pp. 3, 26); p. 5 labels VEN-H/VEN-L as levels with TYP between MIN and MAX, entered as enable_rise/enable_fall thresholds.
+- PG upper OVP threshold is 110/112/114% rising, VPG-HYS is 2.2% typ (p. 6); lower rising threshold not printed numerically (Fig. 8-6 shows VPG-LOW-DN+VPG-HYS).
+- Hiccup activates after 256 consecutive cycles and waits THICCUP ~76 ms typ (p. 15).
+- Table 9-1 (p. 19, VOUT=5 V, 400 kHz) uses L=33 uH, COUT=3x22 uF (66 uF; min 2x22 uF); p. 21 requires min 4.7 uF CIN + 100..220 nF.
+- DDA0008B (p. 38) metal pad copper is (2.95) x (4.9) mm; solder mask opening is (2.71) x (3.4) mm.
