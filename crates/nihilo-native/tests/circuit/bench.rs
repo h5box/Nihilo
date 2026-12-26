@@ -96,6 +96,8 @@ impl Bench {
             accessories: Vec::new(),
             off_board: false,
             plug: None,
+            plug_pins: Vec::new(),
+            plug_varies: None,
             mass_g: None,
             forgets: None,
             assumes: Vec::new(),

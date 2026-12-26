@@ -776,6 +776,15 @@ that carries all of its nets takes another one. Housings of 2.0 mm and 2.5 mm lo
 from the packages and are compared letter by letter, so two makers' numbers for one shape are told as well. Where
 either says nothing, nothing is judged.
 
+### C082 - A plug whose contacts lie in another order than those of its socket
+
+The housing fits and the nets are the right ones, but at other contacts: a bus servo then sends the current of its motor through
+the signal wire of the controller. Makers count from either end, so the package of the part says which pin lies at which contact of the
+socket, `plug "5264-3P" SIGNAL VCC GND`, from pad 1 on, and that is compared with every socket on the board that takes the plug and
+carries all of its nets, also through a cable of the bench with less than 1 ohm. An error. Where sellers do not agree, as with
+the plugs of lithium cells, the package says `varies` and why, and the check only reminds you to measure before you connect it.
+A part whose package names no contacts is not judged.
+
 ### C069 - Measured against itself
 
 The converter of most controllers says how many parts of its own supply a voltage is. A divider from that supply therefore

@@ -123,6 +123,12 @@ pub struct PartDef {
     /// The housing on its leads, or the one that goes into it, as its maker numbers that: `PHR-2`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plug: Option<String>,
+    /// Of a part with a plug at its leads: the pin at each contact of the socket, from contact 1 on; `None` for an empty one.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub plug_pins: Vec<Option<usize>>,
+    /// Why nobody can count on that order: those who sell the part do not agree.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plug_varies: Option<String>,
     /// What one piece weighs.
     #[serde(default)]
     pub mass_g: Option<f64>,

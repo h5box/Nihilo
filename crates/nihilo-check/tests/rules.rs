@@ -1981,6 +1981,44 @@ fn a_plug_goes_into_its_socket() {
     assert_eq!(found("w: Wide\nw.P1 -- VIN\nw.P2 -- GND"), [""; 0]);
 }
 
+/// The same nets at both, and at other contacts: what is plugged in gets its supply the wrong way round.
+#[test]
+fn a_plug_meets_its_socket_contact_by_contact() {
+    let found = |more: &str| {
+        let all = check(&format!("use checked\ndevice T {{ {BASE}\nnet VB 4.2V\n{more}\n}}"));
+        all.0.into_iter().filter(|d| d.code == "C082").map(|d| (d.severity, d.message)).collect::<Vec<_>>()
+    };
+    let error = |text: &str| vec![(nihilo_ir::Severity::Error, text.to_string())];
+    let fitted = "cell: Fitted\ncell.PLUS -- VB\ncell.MINUS -- GND\n";
+    let (right, wrong) = ("s: Narrow\ns.P1 -- GND\ns.P2 -- VB\n", "s: Narrow\ns.P1 -- VB\ns.P2 -- GND\n");
+    assert_eq!(found(&format!("{fitted}{right}")), []);
+    let text =
+        "s and the plug PHR-2 of cell differ: contact 1 of the socket is VB, of the plug MINUS (GND); contact 2 GND, of the plug PLUS (VB)";
+    assert_eq!(found(&format!("{fitted}{wrong}")), error(text));
+    // Once for each socket, however many hang on it; and each socket for itself.
+    let second = "other: Fitted\nother.PLUS -- VB\nother.MINUS -- GND\n";
+    assert_eq!(found(&format!("{fitted}{second}{wrong}")), error(text));
+    assert_eq!(found(&format!("{fitted}{wrong}t: Narrow\nt.P1 -- GND\nt.P2 -- VB\n")), error(text));
+    // Through a cable of the bench.
+    let cable = "net FAR\ncell: Fitted\ncell.PLUS -- FAR\ncell.MINUS -- GND\nharness { c: Cable2\n c.PLUS_A -- VB\n c.PLUS_B -- FAR }\n";
+    assert_eq!(found(&format!("{cable}{right}")), []);
+    assert_eq!(found(&format!("{cable}{wrong}")), error(&text.replace("PLUS (VB)", "PLUS (FAR)")));
+    let two =
+        "net AWAY\nharness { d: Cable2\n d.PLUS_A -- VB\n d.PLUS_B -- AWAY }\nother: Fitted\nother.PLUS -- AWAY\nother.MINUS -- GND\n";
+    assert_eq!(found(&format!("{cable}{two}{wrong}")).len(), 1);
+    // An open switch joins nothing: the other supply is no way to this socket.
+    let pinched = format!("net VC 4.2V\nharness {{ p: Pinch\n p.A -- VB\n p.B -- VC }}\n{fitted}s: Narrow\ns.P1 -- VC\ns.P2 -- GND");
+    assert_eq!(found(&pinched), []);
+    // Nobody knows how that one comes.
+    let either = "cell: EitherWay\ncell.PLUS -- VB\ncell.MINUS -- GND\n";
+    for socket in [right, wrong] {
+        let note = "nobody can say how the plug PHR-2 of cell is wired: shops fit it either way";
+        assert_eq!(found(&format!("{either}{socket}")), [(nihilo_ir::Severity::Note, note.to_string())]);
+    }
+    // A package that says nothing is not judged.
+    assert_eq!(found(&format!("cell: Leads\ncell.PLUS -- VB\ncell.MINUS -- GND\n{wrong}")), []);
+}
+
 /// A charger for 0.5 A in a device that takes 2 A: the cell beside it gives the rest.
 #[test]
 fn a_charger_carries_no_more_than_it_has() {

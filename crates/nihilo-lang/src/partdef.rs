@@ -305,6 +305,8 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             accessories: Vec::new(),
             off_board: false,
             plug: None,
+            plug_pins: Vec::new(),
+            plug_varies: None,
             mass_g: None,
             forgets: None,
             assumes: Vec::new(),
@@ -509,7 +511,19 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                 def.stimuli.push(StimulusDef { name, default, range: Some(all), bench, passing, differs, instrument, brief, ask, hand });
             }
             "off-board" => def.off_board = true,
-            "plug" => def.plug = Some(a.string("the number of the housing in quotes, like \"PHR-2\"")?.to_string()),
+            "plug" => {
+                def.plug = Some(a.string("the number of the housing in quotes, like \"PHR-2\"")?.to_string());
+                def.plug_pins.clear();
+                def.plug_varies = None;
+                while a.peek().is_some() {
+                    if a.eat("varies") {
+                        def.plug_varies = Some(a.string("in quotes, who fits the plug the other way round")?.to_string());
+                        break;
+                    }
+                    let pin = if a.eat("empty") { None } else { Some(pin_arg(a.next("the pin at the next contact")?, &def.pins)?) };
+                    def.plug_pins.push(pin);
+                }
+            }
             "mass" => def.mass_g = Some(a.positive(Unit::Gram)?),
             "forgets" => def.forgets = Some(a.string("in quotes, what it no longer knows after its supply was gone")?.to_string()),
             "assumes" => def.assumes.push(a.string("in quotes, what its model leaves out or which number is an estimate")?.to_string()),
