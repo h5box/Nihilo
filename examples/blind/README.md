@@ -96,7 +96,9 @@ The judge found four gaps, and the designer has mended them since: a wrist turne
 
 On 26 December `nihilo faults` broke its 75 parts, one fault at a time, 395 in all. Three break the promise that no more than 2 V are left for the servos 100 ms after the button is pressed. Two of them leave 2.3 V and
 3.3 V, on which such a servo does not move: the first contact of the servos' plug open, and `rsv1` shorted, which then shorts a pin of the controller to 3.3 V. The third leaves 12 V: the two wires of the button that touch.
-What 62 others do no scenario shows.
+What 62 others do no scenario shows. `nihilo fab` has begun since to break the parts by itself, and gave no package any more. So all three are settled. The first was a picture that was wrong: the source
+only said that the servos and the computer lie on ground, and with the plug's contact open the computer lost its ground, too. Now it says at which contact each wire is plugged in, and this fault is noticed and
+safe. `rsv1` is two resistors. The third no board with one contact can cure: it stands in the source as an exclusion, and `HANDOVER.md` asks for a sleeve on each end, a cable that is fixed, and a try before every lesson.
 
 That night its worst fault came to light, and not here: whoever wrote the shopping list of the duck held the drawing of the servo beside our sockets. The servo has its signal at the bevelled corner of the plug,
 this board had ground there, and so had the main board of the duck. A bought cable would have led the current of the motors back through the signal. Neither the designer nor the judge nor any attack had seen it: the
