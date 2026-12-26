@@ -24,7 +24,7 @@
 #include <string.h>
 
 #define NH_DOFS (NH_LINKS * 2 + 6)
-#define NH_ROWS (NH_LINKS * 4 + NH_TOUCHING * 2)
+#define NH_ROWS (NH_LINKS * 6 + NH_TOUCHING * 2)
 #define NH_FEW 64 /* rounds of Newton's method before it is called a failure */
 
 /* ------------------------------------------------------------------ vectors */
@@ -723,25 +723,42 @@ static void fill(moment *n) {
         n->before[i] = i - 1;
 }
 
+/* rad of the swing of what presses on a spring, for each step: its force is then within 2 %. */
+#define NH_SWING 0.3
+
+/* rad/s with which a link swings on what lies in its way, with all that moves along. */
+static double swing(const moment *n, const nh_link_state *s, int link) {
+    moment alone = *n;
+    for (int i = 0; i < n->dofs; i++)
+        for (int j = i; j >= 0; j = n->before[j])
+            alone.h[i][j] = n->m[i][j];
+    factor(&alone);
+    double x[NH_DOFS] = {0};
+    x[n->first[link]] = 1;
+    solve(&alone, x);
+    return sqrt(s->thing.stiffness * s->thing.lever * s->thing.lever * x[n->first[link]]);
+}
+
 /* The coming step: the moment it starts from, the speeds it leads to, what pushes meanwhile. */
 typedef struct {
     moment n;
     double v[NH_DOFS];
     row rows[NH_ROWS];
-    int rub[NH_LINKS], wall[NH_LINKS], gear[NH_LINKS]; /* rows of a link, -1: none */
-    int turn[NH_LINKS];                                /* what rubs at its rotor */
-    double up[NH_LINKS], down[NH_LINKS];               /* most that rubs at a joint */
-    double turn_up[NH_LINKS], turn_down[NH_LINKS];     /* and at its rotor */
+    int rub[NH_LINKS], wall[NH_LINKS], gear[NH_LINKS], thing[NH_LINKS]; /* rows of a link, -1: none */
+    int turn[NH_LINKS];                                                 /* what rubs at its rotor */
+    double up[NH_LINKS], down[NH_LINKS];                                /* most that rubs at a joint */
+    double turn_up[NH_LINKS], turn_down[NH_LINKS];                      /* and at its rotor */
     contact contacts[NH_TOUCHING];
     int touching;
 } coming;
 
-/* False if the equations were not solved to the end. The stops of the link `without` are taken away; -1: of none. */
+/* False if the equations were not solved to the end. The stops of the link `without`, and what lies in its way, are
+ * taken away; -1: of none. */
 static bool foresee(const nh_machine *m, const nh_bodies *b, double h, int without, coming *c) {
     moment *n = &c->n;
     double right[NH_DOFS], diag[NH_DOFS] = {0}, none[NH_DOFS] = {0};
     row *rows = c->rows;
-    int count = 0, *rub = c->rub, *wall = c->wall, *gear = c->gear, *turn = c->turn;
+    int count = 0, *rub = c->rub, *wall = c->wall, *gear = c->gear, *turn = c->turn, *thing = c->thing;
     look(m, b, n);
     memcpy(c->v, n->v, sizeof(double) * (size_t)n->dofs);
     times(n, none, n->v, right);
@@ -752,7 +769,7 @@ static bool foresee(const nh_machine *m, const nh_bodies *b, double h, int witho
         const nh_link *l = &m->link[k];
         const nh_link_state *s = &b->link[k];
         int d = n->first[k];
-        rub[k] = wall[k] = gear[k] = turn[k] = -1;
+        rub[k] = wall[k] = gear[k] = turn[k] = thing[k] = -1;
         if (!moves(l))
             continue;
         int driven = elastic(l) ? d + 1 : d;
@@ -807,6 +824,17 @@ static bool foresee(const nh_machine *m, const nh_bodies *b, double h, int witho
             wall[k] = count;
             rows[count++] = (row){NH_WALL, d, -1, 0, 0, l->stop_stiffness * from, slope, side, NULL};
         }
+        if (s->thing.side && k != without) {
+            double stiff = s->thing.stiffness * s->thing.lever * s->thing.lever;
+            double from = s->thing.angle - s->angle;
+            thing[k] = count;
+            /* By where the joint is when the step begins: then nothing is lost, and the blow is as hard as it is. That
+             * holds for steps that are short against the swing, as nh_bodies_fine makes them; in longer ones it would
+             * blow up. */
+            double late =
+                from * s->thing.side > -2 * h * fabs(s->speed) && swing(n, s, k) * h > NH_SWING ? h * stiff : 0;
+            rows[count++] = (row){NH_WALL, d, -1, 0, 0, stiff * from, late, s->thing.side, NULL};
+        }
     }
 
     bool room = touch(m, b, n, h, c->contacts, &c->touching, rows, &count);
@@ -858,6 +886,7 @@ void nh_bodies_step(const nh_machine *m, nh_bodies *b, double h) {
             continue;
         s->rubbed = c.rub[k] < 0 ? 0 : pushes(&rows[c.rub[k]], v, c.n.dofs);
         s->stopped = c.wall[k] < 0 ? 0 : pushes(&rows[c.wall[k]], v, c.n.dofs);
+        s->pinched = c.thing[k] < 0 ? 0 : s->thing.side * pushes(&rows[c.thing[k]], v, c.n.dofs) / s->thing.lever;
         int driven = elastic(l) ? d + 1 : d;
         double turned = c.turn[k] < 0 ? 0 : pushes(&rows[c.turn[k]], v, c.n.dofs);
         s->given = s->motor * l->ratio - rotor_of(l, s) * (v[driven] - c.n.v[driven]) / h -
@@ -908,9 +937,16 @@ static void feel(const nh_machine *m, const nh_bodies *b, double h, double *iner
             continue;
         double load = inertia[k], pace = acceleration[k], rests = 0;
         /* Behind a gear that gives way the motor feels the stop through the gear. */
-        if (!elastic(l) && c.wall[k] >= 0 && pushes(&c.rows[c.wall[k]], c.v, c.n.dofs) != 0) {
-            const row *stop = &c.rows[c.wall[k]];
-            rests = stop->side * stop->start > 0 ? stop->start / l->ratio : 0;
+        const int in_the_way[] = {c.wall[k], c.thing[k]};
+        bool leans = false;
+        for (int i = 0; i < 2 && !elastic(l); i++) {
+            const row *stop = in_the_way[i] < 0 ? NULL : &c.rows[in_the_way[i]];
+            if (!stop || pushes(stop, c.v, c.n.dofs) == 0)
+                continue;
+            leans = true;
+            rests += stop->side * stop->start > 0 ? stop->start / l->ratio : 0;
+        }
+        if (leans) {
             coming free;
             foresee(m, b, h, k, &free);
             factor(&free.n);
@@ -1052,6 +1088,28 @@ void nh_bodies_twist(nh_bodies *b, int link, double newton_metres) {
 void nh_bodies_load(nh_bodies *b, int link, double mass, const double at[3]) {
     b->link[link].load = positive(mass);
     memcpy(b->link[link].load_at, at, sizeof b->link[link].load_at);
+}
+
+void nh_bodies_pinch(nh_bodies *b, int link, const nh_thing *thing) {
+    b->link[link].thing = *thing;
+}
+
+double nh_bodies_fine(const nh_machine *m, const nh_bodies *b, double longest) {
+    double fine = longest;
+    bool known = false;
+    moment n;
+    for (int k = 0; k < m->links; k++) {
+        const nh_link_state *s = &b->link[k];
+        /* Twice as far as it gets in the longest step: until then it may get faster. */
+        if (!s->thing.side || s->thing.side * (s->angle - s->thing.angle) > 2 * longest * fabs(s->speed))
+            continue;
+        if (!known)
+            look(m, b, &n);
+        known = true;
+        double fast = swing(&n, s, k);
+        fine = fast * fine > NH_SWING ? NH_SWING / fast : fine;
+    }
+    return fine;
 }
 
 void nh_bodies_shaft(const nh_machine *m, const nh_bodies *b, int link, double *angle, double *speed) {

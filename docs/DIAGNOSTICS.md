@@ -908,7 +908,7 @@ connector says, and several contacts share their current evenly.
 
 A part of the `harness` of a device is on a net where a cable comes to. It stood for what is now at
 the other end: `without term` in the unit takes it away. Or it is on the shaft of a motor that moves a joint now,
-such as the load of a test bench. A bench supply may stay where the machine
+such as the load of a test bench. What has to be there in the machine as well stays without this question after `with term`. A bench supply may stay where the machine
 is fed from outside; J004 tells when there are two.
 
 ### J008 - A source, fuse or switch for too much current
@@ -1322,6 +1322,12 @@ turns is said by J028. Not said of what is drawn in the source, where a shaft in
 `nihilo motion --play FILE` reads a way that something else has worked out, a gait from MuJoCo for instance, and the file does not fit the machine:
 a column that no joint has, a line with too few numbers, a time that does not go on, a turn of the base that is no unit quaternion, or a joint
 beyond its `range`. The way is played all the same if only a range is broken. What hits what on it is said by J026.
+
+### J042 - Nothing was pinched
+
+A scenario puts something into the gap of a joint with `pinch`. As an error: the joint had already closed too far for it, so the thing was forced
+in, and its force is not that of the machine. Put it there earlier, or let the scenario begin with the joint open (`pose`). As a warning: the joint
+never came to it, and what the scenario expects of the force holds without having been tried.
 
 ## Firmware and simulation
 

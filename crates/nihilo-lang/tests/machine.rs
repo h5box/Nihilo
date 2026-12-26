@@ -210,6 +210,31 @@ fn what_people_get_wrong() {
         ("hub: Hub\n", "hub: Hub\nhub.V -- m.V\n", "E020 units are not wired to each other pin by pin; a cable joins two connectors"),
     ];
     compare(&table.map(|(old, new, says)| (format!("{old} -> {new}"), change(old, new), says)));
+    let pinched = |text: &str| error(&dir.0, &whole(ARM, &format!("scenario s for 1s {{ {text} }}\n")));
+    let good = "pinch turn 4mm before 90deg at 0mm 0mm 150mm stiffness 10N/mm for 100ms";
+    let table = [
+        (good, "for 100ms", "for 100mm", "E021"),
+        (good, "pinch turn 4mm before 90deg", "pinch turn 4mm", "E022 where would the gap be closed?; `pinch window 4mm before 0deg ..`"),
+        (good, " at 0mm 0mm 150mm", "", "E022 at which point of the link does it lie?"),
+        (good, " stiffness 10N/mm", "", "E022 how far does the thing give way? The blow depends on it"),
+        (good, "90deg", "91deg", "E070 turn goes from -90deg..90deg"),
+        (good, "0mm 0mm 150mm", "0mm 150mm 0mm", "E070 that is 0m from the axis of turn, nearer than the thing is thick"),
+        (good, "4mm before", "240mm before", "from the axis of turn, nearer than the thing is thick"),
+        (
+            good,
+            "pinch turn 4mm",
+            "expect pinch turn ..5N #",
+            "E070 nothing lies in the way of turn in this scenario; say what it presses on",
+        ),
+    ];
+    let table = table.map(|(text, old, new, says)| {
+        let text = text.replacen(old, new, 1);
+        let text = text.split(" #").next().unwrap().to_string();
+        (text.clone(), pinched(&text), says)
+    });
+    compare(&table);
+    let both = ARM.replacen("without b", "without b; with b", 1);
+    assert!(error(&dir.0, &whole(&both, "")).starts_with("E031 `with` and `without` both name"));
     let link = "link hand { mass 1g; inertia 1gcm2 1gcm2 3gcm2 }\n";
     assert!(error(&dir.0, &whole(&format!("{ARM}{link}"), "")).starts_with("E021 no body has these moments of inertia"));
     let link = link.replace("3gcm2", "1gcm2");

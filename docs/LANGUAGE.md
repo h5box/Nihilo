@@ -745,7 +745,7 @@ machine Arm {
 firmware: numbers, words, texts. What is in it is called `drive1/q3`, `hub/V3V3`.
 
 - `on` places it on a link by the middle of the underside of its board; `mass` is its weight there.
-- `without bench` leaves out a part of its `harness`. `set end.position 1` sets a switch before every scenario; a termination counts
+- `without bench` leaves out a part of its `harness`. `with weight` says that it belongs to the machine as well, such as what hangs on a shaft: then J007 does not ask. `set end.position 1` sets a switch before every scenario; a termination counts
   only if its switch is on.
 - A motor or a bought servo belongs to the device that it is wired to, `off-board` or in the `harness`, its weight to a link or unit. It
   turns a joint if its package has a `port` with a `shaft`.
@@ -830,6 +830,10 @@ scenario reach for 3s {
 - `block` holds a joint until `release`, or `for` some time, as firmly as a wall: the blow depends on the `stiffness` behind `drive`, without
   one it is that of steel on steel. `push` acts on a point of a link, in directions of the base or of the ground, without `at` on
   its centre. `cut trunk` cuts the whole cable.
+- `pinch window 4mm before 0deg at 0mm 380mm 0mm stiffness 10N/mm` puts something into the gap that closes when the joint gets to 0deg: 4 mm
+  thick, at that point of the link that the joint moves, in its frame; a slide needs no `at`. `expect pinch window ..150N` judges how hard the link presses on it. It is a spring
+  without a loss, so the blow counts in full and depends on `stiffness`: take that of the instrument that would measure. It lies between the link and what carries it, on the
+  side of the gap that is open. If the joint had closed too far for it or never came to it, J042 says so. `film.html` does not show it.
 - `angle`, `speed` and `torque`, of a slide `position`, `speed` and `force`, hold all the time without `by`. `rest [JOINT]`: slower than
   1 mrad/s or 1 mm/s from then on. `speed` and `torque` that a joint states hold in every scenario (J027).
 - `height`, `ahead`, `aside` of a link are z, x and y of its origin in the world, `tilt` the angle between its z axis and upright:

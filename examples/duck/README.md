@@ -32,20 +32,25 @@ order it goes together; the files here are the same, for a device takes only fil
 The first is a trained network on our body and our servos in MuJoCo, [plan/duck/walk](../../plan/duck/walk/README.md). The second plays it with all that the links wear and says what hits
 what on the way: nothing does, in eight seconds and 0.67 m. What meets the ground it does not say.
 
-`computer/walk.py` needs no MuJoCo: servos, bus, bodies and floor are Nihilo's, and the program of the duck sits at the other end of the serial cable. It wants a drive on each joint, so
-it waits for the main board here. It was tried with a plain cable, a battery of 11.1 V and the weights of look a (2.26 kg):
+`computer/walk.py` needs no MuJoCo: servos, wires, main board, its firmware, bodies and floor are Nihilo's. Somebody holds the duck and presses its button; the program sits at the serial
+port of the Raspberry Pi, the sensor on the board feels what the trunk does, and the program knows how the duck stands only from what the board tells.
 
-| | Nihilo alone | MuJoCo, `walk.py --real --look a` |
-|---|---|---|
-| eight seconds at 0.1 m/s | 0.77 m, leans 8° at most, turned by 8° | 0.67 m, 6°, 9° |
-| a minute | 6.65 m, leans 11° at most | 6.1 m, 11° |
-| eight seconds on the spot, 1 rad/s to the left, with the program as it was on 25 December | 198° | 143° |
-| the same to the right | 393° | 287° |
+    python examples/duck/computer/walk.py                      # ahead for eight seconds
+    python examples/duck/computer/walk.py --ahead 0 --turn 1   # to the left on the spot
 
-Since 26 December the program turns to the left as fast as to the right (374° in MuJoCo). That has not been played on Nihilo's bodies yet.
+With the masses that a skin brings, 2.26 kg in all: a copy of this machine whose links have the masses of the look `a` in `plan/duck/walk/links.json`. The skins of this one are not here
+yet, so these are figures of a machine that comes near to it:
 
-The feet are balls at the corners of tread and web here and hulls there, and the walk begins a second after the duck stands in the one and at once in the other. Feet do not meet each
-other here.
+| | went | turned | leaned at most | told of how it stands, wrong by at most | battery at least |
+|---|---|---|---|---|---|
+| ahead, 8 s | 0.71 m | 6 deg | 13 deg | 3.1 deg | 12.0 V |
+| ahead, 60 s | 6.2 m, 1.1 m to the right | -58 deg | 16 deg | 4.2 deg | 12.0 V |
+| ahead, 8 s, `--worst` | 0.68 m | 11 deg | 13 deg | 3.0 deg | 12.1 V |
+| left on the spot, 8 s | 0.13 m | 357 deg | 8 deg | 2.3 deg | 11.9 V |
+| right on the spot, 8 s | 0.14 m | -284 deg | 12 deg | 3.6 deg | 12.0 V |
+
+It never fell, and no answer of a servo was missing. **The machine as it stands here weighs 1.85 kg and treads on the spot:** 5 mm in three seconds. The network has learned with the weight of the
+skins. What it hears of how it stands is wrong mostly because it hears it late: 10 ms earlier it would be right within 0.9 degrees.
 
 ## The main board: `board/`
 
@@ -53,13 +58,12 @@ other here.
 
 Supply, charger, three breakers and the wires of the fourteen servos, a sensor that knows which way is up, a button that lets all joints go, and a loudspeaker, with a Raspberry Pi Zero 2 W on top: 100 x 65 x 15 mm,
 41.40 USD at five. Somebody made it who had the words of its owner, [wish.txt](board/wish.txt) and later [letter.txt](board/letter.txt), and this program. Two others judged it: **fit, with remarks**
-([what they found](../../plan/reviews/blind/README.md)). On it, in the simulator, the duck walks 6.75 m in a minute and knows only what the board tells.
+([what they found](../../plan/reviews/blind/README.md)). On it, in the simulator, the duck walks as said above and knows only what the board tells.
 
 **It cannot be ordered yet.** The files for the factory are not made, and a sensor with more than the usual error is not learned by its firmware. Nobody has built one.
 
 ## What is missing
 
-- The main board in this machine: it is there, see above, but not built in here. No joint has a drive yet.
 - The skin, and with it better feet.
 - Screws. The holes are in the files, and Nihilo knows no holes in a form from a file, so `glued` stands where frame.json has 172 screws.
 - The joints' 4.9 rad/s are the fastest that the servo's package lets its inner goal move, 3 Nm its stall torque.
