@@ -44,6 +44,8 @@ typedef struct spi {
     uint8_t tx[SPI_FIFO], rx[SPI_FIFO];
     uint64_t ends;                    /* cycle, of a frame that nobody hears */
     bool busy, calls, mosi, last_bit; /* the level of MOSI, and what it will be after the frame */
+    uint8_t gap;                      /* where the pulse of NSS between two frames stands */
+    bool raised;                      /* NSS, by such a pulse */
     bool on_wire;                     /* the runtime carries the frame, and will say that it is over */
     bool data_read, status_read;      /* the first step of clearing OVR, MODF */
     bool selected, holds;             /* as a target: it answers; its last bit stays until SCK is back at rest */
