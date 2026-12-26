@@ -6,7 +6,8 @@
 #define RELAY_MOST 31.2
 #define RELAY_OPERATE (15 * NH_MS)
 #define RELAY_RELEASE (10 * NH_MS)
-#define RELAY_OHMS 0.05
+/* Not the 50 mohm of the sheet at 1 A: its curves of the temperature say what heats, in the package. */
+#define RELAY_OHMS 0.001
 #define RELAY_METAL_OHMS 0.001
 #define RELAY_AMPS 20
 #define RELAY_DC_VOLTS 30

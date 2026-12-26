@@ -17,12 +17,12 @@ part Hf2150 {
     pin 4 NO passive
     // The inductance is not in the sheet. 3 H is an estimate, 5 ms with these ohms; it decides
     // how much energy the diode beside the coil has to take, a few millijoules.
-    // The 50 mohm of the sheet are a maximum at 1 A; the model makes them less with more current.
+    // The 50 mohm of the sheet are a maximum at 1 A, with the film that larger currents break.
     // Its curves of the coil's temperature show what heats at such currents: 15 A add 12 K,
-    // 20 A add 18 K, and with the 52 K/W of the coil alone that is 1 mohm: so much the model leaves for terminals and spring.
+    // 20 A add 18 K, and with the 52 K/W of the coil alone that is 1 mohm.
     model {
         inductor coil COIL1 COIL2 henries 3H dcr 660ohm
-        switch no COM NO ron 0.05ohm roff 1Gohm arc 30V
+        switch no COM NO ron 0.001ohm roff 1Gohm arc 30V
     }
     behavior "hf2150.c" { symbol hf2150 }
     // 30 A and more are for alternating current. Of direct current it breaks 20 A at 30 V.

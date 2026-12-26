@@ -191,10 +191,7 @@ fn part(s: &mut String, p: &PartInfo) {
         let _ = writeln!(s, "  holds wires of {}..{} mm2", end(w.min), end(w.max));
     }
     if !p.source.mpn.is_empty() {
-        let _ = writeln!(s, "  {}", product(&p.source));
-        if d.footprints.first().is_some_and(|f| needs_feeder(&p.source, f)) {
-            let _ = writeln!(s, "  {}", feeder());
-        }
+        let _ = writeln!(s, "  {}{}", product(&p.source), on_the_line(d, &p.source));
         if let Some(aged) = crate::parts::aged(&p.source) {
             let _ = writeln!(s, "  {aged}");
         }
@@ -212,10 +209,7 @@ fn part(s: &mut String, p: &PartInfo) {
     let sold: Vec<&Sourcing> = p.rows.iter().map(|(_, x)| x).filter(|x| !x.mpn.is_empty()).collect();
     if sold.len() <= FEW {
         for x in sold {
-            let _ = writeln!(s, "  to buy: {}", product(x));
-            if d.footprints.first().is_some_and(|f| needs_feeder(x, f)) {
-                let _ = writeln!(s, "  {}", feeder());
-            }
+            let _ = writeln!(s, "  to buy: {}{}", product(x), on_the_line(d, x));
             angle(s, x);
         }
     } else {
@@ -235,6 +229,11 @@ fn part(s: &mut String, p: &PartInfo) {
 /// What a part number costs beside its pieces, with a small device more than those.
 pub fn feeder() -> String {
     format!("needs a feeder, {} USD an order", FEEDER_USD)
+}
+
+fn on_the_line(d: &PartDef, s: &Sourcing) -> String {
+    let dear = d.footprints.first().is_some_and(|f| needs_feeder(s, f));
+    if dear { format!(", {}", feeder()) } else { String::new() }
 }
 
 /// A capacitor of the model at a pin of the supply: the pin, how much, and the resistance before it. A smaller one than 100 nF
@@ -434,7 +433,7 @@ mod tests {
         assert!(!card("power/ap63205").contains(" inside, with "));
         let fuse = card("power/tps259474");
         assert!(fuse.contains("from IN to OUT: 2967 to 3634 V divided by its ohms are the amperes\n"), "{fuse}");
-        assert!(fuse.contains("  needs a feeder, 3.07 USD an order\n"), "{fuse}");
+        assert!(fuse.contains("), needs a feeder, 3.07 USD an order\n"), "{fuse}");
         // One that stands on the line, one with leads only.
         for path in ["diode/1n4148w", "relay/grk"] {
             assert!(!card(path).contains("needs a feeder"), "{path}");
