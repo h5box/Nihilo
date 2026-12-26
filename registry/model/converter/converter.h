@@ -125,6 +125,9 @@ typedef struct converter_state {
     double back;    /* volts at FB when `against` was last known */
     double amps;    /* in the coil at the last decision */
     double henries; /* of the coil */
+    double drove;   /* in the last period: volts at SW on the mean, */
+    double rose;    /* and amperes by which that made the current of the coil rise */
+    bool drives;    /* they are known */
     double least;   /* amperes below which pulses were left out at the last decision */
     bool first;     /* pulse after a pause, which began without current */
     int pulses;     /* that still have to come before the next pause */
@@ -269,14 +272,17 @@ static inline void converter_close(nh_part *p, const converter_numbers *k, conve
      * is, so what is known of it is not given up for a swing. */
     if (s->still > 0)
         out = s->still * back;
-    if (nh_now(p) - s->rest >= 20 * converter_period(k) || s->ratio == 0) {
-        out = nh_volts(p, PIN_SW);
+    /* A coil at rest shows the output, which is not below FB. Where SW is, the diode still conducts. */
+    double sw = nh_volts(p, PIN_SW);
+    if ((nh_now(p) - s->rest >= 20 * converter_period(k) || s->ratio == 0) && sw >= back) {
+        out = sw;
         if (back > 0.05 * k->volts)
             s->still = s->ratio = converter_between(out / back, 1, in / k->volts);
     }
 #endif
     s->against = converter_between(out, 0, in);
     s->share = -1;
+    s->drives = false;
     s->pulses = k->pulses;
     s->first = s->first && s->amps < 1e-3 && s->amps > -1e-3;
     if (s->henries == 0)
@@ -451,6 +457,24 @@ static inline void converter_learn(const converter_numbers *k, converter_state *
     s->first = false;
 }
 
+/* That pulse may lie: the input falls under it, or climbs after a dip. Two periods whose shares differ tell more: the
+ * output is the same in both, and what it is falls out. A coil taken for three times what it is makes the loop swing
+ * from one end to the other, and so what is wrong shows itself. `drove` and `rose` are those of the period just over.
+ */
+#define CONVERTER_DIFFERS 0.1 /* share of the input: with less the rest of what moves counts too much */
+static inline void converter_compare(const converter_numbers *k, converter_state *s, double in, double drove,
+                                     double rose, double step) {
+    double more = drove - s->drove, change = rose - s->rose;
+    if (s->drives && !s->switches && (more > CONVERTER_DIFFERS * in || more < -CONVERTER_DIFFERS * in) &&
+        more * change > 0) {
+        double seen = converter_between(more * step / change, k->henries / 10, k->henries * 10);
+        s->henries += 0.5 * (seen - s->henries);
+    }
+    s->drove = drove;
+    s->rose = rose;
+    s->drives = true;
+}
+
 #ifdef CONVERTER_DIODE
 /* The diode is not in the part, which knows the current only while the high side is closed. In the middle of that it
  * is the mean, if the coil never empties itself. The first pulse after a pause begins with nothing and tells the
@@ -513,17 +537,26 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
     if (s->share >= 0 && (s->switches ? s->first || empty || s->seen < 0.55 * s->ripple : s->share == 0 && !s->first)) {
         /* The coil has emptied itself or is about to: what the last share did to the current tells nothing. */
         s->first = false;
+        s->drives = false;
         s->against = s->ratio * back;
     } else
 #endif
         if (s->share >= 0 && s->first)
         converter_learn(k, s, in, back, amps, step);
-    else if (s->share >= 0)
-        s->against += 0.7 * (converter_mean(s->share, in) - s->henries * (amps - s->amps) / step - s->against);
+    else if (s->share >= 0) {
+        double drove = converter_mean(s->share, in), rose = amps - s->amps;
+        converter_compare(k, s, in, drove, rose, step);
+        s->against += 0.7 * (drove - s->henries * rose / step - s->against);
+    }
     s->against = converter_between(s->against, 0, in);
 #ifdef CONVERTER_DIODE
-    if ((!s->switches || s->seen > s->ripple) && back > 0.9 * k->volts)
+    if ((!s->switches || s->seen > s->ripple) && back > 0.9 * k->volts) {
         s->ratio += 0.05 * (s->against / back - s->ratio);
+        /* What was seen at rest while the input rose may be far off, more than the ohms of the coil explain, and each
+         * pause would end with a jump. */
+        if (s->still > 1.1 * s->ratio || s->still < 0.9 * s->ratio)
+            s->still += 0.05 * (s->ratio - s->still);
+    }
 #endif
 #if defined(CONVERTER_DIODE) && !defined(CONVERTER_COMP)
     converter_numbers calmer = *k;
