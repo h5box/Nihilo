@@ -8,6 +8,6 @@ address,https://datasheet.lcsc.com/datasheet/pdf/94820cc9e44613233ddcc1a15801eca
 sha256,ef99daa3789d835bc025dfcb4c605c5c2e6d3e7223e86d40b33e6b497ea5a722,,,,,-
 pages,18,,,,,-
 number,AP63205WU-7,TSOT26,-40C..85C,reel 3000,-,16
-number,AP63200WU-7,TSOT26,-40C..85C,reel 3000,frequency=500kHz output_voltage=adjustable,16
-number,AP63201WU-7,TSOT26,-40C..85C,reel 3000,frequency=500kHz light_load=fixed output_voltage=adjustable,16
+number,AP63200WU-7,TSOT26,-40C..85C,reel 3000,frequency=500kHz output_voltage=-,16
+number,AP63201WU-7,TSOT26,-40C..85C,reel 3000,frequency=500kHz light_load=fixed output_voltage=-,16
 number,AP63203WU-7,TSOT26,-40C..85C,reel 3000,output_voltage=3.3V,16

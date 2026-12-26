@@ -3,7 +3,7 @@ output_voltage,-,-,-,-,-,-
 feedback_voltage,784,800,816,mV,-,6
 feedback_current,-,-,0.15,uA,-,6
 output_range,0.8,-,22,V,-,5
-frequency,450,500,550,kHz,rt=-; RT=floating,7
+frequency,450,500,550,kHz,rt=open,7
 frequency_range,200,-,2200,kHz,-,20
 high_ohms,-,76,-,mohm,-,6
 low_ohms,-,32,-,mohm,-,6

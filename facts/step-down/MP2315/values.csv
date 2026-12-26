@@ -17,7 +17,7 @@ softstart_time,0.8,1.5,2.2,ms,-,3
 softstart_current,-,-,-,-,-,-
 quiescent_current,130,180,240,uA,-,3
 shutdown_current,-,-,1,uA,-,3
-light_load,-,skip,-,-,-,1
+light_load,-,pin,-,-,-,8
 control,-,peak-current,-,-,-,10
 compensation,-,inside,-,-,-,10
 amplifier_gm,-,-,-,-,-,-

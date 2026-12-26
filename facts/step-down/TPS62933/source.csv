@@ -8,7 +8,7 @@ address,https://www.ti.com/lit/ds/symlink/tps62933.pdf,,,,,-
 sha256,16ec2eac43c7374eb9e7edd7df7bdb24de6862f695e1582c68716ced4820e5f6,,,,,-
 pages,51,,,,,-
 number,TPS62933DRLR,SOT583,-40C..150C,reel 4000,-,44
-number,TPS62932DRLR,SOT583,-40C..150C,reel 4000,-,44
+number,TPS62932DRLR,SOT583,-40C..150C,reel 4000,amps=2A,44
 number,TPS62933FDRLR,SOT583,-40C..150C,reel 4000,light_load=fixed,44
-number,TPS62933ODRLR,SOT583,-40C..150C,reel 4000,-,44
-number,TPS62933PDRLR,SOT583,-40C..150C,reel 4000,-,44
+number,TPS62933ODRLR,SOT583,-40C..150C,reel 4000,softstart_time=2ms,44
+number,TPS62933PDRLR,SOT583,-40C..150C,reel 4000,softstart_time=2ms,44

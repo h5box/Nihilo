@@ -9,8 +9,8 @@ WSON-8,body_across,1.9,-,2.1,mm,36
 WSON-8,body_along,1.9,-,2.1,mm,36
 WSON-8,height,0.7,-,0.8,mm,36
 WSON-8,leads_down,-,-,-,mm,-
-WSON-8,below_across,-,0.9,-,mm,36
-WSON-8,below_along,-,1.6,-,mm,36
+WSON-8,below_across,0.8,0.9,1.0,mm,36
+WSON-8,below_along,1.5,1.6,1.7,mm,36
 WSON-8,tab_width,-,-,-,mm,-
 WSON-8,tab_length,-,-,-,mm,-
 WSON-8,land_pitch,-,0.5,-,mm,37
