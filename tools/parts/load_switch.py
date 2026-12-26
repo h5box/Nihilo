@@ -80,7 +80,7 @@ def build(sheet, row):
         part.pin(name, kind, pads, text.strip())
     found = p.lines("input_capacitor")
     if found and (found[0].typical or found[0].least):
-        part.needs.append("need decoupling %s %s within 4mm" % (vin, found[0].typical or found[0].least))
+        part.needs.append("need decoupling %s %s within 4mm" % (vin, part.capacitor(found[0].typical or found[0].least)))
     if enable:
         part.extra.append('param open-while-%s text "%s %s: %s"' % ("high" if turned else "low", vin, vout, enable))
     row_of = "ldo pass %s %s %s %s volts %s dropout_ohms %s limit %s%s iq %s" % (

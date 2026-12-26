@@ -170,7 +170,7 @@ def build(sheet, row):
         part.pin(name, kind, pads, text)
     entry = p.lines("input_capacitor")
     entry = (entry and (entry[0].typical or entry[0].least)) or "10uF"
-    part.needs.append("need decoupling %s %s within 5mm" % (vin, entry))
+    part.needs.append("need decoupling %s %s within 5mm" % (vin, part.capacitor(entry)))
     if boot:
         part.needs.append("need decoupling %s to %s %s within 5mm" % (boot, sw, si(p.value("boot_capacitor") or 100e-9, "F")))
     if has["vcc"] and any(name == has["vcc"] and kind == "power-out" for name, kind, _ in pins):

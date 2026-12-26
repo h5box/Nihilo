@@ -45,6 +45,17 @@ class Part:
         """What no document says, and why it is good enough. It stands beside the model."""
         self.estimates.append(text)
 
+    def capacitor(self, text):
+        """What a need asks for: the next larger one that `passive` has, for a maker adds up several that stand side by side."""
+        has = sorted({number(row["value"]) for row in shelf("capacitors.csv")})
+        wanted = number(text)
+        larger = [one for one in has if one >= wanted * (1 - 1e-9)]
+        if not larger or larger[0] <= wanted * (1 + 1e-9):
+            return text
+        found = si(larger[0], "F")
+        self.notes.append("The document has %s, several side by side or a size that `passive` lacks: here it is one of %s." % (words(text), words(found)))
+        return found
+
     # Pins
 
     def pin(self, name, kind, pads, words=""):
@@ -290,12 +301,16 @@ def stacked(volts):
     return nets, device, harness, "".join("    set s%d.volts %s\n" % (i + 1, si(volts / many, "V", 5)) for i in range(many))
 
 
+def shelf(name):
+    """The rows of a catalog of `passive`."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "registry", "passive", name)
+    with open(path, encoding="utf-8") as one:
+        return list(csv.DictReader(one))
+
+
 def resistors():
     """Ohms of the series E12 that `passive` has with 1 %."""
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "registry", "passive", "resistors.csv")
-    with open(path, encoding="utf-8") as one:
-        texts = [row["value"] for row in csv.DictReader(one) if row["tolerance"] == "1%"]
-    has = [number(text + "ohm") for text in texts]
+    has = [number(row["value"] + "ohm") for row in shelf("resistors.csv") if row["tolerance"] == "1%"]
     return [ohms for ohms in has if any(abs(ohms / 10.0 ** math.floor(math.log10(ohms) + 1e-9) / step - 1) < 1e-6 for step in E12)]
 
 

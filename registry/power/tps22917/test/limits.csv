@@ -1,0 +1,15 @@
+# Texas Instruments, SLVSDW8B, revision B, SEPTEMBER 2017 - REVISED DECEMBER 2021
+part,what,pin,low,high,page
+Tps22917,absolute,VIN,-0.3V,6V,5
+Tps22917,operating,VIN,1V,5.5V,5
+Tps22917,absolute,ON,-0.3V,6V,5
+Tps22917,absolute,QOD,-0.3V,6V,5
+Tps22917,absolute,VOUT,-0.3V,6V,5
+Tps22917,operating,VOUT,,,-
+Tps22917,amps,,,2A,5
+Tps22917,peak-amps,,,2.5A,5
+Tps22917,theta-ja,,,183C/W,5
+Tps22917,junction,,,125C,5
+Tps22917,ambient,,-40C,125C,22
+Tps22917,esd-hbm,,,2000V,5
+Tps22917,watts,,,,-
