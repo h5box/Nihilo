@@ -58,7 +58,7 @@ Beside `part` may stand `module` (docs/LANGUAGE.md, "Modules"), `footprint`, `so
 
 ## From a table to a package
 
-For a transistor, a linear regulator with a fixed output, a diode, a connector, an inductor, a supervisor, a load switch, a clamp, a Zener diode, a fuse, an operational amplifier or a gate nobody has to write a package: fill in the
+For a transistor, a linear regulator with a fixed output, a diode, a connector, an inductor, a supervisor, a load switch, a clamp, a Zener diode, a fuse, an operational amplifier, a gate or a step-down converter whose loop lies inside nobody has to write a package: fill in the
 tables, and `tools/parts` writes it, with its test.
 
     python3 tools/parts/parts.py write my-tables/ --to registry --shop shop.csv    # `packages` in a project of your own

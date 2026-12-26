@@ -1,0 +1,9 @@
+case,item,least,typical,most,unit,page
+SOT-23-6,pads,-,6,-,x,2
+SOT-23-6,pitch,-,0.95,-,mm,2
+SOT-23-6,span,2.6,2.8,3,mm,2
+SOT-23-6,lead_length,0.1,0.2,0.3,mm,2
+SOT-23-6,lead_width,0.1,0.2,0.3,mm,2
+SOT-23-6,body_across,1.5,1.6,1.7,mm,2
+SOT-23-6,body_along,2.8,2.9,3,mm,2
+SOT-23-6,height,0.8,-,1.1,mm,2
