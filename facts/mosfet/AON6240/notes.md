@@ -1,0 +1,6 @@
+- Datasheet AON6240 (Rev 1.0, September 2023) contains no package drawing; case dimensions and land pattern come from AOS PO-00044 rev I (`DFN5x6_8L_EP1_P_0.pdf`, linked from the AON6240 product page, no date printed on drawing).
+- `amps` (27 A) and `watts` (2.3 W) are TA = 25 C steady-state ratings (`I_DSM`, `P_DSM` on 1 in2 FR-4, 2 oz Cu); TC = 25 C ratings are 85 A (package limited per note G) and 83 W.
+- `theta-ja` takes Typ steady-state 40 C/W per rule (Max steady-state is 55 C/W; t <= 10 s is 14 typ / 17 max C/W). Note `P_DSM` = 2.3 W matches (150-25)/55 and Fig. 16 uses 55 C/W.
+- `I_D` (85 A) and `I_S` (85 A) both carry note G ("maximum current rating is package limited"); no separate silicon current is printed.
+- No ambient operating range is given; only `T_J, T_STG` = -55 to 150 C.
+- Drain leads 5-8 merge into the exposed drain pad on the bottom view; `land_below_across` (4.12 mm) is the main exposed pad height excluding the 0.55 mm drain fingers (total outer span 6.15 mm).

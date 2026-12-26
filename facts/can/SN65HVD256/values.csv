@@ -1,0 +1,47 @@
+part,item,least,typical,most,unit,condition,page
+all,data_rate,-,-,1,Mbit/s,-,14
+all,modes,-,silent,-,-,-,19
+all,dominant_h,2.75,-,4.5,V,-,8
+all,dominant_l,0.5,-,2.25,V,-,8
+all,dominant_difference,1.5,-,3,V,; vcc=4.75V..5.25V rl=45ohm..65ohm,8
+all,recessive,2,-,3,V,-,8
+all,recessive_difference,-0.100,-,0.050,V,; ta=-40C..85C,8
+all,receiver_threshold,500,-,900,mV,-,8
+all,receiver_hysteresis,-,125,-,mV,-,8
+all,common_range,-2,-,7,V,-,6
+all,bus_ohms,15,-,40,kohm,-,8
+all,bus_leakage,-,-,5.5,uA,-,8
+all,bus_short,-,-,160,mA,-,8
+all,delay_dominant,-,40,70,ns,-,9
+all,delay_recessive,-,50,70,ns,-,9
+all,delay_receive_dominant,-,70,90,ns,-,10
+all,delay_receive_recessive,-,70,90,ns,-,10
+all,loop_delay,-,-,150,ns,-,9
+all,dominant_timeout,1175,-,3700,us,-,9
+all,bus_capacitance,-,25,-,pF,-,8
+all,current_dominant,-,60,85,mA,; rl=50ohm,7
+all,current_recessive,-,10,20,mA,; rl=50ohm,7
+all,current_standby,-,2.5,5,mA,-,7
+SN65HVD255DR,io_current,-,-,-,-,-,-
+SN65HVD256DR,io_current,-,-,500,uA,-,7
+SN65HVD257DR,io_current,-,-,-,-,-,-
+all,lockout,3.5,-,4.45,V,; VCC,7
+all,input_high,2,-,-,V,pin=TXD/S vcc=4.5V..5.5V,7
+all,input_low,-,-,0.8,V,pin=TXD/S vcc=4.5V..5.5V,7
+all,input_rise,-,-,-,-,pin=TXD/S vcc=4.5V..5.5V,-
+all,input_fall,-,-,-,-,pin=TXD/S vcc=4.5V..5.5V,-
+all,input_ohms,-,-,-,-,pin=-,-
+all,input_pull,-,up,-,-,pin=TXD,18
+all,input_pull,-,down,-,-,pin=S,18
+all,input_current,-,-,100,uA,pin=TXD,7
+all,input_current,-,-,100,uA,pin=S,7
+all,theta_jb,-,48.9,-,C/W,-,6
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,5
+all,shutdown_temperature,-,170,-,C,-,9
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,5,-,C,-,9
+SN65HVD255DR,counts_from,-,-,-,-,pin=-,-
+SN65HVD256DR,counts_from,-,VCC,-,-,pin=VRXD,5
+SN65HVD256DR,counts_from,-,VRXD,-,-,pin=RXD,5
+SN65HVD257DR,counts_from,-,-,-,-,pin=-,-

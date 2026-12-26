@@ -1,0 +1,9 @@
+- Pin 5 differs: SN65HVD255 has NC, SN65HVD256 has VRXD (RXD supply), SN65HVD257 has open-drain FAULT and RXD DTO (1380-4200 us, p. 10); `differs` is `-` as `can` has no pin-function items.
+- Table 7.1 (p. 5) gives I_O(FAULT) 20 mA max for SN65HVD257 but no voltage rating for FAULT; RXD abs max current is 12 mA. Table 7.3 V_ID is -6 to 6 V (not a Table 7.1 over-supply limit).
+- Table 7.2 (p. 5) misprints "IEC 61400-4-2" (for 61000-4-2, GIFT-ICT CAN EMC spec, +-8000 V, contact/air not labeled); HBM is +-2500 V all pins and +-12000 V on CANH/CANL (p. 1 cites +-12 kV).
+- V_OD(D) (p. 8) first row is 1.5-3 V (4.75-5.25 V VCC); second row is 1.25-3.2 V (4.5-5.5 V VCC). V_O(R) TYP is printed as 0.5 x VCC (omitted in `V` column).
+- I_CC dominant and recessive (p. 7) are specified at RL = 50 ohm (no 60 ohm row); V_OD(R) no-load row (p. 8) holds for -40 to 85 C only.
+- SN65HVD256 also has UV_RXD 1.3-2.75 V (hysteresis 80 mV typ; bus goes recessive when only VRXD is low, p. 16); UV_VCC hysteresis is 200 mV typ (p. 7).
+- TXD and S have weak internal biasing only (p. 21, p. 27 recommend external 1-10 kohm if open-drain/noise); I_IL(TXD) is -100 uA min (magnitude 100 uA).
+- p. 1 mentions "in excess of 1 Mbps" for short networks; p. 14 says up to 1 Mbps. Min data rate is ~9.4-10 kbps due to TXD DTO (8 kbps RXD DTO on 257).
+- Package addendum (p. 29) is dated 22-Dec-2026 and D0008A drawing (pp. 34-35, controlling units inches) is rev C 02/2019 inside SLLSEA2D (May 2015).
