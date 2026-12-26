@@ -1312,7 +1312,12 @@ impl<'d> Plan<'d> {
         if self.elements[coil].kind != Inductor {
             return Vec::new();
         }
-        let middles: Vec<NodeId> = self.elements.iter().filter(|e| e.kind == Bridge).map(|e| e.nodes[1]).collect();
+        // A bridge ends at its middle, or behind the contacts between that and its coil.
+        let mut middles = Vec::new();
+        for e in self.elements.iter().filter(|e| e.kind == Bridge) {
+            middles.push(e.nodes[1]);
+            middles.extend(self.behind_contacts([e.nodes[0], e.nodes[1], e.nodes[2]]).map(|(node, ..)| node));
+        }
         let mut nodes = vec![self.elements[coil].nodes[1 - end]];
         let (mut next, mut found) = (0, BTreeSet::new());
         while let Some(n) = nodes.get(next).copied() {

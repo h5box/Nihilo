@@ -286,6 +286,10 @@ fn three(c: &Case) -> Bench {
 
 /// The same with the motor somewhere else.
 fn three_to(c: &Case, motor_at: [&str; 3]) -> Bench {
+    with_motor(bridges(c), motor_at)
+}
+
+fn bridges(c: &Case) -> Bench {
     let mut b = Bench::new();
     b.supply("VM", 24.0).source("source", "VM", 24.0, 5e-3);
     b.capacitor("bulk", "VM", "GND", 470e-6);
@@ -309,8 +313,23 @@ fn three_to(c: &Case, motor_at: [&str; 3]) -> Bench {
         b.resistor(&format!("rl{x}"), &gl, &low, c.gate_ohms);
         b.resistor(&format!("shunt{x}"), &source, "GND", 1e-3);
     }
+    b
+}
+
+fn with_motor(mut b: Bench, at: [&str; 3]) -> Bench {
     let motor = [("ohms", 0.1), ("henries", 50e-6), ("kt", 0.05), ("poles", 14.0)];
-    b.element("motor", Pmsm, &motor_at, &motor);
+    b.element("motor", Pmsm, &at, &motor);
+    b
+}
+
+/// A motor made of its coils, as packages write one: the iron beside each coil is a resistor to an edge.
+fn with_coils(mut b: Bench, at: [&str; 3]) -> Bench {
+    for (x, from) in ARMS.iter().zip(at) {
+        let end = format!("end{x}");
+        b.element(&format!("coil{x}"), Inductor, &[from, &end], &[("henries", 50e-6)]);
+        b.resistor(&format!("iron{x}"), from, &end, 150.0);
+        b.outside(&format!("back{x}"), Supply, &[&end, "star"], &[("volts", 0.0), ("ohms", 0.1)]);
+    }
     b
 }
 
@@ -318,7 +337,7 @@ fn three_to(c: &Case, motor_at: [&str; 3]) -> Bench {
 /// what docs/LIMITS.md says is missing, so the motor's is not compared.
 #[test]
 fn three_pairs_and_a_motor() {
-    as_three_that_switch(three);
+    as_three_that_switch(three, [0.06, 0.01, -0.07]);
 }
 
 const NO: [(&str, f64); 3] = [("ron", 0.1), ("roff", 100e6), ("closed", 1.0)];
@@ -326,7 +345,10 @@ const NC: [(&str, f64); 3] = [("ron", 0.1), ("roff", 100e6), ("closed", 0.0)];
 
 /// Two relays between the bridges and the motor, which short the motor when they fall back. One of them may weld.
 fn with_relays(c: &Case) -> Bench {
-    let mut b = three_to(c, ["Mu", "SHv", "Mw"]);
+    relays(three_to(c, ["Mu", "SHv", "Mw"]))
+}
+
+fn relays(mut b: Bench) -> Bench {
     for x in ["u", "w"] {
         let (motor, bridge) = (format!("M{x}"), format!("SH{x}"));
         b.element(&format!("no{x}"), Switch, &[&motor, &bridge], &NO);
@@ -350,7 +372,9 @@ fn with_wires(c: &Case) -> Bench {
 
 #[test]
 fn a_motor_behind_contacts() {
-    as_three_that_switch(with_relays);
+    as_three_that_switch(with_relays, [0.06, 0.01, -0.07]);
+    // So little that the ripple decides whether a current changes its sign, and with it what the dead times take.
+    as_three_that_switch(|c| relays(with_coils(bridges(c), ["Mu", "SHv", "Mw"])), [0.012, -0.006, -0.006]);
     // A contact that is closed is its resistance.
     let c = BASE;
     let currents = |b: &Bench| {
@@ -402,8 +426,8 @@ fn contacts_that_move() {
     assert_eq!(said, [vec![1.0, 0.0, 1.0, 1.0, 1.0, 0.0], vec![1.0, 1.0, 1.0, 0.0, 1.0, 1.0], vec![1.0, 1.0, 1.0, 0.0, 1.0, 1.0]]);
 }
 
-fn as_three_that_switch(bench: fn(&Case) -> Bench) {
-    let on = [0.06, 0.01, -0.07].map(|more| [0.5 - DEAD + more, 0.5 - DEAD - more]);
+fn as_three_that_switch(bench: fn(&Case) -> Bench, more: [f64; 3]) {
+    let on = more.map(|more| [0.5 - DEAD + more, 0.5 - DEAD - more]);
     let c = BASE;
     let d = Device::of(&bench(&c));
     let (from, to) = (6e-3, 8e-3);
