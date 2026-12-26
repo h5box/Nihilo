@@ -1,0 +1,11 @@
+case,item,least,typical,most,unit,page
+SOT-89,pads,-,4,-,x,3
+SOT-89,pitch,-,1.5,-,mm,3
+SOT-89,land_pitch,-,1.5,-,mm,3
+SOT-89,land_centres,-,2.9,-,mm,3
+SOT-89,land_length,-,1.1,-,mm,3
+SOT-89,land_width,-,0.8,-,mm,3
+SOT-89,land_tab_width,-,1.8,-,mm,3
+SOT-89,body_across,2.3,2.5,2.6,mm,3
+SOT-89,body_along,4.4,4.5,4.6,mm,3
+SOT-89,height,1.4,-,1.6,mm,3

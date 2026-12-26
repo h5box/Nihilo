@@ -56,6 +56,32 @@ Beside `part` may stand `module` (docs/LANGUAGE.md, "Modules"), `footprint`, `so
 `battery`, `gear`, `bearing`, `cable`, `relay`, `crystal`, `module` (a board of somebody else's, soldered to this one), `harness`,
 `other`. A `fuse` has a small `resistor` in its `model` and the current it carries for good in `rating { amps 500mA }`.
 
+## From a table to a package
+
+For a field-effect transistor, a linear regulator with a fixed output, a diode or a connector nobody has to write a package: fill in the
+tables, and `tools/parts` writes it, with its test.
+
+    python3 tools/parts/parts.py write my-tables/ --to registry --shop shop.csv    # `packages` in a project of your own
+    python3 tools/parts/parts.py check my-tables/                                  # what is missing, nothing is written
+    python3 tools/parts/parts.py compare my-tables/ --registry registry --nihilo target/release/nihilo    # beside packages made by hand
+
+`my-tables/<family>/<NAME>/` holds `source.csv` (document and order numbers), `pins.csv`, `limits.csv`, `values.csv`, `case.csv` and, where
+pads do not stand in equal rows, `lands.csv`. Which numbers they want, from which column of the datasheet and at which condition, stands in
+[plan/reading/forms.md](../plan/reading/forms.md); `tools/parts/examples/` has one of each family with invented numbers. `shop.csv` says what
+no datasheet does: `number,maker,lcsc,cpl,basic,as_of,usd`, prices as `1:0.10 100:0.05`.
+
+- **Nothing is guessed.** A number that is missing, or a `?` where two readers did not agree, gives a line that says which, and no package.
+  What no document tells and a model still needs is an estimate and marked in the package.
+- Order numbers that differ in some numbers alone are one part with a catalog. Those that `shop.csv` names are taken, else the first.
+- The model is fitted: threshold, slope and resistance of a transistor to its resistances and its transconductance, its capacitances to the charge of
+  its gate; a diode to three points of its curve; a regulator to its regulation and its dropout. The bench in `test/` measures it again and
+  holds it against the table.
+- Pads come from the maker's land pattern; without one the compiler works them out from the drawing of the case. An angle for the assembler has
+  no word behind it until somebody has looked (`cpl`).
+- A package that was written by hand is never overwritten.
+
+Another family is a file beside `tools/parts/diode.py` with two functions, `build` for one order number and `bench` for the test.
+
 ## Pins
 
 **`pin <pads..> NAME <kind> <attributes..>`**; several pads may carry one pin. Kinds: `power-in`, `power-out`, `ground`, `input`, `output`,

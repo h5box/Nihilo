@@ -1,0 +1,10 @@
+part,what,pin,low,high,page
+all,absolute,VIN,-0.3V,20V,1
+all,absolute,VOUT,-0.3V,-,1
+all,over-supply,VOUT,-,0.3V,1
+all,operating,VIN,-,18V,1
+all,amps,,-,150mA,1
+all,watts,,-,0.5W,1
+all,theta-ja,,-,180C/W,1
+all,junction,,-,125C,1
+all,ambient,,-40C,85C,1

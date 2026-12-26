@@ -1,0 +1,11 @@
+part,what,pin,low,high,page
+PAIR30T:n,volts,,-,30V,1
+PAIR30T:p,volts,,-,30V,1
+PAIR30T:n,amps,,-,6A,1
+PAIR30T:p,amps,,-,5A,1
+PAIR30T:n,peak-amps,,-,30A,1
+PAIR30T:p,peak-amps,,-,25A,1
+all,gate,,-,20V,1
+all,watts,,-,-,-
+all,theta-ja,,-,90C/W,1
+all,junction,,-55C,150C,1

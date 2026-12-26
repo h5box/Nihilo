@@ -1,0 +1,229 @@
+"""What a datasheet says, read from the tables of one part: `source pins limits values case lands .csv`.
+
+Two spellings are taken: a form as somebody filled it in (a column `unit`, a column `case`) and what a comparison of two
+forms leaves (the unit behind the number, `?` where the two did not agree). A number that is asked for and stands there as `?`
+is `Open`, one that is not there `Missing`: neither is ever guessed."""
+
+import csv
+import os
+import re
+from collections import namedtuple
+
+PREFIX = {"": 1.0, "p": 1e-12, "n": 1e-9, "u": 1e-6, "m": 1e-3, "k": 1e3, "M": 1e6, "G": 1e9}
+BASE = {"V": 1.0, "A": 1.0, "W": 1.0, "ohm": 1.0, "F": 1.0, "H": 1.0, "Hz": 1.0, "s": 1.0, "S": 1.0, "C": 1.0, "K": 1.0, "x": 1.0, "%": 0.01,
+        "Nm": 1.0, "AWG": 1.0, "mm2": 1.0, "xVCC": 1.0}
+NUMBER = re.compile(r"([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)\s*(.*)")
+Line = namedtuple("Line", "least typical most condition page")
+
+
+class Trouble(Exception):
+    """Why no package is written. All of them are collected before anybody is told."""
+
+
+class Open(Trouble):
+    pass
+
+
+class Missing(Trouble):
+    pass
+
+
+def scale(unit):
+    """To the unit without prefix; millimetres stay millimetres, and nC is a charge, not a temperature."""
+    if unit in ("mm", ""):
+        return 1.0
+    if unit in ("pC", "nC", "uC"):
+        return PREFIX[unit[0]]
+    size = 1.0
+    for place, word in enumerate(unit.split("/")):
+        one = BASE.get(word)
+        if one is None and word[:1] in PREFIX and word[1:] in BASE:
+            one = PREFIX[word[:1]] * BASE[word[1:]]
+        if one is None:
+            raise Trouble("nobody knows the unit `%s`" % unit)
+        size *= one if place == 0 else 1.0 / one
+    return size
+
+
+def split(text):
+    """`17mohm` as ("17", "mohm"); None for a word."""
+    found = NUMBER.fullmatch(text.strip())
+    return (found.group(1), found.group(2)) if found else None
+
+
+def number(text):
+    found = split(text)
+    if found is None:
+        raise Trouble("`%s` is no number" % text)
+    # Nine digits hide the rounding of the conversion.
+    return float("%.9g" % (float(found[0]) * scale(found[1])))
+
+
+def ends(text):
+    """Both ends of `1mA..250mA`, or the same twice; the unit may stand at the second alone. None for an end that is open."""
+    if ".." not in text:
+        return number(text), number(text)
+    low, high = text.split("..", 1)
+    if split(low) and not split(low)[1] and split(high):
+        low += split(high)[1]
+    return tuple(number(end) if split(end) else None for end in (low, high))
+
+
+def table(path):
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8", newline="") as file:
+        rows = [[cell.strip() for cell in row] for row in csv.reader(file) if row and not row[0].startswith("#")]
+    return [dict(zip(rows[0], row)) for row in rows[1:]]
+
+
+def conditions(text):
+    return dict(word.split("=", 1) for word in text.split(";")[0].split() if "=" in word)
+
+
+class Sheet:
+    """The tables of one directory."""
+
+    def __init__(self, home):
+        self.home, self.name = home, os.path.basename(os.path.normpath(home))
+        self.family = os.path.basename(os.path.dirname(os.path.normpath(home)))
+        self.tables = {name: table(os.path.join(home, name + ".csv")) for name in "source pins limits values case lands".split()}
+        for row in self.tables["values"] + self.tables["case"]:
+            for end in ("least", "typical", "most"):
+                if row.get("unit", "-") not in ("-", "") and split(row[end]):
+                    row[end] += row["unit"]
+        self.about = {row["item"]: row["value"] for row in self.tables["source"] if row["item"] != "number"}
+        self.numbers = [row for row in self.tables["source"] if row["item"] == "number"]
+        if not self.numbers:
+            raise Missing("source.csv names no order number")
+
+    def open_cells(self):
+        """What nobody has agreed on, whether it is needed or not."""
+        return ["%s.csv: %s" % (name, row.get("item") or row.get("what") or row.get("pad"))
+                for name, rows in sorted(self.tables.items()) for row in rows if "?" in row.values()]
+
+
+class Product:
+    """What the tables say of one order number; `kind` is `n` or `p` in a case with two different transistors."""
+
+    def __init__(self, sheet, row, kind=""):
+        self.sheet, self.row, self.number, self.case_name = sheet, row, row["value"], row.get("case", "-")
+        self.who = {"all", "", self.number} | ({self.number + ":" + kind, "all:" + kind} if kind else set())
+        self.differs = dict(pair.split("=", 1) for pair in row.get("differs", "-").split() if "=" in pair)
+
+    def of(self, name):
+        rows = self.sheet.tables[name]
+        if name in ("case", "lands") and rows and "case" in rows[0]:
+            return [row for row in rows if row["case"] == self.case_name]
+        return [row for row in rows if row.get("part", "all") in self.who]
+
+    @staticmethod
+    def told(text, what):
+        if text == "?":
+            raise Open(what)
+        return None if text in ("-", "") else text
+
+    def lines(self, item):
+        """All lines of an item that say something."""
+        out = []
+        for row in self.of("values"):
+            if row["item"] != item:
+                continue
+            cells = [self.told(row[end], item) for end in ("least", "typical", "most")]
+            if any(cells):
+                if "?" in row["condition"]:
+                    raise Open(item + ", at what it holds")
+                out.append(Line(*cells, conditions(row["condition"]), row["page"]))
+        if item in self.differs:
+            line = out[0] if out else Line(None, None, None, {}, "-")
+            return [line._replace(typical=self.differs[item])]
+        return out
+
+    def text(self, item, end="typical", default=None):
+        lines = self.lines(item)
+        return (getattr(lines[0], end) if lines else None) or default
+
+    def value(self, item, order=("typical", "most", "least"), default=None):
+        """The first of these ends that the document has, as a number."""
+        for line in self.lines(item)[:1]:
+            for end in order:
+                if getattr(line, end) and split(getattr(line, end)):
+                    return number(getattr(line, end))
+        return default
+
+    def need(self, item, order=("typical", "most", "least")):
+        found = self.value(item, order)
+        if found is None:
+            raise Missing(item)
+        return found
+
+    def limit(self, what, pin=""):
+        """(low, high, page) as they are written, None for an end that is not there."""
+        for row in self.of("limits"):
+            names = row["pin"].split()
+            if row["what"] == what and (pin in names or not pin and not names or any(n[-1] == "*" and pin.startswith(n[:-1]) for n in names)):
+                where = (what + " " + pin).strip()
+                return self.told(row["low"], where), self.told(row["high"], where), row["page"]
+        return None, None, "-"
+
+    def high(self, what):
+        text = self.limit(what)[1]
+        return None if text is None else number(text)
+
+    def pins(self):
+        """(name, kind, pads) in the order of the pads; one line for all pads of a name."""
+        out = {}
+        for row in self.of("pins"):
+            name, kind, pad = (self.told(row[c], "pins") or "NC" for c in ("name", "kind", "pad"))
+            key = name if kind != "no-connect" else name + "@" + pad
+            out.setdefault(key, (name, kind, []))[2].append(pad)
+        if not out:
+            raise Missing("pins.csv")
+        # Several pads without a function are pins of their own, and no two pins have one name.
+        idle = [key for key in out if out[key][1] == "no-connect" and out[key][0] == "NC"]
+        return [("NC%d" % (idle.index(k) + 1) if len(idle) > 1 and k in idle else n, kind, pads) for k, (n, kind, pads) in out.items()]
+
+    def size(self, item, order=("typical", "middle")):
+        """A dimension of the case in millimetres."""
+        for row in self.of("case"):
+            if row["item"] == item:
+                least, typical, most = (self.told(row[end], "case " + item) for end in ("least", "typical", "most"))
+                for what in order:
+                    if what == "typical" and typical:
+                        return number(typical)
+                    if what == "middle" and least and most:
+                        return round((number(least) + number(most)) / 2, 4)
+                    if what == "most" and (most or typical or least):
+                        return number(most or typical or least)
+                return number(typical or most or least) if typical or most or least else None
+        return None
+
+    def reach(self, item):
+        """A dimension with its tolerance, `2.6mm..3mm`; None if it is not drawn."""
+        for row in self.of("case"):
+            if row["item"] == item:
+                least, typical, most = (self.told(row[end], "case " + item) for end in ("least", "typical", "most"))
+                if not (least or typical or most):
+                    return None
+                low, high = number(least or typical or most), number(most or typical or least)
+                return "%smm..%smm" % (plain(low), plain(high)) if low != high else "%smm" % plain(low)
+        return None
+
+
+def plain(value, digits=6):
+    """The shortest way to write a number."""
+    text = "%.*g" % (digits, value + 0.0)
+    if "e" in text and 1e-4 <= abs(value) < 1e7:
+        text = ("%f" % value).rstrip("0").rstrip(".")
+    return "0" if text == "-0" else text
+
+
+def si(value, unit, digits=3):
+    """`0.0173, "ohm"` as `17.3mohm`."""
+    value = float("%.*g" % (digits, value))
+    if value == 0:
+        return "0" + unit
+    for prefix in ("G", "M", "k", "", "m", "u", "n", "p"):
+        if abs(value) >= PREFIX[prefix] * 0.9999999 and not (unit in ("V", "A", "W", "F", "s") and PREFIX[prefix] > 1):
+            return plain(value / PREFIX[prefix], digits) + prefix + unit
+    return plain(value * 1e12, digits) + "p" + unit

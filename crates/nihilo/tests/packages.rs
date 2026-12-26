@@ -440,6 +440,64 @@ fn a_limit_belongs_to_the_resistor_outside() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
+/// `tools/parts` writes packages from tables. Those of its examples, which are invented, compile, bear what their tables say
+/// and do on the bench what they promise; and its own tests pass.
+#[test]
+fn tables_become_packages() {
+    let tools = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools/parts");
+    let run = |args: &[&std::ffi::OsStr]| {
+        // The program writes nothing beside itself.
+        let out = std::process::Command::new("python3").env("PYTHONDONTWRITEBYTECODE", "1").args(args).output();
+        out.map(|o| (o.status.success(), format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))))
+    };
+    let Ok((good, said)) = run(&[tools.join("test_parts.py").as_os_str()]) else {
+        println!("no python3: what writes packages from tables was not tried");
+        return;
+    };
+    assert!(good, "{said}");
+    let made = std::env::temp_dir().join(format!("nihilo-tables-{}", std::process::id()));
+    let examples = tools.join("examples");
+    let shop = examples.join("shop.csv");
+    let words =
+        [tools.join("parts.py").into(), "write".into(), examples.into(), "--to".into(), made.clone().into(), "--shop".into(), shop.into()];
+    let words: Vec<std::ffi::OsString> = words.into();
+    let (good, said) = run(&words.iter().map(|w| w.as_os_str()).collect::<Vec<_>>()).unwrap();
+    assert!(good && said.contains(", 0 parts without one"), "{said}");
+    let mut registry = registry();
+    registry.add_dir(&made);
+    let mut wrong = Vec::new();
+    let mut all = Vec::new();
+    for group in std::fs::read_dir(&made).unwrap() {
+        let group = group.unwrap();
+        for one in std::fs::read_dir(group.path()).unwrap() {
+            let package = format!("{}/{}", group.file_name().to_str().unwrap(), one.unwrap().file_name().to_str().unwrap());
+            let dir = made.join(&package).join(TESTS);
+            let project = Project { registry: registry.clone(), ..Project::detached() };
+            let info = describe(&project, &package).unwrap_or_else(|d| panic!("{package}: {:#?}", d.0));
+            wrong.extend(compare_pins(&info, &std::fs::read_to_string(dir.join("pins.csv")).unwrap()));
+            for part in &info.parts {
+                let each = if part.variants.is_empty() { std::slice::from_ref(&part.def) } else { &part.variants[..] };
+                wrong.extend(each.iter().flat_map(|d| impossible(d).into_iter().chain(marks(d))));
+            }
+            all.push(Trial { package: package.clone(), dir: dir.clone(), wrong: None });
+            for file in std::fs::read_dir(dir.join("wrong")).into_iter().flatten() {
+                all.push(Trial {
+                    package: package.clone(),
+                    dir: dir.clone(),
+                    wrong: Some(file.unwrap().file_name().into_string().unwrap()),
+                });
+            }
+        }
+    }
+    assert!(all.len() > 10, "{}", all.len());
+    wrong.extend(on_all_cores(&all, |t| match attempt(t, &registry) {
+        Ok(()) => Vec::new(),
+        Err(why) => vec![format!("{} {:?}\n    {}", t.package, t.wrong, why.join("\n    "))],
+    }));
+    std::fs::remove_dir_all(&made).unwrap();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
 /// The dot that whoever solders goes by lies beside pad 1, or beside the cathode.
 fn marks(def: &PartDef) -> Vec<String> {
     // Cases with more legs are marked at pad 1 whatever is inside.
@@ -677,8 +735,8 @@ fn what_looks_and_listens_gets_an_opening() {
     use nihilo_ir::PartClass::{Display, Led, Sensor, Sounder, Switch};
     let registry = registry();
     let mut wrong = Vec::new();
+    let project = Project { registry: registry.clone(), ..Project::detached() };
     for package in chosen(&registry) {
-        let project = Project::detached();
         let info = describe(&project, &package).unwrap_or_else(|d| panic!("{package}: {:#?}", d.0));
         let text = std::fs::read_to_string(root().join(&package).join("package.nhl")).unwrap();
         for p in &info.parts {

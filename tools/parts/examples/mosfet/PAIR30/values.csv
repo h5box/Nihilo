@@ -1,0 +1,22 @@
+part,item,least,typical,most,condition,page
+PAIR30T:n,channel,-,n,-,-,1
+PAIR30T:n,transistors,-,1x,-,-,1
+PAIR30T:n,gate_threshold,1V,1.6V,2.4V,id=250uA,2
+PAIR30T:n,on_ohms,-,22mohm,28mohm,vgs=10V id=6A,2
+PAIR30T:n,on_ohms,-,31mohm,42mohm,vgs=4.5V id=5A,2
+PAIR30T:n,on_ohms_hot,-,32mohm,-,vgs=10V tj=125C,2
+PAIR30T:n,transconductance,-,15S,-,vds=5V id=6A,2
+PAIR30T:n,input_capacitance,-,450pF,-,vds=15V,2
+PAIR30T:n,output_capacitance,-,75pF,-,vds=15V,2
+PAIR30T:n,reverse_capacitance,-,45pF,-,vds=15V,2
+PAIR30T:n,diode_voltage,-,0.76V,1V,is=1A,2
+PAIR30T:n,theta_jl,-,40C/W,-,-,1
+PAIR30T:p,channel,-,p,-,-,1
+PAIR30T:p,transistors,-,1x,-,-,1
+PAIR30T:p,gate_threshold,1.2V,1.8V,2.5V,id=250uA,2
+PAIR30T:p,on_ohms,-,34mohm,42mohm,vgs=10V id=5A,2
+PAIR30T:p,on_ohms,-,53mohm,70mohm,vgs=4.5V id=4A,2
+PAIR30T:p,input_capacitance,-,700pF,-,vds=15V,2
+PAIR30T:p,output_capacitance,-,120pF,-,vds=15V,2
+PAIR30T:p,reverse_capacitance,-,80pF,-,vds=15V,2
+PAIR30T:p,diode_voltage,-,-,1V,is=1A,2

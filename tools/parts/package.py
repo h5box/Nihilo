@@ -1,0 +1,256 @@
+"""A package as it stands in the registry, written from what a family has said about each of its order numbers."""
+
+import math
+import re
+from case import body, case_name, footprint, mm
+from sheet import Missing, number, plain, split
+
+COLOR = "#202020"
+# What a rating is called in the language and in limits.csv.
+RATINGS = "watts volts amps peak-amps surge gate hot theta-ja theta-jb junction ambient esd-hbm esd-contact esd-bus standoff leaks wires".split()
+IN_LIMITS = [name for name in RATINGS if name not in ("theta-jb", "hot", "surge", "leaks", "wires")]
+
+
+def camel(name):
+    words = [w for w in re.split(r"[^A-Za-z0-9]+", name) if w]
+    text = "".join(w[0].upper() + w[1:].lower() for w in words)
+    return text if text[0].isalpha() else "N" + text
+
+
+class Part:
+    """One order number. What differs between the numbers of a package is written as an atom, `self.atom(name, text)`: it stays
+    a text where all are alike, and becomes a column of the catalog where they are not."""
+
+    def __init__(self, product, cls, brief):
+        self.product, self.cls, self.brief = product, cls, brief
+        self.atoms, self.uses, self.estimates, self.notes = {}, [], [], []
+        self.pins, self.table, self.needs, self.model, self.behavior, self.ratings, self.params = [], [], [], [], [], {}, []
+        self.limits, self.extra, self.through, self.top = [], [], "", []
+        self.color, self.body, self.leads = COLOR, None, None
+        self.lands, self.land_notes = [], []
+
+    def atom(self, name, text):
+        self.atoms[name] = text
+        return "{%s}" % name
+
+    def estimate(self, text):
+        """What no document says, and why it is good enough. It stands beside the model."""
+        self.estimates.append(text)
+
+    # Pins
+
+    def pin(self, name, kind, pads, words=""):
+        self.pins.append("pin %s %s %s%s" % (" ".join(pads), name, kind, " " + words if words else ""))
+        self.table += [(pad, name, kind) for pad in pads]
+
+    def absolute(self, pin):
+        """`absolute` and `over-supply` of a pin, as words, and their lines for limits.csv."""
+        out = ""
+        low, high, page = self.product.limit("absolute", pin)
+        if low or high:
+            out += " absolute %s..%s" % (low or "", high or "")
+            self.limits.append(("absolute", pin, low or "", high or "", page))
+        _, over, page = self.product.limit("over-supply", pin)
+        if over:
+            out += " over-supply " + over
+            self.limits.append(("over-supply", pin, "", over, page))
+        return out
+
+    # Ratings
+
+    def rate(self, what, text, page):
+        """`page` is None for a number that the document does not have."""
+        if text is None:
+            return
+        self.ratings[what] = self.atom(what.replace("-", "_"), text)
+        if what in IN_LIMITS:
+            low, high = text.split("..") if ".." in text else ("", text)
+            self.limits.append((what, "", low, high, page) if page else (what, "", "", "", "-"))
+
+    def rate_as_read(self, *names):
+        for what in names:
+            low, high, page = self.product.limit(what)
+            if what in ("junction", "ambient"):
+                self.rate(what, "%s..%s" % (low or "", high or "") if low or high else None, page)
+            else:
+                self.rate(what, high, page)
+
+    def draw(self, pads):
+        pads = sorted(pads, key=lambda pad: (not pad.isdigit(), int(pad) if pad.isdigit() else 0))
+        # The dot lies beside pad 1, that of a diode beside its cathode.
+        ends = [(pad, name) for pad, name, kind in self.table if kind != "no-connect"]
+        marked = next((pad for pad, name in ends if name == "K"), pads[0]) if self.cls == "diode" and len(ends) == 2 else pads[0]
+        self.lands, self.land_notes = footprint(self.product, pads, marked)
+        self.body = body(self.product)
+
+    def template(self):
+        """All that has to be alike for two numbers to be one part."""
+        return repr((self.cls, self.pins, self.needs, self.model, self.behavior, sorted(self.ratings), self.params, self.extra))
+
+
+def shopping(shop, maker, num):
+    for row in shop:
+        if row["number"] == num and row.get("maker", maker).lower() in ("", maker.lower()):
+            return row
+    return {}
+
+
+def prices(text):
+    pairs = [pair.split(":") for pair in text.split()]
+    out = ["price %sUSD%s" % (usd, "" if many == "1" else " from " + many) for many, usd in pairs]
+    return ["; ".join(out[i:i + 3]) for i in range(0, len(out), 3)]
+
+
+def source(part, shop):
+    p, about = part.product, part.product.sheet.about
+    row = shopping(shop, about["maker"], p.number)
+    out = ['maker "%s"; mpn "%s"%s' % (about["maker"], p.number, '; lcsc "%s"' % row["lcsc"] if row.get("lcsc") else "")]
+    by_hand = part.leads and not row.get("cpl")
+    if row.get("lcsc"):
+        out.append("by-hand" if by_hand else "cpl " + (row.get("cpl") or "0deg") + ("; basic" if row.get("basic") == "1" else ""))
+    if row.get("usd"):
+        out += prices(row["usd"])
+    as_of = 'as-of "%s"; ' % row["as_of"] if row.get("as_of") else ""
+    return out + ['%sdatasheet "%s"' % (as_of, about["address"])]
+
+
+def block(head, lines):
+    return ["%s {" % head] + ["    " + line for line in lines] + ["}"]
+
+
+def wrap(text, width=125):
+    out, line = [], "//"
+    for word in text.split():
+        if len(line) + len(word) + 1 > width:
+            out.append(line)
+            line = "//"
+        line += " " + word
+    return out + [line]
+
+
+def merge(parts, name, shop):
+    """The lines of one part of the package, and its catalog if it has one."""
+    first = parts[0]
+    atoms = {key: [part.atoms[key] for part in parts] for key in first.atoms}
+    columns = {key: texts for key, texts in atoms.items() if len(set(texts)) > 1}
+    fill = {key: key.replace("_", "-") if key in columns else texts[0] for key, texts in atoms.items()}
+
+    def put(text):
+        return re.sub(r"\{(\w+)\}", lambda m: fill[m.group(1)], text)
+
+    cases = {}
+    for part in parts:
+        cases.setdefault(case_name(part.product), part)
+    lines = ["class " + first.cls, 'brief "%s"' % (first.brief if len(parts) == 1 else "%s, %d versions, %s" % (first.product.sheet.name, len(parts), first.brief.split(", ", 1)[1]))]
+    rows = []
+    if len(parts) > 1:
+        lines += ["param %s %s" % (key.replace("_", "-"), kind) for key, kind in first.params if key in columns]
+        lines.append('catalog "%s.csv"' % name.lower())
+        maker = first.product.sheet.about["maker"]
+        many = len(cases) > 1
+        found = [shopping(shop, maker, part.product.number) for part in parts]
+        shown = [c for c in ("lcsc", "cpl", "basic", "as_of", "usd") if any(row.get(c) for row in found)]
+        rows.append(["mpn"] + shown + (["footprint"] if many else []) + [key.replace("_", "-") for key in columns])
+        for i, part in enumerate(parts):
+            rows.append([part.product.number] + [found[i].get(c, "") for c in shown] + ([case_name(part.product)] if many else [])
+                        + [columns[key][i] for key in columns])
+    lines += [put(pin) for pin in first.pins]
+    lines += first.extra + (["through " + first.through] if first.through else [])
+    lines += [put(need) for need in first.needs]
+    said = [line for text in dict.fromkeys(note for part in parts for note in part.notes + part.estimates) for line in wrap(text)]
+    if first.model:
+        lines += said + block("model", [put(line) for line in first.model])
+        said = []
+    lines += [put(line) for line in first.behavior] + said
+    if first.ratings:
+        lines.append("rating { %s }" % "; ".join("%s %s" % (what, put(first.ratings[what])) for what in RATINGS if what in first.ratings))
+    if len(parts) == 1:
+        lines += block("source", source(first, shop))
+    else:
+        lines += block("source", ['maker "%s"; datasheet "%s"' % (first.product.sheet.about["maker"], first.product.sheet.about["address"])])
+    shapes = []
+    for case, part in cases.items():
+        w, d, h = part.body
+        shape = "body %s x %s x %s%s%s color \"%s\"" % (mm(w), mm(d), mm(h), part.at if getattr(part, "at", "") else "",
+                                                        " leads " + mm(part.leads) if part.leads else "", part.color)
+        shapes.append(shape)
+        for note in part.land_notes:
+            lines += wrap(note)
+        lines += block('footprint "%s"' % case, part.lands + ([shape] if len(cases) > 1 else []))
+    lines.append(shapes[0])
+    lines += first.top
+    return block("part " + name, lines), rows
+
+
+def number_table(names, parts):
+    out = ["part,what,pin,low,high,page"]
+    for name, group in names:
+        for part in group:
+            who = name if len(group) == 1 else part.product.number
+            out += ["%s,%s,%s,%s,%s,%s" % ((who,) + line) for line in part.limits]
+    return out
+
+
+def document(about):
+    """How the first comment names what the numbers come from."""
+    words = [about.get("document", "-"), about.get("revision", "-"), about.get("date", "-")]
+    words = [w if i != 1 else "revision " + w for i, w in enumerate(words) if w not in ("-", "?", "")]
+    return "%s, %s" % (about["maker"], ", ".join(words) if words else "a document without number or date")
+
+
+def write(parts, shop, title, bench):
+    """All files of the package: path below its directory -> text."""
+    sheet = parts[0].product.sheet
+    groups = {}
+    for part in parts:
+        groups.setdefault(part.template(), []).append(part)
+    base, files, names = camel(sheet.name), {}, []
+    for group in groups.values():
+        tail = "" if len(groups) == 1 else camel(group[0].product.number)
+        name = base if not tail else tail if tail.lower().startswith(base.lower()) else base + tail
+        names.append((name, group))
+    out = ['package "1.0.0"', 'brief "%s"' % title]
+    uses = sorted({use for part in parts for use in part.uses})
+    out += [""] + ["use " + use for use in uses] if uses else []
+    second = sheet.about.get("title_b", "-")
+    out += [""] + wrap("Written by tools/parts from the tables that were read from its datasheet: %s.%s" % (
+        document(sheet.about), " The case is drawn in " + second + "." if second not in ("-", "?") else ""))
+    for name, group in names:
+        lines, rows = merge(group, name, shop)
+        out += lines + [""]
+        if rows:
+            files[name.lower() + ".csv"] = "\n".join(",".join('"%s"' % c if "," in c else c for c in row) for row in rows) + "\n"
+    files["package.nhl"] = "\n".join(out).rstrip() + "\n"
+    files["test/pins.csv"] = "\n".join(["part,pad,name,kind"] + ["%s,%s,%s,%s" % ((name,) + line) for name, group in names for line in group[0].table]) + "\n"
+    files["test/limits.csv"] = "# %s\n" % document(sheet.about) + "\n".join(number_table(names, parts)) + "\n"
+    files["test/nihilo.toml"] = '[device]\nname = "%s-test"\nversion = "0.1.0"\nhardware = "main.nhl"\n' % directory(sheet.name)
+    for path, text in bench(names).items():
+        files["test/" + path] = text.rstrip() + "\n"
+    return files
+
+
+def words(text):
+    """`30V` as a sentence has it, `30 V`."""
+    found = split(text)
+    return "%s %s" % found if found else text
+
+
+def directory(name):
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
+def floor(value):
+    """Two digits, never more than the value."""
+    size = 10 ** (math.floor(math.log10(value)) - 1)
+    return plain(math.floor(value / size + 1e-9) * size, 3)
+
+
+def derived_watts(part):
+    """What brings the junction from 25 degrees to its limit in still air, where the document has no number."""
+    p = part.product
+    junction, theta = number(p.limit("junction")[1] or "150C"), p.high("theta-ja")
+    if p.limit("watts")[1]:
+        part.rate_as_read("watts")
+    elif theta:
+        part.rate("watts", floor((junction - 25) / theta) + "W", None)
+        part.notes.append("`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own.")
