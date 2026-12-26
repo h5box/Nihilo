@@ -1199,6 +1199,41 @@ fn boards_that_are_sound() {
     }
 }
 
+/// What a scenario sets at 0 s reaches `stimulus()` of a part without a supply, once, and what it leaves alone does not.
+#[test]
+fn a_part_hears_what_is_set_at_the_start() {
+    const PACK: &str = "package \"1.0.0\"\npart Pack { class harness\n pin 1 P passive\n pin 2 N passive
+ stimulus asleep 0 0..1 \"it is asleep\"\n stimulus cold 0 0..1 \"it is cold\"
+ model { supply cell P N volts 5V ohms 1ohm }\n behavior \"pack.c\" { symbol pack } }\n";
+    // Each call takes a volt away, and one for the cold two more.
+    const MODEL: &str = "#include \"nh_model.h\"
+typedef struct { double volts; } state;
+static void power(nh_part *p, void *s, bool on) { (void)p; ((state *)s)->volts = on ? 5 : 0; }
+static void stimulus(nh_part *p, void *s, int index, double value) {
+    state *q = s;
+    q->volts -= 1 + 2 * index + (value != 1);
+    nh_tune(p, ELEM_CELL_VOLTS, q->volts);
+}
+const nh_model pack = {.name = \"pack\", .state_size = sizeof(state), .power = power, .stimulus = stimulus};
+";
+    let volts = |steps: &str| {
+        let mut p = fake::project(&format!(
+            "use lab/pack, passive\ndevice Asleep {{ net V 5V\n net GND ground\n V -- r: Res(10k) -- GND
+ harness {{ u: Pack\n u.P -- V\n u.N -- GND }} }}\nscenario rests for 2ms {{ {steps} }}\n"
+        ));
+        let files = [("package.nhl", PACK), ("pack.c", MODEL)].map(|(name, text)| (name.to_string(), text.as_bytes().to_vec().into()));
+        p.registry.insert(Package { path: "lab/pack".into(), files: files.into() });
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        r.nodes[0].nets[d.net_by_name("V").unwrap()].avg_volts.round()
+    };
+    assert_eq!(volts("expect volts V 0V..6V"), 5.0);
+    assert_eq!(volts("at 0s set u.asleep 1"), 4.0);
+    assert_eq!(volts("set u.asleep 1\n set u.cold 1"), 1.0);
+}
+
 /// Where a chip measures the current of its own transistors a few microseconds beyond what the pin bears are its own way of
 /// working. What lasts is not, however often it is cut short.
 #[test]

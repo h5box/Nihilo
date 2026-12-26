@@ -216,6 +216,8 @@ those of `exclude` in docs/LANGUAGE.md, "When a part breaks".
 ERROR] [hand "what a person does" "the same in Chinese"]`** is what the world does to the part, or how pieces differ. Scenarios set it; the red
 team turns it to both ends of the range, a sensor for a while, any other part from first to last, and the device has to keep its promises.
 
+  A joint of a machine that runs into its stop goes up to some hundredths of a degree past it: a model that compares `nh_angle` with the angle
+  of a stop leaves that much room.
 - The range is that of the world, not of a good day: a supply goes down to 0 V, a sensor that can be turned round has `-5V..5V`. Beyond it
   nothing is tried (`R007`).
 - START is a number or a `param` above it: `stimulus level volts 0V..100V` begins at 24 V in `Adapter(24V)`.
