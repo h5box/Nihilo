@@ -134,11 +134,15 @@ class Sheet:
         self.numbers = [row for row in self.tables["source"] if row["item"] == "number"]
         if not self.numbers:
             raise Missing("source.csv names no order number")
+        self.numbers = [row for row in self.numbers if row["value"] != "?"]
+        if not self.numbers:
+            raise Open("the order number")
 
     def open_cells(self):
         """What nobody has agreed on, whether it is needed or not."""
         return ["%s.csv: %s" % (name, row.get("item") or row.get("what") or row.get("pad"))
-                for name, rows in sorted(self.tables.items()) for row in rows if "?" in row.values()]
+                for name, rows in sorted(self.tables.items()) for row in rows
+                if any(isinstance(cell, str) and re.search(r"(^|=)\?", cell) for cell in row.values())]
 
 
 class Product:
@@ -149,7 +153,11 @@ class Product:
         self.who = {"all", "", self.number} | ({self.number + ":" + kind, "all:" + kind} if kind else set())
         # The names of the pins as the document has them.
         self.raw = {}
+        # What one chooses with this order number; whoever asks for it takes it out of `unused`.
         self.differs = dict(pair.split("=", 1) for pair in row.get("differs", "-").split() if "=" in pair)
+        if "?" in row.get("differs", "-") or self.case_name == "?":
+            raise Open("what %s differs in" % self.number if self.case_name != "?" else "the case of " + self.number)
+        self.unused = row.setdefault("unused", set(self.differs))
 
     def of(self, name):
         rows = self.sheet.tables[name]
@@ -175,6 +183,7 @@ class Product:
                     raise Open(item + ", at what it holds")
                 out.append(Line(item, cells, Told(item, conditions(row["condition"])), row["page"]))
         if item in self.differs:
+            self.unused.discard(item)
             line = out[0] if out else Line(item, [None, None, None], Told(item, {}), "-")
             return [Line(item, [line.cells[0], self.differs[item], line.cells[2]], line.condition, line.page)]
         return out
@@ -199,6 +208,9 @@ class Product:
 
     def limit(self, what, pin=""):
         """(low, high, page) as they are written, None for an end that is not there."""
+        if not pin and what in self.differs:
+            self.unused.discard(what)
+            return None, self.differs[what], self.row.get("page", "-")
         for row in self.of("limits"):
             names, raw = row["pin"].split(), self.raw.get(pin, pin)
             if row["what"] == what and (" %s " % raw in " %s " % row["pin"] if pin else not names) or (

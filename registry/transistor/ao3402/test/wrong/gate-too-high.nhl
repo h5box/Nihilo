@@ -1,0 +1,20 @@
+// C073
+// A fifth more between gate and source than it bears.
+use passive
+use transistor/ao3402
+use world/bench-supply
+
+device Wrong {
+    net V 14.4V
+    net GND ground
+    q: Ao3402
+    q.S -- GND
+    V -- load: Res(10k) -- q.D
+    V -- up: Res(1k) -- q.G
+    harness {
+        main: BenchSupply
+        main.P -- V
+        main.N -- GND
+    }
+    board { test-points none }
+}

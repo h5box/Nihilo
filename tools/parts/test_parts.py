@@ -96,6 +96,27 @@ class Tables(unittest.TestCase):
         self.assertEqual([line.split(",")[0] for line in files["reg89.csv"].splitlines()], ["mpn", "REG89-33", "REG89-50"])
         self.assertIn('catalog "reg89.csv"', files["package.nhl"])
 
+    def test_a_number_that_carries_less_says_so(self):
+        """What one chooses with an order number may be an item or a limit, and several at once."""
+        with Changed("linear-regulator/REG89", "source.csv", "output_voltage=5V", "output_voltage=5V amps=600mA") as home:
+            rows = written(home)["reg89.csv"].splitlines()
+            self.assertIn("600mA", rows[2])
+            self.assertNotIn("600mA", rows[1])
+
+    def test_what_nobody_can_use_is_not_passed_over(self):
+        for new, why in (("?", "open: what REG89-50 differs in"), ("colour=red", "missing: a use for colour")):
+            with self.subTest(new), Changed("linear-regulator/REG89", "source.csv", "output_voltage=5V", new) as home:
+                _, files, notes = parts.package(home, SHOP)
+                self.assertTrue(any(why in note for note in notes), notes)
+                self.assertNotIn("REG89-50", files["package.nhl"])
+
+    def test_a_condition_in_doubt_stops_only_who_asks_for_it(self):
+        with Changed("linear-regulator/REG89", "values.csv", "iout=0", "iout=?") as home:
+            written(home)
+        with Changed("mosfet/COOL60", "values.csv", "vgs=4.5V", "vgs=?") as home:
+            with self.assertRaisesRegex(Open, "at which vgs"):
+                written(home)
+
     def test_a_lying_connector_opens_downwards(self):
         """However the maker has drawn it: contact 1 is on the left then."""
         case_file = "case,pad,x,y,width,height,drill,page\n"

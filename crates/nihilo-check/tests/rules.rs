@@ -1930,7 +1930,9 @@ fn a_pin_feeds_a_small_part() {
 fn a_converter_does_not_see_its_own_supply_fall() {
     let found = |volts: &str, more: &str| {
         let base = BASE.replace("net VIN 5V", &format!("net VIN {volts}"));
-        let all = check(&format!("use checked\ndevice T {{ {base}\nmcu: Talker\nmcu.VDD -- V3\nmcu.VSS -- GND\n{more}\n}}"));
+        let slide = "part Slide { class switch; pin 1 A passive; pin 2 B passive\nmodel { switch s A B closed 1 }\n\
+                     footprint \"K\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 3mm 0mm } }";
+        let all = check(&format!("use checked\n{slide}\ndevice T {{ {base}\nmcu: Talker\nmcu.VDD -- V3\nmcu.VSS -- GND\n{more}\n}}"));
         all.0.into_iter().filter(|d| d.code == "C069").map(|d| (d.severity, d.message)).collect::<Vec<_>>()
     };
     let divider = |top: &str| format!("{top} -- up: Res(10k) -- mcu.adc(level) -- down: Res(10k) -- GND");
@@ -1940,8 +1942,12 @@ fn a_converter_does_not_see_its_own_supply_fall() {
     );
     let sinks = "mcu.P5 no longer sees VIN fall below some 3.3V: reg makes V3 of it, which it is compared with and which falls along";
     assert_eq!(found("3.7V", &divider("VIN")), [(nihilo_ir::Severity::Note, sinks.to_string())]);
+    // Behind the contact that switches the device on it is the same supply.
+    let switched = |supply: &str| format!("slide: Slide\n{supply} -- slide.A\n{}", divider("slide.B"));
+    assert_eq!(found("3.7V", &switched("VIN")), [(nihilo_ir::Severity::Note, sinks.to_string())]);
     // Far above, and what somebody turns or warms.
     assert_eq!(found("12V", &divider("VIN")), []);
+    assert_eq!(found("12V", &switched("VIN")), []);
     assert_eq!(found("3.7V", "V3 -- up: Res(10k) -- mcu.adc(level) -- lamp: Glow -- GND\nmcu.adc(level) -- down: Res(10k) -- GND"), []);
 }
 

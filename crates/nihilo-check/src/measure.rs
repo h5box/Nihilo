@@ -36,14 +36,19 @@ pub fn check(f: &Facts, out: &mut Diags) {
     }
 }
 
-/// The supply of which resistors give this net a share, if nothing else has a say there.
+/// The supply of which resistors give this net a share, if nothing else has a say there. A contact between them and the
+/// supply changes nothing: open, there is nothing to measure.
 fn divided(f: &Facts, net: NetId) -> Option<NetId> {
     let ways = f.ways(net);
     let fixed = |w: &crate::facts::Way| w.element.kind == ElementKind::Resistor && f.d.def(w.part).class == PartClass::Resistor;
-    let to = |kind: NetKind| ways.iter().filter(move |w| f.d.nets[w.to].kind == kind).map(|w| w.to);
-    let supply = to(NetKind::Power).next()?;
-    let alone = ways.iter().all(|w| fixed(w) && (w.to == supply || f.d.nets[w.to].kind == NetKind::Ground));
-    (alone && to(NetKind::Ground).next().is_some()).then_some(supply)
+    let is = |net: NetId, kind: NetKind| f.d.nets[net].kind == kind;
+    let grounded = ways.iter().any(|w| is(w.to, NetKind::Ground));
+    let top = ways.iter().map(|w| w.to).find(|n| !is(*n, NetKind::Ground))?;
+    let alone = ways.iter().all(|w| fixed(w) && (w.to == top || is(w.to, NetKind::Ground)));
+    let contact = |w: &&crate::facts::Way| w.element.kind == ElementKind::Switch && f.d.def(w.part).class == PartClass::Switch;
+    let supply =
+        if is(top, NetKind::Power) { Some(top) } else { f.ways(top).iter().filter(contact).map(|w| w.to).find(|n| is(*n, NetKind::Power)) };
+    supply.filter(|_| alone && grounded)
 }
 
 /// The linear regulator that makes one net of the other, what it makes, and the least that it needs on top.

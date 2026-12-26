@@ -16,7 +16,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from package import directory, write  # noqa: E402
-from sheet import Sheet, Trouble, table  # noqa: E402
+from sheet import Missing, Open, Sheet, Trouble, table  # noqa: E402
 
 FAMILIES = {"mosfet": "mosfet", "linear-regulator": "linear_regulator", "connector": "connector", "diode": "diode", "inductor": "inductor", "bipolar": "bipolar",
             "supervisor": "supervisor", "load-switch": "load_switch",
@@ -45,6 +45,8 @@ def package(home, shop):
     for row in rows:
         try:
             part = family.build(sheet, row)
+            if row["unused"]:
+                raise Missing("a use for %s, by which %s is chosen" % (", ".join(sorted(row["unused"])), row["value"]))
             part.path = path
             parts.append(part)
         except Trouble as why:
@@ -96,6 +98,9 @@ def main(words):
             path, files, notes = package(home, shop)
         except Trouble as why:
             print("%s: no package, %s: %s" % (name, type(why).__name__.lower().replace("trouble", "refused"), why))
+            unread = Sheet(home).open_cells() if isinstance(why, Open) else []
+            if unread:
+                print("    all that is open: " + ", ".join(dict.fromkeys(unread)))
             failed += 1
             continue
         target = os.path.join(options.get("--to", ""), path)

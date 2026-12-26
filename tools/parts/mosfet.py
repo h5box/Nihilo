@@ -88,6 +88,8 @@ def channel(p, part, tag, at, joined):
     diode = p.lines("diode_voltage")
     if diode and diode[0].condition.get("is", "-") != "-":
         volts, amps = number(diode[0].typical or diode[0].most), number(diode[0].condition["is"])
+        if not diode[0].typical:
+            part.notes.append("The document has the highest voltage of its body diode only, and so has the model: it loses less there than is computed.")
     else:
         volts, amps = 0.8, 0.3 * number(p.limit("amps")[1] or "1A")
         part.estimate("What its body diode loses is an estimate, 0.8 V at a third of its current: the document does not say it.")

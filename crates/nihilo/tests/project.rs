@@ -1466,7 +1466,7 @@ fn a_part_is_explained_by_its_name() {
     };
     let one = shown("Bss138");
     assert!(one.contains("    use transistor/mosfet\n    x: Bss138\n") && one.contains("\nBss138 - ") && one.contains("LCSC C"), "{one}");
-    assert!(one.lines().count() < 20 && !one.contains("Ao3407a - "), "{one}");
+    assert!(one.matches("\n  pin ").count() == 3 && !one.contains("Ao3407a - "), "{one}");
     let last = one.lines().last().unwrap();
     assert!(last.starts_with("transistor/mosfet has ") && last.contains("Ao3407a, "), "{one}");
     assert_eq!(shown("bss138"), one);
