@@ -45,6 +45,8 @@
 #define SINKS (PWM_HERTZ / 10)
 /* The worst that the sheet of the relays allows for a contact. */
 #define CONTACT_OHMS 0.1f
+/* What a contact may part from: the sheet says 25 A, and neither for a motor nor above 16 V. */
+#define CONTACT_AMPS 20.0f
 
 #define CAN_HERTZ 1000000
 #define CAN_FAST_HERTZ 5000000
@@ -222,6 +224,13 @@ static void relays_go(int to) {
     relays.since = relays.same = 0;
 }
 
+/* A motor that is turned while its wires are joined carries kt w / (1.5 R), at most: with contacts of 0 ohm, and
+ * without its inductance. */
+static bool parts_gently(void) {
+    const joint_config *c = &the_joint.config;
+    return c->kt * c->ratio * foc_abs(the_joint.speed) < 1.5f * CONTACT_AMPS * c->copper_ohms;
+}
+
 /* `open`: the line of the stop. An open and closed stop is also the way out for one that was stuck. */
 static void relays_step(bool open, uint16_t supply) {
     const bool coil = hal_pin_read(BOARD_COIL), u = !hal_pin_read(BOARD_AWAY_U), w = !hal_pin_read(BOARD_AWAY_W);
@@ -251,7 +260,7 @@ static void relays_step(bool open, uint16_t supply) {
         if (relays.same == LOOKS && !open) {
             relays.stuck = true;
             relays_go(DROPS);
-        } else if (wanted) {
+        } else if (wanted && parts_gently()) {
             relays_go(PULLS);
         }
         break;

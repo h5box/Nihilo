@@ -306,6 +306,7 @@ two phases goes through contacts for good.
 | supply | they pull in from 14.4 V on at 23 C, from 18 V at 85 C, from 21 V when they are warm there, and 1.4 V more for the resistors that measure their current. Below 20 V the joint waits and does not start |
 | heat of the contacts | the sheet allows 100 mohm for a new one, measured with 1 A, and 30 A for good. Both cannot be: 30 A into 100 mohm are 90 W. At 10 A of the motor, 7.1 A in each contact, 100 mohm would be 5 W each, 5 mohm 0.25 W. **Measure it** at the first switch-on |
 | closing | the current with which the contacts close, at most, with a cold motor and contacts of 0 ohm: 13 A at 2.2 rad/s of the joint, 20 A at 3.5, 25 A at 4.5, 70 A at 16. The sheet gives 25 A for a resistor, 30 A for a motor at 14 V, and not which of the two contacts it means. So `speed_max` is 3.4 rad/s unless somebody writes another one: **faster, and a contact may weld** |
+| starting | a joint that somebody turns faster than 3.4 rad/s does not start until it is slower: its shorted motor may carry more than 20 A, and its contacts would have to break that. The computer sees it stay off, without a fault |
 | opening | under current the contacts open only if a relay fails or is shaken off: the gates go within microseconds, the contacts need milliseconds. The curve of the sheet ends at 16 V, and here are 24 |
 | shaking | the sheet names 10 g and 100 g for shocks, and the two look exchanged. Count on 10 g. A blow that lifts a contact opens the bridge for a moment |
 
@@ -327,7 +328,11 @@ just before the stop of a joint that is turned; what makes no difference to the 
 |---|---|---|---|
 | the two relays and their coils, both diodes there, the gates that remember a stop, the inverter of its line | 48 circuits | 9: a contact that is broken or stays open, a coil that breaks and burns the resistor beside it, `COIL_MIDDLE` to ground | `COIL_END` to ground |
 | the two transistors, their gates, the transistor of the stop, all gates and inverters between its line and these, among them those of the first row again | 62 circuits | none | none |
+| the driver of the bridge | 174 circuits, 100 of them noticed | none | none. Not worked out: 3, two pins of its settings or inputs joined. Not shown by any story: 1 |
+| the six transistors of the bridge | 42 circuits, all noticed | none | none |
+| the resistors, capacitors and small transistors around the coils and the measurement of the brake | 74 circuits | none | none. Not shown by any story: 6 |
 
+The controller and the transceiver of the bus have not been gone through like this.
 
 *A contact at rest that has become bad* shows in how the joint sinks. Each time it is let go the joint measures its speed three times
 within 0.3 s, reckons which speed that leads to, and compares: the torque that it carried just before, `kt` and the resistance of the
