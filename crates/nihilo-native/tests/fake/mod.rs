@@ -83,10 +83,19 @@ pub fn example_project() -> Project {
 pub fn copied(from: &str) -> Project {
     let from = Path::new(env!("CARGO_MANIFEST_DIR")).join(from);
     let to = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(from.file_name().unwrap());
-    for dir in ["", "hw", "fw"] {
-        std::fs::create_dir_all(to.join(dir)).unwrap();
-        for file in std::fs::read_dir(from.join(dir)).unwrap().map(|f| f.unwrap().path()).filter(|f| f.is_file()) {
-            let copy = to.join(dir).join(file.file_name().unwrap());
+    let mut dirs: Vec<PathBuf> = ["", "hw", "fw", "packages"].map(PathBuf::from).into();
+    while let Some(dir) = dirs.pop() {
+        let Ok(files) = std::fs::read_dir(from.join(&dir)) else { continue };
+        std::fs::create_dir_all(to.join(&dir)).unwrap();
+        for file in files.map(|f| f.unwrap().path()) {
+            let name = dir.join(file.file_name().unwrap());
+            if file.is_dir() {
+                if name.starts_with("packages") {
+                    dirs.push(name);
+                }
+                continue;
+            }
+            let copy = to.join(name);
             if std::fs::read(&copy).ok() != std::fs::read(&file).ok() {
                 std::fs::copy(&file, &copy).unwrap();
             }

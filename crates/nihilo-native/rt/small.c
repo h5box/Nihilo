@@ -950,6 +950,9 @@ static void switch_on(nh_circuit *c, int part, nh_time t) {
         if (w < 0)
             continue;
         const nh_watch_def *f = &nh_design.watch[w];
+        /* It listens from now on, and not from where the step under way has begun. */
+        if (!cluster_of(c)[f->cluster].quick)
+            bring(c, f->cluster, t);
         double up, down;
         levels(c, w, x_of(c), t, &up, &down);
         watch_of(c)[w].high = value_at(c, f->cluster, f->at, t) >= up;

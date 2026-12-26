@@ -88,3 +88,19 @@ fn what_comes_too_late_is_refused() {
     dark.nodes[0].frames.clear();
     assert!(apart(&d, &run, &dark).wrong[0].starts_with("picture 1 of oled"));
 }
+
+/// A comparator gets its supply in the middle of a step of the circuit that it listens to. That one then told the supply what
+/// it takes from a moment before the last point of the supply, whose capacitors were empty at once: 2.1 V in place of 3.1 V at the cell.
+#[test]
+fn a_part_that_comes_on_does_not_look_back() {
+    let p = fake::copied("../../examples/blind/hand-warmer");
+    let d = fake::compile(&p);
+    let firmware = build_firmware(&p, &d).unwrap();
+    let judge = judge(&nihilo_native::build(&p, &d).unwrap(), &d, &["empty", "touch"]);
+    for a in held(&small::build(&p, &d, &firmware).unwrap(), &d, &judge) {
+        println!("{a:?}");
+        // The last digits of its temperatures are not equal yet, see LIMITS.md.
+        let broken: Vec<_> = a.wrong.iter().filter(|w| w.contains("`expect ")).collect();
+        assert!(broken.is_empty(), "{}: {broken:?}", a.scenario);
+    }
+}
