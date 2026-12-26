@@ -140,3 +140,32 @@ fn ten_minutes_are_long_enough_to_get_too_hot() {
     let found = look(600.0);
     assert!(found.iter().any(|x| x.subject == ["r"] && x.message.starts_with("within the 600s of `test`")), "{found:?}");
 }
+
+/// Four parts on a board that is too hot anyway are told of together, and not once more for each scenario that comes seldom.
+#[test]
+fn what_is_too_hot_anyway_is_told_once() {
+    let mut d = design(
+        "use passive
+        device T { net V 12V; net GND ground; r: PowerRes(100ohm, bears: 0.5W)
+            a: Cap(1uF, volts: 50V); b: Cap(1uF, volts: 50V); c: Cap(1uF, volts: 50V); e: Cap(1uF, volts: 50V)
+            r.A -- V; r.B -- GND; a.A -- V; a.B -- GND; b.A -- V; b.B -- GND; c.A -- V; c.B -- GND; e.A -- V; e.B -- GND
+            board { size 20mm x 20mm } }",
+    );
+    d.limits.board_c = Some(1000.0);
+    let mut l = Layout::default();
+    put(&d, &mut l, &[("r", 10.0, 10.0, 0.0), ("a", 4.0, 4.0, 0.0), ("b", 16.0, 4.0, 0.0), ("c", 4.0, 16.0, 0.0), ("e", 16.0, 16.0, 0.0)]);
+    let hot = |w: f64| {
+        let mut watts = vec![0.0; d.parts.len()];
+        watts[part(&d, "r")] = w;
+        heat(&d, &l, &watts, 60.0)
+    };
+    let look = |usual: f64| {
+        let once = |name: &str| nihilo_ir::Seldom { scenario: name.into(), seconds: 30.0, every: 3600.0, thermal: hot(3.0) };
+        let r = PhysicsReport { thermal: Some(hot(usual)), seldom: vec![once("one"), once("two")], ..PhysicsReport::default() };
+        let all = findings(&d, &r).0.into_iter().filter(|x| x.code == "P001" && x.severity == Severity::Error && x.subject.len() == 4);
+        all.map(|x| x.message.split(": ").next().unwrap().to_string()).collect::<Vec<_>>()
+    };
+    assert_eq!(look(2.8), ["4 parts get too hot by heat that is not their own"]);
+    let within = |name: &str| format!("within the 30s of `{name}`, however seldom it happens");
+    assert_eq!(look(0.0), [within("one"), within("two")]);
+}

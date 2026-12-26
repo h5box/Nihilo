@@ -138,16 +138,18 @@ fn too_warm(d: &Design, t: &ThermalReport) -> Vec<Diag> {
 
 /// What gets too hot while a scenario lasts that happens once in a while, and is not told of anyway.
 fn within(d: &Design, s: &Seldom, already: &[Diag]) -> Vec<Diag> {
-    let known = |x: &Diag| already.iter().any(|y| y.severity == Severity::Error && y.code == x.code && y.subject == x.subject);
-    let mut out: Vec<Diag> = too_warm(d, &s.thermal).into_iter().filter(|x| x.severity == Severity::Error && !known(x)).collect();
+    // Several parts may have been told of in one.
+    let same = |x: &Diag, y: &Diag| y.severity == Severity::Error && y.code == x.code && x.subject.iter().all(|p| y.subject.contains(p));
+    let new = |x: &Diag| x.severity == Severity::Error && !already.iter().any(|y| same(x, y));
+    let mut out = told_once(d, Some(&s.thermal), None, too_warm(d, &s.thermal).into_iter().filter(new).collect());
     for x in &mut out {
-        let seconds = format_si(s.seconds, Unit::Second);
-        x.message = format!("within the {seconds} of `{}`, however seldom it happens: {}", s.scenario, x.message);
+        x.message =
+            format!("within the {} of `{}`, however seldom it happens: {}", format_si(s.seconds, Unit::Second), s.scenario, x.message);
         if let Some(numbers) = x.data.as_object_mut() {
             numbers.insert("scenario".into(), json!(s.scenario));
         }
     }
-    told_once(d, Some(&s.thermal), None, out)
+    out
 }
 
 /// A part of which only the air around it has a limit, and whose own heat makes it far warmer inside than that: whether it
