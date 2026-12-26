@@ -253,8 +253,8 @@ def package_text(rows, table, package):
     ranked = sorted(free, key=lambda n: (worth(n), order(n)))
     slow = [n for n in ranked if cell_of(n, usable[n][0]) == "slow"]
     fast = [n for n in ranked if n not in slow]
-    for kind, some in (("out", fast), ("in", slow + fast)):
-        lines += [f"function {kind} pin {{", f"    map {{ pin {' '.join(some)} }}", "}"]
+    for kind, some, more in (("out", fast, ""), ("in", slow + fast, "; attr line-by-number 1")):
+        lines += [f"function {kind} pin {{", f"    map {{ pin {' '.join(some)}{more} }}", "}"]
     lines += elements({p[1] for p in pins})
     return "".join(f"    {line}\n" for line in lines)
 

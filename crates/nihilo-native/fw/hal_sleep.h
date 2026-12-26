@@ -24,7 +24,8 @@ uint32_t hal_sleep_deep(uint32_t ms);
 
 /* From now on every change of this pin ends a deep sleep, or no longer does. A change between two sleeps makes
  * the second one return at once, so none is missed. The pin has to be an input. HAL_ERANGE: the pin of the same
- * number at another port does it already, and the chip can tell only one of them. */
+ * number at another port does it already, and the chip can tell only one of them. The inputs of `mcu.in()` get pins of
+ * different numbers as long as the chip has some that are free. */
 int hal_pin_wakes(hal_pin pin, bool on);
 
 #endif

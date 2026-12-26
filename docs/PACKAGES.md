@@ -347,7 +347,9 @@ function out pin { map { pin PB2 PB1 PA0 } }
 ```
 
 Two functions coexist if they use different pins, claim different channels, and agree on every `remap` field both mention. `attr complementary
-1` in the block of a `map` hands anything else to the firmware, here the inverted output of a timer. `function adc in against VDDA { .. }`
+1` in the block of a `map` hands anything else to the firmware, here the inverted output of a timer. `attr line-by-number 1` at the map of
+`function in` says that pins whose names end in the same number share one line that wakes the chip: inputs then get pins of different numbers
+as long as there are some. `function adc in against VDDA { .. }`
 names the pin whose voltage a converter compares with (C069).
 
 ## Demands and ratings
