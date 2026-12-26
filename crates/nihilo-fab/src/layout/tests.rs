@@ -1,6 +1,7 @@
 //! What cannot be seen from outside: threads, and the comparison of attempts.
 
 use super::*;
+use nihilo_ir::Unrouted;
 
 fn bytes(d: &Design, seed: u64, threads: usize) -> String {
     let o = LayoutOptions { seed, effort: 3 };
@@ -25,6 +26,21 @@ fn connections_count_before_wishes_and_wishes_before_length() {
     let order =
         [s(0, 0, 0, 0, 90.0), s(0, 0, 0, 0, 100.0), s(0, 0, 0, 1, 50.0), s(0, 0, 1, 0, 40.0), s(0, 1, 0, 0, 30.0), s(1, 0, 0, 0, 10.0)];
     assert!(order.windows(2).all(|w| w[0] < w[1]));
+}
+
+/// Two layers that lack one connection after minutes said how many, and not which.
+#[test]
+fn what_is_missing_has_a_name() {
+    let d = devices::recipes()[0].design();
+    let open = |nets: &[usize]| {
+        let unrouted = nets.iter().map(|n| Unrouted::new(*n, (0.0, 0.0), (1.0, 1.0))).collect();
+        lacks(&d, &Layout { unrouted, ..Layout::default() })
+    };
+    let name = |n: usize| &d.nets[n].name;
+    assert_eq!(open(&[1]), format!("1 connection is missing, of {}", name(1)));
+    assert_eq!(open(&[2, 0, 2]), format!("3 connections are missing, of {}, {}", name(0), name(2)));
+    let many: Vec<usize> = (0..d.nets.len()).cycle().take(d.nets.len() * 2).collect();
+    assert!(d.nets.len() > 5 && open(&many).ends_with(&format!("{} and {} more", name(4), d.nets.len() - 5)), "{}", open(&many));
 }
 
 #[test]

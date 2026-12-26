@@ -76,6 +76,7 @@ fn lines_that_end_with_a_return() {
     let text = std::fs::read_to_string(&source).unwrap();
     assert!(text.contains("//"));
     let netlist = || nihilo(&dir.0, &["check", "--netlist"]);
+    netlist(); // The first one chooses the pins, says so, and writes them into nihilo.lock.
     let usual = netlist();
     for end in ["\r", "\r\n"] {
         std::fs::write(&source, text.replace('\n', end)).unwrap();

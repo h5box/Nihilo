@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Alpha & Omega Semiconductor,-,-,-,-,1
+all,title,AO3413 20V P-Channel MOSFET,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,9.1,-,-,-,-,1
+all,date,February 2024,-,-,-,-,1
+all,address,https://www.aosmd.com/sites/default/files/res/datasheets/AO3413.pdf,-,-,-,-,-
+all,sha256,5d69309fdba2831ec8023a91386fa62c5d2c4e9845f574449b15781dbb26db2b,-,-,-,-,-
+all,pages,5,-,-,-,-,-
+all,title_b,SOT23 PACKAGE OUTLINE,-,-,-,-,B1
+all,document_b,PO-00001,-,-,-,-,B1
+all,revision_b,N,-,-,-,-,B1
+all,date_b,-,-,-,-,-,-
+all,address_b,https://www.aosmd.com/sites/default/files/res/package/SOT23.pdf,-,-,-,-,-
+all,sha256_b,b6fac64d55f133ce74dd85ddddc618c3d5408e9531cb21e660f6a8ef3d8c5408,-,-,-,-,-
+all,pages_b,1,-,-,-,-,-
+all,number,AO3413,SOT-23,-,-,-,1

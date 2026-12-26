@@ -38,7 +38,7 @@ stands here has to stand in your form. `facts.py next` writes the empty form for
 7. **Items marked `each`** want every line that the table prints, one below the other, told apart by the condition behind `each`; rule 6
    holds for each of them.
 8. **`condition`** says at what the number was measured, in the names of this page: `vin=5V iout=600mA`, parted by blanks. A range is
-   `vin=3V..5.5V`, one with a single end `iout=..1A`; `5 V ± 10 %` is `4.5V..5.5V`. What hangs on the output is written `vin=vout+1V`,
+   `vin=3V..5.5V`, one with a single end `iout=..1A`; `5 V ± 10 %` is `4.5V..5.5V`, `1.8 V ± 0.15 V` is `1.65V..1.95V`. What hangs on the output is written `vin=vout+1V`,
    whether the document calls it VOUT, VOUT(NOM) or VO. The names that the item asks for have to be there, `vin=-` if the document does not
    say; what stands above the table ("unless otherwise noted") says it, too. After `;` you may add words of your own; the program skips
    them.
@@ -79,11 +79,12 @@ written `_`: `G5LE-1_DC5`. A number of the list that the document does not know 
 
 - `case`: a short name of your own for the case, `SOT-23-5`; the same name in `case.csv` and `lands.csv`. The program finds by the order
   number which case of the other reader is meant.
-- `ambient`: `-40C..125C`, the range that the table of order numbers gives this number, else that of the recommended conditions.
+- `ambient`: `-40C..125C`, the range that the table of order numbers gives this number ("Op Temp"), else that of the recommended conditions.
 - `packing`: `reel 3000`, `tube 50`, `tray 490`, `bag 100`, `cut 10`, `box 25`; `-` if the document does not say.
-- `differs`: what one chooses with this number, where that is not the same as in the first line `number`: `item=value` with an item of the
-  family (`output_voltage=1.8V`, `zener=5.1V`, `inductance=10uH`), and nothing that only follows from it. `-` for the first line and for
-  what differs in nothing but case, range or packing.
+- `differs`: what one chooses with this number, where that is not the same as in the first line `number`: `item=value` with an item or a
+  limit of the family (`output_voltage=1.8V`, `amps=2A`, `zener=5.1V`, `inductance=10uH`), several parted by a blank, and nothing that only
+  follows from it: the version for 2 A has a lower current limit, too, but one chooses it for the 2 A. `-` for the first line and for what
+  differs in nothing but case, range or packing.
 
 ## 3. `pins.csv`: which pad is what
 
@@ -129,7 +130,7 @@ silent.
 | what | of | which numbers |
 |---|---|---|
 | `absolute` | pin | absolute maximum ratings against ground, both ends, for good: what holds for some nanoseconds or milliseconds is for `notes.md`. One line for each pin but grounds and pads without connection, two `-` for a pin that the table does not name. |
-| `over-supply` | pin | a limit that hangs on another pin: `VIN + 0.3 V` is `high` `0.3V`, "8 V above PH" is `8V`, "VIN" alone is `0V`; `low` is `-`. It stands beside the line `absolute`, whose `high` is then `-`, or the voltage if both are printed ("VIN + 0.3 V or 6 V, whichever is less": `6V`). Which pin it counts from stands in `values.csv`, `counts_from`. |
+| `over-supply` | pin | a limit that hangs on another pin: `VIN + 0.3 V` is `high` `0.3V`, "8 V above PH" is `8V`, "VIN" alone is `0V`; `low` is `-`. It stands beside the line `absolute`, whose `high` is then `-`, or the voltage if both are printed ("VIN + 0.3 V or 6 V, whichever is less": `6V`; an output that bears 6.5 V while it is switched off, and VCC + 0.5 V while it drives: `6.5V`). Which pin it counts from stands in `values.csv`, `counts_from`. |
 | `operating` | pin | recommended operating conditions, both ends: for each `power-in`, and for each other pin that this table names. Without such a table the input or supply range of the characteristics, then that of the first page. An end that hangs on another pin ("VOUT + 0.5 V") is `-`, or the voltage if both are printed. |
 | `max` | pin | `high`: the current that an `output`, `open-drain` or `bidir` may carry for good. From the recommended conditions (of IOH and IOL the smaller amount); without one there, the test current of the guaranteed low level (VOL), or the `least` of IOL if the table prints that instead; without that the maximum rating. With several supply voltages the line at 3 V or 3.3 V, else that of the highest one; of several currents there the largest. |
 | `amps` | part | `high`: the current it is made for, see the family |
@@ -138,7 +139,7 @@ silent.
 | `watts` | part | `high`: dissipation at 25 °C ambient, for your case, as a number of its own; `-` for "internally limited", for pulses, and for a part whose case or leads are kept cool (TC, Tmb, TL, "infinite heatsink") |
 | `theta-ja` | part | `high`: junction to ambient, for your case. Steady state before "t ≤ 10 s"; the typical value before the highest if both are printed; the JEDEC or standard board before an evaluation board; then the first printed |
 | `junction` | part | the junction temperature at which it is made to work: recommended conditions or "operating junction temperature"; without one the absolute maximum rating. One printed end only: the other is `-` |
-| `ambient` | part | the ambient (free-air) temperature at which it is made to work: recommended conditions, else the head of the characteristics, else the table of order numbers |
+| `ambient` | part | the ambient (free-air) temperature at which it is made to work: recommended conditions, else the head of the characteristics, else the table of order numbers ("Op Temp"), also where everything else in the document speaks of the junction |
 | `esd-hbm` | part | `high`: human body model, without sign. If pins differ, the lowest value |
 | `esd-contact` | part | `high`: IEC 61000-4-2, contact discharge, without sign, of a protective part |
 | `esd-bus` | part | `high`: IEC 61000-4-2, contact discharge, without sign, at the bus pins of a transceiver |
@@ -192,7 +193,8 @@ inches, take the millimetres. If the document has no drawing and names none, all
 | `land_tab_length` | mm | |
 
 Only what is printed: if the drawing has the outer and the inner distance and not the length of a pad, the length is `-`. Dimensions without
-a tolerance ("BSC", "basic", "REF", in a frame or in brackets) are `typical`.
+a tolerance ("BSC", "basic", "REF", in a frame or in brackets) are `typical`. One with its tolerance behind it is reckoned: `1.68 ± 0.07` is
+`least` 1.61, `typical` 1.68 and `most` 1.75.
 
 ## 7. `lands.csv`: pads that do not stand in equal rows
 
@@ -233,14 +235,19 @@ A family names behind its colon the blocks that it takes in; their items follow 
 | shutdown_temperature | C | | junction temperature at which the part switches itself off |
 | shutdown_release | C | | temperature at which it comes back, if printed as such |
 | shutdown_hysteresis | C | | by how much it has to cool down, if printed as such |
-| counts_from | text | each pin | for each line `over-supply` of `limits.csv` the pin that it counts from; `pin=-` and `-` if there is none |
+| counts_from | text | each pin | for each line `over-supply` of `limits.csv` the pin that it counts from, of several pins with the same supply (AVIN and PVIN) the first in `pins.csv`; `pin=-` and `-` if there is none |
 
 ### enable
 
 The pin that switches the part on: EN, ON, SHDN, CE. Voltages against ground. All are `-` if there is no such pin. Tables speak of it in one
-of two ways, and their columns tell which, not the names: if "high" (rising, on) has a number under MIN only and "low" (falling, off) one
-under MAX only, these are input levels, `enable_high` and `enable_low`. Everything else, with typical values, with both ends, or with "high"
-under MAX, are thresholds, `enable_rise` and `enable_fall`. Fill that pair; the other one is `-`.
+of two ways, and their numbers tell which, not the names.
+
+- **Input levels**, `enable_high` and `enable_low`: "high" (rising, on) has its number under MIN, and "low" (falling, off) under MAX. What
+  stands at the other end only says how far one may go, and is left out: 0 under MIN of "low", and the supply (`VIN`) or the highest voltage
+  of the pin under MAX of "high". Typical values that lie beyond (MIN 0.9 V and TYP 0.65 V for "high") are left out as well.
+- **Thresholds**, `enable_rise` and `enable_fall`: everything else, with typical values between the ends, or with "high" under MAX.
+
+Fill that pair; the other one is `-`.
 
 | item | unit | at | which number |
 |---|---|---|---|
@@ -310,7 +317,7 @@ that is the output is `power-out`.
 | output_capacitor | F | | the same at the output; `most`: the largest that is allowed |
 | output_esr | ohm | | series resistance that the output capacitor may have |
 | discharge_ohms | ohm | | resistance that empties the output while it is off |
-| reverse | word: diode blocked | | with the output above the input: a diode conducts to the input, or the part blocks; only if the document says so |
+| reverse | word: diode blocked | | with the output above the input: `diode` if the document says that current then flows back to the input, also if it only warns of it and names no diode; `blocked` if it says that the part stops it |
 
 ### step-down: enable, lockout, chip
 
@@ -327,7 +334,7 @@ frequency `analog`; an internal supply `power-out`.
 | feedback_voltage | V | | what it keeps at its feedback pin; `-` for fixed ones |
 | feedback_current | A | | current of that pin |
 | output_range | V | | `least` and `most` output that can be set, as printed (not reckoned from a duty cycle) |
-| frequency | Hz | rt | switching frequency; if a resistor sets it, the line with its pin open, else the first line with the resistor `rt`; `rt=-` if it is fixed |
+| frequency | Hz | rt | switching frequency; if a resistor sets it, the line with its pin open, `rt=open`, else the first line with the resistor `rt`; `rt=-` if it is fixed |
 | frequency_range | Hz | | `least` and `most` that can be set by a resistor or a clock |
 | high_ohms | ohm | | on-resistance of the switch to the input, at the highest supply printed |
 | low_ohms | ohm | | on-resistance of the switch to ground, same line; `-` if a diode does its work |
@@ -350,9 +357,9 @@ frequency `analog`; an internal supply `power-out`.
 | hiccup_wait | s | | time that it stays off before it tries again |
 | good_rise | % | | power good: share of the output above which it lets go, output rising from below (a window above the nominal voltage is not asked) |
 | good_fall | % | | power good: share of the output below which it pulls down |
-| inductor | H | vout | table of recommended parts: the line for 3.3 V, else the first; without a table the first circuit that has values |
-| input_capacitor | F | | same place; `least` if the text demands a smallest one |
-| output_capacitor | F | vout | same line as the inductor |
+| inductor | H | vout | table of recommended parts: the line for 3.3 V, else the first; without a table the first circuit that has values. `vout` is the output voltage of that line or circuit as it stands there (`1.8V..` for "1.8 V ≤ VOUT") |
+| input_capacitor | F | | `typical`: the same place; `least`: what the text demands ("or higher", "over", "at least"). Both if both are printed; a `typical` below the `least` is left out |
+| output_capacitor | F | vout | same line as the inductor, with its `vout`; several side by side are added up: 2 x 22 µF is 44 µF |
 | boot_capacitor | F | | between bootstrap and switching pin |
 | discharge_ohms | ohm | | resistance that empties the output while it is off |
 
