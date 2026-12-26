@@ -56,6 +56,34 @@ Beside `part` may stand `module` (docs/LANGUAGE.md, "Modules"), `footprint`, `so
 `battery`, `gear`, `bearing`, `cable`, `relay`, `crystal`, `module` (a board of somebody else's, soldered to this one), `harness`,
 `other`. A `fuse` has a small `resistor` in its `model` and the current it carries for good in `rating { amps 500mA }`.
 
+## From a table to a package
+
+Nobody has to write a package for a transistor, a linear regulator with a fixed output, a voltage reference, a diode, a bridge of
+diodes, a lamp, a connector, an inductor, a ferrite bead, a crystal, a supervisor, a load switch, a clamp, a Zener diode, a fuse, an
+operational amplifier, a gate, a transceiver for CAN or RS-485, a driver for gates, a linear charger or a step-down, step-up or buck-boost
+converter whose loop lies inside: fill in the tables, and `tools/parts` writes it, with its test.
+
+    python3 tools/parts/parts.py write my-tables/ --to registry --shop shop.csv    # `packages` in a project of your own
+    python3 tools/parts/parts.py check my-tables/                                  # what is missing, nothing is written
+    python3 tools/parts/parts.py compare my-tables/ --registry registry --nihilo target/release/nihilo    # beside packages made by hand
+
+`my-tables/<family>/<NAME>/` holds `source.csv` (document and order numbers), `pins.csv`, `limits.csv`, `values.csv`, `case.csv` and, where
+pads do not stand in equal rows, `lands.csv`. `tools/parts/examples/` has one of each family with invented numbers, and shows which
+numbers they want and at which condition. `shop.csv` says what
+no datasheet does: `number,maker,lcsc,cpl,basic,as_of,usd`, prices as `1:0.10 100:0.05`.
+
+- **Nothing is guessed.** A number that is missing, or a `?` where two readers did not agree, gives a line that says which, and no package.
+  What no document tells and a model still needs is an estimate and marked in the package.
+- Order numbers that differ in some numbers alone are one part with a catalog. Those that `shop.csv` names are taken, else the first.
+- The model is fitted: threshold, slope and resistance of a transistor to its resistances and its transconductance, its capacitances to the charge of
+  its gate; a diode to three points of its curve; a regulator to its regulation and its dropout. The bench in `test/` measures it again and
+  holds it against the table.
+- Pads come from the maker's land pattern; without one the compiler works them out from the drawing of the case. An angle for the assembler has
+  no word behind it until somebody has looked (`cpl`).
+- A package that was written by hand is never overwritten.
+
+Another family is a file beside `tools/parts/diode.py` with two functions, `build` for one order number and `bench` for the test.
+
 ## Pins
 
 **`pin <pads..> NAME <kind> <attributes..>`**; several pads may carry one pin. Kinds: `power-in`, `power-out`, `ground`, `input`, `output`,
@@ -79,6 +107,7 @@ Beside `part` may stand `module` (docs/LANGUAGE.md, "Modules"), `footprint`, `so
   its largest gain, or its noise if that is more. Without it a net counts as settled at 10 uV. The solver goes down to a tenth, not below 1 nV
 
 - `rests low`, `rests high`: of an `input` that switches a driver on and that the part does not hold: where it keeps still (C029)
+- `off-while OE high`: of an output: the pin and the level at which it lets go, so that another may drive the same line (C007)
 - `required`: must be wired even though nothing drives it
 - `optional`: may stay open, says its maker; not with `required`, `ground` or `no-connect`
 - `thermistor "on ground it charges however cold the cell is"`: where a charger looks for the thermistor of its cell, and what it does
@@ -108,6 +137,7 @@ part Motor {
     off-board
     mass 17.5g                             // any part may say it
     forgets "registers 40 to 55; ..."      // what a part with settings no longer knows after its supply was gone, and which document says so
+    assumes "its wake-up time is an estimate"   // any part, a sentence each: what its model leaves out, which number no document has
     plug "PHR-2"                           // housing at its leads; at a connector the one that goes in (C068)
     source { maker "Works"; mpn "M-130"; supplier "Motor shop"; price 1.20USD; .. }
     ..
@@ -160,6 +190,7 @@ of the datasheet: J020 and J021 rest on them.
 - `low-while-low text "Y: A B"`: holds its output `Y` low while `A` or `B` is low
 - `inverts text "Y: A"`: `Y` is always the opposite of `A`
 - `open-while-low text "VIN VOUT: ON"`: nothing flows between the two while `ON` is low, but through the diodes of its model
+- `open-while-high text "VIN VOUT: EN"`: the same while `EN` is high
 - `keeps-apart text "GHA GLA; GHB GLB: MODE DVDD"`: the chip never has `GHA` and `GLA` high together, whatever its inputs have, and so
   never opens an N channel at each of them at once; nor `GHB` and `GLB`, unless `MODE` is joined with `DVDD`. Only where its datasheet
   promises that: two drivers in one case do not
@@ -331,6 +362,8 @@ names the pin whose voltage a converter compares with (C069).
 
 - `idle A B 200mV`: while nobody sends, resistors hold the first so far above the second; judged in a machine
 - `polarity PLUS MINUS 1V`: the first is never more than 1 V below the second; without a number never below
+- `least-load VOUT 10mA`: a regulator whose voltage climbs with less; `most-load OUT 100pF by INN`: an amplifier that rings with more as a
+  follower, INN being its inverting input (C079)
 - `diode GND to SW under VIN`: of a step-down converter whose second switch is a diode outside, which blocks what `VIN` gets; `diode SW`: of a
   step-up converter, from there to its output (C074)
 - `limit IN OUT by ISET 5.1kV..8.5kV`: the resistor at ISET limits what goes from IN to OUT to so many volts divided by its ohms (C024)
@@ -349,6 +382,7 @@ names the pin whose voltage a converter compares with (C069).
 - `standoff 5V`: of a surge clamp, the highest voltage at which it does nothing
 - `gate 20V`: how far a gate may stand from its source, either way (C073, S003); `base 6V`: how far the base of a bipolar transistor may be
   pulled backwards against its emitter (S003)
+- `hot 1.5`: of a field-effect transistor, how many times its resistance at 25 °C it has at 125 °C, from the table or the normalized curve
 - `leaks 0.22uA..40uA`: what a typical diode lets through backwards at some 5 V, at 25 °C and at 100 °C (C072)
 - `wires 0.32mm2..2.1mm2`: copper that the contacts of a connector or its plug hold (J001)
 - `twin 0.5mm2`: a contact holds two wires together, each no thicker than this, as an RS-485 line needs that goes from board to board (J001)
@@ -358,9 +392,10 @@ names the pin whose voltage a converter compares with (C069).
 **`source`** is as in the example; `lifecycle` is `active`, `not-recommended` or `obsolete`. For the assembly line:
 
 - `basic` stands on it already, `standard-only` needs the dearer line, `by-hand` is soldered afterwards.
-- `cpl ANGLE [at X Y] [seen|alike]`, needed by all others with an `lcsc` number: how far the assembler's drawing has to be turned,
+- `cpl ANGLE [at X Y] [seen|alike|guessed]`, needed by all others with an `lcsc` number: how far the assembler's drawing has to be turned,
   counter-clockwise from above, to lie on this footprint, and where its middle is then. Pin 1 at the upper left here and at the lower left there
-  is `270deg`. `seen`: somebody found this very number right in the assembler's preview; `alike`: one that is drawn alike.
+  is `270deg`. `seen`: somebody found this very number right in the assembler's preview; `alike`: one that is drawn alike;
+  `guessed`: nobody has looked at its drawing, and most parts in such a case have this angle.
 - `look-for "..."` tells what a mistake looks like in the preview, `bake` has the part dried before soldering, `fitting "..."` says what to mind
   when soldering by hand.
 

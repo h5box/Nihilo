@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,International Rectifier,-,-,-,-,1
+all,title,HALF-BRIDGE DRIVER,-,-,-,-,1
+all,document,PD60269,-,-,-,-,1
+all,revision,-,-,-,-,-,-
+all,date,11/27/2006,-,-,-,-,14
+all,address,https://datasheet.lcsc.com/datasheet/pdf/c22f95ea6e76a0fd93b7e1ca9a289a82.pdf,-,-,-,-,-
+all,sha256,c1d2825de1d889389a8bd613d435e54466e149334cea0658da5bf56098027b06,-,-,-,-,-
+all,pages,14,-,-,-,-,-
+all,number,IRS2003STRPBF,SOIC-8,-40C..125C,-,-,14
+all,number,IRS2003SPbF,SOIC-8,-40C..125C,-,-,14
+all,number,IRS2003SPBF,SOIC-8,-40C..125C,-,-,14

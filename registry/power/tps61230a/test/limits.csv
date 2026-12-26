@@ -1,0 +1,14 @@
+# Texas Instruments, SLVSCZ5B, revision B, OCTOBER 2018
+part,what,pin,low,high,page
+Tps61230a,absolute,CBST,-0.3V,12V,4
+Tps61230a,absolute,EN,-0.3V,6V,4
+Tps61230a,absolute,FB,-0.3V,6V,4
+Tps61230a,absolute,VIN,-0.3V,6V,4
+Tps61230a,operating,VIN,2.5V,4.5V,4
+Tps61230a,absolute,SW,-0.3V,7V,4
+Tps61230a,absolute,VOUT,-0.3V,6V,4
+Tps61230a,theta-ja,,,93C/W,4
+Tps61230a,junction,,-40C,125C,4
+Tps61230a,ambient,,-40C,125C,21
+Tps61230a,esd-hbm,,,2000V,4
+Tps61230a,watts,,,,-

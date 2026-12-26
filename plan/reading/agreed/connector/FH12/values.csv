@@ -3,7 +3,7 @@ FH12-24S-0.5SH(55),contacts,-,24x,-,-,4
 all,rows,-,1x,-,-,4
 all,mount,-,surface,-,-,2
 all,facing,-,side,-,-,2
-all,first,-,?,-,-,4
+all,first,-,left,-,-,4
 all,mates,-,-,-,-,-
 all,crimp,-,-,-,-,-
 all,wire,-,-,-,-,-

@@ -20,7 +20,7 @@ all,reverse,-,blocked,-,-,5
 all,reverse_threshold,0mV,35mV,80mV,-,5
 all,status_low,-,-,0.1V,isink=1mA,5
 all,status_delay,-,1us,-,-,5
-all,input_capacitor,-,?,-,-,13
+all,input_capacitor,-,1uF,-,-,13
 all,enable_high,-,-,-,-,-
 all,enable_low,-,-,-,-,-
 all,enable_rise,-,-,-,-,-
@@ -28,7 +28,7 @@ all,enable_fall,-,-,-,-,-
 all,enable_active,-,low,-,-,3
 all,enable_open,-,-,-,-,-
 all,enable_ohms,-,-,-,-,-
-all,enable_current,?,160nA,300nA,-,5
+all,enable_current,0nA,160nA,300nA,-,5
 all,lockout_rise,-,-,-,-,-
 all,lockout_fall,-,-,-,-,-
 all,lockout_hysteresis,-,-,-,-,-

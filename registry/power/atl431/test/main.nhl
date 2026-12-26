@@ -1,0 +1,41 @@
+// At the current of the document, at the least, near the highest, and with less than it needs.
+use passive
+use world/bench-source
+use power/atl431
+
+device Test {
+    net GND ground
+    net K11
+    u11: Atl431
+    u11.CATHODE -- K11
+    u11.ANODE -- GND
+    u11.REF -- K11
+    net D11
+    net R11
+    v11: Atl431
+    v11.CATHODE -- D11 -- a11: Res(220kohm) -- R11 -- b11: Res(220kohm) -- GND
+    v11.REF -- R11
+    v11.ANODE -- GND
+    harness {
+        s11: BenchSource(285714ohm)
+        s11.P -- K11
+        s11.N -- GND
+        t11: BenchSource(14286ohm)
+        t11.P -- D11
+        t11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario holds for 18ms {
+    at 1ms set s11.volts 102.5V
+    expect volts K11 2.4845V..2.5145V from 4ms to 5ms
+    at 5ms set s11.volts 12.7V
+    expect volts K11 2.4845V..2.5145V from 8ms to 9ms
+    at 9ms set s11.volts 902.499V
+    expect volts K11 2.4845V..2.5147V from 12ms to 13ms
+    at 13ms set s11.volts 4.78571V
+    expect volts K11 1.75V..2.4845V from 16ms to 17ms
+    at 1ms set t11.volts 10.1624V over 1ms
+    expect volts D11 4.8778V..5.1344V from 6ms to 10ms
+}

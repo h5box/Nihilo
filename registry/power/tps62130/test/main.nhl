@@ -4,7 +4,7 @@ use bench
 use world/bench-supply
 use world/bench-load
 
-// Figure 7 of the maker; the divider of figure 44 is inside another chip, so 470 and 150 kohm for 3.31 V.
+// Figure 9-1 of the maker; the divider of figure 9-44 is inside another chip, so 470 and 150 kohm for 3.31 V.
 device Tps62130Test {
     net MAIN 12V
     net VOUT 3.3V
@@ -87,7 +87,7 @@ scenario started for 8ms {
     expect volts VOUT -20mV..20mV from 7.9ms
 }
 
-// Figure 31, 200 mV a division: 0.21 V down and 0.28 V up from 0.5 to 3 A and back. The windows add 0.04 V, which are
+// Figures 9-32 and 9-33, 200 mV a division: 0.21 V down and 0.28 V up from 0.5 to 3 A and back. The windows add 0.04 V, which are
 // a tenth of a division for the reading and the ripple.
 scenario stepped for 5ms {
     set more.volts 0V
@@ -104,7 +104,7 @@ scenario stepped for 5ms {
     expect volts VOUT 3.26V..3.36V from 4.5ms
 }
 
-// Figure 16, with 3.31 V: 90 % at 1 A and 86 % at 3 A from 12 V, 94 and 88 % from 5 V. Two and a half per cent.
+// Figure 9-10, with 3.31 V: 90 % at 1 A and 86 % at 3 A from 12 V, 94 and 88 % from 5 V. Two and a half per cent.
 scenario efficient for 11ms {
     set more.volts 0V
     set slow.volts 0V
@@ -121,7 +121,7 @@ scenario efficient for 11ms {
     expect current main 2.20A..2.31A from 10ms
 }
 
-// Figure 16: 78 % with 10 mA.
+// Figure 9-10: 78 % with 10 mA.
 scenario little for 6ms {
     set more.volts 0V
     set slow.volts 0V
@@ -175,7 +175,7 @@ scenario sag for 9ms {
     expect volts VOUT 3.25V..3.37V from 6.5ms
 }
 
-// The coil's current swings twice as far with the lower frequency, and less is lost: 92 % at 1 A in figure 14.
+// The coil's current swings twice as far with the lower frequency, and less is lost: 92 % at 1 A in figure 9-8.
 scenario slower for 7ms {
     set more.volts 0V
     set slow.volts 0V

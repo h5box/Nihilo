@@ -1,0 +1,72 @@
+package "1.0.0"
+brief "Step-up, 8 A in its switch, VQFN-HR-7"
+
+use model/boost
+use model/step-down
+use model/step-up
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSDX7D, revision D, JULY
+// 2021.
+part Tps61022 {
+    class regulator
+    brief "TPS61022RWUR, step-up, 8 A in its switch, VQFN-HR-7"
+    pin 1 GND ground
+    pin 2 SW analog absolute -0.3V..7V required
+    pin 3 VOUT power-out absolute -0.3V..7V required
+    pin 4 FB analog absolute -0.3V..7V required
+    pin 5 EN input vih 1.2V vil 350mV absolute -0.3V..7V required
+    pin 6 MODE input vih 1.2V vil 350mV absolute -0.3V..7V required
+    pin 7 VIN power-in operating 0.5V..5.5V absolute -0.3V..7V
+    param feedback voltage 600mV
+    param hertz frequency 1MHz
+    param gain number 35
+    param lag time 99.2us
+    param coil inductance 1uH
+    param rise time 700us
+    param stop voltage 5.7V
+    param quiet current 900nA
+    param rest_amps current 250nA
+    param edge time 10ns
+    param most current 8A
+    param shortest time 100ns
+    param least_off time 80ns
+    param stop_back voltage 100mV
+    param lowest voltage 2V
+    param skips number 1
+    param quiet_out current 27uA
+    param charge number 8e-09
+    need decoupling VIN 10uF within 5mm
+    need decoupling VOUT 22uF within 5mm
+    assumes "Left out: what MODE changes; the levels named for it are those of EN."
+    assumes "The maker's example has 30 uF at its output and a coil of 1 uH."
+    assumes "Left out: that it switches off at 150 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 35 A, which makes the loop cross at 16 kHz with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times output voltage and current, and 8 nC)."
+    assumes "How much it lets through to an output below its input is an estimate, a tenth of its limit and a seventh more for each volt there."
+    model {
+        bridge stage INNER HALF GND hertz 1MHz ron_high 16mohm ron_low 11mohm vf 0.7V on 0
+        resistor sense SW HALF ohms 1mohm
+        resistor pass INNER VOUT ohms 1000Mohm
+        capacitor node SW GND farads 100pF esr 50ohm
+        load held VOUT GND amps 0A volts_min 0.5V
+        load self VIN GND amps 250nA volts_min 150mV
+    }
+    behavior "model/step-up/boost.c" { symbol step_up_model; supply VIN on 1.7V off 400mV }
+    rating { watts 0.92W; theta-ja 108.2C/W; theta-jb 37.1C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS61022RWUR"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps61022.pdf"
+    }
+    footprint "VQFN-HR-7" {
+        pad 1 rect 1.15mm x 0.35mm at -0.8mm 0.55mm
+        pad 2 rect 1.45mm x 0.2mm at -0.65mm 0mm
+        pad 3 rect 1.15mm x 0.35mm at -0.8mm -0.55mm
+        pad 4 rect 0.45mm x 0.25mm at 0.8mm -0.75mm
+        pad 5 rect 0.45mm x 0.25mm at 0.8mm -0.25mm
+        pad 6 rect 0.45mm x 0.25mm at 0.8mm 0.25mm
+        pad 7 rect 0.45mm x 0.25mm at 0.8mm 0.75mm
+        pin1 -2.075mm 0.55mm
+    }
+    body 2mm x 2mm x 1mm color "#202020"
+}

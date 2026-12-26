@@ -1,0 +1,4 @@
+part,pad,name,kind
+Ntr4101p,1,G,passive
+Ntr4101p,2,S,passive
+Ntr4101p,3,D,passive

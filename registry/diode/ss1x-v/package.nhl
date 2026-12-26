@@ -1,0 +1,32 @@
+package "1.0.0"
+brief "20 V, 1.0 A, SMA"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Vishay General Semiconductor, 88746,
+// 23-Apr-2020.
+part Ss1xV {
+    class diode
+    brief "SS12, 20 V, 1.0 A, SMA"
+    pin 1 K passive
+    pin 2 A passive
+    through A K
+    assumes "Backwards it leaks what the curve has at 25 C, whatever its voltage; `n` and `rs` follow from that and from two points forwards."
+    assumes "Left out: its capacitance, which the document does not tell."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The rated current holds up to 130 C at its lead."
+    assumes "It breaks down at 1.2 times the rated voltage, an estimate."
+    model {
+        diode d A K is 3e-06A n 1.191 rs 28.5mohm bv 24V rbv 1ohm
+    }
+    rating { watts 1.4W; volts 20V; amps 1.0A; peak-amps 40A; surge 8.3ms; theta-ja 88C/W; theta-jb 28C/W; junction -65C..150C; ambient -65C..150C; leaks 3uA..1.8mA }
+    source {
+        maker "Vishay General Semiconductor"; mpn "SS12"
+        datasheet "https://www.vishay.com/docs/88746/ss12.pdf"
+    }
+    footprint "SMA" {
+        dual 2 pitch 1mm span 3.76mm pad 1.52mm x 1.68mm rect
+        pin1 -3.14mm 0mm
+    }
+    body 4.245mm x 2.665mm x 2.29mm color "#202020"
+}

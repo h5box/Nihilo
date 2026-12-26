@@ -1,0 +1,8 @@
+part,item,least,typical,most,condition,page
+all,polarity,-,pnp,-,-,1
+all,transistors,-,1x,-,-,1
+all,darlington,-,no,-,-,1
+all,base_ohms,7kohm,10kohm,13kohm,-,1
+all,shunt_ohms,-,10kohm,-,-,1
+all,gain,35x,60x,-,ic=5mA vce=10V,2
+all,saturation,-,-,250mV,ic=10mA ib=0.3mA,2

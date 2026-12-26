@@ -285,6 +285,7 @@ impl Builder<'_> {
             plug: None,
             mass_g: None,
             forgets: None,
+            assumes: Vec::new(),
             fails: Vec::new(),
             tells_temperature: false,
             pins,

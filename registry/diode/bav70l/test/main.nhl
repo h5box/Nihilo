@@ -1,0 +1,59 @@
+// The currents of the table, with the voltages that it allows. A second is long enough for none of them to count as lasting.
+use passive
+use world/bench-supply
+use world/bench-load
+use diode/bav70l
+
+device Test {
+    net GND ground
+    net IN111 12V
+    net OUT111 12V
+    d111: Bav70l
+    d111.A1 -- IN111
+    d111.K -- OUT111
+    d111.A2 -- OUT111
+    net IN112 12V
+    net OUT112 12V
+    d112: Bav70l
+    d112.A2 -- IN112
+    d112.K -- OUT112
+    d112.A1 -- OUT112
+    harness {
+        s111: BenchSupply
+        s111.P -- IN111
+        s111.N -- GND
+        l111: BenchLoad
+        l111.P -- OUT111
+        l111.N -- GND
+        s112: BenchSupply
+        s112.P -- IN112
+        s112.N -- GND
+        l112: BenchLoad
+        l112.P -- OUT112
+        l112.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario drops for 1000ms {
+    set s111.volts 12V
+    at 1ms set l111.amps 1mA
+    at 2ms set l111.amps 10mA
+    at 3ms set l111.amps 50mA
+    at 4ms set l111.amps 150mA
+    at 5ms set l111.amps 0A
+    set s112.volts 12V
+    at 1ms set l112.amps 1mA
+    at 2ms set l112.amps 10mA
+    at 3ms set l112.amps 50mA
+    at 4ms set l112.amps 150mA
+    at 5ms set l112.amps 0A
+    expect volts OUT111 11.281V..11.713V from 1.5ms to 2ms
+    expect volts OUT111 11.14V..11.656V from 2.5ms to 3ms
+    expect volts OUT111 10.992V..11.596V from 3.5ms to 4ms
+    expect volts OUT111 10.736V..11.49V from 4.5ms to 5ms
+    expect volts OUT112 11.281V..11.713V from 1.5ms to 2ms
+    expect volts OUT112 11.14V..11.656V from 2.5ms to 3ms
+    expect volts OUT112 10.992V..11.596V from 3.5ms to 4ms
+    expect volts OUT112 10.736V..11.49V from 4.5ms to 5ms
+}

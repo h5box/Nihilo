@@ -1,0 +1,14 @@
+# Texas Instruments, SBVS338H, revision H, JULY 2024
+part,what,pin,low,high,page
+Tps7a20,absolute,EN,-0.3V,6.5V,5
+Tps7a20,absolute,IN,-0.3V,6.5V,5
+Tps7a20,operating,IN,1.6V,6.0V,5
+Tps7a20,absolute,OUT,-0.3V,6.5V,5
+Tps7a20,over-supply,OUT,,0.3V,5
+Tps7a20,operating,OUT,,,-
+Tps7a20,amps,,,300mA,5
+Tps7a20,theta-ja,,,187.1C/W,6
+Tps7a20,junction,,-40C,125C,5
+Tps7a20,ambient,,-40C,125C,41
+Tps7a20,esd-hbm,,,2000V,5
+Tps7a20,watts,,,,-

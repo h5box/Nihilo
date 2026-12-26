@@ -1,0 +1,16 @@
+part,item,least,typical,most,condition,page
+all,function,-,inverter,-,-,1
+all,gates,-,6x,-,-,1
+all,gate_inputs,-,1x,-,-,1
+all,output,-,open-drain,-,-,1
+all,enable_level,-,none,-,-,1
+all,input_rise,-,-,1.5V,pin=1A vcc=2V,2
+all,input_rise,-,-,3.15V,pin=1A vcc=4.5V,2
+all,input_rise,-,-,4.2V,pin=1A vcc=6V,2
+all,input_fall,0.3V,-,-,pin=1A vcc=2V,2
+all,input_fall,0.9V,-,-,pin=1A vcc=4.5V,2
+all,input_fall,1.2V,-,-,pin=1A vcc=6V,2
+all,output_low,-,-,400mV,vcc=4.5V isink=4mA,2
+all,delay,-,15ns,25ns,vcc=4.5V,2
+all,delay,-,45ns,95ns,vcc=2V,2
+all,supply_current,-,-,20uA,vcc=6V,2

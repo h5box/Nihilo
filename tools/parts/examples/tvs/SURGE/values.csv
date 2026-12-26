@@ -1,0 +1,9 @@
+part,item,least,typical,most,condition,page
+SURGE24A,direction,-,one,-,-,1
+SURGE24CA,direction,-,both,-,-,1
+all,lines,-,1x,-,-,1
+all,breakdown,26.7V,-,29.5V,it=1mA,2
+all,clamp,-,-,38.9V,ipp=10.3A pulse=10/1000us,2
+all,reverse,-,-,1uA,vr=24V,2
+SURGE24A,forward,-,-,3.5V,if=25A,2
+all,capacitance_curve,-,250pF,-,vr=24V,2

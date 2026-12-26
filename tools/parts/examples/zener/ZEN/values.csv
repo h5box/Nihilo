@@ -1,0 +1,8 @@
+part,item,least,typical,most,condition,page
+ZEN5V1,zener,4.85V,5.1V,5.36V,iz=5mA,2
+ZEN12V,zener,11.4V,12V,12.6V,iz=5mA,2
+ZEN5V1,slope,-,-,40ohm,iz=5mA,2
+ZEN12V,slope,-,10ohm,25ohm,iz=5mA,2
+all,forward,-,-,900mV,if=10mA,2
+ZEN5V1,capacitance,-,100pF,-,-,2
+ZEN12V,capacitance,-,40pF,-,-,2

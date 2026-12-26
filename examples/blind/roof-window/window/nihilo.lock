@@ -10,7 +10,7 @@ sha256 = "fbddba1aec13d855ce3281d213ff90169e1ed0942027e7a6cf7a351104abcc2b"
 
 [packages."diode/schottky"]
 version = "1.0.0"
-sha256 = "1eb8b5d072cdfcaa02940d292a02eef6f92534b372dd3a550e1781efe4920b42"
+sha256 = "c46d24e12abbb647e24c5cef2406e87cb55ee1b207f69c12589b8ca49ee928ae"
 
 [packages."diode/tvs"]
 version = "1.0.0"

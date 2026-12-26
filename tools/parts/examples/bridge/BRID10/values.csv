@@ -1,0 +1,8 @@
+part,item,least,typical,most,condition,page
+all,forward,-,-,1.1V,if=1A,2
+all,forward_curve,-,0.75V,-,if=10mA,2
+all,forward_curve,-,0.85V,-,if=100mA,2
+all,forward_curve,-,1V,-,if=1A,2
+all,capacitance,-,13pF,-,vr=4V,2
+all,surge_time,-,8.3ms,-,-,2
+all,amps_temperature,-,40C,-,where=ambient,2

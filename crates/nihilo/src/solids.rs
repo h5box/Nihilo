@@ -1,5 +1,6 @@
 //! `nihilo solids`: the parts of the source that carry load.
 
+use crate::beds::{self, Bed};
 use crate::check::checked;
 use crate::stages::{currents_of, laid_out, unplayed};
 use crate::{Context, Done, Outcome, bones, frame, openings, pieces, prints};
@@ -19,7 +20,13 @@ use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct Solids {}
+pub struct Solids {
+    /// The bed of your printer in millimetres: all that is printed is put together on beds of this size [default: 220x220]
+    #[arg(long, value_name = "WIDTHxDEPTH")]
+    #[serde(default)]
+    #[schemars(with = "Option<String>")]
+    bed: Option<Bed>,
+}
 
 pub struct Made {
     pub spec: SolidSpec,
@@ -528,7 +535,7 @@ impl Written {
 }
 
 /// The links of a machine, each solid by itself and all at their places.
-fn of_machine(project: &MachineProject) -> Done {
+fn of_machine(project: &MachineProject, bed: Bed) -> Done {
     let c = compile_machine(project);
     let mut diags = c.diags;
     // What is wrong with the devices is for `check` to say, but without them there is no machine.
@@ -555,7 +562,7 @@ fn of_machine(project: &MachineProject) -> Done {
         out.put(&format!("{}.md", a.name), sheet(a).into_bytes())?;
     }
     let prints = prints::all(&frame.solids, &c.machine.as_ref().map(|m| frame.counts(m)).unwrap_or_default())?;
-    prints::files(&prints)?.into_iter().try_for_each(|(name, bytes)| out.put(&name, bytes))?;
+    prints::files(&prints, bed)?.into_iter().try_for_each(|(name, bytes)| out.put(&name, bytes))?;
     let mut text = frame::told(bodies, &frame, true) + &prints::told(&prints);
     if let Some(m) = &c.machine {
         diags.extend(frame.compared(m));
@@ -583,9 +590,10 @@ fn of_machine(project: &MachineProject) -> Done {
 
 impl Solids {
     pub fn run(&self, ctx: &mut Context) -> Done {
+        let bed = self.bed.unwrap_or(beds::USUAL);
         let project = match Found::load(&ctx.dir)? {
             Found::Device(p) => *p,
-            Found::Machine(m) => return of_machine(&m),
+            Found::Machine(m) => return of_machine(&m, bed),
         };
         let (compiled, _) = checked(&project);
         let mut diags = compiled.diags;
@@ -632,7 +640,7 @@ impl Solids {
             out.put(&format!("{}.md", a.name), sheet(a).into_bytes())?;
         }
         let prints = prints::all(&all, &counts(&all, &together))?;
-        prints::files(&prints)?.into_iter().try_for_each(|(name, bytes)| out.put(&name, bytes))?;
+        prints::files(&prints, bed)?.into_iter().try_for_each(|(name, bytes)| out.put(&name, bytes))?;
         for (name, cut) in cuts.iter().filter(|c| !c.1.triangles.is_empty()) {
             out.put(name, cut.stl(name))?;
         }

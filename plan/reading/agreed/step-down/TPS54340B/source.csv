@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS54340B 42-V Input, 3.5-A, Step-Down DC/DC Converter With Eco-Mode™",-,-,-,-,1
+all,document,SNVSB92,-,-,-,-,1
+all,revision,-,-,-,-,-,1
+all,date,DECEMBER 2018,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps54340b.pdf,-,-,-,-,-
+all,sha256,fa112c53232a78225d20752894ec1f9e45f4719bb3382c416d8ddda8e0953178,-,-,-,-,-
+all,pages,48,-,-,-,-,-
+all,number,TPS54340BDDAR,SO-PowerPAD-8,-40C..150C,reel 2500,-,39
+all,number,TPS54340BDDA,SO-PowerPAD-8,-40C..150C,tube 75,-,39

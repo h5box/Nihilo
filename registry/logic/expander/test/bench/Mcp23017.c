@@ -1,4 +1,4 @@
-/* MCP23017 against DS20001952C: both maps of the registers, pull-ups, and chapter 3.6. */
+/* MCP23017 against DS20001952D: both maps of the registers, pull-ups, and chapter 3.6. */
 #include "bench.h"
 
 extern const nh_model mcp23017;

@@ -186,6 +186,9 @@ fn part(s: &mut String, p: &PartInfo) {
     if !limits.is_empty() {
         let _ = writeln!(s, "  survives {}", limits.join(", "));
     }
+    if let Some(times) = r.hot {
+        let _ = writeln!(s, "  conducts with {times} times its resistance at 125°C");
+    }
     if let Some(w) = r.wires_m2 {
         let end = |v: f64| if v.is_finite() { ((v * 1e9).round() / 1e3).to_string() } else { String::new() };
         let _ = writeln!(s, "  holds wires of {}..{} mm2", end(w.min), end(w.max));
@@ -249,6 +252,7 @@ fn stores<'a>(d: &'a PartDef, e: &Element) -> Option<(&'a str, f64, f64)> {
 fn angle(s: &mut String, x: &Sourcing) {
     let Some(c) = &x.cpl else { return };
     let proof = match c.proof {
+        CplProof::Guessed => "that of most parts in such a case, and nobody has looked at its drawing",
         CplProof::Compared => "compared with its drawing, never seen in its preview",
         CplProof::Alike => "a part drawn alike lay right in its preview",
         CplProof::Seen => "seen in its preview",
@@ -371,6 +375,14 @@ fn need(d: &PartDef, n: &Need) -> String {
             let bears = under.map_or(String::new(), |v| format!(", that bears what {} gets", d.pins[v].name));
             format!("a diode outside from {} to {to}{bears}", d.pins[anode].name)
         }
+        Need::LeastLoad { pin, amps } => {
+            format!("a load of {} at {}, or its voltage climbs", format_si(amps, Unit::Ampere), d.pins[pin].name)
+        }
+        Need::MostLoad { pin, farads, .. } => format!(
+            "no more than {} at {} as a follower, more with gain, or a resistor in between",
+            format_si(farads, Unit::Farad),
+            d.pins[pin].name
+        ),
         Need::Access { pin } => format!("a test point at {}, added when missing", d.pins[pin].name),
         Need::Magnet(felt) => {
             let place = match felt.circle_mm {

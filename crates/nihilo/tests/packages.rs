@@ -6,7 +6,7 @@
 
 use nihilo_ir::{
     Design, DesignRules, Diag, Element, ElementKind, Face, Fidelity, Footprint, Layout, Need, Net, NetKind, Pad, PadKind, PartClass,
-    PartDef, PinDef, PinKind, PinRef, Placement, Severity, Sourcing,
+    PartDef, PinDef, PinKind, PinRef, Placement, Range, Severity, Sourcing,
 };
 use nihilo_lang::{PackageInfo, Project, Registry, TESTS, compile, describe};
 use nihilo_native::build::build_for;
@@ -440,6 +440,123 @@ fn a_limit_belongs_to_the_resistor_outside() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
+/// `tools/parts` writes packages from tables. Those of its examples, which are invented, compile, bear what their tables say
+/// and do on the bench what they promise; and its own tests pass.
+#[test]
+fn tables_become_packages() {
+    let tools = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools/parts");
+    let run = |args: &[&std::ffi::OsStr]| {
+        // The program writes nothing beside itself.
+        let out = std::process::Command::new("python3").env("PYTHONDONTWRITEBYTECODE", "1").args(args).output();
+        out.map(|o| (o.status.success(), format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))))
+    };
+    let Ok((good, said)) = run(&[tools.join("test_parts.py").as_os_str()]) else {
+        println!("no python3: what writes packages from tables was not tried");
+        return;
+    };
+    assert!(good, "{said}");
+    let made = std::env::temp_dir().join(format!("nihilo-tables-{}", std::process::id()));
+    let examples = tools.join("examples");
+    let shop = examples.join("shop.csv");
+    let words =
+        [tools.join("parts.py").into(), "write".into(), examples.into(), "--to".into(), made.clone().into(), "--shop".into(), shop.into()];
+    let words: Vec<std::ffi::OsString> = words.into();
+    let (good, said) = run(&words.iter().map(|w| w.as_os_str()).collect::<Vec<_>>()).unwrap();
+    assert!(good && said.contains(", 0 parts without one"), "{said}");
+    let mut registry = registry();
+    registry.add_dir(&made);
+    let mut wrong = Vec::new();
+    let mut all = Vec::new();
+    for group in std::fs::read_dir(&made).unwrap() {
+        let group = group.unwrap();
+        for one in std::fs::read_dir(group.path()).unwrap() {
+            let package = format!("{}/{}", group.file_name().to_str().unwrap(), one.unwrap().file_name().to_str().unwrap());
+            let dir = made.join(&package).join(TESTS);
+            let project = Project { registry: registry.clone(), ..Project::detached() };
+            let info = describe(&project, &package).unwrap_or_else(|d| panic!("{package}: {:#?}", d.0));
+            wrong.extend(compare_pins(&info, &std::fs::read_to_string(dir.join("pins.csv")).unwrap()));
+            for part in &info.parts {
+                let each = if part.variants.is_empty() { std::slice::from_ref(&part.def) } else { &part.variants[..] };
+                wrong.extend(each.iter().flat_map(|d| impossible(d).into_iter().chain(marks(d))));
+            }
+            all.push(Trial { package: package.clone(), dir: dir.clone(), wrong: None });
+            for file in std::fs::read_dir(dir.join("wrong")).into_iter().flatten() {
+                all.push(Trial {
+                    package: package.clone(),
+                    dir: dir.clone(),
+                    wrong: Some(file.unwrap().file_name().into_string().unwrap()),
+                });
+            }
+        }
+    }
+    assert!(all.len() > 10, "{}", all.len());
+    wrong.extend(on_all_cores(&all, |t| match attempt(t, &registry) {
+        Ok(()) => Vec::new(),
+        Err(why) => vec![format!("{} {:?}\n    {}", t.package, t.wrong, why.join("\n    "))],
+    }));
+    // A resistor sets the frequency: that of the table, half as much again with two thirds of it, and where it sets how long the
+    // high side is closed, six tenths at six tenths of the output.
+    for (package, ohms, upper, hertz) in [
+        ("power/pace2", 1.0, 1.0, 500e3),
+        ("power/pace2", 1.5, 1.0, 750e3),
+        ("power/ron1", 1.0, 1.0, 400e3),
+        ("power/ron1", 1.5, 1.0, 600e3),
+        ("power/ron1", 1.0, 0.6, 240e3),
+    ] {
+        let dir = made.join("paces");
+        wrong.extend(paces(&made.join(package).join(TESTS), &dir, &registry, (ohms, upper), hertz).err());
+    }
+    std::fs::remove_dir_all(&made).unwrap();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// The bench of a step-down converter with another resistor for its frequency, `ohms` times smaller, and with `volts` times its
+/// output: whether that is what comes, counted at its switches. Only `exact` has pulses there.
+fn paces(bench: &Path, dir: &Path, registry: &Registry, (ohms, volts): (f64, f64), hertz: f64) -> Result<(), String> {
+    let text = std::fs::read_to_string(bench.join("main.nhl")).unwrap();
+    let number = |line: &str| line.split_once("BenchOhms(").unwrap().1.split_once("kohm").unwrap().0.parse::<f64>().unwrap();
+    let mut lines = Vec::new();
+    for line in text.lines() {
+        let word = line.trim_start();
+        if word.starts_with("r_11: ") {
+            lines.push(format!("r_11: BenchOhms({}kohm)", number(line) / ohms));
+        } else if word.starts_with("u_11: ") {
+            // 10 kohm to ground are the other half of the divider.
+            lines.push(format!("u_11: BenchOhms({}kohm)", (number(line) + 10.0) * volts - 10.0));
+        } else if word.starts_with("expect ") {
+            lines.extend((volts == 1.0).then(|| line.to_string()));
+        } else {
+            lines.push(line.to_string());
+        }
+    }
+    // The second look at the current is that at nine tenths of the load.
+    let nine = text.lines().filter(|l| l.trim_start().starts_with("expect current s11")).nth(1).unwrap();
+    let when = &nine[nine.find(" from ").unwrap()..];
+    let text = lines.join("\n").replacen("harness {", "harness {\ncount: Counter\ncount.IN -- X11\ncount.GND -- GND", 1);
+    let text = text.replacen("\ndevice ", "\nuse a/counter\ndevice ", 1).replacen(
+        "ms {\n",
+        &format!("ms {{\nexpect frequency X11 {}Hz..{}Hz{when}\n", 0.93 * hertz, 1.07 * hertz),
+        1,
+    );
+    let _ = std::fs::remove_dir_all(dir);
+    std::fs::create_dir_all(dir.join("packages/a/counter")).unwrap();
+    std::fs::copy(bench.join("nihilo.toml"), dir.join("nihilo.toml")).unwrap();
+    std::fs::write(dir.join("main.nhl"), text).unwrap();
+    let counter = "package \"1.0.0\"\npart Counter { class harness; pin 1 IN input vih 2V vil 1V; pin 2 GND ground }\n";
+    std::fs::write(dir.join("packages/a/counter/package.nhl"), counter).unwrap();
+    let mut project = Project::load(dir).unwrap();
+    project.registry = registry.clone();
+    project.registry.add_dir(&dir.join("packages"));
+    let compiled = compile(&project);
+    let Some(d) = compiled.design else { return Err(compiled.diags.0.iter().map(shown).collect::<Vec<_>>().join("\n")) };
+    let image = build_with(&project, &d, &[]).unwrap();
+    let sc = &d.scenarios[0];
+    let start = SessionOptions { fidelity: Fidelity::Exact, nodes: sc.nodes, chain: sc.chain };
+    let run = Session::start(&image, &d, &start).and_then(|mut s| run_scenario(&mut s, &d, sc, &RunOptions::default())).unwrap();
+    let found: Vec<String> = findings(&d, &[run]).0.iter().filter(|x| x.is_error()).map(shown).collect();
+    if found.is_empty() { Ok(()) } else { Err(format!("{}, {ohms}, {volts}: {}", bench.display(), found.join("\n"))) }
+}
+
 /// The dot that whoever solders goes by lies beside pad 1, or beside the cathode.
 fn marks(def: &PartDef) -> Vec<String> {
     // Cases with more legs are marked at pad 1 whatever is inside.
@@ -677,8 +794,8 @@ fn what_looks_and_listens_gets_an_opening() {
     use nihilo_ir::PartClass::{Display, Led, Sensor, Sounder, Switch};
     let registry = registry();
     let mut wrong = Vec::new();
+    let project = Project { registry: registry.clone(), ..Project::detached() };
     for package in chosen(&registry) {
-        let project = Project::detached();
         let info = describe(&project, &package).unwrap_or_else(|d| panic!("{package}: {:#?}", d.0));
         let text = std::fs::read_to_string(root().join(&package).join("package.nhl")).unwrap();
         for p in &info.parts {
@@ -713,6 +830,54 @@ fn a_knob_for_an_error_says_which_way_it_goes() {
     }
     wrong.dedup();
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// The error at rest of a sensor of motion is mostly given as a typical number or as one standard deviation, and whoever takes that for
+/// the end proves nothing for one piece in three: its words say which it is, and a knob goes four times as far where it is no limit.
+#[test]
+fn an_error_at_rest_says_what_kind_of_number_it_is() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    let mut wrong = Vec::new();
+    for package in chosen(&project.registry).iter().filter(|p| p.starts_with("imu/")) {
+        let info = describe(&project, package).unwrap_or_else(|d| panic!("{package}: {:#?}", d.0));
+        for part in &info.parts {
+            for x in part.def.stimuli.iter().filter(|x| x.name.ends_with("_bias")) {
+                let most = if x.brief.contains("the most that the datasheet allows") {
+                    1.0
+                } else if x.brief.contains("no limit") || x.brief.contains("one standard deviation") {
+                    4.0
+                } else {
+                    f64::NAN
+                };
+                let whole = Some(Range::new(-most, most));
+                if x.range != whole || x.bench != whole {
+                    wrong.push(format!("{}.{} \"{}\"", part.def.name, x.name, x.brief));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// A transistor at the end of its rating is warm, and conducts worse than its curve at 25 °C.
+#[test]
+fn a_transistor_says_how_it_conducts_when_it_is_hot() {
+    // Their documents say nothing of it.
+    const SILENT: [&str; 3] = ["M2n7002", "Bss84", "Fs8205a"];
+    let project = Project { registry: registry(), ..Project::detached() };
+    let mut wrong = Vec::new();
+    for package in chosen(&project.registry) {
+        let info = describe(&project, &package).unwrap_or_else(|d| panic!("{package}: {:#?}", d.0));
+        for part in info.parts.iter().filter(|p| p.def.class == PartClass::Transistor && !p.def.is_virtual()) {
+            let field = part.elements.iter().flatten().any(|e| matches!(e.kind, ElementKind::Nmos | ElementKind::Pmos));
+            // Silicon between 20 and 100 V: the curves of the makers lie between these.
+            let good = part.def.ratings.hot.map_or(SILENT.contains(&part.def.name.as_str()), |h| (1.2..2.2).contains(&h));
+            if field && !good {
+                wrong.push(format!("{package}: {}", part.def.name));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "no `hot` in `rating`: {wrong:?}");
 }
 
 /// The first element of a circuit stands for its part: S003 judges the rating by it where there is no model in C, and the sums for the
@@ -1091,6 +1256,14 @@ fn numbers_have_a_source() {
     let mut wrong = Vec::new();
     for path in chosen(&project.registry) {
         let info = describe(&project, &path).unwrap_or_else(|d| panic!("{path}: {:#?}", d.0));
+        let files = &project.registry.get(&path).unwrap().files;
+        // A table of a datasheet has no price. Whoever wants the cost of such a part is told that nobody knows it (C041); once it has
+        // the number of a distributor, somebody has seen the price beside it.
+        let written = String::from_utf8_lossy(&files["package.nhl"]).contains("Written by tools/parts");
+        let complaints = |s: &Sourcing| {
+            let unsold = written && s.lcsc.is_none() && s.price_usd.is_empty() && s.as_of.is_none();
+            complaints(s).into_iter().filter(|c| !(unsold && c.contains("price"))).collect::<Vec<_>>()
+        };
         for p in info.parts.iter().filter(|p| !p.def.is_virtual() && p.def.class != nihilo_ir::PartClass::TestPoint) {
             if p.rows.is_empty() {
                 wrong.extend(complaints(&p.source).into_iter().map(|c| format!("{path}: {}: {c}", p.def.name)));
@@ -1099,7 +1272,7 @@ fn numbers_have_a_source() {
                 wrong.extend(complaints(s).into_iter().map(|c| format!("{path}: {}, line {line} of its catalog: {c}", p.def.name)));
             }
         }
-        for (name, bytes) in &project.registry.get(&path).unwrap().files {
+        for (name, bytes) in files {
             let text = String::from_utf8_lossy(bytes).to_lowercase();
             if let Some(mark) = MARKS.iter().find(|m| text.contains(**m)) {
                 wrong.push(format!("{path}/{name}: `{mark}` looks like a file of a library that we may not pass on"));

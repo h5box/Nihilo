@@ -1,0 +1,9 @@
+# onsemi, BAV70LT1/D, revision 15, September, 2026
+part,what,pin,low,high,page
+Bav70l,volts,,,100V,1
+Bav70l,amps,,,200mA,1
+Bav70l,theta-ja,,,556C/W,1
+Bav70l,junction,,-55C,150C,1
+Bav70l,ambient,,,,-
+Bav70l,peak-amps,,,2.5A,1
+Bav70l,watts,,,225mW,1

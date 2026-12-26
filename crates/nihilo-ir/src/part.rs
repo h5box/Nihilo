@@ -129,6 +129,9 @@ pub struct PartDef {
     /// Which of its settings are gone when its supply was, and how that is known, for whoever writes its firmware.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub forgets: Option<String>,
+    /// What its model leaves out, and which of its numbers no document has: a sentence each, for whoever uses it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub assumes: Vec<String>,
     /// How it breaks, where the package says more than its elements do.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub fails: Vec<crate::WayToFail>,
@@ -253,6 +256,9 @@ pub struct PinDef {
     /// The level at which the part keeps still, high or low: the enable of a driver. Nothing in the part holds it there.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rests_high: Option<bool>,
+    /// Of an output: the pin that makes it let go, and whether by a high level.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub off_while: Option<(String, bool)>,
     /// Must be connected for the part to work even though nothing drives it.
     pub required: bool,
     /// Its maker allows that nothing is wired to it.
@@ -274,6 +280,9 @@ pub struct PortDef {
     pub roles: Vec<(String, usize)>,
     /// 7-bit address of an I2C target.
     pub address: Option<u8>,
+    /// Others at which it answers as well from the moment it gets power, such as one for all of its kind.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub also: Vec<u8>,
     pub max_hertz: Option<f64>,
     /// Pull-ups the part already carries, ohms.
     pub pullup_ohms: Option<f64>,
@@ -584,6 +593,18 @@ pub enum Need {
         cathode: Option<usize>,
         under: Option<usize>,
     },
+    /// A regulator whose own current leaves through its output: with less than this drawn there, the voltage climbs.
+    LeastLoad {
+        pin: usize,
+        amps: f64,
+    },
+    /// An amplifier whose output bears no more capacitance than this as a follower, and in proportion more with gain, which the
+    /// resistors at `by`, its inverting input, set.
+    MostLoad {
+        pin: usize,
+        farads: f64,
+        by: usize,
+    },
     /// The factory must be able to touch this pin: programming, test.
     Access {
         pin: usize,
@@ -641,6 +662,9 @@ pub struct Ratings {
     /// bipolar one from its emitter, which only the way backwards can reach.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gate_volts: Option<f64>,
+    /// The resistance of a field-effect transistor that is on, at 125 °C over that at 25 °C.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hot: Option<f64>,
 }
 
 /// A knob the outside world turns while the device runs: a finger on a button,
@@ -1215,6 +1239,8 @@ pub struct CplFrame {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum CplProof {
+    /// Nobody has compared anything: it is the angle that most parts in such a case have.
+    Guessed,
     /// Two drawings were compared.
     #[default]
     Compared,

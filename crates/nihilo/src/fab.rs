@@ -5,7 +5,7 @@ use crate::outside::Outside;
 use crate::package::{DIR, Package, Source, changed, source_state};
 use crate::stages::{Sound, attacked, broken, covered, left_behind, planned, sound};
 use crate::weight::Weight;
-use crate::{Context, Done, Outcome, board_picture, jig_sheet, prints, redteam, report, sim, solids, view, whole};
+use crate::{Context, Done, Outcome, beds, board_picture, jig_sheet, prints, redteam, report, sim, solids, view, whole};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
@@ -527,7 +527,7 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
             p.add(&format!("mechanics/solids/{name}"), &what, bytes);
         }
     }
-    for (name, bytes) in prints::files(&prints::all(&s.solids, &solids::counts(&s.solids, &r.assembled))?)? {
+    for (name, bytes) in prints::files(&prints::all(&s.solids, &solids::counts(&s.solids, &r.assembled))?, beds::USUAL)? {
         p.add(&format!("mechanics/solids/{name}"), "how the solids lie in the printer", bytes);
     }
     for a in &r.assembled {

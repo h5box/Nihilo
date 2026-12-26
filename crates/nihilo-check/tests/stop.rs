@@ -49,6 +49,12 @@ const PARTS: &str = "package \"1.0.0\"\n\
     pin 3 Y output drive 23ohm; pin 4 VCC power-in operating 1.6V..5.5V\n\
     footprint \"N\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm\n\
     pad 4 circle 1mm x 1mm at 6mm 0mm } }\n\
+    part Opens { class other; param open-while-low text \"IN OUT: ON\"; pin 1 IN power-in operating 2.5V..30V; pin 2 OUT power-out; pin 3 G ground\n\
+    pin 4 ON input vih 1.5V vil 0.4V; model { switch s IN OUT ron 0.1ohm }\n\
+    footprint \"U\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm; pad 4 circle 1mm x 1mm at 6mm 0mm } }\n\
+    part Shuts { class other; param open-while-high text \"IN OUT: ON\"; pin 1 IN power-in operating 2.5V..30V; pin 2 OUT power-out; pin 3 G ground\n\
+    pin 4 ON input vih 1.5V vil 0.4V; model { ldo s IN OUT G GO volts 12V dropout_ohms 0.1ohm limit 2A en_volts 0.5V; supply go GO G volts 0V ohms 1kohm }\n\
+    footprint \"U\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm; pad 4 circle 1mm x 1mm at 6mm 0mm } }\n\
     part Drain { class logic; pin 1 Q open-drain vih 2V vil 0.8V; pin 2 G ground; pin 3 VCC power-in operating 1.6V..5.5V\n\
     footprint \"D\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm } }\n\
     part Pump { class other; pin 1 VM power-in operating 5V..60V; pin 2 G ground; pin 3 VCP power-out; model { supply s VCP VM volts 11V }\n\
@@ -1054,8 +1060,8 @@ fn every_source_of_the_world() {
         .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
         .collect();
     sources.sort();
-    // Their outputs show a current and a temperature as volts, and feed nothing.
-    for shows in ["coil", "heated-body"] {
+    // Their outputs show a time, a current and a temperature as volts, and feed nothing.
+    for shows in ["bench-edges", "coil", "heated-body"] {
         let at = sources.iter().position(|s| s == shows).expect("still there");
         sources.remove(at);
     }
@@ -1199,6 +1205,29 @@ fn a_capacitor_beside_what_holds() {
     let more: String = (1..=6).map(|i| format!("LOGIC -- c{i}: Cap(100nF) -- GND\n")).collect();
     let many = alone("many-capacitors", &format!("{HOLDS}{makes}{more}"));
     assert!(many.contains("6 capacitors, each of which ends it by a short: b/c1, b/c2, b/c3 and 3 more"), "{many}");
+}
+
+/// A load switch that is on while its input is high, and one that is on while it is low. The button pulls the input down, or lets go
+/// of it, and a resistor lifts it.
+#[test]
+fn a_load_switch_that_counts_either_way() {
+    let with = |name: &str, part: &str, circuit: &str| alone(name, &format!("s: {part}\ns.IN -- V\ns.OUT -- OUT\ns.G -- GND\n{circuit}"));
+    let pulls = "mcu.out(on) -- r3: Res(100k) -- s.ON\nstop: No\ns.ON -- stop -- GND";
+    let lets_go = "stop: Nc\nstop.A -- s.ON\nstop.B -- GND\nV -- r1: Res(1k) -- s.ON";
+    // Without the other supply the input is low again.
+    let elsewhere = lets_go.replace("V -- r1", "V3 -- r1");
+    for (name, part, circuit, good) in [
+        ("opens-pulls", "Opens", pulls, true),
+        ("opens-lets-go", "Opens", lets_go, false),
+        ("shuts-pulls", "Shuts", pulls, false),
+        ("shuts-lets-go", "Shuts", lets_go, true),
+        ("shuts-elsewhere", "Shuts", &elsewhere, false),
+    ] {
+        let said = with(name, part, circuit);
+        assert_eq!(said.starts_with("J021 "), good, "{name}: {said}");
+        let which = if part == "Shuts" { "an input of b/s may be low" } else { "b/s" };
+        assert!(good || said.contains(which), "{name}: {said}");
+    }
 }
 
 /// A supply that the stop does not take away, coils on it, and OUT behind 10 kohm: whatever lifts these above 20 V keeps OUT alive. Before the

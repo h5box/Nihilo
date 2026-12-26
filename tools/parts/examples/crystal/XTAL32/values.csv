@@ -1,0 +1,8 @@
+part,item,least,typical,most,condition,page
+all,load,-,12pF,-,-,2
+all,tolerance,-,-,10ppm,-,2
+all,stability,-,-,20ppm,-,2
+all,aging,-,-,3ppm,-,2
+all,esr,-,-,50ohm,-,2
+all,shunt,-,-,5pF,-,2
+all,drive,-,10uW,100uW,-,2

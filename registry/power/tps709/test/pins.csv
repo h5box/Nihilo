@@ -1,0 +1,11 @@
+part,pad,name,kind
+Tps70933dbvr,1,IN,power-in
+Tps70933dbvr,2,GND,ground
+Tps70933dbvr,3,EN,input
+Tps70933dbvr,4,NC,no-connect
+Tps70933dbvr,5,OUT,power-out
+Tps70950dbvr,1,IN,power-in
+Tps70950dbvr,2,GND,ground
+Tps70950dbvr,3,EN,input
+Tps70950dbvr,4,NC,no-connect
+Tps70950dbvr,5,OUT,power-out

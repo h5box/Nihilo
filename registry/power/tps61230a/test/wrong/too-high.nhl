@@ -1,0 +1,47 @@
+// C004
+// A tenth more than its input bears.
+use passive
+use world/bench-supply
+use world/bench-load
+use world/bench-parts
+use power/tps61230a
+
+device Wrong {
+    net GND ground
+    net V1 6.6V
+    net O1 5V
+    net X1
+    net E1
+    u1: Tps61230a
+    u1.VIN -- V1
+    u1.EN -- E1
+    u1.GND -- GND
+    u1.SW -- X1
+    u1.VOUT -- O1
+    net F1
+    u1.FB -- F1
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        e1: BenchSupply
+        e1.P -- E1
+        e1.N -- GND
+        l1: BenchCoil(1uH, ohms: 20mohm)
+        c1: BenchFarads(22uF)
+        c1.A -- O1
+        c1.B -- GND
+        a1: BenchLoad
+        a1.P -- O1
+        a1.N -- GND
+        l1.A -- V1
+        l1.B -- X1
+        u_1: BenchOhms(318.41kohm)
+        u_1.A -- O1
+        u_1.B -- F1
+        d_1: BenchOhms(100kohm)
+        d_1.A -- F1
+        d_1.B -- GND
+    }
+    board { test-points none }
+}

@@ -1,0 +1,19 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,-
+all,title,TLV431x Low-Voltage Adjustable Precision Shunt Regulator,-,-,-,-,1
+all,document,SLVS139Z,-,-,-,-,1
+all,revision,Z,-,-,-,-,1
+all,date,JUNE 2024,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tlv431.pdf,-,-,-,-,-
+all,sha256,9b36983cf517635e099268539579a99b6bd69384e2e0b020b4690029b50eb2f6,-,-,-,-,-
+all,pages,58,-,-,-,-,-
+all,number,TLV431BIDBZR,SOT-23,-40C..85C,reel 3000,-,30
+all,number,TLV431AIDBZR,SOT-23,-40C..85C,reel 3000,accuracy=1%,28
+all,number,TLV431ACDBZR,SOT-23-3,0C..70C,reel 3000,accuracy=1%,27
+all,number,TLV431BCDBZR,SOT-23-3,0C..70C,reel 3000,-,29
+all,number,TLV431BCDBZT,SOT-23-3,0C..70C,reel 250,-,29
+all,number,TLV431BIDBZT,SOT-23-3,-40C..85C,reel 250,-,30
+all,number,TLV431BQDBZR,SOT-23-3,-40C..125C,reel 3000,-,31
+all,number,TLV431BQDBZT,SOT-23-3,-40C..125C,reel 250,-,31
+all,number,TLV431CDBZR,SOT-23-3,0C..70C,reel 3000,accuracy=1.5%,32
+all,number,TLV431IDBZR,SOT-23-3,-40C..85C,reel 3000,accuracy=1.5%,32

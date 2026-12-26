@@ -1,0 +1,36 @@
+package "1.0.0"
+brief "P-channel, 20 V, 3.7 A, 80 mohm at 2.5 V, SOT-23"
+
+use model/gate
+
+// Written by tools/parts from the tables that were read from its datasheet: International Rectifier, April 28 2014.
+part Irlml6402 {
+    class transistor
+    brief "IRLML6402TRPBF, P-channel, 20 V, 3.7 A, 80 mohm at 2.5 V, SOT-23"
+    pin 1 G passive required
+    pin 2 S passive required
+    pin 3 D passive required
+    param least voltage 400mV
+    param most voltage 1.2V
+    assumes "The capacitances of the gate take the charge that the document tells, which is what switching costs."
+    assumes "The document has the highest voltage of its body diode only, and so has the model: it loses less there than is computed."
+    assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
+    assumes "That its resistance is 1.7 times as high at 125 C is an estimate: the document does not tell it."
+    model {
+        pmos p1 D G S vto 550mV kp 9.61 lambda 0.01 rds 23mohm cgs 760pF cgd 280pF cds 35pF body_is 7.93e-17A body_n 1.2 body_rs 50mohm
+    }
+    behavior "model/gate/gate.c" { symbol gate_model }
+    rating { watts 1.3W; volts 20V; amps 3.7A; peak-amps 22A; gate 12V; hot 1.7; theta-ja 75C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "International Rectifier"; mpn "IRLML6402TRPBF"; lcsc "C2593"
+        cpl 180deg guessed
+        price 0.4951USD; price 0.3967USD from 10; price 0.3492USD from 30
+        price 0.3066USD from 100; price 0.2951USD from 500; price 0.2869USD from 1000
+        as-of "2026-10-15"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/cbb772034cd347699e04b0410a90a146.pdf"
+    }
+    footprint "SOT-23" {
+        sot 3 pitch 0.95mm span 1.77mm pad 0.972mm x 0.802mm rect
+        pin1 -1.871mm 0.95mm
+    }
+    body 1.3mm x 2.92mm x 1.12mm color "#202020"
+}

@@ -1,0 +1,12 @@
+part,item,least,typical,most,condition,page
+all,switches,-,1x,-,-,1
+all,on_ohms,-,16mohm,21mohm,vin=5V,2
+all,on_ohms,-,17mohm,22mohm,vin=1.8V,2
+all,quiescent_current,-,50uA,75uA,vin=5V,2
+all,shutdown_current,-,-,2uA,vin=5V,2
+all,rise_time,-,1370us,-,vin=5V ct=1nF,2
+all,discharge_ohms,-,230ohm,-,-,2
+all,enable_high,1.1V,-,-,-,2
+all,enable_low,-,-,0.5V,-,2
+all,enable_active,-,high,-,-,1
+all,theta_jc_bottom,-,-,8C/W,-,1
