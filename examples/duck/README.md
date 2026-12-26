@@ -20,7 +20,8 @@ order it goes together; the files here are the same, for a device takes only fil
   110° to either side, a foot 126° down. A knee may bend 24° more than when the duck stands.
 - Two joints at their ends can: the head and the battery when neck and head both lean back, a hip that turns and rolls all the way, the feet when both hips roll inwards. The
   firmware or the computer that leads has to keep out of these poses.
-- Each part gets to its place. Seven are `tilted`: they turn or swing in, as hands do it, and only their place is looked at. What is `pressed 0.15mm` fits that tightly
+- Each part gets to its place. Five servos are `tilted`: they turn or swing in, as hands do it, and only their place is looked at: a search for a straight way with one turn
+  at its end came to 0.2 to 1 mm too little room. What is `pressed 0.15mm` fits that tightly
   round a servo by the drawings; the sheets of the legs give way by more.
 - It weighs 1.85 kg, with 54 g of bearings, 150 g of battery, 90 g of board and 40 g of loudspeaker, all four estimates; without screws, cables and skin.
 

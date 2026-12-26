@@ -83,8 +83,8 @@ assembly Trunk {
     put TrunkBottom at -19mm 0mm 64.891mm glued
     put Bearing as left-bearing at -19mm 35mm -20.4mm from z pressed
     put Bearing as right-bearing at -19mm -35mm -20.4mm from z pressed
-    // It does not rub: its front is lifted by 6 to 8 degrees and swung down, for which there is no word here.
-    put TrunkTopShort at -19mm 0mm 64.891mm tilted pressed 0.15mm
+    // Down with its front up, then the front is swung down.
+    put TrunkTopShort at -19mm 0mm 64.891mm from z swung y -24.5deg over -43mm 36mm 31mm pressed 0.15mm
     put Sts3215 as neck at 1mm 9.55mm 90mm turn x -90deg turn y 90deg from z glued
     put Sts3215 as left at -19mm 35mm 55.24mm turn y -180deg from x tilted pressed 0.1mm
     put Sts3215 as right at -19mm -35mm 55.24mm turn y -180deg from x tilted pressed 0.1mm
@@ -166,7 +166,7 @@ assembly Nod {
 assembly Turned {
     put HeadYawToRoll at -20mm 0mm -148.209mm glued
     put Sts3215 as servo at 0mm 0mm -9.5mm from back z tilted pressed 0.1mm
-    put Bearing at -47mm 0mm -19.15mm along x from back x tilted pressed
+    put Bearing at -47mm 0mm -19.15mm along x from back x swung z -15.6deg over -41mm 76mm -53mm pressed 0.05mm
 }
 
 assembly Head {
