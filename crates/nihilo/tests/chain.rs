@@ -243,7 +243,8 @@ fn whoever_is_killed_goes_on() {
     let last = last.current_dir(&project).env("NIHILO_CACHE", &cache).arg("fab").output().unwrap();
     let told = String::from_utf8(last.stdout).unwrap();
     assert!(last.status.success(), "{told}");
-    let line = told.lines().last().unwrap();
+    // What stays on the disk is told after it.
+    let line = told.lines().find(|l| l.contains(" boards laid out")).unwrap_or_else(|| panic!("{told}"));
     let share = |what: &str| -> (usize, usize) {
         let part = line.split([':', ',']).find_map(|p| p.trim().strip_suffix(what)).unwrap_or_else(|| panic!("{what}: {line}"));
         let (known, of) = part.trim().split_once(" of ").unwrap();
