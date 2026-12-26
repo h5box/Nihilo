@@ -492,22 +492,27 @@ impl Builder<'_> {
             defines,
             mount: None,
             mass_kg: None,
+            stand_in: None,
             replaced: Vec::new(),
             kept: Vec::new(),
             set: Vec::new(),
             origin: Some(i.name.span.clone()),
         };
-        const KNOWN: &[&str] = &["on", "mass", "without", "with", "set"];
+        const KNOWN: &[&str] = &["on", "mass", "stand-in", "without", "with", "set"];
         let links = self.links();
         let d = &self.m.designs[design];
         let block = i.block.as_deref().unwrap_or(&[]);
         let mut found = Diags::default();
-        once(block, &["on", "mass"], &mut found);
+        once(block, &["on", "mass", "stand-in"], &mut found);
         each_node(block, "a unit", KNOWN, &mut found, |x, _, _| {
             let mut a = Args::new(x);
             match x.head.text.as_str() {
                 "on" => u.mount = Some((place(&links, a.next("a link")?, "a link")?, pose(&mut a)?)),
                 "mass" => u.mass_kg = Some(a.positive(Measure::Gram)? * 1e-3),
+                "stand-in" => {
+                    let names: Vec<&str> = self.bodies.iter().map(String::as_str).collect();
+                    u.stand_in = Some(names[place(&names, a.next("a solid")?, "a solid")?].to_string());
+                }
                 // set end.position 1
                 "set" => {
                     let arg = a.next("a switch and its position, such as end.position")?;

@@ -62,6 +62,8 @@ struct Covered {
 pub struct Bare {
     /// `servo` or `Load.Board`
     pub path: String,
+    /// Which one it is, as in [`Assembled::solids_at`].
+    pub solid: Option<usize>,
     /// In the axes of the assembly.
     pub mesh: Mesh,
     pub out: Out,
@@ -231,7 +233,7 @@ impl Assembled {
         let cover = Cover::new(&skins, skin.openings_mm)?;
         let bare = |b: &Body| {
             let mesh = b.mesh();
-            Some(Bare { path: b.path.clone(), out: cover.out(&mesh)?, mesh })
+            Some(Bare { path: b.path.clone(), solid: b.solid, out: cover.out(&mesh)?, mesh })
         };
         let looked = |b: &&Body| (b.solid.is_some() || b.own) && !b.is(&skin.of) && !b.is(&skin.shows);
         let bare = self.bodies.iter().filter(looked).filter_map(bare).collect();
@@ -249,15 +251,16 @@ impl Assembled {
         self.covers.as_ref().map_or(&[], |c| &c.bare)
     }
 
-    /// Those of them for which `counts` holds, as `M017`.
-    pub fn uncovered(&self, counts: impl Fn(usize) -> bool) -> Diags {
+    /// Those of them for which `counts` holds, as `M017`. `behind` are things that are not in the assembly, by the hollow in which they
+    /// lie: how each is called and the name that the finding is about.
+    pub fn uncovered(&self, counts: impl Fn(usize) -> bool, behind: &BTreeMap<usize, Vec<[String; 2]>>) -> Diags {
         let mut diags = Diags::default();
         let Some(Covered { skin, cover, bare }) = self.covers.as_deref() else { return diags };
         // Of the places of one part the worst.
         let mut worst: Vec<(&str, Out)> = Vec::new();
         // What lies behind an opening that is too wide is told once, with the opening.
-        let mut open: BTreeMap<usize, Vec<&str>> = BTreeMap::new();
-        for Bare { path, mesh, out } in bare.iter().enumerate().filter(|(i, _)| counts(*i)).map(|(_, b)| b) {
+        let mut open: BTreeMap<usize, Vec<&str>> = behind.keys().map(|hollow| (*hollow, Vec::new())).collect();
+        for Bare { path, mesh, out, .. } in bare.iter().enumerate().filter(|(i, _)| counts(*i)).map(|(_, b)| b) {
             if let Some(hollow) = cover.hollow(mesh) {
                 let names = open.entry(hollow).or_default();
                 if !names.contains(&&**path) {
@@ -271,12 +274,18 @@ impl Assembled {
                 None => worst.push((path, *out)),
             }
         }
-        for (hollow, names) in open {
+        for (hollow, mut names) in open {
+            let mut subjects: Vec<String> = names.iter().map(|n| n.split('.').next().unwrap_or(n).to_string()).collect();
+            for [name, subject] in behind.get(&hollow).into_iter().flatten() {
+                names.push(name);
+                if !subjects.contains(subject) {
+                    subjects.push(subject.clone());
+                }
+            }
             let (what, help) = cover.told(hollow, &names);
             let text = format!("{}: the skin {what}", self.name);
-            let subjects = names.iter().map(|n| n.split('.').next().unwrap_or(n).to_string());
             let mut said = Diag::error("M017", text).about(&self.name).at_opt(skin.span.as_ref()).help(help);
-            said.subject = subjects.collect();
+            said.subject = subjects;
             diags.push(said);
         }
         for (path, out) in worst {
@@ -287,9 +296,10 @@ impl Assembled {
         diags
     }
 
-    /// What stands on each of the lines from some points.
-    pub fn before(&self, points: &[V], way: V) -> Vec<Option<Before<'_>>> {
-        let bodies: Vec<&Body> = self.bodies.iter().filter(|b| !b.own).collect();
+    /// What stands on each of the lines from some points. Solids that only stand for something else do not count.
+    pub fn before(&self, points: &[V], way: V, stand_ins: &[usize]) -> Vec<Option<Before<'_>>> {
+        let counts = |b: &&Body| !b.own && !b.solid.is_some_and(|i| stand_ins.contains(&i));
+        let bodies: Vec<&Body> = self.bodies.iter().filter(counts).collect();
         let on = |from: &V| {
             let mut out: Option<Before> = None;
             for b in &bodies {
@@ -315,11 +325,6 @@ impl Assembled {
     /// The hollow of the skin into which an opening leads that is too wide, if that is why this sticks out.
     pub fn hollow(&self, mesh: &Mesh) -> Option<usize> {
         self.covers.as_ref()?.cover.hollow(mesh)
-    }
-
-    /// Where that opening is and what lies behind it, and what helps.
-    pub fn open(&self, hollow: usize, names: &[&str]) -> Option<(String, String)> {
-        Some(self.covers.as_ref()?.cover.told(hollow, names))
     }
 
     /// Each place at which the device stands with its board, as the way from the axes of the board to those here.

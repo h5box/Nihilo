@@ -64,7 +64,7 @@ impl Check {
             let _ =
                 writeln!(text, "  feeders {all:.2} USD an order, {:.2} a device at {n} pieces: {}", all / f64::from(n.max(1)), c.basis.en);
         }
-        text.push_str(&solids::list(&solids));
+        text.push_str(&solids::list(&solids, false));
         text.push_str(&solids::not_looked_at(&solids, &compiled.assemblies, &together));
         text.push_str(&gears);
         text.push_str(&solids::steps(&together));
@@ -144,7 +144,7 @@ impl Check {
         text.push_str(&told(&numbers));
         text.push_str(&skipped);
         if let Some((b, f)) = c.bodies.as_ref().zip(frame) {
-            text.push_str(&frame::told(b, &f));
+            text.push_str(&frame::told(b, &f, false));
             result["solids"] = solids::numbers(&f.solids);
             result["assemblies"] = solids::assembled_numbers(&f.together);
         }

@@ -168,8 +168,8 @@ pub struct Behind {
     pub said: Diags,
 }
 
-/// The openings of all boards on links with this body.
-pub fn behind(m: &Machine, body: &Assembled, skin: &Skin) -> Behind {
+/// The openings of all boards on links with this body, in which some solids only hold the place of one.
+pub fn behind(m: &Machine, body: &Assembled, skin: &Skin, stand_ins: &[usize]) -> Behind {
     let mut out = Behind { wanted: Vec::new(), cut: Mesh::default(), said: Diags::default() };
     let on = |u: &&Unit| u.mount.as_ref().is_some_and(|(l, _)| m.links[*l].body.as_deref() == Some(&*body.name));
     let mut names: Vec<String> = Vec::new();
@@ -203,7 +203,7 @@ pub fn behind(m: &Machine, body: &Assembled, skin: &Skin) -> Behind {
         }
     }
     let example = if names.is_empty() { "no board is mounted there" } else { "a unit, or a part of one: `hides hub hub/led`" };
-    judge(&mut out, &names, example, body, skin);
+    judge(&mut out, &names, example, body, skin, stand_ins);
     out
 }
 
@@ -218,11 +218,11 @@ pub fn behind_device(d: &Design, l: &Layout, body: &Assembled, skin: &Skin) -> B
             out.wanted.extend(wanted(d, item.path(), item, &back.then(&at)));
         }
     }
-    judge(&mut out, &names, "a part of the board: `hides led usb.j`", body, skin);
+    judge(&mut out, &names, "a part of the board: `hides led usb.j`", body, skin, &[]);
     out
 }
 
-fn judge(out: &mut Behind, names: &[String], example: &str, body: &Assembled, skin: &Skin) {
+fn judge(out: &mut Behind, names: &[String], example: &str, body: &Assembled, skin: &Skin, stand_ins: &[usize]) {
     for h in skin.hides.iter().filter(|h| !names.iter().any(|n| means(h, n))) {
         let text = format!("`hides {h}`: no board behind the skin of {} has that", body.name);
         out.said.push(Diag::error("M018", text).about(&body.name).at_opt(skin.span.as_ref()).help(example));
@@ -231,7 +231,7 @@ fn judge(out: &mut Behind, names: &[String], example: &str, body: &Assembled, sk
     for w in &out.wanted {
         let lines = w.lines();
         let way = w.axes[2];
-        let hits = body.before(&lines, way);
+        let hits = body.before(&lines, way, stand_ins);
         let far = hits.iter().flatten().map(|h| h.last_mm).fold(0.0, f64::max);
         if far > 0.0 {
             let b = w.body(far + BEYOND_MM);
