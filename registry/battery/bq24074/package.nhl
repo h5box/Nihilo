@@ -34,8 +34,8 @@ part Bq24074 {
     need decoupling BAT 4.7uF within 5mm
     need decoupling OUT 4.7uF within 5mm
     model {
-        supply run enable VSS volts 0V ohms 1kohm
         ldo front IN OUT VSS enable volts 4.4V dropout_ohms 300mohm limit 0.1A iq 0A en_volts 1V line 0
+        supply run enable VSS volts 0V ohms 1kohm
         supply fill charging VSS volts 0V ohms 1kohm
         // Only part of what keeps BAT below OUT, an estimate: page 8 has none for it.
         ldo pass OUT BAT VSS charging volts 4.2V dropout_ohms 100mohm limit 0.1A iq 0A en_volts 1V line 0 out_ohms 1mohm

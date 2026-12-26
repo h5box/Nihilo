@@ -716,17 +716,23 @@ fn a_knob_for_an_error_says_which_way_it_goes() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
-/// A part without a model of its own is judged by the first element of its circuit (docs/PARTS.md): the few microamperes of a
-/// `load` there hide whatever flows through the rest.
+/// The first element of a circuit stands for its part: S003 judges the rating by it where there is no model in C, and the sums for the
+/// copper follow it from pin to pin in any part. The few microamperes of a `load` there hide whatever flows through the rest.
 #[test]
 fn what_is_rated_is_the_first_element() {
     let project = Project { registry: registry(), ..Project::detached() };
     let mut wrong = BTreeSet::new();
+    let carries = |e: &Element| {
+        use ElementKind::*;
+        matches!(e.kind, Ldo | Switch | Nmos | Pmos | Npn | Pnp)
+    };
     for package in chosen(&project.registry) {
         let info = describe(&project, &package).unwrap_or_else(|d| panic!("{package}: {:#?}", d.0));
-        for part in info.parts.iter().filter(|p| p.def.ratings.amps.is_some() && p.def.behavior.is_none()) {
-            let Some(first) = part.elements.iter().flatten().next() else { continue };
-            if matches!(first.kind, ElementKind::Load | ElementKind::Supply) {
+        for part in info.parts.iter().filter(|p| p.def.ratings.amps.is_some()) {
+            let mut elements = part.elements.iter().flatten();
+            let Some(first) = elements.next() else { continue };
+            let hides = matches!(first.kind, ElementKind::Load | ElementKind::Supply);
+            if hides && (part.def.behavior.is_none() || elements.any(carries)) {
                 wrong.insert(format!("{package}: {} of {}", first.name, part.def.name));
             }
         }
