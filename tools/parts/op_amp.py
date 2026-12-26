@@ -204,8 +204,8 @@ def bench(names):
                 slow = max(slow, 6 * (climb + tau))
                 drive.append("expect volts O%s_1 %s..%s from %sms" % (n, si(mid + step - 0.004 - 3 * mid / t["gain"], "V", 5), si(mid + step + 0.003, "V", 5), plain(10 + 1e3 * 6 * (climb + tau) + 0.5, 6)))
             device += pulled(name, group, part, n)
-            harness += ["w%s: BenchSupply" % n, "w%s.P -- W%s" % (n, n), "w%s.N -- GND" % n, "m%s: BenchSupply" % n, "m%s.P -- M%s" % (n, n), "m%s.N -- GND" % n, "d%s: BenchSupply" % n, "d%s.P -- D%s" % (n, n), "d%s.N -- GND" % n]
-            steps += ["set w%s.volts %s" % (n, si(t["volts"], "V")), "set m%s.volts %s" % (n, si(t["volts"] / 2, "V", 4)), "set d%s.volts %s" % (n, si(mid + 0.1, "V", 4)), "at 6ms set d%s.volts %s" % (n, si(mid - 0.1, "V", 4))]
+            harness += ["q%s: BenchSupply" % n, "q%s.P -- W%s" % (n, n), "q%s.N -- GND" % n, "m%s: BenchSupply" % n, "m%s.P -- M%s" % (n, n), "m%s.N -- GND" % n, "d%s: BenchSupply" % n, "d%s.P -- D%s" % (n, n), "d%s.N -- GND" % n]
+            steps += ["set q%s.volts %s" % (n, si(t["volts"], "V")), "set m%s.volts %s" % (n, si(t["volts"] / 2, "V", 4)), "set d%s.volts %s" % (n, si(mid + 0.1, "V", 4)), "at 6ms set d%s.volts %s" % (n, si(mid - 0.1, "V", 4))]
             for lines, when, sign in ((t["swings"][1], "from 4ms to 6ms", -1), (t["swings"][0], "from 9ms to 12ms", 1)):
                 line = heaviest(lines)
                 load = load_of(line)

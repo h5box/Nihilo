@@ -256,10 +256,9 @@ def stacked(volts):
 
 
 def stocked(ohms):
-    """The nearest resistor of the series E24."""
-    row = (1.0, 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 2.0, 2.2, 2.4, 2.7, 3.0, 3.3, 3.6, 3.9, 4.3, 4.7, 5.1, 5.6, 6.2, 6.8, 7.5, 8.2, 9.1, 10.0)
+    """The nearest resistor of the series E12, all of which `passive` has."""
     size = 10.0 ** math.floor(math.log10(ohms))
-    return min((one * size for one in row), key=lambda one: abs(math.log(one / ohms)))
+    return min((one * size for one in (1.0, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2, 10.0)), key=lambda one: abs(math.log(one / ohms)))
 
 
 def words(text):
