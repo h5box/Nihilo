@@ -1,0 +1,10 @@
+- Datasheet SLVS520C (revised October 2015); package option addendum dated 10-Nov-2025 (p18-19) and DRC0010J drawings dated 07/2018 (p23-25) are bundled in the same 26-page PDF.
+- Order-table Op Temp is -40 to 125 C (p18, matching virtual junction T_J in 6.3 p4), whereas recommended ambient T_A is -40 to 85 C (p1, p4, p16).
+- Fixed output voltages (TPS63001 = 3.3 V, TPS63002 = 5 V) come from schematic and curve labels (p1, p6, p12-13, p15) rather than a dedicated device table; TPS63000 is adjustable (1.2-5.5 V).
+- Contradiction: 8.2.2.2 Eq. 4 (p12) says switching frequency is "typical 2.5MHz", contradicting 6.5 (p5: 1250-1500 kHz, no typ) and scope plots Figs 9-11 (~1.4 MHz at 500 ns/div).
+- Contradiction: 6.4 (p4) gives RthetaJA = 46.8 C/W, while 10.3 (p16) uses RthetaJA = 48.7 C/W to derive 820 mW max dissipation at T_A = 85 C (no 25 C rating, so watts is `-`).
+- Quiescent current (6.5 p5, PS/SYNC not specified) is split across VIN (1 typ, 1.5 max uA), VINA (40 typ, 50 max uA), and VOUT (4 typ, 6 max uA, adjustable only); quiescent_current records VINA to match p1 "< 50 uA".
+- Switch ON-resistance (6.5 p5) gives one value each for high-side and low-side (100 mohm typ at VIN = VINA = 3.6 V), applied to all four internal N-ch switches; I_SW is specified at T_A = 25 C only.
+- boost_current reflects p1 "Up to 800-mA Output Current at 3.3 V in Boost Mode (VIN > 2.4 V)"; soft-start has no timer and ramps current limit from 400 mA up to VOUT ~1.2 V (7.4.1 p9).
+- Start-up input voltage range is 1.9-5.5 V (6.5 p5), noted here rather than lockout_rise because 1.9 V is a MIN range bound, not a rising UVLO threshold; only decreasing V_UVLO on VINA is printed.
+- Capacitors: Table 1 (p10) gives C1 = 10 uF (p12 8.2.2.3.1: "at least 4.7-uF"), C2 = 2 x 10 uF (p12 8.2.2.3.2: "nominal 15 uF", no upper limit), C3 = 0.1 uF on VINA (C4 on p1); exposed pad 11 has 4 x 0.25 mm tie-bar tabs extending to (3.4) mm overall on the land pattern (p24).

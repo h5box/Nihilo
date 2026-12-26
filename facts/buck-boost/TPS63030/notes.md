@@ -1,0 +1,10 @@
+- Section 7.1 Absolute Maximum Ratings (p.4) lists non-existent pins ILIM and SS and omits PS/SYNC; PS/SYNC is recorded `-,-` in `limits.csv`.
+- Part marking differs: Table 1 (p.3) prints `CEF` for both TPS63030DSK and TPS63031DSK, while the Package Option Addendum (p.19) prints `CEE` for TPS63030 and `CEF` for TPS63031.
+- Operating temperature differs: Package Option Addendum (p.19) prints Op temp `-40 to 125` C (used in `source.csv`), while Section 7.3 (p.4) gives TA `-40` to `85` C and TJ `-40` to `125` C (used in `limits.csv`).
+- Switching frequency: Section 7.5 (p.5) gives `2200/2400/2600 kHz`, whereas Equation 3 text (p.12) says `typical 2.5 MHz`.
+- `in_high_ohms`/`out_high_ohms` share the single `High-side switch ON-resistance` row (200 mohm typ) and `in_low_ohms`/`out_low_ohms` share `Low-side switch ON-resistance` (200 mohm typ) on p.5.
+- `output_voltage` (TPS63031) and `feedback_voltage` (TPS63030) use the `PS/SYNC = VIN` rows in V/mV (p.5); the `PS/SYNC = GND` rows give `-3%` to `+6%` relative to 3.3 V and 500 mV.
+- `lockout_rise` uses `Minimum input voltage for start-up` on p.5 (full range `1.6/1.8/2.0 V`; `0..85 C` row is `1.6/1.8/1.9 V`); `VUVLO` itself is specified only for `VINA voltage decreasing` (`1.4/1.5/1.6 V`).
+- `input_capacitor` (`10 uF`) and `output_capacitor` (`20 uF`, from `2 x 10 uF`) follow Table 2 (p.11) and Figs. 5-6 (p.10); Section 9.2.3 (p.12) mentions at least 4.7 uF input and nominal 10 uF output (no upper limit).
+- `quiescent_current` and `output_current_own` (p.5) do not explicitly name `PS/SYNC = GND` in their test conditions; `switch_limit` (p.5) is specified at `TA = 25 C` across MIN/TYP/MAX (Rev D raised max to 1300 mA).
+- Plating variants (`.A`, `G4`) from p.19 are omitted from `source.csv`; `DSK0010A` outline (p.24) prints `2.4`/`2.6` without nominal `2.5`.

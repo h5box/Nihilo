@@ -1,0 +1,46 @@
+part,item,least,typical,most,unit,condition,page
+TPS63000DRCR,output_voltage,-,-,-,-,-,-
+TPS63001DRCR,output_voltage,-,3.3,-,V,-,6
+TPS63002DRCR,output_voltage,-,5,-,V,-,6
+TPS63000DRCR,feedback_voltage,495,500,505,mV,-; PS/SYNC=VIN,5
+TPS63001DRCR,feedback_voltage,-,-,-,-,-,-
+TPS63002DRCR,feedback_voltage,-,-,-,-,-,-
+TPS63000DRCR,output_range,1.2,-,5.5,V,-,5
+TPS63001DRCR,output_range,-,-,-,-,-,-
+TPS63002DRCR,output_range,-,-,-,-,-,-
+all,frequency,1250,-,1500,kHz,rt=-,5
+all,in_high_ohms,-,100,-,mohm,-; VIN=VINA=3.6V,5
+all,in_low_ohms,-,100,-,mohm,-; VIN=VINA=3.6V,5
+all,out_low_ohms,-,100,-,mohm,-; VIN=VINA=3.6V,5
+all,out_high_ohms,-,100,-,mohm,-; VIN=VINA=3.6V,5
+all,switch_limit,1600,1800,2000,mA,vin=3.6V; VINA=3.6V TA=25C,5
+all,boost_current,-,-,800,mA,vin=2.4V..; VOUT=3.3V,1
+all,softstart_time,-,-,-,-,-,-
+all,quiescent_current,-,40,50,uA,-; VINA IOUT=0mA VEN=VIN=VINA=3.6V VOUT=3.3V,5
+TPS63000DRCR,output_current_own,-,4,6,uA,-; VOUT adjustable IOUT=0mA VEN=VIN=VINA=3.6V VOUT=3.3V,5
+TPS63001DRCR,output_current_own,-,-,-,-,-,-
+TPS63002DRCR,output_current_own,-,-,-,-,-,-
+all,shutdown_current,-,0.1,1,uA,-; VEN=0V VIN=VINA=3.6V,5
+all,disconnects,-,yes,-,-,-,7
+all,light_load,-,pin,-,-,-,9
+all,inductor,-,2.2,-,uH,-,1
+all,input_capacitor,4.7,10,-,uF,-,10
+all,output_capacitor,-,20,-,uF,-,10
+all,enable_high,1.2,-,-,V,-,5
+all,enable_low,-,-,0.4,V,-,5
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
+all,enable_active,-,high,-,-,-,3
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,0.01,0.1,uA,-; clamped on GND or VINA,5
+all,lockout_rise,-,-,-,-,-,-
+all,lockout_fall,1.5,1.7,1.8,V,-; VINA voltage decreasing,5
+all,lockout_hysteresis,-,-,-,-,-,-
+all,theta_jb,-,21.4,-,C/W,-,4
+all,theta_jc_bottom,-,4.1,-,C/W,-,4
+all,junction_most,-,-,150,C,-,4
+all,shutdown_temperature,-,140,-,C,-,5
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,20,-,C,-,5
+all,counts_from,-,-,-,-,pin=-,-

@@ -1,0 +1,10 @@
+part,what,pin,low,high,page
+all,amps,,-,800mA,1
+all,absolute,VIN VINA L1 L2 VOUT EN FB,-0.3V,7V,4
+all,absolute,PS/SYNC,-,-,-
+all,operating,VIN VINA,1.8V,5.5V,4
+all,watts,,-,-,-
+all,theta-ja,,-,60.7C/W,4
+all,junction,,-40C,125C,4
+all,ambient,,-40C,85C,4
+all,esd-hbm,,-,2000V,4

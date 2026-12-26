@@ -1,0 +1,10 @@
+- `SLVSA92C` (`SEPTEMBER 2020`, 31 pp) bundles Addendum dated `9-Nov-2025` (p23) and `DSC (S-PWSON-N10)` drawings (pp28-30).
+- `source.csv` omits `.A`, `.B`, and `G4` plating variants; `ambient` uses `7.3` `TA = -40..85 C` (Addendum p23 prints Op temp `-40..125 C`, matching `TJ`).
+- `7.1` (p5) lists `FB` in both the `17 V` row and the `7.5 V` row; `limits.csv` keeps the stricter `7.5 V`. `L1`/`L2` `<10 ns` AC rating is `-5..18 V`.
+- `amps` is `1 A` from `7.3` (`10 <= VIN <= 12 V`); p1/p6 list `2 A` in buck mode (`VIN < 10 V`) and `1.3 A` in boost mode (`VIN > 4 V`).
+- `max` `PG` is `10 uA` from `PG output low voltage` test line (p6; no recommended `IOL` printed).
+- `TPS63061` `output_voltage` is `5 V` (p3); `7.5` gives accuracy `0.6%` typ, `5%` max (`VPS/SYNC = GND`).
+- `switch_limit` (`ISW = 2000/2250/2500 mA`) is average inductance current limit at `VIN = 5 V` (p6).
+- `in_high_ohms`/`out_high_ohms` use `RDS(on)H = 90 mohm` typ and `in_low_ohms`/`out_low_ohms` use `RDS(on)L = 95 mohm` typ (4 NMOS switches, Fig 8-3 p10).
+- `land_length = 0.85` and `land_width = 0.28` are copper pad geometry on p30 (`Non Solder Mask Defined Pad` detail); `0.8 x 0.23` on the right is stencil aperture.
+- `output_capacitor` has no upper limit (p15); `inductor` is `1.0` typ (`√(3)`) and `1.5 uH` recommended (Table 9-2 p14).

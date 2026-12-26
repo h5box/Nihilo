@@ -1,0 +1,10 @@
+- Orderable addendum (p27) lists Op temp -40 to 125 C, while p1 and Recommended Operating Conditions (p5) list TA -40 to 85 C and TJ -40 to 125 C.
+- Page 1 gives two output currents (2 A for VIN > 2.5 V, VOUT = 3.3 V in Features; up to 3 A in Description), so amps is 3A and boost_current is 2A (vin=2.5V..); Section 8.1 (p13) states up to 2 A boost and 4 A buck.
+- Absolute max ratings (p5) also allow -3 V to 10 V AC for less than 10 ns on L1 and L2.
+- HBM ESD (p5) is 500 V on VIN, VINA, L1 and 2000 V on all other pins (esd-hbm records the lowest, 500V); CDM is 1500 V.
+- VFB_PWM is 495/500/505 mV at PS/SYNC=VIN; in power save mode (PS/SYNC=GND), VFB_PS regulates 0.6% to 5% above VFB_PWM (p6).
+- Page 6 prints one high-side (50 mohm) and one low-side (50 mohm) switch on-resistance at VIN=VINA=3.6 V, shared across all four internal switches.
+- Oscillator frequency is 2200/2400/2600 kHz on p6, whereas Equation 2 (p14) states typical 2.5 MHz; soft-start has no timer and ramps current limit from 400 mA to nominal at VOUT ~1.2 V (p10).
+- UVLO rising threshold is not printed (falling 1.4/1.5/1.6 V, hysteresis 200 mV; min start-up VIN 1.5/1.8/2.0 V, p6); EN and PS/SYNC must not be left open (p4).
+- input_capacitor is 20 uF (2x10 uF in p1, Fig 7 p13, and Table 4 p16), though Section 8.2.2.4 text (p15) recommends 10 uF; inductor is 1.5 uH typical (Table 1 p13 and §8.2.2 allow 1.0 to 2.2 uH).
+- VSON-14 (DSJ): EP is the exposed thermal pad (tied to PGND, no pin number) with 4+4 side fingers; below_along/land_below_along give the solid center (2.85 mm), while fingers reach the body edge (p32) and 4.4 mm on the land pattern (p33).

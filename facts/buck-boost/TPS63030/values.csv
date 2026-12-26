@@ -1,0 +1,41 @@
+part,item,least,typical,most,unit,condition,page
+TPS63030DSKR,output_voltage,-,-,-,V,-,-
+TPS63031DSKR,output_voltage,3.267,3.3,3.333,V,-; PS/SYNC=VIN,5
+TPS63030DSKR,feedback_voltage,495,500,505,mV,-; PS/SYNC=VIN,5
+TPS63031DSKR,feedback_voltage,-,-,-,V,-,-
+TPS63030DSKR,output_range,1.2,-,5.5,V,-,5
+TPS63031DSKR,output_range,-,-,-,V,-,-
+all,frequency,2200,2400,2600,kHz,rt=-,5
+all,in_high_ohms,-,200,-,mohm,-; vin=3.6V,5
+all,in_low_ohms,-,200,-,mohm,-; vin=3.6V,5
+all,out_low_ohms,-,200,-,mohm,-; vin=3.6V,5
+all,out_high_ohms,-,200,-,mohm,-; vin=3.6V,5
+all,switch_limit,900,1000,1300,mA,vin=3.6V; TA=25C,5
+all,boost_current,-,-,500,mA,vin=2.4V..; vout=3.3V,1
+all,softstart_time,-,-,-,s,-,-
+all,quiescent_current,-,25,35,uA,-; vin=3.6V vout=3.3V iout=0mA,5
+all,output_current_own,-,4,6,uA,-; vin=3.6V vout=3.3V iout=0mA,5
+all,shutdown_current,-,0.1,0.9,uA,-; vin=3.6V ven=0V,5
+all,disconnects,-,yes,-,-,-,7
+all,light_load,-,pin,-,-,-,3
+all,inductor,-,1.5,-,uH,-,11
+all,input_capacitor,-,10,-,uF,-,11
+all,output_capacitor,-,20,-,uF,-; 2x10uF,11
+all,enable_high,1.2,-,-,V,-,5
+all,enable_low,-,-,0.4,V,-,5
+all,enable_rise,-,-,-,V,-,-
+all,enable_fall,-,-,-,V,-,-
+all,enable_active,-,high,-,-,-,3
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,ohm,-,-
+all,enable_current,-,0.01,0.1,uA,-; clamped on GND or VINA,5
+all,lockout_rise,1.6,1.8,2.0,V,-; min VIN for start-up,5
+all,lockout_fall,1.4,1.5,1.6,V,-; VINA decreasing,5
+all,lockout_hysteresis,-,-,-,V,-,-
+all,theta_jb,-,26,-,C/W,-,4
+all,theta_jc_bottom,-,6.3,-,C/W,-,4
+all,junction_most,-,-,150,C,-,4
+all,shutdown_temperature,-,140,-,C,-,5
+all,shutdown_release,-,-,-,C,-,-
+all,shutdown_hysteresis,-,20,-,C,-,5
+all,counts_from,-,-,-,-,pin=-,-
