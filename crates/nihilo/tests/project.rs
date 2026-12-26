@@ -862,6 +862,21 @@ fn own_packages_change_without_a_word() {
     }
 }
 
+/// A board that exists has its pins in `nihilo.lock`. Whoever brings it without that file is told, once.
+#[test]
+fn a_lost_lock_file_is_told() {
+    let dir = Dir::new("lost");
+    nihilo(&dir.0, &["init", "--name", "thing", "--from", "battery"]);
+    let told = || {
+        let out = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(&dir.0).arg("check").output().unwrap();
+        String::from_utf8(out.stdout).unwrap().contains("there was no nihilo.lock: the pins of ")
+    };
+    assert_eq!((told(), told()), (true, false));
+    std::fs::remove_file(dir.0.join("nihilo.lock")).unwrap();
+    assert_eq!(nihilo(&dir.0, &["check"])["result"]["pins_chosen_anew"], true);
+    assert_eq!(nihilo(&dir.0, &["check"])["result"]["pins_chosen_anew"], false);
+}
+
 /// The same button in another package: what somebody wrote for the one works for the other.
 #[test]
 fn a_package_uses_the_files_of_another() {

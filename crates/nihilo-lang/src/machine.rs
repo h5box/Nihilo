@@ -101,8 +101,11 @@ pub fn compile_machine(project: &MachineProject) -> CompiledMachine {
         Some(n) => {
             let named = |b: &Bodies| b.solids.iter().map(|s| &s.name).chain(b.assemblies.iter().map(|a| &a.name)).cloned().collect();
             let known = bodies.as_ref().map(named).unwrap_or_default();
-            let mut b = Builder { m: empty(project, &devices), types: types(&devices), bodies: known, diags: &mut diags };
+            let mut b =
+                Builder { m: empty(project, &devices), types: types(&devices), bodies: known, without_play: Vec::new(), diags: &mut diags };
             b.machine(&n);
+            let silent = std::mem::take(&mut b.without_play);
+            b.diags.0.extend(gears_without_play(&silent));
             // Names that do not exist because of an earlier mistake are no mistakes.
             if !b.diags.has_errors() {
                 for n in &scenarios {
@@ -115,6 +118,15 @@ pub fn compile_machine(project: &MachineProject) -> CompiledMachine {
     said_once(&mut diags);
     let machine = machine.filter(|_| !diags.has_errors());
     CompiledMachine { machine, diags, sources, devices, bodies }
+}
+
+/// Whoever writes numbers of a gear and not this one gets a joint that turns as no real one does.
+fn gears_without_play(joints: &[(String, Span)]) -> Option<Diag> {
+    let names: Vec<&str> = joints.iter().map(|(name, _)| name.as_str()).collect();
+    let text = format!("nobody says how much play the gear has at {}, so it has none here; a real one has some", names.join(", "));
+    let help = "write it behind `drive`, such as `backlash 0.5deg`, or `backlash 0mm` at a slide and `backlash 0deg` if none is meant";
+    let note = Diag::note("J043", text).at(&joints.first()?.1).help(help);
+    Some(names.into_iter().fold(note, Diag::about))
 }
 
 fn bodies(
@@ -226,7 +238,7 @@ fn empty(p: &MachineProject, devices: &[Used]) -> Machine {
 /// One action as a scenario of a machine writes it, such as `press hub/sw for 80ms`, for a machine that runs already.
 pub fn machine_action(text: &str, m: &Machine) -> Result<MachineAction, Diag> {
     let one = crate::scenario::alone(text)?;
-    let builder = Builder { m: m.clone(), types: Vec::new(), bodies: Vec::new(), diags: &mut Diags::default() };
+    let builder = Builder { m: m.clone(), types: Vec::new(), bodies: Vec::new(), without_play: Vec::new(), diags: &mut Diags::default() };
     Ok(builder.step(0.0, &one)?.action)
 }
 
@@ -235,6 +247,8 @@ struct Builder<'a> {
     types: Vec<String>,
     /// Names of solids and assemblies.
     bodies: Vec<String>,
+    /// Joints with a gear of which the source does not say how much play it has.
+    without_play: Vec<(String, Span)>,
     diags: &'a mut Diags,
 }
 
@@ -787,7 +801,13 @@ impl Builder<'_> {
                 "force" => return Err(Diag::error("E020", "a hinge has a torque").at(&x.head.span).help("`torque 20Nm`")),
                 "friction" => j.friction = not_negative(&mut a, turn(Measure::NewtonMetre, Measure::Newton))?,
                 "damping" => j.damping = not_negative(&mut a, turn(Measure::NewtonMetreSecond, Measure::NewtonSecondPerMetre))?,
-                "drive" => j.drive = Some(self.drive(&mut a, slides)?),
+                "drive" => {
+                    let (drive, silent) = self.drive(&mut a, slides)?;
+                    j.drive = Some(drive);
+                    if silent {
+                        self.without_play.push((j.name.clone(), x.head.span.clone()));
+                    }
+                }
                 "safe" => safe = Some(a.one_of("what it does without orders", SAFE)?),
                 _ => return Ok(false),
             }
@@ -819,7 +839,7 @@ impl Builder<'_> {
     }
 
     /// drive elbow/motor.shaft ratio 15 zero -3deg efficiency 85% stiffness 500Nm/rad backlash 0.2deg
-    fn drive(&self, a: &mut Args, slides: bool) -> Result<Drive, Diag> {
+    fn drive(&self, a: &mut Args, slides: bool) -> Result<(Drive, bool), Diag> {
         const WANTED: &str = "the shaft that drives it, such as elbow/motor.shaft";
         let unit = self.of_unit(a, WANTED)?;
         let arg = a.next(WANTED)?;
@@ -842,8 +862,11 @@ impl Builder<'_> {
         }
         let mut d = Drive { unit, part, pin, ratio: 1.0, zero: 0.0, efficiency: 1.0, stiffness: None, backlash: 0.0 };
         let mut moves = false;
+        let (mut gear, mut play) = (false, false);
         while let Some(arg) = a.peek() {
             let word = a.word("a property of the gear")?;
+            gear |= ["ratio", "lead", "efficiency", "stiffness"].contains(&word);
+            play |= word == "backlash";
             match word {
                 "ratio" if !slides => {
                     let arg = a.next("a number")?;
@@ -878,7 +901,7 @@ impl Builder<'_> {
         if slides && !moves {
             return Err(missing(&arg.span, "how far does one turn move this slide?".into(), "`lead 8mm` after the shaft"));
         }
-        Ok(d)
+        Ok((d, gear && !play))
     }
 
     /// cable bus from hub/j_out to elbow/j_in { length 300mm; section 0.25mm2; over shoulder }

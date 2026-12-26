@@ -1347,6 +1347,13 @@ A scenario puts something into the gap of a joint with `pinch`. As an error: the
 in, and its force is not that of the machine. Put it there earlier, or let the scenario begin with the joint open (`pose`). As a warning: the joint
 never came to it, and what the scenario expects of the force holds without having been tried.
 
+### J043 - A gear without play
+
+A note: a `drive` has numbers of a gear, such as `ratio` or `efficiency`, and not its `backlash`. `sim` then turns the joint as if the gear had none. A
+real gear lets the joint go to and fro, printed ones and cheap gear motors by degrees, and a program that waits for an exact angle, or takes a motor that
+turns without its joint for a fault, may work here and fail on the table. `backlash 0deg` says that none is meant. It is not asked of a `drive` that names
+only a shaft, though a servo has a gear inside.
+
 ## Firmware and simulation
 
 ### S001 - An expectation did not come true

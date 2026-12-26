@@ -339,7 +339,7 @@ current of that scenario; it may stand once for each.
 
 ### Outside world
 
-Parts of class `harness` exist only in simulation and only inside `harness`. A motor, a servo, a battery or a cable that is
+Parts of class `harness` exist only in simulation and only inside `harness`, and what Nihilo chooses for the board does not depend on them. A motor, a servo, a battery or a cable that is
 delivered with the device stands in the device itself, wired to the nets of its connector.
 
 ```
@@ -608,7 +608,7 @@ A window without `from` begins with the scenario, without `to` it ends with it. 
   what flows through the first element of its model
 - `temperature PART ..80C`, or `temperature any ..85C` for each part of which one is known: what its model tells (`tells temperature`), else
   the warmest air of the scenario and what the mean heat of the window makes of it by `theta-ja`, if it goes on for good
-- `frequency NET 1kHz..2kHz`: half the edges divided by the window
+- `frequency NET 1kHz..2kHz`: half the edges divided by the window. This and `pulses` take a net with an input on it, and no `by`
 - `pulses NET 3..5`: rising edges as an input on the net sees them; none while its part has no supply, so expect that, too
 
 - `lit PART 200..`: pixels that are not black, every 10 ms; a light such as `led/ws2812b` has one
