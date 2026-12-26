@@ -1,0 +1,57 @@
+// An RP2040 as it stands on small boards from a shop, for example the RP2040-Zero of Waveshare: 2 MiB of flash, a
+// crystal of 12 MHz. Its program is loaded into the RAM. Nothing hangs at the pins that it asks.
+use mcu/rp2040
+use passive
+use power/usb-c-3v3
+use world/computer
+use world/usb-host
+
+device Rp2040Pins {
+    brief "A bare RP2040 that asks its own pins, its I2C and its converter, and says at a serial port what it found"
+
+    net VBUS 5V
+    net V3V3 3.3V
+    net DP
+    net DM
+    net GND ground
+
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+
+    brain: Rp2040Core
+    brain.v3v3 -- V3V3
+    brain.gnd -- GND
+    brain.mcu.out(sda, pin: GPIO2) -- t2: TestPoint
+    brain.mcu.out(scl, pin: GPIO3) -- t3: TestPoint
+    brain.mcu.out(near, pin: GPIO5) -- t5: TestPoint
+    brain.mcu.out(far, pin: GPIO15) -- t15: TestPoint
+    brain.mcu.out(analog0, pin: GPIO26) -- t26: TestPoint
+    brain.mcu.out(analog1, pin: GPIO27) -- t27: TestPoint
+    // DS 5.5.3.4 wants 27 ohm in each wire: the next that the registry has.
+    brain.mcu.usbfs(host).dp -- rdp: Res(22ohm) -- DP
+    brain.mcu.usbfs(host).dm -- rdm: Res(22ohm) -- DM
+    DP -- usb.j.DP1 -- usb.j.DP2
+    DM -- usb.j.DN1 -- usb.j.DN2
+
+    board {
+        size 45mm x 50mm
+        rules { track 0.15mm; clearance 0.15mm; edge 0.3mm; via 0.5mm drill 0.3mm }
+        place brain.mcu at 22mm 25mm
+        place usb.j edge bottom at 22mm
+    }
+
+    harness {
+        source: UsbHost
+        source.cable -- usb.cable
+        pc: Computer
+        pc.GND -- GND
+        pc.DP -- usb.j.DP1
+        pc.DM -- usb.j.DN1
+    }
+}
+
+scenario measures for 6s {
+    expect pc "pins_done 1" by 5.9s
+}
