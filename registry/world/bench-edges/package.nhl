@@ -11,6 +11,7 @@ part BenchPulses {
     stimulus duty 0% 0%..100% "share of the period that HI is high"
     stimulus gap 1us 0ns..5us "both low, before each of them rises"
     stimulus both 0 0..1 "LI does as HI does"
+    stimulus turned 0 0..1 "LI is low where it would be high"
     stimulus hertz 20kHz 1kHz..500kHz "of both"
     behavior "pulses.c" { symbol pulses_model; supply VCC on 2.5V off 2V }
 }

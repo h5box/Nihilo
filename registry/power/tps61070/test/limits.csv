@@ -1,0 +1,13 @@
+# Texas Instruments, SLVS510E, revision E, MARCH 2015
+part,what,pin,low,high,page
+Tps61070,absolute,SW,-0.3V,7V,4
+Tps61070,absolute,EN,-0.3V,7V,4
+Tps61070,absolute,FB,-0.3V,7V,4
+Tps61070,absolute,VOUT,-0.3V,7V,4
+Tps61070,absolute,VBAT,-0.3V,7V,4
+Tps61070,operating,VBAT,0.9V,5.5V,4
+Tps61070,theta-ja,,,139.1C/W,4
+Tps61070,junction,,-40C,125C,4
+Tps61070,ambient,,-40C,85C,4
+Tps61070,esd-hbm,,,2000V,4
+Tps61070,watts,,,,-

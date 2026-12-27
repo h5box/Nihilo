@@ -1,5 +1,6 @@
 part,item,least,typical,most,condition,page
 all,bridges,-,1x,-,-,1
+all,phase_forward,-,low,-,-,2
 all,high_ohms,-,200mohm,260mohm,-,2
 all,low_ohms,-,180mohm,240mohm,-,2
 all,trip_current,3.5A,4.5A,-,-,2

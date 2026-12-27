@@ -1,0 +1,17 @@
+part,pad,name,kind
+Tja1057gt3,1,TXD,input
+Tja1057gt3,2,GND,ground
+Tja1057gt3,3,VCC,power-in
+Tja1057gt3,4,RXD,output
+Tja1057gt3,5,VIO,power-in
+Tja1057gt3,6,CANL,analog
+Tja1057gt3,7,CANH,analog
+Tja1057gt3,8,S,input
+Tja1057gt,1,TXD,input
+Tja1057gt,2,GND,ground
+Tja1057gt,3,VCC,power-in
+Tja1057gt,4,RXD,output
+Tja1057gt,6,CANL,analog
+Tja1057gt,7,CANH,analog
+Tja1057gt,8,S,input
+Tja1057gt,5,NC,no-connect

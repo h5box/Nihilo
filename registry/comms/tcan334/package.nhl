@@ -1,0 +1,165 @@
+package "1.0.0"
+brief "CAN up to 1 Mbit/s, 3 V to 3.6 V, SOIC-8; and 2 more"
+
+use comms/can
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLLSEQ7F, revision F, MAY
+// 2025.
+part Tcan330dr {
+    class logic
+    brief "TCAN330DR, CAN up to 1 Mbit/s, 3 V to 3.6 V, SOIC-8"
+    pin 1 TXD input supply VCC vih 2V vil 800mV pull 450kohm absolute -0.3V..5V
+    pin 2 GND ground
+    pin 3 VCC power-in draws 55mA operating 3V..3.6V absolute -0.3V..5V
+    pin 4 RXD output supply VCC drive 100ohm max 2mA absolute -0.3V..5V
+    pin 5 SHDN input supply VCC vih 2V vil 800mV pull 180kohm absolute -0.3V..5V
+    pin 6 CANL analog absolute -14V..14V capacitance 20pF required
+    pin 7 CANH analog absolute -14V..14V capacitance 20pF required
+    pin 8 S input supply VCC vih 2V vil 800mV pull 180kohm absolute -0.3V..5V
+    param send time 22.5ns
+    param receive time 59ns
+    param timeout time 2.6ms
+    param turn time 10us
+    param amps_off current 5uA
+    param amps_standby current 2.5mA
+    param amps_silent current 2.5mA
+    param amps_normal current 3.5mA
+    port can can { tx TXD; rx RXD }
+    port bus canbus { h CANH; l CANL }
+    need decoupling VCC 100nF within 5mm
+    assumes "The document has the highest current with a bus at rest only, and so has the model: 3.5 mA."
+    assumes "The document has the highest current in standby only, and so has the model: 2.5 mA."
+    assumes "Left out: the current of the bits while frames pass, and that it is woken by the bus."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That it takes 10 us to change its mode, and that it draws 5 uA while it is off, are estimates."
+    assumes "The resistance of RXD, 100 ohm, is an estimate."
+    model {
+        switch dominant_h VCC CANH ron 13ohm
+        switch dominant_l CANL GND ron 13ohm
+        switch middle_h VCC m ron 8.79kohm
+        switch middle_l m GND ron 11.2kohm
+        resistor in_h m CANH ohms 22.6kohm
+        resistor in_l m CANL ohms 22.6kohm
+    }
+    behavior "comms/can/can.c" { symbol can_transceiver; supply VCC on 2.08V off 2V }
+    rating { watts 1W; theta-ja 114.4C/W; theta-jb 55.2C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 4000V; esd-bus 12000V }
+    source {
+        maker "Texas Instruments"; mpn "TCAN330DR"; lcsc "C2652876"
+        cpl 270deg guessed
+        price 2.2768USD; price 1.9407USD from 10; price 1.7309USD from 30
+        price 1.5162USD from 100; price 1.4179USD from 500; price 1.3769USD from 1000
+        as-of "2026-11-16"; datasheet "https://www.ti.com/lit/ds/symlink/tcan334.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.895mm x 4.905mm x 1.75mm color "#202020"
+}
+
+part Tcan334dr {
+    class logic
+    brief "TCAN334DR, CAN up to 1 Mbit/s, 3 V to 3.6 V, SOIC-8"
+    pin 1 TXD input supply VCC vih 2V vil 800mV pull 450kohm absolute -0.3V..5V
+    pin 2 GND ground
+    pin 3 VCC power-in draws 55mA operating 3V..3.6V absolute -0.3V..5V
+    pin 4 RXD output supply VCC drive 100ohm max 2mA absolute -0.3V..5V
+    pin 5 SHDN input supply VCC vih 2V vil 800mV pull 180kohm absolute -0.3V..5V
+    pin 6 CANL analog absolute -14V..14V capacitance 20pF required
+    pin 7 CANH analog absolute -14V..14V capacitance 20pF required
+    pin 8 STB input supply VCC vih 2V vil 800mV pull 180kohm absolute -0.3V..5V
+    param send time 22.5ns
+    param receive time 59ns
+    param timeout time 2.6ms
+    param turn time 10us
+    param amps_off current 5uA
+    param amps_standby current 20uA
+    param amps_silent current 3.5mA
+    param amps_normal current 3.5mA
+    param rests_otherwise number 1
+    port can can { tx TXD; rx RXD }
+    port bus canbus { h CANH; l CANL }
+    need decoupling VCC 100nF within 5mm
+    assumes "The document has the highest current with a bus at rest only, and so has the model: 3.5 mA."
+    assumes "The document has the highest current in standby only, and so has the model: 20 uA."
+    assumes "Left out: the current of the bits while frames pass, and that it is woken by the bus."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That it takes 10 us to change its mode, and that it draws 5 uA while it is off, are estimates."
+    assumes "The resistance of RXD, 100 ohm, is an estimate."
+    model {
+        switch dominant_h VCC CANH ron 13ohm
+        switch dominant_l CANL GND ron 13ohm
+        switch middle_h VCC m ron 8.79kohm
+        switch middle_l m GND ron 11.2kohm
+        resistor in_h m CANH ohms 22.6kohm
+        resistor in_l m CANL ohms 22.6kohm
+    }
+    behavior "comms/can/can.c" { symbol can_transceiver; supply VCC on 2.08V off 2V }
+    rating { watts 1W; theta-ja 114.4C/W; theta-jb 55.2C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 4000V; esd-bus 12000V }
+    source {
+        maker "Texas Instruments"; mpn "TCAN334DR"; lcsc "C2871143"
+        cpl 270deg guessed
+        price 3.116USD; price 2.6783USD from 10; price 2.4046USD from 30
+        price 2.1227USD from 100; price 1.9965USD from 500; price 1.9407USD from 1000
+        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/tcan334.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.895mm x 4.905mm x 1.75mm color "#202020"
+}
+
+part Tcan337dr {
+    class logic
+    brief "TCAN337DR, CAN up to 1 Mbit/s, 3 V to 3.6 V, SOIC-8"
+    pin 1 TXD input supply VCC vih 2V vil 800mV pull 450kohm absolute -0.3V..5V
+    pin 2 GND ground
+    pin 3 VCC power-in draws 55mA operating 3V..3.6V absolute -0.3V..5V
+    pin 4 RXD output supply VCC drive 100ohm max 2mA absolute -0.3V..5V
+    pin 6 CANL analog absolute -14V..14V capacitance 20pF required
+    pin 7 CANH analog absolute -14V..14V capacitance 20pF required
+    pin 8 S input supply VCC vih 2V vil 800mV pull 180kohm absolute -0.3V..5V
+    pin 5 FAULT open-drain absolute -0.3V..5V optional
+    param send time 22.5ns
+    param receive time 59ns
+    param timeout time 2.6ms
+    param turn time 10us
+    param amps_off current 5uA
+    param amps_standby current 2.5mA
+    param amps_silent current 2.5mA
+    param amps_normal current 3.5mA
+    port can can { tx TXD; rx RXD }
+    port bus canbus { h CANH; l CANL }
+    need decoupling VCC 100nF within 5mm
+    assumes "The document has the highest current with a bus at rest only, and so has the model: 3.5 mA."
+    assumes "The document has the highest current in standby only, and so has the model: 2.5 mA."
+    assumes "Left out: what happens at FAULT."
+    assumes "Left out: the current of the bits while frames pass, and that it is woken by the bus."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That it takes 10 us to change its mode, and that it draws 5 uA while it is off, are estimates."
+    assumes "The resistance of RXD, 100 ohm, is an estimate."
+    model {
+        switch dominant_h VCC CANH ron 13ohm
+        switch dominant_l CANL GND ron 13ohm
+        switch middle_h VCC m ron 8.79kohm
+        switch middle_l m GND ron 11.2kohm
+        resistor in_h m CANH ohms 22.6kohm
+        resistor in_l m CANL ohms 22.6kohm
+    }
+    behavior "comms/can/can.c" { symbol can_transceiver; supply VCC on 2.08V off 2V }
+    rating { watts 1W; theta-ja 114.4C/W; theta-jb 55.2C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 4000V; esd-bus 12000V }
+    source {
+        maker "Texas Instruments"; mpn "TCAN337DR"; lcsc "C2860648"
+        cpl 270deg guessed
+        price 1.649USD; price 1.331USD from 10; price 1.1556USD from 30
+        price 0.9573USD from 100; price 0.8704USD from 500; price 0.8311USD from 1000
+        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/tcan334.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.895mm x 4.905mm x 1.75mm color "#202020"
+}

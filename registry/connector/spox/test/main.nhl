@@ -9,13 +9,16 @@ device Test {
     j: Spox3
     V12 -- j.P2
     j.P3 -- GND
+    s: SpoxServo
+    V12 -- s.VCC
+    s.GND -- GND
     harness {
         supply: BenchSupply
         supply.P -- V12
         supply.N -- GND
         V12 -- load: BenchLoad -- GND
     }
-    board { size 40mm x 30mm; screws "M2.5" inset 3.5mm; place j edge top }
+    board { size 40mm x 30mm; screws "M2.5" inset 3.5mm; place j edge top; place s edge bottom }
     enclosure { above 2mm }
 }
 

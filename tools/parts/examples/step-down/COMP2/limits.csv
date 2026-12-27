@@ -1,0 +1,13 @@
+part,what,pin,low,high,page
+all,absolute,VIN,-0.3V,28V,1
+all,absolute,SW,-0.3V,-,1
+all,over-supply,SW,-,0.3V,1
+all,absolute,EN,-0.3V,28V,1
+all,absolute,FB RT/CLK,-0.3V,6V,1
+all,absolute,BST,-0.3V,-,1
+all,over-supply,BST,-,6V,1
+all,operating,VIN,4.5V,24V,1
+all,amps,,-,2A,1
+all,theta-ja,,-,90C/W,1
+all,junction,,-40C,125C,1
+all,esd-hbm,,-,2kV,1

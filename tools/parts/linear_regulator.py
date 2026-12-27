@@ -45,19 +45,33 @@ def offset(text, volts):
 SURELY_LOW = 0.8
 
 
-def levels(p, pin):
-    """`vih` and `vil`: what surely switches on and off."""
+def in_shares(p):
+    """Whether the levels of its enable pin are shares of its supply."""
+    return any("xVCC" in (line.least or "") + (line.most or "") for item in ("enable_high", "enable_low") for line in p.lines(item))
+
+
+def level_words(p, pin, supply):
+    """`vih` and `vil` as a package has them; `supply` is the pin of which they are shares."""
+    if not in_shares(p):
+        return "vih %s vil %s" % tuple(si(one, "V") for one in levels(p, pin))
+    return "supply %s vih %s vil %s" % ((supply,) + tuple(plain(one) for one in levels(p, pin, 1.0)))
+
+
+def levels(p, pin, at=None):
+    """`vih` and `vil`: what surely switches on and off. Shares of the supply are taken from `at` volts."""
     high = p.value("enable_high", ("least", "typical", "most")) or p.value("enable_rise", ("most", "typical", "least"))
     low = p.value("enable_low", ("most", "typical", "least")) or p.value("enable_fall", ("least", "typical", "most"))
     if low is None and p.lines("enable_rise"):
         low = SURELY_LOW * p.value("enable_rise", ("least", "typical", "most"))
     if high is None or low is None:
         raise Missing("levels of " + pin)
-    for item in ("enable_high", "enable_low"):
-        for line in p.lines(item):
-            if "xVCC" in (line.least or "") + (line.most or ""):
-                raise Missing(item + " in volts")
-    return high, low
+    if not in_shares(p):
+        return high, low
+    if at is None:
+        raise Missing("enable_high and enable_low in volts")
+    if any("xVCC" not in (line.least or line.most or "") for item in ("enable_high", "enable_low") for line in p.lines(item)):
+        raise Missing("enable_high and enable_low both in volts or both as shares of the supply")
+    return high * at, low * at
 
 
 def build(sheet, row):
@@ -107,6 +121,12 @@ def make(p, reference=False):
         part.estimate("The document names no current limit: one and a half times the rated current is an estimate.")
     limit = max(limit, 1.02 * amps)
     foot = p.value("short_current")
+    # The model lets the limit fall in a straight line with the output, and a regulator in dropout has a lower one.
+    sagged = 1 - drop / drop_amps * amps / volts
+    if foot and foot < limit and foot + (limit - foot) * sagged < 1.1 * amps:
+        least = min((1.1 * amps - limit * sagged) / (1 - sagged), 0.99 * limit)
+        part.notes.append("Its limit falls to %s in a short; here only to %s, for in a straight line it would not leave its rated current in dropout." % (words(si(foot, "A")), words(si(least, "A"))))
+        foot = least
     out = slope(p, "load_regulation", volts, "iout")
     if out is None:
         out = 0.005 * volts / amps
@@ -123,11 +143,14 @@ def make(p, reference=False):
 
     # Pins and what hangs at them.
     own, ohms = "", None
+    goes = bool(enable) and in_shares(p)
+    if goes and (enable not in KNOWN or p.text("enable_active", default="high") != "high"):
+        raise Missing("a model for an enable pin with the name %s whose levels are shares of the supply" % enable)
     if enable:
-        high, low = levels(p, enable)
+        high, low = levels(p, enable, 1.0)
         ohms = p.value("enable_ohms")
-        words_of += " en_volts %s" % si((high + low) / 2, "V")
-        own = "vih %s vil %s" % (si(high, "V"), si(low, "V")) + part.absolute(enable)
+        words_of += " en_volts %s" % ("0.5V" if goes else si((high + low) / 2, "V"))
+        own = level_words(p, enable, vin) + part.absolute(enable)
         own += " required" if not ohms else ""
     vary = p.lines("output_tolerance")
     given = p.lines("output_voltage")[0]
@@ -181,7 +204,7 @@ def make(p, reference=False):
         part.needs.append("need " + text)
 
     part.model.append("ldo reg %s %s %s %s %s out_ohms %s line %s%s" % (
-        vin, vout, gnd, enable or vin, words_of, part.atom("out", si(out, "ohm")), part.atom("line", plain(line, 3)), " soft_start " + si(start, "s") if start else ""))
+        vin, vout, gnd, "GO" if goes else enable or vin, words_of, part.atom("out", si(out, "ohm")), part.atom("line", plain(line, 3)), " soft_start " + si(start, "s") if start else ""))
     if p.text("reverse") != "blocked":
         part.model.append("diode back %s %s is 1e-12A rs %s" % (vout, vin, part.atom("back", si(0.7 * drop / drop_amps, "ohm", 2))))
         part.estimate("From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate.")
@@ -194,6 +217,12 @@ def make(p, reference=False):
         part.uses.append("model/ldo")
     elif drain:
         part.notes.append("Left out: that %s take the charge from its output while it is off." % words(si(drain, "ohm")))
+    if goes:
+        # The regulator of the circuit has one level in volts; shares of the supply are for the C to compare.
+        part.model.append("supply go GO %s volts 0V ohms 1kohm" % gnd)
+        part.extra.append("param on_level number 1")
+        part.behavior = ['behavior "model/ldo/low.c" { symbol ldo_low; supply %s on 1.3V off 1.2V }' % vin]
+        part.uses += ["model/ldo"] * ("model/ldo" not in part.uses)
     if rest:
         part.model.append("load self %s %s amps %s volts_min 1V" % (vin, gnd, si(rest, "A")))
     if any(name for name in of["analog"]) or of["open-drain"]:
@@ -212,7 +241,7 @@ def make(p, reference=False):
     part.draw([line[0] for line in part.table])
     top_volts = ends(p.limit("operating", vin)[1])[1]
     window = (low_out, high_out, sagged)
-    part.told = dict(vin=vin, vout=vout, gnd=gnd, grounds=of["ground"], enable=enable, volts=volts, amps=amps, window=window, drop=(drop_amps, typical, most),
+    part.told = dict(vin=vin, vout=vout, gnd=gnd, grounds=of["ground"], enable=enable, shares=goes, high=number(si(high, "V")) if enable else 0.0, volts=volts, amps=amps, window=window, drop=(drop_amps, typical, most),
                      iq=iq, rest=rest, top=top_volts, start=start or 0.0, least=number(p.limit("operating", vin)[0] or "0V"),
                      absolute=p.limit("absolute", vin)[1], iq_line=p.lines("quiescent_current")[0], rest_line=(p.lines("shutdown_current") or [None])[0])
     return part
@@ -240,8 +269,9 @@ def bench(names):
             if t["enable"]:
                 device += ["net ON_%s 3.3V" % u.upper(), "%s.%s -- ON_%s" % (u, t["enable"], u.upper())]
                 harness += ["e_%s: BenchSupply" % u, "e_%s.P -- ON_%s" % (u, u.upper()), "e_%s.N -- GND" % u]
-                high = number(part.pins[[line[1] for line in part.table].index(t["enable"])].split("vih ")[1].split(" ")[0])
-                sets.append("set e_%s.volts %s" % (u, si(max(high * 1.1, min(up, 3.3)), "V", 4)))
+                high = t["high"] * (up if t["shares"] else 1)
+                # Levels that are shares go down with the supply below, and so does what the pin bears.
+                sets.append("set e_%s.volts %s" % (u, si(max(high * 1.03, max(t["volts"] * 0.97, t["least"])) if t["shares"] else max(high * 1.1, min(up, 3.3)), "V", 4)))
             low, top, sagged = t["window"]
             at, typical, most = t["drop"]
             drop = number(typical or most)
