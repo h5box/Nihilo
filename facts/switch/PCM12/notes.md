@@ -1,0 +1,8 @@
+- Catalog sheet (pages I-44 and I-45, dated 27 Aug 19) retrieved from datasheet.lcsc.com because ckswitches.com redirects to littelfuse.com (skip list).
+- PCM13SMTR on page 2 is omitted from source.csv because it is a larger SP3T switch (4 terminals, 9.7 mm long).
+- cycles is `-` because page 1 specifies MECHANICAL LIFE: 10,000 cycles rather than electrical life with rated load; no operating force or bounce time is printed.
+- Packing quantity appears with a typo on page 1 ("Quanity per reel 3500"); operating temperature in this 27 Aug 19 sheet is -10 C to +85 C.
+- Insulation resistance (100 Mohm min) is tested at 500 V; dielectric strength is 500 VAC min.
+- Four cover solder tabs are listed as M1-M4 (TAB1-TAB4, no-connect), giving 7 pads plus 2 non-plated locating holes (0.9 mm dia, pegs 0.8 mm dia x 0.5 mm below body).
+- Signal pad height in lands.csv is 1.5 mm (2.5 - 1.0 mm) relative to the peg centerline; mounting pad spacing uses the printed 1.13 mm (.045 in) gap, though the bolded label looks visually narrower than drawn.
+- travel is 1.5 mm (.059 in) from the body drawing; pins 1-2 connect in pos. 1 and 2-3 in pos. 2, with PC MOUNTING taken as top view matching the body view beside it.

@@ -1,0 +1,10 @@
+- Datasheet also covers AOI4185 (TO-251A/IPAK); excluded from source.csv because it uses another case. No ordering table, ambient temp range, or packing quantity is printed.
+- P-channel part: all voltages and currents in limits.csv and values.csv are written unsigned, with least holding the smaller magnitude.
+- amps at TA=25C is - because the table gives only TC=25C (-40 A, placed in case_amps; Note H says limited by bond-wires). watts uses PDSM=2.5 W at TA=25C (Note A).
+- Note A refers to an IDSM current rating (TJ(MAX)=150C, steady-state RthetaJA), but no IDSM row appears in the Absolute Maximum Ratings table.
+- theta-ja takes steady-state typical 41 C/W (max is 50 C/W, matching Fig. 15 and PDSM=2.5 W at TJ=150C); t<=10s is 15/20 C/W. Note G tests use 1 in2 FR-4, 2 oz copper.
+- No gate protection diode is shown or mentioned (gate_diode=no), and no ESD rating is given.
+- Mechanical data come from AOS TO252.pdf (PO-00009, Version X, no printed date); AOD4185.pdf has no package outline drawing.
+- Lead 2 is a short stub (L4=0.600..1.016 mm) integral to drain tab 4 (EP); listed in pins.csv (pads=4) per PO-00009, though omitted in the 3-pad recommended land pattern.
+- pitch is e=2.286 mm BSC (to stub lead 2); land_pitch is 4.572 mm BSC between the two signal land pads (2.286 mm is dimensioned to centerline only).
+- tab_length uses protruding tab L3 (0.889..1.270 mm); below_across/below_along use underside pad D1/E1; lead_length uses L (gauge plane, Note 2; L1=2.921 mm REF).

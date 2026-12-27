@@ -1,0 +1,8 @@
+- Bourns datasheet sourced from RS Components (`docs.rs-online.com`, `REV. 06/13`, 3 pages); `bourns.com` skipped per README.
+- `PEC11R-4215F-S0024` has shaft `L=15 mm`, bushing `LB=5.0 mm`, flat `F=7.0 mm`; `PEC11R-4220F-S0024` has `L=20 mm`, `LB=7.0 mm`, `F=10.0 mm`. `PEC11R-4020F-S0012` is printed in full as the How-To-Order example on p.1.
+- Encoder outputs 2-bit quadrature (`A`, `C`, `B`); push switch is momentary SPST (`1`, `2` on front view & schematic; labeled `S`, `W` on PCB layout).
+- `force` converted from printed `610 ± 306 gf` (`× 0.00980665` = `2.98..8.98 N`). `bounce` (`2.0 ms max` at 15 RPM) is tested with standard noise reduction filters (`**`).
+- `cycles` uses Rotational Life (`30000` min, listed first on p.1); Switch Life is `20,000 cycles minimum`.
+- `contact_ohms` (`100 mohm` @ 5 VDC) and `open_ohms` (`100 Mohm` @ 250 VDC) have no min/max qualifier.
+- `case.csv`: `height` is body depth `6.5 mm` (excl. bushing/shaft `L`); `pitch` is `-` because drawing prints `5.0 mm` across `A-B` (with `C` centered at `2.5 mm`) and `1-2`.
+- `lands.csv` is seen from the shaft/component side (same as p.2 front view): 5 round holes `1.0 +0.1/-0 mm`, 2 mounting slots `1.8 +0.2/-0 × 2.6 +0.2/-0 mm` (`13.2 mm` outer-to-outer → centers `±5.7 mm`); no copper pad sizes are printed.

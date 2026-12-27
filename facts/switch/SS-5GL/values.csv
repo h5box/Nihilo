@@ -1,0 +1,14 @@
+item,least,typical,most,unit,condition,page
+kind,-,limit,-,-,-,1
+poles,-,1,-,x,-,2
+positions,-,2,-,x,-,3
+momentary,-,yes,-,-,-,5
+force,-,-,0.49,N,-; OF max (SS-5GL p.5 SS-5GL2 p.6),5
+travel,-,-,-,-,-,-
+bounce,-,-,-,-,-,-
+contact_ohms,-,-,30,mohm,-; initial value OF 1.47N base,4
+open_ohms,100,-,-,Mohm,-; at 500VDC,4
+load_least,160,-,-,mA,v=5V; reference value,3
+cycles,200000,-,-,x,-; electrical rated load 30 op/min,4
+pulses,-,-,-,-,-,-
+detents,-,-,-,-,-,-

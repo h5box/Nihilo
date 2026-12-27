@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Bourns,,,,,1
+title,PEC11R Series - 12 mm Incremental Encoder,,,,,1
+document,-,,,,,-
+revision,06/13,,,,,3
+date,06/13,,,,,3
+address,https://docs.rs-online.com/6e29/0900766b80fa5804.pdf,,,,,-
+sha256,2402215e74c71e404ea5d614ea6169a1fdb898496b00a843d5e57c82e971951b,,,,,-
+pages,3,,,,,-
+number,PEC11R-4215F-S0024,PEC11R-S,-30C..70C,-,-,1
+number,PEC11R-4220F-S0024,PEC11R-S,-30C..70C,-,-,1
+number,PEC11R-4020F-S0012,PEC11R-S,-30C..70C,-,detents=0 pulses=12,1

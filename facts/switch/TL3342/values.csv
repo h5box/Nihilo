@@ -1,0 +1,14 @@
+item,least,typical,most,unit,condition,page
+kind,-,button,-,-,-,1
+poles,-,1,-,x,-,1
+positions,-,2,-,x,-,1
+momentary,-,yes,-,-,-,1
+force,2.06,2.55,3.04,N,-; 260 +/- 50 gf converted with 9.80665 m/s2,1
+travel,-,-,-,-,-,-
+bounce,-,-,-,-,-,-
+contact_ohms,-,-,20,mohm,-; initial at 2-4 VDC 100mA,1
+open_ohms,-,100,-,Mohm,-,1
+load_least,-,-,-,-,v=-,-
+cycles,-,100000,-,x,-,1
+pulses,-,-,-,-,-,-
+detents,-,-,-,-,-,-

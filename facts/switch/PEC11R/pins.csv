@@ -1,0 +1,8 @@
+pad,name,kind
+A,A,passive
+B,B,passive
+C,C,passive
+1,1,passive
+2,2,passive
+M1,TAB1,no-connect
+M2,TAB2,no-connect

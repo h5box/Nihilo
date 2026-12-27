@@ -1,0 +1,9 @@
+- Date code `0318(0207)(O)` on p.6 denotes March 2018 revision (original Feb 2007); revision `12` from `Cat. No. B036-E1-12`. `omron.com` skipped per README; fetched from RS Online.
+- `List of Models` (p.2) includes 5 actuator types and 6 terminal styles; only the 5 Hinge Lever + straight PCB models (same `D2F-L` case) are listed in `source.csv`.
+- AC ratings not in `limits.csv`: `D2F-L` is `3 A / 125 VAC`, `D2F-FL` is `1 A / 125 VAC`, `D2F-5L` is `5 A / 250 VAC` only (no DC rating); `D2F-01L` and `D2F-01FL` are `0.1 A / 30 VDC` only.
+- `kind` set to `limit` (snap-action lever microswitch); closest word in forms.md.
+- `force` (`0.78N` max) is the Hinge Lever value (p.4); p.1/p.2 `1.47N` applies to pin plunger only. Hinge Lever omits pretravel (`PT`), giving only `FP max=10 mm`, `OP=6.8+/-1.5 mm`, `OT min=0.55 mm`, `MD max=0.5 mm`.
+- `bounce` is `-`: p.3 footnote `*1` (`1ms max`) is vibration/shock contact chatter, not switching bounce.
+- `height` is `-` (not directly printed): p.3 gives `1.5 mm` bottom-to-mounting-hole and p.4 gives `5 mm` hole-to-case-top (`6.5 mm` implied).
+- `lands.csv` uses `<PCB Mounting Dimensions (Reference)>` (p.3, `3-1.2 dia. holes`, `5.08+/-0.1` pitch), printed beside self-clinching terminals with no copper pad sizes; `2-2 dia.` holes (p.3) are M2 side panel-mount holes.
+- Mechanical durability: `1,000,000` operations min. (p.3). No packing quantity printed (`packing=-`).

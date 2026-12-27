@@ -1,0 +1,9 @@
+- Primary source is E-Switch datasheet Datasheets/TL3342.pdf (page 22, dated 11.8.2018); it covers F160/F260 via a How-To-Order key without printing TL3342F260QG unhyphenated or packing quantity.
+- E-Switch's separate 2010 2D drawing P010590 Rev F (2D/specs/TL3342F260QG.pdf, 12/15/10) differs: contact resistance 100 mOhm max (vs 20 mOhm max here), life 100,000 min (vs typical), body 5.00x5.00 mm, span 6.60 mm, height 1.50 mm, and adds travel 0.25 +0.1/-0.2 mm and reel 4000, while omitting operating temperature and insulation resistance.
+- Per forms.md section 2, all form values come strictly from TL3342.pdf (none mixed from P010590).
+- Operating force 260 +/- 50 gf converted to N with g = 9.80665 m/s2 (2.06, 2.55, 3.04 N).
+- Contact Resistance prints "20mOhm max. intial @ 2-4 VDC, 100mA" (typo "intial"; 100 mA test current exceeds the 50 mA contact rating).
+- Insulation Resistance is printed as 100MOhm with no min/typ label (entered in typical per forms.md 1.4).
+- Dielectric strength is 1,000 Vrms at sea level; schematic links pads 1-2 and 3-4.
+- P.C. MOUNTING gives outer 8.00x4.80 and inner 4.60x2.80 mm, yielding 1.70x1.00 mm pads at 6.30x3.80 mm centres (note 3.80 mm vertical pad pitch vs 3.70 mm drawn lead pitch).
+- lead_length, travel, bounce, load_least, and packing quantity are absent in TL3342.pdf; land_* in case.csv are - because lands.csv is provided.
