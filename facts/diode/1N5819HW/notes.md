@@ -1,0 +1,8 @@
+- `diodes.com` is refused; downloaded genuine Diodes Incorporated DS30217 Rev. 21 - 2 (April 2023) from LCSC (`C82544`).
+- `watts` (550 mW) and `theta-ja` (225 C/W) assume 1 sq. in. 2 oz copper pad (p2 Note 5); capacitive loads require 20% current derating.
+- `amps_temperature` is read from Fig. 4 (p3): the derating knee at IO=1.0 A sits just past 50 C at ~52 C (TA).
+- `reverse` table (p2) specifies `TA` (+25 C and +100 C), entered under `tj` per forms.md.
+- `Product Summary` (p1) lists `IR(MAX) = 50 uA` without specifying VR; EC table (p2) gives 50 uA max at VR=4 V, 25 C and 1.0 mA max at VR=40 V, 25 C.
+- `forward_curve` (Fig. 1, 25 C) read at 0.01 A (~212 mV), 0.1 A (~283 mV), and 1.0 A (~430 mV); curves bunch closely near 1 A.
+- `reverse_curve` (Fig. 2, VR=8 V = VRRM/5) read at 25 C (~8.1 uA) and 100 C (~1.4 mA).
+- No `esd-hbm`, `recovery`, or `theta_jl` rating is printed.

@@ -1,0 +1,10 @@
+- `amps` (`200mA`) is labeled "Peak Forward Current" in the Maximum Ratings table with symbol `IF` (distinct from `IFRM = 1.0 A`); no temperature is specified for `IF`, so `amps_temperature` is `-`.
+- `peak-amps` (`1.8A`) appears twice on page 1: as `IFSM(surge)` at 60 Hz (duration not printed in ms) and as square-wave `IFSM` at `t = 10 ms`; `surge_time` uses the printed `10ms`.
+- `watts` (`225mW`) and `theta-ja` (`556C/W`) are for the first-listed FR-5 board (1.0 x 0.75 x 0.062 in.); the Alumina substrate (300 mW, 417 C/W) is omitted.
+- `forward_curve` at `200mA` (`1 x amps`) is `-` because Figure 2 stops at `100 mA`; values at `2 mA` (`0.65 V`) and `20 mA` (`0.77 V`) were read from the 25 C curve.
+- `reverse_curve` is `-` because BAS16L is a silicon switching diode, not a Schottky diode.
+- `reverse` at `VR = 100 V` has no `TJ` printed in its row and uses `tj=25C` from the table header (`TA = 25 C unless otherwise noted`).
+- Page 2 puts all characteristics (including `VF`, `CD`, `VFR`, `trr`, `QS`) under the heading "OFF CHARACTERISTICS"; `CD` is `2.0 pF` max in the table whereas Figure 4 plots ~0.61 pF at 0 V (no frequency printed).
+- Ordering table on page 4 adds `-NC` OPNs (Rev. 16, 9/24/2026) and `S` automotive (AEC-Q101/PPAP) prefix; no electrical differences are tabulated, so `differs` is `-`.
+- `case.csv` `pitch` uses `0.95 mm` (printed on the footprint and specified for SOT-23 in forms.md §6); the package table prints `e = 1.78 / 1.90 / 2.04 mm` between pins 1 and 2, and `L` (`0.30 / 0.43 / 0.55 mm`) is used for `lead_length` rather than `L1` (`0.35 / 0.54 / 0.69 mm`).
+- `land_centres` and `land_inner` are not printed on the page 6 footprint drawing and are left as `-` (no derived arithmetic).

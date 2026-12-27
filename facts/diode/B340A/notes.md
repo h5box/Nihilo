@@ -1,0 +1,8 @@
+- Ordering Information (p.1) prints wildcard `B3XXA-13-F` and gives only `B320A-13-F` in full (included with `volts=20V`); `B330A-13-F`, `B340A-13-F`, `B350A-13-F`, and `B360A-13-F` are not printed in full individually.
+- No ambient operating temperature range is printed (only `TJ = -55 to +150 °C` on p.2), so `ambient` in `source.csv` is `-`.
+- Two `RθJA` values are printed on p.2: `140 °C/W` (Note 7, FR-4 PCB with min recommended pad layout) and `100 °C/W` (Note 8, glass epoxy with 2x3 mm copper pad); `140 °C/W` is taken as first printed (also matches `PD = 850 mW` Note 7 and Fig. 9).
+- `amps` (`3.0 A`) is rated at terminal temperature `TT = +100 °C` (`where=lead`), and `theta_jl` (`25 °C/W`) is `RθJT` (junction to terminal, Note 8).
+- `IFSM` in Maximum Ratings (p.2) is `80 A` (8.3 ms half sine-wave superimposed on rated load), whereas Fig. 7 (p.3) starts at `100 A` for 1 cycle at 60 Hz.
+- Axis label typos: Fig. 3 (p.3) prints `PERCENT OF RATED REVERSE VOLTAGE (V)` instead of `(%)`; Fig. 6 (p.3) prints `TA, TERMINAL TEMPERATURE (°C)` instead of `TT`.
+- Table `VF`, `IR`, and Fig. 1/3 curves are given at `TA` (not `TJ`) with Note 9 short-duration pulse test; `forward_curve` (Fig. 1, p.2) and `reverse_curve` (Fig. 3, p.3, at 20% of 40 V = 8 V) were measured from zoomed renders (`0.0048 mA` at 25 °C, `1.03 mA` at 100 °C).
+- `B320A - B360A` shares DS30891, splitting `VF` and Figs. 1-4 and 9-12 between `B320A-B340A` and `B350A-B360A`; `B340A` uses the `B320A-B340A` rows and Figs. 1, 3, 9, 11.

@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,-
+title,Switching Diode BAS16L,,,,,1
+document,BAS16LT1/D,,,,,1
+revision,16,,,,,1
+date,"September, 2026",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/bas16lt1-d.pdf,,,,,-
+sha256,5f2b2188239fc72736ad2cc199c4fe353f39be7641095f1042e7921afa3ed4e1,,,,,-
+pages,8,,,,,-
+number,BAS16LT1G,SOT-23,-,reel 3000,-,4
+number,BAS16LT1G-NC,SOT-23,-,reel 3000,-,4
+number,SBAS16LT1G,SOT-23,-,reel 3000,-,4
+number,SBAS16LT1G-NC,SOT-23,-,reel 3000,-,4
+number,BAS16LT3G,SOT-23,-,reel 10000,-,4
+number,BAS16LT3G-NC,SOT-23,-,reel 10000,-,4
+number,SBAS16LT3G,SOT-23,-,reel 10000,-,4
+number,SBAS16LT3G-NC,SOT-23,-,reel 10000,-,4
