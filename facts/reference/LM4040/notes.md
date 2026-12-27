@@ -1,0 +1,9 @@
+- Official TI datasheet SLOS456Q (revised April 2026, addendum 18-Sep-2026). All 69 non-plating DBZ (SOT-23-3) orderable numbers are listed; `.A`, `G4`/`1G4` variants skipped (note `1G4` rows in the addendum show Op temp -40 to 125 C).
+- Pin 3 is printed as `*` ("must float or connect to anode", Table 5-1, p.4); named `STAR` here because `*` acts as a wildcard in `limits.csv`. A parasitic Schottky diode exists between pins 2 and 3 (p.28 §8.2.2.4), so it is `analog`, not `no-connect`.
+- Absolute max ratings list continuous cathode current -10 mA to 25 mA (no pin voltage limits; `amps` is `25mA`). Recommended operating cathode current max is 15 mA (p.5).
+- `output_voltage` prints only nominal VZ (`2.5V`, `3V`); tolerance is printed in mV on p.10/13 (±12/±29 mV for C25I; ±15/±34 mV for C30I) and ±0.5% C-grade initial accuracy on p.3 (used for `accuracy`).
+- `drift`: typ `20 ppm/C` is the first 25 C line (`IZ=10mA`; `1mA` and `100uA` lines are ±15 ppm/C); max `100 ppm/C` is the full-range line (`IZ=1mA`).
+- `load_regulation` takes the first range (`IZ,min < IZ < 1mA`): C25I `0.3` typ / `1` max mV, C30I `0.4` typ / `1.1` max mV. Second range (`1mA < IZ < 15mA`) is `2.5`/`8` mV (C25I) and `2.7`/`9` mV (C30I).
+- No output capacitor is required and the part is stable with all capacitive loads (p.1, p.25, p.28); layout guidelines (p.28) recommend a 0.1 uF bypass capacitor for noise.
+- `startup_time`: p.28 §8.2.2.5 states "allow >20 us from supply start-up to begin conversion", entered as `least` `20 us`.
+- Page 25 §7.1 mentions 6.000 V and 60 uA minimum current (legacy text), conflicting with p.1/p.3 (no 6 V option) and p.10/p.13 (45 uA typ).

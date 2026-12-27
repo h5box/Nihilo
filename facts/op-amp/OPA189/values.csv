@@ -1,0 +1,40 @@
+part,item,least,typical,most,unit,condition,page
+OPA189IDBVR,amplifiers,-,1,-,x,-,5
+OPA2189IDR,amplifiers,-,2,-,x,-,5
+OPA189IDBVR,offset,-,0.4,3,uV,-,9
+OPA2189IDR,offset,-,1.5,5,uV,-,9
+OPA189IDBVR,offset_hot,-,-,4,uV,-,9
+OPA2189IDR,offset_hot,-,-,8,uV,-,9
+OPA189IDBVR,offset_drift,-,0.005,0.02,uV/C,-,9
+OPA2189IDR,offset_drift,-,0.007,0.05,uV/C,-; typ 0C..85C max -40C..125C,9
+all,bias_current,-,70,300,pA,-,9
+all,common_low,-0.1,-,-,V,-,10
+all,common_high,-,-,-2.5,V,-,10
+all,gain,140,170,-,dB,rl=10kohm; min -40C..125C (150dB at 25C),10
+all,bandwidth,-,14,-,MHz,-,10
+all,slew,-,20,-,V/us,-,10
+all,swing_low,-,5,15,mV,rl=open,11
+all,swing_low,-,20,120,mV,rl=10kohm; max -40C..125C (110mV at 25C),11
+all,swing_low,-,80,500,mV,rl=2kohm,11
+all,swing_high,-,5,15,mV,rl=open,11
+all,swing_high,-,20,120,mV,rl=10kohm; max -40C..125C (110mV at 25C),11
+all,swing_high,-,80,500,mV,rl=2kohm,11
+all,short_source,-,65,-,mA,-,11
+all,short_sink,-,65,-,mA,-,11
+all,output_ohms,-,380,-,ohm,-; f=1MHz,11
+all,load_capacitance,-,-,-,F,-,-
+all,supply_current,-,1.3,1.8,mA,-; max -40C..125C (1.7mA at 25C),11
+all,supply_current_of,-,one,-,-,-,11
+OPA189IDBVR,theta_jb,-,41.9,-,C/W,-,8
+OPA2189IDR,theta_jb,-,60.8,-,C/W,-,8
+all,theta_jc_bottom,-,-,-,C/W,-,-
+all,junction_most,-,-,150,C,-,7
+all,shutdown_temperature,-,-,-,C,-,-
+all,shutdown_release,-,-,-,C,-,-
+all,shutdown_hysteresis,-,-,-,C,-,-
+OPA189IDBVR,counts_from,-,V+,-,-,pin=+IN,7
+OPA189IDBVR,counts_from,-,V+,-,-,pin=_-IN,7
+OPA2189IDR,counts_from,-,V+,-,-,pin=+INA,7
+OPA2189IDR,counts_from,-,V+,-,-,pin=_-INA,7
+OPA2189IDR,counts_from,-,V+,-,-,pin=+INB,7
+OPA2189IDR,counts_from,-,V+,-,-,pin=_-INB,7

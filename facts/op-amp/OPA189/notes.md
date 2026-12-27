@@ -1,0 +1,10 @@
+Title/date: p1 reads `SBOS830I` revised October 2021; p2 Rev I history says September 2021; Package Option Addendum (p38) is dated 9-Nov-2025.
+Package scope: `source.csv` keeps only `SOT-23-5` (DBV) and `SOIC-8` (D) orders, dropping `.B`, `G4`, DGK, SOIC-14, and TSSOP-14 variants.
+Supply/pin limits: `VS = (V+) - (V-)` (40 V abs max, 4.5..36 V op) is listed on `V+`; `V-` is `-` against ground. Inputs: `(V-)-0.5 V` to `(V+)+0.5 V` (`over-supply=0.5V` from `V+`), diff `(V+)-(V-)+0.2 V`, ±10 mA max input current.
+Output/amps: no abs max output current is given; output short-circuit to ground is rated Continuous (one amplifier per package). Typical `Isc` is ±65 mA (p11).
+Thermal/temp: no power dissipation rating (`watts`); abs max operating `TA` is -55..150 C, recommended specified temp is -40..125 C (`ambient`), `TJ` max is 150 C (no min). `RθJC(bot)` is N/A.
+`OPA2189ID` vs `OPA189`: `V_OS` is ±1.5/±5 uV (25 C) and ±8 uV (-40..125 C), higher than `OPA189` (±0.4/±3, ±4 uV) and `OPA2189IDGK` (±0.8/±5 uV).
+`offset_drift` for `OPA2189ID`: followed rule 1.6.c/d taking `0.007 uV/C` typ from 0..85 C (first line) and `0.05 uV/C` max from -40..125 C (`-40..125 C` typ is `0.01 uV/C`, max at 0..85 C is `0.03 uV/C`).
+Spec notes: `gain` min is 140 dB over -40..125 C (150 dB at 25 C); `swing_low/high` at 10 kΩ max is 120 mV over -40..125 C (110 mV at 25 C); `supply_current` max is 1.8 mA over -40..125 C (1.7 mA at 25 C); `bias_current` rises to ±10 nA over -40..125 C.
+AC/load/case: `bandwidth` uses GBW 14 MHz (`AV=1000`; UGB 8 MHz); `output_ohms` is 380 Ω at 1 MHz; `load_capacitance` is `-` (curve only, Fig 7-26 p17). `SOIC-8` (D0008A, p55) uses mm in brackets (`0.41-1.27` foot `L`, `1.04` REF omitted); `SOT-23-5` (DBV0005A, p43) uses `0.3-0.6`.
+`facts.py:290` calls `.strip("-")` on `counts_from` `pin=`, stripping leading `-` from `-IN`/`-INA`/`-INB`; `values.csv` uses `pin=_-IN`/`_-INA`/`_-INB` so `plain()` resolves to `-IN`/`-IN A`/`-IN B` cleanly (`+INA`/`+INB` omit spaces for `conditions()`).
