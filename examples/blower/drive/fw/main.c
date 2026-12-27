@@ -34,15 +34,18 @@
 static const drive_config CONFIG = {
     .hertz = HERTZ,
     .dead_s = DEAD_NS * 1e-9f,
-    /* Leaves 1.75 us for the lower transistor, half of them before the sample; the amplifiers settle within 0.3 us
+    /* Leaves 1.75 us for the lower transistor, half of them before the sample; the amplifiers settle within 0.15 us
      * (DRV8323H, 7.5). */
     .duty_most = 0.93f,
+    /* Two converters: 201 cycles of the core for the first two currents, then 0.1 us in which the third one is sampled.
+     */
+    .third_s = 1.2e-6f,
     /* The motor and what turns with it: packages/my/motor and packages/my/fan say where the numbers come from. */
     .poles = 7,
     .flux = 3.083e-4f,
     .ohms = 0.029f, /* 25 mohm of a phase, 1.9 of a transistor and 2 of a shunt */
     .henries = 5e-6f,
-    .inertia = 6.1e-6f,
+    .inertia = 4.3e-6f,
     .amps_most = 30,
     .amps_long = 15,
     .amps_trip = 42,
@@ -213,16 +216,8 @@ static void tell(void) {
     hal_uart_write(BOARD_HANDLE, line, (size_t)(to - line));
 }
 
-/* Lit while the fan is wanted. After an error as many short flashes as its number, once in two seconds. */
-static void show(uint32_t now) {
-    const uint32_t at = now % 2000;
-    const bool flash = at / 200 < (uint32_t)motor.error && at % 200 < 100;
-    hal_pin_write(BOARD_LED, motor.error ? flash : motor.wanted > 0);
-}
-
 int main(void) {
     hal_init();
-    hal_pin_mode(BOARD_LED, HAL_OUT);
     hal_pin_mode(BOARD_FAULT, HAL_IN);
     hal_uart_init(BOARD_HANDLE, 115200);
 
@@ -255,7 +250,6 @@ int main(void) {
         if (now - felt >= 5) {
             felt = now;
             feel();
-            show(now);
             /* Both halves have to be at work. */
             if (periods != seen)
                 hal_watchdog_feed();

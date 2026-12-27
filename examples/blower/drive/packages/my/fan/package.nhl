@@ -9,14 +9,14 @@ part Fan {
     pin 1 SHAFT passive
     port shaft SHAFT { shaft SHAFT }
     param k number 0.00000000306 "Nm s2: torque at the shaft for each (rad/s)^2"
-    // 12 g of plastic: a cup of 33 mm with half of it, blades up to 52 mm with the other half, m r^2 with 14 and 20 mm.
-    // An estimate; 0 where the bodies of a machine bring it.
-    param inertia number 0.0000036 "kg m2 of the impeller"
     // An axial fan needs its greatest torque when nothing flows, for the blades then stall; one that throws the air outwards needs
     // its least. How much more is a guess: for low blades at a flow coefficient of 0.45 tables show a fifth to a half.
     param shut number 0.35 "share by which the torque grows with the inlet shut"
     // Nm with which a thing in the blades holds them: twice what the motor can give at 30 A.
     param hold number 0.2 "Nm that hold a jammed fan"
+    // Impeller, spinner and nut of the blower by its drawings, 8.4 g, counted as full ASA of 1.07 g/cm3 and 1.2 g for the nut. An
+    // estimate: nobody has weighed them. 0 where the bodies of a machine bring it.
+    stimulus inertia 0.00000178 0..0.0001 "kg m2 of the impeller"
     stimulus covered 0 0..1 passing "share of the inlet that a hand covers"
     stimulus jammed 0 0..1 passing "1: something holds the blades"
     behavior "fan.c" { symbol fan }

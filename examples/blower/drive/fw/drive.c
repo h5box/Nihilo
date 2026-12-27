@@ -1,7 +1,8 @@
 #include "drive.h"
 
 /* What the drive does. Every try begins at LISTEN: whoever switches it on may have done so a moment ago, and then the
- * fan still turns. */
+ * fan still turns. It never brakes: a motor that turns gives less voltage than the supply that drove it there, so with
+ * all six off nothing flows back into cells that may not take it, and the air stops the fan. */
 enum {
     OFF,    /* no transistor conducts */
     LISTEN, /* the lower ones do: a rotor that turns shows itself by a current */
@@ -10,9 +11,7 @@ enum {
     ALIGN,  /* resistance; and the rotor comes to a place that is known */
     PUSH,   /* a current takes it along */
     RUN,
-    BRAKE,
-    SHORT, /* the last turns, against the lower transistors */
-    REST,  /* between two tries */
+    REST, /* between two tries */
     FAILED,
 };
 
@@ -155,15 +154,16 @@ static void press(drive *d, foc_angle x, foc_dq ahead) {
 /* ------------------------------------------------------------------- looking */
 
 /* Where the lower transistor conducts for a short time only, the amplifier behind its shunt has not settled yet when
- * the current is sampled. All three add up to nothing, and what is missing from that goes to those that are worth
- * least. */
+ * the current is sampled, and the third one, which is looked at after the others, may no longer flow there. All three
+ * add up to nothing, and what is missing from that goes to those that are worth least. */
 FOC_INLINE float doubted(float duty) {
     float x = duty * duty;
     x *= x;
     return 0.02f + x * x;
 }
 static foc_ab weighed(const drive *d, const float amps[3]) {
-    const float u = doubted(d->duty[0]), v = doubted(d->duty[1]), w = doubted(d->duty[2]);
+    const float u = doubted(d->duty[0]), v = doubted(d->duty[1]);
+    const float w = d->duty[2] > d->third_most ? 1000 : doubted(d->duty[2]);
     const float left = (amps[0] + amps[1] + amps[2]) / (u + v + w);
     return foc_clarke(amps[0] - left * u, amps[1] - left * v, amps[2] - left * w);
 }
@@ -265,15 +265,6 @@ static void lead(drive *d) {
     d->want = (foc_dq){-d->weak, q};
 }
 
-/* The energy of the fan has to go somewhere, and the cells may not take it: 12 A that turn nothing burn it in the
- * copper, and only as much of them brakes as pays for that. */
-static void brake(drive *d) {
-    const float most = d->c.amps_push, volts = foc_abs(d->speed) * d->c.flux;
-    float q = 0.85f * d->ohms * most * most / (volts > 0.01f ? volts : 0.01f);
-    q = q > most ? most : q;
-    d->want = (foc_dq){-foc_sqrt(most * most - q * q), d->speed > 0 ? -q : q};
-}
-
 static bool doubtful(drive *d, float least) {
     const bool bad = foc_abs(d->speed) < least || d->induced < 0.5f || d->induced > 1.7f;
     d->doubt = bad ? d->doubt + 1 : d->doubt > 0 ? d->doubt - 1 : 0;
@@ -330,8 +321,9 @@ static bool catch (drive *d) {
         /* The current is against what the magnets have induced, and that is a quarter of a turn ahead of where they
          * were in the middle of the look. The transistors were on from the callback of the period before, a third of a
          * period after its sample, to this sample. */
-        const uint32_t at = now + (speed > 0 ? 0x40000000u : 0xc0000000u) + foc_turn(0.35f * speed * d->period);
-        if (foc_abs(speed) < d->least) {
+        const uint32_t at = now + 0x40000000u + foc_turn(0.35f * speed * d->period);
+        /* One that the wind turns backwards slows down each time that the lower transistors conduct. */
+        if (speed < d->least) {
             go(d, LISTEN);
             return false;
         }
@@ -343,7 +335,7 @@ static bool catch (drive *d) {
         d->charge = d->weak = 0;
         d->steady = 0;
         d->mute = 3;
-        go(d, speed > 0 ? RUN : BRAKE);
+        go(d, RUN);
         return false;
     }
     return k == FALLS || k == FALLS + APART;
@@ -449,12 +441,11 @@ bool drive_step(drive *d, const drive_sample *now, float duty[3]) {
 
     if (d->mute)
         expect(d);
-    else if (d->state >= PUSH && d->state <= BRAKE)
+    else if (d->state == PUSH || d->state == RUN)
         observe(d, before);
     bool on = true;
     switch (d->state) {
     case RUN:
-    case BRAKE:
         press(d, d->x, (foc_dq){0, d->speed * d->c.flux});
         break;
     case ALIGN:
@@ -469,9 +460,6 @@ bool drive_step(drive *d, const drive_sample *now, float duty[3]) {
         break;
     case FEEL:
         feel(d);
-        break;
-    case SHORT:
-        short_all(d);
         break;
     default:
         on = false;
@@ -530,8 +518,10 @@ bool drive_think(drive *d) {
             fail(d, DRIVE_VOLTS);
     }
     d->tripped = false;
+    if (!wanted && !idle(d))
+        go(d, OFF);
 
-    if (d->state >= PUSH && d->state <= BRAKE && !d->mute)
+    if ((d->state == PUSH || d->state == RUN) && !d->mute)
         compare(d);
     switch (d->state) {
     case OFF:
@@ -550,35 +540,11 @@ bool drive_think(drive *d) {
     case RUN:
         d->turning = d->moves;
         lead(d);
-        if (!wanted) {
-            brake(d);
-            go(d, BRAKE);
-        } else if (doubtful(d, 0.5f * d->least)) {
+        if (doubtful(d, 0.5f * d->least)) {
             stumble(d, foc_abs(d->speed) < d->least ? DRIVE_BLOCKED : DRIVE_LOST);
         } else if ((float)++d->steady > c->hertz) {
             d->stumbles = 0;
         }
-        break;
-    case BRAKE:
-        d->turning = d->moves;
-        brake(d);
-        if (wanted && d->speed > d->least) {
-            d->aim = d->speed;
-            d->charge = d->weak = 0;
-            d->steady = 0;
-            go(d, RUN);
-            lead(d);
-        } else if (doubtful(d, 0)) {
-            go(d, OFF);
-        } else if (foc_abs(d->speed) < d->least) {
-            quiet(d);
-            go(d, SHORT);
-        }
-        break;
-    case SHORT:
-        d->doubt = size2(d->amps) < STILL * STILL ? d->doubt + 1 : 0;
-        if ((float)d->doubt > 2e-3f * c->hertz || longer(d, 0.5f))
-            go(d, OFF);
         break;
     case REST:
         if (longer(d, 0.15f))
@@ -587,7 +553,7 @@ bool drive_think(drive *d) {
     default:
         break;
     }
-    d->told_speed = d->state == RUN || d->state == BRAKE ? foc_abs(d->speed) : d->state == PUSH ? d->pace : 0;
+    d->told_speed = d->state == RUN ? d->speed : d->state == PUSH ? d->pace : 0;
     d->on = d->on && !idle(d);
     return d->on;
 }
@@ -611,6 +577,7 @@ void drive_init(drive *d, const drive_config *c) {
     d->period = 1 / c->hertz;
     d->per_flux = 1 / c->flux;
     d->dead = c->dead_s * c->hertz;
+    d->third_most = 1 - 2 * c->third_s * c->hertz;
     d->share_most = (c->duty_most - 2 * d->dead) * 0.577350269f;
     d->lost = d->dead * 8 * d->henries * c->hertz;
     d->least = 0.5f * c->rpm_least * c->poles * (FOC_TAU / 60);

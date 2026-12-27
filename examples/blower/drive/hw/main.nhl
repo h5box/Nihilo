@@ -73,7 +73,12 @@ device BlowerDrive {
     needles.GND -- GND
     needles.CLK -- mcu.PA14
     needles.RST -- mcu.NRST
-    mcu.out(led, pin: PB2) -- rled: Res0402(1k) -- dled: Led(green) -- GND
+    // Its ground is the pad below it alone, opposite a transistor, where no via can lead away. So two pins that nobody needs, beside BOOT0,
+    // carry it out.
+    mcu.PB7 -- GND
+    mcu.PB8 -- GND
+    // Lit while there are 3.3 V.
+    V3V3 -- rled: Res0402(1k) -- dled: Led(green) -- GND
 
     // ----------------------------------------------------------------- bridge
 
@@ -93,9 +98,9 @@ device BlowerDrive {
     drv.CPH -- cpump: Cap(47nF, volts: 50V) { near drv.CPH within 5mm } -- drv.CPL
     drv.VCP -- cgate: Cap(1uF, volts: 25V, mpn: "CL10B105KA8NNNC") { near drv.VCP within 5mm } -- VBAT
     drv.DVDD -- clogic: Cap(1uF, volts: 25V, mpn: "CL10B105KA8NNNC") { near drv.DVDD within 4mm } -- GND
-    // Six inputs; 0.26 A up and 0.52 A down, so that the middle moves within 30 to 40 ns; 0.13 V; five times what the shunts say.
+    // Six inputs; 0.13 V; five times what the shunts say. IDRIVE stays open: 0.12 A up and 0.24 A down, which take the 10.3 nC between
+    // gate and drain away within 86 and 43 ns.
     drv.MODE -- GND
-    drv.IDRIVE -- rslope: Res0402(75k) -- drv.DVDD
     drv.VDS -- rtrip: Res0402(18k) -- GND
     drv.GAIN -- GND
     // The firmware learns the zero of the amplifiers while the bridge rests.
@@ -145,8 +150,8 @@ device BlowerDrive {
     out_c: MotorWire
     out_c.P -- PHASE_C
 
-    // The first channel of the timer drives C and the third one A: so the lines do not cross.
-    mcu.bridge(drive, uh: PA8, ul: PA7, vh: PA9, vl: PB0, wh: PA10, wl: PB1).uh -- drv.INHC
+    // The first channel of the timer drives C and the third one A: so the lines cross least.
+    mcu.bridge(drive, uh: PA8, ul: PA11, vh: PA9, vl: PA12, wh: PA10, wl: PB6).uh -- drv.INHC
     mcu.bridge(drive).ul -- drv.INLC
     mcu.bridge(drive).vh -- drv.INHB
     mcu.bridge(drive).vl -- drv.INLB
@@ -173,16 +178,16 @@ device BlowerDrive {
     mcu.adc(amps_c, in: PA2) -- drv.SOC
 
     // 18.3 V are full scale; 18 us.
-    VBAT -- rv1: Res0402(10k) -- mcu.adc(supply, in: PA3) -- rv2: Res0402(2.2k) -- GND
+    VBAT -- rv1: Res0402(10k) -- mcu.adc(supply, in: PB1) -- rv2: Res0402(2.2k) -- GND
     mcu.adc(supply) -- cv: Cap0402(10nF, volts: 50V) -- GND
-    V3V3 -- rwarm: Res0402(10k) -- mcu.adc(warmth, in: PA4) -- warm: Ntc10k -- GND
+    V3V3 -- rwarm: Res0402(10k) -- mcu.adc(warmth, in: PB0) -- warm: Ntc10k -- GND
 
     // ------------------------------------------------------- wires to the handle
 
     // The handle takes the supply away and may go on talking: 1 kohm and pins that bear 5 V keep it from feeding the chip.
     row: FiveWires
     row.GND -- GND
-    row.CMD -- rcmd: Res0402(1k) -- mcu.uart(handle, tx: PA11, rx: PA12).rx
+    row.CMD -- rcmd: Res0402(1k) -- mcu.uart(handle, tx: PB3, rx: PB4).rx
     row.TELL -- rtell: Res0402(1k) -- mcu.uart(handle).tx
     row.HOLD -- rhold: Res0402(1k) -- mcu.in(hold)
     row.V3V3 -- V3V3
@@ -219,7 +224,8 @@ device BlowerDrive {
         handle.AWAKE -- row.V3V3
     }
 
-    limits { quantity 100; cost 30USD; ambient -10C..40C; board-temperature 105C }
+    // The motor alone costs 21 USD. The program takes 12 A for good at the most; the first second of a start may ask for 18 A.
+    limits { quantity 100; cost 30USD; supply-current 12A; ambient -10C..40C; board-temperature 105C }
 
     board {
         // Middle at 14.1 mm, 12 mm. Inside a circle of 28.4 mm, flat above and below, with an ear at each side that holds a screw, and a
@@ -268,11 +274,11 @@ device BlowerDrive {
         place minus at 24.5mm 6.7mm
         place row at 14.1mm 0.95mm
         place needles at 19.45mm 21.4mm
-        place warm at 23.4mm 15.6mm rot 90deg
+        place warm at 23.7mm 15.6mm rot 90deg
         place dled at 9.4mm 21.9mm
 
-        // The side of the chips, towards the motor. The middles of driver and controller lie behind the gaps between the transistors, where vias can
-        // lead their ground away.
+        // The side of the chips, towards the motor. The middle of the driver and the lane between it and the controller lie behind the gaps between
+        // the transistors, where there is room for vias.
         place cb1 bottom
         place cb1 at 8.2mm 4.05mm rot 180deg
         place cb2 bottom
@@ -286,51 +292,49 @@ device BlowerDrive {
         place cb6 bottom
         place cb6 at 20mm 7.05mm rot 180deg
         place drv bottom
-        place drv at 9.85mm 15.6mm rot 180deg
+        place drv at 11.1mm 15.6mm rot 180deg
         place mcu bottom
-        place mcu at 17.35mm 15.5mm rot 90deg
+        place mcu at 19.9mm 15.2mm rot 90deg
         place cpump bottom
-        place cpump at 5.6mm 12.95mm rot 90deg
+        place cpump at 6.8mm 12.95mm rot 90deg
         place cdrv bottom
-        place cdrv at 5.3mm 14.95mm
+        place cdrv at 6.5mm 14.95mm
         place cgate bottom
-        place cgate at 3.9mm 15.4mm rot 270deg
-        place rslope bottom
-        place rslope at 14.6mm 13.9mm rot 90deg
+        place cgate at 5.1mm 15.5mm rot 270deg
         place rtrip bottom
-        place rtrip at 13.8mm 14.1mm rot 90deg
+        place rtrip at 15.1mm 14.37mm rot 90deg
         place rfault bottom
-        place rfault at 14.2mm 16.3mm rot 90deg
+        place rfault at 15.95mm 15.9mm rot 90deg
         place clogic bottom
-        place clogic at 13.85mm 11.75mm
+        place clogic at 13.75mm 11.75mm rot 180deg
         place cmcu bottom
-        place cmcu at 16mm 18.8mm rot 180deg
+        place cmcu at 16mm 17.75mm rot 270deg
         place creset bottom
-        place creset at 19.6mm 19.55mm
-        place rv1 bottom
-        place rv1 at 20.9mm 17.65mm
-        place rv2 bottom
-        place rv2 at 20.9mm 16.85mm rot 180deg
-        place cv bottom
-        place cv at 20.9mm 16.05mm rot 180deg
+        place creset at 19.85mm 19.6mm
+        place buck bottom
+        place buck at 24.3mm 16.1mm rot 90deg
+        place cin bottom
+        place cin at 23mm 19.15mm
+        place coil bottom
+        place coil at 20.02mm 21.8mm
+        place cout bottom
+        place cout at 17.33mm 21.35mm rot 270deg
+        place cboot bottom
+        place cboot at 23.6mm 13.7mm rot 180deg
+        place rfb1 bottom
+        place rfb1 at 26.33mm 16.7mm rot 90deg
+        place rfb2 bottom
+        place rfb2 at 26.33mm 15.05mm rot 90deg
         place rwarm bottom
-        place rwarm at 20.9mm 15.25mm
+        place rwarm at 23.25mm 11.9mm rot 270deg
+        place rv1 bottom
+        place rv1 at 22.45mm 11.9mm rot 270deg
+        place rv2 bottom
+        place rv2 at 21.65mm 11.9mm rot 90deg
+        place cv bottom
+        place cv at 20.85mm 11.9mm rot 90deg
         place rled bottom
         place rled at 10.6mm 22.9mm
-        place buck bottom
-        place buck at 23.6mm 16mm rot 90deg
-        place cin bottom
-        place cin at 23mm 19.05mm
-        place coil bottom
-        place coil at 20mm 21.7mm
-        place cout bottom
-        place cout at 17.25mm 21.6mm rot 270deg
-        place cboot bottom
-        place cboot at 22.5mm 13.55mm
-        place rfb1 bottom
-        place rfb1 at 25.6mm 16.7mm rot 90deg
-        place rfb2 bottom
-        place rfb2 at 25.6mm 15.05mm rot 90deg
         place rcmd bottom
         place rcmd at 12.45mm 2.1mm
         place rtell bottom
@@ -344,12 +348,112 @@ device BlowerDrive {
     }
 }
 
-scenario starts for 750ms {
+// 1 V at RPM are 1000 turns a minute. What the handle hears is `s` turns a minute, `a` amperes out of the pack, `v` volts here, `t` C beside the
+// transistors and `e` an error: 1 too much current, 2 blocked, 3 too hot, 4 cells empty, 5 lost.
+
+// VBAT in what follows: the program takes 18 A at the most, which cost 1.3 V in 71 mohm of cells, switch, contacts and wires, and 3.6 A from
+// empty cells. Around that the wires ring with the capacitors; 0.75 V up and down is what it may be. 13.5 V is what everything here bears for
+// good.
+// The usual one: 8000 turns after half a second, 20000 after three quarters, and those within 2 %.
+scenario starts for 800ms {
     set handle.rpm 20000
+    expect volts RPM 7.84V..21V from 500ms
     expect volts RPM 19.6V..20.4V from 720ms
+    expect volts VBAT 9V..13.5V from 20ms
+    expect handle never "e 1"
 }
 
-scenario first for 40ms {
+scenario empty-cells for 500ms {
+    set pack.volts 9V
+    set handle.rpm 8000
+    expect volts RPM 7.84V..8.16V from 460ms
+    expect volts VBAT 8V..13.5V from 20ms
+}
+
+// As fast as it can. The pack gives 12 A for good.
+scenario turbo for 1200ms {
+    set handle.rpm 30000
+    expect volts RPM 23V..31V from 1s
+    expect current pack ..12.5A from 1s
+    expect volts VBAT 9V..13.5V from 20ms
+    expect handle never "e 1"
+}
+
+// The handle falls silent, and nothing takes back what the fan gives: within 300 ms nobody pushes it any more. Nothing brakes it either, for
+// at 20 000 rpm the motor gives 7.8 V between its wires, less than any pack.
+scenario falls-silent for 1250ms {
+    set pack.volts 12.6V
+    set pack.takes 0
     set handle.rpm 20000
-    expect volts RPM -1V..1V
+    at 800ms set handle.talks 0
+    expect volts RPM 19.6V..20.4V from 750ms to 1s
+    expect pulses drive.uh 0 from 1100ms
+    expect volts RPM ..17V from 1200ms
+    expect volts VBAT 10.5V..13.5V from 20ms
+}
+
+// A hand before the inlet.
+scenario covered for 800ms {
+    set handle.rpm 12000
+    at 520ms set fan.covered 1 over 50ms
+    at 680ms set fan.covered 0 over 50ms
+    expect volts RPM 11.4V..12.6V from 500ms
+    expect handle never "e 1"
+}
+
+// Three tries, and it says so.
+scenario stuck for 1300ms {
+    set fan.jammed 1
+    set handle.rpm 20000
+    expect volts RPM -2V..2V
+    expect volts VBAT 9V..13.5V from 20ms
+    expect handle never "e 2" to 700ms
+    expect handle "e 2" by 1250ms
+}
+
+// Something gets into the fan: 200 ms later nothing pushes any more.
+scenario jams for 800ms {
+    set handle.rpm 8000
+    at 480ms set fan.jammed 1
+    expect volts RPM 7.84V..8.16V from 450ms to 480ms
+    expect handle "s 0 " from 500ms to 680ms
+    expect volts VBAT 9V..13.5V from 20ms
+}
+
+scenario sags for 700ms {
+    set handle.rpm 8000
+    at 450ms set pack.volts 8.5V over 20ms
+    expect volts RPM 7.84V..8.16V from 420ms to 450ms
+    expect handle "e 4" by 650ms
+    expect handle never "e 4" to 450ms
+}
+
+// 98 C beside the transistors: slower to speed up, but it holds 8000. 110 C: no more.
+scenario hot for 800ms {
+    set handle.rpm 8000
+    at 400ms set warm.temperature 98C
+    at 600ms set warm.temperature 110C
+    expect volts RPM 7.84V..8.16V from 450ms to 600ms
+    expect handle never "e 3" to 600ms
+    expect handle "e 3" by 780ms
+}
+
+// The line HOLD goes down: all six are off, and the fan coasts. When it comes back the fan is caught while it turns.
+scenario let-go for 700ms {
+    set handle.rpm 8000
+    at 450ms set handle.holds 1
+    at 500ms set handle.holds 0
+    expect volts RPM 7.84V..8.16V from 420ms to 450ms
+    expect pulses drive.uh 0 from 451ms to 500ms
+    expect volts RPM 5V..8.16V from 450ms
+    expect volts RPM 7.84V..8.16V from 650ms
+    expect handle never "e 1"
+}
+
+// The handle switches the supply off while the fan runs at full speed.
+scenario cut-off for 820ms {
+    set pack.volts 12.6V
+    set handle.rpm 20000
+    at 760ms set pack.closed 0
+    expect volts VBAT ..15V
 }

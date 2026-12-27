@@ -46,7 +46,7 @@ sha256 = "fc31459038a376c6fbbe29440d278bdd92bc0c30ca7ee216eb5c352262e11c33"
 
 [packages."my/bench"]
 version = "0.1.0"
-sha256 = "d2101a81b72cb1a011b9c10407b283d4fea880582061500f4d24b9a46050dade"
+sha256 = "46540aebe243f81fb69d88695989780da3c542b619b59bf0cc2b98df5e9c07a4"
 
 [packages."my/bulk"]
 version = "0.1.0"
@@ -58,7 +58,7 @@ sha256 = "cd351ccf8bd259c04ce8700707fa6ed3ecf04139bec4803c4b71cb57b2351b3a"
 
 [packages."my/fan"]
 version = "0.1.0"
-sha256 = "645f04af35337350019afa578d560dd8c2497b2384a300be7b289bac7b8bf31a"
+sha256 = "f8d44b8d04364673c0591b9b92dca900747177de03589cdbfaac335154375ea8"
 
 [packages."my/fet"]
 version = "0.1.0"
@@ -96,10 +96,9 @@ sha256 = "5a0c93e8b1b0756137fd7e192ecd1e3ce49ec19ff163230a67260dfab23bab7f"
 "mcu.amps_a" = ["PA0"]
 "mcu.amps_b" = ["PA1"]
 "mcu.amps_c" = ["PA2"]
-"mcu.drive" = ["PA8", "PA7", "PA9", "PB0", "PA10", "PB1"]
+"mcu.drive" = ["PA8", "PA11", "PA9", "PA12", "PA10", "PB6"]
 "mcu.fault" = ["PB5"]
-"mcu.handle" = ["PA11", "PA12"]
+"mcu.handle" = ["PB3", "PB4"]
 "mcu.hold" = ["PA15"]
-"mcu.led" = ["PB2"]
-"mcu.supply" = ["PA3"]
-"mcu.warmth" = ["PA4"]
+"mcu.supply" = ["PB1"]
+"mcu.warmth" = ["PB0"]

@@ -21,16 +21,17 @@ static void power(nh_part *p, void *state, bool on) {
     (void)state;
     if (!on)
         return;
-    nh_inertia(p, PIN_SHAFT, nh_param(p, PARAM_INERTIA));
+    nh_inertia(p, PIN_SHAFT, nh_stimulus(p, STIM_INERTIA));
     grip(p);
     nh_wake_at(p, nh_now(p) + 1);
 }
 
 static void stimulus(nh_part *p, void *state, int index, double value) {
     (void)state;
-    (void)value;
     if (index == STIM_JAMMED)
         grip(p);
+    if (index == STIM_INERTIA)
+        nh_inertia(p, PIN_SHAFT, value);
 }
 
 const nh_model fan = {.name = "fan", .state_size = 1, .power = power, .wake = wake, .stimulus = stimulus};

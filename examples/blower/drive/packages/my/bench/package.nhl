@@ -1,8 +1,8 @@
 package "0.1.0"
 brief "What the board behind the motor meets in the blower: the pack behind the switch of the handle, the board there, and an eye on the shaft"
 
-// Three cells INR-18650-P30B of 45 mohm together, as the board in the handle counts with them, and 26 mohm for its switch, its
-// shunt and 220 mm of wire of 0.75 mm2: an estimate. 0.3 uH for wires and cells is one, too.
+// Three cells INR-18650-P30B of 45 mohm together, as the board in the handle counts with them, 7 mohm for twice 150 mm of wire of 0.75 mm2,
+// and 19 mohm for the switch, the shunt and the contacts there: an estimate. 0.3 uH for wires and cells is one, too.
 part Pack {
     class harness
     brief "Three cells in a row behind the switch in the handle, with their wires"

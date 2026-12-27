@@ -27,6 +27,7 @@ typedef struct drive_config {
     float hertz;     /* periods in a second: one look, one answer */
     float dead_s;    /* in which neither transistor of a phase conducts */
     float duty_most; /* the lower transistors conduct for the rest, so that there is a current to be seen */
+    float third_s;   /* so long after the first two currents the third one has been seen */
 
     float poles;   /* pairs of them */
     float flux;    /* Wb, the peak of what the magnets lead through a phase */
@@ -37,7 +38,7 @@ typedef struct drive_config {
     float amps_most;   /* that the motor gets for a short time, */
     float amps_long;   /* and for good */
     float amps_trip;   /* everything off */
-    float amps_push;   /* at the start and while it brakes */
+    float amps_push;   /* at the start */
     float amps_weak;   /* against the magnets, where the voltage does not suffice */
     float supply_long; /* A out of the pack for good, */
     float supply_most; /* and for `supply_s` */
@@ -81,6 +82,7 @@ typedef struct drive {
     float least; /* rad/s of the field below which it is not to be trusted */
 
     float dead, lost;    /* the dead time as a share of a period; and for each ampere at 1 V of supply */
+    float third_most;    /* the duty above which the third current is seen too late */
     float share_most;    /* the longest vector that the supply allows, over the supply; */
     float bus, per_volt; /* V, 1/V */
     float fits;          /* and in V */
@@ -119,7 +121,7 @@ typedef struct drive {
 void drive_init(drive *d, const drive_config *c);
 /* From main(). What it wants, turns of the shaft per minute; 0 stops it and ends an error. */
 void drive_wants(drive *d, float rpm);
-/* Nobody wants anything any more. An error stays. */
+/* Nobody wants anything any more: all six are off, and the air stops the fan. An error stays. */
 void drive_stop(drive *d);
 float drive_rpm(const drive *d);
 
