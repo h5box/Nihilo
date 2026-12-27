@@ -7,13 +7,18 @@ use serde_json::{Value, json};
 use std::process::Command;
 
 fn looked(made: &std::path::Path) -> Option<Value> {
+    seen_by("look.mjs", made)
+}
+
+/// What a script of tests/page finds on the page, and nothing wrong. None without a browser.
+fn seen_by(script: &str, made: &std::path::Path) -> Option<Value> {
     let ask = "process.exit(require('fs').existsSync(require('playwright').chromium.executablePath()) ? 0 : 1)";
     if !Command::new("node").args(["-e", ask]).output().is_ok_and(|o| o.status.success()) {
         println!("node, Playwright or its Chromium is not installed: nobody has looked at the page");
         return None;
     }
-    let look = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/page/look.mjs");
-    let out = Command::new("node").arg(look).arg(made.join("build/page.html")).output().unwrap();
+    let script = format!("{}/tests/page/{script}", env!("CARGO_MANIFEST_DIR"));
+    let out = Command::new("node").arg(script).arg(made.join("build/page.html")).output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let told: Value = serde_json::from_slice(&out.stdout).unwrap();
     assert!(told["problems"].as_array().unwrap().is_empty(), "{:#}", told["problems"]);
@@ -105,5 +110,19 @@ fn a_machine_is_described_in_the_same_list() {
         assert!(ids.contains(&j["of"].as_str().unwrap()) && j["unit"] == "rad" && j["max_torque"].as_f64().unwrap() > 0.0, "{j}");
         let curves = things.iter().filter(|x| x["kind"] == "curve" && x["of"] == j["id"]).count();
         assert_eq!(curves, 6, "{j}");
+    }
+}
+
+/// Whoever turns the view and lets go sees the same light: the shadow on the ground stays as it was, and nothing gets brighter or darker.
+#[test]
+fn what_comes_to_rest_keeps_its_light() {
+    let dir = Dir::new("page-light");
+    for name in ["sentinel", "arm6", "skeleton"] {
+        let at = copied(&dir, name);
+        let v = nihilo(&at, &["view", "--page"]);
+        assert!(v["ok"] == true, "{name}: {v:#}");
+        if let Some(told) = seen_by("light.mjs", &at) {
+            println!("{name}: {told}");
+        }
     }
 }
