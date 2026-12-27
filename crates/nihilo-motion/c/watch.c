@@ -49,7 +49,7 @@ int main(void) {
         return 1;
     }
     const double *head = numbers(7);
-    const long steps = (long)head[0], every = (long)head[1], from = (long)head[2], to = (long)head[3];
+    const int64_t steps = (int64_t)head[0], every = (int64_t)head[1], from = (int64_t)head[2], to = (int64_t)head[3];
     const size_t goals = (size_t)head[4], moments = (size_t)head[5], stops = (size_t)head[6],
                  row = (size_t)w->joints + 1;
     const double *goal = numbers(goals * row), *way = numbers(moments * row), *stop = numbers(stops * 2);
@@ -59,7 +59,7 @@ int main(void) {
     nh_watch_start(w, s);
     size_t next = 0, seen = 0, stopped = 0;
     const double begun = nanoseconds();
-    for (long i = 0; i <= steps; i++) {
+    for (int64_t i = 0; i <= steps; i++) {
         const double time = nh_watch_time(w, s) + 1e-9;
         for (; stopped < stops && stop[stopped * 2] <= time; stopped++)
             nh_watch_stop(w, s, stop[stopped * 2 + 1] != 0);

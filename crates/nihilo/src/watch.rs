@@ -11,14 +11,12 @@ use nihilo_check::Feed;
 use nihilo_ir::machine::{JointKind, Machine, Safe};
 use nihilo_ir::{Diag, Diags, Severity};
 use nihilo_lang::{Found, compile_machine};
+use nihilo_motion::Bodies;
 use nihilo_motion::film::{Film, Quantity};
 use nihilo_motion::machine::{Moving, rotor};
 use nihilo_motion::model::Motor;
-use nihilo_motion::reduced::REDUCED;
 use nihilo_motion::space::{Pose, V3, norm, sub};
-use nihilo_motion::watch::{BEYOND, Beyond, Board, Member, Numbers, Plan, Samples, Seen, Show, Sort, Stiffness, WATCH, WATCHER};
-use nihilo_motion::watched::WATCHED;
-use nihilo_motion::{Bodies, ENGINE, MATH};
+use nihilo_motion::watch::{BEYOND, Beyond, Board, Member, Numbers, Plan, Samples, Seen, Show, Sort, Stiffness, WATCHER};
 use nihilo_native::Host;
 use nihilo_native::cc::{Cc, Key};
 use serde::Deserialize;
@@ -349,37 +347,21 @@ fn planned(
     Ok((name.to_string(), plan, start))
 }
 
+/// The machine with `main`, for this computer or a page.
+fn built(show: &Show, main: (&'static str, &str), cc: &Cc, host: Host) -> Result<PathBuf, Diags> {
+    let files = show.files(main);
+    let names: Vec<&str> = files.iter().map(|f| f.0).filter(|f| f.ends_with(".c")).collect();
+    let at = cc.directory(files.iter().map(|(name, text)| (name, text)))?;
+    let mut flags = host.flags(cc)?;
+    flags.push(format!("-I{}", at.join("motion").display()));
+    let units: Vec<_> = names.into_iter().map(|f| (at.join(f), flags.clone())).collect();
+    let objects: Vec<PathBuf> = cc.objects(&units, Key::Path)?.into_iter().map(|b| b.path).collect();
+    host.link(cc, &objects)
+}
+
 /// The program that plays plans to a machine.
 fn program(show: &Show, cache: &Path) -> Result<PathBuf, Diags> {
-    let cc = Cc::new(cache)?;
-    let own = [("machine.c", show.bodies.table("machine")), ("watched.c", show.table("watched"))];
-    let files = ENGINE
-        .iter()
-        .chain(MATH)
-        .chain(REDUCED)
-        .chain(WATCHED)
-        .chain(WATCH)
-        .chain([&WATCHER])
-        .map(|(name, text)| (*name, text.to_string()));
-    let at = cc.directory(files.chain(own))?;
-    let host = Host::here();
-    let mut flags = host.flags(&cc)?;
-    flags.push(format!("-I{}", at.join("motion").display()));
-    let units = [
-        "nh_bodies.c",
-        "nh_math.c",
-        "nh_reduced.c",
-        "nh_watched.c",
-        "motion/motion.c",
-        "foc/foc.c",
-        "nh_watch.c",
-        "watch.c",
-        "machine.c",
-        "watched.c",
-    ];
-    let units = units.map(|f| (at.join(f), flags.clone()));
-    let objects: Vec<PathBuf> = cc.objects(&units, Key::Path)?.into_iter().map(|b| b.path).collect();
-    host.link(&cc, &objects)
+    built(show, WATCHER, &Cc::new(cache)?, Host::here())
 }
 
 /// A machine that has been read, and its bodies.
