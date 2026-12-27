@@ -5,7 +5,7 @@ all,span,-,-,-,-
 all,span_along,-,-,-,-
 all,lead_length,-,-,-,-
 all,lead_width,-,0.64mm,-,3
-all,body_across,-,?,-,3
+all,body_across,-,11.5mm,-,3
 S2B-XH-A(LF)(SN),body_along,-,7.4mm,-,3
 all,height,-,6.1mm,-,1
 all,leads_down,-,3.4mm,-,3

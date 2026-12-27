@@ -7,7 +7,7 @@
  *
  *     run      the computer leads
  *     hold     every servo that has its torque on holds where it is; the computer may read, but what
- *              it writes no longer reaches the servos
+ *              it writes no longer reaches the servos. Has it told each of them to let go, the arm sinks
  *     sink     the torque goes down within SINK_MS, so that the arm sinks instead of falling
  *     off      the servos have no supply
  *
@@ -57,6 +57,8 @@ typedef enum {
     WHY_RATING = 17,   /* one servo is made for less than this supply */
     WHY_WEAK = 18,     /* the supply is none of 9 V to 12.6 V; ends when it is */
     WHY_CONTACT = 19,  /* for too long more than the contacts of a socket bear */
+    WHY_SECOND = 20,   /* only one of the two ways to stop did what the button said. Ends when it is pressed and
+                          both open, or with the supply of the board */
 } guard_why;
 
 /* Registers of the board; words with the low byte first. Only the last three can be written. */
@@ -108,6 +110,8 @@ enum {
      * with room for the 0.2 s between two questions. */
     SERVO_MS = 700,
     GRIP_MS = 1000,
+    SECOND_MS = 500,       /* the contacts of a button that is pressed slowly open one after the other */
+    PARTED_MS = 20,        /* no spark */
     SETTLE_MS = 200,       /* the supply has to be good for so long before the servos get it */
     HOLD_MS = 3000,        /* a servo that is too hot or takes too much may cool down in rest for so long */
     HOLD_MOST_MS = 600000, /* nobody comes */
@@ -138,6 +142,7 @@ typedef struct {
     uint8_t mode;
     bool torque, moving;
     bool to_hold;      /* has not been told yet to stay where it is */
+    bool let_go;       /* a program wanted to switch its torque off since it holds */
     uint16_t position; /* as in the register */
     uint16_t ma;
     uint8_t temperature, faults;
@@ -172,6 +177,9 @@ typedef struct {
     bool measured, stop_ok, computer;
     bool stopped; /* once: whoever is met has to catch up with the program */
     uint8_t sockets, gripper;
+    bool two;     /* there is a second switch, and somebody looks whether it is open */
+    bool trusted; /* it has been seen open, and may be closed */
+    uint32_t through_since, parted_since, chain_since;
     bool lost;             /* off only because the supply was gone */
     bool regrips;          /* it is back, and these are to hold again: */
     uint8_t held[256 / 8]; /* a bit for each number */
@@ -203,6 +211,8 @@ typedef struct {
 void board_to_bus(const uint8_t *bytes, size_t n); /* returns when the wire is free again */
 void board_to_computer(const uint8_t *bytes, size_t n);
 void board_servo_supply(bool on);
+/* The second switch in front of it: false opens it, true leaves it to its contact in the button. */
+void board_second_switch(bool may_close);
 
 /* `again`: a start that was no first one. Nobody knows what the arm was doing. */
 void guard_start(guard *g, bool again, uint32_t now);
@@ -215,6 +225,8 @@ void guard_supply(guard *g, uint32_t mv, int32_t ma, uint32_t now);
 void guard_supply_unknown(guard *g, uint32_t now); /* the monitor does not answer */
 void guard_short(guard *g, uint32_t now);          /* it has taken the supply away by itself */
 void guard_button(guard *g, uint32_t now);
+/* For a board with a second switch, before each step: does it let the supply through? */
+void guard_second(guard *g, bool through, uint32_t now);
 /* As often as possible. `stop_ok`: the chain of the emergency stop is closed. `computer`: USB is
  * alive. */
 void guard_step(guard *g, bool stop_ok, bool computer, uint32_t now);

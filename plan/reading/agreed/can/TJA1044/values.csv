@@ -1,0 +1,71 @@
+part,item,least,typical,most,condition,page
+TJA1044GT/3,data_rate,-,-,5Mbit/s,-,1
+TJA1044GT,data_rate,-,-,5Mbit/s,-,1
+all,modes,-,standby,-,-,1
+all,dominant_h,2.75V,3.5V,4.5V,-,12
+all,dominant_l,0.5V,1.5V,2.25V,-,12
+all,dominant_difference,1.5V,-,3V,-,12
+all,recessive,2V,-,3V,-,12
+all,recessive_difference,-50mV,-,50mV,-,12
+all,receiver_threshold,0.5V,-,0.9V,-,12
+all,receiver_hysteresis,50mV,-,300mV,-,12
+all,common_range,-12V,-,12V,-,12
+all,bus_ohms,9kohm,15kohm,28kohm,-,13
+all,bus_leakage,-,-,5uA,-,13
+all,bus_short,-,70mA,100mA,-,12
+all,delay_dominant,-,65ns,100ns,-,14
+all,delay_recessive,-,90ns,100ns,-,14
+all,delay_receive_dominant,-,60ns,140ns,-,14
+all,delay_receive_recessive,-,65ns,125ns,-,14
+TJA1044GT/3,loop_delay,50ns,-,210ns,-,14
+TJA1044GT,loop_delay,50ns,-,210ns,-,14
+all,dominant_timeout,0.8ms,3ms,6.5ms,-,14
+all,bus_capacitance,-,-,20pF,-,13
+all,current_dominant,20mA,45mA,60mA,-,10
+all,current_recessive,2mA,5mA,10mA,-,10
+TJA1044GT/3,current_standby,-,0.1uA,1uA,-,10
+TJA1044GT/3,io_current,-,170uA,300uA,-,11
+TJA1044GT/3,lockout,2.4V,2.6V,2.8V,-,11
+TJA1044GT/3,input_high,0.7xVCC,-,-,pin=TXD vcc=2.91V..5.5V,11
+TJA1044GT/3,input_high,0.7xVCC,-,-,pin=STB vcc=2.91V..5.5V,11
+TJA1044GT/3,input_low,-,-,0.3xVCC,pin=TXD vcc=2.91V..5.5V,11
+TJA1044GT/3,input_low,-,-,0.3xVCC,pin=STB vcc=2.91V..5.5V,11
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,-,-,-,-
+all,input_pull,-,up,-,pin=TXD,7
+all,input_pull,-,up,-,pin=STB,7
+all,input_current,-,-,270uA,pin=TXD,11
+all,input_current,-,-,15uA,pin=STB,11
+all,theta_jb,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,9
+all,shutdown_temperature,-,185C,-,-,13
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,CANL,-,pin=CANH,9
+TJA1044GT/3,counts_from,-,VIO,-,pin=TXD,9
+TJA1044GT/3,counts_from,-,VIO,-,pin=RXD,9
+TJA1044GT/3,counts_from,-,VIO,-,pin=STB,9
+TJA1044GT,current_standby,-,10uA,15uA,-,10
+TJA1044T,current_standby,-,10uA,15uA,-,10
+TJA1044GT,io_current,-,-,-,-,-
+TJA1044T,io_current,-,-,-,-,-
+TJA1044GT,lockout,1.3V,2.4V,3.4V,-,10
+TJA1044T,lockout,1.3V,2.4V,3.4V,-,10
+TJA1044GT,input_high,2V,-,-,pin=TXD vcc=4.5V..5.5V,11
+TJA1044T,input_high,2V,-,-,pin=TXD vcc=4.5V..5.5V,11
+TJA1044GT,input_high,2V,-,-,pin=STB vcc=4.5V..5.5V,11
+TJA1044T,input_high,2V,-,-,pin=STB vcc=4.5V..5.5V,11
+TJA1044GT,input_low,-,-,0.8V,pin=TXD vcc=4.5V..5.5V,11
+TJA1044T,input_low,-,-,0.8V,pin=TXD vcc=4.5V..5.5V,11
+TJA1044GT,input_low,-,-,0.8V,pin=STB vcc=4.5V..5.5V,11
+TJA1044T,input_low,-,-,0.8V,pin=STB vcc=4.5V..5.5V,11
+TJA1044GT,counts_from,-,VCC,-,pin=TXD,9
+TJA1044T,counts_from,-,VCC,-,pin=TXD,9
+TJA1044GT,counts_from,-,VCC,-,pin=RXD,9
+TJA1044T,counts_from,-,VCC,-,pin=RXD,9
+TJA1044GT,counts_from,-,VCC,-,pin=STB,9
+TJA1044T,counts_from,-,VCC,-,pin=STB,9
+TJA1044T,data_rate,-,-,1Mbit/s,-,1
+TJA1044T,loop_delay,50ns,-,230ns,-,14

@@ -21,6 +21,7 @@ typedef struct {
     nh_time next, swings, asked, last;
     uint32_t slowest;                   /* us from the question to the last of the answers, at most */
     uint8_t phase, servo, step, writes; /* writes: the servo that is told register 85 once more */
+    uint8_t loose;                      /* so many have been told to go loose */
     uint16_t silent, missing, told, forgot;
     double swing;
     bool runs, has[SERVOS], playing, said_all, placed;
@@ -98,8 +99,31 @@ static void limb(nh_part *p, const char *name, uint16_t missing, int from, int t
     say(p, "\r\n");
 }
 
+/* Register 40 of all is 0 from now on: at once, or one a round, and each has to answer. */
+static void let_go(nh_part *p, pi *s, bool at_once) {
+    uint8_t all[2 + 2 * SERVOS] = {40, 1}, one[2] = {40, 0};
+    if (s->loose == SERVOS)
+        return;
+    if (!s->loose)
+        say(p, "lets go of all joints\r\n");
+    if (at_once) {
+        for (int i = 0; i < SERVOS; i++)
+            all[2 + 2 * i] = (uint8_t)(i + 1);
+        packet(p, s, EVERYBODY, SYNC_WRITE, all, sizeof all);
+        s->loose = SERVOS;
+    } else {
+        packet(p, s, ++s->loose, WRITE, one, 2);
+    }
+}
+
 static void goals(nh_part *p, pi *s) {
     uint8_t d[2 + 3 * SERVOS] = {42, 2};
+    double lets_go = nh_stimulus(p, STIM_LETS_GO);
+    if (lets_go > 0.5) {
+        let_go(p, s, lets_go < 1.5);
+        return;
+    }
+    s->loose = 0;
     /* It begins in the middle and comes to rest within a second: goals of a walk do not jump. */
     double far = nh_stimulus(p, STIM_SWING);
     if (s->swing == 0)

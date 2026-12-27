@@ -169,6 +169,7 @@ part Mcp23017 {
     cell says { supply VDD; over-supply 0.6V; absolute -0.6V..; clamp-max 20mA; leakage 1uA }
     // Low: 0.6 V at 8 mA. High is weaker, 0.7 V at 3 mA, and the model does not tell them apart. The
     // pull-up gives 75 uA at 5 V.
+    cell last { supply VDD; over-supply 0.6V; absolute -0.6V..; clamp-max 20mA; capacitance 50pF; drive 75ohm; max 8mA }
     cell io { supply VDD; vih 0.8; vil 0.2; over-supply 0.6V; absolute -0.6V..; clamp-max 20mA; capacitance 50pF; leakage 1uA; drive 75ohm; pull 67k; max 8mA }
     pin 1 GPB0 bidir cell io
     pin 2 GPB1 bidir cell io
@@ -177,7 +178,8 @@ part Mcp23017 {
     pin 5 GPB4 bidir cell io
     pin 6 GPB5 bidir cell io
     pin 7 GPB6 bidir cell io
-    pin 8 GPB7 bidir cell io
+    // This one and GPA7 are outputs only, says the document since June 2022 (pages 1, 11 and 18), as inputs before.
+    pin 8 GPB7 output cell last
     pin 9 VDD power-in operating 1.8V..5.5V absolute -0.3V..5.5V
     pin 10 VSS ground
     pin 11 NC1 no-connect
@@ -197,7 +199,7 @@ part Mcp23017 {
     pin 25 GPA4 bidir cell io
     pin 26 GPA5 bidir cell io
     pin 27 GPA6 bidir cell io
-    pin 28 GPA7 bidir cell io
+    pin 28 GPA7 output cell last
     port i2c I2C { sda SDA; scl SCL; address 0x20; max 400kHz }
     need decoupling VDD 100nF within 5mm
     rating { ambient -40C..125C; esd-hbm 4kV }

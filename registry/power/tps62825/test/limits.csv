@@ -1,0 +1,24 @@
+# Texas Instruments, SLVSEF9I, revision I, MARCH 2024
+part,what,pin,low,high,page
+Tps62825dmqr,absolute,EN,-0.3V,6V,4
+Tps62825dmqr,absolute,PG,-0.3V,6V,4
+Tps62825dmqr,absolute,FB,-0.3V,6V,4
+Tps62825dmqr,absolute,VIN,-0.3V,6V,4
+Tps62825dmqr,operating,VIN,2.4V,5.5V,4
+Tps62825dmqr,amps,,,2A,4
+Tps62825dmqr,theta-ja,,,129.5C/W,4
+Tps62825dmqr,junction,,-40C,125C,4
+Tps62825dmqr,ambient,,-40C,125C,26
+Tps62825dmqr,esd-hbm,,,2000V,4
+Tps62825dmqr,watts,,,,-
+Tps62826dmqr,absolute,EN,-0.3V,6V,4
+Tps62826dmqr,absolute,PG,-0.3V,6V,4
+Tps62826dmqr,absolute,FB,-0.3V,6V,4
+Tps62826dmqr,absolute,VIN,-0.3V,6V,4
+Tps62826dmqr,operating,VIN,2.4V,5.5V,4
+Tps62826dmqr,amps,,,3A,27
+Tps62826dmqr,theta-ja,,,129.5C/W,4
+Tps62826dmqr,junction,,-40C,125C,4
+Tps62826dmqr,ambient,,-40C,125C,26
+Tps62826dmqr,esd-hbm,,,2000V,4
+Tps62826dmqr,watts,,,,-

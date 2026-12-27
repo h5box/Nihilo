@@ -1487,15 +1487,12 @@ fn what_kills_most_comes_first() {
     assert_eq!(kinds.len(), known, "the report keeps its order");
 }
 
-/// A toy that stands still at its charger. In the scenario in which it drives nobody has plugged that in, and
-/// no attack may do so.
-#[test]
-fn a_device_that_leaves_its_charger() {
-    const TOY: &[(&str, &str)] = &[
-        ("use world/bench-supply", "use world/bench-supply\nuse world/adapter"),
-        (
-            "device Lamp {",
-            "part Lock {
+/// A toy that stands still at its charger.
+const AT_ITS_CHARGER: [(&str, &str); 5] = [
+    ("use world/bench-supply", "use world/bench-supply\nuse world/adapter"),
+    (
+        "device Lamp {",
+        "part Lock {
     class harness
     brief \"Lets the motor go when no charger is there\"
     pin 1 S passive
@@ -1507,24 +1504,86 @@ fn a_device_that_leaves_its_charger() {
 device Lamp {
     net VCHG 5V
     net MOTOR",
-        ),
-        ("    harness {", "    MOTOR -- rmotor: Res(470) -- GND\n    VCHG -- rchg: Res(10k) -- GND\n    plug.P3 -- VCHG\n    harness {"),
-        (
-            "power.N -- GND",
-            "power.N -- GND\n        lock: Lock\n        lock.S -- VIN\n        lock.G -- VCHG\n        lock.D -- MOTOR\n        charger: Adapter\n        charger.P -- plug.P3\n        charger.N -- GND",
-        ),
-        (
-            "scenario shine",
-            "scenario drives for 200ms {\n    at 0s set charger.connected 0\n    expect volts V3V3 3.2V..3.4V from 50ms\n    expect volts MOTOR 3V..5V from 50ms\n    expect current rmotor 6mA..11mA from 50ms\n    expect current dled 0.3mA..2mA from 50ms\n}\n\nscenario shine",
-        ),
-    ];
-    let r = lamp(TOY).attacked(&["temperature", "power-loss charger at rest for 1s", "supply charger reversed"]);
+    ),
+    ("    harness {", "    MOTOR -- rmotor: Res(470) -- GND\n    VCHG -- rchg: Res(10k) -- GND\n    plug.P3 -- VCHG\n    harness {"),
+    (
+        "power.N -- GND",
+        "power.N -- GND\n        lock: Lock\n        lock.S -- VIN\n        lock.G -- VCHG\n        lock.D -- MOTOR\n        charger: Adapter\n        charger.P -- plug.P3\n        charger.N -- GND",
+    ),
+    (
+        "scenario shine",
+        "scenario drives for 200ms {\n    at 0s set charger.connected 0\n    expect volts V3V3 3.2V..3.4V from 50ms\n    expect volts MOTOR 3V..5V from 50ms\n    expect current rmotor 6mA..11mA from 50ms\n    expect current dled 0.3mA..2mA from 50ms\n}\n\nscenario shine",
+    ),
+];
+
+/// In the scenario in which it drives nobody has plugged that in, and no attack may do so.
+#[test]
+fn a_device_that_leaves_its_charger() {
+    let r = lamp(&AT_ITS_CHARGER).attacked(&["temperature", "power-loss charger at rest for 1s", "supply charger reversed"]);
     assert_eq!(r.judged_by.as_deref(), Some("drives"));
     assert!(bad(&r).is_empty(), "{}", tell(&bad(&r)));
     for name in ["power-loss charger at rest for 1s", "supply charger reversed"] {
         let a = r.attacks.iter().find(|a| a.name == name).unwrap_or_else(|| panic!("{:?}", kinds(&r)));
         assert_eq!(a.judged_by.as_deref(), Some("shine"), "{name}");
     }
+}
+
+/// A charger that gives a little more or less than the usual one is still not there while nobody has plugged it in: not in the scenario
+/// that says so, and not after others in which it was. Nobody can turn the voltage of this one, and so another supply takes its place.
+#[test]
+fn a_charger_of_another_piece_is_plugged_in_as_seldom() {
+    const BRICK: &str = "part Brick {
+    class harness
+    brief \"5 V out of 9 V\"
+    pin 1 P power-out
+    pin 2 N ground
+    stimulus connected 1 0..1 \"plug in the device\"
+    model {
+        supply raw RAW N volts 9V ohms 100mohm
+        ldo converter RAW OUT N RAW volts 5V dropout_ohms 100mohm limit 1A iq 0A en_volts 1V out_ohms 50mohm line 0 soft_start 1ms
+        capacitor c OUT N farads 100uF esr 30mohm
+        switch plug OUT P ron 10mohm closed connected
+    }
+}
+
+part Lock {";
+    let ends = ["low", "high"].map(|end| format!("tolerance resistors {end} capacitors {end} chips {end} supply {end}"));
+    let ends = ends.each_ref().map(String::as_str);
+    for by in ["drives", "shine"] {
+        let mut changes = AT_ITS_CHARGER.to_vec();
+        changes.push(("part Lock {", BRICK));
+        changes.push(("charger: Adapter", "charger: Brick"));
+        if by == "shine" {
+            changes.push(("scenario shine for 200ms {", "scenario shine for 200ms {\n    judge"));
+        }
+        let r = lamp(Box::leak(changes.into_boxed_slice())).attacked(&ends);
+        assert_eq!(r.judged_by.as_deref(), Some(by));
+        assert!(r.attacks.iter().all(|a| a.verdict == Verdict::Unharmed), "{by}: {}", tell(&r.attacks.iter().collect::<Vec<_>>()));
+    }
+}
+
+/// What one scenario has filled is not empty when the next begins, and takes longer to empty where resistor and capacitor are large. But a
+/// device of other pieces is another device: nobody has played anything with it before.
+#[test]
+fn what_a_scenario_leaves_in_the_usual_pieces() {
+    const HOLDS: &[(&str, &str)] = &[
+        ("use world/bench-supply", "use world/bench-supply\nuse lab/contact"),
+        ("device Lamp {", "device Lamp {\n    net FILL\n    net HOLD"),
+        (
+            "    harness {",
+            "    V3V3 -- rfill: Res(100) -- FILL\n    HOLD -- chold: Cap(1uF) -- GND\n    HOLD -- rhold: Res(100k) -- GND\n    harness {",
+        ),
+        ("power.N -- GND", "power.N -- GND\n        fills: Contact\n        fills.A -- FILL\n        fills.B -- HOLD"),
+        (
+            "scenario shine",
+            "scenario fills for 300ms {\n    at 0s set fills.closed 1\n    at 250ms set fills.closed 0\n    expect volts HOLD 3V..3.5V from 50ms to 240ms
+    expect volts FILL 3V..3.5V from 50ms\n}\n\nscenario empties for 200ms {\n    expect current rhold ..5.5uA from 100ms\n    expect current rled 0.3mA..2mA from 50ms\n}\n\nscenario shine",
+        ),
+    ];
+    let ends = ["low", "high"].map(|end| format!("tolerance resistors {end} capacitors {end} chips {end} supply {end}"));
+    let r = lamp(HOLDS).attacked(&ends.each_ref().map(String::as_str));
+    assert_eq!(r.judged_by.as_deref(), Some("shine"));
+    assert!(r.attacks.iter().all(|a| a.verdict == Verdict::Unharmed), "{}", tell(&r.attacks.iter().collect::<Vec<_>>()));
 }
 
 /// Somebody presses the emergency stop, and the supply of the motor goes. That is a failure as long as nobody has

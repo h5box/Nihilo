@@ -1,0 +1,22 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,"Micrel, Inc.",-,-,-,-,1
+all,title,MIC5501/2/3/4 Single 300mA LDO in 1.0mm x 1.0mm DFN Package,-,-,-,-,1
+all,document,?,-,-,-,-,5
+all,revision,?,-,-,-,-,1
+all,date,"April 20, 2015",-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/c98548f6fd360db5200b25efc9432615.pdf,-,-,-,-,-
+all,sha256,ecd89dfc7e29efd0b3ea08d15ec97cf920277edfce9165f838fce911785f0e9a,-,-,-,-,-
+all,pages,15,-,-,-,-,-
+all,number,MIC5504-3.3YM5-TR,SOT-23-5,?,?,-,2
+all,number,MIC5504-1.2YM5-T5,SOT-23-5,-,-,output_voltage=1.2V,3
+all,number,MIC5504-1.2YM5-TR,SOT-23-5,-,reel 3000,output_voltage=1.2V,3
+all,number,MIC5504-1.8YM5-T5,SOT-23-5,-,-,output_voltage=1.8V,3
+all,number,MIC5504-1.8YM5-TR,SOT-23-5,-,reel 3000,output_voltage=1.8V,3
+all,number,MIC5504-2.5YM5-T5,SOT-23-5,-,-,output_voltage=2.5V,3
+all,number,MIC5504-2.5YM5-TR,SOT-23-5,-,reel 3000,output_voltage=2.5V,3
+all,number,MIC5504-2.8YM5-T5,SOT-23-5,-,-,output_voltage=2.8V,3
+all,number,MIC5504-2.8YM5-TR,SOT-23-5,-,reel 3000,output_voltage=2.8V,3
+all,number,MIC5504-3.3YM5-T5,SOT-23-5,-,-,-,3
+all,number,MIC5504-3.0YM5-TR,SOT-23-5,-,reel 3000,output_voltage=3.0V,3
+all,number,MIC5501-3.0YM5-T5,SOT-23-5,-,-,output_voltage=3.0V discharge_ohms=- enable_ohms=- enable_open=-,4
+all,number,MIC5501-3.0YM5-TR,SOT-23-5,-,reel 3000,output_voltage=3.0V discharge_ohms=- enable_ohms=- enable_open=-,4

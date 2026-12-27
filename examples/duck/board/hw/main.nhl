@@ -320,17 +320,18 @@ device DuckBelly {
     mcu.pwm(tone) -- beep.drive
     mcu.out(lamp) -- rla: Res(1k) -- lstate: Led(green) -- GND
 
-    // ---- cables of the servos: two for each leg, one for neck and head. Pin 1 is ground, 2 the supply, 3 the data
+    // ---- cables of the servos: two for each leg, one for neck and head. The servo has its signal at the
+    // bevelled corner of the plug (its specification, pages 4 and 6), and there this socket has contact 1.
     jl1: Spox3
     jl2: Spox3
     jr1: Spox3
     jr2: Spox3
     jn: Spox3
-    jl1.P1 -- GND; jl1.P2 -- VL; jl1.P3 -- DL
-    jl2.P1 -- GND; jl2.P2 -- VL; jl2.P3 -- DL
-    jr1.P1 -- GND; jr1.P2 -- VR; jr1.P3 -- DR
-    jr2.P1 -- GND; jr2.P2 -- VR; jr2.P3 -- DR
-    jn.P1 -- GND; jn.P2 -- VN; jn.P3 -- DN
+    jl1.P1 -- DL; jl1.P2 -- VL; jl1.P3 -- GND
+    jl2.P1 -- DL; jl2.P2 -- VL; jl2.P3 -- GND
+    jr1.P1 -- DR; jr1.P2 -- VR; jr1.P3 -- GND
+    jr2.P1 -- DR; jr2.P2 -- VR; jr2.P3 -- GND
+    jn.P1 -- DN; jn.P2 -- VN; jn.P3 -- GND
 
     // ---- bought already
     s1: Sts3215C018(id: 1, angle: 0.1146) { owned }  // left_hip_yaw
@@ -471,8 +472,8 @@ device DuckBelly {
         place fright near jr1.P2 within 20mm
         place fneck near jn.P2 within 22mm
         // The transistor stands beside its breaker: what lies between them has an inductance too.
-        place eleft at 37.2mm 54.8mm                  // right beside the data contacts
-        place eleft2 at 50.2mm 54.8mm
+        place eleft at 30.8mm 54.8mm                  // right beside the data contacts
+        place eleft2 at 43.8mm 54.8mm
         place dleftup near pleft.D within 14mm
         place cleftc near fleft.OUT within 6mm
         place pleft near fleft.OUT within 9mm
@@ -480,8 +481,8 @@ device DuckBelly {
         place rleftilm near fleft.ILM within 4mm
         place rlefti near fleft.ILM within 4mm
         place rlefta near fleft.PGTH within 10mm
-        place eright at 38.8mm 9.2mm rot 180deg
-        place eright2 at 51.8mm 9.2mm rot 180deg
+        place eright at 45.2mm 9.2mm rot 180deg
+        place eright2 at 58.2mm 9.2mm rot 180deg
         place drightup near pright.D within 14mm
         place crightc near fright.OUT within 6mm
         place pright near fright.OUT within 9mm
@@ -489,7 +490,7 @@ device DuckBelly {
         place rrightilm near fright.ILM within 4mm
         place rrighti near fright.ILM within 4mm
         place rrighta near fright.PGTH within 10mm
-        place eneck near jn.P3 within 10mm
+        place eneck near jn.P1 within 10mm
         place dneckup near pneck.D within 14mm
         place cneckc near fneck.OUT within 6mm
         place pneck near fneck.OUT within 9mm
@@ -978,6 +979,68 @@ scenario button for 21.3s {
     expect volts V5 4.75V..5.25V from 100ms to 19.7s
     expect volts V5 ..0.6V from 20.8s
     expect current main ..75uA from 21s
+}
+
+// The program of the computer lets go while the joints are still on their way to the pose, which the board looks after: they are loose at once and
+// stay so until it sends goals again. Then they are on their way once more, and it lets go of them one after the other. 1 Nm hangs on each, as below.
+scenario program_lets_go for 6.4s {
+    before on
+    at 400ms set zero.program 1
+    expect zero "hello: all are there" by 900ms
+    at 1.5s {
+        set s1.torque 1.0; set s1.low -49.89; set s1.high 50.11
+        set s2.torque -1.0; set s2.low -46.96; set s2.high 53.04
+        set s3.torque 1.0; set s3.low -86.10; set s3.high 13.90
+        set s4.torque -1.0; set s4.low 28.38; set s4.high 128.38
+        set s5.torque 1.0; set s5.low -94.92; set s5.high 5.08
+        set s6.torque -1.0; set s6.low -50.17; set s6.high 49.83
+        set s7.torque 1.0; set s7.low -53.72; set s7.high 46.28
+        set s8.torque -1.0; set s8.low -13.62; set s8.high 86.38
+        set s9.torque 1.0; set s9.low 29.01; set s9.high 129.01
+        set s10.torque -1.0; set s10.low -95.61; set s10.high 4.39
+        set s11.torque 1.0; set s11.low -50.00; set s11.high 50.00
+        set s12.torque -1.0; set s12.low -50.00; set s12.high 50.00
+        set s13.torque 1.0; set s13.low -50.00; set s13.high 50.00
+        set s14.torque -1.0; set s14.low -50.00; set s14.high 50.00
+    }
+    at 1.8s set zero.lets_go 1
+    expect current s1 ..36mA from 1.9s to 2.4s
+    expect current s1 ..36mA from 3.75s to 4s
+    expect current s2 ..36mA from 1.9s to 2.4s
+    expect current s2 ..36mA from 3.75s to 4s
+    expect current s3 ..36mA from 1.9s to 2.4s
+    expect current s3 ..36mA from 3.75s to 4s
+    expect current s4 ..36mA from 1.9s to 2.4s
+    expect current s4 ..36mA from 3.75s to 4s
+    expect current s5 ..36mA from 1.9s to 2.4s
+    expect current s5 ..36mA from 3.75s to 4s
+    expect current s6 ..36mA from 1.9s to 2.4s
+    expect current s6 ..36mA from 3.75s to 4s
+    expect current s7 ..36mA from 1.9s to 2.4s
+    expect current s7 ..36mA from 3.75s to 4s
+    expect current s8 ..36mA from 1.9s to 2.4s
+    expect current s8 ..36mA from 3.75s to 4s
+    expect current s9 ..36mA from 1.9s to 2.4s
+    expect current s9 ..36mA from 3.75s to 4s
+    expect current s10 ..36mA from 1.9s to 2.4s
+    expect current s10 ..36mA from 3.75s to 4s
+    expect current s11 ..36mA from 1.9s to 2.4s
+    expect current s11 ..36mA from 3.75s to 4s
+    expect current s12 ..36mA from 1.9s to 2.4s
+    expect current s12 ..36mA from 3.75s to 4s
+    expect current s13 ..36mA from 1.9s to 2.4s
+    expect current s13 ..36mA from 3.75s to 4s
+    expect current s14 ..36mA from 1.9s to 2.4s
+    expect current s14 ..36mA from 3.75s to 4s
+    at 2.4s set zero.lets_go 0
+    at 3.4s set zero.lets_go 2
+    at 4s { set s1.torque 0; set s2.torque 0; set s3.torque 0; set s4.torque 0; set s5.torque 0; set s6.torque 0; set s7.torque 0; }
+    at 4s { set s8.torque 0; set s9.torque 0; set s10.torque 0; set s11.torque 0; set s12.torque 0; set s13.torque 0; set s14.torque 0; }
+    at 4s set zero.lets_go 0
+    at 4.1s set zero.quickest 60                       // no jerk on the way
+    expect zero never "jerk" from 4.1s
+    expect zero never "misses"
+    expect zero "every joint within 7 degrees of its goal" from 4.5s
 }
 
 // Two hours of walking within seconds: it says so in time, tells the computer, waits ten seconds and is off before the pack opens

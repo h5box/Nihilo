@@ -1,0 +1,8 @@
+part,pad,name,kind
+Tps61022,1,GND,ground
+Tps61022,2,SW,analog
+Tps61022,3,VOUT,power-out
+Tps61022,4,FB,analog
+Tps61022,5,EN,input
+Tps61022,6,MODE,input
+Tps61022,7,VIN,power-in

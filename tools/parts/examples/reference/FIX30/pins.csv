@@ -1,0 +1,4 @@
+part,pad,name,kind
+all,1,K,analog
+all,2,A,analog
+all,3,NC,no-connect

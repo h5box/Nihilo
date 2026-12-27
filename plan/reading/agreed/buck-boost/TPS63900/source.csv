@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,TPS63900 1.8-V to 5.5-V 75-nA IQ Buck-boost Converter with Input Current Limit and DVS,-,-,-,-,1
+all,document,SLVSET3D,-,-,-,-,1
+all,revision,D,-,-,-,-,1
+all,date,OCTOBER 2020,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps63900.pdf,-,-,-,-,-
+all,sha256,06ee84ef9067de0feb67614d3f9c29ab21878b1cac84c0c229fcaf36ebc79b0b,-,-,-,-,-
+all,pages,40,-,-,-,-,-
+all,number,TPS63900DSKR,WSON-10,-40C..125C,reel 3000,-,33

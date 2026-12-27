@@ -1,0 +1,86 @@
+// The supply comes up slowly, dips to 0.4 % above the threshold and to 0.4 % below it.
+use passive
+use world/bench-supply
+use monitor/tps3808
+
+device Test {
+    net GND ground
+    net V11 1V
+    net R11
+    u11: Tps3808g01dbvr
+    u11.SENSE -- V11
+    u11.nRESET -- R11
+    net P11 5V
+    u11.VDD -- P11
+    u11.GND -- GND
+    P11 -- up11: Res(100k) -- R11
+    net M11
+    u11.nMR -- M11
+    net V21 3.411V
+    net R21
+    u21: Tps3808g33dbvr
+    u21.SENSE -- V21
+    u21.nRESET -- R21
+    net P21 5V
+    u21.VDD -- P21
+    u21.GND -- GND
+    P21 -- up21: Res(100k) -- R21
+    net M21
+    u21.nMR -- M21
+    harness {
+        p11: BenchSupply
+        p11.P -- P11
+        p11.N -- GND
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        m11: BenchSupply
+        m11.P -- M11
+        m11.N -- GND
+        p21: BenchSupply
+        p21.P -- P21
+        p21.N -- GND
+        s21: BenchSupply
+        s21.P -- V21
+        s21.N -- GND
+        m21: BenchSupply
+        m21.P -- M21
+        m21.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario watches for 195ms {
+    set p11.volts 5V
+    set s11.volts 0V
+    at 10ms set s11.volts 1V over 100ms
+    expect volts R11 0V..600mV from 49.1075ms to 69.68535ms
+    expect volts R11 4V..5.05V from 113.2ms to 121.2ms
+    expect current p11 2.43uA..3.07uA from 117.2ms to 122.2ms
+    at 122.2ms pulse s11.volts 406.62mV for 1ms
+    expect volts R11 3.76V..5.05V from 122.2ms to 126.2ms
+    at 127.2ms pulse s11.volts 403.38mV for 1ms
+    expect volts R11 0V..600mV from 128.1ms to 147.8ms
+    expect volts R11 4V..5.05V from 149.6ms to 151.6ms
+    set m11.volts 0V
+    at 10ms set m11.volts 5V over 100ms
+    at 152.6ms pulse m11.volts 0V for 5ms
+    expect volts R11 0V..600mV from 153.6ms to 177.2ms
+    expect volts R11 4V..5.05V from 179ms to 181ms
+    set p21.volts 5V
+    set s21.volts 0V
+    at 10ms set s21.volts 3.411V over 100ms
+    expect volts R21 0V..600mV from 98.9090909ms to 118.490909ms
+    expect volts R21 4V..5.05V from 124.327273ms to 132.327273ms
+    expect current p21 2.43uA..3.07uA from 128.327273ms to 133.327273ms
+    at 133.327273ms pulse s21.volts 3.0823V for 1ms
+    expect volts R21 3.76V..5.05V from 133.327273ms to 137.327273ms
+    at 138.327273ms pulse s21.volts 3.0577V for 1ms
+    expect volts R21 0V..600mV from 139.227273ms to 158.927273ms
+    expect volts R21 4V..5.05V from 160.727273ms to 162.727273ms
+    set m21.volts 0V
+    at 10ms set m21.volts 5V over 100ms
+    at 163.727273ms pulse m21.volts 0V for 5ms
+    expect volts R21 0V..600mV from 164.727273ms to 188.327273ms
+    expect volts R21 4V..5.05V from 190.127273ms to 192.127273ms
+}

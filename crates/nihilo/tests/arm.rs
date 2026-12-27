@@ -106,7 +106,10 @@ fn no_pin_holds_the_stop() {
         hal_delay_us(10000);
 }
 ";
-            text[..text.find("int main(void) {").unwrap()].to_string() + pins
+            // The board with a second switch keeps that open until its firmware says otherwise.
+            let arms = "    hal_init();\n    hal_pin_mode(BOARD_DISARM, HAL_OUT);\n    hal_pin_write(BOARD_DISARM, 0);\n";
+            let pins = if text.contains("BOARD_DISARM") { pins.replace("    hal_init();\n", arms) } else { pins.into() };
+            text[..text.find("int main(void) {").unwrap()].to_string() + &pins
         });
         play("arm-held-alert", "accident.shorted 1", &|text| {
             let look = "hal_pin_mode(BOARD_PERMITTED, HAL_IN);";

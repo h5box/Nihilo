@@ -1,0 +1,15 @@
+part,item,least,typical,most,condition,page
+all,duplex,-,half,-,-,2
+all,data_rate,-,-,2.5Mbit/s,-,2
+all,driver_difference,1.5V,-,5V,-,2
+all,driver_delay,10ns,30ns,60ns,-,2
+all,driver_enable,-,40ns,70ns,-,2
+all,driver_disable,-,40ns,70ns,-,2
+all,receiver_rise,-,-,0.2V,-,2
+all,receiver_fall,-0.2V,-,-,-,2
+all,receiver_delay,20ns,90ns,200ns,-,2
+all,idle_high,-,no,-,-,2
+all,unit_load,-,1x,-,-,2
+all,current_both,-,0.5mA,0.9mA,-,2
+all,input_high,2V,-,-,vcc=-,2
+all,input_low,-,-,0.8V,vcc=-,2

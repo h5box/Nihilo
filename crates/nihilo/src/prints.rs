@@ -1,5 +1,7 @@
 //! For whoever prints the solids of a source: how each lies in the printer, what holds it up, and how long that takes.
 
+use crate::bed_picture;
+use crate::beds::{self, Bed};
 use crate::solids::Made;
 use nihilo_ir::Diags;
 use nihilo_ir::solid::Material;
@@ -12,6 +14,9 @@ use std::fmt::Write as _;
 pub const SHEET: &str = "print.md";
 /// How far the triangles for a printer lie from the solid.
 const ERROR_MM: f64 = 0.01;
+
+/// A name and what is in it.
+pub type File = (String, Vec<u8>);
 
 pub struct Print<'a> {
     pub made: &'a Made,
@@ -38,14 +43,19 @@ pub fn all<'a>(solids: &'a [Made], counts: &BTreeMap<String, usize>) -> Result<V
 }
 
 /// `14:05`
-fn clock(seconds: f64) -> String {
+pub fn clock(seconds: f64) -> String {
     let minutes = (seconds / 60.0).ceil() as u64;
     format!("{}:{:02}", minutes / 60, minutes % 60)
 }
 
 impl Print<'_> {
-    fn name(&self) -> &str {
+    pub fn name(&self) -> &str {
         &self.made.spec.name
+    }
+
+    /// Material and colour.
+    pub fn filament(&self) -> (&str, &str) {
+        (&self.made.spec.material, &self.made.spec.color)
     }
 
     fn is_turned(&self) -> bool {
@@ -57,8 +67,13 @@ impl Print<'_> {
         if self.is_turned() { format!("print/{}.stl", self.name()) } else { format!("{}.stl", self.name()) }
     }
 
+    /// How it lies on the bed, to look at.
+    fn picture(&self) -> String {
+        format!("print/{}.png", self.name())
+    }
+
     /// Grams of the piece as it is printed, and of what holds it up.
-    fn grams(&self) -> Option<[f64; 2]> {
+    pub fn grams(&self) -> Option<[f64; 2]> {
         let of = Material::named(&self.made.spec.material)?;
         Some([self.laid.filament_mm3, self.laid.supports_mm3].map(|mm3| mm3 / 1000.0 * of.density))
     }
@@ -66,21 +81,34 @@ impl Print<'_> {
     pub fn numbers(&self) -> Value {
         let l = &self.laid;
         json!({
-            "name": self.name(), "file": self.file(), "count": self.count, "quat": l.pose.quat, "size_mm": l.size_mm,
+            "name": self.name(), "file": self.file(), "picture": self.picture(), "count": self.count, "quat": l.pose.quat, "size_mm": l.size_mm,
             "touches_mm2": l.touches_mm2, "hangs_mm2": l.hangs_mm2, "filament_mm3": l.filament_mm3, "supports_mm3": l.supports_mm3, "seconds": l.seconds,
         })
     }
 }
 
-/// Those that have to be turned, by name, and the sheet. Empty if nothing is printed.
-pub fn files(all: &[Print]) -> Result<Vec<(String, Vec<u8>)>, Diags> {
-    let mut out = Vec::new();
-    for p in all.iter().filter(|p| p.is_turned()) {
+/// Those that have to be turned, by name, a picture of each, all of them on beds of this size and the sheet. Empty if nothing is printed.
+pub fn files(all: &[Print], bed: Bed) -> Result<Vec<File>, Diags> {
+    let one = |p: &Print| -> Result<(Mesh, Vec<File>), Diags> {
         let mesh: Mesh = p.made.solid.mesh(ERROR_MM)?.placed(&p.laid.pose);
-        out.push((p.file(), mesh.stl(p.name())));
+        let turned = p.is_turned().then(|| (p.file(), mesh.stl(p.name())));
+        let files = turned.into_iter().chain([(p.picture(), bed_picture::on_bed(&mesh))]).collect();
+        Ok((mesh, files))
+    };
+    let made: Vec<_> = std::thread::scope(|s| {
+        let running: Vec<_> = all.iter().map(|p| s.spawn(|| one(p))).collect();
+        running.into_iter().map(|r| r.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
+    });
+    let (mut out, mut meshes) = (Vec::new(), Vec::new());
+    for one in made {
+        let (mesh, files) = one?;
+        meshes.push(mesh);
+        out.extend(files);
     }
     if !all.is_empty() {
-        out.push((SHEET.into(), sheet(all).into_bytes()));
+        let (files, text) = beds::files(all, &meshes, bed);
+        out.extend(files);
+        out.push((SHEET.into(), sheet(all, &text).into_bytes()));
     }
     Ok(out)
 }
@@ -102,7 +130,7 @@ fn total(all: &[Print]) -> (usize, f64) {
     (all.iter().map(|p| p.count).sum(), all.iter().map(|p| p.count as f64 * p.laid.seconds).sum())
 }
 
-fn sheet(all: &[Print]) -> String {
+fn sheet(all: &[Print], beds: &str) -> String {
     let (pieces, seconds) = total(all);
     // Without a material nobody knows what it weighs.
     let grams: Option<f64> = all.iter().map(|p| p.grams().map(|g| p.count as f64 * (g[0] + g[1]))).sum();
@@ -145,6 +173,13 @@ fn sheet(all: &[Print]) -> String {
              at the first layers before you leave the printer alone.\n",
             soft.join(", ")
         );
+    }
+    s += beds;
+    s += "\n## How each lies\n\nOn the left as it stands on the bed, whose lines are 10 mm apart. On the right the same from below, as if the \
+          bed were of glass: blue lies on the bed, orange hangs over by more than 45 degrees. Supports belong there, but for ceilings as small \
+          as those of screw holes. If the slicer shows a piece another way, turn it there.\n";
+    for p in all {
+        let _ = write!(s, "\n`{}`, {} of it\n\n![{} on the bed]({})\n", p.file(), p.count, p.name(), p.picture());
     }
     s
 }

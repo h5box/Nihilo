@@ -1,6 +1,6 @@
 /* hal_spi.c - hal_spi.h with SPI1 to SPI3 (RM chapter 28). */
 #include "hal_spi.h"
-#include "stm32.h"
+#include <stm32.h>
 
 #define CR1(port) ((port) + 0x00)
 #define CR2(port) ((port) + 0x04)
@@ -19,17 +19,16 @@ static const struct {
     uint32_t base, enable, hertz;
     uint8_t bit;
 } units[HAL_SPI_BUSES] = {
-    [HAL_SPI1] = {0x40013000, RCC_APB2ENR, APB2_HERTZ, 12},
-    [HAL_SPI2] = {0x40003800, RCC_APB1ENR, APB1_HERTZ, 14},
-    [HAL_SPI3] = {0x40003c00, RCC_APB1ENR, APB1_HERTZ, 15},
-};
+#define UNIT(name, base, enable, hertz, bit) [HAL_##name] = {base, enable, hertz, bit},
+    SPI_BUSES(UNIT)};
 
 static uint32_t gaps[HAL_SPI_BUSES]; /* cycles */
 static bool wide[HAL_SPI_BUSES];     /* whether a frame has 16 bits now */
 
 int hal_spi_init(hal_spi bus, uint32_t hertz, int mode) {
-    /* RM 28.5.1: the clock of its bus divided by 2 to 256. Half of it is the most that DS8626 table 55 allows. */
+    /* RM 28.5.1: the clock of its bus divided by 2 to 256 */
     uint32_t br = 0;
+    hertz = hertz < SPI_HERTZ_MAX ? hertz : SPI_HERTZ_MAX;
     while (units[bus.unit].hertz >> (br + 1) > hertz)
         if (++br > 7)
             return HAL_ERANGE;

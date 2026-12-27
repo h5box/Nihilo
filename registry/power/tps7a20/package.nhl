@@ -1,0 +1,46 @@
+package "1.0.0"
+brief "3.3 V, 300 mA, SOT-23-5"
+
+use model/ldo
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SBVS338H, revision H, JULY
+// 2024.
+part Tps7a20 {
+    class regulator
+    brief "TPS7A2033PDBVR, 3.3 V, 300 mA, SOT-23-5"
+    pin 1 IN power-in operating 1.6V..6.0V absolute -0.3V..6.5V
+    pin 2 GND ground
+    pin 3 EN input vih 900mV vil 300mV absolute -0.3V..6.5V
+    pin 4 NC no-connect
+    pin 5 OUT power-out operating 3.2505V..3.3495V absolute -0.3V..6.5V supply IN over-supply 0.3V
+    need decoupling IN 1uF within 4mm
+    need decoupling OUT 1uF within 4mm at-most 200uF esr 0ohm..100mohm
+    assumes "At 300 mA the document has the highest dropout only, and so has the model."
+    assumes "Left out: that it takes 2 mA itself at full load."
+    assumes "Left out: that it stays off below 1.35 V."
+    assumes "Left out: that it switches off at 165 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate."
+    model {
+        ldo reg IN OUT GND EN volts 3.3V dropout_ohms 483mohm limit 520mA short 160mA iq 6.43uA en_volts 600mV out_ohms 63.5mohm line 0.00099 soft_start 750us
+        diode back OUT IN is 1e-12A rs 340mohm
+        resistor en_pull EN GND ohms 500kohm
+        switch discharge OUT GND ron 150ohm roff 1Gohm
+        load self IN GND amps 70nA volts_min 1V
+    }
+    behavior "model/ldo/discharge.c" { symbol ldo_discharge; supply IN on 1.3V off 1.2V }
+    rating { watts 0.53W; amps 300mA; theta-ja 187.1C/W; theta-jb 54.4C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS7A2033PDBVR"; lcsc "C2862740"
+        cpl 180deg guessed
+        price 0.2054USD; price 0.1576USD from 50; price 0.1343USD from 150
+        price 0.1133USD from 500; price 0.1076USD from 3000; price 0.1041USD from 6000
+        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/tps7a20.pdf"
+    }
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

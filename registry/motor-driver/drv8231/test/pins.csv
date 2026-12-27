@@ -1,0 +1,10 @@
+part,pad,name,kind
+Drv8231,1,GND,ground
+Drv8231,2,IN2,input
+Drv8231,3,IN1,input
+Drv8231,4,VREF,analog
+Drv8231,5,VM,power-in
+Drv8231,6,OUT1,passive
+Drv8231,7,ISEN,passive
+Drv8231,8,OUT2,passive
+Drv8231,EP,EP,ground

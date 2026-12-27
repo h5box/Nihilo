@@ -1,0 +1,69 @@
+// Pulses at one input while the other one lets them through, with a gate of 1 nF: how long each edge takes.
+use passive
+use world/bench-supply
+use world/bench-edges
+use gate-driver/ucc27517
+
+device Test {
+    net MAIN 12V
+    net V5 5V
+    net GND ground
+    u111: Ucc27517
+    u111.VDD -- MAIN
+    u111.INN -- GND
+    u111.GND -- GND
+    u112: Ucc27517
+    u112.VDD -- MAIN
+    u112.INP -- V5
+    u112.GND -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        five: BenchSupply
+        five.P -- V5
+        five.N -- GND
+        p111: BenchPulses
+        p111.VCC -- V5
+        p111.GND -- GND
+        p111.HI -- u111.INP
+        e111: BenchEdge
+        e111.FROM -- p111.HI
+        e111.TO -- u111.OUT
+        e111.GND -- GND
+        e111.UP -- e111.READ_UP
+        e111.DOWN -- e111.READ_DOWN
+        p112: BenchPulses
+        p112.VCC -- V5
+        p112.GND -- GND
+        p112.HI -- u112.INN
+        e112: BenchEdge
+        e112.FROM -- p112.HI
+        e112.TO -- u112.OUT
+        e112.GND -- GND
+        e112.UP -- e112.READ_UP
+        e112.DOWN -- e112.READ_DOWN
+    }
+    board { test-points none }
+}
+
+scenario delays for 2ms {
+    set main.volts 12V
+    set five.volts 5V
+    set p111.duty 50%
+    expect volts e111.UP 8.962mV..19.84mV from 1ms
+    expect volts e111.DOWN 8.804mV..19.65mV from 1ms
+    set p112.duty 50%
+    expect volts e112.UP 8.962mV..19.84mV from 1ms
+    expect volts e112.DOWN 8.804mV..19.65mV from 1ms
+}
+
+// Too little supply: the output stays low.
+scenario supply-low for 1ms {
+    set main.volts 3.51V
+    set five.volts 5V
+    set p111.duty 50%
+    expect volts u111.OUT ..0.1V from 0.5ms
+    set p112.duty 50%
+    expect volts u112.OUT ..0.1V from 0.5ms
+}

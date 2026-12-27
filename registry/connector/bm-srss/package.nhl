@@ -1,0 +1,75 @@
+package "1.0.0"
+brief "4 contacts, 1 mm, from above, 0.7 A; and 1 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: JST, a document without number or date.
+part Bm04bSrssTbLfSn {
+    class connector
+    brief "BM04B-SRSS-TB(LF)(SN), 4 contacts, 1 mm, from above, 0.7 A"
+    pin 1 P1 passive max 0.7A
+    pin 2 P2 passive max 0.7A
+    pin 3 P3 passive max 0.7A
+    pin 4 P4 passive max 0.7A
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    plug "04SR-3S"
+    assumes "Takes 04SR-3S."
+    assumes "The document marks no contact 1: look at the part beside the drawing before you wire it."
+    assumes "Where its body lies over its contacts is taken for the middle, an estimate."
+    rating { volts 50V; amps 0.7A; ambient -25C..85C }
+    source {
+        maker "JST"; mpn "BM04B-SRSS-TB(LF)(SN)"; lcsc "C160390"
+        cpl 0deg guessed
+        price 0.2551USD; price 0.2043USD from 50; price 0.1794USD from 150
+        price 0.1572USD from 1500; price 0.1512USD from 3000; price 0.1476USD from 4500
+        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/00659630c8ad1e2184fc3218d8262faf.pdf"
+    }
+    footprint "top-4" {
+        pad 1 rect 0.6mm x 1.55mm at -1.5mm 0mm
+        pad 2 rect 0.6mm x 1.55mm at -0.5mm 0mm
+        pad 3 rect 0.6mm x 1.55mm at 0.5mm 0mm
+        pad 4 rect 0.6mm x 1.55mm at 1.5mm 0mm
+        pad M1 rect 1.2mm x 1.8mm at -2.8mm -2.525mm
+        pad M2 rect 1.2mm x 1.8mm at 2.8mm -2.525mm
+        pin1 -2.5mm 0mm
+    }
+    body 6mm x 2.9mm x 4.25mm color "#e8e4d4"
+    opening window 7mm x 4.15mm at 0mm 0mm 4.25mm
+}
+
+part Bm06bSrssTbLfSn {
+    class connector
+    brief "BM06B-SRSS-TB(LF)(SN), 6 contacts, 1 mm, from above, 0.7 A"
+    pin 1 P1 passive max 0.7A
+    pin 2 P2 passive max 0.7A
+    pin 3 P3 passive max 0.7A
+    pin 4 P4 passive max 0.7A
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    pin 5 P5 passive max 0.7A
+    pin 6 P6 passive max 0.7A
+    plug "06SR-3S"
+    assumes "Takes 06SR-3S."
+    assumes "The document marks no contact 1: look at the part beside the drawing before you wire it."
+    assumes "Where its body lies over its contacts is taken for the middle, an estimate."
+    rating { volts 50V; amps 0.7A; ambient -25C..85C }
+    source {
+        maker "JST"; mpn "BM06B-SRSS-TB(LF)(SN)"; lcsc "C160392"
+        cpl 0deg guessed
+        price 0.3487USD; price 0.2825USD from 50; price 0.2541USD from 150
+        price 0.2187USD from 1500; price 0.203USD from 3000; price 0.1936USD from 4500
+        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/00659630c8ad1e2184fc3218d8262faf.pdf"
+    }
+    footprint "top-6" {
+        pad 1 rect 0.6mm x 1.55mm at -2.5mm 0mm
+        pad 2 rect 0.6mm x 1.55mm at -1.5mm 0mm
+        pad 3 rect 0.6mm x 1.55mm at -0.5mm 0mm
+        pad 4 rect 0.6mm x 1.55mm at 0.5mm 0mm
+        pad M1 rect 1.2mm x 1.8mm at -3.8mm -2.525mm
+        pad 5 rect 0.6mm x 1.55mm at 1.5mm 0mm
+        pad 6 rect 0.6mm x 1.55mm at 2.5mm 0mm
+        pad M2 rect 1.2mm x 1.8mm at 3.8mm -2.525mm
+        pin1 -3.5mm 0mm
+    }
+    body 8mm x 2.9mm x 4.25mm color "#e8e4d4"
+    opening window 9mm x 4.15mm at 0mm 0mm 4.25mm
+}

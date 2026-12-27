@@ -30,3 +30,19 @@ fn keeps_what_it_promises() {
     let v = nihilo(&dir.0, &[&["sim"], &names[..]].concat());
     assert_eq!(v["ok"], true, "{v:#}");
 }
+
+/// Duties that the firmware writes too late count one period later, and the current overshoots; `hal_motor.h` tells it with the
+/// next period. Here the firmware stands still when it hears that while the bridge is on, and keeps no promise then.
+#[test]
+fn its_duties_are_in_time() {
+    let project = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/joint24");
+    let dir = Dir::new("joint24-late");
+    copy(&project, &dir.0);
+    let main = dir.0.join("fw/main.c");
+    let text = std::fs::read_to_string(&main).unwrap();
+    let first = "    (void)context;\n";
+    assert_eq!(text.matches(first).count(), 1);
+    std::fs::write(&main, text.replace(first, "    (void)context;\n    while (now->late && on) {\n    }\n")).unwrap();
+    let v = nihilo(&dir.0, &["sim", "strong"]);
+    assert_eq!(v["ok"], true, "{v:#}");
+}

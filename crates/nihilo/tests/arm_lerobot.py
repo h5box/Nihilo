@@ -22,6 +22,17 @@ from lerobot.motors import Motor, MotorNormMode, SerialMotorsBus
 
 NAMES = [f"m{i}" for i in range(1, 7)]
 WAY = [500, 800, -700, -400, 500, 500]
+# What a round of `goals` takes at most, ms of the board's own time. At 1 Mbit/s a byte takes 10 us. The goals are one packet
+# of 8 + 6 * 3 bytes, the question for the places one of 8 + 6, and six servos wait 500 us each and answer with 8 bytes.
+WIRE = (26 + 14 + 6 * 8) * 0.01 + 6 * 0.5
+# Both packets may find the board in a question of its own to a servo: 8 bytes, the wait and at most 50 bytes.
+OWN = 2 * (58 * 0.01 + 0.5)
+# Goals, question and answers go through the port once each, which the simulation looks at every 2 ms (STRIDE of live.rs).
+# On top comes what the program sleeps between two rounds, and what the computer takes to wake the two programs in turn:
+# an estimate, 9 ms a round were seen with every core busy. Both go by the clock, so they count by the pace of the board.
+# With that a slow computer makes no round too long; a servo or a board that lets the program wait does on any.
+ROUND = WIRE + OWN + 3 * 2
+WAKING = 0.01  # s
 # LeRobot waits 50 ms for an answer, by the clock on the wall, for which a simulation on a busy computer is late now and
 # then. An answer that is lost never comes and is missed here, too. The scenarios of the board ask within 20 ms of its
 # own time.
@@ -43,6 +54,7 @@ class Board:
         self.port, self.process, self.begun, self.behind = port, sim, time.monotonic(), 0
         self.pace = "a pace that it has not told yet"
         self.last = collections.deque(maxlen=20)
+        self.control, self.told = None, threading.Event()
         threading.Thread(target=self.listen, args=(sim.stdout,), daemon=True).start()
 
     def listen(self, lines):
@@ -51,6 +63,23 @@ class Board:
             if pace := re.search(r"runs at ([\d.]+) times the pace", line):
                 self.pace = f"{pace[1]} times the pace of the clock"
                 self.behind += 5 * (1 - float(pace[1]))  # it says so every 5 s
+            if control := re.search(r"takes `set .* (/dev/pts/\d+) is the same", line):
+                self.control = control[1]
+                self.told.set()
+
+    def now(self):
+        """The board's own time in seconds, as the simulation says it."""
+        assert self.told.wait(30), "the simulation names no terminal for its control"
+        end = os.open(self.control, os.O_RDWR | os.O_NOCTTY)
+        try:
+            os.write(end, b"time\n")
+            said = b""
+            while not said.endswith(b"ok\n"):
+                assert select.select([end], [], [], 30)[0], "the simulation does not say its time"
+                said += os.read(end, 100)
+        finally:
+            os.close(end)
+        return float(re.fullmatch(r"([\d.]+) s\s+ok\s+", said.decode())[1])
 
     def seconds(self):
         return time.monotonic() - self.begun - self.behind
@@ -94,28 +123,33 @@ def live(nihilo, device, scenario):
 
 def goals(nihilo, device):
     with live(nihilo, device, "lerobot") as board:
-        moves(board.port)
+        moves(board)
 
 
-def moves(port):
-    bus = SerialMotorsBus(port, {n: Motor(i + 1, "sts3215", MotorNormMode.DEGREES) for i, n in enumerate(NAMES)})
+def moves(board):
+    bus = SerialMotorsBus(board.port, {n: Motor(i + 1, "sts3215", MotorNormMode.DEGREES) for i, n in enumerate(NAMES)})
     bus.connect()
     start = bus.sync_read("Present_Position", normalize=False)
     bus.sync_write("Goal_Position", start, normalize=False)
     bus.enable_torque()
-    rounds, clock = 0, time.perf_counter()
+    rounds, slept, begun, clock = 0, 0, board.now(), time.perf_counter()
     while (t := time.perf_counter() - clock) < 4:
         goals = {n: start[n] + int(w * (1 - math.cos(math.pi * t / 4)) / 2) for n, w in zip(NAMES, WAY)}
         bus.sync_write("Goal_Position", goals, normalize=False)
         bus.sync_read("Present_Position", normalize=False)
         rounds += 1
+        tired = time.perf_counter()
         time.sleep(0.01)
+        slept += time.perf_counter() - tired
+    passed = board.now() - begun
+    pace = passed / (time.perf_counter() - clock)
+    each, most = passed / rounds * 1000, ROUND + (slept / rounds + WAKING) * pace * 1000  # ms
     time.sleep(1.5)
     end = bus.sync_read("Present_Position", normalize=False)
     off = {n: end[n] - start[n] - w for n, w in zip(NAMES, WAY)}
-    print(f"{rounds} rounds in 4 s; steps from the last goal: {off}")
+    print(f"{rounds} rounds in 4 s, {each:.1f} ms of the board's time each, {most:.1f} at most; steps from the last goal: {off}")
     # Three degrees: the servos have no integral part, the arm has a weight.
-    assert rounds > 50 and all(abs(x) < 34 for x in off.values())
+    assert each < most and all(abs(x) < 34 for x in off.values())
     bus.disconnect()
 
 

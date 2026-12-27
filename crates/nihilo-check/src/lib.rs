@@ -15,6 +15,7 @@ mod ends;
 mod facts;
 mod gates;
 mod inlet;
+mod kicks;
 mod labels;
 mod leaks;
 mod load;
@@ -97,6 +98,7 @@ fn at_one_end(d: &Design) -> Diags {
     currents::check(&f, &mut out);
     catch::check(&f, &mut out);
     sparks::check(&f, &mut out);
+    kicks::check(&f, &mut out);
     magnet::check(&f, &mut out);
     loose::check(&f, &mut out);
     gates::check(&f, &mut out);

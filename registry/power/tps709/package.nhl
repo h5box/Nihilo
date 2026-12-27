@@ -1,0 +1,70 @@
+package "1.0.0"
+brief "3.3 V, 150 mA, SOT-23-5; and 1 more"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SBVS186H, revision H, JULY
+// 2021.
+part Tps70933dbvr {
+    class regulator
+    brief "TPS70933DBVR, 3.3 V, 150 mA, SOT-23-5"
+    pin 1 IN power-in operating 2.7V..30V absolute -0.3V..32V
+    pin 2 GND ground
+    pin 3 EN input vih 900mV vil 400mV absolute -0.3V..7V required
+    pin 4 NC no-connect
+    pin 5 OUT power-out operating 3.267V..3.333V absolute -0.3V..7V
+    need decoupling IN 1uF within 4mm
+    need decoupling OUT 2.2uF within 4mm at-most 47uF esr 0ohm..0.2ohm
+    assumes "Left out: that it takes 350 uA itself at full load."
+    assumes "Left out: that it switches off at 158 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    model {
+        ldo reg IN OUT GND EN volts 3.3V dropout_ohms 6.4ohm limit 320mA iq 1.15uA en_volts 650mV out_ohms 133mohm line 0.000117 soft_start 200us
+        load self IN GND amps 150nA volts_min 1V
+    }
+    rating { watts 0.47W; amps 150mA; theta-ja 212.1C/W; theta-jb 39.5C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS70933DBVR"; lcsc "C89347"
+        cpl 180deg guessed
+        price 0.3391USD; price 0.2607USD from 50; price 0.2223USD from 150
+        price 0.1881USD from 500; price 0.1787USD from 3000; price 0.1731USD from 6000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tps709.pdf"
+    }
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}
+
+part Tps70950dbvr {
+    class regulator
+    brief "TPS70950DBVR, 5.0 V, 150 mA, SOT-23-5"
+    pin 1 IN power-in operating 2.7V..30V absolute -0.3V..32V
+    pin 2 GND ground
+    pin 3 EN input vih 900mV vil 400mV absolute -0.3V..7V required
+    pin 4 NC no-connect
+    pin 5 OUT power-out operating 4.95V..5.05V absolute -0.3V..7V
+    need decoupling IN 1uF within 4mm
+    need decoupling OUT 2.2uF within 4mm at-most 47uF esr 0ohm..0.2ohm
+    assumes "Left out: that it takes 350 uA itself at full load."
+    assumes "Left out: that it switches off at 158 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    model {
+        ldo reg IN OUT GND EN volts 5V dropout_ohms 4.6ohm limit 320mA iq 1.25uA en_volts 650mV out_ohms 133mohm line 0.000125 soft_start 500us
+        load self IN GND amps 150nA volts_min 1V
+    }
+    rating { watts 0.47W; amps 150mA; theta-ja 212.1C/W; theta-jb 39.5C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS70950DBVR"; lcsc "C96028"
+        cpl 180deg guessed
+        price 0.5737USD; price 0.4606USD from 10; price 0.4033USD from 30
+        price 0.3475USD from 100; price 0.3131USD from 500; price 0.2967USD from 1000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tps709.pdf"
+    }
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

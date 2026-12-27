@@ -1,0 +1,36 @@
+// The currents of the table, with the voltages that it allows. A second is long enough for none of them to count as lasting.
+use passive
+use world/bench-supply
+use world/bench-load
+use diode/bat54l
+
+device Test {
+    net GND ground
+    net IN111 12V
+    net OUT111 12V
+    d111: Bat54l
+    d111.A -- IN111
+    d111.K -- OUT111
+    harness {
+        s111: BenchSupply
+        s111.P -- IN111
+        s111.N -- GND
+        l111: BenchLoad
+        l111.P -- OUT111
+        l111.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario drops for 1000ms {
+    set s111.volts 12V
+    at 1ms set l111.amps 100uA
+    at 2ms set l111.amps 1mA
+    at 3ms set l111.amps 10mA
+    at 4ms set l111.amps 30mA
+    at 5ms set l111.amps 0A
+    expect volts OUT111 11.759V..11.798V from 1.5ms to 2ms
+    expect volts OUT111 11.678V..11.733V from 2.5ms to 3ms
+    expect volts OUT111 11.598V..11.678V from 3.5ms to 4ms
+    expect volts OUT111 11.496V..11.621V from 4.5ms to 5ms
+}

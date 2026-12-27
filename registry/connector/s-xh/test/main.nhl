@@ -1,0 +1,37 @@
+// The current of one contact flows on the nets of all. Nothing measures what goes through a contact, so more of it would pass.
+use passive
+use world/bench-supply
+use world/bench-load
+use connector/s-xh
+
+device Test {
+    net V1 4V
+    net GND ground
+    j11: SXhS2bXhALfSn
+    j11.P1 -- V1
+    j11.P2 -- GND
+    j21: SXhS3bXhALfSn
+    j21.P1 -- V1
+    j21.P2 -- GND
+    j21.P3 -- V1
+    j31: SXhS4bXhALfSn
+    j31.P1 -- V1
+    j31.P2 -- GND
+    j31.P3 -- V1
+    j31.P4 -- GND
+    harness {
+        main: BenchSupply
+        main.P -- V1
+        main.N -- GND
+        load: BenchLoad
+        load.P -- V1
+        load.N -- GND
+    }
+    board { place j11 edge bottom; place j21 edge bottom; place j31 edge bottom; test-points none }
+}
+
+scenario loaded for 20ms {
+    set main.volts 4V
+    at 5ms set load.amps 3A
+    expect volts V1 3.82V..4.05V from 10ms
+}

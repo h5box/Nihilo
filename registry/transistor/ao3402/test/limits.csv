@@ -1,0 +1,10 @@
+# Alpha & Omega Semiconductor, revision 6.1, December 2023
+part,what,pin,low,high,page
+Ao3402,volts,,,30V,1
+Ao3402,gate,,,12V,1
+Ao3402,theta-ja,,,100C/W,1
+Ao3402,junction,,-55C,150C,1
+Ao3402,ambient,,,,-
+Ao3402,watts,,,1.4W,1
+Ao3402,amps,,,4A,1
+Ao3402,peak-amps,,,15A,1

@@ -1,0 +1,35 @@
+package "1.0.0"
+brief "N-channel, 60 V, 380 mA, 1.33 ohm at 4.5 V, SOT-23"
+
+use model/gate
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, 2N7002K/D, revision 21, November, 2026.
+part N2n7002k {
+    class transistor
+    brief "2N7002KT1G, N-channel, 60 V, 380 mA, 1.33 ohm at 4.5 V, SOT-23"
+    pin 1 G passive required
+    pin 2 S passive required
+    pin 3 D passive required
+    param least voltage 1V
+    param most voltage 2.3V
+    assumes "The capacitances of the gate take the charge that the document tells, which is what switching costs."
+    assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
+    assumes "That its resistance is 1.7 times as high at 125 C is an estimate: the document does not tell it."
+    model {
+        nmos n1 D G S vto 1.303V kp 1.48 lambda 0.01 rds 1.11ohm cgs 123pF cgd 10pF cds 2pF body_is 6.32e-12A body_n 1.2 body_rs 250mohm
+    }
+    behavior "model/gate/gate.c" { symbol gate_model }
+    rating { watts 420mW; volts 60V; amps 380mA; peak-amps 5.0A; gate 20V; hot 1.7; theta-ja 300C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "onsemi"; mpn "2N7002KT1G"; lcsc "C116584"
+        cpl 180deg guessed
+        price 0.0382USD; price 0.03USD from 100; price 0.0259USD from 300
+        price 0.023USD from 3000; price 0.0205USD from 6000; price 0.0192USD from 9000
+        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/2n7002k-d.pdf"
+    }
+    footprint "SOT-23" {
+        sot 3 pitch 0.95mm span 1.95mm pad 0.95mm x 0.56mm rect
+        pin1 -1.95mm 0.95mm
+    }
+    body 1.3mm x 2.9mm x 1.11mm color "#202020"
+}

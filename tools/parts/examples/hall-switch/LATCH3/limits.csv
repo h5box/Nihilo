@@ -1,0 +1,9 @@
+part,what,pin,low,high,page
+all,absolute,VCC,-0.3V,6V,1
+all,absolute,OUT,-0.3V,6V,1
+all,operating,VCC,2.7V,5.5V,1
+all,max,OUT,-,20mA,1
+all,theta-ja,,-,300C/W,1
+all,junction,,-40C,150C,1
+all,ambient,,-40C,125C,1
+all,esd-hbm,,-,2000V,1

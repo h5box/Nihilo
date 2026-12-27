@@ -1,0 +1,113 @@
+package "1.0.0"
+brief "CAN FD up to 5 Mbit/s, 4.5 V to 5.5 V, VIO, SO8; and 2 more"
+
+use comms/can
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: NXP Semiconductors, TJA1044, 16 January 2023.
+part Tja1044gt3 {
+    class logic
+    brief "TJA1044GT/3, CAN FD up to 5 Mbit/s, 4.5 V to 5.5 V, VIO, SO8"
+    pin 1 TXD input supply VIO vih 0.7 vil 0.3 pull 10.2kohm absolute -0.3V..7V over-supply 0.3V
+    pin 2 GND ground
+    pin 3 VCC power-in draws 60mA operating 4.5V..5.5V absolute -0.3V..7V
+    pin 4 RXD output supply VIO drive 100ohm max 1mA absolute -0.3V..7V over-supply 0.3V
+    pin 5 VIO power-in draws 300uA operating 2.91V..5.5V absolute -0.3V..7V
+    pin 6 CANL analog absolute -42V..42V capacitance 20pF required
+    pin 7 CANH analog supply CANL absolute -42V..42V over-supply 27V capacitance 20pF required
+    pin 8 STB input supply VIO vih 0.7 vil 0.3 pull 183kohm absolute -0.3V..7V over-supply 0.3V
+    param send time 77.5ns
+    param receive time 62.5ns
+    param timeout time 3ms
+    param turn time 10us
+    param amps_off current 100nA
+    param amps_standby current 100nA
+    param amps_silent current 5mA
+    param amps_normal current 5mA
+    param apart voltage 27V
+    param io_on voltage 2.33V
+    param io_standby current 0uA
+    param io_normal current 170uA
+    port can can { tx TXD; rx RXD }
+    port bus canbus { h CANH; l CANL }
+    need decoupling VCC 100nF within 5mm
+    need decoupling VIO 100nF within 5mm
+    assumes "Left out: the current of the bits while frames pass, and that it is woken by the bus."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That it takes 10 us to change its mode, and that it draws 100 nA while it is off, are estimates."
+    assumes "Below which VIO it stops is an estimate, a fifth under the lowest that it is made for."
+    assumes "The resistance of RXD, 100 ohm, is an estimate."
+    model {
+        switch dominant_h VCC CANH ron 45ohm
+        switch dominant_l CANL GND ron 45ohm
+        switch middle_h VCC m ron 10kohm
+        switch middle_l m GND ron 10kohm
+        resistor in_h m CANH ohms 10kohm
+        resistor in_l m CANL ohms 10kohm
+    }
+    behavior "comms/can/can.c" { symbol can_transceiver; supply VCC on 2.7V off 2.6V }
+    rating { watts 1.3W; theta-ja 94C/W; junction -40C..150C; esd-hbm 4000V; esd-bus 8000V }
+    source {
+        maker "NXP Semiconductors"; mpn "TJA1044GT/3"; lcsc "C22387352"
+        cpl 0deg guessed
+        price 0.5311USD; price 0.4229USD from 10; price 0.3688USD from 30
+        price 0.3164USD from 100; price 0.2836USD from 500; price 0.2672USD from 1000
+        as-of "2026-10-09"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/bda031034c4cd77469bdb9c780fe6a9f.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "SO8" {
+        dual 8 pitch 1.27mm span 5.8mm..6.2mm lead 0.4mm..1mm x 0.36mm..0.49mm
+        pin1 -4mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+part Tja1044gt {
+    class logic
+    brief "TJA1044, CAN FD up to 5 Mbit/s, 4.5 V to 5.5 V, SO8; and 1 more"
+    param version text
+    catalog "tja1044gt.csv"
+    pin 1 TXD input supply VCC vih 2V vil 800mV pull 10.2kohm absolute -0.3V..7V over-supply 0.3V
+    pin 2 GND ground
+    pin 3 VCC power-in draws 60mA operating 4.5V..5.5V absolute -0.3V..7V
+    pin 4 RXD output supply VCC drive 100ohm max 1mA absolute -0.3V..7V over-supply 0.3V
+    pin 6 CANL analog absolute -42V..42V capacitance 20pF required
+    pin 7 CANH analog supply CANL absolute -42V..42V over-supply 27V capacitance 20pF required
+    pin 8 STB input supply VCC vih 2V vil 800mV pull 183kohm absolute -0.3V..7V over-supply 0.3V
+    pin 5 NC no-connect
+    param send time 77.5ns
+    param receive time 62.5ns
+    param timeout time 3ms
+    param turn time 10us
+    param amps_off current 5uA
+    param amps_standby current 10uA
+    param amps_silent current 5mA
+    param amps_normal current 5mA
+    param apart voltage 27V
+    port can can { tx TXD; rx RXD }
+    port bus canbus { h CANH; l CANL }
+    need decoupling VCC 100nF within 5mm
+    assumes "Left out: the current of the bits while frames pass, and that it is woken by the bus."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That it takes 10 us to change its mode, and that it draws 5 uA while it is off, are estimates."
+    assumes "The resistance of RXD, 100 ohm, is an estimate."
+    model {
+        switch dominant_h VCC CANH ron 45ohm
+        switch dominant_l CANL GND ron 45ohm
+        switch middle_h VCC m ron 10kohm
+        switch middle_l m GND ron 10kohm
+        resistor in_h m CANH ohms 10kohm
+        resistor in_l m CANL ohms 10kohm
+    }
+    behavior "comms/can/can.c" { symbol can_transceiver; supply VCC on 2.5V off 2.4V }
+    rating { watts 1.3W; theta-ja 94C/W; junction -40C..150C; esd-hbm 4000V; esd-bus 8000V }
+    source {
+        maker "NXP Semiconductors"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/bda031034c4cd77469bdb9c780fe6a9f.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "SO8" {
+        dual 8 pitch 1.27mm span 5.8mm..6.2mm lead 0.4mm..1mm x 0.36mm..0.49mm
+        pin1 -4mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

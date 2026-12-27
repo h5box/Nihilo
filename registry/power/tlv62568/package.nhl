@@ -1,0 +1,65 @@
+package "1.0.0"
+brief "Step-down, 5.5 V, 1 A, SOT-23-5"
+
+use model/converter
+use model/step-down
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSD89B, revision B,
+// NOVEMBER 2017.
+part Tlv62568 {
+    class regulator
+    brief "TLV62568DBVR, step-down, 5.5 V, 1 A, SOT-23-5"
+    pin 1 EN input vih 1.2V vil 400mV absolute -0.3V..6V required
+    pin 2 GND ground
+    pin 3 SW power-out required
+    pin 4 VIN power-in operating 2.5V..5.5V absolute -0.3V..6V
+    pin 5 FB analog absolute -0.3V..5.5V required
+    param feedback voltage 600mV
+    param hertz frequency 1.5MHz
+    param gain number 18.8
+    param lag time 23.9us
+    param coil inductance 2.2uH
+    param most current 1.5A
+    param most_after current 0A
+    param least current 100mA
+    param rise time 700us
+    param patience time 0s
+    param rest time 0s
+    param shortest time 100ns
+    param widest number 1
+    param good_fall number 0.9
+    param good_rise number 0.93
+    param quiet current 35uA
+    param rest_amps current 100nA
+    param edge time 10ns
+    param charge number 4e-09
+    param high resistance 150mohm
+    param low resistance 100mohm
+    need decoupling VIN 4.7uF within 5mm
+    assumes "The lowest voltage of SW is left out: the lower switch carries the current of the coil below ground between two pulses."
+    assumes "Nor is its highest here, 0.3 V above VIN."
+    assumes "Left out: that it switches off at 150 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 18.8 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 4 nC), and the shortest pulse, 100 ns."
+    model {
+        bridge stage VIN HALF GND hertz 1.5MHz ron_high 145mohm ron_low 95mohm vf 0.8V on 0
+        resistor sense HALF SW ohms 5mohm
+        capacitor node SW GND farads 100pF esr 200ohm
+        load self VIN GND amps 100nA volts_min 1V
+    }
+    behavior "model/step-down/buck.c" { symbol step_down_model; supply VIN on 2.4V off 2.3V }
+    rating { watts 0.52W; amps 1A; theta-ja 191.6C/W; theta-jb 44.5C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TLV62568DBVR"; lcsc "C163219"
+        cpl 180deg guessed
+        price 0.0754USD; price 0.0592USD from 50; price 0.0509USD from 150
+        price 0.044USD from 500; price 0.0415USD from 3000; price 0.0399USD from 6000
+        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/tlv62568.pdf"
+    }
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

@@ -343,12 +343,18 @@ fn pulls(e: &mut Elab, notes: &mut Vec<Diag>) {
             } else {
                 g.ground()
             };
-            let Some(target) = target else { continue };
+            let Some(own) = target else { continue };
             // Whoever ties or pulls the pin to a rail has decided on its level, whichever it is.
             let rail = |n: usize| g.nets[n].kind != NetKind::Signal;
             if net.is_some_and(|n| rail(n) || drawn_resistors(e, &g, &parts, n).any(|(_, far)| rail(far))) {
                 continue;
             }
+            let target = net.filter(|_| up).map_or(own, |n| pull_target(e, &g, n, own));
+            let other = if target == own {
+                String::new()
+            } else {
+                format!("; it goes to {}, for not all others at the wire suit {}", g.nets[target].name, g.nets[own].name)
+            };
             let Some(res) = part_type(e, &RES) else { return };
             let owner = e.parts[part].path.clone();
             let name = def.pins[pin].name.clone();
@@ -362,7 +368,7 @@ fn pulls(e: &mut Elab, notes: &mut Vec<Diag>) {
                 )
                 .at_opt(e.parts[part].at.as_ref())
                 .about(path)
-                .help(format!("{} must not float", name)),
+                .help(format!("{name} must not float{other}")),
             );
         }
     }
@@ -504,6 +510,29 @@ fn bus_supply(e: &Elab, g: &Groups, net: usize) -> Result<Option<usize>, String>
     let weak = cells.iter().min_by(|a, b| a.3.total_cmp(&b.3)).unwrap();
     let show = |v| format_si(v, Unit::Volt);
     Err(format!("{} needs {} for a high level, {} survives {}", picky.4, show(picky.2), weak.4, show(weak.3)))
+}
+
+/// Where a resistor takes a wire up: to the supply of the pin that wants it, or, if somebody else at the wire does not bear that or does not
+/// read it as high, to the lowest supply of the others that suits all. If none does, what is wrong with its own is told by `check`.
+fn pull_target(e: &Elab, g: &Groups, net: usize, own: usize) -> usize {
+    let digital = |&&(p, pin): &&(usize, usize)| {
+        let def = &e.parts[p].template.def;
+        def.pins[pin].kind.is_digital() && !def.is_virtual()
+    };
+    let cells: Vec<(usize, usize)> = g.nets[net].pins.iter().filter(digital).copied().collect();
+    let suits = |v: f64| {
+        cells.iter().all(|&(p, pin)| {
+            let def = &e.parts[p].template.def.pins[pin];
+            let listens = !matches!(def.kind, PinKind::Output | PinKind::OpenDrain);
+            let supply = supply_net(e, g, p, pin).and_then(|n| g.nets[n].volts);
+            v <= survives(e, g, p, pin) && (!listens || supply.is_none_or(|supply| v >= needs_for_high(def, supply)))
+        })
+    };
+    let mut others: Vec<(f64, usize)> =
+        cells.iter().filter_map(|&(p, pin)| supply_net(e, g, p, pin)).filter_map(|n| Some((g.nets[n].volts?, n))).collect();
+    others.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let fits = |n: usize| g.nets[n].volts.is_none_or(suits);
+    if fits(own) { own } else { others.into_iter().find(|(v, _)| suits(*v)).map_or(own, |(_, n)| n) }
 }
 
 fn supply_net(e: &Elab, g: &Groups, part: usize, pin: usize) -> Option<usize> {

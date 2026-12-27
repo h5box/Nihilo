@@ -3,7 +3,7 @@ all,topology,-,linear,-,-,2
 all,cells,-,1x,-,-,2
 all,charge_voltage,4.158V,4.2V,4.242V,-,5
 all,current_constant,-,1100V,-,-,9
-all,charge_current,?,?,?,rset=2.4kohm,5
+all,charge_current,425mA,500mA,575mA,rset=2.4kohm,5
 all,charge_current,850mA,1000mA,1150mA,rset=1.1kohm,5
 all,slow_threshold,2.8V,2.9V,3.0V,-,5
 all,slow_current,?,130mA,?,rset=1.1kohm,5
@@ -24,8 +24,8 @@ all,input_capacitor,-,10uF,-,-,3
 all,output_capacitor,-,10uF,-,-,3
 all,enable_high,-,-,-,-,-
 all,enable_low,-,-,-,-,-
-all,enable_rise,?,?,?,-,5
-all,enable_fall,?,?,?,-,5
+all,enable_rise,0.65V,0.8V,0.95V,-,5
+all,enable_fall,0.6V,0.75V,0.9V,-,5
 all,enable_active,-,high,-,-,7
 all,enable_open,-,-,-,-,-
 all,enable_ohms,-,-,-,-,-
@@ -36,7 +36,7 @@ all,lockout_hysteresis,150mV,200mV,300mV,-,5
 all,theta_jb,-,-,-,-,-
 all,theta_jc_bottom,-,-,-,-,-
 all,junction_most,-,-,145C,-,2
-all,shutdown_temperature,-,?,-,-,10
+all,shutdown_temperature,-,150C,-,-,10
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-
 all,counts_from,-,Vcc,-,pin=PROG,2

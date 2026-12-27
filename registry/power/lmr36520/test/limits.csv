@@ -1,0 +1,18 @@
+# Texas Instruments, SNVSBF0C, revision C, SEPTEMBER 2019 - REVISED NOVEMBER 2025
+part,what,pin,low,high,page
+Lmr36520,absolute,VIN,-0.3V,70V,5
+Lmr36520,operating,VIN,4.2V,65V,5
+Lmr36520,absolute,EN,-0.3V,70.3V,5
+Lmr36520,absolute,PG,-0.3V,20V,5
+Lmr36520,absolute,FB,-0.3V,5.5V,5
+Lmr36520,absolute,VCC,-0.3V,5.5V,5
+Lmr36520,operating,VCC,,,-
+Lmr36520,absolute,BOOT,,,-
+Lmr36520,over-supply,BOOT,,5.5V,5
+Lmr36520,absolute,SW,,70.3V,5
+Lmr36520,amps,,,2A,5
+Lmr36520,theta-ja,,,42.9C/W,6
+Lmr36520,junction,,-40C,125C,5
+Lmr36520,ambient,,-40C,125C,33
+Lmr36520,esd-hbm,,,2500V,5
+Lmr36520,watts,,,,-

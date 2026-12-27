@@ -26,8 +26,8 @@ all,input_ohms,-,100kohm,-,pin=IN1,5
 all,input_ohms,-,100kohm,-,pin=IN2,5
 all,input_pull,-,down,-,pin=IN1,5
 all,input_pull,-,down,-,pin=IN2,5
-all,input_current,-,?,100uA,pin=IN1,5
-all,input_current,-,?,100uA,pin=IN2,5
+all,input_current,-,-,100uA,pin=IN1,5
+all,input_current,-,-,100uA,pin=IN2,5
 all,lockout_rise,4.15V,4.3V,4.45V,-,5
 all,lockout_fall,4.05V,4.2V,4.35V,-,5
 all,lockout_hysteresis,-,100mV,-,-,5

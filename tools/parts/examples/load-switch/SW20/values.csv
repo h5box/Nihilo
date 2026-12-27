@@ -1,0 +1,17 @@
+part,item,least,typical,most,condition,page
+all,switches,-,1x,-,-,1
+all,on_ohms,-,70mohm,90mohm,vin=5V,2
+all,on_ohms,-,82mohm,100mohm,vin=3.3V,2
+all,quiescent_current,-,40uA,65uA,vin=5.5V,2
+all,shutdown_current,-,0.5uA,1uA,vin=5.5V,2
+all,limit_current,2.3A,2.9A,3.5A,-,2
+all,short_current,-,1.4A,-,-,2
+all,rise_time,-,1.5ms,-,vin=5V ct=-,2
+all,on_delay,-,1ms,-,vin=5V,2
+all,discharge_ohms,-,100ohm,-,-,2
+all,reverse,-,blocked,-,-,2
+all,enable_high,1.2V,-,-,-,2
+all,enable_low,-,-,0.4V,-,2
+all,enable_active,-,high,-,-,1
+all,shutdown_temperature,-,150C,-,-,2
+all,input_capacitor,-,1uF,-,-,1

@@ -1,0 +1,10 @@
+part,pad,name,kind
+Drv8251a,1,IPROPI,analog
+Drv8251a,2,IN2,input
+Drv8251a,3,IN1,input
+Drv8251a,4,VREF,analog
+Drv8251a,5,VM,power-in
+Drv8251a,6,OUT1,passive
+Drv8251a,7,GND,ground
+Drv8251a,8,OUT2,passive
+Drv8251a,EP,EP,ground

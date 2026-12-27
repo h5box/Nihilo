@@ -1,0 +1,11 @@
+part,pad,name,kind
+Tpd4e05u06,1,D1P,passive
+Tpd4e05u06,2,D1N,passive
+Tpd4e05u06,3,GND,ground
+Tpd4e05u06,8,GND,ground
+Tpd4e05u06,4,D2P,passive
+Tpd4e05u06,5,D2N,passive
+Tpd4e05u06,6,NC1,no-connect
+Tpd4e05u06,7,NC2,no-connect
+Tpd4e05u06,9,NC3,no-connect
+Tpd4e05u06,10,NC4,no-connect

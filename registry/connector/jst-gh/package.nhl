@@ -1,10 +1,11 @@
 package "1.0.0"
 brief "JST GH: small headers with a lock, 1.25 mm, 1 A on each contact"
-// JST's sheet "GH CONNECTOR", pages 1 to 3, and the drawing WAFER-GH1.25-NPWB of XUNPU, rev. A.
+// JST's sheet "GH CONNECTOR" of 2 April 2024, pages 1 to 3, and the drawing WAFER-GH1.25-NPWB of XUNPU, rev. A.
 // JST's board layout is seen from the side of the header: pin 1 is on the left while the opening
 // is below. XUNPU does not number its pins; the numbers are those of the JST part it replaces.
 // The plug goes in one way only and locks. Which contact carries what is up to the device: with
 // supply and signal side by side, a plug that is pulled at an angle can touch both.
+// The warmest contact may have 85 C, its own warming by the current included.
 // 1 A is for wires of AWG 26, the thickest that the contacts take.
 // The housing slides in just above the board, which reaches 0.8 mm farther than the header.
 
@@ -18,13 +19,13 @@ part Gh3 {
     // Solder tabs that hold the housing.
     pin M1 TAB1 no-connect
     pin M2 TAB2 no-connect
-    rating { amps 1A; volts 50V; ambient -40C..105C; wires ..0.13mm2 }
+    rating { amps 1A; volts 50V; ambient -25C..85C; wires ..0.13mm2 }
     source {
         maker "JST"; mpn "SM03B-GHS-TB(LF)(SN)"; lcsc "C514175"
         cpl 180deg
         price 0.1718USD from 5; price 0.1428USD from 50; price 0.1284USD from 150
         price 0.1175USD from 500; price 0.1088USD from 2500; price 0.1044USD from 5000
-        as-of "2026-12-24"; datasheet "https://www.jst-mfg.com/product/pdf/eng/eGH.pdf"
+        as-of "2026-12-24"; datasheet "https://www.jst.com/wp-content/uploads/2025/06/eGH.pdf"
     }
     footprint "JST-GH-SM03B" {
         pad 1 rect 0.6mm x 1.7mm at -1.25mm 1.85mm
@@ -50,13 +51,13 @@ part Gh4 {
     // Solder tabs that hold the housing.
     pin M1 TAB1 no-connect
     pin M2 TAB2 no-connect
-    rating { amps 1A; volts 50V; ambient -40C..105C; wires ..0.13mm2 }
+    rating { amps 1A; volts 50V; ambient -25C..85C; wires ..0.13mm2 }
     source {
         maker "JST"; mpn "SM04B-GHS-TB(LF)(SN)"; lcsc "C189895"
         cpl 180deg
         price 0.3069USD from 5; price 0.27USD from 50; price 0.2542USD from 150
         price 0.2345USD from 500; price 0.2234USD from 2500; price 0.2181USD from 5000
-        as-of "2026-12-24"; datasheet "https://www.jst-mfg.com/product/pdf/eng/eGH.pdf"
+        as-of "2026-12-24"; datasheet "https://www.jst.com/wp-content/uploads/2025/06/eGH.pdf"
     }
     footprint "JST-GH-SM04B" {
         pad 1 rect 0.6mm x 1.7mm at -1.875mm 1.85mm
@@ -85,13 +86,13 @@ part Gh6 {
     // Solder tabs that hold the housing.
     pin M1 TAB1 no-connect
     pin M2 TAB2 no-connect
-    rating { amps 1A; volts 50V; ambient -40C..105C; wires ..0.13mm2 }
+    rating { amps 1A; volts 50V; ambient -25C..85C; wires ..0.13mm2 }
     source {
         maker "JST"; mpn "SM06B-GHS-TB(LF)(SN)"; lcsc "C133065"
         cpl 180deg
         price 0.2621USD from 5; price 0.2151USD from 50; price 0.1949USD from 150
         price 0.1698USD from 500; price 0.1586USD from 2500; price 0.1519USD from 5000
-        as-of "2026-12-24"; datasheet "https://www.jst-mfg.com/product/pdf/eng/eGH.pdf"
+        as-of "2026-12-24"; datasheet "https://www.jst.com/wp-content/uploads/2025/06/eGH.pdf"
     }
     footprint "JST-GH-SM06B" {
         pad 1 rect 0.6mm x 1.7mm at -3.125mm 1.85mm

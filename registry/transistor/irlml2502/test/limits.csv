@@ -1,0 +1,10 @@
+# International Rectifier, April 24 2014
+part,what,pin,low,high,page
+Irlml2502,volts,,,20V,1
+Irlml2502,gate,,,12V,1
+Irlml2502,theta-ja,,,75C/W,1
+Irlml2502,junction,,-55C,150C,1
+Irlml2502,ambient,,,,-
+Irlml2502,watts,,,1.25W,1
+Irlml2502,amps,,,4.2A,1
+Irlml2502,peak-amps,,,33A,1

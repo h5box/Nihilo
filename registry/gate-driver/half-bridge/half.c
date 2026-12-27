@@ -37,6 +37,9 @@ static void ask(nh_part *p, const leg *l, bool to[SIDES]) {
 #ifdef INVERTS
     to[1] ^= nh_level(p, INVERTS);
 #endif
+#ifdef LOWER_TURNED
+    to[1] ^= LOWER_TURNED;
+#endif
 #ifdef ENABLES
     static const int PINS[SIDES] = {ENABLES};
     to[0] = to[0] && nh_level(p, PINS[0]);
@@ -129,6 +132,11 @@ static void power(nh_part *p, void *state, bool on) {
     static const int PINS[SIDES] = {ENABLES};
     nh_pull(p, PINS[0], NH_HIGH);
     nh_pull(p, PINS[1], NH_HIGH);
+#endif
+#ifdef LOWER_TURNED
+    if (LOWER_TURNED)
+        for (int i = 0; i < LEGS_COUNT; i++)
+            nh_pull(p, LEGS[i].in[1], NH_HIGH);
 #endif
 #ifdef INVERTS
     if (nh_level(p, INVERTS))

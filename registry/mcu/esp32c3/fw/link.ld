@@ -20,12 +20,18 @@ SECTIONS {
     .text : {
         KEEP(*(.magic))
         KEEP(*(.init))
-        *(.text .text.*)
-        . = ALIGN(32); /* as much as the constants may ask for */
+        /* The files of the program are called program-000.o and so on: its code behind the drivers, and main() at the
+         * end. The constants begin at a multiple of 4 KiB, which is more than they may ask for: they stay where they are
+         * while main() grows by less, and so does whatever reads them. */
+        *(EXCLUDE_FILE(*program-[0-9][0-9][0-9].o) .text EXCLUDE_FILE(*program-[0-9][0-9][0-9].o) .text.*)
+        *(.text .text.[!m]* .text.m[!a]* .text.ma[!i]* .text.mai[!n]* .text.main?*)
+        *(.text.main)
+        . = ALIGN(4K);
     } > FLASH :code
 
     .rodata ADDR(.text) + SIZEOF(.text) - 0x42000000 + 0x3c000000 : AT(LOADADDR(.text) + SIZEOF(.text)) {
-        *(.rodata .rodata.* .srodata .srodata.*)
+        *(.rodata .rodata.[!s]* .srodata .srodata.*)
+        *(.rodata.*) /* strings: one more moves no others */
         . = ALIGN(16);
     } :constants
 

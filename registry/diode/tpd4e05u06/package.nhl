@@ -1,0 +1,50 @@
+package "1.0.0"
+brief "4 lines, 5.5 V stand-off, clamps 1 A at 10 V, USON-10"
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSBO7O, revision O, AUGUST
+// 2024.
+part Tpd4e05u06 {
+    class diode
+    brief "TPD4E05U06DQAR, 4 lines, 5.5 V stand-off, clamps 1 A at 10 V, USON-10"
+    pin 1 D1P passive
+    pin 2 D1N passive
+    pin 3 8 GND ground
+    pin 4 D2P passive
+    pin 5 D2N passive
+    pin 6 NC1 no-connect
+    pin 7 NC2 no-connect
+    pin 9 NC3 no-connect
+    pin 10 NC4 no-connect
+    assumes "It begins at the highest breakdown voltage of the table, and goes through 10 V at 1 A."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The document has no forward voltage: 0.8 V at 10 mA are an estimate."
+    assumes "How steep it is forwards is an estimate; it goes through the voltage of the table."
+    model {
+        diode d1 GND D1P is 8.7e-14A n 1.2 rs 500mohm cj 0.5pF bv 8.5V rbv 1.5ohm
+        diode d2 GND D1N is 8.7e-14A n 1.2 rs 500mohm cj 0.5pF bv 8.5V rbv 1.5ohm
+        diode d3 GND D2P is 8.7e-14A n 1.2 rs 500mohm cj 0.5pF bv 8.5V rbv 1.5ohm
+        diode d4 GND D2N is 8.7e-14A n 1.2 rs 500mohm cj 0.5pF bv 8.5V rbv 1.5ohm
+    }
+    rating { watts 0.38W; peak-amps 2.5A; theta-ja 327C/W; esd-hbm 4000V; esd-contact 12000V; standoff 5.5V }
+    source {
+        maker "Texas Instruments"; mpn "TPD4E05U06DQAR"; lcsc "C138714"
+        cpl 0deg guessed
+        price 0.0836USD; price 0.0663USD from 50; price 0.0573USD from 150
+        price 0.0499USD from 500; price 0.0473USD from 3000; price 0.0456USD from 6000
+        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/tpd4e05u06.pdf"
+    }
+    footprint "USON-10" {
+        pad 1 rect 0.565mm x 0.2mm at -0.4175mm 1mm
+        pad 2 rect 0.565mm x 0.2mm at -0.4175mm 0.5mm
+        pad 3 rect 0.565mm x 0.4mm at -0.4175mm 0mm
+        pad 4 rect 0.565mm x 0.2mm at -0.4175mm -0.5mm
+        pad 5 rect 0.565mm x 0.2mm at -0.4175mm -1mm
+        pad 6 rect 0.565mm x 0.2mm at 0.4175mm -1mm
+        pad 7 rect 0.565mm x 0.2mm at 0.4175mm -0.5mm
+        pad 8 rect 0.565mm x 0.4mm at 0.4175mm 0mm
+        pad 9 rect 0.565mm x 0.2mm at 0.4175mm 0.5mm
+        pad 10 rect 0.565mm x 0.2mm at 0.4175mm 1mm
+        pin1 -1.4mm 1mm
+    }
+    body 1mm x 2.5mm x 0.55mm color "#202020"
+}

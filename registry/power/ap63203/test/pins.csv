@@ -1,0 +1,13 @@
+part,pad,name,kind
+Ap63203wu7,1,FB,analog
+Ap63203wu7,2,EN,input
+Ap63203wu7,3,VIN,power-in
+Ap63203wu7,4,GND,ground
+Ap63203wu7,5,SW,power-out
+Ap63203wu7,6,BST,analog
+Ap63201wu7,1,FB,analog
+Ap63201wu7,2,EN,input
+Ap63201wu7,3,VIN,power-in
+Ap63201wu7,4,GND,ground
+Ap63201wu7,5,SW,power-out
+Ap63201wu7,6,BST,analog

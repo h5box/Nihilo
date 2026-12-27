@@ -1,0 +1,48 @@
+// C004
+// A tenth more than its input bears.
+use passive
+use world/bench-supply
+use world/bench-load
+use world/bench-parts
+use power/tps62160
+
+device Wrong {
+    net GND ground
+    net V1 22V
+    net O1 3.3V
+    net X1
+    net E1
+    u1: Tps62160dsgr
+    u1.VIN -- V1
+    u1.SW -- X1
+    u1.EN -- E1
+    u1.PGND -- GND
+    u1.AGND -- GND
+    u1.EP -- GND
+    net F1
+    u1.FB -- F1
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        e1: BenchSupply
+        e1.P -- E1
+        e1.N -- GND
+        l1: BenchCoil(2.2uH, ohms: 20mohm)
+        l1.A -- X1
+        l1.B -- O1
+        c1: BenchFarads(22uF)
+        c1.A -- O1
+        c1.B -- GND
+        a1: BenchLoad
+        a1.P -- O1
+        a1.N -- GND
+        u_1: BenchOhms(31.25kohm)
+        u_1.A -- O1
+        u_1.B -- F1
+        d_1: BenchOhms(10kohm)
+        d_1.A -- F1
+        d_1.B -- GND
+    }
+    board { test-points none }
+}

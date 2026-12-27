@@ -1,0 +1,3 @@
+mpn,is,n,rs,bv,volts,leaks
+SS12,3e-06A,1.191,28.5mohm,24V,20V,3uA..1.8mA
+SS16,4.5e-07A,1.274,48.9mohm,72V,60V,450nA..530uA

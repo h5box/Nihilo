@@ -6,7 +6,7 @@ use std::process::Command;
 
 // 20 x 20 x 50 mm of PLA are 24.8 g; the lever is 60 x 10 x 5 mm without its eye.
 const MACHINE: &str = r#"
-solid Post { material "PLA"; box body 20mm x 20mm x 50mm; hole pin 3.3mm in body.top depth 12mm }
+solid Post { brief "post of steel"; material "PLA"; box body 20mm x 20mm x 50mm; hole pin 3.3mm in body.top depth 12mm }
 solid Lever { material "PLA"; box bar from -10mm -5mm 0mm to 50mm 5mm 5mm; hole eye 4.5mm in bar.top through at 0mm 0mm }
 solid Washer { bought "washer 5.3 x 10" 0.4g; cylinder ring 10mm x 1mm; cut cylinder bore 5.3mm x 1mm }
 assembly Foot { put Post; put Washer at 0mm 0mm 50mm glued }
@@ -81,6 +81,27 @@ fn the_links_stand_where_the_joints_say() {
     }
     // The foot is put together before the whole.
     assert!(sheet.find("### Foot").unwrap() < sheet.find("### Whole").unwrap());
+    // A picture for each step, beside its words, and once more in a page that needs no other file.
+    assert!(
+        sheet.contains("3. turn 1 screw M4 x 16 in through Lever.eye, 10.0 mm into foot.Post\n\n   ![Step 3](steps/Whole-3.png)"),
+        "{sheet}"
+    );
+    let page = std::fs::read_to_string(at.join("steps.html")).unwrap();
+    for name in ["Foot-1", "Foot-2", "Whole-1", "Whole-2", "Whole-3"] {
+        assert!(files.contains(&format!("build/solids/steps/{name}.png").as_str()), "{files:?}");
+        let png = std::fs::read(at.join(format!("steps/{name}.png"))).unwrap();
+        assert!(page.contains(&nihilo_ir::base64::encode(&png)), "{name} is not in the page");
+    }
+    for says in [
+        "<h1>Putting swing together</h1>",
+        "<b>3</b>Turn in 1 screw M4 x 16, cylinder head, through: Lever. Their thread holds 10.0 mm deep in: post of steel.",
+        // No axes, and what holds is no glue.
+        "<b>2</b>Put in place: Lever. It stops at: Washer.",
+        "<b>2</b>Glue in place: Washer. It stops at: post of steel.",
+    ] {
+        assert!(page.contains(says), "{says}\n{}", page.split("<img").map(|p| p.split_once("\">").map_or(p, |x| x.1)).collect::<String>());
+    }
+    assert!(page.matches("<figure>").count() == 5 && !page.contains("src=\"steps/") && !page.contains("http"));
 
     let first = std::fs::read(at.join("machine.step")).unwrap();
     if let Some(r) = read(&at.join("machine.step")) {
@@ -97,6 +118,46 @@ fn the_links_stand_where_the_joints_say() {
     }
     dir.run(MACHINE, "solids");
     assert!(std::fs::read(at.join("machine.step")).unwrap() == first, "the same source gives another file");
+}
+
+/// The page in another language, from a table: what it does not have is counted, not passed over.
+#[test]
+fn the_steps_are_told_in_another_language() {
+    let dir = Dir::new("words");
+    // What hands do to what has just come stands in the same picture.
+    let source = MACHINE.replace("glued }", "glued; do \"Oil it, it's dry.\" at Washer }");
+    dir.run(&source, "solids");
+    let at = dir.0.join("build/solids");
+    let list = std::fs::read_to_string(at.join("words.csv")).unwrap();
+    assert!(list.contains("\n\"Oil it, it's dry.\",,Foot 2\n") && list.contains("\npost of steel,,Foot"), "{list}");
+    let page = std::fs::read_to_string(at.join("steps.html")).unwrap();
+    assert!(page.contains("<b>2\u{2013}3</b>Glue in place: Washer. It stops at: post of steel.<p>Oil it, it's dry.</p>"));
+    let german = list
+        .replace("\"Oil it, it's dry.\",", "\"Oil it, it's dry.\",\"Ölen, es ist trocken.\"")
+        .replace("post of steel,", "post of steel,Pfosten");
+    let german = german.replace("Glue in place: {what}.,", "Glue in place: {what}.,{what} ankleben.");
+    std::fs::write(dir.0.join("words.de.csv"), &german).unwrap();
+    let run = |words: &str| {
+        let out =
+            Command::new(env!("CARGO_BIN_EXE_nihilo")).args(["--json", "solids", "--words", words]).current_dir(&dir.0).output().unwrap();
+        serde_json::from_slice::<Value>(&out.stdout).unwrap_or_else(|e| panic!("{e}: {}", String::from_utf8_lossy(&out.stderr)))
+    };
+    let v = run("words.de.csv");
+    let page = std::fs::read_to_string(at.join("steps.de.html")).unwrap();
+    assert!(page.starts_with("<!DOCTYPE html>\n<html lang=\"de\">"));
+    assert!(page.contains("Washer ankleben. It stops at: Pfosten.<p>Ölen, es ist trocken.</p>"));
+    let told = |v: &Value| v["diagnostics"].as_array().unwrap().iter().find(|d| d["code"] == "M020").cloned();
+    let missing = told(&v).unwrap();
+    let all = list.lines().count() - 1;
+    assert!(
+        missing["severity"] == "warning" && missing["message"].as_str().unwrap().starts_with(&format!("{} of the {all} ", all - 3)),
+        "{missing}"
+    );
+    assert_eq!(std::fs::read_to_string(at.join("words.csv")).unwrap(), german);
+    // The name is lost.
+    std::fs::write(dir.0.join("words.de.csv"), german.replace("{what} ankleben.", "Ankleben.")).unwrap();
+    assert!(run("words.de.csv")["diagnostics"].as_array().unwrap().iter().any(|d| d["code"] == "M020" && d["severity"] == "error"));
+    assert!(run("words.fr.csv")["diagnostics"].as_array().unwrap().iter().any(|d| d["code"] == "T001"));
 }
 
 /// A board says itself what it is screwed down with.
@@ -138,7 +199,7 @@ fn a_package_has_the_links() {
     let v = dir.run(MACHINE, "fab");
     assert_eq!(v["ok"], true, "{v:#}");
     let at = dir.0.join("build/fab");
-    for name in ["Post.step", "Lever.stl", "machine.step", "machine.md", "print.md"] {
+    for name in ["Post.step", "Lever.stl", "machine.step", "machine.md", "print.md", "steps.html", "steps/Whole-3.png"] {
         assert!(at.join("mechanics").join(name).is_file(), "{name}: {v:#}");
     }
     let order = std::fs::read_to_string(at.join("order.md")).unwrap();

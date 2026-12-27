@@ -1,0 +1,6 @@
+part,pad,name,kind
+all,1,OUT,power-out
+all,2,GND,ground
+all,3,FLT,open-drain
+all,4,EN,input
+all,5,IN,power-in

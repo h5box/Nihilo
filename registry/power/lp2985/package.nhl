@@ -1,0 +1,39 @@
+package "1.0.0"
+brief "3.3 V, 150 mA, SOT-23-5; and 1 more"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVS522S, revision S, JULY
+// 2004-REVISED MAY 2025.
+part Lp2985 {
+    class regulator
+    brief "LP2985, 3.3 V, 150 mA, SOT-23-5; and 1 more"
+    param output voltage
+    catalog "lp2985.csv"
+    pin 1 VIN power-in operating 2.5V..16V absolute -0.3V..16V
+    pin 2 GND ground
+    pin 3 ON_OFF input vih 1.6V vil 150mV absolute -0.3V..16V required
+    pin 4 BYPASS analog optional
+    pin 5 VOUT power-out operating window absolute -0.3V..9V
+    need decoupling VIN 1uF within 4mm
+    need decoupling VOUT 4.7uF within 4mm
+    assumes "Left out: what happens at BYPASS."
+    assumes "Left out: that it takes 850 uA itself at full load."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The document has no load regulation: 0.5 % at full load is an estimate."
+    assumes "From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate."
+    model {
+        ldo reg VIN VOUT GND ON_OFF volts output dropout_ohms 1.87ohm limit 350mA iq 64.99uA en_volts 875mV out_ohms out line line
+        diode back VOUT VIN is 1e-12A rs 1.3ohm
+        load self VIN GND amps 10nA volts_min 1V
+    }
+    rating { watts 0.48W; amps 150mA; theta-ja 205.4C/W; theta-jb 46.7C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; datasheet "https://www.ti.com/lit/ds/symlink/lp2985.pdf"
+    }
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

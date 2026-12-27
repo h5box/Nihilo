@@ -1,7 +1,7 @@
 /* hal_uart.c - hal_uart_*() of hal.h and hal_half.h: USART1 to 3, UART4, UART5 and USART6 (RM chapter 30). Received
  * bytes wait in a ring in memory. */
 #include "hal_half.h"
-#include "stm32.h"
+#include <stm32.h>
 
 #define SR(port) ((port) + 0x00)
 #define DR(port) ((port) + 0x04)
@@ -34,13 +34,8 @@ static const struct {
     uint32_t base, hertz, enable;
     uint8_t bit, irq;
 } units[HAL_SERIAL_PORTS] = {
-    [HAL_USART1] = {0x40011000, APB2_HERTZ, RCC_APB2ENR, 4, 37},
-    [HAL_USART2] = {0x40004400, APB1_HERTZ, RCC_APB1ENR, 17, 38},
-    [HAL_USART3] = {0x40004800, APB1_HERTZ, RCC_APB1ENR, 18, 39},
-    [HAL_UART4] = {0x40004c00, APB1_HERTZ, RCC_APB1ENR, 19, 52},
-    [HAL_UART5] = {0x40005000, APB1_HERTZ, RCC_APB1ENR, 20, 53},
-    [HAL_USART6] = {0x40011400, APB2_HERTZ, RCC_APB2ENR, 5, 71},
-};
+#define UNIT(name, base, hertz, enable, bit, irq) [HAL_##name] = {base, hertz, enable, bit, irq},
+    SERIAL_PORTS(UNIT)};
 
 typedef struct {
     uint8_t bytes[HAL_UART_BUFFER];
@@ -70,17 +65,12 @@ static void interrupt(int unit) {
         s->room = true;
     }
 }
-#define HANDLER(name)                                                                                                  \
+#define HANDLER(name, ...)                                                                                             \
     void name##_IRQHandler(void);                                                                                      \
     void name##_IRQHandler(void) {                                                                                     \
         interrupt(HAL_##name);                                                                                         \
     }
-HANDLER(USART1)
-HANDLER(USART2)
-HANDLER(USART3)
-HANDLER(UART4)
-HANDLER(UART5)
-HANDLER(USART6)
+SERIAL_PORTS(HANDLER)
 
 /* RM 30.3.4: BRR counts cycles in a bit, sixteen at least. 0 if the rate is out of reach. */
 static uint32_t divider(int unit, uint32_t baud) {

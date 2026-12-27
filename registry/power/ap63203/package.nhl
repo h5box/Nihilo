@@ -1,0 +1,134 @@
+package "1.0.0"
+brief "Step-down, 32 V, 2 A, 3.3 V, TSOT26; and 1 more"
+
+use model/converter
+use model/step-down
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Diodes Incorporated, DS41326, revision 3 - 2,
+// November 2024.
+part Ap63203wu7 {
+    class regulator
+    brief "AP63203WU-7, step-down, 32 V, 2 A, 3.3 V, TSOT26"
+    pin 1 FB analog absolute -0.3V..6.0V required
+    pin 2 EN input vih 1.23V vil 1.05V absolute -0.3V..35.0V
+    pin 3 VIN power-in operating 3.8V..32V absolute -0.3V..35.0V
+    pin 4 GND ground
+    pin 5 SW power-out required
+    pin 6 BST analog supply SW absolute -0.3V.. over-supply 6.0V required
+    param feedback voltage 3.3V
+    param hertz frequency 1.1MHz
+    param gain number 20.3
+    param lag time 32.6us
+    param coil inductance 3.9uH
+    param most current 2.8A
+    param most_after current 3.2A
+    param least current 200mA
+    param rise time 4ms
+    param patience time 50us
+    param rest time 16ms
+    param shortest time 80ns
+    param widest number 1
+    param good_fall number 0.9
+    param good_rise number 0.93
+    param quiet current 22uA
+    param rest_amps current 1uA
+    param edge time 10ns
+    param charge number 8e-09
+    param high resistance 125mohm
+    param low resistance 68mohm
+    need decoupling VIN 10uF within 5mm
+    need decoupling BST to SW 100nF within 5mm
+    assumes "The lowest voltage of SW is left out: the lower switch carries the current of the coil below ground between two pulses."
+    assumes "Nor is its highest here, 0.3 V above VIN."
+    assumes "Left out: that it switches off at 160 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 20.3 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 8 nC)."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "What an open EN rises to is an estimate."
+    model {
+        bridge stage VIN HALF GND hertz 1.1MHz ron_high 120mohm ron_low 63mohm vf 0.8V on 0
+        resistor sense HALF SW ohms 5mohm
+        capacitor node SW GND farads 100pF esr 200ohm
+        load self VIN GND amps 1uA volts_min 1V
+        resistor boot BST SW ohms 1Mohm
+        supply en_high EN GND volts 1.84V ohms 20kohm
+    }
+    behavior "model/step-down/buck.c" { symbol step_down_model; supply VIN on 3.5V off 3.1V }
+    rating { watts 1.5W; amps 2A; theta-ja 89C/W; junction ..160C; ambient -40C..85C; esd-hbm 2000V }
+    source {
+        maker "Diodes Incorporated"; mpn "AP63203WU-7"; lcsc "C780769"
+        cpl 180deg guessed
+        price 1.2671USD; price 1.131USD from 10; price 1.0032USD from 30
+        price 0.9065USD from 100; price 0.8327USD from 500; price 0.813USD from 1000
+        as-of "2026-10-21"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/94820cc9e44613233ddcc1a15801eca3.pdf"
+    }
+    footprint "TSOT26" {
+        dual 6 pitch 0.95mm span 2.2mm pad 1mm x 0.7mm rect
+        pin1 -2.1mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1mm color "#202020"
+}
+
+part Ap63201wu7 {
+    class regulator
+    brief "AP63201WU-7, step-down, 32 V, 2 A, TSOT26"
+    pin 1 FB analog absolute -0.3V..6.0V required
+    pin 2 EN input vih 1.23V vil 1.05V absolute -0.3V..35.0V
+    pin 3 VIN power-in operating 3.8V..32V absolute -0.3V..35.0V
+    pin 4 GND ground
+    pin 5 SW power-out required
+    pin 6 BST analog supply SW absolute -0.3V.. over-supply 6.0V required
+    param feedback voltage 800mV
+    param hertz frequency 500kHz
+    param gain number 38
+    param lag time 71.6us
+    param coil inductance 6.8uH
+    param most current 2.8A
+    param most_after current 3.2A
+    param least current 0A
+    param rise time 4ms
+    param patience time 50us
+    param rest time 16ms
+    param shortest time 80ns
+    param widest number 1
+    param good_fall number 0.9
+    param good_rise number 0.93
+    param quiet current 258uA
+    param rest_amps current 1uA
+    param edge time 10ns
+    param charge number 8e-09
+    param high resistance 125mohm
+    param low resistance 68mohm
+    need decoupling VIN 10uF within 5mm
+    need decoupling BST to SW 100nF within 5mm
+    assumes "The lowest voltage of SW is left out: the lower switch carries the current of the coil below ground between two pulses."
+    assumes "Nor is its highest here, 0.3 V above VIN."
+    assumes "Left out: that it switches off at 160 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 38 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 8 nC)."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "What an open EN rises to is an estimate."
+    model {
+        bridge stage VIN HALF GND hertz 500kHz ron_high 120mohm ron_low 63mohm vf 0.8V on 0
+        resistor sense HALF SW ohms 5mohm
+        capacitor node SW GND farads 100pF esr 200ohm
+        load self VIN GND amps 1uA volts_min 1V
+        resistor boot BST SW ohms 1Mohm
+        supply en_high EN GND volts 1.84V ohms 20kohm
+    }
+    behavior "model/step-down/buck.c" { symbol step_down_model; supply VIN on 3.5V off 3.1V }
+    rating { watts 1.5W; amps 2A; theta-ja 89C/W; junction ..160C; ambient -40C..85C; esd-hbm 2000V }
+    source {
+        maker "Diodes Incorporated"; mpn "AP63201WU-7"; lcsc "C2071044"
+        cpl 180deg guessed
+        price 1.2245USD; price 1.0245USD from 10; price 0.9147USD from 30
+        price 0.7901USD from 100; price 0.7016USD from 500; price 0.677USD from 1000
+        as-of "2026-11-08"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/94820cc9e44613233ddcc1a15801eca3.pdf"
+    }
+    footprint "TSOT26" {
+        dual 6 pitch 0.95mm span 2.2mm pad 1mm x 0.7mm rect
+        pin1 -2.1mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1mm color "#202020"
+}

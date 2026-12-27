@@ -55,72 +55,40 @@ enum {
 
 /* `doing`; the first two are the groups. */
 enum { REGULAR, INJECTED, RESTS };
-/* DS table 67: tSTAB, and tlatr and tlat in clocks of the converters, of all three the longest. That a start by
- * software takes as long as one by a trigger is an assumption. */
-#define ADC_WAKES (3 * NH_US)
-static const uint8_t latencies[] = {[REGULAR] = 2, [INJECTED] = 3};
-
 typedef struct adc_trigger {
     uint8_t timer; /* 0 for the line of EXTI */
     uint8_t what;  /* what it tells, or the number of the line */
 } adc_trigger;
-/* Tables 69 and 70 */
-static const adc_trigger adc_triggers[2][16] = {
-    {{1, 0},
-     {1, 1},
-     {1, 2},
-     {2, 1},
-     {2, 2},
-     {2, 3},
-     {2, TELLS_TRGO},
-     {3, 0},
-     {3, TELLS_TRGO},
-     {4, 3},
-     {5, 0},
-     {5, 1},
-     {5, 2},
-     {8, 0},
-     {8, TELLS_TRGO},
-     {0, 11}},
-    {{1, 3},
-     {1, TELLS_TRGO},
-     {2, 0},
-     {2, TELLS_TRGO},
-     {3, 1},
-     {3, 3},
-     {4, 0},
-     {4, 1},
-     {4, 2},
-     {4, TELLS_TRGO},
-     {5, 3},
-     {5, TELLS_TRGO},
-     {8, 1},
-     {8, 2},
-     {8, 3},
-     {0, 15}},
-};
-static const uint8_t adc_pads[ADCS][16] = {ADC_PADS}; /* pad + 1 of each channel */
+/* What each chip has of its own, in a file behind this one */
+static adc_trigger trigger_of(const adc *a, int group);
+static int adc_pad(int n, int channel);    /* that of a channel, or -1 */
+static uint32_t adc_cycles(const chip *c); /* a period of the converters' clock in cycles of HCLK */
+static void check_adc_clock(nh_part *p, const chip *c);
+static uint32_t adc_latency(int group); /* clocks from a start to the first sample */
+static uint32_t sampling_clocks(const adc *a, int channel);
+static void check_adc_awake(nh_part *p, const chip *c, int n);
+/* The voltage of a channel inside; false if there is none. */
+static bool inner_volts(nh_part *p, chip *c, int n, int channel, double *volts);
+/* Whether a group adds up several samples, and whether another one is needed: then nothing is over yet. */
+static bool adds_up(const adc *a, int group);
+static bool adds_another(adc *a, int group);
+static uint32_t watched_code(const adc *a, int group);          /* what the thresholds are compared with */
+static void adc_partner(nh_part *p, chip *c, int n, int group); /* a group has started: that of another one, too */
+static void adc_shows(nh_part *p, chip *c, int n, int rank);    /* a regular result for a register of its own */
+/* Registers and bits that not all have. The second is called before anything starts. */
+static uint32_t *adc_register_more(adc *a, uint32_t reg, uint32_t *mask);
+static void write_cr2_more(nh_part *p, chip *c, int n, uint32_t old, uint32_t value);
+/* What a register reads as; `until` is the cycle up to which it stays so, 0 if that is not known. */
+static uint32_t adc_shown(const chip *c, const adc *a, uint32_t reg, uint32_t word, uint64_t *until);
 
 /* ------------------------------------------------------------------ clock */
-
-/* 13.3.2 and ADCPRE: a period of the converters' clock in cycles of HCLK */
-static uint32_t adc_cycles(const chip *c) {
-    return bus_cycles(c, B_ADC1) * 2 * ((c->adc_ccr >> 16 & 3) + 1);
-}
-
-/* DS table 67, fADC */
-static void check_adc_clock(nh_part *p, const chip *c) {
-    double mhz = 1e9 / ((double)c->rcc.hclk * adc_cycles(c)), most = nh_volts(p, PIN_VDDA) >= 2.4 ? 36 : 18;
-    if (mhz > 1.001 * most || mhz < 0.6)
-        nh_fault(p, "the ADC runs at %.2f MHz, but 0.6 to %.0f MHz are allowed here (DS table 67)", mhz, most);
-}
 
 static void adc_irqs(nh_part *p, chip *c, int n) {
     const adc *a = &c->adc[n];
     irq_share(p, c, IRQ_ADC, n,
               ((a->sr & EOC) && (a->cr1 & EOCIE)) || ((a->sr & JEOC) && (a->cr1 & JEOCIE)) ||
                   ((a->sr & AWD) && (a->cr1 & AWDIE)) || ((a->sr & OVR) && (a->cr1 & OVRIE)));
-    dma_ask(p, c, REQ_ADC1 + n, a->asks);
+    dma_ask(p, c, ADC_REQUEST(n), a->asks);
 }
 
 /* ----------------------------------------------------------------- groups */
@@ -139,12 +107,6 @@ static int channel_of(const adc *a, int group, int rank) {
     return a->sqr[2 - rank / 6] >> 5 * (rank % 6) & 31;
 }
 
-/* 13.13.5, in clocks */
-static uint32_t sampling_clocks(const adc *a, int channel) {
-    static const uint16_t clocks[] = {3, 15, 28, 56, 84, 112, 144, 480};
-    return clocks[a->smpr[channel < 10] >> 3 * (channel % 10) & 7];
-}
-
 static int adc_bits(const adc *a) {
     return 12 - 2 * (int)(a->cr1 >> 24 & 3);
 }
@@ -153,7 +115,7 @@ static int adc_bits(const adc *a) {
 #define ABOVE_RANGE 1.02
 
 static double channel_volts(nh_part *p, chip *c, int n, int channel) {
-    int pad = channel < 16 ? adc_pads[n][channel] - 1 : -1;
+    int pad = adc_pad(n, channel);
     if (pad >= 0 && bonded(c, pad)) {
         /* RM 8.3.12 says what analog mode switches off, a buffer, an output and a pull, and nowhere that a converter
          * needs that. What they do to the voltage of the net is in it already. */
@@ -170,13 +132,9 @@ static double channel_volts(nh_part *p, chip *c, int n, int channel) {
                          most);
         return volts;
     }
-    /* 13.10 and 13.11; DS tables 69, 71 and 72. The die is as warm as the air. */
-    if (n == 0 && channel == 16 && (c->adc_ccr & TSVREFE))
-        return 0.76 + 0.0025 * (nh_ambient(p) - 25);
-    if (n == 0 && channel == 17 && (c->adc_ccr & TSVREFE))
-        return nh_stimulus(p, STIM_REFERENCE);
-    if (n == 0 && channel == 18 && (c->adc_ccr & VBATE))
-        return nh_volts(p, PIN_VBAT) / 2;
+    double volts = 0;
+    if (inner_volts(p, c, n, channel, &volts))
+        return volts;
     nh_fault(p, "ADC%d converts channel %d, which leads nowhere on this chip as it is set up", n + 1, channel);
     return 0;
 }
@@ -186,7 +144,7 @@ static void take_sample(nh_part *p, chip *c, int n, int channel) {
     double code = channel_volts(p, c, n, channel) / nh_volts(p, PIN_VDDA) * 4096 + 0.5;
     uint32_t whole = code <= 0 || !(code == code) ? 0 : code >= 4095 ? 4095 : (uint32_t)code;
     c->adc[n].code = whole >> (12 - adc_bits(&c->adc[n]));
-    int pad = channel < 16 ? adc_pads[n][channel] - 1 : -1;
+    int pad = adc_pad(n, channel);
     nh_converted(p, pad >= 0 && bonded(c, pad) ? c->pin_of[pad] : PIN_VDDA, c->adc[n].code);
 }
 
@@ -215,7 +173,7 @@ static void adc_next(nh_part *p, chip *c, int n, bool anew) {
     if (group == RESTS)
         wait_cycle(c, WAIT_ADC1 + n, NEVER);
     else
-        convert(p, c, n, group, anew ? latencies[group] : 0);
+        convert(p, c, n, group, anew ? adc_latency(group) : 0);
 }
 
 /* Starts a group, or in discontinuous mode its next part (13.3.10). While a group is under way another start
@@ -224,8 +182,7 @@ static void adc_start(nh_part *p, chip *c, int n, int group) {
     adc *a = &c->adc[n];
     if (!(a->cr2 & ADON) || a->left[group] || (group == REGULAR && (a->sr & OVR)))
         return;
-    if (c->now < a->steady)
-        nh_fault(p, "a conversion of ADC%d starts less than 3 us after ADON was set (DS table 67, tSTAB)", n + 1);
+    check_adc_awake(p, c, n);
     int left = group_length(a, group) - a->rank[group];
     if (a->cr1 & (group == REGULAR ? DISCEN : JDISCEN)) {
         int part = group == REGULAR ? (int)(a->cr1 >> 13 & 7) + 1 : 1;
@@ -235,14 +192,11 @@ static void adc_start(nh_part *p, chip *c, int n, int group) {
     /* 13.3.9: an injected group resets a regular conversion, which is done again after it. */
     if (a->doing == RESTS || (group == INJECTED && a->doing == REGULAR))
         adc_next(p, c, n, true);
+    adc_partner(p, c, n, group);
 }
 
 static uint32_t trigger_polarity(const adc *a, int group) {
     return a->cr2 >> (group == REGULAR ? 28 : 20) & 3;
-}
-
-static adc_trigger trigger_of(const adc *a, int group) {
-    return adc_triggers[group][a->cr2 >> (group == REGULAR ? 24 : 16) & 15];
 }
 
 /* Whether a group hears its trigger */
@@ -311,6 +265,8 @@ static void group_again(nh_part *p, chip *c, int n, int group, bool goes_on) {
 
 /* Figures 48 to 50 */
 static uint32_t adc_result(const adc *a, int group, int rank) {
+    if (adds_up(a, group))
+        return a->code & 0xffff;
     int32_t value = (int32_t)a->code - (group == INJECTED ? (int32_t)a->jofr[rank] : 0);
     int bits = adc_bits(a) == 6 ? 8 : 16;
     if (a->cr2 & ALIGN)
@@ -318,10 +274,9 @@ static uint32_t adc_result(const adc *a, int group, int rank) {
     return (uint32_t)value & 0xffff;
 }
 
-/* 13.3.7. With fewer bits the thresholds are left-aligned; that is how the maker's library (LL) has it, the
- * manual says nothing. */
+/* 13.3.7 */
 static void watch_level(adc *a, int group, int channel) {
-    uint32_t value = a->code << (12 - adc_bits(a));
+    uint32_t value = watched_code(a, group);
     if (!(a->cr1 & (group == REGULAR ? AWDEN : JAWDEN)) || ((a->cr1 & AWDSGL) && (int)(a->cr1 & 31) != channel))
         return;
     if (value > a->htr || value < a->ltr)
@@ -340,6 +295,7 @@ static void regular_over(nh_part *p, chip *c, int n, uint32_t result) {
         return;
     }
     a->dr = result;
+    adc_shows(p, c, n, a->rank[REGULAR] - 1);
     a->asks = dma;
     if (last || (a->cr2 & EOCS))
         a->sr |= EOC;
@@ -352,12 +308,16 @@ static void regular_over(nh_part *p, chip *c, int n, uint32_t result) {
     }
     if ((a->cr2 & CONT) && !(a->cr1 & DISCEN)) /* 13.3.10: "no rollover occurs" */
         a->left[REGULAR] = (uint8_t)group_length(a, REGULAR);
-    (void)p;
 }
 
 static void conversion_over(nh_part *p, chip *c, int n) {
     adc *a = &c->adc[n];
-    int group = a->doing, rank = a->rank[group]++;
+    int group = a->doing;
+    if (adds_another(a, group)) {
+        convert(p, c, n, group, 0);
+        return;
+    }
+    int rank = a->rank[group]++;
     uint32_t result = adc_result(a, group, rank);
     a->left[group]--;
     watch_level(a, group, channel_of(a, group, rank));
@@ -376,9 +336,9 @@ static void conversion_over(nh_part *p, chip *c, int n) {
 /* 13.8.1: with DDS clear the converter asks no more after the last transfer, until DMA is set anew. */
 static void adc_moved(nh_part *p, chip *c, int request) {
     (void)p;
-    int n = request - REQ_ADC1;
-    if (n >= 0 && n < ADCS && !(c->adc[n].cr2 & DDS))
-        c->adc[n].frozen = true;
+    for (int n = 0; n < ADCS; n++)
+        if (request == ADC_REQUEST(n) && !(c->adc[n].cr2 & DDS))
+            c->adc[n].frozen = true;
 }
 
 static void adc_due(nh_part *p, chip *c, int n) {
@@ -397,7 +357,7 @@ static void adc_due(nh_part *p, chip *c, int n) {
 /* -------------------------------------------------------------- registers */
 
 static void adc_reset(nh_part *p, chip *c, int n) {
-    c->adc[n] = (adc){.htr = 0xfff, .doing = RESTS};
+    c->adc[n] = (adc){.htr = ADC_THRESHOLDS, .doing = RESTS};
     wait_cycle(c, WAIT_ADC1 + n, NEVER);
     adc_irqs(p, c, n);
 }
@@ -437,7 +397,8 @@ static uint32_t *adc_register(adc *a, uint32_t reg) {
     case ADC_DR:
         return &a->dr;
     }
-    return NULL;
+    uint32_t mask;
+    return adc_register_more(a, reg, &mask);
 }
 
 static uint32_t adc_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
@@ -448,14 +409,17 @@ static uint32_t adc_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
         no_register(p, blocks[B_ADC1 + n].name, reg);
         return 0;
     }
+    uint64_t until = NEVER;
+    uint32_t value = adc_shown(c, a, word, *from, &until);
     if (word != ADC_DR) {
-        stays(p, c, NEVER);
+        if (until)
+            stays(p, c, until);
     } else if ((a->sr & EOC) || a->asks) {
         a->sr &= ~EOC;
         a->asks = false;
         adc_irqs(p, c, n);
     }
-    return *from >> 8 * (reg & 3) & lanes(bytes);
+    return value >> 8 * (reg & 3) & lanes(bytes);
 }
 
 static void write_adc_cr1(nh_part *p, adc *a, int n, uint32_t value) {
@@ -463,20 +427,21 @@ static void write_adc_cr1(nh_part *p, adc *a, int n, uint32_t value) {
         nh_fault(p, "JAUTO of ADC%d goes with no discontinuous mode (RM 13.3.10)", n + 1);
     if ((value & DISCEN) && (value & JDISCEN))
         nh_fault(p, "ADC%d has both groups in discontinuous mode (RM 13.3.10)", n + 1);
-    a->cr1 = value & 0x07c0ffff;
+    a->cr1 = value & ADC_CR1_BITS;
 }
 
 static void write_adc_cr2(nh_part *p, chip *c, int n, uint32_t value) {
     adc *a = &c->adc[n];
     uint32_t old = a->cr2;
-    a->cr2 = value & 0x3f3f0f03;
+    a->cr2 = value & ADC_CR2_BITS;
     if (!(value & ADON)) { /* 13.3.1 */
         a->left[REGULAR] = a->left[INJECTED] = a->rank[REGULAR] = a->rank[INJECTED] = 0;
         adc_next(p, c, n, false);
     } else if (!(old & ADON)) {
-        a->steady = c->now + ADC_WAKES;
+        a->steady = c->now + ADC_WAKES(c);
         a->checked = 0;
     }
+    write_cr2_more(p, c, n, old, value);
     if (!(value & ADC_DMA))
         a->asks = false;
     if (value & ~old & ADC_DMA)
@@ -526,55 +491,16 @@ static void adc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         a->jsqr = value & 0x003fffff;
         group_again(p, c, n, INJECTED, true);
         break;
-    default:
-        *to = value & (word == ADC_SMPR1 ? 0x07ffffff : word == ADC_SMPR2 ? 0x3fffffff : 0xfff);
+    default: {
+        uint32_t mask = word == ADC_SMPR1                    ? 0x07ffffff
+                        : word == ADC_SMPR2                  ? 0x3fffffff
+                        : word == ADC_HTR || word == ADC_LTR ? ADC_THRESHOLDS
+                                                             : 0xfff;
+        adc_register_more(a, word, &mask);
+        *to = value & mask;
+    }
     }
     adc_irqs(p, c, n);
 }
 
 static const block_kind adc_kind = {.read = adc_read, .write = adc_write, .reset = adc_reset, .clock = adc_clock};
-
-/* ------------------------------------------------------- common registers */
-
-enum { ADC_CSR = 0x00, ADC_CCR = 0x04, ADC_CDR = 0x08 };
-
-static uint32_t adc_common_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
-    (void)n;
-    uint32_t word = reg & ~3u, value = 0;
-    if (word == ADC_CSR)
-        value = c->adc[0].sr | c->adc[1].sr << 8 | c->adc[2].sr << 16;
-    else if (word == ADC_CCR)
-        value = c->adc_ccr;
-    else if (word == ADC_CDR)
-        refuse(p, "the common data register of the converters (ADC_CDR)");
-    else
-        no_register(p, "ADC", reg + 0x300);
-    stays(p, c, NEVER);
-    return value >> 8 * (reg & 3) & lanes(bytes);
-}
-
-static void adc_common_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, int bytes) {
-    (void)n;
-    uint32_t word = reg & ~3u;
-    if (word != ADC_CCR) {
-        if (word != ADC_CSR && word != ADC_CDR)
-            no_register(p, "ADC", reg + 0x300);
-        return;
-    }
-    value = merged(c->adc_ccr, value, reg & 3, bytes);
-    /* 13.13.16: with MULTI = 0 each converter works for itself, and DELAY, DDS and DMA say nothing. */
-    if (value & 0x1f)
-        refuse(p, "converters that work together (MULTI in ADC_CCR)");
-    c->adc_ccr = value & 0x00c3ef1f;
-    for (int i = 0; i < ADCS; i++)
-        adc_clock(p, c, i);
-}
-
-static void adc_common_reset(nh_part *p, chip *c, int n) {
-    (void)p;
-    (void)n;
-    c->adc_ccr = 0;
-}
-
-static const block_kind adc_common_kind = {
-    .read = adc_common_read, .write = adc_common_write, .reset = adc_common_reset};

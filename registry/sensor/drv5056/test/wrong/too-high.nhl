@@ -1,0 +1,22 @@
+// C004
+// A tenth more than its supply pin bears.
+use passive
+use sensor/drv5056
+use world/bench-supply
+
+device Wrong {
+    net MAIN 7.7V
+    net R
+    net GND ground
+    u: Drv5056(mpn: "DRV5056A4QDBZR")
+    u.VCC -- MAIN
+    u.GND -- GND
+    u.OUT -- R
+    R -- r: Res(100k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

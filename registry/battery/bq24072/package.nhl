@@ -1,0 +1,260 @@
+package "1.0.0"
+brief "Linear chargers for one lithium cell, up to 1.5 A, that feed the device beside it from 5 V"
+use passive
+use battery/bq24074
+
+// Texas Instruments SLUS810N, pages 7 to 14, 21 to 27, 44 and 53. Typical values. The sisters of the BQ24074, whose C they take; they bear up to
+// 28 V and work up to 6.4 V. OUT of the BQ24072 stands 225 mV above the cell and never below 3.4 V, that of the BQ24073 at 4.4 V, and that of the
+// BQ24075 at 5.5 V, so it follows an input of 5 V less what falls at the way there.
+// TD of the first two, high when the input comes, keeps the charge at 4.2 V going and stops the timers. SYSOFF of the third, high, takes the cell from
+// OUT and does not charge it.
+// Left out, as there: the time it takes the die to become warm.
+
+part Bq24072 {
+    class other
+    brief "BQ24072RGTR, 4.2 V, 1.5 A, OUT 0.225 V above the cell, VQFN-16"
+    // 10 kohm to VSS if there is no thermistor.
+    pin 1 TS analog absolute -0.3V..7V required thermistor "10 kohm to ground let it charge however cold or hot the cell is, and ground itself stops it"
+    pin 2 3 BAT power-out operating 0V..4.23V absolute -0.3V..5V
+    pin 4 CE input vih 1.4V vil 0.4V absolute -0.3V..7V required
+    pin 5 EN2 input vih 1.4V vil 0.4V absolute -0.3V..7V required
+    pin 6 EN1 input vih 1.4V vil 0.4V absolute -0.3V..7V required
+    // 0.4 V at 5 mA.
+    pin 7 PGOOD open-drain drive 80ohm max 5mA absolute -0.3V..7V
+    pin 8 17 VSS ground
+    pin 9 CHG open-drain drive 80ohm max 5mA absolute -0.3V..7V
+    pin 10 11 OUT power-out operating 0V..4.5V absolute -0.3V..7V
+    // 1.1 to 8 kohm; open it does not charge.
+    pin 12 ILIM analog absolute -0.3V..7V required
+    pin 13 IN power-in operating 4.35V..6.4V absolute -0.3V..28V
+    // 18 to 72 kohm; open 0.5 and 5 h, at VSS no limit.
+    pin 14 TMR analog absolute -0.3V..7V optional
+    // High when the input comes, the charge does not end.
+    pin 15 TD input vih 1.4V vil 0.4V absolute -0.3V..7V required
+    // 590 ohm to 8.9 kohm.
+    pin 16 ISET analog absolute -0.3V..7V required
+    need decoupling IN 1uF within 5mm
+    need decoupling BAT 4.7uF within 5mm
+    need decoupling OUT 4.7uF within 5mm
+    model {
+        ldo front IN OUT VSS enable volts 3.4V dropout_ohms 300mohm limit 0.1A iq 0A en_volts 1V line 0
+        supply run enable VSS volts 0V ohms 1kohm
+        supply fill charging VSS volts 0V ohms 1kohm
+        // Only part of what keeps BAT below OUT, an estimate: page 8 has none for it.
+        ldo pass OUT BAT VSS charging volts 4.2V dropout_ohms 100mohm limit 0.1A iq 0A en_volts 1V line 0 out_ohms 1mohm
+        // The way from the cell to OUT: a diode that loses 50 mV at 1 A, and some 7 mV at a small current where the
+        // maker's transistor loses less. It stands for the comparator that lets the cell help 40 mV below it.
+        switch link BAT held ron 1mohm closed 1
+        diode help held OUT is 1e-7A n 0.02 rs 42mohm tc_v 0
+        resistor low4 TD VSS ohms 285kohm
+        resistor low1 EN1 VSS ohms 285kohm
+        resistor low2 EN2 VSS ohms 285kohm
+        resistor low3 CE VSS ohms 285kohm
+        supply iset ISET VSS volts 0V ohms 1kohm
+        supply ilim ILIM VSS volts 0V ohms 1kohm
+        supply tmr TMR VSS volts 0V ohms 47kohm
+        load from_ts IN TS amps 0A volts_min 0.2V
+        // An estimate: what an open pin rises to.
+        diode clamp_ts VSS TS is 1e-14A bv 3.3V rbv 100ohm
+        load test BAT VSS amps 0A volts_min 0.2V
+        load rest IN VSS amps 50uA volts_min 0.5V
+        load leak BAT VSS amps 6.5uA volts_min 0.5V
+    }
+    behavior "bq24072.c" { symbol bq24072 }
+    rating { amps 1.5A; theta-ja 44.5C/W; theta-jb 3.8C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "BQ24072RGTR"; lcsc "C140288"
+        cpl 90deg guessed
+        price 1.0966USD; price 0.9196USD from 10; price 0.8229USD from 30
+        price 0.7131USD from 100; price 0.6639USD from 500; price 0.6426USD from 1000
+        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/bq24072.pdf"
+    }
+    // The maker's land pattern: 0.5 mm apart, 2.1 to 3.8 mm; the metal below is 1.7 mm square.
+    footprint "VQFN-16" {
+        pad 1 rect 0.85mm x 0.28mm at -1.475mm 0.75mm
+        pad 2 rect 0.85mm x 0.28mm at -1.475mm 0.25mm
+        pad 3 rect 0.85mm x 0.28mm at -1.475mm -0.25mm
+        pad 4 rect 0.85mm x 0.28mm at -1.475mm -0.75mm
+        pad 5 rect 0.28mm x 0.85mm at -0.75mm -1.475mm
+        pad 6 rect 0.28mm x 0.85mm at -0.25mm -1.475mm
+        pad 7 rect 0.28mm x 0.85mm at 0.25mm -1.475mm
+        pad 8 rect 0.28mm x 0.85mm at 0.75mm -1.475mm
+        pad 9 rect 0.85mm x 0.28mm at 1.475mm -0.75mm
+        pad 10 rect 0.85mm x 0.28mm at 1.475mm -0.25mm
+        pad 11 rect 0.85mm x 0.28mm at 1.475mm 0.25mm
+        pad 12 rect 0.85mm x 0.28mm at 1.475mm 0.75mm
+        pad 13 rect 0.28mm x 0.85mm at 0.75mm 1.475mm
+        pad 14 rect 0.28mm x 0.85mm at 0.25mm 1.475mm
+        pad 15 rect 0.28mm x 0.85mm at -0.25mm 1.475mm
+        pad 16 rect 0.28mm x 0.85mm at -0.75mm 1.475mm
+        pad 17 rect 1.7mm x 1.7mm at 0mm 0mm
+        pin1 -2.1mm 1.4mm
+    }
+    body 3mm x 3mm x 1mm color "#202020"
+}
+
+part Bq24073 {
+    class other
+    brief "BQ24073RGTR, 4.2 V, 1.5 A, OUT 4.4 V, VQFN-16"
+    // 10 kohm to VSS if there is no thermistor.
+    pin 1 TS analog absolute -0.3V..7V required thermistor "10 kohm to ground let it charge however cold or hot the cell is, and ground itself stops it"
+    pin 2 3 BAT power-out operating 0V..4.23V absolute -0.3V..5V
+    pin 4 CE input vih 1.4V vil 0.4V absolute -0.3V..7V required
+    pin 5 EN2 input vih 1.4V vil 0.4V absolute -0.3V..7V required
+    pin 6 EN1 input vih 1.4V vil 0.4V absolute -0.3V..7V required
+    // 0.4 V at 5 mA.
+    pin 7 PGOOD open-drain drive 80ohm max 5mA absolute -0.3V..7V
+    pin 8 17 VSS ground
+    pin 9 CHG open-drain drive 80ohm max 5mA absolute -0.3V..7V
+    pin 10 11 OUT power-out operating 0V..4.5V absolute -0.3V..7V
+    // 1.1 to 8 kohm; open it does not charge.
+    pin 12 ILIM analog absolute -0.3V..7V required
+    pin 13 IN power-in operating 4.35V..6.4V absolute -0.3V..28V
+    // 18 to 72 kohm; open 0.5 and 5 h, at VSS no limit.
+    pin 14 TMR analog absolute -0.3V..7V optional
+    // High when the input comes, the charge does not end.
+    pin 15 TD input vih 1.4V vil 0.4V absolute -0.3V..7V required
+    // 590 ohm to 8.9 kohm.
+    pin 16 ISET analog absolute -0.3V..7V required
+    need decoupling IN 1uF within 5mm
+    need decoupling BAT 4.7uF within 5mm
+    need decoupling OUT 4.7uF within 5mm
+    model {
+        ldo front IN OUT VSS enable volts 4.4V dropout_ohms 300mohm limit 0.1A iq 0A en_volts 1V line 0
+        supply run enable VSS volts 0V ohms 1kohm
+        supply fill charging VSS volts 0V ohms 1kohm
+        // Only part of what keeps BAT below OUT, an estimate: page 8 has none for it.
+        ldo pass OUT BAT VSS charging volts 4.2V dropout_ohms 100mohm limit 0.1A iq 0A en_volts 1V line 0 out_ohms 1mohm
+        // The way from the cell to OUT: a diode that loses 50 mV at 1 A, and some 7 mV at a small current where the
+        // maker's transistor loses less. It stands for the comparator that lets the cell help 40 mV below it.
+        switch link BAT held ron 1mohm closed 1
+        diode help held OUT is 1e-7A n 0.02 rs 42mohm tc_v 0
+        resistor low4 TD VSS ohms 285kohm
+        resistor low1 EN1 VSS ohms 285kohm
+        resistor low2 EN2 VSS ohms 285kohm
+        resistor low3 CE VSS ohms 285kohm
+        supply iset ISET VSS volts 0V ohms 1kohm
+        supply ilim ILIM VSS volts 0V ohms 1kohm
+        supply tmr TMR VSS volts 0V ohms 47kohm
+        load from_ts IN TS amps 0A volts_min 0.2V
+        // An estimate: what an open pin rises to.
+        diode clamp_ts VSS TS is 1e-14A bv 3.3V rbv 100ohm
+        load test BAT VSS amps 0A volts_min 0.2V
+        load rest IN VSS amps 50uA volts_min 0.5V
+        load leak BAT VSS amps 6.5uA volts_min 0.5V
+    }
+    behavior "bq24073.c" { symbol bq24073 }
+    rating { amps 1.5A; theta-ja 44.5C/W; theta-jb 3.8C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "BQ24073RGTR"; lcsc "C15220"
+        cpl 90deg guessed
+        price 0.9048USD; price 0.7278USD from 10; price 0.6393USD from 30
+        price 0.5524USD from 100; price 0.4901USD from 500; price 0.4639USD from 1000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/bq24072.pdf"
+    }
+    // The maker's land pattern: 0.5 mm apart, 2.1 to 3.8 mm; the metal below is 1.7 mm square.
+    footprint "VQFN-16" {
+        pad 1 rect 0.85mm x 0.28mm at -1.475mm 0.75mm
+        pad 2 rect 0.85mm x 0.28mm at -1.475mm 0.25mm
+        pad 3 rect 0.85mm x 0.28mm at -1.475mm -0.25mm
+        pad 4 rect 0.85mm x 0.28mm at -1.475mm -0.75mm
+        pad 5 rect 0.28mm x 0.85mm at -0.75mm -1.475mm
+        pad 6 rect 0.28mm x 0.85mm at -0.25mm -1.475mm
+        pad 7 rect 0.28mm x 0.85mm at 0.25mm -1.475mm
+        pad 8 rect 0.28mm x 0.85mm at 0.75mm -1.475mm
+        pad 9 rect 0.85mm x 0.28mm at 1.475mm -0.75mm
+        pad 10 rect 0.85mm x 0.28mm at 1.475mm -0.25mm
+        pad 11 rect 0.85mm x 0.28mm at 1.475mm 0.25mm
+        pad 12 rect 0.85mm x 0.28mm at 1.475mm 0.75mm
+        pad 13 rect 0.28mm x 0.85mm at 0.75mm 1.475mm
+        pad 14 rect 0.28mm x 0.85mm at 0.25mm 1.475mm
+        pad 15 rect 0.28mm x 0.85mm at -0.25mm 1.475mm
+        pad 16 rect 0.28mm x 0.85mm at -0.75mm 1.475mm
+        pad 17 rect 1.7mm x 1.7mm at 0mm 0mm
+        pin1 -2.1mm 1.4mm
+    }
+    body 3mm x 3mm x 1mm color "#202020"
+}
+
+part Bq24075 {
+    class other
+    brief "BQ24075RGTR, 4.2 V, 1.5 A, OUT 5.5 V, VQFN-16"
+    // 10 kohm to VSS if there is no thermistor.
+    pin 1 TS analog absolute -0.3V..7V required thermistor "10 kohm to ground let it charge however cold or hot the cell is, and ground itself stops it"
+    pin 2 3 BAT power-out operating 0V..4.23V absolute -0.3V..5V
+    pin 4 CE input vih 1.4V vil 0.4V absolute -0.3V..7V required
+    pin 5 EN2 input vih 1.4V vil 0.4V absolute -0.3V..7V required
+    pin 6 EN1 input vih 1.4V vil 0.4V absolute -0.3V..7V required
+    // 0.4 V at 5 mA.
+    pin 7 PGOOD open-drain drive 80ohm max 5mA absolute -0.3V..7V
+    pin 8 17 VSS ground
+    pin 9 CHG open-drain drive 80ohm max 5mA absolute -0.3V..7V
+    pin 10 11 OUT power-out operating 0V..5.6V absolute -0.3V..7V
+    // 1.1 to 8 kohm; open it does not charge.
+    pin 12 ILIM analog absolute -0.3V..7V required
+    pin 13 IN power-in operating 4.35V..6.4V absolute -0.3V..28V
+    // 18 to 72 kohm; open 0.5 and 5 h, at VSS no limit.
+    pin 14 TMR analog absolute -0.3V..7V optional
+    // High it takes the cell from OUT; 5 Mohm to BAT pull at it.
+    pin 15 SYSOFF input vih 1.4V vil 0.4V absolute -0.3V..7V required
+    // 590 ohm to 8.9 kohm.
+    pin 16 ISET analog absolute -0.3V..7V required
+    need decoupling IN 1uF within 5mm
+    need decoupling BAT 4.7uF within 5mm
+    need decoupling OUT 4.7uF within 5mm
+    model {
+        ldo front IN OUT VSS enable volts 5.5V dropout_ohms 300mohm limit 0.1A iq 0A en_volts 1V line 0
+        supply run enable VSS volts 0V ohms 1kohm
+        supply fill charging VSS volts 0V ohms 1kohm
+        // Only part of what keeps BAT below OUT, an estimate: page 8 has none for it.
+        ldo pass OUT BAT VSS charging volts 4.2V dropout_ohms 100mohm limit 0.1A iq 0A en_volts 1V line 0 out_ohms 1mohm
+        // The way from the cell to OUT: a diode that loses 50 mV at 1 A, and some 7 mV at a small current where the
+        // maker's transistor loses less. It stands for the comparator that lets the cell help 40 mV below it.
+        switch link BAT held ron 1mohm closed 1
+        diode help held OUT is 1e-7A n 0.02 rs 42mohm tc_v 0
+        resistor high1 SYSOFF BAT ohms 5Mohm
+        resistor low1 EN1 VSS ohms 285kohm
+        resistor low2 EN2 VSS ohms 285kohm
+        resistor low3 CE VSS ohms 285kohm
+        supply iset ISET VSS volts 0V ohms 1kohm
+        supply ilim ILIM VSS volts 0V ohms 1kohm
+        supply tmr TMR VSS volts 0V ohms 47kohm
+        load from_ts IN TS amps 0A volts_min 0.2V
+        // An estimate: what an open pin rises to.
+        diode clamp_ts VSS TS is 1e-14A bv 3.3V rbv 100ohm
+        load test BAT VSS amps 0A volts_min 0.2V
+        load rest IN VSS amps 50uA volts_min 0.5V
+        load leak BAT VSS amps 6.5uA volts_min 0.5V
+    }
+    behavior "bq24075.c" { symbol bq24075 }
+    rating { amps 1.5A; theta-ja 44.5C/W; theta-jb 3.8C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "BQ24075RGTR"; lcsc "C15464"
+        cpl 90deg guessed
+        price 1.0769USD; price 0.8655USD from 10; price 0.759USD from 30
+        price 0.654USD from 100; price 0.5901USD from 500; price 0.5573USD from 1000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/bq24072.pdf"
+    }
+    // The maker's land pattern: 0.5 mm apart, 2.1 to 3.8 mm; the metal below is 1.7 mm square.
+    footprint "VQFN-16" {
+        pad 1 rect 0.85mm x 0.28mm at -1.475mm 0.75mm
+        pad 2 rect 0.85mm x 0.28mm at -1.475mm 0.25mm
+        pad 3 rect 0.85mm x 0.28mm at -1.475mm -0.25mm
+        pad 4 rect 0.85mm x 0.28mm at -1.475mm -0.75mm
+        pad 5 rect 0.28mm x 0.85mm at -0.75mm -1.475mm
+        pad 6 rect 0.28mm x 0.85mm at -0.25mm -1.475mm
+        pad 7 rect 0.28mm x 0.85mm at 0.25mm -1.475mm
+        pad 8 rect 0.28mm x 0.85mm at 0.75mm -1.475mm
+        pad 9 rect 0.85mm x 0.28mm at 1.475mm -0.75mm
+        pad 10 rect 0.85mm x 0.28mm at 1.475mm -0.25mm
+        pad 11 rect 0.85mm x 0.28mm at 1.475mm 0.25mm
+        pad 12 rect 0.85mm x 0.28mm at 1.475mm 0.75mm
+        pad 13 rect 0.28mm x 0.85mm at 0.75mm 1.475mm
+        pad 14 rect 0.28mm x 0.85mm at 0.25mm 1.475mm
+        pad 15 rect 0.28mm x 0.85mm at -0.25mm 1.475mm
+        pad 16 rect 0.28mm x 0.85mm at -0.75mm 1.475mm
+        pad 17 rect 1.7mm x 1.7mm at 0mm 0mm
+        pin1 -2.1mm 1.4mm
+    }
+    body 3mm x 3mm x 1mm color "#202020"
+}

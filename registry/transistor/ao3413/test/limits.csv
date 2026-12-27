@@ -1,0 +1,10 @@
+# Alpha & Omega Semiconductor, revision 9.1, February 2024
+part,what,pin,low,high,page
+Ao3413,volts,,,20V,1
+Ao3413,gate,,,8V,1
+Ao3413,theta-ja,,,100C/W,1
+Ao3413,junction,,-55C,150C,1
+Ao3413,ambient,,,,-
+Ao3413,watts,,,1.4W,1
+Ao3413,amps,,,3A,1
+Ao3413,peak-amps,,,15A,1

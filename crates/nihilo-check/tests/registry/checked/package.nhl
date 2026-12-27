@@ -225,6 +225,60 @@ part Gate {
     pin 6 EN input cell io required
 }
 
+// Lets go of its two outputs, each at another level of its pin, and measures at a pin that may go no higher than its supply.
+part Turns {
+    class logic
+    cell io { supply VCC; vih 0.7; vil 0.3; over-supply 0.3V; max 8mA; drive 40ohm }
+    pin 1 OE input cell io required
+    pin 2 LOW output cell io off-while OE high optional
+    pin 3 HIGH output cell io off-while OE low optional
+    pin 4 VCC power-in operating 1.8V..3.6V absolute -0.3V..4V
+    pin 5 GND ground
+    pin 6 REF analog supply VCC over-supply 0V absolute -0.3V.. optional
+    source { mpn "TURNS"; price 0.05USD }
+    footprint "gate" { dual 6 pitch 1mm span 4mm pad 1mm x 0.5mm; pin1 -1mm 0.5mm }
+    body 3mm x 2mm x 1mm
+}
+
+// Rings with more than 100 pF as a follower.
+part Follows {
+    class other
+    pin 1 OUT analog
+    pin 2 INN analog
+    pin 3 INP analog
+    pin 4 VCC power-in operating 1.8V..5.5V
+    pin 5 GND ground
+    need most-load OUT 100pF by INN
+    source { mpn "FOLLOWS"; price 0.1USD }
+    footprint "f" { dual 6 pitch 1mm span 4mm pad 1mm x 0.5mm; pin1 -1mm 0.5mm }
+    pin 6 NC no-connect
+}
+
+// Its own 10 mA leave through its output.
+part Climbs {
+    class regulator
+    pin 1 ADJ analog required
+    pin 2 OUT power-out operating 1.2V..37V required
+    pin 3 IN power-in operating 4.25V..40V
+    need least-load OUT 10mA
+    model { ldo reg IN OUT ADJ IN volts 1.25V dropout_ohms 0.5ohm limit 1.5A iq 50uA }
+    rating { theta-ja 100C/W; junction -40C..125C; ambient -40C..85C }
+    source { mpn "CLIMBS"; price 0.1USD }
+    footprint "adj" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm; pin1 0mm 0mm }
+}
+
+// Answers where a `Meter` does as well.
+part Crier {
+    class sensor
+    pin 1 SDA open-drain supply VCC over-supply 0.3V
+    pin 2 SCL input supply VCC over-supply 0.3V
+    pin 3 VCC power-in operating 1.8V..5.5V
+    pin 4 GND ground
+    port i2c I2C { sda SDA; scl SCL; address 0x40; also 0x44; max 400kHz }
+    source { mpn "CRIER"; price 1USD }
+    footprint "m" { dual 4 pitch 1mm span 2mm pad 0.6mm x 0.4mm; pin1 -4mm 4mm }
+}
+
 // Content with 3.3 V as it is written, and not with what a regulator makes of it.
 part Fussy {
     class logic
@@ -803,6 +857,40 @@ part Leads {
     source { mpn "LEADS"; supplier "A shop"; price 0.1USD }
 }
 
+// The same housing, and somebody has said what lies at its contacts; of the second kind nobody can.
+part Fitted {
+    class battery
+    off-board
+    plug "PHR-2" MINUS PLUS
+    pin 1 PLUS passive
+    pin 2 MINUS passive
+    source { mpn "FITTED"; supplier "A shop"; price 0.1USD }
+}
+
+part EitherWay {
+    class battery
+    off-board
+    plug "PHR-2" PLUS MINUS varies "shops fit it either way"
+    pin 1 PLUS passive
+    pin 2 MINUS passive
+    source { mpn "EITHER"; supplier "A shop"; price 0.1USD }
+}
+
+// What a bench closes to see what happens.
+part Pinch {
+    class harness
+    pin 1 A passive
+    pin 2 B passive
+    model { switch short A B ron 50mohm }
+}
+
+part Cable2 {
+    class harness
+    pin 1 PLUS_A passive
+    pin 2 PLUS_B passive
+    model { switch plus PLUS_A PLUS_B ron 50mohm closed 1 }
+}
+
 part Narrow {
     class connector
     plug "PHR-2"
@@ -1069,4 +1157,60 @@ part Angle {
     need magnet 30..90 deep 0.459mm circle 1mm
     footprint "A" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
     body 4.9mm x 3.9mm x 1.75mm
+}
+
+// Opens while its input is low, as an electronic breaker does.
+part Opener {
+    class other
+    param open-while-low text "IN OUT: EN"
+    pin 1 IN power-in operating 2.5V..6V absolute -0.3V..6.5V
+    pin 2 GND ground
+    pin 3 OUT power-out operating 0V..6V absolute -0.3V..6.5V
+    pin 4 EN input vih 1.2V vil 0.6V
+    model { ldo pass IN OUT GND IN volts 9V dropout_ohms 0.1ohm limit 1A iq 60uA }
+    source { mpn "OPENER"; price 0.1USD }
+    footprint "sot23" { dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm; pin1 -3mm 1mm }
+    body 1mm x 1mm x 1mm
+}
+
+part Tough {
+    class other
+    param open-while-low text "IN OUT: EN"
+    pin 1 IN power-in operating 2.5V..6V absolute -0.3V..6.5V
+    pin 2 GND ground
+    pin 3 OUT power-out operating 0V..6V absolute -60V..60V
+    pin 4 EN input vih 1.2V vil 0.6V
+    model { ldo pass IN OUT GND IN volts 9V dropout_ohms 0.1ohm limit 1A iq 60uA }
+    source { mpn "TOUGH"; price 0.1USD }
+    footprint "sot23" { dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm; pin1 -3mm 1mm }
+    body 1mm x 1mm x 1mm
+}
+
+part Wires {
+    class harness
+    pin 1 P passive
+    pin 2 FAR passive
+    model { inductor wire P FAR henries 1uH dcr 0.1ohm }
+}
+
+part Shorts {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    through P N
+    stimulus shorted 0 0..1 passing instrument "a short"
+    model {
+        switch short P N ron 0.1ohm roff 1Gohm closed shorted
+    }
+}
+
+part Holds {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    through P N
+    stimulus pressed 0 0..1 "somebody holds it"
+    model {
+        switch short P N ron 0.1ohm roff 1Gohm closed pressed
+    }
 }
