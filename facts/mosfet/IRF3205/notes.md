@@ -1,0 +1,9 @@
+- Source PDF is International Rectifier (now Infineon) datasheet PD-94791B (07/23/10), served by LCSC (C2561); infineon.com is blocked.
+- No ordering table, packing quantity, or ambient operating temperature (only TJ/TSTG -55C..175C) is given, so `source.csv` `ambient` and `packing` are `-`.
+- `VDS` is absent from Absolute Maximum Ratings (p1); `limits.csv` `volts` uses `V(BR)DSS` min 55V from Electrical Characteristics (p2, matches p1 headline `VDSS = 55V`).
+- `amps` and `watts` are `-` because p1 specifies `ID` (110A) and `PD` (200W) only at `TC = 25C`, not `TA = 25C`.
+- `case_amps` is 110A (silicon, p1) and `case_amps_package` is 75A (package limit, Note 5 p2 and Fig 9 p5); `diode_current` is 110A (p2).
+- `on_ohms_hot` is `-` (no >100C table row; Fig 4 p3 is a normalized curve, not marked `curve`).
+- TO-220AB is through-hole (not SMD, no land pattern); `EP` is the unnumbered thermal tab (`D`), `pads` = 4, and `body_across`/`body_along`/`height` are `A`/`E`/`D`.
+- Additional p8 dimensions (mm): `D1`=8.38..9.02, `H1`=5.84..6.86, `D2`=11.68..12.88, `E1`=6.86..8.89, `b2`=1.14..1.78, `c`=0.36..0.61, `A1`=0.51..1.40, `øP`=3.54..4.08.
+- Typo on p1: "Mounting torque, 6-32 or M3 srew"; p8 Note 6 notes inches are controlling (mm copied per forms.md) and Note 2 disagrees with table order (mm left, in right).

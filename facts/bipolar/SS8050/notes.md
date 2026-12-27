@@ -1,0 +1,10 @@
+- Official JSCJ SOT-23 datasheet (Rev. - 2.1, no doc no. or date); JSCJ also lists SOT-323 and TO-92 variants under SS8050, and this form uses the standard SOT-23 jellybean package (matching LCSC C2150).
+- Marking is Y1 (solid dot = green molding compound). Ambient operating temperature is not printed separately; source.csv ambient is `-`, and limits.csv junction uses TJ,Tstg (-55 to +150 C, p.1).
+- No hFE rank is specified by bare order number SS8050, so gain hFE(1) uses full range 120..400 (p.1). Rank table: L = 120-200, H = 200-350, J = 300-400.
+- PC = 300 mW and RthetaJA = 417 C/W are at Ta = 25 C with no board size specified (p.1).
+- collector_base uses VCBO = 40 V from Maximum Ratings (Electrical Characteristics also lists V(BR)CBO min 40 V at IC=100 uA, IE=0).
+- transition fT min 100 MHz is measured at VCE=10 V, IC=50 mA, f=30 MHz (p.1).
+- base_voltage (VBE(on)), output_capacitance (Cob), and input_capacitance (Cib) are absent from the Electrical Characteristics table (only curves appear on p.2), so they are `-`.
+- SOT-23 outline (p.3): lead_length uses L1 = 0.300..0.500 mm (foot length from 0.25 mm gauge plane to lead tip); L = 0.550 REF is the overall projection from body edge to lead tip.
+- Suggested pad layout (p.3, general tol +-0.05 mm) prints outer pad spacing 1.9 mm (not 0.95 mm pitch), so land_pitch is `-`.
+- Standard packing is 3000 pcs per 7-inch reel (p.4; box 45000 pcs, carton 180000 pcs).

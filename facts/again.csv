@@ -366,15 +366,15 @@ inductor/DFE201612E,case.csv,lead_width,confirmed
 inductor/DFE201612E,case.csv,land_outer,confirmed
 inductor/DFE201612E,case.csv,land_inner,confirmed
 inductor/DFE201612E,case.csv,land_width,confirmed
-inductor/DFE252012F,source.csv,document,
-inductor/DFE252012F,limits.csv,DFE252012F-2R2M=P2: amps,
-inductor/DFE252012F,limits.csv,DFE252012F-2R2M=P2: peak-amps,
-inductor/DFE252012F,limits.csv,volts,
-inductor/DFE252012F,limits.csv,DFE252012F-1R0M=P2: amps,
-inductor/DFE252012F,limits.csv,DFE252012F-1R0M=P2: peak-amps,
-inductor/DFE252012F,values.csv,DFE252012F-2R2M=P2: resistance,
-inductor/DFE252012F,values.csv,DFE252012F-1R0M=P2: resistance,
-inductor/DFE252012F,case.csv,lead_width,
+inductor/DFE252012F,source.csv,document,confirmed
+inductor/DFE252012F,limits.csv,DFE252012F-2R2M=P2: amps,confirmed
+inductor/DFE252012F,limits.csv,DFE252012F-2R2M=P2: peak-amps,confirmed
+inductor/DFE252012F,limits.csv,volts,confirmed
+inductor/DFE252012F,limits.csv,DFE252012F-1R0M=P2: amps,confirmed
+inductor/DFE252012F,limits.csv,DFE252012F-1R0M=P2: peak-amps,confirmed
+inductor/DFE252012F,values.csv,DFE252012F-2R2M=P2: resistance,confirmed
+inductor/DFE252012F,values.csv,DFE252012F-1R0M=P2: resistance,confirmed
+inductor/DFE252012F,case.csv,lead_width,confirmed
 inductor/XFL4020,source.csv,document,
 mosfet/BSC010N04LS,values.csv,gate_charge,
 mosfet/BSC027N10NS5,case.csv,below_across,
@@ -692,18 +692,18 @@ linear-regulator/LD1117,case.csv,LD1117DT33TR: lead_length,confirmed
 linear-regulator/LD1117,case.csv,LD1117DT33TR: below_across,confirmed
 linear-regulator/LD1117,case.csv,LD1117DT33TR: below_along,confirmed
 linear-regulator/LD1117,case.csv,LD1117DT33TR: tab_length,confirmed
-linear-regulator/MCP1703,source.csv,document,
-linear-regulator/MCP1703,source.csv,revision,
-linear-regulator/MCP1703,limits.csv,absolute VIN,
-linear-regulator/MCP1703,values.csv,current_limit,
-linear-regulator/MCP1703,values.csv,short_current,
-linear-regulator/MCP1703,values.csv,line_regulation,
-linear-regulator/MCP1703,case.csv,land_pitch,
-linear-regulator/MCP1703,case.csv,land_centres,
-linear-regulator/MCP1703,case.csv,land_outer,
-linear-regulator/MCP1703,case.csv,land_inner,
-linear-regulator/MCP1703,case.csv,land_length,
-linear-regulator/MCP1703,case.csv,land_width,
+linear-regulator/MCP1703,source.csv,document,confirmed
+linear-regulator/MCP1703,source.csv,revision,confirmed
+linear-regulator/MCP1703,limits.csv,absolute VIN,confirmed
+linear-regulator/MCP1703,values.csv,current_limit,confirmed
+linear-regulator/MCP1703,values.csv,short_current,confirmed
+linear-regulator/MCP1703,values.csv,line_regulation,confirmed
+linear-regulator/MCP1703,case.csv,land_pitch,confirmed
+linear-regulator/MCP1703,case.csv,land_centres,confirmed
+linear-regulator/MCP1703,case.csv,land_outer,confirmed
+linear-regulator/MCP1703,case.csv,land_inner,confirmed
+linear-regulator/MCP1703,case.csv,land_length,confirmed
+linear-regulator/MCP1703,case.csv,land_width,confirmed
 linear-regulator/XC6220,source.csv,document,
 linear-regulator/XC6220,source.csv,revision,
 linear-regulator/XC6220,values.csv,output_capacitor,
