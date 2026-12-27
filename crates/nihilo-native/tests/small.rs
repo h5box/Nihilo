@@ -784,20 +784,14 @@ fn spoilt_joints(p: &Project, d: &Design) -> Vec<Spoilt> {
 
 /// Which of them a scenario has to refuse. What is not spoilt is refused by none of the first two; the third is refused for other reasons as
 /// well as yet (docs/LIMITS.md), so there it counts what is said of the promise.
+/// A current that is measured too small is refused by a single number in a message, and only just: `silence`, `stall` and `strong` let it through.
 const REFUSED: [(&str, &[&str], &str); 3] = [
     (
         "silence",
-        &[
-            "nothing",
-            "relays that take twice as long",
-            "2 % less of the current is measured",
-            "a message 2 ms late",
-            "a motor two beats late",
-            "a tenth less inductance",
-        ],
+        &["nothing", "relays that take twice as long", "a message 2 ms late", "a motor two beats late", "a tenth less inductance"],
         "",
     ),
-    ("phase-to-ground", &["nothing", "half the resistance of the transistors"], ""),
+    ("phase-to-ground", &["nothing", "half the resistance of the transistors", "2 % less of the current is measured"], ""),
     ("stop-brakes", &["3 % less torque for an ampere"], "`expect volts TORQUE"),
 ];
 

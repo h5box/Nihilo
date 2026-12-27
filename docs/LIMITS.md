@@ -377,10 +377,12 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   gives a tone all the time. `busbar-thermometer` comes to 11 to 19, `honey-scale` to 8 to 16, `light-bar` to 5, `wifi-lamp` to 28, `hand-warmer` to 64 to 75.
   Before the comparison `nihilo small` says how many times the clock the form reaches. A step-up converter with a load of some mA, and one with a diode in place of its high side at any
   load, stay below 5: their bursts are computed pulse by pulse. So does a transistor that firmware switches some thousand times a second for a lamp.
-  Of `examples/joint24`, the board with a motor, the small form is not proven. It takes five to ten seconds there for one of the device. It was equal in `silence`, `wakes`, `strong`,
-  `stall` and `phase-to-ground`, and not in `stop-brakes`, `spun-by-hand`, `contact-welded` and `magnet-slips`; the others have not been looked at. The reset of its controller ends
-  18 to 27 us later than in full, half a beat of its control, so what comes from outside at a fixed time can meet another beat. Of seven errors put in on purpose each was refused in one
-  scenario at least, but readings of a current that are 2 % too great only narrowly, by a single number in a message.
+  Of `examples/joint24`, the board with a motor, the small form is not proven. It takes five to ten seconds there for one of the device. It was equal in ten of its 23
+  scenarios (`silence`, `wakes`, `unplugged`, `pushed-in`, `stall`, `stop-pin-held`, `asked-by-a-jig`, `magnet-lost`, `phase-to-ground`, `strong`) and not in eight (`stop`,
+  `stop-brakes`, `supply-gone-brakes`, `falls`, `spun-by-hand`, `contact-welded`, `magnet-slips`, `wrong-angle`); five have not been looked at. The reset of its controller ends
+  18 to 27 us later than in full, half a beat of its control, so what comes from outside at a fixed time can meet another beat. Of seven errors put in on purpose each is refused in
+  one scenario at least, but readings of a current that are 2 % too small only in `phase-to-ground` and there by a single number in a message, which is chance as much as judgement:
+  `silence`, `stall`, `strong` and three more let them through. So the comparison does not tell an error of that size in the current of a motor.
   Of the outputs of a controller the number of edges is compared (by 2 they may differ, for the last pulse), not their order. Of the frames of a bus nobody knows
   which bytes are numbers: a state that a program tells as a number may be off by 1 behind a reading that is another one, and nobody says so.
 - `nihilo replay` explains a difference by one number, one bad joint or one bridge, not by two defects at once or a damaged part. What the firmware
