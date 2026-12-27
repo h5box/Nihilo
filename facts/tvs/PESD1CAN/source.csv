@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,NXP Semiconductors,,,,,1
+title,PESD1CAN CAN bus ESD protection diode,,,,,1
+document,PESD1CAN_4,,,,,2
+revision,04,,,,,1
+date,15 February 2008,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/f7e17f2784b44a479860aa1ec967b207.pdf?productCode=C15771,,,,,-
+sha256,0ffb4174744d5409cc623352099043efbc1e19e9381ab870729da96edbe5174a,,,,,-
+pages,12,,,,,-
+number,"PESD1CAN,215",SOT-23,-65C..150C,reel 3000,-,8
