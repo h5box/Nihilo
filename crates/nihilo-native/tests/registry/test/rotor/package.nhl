@@ -4,6 +4,9 @@ brief "A motor with an encoder on its shaft"
 // Made up, of the size of a motor of 270 rpm/V for a model aeroplane, with seven pairs of poles.
 part TurningMotor {
     class harness
+    // N m that it takes to turn it at all, and N m per rad/s: by far more than a motor alone has.
+    param dry number 0.002
+    param drag number 0.002
     pin 1 U passive
     pin 2 V passive
     pin 3 W passive
