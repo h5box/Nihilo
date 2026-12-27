@@ -1,0 +1,8 @@
+Document prints "Revision 09/19/2006" (p1) and "PRELIMINARY" on all pages; © 2006 Semtech Corp., no document number. Note: semtech.my.salesforce.com robots.txt disallows `/`, mouser/arrow failed HTTP/2, farnell timed out; PDF obtained from distributor binarytech-dz.com (its PDF metadata shows earlier origin at alldatasheet.com — content is genuine Semtech).
+Internal contradiction: p1 Features/Description (and p6 text) state IEC 61000-4-2 ±15 kV air / ±8 kV contact, while p3 Absolute Maximum Rating table states ±17 kV air / ±12 kV contact; limits.csv uses the table value 12kV (p3).
+Lead finish is "NiPd" on p1 and "lead-free NiPd" on p2. Ordering table (p2) also lists RClamp0522P.TCT (6-pin SLP1610P4, 2 lines, omitted as a different case) and spells RClamp0524P.TCT (7-inch reel, 3000 pcs).
+ambient in source.csv uses Operating Temperature TJ -55C..125C (p3); no separate TA operating rating, steady watts, theta-ja, or ESD HBM is given.
+capacitance records Any I/O pin to ground (0.8 pF max at VR=0V, f=1MHz, p3); I/O-to-I/O capacitance is 0.30 pF typ / 0.4 pF max (VR=0V, f=1MHz, p3).
+Pins 6, 7, 9, 10 are labeled "Output Lines (No Internal Connection)" for flow-through PCB routing (p2) and marked NC / no-connect.
+Pins 3 and 8 (GND) share one merged center bar pad (b1=0.35/0.40/0.45 mm on outline, X1=0.40, Y1=(1.55) mm on land pattern, p12); lands.csv models this merged pad once as pad 3 (9 copper lands total), leaving all land_* in case.csv as -.
+Package is listed as N=10 pins (p12) with pins 1..10 numbered in p2 Top View; p12 land pattern reference dims: P=0.50, P1=1.00, C=(0.875), G=0.20, Z=1.55, X=0.20, Y=0.675, X1=0.40, Y1=(1.55) mm.
