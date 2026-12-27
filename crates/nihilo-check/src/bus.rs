@@ -180,13 +180,23 @@ impl Lines<'_> {
     }
 
     /// Contacts of a switch that somebody has set, or that is as it comes: whether this one conducts. A
-    /// switch that is not where it was has each contact in its other place.
+    /// switch that is not where it was has each contact in its other place. The `number` of a row of
+    /// levers has one bit for each, in the order of its contacts.
     fn closed(&self, unit: UnitId, part: PartId, e: &Element) -> bool {
-        let moved = self.m.units[unit].set.iter().any(|s| {
-            let def = self.m.design(unit).def(part).stimuli.iter().find(|x| x.name == s.stimulus);
-            s.part == part && ["position", "pressed"].contains(&s.stimulus.as_str()) && def.is_some_and(|x| x.default.value != s.value)
-        });
-        e.kind == ElementKind::Switch && (e.params.get("closed").is_some_and(|v| *v > 0.5) != moved)
+        if e.kind != ElementKind::Switch {
+            return false;
+        }
+        let d = self.m.design(unit);
+        let set = |name: &str| self.m.units[unit].set.iter().rfind(|s| s.part == part && s.stimulus == name).map(|s| s.value);
+        let comes = |name: &str| d.def(part).stimuli.iter().find(|x| x.name == name).map(|x| x.default.value);
+        if let Some(number) = comes("number").map(|n| set("number").unwrap_or(n)) {
+            let mut contacts = d.parts[part].elements.iter().filter(|x| x.kind == ElementKind::Switch);
+            return contacts
+                .position(|x| x.name == e.name)
+                .is_some_and(|i| (number.round() as u64).checked_shr(i as u32).unwrap_or(0) & 1 == 1);
+        }
+        let moved = ["position", "pressed"].iter().any(|name| set(name).is_some_and(|v| comes(name).is_some_and(|was| was != v)));
+        e.params.get("closed").is_some_and(|v| *v > 0.5) != moved
     }
 
     /// Resistors from one wire of the pair to the other, also several in a row with a capacitor
@@ -212,7 +222,11 @@ impl Lines<'_> {
                     if self.of.get(&(unit, way.to)) == Some(&l) {
                         found.push((unit, ohms + more));
                     } else if d.nets[way.to].kind == NetKind::Signal && by.len() < 3 {
-                        open.push((way.to, [&by[..], &[way.part]].concat(), ohms + more));
+                        let next = (way.to, [&by[..], &[way.part]].concat(), ohms + more);
+                        // Contacts side by side are one way.
+                        if !open.contains(&next) {
+                            open.push(next);
+                        }
                     }
                 }
             }

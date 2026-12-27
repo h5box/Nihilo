@@ -157,13 +157,15 @@ fn a_supply_with_a_range() {
     };
     let none: [&str; 0] = [];
     assert_eq!(of("4.5V..6V"), none);
-    let makes_no = |volts: &str| format!("C024 reg cannot make 3.3V from {volts}: it needs more than it makes (with VIN at the lower end)");
-    assert_eq!(of("2.2V..6V"), ["C003 reg.IN gets 2.2V but needs 2.5V..6V (with VIN at the lower end)".to_string(), makes_no("2.2V")]);
+    // Only the lower end is too low for 3.3 V: a warning, after the errors. What the device takes leaves some 80 mV in half an ohm.
+    let below =
+        |volts: &str| format!("C024 below {volts} at VIN reg no longer holds V3: its 3.3V go down with it (with VIN at the lower end)");
+    assert_eq!(of("2.2V..6V"), ["C003 reg.IN gets 2.2V but needs 2.5V..6V (with VIN at the lower end)".to_string(), below("3.375V")]);
     assert_eq!(of("4V..6.4V"), ["C003 reg.IN gets 6.4V but needs 2.5V..6V (with VIN at the upper end)"]);
     assert_eq!(of("4V..7V"), ["C004 7V on reg.IN destroys it (with VIN at the upper end)"]);
     // Both ends are wrong, each in its way.
-    let lower = ["C003 reg.IN gets 2V but needs 2.5V..6V (with VIN at the lower end)".to_string(), makes_no("2V")];
-    assert_eq!(of("2V..7V"), [&lower[..], &["C004 7V on reg.IN destroys it (with VIN at the upper end)".into()]].concat());
+    let lower = "C003 reg.IN gets 2V but needs 2.5V..6V (with VIN at the lower end)".to_string();
+    assert_eq!(of("2V..7V"), [lower, "C004 7V on reg.IN destroys it (with VIN at the upper end)".into(), below("3.382V")]);
     // What is wrong at both in the same way is said once.
     assert_eq!(of("7V..8V").iter().filter(|x| x.starts_with("C004")).count(), 1);
 }
@@ -455,6 +457,18 @@ fn a_low_level_that_is_none() {
     assert_eq!(with(&format!("{part}g2.A -- r: Watt(1k) -- g.Y")), [""; 0]);
 }
 
+/// A pin of a controller that a contact inside leads to an amplifier takes any voltage, without a converter behind it.
+#[test]
+fn a_pin_that_leads_to_an_amplifier() {
+    let level = |pin: &str| {
+        let part = "part Inside { class other; pin 1 VCC power-in operating 3V..4V; pin 2 GND ground; pin 3 PLUS bidir supply VCC; pin 4 PLAIN bidir supply VCC; pin 5 OUT passive; pin 6 NC no-connect; model { switch way PLUS IN ron 100ohm; opamp amp IN OUT OUT VCC GND gbw 1MHz ohms 100ohm }; footprint \"F\" { dual 6 pitch 1mm span 4mm pad 1mm x 0.5mm rect }; body 3mm x 3mm x 1mm }";
+        let wired = format!("i: Inside\ni.VCC -- V3\ni.GND -- GND\nVIN -- t: Watt(10k) -- i.{pin} -- b: Watt(4.7k) -- GND");
+        codes(&format!("use checked\n{part}\ndevice T {{ {BASE}\n{wired}\n}}")).into_iter().filter(|c| c == "C009").count()
+    };
+    assert_eq!(level("PLAIN"), 1);
+    assert_eq!(level("PLUS"), 0);
+}
+
 #[test]
 fn a_pin_that_may_measure() {
     let level = |pin: &str| {
@@ -564,6 +578,83 @@ fn a_serial_line_before_the_firmware_runs() {
     assert_eq!(quiet(wires(&format!("{base}V3 -- up: Res(10k) -- TX"))), [""; 0]);
 }
 
+/// Row 288 of plan/reviews/blind: outputs of which one line switches on the one or the other take turns.
+#[test]
+fn outputs_that_let_go_take_turns() {
+    let two = |a: &str, b: &str, by: [&str; 2]| {
+        let part = |n: &str, by: &str| format!("{n}: Turns\n{n}.VCC -- V3\n{n}.GND -- GND\n{n}.OE -- {by}\n");
+        let source = format!(
+            "net SEL\nnet OTHER\nnet Y\nV3 -- u: Res(10k) -- SEL\nV3 -- v: Res(10k) -- OTHER\nmcu.P0 -- SEL\nmcu.P1 -- OTHER\n{}{}{a} -- Y\n{b} -- Y\nmcu.P2 -- Y",
+            part("a", by[0]),
+            part("b", by[1])
+        );
+        wires(&source).into_iter().filter(|c| c.starts_with("C007")).collect::<Vec<_>>()
+    };
+    assert_eq!(two("a.LOW", "b.HIGH", ["SEL", "SEL"]), [""; 0]);
+    assert_eq!(two("a.LOW", "b.LOW", ["SEL", "OTHER"]), [""; 0]);
+    assert_eq!(two("a.LOW", "b.LOW", ["SEL", "V3"]), [""; 0]);
+    // At once, always, and one of them always.
+    assert_eq!(two("a.LOW", "b.LOW", ["SEL", "SEL"]), ["C007"]);
+    assert_eq!(two("a.LOW", "b.HIGH", ["GND", "V3"]), ["C007"]);
+    assert_eq!(two("a.LOW", "b.HIGH", ["SEL", "V3"]), ["C007"]);
+}
+
+/// Row 288: what a pin may have above its supply does not count where it lies on that, for they rise together.
+#[test]
+fn a_pin_at_its_own_supply() {
+    let on = |net: &str| with(&format!("t: Turns\nt.VCC -- V3\nt.GND -- GND\nt.OE -- GND\nt.REF -- {net}"));
+    assert_eq!(on("V3"), [""; 0]);
+    assert_eq!(on("VIN"), ["C004"]);
+}
+
+/// Row 285: what an output asks for, or bears, is held against the device.
+#[test]
+fn an_output_with_too_little_or_too_much() {
+    let told = |parts: &str| {
+        let found = check(&format!("use checked\ndevice T {{ {BASE}\n{parts}\n}}")).0.into_iter().filter(|d| d.code == "C079");
+        found.map(|d| format!("{:?}: {}", d.severity, d.message)).collect::<Vec<_>>()
+    };
+    // 1.25 V over the upper one is the current: 2.5 mA, then 12.5.
+    let made = |up: &str, low: &str, more: &str| {
+        told(&format!(
+            "net VA 5V\nk: Jack {{ edge right }}\nk.P -- VA\nk.N -- GND\nc: Climbs\nc.IN -- VIN\nc.OUT -- VA\nVA -- t: Watt({up}) -- c.ADJ -- l: Watt({low}) -- GND\n{more}"
+        ))
+    };
+    assert_eq!(made("500", "1.5k", ""), ["Warning: c.OUT needs a load of 10mA, and its resistors take 2.5mA"]);
+    assert_eq!(made("100", "300", ""), [""; 0]);
+    assert_eq!(made("500", "1.5k", "VA -- r: Watt(600) -- GND"), [""; 0]);
+    assert_eq!(
+        made("500", "1.5k", "z: Reg33\nz.IN -- VA\nz.GND -- GND\nnet VB 3.3V\nz.OUT -- VB"),
+        ["Note: c.OUT needs a load of 10mA, and its resistors take 2.5mA"]
+    );
+    let amplifier = |back: &str, more: &str| {
+        told(&format!("net O\nnet B\na: Follows\na.VCC -- V3\na.GND -- GND\na.INP -- V3\na.OUT -- O\n{back}\n{more}"))
+    };
+    let follower = "a.INN -- O";
+    assert_eq!(amplifier(follower, "O -- x: Cap(100nF) -- GND"), ["Warning: 100nF hang on a.OUT, which stays calm with 100pF"]);
+    assert_eq!(amplifier(follower, "O -- r: Watt(100) -- B -- x: Cap(100nF) -- GND"), [""; 0]);
+    // With a gain of 1001 it bears 100.1 nF; one from the output back to the input is no load.
+    let gain = "O -- u: Watt(10k) -- a.INN -- d: Watt(1k) -- GND";
+    assert_eq!(amplifier(&gain.replace("10k", "1M"), "O -- x: Cap(100nF) -- GND"), [""; 0]);
+    assert_eq!(amplifier(gain, "O -- x: Cap(100nF) -- GND"), ["Warning: 100nF hang on a.OUT, which stays calm with 1.1nF"]);
+    assert_eq!(amplifier(gain, "O -- x: Cap(100nF) -- a.INN"), [""; 0]);
+}
+
+/// Row 286: an address for all of a kind, beside that of its own.
+#[test]
+fn a_second_address() {
+    let part = |n: &str, what: &str| format!("{n}: {what}\n{n}.VCC -- V3\n{n}.GND -- GND\nmcu.i2c(bus) -- {n}.i2c\n");
+    let found = |parts: String| {
+        let source = format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nmcu: Tiny\nmcu.VDD -- V3\nmcu.VSS -- GND\n{parts}\n}}");
+        let told = check(&source).0.into_iter().filter(|d| d.code == "C012");
+        told.map(|d| format!("{:?}: {}", d.severity, d.message)).collect::<Vec<_>>()
+    };
+    assert_eq!(found(part("c", "Crier")), [""; 0]);
+    let text = "Warning: c answers to I2C address 0x44 as well, which is that of m";
+    assert_eq!(found(part("c", "Crier") + &part("m", "Meter")), [text]);
+    assert_eq!(found(part("m", "Meter") + &part("c", "Crier")), [text]);
+}
+
 /// The driver of a bus or of a motor keeps still until the firmware runs.
 #[test]
 fn an_enable_that_floats() {
@@ -644,6 +735,9 @@ fn i2c_wire_by_wire() {
 fn loads() {
     // LED straight on the supply.
     assert_eq!(with("V3 -- d: Glow -- GND"), ["C020"]);
+    // A hand may stay on a switch. A short that a story makes for a moment is for the story to judge.
+    let through = |what: &str| with(&format!("V3 -- d: Glow -- s\nnet s\nharness {{ x: {what}\ns -- x -- GND }}"));
+    assert_eq!([through("Holds"), through("Shorts")], [vec!["C020".to_string()], vec![]]);
     // 1.5 V over 100 ohm is fine for the LED but not for the output behind it.
     assert_eq!(with("g.Y -- r: Watt(100ohm) -- d: Glow -- GND"), ["C021"]);
     assert_eq!(with("g.Y -- r: Watt(330ohm) -- GND"), ["C021"]);
@@ -1145,6 +1239,18 @@ fn fixed_places() {
     assert_eq!(at("place g at 20mm 20mm; place reg at 19mm 20mm; place reg bottom"), [""; 0]);
     assert_eq!(at("place g at 4mm 36mm"), ["C035"]);
     assert_eq!(at("place g at 39mm 20mm"), ["C035"]);
+    // A socket that stands inside the board, or looks away from its edge: no plug goes in, whatever stands before it.
+    let jack = |place: &str| {
+        let found = check(&format!("use checked\ndevice T {{ {BASE}\nk: Jack\nk.P -- VIN\nk.N -- GND\nboard {{ {place} }} }}")).0;
+        found.into_iter().filter(|d| d.code == "C035").map(|d| (d.message, d.help.unwrap())).collect::<Vec<_>>()
+    };
+    let help = "write `place k edge` and the side, `edge left at 20mm`, or leave the place to the compiler".to_string();
+    assert_eq!(jack("place k at 3mm 20mm"), []);
+    assert_eq!(jack("place k edge left at 20mm"), []);
+    let inside = "k stands where the source puts it and has to reach through an edge of the board but ends 7 mm inside".to_string();
+    assert_eq!(jack("place k at 10mm 20mm"), [(inside, help.clone())]);
+    let away = "k stands where the source puts it and has to reach through an edge of the board but faces none".to_string();
+    assert_eq!(jack("place k at 20mm 20mm rot 45deg"), [(away, help)]);
     // Between the edges there is room, in the rounded corner there is not.
     let corner = |radius: &str| {
         check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nboard {{ corner {radius}; place g at 3.2mm 3.2mm }} }}")).0
@@ -1851,7 +1957,9 @@ fn a_pin_feeds_a_small_part() {
 fn a_converter_does_not_see_its_own_supply_fall() {
     let found = |volts: &str, more: &str| {
         let base = BASE.replace("net VIN 5V", &format!("net VIN {volts}"));
-        let all = check(&format!("use checked\ndevice T {{ {base}\nmcu: Talker\nmcu.VDD -- V3\nmcu.VSS -- GND\n{more}\n}}"));
+        let slide = "part Slide { class switch; pin 1 A passive; pin 2 B passive\nmodel { switch s A B closed 1 }\n\
+                     footprint \"K\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 3mm 0mm } }";
+        let all = check(&format!("use checked\n{slide}\ndevice T {{ {base}\nmcu: Talker\nmcu.VDD -- V3\nmcu.VSS -- GND\n{more}\n}}"));
         all.0.into_iter().filter(|d| d.code == "C069").map(|d| (d.severity, d.message)).collect::<Vec<_>>()
     };
     let divider = |top: &str| format!("{top} -- up: Res(10k) -- mcu.adc(level) -- down: Res(10k) -- GND");
@@ -1861,8 +1969,12 @@ fn a_converter_does_not_see_its_own_supply_fall() {
     );
     let sinks = "mcu.P5 no longer sees VIN fall below some 3.3V: reg makes V3 of it, which it is compared with and which falls along";
     assert_eq!(found("3.7V", &divider("VIN")), [(nihilo_ir::Severity::Note, sinks.to_string())]);
+    // Behind the contact that switches the device on it is the same supply.
+    let switched = |supply: &str| format!("slide: Slide\n{supply} -- slide.A\n{}", divider("slide.B"));
+    assert_eq!(found("3.7V", &switched("VIN")), [(nihilo_ir::Severity::Note, sinks.to_string())]);
     // Far above, and what somebody turns or warms.
     assert_eq!(found("12V", &divider("VIN")), []);
+    assert_eq!(found("12V", &switched("VIN")), []);
     assert_eq!(found("3.7V", "V3 -- up: Res(10k) -- mcu.adc(level) -- lamp: Glow -- GND\nmcu.adc(level) -- down: Res(10k) -- GND"), []);
 }
 
@@ -1879,6 +1991,44 @@ fn a_plug_goes_into_its_socket() {
     assert_eq!(found(&format!("{wide}n: Narrow\nn.P1 -- VB\nn.P2 -- GND")), [""; 0]);
     // Another socket, for something else.
     assert_eq!(found("w: Wide\nw.P1 -- VIN\nw.P2 -- GND"), [""; 0]);
+}
+
+/// The same nets at both, and at other contacts: what is plugged in gets its supply the wrong way round.
+#[test]
+fn a_plug_meets_its_socket_contact_by_contact() {
+    let found = |more: &str| {
+        let all = check(&format!("use checked\ndevice T {{ {BASE}\nnet VB 4.2V\n{more}\n}}"));
+        all.0.into_iter().filter(|d| d.code == "C082").map(|d| (d.severity, d.message)).collect::<Vec<_>>()
+    };
+    let error = |text: &str| vec![(nihilo_ir::Severity::Error, text.to_string())];
+    let fitted = "cell: Fitted\ncell.PLUS -- VB\ncell.MINUS -- GND\n";
+    let (right, wrong) = ("s: Narrow\ns.P1 -- GND\ns.P2 -- VB\n", "s: Narrow\ns.P1 -- VB\ns.P2 -- GND\n");
+    assert_eq!(found(&format!("{fitted}{right}")), []);
+    let text =
+        "s and the plug PHR-2 of cell differ: contact 1 of the socket is VB, of the plug MINUS (GND); contact 2 GND, of the plug PLUS (VB)";
+    assert_eq!(found(&format!("{fitted}{wrong}")), error(text));
+    // Once for each socket, however many hang on it; and each socket for itself.
+    let second = "other: Fitted\nother.PLUS -- VB\nother.MINUS -- GND\n";
+    assert_eq!(found(&format!("{fitted}{second}{wrong}")), error(text));
+    assert_eq!(found(&format!("{fitted}{wrong}t: Narrow\nt.P1 -- GND\nt.P2 -- VB\n")), error(text));
+    // Through a cable of the bench.
+    let cable = "net FAR\ncell: Fitted\ncell.PLUS -- FAR\ncell.MINUS -- GND\nharness { c: Cable2\n c.PLUS_A -- VB\n c.PLUS_B -- FAR }\n";
+    assert_eq!(found(&format!("{cable}{right}")), []);
+    assert_eq!(found(&format!("{cable}{wrong}")), error(&text.replace("PLUS (VB)", "PLUS (FAR)")));
+    let two =
+        "net AWAY\nharness { d: Cable2\n d.PLUS_A -- VB\n d.PLUS_B -- AWAY }\nother: Fitted\nother.PLUS -- AWAY\nother.MINUS -- GND\n";
+    assert_eq!(found(&format!("{cable}{two}{wrong}")).len(), 1);
+    // An open switch joins nothing: the other supply is no way to this socket.
+    let pinched = format!("net VC 4.2V\nharness {{ p: Pinch\n p.A -- VB\n p.B -- VC }}\n{fitted}s: Narrow\ns.P1 -- VC\ns.P2 -- GND");
+    assert_eq!(found(&pinched), []);
+    // Nobody knows how that one comes.
+    let either = "cell: EitherWay\ncell.PLUS -- VB\ncell.MINUS -- GND\n";
+    for socket in [right, wrong] {
+        let note = "nobody can say how the plug PHR-2 of cell is wired: shops fit it either way";
+        assert_eq!(found(&format!("{either}{socket}")), [(nihilo_ir::Severity::Note, note.to_string())]);
+    }
+    // A package that says nothing is not judged.
+    assert_eq!(found(&format!("cell: Leads\ncell.PLUS -- VB\ncell.MINUS -- GND\n{wrong}")), []);
 }
 
 /// A charger for 0.5 A in a device that takes 2 A: the cell beside it gives the rest.
@@ -1914,6 +2064,25 @@ fn a_shunt_under_a_half_bridge() {
     assert!(said.0.iter().any(|d| d.code == "C022" && d.message.contains("with the 1A of its net")), "{said:?}");
     // What only measures the voltage of such a net does not carry its current.
     assert_eq!(found("net PH amps 11A\nPH -- far: Watt(100k) -- MID\nnet MID\nMID -- near: Watt(10k) -- GND", ""), [""; 0]);
+}
+
+/// Behind them lies a capacitor alone: they carry the current of its net for moments, one resistor or two side by side. A third
+/// that leads on from there makes it lasting.
+#[test]
+fn resistors_side_by_side_that_only_charge() {
+    let found = |more: &str| {
+        let text = format!(
+            "use checked\ndevice T {{ {BASE}\nnet UP amps 500mA\nnet CHS\nUP -- r1: Watt(4.7ohm) -- CHS\nCHS -- c: Cap(100nF) -- GND\n{more}\n}}"
+        );
+        check(&text)
+            .0
+            .into_iter()
+            .filter(|d| d.code == "C022" && (d.message.contains("of its net") || d.message.contains("of the")))
+            .count()
+    };
+    assert_eq!(found(""), 0);
+    assert_eq!(found("UP -- r2: Watt(4.7ohm) -- CHS"), 0);
+    assert_eq!(found("UP -- r2: Watt(4.7ohm) -- CHS\nCHS -- r3: Watt(4.7ohm) -- GND"), 2);
 }
 
 /// Two equal resistors side by side carry half of what their net says each: 1 A through 100 mohm are 100 mW, a quarter of that in each of two.
@@ -2037,6 +2206,31 @@ fn a_spark_into_a_chip() {
     assert_eq!(found("X -- r: Watt(1k) -- Y -- h.A\nY -- c: Clamp14 -- GND"), [""; 0]);
     assert_eq!(found("X -- r: Watt(1k) -- Y -- h.A\nY -- c: Cap(100nF) -- GND"), [""; 0]);
     assert_eq!(found("X -- r: Watt(1k) -- Y -- h.A\nY -- c: Small(1nF) -- GND"), told);
+}
+
+/// The wires of a harness are ideal. A judge found with a cable of 0.5 uH that the output of a breaker went to -2 V where -0.3 V are allowed.
+#[test]
+fn a_breaker_in_front_of_a_cable() {
+    let found = |way: &str| {
+        let parts = "net X\nnet Y\no: Opener\no.IN -- VIN\no.GND -- GND\no.EN -- V3\no.OUT -- X\nj2: Jack\nj2.N -- GND\nboard { place j2 edge right }";
+        let all = check(&format!("use checked\ndevice T {{ {BASE}\n{parts}\n{way}\n}}"));
+        all.0.into_iter().filter(|d| d.code == "C080").map(|d| (d.message, d.help.unwrap_or_default())).collect::<Vec<_>>()
+    };
+    let near = found("j2.P -- X");
+    assert!(near.len() == 1 && near[0].0.starts_with("o cuts the current of a cable at j2.P,"), "{near:?}");
+    assert!(near[0].0.contains("pulls o.OUT below ground, and its maker allows -300mV"), "{near:?}");
+    assert!(near[0].1.contains("`wires.P -- X`") && near[0].1.contains("`expect volts X -300mV..`"), "{near:?}");
+    // Behind a transistor or a fuse the cable is the same, and what counts is still the output.
+    let behind = found("q: High\nq.S -- X\nq.D -- Y\nq.G -- GND\nj2.P -- Y");
+    assert!(behind.len() == 1 && behind[0].1.contains("`wires.P -- Y`") && behind[0].1.contains("`expect volts X -300mV..`"), "{behind:?}");
+    assert_eq!(found("X -- f: Fuse -- Y\nj2.P -- Y").len(), 1);
+    // A load on ideal wires shows nothing; a cable does.
+    assert_eq!(found("j2.P -- X\nharness { w: Wires; w.P -- X }"), []);
+    // Some chips are made for it.
+    assert_eq!(found("j2.P -- X\nt: Tough\nt.IN -- VIN\nt.GND -- GND\nt.EN -- V3\nt.OUT -- Y\nj3: Jack\nj3.P -- Y\nj3.N -- GND").len(), 1);
+    // What leaves no board, or comes from outside.
+    assert_eq!(found("X -- r: Watt(1k) -- Y\nj2.P -- Y"), []);
+    assert_eq!(found("j2.P -- X\nharness { s: Mains; s.P -- X; s.N -- GND }"), []);
 }
 
 /// A net may carry 10 A and a resistor of 100 kohm on it still sees no more than its supply drives

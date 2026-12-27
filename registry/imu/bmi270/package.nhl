@@ -42,8 +42,8 @@ part Bmi270 {
     stimulus gyro_z 0 -3000..3000 bench 0..0 "rotation about z in degrees a second, counter-clockwise from above"
     stimulus temperature 25C -40C..85C "of the chip"
     // What one piece differs from another in.
-    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the 20 mg of the datasheet too much"
-    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the half degree/s of the datasheet too much"
+    stimulus accel_bias 0 -4..4 bench -4..4 "error at rest; 1: every axis reads 20 mg too much, a typical number and no limit"
+    stimulus gyro_bias 0 -4..4 bench -4..4 "error at rest; 1: every axis reads 0.5 degrees/s too much, a typical number and no limit"
     stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
     // Its headers are those of the other sensors of motion.
     behavior "imu/six-axis/bmi270.c" { symbol bmi270_model; supply VDD on 1.7V off 1.6V }

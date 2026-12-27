@@ -1,0 +1,10 @@
+# onsemi, MBR0530T1/D, revision 9, October, 2024
+part,what,pin,low,high,page
+Mbr0530,volts,,,30V,2
+Mbr0530,amps,,,0.5A,2
+Mbr0530,theta-ja,,,206C/W,2
+Mbr0530,esd-hbm,,,8000V,2
+Mbr0530,junction,,-65C,125C,2
+Mbr0530,ambient,,,,-
+Mbr0530,peak-amps,,,5.5A,2
+Mbr0530,watts,,,,-

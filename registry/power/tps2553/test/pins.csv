@@ -1,0 +1,13 @@
+part,pad,name,kind
+Tps2553dbvr,1,IN,power-in
+Tps2553dbvr,2,GND,ground
+Tps2553dbvr,3,EN,input
+Tps2553dbvr,4,FAULT,open-drain
+Tps2553dbvr,5,ILIM,analog
+Tps2553dbvr,6,OUT,power-out
+Tps2552dbvr,1,IN,power-in
+Tps2552dbvr,2,GND,ground
+Tps2552dbvr,3,EN,input
+Tps2552dbvr,4,FAULT,open-drain
+Tps2552dbvr,5,ILIM,analog
+Tps2552dbvr,6,OUT,power-out

@@ -1,0 +1,24 @@
+// C004
+// A tenth more than its input bears.
+use passive
+use power/ref35
+use world/bench-supply
+use world/bench-load
+
+device Wrong {
+    net MAIN 7.15V
+    net OUT 2.5V
+    net GND ground
+    u: Ref35(mpn: "REF35250QDBVR")
+    u.VIN -- MAIN
+    u.EN -- MAIN
+    u.GND -- GND
+    u.VREF -- OUT
+    OUT -- r: Res(10k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

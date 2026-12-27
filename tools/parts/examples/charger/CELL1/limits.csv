@@ -1,0 +1,10 @@
+part,what,pin,low,high,page
+all,absolute,VCC,-0.3V,8V,1
+all,absolute,CE TEMP ~CHRG ~STDBY,-0.3V,10V,1
+all,absolute,BAT,-0.3V,7V,1
+all,absolute,PROG,-0.3V,-,1
+all,over-supply,PROG,-,0.3V,1
+all,operating,VCC,4.5V,8V,1
+all,amps,,-,1A,1
+all,theta-ja,,-,85C/W,1
+all,junction,,-40C,145C,1

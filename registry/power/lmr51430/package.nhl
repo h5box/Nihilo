@@ -1,0 +1,65 @@
+package "1.0.0"
+brief "Step-down, 36 V, 3 A, SOT-23-6"
+
+use model/converter
+use model/step-down
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLUSEF4A, revision A,
+// NOVEMBER 2022.
+part Lmr51430 {
+    class regulator
+    brief "LMR51430XDDCR, step-down, 36 V, 3 A, SOT-23-6"
+    pin 1 GND ground
+    pin 2 SW power-out absolute ..38V required
+    pin 3 VIN power-in operating 4.5V..36V absolute -0.3V..38V
+    pin 4 FB analog absolute -0.3V..5.5V required
+    pin 5 EN input vih 1.36V vil 950mV supply VIN absolute -0.3V.. over-supply 0.3V
+    pin 6 CB analog supply SW absolute -0.3V..43.5V over-supply 5.5V required
+    param feedback voltage 600mV
+    param hertz frequency 500kHz
+    param gain number 50.7
+    param lag time 71.6us
+    param coil inductance 5.6uH
+    param most current 4.76A
+    param most_after current 3.5A
+    param least current 300mA
+    param rise time 4ms
+    param patience time 50us
+    param rest time 135ms
+    param shortest time 70ns
+    param widest number 0.98
+    param good_fall number 0.9
+    param good_rise number 0.93
+    param quiet current 40uA
+    param rest_amps current 3uA
+    param edge time 10ns
+    param charge number 1.2e-08
+    param high resistance 120mohm
+    param low resistance 70mohm
+    need decoupling VIN 4.7uF within 5mm
+    need decoupling CB to SW 100nF within 5mm
+    assumes "The lowest voltage of SW is left out: the lower switch carries the current of the coil below ground between two pulses."
+    assumes "Left out: that it switches off at 163 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 50.7 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 12 nC)."
+    model {
+        bridge stage VIN HALF GND hertz 500kHz ron_high 115mohm ron_low 65mohm vf 0.8V on 0
+        resistor sense HALF SW ohms 5mohm
+        capacitor node SW GND farads 100pF esr 200ohm
+        load self VIN GND amps 3uA volts_min 1V
+        resistor boot CB SW ohms 1Mohm
+        resistor en_pull EN GND ohms 1Mohm
+    }
+    behavior "model/step-down/buck.c" { symbol step_down_model; supply VIN on 3.89V off 3.58V }
+    rating { watts 1.1W; amps 3A; theta-ja 107.8C/W; theta-jb 23.3C/W; junction -40C..150C; ambient -40C..150C; esd-hbm 1000V }
+    source {
+        maker "Texas Instruments"; mpn "LMR51430XDDCR"
+        datasheet "https://www.ti.com/lit/ds/symlink/lmr51430.pdf"
+    }
+    footprint "SOT-23-6" {
+        dual 6 pitch 0.95mm span 2.7mm pad 1.1mm x 0.6mm rect
+        pin1 -2.4mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.1mm color "#202020"
+}

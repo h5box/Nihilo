@@ -131,7 +131,7 @@ pub fn sources(f: &Facts, net: NetId, high: bool, came_from: PartId, depth: usiz
         return out;
     }
     for w in f.ways(net) {
-        if w.part == came_from {
+        if w.part == came_from || is_made_for_a_moment(f, w.part, w.element) {
             continue;
         }
         let ohms = match w.element.kind {
@@ -160,6 +160,13 @@ pub fn sources(f: &Facts, net: NetId, high: bool, came_from: PartId, depth: usiz
         }));
     }
     out
+}
+
+/// A short in the harness that is open until a scenario closes it, and that is undone: what it does the scenario shows.
+fn is_made_for_a_moment(f: &Facts, part: PartId, e: &Element) -> bool {
+    let def = f.d.def(part);
+    let by = e.bind.get("closed").and_then(|name| def.stimuli.iter().find(|s| s.name == *name));
+    e.kind == ElementKind::Switch && !def.on_board() && by.is_some_and(|s| s.passing && s.default.value < 0.5)
 }
 
 /// The lowest breakdown of a clamp is a tenth above its standoff, by the usual tables (14 V and 15.6 V).
@@ -522,7 +529,7 @@ fn switched(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Di
     let share = if siemens > 0.0 && ohms > 0.0 { 1.0 / ohms / siemens } else { 1.0 };
     let (whole, told) = (told, told.map(|i| i * share));
     let is_meant = |i: f64| i * ohms <= 0.5 * most_volts(f);
-    if let Some(i) = told.filter(|i| is_meant(*i) && ![a, b].into_iter().any(|n| only_charges(f, id, n))) {
+    if let Some(i) = told.filter(|i| is_meant(*i) && ![(a, b), (b, a)].into_iter().any(|(from, to)| only_charges(f, id, from, to))) {
         if i * i * ohms > max {
             let (most, max) = (format_si(i * i * ohms, Unit::Watt), format_si(max, Unit::Watt));
             let of = match whole {
@@ -550,10 +557,15 @@ fn switched(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Di
     }
 }
 
-/// Whether nothing but capacitors and inputs lies behind a part at one of its ends.
-fn only_charges(f: &Facts, part: PartId, net: NetId) -> bool {
+/// Whether nothing but capacitors and inputs lies behind a part that leads `from` one net to another. A resistor beside it, between the
+/// same two nets, is no way on.
+fn only_charges(f: &Facts, part: PartId, from: NetId, net: NetId) -> bool {
     let n = &f.d.nets[net];
-    let mut others = f.d.pins_on(net).filter(|(r, _)| r.part != part && f.d.def(r.part).class != PartClass::TestPoint).peekable();
+    let beside: Vec<PartId> = f.resistors(net).filter(|(_, _, to)| *to == from).map(|(id, ..)| id).collect();
+    let mut others =
+        f.d.pins_on(net)
+            .filter(|(r, _)| r.part != part && !beside.contains(&r.part) && f.d.def(r.part).class != PartClass::TestPoint)
+            .peekable();
     let listens = |p: &PinDef| n.class.amps.is_none() && matches!(p.kind, PinKind::Input | PinKind::Analog);
     n.volts.is_none() && others.peek().is_some() && others.all(|(r, p)| f.d.def(r.part).class == PartClass::Capacitor || listens(p))
 }
@@ -785,8 +797,19 @@ fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, un
         // Many datasheets give the dropout as a resistance, so that none is left without a load.
         let least = e.params["dropout_volts"];
         let needs = if least > 0.0 { format!("{} more", volts(least)) } else { "more than it makes".into() };
-        let text = format!("{} cannot make {} from {}: it needs {needs}", f.path(id), volts(vo), volts(vi));
-        out.push(f.about(Diag::error("C024", text), id));
+        // A supply that varies: at its other end this holds.
+        let rises = f.d.nets[input].class.varies_to_volts.is_some_and(|most| most - vo > least.max(0.0));
+        if rises {
+            let (from, to) = (&f.d.nets[input].name, &f.d.nets[output].name);
+            let text =
+                format!("below {} at {from} {} no longer holds {to}: its {} go down with it", volts(vo + dropout), f.path(id), volts(vo));
+            let help =
+                format!("whatever hangs on {to} has to work with less, or stop in time; a converter that steps up and down holds it");
+            out.push(f.about(Diag::warning("C024", text).help(help), id).about(to));
+        } else {
+            let text = format!("{} cannot make {} from {}: it needs {needs}", f.path(id), volts(vo), volts(vi));
+            out.push(f.about(Diag::error("C024", text), id));
+        }
     } else if headroom < dropout && load <= e.params["limit"] {
         let text = format!(
             "{} may not hold {}: at {} it needs {} more than that, and gets {}",

@@ -1,0 +1,48 @@
+package "1.0.0"
+brief "N-channel, 60 V, 23 A, 3.3 mohm at 4.5 V, VSON-8"
+
+use model/gate
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLPS322, revision E, JULY
+// 2026.
+part Csd18532q5b {
+    class transistor
+    brief "CSD18532Q5B, N-channel, 60 V, 23 A, 3.3 mohm at 4.5 V, VSON-8"
+    pin 1 2 3 S passive required
+    pin 4 G passive required
+    pin 5 6 7 8 EP D passive required
+    param least voltage 1.5V
+    param most voltage 2.2V
+    assumes "The capacitances of the gate take the charge that the document tells, which is what switching costs."
+    assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
+    assumes "That its resistance is 1.7 times as high at 125 C is an estimate: the document does not tell it."
+    model {
+        nmos n1 D G S vto 2.196V kp 392 lambda 0.01 rds 2.17mohm cgs 3.48nF cgd 230pF cds 457pF body_is 7.9e-10A body_n 1.2 body_rs 2mohm
+    }
+    behavior "model/gate/gate.c" { symbol gate_model }
+    rating { watts 3.2W; volts 60V; amps 23A; peak-amps 400A; gate 20V; hot 1.7; theta-ja 40C/W; theta-jb 0.8C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "Texas Instruments"; mpn "CSD18532Q5B"; lcsc "C882766"
+        cpl 270deg guessed
+        price 2.0342USD; price 1.8621USD from 10; price 1.7408USD from 30
+        price 1.6293USD from 100; price 1.5785USD from 500; price 1.5572USD from 1000
+        as-of "2026-10-22"; datasheet "https://www.ti.com/lit/ds/symlink/csd18532q5b.pdf"
+    }
+    footprint "VSON-8" {
+        pad 1 rect 0.76mm x 0.41mm at -2.82mm 1.905mm
+        pad 2 rect 0.76mm x 0.41mm at -2.82mm 0.635mm
+        pad 3 rect 0.76mm x 0.41mm at -2.82mm -0.635mm
+        pad 4 rect 0.76mm x 0.41mm at -2.82mm -1.905mm
+        pad 8 rect 0.66mm x 0.41mm at 2.87mm 1.905mm
+        pad 7 rect 0.66mm x 0.41mm at 2.87mm 0.635mm
+        pad 6 rect 0.66mm x 0.41mm at 2.87mm -0.635mm
+        pad 5 rect 0.66mm x 0.41mm at 2.87mm -1.905mm
+        pad EP rect 3.58mm x 4mm at 0.75mm 0mm no-paste
+        pad EP rect 1.4652mm x 1.6371mm at -0.145mm 1mm
+        pad EP rect 1.4652mm x 1.6371mm at -0.145mm -1mm
+        pad EP rect 1.4652mm x 1.6371mm at 1.645mm 1mm
+        pad EP rect 1.4652mm x 1.6371mm at 1.645mm -1mm
+        pin1 -3.9mm 1.905mm
+    }
+    body 6mm x 5mm x 1mm color "#202020"
+}

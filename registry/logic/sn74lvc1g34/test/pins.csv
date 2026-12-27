@@ -1,0 +1,6 @@
+part,pad,name,kind
+Sn74lvc1g34,1,NC,no-connect
+Sn74lvc1g34,2,A,input
+Sn74lvc1g34,3,GND,ground
+Sn74lvc1g34,4,Y,output
+Sn74lvc1g34,5,VCC,power-in

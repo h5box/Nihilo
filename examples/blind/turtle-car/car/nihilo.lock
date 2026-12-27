@@ -38,7 +38,7 @@ sha256 = "6789fdb5a918b193d41cc7dd8ef8ae8620877baf4c43d5fee7dba90ab631f631"
 
 [packages."imu/six-axis"]
 version = "1.0.0"
-sha256 = "01af96a863cd9ed31b6fbe870da8dc380e2eca6d8e53bf4c1d8c98895f14f06c"
+sha256 = "8983e68897db363cc819b3aa51932fd72bc532a371d70e3870b1315327adbbc5"
 
 [packages."led/indicator"]
 version = "1.0.0"
@@ -46,7 +46,7 @@ sha256 = "d09865fda9733020b76eda9df16de8a37090dc0a52706c3fa974c48955df5fc6"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "aa0c466e515d079fc0b0fd269414bb44270f41bd0d3dc843a3fd3b280d49842e"
+sha256 = "71cdf052cbf3090fb50d2c3be5539fb9bce0d94a39c1dc5781c1642672ed9d9c"
 
 [packages."model/charger"]
 version = "1.0.0"
@@ -114,11 +114,11 @@ sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
 
 [packages."transistor/ao3400a"]
 version = "1.0.0"
-sha256 = "34d28f59c2597eea8e0d17d6345a9ae530bfe8d14efc96174fa04c08997f41d7"
+sha256 = "42292a0372de415691b0ab588c2cc6f44d359b6492559ec9707dbab4bf4c14a2"
 
 [packages."transistor/ao3401a"]
 version = "1.0.0"
-sha256 = "ffa36514e369c27a9d0f225e9f0b40d495c4764f702334c94950a1d166b571c6"
+sha256 = "49524fb6c22a49c54aa949d27f9448d6b2e52f036c6a04d230f036dfe9de8608"
 
 [packages."transistor/bipolar"]
 version = "1.0.0"
@@ -126,7 +126,7 @@ sha256 = "81236cbac01b461d226b3ef924ff3b8351f82d3c7c56b9d6548a31b7b1e1f080"
 
 [packages."transistor/mosfet"]
 version = "1.0.0"
-sha256 = "014be10c7ff14e7598d4aea4ad82b0f59664bb4bac467431b1ed5701cb753335"
+sha256 = "52f447418937dd22012c5283f14fba2877788dbff9aef45410b6c05e9e42ab8f"
 
 [packages."world/terminal"]
 version = "1.0.0"

@@ -86,6 +86,7 @@
  * time is that of the slow oscillator, measured with the crystal before every sleep; on a real chip 10 s were 10 ms too
  * short. The watchdog stands still meanwhile; the second one behind it counts on, so a sleep of more than 8 s, or twice
  * the time of the watchdog if that is more, ends in a reset. Up to 4 ms are waited for as hal_sleep_ms() does.
+ * Each sleep takes some 50 uC more, whatever its length: simulated, one of 10 ms after the other against 100 ms.
  * While a computer is at the USB port the chip waits like that for the whole time and the port stays; the computer
  * feeds it anyway. Its pull-down at IO18 tells, and a charger has none. A cable that is plugged in during a sleep is
  * found when that is over. Without a port, after hal_pin_mode(HAL_IO18, HAL_ANALOG), nobody looks. An input with

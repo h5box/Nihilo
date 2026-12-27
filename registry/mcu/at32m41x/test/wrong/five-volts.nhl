@@ -1,0 +1,30 @@
+// C004
+// The serial port of a machine with 5 V at a pin that bears 4 V
+use mcu/at32m41x
+use led/indicator
+use passive
+use world/bench-supply
+
+device FiveVolts {
+    net V3V3 3.3V
+    net V5 5V
+    net GND ground
+    mcu: At32m412cb
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    mcu.in(machine, pin: PC14) -- V5
+    small: At32m416kb
+    small.VDD -- V3V3
+    small.VSS -- GND
+    mcu.BOOT0 -- low1: Res(3.3k) -- GND
+    small.BOOT0 -- low2: Res(3.3k) -- GND
+    mcu.out(lamp) -- r: Res(1k) -- d: Led(red) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        other: BenchSupply
+        other.P -- V5
+        other.N -- GND
+    }
+}

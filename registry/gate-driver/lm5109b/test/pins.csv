@@ -1,0 +1,9 @@
+part,pad,name,kind
+Lm5109b,1,VDD,power-in
+Lm5109b,2,HI,input
+Lm5109b,3,LI,input
+Lm5109b,4,VSS,ground
+Lm5109b,5,LO,passive
+Lm5109b,6,HS,passive
+Lm5109b,7,HO,passive
+Lm5109b,8,HB,passive

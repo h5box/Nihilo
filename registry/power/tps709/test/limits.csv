@@ -1,0 +1,24 @@
+# Texas Instruments, SBVS186H, revision H, JULY 2021
+part,what,pin,low,high,page
+Tps70933dbvr,absolute,EN,-0.3V,7V,4
+Tps70933dbvr,absolute,IN,-0.3V,32V,4
+Tps70933dbvr,operating,IN,2.7V,30V,4
+Tps70933dbvr,absolute,OUT,-0.3V,7V,4
+Tps70933dbvr,operating,OUT,,,-
+Tps70933dbvr,amps,,,150mA,12
+Tps70933dbvr,theta-ja,,,212.1C/W,4
+Tps70933dbvr,junction,,-40C,125C,4
+Tps70933dbvr,ambient,,-40C,85C,5
+Tps70933dbvr,esd-hbm,,,2000V,4
+Tps70933dbvr,watts,,,,-
+Tps70950dbvr,absolute,EN,-0.3V,7V,4
+Tps70950dbvr,absolute,IN,-0.3V,32V,4
+Tps70950dbvr,operating,IN,2.7V,30V,4
+Tps70950dbvr,absolute,OUT,-0.3V,7V,4
+Tps70950dbvr,operating,OUT,,,-
+Tps70950dbvr,amps,,,150mA,12
+Tps70950dbvr,theta-ja,,,212.1C/W,4
+Tps70950dbvr,junction,,-40C,125C,4
+Tps70950dbvr,ambient,,-40C,85C,5
+Tps70950dbvr,esd-hbm,,,2000V,4
+Tps70950dbvr,watts,,,,-

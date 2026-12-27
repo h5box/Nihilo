@@ -1,0 +1,16 @@
+# Vishay General Semiconductor, 88751, 23-Apr-2020
+part,what,pin,low,high,page
+SS32,volts,,,20V,1
+SS32,amps,,,3.0A,1
+SS32,theta-ja,,,55C/W,2
+SS32,junction,,-55C,150C,1
+SS32,ambient,,,,-
+SS32,peak-amps,,,100A,1
+SS32,watts,,,,-
+SS36,volts,,,60V,1
+SS36,amps,,,3.0A,1
+SS36,theta-ja,,,55C/W,2
+SS36,junction,,-55C,150C,1
+SS36,ambient,,,,-
+SS36,peak-amps,,,100A,1
+SS36,watts,,,,-

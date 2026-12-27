@@ -3,8 +3,8 @@ all,pads,-,7x,-,25
 all,pitch,-,0.5mm,-,25
 all,span,1.9mm,-,2.1mm,25
 all,span_along,-,-,-,-
-all,lead_length,?,-,?,25
-all,lead_width,?,-,?,25
+all,lead_length,0.2mm,-,0.3mm,25
+all,lead_width,0.2mm,-,0.3mm,25
 all,body_across,1.9mm,-,2.1mm,25
 all,body_along,1.9mm,-,2.1mm,25
 all,height,-,-,1mm,25

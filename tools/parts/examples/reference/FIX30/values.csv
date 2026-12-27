@@ -1,0 +1,7 @@
+part,item,least,typical,most,condition,page
+all,kind,-,shunt,-,-,2
+all,output_voltage,2.985V,3V,3.015V,-,2
+all,drift,-,20ppm/C,100ppm/C,-,2
+all,cathode_least,-,45uA,70uA,-,2
+all,dynamic_ohms,-,0.3ohm,0.8ohm,-,2
+all,output_capacitor,-,-,10uF,-,2

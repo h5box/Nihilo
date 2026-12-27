@@ -1,0 +1,7 @@
+part,pad,name,kind
+Tps22919,1,IN,power-in
+Tps22919,2,GND,ground
+Tps22919,3,ON,input
+Tps22919,4,NC,no-connect
+Tps22919,5,QOD,analog
+Tps22919,6,VOUT,power-out

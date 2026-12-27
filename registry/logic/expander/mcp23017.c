@@ -1,8 +1,10 @@
-/* Microchip MCP23017, after DS20001952C.
+/* Microchip MCP23017, after DS20001952D.
  *
  * What the document leaves open: an inverted pin (IPOL) reads inverted in GPIO and INTCAP, and is
  * compared with DEFVAL as it is on the pin. After an interrupt has been read, pins are compared
- * with what it had caught, so that a change in between makes the next one. */
+ * with what it had caught, so that a change in between makes the next one.
+ *
+ * Since June 2022 the document allows GPA7 and GPB7 to be outputs only, though they are inputs after a reset. */
 #include "nh_model.h"
 
 #include <string.h>
@@ -23,9 +25,10 @@ typedef struct chip {
     bool addressed;
 } chip;
 
-static uint8_t inputs(nh_part *p, int port) {
-    uint8_t bits = 0;
-    for (int i = 0; i < 8; i++)
+/* The last pin of each port only drives: what is read there is what was written. */
+static uint8_t inputs(nh_part *p, const chip *c, int port) {
+    uint8_t bits = c->reg[port][OLAT] & 0x80;
+    for (int i = 0; i < 7; i++)
         bits |= (uint8_t)(nh_level(p, pins[port][i]) << i);
     return bits;
 }
@@ -36,7 +39,8 @@ static void show(nh_part *p, const chip *c) {
         for (int i = 0; i < 8; i++) {
             bool input = r[IODIR] >> i & 1;
             nh_drive(p, pins[port][i], input ? NH_Z : r[OLAT] >> i & 1 ? NH_HIGH : NH_LOW);
-            nh_pull(p, pins[port][i], input && r[GPPU] >> i & 1 ? NH_HIGH : NH_Z);
+            if (i < 7)
+                nh_pull(p, pins[port][i], input && r[GPPU] >> i & 1 ? NH_HIGH : NH_Z);
         }
         uint8_t how = c->reg[0][IOCON];
         bool tells = r[INTF] || (how & MIRROR && c->reg[!port][INTF]);
@@ -48,7 +52,7 @@ static void show(nh_part *p, const chip *c) {
 /* The first reason for an interrupt catches the port, and those after it wait. */
 static void compare(nh_part *p, chip *c) {
     for (int port = 0; port < 2; port++) {
-        uint8_t *r = c->reg[port], now = inputs(p, port);
+        uint8_t *r = c->reg[port], now = inputs(p, c, port);
         uint8_t with = (uint8_t)((r[DEFVAL] & r[INTCON]) | (c->before[port] & ~r[INTCON]));
         uint8_t why = (now ^ with) & r[GPINTEN] & r[IODIR];
         if (r[INTF] || !why)
@@ -137,7 +141,7 @@ static bool i2c_write(nh_part *p, void *state, int bus, uint8_t byte) {
     if (which == GPINTEN) {
         /* What is told of from now on is compared with what is there now. */
         uint8_t fresh = byte & ~c->reg[port][GPINTEN];
-        c->before[port] = (uint8_t)((c->before[port] & ~fresh) | (inputs(p, port) & fresh));
+        c->before[port] = (uint8_t)((c->before[port] & ~fresh) | (inputs(p, c, port) & fresh));
     }
     *cell(c, port, which) = byte;
     compare(p, c);
@@ -151,7 +155,10 @@ static uint8_t i2c_read(nh_part *p, void *state, int bus) {
     advance(c);
     if (which < 0)
         return 0;
-    uint8_t value = which == GPIO ? inputs(p, port) ^ c->reg[port][IPOL] : *cell(c, port, which);
+    uint8_t value = which == GPIO ? inputs(p, c, port) ^ c->reg[port][IPOL] : *cell(c, port, which);
+    if (which == GPIO && c->reg[port][IODIR] & 0x80)
+        nh_note(p, "GP%c7 is read as an input, and its maker allows it to be an output only: clear bit 7 of IODIR%c",
+                "AB"[port], "AB"[port]);
     if (which == GPIO || which == INTCAP) {
         c->reg[port][INTF] = 0;
         show(p, c); /* the interrupt goes, even if it comes again at once */

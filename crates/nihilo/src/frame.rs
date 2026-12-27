@@ -5,6 +5,7 @@ use crate::bare::{Bare, Skins};
 use crate::openings::{self, Behind};
 use crate::pieces;
 use crate::solids::{self, Made};
+use crate::steps::{self, Drawn};
 use nihilo_ir::machine::{Link, Machine, Unit};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::solid::{Form, Loop, Outline, Pose, SolidSpec};
@@ -430,7 +431,20 @@ impl Frame {
     }
 
     /// For whoever builds one machine: what to have at hand, and in which order it goes together.
-    pub fn sheet(&self, m: &Machine) -> String {
+    /// What is put together for this machine, each after what goes into it.
+    pub fn order(&self, m: &Machine) -> Vec<&Assembled> {
+        steps::order(&self.together, &whole_of(m))
+    }
+
+    /// All files about how it is put together, by their names beside each other.
+    pub fn steps(&self, m: &Machine) -> Vec<(String, Vec<u8>)> {
+        let order = self.order(m);
+        let drawn = Drawn::new(&order);
+        let sheet = ("machine.md".to_string(), self.sheet(m, &drawn).into_bytes());
+        [sheet].into_iter().chain(steps::files(&drawn, &m.name, &order, None)).collect()
+    }
+
+    pub fn sheet(&self, m: &Machine, drawn: &Drawn) -> String {
         let whole = whole_of(m);
         let lists = self.lists_of(&whole);
         let mut s = format!("# Putting {} together\n\nFor one machine.\n", m.name);
@@ -448,6 +462,7 @@ impl Frame {
             s += "\n## To be bought\n\nBeside what stands on the boards. Nobody has looked up what it costs.\n\n| Pieces | What |\n| ---: | --- |\n";
             bought.iter().for_each(|(name, n)| s += &format!("| {n} | {name} |\n"));
         }
+        s += &steps::screw_table(&self.order(m));
         if !m.units.is_empty() {
             s += "\n## Boards\n\n| Unit | Device | On | Middle of its underside, mm | Holes for |\n| --- | --- | --- | --- | --- |\n";
             for u in &m.units {
@@ -488,9 +503,7 @@ impl Frame {
         }
         for a in steps {
             let _ = writeln!(s, "\n### {}\n\nDirections are the axes of this one.\n", a.name);
-            for (i, step) in a.steps.iter().enumerate() {
-                let _ = writeln!(s, "{}. {}", i + 1, step.text);
-            }
+            s += &drawn.list(a);
         }
         if m.body.is_none() && !m.joints.is_empty() {
             s += "\n### The joints\n\nThe source has no `body` of the whole machine, so no order is known.\n\n";

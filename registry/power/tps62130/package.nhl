@@ -3,12 +3,12 @@ brief "Synchronous step-down converter 3 to 17 V, 3 A, 2.5 MHz, output 0.9 to 6 
 use passive
 use model/converter
 
-// Texas Instruments SLVSAG7C (TPS62130), pages 3 to 22 and 35 to 37. Typical values. Below 0.5 V at VOS the limit is
+// Texas Instruments SLVSAG7F (TPS62130, November 2021), pages 3 to 24. Typical values. Below 0.5 V at VOS the limit is
 // 1.6 A, and it goes on trying. FB follows 0.64 of the voltage at SS until its 0.8 V are reached; without a capacitor
 // there it is quickest, here 25 us with 50 pF of its own, an estimate, as is that 2 kohm empty the capacitor while the
-// chip is off. The period is constant, where the chip's own varies with the voltages (figure 24): it looks at FB and the
-// coil once in a period, and a step from 0.5 to 3 A costs 0.24 V, where figure 32 has 0.18 V. The edges cost
-// 10 ns times input voltage and current and 0.5 nC in each period, from figure 16 with 21 mohm in the coil.
+// chip is off. The period is constant, where the chip's own varies with the voltages (figure 9-20): it looks at FB and the
+// coil once in a period, and a step from 0.5 to 3 A costs 0.24 V, where figure 9-32 has 0.18 V. The edges cost
+// 10 ns times input voltage and current and 0.5 nC in each period, from figure 9-10 with 21 mohm in the coil.
 // Left out: the thermal shutdown, the 50 us from EN to the first pulse, that VOS holds the output at 7.4 V when FB
 // comes off, that FSW must be low at the start.
 // Plugged in live at the end of a cable, its input needs `Hybrid(56uF)` beside the ceramic: see `model/converter`.
@@ -49,7 +49,8 @@ part Tps62130 {
         resistor pull_fsw FSW AGND ohms 400kohm
     }
     behavior "buck.c" { symbol buck; supply AVIN on 2.9V off 2.7V }
-    rating { amps 3A; theta-ja 45C/W; theta-jb 4.5C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    // Since revision E the maker tells the junction alone: 125 C to work, 150 C to survive. The air may be as warm as that allows.
+    rating { amps 3A; theta-ja 45C/W; theta-jb 4.5C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "TPS62130RGTR"; lcsc "C43590"
         cpl 90deg
@@ -57,7 +58,7 @@ part Tps62130 {
         price 0.6988USD from 100; price 0.6594USD from 500; price 0.6396USD from 1000
         as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps62130.pdf"
     }
-    // The maker's land pattern, drawing 4208050-3/L.
+    // The maker's land pattern, drawing 4208050-3/L of SLVSAG7C; revision F prints 4222419/E, whose pads are 0.25 mm shorter.
     footprint "QFN-16" {
         pad 1 rect 0.85mm x 0.28mm at -1.475mm 0.75mm
         pad 2 rect 0.85mm x 0.28mm at -1.475mm 0.25mm

@@ -41,9 +41,9 @@ machine Arm {
     link base { body Base; mass 1759g; centre 0mm -0.1mm 76.6mm; inertia 0.00318kgm2 0.00319kgm2 0.00259kgm2 0kgm2 -2.63e-07kgm2 -9.58e-06kgm2 } // Base
     link turret { body Shoulder; mass 1885g; centre 0.9mm 0mm 67.6mm; inertia 0.00326kgm2 0.00334kgm2 0.0031kgm2 0kgm2 -0.000118kgm2 0kgm2 } // Shoulder
     link upper { body Upper; mass 1844g; centre 112.2mm 0mm -35.8mm; inertia 0.0029kgm2 0.00429kgm2 0.00377kgm2 0kgm2 0.000596kgm2 0kgm2 } // Upper
-    link fore { body Fore; mass 213g; centre 41.7mm 0mm 14.8mm; inertia 7.51e-05kgm2 0.00055kgm2 0.000569kgm2 0kgm2 -8.98e-05kgm2 0kgm2 } // Fore
-    link nod { body Nod; mass 74g; centre 41.6mm 0.3mm 0.1mm; inertia 1.41e-05kgm2 2.62e-05kgm2 2.65e-05kgm2 4.18e-07kgm2 2.55e-07kgm2 0kgm2 } // Nod
-    link aside { body Turn; mass 72g; centre 35.6mm 12.3mm 0.2mm; inertia 2.01e-05kgm2 2.08e-05kgm2 2.62e-05kgm2 -9.62e-07kgm2 2.85e-07kgm2 0kgm2 } // Turn
+    link fore { body Fore; mass 213g; centre 41.7mm 0mm 14.7mm; inertia 7.48e-05kgm2 0.00055kgm2 0.000569kgm2 0kgm2 -8.93e-05kgm2 0kgm2 } // Fore
+    link nod { body Nod; mass 74g; centre 41.6mm 0.4mm 0.1mm; inertia 1.4e-05kgm2 2.63e-05kgm2 2.64e-05kgm2 3.81e-07kgm2 2.55e-07kgm2 0kgm2 } // Nod
+    link aside { body Turn; mass 72g; centre 35.7mm 12.3mm 0.2mm; inertia 2.02e-05kgm2 2.08e-05kgm2 2.63e-05kgm2 -9.69e-07kgm2 2.86e-07kgm2 0kgm2 } // Turn
     link grip { mass 20g; centre 10mm 0mm 0mm; inertia 2e-6kgm2 2e-6kgm2 2e-6kgm2 }  // yours, on the disc of the last servo
 
     joint turn from base to turret { hinge z; at 0mm 0mm 125.5mm; range -170deg..170deg; torque 8Nm }

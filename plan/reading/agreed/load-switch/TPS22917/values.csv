@@ -7,7 +7,7 @@ all,on_ohms,-,90mohm,160mohm,vin=3.6V,6
 all,on_ohms,-,80mohm,140mohm,vin=5V,6
 all,quiescent_current,-,0.5uA,1.2uA,vin=1V..5.5V,6
 all,shutdown_current,-,10nA,250nA,vin=1V..5.5V,6
-all,leakage,-,-,1uA,vin=1V..5.5V,6
+all,leakage,-,-,-,vin=1V..5.5V,6
 all,limit_current,-,-,-,-,-
 all,limit_constant,-,-,-,-,-
 all,limit_set,-,-,-,-,-

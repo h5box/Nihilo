@@ -1,0 +1,4 @@
+number,page,text
+TPS61022RWUR,4,"VIN may have up to 5.5 V as soon as its output has 0.7 V; the output of a device that is switched on is empty, so the pin has the limit before that, 4.8 V."
+BQ21040DBVR,3,"Left out: that TS held low switches it off. Here TS only has its resistor of 10 kohm or its thermistor, and the charger runs with the supply."
+TPS56C215RNNR,6,"It starts and stops by its inner supply VREG5, which follows VIN below 4.7 V: with less than some 4.5 V at VIN it needs 5 V from outside at VREG5, which this model does not know. That it rests 14 times its soft start after a short is counted with the soft start inside, 1.2 ms."

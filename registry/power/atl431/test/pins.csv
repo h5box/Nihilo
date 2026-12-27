@@ -1,0 +1,4 @@
+part,pad,name,kind
+Atl431,1,CATHODE,analog
+Atl431,2,REF,analog
+Atl431,3,ANODE,analog

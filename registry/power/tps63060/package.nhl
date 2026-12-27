@@ -1,0 +1,143 @@
+package "1.0.0"
+brief "Buck-boost, 1 A, WSON-10; and 1 more"
+
+use model/buckboost
+use model/four-switch
+use model/step-down
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSA92C, revision C,
+// SEPTEMBER 2020.
+part Tps63060dscr {
+    class regulator
+    brief "TPS63060DSCR, buck-boost, 1 A, WSON-10"
+    pin 1 L1 analog absolute -0.3V..17V required
+    pin 2 VIN power-in operating 2.5V..12V absolute -0.3V..17V
+    pin 3 EN input vih 1.2V vil 400mV absolute -0.3V..17V required
+    pin 4 PS_SYNC input vih 1.2V vil 400mV absolute -0.3V..17V required
+    pin 5 PG open-drain absolute -0.3V..17V optional
+    pin 6 VAUX analog absolute -0.3V..7.5V optional
+    pin 7 GND ground
+    pin 8 FB analog absolute -0.3V..7.5V required
+    pin 9 VOUT power-out absolute -0.3V..17V required
+    pin 10 L2 analog absolute -0.3V..17V required
+    pin EP PGND ground
+    param feedback voltage 500mV
+    param hertz frequency 2.4MHz
+    param gain number 182
+    param lag time 24us
+    param coil inductance 1uH
+    param most current 2.17A
+    param rise time 1ms
+    param stop voltage 16.66V
+    param skips number 1
+    param quiet current 30uA
+    param quiet_out current 7uA
+    param rest_amps current 300nA
+    param edge time 10ns
+    param gates capacitance 405pF
+    need decoupling VIN 22uF within 5mm
+    need decoupling VOUT 22uF within 5mm
+    assumes "Left out: what PS_SYNC changes; the levels named for it are those of EN."
+    assumes "Left out: what happens at VAUX."
+    assumes "The 1 A that its document promises at the output are not watched: only the limit of its switches, 2.25 A in the coil, holds the current."
+    assumes "Left out: a mode for an input near the output, in which both ends of the coil switch."
+    assumes "The document has 20 uF, several side by side or a size that `passive` lacks: here it is one of 22 uF."
+    assumes "The maker's example has 66 uF at its output and a coil of 1 uH."
+    assumes "Left out: that it switches off at 140 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How long its soft start takes is an estimate, 1 ms."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 182 A, which makes the loop cross at 66 kHz with the coil and the capacitor of the maker's example), what each edge costs (10 ns times voltage and current, and 405 pF charged to the higher voltage in each period), its bursts with little load (0.2 to 1.2 % above its voltage, 0.15 of its limit), and a tenth of its limit with which it starts."
+    assumes "From which output on PG says that all is well is an estimate, 93 %."
+    model {
+        bridge down VIN HALF GND hertz 2.4MHz ron_high 89mohm ron_low 94mohm vf 0.7V on 0
+        bridge up VOUT L2 GND hertz 2.4MHz ron_high 90mohm ron_low 95mohm vf 0.7V on 0
+        resistor sense HALF L1 ohms 1mohm
+        capacitor node1 L1 GND farads 100pF esr 50ohm
+        capacitor node2 L2 GND farads 100pF esr 50ohm
+        load self VIN GND amps 300nA volts_min 750mV
+        load held VOUT GND amps 0A volts_min 0.5V
+    }
+    behavior "model/four-switch/four.c" { symbol four_switch_model; supply VIN on 2.2V off 1.9V }
+    rating { watts 2W; theta-ja 48.7C/W; theta-jb 4.2C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 3000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS63060DSCR"; lcsc "C48567"
+        cpl 270deg guessed
+        price 4.483USD; price 3.8159USD from 10; price 3.4192USD from 30
+        price 3.0176USD from 100; price 2.8324USD from 500; price 2.7488USD from 1000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tps63060.pdf"
+    }
+    footprint "WSON-10" {
+        dual 10 pitch 0.5mm span 2.95mm pad 0.85mm x 0.28mm rect
+        thermal EP 1.7mm x 2.15mm vias
+        pin1 -2.4mm 1mm
+    }
+    body 3mm x 3mm x 0.8mm color "#202020"
+}
+
+part Tps63061dscr {
+    class regulator
+    brief "TPS63061DSCR, buck-boost, 1 A, 5 V, WSON-10"
+    pin 1 L1 analog absolute -0.3V..17V required
+    pin 2 VIN power-in operating 2.5V..12V absolute -0.3V..17V
+    pin 3 EN input vih 1.2V vil 400mV absolute -0.3V..17V required
+    pin 4 PS_SYNC input vih 1.2V vil 400mV absolute -0.3V..17V required
+    pin 5 PG open-drain absolute -0.3V..17V optional
+    pin 6 VAUX analog absolute -0.3V..7.5V optional
+    pin 7 GND ground
+    pin 8 FB analog absolute -0.3V..7.5V required
+    pin 9 VOUT power-out absolute -0.3V..17V required
+    pin 10 L2 analog absolute -0.3V..17V required
+    pin EP PGND ground
+    param feedback voltage 5V
+    param hertz frequency 2.4MHz
+    param gain number 33.2
+    param lag time 19.9us
+    param coil inductance 1uH
+    param most current 2.08A
+    param rise time 1ms
+    param stop voltage 16.66V
+    param skips number 1
+    param quiet current 30uA
+    param quiet_out current 7uA
+    param rest_amps current 300nA
+    param edge time 10ns
+    param gates capacitance 405pF
+    need decoupling VIN 22uF within 5mm
+    need decoupling VOUT 22uF within 5mm
+    assumes "Left out: what PS_SYNC changes; the levels named for it are those of EN."
+    assumes "Left out: what happens at VAUX."
+    assumes "The 1 A that its document promises at the output are not watched: only the limit of its switches, 2.25 A in the coil, holds the current."
+    assumes "Left out: a mode for an input near the output, in which both ends of the coil switch."
+    assumes "The document has 20 uF, several side by side or a size that `passive` lacks: here it is one of 22 uF."
+    assumes "The maker's example has 66 uF at its output and a coil of 1 uH."
+    assumes "Left out: that it switches off at 140 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How long its soft start takes is an estimate, 1 ms."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 33.2 A, which makes the loop cross at 80 kHz with the coil and the capacitor of the maker's example), what each edge costs (10 ns times voltage and current, and 405 pF charged to the higher voltage in each period), its bursts with little load (0.2 to 1.2 % above its voltage, 0.15 of its limit), and a tenth of its limit with which it starts."
+    assumes "From which output on PG says that all is well is an estimate, 93 %."
+    model {
+        bridge down VIN HALF GND hertz 2.4MHz ron_high 89mohm ron_low 94mohm vf 0.7V on 0
+        bridge up VOUT L2 GND hertz 2.4MHz ron_high 90mohm ron_low 95mohm vf 0.7V on 0
+        resistor sense HALF L1 ohms 1mohm
+        capacitor node1 L1 GND farads 100pF esr 50ohm
+        capacitor node2 L2 GND farads 100pF esr 50ohm
+        load self VIN GND amps 300nA volts_min 750mV
+        load held VOUT GND amps 0A volts_min 0.5V
+    }
+    behavior "model/four-switch/four.c" { symbol four_switch_model; supply VIN on 2.2V off 1.9V }
+    rating { watts 2W; theta-ja 48.7C/W; theta-jb 4.2C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 3000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS63061DSCR"; lcsc "C2876326"
+        cpl 270deg guessed
+        price 2.3243USD; price 1.9866USD from 10; price 1.7768USD from 30
+        price 1.5605USD from 100; price 1.4621USD from 500; price 1.4211USD from 1000
+        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/tps63060.pdf"
+    }
+    footprint "WSON-10" {
+        dual 10 pitch 0.5mm span 2.95mm pad 0.85mm x 0.28mm rect
+        thermal EP 1.7mm x 2.15mm vias
+        pin1 -2.4mm 1mm
+    }
+    body 3mm x 3mm x 0.8mm color "#202020"
+}

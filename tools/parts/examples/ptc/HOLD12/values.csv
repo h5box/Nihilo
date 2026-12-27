@@ -1,0 +1,7 @@
+part,item,least,typical,most,condition,page
+HOLD12-050,trip_current,-,1A,-,-,1
+HOLD12-110,trip_current,-,2.2A,-,-,1
+HOLD12-050,trip_time,-,-,100ms,itest=8A,1
+HOLD12-110,trip_time,-,-,300ms,itest=8A,1
+HOLD12-050,ohms_after,-,-,700mohm,-,1
+HOLD12-110,ohms_after,-,-,210mohm,-,1

@@ -1,0 +1,6 @@
+part,pad,name,kind
+all,1,A,input
+all,2,B,input
+all,3,GND,ground
+all,4,Y,output
+all,5,VCC,power-in

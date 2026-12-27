@@ -5,7 +5,7 @@ SMAJ58A,direction,-,one,-,-,2
 all,lines,-,1x,-,-,1
 SMAJ12A,breakdown,13.30V,-,14.70V,it=1mA,2
 SMAJ12A,clamp,-,-,19.9V,ipp=20.1A pulse=10/1000us,2
-all,pulse_power,-,?,?,pulse=10/1000us,1
+all,pulse_power,-,-,400W,pulse=10/1000us,1
 SMAJ12A,reverse,-,-,1uA,vr=12.0V,2
 all,capacitance,-,-,-,-,-
 SMAJ12A,capacitance_curve,-,410pF,-,vr=12.0V,4

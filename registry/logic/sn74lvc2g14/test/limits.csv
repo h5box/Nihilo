@@ -1,0 +1,17 @@
+# Texas Instruments, SCES200P, revision P, NOVEMBER 2026
+part,what,pin,low,high,page
+Sn74lvc2g14,absolute,1A,-0.5V,6.5V,4
+Sn74lvc2g14,absolute,2A,-0.5V,6.5V,4
+Sn74lvc2g14,absolute,2Y,-0.5V,6.5V,4
+Sn74lvc2g14,over-supply,2Y,,0.5V,4
+Sn74lvc2g14,max,2Y,,24mA,4
+Sn74lvc2g14,absolute,VCC,-0.5V,6.5V,4
+Sn74lvc2g14,operating,VCC,1.65V,5.5V,4
+Sn74lvc2g14,absolute,1Y,-0.5V,6.5V,4
+Sn74lvc2g14,over-supply,1Y,,0.5V,4
+Sn74lvc2g14,max,1Y,,24mA,4
+Sn74lvc2g14,theta-ja,,,225.5C/W,5
+Sn74lvc2g14,junction,,-65C,150C,4
+Sn74lvc2g14,ambient,,-40C,125C,5
+Sn74lvc2g14,esd-hbm,,,2000V,4
+Sn74lvc2g14,watts,,,,-

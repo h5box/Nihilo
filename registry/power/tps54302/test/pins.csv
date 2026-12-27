@@ -1,0 +1,7 @@
+part,pad,name,kind
+Tps54302,1,GND,ground
+Tps54302,2,SW,power-out
+Tps54302,3,VIN,power-in
+Tps54302,4,FB,analog
+Tps54302,5,EN,input
+Tps54302,6,BOOT,analog

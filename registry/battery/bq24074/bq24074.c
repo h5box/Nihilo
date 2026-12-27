@@ -1,6 +1,17 @@
 /* TI BQ24074, after the datasheet SLUS810K. The two ways of the current are regulators of the circuit whose
- * limits are set here; the one from the cell to OUT needs nobody and is there at once. */
+ * limits are set here; the one from the cell to OUT needs nobody and is there at once.
+ *
+ * Its sisters define the four numbers in which they differ, and the name, and read this file. TD of the one kind keeps
+ * the charge going, SYSOFF of the other keeps the cell from OUT. */
 #include "nh_model.h"
+
+#ifndef MODEL
+#define MODEL bq24074
+#define OUT_VOLTS(bat) 4.4
+#define OUT_SHARED(bat) 4.3
+#define TOO_MANY_VOLTS 10.5
+#define FEW_ENOUGH_VOLTS 10.325
+#endif
 
 #define POLL (200 * NH_US)
 #define TICKS(ms) ((ms) * 5) /* POLLs in this many milliseconds */
@@ -23,8 +34,6 @@
 #define DEAD_BELOW 1.8
 #define DEAD_AMPS 7.5e-3
 #define TEST_AMPS 7.5e-3
-#define OUT_VOLTS 4.4
-#define OUT_SHARED 4.3
 #define START_AMPS 0.1
 #define SHORTED_BELOW 0.9
 #define LINK_DROP 0.25
@@ -38,7 +47,7 @@
 typedef enum phase { OFF, CHARGES, DONE, TESTS, WAKES, FAILED } phase;
 
 typedef struct chip {
-    bool above, too_high, valid, started, cold_or_hot, refresh, trickles, linked;
+    bool above, too_high, valid, started, cold_or_hot, refresh, trickles, linked, keeps, alone;
     uint16_t input_ticks, link_ticks, link_off, hot_ticks, end_ticks, again_ticks, trickle_ticks, fit_ticks;
     uint32_t phase_ticks;
     double timer;           /* s that count of the time allowed */
@@ -72,12 +81,16 @@ static void go(chip *c, phase phase) {
 /* Input, sections 9.3.1 to 9.3.3. Returns whether the way from IN to OUT may be open. */
 static bool look_at_input(nh_part *p, chip *c, double in, double bat) {
     c->above = in > (c->above ? 3.1 : 3.3) && in > bat + (c->valid ? 0.06 : 0.08);
-    c->too_high = in > (c->too_high ? 10.325 : 10.5);
+    c->too_high = in > (c->too_high ? FEW_ENOUGH_VOLTS : TOO_MANY_VOLTS);
     bool fit = c->above && !c->too_high;
     if (!fit) {
         c->valid = c->started = false;
         c->input_ticks = 0;
     } else if (lasts(&c->input_ticks, true, 6)) {
+#ifdef PIN_TD
+        if (!c->valid)
+            c->keeps = nh_level(p, PIN_TD);
+#endif
         c->valid = true;
     }
     nh_drive(p, PIN_PGOOD, c->valid ? NH_LOW : NH_Z);
@@ -110,11 +123,13 @@ static double input_limit(nh_part *p, chip *c, double in, double out, double tak
 /* Section 9.3.5: what it does next. `limited`: the cell gets less than is set. */
 static void step(nh_part *p, chip *c, double bat, double amps, double set, bool limited) {
     double iset = resistance(p, PIN_ISET, c->iset, PROBE_OHMS), end = 0.1;
-    double iterm = nh_volts(p, PIN_ITERM) / PULL_AMPS;
     bool small = !nh_level(p, PIN_EN1) && !nh_level(p, PIN_EN2);
     double end_amps = end * CHARGE_AMP_OHMS / iset * (small ? 1.0 / 3 : 1);
+#ifdef PIN_ITERM
+    double iterm = nh_volts(p, PIN_ITERM) / PULL_AMPS;
     if (iterm < 20e3)
         end_amps = (small ? 0.01 : 0.03) * iterm / iset;
+#endif
 
     double tmr = resistance(p, PIN_TMR, 1, TIMER_OHMS), first = tmr > 200e3 ? 1800 : 48e-3 * tmr;
     c->phase_ticks++;
@@ -122,13 +137,14 @@ static void step(nh_part *p, chip *c, double bat, double amps, double set, bool 
     case CHARGES:
         if (!c->cold_or_hot)
             c->timer += 200e-6 * (limited && set > 0 ? amps / set : 1);
-        if (tmr > 1e3 && c->timer > (c->trickles ? first : 10 * first)) {
+        if (!c->keeps && tmr > 1e3 && c->timer > (c->trickles ? first : 10 * first)) {
             nh_note(p, "the cell is not full in the time that TMR allows");
             go(c, FAILED);
         } else if (lasts(&c->end_ticks, !c->trickles && !limited && !c->cold_or_hot && bat > AGAIN && amps < end_amps,
                          TICKS(25))) {
             c->refresh = true;
-            go(c, DONE);
+            if (!c->keeps)
+                go(c, DONE);
         }
         break;
     case DONE:
@@ -156,7 +172,7 @@ static void charge(nh_part *p, chip *c, bool powered, double most, double in, do
     double taken = nh_amps(p, ELEMENT_FRONT), amps = nh_amps(p, ELEMENT_PASS), helped = nh_amps(p, ELEMENT_LINK);
     amps = amps > 0 ? amps : 0;
     double used = taken - amps + helped, ts = nh_volts(p, PIN_TS);
-    bool may = powered && c->started && !nh_level(p, PIN_CE) && iset < ISET_OPEN && ilim < ISET_OPEN;
+    bool may = powered && c->started && !c->alone && !nh_level(p, PIN_CE) && iset < ISET_OPEN && ilim < ISET_OPEN;
     if (!may) {
         if (c->phase != OFF)
             go(c, OFF);
@@ -167,6 +183,7 @@ static void charge(nh_part *p, chip *c, bool powered, double most, double in, do
     if (!powered)
         c->fit_ticks = 0, c->cold_or_hot = false;
     bool wrong = !powered ? false : c->cold_or_hot ? ts < 0.33 || ts > 1.8 : ts < 0.3 || ts > 2.1;
+    wrong = wrong && !(c->keeps && ts > in - 0.2);
     c->cold_or_hot = lasts(&c->fit_ticks, wrong != c->cold_or_hot, TICKS(50)) ? wrong : c->cold_or_hot;
     if (lasts(&c->trickle_ticks, (bat < TRICKLE_BELOW) != c->trickles, TICKS(25)))
         c->trickles = !c->trickles;
@@ -186,9 +203,11 @@ static void charge(nh_part *p, chip *c, bool powered, double most, double in, do
     bool on = (c->phase == CHARGES && !c->cold_or_hot && limit > 0) || c->phase == WAKES;
     nh_tune(p, ELEM_FILL_VOLTS, on ? 2 : 0);
     nh_tune(p, ELEM_PASS_LIMIT, limit > 1e-4 ? limit : 1e-4);
-    nh_tune(p, ELEM_FRONT_VOLTS, on && limited && left <= cool ? OUT_SHARED : OUT_VOLTS);
+    nh_tune(p, ELEM_FRONT_VOLTS, on && limited && left <= cool ? OUT_SHARED(bat) : OUT_VOLTS(bat));
     nh_tune(p, ELEM_TEST_AMPS, c->phase == TESTS ? TEST_AMPS : 0);
-    bool lit = c->phase == CHARGES ? !c->refresh : c->phase == FAILED && c->phase_ticks / TICKS(250) % 2;
+    bool lit = c->alone              ? powered && !nh_level(p, PIN_CE)
+               : c->phase == CHARGES ? !c->refresh
+                                     : c->phase == FAILED && c->phase_ticks / TICKS(250) % 2;
     nh_drive(p, PIN_CHG, lit ? NH_LOW : NH_Z);
 
     double shown = on ? amps / ISET_SHARE * iset : 0, floor = 0.02;
@@ -198,6 +217,15 @@ static void charge(nh_part *p, chip *c, bool powered, double most, double in, do
 
 /* The way from the cell lets go of a short circuit, and tries again after 60 ms. */
 static void guard(nh_part *p, chip *c, double bat, double out) {
+#ifdef PIN_SYSOFF
+    if (nh_level(p, PIN_SYSOFF) != c->alone) {
+        c->alone = !c->alone;
+        c->link_off = c->link_ticks = 0;
+        nh_tune(p, ELEM_LINK_CLOSED, !c->alone);
+    }
+    if (c->alone)
+        return;
+#endif
     if (c->link_off) {
         if (--c->link_off == 0)
             nh_tune(p, ELEM_LINK_CLOSED, 1);
@@ -225,7 +253,9 @@ static void wake(nh_part *p, void *state) {
     bool powered = look_at_input(p, c, in, bat);
     nh_tune(p, ELEM_ILIM_VOLTS, powered ? c->ilim : 0);
     nh_tune(p, ELEM_FROM_TS_AMPS, powered ? PULL_AMPS : 0);
+#ifdef PIN_ITERM
     nh_tune(p, ELEM_FROM_ITERM_AMPS, powered ? PULL_AMPS : 0);
+#endif
     double ilim = resistance(p, PIN_ILIM, c->ilim, PROBE_OHMS), taken = nh_amps(p, ELEMENT_FRONT);
     bool shorted = powered && !c->started && c->input_ticks >= 6 && nh_volts(p, PIN_ILIM) > 1e-3 &&
                    (ilim < SHORT_OHMS || resistance(p, PIN_ISET, c->iset, PROBE_OHMS) < SHORT_OHMS);
@@ -245,8 +275,11 @@ static void wake(nh_part *p, void *state) {
     nh_wake_at(p, nh_now(p) + POLL);
 }
 
-const nh_model bq24074 = {
-    .name = "bq24074",
+#define NAME(symbol) #symbol
+#define NAMED(symbol) NAME(symbol)
+
+const nh_model MODEL = {
+    .name = NAMED(MODEL),
     .state_size = sizeof(chip),
     .power = power,
     .wake = wake,

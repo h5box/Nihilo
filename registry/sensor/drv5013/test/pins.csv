@@ -1,0 +1,4 @@
+part,pad,name,kind
+Drv5013,1,VCC,power-in
+Drv5013,2,OUT,open-drain
+Drv5013,3,GND,ground

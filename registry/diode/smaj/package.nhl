@@ -1,0 +1,58 @@
+package "1.0.0"
+brief "12.0 V stand-off, clamps 20.1 A at 19.9 V, DO-214AC; and 3 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: Littelfuse, 11/20/15.
+part Smaj12a {
+    class diode
+    brief "SMAJ, 12.0 V stand-off, clamps 20.1 A at 19.9 V, DO-214AC; and 2 more"
+    catalog "smaj12a.csv"
+    pin 1 K passive
+    pin 2 A passive
+    through K A
+    assumes "It begins at the highest breakdown voltage of the table, and goes through 19.9 V at 20.1 A."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How steep it is forwards is an estimate; it goes through the voltage of the table."
+    assumes "It begins at the highest breakdown voltage of the table, and goes through 38.9 V at 10.3 A."
+    assumes "It begins at the highest breakdown voltage of the table, and goes through 93.6 V at 4.3 A."
+    model {
+        diode d A K is 9.95e-08A n 1.6 rs 108mohm cj cj bv bv rbv rbv
+    }
+    rating { watts 1W; peak-amps peak-amps; theta-ja 120C/W; junction -65C..150C; ambient -65C..150C; esd-contact 30kV; standoff standoff }
+    source {
+        maker "Littelfuse"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/bf298e2c0542e0172af23908598fa548.pdf"
+    }
+    footprint "DO-214AC" {
+        dual 2 pitch 1mm span 4.4mm pad 2.1mm x 1.8mm rect
+        pin1 -3.75mm 0mm
+    }
+    body 4.295mm x 2.595mm x 2.29mm color "#202020"
+}
+
+part Smaj24ca {
+    class diode
+    brief "SMAJ24CA, 24.0 V stand-off, clamps 10.3 A at 38.9 V, DO-214AC"
+    pin 1 P passive
+    pin 2 N passive
+    through P N
+    assumes "It begins at the highest breakdown voltage of the table, and goes through 38.9 V at 10.3 A."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The document has no forward voltage: 0.8 V at 10 mA are an estimate."
+    assumes "How steep it is forwards is an estimate; it goes through the voltage of the table."
+    model {
+        diode up m1 P is 8.7e-14A n 1.2 rs 304mohm cj 388pF bv 28.8V rbv 579mohm
+        diode down m1 N is 8.7e-14A n 1.2 rs 304mohm cj 388pF bv 28.8V rbv 579mohm
+    }
+    rating { watts 1W; peak-amps 10.3A; theta-ja 120C/W; junction -65C..150C; ambient -65C..150C; esd-contact 30kV; standoff 24.0V }
+    source {
+        maker "Littelfuse"; mpn "SMAJ24CA"; lcsc "C148223"
+        cpl 0deg guessed
+        price 0.1092USD; price 0.0858USD from 50; price 0.074USD from 150
+        price 0.0653USD from 500; price 0.0553USD from 2500; price 0.0518USD from 5000
+        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/bf298e2c0542e0172af23908598fa548.pdf"
+    }
+    footprint "DO-214AC" {
+        dual 2 pitch 1mm span 4.4mm pad 2.1mm x 1.8mm rect
+        pin1 -3.75mm 0mm
+    }
+    body 4.295mm x 2.595mm x 2.29mm color "#202020"
+}

@@ -45,5 +45,5 @@ all,shutdown_hysteresis,-,-,-,-,-
 all,counts_from,-,VDD,-,pin=HI,4
 all,counts_from,-,VDD,-,pin=LI,4
 all,counts_from,-,VDD,-,pin=LO,4
-all,counts_from,-,?,-,pin=HO,4
+all,counts_from,-,HB,-,pin=HO,4
 all,counts_from,-,HS,-,pin=HB,4

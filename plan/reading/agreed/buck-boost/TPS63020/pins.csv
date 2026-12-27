@@ -1,0 +1,16 @@
+part,pad,name,kind
+all,1,VINA,power-in
+all,2,GND,ground
+all,3,FB,analog
+all,4,VOUT,power-out
+all,5,VOUT,power-out
+all,6,L2,analog
+all,7,L2,analog
+all,8,L1,analog
+all,9,L1,analog
+all,10,VIN,power-in
+all,11,VIN,power-in
+all,12,EN,input
+all,13,PS/SYNC,input
+all,14,PG,open-drain
+all,EP,EP,ground

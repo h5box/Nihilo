@@ -115,6 +115,23 @@ enum { FIRST_MOTOR = 0, FIRST_TIME = 1, FIRST_BUSES = 2, FIRST_BEAT = 3 };
 #endif
 
 enum { IRQ_ADC1_2 = 18 };
+
+/* The controllers of I2C, their clock and that clock's enable */
+#ifdef STM32G031
+#define I2C_BUSES(U) U(I2C1, 0x40005400, RCC_APB1ENR1, 21) U(I2C2, 0x40005800, RCC_APB1ENR1, 22)
+#elif defined STM32G474
+#define I2C_BUSES(U)                                                                                                   \
+    U(I2C1, 0x40005400, RCC_APB1ENR1, 21)                                                                              \
+    U(I2C2, 0x40005800, RCC_APB1ENR1, 22)                                                                              \
+    U(I2C3, 0x40007800, RCC_APB1ENR1, 30)                                                                              \
+    U(I2C4, 0x40008400, RCC_APB1ENR2, 1)
+#else
+#define I2C_BUSES(U)                                                                                                   \
+    U(I2C1, 0x40005400, RCC_APB1ENR1, 21)                                                                              \
+    U(I2C2, 0x40005800, RCC_APB1ENR1, 22)                                                                              \
+    U(I2C3, 0x40007800, RCC_APB1ENR1, 30)
+#endif
+#define I2C_HERTZ HERTZ
 /* One of the four priorities in a register, which a Cortex-M0+ only writes as a whole */
 static inline void priority_put(uint32_t address, int which, int priority) {
     uint32_t at = 8 * ((uint32_t)which & 3), old = io_irq_off();

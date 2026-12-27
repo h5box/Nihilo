@@ -1,0 +1,28 @@
+package "1.0.0"
+brief "4.7 uH, 1.9 A, SRN4018; and 1 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: Bourns, revision 01/22, 01/22.
+part Srn4018 {
+    class inductor
+    brief "SRN4018, 4.7 uH, 1.9 A, SRN4018; and 1 more"
+    param value inductance
+    param amps current at-least 1mA
+    catalog "srn4018.csv"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Its resistance is the highest that the document has, at 25 C."
+    assumes "The simulated coil keeps its inductance whatever flows; the real one has lost 30 % at `peak-amps`, which is therefore judged as a limit."
+    model {
+        inductor l A B henries value dcr dcr
+    }
+    rating { amps amps; peak-amps peak-amps; ambient -40C..125C }
+    source {
+        maker "Bourns"; datasheet "https://docs.rs-online.com/9014/A700000007859844.pdf"
+    }
+    footprint "SRN4018" {
+        dual 2 pitch 1mm span 3.05mm pad 1.5mm x 3.6mm rect
+        pin1 -2.775mm 0mm
+    }
+    body 4mm x 4mm x 1.8mm color "#303034"
+}

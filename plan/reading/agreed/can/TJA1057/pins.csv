@@ -1,0 +1,11 @@
+part,pad,name,kind
+all,1,TXD,input
+all,2,GND,ground
+all,3,VCC,power-in
+all,4,RXD,output
+TJA1057GT/3,5,VIO,power-in
+all,6,CANL,analog
+all,7,CANH,analog
+all,8,S,input
+TJA1057GT,5,NC,no-connect
+TJA1057T,5,NC,no-connect

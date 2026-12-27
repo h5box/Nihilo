@@ -1,0 +1,18 @@
+// C020
+// Nothing limits the current out of the supply, which stands above its voltage.
+use diode/tpd4e05u06
+use world/bench-supply
+
+device Wrong {
+    net V1 13V
+    net GND ground
+    d: Tpd4e05u06
+    d.D1P -- V1
+    d.GND -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+    }
+    board { test-points none }
+}

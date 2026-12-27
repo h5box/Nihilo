@@ -25,12 +25,12 @@ all,land_tab_width,-,-,-,-
 all,land_tab_length,-,-,-,-
 TPS2120YFPR,pads,-,20x,-,35
 TPS2120YFPR,pitch,-,0.4mm,-,35
-TPS2120YFPR,span,-,?,-,35
-TPS2120YFPR,span_along,-,?,-,35
+TPS2120YFPR,span,1.54mm,-,1.58mm,35
+TPS2120YFPR,span_along,1.94mm,-,1.98mm,35
 TPS2120YFPR,lead_length,-,-,-,-
-TPS2120YFPR,lead_width,?,-,?,35
+TPS2120YFPR,lead_width,0.21mm,-,0.25mm,35
 TPS2120YFPR,body_across,1.54mm,-,1.58mm,35
 TPS2120YFPR,body_along,1.94mm,-,1.98mm,35
 TPS2120YFPR,height,-,-,0.5mm,35
-TPS2120YFPR,land_pitch,-,?,-,36
-TPS2120YFPR,land_width,-,?,-,36
+TPS2120YFPR,land_pitch,-,0.4mm,-,36
+TPS2120YFPR,land_width,-,0.23mm,-,36

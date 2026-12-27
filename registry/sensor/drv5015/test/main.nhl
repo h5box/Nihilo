@@ -1,0 +1,112 @@
+// Each field is set 2 % of the hysteresis beside the point at which the output changes.
+use passive
+use world/bench-supply
+use sensor/drv5015
+
+device Test {
+    net GND ground
+    net V11 3.3V
+    net R11
+    u11: Drv5015(mpn: "DRV5015A1QDBZR")
+    u11.VCC -- V11
+    u11.GND -- GND
+    u11.OUT -- R11
+    V11 -- up11: Res(330ohm) -- R11
+    V11 -- c11: Cap(100nF) -- GND
+    net V12 3.3V
+    net R12
+    u12: Drv5015(mpn: "DRV5015A2QDBZR")
+    u12.VCC -- V12
+    u12.GND -- GND
+    u12.OUT -- R12
+    V12 -- up12: Res(330ohm) -- R12
+    V12 -- c12: Cap(100nF) -- GND
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        s12: BenchSupply
+        s12.P -- V12
+        s12.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario watches for 16ms {
+    set s11.volts 3.3V
+    set u11.field 0
+    expect volts R11 3.28V..3.31V from 10us to 36us
+    expect volts R11 179.1mV..192.3mV from 77us to 200us
+    expect current s11 11.68mA..11.77mA from 150us to 200us
+    at 1ms set u11.threshold 0
+    at 1ms set u11.field -3.175
+    at 2ms set u11.field 0.672
+    expect volts R11 3.28V..3.31V from 1.5ms to 3ms
+    at 3ms set u11.field 0.728
+    expect volts R11 3.28V..3.31V from 3ms to 3.0065ms
+    expect volts R11 179.1mV..192.3mV from 3.025ms to 4ms
+    at 4ms set u11.field -0.672
+    expect volts R11 179.1mV..192.3mV from 4ms to 5ms
+    at 5ms set u11.field -0.728
+    expect volts R11 3.28V..3.31V from 5.025ms to 6ms
+    at 6ms set u11.threshold 1
+    at 6ms set u11.field -3.175
+    at 7ms set u11.field 1.92
+    expect volts R11 3.28V..3.31V from 6.5ms to 8ms
+    at 8ms set u11.field 2.08
+    expect volts R11 3.28V..3.31V from 8ms to 8.0065ms
+    expect volts R11 179.1mV..192.3mV from 8.025ms to 9ms
+    at 9ms set u11.field -1.92
+    expect volts R11 179.1mV..192.3mV from 9ms to 10ms
+    at 10ms set u11.field -2.08
+    expect volts R11 3.28V..3.31V from 10.025ms to 11ms
+    at 11ms set u11.threshold -1
+    at 11ms set u11.field -3.175
+    at 12ms set u11.field 0.168
+    expect volts R11 3.28V..3.31V from 11.5ms to 13ms
+    at 13ms set u11.field 0.182
+    expect volts R11 3.28V..3.31V from 13ms to 13.0065ms
+    expect volts R11 179.1mV..192.3mV from 13.025ms to 14ms
+    at 14ms set u11.field -0.168
+    expect volts R11 179.1mV..192.3mV from 14ms to 15ms
+    at 15ms set u11.field -0.182
+    expect volts R11 3.28V..3.31V from 15.025ms to 16ms
+    set s12.volts 3.3V
+    set u12.field 0
+    expect volts R12 3.28V..3.31V from 10us to 36us
+    expect volts R12 179.1mV..192.3mV from 77us to 200us
+    expect current s12 11.68mA..11.77mA from 150us to 200us
+    at 1ms set u12.threshold 0
+    at 1ms set u12.field -5.85
+    at 2ms set u12.field 1.728
+    expect volts R12 3.28V..3.31V from 1.5ms to 3ms
+    at 3ms set u12.field 1.872
+    expect volts R12 3.28V..3.31V from 3ms to 3.0065ms
+    expect volts R12 179.1mV..192.3mV from 3.025ms to 4ms
+    at 4ms set u12.field -1.728
+    expect volts R12 179.1mV..192.3mV from 4ms to 5ms
+    at 5ms set u12.field -1.872
+    expect volts R12 3.28V..3.31V from 5.025ms to 6ms
+    at 6ms set u12.threshold 1
+    at 6ms set u12.field -5.85
+    at 7ms set u12.field 3.552
+    expect volts R12 3.28V..3.31V from 6.5ms to 8ms
+    at 8ms set u12.field 3.848
+    expect volts R12 3.28V..3.31V from 8ms to 8.0065ms
+    expect volts R12 179.1mV..192.3mV from 8.025ms to 9ms
+    at 9ms set u12.field -3.552
+    expect volts R12 179.1mV..192.3mV from 9ms to 10ms
+    at 10ms set u12.field -3.848
+    expect volts R12 3.28V..3.31V from 10.025ms to 11ms
+    at 11ms set u12.threshold -1
+    at 11ms set u12.field -5.85
+    at 12ms set u12.field 1.104
+    expect volts R12 3.28V..3.31V from 11.5ms to 13ms
+    at 13ms set u12.field 1.196
+    expect volts R12 3.28V..3.31V from 13ms to 13.0065ms
+    expect volts R12 179.1mV..192.3mV from 13.025ms to 14ms
+    at 14ms set u12.field -1.104
+    expect volts R12 179.1mV..192.3mV from 14ms to 15ms
+    at 15ms set u12.field -1.196
+    expect volts R12 3.28V..3.31V from 15.025ms to 16ms
+}
