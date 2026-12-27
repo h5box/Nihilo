@@ -491,6 +491,21 @@ class Tables(unittest.TestCase):
         with Changed("switch/KEY4", "values.csv", "force,-,1.6N", "force,-,160gf") as home:
             self.assertIn("push button, 1.57 N", written(home)["package.nhl"])
 
+    def test_a_switch_chooses_what_its_truth_table_says(self):
+        text = written(os.path.join(EXAMPLES, "analog-switch/WAY4"))["package.nhl"]
+        for line in ("switch x0 S1 D ron 10ohm", "switch x3 S4 D ron 10ohm", "param enable number 1", "param ron_1 resistance 60ohm", "param on time 40ns"):
+            self.assertIn(line, text)
+        text = written(os.path.join(EXAMPLES, "analog-switch/TWIN2"))["package.nhl"]
+        for line in ("switch x1 D2P DP ron", "switch y1 D2N DN ron", "param enable number 0"):
+            self.assertIn(line, text)
+        # Normally closed and normally open are names that say it, others are not.
+        self.assertIn("switch y0 NC2 COM2 ron", written(os.path.join(EXAMPLES, "analog-switch/PAIR2"))["package.nhl"])
+        with Changed("analog-switch/WAY4", "values.csv", "S1/S2/S3/S4", "S4/S3/S2/S1") as home:
+            self.assertIn("switch x0 S4 D ron", written(home)["package.nhl"])
+        for name, old, new in (("WAY4", "chooses,-,S1/S2/S3/S4", "chooses,-,-"), ("WAY4", "S1/S2/S3/S4", "S1/S2/S3"), ("WAY4", "S1/S2/S3/S4", "S1/S2/S3/S3"), ("TWIN2", "enable_active,-,low", "enable_active,-,-")):
+            with self.subTest(new), Changed("analog-switch/" + name, "values.csv", old, new) as home, self.assertRaises(Missing):
+                written(home)
+
     def test_a_varistor_goes_through_the_points_of_its_curve(self):
         """Each of its branches with both of its diodes, against the numbers of the drawing."""
         text = written(os.path.join(EXAMPLES, "varistor/DISC26"))["package.nhl"].split("\npart ")[1]
