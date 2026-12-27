@@ -291,6 +291,17 @@ class Product:
         idle = [key for key in out if out[key][1] == "no-connect" and out[key][0] == "NC"]
         return [("NC%d" % (idle.index(k) + 1) if len(idle) > 1 and k in idle else n, kind, pads) for k, (n, kind, pads) in out.items()]
 
+    def called(self, pins, **names):
+        """The pins with the names that a model knows, where the document has another one for the same: `EN=("ON_OFF",)`. (pins, notes)"""
+        has, change = {name for name, _, _ in pins}, {}
+        for wanted, others in names.items():
+            other = next((one for one in others if one in has), None)
+            if other and wanted not in has:
+                change[other] = wanted
+                self.raw[wanted] = self.raw[other]
+        return ([(change.get(name, name), kind, pads) for name, kind, pads in pins],
+                ["%s is what the document calls %s." % (new, self.raw[old]) for old, new in change.items()])
+
     def size(self, item, order=("typical", "middle")):
         """A dimension of the case in millimetres."""
         for row in self.of("case"):
