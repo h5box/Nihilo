@@ -1,9 +1,9 @@
 # TPS54331, SLVS839B, October 2008
 # BOOT is also limited to 8 V above PH and is printed without a low limit; PH may go to -5 V for 10 ns.
-# Theta-JA after SLVS839H, October 2023: 100 C/W before.
+# Theta-JA and the limit of EN after SLVS839H, October 2023: 100 C/W and 5 V before.
 part,what,pin,low,high,page
 Tps54331,absolute,VIN,-0.3V,30V,2
-Tps54331,absolute,EN,-0.3V,5V,2
+Tps54331,absolute,EN,-0.3V,6V,4
 Tps54331,absolute,VSENSE,-0.3V,3V,2
 Tps54331,absolute,COMP,-0.3V,3V,2
 Tps54331,absolute,SS,-0.3V,3V,2
