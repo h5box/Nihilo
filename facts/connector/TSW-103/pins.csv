@@ -1,0 +1,14 @@
+part,pad,name,kind
+TSW-103-07-G-S,1,P1,passive
+TSW-103-07-G-S,2,P2,passive
+TSW-103-07-G-S,3,P3,passive
+TSW-104-07-G-S,1,P1,passive
+TSW-104-07-G-S,2,P2,passive
+TSW-104-07-G-S,3,P3,passive
+TSW-104-07-G-S,4,P4,passive
+TSW-106-07-G-S,1,P1,passive
+TSW-106-07-G-S,2,P2,passive
+TSW-106-07-G-S,3,P3,passive
+TSW-106-07-G-S,4,P4,passive
+TSW-106-07-G-S,5,P5,passive
+TSW-106-07-G-S,6,P6,passive

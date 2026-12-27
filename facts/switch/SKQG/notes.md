@@ -1,0 +1,9 @@
+- Doc A (SKQGABE010, Oct,2025, 13 pp.) refers to the separate Product Drawing (members-only on Alps Alpine's site) for dimensions and circuit diagram; Doc B is Alps Alpine's SKQG Series catalog (Update:2510, 1 p., no doc number/revision), supplying Drawing No. 1, taping packing (reel 4000; 40000/case), and 3 sibling SKQG part numbers.
+- Doc A has no revision letter printed (BACKGROUND box blank). Doc B notes outline specifications only and asks to obtain formal specifications for supply.
+- Circuit diagram (Doc B p.1): pins 1 and 2 are internally connected, and pins 3 and 4 are internally connected; SPST normally open, `positions=2` for OFF/momentary-ON.
+- Operating life (`1000000` cycles, Doc A p.5 §9.1) is tested at 5 V DC 5 mA resistive load (2 to 3 ops/s, 2.06 N), below the 12 V DC 50 mA max rating; post-life criteria relax to 200 mohm, 10 Mohm, 20 ms bounce, and ±30% force.
+- `lands.csv` pad sizes (`1.8` x `1.1` mm) and centers (`6.2` x `3.7` mm) are computed from printed outer/inner dimensions (`8`, `4.4`, `4.8`, `2.6` mm) on Doc B p.1 ("Viewed from mounting face"); a hatched prohibited area for copper tracks sits between pads (2 mm wide gap, 2.6 mm high).
+- `ambient` is `-` for `SKQGAFE010`, `SKQGADE010`, and `SKQGAKE020` because Doc B omits temperature range and Doc A covers `SKQGABE010` only.
+- Doc A states DC resistive load only, no water/dust protection, UL94HB resin, no washing, no through-holes underneath/near the switch, and max 2 reflow cycles (260 °C peak, 3 s max).
+- Doc A also lists 250 V AC (50–60 Hz, 1 min) voltage proof, 0.39 N min return force, 29.4 N (3 s) stop strength, 2.94 N stem pull strength, and -40 to 90 °C switch storage (-20 to 50 °C on taping).
+- Doc A p.12 §E5 references "the below sketch" for cover tape setup, though no sketch appears in the PDF. Doc B Drawing No. 1 also shows heights 0.8 mm and 1.2 mm (excluding stem) and stem diameter 2 mm.

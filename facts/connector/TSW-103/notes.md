@@ -1,0 +1,9 @@
+- Primary sheet is Samtec catalog F-219 (Rev 12NOV20); page 3 is a Mouser HTSW link sheet. Second doc B is Samtec assembly drawing TSW-XXX-XX-XXX-X-XX-XXX (Rev DN, 08/24/1988) from LCSC, used for body_along ±0.38 mm tolerance (Table 8, p.B2).
+- No lands.csv: neither F-219 nor drawing B gives a recommended PCB pattern or hole size for standard straight (non-LL) TSW; only the -LL locking lead option specifies 1.02 mm ± 0.03 mm (p.2).
+- amps=4.3A is the lowest of the 2-positions-powered table (mated with SNT; ESW/SLW/SSM 5.2A, SSW 5.7A, SSQ 6.3A, BCS 4.6A). Older F-211 (2011) gave 6-pin derating down to 3A at 95C (BCS); 2017 PSS gave 4.7A (SSW/TSW).
+- volts=400V is AC (lowest straight rating: 400 VAC mated with CES; BCS/ESQ 500 VAC, SSW 550 VAC; 450 VAC is -RA/-RE only). UL file E111594 is shown with no rating value.
+- ambient=-55C..125C applies to -G gold plating (10 uin Au post, gold flash balance); tin is +105C max.
+- body_across=2.54mm is TSW (left side of p.1 -S diagram); 2.48mm on the right side is HTSW. height=8.38mm is body 2.54 + post C 5.84 (B 10.92 - A 2.54; C tol ±0.20 on p.B2/B6).
+- body_along uses A = N × 2.54 mm with Table 8 ±0.38 mm (p.B2). TSW-1xx-07-G-S is symmetric with no physical pin-1 mark, so first=-.
+- mates=SSW is the first series under Board Mates (full order number not printed); p.1 lists SSW/SSQ/SSM/ESW/ESQ/BCS/BSW/CES/SLW and Cable Mates IDSD/IDSS.
+- contact_ohms, withstand, and cycles are `-` in F-219; the 2017 SSW/TSW PSS (RS Online) cites Δ15 mΩ LLCR change, 1410 VAC DWV (no duration printed), and 1000 cycles (no plating stated).
