@@ -1,0 +1,29 @@
+item,least,typical,most,unit,condition,page
+tells,-,sine,-,-,-,1
+turn,-,360,-,deg,-,1
+output_low,-,-,-,-,-,-
+output_high,-,-,-,-,-,-
+resolution,-,-,-,-,-,-
+linearity,-,-,1.5,deg,; Table 12 differential Grade 0 B=25..80mT,12
+noise,-,-,-,-,-,-
+field,20,-,100,mT,-,9
+gap,-,-,-,-,-,-
+die_depth,0.32,-,0.48,mm,-,17
+delay,-,-,-,-,-,-
+update,-,-,-,-,-,-
+supply_current,-,1.67,2.5,mA,; VDD=5V TA=25C,11
+startup_time,-,-,1,ms,; CL < 30 nF,11
+input_high,-,-,-,-,-,-
+input_low,-,-,-,-,-,-
+input_rise,-,-,-,-,-,-
+input_fall,-,-,-,-,-,-
+input_ohms,-,-,-,-,-,-
+input_pull,-,-,-,-,-,-
+input_current,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,-,-

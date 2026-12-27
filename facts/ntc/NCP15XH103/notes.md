@@ -1,0 +1,7 @@
+- Source is the complete Murata NTC Thermistors catalog R44E-16 (December 2014) hosted on LCSC (`datasheet.lcsc.com`); `murata.com`'s old `r44e.ashx` path returned 404.
+- `NCP15XH103J03RC` comes from row `NCP15XH103□03RC` on PDF p.10 with `J: ±5%` from the footnote on p.11 (paper taping 2 mm pitch, 10000 pcs/reel per p.4 & p.24).
+- `source.csv` adds the 5 other `NCP15` (0402) entries printed in full on p.10–11; the remaining rows use `□` placeholders for `E` (±3%) / `J` (±5%) and are omitted.
+- Permissible Operating Current (0.31 mA at 25 °C, p.10) is defined on p.8 as the current that keeps self-heating rise to max 1 °C. Rated Electric Power (100 mW at 25 °C) raises the thermistor to 125 °C by self-heating (p.11).
+- No max voltage rating or thermal time constant is given for the NCP15 series in R44E-16.
+- B-constants (25–80 °C, 25–85 °C, 25–100 °C) are marked Reference Value in the table; only 25–50 °C (3380 K) carries the ±1% tolerance.
+- R–T table values on PDF p.17 (printed p.15) are center values from column `NCP□□XH103` (not `NCP□□XH103D`), given in kΩ from -40 °C to 125 °C.

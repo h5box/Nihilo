@@ -1,0 +1,8 @@
+- Power rating is 500 mW at 55 °C (p. 1); derating curve (p. 2) is flat at 100 % from 0 °C to 55 °C, ramping from 0 % at -40 °C and derating to 0 % at 85 °C. Note under curve sets max voltage below 50 VDC.
+- Continuous operating temperature at zero power is -40 °C to +125 °C (p. 1); short periods up to 150 °C are allowed.
+- Ordering table (p. 2) prints abbreviated codes (`103*B0`, `104*B0`) with `*` = J (±5 %), H (±3 %), G (±2 %). `B0` = bulk 500 pcs (p. 16); `bag 500` used as closest packing word.
+- Dissipation factor is 7 mW/K (for information only; 8.5 mW/K only for R25 ≤ 680 Ω). Thermal time constant in air is 15 s (response time in oil ≈ 1.2 s).
+- On p. 2, column heading `B_MAX.` has value `3.3 ± 0.5` for 330 Ω to 470 kΩ (recorded as 2.8 / 3.3 / 3.8 mm).
+- Overall length `L = 24 ± 1.5 mm` spans from lead tips to the top of the body (not lead-only length), so `leads_down` is `-`. Coating rundown `H1` is 1.0–3.0 mm; body height `H2` is 6.0 mm max.
+- No recommended PCB hole diameter is given in the datasheet.
+- `B25/85` is printed in K (3977 K, 4190 K) and recorded with unit `C` per forms.md; `ratio` tables run from -40 °C to 150 °C (values above 150 °C not printed).

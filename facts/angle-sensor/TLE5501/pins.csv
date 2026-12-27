@@ -1,0 +1,9 @@
+pad,name,kind
+1,SIN_P,analog
+2,VDD_P,power-in
+3,COS_P,analog
+4,GND_P,ground
+5,COS_N,analog
+6,VDD_N,power-in
+7,SIN_N,analog
+8,GND_N,ground

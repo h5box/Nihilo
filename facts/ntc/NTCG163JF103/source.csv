@@ -1,0 +1,27 @@
+item,value,case,ambient,packing,differs,page
+maker,TDK,,,,,-
+title,"NTC热敏电阻 车载等级:125,150°C对应 NTCG系列",,,,,1
+document,tpd_automotive_ntc-thermistor_ntcg_zh,,,,,2
+revision,20170307,,,,,2
+date,March 2017,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/5de5d9349af8fa0d5b78d53930edf245.pdf?productCode=C435270,,,,,-
+sha256,558a2c0a51b699d259d1a089c9027c033ecdea2776dfbdc4bd00f01f7f2edf56,,,,,-
+pages,17,,,,,-
+number,NTCG163JF103FT1S,1608,-40C..150C,reel 4000,-,8
+number,NTCG163JF103FT1,-,-,-,-,-
+number,NTCG163EH101HTDS,1608,-40C..125C,reel 4000,resistance=100ohm tolerance=3% beta=3250K beta_tolerance=3%,8
+number,NTCG164BH222JTDS,1608,-40C..125C,reel 4000,resistance=2200ohm tolerance=5% beta=4100K beta_tolerance=3%,8
+number,NTCG164BH472JTDS,1608,-40C..125C,reel 4000,resistance=4700ohm tolerance=5% beta=4100K beta_tolerance=3%,8
+number,NTCG163JF103FTDS,1608,-40C..125C,reel 4000,-,8
+number,NTCG163JF103HTDS,1608,-40C..125C,reel 4000,tolerance=3%,8
+number,NTCG163JH103HTDS,1608,-40C..125C,reel 4000,tolerance=3% beta_tolerance=3%,8
+number,NTCG163JX103DTDS,1608,-40C..125C,reel 4000,tolerance=0.5% beta_tolerance=0.7%,8
+number,NTCG164BH103JTDS,1608,-40C..125C,reel 4000,tolerance=5% beta=4100K beta_tolerance=3%,8
+number,NTCG164LH223JTDS,1608,-40C..125C,reel 4000,resistance=22000ohm tolerance=5% beta=4550K beta_tolerance=3%,8
+number,NTCG164LH473HTDS,1608,-40C..125C,reel 4000,resistance=47000ohm tolerance=3% beta=4550K beta_tolerance=3%,8
+number,NTCG164LH473JTDS,1608,-40C..125C,reel 4000,resistance=47000ohm tolerance=5% beta=4550K beta_tolerance=3%,8
+number,NTCG164KF104FTDS,1608,-40C..125C,reel 4000,resistance=100000ohm beta=4485K,8
+number,NTCG164LH104JTDS,1608,-40C..125C,reel 4000,resistance=100000ohm tolerance=5% beta=4550K beta_tolerance=3%,8
+number,NTCG164LH154JTDS,1608,-40C..125C,reel 4000,resistance=150000ohm tolerance=5% beta=4550K beta_tolerance=3%,8
+number,NTCG163JX103DT1S,1608,-40C..150C,reel 4000,tolerance=0.5% beta_tolerance=0.7%,8
+number,NTCG164KF104FT1S,1608,-40C..150C,reel 4000,resistance=100000ohm beta=4485K,8
