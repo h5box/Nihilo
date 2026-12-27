@@ -184,11 +184,12 @@ do no harm, 27 no instrument shows, and 15 pass.
 
 - `examples/arm-driver`, a board for the servos of an SO-101 arm: the unmodified LeRobot moves the simulated arm through its USB port, within
   0.2 degrees of MuJoCo's bodies on the same servo. It cannot tell whether the program on the computer has crashed or is silent. `fab` refuses its
-  package. The first whole run ended on 26 December. 2 of its 512 attacks break a promise: with all parts and the supply at the low end of their tolerances the servos
-  get 11.39 V where 11.5 V are promised, and at the high end it is missed too. The stop has one channel, and faults of single parts showed what that means: after 16 of
-  them, such as a switching transistor that is through or the two wires of the stop's cable touching, the servos stay on when the stop is pressed; two more leave them
-  the charge of the capacitors, 10.95 V, because the plug of the supply was out. When the supply comes back, also from cold, the board takes 6.6 A for a short circuit
-  and stays off until somebody presses the button; it starts into 6 A.
+  package so far: the first whole run ended on 26 December, and 2 of its 512 attacks broke a promise that was narrower than the tolerance of
+  the supply. Its stop had one channel then, and 16 faults of single parts left the servos on. It has two since: each contact of the button opens
+  a transistor of its own through a driver of its own. Of 156 faults of the parts around the stop, each put
+  in just before the button is pressed, 6 still broke the promise of less than 4 V after 0.2 s; they are repaired and were played again. The other
+  parts, moments and pairs of faults have not been played on it yet, and no whole run has ended. When the supply comes back, also from cold, the
+  board takes 6.6 A for a short circuit and stays off until somebody presses the button; it starts into 6 A.
 - `examples/joint24`, a joint with an STM32G431: its torque at stall is within 5 % of what the motor gives at 5, 10 and 20 A. Of 277 attacks 240
   leave it as it was, after 34 it works again, 3 nobody could judge, and none does damage. Its motor turned from outside at 120 turns a second
   sends up to 76 A through the contacts of its relays, which are made for 25 A. There are no files to order it from: since it has relays one whole run of `fab` has ended, on

@@ -32,8 +32,8 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
    [examples/arm6/README.md, "What is not modelled"]
 6. **A rod to the elbow.** Of the 2.9 Nm that hold the arm stretched out 2.1 are the link with the elbow's drive. With that drive at the shoulder the same motors
    hold about 0.5 kg for long, not 0.03: by hand. It takes a closed chain of links. [`nihilo -C examples/arm6 motion`; docs/LIMITS.md, "What a source cannot say"]
-7. **A second way to switch off `examples/arm-driver`.** Its stop has one channel: after 16 faults of single parts the servos stay on when it is pressed. A second transistor with its
-   own way from the button is due by 28 December (item 2 of the week's goals). [docs/STATUS.md; `nihilo faults`]
+7. **A whole run of `examples/arm-driver` with its second way to switch off.** The second transistor, with a contact and a driver of its own, is there since 27 December, and the faults
+   around the stop leave no servo on. What remains is `nihilo fab` to its end, with every fault at every moment. [docs/STATUS.md]
 
 ## 3. From an arm to something that walks
 
