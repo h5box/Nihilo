@@ -52,9 +52,9 @@ gets it to files that one may order. It is reached when
 - Commit small, push with `[skip ci]`, test in your own container what you touched. Never rewrite pushed history.
 - **Twice a day, at 06:00 and 18:00**, the coordinator merges what has been handed over, GitHub runs every test, and only a green state goes to
   `main`. Hand over by a letter of at most ten lines: commit, what is new, what was tested, what is left.
-- **Letters arrive at once** (rule of the owner, 27 December: one had lain for 32 minutes). Every letter to another session goes with `priority` `now`: tried that evening, it was answered after
-  11 seconds, where one with `next` lay for three and a half minutes until its reader went to look. It interrupts, so say all in one letter, run long commands in the background, and whoever
-  is interrupted reads what waits, changes what has to change, and goes on where they were unless the letter says to stop. Read once more before a new piece of work and before a push.
+- **Letters arrive at once** (rule of the owner, 27 December: one had lain for 32 minutes). Every letter to another session goes with `priority` `now`. It cuts no command off: it is read as soon as the one
+  that runs has ended, after 1 to 4 s where none did, after three minutes where one took five. So no command in the foreground takes more than two minutes, and builds, whole runs and
+  waiting go into the background. Say all in one letter. Whoever gets one changes what has to change and goes on where they were unless it says to stop.
 - A red test is repaired by the owner of the code, first of all. No test, tolerance or promise is loosened to become green.
 - Codes of diagnostics: the next free number of the letter. New dependencies need a reason in the commit.
 - On the web a refusal is an answer. Files of others come in only with a licence that allows it and with its notice.
