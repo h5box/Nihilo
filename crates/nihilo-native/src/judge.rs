@@ -1805,6 +1805,7 @@ mod tests {
             to_air,
             through: 1.0,
             watts: 0.0,
+            stores: 0.0,
         };
         d.board.heatsinks = vec![sink(8.0)];
         assert_eq!(found(&d), [("S003".to_string(), Severity::Warning)]);

@@ -194,6 +194,8 @@ struct PartNode {
     growing: Growing,
     /// Copper nodes under its pads and the share of its pads on them.
     lands: Vec<(usize, f64)>,
+    /// Watts per kelvin from its inside to all of them.
+    down: f64,
 }
 
 struct SinkNode {
@@ -525,7 +527,7 @@ impl<'a> Model<'a> {
                 }
             }
             let watts = watts.get(at.part).copied().filter(|w| w.is_finite()).unwrap_or(0.0);
-            self.parts.push(PartNode { part: at.part, node, watts, growing: Growing::default(), lands });
+            self.parts.push(PartNode { part: at.part, node, watts, growing: Growing::default(), lands, down: total });
         }
         covers
     }
@@ -857,6 +859,7 @@ mod tests {
                 to_air: 7.0,
                 through: 40.0,
                 watts: 0.25,
+                stores: 0.0,
             })
             .to_vec();
         let mut m = Model::new(&d, &l, &vec![0.5; d.parts.len()], 293.0, 0.5);

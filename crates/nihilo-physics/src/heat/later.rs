@@ -9,14 +9,35 @@ use crate::pulse::{COPPER_CAPACITY, LAMINATE_CAPACITY};
 const FIRST_STEP: f64 = 0.02;
 /// Every step is so many times longer than the last one: temperatures creep up ever more slowly.
 const LONGER: f64 = 1.25;
+/// Joules per gram and kelvin of a part: those of copper, which is what the heavy ones are made of. Ferrite, ceramics and resin
+/// hold about twice as much; only solder, gold and lead hold less, and no part is made of them.
+const PART_CAPACITY: f64 = 0.385;
+/// Joules per cubic metre and kelvin of a printed wall. An estimate, on the low side: 1.04 to 1.27 g/cm3 of about 1.1 J/gK or more.
+/// Nobody who sells the plastic says it.
+const PLASTIC_CAPACITY: f64 = 1.1e6;
+/// 2700 kg/m3 of 897 J/kgK.
+const ALUMINIUM_CAPACITY: f64 = 2.42e6;
 /// After a day a board is as warm as it gets.
 const LONGEST: f64 = 86_400.0;
 
 struct Store {
     /// Joules per kelvin and node.
     joules: Vec<f64>,
+    bodies: Vec<Mass>,
     /// Watts of the load, the measure for what a solution may miss.
     produced: f64,
+}
+
+/// Of a part, what lies above one piece of copper under its pads. It takes its heat from there, through what lies between the
+/// board and the inside, and not from the inside itself: a chip gets hot long before its housing does.
+struct Mass {
+    land: usize,
+    /// Watts per kelvin between them.
+    through: f64,
+    /// Joules per kelvin.
+    joules: f64,
+    /// Kelvin above the room.
+    rise: f64,
 }
 
 /// Temperatures `seconds` after a load came that makes the heat `then`, on a board that was at rest
@@ -100,8 +121,8 @@ impl Model<'_> {
         self.load(then);
     }
 
-    /// What stores heat: laminate and copper of the board. Parts, heat sinks and an enclosure
-    /// follow at once.
+    /// What stores heat: laminate and copper of the board, the walls of an enclosure, and the parts and heat sinks of which
+    /// somebody says what they weigh. The others follow at once.
     fn store(&self) -> Store {
         let mut joules = vec![0.0; self.nodes];
         // Slices reach from the middle of one foil to that of the next, laminate only from face to face.
@@ -119,16 +140,33 @@ impl Model<'_> {
                 joules[self.copper_node(layer, c)] = COPPER_CAPACITY * piece.area * SQUARE_MM * self.foils[layer].um * 1e-6;
             }
         }
-        Store { joules, produced: self.fed().iter().map(|f| f.1.abs()).sum() }
+        for s in &self.sinks {
+            joules[s.node] += s.sink.stores;
+        }
+        if let (Some(inside), Some(e), Some((x, y, z))) = (self.inside, &self.d.enclosure, self.d.outer_mm()) {
+            // Without its bottom, which takes no heat here.
+            let volume = (x * y + 2.0 * (x + y) * z) * SQUARE_MM * e.wall_mm * 1e-3;
+            let each = if e.material == "ALU" { ALUMINIUM_CAPACITY } else { PLASTIC_CAPACITY };
+            [inside.inner, inside.outer].into_iter().for_each(|face| joules[face] += each * volume / 2.0);
+        }
+        let of_part = |p: &PartNode| {
+            let all = self.d.def(p.part).mass_g.unwrap_or(0.0) * PART_CAPACITY;
+            let (down, rise) = (p.down, &self.rise);
+            let on =
+                move |(land, share): &(usize, f64)| Mass { land: *land, through: down * share, joules: all * share, rise: rise[*land] };
+            p.lands.iter().filter(move |_| all > 0.0).map(on).collect::<Vec<_>>()
+        };
+        let bodies = self.parts.iter().flat_map(of_part).collect();
+        Store { joules, bodies, produced: self.fed().iter().map(|f| f.1.abs()).sum() }
     }
 
     /// Goes on for `seconds`, or until `enough` says so of the model, the time and the last step.
     fn follow(&mut self, seconds: f64, mut enough: impl FnMut(&Self, f64, f64) -> bool) {
-        let store = self.store();
+        let mut store = self.store();
         let (mut now, mut step) = (0.0, FIRST_STEP);
         while now < seconds {
             let length = step.min(seconds - now);
-            self.advance(&store, length);
+            self.advance(&mut store, length);
             now += length;
             if enough(self, now, length) {
                 return;
@@ -139,21 +177,33 @@ impl Model<'_> {
 
     /// One step with the method of Alexander (SDIRK2), which also holds for what stores nothing.
     /// Air and resistances are those at the temperatures on which each half builds.
-    fn advance(&mut self, store: &Store, seconds: f64) {
+    fn advance(&mut self, store: &mut Store, seconds: f64) {
         let share = 1.0 - 0.5f64.sqrt();
         let before = self.rise.clone();
+        let bodies: Vec<f64> = store.bodies.iter().map(|b| b.rise).collect();
         self.half(store, &before, share * seconds);
         let on = (1.0 - share) / share;
         let base: Vec<f64> = before.iter().zip(&self.rise).map(|(a, b)| a + on * (b - a)).collect();
+        store.bodies.iter_mut().zip(bodies).for_each(|(b, a)| b.rise = a + on * (b.rise - a));
         self.half(store, &base, share * seconds);
     }
 
-    fn half(&mut self, store: &Store, base: &[f64], seconds: f64) {
+    /// The bodies of the parts begin where they are, everything else at `base`.
+    fn half(&mut self, store: &mut Store, base: &[f64], seconds: f64) {
         let (mut net, _) = self.network();
         for (node, (joules, from)) in store.joules.iter().zip(base).enumerate().filter(|(_, (j, _))| **j > 0.0) {
             net.hold(node, joules / seconds, *from);
         }
+        // What a body ends at follows from its land alone, so that it needs no place in the network.
+        for b in &store.bodies {
+            let held = b.joules / seconds;
+            net.hold(b.land, b.through * held / (b.through + held), b.rise);
+        }
         net.solve(&mut self.rise, 1e-5 * store.produced);
+        for b in &mut store.bodies {
+            let held = b.joules / seconds;
+            b.rise = (held * b.rise + b.through * self.rise[b.land]) / (held + b.through);
+        }
     }
 }
 
@@ -229,6 +279,101 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// A board of nothing but its two lands, which hangs on what the test gives it and on no air.
+    fn alone(text: &str) -> (Design, Layout) {
+        let mut d = design(text);
+        (d.board.width_mm, d.board.height_mm, d.board.corner_mm) = (10.0, 10.0, 0.0);
+        let mut l = Layout::default();
+        put(&d, &mut l, &[("a", 5.0, 5.0, 0.0), ("b", 5.0, 5.0, 0.0)]);
+        l.placements.iter_mut().find(|p| p.part == part(&d, "b")).unwrap().face = Face::Bottom;
+        (d, l)
+    }
+    const TWO: &str = "device T { net V 3.3V; net GND ground; a: Lug; b: Lug { bottom }; a.P -- V; b.P -- GND }";
+
+    /// Heat that a motor gives to a heat sink of 40 g of aluminium, 5 K/W from the air: `P R (1 - exp(-t / R C))`.
+    #[test]
+    fn a_heat_sink_gets_warm_by_its_weight() {
+        let (mut d, l) = alone(&format!("{}{TWO}", lug("Lug", 9.0, 9.0)));
+        let sink = |stores| HeatSink {
+            side: Face::Bottom,
+            x_mm: 5.0,
+            y_mm: 5.0,
+            width_mm: 10.0,
+            height_mm: 10.0,
+            to_air: 5.0,
+            // The board hardly knows of it.
+            through: 1e5,
+            watts: 8.0,
+            stores,
+        };
+        let stores = 40.0 * 0.897;
+        for (stores, seconds) in [(stores, 10.0), (stores, 180.0), (stores, 2000.0), (0.0, 1.0)] {
+            d.board.heatsinks = vec![sink(stores)];
+            let mut m = Model::new(&d, &l, &[0.0, 0.0], 293.0, 0.5);
+            m.rise = vec![0.0; m.nodes];
+            m.load(&Heats { watts: &[0.0, 0.0], ..Heats::default() });
+            m.follow(seconds, |_, _, _| false);
+            let found = m.report(20.0, 1.0, 0.0).sinks[0].sink_c - 20.0;
+            let right = 40.0 * if stores > 0.0 { 1.0 - (-seconds / (5.0 * stores)).exp_() } else { 1.0 };
+            println!("{stores} J/K, {seconds} s: {found:.3} {right:.3}");
+            assert!((found / right - 1.0).abs() < 0.005, "{seconds} s: {found} {right}");
+        }
+    }
+
+    /// A small board that nothing cools, evenly heated, with a heavy part on it: the board and the part are two stores
+    /// with one resistance between them, and that has a solution. In the end both hold their share of the heat.
+    #[test]
+    fn a_heavy_part_takes_its_heat_from_the_board() {
+        let after = |grams: &str, seconds: f64| {
+            let rated = format!("part Lug {{ rating {{ theta-jb 200C/W }}; {grams}");
+            let (mut d, l) = alone(&format!("{}{TWO}", lug("Lug", 9.9, 9.9).replacen("part Lug {", &rated, 1)));
+            d.board.thickness_mm = 0.4;
+            let mut m = Model::new(&d, &l, &[0.0, 0.0], 293.0, 0.5);
+            m.exchanges.iter_mut().for_each(|e| e.law = Law::Even(0.0));
+            m.rise = vec![0.0; m.nodes];
+            m.load(&Heats { watts: &[0.25, 0.25], ..Heats::default() });
+            m.follow(seconds, |_, _, _| false);
+            let joules = m.store().joules;
+            let board: f64 = joules.iter().sum();
+            (joules.iter().zip(&m.rise).map(|(j, rise)| j * rise).sum::<f64>() / board, board)
+        };
+        // Both sides carry the same, so that heat has no way to go but up.
+        let (held, through) = (2.0 * 2.0 * PART_CAPACITY, 2.0 / 200.0);
+        for seconds in [3.0, 10.0, 60.0] {
+            let ((found, board), (light, _)) = (after("mass 2g;", seconds), after("", seconds));
+            let rate = through * (1.0 / board + 1.0 / held);
+            // The faces, where the parts are, stay ahead of the mean of the laminate by `q h / 3 k`, `h` being half of it.
+            let ahead = 0.25 / 1e-4 * 0.2e-3 / (3.0 * LAMINATE_ACROSS);
+            let last = 0.5 / board / rate;
+            let apart = last + (ahead - last) * (-rate * seconds).exp_() - ahead;
+            let right = (0.5 * seconds + held * apart) / (board + held);
+            println!("{seconds} s: {found:.3} {right:.3}, without {light:.3} {:.3}", 0.5 * seconds / board);
+            assert!((light * board / 0.5 / seconds - 1.0).abs() < 0.005, "{light}");
+            assert!((found / right - 1.0).abs() < 0.01, "{seconds} s: {found} {right}");
+        }
+    }
+
+    /// The walls of a closed box: they hold what their volume does, without the bottom.
+    #[test]
+    fn walls_hold_what_they_weigh() {
+        let of = |material: &str| {
+            let text = format!(
+                "{}{}",
+                lug("Lug", 9.0, 9.0),
+                TWO.replacen("{ net", &format!("{{ enclosure {{ wall 2mm; material \"{material}\" }}; net"), 1)
+            );
+            let (d, l) = alone(&text);
+            let (x, y, z) = d.outer_mm().unwrap();
+            let mut m = Model::new(&d, &l, &[0.0, 0.0], 293.0, 0.5);
+            m.rise = vec![0.0; m.nodes];
+            let inside = m.inside.unwrap();
+            let joules = m.store().joules;
+            (joules[inside.inner] + joules[inside.outer], (x * y + 2.0 * (x + y) * z) * 2.0 * 1e-9)
+        };
+        let (found, volume) = of("PLA");
+        assert!((found / volume / PLASTIC_CAPACITY - 1.0).abs() < 1e-9 && volume > 0.0, "{found} {volume}");
     }
 
     /// AO3400A on a square inch of 2 oz copper: its datasheet states 100 K/W at rest and 70 within

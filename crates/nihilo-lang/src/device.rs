@@ -239,7 +239,7 @@ pub fn board_statement(n: &Syntax, at: &Span, b: &mut BoardSpec, stated: &mut St
             a.eat("at");
             b.holes.push(BoardHole { x_mm: a.size()?, y_mm: a.size()?, ..hole });
         }
-        // heatsink bottom 30mm x 30mm at 25mm 20mm 4C/W through 0.5C/W with 8W
+        // heatsink bottom 30mm x 30mm at 25mm 20mm 4C/W through 0.5C/W with 8W weighs 40g of aluminium
         "heatsink" => {
             let side = a.one_of("the side that it lies on", &[("top", Face::Top), ("bottom", Face::Bottom)])?;
             let (width_mm, height_mm) = a.size2()?;
@@ -253,8 +253,20 @@ pub fn board_statement(n: &Syntax, at: &Span, b: &mut BoardSpec, stated: &mut St
             }
             let through = a.positive(Unit::CelsiusPerWatt)?;
             let watts = if a.eat("with") { a.positive(Unit::Watt)? } else { 0.0 };
+            let stores = if a.eat("weighs") {
+                let grams = a.positive(Unit::Gram)?;
+                if !a.eat("of") {
+                    return Err(Diag::error("E021", "a heat sink that weighs something says what it is made of")
+                        .at(&n.head.span)
+                        .help("each metal holds another amount of heat: `weighs 40g of aluminium`, or `copper`, or `steel`"));
+                }
+                // Joules per gram and kelvin at 25 C.
+                grams * a.one_of("its metal", &[("aluminium", 0.897), ("copper", 0.385), ("steel", 0.46)])?
+            } else {
+                0.0
+            };
             stated.insert(sink_name(b.heatsinks.len()), at.clone());
-            b.heatsinks.push(HeatSink { side, x_mm, y_mm, width_mm, height_mm, to_air, through, watts });
+            b.heatsinks.push(HeatSink { side, x_mm, y_mm, width_mm, height_mm, to_air, through, watts, stores });
         }
         // body "18650 cell" 65mm x 18mm x 18mm at 30mm 20mm rot 90 above 3mm weighs 47g
         "body" => {

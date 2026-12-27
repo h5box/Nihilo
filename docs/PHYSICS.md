@@ -153,11 +153,18 @@ From the temperatures at rest under the average the same network goes on in time
 after ten minutes and for good, if that is 1 K more than under the average. To ask what 10 A do in ten minutes, write a
 scenario that draws them for two seconds.
 
-Laminate stores heat with 1.9 MJ/m3K, an estimate good to some 15 %, copper with 3.45. Bodies of parts, heat sinks and
-the enclosure store none, because no package states what they weigh: whatever is large warms later than said, never
-sooner.
+Laminate stores heat with 1.9 MJ/m3K, an estimate good to some 15 %, copper with 3.45. So do
 
-A strip heated at its end agrees with its series within 1 % from three seconds on, within 6 % after one.
+- a part whose package says what it weighs (`mass`), with 0.385 J/gK, that of copper; resin and ferrite hold more. Its body
+  hangs on its pads through the resistance to the board, not on its inside: a chip is hot long before its housing;
+- a heat sink that says it (`weighs 40g of aluminium`);
+- the lid and the walls of the enclosure by their volume, printed ones with 1.1 MJ/m3K, an estimate on the low side.
+
+What weighs something and does not say so warms later than said, never sooner.
+
+A strip heated at its end agrees with its series within 1 % from three seconds on, within 6 % after one. A heat sink agrees with
+`P R (1 - exp(-t/RC))` within 0.5 %. Eight points that ROHM measured on a TO-252, 10 and 100 s after the load came, come out 0 to
+18 % too high; without the 0.33 g of the part the worst was 85 % too high.
 
 ## Voltage lost in copper
 

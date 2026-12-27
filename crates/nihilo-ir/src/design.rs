@@ -1090,6 +1090,9 @@ pub struct HeatSink {
     pub through: f64,
     /// Heat that others give it, a motor in the same housing for example.
     pub watts: f64,
+    /// Joules that warm it by one kelvin; 0 where nobody says what it weighs.
+    #[serde(default)]
+    pub stores: f64,
 }
 
 impl HeatSink {

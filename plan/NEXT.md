@@ -89,7 +89,9 @@ back as a small model of a few numbers, which the simulator plays. What two chip
 4. **Belts, rods and play.** A belt is a mere ratio, a closed chain of links cannot be written, and the play of a gear stands in no number of `sim`. See 2.5 and 2.6.
 5. **A finished board as one part of something larger**: its firmware as it is, its circuit reduced to what its plugs, its firmware and people notice, made and compared with
    the full run by the program itself, and opened only where it leaves what it was tried for. How, by whom, and when it is right: [small.md](small.md).
-6. **Heat in solids**: heat sinks, cases, the tip of an iron. Today only copper and laminate store any.
+6. **Heat in solids**: the tip of an iron, and what else is hot beside the board. Of the parts on a board only those store heat whose package says what they weigh:
+   the TO-252 of `transistor/mosfet`, `power/l78m05` and `power/lm317` should (0.33 g, "TO252 (DPAK) Package Information" of Diodes Inc.) when these packages
+   change the next time, for it touches the locks of some forty projects; so should large coils and capacitors, where a document says it.
 7. **Noise** of amplifiers and references, as one pass over the same circuit beside its run in time.
 8. **Talk.** USB Power Delivery above 20 V, a way from `world/wlan` to a real network, sleep of the ESP32-C3 deeper than Light-sleep.
 9. **Whoever puts it together**, as a package that says what it can: the shape of its jaws, what it lifts, where it reaches, how exact it is. A hand, one arm and two arms
