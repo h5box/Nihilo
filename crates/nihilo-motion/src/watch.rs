@@ -1,7 +1,7 @@
 //! A machine whose joints are a few numbers each, only to be looked at: the table for `c/nh_watch.c`, and what `c/watch.c` is asked and
 //! answers. How a machine moves is all that may be learnt from it, never that it passes.
 
-use crate::model::{Bodies, ENGINE, MATH};
+use crate::model::{Bodies, ENGINE, Joint, MATH, Pad, Shape, Solid};
 use crate::reduced::{REDUCED, Reduced};
 use crate::space::{Pose, Turn};
 use crate::watched::{Tried, WATCHED, Watched};
@@ -149,6 +149,42 @@ pub struct Board {
     pub ohms: f64,
     /// Of a source.
     pub volts: f64,
+}
+
+/// Shorter links than this, m, do not get a floor of their own: something longer hangs on them.
+const LONG: f64 = 0.08;
+
+/// Gives what falls something to fall on: a machine that stands loose on the ground has pads where its source says so, at its feet, and
+/// all else would sink through the floor. Every longer link gets two balls within its largest solid, which do nothing while it stands.
+pub fn lies_down(b: &mut Bodies) {
+    let Some(rubber) = b.pads.first().map(|p| p.rubber) else { return };
+    if b.links.first().is_none_or(|l| l.joint != Joint::Free) {
+        return;
+    }
+    for (link, l) in b.links.iter().enumerate() {
+        if b.pads.iter().any(|p| p.link == link) {
+            continue;
+        }
+        let half = |s: &Solid| match s.shape {
+            Shape::Box { half } | Shape::Ellipsoid { half } => half,
+            Shape::Ball { radius } => [radius; 3],
+            Shape::Cylinder { radius, half } => [radius, radius, half],
+            Shape::Capsule { radius, half } => [radius, radius, half + radius],
+        };
+        let size = |s: &Solid| half(s).iter().product::<f64>();
+        let Some(s) = l.solids.iter().max_by(|a, b| size(a).total_cmp(&size(b))) else { continue };
+        let half = half(s);
+        let long = (0..3).fold(0, |a, b| if half[b] > half[a] { b } else { a });
+        let radius = half.iter().copied().fold(f64::INFINITY, f64::min);
+        if half[long] < LONG / 2.0 {
+            continue;
+        }
+        for side in [-1.0, 1.0] {
+            let mut at = [0.0; 3];
+            at[long] = side * (half[long] - radius);
+            b.pads.push(Pad { link, at: s.pose.apply(at), radius, rubber });
+        }
+    }
 }
 
 /// A machine to look at.

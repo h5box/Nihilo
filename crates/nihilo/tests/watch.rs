@@ -72,8 +72,8 @@ fn the_page_has_the_same_machine() {
     let dir = Dir::new("watch-page");
     for (project, plan) in [("arm6", "move"), ("skeleton", "squat")] {
         let at = copied(&dir, project);
-        let v = nihilo(&at, &["watch"]);
-        assert_eq!(v["ok"], true, "{v:#}");
+        let v = nihilo(&at, &["watch", "--words", "words.zh.csv"]);
+        assert!(v["ok"] == true && !v["diagnostics"].to_string().contains("M020"), "{v:#}");
         let play = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/watch/play.mjs");
         let out = Command::new("node").arg(play).arg(at.join("build/watch/machine.html")).arg(plan).output().unwrap();
         assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
@@ -110,7 +110,9 @@ fn hands_on_the_page() {
     }
     let dir = Dir::new("watch-hands");
     let arm = copied(&dir, "arm6");
-    assert_eq!(nihilo(&arm, &["watch"])["ok"], true);
+    // The table of the example has all that the page says out of the source.
+    let v = nihilo(&arm, &["watch", "--words", "words.zh.csv"]);
+    assert!(v["ok"] == true && v["diagnostics"].as_array().unwrap().is_empty(), "{v:#}");
     let hands = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/watch/hands.mjs");
     let out = Command::new("node").arg(hands).arg(arm.join("build/watch/machine.html")).output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
@@ -126,7 +128,7 @@ fn a_body_of_32_joints_keeps_on_its_feet_twice_as_fast_as_the_clock() {
     assert_eq!(v["ok"], true, "{v:#}");
     let plan = &v["result"]["plans"][0];
     println!("{} times as fast as the clock", plan["pace"]);
-    assert!(number(&plan["pace"]) > 2.0, "{plan:#}");
+    assert!(number(&plan["pace"]) > 2.0 && plan["unsolved"] == 0, "{plan:#}");
     let way = std::fs::read_to_string(body.join("build/watch/squat/motion.csv")).unwrap();
     let names: Vec<&str> = way.lines().next().unwrap().split(',').collect();
     assert_eq!(names.iter().filter(|n| n.ends_with(".angle")).count(), 32);
@@ -179,7 +181,8 @@ fn whoever_falls_lies_on_the_floor() {
         "[plans.fall]\nseconds = 5\nstart = { left_ankle_pitch = 12, right_ankle_pitch = 12 }\nstop = [{ at = 0.3, pressed = true }]\n";
     std::fs::write(body.join("watch.toml"), format!("{kinds}{fall}")).unwrap();
     let v = nihilo(&body, &["watch"]);
-    assert!(v["ok"] == true && number(&v["result"]["plans"][0]["pace"]) > 1.0, "{v:#}");
+    let plan = &v["result"]["plans"][0];
+    assert!(v["ok"] == true && number(&plan["pace"]) > 1.0 && plan["unsolved"] == 0, "{v:#}");
     let way = std::fs::read_to_string(body.join("build/watch/fall/motion.csv")).unwrap();
     let names: Vec<&str> = way.lines().next().unwrap().split(',').collect();
     let base = names.iter().position(|n| *n == "base.x").unwrap();

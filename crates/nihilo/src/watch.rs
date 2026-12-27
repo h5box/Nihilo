@@ -7,6 +7,7 @@ use crate::dressed::Wardrobe;
 use crate::play;
 use crate::sim::with_boards;
 use crate::stages::by_name;
+use crate::words::{Table, Words};
 use crate::{Context, Done, Outcome, fail};
 use nihilo_check::Feed;
 use nihilo_ir::machine::{JointKind, Machine, Safe};
@@ -17,7 +18,7 @@ use nihilo_motion::film::{Film, Quantity};
 use nihilo_motion::machine::{Moving, rotor};
 use nihilo_motion::model::Motor;
 use nihilo_motion::space::{Pose, V3, norm, sub};
-use nihilo_motion::watch::{BEYOND, Beyond, Board, Member, Numbers, Plan, Samples, Seen, Show, Sort, Stiffness, WATCHER};
+use nihilo_motion::watch::{BEYOND, Beyond, Board, Member, Numbers, Plan, Samples, Seen, Show, Sort, Stiffness, WATCHER, lies_down};
 use nihilo_native::Host;
 use nihilo_native::cc::{Cc, Key};
 use serde::Deserialize;
@@ -55,6 +56,12 @@ pub struct Watch {
     #[arg(long, value_name = "JOINT", num_args = 0..=1, default_missing_value = "")]
     #[serde(default)]
     judge: Option<String>,
+    /// Also put the names of the machine, its joints and its plans on the page in the language of this table, words.zh.csv:
+    /// build/watch/words.csv has all that is to be translated
+    #[arg(long, value_name = "CSV")]
+    #[schemars(with = "Option<String>")]
+    #[serde(default)]
+    words: Option<Table>,
 }
 
 /// `watch.toml`. Seconds and SI; places are degrees, or metres of a slide.
@@ -183,6 +190,7 @@ fn place(m: &Machine, joint: usize, x: f64) -> f64 {
 fn set_up(root: &Path, c: &Read, told: &Told, names: &[String]) -> Result<Set, Diags> {
     let (m, moving) = (c.machine, c.moving);
     let (mut bodies, _) = moving.alone(m);
+    lies_down(&mut bodies);
     let numbers = nihilo_check::numbers(m);
     let find = |name: &str| m.joints.iter().position(|j| j.name == name && j.kind != JointKind::Fixed);
     if let Some(name) = told.joints.keys().find(|n| find(n).is_none()) {
@@ -522,6 +530,7 @@ impl Watch {
             );
         }
         let told = Told::load(&project.root)?;
+        let words = self.words.as_ref().map_or(Ok(Words::english()), |w| Words::read(&ctx.dir, w))?;
         let c = compile_machine(&project);
         // What is wrong with a device or a circuit is for `check` to say.
         let mut diags = Diags::default();
@@ -560,7 +569,7 @@ impl Watch {
 
         let dressed = Wardrobe::new(m, &moving, c.bodies.as_ref());
         ctx.watch().say("building the page");
-        match page::document(m, &moving, &dressed, &set, &cache) {
+        match page::document(m, &moving, &dressed, &set, &words, &cache) {
             Ok(html) => {
                 nihilo_lang::replace_file(&dir.join("machine.html"), html).map_err(failed)?;
                 files.push("build/watch/machine.html".into());
@@ -571,6 +580,8 @@ impl Watch {
             }
             Err(e) => return Err(e),
         }
+        nihilo_lang::replace_file(&dir.join("words.csv"), words.csv()).map_err(failed)?;
+        diags.extend(words.missing());
         let mut text = format!("{ONLY}\n");
         let mut kinds: Vec<&Numbers> = Vec::new();
         for n in set.show.joints.iter().map(|j| &j.numbers) {

@@ -926,7 +926,8 @@ It proves nothing. It writes the film of each plan, `motion.csv`, and for each j
 `--against build/sim/SCENARIO/motion.csv` says how far that is from a run in full.
 `nihilo watch PLAN --judge JOINT` gives that second to this joint alone, played in full with its circuit and firmware, and says whether it passes; without a name it takes the joint that is pressed hardest (`nihilo explain B012`).
 `build/watch/machine.html` is the machine to touch, one file that needs nothing else: it keeps pace with the clock, one pulls at it, sends joints somewhere, plays the plans and presses
-the emergency stop. Whoever has no clang that compiles for WebAssembly gets the films without it, and a warning (T010).
+the emergency stop. A joint that is chosen shows its torque, speed and supply over the last seconds. `--words words.zh.csv` puts the names of the source on it in another language
+(M020). Whoever has no clang that compiles for WebAssembly gets the films without it, and a warning (T010).
 
 ## What the compiler adds
 
