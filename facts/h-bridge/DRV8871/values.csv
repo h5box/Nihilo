@@ -3,13 +3,18 @@ bridges,-,1,-,x,-,1
 high_ohms,-,307,360,mohm,-;vm=24V i=1A fpwm=25kHz,5
 low_ohms,-,258,320,mohm,-;vm=24V i=1A fpwm=25kHz,5
 both_ohms,-,-,-,-,-,-
+phase_forward,-,-,-,-,-,-
 limit_constant,59,64,69,kV,-;iout=1A,5
 sense_gain,-,-,-,-,-,-
+mirror_ratio,-,-,-,-,-,-
 trip_current,3.7,4.5,6.4,A,-,5
 trip_delay,-,1.5,-,us,-,5
 retry_time,-,3,-,ms,-,5
 off_time,-,25,-,us,-,5
+blank_time,-,2,-,us,-,5
 dead_time,-,220,-,ns,-,5
+input_delay,-,0.7,1,us,-,5
+sleep_delay,-,1,1.5,ms,-,5
 wake_time,-,40,50,us,-,5
 pwm_most,-,-,200,kHz,-,4
 supply_current,-,3,10,mA,-;vm=12V,5

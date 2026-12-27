@@ -3,13 +3,18 @@ bridges,-,1,-,x,-,1
 high_ohms,-,-,-,-,-,-
 low_ohms,-,-,-,-,-,-
 both_ohms,-,280,330,mohm,vm=5V vcc=3V iout=800mA tj=25C,8
+phase_forward,-,low,-,-,-,13
 limit_constant,-,-,-,-,-,-
 sense_gain,-,-,-,-,-,-
+mirror_ratio,-,-,-,-,-,-
 trip_current,1.9,-,3.5,A,-,8
 trip_delay,-,1,-,us,-,8
 retry_time,-,1,-,ms,-,8
 off_time,-,-,-,-,-,-
+blank_time,-,-,-,-,-,-
 dead_time,-,-,-,-,-,-
+input_delay,-,-,200,ns,vm=5V vcc=3V; RL=20ohm,9
+sleep_delay,-,-,-,-,-,-
 wake_time,-,-,30,us,vm=5V vcc=3V,9
 pwm_most,-,-,250,kHz,-,6
 supply_current,-,40,100,uA,vm=5V vcc=3V; no PWM,8

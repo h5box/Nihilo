@@ -219,3 +219,5 @@ h-bridge/DRV8871,case.csv,below_along,
 h-bridge/DRV8871,case.csv,land_centres,
 h-bridge/DRV8871,case.csv,land_length,
 h-bridge/DRV8871,case.csv,land_width,
+can/TJA1044,source.csv,revision,confirmed
+gate-driver/UCC27524,values.csv,supply_current,

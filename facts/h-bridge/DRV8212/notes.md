@@ -4,3 +4,4 @@ Used DSG-specific rows: VM can dip to 0 V while VCC stays above 1.65 V UVLO (p5,
 MODE is a tri-level input with Hi-Z band 0.60-0.675 x VCC, 130 kohm pulldown (1 Mohm in sleep) and 75 kohm pullup to VCC (p6, p16).
 p40 also lists DRL (SOT563-6) variant DRV8212DRLR not included in source.csv; p45 numbers the thermal pad 9 (connected to system ground per p4).
 p6 lists input IIL = -1..1 uA at VI=0 V and IIH = 20..50 uA at VI=3.3 V; p1 reports combined HS+LS RDS(on) = 280 mohm typ (140 mohm each on p6).
+Backfill: text calls autosleep delay tSLEEP while p6 EC prints tAUTOSLEEP (0.9-2.6 ms); Fig 8-1 (p12) swaps IN1/EN and IN2/PH vs Table 6-1 (p4), Fig 6-2 (p4), Table 8-4 (p14), and Fig 9-4 (p18).
