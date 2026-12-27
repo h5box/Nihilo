@@ -71,7 +71,7 @@ impl Drawn {
                              h1{font-size:1.5em}h2{font-size:1.25em;margin-top:2em;border-top:3px solid #f78f24;padding-top:.5em}\
                              figure{margin:1.4em 0}img{width:100%;height:auto;border:1px solid #d5d8dc;border-radius:6px}\
                              figcaption b{color:#b34d00;font-size:1.2em;margin-right:.4em}figcaption p{margin:.4em 0 0}small{color:#5a5f66;display:block}\
-                             label{float:right}input{width:22px;height:22px}td,th{padding:2px 14px 2px 0;vertical-align:top;text-align:left;overflow-wrap:anywhere}details p{margin:.8em 0}";
+                             label{float:right}input{width:22px;height:22px}td,th{padding:2px 14px 2px 0;vertical-align:top;text-align:left;overflow-wrap:anywhere}td:first-child{white-space:nowrap}details p{margin:.8em 0}";
         let say = |s: &str| escaped(&words.say(s));
         let title = escaped(&words.fill("Putting {what} together", &[("what", &words.say(title))]));
         let mut s = format!(
@@ -112,13 +112,16 @@ impl Drawn {
         for a in order {
             words.at(called(a, &a.name));
             let _ = writeln!(s, "<h2>{}</h2>", say(called(a, &a.name)));
-            let rows = a.made.iter().map(|x| (called(a, &x.0), x.1, "make")).chain(a.bought.iter().map(|x| (&*x.0, x.1, "buy")));
-            let what = |what: &str| match screw(what) {
-                (_, "") => say(what),
-                (size, head) => escaped(&words.fill("screw {size}, {head}", &[("size", &sized(size)), ("head", &words.say(head))])),
-            };
-            let rows: String =
-                rows.map(|(name, n, how)| format!("<tr><td>{n}</td><td>{}</td><td>{}</td></tr>", what(name), say(how))).collect();
+            let rows: String = takes(a)
+                .iter()
+                .map(|(what, n, how)| {
+                    let what = match screw(what) {
+                        (_, "") => say(called(a, what)),
+                        (size, head) => escaped(&words.fill("screw {size}, {head}", &[("size", &sized(size)), ("head", &words.say(head))])),
+                    };
+                    format!("<tr><td>{n}</td><td>{what}</td><td>{}</td></tr>", say(how))
+                })
+                .collect();
             let _ = writeln!(s, "<details><summary>{}</summary><table>{rows}</table></details>", say("What it takes"));
             let mut i = 0;
             while i < a.steps.len() {
@@ -158,6 +161,27 @@ impl Drawn {
     }
 }
 
+/// What to have at hand for this one alone: what was put together before is one piece of it.
+fn takes(a: &Assembled) -> Vec<(&str, usize, &'static str)> {
+    let mut out: Vec<(&str, usize, &str)> = Vec::new();
+    for s in &a.steps {
+        let (what, n, how) = match &s.act {
+            Act::Put(p) => match &p.stock {
+                Some(stock) => (&**stock, p.places, "buy"),
+                None if a.within.contains(&p.what) => (&*p.what, p.places, "put together before"),
+                None => (&*p.what, p.places, "make"),
+            },
+            Act::Screws { order, n, .. } => (&**order, *n, "buy"),
+            Act::Out { .. } | Act::Hands => continue,
+        };
+        match out.iter_mut().find(|x| x.0 == what) {
+            Some(x) => x.1 += n,
+            None => out.push((what, n, how)),
+        }
+    }
+    out
+}
+
 /// What people call a solid or an assembly, else its name.
 fn called<'a>(a: &'a Assembled, name: &'a str) -> &'a str {
     a.called.get(name).map_or(name, String::as_str)
@@ -172,7 +196,7 @@ fn names<S: AsRef<str>>(a: &Assembled, all: &[S], words: &Words) -> String {
             out.push(n);
         }
     }
-    out.join(", ")
+    out.join(&words.say(", "))
 }
 
 /// `screw M3 x 10 ISO 7380-1 8.8`: its size and what its head looks like. No head if it is none of ours.
@@ -231,7 +255,16 @@ fn sentence(a: &Assembled, step: &nihilo_solid::Done, first: bool, words: &Words
             if first {
                 return some("Begin with: {what}.", "Begin with {n} of: {what}.", p.places, &with);
             }
+            let pressed = matches!(p.fast, Fast::Pressed { .. });
             let mut out = vec![match p.fast {
+                _ if let Some(order) = &p.screw => {
+                    let (size, head) = screw(order);
+                    if head.is_empty() {
+                        return some("Turn in: {what}.", "Turn in {n} of: {what}.", p.places, &with);
+                    }
+                    let with = [("size", &*sized(size)), ("head", &*kind(order))];
+                    some("Turn in 1 screw {size}, {head}.", "Turn in {n} screws {size}, {head}.", p.places, &with)
+                }
                 Fast::Loose => some("Put in place: {what}.", "Put {n} in place: {what}.", p.places, &with),
                 Fast::Glued => some("Glue in place: {what}.", "Glue {n} in place: {what}.", p.places, &with),
                 Fast::Pressed { .. } => some("Press in place: {what}.", "Press {n} in place: {what}.", p.places, &with),
@@ -246,10 +279,12 @@ fn sentence(a: &Assembled, step: &nihilo_solid::Done, first: bool, words: &Words
             match &p.rests {
                 Some(at) if !at.is_empty() => out.push(words.fill("It stops at: {parts}.", &[("parts", &names(a, at, words))])),
                 None if p.device => {}
-                None if matches!(p.fast, Fast::Pressed { .. }) => {
-                    out.push(words.say("Nothing stops it: take care not to press it in too deep."));
+                None if p.through || p.screwed && !pressed => {
+                    out.push(words.say("Nothing stops it: line up the holes, and hold it until the screws are in."))
                 }
-                None if p.screwed => out.push(words.say("Nothing stops it: line up the holes, and hold it until the screws are in.")),
+                None if pressed => {
+                    out.push(words.say("Nothing stops it: press it until it sits as the next pictures show it."));
+                }
                 None => out.push(words.say("Nothing stops it: put it where the picture shows it.")),
                 Some(_) => {}
             }
@@ -389,9 +424,45 @@ device Lamp { net V 3.3V; net GND ground; V -- r: Res(1k) -- GND }
         let table = screw_table(&order);
         let rows: Vec<&str> = table.lines().filter(|l| l.contains("| screw")).collect();
         assert_eq!(rows, ["| 2 | screw 2 x 5 | Pair 4 (2) |  |", "| 4 | screw M4 x 10 ISO 4762 8.8 | Leg 3 (2), Leg 4 (2) | Pair 3 (1) |"]);
+        // The legs are there already, and nobody takes their parts again.
+        let screw_ = "screw M4 x 10 ISO 4762 8.8";
+        assert_eq!(takes(order[0]), [("Plate", 1, "make"), ("Cap", 1, "make"), (screw_, 2, "buy")]);
+        assert_eq!(takes(order[1]), [("Leg", 2, "put together before"), ("screw 2 x 5", 2, "buy")]);
+        let told = |step: usize| sentence(order[1], &order[1].steps[step], false, &Words::english());
+        assert_eq!(told(3), "Turn in 2 of: Peg.");
         // As many as are bought.
         for (what, n) in &order.last().unwrap().bought {
             assert!(table.contains(&format!("| {n} | {what} |")), "{what} {n}: {table}");
         }
+    }
+
+    /// What is pressed in is held for screws only if they come next; an insert goes to its depth, and a solid that is a screw is turned.
+    #[test]
+    fn what_is_pressed_is_told_by_what_holds_it() {
+        let source = r#"
+solid Base { material "PLA"; box all 40mm x 20mm x 10mm; hole seat 4mm in all.top depth 9mm at -12mm 0mm; hole pin 1.7mm in all.top depth 8mm at 12mm 0mm }
+solid Nut { bought "a nut" 1g; cylinder all 4mm x 5mm; cut cylinder bore 2.5mm x 5mm }
+solid Lid { material "PLA"; box all 40mm x 20mm x 3mm; hole a 3.4mm in all.top through at -12mm 0mm; hole pin 2mm in all.top through at 12mm 0mm }
+solid Peg { bought "screw 2.2 x 6.5 for plastic, countersunk" 0.1g; cylinder all 1.7mm x 6mm }
+assembly Box {
+    put Base
+    put Nut at -12mm 0mm 5mm pressed 0.1mm
+    put Lid at 0mm 0mm 10.5mm pressed 0.1mm
+    do "Hold it."
+    screws a "M3" 8mm in Lid.a
+    put Peg at 12mm 0mm 7mm pressed 0.1mm
+}
+device Lamp { net V 3.3V; net GND ground; V -- r: Res(1k) -- GND }
+"#;
+        let mut project = nihilo_lang::Project::detached();
+        project.overlay.insert("hw/main.nhl".into(), source.into());
+        let c = nihilo_lang::compile(&project);
+        assert!(!c.diags.has_errors(), "{:#?}", c.diags.0);
+        let solids: Vec<_> = c.solids.iter().map(|s| (s, nihilo_solid::build(s).unwrap())).collect();
+        let a = nihilo_solid::assemble(&c.assemblies, &solids.iter().map(|(a, b)| (*a, b)).collect::<Vec<_>>(), Vec::new()).0.remove(0);
+        let told = |step: usize| sentence(&a, &a.steps[step], step == 0, &Words::english());
+        assert_eq!(told(1), "Press in place: Nut. Nothing stops it: press it until it sits as the next pictures show it.");
+        assert_eq!(told(2), "Press in place: Lid. Nothing stops it: line up the holes, and hold it until the screws are in.");
+        assert!(told(5).starts_with("Turn in 1 screw 2.2 x 6.5, for plastic, countersunk head."), "{}", told(5));
     }
 }
