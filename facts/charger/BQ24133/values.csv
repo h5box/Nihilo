@@ -20,7 +20,7 @@ hot_threshold,44.2,44.7,45.2,%,-; VTCO falling % of VVREF,10
 status_low,-,-,0.5,V,isink=5mA,12
 feeds_system,-,yes,-,-,-,1
 input_capacitor,10,20,-,uF,-; p6 min 10uF p27 typ 20uF at 2.5A,6
-output_capacitor,-,20,-,uF,-; 2A Fig 10-1,26
+output_capacitor,-,20,2200,uF,-; 2A Table 10-2 / Fig 10-1 p26; max 2200uF p22,29
 enable_high,-,-,-,-,-,-
 enable_low,-,-,-,-,-,-
 enable_rise,-,100,120,mV,-; ISET pin,8

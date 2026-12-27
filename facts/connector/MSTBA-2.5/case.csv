@@ -4,11 +4,11 @@ MSTBA-2,pitch,-,5.08,-,mm,3
 MSTBA-2,span,-,-,-,mm,-
 MSTBA-2,span_along,-,-,-,mm,-
 MSTBA-2,lead_length,-,-,-,mm,-
-MSTBA-2,lead_width,-,1,-,mm,3
+MSTBA-2,lead_width,-,1,-,mm,B2
 MSTBA-2,body_across,-,12,-,mm,3
 MSTBA-2,body_along,-,12.16,-,mm,B1
-MSTBA-2,height,-,8.57,-,mm,3
-MSTBA-2,leads_down,-,3.23,-,mm,3
+MSTBA-2,height,-,8.6,-,mm,B1
+MSTBA-2,leads_down,-,3.5,-,mm,B1
 MSTBA-2,below_across,-,-,-,mm,-
 MSTBA-2,below_along,-,-,-,mm,-
 MSTBA-2,tab_width,-,-,-,mm,-

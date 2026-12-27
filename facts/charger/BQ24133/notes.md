@@ -5,5 +5,5 @@
 - `supply_current` is `IAC` charging/switching (15 mA typ, footnote `(2)` missing in datasheet); `IAC` disabled is 1.2 typ / 1.5 max mA and not-switching is 2.5 typ / 5 max mA. `standby_current` uses `IBAT` `Charge done` (25 uA max; `IAC` has no `Charge done` row).
 - `hot_threshold` uses falling cut-off `VTCO` (44.2–45.2% of `VVREF`); rising resume `VHTF` is 46.6–48.8% of `VVREF`.
 - `theta_jb` is `-` (Table 8.4 prints `psi_JB` = 31.2 C/W, not `Rtheta_JB`). Switching FETs (`RDS_HI` 80/150 mohm, `RDS_LO` 95/160 mohm) are not a linear pass transistor (`pass_ohms` left `-`).
-- `input_capacitor`: p6 requires >= 10 uF on `PVCC`, p27 suggests 20 uF for 2.5 A (p28 prints `50 uH` as a typo for `50 uF` total with system side). `output_capacitor`: 20 uF from Fig 10-1 (2 A; Table 10-2 lists 10 uF at 1 A, 20 uF at 2 A).
+- `input_capacitor`: p6 requires >= 10 uF on `PVCC`, p27 suggests 20 uF for 2.5 A (p28 prints `50 uH` as a typo for `50 uF` total with system side). `output_capacitor`: 20 uF typ at 2 A (`Table 10-2` p29 lists 10 uF at 1 A, 20 uF at 2 A; Fig 10-1 p26 and Fig 10-5 p30 use 2x10 uF), 2200 uF max on battery node for battery detection (p22).
 - Order numbers omit TI `.A`, `.B`, and `G4` plating/suffix variants per forms.md. `CMSRC` is grouped with `ACDRV`/`nBATDRV` as `passive` (gate-drive return); `BTST` is `analog` (converter bootstrap).

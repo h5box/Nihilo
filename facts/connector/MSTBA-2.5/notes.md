@@ -2,7 +2,7 @@
 - `1757242` was also cross-checked on Phoenix Contact's `Jun 30, 2022` PDF (`asi.net.nz/public-files/23500-PH1757242.pdf`): identical `12A`/`320V` IEC, `10A` CSA/cULus D, `250V` VDE/CB, `1.4mohm`, `2.21kV`, `25` cycles, `-40C..100C`, and `box 250`.
 - `limits.csv` takes the lowest approved ratings (`10A` CSA B/D & cULus D, `250V` VDE on p.13); IEC nominal is `12A` / `320V` (III/3 & III/2; II/2 `630V`). cULus Use group B is `15A` at `300V` (listed first in `ratings`).
 - `withstand` (`2.21kV`) is the climatic-test power-frequency withstand voltage on p.5 (test duration not stated; impulse withstand is `4.8kV`, rated surge `4kV`).
-- `height` is `Installed height` (`8.57mm`, p.3) and `leads_down` is `Solder pin length [P]` (`3.23mm`, p.3); `Height [h]` (`11.8mm`) includes the pin. Older 2016/2022 sheets print `8.6mm` / `3.5mm` / `12.1mm`.
+- `height` is `Installed height` / `Constructional height` (`8.57mm` for `1757255` on p.3; `8.6mm` for `1757242` on `B1`/`B3` and 2022 sheet p.4) and `leads_down` is solder pin length `[P]` (`3.23mm` for `1757255` on p.3; `3.5mm` for `1757242` on `B1`/`B3` and 2022 sheet p.4). Overall `Height [h]` (`11.8mm` / `12.1mm`) includes the pin.
 - `ambient` (`-40C..100C`, p.5) is dependent on the derating curve. `first` is `-` because neither drawing marks contact 1.
 - `Drilling diagram` (`B2`) gives `1.4mm` holes on `5.08mm` pitch (`2mm` from rear body edge, `3.54mm` side margin) with no copper pad diameters. No PCB edge distance is printed (`edge=-`).
 - Doc B `B2` (`2016`) lists older `III/3` `250V` and `B9` lists `CSA B` `15A`; doc A (`2025`) governs electrical ratings.

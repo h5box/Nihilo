@@ -13,10 +13,11 @@ all,ratings,-,8,-,A,norm=iec v=160V,4
 all,ratings,-,8,-,A,norm=vde v=160V,4
 all,ratings,-,8,-,A,norm=ul v=300V; use group B and D,4
 all,ratings,-,8,-,A,norm=csa v=300V; use group B and D,4
+1803280,ratings,-,8,-,A,norm=cca v=160V,B4
 all,contact_ohms,-,-,-,-,-,-
 all,withstand,-,-,-,-,-,-
 all,cycles,-,-,-,-,-,-
 all,torque,-,-,-,-,-,-
 all,strip,-,-,-,-,-,-
-all,edge,-,-,-,-,-,-
+all,edge,-,8,-,mm,-,2
 all,mated_height,-,-,-,-,-,-

@@ -416,14 +416,14 @@ connector/B-VH,case.csv,leads_down,
 connector/MKDS-1.5,source.csv,document,
 connector/MKDS-1.5,values.csv,ratings,
 connector/MKDS-1.5,values.csv,edge,
-connector/MSTBA-2.5,source.csv,document,
-connector/MSTBA-2.5,values.csv,1757242: ratings,
-connector/MSTBA-2.5,values.csv,1757255: ratings,
-connector/MSTBA-2.5,case.csv,1757242: lead_width,
-connector/MSTBA-2.5,case.csv,1757242: height,
-connector/MSTBA-2.5,case.csv,1757242: leads_down,
-connector/MSTBA-2.5,lands.csv,1757242: pad 1,
-connector/MSTBA-2.5,lands.csv,1757242: pad 2,
+connector/MSTBA-2.5,source.csv,document,corrected
+connector/MSTBA-2.5,values.csv,1757242: ratings,confirmed
+connector/MSTBA-2.5,values.csv,1757255: ratings,confirmed
+connector/MSTBA-2.5,case.csv,1757242: lead_width,confirmed
+connector/MSTBA-2.5,case.csv,1757242: height,corrected
+connector/MSTBA-2.5,case.csv,1757242: leads_down,corrected
+connector/MSTBA-2.5,lands.csv,1757242: pad 1,confirmed
+connector/MSTBA-2.5,lands.csv,1757242: pad 2,confirmed
 rs485/MAX13487E,values.csv,input_pull,
 rs485/MAX485,source.csv,revision,
 rs485/SN75176B,source.csv,document,
@@ -452,16 +452,16 @@ connector/BM-GHS,source.csv,BM04B-GHS-TBT(LF)(SN),
 connector/BM-GHS,source.csv,BM06B-GHS-TBT(LF)(SN),
 connector/BM-GHS,limits.csv,ambient,
 connector/BM-GHS,case.csv,height,
-connector/MC-1.5-G,source.csv,document,
-connector/MC-1.5-G,source.csv,1803277,
-connector/MC-1.5-G,source.csv,1803280,
-connector/MC-1.5-G,limits.csv,ambient,
-connector/MC-1.5-G,values.csv,ratings,
-connector/MC-1.5-G,values.csv,contact_ohms,
-connector/MC-1.5-G,values.csv,withstand,
-connector/MC-1.5-G,values.csv,cycles,
-connector/MC-1.5-G,values.csv,edge,
-connector/MC-1.5-G,case.csv,lead_width,
+connector/MC-1.5-G,source.csv,document,corrected
+connector/MC-1.5-G,source.csv,1803277,confirmed
+connector/MC-1.5-G,source.csv,1803280,corrected
+connector/MC-1.5-G,limits.csv,ambient,confirmed
+connector/MC-1.5-G,values.csv,ratings,corrected
+connector/MC-1.5-G,values.csv,contact_ohms,confirmed
+connector/MC-1.5-G,values.csv,withstand,confirmed
+connector/MC-1.5-G,values.csv,cycles,confirmed
+connector/MC-1.5-G,values.csv,edge,corrected
+connector/MC-1.5-G,case.csv,lead_width,confirmed
 connector/MC-1.5-ST,source.csv,document,confirmed
 connector/MC-1.5-ST,source.csv,revision,confirmed
 connector/MC-1.5-ST,source.csv,1803581,confirmed
@@ -487,15 +487,15 @@ cell/L91,source.csv,document,
 cell/L91,values.csv,cutoff_voltage,
 cell/L91,values.csv,discharge_curve,
 cell/LS14500,source.csv,document,
-charger/BQ24133,source.csv,document,
-charger/BQ24133,values.csv,charge_current,
-charger/BQ24133,values.csv,standby_current,
-charger/BQ24133,values.csv,feeds_system,
-charger/BQ24133,values.csv,output_capacitor,
-charger/BQ24133,values.csv,enable_rise,
-charger/BQ24133,values.csv,enable_fall,
-charger/BQ24133,values.csv,enable_active,
-charger/BQ24133,values.csv,enable_current,
+charger/BQ24133,source.csv,document,confirmed
+charger/BQ24133,values.csv,charge_current,confirmed
+charger/BQ24133,values.csv,standby_current,confirmed
+charger/BQ24133,values.csv,feeds_system,confirmed
+charger/BQ24133,values.csv,output_capacitor,corrected
+charger/BQ24133,values.csv,enable_rise,confirmed
+charger/BQ24133,values.csv,enable_fall,confirmed
+charger/BQ24133,values.csv,enable_active,confirmed
+charger/BQ24133,values.csv,enable_current,confirmed
 charger/CN3791,source.csv,CN3791,
 charger/CN3791,values.csv,charge_voltage,
 charger/CN3791,values.csv,lockout_rise,
@@ -588,13 +588,13 @@ fuse/0287,case.csv,lead_width,
 fuse/0297,values.csv,0297010.WXNV: melting,
 fuse/0297,values.csv,0297020.WXNV: melting,
 fuse/0297,case.csv,span,
-fuse/0437,source.csv,revision,
-fuse/0437,source.csv,0437002.WR,
-fuse/0437,source.csv,0437003.WR,
-fuse/0437,source.csv,0437005.WR,
-fuse/0437,values.csv,0437002.WR: volts_ac,
-fuse/0437,values.csv,0437003.WR: volts_ac,
-fuse/0437,case.csv,lead_width,
+fuse/0437,source.csv,revision,confirmed
+fuse/0437,source.csv,0437002.WR,corrected
+fuse/0437,source.csv,0437003.WR,corrected
+fuse/0437,source.csv,0437005.WR,corrected
+fuse/0437,values.csv,0437002.WR: volts_ac,confirmed
+fuse/0437,values.csv,0437003.WR: volts_ac,confirmed
+fuse/0437,case.csv,lead_width,confirmed
 fuse/0466,source.csv,revision,
 fuse/0466,values.csv,0466005.NRHF: melting,
 fuse/SF-1206F,source.csv,SF-1206F500-2,
@@ -750,13 +750,13 @@ led/LTST-C191KGKT,case.csv,body_across,corrected
 led/LTST-C191KGKT,case.csv,body_along,corrected
 led/LTST-C191KGKT,case.csv,height,corrected
 led/TSAL6200,source.csv,TSAL6200,
-mosfet/AOD409,pins.csv,pads,
-mosfet/AOD409,case.csv,pads,
-mosfet/AOD409,case.csv,land_pitch,
-mosfet/AOD409,case.csv,land_below_across,
-mosfet/AOD409,case.csv,land_below_along,
-mosfet/AOD409,case.csv,land_tab_width,
-mosfet/AOD409,case.csv,land_tab_length,
+mosfet/AOD409,pins.csv,pads,confirmed
+mosfet/AOD409,case.csv,pads,confirmed
+mosfet/AOD409,case.csv,land_pitch,confirmed
+mosfet/AOD409,case.csv,land_below_across,confirmed
+mosfet/AOD409,case.csv,land_below_along,confirmed
+mosfet/AOD409,case.csv,land_tab_width,confirmed
+mosfet/AOD409,case.csv,land_tab_length,confirmed
 mosfet/AOD4185,pins.csv,pads,
 mosfet/AOD4185,case.csv,pads,
 mosfet/AOD4185,case.csv,land_pitch,

@@ -1,18 +1,18 @@
 item,value,case,ambient,packing,differs,page
 maker,Phoenix Contact,,,,,1
 title,"Printed-circuit board connector - MC 1,5/ 2-G-3,81 - 1803277",,,,,1
-document,1803277,,,,,1
+document,-,,,,,-
 revision,-,,,,,-
 date,07/30/2018,,,,,1
 address,https://www.farnell.com/datasheets/2632914.pdf,,,,,-
 sha256,f1c1bba9715f87911a99a92a347d4fad1fbeff69a822d58839e678d8f211b008,,,,,-
 pages,7,,,,,-
 title_b,"Base strip - MC 1,5/ 3-G-3,81 - 1803280",,,,,B1
-document_b,1803280,,,,,B1
+document_b,-,,,,,-
 revision_b,-,,,,,-
 date_b,12/26/2016,,,,,B1
 address_b,https://www.farnell.com/datasheets/2309780.pdf,,,,,-
 sha256_b,60956fcb46d7148e219dcfcf9d219f876ab655b3f52e8d13a3755a8e2184efb5,,,,,-
 pages_b,7,,,,,-
 number,1803277,MC-1.5-2G,-,-,-,1
-number,1803280,MC-1.5-3G,-,-,contacts=3 mates=1745904,B1
+number,1803280,MC-1.5-3G,-,-,contacts=3,B1
