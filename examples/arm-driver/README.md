@@ -20,8 +20,12 @@ the stop, blocked joints, cut and shorted wires, a supply that is reversed, too 
 - **It does not start into a heavy load.** What already takes 6.6 A when the switch closes counts as a short circuit: the
   servos stay off until somebody presses the button or a program clears it. With 6 A it starts. The same holds when
   all cables were out for a moment. Servos without torque take far less.
-- It has one channel and belongs to no safety category. If the switching transistor dies with a short, or the two wires of
-  the stop's cable touch, it stops nothing. The board notices the first and says so (reason 16), not the second. Press it before each use.
+- **The button of the stop needs two contacts that open**, as the usual ones have or take as an addition, and four wires: contact 1 to the wires 1 and 2
+  of the plug, contact 2 to 3 and 4. With one contact the board never starts.
+- The stop has two ways: each contact opens a transistor of its own in the 12 V. If a transistor dies with a short, a contact
+  welds or the two wires of a contact touch, the other way still stops the arm. The board looks at the second transistor before each start and at both
+  contacts at each press. If they do not agree (reason 20) it stays off until the button is pressed and both open; a dead first transistor (reason 16) ends only with
+  a repair. A contact that welds is noticed when somebody presses: press it before each use. Nobody has judged this by a standard, so it belongs to no safety category.
 - **Before the first servo** put a loose lead into its socket and measure: black has to be ground, red 12 V, the third is the signal. The
   order of the contacts comes from drawings, and nobody has held a real plug against them.
 - What voltage destroys a servo its maker does not publish. 12 V or 24 V on its data wire, or 24 V on its supply, are judged for this board

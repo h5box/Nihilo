@@ -78,6 +78,10 @@ void board_servo_supply(bool on) {
     hal_pin_write(BOARD_SUPPLY, supplied);
 }
 
+void board_second_switch(bool may_close) {
+    hal_pin_write(BOARD_DISARM, !may_close);
+}
+
 static bool start_monitor(void) {
     return !ina226_start(BOARD_SENSE, BOARD_MONITOR_ADDRESS, INA226_140US, INA226_MEAN_1) && limit(RAIL_SHORT_MA);
 }
@@ -116,6 +120,9 @@ static void measure(uint32_t now) {
 int main(void) {
     hal_init();
     hal_pin_mode(BOARD_SUPPLY, HAL_OUT);
+    hal_pin_write(BOARD_DISARM, true);
+    hal_pin_mode(BOARD_DISARM, HAL_OUT);
+    hal_pin_mode(BOARD_PARTED, HAL_IN);
     hal_pin_mode(BOARD_STATUS, HAL_OUT);
     hal_pin_mode(BOARD_CHAIN, HAL_IN);
     hal_pin_mode(BOARD_PERMITTED, HAL_IN);
@@ -165,6 +172,7 @@ int main(void) {
                 hal_usb_replug(BOARD_COMPUTER);
             }
         }
+        guard_second(&arm, !hal_pin_read(BOARD_PARTED), now);
         guard_step(&arm, hal_pin_read(BOARD_CHAIN), computer, now);
         if (!heard)
             pass_on();

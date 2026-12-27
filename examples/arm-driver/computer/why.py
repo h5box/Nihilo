@@ -28,6 +28,7 @@ WHYS = {
     17: "servo {} is not made for this supply",
     18: "the supply is none of 9 V to 12.6 V",
     19: "for too long more than one socket bears",
+    20: "the two ways to stop do not agree: a contact of the button, its cable or a switch is broken. Pull the plug",
 }
 
 

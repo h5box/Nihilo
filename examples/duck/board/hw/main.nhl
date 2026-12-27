@@ -981,6 +981,68 @@ scenario button for 21.3s {
     expect current main ..75uA from 21s
 }
 
+// The program of the computer lets go while the joints are still on their way to the pose, which the board looks after: they are loose at once and
+// stay so until it sends goals again. Then they are on their way once more, and it lets go of them one after the other. 1 Nm hangs on each, as below.
+scenario program_lets_go for 6.4s {
+    before on
+    at 400ms set zero.program 1
+    expect zero "hello: all are there" by 900ms
+    at 1.5s {
+        set s1.torque 1.0; set s1.low -49.89; set s1.high 50.11
+        set s2.torque -1.0; set s2.low -46.96; set s2.high 53.04
+        set s3.torque 1.0; set s3.low -86.10; set s3.high 13.90
+        set s4.torque -1.0; set s4.low 28.38; set s4.high 128.38
+        set s5.torque 1.0; set s5.low -94.92; set s5.high 5.08
+        set s6.torque -1.0; set s6.low -50.17; set s6.high 49.83
+        set s7.torque 1.0; set s7.low -53.72; set s7.high 46.28
+        set s8.torque -1.0; set s8.low -13.62; set s8.high 86.38
+        set s9.torque 1.0; set s9.low 29.01; set s9.high 129.01
+        set s10.torque -1.0; set s10.low -95.61; set s10.high 4.39
+        set s11.torque 1.0; set s11.low -50.00; set s11.high 50.00
+        set s12.torque -1.0; set s12.low -50.00; set s12.high 50.00
+        set s13.torque 1.0; set s13.low -50.00; set s13.high 50.00
+        set s14.torque -1.0; set s14.low -50.00; set s14.high 50.00
+    }
+    at 1.8s set zero.lets_go 1
+    expect current s1 ..36mA from 1.9s to 2.4s
+    expect current s1 ..36mA from 3.75s to 4s
+    expect current s2 ..36mA from 1.9s to 2.4s
+    expect current s2 ..36mA from 3.75s to 4s
+    expect current s3 ..36mA from 1.9s to 2.4s
+    expect current s3 ..36mA from 3.75s to 4s
+    expect current s4 ..36mA from 1.9s to 2.4s
+    expect current s4 ..36mA from 3.75s to 4s
+    expect current s5 ..36mA from 1.9s to 2.4s
+    expect current s5 ..36mA from 3.75s to 4s
+    expect current s6 ..36mA from 1.9s to 2.4s
+    expect current s6 ..36mA from 3.75s to 4s
+    expect current s7 ..36mA from 1.9s to 2.4s
+    expect current s7 ..36mA from 3.75s to 4s
+    expect current s8 ..36mA from 1.9s to 2.4s
+    expect current s8 ..36mA from 3.75s to 4s
+    expect current s9 ..36mA from 1.9s to 2.4s
+    expect current s9 ..36mA from 3.75s to 4s
+    expect current s10 ..36mA from 1.9s to 2.4s
+    expect current s10 ..36mA from 3.75s to 4s
+    expect current s11 ..36mA from 1.9s to 2.4s
+    expect current s11 ..36mA from 3.75s to 4s
+    expect current s12 ..36mA from 1.9s to 2.4s
+    expect current s12 ..36mA from 3.75s to 4s
+    expect current s13 ..36mA from 1.9s to 2.4s
+    expect current s13 ..36mA from 3.75s to 4s
+    expect current s14 ..36mA from 1.9s to 2.4s
+    expect current s14 ..36mA from 3.75s to 4s
+    at 2.4s set zero.lets_go 0
+    at 3.4s set zero.lets_go 2
+    at 4s { set s1.torque 0; set s2.torque 0; set s3.torque 0; set s4.torque 0; set s5.torque 0; set s6.torque 0; set s7.torque 0; }
+    at 4s { set s8.torque 0; set s9.torque 0; set s10.torque 0; set s11.torque 0; set s12.torque 0; set s13.torque 0; set s14.torque 0; }
+    at 4s set zero.lets_go 0
+    at 4.1s set zero.quickest 60                       // no jerk on the way
+    expect zero never "jerk" from 4.1s
+    expect zero never "misses"
+    expect zero "every joint within 7 degrees of its goal" from 4.5s
+}
+
 // Two hours of walking within seconds: it says so in time, tells the computer, waits ten seconds and is off before the pack opens
 scenario empty for 17.5s {
     before on

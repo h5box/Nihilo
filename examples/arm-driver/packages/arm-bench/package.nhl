@@ -11,6 +11,20 @@ part Contact {
     model { switch s A B ron 50mohm roff 100Mohm closed closed }
 }
 
+part TwoContacts {
+    class harness
+    brief "Button of an emergency stop: two contacts that open together"
+    pin 1 A1 passive
+    pin 2 B1 passive
+    pin 3 A2 passive
+    pin 4 B2 passive
+    stimulus closed 1 0..1 "1 while they conduct, 0 when it is pressed"
+    model {
+        switch s1 A1 B1 ron 50mohm roff 100Mohm closed closed
+        switch s2 A2 B2 ron 50mohm roff 100Mohm closed closed
+    }
+}
+
 part Touch {
     class harness
     brief "Two wires that lie beside each other and may touch"

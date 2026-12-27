@@ -13,7 +13,7 @@ machine Bench {
         drive j2/m.SHAFT; safe coast; speed 40rad/s; torque 1Nm
     }
     hub: Arm6Hub { on base; without accident base shoulder elbow end }
-    j2: Joint24 { on base at 200mm 0mm 0mm; without source plug minus chain brake bare hub; set end.position 1 }
+    j2: Joint24 { on base at 200mm 0mm 0mm; without source plug minus chain brake bare hub; set end.number 15 }
     cable power from hub/joints2 to j2/power { length 450mm; gauge 16; wire PLUS to PLUS; wire MINUS to MINUS }
     cable bus from hub/bus to j2/in { length 250mm; gauge 26; wire P1 to P1; wire P2 to P2; wire P3 to P3; wire P4 to P4 }
     stop estop { press hub/estop; cuts j2/drv.ENABLE -2V..0.8V; within 5ms }

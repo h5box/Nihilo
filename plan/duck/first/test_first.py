@@ -467,6 +467,7 @@ class Fourteen(Wire):
         super().__init__([Shaft(s, math.degrees(angles[j])) for s, j in zip(S.ALL, program.ORDER)], at=at)
         self.state, self.count, self.answers = dict(QUIET), 0, True
         self.soft, self.near = {}, 0.0  # numbers of a limb that the board holds by itself, for joints are away from their goals; s since when all are near
+        self.deaf = ()  # these hear everything but the word to let go
 
     def passes(self, seconds):
         super().passes(seconds)
@@ -476,10 +477,13 @@ class Fourteen(Wire):
             self.soft = {}
 
     def packet(self, p):
-        if self.soft and p[4] in (S.SYNC_WRITE, S.WRITE) and p[5] == S.TORQUE:
-            for i in range(7, len(p) - 1, 2):
-                if p[i] not in self.soft:
-                    super().packet(S.packet(S.EVERYBODY, S.SYNC_WRITE, [S.TORQUE, 1, p[i], p[i + 1]]))
+        if p[4] == S.SYNC_WRITE and p[5] == S.TORQUE and (self.soft or self.deaf):
+            said = {p[i]: p[i + 1] for i in range(7, len(p) - 1, 2)}
+            if any(said.get(s) == 0 for s in self.soft):  # a limb on its way lets go whole
+                said, self.soft = {**dict.fromkeys(self.soft, 0), **said}, {}
+            passed = [x for s, on in said.items() if s not in self.soft and s not in self.deaf for x in (s, on)]
+            if passed:
+                super().packet(S.packet(S.EVERYBODY, S.SYNC_WRITE, [S.TORQUE, 1, *passed]))
             return
         if self.state["limp"] and p[4] in (S.SYNC_WRITE, S.WRITE) and S.TORQUE <= p[5] < S.FORCE + 2:
             if p[4] == S.WRITE:
@@ -791,8 +795,8 @@ class TheDuckOnTheStandIn(unittest.TestCase):
         self.assertGreater(first, 3)
         self.assertGreater(again, 7 + 3)
 
-    def test_a_limb_that_the_board_does_not_let_go(self):
-        """It lies on its right leg, whose joints are far from their goals: then the board keeps back even the word to let go."""
+    def test_a_limb_on_its_way_and_one_that_does_not_let_go(self):
+        """It lies on its right leg, whose joints are far from their goals: the board leads them there by itself, but it lets go when it is told to."""
 
         def soft(wire):
             wire.soft = dict.fromkeys(range(6, 11), False)
@@ -803,13 +807,15 @@ class TheDuckOnTheStandIn(unittest.TestCase):
         wire = Fourteen()
         soft(wire)
         servos = S.Servos(wire)
+        before = wire.now()
         servos.release(S.ALL)
+        self.assertLess(wire.now() - before, 0.15)  # it has not to be told again
         self.assertEqual([s.reg[S.TORQUE] for s in wire.shafts], [0] * 14)
         wire = Fourteen(at=[(12.5, soft)])
         done, person = play(wire, (4, "ahead", 5), (10, "end"))
         self.assertTrue(person.text.endswith("The end. The joints are limp."))
         self.assertEqual([s.reg[S.TORQUE] for s in wire.shafts], [0] * 14)
-        wire = Fourteen(at=[(t / 20, soft) for t in range(250, 400)])  # and one that never does
+        wire = Fourteen(at=[(12.5, lambda wire: setattr(wire, "deaf", range(6, 11)))])  # and one that never does
         done, person = play(wire, (4, "ahead", 5), (10, "end"))
         self.assertIn("The end. Servo 6, 7, 8, 9, 10 still holds. Press the button", person.text)
 

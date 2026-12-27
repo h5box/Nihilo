@@ -11,9 +11,9 @@ machine Arm6 {
     link base { body Base; mass 1760g; centre 0mm -0.1mm 76.6mm; inertia 0.00318kgm2 0.00319kgm2 0.00259kgm2 0kgm2 -2.62e-07kgm2 -7.14e-06kgm2 }
     link turret { body Shoulder; mass 1885g; centre 0.9mm 0mm 67.6mm; inertia 0.00326kgm2 0.00334kgm2 0.0031kgm2 0kgm2 -0.000118kgm2 0kgm2 }
     link upper { body Upper; mass 1844g; centre 112.2mm 0mm -35.8mm; inertia 0.0029kgm2 0.00429kgm2 0.00377kgm2 0kgm2 0.000596kgm2 0kgm2 }
-    link fore { body Fore; mass 213g; centre 41.7mm 0mm 14.8mm; inertia 7.51e-05kgm2 0.00055kgm2 0.000569kgm2 0kgm2 -8.98e-05kgm2 0kgm2 }
-    link nod { body Nod; mass 74g; centre 41.6mm 0.3mm 0.1mm; inertia 1.41e-05kgm2 2.62e-05kgm2 2.65e-05kgm2 4.18e-07kgm2 2.55e-07kgm2 0kgm2 }
-    link aside { body Turn; mass 72g; centre 35.6mm 12.3mm 0.2mm; inertia 2.01e-05kgm2 2.08e-05kgm2 2.62e-05kgm2 -9.62e-07kgm2 2.85e-07kgm2 0kgm2 }
+    link fore { body Fore; mass 213g; centre 41.7mm 0mm 14.7mm; inertia 7.48e-05kgm2 0.00055kgm2 0.000569kgm2 0kgm2 -8.93e-05kgm2 0kgm2 }
+    link nod { body Nod; mass 74g; centre 41.6mm 0.4mm 0.1mm; inertia 1.4e-05kgm2 2.63e-05kgm2 2.64e-05kgm2 3.81e-07kgm2 2.55e-07kgm2 0kgm2 }
+    link aside { body Turn; mass 72g; centre 35.7mm 12.3mm 0.2mm; inertia 2.02e-05kgm2 2.08e-05kgm2 2.63e-05kgm2 -9.69e-07kgm2 2.86e-07kgm2 0kgm2 }
     // What the arm carries, an example.
     link grip { mass 20g; centre 10mm 0mm 0mm; inertia 2e-6kgm2 2e-6kgm2 2e-6kgm2 }
 
@@ -49,7 +49,7 @@ machine Arm6 {
     // Each board sits behind the motor that it turns, which the link weighs already. 40 g are an estimate.
     j1: Joint24(NUMBER: 1, REVERSED: 1, SPEED_MAX: 2.15) { on base at 0mm 0mm 20mm; mass 40g; without source plug minus chain button brake bare welded hub }
     j2: Joint24(NUMBER: 2, REVERSED: 1, SPEED_MAX: 2.15) { on turret at 0mm 0mm 74mm; mass 40g; without source plug minus chain button brake bare welded hub }
-    j3: Joint24(NUMBER: 3, REVERSED: 1, SPEED_MAX: 2.15) { on upper at 120mm 0mm -60mm; mass 40g; without source plug minus chain button brake bare welded hub; set end.position 1 }
+    j3: Joint24(NUMBER: 3, REVERSED: 1, SPEED_MAX: 2.15) { on upper at 120mm 0mm -60mm; mass 40g; without source plug minus chain button brake bare welded hub; set end.number 15 }
 
     cable p1 from hub/joints to j1/power { length 250mm; gauge 16; wire PLUS to PLUS; wire MINUS to MINUS }
     cable p2 from hub/joints2 to j2/power { length 450mm; gauge 16; over turn; wire PLUS to PLUS; wire MINUS to MINUS }

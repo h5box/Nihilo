@@ -2,7 +2,7 @@
 //! into the final [`Design`].
 
 use crate::elab::{DeclaredNet, Elab, Terminal};
-use crate::parser::{Node as Syntax, StmtKind};
+use crate::parser::StmtKind;
 use crate::partdef::Resolved;
 use crate::project::{FirmwareMemory, Manifest};
 use crate::read::{Args, closest, range};
@@ -308,17 +308,20 @@ pub fn name_clashes(e: &Elab, g: &Groups, diags: &mut Diags) {
     }
 }
 
-/// The upper end of `ambient` in `limits`, which is read in full when the netlist is finished. What is wrong
-/// with it is told then.
+/// How hot it gets around the parts: `ambient` in `limits` and what the board warms, or `board-temperature` if somebody lets the board get
+/// hotter than that. `limits` is read in full when the netlist is finished, and what is wrong with it is told then.
 fn hottest(e: &Elab) -> f64 {
-    let stated = |n: &Syntax| {
-        let ambient = n.block.as_ref()?.iter().find_map(|x| match &x.kind {
-            StmtKind::Node(x) if x.head.text == "ambient" => Some(x),
+    let limits = || e.deferred.iter().filter(|n| n.head.text == "limits").filter_map(|n| n.block.as_ref()).flatten();
+    let stated = |name: &str| {
+        limits().find_map(|x| match &x.kind {
+            StmtKind::Node(x) if x.head.text == name => Some(Args::new(x)),
             _ => None,
-        });
-        range(Args::new(ambient?).next("a range of temperatures").ok()?, Unit::Celsius).ok().map(|r| r.max).filter(|c| c.is_finite())
+        })
     };
-    e.deferred.iter().filter(|n| n.head.text == "limits").find_map(stated).unwrap_or(Limits::default().ambient_c.max)
+    let ambient = stated("ambient").and_then(|mut a| range(a.next("a range of temperatures").ok()?, Unit::Celsius).ok()).map(|r| r.max);
+    let board = stated("board-temperature").and_then(|mut a| a.quantity(Unit::Celsius).ok());
+    let warmed = ambient.filter(|c| c.is_finite()).unwrap_or(Limits::default().ambient_c.max) + BOARD_WARMS_K;
+    board.filter(|c| c.is_finite()).map_or(warmed, |c| c.max(warmed))
 }
 
 /// The highest supply there is. A module that says what it can do with has what a supply of the device in that range gives, and
@@ -334,7 +337,7 @@ fn highest_volts(g: &Groups) -> f64 {
 /// Values each part would get if the design were finished now.
 pub fn resolve_parts(e: &mut Elab, g: &Groups) -> Vec<Option<Resolved>> {
     let highest = highest_volts(g);
-    let hot = hottest(e) + BOARD_WARMS_K;
+    let hot = hottest(e);
     let mut out = Vec::new();
     for i in 0..e.parts.len() {
         let p = &e.parts[i];
