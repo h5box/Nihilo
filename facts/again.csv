@@ -476,8 +476,8 @@ connector/WAGO-236,values.csv,facing,
 cell/INR18650-P28A,source.csv,revision,confirmed
 cell/INR18650-P28A,values.csv,capacity,confirmed
 cell/INR18650-P28A,values.csv,charge_current,confirmed
-cell/INR18650-P30B,source.csv,revision,
-cell/INR18650-P30B,limits.csv,amps,
+cell/INR18650-P30B,source.csv,revision,confirmed
+cell/INR18650-P30B,limits.csv,amps,confirmed
 cell/INR21700-P42A,source.csv,revision,confirmed
 cell/INR21700-P42A,case.csv,body_across,confirmed
 cell/INR21700-P42A,case.csv,body_along,confirmed
@@ -509,9 +509,9 @@ charger/LT3652,case.csv,LT3652EMSE#PBF: land_outer,confirmed
 charger/TP5100,source.csv,revision,corrected
 charger/TP5100,limits.csv,amps,corrected
 charger/TP5100,values.csv,slow_current,confirmed
-cell-protector/BQ2970,pins.csv,pad 6,
-cell-protector/BQ2970,limits.csv,over-supply,
-cell-protector/BQ2970,values.csv,counts_from,
+cell-protector/BQ2970,pins.csv,pad 6,corrected
+cell-protector/BQ2970,limits.csv,over-supply,corrected
+cell-protector/BQ2970,values.csv,counts_from,corrected
 cell-protector/FS312F,pins.csv,pad 4,
 cell-protector/XB5353A,limits.csv,esd-hbm,
 relay/APAN,source.csv,revision,confirmed
@@ -583,8 +583,8 @@ bridge/MB6S,values.csv,MB6S: reverse,corrected
 bridge/MB6S,values.csv,reverse,corrected
 bridge/MB6S,values.csv,MB4S: reverse,corrected
 fuse/0154,values.csv,volts_ac,
-fuse/0287,case.csv,span,
-fuse/0287,case.csv,lead_width,
+fuse/0287,case.csv,span,confirmed
+fuse/0287,case.csv,lead_width,confirmed
 fuse/0297,values.csv,0297010.WXNV: melting,confirmed
 fuse/0297,values.csv,0297020.WXNV: melting,confirmed
 fuse/0297,case.csv,span,corrected
@@ -595,8 +595,8 @@ fuse/0437,source.csv,0437005.WR,corrected
 fuse/0437,values.csv,0437002.WR: volts_ac,confirmed
 fuse/0437,values.csv,0437003.WR: volts_ac,confirmed
 fuse/0437,case.csv,lead_width,confirmed
-fuse/0466,source.csv,revision,
-fuse/0466,values.csv,0466005.NRHF: melting,
+fuse/0466,source.csv,revision,confirmed
+fuse/0466,values.csv,0466005.NRHF: melting,confirmed
 fuse/SF-1206F,source.csv,SF-1206F500-2,confirmed
 fuse/SF-1206F,source.csv,SF-1206F250-2,confirmed
 fuse/SF-1206F,source.csv,SF-1206F300-2,confirmed
@@ -800,9 +800,9 @@ switch/TL3342,pins.csv,pad 1,confirmed
 switch/TL3342,pins.csv,pad 2,confirmed
 switch/TL3342,pins.csv,pad 3,confirmed
 switch/TL3342,pins.csv,pad 4,confirmed
-reference/LM4040,source.csv,document,
-reference/LM4040,pins.csv,pad 3,
-reference/LM4040,values.csv,startup_time,
+reference/LM4040,source.csv,document,confirmed
+reference/LM4040,pins.csv,pad 3,corrected
+reference/LM4040,values.csv,startup_time,confirmed
 reference/LM4128,source.csv,LM4128CMFX-3.3/NOPB,corrected
 reference/LM4128,source.csv,LM4128BMF-1.8/NOPB,confirmed
 reference/LM4128,source.csv,LM4128BMF-2.0/NOPB,confirmed

@@ -1,4 +1,4 @@
 pad,name,kind
 1,CATHODE,analog
 2,ANODE,analog
-3,STAR,analog
+3,*,no-connect

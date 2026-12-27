@@ -1,5 +1,5 @@
 - Official TI datasheet SLOS456Q (revised April 2026, addendum 18-Sep-2026). All 69 non-plating DBZ (SOT-23-3) orderable numbers are listed; `.A`, `G4`/`1G4` variants skipped (note `1G4` rows in the addendum show Op temp -40 to 125 C).
-- Pin 3 is printed as `*` ("must float or connect to anode", Table 5-1, p.4); named `STAR` here because `*` acts as a wildcard in `limits.csv`. A parasitic Schottky diode exists between pins 2 and 3 (p.28 §8.2.2.4), so it is `analog`, not `no-connect`.
+- Pin 3 is printed as `*` (Table 5-1, p.4, "Must float or connect to anode(1)", distinct from `NC` "No Internal Connection" on DCK 4,5); marked `no-connect` per forms.md §3 ("has no function"). Per §8.2.2.4 (p.28), a parasitic Schottky diode exists between pins 2 and 3, so it must float or tie to pin 2 (recommended in high EMI).
 - Absolute max ratings list continuous cathode current -10 mA to 25 mA (no pin voltage limits; `amps` is `25mA`). Recommended operating cathode current max is 15 mA (p.5).
 - `output_voltage` prints only nominal VZ (`2.5V`, `3V`); tolerance is printed in mV on p.10/13 (±12/±29 mV for C25I; ±15/±34 mV for C30I) and ±0.5% C-grade initial accuracy on p.3 (used for `accuracy`).
 - `drift`: typ `20 ppm/C` is the first 25 C line (`IZ=10mA`; `1mA` and `100uA` lines are ±15 ppm/C); max `100 ppm/C` is the full-range line (`IZ=1mA`).

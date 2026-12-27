@@ -4,4 +4,4 @@ pad,name,kind
 3,DOUT,output
 4,VSS,ground
 5,BAT,power-in
-6,VM,analog
+6,V–,analog

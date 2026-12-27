@@ -1,14 +1,14 @@
 part,what,pin,low,high,page
 all,amps,,-,-,-
 all,absolute,BAT,-0.3V,12V,4
-all,absolute,VM,-,-,-
-all,over-supply,VM,-,0.3V,4
+all,absolute,V–,-,-,-
+all,over-supply,V–,-,0.3V,4
 all,absolute,COUT,-,-,-
 all,over-supply,COUT,-,0.3V,4
 all,absolute,DOUT,-0.3V,-,4
 all,over-supply,DOUT,-,0.3V,4
 all,operating,BAT,-0.3V,8V,5
-all,operating,VM,-,-,-
+all,operating,V–,-,-,-
 all,operating,COUT,-,-,-
 all,operating,DOUT,0V,-,5
 all,max,COUT,-,30uA,5

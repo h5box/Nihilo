@@ -33,6 +33,6 @@ all,junction_most,-,-,-,-,-,-
 all,shutdown_temperature,-,-,-,-,-,-
 all,shutdown_release,-,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-,-
-all,counts_from,-,BAT,-,-,pin=VM,4
+all,counts_from,-,BAT,-,-,pin=V–,4
 all,counts_from,-,BAT,-,-,pin=COUT,4
 all,counts_from,-,BAT,-,-,pin=DOUT,4

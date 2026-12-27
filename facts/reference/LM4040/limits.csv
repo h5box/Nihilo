@@ -2,7 +2,6 @@ part,what,pin,low,high,page
 all,amps,,-,25mA,5
 all,absolute,CATHODE,-,-,-
 all,absolute,ANODE,-,-,-
-all,absolute,STAR,-,-,-
 all,watts,,-,-,-
 all,theta-ja,,-,206C/W,5
 all,junction,,-,150C,5
