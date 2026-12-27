@@ -1,0 +1,10 @@
+- Source PDF has no document number or revision letter; date printed as "Edition 2026 Jul. 28".
+- Table splits prefix `2642 W` and suffix (`012 CR`..`048 CR`); options `-U` (PTFE leads 160 mm, red+/black-) and `-158` (no second shaft end) are option keys (`2642W012CR-158` example on p. 2) and omitted from `source.csv`.
+- Terminals: pad 1 (`M1`) is `+` and pad 2 (`M2`) is `-` (p. 2); Faston 2.8 x 0.5 mm tabs, 7 mm blade, 11.6 ± 0.5 mm from rear face, spaced 18 mm (same-edge pitch across both 0.5 mm blades).
+- Stall current (`stall_current`, `peak-amps`) and `start_voltage` are not printed in the datasheet and are left `-`.
+- Electrical values are at 22 °C and nominal voltage; rated values (`MN`, `IN`, `nN`) are continuous-operation thermal limits calculated at 22 °C with `Rth2 p` reduced by 50%.
+- Max permissible winding temperature is +155 °C while motor ambient operating range is -30 to +125 °C; max speed `nmax` is 7000 min⁻¹.
+- Shaft diameter is printed as `4 mm` in the table on p. 1 (used in `values.csv` per rule 1.3) and `ø4 -0.006/-0.010` (3.990–3.994 mm) on both front and rear shafts on p. 2.
+- `shaft_length` is the exposed front ø4 shaft (`10 ± 0.3 mm`); total front projection including the `2.4 ± 0.15 mm` bearing boss is `12.4 ± 0.3 mm`; standard motor also has a rear shaft (`3.4 ± 0.25 mm` exposed, `8.8 ± 0.4 mm` total).
+- Bearings are preloaded ball bearings standard across the whole `2642W...CR` series (radial load max 20 N, axial dynamic 2 N, static unsupported 20 N / supported 1400 N); `rotor_inertia` is 11 gcm² for both 024 CR and 012 CR (12 gcm² for 018 CR).
+- No `lands.csv` is required for `motor`; `case.csv` encodes the Ø26 x 42 mm cylinder as `body_across`/`body_along` = 26 mm and `height` = 42 mm.

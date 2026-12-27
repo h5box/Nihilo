@@ -1,0 +1,36 @@
+part,item,least,typical,most,unit,condition,page
+2642W024CR,nominal_voltage,-,24,-,V,-,1
+2642W012CR,nominal_voltage,-,12,-,V,-,1
+2642W024CR,free_speed,-,6360,-,rpm,-; 22C nominal voltage,1
+2642W012CR,free_speed,-,6340,-,rpm,-; 22C nominal voltage,1
+2642W024CR,free_current,-,0.0575,-,A,-; 22C nominal voltage,1
+2642W012CR,free_current,-,0.117,-,A,-; 22C nominal voltage,1
+2642W024CR,rated_torque,-,30.8,-,mNm,-; 22C nominal voltage Rth2p -50%,1
+2642W012CR,rated_torque,-,29.7,-,mNm,-; 22C nominal voltage Rth2p -50%,1
+2642W024CR,rated_speed,-,4400,-,rpm,-; 22C nominal voltage Rth2p -50%,1
+2642W012CR,rated_speed,-,4360,-,rpm,-; 22C nominal voltage Rth2p -50%,1
+2642W024CR,rated_current,-,1.08,-,A,-; 22C nominal voltage Rth2p -50%,1
+2642W012CR,rated_current,-,2.13,-,A,-; 22C nominal voltage Rth2p -50%,1
+2642W024CR,stall_torque,-,142,-,mNm,-; 22C nominal voltage,1
+2642W012CR,stall_torque,-,136,-,mNm,-; 22C nominal voltage,1
+all,stall_current,-,-,-,-,-,-
+all,torque_most,-,-,-,-,-,-
+2642W024CR,resistance,-,5.79,-,ohm,-; 22C,1
+2642W012CR,resistance,-,1.45,-,ohm,-; 22C,1
+2642W024CR,inductance,-,539,-,uH,-; 22C,1
+2642W012CR,inductance,-,130,-,uH,-; 22C,1
+2642W024CR,torque_constant,-,35.5,-,mNm/A,-; 22C,1
+2642W012CR,torque_constant,-,17.4,-,mNm/A,-; 22C,1
+2642W024CR,speed_constant,-,269,-,rpm/V,-; 22C,1
+2642W012CR,speed_constant,-,548,-,rpm/V,-; 22C,1
+all,rotor_inertia,-,11,-,gcm2,-,1
+all,gear_ratio,-,-,-,-,-,-
+all,gear_efficiency,-,-,-,-,-,-
+all,encoder_pulses,-,-,-,-,-,-
+all,encoder_supply,-,-,-,-,-,-
+all,start_voltage,-,-,-,-,-,-
+all,mass,-,114,-,g,-,1
+all,diameter,25.9,26,26,mm,-,2
+all,length,41.7,42,42.3,mm,-,2
+all,shaft_diameter,-,4,-,mm,-,1
+all,shaft_length,9.7,10,10.3,mm,-,2

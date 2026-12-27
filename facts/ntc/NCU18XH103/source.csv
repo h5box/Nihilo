@@ -1,0 +1,23 @@
+item,value,case,ambient,packing,differs,page
+maker,Murata,,,,,1
+title,NTC/PTC Thermistors for Automotive,,,,,1
+document,R03E,,,,,1
+revision,-,,,,,-
+date,"Mar.6,2020",,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/23bdd2bd943567f1f82de2b4b6b1bae5.pdf?productCode=C4153651,,,,,-
+sha256,a2238940a5d14921d7baac01d945f2709907b9925aa96574b30588d8cfb0a8c4,,,,,-
+pages,86,,,,,-
+title_b,NCU18XH103F60RB Product Search Data Sheet,,,,,B1
+document_b,-,,,,,-
+revision_b,-,,,,,-
+date_b,2019/10/22,,,,,B1
+address_b,https://datasheet.lcsc.com/datasheet/pdf/49ddbf9181c613d56151cba97c6d52fe.pdf?productCode=C440252,,,,,-
+sha256_b,aed731e058fed16ae82e1527929139b8c5242be117a2ee777a1d0fb46b51addf,,,,,-
+pages_b,3,,,,,-
+number,NCU18XH103F6SRB,0603,-40C..150C,reel 4000,-,12
+number,NCU18XH103F60RB,0603,-40C..125C,reel 4000,-,B2
+number,NCU18XH103D6SRB,0603,-40C..150C,reel 4000,tolerance=-0.5%..0.5% beta_tolerance=-0.7%..0.7%,12
+number,NCU18WB473D6SRB,0603,-40C..150C,reel 4000,resistance=47kohm tolerance=-0.5%..0.5% beta=4050K beta_tolerance=-0.5%..0.5%,12
+number,NCU18WB473F6SRB,0603,-40C..150C,reel 4000,resistance=47kohm beta=4050K,12
+number,NCU18WF104D6SRB,0603,-40C..150C,reel 4000,resistance=100kohm tolerance=-0.5%..0.5% beta=4250K beta_tolerance=-0.5%..0.5%,12
+number,NCU18WF104F6SRB,0603,-40C..150C,reel 4000,resistance=100kohm beta=4250K,12

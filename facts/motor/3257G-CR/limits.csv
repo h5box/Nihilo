@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+3257G024CR,volts,,-,24V,1
+3257G012CR,volts,,-,12V,1
+3257G024CR,amps,,-,2.36A,1
+3257G012CR,amps,,-,4A,1
+all,peak-amps,,-,-,-
+all,ambient,,-30C,125C,1

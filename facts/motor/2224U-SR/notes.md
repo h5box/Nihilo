@@ -1,0 +1,7 @@
+- All p. 1 electrical values are at 22 °C and nominal voltage (decimal commas converted to points; `min⁻¹` written as `rpm`).
+- Stall current (`stall_current`, `peak-amps`) is not printed in the datasheet, so it is left `-` (not computed from UN/R).
+- Standard motor operating temperature is -30 to +85 °C (optional version -30 to +125 °C; max winding temperature +125 °C).
+- Rated values are for continuous operation at 22 °C with Rth2p reduced by 0% (plastic flange).
+- Page 1 table lists nominal shaft diameter 2 mm; p. 2 drawing specifies ø2 -0.004/-0.009 (1.991 to 1.996 mm), which is used in `values.csv`.
+- `shaft_length` is the total 8.1 ± 0.3 mm from the motor front face (ø20 endplate) to shaft tip; the stepped ø7/ø3.5 boss projects 2.1 ± 0.3 mm, leaving 6 ± 0.3 mm of exposed ø2 shaft.
+- Two flat solder lugs (one marked `+`, no pin numbers) sit on the 10.6 mm flat-to-flat sides of the rear ø14.9 boss (`pitch`), 2 mm wide, protruding 4.2 ± 0.5 mm from the rear housing face.

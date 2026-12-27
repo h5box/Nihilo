@@ -1,0 +1,9 @@
+- Source: ebm-papst official web data sheet `ENU (Web) · Approved 2016-06-22` (4 pp.); no document number or revision printed.
+- `amps`/`current` are not printed (only 12 VDC nominal and 0.7 W power consumption, p. 1, ~58 mA implied); left `-` per no-computation rule.
+- `pressure` is not printed as a number (only on p. 4 air performance curve, ~25.7 Pa at zero airflow); left `-` because `pressure` is not marked `curve`.
+- `noise` is sound pressure level `22.1 dB(A)` (p. 1); sound power level is also printed as `4.4 B`.
+- `life` takes the first printed line per rule 1.6.d: L10 `45000 h` at 20C (p. 2); L10 at 60C is `17500 h`.
+- `mass` is printed as `0.017 kg` (p. 2). Sintec sleeve bearing, reverse-polarity and blocked-rotor protection; custom options (no part numbers) list speed signal, go/no-go alarm, and moisture protection.
+- Wire leads (p. 2-3): 2x AWG 28, TR 64, stripped and tin-plated, length `310 ± 10 mm`, stripped end `6 ± 1 mm`; wire color/polarity order is not printed in this sheet.
+- Mounting holes (p. 3): 4x `Ø3.5 ± 0.1 mm` on `□32 ± 0.15 mm` centers; panel cutout `Ø40 mm` (`□38 mm`); flange thickness `2 mm`.
+- Thickness (`height`) tolerance on p. 3 is asymmetric: `10 +0.3/-0.1 mm` (`9.9..10.3 mm`).
