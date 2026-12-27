@@ -113,11 +113,13 @@ them by up to three times what its maker calls usual, one degree a second:
 - `skin`, the word that has `check` look for what sticks out of the shells: it judges them link by link as yet, and takes for bare what the shell of the neighbour covers.
 - Hands. How it goes together is computed, screw by screw, and nobody has done it. Some screws are others than those of the public robot, since there the shells were not:
   longer ones through the shells, low heads (ISO 7380-1) below them, M2 x 3 in front in the wings with 1.5 mm of thread. One screw below each hip, outside, has no room and is left out.
-  frame.json has 182 screws, and 63 are for the shells. Two are left out, and 20 would come out again when a shell goes on: 223 remain, those of
-  [the shopping list](../../plan/duck/buy/purchases.md) without these 20. The two M3 x 8 in front in the head have
+  frame.json has 182 screws, and 63 are for the shells. Two are left out: 243, as in [the shopping list](../../plan/duck/buy/purchases.md). 20 of them come out again when a shell
+  goes on, whose longer screws take their holes; `machine.md` has a table of all and their steps. The two M3 x 8 in front in the head have
   cylinder heads, for their recess is 5.5 mm wide and a low head 5.7.
 - How far each servo is turned when its disc is screwed on. The board takes the middle of each servo to be where `angle` in [board/hw/main.nhl](board/hw/main.nhl) says, and no step tells how hands
   get it there.
+- How deep the holes in the case of a servo are. 5 mm is our estimate (registry/link/sts3215); the maker's drawing does not say it. Of the long screws of the shells the M2 x 12 of the shanks sit
+  3.0 to 3.1 mm deep in it, the M2 x 10 2.7 to 2.8, those of the neck, M2 x 14 and M2 x 12, 3.8 and 3.3. Measure the holes before the first one goes in.
 - What comes `tilted` on the bench (keel, gate, belly and back, past the legs that are turned aside) is only looked at in its place.
 - The air of 0.5 mm behind the idle disc of a servo in the assemblies with screws is an estimate.
 - The joints' 4.9 rad/s are the fastest that the servo's package lets its inner goal move, 3 Nm its stall torque.

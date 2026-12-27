@@ -535,11 +535,15 @@ through that point of the assembly, and is then turned back into its place. On a
 socket head (ISO 4762), or behind the length `button`, a low round one (ISO 7380-1), or `tapping`, a thread for plastic. A nut or an
 insert is a solid that was bought.
 
+**`out`** takes screws out again that held something for a while, such as those of a frame before the longer ones of its shell: `out rim`, or `out left.rim` for those of
+an assembly that was put here. Their holes are free then, and they are bought all the same.
+
 **`do`** is what hands do besides, and what it is done to: `do "Plug two cables into the servo." at servo`. Nothing of it is checked.
 
 `check` and `solids` go through the steps: `M009` something is in the way, `M010` a screw is too long, too short, out of reach or
 without a thread, `M011` nothing holds it. `solids` and `fab` write the steps, mass, inertia, and what to make and to buy, with a
-picture of each step in `steps/`, and all of it in one page, `steps.html`. What comes is orange, screws are blue and drawn before their holes.
+picture of each step in `steps/`, and all of it in one page, `steps.html`. What comes is orange, screws are blue
+and drawn before their holes, those that come out again red. A table says of each kind of screw how many there are and in which steps.
 
 `skin Front Back shows Horn Foot` says that all the rest lies behind `Front` and `Back`, only `Horn` and `Foot` may look out; `check` measures
 what does not (`M017`), and whether plugs, buttons, lamps and the like have an opening (`M018`) except those behind `hides`: `skin Front Back shows Horn

@@ -112,7 +112,7 @@ fn what_is_tilted_in_is_only_looked_at_in_its_place() {
     assert!(blocked(&told("Bearing at 0mm 0mm 10mm from x").1));
     let (all, diags) = told("Bearing at 0mm 0mm 10mm from x tilted");
     assert!(!blocked(&diags));
-    assert_eq!(all[0].steps[1].text, "put Bearing, from +x, tilted on its way, until it meets Box");
+    assert_eq!(all[0].steps[1].text, "put Bearing, from +x, tilted on a way that nobody has looked at, until it meets Box");
     assert!(told("Bearing at 0mm 0mm 9.5mm from x tilted").1.0.iter().any(|d| d.code == "M009"));
     // What is said to be too large may be so along its way as well, and no more than that.
     assert!(told("Bearing at 0mm 0mm 9.9mm pressed 0.1mm").1.0.iter().all(|d| d.code != "M009"));
@@ -327,4 +327,52 @@ fn a_countersunk_head_sits_where_its_cone_is_as_wide() {
     let (all, diags) = put_together(&text);
     assert!(diags.0.is_empty(), "{:#?}", diags.0);
     assert_eq!(all[0].steps[3].text, "turn 4 screws M4 x 12 in through Lid.screws, 5.5 mm into Box");
+}
+
+/// Screws that hold something for a while make room for longer ones: the hole is free again, both are bought, and only one is there in the end.
+#[test]
+fn screws_come_out_again() {
+    let hub = GOOD.replace("at 0mm 0mm -4mm turn x 0deg on Lid pressed", "at 0mm 0mm -60mm on Lid pressed");
+    let whole = |after: &str| {
+        let cover = "solid Cover { material \"6061\"; made milled; box plate 60mm x 60mm x 2mm; hole eye 30mm in plate.top through; hole screws 4.5mm in plate.top through grid 2 x 2 by 48mm x 48mm }";
+        format!("{hub}\n{cover}\nassembly Whole {{ put Hub as hub; {after} }}")
+    };
+    let text = whole("out hub.lid; put Cover at 0mm 0mm 36mm; screws both \"M4\" 14mm in Cover.screws");
+    let (all, diags) = put_together(&text);
+    assert!(!diags.has_errors(), "{:#?}", diags.0);
+    let a = &all[1];
+    assert_eq!(a.steps[1].text, "take 4 screws M4 x 12 out again: hub.lid");
+    assert_eq!(a.steps[1].act, nihilo_solid::Act::Out("screw M4 x 12 ISO 4762 8.8".into(), 4));
+    let bought = |what: &str| a.bought.iter().find(|x| x.0 == what).map(|x| x.1);
+    assert_eq!([bought("screw M4 x 12 ISO 4762 8.8"), bought("screw M4 x 14 ISO 4762 8.8")], [Some(4), Some(4)]);
+    let there: Vec<(String, Option<usize>)> =
+        a.stands().into_iter().filter(|s| s.screw.is_some()).map(|s| (s.path.into(), s.gone)).collect();
+    assert_eq!(there.iter().filter(|s| **s == ("both".into(), None)).count(), 4);
+    assert_eq!(there.iter().filter(|s| **s == ("hub.lid".into(), Some(1))).count(), 4);
+    // What is out weighs nothing: the hub, the cover and four screws of 14 mm.
+    let only = put_together(&whole("put Cover at 0mm 0mm 40mm glued")).0;
+    let (with, without) = (a.mass.unwrap().kg, only[1].mass.unwrap().kg);
+    let longer = 4.0 * std::f64::consts::PI * 2.0 * 2.0 * 2.0 * 7.85e-6;
+    assert!((with - without - longer).abs() < 0.01 * longer, "{with} {without} {longer}");
+
+    // Left in they are in the way, and below the cover nobody reaches them.
+    let left = put_together(&whole("put Cover at 0mm 0mm 36mm; screws both \"M4\" 14mm in Cover.screws")).1;
+    assert!(left.0.iter().any(|d| d.code == "M010" && d.message.contains("both meet hub.lid after")), "{:#?}", left.0);
+    let late = put_together(&whole("put Cover at 0mm 0mm 36mm turn z 10deg glued; out hub.lid")).1;
+    assert!(late.0.iter().any(|d| d.code == "M010" && d.message.contains("hub.lid cannot be taken out again: Cover is")), "{:#?}", late.0);
+    // Nothing else holds the lid then.
+    let loose = hub.replace("    screws lid \"M4\" 12mm in Lid.screws\n", "    screws lid \"M4\" 12mm in Lid.screws\n    out lid\n");
+    assert!(put_together(&loose).1.0.iter().any(|d| d.code == "M011" && d.message.contains("nothing holds Lid")));
+
+    for (wrong, code) in [
+        ("out hub", "E030"),
+        ("out hub.Lid", "E030"),
+        ("out hub.Lid.screws", "E021"),
+        ("out hub.lid; out hub.lid", "E041"),
+        ("out", "E020"),
+    ] {
+        let diags = read(&whole(wrong)).diags;
+        assert!(diags.has_errors() && diags.0.iter().all(|d| d.span.is_some()), "{wrong}: {:#?}", diags.0);
+        assert!(diags.0.iter().any(|d| d.code == code) || wrong == "out", "{wrong}: {:#?}", diags.0);
+    }
 }

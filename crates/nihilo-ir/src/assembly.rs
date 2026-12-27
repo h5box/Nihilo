@@ -43,7 +43,16 @@ pub const OPENINGS_MM: f64 = 50.0;
 pub enum Step {
     Put(Put),
     Screws(Screws),
+    Out(Unscrew),
     Do(Do),
+}
+
+/// Screws that held something for a while come out again, all of one step.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Unscrew {
+    /// `rim`, or `base.rim` for those of an assembly that was put here.
+    pub screws: String,
+    pub span: Option<Span>,
 }
 
 /// What hands do that is neither: a plug, an insert, a drop of glue. Nobody computes it.
