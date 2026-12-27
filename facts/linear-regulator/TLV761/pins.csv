@@ -2,4 +2,4 @@ pad,name,kind
 1,GND,ground
 2,OUT,power-out
 3,IN,power-in
-EP,OUT,power-out
+4,OUT,power-out

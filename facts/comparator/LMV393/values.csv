@@ -11,7 +11,7 @@ delay_falling,-,1000,-,ns,overdrive=10mV;vcc=2.7V rl=5.1kohm,5
 delay_falling,-,350,-,ns,overdrive=100mV;vcc=2.7V rl=5.1kohm,5
 delay_rising,-,500,-,ns,overdrive=10mV;vcc=2.7V rl=5.1kohm,5
 delay_rising,-,400,-,ns,overdrive=100mV;vcc=2.7V rl=5.1kohm,5
-output_low,-,150,-,mV,isink=..1.5mA;vcc=2.7V,5
+output_low,-,150,700,mV,isink=..4mA;vcc=5V,6
 output_high,-,-,-,-,isource=-,-
 supply_current,-,50,250,uA,;vcc=5V for -40..125C max,6
 supply_current_of,-,all,-,-,-,6

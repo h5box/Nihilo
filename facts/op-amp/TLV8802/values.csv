@@ -30,5 +30,4 @@ TLV8802DGKR,counts_from,-,V+,-,-,pin=IN-A,4
 TLV8802DGKR,counts_from,-,V+,-,-,pin=IN+A,4
 TLV8802DGKR,counts_from,-,V+,-,-,pin=IN+B,4
 TLV8802DGKR,counts_from,-,V+,-,-,pin=IN-B,4
-TLV8801DBVR,counts_from,-,V+,-,-,pin=IN+,4
-TLV8801DBVR,counts_from,-,V+,-,-,pin=IN-*,4
+TLV8801DBVR,counts_from,-,V+,-,-,pin=IN-/IN+,4

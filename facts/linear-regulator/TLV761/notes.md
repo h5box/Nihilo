@@ -1,5 +1,5 @@
 - `source.csv`: `.A` plating variants, `KVU` (TO-252) parts, and obsolete preproduction `PTLV76118DCYR` (no packing qty) are omitted.
-- `pins.csv`: cooling tab is named `Tab` in Table 4-1 (p.3) and `4` on `DCY0004A` (p.25); recorded as `EP`, `OUT`, `power-out`.
+- `pins.csv`: cooling tab is named `Tab` in Table 4-1 (p.3) and numbered `4` on `DCY0004A` (p.25–26); recorded as `4`, `OUT`, `power-out`.
 - `limits.csv` `amps`: `1 A` for `VIN >= 3 V`; limited to `0.8 A` for `2.5 V <= VIN < 3 V` (p.4 §5.3).
 - `limits.csv` `absolute OUT`: `VIN + 0.3 V or 18 V (whichever is smaller)`, recorded as `absolute 18V` plus `over-supply 0.3V` (`counts_from=IN`).
 - `limits.csv` `junction`: §5.3 gives `-40..125C`, while §5.1 abs max `Operating junction` is `-50..150C`.
