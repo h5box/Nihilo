@@ -97,6 +97,7 @@ impl Drawn {
             let _ = writeln!(s, "<details><summary>{}</summary><table><tr>{head}</tr>{rows}</table></details>", say("All screws"));
         }
         for a in order {
+            words.at(called(a, &a.name));
             let _ = writeln!(s, "<h2>{}</h2>", say(called(a, &a.name)));
             let rows = a.made.iter().map(|x| (called(a, &x.0), x.1, "make")).chain(a.bought.iter().map(|x| (&*x.0, x.1, "buy")));
             let what = |what: &str| match screw(what) {
@@ -109,6 +110,7 @@ impl Drawn {
             let mut i = 0;
             while i < a.steps.len() {
                 // What hands do right away to what has just come has the same picture.
+                words.at(&format!("{} {}", called(a, &a.name), i + 1));
                 let about = |s: &nihilo_solid::Done| if s.act == Act::Hands { s.at.clone() } else { vec![s.name.clone()] };
                 let subject = about(&a.steps[i]);
                 let more = a.steps[i + 1..]
@@ -185,7 +187,7 @@ fn sentence(a: &Assembled, step: &nihilo_solid::Done, first: bool, words: &Words
     };
     let kind = |order: &str| words.say(screw(order).1);
     match &step.act {
-        Act::Hands => words.say(&step.text),
+        Act::Hands => words.tell(&step.text),
         Act::Screws { order, size, n, part, into, deep_mm } => {
             let with = [("size", &**size), ("head", &*kind(order)), ("part", &*names(a, &[part], words))];
             let mut out =
