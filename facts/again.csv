@@ -141,9 +141,9 @@ buck-boost/RT6150B,values.csv,output_capacitor,corrected
 buck-boost/TPS63000,values.csv,input_capacitor,confirmed
 buck-boost/TPS63020,values.csv,lockout_rise,confirmed
 buck-boost/TPS63030,values.csv,lockout_rise,corrected
-buck-boost/TPS63060,limits.csv,max PG,
-buck-boost/TPS63060,values.csv,boost_current,
-buck-boost/TPS63060,values.csv,output_capacitor,
+buck-boost/TPS63060,limits.csv,max PG,confirmed
+buck-boost/TPS63060,values.csv,boost_current,corrected
+buck-boost/TPS63060,values.csv,output_capacitor,confirmed
 buck-boost/TPS63070,pins.csv,pad 6,confirmed
 buck-boost/TPS63070,limits.csv,TPS63070RNMR: operating,confirmed
 buck-boost/TPS63070,limits.csv,max,confirmed
@@ -164,14 +164,14 @@ buck-boost/TPS63070,lands.csv,pad 13,confirmed
 buck-boost/TPS631000,values.csv,in_low_ohms,confirmed
 buck-boost/TPS631000,values.csv,out_low_ohms,confirmed
 buck-boost/TPS631000,values.csv,out_high_ohms,confirmed
-buck-boost/TPS63900,limits.csv,junction,
-buck-boost/TPS63900,values.csv,boost_current,
-buck-boost/TPS63900,values.csv,input_capacitor,
-buck-boost/TPS63900,values.csv,output_capacitor,
-buck-boost/TPS63900,values.csv,enable_high,
-buck-boost/TPS63900,values.csv,enable_low,
-buck-boost/TPS63900,values.csv,enable_rise,
-buck-boost/TPS63900,values.csv,enable_fall,
+buck-boost/TPS63900,limits.csv,junction,confirmed
+buck-boost/TPS63900,values.csv,boost_current,confirmed
+buck-boost/TPS63900,values.csv,input_capacitor,confirmed
+buck-boost/TPS63900,values.csv,output_capacitor,confirmed
+buck-boost/TPS63900,values.csv,enable_high,confirmed
+buck-boost/TPS63900,values.csv,enable_low,confirmed
+buck-boost/TPS63900,values.csv,enable_rise,confirmed
+buck-boost/TPS63900,values.csv,enable_fall,confirmed
 load-switch/LM66200,values.csv,enable_fall,confirmed
 load-switch/SY6288,limits.csv,amps,corrected
 load-switch/TPS22810,limits.csv,absolute VOUT,confirmed
