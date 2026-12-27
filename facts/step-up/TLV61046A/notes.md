@@ -1,0 +1,10 @@
+- SLVSD82B (FEBRUARY 2021) includes Package Option Addendum (16-Jul-2026), Pack Materials (18-Jun-2025), and DBV0006A drawing 4214840/G (08/2024).
+- Omitted TLV61046ADBVR.A, TLV61046ADBVT.A, TLV61046ADBVTG4, and TLV61046ADBVTG4.A per forms.md (lead-finish/plating suffixes).
+- Op temp conflict: p21 addendum says -40 to 125 C; p4 §6.3 gives TJ -40 to 125 C; p5 EC header gives TA -40 to 85 C (used for ambient).
+- VOUT_12V (11.7/12.1/12.4 V, TJ=0..125 C, p5) applies only when FB=VIN; p1 schematic shows 4.5-28 V while p4/p5 specify 3.3-28 V.
+- VREF typ is 0.795 V (PWM, TA=25 C) and 0.803 V (PFM, TA=25 C); PWM min/max 0.775/0.815 V are for TJ=-40..125 C (0.783/0.807 V at TA=25 C).
+- Rectifier is an integrated power diode (asynchronous, no external diode) in series with an integrated isolation MOSFET (850 mohm typ, VOUT=12 V, p5); high_ohms left -.
+- VEN_H is under MAX (1.2 V) and VEN_L under MIN (0.4 V) on p5, so recorded in enable_rise/enable_fall per forms.md §9.
+- p1/p8 state 7 ms soft start (p9: ~2 ms pre-charge + ~5 ms switching); p5 tSTARTUP is 2 ms min, 5 ms typ (VOUT from VIN to 12 V). ILIM_CHG is 30 mA typ/50 mA max; ILIM_SW also has 20 mA min at VIN=2.4 V, VOUT=3.3 V.
+- p4 §6.3 gives L as 2.2x0.7 to 22x1.3 uH (typ 10 uH; min/max left -), effective CIN 0.22/1.0 uF, effective COUT 0.22/1.0/10 uF (p14: 0.47-10 uF; Fig 8-1: 1.0 uF, 4.7 uF, 10 uH).
+- CDM ESD is ±500 V (p4); ISW_LKG is 500 nA max (disabled, TA=25 C, p5); prose fSW is 1.0 MHz vs 1050 kHz typ in p5 table; p1 body says 2.9 x 1.6 mm (also "3-mm x 3-mm").

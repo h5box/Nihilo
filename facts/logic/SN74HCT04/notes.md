@@ -1,0 +1,9 @@
+Dates differ across sections: cover SCLS042F says JULY 1986 - REVISED OCTOBER 2022 (Rev F raised D RthetaJA from 86 to 138.7 C/W), footer copyright is 2024, Package Option Addendum is 22-Dec-2026, Pack Materials is 4-Oct-2026, and D0014A drawing 4220718/A is 09/2016.
+Section 5.1 (p4) prints no absolute maximum voltage for 1A-6A or 1Y-6Y; it gives clamp currents IIK and IOK of +/-20 mA (VI/VO < 0 or > VCC), continuous output IO of +/-25 mA, and VCC/GND current of +/-50 mA; footnote 2 permits exceeding voltage limits only if clamp currents are observed.
+above_supply is no because recommended VI is 0 to VCC (p4); inputs are TTL-voltage compatible (VIH 2 V min, VIL 0.8 V max) but not rated above VCC without current limiting.
+max output current uses the VOL test current of 4 mA at VCC = 5.5 V (p5) because Section 5.2 omits IOH and IOL; absolute maximum IO is +/-25 mA.
+output_low, output_high, delay, and supply_current_step take typical from TA = 25 C and least/most from the SN74HCT04 over-temperature columns (-40 C to 85 C).
+Likely misprints: p5 section 5.4 labels II as "Input hold current" rather than leakage current; p5 section 5.5 lists FROM (INPUT) as "A or B" for inverters with only A inputs; p4 section 5.3 labels psiJB as "Junction-to-case (bottom) thermal resistance".
+SN74HCT04D and SN74HCT04DT are included as Obsolete SOIC (D) orderables with no qty/carrier (packing=-); .A, E4, and G4 variants are omitted per forms.md section 2.
+No power dissipation (watts), ESD HBM rating, or Ioff is given; unused inputs must be tied to VCC or GND (p4, p8), and input transition rise/fall time max is 500 ns (p4).
+D0014A body_along excludes mold flash (<=0.15 mm/side) and body_across excludes interlead flash (<=0.43 mm/side); span 5.8..6.2 mm is marked TYP for both sides; p1 nominal body size 8.65 x 3.90 mm is superseded by the drawing.

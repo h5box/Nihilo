@@ -1,0 +1,9 @@
+- No document number, revision, or date is printed (`Copyright ©2010 by Suosemi Corporation`; PDF metadata CreationDate 2012-07-05); fetched from LCSC C78162 because `suosemi.com` lists SX1308 without a PDF link.
+- Title states "2A Step Up Converter", but no recommended operating conditions table or output current guarantee exists (only 4 A typical switch current limit, guaranteed by design), so `amps` is `-`.
+- Operating Temperature (-40°C to +85°C) is printed under Absolute Maximum Ratings (p.2); no operating junction temperature range is given, so `junction` uses abs max 160°C.
+- `FB Input Bias Current` is printed as MIN -50 nA, TYP -10 nA (p.3); sign removed and 50 nA entered in `most` per §1.9.
+- `Under Voltage Lockout` (1.98 V max, p.3) does not state rising or falling; entered as `lockout_rise` because operating VIN min is 2 V (hysteresis 100 mV typ).
+- `Quiescent Current` has two p.3 rows: PFM no-switch (100 µA typ, 200 µA max, entered) and PWM switching (1.6 mA typ, 2.2 mA max).
+- Only `Up to 28V` output is printed (p.1; SW swings GND to 28 V, p.2), with no minimum output voltage.
+- p.5 top-right plot (`Vin=13V; Vout=18V` Efficiency Curve) mislabels its y-axis `Current limit(A)`.
+- p.7 package drawing gives total height `1.45 MAX` (body thickness is 0.90–1.30 mm, standoff is 0.00–0.15 mm), so only `most` 1.45 is entered for `height`.

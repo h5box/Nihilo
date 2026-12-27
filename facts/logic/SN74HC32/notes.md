@@ -1,0 +1,9 @@
+- Cover is SCLS200F (December 1982, revised April 2021, pp. 1-14); Package Option Addendum is dated 22-Dec-2026 (pp. 15-18), Pack Materials 19-Dec-2026 (pp. 19-21), D0014A drawing 4220718/A 09/2016 (pp. 22-24); total 38 pages via pypdfium2.
+- D (SOIC-14) orderables on p. 16: SN74HC32DR is Active (reel 2500); SN74HC32D and SN74HC32DT are Obsolete with packing `-`. `.A` and `G4` plating variants omitted per forms.md §2.
+- Absolute Maximum Ratings (p. 4) omit voltage limits for inputs/outputs (only `VCC` -0.5 V..7 V); clamp currents `IIK` = ±20 mA (`VI < 0 or VI > VCC`), `IOK` = ±20 mA (`VO < 0 or VO > VCC`), `IO` = ±25 mA, `VCC`/`GND` = ±50 mA.
+- Footnote (2) (p. 4) allows exceeding recommended `VI`/`VO` (0..`VCC`) if clamp current limits are observed; Fig. 8-1 (p. 10) shows clamping diodes to `VCC` and `GND`, so `above_supply` is `no`.
+- `max` output current is `5.2 mA` from the `VOL` test current at `VCC` = 6 V (p. 6) because Table 6.3 lists no `IOH`/`IOL`; abs max continuous `IO` is ±25 mA (p. 4).
+- `watts` is not specified. CDM ESD rating is ±750 V (p. 4).
+- Table 6.6 (p. 6) misprints the second `ICC` test condition as `VI = VCC or 0` instead of `IO = 0` (compare Table 6.7 below).
+- D0014A body dimensions exclude mold flash (<=0.15 mm/side) and interlead flash (<=0.43 mm/side) (p. 22); p. 1 lists nominal body 8.70 mm x 3.90 mm. `land_outer`/`land_inner` are not printed directly (p. 23).
+- SN54HC32 tables (6.5, 6.7, 6.9, -55C..125C) and other packages (DB, N, NS, PW, J, W, FK) are excluded.
