@@ -1,0 +1,10 @@
+- Two DMR0004A package drawing revisions are embedded: 4222825/A (03/2016, p36-38) gives thermal pad 0.6±0.05 x 0.8±0.05, while newer 4222825/B (05/2022, p44-46) gives 0.6±0.1 x 0.8±0.1 and (0.13) TYP lead thickness; case.csv uses Rev B.
+- Orderable addendum (p39, 24-Dec-2026) omits UA1/UA3/UA4 (added in Rev F, p3 Table 4-1) and adds `.A` variants of BA1-BA4 (excluded per TI plating rule).
+- EN has no voltage row in Absolute Maximum Ratings (p5 §6.1) or Recommended Operating Conditions (p5 §6.3); §6.5 gives VIH=0.65xVCC and VIL=0.35xVCC.
+- Thermal table (p5 §6.4) labels RθJC(bot) as "Junction-to-board (bottom)" (typo for case); ESD CDM is ±750 V (p5).
+- BL is printed as ±80 mT under MIN (p7) and written as -80..80 mT; footnote (3) still says 25°C while Rev C history (p35) says full temperature range.
+- SLE is printed as ±0.1% TYP and ±0.55% MAX (p7); ± stripped per forms.md §1.4. VL is 0.2 V to VCC - 0.2 V (swing_high is 0.2 V below VCC).
+- rest_drift uses first widest-range VQΔT line (3.3 V, -40..125°C: ±50 mV); at 1.8 V it is ±35 mV, and VQΔL lifetime drift is 10 mV typ (1000 h, 3.3 V, p6).
+- supply_current uses first printed ICC_ACTIVE line (1.8 V: 2 typ, 3.3 max mA); at 3.3 V it is 2.6 typ, 5 max mA, and shutdown current is 8 nA typ at 3.3 V (p6).
+- noise uses first matching row BN (input-referred peak-to-peak, 0.17 mTpp at 3.3 V; 0.35 mTpp at 1.8 V); VN for BA3 at 3.3 V is 2.3 mVpp and BND is 220/400 nT/√Hz (p7).
+- Thermal pad (pin 5, EP) is TYPE NC (float or tie to GND, solder for mechanical support); Hall element is centered ±25 µm, 130 ±15 µm below top (p22).
