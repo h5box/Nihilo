@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Honeywell,,,,-,1
+title,SS41F/SS41G Series Low-Cost Digital Bipolar Hall-Effect Sensor ICs,,,,-,1
+document,005889-2-EN,,,,-,4
+revision,2,,,,-,4
+date,October 2010,,,,-,4
+address,https://dratek.cz/docs/produkty/0/907/41f.pdf,,,,,-
+sha256,d0862e292cc4b2a28aba074ae59b4bc8f7c834db80517f1d6340f5e84c9a2fb3,,,,,-
+pages,5,,,,,-
+number,SS41F,TO-92-flat,-40C..150C,bag 1000,-,4
+number,SS41G,TO-92-flat,-40C..150C,bag 1000,-,4

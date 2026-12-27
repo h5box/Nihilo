@@ -1,0 +1,10 @@
+- Source PDF is Honeywell `005889-2-EN` (October 2010) on pp. 1–4 plus a Mouser Electronics trailer page on p. 5 referencing `SS41D` (`pages=5`).
+- Page 1 headline claims "5 mA max. at 4.5 Vdc", which contradicts Table 1 on p. 2 (`Supply current` = 6.8 mA typ, 10.0 mA max at Vs = 4.5 to 24 Vdc); Table 1 wins per rule 1.3.
+- `SS41F` is factory tested at 25 °C only (Table 1); `SS41G` is factory tested at 25 °C and 125 °C (Table 2). Output is described as open-collector sinking (`open-drain`).
+- `operate`/`release` are bipolar latching (`kind=latch`): Bop 40 G typ / 150 G max, Brp -150 G min / -40 G typ, differential 40 G min; magnetic flux max rating is "no limit".
+- `Vsat` is specified at `15 mA` load (`Vs = 12 Vdc, Bop >170`) for SS41F (0.4 V max), whereas SS41G specifies 20 mA. Table 1 prints `Brp ≤170` for output leakage without units.
+- `startup_time` (10 us typ) comes from the Notice box on p. 2 recommending 10 µs stabilization after supply reaches its rated value.
+- `esd-hbm` is left `-`: p. 2 caution box states `ESD SENSITIVITY: CLASS 2` with no voltage number printed in this document.
+- `watts`, `theta-ja`, `junction`, `period`, `rate`, `supply_peak`, `theta_jb`, `theta_jc_bottom`, `junction_most`, and shutdown items are not printed and left `-`.
+- Figure 4 (p. 3) shows pitch as `1,3 [0.050]` (metric 1.3 mm used per rule 1.1; 0.050 in = 1.27 mm); lead width is `0,38 [0.015]` at the tip (`0,43 [0.017]` upper section), and side view prints `3X 0,3 [0.015]` (likely a truncated misprint for `0,38`).
+- Figure 4 marks the sensing surface `0,46 mm` nominal from the branded face (`1,6 mm` body thickness), flux axis `NS` perpendicular through the face (`axis=through`).

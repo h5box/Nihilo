@@ -1,0 +1,8 @@
+- `murata.com` returned 404 for `r44e.ashx` (redirects to PageNotFound.aspx) and `pim.murata.com` returned 403; `tti.com` returned 403. Used Murata's part-specific product sheet (`2019/03/29`, Chinese wrapper from Huaqiu) as primary and Murata `R44E.pdf` (`Aug. 3, 2018`, Oneyac) as `_b` solely for the land pattern (`B15`).
+- B-constant discrepancy across Murata editions: primary datasheet (`2019/03/29`) prints `4200K ±1%` (25/50°C), `4255K` (25/80°C), `4260K` (25/85°C), `4282K` (25/100°C). Older `R44E.pdf` (`Aug. 3, 2018`, p13) prints `4250 ±1%`, `4303`, `4311`, `4334`. An interim `Mar. 6, 2020` `R44E.pdf` prints `4200 ±1%` with stale `4303/4311/4334`. Primary datasheet values match Murata's 2026 catalog and SimSurfing.
+- `ratio` is `t=-`: primary datasheet p3 shows only a generic curve (`B=3450, 3900, 4100`), and `R44E.pdf` R-T tables (`WF104`) are for `B=4250K`, not `4200K`.
+- `amps` is `-`: `0.032 mA` ("Maximum Operating Current") is defined in `R44E.pdf` (p7) as max current for `0.1°C` self-heating rise, which `forms.md` excludes.
+- `watts` and `time_constant` are not printed in either document (`-`).
+- Misprint on primary datasheet p2: inch size code is printed as `0.6x0.3inch` (intended `0.06x0.03inch`, i.e. 0603 imperial / 1608 metric).
+- `case.csv` land pattern (`B15`) records the first printed `NCP18` row (`Flow Soldering`: `a=0.6-1.0`, `b=0.8-0.9`, `c=0.6-0.8` mm) per rule 1.6d; `Reflow Soldering` is `a=0.6-0.8`, `b=0.6-0.7`, `c=0.6-0.8` mm.
+- Note that `R44E.pdf` part-numbering code `WF` nominally means `4250–4299K` even though `NCP18WF104F12RB` is `4200K`.

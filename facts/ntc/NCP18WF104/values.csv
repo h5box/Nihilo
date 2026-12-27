@@ -1,0 +1,11 @@
+item,least,typical,most,unit,condition,page
+resistance,-,100,-,kohm,t=25C,2
+tolerance,-1,-,1,%,-,2
+beta,-,4200,-,K,between=25C/50C,2
+beta,-,4255,-,K,between=25C/80C,2
+beta,-,4260,-,K,between=25C/85C,2
+beta,-,4282,-,K,between=25C/100C,2
+beta_tolerance,-1,-,1,%,-,2
+ratio,-,-,-,-,t=-,-
+dissipation,-,1,-,mW/C,-,2
+time_constant,-,-,-,-,-,-

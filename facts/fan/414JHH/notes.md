@@ -1,0 +1,9 @@
+- Depth discrepancy: p. 3 table lists 25.0 mm, while p. 8 drawing gives 25.4 ± 0.3 mm (used for `height` in `case.csv`); mounting flanges 2.5 ± 0.2 mm, holes Ø3.5 ± 0.15 mm, mounting wall □38.6 ± 0.2 mm / Ø40.5 +0.3 mm.
+- Wires (p. 3): 1 = red (`+ UB`), 2 = blue (`- GND`), AWG 26, insulation Ø1.35 mm, L = 310 ± 10.0 mm, stripped 6 ± 1 mm (p. 8); no tachometer or PWM wire.
+- Current at nominal 24 V (p. 4) is printed as 150 mA with tolerance ± 20 % (up to 180 mA; at 18 V: 110 mA ± 20 %; at 27 V: 165 mA ± 20 %); `limits.csv` `amps` records the printed 150 mA without computing +20 %.
+- Starting current consumption (p. 4) and locked-rotor current Iblock at UN (p. 4) are both 1100 mA (auto-restart, t3/t4 typ. 0.16 s / 1.0 s).
+- Noise (p. 6): sound pressure level at free air flow "measured in rubber bands" is 44.0 dB(A) at 1 m; sound power level at optimal operating point (19.0 m3/h @ 36 Pa) is 6.1 bel(A).
+- Older 2016 4-page web datasheet (not used) lacks current, max static pressure, and wire pinout, and shows 46 dB(A) and tighter tolerances (±0.15 mm / ±0.1 mm).
+- Life expectancy L10 (p. 7): 57500 h at TU = 40 °C (recorded), 35000 h at TU max (60 °C), and 97500 h acc. to IPC 9591 at TU = 40 °C.
+- Storage temperature TL is -40 °C to 80 °C (p. 6). Max mounting torque is 60 Ncm with ISO 4762 M3 screws (p. 3).
+- No document number, revision, or drawing number is printed; `Zchg.-Nr.` on p. 8 is blank. Date `01/31/2019` appears on pp. 3–7.

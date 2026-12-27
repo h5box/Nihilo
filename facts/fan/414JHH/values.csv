@@ -1,0 +1,15 @@
+item,least,typical,most,unit,condition,page
+nominal_voltage,-,24,-,V,-,4
+voltage_range,18,-,27,V,-,4
+start_voltage,-,-,-,-,-,-
+current,-,150,-,mA,-; at 24V +-20% (18V: 110mA +-20%; 27V: 165mA +-20%),4
+power,-,3.6,-,W,-; at 24V +-20% (18V: 2W +-20%; 27V: 4.5W +-20%),4
+speed,-,13000,-,rpm,-; at 24V free air +10% -15% (18V: 10200 +-12%; 27V: 14100 +-15%),4
+airflow,-,24.0,-,m3/h,-; at 13000rpm free air,5
+pressure,-,215,-,Pa,-,5
+noise,-,44.0,-,dB,-; dB(A) Lp at 1m free air in rubber bands (Lw 6.1 bel(A) at 19.0 m3/h @ 36 Pa),6
+tach_pulses,-,-,-,-,-,-
+pwm_frequency,-,-,-,-,-,-
+life,-,57500,-,h,-; L10 at TU=40C (TU max 60C: 35000h; IPC 9591 40C: 97500h),7
+mass,-,0.050,-,kg,-,3
+hole_distance,31.8,32,32.2,mm,-,8

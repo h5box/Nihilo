@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Murata,,,,,1
+title,NCP18WF104F12RB,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,2019/03/29,,,,,1
+address,https://file.huaqiu.com/web1/M00/8C/A2/o4YBAFydxgWADe1OAASW4dShxhI168.pdf?filename=NCP18WF104F12RB_muRata.pdf,,,,,-
+sha256,711cd7bcf5a6918fbdc79f7debcfd3b7c651c57d699235b8943f7c552f2d1adf,,,,,-
+pages,3,,,,,-
+title_b,NTC Thermistors,,,,,-
+document_b,R44E.pdf,,,,,B1
+revision_b,-,,,,,-
+date_b,"Aug. 3,2018",,,,,B1
+address_b,https://uploadcdn.oneyac.com/attachments/files/24/3A/r44e-3685.pdf,,,,,-
+sha256_b,aca6b44695e19f92d518fd53a1be77a8d6ce6ce7ea8d6d068e59eecf940f2b9a,,,,,-
+pages_b,38,,,,,-
+number,NCP18WF104F12RB,0603,-40C..125C,reel 4000,-,1

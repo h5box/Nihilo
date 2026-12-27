@@ -1,0 +1,25 @@
+item,least,typical,most,unit,condition,page
+nominal_voltage,-,3.0,-,V,-,3
+free_speed,-,-,-,-,-,-
+free_current,-,-,-,-,-,-
+rated_torque,-,-,-,-,-,-
+rated_speed,10000,13500,17000,rpm,-,3
+rated_current,-,-,80,mA,-,3
+stall_torque,-,-,-,-,-,-
+stall_current,-,-,120,mA,-; starting current,3
+torque_most,-,-,-,-,-,-
+resistance,25.5,30,34.5,ohm,-; 25C phase-contact,3
+inductance,-,-,-,-,-,-
+torque_constant,-,-,-,-,-,-
+speed_constant,-,-,-,-,-,-
+rotor_inertia,-,-,-,-,-,-
+gear_ratio,-,-,-,-,-,-
+gear_efficiency,-,-,-,-,-,-
+encoder_pulses,-,-,-,-,-,-
+encoder_supply,-,-,-,-,-,-
+start_voltage,-,-,2.3,V,-,3
+mass,-,-,-,-,-,-
+diameter,9.9,10,10.1,mm,-,11
+length,2.6,2.7,2.8,mm,-,11
+shaft_diameter,-,-,-,-,-,-
+shaft_length,-,-,-,-,-,-
