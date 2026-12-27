@@ -182,6 +182,7 @@ fn sentences_fit_a_small_device() {
         passing: false,
         differs: false,
         instrument: false,
+        aside: false,
         brief: "light on it, in lux".into(),
         ask: None,
         hand: None,

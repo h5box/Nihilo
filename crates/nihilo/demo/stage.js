@@ -301,6 +301,8 @@ uniform vec4 board; // width, height, margin of the pictures, radius of the corn
 uniform vec3 origin, metal;
 uniform vec4 tint;
 uniform mat4 lens;
+uniform float back;
+uniform vec4 torch; // by night over an open device: how bright, and how far
 out vec4 result;
 ${ROOM}
 ${GLOW}
@@ -320,7 +322,7 @@ void main() {
   if (dot(n, toEye) < -.1) discard;
   // How far away it is, from where it is: for a wall that is seen from its edge the card itself does not know that well, and such
   // walls would shine through the lid as specks.
-  vec4 seat = lens * vec4(spot, 1.);
+  vec4 seat = lens * vec4(spot - toEye * back, 1.);
   gl_FragDepth = seat.z / seat.w * .5 + .5;
   vec3 base = pow(colour.rgb, vec3(2.2));
   float rough = colour.a, shiny = float(flags & 1);
@@ -349,6 +351,7 @@ void main() {
   float key = min(s.r * 1.08, 1.) * max(dot(n, keyAt), 0.), night_ = s.g * max(dot(n, lampAt), 0.);
   vec3 light = keyLight * key * fallKey(spot) + domeLight * sky + lampLight * night_ * fallLamp(spot) * 2.2 + bounceLight * s.b * (.5 - .5 * n.z);
   light += glowing(spot, n);
+  light += torch.rgb * (.25 + .75 * max(dot(n, toEye), 0.)) * exp(-dot(spot.xy, spot.xy) / (torch.w * torch.w));
   vec3 f0 = mix(vec3(.04), base, shiny);
   float glance = 1. - max(dot(n, toEye), 0.);
   vec3 f = f0 + (max(vec3(1. - rough), f0) - f0) * pow(glance, 5.);
@@ -444,6 +447,40 @@ function weld(floats, { first, count }) {
   }
   return [...sides].filter(([k]) => { const [a, b] = k.split("|"); return !sides.has(`${b}|${a}`); }).flatMap(([, pair]) => pair);
 }
+/** Higher steps than this, in mm, are seen as steps. */
+const STEP = 0.25;
+/** A slanted edge comes out of a printer, and out of the source, as steps of a layer each. They are lower than a pixel is wide,
+ *  and shine as a dotted line. Both sides of such a step get the direction of the slope, and the steps stay where they are. */
+function slope(floats, bytes, { first, count }) {
+  const step = BYTES / 4, at = (v) => [0, 1, 2].map((k) => floats[v * step + k]), level = (z) => Math.round(z * 500), key = (p) => p.map(level).join();
+  const normals = new Int8Array(bytes.buffer, bytes.byteOffset), facing = (v) => [0, 1, 2].map((k) => normals[v * BYTES + 12 + k] / 127);
+  const face = (v, n) => V.unit(n).forEach((c, k) => (normals[v * BYTES + 12 + k] = Math.round(c * 127)));
+  // Where the walls of steps face, and between which heights they stand.
+  const risers = [], ways = new Map(), ends = { 1: new Set(), [-1]: new Set() };
+  for (let t = first; t < first + count; t += 3) {
+    const p = [0, 1, 2].map((i) => at(t + i)), z = p.map((c) => c[2]), low = Math.min(...z), high = Math.max(...z);
+    if (high - low < 0.01 || high - low > STEP || Math.abs(facing(t)[2]) > 0.1) continue;
+    risers.push([t, low, high]), ends[1].add(level(low)), ends[-1].add(level(high));
+    p.forEach((c, i) => ways.set(key(c), V.add(ways.get(key(c)) ?? [0, 0, 0], facing(t + i))));
+  }
+  if (!risers.length) return;
+  const slanted = new Map();
+  for (let t = first; t < first + count; t += 3) {
+    const up = Math.sign(facing(t)[2]), z = level(floats[t * step + 2]);
+    if (Math.abs(facing(t)[2]) < 0.9 || !ends[up].has(z)) continue;
+    // The outer corners of the lowest step lie on a high wall: they get what the others have.
+    const p = [0, 1, 2].map((i) => at(t + i)), long = Math.max(...[0, 1, 2].map((i) => Math.hypot(...V.add(p[i], p[(i + 1) % 3], -1))));
+    if (Math.hypot(...V.cross(V.add(p[1], p[0], -1), V.add(p[2], p[0], -1))) > 1.5 * STEP * long) continue;
+    const sides = p.map((c) => ways.get(key(c))), all = sides.reduce((sum, w) => V.add(sum, w ?? [0, 0, 0]), [0, 0, 0]);
+    if (Math.hypot(...all) < 1e-6) continue;
+    sides.forEach((w, i) => face(t + i, V.add(V.unit(w && Math.hypot(...w) > 1e-6 ? w : all), [0, 0, up])));
+    slanted.set(z, up);
+  }
+  for (const [t, low, high] of risers) {
+    const up = slanted.get(level(low)) === 1 ? 1 : slanted.get(level(high)) === -1 ? -1 : 0;
+    if (up) for (let i = 0; i < 3; i++) face(t + i, V.add(facing(t + i), [0, 0, up]));
+  }
+}
 const ease = (now, to, seconds, dt) => (Math.abs(to - now) < 2e-4 ? to : to + (now - to) * Math.exp(-dt / seconds));
 const lin = (hex) => channels(hex).map(linear);
 
@@ -507,7 +544,7 @@ class Stage {
     const shift = [-(low[0] + high[0]) / 2, -(low[1] + high[1]) / 2, -low[2]];
     for (let i = 0; i < floats.length; i += BYTES / 4) for (let k = 0; k < 3; k++) floats[i + k] += shift[k];
     const seams = groups.map(() => []);
-    for (const b of bodies) if (PRINTED.has(b.kind)) for (const v of weld(floats, b)) seams[b.group].push(v);
+    for (const b of bodies) if (PRINTED.has(b.kind)) { slope(floats, bytes, b); for (const v of weld(floats, b)) seams[b.group].push(v); }
     this.shift = shift;
     this.half = [(high[0] - low[0]) / 2, (high[1] - low[1]) / 2];
     this.tall = high[2] - low[2];
@@ -1104,6 +1141,9 @@ class Stage {
     gl.uniform3fv(at("origin"), this.shift);
     gl.uniform3fv(at("metal"), b.metal.map((v) => linear(v / 255)));
     gl.uniform4fv(at("tint"), this.tint ?? [0, 0, 0, 0]);
+    // Somebody who opens it by night brings a little light along.
+    const open = this.cased ? n * (1 - state.lid) : 0;
+    gl.uniform4fv(at("torch"), [0.3 * open, 0.29 * open, 0.26 * open, 1.6 * this.size]);
     gl.uniformMatrix4fv(at("lens"), false, m);
     gl.depthFunc(gl.LEQUAL);
     this.each((shape, first, count, move, here, seams) => {
@@ -1111,7 +1151,11 @@ class Stage {
       gl.uniform1f(at("here"), here);
       gl.bindVertexArray(shape);
       gl.drawArrays(gl.TRIANGLES, first, count);
-      if (seams?.[1]) gl.drawElements(gl.LINES, seams[1], gl.UNSIGNED_INT, 4 * seams[0]);
+      if (!seams?.[1]) return;
+      // Behind what is there, so that they show in the gaps alone and not as a dotted line on the face beside them.
+      gl.uniform1f(at("back"), 0.3);
+      gl.drawElements(gl.LINES, seams[1], gl.UNSIGNED_INT, 4 * seams[0]);
+      gl.uniform1f(at("back"), 0);
     });
 
     gl.enable(gl.BLEND);

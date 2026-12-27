@@ -254,7 +254,7 @@ those of `exclude` in docs/LANGUAGE.md, "When a part breaks".
 
 ## Stimuli
 
-**`stimulus NAME START MIN..MAX [bench MIN..MAX] [[passing] [instrument] | differs] "what it means" [ask "what" "the same in Chinese" within
+**`stimulus NAME START MIN..MAX [bench MIN..MAX] [[passing] [instrument] | differs] [aside] "what it means" [ask "what" "the same in Chinese" within
 ERROR] [hand "what a person does" "the same in Chinese"]`** is what the world does to the part, or how pieces differ. Scenarios set it; the red
 team turns it to both ends of the range, a sensor for a while, any other part from first to last, and the device has to keep its promises.
 
@@ -271,6 +271,8 @@ team turns it to both ends of the range, a sensor for a while, any other part fr
   promises hold with each end, also mixed by `tolerance`. Not for a temperature, a load or a hand, whose change passes (`R014`); other parts
   need no such word.
 
+- `aside`: neither a hand nor the weather does it to a finished device, `stimulus hours 0 0..1 aside "1: hours go by"`. The page of `nihilo demo`
+  has it, like those with `instrument` or `differs`, under what else may be different, and not among what one does. Nothing else changes.
 - `bench 100..1000`: what there is where boards are tested, `stimulus lux 0 0..65535 bench 100..1000 "light on it"`; of what pieces differ in,
   all that the maker calls good. If omitted, the whole range, or the start value if a scenario changes the stimulus (`Q010`).
 - `ask`: what a person at the bench can measure, such as the warmth of the air. `test.py` asks once and holds every number against the
