@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,E-Switch,-,-,-,-,1
+all,title,SERIES TL 3342 SWITCHES,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,11.8.2018,-,-,-,-,1
+all,address,https://sten-eswitch-13110800-production.s3.amazonaws.com/system/asset/product_line/data_sheet/165/TL3342.pdf,-,-,-,-,-
+all,sha256,417970875850c881b84247e4ccab4d3004be718894711c651565e97bddd15a44,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,TL3342F260QG,SMD-5.2x5.2-4,-20C..70C,-,-,1
+all,number,TL3342F160QG,SMD-5.2x5.2-4,-20C..70C,-,force=1.57N,1

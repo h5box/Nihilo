@@ -18,7 +18,7 @@ sha256 = "6eb5508bbe4a8ccc3fd7bdebe6ea008a2ea0a89cd986415fe37490fa9da2b667"
 
 [packages."mcu/esp32c3"]
 version = "1.0.0"
-sha256 = "fb9629d5e0abab1ea717de41500a8f5d7f6e1f2b1e6ee2b2e19bef2dbb2e77ad"
+sha256 = "6232b87c64c6e38895add052e62d634bcbc4cf9ef6f51deb6890e2738df76439"
 
 [packages."monitor/tlv803"]
 version = "1.0.0"
@@ -26,7 +26,7 @@ sha256 = "0594558817e5ee2bb912acb64d78979bdecd48a3b7d225992db04748497d68da"
 
 [packages."monitor/tps3823"]
 version = "1.0.0"
-sha256 = "5f2e668dbea460131fad8c61daaa9fdd2a9c90a11f0d2f83634462e9369c0bc0"
+sha256 = "2956c51db703f60748b451b502781c7f9c2be8cb0694df2ed02db8e13428cade"
 
 [packages."my/boot-key"]
 version = "1.0.0"
@@ -34,7 +34,7 @@ sha256 = "4ae97e5d8b0561f32cea6d557401f7a01a1db200f9165e4f0036ad250ec99dd5"
 
 [packages."my/radio-load"]
 version = "1.0.0"
-sha256 = "c330b6aaf114afc14d40d717164e2e5b7074c1905b677c2abdf520c38c798b68"
+sha256 = "dbaa03ee80a73234ac2c090fd788ade4aedfd451c28b1cc6154a7272aa193ab7"
 
 [packages."my/tps2553"]
 version = "1.0.0"
@@ -50,7 +50,7 @@ sha256 = "db2a9a012b301e2b844f29c40cf30b62135cda76a95dd9f34e9afe4877802b8c"
 
 [packages."protection/tpd2s701"]
 version = "1.0.0"
-sha256 = "de321c8fc4451a2875517ba8985fb59f43858aa1f89c02a05419236b9c272617"
+sha256 = "b90f44059e4373e168bb749a815469dac7e48920ddcd5f4c769914c244cfc2e3"
 
 [packages."world/bench-load"]
 version = "1.0.0"

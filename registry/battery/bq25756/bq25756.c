@@ -681,22 +681,30 @@ static void measure(nh_part *p, chip *c, double in, double battery, double input
         double at = nh_volts(p, PIN_SRN), ts = regn > 1 ? nh_volts(p, PIN_TS) / regn : 0;
         switch (c->adc_channel) {
         case 0:
-            regmap_set(p, &c->map, IAC_ADC, (uint16_t)(int16_t)(volts + (volts < 0 ? -0.5 : 0.5)));
+            regmap_set(
+                p, &c->map, IAC_ADC,
+                (uint16_t)nh_converted_from(p, PIN_ACP, (int32_t)(volts + (volts < 0 ? -0.5 : 0.5)), -25000, 25000));
             break;
         case 1:
-            regmap_set(p, &c->map, IBAT_ADC, (uint16_t)(int16_t)(amps + (amps < 0 ? -0.5 : 0.5)));
+            regmap_set(
+                p, &c->map, IBAT_ADC,
+                (uint16_t)nh_converted_from(p, PIN_SRP, (int32_t)(amps + (amps < 0 ? -0.5 : 0.5)), -10000, 10000));
             break;
         case 2:
-            regmap_set(p, &c->map, VAC_ADC, (unsigned)between(in / 2e-3 + 0.5, 0, 0x7fff));
+            regmap_set(p, &c->map, VAC_ADC,
+                       nh_converted(p, PIN_VAC, (unsigned)between(in / 2e-3 + 0.5, 0, 0x7fff), 0x7fff));
             break;
         case 3:
-            regmap_set(p, &c->map, VBAT_ADC, (unsigned)between(at / 2e-3 + 0.5, 0, 0x7fff));
+            regmap_set(p, &c->map, VBAT_ADC,
+                       nh_converted(p, PIN_SRN, (unsigned)between(at / 2e-3 + 0.5, 0, 0x7fff), 0x7fff));
             break;
         case 4:
-            regmap_set(p, &c->map, TS_ADC, (unsigned)between(ts * 1024 + 0.5, 0, 0x3ff));
+            regmap_set(p, &c->map, TS_ADC,
+                       nh_converted(p, PIN_TS, (unsigned)between(ts * 1024 + 0.5, 0, 0x3ff), 0x3ff));
             break;
         default:
-            regmap_set(p, &c->map, VFB_ADC, (unsigned)between(nh_volts(p, PIN_FB) * 1e3 + 0.5, 0, 0x7ff));
+            regmap_set(p, &c->map, VFB_ADC,
+                       nh_converted(p, PIN_FB, (unsigned)between(nh_volts(p, PIN_FB) * 1e3 + 0.5, 0, 0x7ff), 0x7ff));
         }
         c->adc_ticks = 0;
         c->adc_channel++;

@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,JSCJ,-,-,-,-,1
+all,title,SOT-23 Plastic-Encapsulate Transistors MMBT3904,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,?,-,-,-,-,1
+all,date,-,-,-,-,-,-
+all,address,https://www.jscj-elec.com/gallery/file/MMBT3904%20SOT-23V2.pdf,-,-,-,-,-
+all,sha256,573f0ec7b7c05ca0e1336f5bd4cad8c5560b84f50b036a12a969cafdbb6926ae,-,-,-,-,-
+all,pages,4,-,-,-,-,-
+all,number,MMBT3904,SOT-23,-,reel 3000,-,1

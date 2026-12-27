@@ -346,9 +346,10 @@ static double adc_ratio(nh_part *p, chip *c, int n, int channel) {
     return volts / reference;
 }
 
-/* About a normal distribution, with a deviation of 1: the same moment always has the same noise. */
-static double adc_noise(nh_time now, int n) {
-    uint64_t x = (uint64_t)now * ADCS + (uint64_t)n + 0x9e3779b97f4a7c15u; /* splitmix64 */
+/* About a normal distribution, with a deviation of 1. The same sample of the same chip since it came on always has the
+ * same noise, so that two runs of which one begins a microsecond later can be compared. */
+static double adc_noise(uint64_t which, uint64_t sample, int n) {
+    uint64_t x = which + sample * ADCS + (uint64_t)n + 0x9e3779b97f4a7c15u; /* splitmix64 */
     x = (x ^ x >> 30) * 0xbf58476d1ce4e5b9u;
     x = (x ^ x >> 27) * 0x94d049bb133111ebu;
     x ^= x >> 31;
@@ -366,12 +367,14 @@ static void take_sample(nh_part *p, chip *c, int n, int channel) {
     /* How far two converters of a piece agree is not published: neighbours err to opposite sides. */
     double off = nh_stimulus(p, STIM_ADC_OFFSET) + nh_stimulus(p, STIM_ADC_GAIN) * ratio;
     double code = ratio * 4096 + 0.5 + FACTOR - (a->calibrated ? factor : 0) + (n & 1 ? -off : off) +
-                  nh_stimulus(p, STIM_ADC_NOISE) * adc_noise(c->now, n);
+                  nh_stimulus(p, STIM_ADC_NOISE) * adc_noise(nh_which(p), a->samples++, n);
     /* 21.4.22: fewer bits are the upper ones. */
-    uint32_t mask = 0xfff & ~(BIT(2 * (a->cfgr >> 3 & 3)) - 1);
-    a->code = (code <= 0 || !(code == code) ? 0 : code >= 4095 ? 4095 : (uint32_t)code) & mask;
+    uint32_t left_out = 2 * (a->cfgr >> 3 & 3);
+    uint32_t whole = code <= 0 || !(code == code) ? 0 : code >= 4095 ? 4095 : (uint32_t)code;
     int pad = channel < 19 ? adc_pads[n][channel] - 1 : -1;
-    nh_converted(p, pad >= 0 && bonded(c, pad) ? c->pin_of[pad] : ADC_REFERENCE, a->code >> 2 * (a->cfgr >> 3 & 3));
+    a->code = nh_converted(p, pad >= 0 && bonded(c, pad) ? c->pin_of[pad] : ADC_REFERENCE, whole >> left_out,
+                           4095u >> left_out)
+              << left_out;
 }
 
 /* DS table 61: the shortest sampling time does not do for the slow channels. */

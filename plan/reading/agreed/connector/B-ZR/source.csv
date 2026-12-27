@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,JST,-,-,-,-,1
+all,title,ZH CONNECTOR 1.5 mm pitch/Wire-to-Board connectors/Crimp style and Mating style,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://www.jst.com/wp-content/uploads/2025/06/eZH.pdf,-,-,-,-,-
+all,sha256,ea6ee36db6758fc569e4ae416e89c9db92896482ac3c3a6fb713d66cb513b2c5,-,-,-,-,-
+all,pages,6,-,-,-,-,-
+all,number,B2B-ZR(LF)(SN),top-2,-25C..85C,box 2000,-,4
+all,number,B4B-ZR(LF)(SN),top-4,-25C..85C,box 2000,contacts=4,4

@@ -1,0 +1,7 @@
+part,pad,name,kind
+all,1,?,ground
+all,2,VOUT,power-out
+all,3,VIN,power-in
+LD1117S33TR,4,VOUT,power-out
+LD1117S50TR,4,VOUT,power-out
+LD1117DT33TR,EP,VOUT,power-out

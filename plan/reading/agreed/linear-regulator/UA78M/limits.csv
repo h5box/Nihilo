@@ -1,0 +1,13 @@
+part,what,pin,low,high,page
+all,amps,,-,500mA,4
+all,absolute,INPUT,-,35V,4
+all,absolute,OUTPUT,-0.3V,12V,4
+UA78M33CDCYR,operating,INPUT,5.3V,25V,4
+all,max,OUTPUT,-,?,4
+all,watts,,-,-,-
+all,theta-ja,,-,53C/W,5
+all,junction,,-40C,125C,4
+all,ambient,,0C,125C,25
+all,esd-hbm,,-,2500V,4
+all,over-supply,OUTPUT,-,?,18
+UA78M05CDCYR,operating,INPUT,7V,25V,4

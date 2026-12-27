@@ -122,6 +122,7 @@ static void finish_conversion(nh_part *p, chip *c) {
     double volts = c->sum / MOMENTS, off = knob(p, STIM_DEVIATION, -10, 10);
     if (c->bus) {
         int32_t bus = between((volts * (1 + off * GAIN_ERROR) + off * BUS_OFFSET) / BUS_STEP, 0, 0x7fff);
+        bus = nh_converted_from(p, PIN_VBUS, bus, 0, 0x7fff);
         c->buses += bus;
         int64_t product = (int64_t)c->current * bus / 20000;
         int32_t power = scaled(p, c, product < 0 ? -product : product, 0, 0xffff);
@@ -130,6 +131,7 @@ static void finish_conversion(nh_part *p, chip *c) {
         judge(p, c, POWER_OVER, power);
     } else {
         int32_t shunt = between((volts * (1 + off * GAIN_ERROR) + off * SHUNT_OFFSET) / SHUNT_STEP, -0x8000, 0x7fff);
+        shunt = nh_converted_from(p, PIN_IN_P, shunt, -0x8000, 0x7fff);
         c->shunts += shunt;
         c->current = scaled(p, c, (int64_t)shunt * get(p, c, CALIBRATION) / 2048, -0x8000, 0x7fff);
         c->currents += c->current;

@@ -2,7 +2,7 @@ package "1.0.0"
 brief "Controller that makes an ideal diode of an N-channel transistor, 60 V, SOT-23-6"
 use passive
 
-// Texas Instruments ZHCSHV4G (LM74700-Q1), pages 3 to 7 and 12 to 15. Typical values. The source of
+// Texas Instruments SNOSD17G in its edition ZHCSHV4G (LM74700-Q1), pages 3 to 7 and 12 to 15. Typical values. The source of
 // the transistor lies at ANODE. The gate opens when ANODE is 50 mV above CATHODE; that takes 1.4 us.
 // A pump charges the capacitor at VCAP with 300 uA to 12.5 V above ANODE; below 6.6 V nothing opens.
 // The chip throttles the gate at small currents to keep 20 mV between the two, and shuts it when

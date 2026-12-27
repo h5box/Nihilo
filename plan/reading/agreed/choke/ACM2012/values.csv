@@ -1,0 +1,6 @@
+part,item,least,typical,most,condition,page
+all,impedance,65ohm,90ohm,-,f=100MHz,1
+all,inductance,-,-,-,-,-
+all,resistance,-,-,0.19ohm,-,1
+all,cutoff,-,-,-,-,-
+all,withstand,-,-,-,-,-

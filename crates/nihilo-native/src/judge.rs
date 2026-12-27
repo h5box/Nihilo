@@ -252,6 +252,11 @@ pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
     out
 }
 
+/// Only the promises that were not kept: of a small form nothing else may be asked, see [`crate::small`].
+pub fn broken_promises(d: &Design, runs: &[SimReport]) -> Diags {
+    Diags(runs.iter().flat_map(|r| r.checks.iter().filter(|c| !c.passed).map(move |c| missed(d, r, c))).collect())
+}
+
 /// Everything that is wrong in runs of one design. A load beyond a rating is
 /// reported once, where it was worst.
 pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {

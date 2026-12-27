@@ -123,6 +123,25 @@ fn a_wire_that_touches_ends_the_mean() {
     }
 }
 
+/// Edges tell of a new width when part of its period is over. What the bridge gave too little until then it gives in
+/// the rest of that period: the current in the middle of the low side goes as with the pulses from the first one on.
+#[test]
+fn a_new_width_counts_from_its_period_on() {
+    let (d, image) = stage("    at 3.51ms set stage.cmd.duty-a 58%\n    at 3.51ms set stage.cmd.duty-b 40%");
+    let [exact, fast] = [Fidelity::Exact, Fidelity::Fast].map(|f| run(&d, &image, f));
+    assert_eq!(edges(&d, &fast.nodes[0], 2e-3, 6e-3), 0);
+    for period in 71..80 {
+        for name in ["stage.u.SOA", "stage.u.SOB"] {
+            let gone = |r: &SimReport| {
+                let [before, after] = [70, period].map(|n| volts(&d, &r.nodes[0], name, f64::from(n) * PERIOD));
+                after - before
+            };
+            // The first step is some 20 mV; a quarter of it was missing.
+            close(&format!("{name} {} periods later", period - 70), gone(&fast), gone(&exact), 1e-3);
+        }
+    }
+}
+
 /// Whoever pulls ENABLE down to stop a motor may leave the pulses at the inputs as they are.
 #[test]
 fn a_stop_that_leaves_the_pulses_ends_the_mean() {
@@ -154,6 +173,26 @@ fn an_emergency_stop_ends_the_mean() {
                 println!("{at}: {} {}", c.text, c.measured);
             }
             assert!(r.checks.len() == 2 && r.passed, "{at}, {fidelity:?}");
+        }
+    }
+}
+
+/// Without pulses a current ends within microseconds, and whoever stops a motor measures it then. The amplifiers follow
+/// it however rarely the driver looked at the supplies before.
+#[test]
+fn amplifiers_follow_a_current_that_ends() {
+    let (d, image) = stage("    at 4.013ms set stage.cmd.run 0");
+    let [exact, fast] = [Fidelity::Exact, Fidelity::Fast].map(|f| run(&d, &image, f));
+    for k in 1..40 {
+        let at = 4.013e-3 + f64::from(k) * 5e-6;
+        // Beside the 2 us between two looks.
+        let near = |r: &SimReport, name: &str| [at - 2e-6, at, at + 2e-6].map(|t| volts(&d, &r.nodes[0], name, t));
+        for name in ["stage.u.SOA", "stage.u.SOB"] {
+            let (got, want) = (near(&fast, name)[1], near(&exact, name));
+            let least = want.iter().cloned().fold(f64::INFINITY, f64::min);
+            let most = want.iter().cloned().fold(0.0, f64::max);
+            println!("{name} {:.0} us later: {got:.4} for {least:.4}..{most:.4}", f64::from(k) * 5.0);
+            assert!(got > least - 5e-3 && got < most + 5e-3, "{name} at {at}: {got} for {least}..{most}");
         }
     }
 }

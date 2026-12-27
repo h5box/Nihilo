@@ -13,6 +13,18 @@ part Gh3 {
     class connector
     brief "JST GH header, 3 pins, 1.25 mm, lying, 1 A; takes the housing GHR-03V-S with contacts SSHL-002T-P0.2"
     plug "GHR-03V-S"
+    mate "housing GHR-03V-S" {
+        maker "JST"; mpn "GHR-03V-S"; lcsc "C160417"
+        price 0.0392USD from 20; price 0.0324USD from 200; price 0.0287USD from 600
+        price 0.026USD from 3000; price 0.0241USD from 9000; price 0.023USD from 21000
+        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/6c69dfd9744c15167b2bdb9469440f45.pdf"
+    }
+    mate each "contact SSHL-002T-P0.2 for wires of AWG 26 to 30" {
+        maker "JST"; mpn "SSHL-002T-P0.2"; lcsc "C189897"
+        price 0.0108USD from 100; price 0.0081USD from 1000; price 0.0069USD from 3000
+        price 0.0061USD from 10000; price 0.0057USD from 35000; price 0.0055USD from 105000
+        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/145d85af57fc54ac5a4f36dce2b36dd3.pdf"
+    }
     pin 1 P1 passive max 1A
     pin 2 P2 passive max 1A
     pin 3 P3 passive max 1A
@@ -44,6 +56,18 @@ part Gh4 {
     class connector
     brief "JST GH header, 4 pins, 1.25 mm, lying, 1 A; takes the housing GHR-04V-S with contacts SSHL-002T-P0.2"
     plug "GHR-04V-S"
+    mate "housing GHR-04V-S" {
+        maker "JST"; mpn "GHR-04V-S"; lcsc "C160418"
+        price 0.069USD from 10; price 0.0581USD from 100; price 0.0526USD from 300
+        price 0.0484USD from 1000; price 0.0436USD from 6000; price 0.0419USD from 12000
+        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/6c69dfd9744c15167b2bdb9469440f45.pdf"
+    }
+    mate each "contact SSHL-002T-P0.2 for wires of AWG 26 to 30" {
+        maker "JST"; mpn "SSHL-002T-P0.2"; lcsc "C189897"
+        price 0.0108USD from 100; price 0.0081USD from 1000; price 0.0069USD from 3000
+        price 0.0061USD from 10000; price 0.0057USD from 35000; price 0.0055USD from 105000
+        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/145d85af57fc54ac5a4f36dce2b36dd3.pdf"
+    }
     pin 1 P1 passive max 1A
     pin 2 P2 passive max 1A
     pin 3 P3 passive max 1A
@@ -77,6 +101,18 @@ part Gh6 {
     class connector
     brief "JST GH header, 6 pins, 1.25 mm, lying, 1 A; takes the housing GHR-06V-S with contacts SSHL-002T-P0.2"
     plug "GHR-06V-S"
+    mate "housing GHR-06V-S" {
+        maker "JST"; mpn "GHR-06V-S"; lcsc "C22465348"
+        price 0.0619USD from 10; price 0.051USD from 100; price 0.0456USD from 300
+        price 0.0415USD from 1000; price 0.0348USD from 6000; price 0.0332USD from 12000
+        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/1df620d954a289ce770a36dffadff75e.pdf"
+    }
+    mate each "contact SSHL-002T-P0.2 for wires of AWG 26 to 30" {
+        maker "JST"; mpn "SSHL-002T-P0.2"; lcsc "C189897"
+        price 0.0108USD from 100; price 0.0081USD from 1000; price 0.0069USD from 3000
+        price 0.0061USD from 10000; price 0.0057USD from 35000; price 0.0055USD from 105000
+        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/145d85af57fc54ac5a4f36dce2b36dd3.pdf"
+    }
     pin 1 P1 passive max 1A
     pin 2 P2 passive max 1A
     pin 3 P3 passive max 1A
@@ -114,6 +150,18 @@ part GhXunpu4 {
     class connector
     brief "XUNPU header like JST GH, 4 pins, 1.25 mm, lying, 1 A; takes the housing GHR-04V-S"
     plug "GHR-04V-S"
+    mate "housing GHR-04V-S" {
+        maker "JST"; mpn "GHR-04V-S"; lcsc "C160418"
+        price 0.069USD from 10; price 0.0581USD from 100; price 0.0526USD from 300
+        price 0.0484USD from 1000; price 0.0436USD from 6000; price 0.0419USD from 12000
+        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/6c69dfd9744c15167b2bdb9469440f45.pdf"
+    }
+    mate each "contact SSHL-002T-P0.2 for wires of AWG 26 to 30" {
+        maker "JST"; mpn "SSHL-002T-P0.2"; lcsc "C189897"
+        price 0.0108USD from 100; price 0.0081USD from 1000; price 0.0069USD from 3000
+        price 0.0061USD from 10000; price 0.0057USD from 35000; price 0.0055USD from 105000
+        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/145d85af57fc54ac5a4f36dce2b36dd3.pdf"
+    }
     pin 1 P1 passive max 1A
     pin 2 P2 passive max 1A
     pin 3 P3 passive max 1A
@@ -147,6 +195,18 @@ part Gh8 {
     class connector
     brief "SHOU HAN SM08B-GHS-TB, 8 pins, 1.25 mm, lying, 1 A; takes the housing GHR-08V-S with contacts SSHL-002T-P0.2"
     plug "GHR-08V-S"
+    mate "housing GHR-08V-S" {
+        maker "JST"; mpn "GHR-08V-S"; lcsc "C485357"
+        price 0.0444USD from 10; price 0.0436USD from 100; price 0.0431USD from 300
+        price 0.0426USD from 1000
+        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/b3ecb1f66f95a78afd3a49a21e48bedf.pdf"
+    }
+    mate each "contact SSHL-002T-P0.2 for wires of AWG 26 to 30" {
+        maker "JST"; mpn "SSHL-002T-P0.2"; lcsc "C189897"
+        price 0.0108USD from 100; price 0.0081USD from 1000; price 0.0069USD from 3000
+        price 0.0061USD from 10000; price 0.0057USD from 35000; price 0.0055USD from 105000
+        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/145d85af57fc54ac5a4f36dce2b36dd3.pdf"
+    }
     pin 1 P1 passive max 1A
     pin 2 P2 passive max 1A
     pin 3 P3 passive max 1A

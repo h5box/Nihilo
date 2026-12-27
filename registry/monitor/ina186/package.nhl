@@ -1,0 +1,152 @@
+package "1.0.0"
+brief "Current sense amplifiers of 48 uA for shunts at -0.2 V to 40 V, 25 to 200 times, 33 to 45 kHz, inputs that take 0.5 nA, SC-70-6"
+use passive
+
+// Texas Instruments SBOS318B (INA186), July 2021, pages 3 to 7. Typical values. It gives its gain times the voltage between IN_P
+// and IN_N above REF: ground for a current one way, half of the supply for both ways.
+// `error` is the largest offset at the input at 25 C with its largest drift to 125 C added.
+// The largest current of the output is that of figure 6-5 at 25 C, giving; it takes more.
+// The case with the pin that turns it off, SOT-23-8, is not here: the amplifier of the simulator has no such pin.
+part Ina186a1 {
+    class sensor
+    brief "INA186A1IDCKR, 25 V/V, 45 kHz, -0.2 V to 40 V, SC-70-6"
+    pin 1 REF analog supply VS over-supply 0.3V absolute -0.3V.. required
+    pin 2 GND ground
+    pin 3 VS power-in draws 90uA operating 1.7V..5.5V absolute ..6V
+    pin 4 IN_P analog operating -0.2V..40V absolute -0.3V..42V required
+    pin 5 IN_N analog operating -0.2V..40V absolute -0.3V..42V required
+    pin 6 OUT analog supply VS over-supply 0.3V absolute -0.3V.. required
+    need decoupling VS 100nF within 4mm
+    assumes "The resistance at REF, 1 Mohm, and that of its output, 10 ohm, are estimates: the document has neither."
+    assumes "Left out: noise; the gain error of 1 % at the most; that both inputs together bear 42 V between them."
+    stimulus error 0V -100uV..100uV "offset at the input; above 0 it reads too much current from IN+ to IN-"
+    model {
+        resistor reference REF GND ohms 1Mohm
+        sense amplifier IN_P IN_N OUT REF VS GND gain 25 gbw 1.125MHz slew 3e5 vos error low 2mV high 20mV amps 12mA iq 48uA
+        load bias_p IN_P GND amps 0.5nA
+        load bias_n IN_N GND amps 0.5nA
+    }
+    rating { theta-ja 170.7C/W; junction ..150C; ambient -40C..125C; esd-hbm 3kV }
+    source {
+        maker "Texas Instruments"; mpn "INA186A1IDCKR"; lcsc "C2058311"
+        cpl 180deg guessed
+        price 0.7688USD; price 0.659USD from 10; price 0.5819USD from 30
+        price 0.5196USD from 100; price 0.4983USD from 500; price 0.4869USD from 1000
+        as-of "2026-11-07"; datasheet "https://www.ti.com/lit/ds/symlink/ina186.pdf"
+    }
+    // No opening: it measures voltages at its pins.
+    // The maker's land pattern, DCK0006A.
+    footprint "SC-70-6" {
+        dual 6 pitch 0.65mm span 2.2mm pad 0.9mm x 0.4mm rect
+        pin1 -1.1mm 1.25mm
+    }
+    body 1.25mm x 2mm x 1.1mm color "#202020"
+}
+
+part Ina186a2 {
+    class sensor
+    brief "INA186A2IDCKR, 50 V/V, 37 kHz, -0.2 V to 40 V, SC-70-6"
+    pin 1 REF analog supply VS over-supply 0.3V absolute -0.3V.. required
+    pin 2 GND ground
+    pin 3 VS power-in draws 90uA operating 1.7V..5.5V absolute ..6V
+    pin 4 IN_P analog operating -0.2V..40V absolute -0.3V..42V required
+    pin 5 IN_N analog operating -0.2V..40V absolute -0.3V..42V required
+    pin 6 OUT analog supply VS over-supply 0.3V absolute -0.3V.. required
+    need decoupling VS 100nF within 4mm
+    assumes "The resistance at REF, 1 Mohm, and that of its output, 10 ohm, are estimates: the document has neither."
+    assumes "Left out: noise; the gain error of 1 % at the most; that both inputs together bear 42 V between them."
+    stimulus error 0V -100uV..100uV "offset at the input; above 0 it reads too much current from IN+ to IN-"
+    model {
+        resistor reference REF GND ohms 1Mohm
+        sense amplifier IN_P IN_N OUT REF VS GND gain 50 gbw 1.85MHz slew 3e5 vos error low 2mV high 20mV amps 12mA iq 48uA
+        load bias_p IN_P GND amps 0.5nA
+        load bias_n IN_N GND amps 0.5nA
+    }
+    rating { theta-ja 170.7C/W; junction ..150C; ambient -40C..125C; esd-hbm 3kV }
+    source {
+        maker "Texas Instruments"; mpn "INA186A2IDCKR"; lcsc "C2058238"
+        cpl 180deg guessed
+        price 0.9409USD; price 0.7491USD from 10; price 0.654USD from 30
+        price 0.559USD from 100; price 0.5016USD from 500; price 0.4721USD from 1000
+        as-of "2026-11-07"; datasheet "https://www.ti.com/lit/ds/symlink/ina186.pdf"
+    }
+    // No opening: it measures voltages at its pins.
+    // The maker's land pattern, DCK0006A.
+    footprint "SC-70-6" {
+        dual 6 pitch 0.65mm span 2.2mm pad 0.9mm x 0.4mm rect
+        pin1 -1.1mm 1.25mm
+    }
+    body 1.25mm x 2mm x 1.1mm color "#202020"
+}
+
+part Ina186a3 {
+    class sensor
+    brief "INA186A3IDCKR, 100 V/V, 35 kHz, -0.2 V to 40 V, SC-70-6"
+    pin 1 REF analog supply VS over-supply 0.3V absolute -0.3V.. required
+    pin 2 GND ground
+    pin 3 VS power-in draws 90uA operating 1.7V..5.5V absolute ..6V
+    pin 4 IN_P analog operating -0.2V..40V absolute -0.3V..42V required
+    pin 5 IN_N analog operating -0.2V..40V absolute -0.3V..42V required
+    pin 6 OUT analog supply VS over-supply 0.3V absolute -0.3V.. required
+    need decoupling VS 100nF within 4mm
+    assumes "The resistance at REF, 1 Mohm, and that of its output, 10 ohm, are estimates: the document has neither."
+    assumes "Left out: noise; the gain error of 1 % at the most; that both inputs together bear 42 V between them."
+    stimulus error 0V -100uV..100uV "offset at the input; above 0 it reads too much current from IN+ to IN-"
+    model {
+        resistor reference REF GND ohms 1Mohm
+        sense amplifier IN_P IN_N OUT REF VS GND gain 100 gbw 3.5MHz slew 3e5 vos error low 2mV high 20mV amps 12mA iq 48uA
+        load bias_p IN_P GND amps 0.5nA
+        load bias_n IN_N GND amps 0.5nA
+    }
+    rating { theta-ja 170.7C/W; junction ..150C; ambient -40C..125C; esd-hbm 3kV }
+    source {
+        maker "Texas Instruments"; mpn "INA186A3IDCKR"; lcsc "C2058245"
+        cpl 180deg guessed
+        price 0.9261USD; price 0.7491USD from 10; price 0.6606USD from 30
+        price 0.5721USD from 100; price 0.5196USD from 500; price 0.4934USD from 1000
+        as-of "2026-11-07"; datasheet "https://www.ti.com/lit/ds/symlink/ina186.pdf"
+    }
+    // No opening: it measures voltages at its pins.
+    // The maker's land pattern, DCK0006A.
+    footprint "SC-70-6" {
+        dual 6 pitch 0.65mm span 2.2mm pad 0.9mm x 0.4mm rect
+        pin1 -1.1mm 1.25mm
+    }
+    body 1.25mm x 2mm x 1.1mm color "#202020"
+}
+
+part Ina186a4 {
+    class sensor
+    brief "INA186A4IDCKR, 200 V/V, 33 kHz, -0.2 V to 40 V, SC-70-6"
+    pin 1 REF analog supply VS over-supply 0.3V absolute -0.3V.. required
+    pin 2 GND ground
+    pin 3 VS power-in draws 90uA operating 1.7V..5.5V absolute ..6V
+    pin 4 IN_P analog operating -0.2V..40V absolute -0.3V..42V required
+    pin 5 IN_N analog operating -0.2V..40V absolute -0.3V..42V required
+    pin 6 OUT analog supply VS over-supply 0.3V absolute -0.3V.. required
+    need decoupling VS 100nF within 4mm
+    assumes "The resistance at REF, 1 Mohm, and that of its output, 10 ohm, are estimates: the document has neither."
+    assumes "Left out: noise; the gain error of 1 % at the most; that both inputs together bear 42 V between them."
+    stimulus error 0V -100uV..100uV "offset at the input; above 0 it reads too much current from IN+ to IN-"
+    model {
+        resistor reference REF GND ohms 1Mohm
+        sense amplifier IN_P IN_N OUT REF VS GND gain 200 gbw 6.6MHz slew 3e5 vos error low 2mV high 20mV amps 12mA iq 48uA
+        load bias_p IN_P GND amps 0.5nA
+        load bias_n IN_N GND amps 0.5nA
+    }
+    rating { theta-ja 170.7C/W; junction ..150C; ambient -40C..125C; esd-hbm 3kV }
+    source {
+        maker "Texas Instruments"; mpn "INA186A4IDCKR"; lcsc "C2878841"
+        cpl 180deg guessed
+        price 0.8442USD; price 0.7327USD from 10; price 0.654USD from 30
+        price 0.5901USD from 100; price 0.5688USD from 500; price 0.5573USD from 1000
+        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/ina186.pdf"
+    }
+    // No opening: it measures voltages at its pins.
+    // The maker's land pattern, DCK0006A.
+    footprint "SC-70-6" {
+        dual 6 pitch 0.65mm span 2.2mm pad 0.9mm x 0.4mm rect
+        pin1 -1.1mm 1.25mm
+    }
+    body 1.25mm x 2mm x 1.1mm color "#202020"
+}

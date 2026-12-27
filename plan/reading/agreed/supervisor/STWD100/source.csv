@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,STMicroelectronics,-,-,-,-,1
+all,title,Watchdog timer circuit,-,-,-,-,1
+all,document,DocID14134,-,-,-,-,1
+all,revision,11,-,-,-,-,1
+all,date,January 2017,-,-,-,-,1
+all,address,https://media.distrelec.com/Web/Downloads/_t/ds/STWD100_eng_tds.pdf,-,-,-,-,-
+all,sha256,39fd285b8f03d5b5619d48909e0da54f7bc50988a158106f340589adb9a6808c,-,-,-,-,-
+all,pages,20,-,-,-,-,-
+all,number,STWD100NYWY3F,SOT23-5,-40C..125C,-,-,17
+all,number,STWD100NWWY3F,SOT23-5,-40C..125C,-,watchdog_time=6.3ms,17
+all,number,STWD100YNWWY3F,SOT23-5,-40C..125C,-,watchdog_time=6.3ms,17
+all,number,STWD100YNYWY3F,SOT23-5,-40C..125C,-,-,17
+all,number,STWD100NPWY3F,SOT23-5,-40C..125C,-,?,17
+all,number,STWD100YNPWY3F,SOT23-5,-40C..125C,-,?,17
+all,number,STWD100NXWY3F,SOT23-5,-40C..125C,-,watchdog_time=102ms,17
+all,number,STWD100YNXWY3F,SOT23-5,-40C..125C,-,watchdog_time=102ms,17

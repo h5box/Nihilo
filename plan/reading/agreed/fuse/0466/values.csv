@@ -1,0 +1,17 @@
+part,item,least,typical,most,condition,page
+all,speed,-,fast,-,-,1
+0466002.NRHF,volts_ac,-,-,63V,-,1
+0466002.NRHF,cold_ohms,-,0.030ohm,-,-,1
+0466002.NRHF,melting,-,0.2326A2s,-,-,1
+0466002.NRHF,breaking,-,50A,-,v=63Vac,1
+0466002.NRHF,breaking,-,50A,-,v=63Vdc,1
+all,opening,14400s,-,-,load=100%,1
+all,opening,-,-,5s,load=200%,1
+all,opening,-,-,0.2s,load=300%,1
+0466002.NRHF,drop,-,78.73mV,-,-,1
+0466005.NRHF,volts_ac,-,-,32V,-,1
+0466005.NRHF,cold_ohms,-,0.011ohm,-,-,1
+0466005.NRHF,melting,-,?,-,-,1
+0466005.NRHF,breaking,-,50A,-,v=32Vac,1
+0466005.NRHF,breaking,-,50A,-,v=32Vdc,1
+0466005.NRHF,drop,-,73.75mV,-,-,1

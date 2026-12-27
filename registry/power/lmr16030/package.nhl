@@ -3,6 +3,7 @@ brief "Step-down converter 4.3 to 60 V, 3 A, 0.2 to 2.5 MHz, diode outside, powe
 use passive
 use model/converter
 
+// By its revision history SNVSAH9B (March 2021) changes no number here.
 // Texas Instruments SNVSAH9A (LMR16030, the version P with PGOOD; read as ZHCSF41A), pages 3 to 8 and 11 to 25. Typical
 // values. In `fast` the current of the diode on the board flows in the part, through a Schottky diode for 100 V with
 // 0.47 V and 35 mohm, an estimate; its own ratings and heat are checked in `exact` alone, where it carries the current

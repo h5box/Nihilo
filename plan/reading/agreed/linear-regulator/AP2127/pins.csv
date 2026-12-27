@@ -1,0 +1,6 @@
+part,pad,name,kind
+all,1,VIN,power-in
+all,2,GND,ground
+all,3,nShutdown,input
+all,4,?,no-connect
+all,5,VOUT,power-out

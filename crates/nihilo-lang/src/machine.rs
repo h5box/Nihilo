@@ -1304,7 +1304,7 @@ impl Builder<'_> {
 
     /// cable bus from hub/j_out to elbow/j_in { length 300mm; section 0.25mm2; over shoulder }
     fn cable(&mut self, n: &Syntax) -> Result<(), Diag> {
-        const KNOWN: &[&str] = &["length", "section", "gauge", "wire", "over"];
+        const KNOWN: &[&str] = &["length", "section", "gauge", "wire", "over", "bought"];
         const EXAMPLE: &str = "write `cable bus from hub/j_out to elbow/j_in { length 300mm; section 0.25mm2 }`";
         let at = n.head.span.clone();
         let mut a = Args::new(n);
@@ -1331,10 +1331,10 @@ impl Builder<'_> {
             })
         };
         let joints = self.joints();
-        let (mut length, mut usual, mut wires, mut over) = (None, None, Vec::new(), Vec::new());
+        let (mut length, mut usual, mut wires, mut over, mut bought) = (None, None, Vec::new(), Vec::new(), None);
         let block = n.block.as_deref().unwrap_or(&[]);
         let mut found = Diags::default();
-        once(block, &["length", "section", "gauge"], &mut found);
+        once(block, &["length", "section", "gauge", "bought"], &mut found);
         let copper = |a: &mut Args, word: &str| match word {
             "gauge" => a.count("a number, AWG").map(|n| awg_mm2(n.into())),
             _ => a.positive(Measure::SquareMetre).map(|m2| m2 * 1e6),
@@ -1344,6 +1344,11 @@ impl Builder<'_> {
             match x.head.text.as_str() {
                 "length" => length = Some(a.size()?),
                 word @ ("section" | "gauge") => usual = Some(copper(&mut a, word)?),
+                "bought" => {
+                    let what = a.string("in quotes, what the cable is cut from")?.to_string();
+                    let usd_per_metre = a.peek().is_some().then(|| a.positive(Measure::Usd)).transpose()?;
+                    bought = Some(CableStock { what, usd_per_metre });
+                }
                 // wire VIN to 1 section 2mm2
                 "wire" => {
                     let from = contact(&mut a, 0)?;
@@ -1409,7 +1414,7 @@ impl Builder<'_> {
                 "`section 0.25mm2`, or `gauge 24` for AWG 24",
             ));
         };
-        self.m.cables.push(Cable { name, from, to, wires, length_mm, over, origin: Some(at) });
+        self.m.cables.push(Cable { name, from, to, wires, length_mm, over, bought, origin: Some(at) });
         Ok(())
     }
 

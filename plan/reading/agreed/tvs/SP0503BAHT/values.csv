@@ -1,0 +1,11 @@
+part,item,least,typical,most,condition,page
+all,direction,-,one,-,-,1
+all,lines,-,3x,-,-,1
+all,breakdown,7.0V,7.8V,8.5V,it=1mA,2
+all,clamp,-,-,-,-,-
+all,pulse_power,-,-,-,-,-
+all,reverse,-,1nA,100nA,vr=5.0V,2
+all,capacitance,-,30pF,-,vr=2.5V,2
+all,capacitance_curve,-,-,-,-,-
+all,forward,-1.2V,-0.8V,-0.4V,if=10mA,2
+all,dynamic_ohms,-,?,-,-,2

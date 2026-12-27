@@ -278,6 +278,48 @@ TEST(crystal_that_nobody_watches) {
     CHECK(entered() == NO_HANDLER);
 }
 
+/* RM 7.4.3, MCOSEL and MCOPRE, and DS table 13: PA8 */
+TEST(clock_at_a_pin) {
+    rig_start_with(8e6);
+    rig_fast();
+    set_bits(RCC_CR, BIT(16));
+    CHECK(wait_bits(RCC_CR, BIT(17), BIT(17), 5 * NH_MS));
+    set_bits(RCC_ + 0x98, 1); /* HSI48 */
+    set_bits(RCC_CSR, 1);
+    run_for(NH_MS);
+    CHECK(bench_pulses(b, PIN_PA8).hertz == 0);
+    pin_function(A, 8, 0);
+    CHECK(!bench_level(b, PIN_PA8));
+    static const double from[] = {0, 170e6, 0, 16e6, 8e6, 170e6, 32e3, 0, 48e6};
+    uint32_t cfgr = get(RCC_CFGR);
+    for (uint32_t source = 0; source < 9; source++) {
+        for (uint32_t by = 0; source != 2 && by < 5; by++) {
+            set(RCC_CFGR, cfgr | source << 24 | by << 28);
+            bench_train is = bench_pulses(b, PIN_PA8);
+            double hertz = from[source] / (1 << by);
+            if (hertz > 1e8) {
+                expect_fault("above 100 MHz");
+                hertz = 0;
+            }
+            CHECK_NEAR(is.hertz, hertz, 1e-6 * from[source]);
+            CHECK(!is.hertz || is.duty == 0.5);
+        }
+    }
+    /* It follows its source: SYSCLK goes back to HSI16, and the crystal goes off. */
+    set(RCC_CFGR, cfgr | 1 << 24 | 4u << 28);
+    CHECK_NEAR(bench_pulses(b, PIN_PA8).hertz, 170e6 / 16, 10);
+    set(RCC_CFGR, (get(RCC_CFGR) & ~3u) | HSI);
+    CHECK(wait_bits(RCC_CFGR, 3 << 2, HSI << 2, NH_US));
+    CHECK_NEAR(bench_pulses(b, PIN_PA8).hertz, 1e6, 1);
+    set(RCC_CFGR, HSI | 4 << 24);
+    CHECK_NEAR(bench_pulses(b, PIN_PA8).hertz, 8e6, 8);
+    clear_bits(RCC_CR, BIT(16));
+    CHECK(bench_pulses(b, PIN_PA8).hertz == 0);
+    no_fault();
+    set(RCC_CFGR, HSI | 2 << 24);
+    expect_fault("reserved");
+}
+
 TEST(clock_error) {
     rig_start();
     bench_stimulus(b, STIM_CLOCK_ERROR, 0.01);
@@ -373,6 +415,7 @@ int main(void) {
     RUN(crystals);
     RUN(watched_crystal);
     RUN(crystal_that_nobody_watches);
+    RUN(clock_at_a_pin);
     RUN(clock_error);
     RUN(resets);
     RUN(boot_pin);

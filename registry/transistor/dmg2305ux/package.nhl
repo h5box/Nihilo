@@ -16,7 +16,7 @@ part Dmg2305ux {
     assumes "The capacitances of the gate take the charge that the document tells, which is what switching costs."
     assumes "What its body diode loses is an estimate, 0.8 V at a third of its current: the document does not say it."
     assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
-    assumes "That its resistance is 1.7 times as high at 125 C is an estimate: the document does not tell it."
+    assumes "That its resistance is 1.7 times as high at 125 C is an estimate: no table of the document tells it, and a curve, if there is one, was not read."
     model {
         pmos p1 D G S vto 749mV kp 26.6 lambda 0.01 rds 29.6mohm cgs 1.23nF cgd 550pF cds 8pF body_is 3.98e-11A body_n 1.2 body_rs 39.7mohm
     }

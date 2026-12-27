@@ -1,0 +1,45 @@
+package "1.0.0"
+brief "N-channel, 100 V, 21 A, 3.8 mohm at 6 V, Power-56"
+
+use model/gate
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, FDMS86180, revision 1.0, August 2016.
+part Fdms86180 {
+    class transistor
+    brief "FDMS86180, N-channel, 100 V, 21 A, 3.8 mohm at 6 V, Power-56"
+    pin 1 2 3 S passive required
+    pin 4 G passive required
+    pin 5 6 7 8 EP D passive required
+    param least voltage 2V
+    param most voltage 4V
+    assumes "The capacitances of the gate take the charge that the document tells, which is what switching costs."
+    assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
+    model {
+        nmos n1 D G S vto 3.2V kp 155 lambda 0.01 rds 1.44mohm cgs 4.56nF cgd 240pF cds 2.64nF body_is 5.41e-10A body_n 1.2 body_rs 7.2mohm
+    }
+    behavior "model/gate/gate.c" { symbol gate_model }
+    rating { watts 2.7W; volts 100V; amps 21A; peak-amps 775A; gate 20V; hot 1.67; theta-ja 45C/W; theta-jb 0.9C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "onsemi"; mpn "FDMS86180"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/fdms86180-d.pdf"
+    }
+    footprint "Power-56" {
+        pad 1 rect 1.27mm x 0.61mm at -2.67mm 1.905mm
+        pad 2 rect 1.27mm x 0.61mm at -2.67mm 0.635mm
+        pad 3 rect 1.27mm x 0.61mm at -2.67mm -0.635mm
+        pad 4 rect 1.27mm x 0.61mm at -2.67mm -1.905mm
+        pad 8 rect 1.14mm x 0.61mm at 2.735mm 1.905mm
+        pad 7 rect 1.14mm x 0.61mm at 2.735mm 0.635mm
+        pad 6 rect 1.14mm x 0.61mm at 2.735mm -0.635mm
+        pad 5 rect 1.14mm x 0.61mm at 2.735mm -1.905mm
+        pad EP rect 3.49mm x 4.42mm at 0.42mm 0mm no-paste
+        pad EP rect 1.4283mm x 1.206mm at -0.4525mm 1.4733mm
+        pad EP rect 1.4283mm x 1.206mm at -0.4525mm 0mm
+        pad EP rect 1.4283mm x 1.206mm at -0.4525mm -1.4733mm
+        pad EP rect 1.4283mm x 1.206mm at 1.2925mm 1.4733mm
+        pad EP rect 1.4283mm x 1.206mm at 1.2925mm 0mm
+        pad EP rect 1.4283mm x 1.206mm at 1.2925mm -1.4733mm
+        pin1 -4.005mm 1.905mm
+    }
+    body 6mm x 5mm x 1.1mm color "#202020"
+}

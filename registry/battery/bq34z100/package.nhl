@@ -11,6 +11,8 @@ use passive
 // does not publish. Here the full charge is that in `Qmax Cell 0`, and the state of charge is
 // counted from where the voltage at rest says; the curve for that is an estimate for lithium-cobalt
 // cells. Also left out: HDQ, the LEDs and ALERT, low and high temperature, authentication.
+// The real converter integrates the current without a gap. Here it is looked at for a moment every 125 ms, and a
+// second is the mean of eight: a shorter pulse is missed, or counted as if it had lasted 125 ms.
 part Bq34z100 {
     class sensor
     brief "BQ34Z100PWR-R2, TSSOP-14"

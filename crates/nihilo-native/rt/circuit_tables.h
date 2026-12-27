@@ -383,6 +383,9 @@ typedef struct nh_tread {
     nh_plane mean;
     int zone; /* -1 before the first round */
     bool cut; /* this round went less far than the plane before it says */
+    /* Rounds so far, and the last currents below and above the one that is looked for. */
+    int rounds;
+    double below, above;
 } nh_tread;
 static inline double nh_trod(const nh_tread *at, double high, double middle) {
     return at->zone < 0 ? at->amps : at->mean.g1 * high + at->mean.g2 * middle + at->mean.k;
@@ -461,7 +464,7 @@ static inline nh_twin nh_share(const nh_leg *l, double high, double middle, nh_t
     double g = 1 / slope;
     nh_plane i = {g * share, -g, amps + g * (volts - l->ohms * amps)};
     double grows = share + bends * amps, from = -bends * amps * amps, more = high > NH_NEAR ? lost / high : 0;
-    *at = (nh_tread){amps, i, zone, amps != goal};
+    *at = (nh_tread){.amps = amps, .mean = i, .zone = zone, .cut = amps != goal};
     return (nh_twin){.high = {grows * i.g1, grows * i.g2, grows * i.k + from + more},
                      .low = {(1 - grows) * i.g1, (1 - grows) * i.g2, (1 - grows) * i.k - from - more}};
 }
@@ -600,12 +603,34 @@ static inline double nh_next_bend(double from, double to, double half) {
     return from + way * least;
 }
 
+/* On both sides of a bend the tangents can lead to the other side for ever, as each says nothing of the bend. After
+ * NH_PATIENCE rounds the current lies between the last ones from which the way led up and down, and one that would
+ * leave them goes to their middle. Where that has shut and the way still leads out, the voltages have moved meanwhile.
+ */
+static inline double nh_between(nh_tread *at, double goal, double amps) {
+    double near = 1e-6 * (1 + fabs(amps));
+    if (++at->rounds <= NH_PATIENCE)
+        return amps;
+    if (goal > at->amps)
+        at->below = at->amps;
+    else
+        at->above = at->amps;
+    if (at->above - at->below < near) {
+        at->below = -INFINITY;
+        at->above = INFINITY;
+    }
+    bool shut = at->below > -INFINITY && at->above < INFINITY;
+    return shut && (amps <= at->below || amps >= at->above) ? (at->below + at->above) / 2 : amps;
+}
+
 static inline nh_twin nh_pair(const nh_duo *l, double high, double middle, nh_tread *at) {
     if (l->even == 0)
         return (nh_twin){{0, 0, 0}, {0, 0, 0}};
     double goal = nh_trod(at, high, middle), half = high > 0 ? high * l->swing : 0, amps = goal;
     if (at->zone >= 0)
-        amps = nh_next_bend(at->amps, goal, half);
+        amps = nh_between(at, goal, nh_next_bend(at->amps, goal, half));
+    else
+        at->below = -INFINITY, at->above = INFINITY;
     double wide = 1e-3 * (1 + fabs(amps));
     nh_mean m = nh_weigh(l, high, amps);
     /* So close to the last round the slope is still the same. */
@@ -614,7 +639,7 @@ static inline nh_twin nh_pair(const nh_duo *l, double high, double middle, nh_tr
                    : wide / (m.middle - nh_weigh(l, high, amps + wide).middle);
     double lost = high > NH_NEAR ? m.lost / high : 0;
     nh_plane i = {g * m.share, -g, amps + g * (m.middle - m.share * high)};
-    *at = (nh_tread){amps, i, 0, amps != goal};
+    *at = (nh_tread){amps, i, 0, amps != goal, at->rounds, at->below, at->above};
     return (nh_twin){.high = {m.share * i.g1, m.share * i.g2, m.share * i.k + lost},
                      .low = {(1 - m.share) * i.g1, (1 - m.share) * i.g2, (1 - m.share) * i.k - lost}};
 }
@@ -962,6 +987,7 @@ typedef struct nh_pin_def {
     bool harness, digital, open_drain;
     bool supplied;           /* `high` is a supply pin: tell how far above it goes */
     bool lenient;            /* of an I2C port, a converter or a comparator: doubts do not count */
+    bool measured;           /* its part tells less than 100 uV apart there, or has its reference there */
     int tie_high, tie_low;   /* or -1 */
     int heat, stage, enters; /* meters: heat of the part, output stage, current into its supply pin; or -1 */
     int draw_high, draw_low; /* meters of what it takes from there, or -1 */

@@ -373,8 +373,8 @@ fn programs_that_are_no_image() {
         format!("printf '{octal}' >&0; exec sleep 100")
     };
     is(start(&impostor("short", &greeting(1, 40))), "S021", "nonsense");
-    is(start(&impostor("later", &greeting(17, 47))), "S022", "the image speaks protocol 17, not 16: build it again");
-    is(start(&impostor("empty", &greeting(16, 47))), "S022", "the image was built from another design");
+    is(start(&impostor("later", &greeting(18, 47))), "S022", "the image speaks protocol 18, not 17: build it again");
+    is(start(&impostor("empty", &greeting(17, 47))), "S022", "the image was built from another design");
 }
 
 #[test]
@@ -786,8 +786,10 @@ fn stories_out_of_order() {
     assert_eq!(raw.ask(0, &blank).unwrap().0, 0);
     let begin = |steps: &[u64], windows: &[(u64, u64)]| {
         let mut w = [1_000_000u64.to_ne_bytes(), 25f64.to_ne_bytes(), [0; 8]].concat();
-        // Readings of converters are not kept, no net is recorded, and nobody looks at one.
-        w.extend([0; 1 + 4 + 4]);
+        // Readings of converters are not kept and are as they are, nothing says what a net may do, none is recorded, and nobody
+        // looks at one.
+        w.extend([0, 1]);
+        w.extend([0; 4 + 4 + 4]);
         w.extend((steps.len() as u32).to_ne_bytes());
         for at in steps {
             // For all devices: an ambient of 0, at once.
@@ -822,6 +824,13 @@ fn stories_out_of_order() {
     let beyond = || (2, "a time that no clock will show".to_string());
     assert_eq!(says(begin(&[far], &[])), beyond());
     assert_eq!(says(begin(&[], &[(0, far)])), beyond());
+    // Readings may be asked for one step off, and no farther.
+    for (byte, answer) in [(0, 0), (2, 0), (3, 2), (255, 2)] {
+        let mut off = begin(&[], &[]);
+        off[25] = byte;
+        let words = if answer == 0 { "" } else { "readings more than one step off" };
+        assert_eq!(says(off), (answer, words.into()), "{byte}");
+    }
     let mut long = begin(&[], &[]);
     long[..8].copy_from_slice(&far.to_ne_bytes());
     assert_eq!(says(long), beyond());
@@ -887,6 +896,14 @@ impl Forge<'_> {
                 self.number();
                 self.time(3_000_000_000);
                 self.u8(2);
+                self.u8(2);
+                // No whole circuit bears ranges: one time in eight somebody asks for one all the same.
+                let ranges = (self.r.below(8) == 0) as u32;
+                self.w.extend(ranges.to_ne_bytes());
+                (0..ranges).for_each(|_| {
+                    self.index();
+                    (0..3).for_each(|_| self.number());
+                });
                 (0..self.count()).for_each(|_| self.index());
                 // One time in four a net that somebody looks at: often enough the request has to be a good one.
                 let looked_at = (self.r.below(4) == 0) as u32;

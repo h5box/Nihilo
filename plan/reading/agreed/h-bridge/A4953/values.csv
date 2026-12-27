@@ -1,0 +1,45 @@
+part,item,least,typical,most,condition,page
+all,bridges,-,1x,-,-,1
+all,high_ohms,-,-,-,-,-
+all,low_ohms,-,-,-,-,-
+all,both_ohms,-,0.8ohm,1.0ohm,-,3
+all,phase_forward,-,-,-,-,-
+all,limit_constant,-,-,-,-,-
+all,sense_gain,9.5V/V,-,10.5V/V,-,3
+all,mirror_ratio,-,-,-,-,-
+all,trip_current,2.5A,-,6.5A,-,3
+all,trip_delay,1us,-,4us,-,3
+all,retry_time,-,-,-,-,-
+all,off_time,16us,25us,34us,-,3
+all,blank_time,2us,3us,4us,-,3
+all,dead_time,50ns,400ns,500ns,-,3
+all,input_delay,-,-,-,-,-
+all,sleep_delay,-,1ms,1.5ms,-,3
+all,wake_time,-,-,30us,-,3
+all,pwm_most,-,-,-,-,-
+all,supply_current,-,10mA,-,-,3
+all,sleep_current,-,-,10uA,-,3
+all,diode_voltage,-,-,1.5V,if=1.5A,3
+all,fault_low,-,-,-,-,-
+all,input_high,2.0V,-,-,pin=IN1 vcc=-,3
+all,input_high,2.0V,-,-,pin=IN2 vcc=-,3
+all,input_low,-,-,0.8V,pin=IN1 vcc=-,3
+all,input_low,-,-,0.8V,pin=IN2 vcc=-,3
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,50kohm,-,pin=IN1,3
+all,input_ohms,-,50kohm,-,pin=IN2,3
+all,input_pull,-,down,-,pin=IN1,3
+all,input_pull,-,down,-,pin=IN2,3
+all,input_current,-,40uA,100uA,pin=IN1,3
+all,input_current,-,40uA,100uA,pin=IN2,3
+all,lockout_rise,7V,7.5V,7.95V,-,3
+all,lockout_fall,-,-,-,-,-
+all,lockout_hysteresis,-,500mV,-,-,3
+all,theta_jb,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,2
+all,shutdown_temperature,-,160C,-,-,3
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,20C,-,-,3
+all,counts_from,-,-,-,-,-

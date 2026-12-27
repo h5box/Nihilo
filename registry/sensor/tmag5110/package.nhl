@@ -1,0 +1,55 @@
+package "1.0.0"
+brief "Two Hall latches a quarter turn apart in one case, for speed and direction, 2.5 V to 38 V, open drain, SOT-23-5"
+
+use model/hall
+
+// Texas Instruments SBAS933D, June 2022, pages 3 to 6, 22 to 27, 35 and 36. The letter behind the 5110 says which two axes it feels: A is
+// X (OUT1) and Y (OUT2), B is Z and X, C is Z and Y, where Z goes through the case; page 23 draws which way is positive. The four
+// numbers that are not in the catalog (A2, B2, B4, C4) the list of the assembler has without a price.
+part Tmag5110 {
+    class sensor
+    brief "TMAG5110, two Hall latches at right angles, 2.5 V to 38 V, operates at 1.4 mT or 3 mT, open drain, SOT-23-5"
+    param operate number
+    param release number
+    param operate-least number
+    param operate-most number
+    param release-least number
+    param release-most number
+    catalog "tmag5110.csv"
+    pin 1 VCC power-in draws 8.5mA operating 2.5V..38V absolute -20V..40V
+    pin 2 GND ground
+    // "Connection to the ground pin is recommended."
+    pin 3 NC no-connect
+    // 0.5 V at the most with 10 mA.
+    pin 4 OUT1 open-drain supply VCC drive 50ohm absolute -0.5V..40V max 10mA operating 0V..38V
+    pin 5 OUT2 open-drain supply VCC drive 50ohm absolute -0.5V..40V max 10mA operating 0V..38V
+    param either number 0
+    param delay time 12.5us
+    // The time to power up and the delay behind it, page 26.
+    param starts time 65us
+    param takes current 6mA
+    stimulus field_one 0 -500..500 bench -30..30 "field along the axis of OUT1 in mT, positive with a south pole at that side"
+    stimulus field_two 0 -500..500 bench -30..30 "field along the axis of OUT2 in mT, positive with a south pole at that side"
+    stimulus threshold 0 -1..1 bench -1..1 "-1: the most sensitive piece of the datasheet, 1: the least"
+    // The maker asks for 10 nF or more.
+    need decoupling VCC 100nF within 5mm
+    need pull-up OUT1 10k
+    need pull-up OUT2 10k
+    assumes "The least operate point and the release point nearest to zero, 0.2 mT and 0.8 mT either way, lie closer together than the least hysteresis allows, 0.9 mT and 3 mT: the most sensitive piece here has that hysteresis around zero."
+    assumes "Both outputs of a piece have the same two points: the document lets them differ by 1.5 mT."
+    assumes "Left out: its limit of the current, 65 mA, noise, and that the points of one piece move with the temperature."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The supply at which it begins to work is an estimate, a twentieth below the lowest."
+    behavior "model/hall/pair.c" { symbol hall_pair_model; supply VCC on 2.38V off 2.25V }
+    rating { watts 0.75W; theta-ja 166.5C/W; theta-jb 37.6C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; datasheet "https://www.ti.com/lit/ds/symlink/tmag5110.pdf"
+    }
+    // The maker's land pattern, DBV0005A-C01.
+    // No opening: a magnetic field goes through the case.
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.25mm color "#202020"
+}

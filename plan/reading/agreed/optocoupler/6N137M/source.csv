@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,8-Pin DIP High-Speed 10 MBit/s Logic Gate Optocouplers,-,-,-,-,1
+all,document,HCPL2631M/D,-,-,-,-,1
+all,revision,3,-,-,-,-,1
+all,date,"October, 2024",-,-,-,-,1
+all,address,https://www.onsemi.com/pdf/datasheet/hcpl2631m-d.pdf,-,-,-,-,-
+all,sha256,e272d88316e4bce2e55fe1609ebd081c8cb9ed7529f965373ff4a72fc1ba2d70,-,-,-,-,-
+all,pages,19,-,-,-,-,-
+all,number,6N137SM,PDIP8-GW-709AC,-40C..85C,tube 50,-,14
+all,number,6N137SDM,PDIP8-GW-709AC,-40C..85C,reel 1000,-,14
+all,number,6N137SVM,PDIP8-GW-709AC,-40C..85C,tube 50,-,14
+all,number,6N137SDVM,PDIP8-GW-709AC,-40C..85C,reel 1000,-,14

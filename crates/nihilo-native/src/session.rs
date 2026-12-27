@@ -62,6 +62,19 @@ pub struct RunOptions {
     pub frames_every: Option<f64>,
     /// Keeps what converters tell, at most four million numbers on each device.
     pub readings: bool,
+    /// 1 or -1: every converter tells a number that is one step higher or lower than the right one.
+    pub beside: i8,
+    /// Of a small form: with what it has been tried. It tells when it leaves that, see [`crate::small::Range`].
+    pub within: Vec<Within>,
+}
+
+/// What a net may do, V, and what may be taken from it, A.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Within {
+    pub net: NetId,
+    pub low: f64,
+    pub high: f64,
+    pub amps: f64,
 }
 
 /// Something that touches a net from outside.
@@ -125,7 +138,7 @@ const LONGEST: f64 = 4e6;
 const FASTEST: f64 = 1e10;
 /// As many devices as a scenario may have.
 const NODES: usize = 64;
-const PROTOCOL: u32 = 16;
+const PROTOCOL: u32 = 17;
 /// Until a scenario says something else.
 const AMBIENT: f64 = 25.0;
 
@@ -394,9 +407,9 @@ impl Session {
             Some(s) => picoseconds(s).filter(|t| *t > 0).ok_or_else(|| wrong(format!("a picture every {s} s")))?,
         };
         // What somebody asks too much is refused by what they wrote.
-        self.known.scenario(sc, &o.waves, look_every, o.readings, moves)?;
+        self.known.scenario(sc, o, look_every, moves)?;
         let (scenario, probes) = listen(d, sc);
-        let request = self.known.scenario(&scenario, &o.waves, look_every, o.readings, moves)?;
+        let request = self.known.scenario(&scenario, o, look_every, moves)?;
         let origin = self.now;
         let end = origin + picoseconds(sc.duration).unwrap_or(0);
         // The scenario before is over, whatever becomes of this one.
@@ -755,7 +768,7 @@ fn read_greeting(bytes: &[u8]) -> Option<(u32, &[u8], &[u8])> {
 }
 
 /// Everything that is a value.
-fn first_request(d: &Design, o: &SessionOptions, tweaks: &Tweaks) -> Writer {
+pub(crate) fn first_request(d: &Design, o: &SessionOptions, tweaks: &Tweaks) -> Writer {
     let mut w = Writer::default();
     // As `nh_fidelity` counts.
     w.u8(match o.fidelity {
@@ -775,4 +788,23 @@ fn first_request(d: &Design, o: &SessionOptions, tweaks: &Tweaks) -> Writer {
     stimuli.for_each(|s| w.f64(s.default.value));
     d.parts.iter().flat_map(|p| p.params.values()).for_each(|q| w.f64(q.value));
     w
+}
+
+/// One device of this design, whose parts all take what they are given.
+fn taking_all(d: &Design) -> Known {
+    let every = vec![true; d.parts.len()];
+    Known { design: d.clone(), numbers: Numbers::of(d), nodes: 1, consoles: every.clone(), readers: every.clone(), displays: every }
+}
+
+/// The request that does this to every device.
+pub(crate) fn request_of(d: &Design, action: &Action) -> Result<Vec<u8>, Diag> {
+    let mut w = Writer::default();
+    w.index(None);
+    taking_all(d).step(action)?.write(&mut w);
+    Ok(w.0)
+}
+
+/// The request that begins this scenario.
+pub(crate) fn beginning_of(d: &Design, sc: &Scenario, o: &RunOptions) -> Result<Vec<u8>, Diag> {
+    Ok(taking_all(d).scenario(sc, o, 0, &Moves::default())?.0)
 }

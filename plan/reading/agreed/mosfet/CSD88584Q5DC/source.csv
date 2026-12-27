@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,CSD88584Q5DC 40V Half-Bridge NexFET™ Power Block,-,-,-,-,1
+all,document,SLPS598E,-,-,-,-,1
+all,revision,E,-,-,-,-,18
+all,date,MAY 2017 – REVISED JUNE 2024,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/csd88584q5dc.pdf,-,-,-,-,-
+all,sha256,f01f3fe253183b5cbf0630045912feba1d3a6a32910811f068c1f6c75b42ec61,-,-,-,-,-
+all,pages,27,-,-,-,-,-
+all,number,CSD88584Q5DC,VSON-CLIP-22-DMM,-55C..150C,reel 2500,-,20
+all,number,CSD88584Q5DCT,VSON-CLIP-22-DMM,-55C..150C,reel 250,-,20

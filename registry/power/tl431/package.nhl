@@ -2,6 +2,7 @@ package "1.0.0"
 brief "Adjustable shunt reference, 2.495 V, 1 %, SOT-23"
 use passive
 
+// By its revision history SLVS543S (May 2024) changes no number here.
 // Texas Instruments SLVS543P (TL431, TL432), pages 4 to 7 and 10. Typical values. It draws as much current from CATHODE
 // to ANODE as keeps REF at 2.495 V. Below 0.4 mA, 0.6 mA for the worst, it does not regulate: the resistor in front must
 // leave that much at full load. In the TL432 and in the CJ431 of the same case REF and CATHODE lie the other way round.
