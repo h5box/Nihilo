@@ -16,7 +16,7 @@ check = Guest(wire.read_text()).hello["check"]
 if check is None:
     check = guest.wait("check", 60)
 assert not check["ok"] and "hw/main.nhl" in json.dumps(check["diagnostics"]), check
-assert guest.refused(do="step", seconds=0.1)[0] == guest.refused(do="rows", volts=["hub/VBUS"], every=0.1)[0] == "T016"
+assert guest.refused(do="step", seconds=0.1)[0] == guest.refused(do="rows", of=["volts hub/VBUS"], every=0.1)[0] == "T016"
 pathlib.Path("hw/main.nhl").write_text(pathlib.Path("good").read_text())
 new = guest.wait("new", 300)
 assert new["hello"]["name"] == "lever" and new["was"] == 0 and new["seconds"] == 0, new

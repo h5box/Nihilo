@@ -161,8 +161,18 @@ fn the_program_in_the_guide_runs() {
     let said = runs(Command::new(python).current_dir(&dir.0).args(["-c", program]));
     let first = said.lines().next().unwrap();
     assert!(first.contains(" wall ") && first.contains("hub/term"), "{said}");
-    assert!(said.contains("['angle pivot', 'speed pivot', 'torque pivot']") && said.contains("tip 7 touched"), "{said}");
+    assert!(said.contains("['angle pivot', 'speed pivot']") && said.contains("tip 7 touched"), "{said}");
     assert!(said.lines().filter(|l| l.contains(" s ")).count() >= 7, "{said}");
+}
+
+#[test]
+fn a_temperature() {
+    let Some(python) = python() else { return };
+    let _alone = alone();
+    let dir = Dir::new("dev-warmth");
+    copy(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../nihilo-lab/tests/faults/thermistor-above"), &dir.0);
+    let (_live, at) = start(&dir.0, &["--steps", "--bare"]);
+    runs(Command::new(python).current_dir(&dir.0).arg(script("warmth.py")).arg(&at));
 }
 
 /// Somebody works on a board while it runs.

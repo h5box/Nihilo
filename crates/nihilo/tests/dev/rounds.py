@@ -48,8 +48,8 @@ def reference():
 
 
 assert brain.hello["values"]["rtx.r.ohms"] == 1000 and brain.hello["round"] == 1 and not brain.hello["stale"], brain.hello
-rows = looks.ask(do="rows", volts=["V3V3"], every=0.05)["rows"]
-gone = looks.ask(do="rows", volts=["TOUCH"], every=0.05)["rows"]
+rows = looks.ask(do="rows", of=["volts V3V3"], every=0.05)["rows"]
+gone = looks.ask(do="rows", of=["volts TOUCH"], every=0.05)["rows"]
 ask(do="step", seconds=0.2)
 ask(do="step", seconds=0.1, set={"touch.pressed": 1})
 heard = ask(do="step", seconds=0.0505, set={"touch.pressed": 0})

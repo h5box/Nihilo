@@ -8,8 +8,8 @@ use super::past::{Past, redo, within};
 use super::socket::{Door, Guest};
 use super::{Event, News, Page, Terminal};
 use crate::sim::short;
-use crate::step::{Bodies, Heard, Ready, Request, Server};
-use nihilo_ir::{Diag, Diags, NetId};
+use crate::step::{Curve, Heard, Ready, Request, Server};
+use nihilo_ir::{Diag, Diags};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -62,14 +62,8 @@ pub struct Options {
 enum More {
     /// A row of numbers `every` so many seconds from now on.
     Rows {
-        #[serde(default)]
-        volts: Vec<String>,
-        /// Angle, speed and torque of the gear of each.
-        #[serde(default)]
-        joints: Vec<String>,
-        /// Where the base of the machine is, and how it is turned.
-        #[serde(default)]
-        base: bool,
+        /// Curves, as [`Server::curve`] knows them.
+        of: Vec<String>,
         every: f64,
     },
     /// No more of them.
@@ -97,11 +91,8 @@ struct Rows {
     every: f64,
     next: f64,
     /// As they were asked for; another device may have them elsewhere.
-    volts: Vec<String>,
-    joints: Vec<String>,
-    base: bool,
-    nets: Vec<NetId>,
-    places: Vec<usize>,
+    of: Vec<String>,
+    curves: Vec<Curve>,
 }
 
 /// A step whose time is not over yet.
@@ -732,7 +723,7 @@ impl Wire<'_> {
 
     fn more(&mut self, who: u64, request: More) -> Result<Value, Diag> {
         match request {
-            More::Rows { volts, joints, base, every } => return self.rows(who, volts, joints, base, every),
+            More::Rows { of, every } => return self.rows(who, of, every),
             More::Page { blocks } => return self.data(&blocks),
             More::Stop { rows } => {
                 let c = self.clients.get_mut(&who).into_iter().flat_map(|c| &mut c.rows);
@@ -772,15 +763,15 @@ impl Wire<'_> {
         Ok(json!({ "round": round, "page": page }))
     }
 
-    fn rows(&mut self, who: u64, volts: Vec<String>, joints: Vec<String>, base: bool, every: f64) -> Result<Value, Diag> {
+    fn rows(&mut self, who: u64, of: Vec<String>, every: f64) -> Result<Value, Diag> {
         if !(every.is_finite() && every >= ROW) {
             let text = format!("a row every {every} s");
             return Err(wrong(text, "at most 200 a second: write 0.005 or more"));
         }
-        let mut rows = Rows { number: 0, every, next: 0.0, volts, joints, base, nets: Vec::new(), places: Vec::new() };
+        let mut rows = Rows { number: 0, every, next: 0.0, of, curves: Vec::new() };
         let columns = rows.bind(self.device()?)?;
         if columns.is_empty() {
-            return Err(wrong("rows of nothing", "name some `volts` or `joints`, or ask for the `base`"));
+            return Err(wrong("rows of nothing", "name some curves in `of`, such as `volts V3V3`"));
         }
         let now = self.now();
         let Some(c) = self.clients.get_mut(&who) else { return Ok(Value::Null) };
@@ -803,19 +794,7 @@ impl Wire<'_> {
                 if !server.session.has_come(r.next) {
                     continue;
                 }
-                let mut row: Vec<f64> = Vec::new();
-                for net in &r.nets {
-                    row.push(server.session.volts(0, *net)?);
-                }
-                if !r.places.is_empty() || r.base {
-                    let Bodies { joints, base } = server.looks()?;
-                    row.extend(r.places.iter().flat_map(|j| joints[*j]).map(|x| x.unwrap_or(f64::NAN)));
-                    if r.base {
-                        let none = ([f64::NAN; 3], [f64::NAN; 4]);
-                        let (at, turn) = base.map_or(none, |p| (p.at, p.turn.0));
-                        row.extend(at.into_iter().chain(turn));
-                    }
-                }
+                let row = server.numbers(&r.curves)?;
                 r.next = r.after(now);
                 let mut bytes = vec![1, 0];
                 bytes.extend(r.number.to_le_bytes());
@@ -878,22 +857,8 @@ impl Rows {
 
     /// Finds what was asked for, and names the columns.
     fn bind(&mut self, server: &Server) -> Result<Vec<String>, Diag> {
-        let mut columns: Vec<String> = self.volts.iter().map(|n| format!("volts {n}")).collect();
-        self.nets = self.volts.iter().map(|n| server.net(n)).collect::<Result<_, _>>()?;
-        self.places.clear();
-        for name in &self.joints {
-            let place = server.joints().position(|j| j == name);
-            let help = "the first message lists all names; a single device has no joints";
-            self.places.push(place.ok_or_else(|| wrong(format!("there is no joint `{name}`"), help))?);
-            columns.extend(["angle", "speed", "torque"].map(|what| format!("{what} {name}")));
-        }
-        if self.base && !server.is_machine() {
-            return Err(wrong("a single device has no base", "`base` is for projects with a `machine`"));
-        }
-        if self.base {
-            columns.extend(["x", "y", "z", "turn w", "turn x", "turn y", "turn z"].map(|what| format!("base {what}")));
-        }
-        Ok(columns)
+        self.curves = self.of.iter().map(|id| server.curve(id)).collect::<Result<_, _>>()?;
+        Ok(self.curves.iter().zip(&self.of).flat_map(|(c, id)| c.columns(id)).collect())
     }
 }
 
