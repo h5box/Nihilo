@@ -1,0 +1,48 @@
+package "0.1.0"
+brief "Plated holes with gold rings, for wires that somebody solders"
+
+// 0.75 mm2 is 0.98 mm thick as one strand and some 1.2 mm as many. 0.5 mm of play lets the solder flow through; the ring takes the
+// tip of a large iron.
+part PowerHole {
+    class test-point
+    brief "Plated hole for a wire of 0.75 mm2"
+    pin 1 W passive
+    footprint "HOLE-1.7" {
+        pad 1 tht circle 3.6mm x 3.6mm at 0mm 0mm drill 1.7mm
+        courtyard 3.8mm x 3.8mm
+    }
+    // The wire itself, to where it bends.
+    body 1.2mm x 1.2mm x 2mm leads 2mm color "#c87a3c"
+}
+
+// AWG 28 to 24, or a leg of the thermistor, 0.5 mm square.
+part ThinHole {
+    class test-point
+    brief "Plated hole for a thin wire"
+    pin 1 W passive
+    footprint "HOLE-0.9" {
+        pad 1 tht circle 1.5mm x 1.5mm at 0mm 0mm drill 0.9mm
+        courtyard 1.7mm x 1.7mm
+    }
+    body 0.5mm x 0.5mm x 1mm leads 2mm color "#c87a3c"
+}
+
+// The five thin wires to the motor board, the first hole square.
+part ThinRow5 {
+    class test-point
+    brief "Five plated holes in a row, 2 mm apart, for the thin wires to the motor board"
+    pin 1 GND passive
+    pin 2 CMD passive
+    pin 3 TELL passive
+    pin 4 HOLD passive
+    pin 5 V3V3 passive
+    footprint "ROW-5x2.0" {
+        pad 1 tht rect 1.4mm x 1.4mm at -4mm 0mm drill 0.8mm
+        pad 2 tht circle 1.4mm x 1.4mm at -2mm 0mm drill 0.8mm
+        pad 3 tht circle 1.4mm x 1.4mm at 0mm 0mm drill 0.8mm
+        pad 4 tht circle 1.4mm x 1.4mm at 2mm 0mm drill 0.8mm
+        pad 5 tht circle 1.4mm x 1.4mm at 4mm 0mm drill 0.8mm
+        courtyard 9.6mm x 1.6mm
+    }
+    body 8.4mm x 0.4mm x 1mm leads 2mm color "#c87a3c"
+}

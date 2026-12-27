@@ -1,0 +1,300 @@
+// The board in the handle of the blower: it charges three cells from USB-C, protects them, switches them through to the motor board,
+// and has the button and the five lights. README.md says what it does, what was tried and what nobody has measured.
+//
+// Two grounds that are 2 mohm apart. BM is the minus of the cells, where the battery monitor stands; GND is the other side of the
+// shunt, and all that takes or brings current stands there: so the monitor counts every ampere, of the motor and of the charger.
+
+use passive
+use mcu/ch32v003
+use battery/bq76920
+use battery/cells
+use battery/ip2326
+use power/lm74502
+use power/ht75xx
+use transistor/mosfet
+use passive/shunt
+use inductor/fxl0630
+use diode/tvs
+use diode/series-pair
+use connector/usb-c
+use led/indicator
+use switch/ts1187a
+use world/usb-host
+use my/holes, my/leads, my/pack-ntc, my/drive
+
+device BlowerGrip {
+    brief "Handle of a hand blower: charger, protection and switch of its three cells, a button and five lights"
+
+    net GND ground
+    net BM amps 12A volts 1V                  // minus of the cells, up to 0.5 V below GND during a short circuit
+    net BP 12.5V amps 12A                     // plus of the cells: 9.0 V empty, and 12.5 V is where the charger ends
+    net MID 12.5V amps 12A                    // between the two transistors of the switch
+    net OUT 12.5V amps 12A                    // to the motor board
+    net SAFE 12.5V                            // plus of the cells, but never minus: what charges them, and all that lives while the blower is off
+    net CALM 12.5V                            // the same behind 22 ohm, without the peak when the wires of the pack are soldered
+    net V33 3.3V
+
+    // ---------------------------------------------------------------- the cells and their wires
+
+    c1: Inr18650P30b
+    c2: Inr18650P30b
+    c3: Inr18650P30b
+    net C1M amps 12A volts 13V
+    net C1P amps 12A volts 13V
+    net C2P amps 12A volts 13V
+    net C3P amps 12A volts 13V
+    c1.MINUS -- C1M
+    c1.PLUS -- C1P
+    c2.MINUS -- C1P
+    c2.PLUS -- C2P
+    c3.MINUS -- C2P
+    c3.PLUS -- C3P
+    warm: PackNtc
+
+    plus: PowerHole
+    minus: PowerHole
+    tap2: ThinHole
+    tap1: ThinHole
+    warm1: ThinHole
+    warm2: ThinHole
+    plus.W -- BP
+    minus.W -- BM
+    warm1.W -- warm.A
+    warm2.W -- warm.B
+    warm2.W -- BM
+
+    // ---------------------------------------------------------------- the switch
+
+    // In the plus wire, so both boards keep one ground and CMD and TELL one level. Back to back: the first one stops the cells, the second one a pack
+    // with its wires exchanged.
+    qa: Bsc014n04ls
+    qb: Bsc014n04ls
+    qa.D -- BP
+    qa.S -- MID
+    qb.S -- MID
+    qb.D -- OUT
+    gate: Lm74502
+    gate.VS -- BP
+    gate.GND -- GND
+    gate.SRC -- MID
+    gate.OV -- GND
+    net PUMP
+    gate.VCAP -- PUMP
+    PUMP -- cpump: Cap(100nF, volts: 50V) { near gate.VCAP within 5mm } -- BP
+    BP -- cvs: Cap(100nF, volts: 50V) { near gate.VS within 6mm } -- GND
+    // 60 uA into 47 nF: 1.3 V in a millisecond, so 1000 uF behind it would take 1.3 A. The 680 ohm let 180 A of a short circuit
+    // end within 10 us and not in one: with 0.3 uH of wires that is 5 V too much instead of 50.
+    net GATES
+    gate.GATE -- rgate: Res(680) -- GATES
+    GATES -- cgate: Cap(47nF, volts: 50V) -- GND
+    qa.G -- GATES
+    qb.G -- GATES
+    // The monitor opens it by itself: too much current, a short circuit, an empty cell. Its DSG hangs in the air while it sleeps.
+    net LET
+    gate.EN_UVLO -- LET -- rlet: Res(100k) -- GND
+
+    out: PowerHole
+    back: PowerHole
+    out.W -- OUT
+    back.W -- GND
+    // Where the current of the wires goes when the switch opens, and what a motor may give back.
+    OUT -- tvs: Tvs(mpn: "SMBJ16A") -- GND
+
+    // ---------------------------------------------------------------- the monitor
+
+    shunt: Shunt2m
+    shunt.A -- BM
+    shunt.B -- GND
+    mon: Bq76920
+    mon.VSS -- BM
+    mon.DSG -- LET
+    net VBAT 12.5V
+    SAFE -- rbat: Res(100) -- VBAT -- mon.BAT
+    VBAT -- cbat: Cap(4.7uF, volts: 25V) { near mon.BAT within 10mm } -- BM
+    SAFE -- rcalm: Res(22) -- CALM
+    mon.REGSRC -- CALM
+    CALM -- creg: Cap(1uF, volts: 50V) { near mon.REGSRC within 10mm } -- BM
+    net V25 2.5V
+    mon.REGOUT -- V25 -- cv25: Cap(4.7uF, volts: 25V) { near mon.REGOUT within 10mm } -- BM
+    net CAP1
+    mon.CAP1 -- CAP1 -- ccap: Cap(1uF, volts: 50V) { near mon.CAP1 within 5mm } -- BM
+    mon.ALERT -- ralert: Res(1M) -- BM
+    net SRP
+    net SRN
+    BM -- rsp: Res(100) -- SRP -- mon.SRP
+    GND -- rsn: Res(100) -- SRN -- mon.SRN
+    SRP -- csr: Cap(100nF, volts: 50V) -- SRN
+    sense rsp.A at shunt.A
+    sense rsn.A at shunt.B
+
+    // A p-channel transistor in each wire of the pack, the gates at minus: exchanged wires close none of them. One of 10 kohm is enough
+    // for all: when a gate breaks through to its source, all of them open.
+    net LOW
+    LOW -- rlow: Res(10k) -- GND
+    qsafe: Ao3407a
+    qsafe.D -- BP
+    qsafe.S -- SAFE
+    qsafe.G -- LOW
+    net T2 12.5V
+    net T1 5V
+    net VC2
+    net VC1
+    net VC5
+    q2: Ao3407a
+    tap2.W -- T2
+    q2.D -- T2
+    q2.G -- LOW
+    q2.S -- rc2: Res(100) -- VC2
+    q1: Ao3407a
+    tap1.W -- T1
+    q1.D -- T1
+    q1.G -- LOW
+    q1.S -- rc1: Res(100) -- VC1
+    SAFE -- rc5: Res(100) -- VC5
+    net VC0
+    BM -- rc0: Res(100) -- VC0 -- mon.VC0
+    mon.VC1 -- VC1
+    mon.VC2 -- VC2
+    mon.VC3 -- VC2
+    mon.VC4 -- VC2
+    mon.VC5 -- VC5
+    VC0 -- cc0: Cap(1uF, volts: 50V) -- BM
+    VC1 -- cc1: Cap(1uF, volts: 50V) -- VC0
+    VC2 -- cc2: Cap(1uF, volts: 50V) -- VC1
+    VC5 -- cc5: Cap(1uF, volts: 50V) -- VC2
+    // The two thin wires exchanged, or a cell welded the wrong way round: no input falls below the one beside it.
+    order: SeriesPair("BAT54S")
+    order.A -- VC1
+    order.AK -- VC2
+    order.K -- VC5
+
+    // ---------------------------------------------------------------- the charger
+
+    net VBUS 5V amps 2.5A
+    net VIN 5V
+    usb: UsbC5V
+    usb.VBUS -- VBUS
+    usb.GND -- GND
+    usb.SHELL -- GND
+    usb.CC1 -- r51a: Res(5.1k) -- GND
+    usb.CC2 -- r51b: Res(5.1k) -- GND
+
+    chg: Ip2326
+    net LX amps 2.5A
+    net VSYS 12.5V amps 1A
+    net VOUT 12.5V amps 1A
+    VBUS -- cin: Cap(2.2uF, volts: 16V) { near coil.A within 3mm } -- GND
+    VBUS -- coil: PowerInductor(2.2uH) -- LX -- chg.LX
+    VBUS -- rvin: Res(1) -- VIN -- chg.VIN           // the maker shows 0.5 ohm against noise
+    VIN -- cvin: Cap(10uF, volts: 25V) { near chg.VIN within 3mm } -- GND
+    chg.BST -- cbst: Cap(100nF, volts: 50V) { near chg.BST within 3mm } -- LX
+    chg.VSYS -- VSYS
+    VSYS -- cs1: Cap(22uF, volts: 25V) { near chg.VSYS within 3mm } -- GND
+    VSYS -- cs2: Cap(22uF, volts: 25V) -- GND
+    chg.VOUT -- VOUT
+    VOUT -- co1: Cap(10uF, volts: 25V) { near chg.VOUT within 3mm } -- GND
+    VOUT -- co2: Cap(10uF, volts: 25V) -- GND
+    chg.PGND -- GND
+    chg.GND -- GND
+    chg.VBAT_GND -- GND
+    chg.CON_SEL -- rcon: Res(1k) -- GND              // three cells
+    chg.VSET -- rvset: Res(120k) -- GND              // 12.5 V: 0.1 V below full, for cells that live longer
+    chg.NTC -- rwarm: Res(51k) -- GND                // the thermistor of the cells hangs at the monitor
+    // 90 kV over the ohms: 0.14 A for a port of 0.5 A, 0.44 A for one of 1.5 A, 0.74 A for one of 3 A. More would warm the cells.
+    net ISET
+    chg.ISET -- ISET
+    ISET -- ri1: Res(330k) -- ri2: Res(330k) -- GND
+    // The monitor lets it charge: no cell above 4.25 V, whatever the program does.
+    net ALLOW
+    mon.CHG -- rch1: Res(100k) -- ALLOW -- rch2: Res(47k) -- GND
+    chg.EN -- ALLOW
+    // Without this one the pack would charge 20 uF at VOUT through 0.3 uH of wires in the moment when somebody solders them, and swing up to 26 V;
+    // the charger bears 20. It closes only when the monitor lets it charge.
+    qchg: Ao3407a
+    qchg.D -- VOUT
+    qchg.S -- SAFE
+    net SHUT
+    qchg.G -- SHUT
+    SHUT -- rshut: Res(100k) -- SAFE
+    qlet: M2n7002
+    SHUT -- ropen: Res(100k) -- qlet.D
+    qlet.G -- ALLOW
+    qlet.S -- GND
+
+    // ---------------------------------------------------------------- the program
+
+    ldo: Ht7533
+    ldo.VIN -- CALM
+    ldo.GND -- GND
+    ldo.VOUT -- V33
+    CALM -- cl1: Cap(10uF, volts: 25V) { near ldo.VIN within 6mm } -- GND
+    V33 -- cl2: Cap(10uF, volts: 25V) { near ldo.VOUT within 6mm } -- GND
+    mcu: Ch32v003
+    mcu.VDD -- V33
+    mcu.VSS -- GND
+    V33 -- cm1: Cap(100nF, volts: 50V) { near mcu.VDD within 3mm } -- GND
+    mcu.PD7 -- cm2: Cap(100nF, volts: 50V) { near mcu.PD7 within 8mm } -- GND
+
+    mcu.i2c(bus) -- mon.i2c
+    mon.SDA -- rsda: Res(10k) -- V25
+    mon.SCL -- rscl: Res(10k) -- V25
+    mcu.out(boot) -- rboot: Res(1k) -- warm1.W
+    warm1.W -- mon.TS1
+
+    mcu.in(key) -- sw: Button -- GND
+    VBUS -- rp1: Res(6.8k) -- mcu.in(plugged) -- rp2: Res(10k) -- GND
+    net OFFER
+    usb.CC1 -- rcc1: Res(100k) -- OFFER -- mcu.adc(offer)
+    usb.CC2 -- rcc2: Res(100k) -- OFFER -- ccc: Cap(100nF, volts: 50V) -- GND
+    mcu.out(more) -- ri3: Res(300k) -- ISET
+    mcu.out(most) -- ri4: Res(300k) -- ISET
+
+    mcu.out(l1) -- rl1: Res(220) -- led1: Led(white) -- GND
+    mcu.out(l2) -- rl2: Res(220) -- led2: Led(white) -- GND
+    mcu.out(l3) -- rl3: Res(220) -- led3: Led(white) -- GND
+    mcu.out(l4) -- rl4: Res(220) -- led4: Led(white) -- GND
+    mcu.out(l5) -- rl5: Res(220) -- led5: Led(white) -- GND
+
+    row: ThinRow5
+    row.GND -- GND
+    mcu.uart(link).tx -- rcmd: Res(1k) -- row.CMD
+    row.TELL -- rtell: Res(1k) -- mcu.uart(link).rx
+    row.TELL -- rquiet: Res(100k) -- GND
+    // HOLD is free. Here it stands at the 3.3 V of the drive, so it is high when that is awake and leaves HOLD alone.
+    row.V3V3 -- rhold: Res(100k) -- row.HOLD
+    row.HOLD -- rh1: Res(10k) -- mcu.in(awake) -- rh2: Res(1M) -- GND
+
+    harness {
+        host: UsbHost(3A)
+        host.cable -- usb.usb
+        leads: PackLeads
+        leads.C3P -- C3P
+        leads.C2P -- C2P
+        leads.C1P -- C1P
+        leads.C1M -- C1M
+        leads.PLUS -- plus.W
+        leads.TAP2 -- tap2.W
+        leads.TAP1 -- tap1.W
+        leads.MINUS -- minus.W
+        drive: Drive
+        drive.BAT -- out.W
+        drive.GND -- back.W
+        drive.ROW -- row.GND
+        drive.CMD -- row.CMD
+        drive.TELL -- row.TELL
+        drive.HOLD -- row.HOLD
+        drive.V3V3 -- row.V3V3
+    }
+
+    limits { quantity 100; cost 30USD; ambient 0C..40C }
+
+    board {
+        size 20mm x 88mm
+        corner 3mm
+        thickness 1mm
+        layers 2
+        color black
+        finish enig
+        place usb edge bottom at 10mm
+    }
+}

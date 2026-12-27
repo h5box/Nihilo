@@ -1,0 +1,39 @@
+package "0.1.0"
+brief "The motor board as the grip sees it: a load that belongs to the speed it is told, and answers"
+
+// What it takes: the torque of the fan, k w^2 with k = 3.06e-9 Nm s2, times the speed, over 0.75 for motor and bridge, and 20 mA for its
+// own electronics. k is a first guess by arithmetic, 0.75 another; nobody has measured either. At 25000 rpm that is 73 W, 6.6 A
+// at 11.1 V. `air` multiplies it: with 1.8 it takes the 12 A for which the grip is made.
+// It is as fast as told as long as its voltage lets it: 2200 rpm for each volt, an estimate from the 2555 rpm/V of the motor.
+// 0.75 mm2 (AWG 18) has 21 mohm a metre by ASTM B258: 2.3 mohm for each of the two thick wires of 110 mm. 0.1 uH for each is an estimate.
+part Drive {
+    class harness
+    brief "Motor board and fan at the end of two thick wires and five thin ones"
+    param k number 0.00000000306 "Nm s2: torque of the fan for each (rad/s)^2"
+    pin 1 BAT passive
+    pin 2 GND ground
+    pin 3 CMD input supply V3V3 vih 2V vil 0.8V absolute -0.3V..5.5V
+    pin 4 TELL output supply V3V3 drive 1kohm
+    pin 5 HOLD passive
+    pin 6 V3V3 power-out operating 3.2V..3.4V
+    pin 7 ROW passive
+    port uart UART { tx CMD; rx TELL }
+    stimulus air 1 0..2.5 "times the air, and so the amperes, of an open tube"
+    stimulus error 0 0..5 passing "what is wrong at the motor: 1 too much current, 2 blocked, 3 too hot, 4 too few volts, 5 lost the rotor"
+    stimulus mute 0 0..1 passing "1: it says nothing"
+    stimulus shorted 0 0..1 passing "1: a transistor of its bridge has broken through, 5 mohm across its supply"
+    stimulus bulk 110uF 20uF..1000uF differs "capacitance across its supply; that of the drive is some 110 uF of ceramics"
+    model {
+        inductor plus BAT B henries 0.1uH dcr 2.3mohm
+        inductor minus N GND henries 0.1uH dcr 2.3mohm
+        resistor plus_skin BAT B ohms 1ohm
+        resistor minus_skin N GND ohms 1ohm
+        // AWG 28, 120 mm: the thin ground wire lies beside the thick one.
+        resistor thin N ROW ohms 26mohm
+        capacitor bulk B N farads bulk esr 3mohm
+        ldo own B V3V3 N B volts 3.3V dropout_ohms 5ohm limit 0.5A iq 20mA en_volts 4V
+        load bridge B N amps 0A volts_min 4V
+        switch broken B N ron 5mohm roff 100Mohm closed shorted
+    }
+    behavior "drive.c" { symbol drive }
+}

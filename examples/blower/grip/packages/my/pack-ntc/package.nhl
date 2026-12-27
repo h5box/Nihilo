@@ -1,0 +1,29 @@
+package "0.1.0"
+brief "Thermistor with legs, glued to a cell"
+
+// Semitec, "AT Thermistor", pages 12 and 13: 10 kohm at 25 C, B 3435 K between 25 and 85 C, both 1 %; time constant 15 s, 2 mW/C, in air.
+// Its legs are 17 mm long. On a cell it is as warm as the skin of the cell; the core is warmer after minutes at 12 A.
+part PackNtc {
+    class sensor
+    off-board
+    mass 0.2g
+    brief "Semitec 103AT-2, 10 kohm, B 3435 K, 1 %, between the cells"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    stimulus temperature 25C -40C..110C "temperature of the cell that it touches"
+    stimulus connected 1 0..1 "0: one of its legs has come off"
+    param ohms resistance 10k
+    model {
+        resistor r A M ohms ohms
+        switch joint M B ron 1mohm roff 1Gohm closed 1
+    }
+    behavior "at103.c" { symbol at103 }
+    rating { watts 10mW; ambient -50C..110C }
+    source {
+        maker "Semitec"; mpn "103AT-2"; supplier "Semitec, or a shop for thermistors"
+        price 0.25USD // an estimate for 100 pieces
+        as-of "2026-12-27"; datasheet "https://www.semitec-global.com/uploads/2022/01/P12-13-AT-Thermistor.pdf"
+    }
+    body 4mm x 3.7mm x 2.4mm color "#f2f2f2"
+}
