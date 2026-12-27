@@ -20,8 +20,7 @@ enum {
 #define CSSON BIT(19)
 #define PLLON BIT(24)
 #define PLLRDY BIT(25)
-#define MCOSEL (15u << 24) /* of RCC_CFGR */
-#define CSSF BIT(8)        /* of RCC_CIFR */
+#define CSSF BIT(8) /* of RCC_CIFR */
 /* RCC_BDCR */
 #define LSEBYP BIT(2)
 #define RTCEN BIT(15)
@@ -52,6 +51,8 @@ static const oscillator oscillators[OSCILLATORS] = {
 
 /* timer.c */
 static void slow_plan(chip *c);
+/* pins.c */
+static void mco_follows(nh_part *p, chip *c);
 #ifndef CHIP_IS_G0
 static void timers_lose_clock(nh_part *p, chip *c);
 #endif
@@ -140,6 +141,25 @@ static uint32_t timer_cycles(const chip *c, int block) {
     return divider > 1 ? divider / 2 : 1;
 }
 
+/* RM 7.4.3, RM0444 5.4.3: what MCOSEL puts out at the pin MCO, divided as MCOPRE says; 0 for nothing. Of the PLL that
+ * is its output R. */
+static uint64_t mco_period(const chip *c) {
+    static const int8_t sources[] = {-1, -1, -1, O_HSI, O_HSE, -1, O_LSI, O_LSE, O_HSI48};
+    uint32_t code = c->rcc.cfgr >> 24 & 15, divided = c->rcc.cfgr >> 28 & 7;
+    uint64_t period = code == 1   ? c->rcc.sysclk
+                      : code == 5 ? pll_output(c, 'R')
+                      : code < sizeof sources && sources[code] >= 0 && oscillator_ready(c, sources[code])
+                          ? c->rcc.period[sources[code]]
+                          : 0;
+    return period << divided;
+}
+
+static nh_out rcc_out(chip *c, int n, int signal) {
+    (void)n;
+    (void)signal;
+    return c->rcc.mco ? PULSES : NH_LOW;
+}
+
 /* The oscillator that SW or SWS stand for, or -1 */
 static int system_source(uint32_t code) {
     return code < sizeof system_sources ? system_sources[code] : -1;
@@ -218,6 +238,7 @@ static void clocks_update(nh_part *p, chip *c) {
     for (int n = 0; n < BLOCKS; n++)
         if (blocks[n].kind->clock)
             blocks[n].kind->clock(p, c, blocks[n].n);
+    mco_follows(p, c);
     supply_current(p, c);
 }
 
@@ -465,8 +486,8 @@ static void write_cr(nh_part *p, chip *c, uint32_t value) {
 }
 
 static void write_cfgr(nh_part *p, chip *c, uint32_t value) {
-    if (value & MCOSEL)
-        refuse(p, "a clock at the pin MCO (MCOSEL in RCC_CFGR)");
+    if (mco_reserved(value))
+        nh_fault(p, "MCOSEL or MCOPRE in RCC_CFGR is set to a reserved value (%s)", CITE("7.4.3", "5.4.3"));
     if (system_source(value & SW) < 0)
         /* ChibiOS does this each time a G4 starts, while HSI is SYSCLK, and its boards run. */
         nh_note(p, "SW in RCC_CFGR is set to the reserved value %u; it is assumed that SYSCLK stays as it is (%s)",
@@ -608,4 +629,4 @@ static void rcc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
     }
 }
 
-static const block_kind rcc_kind = {.read = rcc_read, .write = rcc_write, .reset = rcc_reset};
+static const block_kind rcc_kind = {.read = rcc_read, .write = rcc_write, .reset = rcc_reset, .out = rcc_out};

@@ -18,6 +18,10 @@ enum {
 #define SW 3u
 enum { SWS_AT = 2, HPRE_AT = 4, PPRE1_AT = 8, PPRE2_AT = 11, CFGR_RESET = 5 };
 #define CFGR_PLAIN 0x7f003ff3u
+static bool mco_reserved(uint32_t cfgr) {
+    uint32_t source = cfgr >> 24 & 15;
+    return source == 2 || source > 8 || (source && (cfgr >> 28 & 7) > 4);
+}
 static const int8_t system_sources[] = {-1, O_HSI, O_HSE, O_PLL};
 /* RCC_PLLCFGR */
 #define PLLM 15u

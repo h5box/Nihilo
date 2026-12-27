@@ -93,6 +93,7 @@ enum { SIG_TX, SIG_RX, SIG_CTS, SIG_RTS };
 enum { SIG_SCK, SIG_MISO, SIG_MOSI, SIG_NSS };
 enum { SIG_SCL, SIG_SDA, SIG_SMBA };
 enum { SIG_OUT };
+enum { SIG_MCO };
 /* Debuggers are not modelled, but their pins are set up after a reset. */
 enum { SIG_JTMS_SWDIO, SIG_JTCK_SWCLK, SIG_JTDI, SIG_JTDO_SWO, SIG_JTRST };
 
@@ -339,6 +340,7 @@ struct chip {
         uint32_t reset[BUSES], on[BUSES], in_sleep[BUSES];
         uint64_t sysclk, hclk, pclk[2]; /* periods in femtoseconds, 0 while they stand still */
         uint64_t period[6];             /* of the oscillators and of the VCO, see clock.c */
+        uint64_t mco;                   /* of the clock at the pin MCO, 0 while there is none */
     } rcc;
     struct {
         uint32_t cr1, cr2, cr3, cr4, cr5, sr1;
