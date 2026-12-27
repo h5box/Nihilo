@@ -3,9 +3,9 @@
 mod common;
 
 use common::run;
-use nihilo_motion::reduced::{REDUCED, Reduced};
+use nihilo_motion::reduced::Reduced;
 use nihilo_motion::watch::*;
-use nihilo_motion::watched::{WATCHED, Watched};
+use nihilo_motion::watched::Watched;
 use nihilo_motion::*;
 use nihilo_native::cc::{Cc, HOST_FLAGS, Key};
 use std::path::{Path, PathBuf};
@@ -102,26 +102,14 @@ fn show() -> Show {
 }
 
 /// The program `main`, one of ours, with this machine in it. Under the sanitizers of gcc if they are asked for and there.
-fn built(show: &Show, main: (&str, &str), sanitized: bool) -> Option<PathBuf> {
+fn built(show: &Show, main: (&'static str, &str), sanitized: bool) -> Option<PathBuf> {
     let said = show.check();
     assert!(said.0.is_empty(), "{said:?}");
     let cc = Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache")).unwrap();
-    let own = [("machine.c", show.bodies.table("machine")), ("watched.c", show.table("watched"))];
-    let files = ENGINE.iter().chain(MATH).chain(REDUCED).chain(WATCHED).chain(WATCH).chain([&main]).map(|(n, t)| (*n, t.to_string()));
-    let at = cc.directory(files.chain(own)).unwrap();
-    let units = [
-        "nh_bodies.c",
-        "nh_math.c",
-        "nh_reduced.c",
-        "nh_watched.c",
-        "motion/motion.c",
-        "foc/foc.c",
-        "nh_watch.c",
-        main.0,
-        "machine.c",
-        "watched.c",
-    ];
-    let sources = units.map(|f| at.join(f));
+    let files = show.files(main);
+    let at = cc.directory(files.iter().map(|(name, text)| (name, text))).unwrap();
+    let units: Vec<&str> = files.iter().map(|f| f.0).filter(|f| f.ends_with(".c")).collect();
+    let sources: Vec<PathBuf> = units.into_iter().map(|f| at.join(f)).collect();
     let flags: Vec<String> = HOST_FLAGS.iter().map(|f| f.to_string()).chain([format!("-I{}", at.join("motion").display())]).collect();
     if sanitized {
         let exe = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("watched-{}", std::process::id()));
@@ -134,7 +122,7 @@ fn built(show: &Show, main: (&str, &str), sanitized: bool) -> Option<PathBuf> {
         assert!(out.status.success(), "{said}");
         return Some(exe);
     }
-    let objects = cc.objects(&sources.map(|f| (f, flags.clone())), Key::Path).unwrap();
+    let objects = cc.objects(&sources.into_iter().map(|f| (f, flags.clone())).collect::<Vec<_>>(), Key::Path).unwrap();
     let warnings: Vec<_> = objects.iter().flat_map(|b| &b.warnings.0).collect();
     assert!(warnings.is_empty(), "{warnings:#?}");
     let objects: Vec<PathBuf> = objects.into_iter().map(|b| b.path).collect();

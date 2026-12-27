@@ -1,4 +1,4 @@
-// Plays a plan with the machine that a page of `nihilo watch` brings: play.mjs PAGE PLAN, without a browser. Every hundredth of a second comes out as
+// Plays a plan with the machine that a page of `nihilo watch` brings: play.mjs PAGE PLAN, without a browser. What comes out every 10 ms is
 // its time and the places of the joints.
 import { readFileSync } from "node:fs";
 

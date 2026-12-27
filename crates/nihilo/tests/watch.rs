@@ -190,6 +190,29 @@ fn a_body_of_32_joints_keeps_on_its_feet_twice_as_fast_as_the_clock() {
     assert!((fastest / within - number(&fast["times"])).abs() < 1e-3, "{fastest}");
 }
 
+/// Let go on its toes it falls on its face and lies on the floor, not in it.
+#[test]
+fn whoever_falls_lies_on_the_floor() {
+    let dir = Dir::new("watch-fall");
+    let body = copied(&dir, "skeleton");
+    let toml = std::fs::read_to_string(body.join("watch.toml")).unwrap();
+    let (kinds, _) = toml.split_once("# Down on its knees").unwrap();
+    let fall =
+        "[plans.fall]\nseconds = 5\nstart = { left_ankle_pitch = 12, right_ankle_pitch = 12 }\nstop = [{ at = 0.3, pressed = true }]\n";
+    std::fs::write(body.join("watch.toml"), format!("{kinds}{fall}")).unwrap();
+    let v = nihilo(&body, &["watch"]);
+    assert!(v["ok"] == true && number(&v["result"]["plans"][0]["pace"]) > 1.0, "{v:#}");
+    let way = std::fs::read_to_string(body.join("build/watch/fall/motion.csv")).unwrap();
+    let names: Vec<&str> = way.lines().next().unwrap().split(',').collect();
+    let base = names.iter().position(|n| *n == "base.x").unwrap();
+    let last: Vec<f64> = way.lines().last().unwrap().split(',').map(|x| x.parse().unwrap()).collect();
+    let [_, _, z, w, x, y, q] = last[base..base + 7] else { panic!("{names:?}") };
+    // The balls of its pelvis have a radius of 50 mm.
+    assert!((0.045..0.3).contains(&z), "its pelvis is {z} m above the floor");
+    // Where its z axis points: it lies.
+    assert!((w * w + q * q - x * x - y * y).abs() < 0.5, "{last:?}");
+}
+
 #[test]
 fn what_is_wrong_in_the_plan_is_said() {
     let dir = Dir::new("watch-wrong");

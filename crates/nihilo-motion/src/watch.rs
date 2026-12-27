@@ -1,17 +1,16 @@
 //! A machine whose joints are a few numbers each, only to be looked at: the table for `c/nh_watch.c`, and what `c/watch.c` is asked and
 //! answers. How a machine moves is all that may be learnt from it, never that it passes.
 
-use crate::model::{Bodies, Joint, Pad, Shape, Solid};
-use crate::reduced::Reduced;
+use crate::model::{Bodies, ENGINE, Joint, MATH, Pad, Shape, Solid};
+use crate::reduced::{REDUCED, Reduced};
 use crate::space::{Pose, Turn};
-use crate::watched::{Tried, Watched};
+use crate::watched::{Tried, WATCHED, Watched};
 use nihilo_ir::{Diag, Diags};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
-/// C files beside [`ENGINE`](crate::ENGINE), [`MATH`](crate::MATH) and [`REDUCED`](crate::reduced::REDUCED) and [`WATCHED`](crate::watched::WATCHED). They want `motion` in the path of their headers.
-pub const WATCH: &[(&str, &str)] = &[
+const WATCH: &[(&str, &str)] = &[
     ("nh_watch.h", include_str!("../c/nh_watch.h")),
     ("nh_watch.c", include_str!("../c/nh_watch.c")),
     ("motion/motion.h", include_str!("../../../registry/firmware/motion/motion.h")),
@@ -339,6 +338,14 @@ impl Show {
             }
         }
         said
+    }
+
+    /// All C files of the machine with `main`, which is [`WATCHER`] or [`LIVE`], by their names in one directory. Those that end with `.c` are
+    /// compiled, with its `motion` in the path of the headers.
+    pub fn files(&self, main: (&'static str, &str)) -> Vec<(&'static str, String)> {
+        let own = [("machine.c", self.bodies.table("machine")), ("watched.c", self.table("watched"))];
+        let fixed = ENGINE.iter().chain(MATH).chain(REDUCED).chain(WATCHED).chain(WATCH).chain([&main]);
+        fixed.map(|(name, text)| (*name, text.to_string())).chain(own).collect()
     }
 
     /// C text that defines `const nh_watch <symbol>` and, beside it, `const nh_machine machine`. Call [`Show::check`] first.
