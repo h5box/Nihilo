@@ -148,6 +148,10 @@ It runs unchanged, as its makers released it:
   inductance. ODrive measures the inductance right and the resistance a quarter too high, mostly because of its dead time. The KRC actuator finds its
   zero and pushes with the torque that it is told. The simulation names eleven things that the firmware of moteus does and the manuals forbid or leave
   open.
+- AM32 2.22, a firmware for the speed controllers of model aircraft, built from its unchanged sources for an STM32G431, turns the mj5208 by its
+  back-EMF alone: 1.3 ms from a receiver give the speed that the duty, the constant and the drag of the motor say, within 3 % on
+  average; around that it hunts by 5 %, twenty times a second, and whether it does so on a real board is not known. Its boot loader is not there, and
+  only this one start, without a load, is compared. It runs at 160 MHz without the boost mode that the manual asks for: the simulation says so.
 - Artery's library for the AT32M412, with its own setup of the clocks and its application library for I2C. Artery's program for its low-voltage
   motor board calibrates three amplifiers and turns the motor it is set for, by its Hall sensors: 995 rpm of the 1000 it is told. With a load on the
   shaft it knows its speed to 2 % and the current that makes the torque to 10 %.

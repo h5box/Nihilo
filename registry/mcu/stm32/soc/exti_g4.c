@@ -175,8 +175,13 @@ static void exti_edge(nh_part *p, chip *c, int line, bool high) {
         exti_happens(p, c, line);
 }
 
-static void exti_rtc(nh_part *p, chip *c, bool on) {
-    exti_edge(p, c, 20, on);
+/* RTC asks for something else than it did. */
+static void exti_rtc(nh_part *p, chip *c, uint32_t was) {
+    uint32_t is = c->rtc.calls;
+    if ((is ^ was) & WUTF)
+        exti_edge(p, c, 20, is & WUTF);
+    if (!(is & RINGS) != !(was & RINGS))
+        exti_edge(p, c, 17, is & RINGS);
 }
 
 static bool exti_pending(const chip *c) {

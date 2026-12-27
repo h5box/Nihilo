@@ -315,6 +315,10 @@ int main(void) {
     num("master", (int)(both & 0xffff));
     num("slave", (int)(both >> 16));
     TRY(HAL_ADCEx_MultiModeStop_DMA(&adc1));
+    /* A sixteenth of HSI16 at PA8 instead of the pulses, measured in the same way */
+    HAL_RCC_MCOConfig(RCC_MCO_PA8, RCC_MCO1SOURCE_HSI, RCC_MCODIV_16);
+    HAL_Delay(1);
+    num("clock", TIM2->CCR1);
     out("done\n");
     for (;;) {
     }

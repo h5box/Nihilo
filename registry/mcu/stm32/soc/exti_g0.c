@@ -103,12 +103,13 @@ static void exti_edge(nh_part *p, chip *c, int line, bool high) {
 }
 
 /* 13.3.2: a direct line keeps no flag of its own. */
-static void exti_rtc(nh_part *p, chip *c, bool on) {
-    if (on && c->exti.emr[0] & BIT(19)) {
+/* RTC asks for something else than it did. */
+static void exti_rtc(nh_part *p, chip *c, uint32_t was) {
+    if (c->rtc.calls & ~was && c->exti.emr[0] & BIT(19)) {
         nh_cortex_wakes(p, &arm, c);
         c->replan = true;
     }
-    irq_line(p, c, IRQ_RTC_TAMP, on);
+    irq_line(p, c, IRQ_RTC_TAMP, c->rtc.calls);
 }
 
 static bool exti_pending(const chip *c) {

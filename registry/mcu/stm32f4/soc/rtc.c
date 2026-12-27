@@ -59,16 +59,24 @@ static uint64_t rtc_period(const chip *c) {
     return oscillator_ready(c, which) ? c->rcc.period[which] : 0;
 }
 
+/* How many periods of so many fs fit into a time, and how long some of them take: more than 64 bits after five hours */
+static uint64_t rtc_periods(nh_time time, uint64_t period) {
+    return (uint64_t)((unsigned __int128)time * 1000 / period);
+}
+static nh_time rtc_lasts(uint64_t periods, uint64_t period) {
+    return (nh_time)(((unsigned __int128)periods * period + 999) / 1000);
+}
+
 static uint64_t rtc_count(const chip *c) {
     const rtc *r = &c->rtc;
-    return r->count + (r->period && c->now > r->from ? (c->now - r->from) * 1000 / r->period : 0);
+    return r->count + (r->period && c->now > r->from ? rtc_periods(c->now - r->from, r->period) : 0);
 }
 
 static nh_time rtc_moment(const chip *c, uint64_t count) {
     const rtc *r = &c->rtc;
     if (!r->period || count == NEVER)
         return NEVER;
-    return count <= r->count ? c->now : r->from + ((count - r->count) * r->period + 999) / 1000;
+    return count <= r->count ? c->now : r->from + rtc_lasts(count - r->count, r->period);
 }
 
 /* Periods for a step of RTC_SSR, and for a second */
@@ -123,9 +131,9 @@ static void rtc_clock(nh_part *p, chip *c, int n) {
     if (period == r->period)
         return;
     if (r->period && c->now > r->from) {
-        uint64_t gone = (c->now - r->from) * 1000 / r->period;
+        uint64_t gone = rtc_periods(c->now - r->from, r->period);
         r->count += gone;
-        r->from += gone * r->period / 1000;
+        r->from += (nh_time)((unsigned __int128)gone * r->period / 1000);
     }
     if (!r->period || c->now < r->from)
         r->from = c->now;
