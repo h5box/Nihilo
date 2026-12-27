@@ -1,0 +1,18 @@
+part,what,pin,low,high,page
+all,amps,,-,2.5A,5
+all,peak-amps,,-,-,-
+all,absolute,IN1 IN2 DIAG_EN SEL THER,-0.3V,7V,4
+all,absolute,nFAULT,-0.3V,7V,4
+all,absolute,CS,-2.7V,7V,4
+all,absolute,CL,-0.3V,7V,4
+all,absolute,OUT1 OUT2,-,-,-
+all,absolute,VS,-,-,-
+all,operating,VS,4V,40V,5
+all,operating,IN1 IN2 DIAG_EN SEL THER,0V,5V,5
+all,operating,nFAULT,0V,5V,5
+all,max,nFAULT,-,2mA,6
+all,watts,,-,-,-
+all,theta-ja,,-,40.4C/W,5
+all,junction,,-40C,150C,4
+all,ambient,,-40C,125C,5
+all,esd-hbm,,-,4000V,5

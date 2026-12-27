@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Everlight,,,,-,1
+title,0603 Package Chip LED (0.6mm Height),,,,-,1
+document,DSE-0008402,,,,-,1
+revision,1,,,,-,1
+date,2013-03-07,,,,-,1
+address,https://evelta.com/content/datasheets/012-19-213-Y2C-CQ2R2L-3T-CY.pdf,,,,,-
+sha256,68ce19e03e211ae4797044808b05bc10c6bf0e6e9a5d076276e5d3289fdd2226,,,,,-
+pages,11,,,,,-
+number,19-213/Y2C-CQ2R2L/3T(CY),0603,-40C..85C,reel 3000,-,1

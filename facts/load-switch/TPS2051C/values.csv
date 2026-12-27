@@ -1,0 +1,41 @@
+part,item,least,typical,most,unit,condition,page
+all,switches,-,1,-,x,-,1
+TPS2051CDBVR,on_ohms,-,97,154,mohm,vin=4.5V..5.5V; typ at 5V 25C,8
+TPS2065CDBVR,on_ohms,-,96,154,mohm,vin=4.5V..5.5V; typ at 5V 25C,8
+all,quiescent_current,-,65,90,uA,vin=4.5V..5.5V; typ at 5V 25C,8
+all,shutdown_current,-,0.01,10,uA,vin=4.5V..5.5V; typ at 5V 25C,8
+all,leakage,-,-,-,A,-,-
+TPS2051CDBVR,limit_current,0.65,0.85,1.05,A,-,8
+TPS2065CDBVR,limit_current,1.2,1.55,1.9,A,-,8
+all,limit_constant,-,-,-,V,-,-
+all,limit_set,-,-,-,A,-,-
+all,short_current,-,-,-,A,-,-
+all,limit_delay,-,2,-,us,-,8
+all,on_delay,1,1.4,1.8,ms,vin=5V; CL=1uF RL=100ohm,9
+all,rise_time,0.4,0.55,0.7,ms,vin=5V ct=0F; CL=1uF RL=100ohm,9
+all,off_delay,1.3,1.65,2,ms,vin=5V; CL=1uF RL=100ohm,9
+all,slope_formula,-,no,-,-,-,9
+all,discharge_ohms,300,470,800,ohm,-,8
+all,reverse,-,blocked,-,-,-,14
+all,reverse_threshold,-,-,-,V,-,-
+all,status_low,-,-,0.2,V,isink=1mA,8
+all,status_delay,6,9,12,ms,-,8
+all,input_capacitor,-,0.1,-,uF,-,18
+all,enable_high,2,-,-,V,-,5
+all,enable_low,-,-,0.7,V,-,5
+all,enable_rise,-,-,-,V,-,-
+all,enable_fall,-,-,-,V,-,-
+all,enable_active,-,high,-,-,-,3
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,ohm,-,-
+all,enable_current,-,0,1,uA,-,8
+all,lockout_rise,3.5,3.75,4,V,-,8
+all,lockout_fall,-,-,-,V,-,-
+all,lockout_hysteresis,-,0.14,-,V,-,8
+all,theta_jb,-,51.4,-,C/W,-,6
+all,theta_jc_bottom,-,-,-,C/W,-,-
+all,junction_most,-,-,-,C,-,-
+all,shutdown_temperature,135,-,-,C,-,8
+all,shutdown_release,-,-,-,C,-,-
+all,shutdown_hysteresis,-,20,-,C,-,8
+all,counts_from,-,-,-,-,pin=-,-

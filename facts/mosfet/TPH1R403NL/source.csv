@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Toshiba Electronic Devices & Storage Corporation,,,,,1
+title,TPH1R403NL Silicon N-channel MOS (U-MOSVIII-H),,,,,1
+document,-,,,,,-
+revision,3.0.A,,,,,1
+date,2026-04-14,,,,,1
+address,https://toshiba.semicon-storage.com/info/TPH1R403NL_datasheet_en_20191030.pdf?did=14296&prodName=TPH1R403NL,,,,,-
+sha256,12a06e5d86ab4f4fd7d9dc543e2c7d85796f29c18ecd32b010ac4c99267ede17,,,,,-
+pages,10,,,,,-
+number,"TPH1R403NL,L1Q",SOP-Advance,-,-,-,1

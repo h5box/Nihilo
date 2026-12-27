@@ -1,0 +1,15 @@
+part,what,pin,low,high,page
+all,amps,,-,4A,4
+all,peak-amps,,-,-,-
+all,absolute,VS,-,-,-
+all,absolute,OUT,-,-,-
+all,absolute,IN DIAG_EN,-0.3V,7V,4
+all,absolute,CL,-0.3V,7V,4
+all,absolute,CS,-2.7V,6.5V,4
+all,operating,VS,5V,40V,4
+all,operating,IN DIAG_EN,0V,5V,4
+all,watts,,-,-,-
+all,theta-ja,,-,41C/W,5
+all,junction,,-40C,150C,4
+all,ambient,,-40C,125C,4
+all,esd-hbm,,-,4000V,4
