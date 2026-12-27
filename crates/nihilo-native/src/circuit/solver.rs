@@ -385,7 +385,7 @@ impl Writer<'_, '_> {
                 self.out += &typed(card);
                 let low = ends[2];
                 let guess = self.choke_amps(e);
-                let _ = writeln!(self.declare, "nh_twin p{i};\nnh_tread z{i} = {{{guess}, {{0, 0, 0}}, -1, false}};");
+                let _ = writeln!(self.declare, "nh_twin p{i};\nnh_tread z{i} = {{.amps = {guess}, .zone = -1}};");
                 let _ = writeln!(self.evaluate, "p{i} = {function}(e{i}, {}, {}, &z{i});", across(a, low), across(b, low));
                 self.treads.push(format!("!z{i}.cut"));
                 if e.pair.is_none() {
