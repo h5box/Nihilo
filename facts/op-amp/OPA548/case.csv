@@ -35,7 +35,7 @@ TO-220-7,height,14.22,-,14.99,mm,36
 TO-220-7,leads_down,12.78,-,14.50,mm,36
 TO-220-7,below_across,-,-,-,mm,-
 TO-220-7,below_along,-,-,-,mm,-
-TO-220-7,tab_width,-,-,-,mm,-
+TO-220-7,tab_width,9.91,-,10.41,mm,36
 TO-220-7,tab_length,-,-,-,mm,-
 TO-220-7,land_pitch,-,-,-,mm,-
 TO-220-7,land_centres,-,-,-,mm,-

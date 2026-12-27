@@ -953,9 +953,9 @@ op-amp/OPA197,limits.csv,OPA197IDBVR: over-supply,confirmed
 op-amp/OPA197,limits.csv,OPA2197IDR: over-supply,confirmed
 op-amp/OPA197,values.csv,OPA197IDBVR: counts_from,confirmed
 op-amp/OPA197,values.csv,OPA2197IDR: counts_from,confirmed
-op-amp/OPA548,values.csv,offset_hot,
-op-amp/OPA548,case.csv,OPA548FKTWT: below_across,
-op-amp/OPA548,case.csv,OPA548T: tab_width,
+op-amp/OPA548,values.csv,offset_hot,confirmed
+op-amp/OPA548,case.csv,OPA548FKTWT: below_across,confirmed
+op-amp/OPA548,case.csv,OPA548T: tab_width,corrected
 comparator/LM2903,source.csv,LM2903AVQDR,confirmed
 comparator/LM2903,source.csv,LM193DR,confirmed
 comparator/LM2903,source.csv,LM2903BIDR,confirmed
@@ -968,8 +968,8 @@ comparator/LM2903,source.csv,LM393ADR,confirmed
 comparator/LM2903,source.csv,LM393BIDR,confirmed
 comparator/LM2903,source.csv,LM393D,confirmed
 comparator/LM2903,source.csv,LM393DR,confirmed
-comparator/TLV3012,limits.csv,operating IN+,
-comparator/TLV3012,limits.csv,operating IN-,
+comparator/TLV3012,limits.csv,operating IN+,confirmed
+comparator/TLV3012,limits.csv,operating IN-,confirmed
 comparator/TLV3201,values.csv,delay_falling,
 comparator/TLV3201,values.csv,delay_rising,
 comparator/TLV7031,pins.csv,TLV7031DBVR: pad 1,confirmed
@@ -995,11 +995,11 @@ bipolar/PBSS4350T,source.csv,"PBSS4350T,215",corrected
 bipolar/TIP120,pins.csv,pads,confirmed
 bipolar/TIP120,values.csv,shunt_ohms,confirmed
 bipolar/TIP120,case.csv,tab_width,corrected
-mosfet/FQP30N06L,source.csv,document,
-mosfet/FQP30N06L,pins.csv,pads,
-mosfet/FQP30N06L,case.csv,pads,
-mosfet/IRF4905,source.csv,document,
-mosfet/IRF4905,pins.csv,pads,
+mosfet/FQP30N06L,source.csv,document,confirmed
+mosfet/FQP30N06L,pins.csv,pads,confirmed
+mosfet/FQP30N06L,case.csv,pads,confirmed
+mosfet/IRF4905,source.csv,document,confirmed
+mosfet/IRF4905,pins.csv,pads,confirmed
 mosfet/IRF540N,pins.csv,pads,
 mosfet/IRF540N,case.csv,tab_width,
 mosfet/IRF9540N,pins.csv,pads,
@@ -1027,5 +1027,5 @@ analog-switch/CD74HC4051,values.csv,on_capacitance,corrected
 analog-switch/CD74HC4051,values.csv,on_time,confirmed
 analog-switch/CD74HC4051,values.csv,off_time,confirmed
 analog-switch/CD74HC4051,values.csv,supply_current,confirmed
-analog-switch/TMUX1119,limits.csv,amps,
-analog-switch/TMUX1119,values.csv,on_time,
+analog-switch/TMUX1119,limits.csv,amps,confirmed
+analog-switch/TMUX1119,values.csv,on_time,confirmed
