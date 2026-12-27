@@ -1,0 +1,9 @@
+- 1757019 (MSTB 2,5/ 2-ST-5,08, 21 pp.) is primary and 1757022 (MSTB 2,5/ 3-ST-5,08, 21 pp.) is `_b`; both are Phoenix Contact online-catalog PDFs generated Mar 14, 2025 (no document number or revision printed).
+- No `lands.csv`: both parts are cable-mounted pluggable screw-terminal sockets with no PCB pins or recommended land pattern.
+- `facing` is `-` (cable-mounted, 0 deg conductor-to-mating direction; derating plots on pp. 7-18 show mating with both horizontal and vertical COMBICON headers, e.g. CC 2,5, CCV 2,5, MSTB 2,5/...-G-5,08, MSTBA, MSTBV). No mating header order numbers are printed, so `mates` is `-`.
+- `limits.csv` uses the smallest rated values: `amps=10A` (cULus/CSA Use group D, p. 19; IEC nominal is 12 A, UL/CSA Use group B is 15 A) and `volts=250V` (IEC 60664-1 III/3, pp. 2, 6; III/2 is 320 V, II/2 is 630 V, UL/CSA is 300 V).
+- `ratings` records first-listed ratings per standard: `norm=ul` 15 A / 300 V (Use group B; D is 10 A / 300 V), `norm=csa` 15 A / 300 V (Use group B; D is 10 A / 300 V), `norm=iec` 12 A / 320 V (nominal, III/2).
+- `wire` is 12..24 AWG from Connection data (p. 2; also 0.2..2.5 mm2 rigid/flexible). Approvals (p. 19) list wider ranges: cULus 30-12 AWG and CSA 28-12 AWG.
+- `withstand` is 2.21 kV from Climatic test (ISO 6988 power-frequency withstand voltage, p. 5; duration not stated); impulse withstand is 4.8 kV (p. 5).
+- `ambient` -40..100 C (operation) depends on the derating curve (p. 5; assembly -5..100 C, storage/transport -40..70 C).
+- `packing` is `box 100` (Packing unit: 100 pc, packed in cardboard, p. 1). Recommended ferrule crimping tool: 1212034 CRIMPFOX 6 (p. 3).

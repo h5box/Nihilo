@@ -1,0 +1,8 @@
+- Ordering table (p. 1) lists B3XXA-13-F with example B320A-13-F (included in source.csv with volts=20V); B330A, B350A, and B360A are not printed in full with -13-F and are omitted per rule. No ambient Op Temp is given in Ordering Information (source.csv ambient is -; TJ is -55 to +150 C, p. 2).
+- Thermal Characteristics (p. 2) lists two RthJA values: 140 C/W (Note 7, FR-4 minimum recommended pad layout, matching PD = 850 mW) and 100 C/W (Note 8, 2x3 mm copper pad). theta-ja takes the first (140C/W); RthJT (25 C/W, Note 8) is entered as theta_jl.
+- IO = 3.0 A is rated at terminal temperature TT = +100 C (p. 2, entered with where=lead); Fig. 6 (p. 3) mislabels the terminal temperature axis symbol as TA.
+- Fig. 3 (p. 3) mislabels the x-axis unit as (V) instead of (%) ("PERCENT OF RATED REVERSE VOLTAGE"); vr=8V is 20% (one-fifth) of 40 V.
+- forward_curve (Fig. 1, p. 2, TA = 25 C) and reverse_curve (Fig. 3, p. 3, 20% = 8 V) were read from zoomed rasterized curves with grid overlays.
+- Page 5 refers to AP02002 and AP02001 on diodes.com for the latest SMA outline and pad layout (not fetched; diodes.com is on the skip list).
+- IR in Electrical Characteristics (p. 2) is measured at TA = +25 C / +100 C using a short pulse test (Note 9), mapped to tj=25C / tj=100C.
+- B340A is AEC-Q101 qualified (p. 1).

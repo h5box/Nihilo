@@ -1,0 +1,10 @@
+- Primary PDF is 1715721 (MKDS 1,5/ 2-5,08, Mar 21, 2025, 10 pp.); second PDF (`_b`) is 1715734 (MKDS 1,5/ 3-5,08, Mar 21, 2025, 10 pp.); both served by RS Online.
+- Electrical properties (p.2) list nominal 17.5 A / 400 V (III/3: 250 V, III/2: 400 V, II/2: 630 V, 4 kV surge); p.8 approvals list CSA 300 V / 10 A (B, D), cULus 300 V / 15 A (B) and 10 A (D), and VDE 400 V / 24 A. limits.csv takes the smallest: 10 A (p.8) and 250 V (p.2); values.csv ratings keeps cULus Use group B (15 A) as first printed for norm=ul v=300V per rule 1.6d.
+- Ambient operation is -40°C to 105°C depending on derating curve (p.5); p.4 notes ambient plus temperature rise must not exceed the upper limiting temperature. No derating diagram is rendered on p.7 (placeholder icon).
+- wire is 14..26 AWG from the Conductor connection table (p.2; also 0.14..2.5 mm² rigid, 0.14..1.5 mm² flexible). Approvals list slightly different AWG ranges: CSA 28-14, cULus 30-14 (p.8).
+- Pins are unmarked/symmetric on this alignable screw terminal block, so first is `-`.
+- height is 13.8 mm (Installed height, board to top); p.4 also lists Height [h] = 17.3 mm, which includes the 3.5 mm solder pin below the board (leads_down=3.5).
+- p.7 drilling plan shows holes only (Ø1.3 mm, no copper pad sizes); 4.6 mm is from the front face of the housing to the pin row, not from a PCB edge (edge=`-`).
+- Packing unit is 250 pc packed in cardboard (`box 250`, p.1).
+- Only 1715721 and 1715734 are in the source PDFs (one part per PDF); contact_ohms and withstand are not printed (p.4 gives insulation resistance > 5 MΩ only).
+- Note on application (p.3): 2- and 3-position blocks have one solder pin per contact and must be supported while tightening (0.5..0.6 Nm).

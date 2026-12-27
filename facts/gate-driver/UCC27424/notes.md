@@ -1,0 +1,9 @@
+- Package Option Addendum (p. 25, 5-Dec-2026) gives Op temp -40 to 105 C (source.csv ambient), contradicting p. 1, p. 3, p. 5 (TJ), and p. 6 (TA = -40 to 125 C, used for limits.csv ambient).
+- UCC27423D appears in Table 4 (p. 3) but is absent from the addendum (p. 25), so it is omitted from source.csv; .A variants and UCC27424DR1G4 (ends in G4) are omitted per rule. UCC27425D/DR invert OUTA only (written inverted=OUTA in differs).
+- Abs max (p. 5) gives no voltage limit for OUTA/OUTB, only IOUT_DC 0.2 A and IOUT_PULSED 4.5 A (0.5 us). INA/INB and ENBA/ENBB max is 6 V or VDD + 0.3 V (whichever is larger), so absolute high is - with over-supply 0.3V from VDD.
+- Electrical Characteristics (p. 6) specifies VDD = 4.5 V to 15 V, narrower than Recommended Operating Conditions (4 V to 15 V, p. 5).
+- source_current and sink_current come from the single Output current row in 6.5 (TYP 4 A at VDD = 14 V); 8.2.2.1 (p. 16, non-spec bench test) finds 4.8 A source / 4.5 A sink at 15 V and 3.7 A source / 4.28 A sink at 12 V.
+- IDD in 6.5 (p. 6) lists four input states for UCC27424; supply_current takes the first (INA=INB=0V, 300/450 uA). With INA=INB=HIGH it is 1200/1800 uA; when disabled (ENBA=ENBB=0V) it is 300/450 to 600/900 uA.
+- INA/INB and ENBA/ENBB rows in 6.5 all include a TYP between MIN and MAX, so they are entered as input_rise/input_fall thresholds (input_high/input_low are -). Enable hysteresis is 0.15/0.55/0.90 V (p. 6).
+- delay_match (1 ns typ) is from Table 7-1 (p. 13); 6.5 omits it. Dissipation on p. 7 (344-655 mW for D) is at TA = 70 C, not 25 C (650 mW, p. 5).
+- Table 5-1 (p. 4) misprints INB as "input signal of the A driver", and Table 6.3 (p. 5) labels ENBA/ENBB as "ENA and ENB".

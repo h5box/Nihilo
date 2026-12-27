@@ -1,0 +1,14 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,UCC2742x Dual 4-A High Speed Low-Side MOSFET Drivers With Enable,,,,,1
+document,SLUS545F,,,,,1
+revision,F,,,,,1
+date,NOVEMBER 2023,,,,,1
+address,https://www.ti.com/lit/ds/symlink/ucc27424.pdf,,,,,-
+sha256,4d8593ee9d2ec48ef0eb6c46e9b39fc0577f6c1d1a8ef3b4c2c31c4c9cce9d77,,,,,-
+pages,44,,,,,-
+number,UCC27424DR,SOIC-8,-40C..105C,reel 2500,-,25
+number,UCC27423DR,SOIC-8,-40C..105C,reel 2500,inverted=all,25
+number,UCC27424D,SOIC-8,-40C..105C,-,-,25
+number,UCC27425D,SOIC-8,-40C..105C,-,inverted=OUTA,25
+number,UCC27425DR,SOIC-8,-40C..105C,reel 2500,inverted=OUTA,25

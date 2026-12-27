@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Diodes Incorporated,,,,,1
+title,B320A - B360A 3.0A SURFACE MOUNT SCHOTTKY BARRIER RECTIFIER,,,,,1
+document,DS30891,,,,,1
+revision,17 - 2,,,,,1
+date,September 2015,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/f107862e918a45fe8f064eda92e38c1f.pdf?productCode=C85098,,,,,-
+sha256,4eec579d89a9abbe71ac6bec7f94f6e9c19f86a9c033eef78952acbdf96cf66e,,,,,-
+pages,6,,,,,-
+number,B340A-13-F,SMA,-,reel 5000,-,1
+number,B320A-13-F,SMA,-,reel 5000,volts=20V,1
