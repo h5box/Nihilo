@@ -126,7 +126,7 @@ sha256 = "e7802f852cce477a188ba6d26306f6363dcaeaef65dbe2f60620823902d85ac8"
 
 [packages."relay/grk"]
 version = "1.0.0"
-sha256 = "2df97bc9dbb59c045f01f094777f2f3c6f5d9d55541834ebcd032656dc352714"
+sha256 = "a33ad8a2c102c79fbdffaf8fad3982db1a791cfc8e2ee971e6bfee02a970ac3a"
 
 [packages.rig]
 version = "1.0.0"
