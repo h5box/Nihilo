@@ -3212,6 +3212,7 @@ that no scenario uses. Write a scenario that needs it.
 A clock of a controller that runs at half or twice its speed cannot be played yet, nor can a scenario
 with several devices, and `--rounds` leaves out what comes later. Nor is a fault that comes after another one, or beside it, if the circuit with the
 switches of both takes too long (H008): it is named with those after or beside which it was not played. What is named here was not judged.
+`report/faults.md` and `order.md` of a package have all of it by name, `order.md` with what came to no verdict (H008).
 
 ### H011 - Nobody is told of a fault, and the source forbids that
 
