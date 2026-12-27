@@ -1,0 +1,7 @@
+- PNP device: all negative voltages and currents are written without minus signs per forms.md rule 1.9.
+- Thermal table lists FR-5 board (1.0 x 0.75 x 0.062 in., 225 mW, 556 C/W) and Alumina substrate (0.4 x 0.3 x 0.024 in. 99.5% alumina, 300 mW, 417 C/W); FR-5 board is used as the only PCB board (also lower wattage, listed first), though the alumina substrate has smaller area.
+- Peak collector current, RthetaJC, RthetaJL, and ambient operating temperature range are not given; TJ, Tstg is -55 to +150 C (derating above TA = 25 C: 1.8 mW/C on FR-5, 2.4 mW/C on alumina).
+- VBE(sat), Cob (Cobo), and Cib (Cibo) appear only as curves on p. 3 (Figs. 3 and 7), not in the table on p. 2, so left as `-`.
+- Ordering table on p. 5 includes five `-NC` OPNs marked "(Under Development)" added in Rev. 11; S-prefix parts (`SMMBTA56*`) are automotive AEC-Q101/PPAP qualified with identical electrical ratings.
+- Case drawing is embedded on pp. 7-8 (CASE 318, Issue AV, doc 98ASB42226B, dated 01 DEC 2026); mechanical table gives e = 1.78/1.90/2.04 mm (pins 1 to 2), while footprint prints 0.95 mm pitch, used for `pitch` per forms.md.
+- On p. 2, `fT` is measured at IC = -100 mA, VCE = -1.0 V, f = 100 MHz (Note 4); `hFE` has no upper limit in the table.

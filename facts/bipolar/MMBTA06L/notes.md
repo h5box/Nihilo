@@ -1,0 +1,9 @@
+- Datasheet MMBTA05LT1/D Rev. 12 covers MMBTA05L (60 V) and MMBTA06L (80 V); Case 318 Issue AV (98ASB42226B, dated 01 DEC 2026) is embedded on pages 7-8.
+- watts (225 mW) and theta-ja (556 C/W) use the FR-5 board (1.0 x 0.75 x 0.062 in.), not the Alumina substrate (0.4 x 0.3 x 0.024 in., 300 mW, 417 C/W), because FR-5 is the PCB board and first listed.
+- collector_base (VCBO = 80 V) stands in a single Value column under MAXIMUM RATINGS and is placed in most.
+- peak-amps, base_saturation, output_capacitance, and input_capacitance are absent from tables (only curves in Figs. 3, 7, 11-12), so left -.
+- MAXIMUM RATINGS lists ESD only by class (HBM Class 3B, MM Class C, CDM Class IV), without voltages; no ambient operating range is printed (only TJ, Tstg = -55 to +150 C).
+- Package drawing prints pin 1-2 spacing e = 1.78/1.90/2.04 mm; pitch (0.95 mm) comes from the recommended footprint "0.95 PITCH" on page 7 per forms.md for SOT-23.
+- L (0.30/0.43/0.55 mm) is entered for lead_length (flat foot on seating plane); L1 (0.35/0.54/0.69 mm) runs to the body wall.
+- All 14 full OPNs from page 5 are listed; S/NSV denote AEC-Q101 automotive qualification and -NC variants were added in Rev. 12 without explanation in the datasheet.
+- All 6 MMBTA05L OPNs carry differs = "volts=60V collector_base=60V".

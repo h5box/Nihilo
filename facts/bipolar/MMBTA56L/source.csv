@@ -1,0 +1,19 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"Driver Transistors PNP Silicon MMBTA55L Series, MMBTA56L Series, SMMBTA56L Series",,,,,1
+document,MMBTA55LT1/D,,,,,1
+revision,11,,,,,1
+date,"November, 2026",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/mmbta55lt1-d.pdf,,,,,-
+sha256,9c1eff0f497e07675fd943066dea6d7b951a9bc480d670ba94a5f46f6f320ffb,,,,,-
+pages,9,,,,,-
+number,MMBTA56LT1G,SOT-23,-,reel 3000,-,5
+number,MMBTA55LT1G,SOT-23,-,reel 3000,volts=60V collector_base=60V,5
+number,MMBTA55LT1G-NC,SOT-23,-,reel 3000,volts=60V collector_base=60V,5
+number,MMBTA56LT1G-NC,SOT-23,-,reel 3000,-,5
+number,SMMBTA56LT1G,SOT-23,-,reel 3000,-,5
+number,SMMBTA56LT1G-NC,SOT-23,-,reel 3000,-,5
+number,MMBTA56LT3G,SOT-23,-,reel 10000,-,5
+number,MMBTA56LT3G-NC,SOT-23,-,reel 10000,-,5
+number,SMMBTA56LT3G,SOT-23,-,reel 10000,-,5
+number,SMMBTA56LT3G-NC,SOT-23,-,reel 10000,-,5

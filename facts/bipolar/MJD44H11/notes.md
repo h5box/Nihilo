@@ -1,0 +1,9 @@
+- `MJD44H11T4G` (NPN) and `MJD45H11T4G` (PNP) share common ratings (p1: minus sign for PNP omitted) and differ in `polarity`, `Ccb`, and `fT`.
+- `limits.csv` `watts` is 1.75 W at `TA = 25°C` on minimum recommended pads (Note 1); `TC = 25°C` rating is 20 W. `RθJA = 71.4 °C/W` (Note 2) and `RθJC = 6.25 °C/W` are under Max (p2).
+- `VEBO` is printed as `VEB` (5 V, p1); `VCBO` and `VBE(on)` are not tabulated. `Ccb` (p2) is mapped to `output_capacitance`.
+- `VCE(sat)` is tested at `IB = 0.4 A` while `VBE(sat)` is tested at `IB = 0.8 A` (both `IC = 8 A`, p2).
+- `ambient` in `source.csv` is `-` (`TJ, Tstg = -55 to +150 °C` on p1, no ambient range in ordering table).
+- `NJV` prefix (p7) marks AEC-Q101 automotive parts; `MJD44H11T5G` (`369C`) is in the `DISCONTINUED` table (p7). IPAK (`369D`) and discontinued `369G` parts are omitted.
+- p1 lists `ESD – HBM 3B V` and `MM C V` (JEDEC classes, not voltages; `esd-hbm` not required for `bipolar`).
+- `DPAK` (`CASE 369C`, Issue L, p9–10): `D` is body across (6.10 nom) and `E` is body along (6.54 nom); `Z ≥ 3.93 mm` is under-body pad length, `L3 = 0.89–1.27 mm` is outer tab protrusion.
+- Pin 2 is a cropped collector stub lead with no dedicated land on the footprint (p9); `land_pitch` is omitted because only outer span `6.17 mm` across pads 1 and 3 is printed.
