@@ -1,0 +1,10 @@
+- Datasheet covers DRV8320/DRV8320R/DRV8323/DRV8323R; DRV8320S has no buck regulator and no current sense amplifiers.
+- Orderables DRV8320HRTVR/DRV8320HRTVT share WQFN-32 (RTV) but have hardware interface (no SPI); `gate-driver` has no `differs` key for interface.
+- Pin kinds: VCP is `passive` (high-side floating supply), CPH/CPL `analog` (pump cap pins), VDRAIN and SLA/SLB/SLC `analog` (VDS sense inputs).
+- Abs max transients excluded: CPL -1V (1us), GHx -7V (200ns), SHx -7V..VM+7V (200ns) & VCP-2V (1us), GLx -1.5V (200ns), SLx -3V..3V (200ns); GHx/SHx min is -2V at VM/VDRAIN=65V.
+- `dead_time` (100ns), `source_current` (1000mA), `sink_current` (2000mA) use SPI defaults (p59-61); SPI selects 50/100/200/400ns, 10..1000mA source, 20..2000mA sink.
+- `control=two` and `interlock=yes` reflect default 6x PWM mode (`PWM_MODE=00b`); SPI Independent PWM mode (`11b`, p33) allows shoot-through if HS and LS are both high.
+- `R_OFF` (480kohm GHx-to-SHx, 150kohm GLx-to-PGND, p16) is a passive hold-off resistor in sleep/disabled state, not active driver `pulldown_ohms`.
+- High-side supply uses a doubler charge pump (no bootstrap diode); `boot_operating` is VCP w.r.t. VM at VM=13V (lower at VM=6..10V) and `boot_lockout_fall` is 2.8V above VM (VVM+2.8V).
+- `I_VMQ` sleep current is 12uA typ / 20uA max at 25C (50uA max at 125C); `shutdown_release` (160C, p48) applies to the buck regulator, not the gate driver.
+- Datasheet gives no standalone continuous `watts` rating, `delay_match`, `rise_time`, or `fall_time`; `R_thetaJA=32.9C/W` (RTV, p13).

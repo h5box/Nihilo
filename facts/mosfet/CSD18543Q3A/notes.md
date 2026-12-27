@@ -1,0 +1,8 @@
+- Order numbers CSD18543Q3A.B and CSD18543Q3AT.B on page 11 are excluded per the TI .B plating rule.
+- Revision * is TI's initial release (December 2016, page 2).
+- Abs Max table (p. 1) gives ambient TA = 25 °C ID = 12 A and PD = 2.8 W (footnote 1: typical RθJA = 45 °C/W on 1 in², 2-oz Cu FR4). Case-limited ratings: silicon 60 A (TC = 25 °C), package 35 A, PD = 66 W (TC = 25 °C).
+- Thermal Information table (p. 3) gives only MAX RθJA = 55 °C/W (1 in², 2-oz Cu FR4); p. 4 also shows min-pad MAX RθJA = 160 °C/W. Used 55 C/W from the thermal table per forms.md rule 3.
+- Case dimensions (p. 8) show overall span as "3.5 / 3.1 TYP" (entered as least 3.1, most 3.5); marketing text says 3.3 mm × 3.3 mm while body is 2.9..3.1 × 3.05..3.25 mm.
+- Lead length on p. 8 is 0.25..0.55 mm for pins 1–4 (drain fingers 5–8 connected to EP are 0.32..0.52 mm); land pattern (p. 9) gives copper length (0.6) mm for pads 1–4 and (0.635) mm for fingers 5–8.
+- Optional Note 4 metalized tie-bars on top/bottom edges of EP (p. 8) are not electrical pins; pins.csv lists 9 pads (1–3 S, 4 G, 5–8 D, EP D).
+- IDM (156 A) footnote (p. 1): max RθJC = 1.9 °C/W, pulse ≤ 100 µs, duty cycle ≤ 1%. EAS = 55 mJ (ID = 33 A, L = 0.1 mH, RG = 25 Ω).

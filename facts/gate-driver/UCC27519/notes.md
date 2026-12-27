@@ -1,0 +1,9 @@
+- `control` is `-` and `interlock` is `no` because UCC27519 is a single-channel low-side driver (no high/low pair); p.1 and p.16 describe internal anti-shoot-through for its own output stage.
+- `supply_current` is `most 1 mA` from Sec. 12.4 prose (p.24, "less than 1 mA"; Fig. 7 shows ~0.22 mA at 25 C, VDD=12 V); Table 8.5 (p.6) only lists UVLO startup current `IDD(off)` at VDD=3.4 V (51/85/123 uA for IN+=VDD, 51/70/103 uA for IN+=GND).
+- Table 8.1 (p.5) rates `OUT` for 0.3 A continuous (`IOUT_DC`) and 4 A pulsed for 0.5 us (`IOUT_pulsed`), which `limits.csv` does not capture for a `passive` pin.
+- `pullup_ohms` (`ROH` = 5.0/7.5 ohm at 12 V, 5.0/11.0 ohm at 4.5 V) is the DC P-channel resistance only; p.16 and p.24 note effective hybrid pull-up resistance during switching is approximately `1.4 * ROL`.
+- `input_rise`/`input_fall` for `IN+` are printed in `%VDD` in Table 8.5 (p.6) and written as `xVCC` fractions; Table 8.5 and p.3 give 16% VDD hysteresis while Sec. 9.3.3 prose (p.15) says 19% VDD.
+- Sec. 9.1 (p.13) says 13 ns typ delay and Table 2 lists `VIN_H=70% VDD, VIN_L=30% VDD` (inconsistent with Table 8.5/8.6 p.6-7 and p.1/p.3/p.16, which give 17 ns typ and 55%/39% VDD).
+- `input_ohms`/`input_pull` come from Fig. 19 (p.14): EN 200 kohm pull-up to VDD, IN+ 230 kohm pull-down to GND (UCC27518 Fig. 18 has IN- pulled up to VDD by 200 kohm).
+- `source.csv` omits `.A` and `G4` orderable variants from p.26 (plating-only suffixes); `UCC27518DBVR`/`DBVT` differ from `UCC27519DBVR` by `inverted=all`.
+- `theta_jc_bottom` is `-` because Table 8.4 (p.5) gives only `RthetaJC(top) = 85.8 C/W` and SOT-23-5 has no exposed bottom pad.

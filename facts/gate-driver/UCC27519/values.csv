@@ -1,0 +1,49 @@
+item,least,typical,most,unit,condition,page
+outputs,-,1,-,x,-,1
+arrangement,-,low-side,-,-,-,1
+control,-,-,-,-,-,-
+inverted,-,none,-,-,-,4
+interlock,-,no,-,-,-,1
+dead_time,-,-,-,s,rdt=-,-
+source_current,-,4,-,A,-; vdd=12V cl=0.22uF fsw=1kHz,6
+sink_current,-,4,-,A,-; vdd=12V cl=0.22uF fsw=1kHz,6
+pullup_ohms,-,5.0,7.5,ohm,-; vdd=12V iout=10mA,6
+pulldown_ohms,-,0.5,1.0,ohm,-; vdd=12V iout=10mA,6
+rise_time,-,8,12,ns,cl=1.8nF,7
+fall_time,-,7,11,ns,cl=1.8nF,7
+delay_on,6,17,25,ns,-; vdd=10V cl=1.8nF,7
+delay_off,6,17,25,ns,-; vdd=10V cl=1.8nF,7
+delay_match,-,-,-,s,-,-
+boot_lockout_rise,-,-,-,V,-,-
+boot_lockout_fall,-,-,-,V,-,-
+boot_lockout_hysteresis,-,-,-,V,-,-
+boot_operating,-,-,-,V,-,-
+supply_current,-,-,1,mA,-; Sec 12.4 less than 1 mA,24
+boot_current,-,-,-,A,-,-
+boot_diode,-,no,-,-,-,1
+boot_diode_voltage,-,-,-,V,if=-,-
+input_high,-,-,-,V,pin=- vcc=-,-
+input_low,-,-,-,V,pin=- vcc=-,-
+input_rise,-,2.1,2.3,V,pin=EN vcc=12V,6
+input_rise,-,0.55,0.62,xVCC,pin=IN+ vcc=4.5V,6
+input_rise,-,0.55,0.59,xVCC,pin=IN+ vcc=12V,6
+input_rise,-,0.55,0.58,xVCC,pin=IN+ vcc=18V,6
+input_fall,1.00,1.25,-,V,pin=EN vcc=12V,6
+input_fall,0.31,0.39,-,xVCC,pin=IN+ vcc=4.5V,6
+input_fall,0.31,0.39,-,xVCC,pin=IN+ vcc=12V,6
+input_fall,0.35,0.38,-,xVCC,pin=IN+ vcc=18V,6
+input_ohms,-,200,-,kohm,pin=EN,14
+input_ohms,-,230,-,kohm,pin=IN+,14
+input_pull,-,up,-,-,pin=EN,14
+input_pull,-,down,-,-,pin=IN+,14
+input_current,-,-,-,A,pin=-,-
+lockout_rise,3.80,4.20,4.67,V,-,6
+lockout_fall,3.45,3.9,4.35,V,-,6
+lockout_hysteresis,0.19,0.3,0.45,V,-,6
+theta_jb,-,44.0,-,C/W,-,5
+theta_jc_bottom,-,-,-,C/W,-,-
+junction_most,-,-,150,C,-,5
+shutdown_temperature,-,-,-,C,-,-
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,-,-,-,C,-,-
+counts_from,-,VDD,-,-,pin=OUT,5

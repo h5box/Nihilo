@@ -1,0 +1,8 @@
+- `source.csv` `revision` is `-` because page 2 Revision History lists `*` (Initial release, March 2017) with no letter or number; Package Option Addendum (page 11) is dated 10-Nov-2025.
+- `CSD18510Q5B.B` and `CSD18510Q5BT.B` are omitted from `source.csv` because `.B` at TI marks lead plating/variant excluded by forms.md section 2.
+- `limits.csv` `amps` (42 A) and `watts` (3.1 W) are from Absolute Maximum Ratings at TA = 25°C (page 1, footnote 1: 1-in², 2-oz Cu on 0.06-in FR4, typical RthetaJA = 40°C/W); `theta-ja` uses Section 5.2 Thermal Information max `50C/W` (page 3, 1-in² 2-oz Cu) rather than page 1 footnote `40C/W` or page 4 min-pad `125C/W`.
+- `case_amps` (300 A silicon limited, TC = 25°C) and `case_amps_package` (100 A package limited) are entered under `most` in `values.csv` as maximum ratings (page 1); `PD` at TC = 25°C is 156 W and `EAS` is 328 mJ (ID = 81 A, L = 0.1 mH, RG = 25 ohm).
+- `on_ohms_hot` is `-` (no table row above 100°C; only normalized curve Figure 8 on page 6).
+- `gate_diode` is `no`: schematic (page 1) shows no gate protection diode; page 7 section 6.4 only mentions "limited built-in ESD protection" without naming a diode.
+- `case.csv` `below_along` uses `D2` (`4.12..4.32 mm`, full outer extent of exposed drain pad) rather than inner notch span `D3` (`3.90..4.10 mm`); `lead_length` uses `L` (`0.46..0.66 mm`, pins 1–4) rather than `L1` (`0.57..0.77 mm`) or `H` (`0.36..0.56 mm`) on the drain tab side.
+- `land_outer` and `land_centres` are `-` because page 9 does not print them directly; `land_below_across` (4.440 mm) covers the combined drain pad including the pin 5–8 fingers.

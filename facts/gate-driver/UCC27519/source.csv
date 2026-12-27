@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"UCC2751x Single-Channel, High-Speed, Low-Side Gate Driver (Based On CMOS Input Threshold With 4-A Peak Source and 4-A Peak Sink)",,,,,1
+document,SLUSB33,,,,,1
+revision,A,,,,,1
+date,December 2014,,,,,1
+address,https://www.ti.com/lit/ds/symlink/ucc27519.pdf,,,,,-
+sha256,ac06d09543bbf7b47107f6fbd426829e77e38c1abc2fc3e5d0113a34d2de720a,,,,,-
+pages,33,,,,,-
+number,UCC27519DBVR,SOT-23-5,-40C..140C,reel 3000,-,26
+number,UCC27519DBVT,SOT-23-5,-40C..140C,reel 250,-,26
+number,UCC27518DBVR,SOT-23-5,-40C..140C,reel 3000,inverted=all,26
+number,UCC27518DBVT,SOT-23-5,-40C..140C,reel 250,inverted=all,26

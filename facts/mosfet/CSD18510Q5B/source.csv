@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,CSD18510Q5B N-Channel NexFET Power MOSFET,,,,,1
+document,SLPS632,,,,,1
+revision,-,,,,,2
+date,MARCH 2017,,,,,1
+address,https://www.ti.com/lit/ds/symlink/csd18510q5b.pdf,,,,,-
+sha256,cb747de812f6685995917335ec78c663fbf1cee0942db9a3e5b1c375147a601a,,,,,-
+pages,12,,,,,-
+number,CSD18510Q5B,VSON-CLIP-8,-55C..150C,reel 2500,-,11
+number,CSD18510Q5BT,VSON-CLIP-8,-55C..150C,reel 250,-,11

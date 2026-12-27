@@ -1,0 +1,44 @@
+item,least,typical,most,unit,condition,page
+outputs,-,6,-,x,-,1
+arrangement,-,three-phase,-,-,-,1
+control,-,two,-,-,-; 6x PWM default,32
+inverted,-,none,-,-,-,32
+interlock,-,yes,-,-,-; 6x/3x/1x PWM modes,32
+dead_time,-,100,-,ns,rdt=-; DEAD_TIME=01b default,15
+source_current,-,1000,-,mA,-; IDRIVEP=1111b default,15
+sink_current,-,2000,-,mA,-; IDRIVEN=1111b default,16
+pullup_ohms,-,-,-,ohm,-,-
+pulldown_ohms,-,-,-,ohm,-,-
+rise_time,-,-,-,s,cl=-,-
+fall_time,-,-,-,s,cl=-,-
+delay_on,-,150,-,ns,-; tPD,14
+delay_off,-,150,-,ns,-; tPD,14
+delay_match,-,-,-,s,-,-
+boot_lockout_rise,-,-,-,V,-,-
+boot_lockout_fall,-,2.8,-,V,-; VCPUV=VVM+2.8V falling,17
+boot_lockout_hysteresis,-,-,-,V,-,-
+boot_operating,8.4,11,12.5,V,-; VCP w.r.t. VM at VVM=13V IVCP=0..25mA,14
+supply_current,-,10.5,14,mA,-; VVM=24V ENABLE=3.3V INHx/INLx=0,14
+boot_current,-,-,-,A,-,-
+boot_diode,-,no,-,-,-,35
+boot_diode_voltage,-,-,-,V,if=-,-
+input_high,1.5,-,-,V,pin=ENABLE/INHA/INLA/INHB/INLB/INHC/INLC/nSCS/SCLK/SDI vcc=-,14
+input_low,-,-,0.8,V,pin=ENABLE/INHA/INLA/INHB/INLB/INHC/INLC/nSCS/SCLK/SDI vcc=-,14
+input_rise,-,-,-,V,pin=- vcc=-,-
+input_fall,-,-,-,V,pin=- vcc=-,-
+input_ohms,-,100,-,kohm,pin=ENABLE/INHA/INLA/INHB/INLB/INHC/INLC/nSCS/SCLK/SDI,14
+input_pull,-,down,-,-,pin=ENABLE/INHA/INLA/INHB/INLB/INHC/INLC/nSCS/SCLK/SDI,14
+input_current,-,50,70,uA,pin=ENABLE/INHA/INLA/INHB/INLB/INHC/INLC/nSCS/SCLK/SDI; VVIN=5V,14
+lockout_rise,5.6,5.8,6,V,-,17
+lockout_fall,5.4,5.6,5.8,V,-,17
+lockout_hysteresis,-,200,-,mV,-,17
+theta_jb,-,6.8,-,C/W,-,13
+theta_jc_bottom,-,2.1,-,C/W,-,13
+junction_most,-,-,150,C,-,12
+shutdown_temperature,150,170,185,C,-,18
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,-,20,-,C,-,18
+counts_from,-,VM,-,-,pin=CPH/VCP,12
+counts_from,-,VM,-,-,pin=CPL,12
+counts_from,-,VCP,-,-,pin=GHA/GHB/GHC,12
+counts_from,-,VM,-,-,pin=SHA/SHB/SHC,12

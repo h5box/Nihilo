@@ -1,0 +1,9 @@
+- Single-channel low-side driver with dual inputs (`IN+` non-inverting, `IN-` inverting) and split outputs (`OUTH`, `OUTL`); `control` and `inverted` left `-` because one channel has both non-inverting and inverting inputs, and `interlock` is `no` (no high/low sides, though internal anti-shoot-through logic is shown for the output stage on pp. 16, 23).
+- `OUTL` also carries a repetitive pulse rating (< 200 ns) of -2 V to 20 V (p. 4); DC ratings (-0.3 V to 20 V) are recorded in `limits.csv`.
+- Section 5.3 (p. 4) labels the -40 C to 140 C row with symbol `TA` but description "Operating junction temperature range"; Section 5.5 uses `TA = TJ = -40°C to 140°C` and Addendum p. 29 lists Op temp -40 to 140 C.
+- Section 5.5 only tabulates startup current `I(START)` at `VDD = 3.4 V` (below UVLO); operating quiescent `supply_current` is taken from Section 7.2.2.8 text ("less than 1 mA", p. 23).
+- `pullup_ohms` (`R_O(H)`) is the DC resistance of the P-channel pullup FET only (p. 6 footnote 2); effective hybrid pullup resistance during turn-on is ~2.7x `R_O(L)` (pp. 16, 24).
+- `t_d(1)` (`IN+` to output) is used for both `delay_on` and `delay_off` (p. 7, Fig. 5-1).
+- Input thresholds `V_IH(IN)` (typ 2.2 V, max 2.4 V) and `V_IL(IN)` (min 1.0 V, typ 1.2 V) are recorded as `input_rise`/`input_fall` per Section 9 rules.
+- `input_ohms`/`input_pull` come from Fig. 6.2 (p. 13): `IN+` 230 kohm pulldown, `IN-` 200 kohm pullup; `values.csv` uses printed `IN–` (en-dash) and `IN-/IN+` because `facts.py` line 293 calls `.strip("-")` on `pin=`, which trims ASCII `-` from `IN-`.
+- Package outline `DBV0006A` (4214840/G 08/2024, pp. 33-34) is embedded; Fig. 9-1 (p. 26) mislabels pin 5 as `GND` instead of `IN-`. `UCC27511A-Q1` (p. 30) is excluded.
