@@ -1,0 +1,17 @@
+part,item,least,typical,most,unit,condition,page
+PA2512FKF7T0R001E,resistance,-,1,-,mohm,-,2
+PA2512FKF7T0R003E,resistance,-,3,-,mohm,-,2
+PA2512FKE7T0R002E,resistance,-,2,-,mohm,-,2
+all,tolerance,-1,-,1,%,-,2
+PA2512FKF7T0R001E,drift,-100,-,100,ppm/C,-,2
+PA2512FKF7T0R003E,drift,-100,-,100,ppm/C,-,2
+PA2512FKE7T0R002E,drift,-50,-,50,ppm/C,-,2
+all,rated_temperature,-,70,-,C,-,4
+all,rated_where,-,ambient,-,-,-,4
+all,derating_end,-,170,-,C,-,4
+all,theta,-,-,-,C/W,-,-
+all,overload_watts,-,15,-,W,-,8
+all,overload_time,-,5,-,s,-,8
+all,pulse_energy,-,-,-,J,-,-
+all,inductance,-,-,-,H,-,-
+all,thermal_voltage,-,-,-,V/C,-,-

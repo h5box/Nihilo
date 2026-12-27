@@ -1,0 +1,22 @@
+item,least,typical,most,unit,condition,page
+nominal_voltage,-,48,-,V,-,1
+pole_pairs,-,3,-,x,-,1
+slots,-,-,-,x,-,-
+winding,-,star,-,-,-,1
+resistance,-,4.3,-,ohm,between=wires; 20C ±10%,1
+inductance,-,2.65,-,mH,between=wires; 1kHz ±20%,1
+speed_constant,-,-,-,rpm/V,-,-
+torque_constant,-,0.11,-,Nm/A,-,1
+free_current,-,-,-,A,v=-,-
+rated_torque,-,0.17,-,Nm,-,1
+rated_speed,-,3000,-,rpm,-,1
+rated_current,-,1.5,-,A,-,1
+peak_torque,-,0.51,-,Nm,-,1
+cogging,-,-,-,Nm,-,-
+rotor_inertia,-,6e-6,-,kgm2,-,1
+hall,-,yes,-,-,-,1
+thermal,-,-,-,C/W,-,-
+mass,-,600,-,g,-,1
+diameter,-,-,-,mm,-,-
+length,59.3,60.3,61.3,mm,-,1
+shaft_diameter,6.338,-,6.35,mm,-,1

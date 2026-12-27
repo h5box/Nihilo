@@ -1,0 +1,46 @@
+part,item,least,typical,most,unit,condition,page
+all,amplifiers,-,1,-,x,-,1
+all,output_kind,-,current,-,-,-,1
+all,gain,990,1000,1010,uA/V,vsense=10mV..150mV,6
+all,gain_error,-,-,-,-,-,-
+all,gain_drift,-,-,-,-,-,-
+all,common_low,2.7,-,-,V,-,6
+INA139NA/3K,common_high,-,-,40,V,-,6
+INA169NA/3K,common_high,-,-,60,V,-,6
+all,sense_range,0,100,500,mV,-,6
+all,both_ways,-,no,-,-,-,1
+INA139NA/3K,offset,-,0.2,1.5,mV,-,6
+INA169NA/3K,offset,-,0.2,1,mV,-,6
+all,offset_drift,-,1,-,uV/C,-,6
+INA139NA/3K,common_rejection,99,115,-,dB,vin+=2.7V..40V vsense=50mV,6
+INA169NA/3K,common_rejection,100,120,-,dB,vin+=2.7V..60V vsense=50mV,6
+all,bias_current,-,10,-,uA,-,6
+all,bias_when_off,-,-,-,-,-,-
+all,bandwidth,-,440,-,kHz,rout=10kohm,6
+all,slew,-,-,-,-,-,-
+all,settling,-,2.5,-,us,rout=10kohm; 5-V step 0.1%,6
+all,swing_low,-,-,-,-,rl=-,-
+all,swing_high,-,0.9,1.2,V,rl=25kohm,6
+all,shunt_ohms,-,-,-,-,-,-
+all,noise,-,-,-,-,-,-
+INA139NA/3K,rejection,-,-,-,-,; 0.5 uV/V typ 10 uV/V max (V+=2.7V..40V VSENSE=50mV),-
+INA169NA/3K,rejection,-,-,-,-,; 0.1 uV/V typ 10 uV/V max (V+=2.7V..60V VSENSE=50mV),-
+all,input_ohms,-,1,-,kohm,-,12
+all,load_capacitance,-,-,-,-,-,-
+all,supply_current,-,60,125,uA,vsense=0V io=0A,6
+all,startup_time,-,-,-,-,-,-
+all,enable_high,-,-,-,-,-,-
+all,enable_low,-,-,-,-,-,-
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
+all,enable_active,-,-,-,-,-,-
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,-,-,-,-,-
+all,theta_jb,-,28.1,-,C/W,-,5
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,4
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,-,-,-,pin=-,-

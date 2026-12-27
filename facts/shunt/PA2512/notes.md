@@ -1,0 +1,9 @@
+- Used `PYU-PA_E_51_ROHS.pdf` (Jan. 31, 2018 V.10) because Yageo's newer `PYU-PA0100_2512_51_ROHS.pdf` (Jun. 24, 2026 V.11) omits default code `E` and `7T` (3 W) for PA2512.
+- All three listed numbers decode via the global part number key (p. 2): `F` = ±1%, `K` = embossed reel (4000 pcs, Table 3 p. 5), `7T` = 3 W, `E` = default code; TCR differs: `F` = ±100 ppm/C (1 mΩ, 3 mΩ), `E` = ±50 ppm/C (2 mΩ).
+- `PA2512FKF070R003E` (1 W) is printed in full in the Ordering Example (p. 2) and included in `source.csv`.
+- No document number is printed inside the PDF (`document=-`); `PYU-PA_E_51_ROHS` is only the server filename.
+- `overload_watts` = 15 W from "5 times of rated power for 5 seconds at room temperature" (Table 8, p. 8; 5 x 3 W).
+- Table 1 (p. 4) and Table 6 (p. 7) dimensions vary by resistance range; all three listed parts fall in `1mΩ ≤ R ≤ 4mΩ`. `lead_width` is not dimensioned separately (terminations span full width `W`).
+- Table 2 (p. 4) lists `1W/2W/3W`, `±0.5%/±1%/±5%`, and `±50/±75/±100 ppm/°C` as independent options (confirmed by part-number key p. 2).
+- `PYU-PA_E_51_ROHS` lists AEC-Q200 HBM ESD 2 kV for 2512 (p. 9), not a `shunt` limit item.
+- `amps`, `theta`, `pulse_energy`, `inductance`, and `thermal_voltage` are not stated in the datasheet.

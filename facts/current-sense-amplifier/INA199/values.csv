@@ -1,0 +1,49 @@
+part,item,least,typical,most,unit,condition,page
+all,amplifiers,-,1,-,x,-,1
+all,output_kind,-,voltage,-,-,-,1
+INA199A1DCKR,gain,-,50,-,V/V,-,6
+INA199A2DCKR,gain,-,100,-,V/V,-,6
+INA199A3DCKR,gain,-,200,-,V/V,-,6
+all,gain_error,-1.5,0.03,1.5,%,vsense=-5mV..5mV ta=-40C..125C; vs=5V vin+=12V vref=vs/2,6
+all,gain_drift,-,3,10,ppm/C,ta=-40C..125C; vs=5V vin+=12V vsense=0mV vref=vs/2,6
+all,common_low,-0.3,-,-,V,ta=-40C..125C; version A,6
+all,common_high,-,-,26,V,ta=-40C..125C; version A,6
+all,sense_range,-,-,-,-,-,-
+all,both_ways,-,yes,-,-,-,1
+all,offset,-,5,150,uV,vsense=0mV; vs=5V vin+=12V vref=vs/2 ta=25C,6
+all,offset_drift,-,0.1,0.5,uV/C,ta=-40C..125C,6
+all,common_rejection,100,120,-,dB,vin+=0V..26V vsense=0mV ta=-40C..125C,6
+all,bias_current,-,28,-,uA,vsense=0mV; vs=5V vin+=12V vref=vs/2 ta=25C,6
+all,bias_when_off,-,-,-,-,-,-
+INA199A1DCKR,bandwidth,-,80,-,kHz,cl=10pF,6
+INA199A2DCKR,bandwidth,-,30,-,kHz,cl=10pF,6
+INA199A3DCKR,bandwidth,-,14,-,kHz,cl=10pF,6
+all,slew,-,0.4,-,V/us,-,6
+all,settling,-,-,-,-,-,-
+all,swing_low,-,0.005,0.05,V,rl=10kohm ta=-40C..125C,6
+all,swing_high,-,0.05,0.2,V,rl=10kohm ta=-40C..125C,6
+all,shunt_ohms,-,-,-,-,-,-
+all,noise,-,25,-,nV,; per sqrt(Hz) RTI,6
+all,rejection,-,-,-,-,; 0.1uV/V vs=2.7V..18V vin+=18V vsense=0mV,-
+INA199A1DCKR,input_ohms,-,20,-,kohm,-,14
+INA199A2DCKR,input_ohms,-,10,-,kohm,-,14
+INA199A3DCKR,input_ohms,-,5,-,kohm,-,14
+all,load_capacitance,-,1,-,nF,; no sustained oscillation,6
+all,supply_current,-,65,115,uA,vsense=0mV ta=-40C..125C; typ at 25C,6
+all,startup_time,-,-,-,-,-,-
+all,enable_high,-,-,-,-,-,-
+all,enable_low,-,-,-,-,-,-
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
+all,enable_active,-,-,-,-,-,-
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,-,-,-,-,-
+all,theta_jb,-,72.1,-,C/W,-,5
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,4
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,V+,-,-,pin=REF,4
+all,counts_from,-,V+,-,-,pin=OUT,4

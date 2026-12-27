@@ -1,0 +1,10 @@
+- Thermal resistance contradiction: Table 6.4 (p.5) gives DCK RthetaJA = 227.3 C/W, while Section 6.5 (p.6) still lists SC70 thetaJA = 250 C/W; used Table 6.4.
+- Section 6.3 Recommended Operating Conditions (p.5) gives only NOM values (VCM = 12 V, VS = 5 V); operating bounds come from Section 6.5 (p.6): VCM -0.3..26 V for version A, VS 2.7..26 V over -40..125 C (2.5..26 V holds only over -20..85 C).
+- Differential input abs max is -26..26 V (p.4), and voltage at any pin may exceed ratings if current is limited to 5 mA.
+- `supply_current` combines TYP 65 uA (25 C) with MAX 115 uA (-40..125 C); MAX at 25 C is 100 uA (p.6).
+- `rejection` is printed as ±0.1 uV/V (p.6), not dB, so stored as `-` with the value behind `;`.
+- No fixed `sense_range` table spec (depends on VS, VREF, gain); gain error and nonlinearity are tested at ±5 mV, and p.1 notes 10 mV full-scale capability.
+- No table spec for `bias_when_off` (Fig 6-9 p.8 shows shutdown curve; p.15 notes >1 Mohm paths to OUT/REF) or `startup_time` (Fig 6-18 p.9 only).
+- Version A ESD is ±2000 V HBM / ±1000 V CDM (p.4); B/C versions have ±3500 V HBM and latch-resistant ESD structures (p.17).
+- `INA199C1DCKT` and `INA199C2DCKT` are listed as Obsolete with no packing quantity (p.27-28); addendum dated 13-Apr-2026, pack materials 3-Jul-2026, DCK0006A drawing 11/2024.
+- `input_ohms` (R3, R4 / RINT) is 20/10/5 kohm for A1/A2/A3 (also Table 4 p.3), with ±30% tolerance noted on p.13.

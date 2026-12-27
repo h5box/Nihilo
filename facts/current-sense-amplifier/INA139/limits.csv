@@ -1,0 +1,17 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+INA139NA/3K,absolute,V+,-0.3V,60V,4
+INA169NA/3K,absolute,V+,-0.3V,75V,4
+INA139NA/3K,absolute,VIN+ VIN-,-0.3V,60V,4
+INA169NA/3K,absolute,VIN+ VIN-,-0.3V,75V,4
+all,absolute,OUT,-0.3V,40V,4
+INA139NA/3K,operating,V+,2.7V,40V,4
+INA169NA/3K,operating,V+,2.7V,60V,4
+INA139NA/3K,operating,VIN+ VIN-,2.7V,40V,4
+INA169NA/3K,operating,VIN+ VIN-,2.7V,60V,4
+all,watts,,-,-,-
+all,theta-ja,,-,168.3C/W,5
+all,junction,,-,150C,4
+INA139NA/3K,ambient,,-40C,125C,6
+INA169NA/3K,ambient,,-40C,85C,6
+all,esd-hbm,,-,1000V,4

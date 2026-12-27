@@ -1,0 +1,9 @@
+- Contradiction on INA169 operating temperature: Addendum (p.21) lists -40 to 125 C, while Description (p.1) and Electrical Characteristics (p.6, TMIN to TMAX) specify -40 to 85 C. `source.csv` uses p.21; `limits.csv` `ambient` uses p.6.
+- Contradiction on RthetaJA: Thermal Information (p.5) gives 168.3 C/W (used in `limits.csv`); Electrical Characteristics (p.6) still lists 200 C/W.
+- Contradiction on storage temperature: Absolute Maximum Ratings (p.4) gives -65 to 125 C, while Electrical Characteristics (p.6) gives -65 to 150 C.
+- Absolute max differential input (VIN+ - VIN-) is -40 to 2 V (p.4). Input current into any pin is 10 mA max (p.4; footnote 2 permits exceeding pin voltage limits if current is limited to 10 mA). `OUT` is labeled "Analog input, out" in 6.1 (p.4).
+- No standalone `gain_error` row: p.6 gives Transconductance 990/1000/1010 uA/V, Nonlinearity error +-0.01% typ / +-0.13% max (INA139) or +-0.1% max (INA169), and Total output error +-0.5% typ / +-2% max at VSENSE=100 mV. `gain_drift` is printed as 10 nA/C at VSENSE=10 mV (p.6), not ppm/C.
+- `noise` is printed as output-current noise: 20 pA/sqrt(Hz) density and 7 nA RMS for BW=100 kHz (p.6), not voltage noise.
+- `bandwidth` (220 kHz) and `settling` (5 us) at ROUT=20 kohm are also printed on p.6; `values.csv` takes the first line (ROUT=10 kohm).
+- Output swing is also limited by VCM - 0.6 V typ / VCM - 1 V max (p.6; p.9 eq. 1-2 give (V+)-0.7-(VIN+-VIN-) and VIN- - 0.5).
+- ESD CDM rating is +-500 V (p.4). RthetaJC(top) is 73.8 C/W and psiJB is 27.6 C/W (p.5).

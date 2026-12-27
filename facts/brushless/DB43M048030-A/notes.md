@@ -1,0 +1,8 @@
+- Revision block shows rev `1` (`Updt. Resistance`, 10.11.17, G.S.) as the latest above rev `C` (31.05.16) and `B` (02.12.15); original drawing date is 15.09.15.
+- `pole_pairs` is 3 from `NO. OF POL./PHASE: 6/3` (6 poles / 2 = 3; matches Hall `18 IMPL. REV.`).
+- `resistance` (`4.3 ohm ±10%` @ 20 C) and `inductance` (`2.65 mH ±20%` @ 1 kHz) are line-to-line (`between=wires`); tolerances are noted after `;`.
+- `rated_current` (1.5 A) and `peak_current` (4.6 A) do not specify rms vs peak vs DC supply; rated power is 53 W, no-load speed is 3900 rpm.
+- `diameter` is `-` because the housing is square (`42 ± 0.3 mm`, recorded as `body_across`/`body_along` in `case.csv`); front pilot boss is `Ø22 0/-0.05 mm` × `2 ± 0.2 mm`.
+- Shaft length is `22 ± 1 mm`; mounting pattern is 4× M3 (min depth 3 mm) on a `31 ± 0.2 mm` square; flying leads are `400 ± 20 mm` (motor AWG20, Hall AWG26).
+- Wire colors: motor U=YE, V=RD, W=BK; Hall +5V=RD, H1=BU, H2=GN, H3=WH, GND=BK; drawing does not state whether H1-H3 are open-drain or push-pull (marked `output`).
+- Also listed: max temp rise 80 C, insulation class B (130 C), dielectric strength 500 VAC / 1 min, axial/radial load limits Fa=10 N / Fr=28 N at 20 mm.

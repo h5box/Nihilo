@@ -1,0 +1,8 @@
+- No. of Poles is printed as 4 (pole_pairs = 2); Hall sensors output 12 impulses/rev.
+- Line-to-line resistance is 4.2 ohm +/-10%; inductance (1 kHz) is 1.69 mH +/-20%; no-load speed is 13500 rpm +/-10%; rated speed is 10000 rpm +/-10%.
+- Printed Weight is 0.08 kg (recorded as 80 g in values.csv); rated_current (0.95 A) does not state rms, peak, or supply.
+- Rated power is 14.6 W; max temp rise at standstill 80 C; max ambient humidity 85% non-condensing; insulation class B, 100 Mohm, dielectric 500 V AC (1 min).
+- Wiring (UL1007 AWG26, L=200+/-10 mm): U=GN, V=RD, W=BK, +5V=YE, H1=BU, H2=OG, H3=BN, GND=WH; Hall output driver type (open-drain vs push-pull) is not specified.
+- Dual shaft: A-shaft 20 mm, B-shaft 13.5+/-1 mm, both dia 4 (0/-0.013) mm; pilot dia 15 (0/-0.03) x 1.5 mm; front 4-M3 deep 4 min on dia 22, rear 2-M2.5 deep 2.5 min on 19.05+/-0.1 mm.
+- Bearings: max axial force 2 N, max radial force 15 N (a1=10 mm), axial play 0.08 mm (Fa=4.5 N), radial play 0.02 mm (Fr=4.5 N).
+- Speed constant (KV) is not printed in the datasheet.
