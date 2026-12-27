@@ -1,0 +1,22 @@
+item,least,typical,most,unit,condition,page
+poles,-,both,-,-,-,2
+sensitivity,1.0,1.4,1.75,mV/G,vcc=5.0V,2
+rest,2.25,2.50,2.75,V,vcc=5.0V; 0G 25C,2
+rest_drift,-,-,-,-,-,-
+range,650,1000,-,G,vcc=5.0V; printed +/-650 min +/-1000 typ,2
+linearity,-,-0.7,-,%,; % of span,2
+ratiometric,-,yes,-,-,-,1
+swing_low,-,0.95,1.05,V,-,2
+swing_high,-,0.95,1.05,V,; from Vs,2
+bandwidth,-,-,-,-,-,-
+noise,-,-,-,-,-,-
+temperature_coefficient,-0.15,-,0.05,%/C,; >=25C,2
+supply_current,-,6,10,mA,; VS=5.0V 25C,2
+startup_time,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

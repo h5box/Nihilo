@@ -1,0 +1,10 @@
+- Pins 2 and 3 are swapped between `SS49E` (1=VCC, 2=GND, 3=OUTPUT) and `SS39ET` (1=VCC, 2=OUTPUT, 3=GND); `pins.csv` uses a `part` column.
+- Table 1 header says `TA = -40 C to 85 C`, while the Operating temperature row (and p. 1) state `-40 C to 100 C` (used for `ambient`).
+- `amps` uses Table 1 guaranteed min sourcing current `1.0 mA` (`VS > 3.0 V`; typ `1.5 mA`); Table 2 abs max output current is `10 mA`, with no abs max output voltage limit printed.
+- `Output voltage span` is `1.05 to (Vs - 1.05)` under Min (worst case) and `0.95 to (Vs - 0.95)` under Typ, entered as `0.95` typ / `1.05` most for `swing_low` and `swing_high` headroom.
+- `Null drift` is `-0.10` to `0.10 %/C` (not in V, so `rest_drift` is `-`). `Sensitivity drift` uses the first / >=25 C row (`-0.15` to `0.05 %/C`); `<25 C` is `-0.04` to `0.185 %/C`.
+- `Linearity` is printed as `-0.7 % of span` (copied literally). `Magnetic range` is printed as `+/-650` min / `+/-1000` typ Gauss (signs dropped per forms.md).
+- `bandwidth` is `-` (not marked `curve`); Fig. 5 shows ~60 kHz at ratio 0.7 (`RL = 10 k || 100 pF`), and Table 1 lists response time `3 us` typ.
+- `esd-hbm` is `-` (p. 2 states `ESD SENSITIVITY: CLASS 3`, no voltage). `watts`, `theta-ja`, and `junction` are not published (storage temp `-55 C to 165 C`).
+- Drawing notes: p. 4 `0,60` runs from body edge to lead tip (`lead_length` is `-`) and `3X 0,50 [0.20]` misprints `[0.020]`; p. 5 side view prints `0,3 [0.015]` vs front `0,38 [0.015]`. Fig. 2 x-axis misprints `-1000` at right.
+- `SS49E-F`/`SS49E-T2` have 2.54 mm formed leads and `SS49E-L` has 18.67 mm leads (`TO-92-flat` family); `SS59ET` (SOT-89) is omitted per forms.md. `prod-edam.honeywell.com` returned 403 on robots redirect; this uses genuine Honeywell `005850-2-EN` from Farnell.
