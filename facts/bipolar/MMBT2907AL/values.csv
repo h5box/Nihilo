@@ -1,0 +1,22 @@
+item,least,typical,most,unit,condition,page
+polarity,-,pnp,-,-,-,1
+transistors,-,1,-,x,-,1
+darlington,-,no,-,-,-,1
+base_ohms,-,-,-,ohm,-,-
+shunt_ohms,-,-,-,ohm,-,-
+collector_base,-,-,60,V,-,1
+gain,75,-,-,x,ic=0.1mA vce=10V,2
+gain,100,-,-,x,ic=1.0mA vce=10V,2
+gain,100,-,-,x,ic=10mA vce=10V,2
+gain,100,-,300,x,ic=150mA vce=10V,2
+gain,50,-,-,x,ic=500mA vce=10V; pulse,2
+saturation,-,-,0.4,V,ic=150mA ib=15mA; pulse,2
+saturation,-,-,1.6,V,ic=500mA ib=50mA; pulse,2
+base_saturation,-,-,1.3,V,ic=150mA ib=15mA; pulse,2
+base_saturation,-,-,2.6,V,ic=500mA ib=50mA; pulse,2
+base_voltage,-,-,-,V,-,-
+transition,200,-,-,MHz,ic=50mA; vce=20V f=100MHz,2
+output_capacitance,-,-,8.0,pF,vcb=10V; ie=0 f=1.0MHz,2
+input_capacitance,-,-,30,pF,veb=2.0V; ic=0 f=1.0MHz,2
+theta_jc,-,-,-,C/W,-,-
+theta_jl,-,-,-,C/W,-,-

@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"MUN2111, MMUN2111L, MUN5111, DTA114EE, DTA114EM3, NSBA114EF3 Digital Transistors (BRT) R1 = 10 kΩ, R2 = 10 kΩ",,,,,1
+document,DTA114E/D,,,,,1
+revision,11,,,,,1
+date,"October, 2026",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/dta114e-d.pdf,,,,,-
+sha256,82619946cab7bd7bcb2a1e66080445ee17a05319bebd16f91b4d772e48008452,,,,,-
+pages,15,,,,,-
+number,MMUN2111LT1G,SOT-23,-,reel 3000,-,2
+number,MMUN2111LT1G-NC,SOT-23,-,reel 3000,-,2
+number,SMMUN2111LT1G,SOT-23,-,reel 3000,-,2
+number,SMMUN2111LT1G-NC,SOT-23,-,reel 3000,-,2
+number,MMUN2111LT3G,SOT-23,-,reel 10000,-,2
+number,MMUN2111LT3G-NC,SOT-23,-,reel 10000,-,2
+number,SMMUN2111LT3G,SOT-23,-,reel 10000,-,2
+number,SMMUN2111LT3G-NC,SOT-23,-,reel 10000,-,2

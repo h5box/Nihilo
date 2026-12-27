@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,-
+title,"General Purpose Transistors PNP Silicon MMBT2907AL, SMMBT2907AL",,,,,1
+document,MMBT2907ALT1/D,,,,,1
+revision,17,,,,,1
+date,November 2026,,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/mmbt2907alt1-d.pdf,,,,,-
+sha256,bb460140b68c3da21d15a9786e579c4190079778db9d5bc22722fb70fbbceac3,,,,,-
+pages,10,,,,,-
+number,MMBT2907ALT1G,SOT-23,-,reel 3000,-,6
+number,MMBT2907ALT1G-NC,SOT-23,-,reel 3000,-,6
+number,SMMBT2907ALT1G,SOT-23,-,reel 3000,-,6
+number,SMMBT2907ALT1G-NC,SOT-23,-,reel 3000,-,6
+number,MMBT2907ALT3G,SOT-23,-,reel 10000,-,6
+number,MMBT2907ALT3G-NC,SOT-23,-,reel 10000,-,6
+number,SMMBT2907ALT3G,SOT-23,-,reel 10000,-,6
+number,SMMBT2907ALT3G-NC,SOT-23,-,reel 10000,-,6

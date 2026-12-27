@@ -1,0 +1,10 @@
+- Source: onsemi `MMBT2222LT1/D` Rev 13 (`September, 2026`; revision table date `9/4/2026`), Case 318 Issue AV (`01 DEC 2026`).
+- `watts` (225 mW) and `theta-ja` (556 C/W) use the `FR-5 Board` (1.0 x 0.75 x 0.062 in, Note 1); the `Alumina Substrate` (0.4 x 0.3 x 0.024 in, Note 2) is smaller by area and rated 300 mW / 417 C/W.
+- `source.csv` `ambient` is `-`: only `TJ, Tstg = -55 to +150 C` is printed, with no separate ambient operating range.
+- `S` prefix orders (`SMMBT2222A*`) are AEC-Q101 / PPAP automotive variants; Rev 13 added `-NC` OPNs with no electrical difference stated.
+- `MMBT2222LT1G` (non-A) also differs in lower `hFE` at 500 mA (30 vs 40), higher `VCE(sat)`/`VBE(sat)`, lower `fT` (250 vs 300 MHz), and higher `Cibo` (30 vs 25 pF).
+- `collector_base` is `typical` 75 V from Maximum Ratings `VCBO` (p1); Electrical Characteristics (p2) also lists `V(BR)CBO` min 75 V.
+- `gain` keeps one row per `ic` (first printed at 25 C / highest `VCE`): omits `ic=10mA vce=10V TA=-55C` (min 35) and `ic=150mA vce=1.0V` (min 50).
+- `base_voltage` (`VBE(on)`) is `-`: no table row is printed (only Figure 13 curve on p5).
+- `case.csv` `pitch` is 0.95 mm per `forms.md` SOT-23 rule (matches footprint `0.95 PITCH`); package table lists `e = 1.78 / 1.90 / 2.04 mm` (pin 1 to pin 2).
+- `transition` (`fT`) test condition also specifies `VCE = 20 Vdc, f = 100 MHz`; `output_capacitance` (`Cobo`) is at `f = 1.0 MHz, IE = 0`; `input_capacitance` (`Cibo`) is at `f = 1.0 MHz, IC = 0`.

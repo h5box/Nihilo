@@ -1,0 +1,9 @@
+- PNP digital/bias resistor transistor (BRT): all voltages and currents written unsigned per forms.md §1.9 (`VCEO` 50 V, `VCBO` 50 V, `IC` 100 mA).
+- No `VEBO` rating is printed because of the internal resistors; p. 1 Maximum Ratings instead lists `VIN(fwd)` 40 Vdc and `VIN(rev)` 10 Vdc (Table 3 tests `IEBO` at `VEB` = 6.0 V).
+- `shunt_ohms` (R2 = 10 kohm typ) is taken from the p. 1 title (`R1 = 10 kΩ, R2 = 10 kΩ`); Table 3 specifies `R1` (7.0/10/13 kohm) and `R1/R2` ratio (0.8/1.0/1.2), not R2 directly.
+- Table 3 (p. 4) prints `Vi(off)` typ 1.2 V above max 0.8 V and `Vi(on)` min 2.5 V above typ 1.8 V; `hFE` and `VCE(sat)` are pulsed (Note 5: 300 ms, duty cycle <= 2%).
+- `collector_base` uses `VCBO` 50 V max from p. 1 (Table 3 also lists `V(BR)CBO` 50 V min at 10 uA). `VBE(sat)`, `VBE(on)`, `fT`, and `Cib` are not printed; `Cob` appears only in Fig. 4 curve (p. 5).
+- Thermal values (p. 3 Table 2, SOT-23) use Note 1 (FR-4 minimum pad): `PD` 246 mW, `RθJA` 508 C/W, `RθJL` 174 C/W. Note 2 (1.0 x 1.0 in pad) lists `PD` 400 mW, `RθJA` 311 C/W, and `RθJL` 208 C/W (printed higher on the larger pad).
+- No ambient operating range is printed (`TJ, Tstg` is -55 C to +150 C). Table 1 (p. 2) lists 8 SOT-23 OPNs including `S` (AEC-Q101), `-NC` (suffix undefined), and `T3G` (10000/reel); other packages (SC-59, SC-70, SC-75, SOT-723) are omitted per forms.md §2.
+- `NSBA114EF3` (SOT-1123) appears in the title, thermal table, curves, and case outlines, but is not listed in Table 1 Ordering Information.
+- Package outline (p. 8) is Case 318 Issue AV (doc 98ASB42226B, 01 Dec 2026); `pitch` and `land_pitch` are 0.95 mm (drawing prints `e` = 1.78/1.90/2.04 mm between pins 1 and 2); `lead_length` uses `L` (0.30/0.43/0.55 mm), while `L1` is 0.35/0.54/0.69 mm; footprint `2.90` spans outer edges (`land_outer`).

@@ -1,0 +1,11 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+all,absolute,OSEL MODE EN VIN SW SUP VOUT ICHG VCHG,-0.3V,6.5V,4
+all,operating,VIN,0.7V,5.5V,4
+all,operating,VOUT,1.8V,5.4V,4
+all,operating,SUP,2.0V,5.4V,4
+all,watts,,-,-,-
+all,theta-ja,,-,58.4C/W,4
+all,junction,,-40C,125C,4
+all,ambient,,-40C,125C,34
+all,esd-hbm,,-,2000V,4
