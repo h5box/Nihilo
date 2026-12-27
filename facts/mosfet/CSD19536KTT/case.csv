@@ -12,7 +12,7 @@ TO-263-2,leads_down,-,-,-,mm,-
 TO-263-2,below_across,7.08,-,7.48,mm,13
 TO-263-2,below_along,8.15,-,8.55,mm,13
 TO-263-2,tab_width,-,-,-,mm,-
-TO-263-2,tab_length,-,-,-,mm,-
+TO-263-2,tab_length,1.17,-,1.40,mm,13
 TO-263-2,land_pitch,-,5.08,-,mm,14
 TO-263-2,land_centres,-,-,-,mm,-
 TO-263-2,land_outer,-,-,-,mm,-

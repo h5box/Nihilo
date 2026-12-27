@@ -11,8 +11,8 @@ PG-HSOF-8-1,height,2.20,-,2.40,mm,11
 PG-HSOF-8-1,leads_down,-,-,-,mm,-
 PG-HSOF-8-1,below_across,6.55,-,6.75,mm,11
 PG-HSOF-8-1,below_along,-,8.50,-,mm,11
-PG-HSOF-8-1,tab_width,-,-,-,mm,-
-PG-HSOF-8-1,tab_length,-,-,-,mm,-
+PG-HSOF-8-1,tab_width,9.70,-,9.90,mm,11
+PG-HSOF-8-1,tab_length,-,0.70,-,mm,11
 PG-HSOF-8-1,land_pitch,-,-,-,mm,-
 PG-HSOF-8-1,land_centres,-,-,-,mm,-
 PG-HSOF-8-1,land_outer,-,-,-,mm,-

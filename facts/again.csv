@@ -437,24 +437,24 @@ mosfet/CSD88599Q5DC,case.csv,land_width,confirmed
 mosfet/CSD88599Q5DC,case.csv,land_below_across,confirmed
 mosfet/CSD88599Q5DC,case.csv,land_below_along,confirmed
 mosfet/CSD88599Q5DC,lands.csv,pads,confirmed
-mosfet/IPT007N06N,case.csv,below_along,
-mosfet/IPT007N06N,case.csv,tab_width,
-mosfet/IPT007N06N,case.csv,tab_length,
+mosfet/IPT007N06N,case.csv,below_along,confirmed
+mosfet/IPT007N06N,case.csv,tab_width,corrected
+mosfet/IPT007N06N,case.csv,tab_length,corrected
 rs485/MAX13487E,values.csv,input_pull,
 rs485/MAX485,source.csv,revision,
-rs485/SN75176B,source.csv,document,
-rs485/SN75176B,values.csv,current_receiver,
-rs485/SN75176B,values.csv,input_pull,
-rs485/ST3485EB,limits.csv,operating,
-rs485/ST3485EB,values.csv,receiver_rise,
-rs485/ST3485EB,values.csv,receiver_fall,
+rs485/SN75176B,source.csv,document,confirmed
+rs485/SN75176B,values.csv,current_receiver,confirmed
+rs485/SN75176B,values.csv,input_pull,confirmed
+rs485/ST3485EB,limits.csv,operating,confirmed
+rs485/ST3485EB,values.csv,receiver_rise,confirmed
+rs485/ST3485EB,values.csv,receiver_fall,confirmed
 rs485/THVD1429,source.csv,document,
 rs485/THVD1429,limits.csv,operating,
 tvs/ESD9B,case.csv,lead_length,
 tvs/PESD1CAN,case.csv,pitch,
-tvs/SM05,values.csv,SM05T1G: clamp,
-tvs/SM05,values.csv,pulse_power,
-tvs/SM05,values.csv,SM12T1G: clamp,
+tvs/SM05,values.csv,SM05T1G: clamp,confirmed
+tvs/SM05,values.csv,pulse_power,confirmed
+tvs/SM05,values.csv,SM12T1G: clamp,confirmed
 tvs/SZNUP2105,pins.csv,pad 1,
 tvs/SZNUP2105,pins.csv,pad 2,
 connector/B-PH-SM4,values.csv,mated_height,
@@ -532,9 +532,9 @@ zener/1SMB59,source.csv,1SMB5953BT3G,confirmed
 zener/1SMB59,source.csv,1SMB5954BT3G,confirmed
 zener/1SMB59,source.csv,1SMB5955BT3G,confirmed
 zener/1SMB59,source.csv,1SMB5956BT3G,confirmed
-zener/BZT52C,source.csv,revision,
-zener/BZT52C,limits.csv,amps,
-zener/BZT52C,values.csv,reverse,
+zener/BZT52C,source.csv,revision,confirmed
+zener/BZT52C,limits.csv,amps,confirmed
+zener/BZT52C,values.csv,reverse,confirmed
 zener/BZX384,source.csv,BZX384-A2V4,confirmed
 zener/BZX384,source.csv,BZX384-B2V4,confirmed
 zener/BZX384,source.csv,BZX384-A2V7,confirmed
@@ -680,9 +680,9 @@ mosfet/CSD17575Q3,case.csv,land_length,confirmed
 mosfet/CSD17575Q3,case.csv,land_width,confirmed
 mosfet/CSD17575Q3,case.csv,land_below_across,confirmed
 mosfet/CSD17575Q3,lands.csv,pads,confirmed
-mosfet/CSD19536KTT,values.csv,case_amps,
-mosfet/CSD19536KTT,values.csv,case_amps_package,
-mosfet/CSD19536KTT,case.csv,tab_length,
+mosfet/CSD19536KTT,values.csv,case_amps,confirmed
+mosfet/CSD19536KTT,values.csv,case_amps_package,confirmed
+mosfet/CSD19536KTT,case.csv,tab_length,corrected
 mosfet/NVMFS5C460NL,source.csv,revision,
 mosfet/NVMFS5C460NL,source.csv,NVMFS5C460NLAFT1G,
 mosfet/NVMFS5C460NL,source.csv,NVMFS5C460NLT1G,
@@ -842,9 +842,9 @@ connector/10118194,lands.csv,pad M4,
 connector/BU2032SM,pins.csv,pad 1,
 connector/BU2032SM,pins.csv,pad 2,
 connector/DM3AT,source.csv,revision,
-connector/FTSH-105,source.csv,document,
-connector/FTSH-105,source.csv,revision,
-connector/FTSH-105,case.csv,height,
+connector/FTSH-105,source.csv,document,confirmed
+connector/FTSH-105,source.csv,revision,confirmed
+connector/FTSH-105,case.csv,height,confirmed
 connector/KEYSTONE-1042,pins.csv,pad 1,
 connector/KEYSTONE-1042,pins.csv,pad 2,
 connector/KEYSTONE-3034,source.csv,document,confirmed
@@ -868,13 +868,13 @@ switch/B3U,source.csv,revision,confirmed
 switch/B3U,pins.csv,pad 1,confirmed
 switch/B3U,pins.csv,pad 2,confirmed
 switch/B3U,values.csv,load_least,confirmed
-charger/BQ25302,source.csv,revision,
-charger/BQ25302,pins.csv,pad 5,
-charger/BQ25302,pins.csv,pad 10,
-charger/BQ25302,values.csv,slow_threshold,
-reference/LM4040,source.csv,document,
-reference/LM4040,pins.csv,pad 3,
-reference/LM4040,values.csv,startup_time,
+charger/BQ25302,source.csv,revision,confirmed
+charger/BQ25302,pins.csv,pad 5,confirmed
+charger/BQ25302,pins.csv,pad 10,confirmed
+charger/BQ25302,values.csv,slow_threshold,confirmed
+reference/LM4040,source.csv,document,confirmed
+reference/LM4040,pins.csv,pad 3,confirmed
+reference/LM4040,values.csv,startup_time,confirmed
 reference/LM4128,source.csv,LM4128CMFX-3.3/NOPB,confirmed
 reference/LM4128,source.csv,LM4128BMF-1.8/NOPB,confirmed
 reference/LM4128,source.csv,LM4128BMF-2.0/NOPB,confirmed
@@ -950,10 +950,10 @@ reference/LM4128,values.csv,output_capacitor,confirmed
 reference/LT1009,values.csv,LT1009CDR: load_regulation,
 reference/LT1009,values.csv,cathode_least,
 reference/LT1009,values.csv,LT1009IDR: load_regulation,
-reference/LTC6655,limits.csv,amps,
-reference/LTC6655,limits.csv,junction,
-reference/LTC6655,values.csv,dropout,
-reference/LTC6655,values.csv,output_capacitor,
+reference/LTC6655,limits.csv,amps,confirmed
+reference/LTC6655,limits.csv,junction,confirmed
+reference/LTC6655,values.csv,dropout,confirmed
+reference/LTC6655,values.csv,output_capacitor,confirmed
 reference/REF31,source.csv,document,
 op-amp/AD8628,source.csv,revision,confirmed
 op-amp/AD8628,source.csv,AD8628ARTZ-REEL7,confirmed
