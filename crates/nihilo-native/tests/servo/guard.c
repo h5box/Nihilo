@@ -733,6 +733,12 @@ static void it_catches_up(void) {
     question(packet, servo_write(packet, 1, SERVO_REG_TORQUE, &none, 1), 6);
     run(0.3);
     CHECK(servos[0].s.reg[STS_TORQUE] == 0 && servos[1].s.reg[STS_TORQUE] == 1);
+    /* So does one that says it to all at once, while the others are still on their way. */
+    CHECK(read_board(GUARD_REG_BEHIND) > 0);
+    say(packet, servo_write(packet, SERVO_EVERYBODY, SERVO_REG_TORQUE, &none, 1));
+    run(0.3);
+    for (int i = 0; i < count; i++)
+        CHECK(servos[i].s.reg[STS_TORQUE] == 0);
 }
 
 /* While it holds somebody has to look at it, too. */

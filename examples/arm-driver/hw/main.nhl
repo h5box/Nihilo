@@ -187,6 +187,8 @@ device ArmDriver {
     // The second contact holds the second driver on from the 12 V. The contacts lie side by side in the plug such that any two
     // neighbours that touch leave one way whole, or open both.
     VIN -- rsecond1: Res(8.2k) -- stop.P4
+    // Each end of the cable has its own clamp: while the button is pressed the one behind the contact sees no spark into the other.
+    stop.P4 -- dstop3: Esd5z12 -- GND
     net CLOSED2
     stop.P3 -- CLOSED2
     CLOSED2 -- rsecond2: Res(3.9k) -- GND
