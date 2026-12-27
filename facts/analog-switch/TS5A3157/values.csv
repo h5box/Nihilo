@@ -1,0 +1,36 @@
+part,item,least,typical,most,unit,condition,page
+all,switches,-,1,-,x,-,1
+all,ways,-,2,-,x,-,1
+all,on_ohms,-,140,180,ohm,vcc=1.65V; icom=4mA vsig=0..V+,6
+all,on_ohms,-,35,50,ohm,vcc=2.3V; icom=8mA vsig=0..V+,6
+all,on_ohms,-,12,20,ohm,vcc=3V; icom=24mA vsig=0..V+,6
+all,on_ohms,-,5.5,15,ohm,vcc=4.5V; icom=30mA vsig=0..V+,6
+all,on_ohms_flat,-,4,6,ohm,vcc=4.5V; icom=30mA vsig=0..V+,6
+all,off_leakage,-,0.05,0.2,uA,-,7
+all,off_capacitance,-,5.5,-,pF,-; vcc=5V,7
+all,on_capacitance,-,17.5,-,pF,-; vcc=5V COM,7
+all,on_time,1,6,9.5,ns,vcc=4.5V..5.5V; rl=300ohm cl=50pF,7
+all,off_time,1,3.5,7.5,ns,vcc=4.5V..5.5V; rl=300ohm cl=50pF,7
+all,break_time,2,5.5,12,ns,-; vcc=1.65V..1.95V,8
+all,charge,-,1,-,pC,-; vcc=1.65V cl=0.1nF rl=1Mohm,9
+all,bandwidth,-,300,-,MHz,-; rl=50ohm,8
+all,signal_low,0,-,-,V,-,5
+all,signal_high,-,-,0,V,-; above V+,5
+all,supply_current,-,2.5,10,uA,-; vcc=5.5V,7
+all,input_high,0.7,-,-,xVCC,pin=IN vcc=-,7
+all,input_low,-,-,0.3,xVCC,pin=IN vcc=-,7
+all,input_rise,-,-,-,-,pin=IN vcc=-,-
+all,input_fall,-,-,-,-,pin=IN vcc=-,-
+all,input_ohms,-,-,-,-,pin=IN,-
+all,input_pull,-,-,-,-,pin=IN,-
+all,input_current,-,0.05,1,uA,pin=IN,7
+TS5A3157DBVR,theta_jb,-,142.8,-,C/W,-,5
+TS5A3157DCKR,theta_jb,-,143.7,-,C/W,-,5
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,-,-,-,-
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,V+,-,-,pin=NO,4
+all,counts_from,-,V+,-,-,pin=NC,4
+all,counts_from,-,V+,-,-,pin=COM,4

@@ -1,0 +1,40 @@
+item,least,typical,most,unit,condition,page
+switches,-,1,-,x,-,1
+ways,-,1,-,x,-,1
+on_ohms,-,125,200,ohm,vcc=1.65V,7
+on_ohms,-,35,60,ohm,vcc=2.3V,7
+on_ohms,-,11.5,25,ohm,vcc=3V,7
+on_ohms,-,7.5,15,ohm,vcc=4.5V,7
+on_ohms_flat,-,-,-,-,vcc=-,-
+off_leakage,-,0.1,1,uA,-,7
+off_capacitance,-,6,-,pF,-,7
+on_capacitance,-,15,-,pF,-,7
+on_time,1.5,-,4.2,ns,vcc=4.5V..5.5V,7
+off_time,1.4,-,6,ns,vcc=4.5V..5.5V,7
+break_time,-,-,-,-,-,-
+charge,-,-,-,-,-,-
+bandwidth,-,195,-,MHz,-; vcc=4.5V cl=50pF rl=600ohm,9
+signal_low,0,-,-,V,-,6
+signal_high,-,-,0,V,-,6
+supply_current,-,-,10,uA,-,7
+input_high,0.65,-,-,xVCC,pin=C vcc=1.65V..1.95V,6
+input_high,0.7,-,-,xVCC,pin=C vcc=2.3V..2.7V,6
+input_high,0.7,-,-,xVCC,pin=C vcc=3V..3.6V,6
+input_high,0.7,-,-,xVCC,pin=C vcc=4.5V..5.5V,6
+input_low,-,-,0.35,xVCC,pin=C vcc=1.65V..1.95V,6
+input_low,-,-,0.3,xVCC,pin=C vcc=2.3V..2.7V,6
+input_low,-,-,0.3,xVCC,pin=C vcc=3V..3.6V,6
+input_low,-,-,0.3,xVCC,pin=C vcc=4.5V..5.5V,6
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,-,-,-,pin=-,-
+input_pull,-,-,-,-,pin=-,-
+input_current,-,-,1,uA,pin=C,7
+theta_jb,-,142,-,C/W,-,6
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,5
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VCC,-,-,pin=A,5
+counts_from,-,VCC,-,-,pin=B,5

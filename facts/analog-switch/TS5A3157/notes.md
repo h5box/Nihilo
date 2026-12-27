@@ -1,0 +1,8 @@
+- Header reads SCDS219D, REVISED JULY 2025, while Revision History (p. 20) ends at Revision C (May 2025) with no Rev D entry.
+- Package Option Addendum (p. 21) also lists TS5A3157YZPR (DSBGA, excluded: different case) and .A/.B lead-finish variants (excluded per rule).
+- On-resistance flatness r_on(flat) (p. 6, non-YZP) is printed nearly as large as r_ON (e.g. 125/180 ohm at 1.65 V, 4/6 ohm at 4.5 V); copied verbatim as a likely Rev C datasheet error.
+- Charge injection (p. 9) lists four VCC lines (1, 2, 3, 7 pC at 1.65, 2.3, 3.3, 5 V); first line (1 pC at 1.65 V) recorded per rule 6d.
+- Break-before-make T_B-M (p. 8, sec. 5.6, non-YZP) lists four VCC lines; first line (2 / 5.5 / 12 ns at 1.8 V ± 0.15 V) recorded per rule 6d (5 V ± 0.5 V line is 1 / 2 / 5 ns).
+- Absolute maximum analog voltage (p. 4) is V_+ + 0.5 V with footnote (5) limiting it to 5.5 V maximum, so both absolute high (5.5V) and over-supply (0.5V) are recorded.
+- Section 5.1 gives T_stg (-65 to 150 C) but no T_J maximum, and no package power dissipation (watts).
+- Thermal Information (p. 5) gives R_thetaJC(bot) as n/a for DBV, DCK, and YZP; R_thetaJA and R_thetaJB differ between DBV and DCK.

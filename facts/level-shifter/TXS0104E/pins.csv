@@ -1,0 +1,15 @@
+pad,name,kind
+1,VCCA,power-in
+2,A1,bidir
+3,A2,bidir
+4,A3,bidir
+5,A4,bidir
+6,NC,no-connect
+7,GND,ground
+8,OE,input
+9,NC,no-connect
+10,B4,bidir
+11,B3,bidir
+12,B2,bidir
+13,B1,bidir
+14,VCCB,power-in

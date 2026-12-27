@@ -1,0 +1,10 @@
+- Datasheet SCES651K (June 2006, revised October 2023); addendum dated 9-Jan-2026 and PW0014A drawing 4220202/B dated 12/2023; variants TXS0104EPWR.A, TXS0104EPWR.B, and TXS0104EPWRG4 omitted (finish/green suffixes).
+- `supply_order`: either VCCA or VCCB may ramp first during power-up without damage, but during operation VCCA <= VCCB is required at all times (p1, p9, p20, p23); recorded `a-below-b`.
+- `limits.csv` `absolute` for `OE`: Table 6.1 (p8) lists VI only for A port (-0.5 to 4.6 V) and B port (-0.5 to 6.5 V) and omits OE, while Table 6.3 (p9) lists OE VIH max as 5.5 V; left OE `absolute` as `-,-`.
+- `limits.csv` `max`: no IOH/IOL in Section 6.3, so used VOL test current 1 mA (p10); VOH test current is IOH = -20 uA (p10), and abs max IO is +-50 mA (p8).
+- `limits.csv` `esd-hbm`: lowest pin rating is A port 2000 V (p8); B port is 15 kV HBM (p8) and IEC 61000-4-2 +-8 kV contact / +-10 kV air-gap (p1).
+- `data_rate`: Section 6.12 (p16) lists Maximum data rate MIN 24 Mbps (push-pull) and 2 Mbps (open-drain), whereas Section 6.9 (p11) lists Data rate MAX 24 Mbps / 2 Mbps; Section 6.8 (p11) also prints `CCB` for `VCCB`.
+- `delay`: A-to-B at VCCA=3.3V+-0.3V, VCCB=5V+-0.5V (p15): push-pull tPHL 3.1 ns max (first row, used), push-pull tPLH 4.4 ns max, open-drain tPHL 1.4..4.6 ns, open-drain tPLH 28..165 ns. Typo on p12 (6.10): B-to-A push-pull tPLH at VCCB=5V prints 0.5 ns max.
+- `input_capacitance`: `Cio` table (p11) spans `A port: TA = 25°C` over typ 5 pF and max 6.5 pF (first row, used), and `B port: TA = -40°C to 85°C` over typ 12 pF and max 16.5 pF; OE `CI` is 2.5 pF typ / 3.5 pF max (p10).
+- `input_high`: A/B ports are formulas (`VCCI - 0.2 V` for A at 1.65..1.95 V; `VCCI - 0.4 V` for A at 2.3..3.6 V and B at 2.3..5.5 V; p9), recorded `-`; `input_current` for A/B uses `IOZ` (+-2 uA max at OE=VIL, p10).
+- `case.csv` `span`: PW0014A (p43) prints `6.6 / 6.2 TYP` (max/min), entered as least 6.2, most 6.6; `land_outer` and `land_inner` are not printed (p44).

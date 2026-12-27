@@ -1,0 +1,9 @@
+- Contradiction in ambient temp range: section 5.3 Recommended Operating Conditions (p6) and section 5.6 Switching Characteristics (p7) specify -40 to 125 C for DCK/DBV (used in limits.csv), while the Package Option Addendum (p21, 15-Dec-2026) prints Op temp -40 to 85 C for SN74LVC1G66DBVR (used in source.csv per forms.md).
+- source.csv: excluded .A and .B lead-finish variants of SN74LVC1G66DBVR on p21 per forms.md.
+- absolute / over-supply (p5): Switch I/O voltage VI/O is -0.5 V to VCC + 0.5 V, with footnote 4 limiting it to 5.5 V max; recorded absolute -0.5..5.5 V and over-supply 0.5 V referencing VCC.
+- on_ohms (p7): took ron(p) for DCK/DBV ("Peak on resistance", VI = VCC to GND, widest signal range: 125/200, 35/60, 11.5/25, 7.5/15 ohm) per forms.md. Endpoint ron (VI = VCC or GND) is 12/30, 9/20, 7.5/15, 5.5/10 ohm.
+- on_capacitance (p7): DBV/DCK is 15 pF typ (DRL/DRY/YZP/DSF is 13 pF).
+- bandwidth (p9): took 195 MHz typ at VCC = 4.5 V (CL = 50 pF, RL = 600 ohm); also lists 35/120/175 MHz at 1.65/2.3/3 V, and >300 MHz at CL = 5 pF, RL = 50 ohm.
+- supply_current (p7): 10 uA max over full temp range (-40..125 C) at VCC = 5.5 V; 1 uA max at 25 C.
+- input_current (p7): 1 uA max over full temp range (0.1 uA max at 25 C, printed in MAX column).
+- case.csv: DBV0005A (4214839/K, 08/2024) p31 has lead_width 0.3..0.5 mm (note typo "Refernce" in note 3 and "ARROUND" on p32); land_outer/land_inner are not printed on p32.

@@ -1,0 +1,9 @@
+- Fixed-direction A->B translator (all 4 channels): A1..A4 are Schmitt-trigger inputs (referenced to VCCA), B1Y..B4Y are 3-state push-pull outputs (referenced to VCCB). Section 7.1 (p.21) contains generic series wording mentioning mixed directions; TXU0104 is strictly A->B (block diagram p.21, Table 4-1 p.4).
+- limits.csv max current: Table 5.3 (p.7) lists IOH/IOL from ±1.5 mA (1.1 V) to ±12 mA (4.5 V); per forms.md §4 (3 V/3.3 V preferred over highest), recorded 10 mA at VCCO = 3 V. Abs max IO is ±25 mA, ±100 mA through VCC/GND.
+- Output voltage ratings: Table 5.1 (p.6) allows -0.5..6.5 V in Hi-Z/power-off state and -0.5..VCCB+0.5 V in high/low state (footnote 3 permits up to 6.5 V if clamp/output current observed), so absolute=6.5V and over-supply=0.5V (counts_from VCCB). Table 5.3 operating VO is 0..VCCO active, 0..5.5 V tri-state.
+- input_fall (VT-) at 5.5 V (p.8): Data inputs (A1..A4) have MAX 2.4 V, while OE has MAX 2.46 V (recorded separately).
+- input_capacitance: Cio (p.10) is printed under TYP: 3 pF at 25°C, 4 pF at -40..85°C and -40..125°C (recorded 25°C typ). OE control input Ci (p.9) is 2.75 pF typ at 25°C (3.5 pF at -40..125°C).
+- supply_current_a/b (p.9): 6 uA max each over -40..125°C (combined ICCA+ICCB is also 6 uA max; floating-supply ICCA/ICCB is 15 uA max).
+- data_rate (p.10, Table 5.6): 200 Mbit/s min at VCCI = 3.0..3.6 V -> VCCO = 4.5..5.5 V (highest rated combination; 4.5..5.5 V -> 4.5..5.5 V is not listed).
+- Addendum (p.29, dated 5-Jun-2026) also lists TXU0104PWR.A, TXU0104PWRG4, and TXU0104PWRG4.A, omitted from source.csv per the .A/G4 rule.
+- PW0014A outline (4220202/B 12/2023, p.43): note 3 excludes mold flash (0.15 mm/side max) from body_along; note 4 excludes interlead flash (0.25 mm/side max) from body_across.
