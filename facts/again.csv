@@ -429,13 +429,13 @@ connector/532610,values.csv,cycles,
 connector/532610,case.csv,lead_length,
 connector/532610,case.csv,0532610271: body_along,
 connector/532610,case.csv,0532610471: body_along,
-connector/533980,source.csv,document,
-connector/533980,source.csv,revision,
-connector/533980,values.csv,first,
-connector/533980,values.csv,0533980271: mates,
-connector/533980,values.csv,crimp,
-connector/533980,values.csv,cycles,
-connector/533980,values.csv,0533980471: mates,
+connector/533980,source.csv,document,confirmed
+connector/533980,source.csv,revision,confirmed
+connector/533980,values.csv,first,confirmed
+connector/533980,values.csv,0533980271: mates,confirmed
+connector/533980,values.csv,crimp,confirmed
+connector/533980,values.csv,cycles,confirmed
+connector/533980,values.csv,0533980471: mates,confirmed
 connector/B-ZR,limits.csv,amps,
 connector/B-ZR,values.csv,B2B-ZR(LF)(SN): mates,
 connector/B-ZR,values.csv,crimp,
@@ -454,13 +454,13 @@ gate-driver/EG2133,source.csv,revision,
 gate-driver/EG2133,source.csv,EG2133,
 gate-driver/EG2133,values.csv,supply_current,
 gate-driver/FAN7388,source.csv,document,
-gate-driver/MIC4605,limits.csv,operating VDD,
-gate-driver/MIC4605,limits.csv,over-supply,
-gate-driver/MIC4605,limits.csv,MIC4605-2YM-TR: absolute PWM,
-gate-driver/MIC4605,limits.csv,MIC4605-2YM-TR: over-supply,
-gate-driver/MIC4605,values.csv,counts_from,
-gate-driver/MIC4605,values.csv,MIC4605-2YM-TR: delay_on,
-gate-driver/MIC4605,values.csv,MIC4605-2YM-TR: counts_from,
+gate-driver/MIC4605,limits.csv,operating VDD,confirmed
+gate-driver/MIC4605,limits.csv,over-supply,corrected
+gate-driver/MIC4605,limits.csv,MIC4605-2YM-TR: absolute PWM,confirmed
+gate-driver/MIC4605,limits.csv,MIC4605-2YM-TR: over-supply,corrected
+gate-driver/MIC4605,values.csv,counts_from,corrected
+gate-driver/MIC4605,values.csv,MIC4605-2YM-TR: delay_on,corrected
+gate-driver/MIC4605,values.csv,MIC4605-2YM-TR: counts_from,corrected
 gate-driver/UCC27517A-Q1,values.csv,inverted,
 gate-driver/UCC27517A-Q1,values.csv,supply_current,
 h-bridge/BD6231,values.csv,pwm_most,
@@ -604,12 +604,12 @@ fuse/0437,values.csv,0437003.WR: volts_ac,confirmed
 fuse/0437,case.csv,lead_width,corrected
 fuse/0466,source.csv,revision,
 fuse/0466,values.csv,0466005.NRHF: melting,
-fuse/SF-1206F,source.csv,SF-1206F500-2,
-fuse/SF-1206F,source.csv,SF-1206F250-2,
-fuse/SF-1206F,source.csv,SF-1206F300-2,
-fuse/SF-1206F,source.csv,SF-1206F400-2,
-fuse/SF-1206F,source.csv,SF-1206F700-2,
-fuse/SF-1206F,case.csv,lead_width,
+fuse/SF-1206F,source.csv,SF-1206F500-2,corrected
+fuse/SF-1206F,source.csv,SF-1206F250-2,corrected
+fuse/SF-1206F,source.csv,SF-1206F300-2,corrected
+fuse/SF-1206F,source.csv,SF-1206F400-2,corrected
+fuse/SF-1206F,source.csv,SF-1206F700-2,corrected
+fuse/SF-1206F,case.csv,lead_width,confirmed
 ptc/1206L,source.csv,revision,
 ptc/1206L,values.csv,1206L050YR: hold,
 ptc/1206L,values.csv,1206L110THYR: hold,
@@ -662,12 +662,12 @@ step-down/LT8610,values.csv,shutdown_temperature,
 step-down/LT8610,case.csv,land_outer,
 step-down/SY8205,values.csv,enable_rise,
 step-down/TPS56339,values.csv,enable_current,
-step-down/XL4015,limits.csv,absolute EP,
-step-down/XL4015,limits.csv,over-supply,
-step-down/XL4015,values.csv,light_load,
-step-down/XL4015,values.csv,input_capacitor,
-step-down/XL4015,values.csv,output_capacitor,
-step-down/XL4015,values.csv,counts_from,
+step-down/XL4015,limits.csv,absolute EP,confirmed
+step-down/XL4015,limits.csv,over-supply,confirmed
+step-down/XL4015,values.csv,light_load,confirmed
+step-down/XL4015,values.csv,input_capacitor,confirmed
+step-down/XL4015,values.csv,output_capacitor,confirmed
+step-down/XL4015,values.csv,counts_from,confirmed
 linear-regulator/LD1117,source.csv,revision,confirmed
 linear-regulator/LD1117,source.csv,LD1117S33TR,confirmed
 linear-regulator/LD1117,source.csv,LD1117S50TR,confirmed
@@ -717,13 +717,13 @@ linear-regulator/XC6220,values.csv,output_capacitor,
 linear-regulator/XC6220,values.csv,junction_most,
 bipolar/BC817L,values.csv,collector_base,
 bipolar/BC817L,values.csv,gain,
-bipolar/BC847BDW1,source.csv,BC846BDW1T1G,
-bipolar/BC847BDW1,source.csv,BC846BDW1T1G-NC,
-bipolar/BC847BDW1,source.csv,SBC846BDW1T1G,
-bipolar/BC847BDW1,source.csv,SBC846BDW1T1G-NC,
-bipolar/BC847BDW1,source.csv,BC848CDW1T1G,
-bipolar/BC847BDW1,source.csv,BC848CDW1T1G-NC,
-bipolar/BC847BDW1,source.csv,NSVBC848CDW1T1G,
+bipolar/BC847BDW1,source.csv,BC846BDW1T1G,corrected
+bipolar/BC847BDW1,source.csv,BC846BDW1T1G-NC,corrected
+bipolar/BC847BDW1,source.csv,SBC846BDW1T1G,corrected
+bipolar/BC847BDW1,source.csv,SBC846BDW1T1G-NC,corrected
+bipolar/BC847BDW1,source.csv,BC848CDW1T1G,corrected
+bipolar/BC847BDW1,source.csv,BC848CDW1T1G-NC,corrected
+bipolar/BC847BDW1,source.csv,NSVBC848CDW1T1G,corrected
 bipolar/MMBT2222AL,values.csv,collector_base,
 bipolar/MMBT3904,source.csv,revision,
 bipolar/MMBTA42L,source.csv,MMBTA43LT1G,

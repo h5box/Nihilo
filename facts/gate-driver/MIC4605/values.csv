@@ -13,7 +13,8 @@ all,pullup_ohms,-,-,-,ohm,-,-
 all,pulldown_ohms,-,-,-,ohm,-,-
 all,rise_time,-,20,-,ns,cl=1000pF,4
 all,fall_time,-,20,-,ns,cl=1000pF,4
-all,delay_on,-,35,75,ns,-,4
+MIC4605-1YM-TR,delay_on,-,35,75,ns,-,4
+MIC4605-2YM-TR,delay_on,-,-,-,ns,;no PWM-to-HO row (tHOON=35/75ns LO-off to HO-on; tLOONHI=80/150ns for LO),-
 all,delay_off,-,35,75,ns,-,4
 all,delay_match,-,-,-,ns,-,-
 all,boot_lockout_rise,-,-,-,V,-,-
@@ -48,9 +49,11 @@ all,junction_most,-,-,-,C,-,-
 all,shutdown_temperature,-,-,-,C,-,-
 all,shutdown_release,-,-,-,C,-,-
 all,shutdown_hysteresis,-,-,-,C,-,-
+MIC4605-1YM-TR,counts_from,-,HS,-,-,pin=HB,3
 MIC4605-1YM-TR,counts_from,-,HB,-,-,pin=HO,3
 MIC4605-1YM-TR,counts_from,-,VDD,-,-,pin=LO,3
 MIC4605-1YM-TR,counts_from,-,VDD,-,-,pin=HI,3
 MIC4605-1YM-TR,counts_from,-,VDD,-,-,pin=LI,3
+MIC4605-2YM-TR,counts_from,-,HS,-,-,pin=HB,3
 MIC4605-2YM-TR,counts_from,-,HB,-,-,pin=HO,3
 MIC4605-2YM-TR,counts_from,-,VDD,-,-,pin=LO,3

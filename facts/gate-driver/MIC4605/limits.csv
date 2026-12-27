@@ -1,6 +1,7 @@
 part,what,pin,low,high,page
 all,absolute,VDD,-0.3V,18V,3
 all,absolute,HB,-,108V,3
+all,over-supply,HB,-,18V,3
 all,absolute,HO,-,-,-
 all,over-supply,HO,-,0.3V,3
 all,absolute,HS,-0.3V,90V,3
