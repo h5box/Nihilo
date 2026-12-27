@@ -1,0 +1,7 @@
+- Complementary N+P MOSFET: datasheet numbers P-channel as 1 (S1/G1/D1 on pins 3,4,5,6) and N-channel as 2 (S2/G2/D2 on pins 1,2,7,8); `pins.csv` keeps the printed names.
+- N-channel shows back-to-back gate ESD Zener diodes and says `ESD Protected` on p.1 (`gate_diode=yes`); `IGSS` is `10 uA` max at `VGS=±16V` (p.2). P-channel has no gate diode (`gate_diode=no`; `IGSS=100 nA` max at `VGS=±20V`).
+- `RθJA` steady-state on 1 in² 2 oz Cu FR-4 is `74 C/W` typ / `90 C/W` max (`t ≤ 10s`: `48` typ / `62.5` max). `PD = 2 W` at `TA=25°C` uses `t ≤ 10s` `RθJA` (Note B).
+- `RθJC` is not given; `RθJL` steady-state is `32 C/W` typ / `40 C/W` max (p.1).
+- On p.6 (P-channel), switching/gate-charge conditions print `VGS=10V` without a minus sign (`Fig 7` uses `-VGS`).
+- `AO4616.pdf` omits package drawing, op-temp ambient range, and packing qty. `SO8.pdf` (`PO-00004`, Version `L`, no printed date) is attached as document B for `case.csv`; no packing qty was pulled from the separate tape-and-reel PDF.
+- On `SO8.pdf`, `E` and `D` exclude mold flash/gate burrs; `L` is measured in the `0.25 mm` gauge plane; land pattern prints `5.74` centre-to-centre (`2.87` from CL), `2.20` pad length, `0.80` pad width, `1.27` pitch (`0.635` from CL).

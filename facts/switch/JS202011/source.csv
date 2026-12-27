@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,C&K,,,,,1
+title,JS Series Sub-Miniature Slide Switches,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,11 Nov 19,,,,,1
+address,https://static.chipdip.ru/lib/275/DOC011275815.pdf,,,,,-
+sha256,e5141b487dae3f9b4e7127a983e443b95be180d0120e60d55770402533fb3fd3,,,,,-
+pages,14,,,,,-
+number,JS202011CQN,THT-6,-40C..85C,-,-,3
+number,JS202011SCQN,SMD-6,-40C..85C,reel 1000,-,3

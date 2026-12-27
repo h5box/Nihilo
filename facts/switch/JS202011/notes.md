@@ -1,0 +1,8 @@
+- Genuine C&K JS Series catalog pages dated 11 Nov 19 (www.ckswitches.com, mm, no doc number or revision); other JS models in the PDF use different cases/footprints (right-angle, SPDT, DP3T, J-bend SMT) and are omitted from source.csv.
+- Pins 2 and 5 are marked C (common pins for the two poles); position b connects 1-2 and 4-5, position a connects 2-3 and 5-6.
+- Contact rating is 6 VDC @ 0.3 A (p. 1), 5000 make-and-break cycles; insulation resistance is 100 Mohm min at 500 V (dielectric strength 500 VAC min at sea level); storage temperature is -40 C to +85 C.
+- Operating force, contact bounce, and minimum load current are not printed in this datasheet.
+- No packing quantity is stated for through-hole JS202011CQN; SMT JS202011SCQN is tape & reel only, 1000 per reel (p. 3 and p. 10).
+- Body_along 9.0 mm is the upper shell (lower base is 8.5 mm); height 3.5 mm is body only (actuator adds 2.0 mm, not printed as a combined total).
+- THT-6 lead length below the seating plane is not printed directly (6.5 mm top-of-body to tip minus 3.5 mm body = 3.0 mm); pin thickness is 0.30 mm and tip width 0.35 mm.
+- SMD-6 pads are 1.2 x 2.5 mm from printed outer span 8.0 mm and inner gap 3.0 mm (row centres 5.5 mm apart, pitch 2.5 mm, tolerance ±0.05 mm); gull-wing foot length is not printed.

@@ -1,0 +1,15 @@
+part,what,pin,low,high,page
+IRF7319TRPBF:n,volts,,-,30V,1
+IRF7319TRPBF:n,amps,,-,6.5A,1
+IRF7319TRPBF:n,peak-amps,,-,30A,1
+IRF7319TRPBF:n,gate,,-,20V,1
+IRF7319TRPBF:n,watts,,-,2.0W,1
+IRF7319TRPBF:n,theta-ja,,-,62.5C/W,1
+IRF7319TRPBF:n,junction,,-55C,150C,1
+IRF7319TRPBF:p,volts,,-,30V,1
+IRF7319TRPBF:p,amps,,-,4.9A,1
+IRF7319TRPBF:p,peak-amps,,-,30A,1
+IRF7319TRPBF:p,gate,,-,20V,1
+IRF7319TRPBF:p,watts,,-,2.0W,1
+IRF7319TRPBF:p,theta-ja,,-,62.5C/W,1
+IRF7319TRPBF:p,junction,,-55C,150C,1

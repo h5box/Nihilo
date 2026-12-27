@@ -1,0 +1,9 @@
+- Document is legacy International Rectifier PD - 95267 for IRF7319PbF (dated 8/17/04; page 10 footer 08/04), obtained from Rochester Electronics. Infineon acquired International Rectifier.
+- No ordering table is printed, so IRF7319TRPBF and its reel quantity are not listed (page 10 draws SO-8 tape and reel dimensions only).
+- Continuous drain current ID, power dissipation PD, and RθJA are all for FR-4 surface mount with t <= 10 s (note 5); no steady-state rating, RθJC, or RθJL is given.
+- PD = 2.0 W at TA = 25 C spans both N- and P-channel columns on page 1 and is entered for both :n and :p.
+- P-channel voltages and currents are printed negative and entered unsigned per forms.md 1.9.
+- Page 2 misprint: note 3 (avalanche conditions citing Figure 12) is attached to VSD instead of EAS; Fig 12 is P-channel output characteristics (avalanche curves are Figs 8 and 19).
+- Footprint dimension 6.46 mm spans outer edge to outer edge of the opposite pad rows; inner gap and pad-centre pitch across are not printed.
+- No ambient operating temperature range, internal gate resistance, gate plateau table value, RDS(on) table above 25 C, or gate protection diode is provided.
+- Page 9 body D (4.80..5.00 mm) and E (3.80..4.00 mm) exclude mold protrusions per notes 5 and 6.

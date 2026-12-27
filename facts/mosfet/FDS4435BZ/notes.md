@@ -1,0 +1,8 @@
+- P-channel magnitudes are written unsigned per forms.md 1.9 (printed negative for VDS, VGS, VGS(th), VSD, ID, IS, VDD, and IAS).
+- Back-to-back Zener ESD protection diodes between G and S are drawn on p. 1 and described in Note 3 (p. 2); HBM ESD is ±3.8 kV typ, and IGSS reaches ±10 uA max at VGS = ±25 V.
+- Note 3 states the gate-source diode serves only for ESD protection and implies no gate overvoltage rating.
+- No continuous body diode current (IS) or case-temperature drain current rating is printed; ID = -8.8 A, PD = 2.5 W, and RthJA = 50 C/W all use Note 1a (1 in2 pad, 2 oz copper on 1.5 x 1.5 in. FR-4, steady state).
+- On a minimum pad of 2 oz copper (Note 1b), PD is 1.0 W and RthJA is 125 C/W (also the basis of Fig. 12-14).
+- RthJC = 25 C/W is a single standalone rating guaranteed by design (Note 1), placed in typical; no ambient operating range is printed (TJ, TSTG = -55 to +150 C).
+- Qg lines specify VGS = 0 to -10 V and 0 to -5 V at VDD = -15 V, ID = -8.8 A (recorded as vgs=10V/5V and vds=15V).
+- SOIC8 case outline (CASE 751EB, Issue A, 98AON13735G, 24 Aug 2017) is embedded on p. 6; land pattern gives pitch 1.27, centres 5.60, length 1.75, width 0.65 mm (SOIC127P600X175-8M).
