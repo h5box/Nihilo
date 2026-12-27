@@ -146,6 +146,10 @@ pub struct Placed {
     pub rests: Option<Vec<String>>,
     /// Screws of this assembly hold it in the end.
     pub screwed: bool,
+    /// They go through holes of its own or come right after it, so it has to be in line with them.
+    pub through: bool,
+    /// What to order, if it is bought.
+    pub stock: Option<String>,
     pub device: bool,
 }
 
@@ -871,6 +875,10 @@ impl Site<'_> {
                         swung: p.swung.map(|s| s.degrees),
                         rests,
                         screwed: false,
+                        through: self.spec.steps[i..].iter().any(|s| {
+                            matches!(s, Step::Screws(s) if s.part.strip_prefix(&p.name).is_some_and(|r| r.is_empty() || r.starts_with('.')))
+                        }),
+                        stock: stock.map(|s| s.what.clone()),
                         device: self.of_device(p),
                     });
                     steps.push(Done { act, name: p.name.clone(), text, moves: (i > 0).then_some(moves), clear_mm, at: Vec::new() });
@@ -902,6 +910,9 @@ impl Site<'_> {
         for (i, done) in steps.iter_mut().enumerate() {
             if let Act::Put(p) = &mut done.act {
                 p.screwed = self.bodies.iter().any(|b| b.group.0 == i && !b.held.is_empty());
+                // Those that come right after it and hold it need its holes in line as well.
+                let next = self.spec.steps[i + 1..].iter().find(|s| !matches!(s, Step::Do(_)));
+                p.through |= p.screwed && matches!(next, Some(Step::Screws(_)));
             }
         }
         let mut called = BTreeMap::new();

@@ -130,7 +130,7 @@ solid Board {
     cut cylinder holes 3.2mm x 1.6mm at 3.5mm 3.5mm -1.6mm, 95.5mm 3.5mm -1.6mm, 3.5mm 60.5mm -1.6mm, 95.5mm 60.5mm -1.6mm
 }
 
-solid Loudspeaker { brief "loudspeaker"; bought "loudspeaker 40 mm across, 20 mm high" 40g; cylinder all 40mm x 20mm } // an estimate
+solid Loudspeaker { brief "loudspeaker"; bought "loudspeaker 40 mm across, up to 20 mm high" 40g; cylinder all 40mm x 20mm } // an estimate: room for one that is higher than the one on the shopping list
 
 // Leans back by 25 degrees in the tray of the keel.
 solid Pack {
@@ -280,7 +280,7 @@ solid InsertM3 { brief "threaded insert M3"; bought "threaded insert M3 x 5.8 fo
 // Drawn as wide as the core of its thread; the head 3.8 mm as in ISO 7050.
 solid CapScrew { brief "screw 2.2 x 6.5 for plastic, countersunk"; bought "screw 2.2 x 6.5 for plastic, countersunk" 0.2g; cylinder shank 1.7mm x 6.5mm; turned head { point 0mm 0mm; point 1.9mm 0mm; point 0.85mm 1.05mm; point 0mm 1.05mm } }
 
-// The servo with its discs as they stand on the bracket behind them: whoever builds it turns them by hand until the holes meet.
+// The servo with its discs as they stand on the bracket behind them: `number` of plan/duck/first turns the shaft there. Turned by hand until the holes meet, a knee would sit a quarter turn wrong.
 // Between the discs, which turn, and the case there is air: half a millimetre is an estimate. The drawing has none at the back.
 solid Servo {
     like Sts3215
@@ -455,17 +455,18 @@ assembly Head {
 
 // How hands put it together: benches first, then the whole, in the pose in which it stands, in the axes of the trunk. The order and the
 // lengths of the cables come from plan/duck/inside and plan/duck/skin.
-// The numbers are those that the board asks for, board/hw/main.nhl; a servo comes as number 1. How far each is turned when its discs go on is still open, README.md.
+// The numbers are those that the board asks for, board/hw/main.nhl; a servo comes as number 1. plan/duck/first says how each gets its number and its middle, and turns on six of the leg to where the discs fit the pose drawn here.
 assembly ServoReady {
     brief "Servo, made ready"
     put Servo
-    do "Do this first, with each of the fourteen, before any of them goes in: alone on the adapter, give it its number and write that on its case. Left leg: 1 turns the hip, 2 rolls it, 3 swings it, 4 knee, 5 ankle. Right leg: 6 to 10 in the same order. 11 neck, 12 nods the head, 13 turns it, 14 rolls it." at Servo
-    do "Then turn it to its middle, and put on its two discs, each with the one screw that lies in the box of the servo: 28 screws in all." at Servo
+    do "Do this first, with each of the fourteen, before any of them goes in. The sheet 'From the box of servos to the first step' says under 1 how: the program gives the servo its number, turns it to its middle and holds it there. Write the number on its case, on the side of the disc with teeth in its hole. Left leg: 1 turns the hip, 2 rolls it, 3 swings it, 4 knee, 5 ankle. Right leg: 6 to 10 in the same order. 11 neck, 12 nods the head, 13 turns it, 14 rolls it." at Servo
+    do "Put on the two discs while it stands there, each with the one screw that lies in the box of the servo, 28 screws in all: first the one with teeth in its hole, its four holes like a + on the case, then the smooth one on the other side. Numbers 3, 4, 5, 8, 9 and 10 then turn on a little by themselves, to how the pictures show them: leave them so. Keep the cable from the box: it is 150 mm long and will do wherever a step asks for 160 mm or less." at Servo
 }
 
 assembly TrunkBottomReady {
     brief "Trunk with its inserts"
     put TrunkBottom
+    do "The threaded inserts go in with a soldering iron, while the printed parts still lie alone, 41 in all. Set one on its hole, put the tip of the iron into its thread, and let the weight of the iron push it down slowly until it is flush. The iron no hotter than the plastic was printed with." at TrunkBottom
     put InsertM3 as below at -10mm -10mm -88.75mm, -10mm 10mm -88.75mm, 10mm -10mm -88.75mm, 10mm 10mm -88.75mm from back z pressed 0.15mm
     put InsertM3 as above at 24.28mm -7mm -20.1mm, 24.28mm 7mm -20.1mm along back z from z pressed 0.15mm
 }
@@ -524,15 +525,17 @@ assembly LeftFootReady {
     brief "Left foot with its sole"
     put SkinFootLeft
     put SkinSoleLeft from back z pressed 0.5mm
+    do "Push its edge in all round until it snaps behind the ledge of the foot." at SkinSoleLeft
 }
 
 assembly LeftLeg {
     brief "Left leg"
     put LeftThighBench as thigh
     put LeftShankBench as shank from 0.673 0 -0.74 pressed 0.3mm
+    do "As long as no supply is plugged in, every joint turns by hand, if stiffly: turn away what stands in front of a screw." at shank
     screws knee-left "M3" 5mm button in shank.KneeToAnkleLeftSheet.disc
     screws knee-right "M3" 5mm button in shank.KneeToAnkleRightSheet.disc
-    do "Lead the cable of the knee through the channel of the shank to the ankle servo and plug it in." at thigh.servo shank.servo
+    do "Lead the cable of the knee along the right sheet, through the channel of the shank, to the ankle servo and plug it in." at thigh.servo shank.servo
     do "The foot is 0.25 mm narrower inside than the discs of the servo are apart: spread its two walls by hand while it goes on. If it is too tight, take a little off both inner faces with sandpaper. Never lever at the discs." at shank.servo
     put LeftFootReady as foot from back z pressed 0.4mm
     screws foot-outside "M3" 6mm in foot.SkinFootLeft.disc-outside
@@ -546,6 +549,7 @@ assembly LeftLeg {
     put SkinCapAnkleInnerLeft from back y
     put CapScrew as cap-screw-ankle-inner at -28.48mm 64.3mm -121.81mm along y from back y pressed 0.2mm
     put SkinDiscAnkleInnerLeft from back y pressed 0.3mm
+    do "The orange disc snaps into its cap and covers the screw. A blade lifts it out again." at SkinDiscAnkleInnerLeft
     put SkinCapAnkleOuterLeft from y
     put CapScrew as cap-screw-ankle-outer at -28.48mm 117mm -121.81mm along back y from y pressed 0.2mm
     put SkinDiscAnkleOuterLeft from y pressed 0.3mm
@@ -594,15 +598,17 @@ assembly RightFootReady {
     brief "Right foot with its sole"
     put SkinFootRight
     put SkinSoleRight from back z pressed 0.5mm
+    do "Push its edge in all round until it snaps behind the ledge of the foot." at SkinSoleRight
 }
 
 assembly RightLeg {
     brief "Right leg"
     put RightThighBench as thigh
     put RightShankBench as shank from 0.673 0 -0.74 pressed 0.3mm
+    do "As long as no supply is plugged in, every joint turns by hand, if stiffly: turn away what stands in front of a screw." at shank
     screws knee-left "M3" 5mm button in shank.KneeToAnkleLeftSheet.disc
     screws knee-right "M3" 5mm button in shank.KneeToAnkleRightSheet.disc
-    do "Lead the cable of the knee through the channel of the shank to the ankle servo and plug it in." at thigh.servo shank.servo
+    do "Lead the cable of the knee along the right sheet, through the channel of the shank, to the ankle servo and plug it in." at thigh.servo shank.servo
     do "The foot is 0.25 mm narrower inside than the discs of the servo are apart: spread its two walls by hand while it goes on. If it is too tight, take a little off both inner faces with sandpaper. Never lever at the discs." at shank.servo
     put RightFootReady as foot from back z pressed 0.4mm
     screws foot-outside "M3" 6mm in foot.SkinFootRight.disc-outside
@@ -616,6 +622,7 @@ assembly RightLeg {
     put SkinCapAnkleInnerRight from y
     put CapScrew as cap-screw-ankle-inner at -28.48mm -64.3mm -121.81mm along back y from y pressed 0.2mm
     put SkinDiscAnkleInnerRight from y pressed 0.3mm
+    do "The orange disc snaps into its cap and covers the screw. A blade lifts it out again." at SkinDiscAnkleInnerRight
     put SkinCapAnkleOuterRight from back y
     put CapScrew as cap-screw-ankle-outer at -28.48mm -117mm -121.81mm along y from back y pressed 0.2mm
     put SkinDiscAnkleOuterRight from back y pressed 0.3mm

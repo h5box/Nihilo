@@ -148,6 +148,7 @@ bought.
 - soldering iron, also for pressing the inserts in; side cutter, stripper, a small file, tweezers
 - hexagon keys 2 mm (round and countersunk heads M3) and 2.5 mm (cylinder heads M3x4 and M3x8), long and thin; Phillips PH0 and PH1 for the M2, 2.2 and M2.5
 - calipers, a multimeter that beeps; a computer, a USB-C cable that carries data, a reader for the card; a stick of 3 to 4 mm for the button LEVEL
+- for the [first steps](../first/README.md): a ruler, a pen, a thick flat book, a spirit level or a telephone that has one, and something to set the duck's belly on, at most 7 cm wide and at least 20 cm high
 - for the first board, whoever knows electronics: ammeter and oscilloscope (HANDOVER.md)
 
 ## Measure this when it comes

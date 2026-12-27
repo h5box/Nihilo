@@ -90,6 +90,21 @@ firmware answers it takes as many beats as in one of the four full runs. Before 
 That does not make the band wider, but it forgives a shift that was not forgiven before. Whether it forgives too much, two more spoilt forms of `joint24` have to show, and both have to be
 refused: a motor that begins two beats too late, and a coil with a tenth less inductance.
 
+**What the full run makes of itself.** A third change, and the last one, on 27 December: the simulation had put four more full runs, all events 131, 394, 656 and 919 us later, in the place
+of the small form, and the comparison refused each of them as well. As soon as the motor turns, 0.6 of a step of noise goes through the control into the current, and two draws of
+noise cannot be held against each other reading by reading. So for a board with a bridge:
+
+- Numbers, which are the readings and what a message or a text says of them, are compared with the noise switched off in both forms. That the noise of the small form is the same
+  function of the same size is a test of its own. Promises, words, order, moments, the torque and the current of the supply are compared with the noise on, as before.
+- The four more full runs are the measure. From the first pulse of the bridge on, counted over all pins and all four moments together, twice as many readings of the small runs may
+  lie beyond the range of the four full runs and one step as readings of the measuring runs do, and none more than one step farther out than the farthest of those. Where the
+  measuring runs have none, the small ones may have none. The same holds for the numbers in messages, a step being the last digit. The report shows both counts, so that everybody sees how sharp
+  the comparison is.
+- Before the first pulse, and for boards without a bridge, nothing of this holds.
+
+"Twice" and "one step" were written down before anybody had seen a run without noise. If one of the seven spoilt forms gets through, this comparison is void and the small form of
+`joint24` counts as not proven. It is not changed once more: what is red then is told as red.
+
 ## In which order
 
 It goes into this week by a wish of the owner, 26 December. Until always means 17:30 UTC, in time for the merge.
