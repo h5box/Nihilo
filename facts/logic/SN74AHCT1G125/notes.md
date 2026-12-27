@@ -1,0 +1,9 @@
+- Only SOT-23 (DBV) orderable numbers are listed in source.csv: SN74AHCT1G125DBVR (Active, reel 3000) and SN74AHCT1G125DBVT (Obsolete, no packing qty); 74AHCT1G125DBVRG4/DBVTG4 and .A variants are omitted per the TI plating rule, and DCK/DRL packages are omitted (p. 13).
+- Package Option Addendum is dated 23-Oct-2026 (p. 13); datasheet is SCLS378P (AUGUST 1997 - REVISED MARCH 2024, p. 1).
+- VO absolute max is -0.5 V to VCC + 0.5 V (p. 4), recorded with over-supply and counts_from = VCC.
+- Inputs (A, nOE) are overvoltage tolerant up to 5.5 V recommended (7 V abs max) regardless of VCC (pp. 4, 9); Ioff is not specified (only IOZ at VCC = 5.5 V, +-2.5 uA max over -40C to 125C, p. 5).
+- delay uses the first load (CL = 15 pF, A to Y, tPLH/tPHL identical: 1 ns min, 7 ns max over -40C to 125C, 3.8 ns typ at 25C, p. 6); CL = 50 pF gives 5.3 ns typ, 9.5 ns max over -40C to 125C.
+- supply_current (ICC) is 10 uA max and supply_current_step (Delta ICC, one input at 3.4 V) is 1.5 mA max over -40C to 125C at VCC = 5.5 V (p. 5).
+- output_low and output_high are tested at VCC = 4.5 V for 50 uA and 8 mA (p. 5); max output current limit uses 8 mA from IOH/IOL in Section 5.3 (p. 4; abs max IO is +-25 mA).
+- nOE has no internal pull resistor; tie to VCC through a pull-up resistor to ensure high-impedance during power up or power down (p. 8).
+- DBV0005A outline and land pattern are rev K (08/2024, pp. 17-18); land pattern dimensions are in parentheses (REF -> typical).

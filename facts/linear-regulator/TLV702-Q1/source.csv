@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TLV702-Q1 300-mA, Low-IQ, Low-Dropout Regulator",,,,,1
+document,SLVSC35D,,,,,1
+revision,D,,,,,2
+date,JULY 2019,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tlv702-q1.pdf,,,,,-
+sha256,77c9ba9e948c57f89392a1e10b5912f7d6370646c06190c5a6c5bc375d241e1a,,,,,-
+pages,36,,,,,-
+number,TLV70233QDBVRQ1,SOT-23-5,-40C..125C,reel 3000,-,21
+number,TLV702125QDBVRQ1,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.25V,19
+number,TLV70212QDBVRQ1,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.2V,19
+number,TLV70215QDBVRQ1,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.5V,19
+number,TLV70218QDBVRQ1,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V,19
+number,TLV70227QDBVRQ1,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.7V,19
+number,TLV70228QDBVRQ1,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.8V,20
+number,TLV70229QDBVRQ1,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.9V,20
+number,TLV70230QDBVRQ1,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V,20

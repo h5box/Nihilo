@@ -1,0 +1,9 @@
+- DPAK orders (NCV8664CDT50RKG, NCV8664CDT33RKG) excluded as another case; pad 4 is the SOT-223 cooling tab (4, TAB; GND).
+- No ambient temperature range is printed (p2/p3 give only TJ -40 to +150 C, p11 gives none); MAXIMUM RATINGS omits TJ max (lists only Tstg -55 to +150 C).
+- VIN operating range is 4.5 to 45 V (p2), while output regulation is specified only up to 28 V (6.0 or 5.5 V min for 5.0 V, 4.5 V min for 3.3 V).
+- output_tolerance +-2.0% is from p1 (table prints volts only); quiescent_current typ 21 uA is at 25 C (p1 cites 22 uA from -40 to +85 C row) and max 30 uA is at -40 to +85 C.
+- loaded_current uses Active Ground Current IG(ON) at 150 mA (3.1 mA typ, 15 mA max vs 21 uA typ at light load), matching Figs 10 and 19.
+- Dropout voltage is tabulated only for 5.0 V version (p3), not 3.3 V; p3 uses capital I_Q for output current (see Fig 2) and lowercase I_q for quiescent current.
+- CIN differs between Fig 2 Measurement Circuit (1.0 uF || 100 nF, cited on p9) and Fig 3 Applications Circuit (100 nF, used here); 3.3 V COUT is 22 uF in Figs 2/3 vs 10 uF in Fig 13.
+- output_esr stability is curves-only (Figs 4/13, no table value); thermal table gives RpsiJT 10.9 C/W max (not RthetaJC); no VOUT > VIN reverse-current claim (only -42 V reverse VIN).
+- SOT-223 lead_length uses foot length L (0.20 mm min); full lead projection L1 is 1.50/1.75/2.00 mm (p12); esd-hbm 4 kV stands in the Min column (p2).

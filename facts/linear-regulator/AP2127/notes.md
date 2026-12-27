@@ -1,0 +1,8 @@
+- Sourced from Diodes Incorporated DS36478 Rev. 7 - 2 (Dec 2017, 24 pages) via LCSC.
+- `source.csv` lists all 11 SOT-23-5 (`K`) orderables; other packages (`N` SOT-23, `N3` SOT-23-3, `R` SOT-89) omitted.
+- Pin 3 is `nShutdown` (overbar printed): active-low shutdown, so `enable_active=high` (`VIH >= 1.5 V` enables, `VIL <= 0.5 V` shuts down); `3 Mohm` internal pull-down, but open-pin behavior is not stated explicitly (`enable_open=-`).
+- Pin 4 (`NC/ADJ`) is marked `no-connect` for the listed fixed-voltage versions (feedback input on ADJ version only, where `VREF=0.8 V`).
+- `amps` is `300mA` (`IOUT(MAX)` min on p.5 and headline rating); typ is `400 mA`, abs max `450 mA`. Only `ISHORT=50 mA` typ is printed for current clamping, placed in `current_limit` per forms.md.
+- `watts` (`0.4W`) and continuous `junction` (`125C` max) come from Thermal Consideration on p.13 (`TJ` abs max `150C` is in `junction_most`).
+- `output_esr` is `-`: only stability curves appear on p.11; `theta_jc_bottom` is `-` (p.5 lists `θJC=150 C/W` for SOT-23-5, no exposed pad); `reverse` behavior is not mentioned.
+- `output_voltage` `3.3 V` version requires `VIN > 3.3 V + dropout` in use despite the series `2.5V..6V` operating range.
