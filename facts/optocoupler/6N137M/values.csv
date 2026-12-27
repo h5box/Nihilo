@@ -2,6 +2,8 @@ item,least,typical,most,unit,condition,page
 channels,-,1,-,x,-,1
 output,-,open-collector,-,-,-,1
 transfer,-,-,-,-,-,-
+transfer_over_current,-,-,-,x,if=-,-
+transfer_over_temperature,-,-,-,x,t=-,-
 light_voltage,-,1.45,1.80,V,if=10mA,5
 light_curve,-,1.30,-,V,if=1mA,7
 light_curve,-,1.36,-,V,if=5mA,7
@@ -12,6 +14,7 @@ saturation,-,-,-,-,-,-
 dark_current,-,-,-,-,-,-
 rise_time,-,30,-,ns,rl=350ohm,5
 fall_time,-,10,-,ns,rl=350ohm,5
+fall_time_weak,-,-,-,s,-,-
 delay_on,-,40,100,ns,-,5
 delay_off,-,40,100,ns,-,5
 peak_current,-,-,-,-,-,-

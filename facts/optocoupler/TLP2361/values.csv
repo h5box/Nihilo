@@ -2,6 +2,8 @@ item,least,typical,most,unit,condition,page
 channels,-,1,-,x,-,2
 output,-,push-pull,-,-,-,1
 transfer,-,-,-,%,if=- vce=-,-
+transfer_over_current,-,-,-,x,if=-,-
+transfer_over_temperature,-,-,-,x,t=-,-
 light_voltage,1.35,1.50,1.65,V,if=2mA; ta=25C,4
 light_curve,-,1.48,-,V,if=1mA,7
 light_curve,-,1.56,-,V,if=5mA,7
@@ -11,6 +13,7 @@ saturation,-,-,-,V,if=- ic=-,-
 dark_current,-,-,-,A,vce=-,-
 rise_time,-,3,-,ns,rl=-; rt=1.68kohm cl=15pF if=2mA->0mA,5
 fall_time,-,3,-,ns,rl=-; rt=1.68kohm cl=15pF if=0mA->2mA,5
+fall_time_weak,-,-,-,s,-,-
 delay_on,-,49,80,ns,-; tpHL if=0mA->2mA rt=1.68kohm cl=15pF,5
 delay_off,-,39,80,ns,-; tpLH if=2mA->0mA rt=1.68kohm cl=15pF,5
 peak_current,-,-,-,A,-,-

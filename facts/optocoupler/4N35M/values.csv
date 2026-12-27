@@ -2,6 +2,16 @@ item,least,typical,most,unit,condition,page
 channels,-,1,-,x,-,1
 output,-,transistor,-,-,-,1
 transfer,100,-,-,%,if=10mA vce=10V,4
+transfer_over_current,-,0.42,-,x,if=0.5mA; Fig. 2 vce=5V ta=25C norm to if=10mA,5
+transfer_over_current,-,0.60,-,x,if=1mA; Fig. 2 vce=5V ta=25C norm to if=10mA,5
+transfer_over_current,-,0.83,-,x,if=2mA; Fig. 2 vce=5V ta=25C norm to if=10mA,5
+transfer_over_current,-,1.00,-,x,if=10mA; Fig. 2 vce=5V ta=25C norm to if=10mA,5
+transfer_over_current,-,0.64,-,x,if=20mA; Fig. 2 vce=5V ta=25C norm to if=10mA,5
+transfer_over_temperature,-,0.95,-,x,t=-40C; Fig. 3 if=10mA norm to ta=25C,5
+transfer_over_temperature,-,1.04,-,x,t=0C; Fig. 3 if=10mA norm to ta=25C,5
+transfer_over_temperature,-,0.91,-,x,t=50C; Fig. 3 if=10mA norm to ta=25C,5
+transfer_over_temperature,-,0.81,-,x,t=75C; Fig. 3 if=10mA norm to ta=25C,5
+transfer_over_temperature,-,0.69,-,x,t=100C; Fig. 3 if=10mA norm to ta=25C,5
 light_voltage,-,1.18,1.50,V,if=10mA,4
 light_curve,-,1.06,-,V,if=1mA,5
 light_curve,-,1.13,-,V,if=5mA,5
@@ -12,6 +22,7 @@ saturation,-,-,0.3,V,if=10mA ic=0.5mA,4
 dark_current,-,1,50,nA,vce=10V,4
 rise_time,-,-,-,-,-,-
 fall_time,-,-,-,-,-,-
+fall_time_weak,-,30,-,us,-; Fig. 7 rl=10kohm if=10mA vcc=10V ta=25C,6
 delay_on,-,-,-,-,-,-
 delay_off,-,-,-,-,-,-
 peak_current,-,-,-,-,-,-
