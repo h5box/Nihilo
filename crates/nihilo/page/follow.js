@@ -1,10 +1,14 @@
 // A page that `nihilo dev` serves keeps up with the source: whatever has been built anew is fetched and put in its place, and
 // what somebody looks at and has done stays. docs/DEV.md has the messages.
 
+import { cell } from "./kit/core.js";
 import { blocks, change, found, from, now, own, served, wireAt } from "./store.js";
 
 /** The simulation comes last: it needs what the others say. */
 const ORDER = ["about", "words", "scene", "what", "report", "own"];
+
+/** Whether somebody is there who writes notes down, and how he is asked to: `{ add }` or `{ drop: number }`. */
+export const secretary = cell(null);
 
 export function follow() {
   if (!served) return;
@@ -33,12 +37,14 @@ export function follow() {
   const next = (f) => (turn = turn.then(f).catch((e) => console.error(e)));
   const complains = ({ diagnostics }) => found.set(diagnostics.filter((d) => d.severity !== "note"));
   const HEARS = {
+    notes: ({ notes }) => now.notes.set(notes),
     changed: () => now.stale.set(true),
     check: complains,
     failed: complains,
     page: ({ has, lacks }) => next(() => fetches(has)).then(() => lacks.includes("layout") || (from.peek() !== "wire" && lacks.includes("own")) || now.stale.set(false)),
   };
-  wire.onopen = () => ask({ do: "listen" });
+  const notes = async (request) => { const said = await ask({ do: "notes", ...request }); said.notes && now.notes.set(said.notes); };
+  wire.onopen = () => (ask({ do: "listen" }), notes({}), secretary.set(() => notes));
   wire.onmessage = ({ data }) => {
     // Rows and pictures are for whoever has asked for them.
     if (typeof data !== "string") return;
@@ -50,5 +56,5 @@ export function follow() {
     } else if (said.told) HEARS[said.told]?.(said);
     else waiting.get(said.id)?.(said), waiting.delete(said.id);
   };
-  wire.onclose = () => now.gone.set(true);
+  wire.onclose = () => (now.gone.set(true), secretary.set(null));
 }

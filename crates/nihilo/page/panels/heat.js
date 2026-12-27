@@ -33,7 +33,7 @@ const Part = ({ id }) => {
 };
 
 panels.add({
-  id: "heat", order: 60, title: T("heat"), when: () => !!report()?.some((r) => r?.heat),
+  id: "heat", order: 60, title: T("heat"), when: () => !!report()?.length,
   view: () => [
     h(Which), () => {
       const r = about(), w = warmth();

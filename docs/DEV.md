@@ -51,6 +51,15 @@ is how a program without eyes works with it: start one in the background, and ty
 - Another switch, such as `--steps`, changes nothing about the one that runs, and the answer says so. End that one first.
 - If the one before was killed nobody waits for it: this one takes its place.
 
+## Notes and a picture
+
+On the page one clicks at a part, a joint or a surface and says something about it: "this is too high". It stands in `build/dev/notes.json` for whoever works on the source, a list of notes
+with their `number`, the `text`, what it is `about` by its name in the source or a word such as `lid`, `from`, the file and line where that is said, and the place that was clicked at, `at_mm` in
+the axes of the board or link `on`. Whoever has done what a note asks for takes it out of the file, or drops it on the page. What a package has brought is named by its file in the package.
+
+`build/dev/now.png` is a picture of what the page shows at first, drawn without a browser each time the page is drawn: the same source gives the same bytes. Displays and lamps are dark on it, and
+every joint stands where it is at the start.
+
 ## Who gets in
 
 Whoever knows the word, 32 characters made anew each time. Only this computer is listened to; `--lan` lets the others of the network in, who
@@ -112,6 +121,7 @@ These are only here:
 | `{"do":"play","scenario":"squat"}` | it begins anew and plays this one of `scenarios`, as `nihilo sim` does but without judging: what it expects is not looked at. Meanwhile everybody may do as always. When it is over time goes on. `null` is `restart` |
 | `{"do":"rate","rate":0.25}` | by the clock: so many simulated seconds for each of its seconds, up to 100, if this computer can. 0 halts it: what is done then is done at once, and the device notices when time goes on |
 | `{"do":"now"}` | what `build/dev/now.json` has, see "Asking it", once everything runs that was saved before this request, or cannot run |
+| `{"do":"notes","add":{"text":"this is too high","about":"hub/sw","from":"hub/hw/main.nhl:50"}}` | writes down what somebody says about something, see "Notes". `"drop":3` takes the note with that number away, and without both the answer just has all `notes` |
 | `{"do":"page","blocks":["scene"]}` | what the page is drawn from, the object in its `<script id="data">`: these blocks of it, or all without `blocks`. It is in `page`, and `round` says which it is of |
 
 ## Rows
@@ -154,6 +164,7 @@ Lines that no request belongs to; `told` says what about:
 |---|---|
 | `heard` | `heard` and `log` as in the answer to `step`, at most 20 times a second |
 | `commands` | `who` commands now, or `null`, and who did `before` |
+| `notes` | somebody has left a note or taken one away: all `notes` that there are now |
 | `pace` | by the clock, once a second: simulated seconds for each second of the clock, as many as `rate` says if it keeps up |
 | `rate` | `who` has set another one |
 | `did` | `who` has done something to the device, `null` for a scenario: `set`, `place`, `load`, `block`, `push` as in the request, whatever there was of it. All that one has done within 50 ms, or by steps until the next answer, is in one line, and whoever did it hears it as well |

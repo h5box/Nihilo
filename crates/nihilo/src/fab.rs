@@ -3,7 +3,7 @@
 use crate::known::{Known, take, tell};
 use crate::outside::Outside;
 use crate::package::{DIR, Package, Source, changed, source_state};
-use crate::stages::{Sound, attacked, broken, covered, left_behind, planned, sound};
+use crate::stages::{Seen, Sound, attacked, broken, covered, keep_report, left_behind, planned, sound};
 use crate::steps::{self, Drawn};
 use crate::weight::Weight;
 use crate::words::Table;
@@ -317,7 +317,10 @@ fn tested(s: &Sound, k: &mut Known, w: &mut Watch) -> Option<()> {
 /// Writes the package with all that is known.
 fn write(s: &Sound, k: &Known, source: &Source) -> Result<(Results, Vec<Artifact>), Diags> {
     let d = &s.design;
-    let page = view::page(&k.scene(d, &s.remarks(&k.found), true));
+    let remarks = s.remarks(&k.found);
+    let scene = k.scene(d, &remarks, true);
+    keep_report(&s.project, Seen::Whole, &view::told(&scene));
+    let page = view::page(&scene);
     let r = Results::of(d, k).expect("every stage of the board has spoken");
     let mut package = package(s, &r, source, &page, &k.found)?;
     if r.test.is_none() {

@@ -19,12 +19,14 @@ export const { about, words, scene, what, own, found } = blocks;
 export const report = (blocks.report ??= cell(null));
 
 export const view = {
-  tab: cell("run"), chosen: cell(null), alone: cell(true), apart: cell(0), cut: cell({ axis: null, share: 0.5 }), off: cell(new Set()), curves: cell(null), span: cell(10), rate: cell(1), running: cell(true), open: cell(new Set()), board: cell(0), net: cell(null),
+  tab: cell("run"), chosen: cell(null), /** The place that was clicked at. */ spot: cell(null), alone: cell(true), apart: cell(0), cut: cell({ axis: null, share: 0.5 }), off: cell(new Set()), curves: cell(null), span: cell(10), rate: cell(1), running: cell(true), open: cell(new Set()), board: cell(0), net: cell(null),
 };
 export const now = {
   /** Where whatever has been moved stands now; all else stands where the description says. */
   controls: cell(new Map()), goals: cell(new Map()), lines: cell(new Map()), faults: cell([]), shows: new Map(),
   scenario: cell(null), marks: cell(null), stopped: cell(false), pace: cell(null), anew: cell(false), left: cell(null), broken: cell(null), pointer: cell(null),
+  /** What people have said about things, where `nihilo dev` writes it down. */
+  notes: cell([]),
   /** Of a page that follows the source: the source is newer than what is seen, and nobody tells it any more. */
   stale: cell(false), gone: cell(false),
   /** The last row, and a cell that is touched when it is time to read it again. */
@@ -172,7 +174,7 @@ export function stop(pressed) {
   now.scenario.set(null);
   goes();
 }
-export const choose = (id) => view.chosen.set(id);
+export const choose = (id, spot = null) => (view.spot.set(spot), view.chosen.set(id));
 
 /** What the source says. */
 function take(m) {

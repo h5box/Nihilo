@@ -1,6 +1,7 @@
 //! Looks at the files of the project and does everything again that somebody waits for, whenever one of them has changed.
 
 use super::{Event, News};
+use crate::brush::Brush;
 use crate::known::Known;
 use crate::package::sha256;
 use crate::small::{self, Tried};
@@ -324,6 +325,22 @@ impl Round {
         draws(&k, true, moves.as_ref(), &[])
     }
 
+    /// The same scene for whoever cannot open a page: `build/dev/now.png`, as the page shows it at first.
+    fn pictured(&self, page: &page::Page) {
+        const SIZE: [usize; 2] = [1280, 860];
+        if self.cancel.load(Ordering::Relaxed) {
+            return;
+        }
+        let Some(brush) = Brush::of(&page.data["scene"]) else {
+            return self.tell(News::Doing("build/dev/now.png is not written: this program does not understand its own scene".into()));
+        };
+        let png = brush.png(brush.stands(), &brush.whole(brush.stands(), SIZE));
+        let at = self.of.root.join("build/dev/now.png");
+        if let Err(e) = nihilo_lang::replace_file(&at, png) {
+            self.tell(News::Doing(format!("cannot write {}: {e}", at.display())));
+        }
+    }
+
     fn words(&self) -> Result<Words, Stopped> {
         let read = |table: &Table| Words::read(&self.of.dir, table).map_err(|d| Stopped("page", d.into()));
         self.of.words.as_ref().map_or_else(|| Ok(Words::english()), read)
@@ -349,6 +366,7 @@ impl Round {
 
     fn drawn(&self, page: page::Page, lacks: &[&'static str], more: &[&'static str]) {
         let lacks = [lacks, more].concat();
+        self.pictured(&page);
         self.tell(News::Drawn { round: self.number, page: Box::new(page), lacks, seconds: self.began.elapsed().as_secs_f64() });
     }
 }

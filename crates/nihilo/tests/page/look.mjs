@@ -95,7 +95,7 @@ try {
       if ((await shot_()) === whole) wrong("nobody sees the net that is chosen");
       await nets.selectOption({ index: 0 });
     }
-    if (told.tabs.includes("heat")) {
+    if (await page.evaluate(() => nihilo.report()?.[0]?.heat)) {
       await go("heat");
       if ((await shot_()) === whole) wrong("nobody sees the temperatures");
     }

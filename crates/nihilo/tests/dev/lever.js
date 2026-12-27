@@ -1,6 +1,7 @@
 // The page of a machine that nihilo dev serves: what somebody does there happens to the boards and bodies of the full simulation.
 "use strict";
 const { chromium } = require("playwright");
+const fs = require("fs");
 
 const at = process.argv[2].replace(/^ws/, "http").replace(/wire$/, "");
 
@@ -36,6 +37,24 @@ const at = process.argv[2].replace(/^ws/, "http").replace(/wire$/, "");
   await page.evaluate(() => self.nihilo.begin(null));
   await there("it stands", () => self.nihilo.now.row.at < 2 && Math.abs(self.nihilo.valueOf("angle pivot")) < 0.1);
   if (await words()) throw new Error("words of the run before");
+  // What somebody says about a part and about a body stands in a file, with its place in the source, until somebody has done it.
+  const notes = () => (fs.existsSync("build/dev/notes.json") ? JSON.parse(fs.readFileSync("build/dev/notes.json", "utf8")) : []);
+  const says = async (id, text) => {
+    await page.evaluate((id) => self.nihilo.choose(id), id);
+    await page.locator(".one form.write input").fill(text);
+    await page.locator(".one form.write input").press("Enter");
+    await there("the note", (text) => self.nihilo.now.notes().some((n) => n.text === text), text);
+  };
+  await says("tip/touch", "at the other edge");
+  await says("link arm", "20 mm longer");
+  const [part, body] = notes(), line = (from) => { const [file, n] = from.split(":"); return fs.readFileSync(file, "utf8").split("\n")[n - 1]; };
+  if (part?.about !== "tip/touch" || !part.from.startsWith("tip/hw/main.nhl:") || !line(part.from).includes("touch")) throw new Error(`a note about a part: ${JSON.stringify(part)}`);
+  if (body?.about !== "link arm" || !/link arm|joint pivot|body/.test(line(body.from))) throw new Error(`a note about a body: ${JSON.stringify(body)}`);
+  await page.locator(".one .notes .close").first().click();
+  await there("it is gone", () => self.nihilo.now.notes().length === 1);
+  if (notes().length !== 1 || notes()[0].number !== part.number) throw new Error(`the wrong one is gone: ${JSON.stringify(notes())}`);
+  // Whoever cannot open the page has a picture of the same scene.
+  if (!fs.readFileSync("build/dev/now.png").subarray(1, 4).equals(Buffer.from("PNG"))) throw new Error("no picture");
   if (problems.length) throw new Error(problems.join("\n"));
   await browser.close();
 })().catch((e) => {
