@@ -665,20 +665,20 @@ mosfet/NVMFS5C460NL,source.csv,NVMFS5C460NLAFT1G,corrected
 mosfet/NVMFS5C460NL,source.csv,NVMFS5C460NLT1G,corrected
 mosfet/NVMFS5C460NL,source.csv,NVMFS5C460NLT3G,corrected
 mosfet/NVMFS5C460NL,values.csv,reverse_capacitance,confirmed
-load-switch/LM73100,pins.csv,pad 4,
-load-switch/LM73100,limits.csv,absolute IN,
-load-switch/LM73100,values.csv,limit_current,
-load-switch/LM73100,values.csv,limit_delay,
-load-switch/LM73100,case.csv,span_along,
-load-switch/LM73100,case.csv,lead_width,
+load-switch/LM73100,pins.csv,pad 4,confirmed
+load-switch/LM73100,limits.csv,absolute IN,confirmed
+load-switch/LM73100,values.csv,limit_current,confirmed
+load-switch/LM73100,values.csv,limit_delay,confirmed
+load-switch/LM73100,case.csv,span_along,corrected
+load-switch/LM73100,case.csv,lead_width,confirmed
 load-switch/TPS1H100-Q1,pins.csv,pad EP,
 load-switch/TPS1H100-Q1,values.csv,status_delay,
 load-switch/TPS1H100-Q1,values.csv,enable_open,
 load-switch/TPS1H100-Q1,values.csv,shutdown_release,
-load-switch/TPS2H160-Q1,values.csv,limit_delay,
-load-switch/TPS2H160-Q1,values.csv,shutdown_release,
-led/19-213-Y2C,case.csv,body_along,
-led/19-213-Y2C,case.csv,height,
+load-switch/TPS2H160-Q1,values.csv,limit_delay,confirmed
+load-switch/TPS2H160-Q1,values.csv,shutdown_release,corrected
+led/19-213-Y2C,case.csv,body_along,confirmed
+led/19-213-Y2C,case.csv,height,confirmed
 led/19-217-R6C,source.csv,revision,confirmed
 led/19-217-R6C,limits.csv,peak-amps,confirmed
 led/19-217-R6C,limits.csv,volts,confirmed
@@ -706,8 +706,8 @@ led/19-237-RGB,case.csv,land_centres,
 led/19-237-RGB,case.csv,land_outer,
 led/19-237-RGB,case.csv,land_length,
 led/19-237-RGB,case.csv,land_width,
-led/KT-0603G,source.csv,document,
-led/KT-0603G,limits.csv,volts,
+led/KT-0603G,source.csv,document,confirmed
+led/KT-0603G,limits.csv,volts,confirmed
 led/LTST-C191KGKT,source.csv,revision,
 led/LTST-C191KGKT,values.csv,wavelength,
 led/LTST-C191KGKT,values.csv,forward,
@@ -718,7 +718,7 @@ led/LTST-C191KGKT,case.csv,lead_width,
 led/LTST-C191KGKT,case.csv,body_across,
 led/LTST-C191KGKT,case.csv,body_along,
 led/LTST-C191KGKT,case.csv,height,
-led/TSAL6200,source.csv,TSAL6200,
+led/TSAL6200,source.csv,TSAL6200,confirmed
 mosfet/AOD409,pins.csv,pads,
 mosfet/AOD409,case.csv,pads,
 mosfet/AOD409,case.csv,land_pitch,
