@@ -786,8 +786,10 @@ fn stories_out_of_order() {
     assert_eq!(raw.ask(0, &blank).unwrap().0, 0);
     let begin = |steps: &[u64], windows: &[(u64, u64)]| {
         let mut w = [1_000_000u64.to_ne_bytes(), 25f64.to_ne_bytes(), [0; 8]].concat();
-        // Readings of converters are not kept, no net is recorded, and nobody looks at one.
-        w.extend([0; 1 + 4 + 4 + 4]);
+        // Readings of converters are not kept and are as they are, nothing says what a net may do, none is recorded, and nobody
+        // looks at one.
+        w.extend([0, 1]);
+        w.extend([0; 4 + 4 + 4]);
         w.extend((steps.len() as u32).to_ne_bytes());
         for at in steps {
             // For all devices: an ambient of 0, at once.
@@ -886,6 +888,7 @@ impl Forge<'_> {
                 self.time(5_000_000_000);
                 self.number();
                 self.time(3_000_000_000);
+                self.u8(2);
                 self.u8(2);
                 // No whole circuit bears ranges: one time in eight somebody asks for one all the same.
                 let ranges = (self.r.below(8) == 0) as u32;
