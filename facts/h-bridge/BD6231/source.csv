@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,ROHM,,,,,1
+title,DC Brush Motor Drivers (36V Max) BD623xxx Series,,,,,1
+document,TSZ02201-0P2P0B300090-1-2,,,,,1
+revision,003,,,,,1
+date,09.Sep.2014,,,,,1
+address,https://fscdn.rohm.com/en/products/databook/datasheet/ic/motor/dc/bd623x-e.pdf,,,,,-
+sha256,640a407161df22e2b395583a9402a9d4b8eda74f230f0e6edebe77d768b62652,,,,,-
+pages,27,,,,,-
+number,BD6231F-E2,SOP8,-40C..85C,reel 2500,-,1
+number,BD6230F-E2,SOP8,-40C..85C,reel 2500,amps=0.5A,1

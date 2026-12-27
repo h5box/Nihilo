@@ -1,0 +1,10 @@
+30 leads + 3 isolated heat slugs (EP1=Heat Slug1/VCC, EP2=Heat Slug2/OUTA, EP3=Heat Slug3/OUTB); pads=33. lands.csv gives Fig 24 top-view layout using midpoints of printed ranges (outer 19.4-19.6, inner 16.8-17, pad width 0.65-0.68 mm); horizontal centerline bisects 0.85 mm gap.
+Table 19 has two slug lengths, F1=5.55..6.05 mm (Heat Slug2/3) and F3=9.6..10.1 mm (Heat Slug1), so below_along is `-`; F2=4.6..5.1 mm holds for all 3. land_* in case.csv are `-` because lands.csv is present.
+Table 4 gives no abs max voltage for OUTx, INx, ENx/DIAGx, PWM, CS_DIS, CP (only currents: Imax=30 A, IR=-30 A, IIN/IEN/Ipw/ICP/ICS_DIS=+-10 mA), no Ptot (watts), and no Tj row (Tc=-40..150C, TSTG=-55..150C).
+VCS abs max low is VCC-41 V (formula, `-` in absolute) and high is +VCC (over-supply 0V, counts_from=VCC). Note Rev 11 Table 2 links ENB/DIAGB fault text to Table 13 (OUTA) as a minor doc typo.
+Table 6 gives operating range only for VCC (5.5..24 V; characteristics hold for 8..21 V, -40..150C Tj); VBAT operating is `-` (Table 3 notes UV/OV shutdown outside 4.5..24 V). No TA printed (ambient uses Section 2.3 -40..150C).
+Table 5 points to Fig 18 curves for Rthj-amb (no table value, so theta-ja=-); theta_jc_bottom is 1.7 C/W max (HSD); LSD Rthj-case is 3.2 C/W max.
+high_ohms and low_ohms take typical at Tj=25C and most over Tj=-40..150C per rule 1.6c (p1 headline says 18 mohm typ per leg). diode_voltage is specified at Tj=150C.
+mirror_ratio is `-`: Table 10 prints inverse K=IOUT/ISENSE (typ K0=7110 @3A, K1=7030 @8A, K2=6990 @15A, K3=6940 @25A), not ISENSE/IOUT in A/A.
+trip_current uses first line ILIM_H (30/50/70 A); low-side ISD_LS is 70/115/160 A. dead_time is tDEL (200/400/1600 us mode-change cross-current protection); input_delay is HSD td(on)/td(off) (250 us max). VOV is 24/27/30 V.
+sleep_current takes typ=10 uA (25C, 13V) and max=60 uA (full range); OFF-state no-standby (ENx=5V) is 6 mA max, IBAT CP standby 200 nA typ. CS_DIS enables CS if left open (no pull value). max for ENA/DIAGA and ENB/DIAGB uses VDIAG test current 1 mA (abs max +-10 mA).

@@ -1,0 +1,9 @@
+- `watts`: p. 6 Absolute Maximum Ratings gives SOP8 Pd = 0.68W (derate 5.5mW/°C above 25°C on 70×70×1.6mm glass-epoxy board); p. 1 photo caption prints 0.69W. No `theta-ja` printed.
+- `source.csv`: `BD6230F-E2` (0.5A) also printed in SOP8 in the p. 1 lineup (`differs=amps=0.5A`). HRP7/HSOP25/HSOP-M28 variants omitted.
+- `limits.csv`: `All Other Input Pins` (`-0.3 to VCC`, p. 6) covers `FIN`, `RIN`, `VREF`; `OUT1`/`OUT2` voltage limits are not tabulated. `VCC` has no lower bound in the table (Note 3 on p. 17 forbids below GND).
+- `both_ohms`: p. 6 RON is vertically total (high + low) at IOUT=0.5A, VCC=VREF=24V, Ta=25°C.
+- `trip_delay` / `retry_time`: p. 16 OCP monitoring time (10µs nom.) entered as `trip_delay`; self-returning off-time (290µs nom.) entered as `retry_time`. `trip_current` only plotted normalized in Figs. 23–24 (~3.2× H-side, ~1.3× L-side).
+- `pwm_most`: `fMAX` (20–100kHz, p. 6) on `FIN`/`RIN`; `fPWM` (20/25/35kHz at VREF=18V) is internal VREF-mode carrier. `VREF` has 10kΩ series resistor and ±10µA bias current (p. 6, Fig. 45).
+- `sleep_delay`: p. 13 stand-by entry keeps logic HIGH for at least 50µs from any mode except brake. OVP trips at 45V nom. / releases at 40V nom. (above 36V abs max, p. 15).
+- `inputs`: `vcc=24V` per p. 6 table header (`Ta=25°C and VCC=VREF=24V`). Fig. 44 shows a 100kΩ pull-down to GND and a 100kΩ series resistor on `FIN`/`RIN`.
+- `case.csv`: no recommended land pattern in datasheet. `height` max 1.71mm from p. 1 (p. 20 gives body 1.5±0.1mm and standoff 0.11mm separately). `body_along` excludes burr (Max 5.35mm incl. burr, p. 20).

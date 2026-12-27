@@ -1,0 +1,14 @@
+part,what,pin,low,high,page
+all,amps,,-,1.0A,6
+all,peak-amps,,-,-,-
+all,absolute,VCC,-,36V,6
+all,absolute,FIN RIN VREF,-0.3V,-,6
+all,over-supply,FIN RIN VREF,-,0V,6
+all,absolute,OUT1 OUT2,-,-,-
+all,operating,VCC,6V,32V,6
+all,operating,VREF,3V,32V,6
+all,watts,,-,0.68W,6
+all,theta-ja,,-,-,-
+all,junction,,-,150C,6
+all,ambient,,-40C,85C,6
+all,esd-hbm,,-,-,-

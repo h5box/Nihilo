@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Nexperia,,,,,1
+title,74HC14; 74HCT14 Hex inverting Schmitt trigger,,,,,1
+document,74HC_HCT14,,,,,2
+revision,10,,,,,1
+date,29 February 2024,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/14be360d5023de3678ac97c5270a2114.pdf?productCode=C5967,,,,,-
+sha256,ab7028cdd8c5ce854e8f061a2eea568d4ff19d79c551646a8483f4f6835f5711,,,,,-
+pages,16,,,,,-
+number,"74HCT14D,653",SO14,-40C..125C,-,-,1
+number,"74HCT14PW,118",TSSOP14,-40C..125C,-,-,1
