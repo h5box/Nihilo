@@ -264,8 +264,11 @@ impl<'a> Quick<'a> {
         }
         // Whoever leads is no joint: its orders were worked out as its firmware is said to.
         let leads = |i: &usize| {
-            let moves = |j: &nihilo_ir::machine::Joint| j.drive.as_ref().is_some_and(|d| d.unit == *i);
-            !m.designs[m.units[*i].design].firmware.is_empty() && !m.joints.iter().any(moves)
+            // Behind a drive the board is part of what is played; a servo has its own, and whoever orders it about is another one.
+            let plays = |(j, k): (&Member, &usize)| {
+                matches!(j.numbers.sort, Sort::Drive(_)) && m.joints[*k].drive.as_ref().is_some_and(|d| d.unit == *i)
+            };
+            !m.designs[m.units[*i].design].firmware.is_empty() && !set.show.joints.iter().zip(&set.joints).any(plays)
         };
         let leaders: Vec<usize> = (0..m.units.len()).filter(leads).collect();
         if !leaders.is_empty() {

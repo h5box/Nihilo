@@ -43,7 +43,7 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
    learned with these legs. [examples/duck/README.md]
 2. **Speed.** A second of the arm takes some 130 s of one core, so nobody has played ten minutes of work, in which motors get warm. Units take steps
    of their own length, also behind the switch of a stop, and no single cluster is half of the work any more. `nihilo watch` moves a machine with joints of a few numbers
-   (`nh_reduced`), and `nihilo sim` has the hardest seconds of a large one judged by the full joint. The servos have no such run yet, and programs that lead joints are not played there. [`nihilo -C examples/arm6 sim move`; docs/ARCHITECTURE.md, `reduced`]
+   (`nh_reduced`), and `nihilo sim` has the hardest seconds of a large one judged by the full joint. Programs that lead joints are not played there. [`nihilo -C examples/arm6 sim move`; docs/ARCHITECTURE.md, `reduced`]
 3. **More joints.** `joint-group` takes eight, and one bus reaches eight 700 times a second at 80 % load. A humanoid needs several buses that keep one time.
    [registry/firmware/joint-group/joint_group.h; docs/JOINT.md]
 4. **The machine as a whole**: `safety`, cost, the current of its supply, tolerances, shorts between wires, a joint that somebody throws. [docs/LIMITS.md, "Machines"]
