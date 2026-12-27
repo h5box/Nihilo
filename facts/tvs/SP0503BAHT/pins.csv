@@ -1,0 +1,5 @@
+pad,name,kind
+1,GND,ground
+2,CH1,passive
+3,CH2,passive
+4,CH3,passive
