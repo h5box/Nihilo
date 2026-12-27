@@ -4,14 +4,12 @@
 
 use passive
 use mcu/at32m41x
-use gate-driver/half-bridge
+use gate-driver/drv8323
 use power/tps563201
-use inductor/fnr
-use capacitor/x7r-50v
 use passive/ntc
 use led/indicator
 use firmware/foc
-use my/small, my/bulk, my/shunt, my/wires, my/fet
+use my/small, my/bulk, my/coil, my/shunt, my/wires, my/fet
 use my/motor, my/fan, my/bench
 
 device BlowerDrive {
@@ -38,8 +36,8 @@ device BlowerDrive {
     minus: PackWire
     minus.P -- GND
 
-    // What the bridge takes in pulses comes from these. An electrolytic capacitor has no room in the hub, and they do without:
-    // with 110 mm of wire to the cells `sim` shows the ripple.
+    // What the bridge takes in pulses comes from these. An electrolytic capacitor has no room in the hub, and they do without one:
+    // `sim` shows the ripple with 150 mm of wire to the handle.
     VBAT -- cb1: Cap22u25v -- GND
     VBAT -- cb2: Cap22u25v -- GND
     VBAT -- cb3: Cap22u25v -- GND
@@ -47,15 +45,16 @@ device BlowerDrive {
     VBAT -- cb5: Cap22u25v -- GND
     VBAT -- cb6: Cap22u25v -- GND
 
-    // 0.768 V x (1 + 33 / 10) = 3.30 V. A linear regulator would turn 0.6 W into heat at 12.6 V.
+    // 0.768 V x (1 + 33 / 10) = 3.30 V. The controller alone may take 48 mA (its data sheet, table 22): more than the 30 mA that DVDD of the
+    // gate driver has to give, and 0.45 W of heat in a linear regulator at 12.6 V.
     buck: Tps563201
     buck.VIN -- VBAT
     buck.EN -- VBAT
     buck.GND -- GND
-    VBAT -- cin: Cap10u50v { near buck.VIN within 5mm } -- GND
+    VBAT -- cin: Cap10u25v { near buck.VIN within 5mm } -- GND
     buck.VBST -- cboot: Cap0402(100nF, volts: 16V) { near buck.VBST within 3mm } -- buck.SW
-    buck.SW -- coil: ShieldedInductor(4.7uH) -- V3V3
-    V3V3 -- cout: Cap(22uF, volts: 10V, footprint: "1206") -- GND
+    buck.SW -- coil: Coil4u7 -- V3V3
+    V3V3 -- cout: Cap(22uF, volts: 10V, footprint: "1206") { near mcu.VDD within 10mm } -- GND
     V3V3 -- rfb1: Res0402(33k) -- buck.VFB -- rfb2: Res0402(10k) -- GND
 
     // ------------------------------------------------------------------- chip
@@ -64,9 +63,10 @@ device BlowerDrive {
     mcu: At32m412kb
     V3V3 -- mcu.VDD
     GND -- mcu.VSS
-    V3V3 -- cmcu: Cap0402(100nF, volts: 16V) { near mcu.VDD within 3mm } -- GND
+    // It serves VREF of the gate driver as well, which is as near.
+    V3V3 -- cmcu: Cap0402(100nF, volts: 16V) { near mcu.VDD within 3mm; near drv.VREF within 4mm } -- GND
     mcu.NRST -- creset: Cap0402(100nF, volts: 16V) { near mcu.NRST within 8mm } -- GND
-    mcu.BOOT0 -- rboot: Res0402(2.2k) -- GND
+    mcu.BOOT0 -- GND
     needles: Needles
     needles.VCC -- V3V3
     needles.DIO -- mcu.PA13
@@ -77,13 +77,34 @@ device BlowerDrive {
 
     // ----------------------------------------------------------------- bridge
 
-    // Straight from the pack: it works from 5 to 20 V and brings the diodes for its upper gates along. 215 ns of dead time.
-    drv: Drv8300d
-    drv.GVDD -- VBAT
-    drv.GND -- GND
-    drv.PAD -- GND
+    // It drives the six gates from the pack, and its charge pump keeps an upper one up for as long as one likes. It looks at the voltage across
+    // each transistor that conducts: 0.13 V for 4 us, and all six are off. With the worst AON6512 of its sheet, 1.7 mohm at 25 C and 2.3 at
+    // 125, that is at 76 A when it is cold and at 60 A at 105 C; the best guess is 93 A and 72 A. The start and the 30 A that the program allows
+    // stay far below, the 18 A that the pack gives for a second as well, and a short between any two wires of the motor is over without
+    // the controller.
+    drv: Drv8323h
+    drv.VM -- VBAT
+    drv.VDRAIN -- VBAT
+    drv.PGND -- GND
+    drv.AGND -- GND
+    drv.EP -- GND
+    drv.VREF -- V3V3
+    VBAT -- cdrv: Cap0402(100nF, volts: 50V) { near drv.VM within 4mm } -- GND
+    drv.CPH -- cpump: Cap(47nF, volts: 50V) { near drv.CPH within 5mm } -- drv.CPL
+    drv.VCP -- cgate: Cap(1uF, volts: 25V, mpn: "CL10B105KA8NNNC") { near drv.VCP within 5mm } -- VBAT
+    drv.DVDD -- clogic: Cap(1uF, volts: 25V, mpn: "CL10B105KA8NNNC") { near drv.DVDD within 4mm } -- GND
+    // Six inputs; 0.26 A up and 0.52 A down, so that the middle moves within 30 to 40 ns; 0.13 V; five times what the shunts say.
     drv.MODE -- GND
-    VBAT -- cdrv: Cap10u50v { near drv.GVDD within 5mm } -- GND
+    drv.IDRIVE -- rslope: Res0402(75k) -- drv.DVDD
+    drv.VDS -- rtrip: Res0402(18k) -- GND
+    drv.GAIN -- GND
+    // The firmware learns the zero of the amplifiers while the bridge rests.
+    drv.CAL -- GND
+    // The line HOLD of the handle: high, through 10 kohm there, it lets the driver wake up. Low, or with a wire that is broken, the 100 kohm
+    // inside of ENABLE put it to sleep, and all six transistors are off whatever the program does. A gate that is up when the driver falls
+    // asleep would float (8.4.1.1), so the same line stops the timer by its brake input.
+    mcu.in(hold, pin: PA15) -- drv.ENABLE
+    V3V3 -- rfault: Res0402(10k) -- mcu.in(fault, pin: PB5) -- drv.nFAULT
 
     ha: Aon6512
     la: Aon6512
@@ -91,7 +112,6 @@ device BlowerDrive {
     ha.G -- drv.GHA
     ha.S -- PHASE_A
     drv.SHA -- PHASE_A
-    drv.BSTA -- cba: Cap(1uF, volts: 25V, mpn: "CL10B105KA8NNNC") { near drv.BSTA within 5mm } -- drv.SHA
     la.D -- PHASE_A
     la.G -- drv.GLA
     la.S -- SOURCE_A
@@ -105,7 +125,6 @@ device BlowerDrive {
     hb.G -- drv.GHB
     hb.S -- PHASE_B
     drv.SHB -- PHASE_B
-    drv.BSTB -- cbb: Cap(1uF, volts: 25V, mpn: "CL10B105KA8NNNC") { near drv.BSTB within 5mm } -- drv.SHB
     lb.D -- PHASE_B
     lb.G -- drv.GLB
     lb.S -- SOURCE_B
@@ -119,7 +138,6 @@ device BlowerDrive {
     hc.G -- drv.GHC
     hc.S -- PHASE_C
     drv.SHC -- PHASE_C
-    drv.BSTC -- cbc: Cap(1uF, volts: 25V, mpn: "CL10B105KA8NNNC") { near drv.BSTC within 5mm } -- drv.SHC
     lc.D -- PHASE_C
     lc.G -- drv.GLC
     lc.S -- SOURCE_C
@@ -127,8 +145,8 @@ device BlowerDrive {
     out_c: MotorWire
     out_c.P -- PHASE_C
 
-    // In the order in which the pins of the two chips face each other: the first channel of the timer drives C.
-    mcu.bridge(drive, uh: PA8, ul: PA11, vh: PA9, vl: PA12, wh: PA10, wl: PB6).uh -- drv.INHC
+    // The first channel of the timer drives C and the third one A: so the lines do not cross.
+    mcu.bridge(drive, uh: PA8, ul: PA7, vh: PA9, vl: PB0, wh: PA10, wl: PB1).uh -- drv.INHC
     mcu.bridge(drive).ul -- drv.INLC
     mcu.bridge(drive).vh -- drv.INHB
     mcu.bridge(drive).vl -- drv.INLB
@@ -137,31 +155,36 @@ device BlowerDrive {
 
     // ---------------------------------------------------------------- measured
 
-    // The amplifiers in the chip take the 2 mohm 16 times. Without a current they hear 3.3 V x 1.5 / 48.5, which is 1.63 V behind
-    // them: from there 50 A fit each way.
-    SOURCE_A -- ria: Res0402(1.5k) -- mcu.adc(amps_a, in: PA3)
-    ria.B -- roa: Res0402(47k) -- V3V3
-    SOURCE_B -- rib: Res0402(1.5k) -- mcu.adc(amps_b, in: PA7)
-    rib.B -- rob: Res0402(47k) -- V3V3
-    SOURCE_C -- ric: Res0402(1.5k) -- mcu.adc(amps_c, in: PB0)
-    ric.B -- roc: Res0402(47k) -- V3V3
-    sense ria.A at rsa.A
-    sense rib.A at rsb.A
-    sense ric.A at rsc.A
+    // 10 mV for each ampere around 1.65 V.
+    drv.SPA -- SOURCE_A
+    drv.SNA -- GND
+    drv.SPB -- SOURCE_B
+    drv.SNB -- GND
+    drv.SPC -- SOURCE_C
+    drv.SNC -- GND
+    sense drv.SPA at rsa.A
+    sense drv.SNA at rsa.B
+    sense drv.SPB at rsb.A
+    sense drv.SNB at rsb.B
+    sense drv.SPC at rsc.A
+    sense drv.SNC at rsc.B
+    mcu.adc(amps_a, in: PA0) -- drv.SOA
+    mcu.adc(amps_b, in: PA1) -- drv.SOB
+    mcu.adc(amps_c, in: PA2) -- drv.SOC
 
     // 18.3 V are full scale; 18 us.
-    VBAT -- rv1: Res0402(10k) -- mcu.adc(supply, in: PA0) -- rv2: Res0402(2.2k) -- GND
+    VBAT -- rv1: Res0402(10k) -- mcu.adc(supply, in: PA3) -- rv2: Res0402(2.2k) -- GND
     mcu.adc(supply) -- cv: Cap0402(10nF, volts: 50V) -- GND
-    V3V3 -- rwarm: Res0402(10k) -- mcu.adc(warmth, in: PA1) -- warm: Ntc10k -- GND
+    V3V3 -- rwarm: Res0402(10k) -- mcu.adc(warmth, in: PA4) -- warm: Ntc10k -- GND
 
     // ------------------------------------------------------- wires to the handle
 
     // The handle takes the supply away and may go on talking: 1 kohm and pins that bear 5 V keep it from feeding the chip.
     row: FiveWires
     row.GND -- GND
-    row.CMD -- rcmd: Res0402(1k) -- mcu.uart(handle, tx: PB3, rx: PB4).rx
+    row.CMD -- rcmd: Res0402(1k) -- mcu.uart(handle, tx: PA11, rx: PA12).rx
     row.TELL -- rtell: Res0402(1k) -- mcu.uart(handle).tx
-    row.HOLD -- rhold: Res0402(1k) -- mcu.in(hold, pin: PA15)
+    row.HOLD -- rhold: Res0402(1k) -- mcu.in(hold)
     row.V3V3 -- V3V3
 
     // Three screws M2, on rings of gold that belong to no net.
@@ -171,10 +194,11 @@ device BlowerDrive {
 
     // ------------------------------------------------------------- motor and fan
 
+    // Its three wires bear no names: if the fan turns the wrong way round, two of them change places.
     motor: Xing2306
-    motor.U -- out_a.P
+    motor.U -- out_c.P
     motor.V -- out_b.P
-    motor.W -- out_c.P
+    motor.W -- out_a.P
 
     net RPM
     harness {
@@ -222,107 +246,97 @@ device BlowerDrive {
         thickness 1.6mm
         color black
         finish enig
-        rules { track 0.15mm; power-track 0.3mm; clearance 0.15mm; via 0.45mm drill 0.2mm; edge 0.3mm; part-gap 0.2mm }
+        rules { track 0.127mm; power-track 0.25mm; clearance 0.127mm; via 0.4mm drill 0.2mm; edge 0.3mm; part-gap 0.2mm }
 
         place ring_l at 2.3mm 12mm
         place ring_r at 25.9mm 12mm
         place ring_t at 14.1mm 21.6mm
 
-        place ha at 8.3mm 5.25mm rot 270deg
-        place out_a at 8.3mm 9.65mm
-        place la at 8.3mm 14.075mm rot 270deg
-        place rsa at 8.3mm 18.4mm rot 180deg
-        place hb at 14.1mm 5.25mm rot 270deg
-        place out_b at 14.1mm 9.65mm
-        place lb at 14.1mm 14.075mm rot 270deg
-        place rsb at 14.1mm 18.4mm rot 180deg
-        place hc at 19.9mm 5.25mm rot 270deg
-        place out_c at 19.9mm 9.65mm
-        place lc at 19.9mm 14.075mm rot 270deg
-        place rsc at 19.9mm 18.4mm rot 180deg
+        place ha at 8.2mm 5.43mm rot 270deg
+        place out_a at 8.2mm 9.81mm
+        place la at 8.2mm 14.19mm rot 270deg
+        place rsa at 8.2mm 18.37mm rot 180deg
+        place hb at 14.1mm 5.43mm rot 270deg
+        place out_b at 14.1mm 9.81mm
+        place lb at 14.1mm 14.19mm rot 270deg
+        place rsb at 14.1mm 18.37mm rot 180deg
+        place hc at 20mm 5.43mm rot 270deg
+        place out_c at 20mm 9.81mm
+        place lc at 20mm 14.19mm rot 270deg
+        place rsc at 20mm 18.37mm rot 180deg
         place bat at 3.7mm 6.7mm
         place minus at 24.5mm 6.7mm
-        place row at 14.1mm 1mm
-        place needles at 8.9mm 21.4mm
-        place warm at 3.6mm 16.7mm rot 90deg
-        place dled at 24.6mm 16.7mm rot 90deg
+        place row at 14.1mm 0.95mm
+        place needles at 19.45mm 21.4mm
+        place warm at 23.4mm 15.6mm rot 90deg
+        place dled at 9.4mm 21.9mm
 
         // The side of the chips, towards the motor. The middles of driver and controller lie behind the gaps between the transistors, where vias can
         // lead their ground away.
         place cb1 bottom
-        place cb1 at 8.3mm 3.65mm rot 180deg
+        place cb1 at 8.2mm 4.05mm rot 180deg
         place cb2 bottom
-        place cb2 at 8.3mm 6.6mm rot 180deg
+        place cb2 at 8.2mm 7.05mm rot 180deg
         place cb3 bottom
-        place cb3 at 14.1mm 3.65mm
+        place cb3 at 14.1mm 4.05mm
         place cb4 bottom
-        place cb4 at 14.1mm 6.6mm
+        place cb4 at 14.1mm 7.05mm
         place cb5 bottom
-        place cb5 at 19.9mm 3.65mm rot 180deg
+        place cb5 at 20mm 4.05mm rot 180deg
         place cb6 bottom
-        place cb6 at 19.9mm 6.6mm rot 180deg
+        place cb6 at 20mm 7.05mm rot 180deg
         place drv bottom
-        place drv at 16.1mm 13.2mm rot 90deg
+        place drv at 9.85mm 15.6mm rot 180deg
         place mcu bottom
-        place mcu at 10.2mm 13.3mm rot 180deg
-        place cbc bottom
-        place cbc at 18.1mm 9.6mm rot 90deg
-        place cbb bottom
-        place cbb at 16.5mm 9.6mm rot 90deg
-        place cba bottom
-        place cba at 11.6mm 9.6mm rot 90deg
+        place mcu at 17.35mm 15.5mm rot 90deg
+        place cpump bottom
+        place cpump at 5.6mm 12.95mm rot 90deg
         place cdrv bottom
-        place cdrv at 15.4mm 17mm
-        place roc bottom
-        place roc at 12.8mm 16.6mm rot 270deg
-        place ric bottom
-        place ric at 11.85mm 16.6mm rot 90deg
-        place rib bottom
-        place rib at 10.9mm 16.6mm rot 90deg
-        place rob bottom
-        place rob at 9.95mm 16.6mm rot 270deg
-        place ria bottom
-        place ria at 9mm 16.6mm rot 90deg
-        place roa bottom
-        place roa at 8.05mm 16.6mm rot 270deg
-        place mcu.c_vdd bottom
-        place mcu.c_vdd at 6.2mm 9.95mm rot 90deg
+        place cdrv at 5.3mm 14.95mm
+        place cgate bottom
+        place cgate at 3.9mm 15.4mm rot 270deg
+        place rslope bottom
+        place rslope at 14.6mm 13.9mm rot 90deg
+        place rtrip bottom
+        place rtrip at 13.8mm 14.1mm rot 90deg
+        place rfault bottom
+        place rfault at 14.2mm 16.3mm rot 90deg
+        place clogic bottom
+        place clogic at 13.85mm 11.75mm
         place cmcu bottom
-        place cmcu at 6.3mm 12mm
+        place cmcu at 16mm 18.8mm rot 180deg
         place creset bottom
-        place creset at 6.3mm 12.9mm
-        place rv2 bottom
-        place rv2 at 6.3mm 13.8mm
-        place rwarm bottom
-        place rwarm at 6.3mm 14.7mm rot 180deg
-        place cv bottom
-        place cv at 6.3mm 15.6mm
+        place creset at 19.6mm 19.55mm
         place rv1 bottom
-        place rv1 at 4.4mm 14.7mm rot 180deg
-        place rboot bottom
-        place rboot at 10mm 9.85mm rot 90deg
-        place rcmd bottom
-        place rcmd at 9.3mm 1.1mm
-        place rtell bottom
-        place rtell at 18.9mm 1.1mm
-        place rhold bottom
-        place rhold at 20.8mm 1.1mm
+        place rv1 at 20.9mm 17.65mm
+        place rv2 bottom
+        place rv2 at 20.9mm 16.85mm rot 180deg
+        place cv bottom
+        place cv at 20.9mm 16.05mm rot 180deg
+        place rwarm bottom
+        place rwarm at 20.9mm 15.25mm
         place rled bottom
-        place rled at 25.6mm 17.3mm rot 270deg
+        place rled at 10.6mm 22.9mm
         place buck bottom
-        place buck at 22.25mm 13mm rot 90deg
+        place buck at 23.6mm 16mm rot 90deg
         place cin bottom
-        place cin at 22.25mm 16.05mm
+        place cin at 23mm 19.05mm
         place coil bottom
-        place coil at 20.3mm 19.2mm rot 270deg
+        place coil at 20mm 21.7mm
         place cout bottom
-        place cout at 19.6mm 22.45mm
+        place cout at 17.25mm 21.6mm rot 270deg
         place cboot bottom
-        place cboot at 20.05mm 13mm rot 270deg
+        place cboot at 22.5mm 13.55mm
         place rfb1 bottom
-        place rfb1 at 23mm 10.45mm rot 180deg
+        place rfb1 at 25.6mm 16.7mm rot 90deg
         place rfb2 bottom
-        place rfb2 at 23mm 9.55mm
+        place rfb2 at 25.6mm 15.05mm rot 90deg
+        place rcmd bottom
+        place rcmd at 12.45mm 2.1mm
+        place rtell bottom
+        place rtell at 14.1mm 2.1mm
+        place rhold bottom
+        place rhold at 15.75mm 2.1mm
         test-points none
         text "A" near out_a.P
         text "B" near out_b.P
@@ -332,7 +346,7 @@ device BlowerDrive {
 
 scenario starts for 750ms {
     set handle.rpm 20000
-    expect volts RPM 7.84V..12V from 720ms
+    expect volts RPM 19.6V..20.4V from 720ms
 }
 
 scenario first for 40ms {

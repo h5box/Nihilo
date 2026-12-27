@@ -58,7 +58,7 @@ typedef struct drive_sample {
 
 typedef struct drive {
     drive_config c;
-    float period, per_poles; /* s, 1 */
+    float period, per_flux; /* s, 1/Wb */
 
     /* Who changes it: main(). Each is one word, so the interrupt never sees half of one. */
     volatile float wanted; /* rad/s of the field, 0: stop */
@@ -80,15 +80,26 @@ typedef struct drive {
     float ohms, henries;
     float least; /* rad/s of the field below which it is not to be trusted */
 
-    foc_ab amps;       /* of the period before */
-    foc_ab volts[2];   /* that were said last, which count now, and those before them */
-    float duty[3];     /* that were said last */
-    foc_ab all;        /* Vs, flux of magnets and current */
-    foc_tracker rotor; /* where the magnets point */
-    foc_dq got, seen;  /* V and A in the frame of the control */
-    float fits;        /* V, the longest vector that the supply allows */
-    float induced;     /* what is left for the magnets of the voltage, over what it should be; smoothed */
-    uint32_t doubt;    /* periods */
+    float dead, lost;    /* the dead time as a share of a period; and for each ampere at 1 V of supply */
+    float share_most;    /* the longest vector that the supply allows, over the supply; */
+    float bus, per_volt; /* V, 1/V */
+    float fits;          /* and in V */
+    bool on, tripped;    /* see drive_trip() */
+    foc_ab amps;         /* of the period before */
+    foc_ab volts[2];     /* that were said last, which count now, and those before them */
+    float duty[3];       /* that were said last */
+    foc_dq want;         /* A in the frame of the control, for the next period */
+    foc_dq got, seen;    /* V and A there */
+    foc_angle turning;   /* by which that frame turns in a period */
+
+    foc_ab all;         /* Vs, flux of magnets and current */
+    foc_ab gained;      /* Vs, by which that of the magnets has moved */
+    foc_angle x, moves; /* where the magnets point to, and by how much they turn in a period */
+    float speed;        /* rad/s with which they turn */
+    float follow,
+        pull;       /* of a reading that is a radian ahead: how far they are moved, and by how much they get faster */
+    float induced;  /* what is left for the magnets of the voltage, over what it should be; smoothed */
+    uint32_t doubt; /* periods */
 
     uint32_t at;  /* the frame that is turned by the drive itself */
     float pace;   /* rad/s */
@@ -112,8 +123,16 @@ void drive_wants(drive *d, float rpm);
 void drive_stop(drive *d);
 float drive_rpm(const drive *d);
 
-/* One period, from the interrupt. False: all six transistors are to be off. Otherwise the upper ones conduct for these
- * shares of the next period. */
+/* Both before drive_step(), from the interrupt. Something that watches the transistors has switched them off: an error.
+ */
+void drive_trip(drive *d);
+/* Somebody has taken the bridge away and may give it back: the rotor coasts. */
+void drive_let_go(drive *d);
+
+/* One period, from the interrupt. First what must not wait: false if all six transistors are to be off, otherwise the
+ * upper ones conduct for these shares of the next period. */
 bool drive_step(drive *d, const drive_sample *now, float duty[3]);
+/* Then, as soon as these are said, all the rest: speed, limits, what to do next. False if all are to be off at once. */
+bool drive_think(drive *d);
 
 #endif

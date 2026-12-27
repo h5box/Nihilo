@@ -50,6 +50,7 @@ part ScrewRing {
     pin 1 RING passive optional
     footprint "M2-RING" {
         pad 1 tht circle 3.8mm x 3.8mm at 0mm 0mm drill 2.2mm
+        // The post of the hub on the other side is 4.4 mm across: nothing there may stand nearer than 2.2 mm to the middle.
         courtyard 4.2mm x 4.2mm
     }
     // The screw comes with the hub: what stands here says only that nothing sticks out of the hole.

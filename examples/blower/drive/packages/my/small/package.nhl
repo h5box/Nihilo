@@ -23,7 +23,8 @@ part Res0402 {
 }
 
 // `half` and `floor` are fitted to the maker's curve of the capacitance over the voltage, read from the page of the part on
-// 2026-12-27: within 1 % for the 100 nF and 3.3 % for the 10 nF up to the rated voltage. `esr` is what the same page shows at 1 MHz.
+// 2026-12-27: within 1 % for the 100 nF of 16 V, 1.4 % for those of 50 V and 3.3 % for the 10 nF up to the rated voltage. `esr` is what the
+// same page shows at 1 MHz; for the 100 nF of 50 V, whose page shows none, that of those of 16 V stands as an estimate.
 part Cap0402 {
     class capacitor
     brief "Multilayer ceramic capacitor, 0402"

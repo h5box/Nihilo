@@ -40,7 +40,7 @@ part Handle {
     stimulus holds 0 0..1 passing "1: it pulls the line down that stops the fan"
     model {
         resistor quiet RX GND ohms 100kohm
-        resistor up HOLD AWAKE ohms 100kohm
+        resistor up HOLD AWAKE ohms 10kohm
         switch low HOLD GND ron 100ohm roff 1000Mohm closed holds
     }
     behavior "handle.c" { symbol handle }

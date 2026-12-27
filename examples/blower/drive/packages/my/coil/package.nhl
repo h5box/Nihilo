@@ -1,0 +1,26 @@
+package "0.1.0"
+brief "Shielded power inductor of 4.7 uH, 3 mm x 3 mm x 1.5 mm"
+
+// cjiang, "Wire Wound SMD Power Inductors - FNR Series": sizes and land pattern on page 2, ratings on page 5.
+part Coil4u7 {
+    class inductor
+    brief "FNR3015S4R7MT, 4.7 uH, 20 %, 1.1 A, 0.163 ohm"
+    param value inductance 4.7uH
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    // Of resistance and both currents what the table calls the most. It keeps its inductance here, whatever flows: beyond `peak-amps` a real
+    // one has lost 30 % of it.
+    model { inductor l A B henries value dcr 163mohm }
+    rating { amps 1.09A; peak-amps 1.1A; ambient -40C..125C }
+    source {
+        maker "cjiang"; mpn "FNR3015S4R7MT"; lcsc "C167753"; cpl 0deg
+        price 0.0429USD; price 0.0339USD from 200; price 0.0293USD from 600; price 0.0234USD from 2000; price 0.0206USD from 10000
+        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/a0b12ba9dfe6b9e66b6bb852b7c71c03.pdf"
+    }
+    footprint "FNR3015S" {
+        pad 1 rect 0.8mm x 2.7mm at -1.15mm 0mm
+        pad 2 rect 0.8mm x 2.7mm at 1.15mm 0mm
+    }
+    body 3mm x 3mm x 1.5mm color "#303034"
+}

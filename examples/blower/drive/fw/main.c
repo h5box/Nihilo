@@ -1,22 +1,21 @@
 /* The drive of the blower: what stands between the wires of the handle and the motor.
  *
- * period() runs in the interrupt of the converters, 40000 times a second, and is the only place that touches the bridge;
- * what it does stands in drive.c. main() reads the wires and the thermistor and tells how things are. */
+ * period() runs in the interrupt of the converters, 40000 times a second, and is the only place that touches the
+ * bridge; what it does stands in drive.c. main() reads the wires and the thermistor and tells how things are. */
 #include "board.h"
 #include "drive.h"
 #include "hal_motor.h"
 
 #define HERTZ 40000
-/* The gate driver waits 215 ns by itself (DT open, datasheet of the DRV8300, page 8); the timer waits for as long, so
- * that a driver that does less burns nothing. */
-#define DEAD_NS 215
+/* The gate driver waits for a gate to be low and 100 ns more (DRV8323H, 8.3.1.4.3); with a pause in its inputs that is
+ * as long as both together, some 200 ns, the pulses at the motor are those that were asked for. */
+#define DEAD_NS 200
 
-/* The amplifiers in the controller take the voltage of the shunts 16 times, less what the resistors for the offset take. */
-#define GAIN 16
+/* The amplifiers of the gate driver: GAIN at ground is 5 V/V, around half of the supply. */
+#define GAIN 5
 #define SHUNT_OHMS 2e-3f
 #define VDD 3.3f
-#define SHUNT_SHARE ((float)BOARD_ROA_OHMS / (float)(BOARD_RIA_OHMS + BOARD_ROA_OHMS))
-#define AMPS_FULL (VDD / (GAIN * SHUNT_OHMS * SHUNT_SHARE))
+#define AMPS_FULL (VDD / (GAIN * SHUNT_OHMS))
 #define VOLTS_FULL (VDD * (float)(BOARD_RV1_OHMS + BOARD_RV2_OHMS) / (float)BOARD_RV2_OHMS)
 
 /* Thermistor beside the transistors: 10 kohm at 25 C against 10 kohm to the supply, B 3380 K. */
@@ -27,16 +26,16 @@
 #define HOT 105.0f
 #define COOLED 95.0f
 
-/* ms: how often it tells how things are, and how long it goes on without a command. A command comes every 100 ms at least,
- * and 300 ms after the last one nothing may push the fan any more. */
+/* ms: how often it tells how things are, and how long it goes on without a command. A command comes every 100 ms at
+ * least, and 300 ms after the last one nothing may push the fan any more. */
 #define TELLS 50
 #define PATIENCE 250
 
 static const drive_config CONFIG = {
     .hertz = HERTZ,
     .dead_s = DEAD_NS * 1e-9f,
-    /* Leaves 1.75 us for the lower transistor, half of them before the sample. The amplifier with a gain of 16 has
-     * 530 kHz (8.5 MHz of bandwidth, DS table 50): a time constant of 0.3 us. */
+    /* Leaves 1.75 us for the lower transistor, half of them before the sample; the amplifiers settle within 0.3 us
+     * (DRV8323H, 7.5). */
     .duty_most = 0.93f,
     /* The motor and what turns with it: packages/my/motor and packages/my/fan say where the numbers come from. */
     .poles = 7,
@@ -65,6 +64,9 @@ static const drive_config CONFIG = {
     .ramp = 4000,
 };
 
+/* Periods without a pulse after which the amplifiers show their zero. The gate driver wakes up within 1 ms. */
+#define SETTLED 80
+
 static drive motor;
 /* Codes of the three currents without one: learned while the bridge rests. */
 static float zero[3];
@@ -74,18 +76,33 @@ static volatile uint32_t periods;
 static void period(void *context, const hal_motor_sample *now) {
     static bool on;
     drive_sample s = {.volts = (float)now->input[0] * (VOLTS_FULL / 65535.0f)};
-    (void)context;
-    for (int i = 0; i < 3; i++) {
-        const float code = now->current[i];
-        /* A current into the motor comes up from ground through the shunt: the voltage falls. */
-        s.amps[i] = on ? (zero[i] - code) * (AMPS_FULL / 65535.0f) : 0;
-        zero[i] += on || motor.since < 40 ? 0 : (code - zero[i]) * (1.0f / 128);
-    }
     float duty[3];
-    on = drive_step(&motor, &s, duty);
+    (void)context;
+    /* The amplifier turns the voltage round: a current into the motor, up from ground through the shunt, lifts it. */
+    if (on)
+        for (int i = 0; i < 3; i++)
+            s.amps[i] = ((float)now->current[i] - zero[i]) * (AMPS_FULL / 65535.0f);
+    const bool stays = drive_step(&motor, &s, duty);
     hal_motor_duty(BOARD_DRIVE, (uint16_t)(duty[0] * 65535.0f), (uint16_t)(duty[1] * 65535.0f),
                    (uint16_t)(duty[2] * 65535.0f));
-    hal_motor_on(BOARD_DRIVE, on);
+    if (stays != on)
+        hal_motor_on(BOARD_DRIVE, stays);
+
+    /* From here on there is time. */
+    if (!on && motor.since > SETTLED)
+        for (int i = 0; i < 3; i++)
+            zero[i] += ((float)now->current[i] - zero[i]) * (1.0f / 128);
+    /* The gate driver has seen too much voltage across a transistor, or has no supply for the gates, and has let go. */
+    if (on && !hal_pin_read(BOARD_FAULT))
+        drive_trip(&motor);
+    /* The line HOLD has taken the pulses and the gate driver away. */
+    if (hal_motor_tripped(BOARD_DRIVE)) {
+        drive_let_go(&motor);
+        hal_motor_clear(BOARD_DRIVE);
+    }
+    on = drive_think(&motor) && stays;
+    if (stays && !on)
+        hal_motor_on(BOARD_DRIVE, false);
     periods++;
 }
 #pragma clang section text = ""
@@ -206,8 +223,7 @@ static void show(uint32_t now) {
 int main(void) {
     hal_init();
     hal_pin_mode(BOARD_LED, HAL_OUT);
-    /* The handle pulls this line to the supply of this board; low is a stop. */
-    hal_pin_mode(BOARD_HOLD, HAL_IN);
+    hal_pin_mode(BOARD_FAULT, HAL_IN);
     hal_uart_init(BOARD_HANDLE, 115200);
 
     drive_init(&motor, &CONFIG);
@@ -218,26 +234,23 @@ int main(void) {
         .dead_time_ns = DEAD_NS,
         .currents = 3,
         .inputs = 1,
+        /* The first channel of the timer drives C. */
         .current = {BOARD_AMPS_C, BOARD_AMPS_B, BOARD_AMPS_A},
-        .gain = GAIN,
         .input = {BOARD_SUPPLY},
-        /* The comparators of the chip would switch off by themselves; hal_motor.h does not know them yet. Until it does,
-         * period() alone finds a current that is too large, 25 us later at the most: too late for a short between two
-         * wires of the motor. */
-        .trip = HAL_NO_PIN,
+        /* The handle pulls this line up, and with it the gate driver's ENABLE. Low, or broken, it is a stop. */
+        .trip = BOARD_HOLD,
+        .trip_high = false,
     };
     while (hal_motor_init(BOARD_DRIVE, &setup, period, 0) != HAL_OK)
         hal_sleep_ms(100);
     hal_watchdog_start(50);
 
-    uint32_t felt = 0, told = 0, seen = 0, low = 0;
+    uint32_t felt = 0, told = 0, seen = 0;
     for (;;) {
         hal_idle();
         const uint32_t now = hal_millis();
         hear(now);
-        if (hal_pin_read(BOARD_HOLD))
-            low = now;
-        if (now - heard > PATIENCE || now - low > 2)
+        if (now - heard > PATIENCE)
             drive_stop(&motor);
         if (now - felt >= 5) {
             felt = now;
