@@ -1,0 +1,8 @@
+- `watts` is `-` because p. 1 Maximum Ratings gives 500 mW (derated 6.7 mW/C above 75 C) at TL = 75 C on FR-5 (3.5 x 1.5 in, min footprint), not at 25 C ambient; Fig. 3 (p. 5) plots PD vs TA only as a curve.
+- `RthetaJL` is 150 C/W (p. 1, IR scan method); `RthetaJA` = 340 C/W is also IR scan method. No `IZM` (`amps`) or ambient operating range is printed (only `TJ, Tstg` = -55 to +150 C).
+- `esd-hbm` is listed on p. 1 as Class 3 (> 16 kV) per HBM, entered as `16kV` in `high`.
+- `VF` contradiction: p. 2 header prints `VF = 0.95 V Max. @ IF = 10 mA`, whereas pp. 3 and 4 (the 5% and 2% tables containing our B-suffix parts) print `VF = 0.9 V Max. @ IF = 10 mA`; used `0.9V` from p. 3.
+- `VZ` is measured in thermal equilibrium at `TL = 30 C ± 1 C` (note 4, p. 3); `ZZT` and `ZZK` use `IZ(AC) = 0.1 IZ(dc)` at 1 kHz (note 5, p. 3). `IR` omits "Max" on pp. 2-3 so it is placed in `typical` per forms.md rule 1.4 (Fig. 8 shows typical `IR` is ~nA).
+- `drift` and `capacitance` are `-` because they appear only as curves (Figs. 1-2 p. 5, Fig. 7 p. 6), not in tables.
+- `source.csv` expands the four `BT1G/T3G` rows on p. 3 (`5242`, `5254`, `5258`, `5272`) into separate `BT1G` (reel 3000) and `BT3G` (reel 10000) lines using p. 1 packing; key-based `SZ`-prefix and `xx` placeholders are omitted, and `MMSZ5271BT1G` is absent from p. 3. `CT1G` rows (p. 4) are ±2%, shown as min..max `zener=` ranges in `differs`.
+- Page 6 typo: Fig. 11 caption reads "500 Watt Device" (evidently 500 mW). Page 7 embedded outline is `CASE 425 Issue H` (`98ASB42927B`, 29 Feb 2024); the `theta` glyph is garbled in the table/detail A, and the footprint note reads "on or Pb-Free strategy".
