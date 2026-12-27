@@ -71,7 +71,7 @@ voltage, a thermistor, an aluminium capacitor, an optocoupler with a transistor,
 pads do not stand in equal rows, `lands.csv`. `tools/parts/examples/` has one of each family with invented numbers, and shows which
 numbers they want and at which condition. `shop.csv` says what
 no datasheet does: `number,maker,lcsc,cpl,basic,as_of,usd`, prices as `1:0.10 100:0.05`, and `supplier` for what is ordered beside the
-board, such as a cell.
+board, such as a cell, and `mpn` where a number of the tables has `_` for a blank.
 
 - **Nothing is guessed.** A number that is missing, or a `?` where two readers did not agree, gives a line that says which, and no package.
   What no document tells and a model still needs is an estimate and marked in the package.

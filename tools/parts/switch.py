@@ -61,6 +61,12 @@ def build(sheet, row):
     part.rate("volts", volts[1], volts[2])
     part.rate("amps", amps[1], amps[2])
     part.rate_as_read("ambient")
+    # What one chooses among them by; nothing here counts the presses.
+    for name, value in (("newtons", force), ("presses", p.value("cycles", ("least", "typical", "most")))):
+        if value:
+            part.params.append((name, "number"))
+            part.always.append(name)
+            part.atom(name, plain(value, 3) if name == "newtons" else plain(value))
     if p.size("leads_down"):
         part.leads = p.size("leads_down")
     if not p.of("lands"):
