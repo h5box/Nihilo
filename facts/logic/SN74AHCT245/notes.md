@@ -1,0 +1,8 @@
+- Cover SCLS233S is revised JULY 2023 (orig OCT 1995); Package Option Addendum (pp.13-15) is 18-Sep-2026, Pack Materials (pp.16-18) is 10-Aug-2026, and PW0020A drawing 4220206/A (pp.20-22) is 02/2017.
+- PW orderables SN74AHCT245PW (Obsolete) and SN74AHCT245PWRG3 (SN lead finish; tape B0=7.1 mm, K0=1.6 mm vs PWR 7.0/1.4 mm) are included; .A, E4, G4, G3.A, and G4.A variants are omitted per forms.md.
+- Octal bidirectional bus transceiver: forms.md has no transceiver word, so function is buffer (8 channels, 1 data input each, 3-state outputs); A*/B* are bidir.
+- Abs max (p.4): VI (-0.5..7 V) and IIK apply to control inputs (DIR, nOE); A*/B* are limited by VO (-0.5..VCC+0.5 V), so above_supply=yes reflects control inputs only. Sec. 9.2.2 (p.10) notes inputs tolerate 5.5 V at any valid VCC while outputs must not be pulled above VCC.
+- Recommended operating (p.4): VO is 0..VCC for A*/B* (high left -; VI is 0..5.5 V); IOH=-8 mA and IOL=8 mA (abs max IO is ±25 mA; p.10 cites 25 mA/output, 50 mA total).
+- Electrical and switching least/most use the Recommended SN74AHCT245 -40..125 C column (widest range): VOH(8 mA)=3.7 V (vs 3.8 V at -40..85 C), tPD(15 pF)=1..10 ns (vs 8.5 ns at -40..85 C); at CL=50 pF, tPD is 5.3 ns typ, 11 ns max.
+- No TYP is printed for VOL, VOH(8 mA), ICC (25 C MAX 4 uA), ΔICC (25 C MAX 1.35 mA), II, or IOZ. A*/B* input_current uses IOZ (2.5 uA max), which note (2) says includes input leakage; Ci(OE/DIR)=2.5/10 pF (Cio A/B typ 4 pF, no max).
+- Sec. 6.4 PW (p.5) gives RθJA=122.3 C/W (updated in Rev S from 102.8), RθJB=73.3 C/W (ψJB=73), RθJC(top)=64.8 C/W, RθJC(bot)=n/a. No watts, TJ, shutdown, or Ioff spec is printed; Tstg=-65..150 C is storage temp.

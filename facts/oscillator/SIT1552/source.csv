@@ -1,0 +1,14 @@
+item,value,case,ambient,packing,differs,page
+maker,SiTime,,,,,1
+title,"SiT1552 Smallest (1.2 mm²), Ultra-Low Power, 32.768 kHz MEMS TCXO",,,,,1
+document,-,,,,,-
+revision,2.1,,,,,1
+date,25 September 2026,,,,,1
+address,https://www.sitime.com/datasheet/SiT1552,,,,,-
+sha256,9bdc6fe117bc91eaa3b8cb84ac50f1ea83bf58cfcefe0834d0e9e9f6361b5136,,,,,-
+pages,12,,,,,-
+number,SIT1552AI-JE-DCC-32.768E,CSP-4,-40C..85C,reel 1000,-,11
+number,SiT1552AI-JE-DCC-32.768Q,CSP-4,-40C..85C,reel 5000,-,11
+number,SiT1552AI-JE-DCC-32.768,CSP-4,-40C..85C,-,-,11
+number,SiT1552AI-JE-D14-32.768,CSP-4,-40C..85C,-,output_low=0.4V output_high=1.1V,5
+number,SiT1552AC-JF-D14-32.768,CSP-4,0C..70C,-,stability=-13ppm..13ppm output_low=0.4V output_high=1.1V,11

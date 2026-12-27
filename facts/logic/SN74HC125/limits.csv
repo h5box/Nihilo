@@ -1,0 +1,13 @@
+part,what,pin,low,high,page
+all,absolute,VCC,-0.5V,7V,4
+all,absolute,1nOE 1A 2nOE 2A 3nOE 3A 4nOE 4A,-,-,-
+all,absolute,1Y 2Y 3Y 4Y,-,-,-
+all,operating,VCC,2V,6V,4
+all,operating,1nOE 1A 2nOE 2A 3nOE 3A 4nOE 4A,0V,-,4
+all,operating,1Y 2Y 3Y 4Y,0V,-,4
+all,max,1Y 2Y 3Y 4Y,-,7.8mA,5
+all,watts,,-,-,-
+all,theta-ja,,-,133.6C/W,5
+all,junction,,-,150C,4
+all,ambient,,-40C,85C,5
+all,esd-hbm,,-,2000V,4

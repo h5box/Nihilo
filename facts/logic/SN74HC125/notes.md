@@ -1,0 +1,9 @@
+- Datasheet SCLS104F (Aug 1984, revised April 2021, 37 pp.); PDF also includes Package Option Addendum (24-Dec-2026, pp.16–18), Pack Materials (19-Dec-2026, pp.19–21), and D0014A drawing 4220718/A (09/2016, pp.22–24).
+- Orderables in SOIC (D) 14 (p.16): SN74HC125DR (Active, reel 2500), SN74HC125D and SN74HC125DT (both Obsolete, qty/carrier `-`); `.A`/`G4`/`G4.A` plating variants omitted.
+- Temperature mismatch: Recommended Operating Conditions (p.4) lists TA -55°C to 125°C for the combined SN54/SN74 sheet, while SN74HC125DR is rated -40°C to 85°C (Features p.1, EC-74 p.5, SC-74 p.6, Addendum p.16); `-40C..85C` and `- 74` tables are used.
+- Absolute Maximum Ratings (p.4) list no input/output voltage limits; they specify clamp currents IIK/IOK ±20 mA (VI/VO < 0 or > VCC), continuous IO ±35 mA (VO = 0 to VCC), and VCC/GND ±70 mA.
+- `limits.csv` `max` uses the VCC = 6 V VOL test current (7.8 mA, p.5) because Recommended Operating Conditions (p.4) give no IOH/IOL; abs-max continuous IO is ±35 mA (p.4).
+- ESD CDM is ±500 V (p.4); power dissipation capacitance Cpd = 45 pF typ (no load, 2 V to 6 V, p.7); IOZ = ±5 uA max (-40°C to 85°C, p.5).
+- D0014A body_along (8.55–8.75 mm) excludes mold flash/burrs (≤0.15 mm/side, Note 3); body_across (3.8–4.0 mm) excludes interlead flash (≤0.43 mm/side, Note 4); lead standoff is 0.10–0.25 mm (p.22).
+- Thermal (D, p.5): RθJC(top) = 89 °C/W, ΨJT = 45.5 °C/W, ΨJB = 89.1 °C/W, RθJC(bot) = N/A. Rev F updated D RθJA from 86 to 133.6 °C/W (p.2).
+- `above_supply=no`: inputs and outputs have clamp diodes to VCC and GND (Fig. 8-1, p.11; VI max = VCC, p.4). Switching `delay` uses tpd (A to Y) at CL = 50 pF (first load, p.6); CL = 150 pF, ten, tdis, and tt are also listed (pp.6–7).

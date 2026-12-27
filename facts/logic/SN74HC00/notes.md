@@ -1,0 +1,9 @@
+- Cover SCLS181H is revised AUGUST 2021 (original DECEMBER 1982); Package Option Addendum is dated 5-Dec-2026 (p.16-19), Pack Materials 19-Dec-2026 (p.20-22), and D0014A drawing 4220718/A is 09/2016 (p.35-37).
+- PDF page count via pypdfium2 is 39 (`file` reports 10).
+- Table 6.5 (Commercial 74xx, p.5) prints `II` input leakage unit as `uA` (±0.1 / ±100 / ±1000 µA), whereas Table 6.6 (Military 54xx, p.6) prints `nA` for the same numbers; copied verbatim as `uA` per forms.md §1.11.
+- Table 6.1 (p.4) has no separate `VI`/`VO` rows; `-0.5V` and `VCC+0.5V` come from `IIK`/`IOK` clamp-current conditions (±20 mA; footnote 2 allows exceeding voltage ratings if clamp current is observed).
+- `max` output current is `5.2mA` from `VOL` test current `IOL = 5.2 mA` at `VCC = 6 V` (p.5), since Table 6.3 omits `IOH`/`IOL` and has no 3 V/3.3 V row; Table 6.1 abs max `IO` is ±25 mA (±50 mA through `VCC`/GND).
+- Table 6.3 (p.4) omits `TJ`, so `junction` uses Table 6.1 max `150C`; no ambient power dissipation (`watts`) is printed.
+- Table 6.7 (p.6) does not list `CL`; §9.2.1.1 (p.11) and §9.2.2 (p.13) specify `CL <= 50 pF` to meet data sheet specs.
+- `SN74HC00D` and `SN74HC00DT` (p.17) are Obsolete with `-` carrier/qty; `.A` and `G4` plating variants (`SN74HC00DR.A`, `SN74HC00DRG4`, `SN74HC00DRG4.A`) are omitted per forms.md §2.
+- Fig. 11-1 (p.14) depicts an unrelated 20-pin RKS package layout labeled SN74HC00.

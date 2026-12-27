@@ -1,0 +1,9 @@
+- No datasheet document number is printed; POD-35 Rev A (p.9) is the package drawing number. Ordering examples on p.11 misprint 32.769 kHz instead of 32.768 kHz.
+- Table 3 (p.3) gives no absolute max voltage for CLK Out; it also lists short-duration Vdd 4.0 V and 125 C (<=30 min), continuous max operating temp 105 C, and storage -65 C to 125 C.
+- limits.csv max for CLK Out (1 uA) is the VOL test current (IOL = 1 uA at 15 pF, p.2), not a rated current limit.
+- stability uses F_stab with initial offset (-10 to 10 ppm, code E, p.1); without initial offset it is -5.0 to 5.0 ppm. Code F in source.csv differs similarly uses -13ppm..13ppm (-10 to 10 ppm without initial offset).
+- output_high (90%) and output_low (10%) on p.2 are printed in a column titled V (meaning xVCC); Table 1 p.2 misprints "tf, tf" for NanoDrive rise/fall time.
+- supply_current (0.99 uA typ at 25 C/1.8 V, 1.52 uA max at -40..85 C/1.5..3.63 V) is core current only (note 3); p.6 example gives 1.2 uA typ no-load total at 1.8 V including output driver.
+- startup_time splits max across temp: 300 ms (-40..+60 C, typ 180 ms), 350 ms (+60..+70 C), 380 ms (+70..+85 C); p.4 text quotes only 300 ms. Power-supply ramp is 100 ms max (p.1) vs 10-20 ms recommended (p.4).
+- case.csv aligns rows along the short edge (D=0.84, pitch e=0.41) and across the long edge (E=1.54, e1=1.00), matching p.9 land pattern; ball diameter b is used for lead_length/lead_width, and NSMD copper pads (0.25 mm, not 0.35 mm soldermask) for land_length/land_width.
+- p.10 forbids ultrasonic cleaning and underfill (also note 1, p.1) and misprints SiT1576 for SiT1552 in item 4. No external Vdd bypass cap or internal AC-coupling cap (p.4).

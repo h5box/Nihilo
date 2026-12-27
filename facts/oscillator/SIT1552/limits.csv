@@ -1,0 +1,10 @@
+part,what,pin,low,high,page
+all,absolute,Vdd,-0.5V,3.63V,3
+all,absolute,CLK Out,-,-,-
+all,operating,Vdd,1.5V,3.63V,1
+all,max,CLK Out,-,1uA,2
+all,watts,,-,-,-
+all,theta-ja,,-,-,-
+all,junction,,-,150C,3
+all,ambient,,-40C,85C,2
+all,esd-hbm,,-,3000V,3

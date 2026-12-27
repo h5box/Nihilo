@@ -1,0 +1,12 @@
+item,least,typical,most,unit,condition,page
+frequency,-,16,-,MHz,-,1
+load,-,-,-,-,-,-
+tolerance,-,-,-,-,-,-
+stability,-20,-,20,ppm,-,1
+aging,-,-,3,ppm,-,1
+esr,-,-,50,ohm,-; 16~31MHz,1
+shunt,-,-,3,pF,-,1
+drive,-,100,200,uW,-,1
+turnover,-,-,-,-,-,-
+parabola,-,-,-,-,-,-
+capacitors,-,-,-,-,-,-

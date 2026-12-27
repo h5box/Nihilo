@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SNx4AHCT245 Octal Bus Transceivers With 3-State Outputs,,,,,1
+document,SCLS233S,,,,,1
+revision,S,,,,,1
+date,JULY 2023,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn74ahct245.pdf,,,,,-
+sha256,9e1ded06a2c7c7a235003859827224a1df869135ac4670f7608b9dc6420ff22c,,,,,-
+pages,41,,,,,-
+number,SN74AHCT245PWR,TSSOP-20,-40C..125C,reel 2000,-,13
+number,SN74AHCT245PW,TSSOP-20,-40C..125C,-,-,13
+number,SN74AHCT245PWRG3,TSSOP-20,-40C..125C,reel 2000,-,13
