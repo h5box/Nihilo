@@ -1,0 +1,7 @@
+part,item,least,typical,most,condition,page
+all,output_voltage,-,5V,-,output=first,2
+all,regulated,-,yes,-,-,1
+all,load_regulation,-,0.5%,1%,load=0%..100%,2
+all,efficiency,-,80%,-,load=100%,2
+all,free_current,-,5mA,-,-,2
+all,isolation,1500V,-,-,-,3

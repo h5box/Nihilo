@@ -19,6 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import case  # noqa: E402
 import current_sense_amplifier  # noqa: E402
+import efuse  # noqa: E402
 import ntc  # noqa: E402
 import parts  # noqa: E402
 import step_down  # noqa: E402
@@ -457,6 +458,61 @@ class Tables(unittest.TestCase):
             self.assertNotIn("taken for the middle", text)
         with Changed("relay/PAIR2", "values.csv", "latching,-,no", "latching,-,yes") as home:
             with self.assertRaisesRegex(Missing, "stays"):
+                written(home)
+
+    def test_a_varistor_goes_through_the_points_of_its_curve(self):
+        """Each of its branches with both of its diodes, against the numbers of the drawing."""
+        text = written(os.path.join(EXAMPLES, "varistor/DISC26"))["package.nhl"].split("\npart ")[1]
+        parts = [(number(bv), number(ohms)) for bv, ohms in re.findall(r"diode up\d m\d A .*? bv (\S+) rbv (\S+)", text)]
+        self.assertEqual(len(parts), 3)
+        for amps, volts in ((1, 65), (10, 94), (100, 175)):
+            low, high = 0.0, 400.0
+            for _ in range(60):
+                middle = (low + high) / 2
+                # The other diode of the branch conducts forwards with 0.5 V to 0.9 V.
+                flows = sum(max(middle - bv - 0.75, 0) / ohms for bv, ohms in parts)
+                low, high = (middle, high) if flows < amps else (low, middle)
+            self.assertAlmostEqual(low / volts, 1, delta=0.01)
+
+    def test_a_thermometer_without_a_table_follows_its_slope(self):
+        text = written(os.path.join(EXAMPLES, "temperature-sensor/FALLS"))["falls.csv"]
+        first, other = csv.DictReader(io.StringIO(text))
+        # 1.05 V + 50 x 5.5 mV, and 1.4 V - 120 x 8 mV.
+        self.assertEqual((first["v1"], other["v2"]), ("1.325V", "440mV"))
+        with Changed("temperature-sensor/FALLS", "source.csv", " at_zero=1.4V", "") as home:
+            self.assertIn("at_zero", " ".join(parts.package(home, SHOP)[2]))
+
+    def test_a_photorelay_needs_both_ends_of_its_light(self):
+        """The document of the second one does not tell when it goes back: that is an estimate, and said to be one."""
+        self.assertIn("a twentieth of the one that surely moves it is an estimate", written(os.path.join(EXAMPLES, "photorelay/REST40"))["package.nhl"])
+        with Changed("photorelay/GLOW60", "values.csv", "all,light_on,-,1mA,3mA,-,5\n", "") as home:
+            with self.assertRaisesRegex(Missing, "light_on"):
+                written(home)
+
+    def test_how_long_an_electronic_fuse_bears_its_watts(self):
+        """SLVSCE1C, page 22, for the TPS25921 in 85 C: 0.17 s, 60 ms and 1 s. Its curves were not used, those of a larger chip were."""
+        for watts, seconds in ((2.72, 0.17), (3.72, 0.06), (1.61, 1.0)):
+            self.assertAlmostEqual(math.log(efuse.lasts(120.8, watts, 155 - 85) / seconds), 0, delta=math.log(1.5))
+        self.assertIsNone(efuse.lasts(120.8, 0.5, 70))
+
+    def test_an_electronic_fuse_that_does_something_else_is_told(self):
+        for old, new, told in (("after_fault,-,retry", "after_fault,-,pin", "hangs on a pin"), ("overload,-,limit", "overload,-,breaker", "breaker"), ("all,slope_gain,-,4.9x,-,-,5\n", "", "slope_gain")):
+            with self.subTest(told), Changed("efuse/GUARD18", "values.csv", old, new) as home:
+                with self.assertRaisesRegex(Missing, told):
+                    written(home)
+
+    def test_an_isolated_converter_keeps_its_two_grounds_apart(self):
+        text = written(os.path.join(EXAMPLES, "isolated-converter/WIDE24"))["package.nhl"]
+        # `GND` stands beside VIN; `0V` is beside VO by its pad, though not by its place on the case.
+        self.assertIn("load take VIN GND", text)
+        self.assertIn("supply turns TOP 0V" if "TOP 0V" in text else "supply turns TOP N0V", text)
+        # 5 V and 0.2 A from 5 V with 84 %: 238 mA, less the 6 mA that flow without a load, for each ampere.
+        text = written(os.path.join(EXAMPLES, "isolated-converter/APART5"))["package.nhl"]
+        self.assertAlmostEqual(float(re.search(r"param ratio number (\S+)", text).group(1)), (0.2 / 0.84 - 0.006) / 0.2, delta=1e-3)
+        # A row of seven places of which four have a lead.
+        self.assertEqual(re.findall(r"pad (\d) tht \w+ \S+ x \S+ at (\S+)mm", text), [("1", "-5.08"), ("2", "-2.54"), ("4", "2.54"), ("5", "5.08")])
+        with Changed("isolated-converter/APART5", "values.csv", "outputs,-,1x", "outputs,-,2x") as home:
+            with self.assertRaisesRegex(Missing, "one input and one output"):
                 written(home)
 
     def test_a_loss_becomes_a_resistance(self):
