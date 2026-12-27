@@ -1,0 +1,9 @@
+- Marked Not Recommended for New Design on every page; revision 3.0 dated 2020-11-26 (no separate document ID printed).
+- Two HSOP8 package variants appear on p. 1: `TB67H450FNG(O,EL)` (`P-HSOP8-0405-1.27-001`, p. 18, square E-PAD 2.18-2.39 mm, height 1.75 mm max) and `TB67H450FNG(O,N,EL` (`-002`, p. 17, E-PAD 3.00-3.20 x 2.18-2.39 mm, height 1.70 mm max; typo missing `)`). Case uses `-001` per Toshiba's product page; packing qty is not printed and no land pattern is drawn.
+- `EP` (`E-PAD`) electrical tie is not stated in Pin Description (p. 4); classified `ground` because p. 3 requires grounding for heat dissipation.
+- `VM` abs max is -0.4 to 44 V active and up to 50 V non-active/standby (p. 11); no overvoltage detection circuit.
+- `amps` is 3.0 A max from Operating Range (p. 11); abs max `Iout` is 3.5 A (Note 1 advises <= 2.45 A, 70% derating) and no separate `peak-amps` rating is printed.
+- `theta-ja` is not printed (PD = 2.85 W on JEDEC 4-layer, derate 22.8 mW/C above 25 C, p. 11); `junction` uses abs max Tj 150 C (advisory <= 120 C, p. 11).
+- `sense_gain` is inverted from `Vref(gain)` (1/10.4 min, 1/10 typ, 1/9.6 max at Vref = 2.0 V, p. 13) giving 9.6..10.4 V/V; `VREF` operating range is 0-4.0 V (p. 11), or 1-5 V when RS is shorted to GND (p. 10).
+- `ISD` overcurrent detection latches off until VM power cycle or standby mode (p. 13 Note 3); `TSD` auto-returns with 30 C hysteresis. `supply_current` uses `IM2` (brake mode, 3/4 mA); `IM3` at fPWM = 30 kHz is 3.5/5 mA (p. 12).
+- `IN1`/`IN2` have 100 kohm internal pulldowns (plus 1 kohm series R, p. 5) and 100-300 mV input hysteresis (p. 12); `dead_time` 200-300 ns (p. 9) is a design value.
