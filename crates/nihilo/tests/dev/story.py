@@ -8,7 +8,7 @@ import pathlib
 import subprocess
 import sys
 
-from guest import Guest
+from guest import Guest, save
 
 at, program = sys.argv[1:3]
 brain, other = Guest(at), Guest(at)
@@ -102,7 +102,7 @@ else:
 
 # Something is saved after it: the new one plays it from the start.
 text = pathlib.Path("tip/fw/main.c")
-text.write_text(text.read_text().replace("touched", "poked"))
+save(text, text.read_text().replace("touched", "poked"))
 brain.ask(do="play", scenario="touched")
 brain.ask(do="step", seconds=0.6)
 other.told.clear()
@@ -114,7 +114,7 @@ assert new["world"]["set"] == {pressed: 0}, new["world"]
 can = ["play"] if steps else ["play", "rate"]
 assert brain.hello["can"] == can and brain.refused(do="go", to={"pivot": 0.5})[0] == "T013"
 text = pathlib.Path("hw/main.nhl")
-text.write_text(text.read_text().replace("    limits {", '    commands hub/term "to {pivot}\\n"\n\n    limits {'))
+save(text, text.read_text().replace("    limits {", '    commands hub/term "to {pivot}\\n"\n\n    limits {'))
 assert other.wait("same", 120)["hello"]["can"] == [*can, "go"]
 assert "seconds" in brain.ask(do="go", to={"pivot": 0.5})
 print("played, halted, and played by the new one")

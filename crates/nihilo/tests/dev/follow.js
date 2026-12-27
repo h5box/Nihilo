@@ -21,13 +21,16 @@ const edit = (file, old, now) => {
   page.on("pageerror", (e) => problems.push(e.message));
   page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
   page.setDefaultTimeout(240000);
-  // What the page has been told of: the last change, and the last page with a board. `hold` keeps back what it asks for next, until `free`.
+  // What the page has been told of: the last change, and the last page with a board. `holds`: what the page asks for when
+  // the next one with a board is told of is kept back until `free`.
   await page.addInitScript(() => {
     const Usual = WebSocket;
     self.told = { changed: 0, page: 0 };
     const hears = ({ data }) => {
       const m = typeof data === "string" ? JSON.parse(data) : {};
-      if (m.told in self.told && !m.lacks?.includes("layout")) self.told[m.told] = m.round;
+      if (!(m.told in self.told) || m.lacks?.includes("layout")) return;
+      self.told[m.told] = m.round;
+      if (m.told === "page" && self.holds) [self.holds, self.hold] = [false, true];
     };
     self.WebSocket = class extends Usual {
       constructor(...a) { super(...a), this.addEventListener("message", hears); }
@@ -96,15 +99,15 @@ const edit = (file, old, now) => {
   await says("pushed");
 
   // One is saved, and while it is put in its place another one: the first is old when it stands there.
-  await page.evaluate(() => (self.hold = true));
+  await page.evaluate(() => (self.holds = true));
   const last = await page.evaluate(() => self.told.changed);
   edit("hw/main.nhl", "rtx: Res(2k)", "rtx: Res(3k)");
   await there("the first one", () => self.free);
-  edit("hw/main.nhl", "rtx: Res(3k)", "rtx: Res(4k)");
+  edit("hw/main.nhl", "rtx: Res(3k)", "rtx: Res(4.7k)");
   await there("the second one", (last) => self.told.changed === last + 2, last);
   await page.evaluate(() => self.free());
   await fresh();
-  check("the second value", /^4\s?k/.test(await value("rtx")), await value("rtx"));
+  check("the second value", /^4\.7\s?k/.test(await value("rtx")), await value("rtx"));
 
   // It stands still, and slowly it goes on.
   const clock = () => page.evaluate(() => self.nihilo.now.row.at);
@@ -138,14 +141,14 @@ const edit = (file, old, now) => {
   other.close();
 
   // A mistake is told where it is, over the last one that worked.
-  edit("hw/main.nhl", "rtx: Res(4k)", "rtx: Rez(4k)");
+  edit("hw/main.nhl", "rtx: Res(4.7k)", "rtx: Rez(4.7k)");
   await there("a mistake", () => self.nihilo.found().some((d) => d.severity === "error"));
   await there("it is old", () => document.querySelector(".room.stale"));
   const complaint = await shown();
   check("the place", complaint.includes("hw/main.nhl:") && /version before/.test(complaint), complaint);
   await page.screenshot({ path: "seen.png" });
-  check("the last one goes on", /^4\s?k/.test(await value("rtx")), await value("rtx"));
-  edit("hw/main.nhl", "rtx: Rez(4k)", "rtx: Res(4k)");
+  check("the last one goes on", /^4\.7\s?k/.test(await value("rtx")), await value("rtx"));
+  edit("hw/main.nhl", "rtx: Rez(4.7k)", "rtx: Res(4.7k)");
   await there("repaired", () => !self.nihilo.now.stale() && !self.nihilo.found().some((d) => d.severity === "error"));
 
   // A part more

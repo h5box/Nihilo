@@ -7,7 +7,7 @@ import subprocess
 import sys
 import time
 
-from guest import Guest
+from guest import Guest, save
 
 at, program = sys.argv[1:3]
 fw, hw = pathlib.Path("fw/main.c"), pathlib.Path("hw/main.nhl")
@@ -47,14 +47,14 @@ for i in range(20):
     source = source.replace(said, f"poked{i:02}")
     said = f"poked{i:02}"
     before = fw.stat()
-    fw.write_text(source)
+    save(fw, source)
     if i % 2:
         os.utime(fw, ns=(before.st_atime_ns, before.st_mtime_ns))
     now = asks()
     assert now["ok"] and now["round"] == now["running"] == i + 2 and now["heard"]["term"]["text"] == f"tip 0 {said}\n", (i, now)
 
 # A mistake: the words of `nihilo check`, and the last one that worked goes on.
-hw.write_text(hw.read_text().replace("rtx: Res(1k)", "rtx: Rez(1k)"))
+save(hw, hw.read_text().replace("rtx: Res(1k)", "rtx: Rez(1k)"))
 now = asks(code=1)
 assert not now["ok"] and now["round"] == 22 and now["running"] == 21 and now["seconds"] > 0, now
 text = reads(code=1)
@@ -62,18 +62,18 @@ check = subprocess.run([program, "check"], capture_output=True, text=True)
 words = [line for line in (check.stdout + check.stderr).splitlines() if "Rez" in line]
 assert words and all(line in text for line in words), (words, text)
 assert text.startswith("round 22 does not run; round 21 goes on"), text
-hw.write_text(hw.read_text().replace("Rez(1k)", "Res(1k)"))
+save(hw, hw.read_text().replace("Rez(1k)", "Res(1k)"))
 
 # The compiler of the firmware has something to say.
-fw.write_text(source + "\nnonsense\n")
+save(fw, source + "\nnonsense\n")
 now = asks(code=1)
 assert now["check"]["ok"] and now["failed"]["step"] == "build" and "nonsense" in now["failed"]["text"], now
-fw.write_text(source)
+save(fw, source)
 assert asks()["failed"] is None
 
 # The same stands in a file that is never half there, after each round and without being asked.
 written = pathlib.Path("build/dev/now.json")
-hw.write_text(hw.read_text().replace("rtx: Res(1k)", "rtx: Res(3k)"))
+save(hw, hw.read_text().replace("rtx: Res(1k)", "rtx: Res(3k)"))
 until = time.monotonic() + 60
 while (now := json.loads(written.read_text()))["round"] != 25 or not now["ok"]:
     assert time.monotonic() < until, now
@@ -81,8 +81,8 @@ while (now := json.loads(written.read_text()))["round"] != 25 or not now["ok"]:
 assert now["running"] == 25 and f"{said}" in now["heard"]["term"]["text"], now
 
 # What has no place any more.
-hw.write_text(hw.read_text().replace("touch: Button", "tap: Button").replace("press touch", "press tap").replace("mcu.in(touch)", "mcu.in(key)"))
-fw.write_text(source.replace("BOARD_TOUCH", "BOARD_KEY"))
+save(hw, hw.read_text().replace("touch: Button", "tap: Button").replace("press touch", "press tap").replace("mcu.in(touch)", "mcu.in(key)"))
+save(fw, source.replace("BOARD_TOUCH", "BOARD_KEY"))
 now = asks()
 assert now["ok"] and now["left_out"] == ["touch.pressed"] and asks()["left_out"] == [], now
 # The page has something to say to it.

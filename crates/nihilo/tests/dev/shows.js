@@ -17,20 +17,23 @@ const at = process.argv[2].replace(/^ws/, "http").replace(/wire$/, "");
   // What the page takes from the server all the time: whatever it was given and has not ended.
   await page.addInitScript(() => {
     const Usual = WebSocket;
-    [self.taken, self.refused, self.asked] = [new Set(), [], new Map()];
+    [self.taken, self.refused] = [new Set(), []];
     self.WebSocket = class extends Usual {
       constructor(...a) {
         super(...a);
+        // The page has more than one connection, and each counts for itself.
+        this.asked = new Map();
         this.addEventListener("message", ({ data }) => {
-          const m = typeof data === "string" ? JSON.parse(data) : {}, was = self.asked.get(m.id);
+          const m = typeof data === "string" ? JSON.parse(data) : {}, was = this.asked.get(m.id);
           if (!was) return;
+          this.asked.delete(m.id);
           if (m.error) self.refused.push([was, m.error[0].message]);
           else was.do === "stop" ? self.taken.delete(was.rows) : self.taken.add(m.rows);
         });
       }
       send(data) {
         const m = typeof data === "string" ? JSON.parse(data) : {};
-        if (["rows", "shows", "stop"].includes(m.do)) self.asked.set(m.id, m);
+        if (["rows", "shows", "stop"].includes(m.do)) this.asked.set(m.id, m);
         super.send(data);
       }
     };
