@@ -15,7 +15,7 @@ part Ntmfs5c628nl {
     param most voltage 2V
     assumes "The capacitances of the gate take the charge that the document tells, which is what switching costs."
     assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
-    assumes "That its resistance is 1.7 times as high at 125 C is an estimate: the document does not tell it."
+    assumes "That its resistance is 1.7 times as high at 125 C is an estimate: no table of the document tells it, and a curve, if there is one, was not read."
     model {
         nmos n1 D G S vto 1.344V kp 346 lambda 0.01 rds 1.66mohm cgs 4.24nF cgd 93.7pF cds 1.67nF body_is 1.58e-09A body_n 1.2 body_rs 1mohm
     }

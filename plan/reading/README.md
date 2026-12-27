@@ -143,3 +143,8 @@ reader against packages that were read before.
 Between two runs with the same `DIR`, `python3 plan/reading/decide.py DIR` writes under `decided` what a rule of forms.md settles by itself (the same number under
 `1.8V` and under `1.65V..1.95V`, the legs of a shell under two names, `no` against `-`), and the few that the coordinator has looked up. On 26 December, at
 22:36 UTC, 107 of the 141 parts that two readers had finished were without a question. Each number that was looked up stands in decide.py with its page.
+
+## Left out for now
+
+- CSD19538Q3A: every page of its present sheet, SLPS583B, is marked "TI Information - Selective Disclosure", though anyone can fetch it. No package
+  before there is an edition without that mark.
