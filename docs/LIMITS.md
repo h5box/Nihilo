@@ -166,6 +166,7 @@ were written from the same documents: where both misread one, no test shows it.
   Its registers are there; `hal_spi.h` is for controllers only, and the ESP32-C3, the RP2040 and the RP2354A cannot be targets here.
 - **Two that talk at once on RS-485** are heard as one: where both say the same at the same time the character is good, where they differ it is broken.
   On a real pair it may then also be a wrong one that looks right, for nobody asks here which of the two drivers is the stronger.
+  A controller whose serial port is simulated bit by bit, the CH32V003, hears nothing at all of the two.
 - **Lines** are judged by their levels and one time constant. Nothing is reflected: a missing resistor at the end of an RS-485 line shows only if the
   levels suffer. Transceivers have typical values.
 - **USB** was tried with `world/computer`, which follows the standard but is ours too, and with one real computer on an ESP32-C3. The simulated one

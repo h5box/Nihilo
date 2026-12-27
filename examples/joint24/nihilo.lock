@@ -4,6 +4,10 @@
 version = "1.0.0"
 sha256 = "ffa407ad6526fdddf59de823bc767e3850fff515217433621875f6327dcbf117"
 
+[packages."capacitor/x7r-50v"]
+version = "1.0.0"
+sha256 = "82f054e0edd29b9110237a65bfea114f6d96931ee4807774ad7c696ac391a31f"
+
 [packages."comms/can"]
 version = "1.0.0"
 sha256 = "f8ca85db7c3264dfe99bc423bbc26050e46a55b9c23e372d3e0e4b80765f3ff3"
@@ -76,10 +80,6 @@ sha256 = "fd7c9eb6cbecfeccc22a23823a397228f1a809928cdcf0aa9adb0056757db2e5"
 version = "0.1.0"
 sha256 = "aa0c466e515d079fc0b0fd269414bb44270f41bd0d3dc843a3fd3b280d49842e"
 
-[packages."model/contact"]
-version = "1.0.0"
-sha256 = "fd6ae9f3b0e67f3fa12c7e9da64c198decd0fc9120a8bcd72a00b5ce6c7df452"
-
 [packages."model/converter"]
 version = "1.0.0"
 sha256 = "edb3bedaeb361432686dda2559ad00a4bc898648f1deb0f5a6df0f192fd16823"
@@ -132,13 +132,9 @@ sha256 = "2df97bc9dbb59c045f01f094777f2f3c6f5d9d55541834ebcd032656dc352714"
 version = "1.0.0"
 sha256 = "6d24f65534d8788146e79af22fff6aa2c163f81ef9235b8212e3ce72bea27c2a"
 
-[packages."switch/msk12c02"]
+[packages."switch/dip"]
 version = "1.0.0"
-sha256 = "51b6185ed00ed6e708678f5331877c71095fc828c1e3e64fb8ac258a07319af5"
-
-[packages."switch/sk12d07"]
-version = "1.0.0"
-sha256 = "752d628953ffc8f67ddc60560e1db72ebf30d09648d3e448f63948846814cebc"
+sha256 = "377d7cc066e746a2cb6d16d7e4988c59e3f7fd10345af5c3e7d1f8646ec1e65d"
 
 [packages."transistor/bipolar"]
 version = "1.0.0"

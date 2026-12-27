@@ -1,0 +1,23 @@
+// 100 ohm and 10 uF make 1 ms, and after that 63 % of a small step are there: 0.316 V. How fast it is at 24 V nobody measured.
+use capacitor/x7r-50v
+use world/bench-touch
+
+device High {
+    net LINE
+    net GND ground
+    LINE -- c: Cap10u50v -- GND
+    harness {
+        s: Source(100ohm)
+        s.P -- LINE
+        s.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario charge for 40ms {
+    at 0s set s.volts 0V
+    at 1ms set s.volts 0.5V
+    expect volts LINE 0.30V..0.33V from 1.99ms to 2.01ms
+    at 10ms set s.volts 24V
+    expect volts LINE 23.9V..24.1V from 30ms
+}

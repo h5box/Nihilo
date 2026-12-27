@@ -1338,7 +1338,8 @@ the contacts of both connectors.
 
 A CAN or RS-485 bus is a line with 120 ohms between its two wires at both ends and nowhere else.
 ISO 11898-2 allows 100 to 130. Counted are resistors from wire to wire, also two in a row as with a
-split termination, in the units where the line ends; one behind a switch is not counted. A CAN bus
+split termination, in the units where the line ends; one behind a switch counts if the switch is on:
+say so with `set end.position 1`, or for a row of levers with the sum of those that are on. A CAN bus
 without any does not work and is an error, everything else a warning. A line that branches into more
 than two ends echoes: lead it from unit to unit, in at one connector and out at the next.
 

@@ -14,6 +14,7 @@ use diode/b5819w
 use diode/esd5z12
 use diode/series-pair
 use diode/zener
+use diode/schottky
 use diode/smbj
 use diode/smf5v0a
 use led/indicator
@@ -62,28 +63,44 @@ device ArmDriver {
     // What the cable stores in its inductance when the switch opens ends here. A supply of 24 V does it no harm.
     VIN -- tcable: Smbj24ca -- GND
     // The first moment of it, right at the transistor. No electrolytic: the supply may be the wrong way round.
-    VIN -- cin1: Cap(10uF, volts: 50V) { near qswitch.D within 8mm } -- GND
-    VIN -- cin2: Cap(10uF, volts: 50V) { near qswitch.D within 8mm } -- GND
-    VIN -- cin3: Cap(10uF, volts: 50V) { near qswitch.D within 8mm } -- GND
+    VIN -- cin1: Cap(10uF, volts: 50V) { near qsecond.D within 8mm } -- GND
+    VIN -- cin2: Cap(10uF, volts: 50V) { near qsecond.D within 8mm } -- GND
+    // The second way to switch off: a transistor and a driver of its own, held on by a contact of its own in the button of the
+    // emergency stop, without a chip that has a program and without the 3.3 V. Whatever single part dies, one of the two ways opens.
+    qsecond: Bsc014n06ns
+    qsecond.D -- VIN
+    qsecond.S -- GUARDED
+    qsecond.G -- second.GATE
+    second: Lm74502
+    second.VS -- VIN
+    second.GND -- GND
+    second.SRC -- GUARDED
+    second.OV -- GND // the other one looks after that
+    second.VCAP -- cpump3: Cap(100nF, volts: 50V) -- VIN
+    second.VCAP -- cpump4: Cap(100nF, volts: 50V) -- VIN
+    net GUARDED 12V amps 16A
+    GUARDED -- cguarded: Cap(10uF, volts: 50V) { near qswitch.D within 8mm } -- GND
     net SOURCES 12V amps 16A
     qpolarity: Bsc014n06ns
     qpolarity.S -- SOURCES
     qpolarity.D -- SWITCHED
     qswitch: Bsc014n06ns
-    qswitch.D -- VIN
+    qswitch.D -- GUARDED
     qswitch.S -- SOURCES
     net SWITCHED 12V amps 16A
     net GATE
     qpolarity.G -- GATE
     qswitch.G -- GATE
+    // Fed from behind the second switch, as is all that touches it: were it fed from VIN, two of its pins that touch would lead
+    // the 12 V around both switches.
     high: Lm74502
-    high.VS -- VIN
+    high.VS -- GUARDED
     high.GND -- GND
     high.SRC -- SOURCES
     high.GATE -- GATE
     // Ten times what the two gates take: LM74502, page 15.
-    high.VCAP -- cpump1: Cap(100nF, volts: 50V) -- VIN
-    high.VCAP -- cpump2: Cap(100nF, volts: 50V) -- VIN
+    high.VCAP -- cpump1: Cap(100nF, volts: 50V) -- GUARDED
+    high.VCAP -- cpump2: Cap(100nF, volts: 50V) -- GUARDED
     // Lets the servos' supply rise by 3 V in a millisecond, so that 1.5 A fill the capacitors: the monitor can
     // open at 8 A meanwhile, long before a short heats the transistor too much. The resistor leaves the way
     // free when the gate has to go down at once.
@@ -94,7 +111,7 @@ device ArmDriver {
     rslope.B -- hold: Zener(12V) -- SOURCES
     // Above 15.2 V the switch opens by itself.
     net TOO_HIGH
-    VIN -- rhigh_top: Res(47k) -- rhigh_more: Res(10k) -- TOO_HIGH -- rhigh_low: Res(5.1k) -- GND
+    GUARDED -- rhigh_top: Res(47k) -- rhigh_more: Res(10k) -- TOO_HIGH -- rhigh_low: Res(5.1k) -- GND
     high.OV -- TOO_HIGH
 
     // What flows into the servos. ALERT opens the switch at 20 A within half a millisecond, whatever
@@ -116,12 +133,17 @@ device ArmDriver {
     // Servos that brake feed their supply; when the switch is open, the arm falls into these.
     VSERVO -- bulk: Bulk470u25 -- GND
     VSERVO -- tservo: Smbj14a -- GND
-    // Takes away what is left, so that the servos are off soon after a stop.
-    VSERVO -- rempty_servos: Res(4.7k) -- GND
+    // A servo whose ground comes loose while the switch opens pulls its supply 1.5 V below ground through the data wire. The
+    // clamp above holds that at a volt, which is too much for the electrolytic.
+    GND -- dbelow: Schottky(3A, 40V) -- VSERVO
+    // They take away what is left. Alone, without a servo that helps, they bring 12.6 V below 4 V in 0.15 s; that costs 0.7 W
+    // as long as the servos have their supply.
+    VSERVO -- rempty1: PowerRes(470ohm, bears: 1W) -- GND
+    VSERVO -- rempty2: PowerRes(470ohm, bears: 1W) -- GND
 
     // The emergency stop is a contact that opens. Without it, or with its cable off, the switch stays
     // open whatever the firmware says; the firmware reads the same line.
-    stop: Xh2
+    stop: Xh4
     // 1 mA, so that the contact of a usual button stays clean. The diode: a cable that touches 12 V must not
     // feed the board backwards.
     V3V3 -- dfeed: B5819w -- rstop: Res(220ohm) -- stop.P1
@@ -161,6 +183,30 @@ device ArmDriver {
     both.GND -- GND
     both.B -- ALLOWED
     both.Y -- high.EN_UVLO
+
+    // The second contact holds the second driver on from the 12 V. The contacts lie side by side in the plug such that any two
+    // neighbours that touch leave one way whole, or open both.
+    VIN -- rsecond1: Res(8.2k) -- stop.P4
+    net CLOSED2
+    stop.P3 -- CLOSED2
+    CLOSED2 -- rsecond2: Res(3.9k) -- GND
+    CLOSED2 -- dstop2: Esd5z12 -- GND
+    CLOSED2 -- second.EN_UVLO
+    // The firmware can open it as well, and does until it has seen it open: a way that died unnoticed is none.
+    qarm: M2n7002
+    qarm.D -- CLOSED2
+    qarm.S -- GND
+    // IO2 and IO8 have to be high while the chip starts. Both are: this one until its firmware runs, the other as long as there
+    // are no 12 V between the switches.
+    mcu.out(disarm) -- qarm.G
+    V3V3 -- rdisarm: Res(10k) -- qarm.G
+    // Low while there are 12 V between the two switches. The resistors empty the capacitor there within 0.1 s.
+    GUARDED -- rsee1: PowerRes(4.7k) -- rsee2: Res(2.2k) -- GND
+    qsee: M2n7002
+    qsee.G -- rsee1.B
+    qsee.S -- GND
+    qsee.D -- mcu.in(parted)
+    V3V3 -- rparted: Res(10k) -- qsee.D
 
     // ------------------------------------------------------------ the board's own supply
 
@@ -229,8 +275,6 @@ device ArmDriver {
     watch.RESET -- mcu.EN
     mcu.IO9 -- tboot: TestPoint
     GND -- tgnd: TestPoint
-    // Read at the start; its datasheet wants it up.
-    V3V3 -- rio2: Res(10k) -- mcu.IO2
 
     // The bus is one wire for both directions. While the chip sends it does not listen.
     buffer: DualBuffer241
@@ -320,14 +364,19 @@ device ArmDriver {
         touch: Touch
         touch.A -- CLOSED; touch.B -- INPUT
         leak: Leak
-        leak.A -- VIN; leak.B -- SOURCES
+        leak.A -- GUARDED; leak.B -- SOURCES
         stuck: Touch
         stuck.A -- monitor.SCL; stuck.B -- GND
         supply.P -- power.PLUS
         supply.N -- power.MINUS
-        estop: Contact
-        stop.P1 -- estop.A
-        estop.B -- stop.P2
+        // Its two contacts, and what would keep each of them closed: welded, or two wires that touch.
+        estop: TwoContacts
+        stop.P1 -- estop.A1; estop.B1 -- stop.P2
+        stop.P4 -- estop.A2; estop.B2 -- stop.P3
+        welded1: Touch
+        welded1.A -- stop.P1; welded1.B -- stop.P2
+        welded2: Touch
+        welded2.A -- stop.P4; welded2.B -- stop.P3
     }
 
     board {
@@ -422,6 +471,31 @@ scenario stops for 2500ms {
     expect volts VSERVO 0V..4V from 1600ms // below what a servo runs at
     expect volts VSERVO 0V..24V
     expect pc "board off: emergency stop" by 1700ms
+}
+
+// One of the two contacts does not open. The other one stops the arm, and the board says so and does not start again by the button.
+scenario one-contact-welded for 4s {
+    at 0s set supply.volts 12V
+    at 500ms set welded1.closed 1
+    at 1s set pc.go 1
+    at 1500ms set estop.closed 0
+    at 2500ms set estop.closed 1
+    at 3s press sw for 100ms
+    expect volts VSERVO 0V..4V from 1700ms
+    expect pc "board off: the two ways to stop do not agree" by 2500ms
+    expect pc never "board running" from 1600ms
+}
+
+scenario other-contact-welded for 4s {
+    at 0s set supply.volts 12V
+    at 500ms set welded2.closed 1
+    at 1s set pc.go 1
+    at 1500ms set estop.closed 0
+    at 2500ms set estop.closed 1
+    at 3s press sw for 100ms
+    expect volts VSERVO 0V..4V from 1700ms
+    expect pc "board off: the two ways to stop do not agree" by 2500ms
+    expect pc never "board running" from 1600ms
 }
 
 // Letting go of it is not enough: somebody has to say that all is well.
@@ -645,7 +719,7 @@ scenario loaded-at-the-start for 4s {
     at 3s press sw for 100ms
     expect pc "board off: short circuit" by 1s
     expect volts VSERVO -0.1V..4V from 1s to 3s
-    expect volts VSERVO 11.5V..12.2V from 3500ms
+    expect volts VSERVO 11V..12.7V from 3500ms // of a supply that gives 5 % more or less
 }
 
 // 0.1 ohm between the contacts of a socket.

@@ -552,7 +552,7 @@ scenario shorted for 2s {
     expect pc "stopped: no power" by 810ms
     at 1200ms set accident.shorted 0
     at 1300ms send pc "clear\n"
-    expect volts V24 23V..24.6V from 1400ms
+    expect volts V24 22.5V..25.5V from 1400ms // of a supply that gives 5 % more or less
 }
 
 // The stop cuts both supplies and reaches the joints by its own wire. Nothing moves again without a word.

@@ -330,6 +330,7 @@ relays stay pulled as long as the supply is there, and an arm that is stopped fa
 *Broken one by one*, as `nihilo faults` does it: each pin of a part open, joined with its neighbour, its supply or ground, each part shorted, burnt through or stuck, put in
 just before the stop of a joint that is turned; what makes no difference to the circuit is left out. The brake has to hold back within 40 ms.
 All rows but the last two were counted in three scenarios. `nihilo faults` of the example now hits the stop and turns the joint at the end of each of its 23.
+The relays, their diodes and transistors, `halt` and `falls` were counted there again: of 56 circuits the same ten take all of the brake or half of it.
 
 | parts | the brake is there | half of it | none |
 |---|---|---|---|
@@ -379,7 +380,7 @@ The lamp, in each second:
 2. Connect a probe for SWD to the same row. `nihilo firmware` builds the firmware and says which command writes it. The lamp
    then gives one short flash a second.
 3. **Number the joints one at a time.** Every new board is node 1, and two of the same number answer over each other: errors on
-   the bus, and neither can be reached. So: only this joint and the hub on the bus, with the terminating switch at 1; write
+   the bus, and neither can be reached. So: only this joint and the hub on the bus, with the four levers of its terminating switch at ON; write
    parameter 1, `node`, a number from 1 to 127; save (action 5), which goes to the new number already, for the board answers to it
    from the next frame on; switch off; the next one. A new board that joins an old
    chain first gets its number alone, too.

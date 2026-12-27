@@ -1094,6 +1094,34 @@ fn a_capacitor_is_like_the_others() {
     assert_eq!(made("100nF", "10nF at-most 22nF", "").1, small);
 }
 
+/// What stands on a hot board has to bear it, so what `limits` allows the board decides which row of a catalog is taken.
+#[test]
+fn a_hot_board_gets_parts_that_bear_it() {
+    let package = "package \"1.0.0\"\nbrief \"t\"\npart Pot {\nclass capacitor\nbrief \"t\"\nparam value capacitance\ncatalog \"pots.csv\"\n\
+        pin 1 A passive\npin 2 B passive\nthrough A B\nrating { ambient ambient }\nsource { cpl 0deg }\n\
+        footprint \"P\" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }\nbody 2mm x 1mm x 1mm\n}\n";
+    let rows = "value,ambient,maker,mpn,usd,basic\n1uF,-55C..85C,M,COOL,0.01,1\n1uF,-55C..125C,M,WARM,0.05,0\n";
+    let made = |limits: &str| {
+        let mut project = Project::detached();
+        project.registry = Registry::default();
+        project.registry.add_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/registry"));
+        let files = [("package.nhl", package), ("pots.csv", rows)];
+        let files = files.into_iter().map(|(name, text)| (name.to_string(), text.as_bytes().to_vec().into())).collect();
+        project.registry.insert(Package { path: "hot/pot".into(), files });
+        let source = format!("use hot/pot\n{}", device(&format!("{MCU}V3 -- c: Pot(1uF) -- GND\n{limits}")));
+        project.overlay.insert("hw/main.nhl".into(), source);
+        let c = compile(&project);
+        let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+        d.parts[d.part_by_path("c").unwrap()].source.mpn.clone()
+    };
+    assert_eq!(made(""), "COOL");
+    assert_eq!(made("limits { ambient 0C..70C }"), "WARM");
+    assert_eq!(made("limits { board-temperature 120C }"), "WARM");
+    // Who wants the board cooler than the air warms it does not get less for it.
+    assert_eq!(made("limits { ambient 0C..70C; board-temperature 60C }"), "WARM");
+    assert_eq!(made("limits { ambient 0C..40C; board-temperature 80C }"), "COOL");
+}
+
 /// The protector of a cell has the minus of the cell for its ground, a chip behind a shunt the far side of that.
 #[test]
 fn a_capacitor_goes_to_the_ground_of_its_chip() {
@@ -1132,6 +1160,27 @@ fn a_bus_is_pulled_to_a_level_everyone_bears() {
     let members = "e: Probe\ne.VDD -- V3\ne.VSS -- GND\nm: Memory\nm.VDD -- V5\nm.VSS -- GND\nmcu.i2c(bus) -- e.i2c\nmcu.i2c(bus) -- m.i2c";
     let e = error(&device(&format!("{MCU} {members}")), "C009");
     assert!(e.contains("m.SDA needs 3.5V for a high level") && e.contains("survives 3.6V"), "{e}");
+}
+
+/// An open drain gets its resistor at its own supply, or at that of the one who listens if that one does not bear so much or reads so little.
+#[test]
+fn a_pull_up_goes_where_all_bear_it() {
+    let chip = "package \"1.0.0\"\npart Tells {\nclass logic\npin 1 VDD power-in operating 2.7V..5.5V\npin 2 VSS ground\n\
+        pin 4 NC no-connect\npin 3 TELL open-drain supply VDD absolute -0.3V..5.75V max 5mA\nneed pull-up TELL 1k\n\
+        footprint \"three\" { dual 4 pitch 1.27mm span 5mm pad 1mm x 0.5mm }\n}";
+    let end = |own: &str, listens: &str| {
+        let body =
+            format!("mcu: Tiny\nmcu.VDD -- {listens}\nmcu.VSS -- GND\nt: Tells\nt.VDD -- {own}\nt.VSS -- GND\nmcu.in(heard) -- t.TELL");
+        let c = run_with(&[("chip/tells", chip.into())], &format!("use chip/tells\n{}", device(&body)));
+        let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+        let r = &d.parts[d.part_by_path("t.r_tell").unwrap()];
+        let ends = r.pins.iter().map(|n| d.nets[n.unwrap()].name.clone());
+        ends.filter(|n| n.starts_with('V')).collect::<Vec<_>>().join(" ")
+    };
+    assert_eq!(end("V5", "V5"), "V5");
+    assert_eq!(end("V5", "V3"), "V3");
+    // 3.3 V are less than the 3.5 V that the listener asks for.
+    assert_eq!(end("V3", "V5"), "V5");
 }
 
 #[test]
