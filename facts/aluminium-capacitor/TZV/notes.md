@@ -1,0 +1,8 @@
+- Bilingual Chinese/English Rubycon series sheet served via LCSC; no document number, revision, date, packing quantity, or recommended land pattern is printed.
+- Orderable part numbers are not printed in full in the p. 2 table, so only the three list numbers appear in `source.csv`.
+- `esr` holds impedance at `100 kHz, 20C` (MAX); `esr_cold` is `-` because p. 1 gives only 120 Hz impedance ratios for 35 V and 50 V: `Z(-25C)/Z(20C)=2`, `Z(-40C)/Z(20C)=3`, `Z(-55C)/Z(20C)=3`.
+- `leakage` is reckoned from `I = 0.01 * C * V` (or 3 uA, whichever is greater) after 2 minutes at rated voltage (p. 1).
+- `ripple_factor` at `100kHz` applies to `100kHz` and above (`100k<=`, p. 1).
+- `vent` is not mentioned in text; the p. 1 photo clearly shows a K-shaped pressure relief vent on the `8x10.5` can (`220 ETZ`) and none on the `6.3x8` can (`100 VTZ`).
+- On p. 2, terminal gap `P` is `1.8 mm` (`6.3X8`) and `3.1 mm` (`8X10.5`); `span` is `2*C + P` = `7.2 mm` (`6.3X8`) and `8.9 mm` (`8X10.5`).
+- Can diameter tolerance on p. 2 is `phi D + 0.5 MAX`; `A1` and `B1` tolerances are `+-0.2 mm`.

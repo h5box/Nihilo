@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Panasonic,,,,,1
+title,Aluminum Electrolytic Capacitors Surface Mount Type FK series,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,06-Dec-19,,,,,1
+address,https://docs.rs-online.com/761d/A700000009578999.pdf,,,,,-
+sha256,51e42b940e72ec7bf5f48bea6bfccb8ab01c5d8fa890104ae5679f7e68e17d33,,,,,-
+pages,12,,,,,-
+number,EEEFK1V470P,FK-D,-55C..105C,reel 1000,-,4
+number,EEEFK1V221P,FK-F,-55C..105C,reel 500,capacitance=220uF volts=35V esr=0.16ohm ripple=600mA,4
+number,EEEFK1E101XP,FK-D8,-55C..105C,reel 900,capacitance=100uF volts=25V esr=0.34ohm ripple=280mA,3
+number,EEEFK1H101P,FK-F,-55C..105C,reel 500,capacitance=100uF volts=50V esr=0.34ohm ripple=350mA,4

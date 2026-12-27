@@ -1,0 +1,9 @@
+- Served by RS Online (Panasonic catalog file ABA0000C1181, not printed inside PDF); pages 1, 3-5 are dated 06-Dec-19, page 2 is 01-Apr-22, page 6 is 25-Nov-22, pages 8-12 are 01-Nov-22.
+- `esr` records the 100 kHz / +20 C impedance limit from the characteristics list (pages 3-4).
+- `esr_cold` is `-` because only 120 Hz impedance ratios are printed (page 1): for 25/35/50 V, Z(-25C)/Z(+20C)=2, Z(-40C)/Z(+20C)=3, Z(-55C)/Z(+20C)=3.
+- `leakage` is reckoned from I <= 0.01*C*V or 3 uA after 2 min (whichever is greater, page 1).
+- `ripple_factor` at 50/60 Hz is 0.70; at 100 kHz and above is 1.00 (page 1).
+- Pressure relief vent is provided only on ø10 and larger (page 1); all four listed parts are ø6.3 or ø8.0.
+- Terminal gap (P) on page 1: 1.8 mm for FK-D and FK-D8, 3.1 mm for FK-F. Standoff (K): 0.35 +0.15/-0.20 mm for D/D8, 0.70 +/-0.2 mm for F.
+- Dimensions and land patterns are for standard (non-vibration-proof) products; vibration-proof parts have different L/H/lands.
+- Only the four listed order numbers are tabulated in `source.csv`; pages 3-5 list many additional FK ratings in cases D, D8, and F.

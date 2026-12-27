@@ -1,0 +1,10 @@
+- Primary document is Rubycon spec sheet REE-039612 issue 2 (3 Dec 2012, LCSC); secondary B is Rubycon YXJ catalog excerpt (es.co.th, 7 pp).
+- REE-039612 p.4 gives leakage formula I=0.01CV or 3 uA max but omits the soak time; B1 specifies After 2 minutes. Values are computed from 0.01CV (all >3 uA).
+- Impedance at 100 kHz is recorded under esr (20 C) and esr_cold (-10 C); both documents agree on ripple, impedance, and ripple factors for all four parts.
+- tan delta adds +0.02 per 1000 uF only when capacitance is over 1000 uF (p.4), so 35YXJ1000M12.5X20 stays at 0.12.
+- Ripple temperature multipliers (p.8): 1.0 at 105 C, 1.7 at 85 C, 2.1 at <=65 C. Endurance at 105 C (p.6) is +72/-0 h tolerance.
+- Safety vent is provided for diameters >=6.3 mm (p.3 item 7), so 25YXJ100M5X11 is no and the other three are yes.
+- Anode lead length is 15 mm min; cathode is shorter by 4 mm min (p.9). No PCB hole diameter is recommended in either sheet.
+- Case tolerance alpha on L is 1.5 mm for L<=16 mm and 2.0 mm for L>=20 mm (p.9 Table-2).
+- Secondary document B4 lists bulk long-lead packing: 10x16=1000, 12.5x20=1000 (or 500 aligned), 5x11=3000, 6.3x11=2000 (subject to variance).
+- Note: low-temperature impedance ratio (120 Hz, p.5): Z(-25)/Z(20)=2, Z(-40)/Z(20)=3 for 25/35/100 V.

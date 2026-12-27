@@ -1,0 +1,7 @@
+- `e-uwt.pdf` (CAT.8100N) points on p.3 to the Guidelines for Aluminum Electrolytic Capacitors (`guide_P4-35_E.pdf`, CAT.8100K) for taping/reel quantities (p.B20) and recommended land size (p.B14).
+- Terminal gap `E` (p.1): 4.5 mm for D10x10, 3.1 mm for D8x10, 2.2 mm for D6.3x7.7; terminal overhang beyond plastic platform is 0.5 mm max (so total `span` is not printed directly and left `-`).
+- Height tolerance for D6.3x7.7 is ±0.3 mm per note ※2 on p.1; for D8x10 and D10x10 it is ±0.5 mm.
+- Pressure relief vent is drawn on the φ8×10 and φ10×10 package drawing only; φ6.3×7.7 uses the smaller-case drawing without a vent.
+- No ESR, impedance in ohms, or surge voltage is given. Low-temperature stability (120 Hz, p.1) is impedance ratio: Z(-25 °C)/Z(+20 °C) = 2 max and Z(-40 °C)/Z(+20 °C) = 3 max for both 35 V and 50 V.
+- Rated ripple current is specified only at 105 °C / 120 Hz (mArms), so both `ripple` and `ripple_low` hold that value; the 10 kHz+ frequency coefficient is 1.50.
+- `source.csv` lists the 3 assigned parts first, then all 31 other catalog entries on p.2–3 that share the D10x10, D8x10, or D6.3x7.7 cases; `nichicon.com` returned HTTP 403, so both PDFs came from `nichicon.co.jp`.
