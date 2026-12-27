@@ -1,0 +1,30 @@
+item,value,case,ambient,packing,differs,page
+maker,Maxim Integrated,,,,,1
+title,"MAX481/MAX483/MAX485/MAX487–MAX491/MAX1487 Low-Power, Slew-Rate-Limited RS-485/RS-422 Transceivers",,,,,1
+document,19-0122,,,,,1
+revision,9,,,,,1
+date,9/09,,,,,1
+address,https://core-electronics.com.au/attachments/MAX485.pdf,,,,,-
+sha256,7a9e8f89c73a71dedaa08ab261d4215ee72115a3bbc9c88a3565905251448136,,,,,-
+pages,17,,,,,-
+title_b,"MAX481/MAX483/MAX485/MAX487–MAX491/MAX1487 Low-Power, Slew-Rate-Limited RS-485/RS-422 Transceivers",,,,,B1
+document_b,19-0122,,,,,B1
+revision_b,8,,,,,B1
+date_b,10/03,,,,,B1
+address_b,https://cdn.sparkfun.com/datasheets/Dev/Arduino/Shields/max481csa.pdf,,,,,-
+sha256_b,bf90fad56e8b26bf900ae3de913fa946f7c9a0098ffa9ce694f95d80bcd33743,,,,,-
+pages_b,19,,,,,-
+number,MAX485ESA+T,SOIC-8,-40C..85C,-,-,15
+number,MAX485CSA+T,SOIC-8,0C..70C,-,-,15
+number,MAX481CSA,SOIC-8,0C..70C,-,current_off=0.1uA,15
+number,MAX481ESA,SOIC-8,-40C..85C,-,current_off=0.1uA,15
+number,MAX483CSA,SOIC-8,0C..70C,-,data_rate=0.25Mbit/s current_off=0.1uA,15
+number,MAX483ESA,SOIC-8,-40C..85C,-,data_rate=0.25Mbit/s current_off=0.1uA,15
+number,MAX487CSA,SOIC-8,0C..70C,-,data_rate=0.25Mbit/s unit_load=0.25 current_off=0.1uA,15
+number,MAX487ESA,SOIC-8,-40C..85C,-,data_rate=0.25Mbit/s unit_load=0.25 current_off=0.1uA,15
+number,MAX488CSA,SOIC-8,0C..70C,-,duplex=full data_rate=0.25Mbit/s,15
+number,MAX488ESA,SOIC-8,-40C..85C,-,duplex=full data_rate=0.25Mbit/s,15
+number,MAX490CSA,SOIC-8,0C..70C,-,duplex=full,15
+number,MAX490ESA,SOIC-8,-40C..85C,-,duplex=full,15
+number,MAX1487CSA,SOIC-8,0C..70C,-,unit_load=0.25,15
+number,MAX1487ESA,SOIC-8,-40C..85C,-,unit_load=0.25,15

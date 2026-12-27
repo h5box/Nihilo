@@ -1,0 +1,10 @@
+- Document prints Maxim Integrated (acquired by Analog Devices, which list.csv names). Rev 9 (9/09) omits embedded package outlines and references 21-0041 (S8-2) on page 16; Rev 8 (10/03) is attached as document B solely for drawing 21-0041 Rev B (0.150" SOIC, N=8 MS012 AA) on page B17. Neither document includes a land pattern drawing.
+- A newer Rev 10 (9/14) exists on analog.com/mouser.com, but analog.com refuses automated clients and mouser.com closed the connection (HTTP/2 INTERNAL_ERROR).
+- Page 15 prints MAX485ESA and MAX485CSA without the +T RoHS/tape-and-reel suffixes and gives no reel quantity, so packing is `-`. Sister 8-SO devices in the same table are listed; MAX488/MAX490 also differ in pinout and lack RE/DE, and MAX483/487/488 are slew-rate limited (quiescent current also differs across variants).
+- Page 2 prints Continuous Power Dissipation only at TA = +70C (471 mW for 8-Pin SO, derate 5.88 mW/C above +70C), not at +25C, and prints no RthetaJA or junction temperature limits; watts, theta-ja, junction, and junction_most are left `-`.
+- Page 2 prints no ESD ratings (esd-bus and esd-hbm left `-`), and driver thermal shutdown has no temperature number (p1, p11).
+- Page 2 prints VOD2 with R = 27 ohm in Figure 4 (two 27 ohm resistors in series = 54 ohm total differential load, p9); row 5 misprints symbol delta-VOD instead of delta-VOC for common-mode change.
+- Page 2 prints receiver threshold VTH as a single band (-0.2 V min to 0.2 V max) without separate rising/falling thresholds; copied to both receiver_rise and receiver_fall.
+- Receiver fail-safe is guaranteed for open-circuit inputs only (p1, p10 Table 2), not shorted or terminated buses (VTH is -0.2 V to +0.2 V), so idle_high is `no`.
+- MAX485 has no low-power shutdown mode (p1 Selection Table, p11), so current_off is `-`.
+- For IIN2 at VIN = -7 V (p2), the printed -0.8 mA is written as magnitude 0.8 mA per the current sign rule.
