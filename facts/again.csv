@@ -871,34 +871,34 @@ motor/25D-HP-12V,case.csv,body_along,confirmed
 motor/25D-HP-12V,case.csv,height,confirmed
 motor/25D-HP-12V,case.csv,4845: body_across,corrected
 motor/25D-HP-12V,case.csv,4847: body_across,corrected
-motor/MICRO-HPCB-12V,source.csv,5226,
-motor/MICRO-HPCB-12V,pins.csv,pad 2,
-motor/MICRO-HPCB-12V,pins.csv,pad 3,
-motor/MICRO-HPCB-12V,limits.csv,5210: amps,
-motor/MICRO-HPCB-12V,limits.csv,5212: amps,
-motor/MICRO-HPCB-12V,limits.csv,5216: amps,
-motor/MICRO-HPCB-12V,values.csv,5210: free_speed,
-motor/MICRO-HPCB-12V,values.csv,free_current,
-motor/MICRO-HPCB-12V,values.csv,5210: rated_torque,
-motor/MICRO-HPCB-12V,values.csv,5210: rated_speed,
-motor/MICRO-HPCB-12V,values.csv,5210: rated_current,
-motor/MICRO-HPCB-12V,values.csv,5210: stall_torque,
-motor/MICRO-HPCB-12V,values.csv,5212: free_speed,
-motor/MICRO-HPCB-12V,values.csv,5212: rated_torque,
-motor/MICRO-HPCB-12V,values.csv,5212: rated_speed,
-motor/MICRO-HPCB-12V,values.csv,5212: rated_current,
-motor/MICRO-HPCB-12V,values.csv,5212: stall_torque,
-motor/MICRO-HPCB-12V,values.csv,5216: free_speed,
-motor/MICRO-HPCB-12V,values.csv,5216: rated_torque,
-motor/MICRO-HPCB-12V,values.csv,5216: rated_speed,
-motor/MICRO-HPCB-12V,values.csv,5216: rated_current,
-motor/MICRO-HPCB-12V,values.csv,5216: stall_torque,
-motor/MICRO-HPCB-12V,case.csv,body_across,
-motor/MICRO-HPCB-12V,case.csv,body_along,
+motor/MICRO-HPCB-12V,source.csv,5226,confirmed
+motor/MICRO-HPCB-12V,pins.csv,pad 2,corrected
+motor/MICRO-HPCB-12V,pins.csv,pad 3,corrected
+motor/MICRO-HPCB-12V,limits.csv,5210: amps,confirmed
+motor/MICRO-HPCB-12V,limits.csv,5212: amps,confirmed
+motor/MICRO-HPCB-12V,limits.csv,5216: amps,confirmed
+motor/MICRO-HPCB-12V,values.csv,5210: free_speed,confirmed
+motor/MICRO-HPCB-12V,values.csv,free_current,confirmed
+motor/MICRO-HPCB-12V,values.csv,5210: rated_torque,confirmed
+motor/MICRO-HPCB-12V,values.csv,5210: rated_speed,confirmed
+motor/MICRO-HPCB-12V,values.csv,5210: rated_current,confirmed
+motor/MICRO-HPCB-12V,values.csv,5210: stall_torque,confirmed
+motor/MICRO-HPCB-12V,values.csv,5212: free_speed,confirmed
+motor/MICRO-HPCB-12V,values.csv,5212: rated_torque,confirmed
+motor/MICRO-HPCB-12V,values.csv,5212: rated_speed,confirmed
+motor/MICRO-HPCB-12V,values.csv,5212: rated_current,confirmed
+motor/MICRO-HPCB-12V,values.csv,5212: stall_torque,confirmed
+motor/MICRO-HPCB-12V,values.csv,5216: free_speed,confirmed
+motor/MICRO-HPCB-12V,values.csv,5216: rated_torque,confirmed
+motor/MICRO-HPCB-12V,values.csv,5216: rated_speed,confirmed
+motor/MICRO-HPCB-12V,values.csv,5216: rated_current,confirmed
+motor/MICRO-HPCB-12V,values.csv,5216: stall_torque,confirmed
+motor/MICRO-HPCB-12V,case.csv,body_across,corrected
+motor/MICRO-HPCB-12V,case.csv,body_along,confirmed
 fan/9GA0412P6G001,source.csv,document,confirmed
-step-up/TPS61088-Q1,values.csv,enable_open,
-step-up/TPS61088-Q1,case.csv,land_below_across,
-step-up/TPS61088-Q1,case.csv,land_below_along,
+step-up/TPS61088-Q1,values.csv,enable_open,confirmed
+step-up/TPS61088-Q1,case.csv,land_below_across,corrected
+step-up/TPS61088-Q1,case.csv,land_below_along,corrected
 efuse/NIS5420,limits.csv,absolute,confirmed
 efuse/NIS5420,limits.csv,operating,confirmed
 efuse/NIS5420,values.csv,limit_set,confirmed
@@ -911,15 +911,15 @@ efuse/TPS25961,values.csv,slope_open,
 level-shifter/LSF0204,values.csv,input_current,confirmed
 level-shifter/PCA9306,values.csv,input_capacitance,confirmed
 level-shifter/PCA9306,values.csv,input_current,confirmed
-level-shifter/SN74AVC4T245,pins.csv,pad 14,
-level-shifter/SN74AVC4T245,pins.csv,pad 15,
-level-shifter/SN74AVC4T245,limits.csv,absolute,
-level-shifter/SN74AVC4T245,limits.csv,operating,
-level-shifter/SN74AVC4T245,values.csv,supply_order,
-level-shifter/SN74AVC4T245,values.csv,input_high,
-level-shifter/SN74AVC4T245,values.csv,input_low,
-level-shifter/SN74AVC4T245,values.csv,input_current,
-level-shifter/SN74LVC2T45,values.csv,output_high,
+level-shifter/SN74AVC4T245,pins.csv,pad 14,confirmed
+level-shifter/SN74AVC4T245,pins.csv,pad 15,confirmed
+level-shifter/SN74AVC4T245,limits.csv,absolute,confirmed
+level-shifter/SN74AVC4T245,limits.csv,operating,corrected
+level-shifter/SN74AVC4T245,values.csv,supply_order,confirmed
+level-shifter/SN74AVC4T245,values.csv,input_high,confirmed
+level-shifter/SN74AVC4T245,values.csv,input_low,confirmed
+level-shifter/SN74AVC4T245,values.csv,input_current,corrected
+level-shifter/SN74LVC2T45,values.csv,output_high,confirmed
 level-shifter/TXB0102,limits.csv,absolute OE,
 level-shifter/TXB0102,values.csv,data_rate,
 level-shifter/TXB0108,values.csv,output_high,
@@ -931,8 +931,8 @@ level-shifter/TXS0104E,values.csv,delay,
 level-shifter/TXU0104,values.csv,output_high,
 level-shifter/TXU0104,values.csv,input_capacitance,
 analog-switch/FSUSB42,values.csv,signal_high,
-analog-switch/SN74LVC1G66,values.csv,off_leakage,
-analog-switch/SN74LVC1G66,values.csv,bandwidth,
+analog-switch/SN74LVC1G66,values.csv,off_leakage,confirmed
+analog-switch/SN74LVC1G66,values.csv,bandwidth,confirmed
 analog-switch/TS3USB30E,source.csv,document,
 analog-switch/TS3USB30E,limits.csv,operating,
 analog-switch/TS5A23157,source.csv,document,

@@ -19,7 +19,7 @@ VQFN-20,land_outer,-,-,-,mm,-
 VQFN-20,land_inner,-,-,-,mm,-
 VQFN-20,land_length,-,0.6,-,mm,33
 VQFN-20,land_width,-,0.24,-,mm,33
-VQFN-20,land_below_across,-,2.05,-,mm,33
-VQFN-20,land_below_along,-,3.05,-,mm,33
+VQFN-20,land_below_across,-,-,-,mm,-
+VQFN-20,land_below_along,-,-,-,mm,-
 VQFN-20,land_tab_width,-,-,-,mm,-
 VQFN-20,land_tab_length,-,-,-,mm,-

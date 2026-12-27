@@ -38,8 +38,8 @@ input_rise,-,-,-,-,pin=- vcc=-,-
 input_fall,-,-,-,-,pin=- vcc=-,-
 input_ohms,-,-,-,-,pin=-,-
 input_pull,-,-,-,-,pin=-,-
-input_current,-,-,1,uA,pin=1DIR/2DIR/n1OE/n2OE,9
-input_current,-,-,5,uA,pin=1A1/1A2/2A1/2A2/1B1/1B2/2B1/2B2; IOZ/Ioff max,9
+input_current,-,0.025,1,uA,pin=1DIR/2DIR/n1OE/n2OE,9
+input_current,-,0.5,5,uA,pin=1A1/1A2/2A1/2A2/1B1/1B2/2B1/2B2; IOZ (Ioff 0.1uA typ / 5uA max),9
 theta_jb,-,57.5,-,C/W,-,8
 theta_jc_bottom,-,-,-,-,-,-
 junction_most,-,-,-,-,-,-
