@@ -1,0 +1,8 @@
+- Package `LH` (`SOT-23W`) and `UA` (`SIP-3`) swap pins 2 and 3 (p3): `LH` is 1=VCC, 2=VOUT, 3=GND; `UA` is 1=VCC, 2=GND, 3=VOUT.
+- `source.csv` lists `A1120LLHLX-T` and `A1120LUA-T` first, then the other 23 full orderable numbers from the p2 Selection Guide (`A1121`..`A1123` differ in `operate`/`release`, `A1125` differs in `active=high`).
+- `limits.csv` `max` for `VOUT` is 20 mA (the `VOUT(SAT)` test current on p4); abs max `IOUT` is 25 mA (`amps`, p3), reverse output current `IROUT` is -50 mA (no negative `VOUT` voltage limit), and short-circuit limit `IOM` is 30..60 mA (p4).
+- `theta-ja` uses the first printed row per package (p6): `LH` 1-layer PCB = 228 C/W (2-layer PCB with 0.463 in2 copper/side is 110 C/W); `UA` 1-layer PCB = 165 C/W. Power dissipation appears only as a curve (p6), so `watts` is `-`.
+- No ESD rating appears anywhere in this datasheet (`esd-hbm` is `-`).
+- `rate` is 800 kHz (p4 chopping frequency `fC`; p13 explains a 400 kHz clock with sampling at twice the chopping frequency = 800 kHz). `supply_current` is 4 mA max at `VCC = 12 V` for both ON and OFF states (p4); p14's 1.6 mA is only an example.
+- `SIP-3` uses p16 Matrix Style (`DWG-0000404`, `leads_down` 14.74..15.24 mm, body height 2.97..3.10 mm, 3.10 MAX with burrs, thickness 1.68 MAX with flash, lead thickness 0.35..0.44 mm). Page 17 Chopper Style (`DWG-9049`, `leads_down` 15.75 +/- 0.51 mm) is marked NOT FOR NEW DESIGN (p2 footnote 3).
+- `A1120` senses magnetic field perpendicular (`through`) to the Hall element face (p12), south pole positive turning the open-drain output ON (low). Zener clamp `VZ` is 28 V min at `ICC = 5 mA` (p4); `IRCC` is -5 mA max at `VRCC = -30 V`.

@@ -1,0 +1,7 @@
+part,pad,name,kind
+A1120LLHLX-T,1,VCC,power-in
+A1120LLHLX-T,2,VOUT,open-drain
+A1120LLHLX-T,3,GND,ground
+A1120LUA-T,1,VCC,power-in
+A1120LUA-T,2,GND,ground
+A1120LUA-T,3,VOUT,open-drain

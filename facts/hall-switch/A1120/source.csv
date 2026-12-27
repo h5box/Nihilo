@@ -1,0 +1,34 @@
+item,value,case,ambient,packing,differs,page
+maker,Allegro MicroSystems,,,,,1
+title,"A1120, A1121, A1122, A1123, and A1125 Chopper-Stabilized Precision Hall-Effect Switches",,,,,1
+document,A1120-DS,,,,,1
+revision,22,,,,,1
+date,"April 6, 2026",,,,,1
+address,https://www.allegromicro.com/-/media/files/datasheets/a112x-datasheet.pdf,,,,,-
+sha256,4378d1135e4a20d356cd1908d948a08e63c982c6d15ac0aa7030719510b74806,,,,,-
+pages,18,,,,,-
+number,A1120LLHLX-T,SOT-23W,-40C..150C,reel 10000,-,2
+number,A1120LUA-T,SIP-3,-40C..150C,bag 500,-,2
+number,A1120ELHLX-T,SOT-23W,-40C..85C,reel 10000,-,2
+number,A1120ELHLT-T,SOT-23W,-40C..85C,reel 3000,-,2
+number,A1120EUA-T,SIP-3,-40C..85C,bag 500,-,2
+number,A1120LLHLT-T,SOT-23W,-40C..150C,reel 3000,-,2
+number,A1121ELHLX-T,SOT-23W,-40C..85C,reel 10000,operate=95G release=70G,2
+number,A1121ELHLT-T,SOT-23W,-40C..85C,reel 3000,operate=95G release=70G,2
+number,A1121EUA-T,SIP-3,-40C..85C,bag 500,operate=95G release=70G,2
+number,A1121LLHLX-T,SOT-23W,-40C..150C,reel 10000,operate=95G release=70G,2
+number,A1121LLHLT-T,SOT-23W,-40C..150C,reel 3000,operate=95G release=70G,2
+number,A1121LUA-T,SIP-3,-40C..150C,bag 500,operate=95G release=70G,2
+number,A1122ELHLX-T,SOT-23W,-40C..85C,reel 10000,operate=150G release=125G,2
+number,A1122ELHLT-T,SOT-23W,-40C..85C,reel 3000,operate=150G release=125G,2
+number,A1122LLHLX-T,SOT-23W,-40C..150C,reel 10000,operate=150G release=125G,2
+number,A1122LLHLT-T,SOT-23W,-40C..150C,reel 3000,operate=150G release=125G,2
+number,A1122LUA-T,SIP-3,-40C..150C,bag 500,operate=150G release=125G,2
+number,A1123LLHLX-T,SOT-23W,-40C..150C,reel 10000,operate=280G release=225G,2
+number,A1123LLHLT-T,SOT-23W,-40C..150C,reel 3000,operate=280G release=225G,2
+number,A1123LUA-T,SIP-3,-40C..150C,bag 500,operate=280G release=225G,2
+number,A1125ELHLX-T,SOT-23W,-40C..85C,reel 10000,active=high,2
+number,A1125ELHLT-T,SOT-23W,-40C..85C,reel 3000,active=high,2
+number,A1125LLHLX-T,SOT-23W,-40C..150C,reel 10000,active=high,2
+number,A1125LLHLT-T,SOT-23W,-40C..150C,reel 3000,active=high,2
+number,A1125LUA-T,SIP-3,-40C..150C,bag 500,active=high,2
