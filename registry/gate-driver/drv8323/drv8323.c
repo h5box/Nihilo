@@ -93,13 +93,15 @@
 /* How often currents and supplies are looked at. An overcurrent is found up to so much
  * later than the deglitch time says. */
 #define LOOK (2 * NH_US)
-#define IDLE_LOOK (10 * NH_US) /* also while all runs by its mean: that ends far below every limit */
+#define IDLE_LOOK (10 * NH_US)  /* also while all runs by its mean: that ends far below every limit */
+#define TOLD_LOOK (100 * NH_US) /* and while a timer tells the widths: each period looks at the currents by itself */
 #define WAKE_LOOK (50 * NH_US)
 /* So many periods alike make a phase one whose mean says all, for as long as its transistors drop less than
  * this share of what counts as an overcurrent: the ripple comes on top. */
 #define ALIKE 3
 #define MEAN_SHARE 0.4
 #define OUT_STEP 2e-5    /* V, at the output of an amplifier */
+#define FADED 1e-3       /* V there: without pulses a current falls within microseconds */
 #define MEAN_PAUSE NH_MS /* after an end for that reason */
 #define SAME (2 * NH_NS)
 
@@ -230,6 +232,7 @@ typedef struct driver {
     double out_volts[PHASES]; /* told to the amplifiers */
     double gate_amps;         /* that the means take out of VM */
     nh_time look_at;
+    bool fades; /* a current that no pulse holds is still seen by an amplifier */
 
     uint16_t in, out;
     uint8_t bits;
@@ -529,6 +532,7 @@ static void watch_shunts(nh_part *p, driver *d) {
 
 /* SO falls when current flows from SP to SN: figure 8-27. */
 static void amplify(nh_part *p, driver *d) {
+    d->fades = false;
     double reference = nh_volts(p, PIN_VREF), gain = 5 << field(d, CSA, 6, 3);
     double middle = d->reg[CSA] & VREF_DIV ? reference / 2 : reference - 0.3;
     bool shorted = HAS_CAL && nh_level(p, PIN_CAL);
@@ -542,6 +546,7 @@ static void amplify(nh_part *p, driver *d) {
         if (u->mean && !own)
             in = !d->pulses[k].low_on ? 0 : u->now.source + (across ? u->now.drop[1] : 0);
         double out = middle - gain * in;
+        d->fades |= !u->mean && (gain * in > FADED || gain * in < -FADED);
         out = out < 0 ? 0 : out > reference ? reference : out;
         /* Nobody sees less, and what the supply does by microvolts would have it settle anew each time. */
         double change = out - d->out_volts[k];
@@ -711,6 +716,22 @@ static void close(nh_part *p, driver *d) {
     enter(p, d, CLOSING, SLEEP_TIME - IGNORED_AFTER);
 }
 
+/* Whether the circuit tells when a supply has gone half the way to where the chip would act. */
+static bool is_called(nh_part *p, const driver *d) {
+    double vm = nh_volts(p, PIN_VM), spare = vm - UVLO_FALLING;
+#if HUNDRED
+    double drain = nh_volts(p, PIN_VDRAIN), rail = nh_volts(p, PIN_VGLS) - LOW_RAIL_LEAST;
+    if (!nh_call_when(p, PIN_VDRAIN, (drain - DRAIN_FALLING) / 2) || !nh_call_when(p, PIN_VGLS, rail / 2))
+        return false;
+#else
+    double drain = vm;
+#endif
+    double pump = nh_volts(p, PIN_VCP) - drain - PUMP_LEAST;
+    /* The drain and the pump move against each other. */
+    return !d->low_supply && !d->pumped && nh_call_when(p, PIN_VM, (spare < pump ? spare : pump) / 4) &&
+           nh_call_when(p, PIN_VCP, pump / 4);
+}
+
 static void look(nh_part *p, driver *d) {
     bool busy = false;
     for (int g = 0; g < GATES; g++)
@@ -723,7 +744,8 @@ static void look(nh_part *p, driver *d) {
     watch_transistors(p, d);
     watch_shunts(p, d);
     amplify(p, d);
-    d->look_at = nh_now(p) + (busy ? LOOK : IDLE_LOOK);
+    bool told = d->pulses[0].told && d->pulses[1].told && d->pulses[2].told;
+    d->look_at = nh_now(p) + (busy || d->fades ? LOOK : told && is_called(p, d) ? TOLD_LOOK : IDLE_LOOK);
     /* A short circuit shows at the output, long before that. */
     for (int k = 0; k < PHASES; k++)
         if (d->pulses[k].told && !nh_call_when(p, SWITCH_NODE[k], MEAN_SHARE * trip_volts(d)))
@@ -764,6 +786,8 @@ static void end_mean(nh_part *p, driver *d, int k) {
     u->next = NH_NEVER;
     if (u->told) { /* from the next period on there are edges again */
         u->told = false;
+        /* What still flows does so without pulses, and the amplifiers have to follow it. */
+        d->look_at = sooner(d->look_at, nh_now(p) + LOOK);
         nh_pulses_again(p, INPUT[2 * k]);
         nh_pulses_again(p, INPUT[2 * k + 1]);
     }
@@ -1035,6 +1059,16 @@ static void follow(nh_part *p, driver *d, int k, unsigned was, unsigned want) {
     }
 }
 
+/* When a phase has rested for longer than between any two of its pulses, or NH_NEVER while a side is on. Until then
+ * the mean would hold a node that the current has moved to the other rail. */
+static nh_time pulses_over(const driver *d, int k) {
+    const pulses *u = &d->pulses[k];
+    bool low_last = u->low_fell > u->fell, low_runs = u->low_fell + 2 * u->period > u->fell;
+    if (wanted(d) >> 2 * k & 3 || !low_runs)
+        return NH_NEVER;
+    return (low_last ? u->low_fell : u->fell) + u->gap + SAME;
+}
+
 static nh_time run_gates(nh_part *p, driver *d) {
     nh_time now = nh_now(p), next = d->look_at;
     bool news = false;
@@ -1053,8 +1087,12 @@ static nh_time run_gates(nh_part *p, driver *d) {
         if (d->news >> k & 1)
             hear(p, d, k), news = true;
         news |= goes_on(d, k, now);
-        if (u->mean && now > u->middle + 2 * u->period)
+        nh_time over = u->mean && !u->told ? pulses_over(d, k) : NH_NEVER;
+        if (now >= over || (u->mean && now > u->middle + 2 * u->period)) {
             end_mean(p, d, k); /* no more pulses */
+            over = NH_NEVER;
+        }
+        next = sooner(next, over);
         if (u->next <= now) {
             u->next = u->told ? u->next + u->period : NH_NEVER;
             u->middle += u->told ? u->period : 0;
@@ -1086,6 +1124,7 @@ static nh_time run_gates(nh_part *p, driver *d) {
                 next = sooner(next, advance(p, d, g, !off));
     if (d->count)
         next = sooner(next, d->line[d->first].at);
+    next = sooner(next, d->look_at); /* it may have become sooner */
     return sooner(next, d->retry_at);
 }
 

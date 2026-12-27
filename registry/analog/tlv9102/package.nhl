@@ -1,0 +1,146 @@
+package "1.0.0"
+brief "One amplifier, 2.7 V to 16 V, SOT-23-5; and 2 more"
+
+use analog/op-amp
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SBOS943E, revision E, AUGUST
+// 2021.
+part Tlv9101idbvr {
+    class other
+    brief "TLV9101IDBVR, one amplifier, 2.7 V to 16 V, SOT-23-5"
+    pin 1 OUT1 analog absolute -8V..
+    pin 2 VEE power-in operating -8V..0V
+    pin 3 IN1P analog supply VCC absolute -8.5V.. over-supply 0.5V
+    pin 4 IN1N analog supply VCC absolute -8.5V.. over-supply 0.5V
+    pin 5 VCC power-in operating 1.35V..16V absolute ..20V
+    param floor voltage -200mV
+    param headroom voltage -200mV
+    param least voltage 2.7V
+    param most voltage 16V
+    stimulus offset 0V -1.75mV..1.75mV "error at the inputs; above 0 it is as if the + input were higher"
+    need decoupling VCC 100nF within 5mm
+    need decoupling VEE 100nF within 5mm
+    assumes "All amplifiers of a case have the error that `offset` says, up to what the document allows over its temperatures. The rest is typical at 25 C. `floor` and `headroom`: how far above the lower supply and below the upper one the inputs work; `least` and `most`: the supply from rail to rail."
+    assumes "An `absolute` of an input counts from ground here and from the lower supply in the document: it holds for the lowest VEE that `operating` has. The model tells an input that is too low for its own VEE."
+    assumes "The document gives no `absolute` of its outputs: here they go as low as the lowest VEE."
+    assumes "`operating` holds for each supply against ground: with VEE at ground VCC may have all of it, and the model looks at the sum."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How far the output stays from the supplies is taken for a load on their middle, at 16 V."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    model {
+        opamp amp1 IN1P IN1N OUT1 VCC VEE gain 5623413.251903 gbw 1.1MHz slew 4500000 vos offset ib 10pA ohms 49.9ohm low 5.28mV high 5.28mV amps 80mA iq 115uA
+    }
+    behavior "analog/op-amp/opamp.c" { symbol opamp_model; supply VCC on 1.28V off 1.22V }
+    rating { watts 0.65W; theta-ja 192.2C/W; theta-jb 60.6C/W; junction ..150C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TLV9101IDBVR"; lcsc "C4368903"
+        cpl 180deg guessed
+        price 0.5196USD; price 0.4147USD from 10; price 0.3688USD from 30
+        price 0.3131USD from 100; price 0.2885USD from 500; price 0.2738USD from 1000
+        as-of "2026-12-10"; datasheet "https://www.ti.com/lit/ds/symlink/tlv9102.pdf"
+    }
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}
+
+part Tlv9102idr {
+    class other
+    brief "TLV9102IDR, two amplifiers, 2.7 V to 16 V, SOIC-8"
+    pin 1 OUTA analog absolute -8V..
+    pin 2 INAN analog supply VCC absolute -8.5V.. over-supply 0.5V
+    pin 3 INAP analog supply VCC absolute -8.5V.. over-supply 0.5V
+    pin 4 VEE power-in operating -8V..0V
+    pin 5 INBP analog supply VCC absolute -8.5V.. over-supply 0.5V
+    pin 6 INBN analog supply VCC absolute -8.5V.. over-supply 0.5V
+    pin 7 OUTB analog absolute -8V..
+    pin 8 VCC power-in operating 1.35V..16V absolute ..20V
+    param floor voltage -200mV
+    param headroom voltage -200mV
+    param least voltage 2.7V
+    param most voltage 16V
+    stimulus offset 0V -1.75mV..1.75mV "error at the inputs; above 0 it is as if the + input were higher"
+    need decoupling VCC 100nF within 5mm
+    need decoupling VEE 100nF within 5mm
+    assumes "All amplifiers of a case have the error that `offset` says, up to what the document allows over its temperatures. The rest is typical at 25 C. `floor` and `headroom`: how far above the lower supply and below the upper one the inputs work; `least` and `most`: the supply from rail to rail."
+    assumes "An `absolute` of an input counts from ground here and from the lower supply in the document: it holds for the lowest VEE that `operating` has. The model tells an input that is too low for its own VEE."
+    assumes "The document gives no `absolute` of its outputs: here they go as low as the lowest VEE."
+    assumes "`operating` holds for each supply against ground: with VEE at ground VCC may have all of it, and the model looks at the sum."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How far the output stays from the supplies is taken for a load on their middle, at 16 V."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    model {
+        opamp amp1 INAP INAN OUTA VCC VEE gain 5623413.251903 gbw 1.1MHz slew 4500000 vos offset ib 10pA ohms 49.9ohm low 5.28mV high 5.28mV amps 80mA iq 115uA
+        opamp amp2 INBP INBN OUTB VCC VEE gain 5623413.251903 gbw 1.1MHz slew 4500000 vos offset ib 10pA ohms 49.9ohm low 5.28mV high 5.28mV amps 80mA iq 115uA
+    }
+    behavior "analog/op-amp/opamp.c" { symbol opamp_model; supply VCC on 1.28V off 1.22V }
+    rating { watts 0.9W; theta-ja 138.7C/W; theta-jb 82.2C/W; junction ..150C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TLV9102IDR"; lcsc "C1850377"
+        cpl 270deg guessed
+        price 0.7442USD; price 0.6508USD from 10; price 0.5836USD from 30
+        price 0.5295USD from 100; price 0.5114USD from 500; price 0.5016USD from 1000
+        as-of "2026-11-05"; datasheet "https://www.ti.com/lit/ds/symlink/tlv9102.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.895mm x 4.905mm x 1.75mm color "#202020"
+}
+
+part Tlv9104idr {
+    class other
+    brief "TLV9104IDR, four amplifiers, 2.7 V to 16 V, SOIC-14"
+    pin 1 OUT1 analog absolute -8V..
+    pin 2 IN1N analog supply VCC absolute -8.5V.. over-supply 0.5V
+    pin 3 IN1P analog supply VCC absolute -8.5V.. over-supply 0.5V
+    pin 4 VCC power-in operating 1.35V..16V absolute ..20V
+    pin 5 IN2P analog supply VCC absolute -8.5V.. over-supply 0.5V
+    pin 6 IN2N analog supply VCC absolute -8.5V.. over-supply 0.5V
+    pin 7 OUT2 analog absolute -8V..
+    pin 8 OUT3 analog absolute -8V..
+    pin 9 IN3N analog supply VCC absolute -8.5V.. over-supply 0.5V
+    pin 10 IN3P analog supply VCC absolute -8.5V.. over-supply 0.5V
+    pin 11 VEE power-in operating -8V..0V
+    pin 12 IN4P analog supply VCC absolute -8.5V.. over-supply 0.5V
+    pin 13 IN4N analog supply VCC absolute -8.5V.. over-supply 0.5V
+    pin 14 OUT4 analog absolute -8V..
+    param floor voltage -200mV
+    param headroom voltage -200mV
+    param least voltage 2.7V
+    param most voltage 16V
+    stimulus offset 0V -1.75mV..1.75mV "error at the inputs; above 0 it is as if the + input were higher"
+    need decoupling VCC 100nF within 5mm
+    need decoupling VEE 100nF within 5mm
+    assumes "All amplifiers of a case have the error that `offset` says, up to what the document allows over its temperatures. The rest is typical at 25 C. `floor` and `headroom`: how far above the lower supply and below the upper one the inputs work; `least` and `most`: the supply from rail to rail."
+    assumes "An `absolute` of an input counts from ground here and from the lower supply in the document: it holds for the lowest VEE that `operating` has. The model tells an input that is too low for its own VEE."
+    assumes "The document gives no `absolute` of its outputs: here they go as low as the lowest VEE."
+    assumes "`operating` holds for each supply against ground: with VEE at ground VCC may have all of it, and the model looks at the sum."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How far the output stays from the supplies is taken for a load on their middle, at 16 V."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    model {
+        opamp amp1 IN1P IN1N OUT1 VCC VEE gain 5623413.251903 gbw 1.1MHz slew 4500000 vos offset ib 10pA ohms 49.9ohm low 5.28mV high 5.28mV amps 80mA iq 115uA
+        opamp amp2 IN2P IN2N OUT2 VCC VEE gain 5623413.251903 gbw 1.1MHz slew 4500000 vos offset ib 10pA ohms 49.9ohm low 5.28mV high 5.28mV amps 80mA iq 115uA
+        opamp amp3 IN3P IN3N OUT3 VCC VEE gain 5623413.251903 gbw 1.1MHz slew 4500000 vos offset ib 10pA ohms 49.9ohm low 5.28mV high 5.28mV amps 80mA iq 115uA
+        opamp amp4 IN4P IN4N OUT4 VCC VEE gain 5623413.251903 gbw 1.1MHz slew 4500000 vos offset ib 10pA ohms 49.9ohm low 5.28mV high 5.28mV amps 80mA iq 115uA
+    }
+    behavior "analog/op-amp/opamp.c" { symbol opamp_model; supply VCC on 1.28V off 1.22V }
+    rating { watts 1.1W; theta-ja 105.2C/W; theta-jb 61.1C/W; junction ..150C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TLV9104IDR"; lcsc "C2867944"
+        cpl 270deg guessed
+        price 0.5655USD; price 0.4524USD from 10; price 0.3967USD from 30
+        price 0.341USD from 100; price 0.3066USD from 500; price 0.2885USD from 1000
+        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/tlv9102.pdf"
+    }
+    footprint "SOIC-14" {
+        dual 14 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 3.81mm
+    }
+    body 3.9mm x 8.65mm x 1.75mm color "#202020"
+}

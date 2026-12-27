@@ -3,6 +3,7 @@ brief "Full bridges for motors with brushes"
 use model/flying
 use model/ignored
 
+// By its revision history SLVSBA4F (April 2021) changes no number here.
 // After TI's datasheet SLVSBA4C, revised in February 2014; `esd-hbm` from SLVSBA4F, page 6.
 
 // The currents in the briefs are the peaks of the data sheets. What a bridge bears for good is a matter of its heat: the square
@@ -61,6 +62,7 @@ part Drv8837 {
     body 2mm x 2mm x 0.75mm color "#202020"
 }
 
+// By its revision history SLVSCY8B changes no number here.
 // After TI's datasheet SLVSCY8 of August 2015. Its limit, VREF / (10 * the resistor at ISEN), is that of the peak: there the
 // outputs brake for 25 us, and then it drives again. What flows on average, and what a meter shows, is less by half of what
 // the current falls meanwhile: 25 us times voltage of the motor and its resistance over its inductance.

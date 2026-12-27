@@ -21,6 +21,7 @@ pub mod names;
 pub mod native;
 pub mod number;
 pub mod ops;
+pub mod page;
 mod quiet;
 pub mod run;
 pub mod rv32;

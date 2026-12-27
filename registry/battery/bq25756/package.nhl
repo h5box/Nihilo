@@ -3,6 +3,7 @@ brief "Controller that charges 1 to 14 lithium cells from 4.2 to 70 V, higher or
 use passive
 use model/regmap
 
+// By its revision history SLUSEN5A (August 2026) changes no number here.
 // Texas Instruments SLUSEN5 (BQ25756, August 2023), pages 4 to 78 and 82. Typical values. It switches four transistors
 // on the board, so every pulse is computed, in `fast` as well. How strongly it answers to a voltage is the table on page
 // 69 and equation 37; 4 A more make 48 V dip by 1.1 V, as in figure 9-18. As the chip does, it begins with some ms of

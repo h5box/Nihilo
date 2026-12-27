@@ -1356,7 +1356,8 @@ than two ends echoes: lead it from unit to unit, in at one connector and out at 
 
 Two I2C parts on different boards have the same address, or two servos the same `id`, which is an error. Or two units of one
 device share a CAN, RS-485 or servo bus and have the very same firmware, so that nothing tells them
-apart: give each its number, `drive1: Joint24(NODE: 1)`, and take it as the address.
+apart: give each its number, `drive1: Joint24(NODE: 1)`, and take it as the address. Levers do as well
+if they lie at pins of the controller and the machine sets them otherwise for each unit: `drive1: Drive { set addr.number 1 }`.
 
 ### J033 - Two outputs on one wire
 
@@ -2382,6 +2383,9 @@ If the assembly is a thing of its own, nothing has to be done.
 
 `nihilo solids --words words.zh.csv` writes the page of the steps in another language as well, `steps.zh.html`. The table has three fields in each line, a sentence or a name in English,
 what it is in that language, and the first step that says it, which may be left out; `build/solids/words.csv` has all that this device needs, with what is translated already. For a machine it writes the labels and the wiring of its boards as well, and `nihilo fab --words` puts all of them into the package of the machine; that of a single device has none in another language. A warning counts what has no translation and stays English on that page.
+`nihilo demo --words words.zh.csv` puts the same kind of table on the page that people play with, with all that it needs in `build/demo/words.csv`: the
+names of the device, its parts and its scenarios, and what the knobs do. The page is in Chinese or English, or in the language of the table, whichever
+the browser asks for first. Where a sentence about a knob has no translation the page leaves it out and shows the general name alone; a name stays as it is in the source.
 An error: a line has too few or too many fields, or a translation leaves out something in braces, such as `{n}`, where a number or a name is put.
 
 ### P001 - Too hot
@@ -3510,6 +3514,9 @@ ones do not know the smallest RISC-V cores. Install them, or let the environment
   Nothing else is needed. It is found in `C:\Program Files\LLVM`; if it lies elsewhere,
   `NIHILO_CLANG` names `clang.exe`, with `lld-link.exe`, `ld.lld.exe` and `..\lib\clang` where the archive has them.
 - macOS: `brew install llvm lld`. The clang of Xcode knows no microcontrollers.
+
+`nihilo demo` also needs the target wasm32 (`clang --print-targets` lists it) and the linker `wasm-ld`, which is a part of lld.
+The message says which of the two is missing; the packages above have both.
 
 ### T011 - Interrupted
 

@@ -163,6 +163,7 @@ part Tja1050 {
     body 3.9mm x 4.9mm x 1.75mm color "#202020"
 }
 
+// By its revision history SLLSES9D changes no number here.
 // TI SLLSES9C (2019), sections 6 to 8. The time-out is given as 1.2 ms to 3.8 ms.
 part Tcan1042v {
     class logic
@@ -212,6 +213,7 @@ part Tcan1042v {
     body 3.9mm x 4.9mm x 1.75mm color "#202020"
 }
 
+// By its revision history SLLSF17D (March 2025) changes no number here.
 // TI SLLSF17, sections 5 and 6. The time-out is given as 1.2 ms to 4 ms, the change of mode as 20 us at most.
 part Tcan1044v {
     class logic

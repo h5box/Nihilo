@@ -703,6 +703,9 @@ double nh_circuit_volts(const nh_circuit *c, nh_time t, int net) {
 bool nh_circuit_is_small(void) {
     return false;
 }
+void nh_circuit_look_at(nh_circuit *c, int net) {
+    (void)c, (void)net;
+}
 bool nh_circuit_eye(nh_circuit *c, nh_time t, int pin, double volts) {
     (void)c, (void)t, (void)pin, (void)volts;
     return false;

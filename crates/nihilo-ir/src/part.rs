@@ -696,6 +696,9 @@ pub struct StimulusDef {
     /// scenarios make of it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub instrument: bool,
+    /// Neither a hand nor the weather does it to a finished device: only tests set it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub aside: bool,
     pub brief: String,
     /// It is the same for every board on the bench, and a person can tell what it is.
     #[serde(default, skip_serializing_if = "Option::is_none")]

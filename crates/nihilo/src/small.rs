@@ -88,6 +88,36 @@ impl Form {
     }
 }
 
+/// What a comparison with the device in full has shown about its small form.
+#[derive(Default)]
+pub struct Tried {
+    /// None: in no scenario it was the same, or there is none.
+    pub range: Option<Range>,
+    /// Scenarios in which it was not the same.
+    pub differs: Vec<String>,
+}
+
+/// What is known about the small form of this very program. What nobody has compared yet is compared first.
+pub fn tried(s: &Sound, image: &Image, ctx: &mut Context) -> Result<Tried, Diags> {
+    let all = &s.design.scenarios;
+    if all.is_empty() {
+        return Ok(Tried::default());
+    }
+    let known = || {
+        let whole = |f: &Form| f.image == image.hash && all.iter().all(|sc| f.same.contains(&sc.name) || f.differs.contains(&sc.name));
+        Form::read(s).filter(whole)
+    };
+    let form = match known() {
+        Some(form) => Some(form),
+        None => {
+            ctx.watch().say("holding the small form against the device in full, once for this program");
+            Small::default().run(ctx)?;
+            known()
+        }
+    };
+    Ok(form.map(|f| Tried { range: f.range, differs: f.differs }).unwrap_or_default())
+}
+
 impl Small {
     /// Only the small form, and in full what leaves its range.
     fn play(s: Sound, small: &Image, names: &[String], ctx: &mut Context) -> Done {

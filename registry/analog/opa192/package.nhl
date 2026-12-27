@@ -1,0 +1,96 @@
+package "1.0.0"
+brief "One amplifier, 4.5 V to 36 V, SOT-23-5; and 1 more"
+
+use analog/op-amp
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SBOS620E, revision E,
+// NOVEMBER 2015.
+part Opa192idbvr {
+    class other
+    brief "OPA192IDBVR, one amplifier, 4.5 V to 36 V, SOT-23-5"
+    pin 1 OUT1 analog absolute -18V..
+    pin 2 VEE power-in operating -18V..0V
+    pin 3 IN1P analog supply VCC absolute -18.5V.. over-supply 0.5V
+    pin 4 IN1N analog supply VCC absolute -18.5V.. over-supply 0.5V
+    pin 5 VCC power-in operating 2.25V..36V absolute ..40V
+    param floor voltage -100mV
+    param headroom voltage -100mV
+    param least voltage 4.5V
+    param most voltage 36V
+    stimulus offset 0V -75uV..75uV "error at the inputs; above 0 it is as if the + input were higher"
+    need decoupling VCC 100nF within 5mm
+    need decoupling VEE 100nF within 5mm
+    need most-load OUT1 1nF by IN1N
+    assumes "All amplifiers of a case have the error that `offset` says, up to what the document allows over its temperatures. The rest is typical at 25 C. `floor` and `headroom`: how far above the lower supply and below the upper one the inputs work; `least` and `most`: the supply from rail to rail."
+    assumes "An `absolute` of an input counts from ground here and from the lower supply in the document: it holds for the lowest VEE that `operating` has. The model tells an input that is too low for its own VEE."
+    assumes "The document gives no `absolute` of its outputs: here they go as low as the lowest VEE."
+    assumes "`operating` holds for each supply against ground: with VEE at ground VCC may have all of it, and the model looks at the sum."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How far the output stays from the supplies is taken for a load on their middle; at which supply it was measured the document does not say: the highest, 36 V, is an estimate."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    model {
+        opamp amp1 IN1P IN1N OUT1 VCC VEE gain 5011872.336273 gbw 10MHz slew 2e+07 vos offset ib 5pA ohms 47.9ohm low 9.24mV high 9.24mV amps 65mA iq 1mA
+    }
+    behavior "analog/op-amp/opamp.c" { symbol opamp_model; supply VCC on 2.14V off 2.02V }
+    rating { watts 0.78W; theta-ja 158.8C/W; theta-jb 44.8C/W; junction ..150C; ambient -40C..125C; esd-hbm 4000V }
+    source {
+        maker "Texas Instruments"; mpn "OPA192IDBVR"; lcsc "C139648"
+        cpl 180deg guessed
+        price 1.5244USD; price 1.3294USD from 10; price 1.1917USD from 30
+        price 1.0655USD from 100; price 1.0081USD from 500; price 0.9835USD from 1000
+        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/opa192.pdf"
+    }
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}
+
+part Opa2192idr {
+    class other
+    brief "OPA2192IDR, two amplifiers, 4.5 V to 36 V, SOIC-8"
+    pin 1 OUTA analog absolute -18V..
+    pin 2 INAN analog supply VCC absolute -18.5V.. over-supply 0.5V
+    pin 3 INAP analog supply VCC absolute -18.5V.. over-supply 0.5V
+    pin 4 VEE power-in operating -18V..0V
+    pin 5 INBP analog supply VCC absolute -18.5V.. over-supply 0.5V
+    pin 6 INBN analog supply VCC absolute -18.5V.. over-supply 0.5V
+    pin 7 OUTB analog absolute -18V..
+    pin 8 VCC power-in operating 2.25V..36V absolute ..40V
+    param floor voltage -100mV
+    param headroom voltage -100mV
+    param least voltage 4.5V
+    param most voltage 36V
+    stimulus offset 0V -75uV..75uV "error at the inputs; above 0 it is as if the + input were higher"
+    need decoupling VCC 100nF within 5mm
+    need decoupling VEE 100nF within 5mm
+    need most-load OUTA 1nF by INAN
+    need most-load OUTB 1nF by INBN
+    assumes "All amplifiers of a case have the error that `offset` says, up to what the document allows over its temperatures. The rest is typical at 25 C. `floor` and `headroom`: how far above the lower supply and below the upper one the inputs work; `least` and `most`: the supply from rail to rail."
+    assumes "An `absolute` of an input counts from ground here and from the lower supply in the document: it holds for the lowest VEE that `operating` has. The model tells an input that is too low for its own VEE."
+    assumes "The document gives no `absolute` of its outputs: here they go as low as the lowest VEE."
+    assumes "`operating` holds for each supply against ground: with VEE at ground VCC may have all of it, and the model looks at the sum."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How far the output stays from the supplies is taken for a load on their middle; at which supply it was measured the document does not say: the highest, 36 V, is an estimate."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    model {
+        opamp amp1 INAP INAN OUTA VCC VEE gain 5011872.336273 gbw 10MHz slew 2e+07 vos offset ib 5pA ohms 47.9ohm low 9.24mV high 9.24mV amps 65mA iq 1mA
+        opamp amp2 INBP INBN OUTB VCC VEE gain 5011872.336273 gbw 10MHz slew 2e+07 vos offset ib 5pA ohms 47.9ohm low 9.24mV high 9.24mV amps 65mA iq 1mA
+    }
+    behavior "analog/op-amp/opamp.c" { symbol opamp_model; supply VCC on 2.14V off 2.02V }
+    rating { watts 1.1W; theta-ja 107.9C/W; theta-jb 48.9C/W; junction ..150C; ambient -40C..125C; esd-hbm 4000V }
+    source {
+        maker "Texas Instruments"; mpn "OPA2192IDR"; lcsc "C110074"
+        cpl 270deg guessed
+        price 1.09USD; price 0.9442USD from 10; price 0.8065USD from 30
+        price 0.7049USD from 100; price 0.6622USD from 500; price 0.6426USD from 1000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/opa192.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.895mm x 4.905mm x 1.75mm color "#202020"
+}

@@ -2,6 +2,7 @@ package "1.0.0"
 brief "eFuse for 2.7 to 23 V and 5.5 A that breaks the circuit and blocks backwards, 2 x 2 mm"
 use passive
 
+// By its revision history SLVSFC9C (May 2026) changes no number here.
 // Texas Instruments SLVSFC9 (TPS25947), pages 4 to 11 and 25 to 45. Typical values. It lets the output
 // rise as the capacitor at DVDT says, cuts off under- and overvoltage, lets nothing flow back, and
 // opens for good when more than 3334 V over the resistor at ILM flows for as long as the capacitor

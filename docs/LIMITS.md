@@ -359,7 +359,8 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   to get hot passes.
 - A machine has no `safety` and no `limits { cost }`, and does not hold its devices to their `supply-current`. Links, bearings, screws and cables have
   no price: `check` and `fab` add up the boards.
-- **A machine in a machine** is checked as one whole: the `cable-drop` of the outermost counts, not that of the inner one, and scenarios of the inner one are not played. All its boards are
+- **A machine in a machine** is checked as one whole: the `cable-drop` of the outermost counts, not that of the inner one, and scenarios of the inner one are not played. What a level takes
+  from the supply outside is not added up for it, only what each supply inside gives. All its boards are
   played in full, which takes hours for dozens of them: `examples/busbars` with its 62 has been checked and not simulated.
 
 ## What the commands leave out
@@ -388,6 +389,13 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   That a supply gives as much charge as is taken from it is computed so in the small form, but no run checks it by itself: only tests do.
   Of the outputs of a controller the number of edges is compared (by 2 they may differ, for the last pulse), not their order. Of the frames of a bus nobody knows
   which bytes are numbers: a state that a program tells as a number may be off by 1 behind a reading that is another one, and nobody says so.
+- `nihilo demo` makes a page of whatever has a small form: no machines, one device at a time. It says when a supply, a plug, the
+  air or anything that one sets leaves the range in which its simplified circuit was held against the whole one, when that differs in a scenario,
+  and when nobody has held it. Each is watched on its own: values that were all tried, but never together, are not told. The light, the table and the timbre of a
+  sounder are for show, and so is how bright a lamp looks; whether it shines, in what colour, and how high a tone is are computed. A tone is heard
+  at the pins of a controller that drive the sounder; what an amplifier with a chip of its own plays is not heard yet. What a package or a design
+  says about itself stands on the page in its own words, also where the page speaks Chinese. The pace is that of the machine that shows the page:
+  below that of the clock the page says so and names what takes the time.
 - `nihilo replay` explains a difference by one number, one bad joint or one bridge, not by two defects at once or a damaged part. What the firmware
   does not note it cannot see.
 - `nihilo diff` compares sources, not layouts, and of firmware only the number of lines unless told `--measured`.

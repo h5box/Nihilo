@@ -3,7 +3,7 @@ use module reader end
 
 machine Four {
     brief "Four busbar thermometers on one line, and the one that reads them"
-    reader: Reader(MODULES: 4) { with supply }
+    reader: Reader(MODULES: 4) { with supply; without bars }
     repeat n 1..4 { bar$n: BusbarTemp { set addr.number $n; without psu plc next rest tap } }
     last: LineEnd
     cable c0 from reader/line to bar1/j { length 1000mm; section 0.5mm2; wire P1 to P24; wire P2 to GND; wire P3 to A; wire P4 to B }

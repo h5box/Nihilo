@@ -4,12 +4,15 @@ simulated controller. Its firmware is not changed either.
     moteus_tool.py info <nihilo> <directory of the device>        what the controller is
     moteus_tool.py calibrate <nihilo> <directory of the device>   the whole calibration, then the supply goes away, and
                                                                   the controller turns with what it has kept
+    moteus_tool.py inductance <nihilo> <directory of the device>  what it takes for the inductance when it turns the
+                                                                  voltage round every 6, 8 and 12 periods
 
 The tool knows nothing of the simulation: it waits with asyncio, and the loop that it waits in takes its time from the
 simulation instead of from the clock on the wall. A frame gets to it at the end of the millisecond in which it came, as if
 over USB. The last line of the output is JSON.
 """
 
+import argparse
 import asyncio
 import json
 import pathlib
@@ -139,6 +142,22 @@ async def turns():
     return {"velocity": values[moteus.Register.VELOCITY], "fault": values[moteus.Register.FAULT]}
 
 
+async def inductance(volts=0.45, supply=24):
+    """The step of the calibration that measures it, for a twentieth of its second each. The first begins from rest."""
+    options = argparse.Namespace(verbose=False, can_prefix=0, diagnostic_channel=1)
+    stream = moteus_tool.Stream(options, 1, None)
+    stream.firmware = await stream.read_data("firmware")
+    await stream.command("conf set motor.poles 14")
+    sleep, out = asyncio.sleep, {}
+    asyncio.sleep = lambda seconds: sleep(seconds / 20)
+    for periods in (6, 8, 12):
+        climb, applied = await stream._test_inductance_period(volts, supply, periods)
+        out[periods] = applied / climb
+    asyncio.sleep = sleep
+    await stream.command("d stop")
+    return out
+
+
 async def kept(name):
     stream = moteus.Stream(moteus.Controller())
     return float(await stream.command(f"conf get {name}".encode(), allow_any_response=True))
@@ -160,6 +179,9 @@ def main():
     s.supply(24)
     if what == "info":
         tool("--info")
+        return
+    if what == "inductance":
+        print(json.dumps(loop.run_until_complete(inductance())))
         return
     tool("--calibrate")
     (log,) = pathlib.Path().glob("moteus-cal-*.log")

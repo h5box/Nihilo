@@ -150,6 +150,10 @@ def build(sheet, row):
         in_words += " leakage " + si(max(leak), "A")
     for name, kind, pads in pins:
         text = part.absolute(name).strip()
+        if not text and kind in ("input", "output") and p.text("above_supply") != "yes":
+            text = "absolute -0.5V.. over-supply 0.5V"
+            part.limits += [("absolute", name, "", "", "-"), ("over-supply", name, "", "", "-")]
+            part.estimate("That a signal may stand 0.5 V beyond the supply and ground is an estimate: the document names no voltage, only a current for the diodes that conduct from there on.")
         carries, page_ = p.limit("max", name)[1:]
         if name == vcc:
             text = "operating %s..%s %s" % (least, top, text)

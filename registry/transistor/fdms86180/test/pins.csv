@@ -1,0 +1,10 @@
+part,pad,name,kind
+Fdms86180,1,S,passive
+Fdms86180,2,S,passive
+Fdms86180,3,S,passive
+Fdms86180,4,G,passive
+Fdms86180,5,D,passive
+Fdms86180,6,D,passive
+Fdms86180,7,D,passive
+Fdms86180,8,D,passive
+Fdms86180,EP,D,passive

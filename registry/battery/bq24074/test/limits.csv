@@ -1,33 +1,33 @@
-# bq24074, SLUS810K, March 2015
+# bq24074, SLUS810N, October 2021
 # IN: the row is the operating voltage range of the bq24074; the "IN voltage range" of the family is 4.35 V to 26 V. The pin table says up to 10.5 V.
 # amps is the charging current at BAT. OUT may deliver 4.5 A (recommended; absolute 5 A), IN takes 1.5 A.
 # Theta-JA is the thermal table; the dissipation ratings on the same page give 39.47 C/W on a JEDEC high-K board with vias.
 # SYSOFF and TD, in the same rating row, are not pins of the bq24074. CE, CHG and PGOOD are printed with overlines.
 part,what,pin,low,high,page
-Bq24074,absolute,IN,-0.3V,28V,6
-Bq24074,absolute,BAT,-0.3V,5V,6
-Bq24074,absolute,OUT,-0.3V,7V,6
-Bq24074,absolute,EN1,-0.3V,7V,6
-Bq24074,absolute,EN2,-0.3V,7V,6
-Bq24074,absolute,CE,-0.3V,7V,6
-Bq24074,absolute,TS,-0.3V,7V,6
-Bq24074,absolute,ISET,-0.3V,7V,6
-Bq24074,absolute,PGOOD,-0.3V,7V,6
-Bq24074,absolute,CHG,-0.3V,7V,6
-Bq24074,absolute,ILIM,-0.3V,7V,6
-Bq24074,absolute,TMR,-0.3V,7V,6
-Bq24074,absolute,ITERM,-0.3V,7V,6
-Bq24074,operating,IN,4.35V,10.2V,7
-Bq24074,amps,,,1.5A,7
-Bq24074,theta-ja,,,44.5C/W,7
-Bq24074,junction,,-40C,125C,7
-Bq24074,esd-hbm,,,2kV,6
+Bq24074,absolute,IN,-0.3V,28V,10
+Bq24074,absolute,BAT,-0.3V,5V,10
+Bq24074,absolute,OUT,-0.3V,7V,10
+Bq24074,absolute,EN1,-0.3V,7V,10
+Bq24074,absolute,EN2,-0.3V,7V,10
+Bq24074,absolute,CE,-0.3V,7V,10
+Bq24074,absolute,TS,-0.3V,7V,10
+Bq24074,absolute,ISET,-0.3V,7V,10
+Bq24074,absolute,PGOOD,-0.3V,7V,10
+Bq24074,absolute,CHG,-0.3V,7V,10
+Bq24074,absolute,ILIM,-0.3V,7V,10
+Bq24074,absolute,TMR,-0.3V,7V,10
+Bq24074,absolute,ITERM,-0.3V,7V,10
+Bq24074,operating,IN,4.35V,10.2V,10
+Bq24074,amps,,,1.5A,10
+Bq24074,theta-ja,,,44.5C/W,11
+Bq24074,junction,,-40C,125C,10
+Bq24074,esd-hbm,,,2kV,10
 # From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
-Bq24074,ambient,,-40C,85C,39
+Bq24074,ambient,,-40C,85C,44
 # only from the ordering table (Op Temp of BQ24074RGTR); the tables on pages 6/7 give junction limits: recommended -40..125 C, absolute -40..150 C (heading of 8.1 says "0 to 125 C operating free-air")
-Bq24074,max,CHG,,15mA,6
+Bq24074,max,CHG,,15mA,10
 # absolute maximum output sink current; VOL is specified at 5 mA (p. 10)
-Bq24074,max,PGOOD,,15mA,6
+Bq24074,max,PGOOD,,15mA,10
 # absolute maximum output sink current; VOL is specified at 5 mA (p. 10)
 Bq24074,operating,BAT,0V,4.23V,9
 # VBAT(REG), regulated charge voltage, 4.20 V typ, over TJ 0..125 C; pin absolute maximum is -0.3..5 V

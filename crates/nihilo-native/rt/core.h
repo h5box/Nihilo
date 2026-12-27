@@ -481,10 +481,23 @@ typedef struct nh_place {
     volatile uint64_t count;
 } nh_place;
 extern nh_place nh_here;
-static inline void nh_enter(int part, const char *what) {
-    nh_here.path = part < 0 ? NULL : nh_parts[part].path;
+#ifdef NH_PAGE
+/* A page asks now and then which part takes its time; see web/page.c. */
+extern bool nh_clocked;
+void nh_passed(const char *path);
+#endif
+static inline void nh_is_at(const char *path, const char *what) {
+    nh_here.path = path;
     nh_here.what = what;
     nh_here.count++;
+#ifdef NH_PAGE
+    if (nh_clocked) {
+        nh_passed(path);
+    }
+#endif
+}
+static inline void nh_enter(int part, const char *what) {
+    nh_is_at(part < 0 ? NULL : nh_parts[part].path, what);
 }
 /* Between events: tells whoever waits, now and then, that it takes long. */
 extern volatile sig_atomic_t nh_beat;

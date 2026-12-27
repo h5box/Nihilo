@@ -4,7 +4,7 @@ use model/flying
 use model/ignored
 use motor-driver/h-bridge
 
-// Texas Instruments, DRV8874, pages 3 to 7 and 10 to 19. The larger sister of the DRV8876 in `motor-driver/h-bridge`, whose C it takes: its
+// Texas Instruments SLVSF66A, DRV8874, pages 3 to 7 and 10 to 19. The larger sister of the DRV8876 in `motor-driver/h-bridge`, whose C it takes: its
 // transistors have 0.1 ohm, it mirrors 450 uA for each ampere, and its times are shorter. The document has a least current of 6 A for its
 // protection and 10 A as the typical one.
 // Left out: that it turns off when it is too hot, the slopes of the outputs, the error of the mirror.

@@ -5,6 +5,7 @@ use crate::prints::File;
 use crate::steps::escaped;
 use crate::words::Words;
 use nihilo_ir::machine::{Machine, UnitId};
+use nihilo_ir::{PartId, StimulusDef};
 use std::fmt::Write as _;
 
 pub const PAGE: &str = "record.html";
@@ -21,7 +22,7 @@ pub fn files(m: &Machine, english: &Words, other: Option<&Words>) -> Vec<File> {
 fn page(m: &Machine, words: &Words) -> String {
     const LOOKS: &str = "@page{size:A4 landscape;margin:10mm}body{font:10pt/1.3 system-ui,sans-serif;color:#000;background:#fff;margin:0 auto;max-width:277mm}\
                          h1{font-size:16pt;margin:0 0 2mm}table{border-collapse:collapse;width:100%}thead{display:table-header-group}tr{break-inside:avoid}\
-                         th,td{border:.2mm solid #000;padding:1.5mm;text-align:left;overflow-wrap:anywhere}td.open{min-width:16mm}td.none{text-align:center}td.by{min-width:40mm}";
+                         th,td{border:.2mm solid #000;padding:1.5mm;text-align:left;overflow-wrap:anywhere}td.name{white-space:nowrap}td.open{min-width:16mm}td.none{text-align:center}td.by{min-width:40mm}";
     words.at("record");
     let say = |s: &str| escaped(&words.say(s));
     let title = escaped(&words.fill("Record of the boards of {what}", &[("what", &m.name)]));
@@ -52,8 +53,12 @@ fn page(m: &Machine, words: &Words) -> String {
     for (id, u) in m.units.iter().enumerate() {
         let d = m.design(id);
         let set = labels::settings(m, u.design);
-        let set: Vec<String> = set.iter().map(|(part, x)| format!("{}: {}", d.parts[*part].refdes, labels::value(u, *part, x))).collect();
-        let _ = write!(s, "<tr><td><b>{}</b></td><td>{}</td>", escaped(&u.name), escaped(&set.join(", ")));
+        let one = |(part, x): &(PartId, &StimulusDef)| {
+            let levers = labels::stand(d, u, *part, x, words).map(|l| format!(" ({l})")).unwrap_or_default();
+            escaped(&format!("{}: {}{levers}", d.parts[*part].refdes, labels::value(u, *part, x)))
+        };
+        let set: Vec<String> = set.iter().map(one).collect();
+        let _ = write!(s, "<tr><td class=\"name\"><b>{}</b></td><td class=\"name\">{}</td>", escaped(&u.name), set.join("<br>"));
         for (_, has) in &columns {
             s += if has(id) { "<td class=\"open\"></td>" } else { "<td class=\"none\">\u{2013}</td>" };
         }

@@ -36,6 +36,10 @@ sha256 = "33a7602e135db6d77f63f8e33fae822e4bb610c1458b4665e8ea984b5812324e"
 version = "1.0.0"
 sha256 = "1e5313cf3e48cc09d484b5cff6e52a15f1c458a2bc398ae9f683e5de95c9fb98"
 
+[packages."my/line"]
+version = "1.0.0"
+sha256 = "61e74488d8501e59ec606f145774b1a82e0545ce4e773c74aef8d28f8ecc15d6"
+
 [packages.passive]
 version = "1.0.0"
 sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"

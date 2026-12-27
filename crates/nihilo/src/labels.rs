@@ -5,7 +5,7 @@ use crate::prints::File;
 use crate::steps::escaped;
 use crate::words::Words;
 use nihilo_ir::machine::{Machine, Unit, UnitId};
-use nihilo_ir::{Design, PartId, StimulusDef, format_si};
+use nihilo_ir::{Design, ElementKind, PartClass, PartId, StimulusDef, format_si};
 use std::fmt::Write as _;
 
 pub const PAGE: &str = "labels.html";
@@ -27,8 +27,48 @@ pub fn settings(m: &Machine, design: usize) -> Vec<(PartId, &StimulusDef)> {
 
 /// What it is set to on this one, with its unit; as it comes if nobody says anything.
 pub fn value(u: &Unit, part: PartId, s: &StimulusDef) -> String {
-    let own = u.set.iter().find(|x| x.part == part && x.stimulus == s.name);
-    format_si(own.map_or(s.default.value, |x| x.value), s.default.unit)
+    format_si(set_to(u, part, s), s.default.unit)
+}
+
+fn set_to(u: &Unit, part: PartId, s: &StimulusDef) -> f64 {
+    u.set.iter().find(|x| x.part == part && x.stimulus == s.name).map_or(s.default.value, |x| x.value)
+}
+
+/// Which levers of a row are ON for this number, counted from 1, if this is one: each has two contacts of its own, and together they
+/// make every number that fits in so many bits. The first counts 1, each next one twice as much, as `number` of `switch/dip` says.
+fn levers(d: &Design, part: PartId, s: &StimulusDef, number: f64) -> Option<Vec<usize>> {
+    let row = &d.parts[part].elements;
+    let mut ends: Vec<_> = row.iter().flat_map(|e| &e.nodes).collect();
+    ends.dedup();
+    let alone = (0..ends.len()).all(|i| !ends[..i].contains(&ends[i]));
+    let is_row = d.def(part).class == PartClass::Switch
+        && s.name == "number"
+        && (2..=16).contains(&row.len())
+        && row.iter().all(|e| e.kind == ElementKind::Switch)
+        && ends.len() == 2 * row.len()
+        && alone
+        && s.range.is_some_and(|r| r.min == 0.0 && r.max == f64::from((1u32 << row.len()) - 1) && r.contains(number));
+    is_row.then(|| (0..row.len()).filter(|i| number as u32 >> i & 1 == 1).map(|i| i + 1).collect())
+}
+
+/// `1, 3, 4 ON, the others off`: how the levers stand that make this number. None for what is no row of levers.
+pub fn stand(d: &Design, u: &Unit, part: PartId, s: &StimulusDef, words: &Words) -> Option<String> {
+    let on = levers(d, part, s, set_to(u, part, s))?;
+    let all = on.len() == d.parts[part].elements.len();
+    let which = on.iter().map(usize::to_string).collect::<Vec<_>>();
+    // English and Chinese are here, as in a package. Only another language needs a line in its table.
+    let own = |s: &str| if words.lang == "en" { s.to_string() } else { words.say(s) };
+    Some(match words.lang.as_str() {
+        zh if zh == "zh" || zh.starts_with("zh-") => match on.len() {
+            0 => "全部拨到 OFF".into(),
+            _ if all => "全部拨到 ON".into(),
+            _ => format!("{} 拨到 ON，其余拨到 OFF", which.join("、")),
+        },
+        _ if on.is_empty() => own("all off"),
+        _ if all => own("all ON"),
+        "en" => format!("{} ON, the others off", which.join(", ")),
+        _ => words.fill("{which} ON, the others off", &[("which", &which.join(", "))]),
+    })
 }
 
 /// `J2 (out)`: what stands on the board, and what the source calls it.
@@ -72,7 +112,7 @@ fn page(m: &Machine, words: &Words) -> String {
     const LOOKS: &str = "@page{size:A4;margin:10mm}body{font:10pt/1.3 system-ui,sans-serif;color:#000;background:#fff;margin:0 auto;width:190mm}\
                          .row{display:flex;break-inside:avoid}section{box-sizing:border-box;width:95mm;padding:3mm;border:.2mm dashed #000;margin:0 0 -.2mm -.2mm}\
                          h2{font-size:18pt;line-height:1.1;margin:0;overflow-wrap:anywhere}p{margin:1mm 0 0;overflow-wrap:anywhere}\
-                         .set b{font-size:18pt;line-height:1}small{display:block;font-size:8pt}";
+                         .set b{font-size:18pt;line-height:1}small{display:block;font-size:11pt}";
     words.at("labels");
     let title = escaped(&words.fill("Labels for the boards of {what}", &[("what", &m.name)]));
     let mut s = format!(
@@ -97,12 +137,15 @@ fn label(m: &Machine, id: UnitId, words: &Words) -> String {
     }
     for (part, x) in settings(m, u.design) {
         let value = value(u, part, x);
-        let how = match &x.hand {
-            None => words.say(&x.brief),
-            // The package has it in Chinese itself.
-            Some(h) if words.lang == "zh" || words.lang.starts_with("zh-") => h.does_zh.replace("{}", &value),
-            Some(h) if words.lang == "en" => h.does.replace("{}", &value),
-            Some(h) => words.fill(&h.does.replace("{}", "{value}"), &[("value", &value)]),
+        let how = match (stand(d, u, part, x, words), &x.hand) {
+            (Some(levers), _) => levers,
+            (None, hand) => match hand {
+                None => words.say(&x.brief),
+                // The package has it in Chinese itself.
+                Some(h) if words.lang == "zh" || words.lang.starts_with("zh-") => h.does_zh.replace("{}", &value),
+                Some(h) if words.lang == "en" => h.does.replace("{}", &value),
+                Some(h) => words.fill(&h.does.replace("{}", "{value}"), &[("value", &value)]),
+            },
         };
         let what = format!("{} {}:", self::part(d, part), x.name);
         let _ = write!(s, "<p class=\"set\">{} <b>{}</b><small>{}</small></p>", escaped(&what), escaped(&value), escaped(&how));

@@ -8,6 +8,8 @@ use model/regmap
 // Where a short circuit of the load draws a large current, its edge can destroy the inputs: 10 ohm in series with each
 // protect them up to 40 V and hardly change the result (page 14).
 // The datasheet names no lowest voltage for VS; -0.3 V, where a diode begins to conduct, is an estimate.
+// A real conversion is the mean of its duration. Here it is that of four moments, a quarter of it apart: a pulse
+// between two of them is missed, and one that meets a moment counts for a whole quarter.
 part Ina226 {
     class sensor
     brief "INA226AIDGSR, 16 bits, VSSOP-10"

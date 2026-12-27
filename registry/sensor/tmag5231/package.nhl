@@ -1,0 +1,48 @@
+package "1.0.0"
+brief "Hall switch for either pole that lives on a battery for years, 1.65 V to 5.5 V, push-pull, SOT-23-3"
+
+use model/hall
+
+// Texas Instruments SLYS042D, September 2022, pages 3 to 5, 8 to 11, 26 and 27. Behind the 5231 stand the points (A 1.8 mT, B 2.85 mT, C 3 mT,
+// H 40 mT), the output near a magnet (1 low, 2 high) and how often it looks (C 10 times a second, D 20, G 216). B1D, 2.85 mT, is not in the catalog:
+// the list of the assembler has no price for it.
+part Tmag5231 {
+    class sensor
+    brief "TMAG5231, Hall switch for either pole that sleeps between two looks, 1.65 V to 5.5 V, push-pull, SOT-23-3"
+    param operate number
+    param release number
+    param operate-least number
+    param operate-most number
+    param release-least number
+    param release-most number
+    param period time
+    // The mean at 3 V.
+    param takes current
+    param high-near number
+    catalog "tmag5231.csv"
+    pin 1 VCC power-in draws 2mA operating 1.65V..5.5V absolute -0.3V..5.5V  // draws: p5, peak while it looks, 60 us
+    // At 0.5 mA it falls by 0.35 V at the most below VCC, or rises by 0.3 V.
+    pin 2 OUT output supply VCC drive 700ohm max 5mA absolute -0.3V.. over-supply 0.3V operating 0V..5.5V
+    pin 3 GND ground
+    param either number 1
+    param starts time 140us
+    stimulus field 0 -500..500 bench -60..60 "field through the chip in mT, positive with a south pole above it"
+    stimulus threshold 0 -1..1 bench -1..1 "-1: the most sensitive piece of the datasheet, 1: the least"
+    need decoupling VCC 100nF within 5mm
+    assumes "With a field between its two points it comes on as without a magnet: no document says which way."
+    assumes "Left out: the pulse of 1.25 mA for 60 us at each look (the mean stands for it), noise, and that the points of one piece move with the temperature: they are those at 25 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The supply at which it begins to work is an estimate, a twentieth below the lowest."
+    behavior "model/hall/sleeper.c" { symbol hall_sleeper_model; supply VCC on 1.57V off 1.49V }
+    rating { watts 0.55W; theta-ja 227.4C/W; theta-jb 61.2C/W; junction ..150C; ambient -40C..125C; esd-hbm 5.5kV }
+    source {
+        maker "Texas Instruments"; datasheet "https://www.ti.com/lit/ds/symlink/tmag5231.pdf"
+    }
+    // The maker's land pattern, DBZ0003A.
+    // No opening: a magnetic field goes through the case.
+    footprint "SOT-23-3" {
+        sot 3 pitch 0.95mm span 2.1mm pad 1.3mm x 0.6mm rect
+        pin1 -2.2mm 0.95mm
+    }
+    body 1.3mm x 2.92mm x 1.12mm color "#202020"
+}
