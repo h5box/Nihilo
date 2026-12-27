@@ -1,0 +1,36 @@
+part,item,least,typical,most,unit,condition,page
+ISO1540DR,forward,-,0,-,x,-,4
+ISO1541DR,forward,-,1,-,x,-,5
+all,back,-,0,-,x,-,4
+ISO1540DR,both_ways,-,2,-,x,-,4
+ISO1541DR,both_ways,-,1,-,x,-,5
+all,rest_level,-,-,-,-,-,-
+all,data_rate,-,-,1,Mbit/s,-,6
+all,delay,-,31,62,ns,vcc=4.5V..5.5V; tpLH1-2,12
+all,distortion,-,38,80,ns,; 4.5..5.5V PWD1-2,12
+all,output_low,570,-,800,mV,isink=0.5mA..3.5mA; side 1 VOL1,10
+all,output_high,-,-,-,-,isource=-,-
+ISO1540DR,current_1,-,3.1,7.2,mA,rate=-; static inputs=GND 4.5..5.5V,11
+ISO1541DR,current_1,-,2.8,6.2,mA,rate=-; static inputs=GND 4.5..5.5V,11
+all,current_2,-,2.3,6.8,mA,rate=-; static inputs=GND 4.5..5.5V,11
+all,common_mode,25,50,-,kV/us,-,10
+all,isolation,-,2500,-,V,; rms 60s UL 1577,8
+all,working_voltage,-,300,-,V,; CSA 62368-1 rms,9
+all,creepage,4,-,-,mm,-,8
+all,input_high,-,-,-,-,pin=- vcc=-,-
+all,input_low,-,-,-,-,pin=- vcc=-,-
+all,input_rise,520,610,700,mV,pin=SDA1/SCL1 vcc=3V..5.5V,10
+all,input_rise,0.4,-,0.5,xVCC,pin=SDA2/SCL2 vcc=3V..5.5V,10
+all,input_fall,480,550,660,mV,pin=SDA1/SCL1 vcc=3V..5.5V,10
+all,input_fall,0.3,-,0.4,xVCC,pin=SDA2/SCL2 vcc=3V..5.5V,10
+all,input_ohms,-,-,-,-,pin=-,-
+all,input_pull,-,-,-,-,pin=-,-
+all,input_current,-,0.01,10,uA,pin=SDA1/SCL1/SDA2/SCL2,10
+all,theta_jb,-,55.3,-,C/W,-,7
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,6
+all,shutdown_temperature,139,-,197,C,-,6
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,VCC1,-,-,pin=SDA1/SCL1,6
+all,counts_from,-,VCC2,-,-,pin=SDA2/SCL2,6

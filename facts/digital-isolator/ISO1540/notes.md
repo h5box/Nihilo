@@ -1,0 +1,10 @@
+- Orderables ISO1540DR (2 bidirectional channels) and ISO1541DR (bidirectional SDA, unidirectional SCL1->SCL2); .A and G4 plating suffixes omitted (p. 29). Fig. 7-2 (p. 20) confirms ISO1541 SCL2 is open-drain.
+- limits.csv: max uses recommended IOL1 3.5 mA / IOL2 35 mA (abs max 20 mA / 100 mA, p. 6). watts is - because p. 7 PD (105 mW max) is dynamic dissipation at 1 MHz and TJ = 150 C. junction is -40..136 C (rec, p. 6); abs max TJ(MAX) = 150 C. esd-hbm = 4000 V (all pins; bus pins 8000 V; CDM 1500 V).
+- rest_level is - because Table 7-2 (p. 21) specifies Z (high-Z open-drain) when either supply < 2.1 V; external pull-ups pull the bus high.
+- delay / distortion use first printed at 4.5..5.5 V (p. 12): tpLH1-2 31/62 ns, PWD1-2 38/80 ns; others at 4.5..5.5 V: tpHL1-2 70/139 ns, tpLH2-1 55/80 ns, tpHL2-1 47/85 ns, PWD2-1 8/34 ns.
+- output_low uses side 1 VOL1 (570..800 mV at 0.5..3.5 mA, intentionally offset above VIHT1 to avoid latching); side 2 VOL2 <= 0.4 V at 0.5..35 mA (p. 10).
+- current_1 / current_2 use static inputs=GND lines at 4.5..5.5 V (p. 11; inputs=VCC max is 4.7 mA for ISO1540, 4.5 mA for ISO1541, 4 mA side 2).
+- working_voltage = 300 VRMS from CSA 62368-1 table (p. 9); VDE lists VIORM = 566 VPK (pp. 8-9), CQC lists 250 VRMS (tropical, <= 5000 m, p. 9). isolation = 2500 VRMS (UL 1577, 1 min).
+- input_rise / input_fall come from Schmitt thresholds VIHT/VILT (p. 10); p. 6 rec levels are VIL1 <= 0.5 V, VIH1 >= 0.7 x VCC1, VIL2 <= 0.3 x VCC2, VIH2 >= 0.7 x VCC2. TSD = 139..197 C (p. 6).
+- Datasheet typos/broken refs: p. 10 CMTI says "See Figure 7-3" (SDA design diagram); p. 20 Table 7-1 note (1) cites Section 6.7 instead of 6.6; p. 21 headings 7.4.1/7.4.2 leave "(Left Diagram of )" blank.
+- case.csv takes mm from D0008A (pp. 33-34); controlling units on p. 33 are inches. Span is printed .228-.244 TYP [5.80-6.19] (recorded as least 5.80, most 6.19).

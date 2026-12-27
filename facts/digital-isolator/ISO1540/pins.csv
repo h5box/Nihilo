@@ -1,0 +1,17 @@
+part,pad,name,kind
+ISO1540DR,1,VCC1,power-in
+ISO1540DR,2,SDA1,open-drain
+ISO1540DR,3,SCL1,open-drain
+ISO1540DR,4,GND1,ground
+ISO1540DR,5,GND2,ground
+ISO1540DR,6,SCL2,open-drain
+ISO1540DR,7,SDA2,open-drain
+ISO1540DR,8,VCC2,power-in
+ISO1541DR,1,VCC1,power-in
+ISO1541DR,2,SDA1,open-drain
+ISO1541DR,3,SCL1,input
+ISO1541DR,4,GND1,ground
+ISO1541DR,5,GND2,ground
+ISO1541DR,6,SCL2,open-drain
+ISO1541DR,7,SDA2,open-drain
+ISO1541DR,8,VCC2,power-in
