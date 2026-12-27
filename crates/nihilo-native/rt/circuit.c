@@ -8659,7 +8659,7 @@ static void no_solution(nh_circuit *c, int k) {
              nets, at);
 }
 
-double nh_circuit_amps(const nh_circuit *c, nh_time t, int param) {
+double nh_circuit_amps(nh_circuit *c, nh_time t, int param) {
     if (param < 0 || param >= nh_design.params)
         return NAN;
     int element = nh_design.param_element[param], k = nh_design.element[element].cluster;

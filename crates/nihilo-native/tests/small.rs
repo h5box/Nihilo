@@ -917,6 +917,77 @@ fn converters_are_as_in_full() {
     packages_are_as_in_full(&cases);
 }
 
+/// The coil of a cable swings with the capacitors behind the plug, and a resistor with a capacitor, or two diodes that stand against each
+/// other, take that from it within a microsecond. Solved apart from the supply they came too late: 50 V in place of 32 V.
+#[test]
+fn a_plug_swings_as_in_full() {
+    packages_are_as_in_full(&[("block/input-24v", &["live-plug", "too-much", "reversed"]), ("block/higher-of-two", &["reversed"])]);
+}
+
+/// What a supply tells is the mean since its last word. When that was a nanosecond ago a step that comes out a little otherwise weighs
+/// thousands of volts there, and a converter in front of a motor that brakes got them: 1.9 kV at its resistor.
+#[test]
+fn a_mean_lies_where_the_supply_was() {
+    packages_are_as_in_full(&[("block/motor-brake", &["feeds-back"])]);
+}
+
+/// Inputs are above the supply of their chip until that is there. After its first word it said nothing for a microsecond, and a tenth of an
+/// ampere went into each of them meanwhile.
+#[test]
+fn a_supply_that_is_plugged_in_is_there_for_its_inputs() {
+    packages_are_as_in_full(&[("logic/sn74hc00", &["decides"]), ("motor-driver/tmc2240", &["counts"])]);
+}
+
+/// A load of some microamperes moves no supply, and is taken from it all the same.
+#[test]
+fn what_moves_no_volts_is_counted() {
+    packages_are_as_in_full(&[("monitor/tps3823", &["dips"])]);
+}
+
+/// On a straight line over the first microsecond a bus that is solved with a supply or with the coil of its cable came to its level up to
+/// half a microsecond too late, and each beat of its clock was as much longer.
+#[test]
+fn a_bus_beside_a_supply_keeps_its_time() {
+    packages_are_as_in_full(&[("power/ch224a", &["silent"]), ("block/shaft-encoder", &["unplugged"])]);
+}
+
+/// A surge that rises and falls again: the current of a clamp bends where it begins to conduct, and its two ends say nothing of that.
+#[test]
+fn a_surge_leaves_what_it_does_in_full() {
+    packages_are_as_in_full(&[("diode/tvs-both", &["surge", "surge-reversed"])]);
+}
+
+/// A pump that hangs its capacitor now on one supply and now on the other moves both while the charge flows. Told of it a microsecond
+/// later, it took twice the current from the one while it rested, and was 0.14 V short at the other with 60 mA.
+#[test]
+fn a_pump_moves_both_of_its_supplies() {
+    packages_are_as_in_full(&[("power/tps60403", &["loaded", "little", "fed-back"])]);
+}
+
+/// The gate of a transistor takes 30 ns to its level, and was there at once when a supply moved in the same moment.
+#[test]
+fn a_gate_takes_its_time() {
+    let p = fake::copied("../../registry/gate-driver/half-bridge/test");
+    let d = fake::compile(&p);
+    let form = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
+    // What the datasheets of nine drivers say of their delays.
+    let run = play(&form, &d, fake::scenario(&d, "delays"));
+    assert!(run.passed, "{:?}", run.checks.iter().filter(|c| !c.passed).collect::<Vec<_>>());
+}
+
+/// A source that comes down in a millisecond moves no voltage behind a clamp or a regulator, while its current goes from all to nothing. Counted from
+/// the two ends of a long step, that lifted the output of the regulator by a millivolt, and a delay ended 2 ms off.
+#[test]
+fn what_a_supply_gives_is_as_smooth_as_its_volts() {
+    packages_are_as_in_full(&[("capacitor/hybrid", &["fills"]), ("block/stop-two-channels", &["lowest"])]);
+}
+
+/// What flows from one supply to the other through a small resistance hangs on some millivolts between them.
+#[test]
+fn what_flows_between_two_supplies_is_as_in_full() {
+    packages_are_as_in_full(&[("block/stop-two-channels", &["first-has-failed", "start-is-held"])]);
+}
+
 /// The BQ76952 has two regulators of its own. What is taken from a supply inside of a chip says nothing of a board.
 #[test]
 fn a_supply_inside_of_a_chip_has_no_range() {
