@@ -6,8 +6,8 @@ case,item,least,typical,most,unit,page
 25Dx65L,lead_length,-,-,-,mm,-
 25Dx65L,lead_width,-,-,-,mm,-
 25Dx65L,body_across,-,-,-,mm,-
-25Dx65L,body_along,-,-,-,mm,-
-25Dx65L,height,-,-,-,mm,-
+25Dx65L,body_along,-,25.0,-,mm,2
+25Dx65L,height,-,25.0,-,mm,2
 25Dx65L,leads_down,-,-,-,mm,-
 25Dx65L,below_across,-,-,-,mm,-
 25Dx65L,below_along,-,-,-,mm,-
@@ -30,8 +30,8 @@ case,item,least,typical,most,unit,page
 25Dx67L,lead_length,-,-,-,mm,-
 25Dx67L,lead_width,-,-,-,mm,-
 25Dx67L,body_across,-,-,-,mm,-
-25Dx67L,body_along,-,-,-,mm,-
-25Dx67L,height,-,-,-,mm,-
+25Dx67L,body_along,-,25.0,-,mm,2
+25Dx67L,height,-,25.0,-,mm,2
 25Dx67L,leads_down,-,-,-,mm,-
 25Dx67L,below_across,-,-,-,mm,-
 25Dx67L,below_along,-,-,-,mm,-
@@ -54,8 +54,8 @@ case,item,least,typical,most,unit,page
 25Dx69L,lead_length,-,-,-,mm,-
 25Dx69L,lead_width,-,-,-,mm,-
 25Dx69L,body_across,-,-,-,mm,-
-25Dx69L,body_along,-,-,-,mm,-
-25Dx69L,height,-,-,-,mm,-
+25Dx69L,body_along,-,25.0,-,mm,2
+25Dx69L,height,-,25.0,-,mm,2
 25Dx69L,leads_down,-,-,-,mm,-
 25Dx69L,below_across,-,-,-,mm,-
 25Dx69L,below_along,-,-,-,mm,-
