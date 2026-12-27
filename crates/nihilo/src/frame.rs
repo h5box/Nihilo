@@ -441,7 +441,7 @@ impl Frame {
         let order = self.order(m);
         let drawn = Drawn::new(&order);
         let sheet = ("machine.md".to_string(), self.sheet(m, &drawn).into_bytes());
-        [sheet].into_iter().chain(steps::files(&drawn, &format!("Putting {} together", m.name), &order)).collect()
+        [sheet].into_iter().chain(steps::files(&drawn, &m.name, &order, None)).collect()
     }
 
     pub fn sheet(&self, m: &Machine, drawn: &Drawn) -> String {

@@ -524,6 +524,9 @@ assembly Pair {
 }
 ```
 
+`brief "left thigh"` in a solid or an assembly is what people call it: the page of the steps says that instead of its name. `nihilo solids --words words.zh.csv` writes that page in another
+language too, `M020`.
+
 **`put`** takes a solid or an assembly that stands above. `as` names it; `at`, `along` and `turn` place it like a form; `ring 8 across 99mm
 start 11deg` puts eight; `on left.Box` measures from the axes of something that is there. It moves in from above, or `from x`, `from back
 z`, or along any other way, `from 0.67 0 -0.74`. What goes in tilted is `swung y -8deg over -30mm 0mm 25mm`: it comes straight to where it stands turned by so much about a line along y

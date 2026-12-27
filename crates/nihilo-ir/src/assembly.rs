@@ -15,6 +15,9 @@ pub struct Stock {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct AssemblySpec {
     pub name: String,
+    /// What people call it, or empty.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub brief: String,
     pub steps: Vec<Step>,
     /// What everything else in it lies inside of.
     #[serde(default, skip_serializing_if = "Option::is_none")]

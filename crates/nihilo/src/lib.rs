@@ -55,6 +55,7 @@ pub mod view;
 mod warmth;
 mod weight;
 mod whole;
+mod words;
 
 use nihilo_ir::{Diag, Diags, Summary};
 use nihilo_lab::Watch;

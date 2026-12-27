@@ -4,6 +4,7 @@ use crate::beds::{self, Bed};
 use crate::check::checked;
 use crate::stages::{currents_of, laid_out, unplayed};
 use crate::steps::{self, Drawn};
+use crate::words::{Table, Words};
 use crate::{Context, Done, Outcome, bones, frame, openings, pieces, prints};
 use nihilo_fab::{LayoutOptions, OwnSolid};
 use nihilo_ir::assembly::{AssemblySpec, Step};
@@ -27,6 +28,11 @@ pub struct Solids {
     #[serde(default)]
     #[schemars(with = "Option<String>")]
     bed: Option<Bed>,
+    /// Also write the page of the steps in the language of this table, words.zh.csv: build/solids/words.csv has all that is to be translated
+    #[arg(long, value_name = "FILE")]
+    #[serde(default)]
+    #[schemars(with = "Option<String>")]
+    words: Option<Table>,
 }
 
 pub struct Made {
@@ -543,7 +549,7 @@ fn wrote(names: &[String]) -> String {
 }
 
 /// The links of a machine, each solid by itself and all at their places.
-fn of_machine(project: &MachineProject, bed: Bed) -> Done {
+fn of_machine(project: &MachineProject, bed: Bed, words: Option<&Words>) -> Done {
     let c = compile_machine(project);
     let mut diags = c.diags;
     // What is wrong with the devices is for `check` to say, but without them there is no machine.
@@ -590,9 +596,8 @@ fn of_machine(project: &MachineProject, bed: Bed) -> Done {
         }
         if m.links.iter().any(|l| l.body.is_some()) {
             out.put("machine.md", frame.sheet(m, &drawn).into_bytes())?;
-            steps::files(&drawn, &format!("Putting {} together", m.name), &frame.order(m))
-                .into_iter()
-                .try_for_each(|(name, bytes)| out.put(&name, bytes))?;
+            steps::files(&drawn, &m.name, &frame.order(m), words).into_iter().try_for_each(|(name, bytes)| out.put(&name, bytes))?;
+            diags.extend(words.map(Words::missing).unwrap_or_default());
         }
     }
     text += &wrote(&out.names);
@@ -604,9 +609,10 @@ fn of_machine(project: &MachineProject, bed: Bed) -> Done {
 impl Solids {
     pub fn run(&self, ctx: &mut Context) -> Done {
         let bed = self.bed.unwrap_or(beds::USUAL);
+        let words = self.words.as_ref().map(|w| Words::read(&ctx.dir, w)).transpose()?;
         let project = match Found::load(&ctx.dir)? {
             Found::Device(p) => *p,
-            Found::Machine(m) => return of_machine(&m, bed),
+            Found::Machine(m) => return of_machine(&m, bed, words.as_ref()),
         };
         let (compiled, _) = checked(&project);
         let mut diags = compiled.diags;
@@ -654,8 +660,9 @@ impl Solids {
         for a in &together {
             out.put(&format!("{}.md", a.name), sheet(a, &drawn).into_bytes())?;
         }
-        let title = compiled.design.as_ref().map_or("Putting it together".into(), |d| format!("Putting {} together", d.name));
-        steps::files(&drawn, &title, &order).into_iter().try_for_each(|(name, bytes)| out.put(&name, bytes))?;
+        let title = compiled.design.as_ref().map_or("it", |d| &d.name);
+        steps::files(&drawn, title, &order, words.as_ref()).into_iter().try_for_each(|(name, bytes)| out.put(&name, bytes))?;
+        diags.extend(words.as_ref().map(Words::missing).unwrap_or_default());
         let prints = prints::all(&all, &counts(&all, &together))?;
         prints::files(&prints, bed)?.into_iter().try_for_each(|(name, bytes)| out.put(&name, bytes))?;
         for (name, cut) in cuts.iter().filter(|c| !c.1.triangles.is_empty()) {

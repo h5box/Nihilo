@@ -132,7 +132,7 @@ impl Reader<'_> {
     fn setting(&mut self, n: &Node) -> Read<bool> {
         let mut a = Args::new(n);
         match n.head.text.as_str() {
-            "brief" => _ = a.string("a text in quotes")?,
+            "brief" => self.solid.brief = a.string("a text in quotes")?.trim().into(),
             "made" => self.solid.made = a.one_of("a way to make it", MADE)?,
             "bought" => {
                 let what = a.string("what to order, in quotes")?.to_string();
