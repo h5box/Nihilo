@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,Phoenix Contact,,,,,1
+title,"PCB header - MSTBA 2,5/ 2-G-5,08",,,,,1
+document,1757242,,,,,1
+revision,-,,,,,-
+date,"Jun 30, 2022",,,,,1
+address,https://asi.net.nz/public-files/23500-PH1757242.pdf,,,,,-
+sha256,fac5c3fe37bd63c00838979158fced7af3dc3e8960c5e6e6584ed3f37102b1f5,,,,,-
+pages,26,,,,,-
+title_b,"MSTBA 2,5/ 3-G-5,08 - PCB header",,,,,B1
+document_b,1757255,,,,,B1
+revision_b,-,,,,,-
+date_b,"Mar 14, 2025",,,,,B1
+address_b,https://docs.rs-online.com/2482/0900766b81715664.pdf,,,,,-
+sha256_b,1effdd70e7157910c5c4cf3fac232ff1147f949628b26734f22d3296192def8d,,,,,-
+pages_b,15,,,,,-
+number,1757242,MSTBA-2.5-2P,-40C..100C,box 250,-,2
+number,1757255,MSTBA-2.5-3P,-40C..100C,box 250,contacts=3,B1

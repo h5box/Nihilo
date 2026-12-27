@@ -1,0 +1,8 @@
+- `IFSM` has two rows on page 1: `2.0 A` (`60 Hz @ 1 cycle`, 16.7 ms) and `4.0 A` (`t = 1 us` square wave, `TJ = 25°C`); `peak-amps` takes `2.0 A` as nearest to 10 ms, and `surge_time` is computed as `1/60 s = 16.7 ms`. `IFRM` is `500 mA` (1 s pulse, 66% duty).
+- Maximum ratings and electrical characteristics apply per diode (`EACH DIODE`); `PD` and `RθJA` are total device dissipation (FR-5: `225 mW` / `556 °C/W`; Alumina: `300 mW` / `417 °C/W`). FR-5 is taken as the standard PCB and first printed.
+- ESD ratings are given only as classes (`HBM Class 3A`, `MM Class M4`, `CDM Class C3`) with no voltage numbers, so `esd-hbm` is `-`.
+- `forward_curve` at `200 mA` (`amps`) is `-` because Figure 2 ends at `100 mA`; `2 mA` and `20 mA` are read from the `TA = 25°C` curve.
+- `BAW56L` is a silicon switching diode (not Schottky), so `reverse_curve` is `-`.
+- No operating ambient temperature range or `amps_temperature` is printed; page 1 gives only `TJ, Tstg = -55 to +150 °C`.
+- `CASE 318` (Issue AV, `98ASB42226B`, dated `01 DEC 2026`, embedded on pp. 6–7) prints `e = 1.90` mm (1.78–2.04 mm) between pads 1 and 2; `pitch` is `0.95` mm per `forms.md` and the footprint (`0.95 PITCH`). `lead_length` uses `L` (foot), not `L1` (0.35–0.69 mm, shoulder to tip).
+- Rev. 13 (9/21/2026) added `-NC` order numbers without explaining the suffix; `S` prefix denotes AEC-Q101 automotive qualification and PPAP capability.

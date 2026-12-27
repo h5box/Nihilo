@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,Microdiode Electronics (Shenzhen),,,,,3
+title,SS32 THRU SS3200 SURFACE MOUNT SCHOTTKY BARRIER RECTIFIER,,,,,1
+document,-,,,,,-
+revision,2025A6,,,,,1
+date,-,,,,,-
+address,https://www.microdiode.com/file/products/pdf/MDD-SS32%20THRU%20SS3200%20SMA%20250909.pdf,,,,,-
+sha256,99a2e7c55f8a328d948519f8a55c3a603cd73c34e4a0a2451dc7000c94e1355d,,,,,-
+pages,3,,,,,-
+number,SS34,SMA,-,reel 5000,-,1
+number,SS32,SMA,-,reel 5000,volts=20V,1
+number,SS33,SMA,-,reel 5000,volts=30V,1
+number,SS35,SMA,-,reel 5000,volts=50V,1
+number,SS36,SMA,-,reel 5000,volts=60V,1
+number,SS38,SMA,-,reel 5000,volts=80V,1
+number,SS310,SMA,-,reel 5000,volts=100V,1
+number,SS3150,SMA,-,reel 5000,volts=150V,1
+number,SS3200,SMA,-,reel 5000,volts=200V,1

@@ -1,0 +1,9 @@
+- Datasheet is the official MDD (Microdiode Electronics (Shenzhen)) `SS32 THRU SS3200` sheet (`Rev:2025A6`, no separate document number or publication date).
+- `amps_temperature = 100 C` (`where=lead`) is read from the knee of Fig. 1 (p. 2); curve drops to `0 A` at `125 °C`.
+- `reverse` table on p. 1 lists `TA=25°C` and `TA=125°C` (entered under `tj=` per `forms.md`). `reverse_curve` is read from Fig. 2 solid `SS32~SS36` curve at `20%` (`8 V`, one-fifth of `40 V`).
+- `forward_curve` at `0.03 A` (`amps/100`) is `-` because Fig. 3 starts at `0.1 A`; `0.3 A` and `3.0 A` are read from the solid `SS32~SS34` curve (Fig. 3 does not print temperature; assumed `25 °C` from p. 1 header).
+- `junction` is operating `-55 to +125 °C` (storage `TSTG` is `-55 to +150 °C`).
+- `theta-ja = 70 C/W` is typical on `0.2x0.2"` (`5.0x5.0 mm`) copper pads (Note 2, p. 1).
+- No `watts`, `esd-hbm`, `recovery`, or `theta_jl` are printed.
+- Page 2 mislabels both bottom curves as `Fig.5`, and notes the curves are "for reference only".
+- Page 3 `Reel packing` gives `13"` reel, `5,000` pcs (`reel 5000`); the carrier tape table above also lists `7"` reel dimensions without a piece count.

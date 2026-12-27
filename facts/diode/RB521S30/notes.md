@@ -1,0 +1,7 @@
+- `surge_time`: Note 1 on p.1 prints "60 Hz for 1 cycle" (not an 8.3 ms half-sine); entered as 16.7 ms (1/60 s).
+- `amps_temperature`: Maximum Ratings table on p.1 gives no ambient/lead/case temperature for IF = 200 mA (TA = 25°C is only stated for PD on an FR-5 minimum pad, derated at 1.57 mW/°C).
+- `reverse_curve`: Fig. 2 plots TA (not TJ) and has no 100°C curve; 75°C (~34 uA) and 125°C (~540 uA) at VR = 6 V are equidistant from 100°C, so 125°C was chosen (top/first curve, conservative).
+- `capacitance`: Only shown in Fig. 3 (curve, y-axis misspelled "TOATAL CAPACITANCE"), not in any table, so left `-` per rule 1.3.
+- `lead_length`: Uses L = 0.30 REF (full flat lead length on bottom view) rather than L2 = 0.15/0.20/0.25 (protrusion outside body only).
+- `NSV` prefix (NSVRB521S30T1G, NSVRB521S30T5G) marks automotive AEC-Q101 qualification and PPAP capability; `differs` left `-` since no family item covers it.
+- Page 3 (embedded outline 98AON11524D, Issue G) is dated 18 NOV 2026, newer than the October 2024 datasheet revision on p.1.

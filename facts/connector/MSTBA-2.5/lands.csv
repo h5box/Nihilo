@@ -1,0 +1,6 @@
+case,pad,x,y,width,height,drill,page
+MSTBA-2.5-2P,1,0,0,-,-,-,4
+MSTBA-2.5-2P,2,5.08,0,-,-,-,4
+MSTBA-2.5-3P,1,0,0,-,-,1.4,B3
+MSTBA-2.5-3P,2,5.08,0,-,-,1.4,B3
+MSTBA-2.5-3P,3,10.16,0,-,-,1.4,B3

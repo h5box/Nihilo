@@ -1,0 +1,9 @@
+- BAS16LT1/D Rev 16 (September, 2026, 8 pp.) embeds CASE 318 Issue AV (DATE 01 DEC 2026) on pp. 6-7.
+- source.csv `ambient` is `-` (only TJ, Tstg = -55..150 C is printed; no ambient range in ordering table). All 8 SOT-23 order numbers (including -NC and automotive S-prefix) are listed.
+- limits.csv `amps` is 200 mA (symbol IF, labeled "Peak Forward Current" on p. 1; IFRM = 1.0 A repetitive peak, Note 3).
+- peak-amps = 1.8 A and surge_time = 10 ms come from the square-wave IFSM table (p. 1); 60 Hz half-sine IFSM(surge) is also 1.8 A (p. 1).
+- watts = 225 mW and theta-ja = 556 C/W are for FR-5 board (Note 1, p. 1); alumina substrate (Note 2) is 300 mW and 417 C/W.
+- forward_curve (if=2mA, if=20mA) is read from Fig. 2 at 25 C (p. 3); if=200mA is off the plot (y-axis ends at 100 mA, VF ~0.92 V).
+- reverse row 1 (VR = 100 V) inherits TA = 25 C from the table header (p. 2). reverse_curve is `-` (switching diode, not Schottky).
+- capacitance is 2.0 pF max at VR = 0 V, f = 1.0 MHz (p. 2); Fig. 4 typical curve shows ~0.60 pF at VR = 0 V (p. 3).
+- case.csv `pitch` is 0.95 mm per forms.md SOT-23 rule (and footprint p. 6; e between pins 1 and 2 is 1.78 / 1.90 / 2.04 mm). land_centres and land_inner are `-` (not printed).

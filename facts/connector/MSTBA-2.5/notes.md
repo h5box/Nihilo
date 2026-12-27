@@ -1,0 +1,8 @@
+- Two official Phoenix Contact online-catalog PDFs: A = 1757242 (Jun 30, 2022, via asi.net.nz); B = 1757255 (Mar 14, 2025, via docs.rs-online.com). phoenixcontact.com was skipped per README; farnell.com timed out.
+- Dimensions differ between the two PDFs: 1757242 (2022, p.4) lists installed height 8.6 mm, h 12.1 mm, solder pin [P] 3.5 mm and omits pin dimensions and hole diameter; 1757255 (2025, p.B3) lists installed height 8.57 mm, h 11.8 mm, [P] 3.23 mm, pin 1 x 1 mm, hole dia 1.4 mm.
+- No contact-1 marking or PCB drilling layout drawing appears in either PDF (first=-). lands.csv places linear pads at pitch 5.08 mm with no pad copper size (drill=- for 1757242, drill=1.4 for 1757255).
+- Nominal ratings are 12 A / 320 V (III/3, III/2; II/2 is 630 V); limits.csv takes smallest approved ratings: 10 A (CSA B/D, cULus D) and 250 V (VDE, CB).
+- cULus lists two 300 V rows: Use group B (15 A, first printed -> values.csv) and Use group D (10 A). 1757242 also lists IECEE CB (250 V / 12 A, absent on 1757255) and EAC (no ratings).
+- Power-frequency withstand voltage 2.21 kV is under climatic test (p.6/p.B5, duration not stated); impulse withstand is 4.8 kV and rated surge voltage is 4 kV.
+- 1757242 lists 18 mating 2-pos plugs (p.18-26, first: TVMSTB 2,5/ 2-ST-5,08, order no. 1719008); 1757255 omits mating plug listings (derating curves only).
+- Ambient -40..100 C depends on the derating curve; storage -40..70 C, assembly -5..100 C; insulation resistance > 5 Mohm; contact housing PA green (6021), UL94 V0, Cu alloy Sn-plated over Ni.
