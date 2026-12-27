@@ -7,7 +7,9 @@
  *
  * The package of a chip that can do that says `native` in its section `mcu`, and
  *  - reaches registers, sleep and the interrupt mask through the functions below where NIHILO_NATIVE is defined,
- *  - defines nh_native_begin(), which does what Reset_Handler() does once the RAM is filled, and does not return,
+ *  - defines nh_native_begin(), which does what Reset_Handler() does once the RAM is filled, and does not return. What
+ * the filling takes it says with nh_native_pass(): the image as it is flashed fills NIHILO_FILLED_WORDS from flash and
+ *    makes NIHILO_ZEROED_WORDS zero,
  *  - defines nh_native_handlers[], by the number of the exception, with nh_native_handlers_count.
  *
  * Time. An access takes some cycles, and so does what is computed, for each place to which the program branches: an

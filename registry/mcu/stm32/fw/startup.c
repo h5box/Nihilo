@@ -104,10 +104,16 @@ nh_native_handler *const nh_native_handlers[16 + INTERRUPT_COUNT] = {
 #pragma clang diagnostic pop
 const uint32_t nh_native_handlers_count = 16 + INTERRUPT_COUNT;
 
+/* What the two loops of Reset_Handler() take for a word: each load and store 2 cycles, the comparison 1, the branch 2.
+ */
+#define FILLING 7
+#define ZEROING 5
+
 _Noreturn void nh_native_begin(void) {
 #ifndef STM32G031
     io_set(SCB_CPACR, 0xfu << 20);
 #endif
+    nh_native_pass(FILLING * NIHILO_FILLED_WORDS + ZEROING * NIHILO_ZEROED_WORDS);
     hal_init();
     main();
     for (;;)

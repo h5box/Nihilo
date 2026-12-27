@@ -109,6 +109,7 @@ typedef struct cluster_state {
     double step;        /* s, to be tried next */
     double left;        /* s, of a step that will probably go on until its end */
     int order;          /* so many points before the last one belong to the same curve */
+    int used;           /* so many of them the step ahead was solved with */
     int row;            /* 0 or nh_design.meters: where its present readings are */
     bool quick, stale;
     bool asked;   /* a quick one may come to rest somewhere else than now */
@@ -137,6 +138,10 @@ typedef struct kept {
 typedef struct tap_state {
     nh_line line;    /* what its loads take, over its voltage, */
     nh_line assumed; /* what the step ahead reckons with, */
+    nh_line counted; /* what the last solution did, */
+    double debt;     /* C that were taken from it and that no step has reckoned with, */
+    double spread;   /* the s over which they were, and are paid: at once they could be hundreds of amperes, */
+    double pays;     /* and A of that in the last solution */
     nh_line taken;   /* and the integral of the first since the last point, up to `since` */
     nh_time since;
     double told; /* V that its loads know, */
@@ -214,6 +219,7 @@ typedef struct queued {
     X(nh_line, tie, nh_design.ties)                                                                                    \
     X(double, reading, 2 * nh_design.meters)                                                                           \
     X(double, ever, nh_design.meters)                                                                                  \
+    X(double, amount, nh_design.meters) /* of the last step */                                                         \
     X(double, before, nh_design.meters)                                                                                \
     X(tap_state, tap, nh_design.taps)                                                                                  \
     X(watch_state, watch, nh_design.watches)                                                                           \
@@ -599,11 +605,13 @@ static bool solve(nh_circuit *c, int k, nh_time end, int order, bool past_loads)
             }
         }
         for (int j = first_tap(k); j < past_tap(k); j++) {
-            const tap_state *q = &tap_of(c)[j];
+            tap_state *q = &tap_of(c)[j];
             nh_line l = past_loads ? mean_line(q, s->at, end) : q->line;
+            q->counted = l;
+            q->pays = order > 0 ? q->debt / larger(seconds(s->at, end), larger(q->spread, FIRST)) : 0;
             int node = nh_design.tap[j].at - d->at;
             siemens[node] += l.g;
-            amps[node] -= l.k;
+            amps[node] -= l.k + q->pays;
         }
         c->solves++;
         for (int j = 0; j < unknown && c->patient; j++)
@@ -627,6 +635,7 @@ static bool solve(nh_circuit *c, int k, nh_time end, int order, bool past_loads)
         sum += fabs(y[d->at + i]);
     if (!(sum < NH_ABSURD))
         return false;
+    cluster_of(c)[k].used = order;
     /* What flows through the pins is no part of the solver. */
     for (int j = d->pins; j < d->pins + d->pin_count; j++) {
         int pin = nh_design.cluster_pins[j];
@@ -947,17 +956,41 @@ static void burn(nh_circuit *c, int k) {
     }
 }
 
+/* C are taken from a supply that no step has reckoned with, over h s. */
+static void owe(tap_state *q, double coulombs, double h) {
+    double had = fabs(q->debt), more = fabs(coulombs);
+    if (more > 0)
+        q->spread = (had * q->spread + more * h) / (had + more);
+    q->debt += coulombs;
+}
+
 /* The step solved ahead is true from now on. */
 static void accept(nh_circuit *c, int k, nh_time end) {
     const nh_cluster_def *d = &nh_design.cluster[k];
     cluster_state *s = &cluster_of(c)[k];
     double h = seconds(s->at, end);
-    /* Else it goes in a straight line. */
-    bool at_once = s->order == 0 || s->rough;
+    /* What a meter has counted follows from the current at the end by the formula by which a capacitor's charge does:
+     * so what a capacitor takes and gives back ends at nothing, and into each node goes what comes out of it. */
+    double span = s->span, whole = s->used > 1 ? h * (h + span) / (2 * h + span) : h,
+           last = s->used > 1 ? h * h / (span * (2 * h + span)) : 0;
     const double *was = reading_of(c) + s->row, *now = reading_of(c) + (s->row ? 0 : nh_design.meters);
-    for (int m = d->meters; m < d->meters + d->summed; m++)
-        ever_of(c)[m] += h * (m < d->meters + d->magnitudes ? size_of(at_once ? now[m] : was[m], now[m])
-                                                            : (at_once ? now[m] : (was[m] + now[m]) / 2));
+    double *amount = amount_of(c);
+    for (int m = d->meters; m < d->meters + d->summed; m++) {
+        amount[m] = whole * now[m] + last * amount[m];
+        /* A magnitude loses again what the formula has given it too much, so the sign is that of the current. */
+        bool size = m < d->meters + d->magnitudes, turns = s->order > 0 && !s->rough && was[m] * now[m] < 0,
+             back = was[m] + now[m] < 0;
+        ever_of(c)[m] += !size ? amount[m] : turns ? h * size_of(was[m], now[m]) : back ? -amount[m] : amount[m];
+    }
+    /* A step that ends sooner than was thought has taken something else from the supplies than they were told. */
+    for (int i = 0, m = d->meters + d->meter_count - d->rails; i < d->rails; i++, m++) {
+        int p = d->at + d->nodes + d->coils + i;
+        tap_state *q = &tap_of(c)[nh_design.tap_of[p]];
+        const nh_line *said = &said_of(c)[p];
+        amount[m] = whole * now[m] + last * amount[m];
+        /* At the volts that it was solved with: they know others by now. */
+        owe(q, amount[m] - (said->g * y_of(c)[p] + said->k) * h, h);
+    }
     s->row = s->row ? 0 : nh_design.meters;
     double *x = x_of(c), *x1 = x1_of(c), *x2 = x2_of(c), *y = y_of(c);
     for (int i = d->elements; nh_design.motors > 0 && i < d->elements + d->element_count; i++) {
@@ -989,7 +1022,11 @@ static void accept(nh_circuit *c, int k, nh_time end) {
     s->end = NH_NEVER;
     s->moved = false;
     for (int i = first_tap(k); i < past_tap(k); i++) {
+        /* What they took and this step did not reckon with is for the next one. */
         tap_state *q = &tap_of(c)[i];
+        double dt = seconds(q->since, end), g = q->taken.g + q->line.g * dt - q->counted.g * h;
+        q->debt -= q->pays * h;
+        owe(q, g * q->told + q->taken.k + q->line.k * dt - q->counted.k * h, h);
         q->taken = (nh_line){0, 0};
         q->since = end;
     }
@@ -2072,7 +2109,8 @@ void nh_circuit_param(nh_circuit *c, nh_time t, int param, double value, nh_time
             mark(c, e->cluster);
         } else {
             touch(c, e->cluster, t, (e->kind != NH_LOAD && e->behind < 0) || end > t);
-            s->rings |= nh_design.cluster[e->cluster].coils > 0 && (e->kind == NH_SWITCH || moves_gate(e));
+            s->rings |= nh_design.cluster[e->cluster].coils > 0 &&
+                        (e->kind == NH_SWITCH || e->kind == NH_BRIDGE || moves_gate(e));
         }
     }
     if (e->kind == NH_SWITCH && e->limited && e->cluster >= 0 && !hidden && next.from >= 0.5 && value < 0.5) {
@@ -2357,11 +2395,14 @@ static double sum_of(const nh_circuit *c, int m, nh_time t) {
         return sum;
     }
     const cluster_state *s = &cluster_of(c)[k];
+    bool size = m < nh_design.cluster[k].meters + nh_design.cluster[k].magnitudes;
     double dt = seconds(s->counted, t), now = reading_of(c)[s->row + m];
     if (s->end == NH_NEVER || s->stale)
-        return sum + now * dt;
+        return sum + (size ? fabs(now) : now) * dt;
     double then = reading_of(c)[(s->row ? 0 : nh_design.meters) + m];
-    return sum + dt * (s->order > 0 ? now + (then - now) * dt / seconds(s->at, s->end) / 2 : then);
+    double until = s->order > 0 ? now + (then - now) * dt / seconds(s->at, s->end) : then;
+    now = s->order > 0 ? now : then;
+    return sum + dt * (size ? size_of(now, until) : (now + until) / 2);
 }
 static double total(const nh_circuit *c, int gauge, nh_time t, bool ever) {
     const nh_gauge_def *d = &nh_design.gauge[gauge];

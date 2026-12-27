@@ -515,6 +515,18 @@ void nh_console(nh_part *p, uint8_t byte);
  * program, the one beside it. Kept only if somebody asked for it, who compares two simulations: numbers of a converter
  * that does not call this have to be equal there to the last digit. */
 uint32_t nh_converted(nh_part *p, int pin, uint32_t code, uint32_t most);
+/* The same of a result that has a sign, from `least` to `most`. */
+static inline int32_t nh_converted_from(nh_part *p, int pin, int32_t code, int32_t least, int32_t most) {
+    return (int32_t)nh_converted(p, pin, (uint32_t)code - (uint32_t)least, (uint32_t)most - (uint32_t)least) + least;
+}
+/* The same of one with more digits than its noise leaves: `noise` steps count as one. */
+static inline int32_t nh_converted_within(nh_part *p, int pin, int32_t code, int32_t least, int32_t most,
+                                          double noise) {
+    double steps = noise > 1 ? noise : 1;
+    uint32_t seen = (uint32_t)(((double)code - least) / steps), last = (uint32_t)(((double)most - least) / steps);
+    double told = code + steps * ((double)nh_converted(p, pin, seen, last) - seen);
+    return told < least ? least : told > most ? most : (int32_t)told;
+}
 
 /* Log lines. A fault is something the real part would not forgive, such as a
  * command sequence the datasheet forbids; it fails the scenario. The same

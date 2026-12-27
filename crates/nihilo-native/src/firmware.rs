@@ -45,6 +45,8 @@ pub struct Firmware {
     pub flash_bytes: u32,
     /// Static data. Unknown and therefore 0 for a finished image.
     pub ram_bytes: u32,
+    /// So much of it gets its first values from flash.
+    pub filled_bytes: u32,
     /// Where the stack begins, `_estack` of the linker script: what lies above is not the program's. The end of the RAM
     /// if the file does not say it.
     pub stack_top: u32,
@@ -211,10 +213,13 @@ impl Job<'_> {
             return Ok(f);
         }
         f.warnings = self.warnings(&units, &built, &flags, &origins)?;
-        f.warnings.extend(elf.warnings);
+        f.warnings.extend(elf.warnings.clone());
         f.value_parts = self.value_parts(&units, &origins)?;
         if self.mcu.native && f.loaded.is_none() {
-            f.native = Some(self.native(&units, &objects, &others.routines, &origins)?);
+            let mut native = self.native(&units, &objects, &others.routines, &origins)?;
+            native.flags.push(format!("-DNIHILO_FILLED_WORDS={}", f.filled_bytes.div_ceil(4)));
+            native.flags.push(format!("-DNIHILO_ZEROED_WORDS={}", f.ram_bytes.saturating_sub(f.filled_bytes).div_ceil(4)));
+            f.native = Some(native);
         }
         Ok(f)
     }
@@ -416,6 +421,8 @@ impl Firmware {
         let loaded = loaded(&file, mcu);
         let image = if loaded.is_some() { Vec::new() } else { image(&file, mcu)? };
         let end = mcu.ram_base.saturating_add(mcu.ram_bytes);
+        let copied = |s: &&Segment| s.address != s.stored && s.address.wrapping_sub(mcu.ram_base) < mcu.ram_bytes;
+        let filled_bytes = file.segments.iter().filter(copied).map(|s| s.bytes.len() as u32).sum();
         let inside = |at: &u32| *at > mcu.ram_base.saturating_add(ram_bytes) && *at <= end;
         Ok(Firmware {
             chip: 0,
@@ -424,6 +431,7 @@ impl Firmware {
             sha256: Sha256::digest(loaded.as_ref().map_or(&image, |(_, bytes)| bytes)).iter().map(|b| format!("{b:02x}")).collect(),
             flash_bytes: image.len() as u32,
             ram_bytes,
+            filled_bytes,
             stack_top: file.symbols.iter().find(|s| s.name == "_estack").map(|s| s.address).filter(inside).unwrap_or(end),
             value_parts: Vec::new(),
             warnings: Diags::default(),

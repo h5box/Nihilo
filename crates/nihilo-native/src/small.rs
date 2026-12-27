@@ -560,6 +560,14 @@ fn frames_agree(full: &str, small: &str, others: &[&str]) -> bool {
     true
 }
 
+/// What the model of a part says is about the circuit, and no firmware reads it. The words are the same, and the numbers in it are held to
+/// what holds for the current of a supply.
+fn said_alike(a: &str, b: &str) -> bool {
+    let ((words, a), (others, b)) = (split(a), split(b));
+    let near = |a: f64, b: f64| (a - b).abs() <= AMPS * a.abs();
+    words == others && a.len() == b.len() && a.iter().zip(&b).all(|(a, b)| a == b || near(a.value, b.value))
+}
+
 /// When the first line came that has not as many characters in both.
 fn longer(full: &NodeReport, small: &NodeReport) -> Option<f64> {
     let of = |(part, text): (&String, &String)| {
@@ -621,11 +629,12 @@ fn one(d: &Design, full: &NodeReport, small: &NodeReport, others: &[&NodeReport]
     if !how.rest {
         return;
     }
-    let said = |n: &NodeReport| n.log.iter().map(|l: &LogLine| (l.part.clone(), l.text.clone())).collect::<Vec<_>>();
-    let (a, b) = (said(full), said(small));
-    if let Some(i) = (0..a.len().max(b.len())).find(|&i| a.get(i) != b.get(i)) {
-        let line = |l: Option<&(String, String)>| l.map_or("nothing more".to_string(), |(part, text)| format!("{part}: {text}"));
-        out.wrong.push(format!("`{}` in full, `{}` in the small form", line(a.get(i)), line(b.get(i))));
+    let line = |l: Option<&LogLine>| l.map_or("nothing more".to_string(), |l| format!("{}: {}", l.part, l.text));
+    let most = full.log.len().max(small.log.len());
+    if let Some(i) =
+        (0..most).find(|&i| !full.log.get(i).zip(small.log.get(i)).is_some_and(|(a, b)| a.part == b.part && said_alike(&a.text, &b.text)))
+    {
+        out.wrong.push(format!("`{}` in full, `{}` in the small form", line(full.log.get(i)), line(small.log.get(i))));
     }
     full.log.iter().zip(&small.log).for_each(|(a, b)| out.came(a.at, b.at, longer));
     pictures(d, full, small, others, first, out);
@@ -740,7 +749,7 @@ fn pictures(d: &Design, full: &NodeReport, small: &NodeReport, others: &[&NodeRe
 
 #[cfg(test)]
 mod tests {
-    use super::{Figure, events_apart, figures_agree, frames_agree, split, told};
+    use super::{Figure, events_apart, figures_agree, frames_agree, said_alike, split, told};
     use nihilo_ir::{Event, EventKind, NodeReport, PinRef, Readings};
 
     #[test]
@@ -760,6 +769,15 @@ mod tests {
         assert!(!figures_agree(&of("T=0.3"), &of("T=0.5"), &[]));
         assert!(figures_agree(&of("T=0.3"), &of("T=0.5"), &[of("T=0.4")]));
         assert!(!figures_agree(&of("T=0.3"), &of("T=0.1"), &[of("T=0.4")]));
+    }
+
+    /// 5 % is what the current of a supply may be off.
+    #[test]
+    fn what_a_model_says_of_the_circuit() {
+        assert!(said_alike("the supply comes at 230 V/ms", "the supply comes at 234 V/ms"));
+        assert!(!said_alike("the supply comes at 230 V/ms", "the supply comes at 245 V/ms"));
+        assert!(!said_alike("the supply comes at 230 V/ms", "the supply goes at 230 V/ms"));
+        assert!(!said_alike("5 of 24 pulses", "6 of 24 pulses"));
     }
 
     #[test]

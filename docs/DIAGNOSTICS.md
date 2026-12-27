@@ -1803,7 +1803,8 @@ A scenario was played in full and in the small form, and something that has to b
 each promise is kept, the words, lines and order of texts, the messages of parts, the pictures, and in scenarios without any other reading how often
 each line goes up and down that a controller drives; and no line may come more than 1 ms earlier or
 later, or 2 ms from the first line on that has another number of characters, as `-10.0` for `-9.8`: a program that waits for its end waits for one tick
-more. The current of the supply and that of each battery may differ by 5 %, and what an instrument beside the device shows, such as the torque of a motor
+more. The current of the supply and that of each battery may differ by 5 %, or by 1 uA, and so may a number in the message of a part, such as the volts per millisecond
+at which its supply comes: that is a word of the simulation, which no firmware reads. What an instrument beside the device shows, such as the torque of a motor
 on its bench, by 2 % of the most that it shows, on the average of the scenario.
 
 What a converter tells the firmware may differ by one step, for two voltages that are as near as one likes can lie at both sides of an edge
@@ -1836,8 +1837,8 @@ texts and for nothing else, no moment, no promise and no frame, and `nihilo smal
 A number in a text or a frame may be another one only after a converter has told another one. A frame of a bus that a computer shows as text, `181##1000F`, has
 numbers as bytes, and nobody says which they are: what differs without a gap is taken for one. The displays are looked at every 20 ms. A picture may come one look
 earlier or later, and one that is just being drawn is made of the one before and the one behind; quite another picture may be there only after a converter has
-told another number, and only if one of the full runs has shown it. `nihilo small` writes how many numbers differ and by how much. The converters of
-controllers are looked at; behind any other one all numbers have to be equal.
+told another number, and only if one of the full runs has shown it. `nihilo small` writes how many numbers differ and by how much. A converter that sits in
+another chip, as in a monitor of currents on a bus, counts as one of the controller does. Behind one whose model does not tell its numbers all of them have to be equal.
 
 The full run is the judge, so this small form must not take the place of the device in anything larger. Nothing in the source is wrong by that. Simulate the
 device in full, and tell us: a rule by which the program makes such forms does not hold for this circuit.

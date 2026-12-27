@@ -11,6 +11,9 @@ use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
+/// Times the clock: a form that is slower is hardly worth the wait.
+const WORTH_IT: f64 = 5.0;
+
 /// Runs without noise: in full and in the small form at each moment, and those in full that measure.
 type Hushed = (Vec<(SimReport, SimReport)>, Vec<SimReport>);
 
@@ -165,12 +168,22 @@ impl Small {
         }
         let (form, form_image) = (small.hash.clone(), small);
         let (_, full) = built(&s, &mut found, &mut ctx.watch())?;
+        let options = |beside| RunOptions { frames_every: Some(small::LOOK), readings: true, beside, ..RunOptions::default() };
+        // First, for it says whether the wait for the rest is worth it.
+        let small = played(&s, &form_image, &scenarios, Fidelity::Fast, &options(0), &mut found, &mut ctx.watch()).runs;
+        let (seconds, host): (f64, f64) = small.iter().fold((0.0, 1e-9), |(a, b), r| (a + r.seconds, b + r.host_seconds));
+        let pace = seconds / host;
+        ctx.watch().say(format!(
+            "the small form of this board plays at about {} times the clock{}",
+            if pace < 10.0 { format!("{pace:.1}") } else { format!("{pace:.0}") },
+            if pace < WORTH_IT { ": that is hardly worth it, and the comparison with the device in full takes long" } else { "" }
+        ));
         let mut play = |image, which: &[&Scenario], how, beside| {
-            let o = RunOptions { frames_every: Some(small::LOOK), readings: true, beside, ..RunOptions::default() };
+            let o = options(beside);
             played(&s, image, which, how, &o, &mut found, &mut ctx.watch()).runs
         };
         let bridged = small::bridged(d);
-        let (whole, small) = (play(&full, &scenarios, Fidelity::Fast, 0), play(&form_image, &scenarios, Fidelity::Fast, 0));
+        let whole = play(&full, &scenarios, Fidelity::Fast, 0);
         let of = |runs: &[SimReport], sc: &Scenario| runs.iter().find(|r| r.scenario == sc.name).cloned();
         // More full runs are asked only where the small form is not the same as this one.
         let open = |sc: &&Scenario, fine: &[SimReport], later: &[(SimReport, SimReport)]| {
