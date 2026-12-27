@@ -215,8 +215,7 @@ jobs:
         if: ${{ !cancelled() && matrix.part != 'what it touched' }}
         shell: bash
         run: |
-          if grep -aE '^(skipped|not tried|not compared): |(is|are) not installed|nothing (was )?(tested|compared|checked)|^no (gcc|ngspice|qemu|KiCad)' tests.log |
-            sort | uniq -c; then
+          python3 tools/tests.py --log tests.log || {
             echo "::error::${{ matrix.part }}: tests went without what they compare with"
             exit 1
-          fi
+          }
