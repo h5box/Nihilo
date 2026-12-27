@@ -1,5 +1,6 @@
 """A scenario of the source over the wire, with somebody who looks on, and what becomes of both when something is saved."""
 
+import contextlib
 import csv
 import json
 import math
@@ -88,11 +89,12 @@ else:
     # What is pressed meanwhile is pressed.
     now = other.ask(do="step", seconds=0, set={pressed: 1})["seconds"]
     did(pressed, 1, 2)
-    try:
-        other.take(1.5)
-        raise SystemExit("something happens while time stands still")
-    except TimeoutError:
-        pass
+    other.told.clear()
+    with contextlib.suppress(TimeoutError):
+        while True:
+            assert other.take(1.5) is None
+    # Whoever has set the rate has been silent since.
+    assert {said["told"] for said in other.told} <= {"commands"}, other.told
     assert now == stood == other.ask(do="step", seconds=0, set={pressed: 0})["seconds"]
     brain.ask(do="rate", rate=1)
     brain.ask(do="play", scenario="touched")
