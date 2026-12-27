@@ -3,5 +3,5 @@ pad,name,kind
 2,GND,ground
 3,IO2,passive
 4,IO3,passive
-5,VCC,power-in
+5,VCC,passive
 6,IO4,passive

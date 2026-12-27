@@ -487,8 +487,8 @@ connector/MC-1.5-ST,case.csv,pitch,confirmed
 connector/MC-1.5-ST,case.csv,1803578: body_along,confirmed
 connector/MC-1.5-ST,case.csv,height,confirmed
 connector/MC-1.5-ST,case.csv,1803581: body_along,confirmed
-connector/SM02B-GHS,case.csv,lead_length,
-connector/WAGO-236,values.csv,facing,
+connector/SM02B-GHS,case.csv,lead_length,confirmed
+connector/WAGO-236,values.csv,facing,confirmed
 zener/1SMB59,source.csv,1SMB5918BT3G,confirmed
 zener/1SMB59,source.csv,1SMB5929BT3G,confirmed
 zener/1SMB59,source.csv,1SMB5913BT3G,confirmed
@@ -650,7 +650,7 @@ tvs/SP0503BAHT,lands.csv,pad 1,confirmed
 tvs/SP0503BAHT,lands.csv,pad 2,confirmed
 tvs/SP0503BAHT,lands.csv,pad 3,confirmed
 tvs/SP0503BAHT,lands.csv,pad 4,confirmed
-tvs/TPD4E001,pins.csv,pad 5,
+tvs/TPD4E001,pins.csv,pad 5,corrected
 mosfet/BSC028N06NS,source.csv,revision,confirmed
 mosfet/BSC028N06NS,limits.csv,peak-amps,confirmed
 mosfet/BSC028N06NS,values.csv,gate_charge,confirmed
@@ -668,7 +668,7 @@ mosfet/BSC028N06NS,case.csv,land_length,confirmed
 mosfet/BSC028N06NS,case.csv,land_width,confirmed
 mosfet/BSC028N06NS,case.csv,land_below_across,confirmed
 mosfet/BSC028N06NS,case.csv,land_below_along,confirmed
-mosfet/CSD17571Q2,values.csv,case_amps_package,
+mosfet/CSD17571Q2,values.csv,case_amps_package,confirmed
 mosfet/CSD17575Q3,source.csv,CSD17575Q3,corrected
 mosfet/CSD17575Q3,limits.csv,theta-ja,confirmed
 mosfet/CSD17575Q3,values.csv,case_amps,confirmed
@@ -700,9 +700,9 @@ load-switch/TPS1H100-Q1,values.csv,enable_open,confirmed
 load-switch/TPS1H100-Q1,values.csv,shutdown_release,confirmed
 load-switch/TPS2H160-Q1,values.csv,limit_delay,confirmed
 load-switch/TPS2H160-Q1,values.csv,shutdown_release,confirmed
-optocoupler/4N35M,values.csv,transfer,
-optocoupler/6N137M,values.csv,saturation,
-optocoupler/6N137M,values.csv,dark_current,
+optocoupler/4N35M,values.csv,transfer,confirmed
+optocoupler/6N137M,values.csv,saturation,confirmed
+optocoupler/6N137M,values.csv,dark_current,confirmed
 optocoupler/HCPL-3120,limits.csv,max VO,confirmed
 optocoupler/HCPL-3120,case.csv,HCPL-3120-500E: land_outer,corrected
 optocoupler/HCPL-3120,case.csv,HCPL-3120-500E: land_length,corrected
@@ -717,10 +717,10 @@ optocoupler/LTV-817S,source.csv,LTV-817S-TA1,confirmed
 optocoupler/LTV-817S,source.csv,LTV-817S-TP,confirmed
 optocoupler/LTV-817S,limits.csv,ambient,confirmed
 optocoupler/LTV-817S,values.csv,light_curve,confirmed
-optocoupler/SFH617A,values.csv,isolation,
-optocoupler/TLP2361,values.csv,working_voltage,
-optocoupler/TLP291,source.csv,revision,
-optocoupler/TLP291,case.csv,height,
+optocoupler/SFH617A,values.csv,isolation,confirmed
+optocoupler/TLP2361,values.csv,working_voltage,confirmed
+optocoupler/TLP291,source.csv,revision,confirmed
+optocoupler/TLP291,case.csv,height,confirmed
 digital-isolator/ADUM1201,source.csv,ADUM1201BRZ-RL7,confirmed
 digital-isolator/ADUM1201,source.csv,ADuM1201BR,confirmed
 digital-isolator/ADUM1201,source.csv,ADuM1201BR-RL7,confirmed
@@ -819,8 +819,8 @@ connector/USB4135,case.csv,lead_width,confirmed
 connector/USB4135,case.csv,body_across,confirmed
 connector/USB4135,case.csv,height,confirmed
 connector/USB4135,case.csv,tab_width,confirmed
-bipolar/BC817L,values.csv,collector_base,
-bipolar/BC817L,values.csv,gain,
+bipolar/BC817L,values.csv,collector_base,confirmed
+bipolar/BC817L,values.csv,gain,confirmed
 bipolar/BC847BDW1,source.csv,BC846BDW1T1G,confirmed
 bipolar/BC847BDW1,source.csv,BC846BDW1T1G-NC,confirmed
 bipolar/BC847BDW1,source.csv,SBC846BDW1T1G,confirmed
@@ -828,10 +828,10 @@ bipolar/BC847BDW1,source.csv,SBC846BDW1T1G-NC,confirmed
 bipolar/BC847BDW1,source.csv,BC848CDW1T1G,confirmed
 bipolar/BC847BDW1,source.csv,BC848CDW1T1G-NC,confirmed
 bipolar/BC847BDW1,source.csv,NSVBC848CDW1T1G,confirmed
-bipolar/MMBT2222AL,values.csv,collector_base,
-bipolar/MMBT3904,source.csv,revision,
-bipolar/MMBTA42L,source.csv,MMBTA43LT1G,
-bipolar/MMUN2211L,limits.csv,gate,
+bipolar/MMBT2222AL,values.csv,collector_base,confirmed
+bipolar/MMBT3904,source.csv,revision,confirmed
+bipolar/MMBTA42L,source.csv,MMBTA43LT1G,confirmed
+bipolar/MMUN2211L,limits.csv,gate,confirmed
 connector/10118194,source.csv,document,confirmed
 connector/10118194,values.csv,edge,confirmed
 connector/10118194,case.csv,pitch,confirmed
@@ -839,14 +839,14 @@ connector/10118194,case.csv,body_across,confirmed
 connector/10118194,case.csv,height,confirmed
 connector/10118194,lands.csv,pad M3,corrected
 connector/10118194,lands.csv,pad M4,corrected
-connector/BU2032SM,pins.csv,pad 1,
-connector/BU2032SM,pins.csv,pad 2,
-connector/DM3AT,source.csv,revision,
+connector/BU2032SM,pins.csv,pad 1,confirmed
+connector/BU2032SM,pins.csv,pad 2,confirmed
+connector/DM3AT,source.csv,revision,confirmed
 connector/FTSH-105,source.csv,document,confirmed
 connector/FTSH-105,source.csv,revision,confirmed
 connector/FTSH-105,case.csv,height,confirmed
-connector/KEYSTONE-1042,pins.csv,pad 1,
-connector/KEYSTONE-1042,pins.csv,pad 2,
+connector/KEYSTONE-1042,pins.csv,pad 1,confirmed
+connector/KEYSTONE-1042,pins.csv,pad 2,confirmed
 connector/KEYSTONE-3034,source.csv,document,confirmed
 connector/KEYSTONE-3034,pins.csv,pad 2,confirmed
 connector/KEYSTONE-3034,pins.csv,pad 3,confirmed
@@ -954,7 +954,7 @@ reference/LTC6655,limits.csv,amps,confirmed
 reference/LTC6655,limits.csv,junction,confirmed
 reference/LTC6655,values.csv,dropout,confirmed
 reference/LTC6655,values.csv,output_capacitor,confirmed
-reference/REF31,source.csv,document,
+reference/REF31,source.csv,document,corrected
 op-amp/AD8628,source.csv,revision,confirmed
 op-amp/AD8628,source.csv,AD8628ARTZ-REEL7,confirmed
 op-amp/AD8628,source.csv,AD8629ARZ-REEL7,confirmed
