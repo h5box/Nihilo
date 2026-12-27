@@ -19,6 +19,9 @@ def build(sheet, row):
     ends = [name for name, kind, _ in pins if kind == "passive"]
     if len(ends) != 2:
         raise Missing("pins.csv: two ends that are `passive`")
+    if not p.of("lands") and len([pad for _, _, pads in pins for pad in pads]) == 4 and (p.size("body_across") or 0) > (p.size("body_along") or 0):
+        # Two rows across the long side would have pad 2 below pad 1, where the drawing has pad 4.
+        raise Missing("lands.csv: four pads in the corners, and the sizes do not tell which of them is beside pad 1")
     hertz, load = p.need("frequency"), p.value("load")
     slow = hertz < 100e3
     part = Part(p, "crystal", "%s, %s%s, %s" % (p.number, words(si(hertz, "Hz", 6)), ", " + words(si(load, "F")) if load else "", case_name(p)))

@@ -121,12 +121,16 @@ def spelled(name):
     return name or "NC"
 
 
+# What a line of lands.csv has, for a part whose readers had none.
+LANDS = ("part", "pad", "x", "y", "width", "height", "drill", "page")
+
+
 def fill(rows, entry):
     """Puts what was looked up into the one row that it is about."""
     asked = [pair.split("=", 1) for pair in entry["at"].split() if pair != "+"]
-    if entry["at"].startswith("+ ") and rows and not any(all(row.get(column) == value for column, value in asked) for row in rows):
+    if entry["at"].startswith("+ ") and not any(all(row.get(column) == value for column, value in asked) for row in rows):
         # A line that the form did not ask for when the readers read.
-        rows.append(dict(dict.fromkeys(rows[0], "-"), part="all", **dict(asked)))
+        rows.append(dict(dict.fromkeys(rows[0] if rows else LANDS, "-"), part="all", **dict(asked)))
     found = [row for row in rows if all(row.get(column) == value for column, value in asked)]
     if len(found) != 1:
         raise Trouble("looked-up.csv: %d rows are `%s`" % (len(found), entry["at"]))

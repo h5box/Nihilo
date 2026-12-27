@@ -201,6 +201,16 @@ class Tables(unittest.TestCase):
         self.assertEqual((rows[1]["most"], rows[1]["page"]), ("5ms", "9"))
         with self.assertRaises(Trouble):
             fill(rows, {"at": "item=off_delay", "is": "most=4.5ms->6ms", "page": "9"})
+        # Of the lands there may be none yet.
+        lands = []
+        fill(lands, {"at": "+ pad=1", "is": "x=-2 y=-1.2 width=1.8 height=1.2", "page": "3"})
+        self.assertEqual(lands, [{"part": "all", "pad": "1", "x": "-2", "y": "-1.2", "width": "1.8", "height": "1.2", "drill": "-", "page": "3"}])
+
+    def test_a_crystal_with_four_pads_needs_to_tell_where_they_are(self):
+        """In two rows across its long side the pads 2 and 4 would change places, and with them ground and the crystal."""
+        written(os.path.join(EXAMPLES, "crystal/XTAL32"))
+        with Changed("crystal/XTAL32", "case.csv", "body_across,-,2.5", "body_across,-,5") as home:
+            self.assertRaises(Missing, written, home)
 
     def test_a_lockout_that_is_printed_is_no_estimate(self):
         """Falling edge and hysteresis give the rising one; the falling edge alone stays, and only the other is an estimate."""
