@@ -1,0 +1,10 @@
+- Output is open-collector (recorded as `open-drain`); p. 1 and p. 11 state it may be pulled up to 36 V above `V-` regardless of supply, but Table 7.1 gives no numeric output voltage or output current rating (`Output short-circuit: Continuous`; `max` 4 mA comes from the `V_O` test condition `I_O <= 4 mA` on p. 7; typical `I_SC` is 20 mA).
+- Supply ratings in Table 7.1 (+40 V / ±20 V max) and Table 7.3 (2.2 V to 36 V, ±1.1 V to ±18 V) are `V+ - V-` and written at `V+`; `V-` is `-` because it is a `power-in` pin without a separate limit against ground.
+- Signal input absolute max is `(VS-) - 0.5 V` to `(VS+) + 0.5 V` with ±10 mA diode-clamp current limit (p. 6); only the upper `over-supply` (+0.5 V relative to `V+`) is entered in `limits.csv`.
+- `offset` uses the first 25 C row (`VS = 2.2 V`: ±0.5 mV typ, ±3.5 mV max); the second 25 C row (`VS = 36 V`) is ±0.3 mV typ, ±2.5 mV max (p. 7); `±` is omitted per forms.md rule 4.
+- `supply_current` is per channel (`one`): 55 uA typ at 25 C and 100 uA max over -40 C to +125 C (75 uA max at 25 C, p. 7).
+- `output_low` uses the first `V_O` row (`I_O <= 4 mA`, `VS = 36 V`, overdrive 100 mV: 900 mV max); the `I_O = 0 mA` row is 600 mV max (p. 7).
+- No internal hysteresis, internal reference, thermal shutdown, or 25 C power dissipation rating is printed; pp. 13-14 show external hysteresis using resistor `Rh`.
+- `junction` uses Table 7.1 `T_J` max 150 C (no min; Table 7.1 also lists operating temperature range -55 C to +150 C); `ambient` uses Table 7.3 specified temperature -40 C to 125 C (matching p. 17 Op temp).
+- Package option addendum (pp. 17-18) is dated 29-Nov-2026 while the main datasheet is SBOS589D (revised June 2015); `.B` and `G4` variants and other packages (DCK, DRL, RUG, PW) are excluded from `source.csv`.
+- In `values.csv`, `counts_from` orders pins as `IN-/IN+` and `1IN-/1IN+/2IN-/2IN+` because `facts.py` line 290 calls `.strip("-")` on `pin=`.

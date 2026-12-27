@@ -1,0 +1,26 @@
+part,item,least,typical,most,unit,condition,page
+TLV1701AIDBVR,comparators,-,1,-,x,-,1
+TLV1702AIDGKR,comparators,-,2,-,x,-,1
+all,output,-,open-drain,-,-,-,1
+all,offset,-,0.5,3.5,mV,; TA=25C VS=2.2V,7
+all,offset_hot,-,-,5.5,mV,; TA=-40C..125C,7
+all,hysteresis,-,-,-,-,-,-
+all,bias_current,-,5,15,nA,; TA=25C,7
+all,common_low,0,-,-,V,; V- rail TA=-40C..125C,7
+all,common_high,-,-,0,V,; V+ rail TA=-40C..125C,7
+all,delay_falling,-,460,-,ns,overdrive=100mV,7
+all,delay_rising,-,560,-,ns,overdrive=100mV,7
+all,output_low,-,-,900,mV,isink=..4mA; VS=36V overdrive=100mV,7
+all,output_high,-,-,-,-,-,-
+all,supply_current,-,55,100,uA,; IO=0A typ at 25C max at -40C..125C,7
+all,supply_current_of,-,one,-,-,-,7
+all,reference,-,-,-,-,-,-
+TLV1701AIDBVR,theta_jb,-,60.6,-,C/W,-,6
+TLV1702AIDGKR,theta_jb,-,120.4,-,C/W,-,7
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,6
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+TLV1701AIDBVR,counts_from,-,V+,-,-,pin=IN-/IN+,6
+TLV1702AIDGKR,counts_from,-,V+,-,-,pin=1IN-/1IN+/2IN-/2IN+,6
