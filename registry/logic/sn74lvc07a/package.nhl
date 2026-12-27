@@ -1,0 +1,58 @@
+package "1.0.0"
+brief "6 buffers, open drain, 1.65 V to 5.5 V, TSSOP-14; and 1 more"
+
+use logic/gate
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SCAS595W, revision W, OCTOBER
+// 2016.
+part Sn74lvc07a {
+    class logic
+    brief "SN74LVC07A, 6 buffers, open drain, 1.65 V to 5.5 V, TSSOP-14; and 1 more"
+    param version text
+    catalog "sn74lvc07a.csv"
+    pin 1 1A input supply VCC vih 0.661 216mV vil 0.114 389mV capacitance 5pF leakage 5uA absolute -0.5V..6.5V required
+    pin 2 1Y open-drain supply VCC drive 22.9ohm absolute -0.5V..6.5V max 24mA
+    pin 3 2A input supply VCC vih 0.661 216mV vil 0.114 389mV capacitance 5pF leakage 5uA absolute -0.5V..6.5V required
+    pin 4 2Y open-drain supply VCC drive 22.9ohm absolute -0.5V..6.5V max 24mA
+    pin 5 3A input supply VCC vih 0.661 216mV vil 0.114 389mV capacitance 5pF leakage 5uA absolute -0.5V..6.5V required
+    pin 6 3Y open-drain supply VCC drive 22.9ohm absolute -0.5V..6.5V max 24mA
+    pin 7 GND ground
+    pin 8 4Y open-drain supply VCC drive 22.9ohm absolute -0.5V..6.5V max 24mA
+    pin 9 4A input supply VCC vih 0.661 216mV vil 0.114 389mV capacitance 5pF leakage 5uA absolute -0.5V..6.5V required
+    pin 10 5Y open-drain supply VCC drive 22.9ohm absolute -0.5V..6.5V max 24mA
+    pin 11 5A input supply VCC vih 0.661 216mV vil 0.114 389mV capacitance 5pF leakage 5uA absolute -0.5V..6.5V required
+    pin 12 6Y open-drain supply VCC drive 22.9ohm absolute -0.5V..6.5V max 24mA
+    pin 13 6A input supply VCC vih 0.661 216mV vil 0.114 389mV capacitance 5pF leakage 5uA absolute -0.5V..6.5V required
+    pin 14 VCC power-in draws 3.01mA operating 1.65V..5.5V absolute -0.5V..6.5V
+    param truth number 2
+    param delay time 3.1ns
+    param delay_at voltage 5V
+    param slow time 6.1ns
+    param slow_at voltage 1.8V
+    param quiet current 10uA
+    param uneasy current 500uA
+    param uneasy_drop voltage 600mV
+    need decoupling VCC 100nF within 5mm
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees."
+    assumes "The resistance of its outputs is the highest guaranteed voltage divided by its current, 550 mV at 24 mA."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That an input takes the additional current when it is 600 mV below the supply is an estimate."
+    assumes "The supply at which it begins to work is an estimate, 0.85 times the lowest."
+    behavior "logic/gate/gate.c" { symbol gate; supply VCC on 1.4V off 1.24V }
+    rating { watts watts; theta-ja theta-ja; theta-jb theta-jb; junction ..150C; ambient -40C..125C; esd-hbm 4000V }
+    source {
+        maker "Texas Instruments"; datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc07a.pdf"
+    }
+    footprint "TSSOP-14" {
+        dual 14 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm rect
+        pin1 -4.15mm 1.95mm
+        body 4.4mm x 5mm x 1.2mm color "#202020"
+    }
+    footprint "SOIC-14" {
+        dual 14 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 3.81mm
+        body 3.9mm x 8.65mm x 1.75mm color "#202020"
+    }
+    body 4.4mm x 5mm x 1.2mm color "#202020"
+}

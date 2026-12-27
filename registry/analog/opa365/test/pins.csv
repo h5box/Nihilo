@@ -1,0 +1,14 @@
+part,pad,name,kind
+Opa365aidbvr,1,OUT1,analog
+Opa365aidbvr,2,VEE,power-in
+Opa365aidbvr,3,IN1P,analog
+Opa365aidbvr,4,IN1N,analog
+Opa365aidbvr,5,VCC,power-in
+Opa2365aidr,1,OUTA,analog
+Opa2365aidr,2,INAN,analog
+Opa2365aidr,3,INAP,analog
+Opa2365aidr,4,VEE,power-in
+Opa2365aidr,5,INBP,analog
+Opa2365aidr,6,INBN,analog
+Opa2365aidr,7,OUTB,analog
+Opa2365aidr,8,VCC,power-in
