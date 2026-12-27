@@ -428,11 +428,17 @@ static uint8_t sum_of(const uint8_t *q, size_t n) {
  * known yet where it is, and the packet has to wait for the next one. */
 static bool catches_up(guard *g, const written *w) {
     guard_servo *s = find(g, w->id);
+    /* A goal in the same packet would switch it on again. */
+    const bool lets_go =
+        covers(w, SERVO_REG_TORQUE, 1) && w->data[SERVO_REG_TORQUE - w->at] != 1 && !covers(w, SERVO_REG_GOAL, 2);
     if (w->id == SERVO_EVERYBODY) {
-        for (uint8_t i = 0; i < g->known; i++)
-            if (g->servos[i].behind)
-                return false;
-        return true;
+        bool behind = false;
+        for (uint8_t i = 0; i < g->known; i++) {
+            behind |= g->servos[i].behind;
+            if (lets_go)
+                g->servos[i].wanted = false;
+        }
+        return lets_go || !behind;
     }
     if (s && covers(w, SERVO_REG_TORQUE_LIMIT, 2))
         s->before = 0; /* the program has decided */
