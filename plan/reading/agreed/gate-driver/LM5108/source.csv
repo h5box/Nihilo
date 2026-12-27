@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,LM5108 Robust and Compact 100-V Half-Bridge Gate Driver,-,-,-,-,1
+all,document,SLUSDP6A,-,-,-,-,1
+all,revision,A,-,-,-,-,1
+all,date,JULY 2023,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/lm5108.pdf,-,-,-,-,-
+all,sha256,9299643900ba6ab2344bde2164f5b9c94282661bbd8fb3b67a49991696f91836,-,-,-,-,-
+all,pages,35,-,-,-,-,-
+all,number,LM5108DRCR,VSON-10,-40C..125C,reel 3000,-,28
+all,number,LM5108DRCT,VSON-10,-40C..125C,reel 250,-,28

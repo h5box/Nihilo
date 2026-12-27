@@ -115,6 +115,23 @@ enum { FIRST_MOTOR = 0, FIRST_TIME = 1, FIRST_BUSES = 2, FIRST_BEAT = 3 };
 #endif
 
 enum { IRQ_ADC1_2 = 18 };
+
+/* The controllers of I2C, their clock and that clock's enable */
+#ifdef STM32G031
+#define I2C_BUSES(U) U(I2C1, 0x40005400, RCC_APB1ENR1, 21) U(I2C2, 0x40005800, RCC_APB1ENR1, 22)
+#elif defined STM32G474
+#define I2C_BUSES(U)                                                                                                   \
+    U(I2C1, 0x40005400, RCC_APB1ENR1, 21)                                                                              \
+    U(I2C2, 0x40005800, RCC_APB1ENR1, 22)                                                                              \
+    U(I2C3, 0x40007800, RCC_APB1ENR1, 30)                                                                              \
+    U(I2C4, 0x40008400, RCC_APB1ENR2, 1)
+#else
+#define I2C_BUSES(U)                                                                                                   \
+    U(I2C1, 0x40005400, RCC_APB1ENR1, 21)                                                                              \
+    U(I2C2, 0x40005800, RCC_APB1ENR1, 22)                                                                              \
+    U(I2C3, 0x40007800, RCC_APB1ENR1, 30)
+#endif
+#define I2C_HERTZ HERTZ
 /* One of the four priorities in a register, which a Cortex-M0+ only writes as a whole */
 static inline void priority_put(uint32_t address, int which, int priority) {
     uint32_t at = 8 * ((uint32_t)which & 3), old = io_irq_off();
@@ -164,6 +181,11 @@ static inline uint32_t cycles(void) {
 #endif
 }
 static inline void wait_cycles(uint32_t since, uint32_t n) {
+#ifdef NIHILO_NATIVE
+    uint32_t gone = cycles() - since;
+    if (gone < n)
+        nh_native_pass(n - gone);
+#endif
     while (cycles() - since < n) {
     }
 }
@@ -173,7 +195,11 @@ static inline uint32_t cycles_of_ns(uint32_t ns) {
 
 /* For what runs in every period of a motor: from the flash, each line of 32 bytes that the cache lacks costs
  * some 20 cycles, and a large main() leaves nothing in there. */
+#ifdef NIHILO_NATIVE
+#define IN_RAM
+#else
 #define IN_RAM __attribute__((section(".ramcode"), noinline))
+#endif
 
 /* Cycles since the start; goes on while the core sleeps, wraps around. */
 uint32_t ticks(void);

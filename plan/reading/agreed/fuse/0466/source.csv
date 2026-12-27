@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Littelfuse,-,-,-,-,1
+all,title,466 Series 1206 Fast-Acting Fuse,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,?,-,-,-,-,1
+all,date,06/21/23,-,-,-,-,1
+all,address,https://static.chipdip.ru/lib/279/DOC060279741.pdf,-,-,-,-,-
+all,sha256,ebe7ad3ce21e381a2d55c6f00822cc1ca147b40c725b5ca26c8eba6bddb1f799,-,-,-,-,-
+all,pages,3,-,-,-,-,-
+all,number,0466002.NRHF,1206,-55C..90C,reel 5000,-,3
+all,number,0466005.NRHF,1206,-55C..90C,reel 5000,amps=5A volts=32V,3
+all,number,0466.125NRHF,1206,-55C..90C,reel 5000,amps=0.125A volts=125V,3

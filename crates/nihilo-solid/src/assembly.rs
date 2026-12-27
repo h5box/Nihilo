@@ -627,6 +627,13 @@ struct Seen {
     /// Lines on which one stands in the way of the other.
     blocks: usize,
     touches: usize,
+    /// The least that the front of the moving one is in the back of the other, where it would only have to go back to be free.
+    front_mm: Option<f64>,
+}
+
+/// The smaller of what there is.
+fn least(a: Option<f64>, b: Option<f64>) -> Option<f64> {
+    [a, b].into_iter().flatten().reduce(f64::min)
 }
 
 /// Lines along which something moves.
@@ -661,6 +668,9 @@ fn meet(moving: &[[f64; 2]], standing: &[[f64; 2]], over_mm: f64) -> Seen {
             if deep > TOUCH_MM + over_mm {
                 seen.inside = 1;
                 seen.deep_mm = seen.deep_mm.max(deep);
+                if s[0] < m[0] && s[1] < m[1] {
+                    seen.front_mm = least(seen.front_mm, Some(deep));
+                }
             }
         }
     }
@@ -728,6 +738,7 @@ fn arrive(moving: &[Body], standing: &[&Body], from: (usize, bool), over_mm: f64
                         if seen.inside > 0 {
                             sum.inside += 1;
                             sum.deep_mm = sum.deep_mm.max(seen.deep_mm);
+                            sum.front_mm = least(sum.front_mm, seen.front_mm);
                         }
                     }
                 }
@@ -752,6 +763,7 @@ fn arrive(moving: &[Body], standing: &[&Body], from: (usize, bool), over_mm: f64
         sum.blocks += seen.blocks;
         sum.touches += seen.touches;
         sum.deep_mm = sum.deep_mm.max(seen.deep_mm);
+        sum.front_mm = least(sum.front_mm, seen.front_mm);
     }
     all
 }
@@ -1344,8 +1356,12 @@ impl Site<'_> {
         let others: Vec<Body> = self.bodies.iter().enumerate().filter(|(i, _)| *i != owner).map(|(_, b)| turned(b, 0.0)).collect();
         let others: Vec<&Body> = others.iter().collect();
         let found = |by: f64| arrive(&[turned(&self.bodies[owner], by)], &others, (2, true), 0.0);
-        // What is pressed in is a little deep in others from the beginning.
+        // What is pressed in is a little deep in others from the beginning. If that is so at its front it lies on them; a plug that is held
+        // from its sides is as deep in them as it is long, and may still be pulled down.
         let still = found(0.0);
+        if still.values().any(|s| s.front_mm.is_some_and(|mm| mm <= PRESSED_MM[PRESSED_MM.len() - 1] + TOUCH_MM)) {
+            return 0.0;
+        }
         let lies = |found: &BTreeMap<(usize, usize), Seen>| {
             found.iter().any(|(pair, s)| s.touches > 0 || s.inside > 0 && still.get(pair).is_none_or(|x| x.inside == 0))
         };

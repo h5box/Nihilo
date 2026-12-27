@@ -5,7 +5,7 @@
  * Only the interrupt talks to the hardware. The program fills and empties two rings and wakes it. */
 #include "hal_usb.h"
 #include "board.h"
-#include "stm32.h"
+#include <stm32.h>
 
 /* What the source does not tell with `usb-vendor` and `usb-product`: numbers for trials,
  * https://pid.codes/1209/0001/ */

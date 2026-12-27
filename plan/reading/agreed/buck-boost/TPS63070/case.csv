@@ -1,8 +1,8 @@
 part,item,least,typical,most,page
 all,pads,-,15x,-,39
 all,pitch,-,0.5mm,-,39
-all,span,?,-,?,39
-all,span_along,?,-,?,39
+all,span,2.4mm,-,2.6mm,39
+all,span_along,2.9mm,-,3.1mm,39
 all,lead_length,0.3mm,-,0.5mm,39
 all,lead_width,0.2mm,-,0.3mm,39
 all,body_across,2.4mm,-,2.6mm,39

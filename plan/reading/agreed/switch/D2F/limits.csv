@@ -1,0 +1,5 @@
+part,what,pin,low,high,page
+D2F-01L,amps,,-,0.1A,2
+all,volts,,-,30V,2
+all,ambient,,-40C,85C,3
+D2F-L,amps,,-,2A,2

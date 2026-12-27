@@ -1,4 +1,4 @@
 # Samsung Electro-Mechanics, product page
 part,what,pin,low,high,page
-CL31B106KBHNNNE,volts,,,50V,1
-CL31B106KBHNNNE,ambient,,-55C,125C,1
+Cap10u50v,volts,,,50V,1
+Cap10u50v,ambient,,-55C,125C,1

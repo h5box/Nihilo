@@ -102,6 +102,9 @@ pub enum Expectation {
     /// What the model of the part tells of itself during the window; else what the mean heat of the window
     /// makes of it in the warmest air of the scenario if it goes on like this, by its thermal resistance.
     Temperature { part: PartId, range: Range, from: f64, to: f64 },
+    /// The longest time within the window that the program of a controller goes without a rest: from the end of a sleep
+    /// or `wfi` to the next. Before its first one nothing counts; without any the promise is broken.
+    Busy { part: PartId, range: Range, from: f64, to: f64 },
     /// Half the number of logic transitions during the window divided by its
     /// length. Transitions are those the first input on the net sees; the net
     /// has one.
@@ -135,6 +138,7 @@ impl Expectation {
             Expectation::Volts { range, .. }
             | Expectation::Amps { range, .. }
             | Expectation::Temperature { range, .. }
+            | Expectation::Busy { range, .. }
             | Expectation::Frequency { range, .. }
             | Expectation::Pulses { range, .. }
             | Expectation::Lit { range, .. }
@@ -154,6 +158,7 @@ impl Expectation {
             | Expectation::Volts { from, to, .. }
             | Expectation::Amps { from, to, .. }
             | Expectation::Temperature { from, to, .. }
+            | Expectation::Busy { from, to, .. }
             | Expectation::Frequency { from, to, .. }
             | Expectation::Pulses { from, to, .. }
             | Expectation::LitThroughout { from, to, .. }

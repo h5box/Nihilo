@@ -359,6 +359,7 @@ pub fn run(d: &Design, sc: &Scenario) -> SimReport {
                 (format!("{:.2}V..{:.2}V", range.min.max(-9.0) + 0.08, range.min.max(-9.0) + 0.11), Some(*to))
             }
             Expectation::Amps { to, .. } => ("12.1mA".to_string(), Some(*to)),
+            Expectation::Busy { to, .. } => ("1.4ms".to_string(), Some(*to)),
             Expectation::Temperature { to, .. } => ("41.2C".to_string(), Some(*to)),
             Expectation::Frequency { range, to, .. } => (if range.min > 0.0 { "2.7kHz".into() } else { "0Hz".to_string() }, Some(*to)),
             Expectation::Pulses { to, .. } => ("3".to_string(), Some(*to)),
@@ -391,6 +392,7 @@ fn node(d: &Design, sc: &Scenario, index: usize) -> NodeReport {
                 watched: true,
                 bites: 0,
                 bitten: Default::default(),
+                restless: Default::default(),
                 chip,
                 busy: 0.183,
                 instructions: 21_000_000,

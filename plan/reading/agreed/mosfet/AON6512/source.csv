@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Alpha & Omega Semiconductor,-,-,-,-,1
+all,title,AON6512 30V N-Channel MOSFET,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,2.1,-,-,-,-,1
+all,date,September 2023,-,-,-,-,1
+all,address,https://www.aosmd.com/res/datasheets/AON6512.pdf,-,-,-,-,-
+all,sha256,d10286d0bc388de5cb481748671ce9ffa60a90c8ce073f7ef7b5deac6e3d4d63,-,-,-,-,-
+all,pages,6,-,-,-,-,-
+all,title_b,DFN5x6_8L_EP1_P PACKAGE OUTLINE,-,-,-,-,B1
+all,document_b,PO-00044,-,-,-,-,B1
+all,revision_b,I,-,-,-,-,B1
+all,date_b,-,-,-,-,-,-
+all,address_b,https://www.aosmd.com/sites/default/files/res/package/DFN5x6_8L_EP1_P_0.pdf,-,-,-,-,-
+all,sha256_b,6025d97ac1378e8f6957740620a3a21c5532b410098c0ab0250049243cd607d1,-,-,-,-,-
+all,pages_b,1,-,-,-,-,-
+all,number,AON6512,DFN5x6,-,-,-,1

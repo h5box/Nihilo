@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,NC,no-connect
+all,2,A,passive
+all,3,K,passive
+all,4,NC,no-connect
+all,5,VEE,ground
+all,6,VO,output
+all,7,VO,output
+all,8,VCC,power-in

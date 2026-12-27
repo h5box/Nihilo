@@ -107,17 +107,17 @@ device Shunts {
     }
 }
 
-scenario it for 34ms {
+scenario it for 48ms {
     at 0s set logic.volts 3.3V
     at 0s set gates.volts 12V
     at 0s set source.volts 24V
-    expect current lu 0A..20A from 13ms to 15ms
-    expect current lv 0A..20A from 13ms to 15ms
-    expect current lw 0A..20A from 13ms to 15ms
-    expect current lu 0A..20A from 19ms to 21ms
-    expect current lv 0A..20A from 19ms to 21ms
-    expect current lw 0A..20A from 19ms to 21ms
-    expect current lu 0A..20A from 25ms to 27ms
-    expect current lv 0A..20A from 25ms to 27ms
-    expect current lw 0A..20A from 25ms to 27ms
+    expect current lu 0A..20A from 27ms to 29ms
+    expect current lv 0A..20A from 27ms to 29ms
+    expect current lw 0A..20A from 27ms to 29ms
+    expect current lu 0A..20A from 33ms to 35ms
+    expect current lv 0A..20A from 33ms to 35ms
+    expect current lw 0A..20A from 33ms to 35ms
+    expect current lu 0A..20A from 39ms to 41ms
+    expect current lv 0A..20A from 39ms to 41ms
+    expect current lw 0A..20A from 39ms to 41ms
 }

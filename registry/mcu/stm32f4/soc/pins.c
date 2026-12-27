@@ -1,27 +1,14 @@
-/* pins.c - pads: GPIO (RM chapter 8), the signals that alternate functions bring to them, SYSCFG
- * (RM 9.2) and the detection of edges (EXTI, RM 12.2). */
+/* pins.c - pads: GPIO (RM chapter 8), the signals that alternate functions bring to them, and the
+ * lines of EXTI (RM 12.2). What each chip has of its own stands in its syscfg.c. */
 
 #define PIN_TEXT(port, bit) [P##port##bit] = TEXT(PIN_P##port##bit),
 /* The number of a pin as text, or the name of its macro if this package has no such pin */
 static const char *const pin_texts[PADS] = {PAD_LIST(PIN_TEXT)};
 
-typedef struct function {
-    uint8_t pad, number, block, signal;
-    const char *name;
-} function;
-#define PAD_AF(pad, number, block, signal) {pad, number, B_##block, SIG_##signal, #block "_" #signal},
-/* One that nothing here knows */
-#define PAD_OTHER(pad, number, signal) {pad, number, B_SYS, SIG_OTHER, #signal},
-static const function functions[] = {
-#include PADS_FILE
-};
-#undef PAD_AF
-#undef PAD_OTHER
-enum { FUNCTIONS = sizeof functions / sizeof *functions };
 /* A pad brings out at most that many signals at once, such as TIM2_CH1 and TIM2_ETR. */
 #define FOR_FUNCTIONS(f, which, number_)                                                                               \
-    for (const function *f = functions; f < functions + FUNCTIONS; f++)                                                \
-        if (f->pad == (which) && f->number == (number_))
+    for (const function *f = functions + c->functions_at[which]; f < functions + FUNCTIONS && f->pad == (which); f++)  \
+        if (f->number == (number_))
 
 #define PAD_FORMAT "P%c%d"
 #define PAD_NAME(pad) "ABCDEFGHI"[(pad) >> 4], (pad) & 15
@@ -43,8 +30,8 @@ static uint32_t pad_function(const chip *c, int pad) {
 
 /* The pins of an oscillator that runs, RM 8.3.13 and 8.3.14 */
 static bool pad_taken(const chip *c, int pad) {
-    if (pad == PH0 || pad == PH1)
-        return oscillator_wanted(c, O_HSE) && (pad == PH0 || !(c->rcc.cr & HSEBYP));
+    if (pad == HSE_IN || pad == HSE_OUT)
+        return oscillator_wanted(c, O_HSE) && (pad == HSE_IN || !(c->rcc.cr & HSEBYP));
     if (pad == PC14 || pad == PC15)
         return oscillator_wanted(c, O_LSE) && (pad == PC14 || !(c->rcc.bdcr & LSEBYP));
     return false;
@@ -58,6 +45,10 @@ static nh_out alternate(nh_part *p, chip *c, int pad) {
         nh_out out = b->kind->out && f->signal != SIG_OTHER ? b->kind->out(c, b->n, f->signal) : NH_Z;
         if (out == NH_Z)
             continue;
+#ifdef PULSES
+        if (b->kind == &timer_kind && timer_pulses(c, b->n, f->signal))
+            out = PULSES;
+#endif
         if (result != NH_Z)
             nh_fault(p, "two peripherals drive " PAD_FORMAT " at the same time", PAD_NAME(pad));
         result = out;
@@ -69,6 +60,10 @@ static void pad_drives(nh_part *p, chip *c, int pad, nh_out drive) {
     if (c->drive[pad] == drive)
         return;
     c->drive[pad] = (uint8_t)drive;
+#ifdef PULSES
+    if (drive == PULSES) /* timer.c starts them */
+        return;
+#endif
     nh_drive(p, c->pin_of[pad], drive);
 }
 
@@ -87,6 +82,8 @@ static nh_out pad_wants(nh_part *p, chip *c, int pad) {
 
 /* RM 8.3.12: an analog pin has neither. */
 static nh_out pad_pulls(const chip *c, int pad) {
+    if (c->held && PULLED_IN_RESET(pad))
+        return NH_LOW;
     uint32_t pull = pad_mode(c, pad) == MODE_ANALOG ? 0 : c->port[pad >> 4].pupdr >> 2 * (pad & 15) & 3;
     return pull == 1 ? NH_HIGH : pull == 2 ? NH_LOW : NH_Z;
 }
@@ -219,7 +216,7 @@ static void port_sort(chip *c, int n) {
         if (mode == MODE_OUT && !pad_taken(c, pad))
             port->plain |= BIT(bit);
         bool wakes = exti_ports(c, bit) == (uint32_t)n && ((c->exti.rtsr | c->exti.ftsr) & BIT(bit));
-        if (mode == MODE_ALTERNATE || wakes || (pad == PA9 && usb_listens(c)))
+        if (mode == MODE_ALTERNATE || wakes || pad_minds(c, pad))
             port->heard |= BIT(bit);
     }
 }
@@ -272,8 +269,8 @@ static void pad_level(nh_part *p, chip *c, int pad, bool high) {
     *raw = (uint16_t)(high ? *raw | bit : *raw & ~bit);
     if (pad_mode(c, pad) != MODE_ANALOG && high != sees(c, pad))
         pad_changes(p, c, pad, high);
-    if (pad == PA9 && usb_listens(c))
-        usb_wires(p, c);
+    if (pad_minds(c, pad))
+        pad_minded(p, c, pad);
 }
 
 /* ------------------------------------------------------------------- GPIO */
@@ -292,7 +289,6 @@ enum {
 };
 #define LCKK BIT(16)
 
-/* RM 8.4.1 to 8.4.4: the pins for debugging are set up after a reset, all others are inputs. */
 static void gpio_reset(nh_part *p, chip *c, int n) {
     port *port = &c->port[n];
     if (!c->held)
@@ -301,15 +297,7 @@ static void gpio_reset(nh_part *p, chip *c, int n) {
                 disconnect(p, c, 16 * n + bit, pad_function(c, 16 * n + bit));
     uint16_t idr = port->idr;
     *port = (struct port){.idr = idr};
-    if (n == 0) {
-        port->moder = 0xa8000000;
-        port->ospeedr = 0x0c000000;
-        port->pupdr = 0x64000000;
-    } else if (n == 1) {
-        port->moder = 0x00000280;
-        port->ospeedr = 0x000000c0;
-        port->pupdr = 0x00000100;
-    }
+    port_starts(port, n);
     for (int pad = 16 * n; pad < 16 * n + 16; pad++)
         if (pad_mode(c, pad) == MODE_ALTERNATE)
             connect(p, c, pad, 0);
@@ -325,7 +313,9 @@ static uint32_t gpio_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
     uint32_t *const words[] = {&port->moder, &port->otyper, &port->ospeedr, &port->pupdr,  NULL,
                                &port->odr,   NULL,          NULL,           &port->afr[0], &port->afr[1]};
     uint32_t word = reg >> 2, value = 0;
-    if (word >= sizeof words / sizeof *words) {
+    if (port_has_more(reg)) {
+        return port_reads_more(port, reg) >> 8 * (reg & 3) & lanes(bytes);
+    } else if (word >= sizeof words / sizeof *words) {
         no_register(p, "a GPIO port", reg);
         return 0;
     }
@@ -401,6 +391,10 @@ static void gpio_configure(nh_part *p, chip *c, int n, uint32_t *word, uint32_t 
     for (int bit = 0; bit < 16; bit++)
         if (changed >> bit & 1)
             pad_refresh(p, c, 16 * n + bit);
+#ifdef PULSES
+    if (changed && (functions_change || word == &port->otyper))
+        timers_rewired(p, c);
+#endif
     /* The two wires of SWD are the function 0 of PA13 and PA14. */
     for (int pad = 13; n == 0 && functions_change && pad <= 14; pad++)
         if (changed >> pad & 1)
@@ -444,74 +438,23 @@ static void gpio_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value,
         gpio_configure(p, c, n, &port->afr[1], merged(port->afr[1], value, at, bytes), 8, 4);
         break;
     default:
-        no_register(p, "a GPIO port", reg);
+        if (port_has_more(reg))
+            port_writes_more(p, c, port, reg, value, bytes);
+        else
+            no_register(p, "a GPIO port", reg);
     }
 }
 
 static const block_kind gpio_kind = {.read = gpio_read, .write = gpio_write, .reset = gpio_reset};
 
-/* ----------------------------------------------------------------- SYSCFG */
-
-enum {
-    SYSCFG_MEMRMP = 0x00,
-    SYSCFG_PMC = 0x04,
-    SYSCFG_EXTICR1 = 0x08,
-    SYSCFG_EXTICR4 = 0x14,
-    SYSCFG_CMPCR = 0x20,
-};
+/* ------------------------------------------------------------------- EXTI */
 
 static void ports_sort(chip *c) {
     for (int n = 0; n < PORTS; n++)
         port_sort(c, n);
 }
 
-static void syscfg_reset(nh_part *p, chip *c, int n) {
-    (void)p;
-    (void)n;
-    c->cmpcr = 0;
-    memset(c->exticr, 0, sizeof c->exticr);
-    ports_sort(c);
-}
-
-static uint32_t syscfg_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
-    (void)n;
-    uint32_t value = 0, word = reg & ~3u;
-    if (word >= SYSCFG_EXTICR1 && word <= SYSCFG_EXTICR4)
-        value = c->exticr[(word - SYSCFG_EXTICR1) / 4];
-    else if (word == SYSCFG_CMPCR)
-        value = c->cmpcr;
-    else if (word != SYSCFG_MEMRMP && word != SYSCFG_PMC)
-        no_register(p, "SYSCFG", reg);
-    return value >> 8 * (reg & 3) & lanes(bytes);
-}
-
-static void syscfg_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, int bytes) {
-    uint32_t word = reg & ~3u;
-    value = merged(syscfg_read(p, c, n, word, 4), value, reg & 3, bytes);
-    if (word == SYSCFG_MEMRMP) {
-        if (value & 3)
-            refuse(p, "another memory than the flash at address 0 (SYSCFG_MEMRMP)");
-    } else if (word >= SYSCFG_EXTICR1 && word <= SYSCFG_EXTICR4) {
-        c->exticr[(word - SYSCFG_EXTICR1) / 4] = value & 0xffff;
-        ports_sort(c);
-    } else if (word == SYSCFG_CMPCR) { /* the slopes of the outputs are not modelled: ready at once */
-        c->cmpcr = value & 1 ? 0x101 : 0;
-    }
-}
-
-static const block_kind syscfg_kind = {.read = syscfg_read, .write = syscfg_write, .reset = syscfg_reset};
-
-/* ------------------------------------------------------------------- EXTI */
-
 enum { EXTI_IMR = 0x00, EXTI_EMR = 0x04, EXTI_RTSR = 0x08, EXTI_FTSR = 0x0c, EXTI_SWIER = 0x10, EXTI_PR = 0x14 };
-#define EXTI_LINES 0x7fffffu
-
-/* RM table 61 and section 12.2.5, by line */
-static int exti_irq(int line) {
-    static const uint8_t others[] = {IRQ_PVD,         IRQ_RTC_ALARM,  IRQ_OTG_FS_WKUP, 62 /* Ethernet */,
-                                     IRQ_OTG_HS_WKUP, IRQ_TAMP_STAMP, IRQ_RTC_WKUP};
-    return line <= 4 ? IRQ_EXTI0 + line : line <= 9 ? IRQ_EXTI9_5 : line <= 15 ? IRQ_EXTI15_10 : others[line - 16];
-}
 
 static void exti_irqs(nh_part *p, chip *c) {
     uint32_t on = c->exti.pr & c->exti.imr;
@@ -605,7 +548,15 @@ static const block_kind exti_kind = {.read = exti_read, .write = exti_write, .re
 /* When the supply comes: which pads the package has, and their levels */
 static void pads_find(nh_part *p, chip *c) {
     memset(c->pin_of, NO_PIN, sizeof c->pin_of);
+    /* The table lists one pad after the other. */
+    for (int pad = 0; pad < PADS; pad++)
+        c->functions_at[pad] = FUNCTIONS;
+    for (int i = FUNCTIONS - 1; i >= 0; i--)
+        c->functions_at[functions[i].pad] = (uint16_t)i;
     memset(c->pad_of, NO_PAD, sizeof c->pad_of);
+#ifdef PULSES
+    memset(c->heard, 0, sizeof c->heard);
+#endif
     for (int pad = 0; pad < PADS; pad++) {
         if (pin_texts[pad][0] < '0' || pin_texts[pad][0] > '9')
             continue;

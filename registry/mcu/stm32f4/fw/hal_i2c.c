@@ -1,5 +1,5 @@
 /* hal_i2c.c - the I2C controller of hal.h with I2C1 to I2C3 (RM chapter 27). */
-#include "stm32.h"
+#include <stm32.h>
 
 #define CR1(port) ((port) + 0x00)
 #define PE BIT(0)

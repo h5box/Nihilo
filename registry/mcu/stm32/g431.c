@@ -74,12 +74,12 @@ enum { IRQS = 102 };
     B(CORDIC, 0x40020c00, 0x400, AHB1, 3, cordic_kind, 0)                                                              \
     B(FMAC, 0x40021400, 0x400, AHB1, 4, fmac_kind, 0)                                                                  \
     B(CRC, 0x40023000, 0x400, AHB1, 12, crc_kind, 0)                                                                   \
-    B(RNG, 0x50060800, 0x400, AHB2, 26, absent, 0)                                                                     \
+    B(RNG, 0x50060800, 0x400, AHB2, 26, rng_kind, 0)                                                                   \
     B(LPTIM1, 0x40007c00, 0x400, APB1, 31, lptim_kind, 0)                                                              \
     B(SAI1, 0x40015400, 0x400, APB2, 21, absent, 0)                                                                    \
     B(UCPD1, 0x4000a000, 0x400, APB1_2, 8, absent, 0)                                                                  \
     B(CRS, 0x40002000, 0x400, APB1, 8, crs_kind, 0)                                                                    \
-    B(TAMP, 0x40002400, 0x400, APB1, 10, absent, 0)                                                                    \
+    B(TAMP, 0x40002400, 0x400, APB1, 10, tamp_kind, 0)                                                                 \
     B(RTC, 0x40002800, 0x400, APB1, 10, rtc_kind, 0)
 
 /* name, channels, of these with a complementary output, breaks, bits of RCR, 32 bits, centre-aligned mode,

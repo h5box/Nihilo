@@ -671,6 +671,45 @@ static void a_program_stops_it(void) {
     CHECK(g.state == GUARD_OFF && !rail);
 }
 
+/* LeRobot takes its leave by telling one servo after the other to let go. The arm must not stay stiff for good then,
+ * nor fall. */
+static void a_program_lets_go_of_what_is_held(void) {
+    const uint8_t none = 0, one = 1;
+    uint8_t packet[SERVO_PACKET];
+    moving(6);
+    command(COMMAND_STOP);
+    run(0.1);
+    for (uint8_t id = 1; id < 6; id++)
+        question(packet, servo_write(packet, id, SERVO_REG_TORQUE, &none, 1), 6);
+    /* It has thought better of one. */
+    question(packet, servo_write(packet, 2, SERVO_REG_TORQUE, &one, 1), 6);
+    question(packet, servo_write(packet, 6, SERVO_REG_TORQUE, &none, 1), 6);
+    run(0.1);
+    CHECK(g.state == GUARD_HOLD);
+    question(packet, servo_write(packet, 2, SERVO_REG_TORQUE, &none, 1), 6);
+    run(0.1);
+    CHECK(g.state == GUARD_SINK && servos[0].s.reg[STS_TORQUE] == 1);
+    run(3.2);
+    CHECK(g.state == GUARD_OFF && !rail);
+
+    /* What it said before a stop does not count for the next. */
+    moving(6);
+    command(COMMAND_STOP);
+    run(0.1);
+    for (uint8_t id = 1; id < 6; id++)
+        question(packet, servo_write(packet, id, SERVO_REG_TORQUE, &none, 1), 6);
+    command(COMMAND_CLEAR);
+    run(0.1);
+    command(COMMAND_STOP);
+    run(0.1);
+    question(packet, servo_write(packet, 6, SERVO_REG_TORQUE, &none, 1), 6);
+    run(0.1);
+    CHECK(g.state == GUARD_HOLD);
+    say(packet, servo_write(packet, SERVO_EVERYBODY, SERVO_REG_TORQUE, &none, 1));
+    run(0.1);
+    CHECK(g.state == GUARD_SINK);
+}
+
 /* A servo that gets another number is not missed. */
 static void numbers_change(void) {
     moving(2);
@@ -733,6 +772,12 @@ static void it_catches_up(void) {
     question(packet, servo_write(packet, 1, SERVO_REG_TORQUE, &none, 1), 6);
     run(0.3);
     CHECK(servos[0].s.reg[STS_TORQUE] == 0 && servos[1].s.reg[STS_TORQUE] == 1);
+    /* So does one that says it to all at once, while the others are still on their way. */
+    CHECK(read_board(GUARD_REG_BEHIND) > 0);
+    say(packet, servo_write(packet, SERVO_EVERYBODY, SERVO_REG_TORQUE, &none, 1));
+    run(0.3);
+    for (int i = 0; i < count; i++)
+        CHECK(servos[i].s.reg[STS_TORQUE] == 0);
 }
 
 /* While it holds somebody has to look at it, too. */
@@ -1013,6 +1058,7 @@ int main(void) {
     computer_goes_away();
     short_circuit();
     a_program_stops_it();
+    a_program_lets_go_of_what_is_held();
     numbers_change();
     return 0;
 }

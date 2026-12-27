@@ -3,7 +3,8 @@
 
 #include "hal_motor.h"
 
-enum { SAMPLES = 40, GAIN = 16, SHUNT_MOHM = 10 };
+/* BEGIN: ms, by then a chip that trims its amplifiers has done so */
+enum { BEGIN = 14, SAMPLES = 40, GAIN = 16, SHUNT_MOHM = 10 };
 
 static volatile struct {
     uint32_t left, sum[3], low[3], high[3];
@@ -56,7 +57,7 @@ int main(void) {
     say_number(hal_motor_init(BOARD_DRIVE, &setup, step, NULL));
     say("\n");
     uint32_t none[3], now[3];
-    until(1);
+    until(BEGIN + 1);
     measure(none);
     say("none");
     for (int i = 0; i < 3; i++)
@@ -67,7 +68,7 @@ int main(void) {
         for (int i = 0; i < 3; i++)
             duty[i] = duties[k][i];
         hal_motor_on(BOARD_DRIVE, true);
-        until(6 * (uint32_t)k + 6);
+        until(BEGIN + 6 * (uint32_t)k + 6);
         measure(now);
         say("mA");
         for (int i = 0; i < 3; i++) /* 3.3 V are 65535; the resistors of the offset take 1/48 of the shunt's voltage */

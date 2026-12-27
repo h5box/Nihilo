@@ -204,6 +204,7 @@ impl Promise {
             Expectation::Volts { net: n, from, to, .. } => ("volts", net(n), Throughout, (*from, *to)),
             Expectation::Amps { part: p, from, to, .. } => ("current", part(p), Mean, (*from, *to)),
             Expectation::Temperature { part: p, from, to, .. } => ("temperature", part(p), Throughout, (*from, *to)),
+            Expectation::Busy { part: p, from, to, .. } => ("busy", part(p), Throughout, (*from, *to)),
             Expectation::Frequency { net: n, from, to, .. } => ("frequency", net(n), Mean, (*from, *to)),
             Expectation::Pulses { net: n, from, to, .. } => ("pulses", net(n), Mean, (*from, *to)),
             Expectation::Lit { part: p, by: Some(by), .. } => ("lit", part(p), Sometime, (0.0, *by)),

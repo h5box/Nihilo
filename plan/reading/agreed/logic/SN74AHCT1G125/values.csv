@@ -1,0 +1,37 @@
+part,item,least,typical,most,condition,page
+all,function,-,buffer,-,-,1
+all,gates,-,1x,-,-,1
+all,gate_inputs,-,1x,-,-,8
+all,output,-,three-state,-,-,1
+all,enable_level,-,low,-,-,1
+all,output_low,-,-,0.1V,vcc=4.5V isink=50uA,5
+all,output_low,-,-,0.44V,vcc=4.5V isink=8mA,5
+all,output_high,4.4V,4.5V,-,vcc=4.5V isource=50uA,5
+all,output_high,3.8V,-,-,vcc=4.5V isource=8mA,5
+all,delay,1ns,3.8ns,7ns,vcc=4.5V..5.5V,6
+all,supply_current,-,-,10uA,vcc=5.5V,5
+all,supply_current_step,-,-,1.5mA,vcc=5.5V,5
+all,input_capacitance,-,4pF,10pF,-,5
+all,off_current,-,-,-,-,-
+all,above_supply,-,yes,-,-,4
+all,input_high,-,-,-,pin=nOE vcc=4.5V..5.5V,4
+all,input_high,-,-,-,pin=A vcc=4.5V..5.5V,4
+all,input_low,-,-,-,pin=nOE vcc=4.5V..5.5V,4
+all,input_low,-,-,-,pin=A vcc=4.5V..5.5V,4
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,-,-,-,-
+all,input_pull,-,-,-,-,-
+all,input_current,-,-,1uA,pin=nOE,5
+all,input_current,-,-,1uA,pin=A,5
+all,theta_jb,-,184.4C/W,-,-,5
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,4
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,VCC,-,pin=Y,4
+all,input_high,2V,-,-,pin=nOE vcc=-,4
+all,input_high,2V,-,-,pin=A vcc=-,4
+all,input_low,-,-,0.8V,pin=nOE vcc=-,4
+all,input_low,-,-,0.8V,pin=A vcc=-,4

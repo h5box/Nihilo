@@ -1,0 +1,11 @@
+part,item,least,typical,most,condition,page
+SWPA6045S100MT,inductance,-,10uH,-,-,12
+all,tolerance,-20%,-,20%,-,12
+SWPA6045S100MT,resistance,-,0.048ohm,0.062ohm,-,12
+all,saturation_drop,-,30%,-,-,13
+all,heating_rise,-,40C,-,-,13
+SWPA6045S100MT,resonance,15MHz,-,-,-,12
+all,shield,-,half,-,-,5
+SWPA6045S220MT,inductance,-,22uH,-,-,12
+SWPA6045S220MT,resistance,-,0.089ohm,0.116ohm,-,12
+SWPA6045S220MT,resonance,10MHz,-,-,-,12

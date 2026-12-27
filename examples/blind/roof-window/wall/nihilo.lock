@@ -34,7 +34,7 @@ sha256 = "718ebe968d30d0164f219d8701c1df6e2f31d9406fd2dd33aab4c1f8c7a4646e"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "c793c9a3b0f349e9e14dbbca074b766c4f5037c28e436dcfde86c473edd37510"
+sha256 = "33a7602e135db6d77f63f8e33fae822e4bb610c1458b4665e8ea984b5812324e"
 
 [packages."my/bench"]
 version = "1.0.0"

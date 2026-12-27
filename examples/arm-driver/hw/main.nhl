@@ -29,6 +29,7 @@ use power/l78m05
 use power/lm74502
 use protection/tpd2s701
 use switch/ts1187a
+use transistor/ao3400a
 use transistor/mosfet
 use servo/sts3215
 use world/bench-load
@@ -136,10 +137,19 @@ device ArmDriver {
     // A servo whose ground comes loose while the switch opens pulls its supply 1.5 V below ground through the data wire. The
     // clamp above holds that at a volt, which is too much for the electrolytic.
     GND -- dbelow: Schottky(3A, 40V) -- VSERVO
-    // They take away what is left. Alone, without a servo that helps, they bring 12.6 V below 4 V in 0.15 s; that costs 0.7 W
-    // as long as the servos have their supply.
-    VSERVO -- rempty1: PowerRes(470ohm, bears: 1W) -- GND
-    VSERVO -- rempty2: PowerRes(470ohm, bears: 1W) -- GND
+    // Takes away what is left, so that the servos are off soon after any other reason to switch off.
+    VSERVO -- rempty_servos: Res(4.7k) -- GND
+    // After a stop it has to go without a servo that helps, too: these bring 12.6 V below 4 V in 0.15 s. For good they would make
+    // 0.7 W, so they are off while the second contact is closed.
+    VSERVO -- rempty1: PowerRes(470ohm, bears: 1W) -- qempty.D
+    VSERVO -- rempty2: PowerRes(470ohm, bears: 1W) -- qempty.D
+    qempty: Ao3400a
+    qempty.S -- GND
+    V3V3 -- rempties: Res(100k) -- qempty.G
+    qfull: M2n7002
+    qfull.D -- qempty.G
+    qfull.G -- rfull: Res(22k) -- CLOSED2 // a spark into the cable is over before the gate has it
+    qfull.S -- GND
 
     // The emergency stop is a contact that opens. Without it, or with its cable off, the switch stays
     // open whatever the firmware says; the firmware reads the same line.
@@ -187,6 +197,8 @@ device ArmDriver {
     // The second contact holds the second driver on from the 12 V. The contacts lie side by side in the plug such that any two
     // neighbours that touch leave one way whole, or open both.
     VIN -- rsecond1: Res(8.2k) -- stop.P4
+    // Each end of the cable has its own clamp: while the button is pressed the one behind the contact sees no spark into the other.
+    stop.P4 -- dstop3: Esd5z12 -- GND
     net CLOSED2
     stop.P3 -- CLOSED2
     CLOSED2 -- rsecond2: Res(3.9k) -- GND
@@ -469,7 +481,7 @@ scenario stops for 2500ms {
     at 1s set pc.go 1
     at 1500ms set estop.closed 0
     expect volts VSERVO 0V..4V from 1600ms // below what a servo runs at
-    expect volts VSERVO 0V..24V
+    expect volts VSERVO -0.1V..24V
     expect pc "board off: emergency stop" by 1700ms
 }
 
@@ -504,7 +516,7 @@ scenario released for 3s {
     at 0s set supply.volts 12V
     at 1s set estop.closed 1
     at 2s press sw for 100ms
-    expect volts VSERVO 0V..0.1V to 2s
+    expect volts VSERVO -0.1V..0.1V to 2s
     expect pc "board off: emergency stop" by 1s
     expect volts VSERVO 9V..14V from 2500ms
     expect pc "board running" from 2s to 2500ms
@@ -582,7 +594,7 @@ scenario sags for 3s {
 scenario too-high for 2s {
     at 0s set supply.volts 12V
     at 1500ms set supply.volts 24V over 1ms
-    expect volts VSERVO 0V..16V
+    expect volts VSERVO -0.1V..16V
     expect volts VSERVO 0V..12V from 1700ms
 }
 

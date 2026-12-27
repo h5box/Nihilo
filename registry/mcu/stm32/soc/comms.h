@@ -44,6 +44,8 @@ typedef struct spi {
     uint8_t tx[SPI_FIFO], rx[SPI_FIFO];
     uint64_t ends;                    /* cycle, of a frame that nobody hears */
     bool busy, calls, mosi, last_bit; /* the level of MOSI, and what it will be after the frame */
+    uint8_t gap;                      /* where the pulse of NSS between two frames stands */
+    bool raised;                      /* NSS, by such a pulse */
     bool on_wire;                     /* the runtime carries the frame, and will say that it is over */
     bool data_read, status_read;      /* the first step of clearing OVR, MODF */
     bool selected, holds;             /* as a target: it answers; its last bit stays until SCK is back at rest */
@@ -53,6 +55,15 @@ typedef struct spi {
     uint64_t chosen;                  /* the cycle in which NSS came */
     nh_time rose;                     /* the first edge of the last bit */
 } spi;
+
+typedef struct rng {
+    uint32_t cr, last; /* `last`: the number given last, 0 before the first */
+    uint8_t count;     /* numbers in the buffer */
+    bool started;      /* it has given its first ones */
+    bool works, spare; /* a round is under way; four more wait behind the buffer */
+    bool slow, late;   /* CECS, CEIS */
+    bool calls;
+} rng;
 
 enum { CAN_DEEP = 3, CAN_RAM_WORDS = 212 };
 
@@ -81,19 +92,7 @@ typedef struct fdcan {
     bool got_fd, got_fast; /* REDL and RBRS in PSR */
 } fdcan;
 
-typedef struct i2c {
-    uint32_t cr1, cr2, timingr;
-    uint32_t own[2]; /* OAR1, OAR2 */
-    uint32_t flags;  /* those of ISR that something sets */
-    uint8_t phase, clock, kind;
-    uint8_t shift, txdr, rxdr;
-    uint8_t left, asked;         /* bytes that are still to come, and the last NBYTES */
-    bool tx_full, reads, nack;   /* `nack` is what SDA said when somebody else had it */
-    bool refused;                /* the target has not acknowledged: STOP is next */
-    bool scl_low, sda_low, busy; /* what it drives; between a START and a STOP of anybody */
-    bool calls[2];               /* its interrupts, for events and for errors */
-    nh_time fell, free;          /* its last falling edge of SCL; from when on a START may come */
-} i2c;
+#include "i2c.h"
 
 typedef struct iwdg {
     struct {
@@ -148,6 +147,7 @@ typedef struct comms {
     fdcan can[CANS];
     usb usb;
     crs crs;
+    rng rng;
 #endif
 } comms;
 
@@ -197,7 +197,8 @@ typedef struct comms {
     B(WWDG, 0x40002c00, 0x400, APB1, 11, wwdg_kind, 0)
 
 #define COMMS_CLOCKED(W)                                                                                               \
-    W(SPI1_END, spi_unheard, 0) W(SPI2_END, spi_unheard, 1) W(SPI3_END, spi_unheard, 2) W(WWDG, wwdg_due, 0)
+    W(SPI1_END, spi_unheard, 0)                                                                                        \
+    W(SPI2_END, spi_unheard, 1) W(SPI3_END, spi_unheard, 2) W(WWDG, wwdg_due, 0) W(RNG, rng_due, 0)
 /* The program for layouts finds another one for such a list each time. */
 /* clang-format off */
 #define COMMS_TIMED(W) \

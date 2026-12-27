@@ -1,5 +1,5 @@
 /* hal_watchdog.c - the independent watchdog of hal.h (RM chapter 21). */
-#include "stm32.h"
+#include <stm32.h>
 
 #define IWDG_KR 0x40003000u
 #define IWDG_PR 0x40003004u
@@ -9,7 +9,7 @@
 #define LONGEST_MS 22000
 
 void hal_watchdog_start(uint32_t ms) {
-    uint32_t periods = (ms < LONGEST_MS ? ms : LONGEST_MS) * 47; /* kHz: LSI at its fastest, DS table 35 */
+    uint32_t periods = (ms < LONGEST_MS ? ms : LONGEST_MS) * SLOW_KHZ_MAX;
     uint32_t divider = 0;
     while (periods >> (divider + 2) > 4095)
         divider++;

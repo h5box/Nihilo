@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Alpha & Omega Semiconductor,-,-,-,-,1
+all,title,AON6240 40V N-Channel MOSFET,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.0,-,-,-,-,1
+all,date,September 2023,-,-,-,-,1
+all,address,https://www.aosmd.com/sites/default/files/res/datasheets/AON6240.pdf,-,-,-,-,-
+all,sha256,6dfe50f7a90fd7387b35e36879c2fe92b4c0417b2c0062c56829e4d061d19604,-,-,-,-,-
+all,pages,6,-,-,-,-,-
+all,title_b,DFN5x6_8L_EP1_P PACKAGE OUTLINE,-,-,-,-,B1
+all,document_b,PO-00044,-,-,-,-,B1
+all,revision_b,I,-,-,-,-,B1
+all,date_b,-,-,-,-,-,-
+all,address_b,https://www.aosmd.com/sites/default/files/res/package/DFN5x6_8L_EP1_P_0.pdf,-,-,-,-,-
+all,sha256_b,6025d97ac1378e8f6957740620a3a21c5532b410098c0ab0250049243cd607d1,-,-,-,-,-
+all,pages_b,1,-,-,-,-,-
+all,number,AON6240,DFN5x6-8,-,-,-,1

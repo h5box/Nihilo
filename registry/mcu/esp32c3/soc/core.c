@@ -199,7 +199,9 @@ void esp32c3_event(nh_part *p, void *state, nh_cpu_event event, uint32_t arg) {
     chip *c = state;
     begin(p, c);
     if (event == NH_CPU_WFI) {
-        if (!irq_pending(c)) {
+        if (irq_pending(c)) {
+            nh_core_passes(p);
+        } else {
             c->mpccr = cycles(c);
             c->sleep = IN_WFI;
             c->cpu.asleep = 1;

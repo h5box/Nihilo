@@ -1055,6 +1055,24 @@ fn an_unplaced_capacitor_is_offered() {
     assert!(d.part_by_path("mcu.c_vdd").is_none());
 }
 
+/// An amplifier with one supply has its lower pin on ground: a capacitor from there to ground would be one of a net to itself.
+#[test]
+fn a_supply_pin_on_ground_gets_no_capacitor() {
+    let package = "package \"1.0.0\"\nbrief \"t\"\npart Amp {\nclass logic\nbrief \"t\"\npin 1 VEE power-in operating -18V..0V\n\
+         pin 2 VCC power-in operating 3V..18V\nneed decoupling VCC 100nF within 5mm\nneed decoupling VEE 100nF within 5mm\n\
+         source { mpn \"A-1\"; cpl 0deg; maker \"t\"; lcsc \"C1\"; price 0.01USD; as-of \"2026-07-28\" }\n\
+         footprint \"d\" { dual 2 pitch 0.8mm span 1.4mm pad 0.5mm x 0.3mm }\n}\n";
+    let made = |vee: &str| {
+        let source =
+            device("V5 -- a.VCC\nnet VN -5V\na: Amp\nN -- a.VEE").replace("N -- a.VEE", vee).replace(HEAD, &format!("{HEAD}use a/amp\n"));
+        let c = run_with(&[("a/amp", package.into())], &source);
+        let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+        (d.part_by_path("a.c_vcc").is_some(), d.part_by_path("a.c_vee").is_some())
+    };
+    assert_eq!(made("GND -- a.VEE"), (true, false));
+    assert_eq!(made("VN -- a.VEE"), (true, true));
+}
+
 /// 10 nF are not on the line of the assembler, 100 nF are: where both are wanted, one kind is bought. With the real catalog.
 #[test]
 fn a_capacitor_is_like_the_others() {
@@ -1885,6 +1903,8 @@ fn numbers_of_pulses_and_pixels() {
     let many = f64::INFINITY;
     for (line, low, high, when) in [
         ("pulses led 3", 3.0, 3.0, (Some(0.0), Some(2.0))),
+        ("busy ..2ms", f64::NEG_INFINITY, 2e-3, (Some(0.0), Some(2.0))),
+        ("busy mcu ..2ms from 1s", f64::NEG_INFINITY, 2e-3, (Some(1.0), Some(2.0))),
         ("pulses led 3..5 from 1s", 3.0, 5.0, (Some(1.0), Some(2.0))),
         ("lit oled 200..", 200.0, many, (None, None)),
         ("lit oled 1 by 1s", 1.0, 1.0, (None, Some(1.0))),
@@ -1894,15 +1914,18 @@ fn numbers_of_pulses_and_pixels() {
     ] {
         let d = design(&source(&format!("expect {line}")));
         let (range, times) = match d.scenarios[0].expects[0].check {
-            Expectation::Pulses { range, from, to, .. } | Expectation::LitThroughout { range, from, to, .. } => {
-                (range, (Some(from), Some(to)))
-            }
+            Expectation::Pulses { range, from, to, .. }
+            | Expectation::Busy { range, from, to, .. }
+            | Expectation::LitThroughout { range, from, to, .. } => (range, (Some(from), Some(to))),
             Expectation::Lit { range, by, .. } => (range, (None, by)),
             ref other => panic!("{line}: {other:?}"),
         };
         assert_eq!((range, times), (Range::new(low, high), when), "{line}");
     }
     for (line, code) in [
+        ("busy oled ..2ms", "E070"),
+        ("busy nobody ..2ms", "E040"),
+        ("busy", "E021"),
         ("lit oled 5 from 1s to 1s", "E070"),
         ("lit oled 5 from 1s by 2s", "E021"),
         ("lit oled 5V", "E021"),

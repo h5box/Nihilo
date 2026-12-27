@@ -15,6 +15,7 @@ pub use packages::headers;
 use crate::aot;
 use crate::cc::{Built, Cc, Key, parallel};
 use crate::elf::{Elf, Section, Segment};
+use crate::native::{self, Native};
 use crate::ops::InstructionSet;
 use crate::thumb::Core;
 use header::Header;
@@ -44,6 +45,8 @@ pub struct Firmware {
     pub flash_bytes: u32,
     /// Static data. Unknown and therefore 0 for a finished image.
     pub ram_bytes: u32,
+    /// So much of it gets its first values from flash.
+    pub filled_bytes: u32,
     /// Where the stack begins, `_estack` of the linker script: what lies above is not the program's. The end of the RAM
     /// if the file does not say it.
     pub stack_top: u32,
@@ -51,6 +54,8 @@ pub struct Firmware {
     pub value_parts: Vec<PartId>,
     /// What clang has to say about the sources.
     pub warnings: Diags,
+    /// The same sources for this computer, if the package of the chip can do that.
+    pub native: Option<Native>,
 }
 
 /// The files of the project that its firmware is compiled from, headers included.
@@ -167,6 +172,11 @@ struct Unit {
     spare: bool,
 }
 
+/// How the linker scripts know the n-th file of the program.
+fn program_file(n: usize) -> String {
+    format!("program-{n:03}.o")
+}
+
 struct Job<'a> {
     p: &'a Project,
     mcu: &'a McuInfo,
@@ -194,7 +204,7 @@ impl Job<'_> {
             Some(_) => self.with_lines(&units, &flags)?,
             None => self.compile(&units, &flags)?,
         };
-        let objects: Vec<PathBuf> = built.iter().map(|b| b.path.clone()).collect();
+        let objects = self.called(&units, &built)?;
         let some = |spare: bool| units.iter().zip(&objects).filter(move |(u, _)| u.spare == spare).map(|(_, o)| o.clone());
         let elf = self.cc.program(&Vec::from_iter(some(false)), &self.link_flags(&others.script, &others.routines, some(true)), "elf");
         let elf = elf.map_err(|e| explain::linking(e, self, &units, &objects))?;
@@ -208,9 +218,31 @@ impl Job<'_> {
             return Ok(f);
         }
         f.warnings = self.warnings(&units, &built, &flags, &origins)?;
-        f.warnings.extend(elf.warnings);
+        f.warnings.extend(elf.warnings.clone());
         f.value_parts = self.value_parts(&units, &origins)?;
+        if self.mcu.native && f.loaded.is_none() {
+            let mut native = self.native(&units, &objects, &others.routines, &origins)?;
+            native.flags.push(format!("-DNIHILO_FILLED_WORDS={}", f.filled_bytes.div_ceil(4)));
+            native.flags.push(format!("-DNIHILO_ZEROED_WORDS={}", f.ram_bytes.saturating_sub(f.filled_bytes).div_ceil(4)));
+            f.native = Some(native);
+        }
         Ok(f)
+    }
+
+    /// The objects as the linker gets them: those of the user under names that a linker script can tell from the others.
+    fn called(&self, units: &[Unit], built: &[Built]) -> Result<Vec<PathBuf>, Diag> {
+        let mut users = Vec::new();
+        for b in units.iter().zip(built).filter(|(u, _)| u.of_user).map(|(_, b)| b) {
+            let bytes = std::fs::read(&b.path).map_err(|e| Diag::error("T001", format!("cannot read {}: {e}", b.path.display())))?;
+            users.push((program_file(users.len()), bytes));
+        }
+        let dir = self.cc.directory(users)?;
+        let mut number = 0..;
+        let mut place = |u: &Unit, b: &Built| match u.of_user {
+            true => number.next().map_or_else(|| b.path.clone(), |n: usize| dir.join(program_file(n))),
+            false => b.path.clone(),
+        };
+        Ok(units.iter().zip(built).map(|(u, b)| place(u, b)).collect())
     }
 
     /// Arguments for clang. With `marked`, it reports each use of the value of a
@@ -223,7 +255,8 @@ impl Job<'_> {
                      -Wall -Wextra -Werror=date-time";
         flags.extend(fixed.split_whitespace().map(String::from));
         flags.extend(self.mcu.cflags.iter().cloned());
-        if self.texts().any(|t| t.contains("_FILE")) {
+        const OF_FILES: [&str; 3] = ["__FILE", "__BASE_FILE", "__builtin_FILE"];
+        if self.texts().any(|t| OF_FILES.iter().any(|name| t.contains(name))) {
             // For __FILE__ and its relatives: the directories have other names
             // after each change, and on each machine.
             for dir in origins {
@@ -238,9 +271,30 @@ impl Job<'_> {
         Ok(flags)
     }
 
+    /// The files of the user, of the packages and what a C library would bring, without what stands in for instructions that a
+    /// chip lacks.
+    fn native(&self, units: &[Unit], objects: &[PathBuf], routines: &Path, origins: &[PathBuf]) -> Result<Native, Diag> {
+        let wanted = |file: &Path| file.parent() != Some(routines) || file.file_name().is_some_and(|name| name == packages::MATH);
+        let of = |(u, object): (&Unit, &PathBuf)| {
+            let unreadable = |why: String| Diag::error("T001", format!("cannot read {}: {why}", object.display()));
+            let bytes = std::fs::read(object).map_err(|e| unreadable(e.to_string()))?;
+            native::Unit::of(u.file.clone(), u.spare, &bytes).map_err(unreadable)
+        };
+        let units = units.iter().zip(objects).filter(|(u, _)| wanted(&u.file)).map(of).collect::<Result<_, _>>()?;
+        let mut headers = self.packages.headers(&origins[1]);
+        headers.push(("board.h".into(), self.header.text(false)));
+        headers.push(("nh_native.h".into(), native::HEADER.into()));
+        let mut flags: Vec<String> = self.mcu.cflags.iter().filter(|f| f.starts_with("-D")).cloned().collect();
+        flags.push(format!("-I{}", self.cc.directory(headers)?.display()));
+        flags.push(format!("-I{}", origins[1].join(&self.packages.include).display()));
+        flags.extend(self.macros.iter().cloned());
+        Ok(Native { units, flags })
+    }
+
     fn link_flags(&self, script: &Path, routines: &Path, spare: impl Iterator<Item = PathBuf>) -> Vec<String> {
         let mut flags = target(self.mcu);
-        flags.extend(["-nostdlib", "-fuse-ld=lld", "-Wl,--gc-sections"].map(String::from));
+        // -O0: strings stay with the file that has them. Joined ones lie in the order of their hashes, and one more would move them all.
+        flags.extend(["-nostdlib", "-fuse-ld=lld", "-Wl,--gc-sections", "-Wl,-O0"].map(String::from));
         flags.extend(self.mcu.cflags.iter().cloned());
         // For scripts that include others.
         for dir in script.parent().into_iter().chain([routines]) {
@@ -390,6 +444,8 @@ impl Firmware {
         let loaded = loaded(&file, mcu);
         let image = if loaded.is_some() { Vec::new() } else { image(&file, mcu)? };
         let end = mcu.ram_base.saturating_add(mcu.ram_bytes);
+        let copied = |s: &&Segment| s.address != s.stored && s.address.wrapping_sub(mcu.ram_base) < mcu.ram_bytes;
+        let filled_bytes = file.segments.iter().filter(copied).map(|s| s.bytes.len() as u32).sum();
         let inside = |at: &u32| *at > mcu.ram_base.saturating_add(ram_bytes) && *at <= end;
         Ok(Firmware {
             chip: 0,
@@ -398,12 +454,14 @@ impl Firmware {
             sha256: Sha256::digest(loaded.as_ref().map_or(&image, |(_, bytes)| bytes)).iter().map(|b| format!("{b:02x}")).collect(),
             flash_bytes: image.len() as u32,
             ram_bytes,
+            filled_bytes,
             stack_top: file.symbols.iter().find(|s| s.name == "_estack").map(|s| s.address).filter(inside).unwrap_or(end),
             value_parts: Vec::new(),
             warnings: Diags::default(),
             image,
             loaded,
             uf2: mcu.uf2,
+            native: None,
         })
     }
 

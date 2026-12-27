@@ -229,6 +229,8 @@ Elements with their terminals and parameters; `=` gives the default:
   `en_volts=0` (works from 1 V on `in`), `out_ohms=0.02`, `line=0.001`, `soft_start=0`
 - `switch` a b: `ron=0.05`, `roff=1e9`, `closed=0`, `limit=0` (none), either way; `arc=0`: a contact of metal that opens with more than 0.4 A
   goes on conducting at 12 V and, as its gap grows, at up to so many volts. A relay has here the direct voltage that its sheet lets it switch
+  `only PARAM` at its end: with 0 for this parameter of the part no pin has it, so a board that does not ask for it does not pay for solving
+  its nets together. `At32m412cb(amplifiers: 1)` has its amplifiers in the circuit
 - `supply` plus minus: `volts`, `ohms=0.1`
 - `load` plus minus: `amps`, `volts_min=1`
 - `battery` plus minus: `v0 v20 v40 v60 v80 v100` without load at this charge in percent, `ohms`, `r1=0` and `c1=0` in parallel behind them,
@@ -252,7 +254,7 @@ those of `exclude` in docs/LANGUAGE.md, "When a part breaks".
 
 ## Stimuli
 
-**`stimulus NAME START MIN..MAX [bench MIN..MAX] [[passing] [instrument] | differs] "what it means" [ask "what" "the same in Chinese" within
+**`stimulus NAME START MIN..MAX [bench MIN..MAX] [[passing] [instrument] | differs] [aside] "what it means" [ask "what" "the same in Chinese" within
 ERROR] [hand "what a person does" "the same in Chinese"]`** is what the world does to the part, or how pieces differ. Scenarios set it; the red
 team turns it to both ends of the range, a sensor for a while, any other part from first to last, and the device has to keep its promises.
 
@@ -269,6 +271,8 @@ team turns it to both ends of the range, a sensor for a while, any other part fr
   promises hold with each end, also mixed by `tolerance`. Not for a temperature, a load or a hand, whose change passes (`R014`); other parts
   need no such word.
 
+- `aside`: neither a hand nor the weather does it to a finished device, `stimulus hours 0 0..1 aside "1: hours go by"`. The page of `nihilo demo`
+  has it, like those with `instrument` or `differs`, under what else may be different, and not among what one does. Nothing else changes.
 - `bench 100..1000`: what there is where boards are tested, `stimulus lux 0 0..65535 bench 100..1000 "light on it"`; of what pieces differ in,
   all that the maker calls good. If omitted, the whole range, or the start value if a scenario changes the stimulus (`Q010`).
 - `ask`: what a person at the bench can measure, such as the warmth of the air. `test.py` asks once and holds every number against the
@@ -281,8 +285,10 @@ team turns it to both ends of the range, a sensor for a while, any other part fr
 
 **`behavior "file.c"`** adds in C, against `nh_model.h`, what elements cannot express. Sine, exponential, power and the like come from `nh_math.h`
 (`nh_sin`, `nh_exp`, `nh_pow`): those of the system end in other digits on another one. `lines` in its block: the model does nothing with a text
-before the end of the line (S030). The model of a converter calls `nh_converted` with the pin and the number that firmware gets: `nihilo small` compares
-those, and allows a number in a text to be another one only behind one that was told. `long` has 32 bits on Windows: take `int64_t`. **`tells temperature`**: the model calls `nh_tell(p,
+before the end of the line (S030). The model of a converter calls `nh_converted` with the pin, the number that it told and the highest
+that it can tell, and hands on to the firmware what comes back: `nihilo small` compares those, and allows a number in a text to be another one only behind one that was told. `nh_converted_from` is the same for a number with a sign. Where the last bits are noise it leaves them out, as `nh_converted_within` does: two simulations agree
+in volts, not in noise. A model that waits for a voltage asks with
+`nh_call_when` to be told, and looks itself only where the answer is false: looking every few microseconds is most of the work of a small form. `long` has 32 bits on Windows: take `int64_t`. **`tells temperature`**: the model calls `nh_tell(p,
 NH_TEMPERATURE, celsius)` whenever it knows how warm the part is.
 
 **`driver`** lists C files that are compiled into every firmware with this part, and headers that firmware includes; other headers lie beside it
@@ -303,9 +309,14 @@ code includes `cortex.h` and the linker script ends with `INCLUDE cortex.ld`; bo
 
 - `startup` may name files of a package behind `use`, for chips that share drivers: `mcu/rp2040` starts with some of `mcu/rp2350`. What such a
   file includes with `<..>` comes from the directory `include` of the chip that is built for, what it includes with `".."` from beside it.
+- the linker gets the files of the program behind the drivers, as `program-000.o`, `program-001.o` and so on. A linker script that puts the drivers
+  first, then the constants of the program, then its code and `main()` last leaves everything else where it was when `main()` grows, and what has not
+  moved is not translated again. `cortex.ld` does so.
 - `ram-script "fw/x-ram.ld"`: the linker script of a program that lies in the RAM alone, which `memory = "ram"` in `nihilo.toml` asks for. The
   model finds where it begins in `nh_firmware.loaded_base`.
 - `uf2 3834380118`: the number of the family in a UF2 file, for chips that appear as a drive. `nihilo firmware` then writes one.
+- `native`: start-up code and drivers can also be compiled for the computer that plays the device, where a call takes the time that it has on
+  the chip. `nh_native.h` says what the package defines for it. The small form of a device with a bridge is made so.
 - `window 10KiB at 0x10000000 of 0x20005800`: the 10 KiB from `0x10000000` on are those from `0x20005800` on.
 - `data-ram 64KiB at 0x10000000`: a second RAM without code; `nh_soc.ram` has its bytes behind those of `ram`.
 - `mapped 64KiB`: what stands at the addresses of the flash is chosen by the program, in pages of this size. The model keeps the table and
@@ -348,7 +359,9 @@ function out pin { map { pin PB2 PB1 PA0 } }
 ```
 
 Two functions coexist if they use different pins, claim different channels, and agree on every `remap` field both mention. `attr complementary
-1` in the block of a `map` hands anything else to the firmware, here the inverted output of a timer. `function adc in against VDDA { .. }`
+1` in the block of a `map` hands anything else to the firmware, here the inverted output of a timer. `attr line-by-number 1` at the map of
+`function in` says that pins whose names end in the same number share one line that wakes the chip: inputs then get pins of different numbers
+as long as there are some. `function adc in against VDDA { .. }`
 names the pin whose voltage a converter compares with (C069).
 
 ## Demands and ratings
@@ -401,6 +414,10 @@ names the pin whose voltage a converter compares with (C069).
   when soldering by hand.
 
 `accessory 2 "what it is" { .. }`, beside `source` and in its words, has to be bought along with the part.
+
+`mate "housing XHP-3" { .. }` of a connector, in the same words, is what the end of a cable gets that goes into it, and
+`mate each "contact SXH-001T-P0.6" { .. }` what each wire gets there. They are bought for the cables of a machine and for no board alone. If the plug is an
+`accessory` already, `plug` with its number is enough: the machine then counts it once.
 
 ## Footprints
 

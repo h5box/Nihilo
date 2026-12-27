@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,TPS25924x 12-V eFuse with Over Voltage Protection and Blocking FET Control,-,-,-,-,1
+all,document,SLVSCU9B,-,-,-,-,1
+all,revision,B,-,-,-,-,1
+all,date,AUGUST 2015-REVISED SEPTEMBER 2016,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps25924.pdf,-,-,-,-,-
+all,sha256,273c83fdf79f5feaeeb50447125274dbb9c16ece8191a1b1f6627b056cd1e2ae,-,-,-,-,-
+all,pages,36,-,-,-,-,-
+all,number,TPS259240DRCR,VSON-10,-40C..85C,reel 3000,-,28
+all,number,TPS259241DRCR,VSON-10,-40C..85C,reel 3000,after_fault=retry,28
+all,number,TPS259240DRCT,VSON-10,-40C..85C,reel 250,-,28
+all,number,TPS259241DRCT,VSON-10,-40C..85C,reel 250,after_fault=retry,28

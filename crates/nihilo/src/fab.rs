@@ -6,6 +6,7 @@ use crate::package::{DIR, Package, Source, changed, source_state};
 use crate::stages::{Sound, attacked, broken, covered, left_behind, planned, sound};
 use crate::steps::{self, Drawn};
 use crate::weight::Weight;
+use crate::words::Table;
 use crate::{Context, Done, Outcome, beds, board_picture, jig_sheet, prints, redteam, report, sim, solids, view, whole};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::math::Exact as _;
@@ -36,6 +37,11 @@ pub struct Fab {
     #[arg(long, conflicts_with = "draft")]
     #[serde(default)]
     pub test_later: bool,
+    /// Of a machine: also write its labels, its wiring and the page of its steps in the language of this table, words.zh.csv
+    #[arg(long, value_name = "CSV")]
+    #[serde(default)]
+    #[schemars(with = "Option<String>")]
+    pub words: Option<Table>,
     /// How many complete attempts at the layout to choose from
     #[arg(long, default_value_t = LayoutOptions::default().effort)]
     #[serde(default = "effort")]
@@ -119,6 +125,10 @@ impl Fab {
     pub fn run(&self, ctx: &mut Context) -> Done {
         if let Found::Machine(m) = Found::load(&ctx.dir)? {
             return whole::fab(self, &m, ctx);
+        }
+        if self.words.is_some() {
+            let e = Diag::error("M020", "`--words` is for the package of a machine, and this is a device");
+            return Err(e.help("`nihilo solids --words` writes the page of its steps in another language").into());
         }
         let mut s = match sound(ctx)? {
             Ok(s) => s,

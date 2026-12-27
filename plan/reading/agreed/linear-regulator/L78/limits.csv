@@ -1,0 +1,17 @@
+part,what,pin,low,high,page
+all,amps,,-,1.5A,1
+all,absolute,IN,-,?,4
+L7805CV,operating,IN,?,?,13
+L7805CDT-TR,operating,IN,?,?,13
+all,watts,,-,-,-
+L7805CV,theta-ja,,-,50C/W,4
+L7812CV,theta-ja,,-,50C/W,4
+all,junction,,0C,125C,4
+all,ambient,,-,-,-
+all,esd-hbm,,-,-,-
+all,absolute,INPUT,-,?,4
+L7805CV,operating,INPUT,?,?,13
+L7805CDT-TR,operating,INPUT,?,?,13
+L7812CV,operating,IN,?,?,18
+L7812CV,operating,INPUT,?,?,18
+L7805CDT-TR,theta-ja,,-,100C/W,4

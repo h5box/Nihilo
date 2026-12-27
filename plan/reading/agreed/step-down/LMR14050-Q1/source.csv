@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"LMR14050-Q1 SIMPLE SWITCHER® Power Converter, 40V, 5A, Automotive, Step-Down Converter With 40µA IQ",-,-,-,-,1
+all,document,SNVSAG2B,-,-,-,-,1
+all,revision,B,-,-,-,-,25
+all,date,December 2024,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/lmr14050-q1.pdf,-,-,-,-,-
+all,sha256,cefdbbf1b3380e4ffc1173c110996d44bc5fb6b2a9117a9c7e3976a40101dbf4,-,-,-,-,-
+all,pages,38,-,-,-,-,-
+all,number,LMR14050SQDDARQ1,HSOIC-8,-40C..125C,reel 2500,-,27
+all,number,LMR14050SQDDAQ1,HSOIC-8,-40C..125C,tube 75,-,27
+all,number,LMR14050SSQDDAQ1,HSOIC-8,-40C..125C,tube 75,-; spread spectrum,27
+all,number,LMR14050SSQDDARQ1,HSOIC-8,-40C..125C,reel 2500,-; spread spectrum,27

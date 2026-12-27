@@ -609,6 +609,29 @@ fn expect(n: &Syntax, d: &Design, duration: f64) -> Result<(Option<usize>, Expec
             let (from, to) = window(&mut a)?;
             Expectation::Temperature { part, range, from, to }
         }
+        // expect busy ..2ms, or expect busy hub.mcu ..2ms
+        "busy" => {
+            let mut all = d.mcus();
+            let named = a.peek().filter(|arg| matches!(arg.value, Value::Path(_)));
+            let part = match (named, all.next(), all.next()) {
+                (Some(arg), ..) => {
+                    let part = find_part(d, a.next("a controller")?)?;
+                    if !d.is_mcu(part) {
+                        return Err(Diag::error("E070", format!("no program runs in {}", d.parts[part].path)).at(&arg.span));
+                    }
+                    part
+                }
+                (None, Some(only), None) => only,
+                (None, one, _) => {
+                    let what = if one.is_some() { "several controllers" } else { "no controller" };
+                    let e = Diag::error("E070", format!("the device has {what}, so whose program shall rest?")).at(&first.span);
+                    return Err(if one.is_some() { e.help("name one: `expect busy mcu ..2ms`") } else { e });
+                }
+            };
+            let range = a.range(Unit::Second)?;
+            let (from, to) = window(&mut a)?;
+            Expectation::Busy { part, range, from, to }
+        }
         "frequency" => {
             let net = logic(&mut a)?;
             let range = a.range(Unit::Hertz)?;

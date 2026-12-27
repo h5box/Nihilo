@@ -1,0 +1,31 @@
+part,item,least,typical,most,condition,page
+all,tells,-,sine,-,-,3
+all,turn,-,180deg,-,-,13
+all,output_low,-,-,-,-,-
+all,output_high,-,-,-,-,-
+all,resolution,-,-,-,-,-
+all,linearity,-,0.1deg,0.35deg,-,7
+all,noise,-,0.01deg,0.06deg,-,7
+all,field,20mT,-,?,-,4
+all,gap,-,-,-,-,-
+all,die_depth,0.175mm,0.24mm,0.305mm,-,12
+all,delay,-,1.6us,-,-,7
+all,update,-,-,-,-,-
+all,supply_current,-,5mA,10mA,-,5
+all,startup_time,-,38us,85us,-,5
+all,input_high,0.65xVCC,-,-,pin=nSLEEP vcc=-,5
+all,input_high,0.65xVCC,-,-,pin=TURNS vcc=-,6
+all,input_low,-,-,0.3xVCC,pin=nSLEEP vcc=-,5
+all,input_low,-,-,0.3xVCC,pin=TURNS vcc=-,6
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,500kohm,-,pin=nSLEEP,28
+all,input_pull,-,down,-,pin=nSLEEP,28
+all,input_current,-,-,-,-,-
+all,theta_jb,-,88.7C/W,-,-,4
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,170C,-,4
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,VCC,-,pin=nSLEEP,4

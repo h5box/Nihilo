@@ -245,12 +245,36 @@ than at 100 kHz.
 The same control, built for a Cortex-M4F and run by QEMU, comes to the same bits over some hundred
 thousand periods. A period takes 1440 instructions, 1800 at most. `hal_motor.h` leaves 25 us at 20 kHz from the middle
 of a period until the duties have to be written. On the simulated STM32G431 at 170 MHz the firmware of `examples/joint24` begins
-6.6 us behind the middle, has written them after 22.2 us and reads the encoder afterwards; interrupts keep the core busy for
+6.6 us behind the middle, has written them after some 22 us and reads the encoder afterwards; interrupts keep the core busy for
 30 us of each 50. That holds with the code of the loop in RAM: from the flash of this chip, with its wait states and 1 KiB
 of cache, the interrupt took 48 us, the main loop starved and the joint took its hub for silent. So `foc.c` and `joint.c` ask for
 the section `.ramcode` when clang builds them for an Arm core, some 11 KiB together with the interrupt of the example; for
 another compiler or chip that is up to whoever uses them. Duties that come late count one period later: the current then
 overshoots.
+
+### On a chip with 16 KiB of RAM
+
+The AT32M416 has as much flash as the STM32G431, half of its RAM, a clock of 180 MHz and CAN FD. Its flash waits five cycles and has no cache. Can it
+carry this joint? A copy of `examples/joint24` with that chip in the place of the other was built and simulated; the example itself stays on its
+STM32G431. All of the code that runs in every period has to be in RAM, `period()` of the example too, and that does not fit together with all the
+rest of `foc.c` and `joint.c`:
+
+| what stands in RAM | bytes without the stack |
+|---|---|
+| all of `foc.c` and `joint.c`, `period()`, the interrupt of `hal_motor.h` | 18644: does not link |
+| without what runs once, or when somebody asks for it: `joint_temperatures()`, `foc_tune()`, `foc_tracker_init()` and all of `joint.c` from `joint_sane()` on | 15776: links, and the stack does not fit |
+| without `calibrate()` as well | 13324 |
+
+The stack takes 1208 bytes, and 1308 while the joint calibrates itself, so the last cut leaves some 1.7 KiB. Of these 13324 bytes 8.9 KB are code; the
+joint has 1.4 KB, received frames 1.4 KB, received characters 0.5 KB.
+
+With it the duties are written 23.3 us behind the middle of a period, 23.6 at most, where 25 are allowed: the converters are done 6.9 us behind the
+middle, the rest is `period()`. That already has `sinks_step()` behind `read_encoder()`, for the duties do not need it, which saves 0.4 us. The whole
+interrupt takes 30 us of 50, 40 at most. With `period()` and the interrupt of the driver in flash the duties came after 27.3 us, every one a period late. All 23 scenarios
+of the example pass on this chip. Calibrated from flash it finds 55.5 mohm, 27.8 uH and 7 pole pairs, where the same scenario on the
+STM32G431 finds 54.6 mohm, 27.8 uH and 7; one single period, soon after its start, takes 120 us there and 83 on the STM32G431, and the measurement bears it.
+
+What is open: 1.4 us of 25 are little room, and what the flash of this chip costs is an estimate (docs/ESTIMATES.md): no real one was asked. The board was not laid out with this chip, and `redteam` did not attack it.
 
 ## The board
 

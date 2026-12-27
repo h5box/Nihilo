@@ -83,6 +83,8 @@ pub struct ElementTemplate {
     pub kind: ElementKind,
     pub nodes: Vec<Node>,
     pub params: Vec<(String, Expr, Span)>,
+    /// The parameter without which this switch reaches no pin.
+    pub only: Option<(String, Span)>,
     pub span: Span,
 }
 
@@ -148,6 +150,7 @@ const PART_WORDS: &[&str] = &[
     "catalog",
     "source",
     "accessory",
+    "mate",
     "mount",
     "cell",
     "pin",
@@ -303,6 +306,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             through: None,
             drivers: Vec::new(),
             accessories: Vec::new(),
+            mates: Vec::new(),
             off_board: false,
             plug: None,
             plug_pins: Vec::new(),
@@ -406,6 +410,15 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                 });
                 def.accessories.push(Accessory { count, brief, source });
             }
+            // mate "housing XHP-3" { .. }, mate each "contact SXH-001T-P0.6" { .. }
+            "mate" => {
+                let each = a.eat("each");
+                let brief = a.string("what to buy for the end of a cable")?.into();
+                let mut source = Sourcing::default();
+                once(n.block.as_deref().unwrap_or(&[]), SOURCE_ONCE, diags);
+                each_node(n.block.as_deref().unwrap_or(&[]), "`mate`", SOURCE_WORDS, diags, |n, _, _| source_statement(n, &mut source));
+                def.mates.push(Mate { each, brief, source });
+            }
             "port" => def.ports.push(port(n, &mut a, def, diags)?),
             "function" => {
                 let f = function(n, &mut a, def, diags)?;
@@ -480,6 +493,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                         "`instrument` is for what an instrument of the harness is told: the attacks leave it as the scenarios have it";
                     return Err(Diag::error("E021", text).at(&n.head.span).help("say `class harness` before it, or leave the word out"));
                 }
+                let aside = a.eat("aside");
                 if a.peek().is_none() {
                     return Err(lacks("words that say what it means"));
                 }
@@ -508,7 +522,19 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                 } else {
                     None
                 };
-                def.stimuli.push(StimulusDef { name, default, range: Some(all), bench, passing, differs, instrument, brief, ask, hand });
+                def.stimuli.push(StimulusDef {
+                    name,
+                    default,
+                    range: Some(all),
+                    bench,
+                    passing,
+                    differs,
+                    instrument,
+                    aside,
+                    brief,
+                    ask,
+                    hand,
+                });
             }
             "off-board" => def.off_board = true,
             "plug" => {
@@ -1682,9 +1708,15 @@ fn element(n: &Syntax, def: &PartDef) -> Result<ElementTemplate, Diag> {
         });
     }
     let mut params = Vec::new();
+    let mut only = None;
     while a.peek().is_some() {
         let key = a.next("a parameter")?;
         let k = key.word().ok_or_else(|| wrong(key, "a parameter name"))?;
+        if k == "only" && kind == ElementKind::Switch && only.is_none() {
+            let name = a.next("a parameter of the part")?;
+            only = Some((name.word().ok_or_else(|| wrong(name, "a parameter of the part"))?.to_string(), name.span.clone()));
+            continue;
+        }
         if !kind.params().iter().any(|(p, _)| *p == k) {
             let head = Word { text: k.into(), span: key.span.clone() };
             let known: Vec<&str> = kind.params().iter().map(|(p, _)| *p).collect();
@@ -1712,7 +1744,7 @@ fn element(n: &Syntax, def: &PartDef) -> Result<ElementTemplate, Diag> {
             return Err(Diag::error("E022", format!("{} {name} needs `{p}`", kind.name())).at(&n.head.span));
         }
     }
-    Ok(ElementTemplate { name, kind, nodes, params, span: n.head.span.clone() })
+    Ok(ElementTemplate { name, kind, nodes, params, only, span: n.head.span.clone() })
 }
 
 /// Whether this name stands in a program, not only as a part of longer ones.
@@ -1809,6 +1841,7 @@ fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
         startup: Vec::new(),
         linker_script: String::new(),
         ram_script: None,
+        native: false,
         uf2: None,
         include: String::new(),
         cflags: Vec::new(),
@@ -1831,6 +1864,7 @@ fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
         "linker-script",
         "ram-script",
         "uf2",
+        "native",
         "include",
         "cflags",
         "program",
@@ -1924,6 +1958,7 @@ fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
             }
             "linker-script" => m.linker_script = file(&mut a)?,
             "ram-script" => m.ram_script = Some(file(&mut a)?),
+            "native" => m.native = true,
             "uf2" => m.uf2 = Some(a.count("the number of a family")?),
             "include" => {
                 let arg = a.next("a directory")?;
@@ -2110,7 +2145,9 @@ impl PartTemplate {
         }
         // A price under a misspelt name would be missing without a word.
         let used = |name: &str| {
-            let in_model = |e: &ElementTemplate| e.params.iter().any(|(_, x, _)| matches!(x, Expr::Name(n) if n == name));
+            let in_model = |e: &ElementTemplate| {
+                e.params.iter().any(|(_, x, _)| matches!(x, Expr::Name(n) if n == name)) || e.only.as_ref().is_some_and(|(n, _)| n == name)
+            };
             ORDERING.contains(&name)
                 || in_definition.contains(name)
                 || self.params.iter().any(|p| p.name == name)
@@ -2484,7 +2521,20 @@ impl PartTemplate {
                 }
                 params.insert(key.clone(), v);
             }
-            out.push(Element { name: t.name.clone(), kind: t.kind, nodes: t.nodes.clone(), params, bind });
+            let mut nodes = t.nodes.clone();
+            if let Some((name, span)) = &t.only {
+                match env.get(name) {
+                    Some(ParamValue::Num(q)) if q.value != 0.0 => {}
+                    // It stays in the list, for the model counts its elements, but no net gets another neighbour by it.
+                    Some(ParamValue::Num(_)) => {
+                        for n in nodes.iter_mut().filter(|n| matches!(n, Node::Pin(_))) {
+                            *n = Node::Internal(format!("{}.open", t.name));
+                        }
+                    }
+                    _ => return Err(Diag::error("E040", format!("`{name}` is no parameter with a number")).at(span)),
+                }
+            }
+            out.push(Element { name: t.name.clone(), kind: t.kind, nodes, params, bind });
         }
         Ok(out)
     }
@@ -2751,6 +2801,27 @@ mod tests {
     }
 
     #[test]
+    fn a_switch_may_be_there_only_for_who_asks() {
+        let of = |only: &str| {
+            let model = format!("model {{ resistor r IN N ohms 1kohm switch s IN A closed 0 only {only} }}");
+            let model = model.replace(" switch", "\n switch");
+            template(&format!("part Amp {{ class harness; pin 1 A passive; pin 2 N ground\n param wired number 0\n {model} }}"), &[])
+        };
+        let (t, d) = of("wired");
+        assert!(d.0.is_empty(), "{:#?}", d.0);
+        let ends = |given: &str| {
+            let r = t.resolve(&args(given), &at(), &BTreeMap::new()).unwrap();
+            assert_eq!((r.elements.len(), r.elements[1].params["roff"]), (2, 1e9));
+            r.elements[1].nodes.clone()
+        };
+        let inside = |n: &str| Node::Internal(n.into());
+        assert_eq!(ends("wired: 1"), [inside("IN"), Node::Pin(0)]);
+        assert_eq!(ends("wired: 0"), [inside("IN"), inside("s.open")]);
+        let t = of("wird").0;
+        assert_eq!(t.resolve(&args("wired: 1"), &at(), &BTreeMap::new()).err().map(|e| e.code), Some("E040".into()));
+    }
+
+    #[test]
     fn what_the_world_does_to_a_part() {
         let read = |stimulus: &str| {
             let (t, d) = template(&format!("part Eye {{ class sensor; pin 1 A passive\n stimulus {stimulus} }}"), &[]);
@@ -2779,6 +2850,7 @@ mod tests {
         assert_eq!(read(r#"gap 60 5..100 "to the magnet" hand "Hold it.""#).unwrap_err().code, "E021");
         assert!(!light.passing && !light.differs);
         assert!(read(r#"slots 1000 900..1100 bench 950..1050 differs "how wide they are""#).unwrap().differs);
+        assert!(!light.aside && read(r#"ohms 1000 300..1500 aside "of this bar""#).unwrap().aside);
         assert_eq!(read(r#"lux 0 0..1 passing "a hand over it""#).unwrap_err().code, "E021");
         let (host, _) = template(r#"part Host { class harness; pin 1 A passive; stimulus open 1 0..1 passing "its program runs" }"#, &[]);
         assert!(host.def.stimuli[0].passing);

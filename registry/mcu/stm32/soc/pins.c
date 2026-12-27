@@ -15,7 +15,6 @@ static const char *const pin_texts[PADS] = {PAD_LIST(PIN_TEXT)};
 #define SIG_IN1 SIG_OTHER
 #define SIG_IN2 SIG_OTHER
 #define SIG_SYNC SIG_OTHER
-#define SIG_MCO SIG_OTHER
 #define SIG_EVENTOUT SIG_OTHER
 #define SIG_OUT2 SIG_OTHER
 #define SIG_REFIN SIG_OTHER
@@ -65,8 +64,8 @@ static const function functions[] = {
 enum { FUNCTIONS = sizeof functions / sizeof *functions };
 /* A pad brings out at most that many signals at once, such as SPI2_SCK and I2S2_CK. */
 #define FOR_FUNCTIONS(f, which, number_)                                                                               \
-    for (const function *f = functions; f < functions + FUNCTIONS; f++)                                                \
-        if (f->pad == (which) && f->number == (number_))
+    for (const function *f = functions + c->functions_at[which]; f < functions + FUNCTIONS && f->pad == (which); f++)  \
+        if (f->number == (number_))
 
 #define PAD_FORMAT "P%c%d"
 #define PAD_NAME(pad) "ABCDEFG"[(pad) >> 4], (pad) & 15
@@ -149,12 +148,23 @@ static void dead_battery(nh_part *p, const chip *c) {
 }
 #endif
 
+static bool brings_mco(const chip *c, int pad) {
+    const uint8_t *pads = c->pads_of[B_RCC][SIG_MCO];
+    return pads[0] == pad + 1 || pads[1] == pad + 1;
+}
+
+static void mco_begins(nh_part *p, chip *c, int pad) {
+    nh_pwm(p, c->pin_of[pad], hertz_of(c->rcc.mco), 0.5);
+}
+
 static void pad_drives(nh_part *p, chip *c, int pad, nh_out drive) {
     if (c->drive[pad] == drive)
         return;
     c->drive[pad] = (uint8_t)drive;
-    if (drive != PULSES) /* which timer.c starts */
+    if (drive != PULSES)
         nh_drive(p, c->pin_of[pad], drive);
+    else if (brings_mco(c, pad))
+        mco_begins(p, c, pad); /* the others are begun by timer.c */
 #ifndef CHIP_IS_G0
     if (pad == PA9 || pad == PA10)
         dead_battery(p, c);
@@ -217,6 +227,28 @@ static void pad_out(nh_part *p, chip *c, int block, int signal) {
         if (pad >= 0)
             pad_drives(p, c, pad, pad_wants(p, c, pad));
     }
+}
+
+#define PULSES_MOST 1e8 /* Hz, what nh_pwm() takes */
+
+/* The clock at MCO has come, gone or changed. */
+static void mco_follows(nh_part *p, chip *c) {
+    uint64_t period = mco_period(c);
+    if (hertz_of(period) > PULSES_MOST) {
+        refuse(p, "a clock above 100 MHz at the pin MCO (MCOPRE in RCC_CFGR divides it)");
+        period = 0;
+    }
+    if (period == c->rcc.mco)
+        return;
+    bool goes_on = period && c->rcc.mco;
+    c->rcc.mco = period;
+    for (int i = 0; i < 2; i++) {
+        int pad = c->pads_of[B_RCC][SIG_MCO][i] - 1;
+        if (goes_on && pad >= 0 && c->drive[pad] == PULSES)
+            mco_begins(p, c, pad);
+    }
+    if (!goes_on)
+        pad_out(p, c, B_RCC, SIG_MCO);
 }
 
 /* Tells a block the level of one of its signals. */
@@ -560,6 +592,11 @@ static const block_kind gpio_kind = {.read = gpio_read, .write = gpio_write, .re
 /* When the supply comes: which pads the package has, and their levels */
 static void pads_find(nh_part *p, chip *c) {
     memset(c->pin_of, NO_PIN, sizeof c->pin_of);
+    /* The table lists one pad after the other. */
+    for (int pad = 0; pad < PADS; pad++)
+        c->functions_at[pad] = FUNCTIONS;
+    for (int i = FUNCTIONS - 1; i >= 0; i--)
+        c->functions_at[functions[i].pad] = (uint16_t)i;
     memset(c->heard, 0, sizeof c->heard);
     memset(c->pad_of, NO_PAD, sizeof c->pad_of);
     for (int pad = 0; pad < PADS; pad++) {

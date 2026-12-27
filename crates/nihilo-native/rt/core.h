@@ -31,6 +31,17 @@ typedef enum { NH_CLOSE, NH_STORY, NH_CIRCUIT, NH_SPIN, NH_TALK, NH_WAKE, NH_BOD
 
 enum { NH_BITES_TOLD = 4 };
 
+/* How long a core has gone without a rest, by classes of which each reaches to twice the length of the one before:
+ * up to 2 us, .. up to 17 s, and longer. */
+enum { NH_STRETCHES = 25, NH_STRETCH_BITS = 20 };
+typedef struct nh_restless {
+    nh_time from; /* when the longest of all began, which `most` of its class tells */
+    struct {
+        nh_time most;
+        uint64_t count;
+    } of[NH_STRETCHES];
+} nh_restless;
+
 /* A processor core. `awake`: it has something to execute and executes it. */
 typedef struct nh_core {
     bool awake, held, stack_told;
@@ -42,6 +53,9 @@ typedef struct nh_core {
     nh_time bitten[NH_BITES_TOLD]; /* when, the first ones and the last */
     nh_time reach;                 /* it has come so far */
     nh_time awake_since, awake_for;
+    bool rested;          /* it has slept since its start: what comes before that is the start-up */
+    nh_time since_rest;   /* awake from then on, or asked for a rest then */
+    nh_restless restless; /* in this scenario */
     uint64_t instructions;
 } nh_core;
 
@@ -50,6 +64,14 @@ typedef struct nh_ramp {
     double from, to;
     nh_time start, end;
 } nh_ramp;
+
+/* Of the pins that lead to the gates of bridges: a row of edges between which no GATES_REST has passed. */
+typedef struct nh_gates {
+    uint64_t high, risen;
+    nh_time first, last;
+    bool busy;   /* there is such a row */
+    bool pulses; /* and a pin has risen in it more than once */
+} nh_gates;
 
 typedef struct nh_device {
     int32_t node;
@@ -78,6 +100,8 @@ typedef struct nh_device {
     nh_time last_line;    /* of the log */
     uint64_t unread;      /* readings of converters beyond those that are kept */
     bool reads;           /* they are kept at all */
+    int8_t beside;        /* 1 or -1: each of them is told a step higher or lower */
+    nh_gates gates;
     uint64_t lines, lines_lost;
 
     uint64_t wiring; /* goes up when something changes that a message may meet on its way */
@@ -129,7 +153,7 @@ typedef struct nh_bus {
  * and to a space arrive there, ps. */
 typedef struct nh_way {
     uint32_t how, mark, space;
-    /* The second port has to say it with edges, see "edges" in talk.c: as CLEAN or FLIPPED. */
+    /* The second port has to say it with edges, see "edges" in talk.c: as CLEAN, FLIPPED or FOUGHT. */
     uint32_t aloud;
     bool through; /* what the second port hears goes on from there, see nh_pass() */
 } nh_way;
@@ -163,6 +187,7 @@ typedef struct nh_talker {
     /* Serial. A character that this port makes as edges: its bits from the start on, and what the
      * pin did before. */
     bool aloud;
+    bool fought;        /* what is left of several that talk on one pair, see say_fought() */
     uint8_t said, says; /* bits so far, of so many */
     uint8_t rests;
     uint32_t levels, says_ps;
@@ -213,8 +238,9 @@ typedef struct nh_touch {
 #define NH_TRAINS 64
 typedef struct nh_train {
     int32_t pin;
-    bool told; /* as a message; no edges */
-    bool ask;  /* those who hear it, when the next period begins */
+    bool told;  /* as a message; no edges */
+    bool ask;   /* those who hear it, when the next period begins */
+    bool shows; /* it was told, and from now on there are edges, in the middle of a period */
     bool around, next_around;
     bool rewired;                            /* somebody may have been cut off from it */
     nh_time period, start, rise, fall, next; /* period 0: ended */
@@ -270,7 +296,8 @@ typedef enum {
     NH_LIT_THROUGHOUT,
     NH_COLOR,
     NH_COLOR_THROUGHOUT,
-    NH_WARMTH
+    NH_WARMTH,
+    NH_BUSY
 } nh_check_kind;
 typedef enum { NH_WAITING, NH_WATCHING, NH_DECIDED } nh_check_state;
 
@@ -454,10 +481,23 @@ typedef struct nh_place {
     volatile uint64_t count;
 } nh_place;
 extern nh_place nh_here;
-static inline void nh_enter(int part, const char *what) {
-    nh_here.path = part < 0 ? NULL : nh_parts[part].path;
+#ifdef NH_PAGE
+/* A page asks now and then which part takes its time; see web/page.c. */
+extern bool nh_clocked;
+void nh_passed(const char *path);
+#endif
+static inline void nh_is_at(const char *path, const char *what) {
+    nh_here.path = path;
     nh_here.what = what;
     nh_here.count++;
+#ifdef NH_PAGE
+    if (nh_clocked) {
+        nh_passed(path);
+    }
+#endif
+}
+static inline void nh_enter(int part, const char *what) {
+    nh_is_at(part < 0 ? NULL : nh_parts[part].path, what);
 }
 /* Between events: tells whoever waits, now and then, that it takes long. */
 extern volatile sig_atomic_t nh_beat;
@@ -519,7 +559,11 @@ bool nh_core_lets_by(nh_device *d, int core);
 void nh_core_power(nh_device *d, int core);
 /* A core that hung goes on. */
 void nh_core_goes_on(nh_device *d, int core);
-void nh_core_slept(nh_core *k);
+void nh_core_slept(nh_device *d, int core);
+/* Since when it has not rested, or NH_NEVER while it sleeps or has not rested since its start. */
+nh_time nh_core_restless(const nh_device *d, int core);
+/* Whether it has rested since its start. */
+bool nh_core_rested(const nh_device *d, int core);
 /* A watchdog has reset the chip. */
 void nh_core_bitten(nh_device *d, int core);
 /* After a callback of any part: that of a chip may have put its core to
@@ -534,7 +578,7 @@ static inline void nh_core_settle(nh_device *d, int part) {
             nh_core_bitten(d, core);
         }
         if (k->awake && c->asleep) {
-            nh_core_slept(k);
+            nh_core_slept(d, core);
         }
     }
 }
@@ -614,6 +658,13 @@ static inline nh_time nh_time_of(const nh_device *d) {
     return d->running ? nh_core_now(nh_cpu_at(d, d->core)) : d->now;
 }
 nh_time nh_core_busy(const nh_device *d, int core);
+/* The longest time without a rest, what goes on now counted in, and from when; how many there were of more than half
+ * that length, itself among them, and the longest of the others. */
+typedef struct nh_stretch {
+    nh_time longest, from, other;
+    uint64_t times;
+} nh_stretch;
+nh_stretch nh_core_stretch(const nh_device *d, int core);
 void nh_core_reset_stats(nh_device *d);
 
 /* ------------------------------------------------------------------- bus.c */
@@ -703,13 +754,15 @@ void nh_check_close(nh_device *d);
 void nh_check_open(nh_device *d);
 /* A model has told how warm its part is. */
 void nh_check_warmth(nh_device *d, int part, double celsius);
+/* A chip has worked without a rest from `since` to `end`, where it `rests` or stops for another reason. */
+void nh_check_busy(nh_device *d, int part, nh_time since, nh_time end, bool rests);
 void nh_check_text(nh_device *d, int part);
 void nh_forget_words(nh_device *d);
 /* Statistics begin anew. */
 void nh_forget(nh_device *d);
 /* A new scenario: clears the tapes, takes what is put on them, begins. */
 void nh_clear_story(nh_device *d);
-void nh_begin(nh_device *d, nh_time length, double ambient, nh_time look_every, bool reads);
+void nh_begin(nh_device *d, nh_time length, double ambient, nh_time look_every, bool reads, int beside);
 /* How a check stands now, without touching the device. */
 nh_check nh_check_so_far(nh_device *d, size_t index);
 
@@ -736,6 +789,7 @@ enum {
     NH_ACTS,
     NH_MOTION,
     NH_READINGS,
+    NH_EVENTS,
     NH_CONSOLES
 };
 
@@ -778,6 +832,28 @@ typedef struct nh_wave {
     int32_t from;
     uint32_t length; /* of the bytes behind it */
 } nh_wave;
+
+/* From where the readings of converters are counted, see `readings` in src/small.rs. */
+typedef enum {
+    NH_ASKED,   /* the scenario does something */
+    NH_JOLTED,  /* and that at once and outside: a wire, a load */
+    NH_BRIDGED, /* the program begins to let a bridge pulse, or sets its gates to a level and leaves them there */
+} nh_mark_kind;
+typedef struct nh_mark {
+    nh_time at;
+    uint64_t what; /* kind and number of the deed; or the gates that are high, NH_PULSING while they pulse */
+    uint32_t kind, spare;
+} nh_mark;
+#define NH_PULSING UINT64_MAX
+void nh_note_event(nh_device *d, nh_time at, nh_mark_kind kind, uint64_t what);
+/* A pin that leads to the gate of a bridge has another level. */
+void nh_gate(nh_device *d, int pin, bool high);
+/* A pulse train without edges begins or ends there. */
+void nh_gate_train(nh_device *d);
+/* Whether one of those runs. */
+bool nh_gates_run(const nh_device *d);
+/* The event that nothing has ended yet, onto the tape. */
+void nh_last_gates(nh_device *d);
 
 /* What a converter has told. */
 typedef struct nh_reading {

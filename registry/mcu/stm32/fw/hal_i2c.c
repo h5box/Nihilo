@@ -1,5 +1,5 @@
 /* hal_i2c.c - the I2C controller of hal.h with I2C1 to I2C4 (RM chapter 39, RM0444 chapter 32). */
-#include "stm32.h"
+#include <stm32.h>
 
 #define CR1(port) ((port) + 0x00)
 #define PE BIT(0)
@@ -28,16 +28,10 @@ static const struct {
     uint32_t base, enable;
     uint8_t bit;
 } units[HAL_I2C_BUSES] = {
-    [HAL_I2C1] = {0x40005400, RCC_APB1ENR1, 21},
-    [HAL_I2C2] = {0x40005800, RCC_APB1ENR1, 22},
-#ifndef STM32G031
-    [HAL_I2C3] = {0x40007800, RCC_APB1ENR1, 30},
-#endif
-#ifdef STM32G474
-    [HAL_I2C4] = {0x40008400, RCC_APB1ENR2, 1},
-#endif
-};
+#define UNIT(name, base, enable, bit) [HAL_##name] = {base, enable, bit},
+    I2C_BUSES(UNIT)};
 
+#define I2C_MHZ (I2C_HERTZ / 1000000)
 #define STALL_US 5000                  /* without a byte: then somebody holds the clock for good */
 static uint32_t halves[HAL_I2C_BUSES]; /* us, rounded up: half a period, for what goes by hand */
 
@@ -50,11 +44,11 @@ static uint32_t halves[HAL_I2C_BUSES]; /* us, rounded up: half a period, for wha
 static uint32_t timing(uint32_t hertz) {
     bool slow = hertz <= 100000;
     uint32_t presc = slow ? 16 : 6;
-#define STEPS(ns) (((ns) * PER_US / 1000 + presc - 1) / presc)
-    uint32_t period = (HERTZ / hertz + presc) / presc, low = (period + 1) / 2;
+#define STEPS(ns) (((ns) * I2C_MHZ / 1000 + presc - 1) / presc)
+    uint32_t period = (I2C_HERTZ / hertz + presc) / presc, low = (period + 1) / 2;
     if (low < STEPS(1300))
         low = STEPS(1300);
-    uint32_t high = period - low - (4 + 100 * PER_US / 1000) / presc;
+    uint32_t high = period - low - (4 + 100 * I2C_MHZ / 1000) / presc;
     return (presc - 1) << 28 | (STEPS(slow ? 1250u : 400u) - 1) << 20 | STEPS(300) << 16 | (high - 1) << 8 | (low - 1);
 }
 

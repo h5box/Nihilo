@@ -1,0 +1,5 @@
+part,pad,name,kind
+all,1,COIL1,passive
+all,2,COM,passive
+all,3,NO,passive
+all,5,COIL2,passive

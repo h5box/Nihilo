@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS7B82-Q1 Automotive 300-mA, High-Voltage, Ultra-Low-IQ Low-Dropout Regulator",-,-,-,-,1
+all,document,SLVSDQ0K,-,-,-,-,1
+all,revision,K,-,-,-,-,1
+all,date,SEPTEMBER 2025,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps7b82-q1.pdf,-,-,-,-,-
+all,sha256,00976b3d3e3d5d73ce1e29c5fbf97d8bb65fd61dc1d1fbaf64c604f06117ca26,-,-,-,-,-
+all,pages,39,-,-,-,-,-
+all,number,TPS7B8233QDGNRQ1,HVSSOP-8,-40C..150C,reel 2500,-,21
+all,number,TPS7B8250QDGNRQ1,HVSSOP-8,-40C..150C,reel 2500,output_voltage=5V,21
+all,number,TPS7B8225QDGNRQ1,HVSSOP-8,-40C..150C,reel 2500,output_voltage=2.5V,21

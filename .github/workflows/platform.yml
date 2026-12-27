@@ -63,7 +63,7 @@ jobs:
       fail-fast: false
       matrix:
         # GROUPS of platforms.py: `compare` misses one that is not here.
-        group: [arm6, joint24, rest]
+        group: [arm6, duck, joint24, rest]
     runs-on: ${{ inputs.try }}
     timeout-minutes: 60
     defaults:

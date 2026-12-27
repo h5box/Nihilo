@@ -105,6 +105,9 @@ void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait) {
     r.wait = wait;
 }
 
+void nh_core_passes(nh_part *p) {
+    (void)p;
+}
 void nh_core_resume(nh_part *p, nh_time delay) {
     (void)p;
     CHECK(!r.behind);

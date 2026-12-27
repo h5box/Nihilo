@@ -1,0 +1,191 @@
+// The board AT32M412-LV-Motor-EV V1.0 after Artery's schematic, as far as its program can tell the difference: 10 V and
+// 3.3 V from outside, one transistor for each two in parallel, without what measures the back EMF, CAN and the LEDs.
+use mcu/at32m41x
+use passive
+use diode/1n4148w
+use gate-driver/half-bridge
+use transistor/mosfet
+use world/bench-supply
+use at32-bench
+
+module Half {
+    port vin 24V
+    port v10 10V
+    port gnd
+    port out
+    port vb
+    port ho
+    port lo
+    v10 -- rb: Res(4.7ohm) -- d: Diode4148 -- vb
+    vb -- cb: Cap(4.7uF, volts: 25V) -- out
+    // Of 2.1 mohm at 10 V; the two of the board together have the 2.6 for which the program is set.
+    qh: Hyg025n06
+    qh.D -- vin
+    qh.S -- out
+    ho -- rh: Res(10ohm) -- qh.G -- ch: Cap(4.7nF, volts: 50V) -- out
+    qh.G -- rho: Res(10k) -- out
+    ql: Hyg025n06
+    ql.D -- out
+    ql.S -- gnd
+    lo -- rl: Res(10ohm) -- ql.G -- cl: Cap(4.7nF, volts: 50V) -- gnd
+    ql.G -- rlo: Res(10k) -- gnd
+    vin -- cin: Cap(2.2uF, volts: 50V) -- gnd
+}
+
+device Board {
+    net VIN 24V
+    net V10 10V
+    net V3V3 3.3V
+    net GND ground
+    net PGND
+    net OUT1
+    net OUT2
+    net OUT3
+    net VBUS
+    net NTC
+    net H1
+    net H2
+    net H3
+
+    mcu: At32m412cb(hse: 24MHz, amplifiers: 1)
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    mcu.PF0 -- x1: Crystal(24MHz) -- mcu.PF1
+    mcu.PF0 -- c49: Cap(22pF) -- GND
+    mcu.PF1 -- c50: Cap(22pF) -- GND
+    V3V3 -- c41: Cap(10uF) -- GND
+    V3V3 -- c42: Cap(100nF) -- GND
+    mcu.BOOT0 -- r35: Res(1k) -- GND
+    mcu.PF12 -- ranalog: Res(1k) -- GND
+
+    u4: Fd6288q
+    u4.VCC -- V10
+    // The board has these three at the other end of the shunt, a few mV away.
+    u4.COM -- GND
+    u4.PAD -- GND
+    V10 -- c26: Cap(10uF, volts: 25V) -- GND
+    out1: Half
+    out1.vin -- VIN
+    out1.v10 -- V10
+    out1.gnd -- PGND
+    out1.out -- OUT1
+    out1.vb -- u4.VB1
+    out1.ho -- u4.HO1
+    out1.lo -- u4.LO1
+    u4.VS1 -- OUT1
+    u4.HIN1 -- mcu.PA8
+    u4.LIN1 -- mcu.PC13
+    out2: Half
+    out2.vin -- VIN
+    out2.v10 -- V10
+    out2.gnd -- PGND
+    out2.out -- OUT2
+    out2.vb -- u4.VB2
+    out2.ho -- u4.HO2
+    out2.lo -- u4.LO2
+    u4.VS2 -- OUT2
+    u4.HIN2 -- mcu.PA9
+    u4.LIN2 -- mcu.PB8
+    out3: Half
+    out3.vin -- VIN
+    out3.v10 -- V10
+    out3.gnd -- PGND
+    out3.out -- OUT3
+    out3.vb -- u4.VB3
+    out3.ho -- u4.HO3
+    out3.lo -- u4.LO3
+    u4.VS3 -- OUT3
+    u4.HIN3 -- mcu.PA10
+    u4.LIN3 -- mcu.PB9
+    VIN -- c3: Cap(10uF, volts: 50V) -- GND
+    VIN -- c4: Cap(10uF, volts: 50V) -- GND
+
+    VIN -- r7: Res(47k) -- VBUS -- r8: Res(3k) -- GND
+    VBUS -- r40: Res(100ohm) -- mcu.PA0 -- c53: Cap(100nF) -- GND
+    // The thermistor at 25 C.
+    V3V3 -- r30: Res(3k) -- NTC -- r32: Res(10k) -- GND
+    NTC -- r41: Res(100ohm) -- mcu.PF10 -- c52: Cap(100nF) -- GND
+
+    // Phases U and V over the transistors that lead to ground, and what comes back through the shunt.
+    PGND -- rua: Res(510ohm) -- rub: Res(510ohm) -- mcu.PB10
+    mcu.PB10 -- cu: Cap(22pF) -- mcu.PB12
+    OUT1 -- rud: Res(10k) -- rue: Res(10k) -- mcu.PB11
+    PGND -- rva: Res(510ohm) -- rvb: Res(510ohm) -- mcu.PA3
+    mcu.PA3 -- cv: Cap(22pF) -- mcu.PA2
+    OUT2 -- rvd: Res(10k) -- rve: Res(10k) -- mcu.PA1
+    net IGND
+    net ISHUNT
+    PGND -- r25: Res(10ohm) -- ISHUNT
+    GND -- r26: Res(10ohm) -- IGND
+    IGND -- c35: Cap(2.2nF) -- ISHUNT
+    net INEG
+    net IPOS
+    IGND -- r71: Res(1k) -- INEG -- r72: Res(1k) -- mcu.PB2
+    ISHUNT -- r74: Res(1k) -- IPOS -- r75: Res(1k) -- mcu.PB0
+    INEG -- c62: Cap(100pF) -- IPOS
+    V3V3 -- r76: Res(200k) -- mcu.PB0
+
+    V3V3 -- r77: Res(1k) -- H1 -- r81: Res(2k) -- mcu.PB4 -- c64: Cap(100pF) -- GND
+    V3V3 -- r78: Res(1k) -- H2 -- r82: Res(2k) -- mcu.PB5 -- c65: Cap(100pF) -- GND
+    V3V3 -- r79: Res(1k) -- H3 -- r84: Res(2k) -- mcu.PB3 -- c66: Cap(100pF) -- GND
+
+    harness {
+        // Values that no part of the registry has
+        mcu.PB10 -- ruc: Ohms(11k) -- mcu.PB12
+        V3V3 -- ruf: Ohms(430k) -- mcu.PB11 -- rug: Ohms(430k) -- GND
+        mcu.PA3 -- rvc: Ohms(11k) -- mcu.PA2
+        V3V3 -- rvf: Ohms(430k) -- mcu.PA1 -- rvg: Ohms(430k) -- GND
+        mcu.PB2 -- r73: Ohms(43k) -- mcu.PB1
+        PGND -- r24: Shunt -- GND
+        source: BenchSupply
+        source.P -- VIN
+        source.N -- GND
+        gates: BenchSupply
+        gates.P -- V10
+        gates.N -- GND
+        logic: BenchSupply
+        logic.P -- V3V3
+        logic.N -- GND
+        motor: Motor
+        motor.U -- OUT1
+        motor.V -- OUT2
+        motor.W -- OUT3
+        halls: Halls
+        halls.GND -- GND
+        halls.H1 -- H1
+        halls.H2 -- H2
+        halls.H3 -- H3
+        halls.axis -- motor.axis
+        desk: Desk
+        desk.GND -- GND
+        desk.TX -- mcu.PB7
+        desk.RX -- mcu.PB6
+    }
+}
+
+// The lamps blink for 3 s before the program looks at what it has been told. Of what it is asked: 7 how it is, 56 what
+// is wrong, 62 the current that makes the torque, 29 how fast it turns
+scenario turns for 4.9s {
+    set logic.volts 3.3V
+    set gates.volts 10V
+    set source.volts 24V
+    at 4s set desk.ask 7
+    at 4.1s set desk.mode 5
+    at 4.12s set desk.speed 1000
+    at 4.14s set desk.run 1
+    at 4.2s set desk.ask 7
+    at 4.5s set desk.ask 62
+    at 4.5s set halls.look 1
+    at 4.52s set halls.load 0.04
+    at 4.7s set halls.look 2
+    at 4.71s set desk.ask 62
+    at 4.73s set desk.ask 62
+    at 4.75s set desk.ask 62
+    at 4.77s set desk.ask 62
+    at 4.79s set desk.ask 62
+    at 4.8s set halls.look 3
+    at 4.81s set desk.ask 29
+    at 4.83s set desk.ask 56
+    at 4.85s set desk.run 0
+    at 4.87s set desk.ask 7
+}

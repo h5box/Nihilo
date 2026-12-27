@@ -214,7 +214,18 @@ pub struct Cable {
     pub length_mm: f64,
     /// Joints that bend or twist it.
     pub over: Vec<JointId>,
+    /// What the source says it is cut from.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bought: Option<CableStock>,
     pub origin: Option<Span>,
+}
+
+/// `bought "LiYY 4 x 0.5" 0.62USD`
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct CableStock {
+    pub what: String,
+    /// As somebody has found it out; `None` if nobody has.
+    pub usd_per_metre: Option<f64>,
 }
 
 /// A copper wire from a contact of the one connector to one of the other.
@@ -748,7 +759,16 @@ mod tests {
         }
         // 84.22 mohm per metre, same table.
         let wire = Wire { from: 0, to: 0, section_mm2: awg_mm2(24.0) };
-        let c = Cable { name: "c".into(), from: (0, 0), to: (1, 0), wires: vec![wire], length_mm: 1000.0, over: Vec::new(), origin: None };
+        let c = Cable {
+            name: "c".into(),
+            from: (0, 0),
+            to: (1, 0),
+            wires: vec![wire],
+            length_mm: 1000.0,
+            over: Vec::new(),
+            bought: None,
+            origin: None,
+        };
         assert!((c.ohms(&wire) / 0.08422 - 1.0).abs() < 1e-3, "{}", c.ohms(&wire));
     }
 

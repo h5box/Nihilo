@@ -36,7 +36,8 @@
  *
  * Deep sleep (hal_sleep.h): 60 uA for the STM32G431 and 81 for the STM32G474 (DS12589 table 29, DS12288 table 30),
  * and what the pins, the DACs and the inputs behind them draw. hal_motor.h keeps the converters on, and they draw
- * too; without it they are off, and the next reading starts them again.
+ * too; without it they are off, and the next reading starts them again. Each sleep takes 60 uC more with a crystal,
+ * whatever its length: simulated, one of 10 ms after the other against 100 ms.
  * LSI gives the time, measured anew against the fast clock before each sleep, which takes 2 ms of it:
  * hal_millis() stays right to some 0.1 %, as far as that clock is and the temperature does not change during a
  * sleep. Where a crystal takes longer to start than the last time the sleep is longer by that, as is the first one.
@@ -108,7 +109,7 @@
  * Encoder: TIM1, TIM2 and TIM3, 65536 counts at the most and 4294967295 with TIM2; edges closer together
  * than 125 ns are taken for noise.
  * Beat: TIM14, 1 Hz to 32 MHz, as far as the core follows. hal_cycles() goes on while the core sleeps.
- * Deep sleep: 4 uA (DS12992 table 29).
+ * Deep sleep: 4 uA (DS12992 table 29), and 12 uC for each, simulated.
  * Settings: the last two pages, 4 KiB; each bears 10000 erasures (DS12992 table 45).
  */
 #ifndef HAL_MCU_H

@@ -1,0 +1,5 @@
+part,what,pin,low,high,page
+DLW21SN900SQ2L,amps,,-,330mA,1
+all,volts,,-,50V,1
+all,ambient,,-40C,85C,1
+DLW21SN371SQ2L,amps,,-,280mA,1

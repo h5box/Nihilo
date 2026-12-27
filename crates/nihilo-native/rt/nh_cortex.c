@@ -703,6 +703,7 @@ static void fall_asleep(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint3
     if (rouses(k, c)) {
         c->sleeping = 0;
         c->event = how == IN_WFE ? 0 : c->event;
+        nh_core_passes(p);
         return;
     }
     cyccnt_set(p, c, c->cyccnt_runs ? (uint32_t)(nh_cortex_cycle(p, c) - c->cyccnt_base) : c->cyccnt_held);
@@ -932,6 +933,7 @@ static void coprocessor(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint3
 
 /* The registers of the System Control Space begin here. */
 #define SCS 0xe000e000u
+#define ROM_TABLE 0xe00ff000u
 #define DWT 0xe0001000u
 #define ITM 0xe0000000u
 
@@ -1408,6 +1410,19 @@ static void scs_write(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint32_
     unknown(p, SCS + reg, "a write to");
 }
 
+/* Who made the chip, from the identification at the end of the ROM table: the CoreSight architecture on
+ * PIDR0 to PIDR7 and CIDR0 to CIDR3, which debuggers read, and programs that run on the chips of one maker only. The
+ * number of the part and its revision, which no manual of a chip here names, are left at 0. */
+static bool in_rom_table(const nh_cortex_chip *k, uint32_t addr) {
+    return k->designer && addr >= ROM_TABLE + 0xfd0 && addr < ROM_TABLE + 0x1000;
+}
+static uint32_t rom_table(const nh_cortex_chip *k, uint32_t addr) {
+    uint32_t maker = k->designer & 0x7f;
+    const uint8_t words[12] = {(uint8_t)(k->designer >> 7), 0, 0,    0,    0,    (uint8_t)(maker << 4),
+                               (uint8_t)(8 | maker >> 4),   0, 0x0d, 0x10, 0x05, 0xb1};
+    return words[(addr - ROM_TABLE - 0xfd0) / 4];
+}
+
 static uint32_t trace_read(nh_part *p, const nh_cortex_chip *k, const nh_cortex *c, uint32_t addr) {
     /* Nobody listens to the trace port: its control registers read as switched off. */
     if (!small(k) && (addr == ITM + 0xe80 || addr == ITM + 0xe00))
@@ -1471,6 +1486,8 @@ static bool allowed(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint32_t 
 
 uint32_t nh_cortex_read(nh_part *p, const nh_cortex_chip *k, void *state, uint32_t addr, int bytes) {
     nh_cortex *c = state;
+    if (in_rom_table(k, addr))
+        return addr & 3 ? 0 : rom_table(k, addr);
     if (!allowed(p, k, c, addr, bytes, false))
         return 0;
     if (addr >> 12 != SCS >> 12)

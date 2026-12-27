@@ -24,7 +24,7 @@ const SHARED: &[&str] = &[
 
 static LAB: LazyLock<Lab> = LazyLock::new(|| {
     let shared: Vec<String> = SHARED.iter().map(|f| format!("rp2350/{f}")).collect();
-    Lab::new("rp2040", "rp2040", "rp2040", &[], &shared, Some("mcu/rp2350"))
+    Lab::new("rp2040", "rp2040", "rp2040", &[], &shared, &["mcu/rp2350"])
 });
 
 macro_rules! model {

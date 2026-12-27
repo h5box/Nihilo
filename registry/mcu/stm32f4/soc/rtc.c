@@ -4,6 +4,20 @@
  * Left out and refused: alarms, timestamps, corrections of the rate, summer time,
  * hours of 12, the reference of 50 Hz, the outputs, and the clock from HSE. */
 
+/* The names of the STM32F4 and the chapters of its manual; a relative has its own. */
+#ifndef SAY_RTC
+#define SAY_RTC "RTC"
+#define SAY_RTC_NO_DAY "RTC_TR and RTC_DR are set to 0x%06x and 0x%06x, which is no time of any day"
+#define SAY_RTC_CR "what is set in RTC_CR beside the wake-up timer, BYPSHAD and BKP"
+#define SAY_WUCKSEL_LATE "WUCKSEL in RTC_CR takes a new value only while WUTWF in RTC_ISR is set (RM 26.6.3)"
+#define SAY_WUTR_ZERO "RTC_WUTR = 0 is not allowed with half of the clock (RM 26.6.6)"
+#define SAY_RTC_PROTECTED "RTC is written while DBP in PWR_CR protects it (RM 26.3.5)"
+#define SAY_RTC_KEYS "a register of RTC is written without the keys 0xca and 0x53 in RTC_WPR (RM 26.3.5)"
+#define SAY_WUTR_LATE "RTC_WUTR takes a new value only while WUTWF in RTC_ISR is set (RM 26.6.6)"
+#define SAY_CALENDAR_RUNS "the calendar of RTC is written while INITF in RTC_ISR is not set (RM 26.3.5)"
+#define SAY_RTC_MORE "an alarm, a timestamp or a correction of RTC"
+#endif
+
 enum {
     RTC_TR = 0x00,
     RTC_DR = 0x04,
@@ -45,16 +59,24 @@ static uint64_t rtc_period(const chip *c) {
     return oscillator_ready(c, which) ? c->rcc.period[which] : 0;
 }
 
+/* How many periods of so many fs fit into a time, and how long some of them take: more than 64 bits after five hours */
+static uint64_t rtc_periods(nh_time time, uint64_t period) {
+    return (uint64_t)((unsigned __int128)time * 1000 / period);
+}
+static nh_time rtc_lasts(uint64_t periods, uint64_t period) {
+    return (nh_time)(((unsigned __int128)periods * period + 999) / 1000);
+}
+
 static uint64_t rtc_count(const chip *c) {
     const rtc *r = &c->rtc;
-    return r->count + (r->period && c->now > r->from ? (c->now - r->from) * 1000 / r->period : 0);
+    return r->count + (r->period && c->now > r->from ? rtc_periods(c->now - r->from, r->period) : 0);
 }
 
 static nh_time rtc_moment(const chip *c, uint64_t count) {
     const rtc *r = &c->rtc;
     if (!r->period || count == NEVER)
         return NEVER;
-    return count <= r->count ? c->now : r->from + ((count - r->count) * r->period + 999) / 1000;
+    return count <= r->count ? c->now : r->from + rtc_lasts(count - r->count, r->period);
 }
 
 /* Periods for a step of RTC_SSR, and for a second */
@@ -70,7 +92,7 @@ static void rtc_tell(nh_part *p, chip *c) {
     if (on == c->rtc.calls)
         return;
     c->rtc.calls = on;
-    exti_edge(p, c, 22, on);
+    exti_edge(p, c, EXTI_RTC_WAKES, on);
 }
 
 static void rtc_plan(chip *c) {
@@ -109,9 +131,9 @@ static void rtc_clock(nh_part *p, chip *c, int n) {
     if (period == r->period)
         return;
     if (r->period && c->now > r->from) {
-        uint64_t gone = (c->now - r->from) * 1000 / r->period;
+        uint64_t gone = rtc_periods(c->now - r->from, r->period);
         r->count += gone;
-        r->from += gone * r->period / 1000;
+        r->from += (nh_time)((unsigned __int128)gone * r->period / 1000);
     }
     if (!r->period || c->now < r->from)
         r->from = c->now;
@@ -249,7 +271,7 @@ static uint32_t rtc_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
         if (word >= RTC_BKP0R && word <= RTC_BKP19R)
             value = r->backup[(word - RTC_BKP0R) / 4];
         else if (word > RTC_BKP19R)
-            no_register(p, "RTC", reg);
+            no_register(p, SAY_RTC, reg);
     }
     return value >> 8 * (reg & 3) & lanes(bytes);
 }
@@ -269,8 +291,7 @@ static void write_isr(nh_part *p, chip *c, uint32_t value) {
     } else if (!(value & RTC_INIT) && r->init) {
         r->init = false;
         if (!calendar_exists(r->tr, r->dr)) {
-            nh_fault(p, "RTC_TR and RTC_DR are set to 0x%06x and 0x%06x, which is no time of any day", (unsigned)r->tr,
-                     (unsigned)r->dr);
+            nh_fault(p, SAY_RTC_NO_DAY, (unsigned)r->tr, (unsigned)r->dr);
             return;
         }
         r->start = calendar(r->tr, r->dr);
@@ -284,9 +305,9 @@ static void write_isr(nh_part *p, chip *c, uint32_t value) {
 static void write_rtc_cr(nh_part *p, chip *c, uint32_t value) {
     rtc *r = &c->rtc;
     if (value & ~(WUCKSEL | BYPSHAD | WUTE | WUTIE | RTC_BKP))
-        refuse(p, "what is set in RTC_CR beside the wake-up timer, BYPSHAD and BKP");
+        refuse(p, SAY_RTC_CR);
     if ((value ^ r->cr) & WUCKSEL && !(rtc_isr(c) & WUTWF)) {
-        nh_fault(p, "WUCKSEL in RTC_CR takes a new value only while WUTWF in RTC_ISR is set (RM 26.6.3)");
+        nh_fault(p, SAY_WUCKSEL_LATE);
         value = (value & ~WUCKSEL) | (r->cr & WUCKSEL);
     }
     bool was = r->cr & WUTE, bypassed = r->cr & BYPSHAD;
@@ -297,7 +318,7 @@ static void write_rtc_cr(nh_part *p, chip *c, uint32_t value) {
     }
     if (!was && value & WUTE) {
         if ((value & WUCKSEL) == 3 && !r->wutr)
-            nh_fault(p, "RTC_WUTR = 0 is not allowed with half of the clock (RM 26.6.6)");
+            nh_fault(p, SAY_WUTR_ZERO);
         uint64_t count = rtc_count(c), unit = rtc_unit(r);
         if ((value & WUCKSEL) >= 4)
             count = count > r->zero ? count - (count - r->zero) % unit : r->zero;
@@ -317,7 +338,7 @@ static void rtc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
     if (bytes != 4)
         value = merged(rtc_read(p, c, n, word, 4), value, reg & 3, bytes);
     if (!(c->pwr.cr & BIT(8))) {
-        nh_fault(p, "RTC is written while DBP in PWR_CR protects it (RM 26.3.5)");
+        nh_fault(p, SAY_RTC_PROTECTED);
         return;
     }
     if (word == RTC_WPR) {
@@ -336,7 +357,7 @@ static void rtc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
             return;
     }
     if (r->keys != 2) {
-        nh_fault(p, "a register of RTC is written without the keys 0xca and 0x53 in RTC_WPR (RM 26.3.5)");
+        nh_fault(p, SAY_RTC_KEYS);
         return;
     }
     if (word == RTC_ISR) {
@@ -347,19 +368,19 @@ static void rtc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         if (rtc_isr(c) & WUTWF)
             r->wutr = value & 0xffff;
         else
-            nh_fault(p, "RTC_WUTR takes a new value only while WUTWF in RTC_ISR is set (RM 26.6.6)");
+            nh_fault(p, SAY_WUTR_LATE);
     } else if (word == RTC_TR || word == RTC_DR || word == RTC_PRER) {
         if (!(rtc_isr(c) & INITF))
-            nh_fault(p, "the calendar of RTC is written while INITF in RTC_ISR is not set (RM 26.3.5)");
+            nh_fault(p, SAY_CALENDAR_RUNS);
         else if (word == RTC_PRER)
             r->prer = value & 0x007f7fff;
         else
             *(word == RTC_TR ? &r->tr : &r->dr) = value & (word == RTC_TR ? 0x007f7f7f : 0x00ffff3f);
     } else if (word < RTC_BKP0R) {
         if (value)
-            refuse(p, "an alarm, a timestamp or a correction of RTC");
+            refuse(p, SAY_RTC_MORE);
     } else {
-        no_register(p, "RTC", reg);
+        no_register(p, SAY_RTC, reg);
     }
 }
 

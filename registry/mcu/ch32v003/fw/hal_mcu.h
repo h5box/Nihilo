@@ -32,7 +32,7 @@
  * a reset all do, those without a wire too. Its time comes from the same slow oscillator, which is measured
  * against the fast one, the first time and after every minute of sleep: that takes a millisecond. Up to
  * 0.1 % longer than asked for in steps of the counter, beside what the
- * two oscillators are off. To wake up takes some 0.3 ms. After a pin has ended a sleep nobody knows
+ * two oscillators are off. To wake up takes some 0.3 ms and 3 uC, simulated. After a pin has ended a sleep nobody knows
  * how long it was: only pieces that are over count, the first of which is most of the sleep, so
  * hal_millis() is behind by up to that. Pins of the same number exclude each other in hal_pin_wakes().
  */

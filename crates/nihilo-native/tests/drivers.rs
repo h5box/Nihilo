@@ -91,6 +91,24 @@ const CHIPS: &[Chip] = &[
         boots: 0,
     },
     Chip {
+        name: "at32m412",
+        package: "mcu/at32m41x",
+        define: "",
+        wiring: "mcu: At32m412cb(hse: 8MHz)\nmcu.VDD -- V3V3\nmcu.VSS -- GND
+                 mcu.PF0 -- crystal: Res(100k) -- mcu.PF1\n",
+        trip: "mcu.in(trip, pin: PB12)",
+        boots: 1,
+    },
+    Chip {
+        name: "at32m416",
+        package: "mcu/at32m41x",
+        define: "",
+        wiring: "mcu: At32m416kb(hse: 8MHz)\nmcu.VDD -- V3V3\nmcu.VSS -- GND
+                 mcu.PF0 -- crystal: Res(100k) -- mcu.PF1\n",
+        trip: "mcu.in(trip, pin: PA6)",
+        boots: 1,
+    },
+    Chip {
         name: "rp2354a",
         package: "mcu/rp2350",
         define: "",

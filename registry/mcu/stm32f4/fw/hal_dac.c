@@ -1,6 +1,6 @@
 /* hal_dac.c - see hal_dac.h, for the two converters of the STM32F4 (RM chapter 14). */
 #include "hal_dac.h"
-#include "stm32.h"
+#include <stm32.h>
 
 #define DAC_CR 0x40007400u
 #define DAC_DHR12R(k) (DAC_CR + 0x08 + 0x0c * (k))

@@ -1,0 +1,9 @@
+part,what,pin,low,high,page
+all,volts,,-,30V,1
+AO4616:n,amps,,-,8A,1
+all,peak-amps,,-,40A,1
+all,gate,,-,20V,1
+all,watts,,-,2W,1
+all,theta-ja,,-,74C/W,1
+all,junction,,-55C,150C,1
+AO4616:p,amps,,-,7A,1

@@ -239,7 +239,7 @@ def package_text(chip, pins, functions):
     slow = [n for n in order if chip.cells[n] == "slow"]
     fast = [n for n in order if chip.cells[n] != "slow"]
     block("out", ["pin"], [f"map {{ pin {' '.join(fast)} }}"])
-    block("in", ["pin"], [f"map {{ pin {' '.join(slow + fast)} }}"])
+    block("in", ["pin"], [f"map {{ pin {' '.join(slow + fast)}; attr line-by-number 1 }}"])
     return "".join(f"    {line}\n" for line in lines)
 
 

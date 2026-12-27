@@ -2,6 +2,7 @@
 
 use super::wire::{Reader, Writer};
 use super::{Known, picoseconds, wrong};
+use crate::RunOptions;
 use crate::body::Moves;
 use nihilo_ir::{
     Action, CheckResult, Colors, Design, Diag, Expect, Expectation, NodeReport, Promised, Range, Rgb, Scenario, Unit, format_si,
@@ -30,6 +31,7 @@ const LIT_THROUGHOUT: u8 = 6;
 const COLOR: u8 = 7;
 const COLOR_THROUGHOUT: u8 = 8;
 const WARMTH: u8 = 9;
+const BUSY: u8 = 10;
 
 /// What happens to a device, without its time.
 pub struct Step<'a> {
@@ -66,14 +68,20 @@ impl Known {
     }
 
     /// The request that begins a scenario.
-    pub fn scenario(&self, sc: &Scenario, waves: &[usize], look_every: u64, readings: bool, moves: &Moves) -> Result<Writer, Diag> {
+    pub fn scenario(&self, sc: &Scenario, o: &RunOptions, look_every: u64, moves: &Moves) -> Result<Writer, Diag> {
         let mut w = Writer::default();
         w.u64(picoseconds(sc.duration).ok_or_else(|| wrong(format!("a scenario of {} s", sc.duration)))?);
         w.f64(self.celsius(sc.ambient_c)?);
         w.u64(look_every);
-        w.u8(readings.into());
+        w.u8(o.readings.into());
+        w.u8((o.beside.signum() + 1) as u8);
+        w.u32(o.within.len());
+        for of in &o.within {
+            w.u32(self.net(of.net)?);
+            [of.low, of.high, of.amps].iter().for_each(|v| w.f64(*v));
+        }
         let mut nets: Vec<usize> = Vec::new();
-        for net in waves {
+        for net in &o.waves {
             if !nets.contains(net) {
                 nets.push(self.net(*net)?);
             }
@@ -169,6 +177,7 @@ impl Known {
             Expectation::Fault { .. } => Err(wrong("a fault is not watched by the runtime")),
             Expectation::Volts { net, from, to, .. } => window(VOLTS, self.net(*net)?, *from, *to),
             Expectation::Amps { part, from, to, .. } => window(AMPS, self.part(*part)?, *from, *to),
+            Expectation::Busy { part, from, to, .. } => window(BUSY, self.part(*part)?, *from, *to),
             Expectation::Temperature { part, from, to, .. } => {
                 let theta = self.design.def(self.part(*part)?).ratings.theta_ja.unwrap_or(-1.0);
                 Ok(Check { low: sc.warmest_c(), high: theta, ..window(WARMTH, *part, *from, *to)? })
@@ -225,7 +234,7 @@ pub struct Outcome {
     /// When it was decided.
     at: u64,
     /// What was seen: volts; coulombs; rises and falls; pixels; colours; degrees; when a text came
-    /// too early.
+    /// too early; ps without a rest, and whether there was one.
     a: f64,
     b: f64,
 }
@@ -316,6 +325,8 @@ impl Outcome {
                 (room.contains(self.a) && room.contains(self.b), show(r, self.a, self.b, Unit::Volt))
             }
             Expectation::Amps { range: r, .. } => range(r, self.amps(now), self.amps(now), Unit::Ampere),
+            Expectation::Busy { .. } if self.b == 0.0 => (false, "it never rests".into()),
+            Expectation::Busy { range: r, .. } => range(r, self.a * 1e-12, self.a * 1e-12, Unit::Second),
             Expectation::Temperature { .. } if self.a > self.b => (false, "its model has told no temperature".into()),
             Expectation::Temperature { range: r, .. } => range(r, self.a, self.b, Unit::Celsius),
             Expectation::Frequency { range: r, .. } => {

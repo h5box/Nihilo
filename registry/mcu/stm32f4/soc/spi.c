@@ -41,8 +41,8 @@ enum {
 #define SPI_OVR BIT(6)
 #define SPI_BSY BIT(7)
 
-static const uint8_t spi_blocks[SPIS] = {B_SPI1, B_SPI2, B_SPI3};
-static const uint8_t spi_irqs[SPIS] = {IRQ_SPI1, IRQ_SPI2, IRQ_SPI3};
+static const uint8_t spi_blocks[SPIS] = {SPI_BLOCKS};
+static const uint8_t spi_irqs[SPIS] = {SPI_IRQS};
 #define SPI_NAME blocks[spi_blocks[n]].name
 
 static uint32_t spi_bits(const spi *s) {
@@ -51,9 +51,21 @@ static uint32_t spi_bits(const spi *s) {
 static bool spi_runs(const spi *s) {
     return (s->cr1 & (SPE | MSTR)) == (SPE | MSTR);
 }
-/* Half a period of SCK in cycles of HCLK, RM 28.5.1 */
-static uint64_t spi_half(const chip *c, int n) {
-    return (uint64_t)bus_cycles(c, spi_blocks[n]) << (c->spi[n].cr1 >> 3 & 7);
+#ifndef SPI_CR2_MORE
+#define SPI_CR2_MORE 0u
+/* What SCK is of PCLK, BR; and the fastest SCK, of SPI1 only above 2.7 V (DS table 55) */
+static uint32_t spi_divider(const spi *s) {
+    return 2u << (s->cr1 >> 3 & 7);
+}
+static double spi_top(nh_part *p, int n, bool target) {
+    (void)target;
+    return n == 0 && nh_volts(p, PIN_VDD) >= 2.7 ? 42e6 : 21e6;
+}
+#define SAY_SPI_TABLE "DS table 55"
+#endif
+/* A period of SCK in cycles of HCLK, RM 28.5.1 */
+static uint64_t spi_period(const chip *c, int n) {
+    return (uint64_t)bus_cycles(c, spi_blocks[n]) * spi_divider(&c->spi[n]);
 }
 
 static uint32_t spi_status(const spi *s) {
@@ -66,8 +78,8 @@ static void spi_tell(nh_part *p, chip *c, int n) {
     uint32_t v = spi_status(s);
     bool on = ((s->cr2 & SPI_TXEIE) && (v & SPI_TXE)) || ((s->cr2 & SPI_RXNEIE) && (v & SPI_RXNE)) ||
               ((s->cr2 & SPI_ERRIE) && (v & (SPI_OVR | SPI_MODF)));
-    dma_ask(p, c, REQ_SPI1_RX + n, (s->cr2 & RXDMAEN) && (v & SPI_RXNE));
-    dma_ask(p, c, REQ_SPI1_TX + n, (s->cr2 & TXDMAEN) && (v & SPI_TXE));
+    dma_ask(p, c, SPI_RECEIVES(n), (s->cr2 & RXDMAEN) && (v & SPI_RXNE));
+    dma_ask(p, c, SPI_SENDS(n), (s->cr2 & TXDMAEN) && (v & SPI_TXE));
     if (on == s->calls)
         return;
     s->calls = on;
@@ -116,14 +128,14 @@ static void spi_begin(nh_part *p, chip *c, int n) {
     }
     uint32_t bits = spi_bits(s), out = spi_pull(s);
     s->last_bit = out >> (s->cr1 & LSBFIRST ? bits - 1 : 0) & 1;
-    s->ends = c->cycle + 2 * bits * spi_half(c, n);
+    s->ends = c->cycle + bits * spi_period(c, n);
     if (!talk_attached(c, TALK_SPI + n)) {
         wait_cycle(c, WAIT_SPI1_END + n, s->ends);
         return;
     }
     uint8_t flags =
         (uint8_t)((s->cr1 & CPOL ? NH_CPOL : 0) | (s->cr1 & CPHA ? NH_CPHA : 0) | (s->cr1 & LSBFIRST ? NH_LSB : 0));
-    nh_msg m = nh_spi_word(out, (int)bits, (uint32_t)((2 * spi_half(c, n) * c->rcc.hclk + 500) / 1000), flags);
+    nh_msg m = nh_spi_word(out, (int)bits, (uint32_t)((spi_period(c, n) * c->rcc.hclk + 500) / 1000), flags);
     s->on_wire = true;
     nh_send(p, NH_CHIP_PORT + TALK_SPI + n, &m);
 }
@@ -236,20 +248,21 @@ static void spi_looks(nh_part *p, chip *c, int n) {
     spi_offers(s);
 }
 
-/* DS table 55: the fastest SCK that a target follows */
+/* The fastest SCK that a target follows */
 static void spi_check_clock(nh_part *p, const chip *c, int n, nh_time period) {
     double hertz = 1e12 / (double)period, half = hertz_of(c->rcc.hclk) / 2 / bus_cycles(c, spi_blocks[n]);
-    double top = n == 0 && nh_volts(p, PIN_VDD) >= 2.7 ? 42e6 : 21e6;
+    double top = spi_top(p, n, true);
     top = half < top ? half : top;
     if (hertz > top * 1.02)
-        nh_fault(p, "SCK comes to %s at %.1f MHz, but %.1f MHz is the most for a target here (DS table 55, RM 28.2.1)",
-                 SPI_NAME, hertz / 1e6, top / 1e6);
+        nh_fault(
+            p, "SCK comes to %s at %.1f MHz, but %.1f MHz is the most for a target here (" SAY_SPI_TABLE ", RM 28.2.1)",
+            SPI_NAME, hertz / 1e6, top / 1e6);
 }
 
 static void spi_frame_begins(nh_part *p, chip *c, int n) {
     spi *s = &c->spi[n];
     if (!(s->cr1 & SSM) && c->cycle - s->chosen < 4 * (uint64_t)bus_cycles(c, spi_blocks[n]))
-        nh_fault(p, "SCK of %s begins less than 4 periods of PCLK after NSS (DS table 55)", SPI_NAME);
+        nh_fault(p, "SCK of %s begins less than 4 periods of PCLK after NSS (" SAY_SPI_TABLE ")", SPI_NAME);
     if (s->waits)
         s->sent = spi_pull(s);
     else if (pad_connected(c, spi_blocks[n], SIG_MISO))
@@ -332,13 +345,13 @@ static void spi_reset(nh_part *p, chip *c, int n) {
     spi_tell(p, c, n);
 }
 
-/* DS table 55: the fastest SCK of a controller, of SPI1 only above 2.7 V */
+/* The fastest SCK of a controller */
 static void spi_check_rate(nh_part *p, const chip *c, int n) {
-    double hertz = hertz_of(c->rcc.hclk) / 2 / (double)spi_half(c, n);
-    double top = n == 0 && nh_volts(p, PIN_VDD) >= 2.7 ? 42e6 : 21e6;
+    double hertz = hertz_of(c->rcc.hclk) / (double)spi_period(c, n);
+    double top = spi_top(p, n, false);
     if (hertz > top * 1.05)
-        nh_fault(p, "SCK of %s runs at %.1f MHz, but %.0f MHz is the most here (DS table 55)", SPI_NAME, hertz / 1e6,
-                 top / 1e6);
+        nh_fault(p, "SCK of %s runs at %.1f MHz, but %.0f MHz is the most here (" SAY_SPI_TABLE ")", SPI_NAME,
+                 hertz / 1e6, top / 1e6);
 }
 
 static void spi_clock(nh_part *p, chip *c, int n) {
@@ -445,7 +458,7 @@ static void spi_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         spi_write_cr1(p, c, n, merged(s->cr1, value, at, bytes) & 0xffff);
         break;
     case SPI_CR2:
-        value = merged(s->cr2, value, at, bytes) & 0xf7;
+        value = merged(s->cr2, value, at, bytes) & (0xf7 | SPI_CR2_MORE);
         if (value & SPI_FRF)
             refuse(p, "TI mode of SPI (FRF in SPI_CR2)");
         s->cr2 = value & ~SPI_FRF;

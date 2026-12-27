@@ -100,14 +100,39 @@ pub struct NodeReport {
     /// What converters have told, by pin, if somebody asked for it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub readings: Vec<Readings>,
-    /// Numbers of converters beyond those that are kept.
+    /// From where on a reading is the first one, the second one, and so on, in the order of time; with the readings.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub events: Vec<Event>,
+    /// Numbers of converters and events beyond those that are kept.
     #[serde(default)]
     pub unread: u64,
+    /// Only of the small form of a board.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tried: Option<Tried>,
     /// Only where a usual processor needs longer for it than the device itself.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub laborious: Option<Laborious>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub silent: Vec<Silence>,
+}
+
+/// What the small form of a board says of the range for which it holds.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Tried {
+    /// The most that was taken from each supply on the average of a millisecond or longer, A.
+    pub amps: Vec<(NetId, f64)>,
+    /// The first time that it left what it had been tried with.
+    pub left: Option<Left>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Left {
+    /// Seconds since the scenario began.
+    pub at: f64,
+    pub net: NetId,
+    /// Whether `number` is what was taken from the net, A, and not its voltage, V.
+    pub taken: bool,
+    pub number: f64,
 }
 
 /// Chips that had a supply and took nothing at all from it, and sources that gave nothing, while a promise of a small
@@ -194,6 +219,27 @@ pub struct Readings {
     pub pin: PinRef,
     /// Scenario time in s, and the number, in steps of the full resolution.
     pub codes: Vec<(f64, u32)>,
+}
+
+/// Something after which the control of a bridge goes another way.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Event {
+    /// Scenario time, s.
+    pub at: f64,
+    pub what: EventKind,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EventKind {
+    /// The scenario does this, by a number that is the same in every run of it.
+    Asked(u64),
+    /// The same, outside and from one moment to the next: a wire, a load, a knob.
+    Jolted(u64),
+    /// The firmware begins to let the bridge pulse.
+    Pulses,
+    /// It sets the gates of the bridge, one bit each, and leaves them so.
+    Gates(u64),
 }
 
 /// A pin that firmware has taken away from the debugger.
@@ -419,12 +465,30 @@ impl Frame {
 /// So many moments a report names at which a watchdog has reset a chip.
 pub const BITES_TOLD: usize = 4;
 
+/// How long a core has executed without a rest in between, once it has rested for the first time: a loop that is late
+/// for its own beat shows here, while the share of busy time hardly changes. An interrupt that wakes it for a moment
+/// counts by itself.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Restless {
+    /// Seconds, 0 if it has always rested or never.
+    pub longest: f64,
+    /// When that began.
+    pub at: f64,
+    /// How many were longer than half of that, itself among them; it is counted by classes, so that a few of up to a
+    /// quarter may be in it.
+    pub times: u64,
+    /// The longest of all others.
+    pub other: f64,
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct FirmwareUse {
     /// The controller it runs on.
     pub chip: PartId,
     /// Share of time the core was executing, 0..1.
     pub busy: f64,
+    #[serde(default)]
+    pub restless: Restless,
     pub instructions: u64,
     pub flash_bytes: u32,
     pub flash_total: u32,

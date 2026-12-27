@@ -259,43 +259,6 @@ static int can_pick(const bxcan *f, bool last) {
     return best;
 }
 
-/* The bits of a frame up to the third of the pause behind it, with those that are stuffed in */
-static uint32_t can_length(const nh_msg *m) {
-    uint8_t bits[128];
-    uint32_t count = 0, crc = 0, run = 0, stuffed = 0, last = 2;
-#define PUT(value, width)                                                                                              \
-    for (int i = (width) - 1; i >= 0; i--)                                                                             \
-    bits[count++] = (value) >> i & 1
-    bool remote = m->flags & NH_REMOTE;
-    PUT(0u, 1);
-    if (m->flags & NH_EXTENDED) {
-        PUT(m->id >> 18, 11);
-        PUT(3u, 2);
-        PUT(m->id, 18);
-        PUT((uint32_t)remote << 2, 3);
-    } else {
-        PUT(m->id, 11);
-        PUT((uint32_t)remote << 2, 3);
-    }
-    PUT((uint32_t)m->length, 4);
-    for (uint32_t k = 0; k < m->length && !remote; k++)
-        PUT(m->data[k], 8);
-#undef PUT
-    for (uint32_t i = 0; i < count; i++)
-        crc = (crc << 1 ^ ((crc >> 14 ^ bits[i]) & 1 ? 0x4599u : 0)) & 0x7fff;
-    for (uint32_t i = 0; i < count + 15; i++) {
-        uint32_t bit = i < count ? bits[i] : crc >> (14 - (i - count)) & 1;
-        run = bit == last ? run + 1 : 1;
-        last = bit;
-        if (run == 5) {
-            stuffed++;
-            last = !bit;
-            run = 1;
-        }
-    }
-    return count + 15 + stuffed + 13; /* CRC delimiter, two of the acknowledge, seven of the end, three */
-}
-
 static bool can_alone(const chip *c, int n) {
     const bxcan *f = &c->can[n];
     return (f->btr & CAN_LBKM) && ((f->btr & CAN_SILM) || !talk_attached(c, TALK_CAN + n));
@@ -327,7 +290,7 @@ static void can_send(nh_part *p, chip *c, int n) {
     f->alone = can_alone(c, n);
     if (f->alone) {
         f->looped = m;
-        wait_time(c, WAIT_CAN1 + n, c->now + can_length(&m) * (nh_time)m.bit_ps);
+        wait_time(c, WAIT_CAN1 + n, c->now + can_lasts(&m));
     } else if (talk_attached(c, TALK_CAN + n)) {
         nh_send(p, NH_CHIP_PORT + TALK_CAN + n, &m);
     } else {

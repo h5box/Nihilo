@@ -3,7 +3,7 @@
  *
  * A frame is a message, so RXNE comes with the last edge of SCK, half a period later than the manual
  * says for CPHA = 0; a target has it at the edge that reads the last bit. Left out and refused: a single data line,
- * receiving only, CRC, TI mode, pulses of NSS, I2S. */
+ * receiving only, CRC, TI mode, I2S. */
 
 enum {
     SPI_CR1 = 0x00,
@@ -29,7 +29,8 @@ enum {
 #define RXDMAEN BIT(0)
 #define TXDMAEN BIT(1)
 #define SSOE BIT(2)
-#define SPI_CR2_REFUSED (BIT(3) | BIT(4) | BIT(13) | BIT(14)) /* NSSP, FRF, LDMA */
+#define NSSP BIT(3)
+#define SPI_CR2_REFUSED (BIT(4) | BIT(13) | BIT(14)) /* FRF, LDMA */
 #define SPI_ERRIE BIT(5)
 #define SPI_RXNEIE BIT(6)
 #define SPI_TXEIE BIT(7)
@@ -70,6 +71,10 @@ static uint32_t spi_bytes(const spi *s) {
 static bool spi_runs(const spi *s) {
     return (s->cr1 & (SPE | MSTR)) == (SPE | MSTR);
 }
+/* RM 42.5.12: NSS goes high behind each frame. */
+static bool spi_pulses(const spi *s) {
+    return spi_runs(s) && (s->cr2 & NSSP) && !(s->cr1 & CPHA);
+}
 /* Half a period of SCK in cycles of HCLK, RM 42.9.1 */
 static uint64_t spi_half(const chip *c, int n) {
     return (uint64_t)bus_cycles(c, spi_blocks[n]) << (c->comms.spi[n].cr1 >> 3 & 7);
@@ -78,7 +83,8 @@ static uint64_t spi_half(const chip *c, int n) {
 static uint32_t spi_status(const spi *s) {
     uint32_t level = s->rx_count > 3 ? 3 : s->rx_count == 3 ? 2 : s->rx_count;
     uint32_t v = s->flags | level << 9 | (uint32_t)(s->tx_count > 2 ? 3 : s->tx_count) << 11;
-    if (s->busy)
+    /* The manual does not say what BSY does during a pulse: here it tells of data that wait for its end. */
+    if (s->busy || (s->gap && s->tx_count))
         v |= SPI_BSY;
     if (s->tx_count <= 2)
         v |= SPI_TXE;
@@ -110,8 +116,8 @@ static nh_out spi_out(chip *c, int n, int signal) {
         return level_of(s->cr1 & CPOL);
     if (signal == SIG_MOSI)
         return level_of(s->mosi);
-    /* RM 42.5.5: low from SPE = 1 to SPE = 0 */
-    return signal == SIG_NSS && (s->cr2 & SSOE) && !(s->cr1 & SSM) ? NH_LOW : NH_Z;
+    /* RM 42.5.5: low from SPE = 1 to SPE = 0, but for the pulses */
+    return signal == SIG_NSS && (s->cr2 & SSOE) && !(s->cr1 & SSM) ? level_of(s->raised && spi_pulses(s)) : NH_Z;
 }
 
 static void spi_pads(nh_part *p, chip *c, int n) {
@@ -132,6 +138,18 @@ static uint32_t spi_pull(spi *s) {
     return out;
 }
 
+/* Figure 619: from the edge that reads the last bit to the rise of NSS, from there to its fall, and from there to the
+ * edge that reads the first bit it is one period of SCK each. The figure shows it with the pin; that the clock pauses
+ * as long if SSM or SSOE keep NSS from its pin is taken from the bit, which knows no such condition. */
+enum { NO_GAP, GAP_RISES, GAP_HIGH, GAP_FALLS };
+static void spi_gap(nh_part *p, chip *c, int n, int gap, int halves) {
+    spi *s = &c->comms.spi[n];
+    s->gap = (uint8_t)gap;
+    s->raised = gap == GAP_HIGH;
+    pad_out(p, c, spi_blocks[n], SIG_NSS);
+    wait_cycle(c, WAIT_SPI1_END + n, c->cycle + (uint64_t)halves * spi_half(c, n));
+}
+
 /* A frame begins if there is one. The first edge of SCK comes half a period later: the manual gives no
  * time between writing the data and that edge. */
 static void spi_begin(nh_part *p, chip *c, int n) {
@@ -140,6 +158,10 @@ static void spi_begin(nh_part *p, chip *c, int n) {
     s->busy = spi_runs(s) && s->tx_count;
     if (!s->busy) {
         wait_cycle(c, WAIT_SPI1_END + n, NEVER);
+        return;
+    }
+    if (s->raised && spi_pulses(s)) {
+        spi_gap(p, c, n, GAP_FALLS, 1);
         return;
     }
     uint32_t bits = spi_bits(s), out = spi_pull(s);
@@ -162,6 +184,7 @@ static void spi_stop(nh_part *p, chip *c, int n) {
     if (s->on_wire)
         talk_cut(p, c, TALK_SPI + n);
     s->on_wire = s->busy = false;
+    s->gap = NO_GAP;
     wait_cycle(c, WAIT_SPI1_END + n, NEVER);
 }
 
@@ -196,7 +219,12 @@ static void spi_over(nh_part *p, chip *c, int n, uint32_t in) {
     s->mosi = s->last_bit;
     pad_out(p, c, spi_blocks[n], SIG_MOSI);
     spi_received(s, pad_connected(c, spi_blocks[n], SIG_MISO) ? in : 0);
-    spi_begin(p, c, n);
+    if (spi_pulses(s)) {
+        s->on_wire = s->busy = false;
+        spi_gap(p, c, n, GAP_RISES, 1);
+    } else {
+        spi_begin(p, c, n);
+    }
     spi_tell(p, c, n);
 }
 
@@ -205,9 +233,20 @@ static void spi_heard(nh_part *p, chip *c, int n, const nh_msg *m) {
         spi_over(p, c, n, nh_value(m));
 }
 
-/* No pin has SCK, so nothing can answer. */
+/* A step of the pulse; or no pin has SCK, so nothing can answer. */
 static void spi_unheard(nh_part *p, chip *c, int n) {
-    spi_over(p, c, n, 0);
+    spi *s = &c->comms.spi[n];
+    if (!s->gap) {
+        spi_over(p, c, n, 0);
+        return;
+    }
+    if (s->gap == GAP_RISES) {
+        spi_gap(p, c, n, GAP_HIGH, 2);
+        return;
+    }
+    s->gap = NO_GAP;
+    spi_begin(p, c, n);
+    spi_tell(p, c, n);
 }
 
 /* RM 42.5.11: another controller has taken the bus, or so it looks. The manual does not say whether SPE
@@ -389,6 +428,8 @@ static void spi_clock(nh_part *p, chip *c, int n) {
     if (s->busy && !on) {
         nh_fault(p, "the clock of %s is switched off while a frame is on its way", SPI_NAME);
         spi_stop(p, c, n);
+    } else if (s->gap && !on) {
+        spi_stop(p, c, n);
     } else if (s->busy && spi_runs(s)) {
         spi_check_rate(p, c, n);
     }
@@ -473,9 +514,11 @@ static void spi_write_cr1(nh_part *p, chip *c, int n, uint32_t value) {
             s->flags &= ~SPI_MODF;
     }
     s->cr1 = value;
-    if (!(old & SPE) && spi_runs(s))
+    if (!(old & SPE) && spi_runs(s)) {
+        s->raised = false;
         spi_check_rate(p, c, n);
-    if (s->busy && ((old ^ s->cr1) & (SPE | MSTR)))
+    }
+    if ((s->busy || s->gap) && ((old ^ s->cr1) & (SPE | MSTR)))
         spi_stop(p, c, n);
 }
 
@@ -507,7 +550,11 @@ static void spi_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
     case SPI_CR2:
         value = merged(s->cr2, value, at, bytes) & 0x7fff;
         if (value & SPI_CR2_REFUSED)
-            refuse(p, "TI mode or pulses of NSS of SPI (FRF, NSSP in SPI_CR2)");
+            refuse(
+                p,
+                "TI mode or an odd number of bytes that the DMA packs in pairs (FRF, LDMA_RX and LDMA_TX in SPI_CR2)");
+        if ((s->cr1 & SPE) && ((s->cr2 ^ value) & NSSP))
+            nh_fault(p, "NSSP of %s changes while SPE = 1 (" CITE("42.9.2", "35.9.2") ")", SPI_NAME);
         if (s->busy && ((s->cr2 ^ value) & 0x0f00))
             nh_fault(p, "the length of the frames of %s changes while one is on its way", SPI_NAME);
         if ((value >> 8 & 15) < 3) /* RM 42.9.2 */
@@ -535,7 +582,7 @@ static void spi_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
     spi_check_select(p, c, n);
     spi_wire(p, c, n);
     spi_looks(p, c, n);
-    if (!s->busy)
+    if (!s->busy && !s->gap)
         spi_begin(p, c, n);
     spi_pads(p, c, n);
     spi_tell(p, c, n);

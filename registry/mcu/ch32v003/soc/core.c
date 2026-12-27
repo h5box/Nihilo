@@ -209,10 +209,13 @@ static void fall_asleep(nh_part *p, chip *c) {
     c->sctlr &= ~WFITOWFE;
     if (wfe && c->event) {
         c->event = false;
+        nh_core_passes(p);
         return;
     }
-    if (irq_ready(c))
+    if (irq_ready(c)) {
+        nh_core_passes(p);
         return;
+    }
     if (!wfe && !(c->mstatus & MIE))
         nh_fault(p, "WFI with interrupts disabled: only a reset can end this sleep");
     if (wfe && !(c->mstatus & MIE) && !(c->sctlr & SEVONPEND) && !c->even)

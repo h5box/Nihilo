@@ -1,0 +1,22 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS20xxC and TPS20xxC-2 Current Limited, Power-Distribution Switches",-,-,-,-,1
+all,document,SLVSAU6I,-,-,-,-,1
+all,revision,I,-,-,-,-,1
+all,date,MAY 2026,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps2051c.pdf,-,-,-,-,-
+all,sha256,734f3265de6d4c489488e5c93f7d7203481c60c1892df0f835929ec97835d078,-,-,-,-,-
+all,pages,51,-,-,-,-,-
+all,number,TPS2051CDBVR,SOT-23-5,-40C..125C,reel 3000,-,28
+all,number,TPS2065CDBVR,SOT-23-5,-40C..125C,reel 3000,amps=1A,28
+all,number,905X0205100,SOT-23-5,-40C..85C,reel 3000,-,27
+all,number,TPS2041CDBVR,SOT-23-5,-40C..125C,reel 3000,enable_active=low,27
+all,number,TPS2041CDBVT,SOT-23-5,-40C..125C,reel 250,enable_active=low,27
+all,number,TPS2051CDBVT,SOT-23-5,-40C..125C,reel 250,-,28
+all,number,TPS2061CDBVR,SOT-23-5,-40C..125C,reel 3000,amps=1A enable_active=low,28
+all,number,TPS2061CDBVT,SOT-23-5,-40C..125C,reel 250,amps=1A enable_active=low,28
+all,number,TPS2065CDBVR-2,SOT-23-5,-40C..125C,reel 3000,amps=1A discharge_ohms=-,28
+all,number,TPS2065CDBVT,SOT-23-5,-40C..125C,reel 250,amps=1A,29
+all,number,TPS2065CDBVT-2,SOT-23-5,-40C..125C,reel 250,amps=1A discharge_ohms=-,29
+all,number,TPS2069CDBVR,SOT-23-5,-40C..125C,reel 3000,amps=1.5A,29
+all,number,TPS2069CDBVT,SOT-23-5,-40C..125C,reel 250,amps=1.5A,29

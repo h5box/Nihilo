@@ -4,7 +4,6 @@
 /* The name itself is a macro in front of this file, but not that of its functions. */
 #define SOC_(function) stm32f405##function
 #define SOC_DECLARE() NH_SOC_DECLARE(stm32f405)
-#define PADS_FILE "pads_f405.h"
 #define PIN_VDD PIN_VDD_19 /* of four, joined on the board */
 
 /* name, position in the vector table */

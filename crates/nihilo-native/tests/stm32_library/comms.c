@@ -9,6 +9,9 @@
 #define WIRE_PINS GPIOA, GPIO_PIN_2, GPIO_AF1_USART2
 #define SPI1_PINS GPIOB, GPIO_PIN_3 | GPIO_PIN_4 | GPIO_PIN_5, GPIO_AF0_SPI1
 #define BUS I2C2
+#define WORDS RTC_BKP_NUMBER
+#define CLOCK                                                                                                          \
+    { .Instance = RTC, .TampOffset = TAMP_BASE - RTC_BASE } /* what HAL_RTC_Init() sets */
 #define BUS_READS DMA_REQUEST_I2C2_RX
 #define TIMING 0x30320f16 /* 64 MHz in steps of 62.5 ns: low 1.44 us, high 1 us */
 #else
@@ -19,6 +22,9 @@
 #define WIRE_PINS GPIOB, GPIO_PIN_10, GPIO_AF7_USART3
 #define SPI1_PINS GPIOB, GPIO_PIN_3 | GPIO_PIN_4 | GPIO_PIN_5, GPIO_AF5_SPI1
 #define BUS I2C1
+#define WORDS RTC_BACKUP_NB
+#define CLOCK                                                                                                          \
+    { .Instance = RTC }
 #define BUS_READS DMA_REQUEST_I2C1_RX
 #define TIMING 0x30401942 /* 160 MHz in steps of 25 ns: low 1.675 us, high 0.65 us */
 #endif
@@ -431,6 +437,7 @@ static void spi_works(void) {
     spi.Init.CLKPolarity = SPI_POLARITY_LOW;
     spi.Init.CLKPhase = SPI_PHASE_1EDGE;
     spi.Init.NSS = SPI_NSS_SOFT;
+    spi.Init.NSSPMode = SPI_NSS_PULSE_ENABLE; /* as STM32CubeMX writes it for this phase */
     spi.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_64;
     TRY(HAL_SPI_Init(&spi));
     chosen(true);
@@ -467,6 +474,7 @@ static void spi_works(void) {
     wide.Init.CLKPolarity = SPI_POLARITY_HIGH;
     wide.Init.CLKPhase = SPI_PHASE_2EDGE;
     wide.Init.NSS = SPI_NSS_HARD_OUTPUT;
+    wide.Init.NSSPMode = SPI_NSS_PULSE_DISABLE;
     TRY(HAL_SPI_Init(&wide));
     TRY(HAL_SPI_TransmitReceive(&wide, (uint8_t *)words, (uint8_t *)back, 2, 10));
     __HAL_SPI_DISABLE(&wide);
@@ -499,6 +507,56 @@ static void i2c_works(void) {
     num("i2c-nobody", HAL_I2C_IsDeviceReady(&i2c, NOBODY, 2, 20));
 }
 
+/* CRC-32/MPEG-2, whose published check value is 0x0376e6e7 */
+static void crc_works(void) {
+    static CRC_HandleTypeDef crc;
+    __HAL_RCC_CRC_CLK_ENABLE();
+    crc.Instance = CRC;
+    crc.Init.DefaultPolynomialUse = DEFAULT_POLYNOMIAL_ENABLE;
+    crc.Init.DefaultInitValueUse = DEFAULT_INIT_VALUE_ENABLE;
+    crc.InputDataFormat = CRC_INPUTDATA_FORMAT_BYTES;
+    TRY(HAL_CRC_Init(&crc));
+    num("crc", (int)HAL_CRC_Calculate(&crc, (uint32_t *)"123456789", 9));
+}
+
+/* The first ten numbers, all of which differ */
+static void rng_works(void) {
+#ifdef RNG
+    static RNG_HandleTypeDef rng;
+    RCC_OscInitTypeDef o = {.OscillatorType = RCC_OSCILLATORTYPE_HSI48, .HSI48State = RCC_HSI48_ON};
+    TRY(HAL_RCC_OscConfig(&o));
+    __HAL_RCC_RNG_CLK_ENABLE();
+    rng.Instance = RNG;
+    rng.Init.ClockErrorDetection = RNG_CED_ENABLE;
+    TRY(HAL_RNG_Init(&rng));
+    uint32_t got[10];
+    int differ = 0;
+    for (int i = 0; i < 10; i++) {
+        TRY(HAL_RNG_GenerateRandomNumber(&rng, &got[i]));
+        for (int k = 0; k < i; k++)
+            differ += got[i] != got[k];
+    }
+    num("random", differ);
+#endif
+}
+
+/* Words that outlast a reset, as programs leave them for their loader */
+static void leaves(void) {
+    RTC_HandleTypeDef clock = CLOCK;
+    HAL_PWR_EnableBkUpAccess();
+    __HAL_RCC_RTCAPB_CLK_ENABLE();
+    for (uint32_t i = 0; i < WORDS; i++)
+        HAL_RTCEx_BKUPWrite(&clock, i, 0xb007u << 16 | i);
+}
+static void finds(void) {
+    RTC_HandleTypeDef clock = CLOCK;
+    __HAL_RCC_RTCAPB_CLK_ENABLE();
+    int found = 0;
+    for (uint32_t i = 0; i < WORDS; i++)
+        found += HAL_RTCEx_BKUPRead(&clock, i) == (0xb007u << 16 | i);
+    num("found", found);
+}
+
 int main(void) {
     HAL_Init();
     clocks();
@@ -514,7 +572,10 @@ int main(void) {
         wire_works();
         spi_works();
         i2c_works();
+        crc_works();
+        rng_works();
         own_works();
+        leaves();
         /* 40 periods of 32 / 32 kHz; it is fed three times before they are over. */
         dog.Instance = IWDG;
         dog.Init.Prescaler = IWDG_PRESCALER_32;
@@ -529,6 +590,7 @@ int main(void) {
         for (;;) {
         }
     }
+    finds();
     if (bitten) {
         __HAL_RCC_WWDG_CLK_ENABLE();
         HAL_NVIC_EnableIRQ(WWDG_IRQn);

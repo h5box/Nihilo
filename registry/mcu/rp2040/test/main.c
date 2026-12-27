@@ -43,9 +43,10 @@ static bool chain_is_good(void) {
         uint16_t code[6];
         void (*target)(void);
     } chain;
-    static const uint16_t code[] = {0xe000, 0xdead, 0x4801, 0x4780, 0xbd01, 0};
+    /* Upside down: as they are they would be found in flash as data. `volatile`, or the compiler turns them itself. */
+    static const volatile uint16_t other[] = {0x1fff, 0x2152, 0xb7fe, 0xb87f, 0x42fe, 0xffff};
     for (int i = 0; i < 6; i++)
-        chain.code[i] = code[i];
+        chain.code[i] = (uint16_t)~other[i];
     chain.target = target;
     __asm__ volatile("dsb\nisb" ::: "memory");
     enter((uint32_t)&chain | 1);

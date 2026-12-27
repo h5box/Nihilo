@@ -93,6 +93,7 @@ enum { SIG_TX, SIG_RX, SIG_CTS, SIG_RTS };
 enum { SIG_SCK, SIG_MISO, SIG_MOSI, SIG_NSS };
 enum { SIG_SCL, SIG_SDA, SIG_SMBA };
 enum { SIG_OUT };
+enum { SIG_MCO };
 /* Debuggers are not modelled, but their pins are set up after a reset. */
 enum { SIG_JTMS_SWDIO, SIG_JTCK_SWCLK, SIG_JTDI, SIG_JTDO_SWO, SIG_JTRST };
 
@@ -196,30 +197,10 @@ typedef struct port {
     uint8_t lock_step;
 } port;
 
-/* A timer, with its counter as it stood in cycle `base` */
-enum { INPUTS = 7 }; /* four channels, ETR, two breaks */
-typedef struct timer {
-    uint32_t cr1, cr2, smcr, dier, flags, ccmr[3], ccer, bdtr, dtr2, tisel, or1, af1, af2;
-    uint32_t cnt, psc, arr, repeat, ccr[6];
-    uint32_t psc_now, arr_now, repeat_left, ccr_now[6], ccmr_now[3], ccer_now; /* preloaded ones in use */
-    uint32_t top;                                                              /* the highest count it can hold */
-    uint32_t divider;   /* cycles of HCLK per clock of the prescaler */
-    uint32_t tick;      /* cycles, or edges of an external clock, since the last count */
-    uint64_t base;      /* cycle */
-    uint64_t turned[4]; /* cycles in which OCxREFC changed */
-    uint64_t broke;     /* cycle in which MOE went */
-    uint64_t settles[INPUTS];
-    uint8_t ref, refc;            /* OCxREF and OCxREFC, six channels */
-    uint8_t oc;                   /* levels of the outputs as told to others */
-    uint8_t raw, input;           /* inputs before and after their filters */
-    uint8_t captured[4], divided; /* edges since the last that counted */
-    uint8_t breaking;             /* the break input that is active, 1 or 2 */
-    bool clocked, down, trigger, told_cen;
-    /* Outputs that are told as pulse trains, see trains_follow(): bit i for channel i, bit 4 + i for its
-     * complement. In cycles, how long each is high, and the period; when it began, in fs of a cycle. */
-    uint8_t trains, middles; /* middles: the pulse is in the middle of the period, else at its ends */
-    uint64_t period, high[8], since, cycle_fs;
-} timer;
+#ifdef CHIP_IS_G0
+#define TIMERS_AS_IN_G0
+#endif
+#include "timer.h"
 
 #ifdef CHIP_IS_G0
 typedef struct adc {
@@ -244,6 +225,7 @@ typedef struct adc {
     uint32_t code, seen;                         /* the last sample; what the watchdogs look at */
     uint32_t outside;                            /* conversions in a row */
     uint32_t sum, taken;                         /* the oversampler: what it has added up, and how many */
+    uint64_t samples;                            /* since it came on */
     nh_time steady;                              /* its regulator */
     uint64_t calibrated_at, begun, halves, half; /* cycles, halves of a clock, their length in fs */
 } adc;
@@ -294,6 +276,15 @@ enum { CACHE_LINES = 1024 / 8, DATA_CACHE_LINES = 256 / 8 };
 #endif
 
 /* Only a loss of the supply or BDRST puts it back. `count` is a number of periods of its clock. */
+/* RM 38.1, RM0444 31.1 */
+#ifdef CHIP_IS_G0
+enum { BACKUPS = 5 };
+#elif defined(CHIP_IS_BIG)
+enum { BACKUPS = 32 };
+#else
+enum { BACKUPS = 16 };
+#endif
+
 typedef struct rtc {
     uint32_t prer, wutr, cr, tr, dr;
     uint64_t period; /* fs, 0 while it stands still */
@@ -307,7 +298,12 @@ typedef struct rtc {
     uint64_t shown;        /* the copy for programs */
     nh_time fresh;         /* RSF: from then on it follows */
     uint8_t keys;
-    bool init, locked, wakes, calls;
+    bool init, locked, wakes;
+    uint32_t calls;                                      /* what it asks for, as in RTC_MISR */
+    uint32_t alarm[2], under[2];                         /* RTC_ALRMxR and RTC_ALRMxSSR */
+    uint64_t rings[2];                                   /* when they do */
+    uint32_t rang;                                       /* ALRAF and ALRBF */
+    uint32_t backup[BACKUPS], tampers_off, tampers_told; /* of TAMP, in the same domain */
 } rtc;
 
 struct chip {
@@ -320,6 +316,7 @@ struct chip {
     nh_time asked;  /* the wake-up asked for */
     bool replan;    /* something in `due` has changed */
 
+    uint16_t functions_at[PADS]; /* where the alternate functions of a pad stand in their table */
     uint8_t pin_of[PADS], pad_of[256];
     uint16_t raw[PORTS]; /* levels at the input cells */
     uint8_t drive[PADS]; /* what the pads do now, as nh_out, or PULSES */
@@ -348,6 +345,7 @@ struct chip {
         uint32_t reset[BUSES], on[BUSES], in_sleep[BUSES];
         uint64_t sysclk, hclk, pclk[2]; /* periods in femtoseconds, 0 while they stand still */
         uint64_t period[6];             /* of the oscillators and of the VCO, see clock.c */
+        uint64_t mco;                   /* of the clock at the pin MCO, 0 while there is none */
     } rcc;
     struct {
         uint32_t cr1, cr2, cr3, cr4, cr5, sr1;
@@ -387,6 +385,9 @@ struct chip {
     } dma;
     adc adc[ADCS];
     uint32_t adc_ccr[2]; /* of ADC1 and ADC2, and of the others */
+    struct {
+        uint32_t sum, idr, cr, init, polynomial;
+    } crc;
 #ifndef CHIP_IS_G0
     NH_CACHE(CACHE_LINES) cache;
     NH_CACHE(DATA_CACHE_LINES) data_cache;
@@ -403,9 +404,6 @@ struct chip {
         bool runs, pending;  /* one is calculated; the next waits for it */
         bool given, stale;   /* the second argument was written; and for another function */
     } cordic;
-    struct {
-        uint32_t sum, idr, cr, init, polynomial;
-    } crc;
     struct {
         int16_t memory[256];
         uint32_t x1, x2, y, param, cr, errors; /* registers; OVFL, UNFL and SAT */
@@ -486,9 +484,9 @@ static void adc_hears(nh_part *p, chip *c, int timer, int what, uint32_t edges);
 static uint32_t adc_listens(const chip *c, int timer);
 static void adc_line(nh_part *p, chip *c, int line);
 static void adc_moved(nh_part *p, chip *c, int request);
-#ifndef CHIP_IS_G0
 static void dac_hears(nh_part *p, chip *c, int timer, int what, uint32_t edges);
 static uint32_t dac_listens(const chip *c, int timer);
+#ifndef CHIP_IS_G0
 static void dac_line(nh_part *p, chip *c, int line);
 /* comp.c: a converter to analog has moved; the channels of timer n that blank a comparator, as bits; one of
  * them has changed. */
@@ -535,7 +533,10 @@ OFFERED bool pad_connected(const chip *c, int block, int signal);
 static uint32_t exti_ports(const chip *c, int line);
 static void exti_edge(nh_part *p, chip *c, int line, bool high);
 /* The request of the wake-up timer; and whether a line keeps the chip out of a Stop mode. */
-static void exti_rtc(nh_part *p, chip *c, bool on);
+static void exti_rtc(nh_part *p, chip *c, uint32_t was);
+/* Of RTC_SR, RTC_MISR and RTC_SCR */
+#define RINGS 3u
+#define WUTF BIT(2)
 static bool exti_pending(const chip *c);
 
 #endif

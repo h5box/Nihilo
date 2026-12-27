@@ -178,15 +178,46 @@ NH_RARE nh_sight nh_image_look(const nh_cpu *c, uint32_t address, int bytes, uin
 #if NH_CACHE_LINES
 /* Uses line n of a cache, or if it has to come first and may not, does nothing. */
 typedef enum { THERE, BROUGHT, AWAY } found;
-static found use_line(uint32_t *holds, uint64_t *used, uint16_t *likely, uint64_t *turn, uint32_t lines, uint32_t ways,
-                      uint32_t n, bool oldest_first, bool may_come) {
-    uint32_t first = n % (lines / ways) * ways, oldest = first, at = first;
-    for (; at < first + ways && holds[at] != n + 1; at++)
-        oldest = used[at] < used[oldest] ? at : oldest;
-    bool there = at < first + ways;
+/* The line of a cache with a single set that goes next: the oldest, and of several the first. */
+static uint32_t oldest_of(nh_oldest *o, const uint64_t *used, uint32_t lines) {
+    while (o->next < o->count) {
+        uint32_t i = o->next++;
+        if (used[o->at[i]] == o->used[i])
+            return o->at[i];
+    }
+    o->count = 0;
+    for (uint32_t at = 0; at < lines; at++) {
+        if (o->count == NH_OLDEST && used[at] >= o->used[NH_OLDEST - 1])
+            continue;
+        uint32_t i = o->count < NH_OLDEST ? o->count++ : NH_OLDEST - 1;
+        for (; i && used[at] < o->used[i - 1]; i--) {
+            o->used[i] = o->used[i - 1];
+            o->at[i] = o->at[i - 1];
+        }
+        o->used[i] = used[at];
+        o->at[i] = (uint16_t)at;
+    }
+    o->next = 1;
+    return o->at[0];
+}
+static found use_line(uint32_t *holds, uint64_t *used, uint16_t *likely, uint64_t *turn, nh_oldest *o, uint32_t lines,
+                      uint32_t ways, uint32_t n, bool oldest_first, bool may_come) {
+    uint32_t first = n % (lines / ways) * ways, at = 0;
+    /* To the end each time: so compilers compare several at once. */
+    for (uint32_t i = 0; i < ways; i++)
+        at |= holds[first + i] == n + 1 ? i + 1 : 0;
+    bool there = at;
     if (!there && !may_come)
         return AWAY;
-    at = there ? at : oldest;
+    if (there) {
+        at += first - 1;
+    } else if (ways == lines && lines > NH_OLDEST) {
+        at = oldest_of(o, used, lines);
+    } else {
+        at = first;
+        for (uint32_t i = first; i < first + ways; i++)
+            at = used[i] < used[at] ? i : at;
+    }
     holds[at] = n + 1;
     if (!there || !oldest_first)
         used[at] = ++*turn;
@@ -194,7 +225,7 @@ static found use_line(uint32_t *holds, uint64_t *used, uint16_t *likely, uint64_
     return there ? THERE : BROUGHT;
 }
 uint32_t nh_image_fill(const nh_cpu *c, nh_lines *all, uint32_t n, bool left) {
-    found f = use_line(all->holds, all->used, all->likely, &all->turn, NH_CACHE_LINES, NH_CACHE_WAYS, n,
+    found f = use_line(all->holds, all->used, all->likely, &all->turn, &all->oldest, NH_CACHE_LINES, NH_CACHE_WAYS, n,
                        NH_CACHE_OLDEST, left);
     return f == AWAY ? NH_NOT_YET : f == BROUGHT ? c->fill : 0;
 }
@@ -209,8 +240,8 @@ static uint32_t data_fill(const nh_cpu *c) {
 }
 static found data_through(nh_cpu *c, uint32_t n, bool may_come) {
     nh_data *all = nh_data_of(c);
-    return use_line(all->holds, all->used, all->likely, &all->turn, NH_DATA_LINES, NH_DATA_WAYS, n, NH_DATA_OLDEST,
-                    may_come);
+    return use_line(all->holds, all->used, all->likely, &all->turn, &all->oldest, NH_DATA_LINES, NH_DATA_WAYS, n,
+                    NH_DATA_OLDEST, may_come);
 }
 #else
 #define NH_READ_LINE NH_CACHE_LINE
@@ -222,8 +253,8 @@ static uint32_t data_fill(const nh_cpu *c) {
 }
 static found data_through(nh_cpu *c, uint32_t n, bool may_come) {
     nh_lines *all = nh_lines_of(c);
-    return use_line(all->holds, all->used, all->likely, &all->turn, NH_CACHE_LINES, NH_CACHE_WAYS, n, NH_CACHE_OLDEST,
-                    may_come);
+    return use_line(all->holds, all->used, all->likely, &all->turn, &all->oldest, NH_CACHE_LINES, NH_CACHE_WAYS, n,
+                    NH_CACHE_OLDEST, may_come);
 }
 #endif
 static uint32_t read_through(nh_cpu *c, const nh_window *beside, uint32_t from, uint32_t bytes) {

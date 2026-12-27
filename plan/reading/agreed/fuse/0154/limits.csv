@@ -1,0 +1,5 @@
+part,what,pin,low,high,page
+0154002.DR,amps,,-,2A,1
+all,volts,,-,125V,B2
+all,ambient,,-55C,125C,2
+0154005.DR,amps,,-,5A,1

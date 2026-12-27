@@ -409,3 +409,32 @@ fn a_cover_is_pulled_until_its_rim_stands() {
     // On a block that is narrower than the well it never stands.
     assert_eq!(told(0.3, "9mm x 9mm").unwrap(), "3.30 mm");
 }
+
+/// A plate that is pressed onto a boss lies on it, whatever is below its screw. Without the press the slot is all that is there to pull across.
+#[test]
+fn what_is_pressed_onto_something_lies_on_it() {
+    let told = |up: f64, how: &str| {
+        let text = format!(
+            "solid Base {{ material \"6061\"; box body 40mm x 40mm x 20mm; hole a 3.3mm in body.top depth 15mm; cut box slot from -5mm -25mm 19.1mm to 5mm 25mm 21mm }}\n\
+             solid Plate {{ material \"PLA\"; box body 40mm x 40mm x 4mm; hole a 4.5mm in body.top through }}\n\
+             assembly Both {{ put Base; put Plate at 0mm 0mm {}mm {how}; screws a \"M4\" 12mm in Plate.a }}",
+            20.0 + up
+        );
+        let diags = put_together(&text).1;
+        assert!(!diags.has_errors(), "{:#?}", diags.0);
+        let gap = |d: &nihilo_ir::Diag| d.message.split_once("pull across a gap of ").map(|x| x.1.to_string());
+        diags.0.iter().find_map(gap)
+    };
+    assert_eq!([told(0.0, ""), told(-0.3, "pressed 0.3mm")], [None, None]);
+    // A plug that is pressed into a hole from all sides lies on nothing: its screw pulls it down.
+    let plug = "solid Base { material \"6061\"; box body 40mm x 40mm x 20mm; hole well 20mm in body.top depth 10mm; hole a 3.3mm in body.top depth 19mm }\n\
+                solid Plug { material \"PLA\"; cylinder body 20.2mm x 5mm; hole a 4.5mm in body.top through }\n\
+                assembly Both { put Base; put Plug at 0mm 0mm 11mm pressed 0.2mm; screws a \"M4\" 12mm in Plug.a }";
+    let (_, diags) = put_together(plug);
+    assert!(diags.0.iter().any(|d| d.message.contains("pull across a gap of 1.00 mm")), "{:#?}", diags.0);
+    // Above the boss by as much as the slot is deep, and nothing beside it to stand on.
+    let narrow = "solid Base { material \"6061\"; box body 9mm x 9mm x 20mm; hole a 3.3mm in body.top depth 15mm }\n\
+                  solid Plate { material \"PLA\"; box body 40mm x 40mm x 4mm; hole a 4.5mm in body.top through }\n\
+                  assembly Both { put Base; put Plate at 0mm 0mm 20.9mm; screws a \"M4\" 12mm in Plate.a }";
+    assert!(put_together(narrow).1.0.iter().any(|d| d.message.contains("pull across a gap of 0.90 mm")));
+}

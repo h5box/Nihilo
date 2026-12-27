@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS54260 3.5-V to 60-V Input, 2.5-A, Step-Down Converter With Eco-mode",-,-,-,-,1
+all,document,SLVSA86D,-,-,-,-,1
+all,revision,D,-,-,-,-,1
+all,date,OCTOBER 2018,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps54260.pdf,-,-,-,-,-
+all,sha256,4978a7592fff0dd81e832c093bfaa8af0698b8126ad69f80bbcd81b7b95b2cbc,-,-,-,-,-
+all,pages,60,-,-,-,-,-
+all,number,TPS54260DGQR,HVSSOP-10,-40C..125C,reel 2500,-,44
+all,number,TPS54260DGQ,HVSSOP-10,-40C..125C,tube 80,-,44

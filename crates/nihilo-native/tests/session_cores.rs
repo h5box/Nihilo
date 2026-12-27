@@ -141,6 +141,25 @@ fn two_types_with_one_model() {
     assert_eq!(same, twin);
 }
 
+/// The model of an Arm chip brings along the description of its core as well.
+#[test]
+fn two_sizes_of_an_arm_chip() {
+    let from = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../registry/mcu/at32m41x/test");
+    let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("cores-arm");
+    std::fs::create_dir_all(&root).unwrap();
+    for file in ["nihilo.toml", "main.nhl", "large.c", "small.c"] {
+        std::fs::copy(from.join(file), root.join(file)).unwrap();
+    }
+    let hardware = std::fs::read_to_string(root.join("main.nhl")).unwrap();
+    let mut p = Project::load(&root).unwrap_or_else(|e| panic!("{:#?}", e.0));
+    p.overlay.insert(p.manifest.device.hardware.clone(), hardware.replace("At32m412cb(", "At32m416cb("));
+    let (d, image) = made(&p);
+    let types = |of: &str| d.def(d.part_by_path(of).unwrap()).name.clone();
+    assert_eq!((types("mcu"), types("small")), ("At32m416cb".to_string(), "At32m416kb".to_string()));
+    let r = fake::run(&image, &d, "talks");
+    assert!(r.checks.len() == 6 && r.checks.iter().all(|c| c.passed), "{:#?}", r.checks);
+}
+
 #[test]
 fn wires_that_are_not_crossed() {
     let (d, image) =

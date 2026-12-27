@@ -1,0 +1,11 @@
+part,item,least,typical,most,condition,page
+SRP7028A-4R7M,inductance,-,4.7uH,-,-,1
+all,tolerance,-20%,-,20%,-,1
+SRP7028A-4R7M,resistance,-,37mohm,40.0mohm,-,1
+all,saturation_drop,-,20%,-,-,1
+all,heating_rise,-,40C,-,-,1
+SRP7028A-4R7M,resonance,-,21MHz,-,-,1
+all,shield,-,yes,-,-,1
+SRP7028A-2R2M,inductance,-,2.2uH,-,-,1
+SRP7028A-2R2M,resistance,-,18mohm,20.0mohm,-,1
+SRP7028A-2R2M,resonance,-,32MHz,-,-,1

@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"DRV8262: 60V, Single or Dual H-Bridge Motor Driver with Current Sense Output",-,-,-,-,1
+all,document,SLVSFV5C,-,-,-,-,1
+all,revision,C,-,-,-,-,48
+all,date,JULY 2023 – REVISED JULY 2025,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/drv8262.pdf,-,-,-,-,-
+all,sha256,f07b6126ffab94c7b13a46ce0b758c85e6fa58068bf407480f7a0b954ddc32a7,-,-,-,-,-
+all,pages,65,-,-,-,-,-
+all,number,DRV8262DDWR,HTSSOP-44-DDW,-40C..125C,reel 2500,-,56
