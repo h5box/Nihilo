@@ -1,0 +1,7 @@
+- Used official Littelfuse datasheet (Revised 08/18/2022) via Farnell; no doc number or rev code printed.
+- No AC voltage rating and no acting speed (fast/slow) stated; `volts_ac` and `speed` are `-`.
+- `ambient` -40C..125C is recommended environmental temp; footnote notes tin plating limit ~130C (silver 150C).
+- Ordering table lists `0287xxx.PXCN` package size 2000 with no container type, so `packing` is `-`.
+- `opening` 100% row applies only to 35A & 40A and is omitted; typical derating at 125C is 5A/10A/15A.
+- `case.csv` dims are reference only (no tolerances): `height` 18.8mm includes 6.5mm blades (body height not printed).
+- Blade outer span 14.5mm, inner gap 4.1mm, thickness 0.65mm (pitch and blade width not printed); no land pattern.

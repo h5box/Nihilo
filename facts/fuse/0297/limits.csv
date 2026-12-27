@@ -1,0 +1,5 @@
+part,what,pin,low,high,page
+0297010.WXNV,amps,,-,10A,1
+0297020.WXNV,amps,,-,20A,1
+all,volts,,-,32V,1
+all,ambient,,-40C,125C,1

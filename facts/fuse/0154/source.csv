@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,Littelfuse,,,,,1
+title,154/154T/154L/154TL Series OMNI-BLOK Fuse and Holder Assembly,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,06/19/15,,,,,1
+address,https://docs.rs-online.com/7cc8/0900766b814253b7.pdf,,,,,-
+sha256,f41c7286ae2d092869d6853133eb6447920ad177efc4b4ec08564165ffb8e92e,,,,,-
+pages,2,,,,,-
+title_b,451/453 Series Fuse,,,,,B1
+document_b,-,,,,,-
+revision_b,-,,,,,-
+date_b,06/15/17,,,,,B1
+address_b,https://datasheet.lcsc.com/datasheet/pdf/ecd74ee295e2e3d7ddb74e9193c5d222.pdf,,,,,-
+sha256_b,e6a46c9a12645c68d2004d892bb8b370e3792708fd2d013c8108b7b00f059dd7,,,,,-
+pages_b,4,,,,,-
+number,0154002.DR,OMNI-BLOK-154,-55C..125C,reel 1500,-,1
+number,0154005.DR,OMNI-BLOK-154,-55C..125C,reel 1500,amps=5A,1

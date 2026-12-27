@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Littelfuse,,,,,1
+title,MINI® Blade Fuses Rated 32V,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://datasheet.lcsc.com/datasheet/pdf/6640fa58723348e000da25e795536560.pdf,,,,,-
+sha256,cfd43f753274bc97a027685b0a8a2867969272113cc8d41980242a1a949c2e9f,,,,,-
+pages,1,,,,,-
+number,0297010.WXNV,MINI-Blade,-40C..125C,-,-,1
+number,0297020.WXNV,MINI-Blade,-40C..125C,-,amps=20A,1

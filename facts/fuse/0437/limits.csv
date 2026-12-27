@@ -1,0 +1,6 @@
+part,what,pin,low,high,page
+0437002.WR,amps,,-,2.0A,1
+0437003.WR,amps,,-,3.0A,1
+0437005.WR,amps,,-,5.0A,1
+all,volts,,-,63V,1
+all,ambient,,-55C,150C,1

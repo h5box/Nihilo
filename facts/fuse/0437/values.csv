@@ -1,0 +1,29 @@
+part,item,least,typical,most,unit,condition,page
+all,speed,-,fast,-,-,-,1
+0437002.WR,volts_ac,-,63,-,V,-,1
+0437003.WR,volts_ac,-,45,-,V,-,1
+0437005.WR,volts_ac,-,45,-,V,-,1
+0437002.WR,cold_ohms,-,0.058,-,ohm,-,1
+0437003.WR,cold_ohms,-,0.033,-,ohm,-,1
+0437005.WR,cold_ohms,-,0.0159,-,ohm,-,1
+0437002.WR,melting,-,0.225,-,A2s,-,1
+0437003.WR,melting,-,0.506,-,A2s,-,1
+0437005.WR,melting,-,2.3,-,A2s,-,1
+0437002.WR,breaking,-,50,-,A,v=63Vac,1
+0437002.WR,breaking,-,50,-,A,v=63Vdc,1
+0437003.WR,breaking,-,50,-,A,v=45Vac; cURus only,1
+0437003.WR,breaking,-,50,-,A,v=63Vdc; cURus only,1
+0437003.WR,breaking,-,50,-,A,v=32Vac; cURus and CSA,1
+0437003.WR,breaking,-,50,-,A,v=35Vdc,1
+0437003.WR,breaking,-,50,-,A,v=32Vdc; CSA only,1
+0437005.WR,breaking,-,50,-,A,v=45Vac; cURus only,1
+0437005.WR,breaking,-,50,-,A,v=63Vdc; cURus only,1
+0437005.WR,breaking,-,50,-,A,v=32Vac; cURus and CSA,1
+0437005.WR,breaking,-,50,-,A,v=35Vdc,1
+0437005.WR,breaking,-,50,-,A,v=32Vdc; CSA only,1
+all,opening,14400,-,-,s,load=100%,1
+all,opening,-,-,5,s,load=250%,1
+all,opening,-,-,1,s,load=350%,1
+0437002.WR,drop,-,0.2,-,V,-,1
+0437003.WR,drop,-,0.14,-,V,-,1
+0437005.WR,drop,-,0.13,-,V,-,1

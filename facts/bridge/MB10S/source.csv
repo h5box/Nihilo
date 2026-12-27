@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,MDD,,,,,1
+title,MB1S THRU MB10S Single Phase Glass Passivated Bridge Rectifiers,,,,,1
+document,-,,,,,-
+revision,2024A2,,,,,1
+date,-,,,,,-
+address,https://en.microdiode.com/file/products/pdf/MDD-MB1S%20THRU%20MB10S%20MBS%20(5Omil)%20241017.pdf,,,,,-
+sha256,3d5399a612177b546191796bdb0562e167ba26e1ed157caac39067e3133e3a44,,,,,-
+pages,3,,,,,-
+number,MB10S-50MIL,MBS,-,-,-,1
+number,MB1S,MBS,-,-,volts=100V,1
+number,MB2S,MBS,-,-,volts=200V,1
+number,MB4S,MBS,-,-,volts=400V,1
+number,MB6S,MBS,-,-,volts=600V,1
+number,MB8S,MBS,-,-,volts=800V,1

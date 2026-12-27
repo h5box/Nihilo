@@ -1,0 +1,7 @@
+- Source is Littelfuse 437 Series datasheet (`Revised: GD. 02/24/23`, © 2023), reflecting the post-2015 construction update for ≥2A (older 2010 RS copy listed 32V/35V DC, 0.144/0.400/1.936 A²s, 0.17/0.15/0.09 V, height 0.8179 +0.046/-0.076 mm, and `land_outer` 3.500 mm).
+- `0437003.WR` (3A) and `0437005.WR` (5A) list `Max. Voltage Rating` = 63V DC (`volts`), while `Interrupting Rating` gives 50A @ 45V AC/63V DC (cURus only), 50A @ 32V AC/35V DC, and 50A @ 32V DC (CSA only); `volts_ac` uses 45V (32V AC applies to both cURus and CSA).
+- Continuous operation should be ≤80% rated current in addition to the temperature re-rating curve (p.2).
+- Nominal power dissipation at rated current (p.1): 0.4 W (2A), 0.42 W (3A), 0.65 W (5A); marking codes: `N` (2A), `P` (3A), `T` (5A).
+- Order numbers are built from the p.3 key (`0437` + amp code + `W` + `R`), so `source.csv` lists only the three assigned numbers; `land_centres` and `land_outer` are not printed on p.3.
+- Note 3 on p.1 refers transient surges < 1 ms to Littelfuse (no I²t pulse duration stated in this revision).
+- No document number is printed (`document` is `-`).

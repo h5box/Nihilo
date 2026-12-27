@@ -1,0 +1,16 @@
+item,value,case,ambient,packing,differs,page
+maker,Diodes Incorporated,,,,,1
+title,GBJ25005 - GBJ2510 25A GLASS PASSIVATED BRIDGE RECTIFIER,,,,,1
+document,DS21221,,,,,1
+revision,9 - 2,,,,,1
+date,January 2018,,,,,1
+address,https://www.farnell.com/datasheets/2705147.pdf,,,,,-
+sha256,0c85fd6e8ef2a6626404f5c1a20317c8ce1af4213cd783bb13f108fbe50c545b,,,,,-
+pages,4,,,,,-
+number,GBJ2510-F,GBJ,-,tube 15,-,3
+number,GBJ25005-F,GBJ,-,tube 15,volts=50V,3
+number,GBJ2501-F,GBJ,-,tube 15,volts=100V,3
+number,GBJ2502-F,GBJ,-,tube 15,volts=200V,3
+number,GBJ2504-F,GBJ,-,tube 15,volts=400V,3
+number,GBJ2506-F,GBJ,-,tube 15,volts=600V,3
+number,GBJ2508-F,GBJ,-,tube 15,volts=800V,3

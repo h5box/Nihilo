@@ -1,0 +1,8 @@
+- Electrical Characteristics (p. 2) use a single `Value` column with no MIN/TYP/MAX headings, so `VF`, `IR`, and `CT` are placed in `typical` per forms.md rule 4. Against p. 3 curves, `VF` (Fig. 5: ~0.91 V typ per leg at 0.5 A) and `IR` (Fig. 2: ~0.13 uA at 25C, ~25 uA at 125C) appear to be max limits, while `CT` (Fig. 4: ~13 pF at 4 V) matches typical.
+- `VF` is labelled "per Bridge" on p. 2, but Fig. 5 (p. 3) confirms ~0.91 V typical per leg at `IF = 0.5 A`, so 1.0 V is one diode drop, not two in series.
+- Derating contradiction: p. 2 rates `IF(AV) = 0.5 A` at `TA = 50C`, whereas Fig. 1 (p. 3) Glass Epoxy P.C.B curve begins derating from 0.5 A near ~35C (Aluminum Substrate near ~25C from 0.8 A).
+- `IR` (p. 2) specifies `TA` (not `TJ`) and "at Rated VR" (same as `VRRM` per part); entered as `vr=rated` and `tj=25C;TA` / `tj=125C;TA`.
+- `RthetaJA` (85 C/W) and `RthetaJL` (20 C/W, not in form) are "per Leg" for PCB mounting with 0.5 x 0.5 in (13 x 13 mm) lead length (Note 1, p. 2). `PD = 1.4 W` has no explicit `TA` in its row (consistent with 25C and 85 C/W).
+- No ambient operating temperature range is given in Ordering Information or ratings; only `TJ` and `TSTG` (-55C to +150C) are listed, so `ambient` in `source.csv` is `-`.
+- `SOIC4 W` (`CASE 751EP`, `98AON13753G`, p. 4) notes it does not conform to JEDEC TO269AA. Drawn `pitch` is 2.20-2.70 mm while `land_pitch` is 2.54 mm basic. Note E cites `IPC7351# SOIC254P960X400-4N`, though drawn `land_outer` is 8.60 mm.
+- Page 1 description mentions breakdown voltages "up to 1000 V", though this datasheet only lists MB1S-MB8S (100 V to 800 V).
