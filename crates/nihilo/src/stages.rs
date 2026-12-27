@@ -396,9 +396,8 @@ pub fn currents_of(p: &Project) -> Option<Shown> {
     Kept::new(p, "currents").get(&of_source(p)?)
 }
 
-/// The layout of the device with room for what the runs have shown, unless it was made before.
-pub fn laid_out(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions, taken: &Taken, w: &mut Watch) -> Result<Layout, Diags> {
-    let store = Kept::new(p, "layout");
+/// What of a device decides how its board is laid out.
+fn of_the_board(design: &Design) -> String {
     let d = Design {
         scenarios: Vec::new(),
         notes: Vec::new(),
@@ -409,8 +408,17 @@ pub fn laid_out(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions, 
         safety: None,
         ..design.clone()
     };
-    let device = kept::device(&d);
-    let name = kept::name(&[&device, &format!("{o:?} {shown:?}")]);
+    kept::device(&d)
+}
+
+fn layout_name(design: &Design, shown: &Shown, o: &LayoutOptions) -> String {
+    kept::name(&[&of_the_board(design), &format!("{o:?} {shown:?}")])
+}
+
+/// The layout of the device with room for what the runs have shown, unless it was made before.
+pub fn laid_out(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions, taken: &Taken, w: &mut Watch) -> Result<Layout, Diags> {
+    let store = Kept::new(p, "layout");
+    let (device, name) = (of_the_board(design), layout_name(design, shown, o));
     if let Some(l) = store.get(&name) {
         taken.add("boards laid out", (1, 1));
         return Ok(l);
@@ -436,6 +444,22 @@ pub fn laid_out(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions, 
     let l = nihilo_fab::layout_for(design, shown, o, &mut |what| w.say(what))?;
     store.put(&name, &l);
     store.put(&last, shown);
+    Ok(l)
+}
+
+/// Whether the board has been laid out already, and [`laid_out`] will take no time.
+pub fn laid_before(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions) -> bool {
+    Kept::new(p, "layout").get::<Layout>(&layout_name(design, shown, o)).is_some()
+}
+
+/// [`nihilo_fab::placed`], kept like a layout.
+pub fn placed(p: &Project, design: &Design, o: &LayoutOptions, w: &mut Watch) -> Result<Layout, Diags> {
+    let (store, name) = (Kept::new(p, "placed"), layout_name(design, &Shown::default(), o));
+    if let Some(l) = store.get(&name) {
+        return Ok(l);
+    }
+    let l = nihilo_fab::placed(design, o, &mut |what| w.say(what))?;
+    store.put(&name, &l);
     Ok(l)
 }
 

@@ -1,0 +1,43 @@
+// Everything that is in it, as a tree, and above every sheet what is chosen.
+
+import { h } from "../kit/core.js";
+import { Actions, Facts, More, Tick, Tool, lazy } from "../kit/widgets.js";
+import { shown } from "../kit/numbers.js";
+import { T } from "../kit/words.js";
+import { can, choose, chosen, live, nodeName, panels, scene, sentence, valueOf, view, what } from "../store.js";
+import { Control, Joint } from "../pieces.js";
+import { quantityName } from "../names.js";
+import { focus } from "../stage.js";
+
+function Node({ of: n }) {
+  const small = (n.children ?? []).filter((c) => c.minor), large = (n.children ?? []).filter((c) => !c.minor), on = () => view.chosen() === n.id;
+  const inner = () => [large.map((c) => h(Node, { of: c })), h(Small, { of: n.id, all: small })];
+  return h("li", {},
+    h("button", { type: "button", "aria-current": () => String(on()), onClick: () => (on() ? choose(null) : (choose(n.id), focus(n))) }, h("span", {}, () => nodeName(n)), h("span", { class: "soft" }, [n.kind === "link" ? "" : n.kind, n.value].filter(Boolean).join(" "))),
+    (large.length > 0 || small.length > 0) && h("ul", {}, n.folded ? h("li", {}, h(More, { id: `parts:${n.id}`, open: view.open, title: T("parts", { n: n.children.length }) }, lazy(inner))) : inner()));
+}
+const Small = ({ of, all }) => all.length > 0 && h("li", {}, h(More, { id: `small:${of}`, open: view.open, title: T("small", { n: all.length }) }, lazy(() => h("ul", {}, all.map((c) => h(Node, { of: c }))))));
+
+panels.add({
+  id: "parts", order: 40, title: T("inside"),
+  view: () => h("ul", { class: "tree" }, what().tree.filter((n) => !n.minor).map((n) => h(Node, { of: n })), h(Small, { of: "", all: what().tree.filter((n) => n.minor) })),
+});
+
+/** What is chosen: what it is, what one can do with it, and its numbers. */
+export function Chosen() {
+  return () => {
+    const n = chosen();
+    if (!n) return null;
+    const { readings, controls, joints } = what(), mine = readings.filter((r) => (n.joint ? r.joint === n.joint : r.of === n.id || n.nets?.includes(r.id)));
+    const joint = joints.find((j) => j.id === n.joint), hands = controls.filter((c) => c.of === n.id && c.main), one = (c) => h(Control, { of: c });
+    const facts = [[T("part"), n.kind !== "link" && n.kind], [T("value"), n.value], [T("label"), n.refdes]].filter(([, v]) => v);
+    const name = (r) => (r.joint ? quantityName(r) : r.of ? `${r.element ?? ""} ${quantityName(r)}`.trim() : r.id);
+    return h("div", { class: "one" },
+      h("div", {}, h("div", {}, h("h2", {}, nodeName(n)), h("p", { class: "small soft" }, sentence(n.brief))), h(Tool, { class: "close", label: T("close"), on: () => choose(null) }, "×")),
+      hands.some((c) => c.kind !== "range") && h(Actions, {}, hands.filter((c) => c.kind !== "range").map(one)), hands.filter((c) => c.kind === "range").map(one),
+      joint && can("joint") && h(Joint, { of: joint }),
+      h(Facts, { of: [...facts, ...mine.slice(0, 12).map((r) => [() => name(r), live(() => shown(valueOf(r.id), r.unit))])] }),
+      n.at?.board !== undefined && !scene().models[scene().boards[n.at.board].model].routed && h("p", { class: "small soft" }, T("unrouted")),
+      h(Tick, { of: view.alone, on: view.alone.set }, T("alone")));
+  };
+}

@@ -38,10 +38,16 @@ function corners(m) {
   const index = new Uint32Array(count * 3);
   for (let i = 0, k = 0; i < index.length; i++) index[i] = k += list.signed();
 
+  return { points, index, normals: faced(points, index), runs: m.runs };
+}
+
+/** The direction in which the surface looks at each corner of each triangle, sharp edges left sharp. */
+function faced(points, index) {
+  const count = index.length / 3;
   // Points in the same place are one point, however often they are listed.
   const places = new Map();
-  const place = new Uint32Array(m.points);
-  for (let i = 0; i < m.points; i++) {
+  const place = new Uint32Array(points.length / 3);
+  for (let i = 0; i < place.length; i++) {
     const key = `${points[3 * i]},${points[3 * i + 1]},${points[3 * i + 2]}`;
     if (!places.has(key)) places.set(key, places.size);
     place[i] = places.get(key);
@@ -101,7 +107,7 @@ function corners(m) {
       normals.set(v3.unit(n), 9 * f + 3 * k);
     }
   }
-  return { points, index, normals, runs: m.runs };
+  return normals;
 }
 
 const BYTES = 24;

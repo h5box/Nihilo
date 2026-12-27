@@ -84,6 +84,11 @@ impl Words {
         self.fill(&key, &names.iter().zip(&numbers).map(|(a, b)| (&**a, &**b)).collect::<Vec<_>>())
     }
 
+    /// Whether the table has this text; asking for it here is not asking for a translation.
+    pub fn knows(&self, english: &str) -> bool {
+        self.table.contains_key(english)
+    }
+
     /// This text as it stands, for a page.
     pub fn say(&self, english: &str) -> String {
         self.fill(english, &[])
