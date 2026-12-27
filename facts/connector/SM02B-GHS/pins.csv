@@ -1,0 +1,12 @@
+part,pad,name,kind
+SM02B-GHS-TB(LF)(SN),1,P1,passive
+SM02B-GHS-TB(LF)(SN),2,P2,passive
+SM02B-GHS-TB(LF)(SN),M1,TAB1,no-connect
+SM02B-GHS-TB(LF)(SN),M2,TAB2,no-connect
+SM05B-GHS-TB(LF)(SN),1,P1,passive
+SM05B-GHS-TB(LF)(SN),2,P2,passive
+SM05B-GHS-TB(LF)(SN),3,P3,passive
+SM05B-GHS-TB(LF)(SN),4,P4,passive
+SM05B-GHS-TB(LF)(SN),5,P5,passive
+SM05B-GHS-TB(LF)(SN),M1,TAB1,no-connect
+SM05B-GHS-TB(LF)(SN),M2,TAB2,no-connect

@@ -1,0 +1,19 @@
+part,item,least,typical,most,unit,condition,page
+SM02B-GHS-TB(LF)(SN),contacts,-,2,-,x,-,3
+SM05B-GHS-TB(LF)(SN),contacts,-,5,-,x,-,3
+all,rows,-,1,-,x,-,3
+all,mount,-,surface,-,-,-,6
+all,facing,-,side,-,-,-,3
+all,first,-,left,-,-,-,2
+SM02B-GHS-TB(LF)(SN),mates,-,GHR-02V-S,-,-,-,3
+SM05B-GHS-TB(LF)(SN),mates,-,GHR-05V-S,-,-,-,3
+all,crimp,-,SSHL-002T-P0.2,-,-,-,2
+all,wire,26,-,30,AWG,-,2
+all,ratings,-,-,-,-,norm=- v=-,-
+all,contact_ohms,-,-,30,mohm,-,1
+all,withstand,-,500,-,V,-,1
+all,cycles,-,-,-,-,-,-
+all,torque,-,-,-,-,-,-
+all,strip,-,-,-,-,-,-
+all,edge,-,-,-,-,-,-
+all,mated_height,-,-,-,-,-,-

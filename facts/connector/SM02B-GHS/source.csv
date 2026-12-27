@@ -1,0 +1,14 @@
+item,value,case,ambient,packing,differs,page
+maker,JST,,,,,1
+title,GH CONNECTOR,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://www.jst.com/wp-content/uploads/2025/06/eGH.pdf,,,,,-
+sha256,3668db675930dace9ea4ed5c10702ecd522d0de377e2ca6d9e531245fc0e12e7,,,,,-
+pages,6,,,,,-
+number,SM02B-GHS-TB(LF)(SN),GH-SM-2,-25C..85C,reel 2500,-,3
+number,SM05B-GHS-TB(LF)(SN),GH-SM-5,-25C..85C,reel 2500,contacts=5,3
+number,SM02B-GHHD-B-TB,GH-SM-2,-25C..85C,reel 2500,mates=GHR-02V-3HD,5
+number,SM05B-GHP-A-TB,GH-SM-5,-25C..85C,reel 2500,contacts=5 mates=GHR-05V-2P,4
+number,SM05B-GHHD-B-TB,GH-SM-5,-25C..85C,reel 2500,contacts=5 mates=GHR-05V-3HD,5
