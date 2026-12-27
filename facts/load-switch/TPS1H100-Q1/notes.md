@@ -1,0 +1,10 @@
+- Listed part TPS1H100BQPWPRQ1 is Version B (pin 14 is analog CS); TPS1H100AQPWPRQ1 (Version A, pin 14 open-drain ST, VST max 0.4 V at 2 mA, tol,on 700 us) is also in source.csv; .A plating-only suffixes omitted.
+- EP (thermal pad, labeled 15 on p. 44) may be connected to device GND or left floating (p. 3, p. 25, pp. 37-38).
+- VS absolute max has no continuous rating: 48 V is for t < 400 ms load dump, and -18 V is for t < 60 s reverse polarity with GND network (1 kohm || diode, p. 4). OUT has no abs max voltage printed.
+- Contradiction on p. 4: CS abs max min is -2.7 V, while table-header footnote (3) says negative voltage on these terminals must not go below -0.3 V. Typo on p. 22: "series with? the pullup resistor".
+- Recommended VS is 5-40 V (p. 4, 6.3); p. 1 says 3.5-40 V because VS,op 3.5-5 V is extended operation with RDS(on) up to 20% higher (120 mohm max at VS = 3.5 V, TJ = 25 C).
+- on_ohms at vin=5V..40V uses 80 mohm typ (25 C) and 166 mohm max (150 C); 25 C max is 100 mohm (p. 6). shutdown_current test condition sets VOUTPUT = 0 V rather than open.
+- limit_current table gives 7-13 A (no typ, p. 6); p. 19 text says typically 10 A. Ilim,tsd (5 A typ internal, 50% external) applies during thermal cycling. limit_constant = VCL,th * KCL = 1.233 V * 2000 = 2466 V (p. 7, Eq. 2 p. 19, Eq. 12 p. 33). limit_delay (~1 us) is the open-loop fast response (p. 19).
+- rise_time in seconds is not printed; p. 9 prints slew rates dV/dtON and dV/dtOFF = 0.1-0.5 V/us (VS = 13.5 V). status_delay uses tol,off (600 us typ, p. 7). enable_open=off reflects internal 500 kohm pulldown Rpd,in (Rpd,diag = 150 kohm).
+- shutdown_release is - because TSD,rst (155 C, p. 7) clears only the fault signal and half-current limit; p. 23 states output recovers at TSD - Thys (Thys = 10 C). Thermal swing threshold Tsw = 60 C.
+- case.csv: p. 44 prints 6.6 / 6.2 TYP for span (least 6.2, most 6.6). p. 45 thermal pad is solder-mask defined: copper pad is (3.4) x (5) mm (Note 9), solder-mask opening is (2.6) x (2.59) mm. ESD HBM is 4000 V on other pins, 5000 V on VS/OUT/GND; CDM is 750 V.
