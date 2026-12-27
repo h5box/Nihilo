@@ -1,0 +1,69 @@
+item,value,case,ambient,packing,differs,page
+maker,Murata,,,,,1
+title,CHIP FERRITE BEAD for Consumer equipment & Industrial equipment BLM15□□□□□SN1□ REFERENCE SPECIFICATION,,,,,1
+document,JENF243A_0018AQ-01,,,,,1
+revision,-,,,,,-
+date,-,,,,,-
+address,https://cdn-reichelt.de/documents/datenblatt/B300/MUR_BLM15.pdf,,,,,-
+sha256,4a98352b3ea3aa557684309838c91d3bdf29f4ce3cc73b6ccd885cc4339fbf33,,,,,-
+pages,12,,,,,-
+number,BLM15AG601SN1D,0402,-55C..125C,reel 10000,-,1
+number,BLM15AG102SN1D,0402,-55C..125C,reel 10000,impedance=1000ohm resistance=0.65ohm,1
+number,BLM15AG100SN1D,0402,-55C..125C,reel 10000,impedance=10ohm amps=1000mA amps_hot=1000mA resistance=0.025ohm,1
+number,BLM15AG700SN1D,0402,-55C..125C,reel 10000,impedance=70ohm amps=600mA amps_hot=600mA resistance=0.15ohm,1
+number,BLM15AG121SN1D,0402,-55C..125C,reel 10000,impedance=120ohm amps=550mA amps_hot=550mA resistance=0.19ohm,1
+number,BLM15AG221SN1D,0402,-55C..125C,reel 10000,impedance=220ohm amps=450mA amps_hot=450mA resistance=0.29ohm,1
+number,BLM15AX100SN1D,0402,-55C..125C,reel 10000,impedance=10ohm amps=1740mA amps_hot=1740mA resistance=0.015ohm,1
+number,BLM15AX300SN1D,0402,-55C..125C,reel 10000,impedance=30ohm amps=1100mA amps_hot=1100mA resistance=0.06ohm,1
+number,BLM15AX700SN1D,0402,-55C..125C,reel 10000,impedance=70ohm amps=780mA amps_hot=780mA resistance=0.10ohm,1
+number,BLM15AX121SN1D,0402,-55C..125C,reel 10000,impedance=120ohm amps=700mA amps_hot=700mA resistance=0.13ohm,1
+number,BLM15AX221SN1D,0402,-55C..125C,reel 10000,impedance=220ohm amps=600mA amps_hot=600mA resistance=0.18ohm,1
+number,BLM15AX601SN1D,0402,-55C..125C,reel 10000,amps=500mA amps_hot=500mA resistance=0.34ohm,1
+number,BLM15AX102SN1D,0402,-55C..125C,reel 10000,impedance=1000ohm amps=350mA amps_hot=350mA resistance=0.49ohm,2
+number,BLM15BA050SN1D,0402,-55C..125C,reel 10000,impedance=5ohm resistance=0.10ohm,2
+number,BLM15BB050SN1D,0402,-55C..125C,reel 10000,impedance=5ohm amps=500mA amps_hot=500mA resistance=0.08ohm,2
+number,BLM15BA100SN1D,0402,-55C..125C,reel 10000,impedance=10ohm resistance=0.20ohm,2
+number,BLM15BB100SN1D,0402,-55C..125C,reel 10000,impedance=10ohm resistance=0.10ohm,2
+number,BLM15BA220SN1D,0402,-55C..125C,reel 10000,impedance=22ohm resistance=0.30ohm,2
+number,BLM15BB220SN1D,0402,-55C..125C,reel 10000,impedance=22ohm resistance=0.20ohm,2
+number,BLM15BA330SN1D,0402,-55C..125C,reel 10000,impedance=33ohm resistance=0.40ohm,2
+number,BLM15BA470SN1D,0402,-55C..125C,reel 10000,impedance=47ohm amps=200mA amps_hot=200mA resistance=0.60ohm,2
+number,BLM15BB470SN1D,0402,-55C..125C,reel 10000,impedance=47ohm resistance=0.35ohm,2
+number,BLM15BA750SN1D,0402,-55C..125C,reel 10000,impedance=75ohm amps=200mA amps_hot=200mA resistance=0.80ohm,2
+number,BLM15BB750SN1D,0402,-55C..125C,reel 10000,impedance=75ohm resistance=0.40ohm,2
+number,BLM15BD750SN1D,0402,-55C..125C,reel 10000,impedance=75ohm resistance=0.20ohm,2
+number,BLM15BB121SN1D,0402,-55C..125C,reel 10000,impedance=120ohm resistance=0.55ohm,2
+number,BLM15BD121SN1D,0402,-55C..125C,reel 10000,impedance=120ohm resistance=0.30ohm,2
+number,BLM15BC121SN1D,0402,-55C..125C,reel 10000,impedance=120ohm amps=350mA amps_hot=350mA resistance=0.45ohm,2
+number,BLM15BB221SN1D,0402,-55C..125C,reel 10000,impedance=220ohm amps=200mA amps_hot=200mA resistance=0.80ohm,2
+number,BLM15BD221SN1D,0402,-55C..125C,reel 10000,impedance=220ohm resistance=0.40ohm,2
+number,BLM15BC241SN1D,0402,-55C..125C,reel 10000,impedance=240ohm amps=250mA amps_hot=250mA resistance=0.70ohm,2
+number,BLM15BD471SN1D,0402,-55C..125C,reel 10000,impedance=470ohm amps=200mA amps_hot=200mA resistance=0.60ohm,2
+number,BLM15BD601SN1D,0402,-55C..125C,reel 10000,amps=200mA amps_hot=200mA resistance=0.65ohm,2
+number,BLM15BD102SN1D,0402,-55C..125C,reel 10000,impedance=1000ohm amps=200mA amps_hot=200mA resistance=0.90ohm,2
+number,BLM15BD152SN1D,0402,-55C..125C,reel 10000,impedance=1500ohm amps=190mA amps_hot=190mA resistance=1.0ohm,2
+number,BLM15BD182SN1D,0402,-55C..125C,reel 10000,impedance=1800ohm amps=100mA amps_hot=100mA resistance=1.4ohm,2
+number,BLM15BX750SN1D,0402,-55C..125C,reel 10000,impedance=75ohm amps=600mA amps_hot=600mA resistance=0.15ohm,2
+number,BLM15BX121SN1D,0402,-55C..125C,reel 10000,impedance=120ohm amps=600mA amps_hot=600mA resistance=0.17ohm,2
+number,BLM15BX221SN1D,0402,-55C..125C,reel 10000,impedance=220ohm amps=450mA amps_hot=450mA resistance=0.27ohm,3
+number,BLM15BX471SN1D,0402,-55C..125C,reel 10000,impedance=470ohm amps=350mA amps_hot=350mA resistance=0.41ohm,3
+number,BLM15BX601SN1D,0402,-55C..125C,reel 10000,amps=350mA amps_hot=350mA resistance=0.46ohm,3
+number,BLM15BX102SN1D,0402,-55C..125C,reel 10000,impedance=1000ohm resistance=0.65ohm,3
+number,BLM15BX182SN1D,0402,-55C..125C,reel 10000,impedance=1800ohm amps=250mA amps_hot=250mA resistance=0.90ohm,3
+number,BLM15PG100SN1D,0402,-55C..125C,reel 10000,impedance=10ohm amps=1000mA amps_hot=1000mA resistance=0.025ohm,3
+number,BLM15PD300SN1D,0402,-55C..125C,reel 10000,impedance=30ohm amps=2200mA amps_hot=1400mA resistance=0.035ohm,3
+number,BLM15PD600SN1D,0402,-55C..125C,reel 10000,impedance=60ohm amps=1700mA amps_hot=1100mA resistance=0.06ohm,3
+number,BLM15PD800SN1D,0402,-55C..125C,reel 10000,impedance=80ohm amps=1500mA amps_hot=1000mA resistance=0.07ohm,3
+number,BLM15PD121SN1D,0402,-55C..125C,reel 10000,impedance=120ohm amps=1300mA amps_hot=900mA resistance=0.09ohm,3
+number,BLM15PX330SN1D,0402,-55C..125C,reel 10000,impedance=33ohm amps=3000mA amps_hot=1700mA resistance=0.022ohm,3
+number,BLM15PX600SN1D,0402,-55C..125C,reel 10000,impedance=60ohm amps=2500mA amps_hot=1400mA resistance=0.032ohm,3
+number,BLM15PX800SN1D,0402,-55C..125C,reel 10000,impedance=80ohm amps=2300mA amps_hot=1300mA resistance=0.038ohm,3
+number,BLM15PX121SN1D,0402,-55C..125C,reel 10000,impedance=120ohm amps=2000mA amps_hot=1100mA resistance=0.055ohm,3
+number,BLM15PX181SN1D,0402,-55C..125C,reel 10000,impedance=180ohm amps=1500mA amps_hot=800mA resistance=0.090ohm,3
+number,BLM15PX221SN1D,0402,-55C..125C,reel 10000,impedance=220ohm amps=1400mA amps_hot=800mA resistance=0.10ohm,3
+number,BLM15PX331SN1D,0402,-55C..125C,reel 10000,impedance=330ohm amps=1200mA amps_hot=700mA resistance=0.15ohm,3
+number,BLM15PX471SN1D,0402,-55C..125C,reel 10000,impedance=470ohm amps=1000mA amps_hot=600mA resistance=0.20ohm,3
+number,BLM15PX601SN1D,0402,-55C..125C,reel 10000,amps=900mA amps_hot=500mA resistance=0.23ohm,3
+number,BLM15KD200SN1D,0402,-55C..125C,reel 10000,impedance=20ohm amps=3800mA amps_hot=2350mA resistance=0.011ohm,3
+number,BLM15KD300SN1D,0402,-55C..125C,reel 10000,impedance=30ohm amps=3100mA amps_hot=1900mA resistance=0.017ohm,3
+number,BLM15KD121SN1D,0402,-55C..125C,reel 10000,impedance=120ohm amps=1500mA amps_hot=930mA resistance=0.070ohm,3

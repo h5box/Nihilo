@@ -1,0 +1,25 @@
+part,item,least,typical,most,unit,condition,page
+all,diodes,-,1,-,x,-,1
+all,arrangement,-,single,-,-,-,1
+MURS320T3G,amps_temperature,-,-,140,C,where=lead; IF(AV)=3.0A TL=140C,2
+MURS360T3G,amps_temperature,-,-,130,C,where=lead; IF(AV)=3.0A TL=130C,2
+all,surge_time,-,-,-,-,-,-
+MURS320T3G,forward,-,-,0.875,V,if=3.0A; TJ=25C pulsed 300us duty<=2%,2
+MURS320T3G,forward,-,-,0.89,V,if=4.0A; TJ=25C pulsed 300us duty<=2%,2
+MURS360T3G,forward,-,-,1.25,V,if=3.0A; TJ=25C pulsed 300us duty<=2%,2
+MURS360T3G,forward,-,-,1.28,V,if=4.0A; TJ=25C pulsed 300us duty<=2%,2
+MURS320T3G,forward_curve,-,0.689,-,V,if=0.3A; Fig.1 TJ=25C,3
+MURS320T3G,forward_curve,-,0.805,-,V,if=3.0A; Fig.1 TJ=25C,3
+MURS360T3G,forward_curve,-,0.663,-,V,if=0.03A; Fig.6 TJ=25C,4
+MURS360T3G,forward_curve,-,0.830,-,V,if=0.3A; Fig.6 TJ=25C,4
+MURS360T3G,forward_curve,-,1.088,-,V,if=3.0A; Fig.6 TJ=25C,4
+MURS320T3G,reverse,-,-,5.0,uA,vr=200V tj=25C; rated dc voltage,2
+MURS320T3G,reverse,-,-,150,uA,vr=200V tj=150C; rated dc voltage,2
+MURS360T3G,reverse,-,-,10,uA,vr=600V tj=25C; rated dc voltage,2
+MURS360T3G,reverse,-,-,250,uA,vr=600V tj=150C; rated dc voltage,2
+all,reverse_curve,-,-,-,-,tj=- vr=-,-
+MURS320T3G,capacitance,-,135,-,pF,vr=0V; Fig.5 label,3
+MURS360T3G,capacitance,-,75,-,pF,vr=0V; Fig.10 label,4
+MURS320T3G,recovery,-,-,35,ns,-; IF=1.0A di/dt=50A/us,2
+MURS360T3G,recovery,-,-,75,ns,-; IF=1.0A di/dt=50A/us,2
+all,theta_jl,-,11,-,C/W,-,2

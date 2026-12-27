@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,-
+title,Surface Mount Ultrafast Power Rectifiers,,,,,1
+document,MURS320T3/D,,,,,1
+revision,17,,,,,1
+date,"August, 2021",,,,,1
+address,https://static.chipdip.ru/lib/403/DOC014403231.pdf,,,,,-
+sha256,538d9eaf2a96d382857a7dca60b020f65912afb9c30efdae94fd578107c181b6,,,,,-
+pages,8,,,,,-
+number,MURS320T3G,SMC,-,reel 2500,-,1
+number,MURS360T3G,SMC,-,reel 2500,volts=600V,1
+number,MURS340T3G,SMC,-,reel 2500,volts=400V,1
+number,SURS8340T3G,SMC,-,reel 2500,volts=400V,1
+number,SURS8320T3G,SMC,-,reel 2500,-,1
+number,SURS8360T3G,SMC,-,reel 2500,volts=600V,1

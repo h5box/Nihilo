@@ -1,0 +1,8 @@
+Genuine onsemi datasheet MURS320T3/D Rev. 17 (August 2021, pp. 1-7, served by static.chipdip.ru); p8 is an appended Mouser Electronics cover page (8 pp. total). Note: onsemi.com hosts a newer Nov 2025 revision removing EOL devices (not fetched due to Crawl-delay 10 / 8x pause).
+source.csv: lists MURS320T3G and MURS360T3G first plus MURS340T3G, SURS8340T3G, SURS8320T3G, SURS8360T3G (all SMC, 2500/reel; ambient is - because only TJ is printed). SURS8 prefix denotes AEC-Q101 automotive/PPAP parts; 400V/600V siblings also differ in VF, IR, trr, tfr, C, and TL.
+pins.csv: cathode band is pad 1 (K), anode is pad 2 (A); CASE 403AC prints no pad numbers.
+limits.csv: watts and theta-ja are absent (RthJL=11 C/W only). esd-hbm is printed on p1 as "3B (> 8 kV)" (Machine Model "C (> 400 V)").
+values.csv: amps uses the first IF(AV) row (3.0A @ TL=140 C for MURS320T3G, TL=130 C for MURS360T3G; second row is 4.0A @ TL=130 C / 115 C). surge_time is - (table says halfwave single phase 60 Hz without printing 8.3 ms).
+values.csv: forward omits the 150 C rows (0.71 V / 1.05 V). forward_curve (TJ=25 C) for MURS320T3G (Fig. 1 p3) omits 0.03 A (below 0.1 A axis); MURS360T3G (Fig. 6 p4) includes 0.03 A, 0.3 A, 3.0 A. reverse_curve is - (ultrafast silicon rectifier, not Schottky).
+values.csv: capacitance uses printed Fig. 5 / Fig. 10 labels (135 pF / 75 pF at VR=0V). recovery uses the first trr row (IF=1.0A, di/dt=50A/us: 35 ns / 75 ns); second row (25 ns / 50 ns) and tfr (25 ns / 50 ns) are omitted.
+case.csv: SMC (CASE 403AC Issue B, 27 Jul 2017, 98AON97675F, p6); millimeters taken (controlling dimension is inches). Footprint gives land_outer=8.750, land_length=2.250, land_width=3.790; land_centres and land_inner are not printed.
