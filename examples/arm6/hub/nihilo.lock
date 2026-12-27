@@ -6,7 +6,7 @@ sha256 = "24fbc98447bc7dd182bf12aedfb852351adde037353066fc5ef0bb22b95b18fd"
 
 [packages."comms/can"]
 version = "1.0.0"
-sha256 = "f8ca85db7c3264dfe99bc423bbc26050e46a55b9c23e372d3e0e4b80765f3ff3"
+sha256 = "83b6ca716feffcf8640e0cae9a5d14dd112f07728e84b8b929853e4c483f1081"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -158,15 +158,15 @@ sha256 = "db2a9a012b301e2b844f29c40cf30b62135cda76a95dd9f34e9afe4877802b8c"
 
 [packages."power/lm74502"]
 version = "1.0.0"
-sha256 = "f8a9464817212bc5878ded1be63bcbebad79e25c290bc6fdc170912fb13c6768"
+sha256 = "36813694ea98b6296d267bb6bd7cb32ef6b05802183804497bd04527a8e62048"
 
 [packages."power/lmr16030"]
 version = "1.0.0"
-sha256 = "74630c57c7e218d46077b2fe03fb0b28b5d238fc803a80587f739e32856082a3"
+sha256 = "bdf324b4bfecf79e974287645c1d5e782f15f0d974196e6ee05313e0e2e05d92"
 
 [packages."protection/tpd2s701"]
 version = "1.0.0"
-sha256 = "de321c8fc4451a2875517ba8985fb59f43858aa1f89c02a05419236b9c272617"
+sha256 = "b90f44059e4373e168bb749a815469dac7e48920ddcd5f4c769914c244cfc2e3"
 
 [packages."servo/sts3215"]
 version = "1.0.0"

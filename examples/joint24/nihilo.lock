@@ -10,7 +10,7 @@ sha256 = "82f054e0edd29b9110237a65bfea114f6d96931ee4807774ad7c696ac391a31f"
 
 [packages."comms/can"]
 version = "1.0.0"
-sha256 = "f8ca85db7c3264dfe99bc423bbc26050e46a55b9c23e372d3e0e4b80765f3ff3"
+sha256 = "83b6ca716feffcf8640e0cae9a5d14dd112f07728e84b8b929853e4c483f1081"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -62,7 +62,7 @@ sha256 = "705feb811c05338dafc54598f420278f8d8c0d6bd712d69bfee67473a5f947dd"
 
 [packages."gate-driver/drv8323"]
 version = "1.0.0"
-sha256 = "655bb211005c99f770dfd85d28b37332bec1900df387a5029b768474270a42ad"
+sha256 = "6701fd6d0e6ebae0086d2d147908e011440667b19a12bbd798e6f45394514e8f"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"
@@ -114,11 +114,11 @@ sha256 = "2dbce187d2e67411337786b3e9468ad589bcdae8c6839efaf2b0979fb845aad8"
 
 [packages."power/lm74502"]
 version = "1.0.0"
-sha256 = "f8a9464817212bc5878ded1be63bcbebad79e25c290bc6fdc170912fb13c6768"
+sha256 = "36813694ea98b6296d267bb6bd7cb32ef6b05802183804497bd04527a8e62048"
 
 [packages."power/lmr16030"]
 version = "1.0.0"
-sha256 = "74630c57c7e218d46077b2fe03fb0b28b5d238fc803a80587f739e32856082a3"
+sha256 = "bdf324b4bfecf79e974287645c1d5e782f15f0d974196e6ee05313e0e2e05d92"
 
 [packages."power/tlv702"]
 version = "1.0.0"
@@ -126,7 +126,7 @@ sha256 = "e7802f852cce477a188ba6d26306f6363dcaeaef65dbe2f60620823902d85ac8"
 
 [packages."relay/grk"]
 version = "1.0.0"
-sha256 = "a33ad8a2c102c79fbdffaf8fad3982db1a791cfc8e2ee971e6bfee02a970ac3a"
+sha256 = "acee06b5af72fe415b937d3744156a8b217cef12ac793e418b97f3fea8e74ba0"
 
 [packages.rig]
 version = "1.0.0"

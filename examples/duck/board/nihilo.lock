@@ -110,7 +110,7 @@ sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
 
 [packages."power/lmr33630"]
 version = "1.0.0"
-sha256 = "9c3c4c5f86191a4b65e74571aa9a776da0116c1d2d504b377c2882b0f27079fd"
+sha256 = "6089a8a66e506ef6a6b81fd05b6d50361d2c872533c33352f836f4dc8b8fe25b"
 
 [packages."power/me6211"]
 version = "1.0.0"
@@ -118,7 +118,7 @@ sha256 = "7d4296261c2869ff392fd91fcd16cef18f4c237dc518a57a866a684756eebad3"
 
 [packages."power/tps259474"]
 version = "1.0.0"
-sha256 = "af1c1ba7fc326accef839af61911ab4a3c2dad509c0593a8e684a8c4a63bcb4e"
+sha256 = "91d02456b59808c9de734e2f7b787d929343ed14b9882a8ac87509670872012d"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
