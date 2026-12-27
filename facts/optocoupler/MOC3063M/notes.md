@@ -1,0 +1,10 @@
+MOC3163M/D Rev. 3 (Sep 2022) covers MOC3061M/3062M/3063M/3162M/3163M. Only MOC3061* part numbers are printed in full on p. 8; Note 5 extends that naming scheme to MOC3063*. source.csv lists MOC3063SM/SR2M plus the four printed SMD 646BY MOC3061* rows (V = DIN EN/IEC60747-5-5 option); DIP 646BX/646BZ rows are omitted.
+Pin 5 is internal triac substrate (NC*, do not connect, p. 1); pin 3 is NC. Pins 4 and 6 are named MT1/MT2 (shown as MAIN TERM. on p. 1, MT1-MT2 on p. 3).
+Triac driver: continuous output current is not rated; AMR (p. 2) gives ITSM=1 Apeak (single cycle 60 Hz) and ITM=100 mApeak (peak repetitive). VDRM=600 V is in volts. Emitter/detector PD alone are 120 mW / 150 mW; total device 250 mW (derate 2.94 mW/C above 25 C, p. 2).
+light_threshold holds IFT=5 mA max (VTM=3 V, Note 3 p. 3: recommended IF is 5..60 mA). No transistor CTR, VCE(sat), ICEO, switching times, ESD, or CMTI specs are printed.
+Triac specs (p. 3, TA=25 C): VTM=1.8 V typ/3.0 V max (ITM=100 mA peak, IF=rated IFT), IH=500 uA typ, IDRM1=10 nA typ/500 nA max (VDRM=600 V, IF=0), static dv/dt=600 V/us min/1500 V/us typ (IF=0), VINH=12 V typ/20 V max, IDRM2=2 mA max, IR=0.005 uA typ/100 uA max (VR=6 V), CISO=0.2 pF typ, RISO=10^11 ohm typ.
+Insulation (p. 2, DIN EN/IEC 60747-5-5): VIORM=850 Vpeak (working_voltage), VIOTM=6000 Vpeak, creepage >=7 mm, clearance >=7 mm (>=10 mm for Option TV 0.4"), DTI >=0.5 mm, VPR=1360 Vpeak (Method A) / 1594 Vpeak (Method B); UL1577 VISO=4170 VACRMS for 1 min (p. 3).
+light_curve is read from Fig. 1 TA=25 C curve (p. 4; Y-axis typo "FORWADR"), where 30 mA reads ~1.29 V (matching p. 3 VF=1.3 V typ).
+case.csv uses CASE 646BY Issue A (p. 10, PDIP6 8.51x6.35, 2.54P, 98AON13450G). Note 4 typo states mold flash not to exceed 2.54 mm (likely 0.254 mm). lead_width uses foot tip b (0.41..0.51 mm); shoulder/tab widths are b1=0.76/0.92/1.14, b2=0.25/0.28/0.36, b3=1.02/1.40/1.78, b4=1.778 REF.
+Recommended footprint (p. 10) also gives pad-to-pad gap (0.76) mm; land_centres is not printed.
+Trigger device only; do not drive an AC load directly (p. 6). Reflow peak 260 C +0/-5 C (p. 7).
