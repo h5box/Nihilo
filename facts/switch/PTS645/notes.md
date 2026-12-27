@@ -1,0 +1,9 @@
+- Authentic C&K datasheet served by RS Online (Revised CM.10/23/24, © 2024 Littelfuse, Inc.; littelfuse.com is on the skip list, and ckswitches.com redirected there).
+- No full orderable numbers are printed; PTS645SM43SMTR92_LFS is decoded from the p. 8 ordering key (Straight, round actuator, M=160 gf, H=4.3 mm, SMT G-type T&R, LFS=RoHS silver).
+- Datasheet prints 1000 pcs/reel for 4.3 mm SMT tape & reel on p. 7 (note: p. 6 tape drawing shows W=16 mm, while p. 7 top drawing shows W=24 mm).
+- Pins 1-2 and 3-4 are internally shorted (SPST N.O. pushbutton between {1,2} and {3,4}); entered as 1, 2, 3, 4 (passive) per the SMT G Type drawing (p. 3).
+- Actuation force for code M is printed as 160 gf (p. 8) / 160 grams Blue (p. 6) with no tolerance; travel and contact bounce are not given.
+- SPST N.O. momentary action entered as positions=2 (unpressed/pressed); contact rating is Max. 50 mA @ 12 VDC, Min. 10 uA @ 1 VDC, insulation resistance 10^11 ohm min.
+- Body height without actuator is 3.45 mm; total height including actuator is 4.3 +/-0.1 mm (height=4.2..4.4 mm).
+- Lead foot length is not printed on the SMT G Type drawing (p. 3), so lead_length is -; lead thickness shows 0.3 (+0/-0.02) mm.
+- PCB pads (p. 3, SMT G Type) are derived from outer/inner spans 9.5/6.4 mm and 5.8/3.2 mm: each pad is 1.55x1.3 mm at centres 7.95x4.5 mm (land_* are - because lands.csv is present).
