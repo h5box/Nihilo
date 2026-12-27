@@ -26,21 +26,24 @@ fn the_full_joint_judges_the_second_that_was_watched() {
         assert!(v["result"]["only"].as_str().unwrap().contains("Nothing here says that anything passes"), "{v:#}");
         one.clone()
     };
-    // The torque that the joint tells at the end, when nothing moves any more: with the 0.78 of its gear it is what hangs on it.
+    // The torque that the joint tells in its last 0.2 s, and that of the watched one in the same time.
     let carried = || -> f64 {
         let log = std::fs::read_to_string(arm.join("build/judge/shoulder/build/sim/seconds/bench/hub.txt")).unwrap();
         let told: Vec<f64> = log.lines().filter_map(|l| l.strip_prefix("181##1")).map(|l| byte_pair(l, 8)).collect();
         told[told.len() - 100..].iter().sum::<f64>() / 100.0
     };
-    let watched = || -> f64 {
+    let watched = |to: f64| -> f64 {
         let table = std::fs::read_to_string(arm.join("build/watch/flat/motion.csv")).unwrap();
-        let at = table.lines().next().unwrap().split(',').position(|n| n == "shoulder.torque").unwrap();
-        let row = table.lines().find(|l| l.starts_with("1.800000,")).unwrap();
-        row.split(',').nth(at).unwrap().parse().unwrap()
+        let mut lines = table.lines();
+        let at = lines.next().unwrap().split(',').position(|n| n == "shoulder.torque").unwrap();
+        let rows = lines.map(|l| l.split(',').map(|x| x.parse::<f64>().unwrap()).collect::<Vec<_>>());
+        let last: Vec<f64> = rows.filter(|r| r[0] > to - 0.2 && r[0] <= to + 1e-9).map(|r| r[at]).collect();
+        last.iter().sum::<f64>() / last.len() as f64
     };
     let light = judged(true);
     assert!(light["beyond"].as_array().unwrap().is_empty() && number(&light["judged"]["radians"]) < 1f64.to_radians(), "{light:#}");
-    assert!((carried() - watched()).abs() < 0.15, "{} {}", carried(), watched());
+    let watched = watched(number(&light["judged"]["to"]));
+    assert!((carried() - watched).abs() < 0.15, "{} {watched}", carried());
 
     let source = std::fs::read_to_string(arm.join("hw/main.nhl")).unwrap();
     let heavy = source.replace("body Fore; mass 213g", "body Fore; mass 5000g");
