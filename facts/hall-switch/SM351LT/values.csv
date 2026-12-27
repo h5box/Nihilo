@@ -1,0 +1,26 @@
+part,item,least,typical,most,unit,condition,page
+all,kind,-,omnipolar,-,-,-,2
+all,output,-,push-pull,-,-,-,2
+all,active,-,-,-,-,-,-
+SM351LT,operate,3,7,11,G,-,4
+SM353LT,operate,6,14,20,G,-,4
+SM351LT,release,2,5,-,G,-,4
+SM353LT,release,3,10,-,G,-,4
+SM351LT,hysteresis,-,2,-,G,-; *at 1.65V and -40C hysteresis can reach 0.1 G,4
+SM353LT,hysteresis,-,4,-,G,-; *at 1.65V and -40C hysteresis can reach 0.1 G,4
+all,axis,-,along,-,-,-,2
+all,output_low,0,0.03,0.15,V,isink=100uA,3
+all,period,30,100,180,ms,-; sleep time (awake time 15 us typ),3
+all,rate,-,-,-,-,-,-
+SM351LT,supply_current,-,360,6640,nA,vcc=1.65V..5.5V; typ at 1.8V 25C 0.015% duty cycle,3
+SM353LT,supply_current,-,310,6350,nA,vcc=1.65V..5.5V; typ at 1.8V 25C 0.015% duty cycle,3
+SM351LT,supply_peak,-,1,5,mA,-; awake current Table 1A,3
+SM353LT,supply_peak,0.3,0.8,5,mA,-; awake current Table 1A,3
+all,startup_time,-,10,-,us,-; output stabilize time after Vs reaches rated value,4
+all,theta_jb,-,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,-,-,-,-
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,-,-,-,pin=-,-

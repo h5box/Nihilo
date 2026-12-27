@@ -1,0 +1,8 @@
+- Official ebm-papst PDF (`ENU (Web) · Approved 2016-06-22`, 4 pp). Standard `414 F` is a 2-wire fan (AWG 28, TR 64, 310 ± 10 mm, stripped 6 ± 1 mm); wire colors and order are not printed (`MINUS`/`PLUS` follow `forms.md`). Speed signal, Go/No-go alarm, and moisture protection are custom options only.
+- `amps` and `current` are `-` because the PDF only prints power consumption (0.8 W at 24 VDC, p1), not current.
+- `pressure` is `-` because p4 only shows the air-performance curve (`Δpf` peaks near ~25.7 Pa at 0 m3/h; airflow reaches 8 m3/h at 0 Pa).
+- `noise` records sound pressure level 22.1 dB(A) (p1); sound power level is 4.4 B.
+- `life` records the first printed line: L10 45000 h at 20 C (p2); L10 at 60 C is 17500 h.
+- `mass` is printed as 0.017 kg (17 g, p2).
+- Mechanical details (p3): Sintec sleeve bearing, mounting holes dia 3.5 ± 0.1 mm on 32 ± 0.15 mm square centers, flange thickness 2 mm, panel cutout dia 40 mm / 38 mm square. Exhaust over struts; CCW viewed toward rotor; reverse-polarity and locked-rotor protected.
+- Packing quantity is not printed in the PDF.

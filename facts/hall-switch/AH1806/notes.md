@@ -1,0 +1,9 @@
+- `source.csv`: Only `AH1806-W-7` (SC59) is listed; `AH1806-P-A`/`AH1806-P-B` (SIP-3) and `AH1806-Z-7` (SOT553) are other cases.
+- `limits.csv` `absolute`: Note 7 (p. 3) states 7 V abs max `VDD` (and cited on `VOUT`) is a transient stress rating and not recommended for any period of time; reverse ratings are -0.3 V.
+- `limits.csv` `max`: `OUTPUT` uses the `VOL` test current `1mA` (p. 3) per rule; Recommended Operating Conditions lists no output current, and abs max `IOUTPUT` is `2.5mA` (`amps`).
+- `limits.csv` `theta-ja`: Not printed; p. 5 only provides a `PD` vs `TA` derating table (230 mW at 25 C to 0 mW at 150 C) and curve.
+- `values.csv` `operate`/`release`: p. 4 prints two `TA = 25C` rows each (`VDD = 3V` vs `2.5V to 5.5V`); Rule 6d picks the first row (`Bops` 15/30/45 G, `Brps` 10/20/40 G); the wider-VDD rows are 10/30/45 G and 4/20/40 G.
+- `values.csv` `supply_current`: `IDD(avg)` row 2 (p. 3, `VDD = 2.5V to 5.5V`, `TA = -40..85C`) gives max `40uA` only; row 1 (`VDD = 3V`, `TA = 25C`) gives `8uA` typ and `16uA` max.
+- `values.csv` `startup_time`: Taken from Note 8 (p. 3): output state valid after second operating cycle (typical `150ms`).
+- `case.csv` `SC59`: p. 7 table orders columns Min/Max/Typ; overall `height` is not printed (only body thickness `K` = 1.00/1.10/1.30 mm and standoff `J` = 0.013/0.05/0.10 mm).
+- `case.csv` `SC59` land pattern (p. 11): `land_pitch` and `land_inner` are not directly printed; `E` = 1.35 mm is from centerline to outer edge of a bottom pad.

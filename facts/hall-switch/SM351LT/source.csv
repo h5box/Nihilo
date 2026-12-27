@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Honeywell,,,,,-
+title,Magnetoresistive Sensor ICs Nanopower Series,,,,,1
+document,50095501-A-EN,,,,,7
+revision,A,,,,,7
+date,April 2014,,,,,7
+address,https://assets.rs-online.com/image/upload/v1699298766/Datasheets/321976c75c8757c977c7edcf37af5fc5.pdf,,,,,-
+sha256,18f75d266db07d15d18cf25e3aaf576e3c5a1d21ba74b9e036c01f5fceeb85f4,,,,,-
+pages,7,,,,,-
+number,SM351LT,SOT-23,-40C..85C,reel 3000,-,7
+number,SM353LT,SOT-23,-40C..85C,reel 3000,operate=14G,7

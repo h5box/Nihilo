@@ -1,0 +1,4 @@
+pad,name,kind
+1,VCC,power-in
+2,OUT,output
+3,GND,ground

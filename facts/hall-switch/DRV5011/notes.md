@@ -1,0 +1,7 @@
+- `DRV5011ADDBZR.A` is omitted as a TI plating suffix; `DRV5011ADDBZT` (p17) is included even though it is marked Obsolete (`packing` `-`). Other package variants (DMR, LPG, YBH) are excluded.
+- Package Option Addendum (p17) is dated 31-Oct-2025 and DBZ0003A outline/layout (p21-22) is rev F (08/2024), newer than the datasheet body (SLVSCY6B, January 2020).
+- `limits.csv` `max` for `OUT` is `5mA` (smaller magnitude of recommended `-5 mA` sourcing and `20 mA` sinking, p4); `amps` is `30mA` (larger magnitude of absolute maximum `-5 mA` to `30 mA`, p4).
+- `watts` is `-` (no package dissipation rating printed). Thermal table (p5) gives `RθJC(top)` (`128 C/W`) and `ψJB` (`92 C/W`), not `RθJC(bot)`, so `theta_jc_bottom` is `-`.
+- `VCC` requires at least a `0.01 uF` ceramic bypass capacitor close to the pin; TI recommends limiting supply variation below `50 mVPP` (p15).
+- Figure 5 (p6) plots `ICC` at `1.65 V`, though the recommended operating supply range is `2.5 V` to `5.5 V` (p4).
+- Device Information (p1) lists SOT-23 body size `2.92 mm x 1.30 mm`, whereas the DBZ0003A outline (p21) gives `2.80`-`3.04 mm` x `1.2`-`1.4 mm` (used in `case.csv`).
