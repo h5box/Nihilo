@@ -79,7 +79,7 @@ and there are no names.
 | `you` | the number of this guest |
 | `commands` | the number of the guest who commands, or `null` |
 | `rate` | by the clock: simulated seconds for each of its seconds, as `rate` below has set it; else `null` |
-| `can` | which of `play` and `rate` it understands |
+| `can` | which of `play`, `rate` and `go` it understands; `go` only for a machine whose source has `commands` |
 | `world` | what has been done to the device and still is: the last `set`, `load`, `block` and `push` of each name. What is not in it is as at the start |
 | `plays` | the `scenario` that is being played, and `until` when, or `null` |
 | `seconds` | the simulated time |
@@ -162,7 +162,7 @@ Lines that no request belongs to; `told` says what about:
 | `changed` | something was saved: `files`. Whatever is shown is old from here on |
 | `check` | the source is `ok` or not, with `diagnostics` as `nihilo check` has them (`subject` names parts and nets, `span` the place in the source), and `took`, in seconds |
 | `failed` | something could not be done at this `step`, `"build"`, `"run"` or `"page"`, with `diagnostics`. After `"run"` nothing runs until something else is saved |
-| `new` | another device has taken over: `hello`, its first line of `nihilo step`; `seconds`, and where the old one `was`; what was `left_out`; `took`, from saving to now. `heard` and `log` are what it has said since *its* start |
+| `new` | another device has taken over: `hello`, its first line of `nihilo step` and what it `can`; `seconds`, and where the old one `was`; what was `left_out`; `took`, from saving to now. `heard` and `log` are what it has said since *its* start |
 | `redoing` | the new device is on its way there: it is at `seconds` and goes on `until`, and has `heard` this so far |
 | `same` | what was saved makes no difference to what runs, which goes on. `hello` has what is told about it now |
 | `ended` | these `rows` come no more, for the new device has not what they were about, and `why`. The others go on |

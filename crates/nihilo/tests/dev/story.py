@@ -109,4 +109,12 @@ other.told.clear()
 new = other.wait("new", 120)
 assert b"tip 7 poked" in said_by(new) and new["seconds"] <= new["was"] and new["left_out"] == [], new
 assert new["world"]["set"] == {pressed: 0}, new["world"]
+
+# In the source is a word for its joint now. That is another promise and the same machine.
+can = ["play"] if steps else ["play", "rate"]
+assert brain.hello["can"] == can and brain.refused(do="go", to={"pivot": 0.5})[0] == "T013"
+text = pathlib.Path("hw/main.nhl")
+text.write_text(text.read_text().replace("    limits {", '    commands hub/term "to {pivot}\\n"\n\n    limits {'))
+assert other.wait("same", 120)["hello"]["can"] == [*can, "go"]
+assert "seconds" in brain.ask(do="go", to={"pivot": 0.5})
 print("played, halted, and played by the new one")
