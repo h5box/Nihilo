@@ -1,0 +1,10 @@
+- `ABS07-32.768KHZ-T` uses blank options except `-T`: height 0.9 mm max, CL 12.5 pF, temp -40~+85 C, tol ±20 ppm, tape & reel 3000 pcs/reel (p3, p6).
+- No other full orderable MPNs are printed; p3 gives only an ordering-code key and p4 lists `ABS07`/`ABS071` height rows.
+- No document number or revision letter is printed; footer shows `REVISED: 08-10-22` (recorded in `date`).
+- Shunt capacitance `C0` typical is printed as a range `0.9 ~ 1.2 pF`, so `typical` is `-` and max `2.0 pF` is recorded (p1).
+- `Temperature Coefficient` prints Min `-0.040`, Typ `-0.036` `ppm/T²` (Max blank); copied verbatim with printed signs/columns and unit `ppm` for `parabola` (p1).
+- Frequency stability vs temperature appears only as a prediction curve on p2 (not tabulated), so `stability` is `-`.
+- ESR depends on temperature option: `70 kohm` max for `-40~+85 C` (blank); `95 kohm` max is for `-40~+125 C` (`H`) and `-55~+125 C` (`W`) (p1).
+- Bottom pads are recessed 0.1 mm from body edges (p4 end view), so `span` equals `body_across` (`3.2±0.1 mm`); package pad centres printed as `0.094 (2.4 mm)`.
+- Recommended land pattern (p4) prints only `land_inner=1.4`, `land_length=1.1`, `land_width=1.9 mm` (parenthesized, no tolerances); no `land_centres` or `land_outer`.
+- Bottom view (p4) draws a `C0.3` chamfer on one pad corner, but `CONNECTIONS` shows two symmetric unpolarized crystal pads (`X1`, `X2`).

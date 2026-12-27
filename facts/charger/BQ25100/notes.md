@@ -1,0 +1,10 @@
+- Main source is TI `SLUSBV8C` (Aug 2014, rev Nov 2014; addendum dated 10-Nov-2025). `.A` variants are excluded per TI rule; `BQ25100L` is Product Preview and absent from the addendum. `BQ25101*` replaces `PRE-TERM` (C1) with open-drain `nCHG` (`VOL = 0.4 V max` at 5 mA, p8).
+- Sec 7.3 prints `MIN | NOM | UNIT`, where `NOM` holds maximum limits (`28 V`, `6.45 V`, `250 mA`, `125 C`, `30 kΩ`, `13.5 kΩ`, `258 kΩ`). `operating` for `IN` uses `4.45V..6.45V` (restricted by `VDPM`/`VOVP`); the wider range is `3.5V..28V`.
+- Thermal shutdown contradiction: Sec 7.5 table (p8) lists `TJ(OFF) = 155 C` (used here), while p1 features and p14 block diagram state `150 C`.
+- `timer` uses Sec 7.5 table (`34000 / 38800 / 45000 s`); p1 and p18 describe it as a "fixed 10 hour" (36000 s) timer.
+- `esd-hbm` is `-`: Sec 7.2 (p4) lists only IEC 61000-4-2 (`8 kV` contact, `15 kV` air) with external `1 uF` IN/TS and `2 uF` OUT caps.
+- `charge_current` has no discrete-resistor table (`IOUT(RANGE) = 10..250 mA` for `RISET = 0.54..13.5 kΩ`, p3/p5; p22 example `3.4 kΩ -> 40 mA`). `current_constant` uses `20 < IOUT < 250 mA` (`129..145 AΩ`); `5 < IOUT < 20 mA` is `125..145 AΩ` (p6).
+- `standby_current` is `IOUT(DONE) = 6 uA max` (OUT pin, charging terminated, p5); `IIN(STDBY)` at `TS = GND` (disabled) is `125 uA max`. `supply_current` is `ICC = 0.75/1 mA` (`TS = open`, TTDM).
+- `TS` doubles as NTC sense (`analog`) and enable: `enable_rise` is `VTS-EN-10k = 84/92/100 mV` (p8), hysteresis `12 mV`; `enable_current` is `INTC-10k = 48.5/50.5/52.5 uA` (`VTS = 0.3 V`; folds to `27/30/33 uA` at `VTS = 0 V`).
+- `case.csv` uses `p31` (`YFP0006`) and `p32` (`0.23 mm` NSMD circular copper pads); `lead_width` is ball diameter (`0.21..0.25 mm`). Nominal body size on p1 is `0.90 x 1.60 mm`.
+- `again_threshold` is `-0.125/-0.095/-0.075 V` relative to `VO(REG)` (p6). `input_capacitor`/`output_capacitor` are `1..10 uF` from p3 (`1 uF` shown on p1/p22 schematics).

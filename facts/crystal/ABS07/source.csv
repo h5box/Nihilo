@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Abracon,,,,,1
+title,32.768kHz SMD Crystal,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,08-10-22,,,,,1
+address,https://abracon.com/Resonators/ABS07.pdf,,,,,-
+sha256,5b21d42d9ca704d86cfb8f1b93488f3f3671c55ca90f334aa66f931866277dd1,,,,,-
+pages,6,,,,,-
+number,ABS07-32.768KHZ-T,SMD-3215,-40C..85C,reel 3000,-,3

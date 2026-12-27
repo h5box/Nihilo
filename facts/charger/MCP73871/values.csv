@@ -1,0 +1,55 @@
+item,least,typical,most,unit,condition,page
+topology,-,linear,-,-,-,1
+cells,-,1,-,x,-,1
+charge_voltage,4.179,4.20,4.221,V,iout=10mA; VDD=VREG(typ)+1V TA=-5C..55C 2CCI,5
+current_constant,-,1000,-,V,-,20
+charge_current,90,100,110,mA,rset=10kohm; SEL=Hi TA=-5C..55C,5
+charge_current,900,1000,1100,mA,rset=1kohm; SEL=Hi TA=-5C..55C,5
+slow_threshold,69,72,75,%,-,6
+slow_current,7.5,10,12.5,%,rset=1.0kohm; PROG1=1.0..10kohm TA=-5C..55C,6
+end_current,75,100,125,mA,rset=10kohm; PROG3 TA=-5C..55C,6
+again_threshold,-0.21,-0.15,-0.09,V,-; VREG minus 0.09..0.21 V,6
+pass_ohms,-,200,-,mohm,vin=4.5V tj=105C; VDD=4.5V,6
+dropout,-,-,-,-,iout=-,-
+regulation_temperature,-,-,-,-,-,-
+timer,5.4,6.0,6.6,h,-; 2CC option,8
+supply_current,-,2500,3750,uA,-,5
+standby_current,-,260,350,uA,-; Charge Complete,5
+battery_drain,-,30,40,uA,-; Shutdown / VBAT Power Out,6
+cold_threshold,1.20,1.24,1.26,V,-,7
+hot_threshold,0.23,0.25,0.27,V,-,7
+status_low,-,0.4,1,V,isink=4mA,6
+feeds_system,-,yes,-,-,-,15
+input_capacitor,4.7,10,-,uF,-,15
+output_capacitor,4.7,4.7,-,uF,-,15
+enable_high,1.8,-,-,V,-,7
+enable_low,-,-,0.8,V,-,7
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,15
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,0.01,1,uA,-; VCE=VDD,7
+lockout_rise,-,-,-,-,-,-
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,90,-,mV,-,5
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,150,-,C,-,7
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,10,-,C,-,7
+counts_from,-,IN,-,-,pin=OUT,5
+counts_from,-,IN,-,-,pin=VPCC,5
+counts_from,-,IN,-,-,pin=SEL,5
+counts_from,-,IN,-,-,pin=PROG2,5
+counts_from,-,IN,-,-,pin=THERM,5
+counts_from,-,IN,-,-,pin=nPG,5
+counts_from,-,IN,-,-,pin=STAT2,5
+counts_from,-,IN,-,-,pin=STAT1/nLBO,5
+counts_from,-,IN,-,-,pin=nTE,5
+counts_from,-,IN,-,-,pin=PROG3,5
+counts_from,-,IN,-,-,pin=PROG1,5
+counts_from,-,IN,-,-,pin=VBAT,5
+counts_from,-,IN,-,-,pin=VBAT_SENSE,5
+counts_from,-,IN,-,-,pin=CE,5

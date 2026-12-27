@@ -1,0 +1,27 @@
+item,least,typical,most,unit,condition,page
+frequency,-,25.000,-,MHz,-,6
+stability,-50,-,50,ppm,-,6
+aging,-5.0,-,5.0,ppm,-,1
+waveform,-,cmos,-,-,-,1
+output_low,-,-,0.2,xVCC,-,4
+output_high,0.8,-,-,xVCC,-,4
+edge,-,1.8,3.0,ns,cl=15pF; vdd=1.8V,2
+duty,45,-,55,%,-,1
+supply_current,-,5,15,mA,vcc=1.65V..1.95V; CL=0pF std CL=15pF,2
+standby_current,-,-,15,uA,-,1
+startup_time,-,1.5,3.0,ms,-,1
+enable_high,0.75,-,-,xVCC,-,1
+enable_low,-,-,0.25,xVCC,-,1
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,1
+enable_open,-,on,-,-,-,1
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,5
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,Vdd,-,-,pin=Standby,5

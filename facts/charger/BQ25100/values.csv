@@ -1,0 +1,41 @@
+item,least,typical,most,unit,condition,page
+topology,-,linear,-,-,-,1
+cells,-,1,-,x,-,1
+charge_voltage,4.16,4.2,4.23,V,-,5
+current_constant,129,135,145,V,-,6
+charge_current,-,-,-,A,rset=-,-
+slow_threshold,2.4,2.5,2.6,V,-,6
+slow_current,18,20,22,%,rset=2.7kohm;RPRE-TERM=HighZ,6
+end_current,9,10,11,%,rset=2.7kohm;RPRE-TERM=HighZ,6
+again_threshold,-0.125,-0.095,-0.075,V,-;below VO(REG),6
+pass_ohms,-,-,-,ohm,-,-
+dropout,-,220,400,mV,iout=0.2A;VOUT=4.15V TJ<=100C,6
+regulation_temperature,-,125,-,C,-,8
+timer,34000,38800,45000,s,-,7
+supply_current,-,0.75,1,mA,-;TTDM no load VOUT>VOUT(REG),5
+standby_current,-,-,6,uA,-;IOUT(DONE) at OUT pin,5
+battery_drain,-,-,75,nA,-,5
+cold_threshold,1230,1255,1280,mV,-,7
+hot_threshold,160,170,180,mV,-,7
+status_low,-,-,-,V,isink=-,-
+feeds_system,-,no,-,-,-,1
+input_capacitor,1,1,10,uF,-,3
+output_capacitor,1,1,10,uF,-,3
+enable_high,-,-,-,V,-,-
+enable_low,-,-,-,V,-,-
+enable_rise,84,92,100,mV,-,8
+enable_fall,-,-,-,V,-,-
+enable_active,-,high,-,-,-,3
+enable_open,-,on,-,-,-,3
+enable_ohms,-,-,-,ohm,-,-
+enable_current,48.5,50.5,52.5,uA,-,7
+lockout_rise,3.15,3.3,3.45,V,-,5
+lockout_fall,-,-,-,V,-,-
+lockout_hysteresis,-,250,-,mV,-,5
+theta_jb,-,21.8,-,C/W,-,4
+theta_jc_bottom,-,-,-,C/W,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,155,-,C,-,8
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,-,20,-,C,-,8
+counts_from,-,-,-,-,pin=-,-
