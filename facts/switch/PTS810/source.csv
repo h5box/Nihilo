@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,C&K,,,,,1
+title,PTS 810 Series Microminiature SMT Top Actuated,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://docs.rs-online.com/d724/0900766b81667d87.pdf,,,,,-
+sha256,886eeb830bce6e22c19b3a0b861243c705ed13e5d5e4b3ba15e30293c9fa0d03,,,,,-
+pages,2,,,,,-
+number,PTS810_SJM_250_SMTR_LFS,SMT-4.2x3.2,-40C..85C,reel 2900,-,1
+number,PTS810_SJK_250_SMTR_LFS,SMT-4.2x3.2,-40C..85C,reel 2900,force=2.55N,1
+number,PTS810_SJG_250_SMTR_LFS,SMT-4.2x3.2,-40C..85C,reel 2900,force=3.92N,1
+number,PTS810_SJS_250_SMTR_LFS,SMT-4.2x3.2,-40C..85C,reel 2900,force=5.88N,1

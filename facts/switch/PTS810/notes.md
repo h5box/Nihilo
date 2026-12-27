@@ -1,0 +1,9 @@
+- `ckswitches.com/media/1476/pts810.pdf` 301-redirected to `littelfuse.com` (not followed per README refusal list). Used the authentic C&K `PTS 810 Series` datasheet served by RS Online (`https://docs.rs-online.com/d724/0900766b81667d87.pdf`, catalog pages B-31/B-32; no document number, revision, or date printed; PDF CreationDate `2017-12-14`).
+- `values.csv` gives specs for the listed part `PTS810_SJM_250_SMTR_LFS`: `160 ± 50 gf` converted to `N` with 0.00980665 N/gf (`1.08/1.57/2.06` N), travel `0.15 ± 0.1` mm, life `150,000` operations.
+- All four standard orderable numbers (spaces written as `_`): `SJM` (160 ± 50 gf, 150,000, 0.15 ± 0.1 mm, gray), `SJK` (260 ± 70 gf, 50,000, 0.15 ± 0.1 mm, white), `SJG` (400 ± 100 gf, 100,000, 0.20 ± 0.1 mm, blue), `SJS` (600 ± 150 gf, 150,000, 0.20 ± 0.1 mm, gray). `differs` lists `force` (2.55 N, 3.92 N, 5.88 N); travel and cycles follow from the force code.
+- `positions` is entered as `2` for SPST N.O. momentary action (open/closed). Minimum load (`load_least`) is not printed (`-`).
+- Page 1 also states dielectric strength `250 VAC (1mn)` and reflow per `IEC61760-1`; reel packaging is `2,900` pcs per 330 mm EIA 481B reel.
+- Page 2 uses European decimal commas (converted to points). `across` runs between lead rows 1/3 and 2/4 (`body_across` = 4.2, `span` = `4.6±0.2` -> `4.4/4.6/4.8`); `along` runs along each row (`body_along` = 3.2).
+- `pitch`, `lead_length`, and `lead_width` are not directly printed (only inner/outer lead edges `1.6`/`2.7` and `4.2`/`4.6±0.2`), so left `-` in `case.csv`.
+- Side views show total `height` = `2.5 +0.2/-0.1` (`2.4/2.5/2.7` mm), body/shoulder `1.8±0.2` and `1.6`, and lead height `0.5±0.2`.
+- `lands.csv` centered at `(0,0)` from outer `5.2x2.8` and inner `3.1x1.5` (pads `1.05x0.65`, centers at `(±2.075, ±1.075)`). All `land_*` in `case.csv` are `-`.
