@@ -1,0 +1,9 @@
+- Source: Nexperia Product data sheet ID `PESD5V0S1BA v.6` (26 April 2024, 11 pp.) from LCSC; no separate doc code printed, so `document=PESD5V0S1BA` and `revision=6` (Table 7, p. 9).
+- Table 3 (p. 2) prints type `PESD5V0S1BA` without `,115` and omits packing quantity and operating ambient temp, so `packing` and `ambient` in `source.csv` are `-` (Table 5 Limiting values lists `Tamb` -55..150 °C and `Tstg` -65..150 °C; `Tj` has Max 150 °C only).
+- Table 2 (p. 2) labels pins 1=`K1` and 2=`K2` (back-to-back cathodes, anodes tied internally); mapped to `P`/`N` per `forms.md` `tvs` bidirectional rule. Fig. 9 Note 1 ("marking bar indicates the cathode") is a generic SOD323 note.
+- `limits.csv`: `watts` and `theta-ja` are `-` (no steady power or thermal resistance printed; `PPPM=130 W` is 8/20 µs pulse). Page 1 says "ESD protection > 30 kV" vs Table 5 Max 30 kV; table value used. Table 5 footnote [3]: 10 non-repetitive ESD pulses.
+- `values.csv`: `dynamic_ohms` is `-`; Table 6 (p. 4) prints differential resistance `Rdiff` = 50 Ω max at `IR=1 mA`, `Tamb=25 °C`, not TLP/surge dynamic resistance `Rdyn`.
+- `values.csv`: `capacitance_curve` is `-` because Table 6 prints `Cd` (35 pF typ, 45 pF max at `VR=0 V`); Fig. 5 (p. 4) reads ~23 pF typical at `VR=5 V` (1 MHz, 25 °C).
+- Datasheet typos: Table 6 footnote [2] (p. 4) says "Measures from pin 1 to pin 2." (vs "Measured" in Table 5); Fig. 5 caption (p. 4) says "typcial values".
+- `case.csv`: Fig. 9 (p. 7) gives min/max only and no pitch (single lead per side); Table 3 text mentions "1.3 mm pitch; 1.7 mm x 1.25 mm x 0.95 mm body".
+- Reflow footprint Fig. 10 (p. 8): copper solder lands 0.6 x 0.6 mm at 2.2 mm basic centres (0.5 x 0.5 mm is solder paste; 3.05 x 1.65 mm / 2.1 x 0.95 mm are occupied area). Wave footprint Fig. 11 (2.9 mm centres, 1.5 x 1.2 mm lands) not used.
