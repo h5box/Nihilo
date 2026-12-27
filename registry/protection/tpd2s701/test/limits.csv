@@ -15,6 +15,7 @@ Tpd2s701,operating,VPWR,4.5V,7V,5
 Tpd2s701,operating,VREF,3V,3.6V,5
 Tpd2s701,ambient,,-40C,125C,4
 Tpd2s701,esd-hbm,,,2kV,4
+# IEC 61000-4-2, VD+ and VD- only; air discharge 15 kV
 Tpd2s701,esd-contact,,,8kV,4
 Tpd2s701,max,FLT,,3mA,5
 Tpd2s701,theta-ja,,,61.5C/W,5
