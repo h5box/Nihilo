@@ -23,7 +23,7 @@ const char *nh_watch_check(const nh_watch *w) {
         const nh_watch_joint *j = &w->joint[i];
         if (j->link < 0 || j->link >= w->machine->links || w->machine->link[j->link].ratio == 0)
             return "a joint has no motor";
-        if (j->board >= w->boards || j->every < 1 || !(j->volts > 0))
+        if (j->board >= w->boards || j->every < 1 || !(j->volts > 0) || !(j->as_servo.volts > 0 || j->drive))
             return "a joint has no supply or no orders";
         if (!(j->limits.velocity > 0) || !(j->limits.acceleration > 0) || !(j->limits.jerk > 0))
             return "a joint has no limits";
@@ -68,6 +68,7 @@ void nh_watch_start(const nh_watch *w, nh_watch_state *s) {
     for (int i = 0; i < w->joints; i++) {
         nh_bodies_place(w->machine, &s->bodies, w->joint[i].link, w->joint[i].start, 0);
         rest(&w->joint[i], &s->joint[i], w->joint[i].start, 0);
+        s->joint[i].drive.awake = w->joint[i].as_drive.wakes;
     }
     feed(w, s);
 }
@@ -107,9 +108,8 @@ void nh_watch_stop(const nh_watch *w, nh_watch_state *s, bool pressed) {
         nh_watch_joint_state *m = &s->joint[i];
         if (!w->joint[i].stops)
             continue;
-        double warm = m->inside.warm;
-        memset(&m->inside, 0, sizeof m->inside);
-        m->inside.warm = warm;
+        m->drive = (nh_watched_state){.body = m->drive.body, .copper = m->drive.copper};
+        m->servo = (nh_reduced_state){.warm = m->servo.warm};
         rest(&w->joint[i], m, s->bodies.link[w->joint[i].link].angle, nh_watch_time(w, s));
         m->led = false;
     }
@@ -188,13 +188,37 @@ static void look(nh_watch_beyond *b, double share, double time) {
     }
 }
 
-static void judge(const nh_watch_joint *j, nh_watch_joint_state *m, double speed, double time) {
+static void judge(const nh_watch *w, const nh_watch_joint *j, nh_watch_joint_state *m, const nh_link_state *l,
+                  double time) {
     if (j->torque > 0)
-        look(&m->beyond[NH_BEYOND_TORQUE], fabs(m->torque) / j->torque, time);
+        look(&m->beyond[NH_BEYOND_TORQUE], fabs(j->drive ? l->passed : m->torque) / j->torque, time);
     if (j->speed > 0)
-        look(&m->beyond[NH_BEYOND_SPEED], fabs(speed) / j->speed, time);
+        look(&m->beyond[NH_BEYOND_SPEED], fabs(l->speed) / j->speed, time);
     if (j->high > 0)
         look(&m->beyond[NH_BEYOND_VOLTS], fmax(j->low / fmax(m->volts, 1e-9), m->volts / j->high), time);
+    if (j->drive && m->drive.awake >= j->as_drive.wakes && !nh_watched_believable(&j->as_drive, &m->drive, w->around) &&
+        m->beyond[NH_BEYOND_TRUST].worst == 0)
+        m->beyond[NH_BEYOND_TRUST] = (nh_watch_beyond){1, time, time};
+}
+
+/* Torque of a drive for the coming step. `came`: an order has. */
+static double drive(const nh_watch *w, const nh_watch_joint *j, nh_watch_joint_state *m, double angle, double speed,
+                    bool came) {
+    const nh_order o = {m->place, m->speed, m->ahead, j->most, j->kp, j->kd};
+    const double torque =
+        nh_watched_step(&j->as_drive, &m->drive, came ? &o : NULL, angle, speed, m->volts, w->around, w->step);
+    m->amps = m->drive.amps;
+    m->warm = m->drive.body + m->drive.copper;
+    return torque;
+}
+
+/* The same of a servo. */
+static double servo(const nh_watch *w, const nh_watch_servo *j, nh_watch_joint_state *m, double angle, double speed) {
+    const double torque = nh_reduced_step(&j->numbers, &m->servo, m->place, angle, speed, m->volts / j->volts, w->step);
+    const double watts = torque * speed + j->copper * torque * torque + j->idle;
+    m->amps = m->volts > 0 ? watts / m->volts : 0;
+    m->warm = m->servo.warm;
+    return torque;
 }
 
 void nh_watch_step(const nh_watch *w, nh_watch_state *s) {
@@ -206,9 +230,10 @@ void nh_watch_step(const nh_watch *w, nh_watch_state *s) {
         const nh_watch_joint *j = &w->joint[i];
         nh_watch_joint_state *m = &s->joint[i];
         const nh_link_state *l = &s->bodies.link[j->link];
-        const double angle = l->angle, speed = l->speed;
+        const double angle = l->rotor_angle, speed = l->rotor_speed; /* of the shaft, where the encoder sits */
         m->volts = j->board >= 0 ? s->board[j->board] : j->volts;
-        if (s->steps % (uint64_t)j->every == 0) {
+        const bool comes = s->steps % (uint64_t)j->every == 0;
+        if (comes) {
             m->ahead = 0;
             if (!m->led) {
                 motion_state p = motion_at(&m->way, (float)(time - m->begun));
@@ -225,19 +250,12 @@ void nh_watch_step(const nh_watch *w, nh_watch_state *s) {
                 m->ahead += bears(w->machine, j->link, at[j->link], turn[j->link], &hangs[j->link]);
         }
         if (s->stopped && j->stops) {
-            m->torque = -j->brake * speed;
+            m->torque = j->drive ? -j->as_drive.shorted * speed : 0;
             m->amps = 0;
         } else {
-            /* A loop that sets a duty hears of a place alone. To the others speed and torque ahead come as places. */
-            const nh_reduced *r = &j->numbers;
-            double asked = m->place;
-            if (!r->open && r->kp > 0)
-                asked += (r->kd * m->speed + m->ahead) / r->kp;
-            m->torque = nh_reduced_step(r, &m->inside, asked, angle, speed, m->volts / j->volts, w->step);
-            double watts = m->torque * speed + j->copper * m->torque * m->torque + j->idle;
-            m->amps = m->volts > 0 ? watts / m->volts : 0;
+            m->torque = j->drive ? drive(w, j, m, angle, speed, comes) : servo(w, &j->as_servo, m, angle, speed);
         }
-        judge(j, m, speed, time);
+        judge(w, j, m, l, time);
         nh_bodies_motor(&s->bodies, j->link, m->torque / w->machine->link[j->link].ratio);
     }
     nh_bodies_step(w->machine, &s->bodies, w->step);
@@ -273,7 +291,7 @@ void nh_watch_tell(const nh_watch *w, const nh_watch_state *s, float *row) {
         const nh_watch_joint_state *m = &s->joint[i];
         const nh_link_state *l = &s->bodies.link[j->link];
         const double out[NH_WATCH_JOINT] = {
-            l->angle, l->speed, m->torque, j->torque > 0 ? fabs(m->torque) / j->torque : 0, m->inside.warm, m->volts};
+            l->angle, l->speed, m->torque, j->torque > 0 ? fabs(m->torque) / j->torque : 0, m->warm, m->volts};
         for (int k = 0; k < NH_WATCH_JOINT; k++)
             *row++ = (float)out[k];
     }

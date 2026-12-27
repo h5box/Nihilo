@@ -1,6 +1,7 @@
 {
   "about": "examples/joint24 for watching: crates/nihilo-native/tests/joint_watched.rs makes these numbers out of full runs. They never say that something passes.",
   "rotor": 0.000056,
+  "ratio": 15.0,
   "numbers": {
     "delay": 0.00027644499570936027,
     "parts": 0.019081249999999998,

@@ -4,11 +4,13 @@
 use crate::model::Bodies;
 use crate::reduced::Reduced;
 use crate::space::{Pose, Turn};
+use crate::watched::{Tried, Watched};
 use nihilo_ir::{Diag, Diags};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
-/// C files beside [`ENGINE`](crate::ENGINE), [`MATH`](crate::MATH) and [`REDUCED`](crate::reduced::REDUCED). They want `motion` in the path of their headers.
+/// C files beside [`ENGINE`](crate::ENGINE), [`MATH`](crate::MATH) and [`REDUCED`](crate::reduced::REDUCED) and [`WATCHED`](crate::watched::WATCHED). They want `motion` in the path of their headers.
 pub const WATCH: &[(&str, &str)] = &[
     ("nh_watch.h", include_str!("../c/nh_watch.h")),
     ("nh_watch.c", include_str!("../c/nh_watch.c")),
@@ -24,54 +26,91 @@ pub const WATCHER: (&str, &str) = ("watch.c", include_str!("../c/watch.c"));
 pub const LIVE: (&str, &str) = ("live.c", include_str!("../c/live.c"));
 
 /// `NH_WATCHED`: joints, and boards.
-const WATCHED: usize = 64;
+const ROOM: usize = 64;
 
-/// A kind of joint in a few numbers, as a file `watch.json` beside a board or a servo has it. All as seen at the joint, behind the gear, but without
-/// what the gear loses.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+/// A kind of joint in a few numbers. All as seen at the joint, behind the gear, but without what the gear loses.
+#[derive(Clone, Debug, PartialEq)]
 pub struct Numbers {
     /// What it is, and where the numbers come from. Shown to whoever watches.
-    pub what: String,
-    pub made_from: String,
-    /// Radians of the shaft for one of the joint that `joint`, `copper`, `brake` and `within` belong to.
+    pub about: String,
+    /// Radians of the shaft for one of the joint to which the rest belongs.
     pub ratio: f64,
+    pub sort: Sort,
+    pub within: Within,
+    /// rad: the greatest way between it and the full joint in a run that it was not made from. `None`: nobody has measured it.
+    pub apart: Option<f64>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Sort {
+    /// Hears place, speed, torque and stiffness in each order.
+    Drive(Watched),
+    /// Hears a place alone.
+    Servo(Servo),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Servo {
     pub joint: Reduced,
-    /// V at which they were found.
+    /// V at which it was found.
     pub volts: f64,
     /// W for one (N m)^2, and W that it takes at rest.
     pub copper: f64,
     pub idle: f64,
-    /// N m s of the shorted windings after an emergency stop; 0: it turns freely.
-    pub brake: f64,
-    pub within: Within,
-    /// rad: the greatest and the usual way between it and the full joint in the runs that it was made from. `None`: nobody has measured it.
-    pub apart: Option<[f64; 2]>,
 }
 
 /// Where the runs went that the numbers were made from.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Within {
-    /// N m, rad/s, V
+    /// N m, of the gear of a drive and of the motor of a servo; rad/s; V
     pub torque: f64,
     pub speed: f64,
     pub volts: [f64; 2],
 }
 
+/// `watched.json` beside a board or what orders a servo about.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct File {
+    about: String,
+    /// kg m2 at the shaft. The machine knows it from the package of the motor.
+    #[allow(dead_code)]
+    rotor: f64,
+    ratio: f64,
+    /// Either of a drive, see [`crate::watched`], or of a servo.
+    numbers: Option<Watched>,
+    servo: Option<Servo>,
+    tried: Tried,
+    /// Degrees at the worst moment of a run that the numbers were not made from, then shares of torque and current. `other` is the one like those that
+    /// they were made from. None: nobody has measured it.
+    apart: BTreeMap<String, [f64; 3]>,
+}
+
+/// What the orders to a drive say besides place and speed.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Stiffness {
+    pub kp: f64,
+    pub kd: f64,
+    /// N m, the most.
+    pub most: f64,
+}
+
 /// What a joint is told and what feeds it.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Watched {
+pub struct Member {
     pub name: String,
     /// Index in [`Bodies::links`].
     pub link: usize,
-    /// Index into [`Show::boards`].
+    /// Index into [`Show::boards`]; without one it always has `volts`.
     pub board: Option<usize>,
+    pub volts: f64,
     /// rad or m
     pub start: f64,
-    /// Radians of the shaft for one of this joint.
-    pub ratio: f64,
+    /// Those of this joint, behind its own gear.
     pub numbers: Numbers,
+    pub stiffness: Stiffness,
     /// Speed, acceleration and jerk on the way to a goal.
     pub limits: [f64; 3],
     /// kg m2 that its orders speed up ahead.
@@ -97,10 +136,12 @@ pub struct Board {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Show {
     pub bodies: Bodies,
-    pub joints: Vec<Watched>,
+    pub joints: Vec<Member>,
     pub boards: Vec<Board>,
     /// s
     pub step: f64,
+    /// °C of the air.
+    pub around: f64,
 }
 
 /// What it is told to do.
@@ -149,7 +190,8 @@ pub struct Beyond {
 }
 
 /// What [`Seen::beyond`] is about.
-pub const BEYOND: [&str; 3] = ["torque", "speed", "volts"];
+/// The last: a drive that has given up for lack of volts, or is so warm that it gives less.
+pub const BEYOND: [&str; 4] = ["torque", "speed", "volts", "state"];
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Seen {
@@ -157,29 +199,44 @@ pub struct Seen {
     pub joints: Vec<Course>,
     pub base: Vec<Pose>,
     /// For each joint and each of [`BEYOND`].
-    pub beyond: Vec<[Option<Beyond>; 3]>,
+    pub beyond: Vec<[Option<Beyond>; 4]>,
     /// Steps whose equations were not solved to the end.
     pub unsolved: u32,
     /// Seconds of the clock on the wall. The only number that is another one each time.
     pub took: f64,
 }
 
+/// `NH_ORDERS` less two: steps that an order to a drive can be late.
+const LATE: f64 = 6.0;
+
 impl Numbers {
     /// From the file `name`.
     pub fn read(name: &str, text: &str) -> Result<Numbers, Diag> {
-        let help = "`nihilo explain B011` says what such a file holds";
-        let n: Numbers = serde_json::from_str(text).map_err(|e| Diag::error("B011", format!("{name}: {e}")).help(help))?;
-        let r = &n.joint;
-        let not_below =
-            [r.kp, r.kd, r.delay, r.rate, r.change, r.lag, r.most, r.stall, r.free, r.warming, r.cooling, n.copper, n.idle, n.brake];
-        let above = [n.volts, n.within.torque, n.within.speed, n.within.volts[0], n.within.volts[1] - n.within.volts[0]];
-        if not_below.iter().any(|x| !(*x >= 0.0 && x.is_finite()))
-            || above.iter().any(|x| !(*x > 0.0 && x.is_finite()))
-            || n.ratio == 0.0
-            || !n.ratio.is_finite()
-        {
-            let text = format!("{name}: a value is below 0, or `volts`, `ratio` or `within` says nothing");
-            return Err(Diag::error("B011", text).help(help));
+        let wrong = |what: String| Diag::error("B011", format!("{name}: {what}")).help("`nihilo explain B011` says what such a file holds");
+        let f: File = serde_json::from_str(text).map_err(|e| wrong(e.to_string()))?;
+        let sort = match (f.numbers, f.servo) {
+            (Some(d), None) => Sort::Drive(d),
+            (None, Some(s)) => Sort::Servo(s),
+            _ => return Err(wrong("it needs either `numbers` of a drive or `servo`".into())),
+        };
+        let apart = f.apart.get("other").map(|x| x[0]).or_else(|| f.apart.values().map(|x| x[0]).reduce(f64::max));
+        let within = Within { torque: f.tried.torque, speed: f.tried.speed, volts: f.tried.volts };
+        let n = Numbers { about: f.about, ratio: f.ratio, sort, within, apart: apart.map(f64::to_radians) };
+        let (not_below, mut above) = match &n.sort {
+            Sort::Drive(d) => {
+                let some = [
+                    d.delay, d.parts, d.wakes, d.shorted, d.low, d.patience, d.damping, d.rest, d.idle, d.ohms, d.winding, d.dry, d.viscous,
+                ];
+                (some.to_vec(), vec![d.most, d.able, d.fast, d.housing, d.holds, d.follows, d.hot - d.warm])
+            }
+            Sort::Servo(Servo { joint: r, volts, copper, idle }) => {
+                let some = [r.kd, r.delay, r.rate, r.change, r.lag, r.most, r.stall, r.free, r.warming, r.cooling, *copper, *idle];
+                (some.to_vec(), vec![r.kp, *volts])
+            }
+        };
+        above.extend([n.within.torque, n.within.speed, n.within.volts[0], n.within.volts[1] - n.within.volts[0], n.ratio.abs()]);
+        if not_below.iter().any(|x| !(*x >= 0.0 && x.is_finite())) || above.iter().any(|x| !(*x > 0.0 && x.is_finite())) {
+            return Err(wrong("a value is below 0, or one is 0 that must not be".into()));
         }
         Ok(n)
     }
@@ -190,21 +247,37 @@ impl Numbers {
         if k == 1.0 {
             return Numbers { ratio, ..self.clone() };
         }
-        let r = &self.joint;
-        let joint = Reduced {
-            kp: r.kp * k * k,
-            kd: r.kd * k * k,
-            rate: r.rate / k,
-            change: r.change / k,
-            most: r.most * k,
-            stall: r.stall * k,
-            free: r.free / k,
-            warming: r.warming / (k * k),
-            ..*r
+        let sort = match &self.sort {
+            Sort::Drive(d) => Sort::Drive(Watched {
+                shorted: d.shorted * k * k,
+                most: d.most * k,
+                able: d.able * k,
+                fast: d.fast / k,
+                damping: d.damping * k * k,
+                ohms: d.ohms / (k * k),
+                dry: d.dry * k,
+                viscous: d.viscous * k * k,
+                ..*d
+            }),
+            Sort::Servo(s) => {
+                let r = &s.joint;
+                let joint = Reduced {
+                    kp: r.kp * k * k,
+                    kd: r.kd * k * k,
+                    rate: r.rate / k,
+                    change: r.change / k,
+                    most: r.most * k,
+                    stall: r.stall * k,
+                    free: r.free / k,
+                    warming: r.warming / (k * k),
+                    ..*r
+                };
+                Sort::Servo(Servo { joint, copper: s.copper / (k * k), ..*s })
+            }
         };
         let within = Within { torque: self.within.torque * k, speed: self.within.speed / k, ..self.within };
-        let apart = self.apart.map(|a| a.map(|x| x / k));
-        Numbers { ratio, joint, copper: self.copper / (k * k), brake: self.brake * k * k, within, apart, ..self.clone() }
+        // Nobody has held it against a full joint with that gear.
+        Numbers { ratio, sort, within, apart: None, ..self.clone() }
     }
 }
 
@@ -212,9 +285,21 @@ impl Show {
     pub fn check(&self) -> Diags {
         let mut said = self.bodies.check();
         for (what, count) in [("joints", self.joints.len()), ("boards on one supply", self.boards.len())] {
-            if count > WATCHED {
-                let text = format!("{count} {what} are more than the {WATCHED} there is room for");
+            if count > ROOM {
+                let text = format!("{count} {what} are more than the {ROOM} there is room for");
                 said.push(Diag::error("B005", text).help("watch the parts of the machine one by one"));
+            }
+        }
+        for j in &self.joints {
+            let Sort::Drive(d) = &j.numbers.sort else { continue };
+            if d.delay + j.late > LATE * self.step {
+                let text = format!(
+                    "orders reach `{}` {:.1} ms late, and {:.1} ms is the most here",
+                    j.name,
+                    1e3 * j.late,
+                    1e3 * (LATE * self.step - d.delay)
+                );
+                said.push(Diag::error("B005", text).about(&j.name).help("fewer joints on one bus, or a smaller `late`"));
             }
         }
         said
@@ -225,46 +310,73 @@ impl Show {
         let mut out = String::from("#include \"nh_watch.h\"\n\nextern const nh_machine machine;\n\n");
         let _ = writeln!(out, "static const nh_watch_joint joints[] = {{");
         for j in &self.joints {
-            let n = j.numbers.behind(j.ratio);
-            let r = Reduced { delay: n.joint.delay + j.late, ..n.joint };
-            let _ = writeln!(
-                out,
-                "    {{.numbers = {{.kp = {:e}, .kd = {:e}, .open = {}, .delay = {:e}, .rate = {:e}, .change = {:e}, .lag = {:e}, .most = {:e}, \
-                 .stall = {:e}, .free = {:e}, .warming = {:e}, .cooling = {:e}}},",
-                r.kp,
-                r.kd,
-                u8::from(r.open),
-                r.delay,
-                r.rate,
-                r.change,
-                r.lag,
-                r.most,
-                r.stall,
-                r.free,
-                r.warming,
-                r.cooling
-            );
+            let n = &j.numbers;
+            let list = |all: &[(&str, f64)]| all.iter().map(|(name, x)| format!(".{name} = {x:e}")).collect::<Vec<_>>().join(", ");
+            let own = match &n.sort {
+                Sort::Drive(d) => {
+                    let all = [
+                        ("delay", d.delay + j.late),
+                        ("parts", d.parts),
+                        ("wakes", d.wakes),
+                        ("shorted", d.shorted),
+                        ("most", d.most),
+                        ("able", d.able),
+                        ("warm", d.warm),
+                        ("hot", d.hot),
+                        ("fast", d.fast),
+                        ("low", d.low),
+                        ("patience", d.patience),
+                        ("damping", d.damping),
+                        ("rest", d.rest),
+                        ("idle", d.idle),
+                        ("ohms", d.ohms),
+                        ("housing", d.housing),
+                        ("holds", d.holds),
+                        ("winding", d.winding),
+                        ("follows", d.follows),
+                    ];
+                    format!(".drive = 1, .as_drive = {{{}}}", list(&all))
+                }
+                Sort::Servo(Servo { joint: r, volts, copper, idle }) => {
+                    let all = [
+                        ("kp", r.kp),
+                        ("kd", r.kd),
+                        ("delay", r.delay + j.late),
+                        ("rate", r.rate),
+                        ("change", r.change),
+                        ("lag", r.lag),
+                        ("most", r.most),
+                        ("stall", r.stall),
+                        ("free", r.free),
+                        ("warming", r.warming),
+                        ("cooling", r.cooling),
+                    ];
+                    let rest = list(&[("volts", *volts), ("copper", *copper), ("idle", *idle)]);
+                    format!(".as_servo = {{.numbers = {{.open = {}, {}}}, {rest}}}", u8::from(r.open), list(&all))
+                }
+            };
             let [speed, acceleration, jerk] = j.limits;
+            let rest = [
+                ("volts", j.volts),
+                ("start", j.start),
+                ("inertia", j.inertia),
+                ("kp", j.stiffness.kp),
+                ("kd", j.stiffness.kd),
+                ("most", j.stiffness.most),
+                ("torque", n.within.torque),
+                ("speed", n.within.speed),
+                ("low", n.within.volts[0]),
+                ("high", n.within.volts[1]),
+            ];
             let _ = writeln!(
                 out,
-                "     .link = {}, .board = {}, .start = {:e}, .limits = {{{speed:e}f, {acceleration:e}f, {jerk:e}f}}, .inertia = {:e}, .weight = {}, \
-                 .every = {}, .volts = {:e}, .copper = {:e}, .idle = {:e}, .stops = {}, .brake = {:e}, .torque = {:e}, .speed = {:e}, .low = {:e}, \
-                 .high = {:e}}}, // {}",
+                "    {{{own},\n     .link = {}, .board = {}, .limits = {{{speed:e}f, {acceleration:e}f, {jerk:e}f}}, .weight = {}, .every = {}, .stops = {}, {}}}, // {}",
                 j.link,
                 j.board.map_or(-1, |b| b as i64),
-                j.start,
-                j.inertia,
                 u8::from(j.weight),
                 j.every,
-                n.volts,
-                n.copper,
-                n.idle,
                 u8::from(j.stops),
-                n.brake,
-                n.within.torque,
-                n.within.speed,
-                n.within.volts[0],
-                n.within.volts[1],
+                list(&rest),
                 j.name
             );
         }
@@ -282,10 +394,11 @@ impl Show {
         }
         let _ = write!(
             out,
-            "}};\n\nconst nh_watch {symbol} = {{.machine = &machine, .joints = {}, .joint = joints, .boards = {}, .board = boards, .step = {:e}}};\n",
+            "}};\n\nconst nh_watch {symbol} = {{.machine = &machine, .joints = {}, .joint = joints, .boards = {}, .board = boards, .step = {:e}, .around = {:e}}};\n",
             self.joints.len(),
             self.boards.len(),
-            self.step
+            self.step,
+            self.around
         );
         out
     }
@@ -343,7 +456,7 @@ impl Show {
                 let [worst, first, most] = [all.next()?, all.next()?, all.next()?];
                 Some((worst > 0.0).then_some(Beyond { worst, first, most }))
             };
-            seen.beyond.push([one()?, one()?, one()?]);
+            seen.beyond.push([one()?, one()?, one()?, one()?]);
         }
         seen.unsolved = all.next()? as u32;
         seen.took = all.next()? * 1e-9;
