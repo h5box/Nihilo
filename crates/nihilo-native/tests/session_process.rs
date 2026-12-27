@@ -824,6 +824,13 @@ fn stories_out_of_order() {
     let beyond = || (2, "a time that no clock will show".to_string());
     assert_eq!(says(begin(&[far], &[])), beyond());
     assert_eq!(says(begin(&[], &[(0, far)])), beyond());
+    // Readings may be asked for one step off, and no farther.
+    for (byte, answer) in [(0, 0), (2, 0), (3, 2), (255, 2)] {
+        let mut off = begin(&[], &[]);
+        off[25] = byte;
+        let words = if answer == 0 { "" } else { "readings more than one step off" };
+        assert_eq!(says(off), (answer, words.into()), "{byte}");
+    }
     let mut long = begin(&[], &[]);
     long[..8].copy_from_slice(&far.to_ne_bytes());
     assert_eq!(says(long), beyond());
