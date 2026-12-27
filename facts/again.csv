@@ -351,9 +351,9 @@ efuse/TPS2595,source.csv,TPS259573DSGT,confirmed
 efuse/TPS2595,values.csv,fast_delay,confirmed
 efuse/TPS2595,values.csv,TPS259531DSGR: overvoltage_rise,confirmed
 efuse/TPS2595,values.csv,TPS259541DSGR: overvoltage_rise,confirmed
-efuse/TPS2596,values.csv,shutdown_current,
-efuse/TPS2596,values.csv,fast_trip,
-efuse/TPS2596,values.csv,fast_delay,
+efuse/TPS2596,values.csv,shutdown_current,confirmed
+efuse/TPS2596,values.csv,fast_trip,confirmed
+efuse/TPS2596,values.csv,fast_delay,confirmed
 inductor/DFE201612E,source.csv,document,confirmed
 inductor/DFE201612E,limits.csv,DFE201612E-2R2M=P2: amps,confirmed
 inductor/DFE201612E,limits.csv,DFE201612E-2R2M=P2: peak-amps,confirmed
@@ -426,9 +426,9 @@ connector/MSTBA-2.5,lands.csv,1757242: pad 1,confirmed
 connector/MSTBA-2.5,lands.csv,1757242: pad 2,confirmed
 rs485/MAX13487E,values.csv,input_pull,
 rs485/MAX485,source.csv,revision,
-rs485/SN75176B,source.csv,document,
-rs485/SN75176B,values.csv,current_receiver,
-rs485/SN75176B,values.csv,input_pull,
+rs485/SN75176B,source.csv,document,confirmed
+rs485/SN75176B,values.csv,current_receiver,confirmed
+rs485/SN75176B,values.csv,input_pull,confirmed
 rs485/ST3485EB,limits.csv,operating,confirmed
 rs485/ST3485EB,values.csv,receiver_rise,confirmed
 rs485/ST3485EB,values.csv,receiver_fall,confirmed
@@ -579,15 +579,15 @@ bridge/GBJ2510,source.csv,revision,confirmed
 bridge/GBJ2510,limits.csv,amps,confirmed
 bridge/GBJ2510,limits.csv,junction,confirmed
 bridge/GBJ2510,values.csv,amps_temperature,confirmed
-bridge/MB6S,values.csv,MB6S: reverse,
-bridge/MB6S,values.csv,reverse,
-bridge/MB6S,values.csv,MB4S: reverse,
+bridge/MB6S,values.csv,MB6S: reverse,corrected
+bridge/MB6S,values.csv,reverse,corrected
+bridge/MB6S,values.csv,MB4S: reverse,corrected
 fuse/0154,values.csv,volts_ac,
 fuse/0287,case.csv,span,
 fuse/0287,case.csv,lead_width,
-fuse/0297,values.csv,0297010.WXNV: melting,
-fuse/0297,values.csv,0297020.WXNV: melting,
-fuse/0297,case.csv,span,
+fuse/0297,values.csv,0297010.WXNV: melting,confirmed
+fuse/0297,values.csv,0297020.WXNV: melting,confirmed
+fuse/0297,case.csv,span,corrected
 fuse/0437,source.csv,revision,corrected
 fuse/0437,source.csv,0437002.WR,corrected
 fuse/0437,source.csv,0437003.WR,corrected
@@ -710,9 +710,9 @@ linear-regulator/XC6220,values.csv,output_capacitor,corrected
 linear-regulator/XC6220,values.csv,junction_most,confirmed
 led/19-213-Y2C,case.csv,body_along,
 led/19-213-Y2C,case.csv,height,
-led/19-217-R6C,source.csv,revision,
-led/19-217-R6C,limits.csv,peak-amps,
-led/19-217-R6C,limits.csv,volts,
+led/19-217-R6C,source.csv,revision,confirmed
+led/19-217-R6C,limits.csv,peak-amps,confirmed
+led/19-217-R6C,limits.csv,volts,confirmed
 led/19-237-RGB,source.csv,document,confirmed
 led/19-237-RGB,source.csv,revision,confirmed
 led/19-237-RGB,pins.csv,pad 2,confirmed

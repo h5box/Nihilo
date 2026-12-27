@@ -1,7 +1,7 @@
 case,item,least,typical,most,unit,page
 MINI-Blade,pads,-,2,-,x,1
 MINI-Blade,pitch,-,-,-,mm,-
-MINI-Blade,span,-,10.9,-,mm,1
+MINI-Blade,span,-,-,-,mm,-
 MINI-Blade,span_along,-,-,-,mm,-
 MINI-Blade,lead_length,-,-,-,mm,-
 MINI-Blade,lead_width,-,2.8,-,mm,1
