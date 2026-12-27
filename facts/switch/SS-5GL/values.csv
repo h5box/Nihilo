@@ -3,6 +3,8 @@ kind,-,limit,-,-,-,1
 poles,-,1,-,x,-,2
 positions,-,2,-,x,-,3
 momentary,-,yes,-,-,-,5
+joined,-,-,-,-,-,-
+closes,-,COM-NC/COM-NO,-,-,-,3
 force,-,-,0.49,N,-; OF max (SS-5GL p.5 SS-5GL2 p.6),5
 travel,-,-,-,-,-,-
 bounce,-,-,-,-,-,-
