@@ -1,0 +1,8 @@
+- Orderable EL817S1(C)(TU)-F: Option S1 (low-profile SMD), CTR rank C (200-400% at IF=5 mA, VCE=5 V), TU tape/reel (2000/reel), F iron leadframe, no VDE suffix (p. 6). p. 6 gives only a part-number key, so no other orderables are listed.
+- p. 1 says "Compliance Halogens Free (Only copper leadframe)", whereas p. 6 specifies suffix -F is iron leadframe.
+- limits.csv: max A = 60 mA continuous (IFP = 1 A, 1 us pulse); max C = 50 mA; volts = VCEO 35 V (VECO = 6 V); watts = PTOT 200 mW (input PD 100 mW, output PC 150 mW, derated above 100 C). junction and esd-hbm are not printed.
+- light_reverse = 6 V abs max (VR, p. 2); p. 3 tests IR <= 10 uA at VR = 4 V with note "not designed for reverse operation".
+- light_curve read from Fig. 1 (p. 4) 25 C curve: 1.07 V (1 mA), 1.15 V (5 mA), 1.23 V (20 mA); p. 3 table lists 1.2 V typ at 20 mA.
+- rise_time and fall_time from p. 3 table give only max 18 us at RL = 100 ohm, VCE = 2 V, IC = 2 mA (no typ in table; Fig. 6 curves not used per forms.md rule 1.3).
+- isolation = 5000 Vrms (AC for 1 min, 40-60% R.H., p. 2); creepage > 7.62 mm (p. 1). working_voltage and common_mode are not printed.
+- case.csv uses Option S1 drawing (p. 8) and S1 land pattern (p. 9). Foot width on p. 8 is 1.45 +/- 0.1 mm (wide section forming the SMD foot). On p. 9, land_inner (7.71 mm) + 2 x land_length (1.68 mm) = 11.07 mm vs printed land_outer 11.06 mm; copied as printed.
