@@ -13,7 +13,7 @@ low_limit,-,-,-,-,-,-
 on_time_least,-,135,-,ns,-,14
 off_time_least,-,-,-,-,-,-
 duty_most,90,-,-,%,-,13
-softstart_time,-,-,-,-,-,-
+softstart_time,-,2.1,-,ms,-,6
 softstart_current,-,-,-,-,-,-
 quiescent_current,-,146,175,uA,-,5
 shutdown_current,-,2.25,4.5,uA,-,5

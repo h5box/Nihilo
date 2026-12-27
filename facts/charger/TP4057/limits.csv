@@ -10,7 +10,7 @@ all,operating,VCC,4.0V,9.0V,3
 all,max,CHRG,-,5mA,3
 all,max,STDBY,-,5mA,4
 all,watts,,-,-,-
-all,theta-ja,,-,130C/W,2
+all,theta-ja,,-,125C/W,10
 all,junction,,-,145C,2
 all,ambient,,-40C,85C,2
 all,esd-hbm,,-,-,-

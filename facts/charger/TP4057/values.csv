@@ -21,7 +21,7 @@ cold_threshold,-,-,-,-,-,-
 hot_threshold,-,-,-,-,-,-
 status_low,-,0.3,0.6,V,isink=5mA,3
 feeds_system,-,no,-,-,-,2
-input_capacitor,-,1,-,uF,-,2
+input_capacitor,1,1,-,uF,-,5
 output_capacitor,-,10,-,uF,-,2
 enable_high,-,-,-,-,-,-
 enable_low,-,-,-,-,-,-
