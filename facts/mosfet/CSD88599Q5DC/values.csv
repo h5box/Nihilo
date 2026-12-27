@@ -1,0 +1,24 @@
+item,least,typical,most,unit,condition,page
+channel,-,n,-,-,-,1
+transistors,-,2,-,x,-,1
+gate_threshold,1.4,2.0,2.5,V,id=250uA,4
+on_ohms,-,2.5,3.3,mohm,vgs=4.5V id=30A,4
+on_ohms,-,1.7,2.1,mohm,vgs=10V id=30A,4
+on_ohms_hot,-,-,-,-,vgs=- tj=-,-
+transconductance,-,130,-,S,vds=6V id=30A,4
+input_capacitance,-,3720,4840,pF,vds=30V,4
+output_capacitance,-,670,870,pF,vds=30V,4
+reverse_capacitance,-,12,16,pF,vds=30V,4
+gate_ohms,-,0.9,1.8,ohm,-,4
+gate_charge,-,21,27,nC,vgs=4.5V vds=30V id=30A,4
+gate_charge,-,43,56,nC,vgs=10V vds=30V id=30A,4
+gate_source_charge,-,10.1,-,nC,vds=30V id=30A,4
+gate_drain_charge,-,7.0,-,nC,vds=30V id=30A,4
+plateau,-,-,-,-,-,-
+diode_voltage,-,0.8,1.0,V,is=30A,4
+diode_current,-,-,-,-,-,-
+case_amps,-,-,-,-,-,-
+case_amps_package,-,-,-,-,-,-
+theta_jc,-,-,1.1,C/W,; VIN pin (bottom pad),4
+theta_jl,-,-,-,-,-,-
+gate_diode,-,no,-,-,-,1
