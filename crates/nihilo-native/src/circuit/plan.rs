@@ -1247,7 +1247,7 @@ impl<'d> Plan<'d> {
             if e.nodes.iter().any(|n| supplies.contains(n)) {
                 touching.insert(g);
             }
-            if e.kind == ElementKind::Supply {
+            if matches!(e.kind, ElementKind::Supply | ElementKind::Battery) {
                 feeding.insert(g);
             }
         }

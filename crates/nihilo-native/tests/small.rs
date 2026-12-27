@@ -515,6 +515,84 @@ fn a_step_up_takes_what_its_cell_gives() {
     }
 }
 
+const FULL: &str = r#"
+use passive
+use battery/cells
+use battery/tp4056
+use connector/jst-ph
+use connector/screw-terminal
+use connector/usb-c
+use diode/schottky
+use transistor/ao3401a
+use world/appliance
+use world/usb-host
+device Trial {
+    brief "A cell is charged through a transistor"
+    net VBUS 5V amps 0.5A
+    net CELL 4.2V amps 0.5A
+    net OUT 5V amps 0.5A
+    net GND ground
+    j: PhSide2
+    net BATT 4.2V amps 0.5A
+    j.P1 -- BATT
+    qr: Ao3401a
+    qr.D -- BATT
+    qr.S -- CELL
+    qr.G -- rg: Res(10k) -- GND
+    chg: Tp4056
+    chg.VCC -- VBUS
+    chg.GND -- GND; chg.EP -- GND; chg.TEMP -- GND; chg.CE -- VBUS
+    chg.BAT -- CELL
+    chg.PROG -- rprog: Res(4.7k) -- GND
+    VBUS -- cin: Cap(10uF, volts: 25V) -- GND
+    CELL -- cb: Cap(10uF, volts: 25V) -- GND
+    j.P2 -- GND
+    cell: Lp503035
+    cell.PLUS -- j.P1
+    cell.MINUS -- j.P2
+    out: Screw2
+    OUT -- out.P1
+    out.P2 -- GND
+    usb: UsbC
+    usb.VBUS -- VBUS
+    usb.GND -- GND
+    usb.SHELL -- GND
+    usb.CC1 -- rcc1: Res(5.1k) -- GND
+    usb.CC2 -- rcc2: Res(5.1k) -- GND
+    q: Ao3401a
+    q.D -- CELL
+    q.S -- OUT
+    q.G -- VBUS
+    VBUS -- roff: Res(10k) -- GND
+    VBUS -- dplug: Schottky(1A) -- OUT
+    harness {
+        host: UsbHost
+        host.cable -- usb.usb
+        lamp: Appliance(82ohm)
+        lamp.P -- out.P1
+        lamp.N -- out.P2
+    }
+    board { size 40mm x 40mm }
+    limits { quantity 5; ambient 0C..40C }
+}
+scenario full for 1500ms {
+    set cell.charge 1
+    expect current cell ..3uA from 1s
+}
+"#;
+
+/// A full cell and the charger that holds the same 4.2 V meet through 50 milliohm of a transistor: some microvolts between two solutions
+/// would be ten times the 2.5 uA that the charger takes back out of the cell.
+#[test]
+fn a_full_cell_hardly_gives_anything() {
+    let p = fake::project(FULL);
+    let d = fake::compile(&p);
+    let r = play(&small::build(&p, &d, &[]).unwrap(), &d, fake::scenario(&d, "full"));
+    let said = &r.checks[0].measured;
+    let amps: f64 = said.strip_suffix("uA").unwrap_or_else(|| panic!("{said}")).parse().unwrap();
+    assert!((amps - 2.5).abs() < 0.1, "{said}");
+}
+
 #[test]
 fn who_leaves_the_range_says_so() {
     let Some((d, _)) = fake::example() else { return };
