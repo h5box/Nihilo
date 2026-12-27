@@ -1,0 +1,8 @@
+Source: TDK `cmf_commercial_power_acm7060_en`, date `20241101` (4 pp, hosted on `robu-prod-media.s3.ap-south-1.amazonaws.com`; `/robots.txt` returned S3 403 AccessDenied). No revision letter/number is printed (`revision` = `-`).
+Comparison with `evelta.com` (`20230908`): identical electrical and mechanical tables, except `20241101` removed the `AEC-Q200` badge from page 1.
+`pins.csv`: Circuit diagram (p. 3) shows no polarity; winding 1 connects pads 1 and 4 (`1A`, `1B`), winding 2 connects pads 2 and 3 (`2A`, `2B`).
+`source.csv`: `differs` for `ACM7060-301-2PL-TL01` is `impedance=300ohm` (selected by the `301` code; DCR and rated current follow).
+`values.csv`: Inductance, -3 dB differential cutoff, and winding-to-winding withstand voltage are not printed in this datasheet (all `-`; p. 2 plots are not marked `curve`). Insulation resistance is `10Mohm` min (p. 1).
+`case.csv`: Only directly printed dimensions are entered. Part `pitch`, `land_length`, `land_width`, `land_pitch`, and `land_centres` are `-` (not printed directly). Drawing also prints part inner gap `4.0typ.` across and `1.5+-0.2` along; land pattern also prints `1.5` gap along and `4.5` outer along.
+`case.csv` `body_across`/`body_along`: terminals wrap flush with the `7.0+-0.2` x `6.0+-0.2` outline (no separate core-only length printed), so `span` and `body_across` both use `6.8/7.0/7.2`.
+Reminders (p. 4): non-magnetic-shielded type (check PCB magnetic interference); account for self-heating when powered; general electronic equipment only (excludes aerospace/automotive/medical/safety). Individual weight: `0.35 g` (p. 3).

@@ -1,0 +1,8 @@
+part,item,least,typical,most,unit,condition,page
+ACM7060-701-2PL-TL01,impedance,500,700,-,ohm,f=100MHz,1
+ACM7060-301-2PL-TL01,impedance,225,300,-,ohm,f=100MHz,1
+all,inductance,-,-,-,-,-,-
+ACM7060-701-2PL-TL01,resistance,-,-,15,mohm,-,1
+ACM7060-301-2PL-TL01,resistance,-,-,10,mohm,-,1
+all,cutoff,-,-,-,-,-,-
+all,withstand,-,-,-,-,-,-

@@ -1,0 +1,8 @@
+- `source.csv`: Case is `SOIC4 W` (`CASE 751EP`, doc `98AON13753G` Issue O, p4; Note A says it does not conform to JEDEC TO269AA). No Op Temp column or recommended operating conditions, so `ambient=-`. All 5 orderable parts (`MB6S`, `MB4S`, `MB1S`, `MB2S`, `MB8S`) ship in `3,000 / Tape & Reel`.
+- `pins.csv`: Top view (p4) shows `1=+`, `2=-`, `3=~`, `4=~`, so `AC1=3` and `AC2=4`. The marking diagram (p1) is rotated 180 deg (`-` top-left, `+` top-right).
+- `limits.csv`: `volts` (`VRRM`) is `600V` for `MB6S` and `400V` for `MB4S` (p2). `RθJA = 85C/W` per leg cites Note 1 (`0.5 x 0.5 inch (13 x 13 mm) lead length`), likely a misprint for PCB pad size.
+- `values.csv`: p2 `IF(AV) = 0.5A` states `TA = 50°C` (`amps_temperature=50C`), contradicting Fig 1 on p3 where the Glass Epoxy PCB curve derates from `40°C`.
+- `values.csv`: p2 Electrical Characteristics has a single `Value` column without Min/Typ/Max headers, so values stand in `typical` per rule 4; Figs 2 and 5 suggest `VF` (`1.0V`) and `IR` (`5.0uA`, `0.5mA`) are likely max limits, while Fig 4 confirms `CT` (`13pF`) is typical.
+- `values.csv`: p2 labels `VF = 1.0V` (`IF = 0.5A`) as "per Bridge" (likely a misprint for "per Leg/Element" since Fig 5 "Per Leg" shows ~0.92-0.95V typical at 0.5A); copied as `1.0V`.
+- `values.csv`: `IR` specifies `TA = 25°C` and `TA = 125°C` at `Rated VR`; entered per part (`vr=600V` for `MB6S`, `vr=400V` for `MB4S`) with `tj=25C`/`tj=125C` and `; TA=...` note.
+- `case.csv`: `height` uses `2.40..2.90mm` from seating plane C (body thickness without standoff is `2.20..2.70mm`, standoff `0.05..0.20mm`, p4). `land_outer` is `8.60mm` as drawn, though Note E references `IPC7351# SOIC254P960X400-4N`.

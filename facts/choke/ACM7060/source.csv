@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,TDK,,,,,1
+title,Common mode filters ACM series ACM7060 type,,,,,1
+document,cmf_commercial_power_acm7060_en,,,,,1
+revision,-,,,,,-
+date,20241101,,,,,1
+address,https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2025/06/C78246.pdf,,,,,-
+sha256,9becd9df31a928a8412fe8308597dbb6f413ca417336b7a3488bc01e56571534,,,,,-
+pages,4,,,,,-
+number,ACM7060-701-2PL-TL01,ACM7060,-40C..85C,reel 1500,-,1
+number,ACM7060-301-2PL-TL01,ACM7060,-40C..85C,reel 1500,impedance=300ohm,1

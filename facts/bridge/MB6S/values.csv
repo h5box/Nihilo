@@ -1,0 +1,10 @@
+part,item,least,typical,most,unit,condition,page
+all,amps_temperature,-,50,-,C,where=ambient,2
+all,surge_time,-,8.3,-,ms,-,2
+all,forward,-,1.0,-,V,if=0.5A,2
+MB6S,reverse,-,5.0,-,uA,vr=600V tj=25C; TA=25C,2
+MB6S,reverse,-,0.5,-,mA,vr=600V tj=125C; TA=125C,2
+MB4S,reverse,-,5.0,-,uA,vr=400V tj=25C; TA=25C,2
+MB4S,reverse,-,0.5,-,mA,vr=400V tj=125C; TA=125C,2
+all,capacitance,-,13,-,pF,vr=4.0V; f=1.0MHz,2
+all,recovery,-,-,-,-,-,-

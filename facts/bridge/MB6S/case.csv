@@ -1,0 +1,25 @@
+case,item,least,typical,most,unit,page
+SOIC4 W,pads,-,4,-,x,4
+SOIC4 W,pitch,2.20,-,2.70,mm,4
+SOIC4 W,span,6.40,-,7.00,mm,4
+SOIC4 W,span_along,-,-,-,mm,-
+SOIC4 W,lead_length,0.48,-,1.10,mm,4
+SOIC4 W,lead_width,0.43,-,0.84,mm,4
+SOIC4 W,body_across,3.60,-,4.20,mm,4
+SOIC4 W,body_along,4.50,-,4.95,mm,4
+SOIC4 W,height,2.40,-,2.90,mm,4
+SOIC4 W,leads_down,-,-,-,mm,-
+SOIC4 W,below_across,-,-,-,mm,-
+SOIC4 W,below_along,-,-,-,mm,-
+SOIC4 W,tab_width,-,-,-,mm,-
+SOIC4 W,tab_length,-,-,-,mm,-
+SOIC4 W,land_pitch,-,2.54,-,mm,4
+SOIC4 W,land_centres,-,-,-,mm,-
+SOIC4 W,land_outer,-,8.60,-,mm,4
+SOIC4 W,land_inner,-,-,-,mm,-
+SOIC4 W,land_length,-,2.10,-,mm,4
+SOIC4 W,land_width,-,1.55,-,mm,4
+SOIC4 W,land_below_across,-,-,-,mm,-
+SOIC4 W,land_below_along,-,-,-,mm,-
+SOIC4 W,land_tab_width,-,-,-,mm,-
+SOIC4 W,land_tab_length,-,-,-,mm,-

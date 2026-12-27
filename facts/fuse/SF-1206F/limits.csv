@@ -1,0 +1,6 @@
+part,what,pin,low,high,page
+SF-1206F200-2,amps,,-,2A,1
+SF-1206F500-2,amps,,-,5A,1
+SF-1206F200-2,volts,,-,63V,1
+SF-1206F500-2,volts,,-,32V,1
+all,ambient,,-20C,105C,1
