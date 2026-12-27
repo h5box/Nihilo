@@ -1,0 +1,8 @@
+- TLV7031 is push-pull (OUT=analog); TLV7041 is open-drain (OUT=open-drain). TLV7041 max on OUT is 3mA (VOL test current, p8).
+- TLV7031L/S and TLV7041L/S share DBV-5 but have alternate pinouts (Fig 4-2, 4-3, p3) and lower 1.2V min supply (5.3, p6).
+- Table 4-1 (p3) names supplies V+/V-; diagrams/specs use VCC/VEE. 5.1 (p6) caps IN+/IN- low at VEE - 0.3V, input current at +-10mA, and short circuit at 10s (ISC typ 29mA src / 33mA sink, p8).
+- 5.1 footnote (3) (p6): TLV703x OUT max is (VCC + 0.3V) or 7V, whichever is less; TLV704x OUT is 7V max (no VCC + 0.3V clamp).
+- 5.3 (p6) lists input operating range VEE - 0.1 to VCC + 0.1V; 5.7 (p8) lists VCM VEE to VCC + 0.1V (used for common_low/common_high).
+- 5.7 header (p8): TYP is at 25C, MIN/MAX at -40..125C unless noted; so VIO typ 0.1mV is offset and max 8mV is offset_hot.
+- Headline (p1) and 6.1 (p17) say 315nA supply current; 5.7 (p8) says 335nA typ / 900nA max. 6.4.1 (p18) says 1pA bias current; 5.7 (p8) says 2pA.
+- 5.2 (p6): HBM +-2000V, CDM +-1000V.

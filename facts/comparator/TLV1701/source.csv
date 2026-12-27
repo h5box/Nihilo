@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TLV170x 2.2-V to 36-V, microPower Comparator",,,,,1
+document,SBOS589D,,,,,1
+revision,D,,,,,1
+date,JUNE 2015,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tlv1701.pdf,,,,,-
+sha256,182fb45f5b166ce4e32f1b2df7661aa9de4c91ac76958bb4a30016bc23776846,,,,,-
+pages,39,,,,,-
+number,TLV1701AIDBVR,SOT-23-5,-40C..125C,reel 3000,-,17
+number,TLV1702AIDGKR,VSSOP-8,-40C..125C,reel 2500,comparators=2,17
+number,TLV1701AIDBVT,SOT-23-5,-40C..125C,reel 250,-,17
+number,TLV1702AIDGK,VSSOP-8,-40C..125C,tube 80,comparators=2,17

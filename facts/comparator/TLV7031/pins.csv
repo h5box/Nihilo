@@ -1,0 +1,11 @@
+part,pad,name,kind
+TLV7031DBVR,1,OUT,analog
+TLV7031DBVR,2,V-,power-in
+TLV7031DBVR,3,IN+,analog
+TLV7031DBVR,4,IN-,analog
+TLV7031DBVR,5,V+,power-in
+TLV7041DBVR,1,OUT,open-drain
+TLV7041DBVR,2,V-,power-in
+TLV7041DBVR,3,IN+,analog
+TLV7041DBVR,4,IN-,analog
+TLV7041DBVR,5,V+,power-in

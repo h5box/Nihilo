@@ -1,0 +1,26 @@
+part,item,least,typical,most,unit,condition,page
+all,comparators,-,1,-,x,-,1
+TLV7031DBVR,output,-,push-pull,-,-,-,1
+TLV7041DBVR,output,-,open-drain,-,-,-,1
+all,offset,-,0.1,-,mV,-,8
+all,offset_hot,-,-,8,mV,-,8
+all,hysteresis,2,7,17,mV,-,8
+all,bias_current,-,2,-,pA,-,8
+all,common_low,0,-,-,V,-,8
+all,common_high,-,-,0.1,V,-,8
+all,delay_falling,-,3,-,us,overdrive=100mV;vs=5V cl=15pF,8
+all,delay_rising,-,3,-,us,overdrive=100mV;vs=5V cl=15pF,8
+all,output_low,-,250,350,mV,isink=3mA;vs=5V vee=0V,8
+TLV7031DBVR,output_high,-,0.2,0.35,V,isource=3mA;vs=5V vee=0V,8
+TLV7041DBVR,output_high,-,-,-,-,isource=-,-
+all,supply_current,-,335,900,nA,-;vs=1.8V,8
+all,supply_current_of,-,one,-,-,-,8
+all,reference,-,-,-,-,-,-
+all,theta_jb,-,200.1,-,C/W,-,6
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,6
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+TLV7031DBVR,counts_from,-,V+,-,-,pin=OUT,6
+TLV7041DBVR,counts_from,-,-,-,-,pin=-,-

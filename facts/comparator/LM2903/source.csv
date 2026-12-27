@@ -1,0 +1,25 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LM393B, LM2903B, LM193, LM293, LM393 and LM2903 Dual Comparators",,,,,1
+document,SLCS005AH,,,,,1
+revision,AH,,,,,1
+date,APRIL 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lm2903.pdf,,,,,-
+sha256,2f28cd8c18e853f4cb4131ed7d635eb4d5b7705862735df353f4d76fd5c353ab,,,,,-
+pages,56,,,,,-
+number,LM2903DR,SOIC-8,-40C..125C,reel 2500,-,24
+number,LM2903AVQDR,SOIC-8,-40C..125C,reel 2500,operating=2V..32V offset_hot=4mV,23
+number,LM193DR,SOIC-8,-55C..125C,reel 2500,offset_hot=9mV,23
+number,LM2903BIDR,SOIC-8,-40C..125C,reel 2500,operating=2V..36V offset_hot=4mV,23
+number,LM2903D,SOIC-8,-40C..125C,-,-,24
+number,LM2903QD,SOIC-8,-40C..125C,tube 75,-,24
+number,LM2903VQDR,SOIC-8,-40C..125C,reel 2500,operating=2V..32V,25
+number,LM293AD,SOIC-8,-25C..85C,-,offset_hot=4mV,25
+number,LM293ADR,SOIC-8,-25C..85C,reel 2500,offset_hot=4mV,25
+number,LM293D,SOIC-8,-25C..85C,-,offset_hot=9mV,25
+number,LM293DR,SOIC-8,-25C..85C,reel 2500,offset_hot=9mV,25
+number,LM393AD,SOIC-8,0C..70C,-,offset_hot=4mV,25
+number,LM393ADR,SOIC-8,0C..70C,reel 2500,offset_hot=4mV,26
+number,LM393BIDR,SOIC-8,-40C..85C,reel 2500,operating=2V..36V offset_hot=4mV,26
+number,LM393D,SOIC-8,0C..70C,-,offset_hot=9mV,27
+number,LM393DR,SOIC-8,0C..70C,reel 2500,offset_hot=9mV,27
