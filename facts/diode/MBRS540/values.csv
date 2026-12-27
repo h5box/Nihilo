@@ -1,7 +1,7 @@
 item,least,typical,most,unit,condition,page
 diodes,-,1,-,x,-,1
 arrangement,-,single,-,-,-,1
-amps_temperature,-,105,-,C,where=case,2
+amps_temperature,-,-,105,C,where=case,2
 surge_time,-,8.3,-,ms,;half-wave 60 Hz,2
 forward,-,-,0.50,V,if=5A;TC=25C pulse <=300us,2
 forward_curve,-,0.33,-,V,if=0.5A,3

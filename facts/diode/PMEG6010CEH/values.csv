@@ -1,7 +1,7 @@
 item,least,typical,most,unit,condition,page
 diodes,-,1,-,x,-,2
 arrangement,-,single,-,-,-,2
-amps_temperature,-,55,-,C,where=lead; Tsp,4
+amps_temperature,-,-,55,C,where=lead; Tsp,4
 surge_time,-,8,-,ms,-; square wave,4
 forward,-,210,250,mV,if=1mA,5
 forward,-,270,310,mV,if=10mA,5
