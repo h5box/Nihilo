@@ -219,6 +219,8 @@ do no harm, 27 no instrument shows, and 15 pass.
   keep the line at 3 V, whatever the button does; four came to no verdict. No whole `fab` has ended yet, so there are no files for the factory.
 - `nihilo watch` moves `examples/arm6` along `move` some 200 times as fast as the clock on one core, and its hand is 1.3 mm at most from where the run in full had it. `examples/skeleton`, a
   made-up body of 32 joints on two feet, goes down on its knees, gets up and waves 6 times as fast as the clock. Both only to be looked at.
+- The page of `nihilo watch` keeps pace with the clock for both examples, with 1 % of one core for the arm and 12 % for the body of 32 joints, in Chromium on a server. Its machine is within
+  1e-6 rad of the one that `nihilo watch` itself computes. Nobody has measured it on a phone.
 - `examples/walker`, a biped in MuJoCo whose ten servos are moved by the simulated board and firmware, at a third of the speed of the clock. Nothing
   real stands beside it.
 - `examples/duck`, a walking duck: fourteen servos in the printed frame of a public robot, in 49 printed shells and with a main board of its own. Its parts get to their places and

@@ -5,6 +5,7 @@ mod cli;
 use cli::{Dir, nihilo};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 /// `project` with what it takes from the directories beside it, without what was built there.
 fn copied(dir: &Dir, project: &str) -> PathBuf {
@@ -79,6 +80,62 @@ fn the_arm_moves_faster_than_the_clock_and_says_that_it_proves_nothing() {
     let far = number(&against["metres"]);
     assert!(against["link"] == "grip" && (0.0004..0.0008).contains(&far), "{against:#}");
     assert!((number(&against["joints"]["shoulder"]).to_degrees() - 0.1).abs() < 1e-3, "{against:#}");
+}
+
+/// The page brings the machine as WebAssembly: it moves as the one that this computer runs, step by step.
+#[test]
+fn the_page_has_the_same_machine() {
+    if Command::new("node").arg("--version").output().is_err() {
+        println!("node is not installed: nobody has played the page");
+        return;
+    }
+    let dir = Dir::new("watch-page");
+    for (project, plan) in [("arm6", "move"), ("skeleton", "squat")] {
+        let at = copied(&dir, project);
+        let v = nihilo(&at, &["watch"]);
+        assert_eq!(v["ok"], true, "{v:#}");
+        let play = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/watch/play.mjs");
+        let out = Command::new("node").arg(play).arg(at.join("build/watch/machine.html")).arg(plan).output().unwrap();
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        let told: Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(told["only"], v["result"]["only"]);
+        println!("{project}: {:.0} times as fast as the clock in node", number(&told["pace"]));
+        let way = std::fs::read_to_string(at.join("build/watch").join(plan).join("motion.csv")).unwrap();
+        let mut lines = way.lines();
+        let names = lines.next().unwrap().split(',').enumerate();
+        let angles: Vec<usize> = names.filter(|(_, n)| n.ends_with(".angle")).map(|(i, _)| i).collect();
+        let rows = told["rows"].as_array().unwrap();
+        let native: Vec<Vec<f64>> = lines.map(|l| l.split(',').map(|x| x.parse().unwrap()).collect()).collect();
+        assert!(!angles.is_empty() && native.len() == rows.len(), "{} {}", native.len(), rows.len());
+        let mut far = 0f64;
+        for (ours, page) in native.iter().zip(rows) {
+            assert!((ours[0] - number(&page[0])).abs() < 1e-5, "{} {}", ours[0], page[0]);
+            for (k, i) in angles.iter().enumerate() {
+                far = far.max((ours[*i] - number(&page[1 + k])).abs());
+            }
+        }
+        println!("{project}: {far:e} rad apart");
+        // Six digits stand in the table, and seven in a row of the page.
+        assert!(far < 1e-5, "{project}: {far}");
+    }
+}
+
+/// Whoever pulls at the arm on the page, sends a joint somewhere or stops it sees it do that.
+#[test]
+fn hands_on_the_page() {
+    let ask = "require('fs').accessSync(require('playwright').chromium.executablePath())";
+    if !Command::new("node").args(["-e", ask]).output().is_ok_and(|o| o.status.success()) {
+        println!("node, Playwright or its Chromium is not installed: nobody has touched the page");
+        return;
+    }
+    let dir = Dir::new("watch-hands");
+    let arm = copied(&dir, "arm6");
+    assert_eq!(nihilo(&arm, &["watch"])["ok"], true);
+    let hands = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/watch/hands.mjs");
+    let out = Command::new("node").arg(hands).arg(arm.join("build/watch/machine.html")).output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let problems: Vec<String> = serde_json::from_slice(&out.stdout).unwrap();
+    assert!(problems.is_empty(), "{problems:#?}");
 }
 
 #[test]

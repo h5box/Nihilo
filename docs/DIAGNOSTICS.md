@@ -2512,7 +2512,8 @@ and its ground at all, or that no copper leads there.
 
 Parts, or the leads of parts on the other side, stand in the area that `heatsink` claims for itself.
 It touches them and not the board, and the temperatures of this report are then far too low. Place
-them on the other side or beside it, or state the smaller area that really touches.
+them on the other side or beside it, or state the smaller area that really touches. Behind a `gap` only a
+part that is higher than it does so.
 
 ### P011 - Copper too close for the voltage
 
