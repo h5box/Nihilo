@@ -61,6 +61,7 @@ static const drive_config CONFIG = {
     .volts_least = 8.8f,
     .pack_ohms = 0.07f,
     .volts_trip = 15,
+    .volts_jump = 2,
     .rpm_least = 3000,
     /* `v 30000` means as fast as it can. */
     .rpm_most = 30000,

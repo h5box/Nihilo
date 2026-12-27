@@ -47,6 +47,7 @@ typedef struct drive_config {
     float volts_least; /* and here it stops */
     float pack_ohms;   /* between the cells and the place where the supply is measured */
     float volts_trip;
+    float volts_jump; /* so far from its mean the supply comes only when the pack has gone */
 
     float rpm_least, rpm_most; /* that it can hold; what is asked for is brought in between */
     float ramp;                /* rad/s2 of the shaft, while it gets faster */
@@ -87,6 +88,7 @@ typedef struct drive {
     float bus, per_volt; /* V, 1/V */
     float fits;          /* and in V */
     bool on, tripped;    /* see drive_trip() */
+    bool gone;           /* the pack has */
     foc_ab amps;         /* of the period before */
     foc_ab volts[2];     /* that were said last, which count now, and those before them */
     float duty[3];       /* that were said last */

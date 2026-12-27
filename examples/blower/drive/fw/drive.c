@@ -435,6 +435,11 @@ bool drive_step(drive *d, const drive_sample *now, float duty[3]) {
     d->amps = weighed(d, now->amps);
     d->bus = bus;
     d->per_volt = 1 / bus;
+    if (!(d->supply > 0))
+        d->supply = bus;
+    /* With the pack switched off the capacitors alone hold the supply, and a control that asks them for so many watts
+     * pumps them up and down, higher each time: at 30 000 turns past 25 V within a millisecond. */
+    d->gone = d->on && foc_abs(bus - d->supply) > d->c.volts_jump;
     /* What fits between the wires, less the dead time */
     d->fits = d->share_most * bus;
     d->since++;
@@ -466,6 +471,7 @@ bool drive_step(drive *d, const drive_sample *now, float duty[3]) {
     }
     if (d->mute)
         on = on && --d->mute == 0;
+    on = on && !d->gone;
     duty[0] = d->duty[0];
     duty[1] = d->duty[1];
     duty[2] = d->duty[2];
@@ -520,6 +526,8 @@ bool drive_think(drive *d) {
     d->tripped = false;
     if (!wanted && !idle(d))
         go(d, OFF);
+    else if (d->gone && !idle(d))
+        stumble(d, DRIVE_VOLTS);
 
     if ((d->state == PUSH || d->state == RUN) && !d->mute)
         compare(d);

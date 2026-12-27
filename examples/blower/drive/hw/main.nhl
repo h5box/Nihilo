@@ -345,6 +345,9 @@ device BlowerDrive {
         text "A" near out_a.P
         text "B" near out_b.P
         text "C" near out_c.P
+        text "+" near bat.P
+        text "-" near minus.P
+        text "1" near row.GND
     }
 }
 
@@ -450,10 +453,12 @@ scenario let-go for 700ms {
     expect handle never "e 1"
 }
 
-// The handle switches the supply off while the fan runs at full speed.
-scenario cut-off for 820ms {
+// The handle switches the supply off while the fan runs as fast as it can. What is left in the wires, in the motor and in the capacitors has to
+// stay there: the program lets go within a period or two, where a control that went on would pump the supply up.
+scenario cut-off for 1030ms {
     set pack.volts 12.6V
-    set handle.rpm 20000
-    at 760ms set pack.closed 0
-    expect volts VBAT ..15V
+    set handle.rpm 30000
+    at 1s set pack.closed 0
+    expect volts RPM 26V..31V from 980ms to 1s
+    expect volts VBAT ..13.5V from 20ms
 }
