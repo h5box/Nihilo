@@ -32,9 +32,11 @@ part Drv8838 {
     param wake time 30us
     param awake current 40uA
     param asleep current 30nA
+    param ahead number 0
     need decoupling VM 100nF within 5mm
     need decoupling VCC 100nF within 5mm
     assumes "Left out: what it draws from VCC."
+    assumes "PH low drives from OUT1 to OUT2, and the other level the other way round."
     assumes "Left out: that it switches off at 160 C."
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
     assumes "The document has the resistance of both switches of a path together: that each has half of it is an estimate."

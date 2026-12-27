@@ -1,0 +1,65 @@
+package "1.0.0"
+brief "2.93 V, push-pull, SOT-23; and 1 more"
+
+use model/reset
+use monitor/tps3823
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSES2J, revision J, MAY
+// 2021.
+part Tlv809ea29dbzr {
+    class logic
+    brief "TLV809EA29DBZR, 2.93 V, push-pull, SOT-23"
+    pin 1 GND ground
+    pin 2 nRESET output supply VDD drive 300ohm max 5mA absolute -0.3V..6.5V over-supply 0.3V
+    pin 3 VDD power-in draws 1.2uA operating 1.7V..6V absolute -0.3V..6.5V
+    stimulus delay 200ms 130ms..270ms bench 130ms..270ms "how long the reset stays once all is well"
+    need decoupling VDD 100nF within 4mm
+    assumes "Left out: that its output is undefined below 700 mV, where it is low here, and that a dip has to last 10 us to be seen."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    model {
+        switch low nRESET GND ron 600ohm roff 1Gohm closed 1
+        load self VDD GND amps 400nA volts_min 1V
+    }
+    behavior "model/reset/reset.c" { symbol supervisor_model; supply VDD on 2.9652V off 2.93V }
+    rating { watts 0.39W; theta-ja 254.8C/W; theta-jb 140.1C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TLV809EA29DBZR"; lcsc "C1852110"
+        cpl 180deg guessed
+        price 0.3008USD; price 0.2335USD from 50; price 0.2046USD from 150
+        price 0.1686USD from 500; price 0.1526USD from 3000; price 0.143USD from 6000
+        as-of "2026-11-05"; datasheet "https://www.ti.com/lit/ds/symlink/tlv809e.pdf"
+    }
+    footprint "SOT-23" {
+        sot 3 pitch 0.95mm span 2.1mm pad 1.3mm x 0.6mm rect
+        pin1 -2.2mm 0.95mm
+    }
+    body 1.3mm x 2.92mm x 1.12mm color "#202020"
+}
+
+part Tlv809ea30dbzr {
+    class logic
+    brief "TLV809EA30DBZR, 3.08 V, push-pull, SOT-23"
+    pin 1 GND ground
+    pin 2 nRESET output supply VDD drive 300ohm max 5mA absolute -0.3V..6.5V over-supply 0.3V
+    pin 3 VDD power-in draws 1.2uA operating 1.7V..6V absolute -0.3V..6.5V
+    stimulus delay 200ms 130ms..270ms bench 130ms..270ms "how long the reset stays once all is well"
+    need decoupling VDD 100nF within 4mm
+    assumes "Left out: that its output is undefined below 700 mV, where it is low here, and that a dip has to last 10 us to be seen."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    model {
+        switch low nRESET GND ron 600ohm roff 1Gohm closed 1
+        load self VDD GND amps 400nA volts_min 1V
+    }
+    behavior "model/reset/reset.c" { symbol supervisor_model; supply VDD on 3.117V off 3.08V }
+    rating { watts 0.39W; theta-ja 254.8C/W; theta-jb 140.1C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TLV809EA30DBZR"
+        datasheet "https://www.ti.com/lit/ds/symlink/tlv809e.pdf"
+    }
+    footprint "SOT-23" {
+        sot 3 pitch 0.95mm span 2.1mm pad 1.3mm x 0.6mm rect
+        pin1 -2.2mm 0.95mm
+    }
+    body 1.3mm x 2.92mm x 1.12mm color "#202020"
+}

@@ -1,0 +1,14 @@
+# Texas Instruments, SNVSB03E, revision E, MAY 2026
+part,what,pin,low,high,page
+Tps3840,absolute,nRESET,-0.3V,12V,5
+Tps3840,max,nRESET,,5mA,5
+Tps3840,absolute,VDD,-0.3V,12V,5
+Tps3840,operating,VDD,1.5V,10V,5
+Tps3840,absolute,nMR,-0.3V,12V,5
+Tps3840,over-supply,nMR,,0V,5
+Tps3840,absolute,CT,-0.3V,5.5V,5
+Tps3840,junction,,-40C,125C,5
+Tps3840,ambient,,-40C,125C,33
+Tps3840,theta-ja,,,187.5C/W,5
+Tps3840,esd-hbm,,,2000V,5
+Tps3840,watts,,,,-

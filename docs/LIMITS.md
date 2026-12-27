@@ -208,6 +208,8 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
 - **Screws** are computed as EN 1993-1-8 does, without its safety factors, but not whether they come loose or what a threaded insert holds.
 - **Making it.** Walls, sizes and corners are held against what two makers publish, but not the reach of a tool, clamping, warping, fits, or whether a
   press gets between two flanges.
+- **Pictures of steps** show what an assembly says. Cables and what `do` tells are not drawn, only what it is done to; what comes tilted is drawn in its place, with the
+  arrow of `from`. Which side is shown is chosen by how much of the new part is seen; nobody has built a device by them yet.
 - **Assemblies** are tried with one straight movement for each step, in one pose, without hands, cables, gravity and the screws of the device.
 - **Gears.** `gear` makes cycloidal ones only. Its strength is for one load at room temperature, its efficiency a mean from the friction in the
   source, its life that of the bearings alone (ISO 281). Wear and the errors of a printer are left out.

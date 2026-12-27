@@ -1,0 +1,13 @@
+part,pad,name,kind
+Tps3808g01dbvr,1,nRESET,open-drain
+Tps3808g01dbvr,2,GND,ground
+Tps3808g01dbvr,3,nMR,input
+Tps3808g01dbvr,4,CT,analog
+Tps3808g01dbvr,5,SENSE,input
+Tps3808g01dbvr,6,VDD,power-in
+Tps3808g33dbvr,1,nRESET,open-drain
+Tps3808g33dbvr,2,GND,ground
+Tps3808g33dbvr,3,nMR,input
+Tps3808g33dbvr,4,CT,analog
+Tps3808g33dbvr,5,SENSE,input
+Tps3808g33dbvr,6,VDD,power-in

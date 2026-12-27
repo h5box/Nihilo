@@ -43,6 +43,16 @@ pub const OPENINGS_MM: f64 = 50.0;
 pub enum Step {
     Put(Put),
     Screws(Screws),
+    Do(Do),
+}
+
+/// What hands do that is neither: a plug, an insert, a drop of glue. Nobody computes it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Do {
+    pub text: String,
+    /// What it is done to, as `Screws::part`.
+    pub at: Vec<String>,
+    pub span: Option<Span>,
 }
 
 /// Moves something along a straight line to where it belongs.
@@ -58,6 +68,9 @@ pub struct Put {
     pub places: Vec<Pose>,
     /// The axis it comes along, and whether from its positive end.
     pub from: (usize, bool),
+    /// Where it comes from if that is no axis, of length 1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub askew: Option<[f64; 3]>,
     /// It arrives turned and is then swung into its place.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub swung: Option<Swing>,

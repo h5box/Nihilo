@@ -3,7 +3,7 @@
 Fourteen bus servos STS3215 (12 V, 3 Nm), five in each leg, four in neck and head, a main board, and shells of its own: 2.57 kg that walk in the simulator. Nobody has built this one.
 
     nihilo -C examples/duck check     # does every joint turn through its range without two parts meeting
-    nihilo -C examples/duck solids    # STEP and STL of the parts, mass and inertia
+    nihilo -C examples/duck solids    # STEP and STL of the parts, mass and inertia, and steps.html: how it goes together, a picture for each step
 
 At 0 the duck stands with bent knees, and all links have the axes of the trunk: x to the front, y to the left, z up, 0 where the hips roll.
 
@@ -111,5 +111,13 @@ them by up to three times what its maker calls usual, one degree a second:
 ## What is missing
 
 - `skin`, the word that has `check` look for what sticks out of the shells: it judges them link by link as yet, and takes for bare what the shell of the neighbour covers.
-- Screws. The holes are in the files, and Nihilo knows no holes in a form from a file, so `glued` stands where frame.json has 182 screws.
+- Hands. How it goes together is computed, screw by screw, and nobody has done it. Some screws are others than those of the public robot, since there the shells were not:
+  longer ones through the shells, low heads (ISO 7380-1) below them, M2 x 3 in front in the wings with 1.5 mm of thread. One screw below each hip, outside, has no room and is left out.
+  frame.json has 182 screws, and 63 are for the shells. Two are left out, and 20 would come out again when a shell goes on: 223 remain, those of
+  [the shopping list](../../plan/duck/buy/purchases.md) without these 20. The two M3 x 8 in front in the head have
+  cylinder heads, for their recess is 5.5 mm wide and a low head 5.7.
+- How far each servo is turned when its disc is screwed on. The board takes the middle of each servo to be where `angle` in [board/hw/main.nhl](board/hw/main.nhl) says, and no step tells how hands
+  get it there.
+- What comes `tilted` on the bench (keel, gate, belly and back, past the legs that are turned aside) is only looked at in its place.
+- The air of 0.5 mm behind the idle disc of a servo in the assemblies with screws is an estimate.
 - The joints' 4.9 rad/s are the fastest that the servo's package lets its inner goal move, 3 Nm its stall torque.

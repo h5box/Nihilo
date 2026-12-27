@@ -1,0 +1,7 @@
+part,pad,name,kind
+Tlv809ea29dbzr,1,GND,ground
+Tlv809ea29dbzr,2,nRESET,output
+Tlv809ea29dbzr,3,VDD,power-in
+Tlv809ea30dbzr,1,GND,ground
+Tlv809ea30dbzr,2,nRESET,output
+Tlv809ea30dbzr,3,VDD,power-in

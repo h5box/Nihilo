@@ -1,0 +1,8 @@
+# Bourns, revision 01/22, 01/22
+part,what,pin,low,high,page
+SRN4018-4R7M,amps,,,1.9A,1
+SRN4018-4R7M,peak-amps,,,2.0A,1
+SRN4018-4R7M,ambient,,-40C,125C,1
+SRN4018-100M,amps,,,1.3A,1
+SRN4018-100M,peak-amps,,,1.4A,1
+SRN4018-100M,ambient,,-40C,125C,1

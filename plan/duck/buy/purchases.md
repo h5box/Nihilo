@@ -1,7 +1,7 @@
 # What to buy for the duck
 
 Everything for one duck, at the prices of 26 December 2026 in US dollars, without shipping and taxes. [purchases.csv](purchases.csv) has the same with order numbers, addresses and
-the place in our files that asks for each thing; [count.md](count.md) says how the screws were counted. Nobody has built the duck yet, and nothing in this list has been ordered or held
+the place in our files that asks for each thing. The screws are those of the steps with pictures: `nihilo -C examples/duck solids` counts them as well, in `machine.md`. Nobody has built the duck yet, and nothing in this list has been ordered or held
 in a hand.
 
 *sure*: `document`, its data sheet or its page gives the measure that counts; `usual`, any of its kind does; `guess`, nobody has tried whether it fits, measure it when it comes. The
@@ -29,7 +29,7 @@ shops are such as let a program read their pages, most of them in America. Elsew
    Whoever would rather crimp takes the housing [Molex 50-37-5033](https://www.digikey.com/en/products/detail/molex/0050375033/WM18874-ND/280419) (0.14 USD) and three contacts 08-70-1040 (0.23 USD each) for each end, and a crimping tool for
    AWG 22 to 28, not priced here.
 6. **The heads of the M3x5.** Over the 32 at hip pitch and knee are only 1.74 to 1.94 mm up to the next part. A low round head (ISO 7380) is 1.65 mm high, a cylinder head 3, a pan head 2.3: only
-   the first goes in, and with little to spare. The M3x4 in the head want the opposite, a narrow head of 5.5 mm: their recesses measure 5.4.
+   the first goes in, and with little to spare. The M3x4 in the head want the opposite, a narrow head of 5.5 mm: their recesses measure 5.4, and so do the two M3x8 ahead in the head.
 
 ## The list
 
@@ -89,13 +89,14 @@ shops are such as let a program read their pages, most of them in America. Elsew
 | insert M3, 5.7 mm long, to melt in | 41 | 100 | 1 | 10.99 | [Prusa](https://www.prusa3d.com/product/heat-set-inserts-m3-standard-100-pcs/) | document |
 | M3x4 cylinder head ISO 4762 | 28 | 100 | 1 | 9.79 | [Harfington](https://www.harfington.com/products/p-1102186) | **guess** |
 | M3x5 low round head ISO 7380 | 56 | 20 | 3 | 3.18 | [Bambu Lab](https://us.store.bambulab.com/products/m3-button-head-cap-machine-screws-bhcs) | **guess** |
-| M3x6 low round head ISO 7380 | 20 | 20 | 2 | 2.12 | [Bambu Lab](https://us.store.bambulab.com/products/m3-button-head-cap-machine-screws-bhcs) | usual |
-| M3x8 low round head ISO 7380 | 15 | 20 | 1 | 1.06 | [Bambu Lab](https://us.store.bambulab.com/products/m3-button-head-cap-machine-screws-bhcs) | usual |
+| M3x6 low round head ISO 7380 | 12 | 20 | 1 | 1.06 | [Bambu Lab](https://us.store.bambulab.com/products/m3-button-head-cap-machine-screws-bhcs) | usual |
+| M3x8 low round head ISO 7380 | 13 | 20 | 1 | 1.06 | [Bambu Lab](https://us.store.bambulab.com/products/m3-button-head-cap-machine-screws-bhcs) | usual |
+| M3x8 cylinder head ISO 4762 | 2 | - | - | - | - | usual |
 | M3x10 low round head ISO 7380 | 2 | 20 | 1 | 1.08 | [Bambu Lab](https://us.store.bambulab.com/products/m3-button-head-cap-machine-screws-bhcs) | usual |
 | M3x12 low round head ISO 7380 | 4 | 20 | 1 | 1.09 | [Bambu Lab](https://us.store.bambulab.com/products/m3-button-head-cap-machine-screws-bhcs) | usual |
 | M3x6 countersunk ISO 10642 | 16 | 20 | 1 | 1.17 | [Bambu Lab](https://us.store.bambulab.com/products/m3-flat-head-cap-machine-screws-fhcs) | document |
 | M3x10 countersunk ISO 10642 | 8 | 20 | 1 | 1.18 | [Bambu Lab](https://us.store.bambulab.com/products/m3-flat-head-cap-machine-screws-fhcs) | usual |
-| M2x6 self-tapping, round head | 66 | 100 | 1 | 5.82 | [Harfington](https://www.harfington.com/products/p-1799693) | **guess** |
+| M2x6 self-tapping, round head | 54 | 100 | 1 | 5.82 | [Harfington](https://www.harfington.com/products/p-1799693) | **guess** |
 | M2x5 self-tapping, round head | 2 | 50 | 1 | 6.64 | [Harfington](https://www.harfington.com/products/p-1046683) | document |
 | M2x10 self-tapping, round head | 4 | 100 | 1 | - | [TPOHH](https://tpohh.com/products/m2-pan-head-phillips-stainless-steel-18-8-a2-black-coated-self-tapping-screws.html) | **guess** |
 | M2x12 self-tapping, round head | 6 | 100 | 1 | - | [TPOHH](https://tpohh.com/products/m2-pan-head-phillips-stainless-steel-18-8-a2-black-coated-self-tapping-screws.html) | **guess** |
@@ -103,7 +104,7 @@ shops are such as let a program read their pages, most of them in America. Elsew
 | 2.2x6.5 self-tapping, countersunk | 10 | 100 | 1 | 7.26 | [Harfington](https://www.harfington.com/products/p-1106206) | document |
 | M2x4 self-tapping, countersunk | 2 | - | - | - | - | usual |
 | M2x3 self-tapping, countersunk | 2 | - | - | - | - | usual |
-| **sum** | | | | **74.69** | | |
+| **sum** | | | | **73.63** | | |
 
 ### Sound and buttons
 
@@ -129,23 +130,23 @@ shops are such as let a program read their pages, most of them in America. Elsew
 
 | | USD |
 |---|---|
-| **all of it, in the packs in which it is sold, with five boards** | **833.15** |
-| the same with one fifth of the boards | 668.23 |
+| **all of it, in the packs in which it is sold, with five boards** | **832.09** |
+| the same with one fifth of the boards | 667.17 |
 | of this servos, battery and charger; `examples/duck/board/wish.txt` counts them as bought already | 322.80 |
 | of this the two things that are tools and may be borrowed: the adapter for the servos, the ST-LINK | 30.64 |
 
-Not in it, for want of a price: M2x10, M2x12 and M2x14 (3.88 to 9.99 USD for a hundred of one length; the page does not say which costs what), M2x3 and M2x4 countersunk, wires, solder, shrink tube,
+Not in it, for want of a price: M3x8 with cylinder heads, M2x10, M2x12 and M2x14 (3.88 to 9.99 USD for a hundred of one length; the page does not say which costs what), M2x3 and M2x4 countersunk, wires, solder, shrink tube,
 glue. Computer and memory card are in it at the price of shops that had none left.
 
-**Left over from the packs:** pairs of XT30 (2), main boards (4), spacers M2.5 (2), nuts M2.5 (23), screws M2.5x6 (23), long servo cables (2), inserts (59), M3x4 (72), M3x5 (4), M3x6 (20), M3x8 (5), M3x10 (18), M3x12 (16), M3x6 countersunk (4), M3x10 countersunk (12), M2x6 (34), M2x5 (48), M2x10 (96), M2x12 (94), M2x14 (98), 2.2x6.5 countersunk (90). Of the filament stay 0.3 kg warm white, 0.4 charcoal, 0.9 orange and nearly all of both TPU. When the shells go on, 12 M2x6 and 8 M3x6 of the frame come
-out again. The boxes of the servos hold screws as well, about nine M3 and seven small self-tapping ones each, of a length that no page names: if the small ones are 6 mm long, no M2x6 need be
+**Left over from the packs:** pairs of XT30 (2), main boards (4), spacers M2.5 (2), nuts M2.5 (23), screws M2.5x6 (23), long servo cables (2), inserts (59), M3x4 (72), M3x5 (4), M3x6 (8), M3x8 (7), M3x10 (18), M3x12 (16), M3x6 countersunk (4), M3x10 countersunk (12), M2x6 (46), M2x5 (48), M2x10 (96), M2x12 (94), M2x14 (98), 2.2x6.5 countersunk (90). Of the filament stay 0.3 kg warm white, 0.4 charcoal, 0.9 orange and nearly all of both TPU. The boxes of the
+servos hold screws as well, about nine M3 and seven small self-tapping ones each, of a length that no page names: if the small ones are 6 mm long, no M2x6 need be
 bought.
 
 ## Tools
 
 - a 3D printer with a bed of 220 x 220 mm and 190 mm of height (largest pieces 195 x 195 and 187 high) that can print TPU
 - soldering iron, also for pressing the inserts in; side cutter, stripper, a small file, tweezers
-- hexagon keys 2 mm (round and countersunk heads M3) and 2.5 mm (cylinder heads M3x4), long and thin; Phillips PH0 and PH1 for the M2, 2.2 and M2.5
+- hexagon keys 2 mm (round and countersunk heads M3) and 2.5 mm (cylinder heads M3x4 and M3x8), long and thin; Phillips PH0 and PH1 for the M2, 2.2 and M2.5
 - calipers, a multimeter that beeps; a computer, a USB-C cable that carries data, a reader for the card; a stick of 3 to 4 mm for the button LEVEL
 - for the first board, whoever knows electronics: ammeter and oscilloscope (HANDOVER.md)
 

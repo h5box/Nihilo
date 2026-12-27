@@ -1,0 +1,41 @@
+package "1.0.0"
+brief "3.3 V, 150 mA, SOT-23-5; and 1 more"
+
+use model/ldo
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SBVS195F, revision F,
+// SEPTEMBER 2012-REVISED AUGUST 2019.
+part Tlv713p {
+    class regulator
+    brief "TLV713P, 3.3 V, 150 mA, SOT-23-5; and 1 more"
+    param output voltage
+    catalog "tlv713p.csv"
+    pin 1 IN power-in operating 1.4V..5.5V absolute -0.3V..6V
+    pin 2 GND ground
+    pin 3 EN input vih 900mV vil 400mV absolute -0.3V.. over-supply 0.3V required
+    pin 4 NC no-connect
+    pin 5 OUT power-out operating window absolute -0.3V..3.6V
+    need decoupling IN 1uF within 4mm
+    need decoupling OUT 0.1uF within 4mm at-most 100uF
+    assumes "Left out: that it switches off at 158 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate."
+    assumes "Its limit falls to 40 mA in a short; here only to 103 mA, for in a straight line it would not leave its rated current in dropout."
+    model {
+        ldo reg IN OUT GND EN volts output dropout_ohms drop limit 180mA short short iq 49.9uA en_volts 650mV out_ohms 66.7mohm line line soft_start 100us
+        diode back OUT IN is 1e-12A rs back
+        switch discharge OUT GND ron 120ohm roff 1Gohm
+        load self IN GND amps 100nA volts_min 1V
+    }
+    behavior "model/ldo/discharge.c" { symbol ldo_discharge; supply IN on 1.3V off 1.2V }
+    rating { watts 0.4W; amps 150mA; theta-ja 249C/W; theta-jb 76.7C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; datasheet "https://www.ti.com/lit/ds/symlink/tlv713p.pdf"
+    }
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

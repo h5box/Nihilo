@@ -41,7 +41,7 @@ class Of(Product):
 
     def lines(self, item):
         found = self.p.lines(item)
-        own = [one for one in found if self.pin in [spelled(name) for name in one.condition.get("pin", "-").split("/")]]
+        own = [one for one in found if self.pin in [spelled(name) for name in [one.condition.get("pin", "-")] + one.condition.get("pin", "-").split("/")]]
         return own or [one for one in found if one.condition.get("pin", "-") == "-"]
 
 
@@ -114,6 +114,9 @@ def build_can(sheet, row):
         raise Missing("a model for these names of pins: it knows TXD RXD or D R, VCC, VIO, CANH, CANL, STB, S, SHDN, RS")
     modes = [name for name in names if name in CAN_MODES]
     beside = [name for name, kind, _ in pins if kind == "analog" and name not in ("CANH", "CANL")]
+    # The pins decide which modes it has; where the table names one, there has to be a pin for it.
+    if p.text("modes", default="none") != "none" and not modes:
+        raise Missing("the pin by which it goes to its mode " + p.text("modes"))
     strange = set(names) - {tx, rx, "VCC", "VIO", "VRXD", "FAULT", "CANH", "CANL"} - set(modes) - set(ground) - set(beside)
     if strange:
         raise Missing("a model for the pin " + sorted(strange)[0])
@@ -164,6 +167,13 @@ def build_can(sheet, row):
     if not farads:
         farads = 20e-12
         part.estimate("The capacitance of its bus pins, 20 pF, is an estimate.")
+    # A part has one of the two, or both as usual.
+    otherwise = [name for name in ("STB", "S") if name in names and (Of(p, name).text("input_pull") or CAN_PULLS[name]) != CAN_PULLS[name]]
+    if otherwise and len({"STB", "S"} & set(names)) > 1:
+        raise Missing("a model whose pin %s is pulled the other way beside another one" % otherwise[0])
+    if otherwise:
+        part.extra.append("param rests_otherwise number 1")
+    pulls = dict(CAN_PULLS, **{name: {"up": "down", "down": "up"}[CAN_PULLS[name]] for name in otherwise})
     for name, kind, pads in pins:
         if name in ("VCC", "VIO", "VRXD"):
             low, high, at, _ = supply_of(p, name)
@@ -176,7 +186,7 @@ def build_can(sheet, row):
             # Some have a supply for this pin alone.
             text = "supply %s drive 100ohm%s%s" % ("VRXD" if "VRXD" in names else io, carried(p, part, name), part.absolute(name))
         elif kind == "input":
-            text = input_words(p, part, name, io, io_span, CAN_PULLS)
+            text = input_words(p, part, name, io, io_span, pulls)
         elif name in beside or name == "FAULT":
             text = part.absolute(name) + " optional"
             part.notes.append("Left out: what happens at %s." % name)
@@ -217,7 +227,8 @@ def window(line, value):
     """The ends of the table, and a tenth around the number of the model."""
     low, high = value * (1 - NEAR), value * (1 + NEAR)
     if line and line.least and line.most and number(line.least) <= value <= number(line.most):
-        low, high = max(low, number(line.least)), min(high, number(line.most))
+        # A model whose number is itself an end of the table has a hundredth around it.
+        low, high = min(max(low, number(line.least)), 0.99 * value), max(min(high, number(line.most)), 1.01 * value)
     return "%s..%s" % (si(low, "V", 4), si(high, "V", 4))
 
 
@@ -249,7 +260,7 @@ def bench_can(names):
         device += ["%s: %s" % (u, call(own, its, one)), "%s.VCC -- %s" % (u, rails[t["volts"]])] + ["%s.%s -- %s" % (u, pin, rails[t["logic"]]) for pin in one.told["vio"]]
         device += ["%s.%s -- GND" % (u, gnd) for gnd in t["grounds"]]
         device += ["%s.CANH -- %s" % (u, "HELDH" if held else "H"), "%s.CANL -- %s" % (u, "HELDL" if held else "L")]
-        device += ["%s.%s -- %s" % (u, mode, "QUIET" if mode in quiet and not held and i else "GND") for mode in t["modes"]]
+        device += ["%s.%s -- %s" % (u, mode, "QUIET" if mode in quiet and not held and i else "GND") for mode in one.told["modes"]]
         if held:
             device += ["%s.%s -- HELD" % (u, t["tx"]), "%s.%s -- r%d: TestPoint" % (u, t["rx"], i + 1)]
         else:

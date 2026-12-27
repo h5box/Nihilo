@@ -19,10 +19,10 @@ use std::rc::Rc;
 
 pub(crate) const SOLID_WORDS: &[&str] = &[
     "brief", "material", "made", "bought", "color", "box", "cylinder", "plate", "turned", "hole", "cut", "round", "bevel", "gear", "hold",
-    "load", "flange", "thin", "file",
+    "load", "flange", "thin", "file", "like", "turn",
 ];
 /// What a solid may say beside a `file`: the rest asks for sides that have no names there.
-const FILE_WORDS: &[&str] = &["brief", "material", "made", "bought", "color", "thin", "file"];
+const FILE_WORDS: &[&str] = &["brief", "material", "made", "bought", "color", "thin", "file", "hole"];
 /// What a 1 in an STL may be, mm.
 const UNITS: &Words<f64> = &[("mm", 1.0), ("cm", 10.0), ("m", 1000.0), ("inch", 25.4)];
 /// What the `mount` of a part may ask of the solid it is put into.
@@ -54,9 +54,18 @@ struct Reader<'a> {
     solid: SolidSpec,
     find: &'a FindPart<'a>,
     gears: &'a [Cycloid],
+    before: &'a [SolidSpec],
 }
 
-pub(crate) fn solid(n: &Node, find: &FindPart, read: &ReadFile, gears: &[Cycloid], diags: &mut Diags) -> Option<SolidSpec> {
+/// `above` are the solids that stand above it.
+pub(crate) fn solid(
+    n: &Node,
+    find: &FindPart,
+    read: &ReadFile,
+    gears: &[Cycloid],
+    above: &[SolidSpec],
+    diags: &mut Diags,
+) -> Option<SolidSpec> {
     let mut a = Args::new(n);
     let name = match a.word("a name").and_then(|name| a.done().map(|()| name)) {
         Ok(name) => name,
@@ -67,24 +76,27 @@ pub(crate) fn solid(n: &Node, find: &FindPart, read: &ReadFile, gears: &[Cycloid
     };
     let before = diags.0.len();
     let block = n.block.as_deref().unwrap_or(&[]);
-    once(block, &["brief", "material", "made", "bought", "color", "file"], diags);
+    once(block, &["brief", "material", "made", "bought", "color", "file", "like"], diags);
     let from_file = block.iter().any(|s| matches!(&s.kind, StmtKind::Node(n) if n.head.text == "file"));
     let own = |s: &Stmt| {
         Diag::error("E020", "a solid from a file is taken as it is").at(&s.span).help(
-        "do this in the program that drew the file, where its faces have names; beside `file` there may be material, made, color, bought, thin and brief",
+        "do this in the program that drew the file, where its faces have names; beside `file` there may be material, made, color, bought, thin, brief and the holes that it has",
     )
     };
-    let mut r = Reader { solid: SolidSpec::new(name, ""), find, gears };
+    let mut r = Reader { solid: SolidSpec::new(name, ""), find, gears, before: above };
     let whole = Frame { prefix: String::new(), pose: Pose::default(), depth: None };
-    for s in block {
+    for (i, s) in block.iter().enumerate() {
         let done = match &s.kind {
             StmtKind::Instance(_) if from_file => Err(own(s)),
             StmtKind::Node(n) if from_file && SOLID_WORDS.contains(&&*n.head.text) && !FILE_WORDS.contains(&&*n.head.text) => Err(own(s)),
             StmtKind::Node(n) if n.head.text == "file" => r.file(n, read, &s.span),
+            StmtKind::Node(n) if from_file && n.head.text == "hole" => r.hole_there(n, &s.span),
             StmtKind::Instance(i) => r.part(i, &s.span),
             StmtKind::Node(n) => match r.setting(n) {
                 Ok(true) => Ok(()),
                 Ok(false) if n.head.text == "gear" => r.gear(n, &s.span),
+                Ok(false) if n.head.text == "like" => r.like(n, i == 0),
+                Ok(false) if n.head.text == "turn" => r.turn(n),
                 Ok(false) if n.head.text == "flange" => r.flange(n, &s.span),
                 Ok(false) if n.head.text == "hold" => r.hold(n),
                 Ok(false) if n.head.text == "load" => r.load(n, &s.span),
@@ -106,7 +118,7 @@ pub(crate) fn solid(n: &Node, find: &FindPart, read: &ReadFile, gears: &[Cycloid
 /// Whether the block of a `mount` can be read, on a face of its own.
 pub(crate) fn mount(part: &str, block: &[Stmt], diags: &mut Diags) {
     let none = |_: &Word| Err(Diag::error("E020", "a mount holds no parts"));
-    let mut r = Reader { solid: SolidSpec::new(part, ""), find: &none, gears: &[] };
+    let mut r = Reader { solid: SolidSpec::new(part, ""), find: &none, gears: &[], before: &[] };
     let face = Frame { prefix: String::new(), pose: Pose::default(), depth: Some(1.0) };
     each_node(block, "`mount`", MOUNT_WORDS, diags, |n, span, _| {
         if !MOUNT_WORDS.contains(&n.head.text.as_str()) {
@@ -134,6 +146,52 @@ impl Reader<'_> {
         }
         a.done()?;
         Ok(true)
+    }
+
+    /// `like Sts3215`: all that another solid is, under a name of its own.
+    fn like(&mut self, n: &Node, first: bool) -> Read<()> {
+        let mut a = Args::new(n);
+        let at = a.next("a solid")?;
+        let what = path(at).ok_or_else(|| wrong(at, "a solid"))?;
+        a.done()?;
+        if !first {
+            return Err(Diag::error("E020", "`like` stands first in its solid").at(&n.head.span).help("what follows is changed or added"));
+        }
+        let Some(other) = self.before.iter().find(|s| s.name == what) else {
+            let names: Vec<&str> = self.before.iter().map(|s| s.name.as_str()).collect();
+            let known = if names.is_empty() { "there is none".into() } else { format!("there are {}", names.join(", ")) };
+            return Err(Diag::error("E030", format!("no solid before this one is called {what}")).at(&at.span).help(known));
+        };
+        self.solid = SolidSpec { name: std::mem::take(&mut self.solid.name), ..other.clone() };
+        Ok(())
+    }
+
+    /// `turn horn idle about z 36deg`: rings of holes, each about the middle of its places.
+    fn turn(&mut self, n: &Node) -> Read<()> {
+        let mut a = Args::new(n);
+        let mut rings = Vec::new();
+        while !a.eat("about") {
+            let at = a.next("a ring of holes, and `about`")?;
+            let name = path(at).ok_or_else(|| wrong(at, "a ring of holes, and `about`"))?;
+            let holes = |f: &Feature| matches!(&f.work, Work::Cut { places, .. } if places.len() > 1);
+            let found = self.solid.features.iter().position(|f| f.name == name && holes(f)).ok_or_else(|| {
+                let names: Vec<&str> = self.solid.features.iter().filter(|f| holes(f)).map(|f| f.name.as_str()).collect();
+                let known = if names.is_empty() { "none was made before this".into() } else { format!("there are {}", names.join(", ")) };
+                Diag::error("E030", format!("{name} is no ring of holes")).at(&at.span).help(known)
+            })?;
+            rings.push(found);
+        }
+        let (which, forwards) = axis(&mut a)?;
+        let degrees = quantity(a.next("an angle")?, Unit::Degree)?;
+        a.done()?;
+        let mut about = [0.0; 3];
+        about[which] = if forwards { 1.0 } else { -1.0 };
+        for ring in rings {
+            let Work::Cut { places, .. } = &mut self.solid.features[ring].work else { continue };
+            let middle = [0, 1, 2].map(|i| places.iter().map(|p| p.at_mm[i]).sum::<f64>() / places.len() as f64);
+            places.iter_mut().for_each(|p| *p = p.swung(middle, about, degrees));
+        }
+        Ok(())
     }
 
     /// `file "skins/trunk.stl" in mm`, `file "skins/trunk.step"`
@@ -166,6 +224,56 @@ impl Reader<'_> {
         let work = Work::File(Drawn { file: file.into(), unit_mm, data });
         // Before a `thin` that stands above it.
         self.solid.features.insert(0, Feature { name: "file".into(), work, span: Some(span.clone()) });
+        Ok(())
+    }
+
+    /// `hole keel 3.4mm from back z at 10mm 10mm -88mm, -10mm 10mm -88mm [depth 6mm] [cone 6mm]`: one that the file has, for screws. Where it begins, and
+    /// from where a screw comes; `from 0.67 -0.06 -0.74` if that is no axis.
+    fn hole_there(&mut self, n: &Node, span: &Span) -> Read<()> {
+        let mut a = Args::new(n);
+        let example = "a file has its holes already: name one with its width, where screws come from and where it begins, `hole feet 3.4mm from back z at 10mm 10mm 0mm`";
+        let name = a.word("a name")?;
+        let wide = a.size()?;
+        if !a.eat("from") {
+            return Err(Diag::error("E020", "a solid from a file is taken as it is, and no hole is drilled into it")
+                .at(span)
+                .help(example));
+        }
+        let from = match askew(&mut a)? {
+            Some(from) => from,
+            None => {
+                let (axis, forwards) = axis(&mut a)?;
+                let mut from = [0.0; 3];
+                from[axis] = if forwards { 1.0 } else { -1.0 };
+                from
+            }
+        };
+        let pose = Pose::towards(from.map(|v| -v)).ok_or_else(|| Diag::error("E021", "this direction has no length").at(span))?;
+        a.expect("at").map_err(|d| d.help(example))?;
+        let mut places = vec![point(&mut a)?];
+        while a.peek().is_some_and(|x| x.num().is_some()) {
+            places.push(point(&mut a)?);
+        }
+        let given = if a.eat("depth") { Some(a.size()?) } else { None };
+        let at = a.peek();
+        let cone = if a.eat("cone") { Some(a.size()?) } else { None };
+        a.done()?;
+        let sunk = cone.map_or(0.0, |cone| (cone - wide) / 2.0);
+        let deep = given.unwrap_or(sunk + wide);
+        if cone.is_some_and(|cone| cone <= wide) || sunk >= deep {
+            return Err(Diag::error("E021", "the cone leaves nothing of the hole")
+                .at_opt(at.map(|a| &a.span))
+                .help("it must be wider than the hole and less deep"));
+        }
+        let form = match cone {
+            Some(cone) => Form::Turned {
+                outline: Loop::polygon(&[[0.0, 0.0], [cone / 2.0, 0.0], [wide / 2.0, sunk], [wide / 2.0, deep], [0.0, deep]]).into(),
+            },
+            None => Form::Cylinder { radius: wide / 2.0, height: deep },
+        };
+        let places = places.into_iter().map(|at_mm| Pose { at_mm, ..pose }).collect();
+        let work = Work::Cut { form, places };
+        self.solid.features.push(Feature { name: name.into(), work, span: Some(span.clone()) });
         Ok(())
     }
 
@@ -721,6 +829,18 @@ pub(crate) fn axis(a: &mut Args) -> Read<(usize, bool)> {
     let back = a.eat("back");
     let (axis, _) = a.one_of("an axis", AXES)?;
     Ok((axis, !back))
+}
+
+/// `0.67 -0.06 -0.74`, a direction of any length that comes out as one of length 1. None if no number stands there.
+pub(crate) fn askew(a: &mut Args) -> Read<Option<[f64; 3]>> {
+    let Some(at) = a.peek().filter(|x| x.num().is_some()) else { return Ok(None) };
+    let mut one = || quantity(a.next("a direction of three numbers")?, Unit::One);
+    let way = [one()?, one()?, one()?];
+    let long = way.iter().map(|v| v * v).sum::<f64>().sqrt();
+    if long < 1e-9 || !long.is_finite() {
+        return Err(wrong(at, "a direction").help("`0 0 0` points nowhere"));
+    }
+    Ok(Some(way.map(|v| v / long)))
 }
 
 /// Pairs of sides.

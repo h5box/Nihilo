@@ -47,26 +47,16 @@ Longest way over the whole range of the joints, and 25 mm more; 60 mm more for w
 
 ## In which order
 
-1. **Inserts.** Press the M3 inserts in while the parts lie alone: trunk_bottom 4 below and 2 above, each of the four leg_spacer 4, keel 6 (four from below in its feet, two behind), gate 4 (ahead, in its four rests). 32 in all, 4.0 mm holes.
-2. **Trunk.** Set trunk_top_short onto trunk_bottom from above, 2.5 mm too far back and with its front 6 to 8 degrees raised, and swing the front down (straight from above it would rub by up to 1.8 mm, this way by less than 0.5 mm), 2 M3 x 10 from above. The bearings stay out for now: the seats below them are the way of the screwdriver in steps 4 and 5. (2 screws)
-3. **Neck servo.** Plug two cables into the neck pitch servo, lower it from above into trunk_top_short, 4 M2 x 6 from both sides. (4 screws)
-4. **Hip yaw servos.** Slide both hip yaw servos from ahead into trunk_top_short, 8 M2 x 6 each: four from above, four from below, those further ahead through the empty bearing seats. (16 screws)
-5. **Upper hip cups.** Slide roll_motor_top from ahead under the disc of each hip yaw servo, 4 M3 x 5 each, from below through the empty bearing seats. (8 screws)
-6. **Hip roll servos.** Bring each bearing in from outside 8 mm too high and press it down into trunk_bottom, then roll_motor_bottom into it in the same way, plug the cable from the hip yaw servo into each hip roll servo and slide it from behind between the cups: 4 + 2 M2 x 6 each, from ahead and from behind. (12 screws)
-7. **Shanks, Thighs.** On the bench: two cables into the ankle servo, the two sheets round servo and leg_spacer, 4 M2 x 6 and 4 M3 x 6 for each. Where a skin sits, its M3 x 10 comes later in place of the M3 x 6. Then: The same with the knee servos: 4 M2 x 6 and 4 M3 x 6 for each thigh. (32 screws)
-8. **Feet.** Our feet onto the discs of the ankle servos, 4 + 4 M3 each (length: 2 mm of thread in the disc and the wall of the foot). (16 screws)
-9. **Knees.** Each shank onto the discs of its knee servo, 4 + 4 M3 x 5. The cable from the knee goes through the channel of knee_to_ankle_right_sheet. (16 screws)
-10. **Hip pitch servos.** Two cables into each hip pitch servo, the short one to the knee and the long one that goes to the board; then each thigh onto its discs, 4 + 4 M3 x 5. (16 screws)
-11. **Hip brackets.** Slide each hip pitch servo from behind into its roll_to_pitch, cables out to the rear: 3 M2 x 6 from outside, 2 from inside. Turn the thigh away by hand where it covers a screw. (10 screws)
-12. **Legs.** Slide each fork from outside over its hip roll servo, 4 M3 x 5 from ahead and 4 from behind; first pass the long cable of the leg from the back of the hip roll servo up beside the place of the pack, from there to the board. (16 screws)
-13. **Keel.** Keel from below against trunk_bottom, 4 M3 x 8 button heads. Lay the cable to the pack along it. (4 screws)
-14. **Neck, Neck onto the trunk.** On the bench: two cables into the head pitch servo, the two neck sheets onto it, 4 M2 x 6. Then: Lower the neck over the discs of the neck pitch servo, 4 + 4 M3 x 4 from both sides. (12 screws)
-15. **Head roll servo, Head mount.** On the bench: the disc of the head roll servo onto head_yaw_to_roll, 4 M3 x 4 from inside. Then: head_roll_mount onto the head roll servo, 2 M2 x 5 from behind and 2 M2 x 6 from ahead; press the third bearing onto the boss behind. (8 screws)
-16. **Head yaw servo, Head yaw and roll.** Two cables into the head yaw servo, head_pitch_to_yaw onto its discs, 4 M3 x 4 from above and 4 from below. Then: Pass head_pitch_to_yaw through the ring of head_yaw_to_roll and screw this onto the case of the head yaw servo, 4 M2 x 6, two from above and two from below. (12 screws)
-17. **Head onto the neck.** head_pitch_to_yaw over the head pitch servo, 4 + 4 M3 x 4 from both sides; the cable goes up ahead of it through the ring. (8 screws)
-18. **Trunk skin, Gate on the bench.** The button of the back and the charger's socket go into the trunk skin from outside, their cables first, ring nuts from inside. Then the trunk skin goes on, all but its belly: legs, neck and head are on already, so it has to come in two parts or more, how is for whoever draws it; both cables hang down through the opening. Then: Glue the loudspeaker from ahead into the cup of the gate. Lay the board with its back on the four rests, its edge with the charger to the left, seen as the duck stands, and the edge "right leg" up: 4 M3 x 6 from ahead. Plug the loudspeaker in. The card for the Pi goes in now. (4 screws)
-19. **Gate, Cables.** Hold the gate about 50 mm below its place, between the two feet of the keel, and plug in what goes to its upper edge: right leg twice, the button of the back. Push it straight up until its shoes touch the feet, 2 M3 x 12 from below. It comes out the same way: battery first, then the other plugs of the lower, left and right edge, the two screws, 50 mm down, the plugs of the upper edge. Then: From below, belly open: left leg twice at the lower edge of the board, neck at the right, charger and last the battery at the left, with the lengths and loops of the table above. (2 screws)
-20. **Skins, Pack.** The belly, with its two screws from below, and the skins of neck, head, thighs and shanks; the inner thigh shells went on before the legs (step 12). Then: Through the hatch under the tail: slide the pack up along the tray until it stands on the ledge, lay the strap of 20 mm round wall and pack into the two notches, join its XT30 to the leads that come from the board and push both behind the hatch.
+`nihilo -C examples/duck solids` draws it: `build/solids/steps.html` in [examples/duck](../../../examples/duck), 243 steps, frame and shells together, a picture for each. Every screw is in it, and a
+screw of the frame whose hole a shell wants is not put in first. When which cable goes in stands between the pictures. Two orders that were written by hand, here and with the shells, are gone.
+What the steps do not say:
+
+- **Before everything** each servo gets its number and is turned to its middle, and both its discs are put on in that position. Built in, they can no longer be told apart: new ones all have the number 1.
+- **Inserts** go in with a soldering iron, while the parts still lie alone, until they are flush. 41 of them, holes of 4.0 mm.
+- **What covers a screw** may be turned away by hand: without supply the joints are free.
+- **The soles** go into the feet until their bead snaps behind the ledge, **the orange discs** into the caps until they snap; a blade lifts them out again. **The eyes** go in from inside, each flange with a drop
+  of glue, and one goes below the wings ahead, where the screws have only 1.5 mm of thread.
+- **The cable of a knee** lies on the inner sheet of the left leg and on the outer sheet of the right one.
 
 ## Guesses
 

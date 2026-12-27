@@ -1,0 +1,31 @@
+// S003 "average current"
+// A tenth more than its rating, for as long as it takes to get hot.
+use passive
+use power/ref35
+use world/bench-supply
+use world/bench-load
+
+device Wrong {
+    net MAIN 3.5V
+    net OUT 2.5V
+    net GND ground
+    u: Ref35(mpn: "REF35250QDBVR")
+    u.VIN -- MAIN
+    u.EN -- MAIN
+    u.GND -- GND
+    u.VREF -- OUT
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- OUT
+        load.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario carries for 1200ms {
+    set main.volts 3.5V
+    at 5ms set load.amps 11mA
+}

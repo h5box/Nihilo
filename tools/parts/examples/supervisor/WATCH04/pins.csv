@@ -1,0 +1,7 @@
+part,pad,name,kind
+all,1,nRESET,open-drain
+all,2,GND,ground
+all,3,nMR,input
+all,4,CT,analog
+all,5,SENSE,analog
+all,6,VDD,power-in

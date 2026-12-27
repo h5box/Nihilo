@@ -1,0 +1,33 @@
+package "1.0.0"
+brief "5.5 V stand-off, clamps 5 A at 14 V, X1SON-2"
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLLSEB1G, revision G, AUGUST
+// 2024.
+part Tpd1e10b06 {
+    class diode
+    brief "TPD1E10B06DPYR, 5.5 V stand-off, clamps 5 A at 14 V, X1SON-2"
+    pin 1 P passive
+    pin 2 N passive
+    through P N
+    assumes "The document has no highest breakdown voltage: 6.3 V, where the clamp begins here, is a twentieth above the lowest, an estimate."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The document has no forward voltage: 0.8 V at 10 mA are an estimate."
+    assumes "How steep it is forwards is an estimate; it goes through the voltage of the table."
+    model {
+        diode up m1 P is 8.7e-14A n 1.2 rs 513mohm cj 24pF bv 5.6V rbv 970mohm
+        diode down m1 N is 8.7e-14A n 1.2 rs 513mohm cj 24pF bv 5.6V rbv 970mohm
+    }
+    rating { watts 0.2W; peak-amps 6A; theta-ja 615.5C/W; esd-hbm 2500V; esd-contact 30000V; standoff 5.5V }
+    source {
+        maker "Texas Instruments"; mpn "TPD1E10B06DPYR"; lcsc "C48260"
+        cpl 0deg guessed
+        price 0.042USD; price 0.0337USD from 200; price 0.0299USD from 600
+        price 0.0271USD from 2000; price 0.0261USD from 10000; price 0.0253USD from 20000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tpd1e10b06.pdf"
+    }
+    footprint "X1SON-2" {
+        dual 2 pitch 1mm span 0.7mm pad 0.3mm x 0.5mm rect
+        pin1 -1mm 0mm
+    }
+    body 1mm x 0.6mm x 0.45mm color "#202020"
+}
