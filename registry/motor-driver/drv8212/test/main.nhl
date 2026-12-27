@@ -81,7 +81,7 @@ device Test {
     board { test-points none }
 }
 
-scenario drives for 32.6ms {
+scenario drives for 34.2ms {
     set v33.volts 3.3V
     set vref.volts 2V
     set m11.volts 5V
@@ -101,7 +101,7 @@ scenario drives for 32.6ms {
     expect volts u11N -5mV..5mV from 29.1ms to 29.6ms
     at 30.1ms set a11.volts 0V
     at 30.1ms set b11.volts 0V
-    expect current m11 800pA..283.6nA from 32.1ms to 32.6ms
+    expect current m11 800pA..283.6nA from 33.7ms to 34.2ms
     at 1ms set a12.volts 3.3V
     at 1ms set b12.volts 3.3V
     expect volts u12P 4.7638V..4.8038V from 9.1ms to 9.6ms
@@ -115,5 +115,5 @@ scenario drives for 32.6ms {
     at 20.1ms set b12.volts 0V
     at 30.1ms set a12.volts 0V
     at 30.1ms set b12.volts 0V
-    expect current m12 800pA..283.6nA from 32.1ms to 32.6ms
+    expect current m12 800pA..283.6nA from 33.7ms to 34.2ms
 }

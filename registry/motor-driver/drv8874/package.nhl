@@ -1,0 +1,80 @@
+package "1.0.0"
+brief "Full bridge for motors up to 37 V with peaks of 6 A that tells its current, HTSSOP-16"
+use model/flying
+use model/ignored
+use motor-driver/h-bridge
+
+// Texas Instruments, DRV8874, pages 3 to 7 and 10 to 19. The larger sister of the DRV8876 in `motor-driver/h-bridge`, whose C it takes: its
+// transistors have 0.1 ohm, it mirrors 450 uA for each ampere, and its times are shorter. The document has a least current of 6 A for its
+// protection and 10 A as the typical one.
+// Left out: that it turns off when it is too hot, the slopes of the outputs, the error of the mirror.
+part Drv8874 {
+    class other
+    brief "TI DRV8874, full bridge for peaks of 6 A at 37 V that tells its current, HTSSOP-16"
+    cell logic { vih 1.5V; vil 0.7V; absolute -0.3V..5.75V }
+    pin 1 "EN/IN1" input cell logic pull 100k operating 0V..5.5V
+    pin 2 "PH/IN2" input cell logic pull 100k operating 0V..5.5V
+    pin 3 nSLEEP input cell logic pull 100k operating 0V..5.5V
+    pin 4 nFAULT open-drain drive 60ohm max 5mA absolute -0.3V..5.75V operating 0V..5.5V
+    pin 5 VREF analog operating 0V..3.6V absolute -0.3V..5.75V required
+    // 450 uA for each ampere through a transistor to ground. With VREF over its resistor the
+    // current is limited.
+    pin 6 IPROPI analog absolute -0.3V..5.75V supply VM over-supply 0.3V required max 3mA
+    // To ground, over 20k or 62k to ground, or open: how the current is limited, and whether the chip
+    // tries again after a short.
+    pin 7 IMODE analog absolute -0.3V..5.75V
+    pin 8 OUT1 passive absolute -0.9V.. supply VM over-supply 0.9V
+    pin 9 PGND ground
+    pin 10 OUT2 passive absolute -0.9V.. supply VM over-supply 0.9V
+    pin 11 VM power-in operating 4.5V..37V absolute -0.3V..40V
+    pin 12 VCP power-out supply VM over-supply 7V required
+    pin 13 CPH passive supply VM over-supply 7V required
+    pin 14 CPL passive absolute -0.3V.. supply VM over-supply 0.3V required
+    pin 15 GND ground
+    // Low: phase and enable. High: two inputs. Open: two half bridges.
+    pin 16 PMODE analog absolute -0.3V..5.75V operating 0V..5.5V
+    pin EP PAD ground
+    need decoupling VM 100nF within 5mm
+    // Page 10: CPL for the voltage of VM, VCP for 16 V.
+    need decoupling CPH to CPL 22nF within 5mm
+    need decoupling VCP to VM 100nF within 5mm
+    // Of a transistor inside at 25 C, the most that one piece may have, because heat is a promise; 100 mohm are typical.
+    param high-ohms resistance 120mohm
+    param low-ohms resistance 120mohm
+    // Three and four levels are read behind the dividers of figures 17 and 18. The voltage at which
+    // IPROPI is held (7.3.3.1) is an estimate: a diode above VREF, also while an output is shorted.
+    model {
+        switch h1 VM OUT1 ron high-ohms roff 1e8ohm
+        switch l1 OUT1 PGND ron low-ohms roff 1e8ohm
+        diode dh1 OUT1 VM is 1e-12A rs 186mohm
+        diode dl1 PGND OUT1 is 1e-12A rs 186mohm
+        switch h2 VM OUT2 ron high-ohms roff 1e8ohm
+        switch l2 OUT2 PGND ron low-ohms roff 1e8ohm
+        diode dh2 OUT2 VM is 1e-12A rs 186mohm
+        diode dl2 PGND OUT2 is 1e-12A rs 186mohm
+        supply lift CPH GND volts 0V ohms 10ohm
+        resistor hold CPL GND ohms 2.2kohm
+        supply pump VCP VM volts 0V ohms 1k
+        supply three PMODE GND volts 0V ohms 34.3k
+        supply four IMODE GND volts 0V ohms 45.3k
+        load mirror VM IPROPI amps 0
+        supply top held GND volts 0V ohms 5ohm
+        diode clamp IPROPI held is 1e-12A
+    }
+    behavior "drv8874.c" { symbol drv8874_model; supply VM on 4.45V off 4.35V }
+    rating { peak-amps 6A; theta-ja 36C/W; theta-jb 2.7C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "DRV8874PWPR"; lcsc "C1855818"
+        cpl 0deg guessed
+        price 1.013USD; price 0.8786USD from 10; price 0.7524USD from 30
+        price 0.659USD from 100; price 0.6377USD from 500; price 0.6196USD from 1000
+        as-of "2026-11-05"; datasheet "https://www.ti.com/lit/ds/symlink/drv8874.pdf"
+    }
+    // Land pattern PWP0016J, page 40. The copper beside the opening of the thermal pad is left out.
+    footprint "HTSSOP-16" {
+        dual 16 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm
+        pad EP rect 2.46mm x 3.55mm at 0mm 0mm
+        pin1 -3.05mm 3mm
+    }
+    body 4.4mm x 5mm x 1.2mm color "#202020"
+}

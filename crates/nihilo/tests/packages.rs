@@ -577,6 +577,16 @@ fn marks(def: &PartDef) -> Vec<String> {
     out
 }
 
+/// Inputs that bear more than three times what they work at, because the chip opens its switch above that: part, pin, and where the
+/// document has the two numbers and the threshold between them.
+const LETS_GO: &[(&str, &str, &str)] = &[
+    ("Bq21040", "VIN", "TI SLUSCE2D, pages 3 to 5: 30 V, 6.45 V, lets go at 6.65 V"),
+    ("Bq24072", "IN", "TI SLUS810N, pages 10 and 12: 28 V, 6.4 V, lets go at 6.6 V"),
+    ("Bq24073", "IN", "as above"),
+    ("Bq24075", "IN", "as above"),
+    ("Bq25185", "IN", "TI SLUSF65B, pages 5 and 6: 25 V, 5.5 V, lets go at 18.5 V"),
+];
+
 /// What limits cannot be, whatever the document says: found without a second reader, and the only
 /// guard of a number that the package has derived itself.
 fn impossible(d: &PartDef) -> Vec<String> {
@@ -617,9 +627,10 @@ fn impossible(d: &PartDef) -> Vec<String> {
         {
             out.push(format!("{} works at a voltage that destroys it", p.name));
         }
-        // No maker leaves that much between the supply he recommends and the one that destroys.
+        // No maker leaves that much between the supply he recommends and the one that destroys, but for a chip that lets go of too much.
         if let (PinKind::PowerIn, Some(operating), Some(absolute)) = (p.kind, p.operating, p.absolute)
             && absolute.max.is_finite()
+            && !LETS_GO.iter().any(|(part, pin, _)| *part == d.name && *pin == p.name)
             // A lower supply works up to ground.
             && operating.max > 0.0
             && absolute.max > 3.0 * operating.max
@@ -970,6 +981,7 @@ const NO_FLOOR: &[(&str, &str, &[&str], &str)] = &[
     ("gate-driver/half-bridge", "Eg2134", &["HO1", "HO2", "HO3"], "the lowest is VS - 0.3 V, as above"),
     ("gate-driver/half-bridge", "Ucc27211a", &["HO"], "the lowest is counted from HS, as above"),
     ("motor-driver/h-bridge", "Drv8876", &["VCP", "CPH"], "the lowest is VM - 0.3 V, and no word counts down from a supply"),
+    ("motor-driver/drv8874", "Drv8874", &["VCP", "CPH"], "page 4: as above"),
     ("imu/icm45686", "Icm45686", &["INT1/INT", "RESV/AUX1_SDO"], "page 26 does not name the pins"),
 ];
 

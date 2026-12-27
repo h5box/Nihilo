@@ -1,0 +1,14 @@
+# Texas Instruments, SLVSDH0C, revision C, DECEMBER 2016–REVISED JANUARY 2018
+part,what,pin,low,high,page
+Tps22810,absolute,VIN,-0.3V,20V,4
+Tps22810,operating,VIN,2.7V,18V,4
+Tps22810,absolute,EN_UVLO,-0.3V,20V,4
+Tps22810,absolute,VOUT,-0.3V,20V,4
+Tps22810,over-supply,VOUT,,0.3V,4
+Tps22810,operating,VOUT,,,-
+Tps22810,amps,,,2A,4
+Tps22810,theta-ja,,,182C/W,4
+Tps22810,junction,,,150C,4
+Tps22810,ambient,,-40C,105C,4
+Tps22810,esd-hbm,,,2000V,4
+Tps22810,watts,,,,-

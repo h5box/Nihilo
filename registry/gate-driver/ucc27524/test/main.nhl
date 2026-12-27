@@ -1,0 +1,53 @@
+// Pulses at both inputs with a gate of 1 nF at each output: how long each edge takes.
+use passive
+use world/bench-supply
+use world/bench-edges
+use gate-driver/ucc27524
+
+device Test {
+    net MAIN 12V
+    net V5 5V
+    net GND ground
+    u11: Ucc27524
+    u11.VDD -- MAIN
+    u11.GND -- GND
+    u11.EP -- GND
+    u11.ENA -- V5
+    u11.ENB -- V5
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        five: BenchSupply
+        five.P -- V5
+        five.N -- GND
+        p111: BenchPulses
+        p111.VCC -- V5
+        p111.GND -- GND
+        p111.HI -- u11.INA
+        p111.LI -- u11.INB
+        h111: BenchEdge
+        h111.FROM -- p111.HI
+        h111.TO -- u11.OUTA
+        h111.GND -- GND
+        h111.UP -- h111.READ_UP
+        h111.DOWN -- h111.READ_DOWN
+        l111: BenchEdge
+        l111.FROM -- p111.LI
+        l111.TO -- u11.OUTB
+        l111.GND -- GND
+        l111.UP -- l111.READ_UP
+        l111.DOWN -- l111.READ_DOWN
+    }
+    board { test-points none }
+}
+
+scenario delays for 2ms {
+    set main.volts 12V
+    set five.volts 5V
+    set p111.duty 50%
+    expect volts h111.UP 8.804mV..19.65mV from 1ms
+    expect volts h111.DOWN 8.646mV..19.46mV from 1ms
+    expect volts l111.UP 8.804mV..19.65mV from 1ms
+    expect volts l111.DOWN 8.646mV..19.46mV from 1ms
+}

@@ -1,0 +1,24 @@
+// C004
+// A tenth more than its input bears.
+use passive
+use power/lp2985
+use world/bench-supply
+use world/bench-load
+
+device Wrong {
+    net MAIN 17.6V
+    net OUT 3.3V
+    net GND ground
+    u: Lp2985(mpn: "LP2985-33DBVR")
+    u.VIN -- MAIN
+    u.ON_OFF -- MAIN
+    u.GND -- GND
+    u.VOUT -- OUT
+    OUT -- r: Res(10k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

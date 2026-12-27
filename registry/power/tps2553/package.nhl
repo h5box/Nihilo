@@ -1,0 +1,115 @@
+package "1.0.0"
+brief "6.5 V, 1.2 A, 85 mohm, SOT-23-6; and 1 more"
+
+use model/limited
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVS841G, revision G,
+// NOVEMBER 2008 - REVISED OCTOBER 2026.
+part Tps2553dbvr {
+    class other
+    brief "TPS2553DBVR, 6.5 V, 1.2 A, 85 mohm, SOT-23-6"
+    pin 1 IN power-in operating 2.5V..6.5V absolute -0.3V..7V
+    pin 2 GND ground
+    pin 3 EN input vih 1.1V vil 660mV absolute -0.3V..7V required
+    pin 4 FAULT open-drain drive 180ohm max 10mA absolute -0.3V..7V optional
+    pin 5 ILIM analog absolute -0.3V..7V required
+    pin 6 OUT power-out operating 0V..6.5V absolute -0.3V..7V
+    param ohms_1 resistance 15kohm
+    param amps_1 current 1.7A
+    param ohms_2 resistance 20kohm
+    param amps_2 current 1.295A
+    param ohms_3 resistance 49.9kohm
+    param amps_3 current 520mA
+    param ohms_4 resistance 210kohm
+    param amps_4 current 130mA
+    param least_ohms resistance 15kohm
+    param most_ohms resistance 232kohm
+    param tied current 75mA
+    param tells time 7.5ms
+    stimulus share 1 0.846..1.15 bench 0.846..1.15 "how this piece keeps the limit that the resistor asks for"
+    param open-while-low text "IN OUT: EN"
+    param on_level number 1
+    param busy current 119.9uA
+    need limit IN OUT by ILIM 23100V..31500V
+    need decoupling IN 0.1uF within 4mm
+    assumes "Left out: that it waits 3 ms before its output rises."
+    assumes "Nothing flows back here, where it lets some through until its output is 135 mV above its input."
+    assumes "Left out: that it switches off at 155 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Between two resistors of its table the limit follows a power of the resistance."
+    model {
+        ldo pass IN OUT GND RUN volts 7.8V dropout_ohms 85mohm limit 1uA iq 0A en_volts 1V out_ohms 0.1mohm line 0 soft_start 1.65ms
+        supply on RUN GND volts 0V ohms 1kohm
+        load probe IN ILIM amps 0A volts_min 0.5V
+        load self IN GND amps 100nA volts_min 0.8V
+    }
+    behavior "model/limited/limited.c" { symbol limited_model; supply IN on 2.35V off 2.33V }
+    rating { watts 0.54W; amps 1.2A; theta-ja 182.6C/W; theta-jb 29.4C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS2553DBVR"; lcsc "C55266"
+        cpl 180deg guessed
+        price 0.5426USD; price 0.4492USD from 10; price 0.382USD from 30
+        price 0.3279USD from 100; price 0.3115USD from 500; price 0.3USD from 1000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tps2553.pdf"
+    }
+    footprint "SOT-23-6" {
+        dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}
+
+part Tps2552dbvr {
+    class other
+    brief "TPS2552DBVR, 6.5 V, 1.2 A, 85 mohm, SOT-23-6"
+    pin 1 IN power-in operating 2.5V..6.5V absolute -0.3V..7V
+    pin 2 GND ground
+    pin 3 EN input vih 1.1V vil 660mV absolute -0.3V..7V required
+    pin 4 FAULT open-drain drive 180ohm max 10mA absolute -0.3V..7V optional
+    pin 5 ILIM analog absolute -0.3V..7V required
+    pin 6 OUT power-out operating 0V..6.5V absolute -0.3V..7V
+    param ohms_1 resistance 15kohm
+    param amps_1 current 1.7A
+    param ohms_2 resistance 20kohm
+    param amps_2 current 1.295A
+    param ohms_3 resistance 49.9kohm
+    param amps_3 current 520mA
+    param ohms_4 resistance 210kohm
+    param amps_4 current 130mA
+    param least_ohms resistance 15kohm
+    param most_ohms resistance 232kohm
+    param tied current 75mA
+    param tells time 7.5ms
+    stimulus share 1 0.846..1.15 bench 0.846..1.15 "how this piece keeps the limit that the resistor asks for"
+    param open-while-high text "IN OUT: EN"
+    param on_level number 0
+    param busy current 119.9uA
+    need limit IN OUT by ILIM 23100V..31500V
+    need decoupling IN 0.1uF within 4mm
+    assumes "Left out: that it waits 3 ms before its output rises."
+    assumes "Nothing flows back here, where it lets some through until its output is 135 mV above its input."
+    assumes "Left out: that it switches off at 155 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Between two resistors of its table the limit follows a power of the resistance."
+    model {
+        ldo pass IN OUT GND RUN volts 7.8V dropout_ohms 85mohm limit 1uA iq 0A en_volts 1V out_ohms 0.1mohm line 0 soft_start 1.65ms
+        supply on RUN GND volts 0V ohms 1kohm
+        load probe IN ILIM amps 0A volts_min 0.5V
+        load self IN GND amps 100nA volts_min 0.8V
+    }
+    behavior "model/limited/limited.c" { symbol limited_model; supply IN on 2.35V off 2.33V }
+    rating { watts 0.54W; amps 1.2A; theta-ja 182.6C/W; theta-jb 29.4C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS2552DBVR"; lcsc "C46506"
+        cpl 180deg guessed
+        price 0.559USD; price 0.4475USD from 10; price 0.3918USD from 30
+        price 0.3361USD from 100; price 0.3033USD from 500; price 0.2853USD from 1000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tps2553.pdf"
+    }
+    footprint "SOT-23-6" {
+        dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

@@ -26,14 +26,14 @@ part Drv8212 {
     param deglitch time 4.2us
     param retry time 1.7ms
     param dead time 500ns
-    param delay time 500ns
+    param delay time 135ns
     param blank time 2us
     param off time 0s
     param wake time 100us
     param awake current 6mA
     param asleep current 1nA
     param ahead number 1
-    param sleeps_after time 1ms
+    param sleeps_after time 2.6ms
     need decoupling VM 100nF within 5mm
     need decoupling VCC 100nF within 5mm
     assumes "The document has no highest resistance of the switches: here they have the typical one, and a warm or a bad piece loses more."
@@ -43,9 +43,7 @@ part Drv8212 {
     assumes "Left out: that it switches off at 153 C."
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
     assumes "At which current it takes an output for shorted is an estimate, 4 A: the document has the least."
-    assumes "The way from an input to an output is an estimate, 500 ns."
     assumes "How long after a change no current is looked at is an estimate, 2 us."
-    assumes "How long both inputs are low before it sleeps is an estimate, 1 ms."
     assumes "The capacitor of 100 nF beside each supply is an estimate; the motor asks for a larger one on the board."
     model {
         switch h1 VM OUT1 ron high_ohms roff 100Mohm
