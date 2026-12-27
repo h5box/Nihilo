@@ -1,0 +1,30 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"Dual General Purpose Transistors NPN Duals BC846BDW1, BC847BDW1, BC848CDW1",,,,,1
+document,BC846BDW1T1/D,,,,,1
+revision,16,,,,,1
+date,"September, 2026",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/bc846bdw1t1-d.pdf,,,,,-
+sha256,a026c00386e62f087b0ec7cf4796994a830f58c9427762cf37376b45f68aa4b5,,,,,-
+pages,14,,,,,-
+number,BC847BDW1T1G,SOT-363,-,reel 3000,-,10
+number,BC847CDW1T1G,SOT-363,-,reel 3000,gain=420..800,10
+number,BC846BDW1T1G,SOT-363,-,reel 3000,volts=65V collector_base=80V,10
+number,BC846BDW1T1G-NC,SOT-363,-,reel 3000,volts=65V collector_base=80V,10
+number,SBC846BDW1T1G,SOT-363,-,reel 3000,volts=65V collector_base=80V,10
+number,SBC846BDW1T1G-NC,SOT-363,-,reel 3000,volts=65V collector_base=80V,10
+number,BC847BDW1T1G-NC,SOT-363,-,reel 3000,-,10
+number,SBC847BDW1T1G,SOT-363,-,reel 3000,-,10
+number,SBC847BDW1T1G-NC,SOT-363,-,reel 3000,-,10
+number,NSVBC847BDW1T2G,SOT-363,-,reel 3000,-,10
+number,NSVBC847BDW1T2G-NC,SOT-363,-,reel 3000,-,10
+number,BC847BDW1T3G,SOT-363,-,reel 10000,-,10
+number,BC847BDW1T3G-NC,SOT-363,-,reel 10000,-,10
+number,SBC847BDW1T3G,SOT-363,-,reel 10000,-,10
+number,SBC847BDW1T3G-NC,SOT-363,-,reel 10000,-,10
+number,BC847CDW1T1G-NC,SOT-363,-,reel 3000,gain=420..800,10
+number,SBC847CDW1T1G,SOT-363,-,reel 3000,gain=420..800,10
+number,SBC847CDW1T1G-NC,SOT-363,-,reel 3000,gain=420..800,10
+number,BC848CDW1T1G,SOT-363,-,reel 3000,volts=30V collector_base=30V gate=5.0V gain=420..800,10
+number,BC848CDW1T1G-NC,SOT-363,-,reel 3000,volts=30V collector_base=30V gate=5.0V gain=420..800,10
+number,NSVBC848CDW1T1G,SOT-363,-,reel 3000,volts=30V collector_base=30V gate=5.0V gain=420..800,10

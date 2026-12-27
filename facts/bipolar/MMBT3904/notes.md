@@ -1,0 +1,8 @@
+- Authentic JSCJ datasheet Rev. - 2.1 served by LCSC (no document number or date printed); JSCJ's site also hosts Rev. - 2.0 with identical ratings, adding only the marking diagram in Rev. - 2.1 (solid dot = green molding compound, device code 1AM).
+- Packing on page 4 is 3,000 pcs per 7-inch reel (reel 3000).
+- No PCB copper area is specified for PC = 200 mW or RthJA = 625 C/W (page 1), and no ambient operating range is printed separately from TJ, Tstg = -55 to +150 C.
+- collector_base = 60 V is taken from VCBO in the single-column MAXIMUM RATINGS table (page 1); V(BR)CBO is also listed as 60 V min at IC=10uA, IE=0.
+- Full hFE(1) range 100-300 applies to unranked MMBT3904; sub-ranks L (100-200) and H (200-300) are shown in the classification table on page 1.
+- VBE(on), Cob, and Cib appear only as curves on page 2 (not in the table), so they are `-`.
+- SOT-23 outline (page 3): L1 (0.300-0.500 mm) is the flat foot length used for lead_length; L (0.550 REF) runs from body edge to lead tip.
+- Suggested pad layout (page 3) is for reference only with general tolerance ±0.05 mm; it prints 1.9 mm center-to-center between pads 1 and 2 rather than land_pitch directly, so land_pitch is `-`.

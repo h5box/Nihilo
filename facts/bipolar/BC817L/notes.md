@@ -1,0 +1,8 @@
+- All 24 full SOT-23 (CASE 318) orderables from p.10 are listed in source.csv (including -16/-25/-40, -NC, T3G 10000-reel, and S/NSV AEC-Q101 automotive variants); differs records only gain rank relative to BC817-25LT1G. Note p.10 prints NSVBC817-16LT1G (not SBC817-16LT1G) in the 3000-reel box.
+- ambient in source.csv is `-` because there is no Op Temp column or ambient operating range (only TJ, Tstg = -65 to +150 C, p.1).
+- watts=225mW and theta-ja=556C/W use the FR-5 board (Note 1: 1.0 x 0.75 x 0.062 in., first printed standard PCB); Note 2 (alumina substrate 0.4 x 0.3 x 0.024 in. 99.5% alumina) is 300 mW / 417 C/W.
+- peak-amps, theta_jc, and theta_jl are not printed (`-`).
+- base_saturation (VBE(sat)) and input_capacitance (Cib) appear only in typical curves (pp.3-8), not in tables, so both are `-`.
+- collector_base (VCBO=50 V) comes from the Maximum Ratings table (p.1, single Value column) and is placed in `most`.
+- pitch is 0.95 mm per the forms.md SOT-23 rule (matching the mounting footprint 0.95 PITCH); the package table prints pin-1-to-pin-2 spacing e=1.78/1.90/2.04 mm.
+- lead_length uses L=0.30/0.43/0.55 mm (foot on board); L1=0.35/0.54/0.69 mm is shoulder-to-tip. Footprint gives land_outer=2.90 mm, land_length=0.95 mm, land_width=0.56 mm.
