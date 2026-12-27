@@ -1,0 +1,8 @@
+part,what,pin,low,high,page
+all,amps,,-,25mA,2
+all,peak-amps,,-,?,2
+all,volts,,-,?,2
+all,watts,,-,60mW,2
+all,ambient,,-40C,85C,2
+all,junction,,-,-,-
+all,esd-hbm,,-,2000V,2

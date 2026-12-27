@@ -39,3 +39,8 @@ all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,40C,-,-,6
 all,counts_from,-,VM,-,pin=OUT1,4
 all,counts_from,-,VM,-,pin=OUT2,4
+all,phase_forward,-,-,-,-,-
+all,mirror_ratio,-,1575uA/A,-,-,5
+all,blank_time,-,1.4us,-,-,5
+all,input_delay,-,0.7us,1us,-,5
+all,sleep_delay,0.8ms,-,1.5ms,-,5

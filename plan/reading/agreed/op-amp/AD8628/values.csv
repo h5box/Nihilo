@@ -1,0 +1,34 @@
+part,item,least,typical,most,condition,page
+AD8628ARTZ-REEL7,amplifiers,-,1x,-,-,1
+all,offset,-,1uV,5uV,-,3
+all,offset_hot,-,-,10uV,-,3
+all,offset_drift,-,0.002uV/C,0.02uV/C,-,3
+all,bias_current,-,30pA,100pA,-,3
+all,common_low,0V,-,-,-,3
+all,common_high,-,-,0V,-,3
+all,gain,120dB,145dB,-,rl=10kohm,3
+all,bandwidth,-,2.5MHz,-,-,3
+all,slew,-,1.0V/us,-,-,3
+all,swing_low,-,1mV,5mV,rl=100kohm,3
+all,swing_low,-,10mV,20mV,rl=10kohm,3
+all,swing_high,-,0.004V,0.01V,rl=100kohm,3
+all,swing_high,-,0.02V,0.05V,rl=10kohm,3
+all,short_source,25mA,50mA,-,-,3
+all,short_sink,25mA,50mA,-,-,3
+all,output_ohms,-,-,-,-,-
+all,load_capacitance,-,-,-,-,-
+all,supply_current,-,0.85mA,1.2mA,-,3
+all,supply_current_of,-,one,-,-,3
+all,theta_jb,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,5
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+AD8628ARTZ-REEL7,counts_from,-,V+,-,pin=+IN,5
+AD8628ARTZ-REEL7,counts_from,-,V+,-,pin=-IN,5
+AD8629ARZ-REEL7,amplifiers,-,2x,-,-,1
+AD8629ARZ-REEL7,counts_from,-,V+,-,pin=+IN A,5
+AD8629ARZ-REEL7,counts_from,-,V+,-,pin=-IN A,5
+AD8629ARZ-REEL7,counts_from,-,V+,-,pin=+IN B,5
+AD8629ARZ-REEL7,counts_from,-,V+,-,pin=-IN B,5

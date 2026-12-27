@@ -1,0 +1,15 @@
+part,item,least,typical,most,condition,page
+all,direction,-,one,-,-,1
+all,lines,-,1x,-,-,1
+SM8S24AHE3_A/I,breakdown,26.7V,28.1V,29.5V,it=5.0mA,2
+SM8S24AHE3_A/I,clamp,-,-,38.9V,ipp=170A pulse=10/1000us,2
+all,pulse_power,-,6600W,-,pulse=10/1000us,1
+SM8S24AHE3_A/I,reverse,-,-,10uA,vr=24.0V,2
+all,capacitance,-,-,-,-,-
+SM8S24AHE3_A/I,capacitance_curve,-,2860pF,-,vr=24.0V,5
+all,forward,-,-,1.8V,if=100A,2
+all,dynamic_ohms,-,-,-,-,-
+SM8S33AHE3_A/I,breakdown,36.7V,38.7V,40.6V,it=5.0mA,2
+SM8S33AHE3_A/I,clamp,-,-,53.3V,ipp=124A pulse=10/1000us,2
+SM8S33AHE3_A/I,reverse,-,-,10uA,vr=33.0V,2
+SM8S33AHE3_A/I,capacitance_curve,-,1980pF,-,vr=33.0V,5

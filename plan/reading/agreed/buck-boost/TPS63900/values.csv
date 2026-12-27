@@ -16,12 +16,12 @@ all,shutdown_current,-,60nA,-,-,5
 all,disconnects,-,no,-,-,17
 all,light_load,-,skip,-,-,19
 all,inductor,-,2.2uH,-,-,4
-all,input_capacitor,?,10uF,-,-,4
-all,output_capacitor,?,22uF,?,-,4
+all,input_capacitor,5uF,10uF,-,-,4
+all,output_capacitor,10uF,22uF,?,-,4
 all,enable_high,-,-,?,-,5
 all,enable_low,?,-,-,-,5
-all,enable_rise,-,-,?,-,5
-all,enable_fall,?,-,-,-,5
+all,enable_rise,-,-,1.2V,-,5
+all,enable_fall,0.4V,-,-,-,5
 all,enable_active,-,high,-,-,3
 all,enable_open,-,-,-,-,-
 all,enable_ohms,-,-,-,-,-

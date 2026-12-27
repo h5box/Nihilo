@@ -1,0 +1,12 @@
+part,pad,name,kind
+all,1,OUT,power-out
+TPS7A1633DGNR,2,FB/DNC,no-connect
+TPS7A1650DGNR,2,FB/DNC,no-connect
+all,3,PG,open-drain
+all,4,GND,ground
+all,5,EN,input
+all,6,NC,no-connect
+all,7,DELAY,analog
+all,8,IN,power-in
+all,EP,EP,ground
+TPS7A1601DGNR,2,FB/DNC,analog

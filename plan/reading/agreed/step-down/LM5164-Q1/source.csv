@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"100V Input, 1A Synchronous Buck DC/DC Converter With Ultra-low IQ",-,-,-,-,1
+all,document,SNVSB51C,-,-,-,-,1
+all,revision,C,-,-,-,-,1
+all,date,December 2025,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/lm5164-q1.pdf,-,-,-,-,-
+all,sha256,ee02bec80b1e5730ec1f64c5195330998cad6521af4bd3a53b9b7e425a90a246,-,-,-,-,-
+all,pages,41,-,-,-,-,-
+all,number,LM5164QDDARQ1,SO-PowerPAD-8,-40C..150C,reel 2500,-,34
+all,number,LM5164QDDATQ1,SO-PowerPAD-8,-40C..150C,reel 250,-,34

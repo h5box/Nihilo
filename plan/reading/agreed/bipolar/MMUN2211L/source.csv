@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,"Digital Transistors (BRT) R1 = 10 kΩ, R2 = 10 kΩ",-,-,-,-,1
+all,document,DTC114E/D,-,-,-,-,1
+all,revision,11,-,-,-,-,1
+all,date,"October, 2026",-,-,-,-,1
+all,address,https://www.onsemi.com/download/data-sheet/pdf/dtc114e-d.pdf,-,-,-,-,-
+all,sha256,38f6a309a93c611f8c944e9e1d6c269132b75ae21e263ab5295d95a1a8aeceac,-,-,-,-,-
+all,pages,15,-,-,-,-,-
+all,number,MMUN2211LT1G,SOT-23,-,reel 3000,-,2
+all,number,MMUN2211LT1G-NC,SOT-23,-,reel 3000,-,2
+all,number,SMMUN2211LT1G,SOT-23,-,reel 3000,-,2
+all,number,SMMUN2211LT1G-NC,SOT-23,-,reel 3000,-,2
+all,number,MMUN2211LT3G,SOT-23,-,reel 10000,-,2
+all,number,MMUN2211LT3G-NC,SOT-23,-,reel 10000,-,2
+all,number,SMMUN2211LT3G,SOT-23,-,reel 10000,-,2
+all,number,SMMUN2211LT3G-NC,SOT-23,-,reel 10000,-,2

@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS6208x 1.2-A High-Efficiency, Step-Down Converter With DCS-Control™ and Snooze Mode",-,-,-,-,1
+all,document,SLVSAE8F,-,-,-,-,1
+all,revision,F,-,-,-,-,1
+all,date,NOVEMBER 2016,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps62082.pdf,-,-,-,-,-
+all,sha256,671ecba81478eaaeb794e35aa3264dc8084125923dc68e9a31f9c1beb0659e8c,-,-,-,-,-
+all,pages,30,-,-,-,-,-
+all,number,TPS62082DSGR,WSON-8,-40C..125C,reel 3000,-,22
+all,number,TPS62080DSGR,WSON-8,-40C..125C,reel 3000,?,22
+all,number,TPS62080ADSGR,WSON-8,-40C..125C,reel 3000,?,22
+all,number,TPS62080ADSGT,WSON-8,-40C..125C,reel 250,?,22
+all,number,TPS62080DSGT,WSON-8,-40C..125C,reel 250,?,22
+all,number,TPS62081DSGR,WSON-8,-40C..125C,reel 3000,output_voltage=1.8V,22
+all,number,TPS62081DSGT,WSON-8,-40C..125C,reel 250,output_voltage=1.8V,22
+all,number,TPS62082DSGT,WSON-8,-40C..125C,reel 250,-,22

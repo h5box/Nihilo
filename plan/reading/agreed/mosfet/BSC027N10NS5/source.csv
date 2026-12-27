@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Infineon,-,-,-,-,1
+all,title,"OptiMOS Power-Transistor, 100 V BSC027N10NS5",-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,2.0,-,-,-,-,1
+all,date,2018-02-28,-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/030663de44f48002666c215efb83ef0b.pdf,-,-,-,-,-
+all,sha256,3a7d33234f3bc77154a9751a2bbc81f081a9b46d57727823fa5934012563356b,-,-,-,-,-
+all,pages,11,-,-,-,-,-
+all,number,BSC027N10NS5ATMA1,TSON-8-3,-,-,-,1

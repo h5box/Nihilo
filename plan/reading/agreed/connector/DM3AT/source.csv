@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Hirose Electric,-,-,-,-,1
+all,title,microSD Card Connectors DM3 Series,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,?,-,-,-,-,1
+all,date,Aug.1.2026,-,-,-,-,1
+all,address,https://static.chipdip.ru/lib2/b/521/DOC089521668.pdf,-,-,-,-,-
+all,sha256,a19b36c3a960f67ebf0ab7fc5220423ca427c167cbb38a53e619b14226e8955d,-,-,-,-,-
+all,pages,12,-,-,-,-,-
+all,number,DM3AT-SF-PEJM5,DM3AT,-25C..85C,reel 1500,-,3

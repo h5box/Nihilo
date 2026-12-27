@@ -1,0 +1,24 @@
+part,item,least,typical,most,condition,page
+all,channel,-,n,-,-,1
+all,transistors,-,1x,-,-,1
+all,gate_threshold,1.3V,1.9V,2.4V,id=250uA,2
+all,on_ohms,-,1.3mohm,1.6mohm,vgs=10V id=20A,2
+all,on_ohms,-,1.8mohm,2.4mohm,vgs=4.5V id=20A,2
+all,on_ohms_hot,-,2.1mohm,2.7mohm,vgs=10V tj=125C,2
+all,transconductance,-,166S,-,vds=5V id=20A,2
+all,input_capacitance,4360pF,5458pF,6550pF,vds=20V,2
+all,output_capacitance,970pF,1395pF,1815pF,vds=20V,2
+all,reverse_capacitance,30pF,103pF,176pF,vds=20V,2
+all,gate_ohms,0.5ohm,1.0ohm,1.6ohm,-,2
+all,gate_charge,58nC,72.8nC,88nC,vgs=10V vds=20V id=20A,2
+all,gate_charge,24nC,31nC,44nC,vgs=4.5V vds=20V id=20A,2
+all,gate_source_charge,-,14.8nC,-,vds=20V id=20A,2
+all,gate_drain_charge,-,10.8nC,-,vds=20V id=20A,2
+all,plateau,-,-,-,-,-
+all,diode_voltage,-,0.7V,1V,is=1A,2
+all,diode_current,-,-,85A,-,2
+all,case_amps,-,-,85A,-,1
+all,case_amps_package,-,-,-,-,-
+all,theta_jc,-,1C/W,1.5C/W,-,1
+all,theta_jl,-,-,-,-,-
+all,gate_diode,-,no,-,-,1

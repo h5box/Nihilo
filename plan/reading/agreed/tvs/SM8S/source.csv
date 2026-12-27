@@ -1,0 +1,31 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Vishay General Semiconductor,-,-,-,-,1
+all,title,SM8S10A thru SM8S43A Surface Mount PAR Transient Voltage Suppressors,-,-,-,-,1
+all,document,88387,-,-,-,-,1
+all,revision,06-Feb-2026,-,-,-,-,1
+all,date,06-Feb-2026,-,-,-,-,1
+all,address,https://www.vishay.com/docs/88387/sm8s.pdf,-,-,-,-,-
+all,sha256,27d8a830729273bb72e2d56f0fd9a8f879bb85afed529c7035f829e2fd1e8ce9,-,-,-,-,-
+all,pages,6,-,-,-,-,-
+all,number,SM8S24AHE3_A/I,DO-218AB,-,reel 750,-,2
+all,number,SM8S33AHE3_A/I,DO-218AB,-,reel 750,standoff=33.0V breakdown=36.7V..40.6V clamp=53.3V peak-amps=124A,2
+all,number,SM8S10AHE3_A/I,DO-218AB,-,reel 750,standoff=10.0V breakdown=11.1V..12.3V clamp=17.0V peak-amps=388A,3
+all,number,SM8S11A,DO-218AB,-,-,standoff=11.0V breakdown=12.2V..13.5V clamp=18.2V peak-amps=363A,2
+all,number,SM8S12A,DO-218AB,-,-,standoff=12.0V breakdown=13.3V..14.7V clamp=19.9V peak-amps=332A,2
+all,number,SM8S13A,DO-218AB,-,-,standoff=13.0V breakdown=14.4V..15.9V clamp=21.5V peak-amps=307A,2
+all,number,SM8S14A,DO-218AB,-,-,standoff=14.0V breakdown=15.6V..17.2V clamp=23.2V peak-amps=284A,2
+all,number,SM8S15A,DO-218AB,-,-,standoff=15.0V breakdown=16.7V..18.5V clamp=24.4V peak-amps=270A,2
+all,number,SM8S16A,DO-218AB,-,-,standoff=16.0V breakdown=17.8V..19.7V clamp=26.0V peak-amps=254A,2
+all,number,SM8S17A,DO-218AB,-,-,standoff=17.0V breakdown=18.9V..20.9V clamp=27.6V peak-amps=239A,2
+all,number,SM8S18A,DO-218AB,-,-,standoff=18.0V breakdown=20.0V..22.1V clamp=29.2V peak-amps=226A,2
+all,number,SM8S20A,DO-218AB,-,-,standoff=20.0V breakdown=22.2V..24.5V clamp=32.4V peak-amps=204A,2
+all,number,SM8S22A,DO-218AB,-,-,standoff=22.0V breakdown=24.4V..26.9V clamp=35.5V peak-amps=186A,2
+all,number,SM8S26A,DO-218AB,-,-,standoff=26.0V breakdown=28.9V..31.9V clamp=42.1V peak-amps=157A,2
+all,number,SM8S28A,DO-218AB,-,-,standoff=28.0V breakdown=31.1V..34.4V clamp=45.4V peak-amps=145A,2
+all,number,SM8S30A,DO-218AB,-,-,standoff=30.0V breakdown=33.3V..36.8V clamp=48.4V peak-amps=136A,2
+all,number,SM8S36A,DO-218AB,-,-,standoff=36.0V breakdown=40.0V..44.2V clamp=58.1V peak-amps=114A,2
+all,number,SM8S40A,DO-218AB,-,-,standoff=40.0V breakdown=44.4V..49.1V clamp=64.5V peak-amps=102A,2
+all,number,SM8S43A,DO-218AB,-,-,standoff=43.0V breakdown=47.8V..52.8V clamp=69.4V peak-amps=95.1A,2
+all,number,SM8S10A,DO-218AB,-,-,standoff=10.0V breakdown=11.1V..12.3V clamp=17.0V peak-amps=388A,2
+all,number,SM8S24A,DO-218AB,-,-,-,2
+all,number,SM8S33A,DO-218AB,-,-,standoff=33.0V breakdown=36.7V..40.6V clamp=53.3V peak-amps=124A,2

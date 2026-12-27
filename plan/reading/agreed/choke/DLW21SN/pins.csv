@@ -1,0 +1,5 @@
+part,pad,name,kind
+all,1,1A,passive
+all,2,1B,passive
+all,3,2B,passive
+all,4,2A,passive

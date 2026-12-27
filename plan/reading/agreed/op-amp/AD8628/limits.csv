@@ -1,0 +1,28 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+all,absolute,V+,-,6V,5
+all,absolute,V-,-,-,-
+AD8628ARTZ-REEL7,absolute,+IN,-0.3V,-,5
+AD8628ARTZ-REEL7,absolute,-IN,-0.3V,-,5
+AD8628ARTZ-REEL7,over-supply,+IN,-,0.3V,5
+AD8628ARTZ-REEL7,over-supply,-IN,-,0.3V,5
+AD8628ARTZ-REEL7,absolute,OUT,-,-,-
+all,operating,V+,2.7V,5.5V,3
+all,operating,V-,-,-,-
+all,watts,,-,-,-
+AD8628ARTZ-REEL7,theta-ja,,-,230C/W,5
+all,junction,,-65C,150C,5
+all,ambient,,-40C,125C,20
+AD8628ARTZ-REEL7,esd-hbm,,-,-,-
+AD8629ARZ-REEL7,absolute,+IN A,-0.3V,-,5
+AD8629ARZ-REEL7,absolute,-IN A,-0.3V,-,5
+AD8629ARZ-REEL7,absolute,+IN B,-0.3V,-,5
+AD8629ARZ-REEL7,absolute,-IN B,-0.3V,-,5
+AD8629ARZ-REEL7,over-supply,+IN A,-,0.3V,5
+AD8629ARZ-REEL7,over-supply,-IN A,-,0.3V,5
+AD8629ARZ-REEL7,over-supply,+IN B,-,0.3V,5
+AD8629ARZ-REEL7,over-supply,-IN B,-,0.3V,5
+AD8629ARZ-REEL7,absolute,OUT A,-,-,-
+AD8629ARZ-REEL7,absolute,OUT B,-,-,-
+AD8629ARZ-REEL7,theta-ja,,-,158C/W,5
+AD8629ARZ-REEL7,esd-hbm,,-,4000V,5
