@@ -6,5 +6,5 @@
 - Termination is 9/10/11 % when (EN1,EN2)!=(LO,LO) (recorded); in USB100 mode (LO,LO) it is 2.7/3.3/4.0 % (p13).
 - dropout (300/475 mV) is measured at IIN = 1 A, VIN = 4.3 V, VBAT = 4.2 V (p12); stand-by (41.3/50 uA at VIN=6 V) and battery drain (4.3/6.5 uA) are specified at TJ = 85 C.
 - CE is active-low with ~285 kohm internal pull-down (p8); enable_high=1.4 V is VIH (disables), enable_low=0.4 V is VIL (enables), enable_current=1 uA is IIL at 0 V (IIH=10 uA at 1.4 V).
-- Output capacitors of 4.7 uF are shown on both OUT and BAT (p1); allowed range is 4.7..47 uF (p8).
+- Table 7-1 (p8) lists bypass caps `IN`: `1..10 uF` and `OUT`/`BAT`: `4.7..47 uF` (recorded per rule 1.3); Typical Application (p1, p33, p35) shows `1 uF` on IN and `4.7 uF` on OUT and BAT.
 - Package addendum (p44-45) includes BQ24074 (VOVP=10.5 V) and BQ24079 (VBAT=4.1 V); .A/.B/G4 plating rows omitted.

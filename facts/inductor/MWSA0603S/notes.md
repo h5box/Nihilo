@@ -4,4 +4,5 @@
 - p4 states operating temperature -55..125 C includes self-heating; packing is 1500 pcs/reel (p7).
 - Inductance and DCR are measured at 100 kHz, 1 V; no SRF (resonance) is listed.
 - shield=yes reflects the molded alloy sponge powder construction (p4-p5); the word "shielded" is not printed verbatim.
-- Other MWSA0603S parts from p15 are listed in source.csv; B01/Y02 variants differ in DCR/current from their base inductance values.
+- Other MWSA0603S parts from p15 are listed in source.csv; B01/Y02 variants include resistance/amps/peak-amps in differs to distinguish them from base inductance parts (R24MTY02 prints 1.19±7% mΩ in the DCR Max. column).
+- case.csv records nominal typical values for ± tolerances per forms.md §6; body_across uses B (7.0±0.3 mm) since no separate body-only length is printed.
