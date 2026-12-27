@@ -1,0 +1,18 @@
+item,least,typical,most,unit,condition,page
+contacts,-,2,-,x,-,2
+rows,-,1,-,x,-,2
+mount,-,surface,-,-,-,1
+facing,-,side,-,-,-,1
+first,-,-,-,-,-,-
+mates,-,-,-,-,-,-
+crimp,-,-,-,-,-,-
+wire,18,-,24,AWG,-,1
+ratings,-,9,-,A,norm=iec v=63V; OVC III PD 3,1
+ratings,-,9,-,A,norm=ul v=250V; UL 1977,1
+contact_ohms,-,-,-,-,-,-
+withstand,-,-,-,-,-,-
+cycles,-,-,-,-,-,-
+torque,-,-,-,-,-,-
+strip,6,-,7,mm,-,1
+edge,-,-,-,-,-,-
+mated_height,-,-,-,-,-,-

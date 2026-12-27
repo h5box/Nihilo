@@ -1,0 +1,9 @@
+pad,name,kind
+1,EMIT OUT,analog
+2,IN+,analog
+3,IN-,analog
+4,VCC-,power-in
+5,BALANCE,analog
+6,BAL/STRB,analog
+7,COL OUT,open-drain
+8,VCC+,power-in

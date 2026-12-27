@@ -1,0 +1,9 @@
+- Source is the genuine Molex 3-page auto-generated product datasheet (Aug 13, 2024) served by Ampheo; it prints no document number, revision, or reel quantity.
+- No `lands.csv` is included because the referenced Molex sales drawing (`5033981892_sd.pdf` / `SD-503398-003`) could not be downloaded.
+- Referenced Molex documents `PS-503398-002-001.pdf` and `5033981892_sd.pdf` (`SD-503398-003`) are unavailable to programs: `molex.com` refuses programs (per README), `farnell.com` (`/datasheets/2697109.pdf`, `/cad/2018164.pdf`) timed out silently, `digikey`/`tti`/`tme`/`rs-online`/`futureelectronics`/`onlinecomponents`/`avnet`/`reichelt`/`mouser`/`arrow`/`newark` refused or errored, and `lcsc.com`/`jlcpcb.com` link only to `molex.com`.
+- `pins.csv` has only its header because the summary sheet gives no pinout or pad numbering (it notes 8 loaded circuits, an open card-detection switch, shielding, and PCB retention).
+- `case.csv` leaves `pads`, `body_*`, and lead dimensions `-`; `values.csv` leaves `rows`, `contact_ohms`, `withstand`, and `first` `-`.
+- `facing=side` is inferred from `Card Entry Location: Front` and the 1.28 mm height (no drawing).
+- `volts=10V` is printed as `10V AC (RMS)/DC`; `cycles` is `most=10000` ("Durability (mating cycles max)").
+- `packing` is `-` because p.3 prints only `Embossed Tape on Reel` without a quantity per reel.
+- If a complete drawing/`lands.csv` is mandatory for this library entry, reader 2 should consider recording `connector,5033981892,refused` in `missing.csv`.

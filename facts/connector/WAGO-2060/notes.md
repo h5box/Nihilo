@@ -1,0 +1,9 @@
+- Genuine WAGO 2-page datasheet PDF served by authorized distributor SOS electronic; no document number, revision, or printed date (PDF CreationDate 2011-10-25).
+- Only `2060-402/998-404` is listed under `number`: `2060-401/998-404` (1-pole) and `2060-403/998-404` (3-pole) have different bodies and pad counts.
+- No contact numbers or polarity mark are printed; the 4 SMD pads are numbered CCW from front-left (opening down, seen from above): `1` and `4` = `P1`, `2` and `3` = `P2`.
+- The sheet does not explicitly state internal continuity between each pole's front (`6x2 mm`) and rear (`3.5x2 mm`) pads; both show orange contact metal and are entered as `passive` pads of the same pole.
+- `volts=63V` is the smallest rated voltage (IEC/EN 60664-1 III/3); other 2-3 pole ratings on p.1 are 160 V (III/2), 320 V (II/2), and UL 1977 250 V (all 9 A); p.2 header shows 160 V/2.5 kV/2 and 250 V.
+- `ratings` has one line per standard (`norm=iec v=63V` first/smallest printed, `norm=ul v=250V`); rated surge voltage is 2.5 kV (not a 1-min AC `withstand`).
+- `ambient` (`-35C..105C`) is Material data "Temperature stability" (p.1); the 2-pole derating curve (0.75 mm2, p.1) drops below 9 A above roughly 86 C and reaches 0 A at 105 C.
+- `lead_length=1.6 mm` is the printed rear tail protrusion past the body (p.2); total metal foot length inside the housing is not dimensioned.
+- `lands.csv` rotates the p.2 top-view footprint 90 deg CCW so wire openings face down (`y=0` front 2x6 mm pads, `y=9.25` rear 2x3.5 mm pads, 14 mm total outer span, 4 mm pitch).

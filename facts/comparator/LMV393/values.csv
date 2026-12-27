@@ -1,0 +1,25 @@
+item,least,typical,most,unit,condition,page
+comparators,-,2,-,x,-,1
+output,-,open-drain,-,-,-,9
+offset,-,0.5,7,mV,-,5
+offset_hot,-,-,9,mV,-,6
+hysteresis,-,-,-,-,-,-
+bias_current,-,0.005,250,nA,-,5
+common_low,-,-0.1,-,V,-,5
+common_high,-,-0.7,-,V,-,5
+delay_falling,-,1000,-,ns,overdrive=10mV; vcc=2.7V rl=5.1kohm,5
+delay_falling,-,350,-,ns,overdrive=100mV; vcc=2.7V rl=5.1kohm,5
+delay_rising,-,500,-,ns,overdrive=10mV; vcc=2.7V rl=5.1kohm,5
+delay_rising,-,400,-,ns,overdrive=100mV; vcc=2.7V rl=5.1kohm,5
+output_low,-,150,-,mV,isink=1.5mA; vcc=2.7V,5
+output_high,-,-,-,-,isource=-,-
+supply_current,-,50,250,uA,-,6
+supply_current_of,-,all,-,-,-,6
+reference,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VCC+,-,-,pin=1IN-/2IN-/1IN+/2IN+,4

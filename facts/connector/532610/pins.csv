@@ -1,0 +1,11 @@
+part,pad,name,kind
+0532610271,1,P1,passive
+0532610271,2,P2,passive
+0532610271,M1,TAB1,no-connect
+0532610271,M2,TAB2,no-connect
+0532610471,1,P1,passive
+0532610471,2,P2,passive
+0532610471,3,P3,passive
+0532610471,4,P4,passive
+0532610471,M1,TAB1,no-connect
+0532610471,M2,TAB2,no-connect

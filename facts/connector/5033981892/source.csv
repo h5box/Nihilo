@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Molex,,,,,1
+title,"1.10mm Pitch microSD Memory Card Connector, Normal Mount Surface Mount, Push-Push Type, 1.28mm Height",,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,"Aug 13, 2024",,,,,3
+address,https://resources.ampheo.com/static/datasheets/molex/5033981892.pdf,,,,,-
+sha256,5e0f2bd06a276079435e4aef13955700c6613ab372d9f172f3fd37c4ff94fd2d,,,,,-
+pages,3,,,,,-
+number,5033981892,microSD-8,-25C..85C,-,-,1

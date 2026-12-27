@@ -1,0 +1,9 @@
+- Primary doc `PS-51021-024` Rev N (2012/03/09, released 2004/02/05) from RS Online; drawing `532610001-SD` Rev C (2022/06/03) from tvsat.com.pl (molex.com refuses programs).
+- `532610001-SD` omits the leading `0` (`532610271`, `532610471`); also lists `532610427` (black 4-circuit, same case `ra-smd-4`). Packing `1000PCS/REEL` is on B3 Note 9.
+- Misprint in `532610001-SD` Sheet 2: column letters were reversed vs older `SD-53261-024` (2005), leaving `A ±0.1` on the PCB layout instead of `B ±0.1` (pin-to-pin span: 1.25 mm for 2-ckt, 3.75 mm for 4-ckt), and `(E)`/`(D)` instead of `(A)`/`(C)` in the mated view.
+- `amps` is `0.8A` (smallest rating on p.2: 1.0 A for AWG #26-#30, 0.8 A for AWG #32). Ambient `-40C..85C` includes terminal temperature rise (p.2 note *2).
+- `mates`: p.1 prints pattern `51021-**00` (B5: `51021**00`); filled in as `51021-0200` / `51021-0400`. `crimp` is `50079-8*00` (AWG #26-28, first listed); AWG #28-32 terminal is `50058-8*00`.
+- `first` is `left`: PCB layout (B2) is component side (top view) with opening up and circuit 1 on right; rotated 180 deg (opening down), circuit 1 is on left. `lands.csv` uses opening-down coordinates (`P1` at `0,0`, tabs at `y=-2.9`).
+- `span` is `-` (total unmated depth `4.2 + 1.0` is not printed as one number; B2 `(5.2)` is mated housing depth only). `body_along` uses plastic housing width `C` (7.25 / 9.75 mm); width over nail tips is `A ±0.4` (7.65 / 10.15 mm); main shroud is `D` (4.25 / 6.75 mm).
+- `lead_length` is the flat foot `0.5 ±0.1` (B1 Section W-W); tail protrusion past housing back is `1.0 ±0.4` and extent from datum V is `1.375`. Fitting nail thickness is `0.25 ±0.05` and width `1.7 ±0.3`. General tolerance on B1 is `±0.2 mm` (older SD-53261-024 uses `±0.2/0.25/0.3`).
+- `tab_width` and `tab_length` are `-` (defined for power case tabs; fitting nail pads are in `lands.csv`). Neither document has a UL/IEC/VDE rating table.
