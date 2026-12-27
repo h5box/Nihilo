@@ -1,0 +1,24 @@
+item,least,typical,most,unit,condition,page
+comparators,-,1,-,x,-,1
+output,-,push-pull,-,-,-,1
+offset,-7.0,1.5,7.0,mV,-,3
+offset_hot,-,-,-,-,-,-
+hysteresis,1.5,3.3,6.5,mV,-,3
+bias_current,-,1,-,pA,-,3
+common_low,-0.3,-,-,V,-,3
+common_high,-,-,0.3,V,-,3
+delay_falling,-,4,8,us,overdrive=100mV; step=200mV CL=36pF,4
+delay_rising,-,4,8,us,overdrive=100mV; step=200mV CL=36pF,4
+output_low,-,-,0.2,V,isink=2mA; VDD=5V,4
+output_high,-,-,0.2,V,isource=2mA; VDD=5V,4
+supply_current,0.3,0.6,1.0,uA,-,3
+supply_current_of,-,one,-,-,-,3
+reference,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,3
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VDD,-,-,pin=OUT,3
+counts_from,-,VDD,-,-,pin=VIN+,3

@@ -1,0 +1,10 @@
+- Push-pull CMOS/TTL comparator (OUT typed output, called Digital Output on p15). No reel quantity is printed for T (Tape and Reel), so packing is -.
+- MCP6541RT-I/OT (rotated) and MCP6541UT-E/OT (E-Temp -40..125 C) share SOT-23-5 with different pinouts (p1, p15); pins.csv is for MCP6541T-I/OT.
+- Abs max Analog Input (VIN+, VIN-) is VSS - 1.0 V to VDD + 1.0 V; VIN- over-supply 1.0V (from VDD) is omitted because facts.py strips trailing - in counts_from.
+- Abs max also lists input pin current +/-2 mA, |VDD - VSS| differential input, continuous output short-circuit, and MM ESD 400 V (HBM 4 kV).
+- amps is 30 mA (p3 abs max output/supply current); max on OUT is 2 mA (VOL test current at VDD = 5 V, p4).
+- offset +/-1.5 mV typ is entered unsigned (1.5 mV) with -7.0/7.0 mV limits; drift is +/-3 uV/C (no offset_hot table value).
+- bias_current is 1 pA typ at 25 C; at +85 C (I-Temp) it is 25 pA typ / 100 pA max (p3).
+- ambient uses Specified Temperature Range (-40..85 C, p6); note on p6 says I-Temp parts operate -40..125 C with reduced performance.
+- output_high (0.2 V max) is the drop below VDD from VOH >= VDD - 0.2 V at IOUT = -2 mA, VDD = 5 V (p4).
+- delay_falling/delay_rising are for 200 mV step, 100 mV overdrive, CL = 36 pF (p4); p47 mislabels MCP6541UT-E/LT as Industrial Temp.
