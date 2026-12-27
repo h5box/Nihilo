@@ -111,8 +111,12 @@ static double dac_volts(nh_part *p, const chip *c, int n, int k) {
     return volts < DAC_MARGIN ? DAC_MARGIN : volts > top - DAC_MARGIN ? top - DAC_MARGIN : volts;
 }
 
+/* opamp.c: one may hear a converter. */
+static void opamp_moved(nh_part *p, chip *c);
+
 /* Brings the source behind the pin in line. */
 static void dac_shows(nh_part *p, chip *c, int n, int k) {
+    opamp_moved(p, c);
     if (dac_has[n].pins < 0)
         return;
     const dac_pin *at = &dac_pins[dac_has[n].pins + k];

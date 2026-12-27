@@ -1,7 +1,7 @@
 // The page: the scene on the left, the sheets on the right, and the picture for picture.
 
 import { derived, effect, h, mount } from "./kit/core.js";
-import { Icon, Select, Tabs, Tool, drawings } from "./kit/widgets.js";
+import { Choice, Icon, Select, Tabs, Tool, drawings } from "./kit/widgets.js";
 import { plain, seconds, shown } from "./kit/numbers.js";
 import { T, lang, languages, locale, speak, t } from "./kit/words.js";
 import { TEXTS } from "./texts.js";
@@ -17,7 +17,7 @@ import "./panels/heat.js";
 import "./panels/checks.js";
 import { REPORT } from "./report-texts.js";
 
-const { about, begin, called, can, change, choose, found, history, joints, live, looked, now, own, pace, panels, run, sentence, sound, start, stop, stops, titled, view, what } = store;
+const { about, begin, called, can, change, choice, choose, found, from, history, joints, live, looked, now, own, pace, panels, run, sentence, sound, start, stop, stops, titled, there, use, view } = store;
 const RATES = [0.1, 0.25, 0.5, 1, 2, 4];
 /** Milliseconds between two readings of the numbers: nobody reads one that changes more often. */
 const BEAT = 120;
@@ -28,7 +28,7 @@ const FAULTS = 3;
 
 function Transport() {
   const name = () => t(view.running() ? "pause" : "play"), go = (f) => () => (sound.wake(), f());
-  const scenarios = () => [["", t("free")], ...what().scenarios.map((s) => [s.name, titled(s.name)])];
+  const scenarios = () => [["", t("free")], ...there().scenarios.map((s) => [s.name, titled(s.name)])];
   return h("div", { class: "bar", hidden: () => !can("run") },
     h("button", { type: "button", class: "go", "aria-label": name, title: name, onClick: go(() => run(!view.running.peek())) }, h(Icon, { name: () => (view.running() ? "pause" : "play") })),
     h(Tool, { icon: "again", label: T("again"), on: go(() => begin(now.scenario.peek())) }),
@@ -56,7 +56,8 @@ const doubts = derived(() => {
 function Origin() {
   const slow = () => now.pace() !== null && now.pace() < 0.97, state = () => (now.broken() ? "broken" : doubts().length ? "doubt" : slow() ? "slow" : "runs");
   return h("div", { class: "source", "data-state": state },
-    h("details", {}, h("summary", {}, h("span", {}, () => t(own()?.kind ?? "nothing")), h("span", { class: "num soft" }, () => (slow() ? t("slow", { pace: plain(100 * now.pace(), { maximumFractionDigits: 0 }) }) : ""))), h("p", {}, () => t(own() ? `${own().kind}_${about().kind}` : "nothing_more"))));
+    h("details", {}, h("summary", {}, h("span", {}, () => t(from() ?? "nothing")), h("span", { class: "num soft" }, () => (slow() ? t("slow", { pace: plain(100 * now.pace(), { maximumFractionDigits: 0 }) }) : ""))), h("p", {}, () => t(from() ? `${from()}_${about().kind}` : "nothing_more")),
+      () => choice() && h(Choice, { of: from, on: use, all: [["own", T("simple")], ["wire", T("full")]] })));
 }
 
 /** What is wrong and what is doubtful, above the picture, where it moves nothing. */

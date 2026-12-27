@@ -17,7 +17,7 @@ use crate::bundle::{File, bundle};
 use crate::demo::{self, Setup, hashed, without_blank};
 use crate::known::Known;
 use crate::small;
-use crate::stages::{Sound, building, running};
+use crate::stages::{Seen, Sound, building, keep_report, report_of, running};
 use crate::things::{self, How, Meter, control, lamps, meters, thing};
 use crate::view::{self, escaped, fill};
 use crate::watch::page as machine_page;
@@ -42,9 +42,11 @@ const FILES: &[File] = &[
     ("page/main.js", include_str!("../page/main.js")),
     ("page/store.js", include_str!("../page/store.js")),
     ("page/sources.js", include_str!("../page/sources.js")),
+    ("page/wire.js", include_str!("../page/wire.js")),
     ("page/poses.js", include_str!("../page/poses.js")),
     ("page/texts.js", include_str!("../page/texts.js")),
     ("page/names.js", include_str!("../page/names.js")),
+    ("page/notes.js", include_str!("../page/notes.js")),
     ("page/pieces.js", include_str!("../page/pieces.js")),
     ("page/stage.js", include_str!("../page/stage.js")),
     ("page/scene.js", include_str!("../page/scene.js")),
@@ -214,8 +216,14 @@ pub(crate) fn of_device(
     let own = moves
         .is_some()
         .then(|| json!({ "kind": "own", "can": ["begin", "set", "say", "run", "rate"], "setup": told_by_name(d, &setup, &meters) }));
+    let mut report = view::told(&k.scene(d, &s.remarks(&k.found), false));
+    if k.runs.is_empty() {
+        report = report_of(&s.project).unwrap_or(report);
+    } else {
+        keep_report(&s.project, Seen::Draft, &report);
+    }
     let data = json!({
-        "about": { "kind": "device", "name": d.name, "brief": d.brief },
+        "about": { "kind": "device", "name": d.name, "brief": d.brief, "from": { "board": from(d.said(&["board"]), ""), "case": from(d.said(&["enclosure"]), "") } },
         "words": spoken(words, &said),
         "scene": {
             "links": [{ "name": d.name, "parent": null, "moves": "Not", "pose": Pose::NONE, "stands": Pose::NONE }],
@@ -226,7 +234,7 @@ pub(crate) fn of_device(
         "what": what_device(d, &setup, &meters),
         "own": own,
         "found": [],
-        "report": [view::told(&k.scene(d, &s.remarks(&k.found), false))],
+        "report": [report],
     });
     Ok(Some(Page { name: d.name.clone(), data, worker: DEVICE, wasm: moves.map(|m| m.0.clone()).unwrap_or_default() }))
 }
@@ -256,14 +264,23 @@ fn what_device(d: &Design, s: &Setup, meters: &[Meter]) -> Value {
     json!({
         "things": things::of_device(d, s, &|_| false).into_iter().chain(meters.iter().map(|m| m.thing(d))).collect::<Vec<_>>(),
         "scenarios": s.stories.iter().map(|x| json!({ "name": x.name, "seconds": x.seconds })).collect::<Vec<_>>(),
-        "tree": parts(d, &does, 0, ""),
+        "tree": parts(d, &does, 0, "", ""),
+    })
+}
+
+/// Where something stands in the source: `hub/hw/main.nhl:12` from the directory of the project. `dir`: that of a device in it, or nothing.
+/// What a package has brought is named by the package.
+fn from(at: Option<&Span>, dir: &str) -> Option<String> {
+    at.map(|s| {
+        if dir.is_empty() || !s.file.starts_with("hw/") { format!("{}:{}", s.file, s.line) } else { format!("{dir}/{}:{}", s.file, s.line) }
     })
 }
 
 /// The parts, those of a module of the source below its name.
 ///
-/// `does`: parts with which somebody does something. `board`: its number in the scene. `before`: stands before every name, `hub/`.
-fn parts(d: &Design, does: &BTreeSet<PartId>, board: usize, before: &str) -> Vec<Value> {
+/// `does`: parts with which somebody does something. `board`: its number in the scene. `before`: stands before every name, `hub/`. `dir`: where
+/// its source is, from the directory of the project.
+fn parts(d: &Design, does: &BTreeSet<PartId>, board: usize, before: &str, dir: &str) -> Vec<Value> {
     use PartClass::*;
     let one = |id: PartId, name: &str| {
         let (p, def) = (&d.parts[id], d.def(id));
@@ -273,6 +290,7 @@ fn parts(d: &Design, does: &BTreeSet<PartId>, board: usize, before: &str) -> Vec
             "id": format!("{before}{}", p.path), "name": name, "kind": def.name, "brief": def.brief, "refdes": p.refdes, "nets": nets,
             "value": p.value.map(|v| format_si(v.value, v.unit)), "minor": small && !does.contains(&id),
             "at": if def.on_board() { json!({ "board": board, "part": id }) } else { Value::Null },
+            "from": from(p.origin.as_ref(), dir),
         })
     };
     // Where a module has the name of a part, as the capacitors that belong to a chip, they are below that.
@@ -307,6 +325,8 @@ pub(crate) fn machine(project: &MachineProject, words: &Words, ctx: &mut Context
     };
     let m = ready.c.machine.clone().expect("`ready` gives only what has a machine");
     let models = models(&ready, &m, ctx);
+    // What `fab` or a page of the board itself has found out. Whoever looks at a machine does not wait for it.
+    let reports: Vec<Option<Value>> = ready.c.devices.iter().map(|u| report_of(&u.project)).collect();
     let (boards, plain) = boards(&m, &ready, &models.0);
     ready.diags.extend(models.1);
     for (link, solid) in plain {
@@ -339,7 +359,7 @@ pub(crate) fn machine(project: &MachineProject, words: &Words, ctx: &mut Context
         "what": what,
         "own": own,
         "found": [],
-        "report": boards.iter().map(|_| Value::Null).collect::<Vec<_>>(),
+        "report": boards.iter().map(|b| b["unit"].as_u64().and_then(|u| reports[m.units[u as usize].design].clone())).collect::<Vec<_>>(),
     });
     let out = Outcome { diags: ready.diags, sources: ready.c.sources.clone(), ..Outcome::default() };
     Ok(Ok((Page { name: m.name.clone(), data, worker, wasm }, out)))
@@ -437,14 +457,21 @@ fn what_machine(m: &Machine, ready: &machine_page::Ready, boards: &[Value]) -> V
     let unit = |(i, u): (usize, &Unit)| {
         let d = &m.designs[u.design];
         let board = boards.iter().position(|b| b["unit"] == json!(i));
-        let children = board.map(|b| parts(d, &BTreeSet::new(), b, &format!("{}/", u.name))).unwrap_or_default();
+        let children =
+            board.map(|b| parts(d, &BTreeSet::new(), b, &format!("{}/", u.name), &ready.c.devices[u.design].place)).unwrap_or_default();
         let at = board.map(|b| json!({ "board": b })).or(on(u).map(|l| json!({ "link": l, "name": u.name })));
-        json!({ "id": format!("unit {}", u.name), "name": u.name, "kind": d.name, "brief": d.brief, "folded": true, "at": at, "children": children })
+        json!({ "id": format!("unit {}", u.name), "name": u.name, "kind": d.name, "brief": d.brief, "folded": true, "at": at, "from": from(u.origin.as_ref(), ""), "children": children })
     };
     let units = |link: Option<usize>| -> Vec<Value> { m.units.iter().enumerate().filter(|(_, u)| on(u) == link).map(unit).collect() };
     let moves =
         |i: usize| m.joints.iter().zip(&ready.moving.joints).find(|(j, l)| **l == i && j.kind != JointKind::Fixed).map(|(j, _)| &j.name);
-    let link = |(i, l): (usize, &nihilo_motion::film::Shown)| json!({ "id": of(i), "name": l.name, "kind": "link", "joint": moves(i), "at": { "link": i }, "children": units(Some(i)) });
+    // The joint that moves it, or else the link itself: whoever wants something else there changes one of these lines.
+    let born = |i: usize| {
+        let joint = m.joints.iter().zip(&ready.moving.joints).find(|(j, l)| **l == i && j.kind != JointKind::Fixed);
+        let body = m.links.iter().zip(&ready.moving.links).find(|(l, at)| **at == i && l.name == film.links[i].name);
+        body.and_then(|(l, _)| l.origin.as_ref()).or(joint.and_then(|(j, _)| j.origin.as_ref()))
+    };
+    let link = |(i, l): (usize, &nihilo_motion::film::Shown)| json!({ "id": of(i), "name": l.name, "kind": "link", "joint": moves(i), "at": { "link": i }, "from": from(born(i), ""), "children": units(Some(i)) });
     let plans = list(setup.map(|s| &s["plans"]));
     json!({
         "things": things,

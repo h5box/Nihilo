@@ -25,7 +25,7 @@ class Host {
     if (this.since) this.tell({ is: "pace", pace: (this.run.now() - this.from) / ((now - this.since) / 1000) / this.rate, busy: this.worked / (now - this.since), speed: (this.run.now() - this.from) / (this.worked / 1000) });
     Object.assign(this, { since: now, from: this.run.now(), worked: 0 });
   }
-  /** All of `deeds` at their moments, and on to `until`. The page hears where each control stands then, for the beginning has told it otherwise. */
+  /** All of `deeds` at their moments, and on to `until`. The page hears where each control stands then. */
   redo({ scenario, deeds, until, run }) {
     this.number = run;
     this.run.does({ do: "begin", scenario });

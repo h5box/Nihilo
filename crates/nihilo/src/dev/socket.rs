@@ -528,6 +528,7 @@ fn sha1(text: &[u8]) -> [u8; 20] {
 
 #[cfg(test)]
 mod tests {
+    use super::super::Served;
     use super::*;
 
     const SUMS: [(usize, &str); 7] = [
@@ -554,6 +555,28 @@ mod tests {
         for (n, sum) in SUMS {
             assert_eq!(hex(&sha1(&vec![b'a'; n])), sum, "{n}");
         }
+    }
+
+    /// The simulation that the page of a machine has, for a page that was opened as a file as well
+    #[test]
+    fn a_module_is_served() {
+        let (events, _heard) = std::sync::mpsc::channel();
+        let page = Page::default();
+        let door = Door::open(false, 0, page.clone(), events).unwrap();
+        let asks = |word: &str| {
+            let mut s = TcpStream::connect(door.at).unwrap();
+            write!(s, "GET /{word}/module HTTP/1.1\r\nHost: {}\r\nOrigin: null\r\n\r\n", door.at).unwrap();
+            let mut said = Vec::new();
+            s.read_to_end(&mut said).unwrap();
+            said
+        };
+        assert!(asks(&door.word).starts_with(b"HTTP/1.1 404 "));
+        *page.lock().unwrap() = Arc::new(Served { module: b"\0asm and more".to_vec(), ..Default::default() });
+        let said = asks(&door.word);
+        let head = String::from_utf8_lossy(&said);
+        assert!(said.starts_with(b"HTTP/1.1 200 OK\r\n") && said.ends_with(b"\r\n\r\n\0asm and more"), "{head}");
+        assert!(head.contains("Content-Type: application/wasm\r\n") && head.contains("Access-Control-Allow-Origin: null\r\n"), "{head}");
+        assert!(asks(&"0".repeat(32)).starts_with(b"HTTP/1.1 404 "));
     }
 
     fn all(bytes: &[u8]) -> Vec<Result<Came, End>> {

@@ -12,7 +12,7 @@ use crate::page::{LINK, document};
 use crate::sim::short;
 use crate::step::{Curve, Heard, Ready, Request, Server, Turn};
 use nihilo_ir::{Diag, Diags, Frame, PartId};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
@@ -100,6 +100,12 @@ enum More {
     Rate {
         rate: f64,
     },
+    /// What people have said about things on the page, in `build/dev/notes.json`: `add` says something more, `drop` takes the one with this number
+    /// away.
+    Notes {
+        add: Option<Note>,
+        drop: Option<u64>,
+    },
     /// What there is to say, once everything runs that has been saved until now.
     Now,
     /// What the page is drawn from, as it is now: these blocks of it, or all.
@@ -110,7 +116,31 @@ enum More {
 }
 
 /// Names of [`More`], in its order.
-const MORE: [&str; 11] = ["rows", "shows", "stop", "listen", "take", "give", "restart", "play", "rate", "now", "page"];
+const MORE: [&str; 12] = ["rows", "shows", "stop", "listen", "take", "give", "restart", "play", "rate", "notes", "now", "page"];
+/// Of one note, in bytes, and how many there can be.
+const NOTE: usize = 4000;
+const NOTES: usize = 200;
+
+/// What somebody has said about something that he pointed at.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Note {
+    /// Given by whoever writes it down.
+    #[serde(default)]
+    number: u64,
+    text: String,
+    /// What it is about by its name in the source, `hub/sw`, or a word such as `lid`; nothing: all of it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    about: Option<String>,
+    /// Where that stands in the source: `hw/main.nhl:50`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    from: Option<String>,
+    /// The place that was pointed at, in millimetres in the axes of the board or the link `on`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    on: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    at_mm: Option<[f64; 3]>,
+}
 
 struct Rows {
     number: u16,
@@ -540,7 +570,7 @@ impl Wire<'_> {
                     self.binds();
                 }
                 let text = format!("{round}  what runs is the same as before");
-                let hello = self.server.as_ref().map(|s| s.hello());
+                let hello = self.described();
                 self.announce(&json!({ "told": "same", "round": round, "hello": hello, "seconds": self.now() }), &text);
             }
             return;
@@ -611,7 +641,7 @@ impl Wire<'_> {
         self.settles(was);
         self.binds();
         let took = self.saved.1.elapsed().as_secs_f64();
-        let hello = self.server.as_ref().map(|s| s.hello());
+        let hello = self.described();
         let mut event = json!({ "told": "new", "round": next.round, "hello": hello, "seconds": now, "was": was, "took": took });
         event["left_out"] = json!(next.left_out);
         self.stands(&mut event);
@@ -749,13 +779,21 @@ impl Wire<'_> {
     // -----------------------------------------------------------------------
     // Guests
 
+    /// The first line of `nihilo step`, and what can be asked of this one
+    fn described(&self) -> Option<Value> {
+        let server = self.server.as_ref()?;
+        let mut hello = server.hello();
+        let can = [("play", true), ("rate", !self.steps), ("go", server.is_ordered())];
+        hello["can"] = json!(can.iter().filter(|(_, can)| *can).map(|(word, _)| word).collect::<Vec<_>>());
+        Some(hello)
+    }
+
     fn hello(&self) -> Value {
-        let nothing = || json!({ "protocol": 1, "name": null, "terminals": [], "stimuli": {}, "nets": [], "values": {} });
-        let mut hello = self.server.as_ref().map_or_else(nothing, |s| s.hello());
+        let nothing = || json!({ "protocol": 1, "name": null, "terminals": [], "stimuli": {}, "nets": [], "values": {}, "can": [] });
+        let mut hello = self.described().unwrap_or_else(nothing);
         hello["clock"] = json!(if self.steps { "steps" } else { "wall" });
         hello["commands"] = json!(self.commands.map(|(who, _)| who));
         hello["rate"] = json!(if self.steps { None } else { Some(self.rate) });
-        hello["can"] = json!(if self.steps { &["play"][..] } else { &["play", "rate"] });
         self.stands(&mut hello);
         hello["seconds"] = json!(self.now());
         hello["round"] = json!(self.round);
@@ -1030,11 +1068,46 @@ impl Wire<'_> {
         }
     }
 
+    /// The file is the truth: whoever has done what a note asks for takes it out there.
+    fn notes(&mut self, add: Option<Note>, drop: Option<u64>) -> Result<Value, Diag> {
+        let at = self.folder.join("notes.json");
+        let mut all: Vec<Note> = match std::fs::read_to_string(&at) {
+            Ok(text) => serde_json::from_str(&text)
+                .map_err(|e| wrong(format!("{} is no list of notes: {e}", at.display()), "repair it, or delete it"))?,
+            Err(_) => Vec::new(),
+        };
+        let changes = add.is_some() || drop.is_some();
+        let mut said = String::new();
+        if let Some(note) = add {
+            if note.text.trim().is_empty() || note.text.len() > NOTE || all.len() >= NOTES {
+                return Err(wrong(
+                    format!("a note has 1 to {NOTE} bytes of text, and there are {NOTES} at the most"),
+                    "shorten it, or drop others",
+                ));
+            }
+            let place = [&note.about, &note.from].map(|x| x.as_deref().unwrap_or_default());
+            said = format!("somebody says, and it stands in build/dev/notes.json: {} {}: {}", place[0], place[1], note.text);
+            let number = all.iter().map(|n| n.number).max().unwrap_or(0) + 1;
+            all.push(Note { number, ..note });
+        }
+        all.retain(|n| Some(n.number) != drop);
+        let told = json!({ "told": "notes", "notes": all });
+        if changes {
+            let text = serde_json::to_string_pretty(&all).expect("a note is plain data");
+            nihilo_lang::replace_file(&at, format!("{text}\n"))
+                .map_err(|e| Diag::error("T001", format!("cannot write {}: {e}", at.display())))?;
+            self.unwritten = true;
+            self.announce(&told, &said);
+        }
+        Ok(json!({ "notes": all }))
+    }
+
     fn more(&mut self, who: u64, request: More) -> Result<Value, Diag> {
         match request {
             More::Rows { of, every } => return self.rows(who, of, every, false),
             More::Shows { of, every } => return self.rows(who, of, every, true),
             More::Page { blocks } => return self.data(&blocks),
+            More::Notes { add, drop } => return self.notes(add, drop),
             // It is answered when it is known.
             More::Now => {}
             More::Stop { rows } => {

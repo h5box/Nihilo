@@ -95,7 +95,7 @@ try {
       if ((await shot_()) === whole) wrong("nobody sees the net that is chosen");
       await nets.selectOption({ index: 0 });
     }
-    if (told.tabs.includes("heat")) {
+    if (await page.evaluate(() => nihilo.report()?.[0]?.heat)) {
       await go("heat");
       if ((await shot_()) === whole) wrong("nobody sees the temperatures");
     }
@@ -126,8 +126,17 @@ try {
     const [stood, numbers] = [await at(), (await values()).length];
     await page.evaluate(async () => { nihilo.run(false); await nihilo.change("own", structuredClone(nihilo.own())); });
     await until(page, "the new simulation", async () => (await page.evaluate(() => nihilo.now.anew())) ? (await at()) < 1 : (await at()) >= stood - 0.1);
-    const moved = await page.evaluate(() => nihilo.controls().filter((c) => nihilo.now.controls().get(c.id) === undefined).map((c) => c.id));
-    if (moved.length) wrong("nobody knows where these stand:", moved.join(", "));
+    // A slider stands where the new one has it, soon after the beginning and later.
+    const slides = await page.evaluate(() => nihilo.controls().find((c) => c.kind === "slider")?.id);
+    if (slides) for (const seconds of [0.05, 1.5]) {
+      const told = () => page.evaluate((id) => nihilo.controlValue(nihilo.controls().find((c) => c.id === id)), slides);
+      await page.evaluate((id) => { const c = nihilo.controls().find((c) => c.id === id); nihilo.begin(null), nihilo.set(c, c.range[1]); }, slides);
+      const set = await told();
+      await until(page, `${seconds} s`, async () => { const t = await at(); return t >= seconds && t < seconds + 5; });
+      await page.evaluate(async () => { nihilo.run(false); await nihilo.change("own", structuredClone(nihilo.own())); });
+      await page.waitForTimeout(500);
+      if ((await told()) !== set) wrong(`${slides} stood at ${set}, and with another simulation at ${await told()}`);
+    }
     if ((await values()).length !== numbers) wrong("the new simulation has other numbers");
   }
 

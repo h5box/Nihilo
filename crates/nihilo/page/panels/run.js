@@ -23,7 +23,8 @@ panels.add({
     return [
       hands.length > 0 && h(Actions, {}, hands.map(one)),
       others.length > 0 && h("div", {}, others.map(one)),
-      joints().length > 0 && h(Section, { title: T("joints") }, can("hold") && h(Note, {}, T("drag")), grouped(joints(), (j) => h(Joint, { of: j })),
+      can("hold") && !can("joint") && h(Section, {}, h(Note, {}, T("drag"))),
+      joints().length > 0 && can("joint") && h(Section, { title: T("joints") }, can("hold") && h(Note, {}, T("drag")), grouped(joints(), (j) => h(Joint, { of: j })),
         h("div", { class: "do under" }, h(Button, { on: () => move(Object.fromEntries(joints.peek().map((j) => [j.id, j.value]))) }, T("at_rest")))),
       terminals().map((x) => h(Terminal, { of: x })),
       rest.length > 0 && h(More, { id: "rest", open: view.open, title: T("more") }, lazy(() => rest.map(one))),

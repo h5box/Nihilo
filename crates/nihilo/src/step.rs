@@ -307,6 +307,11 @@ impl Server {
         Ok(Request::Step { seconds: 0.0, send, set: BTreeMap::new(), volts: Vec::new() })
     }
 
+    /// Whether the source says in which words, so [`Server::goes`] has some.
+    pub fn is_ordered(&self) -> bool {
+        self.stand.as_ref().is_some_and(|s| s.whole.machine.commands.is_some())
+    }
+
     /// Begins anew, and plays this scenario from there on. What it expects is for `nihilo sim`. Tells what it does to stimuli.
     pub fn plays(&mut self, name: &str) -> Result<Vec<Turn>, Diag> {
         let none =

@@ -65,7 +65,6 @@ class Own extends Simulator {
     this.wake(story?.ambient ?? 25);
     this.glides = [];
     this.values = new Map(this.setup.knobs.map((k) => [k.id, k.now]));
-    for (const [id, value] of this.values) this.page({ is: "set", id, value });
     for (const l of this.setup.lamps) this.page({ is: "show", id: l.id, amps: 0 });
     this.plan = story && { ...story, steps: story.steps.slice() };
   }

@@ -123,7 +123,12 @@ let held = null;
 const tip = cell(null), cord = cell(null), cursor = cell("");
 const reach = { metres: 0, most: 0 };
 const hands = {
-  picked(hit) { const node = hit && nodeOf(hit); choose(node && view.chosen.peek() !== node.id ? node.id : null); },
+  picked(hit) {
+    const node = hit && nodeOf(hit), again = node && view.chosen.peek() === node.id;
+    const { body } = hit ?? {}, link = body && scene.peek().links[body.link]?.name;
+    // What has no name of its own is what it is: `lid`.
+    choose(node && !again ? node.id : null, hit && !again ? { kind: body.kind, on: link ? `link ${link}` : "board", at_mm: hit.point.map((v) => Math.round(v * 1e5) / 100) } : null);
+  },
   hovered(hit, x, y) {
     const node = hit && nodeOf(hit);
     cursor.set(hit && (node || button(hit)) ? "on" : "");
