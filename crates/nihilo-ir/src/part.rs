@@ -116,6 +116,9 @@ pub struct PartDef {
     /// What has to be bought with every piece: the pin header of a module that
     /// comes without one.
     pub accessories: Vec<Accessory>,
+    /// Of a connector: what is bought for the end of a cable that goes into it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub mates: Vec<Mate>,
     /// Delivered with the device and wired to it, but not soldered to the board: a motor, a
     /// battery, a cable.
     #[serde(default)]
@@ -693,6 +696,9 @@ pub struct StimulusDef {
     /// scenarios make of it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub instrument: bool,
+    /// Neither a hand nor the weather does it to a finished device: only tests set it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub aside: bool,
     pub brief: String,
     /// It is the same for every board on the bench, and a person can tell what it is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1263,6 +1269,15 @@ pub enum CplProof {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Accessory {
     pub count: u32,
+    pub brief: String,
+    pub source: Sourcing,
+}
+
+/// The housing at the end of a cable, or the contact that is crimped to a wire of it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Mate {
+    /// One for each contact that gets a wire, else one for the plug.
+    pub each: bool,
     pub brief: String,
     pub source: Sourcing,
 }

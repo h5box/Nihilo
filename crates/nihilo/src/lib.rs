@@ -10,10 +10,12 @@ mod bed_picture;
 mod beds;
 mod board_picture;
 mod bones;
+mod cables;
 mod card;
 mod check;
 mod compare;
 mod decompile;
+pub mod demo;
 mod deploy;
 mod diff;
 mod dressed;
@@ -29,6 +31,7 @@ mod import;
 mod init;
 mod jig_sheet;
 mod known;
+mod labels;
 mod live;
 pub mod mcp;
 mod motion;
@@ -40,12 +43,13 @@ mod picture;
 mod pieces;
 mod play;
 mod prints;
+mod record;
 mod redteam;
 mod replay;
 mod report;
 mod scene;
 mod sim;
-mod small;
+pub mod small;
 mod solids;
 mod stages;
 pub mod step;
@@ -55,6 +59,7 @@ pub mod view;
 mod warmth;
 mod weight;
 mod whole;
+mod wiring;
 mod words;
 
 use nihilo_ir::{Diag, Diags, Summary};
@@ -125,6 +130,8 @@ commands! {
     evolve: Evolve, Effect::Build;
     /// Make the small form of the device, play every scenario with it and in full, and say how fast it is and where the two differ
     small: Small, Effect::Build;
+    /// Write build/demo/index.html, one page on which people press, turn and plug in what the device has, and see and hear it answer
+    demo: Demo, Effect::Build;
     /// Attack the simulated device: supply, sparks, heat, cut power, disturbed buses
     redteam: Redteam, Effect::Build;
     /// Name what can break in the device, every part by itself, in the words that `exclude` takes

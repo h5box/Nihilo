@@ -1,0 +1,20 @@
+part,item,least,typical,most,condition,page
+all,chemistry,-,alkaline,-,-,1
+all,nominal_voltage,-,1.5V,-,-,1
+all,capacity,-,-,-,-,-
+all,charge_voltage,-,-,-,-,-
+all,charge_current,-,-,-,-,-
+all,cutoff_voltage,-,0.8V,-,-,1
+all,ac_ohms,-,-,-,-,-
+all,dc_ohms,-,-,-,-,-
+all,discharge_curve,-,1.50V,-,used=0% rate=50mA,1
+all,discharge_curve,-,1.38V,-,used=20% rate=50mA,1
+all,discharge_curve,-,1.32V,-,used=40% rate=50mA,1
+all,discharge_curve,-,1.25V,-,used=60% rate=50mA,1
+all,discharge_curve,-,1.18V,-,used=80% rate=50mA,1
+all,discharge_curve,-,1.00V,-,used=100% rate=50mA,1
+all,charge_ambient,-,-,-,-,-
+all,cycles,-,-,-,-,-
+all,mass,-,23.0g,-,-,1
+all,protection,-,no,-,-,1
+all,plug,-,-,-,-,-

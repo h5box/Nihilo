@@ -1,0 +1,58 @@
+package "1.0.0"
+brief "4 buffers, three-state, 1.65 V to 3.6 V, TSSOP-14; and 1 more"
+
+use logic/gate
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SCAS290T, revision T,
+// SEPTEMBER 2024.
+part Sn74lvc125a {
+    class logic
+    brief "SN74LVC125A, 4 buffers, three-state, 1.65 V to 3.6 V, TSSOP-14; and 1 more"
+    param version text
+    catalog "sn74lvc125a.csv"
+    pin 1 1OE input supply VCC vih 0.75 -24mV vil 0.114 389mV capacitance 5pF leakage 20uA absolute -0.5V..6.5V required
+    pin 2 1A input supply VCC vih 0.75 -24mV vil 0.114 389mV capacitance 5pF leakage 20uA absolute -0.5V..6.5V required
+    pin 3 1Y output supply VCC drive 33.3ohm absolute -0.5V.. over-supply 0.5V off-while 1OE high max 24mA
+    pin 4 2OE input supply VCC vih 0.75 -24mV vil 0.114 389mV capacitance 5pF leakage 20uA absolute -0.5V..6.5V required
+    pin 5 2A input supply VCC vih 0.75 -24mV vil 0.114 389mV capacitance 5pF leakage 20uA absolute -0.5V..6.5V required
+    pin 6 2Y output supply VCC drive 33.3ohm absolute -0.5V.. over-supply 0.5V off-while 2OE high max 24mA
+    pin 7 GND ground
+    pin 8 3Y output supply VCC drive 33.3ohm absolute -0.5V.. over-supply 0.5V off-while 3OE high max 24mA
+    pin 9 3A input supply VCC vih 0.75 -24mV vil 0.114 389mV capacitance 5pF leakage 20uA absolute -0.5V..6.5V required
+    pin 10 3OE input supply VCC vih 0.75 -24mV vil 0.114 389mV capacitance 5pF leakage 20uA absolute -0.5V..6.5V required
+    pin 11 4Y output supply VCC drive 33.3ohm absolute -0.5V.. over-supply 0.5V off-while 4OE high max 24mA
+    pin 12 4A input supply VCC vih 0.75 -24mV vil 0.114 389mV capacitance 5pF leakage 20uA absolute -0.5V..6.5V required
+    pin 13 4OE input supply VCC vih 0.75 -24mV vil 0.114 389mV capacitance 5pF leakage 20uA absolute -0.5V..6.5V required
+    pin 14 VCC power-in draws 20mA operating 1.65V..3.6V absolute -0.5V..6.5V
+    param truth number 2
+    param enable number 0
+    param delay time 2.5ns
+    param delay_at voltage 3.3V
+    param slow time 4.5ns
+    param slow_at voltage 1.8V
+    param quiet current 40uA
+    param uneasy current 5mA
+    param uneasy_drop voltage 600mV
+    need decoupling VCC 100nF within 5mm
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees."
+    assumes "The resistance of its outputs is the highest guaranteed voltage divided by its current, 800 mV at 24 mA."
+    assumes "That an input takes the additional current when it is 600 mV below the supply is an estimate."
+    assumes "The supply at which it begins to work is an estimate, 0.85 times the lowest."
+    behavior "logic/gate/gate.c" { symbol gate; supply VCC on 1.4V off 1.24V }
+    rating { watts 500mW; theta-ja theta-ja; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc125a.pdf"
+    }
+    footprint "TSSOP-14" {
+        dual 14 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm rect
+        pin1 -4.15mm 1.95mm
+        body 4.4mm x 5mm x 1.2mm color "#202020"
+    }
+    footprint "SOIC-14" {
+        dual 14 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 3.81mm
+        body 3.9mm x 8.65mm x 1.75mm color "#202020"
+    }
+    body 4.4mm x 5mm x 1.2mm color "#202020"
+}

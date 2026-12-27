@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Same Sky,-,-,-,-,1
+all,title,SERIES: SJ-352X-SMT | DESCRIPTION: AUDIO JACK,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.07,-,-,-,-,4
+all,date,04/15/2025,-,-,-,-,1
+all,address,https://www.sameskydevices.com/product/resource/sj-352x-smt.pdf,-,-,-,-,-
+all,sha256,ed1011dd2d9b3c98b9808c5dfa065b7b29d3f8a523dc48fddd81c11b6b569127,-,-,-,-,-
+all,pages,4,-,-,-,-,-
+all,number,SJ-3523-SMT-TR,SJ-3523-SMT,-25C..85C,reel 1000,-,1

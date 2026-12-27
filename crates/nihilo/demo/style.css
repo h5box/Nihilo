@@ -1,0 +1,81 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fbfaf7, #171614); --ink: light-dark(#171513, #efece6); --soft: light-dark(#5d5852, #b1aaa0); --line: light-dark(#d9d4ca, #3a3733);
+  --brick: light-dark(#c8371e, #f0674e); --press: light-dark(#171513, #efece6); --pressed: light-dark(#fff, #171513); --fill: light-dark(#f1eee7, #23211e);
+}
+* { box-sizing: border-box; min-width: 0 }
+html { height: 100%; -webkit-text-size-adjust: 100% }
+body { margin: 0; background: var(--bg); color: var(--ink); overflow-x: clip; font: 16px/1.6 system-ui, -apple-system, "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif }
+p, h1, h2, pre { margin: 0 }
+[hidden] { display: none !important }
+button, input { font: inherit; color: inherit }
+button { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; touch-action: manipulation; cursor: pointer }
+:focus-visible { outline: 3px solid var(--brick); outline-offset: 2px }
+
+.room { position: relative; height: 62vh; height: 62svh; min-height: 320px; overflow: hidden; background: light-dark(#dcb68c, #6b4527); color: #171513; transition: color .5s }
+.room.night { color: #f6f3ee; background: #1d140d }
+header { text-shadow: 0 0 10px #fff9, 0 0 3px #fff6 }
+.room.night header { text-shadow: 0 0 16px #000a, 0 1px 3px #0008 }
+canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity .4s; touch-action: none; cursor: grab; outline-offset: -4px; -webkit-user-select: none; user-select: none }
+canvas.there { opacity: 1 }
+canvas:active { cursor: grabbing }
+header { position: absolute; left: 20px; right: 20px; top: 16px; pointer-events: none }
+h1 { font-size: clamp(26px, 3.4vw, 42px); line-height: 1.15; font-weight: 800; overflow-wrap: anywhere }
+header p { margin-top: 6px; max-width: 26em; font-size: 15px; line-height: 1.5 }
+.tools { position: absolute; right: 8px; bottom: 8px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px }
+.tools button { min-height: 44px; padding: 6px 14px; border: 0; border-radius: 22px; background: #fbfaf7d0; color: #171513; font-size: 15px }
+.night .tools button { background: #000a; color: #f6f3ee }
+.running { position: absolute; left: 12px; bottom: 14px; padding: 8px 14px; border-radius: 22px; background: #171513e0; color: #fff; font-size: 14px }
+
+.doubt { position: absolute; left: 20px; bottom: 62px; padding: 6px 14px; border-radius: 18px; background: #d99a1c; color: #171513; font-size: 14px; font-weight: 700; pointer-events: none }
+.faults.unsure { border-left-color: #d99a1c }
+
+/* What can be touched on the device itself. */
+.spot { position: absolute; left: 0; top: 0; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; touch-action: none }
+.spot.plug { border-radius: 14px }
+.spot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px solid currentColor; opacity: 0; transition: opacity .2s }
+.spot:hover::after { opacity: .3 }
+.spot.once::after { animation: here 1.9s ease-in-out 1.2s 2 }
+@keyframes here { 0%, 100% { opacity: 0; transform: scale(.9) } 50% { opacity: .8; transform: scale(1.06) } }
+@media (prefers-reduced-motion: reduce) { .spot.once::after { animation: none; opacity: .4 } }
+.broken { margin: 12px 20px; padding: 12px 16px; border-radius: 6px; background: #171513; color: #fff; overflow-wrap: anywhere }
+
+.panel { padding: 18px 20px 40px; display: grid; gap: 22px; align-content: start }
+h2 { font-size: 15px; font-weight: 700; color: var(--soft); margin-bottom: 8px }
+.do { display: flex; flex-wrap: wrap; gap: 8px }
+.do button, .row button, .chips button { min-height: 48px; padding: 8px 20px; border: 0; border-radius: 6px; font-weight: 700; background: var(--press); color: var(--pressed); transition: transform .08s, background .15s }
+.do button:active, .do button.busy { transform: translateY(1px); background: var(--brick); color: light-dark(#fff, #171513) }
+.do button[aria-pressed="false"], .chips button { background: var(--fill); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); font-weight: 600 }
+.do small { font-weight: 400; opacity: .75; margin-left: .5em }
+.knob { padding: 8px 0 }
+.knob label { display: flex; justify-content: space-between; gap: 12px; align-items: baseline }
+.knob output { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap }
+.knob small { display: block; color: var(--soft); font-size: 13px; line-height: 1.45 }
+input[type="range"] { width: 100%; height: 40px; margin: 0; accent-color: var(--brick); touch-action: pan-y }
+.knob.tick { display: flex; gap: 12px; align-items: flex-start; min-height: 44px }
+.knob.tick input { width: 22px; height: 22px; margin: 3px 0 0; flex: none; accent-color: var(--brick) }
+.knob.tick label { display: block }
+.chips { display: flex; flex-wrap: wrap; gap: 8px }
+.chips button { min-height: 44px; padding: 6px 14px; font-size: 15px }
+.chips button.busy { background: var(--brick); color: light-dark(#fff, #171513) }
+.hint { color: var(--soft); font-size: 14px; margin-bottom: 8px }
+pre { height: 10.5em; padding: 10px 14px; overflow: auto; border-radius: 6px; background: #171513; color: #d7e3ea; font: 14px/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere }
+.row { display: flex; gap: 8px; margin: 8px 0 }
+.row input { flex: 1; min-height: 48px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--fill) }
+details { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line) }
+summary { min-height: 48px; line-height: 48px; cursor: pointer; font-weight: 600 }
+details h3 { margin: 14px 0 0; font-size: 14px; font-weight: 700 }
+.faults { padding: 12px 16px; border-radius: 6px; border-left: 4px solid var(--brick); background: var(--fill); font-size: 14px; overflow-wrap: anywhere }
+.faults p + p { margin-top: 4px }
+.pace { font-size: 14px; color: var(--soft) }
+.pace.slow { color: var(--ink); padding: 12px 16px; border-radius: 6px; border-left: 4px solid #d99a1c; background: var(--fill) }
+.note { font-size: 13px; color: var(--soft); line-height: 1.55 }
+.link { border: 0; background: none; padding: 10px 0; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; color: var(--soft); justify-self: start }
+
+@media (min-width: 900px) {
+  #page { display: grid; grid-template-columns: 1fr 380px; height: 100vh }
+  .room { height: 100% }
+  .panel { overflow-y: auto; border-left: 1px solid var(--line) }
+  header { left: 32px; top: 24px }
+}
+@media (max-width: 899px) { html { scroll-padding-top: calc(max(52svh, 320px) + 12px) } header { right: 26% } .room { position: sticky; top: 0; z-index: 1 } .room { height: 52svh } header p { font-size: 14px } .running { bottom: 62px } .doubt { bottom: 108px } }

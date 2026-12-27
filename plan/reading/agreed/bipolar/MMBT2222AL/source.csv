@@ -1,0 +1,19 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,General Purpose Transistors NPN Silicon,-,-,-,-,1
+all,document,MMBT2222LT1/D,-,-,-,-,1
+all,revision,13,-,-,-,-,1
+all,date,"September, 2026",-,-,-,-,1
+all,address,https://www.onsemi.com/download/data-sheet/pdf/mmbt2222lt1-d.pdf,-,-,-,-,-
+all,sha256,d472655db16b45098051a42e39df292eb22e89f63a7b3ee0b2bc53e00f98a0fd,-,-,-,-,-
+all,pages,10,-,-,-,-,-
+all,number,MMBT2222ALT1G,SOT-23,-,reel 3000,-,6
+all,number,MMBT2222LT1G,SOT-23,-,reel 3000,volts=30V gate=5.0V collector_base=60V,6
+all,number,MMBT2222LT1G-NC,SOT-23,-,reel 3000,volts=30V gate=5.0V collector_base=60V,6
+all,number,MMBT2222ALT1G-NC,SOT-23,-,reel 3000,-,6
+all,number,SMMBT2222ALT1G,SOT-23,-,reel 3000,-,6
+all,number,SMMBT2222ALT1G-NC,SOT-23,-,reel 3000,-,6
+all,number,MMBT2222ALT3G,SOT-23,-,reel 10000,-,6
+all,number,MMBT2222ALT3G-NC,SOT-23,-,reel 10000,-,6
+all,number,SMMBT2222ALT3G,SOT-23,-,reel 10000,-,6
+all,number,SMMBT2222ALT3G-NC,SOT-23,-,reel 10000,-,6

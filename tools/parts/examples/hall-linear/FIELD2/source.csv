@@ -1,0 +1,8 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Example Works,-,-,-,-,1
+all,document,X-1,-,-,-,-,1
+all,revision,A,-,-,-,-,1
+all,date,May 2024,-,-,-,-,1
+all,address,https://example.com/x.pdf,-,-,-,-,-
+all,number,FIELD2A,SOT-23,-40C..125C,reel 3000,-,1
+all,number,FIELD2B,SOT-23,-40C..125C,reel 3000,sensitivity=60mV/mT,1

@@ -775,6 +775,7 @@ machine Arm {
     cable trunk from hub/j_out to drive1/j_in {
         length 400mm
         section 0.5mm2                    // or gauge 20, by AWG
+        bought "2 x 1.5 + 2 x 0.5" 0.9USD // what it is cut from, and what a metre costs, for the sum of `fab`
         over shoulder                     // joints that bend or twist it: `over pan tilt`
         wire VIN to VIN section 1.5mm2
         wire GND to GND section 1.5mm2
@@ -813,7 +814,8 @@ machine Line {
 
 What is in it has one more stroke in its name, `cabinet3/pump`, its parts `cabinet3/pump/q3`, and that is how cables, stops and scenarios name it. `on` holds
 the link of it on which all others hang; `without`, `with` and `set` are those of a unit and count instead of what stands in its own source. Its links, joints, cables, stops and
-buses become part of the machine around it, so `check` holds every rule on every level; weight, currents, metres of cable and the price of the parts are those of all. Its
+buses become part of the machine around it, so `check` holds every rule on every level; weight, currents, metres of cable and the price of the parts are those of all, and `check`
+adds up units, weight, cable and parts of each inner machine besides (`levels` with `--json`). Its
 scenarios stay where they are. Of its `limits` `mass` counts for itself, `ambient` has to cover that of the machine around it (J044), and for the rest those of the outermost count. `fed pump/V24` says in the inner machine that this supply comes from outside, so that it can be checked alone, too.
 
 **Links** do not bend. `box` and `cylinder` stand on their middle, up along z. With a `material` they are full: `aluminium`, `steel`,
@@ -912,7 +914,10 @@ scenario, `film.html` beside it, with the links as the solids of their `body`. T
 something else has worked out, such as a gait, and says what hits what on it (J026, J041): `time` in s, `JOINT.angle` in rad or
 `JOINT.position` in m, and for a base that moves `base.x`, `y`, `z` in m and `base.qw`, `qx`, `qy`, `qz`. `redteam` cuts and opens cables, holds
 joints and presses each stop while a joint is at its fastest (R003, R015, R016, R017), and lets firmware go mad after each stop (J025).
-`fab` packs all devices with `units.csv`, `cables.csv`, `purchase.csv` for the `quantity` of machines, and `order.md`.
+Of a machine with several boards `nihilo solids` and `fab` write three pages to be printed: `labels.html`, a label for each board with its name, its place, what is
+set on it and which cable goes where; `wiring.html`, a picture of who is joined to whom, of a long line only the ends, and the steps for boards and cables;
+`record.html`, an empty line for each board to be signed. `--words words.zh.csv` writes them in another language as well (M020).
+`fab` packs all devices with `units.csv`, `cables.csv`, `cable-kinds.csv`, `purchase.csv` for the `quantity` of machines, and `order.md`.
 
 ## What the compiler adds
 

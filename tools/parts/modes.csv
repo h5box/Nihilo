@@ -1,0 +1,15 @@
+# Converters that read a divider at MODE when their supply comes: kohm from MODE to ground and from the inner supply to MODE, what this
+# makes of the frequency and of the limit of the lower switch, and whether it lets the coil run backwards (`forced`) or leaves pulses out.
+sheet,below,above,frequency,limit,light,page
+step-down/TPS56C215,5.1,300,400kHz,11.5A,forced,17
+step-down/TPS56C215,10,200,400kHz,13.8A,forced,17
+step-down/TPS56C215,20,160,800kHz,11.5A,forced,17
+step-down/TPS56C215,20,120,800kHz,13.8A,forced,17
+step-down/TPS56C215,51,200,1200kHz,11.5A,forced,17
+step-down/TPS56C215,51,180,1200kHz,13.8A,forced,17
+step-down/TPS56C215,51,150,400kHz,11.5A,skips,17
+step-down/TPS56C215,51,120,400kHz,13.8A,skips,17
+step-down/TPS56C215,51,91,800kHz,11.5A,skips,17
+step-down/TPS56C215,51,82,800kHz,13.8A,skips,17
+step-down/TPS56C215,51,62,1200kHz,11.5A,skips,17
+step-down/TPS56C215,51,51,1200kHz,13.8A,skips,17

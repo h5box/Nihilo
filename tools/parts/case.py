@@ -1,6 +1,7 @@
 """The pads and the body of a case. Pads come from the maker's land pattern; without one the language works them out by
 IPC-7351 from the drawing of the case."""
 
+import math
 import re
 from sheet import Missing, number, plain
 
@@ -8,6 +9,8 @@ from sheet import Missing, number, plain
 DRILL_ROOM = 0.1
 # Copper around a hole on each side where the maker draws none, and what has to stay between two rings. Estimates.
 RING, GAP = 0.35, 0.6
+# The metal below a case: no opening for the paste is longer, mm, and together they cover this share, as in the makers' own stencils.
+PASTE, COVER = 2.0, 0.67
 
 
 def mm(value):
@@ -106,8 +109,8 @@ def turned(product, contacts):
         hole = [float(d) for d in drill.split("x")] if drill else []
         # The forms spell it either way.
         pads.append(["hole" if row["pad"].lower() == "hole" else row["pad"], float(x), float(y), float(w) if w else None, float(h) if h else None, hole])
-    named = {pad[0]: pad for pad in pads}
-    row = [named[c] for c in contacts if c in named]
+    # Of a contact with several lands the first says where it is; all of them count for the middle.
+    row = [next(pad for pad in pads if pad[0] == c) for c in contacts if any(pad[0] == c for pad in pads)]
     first = product.text("first")
     if len(row) > 1 and first in ("left", "right"):
         along = (row[1][1] - row[0][1], row[1][2] - row[0][2])
@@ -117,15 +120,27 @@ def turned(product, contacts):
             for pad in pads:
                 pad[1:5] = [-pad[2], pad[1], pad[4], pad[3]]
                 pad[5] = pad[5][::-1]
+    row = [pad for pad in pads if pad[0] in contacts]
     if row:
         dx = (min(p[1] for p in row) + max(p[1] for p in row)) / 2
         dy = row[0][2] if product.text("facing") == "side" else (min(p[2] for p in row) + max(p[2] for p in row)) / 2
+        if "EP" in contacts:
+            # A case without legs lies in the middle of its copper, whose rows need not be alike.
+            dx = (min(p[1] - (p[3] or 0) / 2 for p in row) + max(p[1] + (p[3] or 0) / 2 for p in row)) / 2
         for pad in pads:
             pad[1], pad[2] = pad[1] - dx, pad[2] - dy
     return pads
 
 
-def lines(pads):
+def windows(x, y, w, h):
+    """The openings for the paste on the metal below a case: under one that is open all over the part swims."""
+    across, along = (max(1, math.ceil(side / PASTE)) for side in (w, h))
+    one, other = (math.sqrt(COVER) * side for side in (w / across, h / along))
+    return [(x + w * ((i + 0.5) / across - 0.5), y + h * (0.5 - (j + 0.5) / along), one, other) for i in range(across) for j in range(along)]
+
+
+def lines(pads, metal="EP"):
+    """`metal`: the pad below the case, or below its tab."""
     out, guessed = [], False
     holes = [p for p in pads if p[5] and p[0] != "hole"]
     steps = [max(abs(a[1] - b[1]), abs(a[2] - b[2])) for a in holes for b in holes if a is not b]
@@ -144,8 +159,29 @@ def lines(pads):
         else:
             if w is None:
                 raise Missing("lands " + num + ": its size")
-            out.append("pad %s rect %s x %s %s" % (num, mm(w), mm(h), at))
+            below = num == metal and min(w, h) > PASTE
+            out.append("pad %s rect %s x %s %s%s" % (num, mm(w), mm(h), at, " no-paste" if below else ""))
+            out += ["pad %s rect %s x %s at %s %s" % (num, *(mm(v) for v in (one[2], one[3], one[0], one[1]))) for one in (windows(x, y, w, h) if below else [])]
     return out, guessed
+
+
+def backed(product, pads):
+    """The land of a tab that leaves the case behind it, where lands.csv draws the leads all on the other side."""
+    if not (product.of("lands") and product.size("tab_length") and "EP" not in pads):
+        return None
+    lands = turned(product, pads)
+    tab = max(lands, key=lambda pad: (pad[3] or 0) * (pad[4] or 0))
+    # Two lands that hold a connector are none.
+    return tab if all(pad[1] * tab[1] < 0 for pad in lands if pad is not tab) else None
+
+
+def behind(product, pads):
+    """Where along x the middle of a case with a tab lies: it ends with the copper of the tab, not with that of the leads."""
+    tab = backed(product, pads)
+    if not tab:
+        return None
+    x, w, across = tab[1], tab[3], body(product)[0]
+    return round(math.copysign(abs(x) + w / 2 - across / 2, x), 3)
 
 
 def body(product):
@@ -161,7 +197,8 @@ def footprint(product, pads, marked):
     """Lines of the block `footprint` and the comments that belong there."""
     if product.of("lands"):
         shapes = turned(product, pads)
-        found, guessed = lines(shapes)
+        tab = backed(product, pads)
+        found, guessed = lines(shapes, tab[0] if tab else "EP")
         num, x, y, w, _, drill = next(shape for shape in shapes if shape[0] == marked)
         # On the outer side of the row, clear of the copper.
         far = (w or (drill[0] + 2 * RING if drill else 0)) / 2 + 0.7

@@ -1,0 +1,2 @@
+package "1.0.0"
+brief "Sensors for a magnetic field that watch it all the time: latches, switches for one pole or either, and those with a voltage"

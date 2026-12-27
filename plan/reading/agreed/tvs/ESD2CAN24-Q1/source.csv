@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"ESD2CANxx24-Q1 Automotive 24V, 2-Channel ESD Protection Diode for In-Vehicle Networks",-,-,-,-,1
+all,document,SLVSFW5D,-,-,-,-,1
+all,revision,D,-,-,-,-,1
+all,date,APRIL 2022 – REVISED MARCH 2026,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/esd2can24-q1.pdf,-,-,-,-,-
+all,sha256,1ea6aa251e2334e26e383459a1d0b7715e66bfa8e19efb6ea31c0686d89c29b4,-,-,-,-,-
+all,pages,26,-,-,-,-,-
+all,number,ESD2CAN24DBZRQ1,SOT-23-3,-55C..150C,reel 3000,-,16
+all,number,ESD2CANFD24DBZRQ1,SOT-23-3,-55C..150C,reel 3000,direction=both standoff=24V breakdown=25.5V..35.5V clamp=37V peak-amps=3.5A,16
+all,number,ESD2CANXL24DBZRQ1,SOT-23-3,-55C..150C,reel 3000,direction=both standoff=24V breakdown=25.5V..35.5V clamp=36V peak-amps=2.5A,16

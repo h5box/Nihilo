@@ -10,7 +10,7 @@ sha256 = "688182fc6d7927aeaefa2bc2c5fa94de77001f3189db6da416d4ef1fe3d7af7b"
 
 [packages."connector/jst-xh"]
 version = "1.0.0"
-sha256 = "2f0f585988670fd0d03b404d7926d1184184dc58d8fbeead974a7484d2620a89"
+sha256 = "847a48287229c103b4f354d66accea361ffe65eb0c2fce4f3dba92ee6049f6e1"
 
 [packages."connector/spox"]
 version = "1.0.0"
@@ -70,7 +70,7 @@ sha256 = "fd7c9eb6cbecfeccc22a23823a397228f1a809928cdcf0aa9adb0056757db2e5"
 
 [packages."mcu/esp32c3"]
 version = "1.0.0"
-sha256 = "9c6768cd86412dc5a3e50178cd636982db35385fc0232473f6e462f01e0239fe"
+sha256 = "6232b87c64c6e38895add052e62d634bcbc4cf9ef6f51deb6890e2738df76439"
 
 [packages."model/regmap"]
 version = "1.0.0"
@@ -78,7 +78,7 @@ sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
 
 [packages."monitor/ina226"]
 version = "1.0.0"
-sha256 = "c0241926c536e31ef90f3593a79a35d423516e702cc401b71d9805aacbd7150c"
+sha256 = "fce7a7f253b0cbf59000c81841ffcfa1e640701d450c88549325b14ced2099f7"
 
 [packages."monitor/tlv803"]
 version = "1.0.0"
@@ -86,7 +86,7 @@ sha256 = "0594558817e5ee2bb912acb64d78979bdecd48a3b7d225992db04748497d68da"
 
 [packages."monitor/tps3823"]
 version = "1.0.0"
-sha256 = "5f2e668dbea460131fad8c61daaa9fdd2a9c90a11f0d2f83634462e9369c0bc0"
+sha256 = "2956c51db703f60748b451b502781c7f9c2be8cb0694df2ed02db8e13428cade"
 
 [packages.passive]
 version = "1.0.0"
@@ -110,11 +110,11 @@ sha256 = "5c45263b120a70e6947ef4799f917643d5a04e01f1cce9793c53f8d78811451f"
 
 [packages."power/lm74502"]
 version = "1.0.0"
-sha256 = "f8a9464817212bc5878ded1be63bcbebad79e25c290bc6fdc170912fb13c6768"
+sha256 = "36813694ea98b6296d267bb6bd7cb32ef6b05802183804497bd04527a8e62048"
 
 [packages."protection/tpd2s701"]
 version = "1.0.0"
-sha256 = "de321c8fc4451a2875517ba8985fb59f43858aa1f89c02a05419236b9c272617"
+sha256 = "b90f44059e4373e168bb749a815469dac7e48920ddcd5f4c769914c244cfc2e3"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
@@ -123,6 +123,10 @@ sha256 = "345c749cbe72fa61219c14301ad4b8814d2b8b72e991794b45dfc363256c7e66"
 [packages."switch/ts1187a"]
 version = "1.0.0"
 sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
+
+[packages."transistor/ao3400a"]
+version = "1.0.0"
+sha256 = "42292a0372de415691b0ab588c2cc6f44d359b6492559ec9707dbab4bf4c14a2"
 
 [packages."transistor/mosfet"]
 version = "1.0.0"

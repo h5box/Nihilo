@@ -473,12 +473,9 @@ static inline bool told(nh_device *d, const ear *who, bool high) {
     if (who->words >= 0 && nh_talk_twice(d, who->words)) {
         return true;
     }
-    nh_here.path = who->path;
-    nh_here.what = "edge()";
-    nh_here.count++;
+    nh_is_at(who->path, "edge()");
     who->edge(part_of(d, who), (uint8_t *)d + who->state, who->pin, high);
-    nh_here.path = NULL;
-    nh_here.what = at_circuit;
+    nh_is_at(NULL, at_circuit);
     bool done = !sent_back;
     sent_back = false;
     return done;

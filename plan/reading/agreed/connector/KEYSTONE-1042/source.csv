@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Keystone Electronics,-,-,-,-,1
+all,title,"PC BATTERY HOLDER, 18650",-,-,-,-,1
+all,document,1042,-,-,-,-,1
+all,revision,H,-,-,-,-,1
+all,date,8.12.26,-,-,-,-,1
+all,address,https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/9029/1042-Drawings.PDF,-,-,-,-,-
+all,sha256,dc63a289cb3447027e5a063fde333d80078a281a9ba3c59c96b027018d77bb26,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,title_b,18650 Lithium-Ion Battery Holders,-,-,-,-,B1
+all,document_b,K75 P29,-,-,-,-,B1
+all,revision_b,-,-,-,-,-,-
+all,date_b,-,-,-,-,-,-
+all,address_b,https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/9029/Lithium-Ion-Battery_Holders.pdf,-,-,-,-,-
+all,sha256_b,47ea3292a9c2e3c47b21f13c84777ec069dbf50b46d3f426d790416bb143da4c,-,-,-,-,-
+all,pages_b,1,-,-,-,-,-
+all,number,1042,18650-SMT-1,-50C..145C,bag 200,-,1

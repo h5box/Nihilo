@@ -1,0 +1,15 @@
+part,pad,name,kind
+all,1,A,input
+all,2,G,output
+all,3,B,input
+all,4,H,output
+all,5,C,input
+all,6,I,output
+all,7,VSS,ground
+all,8,J,output
+all,9,D,input
+all,10,K,output
+all,11,E,input
+all,12,L,output
+all,13,F,input
+all,14,VDD,power-in

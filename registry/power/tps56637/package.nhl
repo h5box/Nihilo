@@ -1,0 +1,89 @@
+package "1.0.0"
+brief "Step-down, 28 V, 6 A, VQFN-HR-10"
+
+use model/converter
+use model/step-down
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSEG1, revision A,
+// SEPTEMBER 2019.
+part Tps56637 {
+    class regulator
+    brief "TPS56637RPAR, step-down, 28 V, 6 A, VQFN-HR-10"
+    pin 1 EN input vih 1.26V vil 1.04V absolute -0.3V..6V
+    pin 2 FB analog absolute -0.3V..6V required
+    pin 3 AGND ground
+    pin 4 PG open-drain absolute -0.3V..6V optional
+    pin 5 NC no-connect
+    pin 6 SW power-out absolute ..32V required
+    pin 7 BOOT analog supply SW absolute -0.3V.. over-supply 6V required
+    pin 8 VIN power-in operating 4.5V..28V absolute -0.3V..32V
+    pin 9 PGND ground
+    pin 10 MODE analog absolute -0.3V..6V optional
+    param feedback voltage 600mV
+    param hertz frequency 500kHz
+    param gain number 40.3
+    param lag time 71.6us
+    param coil inductance 2.2uH
+    param most current 0A
+    param most_after current 7.5A
+    param least current 600mA
+    param rise time 2ms
+    param patience time 50us
+    param rest time 25ms
+    param shortest time 50ns
+    param widest number 0.9
+    param good_fall number 0.85
+    param good_rise number 0.9
+    param quiet current 140uA
+    param rest_amps current 2uA
+    param edge time 10ns
+    param charge number 2.4e-08
+    param high resistance 26mohm
+    param low resistance 12mohm
+    need decoupling VIN 22uF within 5mm
+    need decoupling BOOT to SW 100nF within 5mm
+    assumes "The lowest voltage of SW is left out: the lower switch carries the current of the coil below ground between two pulses."
+    assumes "Left out: what MODE changes. With little load the model lets go when the coil is empty, as with MODE at ground."
+    assumes "The document has 20 uF, several side by side or a size that `passive` lacks: here it is one of 22 uF."
+    assumes "Left out: that PG also tells an output that is too high."
+    assumes "Left out: that it switches off at 165 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 40.3 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 24 nC)."
+    assumes "What an open EN rises to is an estimate."
+    model {
+        bridge stage VIN HALF AGND hertz 500kHz ron_high 21mohm ron_low 7mohm vf 0.8V on 0
+        resistor sense HALF SW ohms 5mohm
+        capacitor node SW AGND farads 100pF esr 200ohm
+        load self VIN AGND amps 2uA volts_min 1V
+        resistor boot BOOT SW ohms 1Mohm
+        supply en_high EN AGND volts 1.89V ohms 1Mohm
+        switch discharge SW AGND ron 200ohm roff 1Gohm
+    }
+    behavior "model/step-down/buck.c" { symbol step_down_model; supply VIN on 4.2V off 3.7V }
+    rating { watts 2.5W; amps 6A; theta-ja 49.1C/W; theta-jb 16.1C/W; junction -40C..150C; ambient -40C..150C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS56637RPAR"; lcsc "C841386"
+        cpl 0deg guessed
+        price 2.5538USD; price 2.2456USD from 10; price 2.0538USD from 30
+        price 1.685USD from 100; price 1.5965USD from 500; price 1.5572USD from 1000
+        as-of "2026-10-22"; datasheet "https://www.ti.com/lit/ds/symlink/tps56637.pdf"
+    }
+    footprint "VQFN-HR-10" {
+        pad 1 rect 0.6mm x 0.25mm at -1.41mm 0.75mm
+        pad 2 rect 0.6mm x 0.25mm at -1.41mm 0.25mm
+        pad 3 rect 0.6mm x 0.25mm at -1.41mm -0.25mm
+        pad 4 rect 0.6mm x 0.25mm at -1.41mm -0.75mm
+        pad 5 rect 0.25mm x 0.6mm at -0.94mm -1.4mm
+        pad 6 rect 0.25mm x 1.7mm at 0.36mm -0.85mm
+        pad 7 rect 0.25mm x 0.6mm at 0.86mm -1.4mm
+        pad 8 rect 0.4mm x 2.1mm at 0.94mm 0.65mm
+        pad 8 rect 0.56mm x 0.25mm at 1.41mm 0.75mm
+        pad 8 rect 0.56mm x 0.25mm at 1.41mm 0.25mm
+        pad 8 rect 0.56mm x 0.25mm at 1.41mm -0.25mm
+        pad 9 rect 0.4mm x 2.1mm at -0.22mm 0.65mm
+        pad 10 rect 0.25mm x 0.6mm at -0.94mm 1.4mm
+        pin1 -2.41mm 0.75mm
+    }
+    body 3mm x 3mm x 1mm color "#202020"
+}

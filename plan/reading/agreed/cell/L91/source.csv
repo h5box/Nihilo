@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Energizer,-,-,-,-,1
+all,title,Energizer L91 - Product Datasheet,-,-,-,-,1
+all,document,?,-,-,-,-,1
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://data.energizer.com/pdfs/L91GL0726.pdf,-,-,-,-,-
+all,sha256,b8c4e5eaff3272787b0d60ac23ea23fc62112787d8d280a56935b49c69dcb908,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,L91,AA,-40C..60C,-,-,1

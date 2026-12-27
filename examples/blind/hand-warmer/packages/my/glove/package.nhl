@@ -22,7 +22,7 @@ part Glove {
     stimulus hand 5 1.5..80 "K/W between plate and hand: 1.5 pressed on, 5 loose, 80 nobody there"
     stimulus skin 30 5..37 "how warm the hand is, C"
     stimulus back 28 15..60 "K/W between the cell and the air outside: case and glove"
-    stimulus start -100 -100..60 "how warm the device is when the story begins, C; -100: as the air"
+    stimulus start -100 -100..60 aside "how warm the device is when the story begins, C; -100: as the air"
 
     model {
         resistor warm1 VS PLATE ohms 1e9

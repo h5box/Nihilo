@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Abracon LLC,-,-,-,-,1
+all,title,ABM8 Ceramic SMD Crystal,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,07-29-20,-,-,-,-,1
+all,address,https://abracon.com/Resonators/abm8.pdf,-,-,-,-,-
+all,sha256,564ac331d8bf38b4ae1222444b0d9cfea3a6ba29148a8be906b2e0ffe40471d8,-,-,-,-,-
+all,pages,2,-,-,-,-,-
+all,number,ABM8-16.000MHZ-B2-T,3225-4,-20C..70C,reel 1000,-,1
+all,number,ABM8-25.000MHZ-B2-T,3225-4,-20C..70C,reel 1000,frequency=25.000MHz,1

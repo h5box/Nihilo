@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Everlight,-,-,-,-,1
+all,title,Full Color Chip LED 19-237/R6GHBHC-A01/2T,-,-,-,-,1
+all,document,?,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,03-04-2004,-,-,-,-,1
+all,address,https://www.handsontec.com/pdf_files/19-237-R6GHBHC-A01-2T.pdf,-,-,-,-,-
+all,sha256,38b78635ec1263e7837aad456966662f7cb1fc00738733095d3e682b85acad08,-,-,-,-,-
+all,pages,12,-,-,-,-,-
+all,number,19-237/R6GHBHC-A01/2T,SMD-4,-40C..85C,reel 2000,-,1

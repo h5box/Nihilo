@@ -1,0 +1,10 @@
+# Texas Instruments, SLPS488, revision B, APRIL 2017
+part,what,pin,low,high,page
+Csd18540q5b,volts,,,60V,1
+Csd18540q5b,gate,,,20V,1
+Csd18540q5b,theta-ja,,,40C/W,1
+Csd18540q5b,junction,,-55C,175C,1
+Csd18540q5b,ambient,,,,-
+Csd18540q5b,watts,,,3.8W,1
+Csd18540q5b,amps,,,29A,1
+Csd18540q5b,peak-amps,,,400A,1

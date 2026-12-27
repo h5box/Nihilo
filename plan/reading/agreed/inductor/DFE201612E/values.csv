@@ -1,0 +1,10 @@
+part,item,least,typical,most,condition,page
+DFE201612E-2R2M=P2,inductance,-,2.2uH,-,-,340
+all,tolerance,-20%,-,20%,-,340
+DFE201612E-2R2M=P2,resistance,-,?,0.116ohm,-,340
+all,saturation_drop,-,30%,-,-,340
+all,heating_rise,-,40C,-,-,340
+all,resonance,-,-,-,-,-
+all,shield,-,yes,-,-,340
+DFE201612E-1R0M=P2,inductance,-,1.0uH,-,-,340
+DFE201612E-1R0M=P2,resistance,-,?,0.048ohm,-,340

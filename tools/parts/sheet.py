@@ -10,7 +10,7 @@ import re
 
 PREFIX = {"": 1.0, "p": 1e-12, "n": 1e-9, "u": 1e-6, "m": 1e-3, "k": 1e3, "M": 1e6, "G": 1e9}
 BASE = {"V": 1.0, "A": 1.0, "W": 1.0, "ohm": 1.0, "F": 1.0, "H": 1.0, "Hz": 1.0, "s": 1.0, "S": 1.0, "C": 1.0, "K": 1.0, "x": 1.0, "%": 0.01,
-        "Nm": 1.0, "AWG": 1.0, "A2s": 1.0, "mm2": 1.0, "xVCC": 1.0, "ppm": 1.0, "deg": 1.0, "bit": 1.0}
+        "Nm": 1.0, "AWG": 1.0, "A2s": 1.0, "mm2": 1.0, "xVCC": 1.0, "ppm": 1.0, "deg": 1.0, "bit": 1.0, "T": 1.0}
 NUMBER = re.compile(r"([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)\s*(.*)")
 
 
@@ -156,7 +156,7 @@ class Sheet:
                 fill(self.tables[entry["table"]], entry)
         for row in self.tables["values"] + self.tables["case"]:
             for end in ("least", "typical", "most"):
-                if row.get("unit", "-") not in ("-", "") and split(row[end]):
+                if row.get("unit", "-") not in ("-", "") and split(row[end]) and not split(row[end])[1]:
                     row[end] += row["unit"]
         self.about = {row["item"]: row["value"] for row in self.tables["source"] if row["item"] != "number"}
         self.numbers = [row for row in self.tables["source"] if row["item"] == "number"]
@@ -201,10 +201,11 @@ class Product:
 
     def lines(self, item):
         """All lines of an item that say something."""
-        out = []
+        out, own = [], False
         for row in self.of("values"):
             if row["item"] != item:
                 continue
+            own = own or row.get("part") == self.number
             cells = [None if row[end] in ("-", "") else row[end] for end in ("least", "typical", "most")]
             if any(cells):
                 if row["condition"].strip() == "?":
@@ -212,6 +213,9 @@ class Product:
                 out.append(Line(item, cells, Told(item, conditions(row["condition"])), row["page"]))
         if item in self.differs:
             self.unused.discard(item)
+            if own and out:
+                # The table has lines for this very number, which say the same and more.
+                return out
             line = out[0] if out else Line(item, [None, None, None], Told(item, {}), "-")
             return [Line(item, [line.cells[0], self.differs[item], line.cells[2]], line.condition, line.page)]
         return out

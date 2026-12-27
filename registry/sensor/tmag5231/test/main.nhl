@@ -1,0 +1,306 @@
+// Each field is set 2 % of the hysteresis beside the point at which the output changes, for both poles, and the output follows
+// at the next look and not before.
+use passive
+use world/bench-supply
+use sensor/tmag5231
+
+device Test {
+    net GND ground
+    net VB 3.3V
+    ub: Tmag5231(mpn: "TMAG5231H1DQDBZR")
+    ub.VCC -- VB
+    ub.GND -- GND
+    VB -- cB: Cap(100nF) -- GND
+    net RB
+    ub.OUT -- RB
+    RB -- rb: Res(100k) -- GND
+    net VH 3.3V
+    uh: Tmag5231(mpn: "TMAG5231A2DQDBZR")
+    uh.VCC -- VH
+    uh.GND -- GND
+    VH -- cH: Cap(100nF) -- GND
+    net RH
+    uh.OUT -- RH
+    RH -- rh: Res(100k) -- GND
+    net VG 3.3V
+    ug: Tmag5231(mpn: "TMAG5231C1GQDBZR")
+    ug.VCC -- VG
+    ug.GND -- GND
+    VG -- cG: Cap(100nF) -- GND
+    net RG
+    ug.OUT -- RG
+    RG -- rg: Res(100k) -- GND
+    harness {
+        sB: BenchSupply
+        sB.P -- VB
+        sB.N -- GND
+        sH: BenchSupply
+        sH.P -- VH
+        sH.N -- GND
+        sG: BenchSupply
+        sG.P -- VG
+        sG.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario door for 1225.14ms {
+    set sB.volts 3.3V
+    set sH.volts 0V
+    set sG.volts 0V
+    set ub.field 0
+    expect volts RB 3.26V..3.31V from 160us to 1ms
+    expect current sB 34.46uA..35.14uA from 1ms to 45ms
+    at 25.14ms set ub.threshold 0
+    at 25.14ms set ub.field 39.87
+    expect volts RB 3.26V..3.31V from 25.14ms to 50.12ms
+    expect volts RB 3.26V..3.31V from 50.16ms to 75.14ms
+    at 75.14ms set ub.field 40.13
+    expect volts RB 3.26V..3.31V from 75.14ms to 100.12ms
+    expect volts RB ..10mV from 100.16ms to 125.14ms
+    at 125.14ms set ub.field 33.63
+    expect volts RB ..10mV from 125.14ms to 150.12ms
+    expect volts RB ..10mV from 150.16ms to 175.14ms
+    at 175.14ms set ub.field 33.37
+    expect volts RB ..10mV from 175.14ms to 200.12ms
+    expect volts RB 3.26V..3.31V from 200.16ms to 225.14ms
+    at 225.14ms set ub.threshold 0
+    at 225.14ms set ub.field -39.87
+    expect volts RB 3.26V..3.31V from 225.14ms to 250.12ms
+    expect volts RB 3.26V..3.31V from 250.16ms to 275.14ms
+    at 275.14ms set ub.field -40.13
+    expect volts RB 3.26V..3.31V from 275.14ms to 300.12ms
+    expect volts RB ..10mV from 300.16ms to 325.14ms
+    at 325.14ms set ub.field -33.63
+    expect volts RB ..10mV from 325.14ms to 350.12ms
+    expect volts RB ..10mV from 350.16ms to 375.14ms
+    at 375.14ms set ub.field -33.37
+    expect volts RB ..10mV from 375.14ms to 400.12ms
+    expect volts RB 3.26V..3.31V from 400.16ms to 425.14ms
+    at 425.14ms set ub.threshold 1
+    at 425.14ms set ub.field 49.87
+    expect volts RB 3.26V..3.31V from 425.14ms to 450.12ms
+    expect volts RB 3.26V..3.31V from 450.16ms to 475.14ms
+    at 475.14ms set ub.field 50.13
+    expect volts RB 3.26V..3.31V from 475.14ms to 500.12ms
+    expect volts RB ..10mV from 500.16ms to 525.14ms
+    at 525.14ms set ub.field 43.63
+    expect volts RB ..10mV from 525.14ms to 550.12ms
+    expect volts RB ..10mV from 550.16ms to 575.14ms
+    at 575.14ms set ub.field 43.37
+    expect volts RB ..10mV from 575.14ms to 600.12ms
+    expect volts RB 3.26V..3.31V from 600.16ms to 625.14ms
+    at 625.14ms set ub.threshold 1
+    at 625.14ms set ub.field -49.87
+    expect volts RB 3.26V..3.31V from 625.14ms to 650.12ms
+    expect volts RB 3.26V..3.31V from 650.16ms to 675.14ms
+    at 675.14ms set ub.field -50.13
+    expect volts RB 3.26V..3.31V from 675.14ms to 700.12ms
+    expect volts RB ..10mV from 700.16ms to 725.14ms
+    at 725.14ms set ub.field -43.63
+    expect volts RB ..10mV from 725.14ms to 750.12ms
+    expect volts RB ..10mV from 750.16ms to 775.14ms
+    at 775.14ms set ub.field -43.37
+    expect volts RB ..10mV from 775.14ms to 800.12ms
+    expect volts RB 3.26V..3.31V from 800.16ms to 825.14ms
+    at 825.14ms set ub.threshold -1
+    at 825.14ms set ub.field 29.87
+    expect volts RB 3.26V..3.31V from 825.14ms to 850.12ms
+    expect volts RB 3.26V..3.31V from 850.16ms to 875.14ms
+    at 875.14ms set ub.field 30.13
+    expect volts RB 3.26V..3.31V from 875.14ms to 900.12ms
+    expect volts RB ..10mV from 900.16ms to 925.14ms
+    at 925.14ms set ub.field 23.63
+    expect volts RB ..10mV from 925.14ms to 950.12ms
+    expect volts RB ..10mV from 950.16ms to 975.14ms
+    at 975.14ms set ub.field 23.37
+    expect volts RB ..10mV from 975.14ms to 1000.12ms
+    expect volts RB 3.26V..3.31V from 1000.16ms to 1025.14ms
+    at 1025.14ms set ub.threshold -1
+    at 1025.14ms set ub.field -29.87
+    expect volts RB 3.26V..3.31V from 1025.14ms to 1050.12ms
+    expect volts RB 3.26V..3.31V from 1050.16ms to 1075.14ms
+    at 1075.14ms set ub.field -30.13
+    expect volts RB 3.26V..3.31V from 1075.14ms to 1100.12ms
+    expect volts RB ..10mV from 1100.16ms to 1125.14ms
+    at 1125.14ms set ub.field -23.63
+    expect volts RB ..10mV from 1125.14ms to 1150.12ms
+    expect volts RB ..10mV from 1150.16ms to 1175.14ms
+    at 1175.14ms set ub.field -23.37
+    expect volts RB ..10mV from 1175.14ms to 1200.12ms
+    expect volts RB 3.26V..3.31V from 1200.16ms to 1225.14ms
+}
+
+scenario high-near for 1225.14ms {
+    set sH.volts 3.3V
+    set sB.volts 0V
+    set sG.volts 0V
+    set uh.field 0
+    expect volts RH ..10mV from 160us to 1ms
+    expect current sH 1.96uA..2.04uA from 1ms to 45ms
+    at 25.14ms set uh.threshold 0
+    at 25.14ms set uh.field 1.788
+    expect volts RH ..10mV from 25.14ms to 50.12ms
+    expect volts RH ..10mV from 50.16ms to 75.14ms
+    at 75.14ms set uh.field 1.812
+    expect volts RH ..10mV from 75.14ms to 100.12ms
+    expect volts RH 3.26V..3.31V from 100.16ms to 125.14ms
+    at 125.14ms set uh.field 1.212
+    expect volts RH 3.26V..3.31V from 125.14ms to 150.12ms
+    expect volts RH 3.26V..3.31V from 150.16ms to 175.14ms
+    at 175.14ms set uh.field 1.188
+    expect volts RH 3.26V..3.31V from 175.14ms to 200.12ms
+    expect volts RH ..10mV from 200.16ms to 225.14ms
+    at 225.14ms set uh.threshold 0
+    at 225.14ms set uh.field -1.788
+    expect volts RH ..10mV from 225.14ms to 250.12ms
+    expect volts RH ..10mV from 250.16ms to 275.14ms
+    at 275.14ms set uh.field -1.812
+    expect volts RH ..10mV from 275.14ms to 300.12ms
+    expect volts RH 3.26V..3.31V from 300.16ms to 325.14ms
+    at 325.14ms set uh.field -1.212
+    expect volts RH 3.26V..3.31V from 325.14ms to 350.12ms
+    expect volts RH 3.26V..3.31V from 350.16ms to 375.14ms
+    at 375.14ms set uh.field -1.188
+    expect volts RH 3.26V..3.31V from 375.14ms to 400.12ms
+    expect volts RH ..10mV from 400.16ms to 425.14ms
+    at 425.14ms set uh.threshold 1
+    at 425.14ms set uh.field 2.69
+    expect volts RH ..10mV from 425.14ms to 450.12ms
+    expect volts RH ..10mV from 450.16ms to 475.14ms
+    at 475.14ms set uh.field 2.71
+    expect volts RH ..10mV from 475.14ms to 500.12ms
+    expect volts RH 3.26V..3.31V from 500.16ms to 525.14ms
+    at 525.14ms set uh.field 2.21
+    expect volts RH 3.26V..3.31V from 525.14ms to 550.12ms
+    expect volts RH 3.26V..3.31V from 550.16ms to 575.14ms
+    at 575.14ms set uh.field 2.19
+    expect volts RH 3.26V..3.31V from 575.14ms to 600.12ms
+    expect volts RH ..10mV from 600.16ms to 625.14ms
+    at 625.14ms set uh.threshold 1
+    at 625.14ms set uh.field -2.69
+    expect volts RH ..10mV from 625.14ms to 650.12ms
+    expect volts RH ..10mV from 650.16ms to 675.14ms
+    at 675.14ms set uh.field -2.71
+    expect volts RH ..10mV from 675.14ms to 700.12ms
+    expect volts RH 3.26V..3.31V from 700.16ms to 725.14ms
+    at 725.14ms set uh.field -2.21
+    expect volts RH 3.26V..3.31V from 725.14ms to 750.12ms
+    expect volts RH 3.26V..3.31V from 750.16ms to 775.14ms
+    at 775.14ms set uh.field -2.19
+    expect volts RH 3.26V..3.31V from 775.14ms to 800.12ms
+    expect volts RH ..10mV from 800.16ms to 825.14ms
+    at 825.14ms set uh.threshold -1
+    at 825.14ms set uh.field 0.888
+    expect volts RH ..10mV from 825.14ms to 850.12ms
+    expect volts RH ..10mV from 850.16ms to 875.14ms
+    at 875.14ms set uh.field 0.912
+    expect volts RH ..10mV from 875.14ms to 900.12ms
+    expect volts RH 3.26V..3.31V from 900.16ms to 925.14ms
+    at 925.14ms set uh.field 0.312
+    expect volts RH 3.26V..3.31V from 925.14ms to 950.12ms
+    expect volts RH 3.26V..3.31V from 950.16ms to 975.14ms
+    at 975.14ms set uh.field 0.288
+    expect volts RH 3.26V..3.31V from 975.14ms to 1000.12ms
+    expect volts RH ..10mV from 1000.16ms to 1025.14ms
+    at 1025.14ms set uh.threshold -1
+    at 1025.14ms set uh.field -0.888
+    expect volts RH ..10mV from 1025.14ms to 1050.12ms
+    expect volts RH ..10mV from 1050.16ms to 1075.14ms
+    at 1075.14ms set uh.field -0.912
+    expect volts RH ..10mV from 1075.14ms to 1100.12ms
+    expect volts RH 3.26V..3.31V from 1100.16ms to 1125.14ms
+    at 1125.14ms set uh.field -0.312
+    expect volts RH 3.26V..3.31V from 1125.14ms to 1150.12ms
+    expect volts RH 3.26V..3.31V from 1150.16ms to 1175.14ms
+    at 1175.14ms set uh.field -0.288
+    expect volts RH 3.26V..3.31V from 1175.14ms to 1200.12ms
+    expect volts RH ..10mV from 1200.16ms to 1225.14ms
+}
+
+scenario fast for 113.575ms {
+    set sG.volts 3.3V
+    set sB.volts 0V
+    set sH.volts 0V
+    set ug.field 0
+    expect volts RG 3.26V..3.31V from 160us to 1ms
+    expect current sG 48.18uA..49.42uA from 1ms to 4.167ms
+    at 2.455ms set ug.threshold 0
+    at 2.455ms set ug.field 2.984
+    expect volts RG 3.26V..3.31V from 2.455ms to 4.75ms
+    expect volts RG 3.26V..3.31V from 4.79ms to 7.085ms
+    at 7.085ms set ug.field 3.016
+    expect volts RG 3.26V..3.31V from 7.085ms to 9.38ms
+    expect volts RG ..10mV from 9.42ms to 11.715ms
+    at 11.715ms set ug.field 2.216
+    expect volts RG ..10mV from 11.715ms to 14.01ms
+    expect volts RG ..10mV from 14.05ms to 16.345ms
+    at 16.345ms set ug.field 2.184
+    expect volts RG ..10mV from 16.345ms to 18.64ms
+    expect volts RG 3.26V..3.31V from 18.68ms to 20.975ms
+    at 20.975ms set ug.threshold 0
+    at 20.975ms set ug.field -2.984
+    expect volts RG 3.26V..3.31V from 20.975ms to 23.27ms
+    expect volts RG 3.26V..3.31V from 23.31ms to 25.605ms
+    at 25.605ms set ug.field -3.016
+    expect volts RG 3.26V..3.31V from 25.605ms to 27.9ms
+    expect volts RG ..10mV from 27.94ms to 30.235ms
+    at 30.235ms set ug.field -2.216
+    expect volts RG ..10mV from 30.235ms to 32.53ms
+    expect volts RG ..10mV from 32.57ms to 34.865ms
+    at 34.865ms set ug.field -2.184
+    expect volts RG ..10mV from 34.865ms to 37.16ms
+    expect volts RG 3.26V..3.31V from 37.2ms to 39.495ms
+    at 39.495ms set ug.threshold 1
+    at 39.495ms set ug.field 3.984
+    expect volts RG 3.26V..3.31V from 39.495ms to 41.79ms
+    expect volts RG 3.26V..3.31V from 41.83ms to 44.125ms
+    at 44.125ms set ug.field 4.016
+    expect volts RG 3.26V..3.31V from 44.125ms to 46.42ms
+    expect volts RG ..10mV from 46.46ms to 48.755ms
+    at 48.755ms set ug.field 3.216
+    expect volts RG ..10mV from 48.755ms to 51.05ms
+    expect volts RG ..10mV from 51.09ms to 53.385ms
+    at 53.385ms set ug.field 3.184
+    expect volts RG ..10mV from 53.385ms to 55.68ms
+    expect volts RG 3.26V..3.31V from 55.72ms to 58.015ms
+    at 58.015ms set ug.threshold 1
+    at 58.015ms set ug.field -3.984
+    expect volts RG 3.26V..3.31V from 58.015ms to 60.31ms
+    expect volts RG 3.26V..3.31V from 60.35ms to 62.645ms
+    at 62.645ms set ug.field -4.016
+    expect volts RG 3.26V..3.31V from 62.645ms to 64.94ms
+    expect volts RG ..10mV from 64.98ms to 67.275ms
+    at 67.275ms set ug.field -3.216
+    expect volts RG ..10mV from 67.275ms to 69.57ms
+    expect volts RG ..10mV from 69.61ms to 71.905ms
+    at 71.905ms set ug.field -3.184
+    expect volts RG ..10mV from 71.905ms to 74.2ms
+    expect volts RG 3.26V..3.31V from 74.24ms to 76.535ms
+    at 76.535ms set ug.threshold -1
+    at 76.535ms set ug.field 1.984
+    expect volts RG 3.26V..3.31V from 76.535ms to 78.83ms
+    expect volts RG 3.26V..3.31V from 78.87ms to 81.165ms
+    at 81.165ms set ug.field 2.016
+    expect volts RG 3.26V..3.31V from 81.165ms to 83.46ms
+    expect volts RG ..10mV from 83.5ms to 85.795ms
+    at 85.795ms set ug.field 1.216
+    expect volts RG ..10mV from 85.795ms to 88.09ms
+    expect volts RG ..10mV from 88.13ms to 90.425ms
+    at 90.425ms set ug.field 1.184
+    expect volts RG ..10mV from 90.425ms to 92.72ms
+    expect volts RG 3.26V..3.31V from 92.76ms to 95.055ms
+    at 95.055ms set ug.threshold -1
+    at 95.055ms set ug.field -1.984
+    expect volts RG 3.26V..3.31V from 95.055ms to 97.35ms
+    expect volts RG 3.26V..3.31V from 97.39ms to 99.685ms
+    at 99.685ms set ug.field -2.016
+    expect volts RG 3.26V..3.31V from 99.685ms to 101.98ms
+    expect volts RG ..10mV from 102.02ms to 104.315ms
+    at 104.315ms set ug.field -1.216
+    expect volts RG ..10mV from 104.315ms to 106.61ms
+    expect volts RG ..10mV from 106.65ms to 108.945ms
+    at 108.945ms set ug.field -1.184
+    expect volts RG ..10mV from 108.945ms to 111.24ms
+    expect volts RG 3.26V..3.31V from 111.28ms to 113.575ms
+}

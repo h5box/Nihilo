@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,Dual Bus Buffer Gate With 3-State Outputs,-,-,-,-,1
+all,document,SCES559C,-,-,-,-,1
+all,revision,C,-,-,-,-,1
+all,date,March 2011,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/sn74lvc2g125-q1.pdf,-,-,-,-,-
+all,sha256,c185786eda25c9e3d17f6777d7cd737901406b7ba6a0aaff2a06a00a5f393b58,-,-,-,-,-
+all,pages,16,-,-,-,-,-
+all,number,CLVC2G125IDCURQ1,VSSOP-8,-40C..85C,reel 3000,-,6

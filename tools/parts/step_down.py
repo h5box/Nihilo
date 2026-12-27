@@ -1,20 +1,22 @@
 """Step-down converters whose loop lies inside, with both switches in the part or with a diode on the board."""
 
 import math
+import os
 from case import case_name
 from linear_regulator import levels
 from package import Part, call, derived_watts, lockout, words
-from sheet import Missing, Product, number, plain, si
+from sheet import Missing, Product, number, plain, si, table
 
 GROUP = "power"
 TITLE = "Step-down converter"
 # The names that model/step-down/buck.c knows.
 NAMES = {"vin": ("VIN", "IN", "PVIN"), "sw": ("SW", "LX", "PH", "VSW"), "fb": ("FB", "VSENSE", "VFB", "FEEDBACK"),
          "en": ("EN", "EN_UVLO", "EN_SYNC", "CE", "RUN", "ON_OFF"), "pg": ("PG", "PGOOD", "PWRGD"), "ss": ("SS", "SS_TR"),
-         "boot": ("BOOT", "BST", "BS", "CB", "CBOOT", "VBST", "BOOST"), "comp": ("COMP", "ITH", "VC"), "vcc": ("VCC", "BP", "VREG", "INTVCC", "VDD"), "rt": ("RT", "RT_CLK", "RT_SYNC", "FREQ", "RON", "FS")}
+         "boot": ("BOOT", "BST", "BS", "CB", "CBOOT", "VBST", "BOOST"), "comp": ("COMP", "ITH", "VC"), "vcc": ("VCC", "BP", "VREG", "VREG5", "INTVCC", "VDD"), "rt": ("RT", "RT_CLK", "RT_SYNC", "FREQ", "RON", "FS")}
 
 
 # Inputs that choose between frequencies, voltages or ways to go through light load. The bench ties them low.
+MODES = table(os.path.join(os.path.dirname(os.path.abspath(__file__)), "modes.csv"))
 CHOICES = ("MODE", "SYNC", "MODE_SYNC", "PSM", "PFM", "FSW", "DEF", "FPWM", "STOP")
 
 
@@ -42,6 +44,9 @@ def build(sheet, row):
     rt = number(rt) if rt not in ("-", "open") else None
     if rt and not has["rt"]:
         raise Missing("a model for a resistor that sets the frequency at a pin of this name")
+    modes = [row for row in MODES if row["sheet"] == "%s/%s" % (sheet.family, sheet.name)]
+    if modes and not (has["vcc"] and any(name == "MODE" for name, _, _ in pins)):
+        raise Missing("a pin MODE and an inner supply, for the divider that chooses")
     amps = p.limit("amps")
     if not amps[1]:
         raise Missing("limits amps")
@@ -170,10 +175,17 @@ def build(sheet, row):
         elif name == has["pg"]:
             text += " optional"
         elif name == has["vcc"] and kind == "power-out":
-            text = "operating 4.5V..5.5V " + text
-            part.limits.append(("operating", name, "", "", "-"))
+            inner = (p.lines("inner_voltage") or [None])[0]
+            text = "operating %s..%s " % ((inner.least, inner.most) if inner else ("4.5V", "5.5V")) + text
+            part.limits.append(("operating", name, inner.least, inner.most, inner.page) if inner else ("operating", name, "", "", "-"))
         elif name == has["ss"]:
             text += " required" if current else " optional"
+        elif name == "MODE" and modes:
+            text += " required"
+        elif name in CHOICES and kind == "analog":
+            text += " optional"
+            choices.append(name)
+            part.notes.append("Left out: what %s changes. With little load the model lets go when the coil is empty, as with %s at ground." % (name, name))
         elif name in CHOICES:
             h, l = levels(p, en)
             text = "vih %s vil %s %s required" % (si(h, "V"), si(l, "V"), text)
@@ -191,7 +203,7 @@ def build(sheet, row):
     if boot:
         part.needs.append("need decoupling %s to %s %s within 5mm" % (boot, sw, si(p.value("boot_capacitor") or 100e-9, "F")))
     if has["vcc"] and any(name == has["vcc"] and kind == "power-out" for name, kind, _ in pins):
-        part.needs.append("need decoupling %s 1uF within 4mm" % has["vcc"])
+        part.needs.append("need decoupling %s %s within 4mm" % (has["vcc"], si(p.value("inner_capacitor", default=1e-6), "F")))
     if diode:
         part.needs.append("need diode %s to %s under %s" % (gnd, sw, vin))
     foot = "FOOT" if diode else gnd
@@ -203,8 +215,10 @@ def build(sheet, row):
     if rt:
         part.model.append("supply timer %s %s volts 0.5V ohms %s" % (has["rt"], gnd, si(rt, "ohm", 4)))
     if has["vcc"] and any(name == has["vcc"] and kind == "power-out" for name, kind, _ in pins):
-        part.model.append("ldo inner %s %s %s %s volts 5V dropout_ohms 20ohm limit 40mA iq 0A en_volts 1V out_ohms 1ohm" % (vin, has["vcc"], gnd, vin))
-        part.estimate("That its inner supply has 5 V is an estimate.")
+        part.model.append("ldo inner %s %s %s %s volts %s dropout_ohms %s limit %s iq 0A en_volts %s out_ohms 1ohm" % (
+            vin, has["vcc"], gnd, en if modes else vin, si(p.value("inner_voltage", default=5.0), "V"), "2ohm" if p.lines("inner_limit") else "20ohm", si(p.value("inner_limit", default=40e-3), "A"), si(levels(p, en)[1], "V") if modes else "1V"))
+        if not p.lines("inner_voltage"):
+            part.estimate("That its inner supply has 5 V is an estimate.")
     if outside:
         part.model.append("supply amplifier %s %s volts 0V ohms %s" % (has["comp"], gnd, si(ohms, "ohm")))
     if boot:
@@ -224,6 +238,13 @@ def build(sheet, row):
         part.notes.append("Left out: that %s also tells an output that is too high." % has["pg"])
     begins, ends = lockout(part, number(least_in))
     part.behavior = ['behavior "model/step-down/%s" { symbol step_down_model; supply %s on %s off %s }' % ("diode.c" if diode else "buck.c", vin, si(begins, "V"), si(ends, "V"))]
+    if modes:
+        part.behavior = [part.behavior[0].replace("model/step-down/buck.c", "modes.c")]
+        part.files["modes.c"] = chooses(p, modes, has["vcc"], begins)
+        part.notes.append("The divider from %s to MODE and ground chooses frequency and limit, read once when the supply comes, as on page %s: %s." % (has["vcc"], modes[0]["page"], "; ".join(
+            "%s and %s kohm: %s, %s" % (row["above"], row["below"], words(row["frequency"]), words(row["limit"])) for row in modes)))
+        part.notes.append("Left out: that the coil runs backwards with little load in the first half of these choices; the model lets go when the coil is empty in all of them.")
+        part.estimate("That a voltage at MODE counts for the choice that lies closest is an estimate.")
     if p.value("shutdown_temperature"):
         part.notes.append("Left out: that it switches off at %s C." % plain(p.value("shutdown_temperature")))
     part.rate_as_read("amps", "theta-ja", "junction", "ambient", "esd-hbm")
@@ -239,12 +260,31 @@ def build(sheet, row):
     # The mean current of the coil at which one of its two limits steps in. While the output is still low the coil hardly
     # lets go between two periods, and the lower limit counts without half a ripple.
     half = aim * (1 - aim / supply) / (henries * hertz) / 2
-    bound = min([most - half] * bool(most) + [valley or math.inf])
+    bound = min(most - half if most else math.inf, valley or math.inf)
     part.told = dict(comp=outside and compensate(strong, moves, volts, aim, farads, number(amps[1]), hertz), more=[name for name, kind, _ in pins if kind == "power-in" and name != vin], has=has, choices=choices, limit=bound, entry=entry, grounds=[name for name, kind, _ in pins if kind == "ground"], volts=volts, aim=aim, fixed=bool(fixed), supply=supply, amps=number(amps[1]), henries=henries, farads=farads, rises=rises,
-                     current=current if has["ss"] else None, off=off, off_line=(p.lines("shutdown_current") or [None])[0], diode=diode, rt=rt, absolute=p.limit("absolute", vin)[1], hertz=hertz,
+                     current=current if has["ss"] else None, off=off, off_line=(p.lines("shutdown_current") or [None])[0], diode=diode, rt=rt, absolute=p.limit("absolute", vin)[1], hertz=hertz, modes=modes,
                      good=levels(p, en)[0], bears=p.limit("absolute", en)[1], over=p.limit("over-supply", en, top=True)[1], lines=p.lines("feedback_voltage") or p.lines("output_voltage"),
                      low=low or 0.05, high=high)
     return part
+
+
+def chooses(p, modes, supply, begins):
+    """The C file of a converter with a divider at MODE."""
+    share = lambda row: number(row["below"]) / (number(row["below"]) + number(row["above"]))
+    lines = ["    {%s, %s, %s}, \\" % (plain(share(row), 4), plain(number(row["frequency"]), 7), plain(number(row["limit"]))) for row in sorted(modes, key=share)]
+    width = max(len(line) for line in lines)
+    return """/* What a divider from %s to MODE and ground chooses: the share of %s at MODE, hertz, and the amperes of the lower switch
+ * above which no new pulse begins. Written by tools/parts from page %s of the datasheet. */
+#define STEP_DOWN_SUPPLY PIN_%s
+#define STEP_DOWN_READY %s /* volts there */
+#define STEP_DOWN_WAITS %s /* seconds until it has read them */
+// clang-format off
+#define STEP_DOWN_MODES { \\
+%s
+}
+// clang-format on
+#include "model/step-down/buck.c"
+""" % (supply, supply, modes[0]["page"], supply, plain(begins), plain(p.need("mode_wait")), "\n".join(line[:-2].ljust(width - 2) + " \\" for line in lines))
 
 
 def compensate(strong, moves, volts, aim, farads, amps, hertz):
@@ -254,14 +294,14 @@ def compensate(strong, moves, volts, aim, farads, amps, hertz):
     return ohms, 5 / (2 * math.pi * cross * ohms), cross
 
 
-def board(name, group, part, n, loads):
+def board(name, group, part, n, loads, mode=1, coil=1.0):
     """The example of the maker around one converter: (lines of the device, lines of the harness)."""
     t = part.told
     has = t["has"]
     device = ["net V%s %s" % (n, si(t["supply"], "V", 4)), "net O%s %s" % (n, si(t["aim"], "V", 5)), "net X%s" % n, "net E%s" % n, "u%s: %s" % (n, call(name, group, part)), "u%s.%s -- V%s" % (n, has["vin"], n)] + ["u%s.%s -- V%s" % (n, one, n) for one in t["more"]] + [
               "u%s.%s -- X%s" % (n, has["sw"], n), "u%s.%s -- E%s" % (n, has["en"], n)] + ["u%s.%s -- GND" % (n, one) for one in t["grounds"] + t["choices"]]
     harness = ["s%s: BenchSupply" % n, "s%s.P -- V%s" % (n, n), "s%s.N -- GND" % n, "e%s: BenchSupply" % n, "e%s.P -- E%s" % (n, n), "e%s.N -- GND" % n,
-               "l%s: BenchCoil(%s, ohms: 20mohm)" % (n, si(t["henries"], "H")), "l%s.A -- X%s" % (n, n), "l%s.B -- O%s" % (n, n), "c%s: BenchFarads(%s)" % (n, si(t["farads"], "F")), "c%s.A -- O%s" % (n, n), "c%s.B -- GND" % n]
+               "l%s: BenchCoil(%s, ohms: 20mohm)" % (n, si(coil * t["henries"], "H")), "l%s.A -- X%s" % (n, n), "l%s.B -- O%s" % (n, n), "c%s: BenchFarads(%s)" % (n, si(t["farads"], "F")), "c%s.A -- O%s" % (n, n), "c%s.B -- GND" % n]
     if loads:
         harness += ["a%s: BenchLoad" % n, "a%s.P -- O%s" % (n, n), "a%s.N -- GND" % n]
     if t["fixed"]:
@@ -272,6 +312,10 @@ def board(name, group, part, n, loads):
         harness += ["u_%s: BenchOhms(%s)" % (n, si(max(upper, 1), "ohm", 5)), "u_%s.A -- O%s" % (n, n), "u_%s.B -- F%s" % (n, n), "d_%s: BenchOhms(10kohm)" % n, "d_%s.A -- F%s" % (n, n), "d_%s.B -- GND" % n]
     if has["boot"]:
         device += ["net B%s" % n, "u%s.%s -- B%s" % (n, has["boot"], n)]
+    if t["modes"]:
+        row = t["modes"][mode]
+        device += ["net M%s" % n, "net I%s" % n, "u%s.MODE -- M%s" % (n, n), "u%s.%s -- I%s" % (n, has["vcc"], n), "I%s -- ci%s: Cap(4.7uF, volts: 10V) -- GND" % (n, n)]
+        harness += ["ma_%s: BenchOhms(%skohm)" % (n, row["above"]), "ma_%s.A -- I%s" % (n, n), "ma_%s.B -- M%s" % (n, n), "mb_%s: BenchOhms(%skohm)" % (n, row["below"]), "mb_%s.A -- M%s" % (n, n), "mb_%s.B -- GND" % n]
     if t["rt"]:
         device += ["net R%s" % n, "u%s.%s -- R%s" % (n, has["rt"], n)]
         harness += ["r_%s: BenchOhms(%s)" % (n, si(t["rt"], "ohm", 5)), "r_%s.A -- R%s" % (n, n), "r_%s.B -- GND" % n]
@@ -338,6 +382,20 @@ def bench(names):
             now += empties
             steps += ["expect volts O%s -50mV..%s from %sms to %sms" % (n, si(0.1 * t["aim"], "V", 4), ms(now), ms(now + 0.5)), "expect current s%s %s..%s from %sms to %sms" % (n, si(0.5 * t["off"], "A", 4), si(max(high, 1.3 * t["off"]), "A", 4), ms(now), ms(now + 0.5))]
             last = max(last, now + 0.5)
+    for g, (name, group) in enumerate(names):
+        part, n = group[0], "%dm" % (g + 1)
+        t = part.told
+        if not t["modes"]:
+            continue
+        # The same current, 0.99 of what it is made for, with the lower of the two limits: that is not enough, and shows that MODE is read.
+        pick = min(range(len(t["modes"])), key=lambda i: (number(t["modes"][i]["limit"]), -number(t["modes"][i]["frequency"])))
+        a, b = board(name, group, part, n, True, pick, 2.0)
+        device, harness = device + a, harness + b
+        up = 1 + 1.4e3 * rises(t) + 1
+        steps += ["set s%s.volts 0V" % n, "at 0ms set s%s.volts %s over 1ms" % (n, si(t["supply"], "V", 4)), "set e%s.volts 0V" % n, "at 1ms set e%s.volts %s" % (n, si(on_volts(t), "V", 3)),
+                  "expect volts O%s %s..%s from %sms to %sms" % (n, si(0.98 * t["aim"], "V", 5), si(1.02 * t["aim"], "V", 5), plain(up, 5), plain(up + 0.5, 5)),
+                  "at %sms set a%s.amps %s" % (plain(up + 0.5, 5), n, si(0.99 * t["amps"], "A")), "expect volts O%s ..%s from %sms to %sms" % (n, si(0.75 * t["aim"], "V", 4), plain(up + 5, 5), plain(up + 6, 5)), "at %sms set a%s.amps 0A" % (plain(up + 6, 5), n)]
+        last = max(last, up + 6.2)
     text = "// The example of the maker: it comes up, carries a third and nine tenths of its current, then a fiftieth, and is switched off.\n"
     text += "use passive\nuse world/bench-supply\nuse world/bench-load\nuse world/bench-parts\nuse %s\n\ndevice Test {\n    net GND ground\n" % names[0][1][0].path
     text += "".join("    %s\n" % line for line in device) + "    harness {\n" + "".join("        %s\n" % line for line in harness)
@@ -347,8 +405,8 @@ def bench(names):
     # Where its own limit lies close above what it is made for, nobody can take too much for long.
     if 0.93 * group[0].told["limit"] >= 1.1 * group[0].told["amps"]:
         files["wrong/too-much-current.nhl"] = wrong(name, group, False)
-    # The capacitor at its input wants twice the voltage, and the registry has none above 50 V.
-    if group[0].told["absolute"] and 2.2 * number(group[0].told["absolute"]) <= 50:
+    # The capacitor at its input wants twice the voltage, and the registry has none above 50 V, of 22 uF none above 25 V.
+    if group[0].told["absolute"] and 2.2 * number(group[0].told["absolute"]) <= (25 if number(group[0].told["entry"]) > 10e-6 else 50):
         files["wrong/too-high.nhl"] = wrong(name, group, True)
     return files
 

@@ -17,6 +17,9 @@ enum {
 #define SW 7u
 enum { SWS_AT = 3, HPRE_AT = 8, PPRE1_AT = 12, PPRE2_AT = 12, CFGR_RESET = 0 };
 #define CFGR_PLAIN 0x7f007f07u
+static bool mco_reserved(uint32_t cfgr) {
+    return (cfgr >> 24 & 7) == 2;
+}
 static const int8_t system_sources[] = {O_HSI, O_HSE, O_PLL, O_LSI, O_LSE};
 /* RCC_PLLCFGR */
 #define PLLM 7u

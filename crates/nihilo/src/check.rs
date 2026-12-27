@@ -126,6 +126,7 @@ impl Check {
             "cables": m.cables.iter().map(|c| &c.name).collect::<Vec<_>>(),
             "cable_mm": m.cables.iter().map(|c| c.length_mm).fold(0.0, |a, b| a + b),
             "parts_usd": parts_usd(m),
+            "levels": levels(m),
             "mass_kg": (0..m.links.len()).map(|l| m.mass(l).kg).fold(0.0, |a, b| a + b),
         });
         let numbers = nihilo_check::numbers(m);
@@ -273,11 +274,77 @@ fn proved(project: &MachineProject, m: &nihilo_ir::machine::Machine, progress: &
 
 /// What the parts of all units cost for one machine, each bought for as many as `limits { quantity }` needs.
 fn parts_usd(m: &nihilo_ir::machine::Machine) -> Option<f64> {
+    parts_usd_of(m, "")
+}
+
+/// The same of the units whose names begin so. They are bought together with all others.
+fn parts_usd_of(m: &nihilo_ir::machine::Machine, begin: &str) -> Option<f64> {
     let usd = m.designs.iter().enumerate().map(|(i, d)| {
-        let units = m.units.iter().filter(|u| u.design == i).count() as u32;
-        Some(d.parts_usd(units.saturating_mul(m.limits.quantity).max(1))? * f64::from(units))
+        let all = m.units.iter().filter(|u| u.design == i).count() as u32;
+        let here = m.units.iter().filter(|u| u.design == i && u.name.starts_with(begin)).count();
+        if here == 0 {
+            return Some(0.0);
+        }
+        Some(d.parts_usd(all.saturating_mul(m.limits.quantity).max(1))? * here as f64)
     });
     usd.sum()
+}
+
+/// A machine inside of the machine, at any depth, and what adds up in it.
+#[derive(serde::Serialize)]
+struct Level {
+    name: String,
+    units: usize,
+    cable_mm: f64,
+    /// Of its links, and of its units that stand on one.
+    mass_kg: f64,
+    parts_usd: Option<f64>,
+}
+
+/// In the order in which their first units come, each before those inside of it.
+fn levels(m: &nihilo_ir::machine::Machine) -> Vec<Level> {
+    let mut names: Vec<&str> = Vec::new();
+    for u in &m.units {
+        let inside = u.name.match_indices('/').map(|(at, _)| &u.name[..at]);
+        for name in inside {
+            if !names.contains(&name) {
+                names.push(name);
+            }
+        }
+    }
+    let level = |name: &str| {
+        let begin = format!("{name}/");
+        let units = || m.units.iter().filter(|u| u.name.starts_with(&begin));
+        let links = m.links.iter().filter(|l| l.name.starts_with(&begin)).map(|l| l.mass_kg);
+        let on_links = units().filter(|u| u.mount.is_some()).filter_map(|u| u.mass_kg);
+        Level {
+            name: name.to_string(),
+            units: units().count(),
+            cable_mm: m.cables.iter().filter(|c| c.name.starts_with(&begin)).map(|c| c.length_mm).fold(0.0, |a, b| a + b),
+            mass_kg: links.chain(on_links).fold(0.0, |a, b| a + b),
+            parts_usd: parts_usd_of(m, &begin),
+        }
+    };
+    names.into_iter().map(level).collect()
+}
+
+/// `row1, row2, row3: 20 units, 3.800 kg, cables of 19.0 m, parts of 182.01 USD`. Those that are alike share a line.
+fn levels_told(levels: &[Level]) -> String {
+    let mut lines: Vec<(String, Vec<String>)> = Vec::new();
+    for l in levels {
+        let usd = l.parts_usd.map_or("not every part has a price".to_string(), |usd| format!("parts of {usd:.2} USD"));
+        let s = if l.units == 1 { "" } else { "s" };
+        let text = format!("{} unit{s}, {:.3} kg, cables of {:.1} m, {usd}", l.units, l.mass_kg, l.cable_mm * 1e-3);
+        match lines.iter_mut().find(|(of, _)| *of == text) {
+            Some((_, names)) => names.push(l.name.clone()),
+            None => lines.push((text, vec![l.name.clone()])),
+        }
+    }
+    let line = |(text, names): (String, Vec<String>)| {
+        let each = if names.len() > 1 { " each" } else { "" };
+        format!("  {}:{each} {text}\n", in_short(&names))
+    };
+    lines.into_iter().map(line).collect()
 }
 
 /// `arm6 0.1.0: 8 units of 3 devices, 7 links, 6 joints, 7 cables, 4.2 kg`
@@ -299,6 +366,7 @@ fn machine_summary(m: &nihilo_ir::machine::Machine) -> String {
         Some(usd) => writeln!(s, "parts of all boards cost {usd:.2} USD at {} of the machine", m.limits.quantity),
         None => writeln!(s, "not every part has a price"),
     };
+    s.push_str(&levels_told(&levels(m)));
     let same = |a: &nihilo_ir::machine::Unit, b: &nihilo_ir::machine::Unit| {
         a.design == b.design && a.mount.as_ref().map(|x| x.0) == b.mount.as_ref().map(|x| x.0)
     };

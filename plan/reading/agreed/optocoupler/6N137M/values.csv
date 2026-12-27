@@ -1,0 +1,23 @@
+part,item,least,typical,most,condition,page
+all,channels,-,1x,-,-,1
+all,output,-,open-collector,-,-,1
+all,transfer,-,-,-,-,-
+all,light_voltage,-,1.45V,1.80V,if=10mA,5
+all,light_curve,-,1.31V,-,if=1mA,7
+all,light_curve,-,1.36V,-,if=5mA,7
+all,light_curve,-,1.44V,-,if=20mA,7
+all,light_reverse,-,-,5.0V,-,4
+all,light_threshold,-,3mA,5mA,-,5
+all,saturation,-,?,?,if=5mA ic=13mA,5
+all,dark_current,-,-,?,vce=5.5V,5
+all,rise_time,-,30ns,-,rl=350ohm,5
+all,fall_time,-,10ns,-,rl=350ohm,5
+all,delay_on,-,40ns,100ns,-,5
+all,delay_off,-,40ns,100ns,-,5
+all,peak_current,-,-,-,-,-
+all,supply_voltage,4.5V,-,5.5V,-,4
+all,supply_current,-,8mA,13mA,-,5
+all,common_mode,-,10000V/us,-,-,6
+all,isolation,5000V,-,-,-,6
+all,working_voltage,-,-,890V,-,3
+all,creepage,8.0mm,-,-,-,3

@@ -1,19 +1,20 @@
-# TPS63020, SLVS916C, March 2013
+# TPS63020, SLVS916I, October 2019
+# HBM: 500 V at VIN, VINA and L1, 2 kV at all others.
 # Output current: 3 A at 3.3 V in step-down mode (VIN 3.6 V to 5.5 V); more than 2 A at 3.3 V in boost mode (VIN above 2.5 V).
 part,what,pin,low,high,page
-Tps63020,absolute,VIN,-0.3V,7V,2
-Tps63020,absolute,VINA,-0.3V,7V,2
-Tps63020,absolute,L1,-0.3V,7V,2
-Tps63020,absolute,L2,-0.3V,7V,2
-Tps63020,absolute,VOUT,-0.3V,7V,2
-Tps63020,absolute,PS_SYNC,-0.3V,7V,2
-Tps63020,absolute,EN,-0.3V,7V,2
-Tps63020,absolute,FB,-0.3V,7V,2
-Tps63020,absolute,PG,-0.3V,7V,2
-Tps63020,operating,VIN,1.8V,5.5V,3
-Tps63020,operating,VINA,1.8V,5.5V,3
+Tps63020,absolute,VIN,-0.3V,7V,5
+Tps63020,absolute,VINA,-0.3V,7V,5
+Tps63020,absolute,L1,-0.3V,7V,5
+Tps63020,absolute,L2,-0.3V,7V,5
+Tps63020,absolute,VOUT,-0.3V,7V,5
+Tps63020,absolute,PS_SYNC,-0.3V,7V,5
+Tps63020,absolute,EN,-0.3V,7V,5
+Tps63020,absolute,FB,-0.3V,7V,5
+Tps63020,absolute,PG,-0.3V,7V,5
+Tps63020,operating,VIN,1.8V,5.5V,5
+Tps63020,operating,VINA,1.8V,5.5V,5
 Tps63020,amps,,,3A,1
-Tps63020,theta-ja,,,41.8C/W,2
-Tps63020,junction,,-40C,125C,3
-Tps63020,ambient,,-40C,85C,3
-Tps63020,esd-hbm,,,3kV,2
+Tps63020,theta-ja,,,41.8C/W,5
+Tps63020,junction,,-40C,125C,5
+Tps63020,ambient,,-40C,85C,5
+Tps63020,esd-hbm,,,500V,5

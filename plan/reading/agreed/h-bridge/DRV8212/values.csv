@@ -16,12 +16,12 @@ all,supply_current,-,6mA,11mA,-,6
 all,sleep_current,-,1nA,82nA,-,6
 all,diode_voltage,-,1V,-,if=1.5A,6
 all,fault_low,-,-,-,-,-
-all,input_high,-,-,-,pin=IN1/PH vcc=1.65V..11V,6
-all,input_high,-,-,-,pin=IN2/EN vcc=1.65V..11V,6
-all,input_high,-,-,-,pin=MODE vcc=1.65V..11V,6
-all,input_low,-,-,-,pin=IN1/PH vcc=1.65V..11V,6
-all,input_low,-,-,-,pin=IN2/EN vcc=1.65V..11V,6
-all,input_low,-,-,-,pin=MODE vcc=1.65V..11V,6
+all,input_high,1.45V,-,-,pin=IN1/PH vcc=1.65V..11V,6
+all,input_high,1.45V,-,-,pin=IN2/EN vcc=1.65V..11V,6
+all,input_high,0.75xVCC,-,-,pin=MODE vcc=1.65V..11V,6
+all,input_low,-,-,0.4V,pin=IN1/PH vcc=1.65V..11V,6
+all,input_low,-,-,0.4V,pin=IN2/EN vcc=1.65V..11V,6
+all,input_low,-,-,0.22xVCC,pin=MODE vcc=1.65V..11V,6
 all,input_rise,-,-,-,-,-
 all,input_fall,-,-,-,-,-
 all,input_ohms,-,100kohm,-,pin=IN1/PH,6
@@ -41,6 +41,11 @@ all,shutdown_temperature,153C,-,193C,-,7
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,22C,-,-,7
 all,counts_from,-,VCC,-,pin=MODE,5
+all,phase_forward,-,high,-,-,14
+all,mirror_ratio,-,-,-,-,-
+all,blank_time,-,-,-,-,-
+all,input_delay,-,135ns,-,-,7
+all,sleep_delay,0.9ms,-,2.6ms,-,6
 all,input_high,1.45V,-,-,pin=IN1/PH vcc=-,6
 all,input_high,1.45V,-,-,pin=IN2/EN vcc=-,6
 all,input_high,0.75xVCC,-,-,pin=MODE vcc=-,6

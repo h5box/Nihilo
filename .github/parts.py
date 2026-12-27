@@ -35,7 +35,7 @@ LONG = {"foreign firmware": "moteus", "whole arm": "arm6"}
 # Test programs of the simulator with the most to do, about half of its time: the drivers and libraries of whole chips.
 CHIPS = ["drivers", "models", "krc", "machine_bus", "stm32_library"]
 # Libraries and a firmware by others, built and played as they are. ci.yml fetches them for this part only.
-FETCHED = ["at32m41x_library", "at32m41x_motor", "esp_idf", "odrive", "pico", "tinyusb"]
+FETCHED = ["am32", "at32m41x_library", "at32m41x_motor", "esp_idf", "odrive", "pico", "tinyusb"]
 PACKAGES = "packages"
 # Machines that share the packages of the registry.
 SHARES = 4

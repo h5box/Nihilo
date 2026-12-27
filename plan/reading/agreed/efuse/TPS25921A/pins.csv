@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,GND,ground
+all,2,SS,analog
+all,3,ENUV,input
+all,4,IN,power-in
+all,5,OUT,power-out
+all,6,nFLT,open-drain
+all,7,ILIM,analog
+all,8,OVP,input

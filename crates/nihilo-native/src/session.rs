@@ -768,7 +768,7 @@ fn read_greeting(bytes: &[u8]) -> Option<(u32, &[u8], &[u8])> {
 }
 
 /// Everything that is a value.
-fn first_request(d: &Design, o: &SessionOptions, tweaks: &Tweaks) -> Writer {
+pub(crate) fn first_request(d: &Design, o: &SessionOptions, tweaks: &Tweaks) -> Writer {
     let mut w = Writer::default();
     // As `nh_fidelity` counts.
     w.u8(match o.fidelity {
@@ -788,4 +788,23 @@ fn first_request(d: &Design, o: &SessionOptions, tweaks: &Tweaks) -> Writer {
     stimuli.for_each(|s| w.f64(s.default.value));
     d.parts.iter().flat_map(|p| p.params.values()).for_each(|q| w.f64(q.value));
     w
+}
+
+/// One device of this design, whose parts all take what they are given.
+fn taking_all(d: &Design) -> Known {
+    let every = vec![true; d.parts.len()];
+    Known { design: d.clone(), numbers: Numbers::of(d), nodes: 1, consoles: every.clone(), readers: every.clone(), displays: every }
+}
+
+/// The request that does this to every device.
+pub(crate) fn request_of(d: &Design, action: &Action) -> Result<Vec<u8>, Diag> {
+    let mut w = Writer::default();
+    w.index(None);
+    taking_all(d).step(action)?.write(&mut w);
+    Ok(w.0)
+}
+
+/// The request that begins this scenario.
+pub(crate) fn beginning_of(d: &Design, sc: &Scenario, o: &RunOptions) -> Result<Vec<u8>, Diag> {
+    Ok(taking_all(d).scenario(sc, o, 0, &Moves::default())?.0)
 }

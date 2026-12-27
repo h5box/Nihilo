@@ -1,0 +1,61 @@
+package "1.0.0"
+brief "Linear Hall sensor for one pole, 25 mV/mT at 5 V, 3 V to 5.5 V, SOT-23-3; and 1 more"
+
+use model/hall
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SBAS644, revision C, DECEMBER
+// 2025.
+part Drv5056 {
+    class sensor
+    brief "DRV5056, linear Hall sensor for one pole, 25 mV/mT at 5 V, 3 V to 5.5 V, SOT-23-3; and 1 more"
+    param sense number
+    param sense-least number
+    param sense-most number
+    param low-sense number
+    param low-sense-least number
+    param low-sense-most number
+    catalog "drv5056.csv"
+    pin 1 VCC power-in draws 10mA operating 3V..5.5V absolute -0.3V..7V
+    pin 2 OUT analog supply VCC absolute -0.3V.. over-supply 0.3V max 1mA
+    pin 3 GND ground
+    param rest voltage 600mV
+    param rest-least voltage 470mV
+    param rest-most voltage 730mV
+    param lowest voltage 0V
+    param highest voltage -200mV
+    param delay time 10us
+    param starts time 150us
+    param takes current 6mA
+    stimulus field 0 -500..500 bench -150..150 "field through the chip in mT, positive with a south pole above it"
+    stimulus gain_error 0 -1..1 bench -1..1 "1: the most volts for a field that the datasheet allows, -1: the least"
+    stimulus rest_error 0 -1..1 bench -1..1 "1: the highest voltage without a field that the datasheet allows, -1: the lowest"
+    param at voltage 5V
+    param low-at voltage 3.3V
+    param gap-from voltage 3.63V
+    param gap-to voltage 4.5V
+    param warms number 0.0012
+    stimulus temperature 25C -40C..125C "of the chip"
+    param one-pole number 1
+    param bare number 1
+    need decoupling VCC 100nF within 5mm
+    assumes "How far its rest may lie off takes in what the document has for its drift over temperature, 80 mV, either way."
+    assumes "Between 3.63 V and 4.5 V at VCC it promises nothing: the model finds a fault there."
+    assumes "Left out: noise, that it is not quite linear."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The resistance of its output, 10 ohm, is an estimate: the document has only the current that it bears."
+    assumes "The supply at which it begins to work is an estimate, a twentieth below the lowest."
+    model {
+        supply level OUT GND volts 0V ohms 10ohm
+    }
+    behavior "model/hall/linear.c" { symbol linear_hall_model; supply VCC on 2.85V off 2.7V }
+    rating { watts 0.73W; theta-ja 170C/W; theta-jb 49C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2500V }
+    source {
+        maker "Texas Instruments"; datasheet "https://www.ti.com/lit/ds/symlink/drv5056.pdf"
+    }
+    // No opening: a magnetic field goes through the case.
+    footprint "SOT-23-3" {
+        sot 3 pitch 0.95mm span 2.1mm pad 1.3mm x 0.6mm rect
+        pin1 -2.2mm 0.95mm
+    }
+    body 1.3mm x 2.92mm x 1.12mm color "#202020"
+}

@@ -4,7 +4,7 @@ import csv
 import math
 import os
 import re
-from case import body, case_name, footprint, mm, narrowest
+from case import behind, body, case_name, footprint, mm, narrowest
 from sheet import Missing, number, plain, si, split
 
 COLOR = "#202020"
@@ -30,6 +30,8 @@ class Part:
         self.atoms, self.uses, self.estimates, self.notes = {}, [], [], []
         self.pins, self.table, self.needs, self.model, self.behavior, self.ratings, self.params = [], [], [], [], [], {}, []
         self.limits, self.extra, self.through, self.top = [], [], "", []
+        # Further files of the package: path -> text.
+        self.files = {}
         self.color, self.body, self.leads = COLOR, None, None
         self.lands, self.land_notes = [], []
         # Params that a single number has as well, for whoever asks the part.
@@ -50,7 +52,11 @@ class Part:
         has = sorted({number(row["value"]) for row in shelf("capacitors.csv")})
         wanted = number(text)
         larger = [one for one in has if one >= wanted * (1 - 1e-9)]
-        if not larger or larger[0] <= wanted * (1 + 1e-9):
+        if not larger:
+            found = si(has[-1], "F")
+            self.notes.append("The document has %s at its input, several side by side: asked for is one of %s beside the part, the others are up to whoever uses it." % (words(text), words(found)))
+            return found
+        if larger[0] <= wanted * (1 + 1e-9):
             return text
         found = si(larger[0], "F")
         self.notes.append("The document has %s, several side by side or a size that `passive` lacks: here it is one of %s." % (words(text), words(found)))
@@ -62,16 +68,19 @@ class Part:
         self.pins.append("pin %s %s %s%s" % (" ".join(pads), name, kind, " " + words.strip() if words.strip() else ""))
         self.table += [(pad, name, kind) for pad in pads]
 
-    def absolute(self, pin, shown=None):
-        """`absolute` and `over-supply` of a pin, as words, and their lines for limits.csv; `shown` is its name in the package."""
+    def absolute(self, pin, shown=None, below=0.0):
+        """`absolute` and `over-supply` of a pin, as words, and their lines for limits.csv; `shown` is its name in the package, `below`
+        how many volts below ground the supply may be that the lower end of the document counts from."""
         out = ""
         low, high, page = self.product.limit("absolute", pin)
+        if low and below:
+            low = si(number(low) - below, "V", 4)
         if low or high:
             out += " absolute %s..%s" % (low or "", high or "")
             self.limits.append(("absolute", shown or pin, low or "", high or "", page))
         _, over, page = self.product.limit("over-supply", pin, top=True)
         if over and not low and not high:
-            out = " absolute -0.3V.."
+            out = " absolute %s.." % (si(-0.3 - below, "V", 4) if below else "-0.3V")
             self.estimate("That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate.")
             self.limits.append(("absolute", shown or pin, "", "", "-"))
         if over:
@@ -121,6 +130,9 @@ class Part:
         marked = next((pad for pad, name in ends if name == "K"), pads[0]) if self.cls in ("diode", "led") and len(ends) == 2 else pads[0]
         self.lands, self.land_notes = footprint(self.product, pads, marked)
         self.body = body(self.product)
+        back = behind(self.product, pads)
+        if back is not None:
+            self.at = " at %s 0mm 0mm" % mm(back)
         self.room = narrowest(self.product, pads)
 
     def template(self):
@@ -278,6 +290,8 @@ def write(parts, shop, title, bench):
         out += lines + [""]
         if rows:
             files[name.lower() + ".csv"] = "\n".join(",".join('"%s"' % c if "," in c else c for c in row) for row in rows) + "\n"
+    for part in parts:
+        files.update(part.files)
     files["package.nhl"] = "\n".join(out).rstrip() + "\n"
     files["test/pins.csv"] = "\n".join(["part,pad,name,kind"] + ["%s,%s,%s,%s" % ((name,) + line) for name, group in names for line in group[0].table]) + "\n"
     files["test/limits.csv"] = "# %s\n" % document(sheet.about) + "\n".join(number_table(names, parts)) + "\n"

@@ -1,0 +1,13 @@
+part,item,least,typical,most,condition,page
+all,kind,-,unipolar,-,-,1
+all,output,-,open-drain,-,-,1
+all,active,-,low,-,-,1
+all,axis,-,through,-,-,1
+POLE2A,operate,2mT,4mT,7mT,-,2
+POLE2B,operate,5mT,8mT,13mT,-,2
+POLE2A,release,0.5mT,2.5mT,5mT,-,2
+POLE2B,release,2mT,5mT,8mT,-,2
+all,output_ohms,-,20ohm,40ohm,-,2
+all,delay,-,10us,20us,-,2
+all,startup_time,-,30us,60us,-,2
+all,supply_current,-,2mA,3mA,vcc=2.7V..24V,2

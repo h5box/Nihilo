@@ -1,0 +1,11 @@
+part,item,least,typical,most,condition,page
+SRR1260-100M,inductance,-,10.0uH,-,-,1
+all,tolerance,-20%,-,20%,-,1
+SRR1260-100M,resistance,-,-,20.0mohm,-,1
+all,saturation_drop,-,25%,-,-,1
+all,heating_rise,-,-,40C,-,1
+SRR1260-100M,resonance,-,21.00MHz,-,-,1
+all,shield,-,yes,-,-,1
+SRR1260-470M,inductance,-,47.0uH,-,-,1
+SRR1260-470M,resistance,-,-,86.0mohm,-,1
+SRR1260-470M,resonance,-,7.63MHz,-,-,1

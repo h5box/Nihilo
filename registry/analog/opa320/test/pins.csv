@@ -1,0 +1,14 @@
+part,pad,name,kind
+Opa320aidbvr,1,OUT1,analog
+Opa320aidbvr,2,VEE,power-in
+Opa320aidbvr,3,IN1P,analog
+Opa320aidbvr,4,IN1N,analog
+Opa320aidbvr,5,VCC,power-in
+Opa2320aidr,1,OUTA,analog
+Opa2320aidr,2,INAN,analog
+Opa2320aidr,3,INAP,analog
+Opa2320aidr,4,VEE,power-in
+Opa2320aidr,5,INBP,analog
+Opa2320aidr,6,INBN,analog
+Opa2320aidr,7,OUTB,analog
+Opa2320aidr,8,VCC,power-in

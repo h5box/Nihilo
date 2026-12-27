@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Same Sky,-,-,-,-,1
+all,title,DC POWER JACK,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.05,-,-,-,-,3
+all,date,09/12/2024,-,-,-,-,1
+all,address,https://www.sameskydevices.com/product/resource/pj-102ah.pdf,-,-,-,-,-
+all,sha256,c3a370db0a4cee7fdeecab4ad43a5b6555daf8073fbc5ceb7de324dfd7abd098,-,-,-,-,-
+all,pages,3,-,-,-,-,-
+all,number,PJ-102AH,dc-jack-3,-25C..85C,-,-,1

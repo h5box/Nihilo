@@ -311,7 +311,8 @@ class Part:
         pages = self.document.get("pages_b" if page[0] == "B" else "pages", "")
         if page.strip("B").isdigit() and pages.isdigit() and int(page.strip("B")) > int(pages):
             wrong.append("the document has %s pages, not %s" % (pages, page.strip("B")))
-        if says == (page == "-") and file not in ("source.csv", "pins.csv"):
+        absent = page == "-" and ends == ["no"]  # rule 5: the document shows nothing of the thing, on no page
+        if says == (page == "-") and not absent and file not in ("source.csv", "pins.csv"):
             wrong.append("a number without a page" if says else "a page without a number")
         return wrong
 

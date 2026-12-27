@@ -1,0 +1,20 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,ALPSALPINE,-,-,-,-,1
+all,title,PRODUCT SPECIFICATIONS (FOR REFERENCE),-,-,-,-,1
+all,document,SKQGABE010,-,-,-,-,1
+all,revision,-,-,-,-,-,-
+all,date,"Oct,2025",-,-,-,-,1
+all,address,https://tech.alpsalpine.com/cms.media/SKQGAB_KQG_719_EN_cc4e10226e.pdf,-,-,-,-,-
+all,sha256,d5dd9a52de250c11caed989273f892be41c7038090a7247aa7431df93a890bd3,-,-,-,-,-
+all,pages,13,-,-,-,-,-
+all,title_b,5.2mm Square (Surface Mount) SKQG Series,-,-,-,-,B1
+all,document_b,-,-,-,-,-,-
+all,revision_b,-,-,-,-,-,-
+all,date_b,2510,-,-,-,-,B1
+all,address_b,https://tech.alpsalpine.com/cms.media/product_catalog_ta_02_skqg_en_d003713f01.pdf,-,-,-,-,-
+all,sha256_b,01504588cb5744a8ef8904a8f4a06b365115a4eb1062e8d1a16ffc5f65e6c186,-,-,-,-,-
+all,pages_b,1,-,-,-,-,-
+all,number,SKQGABE010,SKQG,-40C..90C,reel 4000,-,1
+all,number,SKQGAFE010,SMD-5.2x5.2,-,reel 4000,force=0.98N cycles=500000,B1
+all,number,SKQGADE010,SMD-5.2x5.2,-,reel 4000,force=2.55N cycles=100000,B1
+all,number,SKQGAKE020,SMD-5.2x5.2,-,reel 4000,force=3.43N cycles=100000,B1

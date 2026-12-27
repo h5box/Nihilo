@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Molex,-,-,-,-,1
+all,title,"Micro-USB B Receptacle, Bottom Mount, Surface Mount, with Solder Tabs, Lead-Free",-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,09/18/2019,-,-,-,-,1
+all,address,https://media.distrelec.com/Web/Downloads/_t/ds/105017-0001_eng_tds.pdf,-,-,-,-,-
+all,sha256,a871632984ba434379ccbd71c677ec9c09841e297e67450a3a80f50393b4ef77,-,-,-,-,-
+all,pages,2,-,-,-,-,-
+all,title_b,"MICRO USB BOTTOM MOUNT RECEPTACLE, B TYPE",-,-,-,-,B1
+all,document_b,SD-105017-001,-,-,-,-,B1
+all,revision_b,F,-,-,-,-,B1
+all,date_b,2012/12/10,-,-,-,-,B1
+all,address_b,https://datasheet.lcsc.com/datasheet/pdf/40af9a72f2575f943990d908e23172df.pdf,-,-,-,-,-
+all,sha256_b,4e9804b927788782b90d4ef38ad6bf72bf0ff4ffee361ebba1abd67083c22304,-,-,-,-,-
+all,pages_b,2,-,-,-,-,-
+all,number,1050170001,micro-usb-b-ra,-30C..85C,-,-,1

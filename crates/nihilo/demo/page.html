@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{{policy}}">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>{{title}}</title>
+<link rel="icon" href="data:,">
+<style>{{style}}</style>
+</head>
+<body>
+<noscript><p class="broken">This page needs scripts. 这一页要运行脚本才会动，请允许脚本。</p></noscript>
+<div id="page"></div>
+<script type="application/json" id="data">{{data}}</script>
+<script type="application/json" id="simulator">{{simulator}}</script>
+<script type="text/plain" id="module" data-blank="{{blank}}">{{module}}</script>
+<!-- The module holds mathematics of musl. Its licence: -->
+<script type="text/plain">{{licence}}</script>
+<script>{{script}}</script>
+</body>
+</html>

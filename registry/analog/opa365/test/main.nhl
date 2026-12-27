@@ -1,0 +1,166 @@
+// Followers at rest and after a step, and an amplifier that a load pulls away from the supplies.
+use passive
+use world/bench-supply
+use analog/opa365
+
+device Test {
+    net GND ground
+    net V11 5V
+    net IN11
+    u11: Opa365aidbvr
+    u11.VCC -- V11
+    u11.VEE -- GND
+    u11.IN1P -- IN11
+    u11.OUT1 -- u11.IN1N -- O11_1
+    net O11_1
+    O11_1 -- t11_1: TestPoint
+    net M11
+    net D11
+    net P11
+    p11: Opa365aidbvr
+    net W11 5V
+    p11.VCC -- W11
+    p11.VEE -- GND
+    p11.IN1P -- D11
+    p11.IN1N -- IN11
+    p11.OUT1 -- P11 -- w11: Res(10kohm) -- M11
+    net A11 2.5V
+    net B11 -2.5V
+    net L11
+    n11: Opa365aidbvr
+    n11.VCC -- A11
+    n11.VEE -- B11
+    n11.IN1P -- L11
+    n11.OUT1 -- n11.IN1N -- N11_1
+    net N11_1
+    N11_1 -- y11_1: TestPoint
+    net V21 5V
+    net IN21
+    u21: Opa2365aidr
+    u21.VCC -- V21
+    u21.VEE -- GND
+    u21.INAP -- IN21
+    u21.OUTA -- u21.INAN -- O21_1
+    net O21_1
+    O21_1 -- t21_1: TestPoint
+    u21.INBP -- IN21
+    u21.OUTB -- u21.INBN -- O21_2
+    net O21_2
+    O21_2 -- t21_2: TestPoint
+    net M21
+    net D21
+    net P21
+    p21: Opa2365aidr
+    net W21 5V
+    p21.VCC -- W21
+    p21.VEE -- GND
+    p21.INAP -- D21
+    p21.INAN -- IN21
+    p21.OUTA -- P21 -- w21: Res(10kohm) -- M21
+    p21.INBP -- IN21
+    p21.OUTB -- p21.INBN
+    net A21 2.5V
+    net B21 -2.5V
+    net L21
+    n21: Opa2365aidr
+    n21.VCC -- A21
+    n21.VEE -- B21
+    n21.INAP -- L21
+    n21.OUTA -- n21.INAN -- N21_1
+    net N21_1
+    N21_1 -- y21_1: TestPoint
+    n21.INBP -- L21
+    n21.OUTB -- n21.INBN -- N21_2
+    net N21_2
+    N21_2 -- y21_2: TestPoint
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        i11: BenchSupply
+        i11.P -- IN11
+        i11.N -- GND
+        a11: BenchSupply
+        a11.P -- A11
+        a11.N -- GND
+        b11: NegativeSupply
+        b11.N -- B11
+        b11.P -- GND
+        l11: NegativeSupply
+        l11.N -- L11
+        l11.P -- GND
+        q11: BenchSupply
+        q11.P -- W11
+        q11.N -- GND
+        m11: BenchSupply
+        m11.P -- M11
+        m11.N -- GND
+        d11: BenchSupply
+        d11.P -- D11
+        d11.N -- GND
+        s21: BenchSupply
+        s21.P -- V21
+        s21.N -- GND
+        i21: BenchSupply
+        i21.P -- IN21
+        i21.N -- GND
+        a21: BenchSupply
+        a21.P -- A21
+        a21.N -- GND
+        b21: NegativeSupply
+        b21.N -- B21
+        b21.P -- GND
+        l21: NegativeSupply
+        l21.N -- L21
+        l21.P -- GND
+        q21: BenchSupply
+        q21.P -- W21
+        q21.N -- GND
+        m21: BenchSupply
+        m21.P -- M21
+        m21.N -- GND
+        d21: BenchSupply
+        d21.P -- D21
+        d21.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario follows for 13ms {
+    set s11.volts 5V
+    set i11.volts 2.5V
+    expect volts O11_1 2.497V..2.503V from 5ms to 9ms
+    expect current s11 4.048mA..5.1mA from 5ms to 9ms
+    set a11.volts 2.5V
+    set b11.volts -2.5V
+    set l11.volts -1.25V
+    expect volts N11_1 -1.253V..-1.247V from 5ms
+    set q11.volts 5V
+    set m11.volts 2.5V
+    set d11.volts 2.6V
+    at 6ms set d11.volts 2.4V
+    expect volts P11 4.975V..4.996V from 4ms to 6ms
+    expect volts P11 4.5455mV..25mV from 9ms to 12ms
+    set s21.volts 5V
+    set i21.volts 2.5V
+    expect volts O21_1 2.497V..2.503V from 5ms to 9ms
+    expect volts O21_2 2.497V..2.503V from 5ms to 9ms
+    expect current s21 8.096mA..10.2mA from 5ms to 9ms
+    set a21.volts 2.5V
+    set b21.volts -2.5V
+    set l21.volts -1.25V
+    expect volts N21_1 -1.253V..-1.247V from 5ms
+    expect volts N21_2 -1.253V..-1.247V from 5ms
+    set q21.volts 5V
+    set m21.volts 2.5V
+    set d21.volts 2.6V
+    at 6ms set d21.volts 2.4V
+    expect volts P21 4.975V..4.996V from 4ms to 6ms
+    expect volts P21 4.5455mV..25mV from 9ms to 12ms
+    at 10ms set i11.volts 3.5V
+    expect volts O11_1 2.78V..3.02V from 10000.01568us to 10000.01632us
+    expect volts O11_1 3.496V..3.503V from 10.5003ms
+    at 10ms set i21.volts 3.5V
+    expect volts O21_1 2.78V..3.02V from 10000.01568us to 10000.01632us
+    expect volts O21_1 3.496V..3.503V from 10.5003ms
+}

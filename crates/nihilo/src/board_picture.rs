@@ -234,6 +234,13 @@ fn canvas(d: &Design, from: Face, scale: f64) -> (View, Canvas) {
     (view, Canvas { width, height, pixels: vec![[1.0; 3]; width * height] })
 }
 
+/// Where a point of the board is in the picture of this side, as a share of its width and of its height from above.
+pub fn share(d: &Design, side: Face, p: (f64, f64)) -> (f64, f64) {
+    let view = View { scale: 1.0, board: (d.board.width_mm, d.board.height_mm), from: side };
+    let (x, y) = view.at(p);
+    (x / (d.board.width_mm + 2.0 * MARGIN_MM), y / (d.board.height_mm + 2.0 * MARGIN_MM))
+}
+
 /// As many pixels per millimetre as make a picture of about `pixels` in width.
 pub fn scale_for(d: &Design, pixels: f64) -> f64 {
     let long = d.board.width_mm.max(d.board.height_mm) + 2.0 * MARGIN_MM;

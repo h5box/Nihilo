@@ -575,6 +575,7 @@ mod tests {
             through: None,
             drivers: vec![],
             accessories: Vec::new(),
+            mates: Vec::new(),
             off_board: false,
             plug: None,
             plug_pins: Vec::new(),

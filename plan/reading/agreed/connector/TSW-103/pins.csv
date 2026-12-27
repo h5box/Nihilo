@@ -1,0 +1,8 @@
+part,pad,name,kind
+all,1,P1,passive
+all,2,P2,passive
+all,3,P3,passive
+TSW-104-07-G-S,4,P4,passive
+TSW-106-07-G-S,4,P4,passive
+TSW-106-07-G-S,5,P5,passive
+TSW-106-07-G-S,6,P6,passive

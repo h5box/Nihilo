@@ -1,0 +1,12 @@
+part,pad,name,kind
+all,1,IN,power-in
+all,2,UVLO,input
+all,3,OVP,input
+all,4,nSHDN,input
+all,5,RTN,?
+all,6,GND,ground
+all,7,ILIM,analog
+all,8,dVdT,analog
+all,9,nFLT,open-drain
+all,10,OUT,power-out
+all,EP,EP,?

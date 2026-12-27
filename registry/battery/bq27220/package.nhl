@@ -9,6 +9,8 @@ use passive
 // here they are the fixed ones; the smoothing of the charge that is shown; the thermistor at BIN and
 // temperatures from the host; the SHUTDOWN mode; the profiles 2 to 6 and OTP; the currents and times of
 // standby and of the largest load, which read 0; calibration, and with it other shunts.
+// The real converter integrates the current without a gap. Here it is looked at for a moment every 125 ms, and a
+// second is the mean of eight: a shorter pulse is missed, or counted as if it had lasted 125 ms.
 part Bq27220 {
     class sensor
     brief "BQ27220YZFR, DSBGA-9"

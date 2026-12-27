@@ -12,6 +12,18 @@ part Xh2 {
     class connector
     brief "JST XH header, 2 pins, 2.5 mm, upright, 3 A; takes the housing XHP-2 with contacts SXH-001T-P0.6"
     plug "XHP-2"
+    mate "housing XHP-2" {
+        maker "JST"; mpn "XHP-2"; lcsc "C144401"
+        price 0.0224USD from 50; price 0.0184USD from 500; price 0.0153USD from 2000
+        price 0.014USD from 5000; price 0.0128USD from 25000; price 0.0122USD from 50000
+        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/51bbcb0476af7caf7f697437212da775.pdf"
+    }
+    mate each "contact SXH-001T-P0.6 for wires of AWG 22 to 28" {
+        maker "JST"; mpn "SXH-001T-P0.6"; lcsc "C140573"
+        price 0.0116USD from 100; price 0.0088USD from 1000; price 0.0076USD from 3000
+        price 0.0066USD from 8000; price 0.0063USD from 48000; price 0.006USD from 96000
+        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/51bbcb0476af7caf7f697437212da775.pdf"
+    }
     pin 1 P1 passive max 3A
     pin 2 P2 passive max 3A
     rating { amps 3A; volts 250V; ambient -25C..85C }
@@ -35,6 +47,18 @@ part Xh3 {
     class connector
     brief "JST XH header, 3 pins, 2.5 mm, upright, 3 A; takes the housing XHP-3 with contacts SXH-001T-P0.6"
     plug "XHP-3"
+    mate "housing XHP-3" {
+        maker "JST"; mpn "XHP-3"; lcsc "C144402"
+        price 0.0264USD from 20; price 0.0218USD from 200; price 0.019USD from 1000
+        price 0.0175USD from 2000; price 0.0162USD from 10000; price 0.0155USD from 20000
+        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/51bbcb0476af7caf7f697437212da775.pdf"
+    }
+    mate each "contact SXH-001T-P0.6 for wires of AWG 22 to 28" {
+        maker "JST"; mpn "SXH-001T-P0.6"; lcsc "C140573"
+        price 0.0116USD from 100; price 0.0088USD from 1000; price 0.0076USD from 3000
+        price 0.0066USD from 8000; price 0.0063USD from 48000; price 0.006USD from 96000
+        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/51bbcb0476af7caf7f697437212da775.pdf"
+    }
     pin 1 P1 passive max 3A
     pin 2 P2 passive max 3A
     pin 3 P3 passive max 3A
@@ -60,6 +84,18 @@ part Xh4 {
     class connector
     brief "JST XH header, 4 pins, 2.5 mm, upright, 3 A; takes the housing XHP-4 with contacts SXH-001T-P0.6"
     plug "XHP-4"
+    mate "housing XHP-4" {
+        maker "JST"; mpn "XHP-4"; lcsc "C144403"
+        price 0.0241USD from 20; price 0.0193USD from 200; price 0.0167USD from 1000
+        price 0.0151USD from 2000; price 0.0137USD from 10000; price 0.013USD from 20000
+        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/51bbcb0476af7caf7f697437212da775.pdf"
+    }
+    mate each "contact SXH-001T-P0.6 for wires of AWG 22 to 28" {
+        maker "JST"; mpn "SXH-001T-P0.6"; lcsc "C140573"
+        price 0.0116USD from 100; price 0.0088USD from 1000; price 0.0076USD from 3000
+        price 0.0066USD from 8000; price 0.0063USD from 48000; price 0.006USD from 96000
+        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/51bbcb0476af7caf7f697437212da775.pdf"
+    }
     pin 1 P1 passive max 3A
     pin 2 P2 passive max 3A
     pin 3 P3 passive max 3A

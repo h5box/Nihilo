@@ -18,10 +18,16 @@ SECTIONS {
 
     .text : {
         KEEP(*(.vectors))
-        /* The constants of a file stand behind its code, and the program is the last file: a change in it leaves the
-         * drivers where they were. Strings are joined into one section, and that moves. */
-        *(.text .text.* .rodata .rodata.[!s]*)
+        /* The files of the program are called program-000.o and so on. Behind the drivers come its constants, strings
+         * last, then its code, and main() at the end: a line more in there leaves all others where they are, and what
+         * they read. A new string moves only strings, as long as there is room for it below the next multiple of 128. */
+        *(EXCLUDE_FILE(*program-[0-9][0-9][0-9].o) .text EXCLUDE_FILE(*program-[0-9][0-9][0-9].o) .text.*
+          EXCLUDE_FILE(*program-[0-9][0-9][0-9].o) .rodata EXCLUDE_FILE(*program-[0-9][0-9][0-9].o) .rodata.*)
+        *(.rodata .rodata.[!s]*)
         *(.rodata.*)
+        . = ALIGN(128);
+        *(.text .text.[!m]* .text.m[!a]* .text.ma[!i]* .text.mai[!n]* .text.main?*)
+        *(.text.main)
         . = ALIGN(4);
     } > FLASH
 

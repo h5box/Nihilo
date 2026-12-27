@@ -1,0 +1,22 @@
+// C004 C010
+// A tenth more than its supply pin bears, and its output no more either.
+use passive
+use sensor/drv5023
+use world/bench-supply
+
+device Wrong {
+    net MAIN 44V
+    net R
+    net GND ground
+    u: Drv5023(mpn: "DRV5023AJQDBZR")
+    u.VCC -- MAIN
+    u.GND -- GND
+    u.OUT -- R
+    MAIN -- up: Res(100k) -- R
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

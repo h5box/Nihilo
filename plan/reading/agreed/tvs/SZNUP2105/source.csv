@@ -1,0 +1,15 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,ESD Protection Diode,-,-,-,-,1
+all,document,NUP2105L/D,-,-,-,-,1
+all,revision,13,-,-,-,-,1
+all,date,"December, 2026",-,-,-,-,1
+all,address,https://www.onsemi.com/download/data-sheet/pdf/nup2105l-d.pdf,-,-,-,-,-
+all,sha256,e86b3280714a68be3331c22aa47c6cb7945974fdc220c66d3383d3293f7e0520,-,-,-,-,-
+all,pages,13,-,-,-,-,-
+all,number,SZNUP2105LT1G,SOT-23,-,reel 3000,-,9
+all,number,NUP2105LT1G,SOT-23,-,reel 3000,direction=both standoff=24V breakdown=26.2V..32V clamp=44V peak-amps=8.0A,9
+all,number,NUP2105LT1G-NC,SOT-23,-,reel 3000,direction=both standoff=24V breakdown=26.2V..32V clamp=44V peak-amps=8.0A,9
+all,number,SZNUP2105LT1G-NC,SOT-23,-,reel 3000,direction=both standoff=24V breakdown=26.2V..32V clamp=44V peak-amps=8.0A,9
+all,number,SZNUP2105LT3G,SOT-23,-,reel 10000,direction=both standoff=24V breakdown=26.2V..32V clamp=44V peak-amps=8.0A,9
+all,number,SZNUP2105LT3G-NC,SOT-23,-,reel 10000,direction=both standoff=24V breakdown=26.2V..32V clamp=44V peak-amps=8.0A,9
