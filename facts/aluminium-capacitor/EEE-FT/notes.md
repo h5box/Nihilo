@@ -1,0 +1,8 @@
+- No document code is printed on the sheets (file name is ABA0000C1240.pdf); date at foot of p.1-4 is 10-Feb-26.
+- Terminal gap P (reference, p.1): C = 1.5 mm, D = 1.8 mm, F = 3.1 mm, G = 4.6 mm.
+- Lead standoff K (p.1): C/D = 0.35 (+0.15/-0.20) mm, F/G = 0.70 +- 0.2 mm; base thickness 0.3 max. mm.
+- Only cans ø10 and larger have a pressure relief vent (p.1): G = yes, C/D/F = no.
+- Leakage current formula (p.1) is I <= 0.01 CV (uA) after 2 minutes, reckoned per part (110, 165, 35, 16 uA).
+- Suffix "G" versions (p.4) have 5000 h endurance at 105 C (3000 h for 6.3 V); vibration-proof "V" variants have different dimensions and are omitted from source.csv.
+- Cases B and D8 are omitted from source.csv because none of the four listed parts use them.
+- Land pattern on p.2 specifies a (gap), b (pad length), c (pad width); outer and centre distances are not printed.

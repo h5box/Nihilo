@@ -1,0 +1,51 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,-,-,V,-,-
+feedback_voltage,0.581,0.596,0.611,V,-,5
+feedback_current,-,-,-,A,-,-
+output_range,-,-,-,V,-,-
+frequency,390,500,630,kHz,rt=-,5
+frequency_range,-,-,-,Hz,-,-
+high_ohms,-,148,-,mohm,; VBST-SW=5V 25C,5
+low_ohms,-,78,-,mohm,; VIN=12V 25C,5
+rectifier,-,inside,-,-,-,1
+high_limit,2.5,3.2,3.9,A,-,5
+low_limit,2,3,4.3,A,-,5
+on_time_least,-,110,-,ns,; 90% to 90% 1A load,5
+off_time_least,-,-,-,s,-,-
+duty_most,-,100,-,%,-,11
+softstart_time,-,5,-,ms,-,5
+softstart_current,-,-,-,A,-,-
+quiescent_current,-,45,-,uA,; EN=5V VFB=1V,5
+shutdown_current,-,3,-,uA,; EN=GND,5
+light_load,-,skip,-,-,-,1
+control,-,peak-current,-,-,-,1
+compensation,-,inside,-,-,-,1
+amplifier_gm,-,-,-,A/V,-,-
+power_gm,-,-,-,A/V,-,-
+overload,-,hiccup,-,-,-,1
+hiccup_wait,-,-,-,s,; 16384 cycles restart (512 cycles wait p.5/11),-
+good_rise,-,-,-,%,-,-
+good_fall,-,-,-,%,-,-
+inductor,-,10,-,uH,vout=3.3V,17
+input_capacitor,10,10,-,uF,-,14
+output_capacitor,-,44,-,uF,vout=3.3V,17
+boot_capacitor,-,0.1,-,uF,-,14
+discharge_ohms,-,-,-,ohm,-,-
+enable_high,-,-,-,V,-,-
+enable_low,-,-,-,V,-,-
+enable_rise,-,1.21,1.28,V,-,5
+enable_fall,1.1,1.19,-,V,-,5
+enable_active,-,high,-,-,-,9
+enable_open,-,on,-,-,-,3
+enable_ohms,-,-,-,ohm,-,-
+enable_current,-,0.7,-,uA,; VEN=1V (hysteresis current 1.55uA at VEN=1.5V),5
+lockout_rise,3.9,4.2,4.4,V,-,5
+lockout_fall,3.4,3.7,3.9,V,-,5
+lockout_hysteresis,400,480,560,mV,-,5
+theta_jb,-,34.4,-,C/W,-,4
+theta_jc_bottom,-,-,-,C/W,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,160,-,C,-,5
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,-,10,-,C,-,5
+counts_from,-,SW,-,-,pin=BOOT,4

@@ -1,0 +1,10 @@
+- `.A` and `.B` variants in the addendum (p.24) are omitted per forms.md §2 (lead finish/plating only).
+- `SW` has a 20 ns transient abs-max rating of -5 V to 30 V (p.4 §5.1); steady abs-max is -0.3 V to 30 V.
+- `BOOT` is rated relative to `SW`: abs-max `BOOT-SW` -0.3 V to 7 V (§5.1), recommended `BOOT-SW` -0.1 V to 5.5 V (§5.3); `counts_from` = `SW`.
+- Thermal data (p.4 §5.4): `RθJA` = 118.6 C/W (JEDEC), EVM `RθJA_EVM` = 57.2 C/W, `RθJC(top)` = 63.6 C/W (no exposed bottom pad).
+- Rev C (Feb 2026) updated HBM ESD from ±4000 V to ±2500 V, shutdown current from 2 uA to 3 uA, and thermal shutdown rising from 155 C to 160 C in §5.5 (p.5, with 10 C hysteresis). §6.3.14 (p.12) still prints stale Rev B text (155 C rising / 145 C release), so `shutdown_release` is left `-`.
+- `hiccup_wait` is given in clock cycles (`t_HIC_WAIT` = 512 cycles, `t_HIC_RESTART` = 16384 cycles, p.5/11), not seconds; left `-` without computing.
+- `duty_most` = 100% requires `BOOT-SW > 2.1 V` typ (p.11 §6.3.10).
+- `amplifier_gm` is 240 uA/V typ (§6.3.3 p.9), left `-` because compensation is internal.
+- `EN` has an internal pull-up current source (`Ip` = 0.7 uA at VEN=1 V; hysteresis current `Ih` = 1.55 uA added above threshold at VEN=1.5 V, p.5/9–10).
+- §7.2.3.1 (p.14) recommends ceramic input cap over 10 uF (optional 0.1 uF C2); Table 7-2 (p.17) covers 1.8/2.5/3.3/5/12 V outputs (3.3 V: 10 uH, 44 uF).

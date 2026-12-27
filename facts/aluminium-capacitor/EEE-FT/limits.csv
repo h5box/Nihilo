@@ -1,0 +1,6 @@
+part,what,pin,low,high,page
+EEEFT1H221AP,volts,,-,50V,4
+EEEFT1H331AP,volts,,-,50V,4
+EEEFT1V101AP,volts,,-,35V,4
+EEEFT1C101AR,volts,,-,16V,3
+all,ambient,,-55C,105C,1
