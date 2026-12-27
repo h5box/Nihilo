@@ -3,6 +3,6 @@
 - `wavelength` (`571` nm typ) and `forward` (`2.0` typ, `2.4` max V) come from the Electrical Optical Characteristics table (PDF p. 5); Bin Code List (PDF p. 6) gives full bin ranges `567.5–576.5 nm` (C–E) and `1.90–2.40 V` (4–8).
 - `intensity` takes `18.0` min / `35.0` typ from PDF p. 5 and `71.0` max from bin `P` on PDF p. 6 (full bin range `M–P`: `18.0–71.0 mcd`).
 - `junction` and `esd-hbm` are not specified (PDF p. 10–12 discuss ESD precautions without a voltage rating; storage temp is `-55°C` to `+85°C`, PDF p. 3).
-- `case.csv` `0603` dimensions have no inline tolerances; PDF p. 2 Note 2 states `± 0.10 mm` unless otherwise noted (entered as `typical`).
+- `case.csv` `0603` dimensions on PDF p. 2 apply Note 2's general tolerance `± 0.10 mm` unless otherwise noted (reckoned into `least` and `most`); p. 8 land pattern has no tolerance note.
 - `case.csv` `land_inner` is `-` (not printed on PDF p. 8; only `land_outer = 2.3`, `land_length = 0.8`, `land_width = 0.8`); side-view `1.10 mm` is the molded lens cap, and `0.18 mm` is substrate thickness.
 - `forward_curve` is read from the bold curve in PDF p. 7 Fig. 2 (which is drawn with a faint offset duplicate layer); `VF` is nearly vertical near `2.0 V`.

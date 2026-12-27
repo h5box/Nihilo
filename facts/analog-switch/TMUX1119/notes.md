@@ -1,0 +1,9 @@
+- SCDS401C (February 2024); appended addendum (p26, 29-Nov-2026) and DCK0006A outline (p30-31, 4214835/D 11/2024) are newer.
+- Only TMUX1119DCKR (SC70-6) is listed; .A/G4 plating variants and DBVR (SOT-23-6) are omitted per rules.
+- Abs Max IS/ID(CONT) is IDC ± 10% (footnote 3 refers to §5.3); `amps` is 150mA (NOM at Tj=25C, p3), derating to 120mA (85C), 60mA (125C), 50mA (130C).
+- Signal abs max is -0.5V to VDD+0.5V (`over-supply` high 0.5V, `counts_from` VDD); recommended signal range 0V to VDD (`operating` high `-`).
+- Ptot is 300 mW (DCK derates 4.11 mW/C above TA=77C); footnote 5 prints `DGS(SOT-23)` (likely typo for DBV).
+- `off_time` is `-`: EC tables give only `tTRAN` (switching time between channels), recorded in `on_time`.
+- `on_ohms`, `input_high`, `input_low` use ±10% supply ranges from §5.5-5.8 headers (4.5V..5.5V, 2.97V..3.63V, 1.62V..1.98V, 1.08V..1.32V).
+- `charge` is -6 pC typ at 5V (VD=1V, CL=1nF); sign retained. `off_leakage` (IS(OFF)) is ±0.005 nA typ / ±0.9 nA max at 5V (signs dropped).
+- RthetaJC(bot) is N/A; RthetaJC(top) is 206.0 C/W (DCK, p4). CDM ESD is ±750 V (p3).

@@ -1,0 +1,8 @@
+- `on_ohms` uses `r_peak` (`0 <= VNO/VNC <= V+`, widest signal range): 0.8/1.5 Ω at 4.5 V, 1.3/2 Ω at 3 V, 1.8/2.7 Ω at 2.3 V, 5/15 Ω at 1.65 V. Single-point `r_on` is lower (e.g. 0.7/1.1 Ω at 4.5 V, V=2.5 V).
+- `on_ohms_flat` takes the first printed row at 4.5 V (`0 <= VNO/VNC <= V+`, 0.15 Ω typ, no max); the narrower row (`1, 1.5, 2.5 V`) has 0.1 Ω typ / 0.25 Ω max.
+- `IIH, IIL` Full-temp MIN cells have missing minus signs on p5 (`100` instead of `-100`), p8 (`20`), and p9 (`20`); p6 prints `-100` to `100`.
+- `limits.csv` `amps` is continuous 200 mA; peak switch current is 400 mA (1 ms, <10% duty cycle).
+- `limits.csv` `junction` is `-` because p4 prints `TA` abs max `150 °C` (DBV/DCK) and `125 °C` (YZP), not `TJ`.
+- Power-off leakage (`V+ = 0 V`) is up to 20 µA max at 5.5 V; `off_leakage` records normal powered `V+ = 5.5 V` (`2 nA` typ / `100 nA` max).
+- `TS5A3159ADBVT` (DBV, Obsolete, no qty) is included; `.B` plating variants and DCK/YZP packages are excluded per forms.md.
+- Package outline `DBV0006A` is `4214840/G` dated `08/2024`; addendum p23 is dated `10-Nov-2025`.

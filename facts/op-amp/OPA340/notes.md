@@ -6,4 +6,4 @@
 - `ambient`: sec 6.3 says `Specified temperature -40..125 C` (p5), whereas p1 & p7 say specified `-40..85 C` and operating `-55..125 C`; sec 6.3 wins.
 - `ESD HBM` is only `±600 V` (p5). `load_capacitance` is `~1000 pF` at unity gain (p13 sec 7.3.4).
 - Non-SOT-23-5/SOIC-8 packages (PDIP, VSSOP, SOIC-14, SSOP), `.B`, and `G4` rows omitted.
-- Datasheet prints `+IN`/`-IN` (OPA340) and `+IN A`/`-IN A`/`+IN B`/`-IN B`/`OUT A`/`OUT B` (OPA2340); stored without spaces and as `INP`/`INN` because `facts.py` splits `counts_from` `condition` on spaces and strips trailing `-` in `pin=IN-`.
+- Datasheet prints `+IN`/`-IN` (OPA340) and `+IN A`/`-IN A`/`+IN B`/`-IN B`/`OUT A`/`OUT B` (OPA2340); `values.csv` `counts_from` omits spaces and prefixes leading `-` with `_` (`pin=_-IN`, `pin=_-INA`, `pin=_-INB`) so `facts.py:293` `.strip("-")` keeps the `-` while `plain()` strips `_`.

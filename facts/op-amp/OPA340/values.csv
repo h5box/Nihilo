@@ -29,9 +29,9 @@ all,junction_most,-,-,150,C,-,5
 all,shutdown_temperature,-,-,-,-,-,-
 all,shutdown_release,-,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-,-
-OPA340NA/3K,counts_from,-,V+,-,-,pin=INP,5
-OPA340NA/3K,counts_from,-,V+,-,-,pin=INN,5
-OPA2340UA/2K5,counts_from,-,V+,-,-,pin=IN+A,5
-OPA2340UA/2K5,counts_from,-,V+,-,-,pin=IN-A,5
-OPA2340UA/2K5,counts_from,-,V+,-,-,pin=IN+B,5
-OPA2340UA/2K5,counts_from,-,V+,-,-,pin=IN-B,5
+OPA340NA/3K,counts_from,-,V+,-,-,pin=+IN,5
+OPA340NA/3K,counts_from,-,V+,-,-,pin=_-IN,5
+OPA2340UA/2K5,counts_from,-,V+,-,-,pin=+INA,5
+OPA2340UA/2K5,counts_from,-,V+,-,-,pin=_-INA,5
+OPA2340UA/2K5,counts_from,-,V+,-,-,pin=+INB,5
+OPA2340UA/2K5,counts_from,-,V+,-,-,pin=_-INB,5

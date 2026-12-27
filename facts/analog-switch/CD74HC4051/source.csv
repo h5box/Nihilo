@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"CDx4HC405x, CD4HCT405x High-Speed CMOS Logic Analog Multiplexer and Demultiplexer",,,,,1
+document,SCHS122O,,,,,1
+revision,O,,,,,30
+date,JANUARY 2026,,,,,1
+address,https://www.ti.com/lit/ds/symlink/cd74hc4051.pdf,,,,,-
+sha256,5d73b82ed202dc654dad9e1fbaee90f5b56caa6b2eb2500b4a7e555120567863,,,,,-
+pages,50,,,,,-
+number,CD74HC4051M96,SOIC-16,-55C..125C,reel 2500,-,32
+number,CD74HC4051M,SOIC-16,-55C..125C,-,-,32
+number,CD74HC4051M96G3,SOIC-16,-55C..125C,-,-,32
+number,CD74HC4051MT,SOIC-16,-55C..125C,-,-,32
