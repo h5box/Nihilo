@@ -86,12 +86,12 @@ mod tests {
         ];
         assert_eq!(once(&all), all[..2]);
         // Also if it comes first; the others keep their order.
-        assert_eq!(once(&[all[2].clone(), all[1].clone(), all[0].clone()]), [all[1].clone(), all[0].clone()]);
+        assert_eq!(once(&[all[2], all[1], all[0]]), [all[1], all[0]]);
         // A narrower one goes, too, but not a wider one, nor one of another net or side.
         let third = |net, layer, width| track(net, layer, width, all[2].from, all[2].to);
-        assert_eq!(once(&[all[0].clone(), third(3, 1, 0.1)]).len(), 1);
+        assert_eq!(once(&[all[0], third(3, 1, 0.1)]).len(), 1);
         for other in [third(3, 1, 0.2), third(4, 1, 0.15), third(3, 0, 0.15)] {
-            assert_eq!(once(&[all[0].clone(), other]).len(), 2);
+            assert_eq!(once(&[all[0], other]).len(), 2);
         }
     }
 
