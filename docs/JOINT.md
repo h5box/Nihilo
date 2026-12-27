@@ -245,7 +245,7 @@ than at 100 kHz.
 The same control, built for a Cortex-M4F and run by QEMU, comes to the same bits over some hundred
 thousand periods. A period takes 1440 instructions, 1800 at most. `hal_motor.h` leaves 25 us at 20 kHz from the middle
 of a period until the duties have to be written. On the simulated STM32G431 at 170 MHz the firmware of `examples/joint24` begins
-6.6 us behind the middle, has written them after 22.2 us and reads the encoder afterwards; interrupts keep the core busy for
+6.6 us behind the middle, has written them after some 22 us and reads the encoder afterwards; interrupts keep the core busy for
 30 us of each 50. That holds with the code of the loop in RAM: from the flash of this chip, with its wait states and 1 KiB
 of cache, the interrupt took 48 us, the main loop starved and the joint took its hub for silent. So `foc.c` and `joint.c` ask for
 the section `.ramcode` when clang builds them for an Arm core, some 11 KiB together with the interrupt of the example; for

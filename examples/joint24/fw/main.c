@@ -369,7 +369,6 @@ static void sinks_step(void) {
         }
     }
 }
-#pragma clang section text = ""
 
 /* ------------------------------------------------------------------- period */
 
@@ -435,7 +434,6 @@ static void period(void *context, const hal_motor_sample *now) {
 
     joint_drive out;
     joint_step(&the_joint, &in, &out);
-    sinks_step();
     hal_motor_duty(BOARD_DRIVE, (uint16_t)(out.duty[0] * 65535.0f), (uint16_t)(out.duty[1] * 65535.0f),
                    (uint16_t)(out.duty[2] * 65535.0f));
     if (out.on != on) {
@@ -443,6 +441,7 @@ static void period(void *context, const hal_motor_sample *now) {
         hal_motor_on(BOARD_DRIVE, on);
     }
     read_encoder();
+    sinks_step(); /* no duty needs it */
     joint_rest(&the_joint);
     later.left -= later.left > 1;
     run_errand();
