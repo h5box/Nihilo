@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,XySemi Inc,,,,,1
+title,One Cell Lithium-ion/Polymer Battery Protection IC,,,,,1
+document,-,,,,,-
+revision,0.4,,,,,1
+date,-,,,,,-
+address,https://datasheet.lcsc.com/datasheet/pdf/c17a78852ebc4428bb7f125f4725039c.pdf,,,,,-
+sha256,88180c4604d1fd95206886b4c92c3125395f7069e4ff684b71a88e2d19e0f4cd,,,,,-
+pages,12,,,,,-
+number,XB5353A,SOT-23-5,-40C..85C,-,-,2

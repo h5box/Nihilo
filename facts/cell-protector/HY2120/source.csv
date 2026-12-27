@@ -1,0 +1,21 @@
+item,value,case,ambient,packing,differs,page
+maker,HYCON Technology Corp,,,,,1
+title,HY2120 2-Cell Lithium-ion/Lithium Polymer Battery Packs Protection ICs,,,,,1
+document,DS-HY2120-V15_EN,,,,,1
+revision,V15,,,,,22
+date,-,,,,,-
+address,https://datasheet.lcsc.com/datasheet/pdf/90ce4cf43db74515b75ff3acebde0584.pdf?productCode=C116509,,,,,-
+sha256,844f87e84a0b25dcf434852dba31442e03db3767d25b508c09533ea08ee5b15b,,,,,-
+pages,22,,,,,-
+number,HY2120-CB,SOT-23-6,-40C..85C,-,-,6
+number,HY2120-AB,SOT-23-6,-40C..85C,-,full=4.35V full_release=4.15V empty=2.30V discharge_trip=300mV,6
+number,HY2120-BB,SOT-23-6,-40C..85C,-,full=4.35V full_release=4.15V empty=2.30V,6
+number,HY2120-DB,SOT-23-6,-40C..85C,-,empty=2.25V empty_release=2.95V,6
+number,HY2120-EB,SOT-23-6,-40C..85C,-,empty=2.25V empty_release=2.95V discharge_trip=150mV,6
+number,HY2120-FB,SOT-23-6,-40C..85C,-,full=4.30V full_release=4.10V,6
+number,HY2120-GB,SOT-23-6,-40C..85C,-,empty=3.10V empty_release=3.20V,6
+number,HY2120-HB,SOT-23-6,-40C..85C,-,full=4.38V full_release=4.18V empty=2.40V empty_release=2.60V,6
+number,HY2120-LB,SOT-23-6,-40C..85C,-,full=4.25V full_release=4.05V empty=2.80V,6
+number,HY2120-MB,SOT-23-6,-40C..85C,-,full=4.45V full_release=4.25V empty=2.25V empty_release=2.95V,6
+number,HY2120-NB,SOT-23-6,-40C..85C,-,empty=2.80V,6
+number,HY2120-OB,SOT-23-6,-40C..85C,-,full=4.25V full_release=4.05V empty=2.80V discharge_trip=100mV charge_trip=100mV,6

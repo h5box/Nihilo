@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,Omron,,,,,1
+title,形G5LE パワーリレー,,,,,1
+document,CSM_G5LE_DS_J_1_10,,,,,1
+revision,-,,,,,-
+date,-,,,,,-
+address,https://omronfs.omron.com/ja_JP/ecb/products/pdf/g5le.pdf,,,,,-
+sha256,46a7dca82f97573a8a61c2d1ff325b8dc4c32fdbd6ea6528868d44b4e9b4a66e,,,,,-
+pages,3,,,,,-
+number,G5LE-1_DC5,G5LE-1,-25C..85C,tray 100,-,1
+number,G5LE-1_DC12,G5LE-1,-25C..85C,tray 100,coil_voltage=12V,1
+number,G5LE-1_DC24,G5LE-1,-25C..85C,tray 100,coil_voltage=24V,1
+number,G5LE-14_DC5,G5LE-1,-25C..85C,tray 100,-,1
+number,G5LE-14_DC12,G5LE-1,-25C..85C,tray 100,coil_voltage=12V,1
+number,G5LE-14_DC24,G5LE-1,-25C..85C,tray 100,coil_voltage=24V,1

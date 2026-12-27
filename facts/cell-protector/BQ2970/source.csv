@@ -1,0 +1,44 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"BQ297xx Cost-Effective Voltage and Current Protection Integrated Circuit for Single-Cell Li-Ion and Li-Polymer Batteries",,,,,1
+document,SLUSBU9I,,,,,1
+revision,I,,,,,1
+date,AUGUST 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/bq2970.pdf,,,,,-
+sha256,011527de4b541f4ce5170c7621b383cb5fcc5e2e01fee9caeaaaaa54cc495e56,,,,,-
+pages,35,,,,,-
+number,BQ29700DSER,WSON-6,-40C..85C,reel 3000,-,24
+number,BQ29707DSER,WSON-6,-40C..85C,reel 3000,full=4.280V full_delay=1s empty_delay=96ms charge_trip=0.090V charge_delay=6ms discharge_trip=0.090V discharge_delay=16ms short_trip=0.3V,25
+number,BQ29700DSET,WSON-6,-40C..85C,reel 250,-,24
+number,BQ29701DSER,WSON-6,-40C..85C,reel 3000,full=4.280V empty=2.300V discharge_trip=0.125V discharge_delay=8ms,24
+number,BQ29701DSET,WSON-6,-40C..85C,reel 250,full=4.280V empty=2.300V discharge_trip=0.125V discharge_delay=8ms,24
+number,BQ29702DSER,WSON-6,-40C..85C,reel 3000,full=4.350V full_delay=1s empty_delay=96ms charge_trip=0.155V discharge_trip=0.160V discharge_delay=16ms short_trip=0.3V,24
+number,BQ29702DSET,WSON-6,-40C..85C,reel 250,full=4.350V full_delay=1s empty_delay=96ms charge_trip=0.155V discharge_trip=0.160V discharge_delay=16ms short_trip=0.3V,24
+number,BQ29703DSER,WSON-6,-40C..85C,reel 3000,full=4.425V empty=2.300V empty_delay=20ms discharge_trip=0.160V discharge_delay=8ms,24
+number,BQ29703DSET,WSON-6,-40C..85C,reel 250,full=4.425V empty=2.300V empty_delay=20ms discharge_trip=0.160V discharge_delay=8ms,24
+number,BQ29704DSER,WSON-6,-40C..85C,reel 3000,full=4.425V empty=2.500V empty_delay=20ms discharge_trip=0.125V discharge_delay=8ms,24
+number,BQ29704DSET,WSON-6,-40C..85C,reel 250,full=4.425V empty=2.500V empty_delay=20ms discharge_trip=0.125V discharge_delay=8ms,24
+number,BQ29705DSER,WSON-6,-40C..85C,reel 3000,full=4.425V empty=2.500V empty_delay=20ms discharge_trip=0.150V discharge_delay=8ms,24
+number,BQ29705DSET,WSON-6,-40C..85C,reel 250,full=4.425V empty=2.500V empty_delay=20ms discharge_trip=0.150V discharge_delay=8ms,24
+number,BQ29706DSER,WSON-6,-40C..85C,reel 3000,full=3.850V empty=2.500V charge_trip=0.150V discharge_trip=0.200V discharge_delay=8ms short_trip=0.6V,24
+number,BQ29706DSET,WSON-6,-40C..85C,reel 250,full=3.850V empty=2.500V charge_trip=0.150V discharge_trip=0.200V discharge_delay=8ms short_trip=0.6V,25
+number,BQ29707DSET,WSON-6,-40C..85C,reel 250,full=4.280V full_delay=1s empty_delay=96ms charge_trip=0.090V charge_delay=6ms discharge_trip=0.090V discharge_delay=16ms short_trip=0.3V,25
+number,BQ29716DSER,WSON-6,-40C..85C,reel 3000,full=4.425V empty=2.300V empty_delay=20ms discharge_trip=0.165V discharge_delay=8ms,25
+number,BQ29716DSET,WSON-6,-40C..85C,reel 250,full=4.425V empty=2.300V empty_delay=20ms discharge_trip=0.165V discharge_delay=8ms,25
+number,BQ29717DSER,WSON-6,-40C..85C,reel 3000,full=4.425V empty=2.500V empty_delay=20ms discharge_trip=0.130V discharge_delay=8ms,25
+number,BQ29717DSET,WSON-6,-40C..85C,reel 250,full=4.425V empty=2.500V empty_delay=20ms discharge_trip=0.130V discharge_delay=8ms,25
+number,BQ29718DSER,WSON-6,-40C..85C,reel 3000,full=4.425V empty=2.500V empty_delay=20ms discharge_delay=8ms,25
+number,BQ29718DSET,WSON-6,-40C..85C,reel 250,full=4.425V empty=2.500V empty_delay=20ms discharge_delay=8ms,25
+number,BQ29723DSER,WSON-6,-40C..85C,reel 3000,full=4.425V full_delay=1s empty=2.500V empty_delay=96ms charge_trip=0.060V charge_delay=4ms discharge_delay=8ms short_trip=0.3V,25
+number,BQ29723DSET,WSON-6,-40C..85C,reel 250,full=4.425V full_delay=1s empty=2.500V empty_delay=96ms charge_trip=0.060V charge_delay=4ms discharge_delay=8ms short_trip=0.3V,25
+number,BQ29728DSER,WSON-6,-40C..85C,reel 3000,full=4.280V discharge_trip=0.150V discharge_delay=8ms,25
+number,BQ29728DSET,WSON-6,-40C..85C,reel 250,full=4.280V discharge_trip=0.150V discharge_delay=8ms,25
+number,BQ29729DSER,WSON-6,-40C..85C,reel 3000,empty=2.300V empty_delay=20ms discharge_trip=0.130V discharge_delay=8ms,25
+number,BQ29729DSET,WSON-6,-40C..85C,reel 250,empty=2.300V empty_delay=20ms discharge_trip=0.130V discharge_delay=8ms,26
+number,BQ29732DSER,WSON-6,-40C..85C,reel 3000,full=4.280V empty=2.500V discharge_trip=0.190V discharge_delay=8ms,26
+number,BQ29732DSET,WSON-6,-40C..85C,reel 250,full=4.280V empty=2.500V discharge_trip=0.190V discharge_delay=8ms,26
+number,BQ29733DSER,WSON-6,-40C..85C,reel 3000,full=4.400V empty_delay=20ms discharge_trip=0.120V discharge_delay=8ms short_trip=0.3V,26
+number,BQ29733DSET,WSON-6,-40C..85C,reel 250,full=4.400V empty_delay=20ms discharge_trip=0.120V discharge_delay=8ms short_trip=0.3V,26
+number,BQ29737DSER,WSON-6,-40C..85C,reel 3000,full=4.250V full_delay=1s empty_delay=96ms charge_trip=0.050V charge_delay=16ms discharge_delay=16ms short_trip=0.3V,26
+number,BQ29737DSET,WSON-6,-40C..85C,reel 250,full=4.250V full_delay=1s empty_delay=96ms charge_trip=0.050V charge_delay=16ms discharge_delay=16ms short_trip=0.3V,26
+number,BQ29740DSER,WSON-6,-40C..85C,reel 3000,full=4.450V full_delay=1s empty=2.500V empty_delay=96ms discharge_delay=8ms short_trip=0.3V,26

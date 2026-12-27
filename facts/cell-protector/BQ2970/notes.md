@@ -1,0 +1,10 @@
+- Datasheet SLUSBU9I (rev I, Aug 2024) covers BQ2970/71/72/73; Package Option Addendum (pp.24-26, 31-Oct-2025) lists 18 variants / 35 WSON-6 (DSE) orderables omitting `.A`/`G4` suffixes (BQ29740 is DSER only).
+- `BQ29700DSER` (mark `FA`) vs `BQ29707DSER` (mark `F5`) differ in OVP, OVP/UVP/OCC/OCD delays, and OCC/OCD/SCD thresholds (p.3); UVP (2.800 V) and SCD delay (250 us) match.
+- Abs Max (p.4) gives `V-` and `COUT` low as `BAT - 28 V` (relative to `BAT`, not `VSS`), so `limits.csv` leaves `low` as `-`; Recommended Operating Conditions (p.5) lists `V-`/`COUT` as `BAT - 25 V` to `BAT` and `DOUT` high as `BAT`.
+- `BAT` Recommended Operating Conditions (p.5) gives `-0.3 V` to `8 V`, whereas DC Characteristics (p.5) lists operating range `1.5 V` to `8 V` (`BAT - V-`: `1.5 V` to `28 V`).
+- Thermal Information (p.5) misprints pin count as `DSE (WSON) 12 PINS` (actual: 6 pins) and gives `RθJA, High K` = `190.5 C/W`; Sec. 6.3 lists `θJA` max `250 C/W`. No `TJ` max or `PD` is printed.
+- `full_release`/`empty_release` appear only as `100 mV` hysteresis (p.6, not computed); Sec. 6.6-6.7 list tolerances (`full` ±10/±20 mV, `empty` ±50 mV, `discharge_trip`/`charge_trip` ±10/±15 mV, `short_trip` ±100 mV, delays ±20%, `short_delay` ±50%).
+- `flat_charging` is `yes` (`V0CHG` = 1.7 V min allows 0 V charging, p.6/p.14), though Sec. 8.4.7 (pp.17-18) notes `V0INH` = 0.75 V max inhibits charging below 0.75 V in all BQ297xx configurations.
+- `COUT`/`DOUT` lack printed output resistances (`-`); `VOL`/`VOH` are tested at `30 uA` (p.5), used for `max`.
+- DSE0006A (pp.32-33): pin 1 pad is longer (`0.5-0.7 mm` vs `5X 0.4-0.6 mm`; land `(0.8)` vs `5X (0.7)` mm, extending inward from outer edge); p.33 draws green mask outside blue metal for all pads though 1-3 are labeled SMD. Page 1 lists `0.75 mm` nom height vs `0.8 MAX` on p.32.
+- `values.csv` groups `counts_from` as `pin=V-/DOUT/COUT` (same workaround as `LMV393`) because `facts.py:290` calls `.strip("-")`, breaking standalone `pin=V-`.

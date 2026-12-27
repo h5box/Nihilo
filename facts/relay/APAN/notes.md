@@ -1,0 +1,10 @@
+- Source is Panasonic Industry catalog ASCTB368E 202305 (cover date 2023.5; revision set to 202305); pages 8-10 carry ASCTB412E 202301 guidelines.
+- Outer carton holds 1000 pcs (25 pcs per tube). Sockets APA831/APA832 (p6) are separate accessories and excluded from source.csv.
+- DC max switching voltage is 110 V only at 0.4 A (max resistive switching power 150 W); 5 A DC is rated at 30 V DC.
+- Ambient temperature -40 to +90 C drops to -40 to +60 C in standard packing condition; avoid icing below 0 C and condensation.
+- Coil resistance tolerance is +/-10% at 20 C (not computed into least/most); rated coil current is 22 mA (APAN3105) and 4.6 mA (APAN3124).
+- Pull-in (Max. 70% V) and drop-out (Min. 5% V) are specified at 20 C, initial, with square pulse drive; coil should be driven within +/-5% of rated voltage.
+- Coil is non-polarized; p5 only instructs keeping coil polarities aligned in the same direction (all +/- or all -/+) when mounting within 1 mm.
+- Electrical life is 50000 ops at rated 5 A (250 V AC at 6/min ON:OFF=1:9, 30 V DC at 20/min); 3 A gives 100000 ops; 2 A 250 V AC inductive (cos phi=0.4) gives 100000 ops.
+- External dimensions carry a general tolerance of +/-0.3 mm (not applied individually); coil pins (1,2) are 0.5x0.25 mm and contact pins (5,6) are 0.8x0.25 mm, all 1.2 mm from one edge.
+- Recommended PC board pattern (p4) is shown from the bottom view with hole tolerance +/-0.1 mm and no pad copper widths; mirrored top-to-bottom for component-side coordinates.

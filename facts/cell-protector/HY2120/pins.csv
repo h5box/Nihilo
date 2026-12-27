@@ -1,0 +1,7 @@
+pad,name,kind
+1,OD,output
+2,OC,output
+3,CS,analog
+4,VC,analog
+5,VDD,power-in
+6,VSS,ground

@@ -1,0 +1,9 @@
+- Source: genuine Hycon Technology PDF DS-HY2120-V15_EN via LCSC (C116509; hycontek.com did not answer within 32 s). No release date is printed (footer says copyright 2009-2015), so date is `-`.
+- Packing: pp.20-21 give SOT-23-6 Type 1 and Type 2 reel dimensions (178 mm reel) without pieces per reel, so packing is `-`.
+- Models: all 12 full order numbers are SOT-23-6 (package code B). HY2120-CB is Characteristic Code A (overcharge release code 1, with power-down); HB (C), NB and OB (B) use auto overdischarge recovery (IOD 5.0 typ / 9.0 max uA at VDD=4.0 V instead of IPD 0.1 max uA); LB (E) uses overcharge release code 2 with power-down.
+- limits.csv: VC has no entry in Absolute Maximum Ratings (p.8). OC and CS lower ratings are VDD-33 V (relative to VDD, not ground), so absolute low is `-`. VDSOP2 (p.9) specifies VDD-CS = 1.5 to 33 V, not ground-referenced CS.
+- limits.csv: watts is 250 mW at Ta=25 C (p.8). No theta-ja, theta-jb, theta-jc, junction temperature rating, ESD HBM voltage (ESD mentioned qualitatively on pp.3,10), or OD/OC output current limit is printed.
+- values.csv: charge_trip (VCIP) is printed as -210+/-30 mV (p.6) and entered without sign (180/210/240 mV). HY2120-CB detection thresholds expand the p.6 tolerances, matching the p.9 formulas.
+- Misprint: TCIP (4/7/10 ms) is labeled "Charge Overcurrent detection Voltage" in both Features (p.4) and Delay Time (p.9); entered as charge_delay.
+- values.csv: p.14 cites 450 kohm typ. external impedance between PB+ and PB- to release discharge overcurrent/short circuit; this is not gate output resistance (output_high_ohms and output_low_ohms are `-`).
+- case.csv: b (0.30/-/0.50 mm, pins 4-6) is used for lead_width per rule 6d; b2 (0.30/0.40/0.50 mm, pins 1-3) adds a nominal value. Height is A (-/1.30/1.40 mm); A2 is 0.90/1.20/1.30 mm. No land pattern is printed.
