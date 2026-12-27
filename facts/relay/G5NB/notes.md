@@ -6,3 +6,4 @@ coil_most is 170% at 23C (p2); p3 notes this is the maximum of a varying operati
 coil_ohms is nominal at 23C with +-10% tolerance (Note 1, p2); pull_in, drop_out, contact_ohms, operate_time, and release_time are initial values at 23C; `-PW` values for drop_out/power are skipped.
 Coil has no polarity (p4). Pin sections differ: coil pins 1/4 are 0.4 mm square; pin 2 (COM) is 0.27 mm thick and pin 3 (NO) is 0.33 mm thick, blade width 0.8 mm on the end view (p4); lead_width gives 0.4 to 0.8 mm.
 PCB Mounting Holes (p4) are Bottom View (mirrored to top/component view in lands.csv) and show only four 1.1 mm dia. holes (+-0.1 mm tolerance), with no copper pad sizes.
+Mirrored vertically from p4 Bottom View to match lands.csv (pad 4 at +4.7 y): case_x = (20.4)/2 - (1.05) = 9.15 mm (20.5 max gives 9.20; 18.5/2 = 9.25) and case_y = (7.0)/2 - (1.15) = 2.35 mm (= 4.7/2).

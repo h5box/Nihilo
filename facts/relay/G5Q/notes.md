@@ -7,3 +7,4 @@ Standard G5Q-1(A) operating ambient is -40 C to 105 C (p. 5), whereas -EU/-EL/-E
 lands.csv mirrors the p. 9 PCB Mounting Holes (Bottom View) horizontally (x_top = 17.78 - x_bottom) to top view; pad 4 is absent on SPST-NO G5Q-1A.
 case.csv lead_width uses coil pin width 0.4 mm (0.4 x 0.4 mm square, first printed); contact pins 2 and 3 are 0.27 x 1 mm; standoffs are 0.4 mm high (p. 9).
 Body dimensions 20.0, 10.0, 15.5 mm are average values alongside MAX values 20.3, 10.3, 15.8 mm; p. 1 subtitle misspells "Miniture".
+case_x (-8.82 mm) and case_y (-3.81 mm) are from p. 9 bottom view mirrored to top view: 1.18 - 20.0/2 and 1.19 - 10.0/2 from pad 1 (average body; PDF outline confirms left offset 1.18 mm > right ~1.08 mm).

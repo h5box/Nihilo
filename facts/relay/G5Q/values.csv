@@ -1,4 +1,6 @@
 part,item,least,typical,most,unit,condition,page
+all,case_x,-,-8.82,-,mm,-,9
+all,case_y,-,-3.81,-,mm,-,9
 all,contact_form,-,1a,-,-,-,2
 all,latching,-,no,-,-,-,2
 G5Q-1A_DC5,coil_voltage,-,5,-,V,-,2

@@ -6,3 +6,4 @@ Ambient temperature is -40 to +85 C, derated above 70 C to max 1 A (p8); standar
 coil_ohms is nominal at 20 C with +-10% tolerance (p7); pull_in, drop_out, contact_ohms, operate_time, and release_time are initial values at 20 C (square pulse drive for pull_in/drop_out).
 cycles_loaded is Min. 100,000 at both rated loads (2A/30VDC and 0.5A/125VAC resistive, 20 ops/min, p8); 1A/30VDC is rated Min. 200,000 ops.
 SA dimensions (p14) carry general tolerance +-0.3 mm (not applied to untoleranced dims); only span prints `11.5±0.5`. Height is 5.6 mm overall (4.9 mm body); PCB pattern (p14) is Top View with 9.56 mm center-to-center row spacing and 1 x 2.94 mm pads (+-0.1 mm tolerance).
+case_x (5.08 mm = 2*2.54) and case_y (4.78 mm = 9.56/2) come from the symmetric TOP VIEW drawing and PCB pattern centerline on p14; no explicit end-margin dimension from pin 1 to the body edge is printed.
