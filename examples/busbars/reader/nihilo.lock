@@ -24,10 +24,6 @@ sha256 = "1d5984beb05072caa7144903d27e1630c8b8a89ea37419600af572ff608478fa"
 version = "1.0.0"
 sha256 = "718ebe968d30d0164f219d8701c1df6e2f31d9406fd2dd33aab4c1f8c7a4646e"
 
-[packages."fuse/0451"]
-version = "1.1.0"
-sha256 = "fa3ae2f1e5aa0e49f24958cc235ad13bca93babe328dc2df898825829136f538"
-
 [packages."mcu/ch32v003"]
 version = "1.0.0"
 sha256 = "33a7602e135db6d77f63f8e33fae822e4bb610c1458b4665e8ea984b5812324e"
@@ -51,6 +47,10 @@ sha256 = "db2a9a012b301e2b844f29c40cf30b62135cda76a95dd9f34e9afe4877802b8c"
 [packages."power/k7805"]
 version = "1.0.0"
 sha256 = "76121bcef8def9d003b7ca15ee2c8247e25d6e0e1b9953c6df48ea218eff2b2b"
+
+[packages."power/tps26600"]
+version = "1.0.0"
+sha256 = "efdfcb0c4c9694af8ee59fefe6664a939d28f2c895609b6f6d629348c0cdeb33"
 
 [packages."world/bench-touch"]
 version = "1.0.0"

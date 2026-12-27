@@ -3206,8 +3206,10 @@ gives, `rating { theta-ja 60C/W }`.
 ### H008 - Not decided
 
 Nobody can say whether this fault is dangerous. The quantity still came nearer to its limit after 600
-seconds: a scenario that begins nearer to where it ends decides it. Or the simulation of the broken
-device gave up, and the message says why.
+seconds, or after about half an hour of a processor: a scenario that begins nearer to where it ends decides it. Or the simulation of the broken
+device gave up, and the message says why. With a switch where the fault is even the sound device may be too slow to be played: that of a pin at
+the bridge of a converter, for one, has each of its pulses played. Then nobody waits longer than some twenty minutes of a processor. How much there is
+to do is counted, not timed, so every machine gives up at the same point.
 
 ### H009 - No story shows what a fault does
 
@@ -3218,7 +3220,8 @@ that no scenario uses. Write a scenario that needs it.
 ### H010 - Something was left out
 
 A clock of a controller that runs at half or twice its speed cannot be played yet, nor can a scenario
-with several devices, and `--rounds` leaves out what comes later. What is named here was not judged.
+with several devices, and `--rounds` leaves out what comes later. Nor is a fault that comes after another one, or beside it, if the circuit with the
+switches of both takes too long (H008): it is named with those after or beside which it was not played. What is named here was not judged.
 
 ### H011 - Nobody is told of a fault, and the source forbids that
 

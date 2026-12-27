@@ -84,6 +84,9 @@ pub struct Row {
     pub why: Option<String>,
     pub excluded: Option<String>,
     pub runs: usize,
+    /// Faults after it or beside it whose circuit is too slow to be played.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub too_slow: Vec<String>,
     #[serde(skip)]
     pub origin: Option<Span>,
 }
@@ -217,6 +220,7 @@ impl Crew<'_> {
             why: main.and_then(|r| r.2.failed.as_ref()).map(|e| e.message.clone()),
             excluded: c.faults.iter().find_map(|f| excluded.get(f)).map(|x| x.reason.clone()),
             runs: k.count,
+            too_slow: k.slow.iter().cloned().collect(),
             origin: self.d.parts[f.part].origin.clone(),
         }
     }
@@ -271,6 +275,16 @@ impl Crew<'_> {
         }
         if !r.passed_over.is_empty() {
             left.push(format!("scenarios with several devices: {}", r.passed_over.join(", ")));
+        }
+        let slow: std::collections::BTreeSet<&str> = r.rows.iter().flat_map(|r| &r.too_slow).map(String::as_str).collect();
+        if !slow.is_empty() {
+            let slow: Vec<&str> = slow.into_iter().collect();
+            let with: Vec<&str> = r.rows.iter().filter(|r| !r.too_slow.is_empty()).map(|r| r.name.as_str()).collect();
+            left.push(format!(
+                "{} after or beside {}: with both the simulation is too slow, since each pulse of a converter has to be played",
+                super::list::some(&slow),
+                super::list::some(&with)
+            ));
         }
         left.extend(r.left_by_rounds());
         if !left.is_empty() {

@@ -16,7 +16,7 @@ const HANG_OHMS: f64 = 100e3;
 
 /// What a switch is for.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum Switch {
+pub enum Switch {
     Cut(PinRef),
     Join(NetId, NetId),
 }
@@ -46,7 +46,7 @@ pub struct Prepared {
     pub design: Design,
     /// By their places in the list of cases.
     pub cases: Vec<usize>,
-    switches: BTreeMap<Switch, String>,
+    pub switches: BTreeMap<Switch, String>,
     /// The nets on which cut pins are.
     loose: BTreeMap<PinRef, NetId>,
     part: PartId,
@@ -79,6 +79,21 @@ pub fn deal(d: &Design, cases: &[Case]) -> Vec<Prepared> {
         }
     }
     all.into_iter().map(|h| prepare(d, h.members, h.have)).collect()
+}
+
+/// The cases `next`, which are played after or beside `first`, by the images in which they go: whoever makes a converter slow gets
+/// one of its own, behind all others, which share theirs.
+pub fn apart(d: &Design, cases: &[Case], first: &[usize], next: &[usize]) -> Vec<Vec<usize>> {
+    let slow = |c: &usize| is_slow(d, &cases[*c]);
+    let (alone, together): (Vec<usize>, Vec<usize>) = next.iter().copied().partition(|c| slow(c) && !first.iter().any(slow));
+    let shared = Some(together).filter(|t| !t.is_empty());
+    shared.into_iter().chain(alone.into_iter().map(|c| vec![c])).collect()
+}
+
+/// Whether it cuts a pin at the bridge of a converter.
+pub fn is_slow(d: &Design, case: &Case) -> bool {
+    let mut switches = case.ways.iter().flatten().filter_map(|e| switch(d, e));
+    switches.any(|s| matches!(s, Switch::Cut(r) if is_at_bridge(d, r)))
 }
 
 /// Whether the bridge of a converter works on this pin. With a switch there its coil does not hang on it any more, and
@@ -283,5 +298,28 @@ mod tests {
         let with: Vec<&Prepared> = images.iter().filter(|i| i.switches.contains_key(&Switch::Cut(sw))).collect();
         assert_eq!(with.len(), 1);
         assert!(with[0].cases.iter().all(|i| cuts(*i)), "{:?}", with[0].cases);
+    }
+
+    /// The same where faults come one after the other: whatever does not touch that pin does not wait for its pulses.
+    #[test]
+    fn what_breaks_next_is_not_made_slow() {
+        let test = concat!(env!("CARGO_MANIFEST_DIR"), "/../../registry/power/ap63205/test");
+        let p = Project::load(std::path::Path::new(test)).unwrap();
+        let d = nihilo_lang::compile(&p).design.unwrap();
+        let faults = list::faults(&d);
+        let cases = list::cases(&d, &faults);
+        let sw = d.part_by_path("u").map(|part| PinRef { part, pin: d.def(part).pin("SW").unwrap() }).unwrap();
+        let cuts = |i: &usize| cases[*i].ways.iter().flatten().any(|e| *e == Effect::Cut(sw));
+        let of_chip = |i: &usize| cases[*i].ways.iter().flatten().any(|e| matches!(e, Effect::Cut(r) if r.part == sw.part));
+        let all: Vec<usize> = (0..cases.len()).collect();
+        let slow = all.iter().copied().find(cuts).unwrap();
+        let first = all.iter().copied().find(|i| !of_chip(i)).unwrap();
+        let groups = apart(&d, &cases, &[first], &all);
+        assert!(all.iter().filter(|i| !of_chip(i)).all(|i| groups[0].contains(i)) && !groups[0].contains(&slow), "{groups:?}");
+        assert!(groups[1..].contains(&vec![slow]) && groups[1..].iter().all(|g| g.len() == 1 && of_chip(&g[0])), "{groups:?}");
+        assert_eq!(groups.concat().len(), all.len());
+        // Where the first one makes it slow, nothing is won.
+        assert_eq!(apart(&d, &cases, &[slow], &all), std::slice::from_ref(&all));
+        assert_eq!(apart(&d, &cases, &[first], &[]), Vec::<Vec<usize>>::new());
     }
 }
