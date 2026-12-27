@@ -1,0 +1,32 @@
+part,what,pin,low,high,page
+all,absolute,PVDD,-0.3V,65V,6
+all,absolute,BSTA BSTB BSTC,-0.3V,80V,6
+all,over-supply,BSTA BSTB BSTC,-,20V,6
+all,absolute,CPL CPH,-0.3V,-,6
+all,over-supply,CPL CPH,-,0V,6
+all,absolute,GVDD,-0.3V,20V,6
+all,absolute,AVDD,-0.3V,4V,6
+all,absolute,nSLEEP,-0.3V,65V,6
+all,absolute,DRVOFF DT INHA INHB INHC INLA INLB INLC nFAULT VDSLVL,-0.3V,6V,6
+all,absolute,GHA GHB GHC,-8V,80V,6
+all,over-supply,GHA GHB GHC,-,20V,6
+all,absolute,SHA SHB SHC,-8V,70V,6
+all,absolute,GLA GLB GLC,-,-,-
+all,over-supply,GLA GLB GLC,-,20V,6
+all,absolute,LSS,-1V,1V,6
+all,absolute,CSAREF,-0.3V,5.5V,6
+all,absolute,SN SP,-1V,1V,6
+all,absolute,SO,-0.3V,-,6
+all,over-supply,SO,-,0.3V,6
+all,absolute,CSAGAIN,-,-,-
+all,operating,PVDD,4.5V,60V,7
+all,operating,DRVOFF INHA INHB INHC INLA INLB INLC nSLEEP,0V,5.5V,7
+all,operating,DT VDSLVL,0V,3.4V,7
+all,operating,nFAULT,-,5.5V,7
+all,operating,CSAREF,2.8V,5.5V,7
+all,max,nFAULT,-,10mA,7
+all,watts,,-,-,-
+all,theta-ja,,-,30.6C/W,7
+all,junction,,-40C,150C,7
+all,ambient,,-40C,125C,7
+all,esd-hbm,,-,2000V,6

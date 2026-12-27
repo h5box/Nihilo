@@ -1,0 +1,7 @@
+Datasheet typos: p4 Fig 5-1 labels pin 13 as BSTA (Table 5-1 correctly lists BSTB); p7 Sec 6.4 "Thermal Information 2pkg" lists only RGF (VQFN) 40 (copy-paste from DRV8328) rather than REE (VQFN) 36, so theta-ja/jb/jc_bottom were copied from that sole table; p50 labels pad width "32X (0.2)" (p51 stencil says 36X).
+Variants (p3, p54): DRV8329AREER is 6x PWM mode (`control=two`), DRV8329BREER is 3x PWM mode (`control=one`, INHx drives both sides, INLx puts half-bridge in Hi-Z); `.A` plating duplicates omitted.
+Limits (p6): CSAGAIN absent from Table 6.1; BSTx to GHx (-0.3..20 V) and GLx to GVDD (max 0.3 V) are secondary relative ratings; 500-ns transient ratings omitted (GHx -10..80 V, SHx -10..72 V, GLx-LSS -1..20 V, LSS/SN/SP -10..8 V).
+Gate driver (p10-11): pullup/pulldown_ohms use HS row (LS max is 8.3/2.8 ohm); delay_match uses first tPD_MATCH_PH row (-25/±4/25 ns; GLx OFF to GHx ON is -28/±4/28 ns; phase-to-phase max is ±15 ns); dead_time configurable 50..2000 ns (GND 25..55..80 ns, 10k 75..100..140 ns, 390k 1350..2000..2650 ns).
+Supplies (p8): supply_current uses first static active row (PVDD=8 V, 5/10 mA; at 24 V it is 5/7 mA; sleep max 1 uA at 25 C / 2 uA over temp); boot_current uses first active static source row (135/200/280 uA; sleep IL_BSx is 5/10/16 uA).
+Inputs (p9): Table omits separate VIH/VIL for nSLEEP; V_HYS printed (DRVOFF 200..650 mV, INx 45..350 mV).
+Case (p49-50): REE0036A 4x5 mm WQFN-36; land_centres along the 10-pin side axis is (4.8) mm.

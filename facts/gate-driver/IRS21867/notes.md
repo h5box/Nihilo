@@ -1,0 +1,9 @@
+- Original International Rectifier datasheet (31 May, 2011, prior to Infineon acquisition); no document number or revision letter is printed (package drawing 01-0021 11 / 01-6027, MS-012AA).
+- Contradiction: Features (p. 1) says gate drive supply range 5 V to 20 V, whereas Product Summary (p. 1) and Recommended Operating Conditions (p. 4) specify 10 V to 20 V (UVLO is ~5.5/6.0 V).
+- Absolute maximum lower limits that depend on another pin (omitted in `limits.csv`): `VS` min `VB - 25 V`, `HO` min `VS - 0.3 V` (p. 4).
+- Recommended operating `VS` min `-5 V` comes from Note 2 (logic operational `-5 V` to `+600 V`; logic state held `-5 V` to `-VBS`, p. 4).
+- ESD ratings (p. 3) list classes only without voltages: HBM Class 2 (EIA/JESD22-A114), MM Class A (JESD22-A115), so `esd-hbm` is `-`.
+- Input pulldown `20 kohm` appears only in the Revision History table (p. 21, 6/10/2010: `Iin+` updated to 250 uA typ to reflect 20 kohm pull-down).
+- Output currents `IO+`/`IO-` (4.0 A typ, p. 5) are short-circuit pulsed (`PW <= 10 us`); no DC/max current or output on-resistance is given.
+- Datasheet typos: p. 10 says `tON` is matched to "turn-on delay (`tOFF`)"; p. 11 says "Figure 8" and "IRS22867" (for Fig. 6 / IRS21867); p. 15 Fig. 16 is labeled "IRS2607".
+- Package drawing (p. 17) notes `D` and `E` exclude mold protrusions (max 0.15 mm on `D`, 0.25 mm on `E`).

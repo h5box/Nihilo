@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,-,-,-,-,1
+title,DRV8328 4.5 to 60 V Three-phase BLDC Gate Driver,-,-,-,-,1
+document,SLVSFF3C,-,-,-,-,1
+revision,C,-,-,-,-,1
+date,2022-10,-,-,-,-,1
+address,https://www.ti.com/lit/ds/symlink/drv8328.pdf,-,-,-,-,-
+sha256,422f2ecd9da49845f6c52074bac5acb133ec82a7c09b63459de3517acfc4db42,-,-,-,-,-
+pages,58,-,-,-,-,-
+number,DRV8328ARUYR,WQFN-28,-40C..125C,reel 5000,-,51
+number,DRV8328BRUYR,WQFN-28,-40C..125C,reel 5000,control=one,51
+number,DRV8328CRUYR,WQFN-28,-40C..125C,reel 5000,-,51
+number,DRV8328DRUYR,WQFN-28,-40C..125C,reel 5000,control=one,51

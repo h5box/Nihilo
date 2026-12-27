@@ -1,0 +1,60 @@
+item,least,typical,most,unit,condition,page
+outputs,-,6,-,x,-,1
+arrangement,-,three-phase,-,-,-,1
+control,-,two,-,-,-,18
+inverted,-,none,-,-,-,18
+interlock,-,yes,-,-,-,20
+dead_time,35,55,90,ns,rdt=open,11
+source_current,550,1000,1575,mA,-,10
+sink_current,1150,2000,2675,mA,-,10
+pullup_ohms,2.7,4.5,8.4,ohm,-,10
+pulldown_ohms,0.2,1.1,2.4,ohm,-,10
+rise_time,-,-,-,-,cl=-,-
+fall_time,-,-,-,-,cl=-,-
+delay_on,65,100,145,ns,-,10
+delay_off,70,100,140,ns,-,10
+delay_match,-25,4,25,ns,-,11
+boot_lockout_rise,3.9,4.45,5,V,-,13
+boot_lockout_fall,3.7,4.2,4.8,V,-,13
+boot_lockout_hysteresis,150,220,285,mV,-,13
+boot_operating,4,-,20,V,-,7
+supply_current,-,5,10,mA,-;pvdd=8V inhx=inlx=low no load,8
+boot_current,135,200,280,uA,-;active static src vbst-vsh=5V inhx=high,8
+boot_diode,-,yes,-,-,-,11
+boot_diode_voltage,-,-,0.8,V,if=100uA,11
+boot_diode_voltage,-,-,1.6,V,if=100mA,11
+input_high,2.2,-,-,V,pin=DRVOFF vcc=-,9
+input_high,2.2,-,-,V,pin=INHA/INHB/INHC/INLA/INLB/INLC vcc=-,9
+input_low,-,-,0.8,V,pin=DRVOFF vcc=-,9
+input_low,-,-,0.8,V,pin=INHA/INHB/INHC/INLA/INLB/INLC vcc=-,9
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,100,200,300,kohm,pin=DRVOFF,9
+input_ohms,500,800,1500,kohm,pin=nSLEEP,9
+input_ohms,150,250,350,kohm,pin=INHA/INHB/INHC/INLA/INLB/INLC,9
+input_pull,-,down,-,-,pin=DRVOFF,9
+input_pull,-,down,-,-,pin=nSLEEP,9
+input_pull,-,down,-,-,pin=INHA/INHB/INHC/INLA/INLB/INLC,9
+input_current,3,6.5,10,uA,pin=nSLEEP,9
+input_current,7,20,35,uA,pin=DRVOFF/INHA/INHB/INHC/INLA/INLB/INLC,9
+lockout_rise,4.3,4.4,4.5,V,-,13
+lockout_fall,4,4.1,4.25,V,-,13
+lockout_hysteresis,225,265,325,mV,-,13
+theta_jb,-,12.0,-,C/W,-,7
+theta_jc_bottom,-,4.6,-,C/W,-,7
+junction_most,-,-,150,C,-,6
+shutdown_temperature,160,170,187,C,-,14
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,16,20,23,C,-,14
+counts_from,-,SHA,-,-,pin=BSTA,6
+counts_from,-,SHB,-,-,pin=BSTB,6
+counts_from,-,SHC,-,-,pin=BSTC,6
+counts_from,-,GVDD,-,-,pin=CPL,6
+counts_from,-,GVDD,-,-,pin=CPH,6
+counts_from,-,SHA,-,-,pin=GHA,6
+counts_from,-,SHB,-,-,pin=GHB,6
+counts_from,-,SHC,-,-,pin=GHC,6
+counts_from,-,LSS,-,-,pin=GLA,6
+counts_from,-,LSS,-,-,pin=GLB,6
+counts_from,-,LSS,-,-,pin=GLC,6
+counts_from,-,CSAREF,-,-,pin=SO,6

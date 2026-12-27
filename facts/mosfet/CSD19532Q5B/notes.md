@@ -1,0 +1,7 @@
+- Orderable addendum (p11, 10-Nov-2025, newer than the May 2017 datasheet) names the package `VSON-CLIP (DNK) | 8`; `.B` plating variants (`CSD19532Q5B.B`, `CSD19532Q5BT.B`) are excluded per forms.md §2.
+- `theta-ja`: p1 AMR footnote (1) prints Typical RθJA = 40 C/W (1 in², 2 oz Cu FR4, matching `amps` = 17 A and `watts` = 3.1 W), whereas p3 §5.2 prints MAX 50 C/W for the same board (and p4 prints max 125 C/W min pad); used 40 C/W (typ before max per forms.md §4).
+- `case_amps` (140 A, silicon-limited, TC = 25 C) and `case_amps_package` (100 A, package-limited) are placed in `typical` per forms.md §1.4 because p1 AMR has a single `VALUE` column without "max".
+- `on_ohms_hot` is `-` (no table line above 100 C; only curves in Fig 7 p5 and Fig 8 p6). `diode_current` and `plateau` are not printed in tables (`Qg(th) = 9.5 nC` is charge, not voltage).
+- `gate_diode` is `no`; p1 symbol shows no gate diode and p7 §6.4 warns of limited built-in ESD protection.
+- Package drawing (p8) prints `D2 = 4.12–4.32 mm` (outer exposed-pad height, used for `below_along`) and `D3 = 3.90–4.10 mm` (recessed portion), plus `L1 = 0.57–0.77 mm` on drain tabs 5–8 (`L = 0.46–0.66 mm` used for `lead_length`); leads are flush with `E1`.
+- PCB pattern (p9) does not print `land_centres` or `land_outer`; `land_below_across = 4.440 mm` spans the combined drain pad (`3.456 + 0.984 mm`), with `0.590 mm` notch depth and `0.560 mm` gaps between `0.710 mm` fingers.

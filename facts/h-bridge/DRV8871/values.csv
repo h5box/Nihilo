@@ -21,8 +21,8 @@ supply_current,-,3,10,mA,-;vm=12V,5
 sleep_current,-,-,10,uA,-;vm=12V,5
 diode_voltage,-,0.8,1,V,if=1A,5
 fault_low,-,-,-,-,isink=-,-
-input_high,1.5,-,-,V,pin=IN1/IN2 vcc=6.5V..45V,5
-input_low,-,-,0.5,V,pin=IN1/IN2 vcc=6.5V..45V,5
+input_high,1.5,-,-,V,pin=IN1/IN2 vcc=-,5
+input_low,-,-,0.5,V,pin=IN1/IN2 vcc=-,5
 input_rise,-,-,-,-,pin=IN1/IN2 vcc=-,-
 input_fall,-,-,-,-,pin=IN1/IN2 vcc=-,-
 input_ohms,-,100,-,kohm,pin=IN1/IN2,5
