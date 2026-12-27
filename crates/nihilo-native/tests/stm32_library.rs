@@ -233,6 +233,7 @@ scenario it for 110ms {{
         ("comp", 1, 0),
         ("master", (16.0 * 4096.0 * 2.0 / reference) as i64, 12), // four times the noise of a sum of 16
         ("slave", 16 * 1000, 128),
+        ("clock", 170, 1), // 1 MHz
     ];
     agree(name, &said, expected);
 }
