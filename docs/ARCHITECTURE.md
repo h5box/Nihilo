@@ -119,7 +119,7 @@ These headers are the contracts:
 | `rt/nh_model.h` | a model of a part and the runtime |
 | `rt/nh_cpu.h`, `rt/nh_cortex.h` | the model of a chip, translated code, and the core |
 | `rt/nh_circuit.h` | the scheduler and the circuit |
-| `rt/nh_bodies.h`, `rt/nh_acts.h`, `rt/nh_reduced.h` | bodies, what happens to them, joints that are not computed in full |
+| `rt/nh_bodies.h`, `rt/nh_acts.h`, `rt/nh_reduced.h`, `rt/nh_watched.h` | bodies, what happens to them, joints that are not computed in full |
 | `rt/nh_flash.h`, `rt/nh_net.h` | flash that a program writes, and what stations and access points agree on |
 | `rt/host.h` | the process and the operating system |
 
@@ -281,6 +281,8 @@ torque of the motor, and the bodies take their step with it.
 | `machine` | `Moving::new` makes the bodies of a `Machine`. The base is the world, its z points up |
 | `reach`, `touch` | `bring`: angles at which a tool is at a place, or the nearest one, and nothing touches; `holding`, `hardest`, `reach`: torque to stay, the worst of it, how far a tool gets |
 | `reduced` | `nh_reduced` stands for a joint whose circuit and firmware are not computed. `fit` finds its values from runs of the whole joint, `apart` how far its angles are off: put that number beside every result |
+| `watched` | `nh_watched` stands for a joint that is told angle, speed, torque, limit and stiffness, as over `firmware/joint-can`: its motor, board and firmware in 19 numbers, for watching and never for judging. Rotor, gear and friction stay with the bodies, so angle and speed that it gets are those of the shaft. `Watched::fitted` finds what no document says in full runs, `Tried` holds between what they lay. `examples/joint24/watched.json` are the numbers of that board, made and held against runs that the fit did not see by `crates/nihilo-native/tests/joint_watched.rs` |
+| `watch` | a machine to look at: bodies, joints of a few numbers, the volts behind each cable by the currents of all joints a step earlier, the time that orders need. `c/nh_watch.h` is one block of state without pointers and needs no system, so that a page can step it. It never says that anything passes; it names the joint that leaves the range of its numbers, and `nihilo watch` writes the second around that moment down for the full joint |
 | `identify` | stiffness, damping, friction, rotor and delay of each joint from a record of commands and angles, each with an uncertainty. The tests find every value within four times that |
 | `film` | a page that plays a motion and loads nothing. `Film::dress` gives a link the shapes of its solids, by their numbers in `Film::shapes`: each is there once |
 
@@ -341,7 +343,7 @@ tests them, `rt/nh_cpu.h` has the table of cycles. For RISC-V the package may gi
 | `data_ram` | a second RAM for data. Nothing is executed there |
 | `cache`, `data_cache` | each line of flash from which code or data comes goes through a cache that replaces the line used least recently, or the oldest one. Loops that only wait are skipped only while all their lines are in it |
 | `mapped` | the size of the pages of flash that a program shows itself where it likes, as the loader of ESP-IDF does (`aot/layout.rs` reads its image). Code is translated for the place where the image wants it, and runs translated only while the table shows it there; else it is interpreted |
-| `rewritable` | so many bytes behind the image may be written, and in it what an image of Espressif's tools calls a partition for data (`aot/layout.rs`); a write that would change the program is a fault. They stay when the supply goes, and a snapshot has them. The model of the chip decides what erasing and programming do (`nh_flash_store()`, `nh_flash_waits()`) |
+| `rewritable` | so many bytes behind the image may be written, and in it pages of 1 KiB in which nothing is programmed and what an image of Espressif's tools calls a partition for data (`aot/layout.rs`); a write that would change the program is a fault. They stay when the supply goes, and a snapshot has them. The model of the chip decides what erasing and programming do (`nh_flash_store()`, `nh_flash_waits()`) |
 
 ### Cores by Arm
 

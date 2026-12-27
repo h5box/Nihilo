@@ -84,6 +84,9 @@ pub struct Row {
     pub why: Option<String>,
     pub excluded: Option<String>,
     pub runs: usize,
+    /// Faults after it or beside it whose circuit is too slow to be played.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub too_slow: Vec<String>,
     #[serde(skip)]
     pub origin: Option<Span>,
 }
@@ -217,6 +220,7 @@ impl Crew<'_> {
             why: main.and_then(|r| r.2.failed.as_ref()).map(|e| e.message.clone()),
             excluded: c.faults.iter().find_map(|f| excluded.get(f)).map(|x| x.reason.clone()),
             runs: k.count,
+            too_slow: k.slow.iter().cloned().collect(),
             origin: self.d.parts[f.part].origin.clone(),
         }
     }
@@ -271,6 +275,16 @@ impl Crew<'_> {
         }
         if !r.passed_over.is_empty() {
             left.push(format!("scenarios with several devices: {}", r.passed_over.join(", ")));
+        }
+        let slow: std::collections::BTreeSet<&str> = r.rows.iter().flat_map(|r| &r.too_slow).map(String::as_str).collect();
+        if !slow.is_empty() {
+            let slow: Vec<&str> = slow.into_iter().collect();
+            let with: Vec<&str> = r.rows.iter().filter(|r| !r.too_slow.is_empty()).map(|r| r.name.as_str()).collect();
+            left.push(format!(
+                "{} after or beside {}: with both the simulation is too slow, since each pulse of a converter has to be played",
+                super::list::some(&slow),
+                super::list::some(&with)
+            ));
         }
         left.extend(r.left_by_rounds());
         if !left.is_empty() {
@@ -358,6 +372,33 @@ impl FaultsReport {
         out
     }
 
+    /// All that was not played, one line each.
+    fn left_out(&self) -> Vec<String> {
+        let mine = || self.rows.iter().filter(|r| r.excluded.is_none());
+        let why = |r: &Row| r.why.as_ref().map_or(format!("`{}`", r.name), |w| format!("`{}`: {w}", r.name));
+        let mut left: Vec<String> = mine().filter(|r| r.verdict == Verdict::LeftOut).map(why).collect();
+        left.extend(mine().filter(|r| !r.too_slow.is_empty()).map(|r| {
+            let second = r.too_slow.join("`, `");
+            format!(
+                "`{second}` after or beside `{}`: with both the simulation is too slow, since each pulse of a converter has to be played",
+                r.name
+            )
+        }));
+        left.extend(self.passed_over.iter().map(|s| format!("scenario `{s}`: it has several devices")));
+        left.extend(self.left_by_rounds());
+        left
+    }
+
+    /// Everything about which nobody can say what it does, for whoever is about to order: what was not played, and what came to no verdict.
+    pub fn open(&self) -> Vec<String> {
+        let undecided = self.rows.iter().filter(|r| r.excluded.is_none() && r.verdict == Verdict::Undecided);
+        let mut all: Vec<String> = undecided
+            .map(|r| format!("`{}`: {}", r.names(), r.why.clone().unwrap_or_else(|| format!("{}, and on its way", r.numbers()))))
+            .collect();
+        all.extend(self.left_out());
+        all
+    }
+
     /// `faults.md`
     pub fn page(&self) -> String {
         let mut out = format!("# What happens when one part of {} breaks\n\n{}\n", self.device, self.summary());
@@ -417,11 +458,7 @@ impl FaultsReport {
         list(&mut out, "Excluded", self.rows.iter().filter_map(excluded).collect());
         let named = |v: Verdict| self.rows.iter().filter(move |r| r.verdict == v && r.excluded.is_none());
         list(&mut out, "No story shows what these do", named(Verdict::Unseen).map(|r| format!("`{}`", r.name)).collect());
-        let why = |r: &Row| r.why.as_ref().map_or(format!("`{}`", r.name), |w| format!("`{}`: {w}", r.name));
-        let mut left: Vec<String> = named(Verdict::LeftOut).map(why).collect();
-        left.extend(self.passed_over.iter().map(|s| format!("scenario `{s}`: it has several devices")));
-        left.extend(self.left_by_rounds());
-        list(&mut out, "Left out", left);
+        list(&mut out, "Left out", self.left_out());
         list(&mut out, "The moments, at the first of which each fault was put in", self.moments.clone());
         let _ = write!(out, "\n{CLOSING}\n");
         out

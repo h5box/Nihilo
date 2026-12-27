@@ -1882,6 +1882,16 @@ with `expect busy ..2ms`.
 Not looked at: the time before the first rest, programs that never rest, scenarios in which the program `hangs` by order, and what an interrupt does
 while the program works: it belongs to the same time.
 
+### S047 - A pin is switched that is no output
+
+The program has given a pin another level, with `hal_pin_write()` or in the register of the outputs, and the pin has never been an output nor
+belonged to a peripheral until the end of the scenario. A real chip does nothing then, and says nothing: the lamp stays dark. Make the pin an output
+first, `hal_pin_mode(.., HAL_OUT)`. The level may come before that, so that the pin begins with the right one. `sim` tells the time of the first
+such write.
+
+Not noticed are a level that the register holds anyway after a reset, which is low, a write that changes several pins at once, for so do
+operating systems when they start, and on the CH32V003 a level that chooses the pull of an input or belongs to the debugger.
+
 ## Layout, enclosure, physics
 
 ### F001 - The parts do not fit on the board
@@ -2512,7 +2522,8 @@ and its ground at all, or that no copper leads there.
 
 Parts, or the leads of parts on the other side, stand in the area that `heatsink` claims for itself.
 It touches them and not the board, and the temperatures of this report are then far too low. Place
-them on the other side or beside it, or state the smaller area that really touches.
+them on the other side or beside it, or state the smaller area that really touches. Behind a `gap` only a
+part that is higher than it does so.
 
 ### P011 - Copper too close for the voltage
 
@@ -3196,8 +3207,10 @@ gives, `rating { theta-ja 60C/W }`.
 ### H008 - Not decided
 
 Nobody can say whether this fault is dangerous. The quantity still came nearer to its limit after 600
-seconds: a scenario that begins nearer to where it ends decides it. Or the simulation of the broken
-device gave up, and the message says why.
+seconds, or after about half an hour of a processor: a scenario that begins nearer to where it ends decides it. Or the simulation of the broken
+device gave up, and the message says why. With a switch where the fault is even the sound device may be too slow to be played: that of a pin at
+the bridge of a converter, for one, has each of its pulses played. Then nobody waits longer than some twenty minutes of a processor. How much there is
+to do is counted, not timed, so every machine gives up at the same point.
 
 ### H009 - No story shows what a fault does
 
@@ -3208,7 +3221,9 @@ that no scenario uses. Write a scenario that needs it.
 ### H010 - Something was left out
 
 A clock of a controller that runs at half or twice its speed cannot be played yet, nor can a scenario
-with several devices, and `--rounds` leaves out what comes later. What is named here was not judged.
+with several devices, and `--rounds` leaves out what comes later. Nor is a fault that comes after another one, or beside it, if the circuit with the
+switches of both takes too long (H008): it is named with those after or beside which it was not played. What is named here was not judged.
+`report/faults.md` and `order.md` of a package have all of it by name, `order.md` with what came to no verdict (H008).
 
 ### H011 - Nobody is told of a fault, and the source forbids that
 
@@ -3456,7 +3471,8 @@ Give the values in kg, m and kg m2 about the centre of mass.
 A joint without its circuit and firmware is fitted to runs of the whole thing, and can only know what these
 show. As a warning: the runs never asked the joint for more than it can do, so the reduced one has no
 limits; add a step so large that the motor gives all it can. As an error: a run is empty, its curves differ
-in length, or the motor did nothing in it.
+in length, or the motor did nothing in it. For a joint that is only watched the warning also says that nobody has measured the
+current of the supply.
 
 ### B007 - A record of a machine cannot be used
 
@@ -3478,6 +3494,47 @@ The rotor of a motor turns many times faster than the joint, so behind a gear of
 the joint speeds up too easily. In a simulation the model of the motor says it with `nh_inertia` when it wakes, and from then on that counts; before
 that, and in all that is not simulated, such as `nihilo motion`, it counts nothing, or behind a gear with `stiffness` or `backlash` a hundredth of what
 hangs on the joint. Give the moment of inertia in the package of the motor, `param inertia number 0.000056` in kg m2; data sheets often have it in g cm2, 1e-7 of that.
+
+### B010 - What is to be watched does not fit the machine
+
+`nihilo watch` moves a machine whose joints are a few numbers each. What the firmware of the boards knows and the source does not, how the joints are ordered about, stands
+in `watch.toml` beside `nihilo.toml`. The message says what is missing or fits nothing. Values are SI; places are degrees, or metres of a slide.
+
+    every = 0.002                 # s from one order to the next
+
+    [kinds.drive]                 # as many kinds as there are
+    numbers = "../joint24/watched.json" # B011
+    kp = 120                      # N m/rad and N m s/rad that the orders say; not for a servo, which hears a place alone
+    kd = 3
+    torque = 8                    # N m, the most that the orders allow; may be left out
+    fast = 2.15                   # rad/s above which its firmware does not push here; may be left out
+    speed = 2                     # rad/s, rad/s2, rad/s3 on the way to a goal
+    acceleration = 8
+    jerk = 100
+    weight = true                 # orders bear ahead what hangs on the joint; else its spring does
+    inertia = 0                   # kg m2 that they speed up ahead
+    bus = "joints"                # a `bus` of the machine: orders come one after the other, each a frame later
+    late = 0                      # s besides
+    every = 0.002                 # s, where a kind has its own
+    motor = { ratio = 15, rotor = 1e-5, efficiency = 0.8 }   # only for joints that have no `drive` in the source yet
+
+    [joints]                      # the kind of each joint that moves
+    elbow = "drive"
+
+    [plans.move]                  # as many plans as you like
+    seconds = 2
+    start = { elbow = 10 }
+    go = [{ at = 0.4, to = { elbow = 30 } }]       # all arrive together; or
+    way = "gait.csv"                               # a way as `nihilo motion --play` takes it, joints only
+    stop = [{ at = 1.0, pressed = true }]
+
+### B011 - The numbers of a joint cannot be used
+
+A file `watched.json` beside a board, or beside what orders a servo about, stands for a whole joint in `nihilo watch`: motor, circuit and firmware. `about` says in words what it is and
+where it comes from, `rotor` is kg m² at the shaft and `ratio` the gear behind which all else was seen; another gear in a machine is worked out from it. What hears place, speed, torque and
+stiffness in each order has `numbers`, the values of `rt/nh_watched.h`; what hears a place alone has `servo` instead: `joint` with those of `rt/nh_reduced.h`, `volts` at which they were
+found, `copper` watts for one (N m)², `idle` watts at rest. `tried` holds the volts, speed, torque and air of the runs, beyond which the joint is named, and `apart` for each run that the
+numbers were not made from the degrees at its worst moment and the shares by which torque and current were off: an empty one says that nobody has measured it. A value may not be below 0.
 
 ## Files and tools
 

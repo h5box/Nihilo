@@ -6,7 +6,7 @@ use power/k7805
 use power/ap2112k
 use diode/m7
 use diode/tvs
-use fuse/0451
+use power/tps26600
 use connector/plug-3mm81
 use display/oled-096
 use world/bench-touch
@@ -16,16 +16,34 @@ device Reader {
     brief "Reads busbar thermometers over Modbus and shows the hottest"
 
     net V24 24V amps 1.5A
-    net VLINE 24V amps 1.5A     // behind the fuse, to the modules
+    net VLINE 24V amps 1.1A     // behind the electronic fuse, to the modules
     net VLOG 24V
     net V5 5V
     net V3V3 3.3V
     net GND ground amps 1.5A
+    net RTN                     // where the electronic fuse has its zero; joined to nothing else
+    net OVER
+    net LIMIT
 
     feed: Plug2
     feed.P1 -- V24
     feed.P2 -- GND
-    V24 -- f_line: Fuse2410(2A) -- VLINE
+    // As in the wall box of examples/blind/roof-window. Sixty modules take 0.9 A at most; whoever swaps two wires on one of sixty plugs makes a short,
+    // and a fuse of wire would be gone then. This one gives 1.2 A for some milliseconds, rests for half a second and tries again, for ever.
+    fuse: Tps26600
+    fuse.IN -- V24
+    fuse.UVLO -- V24
+    V24 -- r_over1: Res(100k) -- r_over2: Res(10k) -- OVER
+    OVER -- r_over3: Res(4.7k) -- RTN
+    fuse.OVP -- OVER
+    fuse.RTN -- RTN
+    fuse.POWERPAD -- RTN
+    fuse.GND -- GND
+    fuse.ILIM -- LIMIT
+    LIMIT -- r_limit: Res(10k) -- RTN
+    fuse.DVDT -- c_ramp: Cap(10nF) -- RTN
+    fuse.OUT -- VLINE
+    VLINE -- c_line: Cap(100nF, volts: 50V) -- GND
     line: Plug4
     line.P1 -- VLINE
     line.P2 -- GND
@@ -95,12 +113,12 @@ device Reader {
     limits { quantity 1; cost 80USD; ambient -10C..60C; supply-current 1.5A }
 }
 
-// All sixty answer, and one of them is hot. The volts of the line are those of a supply that keeps its 24 V to 5 %, less what fuse and tracks take
-// at 0.9 A.
+// All sixty answer, and one of them is hot. The volts of the line are those of a supply that keeps its 24 V to 5 %, less what the electronic fuse
+// takes at 0.9 A.
 scenario reads for 3s {
     judge
     expect volts V3V3 3.2V..3.4V from 50ms
-    expect volts line.P1 22.5V..25.3V from 50ms
+    expect volts line.P1 22.5V..25.3V from 100ms
     expect oled "60 of 60" by 3s
     expect oled "No 27: 85.0" by 3s
 }
@@ -119,7 +137,7 @@ scenario changes for 14s {
 scenario alone for 7s {
     set bars.answering 0
     expect volts V3V3 3.2V..3.4V from 50ms
-    expect volts line.P1 22.5V..25.3V from 50ms
+    expect volts line.P1 22.5V..25.3V from 100ms
     expect oled "0 of 60" by 7s
     expect oled "silent 1 2 +58" by 7s
 }
