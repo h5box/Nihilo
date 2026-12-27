@@ -94,7 +94,7 @@ assert closed(b"\xff\xfe".decode("latin-1") * (1 << 20)) == 1009
 # Nobody who is gone, or never reads, is in the way of the others.
 dead = [Guest(at) for _ in range(5)]
 for d in dead[:3]:
-    d.ask(do="rows", volts=["hub/VBUS"], every=0.005)
+    d.ask(do="rows", of=["volts hub/VBUS"], every=0.005)
     d.wire.socket.close()
 for _ in range(100):
     dead[4].wire.send('{"do":"step","seconds":0}')

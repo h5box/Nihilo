@@ -26,9 +26,9 @@ def both(**request):
 
 
 # Somebody looks on, at times of their own.
-columns = other.ask(do="rows", volts=["tip/V3V3", "hub/VBUS"], joints=["pivot"], base=True, every=0.007)
+columns = other.ask(do="rows", of=["volts tip/V3V3", "volts hub/VBUS", "angle pivot", "speed pivot", "torque pivot", "base", "height", "tilt"], every=0.007)
 names = ["volts tip/V3V3", "volts hub/VBUS", "angle pivot", "speed pivot", "torque pivot"]
-assert columns["columns"][:5] == names and len(columns["columns"]) == 12 and columns["rows"] == 1, columns
+assert columns["columns"][:5] == names and len(columns["columns"]) == 14 and columns["rows"] == 1, columns
 other.ask(do="listen")
 
 both(do="step", seconds=0.2, volts=["hub/VBUS"])

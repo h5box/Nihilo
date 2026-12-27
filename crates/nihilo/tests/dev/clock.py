@@ -71,13 +71,13 @@ while brain.wait("commands")["who"] is not None:
 assert time.monotonic() - began < 0.5
 
 # Rows by the clock, 200 a second, and no faster.
-assert brain.refused(do="rows", volts=["hub/VBUS"], every=0.004)[0] == "T016"
-assert brain.refused(do="rows", every=0.01)[0] == "T016"
-assert brain.refused(do="rows", joints=["knee"], every=0.01)[0] == "T016"
+assert brain.refused(do="rows", of=["volts hub/VBUS"], every=0.004)[0] == "T016"
+assert brain.refused(do="rows", of=[], every=0.01)[0] == "T016"
+for unknown in ["angle knee", "position pivot", "volts nothing", "temperature hub/mcu", "current hub/VBUS", "dance", ""]:
+    assert brain.refused(do="rows", of=[unknown], every=0.01)[0] == "T013", unknown
 assert brain.refused(do="stop", rows=1)[0] == "T016"
 assert brain.refused(do="dance")[0] == "T016"
-assert brain.refused(do="rows", volts=["nothing"], every=0.01)[0] == "T013"
-rows = brain.ask(do="rows", volts=["hub/VBUS"], joints=["pivot"], every=0.005)["rows"]
+rows = brain.ask(do="rows", of=["volts hub/VBUS", "angle pivot"], every=0.005)["rows"]
 brain.ask(do="step", seconds=0)
 brain.ask(do="step", seconds=1)
 brain.ask(do="stop", rows=rows)

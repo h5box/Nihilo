@@ -5,12 +5,12 @@
 
 use crate::Context;
 use crate::stages::{building, built, hex, sound};
-use nihilo_ir::machine::{Joint, JointKind, Machine};
+use nihilo_ir::machine::{Joint, JointKind, Machine, Stance};
 use nihilo_ir::{Design, Diag, Diags, Fidelity, LogLine, NetId, PartId};
 use nihilo_lang::{Found, Project, compile_machine};
 use nihilo_motion::machine::{Act, Deed, Moving};
 use nihilo_motion::space::{Pose, scale};
-use nihilo_native::{Image, Moves, Session, SessionOptions, Snapshot, Stand};
+use nihilo_native::{Image, Moves, Session, SessionOptions, Snapshot, Stand, stance};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
@@ -95,9 +95,31 @@ pub struct Server {
 }
 
 /// What is known of the bodies of a machine.
-pub struct Bodies<'a> {
-    pub joints: &'a [[Option<f64>; 3]],
-    pub base: Option<&'a Pose>,
+struct Bodies<'a> {
+    joints: &'a [[Option<f64>; 3]],
+    base: Option<&'a Pose>,
+}
+
+/// Something that changes with time and has a number, by the name that `expect` has for it.
+pub enum Curve {
+    Volts(NetId),
+    /// As the model of the part tells it.
+    Temperature(PartId),
+    /// Of the joints that move, and whether it is the angle, the speed or the torque.
+    Joint(usize, usize),
+    Stance(Stance),
+    /// Where the base is, x, y, z in m, and its turn as a quaternion, w, x, y, z.
+    Base,
+}
+
+impl Curve {
+    /// What its numbers are called.
+    pub fn columns(&self, id: &str) -> Vec<String> {
+        match self {
+            Curve::Base => ["x", "y", "z", "turn w", "turn x", "turn y", "turn z"].map(|what| format!("base {what}")).to_vec(),
+            _ => vec![id.into()],
+        }
+    }
 }
 
 /// What came out of the terminals, and what parts had to say.
@@ -403,19 +425,74 @@ impl Server {
         self.design.net_called(name).ok_or_else(|| unknown("net", name))
     }
 
+    pub fn curve(&self, id: &str) -> Result<Curve, Diag> {
+        let unknown = || {
+            let help = "`volts NET`, `temperature PART`, and in a machine `angle`, `speed` or `torque` of a joint, `position`, `speed` or `force` \
+                        of a slide, `height`, `tilt`, `ahead`, `aside` and `base`; the first message lists all names";
+            Diag::error("T013", format!("there is no curve `{id}`")).help(help)
+        };
+        let (what, name) = id.split_once(' ').unwrap_or((id, ""));
+        let joint = |column, slides: Option<bool>| {
+            let all = self.stand.iter().flat_map(|s| &s.whole.machine.joints).filter(|j| j.kind != JointKind::Fixed);
+            let found = all.enumerate().find(|(_, j)| j.name == name && slides.is_none_or(|s| s == (j.kind == JointKind::Slide)));
+            Some(Curve::Joint(found?.0, column))
+        };
+        let stance = |what| (self.is_machine() && name.is_empty()).then_some(Curve::Stance(what));
+        let found = match what {
+            "volts" => self.design.net_called(name).map(Curve::Volts),
+            "temperature" => {
+                let part = self.design.parts.iter().position(|p| p.path == name);
+                part.filter(|p| self.design.def(*p).tells_temperature).map(Curve::Temperature)
+            }
+            "angle" => joint(0, Some(false)),
+            "position" => joint(0, Some(true)),
+            "speed" => joint(1, None),
+            "torque" => joint(2, Some(false)),
+            "force" => joint(2, Some(true)),
+            "height" => stance(Stance::Height),
+            "tilt" => stance(Stance::Tilt),
+            "ahead" => stance(Stance::Ahead),
+            "aside" => stance(Stance::Aside),
+            "base" => (self.is_machine() && name.is_empty()).then_some(Curve::Base),
+            _ => None,
+        };
+        found.ok_or_else(unknown)
+    }
+
+    /// The numbers of these curves now, one after the other. What is not known is no number.
+    pub fn numbers(&mut self, curves: &[Curve]) -> Result<Vec<f64>, Diag> {
+        let mut out = Vec::new();
+        if curves.iter().any(|c| matches!(c, Curve::Joint(..) | Curve::Stance(_) | Curve::Base)) {
+            self.looks()?;
+        }
+        for c in curves {
+            match c {
+                Curve::Volts(net) => out.push(self.session.volts(0, *net)?),
+                Curve::Temperature(part) => out.push(self.session.told(0, *part)?.unwrap_or(f64::NAN)),
+                Curve::Joint(joint, column) => out.push(self.joints[*joint][*column].unwrap_or(f64::NAN)),
+                Curve::Stance(what) => out.push(self.base.map_or(f64::NAN, |p| stance(*what, p))),
+                Curve::Base => match self.base {
+                    Some(p) => out.extend(p.at.into_iter().chain(p.turn.0)),
+                    None => out.extend([f64::NAN; 7]),
+                },
+            }
+        }
+        Ok(out)
+    }
+
     /// The joints that move, in the order of [`Server::looks`].
-    pub fn joints(&self) -> impl Iterator<Item = &str> {
+    fn joints(&self) -> impl Iterator<Item = &str> {
         let all = self.stand.iter().flat_map(|s| &s.whole.machine.joints);
         all.filter(|j| j.kind != JointKind::Fixed).map(|j| j.name.as_str())
     }
 
-    pub fn is_machine(&self) -> bool {
+    fn is_machine(&self) -> bool {
         self.stand.is_some()
     }
 
     /// Looks at the bodies, joints in the order of [`Server::joints`]. They take steps of half a millisecond, so it is that old
     /// at most.
-    pub fn looks(&mut self) -> Result<Bodies<'_>, Diag> {
+    fn looks(&mut self) -> Result<Bodies<'_>, Diag> {
         if let Some(stand) = &self.stand {
             let motion = stand.moved(&mut self.session)?;
             let moving = stand.whole.machine.joints.iter().zip(&stand.moving.joints).filter(|(j, _)| j.kind != JointKind::Fixed);

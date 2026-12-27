@@ -119,7 +119,8 @@ impl<'a> Seen<'a> {
     }
 }
 
-fn stance(what: Stance, p: Pose) -> f64 {
+/// How a base that is there stands in the world.
+pub fn stance(what: Stance, p: Pose) -> f64 {
     match what {
         Stance::Height => p.at[2],
         Stance::Ahead => p.at[0],

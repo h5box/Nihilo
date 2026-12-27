@@ -78,7 +78,7 @@ These are only here:
 | Request | What it does |
 |---|---|
 | `{"do":"listen"}` | from now on this guest is told without asking, see below |
-| `{"do":"rows","volts":["hub/V5"],"joints":["pivot"],"base":true,"every":0.01}` | from now on a row of numbers every 0.01 simulated seconds, at the least every 0.005. The answer has the number of these `rows` and what stands in their `columns` |
+| `{"do":"rows","of":["volts hub/V5","angle pivot"],"every":0.01}` | from now on a row of numbers every 0.01 simulated seconds, at the least every 0.005. The answer has the number of these `rows` and what stands in their `columns` |
 | `{"do":"stop","rows":1}` | no more of them |
 | `{"do":"take"}`, `{"do":"give"}` | take the command, and give it back |
 | `{"do":"restart"}` | the device begins anew at 0 s, and nothing has been done to it |
@@ -97,8 +97,17 @@ A row is a binary message, everything with the least byte first:
 | 8 to 15 | simulated seconds, 64 bit floating point |
 | 16 .. | the numbers, 32 bit floating point |
 
-First the `volts` as they were asked for, then `angle`, `speed` and `torque` of the gear of each of the `joints`, then of the base where it is in metres, `x`, `y` and `z`, and how it is turned as a
-quaternion, `w`, `x`, `y` and `z`. The bodies are at most half a millisecond older than the row. What is not known yet is no number (NaN). Whoever is too slow
+They stand in the order in which `of` asks for them, called as after `expect`, in SI units and temperatures in °C:
+
+| `of` | |
+|---|---|
+| `volts NET` | |
+| `temperature PART` | of a part whose model tells it |
+| `angle`, `speed`, `torque JOINT` | rad, rad/s, and N m of the gear; of a slide `position`, `speed` and `force` |
+| `height`, `tilt`, `ahead`, `aside` | of the base of a machine that nothing holds |
+| `base` | seven numbers: where it is, `x`, `y`, `z`, and how it is turned as a quaternion, `w`, `x`, `y`, `z` |
+
+The bodies are at most half a millisecond older than the row. What is not known, or not yet, is no number (NaN). Whoever is too slow
 for its rows misses some of them; text never gets lost, somebody who is far behind with it is put out instead.
 
 ## What a listener is told
@@ -160,7 +169,7 @@ with connect(open("build/dev/wire").read()) as wire:
             else:
                 return said
 
-    print(ask(do="rows", joints=["pivot"], every=0.1)["columns"])
+    print(ask(do="rows", of=["angle pivot", "speed pivot"], every=0.1)["columns"])
     for pressed in [0, 1, 0]:
         said = ask(do="step", seconds=0.3, set={"tip/touch.pressed": pressed})
         print(bytes.fromhex(said["heard"].get("hub/term", "")).decode())

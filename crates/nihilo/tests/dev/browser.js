@@ -19,7 +19,7 @@ const join = (at) =>
         done({ clock: hello.clock, kind: v.getUint8(0), count: v.getUint32(4, true), seconds: v.getFloat64(8, true), volts: v.getFloat32(16, true) });
       } else if (!hello) {
         hello = JSON.parse(m.data);
-        s.send(JSON.stringify({ do: "rows", volts: ["hub/VBUS"], every: 0.02 }));
+        s.send(JSON.stringify({ do: "rows", of: ["volts hub/VBUS"], every: 0.02 }));
       }
     };
   });
