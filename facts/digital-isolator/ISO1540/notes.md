@@ -5,6 +5,6 @@
 - output_low uses side 1 VOL1 (570..800 mV at 0.5..3.5 mA, intentionally offset above VIHT1 to avoid latching); side 2 VOL2 <= 0.4 V at 0.5..35 mA (p. 10).
 - current_1 / current_2 use static inputs=GND lines at 4.5..5.5 V (p. 11; inputs=VCC max is 4.7 mA for ISO1540, 4.5 mA for ISO1541, 4 mA side 2).
 - working_voltage = 300 VRMS from CSA 62368-1 table (p. 9); VDE lists VIORM = 566 VPK (pp. 8-9), CQC lists 250 VRMS (tropical, <= 5000 m, p. 9). isolation = 2500 VRMS (UL 1577, 1 min).
-- input_rise / input_fall come from Schmitt thresholds VIHT/VILT (p. 10); p. 6 rec levels are VIL1 <= 0.5 V, VIH1 >= 0.7 x VCC1, VIL2 <= 0.3 x VCC2, VIH2 >= 0.7 x VCC2. TSD = 139..197 C (p. 6).
+- Both Table 6.3 guaranteed input levels (`input_high`/`input_low`: VIH1 >= 0.7xVCC1, VIL1 <= 0.5 V, VIH2 >= 0.7xVCC2, VIL2 <= 0.3xVCC2, p. 6; all parts) and Table 6.9 Schmitt thresholds (`input_rise`/`input_fall`: VIHT/VILT, p. 10) are printed and recorded. TSD = 139..197 C (p. 6).
 - Datasheet typos/broken refs: p. 10 CMTI says "See Figure 7-3" (SDA design diagram); p. 20 Table 7-1 note (1) cites Section 6.7 instead of 6.6; p. 21 headings 7.4.1/7.4.2 leave "(Left Diagram of )" blank.
 - case.csv takes mm from D0008A (pp. 33-34); controlling units on p. 33 are inches. Span is printed .228-.244 TYP [5.80-6.19] (recorded as least 5.80, most 6.19).

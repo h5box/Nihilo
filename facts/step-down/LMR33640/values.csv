@@ -30,7 +30,8 @@ all,good_fall,90,92,95,%,-,7
 LMR33640ADDAR,inductor,-,6.8,-,uH,vout=3.3V,28
 LMR33640DDDAR,inductor,-,3.3,-,uH,vout=3.3V,28
 all,input_capacitor,10,10,-,uF,; min 10uF p.21; + 220nF Table 9-3 p.28,21
-all,output_capacitor,-,66,-,uF,vout=3.3V; 3x22uF Table 9-3,28
+LMR33640ADDAR,output_capacitor,66,88,-,uF,vout=3.3V; Table 9-2 (3x22uF min / 4x22uF typ),19
+LMR33640DDDAR,output_capacitor,44,66,-,uF,vout=3.3V; Table 9-2 (2x22uF min / 3x22uF typ),19
 all,boot_capacitor,-,100,-,nF,-,4
 all,discharge_ohms,-,-,-,-,-,-
 all,enable_high,-,-,-,-,-,-
@@ -41,8 +42,8 @@ all,enable_active,-,high,-,-,-,4
 all,enable_open,-,-,-,-,-,-
 all,enable_ohms,-,-,-,-,-,-
 all,enable_current,-,0.2,-,nA,; VEN=3.3V,6
-all,lockout_rise,-,-,-,-,-,-
-all,lockout_fall,-,-,-,-,-,-
+all,lockout_rise,-,3.7,-,V,-; sec 8.3.4 approx (VCC/VIN),15
+all,lockout_fall,-,3,-,V,-; sec 8.3.4 approx (VCC/VIN),15
 all,lockout_hysteresis,-,-,-,-,-,-
 all,theta_jb,-,13.6,-,C/W,-,6
 all,theta_jc_bottom,-,4.3,-,C/W,-,6

@@ -3,5 +3,5 @@
 - ILIM is not listed in Absolute Maximum Ratings (p.3); Section 6.1 prints Output current (100% duty cycle) 3.5 A (amps) and Section 6.3 prints Peak output current 3.6 A (peak-amps).
 - Section 6.3 footnote (1) notes input pulses must be at least 800 ns (typ 400 ns) for guaranteed detection; at 200 kHz usable duty cycle is 16% to 84%.
 - On p.5: VHYS 0.5 V typ, tPD 0.7 us typ / 1 us max, tsleep 1 ms typ / 1.5 ms max, tBLANK 2 us typ.
-- Package outline p.24 gives exposed pad 2.11..2.71 x 2.8..3.4 mm; board layout p.25 metal pad copper (Note 9) is 2.95 x 4.9 mm (solder mask opening is 2.71 x 3.4 mm).
+- Two package drawings appear: DDA (R-PDSO-G8) (pp. 21-23, 12/2011-05/2012, entered per rule 6d) has EP 1.65..2.40 x 2.65..3.10 mm and land 2.2 x 0.5 mm at 5.75 mm centres (copper pad 2.95 x 4.90 mm, mask 2.40 x 3.10 mm); DDA0008B (pp. 24-25, 09/2025) has EP 2.11..2.71 x 2.8..3.4 mm and land 1.55 x 0.6 mm at 5.4 mm centres (copper pad 2.95 x 4.9 mm, mask 2.71 x 3.4 mm).
 - No fault pin and no package power dissipation rating (watts) are printed.

@@ -209,14 +209,14 @@ step-down/LMR16020,values.csv,frequency,confirmed
 step-down/LMR16020,values.csv,on_time_least,confirmed
 step-down/LMR16020,values.csv,lockout_fall,corrected
 step-down/LMR16020,values.csv,shutdown_release,confirmed
-step-down/LMR33640,limits.csv,max PG,
-step-down/LMR33640,limits.csv,absolute,
-step-down/LMR33640,values.csv,LMR33640ADDAR: output_capacitor,
-step-down/LMR33640,values.csv,lockout_rise,
-step-down/LMR33640,values.csv,lockout_fall,
-step-down/LMR33640,values.csv,LMR33640DDDAR: output_capacitor,
-step-down/LMR33640,case.csv,below_across,
-step-down/LMR33640,case.csv,below_along,
+step-down/LMR33640,limits.csv,max PG,confirmed
+step-down/LMR33640,limits.csv,absolute,confirmed
+step-down/LMR33640,values.csv,LMR33640ADDAR: output_capacitor,confirmed
+step-down/LMR33640,values.csv,lockout_rise,confirmed
+step-down/LMR33640,values.csv,lockout_fall,confirmed
+step-down/LMR33640,values.csv,LMR33640DDDAR: output_capacitor,confirmed
+step-down/LMR33640,case.csv,below_across,confirmed
+step-down/LMR33640,case.csv,below_along,confirmed
 step-down/TPS54340B,limits.csv,operating VIN,confirmed
 step-down/TPS54340B,values.csv,duty_most,confirmed
 step-down/TPS54340B,values.csv,softstart_time,confirmed
@@ -276,14 +276,14 @@ h-bridge/DRV8251A,limits.csv,operating,confirmed
 h-bridge/DRV8251A,limits.csv,ambient,confirmed
 h-bridge/DRV8251A,values.csv,input_current,corrected
 h-bridge/DRV8838,values.csv,shutdown_release,corrected
-h-bridge/DRV8871,values.csv,input_high,
-h-bridge/DRV8871,values.csv,input_low,
-h-bridge/DRV8871,values.csv,input_current,
-h-bridge/DRV8871,case.csv,below_across,
-h-bridge/DRV8871,case.csv,below_along,
-h-bridge/DRV8871,case.csv,land_centres,
-h-bridge/DRV8871,case.csv,land_length,
-h-bridge/DRV8871,case.csv,land_width,
+h-bridge/DRV8871,values.csv,input_high,confirmed
+h-bridge/DRV8871,values.csv,input_low,confirmed
+h-bridge/DRV8871,values.csv,input_current,confirmed
+h-bridge/DRV8871,case.csv,below_across,corrected
+h-bridge/DRV8871,case.csv,below_along,corrected
+h-bridge/DRV8871,case.csv,land_centres,corrected
+h-bridge/DRV8871,case.csv,land_length,corrected
+h-bridge/DRV8871,case.csv,land_width,corrected
 can/TJA1044,source.csv,revision,confirmed
 buck-boost/TPS63000,values.csv,input_capacitor,confirmed
 buck-boost/TPS63020,values.csv,lockout_rise,confirmed
@@ -375,13 +375,13 @@ hall-switch/US1881,values.csv,US1881LSE-AAA-000-RE: operate,
 hall-switch/US1881,values.csv,US1881LSE-AAA-000-RE: release,
 hall-switch/US1881,values.csv,US1881LUA-AAA-000-BU: operate,
 hall-switch/US1881,values.csv,US1881LUA-AAA-000-BU: release,
-hall-linear/SS49E,source.csv,document,
-hall-linear/SS49E,source.csv,revision,
-hall-linear/SS49E,source.csv,SS39ET,
-hall-linear/SS49E,limits.csv,amps,
-hall-linear/SS49E,limits.csv,absolute VCC,
-hall-linear/SS49E,case.csv,SS39ET: lead_width,
-hall-linear/SS49E,case.csv,SS39ET: height,
+hall-linear/SS49E,source.csv,document,confirmed
+hall-linear/SS49E,source.csv,revision,confirmed
+hall-linear/SS49E,source.csv,SS39ET,confirmed
+hall-linear/SS49E,limits.csv,amps,confirmed
+hall-linear/SS49E,limits.csv,absolute VCC,confirmed
+hall-linear/SS49E,case.csv,SS39ET: lead_width,confirmed
+hall-linear/SS49E,case.csv,SS39ET: height,confirmed
 angle-sensor/TMAG6180-Q1,values.csv,turn,
 angle-sensor/TMAG6181-Q1,source.csv,document,
 angle-sensor/TMAG6181-Q1,values.csv,field,
@@ -609,13 +609,13 @@ zener/BZX384,source.csv,BZX384-A68,confirmed
 zener/BZX384,source.csv,BZX384-B68,confirmed
 zener/BZX384,source.csv,BZX384-A75,confirmed
 zener/BZX384,source.csv,BZX384-B75,confirmed
-zener/MM3Z,source.csv,revision,
-zener/MM3Z,values.csv,MM3Z3V3T1G: reverse,
-zener/MM3Z,values.csv,MM3Z5V1T1G: reverse,
-zener/MM3Z,values.csv,MM3Z12VT1G: reverse,
-zener/MM3Z,case.csv,land_centres,
-zener/MM3Z,case.csv,land_outer,
-zener/MM3Z,case.csv,land_inner,
+zener/MM3Z,source.csv,revision,confirmed
+zener/MM3Z,values.csv,MM3Z3V3T1G: reverse,confirmed
+zener/MM3Z,values.csv,MM3Z5V1T1G: reverse,confirmed
+zener/MM3Z,values.csv,MM3Z12VT1G: reverse,confirmed
+zener/MM3Z,case.csv,land_centres,confirmed
+zener/MM3Z,case.csv,land_outer,confirmed
+zener/MM3Z,case.csv,land_inner,confirmed
 zener/MMSZ52,source.csv,MMSZ5226CT1G,confirmed
 zener/MMSZ52,source.csv,MMSZ5231CT1G,confirmed
 zener/MMSZ52,source.csv,MMSZ5232CT1G,confirmed
@@ -747,25 +747,25 @@ digital-isolator/ADUM1201,values.csv,current_2,confirmed
 digital-isolator/ADUM1201,values.csv,input_high,confirmed
 digital-isolator/ADUM1201,values.csv,input_low,confirmed
 digital-isolator/ADUM1201,values.csv,theta_jc_bottom,confirmed
-digital-isolator/ISO1540,values.csv,working_voltage,
-digital-isolator/ISO1540,values.csv,input_high,
-digital-isolator/ISO1540,values.csv,ISO1540DR: input_high,
-digital-isolator/ISO1540,values.csv,input_low,
-digital-isolator/ISO1540,values.csv,ISO1540DR: input_low,
-digital-isolator/ISO1540,values.csv,input_rise,
-digital-isolator/ISO1540,values.csv,input_fall,
+digital-isolator/ISO1540,values.csv,working_voltage,confirmed
+digital-isolator/ISO1540,values.csv,input_high,corrected
+digital-isolator/ISO1540,values.csv,ISO1540DR: input_high,confirmed
+digital-isolator/ISO1540,values.csv,input_low,corrected
+digital-isolator/ISO1540,values.csv,ISO1540DR: input_low,confirmed
+digital-isolator/ISO1540,values.csv,input_rise,confirmed
+digital-isolator/ISO1540,values.csv,input_fall,confirmed
 digital-isolator/ISO1640,values.csv,input_rise,
 digital-isolator/ISO1640,values.csv,input_fall,
 digital-isolator/ISO1640,values.csv,ISO1641BDR: input_high,
 digital-isolator/ISO1640,values.csv,ISO1641BDR: input_low,
 digital-isolator/ISO1640,values.csv,ISO1641BDR: input_current,
-connector/1050170001,values.csv,edge,
-connector/1050170001,lands.csv,pad M1,
-connector/1050170001,lands.csv,pad M2,
-connector/1050170001,lands.csv,pad M3,
-connector/1050170001,lands.csv,pad M4,
-connector/1050170001,lands.csv,pad M5,
-connector/1050170001,lands.csv,pad M6,
+connector/1050170001,values.csv,edge,confirmed
+connector/1050170001,lands.csv,pad M1,confirmed
+connector/1050170001,lands.csv,pad M2,confirmed
+connector/1050170001,lands.csv,pad M3,confirmed
+connector/1050170001,lands.csv,pad M4,confirmed
+connector/1050170001,lands.csv,pad M5,confirmed
+connector/1050170001,lands.csv,pad M6,confirmed
 connector/1054500101,source.csv,document,confirmed
 connector/1054500101,source.csv,revision,confirmed
 connector/1054500101,case.csv,span,confirmed
@@ -806,14 +806,14 @@ connector/DF40C-30,limits.csv,volts,
 connector/DF40C-30,limits.csv,ambient,
 connector/DF40C-30,values.csv,mates,
 connector/DF40C-30,values.csv,withstand,
-connector/DF40C-30P,source.csv,document,
-connector/DF40C-30P,source.csv,revision,
-connector/DF40C-30P,source.csv,DF40C-30DP-0.4V(51),
-connector/DF40C-30P,limits.csv,volts,
-connector/DF40C-30P,limits.csv,ambient,
-connector/DF40C-30P,values.csv,mates,
-connector/DF40C-30P,values.csv,withstand,
-connector/DF40C-30P,values.csv,mated_height,
+connector/DF40C-30P,source.csv,document,confirmed
+connector/DF40C-30P,source.csv,revision,confirmed
+connector/DF40C-30P,source.csv,DF40C-30DP-0.4V(51),confirmed
+connector/DF40C-30P,limits.csv,volts,confirmed
+connector/DF40C-30P,limits.csv,ambient,confirmed
+connector/DF40C-30P,values.csv,mates,confirmed
+connector/DF40C-30P,values.csv,withstand,confirmed
+connector/DF40C-30P,values.csv,mated_height,confirmed
 connector/USB4135,case.csv,span,
 connector/USB4135,case.csv,lead_width,
 connector/USB4135,case.csv,body_across,
