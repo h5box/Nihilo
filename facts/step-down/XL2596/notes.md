@@ -1,0 +1,10 @@
+- No document number or publication date is printed on the datasheet (only Rev 2.7).
+- No operating ambient temperature range is printed; only operating junction temperature TJ is -40C to 125C (p. 5), while electrical tables list Ta = 25C.
+- XL2596-ADJ table (p. 6) labels 1.193 / 1.23 / 1.267 V as VOUT even though Figure 9 (p. 12) is set for 5 V; this is the feedback reference voltage VFB (cf. p. 2 Table 1, p. 3 Figure 3).
+- Absolute maximum ratings for FB, EN, and SW are -0.3 V to Vin (p. 5).
+- Fixed 5.0 V version tests VOUT over Vin = 7V to 40V (p. 6); DC parameter table lists Input operation voltage 4.5V to 40V (p. 7).
+- Switch is a bipolar transistor (VCE sat 1.3 V typ, 1.5 V max at VFB=0V, Iout=3A, p. 7), not a MOSFET; 44 mOhm in Figure 3 (p. 3) is the current-sense resistor, not switch on-resistance.
+- Text says only PWM control (does not name voltage mode), though Figure 3 (p. 3) shows an error amplifier driving a ramp comparator; second current limit reduces frequency from 150 kHz to 50 kHz (p. 1).
+- EN is active low and defaults low/on when floating (p. 2); enable_current uses IL at VEN=0.5V (ON), while IH at VEN=2.5V (OFF) is 5 uA typ, 15 uA max (p. 7).
+- XL2596S-5.0E1 uses the first 5 V row on p. 9 (22 uH, 470 uF Panasonic HFQ), vs 33 uH / 330 uF in Fig. 4 & 7; p. 10 ADJ table omits inductor so XL2596S-ADJE1 uses Fig. 9 (47 uH, 470 uF, p. 12); CIN is 470 uF in Fig. 4 (p. 3) and Fig. 9 (p. 12).
+- TO263-5L underside metal tab is M1 x N (placed in below_across/below_along, p. 15); M2 = 4.80 mm nom (notch height) and H2 = 0.90/1.27/1.42 mm (tab overhang); no land pattern is provided.

@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+XAL6060-472MEC,amps,,-,11A,1
+XAL6060-103MEC,amps,,-,7.0A,1
+XAL6060-472MEC,peak-amps,,-,10.5A,1
+XAL6060-103MEC,peak-amps,,-,7.6A,1
+all,volts,,-,60V,1
+all,ambient,,-40C,125C,1

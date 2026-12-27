@@ -1,0 +1,9 @@
+- Datasheet revision and date are printed on p. 5 as MF-MSMF SERIES, REV. AR, 05/20; no document number is printed (MFAN 12/18 on p. 7 and C1753 05/17/18R on p. 8 are notices).
+- Tables on p. 1-4 omit the -2 packaging suffix, which comes from the How to Order key on p. 5 (where MF-MSMF075/24 - 2 is an example diagram), so only the three listed full orderable numbers are entered in source.csv.
+- All three parts are Style 1 (1812 / 4532 metric) with the same footprint and A/B/D dimensions, but height C differs (0.70-1.10, 0.55-0.85, 0.45-0.85 mm on p. 2), so three case names (1812-050, 1812-110, 1812-200) are used.
+- MF-MSMF050-2 is marked AEC-Q200 compliant on p. 1; MF-MSMF110-2 and MF-MSMF200-2 are not.
+- Electrical characteristics on p. 1 are specified at 23 C; Itrip is a single column (entered as typical), while Tripped Power Dissipation is explicitly Typ. (0.8 W).
+- Packaging quantity on p. 4 is 2000 pcs per reel for MF-MSMF050, MF-MSMF110, and MF-MSMF200 (the 1500 pcs exception lists only other variants).
+- Environmental Characteristics on p. 1 lists ESD as Class 6 (AEC-Q200-2, HBM) with no voltage value; MSL refers to an external document.
+- Style 1 terminations span full width B (lead_width = B); land_length (1.5 +- 0.05), land_inner (2.7 +- 0.1), and land_width (3.2 +- 0.1) are computed from printed tolerances on p. 3.
+- Reflow soldering is intended; wave soldering is permissible only on top side opposite the heat source, and hand soldering is not recommended (p. 5).

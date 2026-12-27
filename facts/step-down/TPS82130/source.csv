@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TPS82130 17-V Input 3-A Step-Down Converter MicroSiP™ Power Module with Integrated Inductor,,,,,1
+document,SLVSCY5F,,,,,1
+revision,F,,,,,1
+date,JANUARY 2023,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps82130.pdf,,,,,-
+sha256,c585e42af054fbfa55c634a5fcf2d22ac7b66df1277d87ff59930b2c1aafe01f,,,,,-
+pages,27,,,,,-
+number,TPS82130SILR,SIL0008D,-40C..125C,reel 3000,-,24
+number,TPS82130SILT,SIL0008D,-40C..125C,reel 250,-,24

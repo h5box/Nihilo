@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Nexperia,,,,,2
+title,74HC125; 74HCT125 Quad buffer/line driver; 3-state,,,,,2
+document,74HC_HCT125,,,,,3
+revision,8,,,,,2
+date,22 February 2024,,,,,2
+address,https://www.hestore.hu/prod_getfile.php?id=17835,,,,,-
+sha256,52758078ece33ac89847e205ff16f188c7a721c67f7b644c0efbf5c111048d15,,,,,-
+pages,14,,,,,-
+number,"74HCT125D,653",SO14,-40C..125C,-,-,2
+number,"74HCT125PW,118",TSSOP14,-40C..125C,-,-,2
+number,74HC125D,SO14,-40C..125C,-,operating=2.0V..6.0V,2
+number,74HC125PW,TSSOP14,-40C..125C,-,operating=2.0V..6.0V,2

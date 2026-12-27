@@ -1,0 +1,7 @@
+- Sourced from Bourns REV. 08/21 PDF via LCSC (4 pages). An older RS-Online copy (REV. 05/11) differed in test frequency for -100M..-102K (100 kHz vs. 1 kHz) and reflow soldering text (230 C vs. 245 C peak profile).
+- Inductance test frequency/voltage is 1 kHz / 0.1 V for SRR1260-100M to -102K (100 kHz / 0.1 V for -1R0Y to -8R2Y); Q is tested at 2.52 MHz for both listed parts.
+- Operating temperature (-40 C to +125 C) includes self-heating (temperature rise 40 C max. at rated Irms).
+- Irms is printed as Max. and Isat as Typ. (25% typ. inductance drop); no operating voltage limit is given (0.1 V is test voltage only).
+- Bottom view on page 1 prints a 7.0 mm typ. gap between physical terminals without giving individual terminal length (`lead_length` left `-`).
+- No datasheet document number is printed; `C1753 05/17/18R` on page 4 belongs only to the Legal Disclaimer Notice.
+- `source.csv` `differs` lists selection parameters (`inductance`, plus `tolerance` when different from ±20%), omitting derived electrical ratings.

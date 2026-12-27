@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Bourns,,,,,1
+title,MF-NSMF Series - PTC Resettable Fuses,,,,,1
+document,-,,,,,-
+revision,W,,,,,4
+date,05/18,,,,,4
+address,https://datasheet.lcsc.com/datasheet/pdf/a8a5705452d92d15f6a256683e59d4cf.pdf?productCode=C210358,,,,,-
+sha256,b58599af85276ba0f6151607db2a4c74e84d94aa81de7b441a0ed9296d1241d5,,,,,-
+pages,5,,,,,-
+number,MF-NSMF050-2,1206-0.85,-40C..85C,reel 3000,-,1
+number,MF-NSMF110-2,1206-0.70,-40C..85C,reel 3000,amps=1.10A volts=6.0V,1

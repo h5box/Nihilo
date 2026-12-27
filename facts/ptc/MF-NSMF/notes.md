@@ -1,0 +1,7 @@
+- Source is Bourns MF-NSMF Series Rev. W, 05/18 (via LCSC; `bourns.com` skipped per README, `farnell.com` timed out).
+- Full `-2` orderable part numbers are built from the "How to Order" key on p. 2 (tables print base models `MF-NSMF012`..`MF-NSMF200` without `-2`), so only the two listed numbers are in `source.csv`. Packing on p. 3 is 3000 pcs per reel.
+- Both `MF-NSMF050-2` and `MF-NSMF110-2` are Style 1 (p. 3), but differ in height `C`: 0.48..0.85 mm (`1206-0.85`) vs 0.40..0.70 mm (`1206-0.70`).
+- Electrical Characteristics (p. 1) and Thermal Derating (p. 2) are specified at 23 °C reference ambient.
+- Recommended pad layout (p. 3) gives pad width/length (`1.0 ± 0.05` × `1.6 ± 0.1` mm) and inner gap (`2.0 ± 0.1` mm); `land_centres` and `land_outer` are not printed.
+- Page 4 notes MF-NSMF models cannot be wave soldered (reflow only; Pb and Pb-free compatible).
+- Both are AEC-Q200 Rev-C compliant (p. 1), UL E174545, TÜV R 02057213.
