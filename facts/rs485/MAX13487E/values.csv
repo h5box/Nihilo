@@ -1,0 +1,36 @@
+item,least,typical,most,unit,condition,page
+duplex,-,half,-,-,-,1
+data_rate,500,-,-,kbit/s,-,3
+auto_direction,-,yes,-,-,-,1
+driver_difference,1.5,-,-,V,-,2
+driver_common,-,-,3,V,-,2
+driver_short,50,-,250,mA,-,2
+driver_delay,200,-,1000,ns,-,3
+driver_enable,-,-,-,-,-,-
+driver_disable,-,-,2500,ns,-,3
+receiver_rise,-200,-,200,mV,-,2
+receiver_fall,-,-,-,-,-,-
+receiver_hysteresis,-,25,-,mV,-,2
+receiver_delay,-,-,80,ns,-,3
+idle_high,-,no,-,-,-,12
+common_range,-7,-,12,V,-,2
+unit_load,-,0.25,-,x,-,1
+bus_current,-,-,250,uA,vbus=12V,2
+bus_current,-,-,200,uA,vbus=-7V,2
+current_both,-,-,4.5,mA,-,3
+current_receiver,-,-,-,-,-,-
+current_off,-,-,10,uA,-,3
+input_high,2.0,-,-,V,pin=DI/nSHDN/nRE vcc=4.75V..5.25V,2
+input_low,-,-,0.8,V,pin=DI/nSHDN/nRE vcc=4.75V..5.25V,2
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,-,-,-,pin=-,-
+input_pull,-,-,-,-,pin=-,-
+input_current,-,-,1,uA,pin=DI/nSHDN/nRE,2
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,2
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

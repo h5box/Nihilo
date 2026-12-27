@@ -1,0 +1,10 @@
+- Genuine Phoenix Contact PDFs via RS Online (phoenixcontact.com avoided per README): MKDS-1.5.pdf (1715721, 2-pos) and MKDS-1.5_1715734.pdf (1715734, 3-pos, B pages); both Mar 21, 2025.
+- No contact 1 is marked in photos or drawings, so first is -.
+- amps uses lowest approval current 10 A (CSA B/D and cULus D, p8); nominal IN is 17.5 A (p2), cULus B is 15 A, VDE is 24 A (p8).
+- volts uses lowest rated voltage 250 V (III/3, p2); nominal UN / III/2 / VDE is 400 V, CSA/cULus is 300 V, II/2 is 630 V.
+- ratings records norm=iec v=400V (17.5 A, p2; table omits explicit IEC prefix), norm=csa v=300V (10 A), norm=ul v=300V (15 A group B; group D is 10 A), norm=vde v=400V (24 A).
+- wire uses p2 26..14 AWG (0.14..2.5 mm2 rigid, 0.14..1.5 mm2 flexible); approvals give 28-14 AWG (CSA), 30-14 AWG (cULus), 0.2-2.5 mm2 (VDE).
+- ambient (-40..105 C) depends on current/derating curve; p7 shows a missing-image placeholder instead of the derating diagram.
+- height is installed height 13.8 mm; total height including 3.5 mm solder pins is 17.3 mm (p4).
+- edge (4.6 mm, p6/p7) is pin centerline to wire-entry housing face (total length 9.8 mm).
+- lands.csv uses 5.08 mm pitch ((5,08) in parentheses on p6/p7, 5.08 mm on p2) and 1.3 mm drill; no copper pad size is printed.

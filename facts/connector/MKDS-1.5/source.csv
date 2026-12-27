@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,Phoenix Contact,,,,,1
+title,"MKDS 1,5/ 2-5,08 - PCB terminal block",,,,,1
+document,1715721,,,,,1
+revision,-,,,,,-
+date,"Mar 21, 2025",,,,,1
+address,https://docs.rs-online.com/ad04/A700000010893326.pdf,,,,,-
+sha256,a5be9a79221b8ce5180d78df9dbc53e815cd132b593dd79ac4664db71d15ebd8,,,,,-
+pages,10,,,,,-
+title_b,"MKDS 1,5/ 3-5,08 - PCB terminal block",,,,,B1
+document_b,1715734,,,,,B1
+revision_b,-,,,,,-
+date_b,"Mar 21, 2025",,,,,B1
+address_b,https://docs.rs-online.com/134b/0900766b812141ed.pdf,,,,,-
+sha256_b,d8ecf0b4097e85bbe77271758047ae5524d53af53918ffe1c109e06bb2aba09e,,,,,-
+pages_b,10,,,,,-
+number,1715721,MKDS-1.5-2,-40C..105C,box 250,-,1
+number,1715734,MKDS-1.5-3,-40C..105C,box 250,contacts=3,B1

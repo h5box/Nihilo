@@ -1,0 +1,10 @@
+- Genuine Maxim Integrated (now Analog Devices) datasheet 19-0740 Rev 1 (2/15) from Farnell; package outline 21-0041 Rev B (SO-8) is _b from RS Online (land pattern 90-0096 not included).
+- Order number is printed MAX13487EESA+ without tape-and-reel T suffix or reel quantity; MAX13488EESA+ (16 Mbps, not slew-rate limited) also uses SO-8.
+- RO max is 1mA from VOL test current (p2; VOH test is -1.6 mA). RO has no absolute max voltage rating listed on p2 (only continuous short-circuit duration to GND).
+- Absolute max power dissipation is 471 mW at TA=+70C (derate 5.9 mW/C above +70C, p2), not at 25C, so watts is -; theta-ja is not printed.
+- esd-bus is -: p3/p13 rate A, B at +-15 kV IEC 61000-4-2 Air Gap Discharge (and +-15 kV HBM), with no Contact Discharge rating; esd-hbm is 2kV (other pins, p3).
+- data_rate 500 kbit/s is printed in the MIN column on p3 (guaranteed minimum maximum data rate); driver_common TYP is VCC/2 (p2).
+- driver_enable is - (AutoDirection part has no DE pin; enable from shutdown tDZH(SHDN)/tDZL(SHDN) is 5.5 us max on p3). driver_short is 50..250 mA peak before 20 mA min foldback (p2).
+- receiver_rise has the single VTH range (-200..200 mV, p2); bus_current at vbus=-7V is printed -200 uA MIN and stored unsigned as 200 uA most.
+- idle_high is no: p12 states external pullup (A) and pulldown (B) resistors are required to hold A-B > 200 mV when idle. current_both is ICC with nSHDN=1, nRE=0 (p3).
+- Hot-swap pullup discrepancy on DI/nRE: p12 text says 1mA/100uA, p13 text says 1.5mA/500uA, Fig 9 shows 500uA/100uA via 5kohm; turns off after first low so input_ohms/pull are -.

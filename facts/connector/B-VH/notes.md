@@ -1,0 +1,7 @@
+- `source.csv`: `B2P-VH`/`B3P-VH`/`B4P-VH` display `(LF)(SN)` on the label (p. 3 fn. 1). `B2P-VH-B`/`B3P-VH-B`/`B4P-VH-B` are PBT (GF) versions in the same envelope and footprint (p. 3). Document prints no number, revision, or date.
+- `limits.csv`: `10 A` applies with `AWG #16` on standard headers (`7 A` at `AWG #18` is for shrouded headers, p. 1). `ambient` is `-40C..105C` incl. temperature rise in `eVH.pdf` (p. 1); JST's US webpage shows `-25C..85C`.
+- `values.csv` `crimp`/`wire`: first listed contact `SVH-21T-P1.1` covers `AWG #22..#18` only; `SVH-41T-P1.1` is required for `AWG #20..#16` and the `10 A` rating at `#16` (p. 2).
+- `values.csv` `mates`: `VHR-nN` (N type) listed first; M type (`VHR-nM`) and retainer-compatible (`VHRR-2N`/`VHRR-3N`, insulation OD `1.7..2.2 mm` vs `1.7..3.0 mm`) also mate (p. 2).
+- `values.csv`: contact resistance is `10 mohm` max initial, `20 mohm` max after test (p. 1). Mated height `(16.5)` mm and depth `10.5` mm (p. 1, 4) are wire-to-board, so `mated_height` is `-`.
+- `values.csv`/`case.csv`: `eVH.pdf` omits post thickness (`lead_width`), mating cycles, strip length, and numerical standard ratings (p. 1 Standards refers to website).
+- `lands.csv`: p. 4 layout is viewed from the connector mounting surface (no mirroring); applicable PCB thickness `1.6 mm` (p. 1); hole tolerance `φ1.65 +0.1/0`, pitch tolerance `±0.05` non-cumulative (p. 4).

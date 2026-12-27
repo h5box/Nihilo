@@ -1,0 +1,13 @@
+part,what,pin,low,high,page
+all,esd-bus,,-,-,-
+all,absolute,RO,-,-,-
+all,absolute,nRE nSHDN DI,-0.3V,6V,2
+all,absolute,A B,-8V,13V,2
+all,absolute,VCC,-,6V,2
+all,operating,VCC,4.75V,5.25V,3
+all,max,RO,-,1mA,2
+all,watts,,-,-,-
+all,theta-ja,,-,-,-
+all,junction,,-,150C,2
+all,ambient,,-40C,85C,2
+all,esd-hbm,,-,2kV,3

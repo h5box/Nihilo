@@ -1,0 +1,10 @@
+- Doc A (`1757255`, `Mar 14, 2025`, RS Online) has no drilling/dimensional drawing or mating list; doc B (`1757242`, `12/22/2016`, Farnell) supplies `Drilling diagram` (`B2`), `Dimensional drawing` (`B3`), `1757242` width (`12.16mm`, `B1`), and `1757242` mates (`B11`).
+- `1757242` was also cross-checked on Phoenix Contact's `Jun 30, 2022` PDF (`asi.net.nz/public-files/23500-PH1757242.pdf`): identical `12A`/`320V` IEC, `10A` CSA/cULus D, `250V` VDE/CB, `1.4mohm`, `2.21kV`, `25` cycles, `-40C..100C`, and `box 250`.
+- `limits.csv` takes the lowest approved ratings (`10A` CSA B/D & cULus D, `250V` VDE on p.13); IEC nominal is `12A` / `320V` (III/3 & III/2; II/2 `630V`). cULus Use group B is `15A` at `300V` (listed first in `ratings`).
+- `withstand` (`2.21kV`) is the climatic-test power-frequency withstand voltage on p.5 (test duration not stated; impulse withstand is `4.8kV`, rated surge `4kV`).
+- `height` is `Installed height` (`8.57mm`, p.3) and `leads_down` is `Solder pin length [P]` (`3.23mm`, p.3); `Height [h]` (`11.8mm`) includes the pin. Older 2016/2022 sheets print `8.6mm` / `3.5mm` / `12.1mm`.
+- `ambient` (`-40C..100C`, p.5) is dependent on the derating curve. `first` is `-` because neither drawing marks contact 1.
+- `Drilling diagram` (`B2`) gives `1.4mm` holes on `5.08mm` pitch (`2mm` from rear body edge, `3.54mm` side margin) with no copper pad diameters. No PCB edge distance is printed (`edge=-`).
+- Doc B `B2` (`2016`) lists older `III/3` `250V` and `B9` lists `CSA B` `15A`; doc A (`2025`) governs electrical ratings.
+- `1757242` `mates` lists `1719008` (`TVMSTB 2,5/ 2-ST-5,08`, first on `B11`; also `MSTB 2,5/ 2-ST-5,08` `1757019` on `B11`). Doc A (`1757255`) lists no mating plug numbers, so `mates=-` for `1757255`.
+- `B3` shows a dashed mating plug outline `15mm` high and `22mm` deep overall (not `mated_height`, as this is a wire-to-board header). `packing` is `box 250` (`Packing unit 250 pc`, `packed in cardboard`).

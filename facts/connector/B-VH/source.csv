@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,JST,,,,,1
+title,VH CONNECTOR 3.96 mm pitch/Wire-to-Board connectors/Crimp style and Mating style,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://www.jst-mfg.com/product/pdf/eng/eVH.pdf,,,,,-
+sha256,d51e669c597988b20c0963daf5bef7356cbd2104c1f867e9107c6fa6cd2b899c,,,,,-
+pages,6,,,,,-
+number,B2P-VH(LF)(SN),top-2,-40C..105C,box 1000,-,3
+number,B3P-VH(LF)(SN),top-3,-40C..105C,box 1000,contacts=3,3
+number,B4P-VH(LF)(SN),top-4,-40C..105C,box 500,contacts=4,3
+number,B2P-VH-B,top-2,-40C..105C,box 1000,-,3
+number,B3P-VH-B,top-3,-40C..105C,box 1000,contacts=3,3
+number,B4P-VH-B,top-4,-40C..105C,box 500,contacts=4,3

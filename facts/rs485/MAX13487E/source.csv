@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,Maxim Integrated,,,,,1
+title,MAX13487E/MAX13488E Half-Duplex RS-485-/RS-422-Compatible Transceiver with AutoDirection Control,,,,,1
+document,19-0740,,,,,1
+revision,1,,,,,1
+date,2/15,,,,,1
+address,https://www.farnell.com/datasheets/2001122.pdf,,,,,-
+sha256,5e865ca27f0e0d0c88a5c9c3a805e8e7430e9fbe8bdb562c897cefb19fb0bec3,,,,,-
+pages,17,,,,,-
+title_b,"PACKAGE OUTLINE, .150"" SOIC",,,,,B1
+document_b,21-0041,,,,,B1
+revision_b,B,,,,,B1
+date_b,-,,,,,-
+address_b,https://docs.rs-online.com/4b33/0900766b802baa7d.pdf,,,,,-
+sha256_b,f130c153e68e023668e387956b2b6bb3fe87c0fc3e1e47dea698108440803105,,,,,-
+pages_b,1,,,,,-
+number,MAX13487EESA+T,SO-8,-40C..85C,-,-,1
+number,MAX13488EESA+,SO-8,-40C..85C,-,data_rate=16Mbps,1
