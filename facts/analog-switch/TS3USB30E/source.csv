@@ -1,7 +1,7 @@
 item,value,case,ambient,packing,differs,page
 maker,Texas Instruments,,,,,-
 title,"TS3USB30E ESD-Protected, High-Speed USB 2.0 (480Mbps) 1:2 Multiplexer/Demultiplexer Switch With Single Enable",,,,,1
-document,SCDS255,,,,,1
+document,SCDS255H,,,,,1
 revision,H,,,,,1
 date,NOVEMBER 2026,,,,,1
 address,https://www.ti.com/lit/ds/symlink/ts3usb30e.pdf,,,,,-

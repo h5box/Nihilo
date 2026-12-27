@@ -2,7 +2,7 @@ item,least,typical,most,unit,condition,page
 diodes,-,2,-,x,-,1
 arrangement,-,series,-,-,-,2
 amps_temperature,-,-,-,-,where=-,-
-surge_time,-,10,-,ms,-; tp<=10ms Tj(init)=25C,2
+surge_time,-,-,10,ms,-; tp<=10ms Tj(init)=25C,2
 forward,-,-,380,mV,if=1mA; pulsed tp<=300us duty<=0.02 Tamb=25C,3
 forward,-,-,500,mV,if=10mA; pulsed tp<=300us duty<=0.02 Tamb=25C,3
 forward,-,-,1,V,if=40mA; pulsed tp<=300us duty<=0.02 Tamb=25C,3

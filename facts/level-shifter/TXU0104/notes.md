@@ -5,6 +5,6 @@
 - `B1Y..B4Y` carry `absolute` `6.5V` (Hi-Z / power-off, and note 3 up to `6.5V`) plus `over-supply` `0.5V` from `VCCB` (active high/low, p. 6); `A1..A4` are input-only (`VI` max `6.5V`).
 - `output_high` omits the `IOH = -0.1mA` row because `Vcco - 0.1` is a formula (section 1.5); `output_low` keeps `IOL = 0.1mA` (`0.1V` max).
 - `data_rate` `200 Mbit/s` is in the `MIN` column (`TMAX`) at `VCCI = 3.0V..3.6V`, `VCCO = 4.5V..5.5V` (p. 10), highest rate printed.
-- `input_capacitance` uses `Cio` Data I/O Capacitance (`3pF` typ / `4pF` max at 3.3V, p. 10); `OE` control input `Ci` is `2.75pF` typ / `3.5pF` max (p. 9).
+- `input_capacitance` uses `Cio` Data I/O Capacitance (`3pF` at 25C TYP, p. 10; `4pF` at -40..85C and -40..125C are also printed under `TYP` with `MAX` blank, copied as printed per rule 1.11; `Ci` `2.75`/`3`/`3.5pF` on p. 9 is likewise all under `TYP`).
 - `input_ohms` `5Mohm` typ is weak pull-down (not pull-up, so `pull_ohms` = `-`, p. 22); `VT-` max at `5.5V` differs: `2.4V` (`A1..A4`) vs `2.46V` (`OE`, p. 8).
 - `delay` `0.5..8ns` is `A to B` at `VCCA = VCCB = 5.0 +/- 0.5V`, `-40..125C` (p. 16; `B to A` matches); `supply_order` is `any` (pp. 23, 26).

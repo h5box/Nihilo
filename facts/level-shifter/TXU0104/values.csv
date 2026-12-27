@@ -24,7 +24,7 @@ data_rate,200,-,-,Mbit/s,drive=push-pull; VCCI=3.0V..3.6V VCCO=4.5V..5.5V,10
 delay,0.5,-,8,ns,-; VCCA=5.0V VCCB=5.0V A to B,16
 supply_current_a,-,-,6,uA,-,9
 supply_current_b,-,-,6,uA,-,9
-input_capacitance,-,3,4,pF,-; Cio at 3.3V,10
+input_capacitance,-,3,-,pF,-; Cio at 3.3V (4pF over temp printed under TYP),10
 input_high,-,-,-,V,-,-
 input_low,-,-,-,V,-,-
 input_rise,0.44,-,0.88,V,pin=A1/A2/A3/A4 vcc=1.1V,8

@@ -924,17 +924,17 @@ level-shifter/TXB0102,limits.csv,absolute OE,confirmed
 level-shifter/TXB0102,values.csv,data_rate,corrected
 level-shifter/TXB0108,values.csv,output_high,confirmed
 level-shifter/TXB0108,values.csv,input_current,confirmed
-level-shifter/TXS0104E,limits.csv,absolute OE,
-level-shifter/TXS0104E,values.csv,drives,
-level-shifter/TXS0104E,values.csv,data_rate,
-level-shifter/TXS0104E,values.csv,delay,
-level-shifter/TXU0104,values.csv,output_high,
-level-shifter/TXU0104,values.csv,input_capacitance,
+level-shifter/TXS0104E,limits.csv,absolute OE,corrected
+level-shifter/TXS0104E,values.csv,drives,corrected
+level-shifter/TXS0104E,values.csv,data_rate,corrected
+level-shifter/TXS0104E,values.csv,delay,corrected
+level-shifter/TXU0104,values.csv,output_high,confirmed
+level-shifter/TXU0104,values.csv,input_capacitance,corrected
 analog-switch/FSUSB42,values.csv,signal_high,corrected
 analog-switch/SN74LVC1G66,values.csv,off_leakage,confirmed
 analog-switch/SN74LVC1G66,values.csv,bandwidth,confirmed
-analog-switch/TS3USB30E,source.csv,document,
-analog-switch/TS3USB30E,limits.csv,operating,
+analog-switch/TS3USB30E,source.csv,document,corrected
+analog-switch/TS3USB30E,limits.csv,operating,confirmed
 analog-switch/TS5A23157,source.csv,document,corrected
 diode/1N4148WS,source.csv,revision,
 diode/1N4148WS,source.csv,1N4148WS-7-F,
@@ -946,10 +946,10 @@ diode/1N4148WS,limits.csv,junction,
 diode/1N4148WS,values.csv,surge_time,
 diode/1N4148WS,case.csv,height,
 diode/1N4148WS,case.csv,land_inner,
-diode/BAS40-04,source.csv,revision,
-diode/BAS40-04,values.csv,surge_time,
-diode/BAS40-04,case.csv,land_pitch,
-diode/ES1-V,values.csv,amps_temperature,
+diode/BAS40-04,source.csv,revision,confirmed
+diode/BAS40-04,values.csv,surge_time,corrected
+diode/BAS40-04,case.csv,land_pitch,confirmed
+diode/ES1-V,values.csv,amps_temperature,confirmed
 diode/MBRD835L,pins.csv,pads,
 diode/MBRD835L,values.csv,amps_temperature,
 diode/MBRS1100,values.csv,amps_temperature,
