@@ -1,0 +1,10 @@
+- Revision H (p.17) notes "Removed DGS package" from p.1 Package Information, yet DGS/VSSOP remains in p.3, p.5, Package Option Addendum p.18 (dated 7-Oct-2025, TS3USB30EDGSR Active Production), and DGS0010A drawings p.22-24.
+- Headline vs table contradiction: p.1 Features claims "Low power consumption (70nA maximum)", whereas Section 5.5 (p.5) specifies ICC max = 1 uA (VCC = 4.3V, II/O = 0mA, ON or OFF); table value 1 uA is used.
+- Cio(ON) = 7.5 pF typical and -3 dB bandwidth = 1400 MHz typical appear only in p.1 Features/Description (and 1400 MHz in p.12 Overview), not in Section 5.5/5.6 tables.
+- Section 5.1 (p.4) writes VI/O as "D+, D-" covering all six signal I/O pins (D+, D-, D1+, D1-, D2+, D2-); max is VCC+0.3 V when VCC > 0 V (recorded as over-supply 0.3V) and 5.25 V when VCC = 0 V (recorded as absolute high 5.25V).
+- Section 5.5 (p.5) has two RON lines at VCC = 3V, IO = -8mA: VI = 3.3V (18 typ / 22.5 max ohm, first printed, entered) and VI = 0.4V (6 typ / 10 max ohm); neither gives a range.
+- Section 5.2 (p.4) ESD HBM is 8000 V for all pins and 15000 V for I/O port to GND; lowest value 8000V entered. CDM is 1000 V.
+- Section 5.3 (p.4) gives VI/O = 0 to VCC, so signal_high counted from VCC is 0V; VIH max and VIL min/max on S and nOE depend on VCC (operating high left as -).
+- Section 5.4 (p.5) lists RthetaJC(top) = 88.7 C/W and psiJB = 121.6 C/W; no RthetaJC(bot), no TJ(max), and no power dissipation rating are given.
+- Section 5.7 (p.6) specifies VCC = 3.3V +/-10% (2.97V..3.63V) with tON = 30 ns max and tOFF = 25 ns max for both SEL and nOE.
+- `facts.py check` calls `.strip("-")` on `counts_from`'s `pin=` field, which truncated standalone `D-`, `D1-`, `D2-`; grouped all six pins on one line as `pin=D-/D1-/D2-/D+/D1+/D2+` (keeping pin names verbatim per forms.md, `0 faults`). `all,max` omitted as there are no output/open-drain/bidir pins.

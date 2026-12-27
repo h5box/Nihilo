@@ -1,0 +1,32 @@
+item,least,typical,most,unit,condition,page
+switches,-,2,-,x,-,1
+ways,-,2,-,x,-,1
+on_ohms,-,18,22.5,ohm,vcc=3V; vi=3.3V io=-8mA,5
+on_ohms_flat,-,2,-,ohm,vcc=3V; vi=0V or 1V io=-8mA,5
+off_leakage,-,-,1,uA,-,5
+off_capacitance,-,2,-,pF,-,5
+on_capacitance,-,7.5,-,pF,-,1
+on_time,-,-,30,ns,vcc=2.97V..3.63V; rl=50ohm cl=5pF SEL to D nD,6
+off_time,-,-,25,ns,vcc=2.97V..3.63V; rl=50ohm cl=5pF SEL to D nD,6
+break_time,-,-,-,s,-,-
+charge,-,-,-,nC,-,-
+bandwidth,-,1400,-,MHz,-,1
+signal_low,0,-,-,V,-,4
+signal_high,-,-,0,V,-,4
+supply_current,-,-,1,uA,-,5
+input_high,1.3,-,-,V,pin=S/nOE vcc=2.7V..3.6V,4
+input_high,1.7,-,-,V,pin=S/nOE vcc=4.3V,4
+input_low,-,-,0.5,V,pin=S/nOE vcc=2.7V..3.6V,4
+input_low,-,-,0.7,V,pin=S/nOE vcc=4.3V,4
+input_rise,-,-,-,V,pin=S/nOE vcc=-,-
+input_fall,-,-,-,V,pin=S/nOE vcc=-,-
+input_ohms,-,-,-,ohm,pin=S/nOE,-
+input_pull,-,-,-,-,pin=S/nOE,-
+input_current,-,-,1,uA,pin=S/nOE,5
+theta_jb,-,123.0,-,C/W,-,5
+theta_jc_bottom,-,-,-,C/W,-,-
+junction_most,-,-,-,C,-,-
+shutdown_temperature,-,-,-,C,-,-
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,-,-,-,C,-,-
+counts_from,-,VCC,-,-,pin=D-/D1-/D2-/D+/D1+/D2+,4
