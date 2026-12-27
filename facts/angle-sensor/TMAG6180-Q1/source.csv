@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TMAG6180-Q1 Automotive High-Precision Analog AMR 360° Angle Sensor,,,,,1
+document,SLYS037A,,,,,1
+revision,A,,,,,30
+date,MARCH 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tmag6180-q1.pdf,,,,,-
+sha256,0516629c957b81a5815fa2d2faafc831185ccd0c359d8e74c06e802e0f3c27b0,,,,,-
+pages,37,,,,,-
+number,TMAG6180EDGKRQ1,VSSOP-8,-40C..150C,reel 2500,-,31

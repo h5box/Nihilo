@@ -1,0 +1,23 @@
+part,item,least,typical,most,unit,condition,page
+all,kind,-,latch,-,-,-,1
+all,output,-,open-drain,-,-,-,1
+all,active,-,low,-,-,-,6
+US1881LSE-AAA-000-RE,operate,-9.5,-5,-0.5,mT,; North pole active negated to south-positive,6
+US1881LUA-AAA-000-BU,operate,0.5,5,9.5,mT,; South pole active,6
+US1881LSE-AAA-000-RE,release,0.5,5,9.5,mT,; South pole release negated to south-positive,6
+US1881LUA-AAA-000-BU,release,-9.5,-5,-0.5,mT,; North pole release,6
+all,hysteresis,6,-,12.5,mT,; L spec TA=150C,6
+all,axis,-,through,-,-,-,6
+all,output_low,-,-,0.5,V,isink=20mA,6
+all,period,-,-,-,-,-,-
+all,rate,-,10,-,kHz,-,6
+all,supply_current,-,-,5,mA,vcc=3.5V..24V,6
+all,supply_peak,-,-,-,-,-,-
+all,startup_time,-,-,-,-,-,-
+all,theta_jb,-,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,165,C,-,5
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,-,-,-,pin=-,-

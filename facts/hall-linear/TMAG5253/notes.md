@@ -1,0 +1,10 @@
+- Orderables: UA1/UA3/UA4 are in Table 4-1 (p3, added Rev F) but not yet in the p39 addendum; `.A` variants on p39 are omitted.
+- Table 4-1 (p3) lists UA1 range as +20 mT, whereas Table 6.8 (p9) lists 19.5 mT (3.3 V) and 19 mT (1.8 V).
+- EN has no absolute max or recommended operating voltage in Sec 6.1/6.3 (p5); EP is NC (floating or GND, must be soldered).
+- `range` (BL) is printed as ±80 mT under MIN (p7); footnote 3 still says 25 C though header and Rev C (p35) say full temp range.
+- `rest_drift` uses VQΔT at 3.3 V, -40..125 C (±50 mV); 1.8 V is ±35 mV, and 1000 h lifetime drift VQΔL is 10 mV typ (p6).
+- `swing_low`/`swing_high` come from VL: 0.2 V min to VCC - 0.2 V max (p7).
+- `noise` uses input-referred BN at 3.3 V (0.17 mTpp; 1.8 V is 0.35 mTpp); BND is 220/400 nT/rtHz; BA3 VN is 2.3 mVpp at 3.3 V (p7).
+- `supply_current` uses first ICC_ACTIVE row (1.8 V: 2/3.3 mA); 3.3 V is 2.6/5 mA; shutdown is 8 nA typ (p6). `startup_time` uses Table 6.5 (20/45 us), not p1 headline (<25 us).
+- Sec 6.4 (p5) mislabels RθJC(bot) (85.7 C/W) as "Junction-to-board (bottom)".
+- PDF has two DMR drawings: 4222825/A (03/2016, p36: thermal pad ±0.05 mm) and newer 4222825/B (05/2022, p44: ±0.1 mm); case.csv uses 4222825/B (p44-45).

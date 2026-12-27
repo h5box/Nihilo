@@ -1,0 +1,8 @@
+- Source is Melexis datasheet 3901001881 rev 020 (March 2025, 18 pp.). Ordering table (p.2) is a code key (`E`: -40..85 C, `K`: -40..125 C, `L`: -40..150 C; `A`/`C`/`Z` COO; `RE`=reel, `BU`=bulk, no quantities printed), so only the 2 listed numbers are in source.csv; `US1881EUA-AAC-000-BU` appears only as an ordering example.
+- `SE` (TSOT-3) and `UA` (TO-92-3) swap pins 2 and 3 (p.5 Table 2): `SE` is 1=VDD, 2=OUT, 3=GND; `UA` is 1=VDD, 2=GND, 3=OUT.
+- Opposite magnetic polarity (p.6 Table 5, p.7): `SE` drives OUT low with a North pole; `UA` drives OUT low with a South pole. Per forms.md (south pole at marked side = positive), `operate`/`release` are negated for `SE` (-9.5/-5/-0.5 mT and 0.5/5/9.5 mT).
+- Table 4 (p.6) prints min/max only (`L` spec, TA=150 C: BHYST=6..12.5 mT; `E`/`K`: 7..12 mT); typical BOP=5 mT and BRP=-5 mT are from p.7 Section 11 (referenced by p.6 note).
+- `max OUT` is 20 mA (VDSon test current, p.6 Table 3); `amps` is 50 mA (abs max IOUT, p.5 Table 1). Abs max VDD/OUT have no negative limit printed; p.10 advises external reverse-voltage resistor or diode.
+- `theta-ja` is 301 C/W (p.6 Table 3, single-layer 1S JEDEC, TYP column) with no separate `SE`/`UA` breakdown. `watts` and `esd-hbm` are not given.
+- `US1881LUA-AAA-000-BU` has COO code `A` (Non-China), so TO-92-3 dimensions are from p.13 (not China COO p.15). `b1`=0.35..0.44 mm is entered as `lead_width`; shoulder `b2`=0.43..0.52 mm and thickness `c`=0.35..0.44 mm are also on p.13.
+- No land pattern drawing is included for TSOT-3.

@@ -1,0 +1,10 @@
+- `source.csv`: official Honeywell `005850-4-EN IL50` (February 2015) served by LCSC (`C85697`). Omitted `SS59ET` (`SOT-89B`) and distinct lead-form/length variants `SS49E-F`/`SS49E-T2` (`2.54mm` formed leads) and `SS49E-L` (`18.67mm` leads); `SS49E-T3` matches `SS49E` in `box 5000`.
+- `pins.csv`: `SS49E` (`TO-92-flat`, p.6, marked `+`, `-`, `0`/`O`) is 1=`VCC`, 2=`GND`, 3=`OUTPUT`; `SS39ET` (`SOT-23`, p.5) swaps 2 and 3 (1=`VCC`, 2=`OUTPUT`, 3=`GND`).
+- `limits.csv` `amps`: Table 1 `Output current` (`Vs>3.0V`) is `1.0/1.5/1.5mA`; Table 2 Abs Max `Output current` is `10mA` (p.3).
+- `limits.csv` `ambient`: Table 1 header states `TA=-40C to 85C, except where noted`, while the `Operating temperature` row and p.2 text give `-40C to 100C`. `esd-hbm`: p.3 box states `CLASS 3` with no voltage figure.
+- `values.csv` `range`: Table 1 prints `±650` min and `±1000` typ Gauss; `linearity` is `-0.7 % of span` typ (p.3).
+- `values.csv` `rest_drift`: left `-` because Table 1 prints `Null drift` as `-0.10..0.10 %/C` (not `V`). `bandwidth`: not tabulated (p.3 `Response time` is `3us` typ; p.4 curve rolls off around 50–60kHz).
+- `values.csv` `swing_low`/`swing_high`: Table 1 `Output voltage span` prints `1.05 to (Vs - 1.05)` min span and `0.95 to (Vs - 0.95)` typ span (p.3).
+- `values.csv` `temperature_coefficient`: Table 1 `Sensitivity drift` gives `-0.15..0.05 %/C` for `>=25C` (first printed, used) and `-0.04..0.185 %/C` for `<=25C` (p.3).
+- `case.csv` `SOT-23`: p.5 draws `0.60mm` lead projection from body to tip (not foot length), `1.20mm` body thickness, `1.40mm Max` total height; no recommended land pattern drawn.
+- `case.csv` `TO-92-flat`: p.6 lead thickness is `0.3mm`, dambar shoulder width is `0.64mm`, chamfered front face is `2.5mm`; no PCB footprint drawn.

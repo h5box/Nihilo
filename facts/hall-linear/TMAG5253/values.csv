@@ -1,0 +1,25 @@
+item,least,typical,most,unit,condition,page
+poles,-,both,-,-,-,3
+sensitivity,12.75,15,17.25,mV/mT,vcc=3.3V,6
+sensitivity,6.9,8.12,9.33,mV/mT,vcc=1.8V,6
+rest,1.61,1.65,1.69,V,vcc=3.3V,6
+rest,0.850,0.9,0.940,V,vcc=1.8V,6
+rest_drift,-50,-,50,mV,; VCC=3.3V TA=-40C to 125C vs 25C,6
+range,-80,-,80,mT,vcc=3.3V,7
+range,-80,-,80,mT,vcc=1.8V,7
+linearity,-,0.1,0.55,%,-,7
+ratiometric,-,yes,-,-,-,6
+swing_low,0.2,-,-,V,-,7
+swing_high,-,-,0.2,V,-,7
+bandwidth,-,15,-,kHz,; RLoad=100kohm CLoad=10pF,6
+noise,-,0.17,-,mT,; peak-to-peak input-referred VCC=3.3V CLoad=100pF,7
+temperature_coefficient,0.04,0.12,0.2,%/C,; TA=-40C to 125C vs 25C,7
+supply_current,-,2,3.3,mA,; VCC=1.8V EN>VIH,6
+startup_time,-,20,45,us,; VCC>VCC(min),6
+theta_jb,-,105,-,C/W,-,5
+theta_jc_bottom,-,85.7,-,C/W,-,5
+junction_most,-,-,125,C,-,5
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VCC,-,-,pin=OUT,5

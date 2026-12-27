@@ -1,0 +1,10 @@
+- Document is `A4952-DS, Rev. 5` (`MCO-0000808`), March 16, 2022. `A4952ELYTR-T` (MSOP-10 LY) is excluded (different case; FLTn/RTRY pins are A4952-only).
+- `peak-amps` uses Transient Output Current `iOUT = 6 A` (`TW < 500 ns`, p2 table); p1 headline states `±2 A` peak.
+- `pins.csv`: `EP` is `ground` (Terminal List p2 only says `PAD`, p7 says it "can be connected to ground", p8 schematic ties it to GND).
+- `theta-ja` uses 4-layer JEDEC value `35 C/W`; 2-layer PCB (0.8 in² 2-oz Cu each side) is `62 C/W` (p2).
+- `both_ohms` uses `TJ = 25 C` (`0.8` typ, `1.0` max ohm); at `TJ = 125 C` it is `1.3` typ, `1.6` max ohm (p3).
+- `sense_gain` uses `VREF = 5 V` (`9.5..10.5 V/V`); `VREF = 2.5 V` is `9.0..10.0`, `1 V` is `8.0..10.0`; p3 prints `VREF/ISS` (typo for `VREF/VS`).
+- `trip_delay` records `tOCP` ("Overcurrent Protection Pulse Width", `1..4 us`, p3). A4953 OCP fault is latched (standby or VBB cycle), so `retry_time` is `-` (2 ms retry is A4952 only, p5).
+- `pwm_most` is `-` (`fPWM < 30 kHz` on p3 is only a test condition for `IBB`, not a rated max frequency).
+- `inputs`: `INx` standby threshold `VIN(STANDBY) <= 0.4 V` and input hysteresis `VHYS = 250 mV typ / 550 mV max` (p3).
+- `esd-hbm`, `input_delay`, `watts`, `theta_jb`, and `theta_jc_bottom` are not given. Package drawing: `DWG-0000380 Rev. 2` (p9).

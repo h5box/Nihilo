@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Melexis,,,,,1
+title,US1881 Hall Latch – High Sensitivity,,,,,1
+document,3901001881,,,,,1
+revision,020,,,,,1
+date,MARCH 2025,,,,,1
+address,https://media.melexis.com/-/media/files/documents/datasheets/us1881-datasheet-melexis.pdf,,,,,-
+sha256,8e6569ac3da3baae5b57b934e5794a03dded65b3f300f5a698e4ed86210e6902,,,,,-
+pages,18,,,,,-
+number,US1881LSE-AAA-000-RE,TSOT-3,-40C..150C,-,-,2
+number,US1881LUA-AAA-000-BU,TO-92-3,-40C..150C,-,operate=0.5mT..9.5mT,2
