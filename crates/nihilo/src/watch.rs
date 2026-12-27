@@ -150,7 +150,7 @@ impl Told {
         }
         for (name, k) in &told.kinds {
             let fine = [k.speed, k.acceleration, k.jerk].into_iter().all(above)
-                && [k.kp, k.kd, k.torque, k.fast, k.every].into_iter().flatten().all(above)
+                && [k.kp, k.kd, k.torque, k.fast, k.every, k.volts].into_iter().flatten().all(above)
                 && [k.inertia, k.late].into_iter().all(|x| x == 0.0 || above(x))
                 && k.motor
                     .is_none_or(|m| m.ratio != 0.0 && m.ratio.is_finite() && above(m.rotor) && m.efficiency > 0.0 && m.efficiency <= 1.0);

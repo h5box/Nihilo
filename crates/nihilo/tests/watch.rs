@@ -210,6 +210,8 @@ fn what_is_wrong_in_the_plan_is_said() {
         ("every = 0.002", "evry = 0.002", "B010", "evry"),
         ("weight = true", "motor = { ratio = 1, rotor = 1, efficiency = 1 }", "B010", "`drive`"),
         ("hub/servo.json", "hub/servos.json", "B010", "hub/servos.json"),
+        ("volts = 12", "volts = 0", "B010", "`wrist`"),
+        ("late = 0.00035", "late = 0.02", "B005", "`nod`"),
         ("at = 1.2", "at = 0.2", "B010", "order"),
     ] {
         assert!(good.contains(old), "{old}");
@@ -218,7 +220,8 @@ fn what_is_wrong_in_the_plan_is_said() {
         assert!(c == code && message.contains(word), "{new}: {c} {message}");
     }
     std::fs::write(&plan, &good).unwrap();
-    std::fs::write(&numbers, good_numbers.replace("\"copper\"", "\"cooper\"")).unwrap();
+    assert!(good_numbers.contains("\"ohms\""));
+    std::fs::write(&numbers, good_numbers.replace("\"ohms\"", "\"ohm\"")).unwrap();
     assert_eq!(said(&nihilo(&arm, &["watch"])).0, "B011");
     std::fs::write(&numbers, good_numbers).unwrap();
     assert!(said(&nihilo(&arm, &["watch", "mov"])).1.contains("mov"));
