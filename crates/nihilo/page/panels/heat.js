@@ -4,8 +4,8 @@ import { derived, h } from "../kit/core.js";
 import { Facts, Note, Section } from "../kit/widgets.js";
 import { shown } from "../kit/numbers.js";
 import { T } from "../kit/words.js";
-import { choose, chosen, nodeName, panels, report, view } from "../store.js";
-import { Which, about, partNodes } from "../sheet.js";
+import { choose, chosen, panels, report, view } from "../store.js";
+import { Which, about, partName, partNodes } from "../sheet.js";
 import { WARM } from "../scene.js";
 import { Numbers, unpack } from "../kit/pack.js";
 
@@ -27,7 +27,7 @@ export const warmth = derived(() => {
 const Part = ({ id }) => {
   const p = about.peek().parts[id], { chip_c, limit_c, watts } = p.heat, node = partNodes.peek().get(id), over = limit_c != null && chip_c > limit_c, room = about.peek().heat.ambient_c;
   return h("li", {}, h("button", { type: "button", "aria-current": () => String(chosen()?.id === node?.id), onClick: () => node && choose(chosen.peek()?.id === node.id ? null : node.id) },
-    h("span", {}, node ? nodeName(node) : p.path, h("small", {}, `${p.refdes} · ${shown(watts, "W")}`)),
+    h("span", {}, () => partName(p), h("small", {}, `${p.refdes} · ${shown(watts, "W")}`)),
     h("span", { class: `num ${over ? "over" : ""}` }, C(chip_c), h("small", {}, limit_c != null ? T("of_limit", { limit: C(limit_c) }) : T("no_limit"))),
     limit_c != null && h("meter", { min: room, max: limit_c, high: room + 0.85 * (limit_c - room), low: room, optimum: room, value: chip_c, "aria-label": T("of_limit", { limit: C(limit_c) }) })));
 };

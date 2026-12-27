@@ -11,7 +11,7 @@ const bytes = (text) => Uint8Array.from(text.match(/../g) ?? [], (b) => parseInt
 
 export class WireSource {
   /** `at`: the address of the wire. `what` and `scene` give the blocks of the page as they are now. */
-  constructor(hear, { at, what, scene }) { Object.assign(this, { hear, at, what, scene, waiting: new Map(), count: 0, mine: new Map(), over: false, words: new Map(), rows: null, shows: null, held: null, last: null }); }
+  constructor(hear, { at, what, scene }) { Object.assign(this, { hear, at, what, scene, waiting: new Map(), count: 0, mine: new Map(), over: false, words: new Map(), stops: [], joints: [], goals: null, later: null, rows: null, shows: null, held: null, last: null }); }
 
   open() {
     return new Promise((done, not) => {
@@ -38,13 +38,18 @@ export class WireSource {
     return new Promise((done) => { const id = ++this.count; this.waiting.set(id, done), this.wire?.send(JSON.stringify({ ...request, id })); });
   }
   async begun(hello) {
-    this.hello = hello;
+    this.knows(hello);
     await this.ask({ do: "listen" });
     await this.asks();
     this.paced(hello.rate);
     this.stands(hello.world);
   }
 
+  knows(hello) {
+    this.hello = { ...hello, you: hello.you ?? this.hello.you };
+    this.hear({ is: "there", things: hello.things ?? [], scenarios: hello.scenarios ?? [], can: (hello.can ?? []).includes("go") ? ["joint"] : [] });
+    this.stops = (hello.things ?? []).filter((x) => x.kind === "stop" && x.presses).map((x) => x.presses);
+  }
   /** Asks for all that the page has curves for and the wire can tell. */
   async asks() {
     const all = this.hello.things ?? [], there = new Set(all.filter((x) => x.kind === "curve").map((x) => x.id)), things = this.what().things, of = (kind) => things.filter((x) => x.kind === kind);
@@ -68,7 +73,7 @@ export class WireSource {
     }
     // Which joint turns which link: its angle is among the curves.
     const at = new Map(this.what().tree.filter((n) => n.at?.link !== undefined).map((n) => [n.id, n.at.link]));
-    this.joints = of("joint").map((j) => [at.get(j.of), curves.findIndex((c) => c.id === `${j.slides ? "position" : "angle"} ${j.id}`)]).filter(([link, i]) => link !== undefined && i >= 0);
+    this.joints = of("joint").map((j) => ({ id: j.id, link: at.get(j.of), curve: curves.findIndex((c) => c.id === `${j.slides ? "position" : "angle"} ${j.id}`) })).filter((j) => j.link !== undefined && j.curve >= 0);
   }
   async asked(request) {
     const said = await this.ask(request);
@@ -102,17 +107,22 @@ export class WireSource {
       else if (to.lamp) this.hear({ is: "show", id: to.lamp, amps: Number.isNaN(v) ? 0 : v });
       else this.hear({ is: "show", id: to.sound, hertz: Number.isNaN(v) ? 0 : v, duty: 0.5 });
     }
-    const poses = this.joints.length || base ? posed(this.scene().links, new Map(this.joints.map(([link, i]) => [link, values[i] || 0])), base) : null;
-    this.last = poses;
+    const poses = this.joints.length || base ? posed(this.scene().links, new Map(this.joints.map((j) => [j.link, values[j.curve] || 0])), base) : null;
+    this.last = poses, this.values = values;
     if (this.held) this.pull();
     this.hear({ is: "row", at, values, poses });
   }
   /** What stands where: buttons, plugs, whatever the world does to it. */
-  stands(world) { for (const [id, value] of Object.entries(world?.set ?? {})) this.hear({ is: "set", id, value }); }
+  stands(world) {
+    for (const [id, value] of Object.entries(world?.set ?? {})) {
+      this.hear({ is: "set", id, value });
+      if (this.stops.includes(id)) this.hear({ is: "marks", beyond: [], first: null, stopped: value > 0 });
+    }
+  }
 
   /** Another beginning: `seconds` is an earlier time. */
   back({ seconds, world, plays }) {
-    this.over = false;
+    this.over = false, this.goals = null;
     this.words.clear();
     this.hear({ is: "back", at: seconds, scenario: plays?.scenario ?? null });
     this.stands(world);
@@ -130,10 +140,9 @@ export class WireSource {
       case "rate": return (this.rate = said.rate), this.paced(said.rate);
       case "played": return this.hear({ is: "done", scenario: said.scenario });
       case "back": return this.back(said);
-      case "same": return void (this.hello = { ...said.hello, you: this.hello.you });
+      case "same": return this.knows({ ...this.hello, ...said.hello, you: this.hello.you });
       case "new": {
-        const { you } = this.hello;
-        this.hello = { ...said.hello, you };
+        this.knows({ ...said.hello, you: this.hello.you, can: said.hello.can ?? this.hello.can });
         this.asks().catch((e) => this.hear({ is: "broken", why: e.message }));
         this.back({ ...said, world: said.world ?? said.hello.world, plays: said.plays ?? said.hello.plays });
         return this.heard(said);
@@ -169,6 +178,13 @@ export class WireSource {
     if (this.held && this.held.link !== held?.link) this.ask({ do: "touch", push: { [this.scene().links[this.held.link].name]: { newtons: [0, 0, 0], at_mm: [0, 0, 0] } } });
     this.held = held;
   }
+  /** The order names every joint: those that nobody leads go where they were sent last, or stay. A finger on a slider gives the newest one ten times
+   *  a second. */
+  goes(goals) {
+    const joints = this.hello.things.filter((x) => x.kind === "joint" && x.driven), at = (j) => this.joints.find((x) => x.id === j.id);
+    this.goals = { ...Object.fromEntries(joints.map((j) => [j.id, this.values?.[at(j)?.curve] ?? j.value ?? 0])), ...this.goals, ...goals };
+    this.later ??= setTimeout(() => { this.later = null; if (this.wire) this.commands({ do: "go", to: this.goals }); }, 100);
+  }
   /** Whoever clicks commands from then on: a program that did has to ask for it again. */
   commands(request) { return this.ask({ do: "take" }), this.ask(request).then((said) => (this.fails(said), said)); }
   do(m) {
@@ -177,6 +193,8 @@ export class WireSource {
       case "begin": return (this.over = true), this.mine.clear(), this.commands({ do: "play", scenario: m.scenario }).then((said) => said.error && (this.over = false));
       case "set": return this.mine.set(m.id, m.value), this.ask({ do: "step", seconds: 0, set: { [m.id]: m.value } }).then((said) => this.fails(said));
       case "say": return this.commands({ do: "step", seconds: 0, send: { [m.id]: hex(m.text) } });
+      case "stop": return this.ask({ do: "step", seconds: 0, set: Object.fromEntries(this.stops.map((id) => [id, m.pressed ? 1 : 0])) }).then((said) => this.fails(said)), this.stands({ set: Object.fromEntries(this.stops.map((id) => [id, m.pressed ? 1 : 0])) });
+      case "joint": return this.goes(m.goals);
       case "hold": return this.hold(m.held);
       case "rate": return this.commands({ do: "rate", rate: m.rate });
     }

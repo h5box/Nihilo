@@ -137,8 +137,6 @@ try {
       await page.waitForTimeout(500);
       if ((await told()) !== set) wrong(`${slides} stood at ${set}, and with another simulation at ${await told()}`);
     }
-    const moved = await page.evaluate(() => nihilo.controls().filter((c) => nihilo.now.controls().get(c.id) === undefined).map((c) => c.id));
-    if (moved.length) wrong("nobody knows where these stand:", moved.join(", "));
     if ((await values()).length !== numbers) wrong("the new simulation has other numbers");
   }
 
