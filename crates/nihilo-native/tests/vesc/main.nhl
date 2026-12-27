@@ -174,10 +174,16 @@ device Vesc {
         power: BenchSupply
         power.P -- VBUS
         power.N -- GND
-        motor: TurningMotor
+        // Nothing hangs on it, as VESC wants it for this. With the usual drag it falls out of step at 13.7 turns per second,
+        // where 6.2 A no longer turn it, and VESC takes what it then measures for the magnets.
+        motor: TurningMotor(dry: 0.005, drag: 0.00003)
         motor.U -- u.SH_A
         motor.V -- u.SH_B
         motor.W -- u.SH_C
+        encoder: LineEncoder
+        encoder.VCC -- V3V3
+        encoder.GND -- GND
+        encoder.axis -- motor.axis
         term: Terminal
         term.GND -- GND
         term.RX -- mcu.PC6
@@ -193,4 +199,9 @@ scenario measures for 7.5s {
 scenario measures-at-half for 7.5s {
     set logic.volts 3.3V
     set power.volts 12V
+}
+// It turns the motor to find out about its magnets, and looks for sensors by turning it slowly.
+scenario turns for 48s {
+    set logic.volts 3.3V
+    set power.volts 24V
 }
