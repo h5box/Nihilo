@@ -1,0 +1,19 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Holtek,-,-,-,-,1
+all,title,HT73XX Low Power Consumption LDO,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,?,-,-,-,-,1
+all,date,"January 12, 2006",-,-,-,-,1
+all,address,https://aitendo3.sakura.ne.jp/aitendo_data/product_img/ic/power/holtek/HT73XX.pdf,-,-,-,-,-
+all,sha256,4c9378884a97f0b21d9e551f2df292ce05135b75dc62b1cc3a4fcc0b7d2b3bf1,-,-,-,-,-
+all,pages,11,-,-,-,-,-
+all,number,HT7333-A,SOT-89,-40C..85C,-,-,1
+all,number,HT7350-A,SOT-89,-40C..85C,-,output_voltage=5.0V,1
+all,number,HT7318,SOT-89,-40C..85C,-,output_voltage=1.8V,1
+all,number,HT7325,SOT-89,-40C..85C,-,output_voltage=2.5V,1
+all,number,HT7327,SOT-89,-40C..85C,-,output_voltage=2.7V,1
+all,number,HT7330,SOT-89,-40C..85C,-,output_voltage=3.0V,1
+all,number,HT7335,SOT-89,-40C..85C,-,output_voltage=3.5V,1
+all,number,HT7333,SOT-89-3,-40C..85C,-,-,1
+all,number,HT7341,SOT-89-3,-40C..85C,-,output_voltage=4.15V,1
+all,number,HT7350,SOT-89-3,-40C..85C,-,output_voltage=5.0V,1

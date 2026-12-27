@@ -34,9 +34,9 @@ all,input_ohms,-,-,-,-,-
 all,input_pull,-,down,-,pin=HIN,1
 all,input_pull,-,down,-,pin=LIN,1
 all,input_pull,-,down,-,pin=SD,1
-all,input_current,-,?,40uA,pin=HIN,3
-all,input_current,-,?,40uA,pin=LIN,3
-all,input_current,-,?,40uA,pin=SD,3
+all,input_current,-,-,40uA,pin=HIN,3
+all,input_current,-,-,40uA,pin=LIN,3
+all,input_current,-,-,40uA,pin=SD,3
 all,lockout_rise,7.4V,8.5V,9.6V,-,3
 all,lockout_fall,7.0V,8.2V,9.4V,-,3
 all,lockout_hysteresis,-,-,-,-,-
@@ -47,7 +47,7 @@ all,shutdown_temperature,-,-,-,-,-
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-
 all,counts_from,-,VB,-,pin=VS,2
-all,counts_from,-,?,-,pin=HO,2
+all,counts_from,-,VB,-,pin=HO,2
 all,counts_from,-,VCC,-,pin=LO,2
 all,counts_from,-,VSS,-,pin=VDD,2
 all,counts_from,-,VCC,-,pin=VSS,2

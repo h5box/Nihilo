@@ -7,10 +7,10 @@ all,output,-,push-pull,-,-,1
 all,active,-,low,-,-,1
 all,delay,100ms,240ms,840ms,ct=-,3
 all,glitch,-,?,-,-,3
-MAX809TEUR+T,output_low,-,-,0.3V,isink=1.2mA vcc=?,3
-MAX809SEUR+T,output_low,-,-,0.3V,isink=1.2mA vcc=?,3
-MAX809TEUR+T,output_high,0.8xVCC,-,-,isource=500uA vcc=?,3
-MAX809SEUR+T,output_high,0.8xVCC,-,-,isource=500uA vcc=?,3
+MAX809TEUR+T,output_low,-,-,0.3V,isink=1.2mA vcc=vth(min),3
+MAX809SEUR+T,output_low,-,-,0.3V,isink=1.2mA vcc=vth(min),3
+MAX809TEUR+T,output_high,0.8xVCC,-,-,isource=500uA vcc=vth(max)..,3
+MAX809SEUR+T,output_high,0.8xVCC,-,-,isource=500uA vcc=vth(max)..,3
 all,valid_from,?,?,-,-,3
 all,manual_reset,-,no,-,-,1
 all,manual_ohms,-,-,-,-,-
@@ -24,10 +24,10 @@ all,junction_most,-,-,-,-,-
 all,shutdown_temperature,-,-,-,-,-
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-
-all,counts_from,-,?,-,pin=nRESET,2
-all,counts_from,-,?,-,pin=RESET,2
+all,counts_from,-,VCC,-,pin=nRESET,2
+all,counts_from,-,-,-,pin=RESET,2
 MAX809SEUR+T,threshold,2.78V,2.93V,3.08V,-,2
 MAX809LEUR+T,threshold,4.40V,4.63V,4.86V,-,2
-MAX809LEUR+T,output_low,-,-,0.4V,isink=3.2mA vcc=?,3
+MAX809LEUR+T,output_low,-,-,0.4V,isink=3.2mA vcc=vth(min),3
 MAX809LEUR+T,output_high,-,-,-,-,-
 MAX809LEUR+T,supply_current,-,24uA,100uA,vcc=?,2

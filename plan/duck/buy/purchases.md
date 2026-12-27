@@ -89,14 +89,14 @@ shops are such as let a program read their pages, most of them in America. Elsew
 | insert M3, 5.7 mm long, to melt in | 41 | 100 | 1 | 10.99 | [Prusa](https://www.prusa3d.com/product/heat-set-inserts-m3-standard-100-pcs/) | document |
 | M3x4 cylinder head ISO 4762 | 28 | 100 | 1 | 9.79 | [Harfington](https://www.harfington.com/products/p-1102186) | **guess** |
 | M3x5 low round head ISO 7380 | 56 | 20 | 3 | 3.18 | [Bambu Lab](https://us.store.bambulab.com/products/m3-button-head-cap-machine-screws-bhcs) | **guess** |
-| M3x6 low round head ISO 7380 | 12 | 20 | 1 | 1.06 | [Bambu Lab](https://us.store.bambulab.com/products/m3-button-head-cap-machine-screws-bhcs) | usual |
+| M3x6 low round head ISO 7380 | 20 | 20 | 2 | 2.12 | [Bambu Lab](https://us.store.bambulab.com/products/m3-button-head-cap-machine-screws-bhcs) | usual |
 | M3x8 low round head ISO 7380 | 13 | 20 | 1 | 1.06 | [Bambu Lab](https://us.store.bambulab.com/products/m3-button-head-cap-machine-screws-bhcs) | usual |
 | M3x8 cylinder head ISO 4762 | 2 | - | - | - | - | usual |
 | M3x10 low round head ISO 7380 | 2 | 20 | 1 | 1.08 | [Bambu Lab](https://us.store.bambulab.com/products/m3-button-head-cap-machine-screws-bhcs) | usual |
 | M3x12 low round head ISO 7380 | 4 | 20 | 1 | 1.09 | [Bambu Lab](https://us.store.bambulab.com/products/m3-button-head-cap-machine-screws-bhcs) | usual |
 | M3x6 countersunk ISO 10642 | 16 | 20 | 1 | 1.17 | [Bambu Lab](https://us.store.bambulab.com/products/m3-flat-head-cap-machine-screws-fhcs) | document |
 | M3x10 countersunk ISO 10642 | 8 | 20 | 1 | 1.18 | [Bambu Lab](https://us.store.bambulab.com/products/m3-flat-head-cap-machine-screws-fhcs) | usual |
-| M2x6 self-tapping, round head | 54 | 100 | 1 | 5.82 | [Harfington](https://www.harfington.com/products/p-1799693) | **guess** |
+| M2x6 self-tapping, round head | 66 | 100 | 1 | 5.82 | [Harfington](https://www.harfington.com/products/p-1799693) | **guess** |
 | M2x5 self-tapping, round head | 2 | 50 | 1 | 6.64 | [Harfington](https://www.harfington.com/products/p-1046683) | document |
 | M2x10 self-tapping, round head | 4 | 100 | 1 | - | [TPOHH](https://tpohh.com/products/m2-pan-head-phillips-stainless-steel-18-8-a2-black-coated-self-tapping-screws.html) | **guess** |
 | M2x12 self-tapping, round head | 6 | 100 | 1 | - | [TPOHH](https://tpohh.com/products/m2-pan-head-phillips-stainless-steel-18-8-a2-black-coated-self-tapping-screws.html) | **guess** |
@@ -104,7 +104,7 @@ shops are such as let a program read their pages, most of them in America. Elsew
 | 2.2x6.5 self-tapping, countersunk | 10 | 100 | 1 | 7.26 | [Harfington](https://www.harfington.com/products/p-1106206) | document |
 | M2x4 self-tapping, countersunk | 2 | - | - | - | - | usual |
 | M2x3 self-tapping, countersunk | 2 | - | - | - | - | usual |
-| **sum** | | | | **73.63** | | |
+| **sum** | | | | **74.69** | | |
 
 ### Sound and buttons
 
@@ -130,16 +130,16 @@ shops are such as let a program read their pages, most of them in America. Elsew
 
 | | USD |
 |---|---|
-| **all of it, in the packs in which it is sold, with five boards** | **832.09** |
-| the same with one fifth of the boards | 667.17 |
+| **all of it, in the packs in which it is sold, with five boards** | **833.15** |
+| the same with one fifth of the boards | 668.23 |
 | of this servos, battery and charger; `examples/duck/board/wish.txt` counts them as bought already | 322.80 |
 | of this the two things that are tools and may be borrowed: the adapter for the servos, the ST-LINK | 30.64 |
 
 Not in it, for want of a price: M3x8 with cylinder heads, M2x10, M2x12 and M2x14 (3.88 to 9.99 USD for a hundred of one length; the page does not say which costs what), M2x3 and M2x4 countersunk, wires, solder, shrink tube,
 glue. Computer and memory card are in it at the price of shops that had none left.
 
-**Left over from the packs:** pairs of XT30 (2), main boards (4), spacers M2.5 (2), nuts M2.5 (23), screws M2.5x6 (23), long servo cables (2), inserts (59), M3x4 (72), M3x5 (4), M3x6 (8), M3x8 (7), M3x10 (18), M3x12 (16), M3x6 countersunk (4), M3x10 countersunk (12), M2x6 (46), M2x5 (48), M2x10 (96), M2x12 (94), M2x14 (98), 2.2x6.5 countersunk (90). Of the filament stay 0.3 kg warm white, 0.4 charcoal, 0.9 orange and nearly all of both TPU. The boxes of the
-servos hold screws as well, about nine M3 and seven small self-tapping ones each, of a length that no page names: if the small ones are 6 mm long, no M2x6 need be
+**Left over from the packs:** pairs of XT30 (2), main boards (4), spacers M2.5 (2), nuts M2.5 (23), screws M2.5x6 (23), long servo cables (2), inserts (59), M3x4 (72), M3x5 (4), M3x6 (20), M3x8 (7), M3x10 (18), M3x12 (16), M3x6 countersunk (4), M3x10 countersunk (12), M2x6 (34), M2x5 (48), M2x10 (96), M2x12 (94), M2x14 (98), 2.2x6.5 countersunk (90). Of the filament stay 0.3 kg warm white, 0.4 charcoal, 0.9 orange and nearly all of both TPU. 12 of
+the M2x6 and 8 of the M3x6 hold the frame until the shells go on, whose longer screws take their holes. The boxes of the servos hold screws as well, about nine M3 and seven small self-tapping ones each, of a length that no page names: if the small ones are 6 mm long, no M2x6 need be
 bought.
 
 ## Tools
