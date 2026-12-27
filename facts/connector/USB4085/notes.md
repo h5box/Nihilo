@@ -1,0 +1,9 @@
+- `gct.co/robots.txt` disallows `/*.pdf$` and `/files/`, so Rev B drawing was fetched from LCSC (`C7095263`, dated `28/02/23`; original drawing date `9th April 2018`).
+- `source.csv`: p1 ordering grid is a key (`USB4085-[XX]-A`), so only listed `USB4085-GF-A` is entered (`reel 700`). Rev B PCN upgraded ratings vs Rev A (which was 3 A / 20 V / 10k cycles).
+- `limits.csv` `amps` = `0.25A` (smallest single-contact rating). All p1 current ratings: VBUS 5.00 A total, GND 6.25 A total, A5/B5 1.25 A, other pins 0.25 A/pin; power 240 W.
+- `pins.csv`: pin table lists `SHELL` with mating sequence `GND`, recorded as `SHELL` / `passive` per `forms.md` connector rule.
+- `withstand` is `100 V` AC on p1 drawing without duration printed (separate Rev B Product Spec `05/04/23` confirms `100 V AC RMS` for 1 min). `contact_ohms` is 40 mohm max initial (50 mohm after test).
+- `edge` is `-`: p2 prints `1.74 mm` from front shell stakes to the unlabeled PCB-edge line (4.75 mm computed from row B, 6.10 mm from row A).
+- `case.csv`: `height` = `3.46 mm` (seating plane to top, Section A-A; front shell alone is `3.16 mm`). `leads_down` = `1.60 mm` (signal tails; rear shell stakes are `2.10 mm`, front stakes `0.80 mm`).
+- `lands.csv` (p2, viewed from component side, tol +-0.05 mm): origin `(0,0)` on center axis at row B. Rear slots `M1`/`M2` at `y=0.37`, front slots `M3`/`M4` at `y=-3.01` (`0.37 - 3.38`).
+- Title block general tolerances (`X.X +-0.30`, `X.XX +-0.20`, `X.XXX +-0.10`) are not attached to individual dimensions, so untoleranced dims are `typical`.
