@@ -796,10 +796,10 @@ switch/SS-5GL,pins.csv,pads,confirmed
 switch/SS-5GL,limits.csv,amps,confirmed
 switch/SS-5GL,limits.csv,volts,confirmed
 switch/SS-5GL,values.csv,load_least,confirmed
-switch/TL3342,pins.csv,pad 1,
-switch/TL3342,pins.csv,pad 2,
-switch/TL3342,pins.csv,pad 3,
-switch/TL3342,pins.csv,pad 4,
+switch/TL3342,pins.csv,pad 1,confirmed
+switch/TL3342,pins.csv,pad 2,confirmed
+switch/TL3342,pins.csv,pad 3,confirmed
+switch/TL3342,pins.csv,pad 4,confirmed
 reference/LM4040,source.csv,document,
 reference/LM4040,pins.csv,pad 3,
 reference/LM4040,values.csv,startup_time,
