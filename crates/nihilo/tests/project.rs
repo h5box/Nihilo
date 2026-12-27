@@ -2639,10 +2639,16 @@ fn a_machine_of_machines_is_checked_as_one() {
     assert_eq!(levels.iter().map(|l| l["name"].as_str().unwrap()).collect::<Vec<_>>(), ["row1", "row2", "row3"]);
     for level in levels {
         assert_eq!(level["units"], 20);
+        // Twenty times 15 mA, whatever goes on to the rows behind it.
+        near(&level["takes"][0]["amps"], 0.3);
+        assert!(level["takes"][0]["volts"] == 24.0 && level["takes"].as_array().unwrap().len() == 1, "{level}");
         for what in ["cable_mm", "mass_kg", "parts_usd"] {
             near(&level[what], row[what].as_f64().unwrap());
         }
     }
+    // The reader has the supply, and a row alone gets it from outside.
+    assert_eq!(all["takes"], serde_json::json!([]));
+    near(&row["takes"][0]["amps"], 0.3);
     // A machine of devices alone has none.
     assert_eq!(row["levels"], serde_json::json!([]));
 
