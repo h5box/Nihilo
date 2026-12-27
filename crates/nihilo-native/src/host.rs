@@ -17,7 +17,29 @@ pub enum Host {
     Mac,
     /// With a processor of the x86-64 family, or one that takes itself for one, as Arm does there.
     Windows,
+    /// A web page: a module of WebAssembly that the page runs and asks, see `rt/web`.
+    Web,
 }
+
+/// Headers of C as the models see them in a page. Those that ask nothing of a system are the ones for Windows.
+const WEB: &[(&str, &str)] = &[
+    ("assert.h", include_str!("../rt/windows/assert.h")),
+    ("math.h", include_str!("../rt/windows/math.h")),
+    ("stdlib.h", include_str!("../rt/windows/stdlib.h")),
+    ("string.h", include_str!("../rt/windows/string.h")),
+    ("stdio.h", include_str!("../rt/web/stdio.h")),
+    ("signal.h", include_str!("../rt/windows/signal.h")),
+    ("print.h", include_str!("../rt/web/print.h")),
+    ("base.c", include_str!("../rt/web/base.c")),
+];
+
+/// The page has no standard output, no standard input and nothing to begin with but what it asks for.
+const WEB_FLAGS: &[&str] = &["--target=wasm32-unknown-unknown", "-nostdlibinc", "-mbulk-memory", "-msign-ext", "-mnontrapping-fptoint"];
+
+/// Whoever has clang but not what it needs for a page.
+pub const NO_WEB: &str = "clang compiles for a page if it knows wasm32 (`clang --print-targets` lists it; that of Apple does not) and finds the \
+                      linker wasm-ld, which comes with lld: install both from LLVM, on Debian and Ubuntu `apt install clang lld`; \
+                      NIHILO_CLANG names clang if it lies elsewhere";
 
 const WINDOWS: &[(&str, &str)] = &[
     ("assert.h", include_str!("../rt/windows/assert.h")),
@@ -187,6 +209,73 @@ trunc
 truncf
 ";
 
+const PRINT: &str = include_str!("../rt/web/print.h");
+
+/// Mathematics and the printing of fractions, out of musl. What nobody asks for the linker leaves out.
+const MUSL: &[(&str, &str)] = &[
+    ("__cos.c", include_str!("../rt/web/musl/__cos.c")),
+    ("__expo2.c", include_str!("../rt/web/musl/__expo2.c")),
+    ("__math_divzero.c", include_str!("../rt/web/musl/__math_divzero.c")),
+    ("__math_invalid.c", include_str!("../rt/web/musl/__math_invalid.c")),
+    ("__math_oflow.c", include_str!("../rt/web/musl/__math_oflow.c")),
+    ("__math_uflow.c", include_str!("../rt/web/musl/__math_uflow.c")),
+    ("__math_xflow.c", include_str!("../rt/web/musl/__math_xflow.c")),
+    ("__rem_pio2.c", include_str!("../rt/web/musl/__rem_pio2.c")),
+    ("__rem_pio2_large.c", include_str!("../rt/web/musl/__rem_pio2_large.c")),
+    ("__sin.c", include_str!("../rt/web/musl/__sin.c")),
+    ("__tan.c", include_str!("../rt/web/musl/__tan.c")),
+    ("acos.c", include_str!("../rt/web/musl/acos.c")),
+    ("acosh.c", include_str!("../rt/web/musl/acosh.c")),
+    ("asin.c", include_str!("../rt/web/musl/asin.c")),
+    ("asinh.c", include_str!("../rt/web/musl/asinh.c")),
+    ("atan.c", include_str!("../rt/web/musl/atan.c")),
+    ("atan2.c", include_str!("../rt/web/musl/atan2.c")),
+    ("atanh.c", include_str!("../rt/web/musl/atanh.c")),
+    ("atomic.h", include_str!("../rt/web/musl/atomic.h")),
+    ("cbrt.c", include_str!("../rt/web/musl/cbrt.c")),
+    ("cos.c", include_str!("../rt/web/musl/cos.c")),
+    ("cosh.c", include_str!("../rt/web/musl/cosh.c")),
+    ("endian.h", include_str!("../rt/web/musl/endian.h")),
+    ("erf.c", include_str!("../rt/web/musl/erf.c")),
+    ("exp.c", include_str!("../rt/web/musl/exp.c")),
+    ("exp2.c", include_str!("../rt/web/musl/exp2.c")),
+    ("exp_data.c", include_str!("../rt/web/musl/exp_data.c")),
+    ("exp_data.h", include_str!("../rt/web/musl/exp_data.h")),
+    ("expm1.c", include_str!("../rt/web/musl/expm1.c")),
+    ("fdim.c", include_str!("../rt/web/musl/fdim.c")),
+    ("features.h", include_str!("../rt/web/musl/features.h")),
+    ("fma.c", include_str!("../rt/web/musl/fma.c")),
+    ("fmod.c", include_str!("../rt/web/musl/fmod.c")),
+    ("fmt_fp.c", include_str!("../rt/web/musl/fmt_fp.c")),
+    ("fp_arch.h", include_str!("../rt/web/musl/fp_arch.h")),
+    ("frexp.c", include_str!("../rt/web/musl/frexp.c")),
+    ("hypot.c", include_str!("../rt/web/musl/hypot.c")),
+    ("ldexp.c", include_str!("../rt/web/musl/ldexp.c")),
+    ("libm.h", include_str!("../rt/web/musl/libm.h")),
+    ("log.c", include_str!("../rt/web/musl/log.c")),
+    ("log10.c", include_str!("../rt/web/musl/log10.c")),
+    ("log1p.c", include_str!("../rt/web/musl/log1p.c")),
+    ("log2.c", include_str!("../rt/web/musl/log2.c")),
+    ("log2_data.c", include_str!("../rt/web/musl/log2_data.c")),
+    ("log2_data.h", include_str!("../rt/web/musl/log2_data.h")),
+    ("log_data.c", include_str!("../rt/web/musl/log_data.c")),
+    ("log_data.h", include_str!("../rt/web/musl/log_data.h")),
+    ("modf.c", include_str!("../rt/web/musl/modf.c")),
+    ("nextafter.c", include_str!("../rt/web/musl/nextafter.c")),
+    ("own.h", include_str!("../rt/web/musl/own.h")),
+    ("pow.c", include_str!("../rt/web/musl/pow.c")),
+    ("pow_data.c", include_str!("../rt/web/musl/pow_data.c")),
+    ("pow_data.h", include_str!("../rt/web/musl/pow_data.h")),
+    ("remainder.c", include_str!("../rt/web/musl/remainder.c")),
+    ("remquo.c", include_str!("../rt/web/musl/remquo.c")),
+    ("round.c", include_str!("../rt/web/musl/round.c")),
+    ("scalbn.c", include_str!("../rt/web/musl/scalbn.c")),
+    ("sin.c", include_str!("../rt/web/musl/sin.c")),
+    ("sinh.c", include_str!("../rt/web/musl/sinh.c")),
+    ("tan.c", include_str!("../rt/web/musl/tan.c")),
+    ("tanh.c", include_str!("../rt/web/musl/tanh.c")),
+];
+
 /// So often something is tried that the system refuses for now, and so long later each time: 1.4 s in all.
 const TRIES: u32 = 8;
 const PAUSE: Duration = Duration::from_millis(50);
@@ -237,6 +326,11 @@ impl Host {
             flags.extend(["--target=x86_64-pc-windows-gnu".into(), "-mno-ms-bitfields".into(), "-nostdlibinc".into()]);
             flags.push(format!("-I{}", own.display()));
         }
+        if self == Host::Web {
+            let own = cc.directory(WEB.iter().copied())?;
+            flags.extend(WEB_FLAGS.iter().map(|f| f.to_string()));
+            flags.push(format!("-I{}", own.display()));
+        }
         Ok(flags)
     }
 
@@ -246,6 +340,37 @@ impl Host {
             Host::Linux => cc.link(objects, &["-O2", "-fuse-ld=lld", "-lm"], "exe"),
             // Its own linker, which is always there.
             Host::Mac => cc.link(objects, &["-O2", "-lm"], "exe"),
+            Host::Web => {
+                let own = cc.directory(WEB.iter().copied())?;
+                let musl =
+                    cc.directory(MUSL.iter().map(|(name, text)| (format!("musl/{name}"), *text)).chain([("print.h".into(), PRINT)]))?;
+                let flags = self.flags(cc)?;
+                let foreign: Vec<String> = [
+                    &flags[..],
+                    &[
+                        "-w".into(),
+                        format!("-I{}", musl.join("musl").display()),
+                        "-include".into(),
+                        musl.join("musl/own.h").display().to_string(),
+                    ],
+                ]
+                .concat();
+                let of_musl =
+                    MUSL.iter().filter(|(name, _)| name.ends_with(".c")).map(|(name, _)| (musl.join("musl").join(name), foreign.clone()));
+                let library: Vec<_> = of_musl.chain([(own.join("base.c"), flags.clone())]).collect();
+                let mut all = objects.to_vec();
+                all.extend(cc.objects(&library, Key::Path)?.into_iter().map(|b| b.path));
+                let flags = [
+                    "--target=wasm32-unknown-unknown",
+                    "-nostdlib",
+                    "-Wl,--no-entry",
+                    "-Wl,-z,stack-size=1048576",
+                    "-Wl,--stack-first",
+                    "-Wl,--gc-sections",
+                    "-Wl,--strip-all",
+                ];
+                cc.link(&all, &flags, "wasm")
+            }
             Host::Windows => {
                 let own = cc.directory(WINDOWS.iter().copied())?;
                 let mut all = objects.to_vec();
