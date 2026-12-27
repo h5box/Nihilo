@@ -823,6 +823,17 @@ fn what_a_promise_looks_at_is_as_in_full() {
     }
 }
 
+/// The BQ76952 has two regulators of its own. What is taken from a supply inside of a chip says nothing of a board.
+#[test]
+fn a_supply_inside_of_a_chip_has_no_range() {
+    let p = fake::copied("../../registry/battery/bq76952/test");
+    let d = fake::compile(&p);
+    let form = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
+    let range = small::Range::of(&d, &[play(&form, &d, &d.scenarios[0])]).unwrap();
+    assert!(range.nets.values().any(|s| s.amps.is_some()), "{range:?}");
+    assert!(range.nets.keys().all(|name| d.nets.iter().any(|n| n.name == *name)), "{range:?}");
+}
+
 /// The full run is the judge: there the driver of the bridge sees every edge of the timer, and does not take the short way of the small form.
 #[test]
 fn the_judge_looks_at_the_edges() {

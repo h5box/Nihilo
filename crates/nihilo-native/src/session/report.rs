@@ -142,7 +142,7 @@ impl Layout<'_> {
         // That a bridge has come to rest is known some time later only.
         n.events.sort_by(|a, b| a.at.total_cmp(&b.at));
         n.unread = r.u64()?;
-        n.tried = tried(r, seconds)?;
+        n.tried = tried(r, self.d.nets.len(), seconds)?;
         Some((n, seen(Reader(r.text()?))?))
     }
 
@@ -381,8 +381,8 @@ fn firmware(r: &mut Reader, mean: impl Fn(f64) -> f64, seconds: impl Fn(u64) -> 
     })
 }
 
-/// Only a small form knows what is taken from its supplies.
-fn tried(r: &mut Reader, seconds: impl Fn(u64) -> f64) -> Option<Option<Tried>> {
+/// Only a small form knows what is taken from its supplies. Those inside of parts are numbered behind the nets of the board.
+fn tried(r: &mut Reader, nets: usize, seconds: impl Fn(u64) -> f64) -> Option<Option<Tried>> {
     let mut amps = Vec::new();
     while r.u32()? == 1 {
         amps.push((r.u32()? as usize, r.f64()?));
@@ -391,7 +391,9 @@ fn tried(r: &mut Reader, seconds: impl Fn(u64) -> f64) -> Option<Option<Tried>> 
         0 => None,
         _ => Some(Left { at: seconds(r.u64()?), net: r.u32()? as usize, taken: r.u32()? != 0, number: r.f64()? }),
     };
-    Some((!amps.is_empty()).then_some(Tried { amps, left }))
+    let small = !amps.is_empty();
+    amps.retain(|(net, _)| *net < nets);
+    Some(small.then_some(Tried { amps, left }))
 }
 
 fn frame(r: &mut Reader, seconds: impl Fn(u64) -> f64) -> Option<Frame> {

@@ -34,6 +34,21 @@ fn tool(what: &str) -> Option<String> {
     Some(said)
 }
 
+/// The winding, one transistor of 13 mohm at 25 °C and a shunt that carries the current half of the time.
+const OHMS: f64 = 0.047 + 0.0135 + 0.0005;
+
+/// What the tool takes for the 28.6 uH of the winding when it turns the voltage round every n periods of 1/30000 s. It adds up how far
+/// the current gets from one turn to the next as its converter sees it, but a new voltage comes half a period after that reading. So the
+/// current, which climbs to a share tanh(n t / 2 tau) of volts over ohms and back, is read half a period before it is at its end. In
+/// that last half it climbs slowly and then falls fast, against its own drop at the resistance, so the period does not count for
+/// nothing.
+fn henries_found(n: f64) -> f64 {
+    let (period, tau) = (1.0 / 30000.0, 28.6e-6 / OHMS);
+    let end = (n * period / 2.0 / tau).tanh();
+    let read = 1.0 - (1.0 + end) * (-(n - 0.5) * period / tau).exp();
+    OHMS * n * period / (2.0 * read)
+}
+
 /// The commit is that of the release 1.2.1.
 #[test]
 fn its_tool_finds_the_controller() {
@@ -41,6 +56,19 @@ fn its_tool_finds_the_controller() {
     let v: Value = serde_json::from_str(&said).unwrap_or_else(|e| panic!("{e}: {said}"));
     assert_eq!(v["git_hash"], "715c18c2271eaca9989261c4d1ab18bf4f3758d0", "{v:#}");
     assert_eq!(v["git_dirty"], false);
+}
+
+/// One step of the calibration, which takes half an hour as a whole: how far the current gets says when a new width of the pulses begins
+/// to count, to a tenth of a period.
+#[test]
+fn a_new_voltage_comes_half_a_period_late() {
+    let Some(said) = tool("inductance") else { return };
+    let v: Value = serde_json::from_str(said.lines().last().unwrap()).unwrap_or_else(|e| panic!("{e}: {said}"));
+    for n in [8, 12] {
+        let (found, is) = (v[n.to_string()].as_f64().unwrap(), henries_found(f64::from(n)));
+        println!("{n} periods: {:.3} uH for {:.3} uH", found * 1e6, is * 1e6);
+        assert!((found - is).abs() < 0.02 * is, "{n} periods: {found} for {is}");
+    }
 }
 
 /// It measures the motor that registry/motor/brushless describes, and the controller turns with what it has kept in
@@ -62,16 +90,10 @@ fn its_tool_calibrates_the_motor() {
     let kv = 60.0 / (3f64.sqrt() * volts);
     near("/report/kv", kv, 0.012 * kv);
     // The winding, one transistor of 13 mohm at 25 °C and a shunt that carries the current half of the time.
-    let ohms = 0.047 + 0.0135 + 0.0005;
+    let ohms = OHMS;
     near("/report/winding_resistance", ohms, 0.08 * ohms);
-    // It turns the voltage round every n periods of 1/30000 s and takes the steepest climb it finds. That is less than
-    // the true one: a new voltage comes half a period late, so of n steps the first has as much of the old one and
-    // counts for nothing, and the resistance bends the climb.
-    let found = |n: f64| {
-        let x = n / 30000.0 * ohms / (2.0 * 28.6e-6);
-        28.6e-6 / ((n - 1.0) / n * x.tanh() / x)
-    };
-    let henries = [2.0, 3.0, 4.0, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0, 24.0, 32.0].into_iter().map(found).fold(1.0, f64::min);
+    let henries = [2.0, 3.0, 4.0, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0, 24.0, 32.0].into_iter().map(henries_found).fold(1.0, f64::min);
+    // It takes the steepest climb that it finds.
     near("/report/inductance", henries, 0.02 * henries);
 
     near("/motor.poles", 14.0, 0.1);
