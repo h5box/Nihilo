@@ -1,0 +1,6 @@
+# Vishay, document 34102 of 3 March 2025.
+part,what,pin,low,high,page
+ILHB1206ER501V,amps,,,2.5A,1
+# 125 C in the document; the current is rated at 85 C.
+ILHB1206ER501V,ambient,,-55C,-,1
+ILHB1206ER501V,volts,,,100V,1

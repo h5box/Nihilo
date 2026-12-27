@@ -1,6 +1,7 @@
 package "1.0.0"
 brief "Switches a valve, a relay or a brake at 7 V to 28 V, up to 1.2 A, by a pin of 1.8 V to 5 V"
 use diode/schottky
+use inductor/ilhb1206
 use motor-driver/h-bridge
 use passive
 
@@ -12,7 +13,7 @@ use passive
 // away, so that nothing comes back into the supply; without it a coil of 24 V, 1 A and 100 mH lifts 100 uF there from
 // 24 V to 40 V. That the current dies away by itself takes a few times L / R: a valve closes that much later.
 module Valve {
-    brief "One coil at 7 to 28 V, for good up to 1.2 A in 40 C and 0.8 A in 60 C: a valve, a relay, a brake, between plus and minus. High at on, from 1.5 V, switches it on; low or open is off, and the chip sleeps. Either wire may lie on ground, on vin or on the other wire for good, and be pulled under current. vin bears 42 V, not reversed: it stands behind what protects the plug, with 10 uF of its own. Off, the current dies away by itself, a few times L / R later: 25 ms for 100 mH at 24 ohm. limit is 64 kV over the current at which it chops, 47k for 1.25 to 1.47 A; 100k for coils up to 0.55 A. A wire that hangs on vin keeps no coil on, a broken wire is not told. 2 cm2 of copper under the chip. While it is off nothing holds its two wires, and a spark of 4 kV into one brings the chip to -1.4 V, where it bears -0.7 V: do not lead them to where people touch them"
+    brief "One coil at 7 to 28 V, for good up to 1.2 A in 40 C and 0.8 A in 60 C: a valve, a relay, a brake, between plus and minus. High at on, from 1.5 V, switches it on; low or open is off, and the chip sleeps. Either wire may lie on ground, on vin or on the other wire for good, and be pulled under current. vin bears 42 V, not reversed: it stands behind what protects the plug, with 10 uF of its own. Off, the current dies away by itself, a few times L / R later: 25 ms for 100 mH at 24 ohm. limit is 64 kV over the current at which it chops, 47k for 1.25 to 1.47 A; 100k for coils up to 0.55 A. A wire that hangs on vin keeps no coil on, a broken wire is not told. 2 cm2 of copper under the chip"
     // 64 kV / limit: 47 kohm 1.36 A, 100 kohm 0.64 A. A coil is to take less than that: at the limit the bridge chops.
     // In the bridge are up to 0.68 ohm, 1.05 ohm when it is hot (page 5 and figure 1): 1.2 A make 1.5 W, 71 K, and at 150 C
     // the chip switches off.
@@ -33,12 +34,21 @@ module Valve {
     bridge.IN1 -- on
     bridge.IN2 -- gnd
     bridge.ILIM -- r_limit: Res(limit) -- gnd
-    bridge.OUT1 -- plus
-    bridge.OUT2 -- minus
-    minus -- keeps: Schottky(2A, volts: 60V) -- plus
+    // While it is off nothing in the bridge holds its outputs, and they bear 0.7 V beyond ground and VM. A spark of 8 kV into a wire is
+    // 24 A for some 60 ns: the diodes at the wire lead it to ground or to vin, with 2 V, and a bead lets 0.1 A of it through to the bridge.
+    // The diodes also take most of what flows from a wire that touches a supply.
+    net first amps 1.5A
+    net other amps 1.5A
+    bridge.OUT1 -- first -- bead_plus: Ilhb1206 -- plus
+    bridge.OUT2 -- other -- bead_minus: Ilhb1206 -- minus
+    gnd -- plus_low: Schottky(5A, volts: 60V) -- plus -- plus_high: Schottky(5A, volts: 60V) -- vin
+    gnd -- minus_low: Schottky(5A, volts: 60V) -- minus -- minus_high: Schottky(5A, volts: 60V) -- vin
+    other -- keeps: Schottky(2A, volts: 60V) -- first
 
     layout {
         place r_limit near bridge.ILIM within 6mm
         place keeps near bridge within 12mm
+        place plus_low near plus_high within 10mm
+        place minus_low near minus_high within 10mm
     }
 }
