@@ -248,9 +248,9 @@ linear-regulator/TPS7A25,limits.csv,TPS7A2533DRVR: operating,corrected
 linear-regulator/TPS7A25,limits.csv,operating,corrected
 linear-regulator/TPS7A25,limits.csv,TPS7A2501DRVR: absolute OUT,corrected
 linear-regulator/TPS7A25,limits.csv,TPS7A2501DRVR: operating,corrected
-linear-regulator/XC6206,source.csv,revision,
-linear-regulator/XC6206,values.csv,line_regulation,
-linear-regulator/XC6206,case.csv,height,
+linear-regulator/XC6206,source.csv,revision,confirmed
+linear-regulator/XC6206,values.csv,line_regulation,confirmed
+linear-regulator/XC6206,case.csv,height,confirmed
 op-amp/OPA340,pins.csv,OPA340NA/3K: pad 3,confirmed
 op-amp/OPA340,pins.csv,OPA340NA/3K: pad 4,confirmed
 op-amp/OPA340,pins.csv,OPA2340UA/2K5: pad 2,confirmed
@@ -303,9 +303,9 @@ efuse/TPS2595,source.csv,TPS259573DSGT,confirmed
 efuse/TPS2595,values.csv,fast_delay,confirmed
 efuse/TPS2595,values.csv,TPS259531DSGR: overvoltage_rise,confirmed
 efuse/TPS2595,values.csv,TPS259541DSGR: overvoltage_rise,confirmed
-efuse/TPS2596,values.csv,shutdown_current,
-efuse/TPS2596,values.csv,fast_trip,
-efuse/TPS2596,values.csv,fast_delay,
+efuse/TPS2596,values.csv,shutdown_current,confirmed
+efuse/TPS2596,values.csv,fast_trip,confirmed
+efuse/TPS2596,values.csv,fast_delay,confirmed
 inductor/DFE201612E,source.csv,document,confirmed
 inductor/DFE201612E,limits.csv,DFE201612E-2R2M=P2: amps,confirmed
 inductor/DFE201612E,limits.csv,DFE201612E-2R2M=P2: peak-amps,confirmed
@@ -441,18 +441,18 @@ connector/B-ZR,values.csv,B2B-ZR(LF)(SN): mates,confirmed
 connector/B-ZR,values.csv,crimp,confirmed
 connector/B-ZR,values.csv,wire,confirmed
 connector/B-ZR,values.csv,B4B-ZR(LF)(SN): mates,confirmed
-connector/SJ-3523,pins.csv,pads,
-connector/SJ-3523,case.csv,pads,
-connector/SJ-3523,lands.csv,pads,
+connector/SJ-3523,pins.csv,pads,confirmed
+connector/SJ-3523,case.csv,pads,confirmed
+connector/SJ-3523,lands.csv,pads,confirmed
 connector/U.FL-R-SMT,source.csv,revision,confirmed
 connector/U.FL-R-SMT,pins.csv,pads,confirmed
 connector/U.FL-R-SMT,values.csv,mated_height,confirmed
 connector/U.FL-R-SMT,case.csv,span_along,confirmed
 connector/U.FL-R-SMT,lands.csv,pad 1,confirmed
 connector/U.FL-R-SMT,lands.csv,pads,confirmed
-gate-driver/EG2133,source.csv,revision,
-gate-driver/EG2133,source.csv,EG2133,
-gate-driver/EG2133,values.csv,supply_current,
+gate-driver/EG2133,source.csv,revision,confirmed
+gate-driver/EG2133,source.csv,EG2133,confirmed
+gate-driver/EG2133,values.csv,supply_current,confirmed
 gate-driver/FAN7388,source.csv,document,
 gate-driver/MIC4605,limits.csv,operating VDD,confirmed
 gate-driver/MIC4605,limits.csv,over-supply,corrected
@@ -469,9 +469,9 @@ h-bridge/BTN8962,limits.csv,operating VS,corrected
 h-bridge/BTN8962,case.csv,lead_length,confirmed
 h-bridge/BTN8962,case.csv,below_across,corrected
 h-bridge/BTN8962,case.csv,below_along,corrected
-h-bridge/VNH5019A,source.csv,VNH5019ATR-E,
-h-bridge/VNH5019A,limits.csv,ambient,
-h-bridge/VNH5019A,values.csv,both_ohms,
+h-bridge/VNH5019A,source.csv,VNH5019ATR-E,confirmed
+h-bridge/VNH5019A,limits.csv,ambient,confirmed
+h-bridge/VNH5019A,values.csv,both_ohms,confirmed
 logic/74HCT125,limits.csv,absolute 1nOE,confirmed
 logic/74HCT125,limits.csv,absolute 2nOE,confirmed
 logic/74HCT125,limits.csv,absolute 3nOE,confirmed
@@ -764,10 +764,10 @@ switch/B3U,source.csv,revision,confirmed
 switch/B3U,pins.csv,pad 1,confirmed
 switch/B3U,pins.csv,pad 2,confirmed
 switch/B3U,values.csv,load_least,confirmed
-charger/BQ25302,source.csv,revision,
-charger/BQ25302,pins.csv,pad 5,
-charger/BQ25302,pins.csv,pad 10,
-charger/BQ25302,values.csv,slow_threshold,
+charger/BQ25302,source.csv,revision,confirmed
+charger/BQ25302,pins.csv,pad 5,confirmed
+charger/BQ25302,pins.csv,pad 10,corrected
+charger/BQ25302,values.csv,slow_threshold,confirmed
 crystal/ABM8,case.csv,span,confirmed
 crystal/ABM8,case.csv,lead_length,confirmed
 crystal/ABM8,case.csv,lead_width,confirmed

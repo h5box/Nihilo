@@ -8,7 +8,7 @@ pad,name,kind
 7,TS,analog
 8,NC,no-connect
 9,VSET,analog
-10,BAT,power-out
+10,BAT,analog
 11,GND,ground
 12,GND,ground
 13,SW,power-out
