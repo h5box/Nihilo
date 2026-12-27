@@ -1103,6 +1103,8 @@ plus end if the coil has one. `lands.csv` is needed.
 
 | item | unit | at | which number |
 |---|---|---|---|
+| case_x | mm | | where the middle of the case lies, counted to the right from pad 1 of `lands.csv`, seen from the side of the part as there; `-` if no drawing says it |
+| case_y | mm | | the same, counted up |
 | contact_form | word: 1a 1b 1c 2a 2c | | normally open, normally closed, change-over; how many poles |
 | latching | word: yes no | | |
 | coil_voltage | V | | nominal voltage of this number |
@@ -1463,6 +1465,8 @@ supply `power-in`, ground `ground`, output `open-drain` or `output`, the light `
 | channels | x | | |
 | output | word: transistor darlington open-collector push-pull triac | | |
 | transfer | % | each if; vce | current transfer ratio, for the rank in the order number |
+| transfer_over_current | x | each if; curve 10% | from the typical curve of the transfer ratio over the current of the light: its share of what the curve has at the first `if` of `transfer`, at 0.5, 1, 2, 10, 20 and 50 mA, as far as the curve goes; one line with `if=-` and `-` if there is no such curve |
+| transfer_over_temperature | x | each t; curve 10% | from the typical curve of the transfer ratio or of the collector current over the temperature: its share of what it has at 25 °C, at -40, 0, 50, 75 and 100 °C, as far as the curve goes; `t=-` and `-` if there is none |
 | light_voltage | V | if | forward voltage of the light |
 | light_curve | V | each if; curve 5% | typical curve at 25 °C: at 1 mA, 5 mA and 20 mA |
 | light_reverse | V | | highest reverse voltage of the light |
@@ -1471,6 +1475,7 @@ supply `power-in`, ground `ground`, output `open-drain` or `output`, the light `
 | dark_current | A | vce | |
 | rise_time | s | rl | |
 | fall_time | s | rl | |
+| fall_time_weak | s | curve 20% | transistor and darlington: typical fall time with 10 kohm, from the drawing of the switching times over the load; `-` if there is none |
 | delay_on | s | | logic outputs |
 | delay_off | s | | logic outputs |
 | peak_current | A | | gate drivers: `least` peak output current |
