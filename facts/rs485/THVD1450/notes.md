@@ -1,0 +1,10 @@
+- Pin Functions (p. 5) describes VCC as "3.3-V to 5-V supply", while p. 1 and Recommended Operating Conditions (p. 9) specify 3 V to 5.5 V.
+- Table 7.1 (p. 8) omits both a voltage rating for receiver output R (only input voltage at D, DE, nRE is rated) and a max junction temperature TJ, so absolute R and junction_most are -.
+- Table 7.2 (p. 8) rates HBM ESD at ±30 kV on bus pins and GND and ±8 kV on all other pins (lowest value 8 kV entered for esd-hbm); Table 7.3 (p. 8) adds ±18 kV contact, ±25 kV air-gap (IEC 61000-4-2), and ±4 kV EFT (IEC 61000-4-4) on bus pins and GND.
+- Section 7.6 Power Dissipation (p. 9) lists typical device dissipation at VCC = 5.5 V, TA = 125 C, 50 Mbps for THVD145x (360/320/330 mW), not an ambient package rating, so limits.csv watts is -.
+- Thermal resistance for SOIC (D) 8-pin (p. 9) gives RthetaJA 114.3 C/W, RthetaJC(top) 56.7 C/W, RthetaJB 57.7 C/W, and RthetaJC(bot) N/A.
+- driver_difference |VOD| at RL = 54 ohm is 1.5 V min / 3.5 V typ (p. 10); for RL = 60 ohm with 4.5..5.5 V VCC it is 2.1 V min (PROFIBUS). driver_common typ is printed as VCC/2 (-).
+- At vbus = -7 V and -15 V, bus input current II (p. 10) is printed as -100 uA min / -65 uA typ and -200 uA min / -130 uA typ; magnitudes 65/100 uA and 130/200 uA are entered per sign rule.
+- D has an internal pull-up to VCC (p. 19) with no resistor value printed; DE and nRE specify 2-Mohm internal pull-down and pull-up resistors (p. 5).
+- THVD1451D/DR (p. 33) are full-duplex SOIC-8 devices with no enable pins (p. 4); THVD1450DRG4 and .A/.B variants are excluded per rule, and THVD1452 (SOIC-14/VSSOP-10) and DRB/DGK packages are excluded.
+- Package outline D0008A (p. 51, rev 02/2019) and addendum (pp. 32-33, 22-Dec-2026) carry separate dates from the datasheet revision (May 2019); controlling units on p. 51 are inches, mm in brackets are copied.

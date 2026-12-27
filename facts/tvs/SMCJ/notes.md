@@ -1,0 +1,8 @@
+- Source is Vishay doc 88394, Revision 09-Jan-2024, 6 pages (p6 is Legal Disclaimer Notice, rev 01-Jan-2026).
+- `source.csv` lists all 47 unidirectional types printed in full on p2 (`SMCJ24A`, `SMCJ36A`, `SMCJ58A` first). Bidirectional `CA` parts are formed by suffix rule (p1) so omitted; p3 ordering table is examples for `SMCJ5.0A` only (7" reel = 850, 13" reel = 3500, E3/M3 commercial, HE3/HM3 AEC-Q101), so `packing` is `-`.
+- `watts` is `-`: p1 gives `PD = 6.5 W` only "on infinite heatsink, TA = 50 °C".
+- `IFSM = 200 A` (8.3 ms single half sine-wave, unidirectional, p1) is not a `tvs` field.
+- `forward` is from Note 6 (p2): `VF = 3.5 V at IF = 100 A (unidirectional only)`, placed in `typical` per rule 1.4 (no "max" printed).
+- `capacitance_curve` read from Fig. 4 (p4) solid unidirectional curve at `VR = VWM` (`TJ = 25 °C`, `f = 1.0 MHz`, `Vsig = 50 mVp-p`): 840 pF (24 V), 560 pF (36 V), 365 pF (58 V).
+- `land_outer` is printed as `0.320 REF.` without mm (p5); converted `0.320 * 25.4 = 8.128 mm`.
+- `RθJA = 75 °C/W` (p3) is typical on minimum recommended pad layout; `RθJL = 15 °C/W` is also printed.

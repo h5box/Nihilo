@@ -1,0 +1,8 @@
+- SM12T1G appears in Electrical Characteristics (p2) and Fig. 5 (p3) but is omitted from the p5 Ordering Information table and p1 marking diagram (xx = 05, 15, 24, 36); T3 (10,000 reel) variants from the p1 key are omitted.
+- Rev. 12 (9/8/2026) added -NC OPNs to p5 without defining -NC; SZ prefix marks AEC-Q101 automotive parts with the same ratings.
+- esd-contact is ±26 kV while Air is ±15 kV on p2 (printed verbatim). No HBM ESD rating is printed (esd-hbm is -).
+- watts (225 mW) and theta-ja (556 C/W) use the first-printed FR-5 board (Note 2 prints 0.62 in. thickness, likely a typo for 0.062 in.); Alumina substrate is 300 mW / 417 C/W.
+- VC @ IPP = 1 Amp has no Max label and no (Note 4) 8/20 us reference on its column header, so it is recorded in typical with pulse=- per section 1.4; pulse_power (300 W, single Value column in Maximum Ratings) is also in typical.
+- Page 1 says "Low Leakage - 1.0 uA", but SM05T1G is 10 uA on p2. SM12T1G capacitance (95 pF) is lower than SM15T1G (100 pF) on p2 (consistent with Fig. 5 ~92 pF at 0 V).
+- Each diode is unidirectional (one) between pins 1-3 or 2-3; tying pins 1 and 2 makes a bidirectional clamp. Page 4 misprints "quad junction common anode" while depicting two dual-diode packages.
+- case.csv pitch is 0.95 mm (printed on p7 footprint; outline table gives pin 1-to-2 e = 1.78/1.90/2.04 mm). land_centres and land_inner are not printed.
