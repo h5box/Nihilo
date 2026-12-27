@@ -23,7 +23,8 @@ export function follow() {
     const { page } = await ask({ do: "page", ...(names?.length ? { blocks: names } : {}) });
     if (!page) return;
     const differs = (name) => name in page && page[name] !== null && JSON.stringify(page[name]) !== JSON.stringify(blocks[name].peek());
-    const some = ORDER.filter((name) => (has ? has.includes(name) : differs(name)));
+    // One that is as it was stays: a scene to be drawn anew takes a while without a graphics card.
+    const some = ORDER.filter(differs);
     // What moves in a page is settled when it is opened. One that came before its simulation begins anew with it.
     if (!own.peek() && some.includes("own")) return location.reload();
     const another = has ? has.includes("module") : some.includes("own");

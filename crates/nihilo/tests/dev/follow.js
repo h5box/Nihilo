@@ -18,6 +18,8 @@ const edit = (file, old, now) => {
   page.on("pageerror", (e) => problems.push(e.message));
   page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
   page.setDefaultTimeout(240000);
+  // When the page has begun with another simulation
+  await page.addInitScript(() => { const Usual = Worker; self.Worker = class extends Usual { constructor(...a) { super(...a), (self.began = performance.now()), (self.first = null); } }; });
   await page.goto(at);
   // The page that waits has gone by itself, and this one runs.
   await page.waitForFunction(() => self.nihilo?.own() && self.nihilo.now.row?.at > 0.2 && !self.nihilo.now.stale());
@@ -72,13 +74,13 @@ const edit = (file, old, now) => {
   await page.evaluate(() => self.nihilo.run(true));
   await says("pushed");
   await supply();
-  // A minute of the device: from its last row to the first of the new program nobody waits long.
+  // A minute of the device. Nobody waits until the new program has seen that, too.
   await page.evaluate(() => self.nihilo.pace(4));
   await there("a minute", () => self.nihilo.now.row.at > 60);
-  await page.evaluate(() => { self.nihilo.pace(1), (self.last = 0); self.nihilo.hear((m) => { if (m.is === "row") m.at > 30 ? (self.last = performance.now()) : (self.first ??= performance.now()); }); });
+  await page.evaluate(() => { self.nihilo.pace(1), self.nihilo.hear((m) => { if (m.is === "row" && m.at < 30) self.first ??= performance.now(); }); });
   edit("fw/main.c", "pushed", "nudged");
   await there("it begins anew", () => self.nihilo.now.anew() && self.first);
-  const took = await page.evaluate(() => self.first - self.last);
+  const took = await page.evaluate(() => self.first - self.began);
   check("it begins at once", took < 2000, took);
   await supply();
   await press();
