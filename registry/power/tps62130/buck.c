@@ -12,6 +12,8 @@ static const converter_numbers NUMBERS = {
     .volts = 0.8,
     .gain = 120,
     .lag = 30e-6,
+    /* The chip compares at every moment: in figure 9-32 the coil has the current of the load after 1 us. */
+    .swift = 1,
     .henries = 2.2e-6,
     .most = 4.2,
     .most_after = 3.5,
