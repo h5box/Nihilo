@@ -40,6 +40,7 @@ pub struct Numbers {
     pub apart: Option<f64>,
     /// Where the full joint can be played by itself.
     pub alone: Option<Alone>,
+    pub stand_in: Option<StandIn>,
 }
 
 /// A machine with nothing but this joint, for the hardest seconds of a large one.
@@ -57,6 +58,18 @@ pub struct Alone {
     pub carries: Vec<String>,
     /// Degrees that it may be from where the watched joint was.
     pub follows: f64,
+}
+
+/// A device with the plugs of the board and a joint of the same few numbers, `world/watched-joint`, for whoever leads joints.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StandIn {
+    /// Its directory, from that of the file.
+    pub device: String,
+    /// The joint in it.
+    pub part: String,
+    /// Which stimulus of that takes the place of which macro of the board: its number on the bus, and what else its firmware is built with.
+    pub takes: BTreeMap<String, String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -94,6 +107,8 @@ struct File {
     apart: BTreeMap<String, [f64; 3]>,
     #[serde(default)]
     alone: Option<Alone>,
+    #[serde(default)]
+    stand_in: Option<StandIn>,
 }
 
 /// What the orders to a drive say besides place and speed.
@@ -267,7 +282,15 @@ impl Numbers {
         let sort = sort.map_err(|e| wrong(format!("`numbers` of a {}: {e}", if f.ratio.is_some() { "drive" } else { "servo" })))?;
         let apart = f.apart.get("other").map(|x| x[0]).or_else(|| f.apart.values().map(|x| x[0]).reduce(f64::max));
         let within = Within { torque: f.tried.torque, speed: f.tried.speed, volts: f.tried.volts };
-        let n = Numbers { about: f.about, ratio: f.ratio.unwrap_or(1.0), sort, within, apart: apart.map(f64::to_radians), alone: f.alone };
+        let n = Numbers {
+            about: f.about,
+            ratio: f.ratio.unwrap_or(1.0),
+            sort,
+            within,
+            apart: apart.map(f64::to_radians),
+            alone: f.alone,
+            stand_in: f.stand_in,
+        };
         let (not_below, mut above) = match &n.sort {
             Sort::Drive(d) => {
                 let some = [

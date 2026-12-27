@@ -276,7 +276,7 @@ pub fn set_up(root: &Path, c: &Read, told: &Told, names: &[String]) -> Result<Se
     let there: Vec<&MachineScenario> = m.scenarios.iter().filter(|sc| ordered(sc)).collect();
     let all: Vec<&str> = there.iter().map(|sc| sc.name.as_str()).collect();
     // Of those that nobody has named the ones in which nothing happens that these joints know nothing of.
-    let told_here = |i: &usize| crate::quick::left_out(m, there[*i]).is_empty();
+    let told_here = |i: &usize| crate::quick::left_out(m, there[*i], &[]).is_empty();
     let chosen = if names.is_empty() { (0..there.len()).filter(told_here).collect() } else { by_name("scenario", names, &all)? };
     let mut plans = Vec::new();
     for sc in chosen.into_iter().map(|i| there[i]) {

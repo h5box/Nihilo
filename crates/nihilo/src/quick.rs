@@ -2,6 +2,7 @@
 //! pressed them hardest are played by the full joint, with its circuit and firmware. The others are the same joints and were pressed less.
 
 mod judge;
+mod lead;
 
 use crate::Context;
 use crate::dressed::Wardrobe;
@@ -9,9 +10,12 @@ use crate::hits::Hits;
 use crate::sim::{Moved, motion_table, short, travels};
 use crate::watch::{self, Read, Set, Told, set_up};
 use judge::judge;
-use nihilo_ir::machine::{Machine, MachineAction, MachineExpect, MachineExpectation, MachineScenario, Motion as Quantity, Stance};
+use lead::{Led, lead};
+use nihilo_ir::machine::{
+    JointKind, Machine, MachineAction, MachineExpect, MachineExpectation, MachineScenario, Motion as Quantity, Stance,
+};
 use nihilo_ir::{CheckResult, Diag, Diags, Fidelity, Range, Severity, SimReport};
-use nihilo_lang::CompiledMachine;
+use nihilo_lang::{CompiledMachine, MachineProject};
 use nihilo_motion::machine::{Moving, rotor};
 use nihilo_motion::watch::{BEYOND, Course, Member, Samples, Seen, Sort};
 use nihilo_native::{Motion, Track};
@@ -57,6 +61,7 @@ pub fn chosen(m: &Machine, scenarios: &[&MachineScenario], whole: bool) -> Resul
 /// The machine and what orders it about, read once for all scenarios.
 pub struct Quick<'a> {
     root: &'a Path,
+    project: &'a MachineProject,
     c: &'a CompiledMachine,
     m: &'a Machine,
     moving: Moving,
@@ -110,7 +115,8 @@ fn most(at: &[f64], curve: &[f64]) -> (f64, f64) {
 }
 
 impl<'a> Quick<'a> {
-    pub fn new(root: &'a Path, c: &'a CompiledMachine, m: &'a Machine, names: &[String]) -> Result<Quick<'a>, Diags> {
+    pub fn new(project: &'a MachineProject, c: &'a CompiledMachine, m: &'a Machine, names: &[String]) -> Result<Quick<'a>, Diags> {
+        let root = project.root.as_path();
         let told = Told::load(root)?;
         let (moving, wrong) = Moving::new(m, |d| rotor(m, d));
         if wrong.has_errors() {
@@ -122,7 +128,7 @@ impl<'a> Quick<'a> {
             return Err(wrong);
         }
         let cache = std::env::var_os("NIHILO_CACHE").map_or_else(|| root.join("build/cache"), PathBuf::from);
-        Ok(Quick { root, c, m, moving, set, cache })
+        Ok(Quick { root, project, c, m, moving, set, cache })
     }
 
     fn kinds(&self, set: &Set, seen: &Seen) -> Vec<Kind> {
@@ -271,21 +277,34 @@ impl<'a> Quick<'a> {
             !m.designs[m.units[*i].design].firmware.is_empty() && !set.show.joints.iter().zip(&set.joints).any(plays)
         };
         let leaders: Vec<usize> = (0..m.units.len()).filter(leads).collect();
-        if !leaders.is_empty() {
-            open.push(format!(
-                "whether the program of {} gives such orders, for it was not played",
-                listed(&leaders, |i| m.units[*i].name.as_str())
-            ));
+        let who = listed(&leaders, |i| m.units[*i].name.as_str());
+        let led = if leaders.is_empty() {
+            None
+        } else {
+            match lead(self.c, self.project, &set, &self.moving, sc, &seen, &leaders, ctx) {
+                Ok(led) => Some(led),
+                Err(e) if ctx.cancelled() => return Err(e.into()),
+                Err(e) => {
+                    open.push(format!("whether the program of {who} gives such orders, for it was not played: {}", e.message));
+                    None
+                }
+            }
+        };
+        if let Some(led) = &led {
+            diags.extend(led.diags.clone());
+            text += &self.compared(&who, &set, led, sc, &mut diags);
         }
-        for what in left_out(m, sc) {
-            open.push(what);
-        }
+        // Whatever happened to boards happened to those that were played, and the motion is the same.
+        open.extend(left_out(m, sc, if led.is_some() { &leaders } else { &[] }));
 
         let mut checks = Vec::new();
         for e in &sc.expects {
             match self.judged(e, &set, &near, &motion) {
                 Ok(check) => checks.push(check),
-                Err(why) => open.push(format!("{}: {why}", e.text)),
+                Err(why) => match self.told_by(e, &leaders, led.as_ref()) {
+                    Some(check) => checks.push(check),
+                    None => open.push(format!("{}: {why}", e.text)),
+                },
             }
         }
         for what in &open {
@@ -333,8 +352,50 @@ impl<'a> Quick<'a> {
         } else {
             None
         };
-        let result = json!({ "moved_with": "a few numbers for each joint", "judged_in_full": judged, "unsolved": seen.unsolved, "pace": plan.seconds / seen.took.max(1e-9) });
+        let result = json!({ "moved_with": "a few numbers for each joint", "judged_in_full": judged, "led": led.map(|l| l.result), "unsolved": seen.unsolved, "pace": plan.seconds / seen.took.max(1e-9) });
         Ok(Answer { run, more, diags, text, table: motion_table(m, &self.moving, &motion), film, result })
+    }
+
+    /// What there is to say of whoever led: the seconds that were played of the joints are those of its orders only if it has led them there.
+    fn compared(&self, who: &str, set: &Set, led: &Led, sc: &MachineScenario, diags: &mut Diags) -> String {
+        let mut most = (0.0, 0.0, "", false);
+        let mut good = led.passed;
+        for ((j, &(far, at)), &which) in set.show.joints.iter().zip(&led.far).zip(&set.joints) {
+            let slides = self.m.joints[which].kind == JointKind::Slide;
+            let allowed = j.numbers.alone.as_ref().map_or(TILT, |a| a.follows.to_radians());
+            let (shown, allowed, unit) =
+                if slides { (far * 1e3, PLACE * 1e3, "mm") } else { (far.to_degrees(), allowed.to_degrees(), "deg") };
+            if shown > allowed {
+                good = false;
+                let text = format!(
+                    "{}: {who} leads {} {shown:.2} {unit} beside where {} has it, at {at:.3} s, and {allowed} {unit} are allowed",
+                    sc.name,
+                    j.name,
+                    watch::FILE
+                );
+                let help = "its firmware has other limits or gains than that file says, or it does not go at all: `expect` what it says";
+                diags.push(Diag::error("S048", text).about(&j.name).at_opt(sc.origin.as_ref()).help(help));
+            }
+            if shown > most.0 {
+                most = (shown, at, j.name.as_str(), slides);
+            }
+        }
+        let verdict = if good { "passed" } else { "FAILED" };
+        let unit = if most.3 { "mm" } else { "deg" };
+        format!(
+            "  {verdict}  {who} in full from 0 to {} s, with joints of a few numbers; {:.2} {unit} beside at most, {} at {:.3} s\n",
+            short(sc.duration),
+            most.0,
+            most.2,
+            most.1
+        )
+    }
+
+    /// What the run of whoever leads says to an expectation about one of them.
+    fn told_by(&self, e: &MachineExpect, leaders: &[usize], led: Option<&Led>) -> Option<CheckResult> {
+        let MachineExpectation::Unit { unit, .. } = &e.check else { return None };
+        let checks = &led.filter(|_| leaders.contains(unit))?.checks;
+        checks.iter().find(|c| c.text == e.text).map(|c| CheckResult { span: e.origin.clone(), ..c.clone() })
     }
 
     /// The same as the simulation in full tells it.
@@ -387,7 +448,8 @@ impl<'a> Quick<'a> {
 }
 
 /// What happens in the scenario and not in a machine of a few numbers.
-pub fn left_out(m: &Machine, sc: &MachineScenario) -> Vec<String> {
+/// `played`: units that were played with it.
+pub fn left_out(m: &Machine, sc: &MachineScenario, played: &[usize]) -> Vec<String> {
     let begins = sc.steps.iter().find(|s| matches!(s.action, MachineAction::Go { .. })).map_or(0.0, |s| s.at);
     let mut out: Vec<String> = Vec::new();
     for (i, s) in sc.steps.iter().enumerate() {
@@ -395,6 +457,7 @@ pub fn left_out(m: &Machine, sc: &MachineScenario) -> Vec<String> {
             MachineAction::Go { .. } | MachineAction::Follow { .. } | MachineAction::LetGo | MachineAction::Stop { .. } => continue,
             // Until the first order the boards are made ready, and here all are awake from the beginning.
             MachineAction::Unit { .. } if s.at < begins => continue,
+            MachineAction::Unit { unit, .. } if played.contains(unit) => continue,
             MachineAction::Unit { unit, .. } => {
                 let near = |j: Option<usize>| {
                     j.and_then(|j| sc.steps.get(j)).is_some_and(|x| x.at == s.at && matches!(x.action, MachineAction::Go { .. }))
