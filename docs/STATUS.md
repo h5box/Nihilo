@@ -152,6 +152,11 @@ It runs unchanged, as its makers released it:
   back-EMF alone: 1.3 ms from a receiver give the speed that the duty, the constant and the drag of the motor say, within 3 % on
   average; around that it hunts by 5 %, twenty times a second, and whether it does so on a real board is not known. Its boot loader is not there, and
   only this one start, without a load, is compared. It runs at 160 MHz without the boost mode that the manual asks for: the simulation says so.
+- VESC, an open firmware for motor controllers, built from its unchanged sources for its hardware 4.10 with an STM32F405, starts, checks itself,
+  answers on its serial port and measures the motor on a board drawn after its list of pins: 55.7 mohm at 24 V and 53.8 at 12 V. What grows with
+  the supply is the dead time; without it 51.9 remain, where winding, transistor and shunt make 51.7. Of the inductance it tells nine tenths of
+  what it finds, 20.1 of 22.3 uH; the motor has 20. Whether it turns the motor was not tried. The simulation names four kinds of slips in it,
+  among them a result that is written to address 0.
 - Artery's library for the AT32M412, with its own setup of the clocks and its application library for I2C. Artery's program for its low-voltage
   motor board calibrates three amplifiers and turns the motor it is set for, by its Hall sensors: 995 rpm of the 1000 it is told. With a load on the
   shaft it knows its speed to 2 % and the current that makes the torque to 10 %.

@@ -368,8 +368,8 @@ TEST(wrong_order) {
     run_for(2 * NH_US);
     set(ADC_CCR, 1 << 16 | 0xf00); /* RM 13.13.16: DELAY is for converters that work together */
     no_fault();
-    set(ADC_CCR, 1 << 16 | 6);
-    expect_fault("converters that work together");
+    set(ADC_CCR, 1 << 16 | 7);
+    expect_fault("converters that take turns");
     set(ADC_CR1(1), JAUTO | DISCEN);
     expect_fault("no discontinuous mode");
     set(ADC_CR1(1), JDISCEN | DISCEN);
@@ -410,6 +410,138 @@ TEST(resets) {
     CHECK(get(ADC_HTR(3)) == 0xfff && get(ADC_CR2(2)) == 0);
 }
 
+/* 13.9: three converters, each with two channels, at the same moments, and their results one after the other into
+ * memory, as the program of a motor controller wants them */
+static void three_by_two(uint32_t multi, uint32_t dma) {
+    static const uint32_t channels[3] = {0 | 3 << 5, 1 | 2 << 5, 2 | 1 << 5};
+    set(ADC_CCR, 1 << 16 | multi | dma);
+    for (int n = 1; n < 4; n++) {
+        set(ADC_CR1(n), SCAN);
+        set(ADC_SQR1(n), 1 << 20);
+        set(ADC_SQR3(n), channels[n - 1]);
+    }
+    for (int i = 0; i < 4; i++)
+        bench_volts(b, PIN_PA0 + i, 0.5 * (i + 1));
+}
+static void common_stream(uint32_t size, uint32_t items, uint32_t more) {
+    set(DMA_PAR(DMA2, 4), ADC_CCR + 4);
+    set(DMA_MAR(DMA2, 4, 0), RAM);
+    set(DMA_NDTR(DMA2, 4), items);
+    set(DMA_CR(DMA2, 4), size << 13 | size << 11 | 1 << 10 | more | 1);
+}
+enum {
+    REGULAR_OF_3 = 0x16,
+    INJECTED_OF_3 = 0x15,
+    ALL_OF_3 = 0x11,
+    REGULAR_OF_2 = 6,
+    MODE_1 = 1 << 14,
+    MODE_2 = 2 << 14
+};
+enum { COMMON_DDS = 1 << 13, ROUND = 1 << 8 };
+
+TEST(three_at_once) {
+    static const double volts[] = {0.5, 1, 1.5, 2, 1.5, 1};
+    start();
+    three_by_two(REGULAR_OF_3, MODE_1 | COMMON_DDS);
+    common_stream(1, 6, ROUND);
+    for (int turn = 0; turn < 3; turn++) {
+        bench_volts(b, PIN_PA0, 0.5 + 0.1 * turn);
+        set_bits(ADC_CR2(1), SWSTART);
+        CHECK_NEAR(lasts(1, EOC), (2 + 2 * 15) * CLOCK, 6e3 + 100);
+        run_for(NH_US);
+        CHECK(!((get(ADC_SR(2)) | get(ADC_SR(3)) | get(ADC_SR(1))) & (OVR | EOC)));
+        for (uint32_t i = 0; i < 6; i++)
+            CHECK(get16(RAM + 2 * i) == code_of(volts[i] + (i ? 0 : 0.1 * turn)));
+        CHECK(get(DMA_NDTR(DMA2, 4)) == 6 && get(DMA_ISR(DMA2, 4)) & 0x20);
+        set(DMA2 + 0xc, 0x3d);
+    }
+    no_fault();
+    /* Without DDS no request comes after the last transfer. */
+    clear_bits(DMA_CR(DMA2, 4), 1);
+    set(DMA2 + 0xc, 0x3d);
+    set(ADC_CCR, 1 << 16 | REGULAR_OF_3);
+    three_by_two(REGULAR_OF_3, MODE_1);
+    common_stream(1, 6, ROUND);
+    for (int turn = 0; turn < 2; turn++) {
+        set_bits(ADC_CR2(1), SWSTART);
+        run_for(5 * NH_US);
+        CHECK(get(DMA_NDTR(DMA2, 4)) == 6 && !(get(ADC_SR(1)) & OVR));
+        CHECK(!!(get(DMA_ISR(DMA2, 4)) & 0x20) == (turn == 0));
+        set(DMA2 + 0xc, 0x3d);
+    }
+    no_fault();
+}
+
+TEST(two_at_once) {
+    start();
+    three_by_two(REGULAR_OF_2, MODE_2 | COMMON_DDS);
+    common_stream(2, 2, 0);
+    set_bits(ADC_CR2(1), SWSTART);
+    run_for(5 * NH_US);
+    CHECK(get(RAM) == (code_of(1) << 16 | code_of(0.5)) && get(RAM + 4) == (code_of(1.5) << 16 | code_of(2)));
+    CHECK(!(get(ADC_SR(3)) & STRT)); /* it has not been asked */
+    /* Nobody fetches the next ones: an overrun, and no request until its flag is cleared. */
+    set(DMA2 + 0xc, 0x3d);
+    set_bits(ADC_CR2(1), SWSTART);
+    run_for(5 * NH_US);
+    CHECK(get(ADC_SR(1)) & OVR);
+    common_stream(2, 2, 0);
+    run_for(NH_US);
+    CHECK(get(DMA_NDTR(DMA2, 4)) == 2);
+    set(ADC_SR(1), 0);
+    set(ADC_SR(2), 0);
+    set_bits(ADC_CR2(1), SWSTART);
+    run_for(5 * NH_US);
+    CHECK(get(DMA_NDTR(DMA2, 4)) == 0 && get(RAM + 4) == (code_of(1.5) << 16 | code_of(2)));
+    /* Without DMA the program reads the register, which it may do only then. */
+    set(ADC_CCR, 1 << 16 | REGULAR_OF_2);
+    set_bits(ADC_CR2(1), SWSTART);
+    run_for(5 * NH_US);
+    CHECK(get(ADC_CCR + 4) == (code_of(1.5) << 16 | code_of(2)));
+    no_fault();
+    set(ADC_CCR, 1 << 16);
+    get(ADC_CCR + 4);
+    expect_fault("ADC_CDR is read, but the converters do not work together");
+}
+
+/* 13.9.1: the injected groups by the trigger of ADC1, while the regular ones go on for themselves */
+TEST(injected_at_once) {
+    start();
+    three_by_two(INJECTED_OF_3, 0);
+    for (uint32_t n = 1; n < 4; n++)
+        set(ADC_JSQR(n), (n - 1) << 15);
+    set_bits(ADC_CR2(1), JSWSTART);
+    CHECK_NEAR(lasts(1, JEOC), (3 + 15) * CLOCK, 6e3 + 100);
+    CHECK(get(ADC_CSR) == (JEOC | JSTRT) * 0x10101u);
+    for (int n = 1; n < 4; n++)
+        CHECK(get(ADC_JDR(n, 1)) == code_of(0.5 * n));
+    set_bits(ADC_CR2(1), SWSTART);
+    run_for(5 * NH_US);
+    CHECK((get(ADC_SR(1)) & STRT) && !(get(ADC_SR(2)) & STRT));
+    set(ADC_CCR, 1 << 16 | ALL_OF_3);
+    set_bits(ADC_CR2(1), SWSTART);
+    CHECK((get(ADC_SR(2)) & STRT) && (get(ADC_SR(3)) & STRT));
+    no_fault();
+}
+
+TEST(together_and_wrong) {
+    start();
+    three_by_two(REGULAR_OF_3, MODE_2);
+    set_bits(ADC_CR2(1), SWSTART);
+    run_for(5 * NH_US);
+    expect_fault("DMA mode 2 in ADC_CCR is not for 3 converters");
+    set(ADC_CCR, 1 << 16 | REGULAR_OF_3);
+    set_bits(ADC_CR2(2), JSWSTART);
+    expect_fault("ADC2 converts an injected group in the regular simultaneous mode");
+    set_bits(ADC_CR2(3), 1 << 28);
+    set_bits(ADC_CR2(1), SWSTART);
+    expect_fault("ADC3 has a trigger of its own, but follows ADC1");
+    set(ADC_CCR, 1 << 16 | 0x17);
+    expect_fault("converters that take turns");
+    set(ADC_CCR, 1 << 16 | 3);
+    expect_fault("reserved value 0x03");
+}
+
 int main(void) {
     RUN(voltages);
     RUN(inner_channels);
@@ -424,6 +556,10 @@ int main(void) {
     RUN(digital_pin);
     RUN(wrong_order);
     RUN(one_alone);
+    RUN(three_at_once);
+    RUN(two_at_once);
+    RUN(injected_at_once);
+    RUN(together_and_wrong);
     RUN(resets);
     return verdict();
 }
