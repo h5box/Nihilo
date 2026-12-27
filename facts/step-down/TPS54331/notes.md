@@ -1,0 +1,10 @@
+- `TPS54331DR` is `SOIC (D) | 8`; `DDA` (PowerPAD) options are excluded from `source.csv`, `pins.csv`, and `case.csv`. `TPS54331GDR` is included (not a `.A`/`.B`/`E4`/`G4` plating suffix).
+- `PH` AMR also lists `-5 V` for a `10-ns transient from ground to negative peak` (p. 4).
+- `BOOT` has `BOOT-PH` max `8 V` (p. 4), recorded as `over-supply` counting from `PH` alongside `BOOT` absolute max `38 V`.
+- `ambient` `-40C..150C` comes from the Package Option Addendum `Op temp` column (p. 29); Section 6.3 and EC header specify `TJ` (`-40..150 °C`).
+- `duty_most` is `90%` min / `93%` typ at `BOOT-PH=6 V` (p. 6); p. 10 notes `100%` duty cycle is possible while `BOOT-PH > 2.1 V` (typ).
+- `amplifier_gm` is printed as `92 µmhos` (`92 uA/V`) on p. 5.
+- `overload` is `foldback`: p. 12 uses cycle-by-cycle current limit plus switching-frequency foldback (`/1, /2, /4, /8` per Table 7-2 as `VSENSE` drops below `0.6, 0.4, 0.2 V`).
+- `input_capacitor` uses `10 µF` (p. 15 "typical recommended value"); Fig. 8-1 (p. 14) shows `2 × 4.7 µF` plus `0.01 µF` high-frequency bypass.
+- `enable_current` is `4 µA` (abs of `-4 µA`) when EN is `Vth + 50 mV` (on); below threshold (`Vth - 50 mV`) it is `-1 µA` (p. 5).
+- D0008A drawing (p. 38-39) lists controlling dimensions in inches with metric equivalents in brackets; metric values are copied per rule 1.

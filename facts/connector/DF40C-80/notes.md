@@ -1,0 +1,8 @@
+- Source is Hirose DF40 series catalog via LCSC (hirose.com refuses programs); margin prints "Dec.1.2021", p1 foot prints "2020.2", p20 prints "current as of date of 02/2020". No document number or revision is printed.
+- HRS No. on p10 is 684-4001-8 51. Header pages (p10, p15) do not print the reel quantity for DF40C-xxDP-0.4V(51) (receptacle p4 prints 5,000 pcs/reel for spec (51) at 1.5 mm), so packing is `-`.
+- p10 Note 3: the 4 corner pads are metal fittings and must not be used as signal or power contacts, so contacts=80, pads=84 (M1..M4 = TAB1..TAB4, no-connect).
+- p10 Note 5: connector is NOT polarized; contact numbering is omitted on the drawing and assigned counter-clockwise from bottom-left (P1..P40 bottom, P41..P80 top).
+- mates lists DF40B-80DS-0.4V(51), the first 80-pos receptacle listed on p4 (DF40C-80DS-0.4V(51) is also on p4; other 80-pos heights on p5-7: 2.0, 3.0, 3.5, 4.0 mm). Stacking height 2.5 mm is not offered for 80 pos (p1).
+- Operating temp -35..85 C includes temperature rise from current flow (p2 Note 1). Voltage rating is 30 V AC/DC; withstanding voltage is 100 V AC for 1 min (p2).
+- Land pattern pad height (0.66 mm) and centers (x = ±8.275 for M1..M4, y = ±1.355) are computed from B=15.6, P=0.4, outer 3.37, inner 2.05, tab width 0.35, and offset 0.3/0.65 from outermost signal center (p10).
+- Outline dimensions use A=17.52±0.2, B=15.6±0.08, body across 1.85±0.2, span 2.97±0.2, height 1.14±0.15, lead width 0.15±0.02, pitch 0.4±0.05 (p10); lead_length is not printed.

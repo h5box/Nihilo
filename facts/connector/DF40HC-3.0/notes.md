@@ -1,0 +1,8 @@
+- Source is Hirose DF40 Series Catalog (2020.2 rev 6, p.20 notes current as of 02/2020; copyright margin Jun.1.2021), served by LCSC (`C2840148`). Customer drawing `EDC3-315881-01` (Rev 1, 17.10.10, LCSC `C531034`) was also checked and agrees on all dimensions, additionally showing mated height `3 ± 0.15 mm` and effective contact length `0.45 mm`.
+- `DF40HC(3.0)-30DS-0.4V(51)` has no reinforcing metal fittings (unlike `DF40HB`), so 30 contacts only; Note 4 (p.6) states it is NOT polarized and no pin numbers are printed.
+- `pins.csv` and `lands.csv` number pads 1..15 left-to-right on the bottom row (`y=-1.54 mm`) and 16..30 right-to-left on the top row (`y=+1.54 mm`), counter-clockwise viewed from above.
+- `lands.csv` pad height `0.7 mm` and row centre `y=±1.54 mm` are derived from printed PCB layout dimensions `3.78 +0.05/0` outer and `2.38 0/-0.05` inner (p.6), pitch `0.4 ± 0.02`, pad width `0.2 ± 0.02`, row span `B=5.6 ± 0.02`.
+- All `land_*` entries in `case.csv` are `-` because `lands.csv` is present.
+- `ambient` `-35C..85C` (p.2 Note 1) includes temperature rise caused by current flow; rated voltage is AC/DC 30 V; insulation resistance is 50 Mohm min at DC 100 V.
+- `mates`: `DF40C-30DP-0.4V(51)` (p.10, standard header); shielded header `DF40GB-30DP-0.4V(51)` is also on p.11.
+- No UL/IEC/VDE current/voltage ratings are printed (only UL94V-0 flammability rating for LCP insulator, p.2).

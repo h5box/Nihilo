@@ -1,0 +1,51 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,-,-,V,-,-
+feedback_voltage,0.772,0.8,0.828,V,-,5
+feedback_current,-,-,-,A,-,-
+output_range,0.8,-,-,V,-,1
+frequency,456,570,684,kHz,rt=-; VIN=12V 25C,6
+frequency_range,-,-,-,Hz,-,-
+high_ohms,-,80,150,mohm,; VIN=12V BOOT-PH=6V,5
+low_ohms,-,-,-,ohm,-,-
+rectifier,-,diode,-,-,-,1
+high_limit,3.5,5.8,-,A,; VIN=12V,5
+low_limit,-,-,-,A,-,-
+on_time_least,-,105,130,ns,; VIN=12V 25C,6
+off_time_least,-,-,-,s,-,-
+duty_most,90,93,-,%,; BOOT-PH=6V,6
+softstart_time,-,-,-,s,-,-
+softstart_current,-,2,-,uA,; V(SS)=0.4V,5
+quiescent_current,-,110,190,uA,; VSENSE=0.85V,5
+shutdown_current,-,1,4,uA,; EN=0V VIN=12V -40C..85C,5
+light_load,-,skip,-,-,-,1
+control,-,peak-current,-,-,-,10
+compensation,-,outside,-,-,-,1
+amplifier_gm,-,92,-,uA/V,; printed as umhos,5
+power_gm,-,12,-,A/V,; VIN=12V,5
+overload,-,foldback,-,-,-,12
+hiccup_wait,-,-,-,s,-,-
+good_rise,-,-,-,%,-,-
+good_fall,-,-,-,%,-,-
+inductor,-,6.8,-,uH,vout=3.3V,12
+input_capacitor,-,10,-,uF,; typical recommended p15 Fig 8-1 2x4.7uF+0.01uF,15
+output_capacitor,-,94,-,uF,vout=3.3V; 2x47uF ceramic,12
+boot_capacitor,-,0.1,-,uF,-,3
+discharge_ohms,-,-,-,ohm,-,-
+enable_high,-,-,-,V,-,-
+enable_low,-,-,-,V,-,-
+enable_rise,-,1.25,1.35,V,; rising and falling,5
+enable_fall,-,1.25,1.35,V,; rising and falling,5
+enable_active,-,high,-,-,-,3
+enable_open,-,on,-,-,-,3
+enable_ohms,-,-,-,ohm,-,-
+enable_current,-,4,-,uA,; EN=Vth+50mV,5
+lockout_rise,-,-,3.5,V,; rising and falling,5
+lockout_fall,-,-,3.5,V,; rising and falling,5
+lockout_hysteresis,-,-,-,V,-,-
+theta_jb,-,57.1,-,C/W,-,5
+theta_jc_bottom,-,-,-,C/W,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,165,-,C,-,5
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,-,-,-,C,-,-
+counts_from,-,PH,-,-,pin=BOOT,4

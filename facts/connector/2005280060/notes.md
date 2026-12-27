@@ -1,0 +1,10 @@
+- `molex.com` refuses programs; both official Molex PDFs were downloaded from distributor `ftcelectronics.com` (listed under the 2005280060 product page).
+- Primary doc is Product Specification `2005280000-PS-000` Rev C (rev date `2016/04/25`, initial release `2015/12/24`, covers `2005280**0` embossed tape package for `2005281**0`); section 6 refers to the drawing for dimensions.
+- Second doc (`_b`) is a combined PDF containing both `2005280000-SD-000` Rev B (pages B1-B3, dated `2018/10/11`, `3000 PCS/REEL` packing on B1) and `2005281000-SD-000` Rev C (pages B4-B7, dated `2019/08/14`, body drawing B4 and PCB layout B7).
+- `2005280060` is the only 6-circuit orderable number in the table on B4; other rows (4-5 and 7-30 circuits) have different body widths and pad counts and are omitted per section 2.
+- Ambient `-40C..105C` includes terminal temperature rise from rated current (PS-000 p.1 note *2); applicable FPC must also meet this range (note *3).
+- PS-000 Rev C specifies 125 V AC(rms)/DC, 1.0 A, 500 V AC (1 min) withstand, and 10 cycles durability (4-3-1, p.3). A separate 2019 combined 505110/200528 brochure (`987651-8771` Rev.1 on Marubun) lists 50 V / 0.5 A / 125 V AC / 20 cycles; the dedicated 200528 product spec is followed here.
+- Neither document marks contact 1, and the connector is left-right symmetric (`first` is `-`). `lands.csv` places pad 1 at (0,0) with tails up and opening down, fitting nails M1/M2 at (-2.8,-2.7) and (7.8,-2.7).
+- `span` (5.3 mm) is closed depth incl. actuator and tail; `body_across` (5.25 mm) is closed depth excl. tail (main housing excl. actuator is 3.95 mm); `body_along` is A = 11.2 ± 0.2 mm (excl. fitting nails protruding 0.4 mm each side).
+- `lead_length` uses the 0.4 ± 0.15 mm tail foot (side view B4); top view B4 also dimensions 0.4 ± 0.1 mm from the pick-up step to tail tip. Fitting nail foot length is 0.9 ± 0.2 mm (side view B4).
+- Recommended FPC/FFC thickness is 0.3 ± 0.05 mm (B6); solder paste screen note on B7 advises 100 um thickness, 100% open ratio.

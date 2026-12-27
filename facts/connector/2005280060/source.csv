@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Molex,,,,,1
+title,1.0 FPC CONN. ZIF E/O(Hgt=1.9mm) 2 CONTACTS TYPE,,,,,1
+document,2005280000-PS-000,,,,,1
+revision,C,,,,,1
+date,2016/04/25,,,,,1
+address,https://www.ftcelectronics.com/datasheets-f5/2005280170.pdf,,,,,-
+sha256,3e2c92b99e725c3008ad43bb0fcf5d11b8fc9d429da7fe44bc8b18662ce2cbcb,,,,,-
+pages,19,,,,,-
+title_b,1.0 FPC ZIF 2 CONT HSG ASSY,,,,,B4
+document_b,2005281000-SD-000,,,,,B4
+revision_b,C,,,,,B4
+date_b,2019/08/14,,,,,B4
+address_b,https://www.ftcelectronics.com/datasheets-9e/2005280170.pdf,,,,,-
+sha256_b,59d99af5a64c1fe5f8334c7ea35d8f0e7775bb06a532d7b39668d1a7ff4717b1,,,,,-
+pages_b,7,,,,,-
+number,2005280060,fpc-1mm-6,-40C..105C,reel 3000,-,B4
