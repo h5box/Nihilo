@@ -260,13 +260,19 @@ device BlowerGrip {
     mcu.uart(link).tx -- rcmd: Res(1k) -- row.CMD
     row.TELL -- rtell: Res(1k) -- mcu.uart(link).rx
     row.TELL -- rquiet: Res(100k) -- GND
-    // HOLD is free. Here it stands at the 3.3 V of the drive, so it is high when that is awake and leaves HOLD alone.
-    row.V3V3 -- rhold: Res(100k) -- row.HOLD
+    // HOLD lets the bridge of the drive work, by its hardware: 3.3 V of the drive come back to it here, so a broken wire stops the motor. The
+    // same level says that the drive is awake.
+    row.V3V3 -- rhold: Res(10k) -- row.HOLD
     row.HOLD -- rh1: Res(10k) -- mcu.in(awake) -- rh2: Res(1M) -- GND
 
     harness {
+        // One of them is plugged in at a time; every scenario says which.
         host: UsbHost(3A)
         host.cable -- usb.usb
+        fair: UsbHost(1.5A)
+        fair.cable -- usb.usb
+        old: UsbHost(500mA)
+        old.cable -- usb.usb
         leads: PackLeads
         leads.C3P -- C3P
         leads.C2P -- C2P
@@ -289,43 +295,215 @@ device BlowerGrip {
     limits { quantity 100; cost 30USD; ambient 0C..40C }
 
     board {
-        // x to the right, y up, seen from outside; the cells lie behind it from y = 8 to 73 mm, 1 mm away.
-        size 20mm x 88mm
+        // x to the right, y up, seen from outside. The cells lie behind y = 4 to 69 mm: there 1 mm is free on the inner side, and no wire. 1 mm along both
+        // long edges runs in the grooves of the tray. Outside 4 mm are free for |x - 10| < 5 and y < 72, else 3 mm.
+        size 20mm x 102mm
         corner 3mm
         thickness 1mm
         layers 2
         color black
         finish enig
-        rules { part-gap 0.25mm }
+        rules { part-gap 0.25mm; track 0.15mm; clearance 0.15mm; via 0.5mm drill 0.3mm }
 
+        // Where the shell wants them. Around the switch nothing else stands within 4 mm, around the lights within 2.
         place usb edge bottom at 10mm
+        place sw at 10mm 85mm
+        place led1 at 3.2mm 99.5mm
+        place led2 at 6.6mm 99.5mm
+        place led3 at 10mm 99.5mm
+        place led4 at 13.4mm 99.5mm
+        place led5 at 16.8mm 99.5mm
 
-        // The wires, all at the upper end, above the cells.
-        place row at 6.2mm 86.15mm
-        place tap2 at 12.3mm 86.15mm
-        place tap1 at 14.1mm 86.15mm
-        place warm1 at 15.9mm 86.15mm
-        place warm2 at 17.7mm 86.15mm
-        place plus at 3.2mm 79.1mm
-        place out at 8.8mm 79.1mm
-        place back at 13.2mm 79.1mm
-        place minus at 17.6mm 79.1mm
-        place tvs at 11mm 83.15mm
+        // The wires: four thick ones above the cells, and above the switch two of the taps, two of the thermistor and five of the drive.
+        place plus at 2.8mm 72.3mm
+        place minus at 7.4mm 72.3mm
+        place back at 12.6mm 72.3mm
+        place out at 17.2mm 72.3mm
+        place tap2 at 2.2mm 94.4mm
+        place tap1 at 4.1mm 94.4mm
+        place warm1 at 6mm 94.4mm
+        place warm2 at 7.9mm 94.4mm
+        place row at 13.8mm 94.4mm
+        place rhold at 16.8mm 92.4mm rot 180deg
 
-        // The way of 12 A: down through the first transistor, up through the second, and back up through the shunt.
-        place qa at 3.2mm 72.9mm rot 90deg
-        place qb at 8.9mm 72.9mm rot 90deg
-        place shunt at 14.2mm 72.6mm rot 270deg
+        // The way of 12 A stays outside and is a few millimetres long: through both transistors from the left to the right, and back through the shunt.
+        place qa at 4.7mm 66.4mm rot 180deg
+        place qb at 15.3mm 66.4mm
+        place shunt at 10mm 76.35mm
+        place tvs at 16.8mm 59.6mm rot 270deg
 
-        // What a thumb finds: five lights and the button.
-        place led1 at 4mm 66.3mm rot 90deg
-        place led2 at 7mm 66.3mm rot 90deg
-        place led3 at 10mm 66.3mm rot 90deg
-        place led4 at 13mm 66.3mm rot 90deg
-        place led5 at 16mm 66.3mm rot 90deg
-        place sw at 10mm 60mm
+        // The driver of the two.
+        place qsafe at 2.9mm 61.9mm rot 90deg
+        place cvs at 5.2mm 61.7mm rot 90deg
+        place cpump at 6.4mm 61.7mm rot 270deg
+        place gate at 8.85mm 61.7mm rot 270deg
+        place rgate at 11.4mm 61.7mm rot 90deg
+        place cgate at 12.5mm 61.7mm rot 270deg
+        place rlet at 9.3mm 58.2mm rot 90deg
+        place rlow at 1.6mm 58.2mm rot 90deg
 
-        place chg at 7mm 24mm
-        place coil at 15.2mm 19.5mm rot 90deg
+        // The controller and its supply.
+        place mcu at 10mm 53.4mm rot 180deg
+        place cm1 at 15.45mm 55.05mm
+        place cm2 at 15.45mm 51.75mm
+        place ldo at 10mm 34.7mm rot 90deg
+        place cl1 at 14.4mm 35.6mm
+        place cl2 at 14.4mm 33.8mm
+        place rboot at 4.55mm 52.85mm
+        place rl1 at 6mm 58.2mm rot 90deg
+        place rl2 at 7.1mm 58.2mm rot 90deg
+        place rl3 at 10.4mm 58.2mm rot 90deg
+        place rl4 at 13.6mm 61.7mm rot 90deg
+        place rl5 at 17.9mm 55.05mm
+        place rcmd at 11.5mm 58.2mm rot 90deg
+        place rtell at 12.6mm 58.2mm rot 270deg
+        place rquiet at 13.7mm 58.2mm rot 270deg
+        place rh1 at 15.45mm 53.95mm rot 180deg
+        place rh2 at 15.45mm 52.85mm
+        place ccc at 15.1mm 15.6mm
+
+        // The monitor.
+        place mon at 10mm 41mm
+        place rsp at 17.9mm 42.65mm rot 180deg
+        place rsn at 17.9mm 41.55mm rot 180deg
+        place csr at 15.45mm 42.65mm
+        place cc0 at 17.9mm 39.35mm
+        place cc1 at 17.9mm 40.45mm rot 180deg
+        place cc2 at 15.45mm 40.45mm
+        place cc5 at 15.45mm 39.35mm rot 180deg
+        place rc0 at 17.9mm 38.25mm rot 180deg
+        place rc1 at 15.45mm 41.55mm
+        place rc2 at 15.45mm 43.75mm
+        place rc5 at 15.45mm 38.25mm
+        place q1 at 6.6mm 47.4mm rot 90deg
+        place q2 at 3.2mm 47.4mm rot 90deg
+        place order at 16.8mm 47.4mm rot 90deg
+        place cbat at 5.6mm 35.6mm rot 180deg
+        place rbat at 4.55mm 38.25mm
+        place creg at 2.1mm 39.35mm rot 180deg
+        place rcalm at 4.55mm 39.35mm
+        place ccap at 4.55mm 40.45mm rot 180deg
+        place cv25 at 5.6mm 33.8mm rot 180deg
+        place ralert at 17.9mm 43.75mm
+        place rch1 at 4.55mm 43.75mm
+        place rch2 at 5.9mm 25.9mm rot 180deg
+        place rsda at 4.55mm 42.65mm rot 180deg
+        place rscl at 4.55mm 41.55mm rot 180deg
+
+        // The charger. The loop of the current it chops is that of LX, VSYS, cs1 and PGND. The coil is the highest part, so it stands in the middle.
+        place chg at 9.8mm 22.85mm rot 270deg
+        place cs1 at 13.15mm 20.8mm rot 270deg
+        place cs2 at 14.85mm 20.8mm rot 270deg
+        place co1 at 13.9mm 23.25mm
+        place co2 at 13.9mm 24.95mm
+        place cbst at 8mm 19.75mm rot 180deg
+        place coil at 10mm 14.85mm rot 90deg
+        place cvin at 5.4mm 21.2mm rot 180deg
+        place rvin at 5.3mm 19.05mm rot 90deg
+        place cin at 10mm 9.25mm rot 270deg
+        place rvset at 10.55mm 27mm rot 90deg
+        place rwarm at 9.45mm 27mm rot 90deg
+        place rcon at 3.4mm 23.7mm rot 180deg
+        place ri1 at 5.9mm 22.6mm rot 180deg
+        place ri2 at 3.4mm 22.6mm rot 180deg
+        place ri3 at 5.9mm 23.7mm
+        place ri4 at 5.9mm 24.8mm
+        place qchg at 13.4mm 30.3mm rot 90deg
+        place qlet at 6.6mm 30.3mm rot 90deg
+        place rshut at 11.65mm 27mm rot 90deg
+        place ropen at 8.35mm 27mm rot 90deg
+
+        // The socket.
+        place r51a at 15.8mm 9.25mm rot 90deg
+        place r51b at 13.6mm 9.25mm rot 90deg
+        place rcc1 at 15.1mm 11.2mm rot 180deg
+        place rcc2 at 14.7mm 9.25mm rot 90deg
+        place rp1 at 4.8mm 15.6mm rot 180deg
+        place rp2 at 3.4mm 25.9mm rot 180deg
+
+        text "BAT+" at 2.8mm 69.75mm
+        text "BAT-" at 7.4mm 69.75mm
+        text "MOT-" at 12.6mm 69.75mm
+        text "MOT+" at 17.2mm 69.75mm
+        text "T2" at 2.2mm 95.95mm
+        text "T1" at 4.1mm 95.95mm
+        text "N" at 6mm 95.95mm
+        text "N" at 7.9mm 95.95mm
+        text "G" at 9.8mm 95.95mm
+        text "C" at 11.8mm 95.95mm
+        text "T" at 13.8mm 95.95mm
+        text "H" at 15.8mm 95.95mm
+        text "V" at 17.8mm 95.95mm
+        text "BLOWER GRIP" at 3.6mm 85mm rot 90deg
+        text "3S 12.6V 12A" at 16.4mm 85mm rot 90deg
     }
+}
+
+// ==================================================================== the world around it
+
+before unplugged {
+    set host.connected 0
+    set fair.connected 0
+    set old.connected 0
+}
+// Two thirds full, and the lights have shown it when the pack was soldered on.
+before ready {
+    set host.connected 0
+    set fair.connected 0
+    set old.connected 0
+    set c1.charge 0.65
+    set c2.charge 0.65
+    set c3.charge 0.65
+}
+
+// -------------------------------------------------------------------- how one uses it
+
+// A press switches on, each within 3 s of the one before it takes the next level, and after the fourth comes the first.
+scenario levels for 5s {
+    before ready
+    judge
+    at 500ms press sw for 120ms
+    at 1.4s press sw for 120ms
+    at 2.2s press sw for 120ms
+    at 3s press sw for 120ms
+    at 3.9s press sw for 120ms
+    expect drive "runs 8000" by 1s
+    expect drive "runs 12000" from 1.4s to 1.9s
+    expect drive "runs 16000" from 2.2s to 2.7s
+    expect drive "runs 20000" from 3s to 3.5s
+    expect drive "runs 8000" from 3.9s to 4.6s
+    expect volts l1 2.8V.. from 1.6s to 3.8s
+    expect volts l3 ..0.3V from 1.6s to 2.2s
+    expect volts l3 2.8V.. from 2.5s to 3.8s
+    expect volts l4 ..0.3V from 1s to 3s
+    expect volts l5 ..0.3V from 1s to 5s
+}
+
+// A press later than 3 s after the last one switches off; the lights show the charge for 3 s, then it sleeps. The next press goes on where one was.
+scenario off-and-on for 11s {
+    before ready
+    at 500ms press sw for 120ms
+    at 1.5s press sw for 120ms
+    at 5.4s press sw for 150ms
+    at 10s press sw for 120ms
+    expect drive "runs 12000" by 2s
+    expect drive "stands" from 5.4s to 6.2s
+    expect volts OUT ..0.5V from 7s to 10s
+    expect volts l4 2.8V.. from 5.8s to 8s
+    expect volts l1 ..0.3V from 9s to 10s
+    expect drive "runs 12000" from 10s to 11s
+}
+
+// Held for longer than 0.4 s: turbo as long as somebody holds it, then what was before: nothing, or the level.
+scenario turbo for 7s {
+    before ready
+    at 500ms press sw for 1.4s
+    at 3.6s press sw for 100ms
+    at 4.8s press sw for 1s
+    expect drive "told 30000" from 900ms to 1.1s
+    expect volts l5 2.8V.. from 1s to 1.8s
+    expect drive "stands" from 1.9s to 3s
+    expect drive "runs 8000" from 3.6s to 4.4s
+    expect drive "told 30000" from 5.2s to 5.4s
+    expect drive "runs 8000" from 5.8s to 6.5s
 }

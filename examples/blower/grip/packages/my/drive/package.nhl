@@ -5,7 +5,10 @@ brief "The motor board as the grip sees it: a load that belongs to the speed it 
 // own electronics. k is a first guess by arithmetic, 0.75 another; nobody has measured either. At 25000 rpm that is 73 W, 6.6 A
 // at 11.1 V. `air` multiplies it: with 1.8 it takes the 12 A for which the grip is made.
 // It is as fast as told as long as its voltage lets it: 2200 rpm for each volt, an estimate from the 2555 rpm/V of the motor.
-// 0.75 mm2 (AWG 18) has 21 mohm a metre by ASTM B258: 2.3 mohm for each of the two thick wires of 110 mm. 0.1 uH for each is an estimate.
+// 0.75 mm2 (AWG 18) has 21 mohm a metre by ASTM B258: 3.2 mohm for each of the two thick wires of 150 mm. 0.14 uH for each is an estimate: a loop of
+// that length whose wires lie 5 to 15 mm apart. The thin ones, AWG 28, 160 mm, have 34 mohm.
+// HOLD goes to ENABLE of the driver on the motor board: 100 kohm to ground, high from 1.5 V and low below 0.8 V, as its data sheet says. Low, the bridge
+// lets go of the motor at once, whatever the program does; that the board then says error 5 is an assumption.
 part Drive {
     class harness
     brief "Motor board and fan at the end of two thick wires and five thin ones"
@@ -21,15 +24,18 @@ part Drive {
     stimulus air 1 0..2.5 "times the air, and so the amperes, of an open tube"
     stimulus error 0 0..5 passing "what is wrong at the motor: 1 too much current, 2 blocked, 3 too hot, 4 too few volts, 5 lost the rotor"
     stimulus mute 0 0..1 passing "1: it says nothing"
+    stimulus cut 0 0..4 passing "which of the thin wires is broken: 1 GND, 2 CMD, 3 TELL, 4 HOLD; without V3V3 there is no HOLD either"
     stimulus shorted 0 0..1 passing "1: a transistor of its bridge has broken through, 5 mohm across its supply"
     stimulus bulk 110uF 20uF..1000uF differs "capacitance across its supply; that of the drive is some 110 uF of ceramics"
     model {
-        inductor plus BAT B henries 0.1uH dcr 2.3mohm
-        inductor minus N GND henries 0.1uH dcr 2.3mohm
+        inductor plus BAT B henries 0.14uH dcr 3.2mohm
+        inductor minus N GND henries 0.14uH dcr 3.2mohm
         resistor plus_skin BAT B ohms 1ohm
         resistor minus_skin N GND ohms 1ohm
-        // AWG 28, 120 mm: the thin ground wire lies beside the thick one.
-        resistor thin N ROW ohms 26mohm
+        // The thin ground wire lies beside the thick one.
+        switch thin N ROW ron 34mohm roff 100Mohm closed 1
+        switch hold HOLD EN ron 34mohm roff 100Mohm closed 1
+        resistor enable EN N ohms 100k
         capacitor bulk B N farads bulk esr 3mohm
         ldo own B V3V3 N B volts 3.3V dropout_ohms 5ohm limit 0.5A iq 20mA en_volts 4V
         load bridge B N amps 0A volts_min 4V

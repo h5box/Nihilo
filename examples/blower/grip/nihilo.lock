@@ -38,7 +38,7 @@ sha256 = "3e77f29fdb1ecf2511391b10a0bb9b9d4823bc548469fe168ff644d154497c32"
 
 [packages."my/drive"]
 version = "0.1.0"
-sha256 = "a87e071df24e0a45487ddd5242dd4b0e5f6f07ea0658dc3bbc4b308ee979df00"
+sha256 = "7201b94459ed5f89c6c9c7b365252fbab2fa18a4d680f436e0dd609864475ef6"
 
 [packages."my/holes"]
 version = "0.1.0"
@@ -81,17 +81,17 @@ version = "1.0.0"
 sha256 = "7e4e1409ae18c4fceb747b76be9c33b83b402dd18f945eb824852d74929b9b38"
 
 [pins]
-"mcu.awake" = ["PC0"]
-"mcu.boot" = ["PD4"]
+"mcu.awake" = ["PA1"]
+"mcu.boot" = ["PC6"]
 "mcu.bus" = ["PC1", "PC2"]
-"mcu.key" = ["PD3"]
-"mcu.l1" = ["PD0"]
-"mcu.l2" = ["PC7"]
-"mcu.l3" = ["PC6"]
-"mcu.l4" = ["PC5"]
-"mcu.l5" = ["PC3"]
+"mcu.key" = ["PC5"]
+"mcu.l1" = ["PC4"]
+"mcu.l2" = ["PC3"]
+"mcu.l3" = ["PC0"]
+"mcu.l4" = ["PD0"]
+"mcu.l5" = ["PA2"]
 "mcu.link" = ["PD5", "PD6"]
-"mcu.more" = ["PC4"]
-"mcu.most" = ["PA1"]
-"mcu.offer" = ["PA2"]
-"mcu.plugged" = ["PD2"]
+"mcu.more" = ["PD2"]
+"mcu.most" = ["PD3"]
+"mcu.offer" = ["PD4"]
+"mcu.plugged" = ["PC7"]

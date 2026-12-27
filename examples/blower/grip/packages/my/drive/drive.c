@@ -18,9 +18,15 @@
 #define EFFICIENCY 0.75
 #define UP_VOLTS 3.0
 #define DOWN_VOLTS 2.7
+#define ENABLE_OHMS 100e3 /* of the resistor in the package that shows the level */
+#define ENABLE_HIGH 1.5
+#define ENABLE_LOW 0.8
+#define LOST_ROTOR 5
+
+enum { CUT_GND = 1, CUT_CMD, CUT_TELL, CUT_HOLD };
 
 typedef struct board {
-    bool awake, heard_any, stops;
+    bool awake, heard_any, enabled;
     uint32_t ms, heard_at; /* since it woke up */
     double rpm, wanted, drawn;
     uint8_t error;
@@ -33,6 +39,10 @@ static void tell(nh_part *p, const char *text) {
     while (*text)
         nh_console(p, (uint8_t)*text++);
     nh_console(p, '\n');
+}
+
+static int cut(nh_part *p) {
+    return (int)(nh_stimulus(p, STIM_CUT) + 0.5);
 }
 
 static void send_next(nh_part *p, board *b) {
@@ -52,9 +62,7 @@ static void draw(nh_part *p, board *b, double amps) {
 static void sleep(nh_part *p, board *b) {
     if (b->awake)
         tell(p, "dark");
-    bool was = b->awake;
     *b = (board){0};
-    (void)was;
     nh_tune(p, ELEM_BRIDGE_AMPS, 0);
     nh_drive(p, PIN_TELL, NH_Z);
     nh_listen(p, PORT_UART, NULL);
@@ -100,7 +108,15 @@ static void run(nh_part *p, board *b) {
         b->wanted = 0;
         b->heard_any = false;
     }
+    double enable = nh_amps(p, ELEMENT_ENABLE) * ENABLE_OHMS;
+    if (b->enabled ? enable < ENABLE_LOW : enable > ENABLE_HIGH) {
+        b->enabled = !b->enabled;
+        if (!b->enabled)
+            tell(p, "lets go");
+    }
     int now = (int)(nh_stimulus(p, STIM_ERROR) + 0.5);
+    if (!b->enabled && b->wanted > 0 && b->ms > BOOT_MS)
+        now = LOST_ROTOR;
     if (now && now != b->error) {
         b->error = (uint8_t)now;
         tell(p, "error");
@@ -111,7 +127,7 @@ static void run(nh_part *p, board *b) {
     else
         b->rpm = b->rpm - RPM_PER_MS > goal ? b->rpm - RPM_PER_MS : goal;
     double w = b->rpm * (2 * 3.14159265358979 / 60);
-    double watts = nh_param(p, PARAM_K) * w * w * w / EFFICIENCY * nh_stimulus(p, STIM_AIR);
+    double watts = b->enabled ? nh_param(p, PARAM_K) * w * w * w / EFFICIENCY * nh_stimulus(p, STIM_AIR) : 0;
     /* In steps of 20 mA, so that not every millisecond is a new circuit. */
     double amps = volts > 4 ? (int)(watts / volts / 0.02 + 0.5) * 0.02 : 0;
     draw(p, b, amps);
@@ -125,7 +141,7 @@ static void run(nh_part *p, board *b) {
 
 static void say(nh_part *p, board *b) {
     double volts = nh_volts(p, PIN_BAT) - nh_volts(p, PIN_GND);
-    if (b->out_at < b->out_length || nh_stimulus(p, STIM_MUTE) >= 0.5)
+    if (b->out_at < b->out_length || nh_stimulus(p, STIM_MUTE) >= 0.5 || cut(p) == CUT_TELL)
         return;
     int n = snprintf(b->out, sizeof b->out, "s %d a %.2f v %.2f t %d e %d\n", (int)(b->rpm + 0.5), b->drawn + 0.02,
                      volts, (int)(nh_ambient(p) + 15), b->error);
@@ -153,7 +169,7 @@ static void wake(nh_part *p, void *state) {
 static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
     (void)port;
     board *b = state;
-    if (!b->awake)
+    if (!b->awake || cut(p) == CUT_CMD)
         return;
     if (m->flags & NH_BAD) {
         tell(p, "noise");
@@ -182,9 +198,23 @@ static void sent(nh_part *p, void *state, int port, const nh_msg *m, bool good) 
     }
 }
 
+static void wires(nh_part *p) {
+    nh_tune(p, ELEM_THIN_CLOSED, cut(p) != CUT_GND);
+    nh_tune(p, ELEM_HOLD_CLOSED, cut(p) != CUT_HOLD);
+    /* A broken TELL hangs on the pull-down of the grip. */
+    if (cut(p) == CUT_TELL)
+        nh_drive(p, PIN_TELL, NH_Z);
+}
+
+static void stimulus(nh_part *p, void *state, int index, double value) {
+    (void)state, (void)index, (void)value;
+    wires(p);
+}
+
 static void power(nh_part *p, void *state, bool on) {
     if (!on)
         return;
+    wires(p);
     sleep(p, state);
     nh_wake_at(p, nh_now(p) + TICK);
 }
@@ -196,4 +226,5 @@ const nh_model drive = {
     .wake = wake,
     .heard = heard,
     .sent = sent,
+    .stimulus = stimulus,
 };
