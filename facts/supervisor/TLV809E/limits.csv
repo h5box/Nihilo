@@ -1,10 +1,10 @@
 part,what,pin,low,high,page
 all,absolute,VDD,-0.3V,6.5V,6
-all,absolute,RESET,-0.3V,6.5V,6
-all,over-supply,RESET,-,0.3V,6
+all,absolute,nRESET,-0.3V,6.5V,6
+all,over-supply,nRESET,-,0.3V,6
 all,operating,VDD,1.7V,6V,6
-all,operating,RESET,0V,6V,6
-all,max,RESET,-,5mA,6
+all,operating,nRESET,0V,6V,6
+all,max,nRESET,-,5mA,6
 all,watts,,-,-,-
 all,theta-ja,,-,254.8C/W,7
 all,junction,,-40C,125C,6

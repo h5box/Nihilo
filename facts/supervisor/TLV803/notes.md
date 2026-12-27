@@ -6,3 +6,4 @@
 - Application note 9.1.2 (p. 10) says RESET can be pulled up to 6 V independently of VDD; operating lists only VDD because section 7.4 omits RESET.
 - RESET needs an external pull-up (10 kohm to 1 Mohm, p. 4), and TI recommends a 0.1 uF bypass capacitor on VDD.
 - No power dissipation rating (watts) or numeric rising threshold (threshold_rise, only VIT- + Vhys) is printed.
+- TLV803 has no logic input pins (only GND, active-low RESET, VDD), so all `inputs` items are `-`.

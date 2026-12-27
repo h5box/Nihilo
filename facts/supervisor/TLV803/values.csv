@@ -15,6 +15,13 @@ manual_ohms,-,-,-,-,-,-
 watchdog_time,-,-,-,-,-,-
 watchdog_pulse,-,-,-,-,-,-
 supply_current,-,20,30,uA,vcc=6V,6
+input_high,-,-,-,-,pin=- vcc=-,-
+input_low,-,-,-,-,pin=- vcc=-,-
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,-,-,-,pin=-,-
+input_pull,-,-,-,-,pin=-,-
+input_current,-,-,-,-,pin=-,-
 theta_jb,-,58.3,-,C/W,-,5
 theta_jc_bottom,-,-,-,-,-,-
 junction_most,-,-,125,C,-,5

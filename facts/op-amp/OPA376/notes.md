@@ -1,0 +1,10 @@
+- OPA376AIDBVR is single in SOT-23-5 (DBV0005A, p46-47); OPA2376AIDR is dual in SOIC-8 (D0008A, p40-41). Thermal metrics use Table 6.4 (DBV) and Table 6.5 (D, OPA2376, not single OPA376), p7.
+- limits.csv ambient is -40C..150C from Recommended Operating Conditions (Table 6.3, p6); source.csv ambient is -40C..125C from the addendum Op temp (p26-27), matching p1 and Table 6.7 Specified range (Operating range is -40..150C, p9).
+- Table 6.3 (p6) specifies supply 2.2V..5.5V, while Table 6.7 (p9) also lists Operating voltage range 2 to 5.5 V.
+- Signal inputs are clamped to (V-)-0.5V and (V+)+0.5V with +-10mA max input current (Table 6.1, p6); over-supply 0.5V and counts_from V+ are recorded. No continuous output current rating (`amps` is `-`); short-circuit to ground is continuous for one amp per package.
+- common_low (-0.1V) and common_high (0.1V) extend 100mV beyond rails, though CMRR is specified only for (V-) < VCM < (V+)-1.3V (p8) and offset increases above (V+)-1V (p15).
+- offset_drift has two rows: -40..85C (0.26uV/C typ, 1uV/C max) and -40..125C (0.32uV/C typ, 2uV/C max, p8); 0.26 typ (first printed, neither at 25C) and 2 max (widest range) are stored.
+- Output swing (p9) for SOT23-5/SO-8 is 10/20mV at 25C and 40mV max over -40..125C (RL=10kohm), and 40/50mV at 25C and 80mV max over -40..125C (RL=2kohm); DSBGA values are higher.
+- ISC (p9) is +30, -50 mA typ; Fig 12 (p11) confirms ~30mA sourcing and ~50mA sinking at 25C. load_capacitance (250pF max at unity gain) comes from section 7.3.3 (p15), since Table 6.7 defers to curves.
+- IQ (p9) is 760uA typ / 950uA max at 25C and 1mA (1000uA) max over -40..125C, per amplifier. ESD CDM is +-1000V, MM +-200V (p6).
+- D0008A (p40) controlling dimensions are inches with [mm] verbatim. facts.py:290 strips `-` from `counts_from pin=`, rejecting `-IN`/`IN-`; OPA376AIDBVR uses `IN+1`/`IN-1` (datasheet `+IN`/`-IN`), and OPA2376AIDR omits spaces (`OUTA`, `IN-A`, `IN+A`, `IN+B`, `IN-B`, `OUTB`).

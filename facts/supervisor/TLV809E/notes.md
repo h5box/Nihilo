@@ -1,4 +1,4 @@
-- `TLV809E` is push-pull active-low (p1); `RESET` abs max is `VDD + 0.3 V or 6.5 V, whichever is smaller` (p6 fn 2), so both `absolute` (`6.5V`) and `over-supply` (`0.3V`) are filled.
+- `TLV809E` is push-pull active-low (p1); `nRESET` abs max is `VDD + 0.3 V or 6.5 V, whichever is smaller` (p6 fn 2), so both `absolute` (`6.5V`) and `over-supply` (`0.3V`) are filled.
 - `threshold` min/max are not printed in volts — Table 12-1 (p26) lists nominal `2.93 V` (`29`) and `3.08 V` (`30`), and p8 prints accuracy `-2 / 0.5 / 2 %` over `-40..125 C` (p1 bullet notes `±0.5%` typical).
 - `supply_current` taken at highest `VDD` printed (`6 V`: `0.4/1.2 uA`, p8); at `VDD = 3.3 V` it is `0.25/1 uA`.
 - `glitch` is `tGI = 10 us` typ (5% overdrive, p9); propagation delay `tPD_HL` is `30/50 us`.
@@ -6,3 +6,4 @@
 - `junction_most` left `-`: sec 7.1 gives `TA -40..125 C` (fn 3: `TJ` assumed equal to `TA`); sec 7.3 gives `TJ -40..125 C`. `RθJC(bot)` is `N/A` (p7).
 - `TLV803E` (open-drain), `TLV810E` (active-high), `DCK`/`DPW` packages, `.A` and `G4` plating rows omitted from `source.csv`.
 - Drawing `DBZ0003A` dated `4214838/F 08/2024`; addendum `23-Jan-2026`.
+- All `inputs` block items are `-` because DBZ-3 has no logic inputs (`MR` is DPW-only, p5/p8). Pin 2 is `nRESET` per active-low bar rule.

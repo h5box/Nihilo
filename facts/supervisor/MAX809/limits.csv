@@ -1,11 +1,11 @@
 part,what,pin,low,high,page
 all,absolute,VCC,-0.3V,6.0V,2
-all,absolute,RESET,-0.3V,-,2
-all,over-supply,RESET,-,0.3V,2
+all,absolute,nRESET,-0.3V,-,2
+all,over-supply,nRESET,-,0.3V,2
 all,operating,VCC,1.2V,5.5V,2
-MAX809TEUR+T,max,RESET,-,1.2mA,3
-MAX809SEUR+T,max,RESET,-,1.2mA,3
-MAX809LEUR+T,max,RESET,-,3.2mA,3
+MAX809TEUR+T,max,nRESET,-,1.2mA,3
+MAX809SEUR+T,max,nRESET,-,1.2mA,3
+MAX809LEUR+T,max,nRESET,-,3.2mA,3
 all,watts,,-,-,-
 all,theta-ja,,-,-,-
 all,junction,,-,-,-

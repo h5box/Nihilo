@@ -1,4 +1,4 @@
 pad,name,kind
 1,GND,ground
-2,RESET,output
+2,nRESET,output
 3,VCC,power-in
