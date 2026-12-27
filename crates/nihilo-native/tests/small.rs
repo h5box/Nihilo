@@ -2,9 +2,9 @@
 
 mod fake;
 
-use nihilo_ir::{Design, Fidelity, Frame, Scenario, SimReport};
+use nihilo_ir::{Design, EventKind, Fidelity, Frame, Scenario, SimReport};
 use nihilo_native::build::{Image, Pieces, assemble};
-use nihilo_native::small::{Apart, Runs, apart};
+use nihilo_native::small::{Apart, Quiet, Runs, apart};
 use nihilo_native::{RunOptions, Session, SessionOptions, build_firmware, circuit, run_scenario, small};
 
 fn play(image: &Image, d: &Design, sc: &Scenario) -> SimReport {
@@ -62,7 +62,7 @@ fn judged_whole(full: &Image, form: &Image, d: &Design, sc: &Scenario) -> Apart 
     let fine = play_with(full, d, sc, circuit::final_word(d));
     let later: Vec<_> = small::later(sc).iter().map(|sc| (play(full, d, sc), play(form, d, sc))).collect();
     let beside = [1, -1].map(|by| played(full, d, sc, Fidelity::Fast, by));
-    small::judged(d, &Runs { full: &whole, small: &small, fine: Some(&fine), later: &later, beside: &beside })
+    small::judged(d, &Runs { full: &whole, small: &small, fine: Some(&fine), later: &later, beside: &beside, quiet: None })
 }
 
 /// Forms that are wrong on purpose: the comparison has to refuse each.
@@ -300,7 +300,7 @@ fn a_converter_may_be_one_step_off_and_not_two() {
     // Two of its last digits are too many, if the full run does not say as much with one step more.
     assert!(wrong(&volts(off(1), "V=4.93"), &[])[0].starts_with("term reads "));
     let judged = |small: &SimReport, beside: &[SimReport]| {
-        let a = small::judged(&d, &Runs { full: &run, small, fine: None, later: &[], beside });
+        let a = small::judged(&d, &Runs { full: &run, small, fine: None, later: &[], beside, quiet: None });
         (a.wrong.is_empty(), a.by_a_step)
     };
     assert_eq!(judged(&volts(off(1), "V=4.93"), &[]), (false, false));
@@ -415,6 +415,79 @@ fn drains_as_in_full(d: &Design, full: &Image, form: &Image) {
     assert!(whole > 300.0 && (small / whole - 1.0).abs() < 0.005, "{small} {whole}");
 }
 
+/// From where readings are counted. In `stop` the joint begins to turn, and somebody hits the emergency stop. That the bridge pulses is known
+/// from the pulse train that its driver is told of; `runtime_report` has one that sees edges.
+#[test]
+fn a_bridge_begins_and_stops() {
+    let p = fake::copied("../../examples/joint24");
+    let d = fake::compile(&p);
+    let form = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
+    let full = nihilo_native::build(&p, &d).unwrap();
+    let sc = fake::scenario(&d, "stop");
+    let hit = sc.steps.last().unwrap().at;
+    let events = |image, fidelity| {
+        let r = play_with(image, &d, sc, fidelity);
+        r.nodes[0].events.iter().filter(|e| e.at > 0.0).copied().collect::<Vec<_>>()
+    };
+    for (what, all) in [("full", events(&full, Fidelity::Fast)), ("small", events(&form, Fidelity::Fast))] {
+        println!("{what}: {all:?}");
+        assert!(all.is_sorted_by(|a, b| a.at <= b.at));
+        let bridge: Vec<_> = all.iter().filter(|e| matches!(e.what, EventKind::Pulses | EventKind::Gates(_))).collect();
+        assert_eq!(bridge.iter().map(|e| e.what).collect::<Vec<_>>(), [EventKind::Pulses, EventKind::Gates(0)], "{what}");
+        assert!(bridge[0].at < hit && (hit..hit + 1e-3).contains(&bridge[1].at), "{what}: hit at {hit}");
+        assert!(all.iter().any(|e| e.at == hit && matches!(e.what, EventKind::Jolted(_))), "{what}");
+    }
+}
+
+/// The runs without noise in full and in the small form, and those in full that measure.
+fn quiet_runs(full: &Image, form: &Image, d: &Design, sc: &Scenario) -> (Vec<(SimReport, SimReport)>, Vec<SimReport>) {
+    let sc = small::quiet(d, sc);
+    std::thread::scope(|s| {
+        let moments: Vec<Scenario> = [sc.clone()].into_iter().chain(small::later(&sc)).collect();
+        let pairs: Vec<_> = moments
+            .into_iter()
+            .map(|sc| {
+                [full, form].map(|image| {
+                    s.spawn({
+                        let sc = sc.clone();
+                        move || play(image, d, &sc)
+                    })
+                })
+            })
+            .collect();
+        let measure: Vec<_> = small::measuring(&sc).into_iter().map(|sc| s.spawn(move || play(full, d, &sc))).collect();
+        let runs = pairs.into_iter().map(|[a, b]| (a.join().unwrap(), b.join().unwrap())).collect();
+        (runs, measure.into_iter().map(|r| r.join().unwrap()).collect())
+    })
+}
+
+/// Of one pin.
+type Codes = Vec<(f64, u32)>;
+
+/// Numbers are compared without noise, so that of the small form has to be that of the device: the same function of the number of the
+/// reading, as large as the 0.59 steps of the datasheet and what rounding adds: 0.66 for a voltage in the middle
+/// of a step, sqrt(0.59^2 + 1/12), and 0.83 for one between two, whose number without noise is half a step beside.
+fn noise_is_the_same(loud: [&SimReport; 2], quiet: [&SimReport; 2]) {
+    let of = |loud: &SimReport, quiet: &SimReport| -> Vec<Vec<i64>> {
+        let begins = loud.nodes[0].events.iter().find(|e| e.what == EventKind::Pulses).map_or(f64::INFINITY, |e| e.at);
+        let codes = |r: &SimReport| r.nodes[0].readings.iter().map(|r| r.codes.clone()).collect::<Vec<_>>();
+        let noise = |(a, b): (Codes, Codes)| {
+            a.iter().zip(&b).filter(|(a, _)| (0.16..begins).contains(&a.0)).map(|(a, b)| i64::from(a.1) - i64::from(b.1)).collect()
+        };
+        codes(loud).into_iter().zip(codes(quiet)).map(noise).collect()
+    };
+    let (full, small) = (of(loud[0], quiet[0]), of(loud[1], quiet[1]));
+    for (a, b) in full.iter().zip(&small).filter(|(a, _)| a.len() > 500) {
+        let rms = |x: &[i64]| (x.iter().map(|v| (v * v) as f64).sum::<f64>() / x.len() as f64).sqrt();
+        println!("noise of {} readings: {:.3} steps in full, {:.3} in the small form", a.len(), rms(a), rms(b));
+        assert!((0.60..0.86).contains(&rms(a)) && (rms(a) / rms(b) - 1.0).abs() < 0.1);
+        // The small form may be a reading or two ahead, and a voltage a hundredth of a step beside the other rounds to the next number.
+        let same = |ahead: usize, a: &[i64], b: &[i64]| a[ahead..].iter().zip(b).filter(|(a, b)| a == b).count();
+        let most = (0..3).flat_map(|ahead| [same(ahead, a, b), same(ahead, b, a)]).max().unwrap();
+        assert!(most as f64 > 0.95 * a.len() as f64, "{most} of {}", a.len());
+    }
+}
+
 /// A joint of an arm: three half bridges, their driver, a motor on a bench and the loop of the firmware that reads its currents. In
 /// `wakes` the plug closes: a wire that rings with some picofarads behind a diode leaves -2 V there, and by how much the slow start of
 /// the supply begins with that decides when the controller does. `silence` begins to turn: a step of 1 us in the first pulses was 12 %
@@ -440,8 +513,22 @@ fn a_joint_turns_as_in_full() {
                     (first.map(|r| r.join().unwrap()), later.into_iter().map(done).collect::<Vec<_>>())
                 });
                 let ([whole, fine, small], later) = &runs;
+                let (quiet, measure) = quiet_runs(full, form, d, sc);
+                noise_is_the_same([whole, small], [&quiet[0].0, &quiet[0].1]);
                 // As `nihilo small` judges it.
-                let judged = |small| small::judged(d, &Runs { full: whole, small, fine: Some(fine), later, beside: &[] });
+                let judged = |small| {
+                    small::judged(
+                        d,
+                        &Runs {
+                            full: whole,
+                            small,
+                            fine: Some(fine),
+                            later,
+                            beside: &[],
+                            quiet: Some(Quiet { runs: &quiet, measure: &measure }),
+                        },
+                    )
+                };
                 let a = judged(small);
                 assert_eq!(a.wrong, Vec::<String>::new(), "{name}");
                 let mut weak = small.clone();

@@ -2350,6 +2350,10 @@ static bool agree(nh_device *d, nh_train *t) {
     return content;
 }
 
+static bool runs_at_gate(const nh_train *t) {
+    return nh_pins[t->pin].gate && t->told && t->period && t->duty > 0 && t->duty < 1;
+}
+
 static bool train_due(nh_device *d) {
     int i = 0;
     while (i < d->trains && train_at(d, i)->next != d->now) {
@@ -2372,6 +2376,9 @@ static bool train_due(nh_device *d) {
         next_of_train(t);
         return true;
     }
+    if (runs_at_gate(t)) {
+        nh_gate_train(d);
+    }
     t->start = d->now;
     t->period = t->next_period;
     t->duty = t->next_duty;
@@ -2387,6 +2394,9 @@ static bool train_due(nh_device *d) {
             return true;
         }
         t->told = told;
+        if (runs_at_gate(t)) {
+            nh_gate_train(d);
+        }
         if (t->next != NH_NEVER) {
             return true;
         }
@@ -2434,12 +2444,24 @@ bool nh_talk_level(nh_device *d, int pin, nh_out *now) {
     return false;
 }
 
+bool nh_gates_run(const nh_device *d) {
+    for (int i = 0; i < d->trains; i++) {
+        if (runs_at_gate(train_at(d, i))) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void nh_train_ends(nh_device *d, int pin) {
     nh_train *t = d->trains ? train_of(d, pin) : NULL;
     if (!t) {
         return;
     }
     if (t->told) {
+        if (runs_at_gate(t)) {
+            nh_gate_train(d);
+        }
         t->period = 0;
         t->start = t->next = nh_time_of(d);
     } else {

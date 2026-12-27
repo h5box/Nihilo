@@ -83,11 +83,9 @@ pub(crate) fn build_driven(p: &Project, d: &Design, firmware: &[Firmware], bodie
 
 /// With the small form of the circuit, see [`crate::small`].
 pub(crate) fn build_small(p: &Project, d: &Design, firmware: &[Firmware], form: Form) -> Result<Image, Diags> {
-    assemble(
-        p,
-        d,
-        &Pieces { circuit_files: circuit::SMALL, circuit: circuit::source_small(d)?, code: coded(d, firmware, form)?, bodies: None },
-    )
+    let native = form == Form::Native && firmware.iter().any(|f| f.native.is_some());
+    let circuit = if native { circuit::source_small(d)? } else { circuit::source(d)? };
+    assemble(p, d, &Pieces { circuit_files: circuit::SMALL, circuit, code: coded(d, firmware, form)?, bodies: None })
 }
 
 #[doc(hidden)]

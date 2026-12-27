@@ -5,7 +5,8 @@
  *
  * One model for the version set by resistors and the one set over SPI: the first fills the
  * registers of the second from the levels at its pins. The gates are driven by the
- * circuit elements of the package, whose currents are set here.
+ * circuit elements of the package, whose currents are set here. A phase that runs by the mean of its pulses
+ * takes their widths from a timer that tells them, and else from their edges.
  *
  * The buck converter of the DRV8323RS is in buck.h.
  *

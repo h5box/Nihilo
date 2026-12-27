@@ -4,12 +4,15 @@ use crate::stages::{Sound, building, built, by_name, played, running};
 use crate::{Context, Done, Outcome};
 use nihilo_ir::{Diag, Diags, Fidelity, Scenario, SimReport, Unit, format_si};
 use nihilo_native::build::Image;
-use nihilo_native::small::{self, Numbers, Range, Runs};
+use nihilo_native::small::{self, Numbers, Quiet, Range, Runs};
 use nihilo_native::{RunOptions, broken_promises, build_firmware, final_word, findings};
 use serde_json::json;
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::path::PathBuf;
+
+/// Runs without noise: in full and in the small form at each moment, and those in full that measure.
+type Hushed = (Vec<(SimReport, SimReport)>, Vec<SimReport>);
 
 #[derive(Clone, Debug, Default, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -166,13 +169,17 @@ impl Small {
             let o = RunOptions { frames_every: Some(small::LOOK), readings: true, beside, ..RunOptions::default() };
             played(&s, image, which, how, &o, &mut found, &mut ctx.watch()).runs
         };
+        let bridged = small::bridged(d);
         let (whole, small) = (play(&full, &scenarios, Fidelity::Fast, 0), play(&form_image, &scenarios, Fidelity::Fast, 0));
         let of = |runs: &[SimReport], sc: &Scenario| runs.iter().find(|r| r.scenario == sc.name).cloned();
         // More full runs are asked only where the small form is not the same as this one.
         let open = |sc: &&Scenario, fine: &[SimReport], later: &[(SimReport, SimReport)]| {
             let (Some(a), Some(b)) = (of(&whole, sc), of(&small, sc)) else { return false };
             let later: Vec<_> = later.iter().filter(|(full, _)| full.scenario == sc.name).cloned().collect();
-            !small::judged(d, &Runs { full: &a, small: &b, fine: of(fine, sc).as_ref(), later: &later, beside: &[] }).wrong.is_empty()
+            let fine = of(fine, sc);
+            let runs = Runs { full: &a, small: &b, fine: fine.as_ref(), later: &later, beside: &[], quiet: None };
+            // The numbers of a board with a bridge are compared further down.
+            !if bridged { small::words(d, &runs) } else { small::judged(d, &runs) }.wrong.is_empty()
         };
         let doubtful: Vec<&Scenario> = scenarios.iter().copied().filter(|sc| open(sc, &[], &[])).collect();
         let fine = if doubtful.is_empty() { Vec::new() } else { play(&full, &doubtful, final_word(d), 0) };
@@ -183,7 +190,33 @@ impl Small {
             let (a, b) = (play(&full, &which, Fidelity::Fast, 0), play(&form_image, &which, Fidelity::Fast, 0));
             moved.extend(which.iter().filter_map(|sc| of(&a, sc).zip(of(&b, sc))));
         }
-        let still: Vec<&Scenario> = doubtful.iter().copied().filter(|sc| open(sc, &fine, &moved)).collect();
+        // By scenario the runs without noise, and those that measure.
+        let mut quiet: Vec<Hushed> = scenarios.iter().map(|_| Default::default()).collect();
+        if bridged {
+            let hushed: Vec<Scenario> = scenarios.iter().map(|sc| small::quiet(d, sc)).collect();
+            let mut pairs = |which: &[(usize, Scenario)], quiet: &mut Vec<Hushed>| {
+                let all: Vec<&Scenario> = which.iter().map(|(_, sc)| sc).collect();
+                let (a, b) = (play(&full, &all, Fidelity::Fast, 0), play(&form_image, &all, Fidelity::Fast, 0));
+                for (i, sc) in which {
+                    quiet[*i].0.extend(of(&a, sc).zip(of(&b, sc)));
+                }
+            };
+            pairs(&hushed.iter().cloned().enumerate().collect::<Vec<_>>(), &mut quiet);
+            let same = |(runs, measure): &Hushed| small::numbers(d, &Quiet { runs, measure }).wrong.is_empty();
+            let open: Vec<usize> = (0..scenarios.len()).filter(|i| !same(&quiet[*i])).collect();
+            let later: Vec<(usize, Vec<Scenario>)> = open.iter().map(|&i| (i, small::later(&hushed[i]))).collect();
+            for k in 0..later.iter().map(|(_, all)| all.len()).max().unwrap_or(0) {
+                let which: Vec<(usize, Scenario)> = later.iter().filter_map(|(i, all)| Some((*i, all.get(k)?.clone()))).collect();
+                pairs(&which, &mut quiet);
+            }
+            let measuring: Vec<(usize, Vec<Scenario>)> = open.iter().map(|&i| (i, small::measuring(&hushed[i]))).collect();
+            for k in 0..measuring.iter().map(|(_, all)| all.len()).max().unwrap_or(0) {
+                let which: Vec<(usize, &Scenario)> = measuring.iter().filter_map(|(i, all)| Some((*i, all.get(k)?))).collect();
+                let runs = play(&full, &which.iter().map(|(_, sc)| *sc).collect::<Vec<_>>(), Fidelity::Fast, 0);
+                which.iter().for_each(|(i, sc)| quiet[*i].1.extend(of(&runs, sc)));
+            }
+        }
+        let still: Vec<&Scenario> = doubtful.iter().copied().filter(|sc| !bridged && open(sc, &fine, &moved)).collect();
         let beside: Vec<SimReport> = if still.is_empty() {
             Vec::new()
         } else {
@@ -192,11 +225,13 @@ impl Small {
         let mut text = String::new();
         let mut all = Vec::new();
         let mut right = BTreeSet::new();
-        for sc in &scenarios {
+        for (sc, (runs, measure)) in scenarios.iter().zip(&quiet) {
             let (Some(a), Some(b)) = (of(&whole, sc), of(&small, sc)) else { continue };
             let later: Vec<_> = moved.iter().filter(|(full, _)| full.scenario == sc.name).cloned().collect();
             let beside: Vec<_> = beside.iter().filter(|r| r.scenario == sc.name).cloned().collect();
-            let apart = small::judged(d, &Runs { full: &a, small: &b, fine: of(&fine, sc).as_ref(), later: &later, beside: &beside });
+            let quiet = bridged.then_some(Quiet { runs, measure });
+            let apart =
+                small::judged(d, &Runs { full: &a, small: &b, fine: of(&fine, sc).as_ref(), later: &later, beside: &beside, quiet });
             let pace = |r: &SimReport| r.seconds / r.host_seconds.max(1e-9);
             let verdict = if apart.wrong.is_empty() { "same" } else { "DIFFERS" };
             let _ = writeln!(
@@ -218,6 +253,15 @@ impl Small {
             }
             if apart.figures.different > 0 {
                 text += &numbers("numbers in texts", &apart.figures, apart.figures_in_full.as_ref());
+            }
+            if let Some(m) = &apart.measured {
+                for (what, [small, full]) in [("readings", m.readings), ("numbers in texts", m.figures)] {
+                    let _ = writeln!(
+                        text,
+                        "  behind the first pulse {} of {} {what} lie beyond the full runs, by {:.0} steps at most; of other full runs {} of {}, by {:.0}",
+                        small.beyond, small.all, small.farthest, full.beyond, full.all, full.farthest
+                    );
+                }
             }
             if apart.by_a_step {
                 text += "  its numbers in texts are those of the device only as far as one step of a converter moves them in full\n";

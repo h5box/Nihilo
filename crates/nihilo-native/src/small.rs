@@ -3,11 +3,18 @@
 //! The program makes it out of any board by itself, and it is worth nothing before every scenario of the board has been
 //! played with it and in full: [`Apart`] is what differs.
 
+mod measure;
+
+pub use measure::{Beyond, Measured, Quiet, measuring, numbers, quiet};
+
 use crate::Within;
+use crate::board::gates;
 use crate::build::{Form, Image, build_small};
 use crate::circuit::{fastest_mean, lone_bridges};
 use crate::firmware::Firmware;
-use nihilo_ir::{Action, Design, Diag, Diags, LogLine, Net, NetId, NodeReport, PinKind, PinRef, Scenario, SimReport, Unit, format_si};
+use nihilo_ir::{
+    Action, Design, Diag, Diags, EventKind, LogLine, Net, NetId, NodeReport, PinKind, PinRef, Scenario, SimReport, Unit, format_si,
+};
 use nihilo_lang::Project;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -221,6 +228,9 @@ pub struct Apart {
     /// The same between the first full run and the others in full, if there were some.
     pub readings_in_full: Option<Numbers>,
     pub figures_in_full: Option<Numbers>,
+    /// Of a board with a bridge, if there was more to compare than the first two runs without noise.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub measured: Option<Measured>,
     /// Only [`Runs::beside`] shows that its numbers are those of the device.
     pub by_a_step: bool,
 }
@@ -228,13 +238,14 @@ pub struct Apart {
 /// The same scenario as it may as well happen: whatever happens after its begin comes a little later, by each of [`LATER`]. Nothing if
 /// nothing happens.
 pub fn later(sc: &Scenario) -> Vec<Scenario> {
-    let by = |seconds: f64| {
-        let mut late = sc.clone();
-        late.steps.iter_mut().filter(|s| s.at > 0.0).for_each(|s| s.at += seconds);
-        late.steps.retain(|s| s.at < sc.duration);
-        (late.steps != sc.steps).then_some(late)
-    };
-    LATER.into_iter().filter_map(by).collect()
+    LATER.into_iter().filter_map(|by| moved(sc, by)).collect()
+}
+
+fn moved(sc: &Scenario, seconds: f64) -> Option<Scenario> {
+    let mut late = sc.clone();
+    late.steps.iter_mut().filter(|s| s.at > 0.0).for_each(|s| s.at += seconds);
+    late.steps.retain(|s| s.at < sc.duration);
+    (late.steps != sc.steps).then_some(late)
 }
 
 /// All runs of one scenario. The full runs are the yardstick, and each that is missing is one the caller did without.
@@ -249,29 +260,66 @@ pub struct Runs<'a> {
     /// In full, with every reading of a converter one step higher and one lower, see [`crate::RunOptions::beside`]: how far a number in a
     /// text may go with a step. They count for those numbers and for nothing else.
     pub beside: &'a [SimReport],
+    /// Only of a board with a bridge, and there it has to be: what the numbers are compared by.
+    pub quiet: Option<Quiet<'a>>,
+}
+
+/// Which numbers have to be the same, those of converters and what a text or a frame says of them.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Which {
+    All,
+    /// Before the firmware lets a bridge pulse for the first time.
+    BeforePulses,
+    None,
+}
+
+/// What is compared.
+#[derive(Clone, Copy, Debug)]
+struct How<'a> {
+    numbers: Which,
+    /// Promises, moments, pictures, currents as well.
+    rest: bool,
+    beside: &'a [SimReport],
+}
+const EVERYTHING: How = How { numbers: Which::All, rest: true, beside: &[] };
+
+/// Whether a controller of the device lets a bridge pulse. Noise that goes through the control of a motor makes other numbers of all that comes
+/// after, and [`measure`] has another yardstick for them.
+pub fn bridged(d: &Design) -> bool {
+    !gates(d).is_empty()
 }
 
 /// Whether the small form does what the device does. If it is the same at the first moment, that is all. If not, the full runs show what
 /// chance does: every number of each small run has to lie where those of the full runs lie, one step more at either end, and at each
 /// moment everything else is the same as in full.
 pub fn judged(d: &Design, runs: &Runs) -> Apart {
-    let without = judged_with(d, runs, &[]);
+    if let Some(quiet) = &runs.quiet {
+        let (words, numbers) = (words(d, runs), numbers(d, quiet));
+        let wrong = numbers.wrong.into_iter().map(|w| "without noise, ".to_string() + &w);
+        return Apart { wrong: words.wrong.into_iter().chain(wrong).collect(), measured: numbers.measured, ..words };
+    }
+    let without = judged_with(d, runs, EVERYTHING);
     if without.wrong.is_empty() || runs.beside.is_empty() {
         return without;
     }
-    let with = judged_with(d, runs, runs.beside);
+    let with = judged_with(d, runs, How { beside: runs.beside, ..EVERYTHING });
     if with.wrong.is_empty() { Apart { by_a_step: true, ..with } } else { without }
 }
 
-fn judged_with(d: &Design, runs: &Runs, beside: &[SimReport]) -> Apart {
-    let first = apart(d, runs.full, runs.small, &[]);
+/// The same but for the numbers, which [`Runs::quiet`] is there for.
+pub fn words(d: &Design, runs: &Runs) -> Apart {
+    judged_with(d, runs, How { numbers: Which::None, ..EVERYTHING })
+}
+
+fn judged_with(d: &Design, runs: &Runs, how: How) -> Apart {
+    let first = against(d, runs.full, runs.small, &[], How { beside: &[], ..how });
     if first.wrong.is_empty() {
         return first;
     }
     let known: Vec<&SimReport> = runs.fine.into_iter().chain(runs.later.iter().map(|(full, _)| full)).collect();
     let near = |full: &SimReport, small: &SimReport| {
         let others: Vec<&SimReport> = known.iter().copied().chain([runs.full]).filter(|r| !std::ptr::eq(*r, full)).collect();
-        against(d, full, small, &others, beside)
+        against(d, full, small, &others, how)
     };
     let mut out = near(runs.full, runs.small);
     if let Some(fine) = runs.fine.filter(|_| !out.wrong.is_empty()) {
@@ -290,12 +338,12 @@ fn judged_with(d: &Design, runs: &Runs, beside: &[SimReport]) -> Apart {
 
 /// `full` and `small` are the same scenario, `others` more runs of it in full, among which numbers may lie.
 pub fn apart(d: &Design, full: &SimReport, small: &SimReport, others: &[&SimReport]) -> Apart {
-    against(d, full, small, others, &[])
+    against(d, full, small, others, EVERYTHING)
 }
 
-fn against(d: &Design, full: &SimReport, small: &SimReport, others: &[&SimReport], beside: &[SimReport]) -> Apart {
+fn against(d: &Design, full: &SimReport, small: &SimReport, others: &[&SimReport], how: How) -> Apart {
     let mut out = Apart { scenario: full.scenario.clone(), ..Apart::default() };
-    for (i, (a, b)) in full.checks.iter().zip(&small.checks).enumerate() {
+    for (i, (a, b)) in full.checks.iter().zip(&small.checks).enumerate().filter(|_| how.rest) {
         if others.iter().any(|o| o.checks.get(i).is_some_and(|c| c.passed != a.passed)) {
             out.unsure.push(a.text.clone());
         } else if a.passed != b.passed {
@@ -304,13 +352,13 @@ fn against(d: &Design, full: &SimReport, small: &SimReport, others: &[&SimReport
     }
     for (n, (a, b)) in full.nodes.iter().zip(&small.nodes).enumerate() {
         let others: Vec<&NodeReport> = others.iter().filter_map(|f| f.nodes.get(n)).collect();
-        let beside: Vec<&NodeReport> = beside.iter().filter_map(|f| f.nodes.get(n)).collect();
-        one(d, a, b, &others, &beside, &mut out);
+        let beside: Vec<&NodeReport> = how.beside.iter().filter_map(|f| f.nodes.get(n)).collect();
+        one(d, a, b, &others, &beside, how, &mut out);
     }
     if !others.is_empty() {
         let (mut readings, mut figures) = (Numbers::default(), Numbers::default());
         for (a, b) in others.iter().flat_map(|other| full.nodes.iter().zip(&other.nodes)) {
-            told(a, b).iter().flat_map(|(_, pairs)| pairs).for_each(|(_, a, b)| readings.add((*a).into(), (*b).into()));
+            told(a, b).iter().flat_map(|(_, pairs)| pairs).for_each(|p| readings.add(p.full.into(), p.small.into()));
             for (part, text) in &a.consoles {
                 let other = figures_of(b.consoles.get(part).map_or("", String::as_str));
                 figures_of(text).iter().zip(other).for_each(|(a, b)| figures.add(a.value, b.value));
@@ -333,12 +381,93 @@ impl Apart {
     }
 }
 
-/// Of each pin that a converter looked at the numbers of both runs in their order, with the time of the first.
-type Told = Vec<(PinRef, Vec<(f64, u32, u32)>)>;
+/// One reading that both runs have.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Pair {
+    /// When the first run told it, s.
+    at: f64,
+    full: u32,
+    small: u32,
+    /// So many events were before it, and so many readings since the last of them.
+    place: (usize, usize),
+}
 
-fn told(a: &NodeReport, b: &NodeReport) -> Told {
-    let other = |pin: PinRef| b.readings.iter().find(|r| r.pin == pin).map_or(&[][..], |r| &r.codes);
-    a.readings.iter().map(|r| (r.pin, r.codes.iter().zip(other(r.pin)).map(|((at, a), (_, b))| (*at, *a, *b)).collect())).collect()
+/// The events from which readings are counted anew: what the scenario changes at once outside, and what the firmware does to a bridge. The
+/// small form is some microseconds ahead, and what begins there may fall into another beat of a count from the reset.
+fn events(n: &NodeReport) -> Vec<(f64, EventKind)> {
+    n.events.iter().filter(|e| !matches!(e.what, EventKind::Asked(_))).map(|e| (e.at, e.what)).collect()
+}
+
+/// When a bridge pulses for the first time, s.
+fn pulses(n: &NodeReport) -> f64 {
+    events(n).iter().find(|(_, e)| *e == EventKind::Pulses).map_or(f64::INFINITY, |(at, _)| *at)
+}
+
+/// How many of these events are the same from the first one on.
+fn events_agree(a: &NodeReport, b: &NodeReport) -> usize {
+    events(a).iter().zip(&events(b)).take_while(|(a, b)| a.1 == b.1).count()
+}
+
+/// What was told of a pin behind each event, first what came before all.
+fn pieces(n: &NodeReport, pin: PinRef) -> Vec<&[(f64, u32)]> {
+    let codes = n.readings.iter().find(|r| r.pin == pin).map_or(&[][..], |r| &r.codes);
+    let mut cuts = vec![0];
+    cuts.extend(events(n).iter().map(|(at, _)| codes.partition_point(|(told, _)| told < at)));
+    cuts.push(codes.len());
+    cuts.windows(2).map(|w| &codes[w[0]..w[1]]).collect()
+}
+
+/// Of each pin that a converter looked at the readings with the same place behind the same event.
+fn told(a: &NodeReport, b: &NodeReport) -> Vec<(PinRef, Vec<Pair>)> {
+    let same = events_agree(a, b);
+    let of = |pin: PinRef| {
+        let both = pieces(a, pin).into_iter().zip(pieces(b, pin)).take(same + 1).enumerate();
+        both.flat_map(|(event, (a, b))| {
+            a.iter().zip(b).enumerate().map(move |(i, (a, b))| Pair { at: a.0, full: a.1, small: b.1, place: (event, i) })
+        })
+        .collect()
+    };
+    a.readings.iter().map(|r| (r.pin, of(r.pin))).collect()
+}
+
+/// What the firmware does to the bridge, when, and how many readings of each pin it took since the scenario last did something, or since
+/// the begin.
+fn answers(n: &NodeReport) -> Vec<(f64, EventKind, Vec<usize>)> {
+    let mut asked = f64::NEG_INFINITY;
+    let mut all = Vec::new();
+    for e in &n.events {
+        if matches!(e.what, EventKind::Asked(_) | EventKind::Jolted(_)) {
+            asked = e.at;
+            continue;
+        }
+        let beats = n.readings.iter().map(|r| r.codes.iter().filter(|(at, _)| (asked..e.at).contains(at)).count()).collect();
+        all.push((e.at, e.what, beats));
+    }
+    all
+}
+
+/// The events have to be the same ones in the same order, and the firmware answers the scenario after as many beats as in one full run.
+fn events_apart(full: &NodeReport, small: &NodeReport, others: &[&NodeReport]) -> Option<String> {
+    let name = |e: Option<&(f64, EventKind)>| match e {
+        None => "nothing more happens".to_string(),
+        Some((at, EventKind::Pulses)) => format!("the bridge begins to pulse at {at:.6} s"),
+        Some((at, EventKind::Gates(high))) => format!("the gates of the bridge stay at {high:#b} from {at:.6} s on"),
+        Some((at, EventKind::Asked(_) | EventKind::Jolted(_))) => format!("the scenario changes something at {at:.6} s"),
+    };
+    let (a, b, same) = (events(full), events(small), events_agree(full, small));
+    if same < a.len().max(b.len()) {
+        return Some(format!("{} in full, {} in the small form", name(a.get(same)), name(b.get(same))));
+    }
+    let (a, b, others) = (answers(full), answers(small), others.iter().map(|o| answers(o)).collect::<Vec<_>>());
+    a.iter().zip(&b).enumerate().find_map(|(i, (a, b))| {
+        let like =
+            |o: &&Vec<(f64, EventKind, Vec<usize>)>| o.len() > i && o[..=i].iter().map(|e| e.1).eq(answers(full)[..=i].iter().map(|e| e.1));
+        let all: Vec<&Vec<usize>> = others.iter().filter(like).map(|o| &o[i].2).chain([&a.2]).collect();
+        let wrong = (0..b.2.len()).find(|pin| all.iter().all(|beats| beats.get(*pin) != Some(&b.2[*pin])))?;
+        let range: BTreeSet<usize> = all.iter().filter_map(|beats| beats.get(wrong).copied()).collect();
+        let range = range.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(" or ");
+        Some(format!("{} after {range} readings in full and after {} in the small form", name(Some(&(a.0, a.1))), b.2[wrong]))
+    })
 }
 
 /// A number in a text, and what its last digit counts.
@@ -441,13 +570,14 @@ fn longer(full: &NodeReport, small: &NodeReport) -> Option<f64> {
     full.consoles.iter().filter_map(of).reduce(f64::min)
 }
 
-fn one(d: &Design, full: &NodeReport, small: &NodeReport, others: &[&NodeReport], steps: &[&NodeReport], out: &mut Apart) {
-    let first = readings(d, full, small, others, out);
+fn one(d: &Design, full: &NodeReport, small: &NodeReport, others: &[&NodeReport], steps: &[&NodeReport], how: How, out: &mut Apart) {
+    let first = readings(d, full, small, others, how.numbers, out);
+    let pulses = pulses(full);
     let longer = longer(full, small);
     for (part, text) in &full.consoles {
         let other = small.consoles.get(part).map_or("", String::as_str);
         let times = [full, small].map(|n| n.lines.get(part).cloned().unwrap_or_default());
-        times[0].iter().zip(&times[1]).for_each(|(a, b)| out.came(*a, *b, longer));
+        times[0].iter().zip(&times[1]).filter(|_| how.rest).for_each(|(a, b)| out.came(*a, *b, longer));
         let (mut a, mut b) = (text.lines(), other.lines());
         let lines = |of: &[&NodeReport]| -> Vec<Vec<String>> {
             of.iter().map(|o| o.consoles.get(part).map_or("", String::as_str).lines().map(String::from).collect()).collect()
@@ -464,7 +594,16 @@ fn one(d: &Design, full: &NodeReport, small: &NodeReport, others: &[&NodeReport]
             let after = first.is_some_and(|t| times[0].get(line).is_some_and(|at| *at >= t));
             let here = |all: &'_ [Vec<String>]| all.iter().filter_map(|m| m.get(line).cloned()).collect::<Vec<String>>();
             let (more, steps) = (here(&more), here(&steps));
+            let counts = match how.numbers {
+                Which::All => true,
+                Which::BeforePulses => times[0].get(line).is_some_and(|at| *at < pulses),
+                Which::None => false,
+            };
             line += 1;
+            let alike = || x.and_then(frame).zip(y.and_then(frame)).is_some_and(|(a, b)| a.0 == b.0 && a.1.len() == b.1.len());
+            if !counts && after && (one.0 == two.0 || alike()) {
+                continue;
+            }
             if after && x.zip(y).is_some_and(|(x, y)| frames_agree(x, y, &more.iter().map(String::as_str).collect::<Vec<_>>())) {
                 continue;
             }
@@ -478,6 +617,9 @@ fn one(d: &Design, full: &NodeReport, small: &NodeReport, others: &[&NodeReport]
             }
             one.1.iter().zip(&two.1).for_each(|(a, b)| out.figures.add(a.value, b.value));
         }
+    }
+    if !how.rest {
+        return;
     }
     let said = |n: &NodeReport| n.log.iter().map(|l: &LogLine| (l.part.clone(), l.text.clone())).collect::<Vec<_>>();
     let (a, b) = (said(full), said(small));
@@ -513,26 +655,30 @@ fn one(d: &Design, full: &NodeReport, small: &NodeReport, others: &[&NodeReport]
 }
 
 /// When the first converter told another number, s.
-fn readings(d: &Design, full: &NodeReport, small: &NodeReport, others: &[&NodeReport], out: &mut Apart) -> Option<f64> {
+fn readings(d: &Design, full: &NodeReport, small: &NodeReport, others: &[&NodeReport], which: Which, out: &mut Apart) -> Option<f64> {
     if full.unread + small.unread > 0 {
         out.wrong.push("the converters told more numbers than are kept, so not all were compared".into());
     }
+    out.wrong.extend(events_apart(full, small, others));
     let mut first: Option<f64> = None;
     let name = |pin: PinRef| format!("{}.{}", d.parts[pin.part].path, d.def(pin.part).pins[pin.pin].name);
+    let before = events(full).iter().position(|(_, e)| *e == EventKind::Pulses).unwrap_or(usize::MAX);
+    let others: Vec<(&NodeReport, usize)> = others.iter().map(|o| (*o, events_agree(full, o))).collect();
     for (pin, pairs) in told(full, small) {
-        let others: Vec<_> = others.iter().filter_map(|o| o.readings.iter().find(|r| r.pin == pin)).map(|r| &r.codes).collect();
-        for (_, a, b) in &pairs {
-            out.readings.add((*a).into(), (*b).into());
+        let others: Vec<_> = others.iter().map(|(o, same)| (pieces(o, pin), *same)).collect();
+        pairs.iter().for_each(|p| out.readings.add(p.full.into(), p.small.into()));
+        if let Some(p) = pairs.iter().find(|p| p.full != p.small) {
+            first = Some(first.map_or(p.at, |t| t.min(p.at)));
         }
-        if let Some((at, ..)) = pairs.iter().find(|(_, a, b)| a != b) {
-            first = Some(first.map_or(*at, |t| t.min(*at)));
-        }
-        let wrong = pairs.iter().enumerate().find(|(i, (_, a, b))| {
-            let all = || others.iter().filter_map(|codes| codes.get(*i)).map(|(_, code)| *code).chain([*a]);
-            a.abs_diff(*b) > 1 && (all().all(|code| code > b + 1) || all().all(|code| code + 1 < *b))
+        let counts = |p: &&Pair| which == Which::All || (which == Which::BeforePulses && p.place.0 <= before);
+        let wrong = pairs.iter().filter(counts).find(|p| {
+            let (event, i) = p.place;
+            let theirs = others.iter().filter(|(_, same)| event <= *same).filter_map(|(o, _)| Some(o.get(event)?.get(i)?.1));
+            let all: Vec<u32> = theirs.chain([p.full]).collect();
+            p.full.abs_diff(p.small) > 1 && (all.iter().all(|code| *code > p.small + 1) || all.iter().all(|code| code + 1 < p.small))
         });
-        if let Some((_, (at, a, b))) = wrong {
-            out.wrong.push(format!("the converter tells {a} of {} in full and {b} in the small form, at {at:.6} s", name(pin)));
+        if let Some(Pair { at, full, small, .. }) = wrong {
+            out.wrong.push(format!("the converter tells {full} of {} in full and {small} in the small form, at {at:.6} s", name(pin)));
         }
     }
     let counts = |n: &NodeReport| n.readings.iter().map(|r| (r.pin, r.codes.len())).collect::<Vec<_>>();
@@ -594,7 +740,8 @@ fn pictures(d: &Design, full: &NodeReport, small: &NodeReport, others: &[&NodeRe
 
 #[cfg(test)]
 mod tests {
-    use super::{Figure, figures_agree, frames_agree, split};
+    use super::{Figure, events_apart, figures_agree, frames_agree, split, told};
+    use nihilo_ir::{Event, EventKind, NodeReport, PinRef, Readings};
 
     #[test]
     fn numbers_of_a_text() {
@@ -628,5 +775,47 @@ mod tests {
         assert!(frames_agree("181##11F00", "181##12200", &["181##12100"]));
         assert!(!frames_agree("181##11F00", "181##11D00", &["181##12100"]));
         assert!(!frames_agree("181##11F00", "181##12200", &["182##12100"]));
+    }
+
+    const PIN: PinRef = PinRef { part: 0, pin: 0 };
+
+    /// A reading every 50 us from `from` on, 100 and from `begins` on 10 more each time; a key at 1 ms.
+    fn control(from: f64, begins: usize) -> NodeReport {
+        let at = |i: usize| from + i as f64 * 50e-6;
+        let code = |i: usize| 100 + 10 * (i + 1).saturating_sub(begins) as u32;
+        let asked = Event { at: 1e-3, what: EventKind::Asked(7) };
+        NodeReport {
+            readings: vec![Readings { pin: PIN, codes: (0..100).map(|i| (at(i), code(i))).collect() }],
+            events: vec![asked, Event { at: at(begins) - 1e-6, what: EventKind::Pulses }],
+            ..NodeReport::default()
+        }
+    }
+
+    #[test]
+    fn readings_are_counted_from_the_last_event() {
+        let (full, ahead) = (control(20e-6, 40), control(-3e-6 + 50e-6, 39));
+        let pairs = |b: &NodeReport| told(&full, b).remove(0).1;
+        assert!(pairs(&ahead).iter().all(|p| p.full == p.small), "the same turn, one beat earlier since the reset");
+        assert_eq!(pairs(&ahead).len(), 39 + 60);
+        // Nothing is excused by its neighbour.
+        let mut skewed = ahead.clone();
+        skewed.events[1].at += 50e-6;
+        assert!(pairs(&skewed).iter().any(|p| p.full.abs_diff(p.small) == 10));
+    }
+
+    #[test]
+    fn the_firmware_answers_after_as_many_beats() {
+        let full = control(20e-6, 40);
+        // 20 readings lie between the key and the turn, 21 if the count began 23 us later.
+        let (same, late) = (control(-3e-6, 40), control(20e-6, 42));
+        assert_eq!(events_apart(&full, &control(20e-6, 40), &[]), None);
+        assert!(events_apart(&full, &late, &[]).is_some_and(|w| w.contains("after 20 readings in full and after 22")), "two beats late");
+        assert!(events_apart(&full, &same, &[]).is_some());
+        assert_eq!(events_apart(&full, &same, &[&control(47e-6, 39), &same.clone()]), None);
+        let mut other = full.clone();
+        other.events[1].what = EventKind::Gates(0);
+        assert!(events_apart(&full, &other, &[]).is_some_and(|w| w.contains("begins to pulse")));
+        other.events.pop();
+        assert!(events_apart(&full, &other, &[]).is_some_and(|w| w.contains("nothing more")));
     }
 }

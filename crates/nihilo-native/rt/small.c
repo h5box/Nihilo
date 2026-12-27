@@ -1837,6 +1837,21 @@ static void find_care(nh_circuit *c) {
         for (int j = q->at + q->nodes + q->coils; j < q->at + q->nodes + q->coils + q->rails; j++)
             care_of(c)[nh_design.tap[nh_design.tap_of[j]].at] = CLOSE;
     }
+    /* The current of a motor is what its controller measures and what turns it. With some hundredths of an ohm in it a
+     * volt that is a microsecond late is an ampere, and how late it is hangs on the gates of its bridge. */
+    for (int i = 0; i < nh_design.pairs; i++) {
+        const nh_pair_def *d = &nh_design.pair[i];
+        for (int side = 0; side < 2; side++) {
+            const nh_element_def *e = &nh_design.element[d->fet[side]];
+            for (int end = 0; end < 3; end++)
+                care_of(c)[e->at[end]] = CLOSE;
+        }
+    }
+    for (int i = 0; i < nh_design.elements; i++) {
+        const nh_element_def *e = &nh_design.element[i];
+        for (int j = 0; j < 3 && e->kind == NH_PMSM && e->cluster >= 0; j++)
+            care_of(c)[e->coil + j] = CLOSE;
+    }
     /* A capacitor that hangs on such a supply gives back a charge, which is wrong if its voltage is. */
     for (int k = 0; k < nh_design.clusters; k++) {
         const nh_cluster_def *q = &nh_design.cluster[k];

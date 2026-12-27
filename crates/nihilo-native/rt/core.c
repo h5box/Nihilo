@@ -1234,11 +1234,84 @@ void nh_raises(nh_device *d, int pin) {
     outs_of(d)[pin] |= HELD | RAISED;
 }
 
+/* 64 MB of readings, and more events than any device has. */
+#define READINGS_KEPT ((size_t)4 << 20)
+/* A bridge that has not moved for so long does not pulse: the slowest one hears more than 500 a second. */
+#define GATES_REST (2 * NH_MS)
+
+void nh_note_event(nh_device *d, nh_time at, nh_mark_kind kind, uint64_t what) {
+    const nh_mark now = {.at = at, .what = what, .kind = kind};
+    nh_tape *t = nh_tape_at(d, NH_EVENTS);
+    if (!d->reads) {
+        return;
+    }
+    if (t->length >= READINGS_KEPT * sizeof now) {
+        d->unread++;
+        return;
+    }
+    nh_add(t, &now, sizeof now);
+}
+
+static bool gates_rest(const nh_device *d) {
+    return !nh_gates_run(d) && nh_time_of(d) - d->gates.last > GATES_REST;
+}
+
+static void gates_end(nh_device *d) {
+    const nh_gates *g = &d->gates;
+    nh_note_event(d, g->first, NH_BRIDGED, g->pulses ? NH_PULSING : g->high);
+    if (g->pulses) {
+        nh_note_event(d, g->last, NH_BRIDGED, g->high);
+    }
+}
+
+static void gates_move(nh_device *d, bool pulses) {
+    nh_gates *g = &d->gates;
+    if (g->busy && gates_rest(d)) {
+        gates_end(d);
+        g->busy = false;
+    }
+    if (!g->busy) {
+        *g = (nh_gates){.high = g->high, .first = nh_time_of(d), .busy = true};
+    }
+    g->last = nh_time_of(d);
+    g->pulses |= pulses;
+}
+
+void nh_gate(nh_device *d, int pin, bool high) {
+    uint64_t bit = (uint64_t)1 << (nh_pins[pin].gate - 1);
+    if (!(d->gates.high & bit) == !high) {
+        return;
+    }
+    gates_move(d, false);
+    nh_gates *g = &d->gates;
+    if (high) {
+        g->pulses |= (g->risen & bit) != 0;
+        g->risen |= bit;
+    }
+    g->high ^= bit;
+}
+
+void nh_gate_train(nh_device *d) {
+    gates_move(d, true);
+}
+
+void nh_last_gates(nh_device *d) {
+    const nh_gates *g = &d->gates;
+    if (g->busy && (!g->pulses || gates_rest(d))) {
+        gates_end(d);
+    } else if (g->busy) {
+        nh_note_event(d, g->first, NH_BRIDGED, NH_PULSING);
+    }
+}
+
 HOT void put(nh_device *d, int pin, nh_out out) {
     if (out == NH_HIGH && nh_pins[pin].open_drain) {
         out = NH_Z;
     }
     if (tell(d, pin, OUT, out)) {
+        if (nh_pins[pin].gate) {
+            nh_gate(d, pin, out == NH_HIGH);
+        }
         nh_circuit_drive(nh_circuit_at(d), nh_time_of(d), pin, out);
         nh_talk_pin(d, pin);
         nh_disturbed(d);
@@ -1334,9 +1407,6 @@ bool nh_call_when(nh_part *p, int pin, double volts) {
     int n = pin_number(p, "nh_call_when", pin);
     return p->on && nh_circuit_eye(nh_circuit_at(d), nh_time_of(d), n, volts);
 }
-
-/* 64 MB of them. */
-#define READINGS_KEPT ((size_t)4 << 20)
 
 uint32_t nh_converted(nh_part *p, int pin, uint32_t code, uint32_t most) {
     nh_device *d = device_of(p);

@@ -415,6 +415,15 @@ static void put_ranges(const nh_device *d) {
     }
 }
 
+/* With what is not over yet, which may still become another event. */
+static void put_events(nh_device *d) {
+    nh_tape *t = nh_tape_at(d, NH_EVENTS);
+    size_t length = t->length;
+    nh_last_gates(d);
+    put_text(t->bytes, t->length);
+    nh_cut(t, length, t->length - length);
+}
+
 static bool report(reader *r) {
     if (!complete(r)) {
         return false;
@@ -433,6 +442,7 @@ static bool report(reader *r) {
         put_curves(d);
         const nh_tape *readings = nh_tape_at(d, NH_READINGS);
         put_text(readings->bytes, readings->length);
+        put_events(d);
         put_u64(d->unread);
         put_ranges(d);
         const nh_tape *seen = nh_tape_at(d, NH_SEEN);
@@ -465,6 +475,7 @@ static bool counts(reader *r) {
         put_u32(0); /* curves */
         put_u64(d->curve_step);
         put_text("", 0); /* readings */
+        put_text("", 0); /* events */
         put_u64(0);
         put_ranges(d);
         put_text("", 0);

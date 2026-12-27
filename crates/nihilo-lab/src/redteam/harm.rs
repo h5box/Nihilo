@@ -323,6 +323,7 @@ mod tests {
             nowhere: Vec::new(),
             undebugged: Vec::new(),
             readings: Vec::new(),
+            events: Vec::new(),
             unread: 0,
             tried: None,
             worn: Vec::new(),

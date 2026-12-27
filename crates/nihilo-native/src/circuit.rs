@@ -58,11 +58,10 @@ pub fn source(d: &Design) -> Result<String, Diags> {
     Ok(tables::source(&plan::Plan::of(d)))
 }
 
-/// The same for `rt/small.c`. A board with a motor has its supplies parted: whoever solves the bridge in every period of its control
-/// need not solve with it what else hangs on the same volts.
-pub fn source_small(d: &Design) -> Result<String, Diags> {
-    let motor = fastest_mean(d).is_some();
-    Ok(tables::source(&if motor { plan::Plan::small(d) } else { plan::Plan::of(d) }))
+/// The same for `rt/small.c` with its supplies parted: whoever solves the bridge in every period of its control need not solve with it
+/// what else hangs on the same volts.
+pub(crate) fn source_small(d: &Design) -> Result<String, Diags> {
+    Ok(tables::source(&plan::Plan::small(d)))
 }
 
 /// Where the current of a part with a model enters it: at the supply that starts and stops the model,
