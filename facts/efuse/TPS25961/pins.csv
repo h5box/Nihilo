@@ -1,0 +1,8 @@
+pad,name,kind
+1,OUT,power-out
+2,OVLO,input
+3,ILIM,analog
+4,GND,ground
+5,EN/UVLO,input
+6,IN,power-in
+EP,EP,ground

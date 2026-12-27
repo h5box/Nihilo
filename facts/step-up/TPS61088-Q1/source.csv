@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TPS61088-Q1 10-A Fully-Integrated Synchronous Boost Converter,,,,,1
+document,SLVSE52A,,,,,1
+revision,A,,,,,1
+date,NOVEMBER 2018,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps61088-q1.pdf,,,,,-
+sha256,bc73acc0edc8bf7f34befadd101c748f2cb2689437356443cea1b1f66187890e,,,,,-
+pages,35,,,,,-
+number,TPS61088QRHLRQ1,VQFN-20,-40C..125C,reel 3000,-,27
+number,TPS61088QRHLTQ1,VQFN-20,-40C..125C,reel 250,-,27

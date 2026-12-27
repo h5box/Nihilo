@@ -1,0 +1,45 @@
+item,least,typical,most,unit,condition,page
+on_ohms,-,132,240,mohm,vin=2.7V..4.5V iout=1A rilim=34.48kohm,6
+quiescent_current,-,130,165,uA,vin=12V; -40C..125C OUT=Open VEN/UVLO=2V VOVLO=1V ILIM=Open,6
+shutdown_current,-,0.6,1.5,uA,vin=12V; ISD VEN<VSD(F) -40C..125C,6
+limit_constant,-,50000,-,V,-; RILIM=50000/ILIM for ILIM>=200mA,17
+limit_set,-,0.212,-,A,rset=250kohm; TJ=25C,6
+limit_set,-,0.516,-,A,rset=100kohm; TJ=25C,6
+limit_set,-,0.856,-,A,rset=62.5kohm; TJ=25C,6
+limit_set,1.189,1.45,1.711,A,rset=34.48kohm; TJ=25C,6
+limit_set,-,2.36,-,A,rset=25kohm; TJ=25C,6
+limit_open,-,0.116,-,A,-; TJ=25C,6
+fast_trip,-,8.25,-,A,-,6
+fast_delay,-,5,-,us,-,7
+overload,-,limit,-,-,-,17
+after_fault,-,retry,-,-,-,19
+retry_time,-,110,-,ms,-,7
+overvoltage_rise,5.55,5.98,6.5,V,-; VOVP(R) OVLO=GND TJ=25C,6
+overvoltage_fall,-,5.87,-,V,-; fixed internal OVP falling threshold in block diagram,14
+clamp_voltage,-,-,-,-,-,-
+slope_current,-,-,-,-,-,-
+slope_gain,-,-,-,-,-,-
+slope_open,-,-,-,-,-,-
+monitor_gain,-,-,-,-,-,-
+reverse,-,diode,-,-,-,14
+reverse_threshold,-,-,-,-,-,-
+fault_ohms,-,-,-,-,-,-
+fault_low,-,-,-,-,isink=,-
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,1.2,1.24,1.27,V,-,6
+enable_fall,1.1,1.132,1.16,V,-,6
+enable_active,-,high,-,-,-,3
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,0.1,uA,-; IENLKG -0.1..0.1uA VEN/UVLO=2V,6
+lockout_rise,2.46,2.54,2.61,V,-,6
+lockout_fall,2.31,2.42,2.54,V,-,6
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,39.0,-,C/W,-,5
+theta_jc_bottom,-,16.8,-,C/W,-,5
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,170,-,C,-,6
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,30,-,C,-,6
+counts_from,-,IN,-,-,pin=OUT,4

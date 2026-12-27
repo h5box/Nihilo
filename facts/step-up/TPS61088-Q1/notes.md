@@ -1,0 +1,9 @@
+- Cover SLVSE52A rev A dated NOVEMBER 2018 (35 pages); Package Option Addendum (p27-28) dated 10-Nov-2025; Pack Materials (p29-30) dated 7-Jan-2021; RHL0020A drawing 4219071 / A (p32-34) dated 05/2017.
+- Excluded orderables per forms.md §2: TPS61088QRHLRQ1.A and TPS61088QRHLTQ1.A (.A suffix). Catalog device TPS61088 is only cross-referenced on p28.
+- Pad 21 (PGND thermal pad) is recorded as EP (ground); NC pins 11 and 12 have no internal connection (p4 recommends tying them to PCB ground for thermal dissipation).
+- VCC_UVLO is 2.1 V typ falling (p6); lockout_* uses VIN_UVLO. EN has an 800 kΩ pull-down (p6, p11) but enable_open is - (not stated); VENH/VENL are under MAX/MIN so recorded in enable_rise/enable_fall.
+- Contradictions: §8.1 (p10) cites 21.3 mΩ/24.4 mΩ MOSFETs vs EC (p6) 18.0 mΩ/19.5 mΩ typ; §8.3.4 (p12-13) gives 11 A (PFM)/9.4 A (FPWM) and -1.5 A margin for RILIM=49.9 kΩ vs EC (p6) 11.4 A/8.7 A typ and §9.2.2.3 (p16) -1.3 A; Fig. 13 caption (p15) says 3 A vs 2 A in schematic/Table 1.
+- EC table also lists VREF 1.212 V typ in PFM mode (PWM recorded), fSW 2000 kHz typ at RFREQ=53.6 kΩ (range 200 kHz-2.2 MHz, p1), and ILIM 7.2/8.7/10.5 A in FPWM mode (p6).
+- Unprinted/omitted: amps (not in §7.3; p1 cites 10 A switch current), watts (p24 gives formula only), start_voltage, off_time_least, duty_most, softstart_time (external C), power_gm (p19 gives Rsense=0.08 Ω), enable_current, land_outer, land_inner. disconnects=no due to high-side MOSFET body diode (p11, Fig. 18 p21).
+- Fig. 13 (p15) uses L1=1.2 µH, C1=10 µF (+0.1 µF), C4=47 µF (+1 µF); §7.3 values (p5) are recorded in values.csv.
+- RHL0020A (p32-33): 4-sided leads (end pairs 1-20, 10-11 at 1.5 mm pitch; vertical land centres (4.3) mm); pad 21 has four 0.2 mm tabs (2X 0.55 mm). On p33, (2.05) x (3.05) mm is the solder mask opening (SMD, 0.07 mm min copper overlap), so land_below_across/land_below_along are -.

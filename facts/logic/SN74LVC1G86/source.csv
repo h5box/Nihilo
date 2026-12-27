@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SN74LVC1G86 Single 2-Input Exclusive-OR Gate,,,,,1
+document,SCES222R,,,,,1
+revision,R,,,,,1
+date,August 2026,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn74lvc1g86.pdf,,,,,-
+sha256,2012506931c5c64be8fd27f2dc73e10b99a41ab00fd5a31fe374f75b5a5a4654,,,,,-
+pages,33,,,,,-
+number,SN74LVC1G86DBVR,SOT-23-5,-40C..125C,reel 3000,-,14
+number,SN74LVC1G86DBVT,SOT-23-5,-40C..125C,reel 250,-,14
