@@ -122,7 +122,7 @@ sha256 = "fd7c9eb6cbecfeccc22a23823a397228f1a809928cdcf0aa9adb0056757db2e5"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "8f2d272531186ff727800bdb2c8651cbd633d10d7ef3829d754448f3729d40de"
+sha256 = "d8c42fa1aa4563f9f51a689986be57a5bfe1a77867c3eb88fd330fad46d5f73d"
 
 [packages."model/converter"]
 version = "1.0.0"
