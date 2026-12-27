@@ -9,4 +9,4 @@ goes down on its knees, gets up and waves, and writes `build/watch/squat/film.ht
 behind twice its gear in legs and waist. What is seen says how it moves, not that anything passes; the command names the joint that was asked for more than
 its numbers were made for, and the second.
 
-Its feet meet the floor with four corners each, everything else with some balls in it: enough to lie on, not its exact shape. Links are kept apart by the ranges of their joints, one by one, not while it moves.
+Its feet meet the floor, and when it falls two balls within each longer link. Links are kept apart by the ranges of their joints, one by one, not while it moves.

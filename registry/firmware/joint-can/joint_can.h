@@ -14,6 +14,7 @@
 /* Identifier = kind + node. The lower one wins the bus. */
 enum {
     JOINT_CAN_STOP = 0x000,    /* no data: every node it reaches lets go as after silence */
+    JOINT_CAN_BEAT = 0x080,    /* to all: the moves that wait for it count from now on. No node, no answer */
     JOINT_CAN_COMMAND = 0x100, /* to a node, answered at once */
     JOINT_CAN_ANSWER = 0x180,  /* from it; also unasked when a fault comes */
     JOINT_CAN_REQUEST = 0x200, /* parameters and actions */
@@ -26,7 +27,9 @@ typedef struct {
     uint8_t data[64];
 } joint_can_frame;
 
-enum { JOINT_CAN_OFF, JOINT_CAN_MOVE };
+/* A held move is answered at once and obeyed with the next beat, by all joints of all buses at the same moment. One
+ * that a joint has when a beat with another counter comes is thrown away: it is of another time. */
+enum { JOINT_CAN_OFF, JOINT_CAN_MOVE, JOINT_CAN_HELD };
 
 /* 16 bytes. torque = kp (position - p) + kd (speed - v) + torque, within +-limit. In steps of
  * 1 urad, 0.01 rad/s, 0.01 Nm, 0.1 Nm/rad, 0.01 Nm s/rad. */
@@ -78,6 +81,9 @@ enum {
 void joint_can_put_command(joint_can_frame *f, uint8_t node, const joint_can_command *c);
 /* False for a frame of another length, version or kind. */
 bool joint_can_get_command(const joint_can_frame *f, joint_can_command *c);
+/* For the held moves with this counter. */
+void joint_can_put_beat(joint_can_frame *f, uint8_t counter);
+bool joint_can_get_beat(const joint_can_frame *f, uint8_t *counter);
 void joint_can_put_answer(joint_can_frame *f, uint8_t node, const joint_can_answer *a);
 bool joint_can_get_answer(const joint_can_frame *f, joint_can_answer *a);
 void joint_can_put_request(joint_can_frame *f, uint8_t node, uint8_t operation, uint8_t tag, uint16_t index,

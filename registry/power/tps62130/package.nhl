@@ -7,8 +7,9 @@ use model/converter
 // 1.6 A, and it goes on trying. FB follows 0.64 of the voltage at SS until its 0.8 V are reached; without a capacitor
 // there it is quickest, here 25 us with 50 pF of its own, an estimate, as is that 2 kohm empty the capacitor while the
 // chip is off. The period is constant, where the chip's own varies with the voltages (figure 9-20): it looks at FB and the
-// coil once in a period, and a step from 0.5 to 3 A costs 0.24 V, where figure 9-32 has 0.18 V. The edges cost
-// 10 ns times input voltage and current and 0.5 nC in each period, from figure 9-10 with 21 mohm in the coil.
+// coil once in a period, and a step from 0.5 to 3 A costs 0.21 to 0.22 V, where figure 9-32 has 0.18 V, and 0.21 V with
+// its spikes. The edges cost 10 ns times input voltage and current and 0.5 nC in each period, from figure 9-10 with 21 mohm
+// in the coil.
 // Left out: the thermal shutdown, the 50 us from EN to the first pulse, that VOS holds the output at 7.4 V when FB
 // comes off, that FSW must be low at the start.
 // Plugged in live at the end of a cable, its input needs `Hybrid(56uF)` beside the ceramic: see `model/converter`.

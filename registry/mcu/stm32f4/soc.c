@@ -29,6 +29,7 @@
 #include "soc/can.c"
 #include "soc/usb.c"
 #include "soc/crc.c"
+#include "soc/rng.c"
 /* clang-format on */
 
 /* Where memory lies in the state, or NULL */

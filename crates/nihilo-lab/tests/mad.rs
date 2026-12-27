@@ -380,7 +380,6 @@ fn machines_of_another_reader() {
     // And a chip that gets its supply only by the body diode of a regulator: the diode is in the circuit, for the document
     // names it, but nobody promises a supply by it.
     let unseen = ["chip-without-a-model", "no-ground-wire", "supply-hoped-for-through-a-regulator"];
-    let unsolved = ["boost-converter-with-a-shunt"];
     let cases = Path::new(env!("CARGO_MANIFEST_DIR")).join("../nihilo-check/tests/stop-cases");
     let mut all: Vec<_> = std::fs::read_dir(cases).unwrap().map(|e| e.unwrap().path()).collect();
     all.sort();
@@ -390,13 +389,6 @@ fn machines_of_another_reader() {
         let to = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("mad-case-{name}"));
         copy(dir, &to);
         let r = attacked(&to, &["mad"]);
-        // The simulator gives up at a coil that rings without end, and says so.
-        if unsolved.contains(&name.as_str()) {
-            if (r.attacks[0].verdict, r.attacks[0].findings[0].code.as_str()) != (Verdict::Unknown, "R007") {
-                wrong.lock().unwrap().push(format!("{name} is solved now"));
-            }
-            return;
-        }
         let (verdict, said) = halt(&r);
         let alive = std::fs::read_to_string(dir.join("case.txt")).unwrap().contains("kind = proof") && !unseen.contains(&name.as_str());
         if verdict != if alive { Verdict::Damaged } else { Verdict::Unharmed } {

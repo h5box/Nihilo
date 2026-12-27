@@ -32,9 +32,8 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
    [examples/arm6/README.md, "What is not modelled"]
 6. **A rod to the elbow.** Of the 2.9 Nm that hold the arm stretched out 2.1 are the link with the elbow's drive. With that drive at the shoulder the same motors
    hold about 0.5 kg for long, not 0.03: by hand. It takes a closed chain of links. [`nihilo -C examples/arm6 motion`; docs/LIMITS.md, "What a source cannot say"]
-7. **A whole run of `examples/arm-driver` with its second way to switch off.** The second transistor, with a contact and a driver of its own, is there since 27 December, and the faults
-   around the stop leave no servo on. `nihilo fab` stopped on 27 December at 71 °C beside the button, where 70 are allowed: what empties the
-   servos' supply works only after a stop since then. It has to run to its end anew, with every fault. [docs/STATUS.md]
+7. **What the whole run of `examples/arm-driver` left open.** It went to its end on 27 December: 28 scenarios, 75 promises, 572 attacks. Four more attacks are judged by no
+   scenario, two faults of its microcontroller's clock were not played, and the test of the finished board finds 56 % of the mistakes. [docs/STATUS.md]
 
 ## 3. From an arm to something that walks
 
@@ -44,7 +43,7 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
    learned with these legs. [examples/duck/README.md]
 2. **Speed.** A second of the arm takes some 130 s of one core, so nobody has played ten minutes of work, in which motors get warm. Units take steps
    of their own length, also behind the switch of a stop, and no single cluster is half of the work any more. `nihilo watch` moves a machine with joints of a few numbers
-   (`nh_reduced`), only to be looked at; its numbers still have to come out of full runs, and the worst second of a joint has to go back into one. [`nihilo -C examples/arm6 sim move`; docs/ARCHITECTURE.md, `reduced`]
+   (`nh_reduced`), only to be looked at; the worst second of a joint goes back into a full run of it alone with `--judge`. The servos have no such run yet. [`nihilo -C examples/arm6 sim move`; docs/ARCHITECTURE.md, `reduced`]
 3. **More joints.** `joint-group` takes eight, and one bus reaches eight 700 times a second at 80 % load. A humanoid needs several buses that keep one time.
    [registry/firmware/joint-group/joint_group.h; docs/JOINT.md]
 4. **The machine as a whole**: `safety`, cost, the current of its supply, tolerances, shorts between wires, a joint that somebody throws. [docs/LIMITS.md, "Machines"]
@@ -97,5 +96,9 @@ back as a small model of a few numbers, which the simulator plays. What two chip
 9. **Whoever puts it together**, as a package that says what it can: the shape of its jaws, what it lifts, where it reaches, how exact it is. A hand, one arm and two arms
    are the same question then. M009 looks at the way of a part and M010 at the key of a screw; nobody looks at the hand that holds the part. First what
    helps everybody: parts that come from above, with chamfers, one kind of screw, two faces to hold them by.
+10. **Something to start from.** `nihilo init` has five starts: blank, battery, wifi, sentinel, lever. An arm, a gripper and something that walks are missing: each
+   as small as it can be and still pass `check` and `sim`, made of the joints and boards in `examples`, so that an agent changes what is there and begins with no empty
+   file. What a library of components is to whoever writes a page the circuits in `registry/block` are here; ten of the 21 are drafts, for no device with them has been
+   through a whole `fab`. With [`nihilo dev`](view.md) beside both, writing hardware is close to writing a page.
 
 Three devices would measure most of it: a sign of electronic paper that lives half a year on its battery, a soldering iron at a USB-C charger, and a 3D printer.

@@ -117,7 +117,8 @@ class Engine {
   }
 
   show() {
-    this.tell({ is: "row", row: new Float32Array(this.x.memory.buffer, this.x.row(), this.size).slice() });
+    const beyond = this.setup.joints.map((_, i) => this.x.beyond(i));
+    this.tell({ is: "row", row: new Float32Array(this.x.memory.buffer, this.x.row(), this.size).slice(), beyond });
   }
 
   does(m) {

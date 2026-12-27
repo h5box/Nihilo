@@ -41,6 +41,9 @@ typedef struct {
     float period_s;
     uint16_t missing; /* ticks without an answer, or without following, until a joint counts as lost */
     float patience_s; /* without a word from the computer */
+    /* The joints hold each command until a frame JOINT_CAN_BEAT with its counter, for a hub with several buses:
+     * package firmware/joint-buses. Each command says where the joint should be one tick later, when it is obeyed. */
+    bool by_beat;
     int joints;
     joint_group_member member[JOINT_GROUP_MOST];
 } joint_group_config;
@@ -94,7 +97,17 @@ typedef struct {
     float to[JOINT_GROUP_MOST];    /* where joint_group_go() sends them */
     float usual[JOINT_GROUP_MOST]; /* rad that they lag behind, without what is sudden */
     bool goes;                     /* to `to`, and not to rest */
-    int waits_for;                 /* a joint, or -1 */
+
+    /* joint_group_go_at() */
+    uint16_t ahead; /* ticks until they set out; 0: there is no such goal */
+    bool thinks;
+    motion_work work;
+    float coming[JOINT_GROUP_MOST], least;
+    motion_state from[JOINT_GROUP_MOST];
+    motion_limits limits[JOINT_GROUP_MOST];
+    motion_way next[JOINT_GROUP_MOST];
+
+    int waits_for; /* a joint, or -1 */
     uint32_t waited, since_start;
     bool ran[JOINT_GROUP_MOST];   /* since the start */
     bool eases[JOINT_GROUP_MOST]; /* yields as soon as it has braked */
@@ -114,6 +127,16 @@ bool joint_group_start_some(joint_group *g, uint32_t which);
 /* A new goal for all, at any time, also while they move. They arrive together. False if one of the goals
  * is outside the range or no number, or the group is not on: then nothing changes. */
 bool joint_group_go(joint_group *g, const float *to);
+/* The same, but they arrive no sooner than after `least` seconds; and how long they would need from now on. With both,
+ * groups that know nothing of each other arrive together. */
+bool joint_group_go_in(joint_group *g, const float *to, float least);
+float joint_group_seconds(const joint_group *g, int joint, float to);
+/* The same, but they set out in the tick that comes as the `ahead`th from now, 1 or more, and until then do what they
+ * did. What has to be computed for that, half a millisecond for each joint on an STM32G4, is done by
+ * joint_group_think() in steps of some 20 us; the tick does what is left. Only the last goal counts. */
+bool joint_group_go_at(joint_group *g, const float *to, float least, uint16_t ahead);
+/* False: there is nothing to compute. */
+bool joint_group_think(joint_group *g);
 /* To rest within the limits, and held there, ready for the next goal. Each joint for itself: the arm
  * leaves its way a little. */
 void joint_group_rest(joint_group *g);

@@ -94,6 +94,18 @@ bool joint_can_get_command(const joint_can_frame *f, joint_can_command *c) {
     return true;
 }
 
+void joint_can_put_beat(joint_can_frame *f, uint8_t counter) {
+    *f = (joint_can_frame){.id = JOINT_CAN_BEAT, .length = 2, .data = {counter & 15, JOINT_CAN_VERSION}};
+}
+
+bool joint_can_get_beat(const joint_can_frame *f, uint8_t *counter) {
+    if (f->id != JOINT_CAN_BEAT || f->length != 2 || f->data[1] != JOINT_CAN_VERSION) {
+        return false;
+    }
+    *counter = f->data[0] & 15;
+    return true;
+}
+
 void joint_can_put_answer(joint_can_frame *f, uint8_t node, const joint_can_answer *a) {
     *f = (joint_can_frame){.id = (uint16_t)(JOINT_CAN_ANSWER + node), .length = 16};
     f->data[0] = (uint8_t)((a->state & 15) | (a->counter & 15) << 4);
