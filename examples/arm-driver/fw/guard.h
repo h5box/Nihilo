@@ -7,7 +7,7 @@
  *
  *     run      the computer leads
  *     hold     every servo that has its torque on holds where it is; the computer may read, but what
- *              it writes no longer reaches the servos
+ *              it writes no longer reaches the servos. Has it told each of them to let go, the arm sinks
  *     sink     the torque goes down within SINK_MS, so that the arm sinks instead of falling
  *     off      the servos have no supply
  *
@@ -142,6 +142,7 @@ typedef struct {
     uint8_t mode;
     bool torque, moving;
     bool to_hold;      /* has not been told yet to stay where it is */
+    bool let_go;       /* a program wanted to switch its torque off since it holds */
     uint16_t position; /* as in the register */
     uint16_t ma;
     uint8_t temperature, faults;

@@ -70,7 +70,7 @@ sha256 = "fd7c9eb6cbecfeccc22a23823a397228f1a809928cdcf0aa9adb0056757db2e5"
 
 [packages."mcu/esp32c3"]
 version = "1.0.0"
-sha256 = "9c6768cd86412dc5a3e50178cd636982db35385fc0232473f6e462f01e0239fe"
+sha256 = "fb9629d5e0abab1ea717de41500a8f5d7f6e1f2b1e6ee2b2e19bef2dbb2e77ad"
 
 [packages."model/regmap"]
 version = "1.0.0"
@@ -123,6 +123,10 @@ sha256 = "345c749cbe72fa61219c14301ad4b8814d2b8b72e991794b45dfc363256c7e66"
 [packages."switch/ts1187a"]
 version = "1.0.0"
 sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
+
+[packages."transistor/ao3400a"]
+version = "1.0.0"
+sha256 = "42292a0372de415691b0ab588c2cc6f44d359b6492559ec9707dbab4bf4c14a2"
 
 [packages."transistor/mosfet"]
 version = "1.0.0"

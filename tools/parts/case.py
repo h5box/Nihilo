@@ -1,6 +1,7 @@
 """The pads and the body of a case. Pads come from the maker's land pattern; without one the language works them out by
 IPC-7351 from the drawing of the case."""
 
+import math
 import re
 from sheet import Missing, number, plain
 
@@ -8,6 +9,8 @@ from sheet import Missing, number, plain
 DRILL_ROOM = 0.1
 # Copper around a hole on each side where the maker draws none, and what has to stay between two rings. Estimates.
 RING, GAP = 0.35, 0.6
+# The metal below a case: no opening for the paste is longer, mm, and together they cover this share, as in the makers' own stencils.
+PASTE, COVER = 2.0, 0.67
 
 
 def mm(value):
@@ -120,9 +123,19 @@ def turned(product, contacts):
     if row:
         dx = (min(p[1] for p in row) + max(p[1] for p in row)) / 2
         dy = row[0][2] if product.text("facing") == "side" else (min(p[2] for p in row) + max(p[2] for p in row)) / 2
+        if "EP" in contacts:
+            # A case without legs lies in the middle of its copper, whose rows need not be alike.
+            dx = (min(p[1] - (p[3] or 0) / 2 for p in row) + max(p[1] + (p[3] or 0) / 2 for p in row)) / 2
         for pad in pads:
             pad[1], pad[2] = pad[1] - dx, pad[2] - dy
     return pads
+
+
+def windows(x, y, w, h):
+    """The openings for the paste on the metal below a case: under one that is open all over the part swims."""
+    across, along = (max(1, math.ceil(side / PASTE)) for side in (w, h))
+    one, other = (math.sqrt(COVER) * side for side in (w / across, h / along))
+    return [(x + w * ((i + 0.5) / across - 0.5), y + h * (0.5 - (j + 0.5) / along), one, other) for i in range(across) for j in range(along)]
 
 
 def lines(pads):
@@ -144,7 +157,9 @@ def lines(pads):
         else:
             if w is None:
                 raise Missing("lands " + num + ": its size")
-            out.append("pad %s rect %s x %s %s" % (num, mm(w), mm(h), at))
+            below = num == "EP" and min(w, h) > PASTE
+            out.append("pad %s rect %s x %s %s%s" % (num, mm(w), mm(h), at, " no-paste" if below else ""))
+            out += ["pad EP rect %s x %s at %s %s" % tuple(mm(v) for v in (one[2], one[3], one[0], one[1])) for one in (windows(x, y, w, h) if below else [])]
     return out, guessed
 
 

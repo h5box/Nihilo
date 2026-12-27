@@ -267,6 +267,37 @@ fn a_slow_pass_has_no_levels_of_its_own() {
     }
 }
 
+/// A contact joins a charged wire with an input that lies at ground: that is high within a picosecond, and was low all the same.
+#[test]
+fn a_contact_that_closes_ends_the_level_before_it() {
+    for (way, kind) in WAYS {
+        let mut b = Bench::new();
+        b.supply("V3V3", 3.3);
+        b.source("host", "V3V3", 3.3, 0.01);
+        b.capacitor("bulk", "V3V3", "GND", 1e-6);
+        b.source("feed", "X", 12.0, 8.2e3);
+        b.element("cx", Capacitor, &["X", "GND"], &[("farads", 1e-10), kind[0], kind[1]]);
+        b.element("contact", Switch, &["X", "IN"], &[("ron", 0.01), ("roff", 1e12), ("closed", 1.0)]);
+        b.resistor("r", "IN", "GND", 3.9e3);
+        b.element("c", Capacitor, &["IN", "GND"], &[("farads", 1e-10), kind[0], kind[1]]);
+        let pins = [
+            (pin("VDD", PinKind::PowerIn), Some("V3V3")),
+            (pin("VSS", PinKind::Ground), Some("GND")),
+            (io("P", PinKind::Input), Some("IN")),
+        ];
+        b.chip("u", Some("VDD"), 1.24, 1.14, &pins);
+        let d = Device::of(&b);
+        let closed = d.param("contact.e.closed");
+        let mut s = Script::default();
+        s.at(1e-3, at_once(closed, 0.0)).at(2e-3, at_once(closed, 1.0));
+        for fidelity in BOTH {
+            let (n, what) = (d.run(&measured(&s, 3e-3), &[fidelity]).net(d.net("IN")), format!("{way} {fidelity}"));
+            near(&what, n.highest_low, 0.0, 5e-3);
+            close(&what, n.lowest_high, 12.0 * 3.9 / 12.1, 0.01);
+        }
+    }
+}
+
 /// The pin of a charge pump or a bootstrap stands far more above its supply than a diode leaves it: 13.3 V on the net of
 /// a pin at 3.3 V are 13.3 V where its datasheet says so, and 3.3 V + 0.65 V + 2 ohm where it says up to 1 V.
 #[test]

@@ -1,0 +1,26 @@
+# TI SBOSA30D, pages 2 and 3, table 5-1
+part,pad,name,kind
+Ina241a1,1,IN_N,analog
+Ina241a1,2,GND,ground
+Ina241a1,3,REF2,analog
+Ina241a1,4,NC,ground
+Ina241a1,5,OUT,analog
+Ina241a1,6,VS,power-in
+Ina241a1,7,REF1,analog
+Ina241a1,8,IN_P,analog
+Ina241a4,1,IN_N,analog
+Ina241a4,2,GND,ground
+Ina241a4,3,REF2,analog
+Ina241a4,4,NC,ground
+Ina241a4,5,OUT,analog
+Ina241a4,6,VS,power-in
+Ina241a4,7,REF1,analog
+Ina241a4,8,IN_P,analog
+Ina241a5,1,IN_N,analog
+Ina241a5,2,GND,ground
+Ina241a5,3,REF2,analog
+Ina241a5,4,NC,ground
+Ina241a5,5,OUT,analog
+Ina241a5,6,VS,power-in
+Ina241a5,7,REF1,analog
+Ina241a5,8,IN_P,analog

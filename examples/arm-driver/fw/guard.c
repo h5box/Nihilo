@@ -139,7 +139,7 @@ static void hold(guard *g, guard_why why, uint8_t who, uint32_t now) {
         return;
     enter(g, GUARD_HOLD, now);
     for (uint8_t i = 0; i < g->known; i++)
-        g->servos[i].to_hold = true, g->servos[i].runs = 0;
+        g->servos[i].to_hold = true, g->servos[i].runs = 0, g->servos[i].let_go = false;
 }
 
 static void cut(guard *g, guard_why why, uint8_t who, uint32_t now) {
@@ -424,15 +424,50 @@ static uint8_t sum_of(const uint8_t *q, size_t n) {
     return (uint8_t)~sum;
 }
 
+/* A goal in the same packet would switch it on again. */
+static bool lets_go(const written *w) {
+    return covers(w, SERVO_REG_TORQUE, 1) && w->data[SERVO_REG_TORQUE - w->at] != 1 && !covers(w, SERVO_REG_GOAL, 2);
+}
+
+/* A program takes its leave while the arm is held. It cannot know COMMAND_SINK: LeRobot tells one servo after the other
+ * to let go. None of them hears it, but once all that hold have been named the arm sinks. */
+static void takes_leave(guard *g, uint8_t *q, size_t n, uint32_t now) {
+    if (q[4] == SERVO_WRITE_LATER || q[n - 1] != sum_of(q, n))
+        return;
+    written w;
+    for (size_t next = 0; writes(q, n, &next, &w);)
+        for (uint8_t i = 0; i < g->known; i++) {
+            guard_servo *s = &g->servos[i];
+            if (w.id != s->id && w.id != SERVO_EVERYBODY)
+                continue;
+            if (lets_go(&w))
+                s->let_go = true;
+            else if (covers(&w, SERVO_REG_TORQUE, 1) || covers(&w, SERVO_REG_GOAL, 2))
+                s->let_go = false;
+        }
+    bool some = false;
+    for (uint8_t i = 0; i < g->known; i++) {
+        if (g->servos[i].torque && !g->servos[i].let_go)
+            return;
+        some |= g->servos[i].torque;
+    }
+    if (some)
+        obey(g, COMMAND_SINK, now);
+}
+
 /* Puts the place that a servo may go to by now over the one that the program wants. False: not
  * known yet where it is, and the packet has to wait for the next one. */
 static bool catches_up(guard *g, const written *w) {
     guard_servo *s = find(g, w->id);
+    const bool loose = lets_go(w);
     if (w->id == SERVO_EVERYBODY) {
-        for (uint8_t i = 0; i < g->known; i++)
-            if (g->servos[i].behind)
-                return false;
-        return true;
+        bool behind = false;
+        for (uint8_t i = 0; i < g->known; i++) {
+            behind |= g->servos[i].behind;
+            if (loose)
+                g->servos[i].wanted = false;
+        }
+        return loose || !behind;
     }
     if (s && covers(w, SERVO_REG_TORQUE_LIMIT, 2))
         s->before = 0; /* the program has decided */
@@ -514,6 +549,8 @@ static void forward(guard *g, uint32_t now) {
         return;
     }
     if (g->state != GUARD_RUN && (!packet || moves_something(code) || g->state == GUARD_OFF)) {
+        if (packet && g->state == GUARD_HOLD)
+            takes_leave(g, q, n, now);
         take(g, n);
         return;
     }

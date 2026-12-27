@@ -1,6 +1,10 @@
 /* A step-down converter of which every number is a parameter: what the maker's table says and, where it says nothing,
  * the estimates that the package names. How it decides stands in model/converter.
  *
+ * STEP_DOWN_MODES is for a part that reads a divider at MODE once when its supply comes: rows of the share of
+ * STEP_DOWN_SUPPLY at MODE, from the lowest, with the frequency and the limit of the low side that each stands for. It
+ * reads STEP_DOWN_WAITS seconds after STEP_DOWN_SUPPLY has STEP_DOWN_READY volts, and starts then.
+ *
  * STEP_DOWN_DIODE, in step-down/diode.c, is for a part whose lower switch is a diode on the board. */
 #ifdef STEP_DOWN_DIODE
 #define CONVERTER_DIODE STEP_DOWN_DIODE
@@ -43,6 +47,10 @@ typedef struct step_down {
 #ifdef PARAM_SET_OHMS
     bool paced; /* the resistor has been looked at */
 #endif
+#ifdef STEP_DOWN_MODES
+    bool chosen;   /* MODE has been read */
+    nh_time ready; /* when it will have been; 0: STEP_DOWN_SUPPLY is still too low */
+#endif
 } step_down;
 
 #ifdef PARAM_SET_OHMS
@@ -80,6 +88,21 @@ static bool time_pulses(nh_part *p, step_down *s) {
     s->numbers.lag = nh_param(p, PARAM_LAG) / share;
     converter_paces(p, &s->numbers, &s->control);
     return true;
+}
+#endif
+
+#ifdef STEP_DOWN_MODES
+static void choose(nh_part *p, step_down *s) {
+    static const double modes[][3] = STEP_DOWN_MODES;
+    double share = nh_volts(p, PIN_MODE) / nh_volts(p, STEP_DOWN_SUPPLY);
+    size_t n = 0;
+    while (n + 1 < sizeof modes / sizeof *modes && share > (modes[n][0] + modes[n + 1][0]) / 2)
+        n++;
+    s->numbers.hertz = modes[n][1];
+    s->numbers.most_after = modes[n][2];
+    s->numbers.lag = nh_param(p, PARAM_LAG) * nh_param(p, PARAM_HERTZ) / modes[n][1];
+    s->chosen = true;
+    nh_tune(p, ELEM_STAGE_HERTZ, s->numbers.hertz);
 }
 #endif
 
@@ -126,6 +149,9 @@ static void power(nh_part *p, void *state, bool on) {
     s->paced = false;
     nh_tune(p, ELEM_STAGE_HERTZ, s->numbers.hertz);
 #endif
+#ifdef STEP_DOWN_MODES
+    s->chosen = false;
+#endif
     converter_power(p, &s->numbers, &s->control, on);
 #ifdef ELEM_DISCHARGE_CLOSED
     nh_tune(p, ELEM_DISCHARGE_CLOSED, on && !nh_level(p, CONVERTER_EN));
@@ -134,6 +160,23 @@ static void power(nh_part *p, void *state, bool on) {
 
 static void wake(nh_part *p, void *state) {
     step_down *s = state;
+#ifdef STEP_DOWN_MODES
+    if (!s->chosen) {
+        bool ready = nh_volts(p, STEP_DOWN_SUPPLY) >= STEP_DOWN_READY;
+        if (ready && s->ready > 0 && nh_now(p) >= s->ready) {
+            choose(p, s);
+            converter_begin(p, &s->numbers, &s->control);
+            return;
+        }
+        nh_time wait = (nh_time)(STEP_DOWN_WAITS * (double)NH_S);
+        if (!ready)
+            s->ready = 0;
+        else if (s->ready == 0)
+            s->ready = nh_now(p) + wait;
+        nh_wake_at(p, ready ? s->ready : nh_now(p) + wait / 8);
+        return;
+    }
+#endif
 #ifdef PARAM_SET_OHMS
     if (time_pulses(p, s))
         return;
