@@ -252,7 +252,7 @@ device BlowerDrive {
         thickness 1.6mm
         color black
         finish enig
-        rules { track 0.127mm; power-track 0.25mm; clearance 0.127mm; via 0.4mm drill 0.2mm; edge 0.3mm; part-gap 0.2mm }
+        rules { track 0.1mm; power-track 0.25mm; clearance 0.1mm; via 0.35mm drill 0.2mm; edge 0.3mm; part-gap 0.2mm }
 
         place ring_l at 2.3mm 12mm
         place ring_r at 25.9mm 12mm
@@ -292,21 +292,21 @@ device BlowerDrive {
         place cb6 bottom
         place cb6 at 20mm 7.05mm rot 180deg
         place drv bottom
-        place drv at 11.1mm 15.6mm rot 180deg
+        place drv at 11.5mm 15.6mm rot 180deg
         place mcu bottom
         place mcu at 19.9mm 15.2mm rot 90deg
         place cpump bottom
-        place cpump at 6.8mm 12.95mm rot 90deg
+        place cpump at 7.1mm 12.95mm rot 90deg
         place cdrv bottom
-        place cdrv at 6.5mm 14.95mm
+        place cdrv at 6.8mm 14.95mm
         place cgate bottom
         place cgate at 5.1mm 15.5mm rot 270deg
         place rtrip bottom
-        place rtrip at 15.1mm 14.37mm rot 90deg
+        place rtrip at 15.25mm 14.37mm rot 90deg
         place rfault bottom
-        place rfault at 15.95mm 15.9mm rot 90deg
+        place rfault at 16.03mm 15.9mm rot 90deg
         place clogic bottom
-        place clogic at 13.75mm 11.75mm rot 180deg
+        place clogic at 14.15mm 11.75mm rot 180deg
         place cmcu bottom
         place cmcu at 16mm 17.75mm rot 270deg
         place creset bottom
@@ -326,21 +326,21 @@ device BlowerDrive {
         place rfb2 bottom
         place rfb2 at 26.33mm 15.05mm rot 90deg
         place rwarm bottom
-        place rwarm at 23.25mm 11.9mm rot 270deg
+        place rwarm at 23.4mm 11.6mm rot 270deg
         place rv1 bottom
-        place rv1 at 22.45mm 11.9mm rot 270deg
+        place rv1 at 22.6mm 11.6mm rot 90deg
         place rv2 bottom
-        place rv2 at 21.65mm 11.9mm rot 90deg
+        place rv2 at 21.8mm 11.6mm rot 270deg
         place cv bottom
-        place cv at 20.85mm 11.9mm rot 90deg
+        place cv at 22.2mm 9.75mm rot 90deg
         place rled bottom
         place rled at 10.6mm 22.9mm
         place rcmd bottom
-        place rcmd at 12.45mm 2.1mm
+        place rcmd at 12.95mm 2.1mm rot 180deg
         place rtell bottom
-        place rtell at 14.1mm 2.1mm
+        place rtell at 14.57mm 2.1mm rot 180deg
         place rhold bottom
-        place rhold at 15.75mm 2.1mm
+        place rhold at 16.2mm 2.1mm rot 180deg
         test-points none
         text "A" near out_a.P
         text "B" near out_b.P
