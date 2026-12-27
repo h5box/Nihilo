@@ -313,6 +313,8 @@ code includes `cortex.h` and the linker script ends with `INCLUDE cortex.ld`; bo
 - `ram-script "fw/x-ram.ld"`: the linker script of a program that lies in the RAM alone, which `memory = "ram"` in `nihilo.toml` asks for. The
   model finds where it begins in `nh_firmware.loaded_base`.
 - `uf2 3834380118`: the number of the family in a UF2 file, for chips that appear as a drive. `nihilo firmware` then writes one.
+- `native`: start-up code and drivers can also be compiled for the computer that plays the device, where a call takes the time that it has on
+  the chip. `nh_native.h` says what the package defines for it. The small form of a device with a bridge is made so.
 - `window 10KiB at 0x10000000 of 0x20005800`: the 10 KiB from `0x10000000` on are those from `0x20005800` on.
 - `data-ram 64KiB at 0x10000000`: a second RAM without code; `nh_soc.ram` has its bytes behind those of `ram`.
 - `mapped 64KiB`: what stands at the addresses of the flash is chosen by the program, in pages of this size. The model keeps the table and
