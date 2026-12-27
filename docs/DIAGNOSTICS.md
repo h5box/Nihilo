@@ -1311,7 +1311,8 @@ range of its threshold stay unseen, too. So the search in the circuit and this b
 `sim` lets bodies pass through each other. After each scenario of a machine it looks at the recorded motion, as exactly as the solids of
 `body` are drawn, or at the `box` and `cylinder` of a link without one. The error names the moment, the angles of all joints then, the two solids
 that meet first, and how thick what the links share gets: the smallest measure across it. Nothing after that moment would happen like this. Give a
-joint a smaller `range`, take another way, or make a link shorter. A table is a link that is `fixed` to the base, or a shape of the base itself.
+joint a smaller `range`, take another way, or make a link shorter. What stands around the machine belongs into its `scene`.
+Where a `pad` of the link that hits it sinks into a box of the scene, the link may sink as deep.
 
 - Two links on one joint are not compared: they are made to be in one another there, and the `range` has to keep them apart.
 - No point goes farther than 2 mm between two looks, so what is thinner can pass a corner unseen. Less than 0.1 mm counts as touching.
@@ -1346,6 +1347,8 @@ error comes where they do so more than 1 mm farther from the axis that turns tha
 joint away from rest only.
 
 As a note: two joints at the ends of what each can reach alone, all others at rest, and links stand in each other. No `range` prevents that. The note names four pairs, and `--json` has all of them in `data.pairs`, with angles in rad or m.
+
+As a note, too: one joint alone takes the machine into its `scene`, from which angle on, in `data.scene`. A hand has to get to its table, so it is no error. Not looked at for a machine that is `loose`.
 
 What is not looked at: three and more joints away from rest, and what lies between the ends of two. No point goes farther than 2 mm between two looks,
 and less than 0.1 mm counts as touching, so a gap that is too small for a screw head or a cable is not told.
@@ -1433,6 +1436,11 @@ only a shaft, though a servo has a gear inside.
 
 A machine that stands in another one says in its `limits` for which `ambient` it is made, or is taken to stand in a room of 15 to 35 °C, and the machine around it stands in warmer or colder
 air. Give the inner one the range that it will meet and check it alone: its devices are judged by their own limits.
+
+### J045 - Something in the scene that nothing can touch
+
+`sim` lets the machine go through what stands in its `scene`, but for a `pad`: a ball on a link that a `box` holds up. Without a pad on any link, or where the scene has a
+`cylinder`, the hand goes through. J026 says so for each scenario in which it happens, and cameras do not see through it either. This warning says it before.
 
 ## Firmware and simulation
 
