@@ -459,11 +459,11 @@ tvs/SZNUP2105,pins.csv,pad 1,
 tvs/SZNUP2105,pins.csv,pad 2,
 connector/B-PH-SM4,values.csv,mated_height,
 connector/B-PH-SM4,case.csv,lead_length,
-connector/B2PS-VH,source.csv,B2PS-VH(LF)(SN),
-connector/B2PS-VH,limits.csv,ambient,
-connector/B2PS-VH,case.csv,lead_width,
-connector/B2PS-VH,case.csv,body_across,
-connector/B2PS-VH,case.csv,leads_down,
+connector/B2PS-VH,source.csv,B2PS-VH(LF)(SN),confirmed
+connector/B2PS-VH,limits.csv,ambient,confirmed
+connector/B2PS-VH,case.csv,lead_width,confirmed
+connector/B2PS-VH,case.csv,body_across,confirmed
+connector/B2PS-VH,case.csv,leads_down,confirmed
 connector/BM-GHS,source.csv,BM04B-GHS-TBT(LF)(SN),
 connector/BM-GHS,source.csv,BM06B-GHS-TBT(LF)(SN),
 connector/BM-GHS,limits.csv,ambient,
@@ -703,11 +703,11 @@ load-switch/TPS2H160-Q1,values.csv,shutdown_release,
 optocoupler/4N35M,values.csv,transfer,
 optocoupler/6N137M,values.csv,saturation,
 optocoupler/6N137M,values.csv,dark_current,
-optocoupler/HCPL-3120,limits.csv,max VO,
-optocoupler/HCPL-3120,case.csv,HCPL-3120-500E: land_outer,
-optocoupler/HCPL-3120,case.csv,HCPL-3120-500E: land_length,
-optocoupler/HCPL-3120,case.csv,HCPL-3120-500E: land_width,
-optocoupler/HCPL-3120,lands.csv,HCPL-3120-500E: pads,
+optocoupler/HCPL-3120,limits.csv,max VO,confirmed
+optocoupler/HCPL-3120,case.csv,HCPL-3120-500E: land_outer,corrected
+optocoupler/HCPL-3120,case.csv,HCPL-3120-500E: land_length,corrected
+optocoupler/HCPL-3120,case.csv,HCPL-3120-500E: land_width,corrected
+optocoupler/HCPL-3120,lands.csv,HCPL-3120-500E: pads,corrected
 optocoupler/LTV-817S,source.csv,document,confirmed
 optocoupler/LTV-817S,source.csv,revision,confirmed
 optocoupler/LTV-817S,source.csv,LTV-817S-TA1-C,confirmed
@@ -754,11 +754,11 @@ digital-isolator/ISO1540,values.csv,input_low,corrected
 digital-isolator/ISO1540,values.csv,ISO1540DR: input_low,confirmed
 digital-isolator/ISO1540,values.csv,input_rise,confirmed
 digital-isolator/ISO1540,values.csv,input_fall,confirmed
-digital-isolator/ISO1640,values.csv,input_rise,
-digital-isolator/ISO1640,values.csv,input_fall,
-digital-isolator/ISO1640,values.csv,ISO1641BDR: input_high,
-digital-isolator/ISO1640,values.csv,ISO1641BDR: input_low,
-digital-isolator/ISO1640,values.csv,ISO1641BDR: input_current,
+digital-isolator/ISO1640,values.csv,input_rise,confirmed
+digital-isolator/ISO1640,values.csv,input_fall,confirmed
+digital-isolator/ISO1640,values.csv,ISO1641BDR: input_high,confirmed
+digital-isolator/ISO1640,values.csv,ISO1641BDR: input_low,confirmed
+digital-isolator/ISO1640,values.csv,ISO1641BDR: input_current,confirmed
 connector/1050170001,values.csv,edge,confirmed
 connector/1050170001,lands.csv,pad M1,confirmed
 connector/1050170001,lands.csv,pad M2,confirmed
@@ -801,11 +801,11 @@ connector/1054500101,lands.csv,pad M1,confirmed
 connector/1054500101,lands.csv,pad M2,confirmed
 connector/1054500101,lands.csv,pad M3,confirmed
 connector/1054500101,lands.csv,pad M4,confirmed
-connector/DF40C-30,source.csv,DF40C-30DS-0.4V(51),
-connector/DF40C-30,limits.csv,volts,
-connector/DF40C-30,limits.csv,ambient,
-connector/DF40C-30,values.csv,mates,
-connector/DF40C-30,values.csv,withstand,
+connector/DF40C-30,source.csv,DF40C-30DS-0.4V(51),confirmed
+connector/DF40C-30,limits.csv,volts,confirmed
+connector/DF40C-30,limits.csv,ambient,confirmed
+connector/DF40C-30,values.csv,mates,confirmed
+connector/DF40C-30,values.csv,withstand,confirmed
 connector/DF40C-30P,source.csv,document,confirmed
 connector/DF40C-30P,source.csv,revision,confirmed
 connector/DF40C-30P,source.csv,DF40C-30DP-0.4V(51),confirmed
@@ -814,11 +814,11 @@ connector/DF40C-30P,limits.csv,ambient,confirmed
 connector/DF40C-30P,values.csv,mates,confirmed
 connector/DF40C-30P,values.csv,withstand,confirmed
 connector/DF40C-30P,values.csv,mated_height,confirmed
-connector/USB4135,case.csv,span,
-connector/USB4135,case.csv,lead_width,
-connector/USB4135,case.csv,body_across,
-connector/USB4135,case.csv,height,
-connector/USB4135,case.csv,tab_width,
+connector/USB4135,case.csv,span,confirmed
+connector/USB4135,case.csv,lead_width,confirmed
+connector/USB4135,case.csv,body_across,confirmed
+connector/USB4135,case.csv,height,confirmed
+connector/USB4135,case.csv,tab_width,confirmed
 bipolar/BC817L,values.csv,collector_base,
 bipolar/BC817L,values.csv,gain,
 bipolar/BC847BDW1,source.csv,BC846BDW1T1G,confirmed
@@ -863,11 +863,11 @@ connector/TSW-103,case.csv,TSW-103-07-G-S: body_along,
 connector/TSW-103,case.csv,height,
 connector/TSW-103,case.csv,TSW-104-07-G-S: body_along,
 connector/TSW-103,case.csv,TSW-106-07-G-S: body_along,
-switch/B3U,source.csv,document,
-switch/B3U,source.csv,revision,
-switch/B3U,pins.csv,pad 1,
-switch/B3U,pins.csv,pad 2,
-switch/B3U,values.csv,load_least,
+switch/B3U,source.csv,document,confirmed
+switch/B3U,source.csv,revision,confirmed
+switch/B3U,pins.csv,pad 1,confirmed
+switch/B3U,pins.csv,pad 2,confirmed
+switch/B3U,values.csv,load_least,confirmed
 charger/BQ25302,source.csv,revision,
 charger/BQ25302,pins.csv,pad 5,
 charger/BQ25302,pins.csv,pad 10,

@@ -15,10 +15,10 @@ DIP-8-GW,tab_width,-,-,-,mm,-
 DIP-8-GW,tab_length,-,-,-,mm,-
 DIP-8-GW,land_pitch,-,-,-,mm,-
 DIP-8-GW,land_centres,-,-,-,mm,-
-DIP-8-GW,land_outer,-,10.9,-,mm,5
+DIP-8-GW,land_outer,-,-,-,mm,-
 DIP-8-GW,land_inner,-,-,-,mm,-
-DIP-8-GW,land_length,-,2.0,-,mm,5
-DIP-8-GW,land_width,1.016,-,1.27,mm,5
+DIP-8-GW,land_length,-,-,-,mm,-
+DIP-8-GW,land_width,-,-,-,mm,-
 DIP-8-GW,land_below_across,-,-,-,mm,-
 DIP-8-GW,land_below_along,-,-,-,mm,-
 DIP-8-GW,land_tab_width,-,-,-,mm,-
