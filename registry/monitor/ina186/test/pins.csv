@@ -1,0 +1,26 @@
+# TI SBOS318B, page 3, table 5-1, column DCK
+part,pad,name,kind
+Ina186a1,1,REF,analog
+Ina186a1,2,GND,ground
+Ina186a1,3,VS,power-in
+Ina186a1,4,IN_P,analog
+Ina186a1,5,IN_N,analog
+Ina186a1,6,OUT,analog
+Ina186a2,1,REF,analog
+Ina186a2,2,GND,ground
+Ina186a2,3,VS,power-in
+Ina186a2,4,IN_P,analog
+Ina186a2,5,IN_N,analog
+Ina186a2,6,OUT,analog
+Ina186a3,1,REF,analog
+Ina186a3,2,GND,ground
+Ina186a3,3,VS,power-in
+Ina186a3,4,IN_P,analog
+Ina186a3,5,IN_N,analog
+Ina186a3,6,OUT,analog
+Ina186a4,1,REF,analog
+Ina186a4,2,GND,ground
+Ina186a4,3,VS,power-in
+Ina186a4,4,IN_P,analog
+Ina186a4,5,IN_N,analog
+Ina186a4,6,OUT,analog

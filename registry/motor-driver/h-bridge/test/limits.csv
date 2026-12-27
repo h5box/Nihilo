@@ -32,6 +32,8 @@ Drv8837,operating,nSLEEP,0V,5.5V,4
 Drv8837,theta-ja,,,60.9C/W,4
 Drv8837,junction,,-40C,150C,4
 Drv8837,ambient,,-40C,85C,4
+# SLVSBA4F, a later revision
+Drv8837,esd-hbm,,,3kV,6
 # Drv8837: no absolute maximum for the voltage at OUT1/OUT2; no ESD rating in the document. Theta-ja: JEDEC high-K board, JESD51-7.
 Drv8870,absolute,VM,-0.3V,50V,3
 Drv8870,absolute,IN1,-0.3V,7V,3

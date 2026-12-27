@@ -1,0 +1,110 @@
+package "1.0.0"
+brief "Gate driver for a half bridge, 3 A, 8 V to 17 V, SOIC-8; and 1 more"
+
+use gate-driver/half-bridge
+use model/gate-driver
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLUSAF9, revision C, JULY
+// 2024.
+part Ucc27201adr {
+    class other
+    brief "UCC27201ADR, gate driver for a half bridge, 3 A, 8 V to 17 V, SOIC-8"
+    pin 1 VDD power-in draws 800uA operating 8V..17V absolute -0.3V..20V
+    pin 2 HB passive absolute -0.3V..120V supply HS over-supply 20V required
+    pin 3 HO passive supply HB absolute -0.3V.. over-supply 0.3V
+    pin 4 HS passive absolute -1V..120V required operating -1V..105V
+    pin 5 HI input supply VDD vih 2.7V vil 1.3V pull 68kohm absolute -0.3V..20V
+    pin 6 LI input supply VDD vih 2.7V vil 1.3V pull 68kohm absolute -0.3V..20V
+    pin 7 VSS ground
+    pin 8 LO passive supply VDD absolute -0.3V.. over-supply 0.3V
+    param on time 22ns
+    param off time 22ns
+    param dead time 0s
+    param locks number 0
+    param boot_on voltage 6.7V
+    param boot_off voltage 6.3V
+    param boot_most voltage 20V
+    param standby current 110uA
+    need decoupling VDD 1uF within 5mm
+    need decoupling HB to HS 100nF within 5mm
+    assumes "Nothing in it keeps both outputs from being high at once."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "The capacitors of 1 uF at its supply and of 100 nF at each floating one are estimates: what the gates take decides."
+    assumes "Its diode to the floating supply is an estimate; the document has 0.65 V."
+    model {
+        switch h_up HB HO ron 3.64ohm roff 100Mohm
+        switch h_down HO HS ron 3.19ohm roff 100Mohm closed 1
+        switch l_up VDD LO ron 3.64ohm roff 100Mohm
+        switch l_down LO VSS ron 3.19ohm roff 100Mohm closed 1
+        load q HB HS amps 65uA
+        diode boot VDD HB is 1e-9A rs 2ohm
+    }
+    behavior "model/gate-driver/driver.c" { symbol half_model; supply VDD on 7.1V off 6.6V }
+    rating { watts 1.1W; theta-ja 112.5C/W; theta-jb 59.6C/W; junction -40C..150C; ambient -40C..150C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "UCC27201ADR"; lcsc "C913823"
+        cpl 270deg guessed
+        price 0.7655USD; price 0.6147USD from 10; price 0.5393USD from 30
+        price 0.4639USD from 100; price 0.4082USD from 500; price 0.3852USD from 1000
+        as-of "2026-10-23"; datasheet "https://www.ti.com/lit/ds/symlink/ucc27201a.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.895mm x 4.905mm x 1.75mm color "#202020"
+}
+
+part Ucc27201addar {
+    class other
+    brief "UCC27201ADDAR, gate driver for a half bridge, 3 A, 8 V to 17 V, SO-8-EP"
+    pin 1 VDD power-in draws 800uA operating 8V..17V absolute -0.3V..20V
+    pin 2 HB passive absolute -0.3V..120V supply HS over-supply 20V required
+    pin 3 HO passive supply HB absolute -0.3V.. over-supply 0.3V
+    pin 4 HS passive absolute -1V..120V required operating -1V..105V
+    pin 5 HI input supply VDD vih 2.7V vil 1.3V pull 68kohm absolute -0.3V..20V
+    pin 6 LI input supply VDD vih 2.7V vil 1.3V pull 68kohm absolute -0.3V..20V
+    pin 7 VSS ground
+    pin 8 LO passive supply VDD absolute -0.3V.. over-supply 0.3V
+    pin EP EP ground
+    param on time 22ns
+    param off time 22ns
+    param dead time 0s
+    param locks number 0
+    param boot_on voltage 6.7V
+    param boot_off voltage 6.3V
+    param boot_most voltage 20V
+    param standby current 110uA
+    need decoupling VDD 1uF within 5mm
+    need decoupling HB to HS 100nF within 5mm
+    assumes "Nothing in it keeps both outputs from being high at once."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "The capacitors of 1 uF at its supply and of 100 nF at each floating one are estimates: what the gates take decides."
+    assumes "Its diode to the floating supply is an estimate; the document has 0.65 V."
+    model {
+        switch h_up HB HO ron 3.64ohm roff 100Mohm
+        switch h_down HO HS ron 3.19ohm roff 100Mohm closed 1
+        switch l_up VDD LO ron 3.64ohm roff 100Mohm
+        switch l_down LO VSS ron 3.19ohm roff 100Mohm closed 1
+        load q HB HS amps 65uA
+        diode boot VDD HB is 1e-9A rs 2ohm
+    }
+    behavior "model/gate-driver/driver.c" { symbol half_model; supply VDD on 7.1V off 6.6V }
+    rating { watts 2.7W; theta-ja 44.8C/W; theta-jb 8.4C/W; junction -40C..150C; ambient -40C..150C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "UCC27201ADDAR"; lcsc "C2653809"
+        cpl 270deg guessed
+        price 2.0358USD; price 1.8113USD from 10; price 1.6523USD from 30
+        price 1.5064USD from 100; price 1.4392USD from 500; price 1.4113USD from 1000
+        as-of "2026-11-16"; datasheet "https://www.ti.com/lit/ds/symlink/ucc27201a.pdf"
+    }
+    footprint "SO-8-EP" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        thermal EP 2.95mm x 4.9mm vias
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.7mm color "#202020"
+}
