@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Monolithic Power Systems,,,,,1
+title,"MP1470 High-Efficiency, 2A, 16V, 500kHz Synchronous, Step-Down Converter In a 6-Pin TSOT 23",,,,,1
+document,-,,,,,-
+revision,1.02,,,,,1
+date,8/27/2013,,,,,1
+address,https://docs.rs-online.com/4408/0900766b814b81f4.pdf,,,,,-
+sha256,f2b1cae54d4501a07f8b643bbe77fd8943a5727521b417f3c215ebf7280e69e0,,,,,-
+pages,16,,,,,-
+number,MP1470GJ-Z,TSOT23-6,-,-,-,2
+number,MP1470GJ,TSOT23-6,-,-,-,2

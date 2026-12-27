@@ -1,0 +1,9 @@
+- `LMR50410XDBVR` is the PFM (700 kHz, adjustable) variant; `LMR50410XFDBVR` is FPWM (`light_load=fixed`). Addendum (p28) also lists `.A`, `G4`, and `G4.A` lead-finish variants, omitted per rules.
+- Table 6-1 (p3) labels `CB` as Power and `EN` as Analog; `pins.csv` uses `analog` and `input` per forms.md.
+- Absolute max `SW to GND` also allows -3.5 V to 38 V for <10 ns transients; `CB to SW` is -0.3 V to 5.5 V (recorded as `over-supply` relative to `SW`).
+- `EN` cannot be left open or floating (p3, p11); its precision thresholds have 130 mV typical hysteresis (p5). Recommended `EN` max is `VIN` (footnote 2: must not exceed `VIN + 0.3 V`).
+- `output_range` max (28 V) is ensured up to 90% of `VIN` in final production (p4 footnote 4), and `VOUT` must not fall below 0 V.
+- Section 7 gives no ambient temperature range (all tables specify TJ = -40 C to 150 C); `ambient` comes from p28 Op temp (-40 to 150). Section 11.1 step 5 advises keeping TJ below 125 C.
+- `RθJA` = 173 C/W is for a 4-layer JEDEC board (p4); prose notes 80 C/W on a 2-layer PCB. `ISUPPLY` (in regulation, switching, VIN=12 V, VOUT=3.3 V) is 90 uA typical (p6), distinct from non-switching `IQ-nonSW` (80 uA typ, 120 uA max, p5).
+- Figure 9-1 (p16, VOUT=5 V) shows L=4.7 uH and COUT=10 uF, contradicting Table 9-1's 5 V row (L=15 uH, COUT=22 uF); `values.csv` takes Table 9-1's 3.3 V row. Section 9.2.2.6 also recommends an extra 0.1 uF high-frequency bypass cap near VIN/GND.
+- Automatic frequency foldback reduces fSW down to ~133 kHz at `tOFF-MIN` (p12); Figure 7-8 (p8) plots VIN UVLO slightly above Table 7.5 typicals (~3.84 V / ~3.48 V at 25 C vs 3.75 V / 3.45 V).

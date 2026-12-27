@@ -1,0 +1,10 @@
+- TPS62082DSGR is fixed 3.3 V; TPS62080DSGR is adjustable (0.5 V to 4.0 V, VFB = 0.45 V). TPS62080A differs from TPS62080 only in its output discharge resistor (40 ohm vs 1 kohm).
+- Output voltage accuracy for TPS62082 is +/-2.5% (IOUT = 0 mA, VIN >= 3.6 V) and +/-5% in Snooze Mode (MODE = HIGH, load <= 2 mA).
+- MODE enables ultra-low-IQ Snooze Mode (6.5 uA typ instead of 30 uA typ in normal Power Save Mode), not forced PWM; the device still enters PFM Power Save Mode at light loads.
+- Control is DCS-Control, described as combining hysteretic, voltage, and current mode control; Power Save Mode uses fixed on-time ton = 500 ns x (VOUT/VIN), so control is left as `-`.
+- Soft-start specifies ~40 us startup delay and ~10 mV/us rise slope rather than a fixed soft-start duration.
+- Shutdown current max is 7 uA over TJ = -40 C to 125 C (used here); a second row lists 1 uA max over TA = -40 C to 85 C.
+- Rev F changed the Electrical Characteristics header from TA = -40..85 C to TJ = -40..125 C; ambient -40..125 C comes from the addendum Op temp column.
+- Power-good falling threshold is printed as -15%, -10%, -5% relative to VOUT nominal (entered as 85%, 90%, 95% share of output) with 5% hysteresis; section 8.3.1 states 95% rising and 90% falling.
+- Both PG VOL test current (p. 6, 500 uA) and absolute max PG sink current (p. 5, 0.5 mA) equal 0.5 mA.
+- Addendum lists .A, .B, and G4 variants (G4 on TPS62080DSGR has MSL-1 instead of MSL-2), omitted per forms.md. Recommended 1 uH / 10 uF / 22 uF match p. 1 (1.8 V), Table 3 (1.2 V), and Tables 4-6 (COUT 10-100 uF+).

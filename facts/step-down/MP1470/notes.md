@@ -1,0 +1,10 @@
+- Sourced from RS Online (docs.rs-online.com) because monolithicpower.com is on the refusing-sites list; authentic MPS datasheet Rev. 1.02 (8/27/2013).
+- Ordering table lists MP1470GJ with -Z suffix for Tape & Reel (MP1470GJ-Z); no reel quantity is printed so packing is -.
+- Recommended operating conditions specify junction temperature -40C to +125C; no operating ambient range is printed (EC header lists TA = 25C test condition only).
+- SW absolute max includes transient ratings -5V and 19V for <10ns (omitted from limits.csv per rule).
+- VBS absolute max lists only VSW+6V with no low end; All Other Pins (-0.3V to 6V) applies to FB and EN. Page 10 notes EN driven without a pullup resistor must stay <=6V due to an internal 6.5V Zener clamp.
+- Thermal Resistance table (p2) gives theta-JC = 55 C/W without specifying top/bottom side; omitted from theta_jc_bottom because TSOT23-6 has no exposed bottom pad.
+- Page 1 headline states fixed 500kHz and p9 text states 90% max duty cycle; EC table (p3) gives 400/490/580 kHz and 88/92%.
+- lockout_fall is printed as 3.85V in p10 text (whereas p3 EC table gives 4.2V rise and 340mV hysteresis, implying 3.86V); output_range upper limit is the formula 0.9*VIN (p2).
+- Page 4 TPC header prints L = 4.9uH for 3.3V, while p1 Typical Application and p14 Fig. 10 both show 4.7uH (p11 recommends 1uH-to-10uH generally); Fig. 9-13 add a 0.1uF ceramic input cap (C6) alongside C1 = 22uF.
+- Page 7 mentions frequency fold-back below 140mV on FB during short circuit, while p1 and p10 specify OCP and hiccup mode (no hiccup wait time printed).

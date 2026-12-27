@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Silergy Corp.,,,,,1
+title,"Application Note: SY8113B High Efficiency, 500kHz, 3A, 18V Input Synchronous Step Down Regulator",,,,,1
+document,AN_SY8113B,,,,,1
+revision,0.1,,,,,1
+date,-,,,,,-
+address,https://datasheet.lcsc.com/datasheet/pdf/d8040e9ace20449c800ad03f205f9e5d.pdf?productCode=C78989,,,,,-
+sha256,3980c472d3a89e755ea05566e827c83eeffbed805d024bd2725d3a0fa458b7aa,,,,,-
+pages,10,,,,,-
+number,SY8113BADC,TSOT23-6,-40C..85C,reel 3000,-,1

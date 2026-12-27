@@ -1,0 +1,56 @@
+part,item,least,typical,most,unit,condition,page
+TPS62082DSGR,output_voltage,-,3.3,-,V,-,4
+TPS62080DSGR,output_voltage,-,-,-,-,-,-
+TPS62082DSGR,feedback_voltage,-,-,-,-,-,-
+TPS62080DSGR,feedback_voltage,0.438,0.45,0.462,V,; VIN>=2.3V and VIN>=VOUT+1V,6
+TPS62082DSGR,feedback_current,-,-,-,-,-,-
+TPS62080DSGR,feedback_current,-,10,100,nA,; VFB=0.45V,6
+TPS62082DSGR,output_range,-,-,-,-,-,-
+TPS62080DSGR,output_range,0.5,-,4.0,V,-,6
+all,frequency,-,2,-,MHz,rt=-; PWM mode nominal,8
+all,frequency_range,-,-,-,-,-,-
+all,high_ohms,-,95,-,mohm,; VIN=3.6V ISW=500mA,6
+all,low_ohms,-,70,-,mohm,; VIN=3.6V ISW=500mA,6
+all,rectifier,-,inside,-,-,-,6
+all,high_limit,1.6,2.8,4,A,-,6
+all,low_limit,-,-,-,-,-,-
+all,on_time_least,-,-,-,-,-,-
+all,off_time_least,-,-,-,-,-,-
+all,duty_most,-,100,-,%,-,10
+all,softstart_time,-,-,-,-,-,-
+all,softstart_current,-,-,-,-,-,-
+all,quiescent_current,-,30,-,uA,; MODE=LOW IOUT=0mA not switching,6
+all,shutdown_current,-,-,7,uA,; EN=LOW TJ=-40C..125C,6
+all,light_load,-,skip,-,-,-,11
+all,control,-,-,-,-,-,-
+all,compensation,-,inside,-,-,-,1
+all,amplifier_gm,-,-,-,-,-,-
+all,power_gm,-,-,-,-,-,-
+all,overload,-,limit,-,-,-,10
+all,hiccup_wait,-,-,-,-,-,-
+all,good_rise,-,95,-,%,-,9
+all,good_fall,85,90,95,%,-,6
+all,inductor,-,1.0,-,uH,vout=1.2V,12
+all,input_capacitor,-,10,-,uF,-,12
+all,output_capacitor,-,22,-,uF,vout=1.2V,12
+all,boot_capacitor,-,-,-,-,-,-
+all,discharge_ohms,-,1,-,kohm,; EN=LOW VOUT=1.8V,6
+all,enable_high,1,-,-,V,; VIN=2.3V..6V,6
+all,enable_low,-,-,0.4,V,; VIN=2.3V..6V,6
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
+all,enable_active,-,high,-,-,-,4
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,0.01,0.5,uA,-,6
+all,lockout_rise,-,-,-,-,-,-
+all,lockout_fall,-,1.8,2,V,-,6
+all,lockout_hysteresis,-,120,-,mV,-,6
+all,theta_jb,-,30.9,-,C/W,-,5
+all,theta_jc_bottom,-,8.6,-,C/W,-,5
+all,junction_most,-,-,150,C,-,5
+all,shutdown_temperature,-,150,-,C,-,6
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,20,-,C,-,6
+all,counts_from,-,VIN,-,-,pin=EN,5
+all,counts_from,-,VIN,-,-,pin=MODE,5
