@@ -406,6 +406,30 @@ fn no_frame_is_longer_than_the_checks_count() {
     }
 }
 
+/// TIA-485 allows 32 receivers on a pair, and those of today as many as 256. All of them hear a character, and so do those that the last one of
+/// a first pair passes it on to.
+#[test]
+fn a_pair_may_have_any_number_of_receivers() {
+    let mut board = String::from("t0.A -- end: Res(120ohm) -- t0.B\nu0.A -- far: Res(120ohm) -- u0.B\n");
+    let mut harness = String::from("a: Serial(1000000baud)\na.GND -- GND\na.TX -- t0.D\n");
+    for (pair, count) in [("t", 40), ("u", 30)] {
+        for i in 0..count {
+            let (n, level) = (format!("{pair}{i}"), if i == 0 { "VDD" } else { "GND" });
+            board += &format!("{n}: PairDriver\n{n}.VCC -- VDD\n{n}.GND -- GND\n{n}.NRE -- GND\n{n}.DE -- {level}\n");
+            if i > 0 {
+                board += &format!("{pair}0.A -- {n}.A\n{pair}0.B -- {n}.B\n");
+                harness += &format!("s{n}: Serial(1000000baud)\ns{n}.GND -- GND\ns{n}.RX -- {n}.R\n");
+            }
+        }
+    }
+    let heard = play(&(board + "t39.R -- u0.D\n"), &harness, "at 1ms send a \"U\"");
+    let deaf = |(pair, count): (&str, usize)| {
+        let names = (1..count).map(|i| format!("s{pair}{i}"));
+        names.filter(|n| of(&heard, n) != ["heard 55"]).collect::<Vec<_>>()
+    };
+    assert_eq!([("t", 40), ("u", 30)].map(deaf), [Vec::<String>::new(), Vec::new()]);
+}
+
 /// Masters `a` and `b`, listener `c` on a pair of RS-485; `de` says whose driver is on.
 fn pair(de: [bool; 3], bus: &str, story: &str) -> BTreeMap<String, Vec<String>> {
     pair_of("PairDriver", de, bus, story)
