@@ -1,0 +1,41 @@
+item,least,typical,most,unit,condition,page
+topology,-,linear,-,-,-,1
+cells,-,1,-,x,-,1
+charge_voltage,4.16,4.2,4.23,V,-,5
+current_constant,129,135,145,V,; 20mA < IOUT < 250mA,6
+charge_current,10,-,250,mA,rset=0.54kohm..13.5kohm,5
+slow_threshold,2.4,2.5,2.6,V,-,6
+slow_current,18,20,22,%,rset=2.7kohm; default RPRE-TERM=High Z,6
+end_current,9,10,11,%,rset=2.7kohm; default RPRE-TERM=High Z,6
+again_threshold,-0.125,-0.095,-0.075,V,; below VO(REG) normal temp,6
+pass_ohms,-,-,-,-,-,-
+dropout,-,220,400,mV,iout=0.2A; VOUT=4.15V RISET=680ohm TJ<=100C,6
+regulation_temperature,-,125,-,C,-,8
+timer,34000,38800,45000,s,-,7
+supply_current,-,0.75,1,mA,; ICC active TTDM VIN=6V no load,5
+standby_current,-,-,6,uA,; IOUT(DONE) OUT pin charging terminated,5
+battery_drain,-,-,75,nA,; VIN=0V 0C..125C,5
+cold_threshold,1230,1255,1280,mV,; 0C JEITA,7
+hot_threshold,160,170,180,mV,; 60C JEITA disable,7
+status_low,-,-,-,-,-,-
+feeds_system,-,no,-,-,-,1
+input_capacitor,1,-,10,uF,-,3
+output_capacitor,1,-,10,uF,-,3
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,-,-,-,-,-
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,-,-,-,-
+lockout_rise,3.15,3.3,3.45,V,-,5
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,250,-,mV,-,5
+theta_jb,-,21.8,-,C/W,-,4
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,155,-,C,-,8
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,20,-,C,-,8
+counts_from,-,-,-,-,pin=-,-

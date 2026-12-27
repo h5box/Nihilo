@@ -1,0 +1,10 @@
+- `BQ25100YFPR` has `PRE-TERM` on C1 (no `nCHG` status pin; `nCHG` is only on `BQ25101/101H`, so `status_low` and `VOL` p.8 are omitted).
+- `BQ25100A` also differs in non-JEITA TS (hot disable at 45C, no `VO_HT(REG)`) and lacks IN-DPM; `BQ25100L` is product preview and absent from the addendum (`.A` lead-finish duplicates omitted).
+- Contradiction: thermal shutdown is 150C on p.1 and block diagram p.14, but 155C typ (`TJ(OFF)`) in Electrical Characteristics p.8; table value used.
+- Contradiction: fast-charge timer is called fixed 10 h (36000 s) on p.1/p.18, but `tMAXCH` table p.7 gives 34000/38800/45000 s; table used (`tPRECHG` is 1700/1940/2250 s).
+- `operating` IN uses 4.45..6.45 V (restricted by DPM/OVP); p.4 also lists IN voltage range 3.5..28 V. Table 7.3 labels the max column `NOM`.
+- No HBM ESD rating is printed; p.4 lists IEC 61000-4-2 (8 kV contact, 15 kV air on IN/OUT/TS), requiring min 1 uF IN/TS and 2 uF OUT caps (vs 1..10 uF pin table p.3; typical schematics p.1/p.22 show 1 uF).
+- No dedicated EN pin: `enable_*` left `-`. Dual-function TS (analog 10k NTC) disables below `VTS-EN-10k` (84/92/100 mV, 12 mV hyst, p.8) and enters TTDM above 1550/1600/1650 mV (`INTC-10k` 50.5 uA typ, p.7); `hot_threshold` uses 60C disable (45C is 253/268/283 mV, `VO_HT(REG)` 4.02/4.06/4.1 V).
+- `supply_current` (`ICC` 0.75/1 mA) is measured in TTDM (`VOUT > VOUT(REG)`, no load); `standby_current` uses `IOUT(DONE)` (6 uA max, OUT pin, terminated); `IIN(STDBY)` at `TS=GND` is 125 uA max (p.5).
+- `current_constant` uses first printed line 20 < IOUT < 250 mA (5 < IOUT < 20 mA is 125/135/145); `charge_current` copies `IOUT(RANGE)` 10..250 mA; `VOUT(SC)` precharge/short threshold is 0.75/0.8/0.85 V. `again_threshold` gives offset below `VO(REG)` (hot temp -0.130..-0.080 V); `KPRE-CHG` 300 ohm/% and `KTERM` 600-680 ohm/% (min `ITERM` 1 mA).
+- DSBGA-6 `YFP0006` (p.31-32): `E` is `body_across`, `D` is `body_along`; `lead_width` holds ball diameter (0.21..0.25 mm, standoff 0.13..0.19 mm); `land_length`/`land_width` hold circular NSMD copper pad diameter (0.23 mm).

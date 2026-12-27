@@ -1,0 +1,19 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"bq2510x 250-mA Single Cell Li-Ion Battery Chargers, 1-mA Termination, 75-nA Battery Leakage",,,,,1
+document,SLUSBV8C,,,,,1
+revision,C,,,,,1
+date,NOVEMBER 2014,,,,,1
+address,https://www.ti.com/lit/ds/symlink/bq25100.pdf,,,,,-
+sha256,085f9e461632bcbaf70cc94a6863728e6797f63877c9c939961e450dce9edba7,,,,,-
+pages,34,,,,,-
+number,BQ25100YFPR,DSBGA-6,0C..125C,reel 3000,-,27
+number,BQ25100YFPT,DSBGA-6,0C..125C,reel 250,-,27
+number,BQ25100AYFPR,DSBGA-6,-40C..85C,reel 3000,charge_voltage=4.3V,27
+number,BQ25100AYFPT,DSBGA-6,-40C..85C,reel 250,charge_voltage=4.3V,27
+number,BQ25100HYFPR,DSBGA-6,0C..125C,reel 3000,charge_voltage=4.35V,27
+number,BQ25100HYFPT,DSBGA-6,0C..125C,reel 250,charge_voltage=4.35V,27
+number,BQ25101YFPR,DSBGA-6,0C..125C,reel 3000,-,27
+number,BQ25101YFPT,DSBGA-6,0C..125C,reel 250,-,27
+number,BQ25101HYFPR,DSBGA-6,0C..125C,reel 3000,charge_voltage=4.35V,27
+number,BQ25101HYFPT,DSBGA-6,0C..125C,reel 250,charge_voltage=4.35V,27
