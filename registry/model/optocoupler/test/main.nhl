@@ -1,0 +1,129 @@
+// Against figures of the EL357N (Everlight DPC-0000014, revision 10) that its package was not made from.
+// Figure 6, a piece that has 10.5 mA with 5 mA in its light: 8, 13 and 18 mA are left at 0.4 V with 5, 10 and 20 mA. The model has a
+// sharper knee, and up to half as much again.
+// Figure 8, 16 mA in the light and 5 V: 27 us, 85 us and 380 us until 90 % after the light goes out, with 1, 10 and 100 kohm. The model
+// has 17, 84 and 780 us: a transistor of silicon loses gain, and with it slowness, at small currents, and this one does not.
+use passive
+use isolator/el357n
+use world/bench-supply
+use world/bench-load
+
+device Test {
+    net V5 5V
+    net LOWA 0.4V
+    net LOWB 0.4V
+    net LOWC 0.4V
+    net GND ground
+    net INA
+    net OUTA
+    oA: El357n
+    V5 -- oA.A
+    oA.K -- INA
+    LOWA -- rA: Res(1ohm) -- OUTA
+    oA.C -- OUTA
+    oA.E -- GND
+    net INB
+    net OUTB
+    oB: El357n
+    V5 -- oB.A
+    oB.K -- INB
+    LOWB -- rB: Res(1ohm) -- OUTB
+    oB.C -- OUTB
+    oB.E -- GND
+    net INC
+    net OUTC
+    oC: El357n
+    V5 -- oC.A
+    oC.K -- INC
+    LOWC -- rC: Res(1ohm) -- OUTC
+    oC.C -- OUTC
+    oC.E -- GND
+    net IND
+    net OUTD
+    oD: El357n
+    V5 -- oD.A
+    oD.K -- IND
+    V5 -- rD: Res(1k) -- OUTD
+    oD.C -- OUTD
+    oD.E -- GND
+    net INE
+    net OUTE
+    oE: El357n
+    V5 -- oE.A
+    oE.K -- INE
+    V5 -- rE: Res(10k) -- OUTE
+    oE.C -- OUTE
+    oE.E -- GND
+    net INF
+    net OUTF
+    oF: El357n
+    V5 -- oF.A
+    oF.K -- INF
+    V5 -- rF: Res(100k) -- OUTF
+    oF.C -- OUTF
+    oF.E -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- V5
+        supply.N -- GND
+        lowA: BenchSupply
+        lowA.P -- LOWA
+        lowA.N -- GND
+        lowB: BenchSupply
+        lowB.P -- LOWB
+        lowB.N -- GND
+        lowC: BenchSupply
+        lowC.P -- LOWC
+        lowC.N -- GND
+        lA: BenchLoad
+        lA.P -- INA
+        lA.N -- GND
+        lB: BenchLoad
+        lB.P -- INB
+        lB.N -- GND
+        lC: BenchLoad
+        lC.P -- INC
+        lC.N -- GND
+        lD: BenchLoad
+        lD.P -- IND
+        lD.N -- GND
+        lE: BenchLoad
+        lE.P -- INE
+        lE.N -- GND
+        lF: BenchLoad
+        lF.P -- INF
+        lF.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario figures for 3ms {
+    set supply.volts 5V
+    set lowA.volts 0.4V
+    set lowB.volts 0.4V
+    set lowC.volts 0.4V
+    set lA.amps 5mA
+    set oA.ratio 2.1
+    set lB.amps 10mA
+    set oB.ratio 2.1
+    set lC.amps 20mA
+    set oC.ratio 2.1
+    set lD.amps 16mA
+    set oD.ratio 2.1
+    at 1ms set lD.amps 0A
+    set lE.amps 16mA
+    set oE.ratio 2.1
+    at 1ms set lE.amps 0A
+    set lF.amps 16mA
+    set oF.ratio 2.1
+    at 1ms set lF.amps 0A
+    expect volts OUTA 387mV..392mV from 0.5ms
+    expect volts OUTB 379mV..388mV from 0.5ms
+    expect volts OUTC 371mV..383mV from 0.5ms
+    expect volts OUTD ..4.5V from 0.5ms to 1.013ms
+    expect volts OUTD 4.5V.. from 1.03ms
+    expect volts OUTE ..4.5V from 0.5ms to 1.075ms
+    expect volts OUTE 4.5V.. from 1.095ms
+    expect volts OUTF ..4.5V from 0.5ms to 1.38ms
+    expect volts OUTF 4.5V.. from 1.85ms
+}

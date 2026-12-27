@@ -1,0 +1,36 @@
+// S002
+// The contact carries a tenth more than it may.
+use passive
+use world/bench-supply
+use world/bench-load
+use relay/g5q
+
+device Wrong {
+    net GND ground
+    net V1 5V
+    k: G5q(mpn: "G5Q-1A DC5")
+    k.COIL1 -- V1
+    k.COIL2 -- GND
+    net V12 12V
+    net OUT 12V
+    k.COM -- V12
+    k.NO -- OUT
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        t: BenchSupply
+        t.P -- V12
+        t.N -- GND
+        l: BenchLoad
+        l.P -- OUT
+        l.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario carries for 2s {
+    set s1.volts 5V
+    set t.volts 12V
+    at 100ms set l.amps 5.5A
+}

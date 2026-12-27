@@ -1,0 +1,8 @@
+part,item,least,typical,most,page
+all,pads,-,10x,-,2
+all,pitch,-,2.54mm,-,2
+all,span,-,11.5mm,-,2
+all,lead_width,-,0.5mm,-,2
+all,body_across,-,9mm,-,2
+all,body_along,-,14mm,-,2
+all,height,-,5.6mm,-,2

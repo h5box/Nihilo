@@ -24,7 +24,7 @@ FAMILIES = {"mosfet": "mosfet", "linear-regulator": "linear_regulator", "connect
             "step-down": "step_down", "step-up": "step_up", "buck-boost": "buck_boost",
             "charger": "charger", "led": "led", "bridge": "bridge", "crystal": "crystal", "ferrite-bead": "ferrite_bead", "reference": "reference", "can": "can", "rs485": "rs485", "gate-driver": "gate_driver",
             "h-bridge": "h_bridge", "hall-switch": "hall_switch", "hall-linear": "hall_linear",
-            "shunt": "shunt", "ntc": "ntc", "aluminium-capacitor": "aluminium_capacitor", "current-sense-amplifier": "current_sense_amplifier"}
+            "shunt": "shunt", "ntc": "ntc", "optocoupler": "optocoupler", "relay": "relay", "aluminium-capacitor": "aluminium_capacitor", "current-sense-amplifier": "current_sense_amplifier"}
 
 
 # What a limit in one cell cannot say, in our own words, for single order numbers.

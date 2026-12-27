@@ -1,0 +1,12 @@
+part,item,least,typical,most,condition,page
+all,contact_form,-,2c,-,-,1
+all,latching,-,no,-,-,1
+all,coil_voltage,-,5V,-,-,1
+all,coil_ohms,-,180ohm,-,-,1
+all,pull_in,-,-,3.75V,-,1
+all,drop_out,0.5V,-,-,-,1
+all,coil_most,-,-,7.5V,-,1
+all,contact_ohms,-,-,75mohm,-,1
+all,switch_dc,-,2A,-,v=30V,1
+all,operate_time,-,-,4ms,-,1
+all,release_time,-,-,4ms,-,1
