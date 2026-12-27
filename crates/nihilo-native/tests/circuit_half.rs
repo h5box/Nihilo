@@ -48,8 +48,12 @@ struct Case {
 }
 
 fn half(c: &Case) -> Bench {
+    half_at(24.0, c)
+}
+
+fn half_at(volts: f64, c: &Case) -> Bench {
     let mut b = Bench::new();
-    b.supply("VM", 24.0).source("source", "VM", 24.0, 5e-3);
+    b.supply("VM", volts).source("source", "VM", volts, 5e-3);
     b.capacitor("bulk", "VM", "GND", 470e-6);
     let pins: Vec<_> = ["VM", "GND", "SH", "GH", "GL", "VCP", "VGL"].map(|n| (pin(n, PinKind::Passive), Some(n))).into();
     let driver = b.modelled("drv", PartClass::Other, Some("VM"), 4.0, 3.0, &pins);
@@ -99,6 +103,25 @@ fn edges_of(s: &mut Script, d: &Device, c: &Case, until: f64, arm: &str, on: imp
             go(start + period - first, 0, false);
             go(start + period - last, 1, true);
         }
+    }
+}
+
+/// A mean begins while amperes flow through a diode, and with long pauses between the pulses the middle lies far from where their
+/// widths alone would have it. On the way there the current passes the bends of the mean.
+#[test]
+fn a_mean_begins_with_a_current() {
+    for n in 0..60 {
+        let [a, b, c] = [n % 5, n / 5 % 6, n / 30].map(f64::from);
+        let (volts, on) = (5.0 + 2.0 * b, [0.118 + 0.21 * c, 0.396 - 0.3 * c]);
+        let c = Case { on, against: -1.6 + 0.18 * a, up: 0.12, down: 0.24, ..BASE };
+        let d = Device::of(&half_at(volts, &c));
+        let [high, low] = ["drv.GH", "drv.GL"].map(|p| d.pin(p));
+        let end = format!("{t} now {high}\n{t} volts {}\n{t} end\n", d.net("SH"), t = ps(8e-3));
+        let run = d.run(&(held(&d, &c) + &format!("{} {}{end}", ps(1e-3), told(&c, high, low))), &["fast"]);
+        let (amps, middle) = (run.numbers("now", 8_000_000_000)[2], run.volts()[0].1[0]);
+        println!("{volts} V, {:.2} V, {on:?}: {amps:.3} A at {middle:.3} V", c.against);
+        // It rests where the resistance behind the coil says.
+        close("V", middle, c.against + 0.1 * amps, 1e-3);
     }
 }
 
