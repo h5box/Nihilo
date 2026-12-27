@@ -4,8 +4,8 @@ all,absolute,V-,-,-,-
 TLV8802DGKR,absolute,IN-A IN+A IN+B IN-B,-0.3V,6.0V,4
 TLV8802DGKR,over-supply,IN-A IN+A IN+B IN-B,-,0.3V,4
 TLV8802DGKR,absolute,OUTA OUTB,-0.3V,6.0V,4
-TLV8801DBVR,absolute,INN IN+,-0.3V,6.0V,4
-TLV8801DBVR,over-supply,INN IN+,-,0.3V,4
+TLV8801DBVR,absolute,-IN +IN,-0.3V,6.0V,4
+TLV8801DBVR,over-supply,-IN +IN,-,0.3V,4
 TLV8801DBVR,absolute,OUT,-0.3V,6.0V,4
 all,operating,V+,1.7V,5.5V,4
 all,operating,V-,-,-,-

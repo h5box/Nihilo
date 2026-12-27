@@ -319,7 +319,7 @@ op-amp/OPA376,limits.csv,OPA376AIDBVR: over-supply,corrected
 op-amp/OPA376,limits.csv,OPA2376AIDR: over-supply,corrected
 op-amp/OPA376,values.csv,OPA376AIDBVR: counts_from,corrected
 op-amp/OPA376,values.csv,OPA2376AIDR: counts_from,corrected
-op-amp/TLV8802,values.csv,TLV8801DBVR: counts_from,
+op-amp/TLV8802,values.csv,TLV8801DBVR: counts_from,corrected
 op-amp/TLV9152,pins.csv,TLV9151IDBVR: pad 3,corrected
 op-amp/TLV9152,pins.csv,TLV9151IDBVR: pad 4,corrected
 op-amp/TLV9152,pins.csv,TLV9152IDR: pad 2,corrected
@@ -386,7 +386,7 @@ mosfet/BSC030N08NS5,values.csv,case_amps,confirmed
 mosfet/CSD19532Q5B,limits.csv,theta-ja,confirmed
 mosfet/CSD19532Q5B,values.csv,case_amps,confirmed
 mosfet/CSD19532Q5B,values.csv,case_amps_package,confirmed
-gate-driver/DRV8328,source.csv,DRV8328DRUYR,
+gate-driver/DRV8328,source.csv,DRV8328DRUYR,confirmed
 gate-driver/DRV8329,limits.csv,over-supply GLA,confirmed
 gate-driver/DRV8329,limits.csv,over-supply GLB,confirmed
 gate-driver/DRV8329,limits.csv,over-supply GLC,confirmed
@@ -405,7 +405,7 @@ gate-driver/UCC27201A,case.csv,UCC27201ADDAR: land_below_along,confirmed
 connector/430450,source.csv,document,confirmed
 connector/430450,source.csv,revision,confirmed
 connector/430450,values.csv,ratings,confirmed
-connector/436500,values.csv,mated_height,
+connector/436500,values.csv,mated_height,confirmed
 connector/B-VH,source.csv,B2P-VH(LF)(SN),confirmed
 connector/B-VH,source.csv,B3P-VH(LF)(SN),confirmed
 connector/B-VH,source.csv,B4P-VH(LF)(SN),confirmed
@@ -425,7 +425,7 @@ connector/MSTBA-2.5,case.csv,1757242: leads_down,corrected
 connector/MSTBA-2.5,lands.csv,1757242: pad 1,confirmed
 connector/MSTBA-2.5,lands.csv,1757242: pad 2,confirmed
 rs485/MAX13487E,values.csv,input_pull,
-rs485/MAX485,source.csv,revision,
+rs485/MAX485,source.csv,revision,confirmed
 rs485/SN75176B,source.csv,document,confirmed
 rs485/SN75176B,values.csv,current_receiver,confirmed
 rs485/SN75176B,values.csv,input_pull,confirmed
@@ -434,7 +434,7 @@ rs485/ST3485EB,values.csv,receiver_rise,confirmed
 rs485/ST3485EB,values.csv,receiver_fall,confirmed
 rs485/THVD1429,source.csv,document,confirmed
 rs485/THVD1429,limits.csv,operating,confirmed
-tvs/ESD9B,case.csv,lead_length,
+tvs/ESD9B,case.csv,lead_length,confirmed
 tvs/PESD1CAN,case.csv,pitch,
 tvs/SM05,values.csv,SM05T1G: clamp,corrected
 tvs/SM05,values.csv,pulse_power,confirmed
