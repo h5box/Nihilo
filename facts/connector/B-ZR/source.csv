@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,JST,,,,,1
+title,ZR CONNECTOR 1.5 mm pitch/Wire-to-Board connectors/IDC style and Mating style,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://www.jst.com/wp-content/uploads/2025/06/eZR.pdf,,,,,-
+sha256,fe104e849d57dceac21aa7dab10718c74d36bf5e5133fd77264df19958288959,,,,,-
+pages,6,,,,,-
+number,B2B-ZR(LF)(SN),top-2,-25C..85C,box 2000,-,4
+number,B4B-ZR(LF)(SN),top-4,-25C..85C,box 2000,contacts=4,4

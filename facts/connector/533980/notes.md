@@ -1,0 +1,10 @@
+- Two genuine Molex PDFs: PS-51021-024 Rev N (2012/03/09, RS Online) for specs and 533980000-SD Rev D (2023/07/24, ChipDip copy bearing Arrow.com watermark) for drawing, PCB layout, and order numbers.
+- 533980000-SD Rev D cites PS-51021-024 PS 001; Rev N states -40C..85C (incl. terminal temp rise), whereas newer Molex web sheets list -40C..105C (molex.com not requested).
+- amps is 0.8A (smallest rating across applicable wires: 0.8A for AWG #32, 1.0A for AWG #26-#30).
+- 533980276 (2-ckt) and 533980476 (4-ckt) are black versions in the same cases as natural beige 0533980271 and 0533980471; 2-ckt has 1 locking window, 4-ckt has 2.
+- first is right per top view (B1: Circuit 1 mark "1" on right, larger part of body below pin-tip row); relative to the front solder-tail row with body below, pin 1 would be left.
+- mates is 51021-0200 / 51021-0400 from the pattern 51021-**00 (p.1) / 51021**00 (B4).
+- crimp first listed is 50079-8*00 (AWG #26-28; called "Male Terminal" on p.1); p.1 also lists 50058-8*00 (#28-32), B4 adds 500798001 and 500588001.
+- span is - because overall depth (0.5 + 3.7 = 4.2 mm) is not printed as one dimension; body_along is C (without nails; A incl. nails is 7.65 ±0.4 / 10.15 ±0.4 mm).
+- mated_height (5.75) on B2 is a reference wire-to-board mated height with 51021 housing.
+- B2 recommended PCB layout is component side (no mirroring); origin (0,0) at pad 1 center (rightmost signal pad), M1 right nail, M2 left nail.

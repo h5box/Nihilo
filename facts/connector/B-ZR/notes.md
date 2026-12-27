@@ -1,0 +1,8 @@
+- Maker catalog sheet eZR.pdf from www.jst.com bears no document number, revision, or printed date (PDF CreationDate 2023-11-22).
+- The part numbers are printed as B2B-ZR and B4B-ZR; Note 1 on page 4 states "(LF)(SN)" is displayed on the label.
+- Soldering length variants B2B-ZR-3.4 and B4B-ZR-3.4 (3.4 mm for 1.6 mm PCB) are omitted as different lead-length cases; B2B-ZR/B4B-ZR use 2.7 mm (0.6-1.2 mm PCB).
+- Current rating 0.7 A AC/DC is specified for AWG #28 (no separate rating printed for AWG #30); -25 C to +85 C includes temperature rise from current.
+- Contact resistance is 20 mohm max initial (30 mohm max after environmental tests); withstand voltage is 500 VAC for 1 min.
+- Mated socket compatibility: 02ZR-3H-P/04ZR-3H-P (AWG #30, listed first) and 02ZR-8M-P/04ZR-8M-P (AWG #28), also interchangeable with ZH crimp sockets.
+- PCB layout on page 2 is viewed from the connector mounting surface (top side): (2.2) mm wall sits above the pin row and locking side below with pin 1 on the right, so rotating 180 deg in-plane (larger body 2.2 mm below) puts pin 1 on the left; holes are 0.7 +/- 0.03 mm with pitch 1.5 +/- 0.05 mm non-cumulative, copper pad size not given.
+- Unmated header height is 4.5 mm (page 4); mated assembly height with wire socket is (5.5) mm (page 2); overseas standard ratings are deferred to JST's website list.

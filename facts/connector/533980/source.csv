@@ -1,0 +1,20 @@
+item,value,case,ambient,packing,differs,page
+maker,Molex,,,,,1
+title,1.25mm PITCH WIRE TO BOARD CONNECTOR,,,,,1
+document,PS-51021-024,,,,,1
+revision,N,,,,,1
+date,2012/03/09,,,,,1
+address,https://docs.rs-online.com/e77d/0900766b81380110.pdf,,,,,-
+sha256,2c39e2b5b39d3fda5792591920b21ed34fbdc0f2ba36785c3635ae677d4e6d45,,,,,-
+pages,14,,,,,-
+title_b,PICOBLADE 1.25 SMT VERTICAL TIN PLATING TYPE,,,,,B1
+document_b,533980000-SD,,,,,B1
+revision_b,D,,,,,B1
+date_b,2023/07/24,,,,,B1
+address_b,https://static.chipdip.ru/lib/756/DOC042756777.pdf,,,,,-
+sha256_b,b8aaff46214a82e28e64e9b4fa0cd5ac5e9f21aea76e17a07ebafe30685918c4,,,,,-
+pages_b,4,,,,,-
+number,0533980271,PicoBlade-SMT-V-2,-40C..85C,reel 1400,-,B3
+number,0533980471,PicoBlade-SMT-V-4,-40C..85C,reel 1400,contacts=4,B3
+number,533980276,PicoBlade-SMT-V-2,-40C..85C,reel 1400,-,B3
+number,533980476,PicoBlade-SMT-V-4,-40C..85C,reel 1400,contacts=4,B3

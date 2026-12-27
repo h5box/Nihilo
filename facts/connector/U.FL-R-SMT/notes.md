@@ -1,0 +1,10 @@
+- Source is Hirose 2009.2 edition (footer `2009.2②`, no doc number) hosted on LCSC for C88373; covers `U.FL-R-SMT-1(10)` (CL 331-0472-2-10, 2500/reel), `(01)` (100/bag), and `(40)` (4000/reel).
+- No current or voltage rating is printed; `10 mA max.` is the contact-resistance test current, `100 V DC` is insulation-resistance test voltage, and `200 V AC / 1 min` is withstanding voltage (p. 2).
+- Newer 2023 Hirose U.FL catalog (RS) omits `U.FL-R-SMT-1(10)` (lists `(01)`, `(60)`, `(80)`) and raises operating temp to -40C..105C and frequency to 8 GHz; all values here come strictly from the 2009.2 PDF.
+- No pad numbers are printed, only `SIG` and two `GND` labels (p. 3); assigned `1=SIG` (`passive`) and `2=GND` (right), `3=GND` (left) CCW from above.
+- `contacts=1` and `rows=1` count the single coaxial signal path; the two outer `GND` pads are the coaxial shield return (`ground`, total `pads=3`).
+- Contact resistance (p. 2) is Center 20 mohm max and Outer 10 mohm max; `contact_ohms` records the center (higher) limit of 20 mohm.
+- `mated_height` is left `-` (cable-to-board, not board-to-board); mated height with plugs is 2.4 nom / 2.5 max (`U.FL-LP-040`, `U.FL-LP-066`), 2.3 nom / 2.4 max (`LP-062`, `LP-088`), or 1.9 nom / 2.0 max (`LP(V)-040`) (p. 4).
+- `wire` is left `-` because the receptacle solders to the PCB; mating plug cables use AWG30–AWG36 coax inner conductors (p. 4, reference only).
+- `case.csv`: `lead_width=0.6` is the `SIG` lead (side `GND` leads are 1.8 mm); `(3.1)` is the bracketed overall length across `SIG` and the opposite stub, which has no PCB pad so `span_along` is `-`.
+- `lands.csv` (p. 3, component side, origin at mating-axis center): the `1±0.05` line runs to the top edge of `SIG`, 0.1 mm above the bottom edge of the `GND` pads (`2.2±0.05` symmetric about `y=0`); keepout forbids conductive traces inside the central area.

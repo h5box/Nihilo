@@ -1,0 +1,9 @@
+- CUI Devices rebranded to Same Sky (rev 1.06, 09/12/2024); datasheet rev 1.07 (04/15/2025) covers SJ-352X-SMT.
+- Part number key (p.1) defines SJ-3523-SMT-TR (3 = no switch, black); SJ-3523-SMT appears in the schematic table (p.2).
+- Pin 4 is NP (no pin) for SJ-3523-SMT and omitted from its schematic (p.2), so pins.csv, case.csv pads, and lands.csv list only pads 1-3 (shared layout draws pad 4 for SJ-3524-SMT at x=-0.75, 2.6 mm above y=14.5, width 2.8 mm).
+- Rated input voltage is printed as 12 Vdc in the typ column (p.1); voltage withstand is 500 Vac max for 1 minute (p.1).
+- General tolerances on p.2 (X. ±0.5, X.X ±0.3, X.XX ±0.20, PCB ±0.05) are not applied to untoleranced dimensions.
+- Terminal widths differ (p.2): terminals 1 and 3 are 1±0.1 mm (2-1±0.1, in case.csv); terminal 2 (and NP terminal 4) is 1.5±0.1 mm (2-1.5±0.1).
+- body_along (14.5 mm) excludes the Ø5.00 mm (Ø3.60 mm ID) barrel (2.5±0.1 mm); lead_length is `-` since 2±0.2 mm (p.2) is NP terminal 4.
+- Unplated locating pegs (2-Ø1.5±0.05 mm, 0.8 mm down) use 2-Ø1.70 mm `hole` entries in lands.csv (Top View, origin at front-center of 14.5 mm body); pad 1 center is printed 2.4 mm (drawn line ~2.3 mm).
+- rows is `-` (terminals 1/2 on right, 3 on left; no row count stated); mates is `-` (generic Ø3.5 plug, 14 mm, no order number).

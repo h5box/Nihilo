@@ -1,0 +1,4 @@
+case,pad,x,y,width,height,drill,page
+U.FL-R-SMT,1,0,-1.525,1,1.05,-,3
+U.FL-R-SMT,2,1.475,0,1.05,2.2,-,3
+U.FL-R-SMT,3,-1.475,0,1.05,2.2,-,3

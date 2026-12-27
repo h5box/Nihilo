@@ -1,0 +1,51 @@
+item,least,typical,most,unit,condition,page
+outputs,-,6,-,x,-,5
+arrangement,-,three-phase,-,-,-,1
+control,-,two,-,-,-,5
+inverted,-,low,-,-,-,11
+interlock,-,yes,-,-,-,11
+dead_time,50,100,300,ns,rdt=-; CL=0,9
+source_current,0.8,1.2,1.5,A,-; Vo=0V VIN=VIH PW<=10us,9
+sink_current,1.0,1.4,1.7,A,-; Vo=12V VIN=VIL PW<=10us,9
+pullup_ohms,-,-,-,ohm,-,-
+pulldown_ohms,-,-,-,ohm,-,-
+rise_time,-,25,200,ns,cl=1nF; HO and LO both 25/200ns,9
+fall_time,-,20,100,ns,cl=1nF; HO and LO both 20/100ns,9
+delay_on,-,220,400,ns,-; HO (LO is 300/400ns),9
+delay_off,-,200,400,ns,-; HO (LO is 100/200ns),9
+delay_match,-,-,-,ns,-,-
+boot_lockout_rise,-,-,-,V,-,-
+boot_lockout_fall,-,-,-,V,-,-
+boot_lockout_hysteresis,-,-,-,V,-,-
+boot_operating,-,-,-,V,-,-
+supply_current,-,0.1,10,uA,-; IQcc VIN=0 or 5V (Icc floating max 300uA),8
+boot_current,-,0.1,10,uA,-; IQBS VIN=0 or 5V,8
+boot_diode,-,no,-,-,-,7
+boot_diode_voltage,-,-,-,V,if=-,-
+input_high,2.5,-,-,V,pin=HIN1/HIN2/HIN3/nLIN1/nLIN2/nLIN3 vcc=12V,8
+input_low,-,-,1.0,V,pin=HIN1/HIN2/HIN3/nLIN1/nLIN2/nLIN3 vcc=12V,8
+input_rise,-,-,-,V,pin=- vcc=-,-
+input_fall,-,-,-,V,pin=- vcc=-,-
+input_ohms,-,240,-,kohm,pin=HIN1/HIN2/HIN3,9
+input_ohms,-,-,-,kohm,pin=nLIN1/nLIN2/nLIN3,-
+input_pull,-,down,-,-,pin=HIN1/HIN2/HIN3,6
+input_pull,-,up,-,-,pin=nLIN1/nLIN2/nLIN3,6
+input_current,-,20,40,uA,pin=HIN1/HIN2/HIN3; IHINH at 5V,8
+input_current,-,30,40,uA,pin=nLIN1/nLIN2/nLIN3; ILINL at 0V,8
+lockout_rise,-,-,-,V,-,-
+lockout_fall,-,-,-,V,-,-
+lockout_hysteresis,-,-,-,V,-,-
+theta_jb,-,-,-,C/W,-,-
+theta_jc_bottom,-,-,-,C/W,-,-
+junction_most,-,-,-,C,-,-
+shutdown_temperature,-,-,-,C,-,-
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,-,-,-,C,-,-
+counts_from,-,VB1,-,-,pin=VS1,7
+counts_from,-,VB2,-,-,pin=VS2,7
+counts_from,-,VB3,-,-,pin=VS3,7
+counts_from,-,VB1,-,-,pin=HO1,7
+counts_from,-,VB2,-,-,pin=HO2,7
+counts_from,-,VB3,-,-,pin=HO3,7
+counts_from,-,VCC,-,-,pin=LO1/LO2/LO3,7
+counts_from,-,VCC,-,-,pin=HIN1/HIN2/HIN3,7

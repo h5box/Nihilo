@@ -1,0 +1,17 @@
+item,least,typical,most,unit,condition,page
+contacts,-,1,-,x,-,3
+rows,-,1,-,x,-,3
+mount,-,surface,-,-,-,1
+facing,-,up,-,-,-,1
+first,-,-,-,-,-,-
+mates,-,U.FL-LP-040,-,-,-,4
+crimp,-,-,-,-,-,-
+wire,-,-,-,-,-,-
+ratings,-,-,-,-,-,-
+contact_ohms,-,-,20,mohm,-,2
+withstand,-,200,-,V,-,2
+cycles,-,30,-,x,-,2
+torque,-,-,-,-,-,-
+strip,-,-,-,-,-,-
+edge,-,-,-,-,-,-
+mated_height,-,-,-,-,-,-

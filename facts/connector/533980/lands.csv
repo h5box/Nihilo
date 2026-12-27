@@ -1,0 +1,11 @@
+case,pad,x,y,width,height,drill,page
+PicoBlade-SMT-V-2,1,0,0,0.8,1.3,-,B2
+PicoBlade-SMT-V-2,2,-1.25,0,0.8,1.3,-,B2
+PicoBlade-SMT-V-2,M1,2.55,2.75,2.1,3,-,B2
+PicoBlade-SMT-V-2,M2,-3.8,2.75,2.1,3,-,B2
+PicoBlade-SMT-V-4,1,0,0,0.8,1.3,-,B2
+PicoBlade-SMT-V-4,2,-1.25,0,0.8,1.3,-,B2
+PicoBlade-SMT-V-4,3,-2.5,0,0.8,1.3,-,B2
+PicoBlade-SMT-V-4,4,-3.75,0,0.8,1.3,-,B2
+PicoBlade-SMT-V-4,M1,2.55,2.75,2.1,3,-,B2
+PicoBlade-SMT-V-4,M2,-6.3,2.75,2.1,3,-,B2
