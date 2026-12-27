@@ -15,11 +15,11 @@ DO-218AB,tab_width,-,-,-,mm,-
 DO-218AB,tab_length,-,-,-,mm,-
 DO-218AB,land_pitch,-,-,-,mm,-
 DO-218AB,land_centres,-,-,-,mm,-
-DO-218AB,land_outer,-,15.30,-,mm,5
-DO-218AB,land_inner,-,3.35,-,mm,5
-DO-218AB,land_length,-,2.15,-,mm,5
-DO-218AB,land_width,-,2.60,-,mm,5
-DO-218AB,land_below_across,-,9.80,-,mm,5
-DO-218AB,land_below_along,-,10.70,-,mm,5
+DO-218AB,land_outer,-,-,-,mm,-
+DO-218AB,land_inner,-,-,-,mm,-
+DO-218AB,land_length,-,-,-,mm,-
+DO-218AB,land_width,-,-,-,mm,-
+DO-218AB,land_below_across,-,-,-,mm,-
+DO-218AB,land_below_along,-,-,-,mm,-
 DO-218AB,land_tab_width,-,-,-,mm,-
 DO-218AB,land_tab_length,-,-,-,mm,-

@@ -1,6 +1,6 @@
 case,item,least,typical,most,unit,page
 VQFN-HR-9,pads,-,9,-,x,54
-VQFN-HR-9,pitch,-,-,-,mm,-
+VQFN-HR-9,pitch,-,0.5,-,mm,53
 VQFN-HR-9,span,1.9,-,2.1,mm,54
 VQFN-HR-9,span_along,-,-,-,mm,-
 VQFN-HR-9,lead_length,0.35,-,0.45,mm,54

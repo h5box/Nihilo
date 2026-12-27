@@ -9,4 +9,4 @@ reverse,-,5,100,nA,vr=5V,4
 capacitance,-,35,45,pF,vr=0V,4
 capacitance_curve,-,-,-,-,-,-
 forward,-,-,-,-,-,-
-dynamic_ohms,-,-,50,ohm,-,4
+dynamic_ohms,-,-,-,-,-,-

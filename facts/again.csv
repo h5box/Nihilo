@@ -405,22 +405,22 @@ linear-regulator/UA78M,values.csv,counts_from,confirmed
 step-down/LM53601-Q1,limits.csv,ambient,confirmed
 step-down/LM53601-Q1,values.csv,output_capacitor,confirmed
 step-down/LM53601-Q1,values.csv,boot_capacitor,confirmed
-step-down/LMR43610-Q1,source.csv,LMR43610RS3QRPERQ1,
-step-down/LMR43610-Q1,source.csv,LMR43610RS5QRPERQ1,
-step-down/LMR43610-Q1,source.csv,LMR43620RS3QRPERQ1,
-step-down/LMR43610-Q1,source.csv,LMR43620RS5QRPERQ1,
-step-down/LMR43610-Q1,limits.csv,max PGOOD,
-step-down/LMR43610-Q1,values.csv,frequency,
-step-down/LMR43610-Q1,values.csv,inductor,
-step-down/LMR43610-Q1,values.csv,input_capacitor,
-step-down/LMR43610-Q1,values.csv,output_capacitor,
-step-down/LMR43610-Q1,case.csv,pitch,
-step-down/LMR43610-Q1,case.csv,land_centres,
-step-down/LMR43610-Q1,case.csv,land_length,
-step-down/LMR43610-Q1,case.csv,land_width,
-step-down/LMR43610-Q1,case.csv,land_below_across,
-step-down/LMR43610-Q1,case.csv,land_below_along,
-step-down/LMR43610-Q1,lands.csv,pads,
+step-down/LMR43610-Q1,source.csv,LMR43610RS3QRPERQ1,confirmed
+step-down/LMR43610-Q1,source.csv,LMR43610RS5QRPERQ1,confirmed
+step-down/LMR43610-Q1,source.csv,LMR43620RS3QRPERQ1,confirmed
+step-down/LMR43610-Q1,source.csv,LMR43620RS5QRPERQ1,confirmed
+step-down/LMR43610-Q1,limits.csv,max PGOOD,corrected
+step-down/LMR43610-Q1,values.csv,frequency,confirmed
+step-down/LMR43610-Q1,values.csv,inductor,confirmed
+step-down/LMR43610-Q1,values.csv,input_capacitor,confirmed
+step-down/LMR43610-Q1,values.csv,output_capacitor,confirmed
+step-down/LMR43610-Q1,case.csv,pitch,corrected
+step-down/LMR43610-Q1,case.csv,land_centres,confirmed
+step-down/LMR43610-Q1,case.csv,land_length,confirmed
+step-down/LMR43610-Q1,case.csv,land_width,confirmed
+step-down/LMR43610-Q1,case.csv,land_below_across,confirmed
+step-down/LMR43610-Q1,case.csv,land_below_along,confirmed
+step-down/LMR43610-Q1,lands.csv,pads,confirmed
 efuse/TPS25924,values.csv,limit_set,confirmed
 efuse/TPS25982,source.csv,TPS259827ONRGER,corrected
 efuse/TPS25982,source.csv,TPS259827LNRGER,corrected
@@ -604,29 +604,29 @@ zener/MMSZ52,source.csv,MMSZ5256CT1G,confirmed
 zener/MMSZ52,source.csv,MMSZ5258CT1G,confirmed
 zener/MMSZ52,values.csv,MMSZ5231BT1G: reverse,corrected
 zener/MMSZ52,values.csv,MMSZ5245BT1G: reverse,corrected
-tvs/PESD5V0S1BA,source.csv,"PESD5V0S1BA,115",
-tvs/PESD5V0S1BA,values.csv,dynamic_ohms,
+tvs/PESD5V0S1BA,source.csv,"PESD5V0S1BA,115",corrected
+tvs/PESD5V0S1BA,values.csv,dynamic_ohms,corrected
 tvs/RCLAMP0524P,source.csv,revision,confirmed
 tvs/RCLAMP0524P,case.csv,tab_width,confirmed
-tvs/SM8S,case.csv,below_along,
-tvs/SM8S,case.csv,tab_width,
-tvs/SM8S,case.csv,tab_length,
-tvs/SM8S,case.csv,land_outer,
-tvs/SM8S,case.csv,land_inner,
-tvs/SM8S,case.csv,land_length,
-tvs/SM8S,case.csv,land_width,
-tvs/SM8S,case.csv,land_below_across,
-tvs/SM8S,case.csv,land_below_along,
-tvs/SM8S,lands.csv,pads,
-tvs/SP0503BAHT,pins.csv,pad 2,
-tvs/SP0503BAHT,pins.csv,pad 3,
-tvs/SP0503BAHT,pins.csv,pad 4,
-tvs/SP0503BAHT,values.csv,dynamic_ohms,
-tvs/SP0503BAHT,case.csv,tab_width,
-tvs/SP0503BAHT,lands.csv,pad 1,
-tvs/SP0503BAHT,lands.csv,pad 2,
-tvs/SP0503BAHT,lands.csv,pad 3,
-tvs/SP0503BAHT,lands.csv,pad 4,
+tvs/SM8S,case.csv,below_along,confirmed
+tvs/SM8S,case.csv,tab_width,confirmed
+tvs/SM8S,case.csv,tab_length,confirmed
+tvs/SM8S,case.csv,land_outer,corrected
+tvs/SM8S,case.csv,land_inner,corrected
+tvs/SM8S,case.csv,land_length,corrected
+tvs/SM8S,case.csv,land_width,corrected
+tvs/SM8S,case.csv,land_below_across,corrected
+tvs/SM8S,case.csv,land_below_along,corrected
+tvs/SM8S,lands.csv,pads,corrected
+tvs/SP0503BAHT,pins.csv,pad 2,confirmed
+tvs/SP0503BAHT,pins.csv,pad 3,confirmed
+tvs/SP0503BAHT,pins.csv,pad 4,confirmed
+tvs/SP0503BAHT,values.csv,dynamic_ohms,confirmed
+tvs/SP0503BAHT,case.csv,tab_width,confirmed
+tvs/SP0503BAHT,lands.csv,pad 1,confirmed
+tvs/SP0503BAHT,lands.csv,pad 2,confirmed
+tvs/SP0503BAHT,lands.csv,pad 3,confirmed
+tvs/SP0503BAHT,lands.csv,pad 4,confirmed
 tvs/TPD4E001,pins.csv,pad 5,confirmed
 mosfet/BSC028N06NS,source.csv,revision,
 mosfet/BSC028N06NS,limits.csv,peak-amps,
@@ -645,7 +645,7 @@ mosfet/BSC028N06NS,case.csv,land_length,
 mosfet/BSC028N06NS,case.csv,land_width,
 mosfet/BSC028N06NS,case.csv,land_below_across,
 mosfet/BSC028N06NS,case.csv,land_below_along,
-mosfet/CSD17571Q2,values.csv,case_amps_package,
+mosfet/CSD17571Q2,values.csv,case_amps_package,confirmed
 mosfet/CSD17575Q3,source.csv,CSD17575Q3,
 mosfet/CSD17575Q3,limits.csv,theta-ja,
 mosfet/CSD17575Q3,values.csv,case_amps,
