@@ -1,0 +1,10 @@
+- LCSC Rev. 2.1 (2014-02-20, 12 pp.) used; Mouser Rev. 2.3 failed with HTTP/2 stream error and infineon.com/infineon.cn are on the skip list.
+- Page 2 lists IPT007N06N without the ATMA1 suffix and prints no packing quantity; no datasheet doc ID is printed (Z8B00169619 rev 02 on p11 is the outline drawing).
+- Table 2 (p4) omits VDS; volts=60V is from Table 4 V(BR)DSS min (p5), matching Table 1 VDS=60 V (p2).
+- Misprint on p4 Table 2: the ID=52 A row prints TC=25 C, RthJA=40 K/W (meant TA=25 C per footnote 1: 6 cm2 FR4 PCB, vertical in still air); section 2 heading also says Tj=25 C.
+- Ptot=375 W (p4) and IS=300 A (p6) are rated at TC=25 C, so watts is -; theta-ja and theta_jc are printed in K/W, written as C/W.
+- on_ohms_hot is - (only curve Diagram 9 on p9 shows RDS(on) vs Tj); Table 6 (p5) also lists Qg(sync) (192 typ, 255 max nC at VDS=0.1 V), separate from Qg.
+- transconductance condition is |VDS|>2|ID|RDS(on)max, ID=100 A, so vds=-; Table 6 charges use VDD=30 V, VGS=0 to 10 V.
+- PG-HSOF-8-1 (p11) prints N=8 (leads excluding drain tab); pins.csv has 9 pads (1=G, 2-8=S, EP=D).
+- Exposed pad uses mold-flash-free H1 (6.55..6.75) x E1 (7.50); E4=8.50, E5=9.46, H2=7.15 include mold flash/wings. lead_length=L (source slot L4=1.00..1.30); tab_width=b1, tab_length=L1 (top protrusion; L2=0.60 lead protrusion).
+- No recommended PCB land pattern is printed in this datasheet, so all land_* items are -.

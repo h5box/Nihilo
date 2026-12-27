@@ -1,0 +1,23 @@
+item,least,typical,most,unit,condition,page
+comparators,-,1,-,x,-,1
+output,-,open-drain,-,-,-,11
+offset,-,2,7.5,mV,-,6
+offset_hot,-,-,10,mV,-,6
+hysteresis,-,-,-,-,-,-
+bias_current,-,100,250,nA,-,6
+common_low,-,0.3,0.5,V,; VCC±=±15V full range,6
+common_high,-2,-1.2,-,V,; VCC±=±15V full range,6
+delay_falling,-,165,-,ns,overdrive=5mV; 100mV step RC=500ohm to 5V CL=5pF,6
+delay_rising,-,115,-,ns,overdrive=5mV; 100mV step RC=500ohm to 5V CL=5pF,6
+output_low,-,0.75,1.5,V,isink=50mA; TA=25C VCC±=±15V,6
+output_high,-,-,-,-,-,-
+supply_current,-,5.1,7.5,mA,; VCC+ output low TA=25C,6
+supply_current_of,-,one,-,-,-,6
+reference,-,-,-,-,-,-
+theta_jb,-,54.5,-,C/W,-,5
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

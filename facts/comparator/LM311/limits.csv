@@ -1,0 +1,20 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+all,absolute,EMIT OUT,-,30V,4
+all,absolute,IN+,-15V,15V,4
+all,absolute,IN-,-15V,15V,4
+all,absolute,VCC-,-18V,-,4
+all,absolute,BALANCE,-,-,-
+all,absolute,BAL/STRB,-,-,-
+all,absolute,COL OUT,-,40V,4
+all,absolute,VCC+,-,36V,4
+all,operating,VCC+,3.5V,30V,4
+all,operating,VCC-,-,-,-
+all,operating,IN+,-,-,-
+all,operating,IN-,-,-,-
+all,max,COL OUT,-,50mA,6
+all,watts,,-,-,-
+all,theta-ja,,-,114.3C/W,5
+all,junction,,-,150C,4
+all,ambient,,0C,70C,4
+all,esd-hbm,,-,500V,4

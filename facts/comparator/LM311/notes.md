@@ -1,0 +1,10 @@
+- Single open-collector NPN comparator with isolated emitter (EMIT OUT, typed analog); COL OUT is open-drain. BAL/STRB is dual offset-balance and current-driven strobe (-3 to -5 mA), typed analog.
+- Abs max voltages are wrt midpoint of VCC+/VCC- (VCC+ 18 V, VCC- -18 V); VCC+ - VCC- = 36 V is on VCC+. VID max is +/-30 V; output short to GND max is 10 s.
+- Abs max VI footnote (4) also caps |VI| at supply magnitude (not entered as over-supply because facts.py strips trailing - in counts_from for IN- and it is midpoint-referenced).
+- EMIT OUT (30 V) and COL OUT (40 V for LM311; 50 V for LM211/LM211Q) abs max ratings are referenced to VCC-.
+- No output current in 6.1 Abs Max, so amps is -; Description (p1) and Overview (p10) mention 50 mA, and VOL tests IOL = 50 mA (entered as max on COL OUT).
+- common_low/common_high use 6.6 VICR full-range at +/-15 V (0.3/0.5 V above VCC-, -2/-1.2 V below VCC+); 6.3 lists VCC- + 0.5 V to VCC+ - 1.5 V.
+- output_low uses first LM311 line (50 mA, 25 C); the 4.5 V/0 V, 8 mA full-range line is 0.23 V typ / 0.4 V max. supply_current uses ICC+ (5.1/7.5 mA); ICC- is 4.1/5 mA at VID = 10 mV.
+- delay_rising/delay_falling are for 100 mV step with 5 mV overdrive (RC = 500 ohm to 5 V, CL = 5 pF); curves for 2/5/20 mV overdrive are on p7.
+- LM211D/LM211DR/LM211QD/LM211QDR in SOIC-8 also differ from LM311 in VIO (3 vs 7.5 mV max 25 C), IIO, IIB (100 vs 250 nA), ICC+ (6 vs 7.5 mA), and COL OUT max (50 vs 40 V).
+- Rev K (p2) updated HBM ESD to +/-500 V (CDM +/-750 V); Rev J history on p2 misquotes LM311 temp as -40 to 125 C while p4, p6, p10, p25 all state 0 to 70 C.

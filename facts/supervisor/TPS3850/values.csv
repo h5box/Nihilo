@@ -1,0 +1,35 @@
+part,item,least,typical,most,unit,condition,page
+TPS3850G33DRCR,threshold,-,-,-,-,-,-
+TPS3850H01DRCR,threshold,0.3968,0.4,0.4032,V,-,6
+all,threshold_rise,-,-,-,-,-,-
+all,hysteresis,0.2,0.5,0.8,%,-,6
+all,senses,-,pin,-,-,-,4
+all,output,-,open-drain,-,-,-,6
+all,active,-,low,-,-,-,4
+all,delay,170,200,230,ms,ct=open,7
+all,glitch,-,17,-,us,; VDD=5V VSENSE=VIT-(UV)-2.5%,7
+all,output_low,-,-,0.4,V,isink=3mA vcc=5V,6
+all,output_high,-,-,-,-,isource=- vcc=-,-
+all,valid_from,-,-,0.8,V,-,6
+all,manual_reset,-,no,-,-,-,4
+all,manual_ohms,-,-,-,-,-,-
+all,watchdog_time,46.8,55.0,63.3,ms,; CWD=NC SET0=0 SET1=0 tWDU,7
+all,watchdog_pulse,-,50,-,ns,-,7
+all,supply_current,-,10,19,uA,vcc=1.6V..6.5V,6
+all,input_high,0.8,-,-,V,pin=SET0/SET1 vcc=-,6
+all,input_high,0.8,-,-,xVCC,pin=WDI vcc=-,6
+all,input_low,-,-,0.25,V,pin=SET0/SET1 vcc=-,6
+all,input_low,-,-,0.3,xVCC,pin=WDI vcc=-,6
+all,input_rise,-,-,-,-,pin=- vcc=-,-
+all,input_fall,-,-,-,-,pin=- vcc=-,-
+all,input_ohms,-,-,-,-,pin=-,-
+all,input_pull,-,-,-,-,pin=-,-
+all,input_current,-,-,-,-,pin=-,-
+all,theta_jb,-,26.1,-,C/W,-,6
+all,theta_jc_bottom,-,9.7,-,C/W,-,6
+all,junction_most,-,-,150,C,-,5
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,VDD,-,-,pin=CWD,5
+all,counts_from,-,VDD,-,-,pin=CRST,5

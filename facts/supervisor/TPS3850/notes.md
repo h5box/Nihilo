@@ -1,0 +1,9 @@
+- `TPS3850G33DRCR` is a fixed window supervisor (±4% around 3.3 V on `SENSE`, ±0.8% accuracy; volt threshold not printed); `TPS3850H01DRCR` is adjustable (`VIT(ADJ)` = 0.4 V) and monitors undervoltage only per p. 16 despite Table 11-1 listing `H` as ±7%. `source.csv` `differs` puts the nominal rail under `threshold` and the window after `;` because `supervisor` has no `nominal` or `window` item.
+- `CWD` and `CRST` are classified as `analog` (375 nA timing pins, no logic VIH/VIL); their abs max is `VDD + 0.3 V` or `7.0 V`, whichever is smaller.
+- `delay` (`tRST`) uses first printed option `CRST=NC` (200 ms typ); `CRST=10 kΩ to VDD` gives 8.5/10/11.5 ms, and `CCRST` (0.1 nF–1 µF) programs 0.70 ms–3227 ms (Table 8-2).
+- `glitch` (`tRST-DEL`) gives undervoltage dip delay at `VIT-(UV)-2.5%` (17 µs typ); overvoltage delay at `VIT+(OV)+2.5%` is 35 µs typ.
+- `valid_from` is `VPOR` (0.8 V max); below `VPOR` outputs are undefined, below `VUVLO` (1.35 V typ) `nRESET` is forced low, and rated `SENSE` monitoring needs `VDD ≥ 1.6 V` for ≥ 300 µs.
+- `watchdog_time` uses first printed `tWDU` row (`CWD=NC, SET0=0, SET1=0`, 46.8/55.0/63.3 ms; `tWDL` is 19.1/22.5/25.9 ms); preset modes, disable mode (`SET0=1, SET1=0`), and `CCWD` capacitor mode (up to 77.455 s) appear on pp. 7 and 25–26.
+- `ambient` uses orderable Op Temp (`-40°C` to `125°C`, pp. 39–40); Section 6.3 lists `TJ` (`-40°C` to `125°C`), while Section 6.1 abs max `TA` is `-40°C` to `150°C`.
+- On `DRC0010J` land pattern (p. 48), all dimensions are reference; thermal pad main body is 1.65 × 2.4 mm, with four 0.25 mm-wide anchor extensions reaching 3.4 mm overall.
+- Section 6.5 also specifies `ISENSE` (2.1 µA typ / 2.5 µA max fixed; ±50 nA H01); `WDI` must be driven to `VDD` or `GND` even when disabled.
