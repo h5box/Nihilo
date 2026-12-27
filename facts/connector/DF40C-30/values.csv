@@ -1,0 +1,17 @@
+item,least,typical,most,unit,condition,page
+contacts,-,30,-,x,-,4
+rows,-,2,-,x,-,3
+mount,-,surface,-,-,-,3
+facing,-,up,-,-,-,3
+first,-,-,-,-,-,-
+mates,-,DF40C-30DP-0.4V(51),-,-,-,10
+crimp,-,-,-,-,-,-
+wire,-,-,-,-,-,-
+ratings,-,-,-,A,norm=- v=-,-
+contact_ohms,-,-,90,mohm,-; ac 20mV 1kHz 1mA,2
+withstand,-,100,-,V,-; ac 1min,2
+cycles,-,30,-,x,-,2
+torque,-,-,-,Nm,-,-
+strip,-,-,-,mm,-,-
+edge,-,-,-,mm,-,-
+mated_height,-,1.5,-,mm,-,4

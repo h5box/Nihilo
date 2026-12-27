@@ -1,0 +1,7 @@
+Source: Hirose DF40 Series catalog (2016.4(5) on p1, May.1.2016 copyright margin, current as of 04/2016 on p20, from RS Online; no document number printed). DF40C-30DS-0.4V(51) is HRS No. 684-4007-4 51, embossed tape 5,000 pcs/reel (p4).
+Unpolarized connector (Note 4, p4) with no contact numbers printed on the drawing; pads numbered 1..15 bottom left-to-right and 16..30 top right-to-left (CCW from bottom-left, top view). `first` is `-` (2 rows).
+DF40C has no reinforcing metal fittings (`C` style, p3): 30 signal pads only (DF40B adds 4 side fittings).
+`lands.csv` uses the unmasked copper pads: outer-to-outer 3.78 (+0.05/0), inner-to-inner 2.38 (0/-0.05) -> length 0.7 mm, width 0.2 (+-0.02) mm, centers y=+-1.54 mm, pitch 0.4 (+-0.02) mm, B=5.6 (+-0.02) mm. The hatched region inward to 1.5 mm MAX gap is labeled `Resist coating area` (Note 3, p4).
+`case.csv` leaves all `land_*` as `-` because `lands.csv` is supplied, and `lead_length` as `-` (not dimensioned on p4). `mated_height` is 1.5 mm stacking height (p4); first listed 30-contact mating header is `DF40C-30DP-0.4V(51)` (684-4012-4 51, p10).
+Operating temperature -35..85 C includes temperature rise caused by current flow (Note 1, p2). No UL/IEC/VDE current/voltage ratings are printed (UL94V-0 on p2 is insulator flammability only).
+Note: p2 Humidity Resistance prints `25mΩ min` for insulation resistance (likely a typo for `25MΩ min`, cf. `50MΩ min` in rows 1 and 6).

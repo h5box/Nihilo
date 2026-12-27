@@ -1,0 +1,41 @@
+part,item,least,typical,most,unit,condition,page
+ISO1640BDR,forward,-,0,-,x,-,1
+ISO1641BDR,forward,-,1,-,x,-,1
+all,back,-,0,-,x,-,1
+ISO1640BDR,both_ways,-,2,-,x,-,1
+ISO1641BDR,both_ways,-,1,-,x,-,1
+all,rest_level,-,-,-,-,-,-
+all,data_rate,-,-,1.7,Mbit/s,-,35
+all,delay,-,21,28,ns,vcc=4.5V..5.5V; tPLH1-2,20
+all,distortion,-,30,45,ns,; 4.5V..5.5V PWD1-2,20
+all,output_low,570,650,710,mV,isink=0.5mA..3.5mA; Side 1 VOL1,14
+all,output_high,-,-,-,-,-,-
+ISO1640BDR,current_1,-,5.3,7.2,mA,rate=-; 4.5V..5.5V static inputs=GND,17
+ISO1641BDR,current_1,-,4.7,6.2,mA,rate=-; 4.5V..5.5V static inputs=GND,17
+ISO1640BDR,current_2,-,5,6.8,mA,rate=-; 4.5V..5.5V static inputs=GND,18
+ISO1641BDR,current_2,-,3.9,5.3,mA,rate=-; 4.5V..5.5V static inputs=GND,18
+all,common_mode,50,100,-,kV/us,-,14
+all,isolation,-,3000,-,V,; VRMS UL 1577 D-8,11
+all,working_voltage,-,-,450,V,; VRMS D-8 (637 Vdc),11
+all,creepage,-,4,-,mm,-,11
+all,input_high,0.7,-,-,xVCC,pin=SDA1/SCL1 vcc=-,9
+all,input_high,0.5,-,-,xVCC,pin=SDA2/SCL2 vcc=-,9
+all,input_low,-,-,480,mV,pin=SDA1/SCL1 vcc=-,9
+all,input_low,-,-,0.3,xVCC,pin=SDA2/SCL2 vcc=-,9
+all,input_rise,520,-,620,mV,pin=SDA1/SCL1 vcc=-,14
+all,input_rise,0.4,-,0.5,xVCC,pin=SDA2/SCL2 vcc=-,14
+all,input_fall,480,-,560,mV,pin=SDA1/SCL1 vcc=-,14
+all,input_fall,0.3,-,0.4,xVCC,pin=SDA2/SCL2 vcc=-,14
+all,input_ohms,-,-,-,-,-,-
+all,input_pull,-,-,-,-,-,-
+all,input_current,-,0.01,10,uA,pin=SDA1/SCL1/SDA2/SCL2,14
+all,theta_jb,-,52.5,-,C/W,-,9
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,8
+all,shutdown_temperature,-,190,-,C,-,32
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,10,-,C,-,32
+all,counts_from,-,VCC1,-,-,pin=SDA1,8
+all,counts_from,-,VCC1,-,-,pin=SCL1,8
+all,counts_from,-,VCC2,-,-,pin=SDA2,8
+all,counts_from,-,VCC2,-,-,pin=SCL2,8

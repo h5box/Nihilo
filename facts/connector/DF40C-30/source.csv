@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Hirose,,,,,20
+title,"0.4mm Pitch, 1.5 to 4.0mm Height, Board-to-Board and Board-to-FPC Connectors DF40 Series",,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,04/2016,,,,,20
+address,https://docs.rs-online.com/966b/0900766b815b5b62.pdf,,,,,-
+sha256,ba702f706024b692db91047effda2572bcaae21481fa124ffb0a3d7afb85bccc,,,,,-
+pages,20,,,,,-
+number,DF40C-30DS-0.4V(51),DF40C-30DS,-35C..85C,reel 5000,-,4

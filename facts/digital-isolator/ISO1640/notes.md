@@ -1,0 +1,10 @@
+- Only ISO1640BDR and ISO1641BDR come in 8-pin SOIC (D); .A and G4 plating variants are omitted, and 16-DW / ISO1642-4 parts are excluded.
+- On ISO1641BDR, SCL1 is input-only (input) and SCL2 is open-drain output-only (Fig. 8-2, p.31); Table 5-1 prints I/O generically for both.
+- Bus pins are limited to VCCX + 0.5 V (over-supply); footnote 3 allows 0 to 6 V during powered-off hotswap. Abs max current is 20 mA (side 1) / 100 mA (side 2); max uses recommended IOL1=3.5 mA / IOL2=50 mA (p.9).
+- watts uses safety limiting power PS=1176 mW at TA=25 C, TJ=150 C, RthetaJA=106.3 C/W (Table 6.8, p.13); Table 6.5 operating PD at 5.5 V, 1.7 MHz is 96 mW (ISO1640) and 87 mW (ISO1641).
+- esd-hbm is 6000 V (all pins, lowest); bus pins are +-10 kV (side 1) and +-14 kV (side 2), with +-8 kV IEC 61000-4-2 across the barrier and unpowered side 2 (p.8).
+- rest_level is `-` because Table 8-2 (p.34) specifies Z (high impedance) when VCC1 < 2.3 V or VCC2 < 1.7 V; external pull-up resistors are required for I2C.
+- data_rate is 1.7 Mbit/s (p.35; fMAX=1.7 MHz on p.9). delay and distortion at 4.5..5.5 V take first rows tPLH1-2 (21/28 ns) and PWD1-2 (30/45 ns); tPHL1-2=51/70 ns, tPLH2-1=51/57 ns, tPHL2-1=60/88 ns, PWD2-1=10/34 ns, tLOOP1=84/96 ns.
+- output_low takes first row VOL1 (side 1, 570/650/710 mV at 0.5..3.5 mA, N/A to ISO1641 SCL1); side 2 VOL2 is 0.4 V max at 0.5..50 mA. output_high is `-` (open-drain outputs only).
+- current_1/current_2 at 4.5..5.5 V are static (rate unspecified), taking first rows (inputs=GND); with inputs=VCC, ISO1640 is 3/4.1 mA (ICC1) and 2.8/3.6 mA (ICC2), ISO1641 is 2.5/3.2 mA and 2.8/3.6 mA.
+- Both input levels (Table 6.3, p.9) and Schmitt thresholds (Table 6.9, p.14) are recorded. D0008A controlling dimensions are in inches with mm in brackets.
