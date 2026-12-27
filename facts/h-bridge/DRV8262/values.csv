@@ -1,0 +1,52 @@
+item,least,typical,most,unit,condition,page
+bridges,-,2,-,x,-,1
+high_ohms,-,50,60,mohm,tj=25C; dual H-bridge io=5A,10
+low_ohms,-,50,60,mohm,tj=25C; dual H-bridge io=5A,10
+both_ohms,-,-,-,-,-,-
+phase_forward,-,high,-,-,-,20
+limit_constant,-,-,-,-,-,-
+sense_gain,-,-,-,-,-,-
+mirror_ratio,-,212,-,uA/A,-,10
+trip_current,8,-,-,A,; dual H-bridge DDW,10
+trip_delay,-,2.1,-,us,-,11
+retry_time,-,4.1,-,ms,-,11
+off_time,-,7,-,us,; TOFF=0 (7/16/24/32 us selectable),10
+blank_time,-,1.5,-,us,-,10
+dead_time,-,300,-,ns,vm=24V io=5A,10
+input_delay,-,600,-,ns,-,9
+sleep_delay,120,-,-,us,-,9
+wake_time,-,0.75,1,ms,-,9
+pwm_most,-,-,200,kHz,-,40
+supply_current,-,5,8,mA,; nSLEEP=1 VCC=external 5V,9
+sleep_current,-,3,8,uA,-,9
+diode_voltage,-,1,-,V,if=-,33
+fault_low,-,-,0.3,V,isink=5mA,9
+input_high,1.5,-,-,V,pin=IN1/IN2/IN3/IN4/OCPM/MODE1/MODE2/nSLEEP vcc=-,9
+input_low,-,-,0.6,V,pin=IN1/IN2/IN3/IN4/OCPM/MODE1/MODE2/nSLEEP vcc=-,9
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,200,-,kohm,pin=IN1/IN2/IN3/IN4/OCPM/MODE1/nSLEEP,27
+input_ohms,-,220,-,kohm,pin=MODE2,9
+input_pull,-,down,-,-,pin=IN1/IN2/IN3/IN4/OCPM/MODE1/nSLEEP,27
+input_pull,-,up,-,-,pin=MODE2,9
+input_current,-,-,50,uA,pin=IN1/IN2/IN3/IN4/OCPM/MODE1/nSLEEP,9
+input_current,-,-,-,-,pin=MODE2,-
+lockout_rise,4.2,4.35,4.45,V,-,10
+lockout_fall,4.1,4.25,4.35,V,-,10
+lockout_hysteresis,-,100,-,mV,-,10
+theta_jb,-,5.3,-,C/W,-,8
+theta_jc_bottom,-,0.7,-,C/W,-,8
+junction_most,-,-,150,C,-,7
+shutdown_temperature,150,165,180,C,-,11
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,20,-,C,-,11
+counts_from,-,VM,-,-,pin=VCP,7
+counts_from,-,VM,-,-,pin=CPH,7
+counts_from,-,VM,-,-,pin=CPL,7
+counts_from,-,VM,-,-,pin=nSLEEP,7
+counts_from,-,DVDD,-,-,pin=IPROPI1,7
+counts_from,-,DVDD,-,-,pin=IPROPI2,7
+counts_from,-,VM,-,-,pin=OUT1,7
+counts_from,-,VM,-,-,pin=OUT2,7
+counts_from,-,VM,-,-,pin=OUT3,7
+counts_from,-,VM,-,-,pin=OUT4,7

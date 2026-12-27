@@ -1,0 +1,28 @@
+part,what,pin,low,high,page
+all,amps,,-,5A,8
+all,peak-amps,,-,-,-
+all,absolute,VM,-0.3V,70V,7
+all,absolute,VCP CPH,-0.3V,-,7
+all,over-supply,VCP CPH,-,5.75V,7
+all,absolute,CPL,-0.3V,-,7
+all,over-supply,CPL,-,0V,7
+all,absolute,nSLEEP,-0.3V,-,7
+all,over-supply,nSLEEP,-,0V,7
+all,absolute,DVDD,-0.3V,5.75V,7
+all,absolute,VCC,-0.3V,5.75V,7
+all,absolute,IPROPI1 IPROPI2,-0.3V,-,7
+all,over-supply,IPROPI1 IPROPI2,-,0.3V,7
+all,absolute,IN1 IN2 IN3 IN4 MODE1 MODE2 OCPM DECAY TOFF nFAULT,-0.3V,5.75V,7
+all,absolute,VREF1 VREF2,-0.3V,5.75V,7
+all,absolute,OUT1 OUT2 OUT3 OUT4,-1V,-,7
+all,over-supply,OUT1 OUT2 OUT3 OUT4,-,1V,7
+all,operating,VM,4.5V,60V,8
+all,operating,VCC,3.05V,5.5V,8
+all,operating,IN1 IN2 IN3 IN4 MODE1 MODE2 OCPM nSLEEP,0V,5.5V,8
+all,operating,VREF1 VREF2,0.05V,3.3V,8
+all,max,nFAULT,-,5mA,9
+all,watts,,-,-,-
+all,theta-ja,,-,22.2C/W,8
+all,junction,,-40C,150C,8
+all,ambient,,-40C,125C,8
+all,esd-hbm,,-,2000V,7
