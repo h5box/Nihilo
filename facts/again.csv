@@ -238,3 +238,543 @@ linear-regulator/MIC5504,case.csv,land_inner,confirmed
 linear-regulator/MIC5504,case.csv,land_length,confirmed
 linear-regulator/MIC5504,case.csv,land_width,confirmed
 linear-regulator/TLV713P,limits.csv,operating,corrected
+linear-regulator/TLV761,pins.csv,pads,
+linear-regulator/TLV767,source.csv,TLV76701DRVR,
+linear-regulator/TLV767,source.csv,TLV76701DRVT,
+linear-regulator/TLV767,values.csv,TLV76733DRVR: dropout,
+linear-regulator/TLV767,values.csv,line_regulation,
+linear-regulator/TPS7A25,source.csv,TPS7A2501DRVR,
+linear-regulator/TPS7A25,limits.csv,TPS7A2533DRVR: operating,
+linear-regulator/TPS7A25,limits.csv,operating,
+linear-regulator/TPS7A25,limits.csv,TPS7A2501DRVR: absolute OUT,
+linear-regulator/TPS7A25,limits.csv,TPS7A2501DRVR: operating,
+linear-regulator/XC6206,source.csv,revision,
+linear-regulator/XC6206,values.csv,line_regulation,
+linear-regulator/XC6206,case.csv,height,
+op-amp/OPA340,pins.csv,OPA340NA/3K: pad 3,
+op-amp/OPA340,pins.csv,OPA340NA/3K: pad 4,
+op-amp/OPA340,pins.csv,OPA2340UA/2K5: pad 2,
+op-amp/OPA340,pins.csv,OPA2340UA/2K5: pad 3,
+op-amp/OPA340,pins.csv,OPA2340UA/2K5: pad 5,
+op-amp/OPA340,pins.csv,OPA2340UA/2K5: pad 6,
+op-amp/OPA340,limits.csv,OPA340NA/3K: over-supply,
+op-amp/OPA340,limits.csv,OPA2340UA/2K5: over-supply,
+op-amp/OPA340,values.csv,OPA340NA/3K: counts_from,
+op-amp/OPA340,values.csv,OPA2340UA/2K5: counts_from,
+op-amp/OPA376,pins.csv,OPA376AIDBVR: pad 3,
+op-amp/OPA376,pins.csv,OPA376AIDBVR: pad 4,
+op-amp/OPA376,pins.csv,OPA2376AIDR: pad 2,
+op-amp/OPA376,pins.csv,OPA2376AIDR: pad 3,
+op-amp/OPA376,pins.csv,OPA2376AIDR: pad 5,
+op-amp/OPA376,pins.csv,OPA2376AIDR: pad 6,
+op-amp/OPA376,limits.csv,OPA376AIDBVR: over-supply,
+op-amp/OPA376,limits.csv,OPA2376AIDR: over-supply,
+op-amp/OPA376,values.csv,OPA376AIDBVR: counts_from,
+op-amp/OPA376,values.csv,OPA2376AIDR: counts_from,
+op-amp/TLV8802,values.csv,TLV8801DBVR: counts_from,
+op-amp/TLV9152,pins.csv,TLV9151IDBVR: pad 3,
+op-amp/TLV9152,pins.csv,TLV9151IDBVR: pad 4,
+op-amp/TLV9152,pins.csv,TLV9152IDR: pad 2,
+op-amp/TLV9152,pins.csv,TLV9152IDR: pad 3,
+op-amp/TLV9152,pins.csv,TLV9152IDR: pad 5,
+op-amp/TLV9152,pins.csv,TLV9152IDR: pad 6,
+op-amp/TLV9152,limits.csv,TLV9151IDBVR: over-supply,
+op-amp/TLV9152,limits.csv,TLV9152IDR: over-supply,
+op-amp/TLV9152,values.csv,TLV9151IDBVR: counts_from,
+op-amp/TLV9152,values.csv,counts_from,
+op-amp/TLV9152,values.csv,TLV9152IDR: counts_from,
+efuse/TPS25200,values.csv,fast_delay,
+efuse/TPS2595,source.csv,TPS259541DSGR,confirmed
+efuse/TPS2595,source.csv,TPS259571DSGR,confirmed
+efuse/TPS2595,source.csv,TPS259520DSGR,confirmed
+efuse/TPS2595,source.csv,TPS259520DSGT,confirmed
+efuse/TPS2595,source.csv,TPS259521DSGR,confirmed
+efuse/TPS2595,source.csv,TPS259521DSGT,confirmed
+efuse/TPS2595,source.csv,TPS259525DSGR,confirmed
+efuse/TPS2595,source.csv,TPS259525DSGT,confirmed
+efuse/TPS2595,source.csv,TPS259540DSGR,confirmed
+efuse/TPS2595,source.csv,TPS259540DSGT,confirmed
+efuse/TPS2595,source.csv,TPS259541DSGT,confirmed
+efuse/TPS2595,source.csv,TPS259570DSGR,confirmed
+efuse/TPS2595,source.csv,TPS259570DSGT,confirmed
+efuse/TPS2595,source.csv,TPS259571DSGT,confirmed
+efuse/TPS2595,source.csv,TPS259573DSGR,confirmed
+efuse/TPS2595,source.csv,TPS259573DSGT,confirmed
+efuse/TPS2595,values.csv,fast_delay,confirmed
+efuse/TPS2595,values.csv,TPS259531DSGR: overvoltage_rise,confirmed
+efuse/TPS2595,values.csv,TPS259541DSGR: overvoltage_rise,confirmed
+efuse/TPS2596,values.csv,shutdown_current,
+efuse/TPS2596,values.csv,fast_trip,
+efuse/TPS2596,values.csv,fast_delay,
+inductor/DFE201612E,source.csv,document,confirmed
+inductor/DFE201612E,limits.csv,DFE201612E-2R2M=P2: amps,confirmed
+inductor/DFE201612E,limits.csv,DFE201612E-2R2M=P2: peak-amps,confirmed
+inductor/DFE201612E,limits.csv,volts,confirmed
+inductor/DFE201612E,limits.csv,DFE201612E-1R0M=P2: amps,confirmed
+inductor/DFE201612E,limits.csv,DFE201612E-1R0M=P2: peak-amps,confirmed
+inductor/DFE201612E,values.csv,DFE201612E-2R2M=P2: resistance,confirmed
+inductor/DFE201612E,values.csv,DFE201612E-1R0M=P2: resistance,confirmed
+inductor/DFE201612E,case.csv,lead_width,confirmed
+inductor/DFE201612E,case.csv,land_outer,confirmed
+inductor/DFE201612E,case.csv,land_inner,confirmed
+inductor/DFE201612E,case.csv,land_width,confirmed
+inductor/DFE252012F,source.csv,document,
+inductor/DFE252012F,limits.csv,DFE252012F-2R2M=P2: amps,
+inductor/DFE252012F,limits.csv,DFE252012F-2R2M=P2: peak-amps,
+inductor/DFE252012F,limits.csv,volts,
+inductor/DFE252012F,limits.csv,DFE252012F-1R0M=P2: amps,
+inductor/DFE252012F,limits.csv,DFE252012F-1R0M=P2: peak-amps,
+inductor/DFE252012F,values.csv,DFE252012F-2R2M=P2: resistance,
+inductor/DFE252012F,values.csv,DFE252012F-1R0M=P2: resistance,
+inductor/DFE252012F,case.csv,lead_width,
+inductor/XFL4020,source.csv,document,
+hall-switch/DRV5032,source.csv,document,
+hall-switch/DRV5032,source.csv,DRV5032AJDBZR,
+hall-switch/DRV5032,source.csv,DRV5032DUDBZR,
+hall-switch/DRV5032,source.csv,DRV5032ZEDBZR,
+hall-switch/US1881,values.csv,US1881LSE-AAA-000-RE: operate,
+hall-switch/US1881,values.csv,US1881LSE-AAA-000-RE: release,
+hall-switch/US1881,values.csv,US1881LUA-AAA-000-BU: operate,
+hall-switch/US1881,values.csv,US1881LUA-AAA-000-BU: release,
+hall-linear/SS49E,source.csv,document,
+hall-linear/SS49E,source.csv,revision,
+hall-linear/SS49E,source.csv,SS39ET,
+hall-linear/SS49E,limits.csv,amps,
+hall-linear/SS49E,limits.csv,absolute VCC,
+hall-linear/SS49E,case.csv,SS39ET: lead_width,
+hall-linear/SS49E,case.csv,SS39ET: height,
+angle-sensor/TMAG6180-Q1,values.csv,turn,
+angle-sensor/TMAG6181-Q1,source.csv,document,
+angle-sensor/TMAG6181-Q1,values.csv,field,
+h-bridge/DRV8848,values.csv,input_ohms,
+h-bridge/DRV8872,source.csv,document,
+h-bridge/TB67H450,source.csv,revision,
+h-bridge/TB67H450,pins.csv,pad EP,
+h-bridge/TB67H450,limits.csv,absolute VM,
+h-bridge/TB67H450,values.csv,sleep_delay,
+mosfet/CSD88584Q5DC,pins.csv,pad 1,
+mosfet/CSD88584Q5DC,pins.csv,pad 2,
+mosfet/CSD88584Q5DC,pins.csv,pad 3,
+mosfet/CSD88584Q5DC,pins.csv,pad 4,
+mosfet/CSD88584Q5DC,pins.csv,pad 5,
+mosfet/CSD88584Q5DC,pins.csv,pad 6,
+mosfet/CSD88584Q5DC,pins.csv,pad 7,
+mosfet/CSD88584Q5DC,pins.csv,pad 8,
+mosfet/CSD88584Q5DC,pins.csv,pad 9,
+mosfet/CSD88584Q5DC,pins.csv,pad 10,
+mosfet/CSD88584Q5DC,pins.csv,pad 11,
+mosfet/CSD88584Q5DC,pins.csv,pad 12,
+mosfet/CSD88584Q5DC,pins.csv,pad 13,
+mosfet/CSD88584Q5DC,pins.csv,pad 14,
+mosfet/CSD88584Q5DC,pins.csv,pad 15,
+mosfet/CSD88584Q5DC,pins.csv,pad 16,
+mosfet/CSD88584Q5DC,pins.csv,pad 17,
+mosfet/CSD88584Q5DC,pins.csv,pad 18,
+mosfet/CSD88584Q5DC,pins.csv,pad 19,
+mosfet/CSD88584Q5DC,pins.csv,pad 20,
+mosfet/CSD88584Q5DC,pins.csv,pad 22,
+mosfet/CSD88584Q5DC,pins.csv,pad 23,
+mosfet/CSD88584Q5DC,pins.csv,pad 24,
+mosfet/CSD88584Q5DC,pins.csv,pad 25,
+mosfet/CSD88584Q5DC,pins.csv,pad 26,
+mosfet/CSD88584Q5DC,limits.csv,amps,
+mosfet/CSD88584Q5DC,limits.csv,watts,
+mosfet/CSD88584Q5DC,limits.csv,junction,
+mosfet/CSD88584Q5DC,case.csv,span_along,
+mosfet/CSD88584Q5DC,case.csv,land_pitch,
+mosfet/CSD88584Q5DC,case.csv,land_centres,
+mosfet/CSD88584Q5DC,case.csv,land_length,
+mosfet/CSD88584Q5DC,case.csv,land_width,
+mosfet/CSD88584Q5DC,case.csv,land_below_across,
+mosfet/CSD88584Q5DC,case.csv,land_below_along,
+mosfet/CSD88584Q5DC,lands.csv,pads,
+mosfet/CSD88599Q5DC,source.csv,document,
+mosfet/CSD88599Q5DC,limits.csv,amps,
+mosfet/CSD88599Q5DC,limits.csv,junction,
+mosfet/CSD88599Q5DC,case.csv,land_pitch,
+mosfet/CSD88599Q5DC,case.csv,land_centres,
+mosfet/CSD88599Q5DC,case.csv,land_length,
+mosfet/CSD88599Q5DC,case.csv,land_width,
+mosfet/CSD88599Q5DC,case.csv,land_below_across,
+mosfet/CSD88599Q5DC,case.csv,land_below_along,
+mosfet/CSD88599Q5DC,lands.csv,pads,
+mosfet/IPT007N06N,case.csv,below_along,
+mosfet/IPT007N06N,case.csv,tab_width,
+mosfet/IPT007N06N,case.csv,tab_length,
+can/MCP2551,pins.csv,pad 5,
+can/SN65HVD230,source.csv,document,
+can/SN65HVD230,pins.csv,pad 5,
+can/SN65HVD230,values.csv,bus_leakage,
+supervisor/STWD100,source.csv,STWD100NPWY3F,
+supervisor/STWD100,source.csv,STWD100YNPWY3F,
+supervisor/STWD100,values.csv,delay,
+comparator/LM311,limits.csv,absolute EMIT OUT,
+comparator/LM311,limits.csv,absolute COL OUT,
+comparator/LM311,limits.csv,over-supply,
+comparator/LM311,values.csv,counts_from,
+comparator/LMV393,source.csv,document,
+comparator/LMV393,values.csv,output_low,
+comparator/MCP6541,source.csv,document,
+comparator/MCP6541,source.csv,revision,
+comparator/MCP6541,pins.csv,pad 1,
+comparator/MCP6541,limits.csv,max,
+comparator/MCP6541,limits.csv,ambient,
+comparator/MCP6541,limits.csv,over-supply,
+comparator/MCP6541,values.csv,counts_from,
+comparator/MCP6541,case.csv,span,
+comparator/MCP6541,case.csv,lead_length,
+comparator/MCP6541,case.csv,body_across,
+comparator/MCP6541,case.csv,body_along,
+connector/532610,values.csv,cycles,
+connector/532610,case.csv,lead_length,
+connector/532610,case.csv,0532610271: body_along,
+connector/532610,case.csv,0532610471: body_along,
+connector/533980,source.csv,document,
+connector/533980,source.csv,revision,
+connector/533980,values.csv,first,
+connector/533980,values.csv,0533980271: mates,
+connector/533980,values.csv,crimp,
+connector/533980,values.csv,cycles,
+connector/533980,values.csv,0533980471: mates,
+connector/B-ZR,limits.csv,amps,
+connector/B-ZR,values.csv,B2B-ZR(LF)(SN): mates,
+connector/B-ZR,values.csv,crimp,
+connector/B-ZR,values.csv,wire,
+connector/B-ZR,values.csv,B4B-ZR(LF)(SN): mates,
+connector/SJ-3523,pins.csv,pads,
+connector/SJ-3523,case.csv,pads,
+connector/SJ-3523,lands.csv,pads,
+connector/U.FL-R-SMT,source.csv,revision,
+connector/U.FL-R-SMT,pins.csv,pads,
+connector/U.FL-R-SMT,values.csv,mated_height,
+connector/U.FL-R-SMT,case.csv,span_along,
+connector/U.FL-R-SMT,lands.csv,pad 1,
+connector/U.FL-R-SMT,lands.csv,pads,
+gate-driver/EG2133,source.csv,revision,
+gate-driver/EG2133,source.csv,EG2133,
+gate-driver/EG2133,values.csv,supply_current,
+gate-driver/FAN7388,source.csv,document,
+gate-driver/MIC4605,limits.csv,operating VDD,
+gate-driver/MIC4605,limits.csv,over-supply,
+gate-driver/MIC4605,limits.csv,MIC4605-2YM-TR: absolute PWM,
+gate-driver/MIC4605,limits.csv,MIC4605-2YM-TR: over-supply,
+gate-driver/MIC4605,values.csv,counts_from,
+gate-driver/MIC4605,values.csv,MIC4605-2YM-TR: delay_on,
+gate-driver/MIC4605,values.csv,MIC4605-2YM-TR: counts_from,
+gate-driver/UCC27517A-Q1,values.csv,inverted,
+gate-driver/UCC27517A-Q1,values.csv,supply_current,
+h-bridge/BD6231,values.csv,pwm_most,
+h-bridge/BTN8962,limits.csv,absolute OUT,
+h-bridge/BTN8962,limits.csv,operating VS,
+h-bridge/BTN8962,case.csv,lead_length,
+h-bridge/BTN8962,case.csv,below_across,
+h-bridge/BTN8962,case.csv,below_along,
+h-bridge/VNH5019A,source.csv,VNH5019ATR-E,
+h-bridge/VNH5019A,limits.csv,ambient,
+h-bridge/VNH5019A,values.csv,both_ohms,
+logic/74HCT125,limits.csv,absolute 1nOE,confirmed
+logic/74HCT125,limits.csv,absolute 2nOE,confirmed
+logic/74HCT125,limits.csv,absolute 3nOE,confirmed
+logic/74HCT125,limits.csv,absolute 4nOE,confirmed
+logic/74HCT125,limits.csv,absolute 1A,confirmed
+logic/74HCT125,limits.csv,absolute 2A,confirmed
+logic/74HCT125,limits.csv,absolute 3A,confirmed
+logic/74HCT125,limits.csv,absolute 4A,confirmed
+logic/74HCT125,limits.csv,over-supply,confirmed
+logic/74HCT125,limits.csv,absolute 1Y,confirmed
+logic/74HCT125,limits.csv,absolute 2Y,confirmed
+logic/74HCT125,limits.csv,absolute 3Y,confirmed
+logic/74HCT125,limits.csv,absolute 4Y,confirmed
+logic/74HCT125,values.csv,counts_from,confirmed
+logic/74HCT14,values.csv,supply_current,
+logic/SN7407,source.csv,SN7417D,
+logic/SN7407,source.csv,SN7417DR,
+logic/SN7407,values.csv,delay,
+linear-regulator/AP2127,pins.csv,pad 4,
+linear-regulator/AP2127,values.csv,current_limit,
+linear-regulator/AP2127,values.csv,short_current,
+linear-regulator/L78,pins.csv,pad 1,
+linear-regulator/L78,pins.csv,L7805CV: pad 2,
+linear-regulator/L78,pins.csv,L7805CV: pad 3,
+linear-regulator/L78,pins.csv,L7805CDT-TR: pads,
+linear-regulator/L78,limits.csv,absolute,
+linear-regulator/L78,limits.csv,L7805CV: operating,
+linear-regulator/L78,limits.csv,L7812CV: operating,
+linear-regulator/L78,case.csv,L7805CDT-TR: land_below_across,
+linear-regulator/L78,case.csv,L7805CDT-TR: land_below_along,
+linear-regulator/L78,case.csv,L7805CDT-TR: land_tab_width,
+linear-regulator/L78,case.csv,L7805CDT-TR: land_tab_length,
+linear-regulator/NCV8664C,values.csv,loaded_current,
+linear-regulator/TPS7A16,source.csv,TPS7A1601DGNR,
+linear-regulator/TPS7A16,source.csv,TPS7A1601DGNT,
+linear-regulator/TPS7A16,values.csv,lockout_rise,
+linear-regulator/TPS7A16,values.csv,lockout_fall,
+linear-regulator/TPS7B69-Q1,values.csv,reverse,
+linear-regulator/UA78M,limits.csv,max,
+linear-regulator/UA78M,limits.csv,over-supply,
+linear-regulator/UA78M,values.csv,counts_from,
+step-down/LM53601-Q1,limits.csv,ambient,
+step-down/LM53601-Q1,values.csv,output_capacitor,
+step-down/LM53601-Q1,values.csv,boot_capacitor,
+step-down/LMR43610-Q1,source.csv,LMR43610RS3QRPERQ1,
+step-down/LMR43610-Q1,source.csv,LMR43610RS5QRPERQ1,
+step-down/LMR43610-Q1,source.csv,LMR43620RS3QRPERQ1,
+step-down/LMR43610-Q1,source.csv,LMR43620RS5QRPERQ1,
+step-down/LMR43610-Q1,limits.csv,max PGOOD,
+step-down/LMR43610-Q1,values.csv,frequency,
+step-down/LMR43610-Q1,values.csv,inductor,
+step-down/LMR43610-Q1,values.csv,input_capacitor,
+step-down/LMR43610-Q1,values.csv,output_capacitor,
+step-down/LMR43610-Q1,case.csv,pitch,
+step-down/LMR43610-Q1,case.csv,land_centres,
+step-down/LMR43610-Q1,case.csv,land_length,
+step-down/LMR43610-Q1,case.csv,land_width,
+step-down/LMR43610-Q1,case.csv,land_below_across,
+step-down/LMR43610-Q1,case.csv,land_below_along,
+step-down/LMR43610-Q1,lands.csv,pads,
+efuse/TPS25924,values.csv,limit_set,
+efuse/TPS25982,source.csv,TPS259827ONRGER,
+efuse/TPS25982,source.csv,TPS259827LNRGER,
+efuse/TPS25982,source.csv,TPS259827LNRGET,
+efuse/TPS25982,source.csv,TPS259827ONRGET,
+efuse/TPS25982,values.csv,shutdown_current,
+efuse/TPS25982,values.csv,reverse,
+efuse/TPS25982,values.csv,fault_low,
+efuse/TPS25982,case.csv,below_across,
+efuse/TPS25982,case.csv,below_along,
+efuse/TPS25982,case.csv,land_pitch,
+efuse/TPS25982,case.csv,land_centres,
+efuse/TPS25982,case.csv,land_length,
+efuse/TPS25982,case.csv,land_width,
+efuse/TPS25982,case.csv,land_below_across,
+efuse/TPS25982,case.csv,land_below_along,
+efuse/TPS25982,lands.csv,pads,
+efuse/TPS2640,pins.csv,pad 13,
+efuse/TPS2640,pins.csv,pad 15,
+efuse/TPS2640,pins.csv,pad EP,
+efuse/TPS2640,limits.csv,absolute,
+efuse/TPS2640,values.csv,enable_rise,
+efuse/TPS2640,values.csv,enable_open,
+efuse/TPS2640,values.csv,enable_current,
+efuse/TPS2640,values.csv,lockout_rise,
+efuse/TPS2640,values.csv,lockout_fall,
+efuse/TPS2640,values.csv,lockout_hysteresis,
+efuse/TPS2662,source.csv,TPS26622DRCR,corrected
+efuse/TPS2662,source.csv,TPS26622DRCT,corrected
+efuse/TPS2662,source.csv,TPS26623DRCR,corrected
+efuse/TPS2662,source.csv,TPS26623DRCT,corrected
+efuse/TPS2662,pins.csv,pad 5,confirmed
+efuse/TPS2662,pins.csv,pad EP,confirmed
+efuse/TPS2662,limits.csv,over-supply,confirmed
+efuse/TPS2662,limits.csv,absolute UVLO,confirmed
+efuse/TPS2662,limits.csv,absolute OVP,confirmed
+efuse/TPS2662,limits.csv,absolute nSHDN,confirmed
+efuse/TPS2662,limits.csv,absolute,confirmed
+efuse/TPS2662,limits.csv,absolute ILIM,confirmed
+efuse/TPS2662,limits.csv,absolute dVdT,confirmed
+efuse/TPS2662,limits.csv,absolute nFLT,confirmed
+efuse/TPS2662,values.csv,fast_delay,confirmed
+efuse/TPS2662,values.csv,enable_open,confirmed
+efuse/TPS2662,values.csv,enable_current,confirmed
+efuse/TPS2662,values.csv,counts_from,confirmed
+bridge/ABS210,values.csv,amps_temperature,
+bridge/DF10S,values.csv,amps_temperature,
+bridge/DF10S,values.csv,DF10S: reverse,
+bridge/DF10S,values.csv,reverse,
+bridge/DF10S,values.csv,DF06S: reverse,
+bridge/GBJ2510,source.csv,revision,
+bridge/GBJ2510,limits.csv,amps,
+bridge/GBJ2510,limits.csv,junction,
+bridge/GBJ2510,values.csv,amps_temperature,
+bridge/MB6S,values.csv,MB6S: reverse,
+bridge/MB6S,values.csv,reverse,
+bridge/MB6S,values.csv,MB4S: reverse,
+fuse/0154,values.csv,volts_ac,
+fuse/0287,case.csv,span,
+fuse/0287,case.csv,lead_width,
+fuse/0297,values.csv,0297010.WXNV: melting,
+fuse/0297,values.csv,0297020.WXNV: melting,
+fuse/0297,case.csv,span,
+fuse/0437,source.csv,revision,
+fuse/0437,source.csv,0437002.WR,
+fuse/0437,source.csv,0437003.WR,
+fuse/0437,source.csv,0437005.WR,
+fuse/0437,values.csv,0437002.WR: volts_ac,
+fuse/0437,values.csv,0437003.WR: volts_ac,
+fuse/0437,case.csv,lead_width,
+fuse/0466,source.csv,revision,
+fuse/0466,values.csv,0466005.NRHF: melting,
+fuse/SF-1206F,source.csv,SF-1206F500-2,
+fuse/SF-1206F,source.csv,SF-1206F250-2,
+fuse/SF-1206F,source.csv,SF-1206F300-2,
+fuse/SF-1206F,source.csv,SF-1206F400-2,
+fuse/SF-1206F,source.csv,SF-1206F700-2,
+fuse/SF-1206F,case.csv,lead_width,
+ptc/1206L,source.csv,revision,
+ptc/1206L,values.csv,1206L050YR: hold,
+ptc/1206L,values.csv,1206L110THYR: hold,
+ptc/1206L,case.csv,lead_width,
+ptc/1812L,source.csv,revision,confirmed
+ptc/1812L,source.csv,1812L110/33MR,confirmed
+ptc/1812L,source.csv,1812L010DR,confirmed
+ptc/1812L,source.csv,1812L010/60DR,confirmed
+ptc/1812L,source.csv,1812L014DR,confirmed
+ptc/1812L,source.csv,1812L020PR,confirmed
+ptc/1812L,source.csv,1812L020/60DR,confirmed
+ptc/1812L,source.csv,1812L035/30DR,confirmed
+ptc/1812L,source.csv,1812L050PR,confirmed
+ptc/1812L,source.csv,1812L050/30PR,confirmed
+ptc/1812L,source.csv,1812L075PR,confirmed
+ptc/1812L,source.csv,1812L075/24DR,confirmed
+ptc/1812L,source.csv,1812L075/33DR,confirmed
+ptc/1812L,source.csv,1812L110PR,confirmed
+ptc/1812L,source.csv,1812L110/16DR,confirmed
+ptc/1812L,source.csv,1812L110/24DR,confirmed
+ptc/1812L,source.csv,1812L125/6PR,confirmed
+ptc/1812L,source.csv,1812L125/16DR,confirmed
+ptc/1812L,source.csv,1812L150ZR,confirmed
+ptc/1812L,source.csv,1812L150/12DR,confirmed
+ptc/1812L,source.csv,1812L150/16DR,confirmed
+ptc/1812L,source.csv,1812L150/24MR,confirmed
+ptc/1812L,source.csv,1812L160PR,confirmed
+ptc/1812L,source.csv,1812L160/12DR,confirmed
+ptc/1812L,source.csv,1812L200THPR,confirmed
+ptc/1812L,source.csv,1812L200/12DR,confirmed
+ptc/1812L,source.csv,1812L200/16DR,confirmed
+ptc/1812L,source.csv,1812L260THDR,confirmed
+ptc/1812L,source.csv,1812L260/12MR,confirmed
+ptc/1812L,source.csv,1812L260/16MR,confirmed
+ptc/1812L,source.csv,1812L300MR,confirmed
+choke/ACM7060,case.csv,body_across,
+choke/DLW21SN,source.csv,DLW21SN371SQ2L,
+choke/DLW21SN,source.csv,DLW21SN371SQ2B,
+choke/DLW21SN,source.csv,DLW21SN261SQ2L,
+choke/DLW21SN,source.csv,DLW21SN261SQ2B,
+choke/DLW21SN,source.csv,DLW21SN121SQ2L,
+choke/DLW21SN,source.csv,DLW21SN121SQ2B,
+choke/DLW21SN,source.csv,DLW21SN670SQ2L,
+choke/DLW21SN,source.csv,DLW21SN670SQ2B,
+step-down/LT8610,source.csv,document,
+step-down/LT8610,source.csv,revision,
+step-down/LT8610,values.csv,overload,
+step-down/LT8610,values.csv,lockout_rise,
+step-down/LT8610,values.csv,shutdown_temperature,
+step-down/LT8610,case.csv,land_outer,
+step-down/SY8205,values.csv,enable_rise,
+step-down/TPS56339,values.csv,enable_current,
+step-down/XL4015,limits.csv,absolute EP,
+step-down/XL4015,limits.csv,over-supply,
+step-down/XL4015,values.csv,light_load,
+step-down/XL4015,values.csv,input_capacitor,
+step-down/XL4015,values.csv,output_capacitor,
+step-down/XL4015,values.csv,counts_from,
+linear-regulator/LD1117,source.csv,revision,confirmed
+linear-regulator/LD1117,source.csv,LD1117S33TR,confirmed
+linear-regulator/LD1117,source.csv,LD1117S50TR,confirmed
+linear-regulator/LD1117,source.csv,LD1117DT33TR,confirmed
+linear-regulator/LD1117,source.csv,LD1117S12TR,confirmed
+linear-regulator/LD1117,source.csv,LD1117S12CTR,confirmed
+linear-regulator/LD1117,source.csv,LD1117S18TR,confirmed
+linear-regulator/LD1117,source.csv,LD1117S18CTR,confirmed
+linear-regulator/LD1117,source.csv,LD1117S25TR,confirmed
+linear-regulator/LD1117,source.csv,LD1117S25CTR,confirmed
+linear-regulator/LD1117,source.csv,LD1117S33CTR,confirmed
+linear-regulator/LD1117,source.csv,LD1117S50CTR,confirmed
+linear-regulator/LD1117,source.csv,LD1117STR,confirmed
+linear-regulator/LD1117,source.csv,LD1117SC-R,confirmed
+linear-regulator/LD1117,source.csv,LD1117DT12TR,confirmed
+linear-regulator/LD1117,source.csv,LD1117DT12CTR,confirmed
+linear-regulator/LD1117,source.csv,LD1117DT18TR,confirmed
+linear-regulator/LD1117,source.csv,LD1117DT18CTR,confirmed
+linear-regulator/LD1117,source.csv,LD1117DT25TR,confirmed
+linear-regulator/LD1117,source.csv,LD1117DT25CTR,confirmed
+linear-regulator/LD1117,source.csv,LD1117DT33CTR,confirmed
+linear-regulator/LD1117,source.csv,LD1117DT50TR,confirmed
+linear-regulator/LD1117,source.csv,LD1117DT50CTR,confirmed
+linear-regulator/LD1117,source.csv,LD1117DTTR,confirmed
+linear-regulator/LD1117,source.csv,LD1117DTC-R,confirmed
+linear-regulator/LD1117,pins.csv,pad 1,confirmed
+linear-regulator/LD1117,case.csv,LD1117DT33TR: pitch,confirmed
+linear-regulator/LD1117,case.csv,LD1117DT33TR: lead_length,confirmed
+linear-regulator/LD1117,case.csv,LD1117DT33TR: below_across,confirmed
+linear-regulator/LD1117,case.csv,LD1117DT33TR: below_along,confirmed
+linear-regulator/LD1117,case.csv,LD1117DT33TR: tab_length,confirmed
+linear-regulator/MCP1703,source.csv,document,
+linear-regulator/MCP1703,source.csv,revision,
+linear-regulator/MCP1703,limits.csv,absolute VIN,
+linear-regulator/MCP1703,values.csv,current_limit,
+linear-regulator/MCP1703,values.csv,short_current,
+linear-regulator/MCP1703,values.csv,line_regulation,
+linear-regulator/MCP1703,case.csv,land_pitch,
+linear-regulator/MCP1703,case.csv,land_centres,
+linear-regulator/MCP1703,case.csv,land_outer,
+linear-regulator/MCP1703,case.csv,land_inner,
+linear-regulator/MCP1703,case.csv,land_length,
+linear-regulator/MCP1703,case.csv,land_width,
+linear-regulator/XC6220,source.csv,document,
+linear-regulator/XC6220,source.csv,revision,
+linear-regulator/XC6220,values.csv,output_capacitor,
+linear-regulator/XC6220,values.csv,junction_most,
+bipolar/BC817L,values.csv,collector_base,
+bipolar/BC817L,values.csv,gain,
+bipolar/BC847BDW1,source.csv,BC846BDW1T1G,
+bipolar/BC847BDW1,source.csv,BC846BDW1T1G-NC,
+bipolar/BC847BDW1,source.csv,SBC846BDW1T1G,
+bipolar/BC847BDW1,source.csv,SBC846BDW1T1G-NC,
+bipolar/BC847BDW1,source.csv,BC848CDW1T1G,
+bipolar/BC847BDW1,source.csv,BC848CDW1T1G-NC,
+bipolar/BC847BDW1,source.csv,NSVBC848CDW1T1G,
+bipolar/MMBT2222AL,values.csv,collector_base,
+bipolar/MMBT3904,source.csv,revision,
+bipolar/MMBTA42L,source.csv,MMBTA43LT1G,
+bipolar/MMUN2211L,limits.csv,gate,
+connector/10118194,source.csv,document,
+connector/10118194,values.csv,edge,
+connector/10118194,case.csv,pitch,
+connector/10118194,case.csv,body_across,
+connector/10118194,case.csv,height,
+connector/10118194,lands.csv,pad M3,
+connector/10118194,lands.csv,pad M4,
+connector/BU2032SM,pins.csv,pad 1,
+connector/BU2032SM,pins.csv,pad 2,
+connector/DM3AT,source.csv,revision,
+connector/FTSH-105,source.csv,document,
+connector/FTSH-105,source.csv,revision,
+connector/FTSH-105,case.csv,height,
+connector/KEYSTONE-1042,pins.csv,pad 1,
+connector/KEYSTONE-1042,pins.csv,pad 2,
+connector/KEYSTONE-3034,source.csv,document,
+connector/KEYSTONE-3034,pins.csv,pad 2,
+connector/KEYSTONE-3034,pins.csv,pad 3,
+connector/KEYSTONE-3034,case.csv,span,
+connector/KEYSTONE-3034,case.csv,lead_length,
+connector/KEYSTONE-3034,case.csv,lead_width,
+connector/KEYSTONE-3034,case.csv,body_across,
+connector/KEYSTONE-3034,case.csv,body_along,
+connector/KEYSTONE-3034,case.csv,height,
+connector/KEYSTONE-3034,lands.csv,pad 1,
+connector/KEYSTONE-3034,lands.csv,pad 2,
+connector/KEYSTONE-3034,lands.csv,pad 3,
+connector/TSW-103,case.csv,TSW-103-07-G-S: body_along,
+connector/TSW-103,case.csv,height,
+connector/TSW-103,case.csv,TSW-104-07-G-S: body_along,
+connector/TSW-103,case.csv,TSW-106-07-G-S: body_along,
+switch/B3U,source.csv,document,
+switch/B3U,source.csv,revision,
+switch/B3U,pins.csv,pad 1,
+switch/B3U,pins.csv,pad 2,
+switch/B3U,values.csv,load_least,
+charger/BQ25302,source.csv,revision,
+charger/BQ25302,pins.csv,pad 5,
+charger/BQ25302,pins.csv,pad 10,
+charger/BQ25302,values.csv,slow_threshold,
+crystal/ABM8,case.csv,span,
+crystal/ABM8,case.csv,lead_length,
+crystal/ABM8,case.csv,lead_width,
+crystal/ABM8,case.csv,body_across,
+crystal/ABM8,case.csv,body_along,
+crystal/ABM8,case.csv,land_inner,
+crystal/ABM8,case.csv,land_length,
+crystal/ABM8,case.csv,land_width,
+crystal/ECS-34B,values.csv,aging,
+crystal/ECS-34B,values.csv,parabola,
