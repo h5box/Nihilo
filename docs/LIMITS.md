@@ -359,7 +359,8 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   to get hot passes.
 - A machine has no `safety` and no `limits { cost }`, and does not hold its devices to their `supply-current`. Links, bearings, screws and cables have
   no price: `check` and `fab` add up the boards.
-- **A machine in a machine** is checked as one whole: the `cable-drop` of the outermost counts, not that of the inner one, and scenarios of the inner one are not played. All its boards are
+- **A machine in a machine** is checked as one whole: the `cable-drop` of the outermost counts, not that of the inner one, and scenarios of the inner one are not played. What a level takes
+  from the supply outside is not added up for it, only what each supply inside gives. All its boards are
   played in full, which takes hours for dozens of them: `examples/busbars` with its 62 has been checked and not simulated.
 
 ## What the commands leave out
