@@ -116,6 +116,14 @@ fn part(s: &mut String, p: &PartInfo) {
     for x in &d.pins {
         let _ = writeln!(s, "  pin {:4} {:name$}  {}", x.pads.join(","), x.name, pin(x));
     }
+    if let Some(plug) = &d.plug {
+        let at: Vec<String> =
+            d.plug_pins.iter().enumerate().map(|(n, i)| format!("{} {}", n + 1, i.map_or("empty", |i| &d.pins[i].name))).collect();
+        let order = if at.is_empty() { String::new() } else { format!(", contacts counted as those of its socket: {}", at.join(", ")) };
+        let varies = d.plug_varies.as_ref().map(|why| format!("; measure first: {why}")).unwrap_or_default();
+        let _ =
+            writeln!(s, "  {} {plug}{order}{varies}", if d.class == PartClass::Connector { "takes the plug" } else { "ends in the plug" });
+    }
     for port in &d.ports {
         let roles: Vec<String> = port.roles.iter().map(|(r, i)| format!("{r} {}", d.pins[*i].name)).collect();
         let _ = write!(s, "  port {} {}: {}", port.name, port.interface.name(), roles.join(", "));

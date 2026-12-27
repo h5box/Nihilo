@@ -2,7 +2,7 @@
 
 import math
 from case import case_name
-from package import Part, call, derived_watts, words
+from package import Part, call, derived_watts, lockout, words
 from sheet import Missing, Product, number, plain, si
 from transceiver import input_words
 
@@ -163,15 +163,7 @@ def build(sheet, row):
         part.model.append("supply ilim ILIM %s volts 1V ohms 10kohm" % grounds[0])
     if kind == "IPROPI":
         part.model.append("load mirror VM IPROPI amps 0A")
-    begins, stops = p.value("lockout_rise"), p.value("lockout_fall")
-    if begins is None:
-        begins = p.value("lockout_rise", ("most", "least"))
-    if stops is None:
-        stops = p.value("lockout_fall", ("most", "least"))
-    if begins is None or stops is None:
-        low = number(spans[supply][0])
-        begins, stops = 0.95 * low, 0.88 * low
-        part.estimate("Above and below which supply it starts and stops are estimates, a twentieth and more under the lowest that it is made for.")
+    begins, stops = lockout(part, number(spans[supply][0]))
     part.behavior = ['behavior "model/h-bridge/bridge.c" { symbol h_bridge_model; supply %s on %s off %s }' % (supply, si(begins, "V"), si(min(stops, 0.99 * begins), "V"))]
     if p.value("shutdown_temperature", ("typical", "least", "most")):
         part.notes.append("Left out: that it switches off at %s C." % plain(p.value("shutdown_temperature", ("typical", "least", "most"))))

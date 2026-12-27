@@ -1,7 +1,7 @@
 """Linear regulators with a fixed output, with and without an enable pin."""
 
 from case import case_name
-from package import Part, call, derived_watts, words
+from package import Part, call, derived_watts, no_lockout, words
 from sheet import Missing, Product, ends, number, plain, si, split
 
 GROUP = "power"
@@ -230,6 +230,7 @@ def make(p, reference=False):
     loaded = p.value("loaded_current")
     if loaded and loaded > 1.5 * iq:
         part.notes.append("Left out: that it takes %s itself at full load." % words(si(loaded, "A")))
+    no_lockout(part)
     if p.value("shutdown_temperature"):
         part.notes.append("Left out: that it switches off at %s C." % plain(p.value("shutdown_temperature")))
 

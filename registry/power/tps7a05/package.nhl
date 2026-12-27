@@ -17,6 +17,7 @@ part Tps7a0533pdbvr {
     need decoupling IN 1uF within 4mm
     need decoupling OUT 1uF within 4mm at-most 22uF
     assumes "At 200 mA the document has the highest dropout only, and so has the model."
+    assumes "Left out: that it stays off below 1.3 V."
     assumes "Left out: that it switches off at 160 C."
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
     assumes "From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate."
@@ -53,6 +54,7 @@ part Tps7a0518pdbvr {
     need decoupling IN 1uF within 4mm
     need decoupling OUT 1uF within 4mm at-most 22uF
     assumes "At 200 mA the document has the highest dropout only, and so has the model."
+    assumes "Left out: that it stays off below 1.3 V."
     assumes "Left out: that it switches off at 160 C."
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
     assumes "From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate."

@@ -317,6 +317,8 @@ pub fn extra_def(name: &str, pins: Vec<PinDef>) -> PartDef {
         accessories: Vec::new(),
         off_board: false,
         plug: None,
+        plug_pins: Vec::new(),
+        plug_varies: None,
         mass_g: None,
         forgets: None,
         assumes: Vec::new(),

@@ -2,6 +2,7 @@
  *
  * Written after
  *   [M] the memory table of the ST series, https://docs.waveshare.com/Memory_Map_Explanation/
+ *   [M37] the maker's table V3.7 of 2019 for the STS3215, "ST3215 memory register map-EN.xls" on files.waveshare.com
  *   [P] "Smart Bus Servo Communication Protocol" of the maker
  *   [D] the datasheet of the STS3215
  *   [B] what others measured on it: https://github.com/Rhoban/bam (firmware 3.10)
@@ -156,11 +157,11 @@ static void sts_defaults(sts *s, const sts_kind *k) {
         {STS_MODEL, 9},
         {STS_MODEL + 1, 3}, /* 777 as LeRobot reads it */
         {STS_ID, 1},
-        {STS_RETURN_DELAY, 250}, /* 500 us, as LeRobot finds them */
+        {STS_RETURN_DELAY, 250}, /* 500 us, as LeRobot finds them. [M37] has 0, [M] calls it reserved. */
         {STS_ANSWERS, 1},
         {STS_MAX_TEMPERATURE, 70},
         {STS_MIN_VOLTS, 40},
-        {STS_PHASE, PHASE_ZERO_IS_FULL_SPEED | PHASE_FINE_SPEED},
+        {STS_PHASE, PHASE_ZERO_IS_FULL_SPEED | PHASE_FINE_SPEED}, /* 12 in [M37]; [M] names none */
         {STS_UNLOAD, STS_HOT | STS_OVERCURRENT | STS_OVERLOADED},
         {STS_LED, 47},
         {STS_P, 32},
@@ -185,7 +186,7 @@ static void sts_defaults(sts *s, const sts_kind *k) {
     s->reg[STS_MAX_VOLTS] = (uint8_t)lround(k->volts_max * 10);
     sts_put(s, STS_MAX_ANGLE, STS_STEPS - 1);
     sts_put(s, STS_MAX_TORQUE, 1000);
-    sts_put(s, STS_PROTECT_AMPS, 500);
+    sts_put(s, STS_PROTECT_AMPS, 500); /* [M37]; [M] has 511 and says that 500 is the most */
     sts_put(s, STS_TORQUE_LIMIT, 1000);
     memcpy(s->kept, s->reg, sizeof s->kept);
 }
@@ -197,8 +198,11 @@ static int32_t sts_counter(const sts *s) {
     return (int32_t)floor(s->m.angle / STS_RADIANS + 0.5) + STS_STEPS / 2;
 }
 
+/* Bit 11 is the sign. [M37] ends at 2047 steps; [M] says that bit 12 adds 2048 to them. */
 static int32_t sts_offset(const sts *s) {
-    return sts_signed(sts_word(s, STS_OFFSET), 11);
+    const uint32_t word = sts_word(s, STS_OFFSET);
+    const int32_t steps = sts_signed(word, 11), more = word & 0x1000 ? STS_STEPS / 2 : 0;
+    return word & 0x800 ? steps - more : steps + more;
 }
 
 /* Steps as the registers count them. Within one turn unless bit 4 of the phase asks for all:
@@ -430,7 +434,8 @@ static void sts_answer_with(const sts *s, sts_answer *a, int first, int bytes) {
 #define STS_LEAST_DELAY 1
 
 /* When this one answers a question to several: each in its own place, as if all that are asked
- * before it were there. The manual only says that they answer in turn. */
+ * before it were there. The manual only says that they answer in turn. A PING to all it forbids with several servos on
+ * the wire; that they answer it in turn as well is what LeRobot looks for them with. */
 static uint64_t sts_place(const sts *s, int place, int bytes) {
     int delay = s->reg[STS_RETURN_DELAY];
     uint64_t frame = 10 * 1000000000000ull / sts_baud(s);

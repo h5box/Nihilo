@@ -31,6 +31,17 @@ typedef enum { NH_CLOSE, NH_STORY, NH_CIRCUIT, NH_SPIN, NH_TALK, NH_WAKE, NH_BOD
 
 enum { NH_BITES_TOLD = 4 };
 
+/* How long a core has gone without a rest, by classes of which each reaches to twice the length of the one before:
+ * up to 2 us, .. up to 17 s, and longer. */
+enum { NH_STRETCHES = 25, NH_STRETCH_BITS = 20 };
+typedef struct nh_restless {
+    nh_time from; /* when the longest of all began, which `most` of its class tells */
+    struct {
+        nh_time most;
+        uint64_t count;
+    } of[NH_STRETCHES];
+} nh_restless;
+
 /* A processor core. `awake`: it has something to execute and executes it. */
 typedef struct nh_core {
     bool awake, held, stack_told;
@@ -42,6 +53,9 @@ typedef struct nh_core {
     nh_time bitten[NH_BITES_TOLD]; /* when, the first ones and the last */
     nh_time reach;                 /* it has come so far */
     nh_time awake_since, awake_for;
+    bool rested;          /* it has slept since its start: what comes before that is the start-up */
+    nh_time since_rest;   /* awake from then on, or asked for a rest then */
+    nh_restless restless; /* in this scenario */
     uint64_t instructions;
 } nh_core;
 
@@ -281,7 +295,8 @@ typedef enum {
     NH_LIT_THROUGHOUT,
     NH_COLOR,
     NH_COLOR_THROUGHOUT,
-    NH_WARMTH
+    NH_WARMTH,
+    NH_BUSY
 } nh_check_kind;
 typedef enum { NH_WAITING, NH_WATCHING, NH_DECIDED } nh_check_state;
 
@@ -530,7 +545,11 @@ bool nh_core_lets_by(nh_device *d, int core);
 void nh_core_power(nh_device *d, int core);
 /* A core that hung goes on. */
 void nh_core_goes_on(nh_device *d, int core);
-void nh_core_slept(nh_core *k);
+void nh_core_slept(nh_device *d, int core);
+/* Since when it has not rested, or NH_NEVER while it sleeps or has not rested since its start. */
+nh_time nh_core_restless(const nh_device *d, int core);
+/* Whether it has rested since its start. */
+bool nh_core_rested(const nh_device *d, int core);
 /* A watchdog has reset the chip. */
 void nh_core_bitten(nh_device *d, int core);
 /* After a callback of any part: that of a chip may have put its core to
@@ -545,7 +564,7 @@ static inline void nh_core_settle(nh_device *d, int part) {
             nh_core_bitten(d, core);
         }
         if (k->awake && c->asleep) {
-            nh_core_slept(k);
+            nh_core_slept(d, core);
         }
     }
 }
@@ -625,6 +644,13 @@ static inline nh_time nh_time_of(const nh_device *d) {
     return d->running ? nh_core_now(nh_cpu_at(d, d->core)) : d->now;
 }
 nh_time nh_core_busy(const nh_device *d, int core);
+/* The longest time without a rest, what goes on now counted in, and from when; how many there were of more than half
+ * that length, itself among them, and the longest of the others. */
+typedef struct nh_stretch {
+    nh_time longest, from, other;
+    uint64_t times;
+} nh_stretch;
+nh_stretch nh_core_stretch(const nh_device *d, int core);
 void nh_core_reset_stats(nh_device *d);
 
 /* ------------------------------------------------------------------- bus.c */
@@ -714,6 +740,8 @@ void nh_check_close(nh_device *d);
 void nh_check_open(nh_device *d);
 /* A model has told how warm its part is. */
 void nh_check_warmth(nh_device *d, int part, double celsius);
+/* A chip has worked without a rest from `since` to `end`, where it `rests` or stops for another reason. */
+void nh_check_busy(nh_device *d, int part, nh_time since, nh_time end, bool rests);
 void nh_check_text(nh_device *d, int part);
 void nh_forget_words(nh_device *d);
 /* Statistics begin anew. */

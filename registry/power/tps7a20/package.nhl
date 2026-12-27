@@ -18,6 +18,7 @@ part Tps7a20 {
     need decoupling OUT 1uF within 4mm at-most 200uF esr 0ohm..100mohm
     assumes "At 300 mA the document has the highest dropout only, and so has the model."
     assumes "Left out: that it takes 2 mA itself at full load."
+    assumes "Left out: that it stays off below 1.35 V."
     assumes "Left out: that it switches off at 165 C."
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
     assumes "From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate."

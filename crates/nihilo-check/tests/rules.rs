@@ -457,6 +457,18 @@ fn a_low_level_that_is_none() {
     assert_eq!(with(&format!("{part}g2.A -- r: Watt(1k) -- g.Y")), [""; 0]);
 }
 
+/// A pin of a controller that a contact inside leads to an amplifier takes any voltage, without a converter behind it.
+#[test]
+fn a_pin_that_leads_to_an_amplifier() {
+    let level = |pin: &str| {
+        let part = "part Inside { class other; pin 1 VCC power-in operating 3V..4V; pin 2 GND ground; pin 3 PLUS bidir supply VCC; pin 4 PLAIN bidir supply VCC; pin 5 OUT passive; pin 6 NC no-connect; model { switch way PLUS IN ron 100ohm; opamp amp IN OUT OUT VCC GND gbw 1MHz ohms 100ohm }; footprint \"F\" { dual 6 pitch 1mm span 4mm pad 1mm x 0.5mm rect }; body 3mm x 3mm x 1mm }";
+        let wired = format!("i: Inside\ni.VCC -- V3\ni.GND -- GND\nVIN -- t: Watt(10k) -- i.{pin} -- b: Watt(4.7k) -- GND");
+        codes(&format!("use checked\n{part}\ndevice T {{ {BASE}\n{wired}\n}}")).into_iter().filter(|c| c == "C009").count()
+    };
+    assert_eq!(level("PLAIN"), 1);
+    assert_eq!(level("PLUS"), 0);
+}
+
 #[test]
 fn a_pin_that_may_measure() {
     let level = |pin: &str| {
@@ -1981,6 +1993,44 @@ fn a_plug_goes_into_its_socket() {
     assert_eq!(found("w: Wide\nw.P1 -- VIN\nw.P2 -- GND"), [""; 0]);
 }
 
+/// The same nets at both, and at other contacts: what is plugged in gets its supply the wrong way round.
+#[test]
+fn a_plug_meets_its_socket_contact_by_contact() {
+    let found = |more: &str| {
+        let all = check(&format!("use checked\ndevice T {{ {BASE}\nnet VB 4.2V\n{more}\n}}"));
+        all.0.into_iter().filter(|d| d.code == "C082").map(|d| (d.severity, d.message)).collect::<Vec<_>>()
+    };
+    let error = |text: &str| vec![(nihilo_ir::Severity::Error, text.to_string())];
+    let fitted = "cell: Fitted\ncell.PLUS -- VB\ncell.MINUS -- GND\n";
+    let (right, wrong) = ("s: Narrow\ns.P1 -- GND\ns.P2 -- VB\n", "s: Narrow\ns.P1 -- VB\ns.P2 -- GND\n");
+    assert_eq!(found(&format!("{fitted}{right}")), []);
+    let text =
+        "s and the plug PHR-2 of cell differ: contact 1 of the socket is VB, of the plug MINUS (GND); contact 2 GND, of the plug PLUS (VB)";
+    assert_eq!(found(&format!("{fitted}{wrong}")), error(text));
+    // Once for each socket, however many hang on it; and each socket for itself.
+    let second = "other: Fitted\nother.PLUS -- VB\nother.MINUS -- GND\n";
+    assert_eq!(found(&format!("{fitted}{second}{wrong}")), error(text));
+    assert_eq!(found(&format!("{fitted}{wrong}t: Narrow\nt.P1 -- GND\nt.P2 -- VB\n")), error(text));
+    // Through a cable of the bench.
+    let cable = "net FAR\ncell: Fitted\ncell.PLUS -- FAR\ncell.MINUS -- GND\nharness { c: Cable2\n c.PLUS_A -- VB\n c.PLUS_B -- FAR }\n";
+    assert_eq!(found(&format!("{cable}{right}")), []);
+    assert_eq!(found(&format!("{cable}{wrong}")), error(&text.replace("PLUS (VB)", "PLUS (FAR)")));
+    let two =
+        "net AWAY\nharness { d: Cable2\n d.PLUS_A -- VB\n d.PLUS_B -- AWAY }\nother: Fitted\nother.PLUS -- AWAY\nother.MINUS -- GND\n";
+    assert_eq!(found(&format!("{cable}{two}{wrong}")).len(), 1);
+    // An open switch joins nothing: the other supply is no way to this socket.
+    let pinched = format!("net VC 4.2V\nharness {{ p: Pinch\n p.A -- VB\n p.B -- VC }}\n{fitted}s: Narrow\ns.P1 -- VC\ns.P2 -- GND");
+    assert_eq!(found(&pinched), []);
+    // Nobody knows how that one comes.
+    let either = "cell: EitherWay\ncell.PLUS -- VB\ncell.MINUS -- GND\n";
+    for socket in [right, wrong] {
+        let note = "nobody can say how the plug PHR-2 of cell is wired: shops fit it either way";
+        assert_eq!(found(&format!("{either}{socket}")), [(nihilo_ir::Severity::Note, note.to_string())]);
+    }
+    // A package that says nothing is not judged.
+    assert_eq!(found(&format!("cell: Leads\ncell.PLUS -- VB\ncell.MINUS -- GND\n{wrong}")), []);
+}
+
 /// A charger for 0.5 A in a device that takes 2 A: the cell beside it gives the rest.
 #[test]
 fn a_charger_carries_no_more_than_it_has() {
@@ -2014,6 +2064,25 @@ fn a_shunt_under_a_half_bridge() {
     assert!(said.0.iter().any(|d| d.code == "C022" && d.message.contains("with the 1A of its net")), "{said:?}");
     // What only measures the voltage of such a net does not carry its current.
     assert_eq!(found("net PH amps 11A\nPH -- far: Watt(100k) -- MID\nnet MID\nMID -- near: Watt(10k) -- GND", ""), [""; 0]);
+}
+
+/// Behind them lies a capacitor alone: they carry the current of its net for moments, one resistor or two side by side. A third
+/// that leads on from there makes it lasting.
+#[test]
+fn resistors_side_by_side_that_only_charge() {
+    let found = |more: &str| {
+        let text = format!(
+            "use checked\ndevice T {{ {BASE}\nnet UP amps 500mA\nnet CHS\nUP -- r1: Watt(4.7ohm) -- CHS\nCHS -- c: Cap(100nF) -- GND\n{more}\n}}"
+        );
+        check(&text)
+            .0
+            .into_iter()
+            .filter(|d| d.code == "C022" && (d.message.contains("of its net") || d.message.contains("of the")))
+            .count()
+    };
+    assert_eq!(found(""), 0);
+    assert_eq!(found("UP -- r2: Watt(4.7ohm) -- CHS"), 0);
+    assert_eq!(found("UP -- r2: Watt(4.7ohm) -- CHS\nCHS -- r3: Watt(4.7ohm) -- GND"), 2);
 }
 
 /// Two equal resistors side by side carry half of what their net says each: 1 A through 100 mohm are 100 mW, a quarter of that in each of two.

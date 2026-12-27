@@ -140,6 +140,8 @@ part Motor {
     forgets "registers 40 to 55; ..."      // what a part with settings no longer knows after its supply was gone, and which document says so
     assumes "its wake-up time is an estimate"   // any part, a sentence each: what its model leaves out, which number no document has
     plug "PHR-2"                           // housing at its leads; at a connector the one that goes in (C068)
+    // plug "5264-3P" SIGNAL VCC GND       // and the pins at its contacts, counted from pad 1 of the socket, `empty` for none (C082)
+    // plug "PHR-2" PLUS MINUS varies "others have plus on contact 2"   // nobody can count on it: the check says to measure
     source { maker "Works"; mpn "M-130"; supplier "Motor shop"; price 1.20USD; .. }
     ..
 }
@@ -227,6 +229,8 @@ Elements with their terminals and parameters; `=` gives the default:
   `en_volts=0` (works from 1 V on `in`), `out_ohms=0.02`, `line=0.001`, `soft_start=0`
 - `switch` a b: `ron=0.05`, `roff=1e9`, `closed=0`, `limit=0` (none), either way; `arc=0`: a contact of metal that opens with more than 0.4 A
   goes on conducting at 12 V and, as its gap grows, at up to so many volts. A relay has here the direct voltage that its sheet lets it switch
+  `only PARAM` at its end: with 0 for this parameter of the part no pin has it, so a board that does not ask for it does not pay for solving
+  its nets together. `At32m412cb(amplifiers: 1)` has its amplifiers in the circuit
 - `supply` plus minus: `volts`, `ohms=0.1`
 - `load` plus minus: `amps`, `volts_min=1`
 - `battery` plus minus: `v0 v20 v40 v60 v80 v100` without load at this charge in percent, `ohms`, `r1=0` and `c1=0` in parallel behind them,
@@ -348,7 +352,9 @@ function out pin { map { pin PB2 PB1 PA0 } }
 ```
 
 Two functions coexist if they use different pins, claim different channels, and agree on every `remap` field both mention. `attr complementary
-1` in the block of a `map` hands anything else to the firmware, here the inverted output of a timer. `function adc in against VDDA { .. }`
+1` in the block of a `map` hands anything else to the firmware, here the inverted output of a timer. `attr line-by-number 1` at the map of
+`function in` says that pins whose names end in the same number share one line that wakes the chip: inputs then get pins of different numbers
+as long as there are some. `function adc in against VDDA { .. }`
 names the pin whose voltage a converter compares with (C069).
 
 ## Demands and ratings

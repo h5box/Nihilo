@@ -2,7 +2,7 @@
 
 from case import case_name
 from linear_regulator import levels
-from package import Part, block, call, derived_watts, stocked, words
+from package import Part, block, call, derived_watts, lockout, stocked, words
 from sheet import Missing, Product, number, plain, si, split
 
 GROUP = "battery"
@@ -160,12 +160,7 @@ def build(sheet, row):
         part.model.append("supply en_high %s %s volts %s ohms %s" % (has["en"], gnd, si(1.5 * levels(p, has["en"])[0], "V"), ohms) if lifts else "resistor en_pull %s %s ohms %s" % (has["en"], gnd, ohms))
         if lifts:
             part.estimate("What an open %s rises to is an estimate." % has["en"])
-    begins, ends = p.value("lockout_rise"), p.value("lockout_fall")
-    if begins and not ends:
-        ends = begins - (p.value("lockout_hysteresis") or 0.05 * begins)
-    if not begins:
-        begins, ends = 0.9 * number(least_in), 0.85 * number(least_in)
-        part.estimate("At which input it starts is an estimate, a tenth below the lowest.")
+    begins, ends = lockout(part, number(least_in))
     part.behavior = ['behavior "model/cell-charger/charge.c" { symbol cell_charger_model; supply %s on %s off %s }' % (has["vin"], si(begins, "V"), si(ends, "V"))]
     if p.value("timer"):
         part.notes.append("Left out: that it gives up after %s s." % plain(p.value("timer")))

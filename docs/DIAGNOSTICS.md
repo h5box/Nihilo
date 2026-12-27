@@ -776,6 +776,15 @@ that carries all of its nets takes another one. Housings of 2.0 mm and 2.5 mm lo
 from the packages and are compared letter by letter, so two makers' numbers for one shape are told as well. Where
 either says nothing, nothing is judged.
 
+### C082 - A plug whose contacts lie in another order than those of its socket
+
+The housing fits and the nets are the right ones, but at other contacts: a bus servo then sends the current of its motor through
+the signal wire of the controller. Makers count from either end, so the package of the part says which pin lies at which contact of the
+socket, `plug "5264-3P" SIGNAL VCC GND`, from pad 1 on, and that is compared with every socket on the board that takes the plug and
+carries all of its nets, also through a cable of the bench with less than 1 ohm. An error. Where sellers do not agree, as with
+the plugs of lithium cells, the package says `varies` and why, and the check only reminds you to measure before you connect it.
+A part whose package names no contacts is not judged.
+
 ### C069 - Measured against itself
 
 The converter of most controllers says how many parts of its own supply a voltage is. A divider from that supply therefore
@@ -1338,7 +1347,8 @@ the contacts of both connectors.
 
 A CAN or RS-485 bus is a line with 120 ohms between its two wires at both ends and nowhere else.
 ISO 11898-2 allows 100 to 130. Counted are resistors from wire to wire, also two in a row as with a
-split termination, in the units where the line ends; one behind a switch is not counted. A CAN bus
+split termination, in the units where the line ends; one behind a switch counts if the switch is on:
+say so with `set end.position 1`, or for a row of levers with the sum of those that are on. A CAN bus
 without any does not work and is an error, everything else a warning. A line that branches into more
 than two ends echoes: lead it from unit to unit, in at one connector and out at the next.
 
@@ -1854,6 +1864,17 @@ one after the other add up there. Run `nihilo small` again after each change.
 A small form is known to be right for the voltages of supplies and plugs, the currents taken from the supplies and the ambients of the scenarios in which it
 was compared with the device in full. It counts as tried up to 2 % and 10 mV, 5 % and 1 mA, and 1 °C more than that. The message says when the scenario went beyond that, where, and with what
 number. The scenario was then played in full from its start, and the verdict is that of the full run: nothing is wrong by this, it only took longer. To make the range wider, write a scenario that goes there and run `nihilo small`.
+
+### S046 - A program comes to its rest much later than it is used to
+
+Between two rests, `hal_idle()`, a sleep or any `wfi`, the firmware once worked for 10 ms or more, and for ten times as long as it does elsewhere in that
+scenario. Whatever its loop looks after has waited as long: a key, an edge that it counts, the next step of a controller. `sim` tells the time and when it began;
+look there for what takes so long. Cut the work into pieces with `hal_idle()` between them, make it cheaper, or let an interrupt do what cannot
+wait. If nothing waits, for example while the program shows its first picture, nothing is wrong. A scenario promises a limit
+with `expect busy ..2ms`.
+
+Not looked at: the time before the first rest, programs that never rest, scenarios in which the program `hangs` by order, and what an interrupt does
+while the program works: it belongs to the same time.
 
 ## Layout, enclosure, physics
 

@@ -307,7 +307,28 @@ static double heat_of(nh_device *d, int part) {
     return nh_circuit_joules(nh_circuit_at(d), d->now, part) - nh_shaft_work(d, part);
 }
 
+/* `a`: the longest time without a rest so far, as far as it lies in the window, in ps. `b`: whether there was a rest.
+ */
+static void busy_until(nh_check *k, nh_time since, nh_time end) {
+    since = since > k->from ? since : k->from;
+    k->a = fmax(k->a, end > since ? (double)(end - since) : 0);
+}
+void nh_check_busy(nh_device *d, int part, nh_time since, nh_time end, bool rests) {
+    for (size_t i = 0; i < check_count(d); i++) {
+        nh_check *k = check_at(d, i);
+        if (k->kind == NH_BUSY && k->index == part && k->state == NH_WATCHING) {
+            busy_until(k, since, end);
+            k->b = fmax(k->b, rests);
+        }
+    }
+}
+
 static void add_totals(nh_device *d, nh_check *k) {
+    if (k->kind == NH_BUSY) {
+        nh_time since = nh_core_restless(d, nh_parts[k->index].core);
+        busy_until(k, since < d->now ? since : d->now, d->now);
+        return;
+    }
     if (k->kind == NH_WARMTH) {
         k->joules += heat_of(d, k->index);
         return;
@@ -320,7 +341,9 @@ static void add_totals(nh_device *d, nh_check *k) {
 
 /* Where the circuit has forgotten its totals that is where counting begins again. */
 static void count_from_here(nh_device *d, nh_check *k) {
-    if (k->kind == NH_WARMTH) {
+    if (k->kind == NH_BUSY) {
+        k->b = fmax(k->b, nh_core_rested(d, nh_parts[k->index].core));
+    } else if (k->kind == NH_WARMTH) {
         k->joules -= heat_of(d, k->index);
     } else {
         totals(d, k, &k->low, &k->high);

@@ -173,6 +173,36 @@ static void regrip(guard *g) {
 
 /* --------------------------------------------------------- what is wrong */
 
+/* A way to stop the arm that has failed: neither the button nor a program gets over it. */
+static bool unsafe(const guard *g) {
+    return g->why == WHY_STUCK || g->why == WHY_SECOND;
+}
+
+/* Each switch is opened alone at times, by its own contact or before the start, and looked at: with the other one in
+ * front of it nobody would notice that it has died. */
+static void about_second(guard *g, uint32_t now) {
+    const bool lasts = past(g->chain_since, SECOND_MS, now), good = past(g->good_since, SETTLE_MS, now);
+    const bool through = past(g->through_since, SECOND_MS, now), parted = past(g->parted_since, PARTED_MS, now);
+    if (!g->two || g->why == WHY_STUCK)
+        return;
+    if (!g->trusted && good && parted) {
+        g->trusted = true;
+        g->parted_since = 0; /* it closes only now */
+        board_second_switch(true);
+        return;
+    }
+    if (g->trusted && g->stop_ok && good && parted && g->state != GUARD_OFF)
+        cut(g, WHY_STOP, 0, now); /* its contact opened first */
+    if (g->why == WHY_SECOND && !g->stop_ok && g->trusted && good && parted)
+        g->why = WHY_STOP;
+    if (g->why == WHY_SECOND)
+        return;
+    const bool never_open = through && (!g->trusted || (!g->stop_ok && lasts));
+    const bool never_closed = g->trusted && g->stop_ok && lasts && good && past(g->parted_since, SECOND_MS, now);
+    if (never_open || never_closed)
+        cut(g, WHY_SECOND, 0, now);
+}
+
 /* A supply that is too small for a short circuit or for six blocked servos goes down with them, and
  * comes back as if it had been unplugged. */
 static bool broke_down(const guard *g, uint32_t now) {
@@ -199,6 +229,7 @@ static void about_supply(guard *g, bool on, uint32_t now) {
         hold(g, WHY_CONTACT, 0, now);
     } else if (!on && g->why != WHY_STUCK && past(g->leaks_since, LEAK_MS, now)) {
         blame(g, WHY_STUCK, 0);
+        board_second_switch(false);
         g->lost = false;
     } else if (!on && g->why == WHY_NOTHING && past(g->weak_since, CLOSED_MS, now)) {
         blame(g, WHY_WEAK, 0);
@@ -259,7 +290,7 @@ static bool gets_worse(const guard *g) {
 }
 
 static void clear(guard *g, uint32_t now) {
-    if (g->state == GUARD_SINK || g->state == GUARD_RUN || g->why == WHY_STUCK)
+    if (g->state == GUARD_SINK || g->state == GUARD_RUN || unsafe(g))
         return; /* first it comes to rest */
     if (g->lost && !g->good_since)
         return; /* or it would start by itself after all */
@@ -397,11 +428,17 @@ static uint8_t sum_of(const uint8_t *q, size_t n) {
  * known yet where it is, and the packet has to wait for the next one. */
 static bool catches_up(guard *g, const written *w) {
     guard_servo *s = find(g, w->id);
+    /* A goal in the same packet would switch it on again. */
+    const bool lets_go =
+        covers(w, SERVO_REG_TORQUE, 1) && w->data[SERVO_REG_TORQUE - w->at] != 1 && !covers(w, SERVO_REG_GOAL, 2);
     if (w->id == SERVO_EVERYBODY) {
-        for (uint8_t i = 0; i < g->known; i++)
-            if (g->servos[i].behind)
-                return false;
-        return true;
+        bool behind = false;
+        for (uint8_t i = 0; i < g->known; i++) {
+            behind |= g->servos[i].behind;
+            if (lets_go)
+                g->servos[i].wanted = false;
+        }
+        return lets_go || !behind;
     }
     if (s && covers(w, SERVO_REG_TORQUE_LIMIT, 2))
         s->before = 0; /* the program has decided */
@@ -644,6 +681,7 @@ static void give_up(guard *g, uint32_t now) {
 void guard_start(guard *g, bool again, uint32_t now) {
     *g = (guard){.polled = now, .walked = now, .sockets = 1, .gripper = GRIPPER, .stopped = again};
     enter(g, GUARD_OFF, now);
+    board_second_switch(false);
     if (again)
         blame(g, WHY_RESTART, 0);
 }
@@ -727,10 +765,19 @@ void guard_button(guard *g, uint32_t now) {
         clear(g, now);
 }
 
+void guard_second(guard *g, bool through, uint32_t now) {
+    g->two = true;
+    since(&g->through_since, through, now);
+    since(&g->parted_since, !through, now);
+}
+
 void guard_step(guard *g, bool stop_ok, bool computer, uint32_t now) {
+    if (stop_ok != g->stop_ok || !g->chain_since)
+        g->chain_since = stamp(now);
     g->stop_ok = stop_ok;
+    about_second(g, now);
     /* The hardware has taken the supply away already. */
-    if (!stop_ok && (g->state != GUARD_OFF || (g->why != WHY_STOP && g->why != WHY_STUCK)))
+    if (!stop_ok && (g->state != GUARD_OFF || (g->why != WHY_STOP && !unsafe(g))))
         cut(g, WHY_STOP, 0, now);
 
     if (g->computer && !computer && g->state == GUARD_RUN)
@@ -739,7 +786,8 @@ void guard_step(guard *g, bool stop_ok, bool computer, uint32_t now) {
                 hold(g, WHY_COMPUTER, 0, now);
     g->computer = computer;
 
-    if (g->state == GUARD_OFF && g->why == WHY_NOTHING && stop_ok && !g->leaks_since &&
+    const bool closed = stop_ok && (!g->two || (g->trusted && g->through_since));
+    if (g->state == GUARD_OFF && g->why == WHY_NOTHING && closed && !g->leaks_since &&
         past(g->good_since, SETTLE_MS, now)) {
         enter(g, GUARD_RUN, now);
         board_servo_supply(true);
@@ -747,7 +795,7 @@ void guard_step(guard *g, bool stop_ok, bool computer, uint32_t now) {
         g->find = 1;
     }
     /* The supply is back. */
-    if (g->state == GUARD_OFF && g->lost && stop_ok && !g->leaks_since && past(g->good_since, SETTLE_MS, now)) {
+    if (g->state == GUARD_OFF && g->lost && closed && !g->leaks_since && past(g->good_since, SETTLE_MS, now)) {
         enter(g, GUARD_HOLD, now);
         board_servo_supply(true);
         g->supplied_at = now;

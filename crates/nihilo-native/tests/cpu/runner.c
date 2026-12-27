@@ -106,6 +106,9 @@ void nh_core_data_cache(nh_part *p, void *cache, size_t size, uint32_t fill, uin
     p->s->cpu.data_fill = fill;
     p->s->cpu.data_wait = wait;
 }
+void nh_core_passes(nh_part *p) {
+    (void)p;
+}
 void nh_core_resume(nh_part *p, nh_time delay) {
     nh_time reached = core_time(&p->s->cpu), now = nh_now(p);
     p->s->cpu.asleep = 0;

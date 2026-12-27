@@ -2,7 +2,7 @@
 
 [packages.arm-bench]
 version = "1.0.0"
-sha256 = "d70f94c88f40d72bb41e748ceb67329ade3db8278235a8e487e77baa3a6bec76"
+sha256 = "89d0d5b85ff75ff24b3c3eb27ae8a50acc3ca5c1c338ebad058ddadf4c174a48"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -31,6 +31,10 @@ sha256 = "bafd5a743d0a2b4a022fb4b0c31c9f54df887b0fa864f668ac59d228b8694b08"
 [packages."diode/m7"]
 version = "1.0.0"
 sha256 = "58d42d8ff52e6f3ddbe51791d6441c75adcb996e3da0a3fc3c86d7dfbe017802"
+
+[packages."diode/schottky"]
+version = "1.0.0"
+sha256 = "c46d24e12abbb647e24c5cef2406e87cb55ee1b207f69c12589b8ca49ee928ae"
 
 [packages."diode/series-pair"]
 version = "1.0.0"
@@ -66,7 +70,7 @@ sha256 = "fd7c9eb6cbecfeccc22a23823a397228f1a809928cdcf0aa9adb0056757db2e5"
 
 [packages."mcu/esp32c3"]
 version = "1.0.0"
-sha256 = "50e1209ea40cbb82f0e1edbbf0e4a0ab7d5cdba98abe4e7db77e8b44bfb04b89"
+sha256 = "9c6768cd86412dc5a3e50178cd636982db35385fc0232473f6e462f01e0239fe"
 
 [packages."model/regmap"]
 version = "1.0.0"
@@ -114,7 +118,7 @@ sha256 = "de321c8fc4451a2875517ba8985fb59f43858aa1f89c02a05419236b9c272617"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
-sha256 = "fe1566dd44a0122000cf6f79b5ee8152bd85d816fcf084a1cc5f3bfd6b241ca2"
+sha256 = "345c749cbe72fa61219c14301ad4b8814d2b8b72e991794b45dfc363256c7e66"
 
 [packages."switch/ts1187a"]
 version = "1.0.0"
@@ -145,6 +149,8 @@ sha256 = "7e4e1409ae18c4fceb747b76be9c33b83b402dd18f945eb824852d74929b9b38"
 "mcu.button" = ["IO1"]
 "mcu.chain" = ["IO4"]
 "mcu.computer" = ["IO19", "IO18"]
+"mcu.disarm" = ["IO2"]
+"mcu.parted" = ["IO8"]
 "mcu.permitted" = ["IO6"]
 "mcu.sends" = ["IO7"]
 "mcu.sense" = ["IO10", "IO3"]

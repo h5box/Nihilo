@@ -70,7 +70,12 @@ no longer gave full heat. `stimulus turned` in the package of the cell exchanges
 **The package for the factory is complete since 26 December.** With all these changes `nihilo fab --effort 2` has run through, two hours on a machine with four cores: 13 scenarios with 52
 promises, 272 attacks of which 269 do no harm and three turn the simulated hand, which no promise looks at, a board without a complaint from KiCad, and 6.46 USD for one at 50. No jig can hold
 the board at three places, so its production test is done by hand; it finds 53 % of 894 mistakes of assembly. `fab` puts each broken part in at one moment only, the hottest, when the heater is
-off already, and there 682 of 687 make no difference. What they do at every other moment, `nihilo faults` is still to say.
+off already, and there 682 of 687 make no difference.
+
+**Each part broken once, at eight moments chosen out of the 13 scenarios:** `nihilo faults`, 24 564 runs in the night to 27 December. None of 682 lets the plate pass 46.5 °C. Two were not decided, both a short circuit
+inside of the simulated cell, which takes too long to compute; a clock of the controller that runs too fast or too slowly cannot be tried yet. Of 254 no scenario shows what they do. And 19 break the
+second barrier without anybody being told; if the firmware goes mad after that, the plate gets 65 °C hot. So `THERMOSTAT` has to be tried on every board before its case is closed, and what
+breaks later than that the glove does not say.
 
 A lithium cell in a glove is not harmless, whatever a simulation says.
 

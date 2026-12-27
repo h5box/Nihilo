@@ -213,7 +213,8 @@ imu.CS`. A select line of the function itself, `BOARD_BUS_CS`, goes to the part 
 `Res`, `Cap` and many others stand for a series; what is in parentheses chooses from its catalog. `nihilo explain cap` lists the
 values.
 
-- Of the rows that match, those that bear the `ambient` of the device come first, those whose `lifecycle` is not `active` last; then those
+- Of the rows that match, those that bear the `ambient` of the device and 25 K more come first, or its `board-temperature` if that is higher: with
+  `board-temperature 120C` a capacitor of 22 uF is one of X7R in a larger case instead of X5R. Those whose `lifecycle` is not `active` come last; then those
   stocked on the assembly line (`basic` is 1), then the cheapest. No row, no part: Nihilo does not invent components.
 - Name a column to insist: `Cap(1uF, footprint: "0805")`, `Res(1k, mpn: "0603WAF1001T5E")`, or by the number alone `Schottky(mpn: "SS34")`.
   Without any `param` it is `Mosfet("AO3400A")`.
@@ -617,6 +618,7 @@ scenario too-hot for 4s {
     expect current mcu ..10mA from 1s to 2s
     expect temperature any ..85C from 1s               // of one part, or of all whose temperature is known
     expect frequency buzz 2.6kHz..2.8kHz from 1.8s to 2s
+    expect busy ..2ms from 100ms                       // the program is never longer away from its rest
     expect pulses led 3..5                             // or exactly: `pulses led 4`
     expect lit oled 200.. by 3s                        // at some moment until then
     expect lit oled 0 to 90ms                          // all the time until then
@@ -641,6 +643,8 @@ A window without `from` begins with the scenario, without `to` it ends with it. 
   what flows through the first element of its model
 - `temperature PART ..80C`, or `temperature any ..85C` for each part of which one is known: what its model tells (`tells temperature`), else
   the warmest air of the scenario and what the mean heat of the window makes of it by `theta-ja`, if it goes on for good
+- `busy ..2ms`, or `busy hub.mcu ..2ms` where there are several controllers: the longest time from one `hal_idle()`, sleep or `wfi` of its
+  program to the next, as far as it lies in the window. What comes before the first rest does not count; a program that never rests breaks it
 - `frequency NET 1kHz..2kHz`: half the edges divided by the window. This and `pulses` take a net with an input on it, and no `by`
 - `pulses NET 3..5`: rising edges as an input on the net sees them; none while its part has no supply, so expect that, too
 

@@ -122,7 +122,9 @@ pub fn assign(def: &PartDef, requests: &[Request], taken: &[usize]) -> Result<As
             .collect();
         let any = search.run(&kept, usize::MAX, usize::MAX)?;
         let most = search.sharing(&any);
-        Some((least_shared..most).find_map(|n| search.run(&kept, n, STEPS)).unwrap_or(any))
+        let mut best = (least_shared..most).find_map(|n| search.run(&kept, n, STEPS)).unwrap_or(any);
+        search.spread(&mut best, &kept, taken);
+        Some(best)
     };
     let mut released: Vec<usize> = Vec::new();
     let mut found = attempt(&released);
@@ -157,6 +159,9 @@ pub fn assign(def: &PartDef, requests: &[Request], taken: &[usize]) -> Result<As
     Ok(Assignment { moved, shared, choices, pins })
 }
 
+/// Of a map: pins whose names end in the same number have one line in common that tells the chip of a change.
+const LINE_BY_NUMBER: &str = "line-by-number";
+
 /// How many maps are tried before a search for fewer outputs on one timer is given up.
 const STEPS: usize = 5000;
 
@@ -186,6 +191,48 @@ impl<'a> Search<'a> {
             *load.entry(&self.map(i, *choice).peripheral).or_default() += 1;
         }
         load.into_values().map(|n| n * (n - 1) / 2).sum()
+    }
+
+    /// Which line a pin has that wakes the chip, where inputs have to share them: `attr line-by-number`.
+    fn line(&self, i: usize, choice: Choice, pin: usize) -> Option<&'a str> {
+        let by_number = self.requests[i].interface == Interface::Input && self.map(i, choice).attrs.get(LINE_BY_NUMBER) == Some(&1);
+        let name = &self.def.pins[pin].name;
+        by_number.then(|| &name[name.trim_end_matches(|c: char| c.is_ascii_digit()).len()..])
+    }
+
+    /// Two inputs on one line cannot both wake the chip. So each gets one of its own as long as there is a pin for
+    /// that: a free one, or that of an output, which takes its place.
+    fn spread(&self, all: &mut [Routed], options: &[Vec<Way>], taken: &[usize]) {
+        let lines = |all: &[Routed], but: usize| -> Vec<&str> {
+            let others = all.iter().enumerate().filter(|(j, r)| *j != but && !r.1.is_empty());
+            others.filter_map(|(j, (choice, pins))| self.line(j, *choice, pins[0])).collect()
+        };
+        for i in 0..all.len() {
+            let (choice, pins) = all[i].clone();
+            let Some(line) = pins.first().and_then(|&p| self.line(i, choice, p)) else { continue };
+            let others = lines(all, i);
+            if !others.contains(&line) {
+                continue;
+            }
+            let ways = || options[i].iter().flat_map(|w| w.pins[0].iter().map(|&p| (w.choice, p)));
+            let own_line = |&(choice, pin): &(Choice, usize)| self.line(i, choice, pin).is_none_or(|l| !others.contains(&l));
+            let owner = |pin: usize| all.iter().position(|r| r.1.contains(&pin));
+            if let Some((choice, pin)) = ways().filter(own_line).find(|w| !taken.contains(&w.1) && owner(w.1).is_none()) {
+                all[i] = (choice, vec![pin]);
+                continue;
+            }
+            // The pin that i has now, for the output
+            let gives = |k: usize| {
+                let plain = self.requests[k].interface == Interface::Output && all[k].1.len() == 1;
+                let way = options[k].iter().find(|w| w.pins[0].contains(&pins[0]));
+                way.filter(|_| plain).map(|w| w.choice)
+            };
+            let swap = ways().filter(own_line).find_map(|(choice, pin)| owner(pin).and_then(|k| Some((choice, pin, k, gives(k)?))));
+            if let Some((choice, pin, k, for_output)) = swap {
+                all[i] = (choice, vec![pin]);
+                all[k] = (for_output, pins);
+            }
+        }
     }
 
     /// At most `sharing` pairs of PWM outputs may use one timer. Requests with no
@@ -530,6 +577,8 @@ mod tests {
             accessories: Vec::new(),
             off_board: false,
             plug: None,
+            plug_pins: Vec::new(),
+            plug_varies: None,
             mass_g: None,
             forgets: None,
             assumes: Vec::new(),
@@ -565,6 +614,43 @@ mod tests {
         };
         assert_eq!(ask(&["light", "key"]), [1, 0]);
         assert_eq!(ask(&["light", "key", "beep"]), [2, 1, 0]);
+    }
+
+    /// Pins A0, A1, A2, B0, B1, C0 share the lines 0, 1 and 2 that wake the chip.
+    #[test]
+    fn inputs_get_lines_of_their_own() {
+        let mut def = chip();
+        for (pin, name) in def.pins.iter_mut().zip(["A0", "A1", "A2", "B0", "B1", "C0"]) {
+            pin.name = name.into();
+        }
+        let mut any = map(&[0], "", None, None);
+        any.pins = vec![vec![0, 3, 5, 1, 4, 2]];
+        any.attrs.insert("line-by-number".into(), 1);
+        def.functions.push(FunctionDef { interface: Interface::Input, against: None, roles: vec!["pin".into()], maps: vec![any] });
+        let keys = |n: usize| (0..n).map(|i| req(Interface::Input, &format!("key{i}"))).collect::<Vec<_>>();
+        let pins = |all: &[Request], taken: &[usize]| {
+            assign(&def, all, taken).unwrap().pins.into_iter().map(|p| def.pins[p[0]].name.clone()).collect::<Vec<_>>()
+        };
+        let lines = |all: &[String]| all.iter().map(|p| p[1..].to_string()).collect::<BTreeSet<_>>().len();
+        assert_eq!(lines(&pins(&keys(3), &[])), 3);
+        // There are three lines, and the board that exists counts more.
+        assert_eq!(lines(&pins(&keys(5), &[])), 3);
+        let mut old = keys(2);
+        old[0].locked = Some(vec![0]);
+        old[1].locked = Some(vec![5]);
+        assert_eq!(pins(&old, &[]), ["A0", "C0"]);
+        old[1].locked = None;
+        old[1].fixed.insert("pin".into(), 3);
+        assert_eq!(pins(&old, &[]), ["A0", "B0"]);
+        // One that may move goes out of the way of another one that may not.
+        old.push(req(Interface::Input, "free"));
+        assert_eq!(lines(&pins(&old, &[])), 2);
+        // An output gives its pin away and takes the other one.
+        let mut with_led = keys(2);
+        with_led.push(req(Interface::Output, "led"));
+        let got = pins(&with_led, &[1, 2, 5]);
+        assert_eq!((lines(&got[..2]), got[2].len()), (2, 2), "{got:?}");
+        assert_eq!(got.iter().collect::<BTreeSet<_>>().len(), 3, "{got:?}");
     }
 
     #[test]

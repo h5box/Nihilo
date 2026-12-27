@@ -60,12 +60,12 @@ pub fn soc(d: &Design, chip: PartId) -> Option<String> {
 }
 
 /// Header in front of the model of a controller, if another type with functions of the same names
-/// is on the board.
+/// is on the board. `arm` is what the model of an Arm chip says of its core.
 pub fn soc_names(d: &Design, m: &Model) -> String {
     let twin =
         d.mcus().filter(|chip| Model::of(d, *chip).as_ref() == Some(m)).find_map(|chip| soc(d, chip)).filter(|name| *name != m.symbol);
     let define = |f| twin.iter().map(move |name| format!("#define {}_{f} {name}_{f}\n", m.symbol));
-    ["read", "write", "csr", "event", "ram"].into_iter().flat_map(define).collect()
+    ["read", "write", "csr", "event", "ram", "arm"].into_iter().flat_map(define).collect()
 }
 
 /// Number and definition of a stimulus. They are counted through all parts.

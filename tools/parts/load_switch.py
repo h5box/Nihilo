@@ -3,7 +3,7 @@
 from case import case_name
 from linear_regulator import KNOWN, levels, near
 from logic import reach
-from package import Part, call, derived_watts, stocked, words
+from package import Part, call, derived_watts, no_lockout, stocked, words
 from sheet import Missing, Product, ends, number, plain, si, split
 
 GROUP = "power"
@@ -175,6 +175,8 @@ def build(sheet, row):
     if rest:
         part.model.append("load self %s %s amps %s volts_min 0.8V" % (vin, gnd, si(rest, "A")))
     idle = [name for name in of["analog"] + of["open-drain"] + of["passive"] if name != "QOD" and not (sets and name in (sets["pin"], sets["tells"]))]
+    if not sets:
+        no_lockout(part)
     if idle:
         part.notes.append("Left out: what happens at %s." % ", ".join(idle))
     if p.value("shutdown_temperature"):

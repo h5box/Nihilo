@@ -283,6 +283,8 @@ impl Builder<'_> {
             class: PartClass::Harness,
             off_board: false,
             plug: None,
+            plug_pins: Vec::new(),
+            plug_varies: None,
             mass_g: None,
             forgets: None,
             assumes: Vec::new(),
@@ -661,6 +663,7 @@ impl Whole {
             | Expectation::Fault { part, .. }
             | Expectation::Amps { part, .. }
             | Expectation::Temperature { part, .. }
+            | Expectation::Busy { part, .. }
             | Expectation::Lit { part, .. }
             | Expectation::LitThroughout { part, .. }
             | Expectation::Color { part, .. }
