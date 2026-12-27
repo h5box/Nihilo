@@ -330,37 +330,37 @@ step-down/MP9486A,values.csv,light_load,confirmed
 step-down/TPS54260,values.csv,overload,confirmed
 step-down/TPS54260,values.csv,lockout_hysteresis,confirmed
 step-down/XL2596,source.csv,XL2596S-ADJE1,confirmed
-step-down/XL7015,values.csv,light_load,
-step-down/XL7015,values.csv,overload,
-inductor/SRR1260,source.csv,SRR1260-1R0Y,
-inductor/SRR1260,source.csv,SRR1260-1R2Y,
-inductor/SRR1260,source.csv,SRR1260-1R5Y,
-inductor/SRR1260,source.csv,SRR1260-2R2Y,
-inductor/SRR1260,source.csv,SRR1260-2R4Y,
-inductor/SRR1260,source.csv,SRR1260-3R3Y,
-inductor/SRR1260,source.csv,SRR1260-3R5Y,
-inductor/SRR1260,source.csv,SRR1260-4R7Y,
-inductor/SRR1260,source.csv,SRR1260-5R6Y,
-inductor/SRR1260,source.csv,SRR1260-6R1Y,
-inductor/SRR1260,source.csv,SRR1260-6R8Y,
-inductor/SRR1260,source.csv,SRR1260-7R6Y,
-inductor/SRR1260,source.csv,SRR1260-8R2Y,
-inductor/SRR1260,source.csv,SRR1260-121K,
-inductor/SRR1260,source.csv,SRR1260-151K,
-inductor/SRR1260,source.csv,SRR1260-181K,
-inductor/SRR1260,source.csv,SRR1260-221K,
-inductor/SRR1260,source.csv,SRR1260-271K,
-inductor/SRR1260,source.csv,SRR1260-331K,
-inductor/SRR1260,source.csv,SRR1260-391K,
-inductor/SRR1260,source.csv,SRR1260-471K,
-inductor/SRR1260,source.csv,SRR1260-561K,
-inductor/SRR1260,source.csv,SRR1260-681K,
-inductor/SRR1260,source.csv,SRR1260-821K,
-inductor/SRR1260,source.csv,SRR1260-102K,
+step-down/XL7015,values.csv,light_load,confirmed
+step-down/XL7015,values.csv,overload,confirmed
+inductor/SRR1260,source.csv,SRR1260-1R0Y,confirmed
+inductor/SRR1260,source.csv,SRR1260-1R2Y,confirmed
+inductor/SRR1260,source.csv,SRR1260-1R5Y,confirmed
+inductor/SRR1260,source.csv,SRR1260-2R2Y,confirmed
+inductor/SRR1260,source.csv,SRR1260-2R4Y,confirmed
+inductor/SRR1260,source.csv,SRR1260-3R3Y,confirmed
+inductor/SRR1260,source.csv,SRR1260-3R5Y,confirmed
+inductor/SRR1260,source.csv,SRR1260-4R7Y,confirmed
+inductor/SRR1260,source.csv,SRR1260-5R6Y,confirmed
+inductor/SRR1260,source.csv,SRR1260-6R1Y,confirmed
+inductor/SRR1260,source.csv,SRR1260-6R8Y,confirmed
+inductor/SRR1260,source.csv,SRR1260-7R6Y,confirmed
+inductor/SRR1260,source.csv,SRR1260-8R2Y,confirmed
+inductor/SRR1260,source.csv,SRR1260-121K,confirmed
+inductor/SRR1260,source.csv,SRR1260-151K,confirmed
+inductor/SRR1260,source.csv,SRR1260-181K,confirmed
+inductor/SRR1260,source.csv,SRR1260-221K,confirmed
+inductor/SRR1260,source.csv,SRR1260-271K,confirmed
+inductor/SRR1260,source.csv,SRR1260-331K,confirmed
+inductor/SRR1260,source.csv,SRR1260-391K,confirmed
+inductor/SRR1260,source.csv,SRR1260-471K,confirmed
+inductor/SRR1260,source.csv,SRR1260-561K,confirmed
+inductor/SRR1260,source.csv,SRR1260-681K,confirmed
+inductor/SRR1260,source.csv,SRR1260-821K,confirmed
+inductor/SRR1260,source.csv,SRR1260-102K,confirmed
 ptc/MF-MSMF,case.csv,lead_width,confirmed
 ptc/MF-NSMF,source.csv,revision,confirmed
 ptc/MF-NSMF,values.csv,MF-NSMF050-2: tripped_power,confirmed
-ptc/MF-R,source.csv,revision,
+ptc/MF-R,source.csv,revision,confirmed
 logic/74HCT125,limits.csv,absolute 1nOE,
 logic/74HCT125,limits.csv,absolute 2nOE,
 logic/74HCT125,limits.csv,absolute 3nOE,
@@ -375,10 +375,10 @@ logic/74HCT125,limits.csv,absolute 2Y,
 logic/74HCT125,limits.csv,absolute 3Y,
 logic/74HCT125,limits.csv,absolute 4Y,
 logic/74HCT125,values.csv,counts_from,
-logic/74HCT14,values.csv,supply_current,
-logic/SN7407,source.csv,SN7417D,
-logic/SN7407,source.csv,SN7417DR,
-logic/SN7407,values.csv,delay,
+logic/74HCT14,values.csv,supply_current,corrected
+logic/SN7407,source.csv,SN7417D,confirmed
+logic/SN7407,source.csv,SN7417DR,confirmed
+logic/SN7407,values.csv,delay,confirmed
 linear-regulator/AP2127,pins.csv,pad 4,
 linear-regulator/AP2127,values.csv,current_limit,
 linear-regulator/AP2127,values.csv,short_current,

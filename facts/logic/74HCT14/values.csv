@@ -10,7 +10,7 @@ output_high,4.4,4.5,-,V,vcc=4.5V isource=20uA,4
 output_high,3.7,4.32,-,V,vcc=4.5V isource=4.0mA,4
 delay,-,20,51,ns,vcc=4.5V;cl=50pF,5
 delay,-,17,-,ns,vcc=5.0V;cl=15pF,5
-supply_current,-,2.0,40,uA,vcc=5.5V,4
+supply_current,-,-,40,uA,vcc=5.5V,4
 supply_current_step,-,30,147,uA,vcc=4.5V..5.5V,4
 input_capacitance,-,3.5,-,pF,-,4
 off_current,-,-,-,-,-,-
