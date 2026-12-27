@@ -9,7 +9,6 @@ use block/watchdog
 use capacitor/hybrid
 use connector/jst-xh
 use connector/screw-terminal
-use diode/tvs
 use mcu/ch32v003
 use passive
 use world/appliance
@@ -21,7 +20,7 @@ device Knob {
     net PLUG 24V amps 1.8A
     net V24 24V amps 1.8A
     net V5 5V amps 1.6A
-    net LAMP amps 1.5A
+    net LAMP amps 1.3A
     net V3V3 3.3V
     net GND ground amps 1.8A
     net PROBE
@@ -68,15 +67,14 @@ device Knob {
     heat.P1 -- PROBE
     heat.P2 -- GND
 
-    dog: Watchdog(limit: 1.8k)
+    // 1.5 A, of which any piece gives 1.35 A. With more it would get too hot while something holds its output at 3.3 V.
+    dog: Watchdog(limit: 2.2k)
     dog.vin -- V5
     dog.gnd -- GND
     dog.vout -- LAMP
     mcu.out(beat) -- dog.beat
     out: Screw2
     out.P1 -- LAMP
-    // Who touches the terminal, and what the coil of a load leaves behind.
-    LAMP -- clamp: Tvs(5V) -- GND
     // The program sees whether anything arrives there: 3 V of 5 V.
     LAMP -- r_seen: Res(10k) -- mcu.adc(seen) -- r_seen_low: Res(15k) -- GND
     out.P2 -- GND
