@@ -77,8 +77,8 @@ int main(void) {
             for (int j = 0; j < w->joints; j++) {
                 const nh_watch_joint_state *m = &s->joint[j];
                 const nh_link_state *l = &s->bodies.link[w->joint[j].link];
-                const double out[] = {l->angle, l->speed, m->torque, m->volts, m->amps,
-                                      m->place, m->speed, m->ahead,  m->warm};
+                const double out[] = {l->angle, l->speed, m->torque, m->volts,  m->amps,
+                                      m->place, m->speed, m->ahead,  l->passed, m->warm};
                 fwrite(out, sizeof out, 1, answer);
             }
             double at[NH_LINKS][3], turn[NH_LINKS][4];

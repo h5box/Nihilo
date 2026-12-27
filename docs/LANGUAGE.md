@@ -924,6 +924,7 @@ set on it and which cable goes where; `wiring.html`, a picture of who is joined 
 `nihilo watch` moves the machine many times as fast as the clock, only to be looked at: each joint is a few numbers there, and `watch.toml` says how they are ordered about (`nihilo explain B010`).
 It proves nothing. It writes the film of each plan, `motion.csv`, and for each joint that was asked for more than its numbers were made for the second around the worst moment.
 `--against build/sim/SCENARIO/motion.csv` says how far that is from a run in full.
+`nihilo watch PLAN --judge JOINT` gives that second to this joint alone, played in full with its circuit and firmware, and says whether it passes (`nihilo explain B012`).
 `build/watch/machine.html` is the machine to touch, one file that needs nothing else: it keeps pace with the clock, one pulls at it, sends joints somewhere, plays the plans and presses
 the emergency stop. Whoever has no clang that compiles for WebAssembly gets the films without it, and a warning (T010).
 

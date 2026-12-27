@@ -189,13 +189,10 @@ None of them was built. `nihilo fab` ends with a package for the factory for `se
 do no harm, 27 no instrument shows, and 15 pass.
 
 - `examples/arm-driver`, a board for the servos of an SO-101 arm: the unmodified LeRobot moves the simulated arm through its USB port, within
-  0.2 degrees of MuJoCo's bodies on the same servo. It cannot tell whether the program on the computer has crashed or is silent. `fab` refuses its
-  package so far: the first whole run ended on 26 December, and 2 of its 512 attacks broke a promise that was narrower than the tolerance of
-  the supply. Its stop had one channel then, and 16 faults of single parts left the servos on. It has two since: each contact of the button opens
-  a transistor of its own through a driver of its own. Of 156 faults of the parts around the stop, each put
-  in just before the button is pressed, 6 still broke the promise of less than 4 V after 0.2 s; they are repaired and were played again. The other
-  parts, moments and pairs of faults have not been played on it yet, and no whole run has ended. When the supply comes back, also from cold, the
-  board takes 6.6 A for a short circuit and stays off until somebody presses the button; it starts into 6 A.
+  0.2 degrees of MuJoCo's bodies on the same servo. It cannot tell whether the program on the computer has crashed or is silent. `fab` went to
+  its end on 27 December 2026: 28 scenarios with 75 promises hold, 572 attacks were survived and 4 more are judged by no scenario. Of the faults of single parts 115 are noticed, 326 harm
+  nothing, 153 are seen by nobody, and two, a microcontroller whose clock runs fast or slow, were not played. The test of the finished board finds 56 % of the mistakes that were made in it.
+  Its stop has two channels: each contact of the button opens a transistor of its own through a driver of its own. Nobody has built it.
 - `examples/joint24`, a joint with an STM32G431: its torque at stall is within 5 % of what the motor gives at 5, 10 and 20 A. Of 277 attacks 240
   leave it as it was, after 34 it works again, 3 nobody could judge, and none does damage. Its motor turned from outside at 120 turns a second
   sends up to 76 A through the contacts of its relays, which are made for 25 A. There are no files to order it from: since it has relays one whole run of `fab` has ended, on
@@ -219,6 +216,8 @@ do no harm, 27 no instrument shows, and 15 pass.
   keep the line at 3 V, whatever the button does; four came to no verdict. No whole `fab` has ended yet, so there are no files for the factory.
 - `nihilo watch` moves `examples/arm6` along `move` some 200 times as fast as the clock on one core, and its hand is 1.3 mm at most from where the run in full had it. `examples/skeleton`, a
   made-up body of 32 joints on two feet, goes down on its knees, gets up and waves 4 to 6 times as fast as the clock. Both only to be looked at.
+- `nihilo watch PLAN --judge JOINT` gives the hardest second of a joint to `examples/joint24` alone, in full, in some 40 s and as much again for compiling. In `move` the shoulder of `examples/arm6` passes, 0.13°
+  at most from where it was watched, and the elbow, 0.17°. With the arm laid flat and 5 kg at its forearm the shoulder fails in both.
 - The page of `nihilo watch` keeps pace with the clock for both examples, with 1 % of one core for the arm and 12 % for the body of 32 joints, in Chromium on a server. Its machine is within
   1e-6 rad of the one that `nihilo watch` itself computes. Nobody has measured it on a phone.
 - `examples/walker`, a biped in MuJoCo whose ten servos are moved by the simulated board and firmware, at a third of the speed of the clock. Nothing

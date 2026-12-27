@@ -38,6 +38,25 @@ pub struct Numbers {
     pub within: Within,
     /// rad: the greatest way between it and the full joint in a run that it was not made from. `None`: nobody has measured it.
     pub apart: Option<f64>,
+    /// Where the full joint can be played by itself.
+    pub alone: Option<Alone>,
+}
+
+/// A machine with nothing but this joint, for `nihilo watch --judge`.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Alone {
+    /// Its directory, from that of the file.
+    pub machine: String,
+    pub joint: String,
+    /// The part that sends orders over `firmware/joint-can` to node 1, and the stimulus that sets the volts: `bench/hub`, `bench/source.volts`.
+    pub orders: String,
+    pub supply: String,
+    /// Macros of the unit that are taken from the watched machine.
+    #[serde(default)]
+    pub carries: Vec<String>,
+    /// Degrees that it may be from where the watched joint was.
+    pub follows: f64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -85,6 +104,7 @@ struct File {
     /// Degrees at the worst moment of a run that the numbers were not made from, then shares of torque and current. `other` is the one like those that
     /// they were made from. None: nobody has measured it.
     apart: BTreeMap<String, [f64; 3]>,
+    alone: Option<Alone>,
 }
 
 /// What the orders to a drive say besides place and speed.
@@ -176,6 +196,8 @@ pub struct Course {
     pub place: Vec<f64>,
     pub pace: Vec<f64>,
     pub ahead: Vec<f64>,
+    /// What the gear did to the joint in the step before, N m or N.
+    pub geared: Vec<f64>,
     /// K of the winding above the air.
     pub warm: Vec<f64>,
 }
@@ -220,7 +242,7 @@ impl Numbers {
         };
         let apart = f.apart.get("other").map(|x| x[0]).or_else(|| f.apart.values().map(|x| x[0]).reduce(f64::max));
         let within = Within { torque: f.tried.torque, speed: f.tried.speed, volts: f.tried.volts };
-        let n = Numbers { about: f.about, ratio: f.ratio, sort, within, apart: apart.map(f64::to_radians) };
+        let n = Numbers { about: f.about, ratio: f.ratio, sort, within, apart: apart.map(f64::to_radians), alone: f.alone };
         let (not_below, mut above) = match &n.sort {
             Sort::Drive(d) => {
                 let some = [
@@ -448,6 +470,7 @@ impl Show {
                     &mut c.place,
                     &mut c.pace,
                     &mut c.ahead,
+                    &mut c.geared,
                     &mut c.warm,
                 ];
                 for v in each {

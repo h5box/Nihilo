@@ -370,8 +370,12 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   is left out, as is what the friction of a servo grows by with its load. Volts at a cable follow the currents of the
   step before; what a board turns into another voltage, such as the 12 V of the servos of `examples/arm6`, stays as it is. Where a cable cannot carry what its joints ask for, the volts jump about; that
   joint is then told as beyond its numbers. The air has 25 °C. The numbers of the servo STS3215 are worked out by hand, not taken from runs of the
-  full one, and nobody has held a drive behind another gear than its own against the full joint. The second that is written down
-  around the worst moment is played by nobody yet.
+  full one, and nobody has held a drive behind another gear than its own against the full joint.
+- **`nihilo watch --judge`** judges one joint for one second, not the machine. The joint begins cold, at 25 °C and at rest 0.4 s before that second: what it had warmed up by then is
+  lost, and so is an integral or a fault from before. The volts of its supply are given and do not answer to what it draws; the current of its regulator and of the other joints
+  is in them only as the watched machine had it. The other joints do not answer to it either: what acts at its shaft is what the watched machine had there, on a disc of 0.05 kg m², so that
+  a joint that goes another way than the watched one meets the load of the old way. It hears its orders alone on the bus, with none lost. What it learned in its calibration
+  is that of `examples/arm6`. Only `examples/joint24` can be judged so far; the servo STS3215 cannot.
 
 ## What the commands leave out
 

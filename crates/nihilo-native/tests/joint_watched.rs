@@ -332,6 +332,8 @@ struct Kept {
     tried: Tried,
     /// Of the runs of which the fit knew nothing. Degrees at the worst moment; torque and current as shares of what they were, root of the mean square.
     apart: BTreeMap<String, [f64; 3]>,
+    /// How `nihilo watch --judge` plays the full joint; nothing here makes it.
+    alone: serde_json::Value,
 }
 
 /// Four runs tell the numbers. In the next ones, with another supply, stiffness and hands that push, and with play in its gear, the joint moves by itself.
@@ -397,6 +399,8 @@ fn a_joint_in_a_few_numbers() {
     // Only what is as near as that: not the warm air, nor what the brake does.
     let good: Vec<Run> = [0, 1, 3, 4, 6].into_iter().map(|i| runs[i].0.clone()).chain([falls]).collect();
     let tried = Tried::of(&good);
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/joint24/watched.json");
+    let old: Kept = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
     let kept = Kept {
         about: about.into(),
         rotor: ROTOR,
@@ -404,13 +408,12 @@ fn a_joint_in_a_few_numbers() {
         numbers: joint,
         tried,
         apart: far.into_iter().filter(|(n, _)| ["other", "play", "warm"].contains(&n.as_str())).collect(),
+        alone: old.alone.clone(),
     };
-    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/joint24/watched.json");
     if std::env::var_os("NIHILO_KEEP").is_some() {
         std::fs::write(&file, serde_json::to_string_pretty(&kept).unwrap() + "\n").unwrap();
     }
     // Who changes a digit of the simulation does not have to write it anew, who changes the joint does.
-    let old: Kept = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
     let [now, then] = [&kept.numbers, &old.numbers].map(|n| serde_json::to_value(n).unwrap());
     for (name, x) in now.as_object().unwrap() {
         let (x, was) = (x.as_f64().unwrap(), then[name].as_f64().unwrap());
