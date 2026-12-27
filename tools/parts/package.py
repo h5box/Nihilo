@@ -95,6 +95,10 @@ class Part:
     def rate_as_read(self, *names):
         for what in names:
             low, high, page = self.product.limit(what)
+            most = self.product.limit("junction")[1]
+            if what == "ambient" and high and most and number(high) > number(most):
+                self.notes.append("The document has %s for the air, more than its junction may have: here it is that of the junction." % words(high))
+                high = most
             if what in ("junction", "ambient"):
                 self.rate(what, "%s..%s" % (low or "", high or "") if low or high else None, page)
             else:

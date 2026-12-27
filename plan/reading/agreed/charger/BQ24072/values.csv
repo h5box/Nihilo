@@ -7,7 +7,7 @@ all,charge_current,-,-,-,-,-
 all,slow_threshold,2.9V,3V,3.1V,-,13
 all,slow_current,-,-,-,-,-
 all,end_current,9%,10%,11%,rset=-,13
-all,again_threshold,?,?,?,-,13
+all,again_threshold,60mV,100mV,140mV,-,13
 all,pass_ohms,-,-,-,-,-
 all,dropout,-,300mV,475mV,iout=1A,12
 all,regulation_temperature,-,125C,-,-,13
@@ -19,8 +19,8 @@ all,cold_threshold,2000mV,2100mV,2200mV,-,13
 all,hot_threshold,270mV,300mV,330mV,-,13
 all,status_low,-,-,0.4V,isink=5mA,14
 all,feeds_system,-,yes,-,-,1
-all,input_capacitor,?,1uF,?,-,8
-all,output_capacitor,?,4.7uF,?,-,8
+all,input_capacitor,1uF,1uF,10uF,-,8
+all,output_capacitor,4.7uF,4.7uF,47uF,-,8
 all,enable_high,1.4V,-,-,-,14
 all,enable_low,-,-,0.4V,-,14
 all,enable_rise,-,-,-,-,-
@@ -28,7 +28,7 @@ all,enable_fall,-,-,-,-,-
 all,enable_active,-,low,-,-,8
 all,enable_open,-,-,-,-,-
 all,enable_ohms,-,285kohm,-,-,8
-all,enable_current,-,-,?,-,14
+all,enable_current,-,-,1uA,-,14
 all,lockout_rise,3.2V,3.3V,3.4V,-,12
 all,lockout_fall,-,-,-,-,-
 all,lockout_hysteresis,200mV,-,300mV,-,12

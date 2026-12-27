@@ -1,0 +1,7 @@
+part,pad,name,kind
+all,1,OUT,power-out
+all,2,GND,ground
+all,3,OCB,open-drain
+SY6288C20AAC,4,EN,input
+all,5,IN,power-in
+SY6288D20AAC,4,ENB,input

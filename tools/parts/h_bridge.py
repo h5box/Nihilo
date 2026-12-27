@@ -144,7 +144,7 @@ def build(sheet, row):
     elif kind == "ISEN":
         part.notes.append("The current stops growing when the voltage at ISEN is VREF over %s." % plain(factor))
     elif kind:
-        part.notes.append("The current stops growing when the voltage at IPROPI, %s of the current through a resistor to ground, reaches VREF." % words(si(factor, "A") + "/A"))
+        part.notes.append("The current stops growing when the voltage at IPROPI, %s of the current through a resistor to ground, reaches VREF." % words(si(factor, "A", 4) + "/A"))
     part.needs = ["need decoupling %s 100nF within 5mm" % name for name in spans]
     part.estimate("The capacitor of 100 nF beside each supply is an estimate; the motor asks for a larger one on the board.")
 

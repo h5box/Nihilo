@@ -1,0 +1,21 @@
+# Texas Instruments SLUSF65B, pages 5 to 8 and 26; read by two readers
+part,what,pin,low,high,page
+Bq25185,amps,,,1A,7
+Bq25185,absolute,IN,-0.3V,25V,5
+Bq25185,absolute,SYS,-0.3V,5.5V,5
+Bq25185,absolute,BAT,-0.3V,5.5V,5
+Bq25185,absolute,STAT1,-0.3V,5.5V,5
+Bq25185,absolute,STAT2,-0.3V,5.5V,5
+Bq25185,absolute,nCE,-0.3V,5.5V,5
+Bq25185,absolute,TS/MR,-0.3V,5.5V,5
+Bq25185,absolute,ILIM/VSET,-0.3V,5.5V,5
+Bq25185,absolute,ISET,-0.3V,5.5V,5
+Bq25185,operating,IN,2.7V,5.5V,5
+Bq25185,operating,BAT,2.2V,4.6V,5
+Bq25185,max,STAT1,,5mA,8
+Bq25185,max,STAT2,,5mA,8
+Bq25185,theta-ja,,,68.3C/W,5
+Bq25185,junction,,-40C,125C,6
+Bq25185,ambient,,-40C,125C,26
+Bq25185,esd-hbm,,,2500V,5
+Bq25185,operating,SYS,,,-

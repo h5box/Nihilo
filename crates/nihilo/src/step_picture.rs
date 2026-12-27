@@ -16,6 +16,7 @@ const PAPER: Rgb = [1.0; 3];
 const THERE: Rgb = [0.78, 0.80, 0.83];
 const COMES: Rgb = [0.97, 0.56, 0.14];
 const SCREW: Rgb = [0.16, 0.42, 0.86];
+const LEAVES: Rgb = [0.80, 0.10, 0.14];
 const ARROW: Rgb = [0.70, 0.30, 0.0];
 const WAY: Rgb = [0.05, 0.22, 0.60];
 const FRAME: Rgb = [0.55, 0.57, 0.6];
@@ -29,13 +30,16 @@ pub struct Picture {
 /// One solid or screw.
 struct Thing {
     path: String,
+    /// Where it belongs.
     mesh: Mesh,
     step: usize,
+    /// A screw that comes out again: in which step, its way in, and how far it is drawn out.
+    leaves: Option<(usize, V, f64)>,
     /// The steps in which something is done to it later.
     touched: Vec<usize>,
     /// Which of several alike it is.
     place: usize,
-    /// Its way in and how far it was pulled out for the picture: screws, and small things that sink into something.
+    /// Its way in and how far it is pulled out for the picture in which it comes: screws, and small things that sink into something.
     out: Option<(V, f64)>,
     is_screw: bool,
 }
@@ -43,7 +47,16 @@ struct Thing {
 impl Thing {
     /// Whether the picture of this step is about it.
     fn is_new(&self, step: usize) -> bool {
-        self.step == step || self.touched.contains(&step)
+        self.step == step || self.touched.contains(&step) || self.leaves(step)
+    }
+
+    fn leaves(&self, step: usize) -> bool {
+        self.leaves.is_some_and(|l| l.0 == step)
+    }
+
+    /// Whether it is there in this step, as it comes and as it leaves too.
+    fn is_there(&self, step: usize) -> bool {
+        self.step <= step && self.leaves.is_none_or(|l| l.0 >= step)
     }
 }
 
@@ -51,8 +64,9 @@ impl Thing {
 struct Arrow {
     from: V,
     to: V,
-    /// Of a screw it is a thin line to its hole.
+    /// Of a screw it is a thin line to its hole, or from it.
     screw: bool,
+    leaves: bool,
 }
 
 struct Scene {
@@ -85,17 +99,15 @@ fn around(low: V, high: V) -> [V; 8] {
 impl Scene {
     fn new(a: &Assembled) -> Scene {
         let one = |s: nihilo_solid::Stands| {
-            let mut mesh = s.mesh;
-            if let Some((way, out_mm)) = s.screw {
-                mesh.corners.iter_mut().for_each(|c| *c = along(*c, -out_mm, way));
-            }
             Thing {
                 path: s.path.into(),
-                mesh,
+                mesh: s.mesh,
                 step: s.step.0,
+                leaves: s.gone.zip(s.screw).map(|(step, (way, out_mm))| (step, way, out_mm)),
                 touched: s.touched,
                 place: s.step.1,
-                out: s.screw,
+                // One that comes with an assembly is in already.
+                out: s.screw.filter(|_| !s.path.contains('.')),
                 is_screw: s.screw.is_some(),
             }
         };
@@ -124,31 +136,35 @@ impl Scene {
             return;
         }
         let out_mm = clear_mm + 0.8 * long + 0.03 * whole;
-        for t in self.things.iter_mut().filter(|t| t.step == step) {
-            t.mesh.corners.iter_mut().for_each(|c| *c = along(*c, -out_mm, way));
-            t.out = Some((way, out_mm));
-        }
+        self.things.iter_mut().filter(|t| t.step == step).for_each(|t| t.out = Some((way, out_mm)));
     }
 
     fn arrows_of(&self, step: usize, moves: Option<V>) -> Vec<Arrow> {
         /// Of what comes many times so many arrows are enough.
         const MOST: usize = 8;
-        let new: Vec<&Thing> = self.things.iter().filter(|t| t.step == step).collect();
+        let new: Vec<usize> = (0..self.things.len()).filter(|i| self.things[*i].step == step || self.things[*i].leaves(step)).collect();
         let mut out = Vec::new();
-        for t in &new {
-            let Some((way, out_mm)) = t.out else { continue };
+        for i in &new {
+            let t = &self.things[*i];
+            let leaves = t.leaves(step);
+            let Some((way, out_mm)) = (if leaves { t.leaves.map(|l| (l.1, l.2)) } else { t.out }) else { continue };
+            let mesh = self.mesh(*i, step);
             // The lowest point of the screw along its way is its tip, and its axis goes through the middle of it.
-            let ends = t.mesh.corners.iter().map(|c| dot(*c, way));
+            let ends = mesh.corners.iter().map(|c| dot(*c, way));
             let (head, tip) = ends.fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), x| (a.min(x), b.max(x)));
-            let Some((low, high)) = bounds(&[&t.mesh]) else { continue };
+            let Some((low, high)) = bounds(&[&mesh]) else { continue };
             let middle = [0, 1, 2].map(|i| (low[i] + high[i]) / 2.0);
             let tip = along(middle, (tip - head) / 2.0, way);
-            out.push(Arrow { from: tip, to: along(tip, out_mm - (dot(tip, way) - head) + (dot(tip, way) - head) * 0.4, way), screw: true });
+            let long = dot(tip, way) - head;
+            let hole = along(tip, out_mm - 0.6 * long, way);
+            let [from, to] = if leaves { [hole, tip] } else { [tip, hole] };
+            out.push(Arrow { from, to, screw: true, leaves });
         }
         let Some(way) = moves.filter(|_| out.is_empty()) else { return out };
-        let Some((low, high)) = bounds(&self.things.iter().filter(|t| t.step <= step).map(|t| &t.mesh).collect::<Vec<_>>()) else {
+        let Some((low, high)) = bounds(&self.things.iter().filter(|t| t.is_there(step)).map(|t| &t.mesh).collect::<Vec<_>>()) else {
             return out;
         };
+        let new: Vec<&Thing> = new.into_iter().map(|i| &self.things[i]).collect();
         let whole = [0, 1, 2].map(|i| high[i] - low[i]);
         let whole = dot(whole, whole).sqrt();
         let places = new.iter().map(|t| t.place).max().map_or(0, |p| p + 1);
@@ -160,26 +176,30 @@ impl Scene {
             let middle = [0, 1, 2].map(|i| (low[i] + high[i]) / 2.0);
             let half = (0..3).map(|i| (size[i] * way[i]).abs()).sum::<f64>() / 2.0;
             let tip = along(middle, -(half + 0.12 * long), way);
-            out.push(Arrow { from: along(tip, -long, way), to: tip, screw: false });
+            out.push(Arrow { from: along(tip, -long, way), to: tip, screw: false, leaves: false });
         }
         out
     }
 
     fn colour(&self, step: usize, of: u32) -> Rgb {
         let t = &self.things[of as usize];
-        match (t.is_new(step), t.is_screw && t.step == step) {
+        if t.leaves(step) {
+            return LEAVES;
+        }
+        match (t.is_new(step), t.is_screw && t.step == step && t.out.is_some()) {
             (false, _) => THERE,
             (true, true) => SCREW,
             (true, false) => COMES,
         }
     }
 
-    /// Screws of earlier steps sit where they belong.
+    /// As it is in the picture of a step: what comes or leaves may stand before its hole.
     fn mesh(&self, i: usize, step: usize) -> Mesh {
         let t = &self.things[i];
         let mut mesh = Mesh { corners: t.mesh.corners.clone(), triangles: t.mesh.triangles.clone() };
-        if let Some((way, out_mm)) = t.out.filter(|_| t.step < step) {
-            mesh.corners.iter_mut().for_each(|c| *c = along(*c, out_mm, way));
+        let out = if t.leaves(step) { t.leaves.map(|l| (l.1, l.2)) } else { t.out.filter(|_| t.step == step) };
+        if let Some((way, out_mm)) = out {
+            mesh.corners.iter_mut().for_each(|c| *c = along(*c, -out_mm, way));
         }
         mesh
     }
@@ -191,7 +211,8 @@ impl Scene {
     /// How good each step is seen from one side: the share of what comes that is seen, how large that is, and what else counts.
     fn seen_from(&self, to: V, usual: f64) -> Vec<f64> {
         let to = unit(to).expect("a direction");
-        let boxes: Vec<V> = self.things.iter().filter_map(|t| bounds(&[&t.mesh])).flat_map(|(a, b)| around(a, b)).collect();
+        let boxes: Vec<V> =
+            (0..self.things.len()).filter_map(|i| bounds(&[&self.mesh(i, self.things[i].step)])).flat_map(|(a, b)| around(a, b)).collect();
         let eye = Eye::new(to, boxes.iter().copied(), ROUGH, 4.0);
         let mut there = View::with(eye, 1);
         let mut out = Vec::new();
@@ -228,7 +249,7 @@ impl Scene {
             });
             out.push(shares + 0.35 * large + sides + usual);
             let came = (0..self.things.len()).filter(|i| self.things[*i].step == step);
-            came.for_each(|i| self.add(&mut there, i, step + 1));
+            came.for_each(|i| there.add(&self.things[i].mesh, |_, _| i as u32));
         }
         out
     }
@@ -270,7 +291,7 @@ impl Scene {
         let mut glass: Vec<usize> = Vec::new();
         while glass.len() < MOST {
             let mut there = View::with(rough, 1);
-            let stands = |i: &usize| self.things[*i].step < step && !new(i) && !glass.contains(i);
+            let stands = |i: &usize| self.things[*i].is_there(step) && !new(i) && !glass.contains(i);
             (0..self.things.len()).filter(stands).for_each(|i| self.add(&mut there, i, step));
             let mut hides = vec![0usize; self.things.len()];
             for (a, b) in alone.seen.iter().zip(&there.seen) {
@@ -298,7 +319,7 @@ impl Scene {
         /// Of what is around it so much is drawn as well.
         const AROUND: f64 = 2.6;
         const LEAST: f64 = 0.4;
-        let shown = |i: &usize| self.things[*i].step <= step;
+        let shown = |i: &usize| self.things[*i].is_there(step);
         let new = |i: &usize| self.things[*i].is_new(step);
         let all: Vec<usize> = (0..self.things.len()).filter(shown).collect();
         let mut points: Vec<V> = all.iter().flat_map(|i| self.mesh(*i, step).corners).collect();
@@ -400,7 +421,8 @@ impl Arrow {
             return;
         }
         let way = way.map(|v| v / long);
-        let (thick, head, wide, colour) = if self.screw { (1.3, 11.0, 5.5, WAY) } else { (5.0, 24.0, 15.0, ARROW) };
+        let (thick, head, wide, colour) =
+            if self.screw { (1.3, 11.0, 5.5, if self.leaves { LEAVES } else { WAY }) } else { (5.0, 24.0, 15.0, ARROW) };
         let head = f64::min(head, 0.6 * long);
         // How far a point is outside of the arrow, along it and beside it.
         let outside = |p: [f64; 2]| {
@@ -462,9 +484,10 @@ assembly Whole {
     put Box
     put Core at 0mm 0mm 6mm glued
     put Nut at 20mm 12mm 1mm from back z pressed
-    put Lid at 0mm 0mm 30mm
+    put Lid at 0mm 0mm 30mm glued
     screws lid "M4" 10mm in Lid.screws
     do "Shake it." at Core
+    out lid
 }
 device Lamp { net V 3.3V; net GND ground; V -- r: Res(1k) -- GND }
 "#;
@@ -496,6 +519,10 @@ device Lamp { net V 3.3V; net GND ground; V -- r: Res(1k) -- GND }
         r > 140 && u32::from(r) * 3 > u32::from(g) * 4 && b < 90 && g > 80
     }
 
+    fn red([r, g, b]: [u8; 3]) -> bool {
+        r > 120 && g < 50 && b < 60
+    }
+
     fn blue([r, _, b]: [u8; 3]) -> bool {
         b > 120 && r < 70
     }
@@ -512,7 +539,9 @@ device Lamp { net V 3.3V; net GND ground; V -- r: Res(1k) -- GND }
         for (i, p) in all.iter().enumerate() {
             let (new, screws) = (places(&p.png, orange).len(), places(&p.png, blue).len());
             println!("step {}: {new} orange, {screws} blue", i + 1);
-            assert!((i == 4) != (new > 1500), "step {} has {new} orange pixels", i + 1);
+            assert!(!(i == 4 || i == 6) == (new > 1500), "step {} has {new} orange pixels", i + 1);
+            // Only what comes out is red.
+            assert_eq!(places(&p.png, red).len() > 1500, i == 6, "step {}", i + 1);
             assert!(i != 4 || screws > 1500, "{screws} blue pixels");
         }
         assert!(pictures(&a).iter().zip(&all).all(|(a, b)| a.png == b.png), "the same steps give other pictures");
@@ -522,20 +551,25 @@ device Lamp { net V 3.3V; net GND ground; V -- r: Res(1k) -- GND }
     #[test]
     fn what_sinks_in_stands_before_its_hole() {
         let scene = Scene::new(&whole());
-        let of = |step: usize| scene.things.iter().filter(move |t| t.step == step);
-        let span = |t: &Thing| {
-            let (low, high) = bounds(&[&t.mesh]).unwrap();
+        let of = |step: usize| (0..scene.things.len()).filter(|i| scene.things[*i].step == step).collect::<Vec<_>>();
+        let span = |i: &usize| {
+            let (low, high) = bounds(&[&scene.mesh(*i, scene.things[*i].step)]).unwrap();
             [low[2], high[2]]
         };
-        for t in of(4) {
+        for t in &of(4) {
             // The lid ends at 34 mm, the holes begin there.
-            assert!(t.is_screw && span(t)[0] > 34.0, "{:?}", span(t));
+            assert!(scene.things[*t].is_screw && span(t)[0] > 34.0, "{:?}", span(t));
         }
         let ends: Vec<f64> = scene.arrows[4].iter().map(|a| a.to[2]).collect();
         assert!(ends.len() == 2 && ends.iter().all(|z| (24.0..34.0).contains(z)), "{ends:?}");
-        assert!(of(2).all(|t| !t.is_screw && span(t)[1] < 0.0), "the nut comes from below");
+        assert!(of(2).iter().all(|t| !scene.things[*t].is_screw && span(t)[1] < 0.0), "the nut comes from below");
+        // They come out the way they went in, and then they are not there.
+        for a in &scene.arrows[6] {
+            assert!(a.leaves && a.from[2] < 34.0 && a.to[2] > 34.0);
+        }
+        assert!(scene.arrows[6].len() == 2 && of(4).iter().all(|t| scene.things[*t].is_there(6) && !scene.things[*t].is_there(7)));
         // The core is too large for that and is drawn in its place.
-        assert!(of(1).all(|t| span(t) == [6.0, 14.0]));
+        assert!(of(1).iter().all(|t| span(t) == [6.0, 14.0]));
         // Seen from where the screws come from.
         let chosen = scene.chosen(&eyes());
         assert!(eyes()[chosen[4]][2] > 0.0 && eyes()[chosen[2]][2] < 0.0, "{chosen:?}");

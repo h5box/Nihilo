@@ -25,17 +25,17 @@ all,boot_diode_voltage,-,0.55V,0.85V,if=100uA,6
 all,boot_diode_voltage,-,0.88V,1.0V,if=80mA,6
 all,input_high,-,-,-,-,-
 all,input_low,-,-,-,-,-
-UCC27282DRCR,input_rise,?,?,?,pin=HI vcc=12V,5
-UCC27282DRCR,input_rise,?,?,?,pin=LI vcc=12V,5
+UCC27282DRCR,input_rise,1.9V,2.1V,2.4V,pin=HI vcc=12V,5
+UCC27282DRCR,input_rise,1.9V,2.1V,2.4V,pin=LI vcc=12V,5
 UCC27282DRCR,input_rise,-,1.54V,2.0V,pin=EN vcc=12V,5
-UCC27282DRCR,input_fall,?,?,?,pin=HI vcc=12V,5
-UCC27282DRCR,input_fall,?,?,?,pin=LI vcc=12V,5
+UCC27282DRCR,input_fall,0.9V,1.1V,1.3V,pin=HI vcc=12V,5
+UCC27282DRCR,input_fall,0.9V,1.1V,1.3V,pin=LI vcc=12V,5
 UCC27282DRCR,input_fall,0.7V,1.21V,-,pin=EN vcc=12V,5
-UCC27282DRCR,input_ohms,?,?,?,pin=HI,5
-UCC27282DRCR,input_ohms,?,?,?,pin=LI,5
+UCC27282DRCR,input_ohms,100kohm,250kohm,350kohm,pin=HI,5
+UCC27282DRCR,input_ohms,100kohm,250kohm,350kohm,pin=LI,5
 UCC27282DRCR,input_ohms,-,250kohm,-,pin=EN,5
-UCC27282DRCR,input_pull,-,?,-,pin=HI,5
-UCC27282DRCR,input_pull,-,?,-,pin=LI,5
+UCC27282DRCR,input_pull,-,down,-,pin=HI,5
+UCC27282DRCR,input_pull,-,down,-,pin=LI,5
 UCC27282DRCR,input_pull,-,down,-,pin=EN,5
 all,input_current,-,-,-,-,-
 all,lockout_rise,4.7V,5.0V,5.4V,-,5
@@ -48,7 +48,7 @@ all,shutdown_temperature,-,-,-,-,-
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-
 all,counts_from,-,VDD,-,pin=LO,4
-all,counts_from,-,?,-,pin=HO,4
+all,counts_from,-,HB,-,pin=HO,4
 all,counts_from,-,HS,-,pin=HB,4
 UCC27282DR,input_rise,1.9V,2.1V,2.4V,pin=HI vcc=12V,5
 UCC27282DR,input_rise,1.9V,2.1V,2.4V,pin=LI vcc=12V,5

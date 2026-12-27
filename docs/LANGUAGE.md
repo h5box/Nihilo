@@ -524,6 +524,9 @@ assembly Pair {
 }
 ```
 
+`brief "left thigh"` in a solid or an assembly is what people call it: the page of the steps says that instead of its name. `nihilo solids --words words.zh.csv` writes that page in another
+language too, `M020`.
+
 **`put`** takes a solid or an assembly that stands above. `as` names it; `at`, `along` and `turn` place it like a form; `ring 8 across 99mm
 start 11deg` puts eight; `on left.Box` measures from the axes of something that is there. It moves in from above, or `from x`, `from back
 z`, or along any other way, `from 0.67 0 -0.74`. What goes in tilted is `swung y -8deg over -30mm 0mm 25mm`: it comes straight to where it stands turned by so much about a line along y
@@ -535,11 +538,15 @@ through that point of the assembly, and is then turned back into its place. On a
 socket head (ISO 4762), or behind the length `button`, a low round one (ISO 7380-1), or `tapping`, a thread for plastic. A nut or an
 insert is a solid that was bought.
 
+**`out`** takes screws out again that held something for a while, such as those of a frame before the longer ones of its shell: `out rim`, or `out left.rim` for those of
+an assembly that was put here. Their holes are free then, and they are bought all the same.
+
 **`do`** is what hands do besides, and what it is done to: `do "Plug two cables into the servo." at servo`. Nothing of it is checked.
 
 `check` and `solids` go through the steps: `M009` something is in the way, `M010` a screw is too long, too short, out of reach or
 without a thread, `M011` nothing holds it. `solids` and `fab` write the steps, mass, inertia, and what to make and to buy, with a
-picture of each step in `steps/`, and all of it in one page, `steps.html`. What comes is orange, screws are blue and drawn before their holes.
+picture of each step in `steps/`, and all of it in one page, `steps.html`. What comes is orange, screws are blue
+and drawn before their holes, those that come out again red. A table says of each kind of screw how many there are and in which steps.
 
 `skin Front Back shows Horn Foot` says that all the rest lies behind `Front` and `Back`, only `Horn` and `Foot` may look out; `check` measures
 what does not (`M017`), and whether plugs, buttons, lamps and the like have an opening (`M018`) except those behind `hides`: `skin Front Back shows Horn

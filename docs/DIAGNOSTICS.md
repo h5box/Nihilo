@@ -2320,6 +2320,12 @@ A note. `limits` and the report speak of the device as it is delivered. With `pu
 all assemblies: a solid that stands for the board or for a part of it, `solid Board { bought "the assembled board" 10g }`, counts twice.
 If the assembly is a thing of its own, nothing has to be done.
 
+### M020 - Words that a table does not have
+
+`nihilo solids --words words.zh.csv` writes the page of the steps in another language as well, `steps.zh.html`. The table has three fields in each line, a sentence or a name in English,
+what it is in that language, and the first step that says it, which may be left out; `build/solids/words.csv` has all that this device needs, with what is translated already. A warning counts what has no translation and stays English on that page.
+An error: a line has too few or too many fields, or a translation leaves out something in braces, such as `{n}`, where a number or a name is put.
+
 ### P001 - Too hot
 
 A part or the board gets hotter than its limit in the warmest room that `ambient` in
@@ -2735,6 +2741,8 @@ has what was expected and what was seen.
 plays a scenario again and again, so it meets the device and the parts of the harness in any phase of what they do,
 where `nihilo sim` always meets them in the same. The seconds in a promise count from there. A scenario has to hold
 from any phase: one that only does if a neighbour happens to be silent has to say what makes it silent.
+A device of other pieces (`tolerance`, and stimuli that say `differs`) is another device and none to which something happens: for it each
+scenario begins as `nihilo sim` plays it, before anything has a charge.
 
 Where many pieces differ at once, the help names those that are enough for it, unless it takes
 more than three. Times that the firmware counts are as wrong as the oscillator of its chip, for

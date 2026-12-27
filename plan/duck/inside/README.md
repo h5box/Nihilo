@@ -12,7 +12,7 @@ Axes: x ahead, y left, z up, in mm, 0 between the hips. Board and battery are pa
 | loudspeaker, 40 x 20 mm | looks ahead, its middle at (36.2, 0, 64.2), glued into the cup of the gate |
 | charger's socket, 5.5 x 2.1 mm | in the left flank, the middle of its flat spot at (-4.0, 73.8, 71.8), on a short extension: the socket of the board lies 65 mm deep, where no hand gets at it |
 | button that lets all joints go | in the middle of the back, at (-94.0, 0.0, 103.4) |
-| hole for the LEVEL button | 4.2 mm, in the breast at y -42.5, z 17; a stick of 3 to 4 mm reaches the button 33 mm behind it. Pressed once, at the first start |
+| hole for the LEVEL button | 4.2 mm, in the breast at y -42.5, z 17; a stick of 3 to 4 mm reaches the button 33 mm behind it. Pressed once, [after the legs are put right](../first/README.md#6-level) |
 
 It is the only way for this board: flat, or upright along the duck, it finds no place. With the belly off, two screws from below let the gate come down with board and loudspeaker in one piece;
 its cables are 60 mm longer for that.
@@ -47,16 +47,10 @@ Longest way over the whole range of the joints, and 25 mm more; 60 mm more for w
 
 ## In which order
 
-`nihilo -C examples/duck solids` draws it: `build/solids/steps.html` in [examples/duck](../../../examples/duck), 243 steps, frame and shells together, a picture for each. Every screw is in it, and a
+`nihilo -C examples/duck solids` draws it: `build/solids/steps.html` in [examples/duck](../../../examples/duck), 276 steps on 256 pictures, frame and shells together; with `--words words.zh.csv` in Chinese as well. Every screw is in it, and a
 screw of the frame whose hole a shell wants is not put in first. When which cable goes in stands between the pictures. Two orders that were written by hand, here and with the shells, are gone.
-What the steps do not say:
-
-- **Before everything** each servo gets its number and is turned to its middle, and both its discs are put on in that position. Built in, they can no longer be told apart: new ones all have the number 1.
-- **Inserts** go in with a soldering iron, while the parts still lie alone, until they are flush. 41 of them, holes of 4.0 mm.
-- **What covers a screw** may be turned away by hand: without supply the joints are free.
-- **The soles** go into the feet until their bead snaps behind the ledge, **the orange discs** into the caps until they snap; a blade lifts them out again. **The eyes** go in from inside, each flange with a drop
-  of glue, and one goes below the wings ahead, where the screws have only 1.5 mm of thread.
-- **The cable of a knee** lies on the inner sheet of the left leg and on the outer sheet of the right one.
+**Before everything** each servo gets its number and its middle, and its discs; **after everything** the joints are tried one by one, the legs put right, and then it walks: [from the box of servos to the first step](../first/README.md).
+What the steps do not say: **the eyes** go in from inside, each flange with a drop of glue.
 
 ## Guesses
 

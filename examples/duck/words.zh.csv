@@ -1,0 +1,172 @@
+english,translation,first
+duck,鸭子,
+Putting {what} together,组装{what},
+"Orange is what the step is about, grey is what is there already.",橙色是这一步要装的，灰色是已经装好的。,
+"Screws are blue and drawn before their holes, with a dashed line to where they go; those that come out again are red, with the line away from the hole.",蓝色是螺丝，画在孔的外面，虚线指着它拧进去的地方；红色是要拆下来的螺丝，虚线从孔里往外指。,
+The arrow is the way by which something comes.,箭头是零件装进去的方向。,
+What is in front of it is drawn as glass.,挡在前面的零件画成透明的。,
+"Where a picture is drawn from near, the small one shows where that is.",大图画的是局部时，角上的小图告诉你它在整体的哪里。,
+"for plastic, pan head",圆头自攻,
+"In steps, and how many there",用在哪一步（括号里是几颗）,
+Left leg,左腿,
+Right leg,右腿,
+The whole duck,整只鸭子,
+"for plastic, countersunk head",沉头自攻,
+Back with its wings,后背和翅膀,
+Frame of the head,头部骨架,
+Out again in,在哪一步拆下来,
+Left shank,左小腿,
+Left thigh,左大腿,
+Right shank,右小腿,
+Right thigh,右大腿,
+Neck,脖子,
+countersunk head,沉头内六角,
+low round head,半圆头内六角,
+Upper shell of the head with eyes and bill,头的上壳，带眼睛和嘴,
+cylinder head,杯头内六角,
+Holder with board and loudspeaker,托架，带主板和喇叭,
+All screws,全部螺丝,
+"Servo, made ready",编好号、装好圆盘的舵机,"Servo, made ready"
+"servo STS3215-C018, 12 V, with a disc on both ends",舵机 STS3215-C018，12 伏，两头都有圆盘,"Servo, made ready"
+buy,买,"Servo, made ready"
+What it takes,要用的东西,"Servo, made ready"
+servo,舵机,"Servo, made ready 1"
+Begin with: {what}.,先拿出：{what}。,"Servo, made ready 1"
+"Do this first, with each of the fourteen, before any of them goes in. The sheet 'From the box of servos to the first step' says under {1} how: the program gives the servo its number, turns it to its middle and holds it there. Write the number on its case, on the side of the disc with teeth in its hole. Left leg: {2} turns the hip, {3} rolls it, {4} swings it, {5} knee, {6} ankle. Right leg: {7} to {8} in the same order. {9} neck, {10} nods the head, {11} turns it, {12} rolls it.",每个舵机都先做这一步，做完再往里装，十四个都要。怎么做，看《从一盒舵机，到迈出第一步》的第 {1} 步：程序给舵机写上编号，把它转到中点，停在那里。编号写在外壳上，写在孔里带齿的圆盘那一面。左腿：{2} 号管整条腿转向，{3} 号管腿向旁边摆，{4} 号管腿前后摆，{5} 号膝盖，{6} 号脚踝。右腿：{7} 到 {8} 号，顺序一样。{9} 号脖子，{10} 号点头，{11} 号转头，{12} 号歪头。,"Servo, made ready 1"
+"Put on the two discs while it stands there, each with the one screw that lies in the box of the servo, {1} screws in all: first the one with teeth in its hole, its four holes like a + on the case, then the smooth one on the other side. Numbers {2}, {3}, {4}, {5}, {6} and {7} then turn on a little by themselves, to how the pictures show them: leave them so. Keep the cable from the box: it is {8} mm long and will do wherever a step asks for {9} mm or less.",趁它停在中点，把两个圆盘装上，每个用舵机盒子里的一颗螺丝拧住，一共 {1} 颗：先装孔里带齿的那个，它的四个孔对着外壳要像一个 +；再在另一面装孔里光滑的那个。{2}、{3}、{4}、{5}、{6}、{7} 号装好以后还会自己再转一点，转到图片里的样子：就让它们停在那里。盒子里那根线留着，它长 {8} 毫米：步骤里凡是要 {9} 毫米以下的线，用它就行。,"Servo, made ready 1"
+done,做好了,"Servo, made ready 1"
+Trunk with its inserts,身体下框（带铜螺母）,Trunk with its inserts
+lower frame of the trunk,身体下框,Trunk with its inserts
+make,打印,Trunk with its inserts
+threaded insert M3 x 5.8 for a hole of 4 mm,热熔铜螺母 M3 x 5.8，孔 4 毫米,Trunk with its inserts
+"The threaded inserts go in with a soldering iron, while the printed parts still lie alone, {1} in all. Set one on its hole, put the tip of the iron into its thread, and let the weight of the iron push it down slowly until it is flush. The iron no hotter than the plastic was printed with.",铜螺母要用电烙铁压进去，趁打印件还没有装到一起，一共 {1} 个。放在孔上，烙铁头伸进螺纹里，靠烙铁自己的重量慢慢往下压，压到和表面一样平。烙铁的温度，不要高过打印这种塑料时的温度。,Trunk with its inserts 1
+threaded insert M3,热熔铜螺母 M3,Trunk with its inserts 3
+Press {n} in place: {what}.,压进去 {n} 个：{what}。,Trunk with its inserts 3
+", ",、,Trunk with its inserts 3
+It stops at: {parts}.,顶到这里就到位了：{parts}。,Trunk with its inserts 3
+Spacer with its inserts,腿的隔块（带铜螺母）,Spacer with its inserts
+spacer of the leg,腿的隔块,Spacer with its inserts
+Keel with its inserts,龙骨（带铜螺母）,Keel with its inserts
+keel for the battery,托电池的龙骨,Keel with its inserts
+Nothing stops it: press it until it sits as the next pictures show it.,没有东西挡住它：压到和后面几张图里一样的位置。,Keel with its inserts 2
+holder of the board,主板托架,Holder with board and loudspeaker
+"loudspeaker 40 mm across, up to 20 mm high",喇叭，直径 40 毫米，最高 20 毫米,Holder with board and loudspeaker
+main board with a Raspberry Pi Zero 2 W,主板，插着树莓派 Zero 2 W,Holder with board and loudspeaker
+"screw {size}, {head}",{size} 螺丝，{head},Holder with board and loudspeaker
+loudspeaker,喇叭,Holder with board and loudspeaker 3
+Glue in place: {what}.,用胶粘上：{what}。,Holder with board and loudspeaker 3
+main board with its computer,主板（插着小电脑）,Holder with board and loudspeaker 4
+Put in place: {what}.,放好：{what}。,Holder with board and loudspeaker 4
+"Turn in {n} screws {size}, {head}, through: {part}.",拧上 {n} 颗 {size} 螺丝（{head}），穿过：{part}。,Holder with board and loudspeaker 5
+Their thread holds {deep} mm deep in: {parts}.,拧进：{parts}，螺纹咬住 {deep} 毫米。,Holder with board and loudspeaker 5
+"Plug the loudspeaker into the board, and put the card for the Raspberry Pi in: later no hand gets there.",把喇叭的线插到主板上，把树莓派的存储卡插好：以后手就伸不进去了。,Holder with board and loudspeaker 6
+put together before,前面已经组装好,Left shank
+left sheet of the leg,腿的左侧板,Left shank
+right sheet of the leg,腿的右侧板,Left shank
+ankle servo,脚踝舵机,Left shank 1
+"This is servo {1}. Plug the cable of {2} mm into it. It is the last one of the leg, so its second plug stays free.",这是 {1} 号舵机。插上 {2} 毫米的线。它是这条腿的最后一个，另一个插座空着。,Left shank 1
+"Nothing stops it: line up the holes, and hold it until the screws are in.",没有东西挡着它：对齐螺丝孔，用手扶住，直到螺丝拧上。,Left shank 3
+Press in place: {what}.,压进去：{what}。,Left shank 5
+knee servo,膝盖舵机,Left thigh 1
+"This is servo {1}. Plug two cables into it: {2} mm to the ankle, and the one that goes up to the hip, {3} mm.",这是 {1} 号舵机。插上两根线：一根 {2} 毫米，去脚踝；一根 {3} 毫米，往上去髋部。,Left thigh 1
+Left foot with its sole,左脚（带脚底）,Left foot with its sole
+left foot,左脚,Left foot with its sole
+sole of the left foot,左脚的脚底,Left foot with its sole
+Push its edge in all round until it snaps behind the ledge of the foot.,把边沿一圈都按进去，直到它卡到脚里那道棱的后面。,Left foot with its sole 2
+inner shell of the left shank,左小腿内壳,Left leg
+outer shell of the left shank,左小腿外壳,Left leg
+"cap of the left ankle, inside",左脚踝内侧的盖,Left leg
+"cover disc of the left ankle, inside",左脚踝内侧的橙色圆片,Left leg
+"cap of the left ankle, outside",左脚踝外侧的盖,Left leg
+"cover disc of the left ankle, outside",左脚踝外侧的橙色圆片,Left leg
+bracket of the left hip,左髋支架,Left leg
+inner shell of the left thigh,左大腿内壳,Left leg
+"cap of the left knee, inside",左膝内侧的盖,Left leg
+"cover disc of the left knee, inside",左膝内侧的橙色圆片,Left leg
+"As long as no supply is plugged in, every joint turns by hand, if stiffly: turn away what stands in front of a screw.",没有接电源的时候，每个关节都能用手转，只是有点紧：哪里挡住了螺丝，就先转开。,Left leg 2
+"Lead the cable of the knee along the right sheet, through the channel of the shank, to the ankle servo and plug it in.",把膝盖舵机的线贴着腿的右侧板，穿过小腿里的线槽，插到脚踝舵机上。,Left leg 6
+Drawn as glass: {parts}.,画成透明的：{parts}。,Left leg 6
+"The foot is {1} mm narrower inside than the discs of the servo are apart: spread its two walls by hand while it goes on. If it is too tight, take a little off both inner faces with sandpaper. Never lever at the discs.",脚的两片壁之间，比舵机两头的圆盘窄 {1} 毫米：装的时候用手把两片壁轻轻撑开。太紧，就用砂纸把两个内面各磨掉一点。千万不要去撬圆盘。,Left leg 7
+"Take {n} screws {size}, {head}, out again: {part}.",把 {n} 颗 {size} 螺丝（{head}）拆下来：{part}。,Left leg 11
+Nothing stops it: put it where the picture shows it.,没有东西挡着它：照着图放到位。,Left leg 17
+"screw 2.2 x 6.5 for plastic, countersunk",2.2 x 6.5 沉头自攻螺丝,Left leg 18
+"Turn in 1 screw {size}, {head}.",拧上 1 颗 {size} 螺丝（{head}）。,Left leg 18
+The orange disc snaps into its cap and covers the screw. A blade lifts it out again.,橙色圆片会卡进盖子里，把螺丝盖住。想取出来，用刀片一挑就行。,Left leg 19
+servo 3,3 号舵机,Left leg 24
+"This is servo {1}. Plug two cables into it: the one from the knee, and the long one of {2} mm that goes to the board.",这是 {1} 号舵机。插上两根线：一根是膝盖来的；一根是 {2} 毫米的长线，去主板。,Left leg 24
+Right foot with its sole,右脚（带脚底）,Right foot with its sole
+right foot,右脚,Right foot with its sole
+sole of the right foot,右脚的脚底,Right foot with its sole
+inner shell of the right shank,右小腿内壳,Right leg
+outer shell of the right shank,右小腿外壳,Right leg
+"cap of the right ankle, inside",右脚踝内侧的盖,Right leg
+"cover disc of the right ankle, inside",右脚踝内侧的橙色圆片,Right leg
+"cap of the right ankle, outside",右脚踝外侧的盖,Right leg
+"cover disc of the right ankle, outside",右脚踝外侧的橙色圆片,Right leg
+bracket of the right hip,右髋支架,Right leg
+inner shell of the right thigh,右大腿内壳,Right leg
+"cap of the right knee, inside",右膝内侧的盖,Right leg
+"cover disc of the right knee, inside",右膝内侧的橙色圆片,Right leg
+servo 8,8 号舵机,Right leg 24
+left sheet of the neck,脖子左侧板,Neck
+right sheet of the neck,脖子右侧板,Neck
+"This is servo {1}. Plug two cables into it: {2} mm to the neck servo below, {3} mm to the servo that turns the head.",这是 {1} 号舵机。插上两根线：一根 {2} 毫米，去下面的脖子舵机；一根 {3} 毫米，去转头的舵机。,Neck 1
+Bill with its inserts,嘴（带铜螺母）,Bill with its inserts
+bill,嘴,Bill with its inserts
+upper shell of the head,头的上壳,Upper shell of the head with eyes and bill
+ring of the left eye,左眼圈,Upper shell of the head with eyes and bill
+dome of the left eye,左眼珠,Upper shell of the head with eyes and bill
+light spot of the left eye,左眼的亮点,Upper shell of the head with eyes and bill
+ring of the right eye,右眼圈,Upper shell of the head with eyes and bill
+dome of the right eye,右眼珠,Upper shell of the head with eyes and bill
+light spot of the right eye,右眼的亮点,Upper shell of the head with eyes and bill
+"Tilt it in: how it gets there nobody has looked at, only that it fits in its place.",斜着放进去：我们只查过它到位以后放得下，怎么进去没有查过。,Upper shell of the head with eyes and bill 4
+shell of the back,后背外壳,Back with its wings
+left wing,左翅膀,Back with its wings
+right wing,右翅膀,Back with its wings
+"Put a drop of glue into the front one of the two holes of this wing: its screw holds in {1} mm only, and a deeper hole would come out on the outside.",这只翅膀有两个孔，在靠前的那个里滴一滴胶：那里的螺丝只咬住 {1} 毫米，孔再深就会从外面露出来。,Back with its wings 5
+"Turn in 1 screw {size}, {head}, through: {part}.",拧上 1 颗 {size} 螺丝（{head}），穿过：{part}。,Back with its wings 7
+"Push the button into its hole in the middle of the back and the socket of the charger into the left wing, both from outside with their cables first, and turn their ring nuts on from inside.",把按钮装进后背正中的孔，把充电插座装进左翅膀：都从外面往里装，线先穿进去，再从里面拧上圆螺母。,Back with its wings 13
+ring of the head,头部圆环,Frame of the head
+carrier of the head,头部支座,Frame of the head
+"ball bearing 6804, 32 x 20 x 7 mm",轴承 6804，32 x 20 x 7 毫米,Frame of the head
+fork of the head,头部叉架,Frame of the head
+ball bearing,轴承,Frame of the head 7
+Bring it in turned by {degrees} degrees and swing it back into its place.,先转过 {degrees} 度放进去，再转回到位。,Frame of the head 7
+"This is servo {1}, and {2} is the one that rolls the head. Plug two cables into {3}: {4} mm down to the servo of the neck, {5} mm to {6}.",这是 {1} 号舵机；让头左右歪的是 {2} 号。给 {3} 号插上两根线：一根 {4} 毫米，往下去脖子上的舵机；一根 {5} 毫米，去 {6} 号。,Frame of the head 9
+upper frame of the trunk,身体上框,The whole duck
+upper cup of the hip,髋部上座,The whole duck
+lower cup of the hip,髋部下座,The whole duck
+outer shell of the left thigh,左大腿外壳,The whole duck
+cap of the left hip,左髋的盖,The whole duck
+cover disc of the left hip,左髋的橙色圆片,The whole duck
+"cap of the left knee, outside",左膝外侧的盖,The whole duck
+"cover disc of the left knee, outside",左膝外侧的橙色圆片,The whole duck
+outer shell of the right thigh,右大腿外壳,The whole duck
+cap of the right hip,右髋的盖,The whole duck
+cover disc of the right hip,右髋的橙色圆片,The whole duck
+"cap of the right knee, outside",右膝外侧的盖,The whole duck
+"cover disc of the right knee, outside",右膝外侧的橙色圆片,The whole duck
+"shell of the neck, behind",脖子后壳,The whole duck
+"shell of the neck, ahead",脖子前壳,The whole duck
+lower shell of the head,头的下壳,The whole duck
+shell of the breast,胸前外壳,The whole duck
+shell of the belly,肚子外壳,The whole duck
+"three cells 18650 with their protection, 72 x 58 x 22 mm",三节 18650 的电池组，带保护板，72 x 58 x 22 毫米,The whole duck
+hatch below the tail,尾巴下面的舱盖,The whole duck
+"This is servo {1}. Plug two cables into it: {2} mm to the board, {3} mm up to the head.",这是 {1} 号舵机。插上两根线：一根 {2} 毫米，去主板；一根 {3} 毫米，往上去头部。,The whole duck 4
+"These are servo {1} at the left and {2} at the right. Plug two cables into each: {3} mm to the board, {4} mm down to the next servo.",左边是 {1} 号舵机，右边是 {2} 号。每个插上两根线：一根 {3} 毫米，去主板；一根 {4} 毫米，往下去下一个舵机。,The whole duck 10
+"Plug the cable of {1} mm from servo {2} into servo {3} before that goes in, into its socket towards the middle of the duck: the bracket of the leg covers the other.",{3} 号舵机装进去以前，先把 {2} 号来的那根 {1} 毫米的线插到它上面，插在朝鸭子中间的那个插座：另一个会被腿的支架挡住。,The whole duck 20
+servo 2,2 号舵机,The whole duck 21
+"Leave the other hole beside that screw empty: the bracket of the leg passes {1} mm in front of it, and no head has room there.",这颗螺丝旁边的另一个孔空着：腿的支架转过去的时候，离它只有 {1} 毫米，放不下螺丝头。,The whole duck 25
+servo 7,7 号舵机,The whole duck 28
+"Pass the long cable of the leg up behind the hip, beside the place of the battery, to where the board will be.",把腿上的那根长线从髋部后面往上穿，从放电池的地方旁边过，一直到以后装主板的位置。,The whole duck 33
+"Turn both legs aside at the hips. What comes from below goes up between them, and so do the hands.",把两条腿在髋部向两边转开。从下面装的东西从两腿中间进去，手也从那里进去。,The whole duck 59
+Lay the two wires of {1} mm for the battery along the keel.,把接电池的两根 {1} 毫米的电线顺着龙骨放好。,The whole duck 62
+Hang the lower shell of the head loosely round the neck now: later the ring of the head does not go through it.,现在先把头的下壳松松地套在脖子上：以后装了头部圆环，就套不进去了。,The whole duck 66
+"Lead the cable from the neck up ahead of the servo and through the ring, and plug it in.",把脖子来的线从舵机前面往上穿，穿过圆环，插好。,The whole duck 70
+a screw,一颗螺丝,The whole duck 80
+"Hold the gate with the board some {1} mm below its place and plug in what goes to its upper edge: right leg twice, the button of the back.",把装着主板的托架先拿在它位置下面大约 {1} 毫米的地方，插好上边的线：右腿两根，后背的按钮一根。,The whole duck 88
+"Plug in the rest: left leg twice at the lower edge of the board, the neck at the right, the charger and last the two wires of the battery at the left.",再插其余的：主板下边插左腿两根；右边插脖子；左边插充电插座，最后插电池的两根线。,The whole duck 91
+battery,电池,The whole duck 94
+"Lay a strap of {1} mm round wall and battery into the two notches, join the XT30 of the battery to the wires from the board and push both in.",用 {1} 毫米宽的扎带，卡在两个缺口里，把电池和隔板绑在一起；把电池的 XT30 插头和主板来的线接上，再一起推进去。,The whole duck 94

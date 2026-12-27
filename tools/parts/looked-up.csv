@@ -1,0 +1,31 @@
+# Cells of the tables that two readers left open, looked up in the same document afterwards. `at` names the row, with a `+` one for which
+# the form did not ask when they read; `is` says what stands in it, `-` where the document says nothing. Only an open or an empty cell
+# is filled, never one that two readers agree about.
+sheet,table,at,is,page
+load-switch/TPS2553,values,item=on_delay,most=3ms,6
+load-switch/TPS2553,values,item=off_delay,most=3ms,6
+load-switch/TPS22810,limits,what=absolute pin=VOUT,high=20V,4
+load-switch/TPS22810,limits,what=over-supply pin=VOUT,high=0.3V,4
+load-switch/TPS22810,limits,what=operating pin=EN/UVLO,low=0V high=18V,4
+load-switch/TPS22810,values,item=lockout_fall,typical=-,5
+load-switch/TPS22810,values,item=counts_from,typical=VIN,4
+buck-boost/TPS63030,values,item=lockout_rise,least=- typical=- most=-,5
+gate-driver/UCC27524,values,item=supply_current,typical=0.7mA most=1mA,6
+charger/BQ21040,values,item=input_capacitor,typical=-,3
+charger/BQ21040,values,item=output_capacitor,typical=-,3
+linear-regulator/LP2985,limits,what=absolute pin=BYPASS,low=- high=-,4
+linear-regulator/LP2985,values,item=input_capacitor,least=-,4
+linear-regulator/LP2985,values,item=output_esr,least=-,21
+linear-regulator/LP2985,values,item=enable_current,typical=-,7
+linear-regulator/LP2985,values,item=shutdown_temperature,typical=-,7
+linear-regulator/LP2985,values,item=shutdown_release,typical=-,7
+h-bridge/DRV8251A,values,+ item=mirror_ratio,typical=1575uA/A,5
+h-bridge/DRV8251A,values,+ item=blank_time,typical=1.4us,5
+h-bridge/DRV8251A,values,+ item=input_delay,typical=0.7us most=1us,5
+h-bridge/DRV8251A,values,+ item=sleep_delay,least=0.8ms most=1.5ms,5
+h-bridge/DRV8231,values,+ item=blank_time,typical=2us,5
+h-bridge/DRV8231,values,+ item=input_delay,typical=0.7us most=1us,5
+h-bridge/DRV8231,values,+ item=sleep_delay,least=0.8ms most=1.5ms,5
+h-bridge/DRV8212,values,+ item=input_delay,typical=135ns,7
+h-bridge/DRV8212,values,+ item=sleep_delay,least=0.9ms most=2.6ms,6
+gate-driver/UCC27517,values,item=supply_current,most=1mA,24

@@ -5,8 +5,9 @@ use link/sts3215
 
 // The files: plan/duck/frame/README.md. The holes beside a file are those that it has. In the assemblies of the links,
 // which stand in every pose, what is screwed is `glued`; how hands put it together with its screws begins at TrunkBottomReady.
-solid TrunkBottom { file "frame/trunk_bottom.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid TrunkBottom { brief "lower frame of the trunk"; file "frame/trunk_bottom.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
 solid TrunkTopShort {
+    brief "upper frame of the trunk"
     file "frame/trunk_top_short.stl" in mm; material "PLA"; made printed; thin file 0.1mm
     hole post 3.2mm from z at 24.28mm -7mm -12.95mm, 24.28mm 7mm -12.95mm depth 7.1mm
     hole yaw-above 2.4mm from z at -8.3mm -45.2mm 18.95mm, -8.3mm -24.8mm 18.95mm, -8.3mm 24.8mm 18.95mm, -8.3mm 45.2mm 18.95mm, -32.75mm -45.25mm 18.95mm, -32.75mm -24.75mm 18.95mm, -32.75mm 24.75mm 18.95mm, -32.75mm 45.25mm 18.95mm depth 2.8mm
@@ -15,17 +16,20 @@ solid TrunkTopShort {
     hole yaw-below 2.5mm from back z at -29mm -45.25mm -18.15mm, -29mm -24.75mm -18.15mm, -29mm 24.75mm -18.15mm, -29mm 45.25mm -18.15mm, -8.3mm -45.25mm -18.15mm, -8.3mm -24.75mm -18.15mm, -8.3mm 24.75mm -18.15mm, -8.3mm 45.25mm -18.15mm depth 2mm
 }
 solid RollMotorBottom {
+    brief "lower cup of the hip"
     file "frame/roll_motor_bottom.stl" in mm; material "PLA"; made printed; thin file 0.1mm
     hole servo-1 2.5mm from back x at -17.55mm 24.75mm -56.765mm depth 1.5mm
     hole servo-2 2.5mm from back x at -17.55mm 45.25mm -56.765mm depth 1.5mm
 }
 solid RollMotorTop {
+    brief "upper cup of the hip"
     file "frame/roll_motor_top.stl" in mm; material "PLA"; made printed; thin file 0.1mm
     hole disc 3.2mm from back z at -7mm 35mm -21.84mm, 0mm 28mm -21.84mm, 0mm 42mm -21.84mm, 7mm 35mm -21.84mm depth 2.7mm
     hole servo-rear 2.5mm from back x at -19.05mm 24.75mm -32.315mm, -19.05mm 45.25mm -32.315mm depth 3.1mm
     hole servo-front 2.5mm from x at 19.05mm 24.75mm -36.065mm, 19.05mm 45.25mm -36.065mm depth 3.1mm
 }
 solid LeftRollToPitch {
+    brief "bracket of the left hip"
     file "frame/left_roll_to_pitch.stl" in mm; material "PLA"; made printed; thin file 0.1mm
     hole front 3.2mm from x at 22.1mm 35mm -72mm, 22.1mm 35mm -58mm, 22.1mm 42mm -65mm, 22.1mm 28mm -65mm depth 1.6mm
     hole rear 3.2mm from back x at -20.9mm 28mm -65mm, -20.9mm 35mm -72mm, -20.9mm 35mm -58mm, -20.9mm 42mm -65mm depth 1.6mm
@@ -33,36 +37,42 @@ solid LeftRollToPitch {
     hole hip-outer 2.5mm from y at -7.76mm 108.15mm -54.75mm, 12.94mm 108.15mm -75.25mm, 12.94mm 108.15mm -54.75mm depth 2mm
 }
 solid RightRollToPitch {
+    brief "bracket of the right hip"
     file "frame/right_roll_to_pitch.stl" in mm; material "PLA"; made printed; thin file 0.1mm
     hole front 3.2mm from x at 22.1mm -42mm -65mm, 22.1mm -35mm -72mm, 22.1mm -35mm -58mm, 22.1mm -28mm -65mm depth 1.6mm
     hole rear 3.2mm from back x at -20.9mm -28mm -65mm, -20.9mm -42mm -65mm, -20.9mm -35mm -72mm, -20.9mm -35mm -58mm depth 1.6mm
     hole hip-inner 2.5mm from y at 16.69mm -70.95mm -75.25mm, 16.69mm -70.95mm -54.75mm depth 3mm
     hole hip-outer 2.5mm from back y at -7.76mm -108.15mm -54.75mm, 12.94mm -108.15mm -75.25mm, 12.94mm -108.15mm -54.75mm depth 2mm
 }
-solid LegSpacer { file "frame/leg_spacer.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
+solid LegSpacer { brief "spacer of the leg"; file "frame/leg_spacer.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
 solid KneeToAnkleLeftSheet {
+    brief "left sheet of the leg"
     file "frame/knee_to_ankle_left_sheet.stl" in mm; material "PLA"; made printed; thin file 0.1mm
     hole disc 3.2mm from y at -23.06mm 112.1mm -143.65mm, -16.06mm 112.1mm -150.65mm, -16.06mm 112.1mm -136.65mm, -9.06mm 112.1mm -143.65mm depth 1.5mm
     hole spacer 3.2mm from y at -24.06mm 111.1mm -163.975mm, -8.06mm 111.1mm -163.975mm depth 1.9mm
     hole servo 2.5mm from y at -26.31mm 108.1mm -193.3mm, -5.81mm 108.1mm -193.3mm depth 2.1mm
 }
 solid KneeToAnkleRightSheet {
+    brief "right sheet of the leg"
     file "frame/knee_to_ankle_right_sheet.stl" in mm; material "PLA"; made printed; thin file 0.1mm
     hole spacer 3.2mm from back y at -24.06mm 70.15mm -163.975mm, -8.06mm 70.15mm -163.975mm depth 1.8mm
     hole disc 3.2mm from back y at -23.06mm 69.15mm -143.65mm, -16.06mm 69.15mm -136.65mm, -16.06mm 69.15mm -150.65mm, -9.06mm 69.15mm -143.65mm depth 1.4mm
     hole servo 2.5mm from back y at -26.31mm 71.95mm -189.55mm, -5.81mm 71.95mm -189.55mm depth 2.1mm
 }
 solid NeckLeftSheet {
+    brief "left sheet of the neck"
     file "frame/neck_left_sheet.stl" in mm; material "PLA"; made printed; thin file 0.1mm
     hole disc 3.2mm from y at 13mm 21.1mm 25.11mm, 20mm 21.1mm 32.11mm, 20mm 21.1mm 18.11mm, 27mm 21.1mm 25.11mm depth 0.6mm
     hole servo 2.5mm from y at 9.75mm 19.1mm 62.11mm, 30.25mm 19.1mm 62.11mm depth 3.1mm
 }
 solid NeckRightSheet {
+    brief "right sheet of the neck"
     file "frame/neck_right_sheet.stl" in mm; material "PLA"; made printed; thin file 0.1mm
     hole disc 3.2mm from back y at 20mm -19.9mm 18.11mm, 13mm -19.9mm 25.11mm, 20mm -19.9mm 32.11mm, 27mm -19.9mm 25.11mm depth 0.6mm
     hole servo 2.5mm from back y at 9.75mm -17.9mm 58.36mm, 30.25mm -17.9mm 58.36mm depth 1.9mm
 }
 solid HeadPitchToYaw {
+    brief "fork of the head"
     file "frame/head_pitch_to_yaw.stl" in mm; material "PLA"; made printed; thin file 0.1mm
     hole neck-left 3.2mm from y at 13mm 21.1mm 91.11mm, 20mm 21.1mm 98.11mm, 20mm 21.1mm 84.11mm, 27mm 21.1mm 91.11mm depth 1mm
     hole yaw-above 3.2mm from z at 13mm 0mm 150.16mm, 20mm -7mm 150.16mm, 20mm 7mm 150.16mm, 27mm 0mm 150.16mm depth 1mm
@@ -70,27 +80,32 @@ solid HeadPitchToYaw {
     hole yaw-below 3.2mm from back z at 13mm 0mm 109.06mm, 20mm -7mm 109.06mm, 20mm 7mm 109.06mm, 27mm 0mm 109.06mm depth 1.2mm
 }
 solid HeadYawToRoll {
+    brief "ring of the head"
     file "frame/head_yaw_to_roll.stl" in mm; material "PLA"; made printed; thin file 0.1mm
     hole disc 3.2mm from back x at 59.06mm -7mm 129.06mm, 59.06mm 0mm 122.06mm, 59.06mm 0mm 136.06mm, 59.06mm 7mm 129.06mm depth 1.9mm
     hole servo-below 2.5mm from back z at 52.75mm -10.25mm 109.91mm, 52.75mm 10.25mm 109.91mm depth 3mm
     hole servo-above 2.5mm from z at 49mm -10.25mm 147.21mm, 49mm 10.25mm 147.21mm depth 2mm
 }
 solid HeadRollMount {
+    brief "carrier of the head"
     file "frame/head_roll_mount.stl" in mm; material "PLA"; made printed; thin file 0.1mm
     hole servo-front 2.5mm from x at 97.05mm -10.25mm 161.81mm, 97.05mm 10.25mm 161.81mm depth 1.1mm
     hole servo-rear 2.5mm from back x at 62.95mm -10.25mm 158.06mm, 62.95mm 10.25mm 158.06mm depth 1.1mm
     hole shell 3.6mm from back z at 65mm 27.37mm 156.96mm, 65mm -27.37mm 156.96mm depth 2mm
 }
 solid Keel {
+    brief "keel for the battery"
     file "frame/keel.stl" in mm; material "PLA"; made printed; thin file 0.1mm
     hole mount 3.4mm from back z at -29mm 10mm -0.05mm, -29mm -10mm -0.05mm, -9mm 10mm -0.05mm, -9mm -10mm -0.05mm depth 4mm
 }
 solid Gate {
+    brief "holder of the board"
     file "frame/gate.stl" in mm; material "PLA"; made printed; thin file 0.1mm
     hole shoes 3.4mm from back y at 54.6mm -0.05mm 9.8mm, -54.6mm -0.05mm 9.8mm depth 8.1mm
 }
 
 solid Bearing {
+    brief "ball bearing"
     bought "ball bearing 6804, 32 x 20 x 7 mm" 18g // weight: an estimate
     cylinder ring 32mm x 7mm
     cut cylinder bore 20mm x 7mm
@@ -98,6 +113,7 @@ solid Bearing {
 
 // Stands in for the main board, as large as that: corner of the side of its parts, x to the right leg, y down, z ahead.
 solid Board {
+    brief "main board with its computer"
     bought "main board with a Raspberry Pi Zero 2 W" 90g // an estimate
     box circuit from 0mm 0mm -1.6mm to 99mm 64mm 0mm
     box parts from 7.5mm 1mm 0mm to 91.5mm 63mm 8.2mm
@@ -114,10 +130,11 @@ solid Board {
     cut cylinder holes 3.2mm x 1.6mm at 3.5mm 3.5mm -1.6mm, 95.5mm 3.5mm -1.6mm, 3.5mm 60.5mm -1.6mm, 95.5mm 60.5mm -1.6mm
 }
 
-solid Loudspeaker { bought "loudspeaker 40 mm across, 20 mm high" 40g; cylinder all 40mm x 20mm } // an estimate
+solid Loudspeaker { brief "loudspeaker"; bought "loudspeaker 40 mm across, up to 20 mm high" 40g; cylinder all 40mm x 20mm } // an estimate: room for one that is higher than the one on the shopping list
 
 // Leans back by 25 degrees in the tray of the keel.
 solid Pack {
+    brief "battery"
     bought "three cells 18650 with their protection, 72 x 58 x 22 mm" 150g // an estimate
     plate cells 58mm at 0mm 29mm -27.9mm along back y {
         point -45.8mm 27.9mm
@@ -129,6 +146,7 @@ solid Pack {
 
 // The shells, feet and soles: plan/duck/skin/README.md. Their beads, snaps and screws are `glued` here as well; what snaps in is `pressed`.
 solid SkinTrunkBack {
+    brief "shell of the back"
     file "skins/trunk_back.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm
     hole keel 3.4mm from back x at -63.75mm 36.2mm 7.7mm, -63.75mm -36.2mm 7.7mm depth 3mm
     hole wing-left-1 2.5mm from 0.026 -0.8286 -0.5593 at -25.966mm 59.664mm 76.271mm depth 1.1mm cone 4mm
@@ -136,129 +154,147 @@ solid SkinTrunkBack {
     hole wing-right-1 2.5mm from 0.0235 0.8289 -0.559 at -25.97mm -59.671mm 76.275mm depth 1.1mm cone 4mm
     hole wing-right-2 2.5mm from 0.0551 0.6918 -0.72 at -77.928mm -42.912mm 86.063mm depth 1.1mm cone 4mm
 }
-solid SkinWingLeft { file "skins/wing_left.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
-solid SkinWingRight { file "skins/wing_right.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinWingLeft { brief "left wing"; file "skins/wing_left.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
+solid SkinWingRight { brief "right wing"; file "skins/wing_right.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm }
 solid SkinTrunkFront {
+    brief "shell of the breast"
     file "skins/trunk_front.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm
     hole seam-left 3.5mm from 0.6666 -0.0583 -0.7431 at 15.4mm 53.79mm 31.325mm depth 3.5mm
     hole seam-right 3.5mm from 0.6666 0.0583 -0.7431 at 15.4mm -53.79mm 31.325mm depth 3.5mm
 }
 solid SkinTrunkBelly {
+    brief "shell of the belly"
     file "skins/trunk_belly.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm
     hole keel 3.4mm from back z at 42.5mm 55.5mm -31.15mm, 42.5mm -55.5mm -31.15mm depth 3mm
 }
 solid SkinTrunkHatch {
+    brief "hatch below the tail"
     file "skins/trunk_hatch.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm
     hole back 3.5mm from -0.9061 0 -0.423 at -134.616mm 0mm 47.582mm depth 1.5mm
 }
 solid SkinNeckBack {
+    brief "shell of the neck, behind"
     file "skins/neck_back.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm
     hole servo-left 2.3mm from y at -9.25mm 26.2mm 127mm depth 2.9mm
     hole servo-right 2.3mm from back y at -9.25mm -24.8mm 123.25mm depth 3mm
 }
 solid SkinNeckFront {
+    brief "shell of the neck, ahead"
     file "skins/neck_front.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm
     hole servo-left 2.3mm from y at 11.25mm 26.2mm 127mm depth 2.9mm
     hole servo-right 2.3mm from back y at 11.25mm -24.8mm 123.25mm depth 3mm
 }
 solid SkinHeadTop {
+    brief "upper shell of the head"
     file "skins/head_top.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm
     hole bill 3.5mm from back x at 89.033mm 16mm 189mm, 89.042mm -16mm 189mm depth 2.5mm
 }
-solid SkinEyeRingLeft { file "skins/eye_ring_left.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
-solid SkinEyeRingRight { file "skins/eye_ring_right.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
-solid SkinEyeDomeLeft { file "skins/eye_dome_left.stl" in mm; material "PLA"; made printed; color "#111111"; thin file 1mm }
-solid SkinEyeDomeRight { file "skins/eye_dome_right.stl" in mm; material "PLA"; made printed; color "#111111"; thin file 1mm }
-solid SkinEyeGlintLeft { file "skins/eye_glint_left.stl" in mm; material "PLA"; made printed; color "#ffffff"; thin file 1mm }
-solid SkinEyeGlintRight { file "skins/eye_glint_right.stl" in mm; material "PLA"; made printed; color "#ffffff"; thin file 1mm }
-solid SkinBill { file "skins/bill.stl" in mm; material "PLA"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinEyeRingLeft { brief "ring of the left eye"; file "skins/eye_ring_left.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinEyeRingRight { brief "ring of the right eye"; file "skins/eye_ring_right.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinEyeDomeLeft { brief "dome of the left eye"; file "skins/eye_dome_left.stl" in mm; material "PLA"; made printed; color "#111111"; thin file 1mm }
+solid SkinEyeDomeRight { brief "dome of the right eye"; file "skins/eye_dome_right.stl" in mm; material "PLA"; made printed; color "#111111"; thin file 1mm }
+solid SkinEyeGlintLeft { brief "light spot of the left eye"; file "skins/eye_glint_left.stl" in mm; material "PLA"; made printed; color "#ffffff"; thin file 1mm }
+solid SkinEyeGlintRight { brief "light spot of the right eye"; file "skins/eye_glint_right.stl" in mm; material "PLA"; made printed; color "#ffffff"; thin file 1mm }
+solid SkinBill { brief "bill"; file "skins/bill.stl" in mm; material "PLA"; made printed; color "#f08a1c"; thin file 1mm }
 solid SkinHeadBottom {
+    brief "lower shell of the head"
     file "skins/head_bottom.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm
     hole seam 3.5mm from -0.0476 0 -0.9989 at -36.155mm 35mm 191.38mm, -36.155mm -35mm 191.38mm depth 3.5mm
 }
 solid SkinThighInnerLeft {
+    brief "inner shell of the left thigh"
     file "skins/thigh_inner_left.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm
     hole spacer 3.4mm from back y at -53.49mm 65mm -11.78mm, -40.56mm 65mm -21.2mm depth 5.2mm cone 6.4mm
 }
 solid SkinThighInnerRight {
+    brief "inner shell of the right thigh"
     file "skins/thigh_inner_right.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm
     hole spacer 3.4mm from y at -53.49mm -65mm -11.78mm, -40.56mm -65mm -21.2mm depth 5.2mm cone 6.4mm
 }
 solid SkinThighOuterLeft {
+    brief "outer shell of the left thigh"
     file "skins/thigh_outer_left.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm
     hole spacer 3.4mm from y at -53.49mm 115.55mm -11.78mm, -40.56mm 115.55mm -21.2mm depth 4.5mm cone 6.4mm
 }
 solid SkinThighOuterRight {
+    brief "outer shell of the right thigh"
     file "skins/thigh_outer_right.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm
     hole spacer 3.4mm from back y at -53.49mm -115.55mm -11.78mm, -40.56mm -115.55mm -21.2mm depth 4.5mm cone 6.4mm
 }
 solid SkinShankInnerLeft {
+    brief "inner shell of the left shank"
     file "skins/shank_inner_left.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm
     hole servo 2.3mm from back y at -58.1mm 66.5mm -104.48mm, -42.93mm 66.5mm -90.68mm depth 1.5mm
 }
 solid SkinShankInnerRight {
+    brief "inner shell of the right shank"
     file "skins/shank_inner_right.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm
     hole servo 2.3mm from y at -55.58mm -66.5mm -107.25mm, -40.41mm -66.5mm -93.46mm depth 1.5mm
 }
 solid SkinShankOuterLeft {
+    brief "outer shell of the left shank"
     file "skins/shank_outer_left.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm
     hole servo 2.3mm from y at -55.58mm 114.8mm -107.25mm, -40.41mm 114.8mm -93.46mm depth 1.6mm
 }
 solid SkinShankOuterRight {
+    brief "outer shell of the right shank"
     file "skins/shank_outer_right.stl" in mm; material "PLA"; made printed; color "#f4efe4"; thin file 1mm
     hole servo 2.3mm from back y at -58.1mm -114.8mm -104.48mm, -42.93mm -114.8mm -90.68mm depth 1.6mm
 }
-solid SkinCapAnkleInnerLeft { file "skins/cap_ankle_inner_left.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
-solid SkinCapAnkleInnerRight { file "skins/cap_ankle_inner_right.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
-solid SkinCapAnkleOuterLeft { file "skins/cap_ankle_outer_left.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
-solid SkinCapAnkleOuterRight { file "skins/cap_ankle_outer_right.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
-solid SkinCapHipLeft { file "skins/cap_hip_left.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
-solid SkinCapHipRight { file "skins/cap_hip_right.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
-solid SkinCapKneeInnerLeft { file "skins/cap_knee_inner_left.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
-solid SkinCapKneeInnerRight { file "skins/cap_knee_inner_right.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
-solid SkinCapKneeOuterLeft { file "skins/cap_knee_outer_left.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
-solid SkinCapKneeOuterRight { file "skins/cap_knee_outer_right.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
-solid SkinDiscAnkleInnerLeft { file "skins/disc_ankle_inner_left.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
-solid SkinDiscAnkleInnerRight { file "skins/disc_ankle_inner_right.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
-solid SkinDiscAnkleOuterLeft { file "skins/disc_ankle_outer_left.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
-solid SkinDiscAnkleOuterRight { file "skins/disc_ankle_outer_right.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
-solid SkinDiscHipLeft { file "skins/disc_hip_left.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
-solid SkinDiscHipRight { file "skins/disc_hip_right.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
-solid SkinDiscKneeInnerLeft { file "skins/disc_knee_inner_left.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
-solid SkinDiscKneeInnerRight { file "skins/disc_knee_inner_right.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
-solid SkinDiscKneeOuterLeft { file "skins/disc_knee_outer_left.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
-solid SkinDiscKneeOuterRight { file "skins/disc_knee_outer_right.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinCapAnkleInnerLeft { brief "cap of the left ankle, inside"; file "skins/cap_ankle_inner_left.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinCapAnkleInnerRight { brief "cap of the right ankle, inside"; file "skins/cap_ankle_inner_right.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinCapAnkleOuterLeft { brief "cap of the left ankle, outside"; file "skins/cap_ankle_outer_left.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinCapAnkleOuterRight { brief "cap of the right ankle, outside"; file "skins/cap_ankle_outer_right.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinCapHipLeft { brief "cap of the left hip"; file "skins/cap_hip_left.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinCapHipRight { brief "cap of the right hip"; file "skins/cap_hip_right.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinCapKneeInnerLeft { brief "cap of the left knee, inside"; file "skins/cap_knee_inner_left.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinCapKneeInnerRight { brief "cap of the right knee, inside"; file "skins/cap_knee_inner_right.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinCapKneeOuterLeft { brief "cap of the left knee, outside"; file "skins/cap_knee_outer_left.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinCapKneeOuterRight { brief "cap of the right knee, outside"; file "skins/cap_knee_outer_right.stl" in mm; material "PLA"; made printed; color "#3a3d42"; thin file 1mm }
+solid SkinDiscAnkleInnerLeft { brief "cover disc of the left ankle, inside"; file "skins/disc_ankle_inner_left.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinDiscAnkleInnerRight { brief "cover disc of the right ankle, inside"; file "skins/disc_ankle_inner_right.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinDiscAnkleOuterLeft { brief "cover disc of the left ankle, outside"; file "skins/disc_ankle_outer_left.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinDiscAnkleOuterRight { brief "cover disc of the right ankle, outside"; file "skins/disc_ankle_outer_right.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinDiscHipLeft { brief "cover disc of the left hip"; file "skins/disc_hip_left.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinDiscHipRight { brief "cover disc of the right hip"; file "skins/disc_hip_right.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinDiscKneeInnerLeft { brief "cover disc of the left knee, inside"; file "skins/disc_knee_inner_left.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinDiscKneeInnerRight { brief "cover disc of the right knee, inside"; file "skins/disc_knee_inner_right.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinDiscKneeOuterLeft { brief "cover disc of the left knee, outside"; file "skins/disc_knee_outer_left.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
+solid SkinDiscKneeOuterRight { brief "cover disc of the right knee, outside"; file "skins/disc_knee_outer_right.stl" in mm; material "TPU"; made printed; color "#f08a1c"; thin file 1mm }
 solid SkinFootLeft {
+    brief "left foot"
     file "skins/foot_left.stl" in mm; material "PLA"; made printed; color "#f08a1c"; thin file 1mm
     hole disc-outside 3.4mm from y at -21.48mm 113.15mm -121.81mm, -28.48mm 113.15mm -114.81mm, -35.48mm 113.15mm -121.81mm, -28.48mm 113.15mm -128.81mm depth 4mm cone 6.2mm
     hole disc-inside 3.4mm from back y at -21.48mm 68.2mm -121.81mm, -28.48mm 68.2mm -114.81mm, -35.48mm 68.2mm -121.81mm, -28.48mm 68.2mm -128.81mm depth 3.9mm cone 6.1mm
 }
 solid SkinFootRight {
+    brief "right foot"
     file "skins/foot_right.stl" in mm; material "PLA"; made printed; color "#f08a1c"; thin file 1mm
     hole disc-outside 3.4mm from back y at -21.48mm -113.15mm -121.81mm, -28.48mm -113.15mm -114.81mm, -35.48mm -113.15mm -121.81mm, -28.48mm -113.15mm -128.81mm depth 4mm cone 6.2mm
     hole disc-inside 3.4mm from y at -21.48mm -68.2mm -121.81mm, -28.48mm -68.2mm -114.81mm, -35.48mm -68.2mm -121.81mm, -28.48mm -68.2mm -128.81mm depth 3.9mm cone 6.1mm
 }
-solid SkinSoleLeft { file "skins/sole_left.stl" in mm; material "TPU"; made printed; color "#1c1c1c"; thin file 1mm }
-solid SkinSoleRight { file "skins/sole_right.stl" in mm; material "TPU"; made printed; color "#1c1c1c"; thin file 1mm }
+solid SkinSoleLeft { brief "sole of the left foot"; file "skins/sole_left.stl" in mm; material "TPU"; made printed; color "#1c1c1c"; thin file 1mm }
+solid SkinSoleRight { brief "sole of the right foot"; file "skins/sole_right.stl" in mm; material "TPU"; made printed; color "#1c1c1c"; thin file 1mm }
 
-solid InsertM3 { bought "threaded insert M3 x 5.8 for a hole of 4 mm" 0.4g; cylinder sleeve 4mm x 5.8mm; cut cylinder thread 2.5mm x 5.8mm }
+solid InsertM3 { brief "threaded insert M3"; bought "threaded insert M3 x 5.8 for a hole of 4 mm" 0.4g; cylinder sleeve 4mm x 5.8mm; cut cylinder thread 2.5mm x 5.8mm }
 // Drawn as wide as the core of its thread; the head 3.8 mm as in ISO 7050.
-solid CapScrew { bought "screw 2.2 x 6.5 for plastic, countersunk" 0.2g; cylinder shank 1.7mm x 6.5mm; turned head { point 0mm 0mm; point 1.9mm 0mm; point 0.85mm 1.05mm; point 0mm 1.05mm } }
+solid CapScrew { brief "screw 2.2 x 6.5 for plastic, countersunk"; bought "screw 2.2 x 6.5 for plastic, countersunk" 0.2g; cylinder shank 1.7mm x 6.5mm; turned head { point 0mm 0mm; point 1.9mm 0mm; point 0.85mm 1.05mm; point 0mm 1.05mm } }
 
-// The servo with its discs as they stand on the bracket behind them: whoever builds it turns them by hand until the holes meet.
+// The servo with its discs as they stand on the bracket behind them: `number` of plan/duck/first turns the shaft there. Turned by hand until the holes meet, a knee would sit a quarter turn wrong.
 // Between the discs, which turn, and the case there is air: half a millimetre is an estimate. The drawing has none at the back.
 solid Servo {
     like Sts3215
+    brief "servo"
     cut cylinder air 19.6mm x 0.5mm at 0mm 0mm -25.45mm
     cylinder axle 9mm x 0.6mm at 0mm 0mm -25.5mm
 }
 // The socket away from the middle lies behind the bracket of the leg, two millimetres are in the way of a plug: this one takes its cable on the other side.
-solid RollServoLeft { like Servo; cut box outer from 11mm -10.5mm -30mm to 17mm 0mm -27mm }
-solid RollServoRight { like Servo; cut box outer from 11mm 0mm -30mm to 17mm 10.5mm -27mm }
-solid HipServoLeft { like Servo; turn horn idle about z 36.09deg }
-solid HipServoRight { like Servo; turn horn idle about z -36.09deg }
-solid KneeServo { like Servo; turn horn idle about z 11.62deg }
-solid AnkleServo { like Servo; turn horn idle about z 42.28deg }
+solid RollServoLeft { like Servo; brief "servo 2"; cut box outer from 11mm -10.5mm -30mm to 17mm 0mm -27mm }
+solid RollServoRight { like Servo; brief "servo 7"; cut box outer from 11mm 0mm -30mm to 17mm 10.5mm -27mm }
+solid HipServoLeft { like Servo; brief "servo 3"; turn horn idle about z 36.09deg }
+solid HipServoRight { like Servo; brief "servo 8"; turn horn idle about z -36.09deg }
+solid KneeServo { like Servo; brief "knee servo"; turn horn idle about z 11.62deg }
+solid AnkleServo { like Servo; brief "ankle servo"; turn horn idle about z 42.28deg }
 
 // Two screws below the belly let these down in one piece: before the belly closes, between it and the breast.
 assembly Load {
@@ -419,27 +455,38 @@ assembly Head {
 
 // How hands put it together: benches first, then the whole, in the pose in which it stands, in the axes of the trunk. The order and the
 // lengths of the cables come from plan/duck/inside and plan/duck/skin.
+// The numbers are those that the board asks for, board/hw/main.nhl; a servo comes as number 1. plan/duck/first says how each gets its number and its middle, and turns on six of the leg to where the discs fit the pose drawn here.
+assembly ServoReady {
+    brief "Servo, made ready"
+    put Servo
+    do "Do this first, with each of the fourteen, before any of them goes in. The sheet 'From the box of servos to the first step' says under 1 how: the program gives the servo its number, turns it to its middle and holds it there. Write the number on its case, on the side of the disc with teeth in its hole. Left leg: 1 turns the hip, 2 rolls it, 3 swings it, 4 knee, 5 ankle. Right leg: 6 to 10 in the same order. 11 neck, 12 nods the head, 13 turns it, 14 rolls it." at Servo
+    do "Put on the two discs while it stands there, each with the one screw that lies in the box of the servo, 28 screws in all: first the one with teeth in its hole, its four holes like a + on the case, then the smooth one on the other side. Numbers 3, 4, 5, 8, 9 and 10 then turn on a little by themselves, to how the pictures show them: leave them so. Keep the cable from the box: it is 150 mm long and will do wherever a step asks for 160 mm or less." at Servo
+}
+
 assembly TrunkBottomReady {
+    brief "Trunk with its inserts"
     put TrunkBottom
-    // The numbers are those that the board asks for, board/hw/main.nhl; a servo comes as number 1.
-    do "Before any servo goes in, give each its number, with one servo at a time on the adapter, and write it on its case. Left leg: 1 turns the hip, 2 rolls it, 3 swings it, 4 knee, 5 ankle. Right leg: 6 to 10 in the same order. 11 neck, 12 nods the head, 13 turns it, 14 rolls it."
+    do "The threaded inserts go in with a soldering iron, while the printed parts still lie alone, 41 in all. Set one on its hole, put the tip of the iron into its thread, and let the weight of the iron push it down slowly until it is flush. The iron no hotter than the plastic was printed with." at TrunkBottom
     put InsertM3 as below at -10mm -10mm -88.75mm, -10mm 10mm -88.75mm, 10mm -10mm -88.75mm, 10mm 10mm -88.75mm from back z pressed 0.15mm
     put InsertM3 as above at 24.28mm -7mm -20.1mm, 24.28mm 7mm -20.1mm along back z from z pressed 0.15mm
 }
 
 assembly SpacerReady {
+    brief "Spacer with its inserts"
     put LegSpacer
     put InsertM3 as left at -24.06mm 109mm -163.975mm, -8.06mm 109mm -163.975mm along back y from y pressed 0.15mm
     put InsertM3 as right at -24.06mm 72.2mm -163.975mm, -8.06mm 72.2mm -163.975mm along y from back y pressed 0.15mm
 }
 
 assembly KeelReady {
+    brief "Keel with its inserts"
     put Keel
     put InsertM3 as below at 33.8mm 54.6mm 0mm, 33.8mm -54.6mm 0mm, 42.5mm 55.5mm 0mm, 42.5mm -55.5mm 0mm from back z pressed 0.15mm
     put InsertM3 as behind at -60.5mm 36.2mm 35.6mm, -60.5mm -36.2mm 35.6mm along x from back x pressed 0.15mm
 }
 
 assembly GateReady {
+    brief "Holder with board and loudspeaker"
     put Gate
     put InsertM3 as rests at 46mm 6.5mm 10mm, 46mm 63.5mm 10mm, -46mm 6.5mm 10mm, -46mm 63.5mm 10mm along back z from z pressed 0.15mm
     put Loudspeaker at 0mm 100.2mm 2.2mm glued
@@ -449,47 +496,61 @@ assembly GateReady {
 }
 
 assembly LeftShankBench {
+    brief "Left shank"
     put AnkleServo as servo at -28.48mm 99.35mm -121.81mm turn z 180deg turn x -90deg turn y 47.71deg
     do "This is servo 5. Plug the cable of 110 mm into it. It is the last one of the leg, so its second plug stays free." at servo
-    put SpacerReady as spacer at -166.164mm -0.2mm 53.454mm turn y -42.284deg from z glued
-    put KneeToAnkleLeftSheet at -166.164mm -0.1mm 53.454mm turn y -42.284deg from y glued
+    put SpacerReady as spacer at -166.164mm -0.2mm 53.454mm turn y -42.284deg from z
+    put KneeToAnkleLeftSheet at -166.164mm -0.1mm 53.454mm turn y -42.284deg from y
     put KneeToAnkleRightSheet at -166.164mm -0.1mm 53.454mm turn y -42.284deg from back y pressed 0.15mm
     screws left "M3" 6mm button in KneeToAnkleLeftSheet.spacer
     screws right "M3" 6mm button in KneeToAnkleRightSheet.spacer
+    screws servo-left "M2" 6mm tapping in KneeToAnkleLeftSheet.servo
+    screws servo-right "M2" 6mm tapping in KneeToAnkleRightSheet.servo
 }
 
 assembly LeftThighBench {
+    brief "Left thigh"
     put KneeServo as servo at -81.4mm 99.45mm -63.63mm turn z 180deg turn x -90deg turn y 126.09deg
     do "This is servo 4. Plug two cables into it: 110 mm to the ankle, and the one that goes up to the hip, 120 mm." at servo
-    put SpacerReady as spacer at 62.548mm -0.1mm 106.537mm turn y 36.093deg from z glued
-    put KneeToAnkleLeftSheet at 62.548mm 0mm 106.537mm turn y 36.093deg from y glued
+    put SpacerReady as spacer at 62.548mm -0.1mm 106.537mm turn y 36.093deg from z
+    put KneeToAnkleLeftSheet at 62.548mm 0mm 106.537mm turn y 36.093deg from y
     put KneeToAnkleRightSheet at 62.548mm 0mm 106.537mm turn y 36.093deg from back y pressed 0.15mm
     screws left "M2" 6mm tapping in KneeToAnkleLeftSheet.servo
     screws right "M2" 6mm tapping in KneeToAnkleRightSheet.servo
+    screws spacer-left "M3" 6mm button in KneeToAnkleLeftSheet.spacer
+    screws spacer-right "M3" 6mm button in KneeToAnkleRightSheet.spacer
 }
 
 assembly LeftFootReady {
+    brief "Left foot with its sole"
     put SkinFootLeft
     put SkinSoleLeft from back z pressed 0.5mm
+    do "Push its edge in all round until it snaps behind the ledge of the foot." at SkinSoleLeft
 }
 
 assembly LeftLeg {
+    brief "Left leg"
     put LeftThighBench as thigh
     put LeftShankBench as shank from 0.673 0 -0.74 pressed 0.3mm
+    do "As long as no supply is plugged in, every joint turns by hand, if stiffly: turn away what stands in front of a screw." at shank
     screws knee-left "M3" 5mm button in shank.KneeToAnkleLeftSheet.disc
     screws knee-right "M3" 5mm button in shank.KneeToAnkleRightSheet.disc
-    do "Lead the cable of the knee through the channel of the shank to the ankle servo and plug it in." at thigh.servo shank.servo
+    do "Lead the cable of the knee along the right sheet, through the channel of the shank, to the ankle servo and plug it in." at thigh.servo shank.servo
+    do "The foot is 0.25 mm narrower inside than the discs of the servo are apart: spread its two walls by hand while it goes on. If it is too tight, take a little off both inner faces with sandpaper. Never lever at the discs." at shank.servo
     put LeftFootReady as foot from back z pressed 0.4mm
     screws foot-outside "M3" 6mm in foot.SkinFootLeft.disc-outside
     screws foot-inside "M3" 6mm in foot.SkinFootLeft.disc-inside
+    out shank.servo-right
     put SkinShankInnerLeft from back y
     screws shank-inner "M2" 10mm tapping in SkinShankInnerLeft.servo
+    out shank.servo-left
     put SkinShankOuterLeft from y
     screws shank-outer "M2" 12mm tapping in SkinShankOuterLeft.servo
-    put SkinCapAnkleInnerLeft from back y glued
+    put SkinCapAnkleInnerLeft from back y
     put CapScrew as cap-screw-ankle-inner at -28.48mm 64.3mm -121.81mm along y from back y pressed 0.2mm
     put SkinDiscAnkleInnerLeft from back y pressed 0.3mm
-    put SkinCapAnkleOuterLeft from y glued
+    do "The orange disc snaps into its cap and covers the screw. A blade lifts it out again." at SkinDiscAnkleInnerLeft
+    put SkinCapAnkleOuterLeft from y
     put CapScrew as cap-screw-ankle-outer at -28.48mm 117mm -121.81mm along back y from y pressed 0.2mm
     put SkinDiscAnkleOuterLeft from y pressed 0.3mm
     put HipServoLeft as hip at -35.06mm 99.55mm -0.07mm turn x -90deg from 0.589 0 0.808 pressed 0.3mm
@@ -499,55 +560,70 @@ assembly LeftLeg {
     put LeftRollToPitch as bracket at -19mm 0mm 64.926mm from x pressed 0.1mm
     screws hip-outer "M2" 6mm tapping in bracket.hip-outer
     screws hip-inner "M2" 6mm tapping in bracket.hip-inner
+    out thigh.spacer-right
     put SkinThighInnerLeft from back y
     screws thigh-inner "M3" 10mm in SkinThighInnerLeft.spacer
-    put SkinCapKneeInnerLeft from back y glued
+    put SkinCapKneeInnerLeft from back y
     put CapScrew as cap-screw-knee-inner at -81.4mm 64.3mm -63.63mm along y from back y pressed 0.2mm
     put SkinDiscKneeInnerLeft from back y pressed 0.3mm
 }
 
 assembly RightShankBench {
+    brief "Right shank"
     put AnkleServo as servo at -28.48mm -81.85mm -121.81mm turn z 180deg turn x -90deg turn y 47.71deg
     do "This is servo 10. Plug the cable of 110 mm into it. It is the last one of the leg, so its second plug stays free." at servo
-    put SpacerReady as spacer at -166.164mm -181.4mm 53.454mm turn y -42.284deg from z glued
-    put KneeToAnkleLeftSheet at -166.164mm -181.3mm 53.454mm turn y -42.284deg from y glued
+    put SpacerReady as spacer at -166.164mm -181.4mm 53.454mm turn y -42.284deg from z
+    put KneeToAnkleLeftSheet at -166.164mm -181.3mm 53.454mm turn y -42.284deg from y
     put KneeToAnkleRightSheet at -166.164mm -181.3mm 53.454mm turn y -42.284deg from back y pressed 0.15mm
     screws left "M3" 6mm button in KneeToAnkleLeftSheet.spacer
     screws right "M3" 6mm button in KneeToAnkleRightSheet.spacer
+    screws servo-left "M2" 6mm tapping in KneeToAnkleLeftSheet.servo
+    screws servo-right "M2" 6mm tapping in KneeToAnkleRightSheet.servo
 }
 
 assembly RightThighBench {
+    brief "Right thigh"
     put KneeServo as servo at -81.4mm -81.75mm -63.63mm turn y -180deg turn x 90deg turn y 126.09deg
     do "This is servo 9. Plug two cables into it: 110 mm to the ankle, and the one that goes up to the hip, 160 mm." at servo
-    put SpacerReady as spacer at 62.548mm -181.3mm 106.537mm turn y 36.093deg from z glued
-    put KneeToAnkleLeftSheet at 62.548mm -181.2mm 106.537mm turn y 36.093deg from y glued
+    put SpacerReady as spacer at 62.548mm -181.3mm 106.537mm turn y 36.093deg from z
+    put KneeToAnkleLeftSheet at 62.548mm -181.2mm 106.537mm turn y 36.093deg from y
     put KneeToAnkleRightSheet at 62.548mm -181.2mm 106.537mm turn y 36.093deg from back y pressed 0.15mm
     screws left "M2" 6mm tapping in KneeToAnkleLeftSheet.servo
     screws right "M2" 6mm tapping in KneeToAnkleRightSheet.servo
+    screws spacer-left "M3" 6mm button in KneeToAnkleLeftSheet.spacer
+    screws spacer-right "M3" 6mm button in KneeToAnkleRightSheet.spacer
 }
 
 assembly RightFootReady {
+    brief "Right foot with its sole"
     put SkinFootRight
     put SkinSoleRight from back z pressed 0.5mm
+    do "Push its edge in all round until it snaps behind the ledge of the foot." at SkinSoleRight
 }
 
 assembly RightLeg {
+    brief "Right leg"
     put RightThighBench as thigh
     put RightShankBench as shank from 0.673 0 -0.74 pressed 0.3mm
+    do "As long as no supply is plugged in, every joint turns by hand, if stiffly: turn away what stands in front of a screw." at shank
     screws knee-left "M3" 5mm button in shank.KneeToAnkleLeftSheet.disc
     screws knee-right "M3" 5mm button in shank.KneeToAnkleRightSheet.disc
-    do "Lead the cable of the knee through the channel of the shank to the ankle servo and plug it in." at thigh.servo shank.servo
+    do "Lead the cable of the knee along the right sheet, through the channel of the shank, to the ankle servo and plug it in." at thigh.servo shank.servo
+    do "The foot is 0.25 mm narrower inside than the discs of the servo are apart: spread its two walls by hand while it goes on. If it is too tight, take a little off both inner faces with sandpaper. Never lever at the discs." at shank.servo
     put RightFootReady as foot from back z pressed 0.4mm
     screws foot-outside "M3" 6mm in foot.SkinFootRight.disc-outside
     screws foot-inside "M3" 6mm in foot.SkinFootRight.disc-inside
+    out shank.servo-left
     put SkinShankInnerRight from y
     screws shank-inner "M2" 12mm tapping in SkinShankInnerRight.servo
+    out shank.servo-right
     put SkinShankOuterRight from back y
     screws shank-outer "M2" 10mm tapping in SkinShankOuterRight.servo
-    put SkinCapAnkleInnerRight from y glued
+    put SkinCapAnkleInnerRight from y
     put CapScrew as cap-screw-ankle-inner at -28.48mm -64.3mm -121.81mm along back y from y pressed 0.2mm
     put SkinDiscAnkleInnerRight from y pressed 0.3mm
-    put SkinCapAnkleOuterRight from back y glued
+    do "The orange disc snaps into its cap and covers the screw. A blade lifts it out again." at SkinDiscAnkleInnerRight
+    put SkinCapAnkleOuterRight from back y
     put CapScrew as cap-screw-ankle-outer at -28.48mm -117mm -121.81mm along y from back y pressed 0.2mm
     put SkinDiscAnkleOuterRight from back y pressed 0.3mm
     put HipServoRight as hip at -35.06mm -99.55mm -0.07mm turn x 90deg from 0.589 0 0.808 pressed 0.3mm
@@ -557,27 +633,32 @@ assembly RightLeg {
     put RightRollToPitch as bracket at -19mm 0mm 64.926mm from x pressed 0.1mm
     screws hip-outer "M2" 6mm tapping in bracket.hip-outer
     screws hip-inner "M2" 6mm tapping in bracket.hip-inner
+    out thigh.spacer-left
     put SkinThighInnerRight from y
     screws thigh-inner "M3" 10mm in SkinThighInnerRight.spacer
-    put SkinCapKneeInnerRight from y glued
+    put SkinCapKneeInnerRight from y
     put CapScrew as cap-screw-knee-inner at -81.4mm -64.3mm -63.63mm along back y from y pressed 0.2mm
     put SkinDiscKneeInnerRight from y pressed 0.3mm
 }
 
 assembly NeckBench {
+    brief "Neck"
     put Servo as servo at 1mm 9.55mm 156mm turn x -90deg turn y 90deg
     do "This is servo 12. Plug two cables into it: 100 mm to the neck servo below, 110 mm to the servo that turns the head." at servo
-    put NeckLeftSheet at -19mm 0.1mm 64.891mm from y glued
+    put NeckLeftSheet at -19mm 0.1mm 64.891mm from y
     put NeckRightSheet at -19mm 0.1mm 64.891mm from back y pressed 0.15mm
-    do "Hold both sheets for now with four M2 x 6 from the bag of the servo, in the holes that are drawn: they come out again when the shell of the neck goes on." at NeckLeftSheet NeckRightSheet
+    screws servo-left "M2" 6mm tapping in NeckLeftSheet.servo
+    screws servo-right "M2" 6mm tapping in NeckRightSheet.servo
 }
 
 assembly BillReady {
+    brief "Bill with its inserts"
     put SkinBill
     put InsertM3 as nuts at 95.86mm 16mm 189mm, 95.86mm -16mm 189mm along x from back x pressed 0.15mm
 }
 
 assembly HeadTopReady {
+    brief "Upper shell of the head with eyes and bill"
     put SkinHeadTop
     put InsertM3 as ahead at 46mm 27.4mm 223.85mm, 46mm -27.4mm 223.85mm from back z pressed 0.15mm
     put InsertM3 as behind at -35.974mm 35mm 195.179mm, -35.974mm -35mm 195.179mm turn y 2.73deg turn z 0deg from -0.0476 0 -0.9989 pressed 0.15mm
@@ -592,20 +673,24 @@ assembly HeadTopReady {
 }
 
 assembly TrunkBackReady {
+    brief "Back with its wings"
     put SkinTrunkBack
     put InsertM3 as seam-left at 12.9mm 54.009mm 34.112mm turn y 42deg turn z 175deg from 0.6666 -0.0583 -0.7431 pressed 0.15mm
     put InsertM3 as seam-right at 12.9mm -54.009mm 34.111mm turn y 42deg turn z -175deg from 0.6666 0.0583 -0.7431 pressed 0.15mm
     put InsertM3 as hatch at -132.708mm 0mm 48.473mm turn y 64.98deg turn z 0deg from -0.9061 0 -0.423 pressed 0.15mm
     put SkinWingLeft from y
+    do "Put a drop of glue into the front one of the two holes of this wing: its screw holds in 1.5 mm only, and a deeper hole would come out on the outside." at SkinWingLeft
     screws wing-left-1 "M2" 3mm tapping in SkinTrunkBack.wing-left-1
     screws wing-left-2 "M2" 4mm tapping in SkinTrunkBack.wing-left-2
     put SkinWingRight from back y
+    do "Put a drop of glue into the front one of the two holes of this wing: its screw holds in 1.5 mm only, and a deeper hole would come out on the outside." at SkinWingRight
     screws wing-right-1 "M2" 3mm tapping in SkinTrunkBack.wing-right-1
     screws wing-right-2 "M2" 4mm tapping in SkinTrunkBack.wing-right-2
     do "Push the button into its hole in the middle of the back and the socket of the charger into the left wing, both from outside with their cables first, and turn their ring nuts on from inside." at SkinTrunkBack SkinWingLeft
 }
 
 assembly HeadBench {
+    brief "Frame of the head"
     put HeadYawToRoll as ring at -19mm 0.1mm 64.791mm
     put Servo as roll-servo at 51.4mm 0.1mm 193.85mm turn y -90deg from x pressed 0.2mm
     screws roll "M3" 4mm in ring.disc
@@ -623,10 +708,11 @@ assembly HeadBench {
 }
 
 assembly Duckling {
+    brief "The whole duck"
     put TrunkBottomReady as bottom at -19mm 0mm 64.891mm
     put TrunkTopShort as top at -19mm 0mm 64.891mm from z swung y -24.5deg over -43mm 36mm 31mm pressed 0.15mm
     screws trunk "M3" 10mm button in top.post
-    put Servo as neck-servo at 1mm 9.55mm 90mm turn x -90deg turn y 90deg from z pressed 0.1mm
+    put ServoReady as neck-servo at 1mm 9.55mm 90mm turn x -90deg turn y 90deg from z pressed 0.1mm
     do "This is servo 11. Plug two cables into it: 140 mm to the board, 100 mm up to the head." at neck-servo
     screws neck-left "M2" 6mm tapping in top.neck-left
     screws neck-right "M2" 6mm tapping in top.neck-right
@@ -641,14 +727,14 @@ assembly Duckling {
     screws right-disc "M3" 5mm button in right-cup.disc
     put Bearing as left-bearing at -19mm 35mm -20.4mm from z tilted pressed 0.05mm
     put Bearing as right-bearing at -19mm -35mm -20.4mm from z tilted pressed 0.05mm
-    put RollMotorBottom as left-seat at -19mm 0mm 64.991mm from z tilted glued
+    put RollMotorBottom as left-seat at -19mm 0mm 64.991mm from z tilted
     do "Plug the cable of 150 mm from servo 1 into servo 2 before that goes in, into its socket towards the middle of the duck: the bracket of the leg covers the other." at left-yaw
     put RollServoLeft as left-roll at -9.4mm 35mm -0.07mm turn x 180deg turn y -90deg from back x tilted pressed 0.1mm
     screws left-roll-front "M2" 6mm tapping in left-cup.servo-front
     screws left-roll-rear "M2" 6mm tapping in left-cup.servo-rear
     screws left-roll-below "M2" 6mm tapping in left-seat.servo-1
     do "Leave the other hole beside that screw empty: the bracket of the leg passes 0.3 mm in front of it, and no head has room there." at left-seat
-    put RollMotorBottom as right-seat at -19mm -70mm 64.991mm from z tilted glued
+    put RollMotorBottom as right-seat at -19mm -70mm 64.991mm from z tilted
     do "Plug the cable of 150 mm from servo 6 into servo 7 before that goes in, into its socket towards the middle of the duck: the bracket of the leg covers the other." at right-yaw
     put RollServoRight as right-roll at -9.4mm -35mm -0.07mm turn x 180deg turn y -90deg from back x tilted pressed 0.1mm
     screws right-roll-front "M2" 6mm tapping in right-cup.servo-front
@@ -659,38 +745,42 @@ assembly Duckling {
     put LeftLeg as left-leg from y pressed 0.3mm
     screws left-front "M3" 5mm button in left-leg.bracket.front
     screws left-rear "M3" 5mm button in left-leg.bracket.rear
+    out left-leg.thigh.spacer-left
     put SkinThighOuterLeft from y
     screws left-thigh "M3" 10mm in SkinThighOuterLeft.spacer
-    put SkinCapHipLeft from y glued
+    put SkinCapHipLeft from y
     put CapScrew as cap-screw-hip-left at -35.06mm 117mm -0.07mm along back y from y pressed 0.2mm
     put SkinDiscHipLeft from y pressed 0.3mm
-    put SkinCapKneeOuterLeft from y glued
+    put SkinCapKneeOuterLeft from y
     put CapScrew as cap-screw-knee-left at -81.4mm 117mm -63.63mm along back y from y pressed 0.2mm
     put SkinDiscKneeOuterLeft from y pressed 0.3mm
     do "Pass the long cable of the leg up behind the hip, beside the place of the battery, to where the board will be." at right-roll
     put RightLeg as right-leg from back y pressed 0.3mm
     screws right-front "M3" 5mm button in right-leg.bracket.front
     screws right-rear "M3" 5mm button in right-leg.bracket.rear
+    out right-leg.thigh.spacer-right
     put SkinThighOuterRight from back y
     screws right-thigh "M3" 10mm in SkinThighOuterRight.spacer
-    put SkinCapHipRight from back y glued
+    put SkinCapHipRight from back y
     put CapScrew as cap-screw-hip-right at -35.06mm -117mm -0.07mm along y from back y pressed 0.2mm
     put SkinDiscHipRight from back y pressed 0.3mm
-    put SkinCapKneeOuterRight from back y glued
+    put SkinCapKneeOuterRight from back y
     put CapScrew as cap-screw-knee-right at -81.4mm -117mm -63.63mm along y from back y pressed 0.2mm
     put SkinDiscKneeOuterRight from back y pressed 0.3mm
     do "Turn both legs aside at the hips. What comes from below goes up between them, and so do the hands." at left-leg right-leg
-    put KeelReady as keel at 0mm 0mm -27.9mm from back z tilted glued
+    put KeelReady as keel at 0mm 0mm -27.9mm from back z tilted
     screws keel-screws "M3" 8mm button in keel.Keel.mount
     do "Lay the two wires of 210 mm for the battery along the keel." at keel
     put NeckBench as neck from z pressed 0.2mm
     screws neck-discs-left "M3" 4mm in neck.NeckLeftSheet.disc
     screws neck-discs-right "M3" 4mm in neck.NeckRightSheet.disc
-    do "Hang the lower shell of the head, SkinHeadBottom, loosely round the neck now: later the ring of the head does not go through it." at neck
+    do "Hang the lower shell of the head loosely round the neck now: later the ring of the head does not go through it." at neck
     put HeadBench as head from z pressed 0.2mm
     screws nod-left "M3" 4mm in head.fork.neck-left
     screws nod-right "M3" 4mm in head.fork.neck-right
     do "Lead the cable from the neck up ahead of the servo and through the ring, and plug it in." at neck.servo head.yaw-servo
+    out neck.servo-left
+    out neck.servo-right
     put SkinNeckBack from back x tilted
     put SkinNeckFront from x tilted
     screws neck-back-left "M2" 14mm tapping in SkinNeckBack.servo-left
@@ -699,7 +789,7 @@ assembly Duckling {
     screws neck-front-right "M2" 12mm tapping in SkinNeckFront.servo-right
     put HeadTopReady as head-top at 0mm 0.1mm 0mm from z
     screws head-ahead "M3" 8mm in head.mount.shell
-    put SkinHeadBottom at 0mm 0.1mm 0mm from back z tilted glued
+    put SkinHeadBottom at 0mm 0.1mm 0mm from back z tilted
     screws head-behind "M3" 8mm button in SkinHeadBottom.seam
     put TrunkBackReady as back from back x tilted
     screws back-screws "M3" 8mm button in back.SkinTrunkBack.keel
@@ -712,7 +802,7 @@ assembly Duckling {
     do "Plug in the rest: left leg twice at the lower edge of the board, the neck at the right, the charger and last the two wires of the battery at the left." at gate.Board
     put SkinTrunkBelly from back z tilted
     screws belly "M3" 8mm button in SkinTrunkBelly.keel
-    put Pack from -0.906 0 -0.423 glued
+    put Pack from -0.906 0 -0.423
     do "Lay a strap of 20 mm round wall and battery into the two notches, join the XT30 of the battery to the wires from the board and push both in." at Pack
     put SkinTrunkHatch from -0.906 0 -0.423 tilted
     screws hatch "M3" 8mm button in SkinTrunkHatch.back
