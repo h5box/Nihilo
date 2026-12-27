@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,LSF0204x 4-Bits Bidirectional Multi-Voltage Level Translator for Open-Drain and Push-Pull Application,,,,,1
+document,SLVSCP5H,,,,,1
+revision,H,,,,,1
+date,APRIL 2021,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lsf0204.pdf,,,,,-
+sha256,06c40a136b3d0513f3e8812295a66eadaaa0da68ccc777d8406736895ad33c6b,,,,,-
+pages,36,,,,,-
+number,LSF0204PWR,TSSOP-14,-40C..125C,reel 2000,-,25
+number,LSF0204DPWR,TSSOP-14,-40C..125C,reel 2000,-,25

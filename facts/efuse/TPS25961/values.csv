@@ -1,0 +1,45 @@
+item,least,typical,most,unit,condition,page
+on_ohms,-,106,177,mohm,-; 4.5..19V IOUT=1A RILIM=34.48k,6
+quiescent_current,-,130,165,uA,-,6
+shutdown_current,-,0.6,1.5,uA,-; ISD VEN<VSD(F),6
+limit_constant,-,50000,-,V,-; ILIM>=200mA,17
+limit_set,-,0.212,-,A,rset=250kohm; TJ=25C,6
+limit_set,-,0.516,-,A,rset=100kohm; TJ=25C,6
+limit_set,-,0.856,-,A,rset=62.5kohm; TJ=25C,6
+limit_set,1.189,1.45,1.711,A,rset=34.48kohm; TJ=25C,6
+limit_set,-,2.36,-,A,rset=25kohm; TJ=25C,6
+limit_open,-,0.116,-,A,-; TJ=25C,6
+fast_trip,-,8.25,-,A,-,6
+fast_delay,-,5,-,us,-,7
+overload,-,limit,-,-,-,19
+after_fault,-,retry,-,-,-; 3 retries then latch,19
+retry_time,-,110,-,ms,-,7
+overvoltage_rise,1.2,1.24,1.27,V,-; OVLO pin,6
+overvoltage_fall,1.1,1.13,1.161,V,-; OVLO pin,6
+clamp_voltage,-,-,-,V,-,-
+slope_current,-,-,-,A,-,-
+slope_gain,-,-,-,x,-,-
+slope_open,-,5.17,-,V/ms,-; VIN=12V internal fixed,7
+monitor_gain,-,-,-,A/A,-,-
+reverse,-,diode,-,-,-,14
+reverse_threshold,-,-,-,V,-,-
+fault_ohms,-,-,-,ohm,-,-
+fault_low,-,-,-,V,isink=-,-
+enable_high,-,-,-,V,-,-
+enable_low,-,-,-,V,-,-
+enable_rise,1.2,1.24,1.27,V,-,6
+enable_fall,1.1,1.132,1.16,V,-,6
+enable_active,-,high,-,-,-,3
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,ohm,-,-
+enable_current,-,-,0.1,uA,-,6
+lockout_rise,2.46,2.54,2.61,V,-,6
+lockout_fall,2.31,2.42,2.54,V,-,6
+lockout_hysteresis,-,-,-,V,-,-
+theta_jb,-,39.0,-,C/W,-,5
+theta_jc_bottom,-,16.8,-,C/W,-,5
+junction_most,-,-,-,C,-,-
+shutdown_temperature,-,170,-,C,-,6
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,-,30,-,C,-,6
+counts_from,-,IN,-,-,pin=OUT,4

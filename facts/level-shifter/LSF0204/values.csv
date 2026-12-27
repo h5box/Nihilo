@@ -1,0 +1,31 @@
+item,least,typical,most,unit,condition,page
+lines,-,4,-,x,-,1
+direction,-,auto,-,-,-,1
+drives,-,pass,-,-,-,1
+pull_ohms,-,-,-,-,-,-
+hold_ohms,-,-,-,-,-,-
+pass_ohms,-,3,-,ohm,-,7
+output_low,-,-,-,-,pin=- vcc=- isink=-,-
+output_high,-,-,-,-,pin=- vcc=- isource=-,-
+supply_order,-,a-below-b,-,-,-,14
+data_rate,-,-,-,-,drive=-,-
+delay,-,0.6,5.7,ns,-,8
+supply_current_a,-,-,-,-,-,-
+supply_current_b,-,-,-,-,-,-
+input_capacitance,-,5.0,6.0,pF,-,7
+input_high,0.7,-,-,xVCC,pin=EN vcc=1.5V..4.5V,7
+input_high,0.8,-,-,xVCC,pin=EN vcc=1.0V..1.5V,7
+input_low,-,-,0.3,xVCC,pin=EN vcc=1.5V..4.5V,7
+input_low,-,-,0.3,xVCC,pin=EN vcc=1.0V..1.5V,7
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,-,-,-,pin=-,-
+input_pull,-,-,-,-,pin=-,-
+input_current,-,-,1,uA,pin=EN,7
+theta_jb,-,100.0,-,C/W,-,6
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,6
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

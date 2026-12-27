@@ -1,0 +1,11 @@
+part,what,pin,low,high,page
+all,absolute,Vref_A Vref_B EN,-0.5V,7V,6
+all,absolute,A1 A2 A3 A4 B1 B2 B3 B4,-0.5V,7V,6
+all,operating,Vref_A Vref_B EN,0V,5.5V,6
+all,operating,A1 A2 A3 A4 B1 B2 B3 B4,0V,5.5V,6
+all,max,A1 A2 A3 A4 B1 B2 B3 B4,-,64mA,6
+all,watts,,-,-,-
+all,theta-ja,,-,157.9C/W,6
+all,junction,,-,150C,6
+all,ambient,,-40C,125C,6
+all,esd-hbm,,-,2000V,6

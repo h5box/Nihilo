@@ -1,0 +1,29 @@
+item,least,typical,most,unit,condition,page
+lines,-,2,-,x,-,1
+direction,-,auto,-,-,-,1
+drives,-,pass,-,-,-,1
+pull_ohms,-,-,-,-,-,-
+hold_ohms,-,-,-,-,-,-
+pass_ohms,-,3.5,5.5,ohm,-; VI=0 IO=64mA EN=4.5V (first RON row),6
+output_low,-,-,-,-,pin=- vcc=- isink=-,-
+output_high,-,-,-,-,pin=- vcc=- isource=-,-
+supply_order,-,a-below-b,-,-,-,5
+data_rate,-,-,-,-,drive=-,-
+delay,0,-,1.7,ns,-; tPHL DCU CL=50pF EN=3.3V RL=300ohm (tPLH max 0.9ns),7
+supply_current_a,-,-,-,-,-,-
+supply_current_b,-,-,-,-,-,-
+input_capacitance,-,10.5,12.5,pF,-; Cio(on) EN=3V (Cio(off) 4/6pF),6
+input_high,-,-,-,-,pin=- vcc=-,-
+input_low,-,-,-,-,pin=- vcc=-,-
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,-,-,-,pin=-,-
+input_pull,-,-,-,-,pin=-,-
+input_current,-,-,5,uA,pin=-; IIH at VI=5V EN=0V (pin column blank),6
+theta_jb,-,186.9,-,C/W,-,6
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,125,C,-,5
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

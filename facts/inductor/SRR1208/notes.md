@@ -1,0 +1,9 @@
+- Genuine Bourns datasheet `REV. 01/17` fetched from `cdn.promelec.ru` (`bourns.com` skipped per README); p. 3 is Legal Disclaimer `C1753 05/17/18R` and p. 4 is an appended Mouser cover page.
+- `revision` and `date` both record `01/17` because Bourns prints only `REV. 01/17` with no separate issue date.
+- No document number is printed for the datasheet (`document` = `-`); `C1753` on p. 3 belongs only to the legal disclaimer notice.
+- `volts` is `-`: `Test Voltage 1 V` (p. 1) is the inductance measurement voltage, not a maximum operating voltage rating.
+- `ambient` `-40C..125C` includes self-heating ("Temperature rise included", p. 1).
+- Mouser's appended p. 4 lists legacy non-`L` part numbers and `SRR1208-1R2YL`, absent from Bourns' p. 1 table (40 `SRR1208-*L` rows listed).
+- `SRR1208-182KL` shows a step in winding/core: Q jumps 10 to 20 and Irms jumps 0.36 to 0.46 A vs `152KL`.
+- `land_centres` and `land_outer` are `-` per section 6 (only pad length `4.0`, gap `6.0`, pad width `7.0` mm are printed).
+- `lead_width` `5.0 +/- 0.2` mm is the full terminal end width across the split bottom solder pads (p. 1).

@@ -1,0 +1,50 @@
+item,least,typical,most,unit,condition,page
+lines,-,4,-,x,-,1
+direction,-,pin,-,-,-,1
+drives,-,strong,-,-,-,1
+pull_ohms,-,-,-,-,-,-
+hold_ohms,-,-,-,-,-,-
+pass_ohms,-,-,-,-,-,-
+output_low,-,-,0.2,V,pin=1A1/1A2/2A1/2A2/1B1/1B2/2B1/2B2 vcc=1.2V..3.6V isink=100uA,9
+output_low,-,0.25,-,V,pin=1A1/1A2/2A1/2A2/1B1/1B2/2B1/2B2 vcc=1.2V isink=3mA,9
+output_low,-,-,0.35,V,pin=1A1/1A2/2A1/2A2/1B1/1B2/2B1/2B2 vcc=1.4V isink=6mA,9
+output_low,-,-,0.45,V,pin=1A1/1A2/2A1/2A2/1B1/1B2/2B1/2B2 vcc=1.65V isink=8mA,9
+output_low,-,-,0.55,V,pin=1A1/1A2/2A1/2A2/1B1/1B2/2B1/2B2 vcc=2.3V isink=9mA,9
+output_low,-,-,0.7,V,pin=1A1/1A2/2A1/2A2/1B1/1B2/2B1/2B2 vcc=3V isink=12mA,9
+output_high,-,0.95,-,V,pin=1A1/1A2/2A1/2A2/1B1/1B2/2B1/2B2 vcc=1.2V isource=3mA,9
+output_high,1.05,-,-,V,pin=1A1/1A2/2A1/2A2/1B1/1B2/2B1/2B2 vcc=1.4V isource=6mA,9
+output_high,1.2,-,-,V,pin=1A1/1A2/2A1/2A2/1B1/1B2/2B1/2B2 vcc=1.65V isource=8mA,9
+output_high,1.75,-,-,V,pin=1A1/1A2/2A1/2A2/1B1/1B2/2B1/2B2 vcc=2.3V isource=9mA,9
+output_high,2.3,-,-,V,pin=1A1/1A2/2A1/2A2/1B1/1B2/2B1/2B2 vcc=3V isource=12mA,9
+supply_order,-,-,-,-,-,-
+data_rate,-,-,380,Mbit/s,drive=push-pull; 1.8V to 3.3V,1
+delay,0.1,-,2.9,ns,-; VCCA=VCCB=3.3V±0.3V tPLH/tPHL,12
+supply_current_a,-,-,8,uA,-; 1.2V..3.6V,9
+supply_current_b,-,-,8,uA,-; 1.2V..3.6V,9
+input_capacitance,-,6,7,pF,-; Cio A/B port at 3.3V,9
+input_high,0.65,-,-,xVCC,pin=1A1/1A2/2A1/2A2/1B1/1B2/2B1/2B2 vcc=1.2V..1.95V,7
+input_high,1.6,-,-,V,pin=1A1/1A2/2A1/2A2/1B1/1B2/2B1/2B2 vcc=1.95V..2.7V,7
+input_high,2,-,-,V,pin=1A1/1A2/2A1/2A2/1B1/1B2/2B1/2B2 vcc=2.7V..3.6V,7
+input_high,0.65,-,-,xVCC,pin=1DIR/2DIR/n1OE/n2OE vcc=1.2V..1.95V,7
+input_high,1.6,-,-,V,pin=1DIR/2DIR/n1OE/n2OE vcc=1.95V..2.7V,7
+input_high,2,-,-,V,pin=1DIR/2DIR/n1OE/n2OE vcc=2.7V..3.6V,7
+input_low,-,-,0.35,xVCC,pin=1A1/1A2/2A1/2A2/1B1/1B2/2B1/2B2 vcc=1.2V..1.95V,7
+input_low,-,-,0.7,V,pin=1A1/1A2/2A1/2A2/1B1/1B2/2B1/2B2 vcc=1.95V..2.7V,7
+input_low,-,-,0.8,V,pin=1A1/1A2/2A1/2A2/1B1/1B2/2B1/2B2 vcc=2.7V..3.6V,7
+input_low,-,-,0.35,xVCC,pin=1DIR/2DIR/n1OE/n2OE vcc=1.2V..1.95V,7
+input_low,-,-,0.7,V,pin=1DIR/2DIR/n1OE/n2OE vcc=1.95V..2.7V,7
+input_low,-,-,0.8,V,pin=1DIR/2DIR/n1OE/n2OE vcc=2.7V..3.6V,7
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,-,-,-,pin=-,-
+input_pull,-,-,-,-,pin=-,-
+input_current,-,-,1,uA,pin=1DIR/2DIR/n1OE/n2OE,9
+input_current,-,-,5,uA,pin=1A1/1A2/2A1/2A2/1B1/1B2/2B1/2B2; IOZ/Ioff max,9
+theta_jb,-,57.5,-,C/W,-,8
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VCCA,-,-,pin=1A1/1A2/2A1/2A2,6
+counts_from,-,VCCB,-,-,pin=1B1/1B2/2B1/2B2,6
