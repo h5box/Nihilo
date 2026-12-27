@@ -1,0 +1,10 @@
+- Datasheet prints `BTN8962TA` without the `AUMA1` packing suffix; no packing carrier/qty or ambient temperature range is printed (only `Tj = -40°C..150°C`).
+- `BTN8962TA` is a half-bridge (`bridges = 0.5`; two devices make a full H-bridge); `EP` (tab 8) is listed in one row with pin 4 as `OUT`.
+- `amps`/`peak-amps` use `TC < 125°C` (`27 A` / `63 A`); `TC < 85°C` allows `30 A` / `70 A`, and PWM currents (50% DC) are `40/36 A` at 1 kHz and `42/37 A` at 20 kHz (p. 6).
+- `absolute` `OUT` uses `VDS(LS)` at `Tj < 25°C` (`38 V`); `Tj ≥ 25°C` allows `40 V`, and `VDS(HS)` is `-40 V` (`Tj ≥ 25°C`) / `-38 V` (`Tj < 25°C`). `IS` `over-supply` `0.3V` reflects `VS - VIS ≥ -0.3 V` (max `40 V`, pos. 4.1.6).
+- `operating` `VS` is the extended range `5.5..40 V` (normal operation `8..18 V`, deviations outside); `high_ohms`/`low_ohms` are `25°C` typ at `VS = 13.5 V` (`150°C` max: `13.4` / `16.9 mΩ`). Headline p. 3 sums them as `14.2 mΩ typ / 30.3 mΩ max`.
+- `mirror_ratio` is `-` because the datasheet prints `dkILIS = dIL / dIIS` (`7.2 / 10 / 12.8 × 10³`, p. 20), not `I_IS / I_L` in `A/A`. `IS` is an analog current-sense/fault current source (`IIS(lim)` = `4/5/6.5 mA`), not open-drain.
+- `input_delay` uses `RSR = 0 Ω` longest transition `tdf(LS)` (`1.4/3.7/5.6 µs`; `tdr(HS)` is `1.5/3.1/4.8 µs`); `RSR = 5.1 kΩ / 51 kΩ` are slower (p. 13). `sleep_current` mixes `7 µA` typ (`Tj < 85°C`, max `13 µA`) with `65 µA` max (full range, p. 9).
+- `diode_voltage` uses HS `5.2.3` (`0.8 V` typ `25°C`, `0.8 V` max `150°C`); LS `5.2.6` is `0.8 V` typ / `0.9 V` max `150°C`. Overtemp shuts down latched until `INH` low ≥ `4 µs` (`treset`, p. 16).
+- `IN`/`INH` are Schmitt inputs with MAX-column `H` thresholds (`input_rise`/`input_fall`) and internal pull-down current sources (Fig. 1, p. 4; `I_IN(L)` = `10..125 µA` into pin). `pwm_most` is `-` (p. 23 gives `25 kHz` only as an example).
+- `PG-TO263-7-1` (p. 24): `below_across`/`below_along` are typ `7.55 / 8.5 mm` (min metal `7.25 × 6.9 mm`); tab protrudes `1±0.3 mm` beyond body, footprint tab pad is `10.8 × 9.4 mm`, and lead-pad gap is `0.47 mm`.

@@ -1,0 +1,10 @@
+- `source.csv`: p19 also lists Obsolete `CD40106BMT` (carrier `-`, included); `.A`/`E4`/`G4` SOIC-14 variants excluded per TI rule. Other packages (`PDIP`/`CDIP`/`SOP`/`TSSOP`) omitted.
+- `pins.csv`: p3 labels outputs `G = Ā` .. `L = F̄`; recorded pin names `G`..`L` (Boolean expressions omitted).
+- `limits.csv`: `max` uses worst-case `IOLmin` across `-55..125 °C` at highest `VDD=15 V` (`2.4 mA` at `125 °C`, p7; `3.4 mA` at `25 °C`, `4.2 mA` at `-55 °C`). Outputs `G..L` are not listed in p4 Abs Max.
+- `limits.csv`: `watts` is `500 mW` for `-55..100 °C` (p4); `100..125 °C` is `200 mW` (derate `12 mW/°C`), per-output-transistor max `100 mW`.
+- `limits.csv`: `junction` has only MAX `150 °C` (p4); `esd-hbm` is `2000 V` (CDM `1000 V`, p4). `RθJC(top)` is `44.3 °C/W` (p4), not bottom.
+- `values.csv`: `output_low`/`output_high` copy p8 `VOLmax`/`VOHmin` (unloaded, no `isink`/`isource` printed); `IOLmin`/`IOHmin` current specs are on p7-p8.
+- `values.csv`: `delay` (p8) is at `TA=25 °C`, `tr/tf=20 ns`, `CL=50 pF`, `RL=200 kΩ`.
+- `values.csv`: `supply_current` uses highest tested `VDD=20 V` (`0.04 uA` typ at `25 °C`, `600 uA` max at `85/125 °C`; `20 uA` max at `-55..25 °C`), which exceeds recommended max `18 V` (`VDD=15 V`: `0.02/120 uA`).
+- `values.csv`: `input_rise` spans `VPmin` (p5) and `VPmax` (p6); `input_fall` (`VNmin`/`VNmax`) is on p6. Hysteresis `VH` is `0.9/2.3/3.5 V` typ at `5/10/15 V` (p7).
+- `values.csv`: `input_current` is `±1 uA` max at `85/125 °C` (`±0.1 uA` at `-55..25 °C`, p8).

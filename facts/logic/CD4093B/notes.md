@@ -1,0 +1,10 @@
+- Datasheet SCHS115D (Rev D, Sep 2003, acquired from Harris) is scanned; TI addendum pages (pp. 5-9) are dated 18-Sep-2026 / 19-Dec-2026.
+- `source.csv`: omitted `.A`, `E4`, `G4` plating variants per rule; included `CD4093BMT` (Obsolete, packing `-`, SOIC-14 D case).
+- `limits.csv`: `max` output current uses `IOL Min.` at highest supply (`VDD=15V`) over `-55C..+125C` (`2.4mA` at `+125C`; `+25C` min is `3.4mA`, `VDD=5V` `+125C` min is `0.36mA`); `IOH Min.` is symmetric (`-2.4mA` at `15V, +125C`).
+- `limits.csv`: `watts` is `-` because p. 1 gives `100mW` per output transistor (not whole-package dissipation). No `TJ` max or ESD-HBM rating is printed.
+- `limits.csv`: output pins `J K L M` have no voltage range in Maximum Ratings (`-,-`).
+- `values.csv`: `output_high` at `VDD=15V` leaves the `+25C` TYP cell blank on p. 3, so `typical` is `-`. `VOL`/`VOH` tables list no load current (`isink=-`, `isource=-`).
+- `values.csv`: `supply_current` uses the highest `VDD` row printed (`20V`: `0.04uA` typ at `+25C`, `600uA` max at `+125C`, `20uA` max at `+25C`), above the `18V` recommended max.
+- `values.csv`: `input_rise`/`input_fall` use condition `a` (one input driven, other to `VDD`, first printed); condition `b` (both gate inputs tied) is higher (VP 2.6-4V/5.6-8.2V/6.3-12.7V, VN 1.4-3.2V/3.4-6.6V/4.8-9.6V at 5/10/15V).
+- `values.csv`: `delay` is at `TA=25C` only (`tr, tf=20ns, CL=50pF, RL=200kohm`). `input_current` `+25C` TYP is printed as `±10^-5 uA` (`0.00001uA`).
+- `case.csv`: D0014A (pp. 17-18) lists `SOIC-14`; p. 17 `span` `5.8..6.2` is labeled `TYP`.

@@ -1,0 +1,9 @@
+- `source.csv`: `SN74AHCT1G125DBVT` (Obsolete, qty not printed) included for `SOT-23-5`; `.A` and `G4` plating variants (`74AHCT1G125DBVRG4`, `74AHCT1G125DBVTG4`, `SN74AHCT1G125DBVR.A`, etc.) and `DCK`/`DRL` packages omitted per forms.md §2.
+- `pins.csv`: active-low `OE` overbar written as `nOE`.
+- `limits.csv`: `operating` covers `VCC` (4.5–5.5V), `nOE`/`A` (0–5.5V), and `Y` (0V–VCC, high left `-`). `over-supply` on `Y` (`VCC+0.5V`) links to `counts_from=VCC`.
+- `limits.csv`: `max` on `Y` is 8mA (`IOH=-8mA`, `IOL=8mA`, p. 4). No `watts` rating is tabulated. `esd-hbm` is 1000V (CDM ±1500V, p. 4).
+- `values.csv`: `output_low`, `output_high`, `delay`, `supply_current`, `supply_current_step`, `input_capacitance`, and `input_current` take `least`/`most` from `-40°C to 125°C` and `typical` from `TA=25°C` (p. 5–6).
+- `delay`: `tPLH`/`tPHL` (`A` to `Y`) at `CL=15pF` (first load, p. 6); `CL=50pF` and enable/disable delays (`tPZH`/`tPZL`/`tPHZ`/`tPLZ`) omitted.
+- `off_current`: `-` because `Ioff` (`VCC=0V`) is not specified (`IOZ` at `VCC=5.5V` is ±0.25µA typ / ±2.5µA max, p. 5; `II` spans `VCC=0V to 5.5V`).
+- `above_supply`: `yes` — `VI` is rated 0–5.5V recommended / -0.5–7V abs max independent of `VCC` (p. 4; §8.2.2 p. 9 states inputs are 5.5V overvoltage tolerant at any valid `VCC`).
+- `case.csv`: `DBV0005A` (4214839/K, 08/2024, p. 17–18); p. 18 NSMD land pattern example uses parenthesized reference dims (`typical`). Body dims exclude mold flash/burrs (≤0.25mm/side).
