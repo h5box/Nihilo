@@ -2,4 +2,4 @@
 name = "blower-grip"
 version = "0.1.0"
 hardware = "hw/main.nhl"
-firmware = ["fw/main.c"]
+firmware = ["fw/main.c", "fw/pack.c", "fw/link.c", "fw/lights.c"]

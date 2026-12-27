@@ -1,4 +1,5 @@
-/* 103AT-2 by its maker's table: 27.28 kohm at 0 C, 17.96 at 10, 12.09 at 20, 8.313 at 30, 5.827 at 40, 4.160 at 50, 3.020 at 60. */
+/* 103AT-2 by its maker's table: 27.28 kohm at 0 C, 17.96 at 10, 12.09 at 20, 8.313 at 30, 5.827 at 40, 4.160 at
+ * 50, 3.020 at 60. */
 #include "nh_math.h"
 #include "nh_model.h"
 

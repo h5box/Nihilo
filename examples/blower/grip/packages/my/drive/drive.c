@@ -1,5 +1,6 @@
-/* The motor board as the grip sees it: takes `v rpm`, says `s rpm a amps v volts t celsius e error` every 50 ms, and draws what the fan
- * at this speed needs. What it hears and does goes to the console, a line each, so that scenarios can wait for it. */
+/* The motor board as the grip sees it: takes `v rpm`, says `s rpm a amps v volts t celsius e error` every 50 ms, and
+ * draws what the fan at this speed needs. What it hears and does goes to the console, a line each, so that scenarios
+ * can wait for it. */
 #include "nh_model.h"
 
 #include <stdio.h>
@@ -7,12 +8,12 @@
 #include <string.h>
 
 #define TICK NH_MS
-#define BIT_PS 8680556u           /* 115200 baud */
-#define BOOT_MS 20                /* from 3.3 V to the first line */
+#define BIT_PS 8680556u /* 115200 baud */
+#define BOOT_MS 20      /* from 3.3 V to the first line */
 #define SAY_MS 50
-#define SILENCE_MS 300            /* without an order for so long it stops */
-#define LATE_MS 105               /* the grip has promised 100 ms */
-#define RPM_PER_MS 40.0           /* from 0 to 20000 rpm within half a second: an estimate */
+#define SILENCE_MS 300  /* without an order for so long it stops */
+#define LATE_MS 105     /* the grip has promised 100 ms */
+#define RPM_PER_MS 40.0 /* from 0 to 20000 rpm within half a second: an estimate */
 #define RPM_PER_VOLT 2200.0
 #define EFFICIENCY 0.75
 #define UP_VOLTS 3.0
@@ -20,10 +21,10 @@
 
 typedef struct board {
     bool awake, heard_any, stops;
-    uint32_t ms, heard_at;        /* since it woke up */
+    uint32_t ms, heard_at; /* since it woke up */
     double rpm, wanted, drawn;
     uint8_t error;
-    int said;                     /* the last target that it has told as reached */
+    int said; /* the last target that it has told as reached */
     char in[24], out[64];
     uint8_t in_length, out_at, out_length;
 } board;
@@ -126,8 +127,8 @@ static void say(nh_part *p, board *b) {
     double volts = nh_volts(p, PIN_BAT) - nh_volts(p, PIN_GND);
     if (b->out_at < b->out_length || nh_stimulus(p, STIM_MUTE) >= 0.5)
         return;
-    int n = snprintf(b->out, sizeof b->out, "s %d a %.2f v %.2f t %d e %d\n", (int)(b->rpm + 0.5), b->drawn + 0.02, volts,
-                     (int)(nh_ambient(p) + 15), b->error);
+    int n = snprintf(b->out, sizeof b->out, "s %d a %.2f v %.2f t %d e %d\n", (int)(b->rpm + 0.5), b->drawn + 0.02,
+                     volts, (int)(nh_ambient(p) + 15), b->error);
     b->out_length = (uint8_t)n;
     b->out_at = 0;
     send_next(p, b);

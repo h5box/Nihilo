@@ -289,12 +289,43 @@ device BlowerGrip {
     limits { quantity 100; cost 30USD; ambient 0C..40C }
 
     board {
+        // x to the right, y up, seen from outside; the cells lie behind it from y = 8 to 73 mm, 1 mm away.
         size 20mm x 88mm
         corner 3mm
         thickness 1mm
         layers 2
         color black
         finish enig
+        rules { part-gap 0.25mm }
+
         place usb edge bottom at 10mm
+
+        // The wires, all at the upper end, above the cells.
+        place row at 6.2mm 86.15mm
+        place tap2 at 12.3mm 86.15mm
+        place tap1 at 14.1mm 86.15mm
+        place warm1 at 15.9mm 86.15mm
+        place warm2 at 17.7mm 86.15mm
+        place plus at 3.2mm 79.1mm
+        place out at 8.8mm 79.1mm
+        place back at 13.2mm 79.1mm
+        place minus at 17.6mm 79.1mm
+        place tvs at 11mm 83.15mm
+
+        // The way of 12 A: down through the first transistor, up through the second, and back up through the shunt.
+        place qa at 3.2mm 72.9mm rot 90deg
+        place qb at 8.9mm 72.9mm rot 90deg
+        place shunt at 14.2mm 72.6mm rot 270deg
+
+        // What a thumb finds: five lights and the button.
+        place led1 at 4mm 66.3mm rot 90deg
+        place led2 at 7mm 66.3mm rot 90deg
+        place led3 at 10mm 66.3mm rot 90deg
+        place led4 at 13mm 66.3mm rot 90deg
+        place led5 at 16mm 66.3mm rot 90deg
+        place sw at 10mm 60mm
+
+        place chg at 7mm 24mm
+        place coil at 15.2mm 19.5mm rot 90deg
     }
 }

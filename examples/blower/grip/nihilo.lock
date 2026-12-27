@@ -38,7 +38,7 @@ sha256 = "3e77f29fdb1ecf2511391b10a0bb9b9d4823bc548469fe168ff644d154497c32"
 
 [packages."my/drive"]
 version = "0.1.0"
-sha256 = "980e6844d6cc6559fd8cbb9bd50f32cd08de30c4ae1ed723228ff8de9f089d06"
+sha256 = "a87e071df24e0a45487ddd5242dd4b0e5f6f07ea0658dc3bbc4b308ee979df00"
 
 [packages."my/holes"]
 version = "0.1.0"
@@ -50,7 +50,7 @@ sha256 = "320cfbdc556366670adda3a47e70efcc9e256124e33edfb8fc8e13d46596d134"
 
 [packages."my/pack-ntc"]
 version = "0.1.0"
-sha256 = "3309523959083d9a6cbb0aac7b0d709a5068cc91d9734979721d23e8a6c5ca0a"
+sha256 = "9c2e267733c384f43cd39f9df3a42657e7bead82a4fa94b77732e0ea38f13205"
 
 [packages.passive]
 version = "1.0.0"
