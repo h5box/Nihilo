@@ -114,6 +114,27 @@ fn a_second_one_asks() {
     runs(Command::new(python).current_dir(&dir.0).arg(script("ask.py")).args([&at, env!("CARGO_BIN_EXE_nihilo")]));
 }
 
+/// Whoever starts it in the background may have put what it says beside the source.
+#[cfg(unix)]
+#[test]
+fn it_does_not_listen_to_itself() {
+    let _alone = alone();
+    let dir = Dir::new("dev-itself");
+    copy(&Path::new(MACHINE).join("tip"), &dir.0);
+    let out = std::fs::File::create(dir.0.join("said.txt")).unwrap();
+    let mut c = Command::new(env!("CARGO_BIN_EXE_nihilo"));
+    c.current_dir(&dir.0).args(["--json", "dev", "--bare"]).stderr(out.try_clone().unwrap()).stdout(out);
+    let _live = Live(c.spawn().unwrap());
+    let asks = || {
+        let out = Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(&dir.0).args(["--json", "dev"]).output().unwrap();
+        serde_json::from_slice::<Value>(&out.stdout).unwrap_or_else(|e| panic!("{e}: {}", String::from_utf8_lossy(&out.stderr)))
+    };
+    assert_eq!(asks()["ok"], true);
+    std::thread::sleep(Duration::from_secs(1));
+    assert_eq!(asks()["round"], 1);
+    assert!(std::fs::metadata(dir.0.join("said.txt")).unwrap().len() > 100);
+}
+
 /// One that was killed has left its address behind, and nobody waits for it.
 #[test]
 fn nobody_is_there_any_more() {
