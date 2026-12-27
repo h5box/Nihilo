@@ -1,0 +1,7 @@
+Source: Abracon LLC `abm8.pdf` (`REVISED: 07-29-20`, 2 pages, no document number or revision letter; both `document` and `revision` left `-`).
+Orderable numbers `ABM8-16.000MHZ-B2-T` and `ABM8-25.000MHZ-B2-T` are not printed in full in this revision; decoded from the p. 1 part identification key (`ABM8` = 0.80 mm max height, blank CL = 18.0 pF, blank ESR = Table 1 standard, `B` = -20°C..+70°C, `2` = ±20 ppm tol, blank stability = ±50 ppm, `T` = 1000 pcs/reel for ABM8 per p. 1 and p. 2).
+In `source.csv`, `differs` for `ABM8-25.000MHZ-B2-T` lists only `frequency=25.000MHz` because the ESR change (50 ohm vs 70 ohm max) follows automatically from Table 1 rather than a custom ESR option.
+Case axis choice: `across` = 3.2 mm horizontal axis (left pads 1/4 vs right pads 2/3, matching the longer pad and land axes `0.9` / `1.3` mm), `along` = 2.5 mm vertical axis; `span_along` left `-` (4 corner pads on 2 opposing ends).
+Land pattern vertical gap `(0.7)` mm (between upper and lower pads) has no row in `case.csv`; unprinted `pitch`, `land_pitch`, `land_centres`, and `land_outer` are left `-` rather than computed. All land dimensions are parenthesized reference values placed in `typical`.
+Outline note (p. 2): chamfer may be on pin 1, 3, or 4 due to material availability and does not affect electrical performance; top view labels pads 2 and 4 `GND`.
+Minor print quirks: p. 1 `Operating Temp.` overlaps `E` onto `Blank: -10°C ~ +60°C`; p. 2 `TAPE & REEL` prints `(250pcspcs/reel)` for `-T2`; p. 2 land pattern `(1.0)` has small stray marks above it.

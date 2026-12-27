@@ -1,0 +1,41 @@
+item,least,typical,most,unit,condition,page
+topology,-,linear,-,-,-,1
+cells,-,1,-,x,-,1
+charge_voltage,4.158,4.2,4.242,V,-; FB tied to BAT,5
+current_constant,-,1800,-,V,-,8
+charge_current,720,900,1080,mA,rset=2kohm,5
+slow_threshold,2.9,3,3.1,V,-,5
+slow_current,45,90,135,mA,rset=2kohm,5
+end_current,-,10,-,%,rset=-; Vterm=0.18/0.22/0.26V on ISET at VIN>4.45V,6
+again_threshold,-,0.15,-,V,-; printed as VREG-0.15V,5
+pass_ohms,-,-,-,-,-,-
+dropout,-,-,-,-,iout=-,-
+regulation_temperature,-,115,-,C,-,6
+timer,-,-,-,-,-,-
+supply_current,400,650,950,uA,-; BAT no load,5
+standby_current,-,-,-,-,-,-
+battery_drain,-,-,3,uA,-; VIN=0V sleep mode,5
+cold_threshold,-,-,-,-,-,-
+hot_threshold,43.5,46,48.5,%,-; %VIN single falling threshold,5
+status_low,-,0.3,-,V,isink=10mA; CHRG/DONE typ,5
+feeds_system,-,no,-,-,-,1
+input_capacitor,-,22,-,uF,-,9
+output_capacitor,-,4.7,-,uF,-,9
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,-,-,-,-,-
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,-,-,-,-
+lockout_rise,-,-,-,-,-,-
+lockout_fall,-,3.7,3.9,V,-,5
+lockout_hysteresis,-,0.1,-,V,-,5
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

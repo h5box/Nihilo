@@ -1,0 +1,8 @@
+- Order numbers omit load-capacitance, custom-ESR, and stability codes, so page 1 defaults apply: 18.0 pF CL, standard ESR by band (200 ohm for 8 MHz fund., 70 ohm for 12 MHz fund.), and +/-50 ppm stability.
+- Option B (-20C..70C) overrides the page 1 default operating range (-10C..+60C); option 2 is +/-20 ppm tolerance; T is 1000 pcs/reel (also p.5).
+- Page 2 Part Identification and page 3 Table 2 both mislabel the package height box ("Blank: 1.1mm max", "1: 0.8mm max") as "Freq. Tolerance".
+- Page 1 prints stability as +/-50 ppm in the Max. column only; recorded as -50 to 50 ppm. Aging (-5 to +5 ppm, 1 yr) is specified at 25C+/-3C.
+- Page 1 storage temperature is -40C to +85C and insulation resistance is 500 Mohm min at 100Vdc+/-15V (neither is a crystal form item).
+- Page 1 prose headline cites tight options (+/-10 ppm, +/-15 ppm, -40C..+85C, 6 pF) rather than the -B2-T configuration.
+- Page 3 warns the chamfer may appear on Pin 1 or Pin 4 depending on raw material availability, with no electrical effect.
+- Page 3 gives inches [mm]; mm values are copied. BOTTOM VIEW prints inner pad gaps (2.60 mm, 1.40 mm) rather than center-to-center pitch, so `pitch` is `-`; 5.00 mm is taken as across (matching drawing and `land_centres` 4.00 mm, `land_pitch` 2.40 mm), and `land_outer`/`land_inner` are not printed.

@@ -1,0 +1,10 @@
+- TI addendum (p32) also lists `BQ25302RTER.A` and `BQ25302RTER.B`, excluded as `.A`/`.B` variants.
+- `POL` (pin 5) must be floating per Table 6-1 (p4) so is marked `no-connect`, contradicting p7 (`IQ_BAT_DIS`), p10, and p14 which describe `POL` setting `/EN` polarity; abs max for `POL` (-0.3 to 5.5 V) is still on p6.
+- Abs max transients: `SW` allows -3 V for 10 ns (p6 n3); `VSET` allows 13 V for 100 us (p6 n2). `junction` uses abs max -40..150 C (p6) because Rec Op gives only `TA` (-40..85 C); EC header uses `TJ = -40..+125 C` (p7).
+- `VSET` selects 4.100 V (floating), 4.200 V (GND), 4.350 V (51 kohm), or 4.400 V (10 kohm) on p8; `charge_voltage` takes the first row (4.1 V).
+- `IPRECHG` rows 2-3 on p8 misprint `ICHG = 1.72A, 10% of ICHG` for `RICHG` 40.2 and 78.7 kohm; precharge and termination clamp at 63 mA typ when `RICHG > 65 kohm` (p9, p15). `K_ICHG` is 40000/40280/40700 A*ohm typ across 23.2/40.2/78.7 kohm (p9).
+- Buck charger has three internal MOSFETs rather than one pass transistor: Q1 (RBFET) 40/65 mohm (p7), Q2 (HSFET) 50/82 mohm, Q3 (LSFET) 45/72 mohm (p8); `pass_ohms` is `-`.
+- `supply_current` and `standby_current` (after termination) are not printed; disable-mode leakages are `IQ_VBUS_DIS` <= 4.1 uA (`TJ = -40..85 C`) and `IQ_BAT_DIS` <= 1.0 uA (`TJ = -40..65 C`) on p7; `I_VBUS_REVS` is 0.07/3 uA.
+- `lockout_rise`/`lockout_hysteresis` use `VVBUS_UVLOZ` (3.0..3.80 V, hys 250 mV, p7); REGN turn-on `VVBUS_LOWV` is 3.8/3.90/4.00 V (hys 300 mV, p7) and `VREGN_UVLO` is 3.85 V max (p9). `IBIAS` on `/EN` (1.0 uA typ at 1.8 V, p10) is while disabled (active-low).
+- Schematics (p1, p21) show 2.2 uF on PMID, contradicting Table 6-1 (10 uF, p4) and Rec Op (`CPMID` 5 uF min, 10 uF nom, p7). `timer` is printed as 15.0/20.0/24.0 hr (p10) and converted to s; precharge timer is 1.5/2.0/2.5 hr.
+- `slow_threshold` uses `VBAT_LOWV_RISE` (2.90/3.00/3.10 V); falling is 2.60/2.70/2.80 V, and battery-short thresholds are 2.20 V rise / 2.00 V fall (30 mA, p8).
