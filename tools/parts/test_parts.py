@@ -460,6 +460,12 @@ class Tables(unittest.TestCase):
             with self.assertRaisesRegex(Missing, "stays"):
                 written(home)
 
+    def test_a_dropout_without_a_load_says_nothing(self):
+        """REF31, SBVS046E, page 6, has it at 0 mA alone."""
+        with Changed("reference/SER25", "values.csv", "all,dropout,-,60mV,120mV,iout=10mA,2\n", "all,dropout,-,60mV,120mV,iout=0mA,2\n") as home:
+            with self.assertRaisesRegex(Missing, "dropout with its current"):
+                written(home)
+
     def test_a_varistor_goes_through_the_points_of_its_curve(self):
         """Each of its branches with both of its diodes, against the numbers of the drawing."""
         text = written(os.path.join(EXAMPLES, "varistor/DISC26"))["package.nhl"].split("\npart ")[1]

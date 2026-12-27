@@ -110,6 +110,7 @@ def make(p, reference=False):
     if not lines:
         raise Missing("dropout")
     drops = [(number(line.condition["iout"]), line.typical, line.most) for line in lines if line.condition.get("iout", "-") != "-"]
+    drops = [one for one in drops if one[0] > 0]
     if not drops:
         raise Missing("dropout with its current")
     drop_amps, typical, most = max(drops, key=lambda one: one[0])
