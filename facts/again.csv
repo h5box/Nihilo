@@ -68,8 +68,8 @@ logic/SN74LVC1G32,values.csv,delay,confirmed
 logic/SN74LVC1G34,limits.csv,absolute Y,confirmed
 logic/SN74LVC1G34,values.csv,delay,confirmed
 logic/SN74LVC2G14,values.csv,delay,
-tvs/PRTR5V0U2X,limits.csv,peak-amps,
-tvs/PRTR5V0U2X,case.csv,pitch,
+tvs/PRTR5V0U2X,limits.csv,peak-amps,confirmed
+tvs/PRTR5V0U2X,case.csv,pitch,confirmed
 tvs/SMAJ,source.csv,revision,confirmed
 tvs/SMAJ,source.csv,SMAJ24A,corrected
 tvs/SMAJ,source.csv,SMAJ24CA,corrected
@@ -181,12 +181,12 @@ tvs/SMAJ,source.csv,SMAJ440CA,corrected
 tvs/SMAJ,values.csv,pulse_power,confirmed
 tvs/SMAJ,case.csv,body_across,confirmed
 tvs/SMAJ,case.csv,body_along,confirmed
-tvs/TPD1E10B06,case.csv,pitch,
-tvs/TPD1E10B06,case.csv,span,
-tvs/TPD1E10B06,case.csv,body_across,
-tvs/TPD1E10B06,case.csv,body_along,
-tvs/TPD1E10B06,case.csv,land_pitch,
-tvs/TPD4E05U06,case.csv,span,
+tvs/TPD1E10B06,case.csv,pitch,confirmed
+tvs/TPD1E10B06,case.csv,span,confirmed
+tvs/TPD1E10B06,case.csv,body_across,confirmed
+tvs/TPD1E10B06,case.csv,body_along,confirmed
+tvs/TPD1E10B06,case.csv,land_pitch,confirmed
+tvs/TPD4E05U06,case.csv,span,confirmed
 mosfet/2N7002,source.csv,revision,
 mosfet/2N7002,values.csv,on_ohms,
 mosfet/IRLML0060,source.csv,revision,
