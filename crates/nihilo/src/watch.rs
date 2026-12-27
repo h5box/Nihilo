@@ -1,5 +1,7 @@
 //! `nihilo watch`: a machine whose joints are a few numbers each, fast enough to look at.
 
+mod page;
+
 use crate::dressed::Wardrobe;
 use crate::play;
 use crate::sim::with_boards;
@@ -7,7 +9,7 @@ use crate::stages::by_name;
 use crate::{Context, Done, Outcome, fail};
 use nihilo_check::Feed;
 use nihilo_ir::machine::{JointKind, Machine, Safe};
-use nihilo_ir::{Diag, Diags};
+use nihilo_ir::{Diag, Diags, Severity};
 use nihilo_lang::{Found, compile_machine};
 use nihilo_motion::film::{Film, Quantity};
 use nihilo_motion::machine::{Moving, rotor};
@@ -522,6 +524,18 @@ impl Watch {
         nihilo_lang::replace_file(&dir.join("watch.json"), format!("{still:#}\n")).map_err(failed)?;
 
         let dressed = Wardrobe::new(m, &moving, c.bodies.as_ref());
+        ctx.watch().say("building the page");
+        match page::document(m, &moving, &dressed, &set, &cache) {
+            Ok(html) => {
+                nihilo_lang::replace_file(&dir.join("machine.html"), html).map_err(failed)?;
+                files.push("build/watch/machine.html".into());
+            }
+            // The films need no more than the clang that there is.
+            Err(e) if e.0.iter().all(|d| d.code == "T010") => {
+                diags.extend(Diags(e.0.into_iter().map(|d| Diag { severity: Severity::Warning, ..d }).collect()))
+            }
+            Err(e) => return Err(e),
+        }
         let mut text = format!("{ONLY}\n");
         let mut kinds: Vec<&Watched> = Vec::new();
         for j in &set.show.joints {

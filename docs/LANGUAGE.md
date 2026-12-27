@@ -233,7 +233,9 @@ board {
     screws "M2.5" inset 3.5mm            // in every corner; or "M2", "M3"
     hole "M2.5" at 25mm 3.5mm            // a single one
     layers 2;  thickness 1.6mm           // 0.4, 0.6, 0.8, 1, 1.2, 1.6 or 2mm; 4 and 6 layers: 1.6mm
-    heatsink bottom 30mm x 30mm at 25mm 20mm 4C/W through 0.5C/W
+    heatsink bottom 30mm x 30mm at 25mm 20mm 4C/W through 0.5C/W weighs 40g of aluminium // or copper, steel; may be left out
+    // or what the board is screwed to, behind air: `with` is the heat that it has of its own, as a motor does
+    // heatsink bottom 56mm x 56mm at 38mm 38mm 4.5C/W gap 3mm on brass spacers 5.5mm with 7W    // or aluminium, steel, nylon
     copper 35um                          // 35 (1 oz), 70, 87.5, 122.5 or 157.5um
     color green;  finish hasl            // or leaded-hasl, enig
     test-points auto                     // or none: no test points, no spots of bare copper for the jig
@@ -922,6 +924,8 @@ set on it and which cable goes where; `wiring.html`, a picture of who is joined 
 `nihilo watch` moves the machine many times as fast as the clock, only to be looked at: each joint is a few numbers there, and `watch.toml` says how they are ordered about (`nihilo explain B010`).
 It proves nothing. It writes the film of each plan, `motion.csv`, and for each joint that was asked for more than its numbers were made for the second around the worst moment.
 `--against build/sim/SCENARIO/motion.csv` says how far that is from a run in full.
+`build/watch/machine.html` is the machine to touch, one file that needs nothing else: it keeps pace with the clock, one pulls at it, sends joints somewhere, plays the plans and presses
+the emergency stop. Whoever has no clang that compiles for WebAssembly gets the films without it, and a warning (T010).
 
 ## What the compiler adds
 
