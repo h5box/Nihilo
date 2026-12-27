@@ -5,6 +5,6 @@
 - tMAXCHG is printed as 360 min (p8), entered as 21600 s.
 - No end-of-charge standby current is printed; sleep mode ISLEEP_IN (VIN=3.6 V, VBAT=3.7 V) is 30 uA typ (p6).
 - CE is active-low (p4); enable_high=1.3 V is VIH (disables) and enable_low=0.4 V is VIL (enables) at VPULLUP=1.8 V (p8).
-- SYS uses 10 uF and BAT uses 1 uF (p1, p20); p4 specifies >=1 uF on IN/BAT and >=10 uF (at least 1 uF derated) on SYS.
+- p21 Recommended Passive Components table gives CSYS=1/10/100 uF (MIN/NOM/MAX, =COUT), CBAT=1/1 uF (MIN/NOM), CIN=1 uF (MIN, tVIN_PRESENT>25ms); p4 says >=1 uF on IN/BAT and >=10 uF (>=1 uF derated) on SYS; p9 header uses CIN=2.2 uF, COUT=10 uF, CBAT=1 uF.
 - Package addendum (p26) lists Op temp -40..125 C; battery drain IQ_BAT (4/5 uA) is measured at 0 < TJ < 85 C.
 - BQ25185DLHR.A plating row omitted per rules; thermal pad (pin 11 on DLH0010A) is tied to GND per p23.

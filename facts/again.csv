@@ -79,15 +79,15 @@ load-switch/TPS2553,values.csv,on_delay,confirmed
 load-switch/TPS2553,values.csv,off_delay,confirmed
 load-switch/TPS2553,values.csv,input_capacitor,confirmed
 load-switch/TPS2553,values.csv,limit_set,confirmed
-charger/BQ21040,limits.csv,operating VIN,
-charger/BQ21040,values.csv,again_threshold,
-charger/BQ21040,values.csv,standby_current,
-charger/BQ21040,values.csv,input_capacitor,
-charger/BQ21040,values.csv,output_capacitor,
-charger/BQ21040,values.csv,enable_rise,
-charger/BQ21040,values.csv,enable_active,
-charger/BQ21040,values.csv,enable_current,
-charger/BQ21040,values.csv,charge_current,
+charger/BQ21040,limits.csv,operating VIN,confirmed
+charger/BQ21040,values.csv,again_threshold,confirmed
+charger/BQ21040,values.csv,standby_current,confirmed
+charger/BQ21040,values.csv,input_capacitor,corrected
+charger/BQ21040,values.csv,output_capacitor,corrected
+charger/BQ21040,values.csv,enable_rise,confirmed
+charger/BQ21040,values.csv,enable_active,confirmed
+charger/BQ21040,values.csv,enable_current,confirmed
+charger/BQ21040,values.csv,charge_current,corrected
 charger/BQ24072,limits.csv,operating IN,confirmed
 charger/BQ24072,values.csv,again_threshold,confirmed
 charger/BQ24072,values.csv,input_capacitor,corrected
@@ -97,14 +97,14 @@ charger/BQ24072,case.csv,span,confirmed
 charger/BQ24072,case.csv,span_along,confirmed
 charger/BQ24072,case.csv,below_across,corrected
 charger/BQ24072,case.csv,below_along,corrected
-charger/BQ25185,pins.csv,pads,
-charger/BQ25185,limits.csv,max,
-charger/BQ25185,limits.csv,max STAT1,
-charger/BQ25185,limits.csv,max STAT2,
-charger/BQ25185,limits.csv,operating,
-charger/BQ25185,values.csv,input_capacitor,
-charger/BQ25185,values.csv,output_capacitor,
-charger/BQ25185,case.csv,span,
+charger/BQ25185,pins.csv,pads,confirmed
+charger/BQ25185,limits.csv,max,confirmed
+charger/BQ25185,limits.csv,max STAT1,confirmed
+charger/BQ25185,limits.csv,max STAT2,confirmed
+charger/BQ25185,limits.csv,operating,confirmed
+charger/BQ25185,values.csv,input_capacitor,corrected
+charger/BQ25185,values.csv,output_capacitor,corrected
+charger/BQ25185,case.csv,span,confirmed
 charger/TP4056,limits.csv,theta-ja,corrected
 charger/TP4056,values.csv,charge_current,confirmed
 charger/TP4056,values.csv,slow_current,confirmed
@@ -157,23 +157,23 @@ step-down/TPS54340B,values.csv,duty_most,
 step-down/TPS54340B,values.csv,softstart_time,
 step-down/TPS54340B,values.csv,control,
 step-down/TPS54340B,values.csv,shutdown_release,
-gate-driver/IR2110,source.csv,document,
-gate-driver/IR2110,source.csv,revision,
-gate-driver/IR2110,limits.csv,over-supply VS,
-gate-driver/IR2110,limits.csv,over-supply HO,
-gate-driver/IR2110,limits.csv,over-supply VSS,
-gate-driver/IR2110,limits.csv,operating,
-gate-driver/IR2110,limits.csv,operating VDD,
-gate-driver/IR2110,values.csv,input_current,
-gate-driver/IR2110,values.csv,counts_from,
-gate-driver/IRS2003,limits.csv,over-supply VS,
-gate-driver/IRS2003,limits.csv,over-supply HO,
-gate-driver/IRS2003,limits.csv,operating,
-gate-driver/IRS2003,values.csv,input_current,
-gate-driver/IRS2003,values.csv,counts_from,
-gate-driver/LM5109B,limits.csv,over-supply HO,
-gate-driver/LM5109B,limits.csv,over-supply HB,
-gate-driver/LM5109B,values.csv,counts_from,
+gate-driver/IR2110,source.csv,document,confirmed
+gate-driver/IR2110,source.csv,revision,confirmed
+gate-driver/IR2110,limits.csv,over-supply VS,corrected
+gate-driver/IR2110,limits.csv,over-supply HO,corrected
+gate-driver/IR2110,limits.csv,over-supply VSS,corrected
+gate-driver/IR2110,limits.csv,operating,corrected
+gate-driver/IR2110,limits.csv,operating VDD,corrected
+gate-driver/IR2110,values.csv,input_current,confirmed
+gate-driver/IR2110,values.csv,counts_from,corrected
+gate-driver/IRS2003,limits.csv,over-supply VS,confirmed
+gate-driver/IRS2003,limits.csv,over-supply HO,confirmed
+gate-driver/IRS2003,limits.csv,operating,corrected
+gate-driver/IRS2003,values.csv,input_current,confirmed
+gate-driver/IRS2003,values.csv,counts_from,confirmed
+gate-driver/LM5109B,limits.csv,over-supply HO,corrected
+gate-driver/LM5109B,limits.csv,over-supply HB,confirmed
+gate-driver/LM5109B,values.csv,counts_from,corrected
 gate-driver/UCC27282,limits.csv,over-supply HO,
 gate-driver/UCC27282,limits.csv,over-supply HB,
 gate-driver/UCC27282,limits.csv,UCC27282DRCR: operating,

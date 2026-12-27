@@ -39,7 +39,7 @@ shutdown_temperature,-,-,-,-,-,-
 shutdown_release,-,-,-,-,-,-
 shutdown_hysteresis,-,-,-,-,-,-
 counts_from,-,VB,-,-,pin=VS,2
-counts_from,-,VS,-,-,pin=HO,2
+counts_from,-,VB,-,-,pin=HO,2
 counts_from,-,VCC,-,-,pin=LO,2
 counts_from,-,VSS,-,-,pin=VDD,2
 counts_from,-,VCC,-,-,pin=VSS,2
