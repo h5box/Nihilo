@@ -29,6 +29,10 @@ const edit = (file, old, now) => {
   const check = (what, ok, seen) => { if (!ok) throw new Error(`${what}: ${JSON.stringify(seen)}`); };
   const shown = () => page.locator(".found").innerText();
 
+  const says = (word) => there(word, (word) => JSON.stringify([...self.nihilo.now.lines().values()]).includes(word), word);
+  /** By the clock of the device, which is no faster than this computer. */
+  const goes = async (seconds) => { const from = await page.evaluate(() => self.nihilo.now.row.at); await there(`${seconds} s more`, (at) => self.nihilo.now.row.at > at, from + seconds); };
+  const press = async () => { for (const value of [1, 0]) { await goes(0.12); await page.evaluate((value) => self.nihilo.tell({ do: "set", id: "touch.pressed", value }), value); } await goes(0.05); };
   await page.evaluate(() => { self.nihilo.choose("rtx"), self.nihilo.tell({ do: "set", id: "touch.pressed", value: 1 }); });
   await page.waitForTimeout(500);
   await page.evaluate(() => self.nihilo.tell({ do: "set", id: "touch.pressed", value: 0 }));
@@ -42,10 +46,43 @@ const edit = (file, old, now) => {
   await there("up to date", () => !self.nihilo.now.stale());
   check("what was chosen stays", (await page.evaluate(() => self.nihilo.chosen()?.id)) === "rtx");
 
-  // Another program: the page's own simulation is another one, and gets what was done to the last.
+  // Another program: the page's own simulation is another one, and stands as the last one did.
   began = edit("fw/main.c", "touched", "poked");
-  await there("another program", () => JSON.stringify([...self.nihilo.now.lines().values()]).includes("poked"));
+  const another = async () => { await there("it is older than the source", () => self.nihilo.now.stale()), await there("up to date", () => !self.nihilo.now.stale()); };
+  await another();
   const firmware = Date.now() - began;
+  await press();
+  await says("poked");
+
+  // Whatever somebody has moved stands on the page as it does in the device: after a short time all is gone through again, after a long one the
+  // new program begins at 0, and what was moved stays where it is.
+  const supply = async () => {
+    await there("the supply stays", () => Math.abs(self.nihilo.valueOf("volts V5") - 4.6) < 0.1);
+    const [control] = await page.evaluate(() => self.nihilo.controls().filter((c) => c.id === "bench.volts").map((c) => self.nihilo.controlValue(c)));
+    check("the slider tells the same", control === 4.6, control);
+  };
+  await page.evaluate(() => { self.nihilo.begin(null), self.nihilo.set(self.nihilo.controls().find((c) => c.id === "bench.volts"), 4.6); });
+  await there("the beginning", () => self.nihilo.now.row.at < 0.5);
+  await press();
+  await says("poked");
+  await page.evaluate(() => self.nihilo.run(false));
+  edit("fw/main.c", "poked", "pushed");
+  await another();
+  check("it was gone through again", !(await page.evaluate(() => self.nihilo.now.anew())), await page.evaluate(() => self.nihilo.now.row.at));
+  await page.evaluate(() => self.nihilo.run(true));
+  await says("pushed");
+  await supply();
+  // A minute of the device: from its last row to the first of the new program nobody waits long.
+  await page.evaluate(() => self.nihilo.pace(4));
+  await there("a minute", () => self.nihilo.now.row.at > 60);
+  await page.evaluate(() => { self.nihilo.pace(1), (self.last = 0); self.nihilo.hear((m) => { if (m.is === "row") m.at > 30 ? (self.last = performance.now()) : (self.first ??= performance.now()); }); });
+  edit("fw/main.c", "pushed", "nudged");
+  await there("it begins anew", () => self.nihilo.now.anew() && self.first);
+  const took = await page.evaluate(() => self.first - self.last);
+  check("it begins at once", took < 2000, took);
+  await supply();
+  await press();
+  await says("nudged");
   await there("up to date", () => !self.nihilo.now.stale());
 
   // A mistake is told where it is, over the last one that worked.

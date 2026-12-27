@@ -12,15 +12,15 @@ export class OwnSource {
   async open() {
     this.code ??= JSON.parse(document.getElementById("worker").textContent);
     this.wasm ??= module(document.getElementById("module"));
-    const { code, wasm } = this, setup = this.setup();
-    const send = await this.inWorker(code, { wasm, setup }).catch((e) => (console.warn(e.message), this.onPage(code, { wasm, setup })));
-    this.send = send;
-    this.waiting.splice(0).forEach(send);
+    const { code, wasm } = this, setup = this.setup(), last = this.close;
+    const made = await this.inWorker(code, { wasm, setup }).catch((e) => (console.warn(e.message), this.onPage(code, { wasm, setup })));
+    last?.();
+    Object.assign(this, made);
+    this.waiting.splice(0).forEach(made.send);
   }
-  /** Another simulation in the place of this one: `setup` gives that of the new one, and `module_` is its module if that is another too. */
+  /** Another simulation in the place of this one, which goes on until the new one is ready: `setup` gives that of the new one, and `module_` is
+   *  its module if that is another too. */
   async again(module_) {
-    this.close?.();
-    this.send = null;
     if (module_) this.wasm = module_;
     await this.open();
   }
@@ -30,11 +30,12 @@ export class OwnSource {
     return new Promise((done, not) => {
       const worker = new Worker(URL.createObjectURL(new Blob([code], { type: "text/javascript" })));
       let ready = false;
-      this.close = () => worker.terminate();
-      worker.onerror = (e) => (ready ? this.hear({ is: "broken", why: e.message }) : not(new Error(e.message)));
+      const close = () => worker.terminate();
+      const fails = (why) => (close(), not(new Error(why)));
+      worker.onerror = (e) => (ready ? this.hear({ is: "broken", why: e.message }) : fails(e.message));
       worker.onmessage = ({ data }) => {
-        if (data.is === "ready") (ready = true), done((m) => worker.postMessage(m));
-        else if (data.is === "broken" && !ready) not(new Error(data.why));
+        if (data.is === "ready") (ready = true), done({ send: (m) => worker.postMessage(m), close });
+        else if (data.is === "broken" && !ready) fails(data.why);
         else this.hear(data);
       };
       worker.postMessage({ do: "wake", ...given });
@@ -44,11 +45,10 @@ export class OwnSource {
   async onPage(code, { wasm, setup }) {
     const url = URL.createObjectURL(new Blob([`(() => {${code}\nself.hosted = hosted;})();`], { type: "text/javascript" }));
     await new Promise((done, not) => document.head.append(Object.assign(document.createElement("script"), { src: url, onload: done, onerror: () => not(new Error("no script")) })));
-    const host = self.hosted(await WebAssembly.compile(wasm), setup, (m) => this.hear(m));
     let gone = false;
+    const host = self.hosted(await WebAssembly.compile(wasm), setup, (m) => gone || this.hear(m));
     const beat = setInterval(() => { try { host.keep(performance.now()); } catch (e) { clearInterval(beat), this.hear({ is: "broken", why: e.message }); } }, 6);
-    this.close = () => ((gone = true), clearInterval(beat));
-    return (m) => gone || host.does(m);
+    return { send: (m) => gone || host.does(m), close: () => ((gone = true), clearInterval(beat)) };
   }
 }
 
