@@ -13,4 +13,4 @@ pad,name,kind
 12,DIAG_EN,input
 13,CL,analog
 14,CS,analog
-EP,EP,no-connect
+EP,EP,ground

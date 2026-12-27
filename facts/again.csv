@@ -671,10 +671,10 @@ load-switch/LM73100,values.csv,limit_current,confirmed
 load-switch/LM73100,values.csv,limit_delay,confirmed
 load-switch/LM73100,case.csv,span_along,corrected
 load-switch/LM73100,case.csv,lead_width,confirmed
-load-switch/TPS1H100-Q1,pins.csv,pad EP,
-load-switch/TPS1H100-Q1,values.csv,status_delay,
-load-switch/TPS1H100-Q1,values.csv,enable_open,
-load-switch/TPS1H100-Q1,values.csv,shutdown_release,
+load-switch/TPS1H100-Q1,pins.csv,pad EP,corrected
+load-switch/TPS1H100-Q1,values.csv,status_delay,confirmed
+load-switch/TPS1H100-Q1,values.csv,enable_open,corrected
+load-switch/TPS1H100-Q1,values.csv,shutdown_release,confirmed
 load-switch/TPS2H160-Q1,values.csv,limit_delay,confirmed
 load-switch/TPS2H160-Q1,values.csv,shutdown_release,corrected
 led/19-213-Y2C,case.csv,body_along,confirmed
@@ -752,19 +752,19 @@ switch/PEC11R,source.csv,revision,confirmed
 switch/PEC11R,case.csv,pitch,confirmed
 switch/PEC11R,case.csv,span_along,confirmed
 switch/PEC11R,case.csv,height,confirmed
-switch/SS-5GL,source.csv,document,
-switch/SS-5GL,source.csv,SS-01GL-E,
-switch/SS-5GL,source.csv,SS-01GL-F,
-switch/SS-5GL,source.csv,SS-01GL,
-switch/SS-5GL,source.csv,SS-01GL2-E,
-switch/SS-5GL,source.csv,SS-01GL2-F,
-switch/SS-5GL,source.csv,SS-01GL2,
-switch/SS-5GL,source.csv,SS-10GL,
-switch/SS-5GL,source.csv,SS-10GL2,
-switch/SS-5GL,pins.csv,pads,
-switch/SS-5GL,limits.csv,amps,
-switch/SS-5GL,limits.csv,volts,
-switch/SS-5GL,values.csv,load_least,
+switch/SS-5GL,source.csv,document,confirmed
+switch/SS-5GL,source.csv,SS-01GL-E,confirmed
+switch/SS-5GL,source.csv,SS-01GL-F,confirmed
+switch/SS-5GL,source.csv,SS-01GL,confirmed
+switch/SS-5GL,source.csv,SS-01GL2-E,confirmed
+switch/SS-5GL,source.csv,SS-01GL2-F,confirmed
+switch/SS-5GL,source.csv,SS-01GL2,confirmed
+switch/SS-5GL,source.csv,SS-10GL,confirmed
+switch/SS-5GL,source.csv,SS-10GL2,confirmed
+switch/SS-5GL,pins.csv,pads,confirmed
+switch/SS-5GL,limits.csv,amps,confirmed
+switch/SS-5GL,limits.csv,volts,confirmed
+switch/SS-5GL,values.csv,load_least,confirmed
 switch/TL3342,pins.csv,pad 1,corrected
 switch/TL3342,pins.csv,pad 2,corrected
 switch/TL3342,pins.csv,pad 3,corrected
