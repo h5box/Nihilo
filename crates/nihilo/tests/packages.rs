@@ -175,14 +175,14 @@ fn devices_do_what_their_datasheets_say() {
         let name = format!("{}/{TESTS}{}", t.package, t.wrong.as_ref().map_or(String::new(), |w| format!("/wrong/{w}")));
         let begun = Instant::now();
         let answer = attempt(t, &registry);
-        *took.lock().unwrap().entry(&t.package).or_insert(0.0) += begun.elapsed().as_secs_f64();
+        *took.lock().unwrap().entry(t.package.clone()).or_insert(0.0) += begun.elapsed().as_secs_f64();
         match answer {
             Ok(()) => Vec::new(),
             Err(why) => vec![format!("{name}\n    {}", why.join("\n    "))],
         }
     });
     // `.github/parts.py` shares the packages out by this.
-    let mut took: Vec<(&String, f64)> = took.into_inner().unwrap().into_iter().filter(|t| t.1 >= 20.0).collect();
+    let mut took: Vec<(String, f64)> = took.into_inner().unwrap().into_iter().filter(|t| t.1 >= 20.0).collect();
     took.sort_by(|a, b| b.1.total_cmp(&a.1));
     took.iter().for_each(|(package, seconds)| println!("{seconds:.0} s  {package}"));
     assert!(failures.is_empty(), "{} of {} devices:\n{}", failures.len(), all.len(), failures.join("\n"));
