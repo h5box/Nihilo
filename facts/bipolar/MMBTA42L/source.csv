@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"High Voltage Transistors NPN Silicon MMBTA42L, SMMBTA42L, MMBTA43L",,,,,1
+document,MMBTA42LT1/D,,,,,1
+revision,15,,,,,1
+date,"September, 2026",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/mmbta42lt1-d.pdf,,,,,-
+sha256,cf0ba13cb5a480949bfc3fdcb3f20adaf87169da32cf77e015ddc936589a880a,,,,,-
+pages,8,,,,,-
+number,MMBTA42LT1G,SOT-23,-,reel 3000,-,4
+number,MMBTA42LT1G-NC,SOT-23,-,reel 3000,-,4
+number,SMMBTA42LT1G,SOT-23,-,reel 3000,-,4
+number,SMMBTA42LT1G-NC,SOT-23,-,reel 3000,-,4
+number,MMBTA42LT3G,SOT-23,-,reel 10000,-,4
+number,MMBTA42LT3G-NC,SOT-23,-,reel 10000,-,4
+number,SMMBTA42LT3G,SOT-23,-,reel 10000,-,4
+number,SMMBTA42LT3G-NC,SOT-23,-,reel 10000,-,4
+number,MMBTA43LT1G,SOT-23,-,reel 3000,volts=200V,4

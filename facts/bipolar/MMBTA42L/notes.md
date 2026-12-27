@@ -1,0 +1,9 @@
+- All 9 full orderable part numbers from the p. 4 ordering table are listed in source.csv without footnote asterisks (S prefix = AEC-Q101 automotive; -NC added in Rev. 15, 9/8/2026).
+- MMBTA43LT1G differs from MMBTA42LT1G by voltage rating (volts=200V; it also has VCBO=200V, V(BR)CBO=200V, Ccb=4.0pF max, and lower cutoff test voltages VCB=160V / VEB=4.0V).
+- watts (225 mW) and theta-ja (556 C/W) come from the FR-5 PCB row (Note 1: 1.0x0.75x0.062 in., ~= 484 mm2); Alumina Substrate (Note 2: 0.4x0.3x0.024 in., ~= 77.4 mm2 ceramic) is 300 mW and 417 C/W.
+- Peak collector current, VBE(on), Cibo, RthetaJC, RthetaJL, and ambient operating temperature range are not given in tables (VBE(on) and Cibo appear only as curves on p. 3; TJ, Tstg = -55 to +150 C).
+- source.csv ambient is "-" because no ambient operating range is specified.
+- On p. 2, output capacitance is symbolized Ccb (max 3.0 pF at VCB=20V, IE=0, f=1.0MHz); ON characteristics are pulse tested (PW <= 300 us, DC <= 2.0%, Note 3).
+- collector_base (VCBO = 300 V) is placed in most from the Maximum Ratings table on p. 1 (V(BR)CBO min = 300 V on p. 2).
+- Package outline (CASE 318, Issue AV, 01 Dec 2026, doc 98ASB42226B) is embedded on pp. 6-7.
+- case.csv pitch is 0.95 mm (from footprint "0.95 PITCH", per forms.md "0.95 for every SOT-23"); package table prints e = 1.78/1.90/2.04 mm (pin 1 to pin 2). lead_length uses L (0.30/0.43/0.55 mm); L1 is 0.35/0.54/0.69 mm.
