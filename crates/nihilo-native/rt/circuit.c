@@ -8423,6 +8423,11 @@ bool nh_circuit_is_small(void) {
     return false;
 }
 
+/* Every net is as good as the others here. */
+void nh_circuit_look_at(nh_circuit *c, int net) {
+    (void)c, (void)net;
+}
+
 /* Here a model that looks for itself is what everything else is judged by. */
 bool nh_circuit_eye(nh_circuit *c, nh_time t, int pin, double volts) {
     (void)c, (void)t, (void)pin, (void)volts;
