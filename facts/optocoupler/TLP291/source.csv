@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Toshiba Electronic Devices & Storage Corporation,,,,,1
+title,TLP291(SE Photocouplers Infrared LED & Photo Transistor,,,,,1
+document,-,,,,,-
+revision,2.0,,,,,1
+date,2019-07-08,,,,,1
+address,https://xonstorage.z8.web.core.windows.net/pdf/toshiba_tlp291grtpse_apr22_xonlink.pdf,,,,,-
+sha256,c65f590624c10f0348d6cfe8f89aaa5f812a8adb771697989792366f7778669a,,,,,-
+pages,16,,,,,-
+number,"TLP291(GB-TP,SE",SO4,-55C..110C,reel 2500,-,13
+number,"TLP291(GR-TP,SE",SO4,-55C..110C,reel 2500,transfer=100%..300%,3
+number,"TLP291(GB,SE",SO4,-55C..110C,-,-,3
+number,"TLP291(V4GBTL,SE",SO4,-55C..110C,-,working_voltage=707V,10
