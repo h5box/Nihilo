@@ -1,7 +1,7 @@
 // Where the numbers come from. Whatever it is, the page speaks to it by the ids of the description (`what`, see src/page.rs) and hears the same messages:
-//   { is: "row", at, values, poses }        numbers of all readings in their order, seven numbers for each link or null
+//   { is: "row", at, values, poses }        numbers of all curves in their order, seven numbers for each link or null
 //   { is: "set", id, value }                a control stands elsewhere now, moved by a scenario
-//   { is: "show", id, .. }                  what a display, a lamp or a sounder does
+//   { is: "show", id, .. }                  what a display, a lamp or something that sounds does
 //   { is: "line" | "fault" | "marks" | "left" | "air" | "done" | "pace" | "broken", .. }
 // and says `{ do: "begin" | "set" | "say" | "joint" | "stop" | "hold" | "run" | "rate" | "redo", .. }`. `can` says which of these it hears.
 

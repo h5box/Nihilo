@@ -96,7 +96,7 @@ pub(crate) struct Ready {
     /// The boards are not in it.
     pub film: Film,
     pub stand: Vec<Pose>,
-    /// What moves it, and its module. None: there is no watch.toml, and nobody knows how its joints answer.
+    /// What moves it, and its module. None: there is no joints.toml, and nobody knows how its joints answer.
     pub moves: Option<(Value, Vec<u8>)>,
     pub names: Vec<String>,
     pub diags: Diags,
@@ -109,7 +109,8 @@ pub(crate) fn ready(project: &MachineProject, cache: &Path) -> Result<Result<Rea
         dressed.dress(&mut film);
         Film { shapes: dressed.shapes.clone(), ..film }
     };
-    if !project.root.join(super::FILE).exists() {
+    // The name that the file had before is for `load` to complain of.
+    if ![super::FILE, "watch.toml"].iter().any(|f| project.root.join(f).exists()) {
         let (c, moving, diags) = match super::compiled(project) {
             Ok(all) => all,
             Err(refused) => return Ok(Err(refused)),

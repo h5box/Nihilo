@@ -25,13 +25,9 @@ fn the_arm_moves_faster_than_the_clock_and_says_that_it_proves_nothing() {
     }
     let still: Value = serde_json::from_str(&read("watch.json")).unwrap();
     let apart = number(&still["joints"][0]["apart"]).to_degrees();
-    assert!(
-        (0.1..1.0).contains(&apart)
-            && still["joints"][3]["apart"].is_null()
-            && still["joints"][2]["fed_by_cable"] == true
-            && still["joints"][3]["stops"] == false,
-        "{still:#}"
-    );
+    // Less than a step of the encoder of a servo.
+    assert!((0.01..360.0 / 4096.0).contains(&number(&still["joints"][3]["apart"]).to_degrees()), "{still:#}");
+    assert!((0.1..1.0).contains(&apart) && still["joints"][2]["fed_by_cable"] == true && still["joints"][3]["stops"] == false, "{still:#}");
 
     // It gets where `move` of its source wants it, and is told what is far from it.
     let way = read("move/motion.csv");
@@ -146,10 +142,10 @@ fn a_body_of_32_joints_keeps_on_its_feet_twice_as_fast_as_the_clock() {
 
     // An arm that is thrown up faster than its numbers were made for: named, with its second and the way back to the full joint.
     assert!(plan["beyond"].as_array().unwrap().is_empty(), "{plan:#}");
-    let toml = std::fs::read_to_string(body.join("watch.toml")).unwrap();
+    let toml = std::fs::read_to_string(body.join("joints.toml")).unwrap();
     std::fs::write(
-        body.join("watch.toml"),
-        toml.replace("speed = 2\n", "speed = 4.5\nfast = 6\n")
+        body.join("joints.toml"),
+        toml.replace("speed = 1.5\n", "speed = 4.5\nfast = 6\n")
             .replace("acceleration = 8", "acceleration = 40")
             .replace("jerk = 100", "jerk = 1000"),
     )
@@ -175,11 +171,11 @@ fn a_body_of_32_joints_keeps_on_its_feet_twice_as_fast_as_the_clock() {
 fn whoever_falls_lies_on_the_floor() {
     let dir = Dir::new("watch-fall");
     let body = copied(&dir, "skeleton");
-    let toml = std::fs::read_to_string(body.join("watch.toml")).unwrap();
-    let (kinds, _) = toml.split_once("# Down on its knees").unwrap();
-    let fall =
-        "[plans.fall]\nseconds = 5\nstart = { left_ankle_pitch = 12, right_ankle_pitch = 12 }\nstop = [{ at = 0.3, pressed = true }]\n";
-    std::fs::write(body.join("watch.toml"), format!("{kinds}{fall}")).unwrap();
+    let main = body.join("hw/main.nhl");
+    let source = std::fs::read_to_string(&main).unwrap();
+    let (machine, _) = source.split_once("// Down on its knees").unwrap();
+    let fall = "scenario fall for 5s {\n    pose left_ankle_pitch 12deg\n    pose right_ankle_pitch 12deg\n    at 300ms stop\n}\n";
+    std::fs::write(&main, format!("{machine}{fall}")).unwrap();
     let v = nihilo(&body, &["watch"]);
     let plan = &v["result"]["plans"][0];
     assert!(v["ok"] == true && number(&plan["pace"]) > 1.0 && plan["unsolved"] == 0, "{v:#}");
@@ -198,7 +194,7 @@ fn whoever_falls_lies_on_the_floor() {
 fn what_is_wrong_in_the_plan_is_said() {
     let dir = Dir::new("watch-wrong");
     let arm = copied(&dir, "arm6");
-    let (plan, numbers) = (arm.join("watch.toml"), arm.join("hub/watched.json"));
+    let (plan, numbers) = (arm.join("joints.toml"), arm.join("hub/servo.json"));
     let (good, good_numbers) = (std::fs::read_to_string(&plan).unwrap(), std::fs::read_to_string(&numbers).unwrap());
     let said = |v: &Value| -> (String, String) {
         let d = &v["diagnostics"].as_array().unwrap().iter().find(|d| d["severity"] == "error").unwrap_or_else(|| panic!("{v:#}"));
@@ -208,7 +204,6 @@ fn what_is_wrong_in_the_plan_is_said() {
         ("roll = \"wrist\"", "", "B010", "`roll`"),
         ("roll = \"wrist\"", "roll = \"writs\"", "B010", "`writs`"),
         ("roll = \"wrist\"", "roll = \"wrist\"\nrol = \"wrist\"", "B010", "`rol`"),
-        ("elbow = -30", "elbow = -130", "B010", "range"),
         ("kp = 120", "", "B010", "`kp`"),
         ("kp = 120", "kp = -1", "B010", "`drive`"),
         ("speed = 1.2", "speed = 1.2\nkp = 3", "B010", "`wrist`"),
@@ -216,8 +211,9 @@ fn what_is_wrong_in_the_plan_is_said() {
         ("every = 0.002", "every = 0", "B010", "`every`"),
         ("every = 0.002", "evry = 0.002", "B010", "evry"),
         ("weight = true", "motor = { ratio = 1, rotor = 1, efficiency = 1 }", "B010", "`drive`"),
-        ("hub/watched.json", "hub/watcher.json", "B010", "hub/watcher.json"),
-        ("at = 1.2", "at = 0.2", "B010", "order"),
+        ("hub/servo.json", "hub/servos.json", "B010", "hub/servos.json"),
+        ("volts = 12", "volts = 0", "B010", "`wrist`"),
+        ("late = 0.00035", "late = 0.02", "B005", "`nod`"),
     ] {
         assert!(good.contains(old), "{old}");
         std::fs::write(&plan, good.replace(old, new)).unwrap();
@@ -225,12 +221,15 @@ fn what_is_wrong_in_the_plan_is_said() {
         assert!(c == code && message.contains(word), "{new}: {c} {message}");
     }
     std::fs::write(&plan, &good).unwrap();
-    std::fs::write(&numbers, good_numbers.replace("\"copper\"", "\"cooper\"")).unwrap();
+    assert!(good_numbers.contains("\"ohms\""));
+    std::fs::write(&numbers, good_numbers.replace("\"ohms\"", "\"ohm\"")).unwrap();
     assert_eq!(said(&nihilo(&arm, &["watch"])).0, "B011");
     std::fs::write(&numbers, good_numbers).unwrap();
     assert!(said(&nihilo(&arm, &["watch", "mov"])).1.contains("mov"));
     assert_eq!(said(&nihilo(&arm, &["watch", "--against", "x.csv"])).0, "T002");
-    std::fs::remove_file(&plan).unwrap();
+    std::fs::rename(&plan, arm.join("watch.toml")).unwrap();
+    assert!(said(&nihilo(&arm, &["watch"])).1.contains("`watch.toml` is called joints.toml now"));
+    std::fs::remove_file(arm.join("watch.toml")).unwrap();
     assert_eq!(said(&nihilo(&arm, &["watch"])).0, "B010");
     assert_eq!(said(&nihilo(&arm.join("hub"), &["watch"])).0, "E002");
 }

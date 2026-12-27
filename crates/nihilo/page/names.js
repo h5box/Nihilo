@@ -1,18 +1,22 @@
 // How things of the description are called.
 
 import { lang, wordOf, t } from "./kit/words.js";
-import { called, sentence, titled, what } from "./store.js";
+import { called, controls, joints, quantity, sentence, titled } from "./store.js";
 
 const HAN = /\p{Script=Han}/u;
 const plainly = (name) => name.replace(/[_-]/g, " ").replace(/^./, (x) => x.toUpperCase());
 
+/** Without that to which it belongs: `sw.pressed` of `sw`. */
+const bare = (x) => (x.id.startsWith(`${x.of}.`) ? x.id.slice(x.of.length + 1) : x.id);
 export function controlName(c) {
-  const name = wordOf("names", c.name) ?? (lang() === "en" ? plainly(c.name) : sentence(c.brief) || plainly(c.name)), of = called(c.of);
-  const alike = what().controls.filter((o) => o.name === c.name && o.main === c.main).length > 1;
+  const word = bare(c), name = wordOf("names", word) ?? (lang() === "en" ? plainly(word) : sentence(c.about) || plainly(word)), of = called(c.of ?? c.id);
+  const alike = controls().filter((o) => bare(o) === word && !o.main === !c.main).length > 1;
   return (alike || c.kind === "button") && name !== of ? `${name}${HAN.test(of[0]) ? "·" : " "}${of}` : name;
 }
-const slides = (r) => what().joints.find((j) => j.id === r.joint)?.slides;
-export const quantityName = (r) => t(slides(r) ? { angle: "place", torque: "force" }[r.quantity] ?? r.quantity : r.quantity);
-/** Of whom it is. A net has its own name. */
-export const ownerName = (r) => (r.id.startsWith("supply.") ? t("supply") : r.of || r.joint ? titled(r.name) + (r.element ? ` ${r.element}` : "") : r.name);
-export const readingName = (r) => (r.of || r.joint || r.id.startsWith("supply.") ? `${ownerName(r)} ${quantityName(r)}` : r.name);
+/** Of whom it is, as the source calls it: `hub/V5` of `volts hub/V5`. */
+const whose = (c) => c.id.slice(quantity(c).length + 1);
+const ofJoint = (c) => joints().some((j) => j.id === c.of);
+export const quantityName = (c) => t(quantity(c));
+export const ownerName = (c) => (whose(c) === "supply" ? t("power") : ofJoint(c) ? titled(c.of) : quantity(c) === "volts" ? whose(c) : whose(c) === c.of ? titled(c.of) : `${titled(c.of)} ${whose(c).slice(c.of.length + 1)}`);
+/** A net has its own name, which says that its volts are meant. */
+export const curveName = (c) => (quantity(c) === "volts" && whose(c) !== "supply" && !ofJoint(c) ? whose(c) : `${ownerName(c)} ${quantityName(c)}`);

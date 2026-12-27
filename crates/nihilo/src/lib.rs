@@ -46,6 +46,7 @@ mod picture;
 mod pieces;
 mod play;
 mod prints;
+mod quick;
 mod record;
 mod redteam;
 mod replay;

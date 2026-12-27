@@ -228,9 +228,8 @@ struct Meter {
     /// A source counts what flows into it.
     minus: bool,
     main: bool,
-    /// By part, if it is of one, and which of its sources if it has several.
+    /// If it is of one.
     part: Option<PartId>,
-    element: Option<String>,
 }
 
 /// The nets with a name, supplies first, then what sources give and what lamps take.
@@ -239,13 +238,12 @@ fn meters(d: &Design) -> Vec<Meter> {
     let mut nets: Vec<NetId> = (0..d.nets.len()).filter(|&n| d.nets[n].kind != NetKind::Ground && d.nets[n].pins.len() > 1).collect();
     nets.sort_by_key(|&n| (!supply(&d.nets[n]), n));
     let volts = |n: NetId| Meter {
-        id: d.nets[n].name.clone(),
+        id: format!("volts {}", d.nets[n].name),
         net: Some(n),
         param: None,
         minus: false,
         main: supply(&d.nets[n]),
         part: None,
-        element: None,
     };
     let mut out: Vec<Meter> = Vec::new();
     for (part, p) in d.parts.iter().enumerate() {
@@ -253,10 +251,9 @@ fn meters(d: &Design) -> Vec<Meter> {
             let source = matches!(e.kind, ElementKind::Supply | ElementKind::Battery);
             let lamp = e.kind == ElementKind::Diode && d.def(part).class == PartClass::Led;
             let Some(param) = page::param(d, part, i).filter(|_| source || lamp) else { continue };
-            let id = if p.elements.len() == 1 { format!("{}.amps", p.path) } else { format!("{}.{}.amps", p.path, e.name) };
+            let id = if p.elements.len() == 1 { format!("current {}", p.path) } else { format!("current {}.{}", p.path, e.name) };
             // The first source of a part is the one that it is there for.
             let first = !p.elements[..i].iter().any(|o| o.kind == e.kind);
-            let element = (p.elements.len() > 1).then(|| e.name.clone());
             out.push(Meter {
                 id,
                 net: None,
@@ -264,7 +261,6 @@ fn meters(d: &Design) -> Vec<Meter> {
                 minus: source,
                 main: source && first && !p.path.contains('.'),
                 part: Some(part),
-                element,
             });
         }
     }
@@ -305,56 +301,63 @@ fn told_by_name(d: &Design, s: &Setup, meters: &[Meter]) -> Value {
     out
 }
 
-/// The description of what there is, in lists. Everything has an `id` by which the page and its source of numbers speak of it, and
-/// says where it belongs: `of` is the `id` of something in `tree`.
-///
-/// - `controls`: `kind` is `button`, `plug`, `switch` or `range`; `range`, `tried`, `now` in `unit`
-/// - `joints`, of a machine: `range` in rad or m
-/// - `readings`, in the order of each row: `quantity`, `unit`, and `limits` where there are some
-/// - `shows`: `display`, `lamp`, `sounder`
-/// - `terminals`, `scenarios`
-/// - `tree`: `at` says which bodies of the scene it is
+/// The description of what there is, as plan/things.md has it: `things`, a flat list of whatever somebody can touch, see or measure, and
+/// `scenarios`. Curves stand in the order of the numbers in each row. For a page alone there is `tree` besides: the parts and links, each
+/// `at` bodies of the scene. What `of` names stands there, or is another thing.
 fn what_device(d: &Design, s: &Setup, meters: &[Meter]) -> Value {
     let path = |p: PartId| d.parts[p].path.clone();
+    let place = |part: PartId, at: (f64, f64, f64)| json!({ "board": 0, "part": part, "at": at });
     let controls = s.knobs.iter().map(|k| {
         let kind = match k.how {
             How::Press => "button",
             How::Plug => "plug",
             How::Switch => "switch",
-            How::Slide => "range",
+            How::Slide => "slider",
         };
-        json!({
-            "id": control(d, k), "of": path(k.part), "name": k.name, "kind": kind, "brief": k.brief, "main": k.main, "now": k.now,
-            "range": [k.low, k.high], "tried": s.tried.is_some().then_some([k.tried.0, k.tried.1]), "unit": k.unit, "scale": k.scale,
-            "place": k.place.as_ref().map(|p| json!({ "board": 0, "part": p.part, "at": p.at, "size": p.size })),
-        })
+        thing(json!({
+            "id": control(d, k), "kind": kind, "unit": unit(&k.unit), "share": (k.unit == "%").then_some(true), "range": [k.low, k.high], "value": k.now, "of": path(k.part),
+            "tried": s.tried.is_some().then_some([k.tried.0, k.tried.1]), "about": k.brief, "main": k.main,
+            "place": k.place.as_ref().map(|p| place(p.part, p.at)),
+        }))
     });
-    let readings = meters.iter().map(|m| match m.net {
-        Some(n) => json!({ "id": m.id, "name": m.id, "quantity": "volts", "unit": "V", "main": m.main, "nominal": d.nets[n].volts }),
-        None => {
-            let part = m.part.map(path);
-            json!({ "id": m.id, "name": part, "of": part, "element": m.element, "quantity": "amps", "unit": "A", "main": m.main })
-        }
+    let curves = meters.iter().map(|m| {
+        let unit = if m.net.is_some() { "V" } else { "A" };
+        let of = m.net.map(|n| d.nets[n].name.clone()).or(m.part.map(path));
+        thing(json!({ "id": m.id, "kind": "curve", "unit": unit, "of": of, "main": m.main }))
     });
-    let does: BTreeSet<PartId> = s.knobs.iter().filter(|k| k.main).map(|k| k.part).collect();
     let ids = lamps(d, s);
-    let lamp = s.lamps.iter().zip(&ids).map(
-        |(l, id)| json!({ "id": id, "kind": "lamp", "board": 0, "part": l.part, "at": l.at, "size": l.size, "colour": l.colour, "of": path(l.part) }),
-    );
-    let screen = s.screens.iter().map(
-        |x| json!({ "id": path(x.part), "kind": "display", "board": 0, "part": x.part, "at": x.at, "size": x.size, "of": path(x.part) }),
-    );
-    let sounder = s.sounders.iter().map(|x| json!({ "id": path(x.part), "kind": "sounder", "of": path(x.part) }));
+    let lamp = s.lamps.iter().zip(&ids).map(|(l, id)| {
+        thing(json!({ "id": id, "kind": "lamp", "of": path(l.part), "main": true, "place": place(l.part, l.at), "size": l.size, "colour": l.colour }))
+    });
+    let screen = s.screens.iter().map(|x| {
+        thing(json!({ "id": path(x.part), "kind": "display", "of": path(x.part), "main": true, "place": place(x.part, x.at), "size": x.size }))
+    });
+    let sound = s.sounders.iter().map(|x| thing(json!({ "id": path(x.part), "kind": "sound", "of": path(x.part), "main": true })));
+    let terminals = s
+        .terminals
+        .iter()
+        .map(|t| thing(json!({ "id": path(t.part), "kind": "terminal", "of": path(t.part), "main": true, "words": t.words })));
+    let does: BTreeSet<PartId> = s.knobs.iter().filter(|k| k.main).map(|k| k.part).collect();
     json!({
-        "controls": controls.collect::<Vec<_>>(),
-        "joints": [],
-        "readings": readings.collect::<Vec<_>>(),
-        "shows": lamp.chain(screen).chain(sounder).collect::<Vec<_>>(),
-        "terminals": s.terminals.iter().map(|t| json!({ "id": path(t.part), "words": t.words })).collect::<Vec<_>>(),
-        "scenarios": s.stories.iter().map(|x| json!({ "name": x.name, "seconds": x.seconds, "differs": x.differs })).collect::<Vec<_>>(),
-        "tried": s.tried.is_some(),
+        "things": controls.chain(lamp).chain(screen).chain(sound).chain(terminals).chain(curves).collect::<Vec<_>>(),
+        "scenarios": s.stories.iter().map(|x| json!({ "name": x.name, "seconds": x.seconds })).collect::<Vec<_>>(),
         "tree": parts(d, &does, 0, ""),
     })
+}
+
+/// What nobody knows is left out.
+fn thing(mut all: Value) -> Value {
+    all.as_object_mut().into_iter().for_each(|o| o.retain(|key, v| !(v.is_null() || (key == "main" && *v == json!(false)))));
+    all
+}
+
+/// As a description says it; a share, which is marked as one, and a bare number have none.
+fn unit(symbol: &str) -> Option<&str> {
+    match symbol {
+        "" | "%" => None,
+        "C" => Some("degC"),
+        other => Some(other),
+    }
 }
 
 /// The parts, those of a module of the source below its name.
@@ -490,60 +493,75 @@ fn boards(m: &Machine, ready: &machine_page::Ready, models: &[Option<Value>]) ->
     (out, plain)
 }
 
-/// As [`what_device`], for a machine whose joints are a few numbers each, or nothing but places.
+/// As [`what_device`], for a machine whose joints are a few numbers each, or nothing but places. A link and its joint often have one name,
+/// so the link is called `link NAME`, and a device in the machine `unit NAME`.
 fn what_machine(m: &Machine, ready: &machine_page::Ready, boards: &[Value]) -> Value {
     let (film, setup) = (&ready.film, ready.moves.as_ref().map(|m| &m.0));
     let list = |v: Option<&Value>| v.and_then(Value::as_array).cloned().unwrap_or_default();
-    let of = |i: usize| format!("link:{}", film.links[i].name);
+    let of = |i: usize| format!("link {}", film.links[i].name);
     let known = list(setup.map(|s| &s["joints"]));
-    let supply = |q: &str, unit: &str| json!({ "id": format!("supply.{q}"), "name": "supply", "quantity": q, "unit": unit, "main": true });
-    let mut readings = if setup.is_some() { vec![supply("volts", "V"), supply("amps", "A")] } else { Vec::new() };
-    let mut joints = Vec::new();
+    let supply = |q: &str, unit: &str| json!({ "id": format!("{q} supply"), "kind": "curve", "unit": unit, "of": "supply", "main": true });
+    let mut curves = if setup.is_some() { vec![supply("volts", "V"), supply("current", "A")] } else { Vec::new() };
+    let mut things = Vec::new();
     for (j, &link) in m.joints.iter().zip(&ready.moving.joints).filter(|(j, _)| j.kind != JointKind::Fixed) {
         let (name, slides) = (&j.name, j.kind == JointKind::Slide);
         let more = known.iter().find(|k| k["name"] == json!(name));
-        let start = more.map_or(json!(0.0), |k| k["start"].clone());
+        let within = more.map(|k| &k["within"]);
         let range = json!([j.range.min, j.range.max]);
-        joints.push(json!({ "id": name, "name": name, "of": of(link), "slides": slides, "range": range, "start": start }));
-        let mut one = |quantity: &str, unit: &str, main: bool, limits: Value| {
-            readings.push(json!({
-                "id": format!("{name}.{quantity}"), "name": name, "joint": name, "of": of(link), "quantity": quantity, "unit": unit,
-                "main": main, "limits": limits,
-            }));
+        things.push(thing(json!({
+            "id": name, "kind": "joint", "unit": if slides { "m" } else { "rad" }, "range": range, "value": more.map_or(json!(0.0), |k| k["start"].clone()),
+            "of": of(link), "main": true, "slides": slides, "driven": more.is_some(),
+            "max_speed": within.map(|w| w["speed"].clone()), "max_torque": within.map(|w| w["torque"].clone()),
+        })));
+        let mut one = |quantity: &str, unit: Option<&str>, main: bool, limits: Value| {
+            let id = format!("{quantity} {name}");
+            let share = unit.is_none().then_some(true);
+            curves.push(thing(
+                json!({ "id": id, "kind": "curve", "unit": unit, "share": share, "limits": limits, "of": name, "main": main }),
+            ));
         };
-        one("angle", if slides { "m" } else { "rad" }, true, range.clone());
-        let Some(within) = more.map(|k| &k["within"]) else { continue };
+        one(if slides { "position" } else { "angle" }, Some(if slides { "m" } else { "rad" }), true, range);
+        let Some(within) = within else { continue };
         let both = |x: &Value| json!(x.as_f64().map(|x| [-x, x]));
-        one("speed", if slides { "m/s" } else { "rad/s" }, false, both(&within["speed"]));
-        one("torque", if slides { "N" } else { "N m" }, true, both(&within["torque"]));
-        one("share", "%", false, json!([0.0, 1.0]));
-        one("warm", "K", false, Value::Null);
-        one("volts", "V", false, within["volts"].clone());
+        one("speed", Some(if slides { "m/s" } else { "rad/s" }), false, both(&within["speed"]));
+        let force = if slides { ("force", "N") } else { ("torque", "Nm") };
+        one(force.0, Some(force.1), true, both(&within["torque"]));
+        // These three only this simulation knows.
+        one("load", None, false, json!([0.0, 1.0]));
+        one("warming", Some("K"), false, Value::Null);
+        one("supply", Some("V"), false, within["volts"].clone());
     }
+    let holds = |i: usize| film.links[i].parent.map(of);
+    things.extend((0..film.links.len()).map(|i| thing(json!({ "id": of(i), "kind": "link", "of": holds(i) }))));
+    let on = |u: &Unit| u.mount.map(|(l, _)| ready.moving.links[l]);
+    things.extend(m.units.iter().map(|u| {
+        let d = &m.designs[u.design];
+        thing(json!({ "id": format!("unit {}", u.name), "kind": "unit", "of": on(u).map(of), "about": d.brief }))
+    }));
+    if known.iter().any(|j| j["stops"] == json!(true)) {
+        let first = m.stops.first();
+        let presses = first.map(|s| format!("{}/{}.pressed", m.units[s.unit].name, m.designs[m.units[s.unit].design].parts[s.part].path));
+        let name = first.map_or("stop".to_string(), |s| s.name.clone());
+        things.push(thing(
+            json!({ "id": format!("stop {name}"), "kind": "stop", "main": true, "presses": presses, "within": first.map(|s| s.within) }),
+        ));
+    }
+    things.extend(curves);
     let unit = |(i, u): (usize, &Unit)| {
         let d = &m.designs[u.design];
         let board = boards.iter().position(|b| b["unit"] == json!(i));
         let children = board.map(|b| parts(d, &BTreeSet::new(), b, &format!("{}/", u.name))).unwrap_or_default();
-        let link = u.mount.map(|(l, _)| ready.moving.links[l]);
-        let at = board.map(|b| json!({ "board": b })).or(link.map(|l| json!({ "link": l, "name": u.name })));
-        json!({ "id": u.name, "name": u.name, "kind": d.name, "brief": d.brief, "folded": true, "at": at, "children": children })
+        let at = board.map(|b| json!({ "board": b })).or(on(u).map(|l| json!({ "link": l, "name": u.name })));
+        json!({ "id": format!("unit {}", u.name), "name": u.name, "kind": d.name, "brief": d.brief, "folded": true, "at": at, "children": children })
     };
-    let units = |on: Option<usize>| -> Vec<Value> {
-        m.units.iter().enumerate().filter(|(_, u)| u.mount.map(|(l, _)| ready.moving.links[l]) == on).map(unit).collect()
-    };
-    let link = |(i, l): (usize, &nihilo_motion::film::Shown)| {
-        let joint = joints.iter().find(|j| j["of"] == json!(of(i))).map(|j| j["id"].clone());
-        json!({ "id": of(i), "name": l.name, "kind": "link", "joint": joint, "at": { "link": i }, "children": units(Some(i)) })
-    };
+    let units = |link: Option<usize>| -> Vec<Value> { m.units.iter().enumerate().filter(|(_, u)| on(u) == link).map(unit).collect() };
+    let moves =
+        |i: usize| m.joints.iter().zip(&ready.moving.joints).find(|(j, l)| **l == i && j.kind != JointKind::Fixed).map(|(j, _)| &j.name);
+    let link = |(i, l): (usize, &nihilo_motion::film::Shown)| json!({ "id": of(i), "name": l.name, "kind": "link", "joint": moves(i), "at": { "link": i }, "children": units(Some(i)) });
     let plans = list(setup.map(|s| &s["plans"]));
     json!({
-        "controls": [],
-        "joints": joints,
-        "readings": readings,
-        "shows": [],
-        "terminals": [],
+        "things": things,
         "scenarios": plans.iter().map(|p| json!({ "name": p["name"], "seconds": p["seconds"] })).collect::<Vec<_>>(),
-        "stop": known.iter().any(|j| j["stops"] == json!(true)),
         "tree": film.links.iter().enumerate().map(link).chain(units(None)).collect::<Vec<_>>(),
     })
 }

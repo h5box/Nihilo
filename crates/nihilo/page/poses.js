@@ -42,9 +42,9 @@ export class PoseSource {
     if (there) (this.turning = false), this.to.clear();
     else requestAnimationFrame((t) => this.turn(t));
   }
-  value(id) { return this.at.get(id) ?? this.what().joints.find((j) => j.id === id)?.start ?? 0; }
+  value(id) { return this.at.get(id) ?? this.what().things.find((x) => x.kind === "joint" && x.id === id)?.value ?? 0; }
   row() {
-    const { readings, joints, tree } = this.what(), values = new Map(joints.map((j) => [tree.find((n) => n.id === j.of).at.link, this.value(j.id)]));
-    this.hear({ is: "row", at: this.seconds, values: Float32Array.from(readings, (r) => this.value(r.joint)), poses: posed(this.scene().links, values) });
+    const { things, tree } = this.what(), joints = things.filter((x) => x.kind === "joint"), curves = things.filter((x) => x.kind === "curve"), values = new Map(joints.map((j) => [tree.find((n) => n.id === j.of).at.link, this.value(j.id)]));
+    this.hear({ is: "row", at: this.seconds, values: Float32Array.from(curves, (c) => this.value(c.of)), poses: posed(this.scene().links, values) });
   }
 }

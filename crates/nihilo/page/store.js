@@ -31,13 +31,29 @@ export const sound = new Sound();
 /** The sheets on the right. */
 export const panels = registry();
 
+// ------------------------------------------------------------------- what there is
+
+const things = (f) => derived(() => what().things.filter(f));
+export const joints = things((x) => x.kind === "joint");
+export const curves = things((x) => x.kind === "curve");
+export const terminals = things((x) => x.kind === "terminal");
+export const shows = things((x) => ["display", "lamp", "sound"].includes(x.kind));
+export const stops = things((x) => x.kind === "stop");
+/** Whatever can be set. Somebody else may have kinds that this page does not know: they have a range, and that is enough. */
+export const controls = things((x) => (x.range || x.choices) && !["joint", "curve"].includes(x.kind));
+/** The unit for people: a share they read as a percentage. */
+export const unitOf = (x) => x?.unit ?? (x?.share ? "%" : "");
+/** What a curve is of, the first word of its name: `volts`, `angle`. */
+export const quantity = (c) => c.id.split(" ", 1)[0];
+export const placeOf = (joint) => valueOf(`${joint.slides ? "position" : "angle"} ${joint.id}`) ?? joint.value;
+
 // ------------------------------------------------------------------- numbers
 
 /** Something that is made of the numbers of the moment. */
 export const live = (f) => () => (now.beat(), f());
 /** The row that is looked at: the last one, or that below the pointer. */
 export const looked = () => (now.pointer.peek() === null ? now.row : history.rows[history.find(now.pointer.peek())]);
-export const reading = derived(() => new Map(what().readings.map((r, i) => [r.id, i])));
+export const reading = derived(() => new Map(curves().map((r, i) => [r.id, i])));
 export const valueOf = (id) => now.row?.values[reading().get(id)];
 
 // ------------------------------------------------------------------- what is where
@@ -94,10 +110,10 @@ export function pace(rate) { view.rate.set(rate), source.do({ do: "rate", rate }
 const goes = () => view.running.peek() || run(true);
 const put = (map, id, value) => (map.peek().set(id, value), map.touch());
 
-export const controlValue = (c) => now.controls().get(c.id) ?? c.now;
+export const controlValue = (c) => now.controls().get(c.id) ?? c.value;
 export function set(c, value) {
   sound.wake();
-  const was = now.controls.peek().get(c.id) ?? c.now;
+  const was = now.controls.peek().get(c.id) ?? c.value;
   if (value === was) return;
   put(now.controls, c.id, value);
   if (c.kind === "plug") sound.plug(value > 0.5);

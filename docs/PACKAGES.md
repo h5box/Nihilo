@@ -272,6 +272,8 @@ team turns it to both ends of the range, a sensor for a while, any other part fr
   promises hold with each end, also mixed by `tolerance`. Not for a temperature, a load or a hand, whose change passes (`R014`); other parts
   need no such word.
 
+- One called `noise`, or whose name ends in `-noise`, is how much of the scatter that the datasheet tells there is: 0 is none. A model that throws dice for a
+  measured value needs one: `nihilo small` compares numbers with all of them at 0.
 - `aside`: neither a hand nor the weather does it to a finished device, `stimulus hours 0 0..1 aside "1: hours go by"`. The page of `nihilo demo`
   has it, like those with `instrument` or `differs`, under what else may be different, and not among what one does. Nothing else changes.
 - `bench 100..1000`: what there is where boards are tested, `stimulus lux 0 0..65535 bench 100..1000 "light on it"`; of what pieces differ in,

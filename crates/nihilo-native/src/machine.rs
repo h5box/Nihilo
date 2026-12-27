@@ -587,6 +587,12 @@ impl Whole {
                 let s = &self.machine.stops[*stop];
                 Action::Set { part: self.there(s.unit, s.part)?, stimulus: "pressed".into(), value: 1.0, over: 0.0 }
             }
+            // Its `Send` stands beside it.
+            MachineAction::Go { .. } if self.machine.commands.is_some() => return Ok(None),
+            MachineAction::Go { .. } | MachineAction::Follow { .. } | MachineAction::LetGo => {
+                let text = "no board hears what this scenario orders its joints to do";
+                return Err(wrong(text).help("`commands hub/pc \"go {elbow}\\n\"` in the machine says how one does; without boards `nihilo sim` moves it with joints of a few numbers"));
+            }
             MachineAction::Block { .. }
             | MachineAction::Release { .. }
             | MachineAction::Load { .. }

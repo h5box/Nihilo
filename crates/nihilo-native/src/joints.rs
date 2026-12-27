@@ -8,7 +8,7 @@ use nihilo_motion::machine::Moving;
 use nihilo_motion::space::Pose;
 
 /// `None` if the expectation is not about joints.
-pub(crate) fn judge(m: &Machine, moving: &Moving, motion: &Motion, e: &MachineExpect) -> Option<CheckResult> {
+pub fn judge(m: &Machine, moving: &Moving, motion: &Motion, e: &MachineExpect) -> Option<CheckResult> {
     let seen = |joint: JointId, what: Quantity| Seen::of(m, joint, what, motion, moving.joints[joint]);
     let stands = |link: LinkId, what: Stance| -> Vec<f64> {
         let of = |i: usize| {

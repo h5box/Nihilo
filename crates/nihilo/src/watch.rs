@@ -1,6 +1,5 @@
 //! `nihilo watch`: a machine whose joints are a few numbers each, fast enough to look at.
 
-mod judge;
 pub(crate) mod page;
 
 use crate::dressed::Wardrobe;
@@ -10,7 +9,7 @@ use crate::stages::by_name;
 use crate::words::{Table, Words};
 use crate::{Context, Done, Outcome, fail};
 use nihilo_check::Feed;
-use nihilo_ir::machine::{JointKind, Machine, Safe};
+use nihilo_ir::machine::{JointKind, Machine, MachineAction, MachineScenario, Safe};
 use nihilo_ir::{Diag, Diags, Severity};
 use nihilo_lang::{CompiledMachine, Found, MachineProject, compile_machine};
 use nihilo_motion::Bodies;
@@ -33,29 +32,23 @@ pub const ONLY: &str =
 /// s
 const STEP: f64 = 5e-4;
 /// Steps between two samples of a course, and seconds between two pictures.
-const EVERY: usize = 20;
+pub const EVERY: usize = 20;
 /// Around the worst moment of a joint, s.
 const AROUND: f64 = 0.5;
 /// °C of the air: the one at which the numbers of drives were found.
 const AIR: f64 = 25.0;
-const FILE: &str = "watch.toml";
+pub const FILE: &str = "joints.toml";
 
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Watch {
-    /// Plans of `watch.toml`; all of them if none is named
+    /// Scenarios that order joints to go somewhere; all of them if none is named
     #[serde(default)]
     plans: Vec<String>,
     /// Say how far the machine is from a run in full of the same: `build/sim/SCENARIO/motion.csv`
     #[arg(long, value_name = "FILE")]
     #[serde(default)]
     against: Option<PathBuf>,
-    /// Give the hardest second of one plan to this joint alone, played in full with its circuit and firmware, and say whether it passes
-    ///
-    /// Without a name the one that was pressed hardest.
-    #[arg(long, value_name = "JOINT", num_args = 0..=1, default_missing_value = "")]
-    #[serde(default)]
-    judge: Option<String>,
     /// Also put the names of the machine, its joints and its plans on the page in the language of this table, words.zh.csv:
     /// build/watch/words.csv has all that is to be translated
     #[arg(long, value_name = "CSV")]
@@ -64,16 +57,15 @@ pub struct Watch {
     words: Option<Table>,
 }
 
-/// `watch.toml`. Seconds and SI; places are degrees, or metres of a slide.
+/// `joints.toml`. Seconds and SI; places are degrees, or metres of a slide.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Told {
+pub struct Told {
     /// From one order to the next.
     every: f64,
     kinds: BTreeMap<String, Kind>,
     /// The kind of each joint.
     joints: BTreeMap<String, String>,
-    plans: BTreeMap<String, Planned>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -97,6 +89,8 @@ struct Kind {
     every: Option<f64>,
     #[serde(default)]
     late: f64,
+    /// V at a joint whose board makes them out of its own supply, which no cable of the machine tells.
+    volts: Option<f64>,
     /// A bus of the machine that brings the orders, one after the other.
     bus: Option<String>,
     /// Of a joint for which the source has no `drive` yet.
@@ -105,37 +99,10 @@ struct Kind {
 
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Unbuilt {
-    ratio: f64,
-    rotor: f64,
-    efficiency: f64,
-}
-
-#[derive(Clone, Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Planned {
-    seconds: Option<f64>,
-    #[serde(default)]
-    start: BTreeMap<String, f64>,
-    #[serde(default)]
-    go: Vec<Go>,
-    way: Option<PathBuf>,
-    #[serde(default)]
-    stop: Vec<Press>,
-}
-
-#[derive(Clone, Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Go {
-    at: f64,
-    to: BTreeMap<String, f64>,
-}
-
-#[derive(Clone, Copy, Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Press {
-    at: f64,
-    pressed: bool,
+pub struct Unbuilt {
+    pub ratio: f64,
+    pub rotor: f64,
+    pub efficiency: f64,
 }
 
 fn wrong(what: impl std::fmt::Display) -> Diag {
@@ -143,7 +110,11 @@ fn wrong(what: impl std::fmt::Display) -> Diag {
 }
 
 impl Told {
-    fn load(root: &Path) -> Result<Told, Diag> {
+    pub fn load(root: &Path) -> Result<Told, Diag> {
+        if !root.join(FILE).is_file() && root.join("watch.toml").is_file() {
+            let help = "rename it, and write each of its plans as a `scenario` of the machine: `at 400ms go elbow 30deg`";
+            return Err(Diag::error("B010", format!("`watch.toml` is called {FILE} now and has no plans")).help(help));
+        }
         let text = std::fs::read_to_string(root.join(FILE)).map_err(|e| {
             let text = format!("cannot read {FILE} beside nihilo.toml, which says how the joints are ordered about: {e}");
             Diag::error("B010", text).help("`nihilo explain B010` says what such a file holds")
@@ -155,7 +126,7 @@ impl Told {
         }
         for (name, k) in &told.kinds {
             let fine = [k.speed, k.acceleration, k.jerk].into_iter().all(above)
-                && [k.kp, k.kd, k.torque, k.fast, k.every].into_iter().flatten().all(above)
+                && [k.kp, k.kd, k.torque, k.fast, k.every, k.volts].into_iter().flatten().all(above)
                 && [k.inertia, k.late].into_iter().all(|x| x == 0.0 || above(x))
                 && k.motor
                     .is_none_or(|m| m.ratio != 0.0 && m.ratio.is_finite() && above(m.rotor) && m.efficiency > 0.0 && m.efficiency <= 1.0);
@@ -167,27 +138,23 @@ impl Told {
     }
 }
 
+#[derive(Clone)]
 /// `nihilo_motion::watch::Show` with what the page and the text say beside it.
-struct Set {
-    show: Show,
+pub struct Set {
+    pub show: Show,
     /// Index into the joints of the machine, for each that is watched.
-    joints: Vec<usize>,
+    pub joints: Vec<usize>,
     /// The file with the numbers of each, and its gear if the source has no `drive` for it.
-    numbers: Vec<PathBuf>,
-    gears: Vec<Option<Unbuilt>>,
-    plans: Vec<(String, Plan, BTreeMap<usize, f64>)>,
+    pub numbers: Vec<PathBuf>,
+    pub gears: Vec<Option<Unbuilt>>,
+    pub plans: Vec<(String, Plan, BTreeMap<usize, f64>)>,
 }
 
 fn is_slide(m: &Machine, joint: usize) -> bool {
     m.joints[joint].kind == JointKind::Slide
 }
 
-/// rad or m of a place in the file.
-fn place(m: &Machine, joint: usize, x: f64) -> f64 {
-    if is_slide(m, joint) { x } else { x.to_radians() }
-}
-
-fn set_up(root: &Path, c: &Read, told: &Told, names: &[String]) -> Result<Set, Diags> {
+pub fn set_up(root: &Path, c: &Read, told: &Told, names: &[String]) -> Result<Set, Diags> {
     let (m, moving) = (c.machine, c.moving);
     let (mut bodies, _) = moving.alone(m);
     lies_down(&mut bodies);
@@ -246,7 +213,13 @@ fn set_up(root: &Path, c: &Read, told: &Told, names: &[String]) -> Result<Set, D
                 let text = format!("the kind `{name}` is a drive, whose orders say how stiff it is: it needs `kp` and `kd`");
                 return Err(wrong(text).into());
             }
-            (Sort::Servo(_), None, None) if k.torque.is_none() && k.fast.is_none() => Stiffness::default(),
+            (Sort::Servo(_), None, None) if k.torque.is_none() && k.fast.is_none() => {
+                // What rubs in it is in its own numbers.
+                if let Some(motor) = bodies.links[link].joint.axis_mut().and_then(|a| a.motor.as_mut()) {
+                    (motor.friction, motor.damping, motor.efficiency, motor.efficiency_back) = (0.0, 0.0, 1.0, 1.0);
+                }
+                Stiffness::default()
+            }
             (Sort::Servo(_), ..) => {
                 let text = format!(
                     "the kind `{name}` is a servo that hears a place alone: `kp`, `kd`, `torque` and `fast` stand with its numbers"
@@ -276,10 +249,10 @@ fn set_up(root: &Path, c: &Read, told: &Told, names: &[String]) -> Result<Set, D
             bus.map(|b| b.frame * *place as f64).ok_or_else(|| wrong(format!("the machine has no `bus {name}`")))
         });
         // One without a supply in the source gets what its numbers were found at.
-        let volts = match &n.sort {
-            Sort::Servo(s) => s.volts,
+        let volts = k.volts.unwrap_or(match &n.sort {
+            Sort::Servo(_) => 0.5 * (n.within.volts[0] + n.within.volts[1]),
             Sort::Drive(_) => n.within.volts[1],
-        };
+        });
         joints.push(Member {
             name: j.name.clone(),
             link,
@@ -300,71 +273,67 @@ fn set_up(root: &Path, c: &Read, told: &Told, names: &[String]) -> Result<Set, D
         from.push(k.numbers.clone());
         gears.push(k.motor);
     }
-    let there: Vec<&str> = told.plans.keys().map(String::as_str).collect();
-    let chosen = if names.is_empty() { (0..there.len()).collect() } else { by_name("plan", names, &there)? };
-    if chosen.is_empty() {
-        return Err(wrong("there is no plan").into());
-    }
+    let there: Vec<&MachineScenario> = m.scenarios.iter().filter(|sc| ordered(sc)).collect();
+    let all: Vec<&str> = there.iter().map(|sc| sc.name.as_str()).collect();
+    // Of those that nobody has named the ones in which nothing happens that these joints know nothing of.
+    let told_here = |i: &usize| crate::quick::left_out(m, there[*i]).is_empty();
+    let chosen = if names.is_empty() { (0..there.len()).filter(told_here).collect() } else { by_name("scenario", names, &all)? };
     let mut plans = Vec::new();
-    for name in chosen.into_iter().map(|i| there[i]) {
-        plans.push(planned(root, m, moving, &which, name, &told.plans[name])?);
+    for sc in chosen.into_iter().map(|i| there[i]) {
+        plans.push(planned(root, m, moving, &which, sc)?);
     }
     Ok(Set { show: Show { bodies, joints, boards, step: STEP, around: AIR }, joints: which, numbers: from, gears, plans })
 }
 
+/// Whether it orders joints about in a way that a machine of a few numbers understands.
+pub fn ordered(sc: &MachineScenario) -> bool {
+    sc.steps.iter().any(|s| matches!(s.action, MachineAction::Go { .. } | MachineAction::Follow { .. } | MachineAction::LetGo))
+}
+
+/// Of a scenario what joints are ordered to do, and the stops.
 fn planned(
     root: &Path,
     m: &Machine,
     moving: &Moving,
     which: &[usize],
-    name: &str,
-    p: &Planned,
+    sc: &MachineScenario,
 ) -> Result<(String, Plan, BTreeMap<usize, f64>), Diags> {
-    let wrong = |what: String| Diags::from(wrong(format!("plan `{name}`: {what}")));
-    // By joint, and all of them inside of their ranges.
-    let places = |all: &BTreeMap<String, f64>| {
-        let mut out: Vec<Option<f64>> = vec![None; which.len()];
-        for (joint, x) in all {
-            let Some(i) = which.iter().position(|&i| m.joints[i].name == *joint) else {
-                return Err(wrong(format!("the machine has no joint `{joint}` that moves")));
-            };
-            let (at, range) = (place(m, which[i], *x), &m.joints[which[i]].range);
-            if !at.is_finite() || at < range.min - 1e-9 || at > range.max + 1e-9 {
-                return Err(wrong(format!("`{joint}` cannot go to {x}: its `range` ends before")));
-            }
-            out[i] = Some(at);
-        }
-        Ok(out)
+    let watched = |joint: usize| {
+        let said = || Diag::error("B010", format!("{FILE}: it has no kind for `{}`", m.joints[joint].name));
+        which.iter().position(|&i| i == joint).ok_or_else(said)
     };
-    let start = places(&p.start)?.into_iter().enumerate().filter_map(|(i, x)| Some((i, x?))).collect();
-    let mut plan = Plan { seconds: p.seconds.unwrap_or(0.0), ..Plan::default() };
-    match (&p.way, p.go.is_empty()) {
-        (Some(file), true) => {
-            let shown = file.display().to_string();
-            let text = std::fs::read_to_string(root.join(file)).map_err(|e| wrong(format!("cannot read {shown}: {e}")))?;
-            let way = play::read(m, moving, &shown, &text)?;
-            let first = way.motion.at[0];
-            for (i, at) in way.motion.at.iter().enumerate() {
-                plan.way.push((at - first, which.iter().map(|&j| way.motion.links[moving.joints[j]].angle[i]).collect()));
+    let mut start = BTreeMap::new();
+    for (&joint, &at) in &sc.pose {
+        start.insert(watched(joint)?, at);
+    }
+    let mut plan = Plan { seconds: sc.duration, ..Plan::default() };
+    for s in &sc.steps {
+        match &s.action {
+            MachineAction::Go { to } => {
+                let mut places: Vec<Option<f64>> = vec![None; which.len()];
+                for (joint, x) in to {
+                    places[watched(*joint)?] = Some(*x);
+                }
+                plan.goals.push((s.at, places));
             }
-            plan.seconds = p.seconds.unwrap_or(way.motion.at[way.motion.at.len() - 1] - first);
-        }
-        (Some(_), false) => return Err(wrong("it has a `way` and goes somewhere besides; one of them is enough".into())),
-        (None, _) => {
-            for g in &p.go {
-                plan.goals.push((g.at, places(&g.to)?));
+            MachineAction::Follow { file } => {
+                let wrong = |e: String| Diag::error("B010", format!("{}: {e}", sc.name)).at_opt(sc.origin.as_ref());
+                let text = std::fs::read_to_string(root.join(file)).map_err(|e| wrong(format!("cannot read {file}: {e}")))?;
+                let way = play::read(m, moving, file, &text)?;
+                let first = way.motion.at[0];
+                for (i, at) in way.motion.at.iter().enumerate() {
+                    plan.way.push((s.at + at - first, which.iter().map(|&j| way.motion.links[moving.joints[j]].angle[i]).collect()));
+                }
             }
+            MachineAction::Stop { .. } | MachineAction::LetGo => plan.stops.push((s.at, true)),
+            _ => {}
         }
     }
-    plan.stops = p.stop.iter().map(|s| (s.at, s.pressed)).collect();
-    let rising = |all: Vec<f64>| all.first().is_none_or(|t| *t >= 0.0) && all.is_sorted();
-    if !(plan.seconds > 0.0 && plan.seconds <= play::LONGEST) {
-        return Err(wrong(format!("`seconds` has to be above 0 and {} at the most", play::LONGEST)));
+    if !plan.way.is_empty() && !plan.goals.is_empty() {
+        let text = format!("{} follows a way and goes somewhere besides; one of them is enough", sc.name);
+        return Err(Diag::error("B010", text).at_opt(sc.origin.as_ref()).into());
     }
-    if !rising(plan.goals.iter().map(|g| g.0).collect()) || !rising(plan.stops.iter().map(|s| s.0).collect()) {
-        return Err(wrong("what it does has to stand in the order of time".into()));
-    }
-    Ok((name.to_string(), plan, start))
+    Ok((sc.name.clone(), plan, start))
 }
 
 /// The machine with `main`, for this computer or a page.
@@ -380,14 +349,24 @@ fn built(show: &Show, main: (&'static str, &str), cc: &Cc, host: Host) -> Result
 }
 
 /// The program that plays plans to a machine.
-fn program(show: &Show, cache: &Path) -> Result<PathBuf, Diags> {
+pub fn program(show: &Show, cache: &Path) -> Result<PathBuf, Diags> {
     built(show, WATCHER, &Cc::new(cache)?, Host::here())
 }
 
+/// What happens to a machine whose joints are a few numbers each.
+pub fn look(program: &Path, show: &Show, plan: &Plan, samples: Samples, ctx: &Context) -> Result<Seen, Diag> {
+    let answer = crate::fit::play(program, &show.ask(plan, samples), &ctx.cancel);
+    let lost = || match ctx.cancelled() {
+        true => Diag::error("T011", "interrupted"),
+        false => Diag::error("T013", "the program that moves the machine broke off"),
+    };
+    answer.and_then(|a| show.hear(plan, samples, &a)).ok_or_else(lost)
+}
+
 /// A machine that has been read, and its bodies.
-struct Read<'a> {
-    machine: &'a Machine,
-    moving: &'a Moving,
+pub struct Read<'a> {
+    pub machine: &'a Machine,
+    pub moving: &'a Moving,
 }
 
 fn table(set: &Set, m: &Machine, seen: &Seen) -> String {
@@ -430,7 +409,7 @@ fn seconds_of(j: &Member, k: usize, seen: &Seen) -> String {
 }
 
 /// The film of what was seen.
-fn film(m: &Machine, moving: &Moving, dressed: &Wardrobe, set: &Set, seen: &Seen, title: &str) -> String {
+pub fn film(m: &Machine, moving: &Moving, dressed: &Wardrobe, set: &Set, seen: &Seen, title: &str) -> String {
     let count = seen.at.len();
     let pictures: Vec<Vec<Pose>> = (0..count).map(|k| poses(&set.show.bodies, &angles(set, seen, k), seen.base[k])).collect();
     let mut film = Film::new(&set.show.bodies, EVERY as f64 * STEP, &pictures);
@@ -507,7 +486,7 @@ fn unchanging(m: &Machine, set: &Set) -> Value {
         "step": STEP,
         "links": set.show.bodies.links.iter().map(|l| &l.name).collect::<Vec<_>>(),
         "joints": joints.collect::<Vec<_>>(),
-        "stop": "After an emergency stop a drive brakes by its shorted windings at once, how long its relays take is not in it; a servo turns freely.",
+        "stop": "After an emergency stop a drive brakes by its shorted windings at once, how long its relays take is not in it; in a servo only its gears rub.",
     })
 }
 
@@ -569,10 +548,6 @@ impl Watch {
                 return fail(Diag::error("E002", "this is a device, and it has no joints").help(help));
             }
         };
-        if self.judge.is_some() && self.plans.len() != 1 {
-            let help = "name the plan first: `nihilo watch move --judge elbow`, or `--judge` alone for the joint that is pressed hardest";
-            return fail(Diag::error("T002", "`--judge` plays the seconds of one plan").help(help));
-        }
         if self.against.is_some() && self.plans.len() != 1 {
             return fail(
                 Diag::error("T002", "`--against` compares one plan with one run").help("name the plan: `nihilo watch move --against FILE`"),
@@ -586,6 +561,10 @@ impl Watch {
         };
         let Loaded { c, moving, set } = &loaded;
         let m = loaded.machine();
+        if set.plans.is_empty() && !m.scenarios.iter().any(ordered) {
+            let help = "`at 400ms go elbow 30deg` in a `scenario` of the machine does";
+            return fail(Diag::error("B010", "no scenario orders a joint to go anywhere").help(help));
+        }
         let build = project.root.join("build");
         let cache = std::env::var_os("NIHILO_CACHE").map_or_else(|| build.join("cache"), PathBuf::from);
         let dir = build.join("watch");
@@ -625,24 +604,14 @@ impl Watch {
             });
             let _ = writeln!(text, "  {}\n    behind {}:1: {far}", n.about, n.ratio.abs());
         }
-        let (mut results, mut failed_alone) = (Vec::new(), false);
+        let mut results = Vec::new();
         for (name, plan, start) in &set.plans {
             let mut show = set.show.clone();
             start.iter().for_each(|(&j, &at)| show.joints[j].start = at);
-            let set = Set { show, joints: set.joints.clone(), numbers: set.numbers.clone(), gears: set.gears.clone(), plans: Vec::new() };
+            let set = Set { show, plans: Vec::new(), ..set.clone() };
             ctx.watch().say(format!("moving through {name}"));
             let program = program(&set.show, &cache)?;
-            let look = |samples: Samples| -> Result<Seen, Diag> {
-                let answer = crate::fit::play(&program, &set.show.ask(plan, samples), &ctx.cancel);
-                let lost = || {
-                    if ctx.cancelled() {
-                        Diag::error("T011", "interrupted")
-                    } else {
-                        Diag::error("T013", "the program that moves the machine broke off")
-                    }
-                };
-                answer.and_then(|a| set.show.hear(plan, samples, &a)).ok_or_else(lost)
-            };
+            let look = |samples: Samples| look(&program, &set.show, plan, samples, ctx);
             let seen = look(Samples { every: EVERY, from: 0.0, to: plan.seconds })?;
             let mut write = |file: String, bytes: String| -> Result<(), Diag> {
                 nihilo_lang::replace_file(&dir.join(&file), bytes).map_err(failed)?;
@@ -699,33 +668,6 @@ impl Watch {
                 let joints: BTreeMap<&str, f64> = set.show.joints.iter().map(|j| j.name.as_str()).zip(a.joints.iter().copied()).collect();
                 result["against"] = json!({ "file": file, "seconds": a.seconds, "link": link, "metres": far, "at": at, "joints": joints });
             }
-            if let Some(name) = &self.judge {
-                let names: Vec<&str> = set.show.joints.iter().map(|j| j.name.as_str()).collect();
-                let pressed: Vec<judge::Pressed> = set.show.joints.iter().enumerate().map(|(k, j)| judge::pressed(j, k, &seen)).collect();
-                let k = if name.is_empty() {
-                    let mut all: Vec<usize> = (0..names.len()).collect();
-                    all.sort_by(|a, b| pressed[*b].share.total_cmp(&pressed[*a].share).then(a.cmp(b)));
-                    let able = |k: &usize| set.show.joints[*k].numbers.alone.is_some();
-                    let first = all.iter().position(able).ok_or_else(|| judge::nobody(&names))?;
-                    let (k, before) = (all[first], &all[..first]);
-                    let _ = writeln!(text, "  {} was pressed hardest, to {:.0} % of its numbers", names[k], pressed[k].share * 100.0);
-                    if !before.is_empty() {
-                        let all: Vec<String> =
-                            before.iter().map(|b| format!("{} to {:.0} %", names[*b], pressed[*b].share * 100.0)).collect();
-                        let _ = writeln!(text, "    but for {}, which nobody can judge alone", all.join(", "));
-                    }
-                    k
-                } else {
-                    by_name("joint", std::slice::from_ref(name), &names)?[0]
-                };
-                let most = pressed[k].at;
-                let around = Samples { every: 1, from: (most - AROUND).max(0.0), to: (most + AROUND).min(plan.seconds) };
-                let judged = judge::judge(c, &project.root, &set, k, &look(around)?, ctx)?;
-                text += &judged.text;
-                diags.extend(judged.diags);
-                failed_alone |= !judged.passed;
-                result["judged"] = judged.result;
-            }
             results.push(result);
         }
         text += &dressed.told();
@@ -733,6 +675,6 @@ impl Watch {
             let _ = writeln!(text, "wrote {f}");
         }
         let result = json!({ "only": ONLY, "machine": m.name, "plans": results, "files": files });
-        Ok(Outcome { failed: failed_alone, diags, sources: loaded.c.sources, text, result, ..Outcome::default() })
+        Ok(Outcome { diags, sources: loaded.c.sources, text, result, ..Outcome::default() })
     }
 }

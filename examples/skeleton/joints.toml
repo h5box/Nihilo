@@ -1,4 +1,4 @@
-# How `nihilo watch` moves this made-up body. `nihilo explain B010` says what each line means.
+# How the joints of this made-up body are ordered about, for `nihilo sim` and whoever looks at it. `nihilo explain B010` says what each line means.
 every = 0.002
 
 # The drive of examples/joint24, behind twice its gear.
@@ -15,7 +15,7 @@ motor = { ratio = 30, rotor = 5.6e-5, efficiency = 0.75 }
 numbers = "../joint24/watched.json"
 kp = 80
 kd = 2
-speed = 2
+speed = 1.5
 acceleration = 8
 jerk = 100
 weight = true
@@ -54,16 +54,3 @@ right_elbow = "light"
 right_wrist_yaw = "light"
 right_wrist_pitch = "light"
 right_wrist_roll = "light"
-
-# Down on its knees by 40 degrees and up again, the arms ahead; then it waves.
-[plans.squat]
-seconds = 10
-go = [
-    { at = 0.5, to = { left_hip_pitch = -20, left_knee = 40, left_ankle_pitch = -20, left_shoulder_pitch = -50, right_hip_pitch = -20, right_knee = 40, right_ankle_pitch = -20, right_shoulder_pitch = -50 } },
-    { at = 3, to = { left_hip_pitch = 0, left_knee = 0, left_ankle_pitch = 0, left_shoulder_pitch = 0, right_hip_pitch = 0, right_knee = 0, right_ankle_pitch = 0, right_shoulder_pitch = 0 } },
-    { at = 5.5, to = { left_hip_pitch = 0, left_knee = 0, left_ankle_pitch = 0, left_shoulder_pitch = 0, right_hip_pitch = 0, right_knee = 0, right_ankle_pitch = 0, right_shoulder_pitch = 0, right_shoulder_roll = -110, right_elbow = -60, neck_yaw = 25 } },
-    { at = 7, to = { right_shoulder_yaw = -20 } },
-    { at = 7.6, to = { right_shoulder_yaw = 20 } },
-    { at = 8.2, to = { right_shoulder_yaw = -20 } },
-    { at = 8.8, to = { right_shoulder_yaw = 0 } },
-]
