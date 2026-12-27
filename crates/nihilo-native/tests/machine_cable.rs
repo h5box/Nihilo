@@ -831,3 +831,78 @@ fn regulators_in_a_row_beside_a_switch() {
         assert!(wrong.is_empty(), "{wrong}");
     }
 }
+
+const DESK: &str = "use passive, power/ap63203, inductor/srn4018, connector/plug-3mm81, world/bench-touch
+device Desk {
+    net V24 24V
+    net V3V3 3.3V
+    net GND ground
+    feed: Plug2
+    feed.P1 -- V24
+    feed.P2 -- GND
+    j: Plug2
+    j.P1 -- V24
+    j.P2 -- GND
+    V24 -- cin: Cap(4.7uF, volts: 50V) -- GND
+    buck: Ap63203wu7
+    buck.VIN -- V24
+    buck.EN -- V24
+    buck.GND -- GND
+    buck.SW -- coil: Srn4018(4.7uH) -- V3V3
+    buck.FB -- V3V3
+    V3V3 -- cout1: Cap(22uF, volts: 10V) -- GND
+    V3V3 -- cout2: Cap(22uF, volts: 10V) -- GND
+    V3V3 -- rload: Res(LOAD) -- GND
+    harness {
+        psu: Source
+        psu.P -- feed.P1
+        psu.N -- GND
+    }
+    limits { supply-current 1A }
+}
+";
+const FAR_END: &str = "use passive, connector/plug-3mm81
+device FarEnd {
+    net V24 24V
+    net GND ground
+    j: Plug2
+    j.P1 -- V24
+    j.P2 -- GND
+    V24 -- r: Res(10k) -- GND
+    limits { supply-current 5mA }
+}
+";
+const PAIR: &str = "use desk, last
+machine Pair {
+    desk: Desk { with psu }
+    last: FarEnd
+    cable tail from desk/j to last/j { length 1000mm; section 0.5mm2; wire P1 to P1; wire P2 to P2 }
+    limits { ambient -10C..40C }
+}
+scenario all for 1s {
+    expect volts desk/V3V3 3.2V..3.4V from 60ms
+}
+";
+
+/// A converter that rests between its bursts beside a cable: the supplies go at paces of their own, and what the coil gives in a long step
+/// has to be what the net behind it hears of.
+#[test]
+fn a_converter_that_rests_beside_a_cable() {
+    for load in ["330ohm", "1k", "10k"] {
+        let root = written(
+            &format!("machine-rests-{load}"),
+            &[
+                ("nihilo.toml", "[machine]\nname = \"pair\"\n"),
+                ("hw/main.nhl", PAIR),
+                ("desk/nihilo.toml", "[device]\nname = \"desk\"\n"),
+                ("desk/hw/main.nhl", &DESK.replace("LOAD", load)),
+                ("last/nihilo.toml", "[device]\nname = \"last\"\n"),
+                ("last/hw/main.nhl", FAR_END),
+            ],
+        );
+        let m = made(&root);
+        let r = m.play(&m.with("all", &[]), Fidelity::Fast, &["desk/V3V3"]).report;
+        println!("{load}: {:?} {:.3} s", r.checks.iter().map(|c| &c.measured).collect::<Vec<_>>(), r.host_seconds);
+        assert!(r.passed, "{load}: {:#?}", r.checks);
+    }
+}

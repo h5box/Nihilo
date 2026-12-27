@@ -316,6 +316,9 @@ impl Groups {
 /// A net with so much to ground hardly moves within a step, whatever draws from it, F.
 const FIRM: f64 = 10e-6;
 
+/// s. What a coil with its resistance and the capacitor at its end take less than to settle is one with that end.
+const TIED: f64 = 1e-3;
+
 /// A net with less goes wherever the coil of a cable pulls it, F.
 const LOOSE: f64 = 1e-6;
 
@@ -957,7 +960,8 @@ impl<'d> Plan<'d> {
                 members.entry(g).or_default().push(n);
             }
         }
-        let (supplies, draws) = self.apart(supply, &within);
+        let ties = self.tied_by_coils(&within, &mut groups);
+        let (supplies, draws) = self.apart(supply, &within, &ties);
         self.supplies = supplies.len();
         let supplies = self.add_cables(supplies, &draws, &mut members);
         self.turn_cables(&supplies);
@@ -1008,7 +1012,7 @@ impl<'d> Plan<'d> {
     /// Two things keep supplies apart. What the parts of a machine feel of each other comes through the inductance of
     /// its wires. And a net with much to ground is a rail for all but those who have most to do with it, as a supply
     /// is one for a signal, so each can go at its own pace.
-    fn apart(&self, supply: Vec<NodeId>, within: &BTreeSet<NodeId>) -> (Vec<Vec<NodeId>>, Draws) {
+    fn apart(&self, supply: Vec<NodeId>, within: &BTreeSet<NodeId>, ties: &[Vec<NodeId>]) -> (Vec<Vec<NodeId>>, Draws) {
         if !self.parted && !self.elements.iter().any(|e| self.is_cable(e)) {
             return (vec![supply], Draws::new());
         }
@@ -1045,6 +1049,10 @@ impl<'d> Plan<'d> {
                 }
             }
         }
+        // The coil of a converter ties its output to its input in the same way.
+        for tie in ties {
+            tie.windows(2).for_each(|w| together.join(w[0], w[1]));
+        }
         let mut found: Vec<Vec<NodeId>> = Vec::new();
         let mut draws = Draws::new();
         self.give_firm(&firm, within, &mut together, &mut draws);
@@ -1068,6 +1076,26 @@ impl<'d> Plan<'d> {
         let draws = draws.iter().filter_map(|(who, from)| Some((place(*who)?, place(*from)?))).collect();
         let found = by_hold.iter().map(|k| std::mem::take(&mut found[*k])).collect();
         in_order(found, &draws).expect("give_firm() leaves no circle")
+    }
+
+    /// The supplies that the coil of a converter lies between, with what else hangs there. While it conducts, its resistance and the
+    /// capacitor behind it settle within microseconds, and in steps of milliseconds each side would answer to where the other was.
+    fn tied_by_coils(&self, within: &BTreeSet<NodeId>, groups: &mut Groups) -> Vec<Vec<NodeId>> {
+        let is_free = |n: &NodeId| *n != self.ground && !within.contains(n);
+        let mut homes: BTreeSet<usize> = BTreeSet::new();
+        for e in self.elements.iter().filter(|e| e.kind == ElementKind::Inductor && !self.is_cable(e)) {
+            let ohms = self.definition(e).params.get("dcr").copied().unwrap_or(0.0);
+            let quick = |n: &NodeId| within.contains(n) && ohms * self.holds_alone(*n) < TIED;
+            if e.nodes.iter().any(quick) {
+                homes.extend(e.nodes.iter().copied().filter(is_free).map(|n| groups.find(n)));
+            }
+        }
+        let mut ends = |g: usize| -> Vec<NodeId> {
+            let beside = self.elements.iter().filter(|e| !self.is_cable(e) && e.carrying().any(|n| is_free(&n) && groups.find(n) == g));
+            let found: BTreeSet<NodeId> = beside.flat_map(|e| e.nodes.iter().copied()).filter(|n| within.contains(n)).collect();
+            found.into_iter().collect()
+        };
+        homes.into_iter().map(&mut ends).filter(|nodes| nodes.len() > 1).collect()
     }
 
     /// Joins each firm net to those who have most to do with it. The others draw from it, but nobody from one who
