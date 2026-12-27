@@ -4,7 +4,7 @@
 - `watts` is 1.75 W at TA = 25 °C (minimum pad, Note 1), not 20 W at TC = 25 °C; `IB` max is 120 mA; HBM ESD Class 3B > 8000 V (p1).
 - Electrical characteristics (p3) are at TC = 25 °C, not TA; Note 2 (≤300 µs, ≤2% duty) is attached only to `VBE(sat)`.
 - Page 1 Features states `hFE = 2500` typ at `IC = 4 A` (no `VCE`); p3 table has no Typ column, so `typical` is `-`.
-- Figure 13 (p7) shows two series base-emitter shunt resistors (`≈ 8 k` and `≈ 120` Ω) plus an anti-parallel C-E diode; `shunt_ohms` records `8 kohm`.
+- Figure 13 (p7) shows two series base-emitter shunt resistors (`≈ 8 k` and `≈ 120` Ω, no `Ω` printed) plus an anti-parallel C-E diode; `shunt_ohms` is `-` (neither spans B-E alone, matching TIP120).
 - `Cib` appears only in Figure 8 curve (p5), so `input_capacitance` is `-`.
 - `case.csv` uses `L` for `lead_length` (`L1 = 2.90 REF`), `b` for `lead_width` (`b2 = 0.72–1.14` upper shoulder), `Z` for `below_across`, `b3`/`L3` for `tab_width`/`tab_length`.
 - Footprint (p9) prints 6.17 mm outer span across pads 1 and 3; `land_pitch`, `land_centres`, and `land_outer` are not printed and left `-`.

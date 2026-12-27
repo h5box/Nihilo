@@ -921,7 +921,7 @@ op-amp/TLV8802,pins.csv,TLV8801DBVR: pad 3,confirmed
 op-amp/TLV8802,limits.csv,TLV8801DBVR: absolute,confirmed
 op-amp/TLV8802,limits.csv,TLV8801DBVR: over-supply,confirmed
 connector/MC-1.5-G,values.csv,1803280: ratings,
-mosfet/CSD25310Q2,values.csv,case_amps_package,
+mosfet/CSD25310Q2,values.csv,case_amps_package,confirmed
 switch/D2F,values.csv,D2F-L: contact_ohms,
 switch/JS202011,values.csv,closes,
 switch/PCM12,values.csv,closes,
@@ -970,8 +970,8 @@ comparator/LM2903,source.csv,LM393D,confirmed
 comparator/LM2903,source.csv,LM393DR,confirmed
 comparator/TLV3012,limits.csv,operating IN+,confirmed
 comparator/TLV3012,limits.csv,operating IN-,confirmed
-comparator/TLV3201,values.csv,delay_falling,
-comparator/TLV3201,values.csv,delay_rising,
+comparator/TLV3201,values.csv,delay_falling,corrected
+comparator/TLV3201,values.csv,delay_rising,corrected
 comparator/TLV7031,pins.csv,TLV7031DBVR: pad 1,confirmed
 comparator/TLV7031,limits.csv,TLV7031DBVR: max,confirmed
 comparator/TLV7031,values.csv,supply_current_of,confirmed
@@ -982,13 +982,13 @@ linear-regulator/LM1085,case.csv,land_below_along,corrected
 linear-regulator/LM1085,case.csv,land_tab_width,corrected
 linear-regulator/LM1085,case.csv,land_tab_length,corrected
 linear-regulator/LP2951,values.csv,shutdown_current,
-linear-regulator/TPS7A91,values.csv,input_capacitor,
-linear-regulator/TPS7A91,values.csv,output_capacitor,
-bipolar/BCP56,pins.csv,pads,
-bipolar/BCP56,case.csv,tab_length,
-bipolar/MJD122,values.csv,shunt_ohms,
-bipolar/MJD44H11,pins.csv,pads,
-bipolar/MJD44H11,case.csv,tab_length,
+linear-regulator/TPS7A91,values.csv,input_capacitor,confirmed
+linear-regulator/TPS7A91,values.csv,output_capacitor,confirmed
+bipolar/BCP56,pins.csv,pads,confirmed
+bipolar/BCP56,case.csv,tab_length,corrected
+bipolar/MJD122,values.csv,shunt_ohms,corrected
+bipolar/MJD44H11,pins.csv,pads,confirmed
+bipolar/MJD44H11,case.csv,tab_length,confirmed
 bipolar/PBSS4350T,source.csv,document,confirmed
 bipolar/PBSS4350T,source.csv,revision,confirmed
 bipolar/PBSS4350T,source.csv,"PBSS4350T,215",corrected
@@ -1005,8 +1005,8 @@ mosfet/IRF540N,case.csv,tab_width,
 mosfet/IRF9540N,pins.csv,pads,
 mosfet/IRLZ44N,source.csv,document,
 mosfet/IRLZ44N,case.csv,tab_width,
-mosfet/SSM6N7002KFU,source.csv,revision,
-mosfet/SSM6N7002KFU,limits.csv,junction,
+mosfet/SSM6N7002KFU,source.csv,revision,confirmed
+mosfet/SSM6N7002KFU,limits.csv,junction,confirmed
 analog-switch/CD4053B,limits.csv,amps,corrected
 analog-switch/CD4053B,limits.csv,absolute BY IN/OUT,corrected
 analog-switch/CD4053B,limits.csv,absolute BX IN/OUT,corrected

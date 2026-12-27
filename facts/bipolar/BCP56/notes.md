@@ -6,4 +6,4 @@
 - `S` and `NSV` order-number prefixes (p5) denote AEC-Q101 automotive qualification; `BCP56-10T3G` is listed in a separate `DISCONTINUED` table (p5).
 - `BCP56T1G` is the unranked `BCP56` gain group (`hFE` 40–250 at 150 mA, 2 V); `-10` and `-16` ranks differ (`gain=63..160` and `100..250`).
 - Case outline is in separate onsemi document `98ASB42680B` (`CASE 318E-04`, Issue R, `STYLE 1`, 2 pages).
-- In `318e-04.pdf` p1 Detail A, `lead_length` is foot length `L` (0.20 mm min), not overall lead extension `L1` (1.50/1.75/2.00 mm); no separate tab foot length is given.
+- In `318e-04.pdf` B1, `lead_length` and `tab_length` both use Detail A foot length `L` (0.20 mm min), since both sides share one symmetric profile (no separate tab `L`; `L1` is 1.50–2.00 mm).

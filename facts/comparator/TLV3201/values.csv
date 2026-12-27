@@ -10,10 +10,10 @@ all,hysteresis,-,1.2,-,mV,vcc=5V,5
 all,bias_current,-,1,50,pA,vcc=5V vcm=2.5V ta=25C,5
 all,common_low,-0.2,-,-,V,vcc=5V ta=-40C..125C,5
 all,common_high,-,-,0.2,V,vcc=5V ta=-40C..125C,5
-all,delay_falling,-,45,50,ns,overdrive=20mV; vcc=5V cl=15pF,5
-all,delay_falling,-,42,55,ns,overdrive=100mV; vcc=5V cl=15pF typ 25C most -40C..125C,5
-all,delay_rising,-,47,50,ns,overdrive=20mV; vcc=5V cl=15pF,5
-all,delay_rising,-,43,55,ns,overdrive=100mV; vcc=5V cl=15pF typ 25C most -40C..125C,5
+all,delay_falling,-,45,55,ns,overdrive=20mV; vcc=5V cl=15pF most -40C..125C,5
+all,delay_falling,-,42,55,ns,overdrive=100mV; vcc=5V cl=15pF most -40C..125C,5
+all,delay_rising,-,47,55,ns,overdrive=20mV; vcc=5V cl=15pF most -40C..125C,5
+all,delay_rising,-,43,55,ns,overdrive=100mV; vcc=5V cl=15pF most -40C..125C,5
 all,output_low,-,175,225,mV,isink=4mA; vcc=5V typ 25C most -40C..125C,5
 all,output_high,-,120,170,mV,isource=4mA; vcc=5V typ 25C most -40C..125C,5
 all,supply_current,-,40,65,uA,vcc=5V; typ 25C most -40C..125C,5

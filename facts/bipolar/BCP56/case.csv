@@ -12,7 +12,7 @@ SOT-223,leads_down,-,-,-,mm,-
 SOT-223,below_across,-,-,-,mm,-
 SOT-223,below_along,-,-,-,mm,-
 SOT-223,tab_width,2.90,3.06,3.20,mm,B1
-SOT-223,tab_length,-,-,-,mm,-
+SOT-223,tab_length,0.20,-,-,mm,B1
 SOT-223,land_pitch,-,2.30,-,mm,B1
 SOT-223,land_centres,-,6.30,-,mm,B1
 SOT-223,land_outer,-,-,-,mm,-
