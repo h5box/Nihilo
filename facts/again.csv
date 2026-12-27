@@ -291,11 +291,11 @@ linear-regulator/TLV767,source.csv,TLV76701DRVR,
 linear-regulator/TLV767,source.csv,TLV76701DRVT,
 linear-regulator/TLV767,values.csv,TLV76733DRVR: dropout,
 linear-regulator/TLV767,values.csv,line_regulation,
-linear-regulator/TPS7A25,source.csv,TPS7A2501DRVR,
-linear-regulator/TPS7A25,limits.csv,TPS7A2533DRVR: operating,
-linear-regulator/TPS7A25,limits.csv,operating,
-linear-regulator/TPS7A25,limits.csv,TPS7A2501DRVR: absolute OUT,
-linear-regulator/TPS7A25,limits.csv,TPS7A2501DRVR: operating,
+linear-regulator/TPS7A25,source.csv,TPS7A2501DRVR,confirmed
+linear-regulator/TPS7A25,limits.csv,TPS7A2533DRVR: operating,confirmed
+linear-regulator/TPS7A25,limits.csv,operating,confirmed
+linear-regulator/TPS7A25,limits.csv,TPS7A2501DRVR: absolute OUT,confirmed
+linear-regulator/TPS7A25,limits.csv,TPS7A2501DRVR: operating,confirmed
 linear-regulator/XC6206,source.csv,revision,
 linear-regulator/XC6206,values.csv,line_regulation,
 linear-regulator/XC6206,case.csv,height,
@@ -395,13 +395,13 @@ gate-driver/DRV8329,values.csv,theta_jb,confirmed
 gate-driver/DRV8329,values.csv,theta_jc_bottom,confirmed
 gate-driver/DRV8329,values.csv,counts_from,confirmed
 gate-driver/LM5108,values.csv,pullup_ohms,
-gate-driver/UCC27201A,case.csv,UCC27201ADDAR: below_across,
-gate-driver/UCC27201A,case.csv,UCC27201ADDAR: below_along,
-gate-driver/UCC27201A,case.csv,UCC27201ADDAR: land_centres,
-gate-driver/UCC27201A,case.csv,UCC27201ADDAR: land_length,
-gate-driver/UCC27201A,case.csv,UCC27201ADDAR: land_width,
-gate-driver/UCC27201A,case.csv,UCC27201ADDAR: land_below_across,
-gate-driver/UCC27201A,case.csv,UCC27201ADDAR: land_below_along,
+gate-driver/UCC27201A,case.csv,UCC27201ADDAR: below_across,confirmed
+gate-driver/UCC27201A,case.csv,UCC27201ADDAR: below_along,confirmed
+gate-driver/UCC27201A,case.csv,UCC27201ADDAR: land_centres,confirmed
+gate-driver/UCC27201A,case.csv,UCC27201ADDAR: land_length,confirmed
+gate-driver/UCC27201A,case.csv,UCC27201ADDAR: land_width,confirmed
+gate-driver/UCC27201A,case.csv,UCC27201ADDAR: land_below_across,confirmed
+gate-driver/UCC27201A,case.csv,UCC27201ADDAR: land_below_along,confirmed
 connector/430450,source.csv,document,
 connector/430450,source.csv,revision,
 connector/430450,values.csv,ratings,
@@ -478,10 +478,10 @@ cell/INR18650-P28A,values.csv,capacity,
 cell/INR18650-P28A,values.csv,charge_current,
 cell/INR18650-P30B,source.csv,revision,
 cell/INR18650-P30B,limits.csv,amps,
-cell/INR21700-P42A,source.csv,revision,
-cell/INR21700-P42A,case.csv,body_across,
-cell/INR21700-P42A,case.csv,body_along,
-cell/INR21700-P42A,case.csv,height,
+cell/INR21700-P42A,source.csv,revision,confirmed
+cell/INR21700-P42A,case.csv,body_across,confirmed
+cell/INR21700-P42A,case.csv,body_along,confirmed
+cell/INR21700-P42A,case.csv,height,confirmed
 cell/INR21700-P45B,values.csv,discharge_curve,
 cell/L91,source.csv,document,
 cell/L91,values.csv,cutoff_voltage,
@@ -500,12 +500,12 @@ charger/CN3791,source.csv,CN3791,
 charger/CN3791,values.csv,charge_voltage,
 charger/CN3791,values.csv,lockout_rise,
 charger/CN3791,values.csv,lockout_fall,
-charger/LT3652,source.csv,document,
-charger/LT3652,source.csv,revision,
-charger/LT3652,limits.csv,over-supply,
-charger/LT3652,values.csv,charge_voltage,
-charger/LT3652,values.csv,counts_from,
-charger/LT3652,case.csv,LT3652EMSE#PBF: land_outer,
+charger/LT3652,source.csv,document,confirmed
+charger/LT3652,source.csv,revision,confirmed
+charger/LT3652,limits.csv,over-supply,corrected
+charger/LT3652,values.csv,charge_voltage,confirmed
+charger/LT3652,values.csv,counts_from,confirmed
+charger/LT3652,case.csv,LT3652EMSE#PBF: land_outer,confirmed
 charger/TP5100,source.csv,revision,
 charger/TP5100,limits.csv,amps,
 charger/TP5100,values.csv,slow_current,
@@ -655,12 +655,12 @@ step-down/LT8610,values.csv,shutdown_temperature,
 step-down/LT8610,case.csv,land_outer,
 step-down/SY8205,values.csv,enable_rise,
 step-down/TPS56339,values.csv,enable_current,
-step-down/XL4015,limits.csv,absolute EP,
-step-down/XL4015,limits.csv,over-supply,
-step-down/XL4015,values.csv,light_load,
-step-down/XL4015,values.csv,input_capacitor,
-step-down/XL4015,values.csv,output_capacitor,
-step-down/XL4015,values.csv,counts_from,
+step-down/XL4015,limits.csv,absolute EP,confirmed
+step-down/XL4015,limits.csv,over-supply,confirmed
+step-down/XL4015,values.csv,light_load,confirmed
+step-down/XL4015,values.csv,input_capacitor,confirmed
+step-down/XL4015,values.csv,output_capacitor,confirmed
+step-down/XL4015,values.csv,counts_from,confirmed
 linear-regulator/LD1117,source.csv,revision,confirmed
 linear-regulator/LD1117,source.csv,LD1117S33TR,confirmed
 linear-regulator/LD1117,source.csv,LD1117S50TR,confirmed
@@ -760,12 +760,12 @@ mosfet/AOD409,case.csv,land_tab_length,confirmed
 mosfet/AOD4185,pins.csv,pads,
 mosfet/AOD4185,case.csv,pads,
 mosfet/AOD4185,case.csv,land_pitch,
-mosfet/IRF7319,source.csv,document,
-mosfet/IRF7319,source.csv,revision,
-mosfet/IRF7319,case.csv,lead_length,
-mosfet/IRF7319,case.csv,lead_width,
-mosfet/IRF7319,case.csv,body_across,
-mosfet/IRF7319,case.csv,body_along,
+mosfet/IRF7319,source.csv,document,confirmed
+mosfet/IRF7319,source.csv,revision,confirmed
+mosfet/IRF7319,case.csv,lead_length,confirmed
+mosfet/IRF7319,case.csv,lead_width,confirmed
+mosfet/IRF7319,case.csv,body_across,confirmed
+mosfet/IRF7319,case.csv,body_along,confirmed
 switch/D2F,source.csv,document,confirmed
 switch/D2F,source.csv,revision,confirmed
 switch/D2F,source.csv,D2F-5L,confirmed

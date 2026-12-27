@@ -13,7 +13,7 @@ all,absolute,TIMER,-,2.5V,2
 all,absolute,VFB,-,5V,2
 all,absolute,NTC,-,2.5V,2
 all,absolute,BAT,-,15V,2
-all,over-supply,BAT,-0.5V,0.5V,2
+all,over-supply,BAT,-,0.5V,2
 all,absolute,SENSE,-,15V,2
 all,absolute,BOOST,-,50V,2
 all,over-supply,BOOST,-,10V,2
