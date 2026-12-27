@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Littelfuse,,,,,1
+title,466 Series 1206 Fast-Acting Fuse,,,,,1
+document,-,,,,,-
+revision,GD,,,,,1
+date,12/16/20,,,,,1
+address,https://www.farnell.com/datasheets/3741073.pdf,,,,,-
+sha256,ebee7a32aa7450052cf004f8d62c0cb8723cab715d0899300c47d852747ef72f,,,,,-
+pages,3,,,,,-
+number,0466002.NRHF,1206,-55C..90C,reel 5000,-,1
+number,0466005.NRHF,1206,-55C..90C,reel 5000,amps=5A volts=32V,1
+number,0466.125NRHF,1206,-55C..90C,reel 5000,amps=0.125A volts=125V,3

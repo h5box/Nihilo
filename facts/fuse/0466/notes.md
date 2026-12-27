@@ -1,0 +1,9 @@
+- Used Littelfuse datasheet (Revised GD, 12/16/20) via Farnell; no doc number printed.
+- Title states 1206 Fast-Acting Fuse (`speed=fast`).
+- `0466.125NRHF` is printed in full as an example on p3 and added after the two listed parts in `source.csv`.
+- `volts` and `volts_ac` come from Max Voltage Rating (63V for 2A, 32V for 5A; AC/DC per Interrupting Rating).
+- `drop` footnote 2 prints "Measured at rated voltage" (likely meant rated current); copied as listed.
+- `lead_length` uses bottom termination `0.559 ± 0.127 mm` (top termination is `0.660 ± 0.127 mm`).
+- `lead_width` matches body width `1.524 ± 0.127 mm` (Sn end caps span full width).
+- `case.csv` land pattern uses REFLOW SOLDER (p3); WAVE SOLDER is outer 4.83, inner 1.52, length 1.65, width 2.03 mm.
+- Temperature re-rating curve (p2) notes 25% standard continuous-operation derating plus ambient curve.

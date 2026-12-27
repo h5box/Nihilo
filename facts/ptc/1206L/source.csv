@@ -1,0 +1,14 @@
+item,value,case,ambient,packing,differs,page
+maker,Littelfuse,,,,,1
+title,1206L Series Surface Mount PolySwitch Resettable PPTC Datasheet,,,,,1
+document,-,,,,,-
+revision,GD. 02/26/24,,,,,1
+date,02/26/24,,,,,1
+address,https://www.farnell.com/datasheets/4435856.pdf,,,,,-
+sha256,efbee653f29f401dafc83bb47b65efd54d6025e20c98035af1919cec7a0bdd15,,,,,-
+pages,5,,,,,-
+number,1206L050YR,1206-075,-40C..85C,reel 4000,-,4
+number,1206L110THYR,1206-060,-40C..85C,reel 4000,amps=1.10A volts=8V,4
+number,1206L035YR,1206-075,-40C..85C,reel 4000,amps=0.35A,4
+number,1206L035/16YR,1206-075,-40C..85C,reel 4000,amps=0.35A volts=16V,4
+number,1206L050/15YR,1206-075,-40C..85C,reel 4000,volts=15V,4

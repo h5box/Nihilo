@@ -1,0 +1,6 @@
+- Genuine TDK PDF `cmf_commercial_signal_acm2012_en` (date `20181011`, no revision) fetched from Farnell; `tdk.com` skipped per README.
+- Height: p. 1 Part Number Construction prints `2.0x1.2x1.3 mm` (max height), while p. 3 Shape & Dimensions gives `1.2±0.1 mm` (1.1-1.3 mm), entered for `height`.
+- `inductance`, `cutoff`, and `withstand` are not given in the datasheet (`-`). p. 1 lists Keysight 4339A for insulation resistance measurement, but prints no IR value.
+- `pitch`, `land_pitch`, `land_centres`, `land_length`, and `land_width` are not printed directly and left `-` (only printed dimensions copied). Other printed dims not in `case.csv`: bottom pad gap `1.2 mm` across, `0.5 mm` along, `0.05 mm` edge margin, `0.8 mm` core height; land pattern `1.2 mm` outer-to-outer along, `0.4 mm` inner gap along.
+- `differs` in `source.csv` lists nominal `impedance` at 100 MHz (the part-number selector); DCR and rated current also vary per variant on p. 1.
+- p. 3 lists -40 to +85C for both operating and post-assembly storage; p. 4 cautions about self-heating and < 6 month component storage (5-40C, 10-75% RH).

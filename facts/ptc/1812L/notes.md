@@ -1,0 +1,6 @@
+- `Ihold` (`amps` = 1.10A) is defined as max current without tripping (20°C still air) and `Itrip` (1.95A) as min current to trip; `hold` values (p.3, only for reference) are placed in `most` and `trip_current` in `least` accordingly.
+- Footnote on p.2 defines `Rtyp`, but no `Rtyp` column appears in the table (`Rmin` = 0.060 Ω, `R1max` = 0.200 Ω).
+- `case.csv` uses `1812L110/33` dimensions on p.6 (`C` = 1.20–2.00 mm); other `1812L` variants vary in height `C` (and `1812L260/16` in `A`/`B`). `E` = 0.15–0.65 mm is the end-castellation recess width, not `lead_length` (`D`).
+- Misprints on p.7 Packaging table: `1812L035/60` and `1812L050/60` omit `MR` in `Ordering Number` (copied verbatim; code column says `MR`, qty 1000); `1812L110/24` lists `Ihold Code` `1.10`; `1812L75/24` and `1812L75/33` omit `0` in `Part Number` column.
+- Pad layout on p.6 prints `land_length` = 1.78 mm, `land_inner` = 3.45 mm, `land_width` = 3.15 mm (`land_outer` and `land_centres` are not printed).
+- No document number is printed (`document` is `-`); max device surface temp in tripped state is 125°C (p.4).

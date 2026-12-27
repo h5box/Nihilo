@@ -1,0 +1,41 @@
+item,value,case,ambient,packing,differs,page
+maker,Littelfuse,,,,,1
+title,1812L Series Surface Mount PolySwitch Resettable PPTC,,,,,1
+document,-,,,,,-
+revision,GD. 06/13/22,,,,,1
+date,06/13/22,,,,,1
+address,https://www.farnell.com/datasheets/3767646.pdf,,,,,-
+sha256,a36ffe94208508c2eb07780f41e9aee09ad18579491512f0853d39569bb10dbf,,,,,-
+pages,8,,,,,-
+number,1812L110/33MR,1812,-,reel 1000,-,7
+number,1812L010DR,1812,-,reel 1500,amps=0.10A volts=30V,7
+number,1812L010/60DR,1812,-,reel 1500,amps=0.10A volts=60V,7
+number,1812L014DR,1812,-,reel 1500,amps=0.14A volts=60V,7
+number,1812L020PR,1812,-,reel 2000,amps=0.20A volts=30V,7
+number,1812L020/60DR,1812,-,reel 1500,amps=0.20A volts=60V,7
+number,1812L035/30DR,1812,-,reel 1500,amps=0.35A volts=30V,7
+number,1812L035/60,1812,-,reel 1000,amps=0.35A volts=60V,7
+number,1812L050PR,1812,-,reel 2000,amps=0.50A volts=15V,7
+number,1812L050/30PR,1812,-,reel 2000,amps=0.50A volts=30V,7
+number,1812L050/60,1812,-,reel 1000,amps=0.50A volts=60V,7
+number,1812L075PR,1812,-,reel 2000,amps=0.75A volts=13.2V,7
+number,1812L075/24DR,1812,-,reel 1500,amps=0.75A volts=24V,7
+number,1812L075/33DR,1812,-,reel 1500,amps=0.75A,7
+number,1812L110PR,1812,-,reel 2000,volts=8V,7
+number,1812L110/16DR,1812,-,reel 1500,volts=16V,7
+number,1812L110/24DR,1812,-,reel 1500,volts=24V,7
+number,1812L125/6PR,1812,-,reel 2000,amps=1.25A volts=6V,7
+number,1812L125/16DR,1812,-,reel 1500,amps=1.25A volts=16V,7
+number,1812L150ZR,1812,-,reel 2000,amps=1.50A volts=8V,7
+number,1812L150/12DR,1812,-,reel 1500,amps=1.50A volts=12V,7
+number,1812L150/16DR,1812,-,reel 1500,amps=1.50A volts=16V,7
+number,1812L150/24MR,1812,-,reel 1000,amps=1.50A volts=24V,7
+number,1812L160PR,1812,-,reel 2000,amps=1.60A volts=8V,7
+number,1812L160/12DR,1812,-,reel 1500,amps=1.60A volts=12V,7
+number,1812L200THPR,1812,-,reel 2000,amps=2.00A volts=8V,7
+number,1812L200/12DR,1812,-,reel 1500,amps=2.00A volts=12V,7
+number,1812L200/16DR,1812,-,reel 1500,amps=2.00A volts=16V,7
+number,1812L260THDR,1812,-,reel 1500,amps=2.60A volts=8V,7
+number,1812L260/12MR,1812,-,reel 1000,amps=2.60A volts=12V,7
+number,1812L260/16MR,1812,-,reel 1000,amps=2.60A volts=16V,7
+number,1812L300MR,1812,-,reel 1000,amps=3.00A volts=6V,7
