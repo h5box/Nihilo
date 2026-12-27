@@ -1,0 +1,10 @@
+- Source: TI `SCES515N` (Rev. N, Dec 2003, rev. June 2024; 42 PDF pp. incl. Nov 2025 Package Option Addendum & Aug 2024 `DBV0006A` drawings).
+- `source.csv`: Only `SOT-23 (DBV)` order numbers listed (`SN74LVC1T45DBVR`, `SN74LVC1T45DBVT`); `.A`/`.B`/`E4`/`G4` variants omitted per `forms.md` §2. Other packages in PDF (`DCK`, `DPK`, `DRL`, `YZP`) excluded; p.23 notes `-Q1` and `-EP` siblings.
+- `limits.csv`: `A`/`B` use `absolute` (`-0.5V..6.5V`, hi-Z/power-off) + `over-supply` (`0.5V` above `VCCA`/`VCCB`, driving); `operating` for `DIR`/`A`/`B` uses `VI=0..5.5V` (output `VO=0..VCCO`, p.5). `max=24mA` takes the `3-3.6V` row (`4/8/24/32mA` across `1.65-5.5V`; abs max `±50mA`).
+- `limits.csv`: `junction` (`-..150C`) is from §5.1 abs max (no operating `TJ` row in §5.3); `watts` is not printed. ESD also lists CDM `±1000V` and MM `±200V` (p.4).
+- `values.csv` `output_high`: `VOH = VCCO - 0.1 V` at `IOH = -100 uA` (`1.65-4.5V`, p.6) is omitted as a formula (rule 5); remaining 4 numeric rows listed with unsigned `isource` (rule 9).
+- `values.csv` `input_high`/`input_low`: `pin=A/B/DIR` share identical thresholds across all 4 `VCCI`/`VCCA` ranges (Data inputs p.4; `DIR` `VIH` p.4, `VIL` p.5). Note PDF misprint `1.65 o 1.95V` on p.4.
+- `values.csv` `input_current`: `2 uA` max (`±2 uA` over `-40..85°C`) applies to `DIR` (`II`), `A/B` (`Ioff`, `IOZ`); `25°C` rows are `±1 uA`.
+- `values.csv`: `delay` lists `tPLH` (`0.5-3.9 ns`, A->B, `5V->5V`, p.8); `tPHL` is `0.5-3.5 ns`. `data_rate` `420 Mbps` is `3.3V->5V` (p.1/p.13; `210`/`140`/`75 Mbps` to `3.3`/`2.5`/`1.8V`).
+- `values.csv`: `supply_current_a`/`b` (`3 uA` max each) are normal `1.65-5.5V` rows (combined `ICCA+ICCB=4 uA` max; `Ioff` partial-power-down `±2 uA` rows omitted). `input_capacitance=6 pF` is `Cio` (`A`/`B`); `DIR` `Ci=2.5 pF` typ.
+- `case.csv` (`SOT-23-6`, `DBV0006A`, pp.31-32): `height=0.90-1.45 mm` overall (p.1 nom `2.9x2.8 mm` includes leads); land dims are blue copper metal (NSMD `0.07 MAX` mask clearance). `DBV0006A` note 4 allows wider pins 1-3 than 4-6.

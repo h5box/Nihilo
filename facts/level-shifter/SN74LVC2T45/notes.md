@@ -1,0 +1,10 @@
+- Datasheet SCES516N (revised June 2024) includes a Package Option Addendum (p22-23) dated 23-Apr-2026. Only DCUR (reel 3000) and DCUT (reel 250) in VSSOP-8 (DCU) are listed in source.csv; TI `.A`/`.B`/`E4`/`G4` plating variants and DCT (SSOP-8) / YZP (DSBGA-8) packages are omitted per forms.md s2.
+- Absolute max (p4) for A1/A2 and B1/B2 is -0.5 to 6.5 V in Hi-Z or power-off state and -0.5 to VCCA+0.5 V / VCCB+0.5 V in high/low state, recorded with both `absolute` and `over-supply` + `counts_from`. Input/output clamp current is -50 mA; continuous I/O current +/-50 mA; VCC/GND +/-100 mA.
+- Recommended operating V_O is 0 to VCCO (p5), while V_I is 0 to 5.5 V; `operating` for A1/A2/B1/B2 uses 0..5.5 V. `max` uses 3..3.6 V I_OH/I_OL (+/-24 mA, p5); 4.5..5.5 V supports +/-32 mA.
+- `output_high` at isource=100 uA is printed as `VCCO - 0.1 V` (formula, entered as `-`). All V_IH/V_IL values in 5.3 (p4-5) are min/max input levels (`VCCI x 0.65/0.35` at 1.65..1.95 V, `VCCI x 0.7/0.3` at 4.5..5.5 V). `DIR` is referenced to VCCA.
+- `data_rate` is 420 Mbit/s max (3.3 V to 5 V, p1/p14); p1 also lists 210 Mbps (to 3.3 V), 140 Mbps (to 2.5 V), and 75 Mbps (to 1.8 V).
+- `delay` uses A->B t_PLH at VCCA=VCCB=5 V +/- 0.5 V (0.5..3.9 ns, p8, first printed); t_PHL there is 0.5..3.5 ns (3.3 V to 5 V: t_PLH 0.7..4.4 ns, t_PHL 0.7..4 ns).
+- `supply_current_a` and `supply_current_b` use the full 1.65..5.5 V row (3 uA max each, p6; ICCA+ICCB is 4 uA max; partial-power-down at 5 V/0 V is +/-2 uA). `input_capacitance` is C_io = 6 pF typ at 3.3 V (DIR C_I = 2.5 pF typ).
+- `input_current` uses the widest temperature range (-40 to +85 C): +/-2 uA max for DIR (I_I) and A/B ports (I_OZ, also I_off = +/-2 uA max, p6).
+- Thermal data (p5, DCU column): Rtheta_JA = 246.4 C/W, Rtheta_JB = 157.8 C/W, Rtheta_JC(top) = 95.4 C/W (not bottom, no EP, so `theta_jc_bottom` is `-`), psi_JT = 37 C/W, psi_JB = 156.9 C/W. ESD CDM is +/-1000 V (p4; p1 also lists 200 V MM). No `watts` or thermal shutdown.
+- DCU0008A (p31) prints `3.2 / 3.0 TYP` for span, entered as least 3.0 / most 3.2 mm. Land pattern (p32) prints `(0.5)` pitch, `(3.1)` centres, `(0.85)` length, and `(0.3)` width.

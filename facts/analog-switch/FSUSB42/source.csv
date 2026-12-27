@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"Low-Power, Two-Port, High-Speed, USB2.0 (480 Mbps) UART Switch",,,,,1
+document,FSUSB42/D,,,,,1
+revision,3,,,,,1
+date,"May, 2022",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/fsusb42-d.pdf,,,,,-
+sha256,96d9bc9333535a3e444531974b7006ce506177ef8f93089263b6691e1155d411,,,,,-
+pages,10,,,,,-
+number,FSUSB42MUX,MSOP10,-40C..85C,reel 4000,-,7

@@ -1,0 +1,37 @@
+part,item,least,typical,most,unit,condition,page
+all,nominal_voltage,-,12,-,V,-,4
+5210,free_speed,880,1100,1320,rpm,-; +/-20%,4
+5212,free_speed,520,650,780,rpm,-; +/-20%,4
+5216,free_speed,264,330,396,rpm,-; +/-20%,4
+all,free_current,40,80,120,mA,-; +/-50%,4
+5210,rated_torque,-,9.81,-,mNm,-; 1.0 kg*mm at max eff,4
+5212,rated_torque,-,14.71,-,mNm,-; 1.5 kg*mm at max eff,4
+5216,rated_torque,-,28.44,-,mNm,-; 2.9 kg*mm at max eff,4
+5210,rated_speed,-,840,-,rpm,-; at max eff,4
+5212,rated_speed,-,500,-,rpm,-; at max eff,4
+5216,rated_speed,-,260,-,rpm,-; at max eff,4
+5210,rated_current,-,0.23,-,A,-; at max eff,4
+5212,rated_current,-,0.22,-,A,-; at max eff,4
+5216,rated_current,-,0.21,-,A,-; at max eff,4
+5210,stall_torque,-,38.25,-,mNm,-; 3.9 kg*mm extrapolated,4
+5212,stall_torque,-,65.70,-,mNm,-; 6.7 kg*mm extrapolated,4
+5216,stall_torque,-,127.49,-,mNm,-; 13 kg*mm extrapolated,4
+all,stall_current,-,0.75,-,A,-; extrapolated,4
+all,torque_most,-,-,-,-,-,-
+all,resistance,-,-,-,-,-,-
+all,inductance,-,-,-,-,-,-
+all,torque_constant,-,-,-,-,-,-
+all,speed_constant,-,-,-,-,-,-
+all,rotor_inertia,-,-,-,-,-,-
+5210,gear_ratio,-,29.8609,-,x,-,3
+5212,gear_ratio,-,51.4462,-,x,-,3
+5216,gear_ratio,-,100.3700,-,x,-,3
+all,gear_efficiency,-,-,-,-,-,-
+all,encoder_pulses,-,3,-,x,-; 12 CPR (6-pole disc 2ch x 2 edges),2
+all,encoder_supply,2.7,-,18,V,-,2
+all,start_voltage,-,-,-,-,-,-
+all,mass,-,-,-,-,-,-
+all,diameter,-,-,-,-,-,-
+all,length,-,-,32.5,mm,-; OL max incl. encoder,5
+all,shaft_diameter,-,3.0,-,mm,-; D-shaft 2.5mm flat,5
+all,shaft_length,-,10,-,mm,-; from gearbox face (0.7mm boss),5

@@ -1,0 +1,21 @@
+item,value,case,ambient,packing,differs,page
+maker,Pololu,,,,,1
+title,Micro Metal Gearmotors,,,,,1
+document,-,,,,,-
+revision,6.2,,,,,1
+date,February 2026,,,,,1
+address,https://www.pololu.com/file/0J1487/pololu-micro-metal-gearmotors-rev-6-2.pdf,,,,,-
+sha256,fb949beb58a92c4dff4d6e1849c8989761ddabe3a3224075755ad71561520ed0,,,,,-
+pages,66,,,,,-
+number,5210,MICRO-HPCB-C,-,-,-,4
+number,5212,MICRO-HPCB-C,-,-,gear_ratio=51.4462,4
+number,5216,MICRO-HPCB-C,-,-,gear_ratio=100.3700,4
+number,5204,MICRO-HPCB-C,-,-,gear_ratio=4.995,4
+number,5206,MICRO-HPCB-C,-,-,gear_ratio=9.9615,4
+number,5208,MICRO-HPCB-C,-,-,gear_ratio=15.2488,4
+number,5214,MICRO-HPCB-C,-,-,gear_ratio=75.8126,4
+number,5218,MICRO-HPCB-C,-,-,gear_ratio=150.5828,4
+number,5220,MICRO-HPCB-C,-,-,gear_ratio=210.5906,4
+number,5222,MICRO-HPCB-C,-,-,gear_ratio=248.9792,4
+number,5224,MICRO-HPCB-C,-,-,gear_ratio=297.9238,4
+number,5226,MICRO-HPCB-C,-,-,gear_ratio=379.1667,4

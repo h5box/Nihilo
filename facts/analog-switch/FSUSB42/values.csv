@@ -1,0 +1,34 @@
+item,least,typical,most,unit,condition,page
+switches,-,2,-,x,-,1
+ways,-,2,-,x,-,1
+on_ohms,-,4.5,7.5,ohm,vcc=2.4V; vsw=0.4V ion=8mA,3
+on_ohms,-,3.9,6.5,ohm,vcc=3.0V; vsw=0.4V ion=8mA,3
+on_ohms_flat,-,-,-,ohm,vcc=-,-
+off_leakage,-,-,2,uA,-; IOZ vcc=4.3V 0<=Dn/HSD1n/HSD2n<=3.6V,3
+off_capacitance,-,2.0,-,pF,-; COFF vcc=3.3V nOE=3.3V,4
+on_capacitance,-,3.7,-,pF,-; CON vcc=3.3V nOE=0V f=240MHz,4
+on_time,-,13,30,ns,vcc=3.0V..3.6V; rl=50ohm cl=5pF vsw=0.8V typ at vcc=3.3V,4
+off_time,-,12,25,ns,vcc=3.0V..3.6V; rl=50ohm cl=5pF vsw=0.8V typ at vcc=3.3V,4
+break_time,2.0,-,10,ns,-; vcc=2.4V first row rl=50ohm cl=5pF vsw1=vsw2=0.8V,4
+charge,-,-,-,nC,-,-
+bandwidth,-,720,-,MHz,-; vcc=3.0V..3.6V rl=50ohm cl=0pF first row,4
+signal_low,-0.5,-,-,V,-; VSW min vs GND,3
+signal_high,-,-,0.1,V,-; VSW max 4.5V - VCC max 4.4V,3
+supply_current,-,-,1,uA,-; ICC vcc=4.3V vcntrl=0/vcc iout=0,3
+input_high,1.3,-,-,V,pin=SEL/nOE vcc=2.4V..3.6V,3
+input_high,1.7,-,-,V,pin=SEL/nOE vcc=4.3V,3
+input_low,-,-,0.5,V,pin=SEL/nOE vcc=2.4V..3.6V,3
+input_low,-,-,0.7,V,pin=SEL/nOE vcc=4.3V,3
+input_rise,-,-,-,V,pin=- vcc=-,-
+input_fall,-,-,-,V,pin=- vcc=-,-
+input_ohms,-,-,-,ohm,pin=-,-
+input_pull,-,-,-,-,pin=-,-
+input_current,-,-,1,uA,pin=SEL/nOE; vcc=0V..4.3V,3
+theta_jb,-,-,-,C/W,-,-
+theta_jc_bottom,-,-,-,C/W,-,-
+junction_most,-,-,-,C,-,-
+shutdown_temperature,-,-,-,C,-,-
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,-,-,-,C,-,-
+counts_from,-,VCC,-,-,pin=SEL,3
+counts_from,-,VCC,-,-,pin=nOE,3

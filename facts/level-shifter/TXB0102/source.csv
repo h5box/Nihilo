@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TXB0102 2-Bit Bidirectional Voltage-Level Translator With Auto Direction Sensing and ±15-kV ESD Protection,,,,,1
+document,SCES641E,,,,,1
+revision,E,,,,,1
+date,October 2023,,,,,1
+address,https://www.ti.com/lit/ds/symlink/txb0102.pdf,,,,,-
+sha256,087ff078abad8dd61e486e0d5ab998aaa63bfae5ce926a45fa40ec9e8233b140,,,,,-
+pages,39,,,,,-
+number,TXB0102DCUR,VSSOP-8,-40C..85C,reel 3000,-,29
+number,TXB0102DCUT,VSSOP-8,-40C..85C,reel 250,-,29
