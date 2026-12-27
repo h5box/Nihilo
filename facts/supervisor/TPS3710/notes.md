@@ -7,3 +7,4 @@
 - `junction_most` is 125 C from 5.1 Abs Max `Operating junction, TJ` (p4); storage max is 150 C.
 - `theta_jb` is 54.3 C/W (not `psiJB=52.8`); `RthetaJC(bot)` is N/A (p4).
 - `DDC0006A` drawing (p21-22) is rev 4214841/E 08/2024; addendum p17 is 9-Jan-2026.
+- No logic `input` pins (`inputs` block all `-`); `SENSE` is an analog comparator pin (excluded per `supervisor` rule; `I(SENSE)`=-25..25 nA, typ 1 nA at VI=6.5 V, p5).

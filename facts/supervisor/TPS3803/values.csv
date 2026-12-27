@@ -18,6 +18,13 @@ all,watchdog_time,-,-,-,-,-,-
 all,watchdog_pulse,-,-,-,-,-,-
 TPS3803-01DCKR,supply_current,-,2,4,uA,vcc=6V,6
 TPS3803G15DCKR,supply_current,-,4,6,uA,vcc=6V,6
+all,input_high,-,-,-,-,pin=- vcc=-,-
+all,input_low,-,-,-,-,pin=- vcc=-,-
+all,input_rise,-,-,-,-,pin=- vcc=-,-
+all,input_fall,-,-,-,-,pin=- vcc=-,-
+all,input_ohms,-,-,-,-,pin=-,-
+all,input_pull,-,-,-,-,pin=-,-
+all,input_current,-,-,-,-,pin=-,-
 all,theta_jb,-,-,-,-,-,-
 all,theta_jc_bottom,-,-,-,-,-,-
 all,junction_most,-,-,-,-,-,-

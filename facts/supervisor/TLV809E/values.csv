@@ -16,6 +16,13 @@ all,manual_ohms,-,-,-,ohm,-,-
 all,watchdog_time,-,-,-,s,-,-
 all,watchdog_pulse,-,-,-,s,-,-
 all,supply_current,-,0.4,1.2,uA,vcc=6V,8
+all,input_high,-,-,-,V,-,-
+all,input_low,-,-,-,V,-,-
+all,input_rise,-,-,-,V,-,-
+all,input_fall,-,-,-,V,-,-
+all,input_ohms,-,-,-,ohm,-,-
+all,input_pull,-,-,-,-,-,-
+all,input_current,-,-,-,A,-,-
 all,theta_jb,-,140.1,-,C/W,-,7
 all,theta_jc_bottom,-,-,-,C/W,-,-
 all,junction_most,-,-,125,C,-,6
