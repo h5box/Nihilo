@@ -8,6 +8,7 @@ use super::{Event, Page};
 use nihilo_ir::{Diag, base64};
 use std::io::{BufRead, BufReader, Error, Read, Write};
 use std::net::{IpAddr, Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream, UdpSocket};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, SyncSender, sync_channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -259,10 +260,8 @@ impl House {
             }
             Some("wire") if a.upgrade && a.version == "13" && !a.key.is_empty() => {
                 let accept = accepts(&a.key);
-                write!(
-                    w,
-                    "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {accept}\r\n\r\n"
-                )?;
+                let head = "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade";
+                w.write_all(format!("{head}\r\nSec-WebSocket-Accept: {accept}\r\n\r\n").as_bytes())?;
                 Ok(true)
             }
             Some("wire") => refuse(w, "426 Upgrade Required", "here is a WebSocket, version 13"),
@@ -282,7 +281,10 @@ impl House {
         let (out, waiting) = sync_channel(WAITING);
         let shared = Arc::new(Mutex::new(w));
         let writer = shared.clone();
-        std::thread::spawn(move || writes(&writer, &waiting));
+        // Whoever is told why they have to go still reads that.
+        let leaves = Arc::new(AtomicBool::new(false));
+        let left = leaves.clone();
+        std::thread::spawn(move || writes(&writer, &waiting, &left));
         if self.events.send(Event::Came(number, Guest { out })).is_err() {
             return Ok(());
         }
@@ -301,6 +303,7 @@ impl House {
                 Err(End::Gone) => break None,
             }
         };
+        leaves.store(true, Ordering::Release);
         let _ = self.events.send(Event::Left(number));
         if let Some(code) = end {
             let _ = send(&shared, 8, &u16::to_be_bytes(code));
@@ -311,12 +314,11 @@ impl House {
 }
 
 fn answer(w: &mut impl Write, status: &str, head: &str, body: &[u8]) -> std::io::Result<()> {
-    write!(
-        w,
-        "HTTP/1.1 {status}\r\n{head}Content-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n",
-        body.len()
-    )?;
-    w.write_all(body)
+    let length = body.len();
+    let more = "Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n";
+    let head = format!("HTTP/1.1 {status}\r\n{head}Content-Length: {length}\r\n{more}");
+    // In one piece: some take what comes first for all of it.
+    w.write_all(&[head.as_bytes(), body].concat())
 }
 
 fn refuse(w: &mut impl Write, status: &str, why: &str) -> std::io::Result<bool> {
@@ -324,8 +326,8 @@ fn refuse(w: &mut impl Write, status: &str, why: &str) -> std::io::Result<bool> 
     Ok(false)
 }
 
-/// Until nobody wants to say anything any more, or the other side takes nothing.
-fn writes(to: &Mutex<TcpStream>, waiting: &Receiver<Message>) {
+/// Until nobody wants to say anything any more, or the other side takes nothing. `leaves`: the other half knows that this is the end.
+fn writes(to: &Mutex<TcpStream>, waiting: &Receiver<Message>, leaves: &AtomicBool) {
     while let Ok(m) = waiting.recv() {
         let done = match m {
             Message::Text(text) => send(to, 1, text.as_bytes()),
@@ -335,8 +337,10 @@ fn writes(to: &Mutex<TcpStream>, waiting: &Receiver<Message>) {
             break;
         }
     }
-    // The other half wakes up by this.
-    let _ = to.lock().expect("nobody panics with it").shutdown(Shutdown::Both);
+    // The other half wakes up by this. If it is awake it still hears what comes, or the last word would be lost, see [`Ear::hangs_up`].
+    if !leaves.load(Ordering::Acquire) {
+        let _ = to.lock().expect("nobody panics with it").shutdown(Shutdown::Both);
+    }
 }
 
 /// One frame, whole, as a server sends it, or as a client does, with a mask.
@@ -402,7 +406,7 @@ impl Caller {
         let mut r = BufReader::new(Ear { stream: w.try_clone()?, until: Some(Instant::now() + ASKS) });
         let key = base64::encode(&word()?.as_bytes()[..16]);
         let upgrade = "Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13";
-        write!(w, "GET /{path} HTTP/1.1\r\nHost: {host}\r\n{upgrade}\r\nSec-WebSocket-Key: {key}\r\n\r\n")?;
+        w.write_all(format!("GET /{path} HTTP/1.1\r\nHost: {host}\r\n{upgrade}\r\nSec-WebSocket-Key: {key}\r\n\r\n").as_bytes())?;
         let head: Vec<String> =
             (&mut r).take(HEAD).lines().take_while(|l| !l.as_ref().is_ok_and(String::is_empty)).collect::<Result<_, _>>()?;
         let accept = format!("Sec-WebSocket-Accept: {}", accepts(&key));
