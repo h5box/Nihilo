@@ -721,6 +721,27 @@ fn noise_is_the_same(loud: [&SimReport; 2], quiet: [&SimReport; 2]) {
     }
 }
 
+/// With the noise switched off a shaft that stands still is told as one number, whenever it is asked. The noise of the encoder itself was no
+/// stimulus and stayed on: a step of its 14 bits is 26 steps of the position that the joint sends.
+#[test]
+fn without_noise_a_shaft_at_rest_stands_still() {
+    let p = fake::copied("../../examples/joint24");
+    let d = fake::compile(&p);
+    let full = nihilo_native::build(&p, &d).unwrap();
+    let sc = small::quiet(&d, &Scenario { duration: 0.17, expects: Vec::new(), ..fake::scenario(&d, "silence").clone() });
+    let told = |sc: &Scenario| -> Vec<String> {
+        let r = play(&full, &d, sc);
+        let lines = r.nodes[0].consoles.values().flat_map(|text| text.lines());
+        // Four bytes of the position and two of the speed; behind them come volts.
+        lines.filter(|l| l.starts_with("181##")).map(|l| l[10..22].to_string()).collect()
+    };
+    let first = told(&sc);
+    assert_eq!(first, ["0".repeat(12)]);
+    for sc in small::later(&sc).iter().chain(&small::measuring(&sc)) {
+        assert_eq!(told(sc), first);
+    }
+}
+
 /// A joint of an arm: three half bridges, their driver, a motor on a bench and the loop of the firmware that reads its currents. In
 /// `wakes` the plug closes: a wire that rings with some picofarads behind a diode leaves -2 V there, and by how much the slow start of
 /// the supply begins with that decides when the controller does. `silence` begins to turn: a step of 1 us in the first pulses was 12 %

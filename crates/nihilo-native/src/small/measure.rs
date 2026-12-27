@@ -8,8 +8,8 @@ use super::{Apart, EVERYTHING, How, LATER, Which, against, beside, events, event
 use nihilo_ir::{Action, Design, EventKind, NodeReport, Scenario, SimReport, Step};
 use serde::Serialize;
 
-/// Seconds by which all comes later in the runs that measure: in the middle between those of [`super::later`].
-const BETWEEN: [f64; 4] = [131.25e-6, 393.75e-6, 656.25e-6, 918.75e-6];
+/// Seconds by which all comes later in the runs that measure: one between each two of [`super::later`], in a period of 50, 100, 250 us and 1 ms.
+const BETWEEN: [f64; 4] = [156.25e-6, 218.75e-6, 593.75e-6, 781.25e-6];
 /// So many times as many numbers as of the measuring runs may lie beyond the range of the full runs, and so many steps farther out.
 /// Both were written down before anybody had seen a run without noise.
 const TIMES: usize = 2;
@@ -292,7 +292,8 @@ fn values(lines: &[&str]) -> Vec<Option<Vec<f64>>> {
 
 #[cfg(test)]
 mod tests {
-    use super::values;
+    use super::super::LATER;
+    use super::{BETWEEN, values};
 
     fn of(lines: &[&str]) -> Vec<Vec<f64>> {
         values(lines).into_iter().map(Option::unwrap).collect()
@@ -313,5 +314,21 @@ mod tests {
     fn a_byte_in_a_frame_is_a_number() {
         assert_eq!(of(&["181##1001F00", "181##1002100"])[1], [2.0]);
         assert_eq!(of(&["181##1001F", "181##1001E"])[1], [-1.0]);
+    }
+
+    /// The firmware of a joint sets its currents every 50 us and its speed in every fifth of these turns. The moments were 0, 262.5, 525 and
+    /// 787.5 us: 0, 12.5, 25 and 37.5 us of 250, so that all four runs showed one of five ways in which it begins to turn.
+    #[test]
+    fn the_moments_lie_all_over_the_periods_of_a_control() {
+        for period in [50e-6, 100e-6, 250e-6, 1e-3] {
+            let phase = |t: &f64| (t / period).fract();
+            let mut four: Vec<f64> = [0.0].iter().chain(&LATER).map(phase).collect();
+            four.sort_by(f64::total_cmp);
+            let ends = four[1..].iter().copied().chain([1.0]);
+            for (from, to) in four.iter().zip(ends) {
+                assert!(to - from < 0.4, "{period}: {four:?}");
+                assert_eq!(BETWEEN.iter().map(phase).filter(|p| *p > from + 1e-6 && *p < to - 1e-6).count(), 1, "{period}: {from} to {to}");
+            }
+        }
     }
 }
