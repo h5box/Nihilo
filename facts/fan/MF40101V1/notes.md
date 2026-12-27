@@ -1,0 +1,8 @@
+- Official Sunon Specification for Approval `D04111130G-01`, Edition 1 (rev date `05.07.2021`, issue date `07.27.2017`, D.C.C. stamp `2021.06.09`, E.SPEC `E11400254`), 14 pages from `sunonusa.com` (newer than RS Online's Edition 0 stamped `2017.09.11`).
+- 2-wire 40×40×10 mm 12 VDC Vapo-bearing MagLev fan (single-phase, 4-pole BLDC); wires are UL1007 #26 AWG, 300 ±10 mm, stripped 5 ±0.3 mm (`+: RED`, `-: BLACK`), ordered `1=MINUS`, `2=PLUS` per `forms.md`. No tach or PWM wire.
+- Power labels: `RATED POWER CONSUMPTION` is `0.62 W / Max. 0.71 W` (p. 3), while `SAFETY POWER CONSUMPTION` is `0.72 W` (p. 3) and the fan label (p. 7) prints `0.72 W`.
+- `speed` `7000 RPM ±15%` keeps `typical=7000` without expanding the percentage tolerance; `life` `70000 h` is L10 reference at 40 °C, 65% RH, 90% CL (p. 4, 8, 13).
+- Test conditions (p. 9–10, 13): power/current/speed after 10 min free-air at 25 °C (static pressure 0, shaft horizontal); noise at 1 m semi-anechoic (<15 dBA bg); airflow/pressure per AMCA 210 / DIN 24163 exhaust; default 25 °C / 65% RH.
+- Protection (p. 4): auto-restart within 10 s after locked rotor and polarity protection; p. 11 §I.3 still advises external reverse-polarity protection and §I.7 forbids power/ground PWM speed control.
+- Mechanical (p. 3, 6): PBT UL 94V-0 frame/blades, 4× mounting holes `Ø4.3 ±0.3 mm` on `32 ±0.3 mm` spacing (M4.0 machine screw 3–4 kgf·cm or §5.0 self-tapping 6–8 kgf·cm); rotation CCW viewed from front of blade (rear view arrow on p. 6 appears CW).
+- Other specs: storage `-40 to +70 °C`, UL Class A, 10 Mohm at 500 VDC, dielectric 500 VAC 1 min / 600 VAC 2 s, UL/cUR `E77551`, TUV/CE/UKCA; label (p. 7) diameter `Ø20 mm`, code `EP`.

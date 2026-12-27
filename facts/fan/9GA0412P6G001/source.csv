@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,SANYO DENKI,,,,,1
+title,COOLING FAN San Ace,,,,,1
+document,C1066B001,,,,,528
+revision,-,,,,,-
+date,'17.1.IT,,,,,528
+address,https://docs.rs-online.com/8f41/0900766b815e9dd5.pdf,,,,,-
+sha256,d5d1079ffa1bbdd9797ec9d94b7931e1abffa0aefa2987608494fa5632ddc9d7,,,,,-
+pages,528,,,,,-
+number,9GA0412P6G001,40x40x20mm,-20C..70C,-,-,24
+number,9GA0405P6H001,40x40x20mm,-20C..70C,-,nominal_voltage=5V speed=12400rpm,24
+number,9GA0405P6F001,40x40x20mm,-20C..70C,-,nominal_voltage=5V speed=8000rpm,24
+number,9GA0412P6H001,40x40x20mm,-20C..70C,-,speed=12400rpm,24
+number,9GA0412P6F001,40x40x20mm,-20C..70C,-,speed=8000rpm,24
+number,9GA0424P6G001,40x40x20mm,-20C..70C,-,nominal_voltage=24V,24
+number,9GA0424P6H001,40x40x20mm,-20C..70C,-,nominal_voltage=24V speed=12400rpm,24
+number,9GA0424P6F001,40x40x20mm,-20C..70C,-,nominal_voltage=24V speed=8000rpm,24

@@ -1,0 +1,12 @@
+pad,name,kind
+1,GND,ground
+2,dv/dt,analog
+3,Enable/Fault,open-drain
+4,ILIMIT,analog
+5,ISENSE,analog
+6,Source,power-out
+7,Source,power-out
+8,Source,power-out
+9,Source,power-out
+10,Source,power-out
+EP,VCC,power-in

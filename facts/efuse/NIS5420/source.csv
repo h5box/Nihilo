@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,+12 Volt Electronic Fuse,,,,,1
+document,NIS5420/D,,,,,1
+revision,3,,,,,1
+date,"June, 2025",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/nis5420-d.pdf,,,,,-
+sha256,c510c2cb3a3923666b7e7ffd8d156d4a20c60ff9746f98914ea65b3850dcd9fb,,,,,-
+pages,14,,,,,-
+number,NIS5420MT1TXG,WDFN10,-40C..125C,reel 3000,-,11
+number,NIS5420MT2TXG,WDFN10,-40C..125C,reel 3000,lockout_fall=6.5V clamp_voltage=13.5V,11
+number,NIS5420MT3TXG,WDFN10,-40C..125C,reel 3000,clamp_voltage=- monitor_gain=-,11
+number,NIS5420MT4TXG,WDFN10,-40C..125C,reel 3000,monitor_gain=-,11
+number,NIS5420MT5TXG,WDFN10,-40C..125C,reel 3000,after_fault=retry monitor_gain=-,11
+number,NIS5420MT6TXG,WDFN10,-40C..125C,reel 3000,after_fault=retry,11
+number,NIS5420MT7TXG,WDFN10,-40C..125C,reel 3000,after_fault=retry lockout_fall=6.5V clamp_voltage=13.5V,11
+number,NIS5420MT8TXG,WDFN10,-40C..125C,reel 3000,after_fault=retry lockout_fall=6.5V clamp_voltage=-,11

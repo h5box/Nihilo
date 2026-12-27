@@ -1,0 +1,10 @@
+- Rev. 3 (June 2025) rebranded to onsemi; Table 3 header verified visually on p4 as VCC=12 V, CL=100 uF, dv/dt pin open, RLIMIT=20 ohm, Tj=25 C.
+- Maximum ratings (p3) lists only VCC-to-GND (-0.6 to 18 V steady-state; -0.6 to 25 V 100 ms transient). No recommended operating conditions table; operating VCC uses p1 Features 8..18 V (Table 3 prints V_min max 7.7 V, below UVLO trip).
+- `amps` is 4.6 A (p4 I_D at TA=25 C, 100 mm2 Cu, matching p1); p4 also prints 3.5 A at TA=80 C, minimum Cu.
+- Table 2 (p3) gives 4-layer High-K JEDEC JESD51-7 (100 mm2, 2 oz Cu) theta_JA = 90 C/W, P_max = 1.39 W (11.1 mW/C derating), and characterization parameters psi_JL = 27.5, psi_JB = 27.5, psi_JT = 7.6 C/W (not Rtheta_JB/Rtheta_JC, so theta_jb and theta_jc_bottom are `-`).
+- Table 3 (p4) gives R_DSon = 30/39/50 mohm at Tj=25 C (typ 60 mohm at Tj=140 C, no max). `limit_set` at rset=20ohm uses overload limit I_Lim-OL = 4.2 A typ; Table 3 also lists short-circuit foldback limit I_Lim-SS = 1.76/2.1/2.64 A. No I=K/R formula is printed.
+- `slope_open` is 2.0 ms typ (p4 Table 3, matching p3/p9); p9 Basic Operation text contradicts this with 1.4 ms. `monitor_gain` is 1 mA/A typ (+/-10% accuracy) with R_SENSE = 1 kohm.
+- `Enable/Fault` is a tri-state bidirectional open-drain pin with internal 12 uA pull-up (Fig. 18, p11) and mid-level thermal-fault output V_in-mid = 0.82/1.4/1.95 V. High-state V_in-max is 2.51/4.6/5 V; sink current I_in-low at V_enable=0 V is -15 typ / -25 uA max (not a max-pin rating, so `max` is `-`). `enable_current` uses I_in-leak = 1.0 uA max at 3.3 V.
+- `V_in-high` (1.96/2.6/3.0 V) and `V_in-low` (0.35/0.58/0.81 V) both have typ between min and max, so they go to `enable_rise`/`enable_fall`.
+- `V_UVLO1` (7.8/8.5/9.2 V) goes to `lockout_fall` per p9 ("drops below the specified level"); V_Hyst = 0.80 V typ. `V_Clamp2` for MT1 is 13.6..16 V (p11 prints nominal 15 V).
+- `NIS5420MT1TXG` is Thermal Latching (`after_fault=latch`); p4 T_Hyst = 45 C applies to auto-retry parts only, so `shutdown_hysteresis` is `-`. Body diode from Source to VCC is shown in Fig. 2 (p2), so `reverse=diode`.

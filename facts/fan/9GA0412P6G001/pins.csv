@@ -1,0 +1,5 @@
+pad,name,kind
+1,PLUS,power-in
+2,MINUS,ground
+3,TACH,open-drain
+4,PWM,input

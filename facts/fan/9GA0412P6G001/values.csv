@@ -1,0 +1,15 @@
+item,least,typical,most,unit,condition,page
+nominal_voltage,-,12,-,V,-,24
+voltage_range,10.2,-,13.8,V,-,24
+start_voltage,-,-,-,-,-,-
+current,-,0.23,-,A,-; PWM duty 100% (0.04A at 0%),24
+power,-,2.76,-,W,-; PWM duty 100% (0.48W at 0%),24
+speed,-,16000,-,rpm,-; PWM duty 100% (3800min-1 at 0%),24
+airflow,-,0.42,-,m3/min,-; PWM duty 100% (14.8 CFM; 0.10 m3/min at 0%),24
+pressure,-,318,-,Pa,-; PWM duty 100% (1.28 inH2O; 17.9 Pa at 0%),24
+noise,-,47,-,dB,-; dB(A) at 1m inlet side PWM duty 100% (14 dB(A) at 0%),24
+tach_pulses,-,2,-,x,-; general DC fan pulse sensor spec (printed p.485),486
+pwm_frequency,-,25,-,kHz,-,24
+life,-,40000,-,h,-; L10 at 60C rated voltage free air,24
+mass,-,35,-,g,-,24
+hole_distance,31.7,32,32.3,mm,-,24
