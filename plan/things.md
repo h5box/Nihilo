@@ -8,9 +8,10 @@ nothing else; a brain and a real device speak it, too.
 
 | | |
 |---|---|
-| `id` | unique in the list and the same tomorrow: the name in the source, `hub/key.pressed`, `hub/term`, `shoulder`. A curve is called as in `expect`: `volts hub/V5`, `angle shoulder` |
+| `id` | unique in the list and the same tomorrow: the name in the source, `hub/key.pressed`, `hub/term`, `shoulder`. A link, a stop and a unit have their word in front, `link upper`, `stop estop`, `unit hub`, for a joint may have the same name; a request has the name alone. A curve is called as in `expect`: `volts hub/V5`, `angle shoulder` |
 | `kind` | one word of the table below. Whoever does not know it shows the thing by `unit` and `range`, and does not fail |
-| `unit` | `V`, `A`, `W`, `m`, `rad`, `m/s`, `rad/s`, `N`, `Nm`, `degC`, `lx`, `Pa`, `Hz`, or left out for a bare number. Values are in it, always: a page that shows degrees or rpm turns them itself. A share is 0 to 1 |
+| `unit` | of `value`, `range` and what `set` takes. What the world can do has the unit of its package, so it may be `deg`, `mm` or `ohm`; joints and curves are SI: `V`, `A`, `W`, `m`, `rad`, `m/s`, `rad/s`, `N`, `Nm`, and `degC`. Left out for a bare number. A page that shows degrees or rpm instead turns them itself |
+| `share` | true: a bare number of which 0.05 means 5 % |
 | `range` | `[low, high]` of what can be set, or of where a joint can be |
 | `value` | at the start |
 | `limits` | `[low, high]` that the source promises or a part bears: the lines in a curve |
@@ -45,11 +46,12 @@ them, and each row has the values in that order.
 
 Curves of a machine: `angle`, `speed` and `torque` of each joint (`position`, `speed`, `force` of a slide), and `height`, `tilt`, `ahead` and `aside` of the base if nothing holds it.
 Of each unit: `volts` of its nets, and the `temperature` of what gets warm. The `current` of a supply is not in the list until the wire can say it.
+A page that computes for itself has some more, `load`, `warming` and `supply` of a joint, `current` of a part. The list that comes over the wire has only what the wire can give, and a request for anything else is refused as a whole.
 `base` is where the base is, seven numbers in one curve: x, y, z in m and the quaternion w, x, y, z; for a page that draws the machine. It has no `unit`.
 
 ## Scenarios
 
-`{"name": "squat", "seconds": 10, "about": "..", "differs": ["hub/source.volts"]}`: what one can play, and what it sets that others do not.
+`{"name": "squat", "seconds": 10, "about": ".."}`: what one can play.
 
 ## What it does not say
 
