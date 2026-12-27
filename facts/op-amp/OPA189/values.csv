@@ -6,7 +6,7 @@ OPA2189IDR,offset,-,1.5,5,uV,; TA=25C VS=+-18V OPA2189ID,9
 OPA189IDBVR,offset_hot,-,-,4,uV,; TA=-40C..125C,9
 OPA2189IDR,offset_hot,-,-,8,uV,; TA=-40C..125C OPA2189ID,9
 OPA189IDBVR,offset_drift,-,0.005,0.02,uV/C,; TA=-40C..125C,9
-OPA2189IDR,offset_drift,-,0.01,0.05,uV/C,; TA=-40C..125C OPA2189ID,9
+OPA2189IDR,offset_drift,-,0.007,0.05,uV/C,; typ 0C..85C max -40C..125C OPA2189ID,9
 all,bias_current,-,70,300,pA,; TA=25C,9
 all,common_low,-0.1,-,-,V,; from V-,10
 all,common_high,-,-,-2.5,V,; from V+,10

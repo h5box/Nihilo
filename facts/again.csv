@@ -391,52 +391,52 @@ h-bridge/TB67H450,source.csv,revision,
 h-bridge/TB67H450,pins.csv,pad EP,
 h-bridge/TB67H450,limits.csv,absolute VM,
 h-bridge/TB67H450,values.csv,sleep_delay,
-mosfet/CSD88584Q5DC,pins.csv,pad 1,
-mosfet/CSD88584Q5DC,pins.csv,pad 2,
-mosfet/CSD88584Q5DC,pins.csv,pad 3,
-mosfet/CSD88584Q5DC,pins.csv,pad 4,
-mosfet/CSD88584Q5DC,pins.csv,pad 5,
-mosfet/CSD88584Q5DC,pins.csv,pad 6,
-mosfet/CSD88584Q5DC,pins.csv,pad 7,
-mosfet/CSD88584Q5DC,pins.csv,pad 8,
-mosfet/CSD88584Q5DC,pins.csv,pad 9,
-mosfet/CSD88584Q5DC,pins.csv,pad 10,
-mosfet/CSD88584Q5DC,pins.csv,pad 11,
-mosfet/CSD88584Q5DC,pins.csv,pad 12,
-mosfet/CSD88584Q5DC,pins.csv,pad 13,
-mosfet/CSD88584Q5DC,pins.csv,pad 14,
-mosfet/CSD88584Q5DC,pins.csv,pad 15,
-mosfet/CSD88584Q5DC,pins.csv,pad 16,
-mosfet/CSD88584Q5DC,pins.csv,pad 17,
-mosfet/CSD88584Q5DC,pins.csv,pad 18,
-mosfet/CSD88584Q5DC,pins.csv,pad 19,
-mosfet/CSD88584Q5DC,pins.csv,pad 20,
-mosfet/CSD88584Q5DC,pins.csv,pad 22,
-mosfet/CSD88584Q5DC,pins.csv,pad 23,
-mosfet/CSD88584Q5DC,pins.csv,pad 24,
-mosfet/CSD88584Q5DC,pins.csv,pad 25,
-mosfet/CSD88584Q5DC,pins.csv,pad 26,
-mosfet/CSD88584Q5DC,limits.csv,amps,
-mosfet/CSD88584Q5DC,limits.csv,watts,
-mosfet/CSD88584Q5DC,limits.csv,junction,
-mosfet/CSD88584Q5DC,case.csv,span_along,
-mosfet/CSD88584Q5DC,case.csv,land_pitch,
-mosfet/CSD88584Q5DC,case.csv,land_centres,
-mosfet/CSD88584Q5DC,case.csv,land_length,
-mosfet/CSD88584Q5DC,case.csv,land_width,
-mosfet/CSD88584Q5DC,case.csv,land_below_across,
-mosfet/CSD88584Q5DC,case.csv,land_below_along,
-mosfet/CSD88584Q5DC,lands.csv,pads,
-mosfet/CSD88599Q5DC,source.csv,document,
-mosfet/CSD88599Q5DC,limits.csv,amps,
-mosfet/CSD88599Q5DC,limits.csv,junction,
-mosfet/CSD88599Q5DC,case.csv,land_pitch,
-mosfet/CSD88599Q5DC,case.csv,land_centres,
-mosfet/CSD88599Q5DC,case.csv,land_length,
-mosfet/CSD88599Q5DC,case.csv,land_width,
-mosfet/CSD88599Q5DC,case.csv,land_below_across,
-mosfet/CSD88599Q5DC,case.csv,land_below_along,
-mosfet/CSD88599Q5DC,lands.csv,pads,
+mosfet/CSD88584Q5DC,pins.csv,pad 1,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 2,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 3,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 4,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 5,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 6,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 7,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 8,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 9,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 10,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 11,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 12,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 13,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 14,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 15,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 16,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 17,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 18,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 19,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 20,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 22,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 23,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 24,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 25,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 26,confirmed
+mosfet/CSD88584Q5DC,limits.csv,amps,confirmed
+mosfet/CSD88584Q5DC,limits.csv,watts,confirmed
+mosfet/CSD88584Q5DC,limits.csv,junction,corrected
+mosfet/CSD88584Q5DC,case.csv,span_along,corrected
+mosfet/CSD88584Q5DC,case.csv,land_pitch,corrected
+mosfet/CSD88584Q5DC,case.csv,land_centres,corrected
+mosfet/CSD88584Q5DC,case.csv,land_length,corrected
+mosfet/CSD88584Q5DC,case.csv,land_width,corrected
+mosfet/CSD88584Q5DC,case.csv,land_below_across,corrected
+mosfet/CSD88584Q5DC,case.csv,land_below_along,corrected
+mosfet/CSD88584Q5DC,lands.csv,pads,corrected
+mosfet/CSD88599Q5DC,source.csv,document,confirmed
+mosfet/CSD88599Q5DC,limits.csv,amps,confirmed
+mosfet/CSD88599Q5DC,limits.csv,junction,corrected
+mosfet/CSD88599Q5DC,case.csv,land_pitch,confirmed
+mosfet/CSD88599Q5DC,case.csv,land_centres,confirmed
+mosfet/CSD88599Q5DC,case.csv,land_length,confirmed
+mosfet/CSD88599Q5DC,case.csv,land_width,confirmed
+mosfet/CSD88599Q5DC,case.csv,land_below_across,confirmed
+mosfet/CSD88599Q5DC,case.csv,land_below_along,confirmed
+mosfet/CSD88599Q5DC,lands.csv,pads,confirmed
 mosfet/IPT007N06N,case.csv,below_along,
 mosfet/IPT007N06N,case.csv,tab_width,
 mosfet/IPT007N06N,case.csv,tab_length,
@@ -616,17 +616,17 @@ zener/MM3Z,values.csv,MM3Z12VT1G: reverse,
 zener/MM3Z,case.csv,land_centres,
 zener/MM3Z,case.csv,land_outer,
 zener/MM3Z,case.csv,land_inner,
-zener/MMSZ52,source.csv,MMSZ5226CT1G,
-zener/MMSZ52,source.csv,MMSZ5231CT1G,
-zener/MMSZ52,source.csv,MMSZ5232CT1G,
-zener/MMSZ52,source.csv,MMSZ5245CT1G,
-zener/MMSZ52,source.csv,MMSZ5248CT1G,
-zener/MMSZ52,source.csv,MMSZ5250CT1G,
-zener/MMSZ52,source.csv,MMSZ5252CT1G,
-zener/MMSZ52,source.csv,MMSZ5256CT1G,
-zener/MMSZ52,source.csv,MMSZ5258CT1G,
-zener/MMSZ52,values.csv,MMSZ5231BT1G: reverse,
-zener/MMSZ52,values.csv,MMSZ5245BT1G: reverse,
+zener/MMSZ52,source.csv,MMSZ5226CT1G,confirmed
+zener/MMSZ52,source.csv,MMSZ5231CT1G,confirmed
+zener/MMSZ52,source.csv,MMSZ5232CT1G,confirmed
+zener/MMSZ52,source.csv,MMSZ5245CT1G,confirmed
+zener/MMSZ52,source.csv,MMSZ5248CT1G,confirmed
+zener/MMSZ52,source.csv,MMSZ5250CT1G,confirmed
+zener/MMSZ52,source.csv,MMSZ5252CT1G,confirmed
+zener/MMSZ52,source.csv,MMSZ5256CT1G,confirmed
+zener/MMSZ52,source.csv,MMSZ5258CT1G,confirmed
+zener/MMSZ52,values.csv,MMSZ5231BT1G: reverse,confirmed
+zener/MMSZ52,values.csv,MMSZ5245BT1G: reverse,confirmed
 tvs/PESD5V0S1BA,source.csv,"PESD5V0S1BA,115",
 tvs/PESD5V0S1BA,values.csv,dynamic_ohms,
 tvs/RCLAMP0524P,source.csv,revision,
@@ -651,35 +651,35 @@ tvs/SP0503BAHT,lands.csv,pad 2,
 tvs/SP0503BAHT,lands.csv,pad 3,
 tvs/SP0503BAHT,lands.csv,pad 4,
 tvs/TPD4E001,pins.csv,pad 5,
-mosfet/BSC028N06NS,source.csv,revision,
-mosfet/BSC028N06NS,limits.csv,peak-amps,
-mosfet/BSC028N06NS,values.csv,gate_charge,
-mosfet/BSC028N06NS,values.csv,case_amps,
-mosfet/BSC028N06NS,values.csv,theta_jc,
-mosfet/BSC028N06NS,case.csv,span,
-mosfet/BSC028N06NS,case.csv,lead_length,
-mosfet/BSC028N06NS,case.csv,body_along,
-mosfet/BSC028N06NS,case.csv,height,
-mosfet/BSC028N06NS,case.csv,below_across,
-mosfet/BSC028N06NS,case.csv,below_along,
-mosfet/BSC028N06NS,case.csv,land_pitch,
-mosfet/BSC028N06NS,case.csv,land_outer,
-mosfet/BSC028N06NS,case.csv,land_length,
-mosfet/BSC028N06NS,case.csv,land_width,
-mosfet/BSC028N06NS,case.csv,land_below_across,
-mosfet/BSC028N06NS,case.csv,land_below_along,
+mosfet/BSC028N06NS,source.csv,revision,confirmed
+mosfet/BSC028N06NS,limits.csv,peak-amps,confirmed
+mosfet/BSC028N06NS,values.csv,gate_charge,confirmed
+mosfet/BSC028N06NS,values.csv,case_amps,confirmed
+mosfet/BSC028N06NS,values.csv,theta_jc,confirmed
+mosfet/BSC028N06NS,case.csv,span,confirmed
+mosfet/BSC028N06NS,case.csv,lead_length,confirmed
+mosfet/BSC028N06NS,case.csv,body_along,confirmed
+mosfet/BSC028N06NS,case.csv,height,confirmed
+mosfet/BSC028N06NS,case.csv,below_across,confirmed
+mosfet/BSC028N06NS,case.csv,below_along,confirmed
+mosfet/BSC028N06NS,case.csv,land_pitch,confirmed
+mosfet/BSC028N06NS,case.csv,land_outer,confirmed
+mosfet/BSC028N06NS,case.csv,land_length,confirmed
+mosfet/BSC028N06NS,case.csv,land_width,confirmed
+mosfet/BSC028N06NS,case.csv,land_below_across,confirmed
+mosfet/BSC028N06NS,case.csv,land_below_along,confirmed
 mosfet/CSD17571Q2,values.csv,case_amps_package,
-mosfet/CSD17575Q3,source.csv,CSD17575Q3,
-mosfet/CSD17575Q3,limits.csv,theta-ja,
-mosfet/CSD17575Q3,values.csv,case_amps,
-mosfet/CSD17575Q3,values.csv,case_amps_package,
-mosfet/CSD17575Q3,case.csv,land_pitch,
-mosfet/CSD17575Q3,case.csv,land_outer,
-mosfet/CSD17575Q3,case.csv,land_inner,
-mosfet/CSD17575Q3,case.csv,land_length,
-mosfet/CSD17575Q3,case.csv,land_width,
-mosfet/CSD17575Q3,case.csv,land_below_across,
-mosfet/CSD17575Q3,lands.csv,pads,
+mosfet/CSD17575Q3,source.csv,CSD17575Q3,corrected
+mosfet/CSD17575Q3,limits.csv,theta-ja,confirmed
+mosfet/CSD17575Q3,values.csv,case_amps,confirmed
+mosfet/CSD17575Q3,values.csv,case_amps_package,confirmed
+mosfet/CSD17575Q3,case.csv,land_pitch,confirmed
+mosfet/CSD17575Q3,case.csv,land_outer,confirmed
+mosfet/CSD17575Q3,case.csv,land_inner,confirmed
+mosfet/CSD17575Q3,case.csv,land_length,confirmed
+mosfet/CSD17575Q3,case.csv,land_width,confirmed
+mosfet/CSD17575Q3,case.csv,land_below_across,confirmed
+mosfet/CSD17575Q3,lands.csv,pads,confirmed
 mosfet/CSD19536KTT,values.csv,case_amps,
 mosfet/CSD19536KTT,values.csv,case_amps_package,
 mosfet/CSD19536KTT,case.csv,tab_length,
@@ -955,30 +955,30 @@ reference/LTC6655,limits.csv,junction,
 reference/LTC6655,values.csv,dropout,
 reference/LTC6655,values.csv,output_capacitor,
 reference/REF31,source.csv,document,
-op-amp/AD8628,source.csv,revision,
-op-amp/AD8628,source.csv,AD8628ARTZ-REEL7,
-op-amp/AD8628,source.csv,AD8629ARZ-REEL7,
-op-amp/AD8628,source.csv,AD8628ARTZ-R2,
-op-amp/AD8628,source.csv,AD8628ARZ-REEL,
-op-amp/AD8628,source.csv,AD8628ARZ-REEL7,
-op-amp/AD8628,source.csv,AD8628WARTZ-R7,
-op-amp/AD8628,source.csv,AD8628WARTZ-RL,
-op-amp/AD8628,source.csv,AD8628WARZ-R7,
-op-amp/AD8628,source.csv,AD8629ARZ-REEL,
-op-amp/AD8628,source.csv,AD8629WARZ-R7,
-op-amp/AD8628,source.csv,AD8629WARZ-RL,
-op-amp/OPA189,pins.csv,OPA189IDBVR: pad 3,
-op-amp/OPA189,pins.csv,OPA189IDBVR: pad 4,
-op-amp/OPA189,pins.csv,OPA2189IDR: pad 2,
-op-amp/OPA189,pins.csv,OPA2189IDR: pad 3,
-op-amp/OPA189,pins.csv,OPA2189IDR: pad 5,
-op-amp/OPA189,pins.csv,OPA2189IDR: pad 6,
-op-amp/OPA189,limits.csv,OPA189IDBVR: over-supply,
-op-amp/OPA189,limits.csv,OPA2189IDR: over-supply,
-op-amp/OPA189,values.csv,OPA189IDBVR: counts_from,
-op-amp/OPA189,values.csv,counts_from,
-op-amp/OPA189,values.csv,OPA2189IDR: offset_drift,
-op-amp/OPA189,values.csv,OPA2189IDR: counts_from,
+op-amp/AD8628,source.csv,revision,confirmed
+op-amp/AD8628,source.csv,AD8628ARTZ-REEL7,confirmed
+op-amp/AD8628,source.csv,AD8629ARZ-REEL7,confirmed
+op-amp/AD8628,source.csv,AD8628ARTZ-R2,confirmed
+op-amp/AD8628,source.csv,AD8628ARZ-REEL,confirmed
+op-amp/AD8628,source.csv,AD8628ARZ-REEL7,confirmed
+op-amp/AD8628,source.csv,AD8628WARTZ-R7,confirmed
+op-amp/AD8628,source.csv,AD8628WARTZ-RL,confirmed
+op-amp/AD8628,source.csv,AD8628WARZ-R7,confirmed
+op-amp/AD8628,source.csv,AD8629ARZ-REEL,confirmed
+op-amp/AD8628,source.csv,AD8629WARZ-R7,confirmed
+op-amp/AD8628,source.csv,AD8629WARZ-RL,confirmed
+op-amp/OPA189,pins.csv,OPA189IDBVR: pad 3,confirmed
+op-amp/OPA189,pins.csv,OPA189IDBVR: pad 4,confirmed
+op-amp/OPA189,pins.csv,OPA2189IDR: pad 2,confirmed
+op-amp/OPA189,pins.csv,OPA2189IDR: pad 3,confirmed
+op-amp/OPA189,pins.csv,OPA2189IDR: pad 5,confirmed
+op-amp/OPA189,pins.csv,OPA2189IDR: pad 6,confirmed
+op-amp/OPA189,limits.csv,OPA189IDBVR: over-supply,confirmed
+op-amp/OPA189,limits.csv,OPA2189IDR: over-supply,confirmed
+op-amp/OPA189,values.csv,OPA189IDBVR: counts_from,confirmed
+op-amp/OPA189,values.csv,counts_from,confirmed
+op-amp/OPA189,values.csv,OPA2189IDR: offset_drift,corrected
+op-amp/OPA189,values.csv,OPA2189IDR: counts_from,confirmed
 op-amp/OPA192,pins.csv,OPA192IDBVR: pad 3,
 op-amp/OPA192,pins.csv,OPA192IDBVR: pad 4,
 op-amp/OPA192,pins.csv,OPA2192IDR: pad 2,
