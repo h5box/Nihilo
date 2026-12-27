@@ -1,0 +1,40 @@
+part,item,least,typical,most,unit,condition,page
+all,kind,-,series,-,-,-,18
+ADR3425ARJZ-R7,output_voltage,2.4975,2.500,2.5025,V,-,5
+ADR3433ARJZ-R7,output_voltage,3.2967,3.30,3.3033,V,-,7
+all,accuracy,-0.1,-,0.1,%,-,5
+ADR3425ARJZ-R7,drift,-,2.5,8,ppm/C,-; ta=-40C..125C,5
+ADR3433ARJZ-R7,drift,-,-,8,ppm/C,-; ta=-40C..125C,7
+all,adjust_range,-,-,-,-,-,-
+all,reference_current,-,-,-,-,-,-
+all,sink_current,3,-,-,mA,-,5
+ADR3425ARJZ-R7,load_regulation,-,10,30,ppm/mA,iout=0mA..10mA; vin=3.0V ta=-40C..125C,5
+ADR3433ARJZ-R7,load_regulation,-,9,30,ppm/mA,iout=0mA..10mA; vin=3.8V ta=-40C..125C,7
+ADR3425ARJZ-R7,line_regulation,-,5,120,ppm/V,vin=2.7V..5.5V; typ 25C max -40C..125C,5
+ADR3433ARJZ-R7,line_regulation,-,5,120,ppm/V,vin=3.5V..5.5V; typ 25C max -40C..125C,7
+all,dropout,-,50,200,mV,iout=0mA; ta=-40C..125C,5
+all,dropout,-,75,250,mV,iout=2mA; ta=-40C..125C,5
+all,short_current,-,-,-,-,-,-
+all,quiescent_current,-,-,100,uA,-; ta=-40C..125C,5
+all,shutdown_current,-,-,5,uA,-,5
+all,cathode_least,-,-,-,-,-,-
+all,dynamic_ohms,-,-,-,-,-,-
+all,output_capacitor,0.1,-,-,uF,-,20
+ADR3425ARJZ-R7,startup_time,-,600,-,us,-,5
+ADR3433ARJZ-R7,startup_time,-,750,-,us,-,7
+all,enable_high,0.85,-,-,xVCC,-,5
+all,enable_low,-,-,0.7,V,-,5
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
+all,enable_active,-,high,-,-,-,5
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,-,-,-
+ADR3425ARJZ-R7,enable_current,-,1,3,uA,-,5
+ADR3433ARJZ-R7,enable_current,-,0.85,3,uA,-,7
+all,theta_jb,-,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,10
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,VIN,-,-,pin=ENABLE,10

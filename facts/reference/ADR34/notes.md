@@ -1,0 +1,9 @@
+- Source is authentic Analog Devices Rev. C (D08440-0-6/18(C), 6/2018) served by Chip & Dip; avoids the ZJW/Tokmas clone PDF listed under the same part numbers on LCSC.
+- Table 12 (p.11) lists GND SENSE as "Connect directly to the point of lowest potential" and Table 10 measures ENABLE to GND SENSE, so GND SENSE is classified as ground; VOUT SENSE is classified as analog.
+- amps=10mA is sourcing output current capacity (Table 5/7, Min 10 mA); sinking is printed as Min -3 mA (stored unsigned as sink_current least=3mA).
+- line_regulation combines 25C typ (5 ppm/V; 25C max is 50 ppm/V) with -40C..125C max (120 ppm/V) per forms.md rule 6c. quiescent_current max=100uA is over -40C..125C (25C max is 85uA).
+- ADR3433 differs from ADR3425: no typ drift (ADR3425 typ 2.5 ppm/C), load_reg typ 9 vs 10 ppm/mA (vin 3.8V vs 3.0V), startup_time 750 vs 600 us, enable_current typ 0.85 vs 1 uA.
+- theta_jc=92 C/W (Table 11, p.10) has no side named and RJ-6 has no exposed pad, so theta_jc_bottom=-. watts=- (p.19 gives formula only). esd-hbm=- (ESD caution icon only).
+- output_capacitor least=0.1uF ("at least a 0.1 uF", p.20); an optional 1-10 uF can be placed in parallel. Recommended footprint/land pattern is not drawn in Figure 45 (p.22), so all land_* are -.
+- ENABLE must not float between 0.7V and 0.85×VIN (p.20); tie to VIN if unused. enable_open=-.
+- Ordering Guide (p.22) prints Ordering Quantity 250 (-R2) and 3,000 (-R7) without the word "reel" (ADI standard tape-and-reel suffixes).

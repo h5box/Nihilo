@@ -1,0 +1,23 @@
+item,value,case,ambient,packing,differs,page
+maker,Analog Devices,,,,,1
+title,"Micropower, High Accuracy Voltage References",,,,,1
+document,D08440-0-6/18(C),,,,,22
+revision,C,,,,,1
+date,6/2018,,,,,2
+address,https://static.chipdip.ru/lib/304/DOC004304755.pdf,,,,,-
+sha256,5d34ab953bee1aa64028591c08ef5e2fb72a965a646d9d209bc61bfb400ed504,,,,,-
+pages,22,,,,,-
+number,ADR3425ARJZ-R7,SOT-23-6,-40C..125C,reel 3000,-,22
+number,ADR3433ARJZ-R7,SOT-23-6,-40C..125C,reel 3000,output_voltage=3.300V,22
+number,ADR3412ARJZ-R2,SOT-23-6,-40C..125C,reel 250,output_voltage=1.200V,22
+number,ADR3412ARJZ-R7,SOT-23-6,-40C..125C,reel 3000,output_voltage=1.200V,22
+number,ADR3420ARJZ-R2,SOT-23-6,-40C..125C,reel 250,output_voltage=2.048V,22
+number,ADR3420ARJZ-R7,SOT-23-6,-40C..125C,reel 3000,output_voltage=2.048V,22
+number,ADR3425ARJZ-R2,SOT-23-6,-40C..125C,reel 250,-,22
+number,ADR3430ARJZ-R2,SOT-23-6,-40C..125C,reel 250,output_voltage=3.000V,22
+number,ADR3430ARJZ-R7,SOT-23-6,-40C..125C,reel 3000,output_voltage=3.000V,22
+number,ADR3433ARJZ-R2,SOT-23-6,-40C..125C,reel 250,output_voltage=3.300V,22
+number,ADR3440ARJZ-R2,SOT-23-6,-40C..125C,reel 250,output_voltage=4.096V,22
+number,ADR3440ARJZ-R7,SOT-23-6,-40C..125C,reel 3000,output_voltage=4.096V,22
+number,ADR3450ARJZ-R2,SOT-23-6,-40C..125C,reel 250,output_voltage=5.000V,22
+number,ADR3450ARJZ-R7,SOT-23-6,-40C..125C,reel 3000,output_voltage=5.000V,22

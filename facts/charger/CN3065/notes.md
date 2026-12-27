@@ -1,0 +1,8 @@
+- Source is Shanghai Consonance's Chinese REV 1.0 datasheet served on LCSC for C45284 (PDF creation date 2009-09-16; no document code or printed date).
+- Differences vs. English REV 1.0 served by Kamami: Chinese lists `again_threshold` as V_REG - 0.15 V (English: V_REG - 0.1 V, text 4.1 V), sleep enter/exit 20/50 mV (English: 40/90 mV), `I_VIN` 400/650/950 uA as "BAT no load" without a standby row (English: "Charge Termination Mode", plus `I_BAT` standby 1.75/3.5/7 uA), and thermal resistance typo `SOP8: TBD` (English: `DFN-8: TBD`).
+- `amps` is 900 mA typical at R_ISET=2kohm from the p5 table per forms.md; p1/p6 headlines state continuous charge current up to 1000 mA.
+- `end_current` is 10% (p6/p7 text: 10% / 1/10 of CC current); p5 table instead prints Vterm = 0.18/0.22/0.26 V measured at ISET (0.22 V / 2.0 V = 11%).
+- `TEMP` has a single threshold (43.5/46/48.5 %VIN) triggering when VTEMP < 46% VIN for >0.15 s; Fig 1 uses an NTC divider for over-temperature protection, so recorded under `hot_threshold` and `cold_threshold` is `-`. Grounding `TEMP` disables sensing.
+- `status_low` is 0.3 V at isink = 10 mA typ (p5, same for both nCHRG and nDONE). No max sink current rating is printed beyond that test point.
+- Exposed pad (`EP`) is tied to GND per p10 layout note 4 ("must solder the exposed metal pad on the back to PCB ground copper"). `pads` = 9 (8 leads + EP).
+- No recommended land pattern drawing is given, so `land_*` are `-`. Package table gives D=E=2.9..3.1 mm, D1 (along)=2.3..2.5 mm, E1 (across)=1.6..1.8 mm.
