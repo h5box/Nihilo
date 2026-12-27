@@ -11,7 +11,7 @@ use model/boost
 // cell while it is off, the transistor between VIN and VOUT (50 mohm), the end of the charge at 0.15 A, that it takes
 // less when VIN falls below 4.65 V, 5.5 A as the limit in the coil, the loops, 5 ns of loss at an edge, and the voltages
 // of the cell at which the LEDs change: 3.0, 3.3, 3.62, 3.75 and 3.95 V.
-// The end after 32 s is not among the tests: a second of a working coil takes a computer a minute.
+// The end after 32 s is tried with the same model in a hurry, after 8 ms: a second of a working coil takes a computer a minute.
 // The LEDs are for the circuit of page 9 with four of them: LED1 and LED3 light one each way, LED2 and LED3 two more.
 // Left out: the circuits with one to three LEDs, the flashlight at KEY and its double press, that it wakes when a
 // telephone is plugged in, less current when it is hot, the thermal shutdown, and the version with I2C.
