@@ -1,0 +1,48 @@
+item,least,typical,most,unit,condition,page
+bridges,-,2,-,x,-,1
+high_ohms,-,550,-,mohm,-,5
+low_ohms,-,350,-,mohm,-,5
+both_ohms,-,-,-,-,-,-
+phase_forward,-,-,-,-,-,-
+limit_constant,-,-,-,-,-,-
+sense_gain,-,6.6,-,V/V,-,6
+mirror_ratio,-,-,-,-,-,-
+trip_current,2,-,-,A,-,6
+trip_delay,-,2.8,-,us,-,6
+retry_time,-,1.6,-,ms,-,6
+off_time,-,20,-,us,-,6
+blank_time,-,1.8,-,us,-,6
+dead_time,-,200,-,ns,-,6
+input_delay,-,800,-,ns,-,5
+sleep_delay,-,-,1,ms,-,5
+wake_time,-,-,1,ms,-,5
+pwm_most,-,-,250,kHz,-,4
+supply_current,1.2,1.35,1.5,mA,-,5
+sleep_current,0.5,1.2,3,uA,-,5
+diode_voltage,-,-,-,-,if=-,-
+fault_low,-,-,0.5,V,isink=5mA,5
+input_high,1.6,-,-,V,pin=BIN1/BIN2/nSLEEP vcc=-,5
+input_high,1.6,-,-,V,pin=AIN1/AIN2 vcc=-,5
+input_low,-,-,0.7,V,pin=BIN1/BIN2/nSLEEP vcc=-,5
+input_low,-,-,0.7,V,pin=AIN1/AIN2 vcc=-,5
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,200,-,kohm,pin=BIN1/BIN2,5
+input_ohms,-,500,-,kohm,pin=nSLEEP,5
+input_pull,-,down,-,-,pin=BIN1/BIN2,3
+input_pull,-,down,-,-,pin=nSLEEP,3
+input_current,-,-,30,uA,pin=BIN1/BIN2/nSLEEP,5
+input_current,-,-,30,uA,pin=AIN1/AIN2,5
+lockout_rise,-,-,3,V,-,6
+lockout_fall,-,-,2.9,V,-,6
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,28.7,-,C/W,-,4
+theta_jc_bottom,-,4.7,-,C/W,-,5
+junction_most,-,-,150,C,-,4
+shutdown_temperature,150,160,180,C,-,6
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,50,-,C,-,6
+counts_from,-,VM,-,-,pin=AOUT1,4
+counts_from,-,VM,-,-,pin=AOUT2,4
+counts_from,-,VM,-,-,pin=BOUT1,4
+counts_from,-,VM,-,-,pin=BOUT2,4

@@ -1,0 +1,9 @@
+- Outputs are differential analog sine/cosine (`SIN_P`/`SIN_N`, `COS_P`/`COS_N`), ratiometric to `VCC`, plus an open-drain I/O `TURNS` pin that outputs a 2.5 kHz PWM turns counter (11-bit, -1024..1023, 10%-90% duty) and accepts start/reset pulses; `nSLEEP` is active low with a 500 kohm internal pulldown (p. 28).
+- `turn` is 180 deg for the AMR outputs (two electrical periods per 360 deg mechanical rotation, p. 13); integrated X/Y Hall sensors cover 360 deg at 90 deg resolution for the turns counter (p. 15, 22).
+- `output_low`/`output_high` are not printed as min/max voltages; Table 5.5 gives single-ended pk-pk `Vout` (57/62/67.5 %VCC at 3.3 V; 55/60/65 %VCC at 5.5 V) and `VCM` (48/50/52 %VCC); Fig. 6-4 shows 10%-90% VCC as the diagnostic band.
+- `linearity` uses the first Table 5.6 row per rule 6d (`ANGERR_DYN_SE`, 3.3 V, 1000 rpm: 0.1 deg typ, 0.35 deg max); `ANGERR_DYN_DE` is 0.4 deg max (3.3 V) / 0.56 deg max (5 V; p. 1 headline says 5.5 V), and uncalibrated SE/DE reaches 1.52 deg / 1.1 deg.
+- `field` is 20 mT min from Table 5.3 (p. 4); p. 1 headline states 20 mT to 1 T, while Table 5.3 omits a max and no recommended airgap distance in mm is given.
+- `startup_time` in Table 5.5 is `ton_startup` 38 us typ / 85 us max (p. 5), while p. 1 headline says < 40 us; AMR outputs are continuous analog (`BW3dB_amr` = 100 kHz, p. 7) with no discrete angle `update` rate or bit `resolution`.
+- `amps` is 1 mA from Table 5.3 `IL` for `SIN_P`/`SIN_N`/`COS_P`/`COS_N` (p. 4); `max` for `TURNS` is its `VOL` test current 2 mA (p. 6), while abs max `IOUT` is +/-10 mA (p. 4).
+- `junction` uses abs max `TJ` (-40 C to 170 C, p. 4) because Table 5.3 lists only `TA`; Table 5.4 gives `RthetaJC(top)` = 57.8 C/W (no bottom pad or bottom metric).
+- `TMAG6181EDGKRQ1.B` on p. 38 is excluded as a TI `.B` plating/orderable variant.

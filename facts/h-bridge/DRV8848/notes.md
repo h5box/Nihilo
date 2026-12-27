@@ -1,0 +1,9 @@
+- `source.csv`: SLLSEL7B (April 2024); Addendum (p.20, 23-May-2026) lists active `DRV8848PWPR` (`reel 2000`) and obsolete `DRV8848PWP` (`.A`/`.B`/`G4` variants excluded).
+- `limits.csv` `amps`/`peak-amps`: Section 5.3 (p.4) gives `1A` RMS/H-bridge (`p.1` headline cites `2A` max at `12V, 25C` / `4A` parallel); Abs Max peak is internally limited. `AISEN`/`BISEN` allow `±1V` transients <`25ns` (p.4 fn.2).
+- `limits.csv` `operating VREF`: `1..3.3V` (p.4; operational `0..1V` with degraded accuracy per fn.2). `VINT` supplies up to `1mA` external load (p.4).
+- `values.csv` `high_ohms`/`low_ohms`: `550`/`350mohm` typ at `25C, 12V, 0.5A` (p.5; `85C`: `660`/`420mohm` p.5–6; p.1 sums `900mohm`). Uses IN/IN control (Table 6-1, p.10), not PH/DIR.
+- `values.csv` `retry_time`: p.6 lists `tDEG=2.8us` (deglitch) and `tOCP=1.6ms` (period); p.14 text calls deglitch `tOCP` and retry `tRETRY`.
+- `values.csv` `input_delay`: p.5 `tPROP` is `800ns` typ for `AIN1/AIN2` (used, longer path; `400ns` deglitch) and `400ns` typ for `BIN1/BIN2` (`200ns` deglitch); Section 5.6 (p.6) lists `t1..t4` as `100..600ns` (conflicts with `800ns`).
+- `values.csv` `inputs`: `AIN1/AIN2` are tri-level (`VIZ=1.1V` typ, `RPD=170kohm` to GND and `RPU=340kohm` to VINT, p.5), so `input_ohms`/`input_pull` left `-` for `AIN1/AIN2`; `IIL=-30..-1uA` and `IIH=1..30uA` (`30uA` max magnitude).
+- `case.csv`: first-printed `PWP0016A` (`4214868/A`, p.25–26) used (`EP` `2.7..3.3 x 2.7..3.3mm`). Addendum also includes `PWP0016C` (`4224559/B`, p.28–29) with smaller `EP` (`1.75..2.46 x 1.75..2.31mm`).
+- `case.csv` `land_below_*`: p.26/29 blue dashed copper pad (`METAL COVERED BY SOLDER MASK`) is `3.4 x 5mm` (green solder mask opening is `3.3 x 3.3mm` on PWP0016A, `2.46 x 2.31mm` on PWP0016C).

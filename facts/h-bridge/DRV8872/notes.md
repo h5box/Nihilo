@@ -1,0 +1,10 @@
+- Orderables: `.A` and `.B` variants on p18 are omitted (same package, lead-finish only). `DRV8872-Q1` is referenced as automotive version (p19).
+- `ISEN` abs max is -0.5..1 V, with transients ±1 V for <25 ns acceptable (p3 fn 2).
+- `amps` is 3.5 A (100% duty, p3 abs max); `peak-amps` is 3.6 A (p4 rec op cond, p1 headline).
+- `max` for `nFAULT` (`open-drain`) uses the `VOL` test current 5 mA (p5).
+- `pwm_most` is 200 kHz (p4 fn 1: min input pulse 800 ns; at 200 kHz usable duty cycle is 16%..84%).
+- `both_ohms` is `-` because HS (307/360 mohm) and LS (258/320 mohm) are listed separately (p5; p1 headline says 565 mohm typ combined).
+- `phase_forward` is `-` (dual-input IN1/IN2 control, p8 Table 1); `input_rise`/`input_fall` are `-` (only VHYS=0.5 V typ is printed, p5).
+- `lockout_rise`/`lockout_fall` are both printed on p5 (`VUVLO` recovering 6.3/6.5 V, triggering 6.1/6.4 V); `VUV,HYS` is 100/180 mV.
+- Sec 6.4 (p4) gives `RθJA=41.1 C/W` (p16 app example uses 48 C/W). `watts` is not specified.
+- PDF has old DDA drawings (p21-23, 2011-2012: EP 1.65..2.40 x 2.65..3.10, land centres 5.75, pad 2.2 x 0.5) and newer `DDA0008B` `4214849/B` (09/2025, p24-25); `case.csv` uses p24-25 with copper metal EP 2.95 x 4.9 (not SMD opening 2.71 x 3.4).
