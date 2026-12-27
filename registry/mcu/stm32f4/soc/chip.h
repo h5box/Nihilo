@@ -309,6 +309,10 @@ struct chip {
         bool scale2, changing; /* what the regulator gives; VOSRDY = 0 */
         bool low;              /* PVDO */
     } pwr;
+    struct {
+        uint32_t sum;
+        uint8_t kept; /* CRC_IDR */
+    } crc;
     bool stopped;        /* in the Stop mode */
     uint64_t stopped_at; /* what RTC had counted then */
     struct {
@@ -347,6 +351,10 @@ struct chip {
     } dma;
     adc adc[ADCS];
     uint32_t adc_ccr;
+    /* The common data register: which converters have a result in it that nobody has read, one bit each, the one
+     * that is read next, and that its requests for DMA are over. */
+    uint8_t adc_unread, adc_turn;
+    bool adc_frozen;
     dac dac;
     uint32_t shares[IRQS]; /* who asks for an interrupt that several have */
 };

@@ -37,7 +37,7 @@ enum { IRQS = 82 };
     B(GPIOG, 0x40021800, 0x400, AHB1, 6, gpio_kind, 6)                                                                 \
     B(GPIOH, 0x40021c00, 0x400, AHB1, 7, gpio_kind, 7)                                                                 \
     B(GPIOI, 0x40022000, 0x400, AHB1, 8, gpio_kind, 8)                                                                 \
-    B(CRC, 0x40023000, 0x400, AHB1, 12, absent, 0)                                                                     \
+    B(CRC, 0x40023000, 0x400, AHB1, 12, crc_kind, 0)                                                                   \
     B(RCC, 0x40023800, 0x400, FREE, 0, rcc_kind, 0)                                                                    \
     B(FLASH, 0x40023c00, 0x400, FREE, 0, flash_kind, 0)                                                                \
     B(BKPSRAM, 0x40024000, 0x1000, AHB1, 18, backup_kind, 0)                                                           \

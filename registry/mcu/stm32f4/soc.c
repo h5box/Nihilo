@@ -28,6 +28,7 @@
 #include "soc/can_bits.c"
 #include "soc/can.c"
 #include "soc/usb.c"
+#include "soc/crc.c"
 /* clang-format on */
 
 /* Where memory lies in the state, or NULL */
