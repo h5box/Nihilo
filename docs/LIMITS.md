@@ -184,8 +184,9 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
 
 ### Motors and mechanics
 
-- **Contact.** Links pass through each other, the table and the floor. `sim` of a machine tells afterwards which links would have hit each other
-  (J026), and a table only if it is a link. Only the pads of links push, against the `ground`, which is flat, and never edge against edge.
+- **Contact.** Links pass through each other, the table and the floor. `sim` of a machine tells afterwards which links would have hit each other or what stands in the `scene`
+  (J026). Only the pads of links push, against the `ground`, which is flat, and the boxes of the `scene`, and never edge against edge. A pad has one friction for all of them.
+  Nothing in a scene moves: no cup falls or is lifted. `nihilo watch` and the page of `sim` do not list it among what one can touch.
   How stiff a pad is, is an estimate unless the source says it. `check` does not count what a leg has to bear when a loose machine
   stands on it: only a scenario shows that.
 - **Blows.** The end of a joint is as good as rigid and does not bounce, and the force of a blow depends on the step of time: take none for a design.

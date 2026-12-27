@@ -2,7 +2,7 @@
 //! other; this looks at the recorded motion afterwards.
 
 use nihilo_ir::assembly::{AssemblySpec, Step};
-use nihilo_ir::machine::{JointKind, Machine, MachineScenario};
+use nihilo_ir::machine::{JointKind, Machine, MachineScenario, Seen};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::solid::{Form, Pose, SolidSpec};
 use nihilo_ir::{Diag, Diags, Unit, format_si};
@@ -34,8 +34,12 @@ const NAMED: usize = 4;
 type Ends = ([f64; 3], [f64; 3]);
 
 struct Thing {
-    /// Index in the links of the bodies.
+    /// Index in the links of the bodies; the number behind the last is the world, where the scene stands.
     link: usize,
+    /// If it is of the scene: index in what stands there.
+    still: Option<usize>,
+    /// The block of the bodies that it is, which pads touch.
+    block: Option<usize>,
     /// Of the solid, or none if the link is one simple shape.
     name: String,
     /// Its shape is from a file.
@@ -57,6 +61,8 @@ pub struct Hits<'a> {
     /// Shapes from files that stand in each other at rest: two with none of a third between them, as a thigh in its hip, and others.
     nested: Vec<(usize, usize)>,
     crossed: Vec<(usize, usize)>,
+    /// What moves against the scene, and what of it: each a pair as above.
+    around: Vec<(usize, usize)>,
     /// What stands in each other at rest or as good as, and links without a shape: not compared.
     skipped: Vec<String>,
     /// What cannot be judged at all.
@@ -113,7 +119,7 @@ pub fn ranges(m: &Machine, bodies: Option<&Bodies>) -> (Diags, String) {
     };
     let Some(b) = bodies else { return look() };
     let store = Kept::new(&b.project, "ranges");
-    let parts = [kept::without_places(&(&m.links, &m.joints)), kept::without_places(&(&b.solids, &b.assemblies))];
+    let parts = [kept::without_places(&(&m.links, &m.joints, &m.scene)), kept::without_places(&(&b.solids, &b.assemblies))];
     let name = kept::name(&parts.each_ref().map(String::as_str));
     let (mut found, text): (Diags, String) = store.get(&name).unwrap_or_else(|| {
         let found = look();
@@ -191,6 +197,15 @@ fn listed(all: &[String]) -> String {
     if more > 0 { format!("{named} and {more} more") } else { named }
 }
 
+/// The shape and what it is called. The language has no words for the others in a link.
+fn simple(form: &Form) -> Option<(&'static str, Mesh)> {
+    match form {
+        Form::Box { low, high } => Some(("box", Mesh::block(*low, *high))),
+        Form::Cylinder { radius, height } => Some(("cylinder", Mesh::rod(*radius, *height, ERROR_MM))),
+        Form::Prism { .. } | Form::Turned { .. } => None,
+    }
+}
+
 impl<'a> Hits<'a> {
     pub fn new<'b>(m: &'a Machine, moving: &'a Moving, bodies: Option<&'b Bodies>) -> Hits<'a> {
         let given: BTreeSet<&str> =
@@ -224,7 +239,7 @@ impl<'a> Hits<'a> {
             let before = things.len();
             let mut put = |name: String, mesh: Mesh| {
                 let (hard, skin) = (Hard::new(mesh), given.contains(name.as_str()));
-                things.extend(hard.bounds().map(|ends| Thing { link, name, skin, hard, ends }));
+                things.extend(hard.bounds().map(|ends| Thing { link, still: None, block: None, name, skin, hard, ends }));
             };
             if let Some(body) = &l.body {
                 for (name, at) in within(body) {
@@ -234,18 +249,24 @@ impl<'a> Hits<'a> {
                 }
             } else {
                 for (i, s) in l.shapes.iter().enumerate() {
-                    let (what, mesh) = match &s.form {
-                        Form::Box { low, high } => ("box", Mesh::block(*low, *high)),
-                        Form::Cylinder { radius, height } => ("cylinder", Mesh::rod(*radius, *height, ERROR_MM)),
-                        // The language has no words for these in a link.
-                        Form::Prism { .. } | Form::Turned { .. } => continue,
-                    };
+                    let Some((what, mesh)) = simple(&s.form) else { continue };
                     let name = if l.shapes.len() > 1 { format!("{what} {}", i + 1) } else { String::new() };
                     put(name, mesh.placed(&s.at));
                 }
             }
             if things.len() == before {
                 bare.push(l.name.clone());
+            }
+        }
+        let world = moving.bodies.links.len();
+        let mut blocks = 0..;
+        for (still, s) in m.stands().iter().enumerate() {
+            for (i, (form, at)) in s.forms.iter().enumerate() {
+                let Some((what, mesh)) = simple(form) else { continue };
+                let name = if s.forms.len() > 1 { format!("{what} {}", i + 1) } else { String::new() };
+                let hard = Hard::new(mesh.placed(at));
+                let block = if matches!(form, Form::Box { .. }) { blocks.next() } else { None };
+                things.extend(hard.bounds().map(|ends| Thing { link: world, still: Some(still), block, name, skin: false, hard, ends }));
             }
         }
         let mut notes = Diags::default();
@@ -262,6 +283,7 @@ impl<'a> Hits<'a> {
             joined: Vec::new(),
             nested: Vec::new(),
             crossed: Vec::new(),
+            around: Vec::new(),
             skipped: Vec::new(),
             notes,
         };
@@ -274,14 +296,16 @@ impl<'a> Hits<'a> {
             }
             pairs
         };
-        (out.pairs, out.joined) = (of(&apart), of(&joined));
-        if out.pairs.is_empty() && out.joined.is_empty() {
+        (out.pairs, out.joined, out.around) = (of(&apart), of(&joined), out.meets_scene());
+        if out.pairs.is_empty() && out.joined.is_empty() && out.around.is_empty() {
             return out;
         }
         // Whoever draws two solids in one another means something else than that they hit each other there.
         let rest = out.places(&moving.bodies.at_start());
         let mut within: BTreeSet<(usize, usize)> = out.meetings(&out.pairs, &rest).into_iter().map(|(pair, _)| pair).collect();
         out.pairs.retain(|p| !within.contains(p));
+        let around: BTreeSet<(usize, usize)> = out.meetings(&out.around, &rest).into_iter().map(|(pair, _)| pair).collect();
+        out.around.retain(|p| !around.contains(p));
         // A shaft in its hub is meant to be there.
         let mut hubs: BTreeSet<(usize, usize)> = out.meetings(&out.joined, &rest).into_iter().map(|(pair, _)| pair).collect();
         // And two boxes that touch where the joint is were drawn to show what turns, not how it is made.
@@ -298,6 +322,7 @@ impl<'a> Hits<'a> {
         let of_files: Vec<(usize, usize)> = within.iter().chain(&hubs).filter(skins).copied().collect();
         (out.nested, out.crossed) = of_files.into_iter().partition(|p| out.are_neighbours(*p));
         within.retain(|p| !out.nested.contains(p) && !out.crossed.contains(p));
+        within.extend(around);
         hubs.retain(|p| !out.nested.contains(p) && !out.crossed.contains(p));
         out.skipped = within.iter().chain(&hubs).map(|p| out.named(*p)).chain(bare.iter().cloned()).collect();
         if !within.is_empty() {
@@ -314,25 +339,34 @@ impl<'a> Hits<'a> {
     }
 
     /// The middle of the box around all of a link, in its axes, mm. None if nobody says what shape it has.
-    pub fn middle(&self, link: usize) -> Option<[f64; 3]> {
-        let of = self.things.iter().filter(|t| t.link == self.moving.links[link]);
+    /// Of something in the scene as it stands in the world.
+    pub fn middle(&self, seen: Seen) -> Option<[f64; 3]> {
+        let of = self.things.iter().filter(|t| self.is_of(t, seen));
         let (low, high) = of
             .map(|t| t.ends)
             .reduce(|(low, high), (l, h)| ([0, 1, 2].map(|k| f64::min(low[k], l[k])), [0, 1, 2].map(|k| f64::max(high[k], h[k]))))?;
         Some([0, 1, 2].map(|k| f64::midpoint(low[k], high[k])))
     }
 
+    fn is_of(&self, t: &Thing, seen: Seen) -> bool {
+        match seen {
+            Seen::Link(l) => t.link == self.moving.links[l],
+            Seen::Still(i) => t.still == Some(i),
+        }
+    }
+
     /// What stands nearest to `from` on the straight way from there to `to`, but for some links. mm in the world, in which `at` has all links of the bodies.
-    pub fn stands_before(&self, from: [f64; 3], to: [f64; 3], at: &[Pose], but: [usize; 2]) -> Option<String> {
+    pub fn stands_before(&self, from: [f64; 3], to: [f64; 3], at: &[Pose], but: [Seen; 2]) -> Option<String> {
         let way = [0, 1, 2].map(|k| to[k] - from[k]);
         let long = way.iter().map(|w| w * w).sum::<f64>().sqrt();
         let way = way.map(|w| w / long);
-        let but = but.map(|l| self.moving.links[l]);
         let hit = |t: &Thing| {
-            let (at, back) = (&at[t.link], at[t.link].turned_back());
+            let at = at.get(t.link).copied().unwrap_or_default();
+            let back = at.turned_back();
             t.hard.first_mm(back.direction([0, 1, 2].map(|k| from[k] - at.at_mm[k])), back.direction(way)).filter(|mm| *mm < long)
         };
-        let all = self.things.iter().enumerate().filter(|(_, t)| !but.contains(&t.link)).filter_map(|(i, t)| Some((hit(t)?, i)));
+        let all =
+            self.things.iter().enumerate().filter(|(_, t)| !but.iter().any(|b| self.is_of(t, *b))).filter_map(|(i, t)| Some((hit(t)?, i)));
         all.reduce(|a, b| if b.0 < a.0 { b } else { a }).map(|(_, i)| self.name_of(i))
     }
 
@@ -347,7 +381,7 @@ impl<'a> Hits<'a> {
                 _ => i,
             });
         }
-        let filled: BTreeSet<usize> = self.things.iter().map(|t| rigid[t.link]).collect();
+        let filled: BTreeSet<usize> = self.things.iter().filter(|t| t.still.is_none()).map(|t| rigid[t.link]).collect();
         // A link without a shape between two joints stands for a joint that turns in two ways.
         let carrier = |mut group: usize| loop {
             group = rigid[links[group].parent?];
@@ -367,6 +401,19 @@ impl<'a> Hits<'a> {
             }
         }
         [out, joined]
+    }
+
+    /// Whatever moves in the world, with whatever stands there.
+    fn meets_scene(&self) -> Vec<(usize, usize)> {
+        let links = &self.moving.bodies.links;
+        let mut moves: Vec<bool> = Vec::new();
+        for l in links {
+            moves.push(!matches!(l.joint, Joint::Fixed) || l.parent.is_some_and(|p| moves[p]));
+        }
+        let still = |t: &Thing| t.still.is_some();
+        let all = |wanted: bool| self.things.iter().enumerate().filter(move |(_, t)| still(t) == wanted);
+        let moving = all(false).filter(|(_, t)| moves[t.link]);
+        moving.flat_map(|(i, _)| all(true).map(move |(j, _)| (i, j))).collect()
     }
 
     /// Whether no link between the two has a shape from a file, too.
@@ -412,17 +459,28 @@ impl<'a> Hits<'a> {
 
     fn name_of(&self, thing: usize) -> String {
         let t = &self.things[thing];
-        let link = &self.moving.bodies.links[t.link].name;
-        if t.name.is_empty() { link.clone() } else { format!("{} of {link}", t.name) }
+        let link = self.whose(thing);
+        if t.name.is_empty() { link.into() } else { format!("{} of {link}", t.name) }
     }
 
+    /// The link that a thing is of, or what stands in the scene.
+    fn whose(&self, thing: usize) -> &str {
+        let t = &self.things[thing];
+        t.still.map_or_else(|| self.moving.bodies.links[t.link].name.as_str(), |i| &self.m.stands()[i].name)
+    }
+
+    /// Of every link, and behind them of the world. The base stands where it does at the beginning.
     fn places(&self, angles: &[f64]) -> Vec<Pose> {
-        self.moving.bodies.poses(angles).iter().map(place).collect()
+        self.places_on(angles, None)
     }
 
-    fn meet(&self, (a, b): (usize, usize), at: &[Pose]) -> Option<Common> {
-        let (a, b) = (&self.things[a], &self.things[b]);
-        a.hard.common(&at[a.link], &b.hard, &at[b.link]).filter(|c| c.thick_mm > DEEP_MM)
+    fn places_on(&self, angles: &[f64], base: Option<space::Pose>) -> Vec<Pose> {
+        self.moving.bodies.poses_on(angles, base).iter().map(place).chain([Pose::default()]).collect()
+    }
+
+    fn meet(&self, pair: (usize, usize), at: &[Pose]) -> Option<Common> {
+        let (a, b) = (&self.things[pair.0], &self.things[pair.1]);
+        a.hard.common(&at[a.link], &b.hard, &at[b.link]).filter(|c| c.thick_mm > DEEP_MM && c.thick_mm > DEEP_MM + self.sunk(pair, at))
     }
 
     /// Those of the pairs that stand in one another.
@@ -446,10 +504,13 @@ impl<'a> Hits<'a> {
     /// others are at rest, and then two at a time stand at their ends.
     pub fn ranges(&self) -> Diags {
         let turning: Vec<usize> = (0..self.m.joints.len()).filter(|j| self.m.joints[*j].kind != JointKind::Fixed).collect();
-        let all: Vec<[Reach; 2]> = std::thread::scope(|s| {
-            let running: Vec<_> = turning.iter().map(|&j| s.spawn(move || [-1.0, 1.0].map(|way| self.turned(j, way)))).collect();
-            running.into_iter().map(|r| r.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
-        });
+        let reach = |scene: bool| -> Vec<[Reach; 2]> {
+            std::thread::scope(|s| {
+                let running: Vec<_> = turning.iter().map(|&j| s.spawn(move || [-1.0, 1.0].map(|way| self.turned(j, way, scene)))).collect();
+                running.into_iter().map(|r| r.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
+            })
+        };
+        let all = reach(false);
         let mut out = self.at_rest();
         out.0.extend(turning.iter().zip(&all).filter_map(|(&j, reach)| self.promised(j, reach)));
         let ends = |i: usize| all[i].each_ref().map(|r| (turning[i], r.free));
@@ -482,7 +543,29 @@ impl<'a> Hits<'a> {
                         `sim` tells for the way of a scenario";
             out.push(Diag::note("J028", text).help(help).data(json!({ "pairs": pairs })));
         }
+        // Of a machine that walks nobody knows where it will stand.
+        if !self.around.is_empty() && !self.moving.loose() {
+            out.0.extend(self.in_scene(&turning, &reach(true)));
+        }
         out
+    }
+
+    /// What of the scene the joints reach. No error: a hand has to get to the table.
+    fn in_scene(&self, turning: &[usize], all: &[[Reach; 2]]) -> Option<Diag> {
+        let ways = turning.iter().zip(all).flat_map(|(&j, ends)| ends.iter().filter_map(move |r| Some((j, r.hit.as_ref()?))));
+        let (said, data): (Vec<String>, Vec<_>) = ways
+            .map(|(j, h)| {
+                let name = &self.m.joints[j].name;
+                let text = format!("{name} from {} on ({})", self.shown(j, h.from), self.named(h.pair));
+                (text, json!({ "joint": name, "from": h.from, "links": [self.whose(h.pair.0), self.whose(h.pair.1)] }))
+            })
+            .unzip();
+        if said.is_empty() {
+            return None;
+        }
+        let text = format!("one joint alone, all others at rest, takes the machine into the scene: {}", listed(&said));
+        let help = "the firmware or the computer that leads has to keep out of there; `sim` tells for the way of a scenario";
+        Some(Diag::note("J028", text).help(help).data(json!({ "scene": data })))
     }
 
     fn shown(&self, joint: usize, value: f64) -> String {
@@ -490,8 +573,8 @@ impl<'a> Hits<'a> {
         format!("{}{unit}", (value * scale * 10.0).round() / 10.0 + 0.0)
     }
 
-    /// Turns one joint from rest to the end of its range.
-    fn turned(&self, joint: usize, way: f64) -> Reach {
+    /// Turns one joint from rest to the end of its range, against the other links or against the scene.
+    fn turned(&self, joint: usize, way: f64, scene: bool) -> Reach {
         let link = self.moving.joints[joint];
         let start = self.moving.bodies.at_start();
         let from = start[link];
@@ -510,12 +593,16 @@ impl<'a> Hits<'a> {
         let mut reach = Reach { end, free: end, hit: None };
         // Only what is on different sides of the joint moves against each other.
         let links = &self.moving.bodies.links;
-        let mut moved = vec![false; links.len()];
+        // Behind them the world, which stands still.
+        let mut moved = vec![false; links.len() + 1];
         for i in 0..links.len() {
             moved[i] = i == link || links[i].parent.is_some_and(|p| moved[p]);
         }
         let across = |p: &&(usize, usize)| moved[self.things[p.0].link] != moved[self.things[p.1].link];
-        let pairs: Vec<(usize, usize)> = self.pairs.iter().chain(&self.joined).filter(across).copied().collect();
+        let pairs: Vec<(usize, usize)> = match scene {
+            true => self.around.iter().filter(|p| moved[self.things[p.0].link]).copied().collect(),
+            false => self.pairs.iter().chain(&self.joined).filter(across).copied().collect(),
+        };
         let place = |value: f64| {
             let mut angles = start.clone();
             angles[link] = value;
@@ -531,7 +618,7 @@ impl<'a> Hits<'a> {
             let (a, b) = (&self.things[a], &self.things[b]);
             a.hard.shared(&at[a.link], &b.hard, &at[b.link])
         };
-        let nested: Vec<((usize, usize), f64)> = (self.nested.iter().filter(across))
+        let nested: Vec<((usize, usize), f64)> = (self.nested.iter().filter(|p| !scene && across(p)))
             .map(|p| (*p, near.iter().filter_map(|at| Some(shared(*p, at)?.farthest(|q| axis(0.0).from_axis(q)))).fold(0.0, f64::max)))
             .collect();
         // With how deep, mm.
@@ -591,7 +678,7 @@ impl<'a> Hits<'a> {
         let mut data = Vec::new();
         for r in reach {
             let Some(h) = &r.hit else { continue };
-            let [a, b] = [h.pair.0, h.pair.1].map(|i| self.moving.bodies.links[self.things[i].link].name.as_str());
+            let [a, b] = [h.pair.0, h.pair.1].map(|i| self.whose(i));
             about.extend([a, b]);
             let until = h.until.map_or(String::new(), |u| format!(", and is free again only at {}", self.shown(joint, u)));
             let (names, deep) = (self.named(h.pair), h.deep_mm);
@@ -631,21 +718,40 @@ impl<'a> Hits<'a> {
         Some(d)
     }
 
+    /// How deep the pads of a link sink into something of the scene, mm: there the simulator holds the link up, and it goes nowhere.
+    fn sunk(&self, (thing, still): (usize, usize), at: &[Pose]) -> f64 {
+        let link = self.things[thing].link;
+        let Some(block) = self.things[still].block.map(|b| &self.moving.bodies.blocks[b]) else { return 0.0 };
+        let (own, half) = (place(&block.pose.back()), block.half.unwrap_or([f64::INFINITY; 3]));
+        let pads = self.moving.bodies.pads.iter().filter(|p| p.link == link);
+        let deep = |p: &nihilo_motion::Pad| {
+            let middle = own.point(at[link].point(p.at.map(|v| v * 1e3)));
+            let beyond = [0, 1, 2].map(|k| middle[k].abs() - half[k] * 1e3);
+            let nearest = beyond.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+            let outside = beyond.iter().map(|b| b.max(0.0).powi_(2)).sum::<f64>().sqrt();
+            p.radius * 1e3 - if nearest > 0.0 { outside } else { nearest }
+        };
+        pads.map(deep).fold(0.0, f64::max)
+    }
+
     /// What hits what on the way that a scenario took.
     pub fn judge(&self, sc: &MachineScenario, motion: &Motion) -> Diags {
         let mut out = Diags::default();
-        if self.pairs.is_empty() || motion.at.is_empty() {
+        let pairs: Vec<(usize, usize)> = self.pairs.iter().chain(&self.around).copied().collect();
+        if pairs.is_empty() || motion.at.is_empty() {
             return out;
         }
+        // Where the base is matters only against what stands around.
+        let base = |seconds: f64| if self.around.is_empty() { None } else { motion.base_at(seconds) };
         let angles = |i: usize| -> Vec<f64> { motion.links.iter().map(|t| t.angle[i]).collect() };
         let whole = self.whole();
         let farthest = |a: &[Pose], b: &[Pose]| farthest(&whole, a, b);
-        let mut hits: BTreeMap<(usize, usize), Hit> = BTreeMap::new();
+        let mut hits: BTreeMap<(usize, usize, Option<usize>), Hit> = BTreeMap::new();
         let mut widest = 0.0_f64;
         let mut looked = motion.at[0];
         let mut look = |seconds: f64, at: &[Pose]| {
-            for (pair, c) in self.meetings(&self.pairs, at) {
-                let links = (self.things[pair.0].link, self.things[pair.1].link);
+            for (pair, c) in self.meetings(&pairs, at) {
+                let links = (self.things[pair.0].link, self.things[pair.1].link, self.things[pair.1].still);
                 let hit = hits.entry(links).or_insert_with(|| {
                     let mut hit = Hit {
                         pair,
@@ -659,7 +765,7 @@ impl<'a> Hits<'a> {
                     for _ in 0..if hit.from_start { 0 } else { 20 } {
                         let middle = f64::midpoint(free, hit.seconds);
                         let then: Vec<f64> = motion.links.iter().map(|t| motion.read_at(&t.angle, middle)).collect();
-                        if let Some(c) = self.meet(pair, &self.places(&then)) {
+                        if let Some(c) = self.meet(pair, &self.places_on(&then, base(middle))) {
                             (hit.seconds, hit.place_mm) = (middle, c.at_mm);
                         } else {
                             free = middle;
@@ -673,12 +779,12 @@ impl<'a> Hits<'a> {
             }
             looked = seconds;
         };
-        let mut last = self.places(&angles(0));
+        let mut last = self.places_on(&angles(0), base(motion.at[0]));
         look(motion.at[0], &last);
         // The moment before, and the one at which was last looked.
         let mut before = last.clone();
         for i in 1..motion.at.len() {
-            let now = self.places(&angles(i));
+            let now = self.places_on(&angles(i), base(motion.at[i]));
             let gap = farthest(&before, &now);
             widest = widest.max(gap);
             if farthest(&last, &now) > STEP_MM {
@@ -689,7 +795,7 @@ impl<'a> Hits<'a> {
             for k in 1..steps {
                 let then = motion.at[i - 1] + (motion.at[i] - motion.at[i - 1]) * k as f64 / steps as f64;
                 let between: Vec<f64> = motion.links.iter().map(|t| motion.read_at(&t.angle, then)).collect();
-                look(then, &self.places(&between));
+                look(then, &self.places_on(&between, base(then)));
             }
             if steps > 1 || i + 1 == motion.at.len() {
                 look(motion.at[i], &now);
@@ -709,7 +815,7 @@ impl<'a> Hits<'a> {
     }
 
     fn told(&self, sc: &MachineScenario, motion: &Motion, h: &Hit) -> Diag {
-        let [a, b] = [h.pair.0, h.pair.1].map(|i| self.moving.bodies.links[self.things[i].link].name.as_str());
+        let [a, b] = [h.pair.0, h.pair.1].map(|i| self.whose(i));
         let time = |s: f64| format_si(format!("{s:.4}").parse().unwrap_or(s), Unit::Second);
         let mut said = Vec::new();
         let mut joints = serde_json::Map::new();

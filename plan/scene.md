@@ -1,6 +1,7 @@
 # How a source says what a robot touches
 
-A proposal, nothing of it is built. Tables, cups and steps belong into the source, for the simulation has to know them ([view.md](view.md)). They belong to no machine: they are not bought, not
+What stands still is built (27 December): `scene { friction 0.6; link table { .. } }`, [LANGUAGE.md](../docs/LANGUAGE.md), and `expect eye sees cup by 2s`. What falls, slides or can be
+gripped is for January, together with power-physics. Tables, cups and steps belong into the source, for the simulation has to know them ([view.md](view.md)). They belong to no machine: they are not bought, not
 weighed and not in `machine.step`.
 
 One new statement in a machine, `scene`. In it stand `link`s with the words of a link, and one word that a link has not: `loose`.
@@ -43,10 +44,10 @@ wonders why the hand goes through); a joint whose range goes through a table is 
 **What nobody claims.** Pads are points: a face on a face, a cloth, something soft, a cup with water and a handle through which a finger goes are left out. Friction is one number for a pair, the lesser of the
 two. Whether a real hand holds a real cup is not told by that, and the page says so.
 
-**To decide**
+**Decided**
 
-1. In the machine, or in a file of its own, `scene.toml`, so that one arm has many? In the machine, I say: a scenario needs it, and what stands in one file is found. Whoever wants several writes `scene kitchen { .. }`,
-   and `scenario fetches in kitchen for 6s`.
+1. It stands in the machine, one `scene` without a name. The day a machine needs several, `scene kitchen` comes on top.
 2. A judge in seconds (B012) plays a joint alone, and what the cup does to it is in the load at its shaft. That stays as it is.
-3. The order: blocks and `sees` first, two days of a session. The cup after that, three to four days with its comparison. These are estimates of a session that knows `nh_bodies.c` from outside only; power-physics, whose file
-   it is, has to agree.
+3. Order: what stands still and `sees` first, without a change of `nh_bodies.c`; the cup after that.
+
+**Open for the cup.** A pad has one friction today, whatever it touches. A cup with its own needs the lesser of two for each pair, in `nh_bodies.c`. A pad goes through a cylinder until then (J045).

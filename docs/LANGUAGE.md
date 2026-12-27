@@ -839,6 +839,20 @@ link foot { mass 30g; ..; pad 5mm at 50mm 25mm -28mm; pad 5mm at 50mm -25mm -28m
 
 A `pad` is a ball by its radius and its middle. Only pads meet the ground, everything else goes through it.
 
+**What stands around the machine** belongs to none: it is not weighed, not bought and not in `machine.step`. Nothing moves it.
+
+```
+scene {
+    friction 0.6                                                    // of the pads, if the machine has no `ground`; `stiffness 20kN/m` as there
+    link table { box 600mm x 400mm x 20mm; at 300mm 0mm 190mm }     // in the world, in which the base stands, or the ground is z = 0
+    link step  { box 300mm x 600mm x 150mm; at 900mm 0mm 0mm turn z 30deg }
+}
+```
+
+A `box` holds up the pads of the machine; without a pad, or at a `cylinder`, links go through it (J045), and `sim` says when (J026). `check` tells from which angle on one joint alone gets there (J028). A
+camera can be expected to see it, and does not see through it. `film.html` shows it. The scene of a machine that stands within another one stays where it is. What falls, slides or can be
+gripped cannot be told yet.
+
 - `hinge`, `slide` or `fixed`, about `x`, `y`, `z` or three numbers in the frame of the child. `at` and `turn` place the child in the
   parent at 0; `turn z 90deg` may stand several times.
 - One that moves has a `range`, or is a hinge that is `endless`.
@@ -913,7 +927,7 @@ scenario reach for 3s {
 - `height`, `ahead`, `aside` of a link are z, x and y of its origin in the world, `tilt` the angle between its z axis and upright:
   `expect height trunk 150mm..`, `expect tilt trunk ..15deg from 1s`, `expect ahead trunk 300mm.. by 8s`.
 - `expect temperature tip/mcu ..90C` lays out its board and tells how hot the part gets if the scenario goes on for good.
-- `expect eye sees cup by 2s`, or `from 1s to 2s`, and `head/eye` for one of several cameras of a unit: the middle of that link is in the picture of the camera, a part with a `lens`, and nothing stands on the straight way from its glass
+- `expect eye sees cup by 2s`, or `from 1s to 2s`, and `head/eye` for one of several cameras of a unit: the middle of that link, of the machine or of its `scene`, is in the picture of the camera, a part with a `lens`, and nothing stands on the straight way from its glass
   to there. The middle is that of the box around the link. The link that carries the camera is left out of this: what of it stands in the picture is there at all times, and `check` tells it (M021).
 - What nothing can judge makes a scenario `NOT JUDGED`.
 

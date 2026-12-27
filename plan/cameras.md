@@ -45,4 +45,4 @@ brain is a number of the scenario, not of the part. The two wires that set the c
    names the unit.
 3. The angle that the maker names, not the focal length: 4.74 mm and 4608 pixels of 1.4 um come to 68 degrees by the pinhole, the maker says 66.
 
-Work, for 31 December: the statement with its tests, the package and `check` as above (parts); the picture out of the scene (boards); its way to the brain over the wire (chips); `expect .. sees ..` (robots).
+Work, for 31 December: the statement with its tests, the package and `check` as above (parts); the picture out of the scene (boards); its way to the brain over the wire (chips); `expect .. sees ..` (robots, done 27 December, with the `scene` that stands still).
