@@ -43,6 +43,9 @@ device Reader {
     LIMIT -- r_limit: Res(10k) -- RTN
     // Sixty modules are 660 uF, most of it behind 400 ohm each. The line rises by 0.25 V/ms, which takes 0.16 A for them. With the 0.9 A that they take
     // from their 120th millisecond on that is still less than the 1.14 A that any fuse with 10 kohm lets pass.
+    // Meanwhile the fuse has to bear what the line lacks: with 25.2 V, capacitors that are 20 % larger and a ramp that is 10 % faster 3 W for 85 ms. Figure 55
+    // of its datasheet (TI SLVSDG2G, page 32) gives it more than 10 s with 3 W at 85 C. With the 0.9 A from the first volt on it would be 14 W, and only some
+    // 40 ms; but the supervisors of the modules wait for 120 ms at least from 3.3 V on, and by then the line is up.
     fuse.DVDT -- c_ramp: Cap(470nF) -- RTN
     fuse.OUT -- VLINE
     VLINE -- c_line: Cap(100nF, volts: 50V) -- GND
