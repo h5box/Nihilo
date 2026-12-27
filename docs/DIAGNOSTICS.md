@@ -3213,6 +3213,7 @@ that no scenario uses. Write a scenario that needs it.
 A clock of a controller that runs at half or twice its speed cannot be played yet, nor can a scenario
 with several devices, and `--rounds` leaves out what comes later. Nor is a fault that comes after another one, or beside it, if the circuit with the
 switches of both takes too long (H008): it is named with those after or beside which it was not played. What is named here was not judged.
+`report/faults.md` and `order.md` of a package have all of it by name, `order.md` with what came to no verdict (H008).
 
 ### H011 - Nobody is told of a fault, and the source forbids that
 
@@ -3460,7 +3461,8 @@ Give the values in kg, m and kg m2 about the centre of mass.
 A joint without its circuit and firmware is fitted to runs of the whole thing, and can only know what these
 show. As a warning: the runs never asked the joint for more than it can do, so the reduced one has no
 limits; add a step so large that the motor gives all it can. As an error: a run is empty, its curves differ
-in length, or the motor did nothing in it.
+in length, or the motor did nothing in it. For a joint that is only watched the warning also says that nobody has measured the
+current of the supply.
 
 ### B007 - A record of a machine cannot be used
 
@@ -3491,10 +3493,11 @@ in `watch.toml` beside `nihilo.toml`. The message says what is missing or fits n
     every = 0.002                 # s from one order to the next
 
     [kinds.drive]                 # as many kinds as there are
-    numbers = "../joint24/watch.json"   # B011
-    kp = 120                      # N m/rad and N m s/rad that the orders say; without them those of the numbers
+    numbers = "../joint24/watched.json" # B011
+    kp = 120                      # N m/rad and N m s/rad that the orders say; not for a servo, which hears a place alone
     kd = 3
     torque = 8                    # N m, the most that the orders allow; may be left out
+    fast = 2.15                   # rad/s above which its firmware does not push here; may be left out
     speed = 2                     # rad/s, rad/s2, rad/s3 on the way to a goal
     acceleration = 8
     jerk = 100
@@ -3517,10 +3520,11 @@ in `watch.toml` beside `nihilo.toml`. The message says what is missing or fits n
 
 ### B011 - The numbers of a joint cannot be used
 
-A file `watch.json` beside a board or a servo stands for a whole joint in `nihilo watch`: motor, circuit and firmware. `what` and `made_from` say in words what it is and from which
-runs; `ratio` is the gear to which the rest belongs, and another gear in a machine is worked out from it. `joint` holds the values of `nh_reduced.h`, torque as seen behind the gear and
-without its loss, `volts` the supply at which they were found, `copper` watts for one (N m)², `idle` watts at rest, `brake` N m s of its shorted windings, `within` the torque, speed and
-volts that the runs went through, and `apart` the greatest and the usual angle, rad, between it and the full joint, or `null` while nobody has measured that. All have to be there, none below 0.
+A file `watched.json` beside a board, or beside what orders a servo about, stands for a whole joint in `nihilo watch`: motor, circuit and firmware. `about` says in words what it is and
+where it comes from, `rotor` is kg m² at the shaft and `ratio` the gear behind which all else was seen; another gear in a machine is worked out from it. What hears place, speed, torque and
+stiffness in each order has `numbers`, the values of `rt/nh_watched.h`; what hears a place alone has `servo` instead: `joint` with those of `rt/nh_reduced.h`, `volts` at which they were
+found, `copper` watts for one (N m)², `idle` watts at rest. `tried` holds the volts, speed, torque and air of the runs, beyond which the joint is named, and `apart` for each run that the
+numbers were not made from the degrees at its worst moment and the shares by which torque and current were off: an empty one says that nobody has measured it. A value may not be below 0.
 
 ## Files and tools
 

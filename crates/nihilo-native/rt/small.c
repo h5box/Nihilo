@@ -15,6 +15,9 @@
 #define DELAY 1000
 /* F on all nets of a cluster together: with the 10 kohm of a pull-up that is 10 us. */
 #define QUICK_FARADS 1e-9
+/* s, and with a capacitor that takes longer than this through the resistors beside it, as in the network behind an
+ * error amplifier, it is none for all that. */
+#define QUICK_SECONDS 2e-6
 /* To ground from every node, so that one without any path has a solution, and what a net has at least, as in circuit.c.
  */
 #define STRAY_SIEMENS 1e-12
@@ -53,6 +56,9 @@
  * all comes later that the module does. */
 #define OFF_TIMED 2e-4
 #define OFF_TIMED_SHARE 2e-4
+/* As a share, and A: what the current of a coil beside a switch that has just turned may be off. */
+#define OFF_COIL 2e-2
+#define OFF_COIL_AMPS 1e-3
 /* F: with so much at its gate a transistor opens slowly on purpose. */
 #define SLOW_GATE 1e-9
 /* V, and as a share of itself, by which a supply moves before its loads hear of it. */
@@ -63,6 +69,11 @@
 /* The same where a pin tells microvolts apart, and at the other pins of its part, such as its reference: a bridge gives
  * thousandths of its supply, and what the reference is off by they are too. */
 #define LEFT_FINE 1e-5
+/* s in which a supply gives at most what it owes. Over as long as it has come together, which after a long step is a
+ * millisecond, a chip that has gone to sleep would seem to take microamperes that it does not. */
+#define OVER 2e-5
+/* s: within that a node without a capacitor of its own is where it belongs, and a coil has what it had. */
+#define JUMP 1e-9
 /* A capacitor with less than this share of those of a supply does not move it. */
 #define NOTABLE 0.01
 /* S from a supply to what is measured. Less than that is the leak of an input. */
@@ -624,7 +635,7 @@ static bool solve(nh_circuit *c, int k, nh_time end, int order, bool past_loads)
              * bent as before: over the second order only 1 / (rate h) of what is new would count. */
             if (past_loads && order > 1)
                 l.k += (rate * seconds(s->at, end) - 1) * ((l.g - q->assumed.g) * q->told + l.k - q->assumed.k);
-            q->pays = order > 0 ? q->debt / larger(seconds(s->at, end), larger(q->spread, FIRST)) : 0;
+            q->pays = order > 0 ? q->debt / larger(seconds(s->at, end), larger(smaller(q->spread, OVER), FIRST)) : 0;
             int node = nh_design.tap[j].at - d->at;
             siemens[node] += l.g;
             amps[node] -= l.k + q->pays;
@@ -801,7 +812,7 @@ static void lean_on(nh_circuit *c, int tap, nh_time t, nh_line was, nh_line now)
     q->since = t;
     q->line.g += now.g - was.g;
     q->line.k += now.k - was.k;
-    double h = seconds(s->at, t), v = q->told;
+    double h = seconds(s->at, t), v = value_at(c, k, nh_design.tap[tap].at, t);
     /* The load may only have told how its current goes on from the volts that it has heard of. What bends the curve by
      * less than anybody reads within the next step is no kink, and the curve goes on. */
     double bend = fabs((q->line.g - q->assumed.g) * v + q->line.k - q->assumed.k) * s->step / q->farads;
@@ -1048,7 +1059,10 @@ static void accept(nh_circuit *c, int k, nh_time end) {
         tap_state *q = &tap_of(c)[i];
         double dt = seconds(q->since, end), g = q->taken.g + q->line.g * dt - q->counted.g * h;
         q->debt -= q->pays * h;
-        owe(q, g * q->told + q->taken.k + q->line.k * dt - q->counted.k * h, h);
+        /* At the volts that the supply has. Those that its loads know lie some mV beside them, and behind the coil of a
+         * converter that is some mA, always to the same side. */
+        double v = (x1[nh_design.tap[i].at] + x[nh_design.tap[i].at]) / 2;
+        owe(q, g * v + q->taken.k + q->line.k * dt - q->counted.k * h, h);
         q->taken = (nh_line){0, 0};
         q->since = end;
     }
@@ -1089,7 +1103,7 @@ static double owed(const nh_circuit *c, int k, nh_time t) {
     for (int i = first_tap(k); i < past_tap(k); i++) {
         const tap_state *q = &tap_of(c)[i];
         double dt = seconds(q->since, t), g = q->taken.g + q->line.g * dt - q->assumed.g * h;
-        double coulombs = g * q->told + q->taken.k + q->line.k * dt - q->assumed.k * h;
+        double coulombs = g * value_at(c, k, nh_design.tap[i].at, t) + q->taken.k + q->line.k * dt - q->assumed.k * h;
         most = larger(most, fabs(coulombs) / q->farads);
     }
     return most;
@@ -1607,6 +1621,12 @@ static double error_of(const nh_circuit *c, int k, double h, double *moves) {
             off = smaller(off, fabs(y[p] - curve) * a / (a + h + h1 + h2));
         }
         worst = larger(worst, ohms * off / allowed(c, k, p, ohms * y[p]));
+        /* What a coil has when a converter lets go of it still goes to the output: over some milliohms nobody sees that
+         * it is gone, but the next pulse comes for it. */
+        if (s->rings && p >= d->at + d->nodes && nh_design.element[nh_design.coil_at[p]].kind == NH_INDUCTOR) {
+            worst = larger(worst, off / (OFF_COIL * larger(fabs(x[p]), fabs(y[p])) + OFF_COIL_AMPS));
+            *moves = larger(*moves, move);
+        }
         *moves = larger(*moves, ohms * move);
     }
     return worst;
@@ -1624,7 +1644,9 @@ static void follow_jump(nh_circuit *c, int k) {
         held &= farads_of(c)[p] > QUICK_FARADS;
     for (int p = d->at; p < d->at + d->nodes + d->coils; p++)
         y[p] = x[p];
-    if (held || !solve(c, k, after(s->at, FIRST), 1, false))
+    /* The current of a coil has no time to change: what it did within a microsecond would stand between two nodes with
+     * some milliohms and be read there as that of the coil. */
+    if (held || !solve(c, k, after(s->at, d->coils > 0 ? JUMP : FIRST), 1, false))
         return;
     for (int p = d->at; p < d->at + d->nodes; p++)
         if (farads_of(c)[p] <= QUICK_FARADS)
@@ -2011,6 +2033,17 @@ static void find_least(nh_circuit *c) {
     }
 }
 
+/* S of the resistors at a node of a cluster. A supply and what no resistor leads to count as at once. */
+static double way_from(const nh_circuit *c, const nh_cluster_def *d, int p) {
+    double sum = 0;
+    for (int i = d->elements; p >= d->at && p < d->at + d->nodes && i < d->elements + d->element_count; i++) {
+        const nh_element_def *e = &nh_design.element[i];
+        if (e->kind == NH_RESISTOR && (e->at[0] == p || e->at[1] == p))
+            sum += card_of(c)[e->card];
+    }
+    return sum > 0 ? sum : INFINITY;
+}
+
 void nh_circuit_start(nh_circuit *c, nh_fidelity f, const double *param, double ambient_c) {
     (void)f;
     memset(c, 0, nh_circuit_size());
@@ -2045,15 +2078,19 @@ void nh_circuit_start(nh_circuit *c, nh_fidelity f, const double *param, double 
         const nh_cluster_def *d = &nh_design.cluster[k];
         cluster_state *s = &cluster_of(c)[k];
         double farads = 0;
+        bool slow = false;
         for (int p = d->at; p < d->at + d->nodes; p++)
             farads += farads_of(c)[p];
         for (int i = d->elements; i < d->elements + d->element_count; i++) {
             const nh_element_def *e = &nh_design.element[i];
             s->lasting |= e->kind == NH_BATTERY;
-            if (e->kind == NH_CAPACITOR)
-                farads += ((const nh_store *)(card_of(c) + e->card))->farads;
+            if (e->kind != NH_CAPACITOR)
+                continue;
+            double own = ((const nh_store *)(card_of(c) + e->card))->farads;
+            farads += own;
+            slow |= own > QUICK_SECONDS * way_from(c, d, e->at[0]) || own > QUICK_SECONDS * way_from(c, d, e->at[1]);
         }
-        s->quick = d->taps == 0 && d->coils == 0 && farads <= QUICK_FARADS;
+        s->quick = d->taps == 0 && d->coils == 0 && farads <= QUICK_FARADS && !slow;
         s->end = due_of(c)[k] = NH_NEVER;
         s->step = FIRST;
         s->left = LONGEST;

@@ -112,7 +112,7 @@ pub(crate) fn build_small(p: &Project, d: &Design, firmware: &[Firmware], form: 
 
 fn small_pieces<'a>(d: &Design, firmware: &[Firmware], form: Form) -> Result<Pieces<'a>, Diags> {
     let native = form == Form::Native && firmware.iter().any(|f| f.native.is_some());
-    let circuit = if native { circuit::source_small(d)? } else { circuit::source(d)? };
+    let circuit = circuit::source_small(d, native)?;
     Ok(Pieces { circuit_files: circuit::SMALL, circuit, code: coded(d, firmware, form)?, bodies: None })
 }
 

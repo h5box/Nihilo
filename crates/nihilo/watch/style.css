@@ -45,7 +45,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible, canvas:focus-v
 .curves polyline { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .curves line { stroke: var(--line); vector-effect: non-scaling-stroke; }
 .curves .limit { stroke: var(--warn); stroke-dasharray: 5 4; }
-.curves p { margin: 0; color: var(--muted); font-size: 12.5px; text-align: right; }
+.curves p { margin: 0; color: var(--muted); font-size: 13px; text-align: right; }
 .joint.beyond .load i { background: var(--warn); }
 details { border-top: 1px solid var(--line); }
 summary { padding: 9px 0; font-weight: 600; cursor: pointer; }
@@ -60,7 +60,7 @@ summary { padding: 9px 0; font-weight: 600; cursor: pointer; }
 @media (max-width: 760px) {
   #page { grid-template: "notice" auto "stage" 42dvh "panel" minmax(0, 1fr) / minmax(0, 1fr); }
   .panel { border-left: 0; border-top: 1px solid var(--line); }
-  .notice { padding: 6px 12px; font-size: 12.5px; }
+  .notice { padding: 6px 12px; font-size: 13px; }
   .scroll { padding: 12px; }
   .foot { padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); }
 }

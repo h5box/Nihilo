@@ -925,7 +925,8 @@ set on it and which cable goes where; `wiring.html`, a picture of who is joined 
 It proves nothing. It writes the film of each plan, `motion.csv`, and for each joint that was asked for more than its numbers were made for the second around the worst moment.
 `--against build/sim/SCENARIO/motion.csv` says how far that is from a run in full.
 `build/watch/machine.html` is the machine to touch, one file that needs nothing else: it keeps pace with the clock, one pulls at it, sends joints somewhere, plays the plans and presses
-the emergency stop. Whoever has no clang that compiles for WebAssembly gets the films without it, and a warning (T010).
+the emergency stop. A joint that is chosen shows its torque, speed and supply over the last seconds. `--words words.zh.csv` puts the names of the source on it in another language
+(M020). Whoever has no clang that compiles for WebAssembly gets the films without it, and a warning (T010).
 
 ## What the compiler adds
 

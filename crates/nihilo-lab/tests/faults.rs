@@ -310,6 +310,13 @@ fn nobody_waits_for_ever() {
     let left = said(&alone, "H010");
     assert!(left.len() == 1 && left[0].contains("cout open") && left[0].contains("too slow"), "{left:?}");
     assert_eq!(said(&full, "H010"), [""; 0]);
+    // Whoever orders reads the same: every one by its name.
+    for name in all {
+        assert!(none.open().iter().any(|l| l.contains(name) && l.contains("too long")), "{:?}", none.open());
+    }
+    let (pair, page) = (alone.open(), alone.page());
+    assert!(!pair.is_empty() && pair.iter().all(|l| l.contains("after or beside") && page.contains(l)), "{pair:?}");
+    assert_eq!(full.open(), [""; 0]);
 }
 
 /// The same bytes after somebody stopped it half way through and began again.

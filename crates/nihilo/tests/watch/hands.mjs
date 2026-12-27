@@ -78,6 +78,10 @@ try {
   phone.on("pageerror", (e) => wrong(e.message));
   await phone.goto(`file://${process.argv[2]}`);
   await until("a first row on a phone", () => phone.evaluate(() => !!self.watched?.row()));
+  const says = await phone.evaluate(() => [...document.querySelectorAll("h1, .plans button:first-child, .joint .name")].map((e) => e.textContent).join(" "));
+  if (says !== "六轴机械臂 动一动 转台 肩 肘 腕俯仰 腕侧摆 腕旋转") wrong("in Chinese it says", says);
+  const tiny = await phone.evaluate(() => [...document.querySelectorAll("#page *")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 13).map((e) => e.textContent));
+  if (tiny.length) wrong("too small to read are:", ...tiny);
   const [over, small] = await phone.evaluate(() => [document.documentElement.scrollWidth - innerWidth, [...document.querySelectorAll("button, input, summary")].filter((e) => e.getClientRects().length && e.getBoundingClientRect().height < 36).map((e) => e.textContent || e.ariaLabel)]);
   if (over > 0 || small.length) wrong(`on a phone it is ${over} too wide, and too small are:`, ...small);
   const broken = await page.evaluate(() => watched.broken);

@@ -6,6 +6,7 @@ use crate::dressed::Wardrobe;
 use crate::play;
 use crate::sim::with_boards;
 use crate::stages::by_name;
+use crate::words::{Table, Words};
 use crate::{Context, Done, Outcome, fail};
 use nihilo_check::Feed;
 use nihilo_ir::machine::{JointKind, Machine, Safe};
@@ -16,7 +17,8 @@ use nihilo_motion::machine::{Moving, rotor};
 use nihilo_motion::model::Motor;
 use nihilo_motion::reduced::REDUCED;
 use nihilo_motion::space::{Pose, V3, norm, sub};
-use nihilo_motion::watch::{BEYOND, Beyond, Board, Numbers, Plan, Samples, Seen, Show, WATCH, WATCHER, Watched, lies_down};
+use nihilo_motion::watch::{BEYOND, Beyond, Board, Member, Numbers, Plan, Samples, Seen, Show, Sort, Stiffness, WATCH, WATCHER, lies_down};
+use nihilo_motion::watched::WATCHED;
 use nihilo_motion::{Bodies, ENGINE, MATH};
 use nihilo_native::Host;
 use nihilo_native::cc::{Cc, Key};
@@ -30,11 +32,13 @@ use std::path::{Path, PathBuf};
 pub const ONLY: &str =
     "Only to be looked at: each joint is a few numbers here, without its circuit and firmware. Nothing here says that anything passes.";
 /// s
-const STEP: f64 = 1e-3;
+const STEP: f64 = 5e-4;
 /// Steps between two samples of a course, and seconds between two pictures.
-const EVERY: usize = 10;
+const EVERY: usize = 20;
 /// Around the worst moment of a joint, s.
 const AROUND: f64 = 0.5;
+/// °C of the air: the one at which the numbers of drives were found.
+const AIR: f64 = 25.0;
 const FILE: &str = "watch.toml";
 
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
@@ -47,6 +51,12 @@ pub struct Watch {
     #[arg(long, value_name = "FILE")]
     #[serde(default)]
     against: Option<PathBuf>,
+    /// Also put the names of the machine, its joints and its plans on the page in the language of this table, words.zh.csv:
+    /// build/watch/words.csv has all that is to be translated
+    #[arg(long, value_name = "CSV")]
+    #[schemars(with = "Option<String>")]
+    #[serde(default)]
+    words: Option<Table>,
 }
 
 /// `watch.toml`. Seconds and SI; places are degrees, or metres of a slide.
@@ -66,10 +76,12 @@ struct Told {
 struct Kind {
     /// The file with its numbers.
     numbers: PathBuf,
-    /// What the orders say, where the numbers leave it open.
+    /// What the orders to a drive say besides the place.
     kp: Option<f64>,
     kd: Option<f64>,
     torque: Option<f64>,
+    /// rad/s above which its firmware does not push here, if that is another than in its numbers.
+    fast: Option<f64>,
     speed: f64,
     acceleration: f64,
     jerk: f64,
@@ -138,7 +150,7 @@ impl Told {
         }
         for (name, k) in &told.kinds {
             let fine = [k.speed, k.acceleration, k.jerk].into_iter().all(above)
-                && [k.kp, k.kd, k.torque, k.every].into_iter().flatten().all(above)
+                && [k.kp, k.kd, k.torque, k.fast, k.every].into_iter().flatten().all(above)
                 && [k.inertia, k.late].into_iter().all(|x| x == 0.0 || above(x))
                 && k.motor
                     .is_none_or(|m| m.ratio != 0.0 && m.ratio.is_finite() && above(m.rotor) && m.efficiency > 0.0 && m.efficiency <= 1.0);
@@ -195,9 +207,6 @@ fn set_up(root: &Path, c: &Read, told: &Told, names: &[String]) -> Result<Set, D
             let text = std::fs::read_to_string(root.join(&k.numbers)).map_err(|e| wrong(format!("cannot read {shown}: {e}")))?;
             files.insert(k.numbers.clone(), Numbers::read(&shown, &text)?);
         }
-        let mut n = files[&k.numbers].clone();
-        // An order says it for the joint, whatever its gear: so it is put back to the gear of the numbers.
-        let gear = |ratio: f64| (ratio / n.ratio).abs();
         let link = moving.joints[i];
         let axis = bodies.links[link].joint.axis_mut();
         let ratio = match (&j.drive, k.motor, axis) {
@@ -215,16 +224,28 @@ fn set_up(root: &Path, c: &Read, told: &Told, names: &[String]) -> Result<Set, D
             (Some(_), ..) => return Err(wrong(format!("`{}` has a `drive` in the source, so its kind has no `motor`", j.name)).into()),
             _ => return Err(wrong(format!("`{}` has no `drive` in the source, so its kind needs a `motor`", j.name)).into()),
         };
-        let g = gear(ratio);
-        n.joint.kp = k.kp.map_or(n.joint.kp, |x| x / (g * g));
-        n.joint.kd = k.kd.map_or(n.joint.kd, |x| x / (g * g));
-        if let Some(most) = k.torque.map(|t| t / g) {
-            n.joint.most = if n.joint.most > 0.0 { n.joint.most.min(most) } else { most };
-        }
-        if n.joint.kp == 0.0 {
-            let text = format!("neither {} nor the kind `{name}` says `kp`, how stiff the joint holds its place", k.numbers.display());
-            return Err(wrong(text).into());
-        }
+        let mut n = files[&k.numbers].behind(ratio);
+        let stiffness = match (&mut n.sort, k.kp, k.kd) {
+            (Sort::Drive(d), Some(kp), Some(kd)) => {
+                d.fast = k.fast.unwrap_or(d.fast);
+                // They come from the runs of this very motor, and take the place of what its package says.
+                if let Some(motor) = bodies.links[link].joint.axis_mut().and_then(|a| a.motor.as_mut()) {
+                    (motor.friction, motor.damping) = (d.dry, d.viscous);
+                }
+                Stiffness { kp, kd, most: k.torque.unwrap_or(d.most) }
+            }
+            (Sort::Drive(_), ..) => {
+                let text = format!("the kind `{name}` is a drive, whose orders say how stiff it is: it needs `kp` and `kd`");
+                return Err(wrong(text).into());
+            }
+            (Sort::Servo(_), None, None) if k.torque.is_none() && k.fast.is_none() => Stiffness::default(),
+            (Sort::Servo(_), ..) => {
+                let text = format!(
+                    "the kind `{name}` is a servo that hears a place alone: `kp`, `kd`, `torque` and `fast` stand with its numbers"
+                );
+                return Err(wrong(text).into());
+            }
+        };
         let unit = j.drive.as_ref().map(|d| d.unit);
         // What turns a converter on the board of the source into another voltage is not in its lines.
         let near = |f: &Feed| f.volts.is_some_and(|v| (n.within.volts[0]..=n.within.volts[1]).contains(&v));
@@ -246,13 +267,19 @@ fn set_up(root: &Path, c: &Read, told: &Told, names: &[String]) -> Result<Set, D
             *place += 1;
             bus.map(|b| b.frame * *place as f64).ok_or_else(|| wrong(format!("the machine has no `bus {name}`")))
         });
-        joints.push(Watched {
+        // One without a supply in the source gets what its numbers were found at.
+        let volts = match &n.sort {
+            Sort::Servo(s) => s.volts,
+            Sort::Drive(_) => n.within.volts[1],
+        };
+        joints.push(Member {
             name: j.name.clone(),
             link,
             board,
+            volts,
             start: bodies.at_start()[link],
-            ratio,
             numbers: n,
+            stiffness,
             limits: [k.speed, k.acceleration, k.jerk],
             inertia: k.inertia,
             weight: k.weight,
@@ -272,7 +299,7 @@ fn set_up(root: &Path, c: &Read, told: &Told, names: &[String]) -> Result<Set, D
     for name in chosen.into_iter().map(|i| there[i]) {
         plans.push(planned(root, m, moving, &which, name, &told.plans[name])?);
     }
-    Ok(Set { show: Show { bodies, joints, boards, step: STEP }, joints: which, plans })
+    Ok(Set { show: Show { bodies, joints, boards, step: STEP, around: AIR }, joints: which, plans })
 }
 
 fn planned(
@@ -334,13 +361,30 @@ fn planned(
 fn program(show: &Show, cache: &Path) -> Result<PathBuf, Diags> {
     let cc = Cc::new(cache)?;
     let own = [("machine.c", show.bodies.table("machine")), ("watched.c", show.table("watched"))];
-    let files = ENGINE.iter().chain(MATH).chain(REDUCED).chain(WATCH).chain([&WATCHER]).map(|(name, text)| (*name, text.to_string()));
+    let files = ENGINE
+        .iter()
+        .chain(MATH)
+        .chain(REDUCED)
+        .chain(WATCHED)
+        .chain(WATCH)
+        .chain([&WATCHER])
+        .map(|(name, text)| (*name, text.to_string()));
     let at = cc.directory(files.chain(own))?;
     let host = Host::here();
     let mut flags = host.flags(&cc)?;
     flags.push(format!("-I{}", at.join("motion").display()));
-    let units =
-        ["nh_bodies.c", "nh_math.c", "nh_reduced.c", "motion/motion.c", "foc/foc.c", "nh_watch.c", "watch.c", "machine.c", "watched.c"];
+    let units = [
+        "nh_bodies.c",
+        "nh_math.c",
+        "nh_reduced.c",
+        "nh_watched.c",
+        "motion/motion.c",
+        "foc/foc.c",
+        "nh_watch.c",
+        "watch.c",
+        "machine.c",
+        "watched.c",
+    ];
     let units = units.map(|f| (at.join(f), flags.clone()));
     let objects: Vec<PathBuf> = cc.objects(&units, Key::Path)?.into_iter().map(|b| b.path).collect();
     host.link(&cc, &objects)
@@ -378,14 +422,14 @@ fn table(set: &Set, m: &Machine, seen: &Seen) -> String {
 }
 
 /// What the full simulation of one joint needs to go through the same: its orders, how it moved, what turned against it, its supply.
-fn seconds_of(j: &Watched, k: usize, seen: &Seen) -> String {
+fn seconds_of(j: &Member, k: usize, seen: &Seen) -> String {
     let mut out = String::from("time,order.angle,order.speed,order.torque,order.kp,order.kd,order.limit,angle,speed,torque,volts,amps\n");
-    let (c, r) = (&seen.joints[k], j.numbers.behind(j.ratio).joint);
+    let (c, s) = (&seen.joints[k], &j.stiffness);
     for (i, at) in seen.at.iter().enumerate() {
         let _ = writeln!(
             out,
             "{at:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{:.4},{:.4}",
-            c.place[i], c.pace[i], c.ahead[i], r.kp, r.kd, r.most, c.angle[i], c.speed[i], c.torque[i], c.volts[i], c.amps[i]
+            c.place[i], c.pace[i], c.ahead[i], s.kp, s.kd, s.most, c.angle[i], c.speed[i], c.torque[i], c.volts[i], c.amps[i]
         );
     }
     out
@@ -397,7 +441,7 @@ fn film(m: &Machine, moving: &Moving, dressed: &Wardrobe, set: &Set, seen: &Seen
     let pictures: Vec<Vec<Pose>> = (0..count).map(|k| poses(&set.show.bodies, &angles(set, seen, k), seen.base[k])).collect();
     let mut film = Film::new(&set.show.bodies, EVERY as f64 * STEP, &pictures);
     for (j, c) in set.show.joints.iter().zip(&seen.joints) {
-        film.curve(j.link, Quantity::Torque, &c.torque, Some(j.numbers.behind(j.ratio).within.torque));
+        film.curve(j.link, Quantity::Torque, &c.torque, Some(j.numbers.within.torque));
     }
     let film = with_boards(m, moving, dressed, film);
     Film { shapes: dressed.shapes.clone(), ..film }.page(title)
@@ -457,10 +501,10 @@ fn moved(slide: bool, x: f64) -> String {
 /// The things about the machine that do not change, for the page.
 fn unchanging(m: &Machine, set: &Set) -> Value {
     let joints = set.show.joints.iter().zip(&set.joints).map(|(j, &i)| {
-        let n = j.numbers.behind(j.ratio);
+        let n = &j.numbers;
         json!({
             "name": j.name, "link": j.link, "slides": is_slide(m, i), "range": [m.joints[i].range.min, m.joints[i].range.max],
-            "what": n.what, "made_from": n.made_from, "within": n.within, "apart": n.apart, "stops": j.stops, "fed_by_cable": j.board.is_some(),
+            "about": n.about, "within": n.within, "apart": n.apart, "stops": j.stops, "fed_by_cable": j.board.is_some(),
         })
     });
     json!({
@@ -469,7 +513,7 @@ fn unchanging(m: &Machine, set: &Set) -> Value {
         "step": STEP,
         "links": set.show.bodies.links.iter().map(|l| &l.name).collect::<Vec<_>>(),
         "joints": joints.collect::<Vec<_>>(),
-        "stop": "After an emergency stop a joint gives no torque but that of its shorted windings, at once; how long its relays take is not in it.",
+        "stop": "After an emergency stop a drive brakes by its shorted windings at once, how long its relays take is not in it; a servo turns freely.",
     })
 }
 
@@ -488,6 +532,7 @@ impl Watch {
             );
         }
         let told = Told::load(&project.root)?;
+        let words = self.words.as_ref().map_or(Ok(Words::english()), |w| Words::read(&ctx.dir, w))?;
         let c = compile_machine(&project);
         // What is wrong with a device or a circuit is for `check` to say.
         let mut diags = Diags::default();
@@ -526,7 +571,7 @@ impl Watch {
 
         let dressed = Wardrobe::new(m, &moving, c.bodies.as_ref());
         ctx.watch().say("building the page");
-        match page::document(m, &moving, &dressed, &set, &cache) {
+        match page::document(m, &moving, &dressed, &set, &words, &cache) {
             Ok(html) => {
                 nihilo_lang::replace_file(&dir.join("machine.html"), html).map_err(failed)?;
                 files.push("build/watch/machine.html".into());
@@ -537,19 +582,19 @@ impl Watch {
             }
             Err(e) => return Err(e),
         }
+        nihilo_lang::replace_file(&dir.join("words.csv"), words.csv()).map_err(failed)?;
+        diags.extend(words.missing());
         let mut text = format!("{ONLY}\n");
-        let mut kinds: Vec<&Watched> = Vec::new();
-        for j in &set.show.joints {
-            if kinds.iter().any(|k| k.numbers.what == j.numbers.what && k.ratio.abs() == j.ratio.abs()) {
+        let mut kinds: Vec<&Numbers> = Vec::new();
+        for n in set.show.joints.iter().map(|j| &j.numbers) {
+            if kinds.iter().any(|k| k.about == n.about && k.ratio.abs() == n.ratio.abs()) {
                 continue;
             }
-            kinds.push(j);
-            let n = &j.numbers;
-            let far = n.behind(j.ratio).apart.map_or("nobody has measured how far from the full joint".into(), |[most, usual]| {
-                format!("{:.2} deg from the full joint at most, {:.2} deg usually", most.to_degrees(), usual.to_degrees())
+            kinds.push(n);
+            let far = n.apart.map_or("nobody has measured how far from the full joint".into(), |most| {
+                format!("{:.2} deg at most from the full joint in a run that it was not made from", most.to_degrees())
             });
-            let gear = if (j.ratio / n.ratio).abs() == 1.0 { String::new() } else { format!(", here behind {}:1", j.ratio.abs()) };
-            let _ = writeln!(text, "  {}{gear}: {far}; {}", n.what, n.made_from);
+            let _ = writeln!(text, "  {}\n    behind {}:1: {far}", n.about, n.ratio.abs());
         }
         let mut results = Vec::new();
         for (name, plan, start) in &set.plans {
@@ -589,11 +634,16 @@ impl Watch {
                 let around = Samples { every: 1, from: (worst.1.most - AROUND).max(0.0), to: (worst.1.most + AROUND).min(plan.seconds) };
                 write(format!("{name}/{}.csv", j.name), seconds_of(j, k, &look(around)?))?;
                 for (what, b) in &all {
-                    let _ = writeln!(
-                        text,
-                        "  {} was beyond its numbers from {:.3} s on: {what} {:.2} times what they were made for, at {:.3} s",
-                        j.name, b.first, b.worst, b.most
-                    );
+                    let told = if *what == BEYOND[3] {
+                        format!("has given up for lack of volts or is so warm that it gives less, from {:.3} s on", b.first)
+                    } else {
+                        let (first, most) = (b.first, b.most);
+                        format!(
+                            "was beyond its numbers from {first:.3} s on: {what} {:.2} times what they were made for, at {most:.3} s",
+                            b.worst
+                        )
+                    };
+                    let _ = writeln!(text, "  {} {told}", j.name);
                 }
                 let _ = writeln!(text, "    build/watch/{name}/{}.csv holds those seconds, for the full simulation of this joint", j.name);
                 let all: Vec<Value> =

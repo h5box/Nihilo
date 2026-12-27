@@ -45,6 +45,8 @@ pub struct Plan<'d> {
     home: Vec<Option<(usize, usize)>>,
     /// Whether supplies are parted where no cable keeps them apart.
     parted: bool,
+    /// Whether it is for the small form.
+    small: bool,
 }
 
 /// Unknowns that are solved together.
@@ -376,15 +378,15 @@ const CROWD: usize = 4;
 
 impl<'d> Plan<'d> {
     pub fn of(design: &'d Design) -> Plan<'d> {
-        Plan::with(design, false)
+        Plan::with(design, false, false)
     }
 
-    /// For the small form: supplies with much to ground go apart on every board, as they do between the parts of a machine.
-    pub fn small(design: &'d Design) -> Plan<'d> {
-        Plan::with(design, true)
+    /// For the small form. `parted`: supplies with much to ground go apart on every board, as they do between the parts of a machine.
+    pub fn small(design: &'d Design, parted: bool) -> Plan<'d> {
+        Plan::with(design, true, parted)
     }
 
-    fn with(design: &'d Design, parted: bool) -> Plan<'d> {
+    fn with(design: &'d Design, small: bool, parted: bool) -> Plan<'d> {
         let numbers = Numbers::of(design);
         let mut plan = Plan {
             design,
@@ -404,6 +406,7 @@ impl<'d> Plan<'d> {
             taps: Vec::new(),
             home: Vec::new(),
             numbers,
+            small,
             parted,
         };
         plan.names = net_names(design, &plan.numbers);
@@ -946,6 +949,8 @@ impl<'d> Plan<'d> {
         joined.extend(self.between_supplies(&supplies));
         joined.extend(self.join_wires(&supplies, &joined, &mut groups));
         joined.extend(self.inside_parts(&supplies, &mut groups));
+        let led = self.led(&supplies);
+        joined.extend(led.iter().map(|pair| pair[0]));
 
         let joined: BTreeSet<usize> = joined.into_iter().map(|n| groups.find(n)).collect();
         let mut members: BTreeMap<usize, Vec<NodeId>> = BTreeMap::new();
@@ -960,7 +965,17 @@ impl<'d> Plan<'d> {
                 members.entry(g).or_default().push(n);
             }
         }
-        let ties = self.tied_by_coils(&within, &mut groups);
+        let coils = self.tied_by_coils(&within, &mut groups);
+        let mut ties = [coils.values().filter(|nodes| nodes.len() > 1).cloned().collect(), led].concat();
+        // Over the milliohms of a coil a millivolt is some ten milliamperes. A supply that tells only now and then where it is would
+        // have them flow, so the small form solves the coil with it. That of a buzzer leads to no other supply: it is a load, and what
+        // it takes is counted.
+        for (g, ends) in coils.into_iter().filter(|(_, ends)| self.small && ends.len() > 1) {
+            let nodes = members.remove(&g).unwrap_or_default();
+            supply.extend(&nodes);
+            within.extend(&nodes);
+            ties.push([ends, nodes].concat());
+        }
         let (supplies, draws) = self.apart(supply, &within, &ties);
         self.supplies = supplies.len();
         let supplies = self.add_cables(supplies, &draws, &mut members);
@@ -1080,12 +1095,14 @@ impl<'d> Plan<'d> {
 
     /// The supplies that the coil of a converter lies between, with what else hangs there. While it conducts, its resistance and the
     /// capacitor behind it settle within microseconds, and in steps of milliseconds each side would answer to where the other was.
-    fn tied_by_coils(&self, within: &BTreeSet<NodeId>, groups: &mut Groups) -> Vec<Vec<NodeId>> {
+    /// By the group of what is not a supply. Without parted supplies the small form asks for each coil.
+    fn tied_by_coils(&self, within: &BTreeSet<NodeId>, groups: &mut Groups) -> BTreeMap<usize, Vec<NodeId>> {
         let is_free = |n: &NodeId| *n != self.ground && !within.contains(n);
         let mut homes: BTreeSet<usize> = BTreeSet::new();
         for e in self.elements.iter().filter(|e| e.kind == ElementKind::Inductor && !self.is_cable(e)) {
             let ohms = self.definition(e).params.get("dcr").copied().unwrap_or(0.0);
-            let quick = |n: &NodeId| within.contains(n) && ohms * self.holds_alone(*n) < TIED;
+            let every = self.small && !self.parted;
+            let quick = |n: &NodeId| within.contains(n) && (every || ohms * self.holds_alone(*n) < TIED);
             if e.nodes.iter().any(quick) {
                 homes.extend(e.nodes.iter().copied().filter(is_free).map(|n| groups.find(n)));
             }
@@ -1095,7 +1112,7 @@ impl<'d> Plan<'d> {
             let found: BTreeSet<NodeId> = beside.flat_map(|e| e.nodes.iter().copied()).filter(|n| within.contains(n)).collect();
             found.into_iter().collect()
         };
-        homes.into_iter().map(&mut ends).filter(|nodes| nodes.len() > 1).collect()
+        homes.into_iter().map(|g| (g, ends(g))).collect()
     }
 
     /// Joins each firm net to those who have most to do with it. The others draw from it, but nobody from one who
@@ -1285,6 +1302,18 @@ impl<'d> Plan<'d> {
         }
         let with_net: BTreeSet<usize> = (0..nets).map(|n| groups.find(n)).collect();
         touching.into_iter().filter(|g| feeding.contains(g) || !with_net.contains(g)).collect()
+    }
+
+    /// For the small form: each node that a resistor and beside it a capacitor lead to a supply, with that supply, as the middle of a
+    /// divider that shall hear at once when its output falls. Such a node is told how fast the supply goes. From one that tells
+    /// others only now and then how far it has gone it would get each of these jumps whole.
+    fn led(&self, supplies: &BTreeSet<NodeId>) -> Vec<Vec<NodeId>> {
+        let pairs = |kind: ElementKind| -> BTreeSet<(NodeId, NodeId)> {
+            let of_kind = self.elements.iter().filter(|e| self.small && e.kind == kind && !self.is_cable(e));
+            let both = of_kind.flat_map(|e| [(e.nodes[0], e.nodes[1]), (e.nodes[1], e.nodes[0])]);
+            both.filter(|(n, s)| *n != self.ground && !supplies.contains(n) && supplies.contains(s)).collect()
+        };
+        pairs(ElementKind::Capacitor).intersection(&pairs(ElementKind::Resistor)).map(|(n, s)| vec![*n, *s]).collect()
     }
 
     /// Gives everything its cluster and its place in the tables.

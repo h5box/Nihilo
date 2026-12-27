@@ -19,7 +19,7 @@ const page = document.getElementById("page");
 
 const canvas = el("canvas", { tabIndex: 0 });
 canvas.setAttribute("role", "img");
-canvas.setAttribute("aria-label", SETUP.machine);
+canvas.setAttribute("aria-label", named(SETUP.machine));
 const pulled = filmSvg("svg", { class: "pull" }), cord = filmSvg("line", {}), hand = filmSvg("circle", { r: 6 });
 const hint = el("p", { className: "hint", textContent: words("hint") });
 const room = el("div", { className: "stage" }, canvas, pulled, hint);
@@ -35,7 +35,7 @@ const goals = SETUP.joints.map(() => null);
 let left = SETUP.joints.map(() => 0), chosen = null;
 let send = () => {};
 
-const buttons = SETUP.plans.map((p) => [p.name, el("button", { type: "button", textContent: p.name, onclick: () => start(p.name) })]);
+const buttons = SETUP.plans.map((p) => [p.name, el("button", { type: "button", textContent: named(p.name), onclick: () => start(p.name) })]);
 const pause = el("button", { type: "button", onclick: () => run(!running) });
 const stop = el("button", { type: "button", className: "stop", onclick: () => press(!pressed) });
 
@@ -43,8 +43,8 @@ const rows = SETUP.joints.map((j, i) => {
   const unit = j.slides ? 1000 : DEGREES;
   const [low, high] = j.range;
   const slider = el("input", { type: "range", min: low * unit, max: high * unit, step: (high - low) * unit / 500, value: j.start * unit });
-  slider.setAttribute("aria-label", j.name);
-  const name = el("button", { type: "button", className: "name", textContent: j.name, title: words("look", { joint: j.name }), onclick: () => choose(chosen === i ? null : i) });
+  slider.setAttribute("aria-label", named(j.name));
+  const name = el("button", { type: "button", className: "name", textContent: named(j.name), title: words("look", { joint: named(j.name) }), onclick: () => choose(chosen === i ? null : i) });
   name.setAttribute("aria-expanded", false);
   const value = el("output"), load = el("i"), row = el("div", { className: "joint" }, name, value, slider, el("div", { className: "load" }, load));
   const show = (v) => `${number(v, 1)}${j.slides ? " mm" : "\u00b0"}`;
@@ -116,17 +116,17 @@ function listed() {
     const word = j.name.includes("_") ? j.name.split("_")[0] : words("others");
     groups.set(word, [...(groups.get(word) ?? []), rows[i].row]);
   });
-  return [...groups].map(([word, some]) => el("details", {}, el("summary", { textContent: `${word} (${some.length})` }), ...some));
+  return [...groups].map(([word, some]) => el("details", {}, el("summary", { textContent: `${named(word)} (${some.length})` }), ...some));
 }
 
 function about() {
-  const kinds = new Map(SETUP.joints.map((j) => [`${j.what} ${j.apart}`, j]));
-  const one = (j) => el("p", { textContent: `${words("from", { what: j.what, made: j.made_from })} ${j.apart ? words("apart", { most: number(j.apart[0] * DEGREES, 2), usual: number(j.apart[1] * DEGREES, 2) }) : words("unknown")}` });
+  const kinds = new Map(SETUP.joints.map((j) => [`${j.about} ${j.apart}`, j]));
+  const one = (j) => el("p", { textContent: `${j.about} ${j.apart == null ? words("unknown") : words("apart", { most: number(j.apart * DEGREES, 2) })}` });
   return el("details", { className: "about" }, el("summary", { textContent: words("about") }), ...[...kinds.values()].map(one), el("p", { textContent: words("stopped") }));
 }
 
 const panel = el("div", { className: "panel" },
-  el("div", { className: "scroll" }, el("h1", { textContent: SETUP.machine }), supply,
+  el("div", { className: "scroll" }, el("h1", { textContent: named(SETUP.machine) }), supply,
     el("div", { className: "plans" }, ...buttons.map((b) => b[1]), el("button", { type: "button", textContent: words("again"), onclick: () => start(null) }), pause),
     beyond, slow, ...listed(), about()),
   el("div", { className: "foot" }, stop));
@@ -395,7 +395,7 @@ function tellNumbers() {
   if (plan && !!stopped !== pressed) (pressed = !!stopped), write();
   supply.textContent = volts > 0 ? words("supply", { volts: number(volts, 1), amps: number(amps, 1) }) : "";
   beyond.hidden = who < 0;
-  if (who >= 0) beyond.textContent = words("beyond", { joint: SETUP.joints[who].name, what: TEXTS[LANGUAGE].by[what] ?? "", since: number(since, 2) });
+  if (who >= 0) beyond.textContent = words(what < 3 ? "beyond" : "trust", { joint: named(SETUP.joints[who].name), what: TEXTS[LANGUAGE].by[what], since: number(since, 2) });
   rows.forEach((r, i) => {
     const at = HEAD + LINK * FILM.links.length + JOINT * i, [angle, , , share, warm] = latest.subarray(at, at + JOINT);
     r.value.textContent = r.show(angle * r.unit) + (warm >= 1 ? `  ${words("warm", { k: number(warm, 0) })}` : "");
