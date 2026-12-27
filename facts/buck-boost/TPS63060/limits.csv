@@ -10,7 +10,7 @@ all,absolute,FB,-0.3V,7.5V,5
 all,absolute,VOUT,-0.3V,17V,5
 all,absolute,L2,-0.3V,17V,5
 all,operating,VIN,2.5V,12V,5
-all,max,PG,-,-,-
+all,max,PG,-,10uA,6
 all,watts,,-,-,-
 all,theta-ja,,-,48.7C/W,5
 all,junction,,-40C,125C,5

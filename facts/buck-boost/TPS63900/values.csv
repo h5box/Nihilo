@@ -17,11 +17,11 @@ disconnects,-,no,-,-,-,1
 light_load,-,skip,-,-,-,8
 inductor,-,2.2,-,uH,-,4
 input_capacitor,-,10,-,uF,-,20
-output_capacitor,-,22,47,uF,-,20
-enable_high,-,-,1.2,V,-,5
-enable_low,0.4,-,-,V,-,5
-enable_rise,-,-,-,-,-,-
-enable_fall,-,-,-,-,-,-
+output_capacitor,-,22,-,uF,-,20
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,-,-,1.2,V,-,5
+enable_fall,0.4,-,-,V,-,5
 enable_active,-,high,-,-,-,3
 enable_open,-,-,-,-,-,-
 enable_ohms,-,-,-,-,-,-

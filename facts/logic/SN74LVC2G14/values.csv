@@ -16,10 +16,10 @@ output_high,1.9,-,-,V,vcc=2.3V isource=8mA,5
 output_high,2.4,-,-,V,vcc=3V isource=16mA,5
 output_high,2.3,-,-,V,vcc=3V isource=24mA,5
 output_high,3.8,-,-,V,vcc=4.5V isource=32mA,5
-delay,3.9,-,9.5,ns,vcc=1.8V; CL=30pF; TA=-40C..85C,7
-delay,1.9,-,5.7,ns,vcc=2.5V; CL=30pF; TA=-40C..85C,7
-delay,2,-,5.4,ns,vcc=3.3V; CL=50pF; TA=-40C..85C,7
-delay,1.5,-,4.3,ns,vcc=5V; CL=50pF; TA=-40C..85C,7
+delay,3.9,-,10.5,ns,vcc=1.8V; CL=30pF; TA=-40C..125C,7
+delay,1.9,-,6.5,ns,vcc=2.5V; CL=30pF; TA=-40C..125C,7
+delay,2,-,6,ns,vcc=3.3V; CL=50pF; TA=-40C..125C,7
+delay,1.5,-,4.7,ns,vcc=5V; CL=50pF; TA=-40C..125C,7
 supply_current,-,-,10,uA,vcc=1.65V..5.5V; VI=5.5V or GND; IO=0,5
 supply_current_step,-,-,500,uA,vcc=3V..5.5V; one input at VCC-0.6V,6
 input_capacitance,-,4,-,pF,; vcc=3.3V; VI=VCC or GND,6

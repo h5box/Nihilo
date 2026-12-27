@@ -1,7 +1,7 @@
 case,item,least,typical,most,unit,page
 USON-10,pads,-,10,-,x,28
 USON-10,pitch,-,0.5,-,mm,28
-USON-10,span,-,-,-,mm,-
+USON-10,span,0.9,-,1.1,mm,28
 USON-10,span_along,-,-,-,mm,-
 USON-10,lead_length,0.30,-,0.43,mm,28
 USON-10,lead_width,0.15,-,0.25,mm,28

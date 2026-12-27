@@ -67,9 +67,9 @@ logic/SN74LVC1G32,limits.csv,absolute Y,corrected
 logic/SN74LVC1G32,values.csv,delay,confirmed
 logic/SN74LVC1G34,limits.csv,absolute Y,corrected
 logic/SN74LVC1G34,values.csv,delay,confirmed
-logic/SN74LVC2G14,values.csv,delay,
-tvs/PRTR5V0U2X,limits.csv,peak-amps,
-tvs/PRTR5V0U2X,case.csv,pitch,
+logic/SN74LVC2G14,values.csv,delay,corrected
+tvs/PRTR5V0U2X,limits.csv,peak-amps,confirmed
+tvs/PRTR5V0U2X,case.csv,pitch,corrected
 tvs/SMAJ,source.csv,revision,confirmed
 tvs/SMAJ,source.csv,SMAJ24A,corrected
 tvs/SMAJ,source.csv,SMAJ24CA,corrected
@@ -186,7 +186,7 @@ tvs/TPD1E10B06,case.csv,span,corrected
 tvs/TPD1E10B06,case.csv,body_across,corrected
 tvs/TPD1E10B06,case.csv,body_along,corrected
 tvs/TPD1E10B06,case.csv,land_pitch,corrected
-tvs/TPD4E05U06,case.csv,span,
+tvs/TPD4E05U06,case.csv,span,corrected
 step-down/BD9G341,values.csv,control,confirmed
 step-down/BD9G341,values.csv,output_capacitor,confirmed
 step-down/BD9G341,values.csv,lockout_rise,confirmed
@@ -284,13 +284,13 @@ h-bridge/DRV8871,case.csv,below_along,
 h-bridge/DRV8871,case.csv,land_centres,
 h-bridge/DRV8871,case.csv,land_length,
 h-bridge/DRV8871,case.csv,land_width,
-can/TJA1044,source.csv,revision,
+can/TJA1044,source.csv,revision,confirmed
 buck-boost/TPS63000,values.csv,input_capacitor,confirmed
 buck-boost/TPS63020,values.csv,lockout_rise,confirmed
 buck-boost/TPS63030,values.csv,lockout_rise,corrected
-buck-boost/TPS63060,limits.csv,max PG,
-buck-boost/TPS63060,values.csv,boost_current,
-buck-boost/TPS63060,values.csv,output_capacitor,
+buck-boost/TPS63060,limits.csv,max PG,corrected
+buck-boost/TPS63060,values.csv,boost_current,confirmed
+buck-boost/TPS63060,values.csv,output_capacitor,corrected
 buck-boost/TPS63070,pins.csv,pad 6,corrected
 buck-boost/TPS63070,limits.csv,TPS63070RNMR: operating,confirmed
 buck-boost/TPS63070,limits.csv,max,corrected
@@ -311,14 +311,14 @@ buck-boost/TPS63070,lands.csv,pad 13,confirmed
 buck-boost/TPS631000,values.csv,in_low_ohms,confirmed
 buck-boost/TPS631000,values.csv,out_low_ohms,confirmed
 buck-boost/TPS631000,values.csv,out_high_ohms,confirmed
-buck-boost/TPS63900,limits.csv,junction,
-buck-boost/TPS63900,values.csv,boost_current,
-buck-boost/TPS63900,values.csv,input_capacitor,
-buck-boost/TPS63900,values.csv,output_capacitor,
-buck-boost/TPS63900,values.csv,enable_high,
-buck-boost/TPS63900,values.csv,enable_low,
-buck-boost/TPS63900,values.csv,enable_rise,
-buck-boost/TPS63900,values.csv,enable_fall,
+buck-boost/TPS63900,limits.csv,junction,corrected
+buck-boost/TPS63900,values.csv,boost_current,confirmed
+buck-boost/TPS63900,values.csv,input_capacitor,confirmed
+buck-boost/TPS63900,values.csv,output_capacitor,corrected
+buck-boost/TPS63900,values.csv,enable_high,corrected
+buck-boost/TPS63900,values.csv,enable_low,corrected
+buck-boost/TPS63900,values.csv,enable_rise,corrected
+buck-boost/TPS63900,values.csv,enable_fall,corrected
 load-switch/LM66200,values.csv,enable_fall,confirmed
 load-switch/SY6288,limits.csv,amps,confirmed
 load-switch/TPS22810,limits.csv,absolute VOUT,corrected
@@ -708,15 +708,15 @@ optocoupler/HCPL-3120,case.csv,HCPL-3120-500E: land_outer,
 optocoupler/HCPL-3120,case.csv,HCPL-3120-500E: land_length,
 optocoupler/HCPL-3120,case.csv,HCPL-3120-500E: land_width,
 optocoupler/HCPL-3120,lands.csv,HCPL-3120-500E: pads,
-optocoupler/LTV-817S,source.csv,document,
-optocoupler/LTV-817S,source.csv,revision,
-optocoupler/LTV-817S,source.csv,LTV-817S-TA1-C,
-optocoupler/LTV-817S,source.csv,LTV-817S,
-optocoupler/LTV-817S,source.csv,LTV-817S-TA,
-optocoupler/LTV-817S,source.csv,LTV-817S-TA1,
-optocoupler/LTV-817S,source.csv,LTV-817S-TP,
-optocoupler/LTV-817S,limits.csv,ambient,
-optocoupler/LTV-817S,values.csv,light_curve,
+optocoupler/LTV-817S,source.csv,document,confirmed
+optocoupler/LTV-817S,source.csv,revision,confirmed
+optocoupler/LTV-817S,source.csv,LTV-817S-TA1-C,confirmed
+optocoupler/LTV-817S,source.csv,LTV-817S,confirmed
+optocoupler/LTV-817S,source.csv,LTV-817S-TA,confirmed
+optocoupler/LTV-817S,source.csv,LTV-817S-TA1,confirmed
+optocoupler/LTV-817S,source.csv,LTV-817S-TP,confirmed
+optocoupler/LTV-817S,limits.csv,ambient,confirmed
+optocoupler/LTV-817S,values.csv,light_curve,confirmed
 optocoupler/SFH617A,values.csv,isolation,
 optocoupler/TLP2361,values.csv,working_voltage,
 optocoupler/TLP291,source.csv,revision,
@@ -847,18 +847,18 @@ connector/FTSH-105,source.csv,revision,
 connector/FTSH-105,case.csv,height,
 connector/KEYSTONE-1042,pins.csv,pad 1,
 connector/KEYSTONE-1042,pins.csv,pad 2,
-connector/KEYSTONE-3034,source.csv,document,
-connector/KEYSTONE-3034,pins.csv,pad 2,
-connector/KEYSTONE-3034,pins.csv,pad 3,
-connector/KEYSTONE-3034,case.csv,span,
-connector/KEYSTONE-3034,case.csv,lead_length,
-connector/KEYSTONE-3034,case.csv,lead_width,
-connector/KEYSTONE-3034,case.csv,body_across,
-connector/KEYSTONE-3034,case.csv,body_along,
-connector/KEYSTONE-3034,case.csv,height,
-connector/KEYSTONE-3034,lands.csv,pad 1,
-connector/KEYSTONE-3034,lands.csv,pad 2,
-connector/KEYSTONE-3034,lands.csv,pad 3,
+connector/KEYSTONE-3034,source.csv,document,confirmed
+connector/KEYSTONE-3034,pins.csv,pad 2,confirmed
+connector/KEYSTONE-3034,pins.csv,pad 3,confirmed
+connector/KEYSTONE-3034,case.csv,span,confirmed
+connector/KEYSTONE-3034,case.csv,lead_length,confirmed
+connector/KEYSTONE-3034,case.csv,lead_width,confirmed
+connector/KEYSTONE-3034,case.csv,body_across,confirmed
+connector/KEYSTONE-3034,case.csv,body_along,confirmed
+connector/KEYSTONE-3034,case.csv,height,confirmed
+connector/KEYSTONE-3034,lands.csv,pad 1,confirmed
+connector/KEYSTONE-3034,lands.csv,pad 2,confirmed
+connector/KEYSTONE-3034,lands.csv,pad 3,confirmed
 connector/TSW-103,case.csv,TSW-103-07-G-S: body_along,
 connector/TSW-103,case.csv,height,
 connector/TSW-103,case.csv,TSW-104-07-G-S: body_along,

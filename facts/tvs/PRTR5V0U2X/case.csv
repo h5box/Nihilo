@@ -1,6 +1,6 @@
 case,item,least,typical,most,unit,page
 SOT143B,pads,-,4,-,x,7
-SOT143B,pitch,-,1.9,-,mm,7
+SOT143B,pitch,-,1.7,-,mm,7
 SOT143B,span,2.1,-,2.5,mm,7
 SOT143B,span_along,-,-,-,mm,-
 SOT143B,lead_length,0.15,-,0.45,mm,7
