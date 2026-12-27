@@ -67,6 +67,16 @@ try {
     await page.waitForTimeout(600);
     if ((await pose()) === before) wrong("the joint does not move");
   }
+  // Whatever the page has to say comes and goes without moving what a finger reaches for.
+  if (await page.locator(".sheet input").count()) {
+    const at = () => page.evaluate(() => document.querySelector(".sheet input").getBoundingClientRect().y), stood = await at();
+    const says = [(n) => n.pace.set(0.5), (n) => n.broken.set("a test"), (n) => n.faults.set([{ at: 0, who: "x", text: "too hot" }]), (n) => n.pace.set(1), (n) => n.broken.set(null), (n) => n.faults.set([])];
+    for (const f of says) {
+      await page.evaluate(`(${f})(nihilo.now)`);
+      await page.waitForTimeout(50);
+      if ((await at()) !== stood) wrong(`the slider jumps by ${(await at()) - stood} px: ${f}`);
+    }
+  }
   // Every sheet, and in each something.
   for (const tab of await page.locator("nav button").all()) {
     await tab.click();

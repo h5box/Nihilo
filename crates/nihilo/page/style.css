@@ -37,6 +37,7 @@ h1 { font-size: 24px; line-height: 1.2; font-weight: 680; letter-spacing: -.01em
 .tip { position: absolute; left: 0; top: 0; max-width: 260px; padding: 5px 10px; border-radius: 8px; background: var(--ink); color: var(--page); font-size: 13px; line-height: 1.4; pointer-events: none; overflow-wrap: anywhere }
 .found { position: absolute; left: 24px; right: 24px; top: 92px; display: grid; gap: 6px; justify-items: start; pointer-events: none }
 .found .warning, .found .old { background: var(--warn-fill); color: var(--warn) }
+.found .note { background: var(--glass); color: var(--ink) }
 .stale canvas.scene { filter: grayscale(.85) }
 .found li { pointer-events: auto; padding: 6px 12px; border-radius: 8px; background: var(--bad-fill); color: var(--bad); font-size: 13px; overflow-wrap: anywhere }
 
@@ -60,8 +61,8 @@ aside { display: flex; flex-direction: column; height: 100%; overflow: hidden; b
 .source[data-state="runs"] summary::before { background: var(--accent) }
 .source[data-state="slow"] summary::before, .source[data-state="doubt"] summary::before { background: var(--limit) }
 .source[data-state="broken"] summary::before { background: var(--bad) }
+.source summary .num { margin-left: auto }
 .source p { margin-top: 6px; color: var(--soft) }
-.doubt { margin-top: 8px; padding: 8px 12px; border-radius: 8px; background: var(--warn-fill); color: var(--warn) }
 nav { display: flex; flex: none; padding: 12px 12px 0; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none }
 nav button { position: relative; flex: none; height: 44px; padding: 0 9px; font-size: 14px; color: var(--soft); font-weight: 550; white-space: nowrap }
 nav button:hover { color: var(--ink) }
@@ -83,10 +84,10 @@ section > p.small { margin-bottom: 10px }
 .do { display: flex; flex-wrap: wrap; gap: 8px }
 .under { margin-top: 10px }
 .act { min-height: 44px; padding: 8px 18px; border-radius: 10px; background: var(--ink); color: var(--page); font-weight: 600; -webkit-user-select: none; user-select: none; touch-action: none }
-.act.on, .act:active { background: var(--accent); color: var(--on) }
+.act:active { background: var(--accent); color: var(--on) }
 .act.quiet { background: var(--fill); color: var(--ink); font-weight: 500 }
 .one .act.quiet { background: var(--page) }
-.act.quiet[aria-pressed="true"] { background: var(--accent); color: var(--on) }
+.act.quiet[aria-pressed="true"], .act.quiet.on, .act.quiet:active { background: var(--accent); color: var(--on) }
 .knob { display: grid; gap: 0 }
 .knob + .knob { margin-top: 10px }
 .knob label { display: flex; justify-content: space-between; align-items: baseline; gap: 12px }
