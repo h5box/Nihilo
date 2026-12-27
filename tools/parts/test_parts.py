@@ -548,6 +548,33 @@ class Tables(unittest.TestCase):
         self.assertIn("mpn,newtons,presses\nKEY4-160,1.6,200000\nKEY4-260,2.6,200000", text["key4.csv"])
         self.assertIn("param presses number\n", text["package.nhl"])
 
+    def test_a_pin_by_another_name_is_told(self):
+        name = next(one for one in sorted(os.listdir(os.path.join(EXAMPLES, "step-up"))))
+        with open(os.path.join(EXAMPLES, "step-up", name, "pins.csv"), encoding="utf-8") as one:
+            self.assertIn(",EN,", one.read())
+        with Changed("step-up/" + name) as home:
+            for file in ("pins.csv", "limits.csv", "values.csv"):
+                path = os.path.join(home, file)
+                with open(path, encoding="utf-8") as one:
+                    text = re.sub(r"(?<=[, =])EN(?=[, \n])", "nSHDN", one.read())
+                with open(path, "w", encoding="utf-8") as one:
+                    one.write(text)
+            text = written(home)["package.nhl"]
+        self.assertIn("EN input", text)
+        self.assertIn('assumes "EN is what the document calls nSHDN."', text)
+
+    def test_an_oscillator_with_and_without_its_enable(self):
+        text = written(os.path.join(EXAMPLES, "oscillator/CLOCK25"))["package.nhl"]
+        # 3 ns with 15 pF: 90.9 ohm. 50 and 5 millionths. Open, it runs, so something holds it up.
+        for word in ("drive 90.9ohm", "param hertz frequency 25MHz", "param starts time 3ms", "stimulus off 0 -55..55", "param enable number 1", "resistor hold VCC OE", "OE is what the document calls Standby."):
+            self.assertIn(word, text)
+        text = written(os.path.join(EXAMPLES, "oscillator/TICK32"))["package.nhl"]
+        self.assertIn("param hertz frequency 32.768kHz", text)
+        self.assertNotIn("param enable", text)
+        for old, new, why in (("waveform,-,cmos", "waveform,-,lvds", Missing), ("cl=15pF", "cl=?", Open), ("stability,-50ppm,-,50ppm", "stability,-,-,-", Missing), ("startup_time,-,1.5ms,3ms", "startup_time,-,1.5ms,?", Open)):
+            with self.subTest(new), Changed("oscillator/CLOCK25", "values.csv", old, new) as home, self.assertRaises(why):
+                written(home)
+
     def test_an_order_number_is_written_as_its_maker_writes_it(self):
         """The tables have `_` for a blank, and some numbers have a real one: the shop's list says which it is."""
         with Changed("switch/KEY4", "source.csv", "KEY4-160", "KEY4_160_LFS") as home:
