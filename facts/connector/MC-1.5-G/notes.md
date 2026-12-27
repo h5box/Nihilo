@@ -1,0 +1,8 @@
+- Two separate Phoenix Contact catalog PDFs (from Farnell, as phoenixcontact.com is blocked): `1803277` (07/30/2018, pages 1-7) and `1803280` (12/26/2016, pages B1-B7).
+- `1803280` pB4 also lists `CCA` approval (`160 V / 8 A`); both share `IECEE CB 160 V / 8 A`, `VDE 160 V / 8 A`, `cULus 300 V / 8 A`, `CSA 300 V / 8 A` (use groups B and D).
+- `limits.csv` `volts` is the smallest rated voltage `160 V` (III/3, III/2, VDE, CB); p2 also lists `II/2 = 250 V` and `Rated surge voltage = 2.5 kV` (not 1-min AC `withstand`).
+- `ambient` is `-`: no operating temperature range is printed; p3/pB3 only show current-derating curves (reaching 0 A at 100 C, plotted from 0 C).
+- `packing` is `-`: p1/pB1 state `Packing unit: 250 STK` (pieces) without naming box/bag/tray/reel.
+- Drilling diagram (p2/pB2) labels `3,5 (3,81)` pitch and `2,45 (2,6)` end offset; parenthesized values are for the 3.81 mm pitch series. Only hole diameter `1.2 mm` is shown (no pad copper size).
+- `edge` is `-`: the `8 mm` in the drilling diagram runs to the housing front face, not a PCB edge. `mated_height` is `-` (wire-to-board); dashed mated plug outline shows `11.1 mm` height and `18.7 mm` depth.
+- `wire` is `-` (PCB solder header); p1/pB1 icon shows `1,5 mm²` nominal cross-section for the system. `first` is `-` (pin 1 unmarked).

@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,JST,,,,,1
+title,GH CONNECTOR 1.25 mm pitch/Wire-to-Board connectors/Crimp style and Mating style,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://www.jst-mfg.com/product/pdf/eng/eGH.pdf,,,,,-
+sha256,b1dcb317b6b9a4fbbedd2dbf42c64c95306a252d23de8933b85fcf161240b722,,,,,-
+pages,6,,,,,-
+number,BM04B-GHS-TBT(LF)(SN),top-4,-40C..105C,reel 2500,-,3
+number,BM06B-GHS-TBT(LF)(SN),top-6,-40C..105C,reel 2500,contacts=6,3

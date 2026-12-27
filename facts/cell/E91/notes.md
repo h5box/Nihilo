@@ -1,0 +1,7 @@
+- Datasheet `E91NA0426` prints no explicit revision or publication date (only `Form No. E91NA0426`).
+- `capacity` is left `-`: `E91NA0426` gives no printed value, only an unlabelled bar chart at 21 C to 0.8 V (~2900 mAh at 25 mA, ~2580 mAh at 100 mA, ~2100 mAh at 250 mA, ~1580 mAh at 500 mA).
+- `ac_ohms` and `dc_ohms` are left `-`: `Nominal IR: 150 to 300 milliohms (fresh)` states neither 1 kHz nor DC test method.
+- `cutoff_voltage` is `0.8 V` from the capacity chart caption (`Continuous discharge to 0.8 volts at 21 C`); the application graphs end at 0.9 V to 1.1 V.
+- `discharge_curve` uses the slowest test curve (`RADIO/CLOCK`: 50 mA, 1 h on / 7 h off to 1 V, ~53.4 h) at 21 C, since no 25 C or continuous-discharge curve is printed.
+- Primary alkaline cell (non-rechargeable, ANSI-15A / IEC-LR6, no added mercury or cadmium, 15-year shelf life at 21 C, typical volume 8.1 cm3); no max continuous or pulse discharge current is stated.
+- No `lands.csv` (round cell, bare terminals). Drawing also shows (+) button 5.50 mm max dia, 1.00 mm min height; (-) flat 7.00 mm min dia, 0.10 mm typ protrusion.

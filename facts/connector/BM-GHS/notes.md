@@ -1,0 +1,8 @@
+- Official JST `eGH.pdf` has no document number, revision, or date; standard headers display `(LF)(SN)` on the label (p3 Note 1).
+- `BM04B-GHS-TBT(LF)(SN)` and `BM06B-GHS-TBT(LF)(SN)` are standard natural-ivory top-entry SMT headers (`top-4`, `top-6`); keyed variants (p4-5) are separate housings and excluded.
+- p2 PCB layout is viewed from the connector mounting surface (from above), with the body below the contact row and No. 1 circuit on the right (`first=right`).
+- `lands.csv` origin is at the center of pad 1; signal pad height `1.7 = 5.6 - 3.9` and MP center `y = -3.35`, `x(M1) = 1.85` come from p2 dimensions.
+- p3 dimensions housing height `4.05` mm above a `0.15` mm lead standoff and lead protrusion `0.7` mm; `height`, `span`, and `lead_length` are `-` (not printed directly).
+- Current rating `1.0 A` is specified for AWG #26 (p1); temperature range `-40` to `+105` C includes current rise (p1).
+- `mated_height` `(7.3)` mm (p2) is the wire-to-board header-plus-housing height; p1 refers overseas standard ratings to JST's website (`ratings=-`).
+- Insulation resistance `100 Mohm` min (p1) and `contact_ohms` after test `50 mohm` max (p1) are not separate form items.

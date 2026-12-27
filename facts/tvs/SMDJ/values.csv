@@ -1,0 +1,22 @@
+part,item,least,typical,most,unit,condition,page
+all,direction,-,one,-,-,-,2
+all,lines,-,1,-,x,-,1
+SMDJ24A,breakdown,26.70,-,29.50,V,it=1mA,2
+SMDJ48A,breakdown,53.30,-,58.90,V,it=1mA,2
+SMDJ58A,breakdown,64.40,-,71.20,V,it=1mA,2
+SMDJ24A,clamp,-,-,38.9,V,ipp=77.1A pulse=10/1000us,2
+SMDJ24A,clamp,-,-,50.26,V,ipp=385.5A pulse=8/20us,2
+SMDJ48A,clamp,-,-,77.4,V,ipp=38.8A pulse=10/1000us,2
+SMDJ48A,clamp,-,-,100.00,V,ipp=194.0A pulse=8/20us,2
+SMDJ58A,clamp,-,-,93.6,V,ipp=32.1A pulse=10/1000us,2
+SMDJ58A,clamp,-,-,120.93,V,ipp=160.5A pulse=8/20us,2
+all,pulse_power,-,-,3000,W,pulse=10/1000us,1
+SMDJ24A,reverse,-,-,2,uA,vr=24.0V,2
+SMDJ48A,reverse,-,-,2,uA,vr=48.0V,2
+SMDJ58A,reverse,-,-,2,uA,vr=58.0V,2
+all,capacitance,-,-,-,-,vr=-,-
+SMDJ24A,capacitance_curve,-,2000,-,pF,vr=24.0V; Fig 5 Uni V=VR at VBR=28.1V,4
+SMDJ48A,capacitance_curve,-,770,-,pF,vr=48.0V; Fig 5 Uni V=VR at VBR=56.1V,4
+SMDJ58A,capacitance_curve,-,590,-,pF,vr=58.0V; Fig 5 Uni V=VR at VBR=67.8V,4
+all,forward,-,-,3.5,V,if=100A; single die,1
+all,dynamic_ohms,-,-,-,-,-,-
