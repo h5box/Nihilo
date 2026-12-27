@@ -1,6 +1,6 @@
 //! `nihilo watch`: a machine whose joints are a few numbers each, fast enough to look at.
 
-mod page;
+pub(crate) mod page;
 
 use crate::dressed::Wardrobe;
 use crate::play;
@@ -11,7 +11,7 @@ use crate::{Context, Done, Outcome, fail};
 use nihilo_check::Feed;
 use nihilo_ir::machine::{JointKind, Machine, MachineAction, MachineScenario, Safe};
 use nihilo_ir::{Diag, Diags, Severity};
-use nihilo_lang::{Found, compile_machine};
+use nihilo_lang::{CompiledMachine, Found, MachineProject, compile_machine};
 use nihilo_motion::Bodies;
 use nihilo_motion::film::{Film, Quantity};
 use nihilo_motion::machine::{Moving, rotor};
@@ -494,6 +494,55 @@ fn unchanging(m: &Machine, set: &Set) -> Value {
     })
 }
 
+/// A machine that can be watched.
+struct Loaded {
+    c: CompiledMachine,
+    moving: Moving,
+    set: Set,
+}
+
+impl Loaded {
+    fn machine(&self) -> &Machine {
+        self.c.machine.as_ref().expect("`load` gives only what has a machine")
+    }
+}
+
+type Refused = (Diags, BTreeMap<String, String>);
+
+/// A machine without an error, and what moves in it.
+fn compiled(project: &MachineProject) -> Result<(CompiledMachine, Moving, Diags), Refused> {
+    let c = compile_machine(project);
+    // What is wrong with a device or a circuit is for `check` to say.
+    let mut diags = Diags::default();
+    for used in &c.devices {
+        diags.extend(used.told(&used.compiled.diags));
+    }
+    diags.extend(c.diags.clone());
+    diags.0.retain(Diag::is_error);
+    let Some(m) = &c.machine else { return Err((diags, c.sources)) };
+    let (moving, light) = Moving::new(m, |d| rotor(m, d));
+    diags.extend(light);
+    Ok((c, moving, diags))
+}
+
+fn load(root: &Path, project: &MachineProject, told: &Told, plans: &[String]) -> Result<(Loaded, Diags), Refused> {
+    let (c, moving, mut diags) = compiled(project)?;
+    let Some(m) = &c.machine else { return Err((diags, c.sources)) };
+    let set = match set_up(root, &Read { machine: m, moving: &moving }, told, plans) {
+        Ok(set) => set,
+        Err(e) => {
+            diags.extend(e);
+            return Err((diags, c.sources));
+        }
+    };
+    let wrong = set.show.check();
+    if wrong.has_errors() {
+        diags.extend(wrong);
+        return Err((diags, c.sources));
+    }
+    Ok((Loaded { c, moving, set }, diags))
+}
+
 impl Watch {
     pub fn run(&self, ctx: &mut Context) -> Done {
         let project = match Found::load(&ctx.dir)? {
@@ -510,30 +559,12 @@ impl Watch {
         }
         let told = Told::load(&project.root)?;
         let words = self.words.as_ref().map_or(Ok(Words::english()), |w| Words::read(&ctx.dir, w))?;
-        let c = compile_machine(&project);
-        // What is wrong with a device or a circuit is for `check` to say.
-        let mut diags = Diags::default();
-        for used in &c.devices {
-            diags.extend(used.told(&used.compiled.diags));
-        }
-        diags.extend(c.diags.clone());
-        diags.0.retain(Diag::is_error);
-        let refused = |diags: Diags, sources| Ok(Outcome { refused: true, diags, sources, ..Outcome::default() });
-        let Some(m) = &c.machine else { return refused(diags, c.sources) };
-        let (moving, light) = Moving::new(m, |d| rotor(m, d));
-        diags.extend(light);
-        let set = match set_up(&project.root, &Read { machine: m, moving: &moving }, &told, &self.plans) {
-            Ok(set) => set,
-            Err(e) => {
-                diags.extend(e);
-                return refused(diags, c.sources);
-            }
+        let (loaded, mut diags) = match load(&project.root, &project, &told, &self.plans) {
+            Ok(all) => all,
+            Err((diags, sources)) => return Ok(Outcome { refused: true, diags, sources, ..Outcome::default() }),
         };
-        let wrong = set.show.check();
-        if wrong.has_errors() {
-            diags.extend(wrong);
-            return refused(diags, c.sources);
-        }
+        let Loaded { c, moving, set } = &loaded;
+        let m = loaded.machine();
         let build = project.root.join("build");
         let cache = std::env::var_os("NIHILO_CACHE").map_or_else(|| build.join("cache"), PathBuf::from);
         let dir = build.join("watch");
@@ -542,13 +573,13 @@ impl Watch {
             std::fs::remove_dir_all(&dir).map_err(failed)?;
         }
         std::fs::create_dir_all(&dir).map_err(failed)?;
-        let still = unchanging(m, &set);
+        let still = unchanging(m, set);
         let mut files = vec!["build/watch/watch.json".to_string()];
         nihilo_lang::replace_file(&dir.join("watch.json"), format!("{still:#}\n")).map_err(failed)?;
 
-        let dressed = Wardrobe::new(m, &moving, c.bodies.as_ref());
+        let dressed = Wardrobe::new(m, moving, c.bodies.as_ref());
         ctx.watch().say("building the page");
-        match page::document(m, &moving, &dressed, &set, &words, &cache) {
+        match page::document(m, moving, &dressed, set, &words, &cache) {
             Ok(html) => {
                 nihilo_lang::replace_file(&dir.join("machine.html"), html).map_err(failed)?;
                 files.push("build/watch/machine.html".into());
@@ -589,7 +620,7 @@ impl Watch {
             };
             std::fs::create_dir_all(dir.join(name)).map_err(failed)?;
             write(format!("{name}/motion.csv"), table(&set, m, &seen))?;
-            write(format!("{name}/film.html"), film(m, &moving, &dressed, &set, &seen, &format!("{} {name}. {ONLY}", m.name)))?;
+            write(format!("{name}/film.html"), film(m, moving, &dressed, &set, &seen, &format!("{} {name}. {ONLY}", m.name)))?;
             let _ = writeln!(text, "{name}: {:.2} s, {:.0} times as fast as the clock", plan.seconds, plan.seconds / seen.took.max(1e-9));
             if seen.unsolved > 0 {
                 let _ = writeln!(text, "  {} steps were not solved to the end: the way after the first of them is a guess", seen.unsolved);
@@ -622,7 +653,7 @@ impl Watch {
             }
             let mut result = json!({ "plan": name, "seconds": plan.seconds, "pace": plan.seconds / seen.took.max(1e-9), "unsolved": seen.unsolved, "beyond": beyond });
             if let Some(file) = &self.against {
-                let a = apart(m, &moving, &set, &seen, &ctx.dir.join(file))?;
+                let a = apart(m, moving, &set, &seen, &ctx.dir.join(file))?;
                 let (link, far, at) = &a.link;
                 let _ = writeln!(
                     text,
@@ -644,6 +675,6 @@ impl Watch {
             let _ = writeln!(text, "wrote {f}");
         }
         let result = json!({ "only": ONLY, "machine": m.name, "plans": results, "files": files });
-        Ok(Outcome { diags, sources: c.sources, text, result, ..Outcome::default() })
+        Ok(Outcome { diags, sources: loaded.c.sources, text, result, ..Outcome::default() })
     }
 }

@@ -193,7 +193,9 @@ const NEAR: f64 = 5e-4;
 
 const HTML: &str = include_str!("../page/page.html");
 /// What shows a film in any page: `filmPlayer(film).node` is an element, `filmPlayer({ ...film, shapes })` if it has no shapes of its own.
-pub const PLAYER: &str = include_str!("../page/film.js");
+pub const PLAYER: &str = concat!(include_str!("../page/solids.js"), include_str!("../page/film.js"));
+/// The part of it that knows poses and simple solids.
+pub const SOLIDS: &str = include_str!("../page/solids.js");
 pub const STYLE: &str = include_str!("../page/film.css");
 
 impl Film {
