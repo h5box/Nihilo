@@ -491,8 +491,12 @@ void nh_tell(nh_part *p, nh_quantity what, double value);
 void nh_debugger_off(nh_part *p, int pin, bool off);
 /* Firmware has given a pin another level in the register of the outputs, but the pin is none: nothing happens outside.
  * `shows`: it has become an output, or a peripheral has it; then all is well until the next reset. The judge names the
- * pins to which only the first has happened. */
+ * pins to which only the first has happened. A write that changes several levels sets a port up, as operating systems
+ * do when they start, and is not told. */
 void nh_level_set(nh_part *p, int pin, bool shows);
+static inline bool nh_switches_one(uint32_t changed) {
+    return changed && !(changed & (changed - 1));
+}
 /* An erase of flash or a write of an EEPROM begins: `bytes` from `at` on are worn once more, and the datasheet promises
  * that they take `cycles` of these. The judge warns if this goes on so often that they are worn out too early. */
 void nh_wears(nh_part *p, uint32_t at, uint32_t bytes, double cycles);

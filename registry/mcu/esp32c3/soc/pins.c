@@ -319,7 +319,8 @@ static void pads_put(nh_part *p, chip *c, uint32_t at, uint32_t value) {
     for (uint32_t rest = pads & BONDED; rest; rest &= rest - 1) {
         int pad = __builtin_ctz(rest);
         bool is_on = c->gpio[GPIO_ENABLE] >> pad & 1;
-        if (is_on == (at == GPIO_ENABLE) && (c->gpio[GPIO_OUT_SEL + pad] & 0xff) == SIGNAL_GPIO)
+        if (is_on == (at == GPIO_ENABLE) && (is_on || nh_switches_one(pads)) &&
+            (c->gpio[GPIO_OUT_SEL + pad] & 0xff) == SIGNAL_GPIO)
             nh_level_set(p, pin_of_pad[pad], is_on);
     }
     for (; pads; pads &= pads - 1)

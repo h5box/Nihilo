@@ -262,6 +262,8 @@ static const block_kind pads_kind = {.read = pads_read, .write = pads_write, .re
 
 /* SIO has changed the levels or the directions of these pads. */
 static void sio_shows(nh_part *p, chip *c, uint32_t pads, bool directions) {
+    if (!directions && !nh_switches_one(pads))
+        return;
     for (; pads; pads &= pads - 1) {
         int pad = __builtin_ctz(pads), signal = pad_signal(c, pad);
         bool out = c->sio.oe[0] >> pad & 1;

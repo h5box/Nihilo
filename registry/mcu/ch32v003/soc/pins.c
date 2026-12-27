@@ -285,10 +285,10 @@ static void port_refresh(nh_part *p, chip *c, int port) {
  * an output may end in this very cycle. */
 static void port_puts(nh_part *p, chip *c, int port, uint32_t levels) {
     uint32_t pads = (levels ^ c->outdr[port]) | alternates(c, port);
-    for (uint32_t rest = levels ^ c->outdr[port]; rest; rest &= rest - 1) {
-        int pad = 8 * port + __builtin_ctz(rest);
+    if (nh_switches_one(levels ^ c->outdr[port])) {
+        int pad = 8 * port + __builtin_ctz(levels ^ c->outdr[port]);
         uint32_t mode = pad_mode(c, pad);
-        /* OUTDR also chooses the pull of an input, and programs set all of them at once. */
+        /* OUTDR also chooses the pull of an input. */
         if (!(mode & 3) && mode != 8 && (BONDED & BIT(pad)) && !pad_taken(c, pad))
             nh_level_set(p, pin_of_pad[pad], false);
     }

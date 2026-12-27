@@ -190,6 +190,18 @@ fn a_lamp_on_a_pin_that_is_no_output() {
     });
 }
 
+/// ChibiOS writes the levels of whole ports when it starts, whatever the pins are.
+#[test]
+fn levels_of_a_whole_port() {
+    // RCC_AHB2ENR and GPIOA_ODR; RCC_APB2PCENR and GPIOC_OUTDR
+    let ports = [("stm32g431", G431, 0x4002104c_u32, 1, 0x48000014_u32, 0xffff), ("ch32v003", CH32, 0x40021018, 16, 0x4001100c, 0xff)];
+    for (name, chip, clock, bit, levels, all) in ports {
+        let main = format!("    REG({clock:#x}) |= {bit};\n    REG({levels:#x}) = {all};");
+        let told = said(&format!("{name}-port"), chip, &main, "for 20ms {\n    at 0s set b.volts 3.3V\n}");
+        assert!(told.is_empty(), "{told:?}");
+    }
+}
+
 const WRITE: &str = "i2c_memory_write(BOARD_BUS, BOARD_STORE_ADDRESS, I2C_MEMORY_M24C02";
 
 #[test]

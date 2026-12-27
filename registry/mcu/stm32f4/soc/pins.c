@@ -338,10 +338,10 @@ static uint32_t gpio_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
 
 /* A port puts out other levels. */
 static void port_puts(nh_part *p, chip *c, port *port, uint32_t levels) {
-    uint32_t pads = (levels ^ port->odr) & port->plain, rest = (levels ^ port->odr) & ~port->plain;
+    uint32_t changed = levels ^ port->odr, pads = changed & port->plain;
     int first = 16 * (int)(port - c->port);
-    for (; rest; rest &= rest - 1) {
-        int pad = first + __builtin_ctz(rest);
+    if (changed & ~port->plain && nh_switches_one(changed)) {
+        int pad = first + __builtin_ctz(changed);
         if (bonded(c, pad) && pad_mode(c, pad) != MODE_OUT && pad_mode(c, pad) != MODE_ALTERNATE)
             nh_level_set(p, c->pin_of[pad], false);
     }

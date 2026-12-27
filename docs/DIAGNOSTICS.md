@@ -1888,8 +1888,8 @@ belonged to a peripheral until the end of the scenario. A real chip does nothing
 first, `hal_pin_mode(.., HAL_OUT)`. The level may come before that, so that the pin begins with the right one. `sim` tells the time of the first
 such write.
 
-A level that the register holds anyway after a reset, which is low, is not noticed, nor is one that chooses the pull of an input or that belongs
-to the debugger on the CH32V003.
+Not noticed are a level that the register holds anyway after a reset, which is low, a write that changes several pins at once, for so do
+operating systems when they start, and on the CH32V003 a level that chooses the pull of an input or belongs to the debugger.
 
 ## Layout, enclosure, physics
 
