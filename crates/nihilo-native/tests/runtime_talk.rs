@@ -956,6 +956,36 @@ fn a_part_knows_the_current_through_its_elements() {
     }
 }
 
+/// A part with both ends of its elements on ground, as when a pin touches the one beside it: a source pushes u / R through itself, and nothing
+/// goes through the others. The run ended with S021.
+#[test]
+fn what_flows_with_both_ends_on_ground() {
+    let source = |ends: &str| {
+        format!(
+            "{HEAD}device Shorted {{\n net GND ground\n net N1\n net N2\n N1 -- a: TestPoint\n N2 -- b: TestPoint\n harness {{\n m: Push\n m.GND -- GND\n{ends}\n }}\n}}\n\
+             scenario it for 5ms {{ at 4ms set m.look 1 }}\n"
+        )
+    };
+    let amps = |ends: &str| {
+        let p = fake::project(&source(ends));
+        let d = fake::compile(&p);
+        let full = nihilo_native::build(&p, &d).unwrap();
+        let small = nihilo_native::small::build(&p, &d, &nihilo_native::build_firmware(&p, &d).unwrap()).unwrap();
+        [full, small].map(|image| {
+            let notes = notes(&fake::run(&image, &d, "it"));
+            notes["m"][0].split(' ').filter_map(|w| w.parse().ok()).collect::<Vec<f64>>()
+        })
+    };
+    for shorted in amps("m.P -- GND\nm.N -- GND") {
+        assert_eq!(shorted[..3], [-2.0 / 4.0, 0.0, 0.0]);
+        assert!(shorted[3].abs() < 1e-20, "{shorted:?}");
+    }
+    // One end is as good as the other, and loose ends have a voltage.
+    for loose in amps("m.P -- N1\nm.N -- GND") {
+        assert!(loose[1] > 0.0 && (loose.iter().sum::<f64>()).abs() < 1e-3 * loose[1], "{loose:?}");
+    }
+}
+
 /// Messages on the wire, pulses and shafts lie in the state like everything else: neither pieces nor
 /// a snapshot carried on by another process change a byte.
 #[test]
