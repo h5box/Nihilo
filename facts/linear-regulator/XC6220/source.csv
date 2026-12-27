@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Torex Semiconductor Ltd.,,,,,1
+title,XC6220 Series 1A LDO Voltage Regulator with Green Operation,,,,,1
+document,ETR03041-016b,,,,,1
+revision,016b,,,,,1
+date,-,,,,,-
+address,https://static.chipdip.ru/lib/125/DOC044125861.pdf,,,,,-
+sha256,1d4826bb648d2492317fd2553f57fd6aaca7a6a6e6f645b32ee6a77bcc0aeb05,,,,,-
+pages,27,,,,,-
+title_b,XC6220 Series 1A LDO Voltage Regulator with Green Operation,,,,,B1
+document_b,ETR0341-008,,,,,B1
+revision_b,008,,,,,B1
+date_b,-,,,,,-
+address_b,https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/642/XC6220.pdf,,,,,-
+sha256_b,d073f1c23dc552405a19f0f320bbf8dabe886de4ab7d8ac43434bda858bf3d31,,,,,-
+pages_b,30,,,,,-
+number,XC6220B331MR-G,SOT-25,-40C..85C,reel 3000,-,2

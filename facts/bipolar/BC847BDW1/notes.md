@@ -1,0 +1,9 @@
+- Power dissipation on p. 1 lists both Total Device Dissipation 380 mW (matching RθJA 328 C/W and 3.0 mW/C derating) and Per Device 250 mW, on FR-5 1.0 x 0.75 x 0.062 in at TA = 25 C; `watts` uses 380 mW.
+- `collector_base` uses VCBO 50 V max from p. 1 Maximum Ratings; p. 2 also lists V(BR)CBO 50 V min at IC = 10 uA.
+- `base_voltage` takes the first VBE(on) line (580/660/700 mV at IC = 2.0 mA, VCE = 5.0 V); p. 2 also lists 770 mV max at IC = 10 mA, VCE = 5.0 V.
+- `gain` differs by rank: BC847BDW1T1G is rank B (150 typ at 10 uA; 200/290/450 at 2.0 mA), BC847CDW1T1G is rank C (270 typ at 10 uA; 420/520/800 at 2.0 mA); p. 5-6 typical curves cover BC847BDW1 only.
+- Input capacitance `Cib` is not tabulated (only shown in Fig. 20 curve on p. 6).
+- Fig. 35 SOA on p. 9 labels both IC and VCE axes with minus signs despite this being an NPN datasheet.
+- No ambient operating temperature range is printed in the datasheet; p. 1 gives TJ, Tstg = -55 C to +150 C only, and p. 2 notes TA = 25 C unless otherwise noted.
+- Ordering table on p. 10 includes `S`/`NSV` AEC-Q101 automotive variants, `-NC` OPNs added in Rev. 16 (suffix not defined in document), and discontinued `NSVBC848CDW1T1G`; `BC846` has VCEO 65 V (VCBO 80 V) and `BC848` has VCEO 30 V (VCBO 30 V, VEBO 5.0 V).
+- Package outline on p. 12 is onsemi Case 419B-02 (SC-88, Issue Z, doc 98ASB42985B, 18 Apr 2024), called SOT-363 on p. 10; `height` uses total seated height A (1.10 mm max), while body height A2 is 0.70/0.90/1.00 mm and standoff A1 is 0.00/0.10 mm.

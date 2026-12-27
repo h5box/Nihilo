@@ -1,0 +1,21 @@
+part,item,least,typical,most,unit,condition,page
+all,polarity,-,npn,-,-,-,1
+all,transistors,-,2,-,x,-,1
+all,darlington,-,no,-,-,-,1
+all,base_ohms,-,-,-,-,-,-
+all,shunt_ohms,-,-,-,-,-,-
+all,collector_base,-,-,50,V,-,1
+BC847BDW1T1G,gain,-,150,-,x,ic=10uA vce=5.0V,2
+BC847BDW1T1G,gain,200,290,450,x,ic=2.0mA vce=5.0V,2
+BC847CDW1T1G,gain,-,270,-,x,ic=10uA vce=5.0V,2
+BC847CDW1T1G,gain,420,520,800,x,ic=2.0mA vce=5.0V,2
+all,saturation,-,-,0.25,V,ic=10mA ib=0.5mA,2
+all,saturation,-,-,0.6,V,ic=100mA ib=5.0mA,2
+all,base_saturation,-,0.7,-,V,ic=10mA ib=0.5mA,2
+all,base_saturation,-,0.9,-,V,ic=100mA ib=5.0mA,2
+all,base_voltage,580,660,700,mV,ic=2.0mA vce=5.0V,2
+all,transition,100,-,-,MHz,ic=10mA; vce=5.0V f=100MHz,2
+all,output_capacitance,-,-,4.5,pF,vcb=10V; f=1.0MHz,2
+all,input_capacitance,-,-,-,-,-,-
+all,theta_jc,-,-,-,-,-,-
+all,theta_jl,-,-,-,-,-,-

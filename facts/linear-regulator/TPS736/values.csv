@@ -1,0 +1,42 @@
+part,item,least,typical,most,unit,condition,page
+TPS73633DBVR,output_voltage,-,3.3,-,V,-,20
+TPS73601DBVR,output_voltage,-,-,-,-,-,-
+all,output_tolerance,-1,-,1,%,-,6
+TPS73633DBVR,reference_voltage,-,-,-,-,-,-
+TPS73601DBVR,reference_voltage,1.198,1.204,1.210,V,; TJ=25C,6
+TPS73633DBVR,adjust_current,-,-,-,-,-,-
+TPS73601DBVR,adjust_current,-,0.1,0.3,uA,-,6
+TPS73633DBVR,adjust_range,-,-,-,-,-,-
+TPS73601DBVR,adjust_range,1.20,-,5.5,V,-,1
+all,dropout,-,75,200,mV,iout=400mA,6
+all,current_limit,400,650,800,mA,; legacy silicon,6
+all,short_current,-,450,-,mA,-,6
+all,quiescent_current,-,400,550,uA,iout=10mA; legacy silicon,6
+all,loaded_current,-,800,1000,uA,iout=400mA,6
+all,shutdown_current,-,0.02,1,uA,; new silicon,6
+all,line_regulation,-,0.01,-,%/V,vin=vout+0.5V..5.5V,6
+all,load_regulation,-,0.002,-,%/mA,iout=1mA..400mA,6
+all,startup_time,-,600,-,us,-,6
+all,input_capacitor,-,0.1,-,uF,; optional,21
+all,output_capacitor,0,-,-,uF,; optional,21
+all,output_esr,-,-,-,-,-,-
+all,discharge_ohms,-,-,-,-,-,-
+all,reverse,-,blocked,-,-,-,18
+all,enable_high,1.7,-,-,V,-,6
+all,enable_low,-,-,0.5,V,-,6
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
+all,enable_active,-,high,-,-,-,3
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,0.02,0.1,uA,; VEN=5.5V,6
+all,lockout_rise,-,-,-,-,-,-
+all,lockout_fall,-,-,-,-,-,-
+all,lockout_hysteresis,-,-,-,-,-,-
+all,theta_jb,-,53.1,-,C/W,; new silicon,4
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,4
+all,shutdown_temperature,-,160,-,C,-,6
+all,shutdown_release,-,140,-,C,-,6
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,-,-,-,pin=-,-

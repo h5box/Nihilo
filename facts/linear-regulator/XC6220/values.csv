@@ -1,0 +1,39 @@
+item,least,typical,most,unit,condition,page
+output_voltage,3.2670,3.30,3.3330,V,-; HS mode iout=30mA,8
+output_tolerance,-1,-,1,%,-; p.1 Features (p.5 x0.99/x1.01 HS x0.98/x1.02 PS),1
+reference_voltage,-,-,-,-,-,-
+adjust_current,-,-,-,-,-,-
+adjust_range,-,-,-,-,-,-
+dropout,-,60,95,mV,iout=300mA,8
+dropout,-,-,655,mV,iout=1000mA,8
+current_limit,1005,1200,-,mA,-,6
+short_current,-,180,-,mA,-,6
+quiescent_current,-,8,18,uA,iout=0.1mA; PS mode A/B series,5
+loaded_current,-,50,108,uA,iout=10mA; HS mode A/B series,5
+shutdown_current,-,0.01,0.1,uA,-,5
+line_regulation,-,0.01,0.20,%/V,vin=vout+0.5V..6.0V; iout=100mA,5
+load_regulation,-,10,45,mV,iout=10mA..300mA; HS mode,5
+startup_time,-,-,-,-,-,-
+input_capacitor,4.7,10,-,uF,-; p.11 lists 4.7/10/22uF and p.1 shows 10uF,11
+output_capacitor,4.7,4.7,-,uF,-; p.11 for CIN=10uF or 22uF (47uF for CIN=4.7uF),11
+output_esr,-,-,-,-,-,-
+discharge_ohms,-,460,-,ohm,-; VIN=6.0V VOUT=5.0V B/D series,6
+reverse,-,diode,-,-,-; parasitic diode VOUT to VIN,2
+enable_high,1.2,-,-,V,-,6
+enable_low,-,-,0.4,V,-,6
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,3
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,0.1,uA,-; VCE=VIN=6.0V A/B series,6
+lockout_rise,-,-,-,-,-,-
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,150,-,C,-,6
+shutdown_release,-,135,-,C,-,6
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VIN,-,-,pin=VOUT,4
