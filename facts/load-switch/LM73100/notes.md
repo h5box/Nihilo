@@ -1,0 +1,10 @@
+- SNOSDC0A (Dec 2020) includes Addendum p46 (9-Nov-2025); LM73100RPWR.A omitted per TI .A plating rule.
+- Abs max (-40..125 C): IN min is max(-15, VOUT-21) V; OUT max is min(28, VIN+21) V (22 V for -10..125 C); VOUT,PLS -0.8 V (<1 us).
+- DVDT abs max and TJ abs max are Internally Limited; rec. op. DVDT gives capacitor rating VIN+5 V; TJ rec. op. is -40..125 C.
+- RthJA 74.5 C/W is JEDEC 2s2p (no vias); custom 4-layer (8 vias) is 41.7 C/W. Only psi_JB (not RthJB) is printed.
+- shutdown_current is ISD (4.6/8.2 uA, VEN<VSD(F)); disabled-state IQ(OFF) (VSD(F)<VEN<VUVLO(R)) is 74.5/97.6 uA.
+- No active current limit; fixed fast-trip latch-off IFT = 21.9 A typ (tFT = 500 ns typ).
+- status_low uses first VPGD row (26 uA: 0.67/0.9 V); 242 uA row (0.78/1 V, used for max PG) and VIN>VUVP(R) (0.6 V max) also exist.
+- input_capacitor: p39/p41 recommend >0.1 uF (min 0.1 uF); p39 sec 9.1 and Fig 8-2 use CIN = 1 uF (typ).
+- case.csv lead_width 0.25..0.35 mm covers pins 1,4,5,6,7,10; pins 2,3,8,9 are 0.2..0.3 mm; pitch 0.45 mm (pins 2-3, 8-9; outer step 0.475 mm).
+- lands.csv (top view, origin at PKG CL) uses bounding boxes for L-shaped pads 1,4,7,10 (arm 0.6x0.3 at y=±0.700, leg 0.25x0.65 at x=±0.725).

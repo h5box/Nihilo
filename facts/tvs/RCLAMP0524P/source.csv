@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Semtech,,,,,1
+title,"RClamp0522P RClamp0524P Ultra Low Capacitance TVS Arrays",,,,,1
+document,-,,,,,-
+revision,03/11/2009,,,,,1
+date,03/11/2009,,,,,1
+address,https://atta.szlcsc.com/upload/public/pdf/source/20180424/C132263_B0BFC85CCBF796A00ABDE4383E96B9E0.pdf,,,,,-
+sha256,a3c0989b529752d1950dfac64a51d7905372d69a23ff37c517793dfa5ba13043,,,,,-
+pages,13,,,,,-
+number,RCLAMP0524P.TCT,SLP2510P8,-55C..125C,reel 3000,-,2

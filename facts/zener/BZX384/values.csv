@@ -1,0 +1,20 @@
+part,item,least,typical,most,unit,condition,page
+"BZX384-C3V3,115",zener,3.10,3.3,3.50,V,iz=5mA,5
+"BZX384-C3V3,115",slope,-,-,95,ohm,iz=5mA,5
+"BZX384-C3V3,115",knee,-,-,600,ohm,iz=1mA,5
+"BZX384-C3V3,115",reverse,-,-,5,uA,vr=1V,5
+"BZX384-C3V3,115",drift,-3.5,-,0.0,mV/K,iz=5mA,5
+"BZX384-C3V3,115",capacitance,-,-,450,pF,vr=0V; f=1MHz,5
+"BZX384-C5V1,115",zener,4.80,5.1,5.40,V,iz=5mA,5
+"BZX384-C5V1,115",slope,-,-,60,ohm,iz=5mA,5
+"BZX384-C5V1,115",knee,-,-,480,ohm,iz=1mA,5
+"BZX384-C5V1,115",reverse,-,-,2,uA,vr=2V,5
+"BZX384-C5V1,115",drift,-2.7,-,1.2,mV/K,iz=5mA,5
+"BZX384-C5V1,115",capacitance,-,-,300,pF,vr=0V; f=1MHz,5
+"BZX384-C12,115",zener,11.40,12,12.70,V,iz=5mA,6
+"BZX384-C12,115",slope,-,-,25,ohm,iz=5mA,6
+"BZX384-C12,115",knee,-,-,150,ohm,iz=1mA,6
+"BZX384-C12,115",reverse,-,-,0.1,uA,vr=8V,6
+"BZX384-C12,115",drift,6.0,-,10.0,mV/K,iz=5mA,6
+"BZX384-C12,115",capacitance,-,-,85,pF,vr=0V; f=1MHz,6
+all,forward,-,-,0.9,V,if=10mA,4

@@ -1,0 +1,40 @@
+item,least,typical,most,unit,condition,page
+switches,-,1,-,x,-,1
+on_ohms,-,28.4,-,mohm,vin=12V; iout=3A TJ=25C,6
+on_ohms,-,-,44.85,mohm,vin=2.7V..23V; TJ=-40C..125C,6
+quiescent_current,-,459,612,uA,vin=23V,6
+shutdown_current,-,4.6,8.2,uA,vin=12V,6
+leakage,-,-,-,-,vin=-,-
+limit_current,-,-,-,-,-,-
+limit_constant,-,-,-,-,-,-
+limit_set,-,-,-,-,rset=-,-
+short_current,-,-,-,-,-,-
+limit_delay,-,-,-,-,-,-
+on_delay,-,0.11,-,ms,vin=23V; CdVdt=open,8
+rise_time,-,0.40,-,ms,vin=23V ct=0F,8
+off_delay,-,23.02,-,us,vin=23V; CdVdt=open,8
+slope_formula,-,yes,-,-,-,19
+discharge_ohms,-,-,-,-,-,-
+reverse,-,blocked,-,-,-,6
+reverse_threshold,22.7,29.3,36.5,mV,-,6
+status_low,-,0.67,0.9,V,isink=26uA; VIN<VUVP(F) VEN<VSD,7
+status_delay,-,12,-,us,-,7
+input_capacitor,0.1,1,-,uF,-,39
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,1.183,1.2,1.223,V,-,6
+enable_fall,1.076,1.09,1.116,V,-,6
+enable_active,-,high,-,-,-,3
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,0.1,uA,-,6
+lockout_rise,2.44,2.53,2.64,V,-,6
+lockout_fall,2.35,2.42,2.55,V,-,6
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,154,-,C,-,7
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,10,-,C,-,7
+counts_from,-,IN,-,-,pin=OUT,4

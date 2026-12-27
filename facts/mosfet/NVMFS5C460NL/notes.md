@@ -1,0 +1,8 @@
+- All 7 `DFN5` (`CASE 488AA`) orderable numbers on p.5 are listed (`NVMFS5C460NLAFT1G` first); `WF` variants have wettable flanks, with no electrical differences tabulated.
+- `source.csv` `ambient` uses `TJ, Tstg` `-55C..175C` (p.1); ordering table (p.5) gives no `Op Temp`.
+- `pins.csv` uses `CASE 488AA` Style 1 (p.6): `1-3 S`, `4 G`, `EP D` (labeled Pin 5 on p.6; p.1 schematic shows `D (5,6)`).
+- `amps` (`21A`), `watts` (`3.6W`), and `theta-ja` (`42C/W`, Note 2: `650 mm2`, 2 oz Cu) are `TA=25 C` steady-state; `case_amps` (`78A`), `PD=50W`, and `theta_jc` (`3.0C/W`) are `TC=25 C`.
+- `CHARGES, CAPACITANCES & GATE RESISTANCE` (p.2) omits any `RG` row (`gate_ohms=-`).
+- `QGS`, `QGD`, and `VGP` (p.2) are measured at `VGS=4.5V VDS=20V ID=35A`; `on_ohms_hot` and `theta_jl` are not tabulated.
+- `gate_diode` is `no` (p.1 schematic shows only the D-S body diode).
+- `case.csv` uses `D1`/`E1` (excl. mold flash) and `E` for `span` (`D=5.00..5.30` incl. side tabs); `land_below_across`/`along` = `4.530`/`4.560`, with side ears (`2X 0.495`, `1.330` tall, `2X 0.905` from bottom) and top notches (`2X 0.475`, center span `2X 1.530`) on p.6.
