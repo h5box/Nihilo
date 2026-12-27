@@ -1,0 +1,15 @@
+item,least,typical,most,unit,condition,page
+trip_current,1.95,-,-,A,-; 20C still air,2
+trip_time,-,-,0.50,s,itest=8.00A,2
+tripped_power,-,0.8,-,W,-; 20C still air,2
+ohms_new,0.060,-,-,ohm,-,2
+ohms_after,-,-,0.200,ohm,-; 20C 1h after trip/reflow,2
+hold,-,-,1.55,A,ta=-40C,3
+hold,-,-,1.40,A,ta=-20C,3
+hold,-,-,1.25,A,ta=0C,3
+hold,-,-,1.10,A,ta=20C,3
+hold,-,-,0.93,A,ta=40C,3
+hold,-,-,0.83,A,ta=50C,3
+hold,-,-,0.73,A,ta=60C,3
+hold,-,-,0.63,A,ta=70C,3
+hold,-,-,0.50,A,ta=85C,3

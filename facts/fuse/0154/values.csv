@@ -1,0 +1,15 @@
+part,item,least,typical,most,unit,condition,page
+all,speed,-,very-fast,-,-,-,1
+all,volts_ac,-,125,-,V,-,B2
+0154002.DR,cold_ohms,-,0.0367,-,ohm,-; 10% rated current 25C,B2
+0154005.DR,cold_ohms,-,0.0125,-,ohm,-; 10% rated current 25C,B2
+0154002.DR,melting,-,0.530,-,A2s,-; 8ms,B2
+0154005.DR,melting,-,5.566,-,A2s,-; 8ms,B2
+all,breaking,-,50,-,A,v=125Vac,B2
+all,breaking,-,50,-,A,v=125Vdc,B2
+all,breaking,-,10000,-,A,v=75Vdc,B2
+all,breaking,-,300,-,A,v=32Vdc,B2
+all,breaking,-,100,-,A,v=100Vac; PSE,B2
+all,opening,14400,-,-,s,load=100%,B1
+all,opening,-,-,5,s,load=200%,B1
+all,drop,-,-,-,-,-,-

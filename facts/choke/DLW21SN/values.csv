@@ -1,0 +1,8 @@
+part,item,least,typical,most,unit,condition,page
+DLW21SN900SQ2L,impedance,-,90,-,ohm,f=100MHz; ±25%,1
+DLW21SN371SQ2L,impedance,-,370,-,ohm,f=100MHz; ±25%,1
+all,inductance,-,-,-,H,-,-
+DLW21SN900SQ2L,resistance,-,-,0.35,ohm,-; i=..100mA,1
+DLW21SN371SQ2L,resistance,-,-,0.45,ohm,-; i=..100mA,1
+all,cutoff,-,-,-,Hz,-,-
+all,withstand,-,125,-,V,-; DC 1..5s,1
