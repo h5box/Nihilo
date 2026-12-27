@@ -62,3 +62,7 @@ double nh_watched_step(const nh_watched *j, nh_watched_state *s, const nh_order 
     s->body = (s->body + seconds / j->holds * lost) / (1 + seconds / (j->holds * j->housing));
     return torque;
 }
+
+int nh_watched_believable(const nh_watched *j, const nh_watched_state *s, double around) {
+    return s->lost != 1 && s->awake >= j->wakes && around + s->body + s->copper <= j->warm;
+}

@@ -47,4 +47,9 @@ typedef struct nh_watched_state {
 double nh_watched_step(const nh_watched *j, nh_watched_state *s, const nh_order *order, double angle, double speed,
                        double volts, double around, double seconds);
 
+/* 0 while the joint does what it was not compared in or what it does not do well enough: before it is awake, after its
+ * supply has been too low, for then its brake holds what hangs on it, and while its winding is so warm that it gives
+ * less. */
+int nh_watched_believable(const nh_watched *j, const nh_watched_state *s, double around);
+
 #endif

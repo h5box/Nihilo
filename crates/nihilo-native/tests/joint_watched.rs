@@ -382,7 +382,19 @@ fn a_joint_in_a_few_numbers() {
     }
 
     let about = "examples/joint24 for watching: crates/nihilo-native/tests/joint_watched.rs makes these numbers out of full runs. They never say that something passes.";
-    let tried = Tried::of(&runs.iter().map(|r| r.0.clone()).collect::<Vec<_>>());
+    // The supply that falls counts until the board gives up.
+    let mut falls = runs[2].0.clone();
+    let until = falls.volts.iter().position(|v| *v < 1.01 * joint.low).unwrap();
+    for values in [&mut falls.angle, &mut falls.speed, &mut falls.torque, &mut falls.volts] {
+        values.truncate(until);
+    }
+    falls.orders.truncate(until);
+    let (degrees, torque, _) = apart(&falls, &alone(&made, &joint, &falls, &[]));
+    println!("until it gives up: {degrees:.2} degrees, {torque:?}");
+    assert!(degrees < 1.0 && torque[0] < 0.1 * torque[1]);
+    // Only what is as near as that: not the warm air, nor what the brake does.
+    let good: Vec<Run> = [0, 1, 3, 4, 6].into_iter().map(|i| runs[i].0.clone()).chain([falls]).collect();
+    let tried = Tried::of(&good);
     let kept = Kept {
         about: about.into(),
         rotor: ROTOR,

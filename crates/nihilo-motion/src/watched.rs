@@ -70,6 +70,14 @@ pub struct State {
     pub copper: f64,
 }
 
+impl State {
+    /// Whether the joint does what it was compared in. Not before it is awake, not when its supply has been too low, for then its brake holds what hangs on
+    /// it, and not while its winding is so warm that it gives less.
+    pub fn believable(&self, j: &Watched, around: f64) -> bool {
+        self.lost != 1 && self.awake >= j.wakes && around + self.body + self.copper <= j.warm
+    }
+}
+
 /// What a run of the whole joint has to record, one sample every `every` seconds. All as seen at the joint.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Run {
@@ -97,7 +105,8 @@ pub struct Apart {
     pub of_amps: f64,
 }
 
-/// Between what the runs lay: outside of that nobody knows how far the joint is apart from the whole one. Smallest and greatest.
+/// Between what the runs lay in which the joint is as near to the whole one as it promises, smallest and greatest. What a machine does outside of
+/// that is not to be believed, nor what it does while [`State::believable`] says no: then the whole joint has to be played.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Tried {
     pub volts: [f64; 2],
