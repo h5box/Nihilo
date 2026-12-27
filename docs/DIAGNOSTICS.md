@@ -3516,6 +3516,7 @@ in `watch.toml` beside `nihilo.toml`. The message says what is missing or fits n
     inertia = 0                   # kg m2 that they speed up ahead
     bus = "joints"                # a `bus` of the machine: orders come one after the other, each a frame later
     late = 0                      # s besides
+    volts = 12                    # V at a joint whose board makes them itself; may be left out
     every = 0.002                 # s, where a kind has its own
     motor = { ratio = 15, rotor = 1e-5, efficiency = 0.8 }   # only for joints that have no `drive` in the source yet
 
@@ -3531,10 +3532,9 @@ in `watch.toml` beside `nihilo.toml`. The message says what is missing or fits n
 
 ### B011 - The numbers of a joint cannot be used
 
-A file `watched.json` beside a board, or beside what orders a servo about, stands for a whole joint in `nihilo watch`: motor, circuit and firmware. `about` says in words what it is and
-where it comes from, `rotor` is kg m² at the shaft and `ratio` the gear behind which all else was seen; another gear in a machine is worked out from it. What hears place, speed, torque and
-stiffness in each order has `numbers`, the values of `rt/nh_watched.h`; what hears a place alone has `servo` instead: `joint` with those of `rt/nh_reduced.h`, `volts` at which they were
-found, `copper` watts for one (N m)², `idle` watts at rest. `tried` holds the volts, speed, torque and air of the runs, beyond which the joint is named, and `apart` for each run that the
+A file `watched.json` beside a board, or `servo.json` beside what orders a servo about, stands for a whole joint in `nihilo watch`: motor, circuit and firmware. `about` says in words what it is
+and where it comes from, and `rotor` is kg m² at the shaft. What hears place, speed, torque and stiffness in each order says with `ratio` behind which gear all else was seen, and another gear in a
+machine is worked out from it; its `numbers` are the values of `rt/nh_watched.h`. What hears a place alone has no `ratio`: its `numbers` are those of `rt/nh_servo.h`, all at its own shaft. `tried` holds the volts, speed, torque and air of the runs, beyond which the joint is named, and `apart` for each run that the
 numbers were not made from the degrees at its worst moment and the shares by which torque and current were off: an empty one says that nobody has measured it. A value may not be below 0.
 `alone` names the machine in which `nihilo watch --judge` has the joint in full (B012).
 

@@ -14,11 +14,14 @@ weight = true
 bus = "joints"
 
 [kinds.wrist]
-numbers = "hub/watched.json"
+numbers = "hub/servo.json"
 speed = 1.2
 acceleration = 6
 jerk = 100
 every = 0.01
+# One packet for all three, 35 bytes at 1 Mbit/s.
+late = 0.00035
+volts = 12
 
 [joints]
 turn = "drive"

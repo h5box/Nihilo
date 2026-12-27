@@ -367,10 +367,9 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   played in full, which takes hours for dozens of them: `examples/busbars` with its 62 has been checked and not simulated.
 - **`nihilo watch`** shows how a machine moves and says nothing of whether anything passes. In it no firmware runs, no message is lost, nothing gets in the way of a joint and links go through each
   other. A drive is awake when a plan begins, and after an emergency stop its windings brake at once: how long its relays take
-  is left out, as is what the friction of a servo grows by with its load. Volts at a cable follow the currents of the
+  is left out. In a servo without supply only its gears rub. Volts at a cable follow the currents of the
   step before; what a board turns into another voltage, such as the 12 V of the servos of `examples/arm6`, stays as it is. Where a cable cannot carry what its joints ask for, the volts jump about; that
-  joint is then told as beyond its numbers. The air has 25 °C. The numbers of the servo STS3215 are worked out by hand, not taken from runs of the
-  full one, and nobody has held a drive behind another gear than its own against the full joint.
+  joint is then told as beyond its numbers. The air has 25 °C. Nobody has held a drive behind another gear than its own against the full joint.
 - **`nihilo watch --judge`** judges one joint for one second, not the machine. The joint begins cold, at 25 °C and at rest 0.4 s before that second: what it had warmed up by then is
   lost, and so is an integral or a fault from before. The volts of its supply are given and do not answer to what it draws; the current of its regulator and of the other joints
   is in them only as the watched machine had it. The other joints do not answer to it either: what acts at its shaft is what the watched machine had there, on a disc of 0.05 kg m², so that

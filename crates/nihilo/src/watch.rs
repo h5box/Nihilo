@@ -90,6 +90,8 @@ struct Kind {
     every: Option<f64>,
     #[serde(default)]
     late: f64,
+    /// V at a joint whose board makes them out of its own supply, which no cable of the machine tells.
+    volts: Option<f64>,
     /// A bus of the machine that brings the orders, one after the other.
     bus: Option<String>,
     /// Of a joint for which the source has no `drive` yet.
@@ -238,7 +240,13 @@ fn set_up(root: &Path, c: &Read, told: &Told, names: &[String]) -> Result<Set, D
                 let text = format!("the kind `{name}` is a drive, whose orders say how stiff it is: it needs `kp` and `kd`");
                 return Err(wrong(text).into());
             }
-            (Sort::Servo(_), None, None) if k.torque.is_none() && k.fast.is_none() => Stiffness::default(),
+            (Sort::Servo(_), None, None) if k.torque.is_none() && k.fast.is_none() => {
+                // What rubs in it is in its own numbers.
+                if let Some(motor) = bodies.links[link].joint.axis_mut().and_then(|a| a.motor.as_mut()) {
+                    (motor.friction, motor.damping, motor.efficiency, motor.efficiency_back) = (0.0, 0.0, 1.0, 1.0);
+                }
+                Stiffness::default()
+            }
             (Sort::Servo(_), ..) => {
                 let text = format!(
                     "the kind `{name}` is a servo that hears a place alone: `kp`, `kd`, `torque` and `fast` stand with its numbers"
@@ -268,10 +276,10 @@ fn set_up(root: &Path, c: &Read, told: &Told, names: &[String]) -> Result<Set, D
             bus.map(|b| b.frame * *place as f64).ok_or_else(|| wrong(format!("the machine has no `bus {name}`")))
         });
         // One without a supply in the source gets what its numbers were found at.
-        let volts = match &n.sort {
-            Sort::Servo(s) => s.volts,
+        let volts = k.volts.unwrap_or(match &n.sort {
+            Sort::Servo(_) => 0.5 * (n.within.volts[0] + n.within.volts[1]),
             Sort::Drive(_) => n.within.volts[1],
-        };
+        });
         joints.push(Member {
             name: j.name.clone(),
             link,
@@ -499,7 +507,7 @@ fn unchanging(m: &Machine, set: &Set) -> Value {
         "step": STEP,
         "links": set.show.bodies.links.iter().map(|l| &l.name).collect::<Vec<_>>(),
         "joints": joints.collect::<Vec<_>>(),
-        "stop": "After an emergency stop a drive brakes by its shorted windings at once, how long its relays take is not in it; a servo turns freely.",
+        "stop": "After an emergency stop a drive brakes by its shorted windings at once, how long its relays take is not in it; in a servo only its gears rub.",
     })
 }
 
