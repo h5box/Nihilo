@@ -179,7 +179,7 @@ static uint16_t scaled(uint32_t value) {
 }
 
 void ADC_IRQHandler(void);
-void ADC_IRQHandler(void) {
+IN_RAM void ADC_IRQHandler(void) {
     hal_motor_sample now = {0};
     uint16_t value[INPUTS];
     /* Samples that came just after this handler had begun were taken by it, but asked for it once more. */
@@ -206,7 +206,7 @@ void ADC_IRQHandler(void) {
     io_barrier();
 }
 
-void hal_motor_duty(hal_motor motor, uint16_t u, uint16_t v, uint16_t w) {
+IN_RAM void hal_motor_duty(hal_motor motor, uint16_t u, uint16_t v, uint16_t w) {
     (void)motor;
     const uint16_t duty[3] = {u, v, w};
     uint32_t steps[3];
@@ -225,12 +225,12 @@ void hal_motor_duty(hal_motor motor, uint16_t u, uint16_t v, uint16_t w) {
     io_irq_restore(old);
 }
 
-bool hal_motor_tripped(hal_motor motor) {
+IN_RAM bool hal_motor_tripped(hal_motor motor) {
     (void)motor;
     return io_get(TIM_SR(m.tim)) & m.trips;
 }
 
-void hal_motor_on(hal_motor motor, bool on) {
+IN_RAM void hal_motor_on(hal_motor motor, bool on) {
     uint32_t old = io_irq_off(); /* the callback may call this, too */
     if (!on)
         io_clear(TIM_BDTR(m.tim), TIM_MOE);

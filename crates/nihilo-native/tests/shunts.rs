@@ -7,6 +7,7 @@ mod cpu;
 use cpu::directory;
 use nihilo_ir::Fidelity;
 use nihilo_lang::{Project, compile};
+use nihilo_native::elf::Elf;
 use nihilo_native::{RunOptions, Session, SessionOptions, build_firmware, build_with, run_scenario};
 
 const HERE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests");
@@ -58,6 +59,12 @@ fn measures(name: &str, chip: fn(String) -> String) -> Vec<f64> {
     let compiled = compile(&p);
     let d = compiled.design.unwrap_or_else(|| panic!("{:#?}", compiled.diags.0));
     let firmware = build_firmware(&p, &d).unwrap_or_else(|e| panic!("{:#?}", e.0));
+    // What runs in every period does not wait for the flash.
+    let elf = Elf::parse(&std::fs::read(&firmware[0].elf).unwrap()).unwrap();
+    for name in ["ADC1_2_IRQHandler", "hal_motor_duty", "hal_motor_on"] {
+        let at = elf.symbols.iter().find(|s| s.name == name).unwrap_or_else(|| panic!("{name}")).address;
+        assert_eq!(at >> 28, 2, "{name} at {at:#x}");
+    }
     let image = build_with(&p, &d, firmware.as_ref()).unwrap_or_else(|e| panic!("{:#?}", e.0));
     let sc = &d.scenarios[0];
     let mut s = Session::start(&image, &d, &SessionOptions { fidelity: Fidelity::Fast, nodes: sc.nodes, chain: sc.chain }).unwrap();
