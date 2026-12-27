@@ -1,0 +1,8 @@
+- Datasheet header prints `Vishay Dale`; document 30122, revision/date `23-Nov-2026`.
+- `resistance`, `tolerance` (`F = +/-1.0%`), and `packing` (`EA` = reel 2000, p.4) follow the part-number key (p.1); no extra numbers were synthesized from the key.
+- `drift` (component TCR including terminals, -55 C to +155 C, p.2) differs by value: +/-275 ppm/C for 1 mΩ and 2 mΩ (1..2.9 mΩ row), +/-150 ppm/C for 3 mΩ (3..4.9 mΩ row); element TCR (< 20 ppm/C) is not used.
+- `amps` is `-` (max working voltage is printed as `(P x R)^1/2` on p.2, no current limit printed).
+- `overload_watts`, `overload_time`, and `pulse_energy` are `-`: p.3 points to Vishay's online Joule Wizard tool with no numerical ratings.
+- All three order numbers fall in the `0.001 to 0.0049 Ω` row of the p.2 dimensions table (thick terminals `T = 2.21 mm`, solder pad `a = 3.05 mm`, `b = 3.68 mm`, gap `l = 1.27 mm`).
+- `rated_where` is `ambient` per the derating graph x-axis on p.3 (`Ambient Temperature (°C)`), reaching 0% at 170 C (`derating_end`).
+- `inductance` (`0.5 nH to 5 nH`) and `thermal_voltage` (`< 3 uV/C` -> `most 3`) are from Features on p.1.

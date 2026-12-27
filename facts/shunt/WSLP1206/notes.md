@@ -1,0 +1,6 @@
+- WSLP1206 terminal length T and solder pads (a, l) differ by resistance range (page 2): 0.002-0.0059 ohm (WSLP12065L000FEA) vs 0.006-0.050 ohm (WSLP12066L000FEA, WSLP1206R0100FEA), so two cases are listed in case.csv.
+- Component TCR (page 2, including terminals, -55 to +155 C) is +/-75 ppm/C for 7-500 mohm (R0100) and +/-110 ppm/C for 5-6.9 mohm (5L000, 6L000); alloy/element TCR (< 20 ppm/C) is not entered.
+- WSLP1206R0100FEA is printed in full as the example on page 1; WSLP12065L000FEA and WSLP12066L000FEA follow the same Global Part Numbering key (rule 14). Packaging code EA is 4000 pcs/reel (page 4).
+- Derating curve (page 3) is labeled "Ambient Temperature (C)" on the x-axis, 100% up to 70 C and 0% at 170 C.
+- Short-time overload watts/time, thermal resistance theta, maximum lasting current, and pulse energy are not printed numerically (overload and pulse refer to Vishay's online Joule Wizard tool).
+- Dimensions in mm are converted from inches with +/-0.254 mm tolerance as printed in parentheses on page 2.

@@ -1,0 +1,7 @@
+- Automotive grade PA_E series datasheet (PYU-PA_E_51_ROHS, Jan. 31, 2018 V.10), not standard PA series; no document number is printed inside the PDF.
+- Taping/power code 7T denotes 7-inch reel (4,000 pcs per Tables 3 & 5) and 3x standard power = 3 W (p.2, Table 2 p.4).
+- Ordering example PA2512FKF070R003E (p.2) is printed in full and is a 1 W (07) variant included in source.csv.
+- PA2512FKE7T0R002E has TCR code E (+/-50 ppm/C); the other two listed numbers have code F (+/-100 ppm/C).
+- Short time overload (Table 8, p.8) is 5x rated power for 5 s: 5 x 3 W = 15 W.
+- Dimensions (Table 1, p.4) and footprint (Table 6, p.7) depend on resistance range; all three listed parts (1, 2, 3 mohm) fall in the 1 mohm <= R <= 4 mohm row.
+- Fig. 9 (p.7) shows Kelvin sensing traces between pads, though the part itself has 2 pads; lead width is not separately dimensioned from body width W.

@@ -1,0 +1,9 @@
+- Single-page drawing/datasheet DB42M01 (latest revision 5, 16.06.15; originally drawn 10.11.06, approved 19.06.07).
+- `pole_pairs` is 4 (table states `NO. OF POL./PHASE: 8/3`, wiring table says `MOTOR 8 POL.`).
+- Wire colors/gauges: motor UL1430 AWG20 (U=YEL, V=RED, W=BLK); Hall UL1430 AWG26 (+5V=RED, H1=BLU, H2=WHT, H3=GRN, GND=BLK), length L=400+-20 mm.
+- Hall output type (open-drain vs push-pull) is not stated; pins H1-H3 are marked `output`.
+- Datasheet does not specify whether `rated_current` (2.12 A) and `peak_current` (5.77 A) are rms, peak, or supply current.
+- No-load speed is 7800 rpm; rated power is 69 W; temp rise max 80 C; insulation class B (130 C); dielectric strength 500 VAC 1 min.
+- Square housing 42+-0.3 mm (so `diameter` is `-`); pilot boss dia 22 (+0/-0.025) x 3 mm; front shaft 24+-1 mm, rear shaft 13.5+-1 mm, both dia 5 (+0/-0.013) mm.
+- Mounting holes: front 4-M3x0.5 depth 4.5 min on 31+-0.2 mm square; rear 2-M2.5 depth 2 min at 19.05 mm spacing.
+- Permissible loads: axial Fa=10 N, radial Fr=28 N at distance a=20 mm.

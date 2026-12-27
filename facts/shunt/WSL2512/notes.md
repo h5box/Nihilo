@@ -1,0 +1,7 @@
+- The three order numbers span two resistance-range brackets on p. 2: `WSL2512R0100FEA` (0.010 Ω) and `WSL2512R0150FEA` (0.015 Ω) use `0.007 to 0.5 Ω` (`WSL2512-R007-R5`, TCR ±75 ppm/°C), while `WSL25125L000FEA` (0.005 Ω) uses `0.005 to 0.0069 Ω` (`WSL2512-5L0-6L9`, TCR ±110 ppm/°C).
+- Global Part Numbering example `WSL25124L000FEA` (p. 1) is 0.004 Ω, which falls in a third bracket (`0.001 to 0.0049 Ω`) with different `T`, `a`, `l`, so it is excluded from `source.csv`.
+- Values of resistance, tolerance (`F` = ±1.0%), and packaging (`EA` = 2000 pcs/reel, p. 3) follow from the part-numbering key on p. 1 (rule 14).
+- `drift` uses Component TCR (including terminal, measured -55 °C to +155 °C); Element TCR is `< 20 ppm/°C` (p. 2).
+- This revision (20-Nov-2026) gives no numbers for short-time overload or pulse energy (p. 3 points to Vishay's online calculator and Joule Wizard), and no thermal resistance `theta` or max lasting current `amps`.
+- Dimensions table (p. 2) lists inches first with mm in parentheses; mm values are copied and ±0.254 tolerances expanded. `lead_width` is `-` since not dimensioned separately from `W`.
+- `inductance` (0.5 nH to 5 nH) and `thermal_voltage` (< 3 µV/°C) come from Features (p. 1). Maximum working voltage is given only as `(P x R)^1/2` (p. 2).

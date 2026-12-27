@@ -1,0 +1,9 @@
+- Datasheet prints WSLF25121L000FEA in full as the numbering example; WSLF2512L5000FEA follows from the same key (L5000 = 0.0005 ohm, F = +-1%, EA = 4000-piece reel per p4).
+- Table on p1 gives two power ratings: ambient P70 C (6.0 W for 1 mOhm, 10.0 W for 0.5 mOhm, used here) and terminal P100 C (4.0 W for 1 mOhm, 9.0 W for 0.5 mOhm).
+- Ambient derating (Fig. 1, p3) reaches 0% at 170 C; terminal derating (Fig. 2, p3) reaches 0% at 170 C (stability < 1.0%) or 140 C (stability < 0.5%).
+- Component TCR (including terminals, -55 C to 150 C, p2) is +-170 ppm/C (1.0 mOhm) and +-200 ppm/C (0.5 mOhm); alloy/element TCR is < 20 ppm/C.
+- Maximum working voltage is printed as (P x R)^1/2 (p2), and short-time overload gives only a link (no watt/time numbers, test limit +-0.5%, p3).
+- Total height is not printed directly: p2 gives terminal step height H = 0.35 +- 0.03 mm and strip thickness D1 = D2 = 0.43 mm (1.0 mOhm) or 0.84 mm (0.5 mOhm), so height is left `-`.
+- Terminal length T is printed as 1.14 - 0.4 mm (unilateral tolerance +0/-0.4 mm, confirmed by note 1: 1.14 + 0 / - 0.7 for 0.2 mOhm), entered as 0.74 to 1.14 mm.
+- Solder pad drawing (p2) specifies inner gap l = 3.40 mm, pad length a = 1.80 mm, and pad width b = 3.40 mm (with Kelvin sense traces inside).
+- Part has no marking on the body (p1).
