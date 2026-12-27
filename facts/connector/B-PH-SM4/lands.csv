@@ -1,0 +1,5 @@
+case,pad,x,y,width,height,drill,page
+B2B-PH-SM4,1,1,4.75,1,5.5,-,2
+B2B-PH-SM4,2,-1,4.75,1,5.5,-,2
+B2B-PH-SM4,M1,3.4,2.5,1.6,3,-,2
+B2B-PH-SM4,M2,-3.4,2.5,1.6,3,-,2
