@@ -240,24 +240,24 @@ gate-driver/DRV8329,values.csv,theta_jb,corrected
 gate-driver/DRV8329,values.csv,theta_jc_bottom,corrected
 gate-driver/DRV8329,values.csv,counts_from,confirmed
 gate-driver/LM5108,values.csv,pullup_ohms,corrected
-gate-driver/UCC27201A,case.csv,UCC27201ADDAR: below_across,
-gate-driver/UCC27201A,case.csv,UCC27201ADDAR: below_along,
-gate-driver/UCC27201A,case.csv,UCC27201ADDAR: land_centres,
-gate-driver/UCC27201A,case.csv,UCC27201ADDAR: land_length,
-gate-driver/UCC27201A,case.csv,UCC27201ADDAR: land_width,
-gate-driver/UCC27201A,case.csv,UCC27201ADDAR: land_below_across,
-gate-driver/UCC27201A,case.csv,UCC27201ADDAR: land_below_along,
-connector/430450,source.csv,document,
-connector/430450,source.csv,revision,
-connector/430450,values.csv,ratings,
-connector/436500,values.csv,mated_height,
-connector/B-VH,source.csv,B2P-VH(LF)(SN),
-connector/B-VH,source.csv,B3P-VH(LF)(SN),
-connector/B-VH,source.csv,B4P-VH(LF)(SN),
-connector/B-VH,limits.csv,ambient,
-connector/B-VH,case.csv,lead_width,
-connector/B-VH,case.csv,height,
-connector/B-VH,case.csv,leads_down,
+gate-driver/UCC27201A,case.csv,UCC27201ADDAR: below_across,confirmed
+gate-driver/UCC27201A,case.csv,UCC27201ADDAR: below_along,confirmed
+gate-driver/UCC27201A,case.csv,UCC27201ADDAR: land_centres,confirmed
+gate-driver/UCC27201A,case.csv,UCC27201ADDAR: land_length,confirmed
+gate-driver/UCC27201A,case.csv,UCC27201ADDAR: land_width,confirmed
+gate-driver/UCC27201A,case.csv,UCC27201ADDAR: land_below_across,confirmed
+gate-driver/UCC27201A,case.csv,UCC27201ADDAR: land_below_along,confirmed
+connector/430450,source.csv,document,confirmed
+connector/430450,source.csv,revision,confirmed
+connector/430450,values.csv,ratings,corrected
+connector/436500,values.csv,mated_height,confirmed
+connector/B-VH,source.csv,B2P-VH(LF)(SN),confirmed
+connector/B-VH,source.csv,B3P-VH(LF)(SN),confirmed
+connector/B-VH,source.csv,B4P-VH(LF)(SN),confirmed
+connector/B-VH,limits.csv,ambient,confirmed
+connector/B-VH,case.csv,lead_width,confirmed
+connector/B-VH,case.csv,height,confirmed
+connector/B-VH,case.csv,leads_down,confirmed
 connector/MKDS-1.5,source.csv,document,
 connector/MKDS-1.5,values.csv,ratings,
 connector/MKDS-1.5,values.csv,edge,
@@ -277,7 +277,7 @@ diode/1N5819HW,values.csv,amps_temperature,
 diode/1N5819HW,values.csv,forward_curve,
 diode/1N5819HW,values.csv,reverse_curve,
 diode/B340A,values.csv,amps_temperature,
-diode/BAW56L,values.csv,surge_time,
+diode/BAW56L,values.csv,surge_time,confirmed
 diode/MBRS340,values.csv,amps_temperature,
 diode/MBRS340,values.csv,surge_time,
 diode/MBRS340,values.csv,capacitance,
