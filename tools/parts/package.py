@@ -68,16 +68,19 @@ class Part:
         self.pins.append("pin %s %s %s%s" % (" ".join(pads), name, kind, " " + words.strip() if words.strip() else ""))
         self.table += [(pad, name, kind) for pad in pads]
 
-    def absolute(self, pin, shown=None):
-        """`absolute` and `over-supply` of a pin, as words, and their lines for limits.csv; `shown` is its name in the package."""
+    def absolute(self, pin, shown=None, below=0.0):
+        """`absolute` and `over-supply` of a pin, as words, and their lines for limits.csv; `shown` is its name in the package, `below`
+        how many volts below ground the supply may be that the lower end of the document counts from."""
         out = ""
         low, high, page = self.product.limit("absolute", pin)
+        if low and below:
+            low = si(number(low) - below, "V", 4)
         if low or high:
             out += " absolute %s..%s" % (low or "", high or "")
             self.limits.append(("absolute", shown or pin, low or "", high or "", page))
         _, over, page = self.product.limit("over-supply", pin, top=True)
         if over and not low and not high:
-            out = " absolute -0.3V.."
+            out = " absolute %s.." % (si(-0.3 - below, "V", 4) if below else "-0.3V")
             self.estimate("That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate.")
             self.limits.append(("absolute", shown or pin, "", "", "-"))
         if over:

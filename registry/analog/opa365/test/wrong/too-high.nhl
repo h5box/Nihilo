@@ -1,0 +1,23 @@
+// C004
+// A tenth more than its supply pin bears.
+use passive
+use analog/opa365
+use world/bench-supply
+
+device Wrong {
+    net MAIN 6.05V
+    net IN
+    net GND ground
+    MAIN -- a: Res(100k) -- IN -- b: Res(10k) -- GND
+    u: Opa365aidbvr
+    u.VCC -- MAIN
+    u.VEE -- GND
+    u.IN1P -- IN
+    u.OUT1 -- u.IN1N
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

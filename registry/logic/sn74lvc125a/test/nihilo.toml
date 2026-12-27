@@ -1,0 +1,4 @@
+[device]
+name = "sn74lvc125a-test"
+version = "0.1.0"
+hardware = "main.nhl"
