@@ -1,4 +1,4 @@
-/* TI DRV8313 after its datasheet ZHCSAD6A, revised November 2012.
+/* TI DRV8313 after its datasheet SLVSBA5D, revised April 2016.
  *
  * The outputs follow the inputs after 400 ns, the middle of what the switching characteristics
  * allow for t5. Not in here: the current that each transistor holds during the 5 us before it is
