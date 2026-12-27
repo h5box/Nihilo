@@ -1,0 +1,8 @@
+- Authentic Hirose DM3 Series catalog (issue 2017.1 rev 3 on p.1, content date 01/2017 on p.12, margin copyright May.1.2017; p.13 is an appended Mouser distributor index sheet), served by LCSC (C114218).
+- HRS No. is 609-0031-0 (p.3); packing is 1,500 pcs/reel (p.4). No document number is printed.
+- Operating temperature -25C to +85C includes temperature rise caused by current flow (Note 1, p.2); storage temperature is -40C to +85C.
+- contacts=8 follows "Number of contacts : 8" (p.2) for the 8 microSD contacts; the connector also has a normally-open card detection switch (SWA=9, SWB=10) and 4 metal cover ground/EMI shield solder points (M1-M4, SHELL, passive, per Feature 3 on p.1), giving 14 total pads.
+- Seen from above with the card slot opening facing down, contact 1 (DAT2) is on the right (first=right, p.3).
+- Pin 6 is named VSS on the drawing (p.3) and classed as ground; pitch P=1.1 mm is printed on the recommended PCB pattern view (p.3) rather than the body outline.
+- In lands.csv, origin (0,0) is at pad 1 center horizontally and the bottom edge of the top pad row vertically (top view, no mirroring); bottom-right shield pad M4 is modeled by its 1.3x1.9 mm main rectangle (x=3.25..4.55, y=-15.45..-13.55), omitting its small C0.15 notch/lower extension running to x=2.7.
+- Hatched areas marked [3] on the PCB pattern (p.3) are no-conductive-traces keepout zones, not pads.
