@@ -14,6 +14,7 @@ use diode/b5819w
 use diode/esd5z12
 use diode/series-pair
 use diode/zener
+use diode/schottky
 use diode/smbj
 use diode/smf5v0a
 use led/indicator
@@ -90,14 +91,16 @@ device ArmDriver {
     net GATE
     qpolarity.G -- GATE
     qswitch.G -- GATE
+    // Fed from behind the second switch, as is all that touches it: were it fed from VIN, two of its pins that touch would lead
+    // the 12 V around both switches.
     high: Lm74502
-    high.VS -- VIN
+    high.VS -- GUARDED
     high.GND -- GND
     high.SRC -- SOURCES
     high.GATE -- GATE
     // Ten times what the two gates take: LM74502, page 15.
-    high.VCAP -- cpump1: Cap(100nF, volts: 50V) -- VIN
-    high.VCAP -- cpump2: Cap(100nF, volts: 50V) -- VIN
+    high.VCAP -- cpump1: Cap(100nF, volts: 50V) -- GUARDED
+    high.VCAP -- cpump2: Cap(100nF, volts: 50V) -- GUARDED
     // Lets the servos' supply rise by 3 V in a millisecond, so that 1.5 A fill the capacitors: the monitor can
     // open at 8 A meanwhile, long before a short heats the transistor too much. The resistor leaves the way
     // free when the gate has to go down at once.
@@ -108,7 +111,7 @@ device ArmDriver {
     rslope.B -- hold: Zener(12V) -- SOURCES
     // Above 15.2 V the switch opens by itself.
     net TOO_HIGH
-    VIN -- rhigh_top: Res(47k) -- rhigh_more: Res(10k) -- TOO_HIGH -- rhigh_low: Res(5.1k) -- GND
+    GUARDED -- rhigh_top: Res(47k) -- rhigh_more: Res(10k) -- TOO_HIGH -- rhigh_low: Res(5.1k) -- GND
     high.OV -- TOO_HIGH
 
     // What flows into the servos. ALERT opens the switch at 20 A within half a millisecond, whatever
@@ -130,8 +133,13 @@ device ArmDriver {
     // Servos that brake feed their supply; when the switch is open, the arm falls into these.
     VSERVO -- bulk: Bulk470u25 -- GND
     VSERVO -- tservo: Smbj14a -- GND
-    // Takes away what is left, so that the servos are off soon after a stop.
-    VSERVO -- rempty_servos: Res(4.7k) -- GND
+    // A servo whose ground comes loose while the switch opens pulls its supply 1.5 V below ground through the data wire. The
+    // clamp above holds that at a volt, which is too much for the electrolytic.
+    GND -- dbelow: Schottky(3A, 40V) -- VSERVO
+    // They take away what is left. Alone, without a servo that helps, they bring 12.6 V below 4 V in 0.15 s; that costs 0.7 W
+    // as long as the servos have their supply.
+    VSERVO -- rempty1: PowerRes(470ohm, bears: 1W) -- GND
+    VSERVO -- rempty2: PowerRes(470ohm, bears: 1W) -- GND
 
     // The emergency stop is a contact that opens. Without it, or with its cable off, the switch stays
     // open whatever the firmware says; the firmware reads the same line.
