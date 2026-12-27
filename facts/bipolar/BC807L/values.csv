@@ -1,0 +1,19 @@
+part,item,least,typical,most,unit,condition,page
+all,polarity,-,pnp,-,-,-,1
+all,transistors,-,1,-,x,-,1
+all,darlington,-,no,-,-,-,1
+all,base_ohms,-,-,-,-,-,-
+all,shunt_ohms,-,-,-,-,-,-
+all,collector_base,-,-,50,V,-,1
+BC807-25LT1G,gain,160,-,400,x,ic=100mA vce=1.0V,2
+BC807-25LT1G,gain,40,-,-,x,ic=500mA vce=1.0V,2
+BC807-40LT1G,gain,250,-,600,x,ic=100mA vce=1.0V,2
+BC807-40LT1G,gain,40,-,-,x,ic=500mA vce=1.0V,2
+all,saturation,-,-,0.7,V,ic=500mA ib=50mA,2
+all,base_saturation,-,-,-,-,-,-
+all,base_voltage,-,-,1.2,V,ic=500mA vce=1.0V,2
+all,transition,100,-,-,MHz,ic=10mA; vce=5.0V f=100MHz,2
+all,output_capacitance,-,10,-,pF,vcb=10V; f=1.0MHz,2
+all,input_capacitance,-,-,-,-,-,-
+all,theta_jc,-,-,-,-,-,-
+all,theta_jl,-,-,-,-,-,-

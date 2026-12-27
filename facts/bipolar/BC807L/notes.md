@@ -1,0 +1,9 @@
+- Datasheet covers BC807-16L, BC807-25L, BC807-40L (plus automotive S-prefix AEC-Q101 and Rev. 18 -NC "Under Development" variants); all 24 full part numbers from p. 3 are listed in source.csv without footnote asterisks or status tags.
+- Page 1 says ordering information is on page 2, but it is actually on page 3; page 2 also misprints SBC80-16L for SBC807-16L in the hFE table.
+- PNP voltage and current signs are stripped in limits.csv and values.csv per forms.md rule 1.9.
+- watts (225 mW) and theta-ja (436 C/W) come from the FR-5/FR-4 PCB row (first printed, conservative). Page 1 contradictions: table says "FR-5 Board, (Note 1)" while Note 1 says "FR-4 Board, 1 oz. Cu, 100mm2"; Alumina Substrate PD row (300 mW, 417 C/W, 0.4x0.3x0.024 in ~= 77.4 mm2 ceramic) cites "(Note 1)" instead of "(Note 2)"; also (150-25)/436 ~= 287 mW != 225 mW.
+- Peak collector current, VBE(sat), Cib, RthetaJC, RthetaJL, and ambient operating temperature range are not given in tables (VBE(sat) and Cib appear only as curves on pp. 4-9).
+- Package outline (CASE 318, Issue AV, 01 Dec 2026, doc 98ASB42226B) is embedded on pp. 12-13 rather than a separate PDF.
+- case.csv pitch is 0.95 mm (from footprint "0.95 PITCH", per forms.md "0.95 for every SOT-23"); the package table prints e = 1.78/1.90/2.04 mm (pin 1 to pin 2). lead_length uses L (0.30/0.43/0.55 mm foot/gauge plane); L1 (tip to body) is 0.35/0.54/0.69 mm.
+- source.csv ambient is "-" because only TJ, Tstg = -55 to +150 C is printed, not an ambient operating range.
+- collector_base (VCBO = 50 V) is placed in most from the Maximum Ratings table; differs uses gain=100..250 (16L) and gain=250..600 (40L) relative to BC807-25LT1G (gain=160..400).
