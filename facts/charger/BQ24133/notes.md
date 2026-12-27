@@ -1,0 +1,9 @@
+- Second document (`_b`) is TI `RGY (R-PVQFN-N24)` mechanical drawing `4203539-5/I` (`qfnd258i.pdf`, pB1) plus exposed thermal pad sheet `4206353-6/P` (pB2, 03/14); `BQ24133.pdf` p38 cites `4203539-5/J` (generic view only). No recommended land pattern is included in either document.
+- `CELL` selects 1, 2, or 3 series cells (4.2 V/cell); single-value items use the first printed 1-cell line (`charge_voltage` 4.2 V, `slow_threshold` 2.87–2.93 V, `again_threshold` 70–130 mV below `VBAT_REG`). 2-cell: 8.4 V, 5.74–5.86 V, 140–260 mV; 3-cell: 12.6 V, 8.61–8.79 V, 210–390 mV.
+- No dedicated EN/CE pin; `enable_*` maps to `ISET` (rising 100 typ / 120 max mV, falling 40 min / 50 typ mV). `charge_current` formula is `VISET / (20 * RSR)`, not `K / R`.
+- `junction` uses Table 8.1 absolute maximum (-40 C to 155 C) since Table 8.3 omits TJ (EC header gives -40 C < TJ < +125 C). `PGND` abs max is -0.3 V to 0.3 V.
+- `supply_current` is `IAC` charging/switching (15 mA typ, footnote `(2)` missing in datasheet); `IAC` disabled is 1.2 typ / 1.5 max mA and not-switching is 2.5 typ / 5 max mA. `standby_current` uses `IBAT` `Charge done` (25 uA max; `IAC` has no `Charge done` row).
+- `hot_threshold` uses falling cut-off `VTCO` (44.2–45.2% of `VVREF`); rising resume `VHTF` is 46.6–48.8% of `VVREF`.
+- `theta_jb` is `-` (Table 8.4 prints `psi_JB` = 31.2 C/W, not `Rtheta_JB`). Switching FETs (`RDS_HI` 80/150 mohm, `RDS_LO` 95/160 mohm) are not a linear pass transistor (`pass_ohms` left `-`).
+- `input_capacitor`: p6 requires >= 10 uF on `PVCC`, p27 suggests 20 uF for 2.5 A (p28 prints `50 uH` as a typo for `50 uF` total with system side). `output_capacitor`: 20 uF from Fig 10-1 (2 A; Table 10-2 lists 10 uF at 1 A, 20 uF at 2 A).
+- Order numbers omit TI `.A`, `.B`, and `G4` plating/suffix variants per forms.md. `CMSRC` is grouped with `ACDRV`/`nBATDRV` as `passive` (gate-drive return); `BTST` is `analog` (converter bootstrap).

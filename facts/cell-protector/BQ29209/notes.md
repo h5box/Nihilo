@@ -1,0 +1,9 @@
+- Document covers bq29200 (4.35 V) and bq29209 (4.30 V); source.csv skips .A, .B, and G4 plating variants (BQ29209-Q1 is a separate automotive datasheet).
+- Ambient differs: addendum (p.17) lists Op temp -40 to 85 C, while Device Options (p.4) and Recommended Operating Conditions (p.5) list -40 to 110 C; TJ is not printed (only Tstg -65 to 150 C).
+- VC1_CB is not listed in Absolute Maximum Ratings (p.4).
+- VC2-VC1 is -0.3 to 8 V abs max (recorded as over-supply 8V from VC1; -0.3V low end not representable) and 0 to 5 V recommended operating (relative to VC1, so operating on VC2 is -).
+- OUT max uses the VOUT low-level test current (100 uA at 200 mV max, p.6); separate IOL is 30..85 uA at OUT=0.05 V and IOH_ZV short-circuit is -8 mA.
+- Secondary overvoltage-only protector with external FET/fuse (switch=outside, amps=-): no overdischarge, overcurrent, short-circuit, or 0-V charging features (flat_charging=no).
+- full_release is not printed as a voltage (hysteresis VHYS is 200/300/400 mV, p.5); full_delay is set by CCD via XDELAY (5.5/9/13.5 s/uF over -40..110 C, 6/9/12 s/uF over 0..60 C, nom 0.1 uF, p.5; example 3 s on p.13).
+- RCB1 and RCB2 internal cell balance switch resistance rows are blank on p.6; PTOT (p.4) refers to Thermal Information (p.5), which lists no wattage.
+- Package outline (p.22-23) is DRB0008B (1.65 x 2.4 mm exposed pad); land_outer and land_inner are not printed.

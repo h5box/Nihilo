@@ -1,0 +1,30 @@
+item,least,typical,most,unit,condition,page
+cells,-,2,-,x,-,4
+switch,-,outside,-,-,-,7
+full,4.255,4.28,4.305,V,-,6
+full_release,4.03,4.08,4.13,V,-,6
+full_delay,700,1000,1300,ms,-,9
+empty,2.82,2.90,2.98,V,-,6
+empty_release,2.90,3.00,3.10,V,-,6
+empty_delay,70,110,150,ms,-,9
+discharge_trip,170,200,230,mV,-,6
+discharge_delay,6,10,14,ms,-,9
+short_trip,0.6,1.0,1.4,V,; VDD-VSS=7.0V,9
+short_delay,150,250,400,us,-,9
+charge_trip,180,210,240,mV,-,6
+charge_delay,4,7,10,ms,-,9
+on_ohms,-,-,-,-,-,-
+supply_current,-,5.0,9.0,uA,; VDD=7.8V,9
+empty_current,-,-,0.1,uA,; VDD=4.0V,9
+flat_charging,-,yes,-,-,-,6
+output_high_ohms,-,-,-,-,-,-
+output_low_ohms,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VDD,-,-,pin=OD,8
+counts_from,-,VDD,-,-,pin=OC,8
+counts_from,-,VDD,-,-,pin=CS,8

@@ -1,0 +1,41 @@
+item,least,typical,most,unit,condition,page
+topology,-,switching,-,-,-,1
+cells,1,-,3,x,-,8
+charge_voltage,-,4.2,-,V,-; 1 cell (2S=8.4V 3S=12.6V),8
+current_constant,-,-,-,-,-,-
+charge_current,-,-,-,-,rset=-,-
+slow_threshold,2.87,2.9,2.93,V,-; 1 cell,9
+slow_current,-,10,-,%,rset=-,8
+end_current,-,10,-,%,rset=-,9
+again_threshold,70,100,130,mV,-; 1 cell below VBAT_REG,9
+pass_ohms,-,-,-,-,-,-
+dropout,-,-,-,-,iout=-,-
+regulation_temperature,-,120,-,C,-,10
+timer,1,-,10,h,-; programmable 5.6 min/nF,11
+supply_current,-,15,-,mA,-; IAC enabled switching,8
+standby_current,-,-,25,uA,-; IBAT charge done VBAT=12.6V,8
+battery_drain,-,-,15,uA,-; SLEEP TJ=0C..85C,8
+cold_threshold,72.5,73.5,74.5,%,-; % of VVREF,10
+hot_threshold,44.2,44.7,45.2,%,-; VTCO falling % of VVREF,10
+status_low,-,-,0.5,V,isink=5mA,12
+feeds_system,-,yes,-,-,-,1
+input_capacitor,10,20,-,uF,-; p6 min 10uF p27 typ 20uF at 2.5A,6
+output_capacitor,-,20,-,uF,-; 2A Fig 10-1,26
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,-,100,120,mV,-; ISET pin,8
+enable_fall,40,50,-,mV,-; ISET pin,8
+enable_active,-,high,-,-,-,8
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,100,nA,-; leakage into ISET VISET=2V,8
+lockout_rise,3.4,3.6,3.8,V,-; AVCC rising,9
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,300,-,mV,-; AVCC falling,9
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,155,C,-,7
+shutdown_temperature,-,150,-,C,-,10
+shutdown_release,-,130,-,C,-,24
+shutdown_hysteresis,-,20,-,C,-,10
+counts_from,-,-,-,-,pin=-,-

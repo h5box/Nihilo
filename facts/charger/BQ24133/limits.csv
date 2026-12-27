@@ -1,0 +1,16 @@
+part,what,pin,low,high,page
+all,absolute,AVCC ACP ACN ACDRV CMSRC STAT,-0.3V,30V,7
+all,absolute,PVCC,-0.3V,20V,7
+all,absolute,BTST,-0.3V,26V,7
+all,absolute,nBATDRV SRP SRN,-0.3V,20V,7
+all,absolute,SW,-2V,20V,7
+all,absolute,OVPSET REGN TS TTC CELL,-0.3V,7V,7
+all,absolute,VREF ISET ACSET,-0.3V,3.6V,7
+all,operating,PVCC AVCC,4.5V,17V,7
+all,max,STAT,-,5mA,12
+all,amps,,-,2.5A,7
+all,watts,,-,-,-
+all,theta-ja,,-,35.7C/W,7
+all,junction,,-40C,155C,7
+all,ambient,,-40C,85C,7
+all,esd-hbm,,-,1000V,7

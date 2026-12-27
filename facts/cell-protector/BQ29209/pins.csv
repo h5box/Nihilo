@@ -1,0 +1,10 @@
+pad,name,kind
+1,VC2,analog
+2,VC1,analog
+3,VC1_CB,analog
+4,CD,analog
+5,GND,ground
+6,nCB_EN,input
+7,VDD,power-in
+8,OUT,output
+EP,EP,ground
