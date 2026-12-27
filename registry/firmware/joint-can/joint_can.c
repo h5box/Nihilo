@@ -78,7 +78,7 @@ void joint_can_put_command(joint_can_frame *f, uint8_t node, const joint_can_com
 }
 
 bool joint_can_get_command(const joint_can_frame *f, joint_can_command *c) {
-    if (f->length != 16 || f->data[1] != JOINT_CAN_VERSION || (f->data[0] & 15) > JOINT_CAN_MOVE) {
+    if (f->length != 16 || f->data[1] != JOINT_CAN_VERSION || (f->data[0] & 15) > JOINT_CAN_HELD) {
         return false;
     }
     *c = (joint_can_command){

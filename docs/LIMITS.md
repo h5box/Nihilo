@@ -226,7 +226,8 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
   seconds. Nobody knows whether a real one does so.
 - **`firmware/foc`** has run on no real chip and with no motor. It has no field weakening, and an encoder that repeats one valid angle looks like a
   blocked rotor. **`firmware/motion`** plans joints, not a line in space, and knows no limit of place or torque. After a fault each joint of
-  **`firmware/joint-group`** brakes for itself, so an arm leaves its way. **`firmware/arm-weight`** knows links in a chain on a base that stands level, by
+  **`firmware/joint-group`** brakes for itself, so an arm leaves its way. **`firmware/joint-buses`** has moved played joints only, 32 of them, and none
+  with a motor on several buses at a hub of its own; when the first of its two chips fails, the second says that it is alone, but nobody takes over the first one's joints. **`firmware/arm-weight`** knows links in a chain on a base that stands level, by
   the numbers of a table that somebody types off the source: not what the hand carries, and nothing that speeding up takes.
 - **`nihilo fit`** finds its uncertainty too small, and the rotors of one simulated arm 14 to 20 % too light.
 - **Bodies** know no cables that pull, nothing soft and no air. The hardest pose is searched from 65 starts, and a worse one may remain.
