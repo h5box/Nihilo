@@ -7,7 +7,8 @@ LT1009IDR,drift,-,20,35,ppm/C,-,4
 all,adjust_range,-,-,-,-,-,-
 all,reference_current,-,-,-,-,-,-
 all,sink_current,-,-,-,-,-,-
-all,load_regulation,-,-,-,-,iout=-,-
+LT1009CDR,load_regulation,-,2.6,12,mV,iout=400uA..10mA,4
+LT1009IDR,load_regulation,-,2.6,10,mV,iout=400uA..10mA,4
 all,line_regulation,-,-,-,-,vin=-,-
 all,dropout,-,-,-,-,iout=-,-
 all,short_current,-,-,-,-,-,-

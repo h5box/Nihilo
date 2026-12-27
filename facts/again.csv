@@ -327,12 +327,12 @@ load-switch/TPS22810,limits.csv,operating,corrected
 load-switch/TPS22810,values.csv,lockout_fall,corrected
 load-switch/TPS22810,values.csv,counts_from,corrected
 gate-driver/UCC27524,values.csv,supply_current,confirmed
-load-switch/MAX40200,source.csv,revision,
+load-switch/MAX40200,source.csv,revision,confirmed
 load-switch/TPS22965,limits.csv,operating,corrected
 load-switch/TPS22965,values.csv,reverse,confirmed
 load-switch/TPS22965,values.csv,enable_high,confirmed
 load-switch/TPS22965,values.csv,enable_low,confirmed
-step-down/AP63300,source.csv,revision,
+step-down/AP63300,source.csv,revision,confirmed
 step-down/LMR14030,values.csv,enable_fall,
 step-down/LMR14030,case.csv,below_across,
 step-down/LMR14030,case.csv,below_along,
@@ -365,8 +365,8 @@ supervisor/NCP303,limits.csv,NCP303LSN29T1G: operating,confirmed
 supervisor/NCP303,limits.csv,NCP303LSN30T1G: operating,confirmed
 supervisor/NCP303,values.csv,NCP303LSN29T1G: valid_from,confirmed
 supervisor/NCP303,values.csv,counts_from,confirmed
-supervisor/TPS3710,values.csv,delay,
-supervisor/TPS3710,values.csv,glitch,
+supervisor/TPS3710,values.csv,delay,confirmed
+supervisor/TPS3710,values.csv,glitch,confirmed
 hall-switch/DRV5032,source.csv,document,confirmed
 hall-switch/DRV5032,source.csv,DRV5032AJDBZR,confirmed
 hall-switch/DRV5032,source.csv,DRV5032DUDBZR,confirmed
@@ -382,11 +382,11 @@ hall-linear/SS49E,limits.csv,amps,confirmed
 hall-linear/SS49E,limits.csv,absolute VCC,confirmed
 hall-linear/SS49E,case.csv,SS39ET: lead_width,confirmed
 hall-linear/SS49E,case.csv,SS39ET: height,confirmed
-angle-sensor/TMAG6180-Q1,values.csv,turn,
-angle-sensor/TMAG6181-Q1,source.csv,document,
-angle-sensor/TMAG6181-Q1,values.csv,field,
-h-bridge/DRV8848,values.csv,input_ohms,
-h-bridge/DRV8872,source.csv,document,
+angle-sensor/TMAG6180-Q1,values.csv,turn,confirmed
+angle-sensor/TMAG6181-Q1,source.csv,document,confirmed
+angle-sensor/TMAG6181-Q1,values.csv,field,confirmed
+h-bridge/DRV8848,values.csv,input_ohms,confirmed
+h-bridge/DRV8872,source.csv,document,confirmed
 h-bridge/TB67H450,source.csv,revision,confirmed
 h-bridge/TB67H450,pins.csv,pad EP,confirmed
 h-bridge/TB67H450,limits.csv,absolute VM,confirmed
@@ -440,25 +440,25 @@ mosfet/CSD88599Q5DC,lands.csv,pads,confirmed
 mosfet/IPT007N06N,case.csv,below_along,confirmed
 mosfet/IPT007N06N,case.csv,tab_width,corrected
 mosfet/IPT007N06N,case.csv,tab_length,corrected
-rs485/MAX13487E,values.csv,input_pull,
-rs485/MAX485,source.csv,revision,
+rs485/MAX13487E,values.csv,input_pull,confirmed
+rs485/MAX485,source.csv,revision,confirmed
 rs485/SN75176B,source.csv,document,confirmed
 rs485/SN75176B,values.csv,current_receiver,confirmed
 rs485/SN75176B,values.csv,input_pull,confirmed
 rs485/ST3485EB,limits.csv,operating,confirmed
 rs485/ST3485EB,values.csv,receiver_rise,confirmed
 rs485/ST3485EB,values.csv,receiver_fall,confirmed
-rs485/THVD1429,source.csv,document,
-rs485/THVD1429,limits.csv,operating,
-tvs/ESD9B,case.csv,lead_length,
-tvs/PESD1CAN,case.csv,pitch,
+rs485/THVD1429,source.csv,document,confirmed
+rs485/THVD1429,limits.csv,operating,corrected
+tvs/ESD9B,case.csv,lead_length,confirmed
+tvs/PESD1CAN,case.csv,pitch,corrected
 tvs/SM05,values.csv,SM05T1G: clamp,confirmed
 tvs/SM05,values.csv,pulse_power,confirmed
 tvs/SM05,values.csv,SM12T1G: clamp,confirmed
-tvs/SZNUP2105,pins.csv,pad 1,
-tvs/SZNUP2105,pins.csv,pad 2,
-connector/B-PH-SM4,values.csv,mated_height,
-connector/B-PH-SM4,case.csv,lead_length,
+tvs/SZNUP2105,pins.csv,pad 1,confirmed
+tvs/SZNUP2105,pins.csv,pad 2,confirmed
+connector/B-PH-SM4,values.csv,mated_height,confirmed
+connector/B-PH-SM4,case.csv,lead_length,confirmed
 connector/B2PS-VH,source.csv,B2PS-VH(LF)(SN),confirmed
 connector/B2PS-VH,limits.csv,ambient,confirmed
 connector/B2PS-VH,case.csv,lead_width,confirmed
@@ -627,10 +627,10 @@ zener/MMSZ52,source.csv,MMSZ5256CT1G,confirmed
 zener/MMSZ52,source.csv,MMSZ5258CT1G,confirmed
 zener/MMSZ52,values.csv,MMSZ5231BT1G: reverse,confirmed
 zener/MMSZ52,values.csv,MMSZ5245BT1G: reverse,confirmed
-tvs/PESD5V0S1BA,source.csv,"PESD5V0S1BA,115",
-tvs/PESD5V0S1BA,values.csv,dynamic_ohms,
-tvs/RCLAMP0524P,source.csv,revision,
-tvs/RCLAMP0524P,case.csv,tab_width,
+tvs/PESD5V0S1BA,source.csv,"PESD5V0S1BA,115",confirmed
+tvs/PESD5V0S1BA,values.csv,dynamic_ohms,confirmed
+tvs/RCLAMP0524P,source.csv,revision,confirmed
+tvs/RCLAMP0524P,case.csv,tab_width,confirmed
 tvs/SM8S,case.csv,below_along,confirmed
 tvs/SM8S,case.csv,tab_width,confirmed
 tvs/SM8S,case.csv,tab_length,confirmed
@@ -698,8 +698,8 @@ load-switch/TPS1H100-Q1,pins.csv,pad EP,confirmed
 load-switch/TPS1H100-Q1,values.csv,status_delay,confirmed
 load-switch/TPS1H100-Q1,values.csv,enable_open,confirmed
 load-switch/TPS1H100-Q1,values.csv,shutdown_release,confirmed
-load-switch/TPS2H160-Q1,values.csv,limit_delay,
-load-switch/TPS2H160-Q1,values.csv,shutdown_release,
+load-switch/TPS2H160-Q1,values.csv,limit_delay,confirmed
+load-switch/TPS2H160-Q1,values.csv,shutdown_release,confirmed
 optocoupler/4N35M,values.csv,transfer,
 optocoupler/6N137M,values.csv,saturation,
 optocoupler/6N137M,values.csv,dark_current,
@@ -947,9 +947,9 @@ reference/LM4128,source.csv,LM4128DQ1MFX3.0/NOPB,confirmed
 reference/LM4128,source.csv,LM4128DQ1MFX3.3/NOPB,confirmed
 reference/LM4128,source.csv,LM4128DQ1MFX4.1/NOPB,confirmed
 reference/LM4128,values.csv,output_capacitor,confirmed
-reference/LT1009,values.csv,LT1009CDR: load_regulation,
-reference/LT1009,values.csv,cathode_least,
-reference/LT1009,values.csv,LT1009IDR: load_regulation,
+reference/LT1009,values.csv,LT1009CDR: load_regulation,corrected
+reference/LT1009,values.csv,cathode_least,confirmed
+reference/LT1009,values.csv,LT1009IDR: load_regulation,corrected
 reference/LTC6655,limits.csv,amps,confirmed
 reference/LTC6655,limits.csv,junction,confirmed
 reference/LTC6655,values.csv,dropout,confirmed

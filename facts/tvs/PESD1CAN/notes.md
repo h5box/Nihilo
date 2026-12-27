@@ -6,5 +6,5 @@ limits.csv: esd-contact is 23 kV max (Table 6, p. 3, ten non-repetitive IEC 6100
 values.csv: reverse IRM typ is printed as < 1 nA alongside max 50 nA (Table 8, p. 4); typ is left `-` with only max 50 nA recorded.
 values.csv: capacitance_curve is `-` because Table 8 prints capacitance at VR = 0 V (11 pF typ, 17 pF max); Fig. 5 (p. 5) shows Cd at 24 V is roughly 5 pF.
 values.csv: dynamic_ohms records rdif differential resistance 300 Ω max at IR = 1 mA (Table 8, p. 4), not a TLP clamping dynamic resistance.
-case.csv: Fig. 9 (p. 8) prints pin 1-to-2 spacing 1.9 mm, not the half-pitch 0.95 mm; pitch copies printed 1.9 mm.
+case.csv: Fig. 9 (p. 8) prints pin 1-to-2 spacing 1.9 mm; pitch is recorded as 0.95 mm per forms.md ("0.95 for every SOT-23, also the one with three leads").
 case.csv: Fig. 10 reflow footprint (p. 9, not Fig. 11 wave) uses copper solder lands: land_outer = 2.70 mm, land_inner = 1.30 mm, land_width = 0.60 mm; vertical 0.60 (3x) is solder paste height (not copper pad length, which is unprinted) and 2.50 is outer-to-outer across pads 1-2 (not land_pitch), so land_length and land_pitch are `-`.
