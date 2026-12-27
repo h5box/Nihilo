@@ -6,7 +6,7 @@ sha256 = "1680f06899fd82fa9a4739a5138a974160c272ca7e300830a39a3b4c85d05db6"
 
 [packages."connector/screw-terminal"]
 version = "1.0.0"
-sha256 = "1196d50136fc441280b59ab6e558026f6e14a37abd26d2d109acff52b65addea"
+sha256 = "193b3320dc9dd05fd221be40369a418d3c9096bbc623325740c38d16fcf06105"
 
 [packages."connector/spox"]
 version = "1.0.0"

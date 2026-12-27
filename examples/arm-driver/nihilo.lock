@@ -10,7 +10,7 @@ sha256 = "688182fc6d7927aeaefa2bc2c5fa94de77001f3189db6da416d4ef1fe3d7af7b"
 
 [packages."connector/jst-xh"]
 version = "1.0.0"
-sha256 = "2f0f585988670fd0d03b404d7926d1184184dc58d8fbeead974a7484d2620a89"
+sha256 = "847a48287229c103b4f354d66accea361ffe65eb0c2fce4f3dba92ee6049f6e1"
 
 [packages."connector/spox"]
 version = "1.0.0"
