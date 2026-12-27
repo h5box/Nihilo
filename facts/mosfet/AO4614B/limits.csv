@@ -1,0 +1,15 @@
+part,what,pin,low,high,page
+AO4614B:n,volts,,-,40V,1
+AO4614B:n,amps,,-,6A,1
+AO4614B:n,peak-amps,,-,30A,1
+AO4614B:n,gate,,-,20V,1
+AO4614B:n,watts,,-,2W,1
+AO4614B:n,theta-ja,,-,74C/W,1
+AO4614B:n,junction,,-55C,150C,1
+AO4614B:p,volts,,-,40V,1
+AO4614B:p,amps,,-,5A,1
+AO4614B:p,peak-amps,,-,30A,1
+AO4614B:p,gate,,-,20V,1
+AO4614B:p,watts,,-,2W,1
+AO4614B:p,theta-ja,,-,74C/W,1
+AO4614B:p,junction,,-55C,150C,1

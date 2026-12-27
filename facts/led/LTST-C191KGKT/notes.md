@@ -1,0 +1,9 @@
+- Source: optoelectronics.liteon.com rejected robots.txt (WAF Request Rejected); used Lite-On PDF served by LCSC (C125098).
+- PDF has 12 pages: cover page + sheets numbered 1/11 to 11/11 (all page numbers here are 1-based PDF viewer pages).
+- Contradiction: p.2 §1.1 Features says "InGaN Dice", while p.2 table says "AlInGaP Green", p.10 §7.6 cites AlInGaP, and Vf/wavelength match AlInGaP.
+- Contradiction: p.6 Fig. 3 derating curve reaches 0 mA at 100 C, whereas p.3 Table 3.1 Operating Temperature Range stops at +85 C.
+- Misprints: p.4 Table 3.3 prints "ominant Wavelength"; p.5 Hue Rank table prints "Unit: mcd@20mA" (actually nm); p.6 jumps from Fig. 4 to Fig. 6 (Fig. 5 absent).
+- peak-amps condition on p.3 Table 3.1 is "1/10 Duty Cycle, 0.1ms Pulse Width"; pulse_duty recorded as 10%.
+- Pins have no printed numbers on p.2; pad 1 = K (cathode terminal with inward notch mark), pad 2 = A.
+- case.csv p.2 dimensions apply note 2 general tolerance +/-0.1 mm; cathode terminal has an unnumbered inner mark protrusion, lead_length taken from printed 0.40 mm.
+- p.7 §6.2 land pattern lists no tolerances (recorded as typical); land_centres and land_inner are not printed.

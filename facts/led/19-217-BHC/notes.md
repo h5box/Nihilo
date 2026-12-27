@@ -1,0 +1,9 @@
+- Genuine Everlight datasheet (DSE-0009312 Rev.4, footer "Release Date :Jun 7 .2017"; approval watermark behind footer says "06/08/2017").
+- Polarity per p6 Polarity/Bottom views and p8 tape view: pad 1 is Anode (+), pad 2 is Cathode (-, marked by Cathode Mask).
+- Ambient operating temp Topr is -40..+85 C (p2); packing is 3000 PCS per reel (p8). No junction temp rating printed.
+- Peak Forward Current 100 mA holds for Duty 1/10 (10%) @ 1 kHz (p2). ESD HBM is only 150 V (p2).
+- Electro-optical table (p3, IF=5 mA) matches full bin ranges (p4): Iv L1-M2 11.5..28.5 mcd, dom. wavelength X-Y 465.0..475.0 nm, VF bins 9-11 2.50..3.10 V.
+- Peak wavelength is 468 nm typ, bandwidth 25 nm typ, reverse current max 50 uA at VR=5 V (p3); not in form.
+- forward_curve read from p5 I-V curve (Ta=25 C) at 1 mA (~2.59 V) and 5 mA (~2.70 V, matching table IF=5 mA).
+- p6 package dims: 1.6±0.1 x 0.8±0.1 x 0.4±0.1 mm (side view also prints lens length 1.0 and base 0.1±0.1); recommended pads 1.3±0.1 center-to-center, 0.5±0.1 x 0.9±0.1 mm.
+- p6 heading prints "Recommend Sodering Pad" (typo).

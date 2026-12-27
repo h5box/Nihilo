@@ -1,0 +1,47 @@
+part,item,least,typical,most,unit,condition,page
+AO4614B:n,channel,-,n,-,-,-,1
+AO4614B:n,transistors,-,1,-,x,-,1
+AO4614B:n,gate_threshold,1.7,2.5,3,V,id=250uA,2
+AO4614B:n,on_ohms,-,24,30,mohm,vgs=10V id=6A,2
+AO4614B:n,on_ohms,-,30,38,mohm,vgs=4.5V id=5A,2
+AO4614B:n,on_ohms_hot,-,36,45,mohm,vgs=10V tj=125C,2
+AO4614B:n,transconductance,-,19,-,S,vds=5V id=6A,2
+AO4614B:n,input_capacitance,410,516,650,pF,vds=20V,2
+AO4614B:n,output_capacitance,-,82,-,pF,vds=20V,2
+AO4614B:n,reverse_capacitance,-,43,-,pF,vds=20V,2
+AO4614B:n,gate_ohms,2,4.6,7,ohm,-,2
+AO4614B:n,gate_charge,-,8.9,10.8,nC,vgs=10V vds=20V id=6A,2
+AO4614B:n,gate_charge,-,4.3,5.6,nC,vgs=4.5V vds=20V id=6A,2
+AO4614B:n,gate_source_charge,-,2.4,-,nC,vds=20V id=6A,2
+AO4614B:n,gate_drain_charge,-,1.4,-,nC,vds=20V id=6A,2
+AO4614B:n,plateau,-,-,-,-,-,-
+AO4614B:n,diode_voltage,-,0.76,1,V,is=1A,2
+AO4614B:n,diode_current,-,-,2,A,-,2
+AO4614B:n,case_amps,-,-,-,-,-,-
+AO4614B:n,case_amps_package,-,-,-,-,-,-
+AO4614B:n,theta_jc,-,-,-,-,-,-
+AO4614B:n,theta_jl,-,35,50,C/W,-,1
+AO4614B:n,gate_diode,-,no,-,-,-,1
+AO4614B:p,channel,-,p,-,-,-,1
+AO4614B:p,transistors,-,1,-,x,-,1
+AO4614B:p,gate_threshold,1.7,2,3,V,id=250uA,5
+AO4614B:p,on_ohms,-,36,45,mohm,vgs=10V id=5A,5
+AO4614B:p,on_ohms,-,50,63,mohm,vgs=4.5V id=4A,5
+AO4614B:p,on_ohms_hot,-,52,65,mohm,vgs=10V tj=125C,5
+AO4614B:p,transconductance,-,13,-,S,vds=5V id=5A,5
+AO4614B:p,input_capacitance,750,940,1175,pF,vds=20V,5
+AO4614B:p,output_capacitance,-,97,-,pF,vds=20V,5
+AO4614B:p,reverse_capacitance,-,72,-,pF,vds=20V,5
+AO4614B:p,gate_ohms,6,14,22,ohm,-,5
+AO4614B:p,gate_charge,-,17,22,nC,vgs=10V vds=20V id=5A,5
+AO4614B:p,gate_charge,-,7.9,10,nC,vgs=4.5V vds=20V id=5A,5
+AO4614B:p,gate_source_charge,-,3.4,-,nC,vds=20V id=5A,5
+AO4614B:p,gate_drain_charge,-,3.2,-,nC,vds=20V id=5A,5
+AO4614B:p,plateau,-,-,-,-,-,-
+AO4614B:p,diode_voltage,-,0.76,1,V,is=1A,5
+AO4614B:p,diode_current,-,-,2,A,-,5
+AO4614B:p,case_amps,-,-,-,-,-,-
+AO4614B:p,case_amps_package,-,-,-,-,-,-
+AO4614B:p,theta_jc,-,-,-,-,-,-
+AO4614B:p,theta_jl,-,35,50,C/W,-,1
+AO4614B:p,gate_diode,-,no,-,-,-,1

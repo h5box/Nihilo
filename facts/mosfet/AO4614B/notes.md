@@ -1,0 +1,8 @@
+- Complementary MOSFET with document-assigned numbering: n-channel is G2/S2/D2 (pins 2, 1, 7/8) and p-channel is G1/S1/D1 (pins 4, 3, 5/6); split as AO4614B:n and AO4614B:p.
+- P-channel voltages and currents are written without signs per forms.md rule 1.9.
+- ID at TA=25C (6 A / 5 A) carries Note A saying current ratings use t <= 10 s thermal resistance; PD = 2 W also matches (150 - 25) / 62.5 = 2 W, with no steady-state ID or PD printed.
+- theta-ja uses Steady-State typical 74 C/W per forms.md (max 110 C/W; t <= 10 s is 48 C/W typ and 62.5 C/W max), on 1 in^2 2 oz copper FR-4 in still air.
+- No operating ambient temperature range or packing quantity appears in AO4614B.pdf; only TJ, TSTG (-55 to 150 C) is listed.
+- Table footnotes retain earlier dates (Rev3 : Nov. 2014 on p2, Rev1 : Jan 2010 on p5) while the document footer says Rev.3.1: August 2023.
+- No gate protection diode or ESD rating is shown or mentioned, so gate_diode is no.
+- Package outline and recommended land pattern come from separate AOS document PO-00004 Version L (SO8.pdf), which carries no printed date; plateau is not printed in any table.

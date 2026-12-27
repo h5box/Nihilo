@@ -1,0 +1,8 @@
+- Sourced from evelta.com; URL filename ends in `-6T.pdf` but the PDF itself is genuine Everlight `19-217/R6C-AL1M2VY/3T` (`DSE-0001442 Rev.4`). `everlighteurope.com` only had `/6T` (`DSE-0014128 Rev.3`). `tme.eu` had Rev.5 but returned Cloudflare 403.
+- Printed footer date is `Jun.3.2017`; an overlaid red approval stamp reads `Ver.:4 Release Date:01/09/2017` (`Approved`).
+- Electro-optical table (p.3) tests at `IF=5mA`; peak wavelength `λp` is `632 nm` typ, spectral bandwidth `Δλ` is `20 nm` typ, reverse current `IR` is `10 uA` max at `VR=5V`.
+- Bin tables (p.4) match p.3 ranges: `Iv` L1–M2 (`11.5..28.5 mcd`), `λd` E4–E7 (`617.5..633.5 nm`), `VF` 19–23 (`1.70..2.20 V`); tolerances: `Iv ±11%`, `λd ±1 nm`, `VF ±0.05 V`.
+- Page 5 I-V graph has 10 horizontal squares (0.2 V/div from `1.2` to `2.8`, right border labeled `3.0` is 2 squares past `2.8`). Table current is `5 mA`, so `forward_curve` has `1 mA` (`1.79 V`) and `5 mA` (`1.84 V`); at `20 mA` the curve crosses `2.00 V`.
+- Page 2 storage temp is `-40..+90 C`; peak forward current holds at `Duty 1/10 @ 1 kHz`; soldering max `260 C / 10 s` reflow, `350 C / 3 s` hand.
+- Page 6 prints `1.0` for resin lens width (no tol) and `0.1 ± 0.1 mm` for PCB base thickness; no bottom-pad dimensions are given.
+- Recommended pad heading is misspelled `Recommend Sodering Pad` on p.6; `1.3 ± 0.1 mm` is centre-to-centre (`land_centres`).

@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Alpha & Omega Semiconductor,,,,,1
+title,AO4614B 40V Dual P + N-Channel MOSFET,,,,,1
+document,-,,,,,-
+revision,3.1,,,,,1
+date,August 2023,,,,,1
+address,https://www.aosmd.com/res/datasheets/AO4614B.pdf,,,,,-
+sha256,c37c29f4c908ee97ade7270036564125821a1128b1573c6ce97a14b02ea1c2e8,,,,,-
+pages,7,,,,,-
+title_b,SO8(SOP-8L) PACKAGE OUTLINE,,,,,B1
+document_b,PO-00004,,,,,B1
+revision_b,L,,,,,B1
+date_b,-,,,,,-
+address_b,https://www.aosmd.com/sites/default/files/res/packaging_information/SO8.pdf,,,,,-
+sha256_b,b7257d5ae3f0d2f1d85db24506d3ef264296408b01859e8d5279e20c184da750,,,,,-
+pages_b,1,,,,,-
+number,AO4614B,SOIC-8,-,-,-,1
