@@ -13,14 +13,14 @@ efuse,writer and model,1,8,19,TPS25921A,"a switch with a limit, a slope and two 
 cell-protector,writer and model,1,5,10,BQ29209,a chip that balances two cells and looks at too much voltage
 choke,writer and numbers,1,3,7,ACM2012,"pitch of the pads, and the stray inductance that the model of inductor/act45b needs"
 step-down,number,1,44,69,LMR38010,quiescent current while it switches
-step-up,number,1,7,25,TPS61099,"frequency: both readers found none"
+step-up,number,1,7,25,TPS61099,frequency: both readers found none
 buck-boost,model,1,8,12,RT6150B,"the coil is at LX1 and LX2, the model knows other names; it also has VINA and PS"
 h-bridge,number,1,14,20,A4953,how well its metal pad takes the heat; both readers found theta-ja alone
 rs485,model,1,10,14,THVD1406,a driver that switches itself on
-hall-switch,number,1,3,15,A1120,the lowest operate and the highest release point: the document has two numbers of each, the model wants three
+hall-switch,number,1,3,15,A1120,"the lowest operate and the highest release point: the document has two numbers of each, the model wants three"
 hall-linear,model,1,2,7,TMAG5253,an enable
 tvs,number,1,21,32,TPD2E007,"clamping voltage with its current, and the highest current"
-tvs,model,1,21,32,TSM24CA,it clamps between two lines, without a ground
+tvs,model,1,21,32,TSM24CA,"it clamps between two lines, without a ground"
 gate-driver,number,1,17,31,IRS21867,voltage of VB above VS
 op-amp,number,1,12,37,LM2904B,"how near to ground it comes is told for a load to ground, not to the middle"
 load-switch,model,1,15,28,LM66100,"in the registry since long, by hand; the generator does not know an enable that compares two supplies"
