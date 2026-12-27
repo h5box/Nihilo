@@ -51,13 +51,13 @@ under "more" and is never lost silently. Things that a robot touches, a table, a
 
 There are five drawers today, each written for one page: `crates/nihilo/view/stage.js`, `crates/nihilo/demo/stage.js`, `crates/nihilo-motion/page/film.js`, and those of the two samples below
 [page](page/README.md), some 5000 lines. They become one. It is our own, WebGL2 without a library, because everything it needs has been written and tried by now, it adds about a
-hundred kilobytes to a page that has to work without a network, and no program of others is needed at run time (CLAUDE.md). A sixth one is not begun: the best of each part is taken.
+hundred kilobytes to a page that has to work without a network, and no program of others is needed at run time (CLAUDE.md). A sixth one is not begun: the others move into that of `view`.
 
 | from | what |
 |---|---|
-| `demo` | light and soft shadows, materials, displays that shine, sound |
-| `view` | the board with its thousands of details, exploded view, cut, heat, curves |
+| `view`, the ground on which the rest stands | shadows worked out anew for each picture, and softer while nothing moves; the board with its thousands of details, choosing with a click, exploded view, cut, heat, curves |
 | `film.js`, `watch` | many bodies that move, going along with a machine, a hand that pulls, the engine in a worker |
+| `demo` | materials, displays that shine, sound, buttons and plugs. Its light stays behind: it looks at a scene that stands still some hundred times, and would have to begin anew with every step of a robot |
 
 It has to hold: 60 pictures a second for a body of 32 joints with its boards on a laptop without a graphics card of its own, 30 on a phone of three years ago, first picture within two
 seconds, a page below 10 MB. Measured with a slowed processor in the test, and on a real phone as soon as somebody holds one against it.
