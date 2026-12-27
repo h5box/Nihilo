@@ -1,0 +1,24 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,DRV5057 Linear Hall Effect Sensor With PWM Output,,,,,1
+document,SBAS646A,,,,,1
+revision,A,,,,,1
+date,August 2020,,,,,1
+address,https://www.ti.com/lit/ds/symlink/drv5057.pdf,,,,,-
+sha256,1aa569874ffbdeaa98374f14cb02e5e885d1a0c070532b07b66adc0da86b4140,,,,,-
+pages,36,,,,,-
+number,DRV5057A1QDBZR,SOT-23,-40C..125C,reel 3000,-,25
+number,DRV5057A1QDBZT,SOT-23,-40C..125C,-,-,25
+number,DRV5057A2QDBZR,SOT-23,-40C..125C,reel 3000,range=-42mT..42mT,25
+number,DRV5057A3QDBZR,SOT-23,-40C..125C,reel 3000,range=-84mT..84mT,25
+number,DRV5057A3QDBZT,SOT-23,-40C..125C,-,range=-84mT..84mT,25
+number,DRV5057A4QDBZR,SOT-23,-40C..125C,reel 3000,range=-168mT..168mT,25
+number,DRV5057A4QDBZT,SOT-23,-40C..125C,-,range=-168mT..168mT,25
+number,DRV5057Z1QDBZR,SOT-23,-40C..125C,reel 3000,temperature_coefficient=0%/C,25
+number,DRV5057Z1QDBZT,SOT-23,-40C..125C,-,temperature_coefficient=0%/C,26
+number,DRV5057Z2QDBZR,SOT-23,-40C..125C,reel 3000,range=-42mT..42mT temperature_coefficient=0%/C,26
+number,DRV5057Z2QDBZT,SOT-23,-40C..125C,-,range=-42mT..42mT temperature_coefficient=0%/C,26
+number,DRV5057Z3QDBZR,SOT-23,-40C..125C,reel 3000,range=-84mT..84mT temperature_coefficient=0%/C,26
+number,DRV5057Z3QDBZT,SOT-23,-40C..125C,-,range=-84mT..84mT temperature_coefficient=0%/C,26
+number,DRV5057Z4QDBZR,SOT-23,-40C..125C,reel 3000,range=-168mT..168mT temperature_coefficient=0%/C,26
+number,DRV5057Z4QDBZT,SOT-23,-40C..125C,-,range=-168mT..168mT temperature_coefficient=0%/C,26

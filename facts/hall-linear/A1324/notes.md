@@ -1,0 +1,10 @@
+- Secondary identifier `MCO-0000598` is printed under `A1324-DS, Rev. 9` on page 1. Note Selection Guide footnote [2]: contact factory for availability on UA packages.
+- Pins 2 and 3 are swapped between packages (p.3): UA (`A1324LUA-T`) is 1=VCC, 2=GND, 3=VOUT; LH (`A1324LLHLX-T`) is 1=VCC, 2=VOUT, 3=GND.
+- Output current has no recommended rating (only RL >= 4.7 kOhm to VCC/GND, p.4); abs max is IOUT(SOURCE)=2 mA (VOUT to GND) and IOUT(SINK)=10 mA (VCC to VOUT), p.2.
+- `theta-ja` for LH uses the first printed row: 228 C/W (4-layer PCB, copper limited to solder pads); the 2-layer PCB with 0.463 in^2 copper each side + vias is 110 C/W (p.3).
+- `rest_drift` is `-` because the table (p.5) specifies Delta-VOUT(Q) in gauss (-10 G to 10 G) rather than volts; Characteristic Definitions eq. (1) on p.6 writes `(mV)`.
+- `swing_high` is 0.3 V max (5.0 V - 4.7 V) counted from VCC=5 V, from VOUT(sat)HIGH = 4.7 V min at RPULLDOWN=4.7 kOhm (p.4).
+- Noise density `VNRMS` is also printed as 1.3 mG/sqrt(Hz) typ (p.4); `noise` uses output-referred 7.0 mV(p-p) typ for A1324.
+- Sensitivity TC differs by package (p.4): 0.03 %/C for UA, 0 %/C for LH. Active area depth: LH 0.28 +/-0.04 mm (p.11), UA 0.50 +/-0.08 mm (p.12).
+- SIP-3 (UA, p.12): lead thickness is 0.41 +0.03/-0.06 mm; body thickness incl. ejector pin flash protrusion is 1.68 MAX mm.
+- Sensitivity drift over temp also differs by package (p.4): LH -5/+5% hot and -3.5/+8.5% cold; UA -2.5/+7.5% hot and -6/+4% cold. No linear flux range, PD, or ESD HBM rating is printed.

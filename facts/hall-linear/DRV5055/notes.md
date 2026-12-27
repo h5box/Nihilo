@@ -1,0 +1,10 @@
+- VCC has two isolated recommended operating ranges: 3 V to 3.63 V and 4.5 V to 5.5 V; the middle region (3.63 V to 4.5 V) has a crossover threshold near 4 V where sensitivity is less known (p4, p13).
+- `rest_drift` is `-` because VQΔT is printed as a formula (±1% x VCC) rather than a fixed voltage; VQΔL lifetime drift (1000 h) is <0.5% typ, 1% max (p6).
+- `range` (BL) is printed in the TYP column with `±` (footnote 3 calls it the minimum linear sensing range at 25 C accounting for VQ and sensitivity tolerances); entered symmetrically as least/most.
+- `supply_current` gives two rows: VCC = 5.0 V (3 typ, 5 max mA, first printed) and VCC = 3.3 V (2 typ, 4 max mA). Propagation delay td is 10 us typ (p5).
+- `noise` records output-referred VN (peak-to-peak, BN x S, p5); input-referred BN is 0.12 mTpp (5 V) and 0.2 mTpp (3.3 V), and BND is 130 / 215 nT/sqrt(Hz).
+- `startup_time` is `-`: Section 6.3.7 (p13) defines tON, and Rev C revision history (p20) notes "Changed the operating supply current and power-on time parameters" on p5, but no numeric tON row appears in Electrical Characteristics.
+- Thermal table (p4) gives RθJC(top) = 66 C/W only (no bottom pad); ψJB is 48 C/W (not RθJB, which is 49 C/W). ESD CDM is ±750 V.
+- `temperature_coefficient` (STC = 0.04/0.12/0.2 %/C) compensates magnet drift for A variants; Z variants are 0 %/C typ (no compensation).
+- Package Option Addendum (p22-23) lists all 17 SOT-23 (DBZ) numbers excluding `.A`/`.B` plating variants; the `*QDBZT` variants are marked Obsolete with blank quantity. TO-92 (LPG) has a different pinout (1=VCC, 2=GND, 3=OUT).
+- Headline p1 prints A8 sensitivity as 66 mV/mT, while Table 5.6 (p6) prints 66.6 mV/mT typ.

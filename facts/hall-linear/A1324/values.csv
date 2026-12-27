@@ -1,0 +1,23 @@
+part,item,least,typical,most,unit,condition,page
+all,poles,-,both,-,-,-,6
+all,sensitivity,4.750,5.000,5.250,mV/G,vcc=5V,4
+all,rest,2.425,2.500,2.575,V,vcc=5V,4
+all,rest_drift,-,-,-,-,-,-
+all,range,-,-,-,-,vcc=-,-
+all,linearity,-1.5,-,1.5,%,-,5
+all,ratiometric,-,yes,-,-,-,5
+all,swing_low,-,-,0.30,V,vcc=5V; RPULLUP=4.7kΩ,4
+all,swing_high,-,-,0.3,V,vcc=5V; RPULLDOWN=4.7kΩ VOUT(sat)HIGH=4.7V min,4
+all,bandwidth,-,17,-,kHz,-,4
+all,noise,-,7.0,-,mV,-; peak to peak CBYPASS=0.1uF TA=25C,4
+A1324LUA-T,temperature_coefficient,-,0.03,-,%/C,-,4
+A1324LLHLX-T,temperature_coefficient,-,0,-,%/C,-,4
+all,supply_current,-,6.9,9,mA,-,4
+all,startup_time,-,32,-,us,-,4
+all,theta_jb,-,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,165,C,-,2
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,-,-,-,pin=-,-

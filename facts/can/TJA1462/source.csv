@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,NXP Semiconductors,,,,,-
+title,TJA1462 CAN FD signal improvement transceiver with Standby mode,,,,,-
+document,TJA1462,,,,,-
+revision,3.0,,,,,-
+date,12 February 2025,,,,,1
+address,https://www.nxp.com/docs/en/data-sheet/TJA1462.pdf,,,,,-
+sha256,ba4d1abf85a6e8b269fff85efe1740850e1c6ba1b62c2413fc3aeed9a3ab4110,,,,,-
+pages,35,,,,,-
+number,TJA1462AT/0Z,SO8,-,-,-,3
+number,TJA1462BT,SO8,-,-,-,3

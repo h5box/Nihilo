@@ -1,0 +1,10 @@
+- Datasheet prints base type numbers `TJA1462AT` and `TJA1462BT` for SO8 (`SOT96-1`, p.3) without packing suffix `/0Z`; `TJA1462ATK`/`TJA1462BTK` (HVSON8) are omitted as a different package.
+- `TJA1462BT` differs from `TJA1462AT/0Z`: pin 5 is `n.c.` instead of `VIO`, `RXD` abs max counts from `VCC`, and Standby `ICC` is 8/21 µA instead of 2 µA max; all form values are for `TJA1462AT/0Z`.
+- No ambient temperature (`Tamb`) range is given for `TJA1462` (only virtual junction temperature `Tvj = -40 °C to +150 °C`, pp.13, 15).
+- `TXD`, `STB`, `VCC`, and `VIO` abs max is 6 V continuous (7 V max for 20 s total over lifetime, footnote 2, p.13); `V(CANH-CANL)` is symmetric -40 V to +40 V.
+- `RXD` `max` is `1mA` (Table 8 prints `IOL = 1..10 mA` at `VRXD = 0.4 V`, `IOH = -10..-1 mA` at `VRXD = VIO - 0.4 V`; `least` of `IOL` per forms.md §4).
+- `esd-bus` is IEC 61000-4-2 contact ±6 kV (p.13); SAE J2962-2:2019 powered contact is ±8 kV, powered air ±15 kV; HBM is ±4 kV any pin (±8 kV on CANH/CANL).
+- `loop_delay` is 255 ns max over `VCC = 4.5..5.5 V` (first printed, wider range, p.19); 190 ns max is specified for `VCC = 4.75..5.25 V`.
+- `lockout` enters `Vuvd(stb)(VCC) = 4..4.5 V` (VCC standby UVLO, p.15); `Vuvd(swoff)(VIO) = 2.65..2.95 V` puts `TJA1462A` into high-ohmic Off mode.
+- `bus_capacitance` is `Ci(cm) = 30 pF` max (p.17); differential `Ci(dif)` is 15 pF max. `TXD`/`STB` input levels are referenced to `VIO` (2.95..5.5 V), written `xVCC`; `Vhys` is 50 mV min.
+- `Rth(j-a)` is printed as `100 K/W` (= `100 C/W`) for SO8 (p.15); `Rth(j-c) = 22 K/W` is HVSON8 only. No land pattern drawing is included for `SOT96-1`.

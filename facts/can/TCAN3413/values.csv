@@ -1,0 +1,44 @@
+item,least,typical,most,unit,condition,page
+data_rate,-,-,8,Mbit/s,-,1
+modes,-,standby,-,-,-,1
+dominant_h,2.25,-,-,V,-,6
+dominant_l,0.5,-,1.25,V,-,6
+dominant_difference,1.5,-,3,V,-; RL=50..65 ohm,6
+recessive,1.5,1.9,2.25,V,-,6
+recessive_difference,-50,-,50,mV,-; RL=open,6
+receiver_threshold,500,-,900,mV,-,7
+receiver_hysteresis,-,50,-,mV,-,7
+common_range,-30,-,30,V,-,7
+bus_ohms,13,-,25,kohm,-,7
+bus_leakage,-,-,5,uA,-,7
+bus_short,-,-,115,mA,-,7
+delay_dominant,-,46,100,ns,-; VCC=VIO=3..3.6V,9
+delay_recessive,-,65,100,ns,-; VCC=VIO=3..3.6V,9
+delay_receive_dominant,-,45,90,ns,-; VCC=VIO=3..3.6V,10
+delay_receive_recessive,-,55,90,ns,-; VCC=VIO=3..3.6V,9
+loop_delay,-,95,180,ns,-; VCC=VIO=3..3.6V recessive to dominant,8
+dominant_timeout,1.2,-,4.0,ms,-,9
+bus_capacitance,-,-,40,pF,-,7
+current_dominant,-,42,55,mA,-; RL=60 ohm,5
+current_recessive,-,7,8.2,mA,-; RL=50 ohm,5
+current_standby,-,1,4,uA,-; TJ<=150C,5
+io_current,-,125,300,uA,-; dominant RL=60 ohm,5
+lockout,2.5,2.65,-,V,-; UVCC falling,5
+input_high,0.7,-,-,xVCC,pin=TXD vcc=-,7
+input_high,0.7,-,-,xVCC,pin=STB vcc=-,8
+input_low,-,-,0.3,xVCC,pin=TXD vcc=-,7
+input_low,-,-,0.3,xVCC,pin=STB vcc=-,8
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,-,-,-,pin=-,-
+input_pull,-,up,-,-,pin=TXD,21
+input_pull,-,up,-,-,pin=STB,21
+input_current,-,-,200,uA,pin=TXD,7
+input_current,-,-,20,uA,pin=STB,8
+theta_jb,-,58.0,-,C/W,-,4
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,165,C,-,4
+shutdown_temperature,-,192,-,C,-,6
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,10,-,C,-,6
+counts_from,-,CANL,-,-,pin=CANH,4
