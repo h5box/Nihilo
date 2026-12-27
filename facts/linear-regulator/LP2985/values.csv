@@ -30,7 +30,7 @@ all,enable_fall,-,-,-,-,-,-
 all,enable_active,-,high,-,-,-,16
 all,enable_open,-,-,-,-,-,-
 all,enable_ohms,-,-,-,-,-,-
-all,enable_current,-,-,15,uA,-,7
+all,enable_current,-,5,15,uA,-,7
 all,lockout_rise,-,-,-,-,-,-
 all,lockout_fall,-,-,-,-,-,-
 all,lockout_hysteresis,-,-,-,-,-,-

@@ -5,6 +5,7 @@ all,absolute,VOUT,-0.3V,9V,4
 all,absolute,ON/OFF,-0.3V,16V,4
 all,absolute,BYPASS,-0.3V,3V,4
 all,operating,VIN,2.2V,16V,4
+all,operating,ON/OFF,0V,-,4
 all,watts,,-,-,-
 all,theta-ja,,-,205.4C/W,5
 all,junction,,-40C,125C,4

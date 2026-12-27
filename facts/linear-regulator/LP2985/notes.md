@@ -4,6 +4,6 @@
 - `values.csv` `dropout` (new chip at 150mA): 180mV typ / 254mV max (`-40..125C`, p.6) vs legacy 280/575mV.
 - `values.csv` `short_current`: left `-` because `IO(SC)` (400mA typ legacy, 375mA new, p.7) is higher than `IO(PK)` (300/350mA), not foldback.
 - `values.csv` `quiescent_current`/`loaded_current`/`shutdown_current` (new chip): 69/123uA at 0mA, 765/1060uA at 150mA (p.6), shutdown 1.12/2.75uA (`VON/OFF<0.15V`, p.7).
-- `values.csv` `output_capacitor`/`output_esr`: legacy min 2.2uF, nom 4.7uF (p.4), ESR via curves Fig.5-36..5-38 (p.14). New chip: 1/2.2/200uF, ESR 0..1ohm (p.4).
+- `values.csv` `output_capacitor`/`output_esr`: legacy min 2.2uF, nom 4.7uF (p.4), ESR via curves Fig.5-36..5-38 (p.13–14). New chip: 1/2.2/200uF, ESR 0..1ohm (p.4). `CIN`: p.4 NOM 1uF (no min; p.20 legacy text requires 1uF min, p.21 new chip does not).
 - `values.csv` `lockout_*` / `shutdown_*`: UVLO (`2.2/2.4V` rise, `1.9V` fall, `0.130V` hyst) and `Tsd+`/`Tsd-` (`170`/`150C`) on p.7 are labeled "New chip" (`lockout_*` left `-` since legacy lacks it). `reverse`: p.18 warns of reverse current and p.22 Fig.7-1 draws an internal body diode.
-- `values.csv` `enable_current`: p.7 prints `15uA` max at `VON/OFF=5V` (`-40..125C`; new chip 2.20uA); at `VON/OFF=0V`, `-1uA` max. Legacy requires >=40mV/us slew on `ON/OFF` (p.16).
+- `values.csv` `enable_current` / `limits.csv` `operating ON/OFF`: p.7 legacy `VON/OFF=5V` prints `5uA` typ (25C) and `15uA` max (`-40..125C`; new chip 0.011/2.20uA); at `0V`, `-1uA` max. p.4 legacy `VON/OFF` is `0V..VIN` (new chip `0..16V`); legacy needs >=40mV/us slew (p.16).
