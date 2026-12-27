@@ -499,7 +499,10 @@ impl<'d> Plan<'d> {
         let end = ends.first().map(|end| Node::Pin(*end)).filter(|_| ends.len() == 2);
         let here = |e: &nihilo_ir::Element| end.as_ref().is_some_and(|end| e.nodes.contains(end));
         if end.is_none() || elements.iter().any(|e| here(e) && e.nodes.len() != 2) {
-            out[0] = Some(false);
+            // One that was left out carries nothing.
+            if let Some(first) = elements.iter().position(|e| !e.is_left_out()) {
+                out[first] = Some(false);
+            }
             return out;
         }
         for (out, e) in out.iter_mut().zip(elements).filter(|(_, e)| here(e) && e.nodes[0] != e.nodes[1]) {
