@@ -1,0 +1,19 @@
+part,item,least,typical,most,unit,condition,page
+all,contact_form,-,1c,-,-,-,3
+all,latching,-,no,-,-,-,4
+JW1FSN-DC5V,coil_voltage,-,5,-,V,-,4
+JW1FSN-DC12V,coil_voltage,-,12,-,V,-,4
+JW1FSN-DC5V,coil_ohms,-,47,-,ohm,ta=20C;+-10%,4
+JW1FSN-DC12V,coil_ohms,-,270,-,ohm,ta=20C;+-10%,4
+all,coil_power,-,530,-,mW,-,4
+all,pull_in,-,-,70,%,ta=20C;square pulse drive initial,4
+all,drop_out,10,-,-,%,ta=20C;square pulse drive initial,4
+all,coil_most,-,-,130,%,ta=60C;class E;not continuous per p11,4
+all,contact_ohms,-,-,100,mohm,;initial 6Vdc 1A voltage drop,4
+all,switch_dc,-,10,-,A,v=30V;resistive,4
+all,switch_ac,-,10,-,A,v=250V;resistive,4
+all,operate_time,-,-,15,ms,ta=20C;initial rated coil voltage without bounce,4
+all,release_time,-,-,5,ms,ta=20C;initial rated coil voltage without bounce without coil diode,4
+all,load_least,100,-,-,mA,v=5V,4
+all,cycles_loaded,100000,-,-,x,;NO 10A 250Vac or 30Vdc resistive sealed,5
+all,cycles_free,5000000,-,-,x,;180 times/min without coil diode,4

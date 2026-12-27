@@ -1,0 +1,10 @@
+Broadcom AV02-0161EN (Aug 7, 2026) has no revision code; p3 Ordering Information is an option key where only HCPL-3120-560E and non-RoHS HCPL-3120 (lead finish, omitted) are printed in full.
+working_voltage is - for -500E and -000E because IEC/EN/DIN EN 60747-5-5 approval (VIORM=630Vpeak, VIOTM=6000Vpeak) applies only to Option 060 (-060E/-360E/-560E/PE). creepage=7.4mm is L(102); clearance L(101)=7.1mm.
+pins.csv uses A/K for ANODE/CATHODE and VEE=ground (output-side reference, though VEE may sit at negative bias relative to IGBT emitter); HCNW3120 differs (pin 6 is NC).
+limits.csv: VO max=100mA uses the DC VOL test current (p14; VOH IO=-100mA notes 1ms/20% duty), since abs max IOH(PEAK)/IOL(PEAK)=2.5A are 10us/0.2% pulsed. A max=25mA is abs max IF(AVG), derated above 70C; recommended IF(ON)=7..16mA.
+limits.csv: watts=295mW is PT (derated above 70C at 5.4mW/C; PO=250mW). junction max=125C from p13 note d (LED) and p25 (TJE, TJD); no min printed. No ESD HBM voltage is given (generic caution only).
+values.csv: light_threshold uses IFLH (2.3mA typ, 5.0mA max at IO=0, VO>5V); peak_current least=2.0A is min pulsed IOH/IOL (10us/0.2%, abs max 2.5A on p13); ICCL lists VF=-3.0V..0.8V vs VF(OFF)=-3.6V..0.8V on p13.
+values.csv: rise_time/fall_time use Rg=10ohm, Cg=10nF (no RL); isolation=3750Vrms/1min UL1577 (not continuous, p16 note b). UVLO (not in form): VUVLO+ 11.0..12.3..13.5V, VUVLO- 9.5..10.7..12.0V, hyst 1.6V typ (p14).
+light_curve read from Fig 16 (p20, TA=25C): 1mA=1.44V, 5mA=1.50V, 20mA=1.54V (at printed 20mA tick; log scale gives ~1.55V); table typ at 10mA is 1.5V vs ~1.52V on curve.
+DIP-8-GW (p5): total height not printed (body 3.56+-0.13mm + standoff 0.635+-0.130mm); foot lead_width not printed (only shoulder max 1.19/1.780mm). lands.csv used as end pads (1.016mm) differ from inner pads (1.27mm); x pitch 2.54mm from outline, y=8.9mm (10.9-2.0mm).
+DIP-8 (p4): pitch is printed 2.54+-0.25mm (not BSC as on p5); span 7.62+-0.25mm is at upper bend (leads splay 5 deg typ); no recommended hole/land pattern printed. Marking diagram on p4 still shows Avago logo.

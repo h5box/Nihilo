@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Vishay Semiconductors,,,,,1
+title,"Optocoupler, Phototransistor Output, High Reliability, 5300 VRMS, 110 °C Rated",,,,,1
+document,83740,,,,,1
+revision,2.5,,,,,1
+date,18-Aug-2025,,,,,1
+address,https://www.vishay.com/docs/83740/sfh617a.pdf,,,,,-
+sha256,5664f321e22a575766524001c200d1c2c7aaaf123d5a1185b359e5b491873115,,,,,-
+pages,10,,,,,-
+number,SFH617A-3X007T,SMD-4,-55C..110C,-,-,1
+number,SFH617A-1X007T,SMD-4,-55C..110C,-,transfer=40%..80%,1
+number,SFH617A-2X017T,SMD-4,-55C..110C,-,transfer=63%..125%,1
+number,SFH617A-3X017T,SMD-4,-55C..110C,-,-,1
