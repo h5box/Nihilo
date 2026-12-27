@@ -2,7 +2,7 @@
 
 ![The duck](pictures/duckling.png)
 
-Fourteen servos, a main board, a very small computer and seventy-six printed parts. It weighs some 2.8 kg, walks ahead, turns on the spot, and lies down by itself before it is switched off.
+Fourteen servos, a main board, a very small computer and {pieces} printed parts. It weighs some 2.8 kg, walks ahead, turns on the spot, and lies down by itself before it is switched off.
 
 **Nobody has made one.** Every step was computed and tried in the simulator; nothing of it has been printed, no board has been built, no duck put together. If something is not as it is written: stop, do not force it, and say what you saw.
 
@@ -11,10 +11,10 @@ Fourteen servos, a main board, a very small computer and seventy-six printed par
 | | what | where |
 |---|---|---|
 | 1 | **Buy.** First one servo and a few screws; the rest after "one shank first" below | [What to buy](buy.html) |
-| 2 | **Print.** One shank first, then everything: 17 beds, some 140 hours of one printer | [Printing](print.html) |
+| 2 | **Print.** One shank first, then everything: {beds} beds, some {hours} hours of one printer | [Printing](print.html) |
 | 3 | **The main board.** A factory makes it; somebody who knows electronics writes its program once and tries it on the table | [The board](board.html) |
 | 4 | **Numbers for the servos, the card of the small computer.** Both before anything goes together: later no hand gets there | [First steps](first.html#1-numbers-and-middles), 1 and 2 |
-| 5 | **Put it together.** 276 steps, each with a picture; it works on a telephone, and remembers what is ticked | [Steps](steps.html) |
+| 5 | **Put it together.** {steps} steps on {pictures} pictures; it works on a telephone, and remembers what is ticked | [Steps](steps.html) |
 | 6 | **Try the joints, put the legs right, press LEVEL, walk** | [First steps](first.html#3-are-all-fourteen-there), 3 to 7 |
 
 ## One shank first

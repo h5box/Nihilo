@@ -1,7 +1,7 @@
 # What to buy for the duck
 
 Everything for one duck, at the prices of 26 December 2026 in US dollars, without shipping and taxes. [purchases.csv](purchases.csv) has the same with order numbers, addresses and
-the place in our files that asks for each thing. The screws are those of the steps with pictures: `nihilo -C examples/duck solids` counts them as well, in `machine.md`. Nobody has built the duck yet, and nothing in this list has been ordered or held
+the place in our files that asks for each thing. The screws are those of the [steps with pictures](../inside/README.md), which count them as well, under "All screws". Nobody has built the duck yet, and nothing in this list has been ordered or held
 in a hand.
 
 *sure*: `document`, its data sheet or its page gives the measure that counts; `usual`, any of its kind does; `guess`, nobody has tried whether it fits, measure it when it comes. The
@@ -10,7 +10,7 @@ shops are such as let a program read their pages, most of them in America. Elsew
 ## Look at this before you order
 
 1. **The main board: not yet.** Its files come out of a long run that has not ended. And until the night of 26 December minus and data were exchanged at its five servo sockets. The source
-   is right now; **files for the factory that are older must not be ordered.** Before the first servo is plugged in, measure the five sockets and the cable as HANDOVER.md says.
+   is right now; **files for the factory that are older must not be ordered.** Before the first servo is plugged in, measure the five sockets and the cable as the [letter of the board](../../../examples/duck/board/HANDOVER.en.md) says.
 2. **The servos: those for 12 V.** STS3215-C018, sold as ST3215 with 30 kg cm. The one for 7.4 V looks the same and is made for 8.4 V at most.
 3. **The battery: take a ruler.** Its tray is 72 x 58 x 22 mm, and the pack with its film and wires may not be larger. It needs three cells in series, a protection of its own that opens only
    above 15 A, and an XT30 plug with covered contacts. The one below is exactly as long and as wide as the tray. It has no plug: solder one on, one wire after the other, never both bare at once.
@@ -149,7 +149,7 @@ bought.
 - hexagon keys 2 mm (round and countersunk heads M3) and 2.5 mm (cylinder heads M3x4 and M3x8), long and thin; Phillips PH0 and PH1 for the M2, 2.2 and M2.5
 - calipers, a multimeter that beeps; a computer, a USB-C cable that carries data, a reader for the card; a stick of 3 to 4 mm for the button LEVEL
 - for the [first steps](../first/README.md): a ruler, a pen, a thick flat book, a spirit level or a telephone that has one, and something to set the duck's belly on, at most 7 cm wide and at least 20 cm high
-- for the first board, whoever knows electronics: ammeter and oscilloscope (HANDOVER.md)
+- for the first board, whoever knows electronics: ammeter and oscilloscope ([letter of the board](../../../examples/duck/board/HANDOVER.en.md))
 
 ## Measure this when it comes
 

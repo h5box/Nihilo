@@ -83,15 +83,25 @@ def names(lang):
             said[m[1]] = m[2]
     if lang == "zh":
         with open(DUCK / "words.zh.csv", encoding="utf-8", newline="") as f:
-            table = dict(r for r in csv.reader(f) if len(r) == 2 and r[1])
+            table = {r[0]: r[1] for r in csv.reader(f) if len(r) > 1 and r[1]}
         said = {name: table[brief] for name, brief in said.items()}
     return said
 
 
-def printing(solids, lang, words):
-    """The sheet of the printer, told for hands: `print.md` has every number, this has what to do."""
+def counted(solids, steps):
+    """The numbers that the first page tells."""
     text = (solids / "print.md").read_text(encoding="utf-8")
     pieces, hours, grams = re.search(r"(\d+) pieces, some (\d+) h of one printer and (\d+) g", text).groups()
+    marks = re.findall(r"</label><b>(\d+)(?:–(\d+))?</b>", steps)
+    assert marks and len(marks) == steps.count("<figure>"), "the page of steps has another form"
+    many = sum(int(b or a) - int(a) + 1 for a, b in marks)
+    return {"pieces": pieces, "hours": hours, "grams": grams, "beds": len(set(re.findall(r"print/bed-(\d+)", text))), "steps": many, "pictures": len(marks)}
+
+
+def printing(solids, lang, words, n):
+    """The sheet of the printer, told for hands: `print.md` has every number, this has what to do."""
+    text = (solids / "print.md").read_text(encoding="utf-8")
+    pieces, hours, grams = n["pieces"], n["hours"], n["grams"]
     called = names(lang)
 
     def said(one):
@@ -150,9 +160,15 @@ def kit(solids, out, fab, lang):
     write = lambda name, title, text, start=False: (to / f"{name}.html").write_text(page(title, text, links, words, start), encoding="utf-8")  # noqa: E731
 
     board = "" if fab else f'<p class="no" markdown="0">{markdown.markdown(words["no board"])[3:-4]}</p>'
-    write(words["start"], words["start"], read(PLAN / f"kit/start{ending}").replace("{board}", board), True)
+    steps = read(solids / ("steps.zh.html" if zh else "steps.html"))
+    n = counted(solids, steps)
+    start = read(PLAN / f"kit/start{ending}").replace("{board}", board)
+    for name, number in n.items():
+        start = start.replace(f"{{{name}}}", str(number))
+    assert not re.search(r"\{\w+\}", start), "the first page asks for a number that nobody counts"
+    write(words["start"], words["start"], start, True)
     write("buy", words["buy"], re.sub(r"\n(?:English|中文)[^\n]*\n", "\n", read(PLAN / f"buy/purchases{ending}"), count=1))
-    write("print", words["print"], printing(solids, lang, words))
+    write("print", words["print"], printing(solids, lang, words, n))
     letter = sections(read(BOARD / ("HANDOVER.md" if zh else "HANDOVER.en.md")), FOR_BUILDERS[lang])
     top = "`board/report/board-top.png`" if fab else "`board/report/board-top.png`（和工厂文件一起来）" if zh else "`board/report/board-top.png` (it comes with the files for the factory)"
     letter = letter.replace("`device/pi/", "`programs/").replace("`device/build/fab", "`board").replace("`device/build/draft/board-top.png`", top)
@@ -172,11 +188,11 @@ def kit(solids, out, fab, lang):
     first = re.sub(r"\n(?:English|中文)[^\n]*\n", "\n", first, count=1)
     write("first", words["first"], first)
 
-    steps = read(solids / ("steps.zh.html" if zh else "steps.html"))
     back = f'<body>\n<nav><a href="{words["start"]}.html">{words["back"]}</a></nav>'
     remember = (
         "<script>{const k='duck-steps';let d={};try{d=JSON.parse(localStorage.getItem(k)||'{}')}catch{}"
-        "document.querySelectorAll('figure input').forEach((e,i)=>{e.checked=!!d[i];e.addEventListener('change',()=>{d[i]=e.checked;try{localStorage.setItem(k,JSON.stringify(d))}catch{}})})}</script></body>"
+        "let of='';document.querySelectorAll('h2,figure').forEach(e=>{if(e.tagName==='H2'){of=e.textContent;return}const i=of+' '+e.querySelector('b').textContent,x=e.querySelector('input');"
+        "x.checked=!!d[i];x.addEventListener('change',()=>{d[i]=x.checked;try{localStorage.setItem(k,JSON.stringify(d))}catch{}})})}</script></body>"
     )
     assert steps.count("<body>") == 1 and steps.count("</body>") == 1
     (to / "steps.html").write_text(steps.replace("<body>", back).replace("</body>", remember), encoding="utf-8")
