@@ -44,7 +44,8 @@ What nobody knows is left out, not made up.
 them, and each row has the values in that order.
 
 Curves of a machine: `angle`, `speed` and `torque` of each joint (`position`, `speed`, `force` of a slide), and `height`, `tilt`, `ahead` and `aside` of the base if nothing holds it.
-Of each unit: `volts` of its nets, `current` of its supplies, and the `temperature` of what gets warm.
+Of each unit: `volts` of its nets, and the `temperature` of what gets warm. The `current` of a supply is not in the list until the wire can say it.
+`base` is where the base is, seven numbers in one curve: x, y, z in m and the quaternion w, x, y, z; for a page that draws the machine. It has no `unit`.
 
 ## Scenarios
 
