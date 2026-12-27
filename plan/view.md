@@ -38,11 +38,12 @@ stands in the terminal and in a picture. Nihilo has all the pieces of such a set
 
 It watches sources, firmware and packages. After every save each step says what it has as soon as it has it, and the page changes where it stands, without being loaded again:
 
-| what was changed | what is there anew | measured on `examples/sentinel`, 27 December, on a busy server of four cores |
+| what was changed | what is there anew | measured on `examples/sentinel`, 27 December, on a server of four cores with three to seven times as much to do as it can |
 |---|---|---|
 | anything | complaints of `check`, at the part or the net that they are about, in the page and in the terminal | 0.3 s |
-| a value of the circuit | the run | 0.9 s |
 | a line of the firmware | the run | 1.9 s |
+| the value of a resistor | the run | 4.0 s |
+| a part more | the run | 5.2 s |
 | the simulator for the first time | | 16 s, then it is kept |
 | a shape, a part, a place | the scene; the board as soon as it is laid out, in the background | open |
 
