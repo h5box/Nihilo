@@ -258,7 +258,10 @@ fn sentence(a: &Assembled, step: &nihilo_solid::Done, first: bool, words: &Words
             let pressed = matches!(p.fast, Fast::Pressed { .. });
             let mut out = vec![match p.fast {
                 _ if let Some(order) = &p.screw => {
-                    let (size, _) = screw(order);
+                    let (size, head) = screw(order);
+                    if head.is_empty() {
+                        return some("Turn in: {what}.", "Turn in {n} of: {what}.", p.places, &with);
+                    }
                     let with = [("size", &*sized(size)), ("head", &*kind(order))];
                     some("Turn in 1 screw {size}, {head}.", "Turn in {n} screws {size}, {head}.", p.places, &with)
                 }
@@ -426,7 +429,7 @@ device Lamp { net V 3.3V; net GND ground; V -- r: Res(1k) -- GND }
         assert_eq!(takes(order[0]), [("Plate", 1, "make"), ("Cap", 1, "make"), (screw_, 2, "buy")]);
         assert_eq!(takes(order[1]), [("Leg", 2, "put together before"), ("screw 2 x 5", 2, "buy")]);
         let told = |step: usize| sentence(order[1], &order[1].steps[step], false, &Words::english());
-        assert_eq!(told(3), "Glue 2 in place: Peg. Nothing stops it: put it where the picture shows it.");
+        assert_eq!(told(3), "Turn in 2 of: Peg.");
         // As many as are bought.
         for (what, n) in &order.last().unwrap().bought {
             assert!(table.contains(&format!("| {n} | {what} |")), "{what} {n}: {table}");
