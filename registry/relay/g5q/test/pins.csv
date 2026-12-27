@@ -1,0 +1,5 @@
+part,pad,name,kind
+G5q,1,COIL1,passive
+G5q,2,COM,passive
+G5q,3,NO,passive
+G5q,5,COIL2,passive

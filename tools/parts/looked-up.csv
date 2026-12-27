@@ -53,3 +53,29 @@ crystal/ABM3B,lands,+ pad=1,x=-2 y=-1.2 width=1.8 height=1.2,3
 crystal/ABM3B,lands,+ pad=2,x=2 y=-1.2 width=1.8 height=1.2,3
 crystal/ABM3B,lands,+ pad=3,x=2 y=1.2 width=1.8 height=1.2,3
 crystal/ABM3B,lands,+ pad=4,x=-2 y=1.2 width=1.8 height=1.2,3
+optocoupler/EL357N,values,+ item=transfer_over_current condition=if=0.5mA,typical=0.275x,4
+optocoupler/EL357N,values,+ item=transfer_over_current condition=if=1mA,typical=0.46x,4
+optocoupler/EL357N,values,+ item=transfer_over_current condition=if=2mA,typical=0.675x,4
+optocoupler/EL357N,values,+ item=transfer_over_current condition=if=10mA,typical=1.23x,4
+optocoupler/EL357N,values,+ item=transfer_over_current condition=if=20mA,typical=1.28x,4
+optocoupler/EL357N,values,+ item=transfer_over_current condition=if=50mA,typical=0.74x,4
+optocoupler/EL357N,values,+ item=transfer_over_temperature condition=t=-40C,typical=1.02x,4
+optocoupler/EL357N,values,+ item=transfer_over_temperature condition=t=0C,typical=1.05x,4
+optocoupler/EL357N,values,+ item=transfer_over_temperature condition=t=50C,typical=0.86x,4
+optocoupler/EL357N,values,+ item=transfer_over_temperature condition=t=75C,typical=0.74x,4
+optocoupler/EL357N,values,+ item=transfer_over_temperature condition=t=100C,typical=0.61x,4
+optocoupler/EL357N,values,item=dark_current,typical=1nA,5
+optocoupler/EL357N,values,+ item=fall_time_weak,typical=62us,5
+optocoupler/EL817S,values,+ item=transfer_over_current condition=if=0.5mA,typical=0.335x,4
+optocoupler/EL817S,values,+ item=transfer_over_current condition=if=1mA,typical=0.53x,4
+optocoupler/EL817S,values,+ item=transfer_over_current condition=if=2mA,typical=0.745x,4
+optocoupler/EL817S,values,+ item=transfer_over_current condition=if=10mA,typical=1.15x,4
+optocoupler/EL817S,values,+ item=transfer_over_current condition=if=20mA,typical=1.21x,4
+optocoupler/EL817S,values,+ item=transfer_over_current condition=if=50mA,typical=0.91x,4
+optocoupler/EL817S,values,+ item=transfer_over_temperature condition=t=-40C,typical=1.02x,4
+optocoupler/EL817S,values,+ item=transfer_over_temperature condition=t=0C,typical=1.06x,4
+optocoupler/EL817S,values,+ item=transfer_over_temperature condition=t=50C,typical=0.89x,4
+optocoupler/EL817S,values,+ item=transfer_over_temperature condition=t=75C,typical=0.78x,4
+optocoupler/EL817S,values,+ item=transfer_over_temperature condition=t=100C,typical=0.66x,4
+optocoupler/EL817S,values,item=dark_current,typical=1nA,4
+optocoupler/EL817S,values,+ item=fall_time_weak,typical=100us,4

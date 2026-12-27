@@ -157,6 +157,13 @@ class Sheet:
         self.home, self.name = home, os.path.basename(os.path.normpath(home))
         self.family = os.path.basename(os.path.dirname(os.path.normpath(home)))
         self.tables = {name: table(os.path.join(home, name + ".csv")) for name in "source pins limits values case lands".split()}
+        if self.family == "relay":
+            # Omron parts the voltage of the coil by a blank, for which the tables have a stroke: `G5Q-1A DC5` is what one orders.
+            for rows in self.tables.values():
+                for row in rows:
+                    for column in ("part", "value"):
+                        if column in row:
+                            row[column] = re.sub(r"_(?=DC\d)", " ", row[column])
         for entry in LOOKED_UP:
             if entry["sheet"] == self.family + "/" + self.name:
                 fill(self.tables[entry["table"]], entry)

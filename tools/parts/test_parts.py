@@ -420,6 +420,45 @@ class Tables(unittest.TestCase):
         # Another material has no part in that table: from its B value alone.
         self.assertEqual([float(rows[1][name]) for name in ("beta", "bend", "twist")], [4050, 0, 0])
 
+    def test_an_optocoupler_has_the_numbers_of_its_document(self):
+        text = written(os.path.join(EXAMPLES, "optocoupler/DIM35"))["package.nhl"]
+        start, n, rs = (number(re.search(what + r" (\S+)", text).group(1)) for what in (r"diode glows lamp K is", r"diode glows .*? n", "resistor light A lamp ohms"))
+        for amps, volts in ((1e-3, 1.1), (10e-3, 1.25)):
+            self.assertAlmostEqual(n * 0.02585 * math.log(amps / start) + amps * rs, volts, delta=0.002)
+        # Its curve ends at 20 mA: with more light nothing is known, and nothing is added.
+        self.assertIn("param share-50ma number 1.1\n", text)
+        # Half of the way from 25 C to 75 C.
+        self.assertIn("param share-50c number 0.9\n", text)
+        # 80 us from 90 to 10 % with 10 kohm are a time constant of 36.4 us, 300 times 12.1 pF.
+        text = written(os.path.join(EXAMPLES, "optocoupler/LIGHT80"))["package.nhl"]
+        self.assertAlmostEqual(300 * number(re.search(r"cbc (\S+)", text).group(1)) * 1e4 * math.log(9), 80e-6, delta=1e-6)
+        # Two ranks have two ranges.
+        self.assertIn("ratio 1.95 1.3..2.6", text)
+        self.assertIn("3 2..4", text)
+
+    def test_how_much_comes_over_with_other_light_is_not_guessed(self):
+        for old, told in (("all,transfer_over_current,-,1.1x,-,if=20mA,4\n", "twice"), ("all,transfer_over_temperature,-,0.8x,-,t=75C,4\n", "warmth"), ("transistor", "darlington")):
+            with self.subTest(told), Changed("optocoupler/DIM35", "values.csv", old, "darlington" if told == "darlington" else "") as home:
+                with self.assertRaisesRegex(Missing, told):
+                    written(home)
+
+    def test_a_relay_has_the_volts_of_its_coil(self):
+        """Its document has them as shares of the nominal voltage."""
+        rows = list(csv.DictReader(io.StringIO(written(os.path.join(EXAMPLES, "relay/CLICK10"))["click10.csv"])))
+        self.assertEqual([(row["pull-in"], row["drop-out"], row["coil-most"]) for row in rows], [("3.75V", "500mV", "6.5V"), ("18V", "2.4V", "31.2V")])
+        text = written(os.path.join(EXAMPLES, "relay/PAIR2"))["package.nhl"]
+        self.assertIn("switch nc2 COM2 NC2 ron 75mohm roff 1Gohm closed 1 arc 30V", text)
+        self.assertIn("pin 5 EMPTY5 no-connect", text)
+        # Pad 1 at 0, 0 lies 7.1 mm left of the middle of the pads, and the case ends 1.5 mm left of it.
+        self.assertIn("taken for the middle", written(os.path.join(EXAMPLES, "relay/CLICK10"))["package.nhl"])
+        with Changed("relay/CLICK10", "values.csv", "all,latching", "all,case_x,-,8mm,-,-,2\nall,case_y,-,0mm,-,-,2\nall,latching") as home:
+            text = written(home)["package.nhl"]
+            self.assertIn("body 19mm x 15.5mm x 15.5mm at 0.9mm 0mm 0mm", text)
+            self.assertNotIn("taken for the middle", text)
+        with Changed("relay/PAIR2", "values.csv", "latching,-,no", "latching,-,yes") as home:
+            with self.assertRaisesRegex(Missing, "stays"):
+                written(home)
+
     def test_a_loss_becomes_a_resistance(self):
         """tan = 2 pi f C R: 0.1 at 120 Hz and 1000 uF are 133 mohm."""
         text = written(os.path.join(EXAMPLES, "aluminium-capacitor/CAN63"))["package.nhl"]
