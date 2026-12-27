@@ -1,0 +1,8 @@
+- Footer prints `Release Date :Jun 7 .2017`; overlaid release stamp says `Ver.:4 Release Date:06/08/2017` (Approved).
+- Continuous `IF` abs max is 10 mA (not 20 mA), and `ESDHBM` is only 150 V.
+- Table test current is `IF=5mA`, so `forward_curve` has two points: 1 mA and 5 mA (no separate table-current line).
+- Peak current duty is printed as `Duty 1/10 @1KHz` (10%); `peak-amps` = 100 mA.
+- `IF-VF` curve on p.5 is solid up to 25 mA (above the 10 mA continuous rating) and dashed from 25 to 50 mA.
+- Side drawing on p.6 also shows lens width `1.0` (no tolerance printed) and substrate thickness `0.1±0.1`; `land_centres` `1.3±0.1` is measured between pad center ticks.
+- Page 2 storage temperature is -40..+90 C; no junction temperature (`Tj`) is given.
+- Datasheet fetched from authorized distributor Evelta because `everlight.com` yielded no direct URL in search.

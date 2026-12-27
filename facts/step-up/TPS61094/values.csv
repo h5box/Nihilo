@@ -1,0 +1,49 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,-,-,-,-,-
+feedback_voltage,-,-,-,-,-,-
+feedback_current,-,-,-,-,-,-
+output_range,2.7,-,5.4,V,-,5
+start_voltage,-,-,1.8,V,-; VIN rising TJ up to 85C,5
+frequency,-,1,-,MHz,rt=-; boost PWM VIN=VSUP=3.6V VOUT=5.0V,6
+low_ohms,-,60,-,mohm,-; VOUT=5.0V,6
+rectifier,-,inside,-,-,-,6
+high_ohms,-,150,-,mohm,-; VOUT=5.0V,6
+switch_limit,1.7,2,2.6,A,rset=-; boost mode HS valley current limit,6
+limit_kind,-,valley,-,-,-,6
+limit_by_resistor,-,no,-,-,-,6
+on_time_least,-,-,-,-,-,-
+off_time_least,-,80,140,ns,-; VOUT=5.0V,6
+duty_most,-,-,-,-,-,-
+softstart_time,-,-,-,-,-,-
+softstart_current,-,-,-,-,-,-
+overvoltage_rise,-,-,-,-,-,-
+overvoltage_hysteresis,-,-,-,-,-,-
+quiescent_current,-,1,-,nA,-; boost mode VIN pin TJ up to 85C,5
+output_current_own,-,60,300,nA,-; boost mode VOUT pin TJ up to 85C,5
+shutdown_current,-,100,550,nA,-; VIN pin TJ up to 85C,5
+disconnects,-,yes,-,-,-; true shutdown EN=0 MODE=1,15
+light_load,-,skip,-,-,-,19
+compensation,-,inside,-,-,-,19
+amplifier_gm,-,-,-,-,-,-
+power_gm,-,-,-,-,-,-
+inductor,0.7,2.2,2.86,uH,-; effective inductance,4
+input_capacitor,2.2,-,-,uF,-; effective capacitance,4
+output_capacitor,20,30,-,uF,-; effective capacitance,4
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,-,-,0.58,V,-; VOUT>1.8V,7
+enable_fall,0.2,-,-,V,-; VOUT>1.8V,7
+enable_active,-,high,-,-,-,15
+enable_open,-,off,-,-,-; 800kohm pulldown when low or floating,13
+enable_ohms,-,800,-,kohm,-; VEN=0V TJ up to 85C,7
+enable_current,-,1,-,nA,-; VEN=1.2V TJ up to 85C,7
+lockout_rise,-,1.7,1.8,V,-; VIN rising TJ up to 85C,5
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,55.6,-,C/W,-,4
+theta_jc_bottom,-,10.0,-,C/W,-,4
+junction_most,-,-,125,C,-,4
+shutdown_temperature,-,150,-,C,-,7
+shutdown_release,-,130,-,C,-,14
+shutdown_hysteresis,-,20,-,C,-,7
+counts_from,-,-,-,-,pin=-,-

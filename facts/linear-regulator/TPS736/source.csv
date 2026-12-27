@@ -1,0 +1,30 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS736 Capacitor-Free, NMOS, 400mA, Low-Dropout Regulator With Reverse Current Protection",,,,,1
+document,SBVS038,,,,,1
+revision,X,,,,,1
+date,MAY 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps736.pdf,,,,,-
+sha256,ff24c0177c6fe04374a2ed275ba6297eadc2883d588927b12bc3970136e8f216,,,,,-
+pages,49,,,,,-
+number,TPS73633DBVR,DBV,-40C..125C,reel 3000,-,32
+number,TPS73601DBVR,DBV,-40C..125C,reel 3000,output_voltage=adjustable,30
+number,TPS73601DBVRM3,DBV,-40C..125C,reel 3000,output_voltage=adjustable,30
+number,TPS73601DBVT,DBV,-40C..125C,reel 250,output_voltage=adjustable,30
+number,TPS73615DBVR,DBV,-40C..125C,reel 3000,output_voltage=1.5V,30
+number,TPS73615DBVT,DBV,-40C..125C,-,output_voltage=1.5V,30
+number,TPS73616DBVR,DBV,-40C..125C,reel 3000,output_voltage=1.6V,31
+number,TPS73616DBVT,DBV,-40C..125C,-,output_voltage=1.6V,31
+number,TPS73618DBVR,DBV,-40C..125C,reel 3000,output_voltage=1.8V,31
+number,TPS73618DBVRM3,DBV,-40C..125C,reel 3000,output_voltage=1.8V,31
+number,TPS73618DBVT,DBV,-40C..125C,reel 250,output_voltage=1.8V,31
+number,TPS73625DBVR,DBV,-40C..125C,reel 3000,output_voltage=2.5V,31
+number,TPS73625DBVRM3,DBV,-40C..125C,reel 3000,output_voltage=2.5V,31
+number,TPS73625DBVT,DBV,-40C..125C,reel 250,output_voltage=2.5V,31
+number,TPS73630DBVR,DBV,-40C..125C,reel 3000,output_voltage=3.0V,32
+number,TPS73630DBVRM3,DBV,-40C..125C,reel 3000,output_voltage=3.0V,32
+number,TPS73630DBVT,DBV,-40C..125C,-,output_voltage=3.0V,32
+number,TPS73632DBVR,DBV,-40C..125C,reel 3000,output_voltage=3.2V,32
+number,TPS73633DBVRM3,DBV,-40C..125C,reel 3000,-,32
+number,TPS73633DBVT,DBV,-40C..125C,reel 250,-,32
+number,TPS73643DBVR,DBV,-40C..125C,reel 3000,output_voltage=4.3V,33

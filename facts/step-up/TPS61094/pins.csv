@@ -1,0 +1,14 @@
+pad,name,kind
+1,OSEL,analog
+2,MODE,input
+3,EN,input
+4,VIN,power-in
+5,SW,analog
+6,SUP,analog
+7,PGND,ground
+8,AGND,ground
+9,VOUT,power-out
+10,VOUT,power-out
+11,ICHG,analog
+12,VCHG,analog
+EP,EP,ground

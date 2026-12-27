@@ -1,0 +1,6 @@
+- Used newer Everlight revision DSE-0006617 Rev. 2 (09-Feb-2012) from Evelta; DigiKey's older SZDSE-197-G02 Rev. 2 (08-Apr-2009) printed IF=5mA and λp=525nm on p.3 (contradicting its own p.4 bins, p.5 Vf-If curve, and p.8 life test at 20mA), while DSE-0006617 corrects p.3 to IF=20mA and λp=518nm.
+- On the p.5 forward current vs. forward voltage curve, vertical grid lines step uniformly by 0.2 V from 2.6 to 4.4, but the rightmost line is labelled 4.5 instead of 4.6; forward_curve was read against the uniform 0.2 V/div grid (2.79, 2.90, and 3.29 V at 1, 5, and 20 mA).
+- Continuous IF (25 mA at Ta=25 °C) derates above 25 °C down to ~5 mA at 85 °C (p.5); peak current 100 mA holds for 1/10 duty at 1 kHz.
+- Package outline note on p.2 sets ±0.1 mm tolerance unless mentioned; applied to span, body_across, body_along, lead_length, and lead_width, while height uses its explicit 0.4±0.05 mm and proposed reflow land dimensions remain typical-only.
+- No junction temperature rating is printed (junction is `-`). Reverse current is 50 µA max at VR=5 V; tolerances are ±11% for intensity and ±1 nm for dominant wavelength (p.3–4).
+- Cathode Mask T-mark on p.2 points to the left terminal (pad 1 = K, pad 2 = A); part code spans dominant wavelength group Y (bins X/Y/Z: 520–535 nm) and luminous intensity bins R1–S2 (112–285 mcd).

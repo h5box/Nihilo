@@ -1,0 +1,9 @@
+- Parts without `M3` suffix can ship with legacy silicon (DLN) or new silicon (RFB); `source.csv` keeps all DBV variants (omitting `.A`, `G4`/`1G4`, DCQ, DRB).
+- Per rule 6d (first printed): `theta-ja`/`theta_jb` use Table 5.4 new silicon (`185.2`/`53.1 °C/W`; legacy Table 5.5 is `221.9`/`51.9 °C/W`).
+- Per rule 6d on p6 EC: `current_limit` uses legacy row (`400/650/800 mA`; new silicon is `500..800 mA`), `quiescent_current` uses legacy (`400/550 µA`; new silicon max `630 µA`).
+- `output_tolerance` uses the full-range row (`-1` to `1 %`, typ printed `±0.5 %` omitted; nominal 25 °C is `±0.5 %`); external resistor tolerance excluded for `TPS73601`.
+- `load_regulation` picks the first row (`1mA..400mA`, `0.002 %/mA`); second row (`10mA..400mA`) is `0.0005 %/mA`.
+- `adjust_range` takes `1.20V to 5.5V` from p1 because p6 prints formulas (`VFB` to `5.5 - VDO`). `ambient` `-40C..125C` comes from Addendum `Op temp`.
+- `input_capacitor` (`0.1 µF` recommended p20; `0.1–1 µF` optional p21) and `output_capacitor` (`0 µF` min) are optional for stability; note `COUT*ESR >= 50 nΩ·F` caveat (p21).
+- `reverse` is `blocked` when EN is low; note `TPS73601` allows reverse current if `VFB > VIN + 1.0 V`, and legacy silicon with `VOUT < 1.6 V` locks to `VIN` when `VIN <= 1.6 V` (p6 fn 2).
+- `DBV` pad 4 is `NR` on `TPS73633DBVR` and `FB` on `TPS73601DBVR`; `DBV` has no exposed pad (`theta_jc_bottom` N/A).
