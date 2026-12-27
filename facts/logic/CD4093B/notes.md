@@ -1,0 +1,8 @@
+- TI SCHS115D (acquired from Harris Semiconductor, revised Sep 2003) with Package Option Addendum dated 18-Sep-2026 (21 PDF pages).
+- `source.csv` lists SOIC-14 (`D`) orderables only (`CD4093BM96`, `CD4093BM`, obsolete `CD4093BMT`), omitting `.A`/`E4`/`G4` lead-finish variants and other packages (`E`, `F`, `F3A`, `NSR`, `PW`, `PWR`).
+- `max` output current on `J K L M` uses `IOL Min.` (same magnitude as `IOH Min.`) at highest supply (`VDD = 15 V`), worst-case `+125 C` (`2.4 mA`; at `25 C` min is `3.4 mA`).
+- `watts` is `-`: page 1 prints `100 mW` per output transistor, not whole-package dissipation at 25 C.
+- `input_rise`/`input_fall` use table condition `a` (one input driven, other tied to `VDD`), printed first; condition `b` (both inputs tied together) gives higher thresholds (5 V: VP 2.6/3.3/4 V, VN 1.4/2.3/3.2 V; 10 V: VP 5.6/7/8.2 V, VN 3.4/5.1/6.6 V; 15 V: VP 6.3/9.4/12.7 V, VN 4.8/7.3/9.6 V).
+- `VOH Min.` at `VDD = 15 V` leaves `+25 C TYP.` blank (copied as `-`).
+- Absolute max DC input current is ±10 mA per input; `junction` and `esd-hbm` are not specified in this datasheet.
+- `D0014A` outline (p.17) prints `6.2 / 5.8` mm with `TYP` for overall span, entered as `5.8` min / `6.2` max; `p.18` gives land pattern `(5.4)` mm center-to-center.

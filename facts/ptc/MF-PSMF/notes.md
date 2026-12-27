@@ -1,0 +1,7 @@
+- Official Bourns datasheet (Rev. O 05/17, pages 1-4) served by LCSC with an appended Mouser distributor link page (page 5).
+- Pages 1-4 list 7 models without the `-2` packing suffix (MF-PSMF010X, MF-PSMF010/24X, MF-PSMF020X, MF-PSMF035X, MF-PSMF050X, MF-PSMF075X, MF-PSMF110X); page 3 gives the How to Order key (`-2 = Tape and Reel`, 3000 pcs per reel on page 2). Only the two requested numbers are listed in source.csv; page 5 (distributor addendum) lists 6 `-2` numbers (omitting 010/24X).
+- MF-PSMF050X-2 and MF-PSMF110X-2 have different height `C`: 0.48..0.85 mm (0805-0.85) vs 0.75..1.25 mm (0805-1.25), so two cases are recorded.
+- Terminals span the full body width B with castellations/notches on the ends; no separate lead_width dimension is printed.
+- Page 1 electrical characteristics are specified at 23 C; Ihold and Itrip carry no MIN/MAX column labels (Itrip placed in typical; hold in typical in thermal derating chart).
+- Page 3 solder reflow notes mistakenly say "MF-FSML models cannot be wave soldered or hand soldered" (copy-paste typo by Bourns in this revision).
+- Tape/reel specifications on page 4 confirm K0 differs between 050X (0.95 ± 0.10 mm) and 110X (1.25 ± 0.10 mm) to match their different heights.

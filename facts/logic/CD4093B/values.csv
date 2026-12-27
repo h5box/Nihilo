@@ -1,0 +1,38 @@
+item,least,typical,most,unit,condition,page
+function,-,nand,-,-,-,1
+gates,-,4,-,x,-,1
+gate_inputs,-,2,-,x,-,1
+output,-,push-pull,-,-,-,1
+enable_level,-,none,-,-,-,1
+output_low,-,0,0.05,V,vcc=5V isink=-,3
+output_low,-,0,0.05,V,vcc=10V isink=-,3
+output_low,-,0,0.05,V,vcc=15V isink=-,3
+output_high,4.95,5,-,V,vcc=5V isource=-,3
+output_high,9.95,10,-,V,vcc=10V isource=-,3
+output_high,14.95,-,-,V,vcc=15V isource=-,3
+delay,-,190,380,ns,vcc=5V;cl=50pF,3
+delay,-,90,180,ns,vcc=10V;cl=50pF,3
+delay,-,65,130,ns,vcc=15V;cl=50pF,3
+supply_current,-,0.04,600,uA,vcc=20V,2
+supply_current_step,-,-,-,-,vcc=-,-
+input_capacitance,-,5,7.5,pF,-,3
+off_current,-,-,-,-,-,-
+above_supply,-,no,-,-,-,1
+input_high,-,-,-,-,pin=- vcc=-,-
+input_low,-,-,-,-,pin=- vcc=-,-
+input_rise,2.2,2.9,3.6,V,pin=A/B/C/D/E/F/G/H vcc=5V;single input,2
+input_rise,4.6,5.9,7.1,V,pin=A/B/C/D/E/F/G/H vcc=10V;single input,2
+input_rise,6.8,8.8,10.8,V,pin=A/B/C/D/E/F/G/H vcc=15V;single input,2
+input_fall,0.9,1.9,2.8,V,pin=A/B/C/D/E/F/G/H vcc=5V;single input,2
+input_fall,2.5,3.9,5.2,V,pin=A/B/C/D/E/F/G/H vcc=10V;single input,2
+input_fall,4,5.8,7.4,V,pin=A/B/C/D/E/F/G/H vcc=15V;single input,2
+input_ohms,-,-,-,-,pin=-,-
+input_pull,-,-,-,-,pin=-,-
+input_current,-,0.00001,1,uA,pin=A/B/C/D/E/F/G/H,3
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VDD,-,-,pin=A/B/C/D/E/F/G/H,1

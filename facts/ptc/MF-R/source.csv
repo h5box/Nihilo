@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Bourns,,,,,1
+title,MF-R Series - PTC Resettable Fuses,,,,,1
+document,-,,,,,-
+revision,AO,,,,,8
+date,05/25,,,,,8
+address,https://static.chipdip.ru/lib2/a/799/DOC063799755.pdf,,,,,-
+sha256,b594f04c98490e8c2b96a0793e9f3ea64e1eaf0243724bec6c2dd6070997f480,,,,,-
+pages,10,,,,,-
+number,MF-R050,MF-R050,-40C..85C,bag 500,-,1
+number,MF-R110,MF-R110,-40C..85C,bag 500,amps=1.10A volts=30V,1
+number,MF-R250,MF-R250,-40C..85C,bag 500,amps=2.50A volts=30V,1
+number,MF-R300,MF-R250,-40C..85C,bag 500,amps=3.00A volts=30V,1

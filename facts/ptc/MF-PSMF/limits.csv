@@ -1,0 +1,6 @@
+part,what,pin,low,high,page
+MF-PSMF050X-2,amps,,-,0.50A,1
+MF-PSMF110X-2,amps,,-,1.10A,1
+all,peak-amps,,-,40A,1
+all,volts,,-,6V,1
+all,ambient,,-40C,85C,1

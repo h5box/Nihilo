@@ -1,0 +1,7 @@
+- Each listed model has distinct physical dimensions (MF-R050 Style 1 kinked 7.9x13.7x3.1 mm, 0.51 mm lead; MF-R110 Style 1 kinked 8.9x14.0x3.0 mm, 0.51 mm lead; MF-R250 Style 2 straight 12.0x18.3x3.0 mm, 0.81 mm lead), so three cases are entered.
+- Only MF-R300 shares an exact case (MF-R250) with any listed part and is added to source.csv; MF-R250-0-10 uses Style 3 kinked 0.51 mm leads.
+- Unsuffixed part numbers default to bulk packaging (bag 500 per p6); Tape & Reel (-2) is 3000 pcs (MF-R005..R160) or 1500 pcs (MF-R185..R400), Ammo-Pack (-AP) is 2000 or 1000 pcs.
+- Initial Resistance Max (Rmax: 0.77, 0.18, 0.048 ohm) is not requested by ohms_new (Rmin only); Post-Trip R1max is recorded in ohms_after.
+- No datasheet document number is printed; MFAN 12/18 (p9) is the Application Notice code and C1753 12/14/23R (p10) is the legal disclaimer code.
+- Downloaded PDF carries an "Arrow.com" footer watermark; served from static.chipdip.ru as Bourns MF-R SERIES, REV. AO, 05/25.
+- Note p6 How to Order shows "MF-R 110 - 0 - 14" (kinked leads where straight is standard), though p3/p4 list MF-R110 as Style 1 (kinked standard).

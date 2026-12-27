@@ -1,0 +1,10 @@
+- Document: Nexperia `74HC14; 74HCT14` Rev. 10 (29 Feb 2024), Document ID `74HC_HCT14` (footer p2-p16, Table 12 p14). Downloaded from LCSC (`C5967`).
+- Table 1 (p1) omits packing suffixes `,653` and `,118` and does not state reel counts; it also lists `74HC14D`/`74HC14PW` (CMOS input, 2.0-6.0 V, included in `source.csv`) and `74HC14BQ`/`74HCT14BQ` (DHVQFN14, excluded case).
+- p1 Features bullet says "Wide supply voltage range from 2.0 to 6.0 V", which is for 74HC14 only; Table 5 (p3) limits 74HCT14 VCC to 4.5-5.5 V.
+- ESD (p1): HBM exceeds 2000 V (JS-001 class 2); CDM exceeds 1000 V (JS-002 class C3).
+- Table 4 (p3) has no dedicated VI/VO rows; `-0.5V` and `VCC+0.5V` come from IIK/IOK/IO Conditions and footnote [1] (exceedable if clamping current IIK/IOK ≤ ±20 mA is observed). Other ratings: IO ±25 mA, ICC 50 mA, IGND -50 mA, Tstg -65..150 °C.
+- `Ptot` is 500 mW for all packages; footnote [2] (p3) derates SO14 linearly by 10.1 mW/K above 100 °C and TSSOP14 by 7.3 mW/K above 81 °C. Neither RθJA nor Tj(max) is printed.
+- `above_supply` is `no`: Table 5 limits VI to VCC and inputs have clamp diodes; p1 notes voltages above VCC require external current-limiting resistors.
+- `output=push-pull` is inferred from Table 3 (H/L, no Z) and Table 6 (active VOH/VOL sourcing/sinking); `max` uses the largest VOL test current (4.0 mA, Table 6 p4).
+- Schmitt hysteresis VH (Table 10, p7): 0.4 min / 0.56 typ V at VCC=4.5 V; 0.4 min / 0.6 typ V at VCC=5.5 V (across -40..125 °C).
+- No recommended land pattern is included in the datasheet (`land_*` all `-`); package outline notes exclude 0.15 mm max protrusions per side (and 0.25 mm interlead on E of TSSOP14).

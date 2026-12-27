@@ -1,0 +1,15 @@
+pad,name,kind
+1,A,input
+2,G,output
+3,B,input
+4,H,output
+5,C,input
+6,I,output
+7,VSS,ground
+8,J,output
+9,D,input
+10,K,output
+11,E,input
+12,L,output
+13,F,input
+14,VDD,power-in
