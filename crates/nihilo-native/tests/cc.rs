@@ -247,3 +247,32 @@ fn a_clang_that_is_killed() {
         assert!(d.has_errors() && d.0[0].message.contains("b.c") && d.0[0].message.contains("signal"), "{d:?}");
     }
 }
+
+/// As `apt install clang-18 lld-18` leaves them: beside `clang-18` there is no `wasm-ld`, but where both are installed.
+#[cfg(target_os = "linux")]
+#[test]
+fn finds_the_linker_for_a_page_where_clang_is_installed() {
+    const ALONE: &str = "NIHILO_TEST_CLANG_ALONE";
+    if std::env::var_os(ALONE).is_some() {
+        let cc = Cc::new(&cache("cc-alone")).unwrap();
+        let linker = cc.wasm_linker().unwrap().unwrap();
+        assert!(linker.is_file(), "{linker:?}");
+        let src = cc.directory([("page.c", "int seven(void) { return 7; }\n")]).unwrap();
+        let target = "--target=wasm32-unknown-unknown";
+        let object = cc.object(&src.join("page.c"), &[target, "-O1"], Key::Path).unwrap().path;
+        let flags = [target, &format!("-fuse-ld={}", linker.display()), "-nostdlib", "-Wl,--no-entry", "-Wl,--export=seven"];
+        let page = cc.link(&[object], &flags, "wasm").unwrap();
+        assert_eq!(std::fs::read(page).unwrap()[..4], *b"\0asm");
+        return;
+    }
+    let clang = std::env::var("NIHILO_CLANG").unwrap_or("clang".into());
+    let paths = std::env::var_os("PATH").unwrap();
+    let clang = std::env::split_paths(&paths).map(|p| p.join(&clang)).find(|p| p.is_file()).unwrap().canonicalize().unwrap();
+    let alone = cache("cc-alone-bin");
+    std::fs::create_dir_all(&alone).unwrap();
+    std::os::unix::fs::symlink(clang, alone.join("clang")).unwrap();
+    let mut again = Command::new(std::env::current_exe().unwrap());
+    again.args(["--exact", "finds_the_linker_for_a_page_where_clang_is_installed"]).env(ALONE, "1");
+    let out = again.env("NIHILO_CLANG", alone.join("clang")).env("PATH", &alone).output().unwrap();
+    assert!(out.status.success(), "{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+}

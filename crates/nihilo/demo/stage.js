@@ -32,6 +32,8 @@ precision highp float;
 precision highp int;
 precision highp sampler3D;
 precision highp sampler2DShadow;
+// A direction of no length looks up: what is not a number makes black dots, or worse.
+vec3 unit(vec3 v) { float l = dot(v, v); return l > 1e-12 ? v * inversesqrt(l) : vec3(0., 0., 1.); }
 `;
 /** The whole surface of a target. */
 const SHEET = `${HEAD}
@@ -154,7 +156,7 @@ vec3 room(vec3 d, float rough, float open) {
   float face = dot(d, keyAt);
   if (face > .05) {
     vec2 q = vec2(dot(d, keySide), dot(d, keyOver)) / face;
-    vec2 edge = smoothstep(keySize + soft, keySize - soft, abs(q));
+    vec2 edge = 1. - smoothstep(keySize - soft, keySize + soft, abs(q));
     float pane = edge.x * edge.y;
     // The bars of the window, which only a glossy thing shows.
     float bars = smoothstep(.0, .03 + soft, abs(q.x) - .012) * smoothstep(.0, .03 + soft, abs(q.y - keySize.y * .3) - .012);
@@ -163,7 +165,7 @@ vec3 room(vec3 d, float rough, float open) {
     c += keyLight * 2.3 * pane * spread * open;
   }
   float near = acos(clamp(dot(d, lampAt), -1., 1.));
-  float disc = smoothstep(lampSize + soft, max(lampSize - soft, 0.), near);
+  float disc = 1. - smoothstep(max(lampSize - soft, 0.), lampSize + soft, near);
   c += lampLight * 9. * disc * (lampSize * lampSize) / ((lampSize + soft) * (lampSize + soft)) * open;
   return c;
 }
@@ -250,7 +252,7 @@ void main() {
   vec4 seen = smoothed(u) * floorOver;
   float edge = max(abs(u.x - .5), abs(u.y - .5));
   seen = mix(seen, vec4(keyAt.z, .5, lampAt.z, 0.), smoothstep(.46, .5, edge));
-  vec3 toEye = normalize(eye - spot);
+  vec3 toEye = unit(eye - spot);
   vec4 w = texture(wood, spot.xy / vec2(480., 240.));
   vec3 base = pow(w.rgb, vec3(2.2));
   vec3 n = normalize(vec3((texture(grain, spot.xy / vec2(60., 9.)).xy - .5) * .05, 1.));
@@ -258,7 +260,7 @@ void main() {
   vec3 light = keyLight * seen.r * key * fallKey(spot) + domeLight * seen.g * 2. + lampLight * seen.b * fallLamp(spot) * 2.2;
   light += glowing(spot, n);
   vec3 c = base * light;
-  float glance = 1. - max(dot(n, toEye), 0.);
+  float glance = 1. - clamp(dot(n, toEye), 0., 1.);
   float f = .04 + .96 * pow(glance, 5.) * (1. - w.a);
   c += room(reflect(-toEye, n), w.a, seen.r / max(keyAt.z, .1)) * f * mix(.25, 1., min(seen.g * 2., 1.));
   c = mix(c, backdrop, smoothstep(far * .35, far, length(spot.xy - eye.xy * .15)));
@@ -270,8 +272,10 @@ layout(location = 0) in vec3 place;
 layout(location = 1) in vec3 normal;
 layout(location = 2) in vec4 paint;
 layout(location = 3) in uvec4 what;
+layout(location = 4) in vec4 other; // of a strip that closes a gap: its other end, and the side of this corner; else 0
 uniform mat4 lens;
 uniform vec3 move;
+uniform vec2 dots; // half the width and height of the picture
 uniform float pressed[16];
 // Centroid: a dot that a wall covers only in part must not be given a height beyond the wall.
 centroid out vec3 spot, still, facing;
@@ -281,12 +285,19 @@ void main() {
   still = place;
   spot = place + move;
   // What moves under a finger, by the number of its button.
-  if (what.y > 0u) spot.z -= pressed[int(what.y) - 1] * ${TRAVEL};
+  vec3 down = vec3(0., 0., what.y > 0u ? pressed[int(what.y) - 1] * ${TRAVEL} : 0.);
+  spot -= down;
   facing = normal;
   colour = paint;
   flags = int(what.x);
   part = int(what.z) + 256 * int(what.w);
   gl_Position = lens * vec4(spot, 1.);
+  if (other.w != 0.) {
+    vec4 end = lens * vec4(other.xyz + move - down, 1.);
+    vec2 way = (end.xy / end.w - gl_Position.xy / gl_Position.w) * dots;
+    way = dot(way, way) > 1e-8 ? normalize(way) : vec2(1., 0.);
+    gl_Position.xy += (vec2(-way.y, way.x) * other.w * .75 - way * .5) / dots * gl_Position.w;
+  }
 }`;
 const BODY_FRAGMENT = `${HEAD}
 centroid in vec3 spot, still, facing;
@@ -301,8 +312,8 @@ uniform vec4 board; // width, height, margin of the pictures, radius of the corn
 uniform vec3 origin, metal;
 uniform vec4 tint;
 uniform mat4 lens;
-uniform float back;
-uniform vec4 torch; // by night over an open device: how bright, and how far
+uniform float back; // mm
+uniform vec4 torch; // over an open device where no other light has been worked out: how bright, and how far
 out vec4 result;
 ${ROOM}
 ${GLOW}
@@ -317,7 +328,7 @@ vec3 painted(vec2 p, bool top) {
 }
 void main() {
   if (here < 1. && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) > here) discard;
-  vec3 n = normalize(facing), toEye = normalize(eye - spot);
+  vec3 n = unit(facing), toEye = unit(eye - spot);
   // Triangles without an area, which close gaps, face where a neighbour does. At the outline that may be the wall behind.
   if (dot(n, toEye) < -.1) discard;
   // How far away it is, from where it is: for a wall that is seen from its edge the card itself does not know that well, and such
@@ -337,8 +348,8 @@ void main() {
     // The fine grain of plastic, which one sees from near only.
     vec3 a = abs(n);
     vec2 g = (texture(grain, (a.z > .6 ? still.xy : a.x > a.y ? still.yz : still.xz) / 9.).xy - .5) * .34 * near;
-    vec3 t = a.z > .6 ? vec3(1., 0., 0.) : vec3(0., 0., 1.), b = normalize(cross(n, t));
-    n = normalize(n + cross(b, n) * g.x + b * g.y);
+    vec3 t = a.z > .6 ? vec3(1., 0., 0.) : vec3(0., 0., 1.), b = unit(cross(n, t));
+    n = unit(n + cross(b, n) * g.x + b * g.y);
   }
   // From the grid, a little above the surface: the places inside of a body are dark.
   vec3 u = (spot + n * cell * 1.15 - low) / span;
@@ -353,7 +364,7 @@ void main() {
   light += glowing(spot, n);
   light += torch.rgb * (.25 + .75 * max(dot(n, toEye), 0.)) * exp(-dot(spot.xy, spot.xy) / (torch.w * torch.w));
   vec3 f0 = mix(vec3(.04), base, shiny);
-  float glance = 1. - max(dot(n, toEye), 0.);
+  float glance = 1. - clamp(dot(n, toEye), 0., 1.);
   vec3 f = f0 + (max(vec3(1. - rough), f0) - f0) * pow(glance, 5.);
   float open = smoothstep(.05, .8, d.x);
   vec3 c = base * (1. - shiny) * light + room(reflect(-toEye, n), rough, clamp(max(s.r, s.g * night), 0., 1.)) * f * open;
@@ -380,7 +391,7 @@ out vec4 result;
 void main() {
   vec2 at = vec2(uv.x, 1. - uv.y), p = at * dots, wide = fwidth(p);
   vec3 c = texture(picture, at).rgb;
-  vec2 to = abs(fract(p) - .5), gap = smoothstep(.5 - wide * .75 - .02, .5 + wide * .25 - .05, to);
+  vec2 to = abs(fract(p) - .5), low = .48 - wide * .75, gap = smoothstep(low, max(.45 + wide * .25, low + .02), to);
   float seen = 1. - smoothstep(.18, .4, max(wide.x, wide.y));
   if (!paper) c *= 1. - .75 * seen * max(gap.x, gap.y);
   result = vec4(pow(c, vec3(.9)) * power, paper ? 1. : 0.);
@@ -404,7 +415,7 @@ out vec4 result;
 void main() {
   float r = length(u), s = 0.;
   if (form == 0) s = pow(max(1. - r, 0.), 2.2);
-  else s = smoothstep(turn, .0, abs(r - .8)); // a ring, as thick as turn says
+  else s = 1. - smoothstep(0., turn, abs(r - .8)); // a ring, as thick as turn says
   result = tint * s;
 }`;
 
@@ -425,7 +436,7 @@ const SPLINTER = 0.03;
 /** Takes the splinters out of a body that is made of cuts and sums. A graphics card cannot say how far away a splinter is: it
  *  shines through what lies before it. Triangles that go lie in one point afterwards, and nothing of them is drawn. Returns
  *  the sides, as pairs of corners, that no other triangle shares: between them one would see through the body here and there,
- *  and a line that is drawn along them closes that. */
+ *  which strips() closes. */
 function weld(floats, { first, count }) {
   const step = BYTES / 4, at = (v) => [floats[v * step], floats[v * step + 1], floats[v * step + 2]], key = (p) => p.map((c) => Math.round(c * 500)).join();
   const to = new Map(), place = new Map(), find = (k) => { while (to.has(k)) k = to.get(k); return k; };
@@ -446,6 +457,27 @@ function weld(floats, { first, count }) {
     if (k[0] !== k[1]) for (let i = 0; i < 3; i++) sides.set(`${k[i]}|${k[(i + 1) % 3]}`, [first + t + i, first + t + ((i + 1) % 3)]);
   }
   return [...sides].filter(([k]) => { const [a, b] = k.split("|"); return !sides.has(`${b}|${a}`); }).flatMap(([, pair]) => pair);
+}
+/** So far behind the faces beside it lies what closes a gap between them, mm. */
+const BEHIND = 0.3;
+/** Two triangles along each of these sides, whose corners the graphics card moves apart: one dot and a half on the screen, for a strip
+ *  of fixed width would be too narrow from afar and stand out from near. After each corner stand the other end and its side. Not lines:
+ *  under Direct3D 11, on which browsers draw on Windows, lines of this program came out as large black triangles. */
+function strips(floats, pairs) {
+  const own = BYTES / 4, step = own + 4, out = new Float32Array(3 * pairs.length * step);
+  // Copied as whole numbers: bytes that happen to be no number have to stay what they are.
+  const [from, to] = [new Uint32Array(floats.buffer), new Uint32Array(out.buffer)];
+  let at = 0;
+  for (let i = 0; i < pairs.length; i += 2) {
+    const [a, b] = [pairs[i], pairs[i + 1]];
+    // The way to the other end turns round at the second one, and so does the side.
+    for (const [one, other, side] of [[a, b, 1], [a, b, -1], [b, a, -1], [a, b, -1], [b, a, 1], [b, a, -1]]) {
+      to.set(from.subarray(one * own, (one + 1) * own), at);
+      out.set([...floats.subarray(other * own, other * own + 3), side], at + own);
+      at += step;
+    }
+  }
+  return out;
 }
 /** Higher steps than this, in mm, are seen as steps. */
 const STEP = 0.25;
@@ -502,7 +534,7 @@ class Stage {
     this.makeTextures();
     this.makeTargets();
     const turn = this.turnHome;
-    this.state = { night: 0, nightTo: 0, lid: 1, lidTo: 1, turn: turn - 0.3, turnTo: turn, tilt: 0.75, tiltTo: 1.05, zoom: 0.84, zoomTo: 1, spinning: 0 };
+    this.state = { night: 0, nightTo: 0, lid: 1, lidTo: 1, turn: turn - 0.3, turnTo: turn, tilt: 0.75, tiltTo: 1.05, zoom: 0.84, zoomTo: 1, spinning: 0, stale: 0 };
     this.calm = 0.42;
     this.pressed = new Float32Array(16);
     this.pressedTo = new Float32Array(16);
@@ -539,7 +571,7 @@ class Stage {
 
   /** The device, moved so that its middle stands over the origin and its lowest point on the table. */
   takeDevice() {
-    const { gl, model, setup } = this, made = build(model), { floats, bytes, bodies, groups } = made;
+    const { model, setup } = this, made = build(model), { floats, bytes, bodies, groups } = made;
     const low = [0, 1, 2].map((k) => Math.min(...bodies.map((b) => b.low[k]))), high = [0, 1, 2].map((k) => Math.max(...bodies.map((b) => b.high[k])));
     const shift = [-(low[0] + high[0]) / 2, -(low[1] + high[1]) / 2, -low[2]];
     for (let i = 0; i < floats.length; i += BYTES / 4) for (let k = 0; k < 3; k++) floats[i + k] += shift[k];
@@ -575,12 +607,7 @@ class Stage {
     this.turnHome = (read ? Math.atan2(read.x[1], read.x[0]) : 0) - 0.24;
     this.groups = groups;
     this.device = this.bodyOf(floats);
-    this.seams = [];
-    seams.reduce((from, s, i) => ((this.seams[i] = [from, s.length]), from + s.length), 0);
-    gl.bindVertexArray(this.device.shape);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(seams.flat()), gl.STATIC_DRAW);
-    gl.bindVertexArray(null);
+    this.strips = seams.map((s) => (s.length ? this.bodyOf(strips(floats, s), BYTES + 16) : null));
     this.shine = new Float32Array(4 * Math.max(setup.parts.length, 1));
   }
   /** From the frame of a part to the scene. */
@@ -594,18 +621,19 @@ class Stage {
   }
 
   /** Corners as build() of view/bodies.js writes them, on the graphics card. */
-  bodyOf(data) {
+  bodyOf(data, step = BYTES) {
     const { gl } = this, shape = gl.createVertexArray(), buffer = gl.createBuffer();
     gl.bindVertexArray(shape);
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
     for (const at of [0, 1, 2, 3]) gl.enableVertexAttribArray(at);
-    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, BYTES, 0);
-    gl.vertexAttribPointer(1, 3, gl.BYTE, true, BYTES, 12);
-    gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, BYTES, 16);
-    gl.vertexAttribIPointer(3, 4, gl.UNSIGNED_BYTE, BYTES, 20);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, step, 0);
+    gl.vertexAttribPointer(1, 3, gl.BYTE, true, step, 12);
+    gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, step, 16);
+    gl.vertexAttribIPointer(3, 4, gl.UNSIGNED_BYTE, step, 20);
+    if (step > BYTES) gl.enableVertexAttribArray(4), gl.vertexAttribPointer(4, 4, gl.FLOAT, false, step, BYTES);
     gl.bindVertexArray(null);
-    return { shape, buffer, count: data.byteLength / BYTES };
+    return { shape, buffer, count: data.byteLength / step };
   }
   /** The same from a shape of shapes.js. */
   thing(shape) {
@@ -745,10 +773,11 @@ class Stage {
     if (now) this.lights(48);
   }
 
-  /** What throws shadows, or all that is drawn. */
-  each(draw) {
-    const { groups, state } = this, up = [0, 0, (1 - state.lid) * (this.tall + 0.5 * this.size)];
-    groups.forEach((g, i) => { if (g.count && ((i !== 1 && i !== 4) || state.lid > 0.02)) draw(this.device.shape, g.first, g.count, i === 1 ? up : [0, 0, 0], i === 1 || i === 4 ? smooth(state.lid) : 1, this.seams[i]); });
+  /** All that is drawn, or, where everything comes to rest, what throws shadows: a fast card has worked out the light before the lid
+   *  is down, and a lid in the air would leave its shadow on itself. */
+  each(draw, rest) {
+    const { groups, state } = this, lid = rest ? state.lidTo : state.lid, up = [0, 0, (1 - lid) * (this.tall + 0.5 * this.size)];
+    groups.forEach((g, i) => { if (g.count && ((i !== 1 && i !== 4) || lid > 0.02)) draw(this.device.shape, g.first, g.count, i === 1 ? up : [0, 0, 0], i === 1 || i === 4 ? smooth(lid) : 1, this.strips[i]); });
     for (const t of [this.things, ...this.wires]) if (t) draw(t.shape, 0, t.count, [0, 0, 0], 1);
   }
 
@@ -769,12 +798,11 @@ class Stage {
       gl.uniformMatrix4fv(programs.shade.at("sun"), false, sun);
       gl.enable(gl.POLYGON_OFFSET_FILL);
       gl.polygonOffset(1.5, 2);
-      this.each((shape, first, n, move, here) => {
-        if (here < 0.5) return; // a lid that is on its way out
+      this.each((shape, first, n, move) => {
         gl.uniform3fv(programs.shade.at("move"), move);
         gl.bindVertexArray(shape);
         gl.drawArrays(gl.TRIANGLES, first, n);
-      });
+      }, true);
       gl.disable(gl.POLYGON_OFFSET_FILL);
       gl.disable(gl.DEPTH_TEST);
       gl.enable(gl.BLEND);
@@ -998,6 +1026,7 @@ class Stage {
     go(s, "tilt", s.tiltTo, this.calm ?? 0.07);
     go(s, "zoom", s.zoomTo, this.calm ?? 0.09);
     go(s, "night", s.nightTo, 0.28);
+    go(s, "stale", this.adds && this.working !== this.sums[this.shown] ? 1 : 0, 0.2);
     if (s.turn === s.turnTo && s.zoom === s.zoomTo) this.calm = null;
     this.pressedTo.forEach((to, i) => go(this.pressed, i, to, 0.022));
     for (const l of this.lamps) {
@@ -1136,25 +1165,29 @@ class Stage {
     gl.uniform1f(at("cell"), this.cell[0]);
     gl.uniform1f(at("near"), clamp((canvas.height / (far * 2 * LENS) - 3) / 12, 0, 1));
     gl.uniform1fv(at("pressed[0]"), this.pressed);
+    gl.uniform2f(at("dots"), canvas.width / 2, canvas.height / 2);
+    gl.vertexAttrib4f(4, 0, 0, 0, 0);
     const b = this.model.board;
     gl.uniform4fv(at("board"), [b.width, b.height, b.margin, b.corner]);
     gl.uniform3fv(at("origin"), this.shift);
     gl.uniform3fv(at("metal"), b.metal.map((v) => linear(v / 255)));
     gl.uniform4fv(at("tint"), this.tint ?? [0, 0, 0, 0]);
-    // Somebody who opens it by night brings a little light along.
-    const open = this.cased ? n * (1 - state.lid) : 0;
+    // Somebody who opens it by night brings a little light along. By day that is what one sees by until a slow card has worked out
+    // how the room shines into the open device.
+    const open = this.cased ? mix(state.stale * 2.4, 1, n) * (1 - state.lid) : 0;
     gl.uniform4fv(at("torch"), [0.3 * open, 0.29 * open, 0.26 * open, 1.6 * this.size]);
     gl.uniformMatrix4fv(at("lens"), false, m);
     gl.depthFunc(gl.LEQUAL);
-    this.each((shape, first, count, move, here, seams) => {
+    this.each((shape, first, count, move, here, strip) => {
       gl.uniform3fv(at("move"), move);
       gl.uniform1f(at("here"), here);
       gl.bindVertexArray(shape);
       gl.drawArrays(gl.TRIANGLES, first, count);
-      if (!seams?.[1]) return;
-      // Behind what is there, so that they show in the gaps alone and not as a dotted line on the face beside them.
-      gl.uniform1f(at("back"), 0.3);
-      gl.drawElements(gl.LINES, seams[1], gl.UNSIGNED_INT, 4 * seams[0]);
+      if (!strip) return;
+      // Behind what is there, so that it shows in the gap alone and not as a dotted line on the face beside it.
+      gl.uniform1f(at("back"), BEHIND);
+      gl.bindVertexArray(strip.shape);
+      gl.drawArrays(gl.TRIANGLES, 0, strip.count);
       gl.uniform1f(at("back"), 0);
     });
 

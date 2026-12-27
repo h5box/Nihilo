@@ -31,6 +31,30 @@ computed. Compiled for this computer, with a bridge of mean voltages and its mot
 A plug has the volts that it bears, the current that it takes at each of them and with what the firmware does at that moment, what a braking motor gives back, what rushes in
 at the start, and its messages. The resistance and the coil of the wires stay in the cable.
 
+## To look at and to judge are two things
+
+A wish of the owner, 27 December: what people watch has to be fast, and may be coarse; whether something is right is asked of the exact run. Until then a motor in its small
+form had to say what the full run says, period of 50 us by period, while a machine of many joints was played. That is what made machines slow, and nobody who watches a robot sees it.
+So whatever has a motor is taken apart:
+
+| | what is computed | how fast | what it may say |
+|---|---|---|---|
+| **watch** | the bodies, the plan of the machine, and each joint as a few numbers: stiffness, damping, delay, the limits of torque, speed and acceleration, loss and play of the gear, warmth, and how all of that follows its supply | a machine of 32 joints several times as fast as the clock on one core | how it moves. Never that it passes: each picture and each number says that it is for watching, and how far such a joint was from the full one when it was made |
+| **judge** | one joint alone, in full, or with every pulse, through the worst seconds that somebody has watched: the torque, speed and supply at this joint, written down while the machine moved | as long as it takes, all joints side by side on as many machines as there are | everything that is said today |
+
+- The numbers of a joint come out of runs of the full joint, once for each kind of joint and not for each machine (`nihilo_motion::reduced`, `rt/nh_reduced.h`). Beside them stands how far they are apart, in degrees.
+- What joints do to one another stays: the volts at the end of the cable, by the sum of the currents, and the time that an order needs on the bus.
+- The way back is the point of it: a joint that is asked for more than its numbers were made for is named with its second, and that second is what `judge` plays.
+- A learned gait needs thousands of machines at a time. The joint is a function without a pointer or a branch over its past, so that a graphics card can step it beside the bodies. Which program does that is
+  open; nobody has tried one here.
+
+Measured on 27 December on one busy core: 40 joints of a few numbers 500 times as fast as the clock at steps of 1 ms, 60 joints with the real control of `joint24`, compiled for this computer, twice
+(four times when nothing else runs), and in MuJoCo a body of 32 hinges with two feet on the floor 54 times. A run of `examples/arm6` in full takes some 130 s for one. What electronics add to how an arm moves was measured on 25 December:
+0 to 2 mm at the hand, the servo the rest ([docs/CONTROLLER.md](../docs/CONTROLLER.md)). `nh_reduced` was held against a simulated servo so far, 0.3 degrees apart at most, not against `joint24`; and it knows no loss of a gear.
+
+Boards without a motor stay with the rules below. What they have been given for a board with a bridge (four full runs, the noise off, seven spoilt forms) is kept for whoever wants
+the small form of a single joint, and holds no machine up any more.
+
 ## Who makes it
 
 The program, out of a board that has passed; nobody writes one, and whoever designs a device need not know that it exists.
@@ -57,8 +81,8 @@ The form belongs to the hash of source, firmware, packages and program, and is m
 | | played | has to hold |
 |---|---|---|
 | 1 | `sentinel` and three blind devices without a motor, alone | in all their scenarios: every promise, the words and lines of the text and their order, the pictures, tones and messages as in full; numbers as said below; the current of the supply within 5 %; 30 times the clock on one core |
-| 2 | `joint24` on its bench | torque within 2 %, messages as in full, current within 5 %; twice the clock on one core |
-| 3 | `arm6` | the hand within 0.5 mm of the full run in `move`, as fast as the clock on four cores; `stop` and `cable-cut` open the boards by themselves and say what the full run says |
+| 2 | `joint24` for watching: a few numbers, made from its full runs | it says how far it is apart, also in a run that it was not made from: 1 degree at most, torque within 10 %; 100 times the clock on one core |
+| 3 | `arm6` for watching, then a made-up body of 32 joints | twice as fast as the clock on one core, the hand within 5 mm of the full run in `move`; the worst second of a joint is written down, and `joint24` alone plays it in full |
 | 4 | 60 modules of `blind/busbar-thermometer`, as many as its owner wants, at one cable of 60 m, with the one that reads them | as fast as the clock; one is dead, one wire is cut, two have the same address: as four modules in full say it |
 | 5 | small forms spoilt on purpose: half the loss, a wrong delay, a range too wide, a message too late | the comparison refuses each |
 
@@ -129,9 +153,9 @@ It goes into this week by a wish of the owner, 26 December. Until always means 1
 | until | what | who |
 |---|---|---|
 | 28 December | boards without a motor: the rules, the comparison, the range, and a word on the command line that plays a device in its small form; line 1 of the table above, and what of line 5 concerns it | simulation |
-| 29 December | bridge and motor: line 2, with the firmware from its source. `registry/firmware/foc/played.c` already runs the control of a joint in this way; `nh_reduced` holds what is known of a joint without its circuit | simulation, with robots |
+| 29 December | a joint as a few numbers: line 2, and a machine that is played with such joints: `arm6` of line 3 | simulation makes the numbers, robots the machine |
 | 30 December | a machine in a machine, names over several levels, and what adds up: price, weight, amperes, cables; line 4 | robots; simulation for the run |
-| 31 December | boards that open by themselves, `arm6` as fast as the clock: line 3, the rest of line 5 | simulation, robots |
+| 31 December | a body of 32 joints for watching; the worst second of a joint goes back to the full run: the rest of line 3; line 5 for boards without a motor | robots, simulation |
 | afterwards | where no rule finds the small form of a part, its package brings one, and what it lacks is told by name | parts |
 | from 27 December on | the page on which a device can be tried is made from the small form by one command, from the sample in [page](page/README.md): the boards have hands free earlier than thought | boards |
 

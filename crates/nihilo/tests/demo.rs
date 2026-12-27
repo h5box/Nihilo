@@ -2,6 +2,9 @@
 //! of this machine. Texts, faults and pictures have to be the same, and what lamps and sounders do has to be what the voltages
 //! at them say.
 
+mod cli;
+
+use cli::{Dir, nihilo};
 use nihilo::demo::{Deed, SIMULATOR, Setup, Story};
 use nihilo::small::Tried;
 use nihilo_ir::{Action, Design, Fidelity, Scenario, SimReport, Wave};
@@ -205,4 +208,39 @@ fn hand_warmer() {
 #[test]
 fn light_bar() {
     plays("blind/light-bar");
+}
+
+/// Browsers on Windows draw on Direct3D 11, and there lines of the program that paints the bodies came out as large black triangles.
+#[test]
+fn nothing_is_drawn_as_a_line() {
+    let stage = include_str!("../demo/stage.js");
+    assert!(stage.contains("gl.TRIANGLES") && !stage.contains("gl.LINES") && !stage.contains("gl.LINE_"));
+}
+
+/// The page in a browser, on two makes of graphics that need no card: no large black pieces from any side, and a lid that comes down and a
+/// lamp that goes on leave none either.
+#[test]
+fn no_black_pieces() {
+    let ask = "process.exit(require('fs').existsSync(require('playwright').chromium.executablePath()) ? 0 : 1)";
+    if !Command::new("node").args(["-e", ask]).output().is_ok_and(|o| o.status.success()) {
+        println!("node, Playwright or its Chromium is not installed: nobody has looked at the page");
+        return;
+    }
+    let dir = Dir::new("look");
+    let from = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/sentinel");
+    for part in ["hw", "fw"] {
+        std::fs::create_dir(dir.0.join(part)).unwrap();
+        for file in std::fs::read_dir(from.join(part)).unwrap().map(|f| f.unwrap().path()) {
+            std::fs::copy(&file, dir.0.join(part).join(file.file_name().unwrap())).unwrap();
+        }
+    }
+    std::fs::copy(from.join("nihilo.toml"), dir.0.join("nihilo.toml")).unwrap();
+    let made = nihilo(&dir.0, &["demo"]);
+    assert_eq!(made["ok"], true, "{made:#}");
+    let look = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/demo/look.mjs");
+    let out = Command::new("node").arg(look).arg(dir.0.join("build/demo/index.html")).output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let told: Value = serde_json::from_slice(&out.stdout).unwrap();
+    println!("{}", told["numbers"]);
+    assert!(told["problems"].as_array().unwrap().is_empty(), "{:#}", told["problems"]);
 }

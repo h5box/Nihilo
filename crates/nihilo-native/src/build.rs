@@ -96,7 +96,7 @@ pub(crate) fn build_driven(p: &Project, d: &Design, firmware: &[Firmware], bodie
 /// The small form as a module for a page, see `rt/web`.
 pub(crate) fn build_page(p: &Project, d: &Design, firmware: &[Firmware], form: Form) -> Result<PathBuf, Diags> {
     let cc = compiler(p)?;
-    if let Some(what) = cc.lacks_wasm()? {
+    if let Err(what) = cc.wasm_linker()? {
         return Err(Diag::error("T010", format!("clang {what}, and so no page can be made")).help(NO_WEB).into());
     }
     let pieces = small_pieces(d, firmware, form)?;

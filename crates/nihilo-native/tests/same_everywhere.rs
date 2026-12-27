@@ -42,9 +42,10 @@ fn calls(text: &str) -> Vec<String> {
 fn sources(at: &Path, out: &mut Vec<PathBuf>) {
     for e in std::fs::read_dir(at).unwrap().map(|e| e.unwrap().path()) {
         let name = e.file_name().unwrap().to_string_lossy().into_owned();
-        // Firmware is translated from the code of its own processor, and takes nothing from the system.
+        // Firmware is translated from the code of its own processor, and takes nothing from the system. `musl` is the library that a
+        // page brings with it: there it is the system, and the same in every browser.
         if e.is_dir() {
-            if !["build", "test", "firmware", "windows"].contains(&name.as_str()) {
+            if !["build", "test", "firmware", "windows", "musl"].contains(&name.as_str()) {
                 sources(&e, out);
             }
         } else if (name.ends_with(".c") || name.ends_with(".h")) && !name.contains("_drv.") {
