@@ -159,6 +159,7 @@ fn with(d: &Design, l: &Layout, places: &[Place]) -> Layout {
         }
     }
     l.pours.retain(|p| !p.polygons.is_empty());
+    super::route::drawn_once(&mut l.tracks);
     l
 }
 

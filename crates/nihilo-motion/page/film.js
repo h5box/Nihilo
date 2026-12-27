@@ -242,7 +242,8 @@ function filmStage(canvas, film) {
     for (const [x, y] of [[i, -FILM_GRID], [i, FILM_GRID], [-FILM_GRID, i], [FILM_GRID, i]]) floats.push(x, y, 0, 0, 0, 1);
   }
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(floats), gl.STATIC_DRAW);
+  const corners = new Float32Array(floats);
+  gl.bufferData(gl.ARRAY_BUFFER, corners, gl.STATIC_DRAW);
   ["place", "facing"].forEach((name, i) => {
     const at = gl.getAttribLocation(program, name);
     gl.enableVertexAttribArray(at);
@@ -256,10 +257,16 @@ function filmStage(canvas, film) {
     const rows = filmMath.rows(pose.turn);
     gl.uniform4fv(place.pose, rows.flatMap((r, i) => [...r.map((x) => x * size), pose.at[i]]));
   };
+  /** The same, pressed flat on the floor along the light. */
+  const flat = (pose) => {
+    const [x, y, z] = filmMath.rows(pose.turn).map((r, i) => [...r, pose.at[i]]);
+    gl.uniform4fv(place.pose, [...x.map((v, i) => v - 0.45 * z[i]), ...y.map((v, i) => v + 0.6 * z[i]), 0, 0, 0, 0]);
+  };
   return {
-    gl,
-    /** `middle`: what the camera looks at; `colours` of the links that have none of their own; `only`: a single link, for a test; `through`: covers are seen through. */
-    draw(poses, view, square, middle, dark, colours, only = null, through = false) {
+    gl, bodies, corners,
+    /** `middle`: what the camera looks at; `colours` of the links that have none of their own; `only`: a single link, for a test; `through`: covers are seen through; `square`: how
+     * far the lines on the floor are apart, or null; `shadow`: the colour of one on the floor. */
+    draw(poses, view, square, middle, dark, colours, only = null, through = false, shadow = null) {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -274,6 +281,12 @@ function filmStage(canvas, film) {
           gl.drawArrays(gl.TRIANGLES, b.first, b.count);
         }
       };
+      if (shadow) {
+        gl.uniform1f(place.lit, 0);
+        gl.uniform3fv(place.colour, shadow);
+        for (const b of bodies.filter((b) => b.link >= 0)) flat(filmMath.then(poses[b.link], b.pose)), gl.drawArrays(gl.TRIANGLES, b.first, b.count);
+        gl.uniform1f(place.lit, 1);
+      }
       paint((b) => !(through && b.cover));
       if (through) {
         // Only the nearest side of a cover is seen: first how far it is, then its colour.
@@ -286,7 +299,7 @@ function filmStage(canvas, film) {
         gl.disable(gl.BLEND);
         gl.uniform1f(place.solid, 1);
       }
-      if (only !== null) return;
+      if (only !== null || square === null) return;
       // The squares lie still under a camera that moves: they are laid again by whole ones.
       put({ at: [Math.round(middle[0] / square) * square, Math.round(middle[1] / square) * square, 0], turn: [1, 0, 0, 0] }, square);
       gl.uniform1f(place.lit, 0);

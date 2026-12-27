@@ -18,8 +18,8 @@ TEST(blocks_that_do_not_answer) {
     expect_fault("held in reset");
     set(RCC_AHB1RSTR, 0);
     CHECK(get(ODR(B)) == 0);
-    get(0x40023000);
-    expect_fault("CRC is not modelled");
+    get(0x50060800);
+    expect_fault("RNG is not modelled");
     get(0x40015000);
     CHECK(entered() == -13);
     expect_fault("nothing at the address 0x40015000");

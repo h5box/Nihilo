@@ -326,6 +326,8 @@ struct Kept {
     about: String,
     /// kg m2 at the shaft, as its package says.
     rotor: f64,
+    /// Turns of the shaft for one of the joint: the rest is as seen behind it.
+    ratio: f64,
     numbers: Watched,
     tried: Tried,
     /// Of the runs of which the fit knew nothing. Degrees at the worst moment; torque and current as shares of what they were, root of the mean square.
@@ -398,6 +400,7 @@ fn a_joint_in_a_few_numbers() {
     let kept = Kept {
         about: about.into(),
         rotor: ROTOR,
+        ratio: 15.0,
         numbers: joint,
         tried,
         apart: far.into_iter().filter(|(n, _)| ["other", "play", "warm"].contains(&n.as_str())).collect(),
