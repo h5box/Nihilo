@@ -153,11 +153,10 @@
 /* With so many sudden changes between two exchanges only the mean of a current
  * matters. */
 #define MANY_KICKS 3
-/* That mean is over the steps of about this time at least, s. In shorter ones there is nothing to take a mean of: who
- * takes his own steps of a picosecond changes his current a little in each, which is no kick, and what the mean leaves
- * out, the answers to the voltage, are milliamperes there. Every other step with it and every other one without go up
- * and down for ever. */
-#define KICKED 1e-10
+/* It is over about this time at least, s. In less there is nothing to take a mean of: who takes his own steps of a
+ * picosecond changes his current a little in each, which is no kick, and what the mean leaves out, the answers to the
+ * voltage, are milliamperes there. Every other step with it and every other one without go up and down for ever. */
+#define KICKED 1e-11
 /* A step of the supplies that was solved ahead is solved again when more than this
  * share of the charge that may be missing was wrong in it. */
 #define WRONG 0.25

@@ -68,8 +68,7 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
 }
 
 static bool i2c_start(nh_part *p, void *state, int port, bool read) {
-    i2c_switch *s = state;
-    (void)port, (void)read;
+    (void)state, (void)port, (void)read;
     return nh_level(p, PIN_RESET);
 }
 
