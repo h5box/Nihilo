@@ -21,14 +21,14 @@ start. If something is saved while a round goes on, that one ends where it is an
 
 1. The source is **checked**. With a mistake in it the round ends here, and the last device that worked goes on.
 2. Firmware and simulator are **built**. Other values of parts need no building at all.
-3. The **new device gets everything that the old one got**, at the same simulated times: what was set, touched, and sent to its terminals. Then it takes over, at the second at which the old one was. Time
-   stands meanwhile, and `redoing` tells how far it is and what it says. By the clock nobody waits longer than some 4 s for that: if it would take more, long pauses between what was done become shorter, down to 0.1 s,
+3. The **new device gets everything that the old one got**, at the same simulated times: what was set, touched, and sent to its terminals. A scenario that is played begins again as it is in the source now. Then it takes over, at the second at which the old one was. Time
+   stands meanwhile, and `redoing` tells how far it is and what it says. By the clock nobody waits longer than some 4 s for that: if it would take more, long pauses between what was done become shorter, down to 0.1 s, but none within the scenario,
    and it takes over at an earlier second. If that is not enough, only the last value of everything is set. By steps nothing is shortened, and it takes the time that it takes.
    What the new device has no place for is told, and left out. Values that were varied and snapshots are gone: the source counts.
 4. The **page** is drawn: first the parts in their places, then with a small and quick simulation of its own, then with the tracks of the board, and last with what that simulation has been held against the full
    one with. That is done in the background, on Linux at a lower priority than the rest.
 
-A device that is the same but for comments is not begun anew.
+A device whose circuit, firmware and surroundings are as they were is not begun anew: a comment, a case, the outline of the board, a limit, a price or a sentence only change what is drawn and told.
 
 ## Who gets in
 
@@ -57,6 +57,10 @@ and there are no names.
 | `clock` | `"wall"` or `"steps"` |
 | `you` | the number of this guest |
 | `commands` | the number of the guest who commands, or `null` |
+| `rate` | by the clock: simulated seconds for each of its seconds, as `rate` below has set it; else `null` |
+| `can` | which of `play` and `rate` it understands |
+| `world` | what has been done to the device and still is: the last `set`, `load`, `block` and `push` of each name. What is not in it is as at the start |
+| `plays` | the `scenario` that is being played, and `until` when, or `null` |
 | `seconds` | the simulated time |
 | `round`, `stale` | the round that the running device is of, and whether something newer has been saved |
 | `check` | what the last check said, as below, or `null` |
@@ -83,7 +87,9 @@ These are only here:
 | `{"do":"shows","of":["oled"],"every":0.05}` | from now on a picture of a display, or of a lamp with a chip of its own, whenever it shows something else, looked at every 0.05 simulated seconds at the least. The first one comes at once. The answer has a number as that of `rows` |
 | `{"do":"stop","rows":1}` | no more of these rows or pictures |
 | `{"do":"take"}`, `{"do":"give"}` | take the command, and give it back |
-| `{"do":"restart"}` | the device begins anew at 0 s, and nothing has been done to it |
+| `{"do":"restart"}` | the device begins anew at 0 s, and nothing has been done to it. There is one device for all: whoever looks on is back at 0 s, too, and so it is with `back` and `play` |
+| `{"do":"play","scenario":"squat"}` | it begins anew and plays this one of `scenarios`, as `nihilo sim` does but without judging: what it expects is not looked at. Meanwhile everybody may do as always. When it is over time goes on. `null` is `restart` |
+| `{"do":"rate","rate":0.25}` | by the clock: so many simulated seconds for each of its seconds, up to 100, if this computer can. 0 halts it: what is done then is done at once, and the device notices when time goes on |
 | `{"do":"page","blocks":["scene"]}` | what the page is drawn from, the object in its `<script id="data">`: these blocks of it, or all without `blocks`. It is in `page`, and `round` says which it is of |
 
 ## Rows
@@ -126,14 +132,17 @@ Lines that no request belongs to; `told` says what about:
 |---|---|
 | `heard` | `heard` and `log` as in the answer to `step`, at most 20 times a second |
 | `commands` | `who` commands now, or `null`, and who did `before` |
-| `pace` | by the clock, once a second: simulated seconds for each second of the clock, 1 if it keeps up |
-| `back` | somebody has gone back to a snapshot or to the start; the time is an earlier one |
+| `pace` | by the clock, once a second: simulated seconds for each second of the clock, as many as `rate` says if it keeps up |
+| `rate` | `who` has set another one |
+| `did` | `who` has done something to the device, `null` for a scenario: `set`, `place`, `load`, `block`, `push` as in the request, whatever there was of it. All that one has done within 50 ms, or by steps until the next answer, is in one line, and whoever did it hears it as well |
+| `played` | the `scenario` is over |
+| `back` | somebody has gone back to a snapshot or to the start; the time is an earlier one. With `world` and `plays` as in the first message, and so has `new` |
 | `changed` | something was saved: `files`. Whatever is shown is old from here on |
 | `check` | the source is `ok` or not, with `diagnostics` as `nihilo check` has them (`subject` names parts and nets, `span` the place in the source), and `took`, in seconds |
 | `failed` | something could not be done at this `step`, `"build"`, `"run"` or `"page"`, with `diagnostics`. After `"run"` nothing runs until something else is saved |
 | `new` | another device has taken over: `hello`, its first line of `nihilo step`; `seconds`, and where the old one `was`; what was `left_out`; `took`, from saving to now. `heard` and `log` are what it has said since *its* start |
 | `redoing` | the new device is on its way there: it is at `seconds` and goes on `until`, and has `heard` this so far |
-| `same` | what was saved makes no difference to what runs |
+| `same` | what was saved makes no difference to what runs, which goes on. `hello` has what is told about it now |
 | `ended` | these `rows` come no more, for the new device has not what they were about, and `why`. The others go on |
 | `page` | the page has changed: `has`, the blocks that have something else in them than before, and `lacks`, what is still to come: `layout`, `own`, `tried`. A block that is not there yet is in neither and `null`: what it held before is old, and nothing better is known. `module` in `has` says that the simulation of the page is another one: its bytes, a module of WebAssembly, are at the address of the page with `module` behind it |
 
@@ -141,10 +150,10 @@ Lines that no request belongs to; `told` says what about:
 
 ## Who commands
 
-One at a time tells the device what to do: bytes into its terminals (`send`), a step by steps, `keep`, `back`, `restart`, `vary` and `counts`. The first who does it commands, and
+One at a time tells the device what to do: bytes into its terminals (`send`, `go`), a step by steps, `keep`, `back`, `restart`, `play`, `rate`, `vary` and `counts`. The first who does it commands, and
 the others are refused, with the number of who does. `take` takes the command from whoever has it.
 
-By the clock, whoever commands and says nothing for one second commands no more; a `step` that waits longer than that is silence too. By steps nobody is in a hurry. Who leaves
+By the clock, whoever commands and says nothing for one second commands no more; whoever waits for the answer to a `step` is not silent. By steps nobody is in a hurry. Who leaves
 does not command either. Nothing is sent to the device in the name of who fell silent: its own firmware has to notice, as it has to with a cable that is pulled.
 
 What the world does everybody may do at any time, and nobody has to ask who commands: `set` presses buttons, pulls plugs and hits the emergency stop, `touch` pushes and holds.

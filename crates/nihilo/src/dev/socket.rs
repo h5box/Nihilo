@@ -21,7 +21,7 @@ const ASKS: Duration = Duration::from_secs(5);
 const TAKES: Duration = Duration::from_secs(5);
 /// Bytes that somebody may still send who has been told to go, and how long that may take.
 const LEAVES: u64 = 16 << 20;
-const GOES: Duration = Duration::from_secs(1);
+const GOES: Duration = Duration::from_secs(5);
 /// Messages that wait for somebody slow.
 const WAITING: usize = 256;
 /// Requests at a time, of pages and wires together.

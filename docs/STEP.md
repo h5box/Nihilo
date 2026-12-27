@@ -28,6 +28,7 @@ If nothing can be built the first line is `{"error": [..]}` with what `nihilo ch
 |---|---|
 | `{"do":"step","seconds":0.02,"send":{"hub/term":"ff01"},"set":{"tip/touch.pressed":1},"volts":["hub/V5"]}` | bytes in hexadecimal go into terminals and stimuli change now, then time goes on. All but `seconds` may be left out |
 | `{"do":"touch","place":{"pivot":0.2},"load":{"pivot":-0.1},"block":{"pivot":true},"push":{"arm":{"newtons":[1,0,0],"at_mm":[0,0,180]}}}` | what the world does to the bodies of a machine from now on: puts joints somewhere at rest, twists them, holds them or lets go, pushes links. It lasts until something else is said about the same; time stands still |
+| `{"do":"go","to":{"shoulder":1.4,"elbow":0.35}}` | orders the joints of a machine to these places, in the words that `commands` of the source has for it: the board gets that line, as from `send`, and needs time for the way. Every joint has to be named. It is a `step` of 0 s, and answered like one |
 | `{"do":"keep"}`, `{"do":"back","to":0}` | a snapshot, answered with its number as `kept`, and the way back to it: how an episode starts without starting the firmware. At most 1000 |
 | `{"do":"vary","values":{"tip/mcu.c_vdd.c.farads":1.1e-7}}` | another value of a part than the source has |
 | `{"do":"counts"}` | `amps` and `peak_amps` of the supply, and `amps`, `peak_amps` and `watts` of each of its `parts`, since the last time |
