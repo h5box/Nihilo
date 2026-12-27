@@ -1,0 +1,37 @@
+part,item,least,typical,most,unit,condition,page
+all,kind,-,series,-,-,-,1
+LM4128AMFX-2.5/NOPB,output_voltage,-,2.5,-,V,-,5
+LM4128CMFX-3.3/NOPB,output_voltage,-,3.3,-,V,-,7
+LM4128AMFX-2.5/NOPB,accuracy,-0.1,-,0.1,%,-,5
+LM4128CMFX-3.3/NOPB,accuracy,-0.5,-,0.5,%,-,7
+LM4128AMFX-2.5/NOPB,drift,-,-,75,ppm/C,-,5
+LM4128CMFX-3.3/NOPB,drift,-,-,100,ppm/C,-,7
+all,adjust_range,-,-,-,-,-,-
+all,reference_current,-,-,-,-,-,-
+all,sink_current,-,-,-,-,-,-
+all,load_regulation,-,25,120,ppm/mA,iout=0mA..20mA,5
+LM4128AMFX-2.5/NOPB,line_regulation,-,50,-,ppm/V,vin=vout+400mV..5.5V,5
+LM4128CMFX-3.3/NOPB,line_regulation,-,85,-,ppm/V,vin=vout+400mV..5.5V,7
+all,dropout,-,175,400,mV,iout=10mA,5
+all,short_current,-,-,75,mA,-,5
+all,quiescent_current,-,60,100,uA,-,5
+all,shutdown_current,-,3,7,uA,-,5
+all,cathode_least,-,-,-,-,-,-
+all,dynamic_ohms,-,-,-,-,-,-
+all,output_capacitor,0,-,10,uF,-,12
+all,startup_time,-,33.2,-,us,; COUT=1uF (78.8us at 10uF),12
+all,enable_high,0.65,-,-,xVCC,-,5
+all,enable_low,-,-,0.35,xVCC,-,5
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
+all,enable_active,-,high,-,-,-,5
+all,enable_open,-,on,-,-,-,12
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,2,-,uA,; internal pull-up IPULL_UP,12
+all,theta_jb,-,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,125,C,-,2
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,-,-,-,pin=-,-

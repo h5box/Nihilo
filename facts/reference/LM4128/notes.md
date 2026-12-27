@@ -1,0 +1,9 @@
+- `LM4128AMFX-2.5/NOPB` (Grade A, 2.5 V, p.5) and `LM4128CMFX-3.3/NOPB` (Grade C, 3.3 V, p.7) differ in `output_voltage`, `accuracy`, `drift`, and `line_regulation` (50 vs 85 ppm/V); `values.csv` uses the `part` column.
+- `source.csv` lists all 95 non-`.A`/`.B` SOT-23-5 (`DBV`) orderable numbers from p.17-23 (including AEC-Q100 `Q1` grades; `LM4128DMFX-2.5/NOPB` is absent from the addendum).
+- `LM4128AMFX-4.1/NOPB` prints `-` for `Op temp` on p.17 (`ambient` falls back to `-40C..125C` from `Operating Ratings` `TJ`); `LM4128DMF-2.5/NOPB` prints `1000 | LARGE T&R` on p.21.
+- `absolute` on p.2 prints "Maximum Voltage on any input: -0.3 to 6V" (applied to `EN` and `VIN`); `VREF` is an output and not explicitly named (left `-`).
+- `operating` `VIN` on p.2 prints only `Maximum Input Supply Voltage: 5.5V` (no min; p.1 and p.5/p.7 give `VREF + 400 mV` at <=10 mA). `EN` max operating voltage is `VIN` (left `-` per rule).
+- `theta-ja` (220 C/W) and `junction_most` (125 C) come from p.2 footnote (2) under Absolute Maximum Ratings (storage temp is -65..150 C). `ambient` uses `Op temp` -40C..125C (p.17/p.20).
+- `output_capacitor` allows 0 to 10 uF (`CIN >= COUT`, min 0.1 uF when `COUT=0`, p.12). `startup_time` uses 33.2 us typ at `COUT=1 uF` (78.8 us at 10 uF; up to 10 ms under brown-out and -40 C, p.12).
+- `enable_high`/`enable_low` are printed as 65 %V / 35 %V (0.65/0.35 xVCC). `enable_open` is `on` via internal pull-up current source `IPULL_UP` ~2 uA (`enable_current`, p.12).
+- `sink_current`, `theta_jb`, `theta_jc_bottom`, and thermal shutdown are not specified. Boldface limits on p.5/p.7 hold over `TJ = -40..125 C`.
