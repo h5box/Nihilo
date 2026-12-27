@@ -1,0 +1,11 @@
+part,pad,name,kind
+Tps380301dckr,1,NC,no-connect
+Tps380301dckr,2,GND,ground
+Tps380301dckr,3,nRESET,open-drain
+Tps380301dckr,4,VDD,power-in
+Tps380301dckr,5,SENSE,input
+Tps3803g15dckr,1,NC1,no-connect
+Tps3803g15dckr,2,GND,ground
+Tps3803g15dckr,3,nRESET,open-drain
+Tps3803g15dckr,4,VDD,power-in
+Tps3803g15dckr,5,NC2,no-connect

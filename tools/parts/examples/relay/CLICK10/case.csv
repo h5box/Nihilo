@@ -1,0 +1,6 @@
+part,item,least,typical,most,page
+all,pads,-,5x,-,2
+all,body_across,-,15.5mm,-,2
+all,body_along,-,19mm,-,2
+all,height,-,15.5mm,-,2
+all,leads_down,-,3.5mm,-,2

@@ -1,0 +1,10 @@
+part,pad,name,kind
+Lm5164Q1,1,GND,ground
+Lm5164Q1,2,VIN,power-in
+Lm5164Q1,3,EN_UVLO,input
+Lm5164Q1,4,RON,analog
+Lm5164Q1,5,FB,analog
+Lm5164Q1,6,PGOOD,open-drain
+Lm5164Q1,7,BST,analog
+Lm5164Q1,8,SW,power-out
+Lm5164Q1,EP,EP,ground

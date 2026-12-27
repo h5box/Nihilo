@@ -1,0 +1,9 @@
+part,pad,name,kind
+Sn65hvd1781,1,R,output
+Sn65hvd1781,2,RE,input
+Sn65hvd1781,3,DE,input
+Sn65hvd1781,4,D,input
+Sn65hvd1781,5,GND,ground
+Sn65hvd1781,6,A,analog
+Sn65hvd1781,7,B,analog
+Sn65hvd1781,8,VCC,power-in

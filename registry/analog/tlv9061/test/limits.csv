@@ -1,0 +1,15 @@
+# Texas Instruments, SBOS839N, revision N, MARCH 2017 - REVISED JULY 2026
+part,what,pin,low,high,page
+Tlv9061,absolute,OUT1,,,-
+Tlv9061,operating,VEE,-2.75V,0V,10
+Tlv9061,absolute,IN1P,,,-
+Tlv9061,over-supply,IN1P,,0.5V,10
+Tlv9061,absolute,IN1N,,,-
+Tlv9061,over-supply,IN1N,,0.5V,10
+Tlv9061,absolute,VCC,0V,6V,10
+Tlv9061,operating,VCC,900mV,5.5V,10
+Tlv9061,theta-ja,,,221.7C/W,11
+Tlv9061,junction,,,150C,10
+Tlv9061,ambient,,-40C,125C,10
+Tlv9061,esd-hbm,,,2500V,10
+Tlv9061,watts,,,,-

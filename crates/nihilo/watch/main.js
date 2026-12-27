@@ -19,19 +19,23 @@ const page = document.getElementById("page");
 
 const canvas = el("canvas", { tabIndex: 0 });
 canvas.setAttribute("role", "img");
-canvas.setAttribute("aria-label", SETUP.machine);
+canvas.setAttribute("aria-label", named(SETUP.machine));
 const pulled = filmSvg("svg", { class: "pull" }), cord = filmSvg("line", {}), hand = filmSvg("circle", { r: 6 });
 const hint = el("p", { className: "hint", textContent: words("hint") });
 const room = el("div", { className: "stage" }, canvas, pulled, hint);
 const supply = el("p", { className: "supply" }), slow = el("p", { className: "beyond-note", hidden: true }), beyond = el("p", { className: "beyond-note", hidden: true });
 beyond.setAttribute("role", "status");
+/** Whoever reads that a joint left its numbers wants to see how. */
+beyond.addEventListener("click", () => latest?.[4] >= 0 && choose(latest[4]));
 
 /** The plan that runs, if one does; the goals that somebody has set since. */
 let plan = null, running = true, pressed = false, latest = null;
 const goals = SETUP.joints.map(() => null);
+/** Bits of nh_beyond for each joint since the start, and the joint whose curves are open. */
+let left = SETUP.joints.map(() => 0), chosen = null;
 let send = () => {};
 
-const buttons = SETUP.plans.map((p) => [p.name, el("button", { type: "button", textContent: p.name, onclick: () => start(p.name) })]);
+const buttons = SETUP.plans.map((p) => [p.name, el("button", { type: "button", textContent: named(p.name), onclick: () => start(p.name) })]);
 const pause = el("button", { type: "button", onclick: () => run(!running) });
 const stop = el("button", { type: "button", className: "stop", onclick: () => press(!pressed) });
 
@@ -39,8 +43,10 @@ const rows = SETUP.joints.map((j, i) => {
   const unit = j.slides ? 1000 : DEGREES;
   const [low, high] = j.range;
   const slider = el("input", { type: "range", min: low * unit, max: high * unit, step: (high - low) * unit / 500, value: j.start * unit });
-  slider.setAttribute("aria-label", j.name);
-  const value = el("output"), load = el("i"), row = el("div", { className: "joint" }, el("span", { className: "name", textContent: j.name, title: j.name }), value, slider, el("div", { className: "load" }, load));
+  slider.setAttribute("aria-label", named(j.name));
+  const name = el("button", { type: "button", className: "name", textContent: named(j.name), title: words("look", { joint: named(j.name) }), onclick: () => choose(chosen === i ? null : i) });
+  name.setAttribute("aria-expanded", false);
+  const value = el("output"), load = el("i"), row = el("div", { className: "joint" }, name, value, slider, el("div", { className: "load" }, load));
   const show = (v) => `${number(v, 1)}${j.slides ? " mm" : "\u00b0"}`;
   slider.addEventListener("input", () => {
     if (plan) (plan = null), goals.fill(null), write();
@@ -48,8 +54,59 @@ const rows = SETUP.joints.map((j, i) => {
     slider.setAttribute("aria-valuetext", show(slider.valueAsNumber));
     order();
   });
-  return { row, slider, value, load, unit, show };
+  return { row, name, slider, value, load, unit, show };
 });
+
+/** Seconds that the curves go back, and what has been in them: time and all numbers of the joints. */
+const SPAN = 10;
+let past = [];
+const WIDE = 300, HIGH = 56;
+
+/** One curve of the joint that is chosen: `at` its place among the numbers of a joint, `limits` within which its numbers were made. */
+function curve({ title, unit, digits, at, limits }) {
+  const now = el("b"), line = filmSvg("polyline", {}), zero = filmSvg("line", { x1: 0, x2: WIDE });
+  const bounds = limits.map((limit) => [limit, filmSvg("line", { x1: 0, x2: WIDE, class: "limit" })]);
+  const svg = filmSvg("svg", { viewBox: `0 0 ${WIDE} ${HIGH}`, preserveAspectRatio: "none", role: "img", "aria-label": title }, zero, ...bounds.map((b) => b[1]), line);
+  const made = limits.length ? `${words("made", { limit: `${limits[0] === -limits[1] ? "±" : `${number(limits[0], digits)}–`}${number(limits[1], digits)} ${unit}` })}` : "";
+  const node = el("figure", {}, el("figcaption", {}, `${title}${made}`, now), svg);
+  const draw = (joint) => {
+    const values = past.map((p) => p[1][JOINT * joint + at]), end = past.at(-1)?.[0] ?? 0;
+    // Every kink of a second is in it, and so are the limits.
+    const all = [...values, ...limits, ...(limits[0] > 0 ? [] : [0])], low = Math.min(...all), high = Math.max(...all), room = (high - low || 1) * 0.08;
+    const y = (v) => (HIGH * (high + room - v)) / (high - low + 2 * room);
+    line.setAttribute("points", past.map((p, k) => `${(WIDE * (1 - (end - p[0]) / SPAN)).toFixed(1)},${y(values[k]).toFixed(1)}`).join(" "));
+    for (const [limit, bound] of bounds) bound.setAttribute("y1", y(limit)), bound.setAttribute("y2", y(limit));
+    zero.setAttribute("visibility", limits[0] > 0 ? "hidden" : "visible");
+    zero.setAttribute("y1", y(0)), zero.setAttribute("y2", y(0));
+    now.textContent = values.length ? `${number(values.at(-1), digits)} ${unit}` : "";
+  };
+  return { node, draw };
+}
+let curves = [];
+const drawer = el("div", { className: "curves" });
+
+/** Opens the curves of a joint under its slider. */
+function choose(i) {
+  chosen = i;
+  rows.forEach((r, k) => r.name.setAttribute("aria-expanded", k === i));
+  drawer.remove();
+  curves = [];
+  if (i !== null) {
+    const { slides, within } = SETUP.joints[i], both = (x) => (x > 0 ? [-x, x] : []);
+    curves = [
+      { title: words(slides ? "force" : "torque"), unit: slides ? "N" : "N m", digits: 2, at: 2, limits: both(within.torque) },
+      { title: words("speed"), unit: slides ? "m/s" : "rad/s", digits: 2, at: 1, limits: both(within.speed) },
+      { title: words("volts"), unit: "V", digits: 1, at: 5, limits: within.volts[1] > 0 ? within.volts : [] },
+    ].map(curve);
+    drawer.replaceChildren(...curves.map((c) => c.node), el("p", { textContent: words("span", { seconds: SPAN }) }));
+    rows[i].row.append(drawer);
+    const group = rows[i].row.closest("details");
+    if (group) group.open = true;
+    curves.forEach((c) => c.draw(i));
+    rows[i].row.scrollIntoView({ block: "nearest" });
+  }
+  redraw();
+}
 
 /** Many joints stand under the first word of their names. */
 function listed() {
@@ -59,7 +116,7 @@ function listed() {
     const word = j.name.includes("_") ? j.name.split("_")[0] : words("others");
     groups.set(word, [...(groups.get(word) ?? []), rows[i].row]);
   });
-  return [...groups].map(([word, some]) => el("details", {}, el("summary", { textContent: `${word} (${some.length})` }), ...some));
+  return [...groups].map(([word, some]) => el("details", {}, el("summary", { textContent: `${named(word)} (${some.length})` }), ...some));
 }
 
 function about() {
@@ -69,7 +126,7 @@ function about() {
 }
 
 const panel = el("div", { className: "panel" },
-  el("div", { className: "scroll" }, el("h1", { textContent: SETUP.machine }), supply,
+  el("div", { className: "scroll" }, el("h1", { textContent: named(SETUP.machine) }), supply,
     el("div", { className: "plans" }, ...buttons.map((b) => b[1]), el("button", { type: "button", textContent: words("again"), onclick: () => start(null) }), pause),
     beyond, slow, ...listed(), about()),
   el("div", { className: "foot" }, stop));
@@ -87,6 +144,7 @@ function start(name) {
   plan = name;
   goals.fill(null);
   pressed = false;
+  past = [];
   run(true);
   send({ do: "start", plan: name });
 }
@@ -188,17 +246,26 @@ function hit(px, py) {
 
 /** Links that have no colour of their own, one lighter and one darker, so that a joint is seen between them. Joints in the same
  * place, as in a hip, look alike: their shapes lie in each other. */
-const deep = [];
-for (const l of FILM.links) deep.push(l.parent == null ? 1 : deep[l.parent] + (l.moves === "Not" || Math.hypot(...l.pose.at) < 2e-3 ? 0 : 1));
+const deep = [], place = [];
+FILM.links.forEach((l, i) => {
+  const same = l.parent != null && (l.moves === "Not" || Math.hypot(...l.pose.at) < 2e-3);
+  deep.push(l.parent == null ? 1 : deep[l.parent] + (same ? 0 : 1));
+  place.push(same ? place[l.parent] : i);
+});
 
-let asked = false, worst = -1;
+let asked = false;
 function draw() {
   asked = false;
   if (!stage) return;
   const scale = Math.min(devicePixelRatio || 1, 2), [w, h] = [canvas.clientWidth, canvas.clientHeight].map((x) => Math.max(1, Math.round(x * scale)));
   if (canvas.width !== w || canvas.height !== h) [canvas.width, canvas.height] = [w, h];
   const tones = dark.matches ? ["#aab3bd", "#6f7a86"] : ["#eef1f4", "#8f9aa6"];
-  const colours = FILM.links.map((_, i) => (held?.link === i ? "#5b9ae0" : i === worst ? "#d98a3d" : tones[deep[i] % 2]));
+  const colours = FILM.links.map((_, i) => tones[deep[i] % 2]), told = new Map();
+  if (chosen !== null) told.set(place[SETUP.joints[chosen].link], "#8fbcee");
+  SETUP.joints.forEach((j, i) => left[i] && told.set(place[j.link], "#e2812c"));
+  if (held) told.set(place[held.link], "#4a90e2");
+  // What is to be told goes over a colour that a part has of its own.
+  for (const b of stage.bodies) (b.own ??= b.colour ?? ""), (b.colour = told.get(place[b.link]) ?? (b.own || undefined));
   stage.draw(poses, view(), null, camera.middle, dark.matches, colours, null, false, dark.matches ? [0.05, 0.06, 0.07] : [0.76, 0.79, 0.82]);
   if (held) {
     const [a, b] = [project(filmMath.apply(poses[held.link], held.point)), project(held.to)];
@@ -213,6 +280,8 @@ const redraw = () => { if (!asked) requestAnimationFrame(draw); asked = true; };
 /** What somebody holds of the machine: the place on its link, and where he pulls it. */
 let held = null;
 const fingers = new Map();
+/** Where and when a finger came down: one that goes at once and did not move has pointed at something. */
+let tapped = null;
 /** At half the length of the machine as much as its strongest joint gives: more would only take it apart. */
 const most = (2 * Math.max(0.5, ...SETUP.joints.filter((j) => !j.slides).map((j) => j.within.torque))) / size;
 
@@ -239,9 +308,11 @@ const closer = (by) => { camera.far = Math.min(Math.max(camera.far * by, size), 
 canvas.addEventListener("pointerdown", (e) => {
   canvas.setPointerCapture(e.pointerId);
   fingers.set(e.pointerId, inside(e));
+  tapped = null;
   if (fingers.size > 1) return letGo();
   const found = stage && hit(...inside(e));
   if (!found) return;
+  tapped = { at: inside(e), when: performance.now(), link: found.link };
   held = found;
   pulled.replaceChildren(cord, hand);
   canvas.classList.add("held");
@@ -263,7 +334,18 @@ canvas.addEventListener("pointermove", (e) => {
   if (held) pullTo(...now);
   else turn((now[0] - before[0]) * 0.008, (now[1] - before[1]) * 0.008);
 });
-for (const kind of ["pointerup", "pointercancel"]) canvas.addEventListener(kind, (e) => { fingers.delete(e.pointerId); letGo(); });
+for (const kind of ["pointerup", "pointercancel"]) canvas.addEventListener(kind, (e) => {
+  fingers.delete(e.pointerId);
+  letGo();
+  const now = inside(e);
+  if (kind === "pointerup" && tapped && performance.now() - tapped.when < 350 && Math.hypot(now[0] - tapped.at[0], now[1] - tapped.at[1]) < 6) {
+    // The joint that moves this link, or what carries it.
+    let link = tapped.link, joint = -1;
+    for (; link != null && joint < 0; link = FILM.links[link].parent) joint = SETUP.joints.findIndex((j) => j.link === link);
+    if (joint >= 0) choose(joint);
+  }
+  tapped = null;
+});
 canvas.addEventListener("wheel", (e) => (e.preventDefault(), closer(Math.exp(Math.sign(e.deltaY) * 0.1))), { passive: false });
 canvas.addEventListener("keydown", (e) => {
   const act = { ArrowLeft: () => turn(-0.1, 0), ArrowRight: () => turn(0.1, 0), ArrowUp: () => turn(0, -0.1), ArrowDown: () => turn(0, 0.1), "+": () => closer(0.9), "-": () => closer(1.1) }[e.key];
@@ -279,6 +361,10 @@ function hear(m) {
   switch (m.is) {
     case "row": {
       latest = m.row;
+      left = m.beyond;
+      // Copies of the numbers of the joints alone, some thirty a second.
+      if (!(latest[0] - past.at(-1)?.[0] < 0.03)) past.push([latest[0], latest.slice(HEAD + LINK * FILM.links.length)]);
+      while (past.length && past[0][0] < latest[0] - SPAN) past.shift();
       poses = posesOf(latest);
       if (goes >= 0) {
         // Slowly, or the picture would sway with every step.
@@ -308,20 +394,20 @@ function tellNumbers() {
   // A stop of the plan shows on the button, too.
   if (plan && !!stopped !== pressed) (pressed = !!stopped), write();
   supply.textContent = volts > 0 ? words("supply", { volts: number(volts, 1), amps: number(amps, 1) }) : "";
-  worst = who >= 0 ? SETUP.joints[who].link : -1;
   beyond.hidden = who < 0;
   if (who >= 0) {
-    const by = TEXTS[LANGUAGE].by[what], told = { joint: SETUP.joints[who].name, what: by, since: number(since, 2) };
+    const by = TEXTS[LANGUAGE].by[what], told = { joint: named(SETUP.joints[who].name), what: by, since: number(since, 2) };
     beyond.textContent = words(by ? "beyond" : "less", told);
   }
   rows.forEach((r, i) => {
     const at = HEAD + LINK * FILM.links.length + JOINT * i, [angle, , , share, warm] = latest.subarray(at, at + JOINT);
     r.value.textContent = r.show(angle * r.unit) + (warm >= 1 ? `  ${words("warm", { k: number(warm, 0) })}` : "");
     r.load.style.transform = `scaleX(${Math.min(share, 1)})`;
-    r.row.classList.toggle("beyond", who === i);
+    r.row.classList.toggle("beyond", left[i] > 0);
     // Until somebody says where it has to go the slider goes along.
     if (goals[i] === null && document.activeElement !== r.slider) r.slider.value = angle * r.unit;
   });
+  if (chosen !== null) curves.forEach((c) => c.draw(chosen));
 }
 
 // ------------------------------------------------------------------- beginning

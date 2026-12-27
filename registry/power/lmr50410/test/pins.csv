@@ -1,0 +1,7 @@
+part,pad,name,kind
+Lmr50410,1,CB,analog
+Lmr50410,2,GND,ground
+Lmr50410,3,FB,analog
+Lmr50410,4,EN,input
+Lmr50410,5,VIN,power-in
+Lmr50410,6,SW,power-out

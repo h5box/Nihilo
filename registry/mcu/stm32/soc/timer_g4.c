@@ -52,6 +52,15 @@ static void timers_lose_clock(nh_part *p, chip *c) {
         }
 }
 
+static void timers_see_supply(nh_part *p, chip *c) {
+    for (int n = 0; n < TIMERS; n++)
+        if (traits[n].breaks && c->tim[n].by_system != ((c->tim[n].bdtr & BKE) && system_break(c))) {
+            timer_sync(p, c, n);
+            timer_breaks(p, c, n);
+            timer_plan(p, c, n);
+        }
+}
+
 /* What TIMx_TISEL can choose besides the pin, tables 263 to 266, 287 to 290, 305 and 306. The comparators are 1
  * to 7. */
 enum { FROM_PIN, FROM_COMP1 = 1, FROM_COMP7 = 7, FROM_LSI, FROM_LSE, FROM_HSE, FROM_MCO, FROM_RTC, FROM_NOTHING };

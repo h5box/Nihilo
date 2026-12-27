@@ -1,0 +1,35 @@
+package "1.0.0"
+brief "P-channel, 40 V, 10 A, 16 mohm at 4.5 V, SOIC-8"
+
+use model/gate
+
+// Written by tools/parts from the tables that were read from its datasheet: Alpha & Omega Semiconductor, revision 1.1, March
+// 2024. The case is drawn in SO8(SOP-8L) PACKAGE OUTLINE.
+part Ao4485 {
+    class transistor
+    brief "AO4485, P-channel, 40 V, 10 A, 16 mohm at 4.5 V, SOIC-8"
+    pin 1 2 3 S passive required
+    pin 4 G passive required
+    pin 5 6 7 8 D passive required
+    param least voltage 1.7V
+    param most voltage 2.5V
+    assumes "The capacitances of the gate take the charge that the document tells, which is what switching costs."
+    assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
+    model {
+        pmos p1 D G S vto 1.368V kp 59.8 lambda 0.01 rds 10.5mohm cgs 2.91nF cgd 430pF cds 80pF body_is 5.31e-10A body_n 1.2 body_rs 37.5mohm
+    }
+    behavior "model/gate/gate.c" { symbol gate_model }
+    rating { watts 1.7W; volts 40V; amps 10A; peak-amps 120A; gate 20V; hot 1.52; theta-ja 59C/W; theta-jb 16C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "Alpha & Omega Semiconductor"; mpn "AO4485"; lcsc "C51499"
+        cpl 270deg guessed
+        price 0.3105USD; price 0.2436USD from 50; price 0.2149USD from 150
+        price 0.1793USD from 500; price 0.1633USD from 3000; price 0.1538USD from 6000
+        as-of "2026-10-15"; datasheet "https://www.aosmd.com/res/datasheets/AO4485.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.74mm pad 2.2mm x 0.8mm rect
+        pin1 -4.47mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

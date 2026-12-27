@@ -27,18 +27,12 @@ all,junction_most,-,-,150C,-,6
 all,shutdown_temperature,-,140C,-,-,9
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-
-OPA192IDBVR,counts_from,-,?,-,pin=IN-,6
-OPA192IDBVR,counts_from,-,?,-,pin=IN+,6
-OPA192IDBVR,counts_from,-,?,-,pin=+IN,6
-OPA192IDBVR,counts_from,-,?,-,pin=-IN,6
+OPA192IDBVR,counts_from,-,V+,-,pin=+IN,6
+OPA192IDBVR,counts_from,-,V+,-,pin=-IN,6
 OPA2192IDR,amplifiers,-,2x,-,-,4
 OPA2192IDR,offset_drift,-,0.15uV/C,0.8uV/C,-,8
 OPA2192IDR,theta_jb,-,48.9C/W,-,-,7
-OPA2192IDR,counts_from,-,?,-,pin=IN+ A,6
-OPA2192IDR,counts_from,-,?,-,pin=IN- A,6
-OPA2192IDR,counts_from,-,?,-,pin=IN+ B,6
-OPA2192IDR,counts_from,-,?,-,pin=IN- B,6
-OPA2192IDR,counts_from,-,?,-,pin=+IN A,6
-OPA2192IDR,counts_from,-,?,-,pin=-IN A,6
-OPA2192IDR,counts_from,-,?,-,pin=+IN B,6
-OPA2192IDR,counts_from,-,?,-,pin=-IN B,6
+OPA2192IDR,counts_from,-,V+,-,pin=+IN A,6
+OPA2192IDR,counts_from,-,V+,-,pin=-IN A,6
+OPA2192IDR,counts_from,-,V+,-,pin=+IN B,6
+OPA2192IDR,counts_from,-,V+,-,pin=-IN B,6

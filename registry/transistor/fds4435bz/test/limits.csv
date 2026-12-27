@@ -1,0 +1,10 @@
+# onsemi, FDS4435BZ/D, revision 5, September, 2024
+part,what,pin,low,high,page
+Fds4435bz,volts,,,30V,1
+Fds4435bz,gate,,,25V,1
+Fds4435bz,theta-ja,,,50C/W,1
+Fds4435bz,junction,,-55C,150C,1
+Fds4435bz,ambient,,,,-
+Fds4435bz,watts,,,2.5W,1
+Fds4435bz,amps,,,8.8A,1
+Fds4435bz,peak-amps,,,50A,1

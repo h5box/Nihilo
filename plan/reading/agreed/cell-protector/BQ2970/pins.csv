@@ -4,4 +4,4 @@ all,2,COUT,output
 all,3,DOUT,output
 all,4,VSS,ground
 all,5,BAT,power-in
-all,6,?,analog
+all,6,V-,analog

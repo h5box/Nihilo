@@ -9,8 +9,8 @@ all,junction,,-,150C,2
 all,ambient,,-40C,125C,3
 all,esd-hbm,,-,2000V,2
 all,absolute,nRESET,-0.3V,12V,2
-all,absolute,IN,-,?,2
-NCP303LSN29T1G,operating,IN,?,?,1
+all,absolute,IN,-,12V,2
+NCP303LSN29T1G,operating,IN,0.8V,10V,1
 NCP303LSN29T1G,max,nRESET,-,70mA,2
-NCP303LSN30T1G,operating,IN,?,?,5
+NCP303LSN30T1G,operating,IN,0.80V,10V,5
 NCP303LSN30T1G,max,nRESET,-,1.0mA,5

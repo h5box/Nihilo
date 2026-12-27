@@ -1,11 +1,13 @@
 //! `nihilo watch`: a machine whose joints are a few numbers each, fast enough to look at.
 
+mod judge;
 mod page;
 
 use crate::dressed::Wardrobe;
 use crate::play;
 use crate::sim::with_boards;
 use crate::stages::by_name;
+use crate::words::{Table, Words};
 use crate::{Context, Done, Outcome, fail};
 use nihilo_check::Feed;
 use nihilo_ir::machine::{JointKind, Machine, Safe};
@@ -16,7 +18,7 @@ use nihilo_motion::film::{Film, Quantity};
 use nihilo_motion::machine::{Moving, rotor};
 use nihilo_motion::model::Motor;
 use nihilo_motion::space::{Pose, V3, norm, sub};
-use nihilo_motion::watch::{BEYOND, Beyond, Board, Member, Numbers, Plan, Samples, Seen, Show, Sort, Stiffness, WATCHER};
+use nihilo_motion::watch::{BEYOND, Beyond, Board, Member, Numbers, Plan, Samples, Seen, Show, Sort, Stiffness, WATCHER, lies_down};
 use nihilo_native::Host;
 use nihilo_native::cc::{Cc, Key};
 use serde::Deserialize;
@@ -48,6 +50,18 @@ pub struct Watch {
     #[arg(long, value_name = "FILE")]
     #[serde(default)]
     against: Option<PathBuf>,
+    /// Give the hardest second of one plan to this joint alone, played in full with its circuit and firmware, and say whether it passes
+    ///
+    /// Without a name the one that was pressed hardest.
+    #[arg(long, value_name = "JOINT", num_args = 0..=1, default_missing_value = "")]
+    #[serde(default)]
+    judge: Option<String>,
+    /// Also put the names of the machine, its joints and its plans on the page in the language of this table, words.zh.csv:
+    /// build/watch/words.csv has all that is to be translated
+    #[arg(long, value_name = "CSV")]
+    #[schemars(with = "Option<String>")]
+    #[serde(default)]
+    words: Option<Table>,
 }
 
 /// `watch.toml`. Seconds and SI; places are degrees, or metres of a slide.
@@ -158,6 +172,9 @@ struct Set {
     show: Show,
     /// Index into the joints of the machine, for each that is watched.
     joints: Vec<usize>,
+    /// The file with the numbers of each, and its gear if the source has no `drive` for it.
+    numbers: Vec<PathBuf>,
+    gears: Vec<Option<Unbuilt>>,
     plans: Vec<(String, Plan, BTreeMap<usize, f64>)>,
 }
 
@@ -173,6 +190,7 @@ fn place(m: &Machine, joint: usize, x: f64) -> f64 {
 fn set_up(root: &Path, c: &Read, told: &Told, names: &[String]) -> Result<Set, Diags> {
     let (m, moving) = (c.machine, c.moving);
     let (mut bodies, _) = moving.alone(m);
+    lies_down(&mut bodies);
     let numbers = nihilo_check::numbers(m);
     let find = |name: &str| m.joints.iter().position(|j| j.name == name && j.kind != JointKind::Fixed);
     if let Some(name) = told.joints.keys().find(|n| find(n).is_none()) {
@@ -186,7 +204,7 @@ fn set_up(root: &Path, c: &Read, told: &Told, names: &[String]) -> Result<Set, D
     let mut begun: BTreeMap<&str, usize> = BTreeMap::new();
     let mut files: BTreeMap<PathBuf, Numbers> = BTreeMap::new();
     let mut on_bus: BTreeMap<&str, usize> = BTreeMap::new();
-    let (mut joints, mut which) = (Vec::new(), Vec::new());
+    let (mut joints, mut which, mut from, mut gears) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     for (i, j) in m.joints.iter().enumerate().filter(|(_, j)| j.kind != JointKind::Fixed) {
         let Some(name) = told.joints.get(&j.name) else {
             return Err(wrong(format!("nobody says of which kind the joint `{}` is", j.name)).into());
@@ -279,6 +297,8 @@ fn set_up(root: &Path, c: &Read, told: &Told, names: &[String]) -> Result<Set, D
                 || (unit.is_none() && j.safe != Safe::Hold),
         });
         which.push(i);
+        from.push(k.numbers.clone());
+        gears.push(k.motor);
     }
     let there: Vec<&str> = told.plans.keys().map(String::as_str).collect();
     let chosen = if names.is_empty() { (0..there.len()).collect() } else { by_name("plan", names, &there)? };
@@ -289,7 +309,7 @@ fn set_up(root: &Path, c: &Read, told: &Told, names: &[String]) -> Result<Set, D
     for name in chosen.into_iter().map(|i| there[i]) {
         plans.push(planned(root, m, moving, &which, name, &told.plans[name])?);
     }
-    Ok(Set { show: Show { bodies, joints, boards, step: STEP, around: AIR }, joints: which, plans })
+    Ok(Set { show: Show { bodies, joints, boards, step: STEP, around: AIR }, joints: which, numbers: from, gears, plans })
 }
 
 fn planned(
@@ -500,12 +520,17 @@ impl Watch {
                 return fail(Diag::error("E002", "this is a device, and it has no joints").help(help));
             }
         };
+        if self.judge.is_some() && self.plans.len() != 1 {
+            let help = "name the plan first: `nihilo watch move --judge elbow`, or `--judge` alone for the joint that is pressed hardest";
+            return fail(Diag::error("T002", "`--judge` plays the seconds of one plan").help(help));
+        }
         if self.against.is_some() && self.plans.len() != 1 {
             return fail(
                 Diag::error("T002", "`--against` compares one plan with one run").help("name the plan: `nihilo watch move --against FILE`"),
             );
         }
         let told = Told::load(&project.root)?;
+        let words = self.words.as_ref().map_or(Ok(Words::english()), |w| Words::read(&ctx.dir, w))?;
         let c = compile_machine(&project);
         // What is wrong with a device or a circuit is for `check` to say.
         let mut diags = Diags::default();
@@ -544,7 +569,7 @@ impl Watch {
 
         let dressed = Wardrobe::new(m, &moving, c.bodies.as_ref());
         ctx.watch().say("building the page");
-        match page::document(m, &moving, &dressed, &set, &cache) {
+        match page::document(m, &moving, &dressed, &set, &words, &cache) {
             Ok(html) => {
                 nihilo_lang::replace_file(&dir.join("machine.html"), html).map_err(failed)?;
                 files.push("build/watch/machine.html".into());
@@ -555,6 +580,8 @@ impl Watch {
             }
             Err(e) => return Err(e),
         }
+        nihilo_lang::replace_file(&dir.join("words.csv"), words.csv()).map_err(failed)?;
+        diags.extend(words.missing());
         let mut text = format!("{ONLY}\n");
         let mut kinds: Vec<&Numbers> = Vec::new();
         for n in set.show.joints.iter().map(|j| &j.numbers) {
@@ -567,11 +594,11 @@ impl Watch {
             });
             let _ = writeln!(text, "  {}\n    behind {}:1: {far}", n.about, n.ratio.abs());
         }
-        let mut results = Vec::new();
+        let (mut results, mut failed_alone) = (Vec::new(), false);
         for (name, plan, start) in &set.plans {
             let mut show = set.show.clone();
             start.iter().for_each(|(&j, &at)| show.joints[j].start = at);
-            let set = Set { show, joints: set.joints.clone(), plans: Vec::new() };
+            let set = Set { show, joints: set.joints.clone(), numbers: set.numbers.clone(), gears: set.gears.clone(), plans: Vec::new() };
             ctx.watch().say(format!("moving through {name}"));
             let program = program(&set.show, &cache)?;
             let look = |samples: Samples| -> Result<Seen, Diag> {
@@ -641,6 +668,33 @@ impl Watch {
                 let joints: BTreeMap<&str, f64> = set.show.joints.iter().map(|j| j.name.as_str()).zip(a.joints.iter().copied()).collect();
                 result["against"] = json!({ "file": file, "seconds": a.seconds, "link": link, "metres": far, "at": at, "joints": joints });
             }
+            if let Some(name) = &self.judge {
+                let names: Vec<&str> = set.show.joints.iter().map(|j| j.name.as_str()).collect();
+                let pressed: Vec<judge::Pressed> = set.show.joints.iter().enumerate().map(|(k, j)| judge::pressed(j, k, &seen)).collect();
+                let k = if name.is_empty() {
+                    let mut all: Vec<usize> = (0..names.len()).collect();
+                    all.sort_by(|a, b| pressed[*b].share.total_cmp(&pressed[*a].share).then(a.cmp(b)));
+                    let able = |k: &usize| set.show.joints[*k].numbers.alone.is_some();
+                    let first = all.iter().position(able).ok_or_else(|| judge::nobody(&names))?;
+                    let (k, before) = (all[first], &all[..first]);
+                    let _ = writeln!(text, "  {} was pressed hardest, to {:.0} % of its numbers", names[k], pressed[k].share * 100.0);
+                    if !before.is_empty() {
+                        let all: Vec<String> =
+                            before.iter().map(|b| format!("{} to {:.0} %", names[*b], pressed[*b].share * 100.0)).collect();
+                        let _ = writeln!(text, "    but for {}, which nobody can judge alone", all.join(", "));
+                    }
+                    k
+                } else {
+                    by_name("joint", std::slice::from_ref(name), &names)?[0]
+                };
+                let most = pressed[k].at;
+                let around = Samples { every: 1, from: (most - AROUND).max(0.0), to: (most + AROUND).min(plan.seconds) };
+                let judged = judge::judge(&c, &project.root, &set, k, &look(around)?, ctx)?;
+                text += &judged.text;
+                diags.extend(judged.diags);
+                failed_alone |= !judged.passed;
+                result["judged"] = judged.result;
+            }
             results.push(result);
         }
         text += &dressed.told();
@@ -648,6 +702,6 @@ impl Watch {
             let _ = writeln!(text, "wrote {f}");
         }
         let result = json!({ "only": ONLY, "machine": m.name, "plans": results, "files": files });
-        Ok(Outcome { diags, sources: c.sources, text, result, ..Outcome::default() })
+        Ok(Outcome { failed: failed_alone, diags, sources: c.sources, text, result, ..Outcome::default() })
     }
 }

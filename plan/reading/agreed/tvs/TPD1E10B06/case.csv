@@ -1,6 +1,6 @@
 part,item,least,typical,most,page
 all,pads,-,2x,-,19
-all,pitch,-,-,-,30
+all,pitch,-,-,-,-
 all,span,0.9mm,-,1.1mm,19
 all,span_along,-,-,-,-
 all,lead_length,0.2mm,-,0.3mm,19
@@ -13,7 +13,7 @@ all,below_across,-,-,-,-
 all,below_along,-,-,-,-
 all,tab_width,-,-,-,-
 all,tab_length,-,-,-,-
-all,land_pitch,-,-,-,31
+all,land_pitch,-,-,-,-
 all,land_centres,-,0.7mm,-,20
 all,land_outer,-,-,-,-
 all,land_inner,-,-,-,-

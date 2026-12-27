@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,VIN+,analog
+all,2,VIN-,analog
+all,3,ILIM,analog
+all,4,V-,power-in
+all,5,V+,power-in
+all,6,VO,analog
+all,7,E/S,bidir
+all,EP,EP,power-in

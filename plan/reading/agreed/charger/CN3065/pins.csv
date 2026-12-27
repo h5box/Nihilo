@@ -1,0 +1,10 @@
+part,pad,name,kind
+all,1,TEMP,analog
+all,2,ISET,analog
+all,3,GND,ground
+all,4,VIN,power-in
+all,5,BAT,power-out
+all,6,nDONE,open-drain
+all,7,nCHRG,open-drain
+all,8,FB,analog
+all,EP,EP,ground

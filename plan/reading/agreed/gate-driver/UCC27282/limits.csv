@@ -15,7 +15,9 @@ UCC27282DRCR,operating,EN,0V,-,4
 all,operating,HI,0V,-,4
 all,operating,LI,0V,-,4
 all,operating,LO,0V,-,4
+all,operating,HO,-,-,-
 all,operating,HS,-8V,100V,4
+all,operating,HB,-,-,-
 all,watts,,-,-,-
 UCC27282DRCR,theta-ja,,-,47.3C/W,5
 all,junction,,-40C,140C,4

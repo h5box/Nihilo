@@ -1,0 +1,4 @@
+[device]
+name = "el357n-test"
+version = "0.1.0"
+hardware = "main.nhl"

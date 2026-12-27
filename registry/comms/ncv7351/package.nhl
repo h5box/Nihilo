@@ -1,0 +1,59 @@
+package "1.0.0"
+brief "CAN up to 1 Mbit/s, 4.5 V to 5.5 V, VIO, SOIC-8"
+
+use comms/can
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, NCV7351/D, revision 4, May, 2025.
+part Ncv7351 {
+    class logic
+    brief "NCV7351D13R2G, CAN up to 1 Mbit/s, 4.5 V to 5.5 V, VIO, SOIC-8"
+    pin 1 TXD input supply VIO vih 0.7 vil 0.3 pull 30kohm absolute -0.3V..6V
+    pin 2 GND ground
+    pin 3 VCC power-in draws 72mA operating 4.5V..5.5V absolute -0.3V..6V
+    pin 4 RXD output supply VIO drive 100ohm max 1.5mA absolute -0.3V..6V
+    pin 5 VIO power-in draws 500uA operating 2.8V..5.5V absolute -0.3V..6V
+    pin 6 CANL analog absolute -50V..50V capacitance 7.5pF required
+    pin 7 CANH analog supply CANL absolute -50V..50V over-supply 50V capacitance 7.5pF required
+    pin 8 S input supply VIO vih 0.7 vil 0.3 pull 1.1Mohm absolute -0.3V..6V
+    param send time 70ns
+    param receive time 70ns
+    param timeout time 2.5ms
+    param turn time 10us
+    param amps_off current 5uA
+    param amps_standby current 2.3mA
+    param amps_silent current 2.3mA
+    param amps_normal current 4.6mA
+    param apart voltage 50V
+    param io_on voltage 2.24V
+    param io_standby current 0uA
+    param io_normal current 240uA
+    port can can { tx TXD; rx RXD }
+    port bus canbus { h CANH; l CANL }
+    need decoupling VCC 100nF within 5mm
+    need decoupling VIO 100nF within 5mm
+    assumes "Left out: the current of the bits while frames pass, and that it is woken by the bus."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That it takes 10 us to change its mode, and that it draws 5 uA while it is off, are estimates."
+    assumes "Below which VIO it stops is an estimate, a fifth under the lowest that it is made for."
+    assumes "The resistance of RXD, 100 ohm, is an estimate."
+    model {
+        switch dominant_h VCC CANH ron 38.2ohm
+        switch dominant_l CANL GND ron 38.2ohm
+        switch middle_h VCC m ron 10kohm
+        switch middle_l m GND ron 10kohm
+        resistor in_h m CANH ohms 21kohm
+        resistor in_l m CANL ohms 21kohm
+    }
+    behavior "comms/can/can.c" { symbol can_transceiver; supply VCC on 4.16V off 4V }
+    rating { watts 1W; theta-ja 125C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 6kV; esd-bus 15kV }
+    source {
+        maker "onsemi"; mpn "NCV7351D13R2G"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/ncv7351-d.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.48mm pad 1.52mm x 0.76mm rect
+        pin1 -4mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

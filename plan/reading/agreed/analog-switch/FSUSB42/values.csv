@@ -1,0 +1,39 @@
+part,item,least,typical,most,condition,page
+all,switches,-,2x,-,-,1
+all,ways,-,2x,-,-,1
+all,on_ohms,-,4.5ohm,7.5ohm,vcc=2.4V,3
+all,on_ohms,-,3.9ohm,6.5ohm,vcc=3.0V,3
+all,on_ohms_flat,-,-,-,-,-
+all,off_leakage,-,-,2uA,-,3
+all,off_capacitance,-,2.0pF,-,-,4
+all,on_capacitance,-,3.7pF,-,-,4
+all,on_time,-,13ns,30ns,vcc=3.0V..3.6V,4
+all,off_time,-,12ns,25ns,vcc=3.0V..3.6V,4
+all,break_time,2.0ns,-,10ns,-,4
+all,charge,-,-,-,-,-
+all,bandwidth,-,720MHz,-,-,4
+all,signal_low,-0.5V,-,-,-,3
+all,signal_high,-,-,?,-,3
+all,supply_current,-,-,1uA,-,3
+all,input_high,1.3V,-,-,pin=SEL vcc=2.4V..3.6V,3
+all,input_high,1.3V,-,-,pin=nOE vcc=2.4V..3.6V,3
+all,input_high,1.7V,-,-,pin=SEL vcc=4.3V,3
+all,input_high,1.7V,-,-,pin=nOE vcc=4.3V,3
+all,input_low,-,-,0.5V,pin=SEL vcc=2.4V..3.6V,3
+all,input_low,-,-,0.5V,pin=nOE vcc=2.4V..3.6V,3
+all,input_low,-,-,0.7V,pin=SEL vcc=4.3V,3
+all,input_low,-,-,0.7V,pin=nOE vcc=4.3V,3
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,-,-,-,-
+all,input_pull,-,-,-,-,-
+all,input_current,-,-,1uA,pin=SEL,3
+all,input_current,-,-,1uA,pin=nOE,3
+all,theta_jb,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,-,-,-
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,VCC,-,pin=SEL,3
+all,counts_from,-,VCC,-,pin=nOE,3

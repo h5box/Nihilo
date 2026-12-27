@@ -3,6 +3,8 @@ all,kind,-,limit,-,-,2
 all,poles,-,1x,-,-,2
 all,positions,-,2x,-,-,2
 all,momentary,-,yes,-,-,4
+all,joined,-,-,-,-,-
+all,closes,-,1-3/1-2,-,-,2
 all,force,-,-,0.78N,-,4
 all,travel,-,-,-,-,-
 all,bounce,-,-,-,-,-
@@ -12,6 +14,6 @@ D2F-01L,load_least,?,?,-,v=5V,2
 D2F-01L,cycles,100000x,-,-,-,3
 all,pulses,-,-,-,-,-
 all,detents,-,-,-,-,-
-D2F-L,contact_ohms,-,-,30mohm,-,3
+D2F-L,contact_ohms,-,-,?,-,3
 D2F-L,load_least,?,?,-,v=5V,2
 D2F-L,cycles,30000x,-,-,-,3

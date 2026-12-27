@@ -1,0 +1,36 @@
+// One joint of examples/joint24 alone, in full: board, firmware, motor and gear. `nihilo watch PLAN --judge JOINT` gives it the seconds that a joint of a
+// machine went through: the orders, the volts of its supply, and what turned against it.
+use joint24
+use bench
+
+machine Alone {
+    brief "One joint on a bench, for the seconds that somebody has watched"
+    link stand { box 80mm x 80mm x 60mm; mass 2kg }
+    // It turns about an upright axis, so that nothing pulls at it but what the scenario says: 0.05 kg m2, about what an arm has at its elbow.
+    link disc { cylinder 400mm x 10mm; mass 2.5kg }
+    joint pivot from stand to disc {
+        hinge z; at 0mm 0mm 60mm; endless
+        drive j/m.SHAFT ratio -15 efficiency 78%
+        safe damp; speed 4rad/s; torque 10Nm
+    }
+    j: Joint24(NUMBER: 1, REVERSED: 1, SPEED_MAX: 3.4) {
+        on stand at 0mm 0mm 20mm; mass 40g; without source plug minus chain button brake bare welded hub; set end.number 15
+    }
+    bench: Bench { on stand at 60mm 0mm 5mm; mass 10g; with hub source line; set source.volts 24V; set line.volts 3.3V }
+    // So short and thick that what the watched joint had at its plug is what this one has.
+    cable p from bench/power to j/power { length 50mm; gauge 12; wire PLUS to PLUS; wire MINUS to MINUS }
+    cable b from bench/plug to j/in { length 200mm; gauge 26; wire P1 to P1; wire P2 to P2; wire P3 to P3; wire P4 to P4 }
+}
+
+// It learns what its calibration has found, as `move` of examples/arm6 tells it, and that it stands at 0. The orders come behind that.
+scenario alone for 110ms {
+    set bench/source.volts 24V
+    at 90ms send bench/hub "201##1020140006f12033e\n"
+    at 91ms send bench/hub "201##10201410008eaef37\n"
+    at 92ms send bench/hub "201##10201420007000000\n"
+    at 93ms send bench/hub "201##102014300000080bf\n"
+    at 94ms send bench/hub "201##10201440000000000\n"
+    at 95ms send bench/hub "201##10201450037f8d934\n"
+    at 97ms send bench/hub "201##10401060000000000\n"
+    at 99ms send bench/hub "201##10401030000000000\n"
+}

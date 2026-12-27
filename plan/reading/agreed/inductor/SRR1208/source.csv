@@ -1,0 +1,49 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Bourns,-,-,-,-,1
+all,title,SRR1208 Series - Shielded High Power Inductors,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,01/17,-,-,-,-,2
+all,date,01/17,-,-,-,-,2
+all,address,https://www.bourns.com/docs/Product-Datasheets/SRR1208.pdf,-,-,-,-,-
+all,sha256,2a20c9991e5698447326cab7689eeee0b6bbf37bc9d23d79f16ad7c784bbaf1f,-,-,-,-,-
+all,pages,3,-,-,-,-,-
+all,number,SRR1208-101YL,SRR1208,-40C..125C,reel 400,-,1
+all,number,SRR1208-2R5ML,SRR1208,-40C..125C,reel 400,?,1
+all,number,SRR1208-4R5ML,SRR1208,-40C..125C,reel 400,?,1
+all,number,SRR1208-6R5ML,SRR1208,-40C..125C,reel 400,?,1
+all,number,SRR1208-100ML,SRR1208,-40C..125C,reel 400,?,1
+all,number,SRR1208-120ML,SRR1208,-40C..125C,reel 400,?,1
+all,number,SRR1208-150ML,SRR1208,-40C..125C,reel 400,?,1
+all,number,SRR1208-180ML,SRR1208,-40C..125C,reel 400,?,1
+all,number,SRR1208-220ML,SRR1208,-40C..125C,reel 400,?,1
+all,number,SRR1208-270ML,SRR1208,-40C..125C,reel 400,?,1
+all,number,SRR1208-330YL,SRR1208,-40C..125C,reel 400,inductance=33uH,1
+all,number,SRR1208-390YL,SRR1208,-40C..125C,reel 400,inductance=39uH,1
+all,number,SRR1208-470YL,SRR1208,-40C..125C,reel 400,inductance=47uH,1
+all,number,SRR1208-560YL,SRR1208,-40C..125C,reel 400,inductance=56uH,1
+all,number,SRR1208-680YL,SRR1208,-40C..125C,reel 400,inductance=68uH,1
+all,number,SRR1208-820YL,SRR1208,-40C..125C,reel 400,inductance=82uH,1
+all,number,SRR1208-121YL,SRR1208,-40C..125C,reel 400,inductance=120uH,1
+all,number,SRR1208-151YL,SRR1208,-40C..125C,reel 400,inductance=150uH,1
+all,number,SRR1208-181YL,SRR1208,-40C..125C,reel 400,inductance=180uH,1
+all,number,SRR1208-221KL,SRR1208,-40C..125C,reel 400,?,1
+all,number,SRR1208-271KL,SRR1208,-40C..125C,reel 400,?,1
+all,number,SRR1208-331KL,SRR1208,-40C..125C,reel 400,?,1
+all,number,SRR1208-391KL,SRR1208,-40C..125C,reel 400,?,1
+all,number,SRR1208-471KL,SRR1208,-40C..125C,reel 400,?,1
+all,number,SRR1208-561KL,SRR1208,-40C..125C,reel 400,?,1
+all,number,SRR1208-681KL,SRR1208,-40C..125C,reel 400,?,1
+all,number,SRR1208-821KL,SRR1208,-40C..125C,reel 400,?,1
+all,number,SRR1208-102KL,SRR1208,-40C..125C,reel 400,?,1
+all,number,SRR1208-122KL,SRR1208,-40C..125C,reel 400,?,1
+all,number,SRR1208-152KL,SRR1208,-40C..125C,reel 400,?,1
+all,number,SRR1208-182KL,SRR1208,-40C..125C,reel 400,?,1
+all,number,SRR1208-222KL,SRR1208,-40C..125C,reel 400,?,1
+all,number,SRR1208-272KL,SRR1208,-40C..125C,reel 400,?,1
+all,number,SRR1208-332KL,SRR1208,-40C..125C,reel 400,?,1
+all,number,SRR1208-392KL,SRR1208,-40C..125C,reel 400,?,1
+all,number,SRR1208-472KL,SRR1208,-40C..125C,reel 400,?,1
+all,number,SRR1208-562KL,SRR1208,-40C..125C,reel 400,?,1
+all,number,SRR1208-682KL,SRR1208,-40C..125C,reel 400,?,1
+all,number,SRR1208-822KL,SRR1208,-40C..125C,reel 400,?,1
+all,number,SRR1208-103KL,SRR1208,-40C..125C,reel 400,?,1

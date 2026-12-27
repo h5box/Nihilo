@@ -1,0 +1,32 @@
+part,item,least,typical,most,condition,page
+all,data_rate,-,-,20kbit/s,-,8
+all,dominant,-,-,1.2V,vbat=4V..7V,7
+all,threshold_dominant,-,-,0.4xVCC,-,7
+all,threshold_recessive,0.6xVCC,-,-,-,7
+all,slave_ohms,20kohm,45kohm,60kohm,-,7
+all,short_current,40mA,90mA,200mA,-,7
+all,dominant_timeout,20ms,45ms,80ms,-,9
+all,receiver_delay,-,-,6us,-,9
+all,current_recessive,-,300uA,650uA,-,6
+all,current_dominant,-,1mA,5mA,-,6
+all,current_standby,-,?,?,-,6
+all,current_sleep,-,8uA,12uA,-,6
+all,input_high,2V,-,-,pin=TXD vcc=-,6
+all,input_high,2V,-,-,pin=EN vcc=-,7
+all,input_low,-,-,0.8V,pin=TXD vcc=-,6
+all,input_low,-,-,0.8V,pin=EN vcc=-,7
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,125kohm,350kohm,800kohm,pin=TXD,6
+all,input_ohms,125kohm,350kohm,800kohm,pin=EN,7
+all,input_pull,-,down,-,pin=TXD,6
+all,input_pull,-,down,-,pin=EN,7
+all,input_current,-,-,5uA,pin=TXD,6
+all,input_current,-,-,5uA,pin=EN,7
+all,theta_jb,-,58.9C/W,-,-,5
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,5
+all,shutdown_temperature,165C,-,-,-,6
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,15C,-,-,6
+all,counts_from,-,-,-,-,-

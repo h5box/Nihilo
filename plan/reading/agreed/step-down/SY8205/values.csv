@@ -33,7 +33,7 @@ all,boot_capacitor,-,0.1uF,-,-,3
 all,discharge_ohms,-,-,-,-,-
 all,enable_high,-,-,-,-,-
 all,enable_low,-,-,-,-,-
-all,enable_rise,-,?,-,-,3
+all,enable_rise,-,1.2V,-,-,3
 all,enable_fall,1.1V,1.2V,1.3V,-,5
 all,enable_active,-,high,-,-,8
 all,enable_open,-,-,-,-,-

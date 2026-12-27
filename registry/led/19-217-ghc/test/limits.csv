@@ -1,0 +1,8 @@
+# Everlight Electronics Co., Ltd., DSE-0006617, revision 2, 09-Feb-2012
+part,what,pin,low,high,page
+N19217Ghc,amps,,,25mA,3
+N19217Ghc,volts,,,5V,3
+N19217Ghc,peak-amps,,,100mA,3
+N19217Ghc,ambient,,-40C,85C,3
+N19217Ghc,esd-hbm,,,150V,3
+N19217Ghc,watts,,,95mW,3

@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Sunon,-,-,-,-,1
+all,title,SPECIFICATION FOR APPROVAL DC BRUSHLESS FAN 40X40X10 mm,-,-,-,-,1
+all,document,D04121350G-01,-,-,-,-,1
+all,revision,1,-,-,-,-,1
+all,date,04.26.2021,-,-,-,-,1
+all,address,https://www.sunonusa.com/wp-content/uploads/2026/02/EE40101S1-1000U-999-D04121350G-01-1.pdf,-,-,-,-,-
+all,sha256,aaf49395298901e959f4630f6eb9f4d7aeb43826e8899a1f6ac8f39fc25c6f24,-,-,-,-,-
+all,pages,14,-,-,-,-,-
+all,number,EE40101S1-1000U-999,40x40x10,-10C..70C,-,-,1

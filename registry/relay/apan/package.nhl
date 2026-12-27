@@ -1,0 +1,52 @@
+package "1.0.0"
+brief "Relay, coil 5 V 227 ohm, one contact that closes, 5 A at 30 V DC, PA-N; and 1 more"
+
+use model/relay
+
+// Written by tools/parts from the tables that were read from its datasheet: Panasonic Industry Co., Ltd., ASCTB368E, 2023.5.
+part Apan {
+    class switch
+    brief "APAN, relay, coil 5 V 227 ohm, one contact that closes, 5 A at 30 V DC, PA-N; and 1 more"
+    param coil-volts voltage
+    param pull-in voltage
+    param drop-out voltage
+    param releases voltage
+    param coil-most voltage
+    catalog "apan.csv"
+    param operate time 10ms
+    param release time 5ms
+    param closed-ohms resistance 30mohm
+    param metal-ohms resistance 5mohm
+    param breaks current 5A
+    param breaks-volts voltage 30V
+    pin 1 COIL1 passive
+    pin 2 COIL2 passive
+    pin 5 NO passive
+    pin 6 COM passive
+    param contacts text "COM NO: COIL1 COIL2"
+    assumes "It is the worst relay of its kind: slow, hard to start and hard to stop, with the most that its contact may have. Left out: that it bounces, that a contact welds, and that a warm coil has more resistance and needs more voltage."
+    assumes "What its contacts switch is direct current with a resistive load; for alternating current the document allows other numbers, which nothing here checks, nor that some contacts want a least current, or film stays on them."
+    assumes "Two readers of its datasheet do not agree yet on the least current that its contact wants, nor on the revision of the document. No number of this package hangs on either."
+    assumes "The document has no inductance of the coil: 3 ms of current that goes on, times its resistance, are an estimate."
+    assumes "That of the resistance of a closed contact at most 5 mohm belong to terminals and springs is an estimate. The rest gets less with the current, as the spot grows on which it touches."
+    assumes "Where its case lies over its pads is taken for the middle, an estimate: the drawing may have it some millimetres to one side."
+    model {
+        inductor coil COIL1 COIL2 henries henries dcr coil-ohms
+        switch no COM NO ron 30mohm roff 1Gohm arc 30V
+    }
+    behavior "model/relay/relay.c" { symbol relay_model }
+    rating { amps 5A; ambient -40C..90C }
+    source {
+        maker "Panasonic Industry Co., Ltd."; datasheet "https://docs.rs-online.com/2794/0900766b8159835f.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    // No opening: its contacts are in a case of their own.
+    footprint "PA-N" {
+        pad 1 tht rect 1.7mm x 1.7mm at -8.89mm 0mm drill 1.1mm
+        pad 2 tht oval 1.7mm x 1.7mm at -6.35mm 0mm drill 1.1mm
+        pad 5 tht oval 1.9mm x 1.9mm at 3.81mm 0mm drill 1.3mm
+        pad 6 tht oval 1.9mm x 1.9mm at 8.89mm 0mm drill 1.3mm
+        pin1 -10.44mm 0mm
+    }
+    body 20mm x 5mm x 12.8mm leads 3.5mm color "#3a3f45"
+}

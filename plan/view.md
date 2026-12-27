@@ -136,7 +136,7 @@ Until always means 17:30 UTC.
 | 28 December | the description of what is there, one for device and machine, written down in docs/STEP.md with kinds and units | robots, with boards |
 | 29 December | `view` has board, heat and what is verified; `demo` and `watch` are gone; the two samples and the film use the one engine; four drawers are deleted | boards |
 | 29 December | `nihilo dev`: the wire, a page that follows the source, complaints at their place, the full simulation behind it | chips; the page: boards |
-| 30 December | `now.png`, `now.json` and `notes.json`; `templates/blank/AGENTS.md` tells the agent to work so; a blind trial with it: is it faster, and is it better? | boards, coordinator |
+| 30 December | `now.png`, `now.json` and `notes.json`; `crates/nihilo/templates/blank/AGENTS.md` tells the agent to work so; a blind trial with it: is it faster, and is it better? | boards, coordinator |
 | 30 December | a brain in Python walks a machine over the wire, by the clock and by steps; the arm of `examples/arm6` by LeRobot as before, now with the page beside it | robots, chips |
 | 31 December | `view.toml`, and the mode in which one arranges the panel; cameras in the scene, their pictures at the brain | boards, robots |
 | from 1 January | the library for firmware, first over USB; then WLAN; things that are gripped | chips, simulation |
