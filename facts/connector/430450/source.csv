@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,Molex,,,,,1
+title,MICRO-FIT (3.0) DUAL ROW RIGHT ANGLE THRU HOLE HEADER ASS'Y,,,,,1
+document,SD-43045-001,,,,,1
+revision,H,,,,,1
+date,2024/06/05,,,,,1
+address,https://static.chipdip.ru/lib/583/DOC048583525.pdf,,,,,-
+sha256,c8ef1541d168db8ced18ec4761329f32dc6b3e70529a91ecd160fb0e38647fd8,,,,,-
+pages,2,,,,,-
+title_b,PRODUCT SPECIFICATION MICRO-FIT DUAL ROW CONNECTORS,,,,,B1
+document_b,PS-43045,,,,,B1
+revision_b,N,,,,,B1
+date_b,2016/10/27,,,,,B1
+address_b,https://docs.rs-online.com/ec6a/0900766b815c0a63.pdf,,,,,-
+sha256_b,7ad2c28944c3e79574e5c6048be2fdc8e5328db7e850961ad62502eb0ea6cc93,,,,,-
+pages_b,8,,,,,-
+number,0430450200,RA-2,-40C..105C,-,-,1
+number,0430450400,RA-4,-40C..105C,-,contacts=4,1

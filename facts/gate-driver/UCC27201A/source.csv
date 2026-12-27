@@ -1,0 +1,16 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"UCC2720xA 120V, 3A/3A Half-Bridge Drivers with 8V UVLO",,,,,1
+document,SLUSAF9C,,,,,1
+revision,C,,,,,1
+date,FEBRUARY 2011 – REVISED JULY 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/ucc27201a.pdf,,,,,-
+sha256,7a5e89cf7a55dfb1057777c281b82ff50642f38892575a3568bf39cb9f52bed6,,,,,-
+pages,53,,,,,-
+number,UCC27201ADDAR,SOIC-8-EP,-40C..150C,reel 2500,-,24
+number,UCC27201ADR,SOIC-8,-40C..150C,reel 2500,-,25
+number,UCC27201ADDA,SOIC-8-EP,-40C..140C,-,-,24
+number,UCC27200AD,SOIC-8,-40C..140C,-,input_rise=6V input_fall=5.6V input_ohms=200kohm,24
+number,UCC27200ADDA,SOIC-8-EP,-40C..140C,-,input_rise=6V input_fall=5.6V input_ohms=200kohm,24
+number,UCC27200ADDAR,SOIC-8-EP,-40C..150C,reel 2500,input_rise=6V input_fall=5.6V input_ohms=200kohm,24
+number,UCC27200ADR,SOIC-8,-40C..150C,reel 2500,input_rise=6V input_fall=5.6V input_ohms=200kohm,24

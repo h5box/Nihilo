@@ -1,0 +1,10 @@
+- Primary PDF (`0436500200`, `02/15/2021`) refers to drawing `SD-43650-001` (Rev D8, `2024/11/05`, doc B, drawn `2024/02/19`); `0436500300` was also checked on Molex's `03/27/2020` sheet (same `8.5A`, `600V`, `-40C..105C`, `30` cycles, `6.98mm` mated height, `43645` mate).
+- `SD-43650-001` gives no electrical ratings or cycles and points to `PS-43650` (not reachable: `molex.com` blocked, `mouser.com` returned HTML); `contact_ohms` and `withstand` are `-`.
+- Older Molex catalog `F-122` (`farnell.com/datasheets/23578.pdf`) prints `250V`, `5.0A`, `10mohm`, `1500VAC` and superseded dims (`A=6.85mm`, `height=3.86mm`); those obsolete values are not used.
+- `PCB LAYOUT: COMPONENT SIDE` (`B1`) has `CIRCUIT 1` on the right with the mating opening pointing down, so `first=right`; copper pads are not dimensioned.
+- The single molded plastic snap-in peg (non-plated `3.00mm` hole, `3.3mm` below seating plane) is entered as `hole` in `lands.csv` and not counted in `pins.csv`/`pads`.
+- Doc A recommends `1.60mm` PCB thickness vs `.062/1.57mm` on `B1`; tray count is not printed in A or B (see `PK-70873-0321`), so `packing=-`.
+- `height` is `4.37mm` (housing); the latch bump adds `1.20mm` (not summed). `edge` is `-`: Note 6's `10.16mm` max runs from PCB edge to the plastic peg centerline, not the pin row (`4.32mm` farther back).
+- `mated_height` is `-` (wire-to-board, not board-to-board); doc A prints `Mated Height 6.98mm`. `mates` is `43645` (series); doc A also lists `171850`, `145132`, and cable assemblies `2147501021`..`2147511023`.
+- Doc A prints `2.540um` min tin plating, while `B1` Finish A (`43650-0200`/`-0300`) specifies `0.00152mm` min reflowed matte tin over nickel (`D` is `0.00254mm`).
+- `B1` also prints plating variants (`43650-0201/-0202/-0237/-0301/-0302`, omitted) and voided-circuit `43650-1300` (3-ckt housing, ckt 2 voided, omitted due to different pad count).

@@ -1,0 +1,20 @@
+part,item,least,typical,most,unit,condition,page
+1757019,contacts,-,2,-,x,-,2
+1757022,contacts,-,3,-,x,-,B2
+all,rows,-,1,-,x,-,2
+all,mount,-,cable,-,-,-,2
+all,facing,-,-,-,-,-,-
+all,first,-,-,-,-,-,-
+all,mates,-,-,-,-,-,-
+all,crimp,-,-,-,-,-,-
+all,wire,12,-,24,AWG,-,2
+all,ratings,-,12,-,A,norm=iec v=320V; UN,2
+all,ratings,-,15,-,A,norm=ul v=300V; Use group B,19
+all,ratings,-,15,-,A,norm=csa v=300V; Use group B,19
+all,contact_ohms,-,1.3,-,mohm,-,2
+all,withstand,-,2.21,-,kV,-,5
+all,cycles,-,25,-,x,-,4
+all,torque,0.5,-,0.6,Nm,-,3
+all,strip,-,7,-,mm,-,3
+all,edge,-,-,-,-,-,-
+all,mated_height,-,-,-,-,-,-

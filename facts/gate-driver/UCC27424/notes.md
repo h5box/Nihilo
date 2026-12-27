@@ -1,0 +1,9 @@
+- `source.csv`: `UCC27424DR` is dual non-inverting in `SOIC-8` (`D`); `UCC27424D`/`UCC27425D` are Obsolete (p. 25). `.A`/`G4` variants (`DR.A`, `DR1G4`, `DR1G4.A`) omitted per TI rule. `UCC27425` has `OUTA` inverting and `OUTB` non-inverting (written `inverted=OUTA`).
+- Temperature discrepancy: p. 1, 3, 5 (`TJ`), and 6 (`TA = TJ`) state `-40C..125C`, while Addendum `Op temp` (p. 25) states `-40C..105C`; `source.csv` uses p. 25 (`-40C..105C`) and `limits.csv` `ambient` uses p. 6 header (`-40C..125C`).
+- `VDD` lower range discrepancy: p. 1, 6.3 (p. 5), and Section 9 (p. 20) state `4 V to 15 V`, whereas Section 6.5 header (p. 6) specifies `VDD = 4.5 V to 15 V`.
+- `limits.csv` `absolute`: `INA`/`INB` and `ENBA`/`ENBB` max is `6 V or VDD + 0.3 V (whichever is larger)` (p. 5 fn. 2). `OUTA`/`OUTB` have no voltage abs max (only `IOUT_DC = 0.2 A`, `IOUT_PULSED 0.5 us = 4.5 A`).
+- `limits.csv` `watts`: `650 mW` at `TA = 25 C` (p. 5); p. 7 gives `344-655 mW` at `TA = 70 C` (derating `6.25-11.9 mW/C`).
+- `values.csv`: p. 1 Features swaps `t_d1`/`t_d2` ("25 ns falling, 35 ns rising"), contradicting Table 6.5 (p. 6) and Fig. 6-2 (p. 7) (`t_d1` IN rising `25/40 ns`, `t_d2` IN falling `35/50 ns`); table values used.
+- `values.csv`: `R_OH` (`1.2/2.5 ohm`) is PMOS structure DC measurement only (p. 6 fn. 2). `delay_match = 1 ns` typ comes from Table 7-1 (p. 13).
+- `values.csv`: `supply_current` (`300/450 uA`) is `INA=INB=0V` (`VDD=ENBA=ENBB=15V`); `IDD` rises to `750/1100 uA` (one input high) and `1200/1800 uA` (both high), disabled `300/450 uA` (`INA=INB=0V`).
+- `values.csv`: `INA/INB` and `ENBA/ENBB` thresholds have MIN/TYP/MAX (p. 6), so entered as `input_rise`/`input_fall` (`vcc=4.5V..15V`); `ENBA/ENBB` hysteresis is `0.15/0.55/0.90 V`, `R_ENB` at `VDD=14V, ENB=GND`. No interlock or UVLO.

@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,Phoenix Contact,,,,,1
+title,"MSTB 2,5/ 2-ST-5,08 - PCB connector",,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,"Mar 14, 2025",,,,,1
+address,https://docs.rs-online.com/7dc2/0900766b816e4903.pdf,,,,,-
+sha256,9db74eb735c84a78ee2aad7b4c7160d37903cd50b50b2e329578f62d2c41fa1b,,,,,-
+pages,21,,,,,-
+title_b,"MSTB 2,5/ 3-ST-5,08 - PCB connector",,,,,B1
+document_b,-,,,,,-
+revision_b,-,,,,,-
+date_b,"Mar 14, 2025",,,,,B1
+address_b,https://docs.rs-online.com/bd10/0900766b816e4904.pdf,,,,,-
+sha256_b,ce1ee5cd515e8c7e6eb429b189efc0ca87b0b4387c6d0ea5123b411b211d5f6b,,,,,-
+pages_b,21,,,,,-
+number,1757019,plug-2,-40C..100C,box 100,-,1
+number,1757022,plug-3,-40C..100C,box 100,contacts=3,B1

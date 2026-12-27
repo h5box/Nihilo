@@ -1,0 +1,6 @@
+part,pad,name,kind
+0436500200,1,P1,passive
+0436500200,2,P2,passive
+0436500300,1,P1,passive
+0436500300,2,P2,passive
+0436500300,3,P3,passive

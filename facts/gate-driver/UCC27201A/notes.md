@@ -1,0 +1,10 @@
+- Datasheet covers CMOS UCC27200A and TTL UCC27201A; values.csv uses UCC27201A inputs. source.csv adds UCC27200A* and obsolete UCC27201ADDA (op temp -40..140 C) in D/DDA; omits .A, .B, G4, and DRM/DRC/DPR.
+- UCC27201ADDAR (SOIC-8-EP/DDA) has an exposed pad (EP, connected to VSS externally per p4 note 1 and p18); UCC27201ADR (SOIC-8/D) has none.
+- Table 5.1 (p5) also gives repetitive pulses <100 ns: LO -2 V to VDD+0.3 V, HO VHS-2 V to VHB+0.3 V (VHB-VHS <20 V), HS -18 to 120 V. HO DC is VHS-0.3 V to VHB+0.3 V (no limit vs VSS).
+- Table 5.3 (p5) gives HS <100 ns -15..110 V, and HB min VHS+8.0, VDD-1, max VHS+17, 115 V (boot_operating uses 8.0..17 V).
+- Input thresholds (VHIT/VLIT) place TYP between MIN and MAX, so recorded as input_rise/input_fall; VIHYS is 0.7 V typ (p6).
+- lockout_fall and boot_lockout_fall are not printed directly; only hysteresis (VDDHYS 0.5 V, VHBHYS 0.4 V, p6) is given.
+- pullup_ohms/pulldown_ohms are not printed directly; only VLOH/VLOL (0.13/0.42 V and 0.1/0.4 V at 100 mA, p6) are given.
+- rise_time/fall_time use first printed load 1000 pF; at 0.1 uF (3..9 V) rise is 0.26/0.6 us and fall is 0.22/0.6 us (p7). Operating IDDO/IHBO (500 kHz) are 1/3 mA and 0.9/3 mA (p6).
+- SOIC-8-EP (DDA) has three drawing sets: p34-36 (4206322-5/L, used: pad 2.49..3.00 x 1.67..2.13, land copper 4.89 x 2.94, mask 3.0 x 2.13), p37-39 (4206322-6/L: pad 2.65..3.10 x 1.65..2.40, land copper 4.90 x 2.95), and p40-41 (DDA0008B 09/2025: pad 2.11..2.71 x 2.8..3.4, land 5.4 centres, 1.55 x 0.6).
+- Rev C (July 2024) raised max junction temp from 140 C to 150 C and removed TA=25 C power dissipation (watts).

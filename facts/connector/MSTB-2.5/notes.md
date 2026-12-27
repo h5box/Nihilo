@@ -1,0 +1,9 @@
+- Genuine Phoenix Contact online-catalog PDFs from RS Online (no document number or revision printed); 1757022 is in the _b document (B* pages), identical to 1757019 except 3 positions and 15.24 mm width.
+- No lands.csv: MSTB 2,5/..-ST-5,08 is a cable-mounted pluggable socket (screw terminals mating onto a PCB header) with no PCB pins or recommended land pattern.
+- limits.csv amps is 10A (smallest rating: cULus/CSA Use group D, p19; IEC nominal is 12 A on p2, cULus/CSA Use group B is 15 A on p19).
+- limits.csv volts is 250V (smallest rated voltage: IEC III/3, p2/p6; nominal/III/2 is 320 V, II/2 is 630 V, cULus/CSA is 300 V).
+- Ambient -40C..100C depends on derating curves (self-heating by current, diagrams p7-p18); storage is -40C..70C, assembly -5C..100C.
+- ratings has one line per norm per checker key: norm=ul and norm=csa list Use group B (15 A, 300 V; Use group D is 10 A, 300 V); norm=iec lists nominal IN/UN (12 A, 320 V).
+- wire is 12..24 AWG from connection table (p2; 0.2..2.5 mm2); approvals list 30..12 AWG (cULus) and 28..12 AWG (CSA) on p19.
+- withstand is 2.21 kV power-frequency withstand voltage from the climatic test (p5); 1-minute duration is not stated in the PDF.
+- facing is - (mates horizontally or vertically depending on header), first is - (no pin 1 mark), and mates is - (diagrams p7-p18 name mating series like CC 2,5/...-G-5,08 P26THR without full order numbers).

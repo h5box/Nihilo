@@ -1,0 +1,8 @@
+- Primary drawing is Molex SD-43045-001 Rev H (2024/06/05; chart prints 43045-0200 and 43045-0400); electrical/environmental specs come from referenced PS-43045 Rev N (2016/10/27, pages B1-B8).
+- Finish B/C/D variants (43045-0201/0202/0310, 43045-0401/0402/0510) are omitted as plating-only variants per forms.md s2; 06-24 CKT are different cases.
+- Agency ratings (pB1) are UL 600V/5A, CSA 250V/5A, IEC 250V/5A; limits.csv takes smallest (250V, 5A). Reference derating table (pB2, 2-ckt W-B) drops to 3.5A at 30 AWG (7A at 20 AWG); no 4-ckt column is printed.
+- withstand is -: pB3 gives only the formula {2 * rated voltage + 1000} VAC (1 min). mated_height is not printed in SD-43045-001 or PS-43045.
+- edge is -: 10.16 mm max (p1 Note 7) is from board edge to the plastic peg centerline, not the first contact row.
+- height is 7.37 mm to the main housing top; the latch extends 1.40 mm higher. Depth including rear bent pins is 12.24 mm (body_across = 9.91 mm).
+- Plastic snap-in peg is an unplated 3.00 +/- 0.05 mm hole (listed as hole in lands.csv, excluded from pins.csv/pads). Contact holes are 1.02 +/- 0.05 mm; copper pads are not drawn. Recommended PCB thickness is 1.57 mm.
+- Packaging is tray per PK-70873-0313 (count not printed). Operating temp -40C..105C includes terminal temperature rise (pB2).
