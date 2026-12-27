@@ -49,7 +49,7 @@ mod replay;
 mod report;
 mod scene;
 mod sim;
-mod small;
+pub mod small;
 mod solids;
 mod stages;
 pub mod step;

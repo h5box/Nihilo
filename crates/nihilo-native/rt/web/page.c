@@ -80,6 +80,20 @@ PAGE("colours") int page_colours(void) {
     return shown.rgb ? 3 : 1;
 }
 
+/* Where it has left first what the small form was tried with since the story began: the net, or -1. */
+static nh_left beyond;
+PAGE("beyond") int page_beyond(void) {
+    beyond = nh_circuit_left(nh_circuit_at(nh_device_at(0)));
+    return beyond.there ? beyond.net : -1;
+}
+/* A current that is taken from it, A, and not its voltage, V. */
+PAGE("beyond_taken") bool page_beyond_taken(void) {
+    return beyond.taken;
+}
+PAGE("beyond_number") double page_beyond_number(void) {
+    return beyond.number;
+}
+
 /* Which part takes the time. The clock of a page goes in steps that are long beside most of what a part does. What is
  * going on when it steps gets the whole step: over a second that comes out right. */
 double page_clock(void) __attribute__((import_module("page"), import_name("clock")));

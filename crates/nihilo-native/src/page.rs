@@ -7,6 +7,7 @@ use crate::firmware::Firmware;
 use crate::number::Numbers;
 use crate::session::{SessionOptions, beginning_of, first_request, request_of};
 use crate::small::{form_of, lacks};
+use crate::{RunOptions, Within};
 use nihilo_ir::{Action, Design, Diag, Diags, Fidelity, PartId, PinRef, Scenario};
 use nihilo_lang::Project;
 use std::path::PathBuf;
@@ -27,7 +28,8 @@ pub fn start(d: &Design) -> Vec<u8> {
 
 /// What follows the number of the request that begins a story in which nothing happens by itself. Its second eight bytes
 /// are the temperature of the air, C, as an `f64`.
-pub fn begin(d: &Design, seconds: f64) -> Result<Vec<u8>, Diag> {
+/// `within`: with what the form was tried, see [`crate::small::Range::within`].
+pub fn begin(d: &Design, seconds: f64, within: Vec<Within>) -> Result<Vec<u8>, Diag> {
     let nothing = Scenario {
         name: String::new(),
         duration: seconds,
@@ -40,7 +42,7 @@ pub fn begin(d: &Design, seconds: f64) -> Result<Vec<u8>, Diag> {
         expects: Vec::new(),
         origin: None,
     };
-    beginning_of(d, &nothing)
+    beginning_of(d, &nothing, &RunOptions { within, ..RunOptions::default() })
 }
 
 /// What follows the number of the request that does this to the device.

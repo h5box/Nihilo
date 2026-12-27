@@ -300,6 +300,7 @@ uniform sampler2D topSide, bottomSide, grain, shine;
 uniform vec4 board; // width, height, margin of the pictures, radius of the corners
 uniform vec3 origin, metal;
 uniform vec4 tint;
+uniform mat4 lens;
 out vec4 result;
 ${ROOM}
 ${GLOW}
@@ -317,6 +318,10 @@ void main() {
   vec3 n = normalize(facing), toEye = normalize(eye - spot);
   // Triangles without an area, which close gaps, face where a neighbour does. At the outline that may be the wall behind.
   if (dot(n, toEye) < -.1) discard;
+  // How far away it is, from where it is: for a wall that is seen from its edge the card itself does not know that well, and such
+  // walls would shine through the lid as specks.
+  vec4 seat = lens * vec4(spot, 1.);
+  gl_FragDepth = seat.z / seat.w * .5 + .5;
   vec3 base = pow(colour.rgb, vec3(2.2));
   float rough = colour.a, shiny = float(flags & 1);
   int kind = flags >> 2;

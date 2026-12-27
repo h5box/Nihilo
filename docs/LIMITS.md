@@ -388,8 +388,9 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   That a supply gives as much charge as is taken from it is computed so in the small form, but no run checks it by itself: only tests do.
   Of the outputs of a controller the number of edges is compared (by 2 they may differ, for the last pulse), not their order. Of the frames of a bus nobody knows
   which bytes are numbers: a state that a program tells as a number may be off by 1 behind a reading that is another one, and nobody says so.
-- `nihilo demo` makes a page of whatever has a small form: no machines, one device at a time. It does not say yet when what somebody does leaves the
-  range in which the form was tried. The light, the table and the timbre of a
+- `nihilo demo` makes a page of whatever has a small form: no machines, one device at a time. It says when a supply, a plug or the
+  air leaves the range in which its simplified circuit was held against the whole one, when that differs in a scenario, and when nobody has held it.
+  It does not say so of a sensor that is given a value no scenario gives it, as long as supplies and plugs stay in their range. The light, the table and the timbre of a
   sounder are for show, and so is how bright a lamp looks; whether it shines, in what colour, and how high a tone is are computed. A tone is heard
   at the pins of a controller that drive the sounder; what an amplifier with a chip of its own plays is not heard yet. What a package or a design
   says about itself stands on the page in its own words, also where the page speaks Chinese. The pace is that of the machine that shows the page:

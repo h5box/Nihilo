@@ -122,13 +122,8 @@ impl Words {
         let some = |list: &[&String]| list.iter().take(3).map(|s| format!("\"{}\"", short(s))).collect::<Vec<_>>().join(", ");
         let none: Vec<&String> = asked.iter().filter(|a| !self.table.contains_key(*a)).collect();
         if !none.is_empty() {
-            let text = format!(
-                "{} of the {} sentences and names have no translation in {} and stay English: {}",
-                none.len(),
-                asked.len(),
-                self.file,
-                some(&none)
-            );
+            let text =
+                format!("{} of the {} sentences and names have no translation in {}: {}", none.len(), asked.len(), self.file, some(&none));
             out.push(Diag::warning("M020", text).help("words.csv beside that page has all of them, with what is translated already"));
         }
         let loses = |a: &&String| self.table.get(*a).is_some_and(|t| holes(a).iter().any(|h| !t.contains(h)));
