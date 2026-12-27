@@ -358,13 +358,13 @@ step-down/TPS62082,source.csv,TPS62080ADSGT,
 step-down/TPS62082,source.csv,TPS62080DSGT,
 step-down/TPS62082,values.csv,control,
 step-down/TPS62082,values.csv,good_fall,
-supervisor/NCP303,pins.csv,pad 2,
-supervisor/NCP303,limits.csv,absolute,
-supervisor/NCP303,limits.csv,operating,
-supervisor/NCP303,limits.csv,NCP303LSN29T1G: operating,
-supervisor/NCP303,limits.csv,NCP303LSN30T1G: operating,
-supervisor/NCP303,values.csv,NCP303LSN29T1G: valid_from,
-supervisor/NCP303,values.csv,counts_from,
+supervisor/NCP303,pins.csv,pad 2,confirmed
+supervisor/NCP303,limits.csv,absolute,confirmed
+supervisor/NCP303,limits.csv,operating,confirmed
+supervisor/NCP303,limits.csv,NCP303LSN29T1G: operating,confirmed
+supervisor/NCP303,limits.csv,NCP303LSN30T1G: operating,confirmed
+supervisor/NCP303,values.csv,NCP303LSN29T1G: valid_from,confirmed
+supervisor/NCP303,values.csv,counts_from,confirmed
 supervisor/TPS3710,values.csv,delay,
 supervisor/TPS3710,values.csv,glitch,
 hall-switch/DRV5032,source.csv,document,
@@ -468,25 +468,25 @@ connector/BM-GHS,source.csv,BM04B-GHS-TBT(LF)(SN),
 connector/BM-GHS,source.csv,BM06B-GHS-TBT(LF)(SN),
 connector/BM-GHS,limits.csv,ambient,
 connector/BM-GHS,case.csv,height,
-connector/MC-1.5-G,source.csv,document,
-connector/MC-1.5-G,source.csv,1803277,
-connector/MC-1.5-G,source.csv,1803280,
-connector/MC-1.5-G,limits.csv,ambient,
-connector/MC-1.5-G,values.csv,ratings,
-connector/MC-1.5-G,values.csv,contact_ohms,
-connector/MC-1.5-G,values.csv,withstand,
-connector/MC-1.5-G,values.csv,cycles,
-connector/MC-1.5-G,values.csv,edge,
-connector/MC-1.5-G,case.csv,lead_width,
-connector/MC-1.5-ST,source.csv,document,
-connector/MC-1.5-ST,source.csv,revision,
-connector/MC-1.5-ST,source.csv,1803581,
-connector/MC-1.5-ST,values.csv,facing,
-connector/MC-1.5-ST,values.csv,first,
-connector/MC-1.5-ST,case.csv,pitch,
-connector/MC-1.5-ST,case.csv,1803578: body_along,
-connector/MC-1.5-ST,case.csv,height,
-connector/MC-1.5-ST,case.csv,1803581: body_along,
+connector/MC-1.5-G,source.csv,document,confirmed
+connector/MC-1.5-G,source.csv,1803277,confirmed
+connector/MC-1.5-G,source.csv,1803280,confirmed
+connector/MC-1.5-G,limits.csv,ambient,confirmed
+connector/MC-1.5-G,values.csv,ratings,corrected
+connector/MC-1.5-G,values.csv,contact_ohms,confirmed
+connector/MC-1.5-G,values.csv,withstand,confirmed
+connector/MC-1.5-G,values.csv,cycles,confirmed
+connector/MC-1.5-G,values.csv,edge,confirmed
+connector/MC-1.5-G,case.csv,lead_width,confirmed
+connector/MC-1.5-ST,source.csv,document,confirmed
+connector/MC-1.5-ST,source.csv,revision,confirmed
+connector/MC-1.5-ST,source.csv,1803581,confirmed
+connector/MC-1.5-ST,values.csv,facing,confirmed
+connector/MC-1.5-ST,values.csv,first,confirmed
+connector/MC-1.5-ST,case.csv,pitch,confirmed
+connector/MC-1.5-ST,case.csv,1803578: body_along,confirmed
+connector/MC-1.5-ST,case.csv,height,confirmed
+connector/MC-1.5-ST,case.csv,1803581: body_along,confirmed
 connector/SM02B-GHS,case.csv,lead_length,
 connector/WAGO-236,values.csv,facing,
 zener/1SMB59,source.csv,1SMB5918BT3G,confirmed
@@ -821,13 +821,13 @@ connector/USB4135,case.csv,height,
 connector/USB4135,case.csv,tab_width,
 bipolar/BC817L,values.csv,collector_base,
 bipolar/BC817L,values.csv,gain,
-bipolar/BC847BDW1,source.csv,BC846BDW1T1G,
-bipolar/BC847BDW1,source.csv,BC846BDW1T1G-NC,
-bipolar/BC847BDW1,source.csv,SBC846BDW1T1G,
-bipolar/BC847BDW1,source.csv,SBC846BDW1T1G-NC,
-bipolar/BC847BDW1,source.csv,BC848CDW1T1G,
-bipolar/BC847BDW1,source.csv,BC848CDW1T1G-NC,
-bipolar/BC847BDW1,source.csv,NSVBC848CDW1T1G,
+bipolar/BC847BDW1,source.csv,BC846BDW1T1G,confirmed
+bipolar/BC847BDW1,source.csv,BC846BDW1T1G-NC,confirmed
+bipolar/BC847BDW1,source.csv,SBC846BDW1T1G,confirmed
+bipolar/BC847BDW1,source.csv,SBC846BDW1T1G-NC,confirmed
+bipolar/BC847BDW1,source.csv,BC848CDW1T1G,confirmed
+bipolar/BC847BDW1,source.csv,BC848CDW1T1G-NC,confirmed
+bipolar/BC847BDW1,source.csv,NSVBC848CDW1T1G,confirmed
 bipolar/MMBT2222AL,values.csv,collector_base,
 bipolar/MMBT3904,source.csv,revision,
 bipolar/MMBTA42L,source.csv,MMBTA43LT1G,
