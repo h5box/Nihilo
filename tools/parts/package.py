@@ -30,6 +30,8 @@ class Part:
         self.atoms, self.uses, self.estimates, self.notes = {}, [], [], []
         self.pins, self.table, self.needs, self.model, self.behavior, self.ratings, self.params = [], [], [], [], [], {}, []
         self.limits, self.extra, self.through, self.top = [], [], "", []
+        # Further files of the package: path -> text.
+        self.files = {}
         self.color, self.body, self.leads = COLOR, None, None
         self.lands, self.land_notes = [], []
         # Params that a single number has as well, for whoever asks the part.
@@ -50,7 +52,11 @@ class Part:
         has = sorted({number(row["value"]) for row in shelf("capacitors.csv")})
         wanted = number(text)
         larger = [one for one in has if one >= wanted * (1 - 1e-9)]
-        if not larger or larger[0] <= wanted * (1 + 1e-9):
+        if not larger:
+            found = si(has[-1], "F")
+            self.notes.append("The document has %s at its input, several side by side: asked for is one of %s beside the part, the others are up to whoever uses it." % (words(text), words(found)))
+            return found
+        if larger[0] <= wanted * (1 + 1e-9):
             return text
         found = si(larger[0], "F")
         self.notes.append("The document has %s, several side by side or a size that `passive` lacks: here it is one of %s." % (words(text), words(found)))
@@ -278,6 +284,8 @@ def write(parts, shop, title, bench):
         out += lines + [""]
         if rows:
             files[name.lower() + ".csv"] = "\n".join(",".join('"%s"' % c if "," in c else c for c in row) for row in rows) + "\n"
+    for part in parts:
+        files.update(part.files)
     files["package.nhl"] = "\n".join(out).rstrip() + "\n"
     files["test/pins.csv"] = "\n".join(["part,pad,name,kind"] + ["%s,%s,%s,%s" % ((name,) + line) for name, group in names for line in group[0].table]) + "\n"
     files["test/limits.csv"] = "# %s\n" % document(sheet.about) + "\n".join(number_table(names, parts)) + "\n"

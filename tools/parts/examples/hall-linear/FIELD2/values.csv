@@ -1,0 +1,11 @@
+part,item,least,typical,most,condition,page
+all,poles,-,both,-,-,1
+FIELD2A,sensitivity,-40mV/mT,-30mV/mT,-20mV/mT,vcc=3.3V,2
+FIELD2B,sensitivity,45mV/mT,60mV/mT,75mV/mT,vcc=3.3V,2
+all,rest,0.95V,1.05V,1.2V,vcc=-,2
+all,ratiometric,-,no,-,-,1
+all,swing_low,-,0.15V,-,-,2
+all,swing_top,-,1.9V,-,-,2
+all,delay,-,12us,20us,-,2
+all,startup_time,-,30us,60us,-,2
+all,supply_current,-,2mA,3mA,-,2

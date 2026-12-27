@@ -1,0 +1,135 @@
+// The example of the maker: it comes up, carries a third and nine tenths of its current, then a fiftieth, and is switched off.
+use passive
+use world/bench-supply
+use world/bench-load
+use world/bench-parts
+use power/tps56c215
+
+device Test {
+    net GND ground
+    net V11 12V
+    net O11 3.3V
+    net X11
+    net E11
+    u11: Tps56c215
+    u11.VIN -- V11
+    u11.SW -- X11
+    u11.EN -- E11
+    u11.PGND -- GND
+    u11.AGND -- GND
+    net F11
+    u11.FB -- F11
+    net B11
+    u11.BOOT -- B11
+    net M11
+    net I11
+    u11.MODE -- M11
+    u11.VREG5 -- I11
+    I11 -- ci11: Cap(4.7uF, volts: 10V) -- GND
+    u11.SS -- cs11: Cap(4.7nF) -- GND
+    net V1m 12V
+    net O1m 3.3V
+    net X1m
+    net E1m
+    u1m: Tps56c215
+    u1m.VIN -- V1m
+    u1m.SW -- X1m
+    u1m.EN -- E1m
+    u1m.PGND -- GND
+    u1m.AGND -- GND
+    net F1m
+    u1m.FB -- F1m
+    net B1m
+    u1m.BOOT -- B1m
+    net M1m
+    net I1m
+    u1m.MODE -- M1m
+    u1m.VREG5 -- I1m
+    I1m -- ci1m: Cap(4.7uF, volts: 10V) -- GND
+    u1m.SS -- cs1m: Cap(4.7nF) -- GND
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        e11: BenchSupply
+        e11.P -- E11
+        e11.N -- GND
+        l11: BenchCoil(2.4uH, ohms: 20mohm)
+        l11.A -- X11
+        l11.B -- O11
+        c11: BenchFarads(88uF)
+        c11.A -- O11
+        c11.B -- GND
+        a11: BenchLoad
+        a11.P -- O11
+        a11.N -- GND
+        u_11: BenchOhms(45kohm)
+        u_11.A -- O11
+        u_11.B -- F11
+        d_11: BenchOhms(10kohm)
+        d_11.A -- F11
+        d_11.B -- GND
+        ma_11: BenchOhms(200kohm)
+        ma_11.A -- I11
+        ma_11.B -- M11
+        mb_11: BenchOhms(10kohm)
+        mb_11.A -- M11
+        mb_11.B -- GND
+        s1m: BenchSupply
+        s1m.P -- V1m
+        s1m.N -- GND
+        e1m: BenchSupply
+        e1m.P -- E1m
+        e1m.N -- GND
+        l1m: BenchCoil(4.8uH, ohms: 20mohm)
+        l1m.A -- X1m
+        l1m.B -- O1m
+        c1m: BenchFarads(88uF)
+        c1m.A -- O1m
+        c1m.B -- GND
+        a1m: BenchLoad
+        a1m.P -- O1m
+        a1m.N -- GND
+        u_1m: BenchOhms(45kohm)
+        u_1m.A -- O1m
+        u_1m.B -- F1m
+        d_1m: BenchOhms(10kohm)
+        d_1m.A -- F1m
+        d_1m.B -- GND
+        ma_1m: BenchOhms(200kohm)
+        ma_1m.A -- I1m
+        ma_1m.B -- M1m
+        mb_1m: BenchOhms(51kohm)
+        mb_1m.A -- M1m
+        mb_1m.B -- GND
+    }
+    board { test-points none }
+}
+
+scenario converts for 10.0032ms {
+    set s11.volts 0V
+    at 0ms set s11.volts 12V over 1ms
+    set e11.volts 0V
+    at 1ms set e11.volts 4V
+    expect volts O11 3.2472V..3.4188V from 2.408ms to 3.158ms
+    at 3.158ms set a11.amps 3.96A
+    expect volts O11 3.2472V..3.3528V from 4.658ms to 5.408ms
+    expect current s11 1.115A..1.348A from 4.658ms to 5.408ms
+    at 5.408ms set a11.amps 10.8A
+    expect volts O11 3.2472V..3.3528V from 6.908ms to 7.658ms
+    expect current s11 3.16A..3.894A from 6.908ms to 7.658ms
+    at 7.658ms set a11.amps 240mA
+    expect volts O11 3.2472V..3.4518V from 8.408ms to 9.158ms
+    at 9.158ms set e11.volts 0V
+    at 9.158ms set a11.amps 6A
+    expect volts O11 -50mV..330mV from 9.5032ms to 10.0032ms
+    expect current s11 4.65uA..12.09uA from 9.5032ms to 10.0032ms
+    set s1m.volts 0V
+    at 0ms set s1m.volts 12V over 1ms
+    set e1m.volts 0V
+    at 1ms set e1m.volts 4V
+    expect volts O1m 3.234V..3.366V from 2.658ms to 3.158ms
+    at 3.158ms set a1m.amps 11.9A
+    expect volts O1m ..2.475V from 7.658ms to 8.658ms
+    at 8.658ms set a1m.amps 0A
+}

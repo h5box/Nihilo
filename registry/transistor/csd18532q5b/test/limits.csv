@@ -1,0 +1,10 @@
+# Texas Instruments, SLPS322, revision E, JULY 2026
+part,what,pin,low,high,page
+Csd18532q5b,volts,,,60V,1
+Csd18532q5b,gate,,,20V,1
+Csd18532q5b,theta-ja,,,40C/W,1
+Csd18532q5b,junction,,-55C,150C,1
+Csd18532q5b,ambient,,,,-
+Csd18532q5b,watts,,,3.2W,1
+Csd18532q5b,amps,,,23A,1
+Csd18532q5b,peak-amps,,,400A,1
