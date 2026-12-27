@@ -224,6 +224,9 @@ fn sentence(a: &Assembled, step: &nihilo_solid::Done, first: bool, words: &Words
             match &p.rests {
                 Some(at) if !at.is_empty() => out.push(words.fill("It stops at: {parts}.", &[("parts", &names(a, at, words))])),
                 None if p.device => {}
+                None if matches!(p.fast, Fast::Pressed { .. }) => {
+                    out.push(words.say("Nothing stops it: take care not to press it in too deep."));
+                }
                 None if p.screwed => out.push(words.say("Nothing stops it: line up the holes, and hold it until the screws are in.")),
                 None => out.push(words.say("Nothing stops it: put it where the picture shows it.")),
                 Some(_) => {}
