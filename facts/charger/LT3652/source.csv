@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Linear Technology,,,,,1
+title,Power Tracking 2A Battery Charger for Solar Power,,,,,1
+document,3652fd,,,,,1
+revision,D,,,,,25
+date,12/12,,,,,25
+address,https://www.farnell.com/datasheets/1684150.pdf,,,,,-
+sha256,44bf7045255c03da29caca1872fb55d377bf93b6c810fef9ae6e93d5e7b131b1,,,,,-
+pages,26,,,,,-
+number,LT3652EMSE#PBF,MSOP-12-EP,-40C..125C,-,-,2
+number,LT3652EDD#PBF,DFN-12-EP,-40C..125C,-,-,2
+number,LT3652EDD#TRPBF,DFN-12-EP,-40C..125C,-,-,2
+number,LT3652IDD#PBF,DFN-12-EP,-40C..125C,-,-,2
+number,LT3652IDD#TRPBF,DFN-12-EP,-40C..125C,-,-,2
+number,LT3652EMSE#TRPBF,MSOP-12-EP,-40C..125C,-,-,2
+number,LT3652IMSE#PBF,MSOP-12-EP,-40C..125C,-,-,2
+number,LT3652IMSE#TRPBF,MSOP-12-EP,-40C..125C,-,-,2

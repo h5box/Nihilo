@@ -1,0 +1,9 @@
+- Primary non-rechargeable Li-SOCl2 AA bobbin cell (do not recharge, short-circuit, solder directly to cell, or heat above 100 C); charge_* and cycles are `-`.
+- `amps` `50 mA` is maximum recommended continuous current; `peak-amps` `250 mA` is pulse capability (0.1 s every 2 min, 24 h at +20 C, 10 uA base, >3.0 V).
+- `nominal_voltage` `3.6 V` is at 0.2 mA, +20 C; open circuit voltage is `3.67 V` at +20 C; nominal energy `9.36 Wh`; Li metal content approx. `0.7 g`.
+- `capacity` `2.6 Ah` is from p1 table at `2 mA`, +20 C, `2.0 V` cut-off (cells stored up to 1 year at +30 C max).
+- `discharge_curve` is read from p2 "Typical discharge profiles at 20°C under various rates" (20 C, closest to 25 C) on the slowest curve `36kΩ/0.1mA` (ends at ~2.43 Ah, 2.0 V).
+- `case.csv` uses p2 drawing (`50 ± 0.3 mm`, `ø 14.4 ± 0.2 mm`); p1 table for sleeved cell lists `Diameter (max) 14.62 mm` and `Height (max) 50.28 mm`.
+- Operating temperature `-60C..85C` carries footnote 5: operation above ambient may reduce capacity and lower voltage readings.
+- `protection` is `no` (bare primary cell, no protection circuit shown). Termination suffixes on p1 (`CN`/`CNR`, `2 PF`..`4 PF`, `CNA`, `FL`) are omitted from `source.csv`.
+- `saft4u.saft.com` failed TLS issuer verification, so this official Saft datasheet (`31064-2-0923`, Sep 2023) was fetched from RS Online.

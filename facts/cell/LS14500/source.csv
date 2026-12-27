@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Saft,,,,,1
+title,LS 14500 Primary Li-SOCl2 cell,,,,,1
+document,31064-2-0923,,,,,2
+revision,-,,,,,-
+date,September 2023,,,,,2
+address,https://docs.rs-online.com/9e74/0900766b800cc0c8.pdf,,,,,-
+sha256,58ccbc414d93cc658c442086fc2628ee9e802216229df02204d825a14bf2384e,,,,,-
+pages,2,,,,,-
+number,LS14500,AA,-60C..85C,-,-,1

@@ -1,0 +1,10 @@
+- Official Molicel Product Data Sheet Version 1.2 (1 p.) from molicel.com; no date or document number printed (filename has 80109); title spells model INR-21700-P45B.
+- Bare cylindrical 21700 steel-can cell without protection circuit or plug; `+` polarity marked on the cell drawing.
+- Discharge current 45 A continuous has an 80 °C cut-off; maximum charge current 13.5 A has a 70 °C cut-off; no pulse current rating is printed.
+- Capacity table states 4300 mAh min / 4500 mAh typical with no rate printed (`rate=-`); Discharge Rate chart's slowest rate is 0.2C.
+- AC impedance (7 mΩ) is specified at 30% SOC without stating frequency; DC impedance (15 mΩ) is at 50% SOC.
+- `discharge_curve` digitized from the 0.2C curve at 23 °C ambient (no 25 °C curve printed), sampled at 0–4500 mAh (0–100% of 4.5 Ah typical).
+- The 0.2C curve reaches the 2.5 V cutoff around ~4630 mAh (it is at ~2.81 V at 4500 mAh); 0 mAh starts near 4.19–4.20 V.
+- No rated cycle count is printed; the Cycle Characteristics curve (23 °C) runs to 500 cycles (~84% at 4.5 A, ~83% at 10 A, ~74% at 100 W).
+- Case dimensions are `(Max)` values: length 70.15 mm (`body_across`), diameter 21.55 mm (`body_along` and `height`); weight 70 g (Max).
+- Standard charge time is 1.5 hr (CC-CV 4.5 A / 4.2 V, 50 mA cut-off); energy density 643 Wh/l and 242 Wh/kg.
