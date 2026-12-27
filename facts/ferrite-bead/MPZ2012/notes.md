@@ -1,0 +1,8 @@
+- `tdk.com` is listed as closed in README.md; datasheet `beads_commercial_power_mpz2012_en` (date `20190424`, 4 pp.) fetched from LCSC (`C21519`, identical SHA-256 to `static.chipdip.ru` `DOC027450024.pdf`).
+- Case `2012` is metric `2.0x1.25x0.85 mm` (EIA `0805`); packing `4,000 pcs/reel` (p. 3); individual weight `8 mg` (p. 3).
+- `amps` table values on p. 1 apply up to `85 C` (`3 A` for `MPZ2012S221AT000`, `2 A` for `MPZ2012S601AT000`); footnote `*` refers to the derating graph for >= `85 C`.
+- `amps_hot` is left `-` per forms.md rule 1.3 (not marked `curve` and no table value); p. 1 derating graph reaches `1.5 A` (`S221A`) and `1.0 A` (`S601A`) at `125 C`.
+- `impedance_ghz` is left `-` per forms.md rule 1.3 (not marked `curve` and no table value at 1 GHz); p. 2 Z-X-R graphs read ~`160 ohm` (`S221A`) and ~`132 ohm` (`S601A`) at `1 GHz` (`1000 MHz`).
+- `source.csv` lists all six MPZ2012S part numbers printed on p. 1; note `MPZ2012S300AT000` has tolerance `+-10 ohm` (not `+-25%`).
+- `case.csv`: `lead_width` is `-` because no separate terminal width is dimensioned (end caps wrap full `1.25+-0.2 mm` body width); `land_centres` and `land_outer` are `-` (only pad `0.8`, gap `1`, width `1.2` mm are printed on p. 3).
+- Measurement equipment (p. 1): impedance `Keysight E4991A+16192A`, DC resistance `Yokogawa Type-7556`.

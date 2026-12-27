@@ -5,8 +5,8 @@ DO-214AC,span,4.800,-,5.280,mm,5
 DO-214AC,span_along,-,-,-,mm,-
 DO-214AC,lead_length,0.780,-,1.520,mm,5
 DO-214AC,lead_width,1.250,-,1.650,mm,5
-DO-214AC,body_across,2.400,-,2.790,mm,5
-DO-214AC,body_along,3.990,-,4.600,mm,5
+DO-214AC,body_across,3.990,-,4.600,mm,5
+DO-214AC,body_along,2.400,-,2.790,mm,5
 DO-214AC,height,1.900,-,2.290,mm,5
 DO-214AC,leads_down,-,-,-,mm,-
 DO-214AC,below_across,-,-,-,mm,-
