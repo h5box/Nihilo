@@ -1,0 +1,21 @@
+item,value,case,ambient,packing,differs,page
+maker,Murata,,,,,-
+title,Chip Ferrite Bead BLM31_SN Series Reference Specification,,,,,1
+document,JENF243A-0006Z-01,,,,,1
+revision,Z-01,,,,,1
+date,2021-02-18,,,,,-
+address,https://datasheet.lcsc.com/datasheet/pdf/9602cf46f7d3ae202ab3d6cf7b817d12.pdf?productCode=C710524,,,,,-
+sha256,a4c274c08ce42756d30198512431fdb3e183cc439d0b0b6bc4656058e6cda268,,,,,-
+pages,9,,,,,-
+number,BLM31PG121SN1L,1206,-55C..125C,reel 3000,-,1
+number,BLM31PG500SN1L,1206,-55C..125C,reel 3000,impedance=35ohm.. resistance=0.015ohm,1
+number,BLM31PG330SN1L,1206,-55C..125C,reel 3000,impedance=33ohm amps=6000mA resistance=0.009ohm,1
+number,BLM31PG330SN1B,1206,-55C..125C,-,impedance=33ohm amps=6000mA resistance=0.009ohm,1
+number,BLM31PG500SN1B,1206,-55C..125C,-,impedance=35ohm.. resistance=0.015ohm,1
+number,BLM31PG121SN1B,1206,-55C..125C,-,-,1
+number,BLM31PG391SN1L,1206,-55C..125C,reel 3000,impedance=390ohm amps=2000mA resistance=0.05ohm,1
+number,BLM31PG391SN1B,1206,-55C..125C,-,impedance=390ohm amps=2000mA resistance=0.05ohm,1
+number,BLM31PG601SN1L,1206,-55C..125C,reel 3000,impedance=600ohm amps=1500mA resistance=0.08ohm,1
+number,BLM31PG601SN1B,1206,-55C..125C,-,impedance=600ohm amps=1500mA resistance=0.08ohm,1
+number,BLM31SN500SN1L,1206,-55C..125C,reel 3000,impedance=50ohm amps=12000mA resistance=0.0016ohm,1
+number,BLM31SN500SN1B,1206,-55C..125C,-,impedance=50ohm amps=12000mA resistance=0.0016ohm,1
