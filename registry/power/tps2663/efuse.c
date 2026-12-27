@@ -8,15 +8,18 @@
 #define LIMIT_TIMEOUT (162 * NH_MS)
 #define PULSE_TIMEOUT (25500 * NH_US)
 #define RISE_TIMEOUT (2540 * NH_MS)
-#define RETRY (648 * NH_MS)
 #define GOOD_DELAY (1300 * NH_US)
 #define FLAG_DELAY (617 * NH_US)
 #define SETTLE (100 * NH_US)
 #define FORWARD_DELAY (870 * NH_US)
 #ifdef PIN_PLIM
 #define LIMIT_FLAG_DELAY (1300 * NH_US)
+#define RETRY (648 * NH_MS)
+#define FAST_LIMIT 1.0 /* times the limit, while the output comes back after a gap (page 19) */
 #else
 #define LIMIT_FLAG_DELAY PULSE_TIMEOUT
+#define RETRY (670 * NH_MS)
+#define FAST_LIMIT 2.0
 #endif
 
 #define CHOICE_VOLTS 0.21 /* below it the threshold inside counts, or none at PLIM */
@@ -134,7 +137,7 @@ static double flows(nh_part *p, const efuse_state *s) {
 
 static void trip(nh_part *p, efuse_state *s, const char *why) {
     bool latch = nh_volts(p, PIN_MODE) > LATCH_VOLTS;
-    nh_note(p, "%s: off %s", why, latch ? "until SHDN, UVLO or the supply was low" : "for 648 ms");
+    nh_note(p, "%s: off %s", why, latch ? "until SHDN, UVLO or the supply was low" : "for a while");
     enter(p, s, TRIPPED, RETRY);
 }
 
@@ -219,7 +222,7 @@ static void step(nh_part *p, efuse_state *s) {
     case MEASURED:
         if (now < s->until)
             break;
-        bind(p, s, s->amps);
+        bind(p, s, s->fast ? FAST_LIMIT * s->amps : s->amps);
         enter(p, s, RISING, 0);
         break;
     case RISING:

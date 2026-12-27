@@ -3,7 +3,7 @@ brief "eFuses for 4.5 to 60 V and 0.6 to 6 A with soft start, current monitor an
 use passive
 
 // Texas Instruments SLVSE94G (TPS2663), June 2024, pages 3 to 9 and 14 to 28. Typical values. It limits the current to 18 kV over the
-// resistor at ILIM and lets the output rise as the capacitor at DVDT says. At its limit for 162 ms it is off, for 648 ms with
+// resistor at ILIM and lets the output rise as the capacitor at DVDT says. At its limit for 162 ms it is off, for 0.65 s with
 // MODE on ground, else until SHDN, UVLO or the supply was low. UVLO and OVP on ground choose thresholds of the chip's own,
 // 15.5 V and 34.3 V.
 // With PGTH above 1.2 V it closes again without the soft start after UVLO or OVP.

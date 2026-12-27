@@ -1,0 +1,10 @@
+# Texas Instruments, SLPS540, revision C, MAY 2025
+part,what,pin,low,high,page
+Csd19536ktt,volts,,,100V,1
+Csd19536ktt,gate,,,20V,1
+Csd19536ktt,theta-ja,,,62C/W,3
+Csd19536ktt,junction,,-55C,175C,1
+Csd19536ktt,ambient,,,,-
+Csd19536ktt,watts,,,,-
+Csd19536ktt,amps,,,,-
+Csd19536ktt,peak-amps,,,400A,1

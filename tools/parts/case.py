@@ -138,7 +138,8 @@ def windows(x, y, w, h):
     return [(x + w * ((i + 0.5) / across - 0.5), y + h * (0.5 - (j + 0.5) / along), one, other) for i in range(across) for j in range(along)]
 
 
-def lines(pads):
+def lines(pads, metal="EP"):
+    """`metal`: the pad below the case, or below its tab."""
     out, guessed = [], False
     holes = [p for p in pads if p[5] and p[0] != "hole"]
     steps = [max(abs(a[1] - b[1]), abs(a[2] - b[2])) for a in holes for b in holes if a is not b]
@@ -157,10 +158,29 @@ def lines(pads):
         else:
             if w is None:
                 raise Missing("lands " + num + ": its size")
-            below = num == "EP" and min(w, h) > PASTE
+            below = num == metal and min(w, h) > PASTE
             out.append("pad %s rect %s x %s %s%s" % (num, mm(w), mm(h), at, " no-paste" if below else ""))
-            out += ["pad EP rect %s x %s at %s %s" % tuple(mm(v) for v in (one[2], one[3], one[0], one[1])) for one in (windows(x, y, w, h) if below else [])]
+            out += ["pad %s rect %s x %s at %s %s" % (num, *(mm(v) for v in (one[2], one[3], one[0], one[1]))) for one in (windows(x, y, w, h) if below else [])]
     return out, guessed
+
+
+def backed(product, pads):
+    """The land of a tab that leaves the case behind it, where lands.csv draws the leads all on the other side."""
+    if not (product.of("lands") and product.size("tab_length") and "EP" not in pads):
+        return None
+    lands = turned(product, pads)
+    tab = max(lands, key=lambda pad: (pad[3] or 0) * (pad[4] or 0))
+    # Two lands that hold a connector are none.
+    return tab if all(pad[1] * tab[1] < 0 for pad in lands if pad is not tab) else None
+
+
+def behind(product, pads):
+    """Where along x the middle of a case with a tab lies: it ends with the copper of the tab, not with that of the leads."""
+    tab = backed(product, pads)
+    if not tab:
+        return None
+    x, w, across = tab[1], tab[3], body(product)[0]
+    return round(math.copysign(abs(x) + w / 2 - across / 2, x), 3)
 
 
 def body(product):
@@ -176,7 +196,8 @@ def footprint(product, pads, marked):
     """Lines of the block `footprint` and the comments that belong there."""
     if product.of("lands"):
         shapes = turned(product, pads)
-        found, guessed = lines(shapes)
+        tab = backed(product, pads)
+        found, guessed = lines(shapes, tab[0] if tab else "EP")
         num, x, y, w, _, drill = next(shape for shape in shapes if shape[0] == marked)
         # On the outer side of the row, clear of the copper.
         far = (w or (drill[0] + 2 * RING if drill else 0)) / 2 + 0.7
