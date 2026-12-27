@@ -4,9 +4,9 @@ import { h } from "../kit/core.js";
 import { Actions, Facts, More, Tick, Tool, lazy } from "../kit/widgets.js";
 import { shown } from "../kit/numbers.js";
 import { T } from "../kit/words.js";
-import { can, choose, chosen, live, nodeName, panels, scene, sentence, valueOf, view, what } from "../store.js";
+import { can, choose, chosen, controls, curves, joints, live, nodeName, panels, scene, sentence, unitOf, valueOf, view, what } from "../store.js";
 import { Control, Joint } from "../pieces.js";
-import { quantityName } from "../names.js";
+import { ownerName, quantityName } from "../names.js";
 import { focus } from "../stage.js";
 
 function Node({ of: n }) {
@@ -23,20 +23,22 @@ panels.add({
   view: () => h("ul", { class: "tree" }, what().tree.filter((n) => !n.minor).map((n) => h(Node, { of: n })), h(Small, { of: "", all: what().tree.filter((n) => n.minor) })),
 });
 
+/** One press is enough for it. */
+const quick = (c) => c.kind === "button" || c.kind === "plug";
 /** What is chosen: what it is, what one can do with it, and its numbers. */
 export function Chosen() {
   return () => {
     const n = chosen();
     if (!n) return null;
-    const { readings, controls, joints } = what(), mine = readings.filter((r) => (n.joint ? r.joint === n.joint : r.of === n.id || n.nets?.includes(r.id)));
-    const joint = joints.find((j) => j.id === n.joint), hands = controls.filter((c) => c.of === n.id && c.main), one = (c) => h(Control, { of: c });
+    const mine = curves().filter((r) => (n.joint ? r.of === n.joint : r.of === n.id || n.nets?.includes(r.of)));
+    const joint = joints().find((j) => j.id === n.joint), hands = controls().filter((c) => c.of === n.id && c.main), one = (c) => h(Control, { of: c });
     const facts = [[T("part"), n.kind !== "link" && n.kind], [T("value"), n.value], [T("label"), n.refdes]].filter(([, v]) => v);
-    const name = (r) => (r.joint ? quantityName(r) : r.of ? `${r.element ?? ""} ${quantityName(r)}`.trim() : r.id);
+    const name = (r) => (n.nets?.includes(r.of) ? r.of : n.joint ? quantityName(r) : `${ownerName(r).slice(nodeName(n).length)} ${quantityName(r)}`.trim());
     return h("div", { class: "one" },
       h("div", {}, h("div", {}, h("h2", {}, nodeName(n)), h("p", { class: "small soft" }, sentence(n.brief))), h(Tool, { class: "close", label: T("close"), on: () => choose(null) }, "×")),
-      hands.some((c) => c.kind !== "range") && h(Actions, {}, hands.filter((c) => c.kind !== "range").map(one)), hands.filter((c) => c.kind === "range").map(one),
+      hands.some(quick) && h(Actions, {}, hands.filter(quick).map(one)), hands.filter((c) => !quick(c)).map(one),
       joint && can("joint") && h(Joint, { of: joint }),
-      h(Facts, { of: [...facts, ...mine.slice(0, 12).map((r) => [() => name(r), live(() => shown(valueOf(r.id), r.unit))])] }),
+      h(Facts, { of: [...facts, ...mine.slice(0, 12).map((r) => [() => name(r), live(() => shown(valueOf(r.id), unitOf(r)))])] }),
       n.at?.board !== undefined && !scene().models[scene().boards[n.at.board].model].routed && h("p", { class: "small soft" }, T("unrouted")),
       h(Tick, { of: view.alone, on: view.alone.set }, T("alone")));
   };

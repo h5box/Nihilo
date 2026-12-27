@@ -18,7 +18,7 @@ export const TEXTS = {
     exploded: "Exploded view", whole: "Assembled", all_apart: "Exploded", cut: "Section", cut_off: "Off", cut_at: "Section position", shells: "Visibility",
     cover: "Covers", lid: "Lid", base: "Base", solid: "Surroundings", screw: "Screws",
     last: "Window", seconds: "{n} s", choose: "Signals", nothing_drawn: "No signals selected.", remove: "Remove {name}", back: "While paused, hover over a plot to scrub the 3D view.",
-    angle: "angle", place: "position", speed: "speed", torque: "torque", force: "force", share: "load", warm: "temperature rise", volts: "voltage", amps: "current", supply: "Supply",
+    angle: "angle", position: "position", speed: "speed", torque: "torque", force: "force", load: "load", warming: "temperature rise", volts: "voltage", current: "current", temperature: "temperature", height: "height", tilt: "tilt", ahead: "forward", aside: "sideways", supply: "supply voltage", power: "Supply",
     more_numbers: "Other signals ({n})", small: "Passives ({n})", unrouted: "Placement preview, not routed yet. Run `nihilo fab` for this board.", close: "Clear selection", alone: "Fade other parts", part: "Part number", value: "Value", label: "Designator", in: "Connect", out: "Disconnect",
     names: {},
   },
@@ -39,7 +39,7 @@ export const TEXTS = {
     exploded: "爆炸图", whole: "装配", all_apart: "展开", cut: "剖切", cut_off: "关闭", cut_at: "剖切位置", shells: "可见性",
     cover: "外壳", lid: "上盖", base: "底壳", solid: "周边结构", screw: "螺丝",
     last: "时间窗", seconds: "{n} 秒", choose: "信号", nothing_drawn: "未选择信号。", remove: "移除 {name}", back: "暂停时，在曲线上移动可回看对应时刻。",
-    angle: "角度", place: "位置", speed: "速度", torque: "力矩", force: "推力", share: "负载率", warm: "温升", volts: "电压", amps: "电流", supply: "电源",
+    angle: "角度", position: "位置", speed: "速度", torque: "力矩", force: "推力", load: "负载率", warming: "温升", volts: "电压", current: "电流", temperature: "温度", height: "高度", tilt: "倾角", ahead: "前后位移", aside: "左右位移", supply: "供电电压", power: "电源",
     more_numbers: "其他信号（{n}）", small: "阻容等（{n}）", unrouted: "仅为布局预览，尚未布线。对该板运行 `nihilo fab` 完成布线。", close: "取消选择", alone: "淡化其他零件", part: "型号", value: "参数", label: "位号", in: "连接", out: "断开",
     names: {
       pressed: "按钮", connected: "线缆", temperature: "温度", humidity: "湿度", light: "照度", volts: "电压", amps: "电流", charge: "电量", turned: "反接", flipped: "插头翻转", marked: "E-Marker 线缆", gap: "距离", lift: "抬升",

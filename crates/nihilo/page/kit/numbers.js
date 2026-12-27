@@ -25,8 +25,8 @@ export const seconds = (t, digits = 1) => `${fixed(t, digits)}\u00a0s`;
 const DEGREES = 180 / Math.PI;
 /** Units that people read in another way than the source counts: how many of theirs one is, what stands behind it, digits. */
 const READ = {
-  rad: [DEGREES, "\u00b0", 1], "rad/s": [DEGREES, "\u00b0/s", 0], m: [1000, "\u00a0mm", 1], "m/s": [1, "\u00a0m/s", 2], "N m": [1, "\u00a0N\u00b7m", 1], N: [1, "\u00a0N", 1],
-  K: [1, "\u00a0K", 1], "%": [100, "\u00a0%", 0], "\u00b0C": [1, "\u00a0\u00b0C", 1], C: [1, "\u00a0\u00b0C", 1],
+  rad: [DEGREES, "\u00b0", 1], "rad/s": [DEGREES, "\u00b0/s", 0], m: [1000, "\u00a0mm", 1], "m/s": [1, "\u00a0m/s", 2], Nm: [1, "\u00a0N\u00b7m", 1], N: [1, "\u00a0N", 1],
+  K: [1, "\u00a0K", 1], "%": [100, "\u00a0%", 0], deg: [1, "\u00b0", 1], degC: [1, "\u00a0\u00b0C", 1],
 };
 /** Less than this of a unit is nothing, for whoever looks at a device. */
 const NOTHING = { V: 5e-4, A: 5e-7 };
@@ -35,7 +35,7 @@ export function shown(value, unit) {
   if (value == null || Number.isNaN(value)) return "\u2013";
   const read = READ[unit];
   if (read) {
-    const [times, behind, digits] = read, most = unit === "\u00b0C" || unit === "C" || unit === "%" ? { maximumFractionDigits: 1 } : { minimumFractionDigits: digits, maximumFractionDigits: digits };
+    const [times, behind, digits] = read, most = unit === "degC" || unit === "%" ? { maximumFractionDigits: 1 } : { minimumFractionDigits: digits, maximumFractionDigits: digits };
     const v = value * times;
     // `-0.0` is no number for people.
     return plain(Math.abs(v) < 0.5 * 10 ** -(digits || most.maximumFractionDigits) ? 0 : v, most) + behind;

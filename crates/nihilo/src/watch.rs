@@ -275,10 +275,6 @@ pub fn set_up(root: &Path, c: &Read, told: &Told, names: &[String]) -> Result<Se
     }
     let there: Vec<&MachineScenario> = m.scenarios.iter().filter(|sc| ordered(sc)).collect();
     let all: Vec<&str> = there.iter().map(|sc| sc.name.as_str()).collect();
-    if there.is_empty() {
-        let help = "`at 400ms go elbow 30deg` in a `scenario` of the machine does";
-        return Err(Diag::error("B010", "no scenario orders a joint to go anywhere").help(help).into());
-    }
     // Of those that nobody has named the ones in which nothing happens that these joints know nothing of.
     let told_here = |i: &usize| crate::quick::left_out(m, there[*i]).is_empty();
     let chosen = if names.is_empty() { (0..there.len()).filter(told_here).collect() } else { by_name("scenario", names, &all)? };
@@ -565,6 +561,10 @@ impl Watch {
         };
         let Loaded { c, moving, set } = &loaded;
         let m = loaded.machine();
+        if set.plans.is_empty() && !m.scenarios.iter().any(ordered) {
+            let help = "`at 400ms go elbow 30deg` in a `scenario` of the machine does";
+            return fail(Diag::error("B010", "no scenario orders a joint to go anywhere").help(help));
+        }
         let build = project.root.join("build");
         let cache = std::env::var_os("NIHILO_CACHE").map_or_else(|| build.join("cache"), PathBuf::from);
         let dir = build.join("watch");

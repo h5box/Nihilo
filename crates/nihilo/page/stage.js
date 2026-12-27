@@ -5,7 +5,7 @@ import { Tool } from "./kit/widgets.js";
 import { dark } from "./kit/style.js";
 import { T, t } from "./kit/words.js";
 import { Scene } from "./scene.js";
-import { about, can, choose, chosen, history, hear, looked, nodeName, now, run, scene, set, tell, titled, tree, view, what } from "./store.js";
+import { about, can, choose, chosen, controlValue, controls, hear, joints, looked, nodeName, now, run, scene, set, shows, tell, titled, tree, view } from "./store.js";
 
 /** The scene once it is there. */
 export const stage = cell(null);
@@ -43,7 +43,7 @@ function nodeOf({ body }) {
   return [...tree.peek().values()].reduce((best, n) => (near(n) > (best ? near(best) : 0) ? n : best), null);
 }
 /** The button of the device that a hand meets there. */
-const button = ({ board, part }) => (part === undefined ? null : what.peek().controls.find((c) => c.kind === "button" && c.place?.board === board && c.place.part === part));
+const button = ({ board, part }) => (part === undefined ? null : controls.peek().find((c) => c.kind === "button" && c.place?.board === board && c.place.part === part));
 
 // ------------------------------------------------------------------- what the scene shows
 
@@ -57,10 +57,10 @@ export function place() {
 }
 /** A display or a lamp as it is now. */
 function show(id) {
-  const all = what.peek().shows, i = all.findIndex((s) => s.id === id), s = all[i], m = now.shows.get(id), on = stage.peek();
-  if (!s || !m || !on || s.kind === "sounder") return;
-  if (s.kind === "display") return void (m.pixels && on.picture(s.board, { ...s, wide: m.wide, high: m.high, colours: m.colours, pixels: m.pixels }));
-  on.lamp(s.board, i, s, m.amps, m.pixels && [0, 1, 2].map((k) => m.pixels[m.colours === 3 ? k : 0] / 255));
+  const all = shows.peek(), i = all.findIndex((s) => s.id === id), s = all[i], m = now.shows.get(id), on = stage.peek();
+  if (!s || !m || !on || s.kind === "sound") return;
+  if (s.kind === "display") return void (m.pixels && on.picture(s.place.board, { ...s, ...s.place, wide: m.wide, high: m.high, colours: m.colours, pixels: m.pixels }));
+  on.lamp(s.place.board, i, { ...s, ...s.place }, m.amps, m.pixels && [0, 1, 2].map((k) => m.pixels[m.colours === 3 ? k : 0] / 255));
 }
 
 function follow() {
@@ -89,11 +89,11 @@ function follow() {
   effect(() => { const { axis, share } = view.cut(); stage.peek().slice(axis ?? 0, axis === null ? null : share); });
   effect(() => {
     const marks = new Map();
-    now.marks()?.beyond.forEach((b, i) => { if (b) marks.set(stage.peek().place[tree().get(what().joints[i].of)?.at.link], [0.93, 0.45, 0.1, 0.6]); });
+    now.marks()?.beyond.forEach((b, i) => { if (b) marks.set(stage.peek().place[tree().get(joints()[i].of)?.at.link], [0.93, 0.45, 0.1, 0.6]); });
     stage.peek().tell_(marks);
   });
   effect(() => {
-    const down = new Set(what().controls.filter((c) => c.kind === "button" && c.place && (now.controls().get(c.id) ?? c.now) > 0.5).map((c) => c.place.part)), s = stage.peek();
+    const down = new Set(controls().filter((c) => c.kind === "button" && c.place && controlValue(c) > 0.5).map((c) => c.place.part)), s = stage.peek();
     for (const part of new Set([...s.pressed, ...down])) if (s.pressed.has(part) !== down.has(part)) s.press(part, down.has(part));
   });
   effect(() => { dark(); stage.peek().unlit(); });
@@ -128,7 +128,7 @@ const hands = {
     if (!held.to) {
       reach.metres = (2 * s.extent().radius) / 1000;
       // At half its length as much as its strongest joint gives: more would only take it apart.
-      reach.most = (2 * Math.max(0.5, ...what.peek().readings.filter((r) => r.unit === "N m" && r.limits).map((r) => r.limits[1]))) / reach.metres;
+      reach.most = (2 * Math.max(0.5, ...joints.peek().filter((j) => !j.slides).map((j) => j.max_torque ?? 0))) / reach.metres;
       if (!view.running.peek()) run(true);
       cursor.set("held");
       s.hold({ link: held.link });
