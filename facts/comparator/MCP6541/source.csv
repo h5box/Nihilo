@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Microchip Technology Inc.,,,,,1
+title,MCP6541/1R/1U/2/3/4 Push-Pull Output Sub-Microamp Comparators,,,,,1
+document,DS21696,,,,,1
+revision,H,,,,,41
+date,December 2011,,,,,41
+address,https://docs.rs-online.com/3f89/0900766b8140ba64.pdf,,,,,-
+sha256,89d45a2c32361c2329fe90e678f8f76a7ae5997b3a03badd6322ed33cdc07498,,,,,-
+pages,46,,,,,-
+number,MCP6541T-I/OT,SOT-23-5,-40C..85C,-,-,43
+number,MCP6541RT-I/OT,SOT-23-5,-40C..85C,-,-,43
+number,MCP6541UT-E/OT,SOT-23-5,-40C..125C,-,-,43

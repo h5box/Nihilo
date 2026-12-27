@@ -1,0 +1,9 @@
+- Standalone watchdog timer with no voltage-monitor comparator or power-up reset delay: threshold, threshold_rise, hysteresis, senses, delay, glitch, and valid_from are `-`.
+- Table 4 (p.13) gives timer startup voltage VSTART = 1.9 / 2.2 / 2.7 V (starts counting after power-up, not a reset threshold) and watchdog active time tPW = 140 / 210 / 280 ms (timeout pulse width, not a post-voltage-recovery reset delay).
+- Table 2 (p.11, updated in Rev 11) limits VIO to -0.3 to VCC + 0.3 V, whereas section 3.2 (p.5) and Figure 4 (p.6) still say open-drain nWDO may be pulled up to any supply voltage up to 6 V (Figure 4 shows 5.0 V with 3.3 V VCC).
+- Table 2 (p.11) lists TSTG = -55 to 150 C (no junction temperature rating) and PD = 320 mW without specifying ambient temperature or package; no thermal resistance (theta-ja, theta_jb, theta_jc_bottom) is given.
+- limits.csv max for nWDO uses 3.2 mA from the highest supply row (VCC >= 4.5 V, Table 4 p.12; VCC >= 2.7 V row is 1.2 mA; abs max IO is 20 mA on p.11); values.csv output_low uses the first row (VCC >= 2.7 V, ISINK = 1.2 mA).
+- Table 4 (p.12-13) also gives 100 ns typ glitch rejection (nEN, WDI), nEN-to-nWDO delay 200 ns typ, WDI-to-nWDO delay 150 ns typ, and nEN min pulse width 1 us; nEN has no separate leakage row (only 32/63/100 kohm pull-down resistor).
+- STWD100PYW83F (SC70-5 / SOT323-5, push-pull) is omitted from source.csv as a different case; Table 7 (p.17) states "Tape and reel" without a reel quantity, so packing is `-`.
+- Y-prefix codes (STWD100Y*) are automotive grade (AEC-Q100/Q001/Q002/Q003, no form item for grade); P-suffix codes (STWD100NPWY3F, STWD100YNPWY3F) also have tPW = tWD = 3.4 ms and rising-edge-only triggering (vs. both edges and tPW = 210 ms for W/X/Y); Table 4 STWD100YxW has tWD min 5.1 ms vs. 4.3 ms for STWD100xW.
+- No recommended land pattern drawing appears in the datasheet (land_* are `-`); SOT-23-5 lead_length (L, Table 5 p.15) is 0.10 / 0.35 / 0.60 mm.

@@ -1,0 +1,10 @@
+- Datasheet Rev. 1.0 (2017-08-09) from LCSC (`C189937`/`C189938`) lists `TLE9251VSJ` (PG-DSO-8, no exposed pad) without the `XUMA1` packing suffix and gives no reel quantity; `TLE9251VLE` (PG-TSON-8) is omitted as another package.
+- Only junction temperature `Tj` (-40C..150C, p18/19/20) is specified; no ambient temperature `TA` is printed (`ambient=-`).
+- Table 3 (p18) prints `V_CAN_Diff` as -40V..40V (`over-supply` `CANH` records high `40V` counted from `CANL`) and `ESD_HBM` as ±8kV on CANH/CANL vs ±2kV on all other pins (`esd-hbm=2kV`).
+- Table 7 (p26) reports IEC 61000-4-2 "Gun test" (150 pF, 330 ohm) >= +11 kV / <= -11 kV without writing "contact" (`esd-bus=11kV`).
+- Table 5 (p19) prints `RthJA_DSO8=120 K/W` and `DeltaT=5/10/20 K`; recorded in `C/W` and `C` respectively.
+- Table 6 (p20) `io_current` (`IIO` max 1.5 mA) is specified only for `VTxD=VIO, VDiff=0V` (recessive, normal mode), not dominant. Standby `IIO(STB)` is 7 uA typ / 15 uA max (Tj < 125C); `current_standby` records `ICC(STB)` max 5 uA.
+- `lockout` uses `VCC(UV,F)` falling edge (3.8/4.25/4.5 V, disables transmitter to Forced-receive-only); `VIO(UV,F)` is 2.0/2.4/3.0 V (powers down). Note p10 text misprints `VIO > VCC(UV,R)` instead of `VIO(UV,R)`.
+- `RxD` `max` uses `IRxD,L` min 1 mA at `VRxD=0.4V` (`IRxD,H` max -1 mA); Table 3 abs max `IRxD` is ±5 mA.
+- `TxD`/`STB` thresholds (`V_H` typ 0.5 / max 0.7, `V_L` min 0.3 / typ 0.4) are relative to `VIO` (written `xVCC`); `input_current` 200 uA reflects the internal pull-up current source (`IL` -200..-20 uA; `IH` ±2 uA).
+- `receiver_threshold` 0.5..0.9 V comes from `VDiff_R_Range` (-3.0..0.5 V) and `VDiff_D_Range` (0.9..8.0 V) on p22.
