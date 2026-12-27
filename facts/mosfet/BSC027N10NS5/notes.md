@@ -5,4 +5,4 @@ case_amps=100 A at TC=25 C (and TC=100 C); Ptot at TC=25 C is 214 W; RthJC top i
 gate_threshold is measured at ID=146 uA; on_ohms second line is VGS=6 V, ID=25 A (not 4.5 V).
 transconductance condition is |VDS|>2|ID|RDS(on)max at ID=50 A (no single VDS printed).
 No hot RDS(on) table row (only Diagram 9 curve), ambient range, packing count, or gate diode is printed (gate_diode=no).
-On p10 (Z8B00187559 rev 01), TSON-8-3 has no overhanging leads so span=body_across=E=5.90..6.10 mm; below_across uses E2=3.14..3.34 mm (E1=4.00..4.20 mm includes L1=0.43..0.63 mm fingers). No PCB land pattern is printed.
+On p10 (Z8B00187559 rev 01), TSON-8-3 has no overhanging leads so span=body_across=E=5.90..6.10 mm; below_across uses E1=4.00..4.20 mm (full exposed drain pad; E2=3.14..3.34 mm excludes both L1=0.43..0.63 mm notches and the E3=0.20..0.40 mm tie-bar band). No PCB land pattern is printed.
