@@ -2095,6 +2095,8 @@ void nh_circuit_start(nh_circuit *c, nh_fidelity f, const double *param, double 
         for (int i = d->elements; i < d->elements + d->element_count; i++) {
             const nh_element_def *e = &nh_design.element[i];
             s->lasting |= e->kind == NH_BATTERY;
+            /* A contact that may draw an arc: that goes on for a millisecond, and nothing rests meanwhile. */
+            slow |= e->kind == NH_SWITCH && e->limited && param_at(c, e->param + 4, 0) > 0;
             if (e->kind != NH_CAPACITOR)
                 continue;
             double own = ((const nh_store *)(card_of(c) + e->card))->farads;

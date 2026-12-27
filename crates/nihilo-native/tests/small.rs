@@ -851,6 +851,12 @@ fn supplies_come_as_fast_as_in_full() {
     packages_are_as_in_full(&[("logic/translator", &["levels"])]);
 }
 
+/// The arc of a contact that opens lasts a millisecond and is no state in which a cluster could rest: 6 V of 12 V stayed at the load for ever.
+#[test]
+fn an_arc_goes_out_as_in_full() {
+    packages_are_as_in_full(&[("relay/hf2150", &["switches"])]);
+}
+
 /// Converters that go by the mean of their pulses. What a model reads at its coil when a pulse begins says how large that is. With a
 /// capacitor beside the upper resistor of the divider FB falls before its share of the output does, and the network at COMP takes a
 /// hundred microseconds though it is some pF. And one that rests between two looks still sees that its input slides, takes what its
