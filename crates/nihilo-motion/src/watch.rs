@@ -20,6 +20,9 @@ pub const WATCH: &[(&str, &str)] = &[
 /// Plays a plan to the machine `watched`.
 pub const WATCHER: (&str, &str) = ("watch.c", include_str!("../c/watch.c"));
 
+/// What a page calls, in the place of [`WATCHER`]; for wasm32.
+pub const LIVE: (&str, &str) = ("live.c", include_str!("../c/live.c"));
+
 /// `NH_WATCHED`: joints, and boards.
 const WATCHED: usize = 64;
 
