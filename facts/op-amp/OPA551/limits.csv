@@ -1,0 +1,17 @@
+part,what,pin,low,high,page
+all,amps,,-,200mA,6
+all,absolute,V+,-,60V,4
+all,absolute,V-,-,-,-
+all,absolute,-IN,-,-,-
+all,over-supply,-IN,-,0.5V,4
+all,absolute,+IN,-,-,-
+all,over-supply,+IN,-,0.5V,4
+all,absolute,Out,-,-,-
+all,absolute,Flag,-,-,-
+all,operating,V+,8V,60V,4
+all,operating,V-,-,-,-
+all,watts,,-,-,-
+all,theta-ja,,-,96.7C/W,4
+all,junction,,-55C,125C,6
+all,ambient,,-40C,125C,4
+all,esd-hbm,,-,3000V,4

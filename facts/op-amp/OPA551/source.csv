@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"OPA55x High-Voltage, High-Current Operational Amplifiers",,,,,1
+document,SBOS100B,,,,,1
+revision,B,,,,,1
+date,JULY 1999-REVISED JANUARY 2016,,,,,1
+address,https://www.ti.com/lit/ds/symlink/opa551.pdf,,,,,-
+sha256,cc8f7dbd702fda5906cf30588bbea47f7599c969bc7053893d884b7fb27e332b,,,,,-
+pages,35,,,,,-
+number,OPA551UA/2K5,SOIC-8,-40C..125C,reel 2500,-,23
+number,OPA552UA/2K5,SOIC-8,-40C..125C,reel 2500,bandwidth=12MHz slew=24V/us,24
+number,OPA551UA,SOIC-8,-40C..125C,tube 75,-,23
+number,OPA552UA,SOIC-8,-40C..125C,tube 75,bandwidth=12MHz slew=24V/us,23
