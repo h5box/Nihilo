@@ -1,0 +1,6 @@
+# Panasonic Industry Co., Ltd., ASCTB368E, 2023.5
+part,what,pin,low,high,page
+APAN3105,amps,,,5A,3
+APAN3105,ambient,,-40C,90C,3
+APAN3124,amps,,,5A,3
+APAN3124,ambient,,-40C,90C,3

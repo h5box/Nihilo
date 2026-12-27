@@ -38,7 +38,7 @@ all,counts_from,-,?,-,pin=IN- B,7
 OPA2189IDR,amplifiers,-,2x,-,-,5
 OPA2189IDR,offset,-,1.5uV,5uV,-,9
 OPA2189IDR,offset_hot,-,-,8uV,-,9
-OPA2189IDR,offset_drift,-,?,0.05uV/C,-,9
+OPA2189IDR,offset_drift,-,0.007uV/C,0.05uV/C,-,9
 OPA2189IDR,theta_jb,-,60.8C/W,-,-,8
 OPA2189IDR,counts_from,-,?,-,pin=+IN A,7
 OPA2189IDR,counts_from,-,?,-,pin=-IN A,7

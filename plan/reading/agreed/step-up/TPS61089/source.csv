@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS61089x 12.6-V, 7-A Fully-Integrated Synchronous Boost Converters in 2.0-mm x 2.5-mm VQFN Package",-,-,-,-,1
+all,document,SLVSD38C,-,-,-,-,1
+all,revision,C,-,-,-,-,1
+all,date,NOVEMBER 2015 – REVISED AUGUST 2021,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps61089.pdf,-,-,-,-,-
+all,sha256,6ef48f8a7a12ab3b7ae2d0b44bd07e259d11b0b0c230bf6217d7a8385be59e1f,-,-,-,-,-
+all,pages,30,-,-,-,-,-
+all,number,TPS61089RNRR,VQFN-11-RNR,-40C..125C,reel 3000,-,26
+all,number,TPS61089RNRT,VQFN-11-RNR,-40C..125C,reel 250,-,26

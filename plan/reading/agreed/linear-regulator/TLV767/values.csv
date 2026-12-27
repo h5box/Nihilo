@@ -5,13 +5,12 @@ TLV76733DRVR,reference_voltage,-,-,-,-,-
 TLV76733DRVR,adjust_current,-,-,-,-,-
 TLV76733DRVR,adjust_range,-,-,-,-,-
 all,dropout,-,0.9V,1.4V,iout=1A,6
-TLV76733DRVR,dropout,-,?,?,iout=800mA,6
 all,current_limit,1.1A,-,1.6A,-,6
 all,short_current,150mA,250mA,350mA,-,6
 TLV76733DRVR,quiescent_current,-,60uA,95uA,iout=0mA,6
 all,loaded_current,-,-,-,-,-
 all,shutdown_current,-,1.5uA,3uA,-,6
-all,line_regulation,-,?,?,vin=vout+1.5V..16V,6
+all,line_regulation,-,-,0.02%/V,vin=vout+1.5V..16V,6
 all,load_regulation,-,0.1%/A,0.5%/A,iout=1mA..1A,6
 all,startup_time,-,500us,-,-,1
 all,input_capacitor,-,1uF,-,-,5

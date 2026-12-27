@@ -60,6 +60,13 @@ PAGE("step") void live_step(int steps) {
     while (steps-- > 0)
         nh_watch_step(&live, state);
 }
+/* Beyond which of its numbers a joint has been since the start: bits of nh_beyond. */
+PAGE("beyond") int live_beyond(int joint) {
+    int all = 0;
+    for (int k = 0; k < NH_BEYONDS; k++)
+        all |= (state->joint[joint].beyond[k].worst > 0) << k;
+    return all;
+}
 PAGE("size") int live_size(void) {
     return nh_watch_row(&live);
 }

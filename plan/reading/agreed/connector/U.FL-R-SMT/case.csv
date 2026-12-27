@@ -2,7 +2,7 @@ part,item,least,typical,most,page
 all,pads,-,3x,-,3
 all,pitch,-,-,-,-
 all,span,-,3mm,-,3
-all,span_along,-,?,-,3
+all,span_along,-,3.1mm,-,3
 all,lead_length,-,-,-,-
 all,lead_width,-,0.6mm,-,3
 all,body_across,-,2.6mm,-,3

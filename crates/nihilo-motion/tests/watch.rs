@@ -45,7 +45,7 @@ fn drive() -> Watched {
 
 fn numbers(sort: Sort) -> Numbers {
     let within = Within { torque: 5.0, speed: 100.0, volts: [23.0, 25.0] };
-    Numbers { about: "a joint of this test".into(), ratio: 10.0, sort, within, apart: Some(0.01) }
+    Numbers { about: "a joint of this test".into(), ratio: 10.0, sort, within, apart: Some(0.01), alone: None }
 }
 
 fn joint(name: &str, link: usize, board: Option<usize>) -> Member {

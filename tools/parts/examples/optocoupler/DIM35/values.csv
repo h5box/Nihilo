@@ -1,0 +1,16 @@
+part,item,least,typical,most,condition,page
+all,channels,-,1x,-,-,1
+all,output,-,transistor,-,-,1
+all,transfer,50%,100%,150%,if=10mA vce=5V,3
+all,light_voltage,-,1.25V,1.5V,if=10mA,3
+all,light_curve,-,1.1V,-,if=1mA,4
+all,light_curve,-,1.25V,-,if=10mA,4
+all,light_reverse,-,-,5V,-,2
+all,saturation,-,-,0.4V,if=10mA ic=2mA,3
+all,dark_current,-,-,100nA,vce=10V,3
+all,fall_time,-,3us,-,rl=100ohm,3
+all,transfer_over_current,-,0.6x,-,if=2mA,4
+all,transfer_over_current,-,0.85x,-,if=5mA,4
+all,transfer_over_current,-,1.1x,-,if=20mA,4
+all,transfer_over_temperature,-,1.0x,-,t=-25C,4
+all,transfer_over_temperature,-,0.8x,-,t=75C,4

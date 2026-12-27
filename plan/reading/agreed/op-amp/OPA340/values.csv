@@ -27,17 +27,11 @@ all,junction_most,-,-,150C,-,5
 all,shutdown_temperature,-,-,-,-,-
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-
-OPA340NA/3K,counts_from,-,?,-,pin=+IN,5
-OPA340NA/3K,counts_from,-,?,-,pin=-IN,5
-OPA340NA/3K,counts_from,-,?,-,pin=INP,5
-OPA340NA/3K,counts_from,-,?,-,pin=INN,5
+OPA340NA/3K,counts_from,-,V+,-,pin=+IN,5
+OPA340NA/3K,counts_from,-,V+,-,pin=-IN,5
 OPA2340UA/2K5,amplifiers,-,2x,-,-,1
 OPA2340UA/2K5,theta_jb,-,78.6C/W,-,-,6
-OPA2340UA/2K5,counts_from,-,?,-,pin=+IN A,5
-OPA2340UA/2K5,counts_from,-,?,-,pin=-IN A,5
-OPA2340UA/2K5,counts_from,-,?,-,pin=+IN B,5
-OPA2340UA/2K5,counts_from,-,?,-,pin=-IN B,5
-OPA2340UA/2K5,counts_from,-,?,-,pin=IN+A,5
-OPA2340UA/2K5,counts_from,-,?,-,pin=IN-A,5
-OPA2340UA/2K5,counts_from,-,?,-,pin=IN+B,5
-OPA2340UA/2K5,counts_from,-,?,-,pin=IN-B,5
+OPA2340UA/2K5,counts_from,-,V+,-,pin=+IN A,5
+OPA2340UA/2K5,counts_from,-,V+,-,pin=-IN A,5
+OPA2340UA/2K5,counts_from,-,V+,-,pin=+IN B,5
+OPA2340UA/2K5,counts_from,-,V+,-,pin=-IN B,5

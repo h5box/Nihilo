@@ -1,0 +1,4 @@
+part,item,least,typical,most,condition,page
+all,resistance,-,100kohm,-,t=25C,1
+all,tolerance,-3%,-,3%,-,1
+all,beta,-,4267K,-,between=25C/85C,1

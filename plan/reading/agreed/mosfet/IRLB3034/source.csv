@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,International Rectifier,-,-,-,-,1
+all,title,IRLB3034PbF HEXFET Power MOSFET,-,-,-,-,1
+all,document,PD-97363,-,-,-,-,1
+all,revision,-,-,-,-,-,-
+all,date,01/14/09,-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/e1a3c8e80e9a49ecb8d7a202543e7ef4.pdf?productCode=C144151,-,-,-,-,-
+all,sha256,c309bc8399fdbac4ba7acfa324588f070186ff2971808684c42f66722f9b60d3,-,-,-,-,-
+all,pages,8,-,-,-,-,-
+all,number,IRLB3034PBF,TO-220AB,-,-,-,1

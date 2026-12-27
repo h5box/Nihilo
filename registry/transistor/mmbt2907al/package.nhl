@@ -1,0 +1,35 @@
+package "1.0.0"
+brief "PNP, 60 V, 600 mA, hFE 100 to 300, SOT-23"
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, MMBT2907ALT1/D, revision 17, November
+// 2026.
+part Mmbt2907al {
+    class transistor
+    brief "MMBT2907ALT1G, PNP, 60 V, 600 mA, hFE 100 to 300, SOT-23"
+    pin 1 B passive required
+    pin 2 E passive required
+    pin 3 C passive required
+    stimulus gain 173 100..300 bench 100..300 "collector over base current of this piece, below the currents at which it drops"
+    assumes "The document has no typical voltage of its base: nine tenths of the highest is an estimate."
+    assumes "The typical gain is an estimate: the geometric middle of its ends."
+    assumes "That the current grows with the voltage as if by 100 V (`vaf`), and the gain backwards, are estimates."
+    model {
+        pnp q1 c1 B E is 3.31e-21A bf gain br 2 vaf 100V cbe 30pF cbc 8pF
+        resistor rc1 C c1 ohms 2.33ohm
+        diode crowd1 E B is 1.03e-53A n 0.4
+        diode breaks1 c1 B is 3e-23A bv 60V
+    }
+    rating { watts 225mW; volts 60V; amps 600mA; peak-amps 1200mA; base 5.0V; theta-ja 556C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "onsemi"; mpn "MMBT2907ALT1G"; lcsc "C40752"
+        cpl 180deg guessed
+        price 0.0235USD; price 0.0182USD from 200; price 0.0152USD from 600
+        price 0.0132USD from 3000; price 0.0117USD from 9000; price 0.0109USD from 21000
+        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/mmbt2907alt1-d.pdf"
+    }
+    footprint "SOT-23" {
+        sot 3 pitch 0.95mm span 1.95mm pad 0.95mm x 0.56mm rect
+        pin1 -1.95mm 0.95mm
+    }
+    body 1.3mm x 2.9mm x 1.11mm color "#202020"
+}

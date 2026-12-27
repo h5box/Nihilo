@@ -1,0 +1,4 @@
+[device]
+name = "usblc6-4-test"
+version = "0.1.0"
+hardware = "main.nhl"

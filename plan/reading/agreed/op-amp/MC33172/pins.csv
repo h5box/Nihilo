@@ -1,0 +1,17 @@
+part,pad,name,kind
+all,1,OUT1,analog
+all,2,?,analog
+all,3,?,analog
+MC33172DR2G,4,VEE,power-in
+all,5,?,analog
+all,6,?,analog
+all,7,OUT2,analog
+MC33172DR2G,8,VCC,power-in
+MC33174DR2G,4,VCC,power-in
+MC33174DR2G,8,OUT3,analog
+MC33174DR2G,9,?,analog
+MC33174DR2G,10,?,analog
+MC33174DR2G,11,VEE,power-in
+MC33174DR2G,12,?,analog
+MC33174DR2G,13,?,analog
+MC33174DR2G,14,OUT4,analog

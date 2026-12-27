@@ -1,0 +1,8 @@
+part,item,least,typical,most,condition,page
+all,inductance,-,100uH,-,-,1
+all,tolerance,-15%,-,15%,-,1
+all,resistance,-,-,0.170ohm,-,1
+all,saturation_drop,-,10%,-,-,1
+all,heating_rise,-,-,40C,-,1
+all,resonance,4.0MHz,-,-,-,1
+all,shield,-,yes,-,-,1

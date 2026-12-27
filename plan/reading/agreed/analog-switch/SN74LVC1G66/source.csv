@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,SN74LVC1G66 Single Bilateral Analog Switch,-,-,-,-,1
+all,document,SCES323R,-,-,-,-,1
+all,revision,R,-,-,-,-,1
+all,date,September 2025,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/sn74lvc1g66.pdf,-,-,-,-,-
+all,sha256,af2414fb2e9462291fd7aae7a5315898210472aa518de4c8edff179c9daf9280,-,-,-,-,-
+all,pages,44,-,-,-,-,-
+all,number,SN74LVC1G66DBVR,SOT-23-5,-40C..85C,reel 3000,-,21

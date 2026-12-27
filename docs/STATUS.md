@@ -209,7 +209,9 @@ do no harm, 27 no instrument shows, and 15 pass.
   their chips with 1.9 to 2.3 V where 2.31 V are asked for; it is repaired too. The last run refused it for the heat of its
   relays: `falls` plays 0.7 s of an arm that comes down against them, and `fab` took that for heat that goes on. Its source now says how seldom
   that happens, and what the relays bear is held against the air around them; no whole run has ended since. A supply that
-  ripples at 10 kHz for good, by 2.4 V, would overload its capacitors, and the program does not say so. With 10 A in a room of 40 °C its driver ends at 79 °C. Its test of finished boards lets
+  ripples at 10 kHz for good, by 2.4 V, would overload its capacitors, and the program does not say so. With 10 A in a room of 40 °C its driver ends at 79 °C. Its plugs, made for 85 °C, get to 78 °C on
+  the bare board, and beyond 85 °C behind a motor that nothing but itself cools; the board below a relay gets to 114 °C, and no document says whether that may be
+  ([its README](../examples/joint24/README.md)). Its test of finished boards lets
   good ones pass and finds 56 % of 888 mistakes in the assembly. It never moves the motor and never opens the stop, for nobody at the jig can set the
   slide switch or push in a live plug: a board that lacks a part of the stop passes. Try the motor, the bus and the stop of every board by hand. At
   five places copper with 31 to 42 V lies 0.20 to 0.25 mm from other copper, under solder mask, where `fab` wants 0.3 mm.
@@ -224,6 +226,9 @@ do no harm, 27 no instrument shows, and 15 pass.
   keep the line at 3 V, whatever the button does; four came to no verdict. No whole `fab` has ended yet, so there are no files for the factory.
 - `nihilo watch` moves `examples/arm6` along `move` some 200 times as fast as the clock on one core, and its hand is 1.3 mm at most from where the run in full had it. `examples/skeleton`, a
   made-up body of 32 joints on two feet, goes down on its knees, gets up and waves 4 to 6 times as fast as the clock. Both only to be looked at.
+- `nihilo watch PLAN --judge JOINT` gives the hardest second of a joint to `examples/joint24` alone, in full, in some 40 s and as much again for compiling. In `move` the shoulder of `examples/arm6` passes, 0.13°
+  at most from where it was watched, and the elbow, 0.17°. With the arm laid flat and 5 kg at its forearm the shoulder fails in both.
+  `examples/skeleton` goes through its ten seconds and its hardest pressed joint of 32, an ankle, is judged, in 55 s altogether on four cores.
 - The page of `nihilo watch` keeps pace with the clock for both examples: its machine runs some 60 times as fast for the arm and 6 times for the body of 32 joints, on a busy server without a screen. It is within
   1e-6 rad of the one that `nihilo watch` itself computes. Nobody has measured it on a phone.
 - `examples/walker`, a biped in MuJoCo whose ten servos are moved by the simulated board and firmware, at a third of the speed of the clock. Nothing

@@ -1,6 +1,6 @@
 part,item,least,typical,most,page
 all,pads,-,11x,-,B1
-all,pitch,?,?,?,B1
+all,pitch,0.60mm,0.65mm,0.70mm,B1
 all,span,-,-,-,-
 all,span_along,-,-,-,-
 all,lead_length,-,-,-,-

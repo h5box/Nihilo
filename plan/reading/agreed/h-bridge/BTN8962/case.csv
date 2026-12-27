@@ -3,14 +3,14 @@ all,pads,-,8x,-,24
 all,pitch,-,1.27mm,-,24
 all,span,-,15mm,-,24
 all,span_along,-,-,-,-
-all,lead_length,?,?,?,24
+all,lead_length,2.4mm,2.7mm,3.0mm,24
 all,lead_width,0.5mm,0.6mm,0.7mm,24
 all,body_across,9.05mm,9.25mm,9.45mm,24
 all,body_along,9.8mm,10mm,10.2mm,24
 all,height,-,4.4mm,-,24
 all,leads_down,-,-,-,-
-all,below_across,?,7.55mm,-,24
-all,below_along,?,8.5mm,-,24
+all,below_across,6.9mm,7.55mm,-,24
+all,below_along,7.25mm,8.5mm,-,24
 all,tab_width,-,-,-,-
 all,tab_length,-,-,-,-
 all,land_pitch,-,-,-,-

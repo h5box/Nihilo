@@ -1,0 +1,4 @@
+part,what,pin,low,high,page
+MPZ2012S221AT000,amps,,-,3A,1
+all,ambient,,-55C,125C,1
+MPZ2012S601AT000,amps,,-,2A,1

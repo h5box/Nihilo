@@ -1,7 +1,7 @@
 part,item,value,case,ambient,packing,differs,page
 all,maker,Texas Instruments,-,-,-,-,1
 all,title,"REF31xx 15ppm/°C Maximum, 100µA, SOT-23 Series Voltage Reference",-,-,-,-,1
-all,document,?,-,-,-,-,1
+all,document,SBVS046E,-,-,-,-,1
 all,revision,E,-,-,-,-,1
 all,date,APRIL 2026,-,-,-,-,1
 all,address,https://www.ti.com/lit/ds/symlink/ref31.pdf,-,-,-,-,-

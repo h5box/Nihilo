@@ -1,0 +1,34 @@
+package "1.0.0"
+brief "8 MHz, 18 pF, 5032; and 1 more"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Abracon, revision U, 8/27/2024.
+part Abm3b {
+    class crystal
+    brief "ABM3B, 8 MHz, 18 pF, 5032; and 1 more"
+    param hertz frequency
+    catalog "abm3b.csv"
+    pin 1 X1 passive
+    pin 2 4 GND ground
+    pin 3 X2 passive
+    need load X1 X2 18pF
+    assumes "It does not swing here, but is the capacitance between its ends. Whether a chip starts it depends on its resistance: it has 200 ohm and bears 100 uW."
+    assumes "It may be off by 20 ppm at 25 C, 50 ppm more over its range of temperature, 5 ppm more in the first year."
+    assumes "It does not swing here, but is the capacitance between its ends. Whether a chip starts it depends on its resistance: it has 70 ohm and bears 100 uW."
+    model {
+        capacitor c0 X1 X2 farads 7pF
+    }
+    rating { ambient -20C..70C }
+    source {
+        maker "Abracon"; datasheet "https://abracon.com/Resonators/abm3b.pdf"
+    }
+    footprint "5032" {
+        pad 1 rect 1.8mm x 1.2mm at -2mm -1.2mm
+        pad 2 rect 1.8mm x 1.2mm at 2mm -1.2mm
+        pad 3 rect 1.8mm x 1.2mm at 2mm 1.2mm
+        pad 4 rect 1.8mm x 1.2mm at -2mm 1.2mm
+        pin1 -3.6mm -1.2mm
+    }
+    body 5mm x 3.2mm x 1.1mm color "#c8c8cc"
+}

@@ -43,6 +43,7 @@ all,junction_most,-,-,-,-,-
 all,shutdown_temperature,-,-,-,-,-
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,HS,-,pin=HB,3
 all,counts_from,-,HB,-,pin=HO,3
 all,counts_from,-,VDD,-,pin=LO,3
 MIC4605-1YM-TR,counts_from,-,VDD,-,pin=HI,3
@@ -51,10 +52,9 @@ MIC4605-1YM-TR,input_high,2.2V,-,-,pin=HI vcc=-,3
 MIC4605-1YM-TR,input_high,2.2V,-,-,pin=LI vcc=-,3
 MIC4605-1YM-TR,input_low,-,-,0.8V,pin=HI vcc=-,3
 MIC4605-1YM-TR,input_low,-,-,0.8V,pin=LI vcc=-,3
-all,counts_from,-,?,-,pin=HB,3
 MIC4605-2YM-TR,control,-,one,-,-,1
 MIC4605-2YM-TR,inverted,-,low,-,-,16
-MIC4605-2YM-TR,delay_on,-,?,?,-,4
+MIC4605-2YM-TR,delay_on,-,-,-,-,-
 MIC4605-2YM-TR,input_high,-,-,-,pin=PWM vcc=12V,3
 MIC4605-2YM-TR,input_low,-,-,-,pin=PWM vcc=12V,3
 MIC4605-2YM-TR,input_ohms,50kohm,130kohm,250kohm,pin=PWM,4

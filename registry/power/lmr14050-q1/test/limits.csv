@@ -1,0 +1,17 @@
+# Texas Instruments, SNVSAG2B, revision B, December 2024
+part,what,pin,low,high,page
+Lmr14050Q1,absolute,BOOT,-0.3V,49V,4
+Lmr14050Q1,over-supply,BOOT,,5.5V,4
+Lmr14050Q1,absolute,VIN,-0.3V,44V,4
+Lmr14050Q1,operating,VIN,4V,40V,4
+Lmr14050Q1,absolute,EN,-0.3V,44V,4
+Lmr14050Q1,absolute,RT_SYNC,-0.3V,3.6V,4
+Lmr14050Q1,absolute,FB,-0.3V,5.5V,4
+Lmr14050Q1,absolute,SS,-0.3V,5V,4
+Lmr14050Q1,absolute,SW,,44V,4
+Lmr14050Q1,amps,,,5A,1
+Lmr14050Q1,theta-ja,,,43.2C/W,5
+Lmr14050Q1,junction,,-40C,125C,4
+Lmr14050Q1,ambient,,-40C,125C,27
+Lmr14050Q1,esd-hbm,,,2000V,4
+Lmr14050Q1,watts,,,,-

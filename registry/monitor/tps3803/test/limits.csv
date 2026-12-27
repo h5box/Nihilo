@@ -1,0 +1,15 @@
+# Texas Instruments, SLVS392A, revision A, JUNE 2007
+part,what,pin,low,high,page
+Tps380301dckr,absolute,nRESET,-0.3V,7V,5
+Tps380301dckr,max,nRESET,,2mA,6
+Tps380301dckr,absolute,VDD,,7V,5
+Tps380301dckr,operating,VDD,1.3V,6V,5
+Tps380301dckr,absolute,SENSE,-0.3V,7V,5
+Tps380301dckr,ambient,,-40C,85C,5
+Tps380301dckr,watts,,,321mW,5
+Tps3803g15dckr,absolute,nRESET,-0.3V,7V,5
+Tps3803g15dckr,max,nRESET,,2mA,6
+Tps3803g15dckr,absolute,VDD,,7V,5
+Tps3803g15dckr,operating,VDD,1.3V,6V,5
+Tps3803g15dckr,ambient,,-40C,85C,5
+Tps3803g15dckr,watts,,,321mW,5

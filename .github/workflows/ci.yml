@@ -31,6 +31,7 @@ jobs:
       - run: cargo fmt --check
       - run: git ls-files '*.c' '*.h' | grep -v font8x8.h | xargs clang-format-18 --dry-run -Werror
       - run: python3 plan/reading/test_facts.py
+      - run: python3 tools/test_tests.py
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
       # The oldest Rust that Cargo.toml promises.
@@ -215,8 +216,7 @@ jobs:
         if: ${{ !cancelled() && matrix.part != 'what it touched' }}
         shell: bash
         run: |
-          if grep -aE '^(skipped|not tried|not compared): |(is|are) not installed|nothing (was )?(tested|compared|checked)|^no (gcc|ngspice|qemu|KiCad)' tests.log |
-            sort | uniq -c; then
+          python3 tools/tests.py --log tests.log || {
             echo "::error::${{ matrix.part }}: tests went without what they compare with"
             exit 1
-          fi
+          }

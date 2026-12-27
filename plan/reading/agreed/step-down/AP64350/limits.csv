@@ -16,4 +16,4 @@ all,junction,,-40C,125C,4
 all,ambient,,-40C,85C,4
 all,esd-hbm,,-,2000V,4
 AP64351SP-13,absolute,SS,?,?,B5
-AP64351SP-13,absolute,RT/CLK,?,?,5
+AP64351SP-13,absolute,RT/CLK,-0.3V,6.0V,5

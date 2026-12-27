@@ -1,0 +1,4 @@
+[device]
+name = "esd2can24-q1-test"
+version = "0.1.0"
+hardware = "main.nhl"

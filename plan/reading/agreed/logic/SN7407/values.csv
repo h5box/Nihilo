@@ -7,7 +7,7 @@ all,enable_level,-,none,-,-,3
 all,output_low,-,-,0.4V,vcc=4.75V isink=16mA,5
 all,output_low,-,-,0.7V,vcc=4.75V isink=40mA,5
 all,output_high,-,-,-,-,-
-all,delay,-,?,?,vcc=5V,5
+all,delay,-,6ns,10ns,vcc=5V,5
 all,supply_current,-,29mA,41mA,vcc=5.25V,5
 all,supply_current_step,-,-,-,-,-
 all,input_capacitance,-,-,-,-,-

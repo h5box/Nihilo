@@ -12,6 +12,7 @@
 #define MOTION_H
 
 #include <stdbool.h>
+#include <stdint.h>
 
 typedef struct {
     float position, velocity, acceleration;
@@ -38,6 +39,23 @@ void motion_plan(motion_way *w, motion_state from, float to, const motion_limits
 /* All arrive when the slowest does; the others go slower. One that is so fast that it has to brake
  * and is then where it should be waits there for the others. */
 void motion_together(motion_way *w, const motion_state *from, const float *to, const motion_limits *l, int joints);
+/* The same, but no sooner than after `least` seconds: for joints that are planned in several places. */
+void motion_together_in(motion_way *w, const motion_state *from, const float *to, const motion_limits *l, int joints,
+                        float least);
+/* The same in steps, for a loop that cannot wait half a millisecond for each joint: some 20 us each on an STM32G4 at
+ * 170 MHz. What is given to motion_begin() has to stay until motion_go_on() says false: `w` is ready then. */
+typedef struct {
+    motion_way *w;
+    const motion_state *from;
+    const float *to;
+    const motion_limits *l;
+    int joints, joint;
+    uint8_t stage, halvings;
+    float longest, low, high, far, way;
+} motion_work;
+void motion_begin(motion_work *k, motion_way *w, const motion_state *from, const float *to, const motion_limits *l,
+                  int joints, float least);
+bool motion_go_on(motion_work *k);
 /* To rest as fast as the limits allow, wherever that is; `to` tells it. */
 void motion_stop(motion_way *w, motion_state from, const motion_limits *l);
 

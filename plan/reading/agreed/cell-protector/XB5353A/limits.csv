@@ -7,4 +7,4 @@ all,watts,,-,0.4W,3
 all,theta-ja,,-,250C/W,3
 all,junction,,-,125C,3
 all,ambient,,-40C,85C,2
-all,esd-hbm,,-,?,3
+all,esd-hbm,,-,-,-

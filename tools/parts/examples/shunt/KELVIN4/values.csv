@@ -1,0 +1,3 @@
+part,item,least,typical,most,condition,page
+all,resistance,-,2mohm,-,-,1
+all,tolerance,-,0.5%,-,-,1

@@ -1,0 +1,9 @@
+part,pad,name,kind
+Ucc27424,1,ENBA,input
+Ucc27424,2,INA,input
+Ucc27424,3,GND,ground
+Ucc27424,4,INB,input
+Ucc27424,5,OUTB,passive
+Ucc27424,6,VDD,power-in
+Ucc27424,7,OUTA,passive
+Ucc27424,8,ENBB,input
