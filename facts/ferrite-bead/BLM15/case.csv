@@ -4,7 +4,7 @@ case,item,least,typical,most,unit,page
 0402,span,0.95,1.0,1.05,mm,4
 0402,span_along,-,-,-,mm,-
 0402,lead_length,0.15,0.25,0.35,mm,4
-0402,lead_width,-,-,-,mm,-
+0402,lead_width,0.45,0.5,0.55,mm,4
 0402,body_across,0.95,1.0,1.05,mm,4
 0402,body_along,0.45,0.5,0.55,mm,4
 0402,height,0.45,0.5,0.55,mm,4

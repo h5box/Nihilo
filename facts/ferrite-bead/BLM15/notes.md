@@ -7,3 +7,4 @@ BLM15AG601SN1D and BLM15AG102SN1D have `-` under 85 C rated current and 300 mA u
 In `source.csv`, BLM15AG100SN1D, BLM15AG700SN1D, BLM15AX100SN1D, and BLM15PG100SN1D give impedance as an ohm range (5 to 15 or 40 to 100) rather than ±25%.
 `case.csv` land pattern (a=0.4, b=1.2, c=0.5 mm, p8) uses the upper diagram (excluding BLM15P, BLM15AX, BLM15KD, which add a current/copper-dependent thermal pad `d`); `land_length` is not printed directly.
 No polarity and no marking (p4); unit mass 0.001 g typical; reflow soldering only (p8); standard packing 10000 pcs/reel (`D` suffix, p6).
+`case.csv` `lead_width` is 0.5±0.05 mm (0.45..0.55 mm, p4): the end view shows the shaded electrode spanning the full chip width.
