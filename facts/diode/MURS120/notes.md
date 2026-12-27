@@ -1,0 +1,9 @@
+- Source: onsemi `MURS120T3/D` Rev. 21 (`September, 2025`), served by `static.chipdip.ru` (avoided `onsemi.com` 400 s queue).
+- Two listed parts differ in die class: `MURS120T3G` (200 V) uses p.4 curves (Figs. 1–3) and `MURS160T3G` (600 V) uses p.5 curves (Figs. 6–8); `limits.csv` and `values.csv` carry a `part` column per `forms.md` §4–5.
+- `amps` uses `1.0 A` (`I_F(DC)` first line, `@ T_L = 159 °C`, matching title "1 A" and test current `1.0 A`); p.2 also rates `2.0 A @ T_L = 139 °C`.
+- `surge_time` is `8.3 ms` for `halfwave, single phase, 60 Hz` (`1/(2×60 Hz)`); `esd-hbm` is `> 8 kV` (Class 3B, p.1; CDM `> 1000 V`).
+- `forward` takes only the `T_J = 25 °C` row (`0.875 V` / `1.25 V`, omitting `T_J = 150 °C` `0.71 V` / `1.05 V`); `forward_curve` digitized from `T_C = 25°C` in Fig. 1 (p.4) and Fig. 6 (p.5).
+- `recovery` takes the first printed `t_rr` row (`i_F=1.0A, di/dt=50A/us, V_R=30V`: `35 ns` / `75 ns`); second row (`0.5A/1.0A/0.25A`) is `25 ns` / `50 ns`.
+- `capacitance` (`45 pF` / `24 pF` at `vr=0V`) comes from the printed `NOTE:` text inside Fig. 3 (p.4) and Fig. 8 (p.5); `reverse_curve` is `-` (ultrafast PN rectifier, not Schottky).
+- `source.csv` lists all 11 SMB orderable numbers on p.3 (`NRVUS*` are AEC-Q101/PPAP automotive variants); Rev. 21 removed `MURS115`/`SURS8*` from p.1/p.3 (stale `SURS8140T3G` remains in p.5 header and `SURS8` in p.2 table).
+- `case.csv` uses mm columns of `SMB` `CASE 403A-03 ISSUE J` (`98ASB42669B`, p.7; controlling dimension is inch); `land_centres` and `land_outer` are unprinted (`-`).

@@ -1,0 +1,9 @@
+- NRVBS540T3G is the AEC-Q101 qualified automotive variant (p1); no differs key exists in diode for automotive qualification.
+- Source ambient is - (no ambient rating printed); operating junction temperature TJ is -65 to +150 C (p2).
+- ESD rating on p1 states HBM class 3B (>8000 V) and MM class C (>400 V); esd-hbm records 8000V.
+- Rtheta_JA gives 111 C/W on minimum pad (Note 2, first printed, used in limits.csv) and 64 C/W on 700 mm2 2 oz Cu pad (Note 3, p2).
+- amps_temperature uses TC=105 C from Maximum Ratings (where=case, p2); Fig. 5 (p3) labels its x-axis TL (lead temperature).
+- surge_time is 8.3 ms from half-wave single-phase 60 Hz sine surge (p2).
+- forward_curve at if=0.05A (1% of 5 A) is omitted because Fig. 1 (p3) starts at 0.1 A; 0.5A and 5A read from TJ=25 C curve.
+- reverse_curve at vr=8V (1/5 of 40 V) read from Fig. 3 (p3) TJ=25 C (~4.7 uA) and TJ=100 C (~1.3 mA) curves.
+- No capacitance table is printed (Fig. 7 on p4 is a curve only, not marked curve in forms.md); CASE 403AC (p6, 98AON97675F Issue B) has controlling dimension inches, mm values copied.

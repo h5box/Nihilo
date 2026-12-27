@@ -1,0 +1,23 @@
+part,item,least,typical,most,unit,condition,page
+all,diodes,-,1,-,x,-,1
+all,arrangement,-,single,-,-,-,1
+all,amps_temperature,-,159,-,C,where=lead,2
+all,surge_time,-,8.3,-,ms,-; halfwave 60Hz single phase,2
+MURS120T3G,forward,-,-,0.875,V,if=1.0A; TJ=25C,2
+MURS160T3G,forward,-,-,1.25,V,if=1.0A; TJ=25C,2
+MURS120T3G,forward_curve,-,0.56,-,V,if=0.01A,4
+MURS120T3G,forward_curve,-,0.66,-,V,if=0.1A,4
+MURS120T3G,forward_curve,-,0.81,-,V,if=1.0A,4
+MURS160T3G,forward_curve,-,0.615,-,V,if=0.01A,5
+MURS160T3G,forward_curve,-,0.78,-,V,if=0.1A,5
+MURS160T3G,forward_curve,-,1.02,-,V,if=1.0A,5
+MURS120T3G,reverse,-,-,2.0,uA,vr=200V tj=25C,2
+MURS120T3G,reverse,-,-,50,uA,vr=200V tj=150C,2
+MURS160T3G,reverse,-,-,5.0,uA,vr=600V tj=25C,2
+MURS160T3G,reverse,-,-,150,uA,vr=600V tj=150C,2
+all,reverse_curve,-,-,-,-,tj=- vr=-,-
+MURS120T3G,capacitance,-,45,-,pF,vr=0V,4
+MURS160T3G,capacitance,-,24,-,pF,vr=0V,5
+MURS120T3G,recovery,-,-,35,ns,-; IF=1.0A di/dt=50A/us VR=30V,2
+MURS160T3G,recovery,-,-,75,ns,-; IF=1.0A di/dt=50A/us VR=30V,2
+all,theta_jl,-,13,-,C/W,-,2
