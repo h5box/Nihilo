@@ -259,6 +259,8 @@ Two things keep them apart:
   What a regulator holds is solved with it all the same, and so are two such nets with a switch or a shunt between them:
   through milliohms the millivolt that one lost in the last microsecond is hundreds of milliamperes, and a neighbour that
   takes a long step would count them for all of it.
+- The coil of a converter ties its output to its input in the same way: 84 mΩ and 44 µF settle within 4 µs, and in steps
+  of 6 ms each side would answer to where the other was. Both are solved with one another.
 
 Nobody draws from a cluster that draws from it, be it through others: those are solved together. The clusters are
 numbered so that each draws only from those before it, and planned from the last to the first.
