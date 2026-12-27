@@ -1078,6 +1078,8 @@ letters `A`, `B` for the two sides of a button, `COM`, `NO`, `NC` for change-ove
 | poles | x | | |
 | positions | x | | |
 | momentary | word: yes no | | returns by itself |
+| joined | text | | pads that are one piece inside, also while nobody touches it, from the circuit in the drawing, the lower number first: `1-2/3-4` for a button with four legs; `-` if there are none |
+| closes | text | | which pads it connects, of joined ones the lowest: `1-3` for that button; of a change-over or slide switch one pair for each position, the one that is drawn first: `2-1/2-3`; of an encoder without its button `A-C/B-C`, by the pads of `pins.csv` |
 | force | N | | operating force |
 | travel | mm | | until it switches |
 | bounce | s | | contact bounce |
