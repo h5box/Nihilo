@@ -108,6 +108,8 @@ More at once is the way to be faster. To look less closely is not: a wrong numbe
     git diff ORIG_HEAD HEAD -- plan/reading/forms.md        # what the merge has made clearer: read it before you go on
     python3 plan/reading/facts.py next N facts/
 
+On 27 December three items came to `analog-switch` and two to `level-shifter`: `next` leads you back to your finished forms of these families first.
+
 Commit and push after every fifth part as well, so that nothing is lost when your allowance ends, and say so if a push is refused.
 Push to `reading/0N` and nowhere else, never with force, and nothing but what is below `facts/`. If the merge has brought a new item into
 forms.md, the check asks for it in your finished parts, too. Go on with the next block, until `next` says that nothing is left. When your
