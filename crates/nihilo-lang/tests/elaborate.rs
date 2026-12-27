@@ -1398,10 +1398,24 @@ fn heat_sinks_touch_the_board_and_not_each_other() {
         let wrong: Vec<String> = c.diags.0.iter().filter(|d| d.severity == Severity::Error).map(|d| d.message.clone()).collect();
         (wrong, c.design.map(|d| d.board.heatsinks))
     };
-    let (wrong, found) = sinks("heatsink bottom 20mm x 10mm at 10mm 15mm 4C/W through 0.5C/W with 8W");
-    let expected =
-        HeatSink { side: Face::Bottom, x_mm: 10.0, y_mm: 15.0, width_mm: 20.0, height_mm: 10.0, to_air: 4.0, through: 0.5, watts: 8.0 };
+    let (wrong, found) = sinks("heatsink bottom 20mm x 10mm at 10mm 15mm 4C/W through 0.5C/W with 8W weighs 100g of aluminium");
+    let expected = HeatSink {
+        side: Face::Bottom,
+        x_mm: 10.0,
+        y_mm: 15.0,
+        width_mm: 20.0,
+        height_mm: 10.0,
+        to_air: 4.0,
+        through: 0.5,
+        gap: None,
+        watts: 8.0,
+        stores: 89.7,
+    };
     assert_eq!((wrong, found), (vec![], Some(vec![expected])));
+    let gap = |text: &str| sinks(&format!("heatsink bottom 20mm x 10mm at 10mm 15mm 4C/W {text}")).1.map(|s| (s[0].through, s[0].gap));
+    let spacers = Some(Spacers { across_mm: 5.5, conductivity: 120.0 });
+    assert_eq!(gap("gap 3mm"), Some((0.0, Some(Gap { mm: 3.0, spacers: None }))));
+    assert_eq!(gap("gap 3mm on brass spacers 5.5mm with 7W"), Some((0.0, Some(Gap { mm: 3.0, spacers }))));
     let two = |side: &str, x: u32| {
         format!("heatsink bottom 10mm x 10mm at 10mm 15mm 4C/W through 1C/W; heatsink {side} 10mm x 10mm at {x}mm 15mm 4C/W through 1C/W")
     };
@@ -1413,6 +1427,10 @@ fn heat_sinks_touch_the_board_and_not_each_other() {
         ["the area of the heat sink at 9, 15 mm goes beyond the board"]
     );
     assert_eq!(sinks("heatsink top 20mm x 10mm at 10mm 15mm 4C/W").0, ["a heat sink says what lies between it and the board"]);
+    assert_eq!(
+        sinks("heatsink top 20mm x 10mm at 10mm 15mm 4C/W through 1C/W weighs 40g").0,
+        ["a heat sink that weighs something says what it is made of"]
+    );
 }
 
 #[test]

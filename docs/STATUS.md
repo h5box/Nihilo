@@ -152,6 +152,11 @@ It runs unchanged, as its makers released it:
   back-EMF alone: 1.3 ms from a receiver give the speed that the duty, the constant and the drag of the motor say, within 3 % on
   average; around that it hunts by 5 %, twenty times a second, and whether it does so on a real board is not known. Its boot loader is not there, and
   only this one start, without a load, is compared. It runs at 160 MHz without the boost mode that the manual asks for: the simulation says so.
+- VESC, an open firmware for motor controllers, built from its unchanged sources for its hardware 4.10 with an STM32F405, starts, checks itself,
+  answers on its serial port and measures the motor on a board drawn after its list of pins: 55.7 mohm at 24 V and 53.8 at 12 V. What grows with
+  the supply is the dead time; without it 51.9 remain, where winding, transistor and shunt make 51.7. Of the inductance it tells nine tenths of
+  what it finds, 20.1 of 22.3 uH; the motor has 20. Whether it turns the motor was not tried. The simulation names four kinds of slips in it,
+  among them a result that is written to address 0.
 - Artery's library for the AT32M412, with its own setup of the clocks and its application library for I2C. Artery's program for its low-voltage
   motor board calibrates three amplifiers and turns the motor it is set for, by its Hall sensors: 995 rpm of the 1000 it is told. With a load on the
   shaft it knows its speed to 2 % and the current that makes the torque to 10 %.
@@ -178,7 +183,7 @@ closed case 35.6 K above the room where 30 K were measured. [PHYSICS.md](PHYSICS
 - On 12 boards with half bridges for 3 to 10 A no copper got more than 30 K warmer than the board. Of 16 with two bridges and 15 A two did, with 31
   and 38 K, and on six an area came too close to another (F010).
 - The motor controller moteus c1 of mjbots (119 parts on 38 mm x 38 mm, four layers) was read back from its factory files and laid out again: complete
-  with its maker's places, and complete with ours after 981 s with one seed.
+  with its maker's places, and with ours with each of four seeds, after 514 to 1025 s on four cores.
 - `decompile` found every net of four boards of mjbots and of 13 samples of KiCad. Of 50 other collections of factory files 23 came back as projects
   that compile, and 27 were refused with a reason; nobody has held those 23 against their boards.
 
@@ -212,9 +217,15 @@ do no harm, 27 no instrument shows, and 15 pass.
   whether the stop still works when the driver, the chip, the transceiver, the encoder or a transistor is broken.
 - `examples/arm6`, an arm of six joints with a hub: on its way each joint is within 0.31 degrees of MuJoCo. Its masses, friction and gears are estimates in part.
   Minutes of work and their heat were not simulated, and no whole `fab` of the hub has ended.
+- `examples/arm6/hub`, the board between a computer and the six joints of the arm: 14 of 477 attacks still fail, a wire of the servos' plug on the wrong contact and sparks at the USB plug. Its
+  README has the amperes and what the sheets allow. Not to be ordered yet.
 - `examples/brain`, a carrier for a Raspberry Pi CM5: none of 355 attacks damages a part, after 81 it works again, and 30 nobody could judge, for no
   scenario looks at what its inertial sensor says. With every part broken once, 644 ways, one defeats the stop: the two pins of its socket joined
   keep the line at 3 V, whatever the button does; four came to no verdict. No whole `fab` has ended yet, so there are no files for the factory.
+- `nihilo watch` moves `examples/arm6` along `move` some 200 times as fast as the clock on one core, and its hand is 1.3 mm at most from where the run in full had it. `examples/skeleton`, a
+  made-up body of 32 joints on two feet, goes down on its knees, gets up and waves 4 to 6 times as fast as the clock. Both only to be looked at.
+- The page of `nihilo watch` keeps pace with the clock for both examples: its machine runs some 60 times as fast for the arm and 6 times for the body of 32 joints, on a busy server without a screen. It is within
+  1e-6 rad of the one that `nihilo watch` itself computes. Nobody has measured it on a phone.
 - `examples/walker`, a biped in MuJoCo whose ten servos are moved by the simulated board and firmware, at a third of the speed of the clock. Nothing
   real stands beside it.
 - `examples/duck`, a walking duck: fourteen servos in the printed frame of a public robot, in 49 printed shells and with a main board of its own. Its parts get to their places and

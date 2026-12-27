@@ -1,7 +1,7 @@
 //! Devices that wait for the next attack.
 
 use super::attack::Move;
-use crate::crew::mistrust;
+use crate::crew::{hurry, mistrust};
 use nihilo_ir::*;
 use nihilo_native::{Image, Injection, Moves, RunOptions, Session, SessionOptions, Snapshot, run_while};
 use std::sync::Mutex;
@@ -19,6 +19,9 @@ pub struct Bench<'a> {
     /// Of the undisturbed devices where they are busiest, see [`Session::pace`]: the bits of a
     /// number that is not negative, so that the larger bits are the larger number.
     pace: AtomicU64,
+    /// Work that is given to each at once besides, for a circuit which takes more than the device by itself: the bits of a number
+    /// as above.
+    slack: AtomicU64,
     /// Sessions nobody uses. What they did before does not matter: whoever takes one
     /// gives it a new state.
     idle: Mutex<Vec<Session>>,
@@ -27,7 +30,7 @@ pub struct Bench<'a> {
 
 impl<'a> Bench<'a> {
     pub fn new(d: Design, image: Image, nodes: usize, chain: Option<PartId>, cancel: &'a AtomicBool) -> Bench<'a> {
-        Bench { d, image, nodes, chain, pace: AtomicU64::new(0), idle: Mutex::new(Vec::new()), cancel }
+        Bench { d, image, nodes, chain, pace: AtomicU64::new(0), slack: AtomicU64::new(0), idle: Mutex::new(Vec::new()), cancel }
     }
 
     /// Runs `f` on devices without any charge, before the supply comes.
@@ -43,6 +46,16 @@ impl<'a> Bench<'a> {
     /// An undisturbed device has been as busy as this.
     pub fn was_busy(&self, pace: f64) {
         self.pace.fetch_max(pace.max(0.0).to_bits(), Relaxed);
+    }
+
+    /// The same limit for one that has begun without any.
+    pub fn hurries(&self, run: &mut Run) -> Result<(), Diag> {
+        self.pace().map_or(Ok(()), |pace| hurry(run.s, pace, f64::from_bits(self.slack.load(Relaxed))))
+    }
+
+    /// From now on each may do so much more than its pace allows.
+    pub fn give(&self, work: f64) {
+        self.slack.fetch_max(work.max(0.0).to_bits(), Relaxed);
     }
 
     /// Runs `f` on devices in the state `from`. Who attacks them does not wait for ever.
@@ -66,7 +79,7 @@ impl<'a> Bench<'a> {
             run.s.restore(from)?;
             run.pace = pace;
             match pace {
-                Some(pace) => mistrust(run.s, pace, false)?,
+                Some(pace) => hurry(run.s, pace, f64::from_bits(self.slack.load(Relaxed)))?,
                 // The session may come from somebody who was in a hurry.
                 None => run.s.allow(f64::MAX, 0.0)?,
             }

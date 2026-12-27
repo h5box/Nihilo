@@ -5,6 +5,8 @@ enum { PWR_CR = 0x00, PWR_CSR = 0x04 };
 #define LPDS BIT(0)
 #define PDDS BIT(1)
 #define FPDS BIT(9)
+#define PVDE BIT(4)
+#define PVDO BIT(2)
 #define DBP BIT(8)
 #define VOS BIT(14) /* and VOSRDY in PWR_CSR */
 #define BRE BIT(9)
@@ -120,16 +122,47 @@ static void voltage_due(nh_part *p, chip *c, int n) {
     clocks_update(p, c);
 }
 
+/* RM 5.2.3, thresholds of DS table 19: VDD falling and rising, by PLS. PVDO is high while VDD is too low, and is line
+ * 16 of EXTI. Nothing calls the model when a voltage moves, so it looks every 10 us, and whenever the firmware asks;
+ * how long the detector itself takes no document says. */
+#define DETECTOR_LOOKS (10 * NH_US)
+enum { EXTI_PVD = 16 };
+
+static void detector_looks(nh_part *p, chip *c) {
+    static const double falls[] = {2.04, 2.19, 2.35, 2.51, 2.66, 2.84, 2.93, 3.03};
+    static const double rises[] = {2.14, 2.30, 2.45, 2.60, 2.76, 2.93, 3.03, 3.14};
+    if (!(c->pwr.cr & PVDE)) {
+        c->pwr.low = false;
+        wait_time(c, WAIT_PVD, NEVER);
+        return;
+    }
+    double volts = nh_volts(p, PIN_VDD);
+    int level = c->pwr.cr >> 5 & 7;
+    bool low = volts < (c->pwr.low ? rises : falls)[level];
+    wait_time(c, WAIT_PVD, c->now + DETECTOR_LOOKS);
+    if (low != c->pwr.low) {
+        c->pwr.low = low;
+        exti_edge(p, c, EXTI_PVD, low);
+    }
+}
+
+static void detector_due(nh_part *p, chip *c, int n) {
+    (void)n;
+    detector_looks(p, c);
+}
+
 static uint32_t pwr_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
     (void)n;
     uint32_t value = 0, word = reg & ~3u;
     bool ready = c->now >= c->regulated;
-    if (word != PWR_CSR || !c->regulates || ready)
+    if (word == PWR_CSR && c->pwr.cr & PVDE)
+        detector_looks(p, c);
+    else if (word != PWR_CSR || !c->regulates || ready)
         stays(p, c, NEVER);
     if (word == PWR_CR)
         value = c->pwr.cr;
     else if (word == PWR_CSR)
-        value = (c->pwr.changing ? 0 : VOS) | (c->regulates ? BRE | (ready ? BRR : 0) : 0);
+        value = (c->pwr.changing ? 0 : VOS) | (c->pwr.low ? PVDO : 0) | (c->regulates ? BRE | (ready ? BRR : 0) : 0);
     else
         no_register(p, "PWR", reg);
     return value >> 8 * (reg & 3) & lanes(bytes);
@@ -139,9 +172,8 @@ static void pwr_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
     uint32_t word = reg & ~3u, was = pwr_read(p, c, n, word, 4);
     value = merged(was, value, reg & 3, bytes);
     if (word == PWR_CR) {
-        if (value & BIT(4))
-            refuse(p, "the detector of the supply voltage (PVDE in PWR_CR)");
         c->pwr.cr = value & 0x43f3; /* CWUF and CSBF clear flags that are never set here */
+        detector_looks(p, c);
         if ((value ^ was) & VOS) {
             c->pwr.changing = true;
             c->pwr.scale2 = true;

@@ -1,0 +1,196 @@
+// What the program of VESC for its hardware 4.10 needs of a board, after the list of pins and values in its sources: processor,
+// crystal, gate driver, six transistors, two shunts and four dividers. The layout is not that of a VESC, and logic and power come
+// from two supplies.
+use mcu/stm32f4
+use passive
+use passive/ntc
+use crystal/yxc-3225
+use gate-driver/drv8301
+use transistor/mosfet
+use world/bench-supply
+use world/terminal
+use test/rotor
+
+part Shunt {
+    class resistor
+    brief "Shunt of 1 milliohm"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { resistor r A B ohms 1mohm }
+    source { mpn "any"; by-hand; price 0.1USD; as-of "2026-12-24" }
+    footprint "2512" {
+        pad 1 rect 1.5mm x 3.2mm at -2.9mm 0mm
+        pad 2 rect 1.5mm x 3.2mm at 2.9mm 0mm
+    }
+    body 6.4mm x 3.2mm x 0.6mm
+}
+
+// What the pulses of a bridge need of a supply, which lies behind 50 mohm here. The firmware takes the voltage between two
+// pulses for that during one.
+part Bulk {
+    class capacitor
+    brief "2 mF with 2 milliohm, made up"
+    pin 1 P passive
+    pin 2 N passive
+    through P N
+    model { capacitor c P N farads 2000uF esr 2mohm }
+    source { mpn "any"; by-hand; price 1USD; as-of "2026-12-27" }
+    footprint "bulk" {
+        pad 1 rect 3mm x 3mm at -4mm 0mm
+        pad 2 rect 3mm x 3mm at 4mm 0mm
+    }
+    body 16mm x 16mm x 25mm
+}
+
+// 39 kohm above 2.2 kohm, by which it calculates.
+module Divider {
+    port from
+    port to
+    port gnd ground
+    from -- top: Res(39k) -- to
+    to -- bottom: Res(2.2k) -- gnd
+}
+
+device Vesc {
+    net V3V3 3.3V
+    net VBUS 24V
+    net GND ground
+    mcu: Stm32f405rg(hse: 8MHz)
+    mcu.VDD_19 -- V3V3
+    mcu.VDD_32 -- V3V3
+    mcu.VDD_48 -- V3V3
+    mcu.VDD_64 -- V3V3
+    mcu.VDDA -- V3V3
+    mcu.VBAT -- V3V3
+    mcu.VSS_18 -- GND
+    mcu.VSS_63 -- GND
+    mcu.VSSA -- GND
+    mcu.PH0 -- cx1: Cap(12pF) -- GND
+    mcu.PH1 -- cx2: Cap(12pF) -- GND
+    y: Crystal3225(8MHz)
+    y.X1 -- mcu.PH0
+    y.X2 -- mcu.PH1
+    y.GND -- GND
+
+    u: Drv8302
+    u.PVDD1 -- VBUS
+    u.PVDD2 -- VBUS
+    u.EN_BUCK -- GND
+    u.AGND -- GND
+    u.GND -- GND
+    u.REF -- V3V3
+    u.GAIN -- GND
+    u.M_PWM -- GND
+    u.M_OC -- GND
+    u.DTC -- rdtc: Res(1k) -- GND
+    u.OC_ADJ -- rocu: Res(10k) -- u.DVDD
+    u.OC_ADJ -- rocd: Res(2.2k) -- GND
+    u.BIAS -- rbias: Res(1M) -- GND
+    u.CP1 -- ccp: Cap(22nF, volts: 50V) -- u.CP2
+    u.GVDD -- cgvdd: Cap(2.2uF, volts: 25V) -- GND
+    u.DVDD -- cdvdd: Cap(1uF, volts: 10V) -- GND
+    u.AVDD -- cavdd: Cap(1uF, volts: 16V) -- GND
+    VBUS -- cbus: Cap(10uF, volts: 50V) -- GND
+    VBUS -- bulk: Bulk -- GND
+    V3V3 -- rwarn: Res(10k) -- u.nOCTW
+    V3V3 -- rfault: Res(10k) -- u.nFAULT
+    mcu.PC12 -- u.nFAULT
+    mcu.PC10 -- u.EN_GATE
+    mcu.PB12 -- u.DC_CAL
+    mcu.PA8 -- u.INH_A
+    mcu.PA9 -- u.INH_B
+    mcu.PA10 -- u.INH_C
+    mcu.PB13 -- u.INL_A
+    mcu.PB14 -- u.INL_B
+    mcu.PB15 -- u.INL_C
+
+    qah: Bsc014n06ns
+    qal: Bsc014n06ns
+    u.BST_A -- cba: Cap(100nF, volts: 25V) -- u.SH_A
+    qah.D -- VBUS
+    qah.G -- u.GH_A
+    qah.S -- u.SH_A
+    qal.D -- u.SH_A
+    qal.G -- u.GL_A
+    qal.S -- u.SL_A
+    u.SL_A -- rsa: Shunt -- GND
+
+    qbh: Bsc014n06ns
+    qbl: Bsc014n06ns
+    u.BST_B -- cbb: Cap(100nF, volts: 25V) -- u.SH_B
+    qbh.D -- VBUS
+    qbh.G -- u.GH_B
+    qbh.S -- u.SH_B
+    qbl.D -- u.SH_B
+    qbl.G -- u.GL_B
+    qbl.S -- u.SL_B
+    u.SL_B -- GND
+
+    qch: Bsc014n06ns
+    qcl: Bsc014n06ns
+    u.BST_C -- cbc: Cap(100nF, volts: 25V) -- u.SH_C
+    qch.D -- VBUS
+    qch.G -- u.GH_C
+    qch.S -- u.SH_C
+    qcl.D -- u.SH_C
+    qcl.G -- u.GL_C
+    qcl.S -- u.SL_C
+    u.SL_C -- rsc: Shunt -- GND
+
+    // Current into the motor comes up through the shunt and makes the output of the amplifier rise.
+    u.SN1 -- u.SL_A
+    u.SP1 -- GND
+    u.SN2 -- u.SL_C
+    u.SP2 -- GND
+    u.SO1 -- mcu.PB1
+    u.SO2 -- mcu.PB0
+
+    da: Divider
+    da.from -- u.SH_A
+    da.to -- mcu.PA2
+    da.gnd -- GND
+    db: Divider
+    db.from -- u.SH_B
+    db.to -- mcu.PA1
+    db.gnd -- GND
+    dc: Divider
+    dc.from -- u.SH_C
+    dc.to -- mcu.PA0
+    dc.gnd -- GND
+    dv: Divider
+    dv.from -- VBUS
+    dv.to -- mcu.PC2
+    dv.gnd -- GND
+
+    // How warm the transistors are.
+    V3V3 -- ntc: Ntc10k -- mcu.PA3
+    mcu.PA3 -- rntc: Res(10k) -- GND
+
+    harness {
+        logic: BenchSupply
+        logic.P -- V3V3
+        logic.N -- GND
+        power: BenchSupply
+        power.P -- VBUS
+        power.N -- GND
+        motor: TurningMotor
+        motor.U -- u.SH_A
+        motor.V -- u.SH_B
+        motor.W -- u.SH_C
+        term: Terminal
+        term.GND -- GND
+        term.RX -- mcu.PC6
+        term.TX -- mcu.PC7
+    }
+}
+
+// Which bytes the terminal sends the test adds.
+scenario measures for 7.5s {
+    set logic.volts 3.3V
+    set power.volts 24V
+}
+scenario measures-at-half for 7.5s {
+    set logic.volts 3.3V
+    set power.volts 12V
+}
