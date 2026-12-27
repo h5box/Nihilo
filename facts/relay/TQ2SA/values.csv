@@ -1,0 +1,19 @@
+part,item,least,typical,most,unit,condition,page
+all,contact_form,-,2c,-,-,-,8
+all,latching,-,no,-,-,-,7
+TQ2SA-5V,coil_voltage,-,5,-,V,-,7
+TQ2SA-3V,coil_voltage,-,3,-,V,-,7
+TQ2SA-5V,coil_ohms,-,178,-,ohm,-; 20C +-10%,7
+TQ2SA-3V,coil_ohms,-,64.3,-,ohm,-; 20C +-10%,7
+all,coil_power,-,140,-,mW,-,7
+all,pull_in,-,-,75,%,-; 20C initial square pulse,7
+all,drop_out,10,-,-,%,-; 20C initial square pulse,7
+all,coil_most,-,-,150,%,-; 20C,7
+all,contact_ohms,-,-,75,mohm,-; 6VDC 1A initial,8
+all,switch_dc,-,2,-,A,v=30Vdc; resistive,8
+all,switch_ac,-,0.5,-,A,v=125Vac; resistive,8
+all,operate_time,-,-,4,ms,-; 20C without bounce,8
+all,release_time,-,-,4,ms,-; 20C without bounce without diode,8
+all,load_least,-,10,-,uA,v=10mVdc; reference value,8
+all,cycles_loaded,100000,-,-,x,-; 2A 30VDC or 0.5A 125VAC resistive 20 ops/min,8
+all,cycles_free,100000000,-,-,x,-; 180 ops/min,8

@@ -1,0 +1,9 @@
+- Primary doc is Panasonic ASCTB190E (2026.7, 17 p.), whose dimension drawings (p.7) omit numbers ("contact our sales representative"); 1 Form C dims and PCB pattern (B3) come from older Panasonic/Matsushita datasheet JW1_rs.pdf (no doc no./date).
+- source.csv lists all 24 international Type No. rows in the 5-pin 1 Form C case (JW1FSN/FHN 10 A and JW1SN/HN 5 A; box 100 inner carton); Japanese Part No. for JW1FSN-DC5V/12V are AJW4219/AJW4211.
+- JW1FSN is Class E coil insulation (no B suffix): ambient is -40 to +60 C and coil_most is 130% at 60 C (p.4); Class B (-B) allows -40 to +85 C and 120% at 85 C. Doc B (p.B1) lists -40 to +85 C without splitting classes.
+- coil_ohms tolerance is +-10% at 20 C (p.4); pull_in (max 70%) and drop_out (min 10%) are initial % of rated voltage at 20 C (doc B prints 3.5/0.5 V for 5 V and 8.4/1.2 V for 12 V).
+- volts is 30 V DC max switching voltage (250 V AC, p.4); switch_dc is 10 A at 30 V DC and switch_ac is 10 A at 250 V AC.
+- cycles_loaded uses NO resistive life (min 100000, p.5); NC life is lower: min 20000 sealed (30000 flux-resistant) at 10 A 250 V AC and min 10000 at 10 A 30 V DC.
+- Neither doc prints pad numbers; pins.csv counts CCW from top view starting at NO (1=NO, 2=COM, 3=COIL1, 4=COIL2, 5=NC). Coil is non-polarized.
+- PC board pattern (Copper-side view, B3) is mirrored horizontally in lands.csv for top view (x=0 at pad 1, y=0 at pads 2/3); holes only (1.3 mm dia., tol +-0.1 mm).
+- Pin dims on B3: 1.1 mm contact width, 0.8 mm coil width (lead_width 0.8..1.1 mm), side thickness 0.3/0.5 mm; height 20 mm and leads_down 3.6 mm measured from body bottom (stand-off feet 0.4 mm).
