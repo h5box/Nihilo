@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,FAN7388 3 Half-Bridge Gate-Drive IC,,,,,2
+document,-,,,,,-
+revision,1.3,,,,,2
+date,April 2016,,,,,2
+address,https://www.onsemi.com/pdf/datasheet/fan7388-d.pdf,,,,,-
+sha256,9ea1cb9a6d2a9a9885fdc607112e5b3e975761200b17cb5c43c25c1c78d5392c,,,,,-
+pages,15,,,,,-
+number,FAN7388MX,20-SOIC,-40C..125C,-,-,2

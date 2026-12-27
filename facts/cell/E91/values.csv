@@ -1,0 +1,20 @@
+item,least,typical,most,unit,condition,page
+chemistry,-,alkaline,-,-,-,1
+nominal_voltage,-,1.5,-,V,-,1
+capacity,-,-,-,-,rate=-,-
+charge_voltage,-,-,-,-,-,-
+charge_current,-,-,-,-,-,-
+cutoff_voltage,-,0.8,-,V,-; continuous discharge at 21C,1
+ac_ohms,-,-,-,-,-,-
+dc_ohms,-,-,-,-,-,-
+discharge_curve,-,1.50,-,V,used=0% rate=50mA; 21C 1hr on/7hr off to 1V,1
+discharge_curve,-,1.38,-,V,used=20% rate=50mA; 21C 1hr on/7hr off to 1V,1
+discharge_curve,-,1.32,-,V,used=40% rate=50mA; 21C 1hr on/7hr off to 1V,1
+discharge_curve,-,1.25,-,V,used=60% rate=50mA; 21C 1hr on/7hr off to 1V,1
+discharge_curve,-,1.18,-,V,used=80% rate=50mA; 21C 1hr on/7hr off to 1V,1
+discharge_curve,-,1.00,-,V,used=100% rate=50mA; 21C 1hr on/7hr off to 1V,1
+charge_ambient,-,-,-,-,-,-
+cycles,-,-,-,-,-,-
+mass,-,23.0,-,g,-,1
+protection,-,no,-,-,-,1
+plug,-,-,-,-,-,-

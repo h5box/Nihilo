@@ -1,0 +1,10 @@
+- PDF has 27 file pages (printed 1/24-24/24 plus 3 ROHM notice pages).
+- Pd discrepancy: p.1 caption says SOP8 Pd=0.69W; p.6 table says 0.68W (Note 4, 70x70x1.6mm glass-epoxy, derate 5.5mW/C above 25C). Table used; theta-ja not printed.
+- "All Other Input Pins" (-0.3 to VCC, p.6) mapped to FIN, RIN, VREF; OUT1/OUT2 abs max voltage is not specified.
+- p.13 Stand-by: logic stays HIGH >=50us before shutting down (except from brake mode); entered as sleep_delay least 50us.
+- p.16 OCP: 10us nom monitor time (trip_delay), 290us nom "off time" before self-returning (retry_time, not off_time); trip current only in normalized curves (Fig.23-24).
+- p.15 OVP is 45V nom (release 40V nom), above 36V abs max VCC; inactive in stand-by.
+- p.6 input levels (VIH/VIL) and supply/standby currents have table header VCC=VREF=24V; pwm_most is fMAX 100kHz (min 20kHz; internal VREF carrier 25kHz typ).
+- p.16 Fig.44 shows 100kohm pull-down (and 100kohm series resistor) on FIN/RIN; VREF is analog (10kohm series).
+- p.20 EX112-5001-1 body thickness 1.5+-0.1mm + 0.11mm standoff (no total height dim; 1.71mm max from p.1); body_along max 5.35mm incl. burr; no land pattern.
+- Body diode Vf only in curves (Fig.29, Fig.35), so diode_voltage is -.

@@ -1,0 +1,10 @@
+- Fairchild Semiconductor legacy datasheet (April 2016, Rev. 1.3) wrapped with ON Semiconductor cover/back pages (p1, p15); no publication document number is printed inside (HTTP filename is FAN7388-D.pdf).
+- Ordering Information (p2) states Tape & Reel with no reel quantity; `packing` is left as `-`.
+- Relative AMR lower limits (p5) are not representable in `over-supply`: VS1,2,3 >= VB1,2,3-25 V, HO1,2,3 >= VS1,2,3-0.3 V; allowable dVS/dt max is 50 V/ns.
+- Relative ROC limits (p5): VB1,2,3 = VS1,2,3+10..VS1,2,3+20 V, VS1,2,3 min 6-VDD, HO1,2,3 = VS1,2,3..VB1,2,3, LO1,2,3 and HIN/LIN max VDD (GND written as 0V).
+- Dynamic EC (p7): `delay_match` is MT1 |tON(H)-tOFF(L)| and MT2 |tOFF(H)-tON(L)| (both 50 ns max); dead-time matching MDT is 60 ns max.
+- `inputs` (p6): VIH (min 2.5 V) and VIL (max 1.0 V) have blank Condition cells under the EC table header VBIAS (VDD, VBS1,2,3)=15.0 V, so `vcc=15.0V` is used; `input_current` takes IIN+ (25 uA typ, 50 uA max at VIN=5 V), while IIN- is 2.0 uA max at VIN=0 V.
+- Fig. 2 (p3) labels inputs SCHMITT TRIGGER INPUT and Figs. 22-23 (p11) plot typical VIH/VIL ~1.9 V/~1.4 V at 25 C, whereas the p6 EC table specifies VIH min / VIL max (input levels).
+- `source_current` (250/350 mA) and `sink_current` (500/650 mA) are short-circuit pulsed currents (PW < 10 us, guaranteed by design, p6).
+- Bootstrap diodes are external (p3 Fig. 1); allowable negative VS swing for signal propagation is -9.8 V typ / -7.0 V max (p6).
+- No ESD-HBM, thermal shutdown, pull-up/pull-down on-resistance, theta_jb, or theta_jc_bottom is specified; package drawing p14 is M20Brev4 (JEDEC MS-013) and land_centres is not printed.

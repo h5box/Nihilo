@@ -1,0 +1,42 @@
+item,least,typical,most,unit,condition,page
+bridges,-,1,-,x,-,1
+high_ohms,-,-,-,-,-,-
+low_ohms,-,-,-,-,-,-
+both_ohms,1.0,1.5,2.5,ohm,-; vcc=24V iout=0.5A,6
+phase_forward,-,-,-,-,-,-
+limit_constant,-,-,-,-,-,-
+sense_gain,-,-,-,-,-,-
+mirror_ratio,-,-,-,-,-,-
+trip_current,-,-,-,-,-,-
+trip_delay,-,10,-,us,-,16
+retry_time,-,290,-,us,-,16
+off_time,-,-,-,-,-,-
+blank_time,-,-,-,-,-,-
+dead_time,-,400,-,ns,-,15
+input_delay,-,-,-,-,-,-
+sleep_delay,50,-,-,us,-,13
+wake_time,-,-,-,-,-,-
+pwm_most,-,-,100,kHz,-,6
+supply_current,0.8,1.3,2.5,mA,-; vcc=vref=24V 1ch Forward/Reverse/Brake,6
+sleep_current,-,0,10,uA,-; vcc=vref=24V Stand-by,6
+diode_voltage,-,-,-,-,if=-,-
+fault_low,-,-,-,-,isink=-,-
+input_high,2.0,-,-,V,pin=FIN/RIN vcc=24V,6
+input_low,-,-,0.8,V,pin=FIN/RIN vcc=24V,6
+input_rise,-,-,-,-,pin=FIN/RIN vcc=-,-
+input_fall,-,-,-,-,pin=FIN/RIN vcc=-,-
+input_ohms,-,100,-,kohm,pin=FIN/RIN,16
+input_pull,-,down,-,-,pin=FIN/RIN,16
+input_current,30,50,100,uA,pin=FIN/RIN; vin=5.0V,6
+lockout_rise,-,5.5,-,V,-,15
+lockout_fall,-,5.0,-,V,-,15
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,6
+shutdown_temperature,-,175,-,C,-,16
+shutdown_release,-,150,-,C,-,16
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VCC,-,-,pin=FIN,6
+counts_from,-,VCC,-,-,pin=RIN,6
+counts_from,-,VCC,-,-,pin=VREF,6

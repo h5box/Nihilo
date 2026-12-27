@@ -1,0 +1,33 @@
+part,what,pin,low,high,page
+all,absolute,HIN1 HIN2 HIN3 LIN1 LIN2 LIN3,-0.3V,-,5
+all,absolute,VDD,-0.3V,25.0V,5
+all,absolute,LO1 LO2 LO3,-0.3V,-,5
+all,absolute,VB1 VB2 VB3,-0.3V,625.0V,5
+all,absolute,VS1 VS2 VS3,-,-,-
+all,absolute,HO1 HO2 HO3,-,-,-
+all,over-supply,HIN1,-,0.3V,5
+all,over-supply,HIN2,-,0.3V,5
+all,over-supply,HIN3,-,0.3V,5
+all,over-supply,LIN1,-,0.3V,5
+all,over-supply,LIN2,-,0.3V,5
+all,over-supply,LIN3,-,0.3V,5
+all,over-supply,LO1,-,0.3V,5
+all,over-supply,LO2,-,0.3V,5
+all,over-supply,LO3,-,0.3V,5
+all,over-supply,VS1,-,0.3V,5
+all,over-supply,VS2,-,0.3V,5
+all,over-supply,VS3,-,0.3V,5
+all,over-supply,HO1,-,0.3V,5
+all,over-supply,HO2,-,0.3V,5
+all,over-supply,HO3,-,0.3V,5
+all,operating,HIN1 HIN2 HIN3 LIN1 LIN2 LIN3,0V,-,5
+all,operating,VDD,10V,20V,5
+all,operating,LO1 LO2 LO3,0V,-,5
+all,operating,VB1 VB2 VB3,-,-,-
+all,operating,VS1 VS2 VS3,-,600V,5
+all,operating,HO1 HO2 HO3,-,-,-
+all,watts,,-,1.47W,5
+all,theta-ja,,-,85C/W,5
+all,junction,,-,150C,5
+all,ambient,,-40C,125C,5
+all,esd-hbm,,-,-,-
