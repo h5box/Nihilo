@@ -21,8 +21,8 @@ pad,name,kind
 20,S2,passive
 21,NC,no-connect
 22,G2,passive
-23,D1,passive
-24,D1,passive
-25,D1,passive
-26,D1,passive
+23,NC,no-connect
+24,NC,no-connect
+25,NC,no-connect
+26,NC,no-connect
 EP,D1,passive

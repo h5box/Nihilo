@@ -1,7 +1,7 @@
 part,item,least,typical,most,unit,condition,page
 all,on_ohms,-,2.7,4.5,mohm,iout=2A; tj=25C for typical and -40C..125C for most,9
 all,quiescent_current,-,800,1200,uA,-,8
-all,shutdown_current,-,3.67,20,uA,-; ven<vsd,8
+all,shutdown_current,-,204,300,uA,-; vsd<ven<vuvlo,8
 all,limit_constant,-,-,-,-,-,-
 all,limit_set,1.53,2,2.43,A,rset=773ohm; tj=-40C..125C for least/most and 25C for typical,9
 all,limit_set,4.36,4.98,5.66,A,rset=300ohm; tj=-40C..125C for least/most and 25C for typical,9

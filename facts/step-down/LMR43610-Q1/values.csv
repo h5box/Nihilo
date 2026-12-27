@@ -3,7 +3,7 @@ output_voltage,4.94,5.00,5.06,V,vin=5.5V..36V; fixed 5V FPWM mode,6
 feedback_voltage,0.99,1.00,1.01,V,vin=3.0V..36V vout=1V; adj mode FPWM,6
 feedback_current,-,10,-,nA,vin=13.5V; adj config FB=1V,6
 output_range,1,-,-,V,; adj mode max 0.95*VIN,5
-frequency,-,2.2,-,MHz,rt=-,3
+frequency,2.1,2.2,2.3,MHz,rt=-; Table 6.5 FSW(2p2MHz),7
 frequency_range,0.2,-,2.5,MHz,; SYNC/MODE clock,7
 high_ohms,-,132,260,mohm,vin=13.5V iout=1A,7
 low_ohms,-,75,140,mohm,vin=13.5V iout=1A,8

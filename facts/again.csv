@@ -352,42 +352,42 @@ h-bridge/TB67H450,source.csv,revision,
 h-bridge/TB67H450,pins.csv,pad EP,
 h-bridge/TB67H450,limits.csv,absolute VM,
 h-bridge/TB67H450,values.csv,sleep_delay,
-mosfet/CSD88584Q5DC,pins.csv,pad 1,
-mosfet/CSD88584Q5DC,pins.csv,pad 2,
-mosfet/CSD88584Q5DC,pins.csv,pad 3,
-mosfet/CSD88584Q5DC,pins.csv,pad 4,
-mosfet/CSD88584Q5DC,pins.csv,pad 5,
-mosfet/CSD88584Q5DC,pins.csv,pad 6,
-mosfet/CSD88584Q5DC,pins.csv,pad 7,
-mosfet/CSD88584Q5DC,pins.csv,pad 8,
-mosfet/CSD88584Q5DC,pins.csv,pad 9,
-mosfet/CSD88584Q5DC,pins.csv,pad 10,
-mosfet/CSD88584Q5DC,pins.csv,pad 11,
-mosfet/CSD88584Q5DC,pins.csv,pad 12,
-mosfet/CSD88584Q5DC,pins.csv,pad 13,
-mosfet/CSD88584Q5DC,pins.csv,pad 14,
-mosfet/CSD88584Q5DC,pins.csv,pad 15,
-mosfet/CSD88584Q5DC,pins.csv,pad 16,
-mosfet/CSD88584Q5DC,pins.csv,pad 17,
-mosfet/CSD88584Q5DC,pins.csv,pad 18,
-mosfet/CSD88584Q5DC,pins.csv,pad 19,
-mosfet/CSD88584Q5DC,pins.csv,pad 20,
-mosfet/CSD88584Q5DC,pins.csv,pad 22,
-mosfet/CSD88584Q5DC,pins.csv,pad 23,
-mosfet/CSD88584Q5DC,pins.csv,pad 24,
-mosfet/CSD88584Q5DC,pins.csv,pad 25,
-mosfet/CSD88584Q5DC,pins.csv,pad 26,
-mosfet/CSD88584Q5DC,limits.csv,amps,
-mosfet/CSD88584Q5DC,limits.csv,watts,
-mosfet/CSD88584Q5DC,limits.csv,junction,
-mosfet/CSD88584Q5DC,case.csv,span_along,
-mosfet/CSD88584Q5DC,case.csv,land_pitch,
-mosfet/CSD88584Q5DC,case.csv,land_centres,
-mosfet/CSD88584Q5DC,case.csv,land_length,
-mosfet/CSD88584Q5DC,case.csv,land_width,
-mosfet/CSD88584Q5DC,case.csv,land_below_across,
-mosfet/CSD88584Q5DC,case.csv,land_below_along,
-mosfet/CSD88584Q5DC,lands.csv,pads,
+mosfet/CSD88584Q5DC,pins.csv,pad 1,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 2,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 3,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 4,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 5,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 6,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 7,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 8,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 9,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 10,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 11,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 12,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 13,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 14,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 15,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 16,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 17,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 18,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 19,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 20,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 22,confirmed
+mosfet/CSD88584Q5DC,pins.csv,pad 23,corrected
+mosfet/CSD88584Q5DC,pins.csv,pad 24,corrected
+mosfet/CSD88584Q5DC,pins.csv,pad 25,corrected
+mosfet/CSD88584Q5DC,pins.csv,pad 26,corrected
+mosfet/CSD88584Q5DC,limits.csv,amps,confirmed
+mosfet/CSD88584Q5DC,limits.csv,watts,confirmed
+mosfet/CSD88584Q5DC,limits.csv,junction,confirmed
+mosfet/CSD88584Q5DC,case.csv,span_along,confirmed
+mosfet/CSD88584Q5DC,case.csv,land_pitch,confirmed
+mosfet/CSD88584Q5DC,case.csv,land_centres,confirmed
+mosfet/CSD88584Q5DC,case.csv,land_length,confirmed
+mosfet/CSD88584Q5DC,case.csv,land_width,confirmed
+mosfet/CSD88584Q5DC,case.csv,land_below_across,confirmed
+mosfet/CSD88584Q5DC,case.csv,land_below_along,confirmed
+mosfet/CSD88584Q5DC,lands.csv,pads,confirmed
 mosfet/CSD88599Q5DC,source.csv,document,
 mosfet/CSD88599Q5DC,limits.csv,amps,
 mosfet/CSD88599Q5DC,limits.csv,junction,
@@ -516,39 +516,39 @@ linear-regulator/UA78M,values.csv,counts_from,
 step-down/LM53601-Q1,limits.csv,ambient,
 step-down/LM53601-Q1,values.csv,output_capacitor,
 step-down/LM53601-Q1,values.csv,boot_capacitor,
-step-down/LMR43610-Q1,source.csv,LMR43610RS3QRPERQ1,
-step-down/LMR43610-Q1,source.csv,LMR43610RS5QRPERQ1,
-step-down/LMR43610-Q1,source.csv,LMR43620RS3QRPERQ1,
-step-down/LMR43610-Q1,source.csv,LMR43620RS5QRPERQ1,
-step-down/LMR43610-Q1,limits.csv,max PGOOD,
-step-down/LMR43610-Q1,values.csv,frequency,
-step-down/LMR43610-Q1,values.csv,inductor,
-step-down/LMR43610-Q1,values.csv,input_capacitor,
-step-down/LMR43610-Q1,values.csv,output_capacitor,
-step-down/LMR43610-Q1,case.csv,pitch,
-step-down/LMR43610-Q1,case.csv,land_centres,
-step-down/LMR43610-Q1,case.csv,land_length,
-step-down/LMR43610-Q1,case.csv,land_width,
-step-down/LMR43610-Q1,case.csv,land_below_across,
-step-down/LMR43610-Q1,case.csv,land_below_along,
-step-down/LMR43610-Q1,lands.csv,pads,
+step-down/LMR43610-Q1,source.csv,LMR43610RS3QRPERQ1,confirmed
+step-down/LMR43610-Q1,source.csv,LMR43610RS5QRPERQ1,confirmed
+step-down/LMR43610-Q1,source.csv,LMR43620RS3QRPERQ1,confirmed
+step-down/LMR43610-Q1,source.csv,LMR43620RS5QRPERQ1,confirmed
+step-down/LMR43610-Q1,limits.csv,max PGOOD,confirmed
+step-down/LMR43610-Q1,values.csv,frequency,corrected
+step-down/LMR43610-Q1,values.csv,inductor,confirmed
+step-down/LMR43610-Q1,values.csv,input_capacitor,confirmed
+step-down/LMR43610-Q1,values.csv,output_capacitor,confirmed
+step-down/LMR43610-Q1,case.csv,pitch,confirmed
+step-down/LMR43610-Q1,case.csv,land_centres,corrected
+step-down/LMR43610-Q1,case.csv,land_length,corrected
+step-down/LMR43610-Q1,case.csv,land_width,corrected
+step-down/LMR43610-Q1,case.csv,land_below_across,corrected
+step-down/LMR43610-Q1,case.csv,land_below_along,corrected
+step-down/LMR43610-Q1,lands.csv,pads,corrected
 efuse/TPS25924,values.csv,limit_set,
-efuse/TPS25982,source.csv,TPS259827ONRGER,
-efuse/TPS25982,source.csv,TPS259827LNRGER,
-efuse/TPS25982,source.csv,TPS259827LNRGET,
-efuse/TPS25982,source.csv,TPS259827ONRGET,
-efuse/TPS25982,values.csv,shutdown_current,
-efuse/TPS25982,values.csv,reverse,
-efuse/TPS25982,values.csv,fault_low,
-efuse/TPS25982,case.csv,below_across,
-efuse/TPS25982,case.csv,below_along,
-efuse/TPS25982,case.csv,land_pitch,
-efuse/TPS25982,case.csv,land_centres,
-efuse/TPS25982,case.csv,land_length,
-efuse/TPS25982,case.csv,land_width,
-efuse/TPS25982,case.csv,land_below_across,
-efuse/TPS25982,case.csv,land_below_along,
-efuse/TPS25982,lands.csv,pads,
+efuse/TPS25982,source.csv,TPS259827ONRGER,confirmed
+efuse/TPS25982,source.csv,TPS259827LNRGER,confirmed
+efuse/TPS25982,source.csv,TPS259827LNRGET,confirmed
+efuse/TPS25982,source.csv,TPS259827ONRGET,confirmed
+efuse/TPS25982,values.csv,shutdown_current,corrected
+efuse/TPS25982,values.csv,reverse,confirmed
+efuse/TPS25982,values.csv,fault_low,confirmed
+efuse/TPS25982,case.csv,below_across,confirmed
+efuse/TPS25982,case.csv,below_along,confirmed
+efuse/TPS25982,case.csv,land_pitch,corrected
+efuse/TPS25982,case.csv,land_centres,corrected
+efuse/TPS25982,case.csv,land_length,corrected
+efuse/TPS25982,case.csv,land_width,corrected
+efuse/TPS25982,case.csv,land_below_across,corrected
+efuse/TPS25982,case.csv,land_below_along,corrected
+efuse/TPS25982,lands.csv,pads,corrected
 efuse/TPS2640,pins.csv,pad 13,
 efuse/TPS2640,pins.csv,pad 15,
 efuse/TPS2640,pins.csv,pad EP,
@@ -699,18 +699,18 @@ linear-regulator/LD1117,case.csv,LD1117DT33TR: lead_length,confirmed
 linear-regulator/LD1117,case.csv,LD1117DT33TR: below_across,confirmed
 linear-regulator/LD1117,case.csv,LD1117DT33TR: below_along,confirmed
 linear-regulator/LD1117,case.csv,LD1117DT33TR: tab_length,confirmed
-linear-regulator/MCP1703,source.csv,document,
-linear-regulator/MCP1703,source.csv,revision,
-linear-regulator/MCP1703,limits.csv,absolute VIN,
-linear-regulator/MCP1703,values.csv,current_limit,
-linear-regulator/MCP1703,values.csv,short_current,
-linear-regulator/MCP1703,values.csv,line_regulation,
-linear-regulator/MCP1703,case.csv,land_pitch,
-linear-regulator/MCP1703,case.csv,land_centres,
-linear-regulator/MCP1703,case.csv,land_outer,
-linear-regulator/MCP1703,case.csv,land_inner,
-linear-regulator/MCP1703,case.csv,land_length,
-linear-regulator/MCP1703,case.csv,land_width,
+linear-regulator/MCP1703,source.csv,document,confirmed
+linear-regulator/MCP1703,source.csv,revision,confirmed
+linear-regulator/MCP1703,limits.csv,absolute VIN,confirmed
+linear-regulator/MCP1703,values.csv,current_limit,confirmed
+linear-regulator/MCP1703,values.csv,short_current,confirmed
+linear-regulator/MCP1703,values.csv,line_regulation,confirmed
+linear-regulator/MCP1703,case.csv,land_pitch,confirmed
+linear-regulator/MCP1703,case.csv,land_centres,confirmed
+linear-regulator/MCP1703,case.csv,land_outer,confirmed
+linear-regulator/MCP1703,case.csv,land_inner,confirmed
+linear-regulator/MCP1703,case.csv,land_length,confirmed
+linear-regulator/MCP1703,case.csv,land_width,confirmed
 linear-regulator/XC6220,source.csv,document,
 linear-regulator/XC6220,source.csv,revision,
 linear-regulator/XC6220,values.csv,output_capacitor,
