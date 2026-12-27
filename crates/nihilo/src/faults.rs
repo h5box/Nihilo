@@ -92,7 +92,7 @@ impl Faults {
             return Ok(Outcome { diags, sources, ..Outcome::default() });
         }
         let only = (0..cases.len()).filter(|c| cases[*c].faults.iter().any(|f| wanted.contains(f))).collect();
-        let options = FaultsOptions { only, rounds: usize::from(self.rounds) };
+        let options = FaultsOptions { only, rounds: usize::from(self.rounds), ..FaultsOptions::default() };
         let project = ctx.project()?;
         let report = match faults::faults(&project, d, &options, &Kept::new(&project, "faults"), &mut ctx.watch()) {
             Ok(r) => r,

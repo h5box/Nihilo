@@ -9,6 +9,8 @@ pub struct Busy {
     pub name: String,
     pub share: f64,
     pub most: f64,
+    /// Seconds that its longest frame takes.
+    pub frame: f64,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -78,7 +80,8 @@ fn one(m: &Machine, w: &Wiring, b: &Traffic, out: &mut Diags) -> Option<Busy> {
         let d = if share > 1.0 { Diag::error("J034", text) } else { Diag::warning("J034", text) };
         out.push(d.at_opt(b.origin.as_ref()).about(&b.name).help(help));
     }
-    Some(Busy { name: b.name.clone(), share, most: b.most })
+    let frame = b.frames.iter().map(|f| seconds(f.bytes)).fold(0.0, f64::max);
+    Some(Busy { name: b.name.clone(), share, most: b.most, frame })
 }
 
 fn hertz(v: f64) -> String {

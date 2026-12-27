@@ -4,7 +4,7 @@ use super::image::Act;
 use super::list::Chip;
 use super::told::{Senses, Told};
 use super::watch::{Breach, INSTANT, Line, Subject, Watcher, scale};
-use crate::crew::mistrust;
+use crate::crew::hurry;
 use crate::redteam::bench::{Bench, Run};
 use crate::redteam::device::untouched;
 use nihilo_ir::*;
@@ -17,6 +17,11 @@ const AFTER: f64 = 2000.0;
 /// longer than this to see how bad it gets.
 const PATIENCE: f64 = 600.0;
 const WORSE: f64 = 120.0;
+/// Nor longer than this much work, in the unit of [`Session::pace`](nihilo_native::Session::pace): about half an hour of a processor. It is
+/// counted and not timed, so every machine gives up at the same point.
+const PATIENT_WORK: f64 = 5e11;
+/// A circuit with the switches of a fault may take so many times the work of the sound one for each second when it is broken.
+const BROKEN: f64 = 4.0;
 /// It rests when it moves by less than this share of its way to the limit in 10 s, or of the limit.
 const RESTS: f64 = 0.01;
 const RESTS_OF_ALL: f64 = 0.002;
@@ -386,6 +391,7 @@ impl Stage<'_, '_, '_> {
         let mut before: Option<BTreeMap<Subject, (f64, f64)>> = None;
         let mut window = 0.5;
         self.records = false;
+        let begun = self.run.s.worked()?.0;
         let end = loop {
             self.watcher.span.clear();
             self.until(self.now() + window, asked)?;
@@ -396,7 +402,8 @@ impl Stage<'_, '_, '_> {
             if rests || broken && self.now() - start >= WORSE.min(most) {
                 break None;
             }
-            if self.now() - start >= most - INSTANT {
+            let tired = before.is_some() && self.run.s.worked()?.0 - begun >= PATIENT_WORK;
+            if tired || self.now() - start >= most - INSTANT {
                 break moving;
             }
             // Twice as long only once there was one to compare with.
@@ -477,8 +484,19 @@ impl<'a> Player<'a> {
     }
 
     /// The sound device in a whole story, and its state at some moments of it.
-    pub fn sound(&'a self, bench: &Bench, story: &'a Story, moments: &[f64]) -> Result<(Sound, Vec<Snapshot>), Diag> {
+    /// `limit`: the pace of the device by itself, and how much work there may be at once besides, for one in which there are switches for
+    /// faults. They may make it so slow that nobody waits for it (`S023`).
+    pub fn sound(
+        &'a self,
+        bench: &Bench,
+        story: &'a Story,
+        moments: &[f64],
+        limit: Option<(f64, f64)>,
+    ) -> Result<(Sound, Vec<Snapshot>), Diag> {
         bench.fresh(Fidelity::Fast, |run| {
+            if let Some((pace, at_once)) = limit {
+                hurry(run.s, pace, at_once)?;
+            }
             run.s.begin(&bench.d, &story.sc, &self.options())?;
             let mut stage = self.stage(run, story, 0.0, None);
             let mut kept = Vec::new();
@@ -490,12 +508,22 @@ impl<'a> Player<'a> {
             let mut phases = BTreeMap::new();
             let end = stage.run.s.snapshot()?;
             phases.insert(Phase::Story, (std::mem::take(&mut stage.trace), stage.run.s.finish()?));
+            let (mut work, mut seconds) = stage.run.s.worked()?;
             for i in self.asked_after(story) {
                 stage.run.s.restore(&end)?;
                 self.asked(&mut stage, i)?;
                 phases.insert(Phase::Demand(i), (std::mem::take(&mut stage.trace), stage.run.s.finish()?));
+                let more = stage.run.s.worked()?;
+                (work, seconds) = (work + more.0, seconds + more.1);
             }
-            bench.was_busy(stage.run.s.pace()?);
+            match limit {
+                // What is broken has the pace of the device, and what the switches cost besides.
+                Some((pace, _)) => {
+                    bench.was_busy(pace);
+                    bench.give(BROKEN * work);
+                }
+                None => bench.was_busy(if seconds > 0.0 { work / seconds } else { 0.0 }),
+            }
             let broken = stage.watcher.broken.values().cloned().collect();
             Ok((Sound { phases, overloads: stage.beyond, broken, nearest: stage.watcher.nearest, before: stage.watcher.before }, kept))
         })
@@ -581,9 +609,7 @@ impl<'a> Player<'a> {
     pub fn next_start(&'a self, bench: &Bench, script: &Script<'a>, sound: &'a Sound, until: &[f64]) -> (Seen, Vec<State>) {
         let (mut seen, mut states) = (Seen::default(), Vec::new());
         let done = bench.fresh(Fidelity::Fast, |run| {
-            if let Some(pace) = bench.pace() {
-                mistrust(run.s, pace, false)?;
-            }
+            bench.hurries(run)?;
             run.s.begin(&bench.d, &script.story.sc, &self.options())?;
             let mut stage = self.stage(run, script.story, 0.0, Some(sound));
             stage.insert(script.acts)?;

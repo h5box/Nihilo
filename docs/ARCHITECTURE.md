@@ -281,6 +281,7 @@ torque of the motor, and the bodies take their step with it.
 | `machine` | `Moving::new` makes the bodies of a `Machine`. The base is the world, its z points up |
 | `reach`, `touch` | `bring`: angles at which a tool is at a place, or the nearest one, and nothing touches; `holding`, `hardest`, `reach`: torque to stay, the worst of it, how far a tool gets |
 | `reduced` | `nh_reduced` stands for a joint whose circuit and firmware are not computed. `fit` finds its values from runs of the whole joint, `apart` how far its angles are off: put that number beside every result |
+| `watch` | a machine to look at: bodies, joints of a few numbers, the volts behind each cable by the currents of all joints a step earlier, the time that orders need. `c/nh_watch.h` is one block of state without pointers and needs no system, so that a page can step it. It never says that anything passes; it names the joint that leaves the range of its numbers, and `nihilo watch` writes the second around that moment down for the full joint |
 | `identify` | stiffness, damping, friction, rotor and delay of each joint from a record of commands and angles, each with an uncertainty. The tests find every value within four times that |
 | `film` | a page that plays a motion and loads nothing. `Film::dress` gives a link the shapes of its solids, by their numbers in `Film::shapes`: each is there once |
 
