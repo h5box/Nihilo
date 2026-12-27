@@ -10,6 +10,7 @@ mod socket;
 mod wire;
 
 use crate::step::Server;
+use crate::words::Table;
 use nihilo_ir::{Diag, Diags, Fidelity};
 use serde_json::Value;
 use socket::Guest;
@@ -33,6 +34,9 @@ pub struct Dev {
     /// Make no page: for brains alone, and for a small computer
     #[arg(long)]
     bare: bool,
+    /// Put the names of the source on the page in the language of this table, too, words.zh.csv
+    #[arg(long, value_name = "CSV", conflicts_with = "bare")]
+    words: Option<Table>,
     /// End after so many seconds by the clock, not when it is interrupted
     #[arg(long = "for", value_name = "SECONDS", value_parser = crate::live::length)]
     seconds: Option<f64>,
@@ -44,8 +48,14 @@ pub struct Dev {
     fine: bool,
 }
 
-/// What a browser gets that opens the address.
-type Page = Arc<Mutex<Arc<Vec<u8>>>>;
+/// What a browser gets that opens the address, and what it gets as `module`: the page's own simulation, if there is one.
+#[derive(Default)]
+struct Served {
+    html: Vec<u8>,
+    module: Vec<u8>,
+}
+
+type Page = Arc<Mutex<Arc<Served>>>;
 
 /// What comes in, with the number of who sent it.
 enum Event {
@@ -83,8 +93,8 @@ enum News {
     },
     Drawn {
         round: usize,
-        page: String,
-        lacks: Vec<String>,
+        page: Box<crate::page::Page>,
+        lacks: Vec<&'static str>,
         seconds: f64,
     },
     /// What a step is doing, for people.
@@ -131,10 +141,12 @@ impl Dev {
             _ => Fidelity::Fast,
         };
         let (events, come) = channel();
-        let page: Page = Arc::new(Mutex::new(Arc::new(if self.bare { NO_PAGE } else { WAITING }.into())));
+        let page: Page =
+            Arc::new(Mutex::new(Arc::new(Served { html: if self.bare { NO_PAGE } else { WAITING }.into(), ..Served::default() })));
         let door = socket::Door::open(self.lan, self.port, page.clone(), events.clone()).map_err(Diags::from)?;
         let over = Arc::new(AtomicBool::new(false));
-        let work = rounds::Rounds { dir, root: root.clone(), fidelity, draws: !self.bare, events, over: over.clone() };
+        let work =
+            rounds::Rounds { dir, root: root.clone(), fidelity, draws: !self.bare, words: self.words.clone(), events, over: over.clone() };
         let watching = std::thread::spawn(move || work.run());
         let options = wire::Options { steps: self.steps, lan: self.lan, seconds: self.seconds };
         let done = wire::serve(&door, page, &come, &options, &root.join("build/dev"), Terminal { json, say });

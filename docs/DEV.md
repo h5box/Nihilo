@@ -25,7 +25,8 @@ start. If something is saved while a round goes on, that one ends where it is an
    stands meanwhile, and `redoing` tells how far it is and what it says. By the clock nobody waits longer than some 4 s for that: if it would take more, long pauses between what was done become shorter, down to 0.1 s,
    and it takes over at an earlier second. If that is not enough, only the last value of everything is set. By steps nothing is shortened, and it takes the time that it takes.
    What the new device has no place for is told, and left out. Values that were varied and snapshots are gone: the source counts.
-4. The **page** is drawn, at first with what is quick, then with the board laid out and all scenarios played. That is done in the background, on Linux at a lower priority than the rest.
+4. The **page** is drawn: first the parts in their places, then with a small and quick simulation of its own, then with the tracks of the board, and last with what that simulation has been held against the full
+   one with. That is done in the background, on Linux at a lower priority than the rest.
 
 A device that is the same but for comments is not begun anew.
 
@@ -79,10 +80,11 @@ These are only here:
 |---|---|
 | `{"do":"listen"}` | from now on this guest is told without asking, see below |
 | `{"do":"rows","of":["volts hub/V5","angle pivot"],"every":0.01}` | from now on a row of numbers every 0.01 simulated seconds, at the least every 0.005. The answer has the number of these `rows` and what stands in their `columns` |
-| `{"do":"stop","rows":1}` | no more of them |
+| `{"do":"shows","of":["oled"],"every":0.05}` | from now on a picture of a display, or of a lamp with a chip of its own, whenever it shows something else, looked at every 0.05 simulated seconds at the least. The first one comes at once. The answer has a number as that of `rows` |
+| `{"do":"stop","rows":1}` | no more of these rows or pictures |
 | `{"do":"take"}`, `{"do":"give"}` | take the command, and give it back |
 | `{"do":"restart"}` | the device begins anew at 0 s, and nothing has been done to it |
-| `{"do":"page","blocks":["model"]}` | what the page is drawn from, the object in its `<script id="data">`: these blocks of it, or all without `blocks`. It is in `page`, and `round` says which it is of |
+| `{"do":"page","blocks":["scene"]}` | what the page is drawn from, the object in its `<script id="data">`: these blocks of it, or all without `blocks`. It is in `page`, and `round` says which it is of |
 
 ## Rows
 
@@ -90,7 +92,7 @@ A row is a binary message, everything with the least byte first:
 
 | Byte | |
 |---|---|
-| 0 | 1: a row of numbers. Leave alone what begins with something else |
+| 0 | 1: a row of numbers; 2: a picture, see below. Leave alone what begins with something else |
 | 1 | 0 |
 | 2, 3 | which rows, whole number |
 | 4 to 7 | how many numbers |
@@ -103,9 +105,15 @@ They stand in the order in which `of` asks for them, called as after `expect`, i
 |---|---|
 | `volts NET` | |
 | `temperature PART` | of a part whose model tells it |
+| `current PART` | A through its first element, or into the supply pin of a chip: the mean since the row before |
+| `light LAMP` | the same of a light-emitting diode: as an eye sees one that flickers |
+| `sound SOUNDER` | Hz of the tone that its pins make, or 0 |
 | `angle`, `speed`, `torque JOINT` | rad, rad/s, and N m of the gear; of a slide `position`, `speed` and `force` |
 | `height`, `tilt`, `ahead`, `aside` | of the base of a machine that nothing holds |
 | `base` | seven numbers: where it is, `x`, `y`, `z`, and how it is turned as a quaternion, `w`, `x`, `y`, `z` |
+
+A picture has 2 in byte 0, the bytes of a pixel in byte 1, 1 for grey or 3 for red, green and blue, in bytes 2 and 3 which `shows` it is of, in 4 to 7 its place in `of`, in 8 to 15 the simulated seconds,
+in 16 and 17 its width and in 18 and 19 its height; then come its rows from the top down, each from left to right.
 
 The bodies are at most half a millisecond older than the row. What is not known, or not yet, is no number (NaN). Whoever is too slow
 for its rows misses some of them; text never gets lost, somebody who is far behind with it is put out instead.
@@ -127,7 +135,7 @@ Lines that no request belongs to; `told` says what about:
 | `redoing` | the new device is on its way there: it is at `seconds` and goes on `until`, and has `heard` this so far |
 | `same` | what was saved makes no difference to what runs |
 | `ended` | these `rows` come no more, for the new device has not what they were about, and `why`. The others go on |
-| `page` | the page has changed: `has`, the blocks that are different, and `lacks`, the stages that are missing in it |
+| `page` | the page has changed: `has`, the blocks that have something else in them than before, and `lacks`, what is still to come: `layout`, `own`, `tried`. A block that is not there yet is in neither and `null`: what it held before is old, and nothing better is known. `module` in `has` says that the simulation of the page is another one: its bytes, a module of WebAssembly, are at the address of the page with `module` behind it |
 
 `changed`, `check`, `failed`, `redoing`, `new`, `same` and `page` have the number of their `round`. With `--json` they stand on standard output as well.
 
@@ -174,3 +182,6 @@ with connect(open("build/dev/wire").read()) as wire:
         said = ask(do="step", seconds=0.3, set={"tip/touch.pressed": pressed})
         print(bytes.fromhex(said["heard"].get("hub/term", "")).decode())
 ```
+
+`python/nihilo_gym` in the repository of Nihilo has all this as a class: `Live()` has the same calls as `Simulation`, which starts `nihilo step`. So a brain that has learnt with the one walks with the other,
+while people look on.

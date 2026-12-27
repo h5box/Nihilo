@@ -120,18 +120,38 @@ fn the_door() {
     runs(Command::new(python).current_dir(&dir.0).arg(script("door.py")).arg(&at));
 }
 
+fn browser() -> bool {
+    let ask = "process.exit(require('fs').existsSync(require('playwright').chromium.executablePath()) ? 0 : 1)";
+    let there = Command::new("node").args(["-e", ask]).output().is_ok_and(|o| o.status.success());
+    if !there {
+        println!("not tried: node, Playwright or its Chromium is not installed");
+    }
+    there
+}
+
 /// From the wire's own address, from a file, and from another site, which is refused.
 #[test]
 fn a_browser_comes() {
-    let ask = "process.exit(require('fs').existsSync(require('playwright').chromium.executablePath()) ? 0 : 1)";
-    if !Command::new("node").args(["-e", ask]).output().is_ok_and(|o| o.status.success()) {
-        println!("not tried: node, Playwright or its Chromium is not installed");
+    if !browser() {
         return;
     }
     let _alone = alone();
     let dir = lever("dev-browser");
     let (_live, at) = start(&dir.0, &["--bare"]);
     runs(Command::new("node").arg(script("browser.js")).arg(&at).arg(dir.0.join("guest.html")));
+}
+
+/// Save, and the page is another one.
+#[test]
+fn the_page_follows() {
+    if !browser() {
+        return;
+    }
+    let _alone = alone();
+    let dir = Dir::new("dev-follow");
+    copy(&Path::new(MACHINE).join("tip"), &dir.0);
+    let (_live, at) = start(&dir.0, &[]);
+    runs(Command::new("node").current_dir(&dir.0).arg(script("follow.js")).arg(&at));
 }
 
 #[test]
@@ -163,6 +183,28 @@ fn the_program_in_the_guide_runs() {
     assert!(first.contains(" wall ") && first.contains("hub/term"), "{said}");
     assert!(said.contains("['angle pivot', 'speed pivot']") && said.contains("tip 7 touched"), "{said}");
     assert!(said.lines().filter(|l| l.contains(" s ")).count() >= 7, "{said}");
+}
+
+/// What `python/nihilo_gym` has for it.
+#[test]
+fn a_brain_in_python() {
+    let Some(python) = python() else { return };
+    let _alone = alone();
+    let dir = lever("dev-brain");
+    let (_live, at) = start(&dir.0, &["--steps", "--bare"]);
+    let mut c = Command::new(python);
+    c.env("PYTHONPATH", Path::new(env!("CARGO_MANIFEST_DIR")).join("../../python"));
+    runs(c.current_dir(&dir.0).arg(script("live.py")).args([&at, env!("CARGO_BIN_EXE_nihilo")]));
+}
+
+#[test]
+fn what_a_device_shows() {
+    let Some(python) = python() else { return };
+    let _alone = alone();
+    let dir = Dir::new("dev-senses");
+    copy(&Path::new(MACHINE).join("../sentinel"), &dir.0);
+    let (_live, at) = start(&dir.0, &["--steps", "--bare"]);
+    runs(Command::new(python).current_dir(&dir.0).arg(script("senses.py")).arg(&at));
 }
 
 #[test]

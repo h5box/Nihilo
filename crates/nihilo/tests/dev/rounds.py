@@ -132,18 +132,25 @@ assert looks.wait("back")["seconds"] < 0.1
 
 # The page follows, with what is quick at first.
 if len(sys.argv) > 3:
-    had = set()
-    while (told := looks.wait("page", 300))["round"] < number or "layout" in told["lacks"]:
+    had, lacked = set(), []
+    while (told := looks.wait("page", 300))["round"] < number or told["lacks"]:
         had |= set(told["has"])
-    assert {"model", "facts"} <= had | set(told["has"]), (had, told)
+        lacked.append(told["lacks"])
+    assert {"scene", "what", "own", "module"} <= had | set(told["has"]) and ["tried"] in lacked, (had, lacked, told)
     own = at.replace("ws:", "http:").removesuffix("wire")
     with urllib.request.urlopen(own) as page:
         text = page.read().decode()
-    some = looks.ask(do="page", blocks=["facts"])
-    assert set(some["page"]) == {"facts"}, some
+    some = looks.ask(do="page", blocks=["about"])
+    assert set(some["page"]) == {"about"}, some
     assert looks.refused(do="page", blocks=["dance"])[0] == "T016"
     drawn = looks.ask(do="page")
-    assert drawn["page"]["model"] and drawn["page"]["facts"] == some["page"]["facts"] and 'id="data"' in text, drawn["page"].keys()
+    assert set(drawn["page"]) == {"about", "words", "scene", "what", "own", "found"}, drawn["page"].keys()
+    assert drawn["page"]["about"] == some["page"]["about"] and drawn["page"]["about"]["name"] == "lever-tip" and "connect-src ws://127.0.0.1:" in text
+    assert drawn["page"]["scene"]["models"][0]["routed"] and drawn["page"]["what"]["tried"]
+    request = urllib.request.Request(own + "module", headers={"Origin": "null"})
+    with urllib.request.urlopen(request) as module:
+        assert module.headers["Content-Type"] == "application/wasm" and module.headers["Access-Control-Allow-Origin"] == "null"
+        assert module.read(4) == b"\0asm"
 else:
     assert looks.refused(do="page")[0] == "T016"
 if not steps:

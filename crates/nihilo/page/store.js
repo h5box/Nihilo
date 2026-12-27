@@ -21,6 +21,8 @@ export const view = {
 export const now = {
   controls: cell(new Map()), goals: cell(new Map()), lines: cell(new Map()), faults: cell([]), shows: new Map(),
   scenario: cell(null), marks: cell(null), stopped: cell(false), pace: cell(null), left: cell(null), broken: cell(null), pointer: cell(null),
+  /** Of a page that follows the source: the source is newer than what is seen, and nobody tells it any more. */
+  stale: cell(false), gone: cell(false),
   /** The last row, and a cell that is touched when it is time to read it again. */
   row: null, beat: cell(0),
 };

@@ -42,6 +42,7 @@ assert get("/") == get("/wire") == get("/" + "0" * 32 + "/") == get(page + "x") 
 # A page whose own name points at this computer (DNS rebinding), and a page of another site
 assert get(page, f"example.org:{u.port}") == "HTTP/1.1 403 Forbidden"
 assert get(page, Origin="http://example.org") == "HTTP/1.1 403 Forbidden"
+assert get(page + "module") == "HTTP/1.1 404 Not Found"
 assert get(u.path) == "HTTP/1.1 426 Upgrade Required"
 assert says("POST / HTTP/1.1\r\n\r\n") == says("\x16\x03\x01 hello\r\n") == "HTTP/1.1 400 Bad Request"
 assert says("GET / HTTP/1.1\r\n" + "x: y\r\n" * 5000) in ("HTTP/1.1 400 Bad Request", "")

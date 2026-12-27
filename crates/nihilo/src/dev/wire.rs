@@ -6,10 +6,11 @@
 
 use super::past::{Past, redo, within};
 use super::socket::{Door, Guest};
-use super::{Event, News, Page, Terminal};
+use super::{Event, News, Page, Served, Terminal};
+use crate::page::{LINK, document};
 use crate::sim::short;
 use crate::step::{Curve, Heard, Ready, Request, Server};
-use nihilo_ir::{Diag, Diags};
+use nihilo_ir::{Diag, Diags, Frame, PartId};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -31,6 +32,8 @@ const SILENCE: Duration = Duration::from_secs(1);
 /// Seconds between two rows of numbers, at the least, and rows that one guest may ask for.
 const ROW: f64 = 5e-3;
 const ROWS: usize = 16;
+/// And between two looks at displays.
+const LOOKS: f64 = 0.05;
 /// What a brain has not fetched, bytes of all terminals together.
 const UNFETCHED: usize = 1 << 20;
 /// And lines of the log.
@@ -66,6 +69,12 @@ enum More {
         of: Vec<String>,
         every: f64,
     },
+    /// What displays show, whenever that is something else.
+    Shows {
+        of: Vec<String>,
+        /// Seconds between two looks.
+        every: f64,
+    },
     /// No more of them.
     Stop {
         rows: u16,
@@ -84,7 +93,7 @@ enum More {
 }
 
 /// Names of [`More`], in its order.
-const MORE: [&str; 7] = ["rows", "stop", "listen", "take", "give", "restart", "page"];
+const MORE: [&str; 8] = ["rows", "shows", "stop", "listen", "take", "give", "restart", "page"];
 
 struct Rows {
     number: u16,
@@ -93,6 +102,8 @@ struct Rows {
     /// As they were asked for; another device may have them elsewhere.
     of: Vec<String>,
     curves: Vec<Curve>,
+    /// If this is about displays: which they are, and what was sent of each.
+    screens: Option<Vec<(PartId, Option<Frame>)>>,
 }
 
 /// A step whose time is not over yet.
@@ -155,18 +166,13 @@ struct Wire<'a> {
     said: String,
     /// What a browser gets, and the round that it is of.
     page: Page,
+    lan: bool,
     drawn: Option<(usize, Map<String, Value>)>,
     terminal: Terminal<'a>,
 }
 
 fn wrong(text: impl Into<String>, help: &str) -> Diag {
     Diag::error("T016", text).help(help)
-}
-
-/// What stands in a page for its script, block by block.
-fn data(page: &str) -> Map<String, Value> {
-    let text = page.split_once(" id=\"data\">").and_then(|(_, rest)| rest.split_once("</script>"));
-    text.and_then(|(data, _)| serde_json::from_str(data).ok()).unwrap_or_default()
 }
 
 fn nothing_runs() -> Diag {
@@ -195,6 +201,7 @@ pub fn serve(door: &Door, page: Page, come: &Receiver<Event>, o: &Options, folde
         check: Value::Null,
         said: String::new(),
         page,
+        lan: o.lan,
         drawn: None,
         terminal,
     };
@@ -361,15 +368,22 @@ impl Wire<'_> {
             News::Failed { round, step, diags, text } => self.failed(round, step, &diags, &text),
             News::Built { round, server } => self.built(round, server),
             News::Drawn { round, page, lacks, seconds } => {
-                let data = data(&page);
-                *self.page.lock().expect("nobody panics with it") = Arc::new(page.into_bytes());
+                let html = document(&page, if self.lan { "ws: http:" } else { LINK }).into_bytes();
+                let Value::Object(data) = page.data else { return };
+                let mut served = self.page.lock().expect("nobody panics with it");
+                // Until there is another one the last one stands there: most changes make none necessary.
+                let another = !page.wasm.is_empty() && served.module != page.wasm;
+                let module = if another { page.wasm } else { served.module.clone() };
+                *served = Arc::new(Served { html, module });
+                drop(served);
                 let before = self.drawn.take().map(|(_, data)| data).unwrap_or_default();
                 // What is not computed yet is no news: until then the old one can stand there, marked as old.
                 let is_new = |name: &str, block: &Value| !block.is_null() && before.get(name) != Some(block);
-                let has: Vec<&String> = data.iter().filter(|(name, block)| is_new(name, block)).map(|(name, _)| name).collect();
+                let has = data.iter().filter(|(name, block)| is_new(name, block)).map(|(name, _)| name.as_str());
+                let has: Vec<&str> = has.chain(another.then_some("module")).collect();
                 let event = json!({ "told": "page", "round": round, "has": has, "lacks": lacks, "took": seconds });
                 self.drawn = Some((round, data));
-                let text = match lacks.iter().any(|l| l == "layout") {
+                let text = match !lacks.is_empty() {
                     true => String::new(),
                     false => format!("{round}  the page is drawn, after {} s", short(seconds)),
                 };
@@ -723,7 +737,8 @@ impl Wire<'_> {
 
     fn more(&mut self, who: u64, request: More) -> Result<Value, Diag> {
         match request {
-            More::Rows { of, every } => return self.rows(who, of, every),
+            More::Rows { of, every } => return self.rows(who, of, every, false),
+            More::Shows { of, every } => return self.rows(who, of, every, true),
             More::Page { blocks } => return self.data(&blocks),
             More::Stop { rows } => {
                 let c = self.clients.get_mut(&who).into_iter().flat_map(|c| &mut c.rows);
@@ -763,15 +778,18 @@ impl Wire<'_> {
         Ok(json!({ "round": round, "page": page }))
     }
 
-    fn rows(&mut self, who: u64, of: Vec<String>, every: f64) -> Result<Value, Diag> {
-        if !(every.is_finite() && every >= ROW) {
-            let text = format!("a row every {every} s");
-            return Err(wrong(text, "at most 200 a second: write 0.005 or more"));
+    fn rows(&mut self, who: u64, of: Vec<String>, every: f64, screens: bool) -> Result<Value, Diag> {
+        let (least, help) = match screens {
+            true => (LOOKS, "at most 20 a second: write 0.05 or more"),
+            false => (ROW, "at most 200 a second: write 0.005 or more"),
+        };
+        if !(every.is_finite() && every >= least) {
+            return Err(wrong(format!("a look every {every} s"), help));
         }
-        let mut rows = Rows { number: 0, every, next: 0.0, of, curves: Vec::new() };
+        let mut rows = Rows { number: 0, every, next: 0.0, of, curves: Vec::new(), screens: screens.then(Vec::new) };
         let columns = rows.bind(self.device()?)?;
         if columns.is_empty() {
-            return Err(wrong("rows of nothing", "name some curves in `of`, such as `volts V3V3`"));
+            return Err(wrong("rows of nothing", "name something in `of`, such as `volts V3V3`"));
         }
         let now = self.now();
         let Some(c) = self.clients.get_mut(&who) else { return Ok(Value::Null) };
@@ -780,7 +798,8 @@ impl Wire<'_> {
         }
         c.given = c.given.wrapping_add(1);
         rows.number = c.given;
-        rows.next = rows.after(now);
+        // A picture that never changes is seen all the same.
+        rows.next = if screens { now } else { rows.after(now) };
         c.rows.push(rows);
         Ok(json!({ "rows": c.given, "columns": columns, "seconds": now }))
     }
@@ -794,7 +813,20 @@ impl Wire<'_> {
                 if !server.session.has_come(r.next) {
                     continue;
                 }
-                let row = server.numbers(&r.curves)?;
+                if let Some(screens) = &mut r.screens {
+                    r.next = after(now, r.every);
+                    let mut all = server.pictures()?;
+                    for (i, (part, sent)) in screens.iter_mut().enumerate() {
+                        let Some(at) = all.iter().position(|f| f.part == *part) else { continue };
+                        let mut new = all.swap_remove(at);
+                        new.at = 0.0;
+                        if sent.as_ref() != Some(&new) && c.guest.show(picture(r.number, i as u16, now, &new)) {
+                            *sent = Some(new);
+                        }
+                    }
+                    continue;
+                }
+                let row = server.numbers(&mut r.curves)?;
                 r.next = r.after(now);
                 let mut bytes = vec![1, 0];
                 bytes.extend(r.number.to_le_bytes());
@@ -848,15 +880,35 @@ impl Next {
     }
 }
 
+fn after(now: f64, every: f64) -> f64 {
+    // A sum of seconds may miss a multiple by the last bit of the number.
+    ((now / every + 1e-6).floor() + 1.0) * every
+}
+
+/// A picture on its way: its place among those that were asked for, its size, and its rows from the top down.
+fn picture(number: u16, i: u16, now: f64, f: &Frame) -> Vec<u8> {
+    let mut bytes = vec![2, f.channels];
+    bytes.extend(number.to_le_bytes());
+    bytes.extend(u32::from(i).to_le_bytes());
+    bytes.extend(now.to_le_bytes());
+    bytes.extend((f.width as u16).to_le_bytes());
+    bytes.extend((f.height as u16).to_le_bytes());
+    bytes.extend(f.bytes().unwrap_or_default());
+    bytes
+}
+
 impl Rows {
     /// The first multiple of `every` behind `now`, whenever they were asked for: so rows of several guests come together.
     fn after(&self, now: f64) -> f64 {
-        // A sum of seconds may miss a multiple by the last bit of the number.
-        ((now / self.every + 1e-6).floor() + 1.0) * self.every
+        after(now, self.every)
     }
 
     /// Finds what was asked for, and names the columns.
     fn bind(&mut self, server: &Server) -> Result<Vec<String>, Diag> {
+        if let Some(screens) = &mut self.screens {
+            *screens = self.of.iter().map(|name| Ok((server.display(name)?, None))).collect::<Result<_, Diag>>()?;
+            return Ok(self.of.clone());
+        }
         self.curves = self.of.iter().map(|id| server.curve(id)).collect::<Result<_, _>>()?;
         Ok(self.curves.iter().zip(&self.of).flat_map(|(c, id)| c.columns(id)).collect())
     }
