@@ -35,7 +35,7 @@ pub struct Judged {
     pub result: Value,
 }
 
-fn wrong(what: impl std::fmt::Display) -> Diag {
+pub fn wrong(what: impl std::fmt::Display) -> Diag {
     Diag::error("B012", what.to_string()).help("`nihilo explain B012` says what a joint needs to be judged alone")
 }
 
