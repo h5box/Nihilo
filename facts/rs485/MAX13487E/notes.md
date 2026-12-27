@@ -7,4 +7,4 @@
 - driver_enable is - (AutoDirection part has no DE pin; enable from shutdown tDZH(SHDN)/tDZL(SHDN) is 5.5 us max on p3). driver_short is 50..250 mA peak before 20 mA min foldback (p2).
 - receiver_rise has the single VTH range (-200..200 mV, p2); bus_current at vbus=-7V is printed -200 uA MIN and stored unsigned as 200 uA most.
 - idle_high is no: p12 states external pullup (A) and pulldown (B) resistors are required to hold A-B > 200 mV when idle. current_both is ICC with nSHDN=1, nRE=0 (p3).
-- Hot-swap pullup discrepancy on DI/nRE: p12 text says 1mA/100uA, p13 text says 1.5mA/500uA, Fig 9 shows 500uA/100uA via 5kohm; turns off after first low so input_ohms/pull are -.
+- Hot-swap pullup on DI/nRE (none on nSHDN) latches off after first low (so input_ohms is -, while open pins stay pulled up); p12 says 1mA/100uA, p13 says 1.5mA/500uA, Fig 9 shows 500uA/100uA via 5kohm.

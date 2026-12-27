@@ -377,7 +377,7 @@ inductor/DFE252012F,values.csv,DFE252012F-1R0M=P2: resistance,confirmed
 inductor/DFE252012F,case.csv,lead_width,confirmed
 inductor/XFL4020,source.csv,document,confirmed
 mosfet/BSC010N04LS,values.csv,gate_charge,confirmed
-mosfet/BSC027N10NS5,case.csv,below_across,
+mosfet/BSC027N10NS5,case.csv,below_across,confirmed
 mosfet/BSC030N08NS5,source.csv,revision,confirmed
 mosfet/BSC030N08NS5,limits.csv,peak-amps,confirmed
 mosfet/BSC030N08NS5,values.csv,gate_charge,confirmed
@@ -424,7 +424,7 @@ connector/MSTBA-2.5,case.csv,1757242: height,corrected
 connector/MSTBA-2.5,case.csv,1757242: leads_down,corrected
 connector/MSTBA-2.5,lands.csv,1757242: pad 1,confirmed
 connector/MSTBA-2.5,lands.csv,1757242: pad 2,confirmed
-rs485/MAX13487E,values.csv,input_pull,
+rs485/MAX13487E,values.csv,input_pull,corrected
 rs485/MAX485,source.csv,revision,confirmed
 rs485/SN75176B,source.csv,document,confirmed
 rs485/SN75176B,values.csv,current_receiver,confirmed
@@ -435,7 +435,7 @@ rs485/ST3485EB,values.csv,receiver_fall,confirmed
 rs485/THVD1429,source.csv,document,confirmed
 rs485/THVD1429,limits.csv,operating,confirmed
 tvs/ESD9B,case.csv,lead_length,confirmed
-tvs/PESD1CAN,case.csv,pitch,
+tvs/PESD1CAN,case.csv,pitch,confirmed
 tvs/SM05,values.csv,SM05T1G: clamp,corrected
 tvs/SM05,values.csv,pulse_power,confirmed
 tvs/SM05,values.csv,SM12T1G: clamp,corrected
@@ -582,7 +582,7 @@ bridge/GBJ2510,values.csv,amps_temperature,confirmed
 bridge/MB6S,values.csv,MB6S: reverse,corrected
 bridge/MB6S,values.csv,reverse,corrected
 bridge/MB6S,values.csv,MB4S: reverse,corrected
-fuse/0154,values.csv,volts_ac,
+fuse/0154,values.csv,volts_ac,confirmed
 fuse/0287,case.csv,span,confirmed
 fuse/0287,case.csv,lead_width,confirmed
 fuse/0297,values.csv,0297010.WXNV: melting,confirmed
@@ -653,8 +653,8 @@ step-down/LT8610,values.csv,overload,confirmed
 step-down/LT8610,values.csv,lockout_rise,confirmed
 step-down/LT8610,values.csv,shutdown_temperature,confirmed
 step-down/LT8610,case.csv,land_outer,confirmed
-step-down/SY8205,values.csv,enable_rise,
-step-down/TPS56339,values.csv,enable_current,
+step-down/SY8205,values.csv,enable_rise,corrected
+step-down/TPS56339,values.csv,enable_current,confirmed
 step-down/XL4015,limits.csv,absolute EP,confirmed
 step-down/XL4015,limits.csv,over-supply,confirmed
 step-down/XL4015,values.csv,light_load,confirmed
@@ -882,7 +882,7 @@ reference/LTC6655,limits.csv,amps,confirmed
 reference/LTC6655,limits.csv,junction,confirmed
 reference/LTC6655,values.csv,dropout,confirmed
 reference/LTC6655,values.csv,output_capacitor,confirmed
-reference/REF31,source.csv,document,
+reference/REF31,source.csv,document,confirmed
 op-amp/AD8628,source.csv,revision,confirmed
 op-amp/AD8628,source.csv,AD8628ARTZ-REEL7,confirmed
 op-amp/AD8628,source.csv,AD8629ARZ-REEL7,confirmed
