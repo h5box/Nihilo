@@ -1,0 +1,41 @@
+item,least,typical,most,unit,condition,page
+switches,-,1,-,x,-,1
+ways,-,2,-,x,-,1
+on_ohms,-,1.8,4.9,ohm,vcc=4.5V..5.5V,4
+on_ohms,-,3.7,9.8,ohm,vcc=2.97V..3.63V,5
+on_ohms,-,40,80,ohm,vcc=1.62V..1.98V,7
+on_ohms,-,70,105,ohm,vcc=1.08V..1.32V,8
+on_ohms_flat,-,0.85,1.6,ohm,vcc=4.5V..5.5V,4
+off_leakage,-,0.005,0.9,nA,vcc=5V,4
+off_capacitance,-,6,-,pF,f=1MHz,5
+on_capacitance,-,20,-,pF,f=1MHz,5
+on_time,-,-,-,-,-,-
+off_time,-,-,-,-,-,-
+break_time,1,8,-,ns,vcc=4.5V..5.5V,5
+charge,-,-6,-,pC,vcc=5V vd=1V,5
+bandwidth,-,250,-,MHz,-,5
+signal_low,0,-,-,V,-,3
+signal_high,-,-,0,V,-,3
+supply_current,-,0.003,1,uA,vcc=4.5V..5.5V,5
+input_high,1.49,-,-,V,pin=SEL vcc=4.5V..5.5V,4
+input_high,1.35,-,-,V,pin=SEL vcc=2.97V..3.63V,6
+input_high,1.07,-,-,V,pin=SEL vcc=1.62V..1.98V,7
+input_high,0.96,-,-,V,pin=SEL vcc=1.08V..1.32V,8
+input_low,-,-,0.87,V,pin=SEL vcc=4.5V..5.5V,4
+input_low,-,-,0.8,V,pin=SEL vcc=2.97V..3.63V,6
+input_low,-,-,0.68,V,pin=SEL vcc=1.62V..1.98V,7
+input_low,-,-,0.36,V,pin=SEL vcc=1.08V..1.32V,8
+input_rise,-,-,-,-,-,-
+input_fall,-,-,-,-,-,-
+input_ohms,-,-,-,-,-,-
+input_pull,-,-,-,-,-,-
+input_current,-,0.005,0.05,uA,pin=SEL,4
+theta_jb,-,128.3,-,C/W,-,4
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,3
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VDD,-,-,pin=S1,3
+counts_from,-,VDD,-,-,pin=S2,3
+counts_from,-,VDD,-,-,pin=D,3

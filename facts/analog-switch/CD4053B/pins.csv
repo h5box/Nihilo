@@ -1,0 +1,17 @@
+pad,name,kind
+1,BY IN/OUT,analog
+2,BX IN/OUT,analog
+3,CY IN/OUT,analog
+4,CX OR CY OUT/IN,analog
+5,CX IN/OUT,analog
+6,INH,input
+7,VEE,power-in
+8,VSS,ground
+9,C,input
+10,B,input
+11,A,input
+12,AX IN/OUT,analog
+13,AY IN/OUT,analog
+14,AX OR AY OUT/IN,analog
+15,BX OR BY OUT/IN,analog
+16,VDD,power-in

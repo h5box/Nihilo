@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TMUX6136 ±16.5V, Low Capacitance, Low-Leakage-Current, Precision, Dual SPDT Switch",,,,,1
+document,SCDS397B,,,,,1
+revision,B,,,,,1
+date,August 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tmux6136.pdf,,,,,-
+sha256,fa1e79a888ffa9800a406c017ca8c5b8c9cb79e082c484d0069d8ebb33080992,,,,,-
+pages,31,,,,,-
+number,TMUX6136PWR,TSSOP-16,-40C..125C,reel 2000,-,25

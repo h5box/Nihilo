@@ -1,0 +1,9 @@
+Active SOIC (D) 16-pin catalog orderable is CD74HC4051M96 only (M, MT, M96G3, M96G4 obsolete; .A omitted per forms.md s2; J/N/NS/PW and 4052/4053 omitted). CD74HCT4051M96 (same sheet s5.6) differs with VCC 4.5V..5.5V, TTL VIH 2V/VIL 0.8V, and slower turn-on/off.
+p1 Features states -40C..+125C, whereas p1 Device Info, p7 Rec. Op. Conditions (s5.4), and p32 Addendum specify -55C..+125C.
+p6 Abs. Max (s5.1) prints VEE MIN 0.5V / MAX -7V (entered sorted -7V..0.5V) and VSEL or VEN (EN, Ax, SELx) -0.5V..30V (apparent datasheet typo; IIK/IOK diode ratings trigger beyond -0.5V/VEE-0.5V and VCC+0.5V, and COM is omitted). VCC-VEE abs. max is -0.5V..10.5V (rec. 2V..10V).
+p6 IOK DC switch current (+-25mA) carries the copied diode-clamp condition VI < VEE-0.5V or VI > VCC+0.5V; no power dissipation (watts) rating is printed.
+p7 Thermal Information (s5.3) lists only N, NS, and PW packages (no D/SOIC-16 column); theta-ja, theta_jb, and theta_jc_bottom are -.
+p9 on_ohms uses VIS = VCC to VEE; dual-supply VEE=-4.5V, VCC=4.5V (45 ohm typ / 195 ohm max at -55C..125C) collides on key vcc=4.5V with VEE=0V (first printed), so only VEE=0V rows are listed. Delta rON (p9: 10/8.5/5 ohm typ at 25C) is channel mismatch, not flatness.
+Highest total supply (VCC-VEE) rows are used for off_leakage (4uA at +-5V; 2uA at 0/6V), supply_current (320uA at +-5V; 160uA at 0/6V), on_time/off_time (48ns/55ns at +-4.5V; 57ns/57ns at 0/6V, CL=50pF), and bandwidth (180MHz at +-4.5V; 145MHz at +-2.25V). p13 lists VCC=5V, CL=15pF typ turn-on/off 19ns/27ns.
+p17 lists CI=5pF and CCOM=25pF (typ, 25C) without stating switch open/closed, so off_capacitance/on_capacitance are -; break_time and charge injection have no numeric spec.
+p44 draws D (R-PDSO-G16) (4040047-6/M 06/11) with no recommended land pattern; all land_* fields are -.

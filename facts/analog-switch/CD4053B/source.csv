@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,CD405xB CMOS Single 8-Channel Analog Multiplexer or Demultiplexer With Logic-Level Conversion,,,,,1
+document,SCHS047O,,,,,1
+revision,O,,,,,1
+date,MAY 2026,,,,,1
+address,https://www.ti.com/lit/ds/symlink/cd4053b.pdf,,,,,-
+sha256,f8e437523a059347d0a9ab4ee729b2334303681f334aeb896067d6e0af78e52d,,,,,-
+pages,39,,,,,-
+number,CD4053BM96,SOIC-16,-55C..125C,reel 2500,-,24

@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TS5A3159A 1-Ω SPDT Analog Switch 5-V and 3.3-V Single-Channel 2:1 Multiplexer and Demultiplexer",,,,,1
+document,SCDS200F,,,,,1
+revision,F,,,,,1
+date,JANUARY 2018,,,,,1
+address,https://www.ti.com/lit/ds/symlink/ts5a3159a.pdf,,,,,-
+sha256,79be598907dfe7ba85c0bcd091caea54385da12e10f4c1b5c8178177ad274d54,,,,,-
+pages,36,,,,,-
+number,TS5A3159ADBVR,SOT-23-6,-40C..85C,reel 3000,-,23

@@ -1,0 +1,10 @@
+- Only CD4053BM96 is active in SOIC (D) 16-pin (CD4053BM, CD4053BM96G3, and CD4053BMT are obsolete; `.A` suffix omitted per rules).
+- §5.1 (p.5) prints Supply Voltage as V+ to V- (-0.5 V to 20 V) with no separate VEE-to-VSS limit; VDD is -0.5 V..20 V and VEE is `-`.
+- §5.1 (p.5) prints DC Input Current as ±10 mA (Any One Input) with no switch-current rating (`amps` left `-`); DC Input Voltage (-0.5 V to VDD+0.5 V) applies to logic inputs A/B/C/INH, while analog channels swing VEE..VDD (p.10).
+- Operating supply voltages are from p.1 (single 3–20 V, dual ±3–±10 V), since §5.3 (p.5) lists only temperature (-55..125 °C).
+- §5.5 (p.6) prints IDD in µA (18 µA typ at 25 °C, 3000 µA max at 20 V/125 °C), contradicting p.1's 0.2 µW typ; copied as printed.
+- §5.5 (p.7) prints VIL as 0.8 V max for 5/10/15 V and off-leakage as ±0.3 nA typ (vs ±10 pA p.1, ±100 pA p.16); non-25 °C VIL/VIH entries sit in the TYP column.
+- §5.5 (p.6) ΔRON (5 Ω typ at 15 V, 25 °C) is channel-to-channel mismatch, not flatness (`on_ohms_flat` left `-`); rON MAX uses worst-case 125 °C (25 °C MAX: 1050/400/240 Ω).
+- §5.5 (p.7) capacitance lists CIS=5 pF (off_capacitance), COS=9 pF (CD4053 common), CIOS=0.2 pF, with no on/off labels (`on_capacitance` left `-`).
+- §5.6 (p.9) -3 dB bandwidth for CD4053 is 30 MHz at Common OUT/IN (60 MHz at Any Channel), measured at VDD=10 V.
+- Page 30 (D (R-PDSO-G16), 4040047-6/M) has no recommended land pattern drawing; all `land_*` items are `-`.

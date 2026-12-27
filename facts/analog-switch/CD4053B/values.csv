@@ -1,0 +1,36 @@
+item,least,typical,most,unit,condition,page
+switches,-,3,-,x,-,14
+ways,-,2,-,x,-,14
+on_ohms,-,470,1300,ohm,vcc=5V; VEE=0V VSS=0V TYP at 25C MAX at 125C,6
+on_ohms,-,180,550,ohm,vcc=10V; VEE=0V VSS=0V TYP at 25C MAX at 125C,6
+on_ohms,-,125,300,ohm,vcc=15V; VEE=0V VSS=0V TYP at 25C MAX at 125C,6
+on_ohms_flat,-,-,-,-,vcc=-,-
+off_leakage,-,0.3,1000,nA,; VDD=18V VEE=0V VSS=0V TYP at 25C MAX at 125C,7
+off_capacitance,-,5,-,pF,; CIS VDD=10V VEE=0V VSS=0V 25C,7
+on_capacitance,-,-,-,-,-,-
+on_time,-,120,240,ns,vcc=15V; VEE=0V VSS=0V Inhibit-to-Signal OUT Turning ON,8
+off_time,-,70,160,ns,vcc=15V; VEE=0V VSS=0V Inhibit-to-Signal OUT Turning OFF,8
+break_time,-,-,-,-,-,-
+charge,-,-,-,-,-,-
+bandwidth,-,30,-,MHz,; CD4053 VOS at Common OUT/IN VDD=10V RL=1kohm,9
+signal_low,0,-,-,V,; from VEE,10
+signal_high,-,-,0,V,; from VDD,10
+supply_current,-,18,3000,uA,; VDD=20V VEE=0V VSS=0V TYP at 25C MAX at 125C,6
+input_high,3.5,-,-,V,pin=A/B/C/INH vcc=5V,8
+input_high,7,-,-,V,pin=A/B/C/INH vcc=10V,8
+input_high,11,-,-,V,pin=A/B/C/INH vcc=15V,8
+input_low,-,-,0.8,V,pin=A/B/C/INH vcc=5V,7
+input_low,-,-,0.8,V,pin=A/B/C/INH vcc=10V,7
+input_low,-,-,0.8,V,pin=A/B/C/INH vcc=15V,7
+input_rise,-,-,-,-,pin=A/B/C/INH vcc=-,-
+input_fall,-,-,-,-,pin=A/B/C/INH vcc=-,-
+input_ohms,-,-,-,-,pin=A/B/C/INH,-
+input_pull,-,-,-,-,pin=A/B/C/INH,-
+input_current,-,0.6,1,uA,pin=A/B/C/INH; VDD=18V VIN=0 or 18V TYP at 25C,8
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,5
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VDD,-,-,pin=A/B/C/INH,5

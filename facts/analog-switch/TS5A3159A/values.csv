@@ -1,0 +1,41 @@
+item,least,typical,most,unit,condition,page
+switches,-,1,-,x,-,1
+ways,-,2,-,x,-,1
+on_ohms,-,0.8,1.5,ohm,vcc=4.5V,5
+on_ohms,-,1.3,2,ohm,vcc=3V,6
+on_ohms,-,1.8,2.7,ohm,vcc=2.3V,8
+on_ohms,-,5,15,ohm,vcc=1.65V,9
+on_ohms_flat,-,0.15,-,ohm,vcc=4.5V; 0 to V+ ICOM=-100mA,5
+off_leakage,-,2,100,nA,; V+=5.5V,5
+off_capacitance,-,18,-,pF,; V+=5V,5
+on_capacitance,-,55,-,pF,; COM V+=5V,5
+on_time,1,12,35,ns,vcc=4.5V..5.5V; typ at 5V 25C,5
+off_time,1,5,30,ns,vcc=4.5V..5.5V; typ at 5V 25C,5
+break_time,1,6,20,ns,; V+=4.5V..5.5V typ at 5V 25C,5
+charge,-,-20,-,pC,; V+=5V,5
+bandwidth,-,100,-,MHz,; V+=5V RL=50ohm,5
+signal_low,0,-,-,V,-,5
+signal_high,-,-,0,V,; V+,5
+supply_current,-,10,500,nA,; V+=5.5V,6
+input_high,2.4,-,-,V,pin=IN vcc=4.5V..5.5V,5
+input_high,2.4,-,-,V,pin=IN vcc=3V..3.6V,6
+input_high,1.8,-,-,V,pin=IN vcc=2.3V..2.7V,8
+input_high,1.5,-,-,V,pin=IN vcc=1.65V..1.95V,9
+input_low,-,-,0.8,V,pin=IN vcc=4.5V..5.5V,5
+input_low,-,-,0.8,V,pin=IN vcc=3V..3.6V,6
+input_low,-,-,0.6,V,pin=IN vcc=2.3V..2.7V,8
+input_low,-,-,0.6,V,pin=IN vcc=1.65V..1.95V,9
+input_rise,-,-,-,-,pin=IN vcc=-,-
+input_fall,-,-,-,-,pin=IN vcc=-,-
+input_ohms,-,-,-,-,pin=IN,-
+input_pull,-,-,-,-,pin=IN,-
+input_current,-,-,100,nA,pin=IN; V+=5.5V or 3.6V,5
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,V+,-,-,pin=NO,4
+counts_from,-,V+,-,-,pin=NC,4
+counts_from,-,V+,-,-,pin=COM,4
