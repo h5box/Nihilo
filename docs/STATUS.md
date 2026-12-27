@@ -228,6 +228,7 @@ do no harm, 27 no instrument shows, and 15 pass.
   made-up body of 32 joints on two feet, goes down on its knees, gets up and waves 4 to 6 times as fast as the clock. Both only to be looked at.
 - `nihilo watch PLAN --judge JOINT` gives the hardest second of a joint to `examples/joint24` alone, in full, in some 40 s and as much again for compiling. In `move` the shoulder of `examples/arm6` passes, 0.13°
   at most from where it was watched, and the elbow, 0.17°. With the arm laid flat and 5 kg at its forearm the shoulder fails in both.
+  `examples/skeleton` goes through its ten seconds and its hardest pressed joint of 32, an ankle, is judged, in 55 s altogether on four cores.
 - The page of `nihilo watch` keeps pace with the clock for both examples: its machine runs some 60 times as fast for the arm and 6 times for the body of 32 joints, on a busy server without a screen. It is within
   1e-6 rad of the one that `nihilo watch` itself computes. Nobody has measured it on a phone.
 - `examples/walker`, a biped in MuJoCo whose ten servos are moved by the simulated board and firmware, at a third of the speed of the clock. Nothing

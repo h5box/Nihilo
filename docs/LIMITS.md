@@ -375,7 +375,8 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   lost, and so is an integral or a fault from before. The volts of its supply are given and do not answer to what it draws; the current of its regulator and of the other joints
   is in them only as the watched machine had it. The other joints do not answer to it either: what acts at its shaft is what the watched machine had there, on a disc of 0.05 kg m², so that
   a joint that goes another way than the watched one meets the load of the old way. It hears its orders alone on the bus, with none lost. What it learned in its calibration
-  is that of `examples/arm6`. Only `examples/joint24` can be judged so far; the servo STS3215 cannot.
+  is that of `examples/arm6`. Only `examples/joint24` can be judged so far; the servo STS3215 cannot. A joint behind another gear is played as
+  the same way of its shaft: the firmware there still believes in 15:1, and neither play nor the wear of that gear is in it.
 
 ## What the commands leave out
 

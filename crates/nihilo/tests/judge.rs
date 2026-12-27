@@ -55,6 +55,35 @@ fn the_full_joint_judges_the_second_that_was_watched() {
     assert!(v["ok"] == false && v.to_string().contains("B012"), "{v:#}");
 }
 
+/// Nobody has named a joint: the hardest pressed one is played. It sits behind 30:1 and has no board in the source, so the shaft of the joint
+/// behind 15:1 goes the same way with half of the torque.
+#[test]
+fn the_hardest_pressed_joint_is_found_and_played_behind_another_gear() {
+    let dir = Dir::new("watch-judge-any");
+    let body = copied(&dir, "skeleton");
+    let v = nihilo(&body, &["watch", "squat", "--judge"]);
+    let one = &v["result"]["plans"][0]["judged"];
+    assert!(v["ok"] == true && one["passed"] == true && number(&one["radians"]) < 1f64.to_radians(), "{v:#}");
+    let name = one["joint"].as_str().unwrap();
+    let table = std::fs::read_to_string(body.join("build/watch/squat/motion.csv")).unwrap();
+    let mut lines = table.lines();
+    let names: Vec<&str> = lines.next().unwrap().split(',').collect();
+    let most = |of: &str, quantity: &str, rows: std::str::Lines<'_>| -> f64 {
+        let at = names.iter().position(|n| *n == format!("{of}.{quantity}")).unwrap();
+        rows.map(|l| l.split(',').nth(at).unwrap().parse::<f64>().unwrap().abs()).fold(0.0, f64::max)
+    };
+    // Its torque is the greatest of all that sit behind the same gear.
+    let legs = ["hip_pitch", "knee", "ankle_pitch"].iter().flat_map(|j| ["left", "right"].map(|side| format!("{side}_{j}")));
+    let greatest = legs.map(|j| most(&j, "torque", lines.clone())).fold(0.0, f64::max);
+    assert!((most(name, "torque", lines.clone()) - greatest).abs() < 0.02 * greatest, "{name} {greatest}");
+    let told = |file: &str, frame: &str| -> f64 {
+        let log = std::fs::read_to_string(body.join(format!("build/judge/{name}/{file}"))).unwrap();
+        log.lines().filter_map(|l| l.strip_prefix(frame)).map(|l| byte_pair(l, 8).abs()).fold(0.0, f64::max)
+    };
+    let half = told("build/sim/seconds/bench/hub.txt", "181##1");
+    assert!((half - greatest / 2.0).abs() < 0.1 * greatest, "{half} {greatest}");
+}
+
 /// i16 in hundredths out of hexadecimal bytes, the lowest first.
 fn byte_pair(hex: &str, at: usize) -> f64 {
     let byte = |i: usize| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).unwrap();

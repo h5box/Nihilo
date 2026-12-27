@@ -50,7 +50,9 @@ pub struct Watch {
     #[serde(default)]
     against: Option<PathBuf>,
     /// Give the hardest second of one plan to this joint alone, played in full with its circuit and firmware, and say whether it passes
-    #[arg(long, value_name = "JOINT")]
+    ///
+    /// Without a name the one that was pressed hardest.
+    #[arg(long, value_name = "JOINT", num_args = 0..=1, default_missing_value = "")]
     #[serde(default)]
     judge: Option<String>,
 }
@@ -163,8 +165,9 @@ struct Set {
     show: Show,
     /// Index into the joints of the machine, for each that is watched.
     joints: Vec<usize>,
-    /// The file with the numbers of each.
+    /// The file with the numbers of each, and its gear if the source has no `drive` for it.
     numbers: Vec<PathBuf>,
+    gears: Vec<Option<Unbuilt>>,
     plans: Vec<(String, Plan, BTreeMap<usize, f64>)>,
 }
 
@@ -193,7 +196,7 @@ fn set_up(root: &Path, c: &Read, told: &Told, names: &[String]) -> Result<Set, D
     let mut begun: BTreeMap<&str, usize> = BTreeMap::new();
     let mut files: BTreeMap<PathBuf, Numbers> = BTreeMap::new();
     let mut on_bus: BTreeMap<&str, usize> = BTreeMap::new();
-    let (mut joints, mut which, mut from) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut joints, mut which, mut from, mut gears) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     for (i, j) in m.joints.iter().enumerate().filter(|(_, j)| j.kind != JointKind::Fixed) {
         let Some(name) = told.joints.get(&j.name) else {
             return Err(wrong(format!("nobody says of which kind the joint `{}` is", j.name)).into());
@@ -287,6 +290,7 @@ fn set_up(root: &Path, c: &Read, told: &Told, names: &[String]) -> Result<Set, D
         });
         which.push(i);
         from.push(k.numbers.clone());
+        gears.push(k.motor);
     }
     let there: Vec<&str> = told.plans.keys().map(String::as_str).collect();
     let chosen = if names.is_empty() { (0..there.len()).collect() } else { by_name("plan", names, &there)? };
@@ -297,7 +301,7 @@ fn set_up(root: &Path, c: &Read, told: &Told, names: &[String]) -> Result<Set, D
     for name in chosen.into_iter().map(|i| there[i]) {
         plans.push(planned(root, m, moving, &which, name, &told.plans[name])?);
     }
-    Ok(Set { show: Show { bodies, joints, boards, step: STEP, around: AIR }, joints: which, numbers: from, plans })
+    Ok(Set { show: Show { bodies, joints, boards, step: STEP, around: AIR }, joints: which, numbers: from, gears, plans })
 }
 
 fn planned(
@@ -509,7 +513,7 @@ impl Watch {
             }
         };
         if self.judge.is_some() && self.plans.len() != 1 {
-            let help = "name the plan: `nihilo watch move --judge elbow`";
+            let help = "name the plan first: `nihilo watch move --judge elbow`, or `--judge` alone for the joint that is pressed hardest";
             return fail(Diag::error("T002", "`--judge` plays the seconds of one plan").help(help));
         }
         if self.against.is_some() && self.plans.len() != 1 {
@@ -583,7 +587,7 @@ impl Watch {
         for (name, plan, start) in &set.plans {
             let mut show = set.show.clone();
             start.iter().for_each(|(&j, &at)| show.joints[j].start = at);
-            let set = Set { show, joints: set.joints.clone(), numbers: set.numbers.clone(), plans: Vec::new() };
+            let set = Set { show, joints: set.joints.clone(), numbers: set.numbers.clone(), gears: set.gears.clone(), plans: Vec::new() };
             ctx.watch().say(format!("moving through {name}"));
             let program = program(&set.show, &cache)?;
             let look = |samples: Samples| -> Result<Seen, Diag> {
@@ -655,12 +659,24 @@ impl Watch {
             }
             if let Some(name) = &self.judge {
                 let names: Vec<&str> = set.show.joints.iter().map(|j| j.name.as_str()).collect();
-                let k = by_name("joint", std::slice::from_ref(name), &names)?[0];
-                // Where it was beyond its numbers, else where it pushed hardest.
-                let beyond = seen.beyond[k].iter().flatten().max_by(|a, b| a.worst.total_cmp(&b.worst)).map(|b| b.most);
-                let torque = &seen.joints[k].torque;
-                let hardest = (0..torque.len()).max_by(|a, b| torque[*a].abs().total_cmp(&torque[*b].abs()).then(b.cmp(a)));
-                let most = beyond.or(hardest.map(|i| seen.at[i])).unwrap_or(0.0);
+                let pressed: Vec<judge::Pressed> = set.show.joints.iter().enumerate().map(|(k, j)| judge::pressed(j, k, &seen)).collect();
+                let k = if name.is_empty() {
+                    let mut all: Vec<usize> = (0..names.len()).collect();
+                    all.sort_by(|a, b| pressed[*b].share.total_cmp(&pressed[*a].share).then(a.cmp(b)));
+                    let able = |k: &usize| set.show.joints[*k].numbers.alone.is_some();
+                    let first = all.iter().position(able).ok_or_else(|| judge::nobody(&names))?;
+                    let (k, before) = (all[first], &all[..first]);
+                    let _ = writeln!(text, "  {} was pressed hardest, to {:.0} % of its numbers", names[k], pressed[k].share * 100.0);
+                    if !before.is_empty() {
+                        let all: Vec<String> =
+                            before.iter().map(|b| format!("{} to {:.0} %", names[*b], pressed[*b].share * 100.0)).collect();
+                        let _ = writeln!(text, "    but for {}, which nobody can judge alone", all.join(", "));
+                    }
+                    k
+                } else {
+                    by_name("joint", std::slice::from_ref(name), &names)?[0]
+                };
+                let most = pressed[k].at;
                 let around = Samples { every: 1, from: (most - AROUND).max(0.0), to: (most + AROUND).min(plan.seconds) };
                 let judged = judge::judge(&c, &project.root, &set, k, &look(around)?, ctx)?;
                 text += &judged.text;

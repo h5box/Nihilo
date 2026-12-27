@@ -3541,12 +3541,14 @@ numbers were not made from the degrees at its worst moment and the shares by whi
 
 `nihilo watch PLAN --judge JOINT` takes the second around the moment at which the joint was furthest beyond its numbers, or else pushed hardest, and gives it to that joint in full: its
 board, firmware, motor and gear, with the same orders, the same volts, and at its shaft what the rest of the machine did to it. That run is a machine of its own in `build/judge/JOINT`,
-and `nihilo sim` judges it by all the rules there are. The joint passes if that run passes, the joint still runs at the end and it was never further from the watched one than `follows`.
+and `nihilo sim` judges it by all the rules there are. Without a JOINT it takes the one that came closest to its numbers, or was furthest beyond them. The joint passes if that run passes, the joint still runs at the end and it was never further from the watched one than `follows`.
 
 For that its file of numbers says in `alone`: `machine`, the directory of a machine with this joint and nothing else; `joint`, its name there; `orders`, the `world/can-node` that
 gives orders to node 1 as `firmware/joint-can` reads them; `supply`, the stimulus that sets its volts; `carries`, the macros of the board that are taken over from the machine that was
 watched; `follows`, degrees. The source of that machine ends with one scenario that makes the joint ready, and the line of its joint ends with `safe damp` and the limits, which are
-replaced by those of the watched one. Board, ratio, efficiency, stiffness and backlash have to be the same in both. The servo of `examples/arm6` has no such machine yet: it hangs on the hub.
+replaced by those of the watched one. Board, ratio, efficiency, stiffness and backlash have to be the same in both.
+A joint for which the source has no `drive`, only the `motor` of its kind in `watch.toml`, may sit behind another gear: the shaft goes the same way, and what stands in the run at the joint
+is that much faster and weaker. The servo of `examples/arm6` has no such machine yet: it hangs on the hub.
 
 ## Files and tools
 

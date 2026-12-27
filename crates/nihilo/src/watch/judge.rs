@@ -4,12 +4,13 @@
 use super::Set;
 use crate::sim::Sim;
 use crate::{Context, play};
-use nihilo_ir::machine::{Drive, Joint, Unit};
+use nihilo_ir::machine::Drive;
 use nihilo_ir::{Diag, Diags, Severity};
 use nihilo_lang::{CompiledMachine, Found, MachineProject, Used, compile_machine};
 use nihilo_motion::machine::{Moving, rotor};
 use nihilo_motion::watch::{Alone, Course, Member, Seen, Stiffness};
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::Path;
 
@@ -50,12 +51,64 @@ fn last_answer(log: &str) -> Option<(u8, u8)> {
     Some((byte(0)? & 15, byte(1)?))
 }
 
+/// What the joint alone gets instead of its own gear and limits.
+struct Gear {
+    ratio: f64,
+    efficiency: f64,
+    /// rad/s and N m
+    speed: Option<f64>,
+    torque: Option<f64>,
+}
+
+/// The same way of the shaft as seen behind another gear, `by` times slower: circuit and firmware know no more than the shaft.
+fn behind(c: &Course, by: f64) -> Course {
+    let times = |v: &[f64], x: f64| v.iter().map(|a| a * x).collect();
+    Course {
+        angle: times(&c.angle, by),
+        speed: times(&c.speed, by),
+        torque: times(&c.torque, 1.0 / by),
+        place: times(&c.place, by),
+        pace: times(&c.pace, by),
+        ahead: times(&c.ahead, 1.0 / by),
+        geared: times(&c.geared, 1.0 / by),
+        ..c.clone()
+    }
+}
+
+/// How hard a joint was pressed.
+pub struct Pressed {
+    /// Of the most that its numbers were made for.
+    pub share: f64,
+    /// s, when.
+    pub at: f64,
+}
+
+/// Where it was beyond its numbers, or else where it came closest to them.
+pub fn pressed(j: &Member, k: usize, seen: &Seen) -> Pressed {
+    if let Some(b) = seen.beyond[k].iter().flatten().max_by(|a, b| a.worst.total_cmp(&b.worst)) {
+        return Pressed { share: b.worst.max(1.0), at: b.most };
+    }
+    let (c, within) = (&seen.joints[k], &j.numbers.within);
+    let mut out = Pressed { share: 0.0, at: seen.at.first().copied().unwrap_or(0.0) };
+    for (i, at) in seen.at.iter().enumerate() {
+        let share = (c.torque[i].abs() / within.torque).max(c.speed[i].abs() / within.speed);
+        if share > out.share {
+            out = Pressed { share, at: *at };
+        }
+    }
+    out
+}
+
+pub fn nobody(names: &[&str]) -> Diag {
+    wrong(format!("the numbers of none of {} name a machine in which it stands `alone`", names.join(", ")))
+}
+
 /// Its joint, up to what limits it.
 const LIMITED: &str = "safe damp";
 
 /// What the text of the machine alone becomes: `carries` as the watched unit has it, the limits of the watched joint, and the scenario with all
 /// that happens.
-fn source(text: &str, alone: &Alone, joint: &Joint, unit: &Unit, seconds: f64, more: &str) -> Result<String, Diag> {
+fn source(text: &str, alone: &Alone, gear: &Gear, defines: &BTreeMap<String, String>, seconds: f64, more: &str) -> Result<String, Diag> {
     let mut out = text.to_string();
     let mut put = |key: &str, ends: &[char], value: &str| -> Result<(), Diag> {
         let from = out.find(key).ok_or_else(|| wrong(format!("the machine {} has no `{key}`", alone.machine)))? + key.len();
@@ -64,12 +117,13 @@ fn source(text: &str, alone: &Alone, joint: &Joint, unit: &Unit, seconds: f64, m
         Ok(())
     };
     for name in &alone.carries {
-        if let Some(value) = unit.defines.get(name) {
+        if let Some(value) = defines.get(name) {
             put(&format!("{name}: "), &[',', ')'], value)?;
         }
     }
-    let speed = joint.max_speed.map_or(String::new(), |x| format!("; speed {x}rad/s"));
-    let torque = joint.max_torque.map_or(String::new(), |x| format!("; torque {x}Nm"));
+    let speed = gear.speed.map_or(String::new(), |x| format!("; speed {x}rad/s"));
+    let torque = gear.torque.map_or(String::new(), |x| format!("; torque {x}Nm"));
+    put("SHAFT ratio ", &['\n'], &format!("{} efficiency {}%", gear.ratio, gear.efficiency * 100.0))?;
     put(LIMITED, &['\n'], &format!("{speed}{torque}"))?;
     put("\nscenario ", &['{'], &format!("seconds for {:.0}us ", seconds * 1e6))?;
     let end = out.trim_end().strip_suffix('}').ok_or_else(|| wrong("nothing may stand behind the scenario of the joint alone"))?.len();
@@ -100,7 +154,7 @@ fn run_in_way(c: &Course) -> f64 {
 }
 
 /// Everything that happens to it, as lines of a scenario. `begins`: when the first order comes.
-fn happens(c: &Course, j: &Member, alone: &Alone, begins: f64, inertia: f64, step: f64) -> String {
+fn happens(c: &Course, s: &Stiffness, alone: &Alone, begins: f64, inertia: f64, step: f64) -> String {
     let (n, zero, mut out) = ((TICK / step).round() as usize, c.angle[0], String::new());
     let moment = |t: f64| format!("{:.0}us", t * 1e6);
     // What has to act beside the gear, so that this disc moves as the joint did.
@@ -132,7 +186,7 @@ fn happens(c: &Course, j: &Member, alone: &Alone, begins: f64, inertia: f64, ste
             "    at {} {{ send {} \"{}\"; load {} {load:.4}Nm",
             moment(at),
             alone.orders,
-            order(place, speed, ahead, &j.stiffness, k),
+            order(place, speed, ahead, s, k),
             alone.joint
         );
         if (supply - volts).abs() >= VOLT {
@@ -152,9 +206,6 @@ pub fn judge(watched: &CompiledMachine, root: &Path, set: &Set, k: usize, seen: 
     let Some(alone) = &j.numbers.alone else {
         return Err(wrong(format!("{shown} names no machine in which `{}` stands `alone`", j.name)).into());
     };
-    let Some(drive) = &ours.drive else {
-        return Err(wrong(format!("`{}` has no `drive` in the source, so there is nothing to judge", j.name)).into());
-    };
     let dir = root.join(numbers).parent().unwrap_or(root).join(&alone.machine);
     let Found::Machine(project) = Found::load(&dir)? else { return Err(wrong(format!("{} is no machine", alone.machine)).into()) };
     let c = compile_machine(&project);
@@ -167,23 +218,54 @@ pub fn judge(watched: &CompiledMachine, root: &Path, set: &Set, k: usize, seen: 
         return Err(wrong(format!("{} has no joint `{}`", alone.machine, alone.joint)).into());
     };
     let Some(its) = &am.joints[there].drive else { return Err(wrong(format!("`{}` has no `drive`", alone.joint)).into()) };
-    if let Some(what) = unlike(drive, its) {
-        return Err(wrong(format!("`{}` is not the joint that {} has alone: {what}", j.name, alone.machine)).into());
-    }
-    let root_of = |used: &Used| std::fs::canonicalize(&used.project.root).ok();
-    let (unit, same) = (&m.units[drive.unit], &am.units[its.unit]);
-    if root_of(&watched.devices[unit.design]) != root_of(&c.devices[same.design]) {
-        return Err(wrong(format!("`{}` is moved by {}, and {} has another device", j.name, unit.name, alone.machine)).into());
-    }
-    let others = unit.defines.iter().filter(|(name, value)| !alone.carries.contains(name) && same.defines.get(*name) != Some(value));
-    let others: Vec<String> =
-        others.map(|(name, value)| format!("{name} {value}, {}", same.defines.get(name).map_or("nothing", |x| x))).collect();
+    let same = &am.units[its.unit];
+    let none = BTreeMap::new();
+    let (mut told, mut defines) = (Vec::new(), &none);
+    // `by`: times that the watched joint is slower behind its shaft.
+    let (by, efficiency) = match (&ours.drive, set.gears[k]) {
+        (Some(drive), _) => {
+            if let Some(what) = unlike(drive, its) {
+                return Err(wrong(format!("`{}` is not the joint that {} has alone: {what}", j.name, alone.machine)).into());
+            }
+            let root_of = |used: &Used| std::fs::canonicalize(&used.project.root).ok();
+            let unit = &m.units[drive.unit];
+            if root_of(&watched.devices[unit.design]) != root_of(&c.devices[same.design]) {
+                return Err(wrong(format!("`{}` is moved by {}, and {} has another device", j.name, unit.name, alone.machine)).into());
+            }
+            defines = &unit.defines;
+            let others = defines.iter().filter(|(name, value)| !alone.carries.contains(name) && same.defines.get(*name) != Some(value));
+            let others: Vec<String> =
+                others.map(|(name, value)| format!("{name} {value}, {}", same.defines.get(name).map_or("nothing", |x| x))).collect();
+            if !others.is_empty() {
+                told.push(format!("set otherwise in the machine and here: {}", others.join("; ")));
+            }
+            (1.0, its.efficiency)
+        }
+        (None, Some(gear)) => {
+            let there = rotor(am, its).unwrap_or(f64::NAN);
+            if ((gear.rotor - there) / there).abs() >= 0.01 || !there.is_finite() {
+                let text = format!("the rotor of `{}` has {} kg m2, and that of {} has {there}", j.name, gear.rotor, alone.machine);
+                return Err(wrong(text).into());
+            }
+            let by = gear.ratio.abs() / its.ratio.abs();
+            told.push(format!(
+                "the machine has no board for it yet: this is {} with a gear of {:.0} % as nobody has built it; it plays the same way of the shaft behind {}:1",
+                am.designs[same.design].name,
+                gear.efficiency * 100.0,
+                its.ratio.abs()
+            ));
+            (by, gear.efficiency)
+        }
+        (None, None) => return Err(wrong(format!("nobody says what drives `{}`", j.name)).into()),
+    };
     let (moving, _) = Moving::new(am, |d| rotor(am, d));
     let link = &moving.bodies.links[moving.joints[there]];
     let axis = link.joint.axis().map_or([0.0, 0.0, 1.0], |a| a.along);
     let inertia = link.mass.around([0.0; 3], axis);
 
-    let course = &seen.joints[k];
+    let course = &behind(&seen.joints[k], by);
+    let stiffness = Stiffness { kp: j.stiffness.kp / (by * by), kd: j.stiffness.kd / (by * by), most: j.stiffness.most / by };
+    let gear = Gear { ratio: its.ratio, efficiency, speed: ours.max_speed.map(|x| x * by), torque: ours.max_torque.map(|x| x / by) };
     let step = if seen.at.len() > 1 { seen.at[1] - seen.at[0] } else { TICK };
     let ready = am
         .scenarios
@@ -196,7 +278,7 @@ pub fn judge(watched: &CompiledMachine, root: &Path, set: &Set, k: usize, seen: 
     let failed = |at: &Path, e: std::io::Error| Diag::error("T001", format!("cannot write {}: {e}", at.display()));
     let main = dir.join("hw/main.nhl");
     let text = std::fs::read_to_string(&main).map_err(|e| Diag::error("T001", format!("cannot read {}: {e}", main.display())))?;
-    let made = source(&text, alone, ours, unit, lasts, &happens(course, j, alone, ready, inertia, step))?;
+    let made = source(&text, alone, &gear, defines, lasts, &happens(course, &stiffness, alone, ready, inertia, step))?;
     let place = root.join("build/judge").join(&j.name);
     std::fs::create_dir_all(place.join("hw")).map_err(|e| failed(&place, e))?;
     nihilo_lang::replace_file(&place.join("hw/main.nhl"), made).map_err(|e| failed(&place, e))?;
@@ -213,7 +295,7 @@ pub fn judge(watched: &CompiledMachine, root: &Path, set: &Set, k: usize, seen: 
     let track = &full.links[moving.joints[there]].angle;
     let (mut far, mut when) = (0.0, seen.at[0]);
     for (i, at) in seen.at.iter().enumerate() {
-        let off = (full.read_at(track, from + i as f64 * step) + course.angle[0] - course.angle[i] - run_in_way(course)).abs();
+        let off = (full.read_at(track, from + i as f64 * step) + course.angle[0] - course.angle[i] - run_in_way(course)).abs() / by;
         if off > far {
             (far, when) = (off, *at);
         }
@@ -239,8 +321,8 @@ pub fn judge(watched: &CompiledMachine, root: &Path, set: &Set, k: usize, seen: 
         format!("at the end it did not run: state {state}, fault {fault}, docs/JOINT.md")
     };
     let _ = writeln!(text, "    {went}");
-    if !others.is_empty() {
-        let _ = writeln!(text, "    set otherwise in the machine and here: {}", others.join("; "));
+    for one in &told {
+        let _ = writeln!(text, "    {one}");
     }
     let mut diags = Diags::default();
     for d in sim.diags.0 {
