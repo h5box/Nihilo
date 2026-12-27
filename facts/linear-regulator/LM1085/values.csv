@@ -1,0 +1,44 @@
+part,item,least,typical,most,unit,condition,page
+LM1085ISX-3.3/NOPB,output_voltage,3.235,3.300,3.365,V,-,5
+LM1085ISX-ADJ/NOPB,output_voltage,-,-,-,-,-,-
+all,output_tolerance,-,-,-,-,-,-
+LM1085ISX-3.3/NOPB,reference_voltage,-,-,-,-,-,-
+LM1085ISX-ADJ/NOPB,reference_voltage,1.225,1.250,1.270,V,-,5
+LM1085ISX-3.3/NOPB,adjust_current,-,-,-,-,-,-
+LM1085ISX-ADJ/NOPB,adjust_current,-,55,120,uA,-,6
+all,adjust_range,-,-,-,-,-,-
+all,dropout,-,1.3,1.5,V,iout=3A,5
+all,current_limit,3.2,5.5,-,A,; VIN-VOUT=5V for ADJ / VIN=8.0V for 3.3,6
+all,short_current,-,-,-,-,-,-
+LM1085ISX-3.3/NOPB,quiescent_current,-,5.0,10.0,mA,iout=-; VIN<=18V,6
+LM1085ISX-ADJ/NOPB,quiescent_current,-,-,-,-,-,-
+all,loaded_current,-,-,-,-,-,-
+all,shutdown_current,-,-,-,-,-,-
+LM1085ISX-3.3/NOPB,line_regulation,-,0.5,6,mV,vin=4.8V..15V; IOUT=0mA,5
+LM1085ISX-ADJ/NOPB,line_regulation,-,0.015,0.2,%,vin=vout+1.5V..vout+15V; IOUT=10mA; unit blank in table (% from p.1),5
+LM1085ISX-3.3/NOPB,load_regulation,-,3,20,mV,iout=0mA..; to IFULL LOAD at VIN=5V,5
+LM1085ISX-ADJ/NOPB,load_regulation,-,0.1,0.4,%,iout=10mA..; to IFULL LOAD at VIN-VOUT=3V; unit blank in table (% from p.1),5
+all,startup_time,-,-,-,-,-,-
+all,input_capacitor,10,10,-,uF,-,20
+all,output_capacitor,-,10,-,uF,; 10uF tantalum recommended (50uF aluminum),11
+all,output_esr,-,-,-,-,-,-
+all,discharge_ohms,-,-,-,-,-,-
+all,reverse,-,diode,-,-,-,12
+all,enable_high,-,-,-,-,-,-
+all,enable_low,-,-,-,-,-,-
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
+all,enable_active,-,-,-,-,-,-
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,-,-,-,-,-
+all,lockout_rise,-,-,-,-,-,-
+all,lockout_fall,-,-,-,-,-,-
+all,lockout_hysteresis,-,-,-,-,-,-
+all,theta_jb,-,23.1,-,C/W,-,4
+all,theta_jc_bottom,-,0.7,-,C/W,-,4
+all,junction_most,-,-,150,C,-,4
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,OUTPUT,-,-,pin=INPUT,4

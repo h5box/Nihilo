@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LP295x 100mA, 30V, Adjustable Voltage Regulator With Shutdown",,,,,1
+document,SLVS582L,,,,,1
+revision,L,,,,,1
+date,JUNE 2026,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lp2951.pdf,,,,,-
+sha256,e814631a5d3cf49d39793c52568bffd7d3dfd8c3880600c9a1e187c043a5ac28,,,,,-
+pages,49,,,,,-
+number,LP2951DR,SOIC-8,-40C..125C,reel 2500,-,34
+number,LP2951-33DR,SOIC-8,-40C..125C,reel 2500,output_voltage=3.3V,33
+number,LP2951D,SOIC-8,-40C..125C,tube 75,-,34
+number,LP2951-33D,SOIC-8,-40C..125C,tube 75,output_voltage=3.3V,33
+number,LP2951-33ADJDR,SOIC-8,-40C..125C,reel 3000,output_voltage=3.37V,33
+number,LP2951-30D,SOIC-8,-40C..125C,tube 75,output_voltage=3.0V,33
+number,LP2951-30DR,SOIC-8,-40C..125C,reel 2500,output_voltage=3.0V,33
+number,LP2951-50D,SOIC-8,-40C..125C,tube 75,output_voltage=5.0V,33
+number,LP2951-50ADJDR,SOIC-8,-40C..125C,reel 3000,output_voltage=5.1V,33
