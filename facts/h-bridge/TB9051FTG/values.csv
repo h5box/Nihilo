@@ -1,0 +1,43 @@
+item,least,typical,most,unit,condition,page
+bridges,-,1,-,x,-,1
+high_ohms,-,-,-,-,-,-
+low_ohms,-,-,-,-,-,-
+both_ohms,-,-,340,mohm,; Tj=25C Iout=3A VBAT=8V,39
+phase_forward,-,-,-,-,-,-
+limit_constant,-,-,-,-,-,-
+sense_gain,-,-,-,-,-,-
+mirror_ratio,-,2.23,-,mA/A,-,16
+trip_current,8.5,11.0,14.0,A,-,41
+trip_delay,-,1,-,us,-,25
+retry_time,330,500,860,ms,; OCC=H,41
+off_time,15,20.5,32,us,-,40
+blank_time,7.5,11.5,17.5,us,-,40
+dead_time,-,-,-,-,-,-
+input_delay,-,8.0,13,us,; PWM1/2 RL=3ohm VBAT=14V,39
+sleep_delay,-,-,-,-,-,-
+wake_time,-,-,-,-,-,-
+pwm_most,-,-,20,kHz,-,37
+supply_current,-,1.0,2.0,mA,; VBAT=14V,37
+sleep_current,-,-,-,-,-,-
+diode_voltage,-,-,-,-,if=-,-
+fault_low,-,0.02,0.4,V,isink=-; RL=5.1kohm,41
+input_high,1.75,-,-,V,pin=PWM1/PWM2/EN/ENB/OCC vcc=4.5V..5.5V,37
+input_low,-,-,0.75,V,pin=PWM1/PWM2/EN/ENB/OCC vcc=4.5V..5.5V,37
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,-,-,-,pin=-,-
+input_pull,-,down,-,-,pin=PWM1/PWM2/EN/OCC,37
+input_pull,-,up,-,-,pin=ENB,37
+input_pull,-,down,-,-,pin=TEST1/TEST2,5
+input_current,25,50,100,uA,pin=OCC/PWM1/PWM2/EN; VIN=VCC=5V,37
+input_current,20,42,88,uA,pin=ENB; VIN=GND,37
+lockout_rise,4.0,4.25,4.5,V,; VBAT,38
+lockout_fall,3.5,3.75,4.0,V,; VBAT,38
+lockout_hysteresis,0.1,0.50,1,V,; VBAT,38
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,1,-,C/W,-,35
+junction_most,-,-,150,C,-,33
+shutdown_temperature,175,-,200,C,-,40
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,30,-,C,-,40
+counts_from,-,VCC,-,-,pin=OCM,33

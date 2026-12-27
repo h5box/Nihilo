@@ -1,0 +1,16 @@
+item,value,case,ambient,packing,differs,page
+maker,"Murata Manufacturing Co., Ltd.",,,,,3
+title,NTC/PTC Thermistors for Automotive,,,,,1
+document,R03E,,,,,1
+revision,-,,,,,-
+date,"Mar.6,2020",,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/23bdd2bd943567f1f82de2b4b6b1bae5.pdf?productCode=C4153651,,,,,-
+sha256,a2238940a5d14921d7baac01d945f2709907b9925aa96574b30588d8cfb0a8c4,,,,,-
+pages,86,,,,,-
+number,NCU18XH103F6SRB,0603,-40C..150C,reel 4000,-,12
+number,NCU18XH103F60RB,-,-,-,-,-
+number,NCU18XH103D6SRB,0603,-40C..150C,reel 4000,tolerance=0.5% beta_tolerance=0.7%,12
+number,NCU18WB473D6SRB,0603,-40C..150C,reel 4000,resistance=47kohm tolerance=0.5% beta=4050C beta_tolerance=0.5%,12
+number,NCU18WB473F6SRB,0603,-40C..150C,reel 4000,resistance=47kohm beta=4050C,12
+number,NCU18WF104D6SRB,0603,-40C..150C,reel 4000,resistance=100kohm tolerance=0.5% beta=4250C beta_tolerance=0.5%,12
+number,NCU18WF104F6SRB,0603,-40C..150C,reel 4000,resistance=100kohm beta=4250C,12

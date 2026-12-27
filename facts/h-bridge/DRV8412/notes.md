@@ -1,0 +1,10 @@
+- Datasheet covers DRV8412 (DDW, 44-pin PowerPAD down) and DRV8432 (DKD, 36-pin PowerPAD up); only DRV8412/DDW is read here.
+- Misprint on p.5 (5.3): "IO Continuous current per output pin (DRV8432): 9 mA" (copied from FAULT/OTW sink current); amps uses 3 A per bridge from p.1.
+- Peak current: p.5 (5.3) gives 15 A per output pin; p.1 gives 2 x 6 A peak in dual full-bridge mode; p.5 (5.1) gives 16 A (CBC) / 20 A (latch).
+- 5.2 ESD Ratings (p.5) lists only CDM +/-1500 V (no HBM rating).
+- 5.1 (p.5) gives PVDD_X/OUT_X 70 V and BST_X 80 V for transient spikes (DC max is lower); 5.6 (p.6) 5.0 W rating is based on EVM board layout.
+- 5.4 (p.6) gives RthetaJA 24.5 C/W, RthetaJC(bot) 0.2 C/W; 5.5 (p.6) gives RthetaJA 25 C/W and RthetaJC (power pad) 1.1 C/W.
+- Table 4-1 (p.3) recommends grounding NC pins; VREG (p.7) is only used as a reference node / internal pull-up supply.
+- nFAULT and nOTW have internal 26 kohm (20..35 kohm) pull-up resistors to VREG (p.7); 4 mA max comes from VOL test current (p.7); p.5 abs max sink is 9 mA.
+- POR rising threshold is 9.8 V typ (p.13); GVDD_X UVP threshold is 8.5 V with 0.8 V hysteresis (p.7). OTSD (150 C) latches until nRESET_AB and nRESET_CD toggle.
+- DDW0044B land pattern (p.36) uses solder-mask defined thermal pad: copper is 5.2 x 14 mm, solder mask opening is 4.31 x 8.26 mm.

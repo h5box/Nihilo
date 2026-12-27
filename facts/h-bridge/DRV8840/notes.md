@@ -1,0 +1,7 @@
+- Page 1 says "Typical 0.4 Ω (HS + LS)", whereas Section 6.5 (p. 7) lists HS = 0.1 Ω and LS = 0.1 Ω typ at 25 °C (0.13 Ω typ / 0.16 Ω max at 85 °C), and Figure 6-3 (p. 8) shows ~232 mΩ (HS + LS) at 24 V, 25 °C.
+- Page 1 says 5-A peak or 3.5-A output current (with proper heatsinking at 24 V, 25 °C), while Section 6.1 (p. 5) lists "Continuous motor drive output current" max 5 A (thermal limits must be observed) and "Peak motor drive output current, t < 1 µS" as "Internally limited".
+- ISEN absolute maximum rating is -0.8 V to 0.8 V (p. 5); footnote 3 allows transients of ±1 V for < 25 ns. VREF is operational from 0 V to 1 V with degraded accuracy (footnote 2, §6.3).
+- DECAY has both an internal pullup (130 kΩ typ) and pulldown (80 kΩ typ) for a mid-level mixed-decay default when left open (p. 7, p. 13), so `input_ohms` and `input_pull` are left `-` for DECAY.
+- Note typos in TI's datasheet: p. 9 mentions "DRV8828", p. 17 curve captions say "DRV8842", and p. 16 Eq. 2 omits `VREF =`.
+- Package addendum (p. 22 dated 18-Jun-2026) omits suffix variants (`.A`, `.B`, `G4`) per rules. Tape & reel (p. 24) lists DRV8840PWPR twice (A0/B0 6.75×10.1 and 6.9×10.2 mm).
+- Two package drawings are appended: PWP0028C (pp. 27–29, 03/2017) and PWP0028V (pp. 30–32, 01/2024; thermal pad 2.24–2.94 × 4.92–5.62 mm, lead width 0.17–0.30 mm). PWP0028C is used as the first printed; `land_below_*` uses total metal (3.4 × 9.7 mm, Note 9) rather than the solder-mask opening (3.1 × 5.18 mm).

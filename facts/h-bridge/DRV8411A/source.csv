@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,DRV8411A Dual H-Bridge Motor Driver with Current Regulation,,,,,1
+document,SLVSGI9,,,,,1
+revision,B,,,,,1
+date,JULY 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/drv8411a.pdf,,,,,-
+sha256,9b42a3805129355552376616db67ba8716543cbfd6856288639908c3a2b52002,,,,,-
+pages,50,,,,,-
+number,DRV8411APWPR,HTSSOP-16,-40C..125C,reel 3000,-,43
+number,DRV8411ARTER,WQFN-16,-40C..125C,reel 5000,-,43

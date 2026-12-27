@@ -1,0 +1,19 @@
+part,what,pin,low,high,page
+all,amps,,-,5A,1
+all,peak-amps,,-,-,-
+all,absolute,VBAT,-0.3V,28.0V,33
+all,absolute,VCC,-0.3V,6.0V,33
+all,absolute,PWM1 PWM2 EN ENB OCC,-0.3V,6.0V,33
+all,absolute,TEST1 TEST2,-0.3V,6.0V,33
+all,absolute,DIAG,-0.3V,6.0V,33
+all,absolute,OCM,-0.3V,-,33
+all,over-supply,OCM,-,0V,33
+all,absolute,OUT1 OUT2,-,40.0V,33
+all,operating,VBAT,4.5V,28.0V,36
+all,operating,VCC,4.5V,5.5V,36
+all,max,DIAG,-,2.5mA,33
+all,watts,,-,4.7W,33
+all,theta-ja,,-,26.4C/W,35
+all,junction,,-,150C,33
+all,ambient,,-40C,125C,36
+all,esd-hbm,,-,-,-

@@ -1,0 +1,10 @@
+- URL filename says 20190206, but downloaded datasheet is Ver.1.1.A dated 2026-04-21; omits packing info and `,EL` suffix (packing left `-`).
+- Contradiction: Table 8.1 Note 3 (p33) calls VCC 5 V "generated in the internal", while Section 9.1 (p36) says VCC "should be supplied 5V from external".
+- Contradiction: Table 10.6 (p40) gives TSD 175..200 C (with 30 C typ hysteresis, latched until EN rise / ENB fall), whereas Figure 7.7 (p23) shows 170 C; Table 10.6 used.
+- `pins.csv` and `case.csv` `pads=33` include 28 perimeter pins + C1-C4 corner tie-bars + EP (C1-C4 and EP must connect to GND). TEST1/TEST2 are listed as pull-down inputs in Table 6.1/8.1 and must be tied to GND (Table 6).
+- `amps=5A` from p1 Outline ("output current capacity is 5A (max)"); Table 8.1 says "Over-current detection current" (Note 2: continuous limited by Tj <= 150 C). VBAT transient rating is -0.3 to +40.0 V for 0.5 s (DC max 28.0 V).
+- Abs max uses symbolic VF: PWM1/2/EN/ENB/OCC/TEST1/2 are -0.3 to VCC+VF (<=6.0 V); OUT1/2 are -VF to VBAT+VF (<=40.0 V) and VBAT-OUT1/2 -VF to 40.0 V. OCM is -0.3 to VCC in Table 8.1 (Table 6.1 lists 6 V) and -18.0 mA max.
+- `both_ohms` is 340 mohm max at Tj=25 C, VBAT=8 V, Iout=3 A (150 C: 450 mohm at 8 V, 510 mohm at 4.5 V). `mirror_ratio` printed as 0.223% on p16 (=2.23 mA/A); Table 10.9 (p41) mislabels OCM output current symbol as VOCM.
+- Two OC circuits: chopper current limit Ilim-H 5.0/6.5/8.2 A (tBLANK1 -> `blank_time`, Toff_min -> `off_time`; thermal foldback 1.8/2.5/3.5 A at Twar=150/160/170 C) and short-circuit Iovc 8.5/11.0/14.0 A (-> `trip_current`, tBLANK2=1 us p25 -> `trip_delay`, TOFF -> `retry_time` for OCC=H; OCC=L latches).
+- `supply_current` is IBAT (1.0/2.0 mA at 14 V); ICC is 2.9/5.0 mA at VCC=5 V. PWM1/2 min high/low pulse width > 10 us (p37). VCC UVLO: 3.3/3.5/3.7 V (hyst 0.1..0.3 V), POR 2.85/3.07/3.25 V, OVP 5.57/5.80/5.97 V (p38).
+- Thermal PCB A (1-layer): theta-ja=46.6 C/W; JEDEC PCB B (4-layer) 26.4 C/W used. No land pattern in datasheet (Toshiba package page hosts P-QFN28-0606-0.65-001_LP separately, not referenced).

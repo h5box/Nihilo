@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,DRV8840 DC Motor Driver IC,,,,,1
+document,SLVSAB7E,,,,,1
+revision,E,,,,,1
+date,March 2023,,,,,1
+address,https://www.ti.com/lit/ds/symlink/drv8840.pdf,,,,,-
+sha256,563fa73a6902a43d3233ea979607a87b0740449391486399e0147c8ba60831dd,,,,,-
+pages,33,,,,,-
+number,DRV8840PWPR,HTSSOP-28,-40C..85C,reel 2000,-,22

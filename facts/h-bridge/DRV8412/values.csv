@@ -1,0 +1,41 @@
+item,least,typical,most,unit,condition,page
+bridges,-,2,-,x,-,1
+high_ohms,-,110,-,mohm,; TJ=25C GVDD=12V,7
+low_ohms,-,110,-,mohm,; TJ=25C GVDD=12V,7
+both_ohms,-,-,-,-,-,-
+phase_forward,-,-,-,-,-,-
+limit_constant,-,-,-,-,-,-
+sense_gain,-,-,-,-,-,-
+mirror_ratio,-,-,-,-,-,-
+trip_current,-,9.7,-,A,; ROCP=27kohm,7
+trip_delay,-,250,-,ns,-,7
+retry_time,-,-,-,-,-,-
+off_time,-,-,-,-,-,-
+blank_time,-,-,-,-,-,-
+dead_time,-,5.5,-,ns,; resistive load IO=5A,7
+input_delay,-,38,-,ns,; resistive load IO=5A tPD_ON=tPD_OFF,7
+sleep_delay,-,-,-,-,-,-
+wake_time,-,-,-,-,-,-
+pwm_most,-,-,500,kHz,-,5
+supply_current,-,0.7,1,mA,; per half-bridge reset mode,7
+sleep_current,-,-,-,-,-,-
+diode_voltage,-,1,-,V,if=5A; TJ=25C..125C,7
+fault_low,-,0.2,0.4,V,isink=4mA,7
+input_high,2,-,-,V,pin=PWM_A/PWM_B/PWM_C/PWM_D/M1/M2/M3 vcc=-,7
+input_high,2,-,-,V,pin=nRESET_AB/nRESET_CD vcc=-,7
+input_low,-,-,0.8,V,pin=PWM_A/PWM_B/PWM_C/PWM_D/M1/M2/M3/nRESET_AB/nRESET_CD vcc=-,7
+input_rise,-,-,-,-,-,-
+input_fall,-,-,-,-,-,-
+input_ohms,-,-,-,-,-,-
+input_pull,-,-,-,-,-,-
+input_current,-,-,100,uA,pin=PWM_A/PWM_B/PWM_C/PWM_D/M1/M2/M3/nRESET_AB/nRESET_CD,7
+lockout_rise,-,9.8,-,V,; POR GVDD_X and VDD,13
+lockout_fall,-,8.5,-,V,; UVP GVDD_X,7
+lockout_hysteresis,-,0.8,-,V,; UVP GVDD_X,7
+theta_jb,-,5.5,-,C/W,-,6
+theta_jc_bottom,-,0.2,-,C/W,-,6
+junction_most,-,-,150,C,-,5
+shutdown_temperature,-,150,-,C,-,7
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,25,-,C,-,7
+counts_from,-,VREG,-,-,pin=PWM*,5

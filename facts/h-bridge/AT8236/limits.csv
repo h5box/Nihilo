@@ -1,0 +1,16 @@
+part,what,pin,low,high,page
+all,amps,,-,3A,3
+all,peak-amps,,-,4.5A,3
+all,absolute,VM,-0.3V,40V,3
+all,absolute,IN1 IN2,-0.7V,7V,3
+all,absolute,ISEN,-0.3V,0.5V,3
+all,absolute,VREF,-,-,-
+all,absolute,OUT1 OUT2,-,-,-
+all,operating,VM,5.5V,36V,3
+all,operating,IN1 IN2,0V,5.25V,3
+all,operating,VREF,0.5V,4V,3
+all,watts,,-,-,-
+all,theta-ja,,-,35C/W,3
+all,junction,,-,150C,3
+all,ambient,,-40C,85C,3
+all,esd-hbm,,-,-,-
