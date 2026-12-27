@@ -151,6 +151,13 @@ class Facts(unittest.TestCase):
                 self.assertRegex(told, r"(?m)%s/values.csv:\d+: " % REGULATOR)
                 shutil.copy(os.path.join(self.one, REGULATOR, "values.csv"), os.path.join(self.two, REGULATOR))
 
+    def test_what_a_document_does_not_show_has_no_page(self):
+        """Rule 5: `no` stands where the document shows nothing of the thing. `yes` was seen somewhere."""
+        change("gate_diode,-,no,-,-,-,1", "gate_diode,-,no,-,-,-,-", self.two, TRANSISTOR, "values.csv")
+        self.assertEqual(run("check", os.path.join(self.two, TRANSISTOR))[0], 0)
+        change("gate_diode,-,no,-,-,-,-", "gate_diode,-,yes,-,-,-,-", self.two, TRANSISTOR, "values.csv")
+        self.assertIn("a number without a page", run("check", os.path.join(self.two, TRANSISTOR))[1])
+
     def test_the_check_of_the_other_files(self):
         for file, old, new, expected in (
             ("source.csv", "https://www", "http://www", "is not how forms.md writes it"),

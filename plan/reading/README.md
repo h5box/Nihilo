@@ -1,7 +1,7 @@
 # Reading datasheets
 
 This project keeps a library of electronic parts: what a part bears, how it behaves, what its case looks like. All of that stands in the
-datasheets of the makers. Here five readers copy the numbers of some 600 datasheets into forms. A program turns the forms into the library.
+datasheets of the makers. Here five readers copy the numbers of some 1100 datasheets into forms. A program turns the forms into the library.
 
 A form is a directory with a few small tables: which document, which pad is what, which limits, which values, which case.
 [forms.md](forms.md) says for each family of parts which numbers it wants, from which column and at which condition. Every part is read by
@@ -129,16 +129,21 @@ Each block has 25 parts. In ten blocks everybody meets everybody once; then the 
 
 | block | first | second | block | first | second | block | first | second |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 1 | 2 | 11 | 1 | 2 | 21 | 1 | 2 |
-| 2 | 3 | 4 | 12 | 3 | 4 | 22 | 3 | 4 |
-| 3 | 5 | 1 | 13 | 5 | 1 | 23 | 5 | 1 |
-| 4 | 2 | 3 | 14 | 2 | 3 | 24 | 2 | 3 |
-| 5 | 4 | 5 | 15 | 4 | 5 | 25 | 4 | 5 |
-| 6 | 1 | 3 | 16 | 1 | 3 | | | |
-| 7 | 2 | 4 | 17 | 2 | 4 | | | |
-| 8 | 3 | 5 | 18 | 3 | 5 | | | |
-| 9 | 4 | 1 | 19 | 4 | 1 | | | |
-| 10 | 5 | 2 | 20 | 5 | 2 | | | |
+| 1 | 1 | 2 | 16 | 1 | 3 | 31 | 1 | 2 |
+| 2 | 3 | 4 | 17 | 2 | 4 | 32 | 3 | 4 |
+| 3 | 5 | 1 | 18 | 3 | 5 | 33 | 5 | 1 |
+| 4 | 2 | 3 | 19 | 4 | 1 | 34 | 2 | 3 |
+| 5 | 4 | 5 | 20 | 5 | 2 | 35 | 4 | 5 |
+| 6 | 1 | 3 | 21 | 1 | 2 | 36 | 1 | 3 |
+| 7 | 2 | 4 | 22 | 3 | 4 | 37 | 2 | 4 |
+| 8 | 3 | 5 | 23 | 5 | 1 | 38 | 3 | 5 |
+| 9 | 4 | 1 | 24 | 2 | 3 | 39 | 4 | 1 |
+| 10 | 5 | 2 | 25 | 4 | 5 | 40 | 5 | 2 |
+| 11 | 1 | 2 | 26 | 1 | 3 | 41 | 1 | 2 |
+| 12 | 3 | 4 | 27 | 2 | 4 | 42 | 3 | 4 |
+| 13 | 5 | 1 | 28 | 3 | 5 | 43 | 5 | 1 |
+| 14 | 2 | 3 | 29 | 4 | 1 | 44 | 2 | 3 |
+| 15 | 4 | 5 | 30 | 5 | 2 | 45 | 4 | 5 |
 
 ## For those who collect
 
