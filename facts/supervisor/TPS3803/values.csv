@@ -1,0 +1,34 @@
+part,item,least,typical,most,unit,condition,page
+TPS3803-01DCKR,threshold,1.208,1.226,1.244,V,-,6
+TPS3803G15DCKR,threshold,1.379,1.4,1.421,V,-,6
+all,threshold_rise,-,-,-,-,-,-
+all,hysteresis,-,15,-,mV,; 1.2V<VIT<2.5V,6
+TPS3803-01DCKR,senses,-,pin,-,-,-,4
+TPS3803G15DCKR,senses,-,supply,-,-,-,4
+all,output,-,open-drain,-,-,-,4
+all,active,-,low,-,-,-,4
+all,delay,-,5,100,us,ct=-; tPLH RL=1Mohm CL=50pF,6
+all,glitch,5.5,-,-,us,; tw VIH=1.05xVIT VIL=0.95xVIT,6
+all,output_low,-,-,0.3,V,isink=1.0mA vcc=1.5V,6
+all,output_high,-,-,-,-,-,-
+all,valid_from,1.0,-,-,V,; VIT<=1.5V TA=25C VOL<=0.2V IOL=50uA,6
+all,manual_reset,-,no,-,-,-,4
+all,manual_ohms,-,-,-,-,-,-
+all,watchdog_time,-,-,-,-,-,-
+all,watchdog_pulse,-,-,-,-,-,-
+TPS3803-01DCKR,supply_current,-,2,4,uA,vcc=6V,6
+TPS3803G15DCKR,supply_current,-,4,6,uA,vcc=6V,6
+all,input_high,-,-,-,-,pin=- vcc=-,-
+all,input_low,-,-,-,-,pin=- vcc=-,-
+all,input_rise,-,-,-,-,pin=- vcc=-,-
+all,input_fall,-,-,-,-,pin=- vcc=-,-
+all,input_ohms,-,-,-,-,pin=-,-
+all,input_pull,-,-,-,-,pin=-,-
+all,input_current,-,-,-,-,pin=-,-
+all,theta_jb,-,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,-,-,-,-
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,-,-,-,pin=-,-

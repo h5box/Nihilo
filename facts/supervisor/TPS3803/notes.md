@@ -1,0 +1,10 @@
+- TPS3803-01DCKR monitors external SENSE (pin 5, adjustable divider); TPS3803G15DCKR monitors VDD directly with pin 5 NC. TPS3805H33DCKR is a dual detector (VDD = 3.05 V, SENSE = 1.226 V) with push-pull output.
+- `pins.csv`, `limits.csv`, and `values.csv` use a leading `part` column where TPS3803-01DCKR and TPS3803G15DCKR differ (pin 5 function/limits, `senses`, `threshold`, and `supply_current`).
+- `valid_from` is 1.0 V min from the p. 6 row `VIT <= 1.5 V` (`TA = 25 C`, `VOL <= 0.2 V`, `IOL = 50 uA`, `tr(VDD) >= 15 us/V`); p. 1 and the `VIT > 1.5 V` row give 0.8 V.
+- `max` on nRESET uses the p. 6 `VOL` test current at VDD = 3.3 V (2 mA); other rows are 1.0 mA at 1.5 V and 3 mA at 6 V, while absolute max IOL/IOH are +/-5 mA.
+- `delay` uses `tPLH` (5 us typ, 100 us max; low-to-high release delay, no CT capacitor); `tPHL` is also 5 us typ, 100 us max. `glitch` uses minimum pulse width `tw` = 5.5 us.
+- Recommended operating `VI` (SENSE) max is `VDD + 0.3 V` (left as `-` in `limits.csv` `operating` per forms.md); absolute max `VDD` lists only +7 V with no negative min.
+- SENSE input leakage current is +/-25 nA and input capacitance is 1 pF (p. 6); per forms.md a sense pin is `analog` and not a logic input under `inputs`.
+- Open-drain nRESET high-level leakage `IOH` is 300 nA max (`VDD = VIT + 0.2 V`, `VOH = VDD`).
+- `theta-ja`, `junction`, and `esd-hbm` are not published in SLVS392A; storage temperature is -65 C to +150 C and DCK power dissipation is 321 mW below 25 C (derated 2.6 mW/C).
+- Addendum p. 12 leaves Op temp blank for `TPS3803G15DCKR` (p. 1, p. 2, p. 5, and `.B` row all state -40 C to +85 C); `.B` plating variants are omitted per forms.md.

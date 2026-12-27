@@ -1,0 +1,9 @@
+- Both NCP303LSN29T1G and NCP303LSN30T1G are listed in the Discontinued table (p24); active NCV303 equivalents appear on p22. Four non-G plating twins on p24 (NCV303LSN44/46/47/49T1) are omitted; NCV303LSN12T1G (p23) carries marking SDB in the NCP sequence.
+- p2 Maximum Ratings list -40C to +85C for 0.9V-1.1V options and -40C to +125C for 1.2V-4.9V, whereas p22 footnote states Tlow=-40C, Thigh=+125C for all NCVxxx parts (used in source.csv for NCV09/10/11).
+- Maximum Ratings (p2) give Vin only as 12V max (no negative rating printed), and no standalone watts rating (only RthetaJA=250 C/W and formula in Note 2).
+- NCP303LSN29T1G has no dedicated EC block; Table 3 (p9) gives +25C VDET- (2.842/2.9/2.958V) with Note 16 stating VNOM +-3% over -40C..125C (not computed), and Typ-only IOUT (0.05mA at Vin=0.7V, VOUT=0.05V; 2.0mA at Vin=1.5V, VOUT=0.5V), so max falls back to 70mA abs max.
+- NCP303LSN30T1G (p5) gives VDET- at 25C (2.94/3.00/3.06V) and -40C..125C (2.91/3.09V), and Active Low Nch Sink Current Min 0.01mA (VOUT=0.05V, Vin=0.70V) and Min 1.0mA (VOUT=0.50V, Vin=1.5V), so max=1.0mA.
+- No VOL table row is printed (only IOUT test conditions at VOUT=0.05V and 0.50V), so output_low is -.
+- Delay time tD2 is set by external CD capacitor (no tabulated delay; Fig. 30-35 are curves and p21 gives tD2 approx RD*CD). CD pin (analog) has internal pull-up RD=0.5/1.0/2.0 Mohm and VTCD=1.65/2.23/2.81V at Vin=3.3V (3.0V option, p5).
+- Pin 2 (IN) serves as both supply and sensed voltage; there are no logic input pins, so all inputs-block rows are -.
+- CASE 483 Issue P (p25) carries its own document number 98ARB18753C inside the datasheet; Note 5 allows an optional trimmed stub at the unused top-center position (not a pad).

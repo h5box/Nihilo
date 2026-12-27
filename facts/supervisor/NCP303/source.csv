@@ -1,0 +1,90 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"Voltage Detector Series with Programmable Delay NCP302, NCP303",,,,,1
+document,NCP302/D,,,,,1
+revision,28,,,,,1
+date,"June, 2024",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/ncp302-d.pdf,,,,,-
+sha256,ac58b3b48a81da3369bc7a4419db8fcb2b533d011e41460c4d4cb8a643dcf676,,,,,-
+pages,26,,,,,-
+number,NCP303LSN29T1G,TSOP-5,-40C..125C,reel 3000,-,24
+number,NCP303LSN30T1G,TSOP-5,-40C..125C,reel 3000,threshold=3.0V,24
+number,NCV303LSN09T1G,TSOP-5,-40C..125C,reel 3000,threshold=0.9V,22
+number,NCV303LSN10T1G,TSOP-5,-40C..125C,reel 3000,threshold=1.0V,22
+number,NCV303LSN11T1G,TSOP-5,-40C..125C,reel 3000,threshold=1.1V,22
+number,NCV303LSN16T1G,TSOP-5,-40C..125C,reel 3000,threshold=1.6V,22
+number,NCV303LSN20T1G,TSOP-5,-40C..125C,reel 3000,threshold=2.0V,22
+number,NCV303LSN24T1G,TSOP-5,-40C..125C,reel 3000,threshold=2.4V,22
+number,NCV303LSN25T1G,TSOP-5,-40C..125C,reel 3000,threshold=2.5V,22
+number,NCV303LSN27T1G,TSOP-5,-40C..125C,reel 3000,threshold=2.7V,22
+number,NCV303LSN29T1G,TSOP-5,-40C..125C,reel 3000,-,22
+number,NCV303LSN30T1G,TSOP-5,-40C..125C,reel 3000,threshold=3.0V,22
+number,NCV303LSN31T1G,TSOP-5,-40C..125C,reel 3000,threshold=3.1V,22
+number,NCV303LSN34T1G,TSOP-5,-40C..125C,reel 3000,threshold=3.4V,22
+number,NCV303LSN40T1G,TSOP-5,-40C..125C,reel 3000,threshold=4.0V,22
+number,NCV303LSN42T1G,TSOP-5,-40C..125C,reel 3000,threshold=4.2V,22
+number,NCV303LSN44T1G,TSOP-5,-40C..125C,reel 3000,threshold=4.4V,22
+number,NCV303LSN45T1G,TSOP-5,-40C..125C,reel 3000,threshold=4.5V,22
+number,NCV303LSN46T1G,TSOP-5,-40C..125C,reel 3000,threshold=4.6V,22
+number,NCP302LSN09T1G,TSOP-5,-40C..85C,reel 3000,threshold=0.9V output=push-pull,23
+number,NCP302LSN15T1G,TSOP-5,-40C..125C,reel 3000,threshold=1.5V output=push-pull,23
+number,NCP302LSN18T1G,TSOP-5,-40C..125C,reel 3000,threshold=1.8V output=push-pull,23
+number,NCP302LSN20T1G,TSOP-5,-40C..125C,reel 3000,threshold=2.0V output=push-pull,23
+number,NCV302LSN20T1G,TSOP-5,-40C..125C,reel 3000,threshold=2.0V output=push-pull,23
+number,NCP302LSN27T1G,TSOP-5,-40C..125C,reel 3000,threshold=2.7V output=push-pull,23
+number,NCP302LSN28T1G,TSOP-5,-40C..125C,reel 3000,threshold=2.8V output=push-pull,23
+number,NCP302LSN30T1G,TSOP-5,-40C..125C,reel 3000,threshold=3.0V output=push-pull,23
+number,NCV302LSN30T1G,TSOP-5,-40C..125C,reel 3000,threshold=3.0V output=push-pull,23
+number,NCP302LSN33T1G,TSOP-5,-40C..125C,reel 3000,threshold=3.3V output=push-pull,23
+number,NCP302LSN38T1G,TSOP-5,-40C..125C,reel 3000,threshold=3.8V output=push-pull,23
+number,NCP302LSN40T1G,TSOP-5,-40C..125C,reel 3000,threshold=4.0V output=push-pull,23
+number,NCP302LSN43T1G,TSOP-5,-40C..125C,reel 3000,threshold=4.3V output=push-pull,23
+number,NCP302LSN45T1G,TSOP-5,-40C..125C,reel 3000,threshold=4.5V output=push-pull,23
+number,NCP302LSN47T1G,TSOP-5,-40C..125C,reel 3000,threshold=4.7V output=push-pull,23
+number,NCP302HSN09T1G,TSOP-5,-40C..85C,reel 3000,threshold=0.9V output=push-pull active=high,23
+number,NCP302HSN18T1G,TSOP-5,-40C..125C,reel 3000,threshold=1.8V output=push-pull active=high,23
+number,NCP302HSN27T1G,TSOP-5,-40C..125C,reel 3000,threshold=2.7V output=push-pull active=high,23
+number,NCP302HSN30T1G,TSOP-5,-40C..125C,reel 3000,threshold=3.0V output=push-pull active=high,23
+number,NCP302HSN40T1G,TSOP-5,-40C..125C,reel 3000,threshold=4.0V output=push-pull active=high,23
+number,NCP302HSN45T1G,TSOP-5,-40C..125C,reel 3000,threshold=4.5V output=push-pull active=high,23
+number,NCP303LSN09T1G,TSOP-5,-40C..85C,reel 3000,threshold=0.9V,23
+number,NCP303LSN10T1G,TSOP-5,-40C..85C,reel 3000,threshold=1.0V,23
+number,NCP303LSN11T1G,TSOP-5,-40C..85C,reel 3000,threshold=1.1V,23
+number,NCV303LSN12T1G,TSOP-5,-40C..125C,reel 3000,threshold=1.2V,23
+number,NCP303LSN13T1G,TSOP-5,-40C..125C,reel 3000,threshold=1.3V,23
+number,NCV303LSN13T1G,TSOP-5,-40C..125C,reel 3000,threshold=1.3V,23
+number,NCP303LSN14T1G,TSOP-5,-40C..125C,reel 3000,threshold=1.4V,23
+number,NCV303LSN14T1G,TSOP-5,-40C..125C,reel 3000,threshold=1.4V,23
+number,NCP303LSN15T1G,TSOP-5,-40C..125C,reel 3000,threshold=1.5V,23
+number,NCV303LSN15T1G,TSOP-5,-40C..125C,reel 3000,threshold=1.5V,23
+number,NCP303LSN16T1G,TSOP-5,-40C..125C,reel 3000,threshold=1.6V,23
+number,NCP303LSN17T1G,TSOP-5,-40C..125C,reel 3000,threshold=1.7V,23
+number,NCP303LSN18T1G,TSOP-5,-40C..125C,reel 3000,threshold=1.8V,23
+number,NCP303LSN20T1G,TSOP-5,-40C..125C,reel 3000,threshold=2.0V,23
+number,NCP303LSN22T1G,TSOP-5,-40C..125C,reel 3000,threshold=2.2V,23
+number,NCV303LSN22T1G,TSOP-5,-40C..125C,reel 3000,threshold=2.2V,23
+number,NCP303LSN23T1G,TSOP-5,-40C..125C,reel 3000,threshold=2.3V,23
+number,NCV303LSN23T1G,TSOP-5,-40C..125C,reel 3000,threshold=2.3V,23
+number,NCP303LSN24T1G,TSOP-5,-40C..125C,reel 3000,threshold=2.4V,23
+number,NCP303LSN25T1G,TSOP-5,-40C..125C,reel 3000,threshold=2.5V,24
+number,NCP303LSN26T1G,TSOP-5,-40C..125C,reel 3000,threshold=2.6V,24
+number,NCP303LSN27T1G,TSOP-5,-40C..125C,reel 3000,threshold=2.7V,24
+number,NCP303LSN28T1G,TSOP-5,-40C..125C,reel 3000,threshold=2.8V,24
+number,NCV303LSN28T1G,TSOP-5,-40C..125C,reel 3000,threshold=2.8V,24
+number,NCP303LSN31T1G,TSOP-5,-40C..125C,reel 3000,threshold=3.1V,24
+number,NCP303LSN32T1G,TSOP-5,-40C..125C,reel 3000,threshold=3.2V,24
+number,NCP303LSN33T1G,TSOP-5,-40C..125C,reel 3000,threshold=3.3V,24
+number,NCP303LSN34T1G,TSOP-5,-40C..125C,reel 3000,threshold=3.4V,24
+number,NCP303LSN36T1G,TSOP-5,-40C..125C,reel 3000,threshold=3.6V,24
+number,NCV303LSN36T1G,TSOP-5,-40C..125C,reel 3000,threshold=3.6V,24
+number,NCP303LSN38T1G,TSOP-5,-40C..125C,reel 3000,threshold=3.8V,24
+number,NCP303LSN40T1G,TSOP-5,-40C..125C,reel 3000,threshold=4.0V,24
+number,NCP303LSN42T1G,TSOP-5,-40C..125C,reel 3000,threshold=4.2V,24
+number,NCV303LSN43T1G,TSOP-5,-40C..125C,reel 3000,threshold=4.3V,24
+number,NCP303LSN44T1G,TSOP-5,-40C..125C,reel 3000,threshold=4.4V,24
+number,NCP303LSN45T1G,TSOP-5,-40C..125C,reel 3000,threshold=4.5V,24
+number,NCP303LSN46T1G,TSOP-5,-40C..125C,reel 3000,threshold=4.6V,24
+number,NCP303LSN47T1G,TSOP-5,-40C..125C,reel 3000,threshold=4.7V,24
+number,NCV303LSN47T1G,TSOP-5,-40C..125C,reel 3000,threshold=4.7V,24
+number,NCP303LSN49T1G,TSOP-5,-40C..125C,reel 3000,threshold=4.9V,24
+number,NCV303LSN49T1G,TSOP-5,-40C..125C,reel 3000,threshold=4.9V,24

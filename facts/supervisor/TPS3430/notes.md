@@ -1,0 +1,9 @@
+- `TPS3430` is a standalone window watchdog timer (no voltage-sense monitor or manual reset). Addendum (p29) also lists `.A`, `G4`, and `G4.A` lead-finish options, omitted per rules.
+- `VDD1` and `VDD2` are not internally connected and must be tied together externally (p3, p10). Thermal pad (`EP`, drawing pin 11) is internally connected to `GND`.
+- `CWD` and `CRST` are analog timing/tri-state pins (375 nA charge current, 1.21 V threshold), not logic inputs; `SET0`, `SET1`, and `WDI` are logic inputs (`WDI` must not float).
+- Abs max `CWD`/`CRST` is `VDD + 0.3 V` or `7.0 V`, whichever is smaller (p4 footnote 3); `counts_from` references `VDD1`. Abs max currents are +/-20 mA for `nWDO` and all inputs (p4).
+- Misprint in Section 6.5 (p5): `VIL(WDI)` (0.3 x VDD max) and `VIH(WDI)` (0.8 x VDD min) carry copy-pasted descriptions (`WDO output low` and `WDO output leakage current`).
+- `valid_from` uses `VPOR` = 0.8 V max (p5, below which `nWDO` is undefined); for `VPOR < VDD < 1.6 V` the watchdog is disabled and `nWDO` stays high. `tWD-del` (`WDI` to `nWDO` delay) is 50 ns typ (p6).
+- `delay` uses the first `tRST` row (`CRST=NC`, 170/200/230 ms); `CRST = 10 kohm to VDD` gives 8.5/10/11.5 ms, and capacitor range 0.1 nF..1000 nF follows `tRST = 3.22 * CCRST + 0.000381` (p17).
+- `watchdog_time` uses the first `tWDU` row (`CWD=NC SET0=0 SET1=0`: 46.8/55.0/63.3 ms; its `tWDL` is 19.1/22.5/25.9 ms). Five other factory options and `CWD` capacitor timing (up to 77.455 s) appear on p6 and p18.
+- `DRC0010J` exposed pad is 1.65 x 2.4 mm with anchor fingers extending to (3.4 mm) overall on the land pattern (p35); `below_along`/`land_below_along` record the 2.4 mm main pad. ESD CDM rating is +/-1000 V (p4).
