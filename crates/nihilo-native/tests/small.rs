@@ -515,6 +515,84 @@ fn a_step_up_takes_what_its_cell_gives() {
     }
 }
 
+const FULL: &str = r#"
+use passive
+use battery/cells
+use battery/tp4056
+use connector/jst-ph
+use connector/screw-terminal
+use connector/usb-c
+use diode/schottky
+use transistor/ao3401a
+use world/appliance
+use world/usb-host
+device Trial {
+    brief "A cell is charged through a transistor"
+    net VBUS 5V amps 0.5A
+    net CELL 4.2V amps 0.5A
+    net OUT 5V amps 0.5A
+    net GND ground
+    j: PhSide2
+    net BATT 4.2V amps 0.5A
+    j.P1 -- BATT
+    qr: Ao3401a
+    qr.D -- BATT
+    qr.S -- CELL
+    qr.G -- rg: Res(10k) -- GND
+    chg: Tp4056
+    chg.VCC -- VBUS
+    chg.GND -- GND; chg.EP -- GND; chg.TEMP -- GND; chg.CE -- VBUS
+    chg.BAT -- CELL
+    chg.PROG -- rprog: Res(4.7k) -- GND
+    VBUS -- cin: Cap(10uF, volts: 25V) -- GND
+    CELL -- cb: Cap(10uF, volts: 25V) -- GND
+    j.P2 -- GND
+    cell: Lp503035
+    cell.PLUS -- j.P1
+    cell.MINUS -- j.P2
+    out: Screw2
+    OUT -- out.P1
+    out.P2 -- GND
+    usb: UsbC
+    usb.VBUS -- VBUS
+    usb.GND -- GND
+    usb.SHELL -- GND
+    usb.CC1 -- rcc1: Res(5.1k) -- GND
+    usb.CC2 -- rcc2: Res(5.1k) -- GND
+    q: Ao3401a
+    q.D -- CELL
+    q.S -- OUT
+    q.G -- VBUS
+    VBUS -- roff: Res(10k) -- GND
+    VBUS -- dplug: Schottky(1A) -- OUT
+    harness {
+        host: UsbHost
+        host.cable -- usb.usb
+        lamp: Appliance(82ohm)
+        lamp.P -- out.P1
+        lamp.N -- out.P2
+    }
+    board { size 40mm x 40mm }
+    limits { quantity 5; ambient 0C..40C }
+}
+scenario full for 1500ms {
+    set cell.charge 1
+    expect current cell ..3uA from 1s
+}
+"#;
+
+/// A full cell and the charger that holds the same 4.2 V meet through 50 milliohm of a transistor: some microvolts between two solutions
+/// would be ten times the 2.5 uA that the charger takes back out of the cell.
+#[test]
+fn a_full_cell_hardly_gives_anything() {
+    let p = fake::project(FULL);
+    let d = fake::compile(&p);
+    let r = play(&small::build(&p, &d, &[]).unwrap(), &d, fake::scenario(&d, "full"));
+    let said = &r.checks[0].measured;
+    let amps: f64 = said.strip_suffix("uA").unwrap_or_else(|| panic!("{said}")).parse().unwrap();
+    assert!((amps - 2.5).abs() < 0.1, "{said}");
+}
+
 #[test]
 fn who_leaves_the_range_says_so() {
     let Some((d, _)) = fake::example() else { return };
@@ -697,6 +775,38 @@ fn a_joint_turns_as_in_full() {
         s.spawn(|| drains_as_in_full(&d, &full, &form));
     });
 }
+/// A controller counts its beats from the end of its reset, and what comes over a wire meets one beat or the next. So the reset must not end
+/// some other time for coarse tolerances than for fine ones.
+#[test]
+fn the_first_reading_comes_in_time() {
+    let p = fake::copied("../../examples/joint24");
+    let d = fake::compile(&p);
+    let mut sc = small::quiet(&d, fake::scenario(&d, "wakes"));
+    sc.expects.clear();
+    sc.duration = 23e-3;
+    let first = |image: &Image, fidelity| play_with(image, &d, &sc, fidelity).nodes[0].readings[0].codes[0].0;
+    let full = nihilo_native::build(&p, &d).unwrap();
+    let form = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
+    let (fine, coarse, small) = (first(&full, Fidelity::Exact), first(&full, Fidelity::Fast), first(&form, Fidelity::Fast));
+    println!("first reading: {fine} s, with coarse tolerances {coarse} s, in the small form {small} s");
+    assert!((coarse - fine).abs() < 2e-6, "{coarse} {fine}");
+    assert!((small - fine).abs() < 3e-6, "{small} {fine}");
+}
+
+/// The full run is the judge: there the driver of the bridge sees every edge of the timer, and does not take the short way of the small form.
+#[test]
+fn the_judge_looks_at_the_edges() {
+    let p = fake::copied("../../examples/joint24");
+    let d = fake::compile(&p);
+    let sc = Scenario { duration: 0.22, expects: Vec::new(), ..fake::scenario(&d, "silence").clone() };
+    let net = d.net_of(d.part_by_path("drv").unwrap(), "INHA").unwrap();
+    let form = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
+    let [full, small] = [nihilo_native::build(&p, &d).unwrap(), form].map(|i| play(&i, &d, &sc).nodes[0].nets[net].edges);
+    // 20 kHz for some 30 ms are two edges each 50 us.
+    println!("{full} edges in full, {small} in the small form");
+    assert!(full > 1000 && small < full / 4, "{full} {small}");
+}
+
 /// What is spoilt on purpose in the small form of the joint: values of the parts, a scenario that is not the one played in full, a relay and
 /// a firmware of its own.
 struct Spoilt {
@@ -782,17 +892,24 @@ fn spoilt_joints(p: &Project, d: &Design) -> Vec<Spoilt> {
     ]
 }
 
-/// Which of them a scenario has to refuse. What is not spoilt is refused by none of the first two; the third is refused for other reasons as
-/// well as yet (docs/LIMITS.md), so there it counts what is said of the promise.
-/// A current that is measured too small is refused by a single number in a message, and only just: `silence`, `stall` and `strong` let it through.
+/// Which of them a scenario has to refuse, and the begin of what is said then. What is not spoilt is refused by none of the first two; by
+/// the last it is as yet, for a number in a message (docs/LIMITS.md), but not for this.
 const REFUSED: [(&str, &[&str], &str); 3] = [
     (
         "silence",
-        &["nothing", "relays that take twice as long", "a message 2 ms late", "a motor two beats late", "a tenth less inductance"],
+        &[
+            "nothing",
+            "relays that take twice as long",
+            "a message 2 ms late",
+            "a motor two beats late",
+            "2 % less of the current is measured",
+            "3 % less torque for an ampere",
+        ],
         "",
     ),
-    ("phase-to-ground", &["nothing", "half the resistance of the transistors", "2 % less of the current is measured"], ""),
-    ("stop-brakes", &["3 % less torque for an ampere"], "`expect volts TORQUE"),
+    // The currents reach their end sooner, which shows while they change much.
+    ("stall", &["nothing", "a tenth less inductance"], ""),
+    ("phase-to-ground", &["nothing", "half the resistance of the transistors"], "`drv: overcurrent"),
 ];
 
 /// The comparison is worth what it refuses. Each of these is refused in one scenario at least, and what is not spoilt is not.
@@ -802,7 +919,8 @@ fn spoilt_joints_are_refused() {
     let d = fake::compile(&p);
     let full = nihilo_native::build(&p, &d).unwrap();
     let all = spoilt_joints(&p, &d);
-    assert_eq!(all.len() + 1, REFUSED.iter().map(|(_, names, _)| names.len()).sum::<usize>());
+    let listed = REFUSED.iter().flat_map(|(_, names, _)| names.iter()).filter(|n| **n != "nothing").count();
+    assert_eq!(all.len() - 1, listed);
     for (name, forms, why) in REFUSED {
         let spoilt: Vec<&Spoilt> = forms.iter().map(|n| all.iter().find(|s| s.name == *n).unwrap()).collect();
         let sc = fake::scenario(&d, name);

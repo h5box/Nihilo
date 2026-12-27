@@ -8419,6 +8419,10 @@ static void end_reading(nh_circuit *c, int part) {
     r->count = 0;
 }
 
+bool nh_circuit_is_small(void) {
+    return false;
+}
+
 /* Here a model that looks for itself is what everything else is judged by. */
 bool nh_circuit_eye(nh_circuit *c, nh_time t, int pin, double volts) {
     (void)c, (void)t, (void)pin, (void)volts;

@@ -1803,6 +1803,10 @@ void nh_talk_edge(nh_device *d, int part, int pin, bool high) {
     }
 }
 
+static bool hears_pulses(const nh_model *m) {
+    return m && m->pwm && (!m->pwm_if_small || nh_circuit_is_small());
+}
+
 /* A part that comes on while its cs is low is selected. */
 void nh_talk_ready(nh_device *d, int part) {
     const nh_part_info *info = &nh_parts[part];
@@ -1812,7 +1816,7 @@ void nh_talk_ready(nh_device *d, int part) {
             select_target(d, i, true);
         }
     }
-    if (d->trains && nh_parts[part].model && nh_parts[part].model->pwm) {
+    if (d->trains && hears_pulses(nh_parts[part].model)) {
         ask_at(d, info->first_pin, info->pins);
     }
 }
@@ -2243,7 +2247,7 @@ static bool all_know(const nh_device *d, int pin) {
             const nh_pin_info *info = &nh_pins[pins_on.item[k]];
             const nh_model *m = nh_parts[info->part].model;
             if (pins_on.item[k] != pin && info->input) {
-                if (!m || !m->pwm) {
+                if (!hears_pulses(m)) {
                     return false;
                 }
                 count++;
@@ -2263,7 +2267,7 @@ static int32_t *told_at(const nh_device *d) {
 static bool tell_pin(nh_device *d, int pin, const nh_pulses *pulses) {
     int part = nh_pins[pin].part, own = pin - nh_parts[part].first_pin;
     const nh_model *m = nh_parts[part].model;
-    if (!m || !m->pwm || !nh_part_at(d, part)->on) {
+    if (!hears_pulses(m) || !nh_part_at(d, part)->on) {
         return true;
     }
     nh_saw_it(d, NH_TALK, NH_SAW_PWM, part, own);
@@ -2354,6 +2358,18 @@ static bool runs_at_gate(const nh_train *t) {
     return nh_pins[t->pin].gate && t->told && t->period && t->duty > 0 && t->duty < 1;
 }
 
+/* Whether this output is high now, in the middle of its period. */
+static bool in_pulse(const nh_device *d, const nh_train *t) {
+    nh_train now = *t;
+    now.start += (d->now - t->start) / t->period * t->period;
+    plan_pulse(&now);
+    if (now.rise == NH_NEVER) {
+        return now.duty > 0.5;
+    }
+    bool middle = d->now >= (now.around ? now.fall : now.rise) && d->now < (now.around ? now.rise : now.fall);
+    return middle != now.around;
+}
+
 static bool train_due(nh_device *d) {
     int i = 0;
     while (i < d->trains && train_at(d, i)->next != d->now) {
@@ -2367,6 +2383,26 @@ static bool train_due(nh_device *d) {
         const nh_train copy = *t;
         *t = *train_at(d, --d->trains);
         tell_end(d, &copy, true);
+        return true;
+    }
+    if (t->shows) {
+        const nh_train now = *t;
+        t->shows = false;
+        tell_end(d, &now, true);
+        if (runs_at_gate(&now)) {
+            nh_gate_train(d);
+        }
+        t = train_of(d, now.pin);
+        if (!t || !t->told) {
+            return true;
+        }
+        nh_put(d, t->pin, in_pulse(d, t) ? NH_HIGH : NH_LOW);
+        t->told = false;
+        t->start += (d->now - t->start) / t->period * t->period;
+        plan_pulse(t);
+        t->rise = t->rise > d->now ? t->rise : NH_NEVER;
+        t->fall = t->fall > d->now ? t->fall : NH_NEVER;
+        next_of_train(t);
         return true;
     }
     if (d->now == t->rise || d->now == t->fall) {
@@ -2408,18 +2444,6 @@ static bool train_due(nh_device *d) {
         next_of_train(t);
     }
     return true;
-}
-
-/* Whether this output is high now, in the middle of its period. */
-static bool in_pulse(const nh_device *d, const nh_train *t) {
-    nh_train now = *t;
-    now.start += (d->now - t->start) / t->period * t->period;
-    plan_pulse(&now);
-    if (now.rise == NH_NEVER) {
-        return now.duty > 0.5;
-    }
-    bool middle = d->now >= (now.around ? now.fall : now.rise) && d->now < (now.around ? now.rise : now.fall);
-    return middle != now.around;
 }
 
 bool nh_talk_level(nh_device *d, int pin, nh_out *now) {
@@ -2865,7 +2889,17 @@ void nh_pulses_again(nh_part *p, int pin) {
     if (pin < 0 || pin >= info->pins || !nh_pins[info->first_pin + pin].input) {
         nh_die("`%s`: nh_pulses_again() for pin %d, which is no input", info->path, pin);
     }
-    if (p->on) {
-        ask_at(d, info->first_pin + pin, 1);
+    if (!p->on) {
+        return;
     }
+    int n = info->first_pin + pin;
+    ask_at(d, n, 1);
+    for (int i = 0; i < d->trains; i++) {
+        nh_train *t = train_at(d, i);
+        if (t->told && t->period && told_at(d)[n] == t->pin + 1) {
+            t->shows = true;
+            t->next = nh_time_of(d);
+        }
+    }
+    talk_next(d);
 }

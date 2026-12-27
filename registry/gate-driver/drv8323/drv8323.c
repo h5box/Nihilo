@@ -6,7 +6,7 @@
  * One model for the version set by resistors and the one set over SPI: the first fills the
  * registers of the second from the levels at its pins. The gates are driven by the
  * circuit elements of the package, whose currents are set here. A phase that runs by the mean of its pulses
- * takes their widths from a timer that tells them, and else from their edges.
+ * takes their widths in a small form from a timer that tells them, and else from their edges.
  *
  * The buck converter of the DRV8323RS is in buck.h.
  *
@@ -195,8 +195,12 @@ typedef struct pulses {
     bool low_on;                     /* the low side is wanted */
     bool pausing;                    /* both are off, because the mean is to begin */
     bool mean;                       /* the circuit takes the mean over a period */
-    bool told;                       /* the inputs say how wide their pulses are, and have no edges */
-    nh_time low_off, low_back;       /* then: when the low side goes next */
+    /* While the mean runs by edges: since when it counts, the integral up to `summed` of the width it stands for,
+     * in ps^2, that width, and the one of the next period. */
+    nh_time began, summed, shown, width;
+    double given;
+    bool told;                 /* the inputs say how wide their pulses are, and have no edges */
+    nh_time low_off, low_back; /* then: when the low side goes next */
     nh_half how;
     nh_half_now now;
 } pulses;
@@ -499,7 +503,7 @@ static void watch_transistors(nh_part *p, driver *d) {
         if (!lasts(p, d, &x->over_since, volts > trip_volts(d)))
             continue;
         if (!(d->reg[STATUS1] & 1u << (5 - g)))
-            nh_note(p, "overcurrent: %.2f V across transistor %s, the limit is %.2f V", volts, transistor(g),
+            nh_note(p, "overcurrent: %.3f V across transistor %s, the limit is %.3f V", volts, transistor(g),
                     trip_volts(d));
         d->reg[STATUS1] |= (uint16_t)(VDS_OCP | 1u << (5 - g));
         overcurrent(p, d, g / 2);
@@ -720,6 +724,10 @@ static void look(nh_part *p, driver *d) {
     watch_shunts(p, d);
     amplify(p, d);
     d->look_at = nh_now(p) + (busy ? LOOK : IDLE_LOOK);
+    /* A short circuit shows at the output, long before that. */
+    for (int k = 0; k < PHASES; k++)
+        if (d->pulses[k].told && !nh_call_when(p, SWITCH_NODE[k], MEAN_SHARE * trip_volts(d)))
+            d->look_at = sooner(d->look_at, nh_now(p) + LOOK);
 }
 
 /* ------------------------------------------------------------------- the mean */
@@ -815,6 +823,43 @@ static bool is_near_a_limit(const driver *d, const pulses *u) {
     return u->now.drop[0] > trip || u->now.drop[1] > trip || (!(d->reg[CSA] & DIS_SEN) && u->now.source > most);
 }
 
+static void sum_up(pulses *u, nh_time now) {
+    u->given += (double)u->shown * (double)(now - u->summed);
+    u->summed = now;
+}
+
+/* From the middle of the low side on, or from where the mean begins. */
+static void count_anew(pulses *u, nh_time now, nh_time width) {
+    u->began = u->summed = now;
+    u->given = 0;
+    u->shown = width;
+}
+
+static nh_time look_before_low(const pulses *u) {
+    return u->middle + u->period / 2 - u->period / 100;
+}
+
+/* An edge says how wide the pulse of this period is when part of the period is over, and the width before stood for
+ * that part. The rest of the period makes up for it: in the middle of the low side the coil has had its volts for as
+ * long as from the pulse itself. */
+static bool tell_late(nh_part *p, driver *d, int k, nh_time width) {
+    pulses *u = &d->pulses[k];
+    nh_time now = nh_now(p), end = look_before_low(u), late = width;
+    sum_up(u, now);
+    double owed = (double)width * (double)(now - u->began) - u->given;
+    if (owed != 0 && end > now) {
+        double all = (double)width + owed / (double)(end - now);
+        late = all > 0 ? (nh_time)all : 0;
+    }
+    /* What no pulse can make up for within this period is left out. */
+    if (late != width && tell(p, d, k, late)) {
+        u->shown = late;
+        return true;
+    }
+    u->shown = width;
+    return tell(p, d, k, width);
+}
+
 static void look_at_mean(nh_part *p, driver *d, int k) {
     pulses *u = &d->pulses[k];
     bool still = nh_half_bridge(p, GATE[2 * k], GATE[2 * k + 1], &u->how);
@@ -849,6 +894,7 @@ static void begin_mean(nh_part *p, driver *d, int k) {
         return;
     }
     u->mean = true;
+    count_anew(u, nh_now(p), 2 * (u->middle - u->rose));
     for (int g = high; g <= low; g++) {
         d->gates[g].on = d->gates[g].driving = false;
         push(p, g, 0, HOLD_SINK);
@@ -952,7 +998,7 @@ static void follow(nh_part *p, driver *d, int k, unsigned was, unsigned want) {
         if (u->steady < ALIKE)
             return;
         width = u->middle > now ? 2 * (u->middle - now) : 0;
-        if (u->mean && !tell(p, d, k, width))
+        if (u->mean && !tell_late(p, d, k, width))
             end_mean(p, d, k);
         else if (!u->mean && now >= u->not_before && u->took[0] && u->took[1])
             u->next = now + width / 2;
@@ -978,11 +1024,14 @@ static void follow(nh_part *p, driver *d, int k, unsigned was, unsigned want) {
             u->middle = middle;
         }
         u->steady = alike ? (uint8_t)(u->steady + (u->steady < ALIKE)) : 0;
-        if (u->mean && (!alike || !tell(p, d, k, width)))
+        if (u->mean && (!alike || !tell_late(p, d, k, now - u->rose)))
             end_mean(p, d, k);
         /* What the ripple adds is zero in the middle of the low side; it is looked at just before. */
-        if (u->mean)
-            u->next = u->middle + u->period / 2 - u->period / 100;
+        if (u->mean) {
+            u->next = look_before_low(u);
+            /* From the next period on. In this one a width that came in the middle of the pulse has done half. */
+            u->width = width;
+        }
     }
 }
 
@@ -1009,6 +1058,11 @@ static nh_time run_gates(nh_part *p, driver *d) {
         if (u->next <= now) {
             u->next = u->told ? u->next + u->period : NH_NEVER;
             u->middle += u->told ? u->period : 0;
+            if (u->mean && !u->told) {
+                if (u->shown != u->width && !tell(p, d, k, u->width))
+                    end_mean(p, d, k);
+                count_anew(u, now, u->width);
+            }
             if (u->mean)
                 look_at_mean(p, d, k);
             else
@@ -1069,7 +1123,8 @@ static void go_on(nh_part *p, driver *d) {
         set_pump(p, d);
         next = sooner(next, now + WAKE_LOOK);
     } else if (d->mode == READY) {
-        if (now >= d->look_at)
+        bool called = now < d->next && (d->pulses[0].told || d->pulses[1].told || d->pulses[2].told);
+        if (now >= d->look_at || called)
             look(p, d);
         next = run_gates(p, d);
         if (d->low_at != NH_NEVER)
@@ -1281,6 +1336,7 @@ const nh_model drv8323 = {
     .wake = wake,
     .edge = edge,
     .pwm = pwm,
+    .pwm_if_small = true,
 #if BY_SPI
     .spi = spi,
 #endif

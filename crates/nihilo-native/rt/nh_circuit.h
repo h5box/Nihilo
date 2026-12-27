@@ -103,6 +103,8 @@ double nh_circuit_read(nh_circuit *c, nh_time t, int pin);
 /* Asks for an NH_EV_MOVED of the part of this pin when it is so many V away from where it is now, see nh_call_when().
  * It is told once for all pins of the part. False: this circuit does not do that, or cannot for so few volts. */
 bool nh_circuit_eye(nh_circuit *c, nh_time t, int pin, double volts);
+/* Whether this is the circuit of a small form. */
+bool nh_circuit_is_small(void);
 double nh_circuit_ambient_now(const nh_circuit *c, nh_time t);
 /* Share of its charge that a battery has left. `param` is any parameter of it. */
 double nh_circuit_charge(const nh_circuit *c, nh_time t, int param);

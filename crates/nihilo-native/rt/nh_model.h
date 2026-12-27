@@ -210,6 +210,9 @@ typedef struct nh_model {
      * nh_pulses_again(). They are on the wire anyway where every pulse counts, in `exact`, and if one of those who hear
      * it has no such function. */
     bool (*pwm)(nh_part *p, void *state, int pin, const nh_pulses *pulses);
+    /* It has pwm() only in the small form of a device. The full run is what that is judged by, so there such a model
+     * goes on looking at each edge: a mistake in the short way would else be made by both. */
+    bool pwm_if_small;
 
     /* The outside world types into a terminal. All bytes of a text come at the
      * same moment; how fast they go on is up to the model. A scenario can `send`
@@ -392,7 +395,7 @@ void nh_pwm_around(nh_part *p, int pin, double hertz, double duty);
  * itself. It stays so as long as the device is the same. */
 bool nh_pulses_heard(nh_part *p, int pin);
 /* Something has changed for the part that hears a pulse train at this input: its pwm() is asked anew
- * when the next period begins. */
+ * when the next period begins. Until then there are edges, at once if it was told of the pulses so far. */
 void nh_pulses_again(nh_part *p, int pin);
 
 /* Two n-channel transistors between a supply and something, with a coil or a motor at their middle,
