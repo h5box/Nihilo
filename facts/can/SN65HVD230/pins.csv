@@ -1,0 +1,9 @@
+pad,name,kind
+1,D,input
+2,GND,ground
+3,VCC,power-in
+4,R,output
+5,Vref,analog
+6,CANL,analog
+7,CANH,analog
+8,RS,input

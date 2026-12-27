@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"High Speed CAN, CAN FD Transceiver",,,,,1
+document,NCV7351/D,,,,,1
+revision,4,,,,,1
+date,"May, 2025",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/ncv7351-d.pdf,,,,,-
+sha256,dc5d37965cbc1908141ae4cc206e5d4e2529ed518baf4f910b75149f59867b3a,,,,,-
+pages,15,,,,,-
+number,NCV7351D13R2G,SOIC-8,-40C..125C,reel 3000,-,12
+number,NCV7351FD13R2G,SOIC-8,-40C..125C,reel 3000,data_rate=2Mbit/s,12
+number,NCV7351D10R2G,SOIC-8,-40C..125C,reel 3000,-,12
+number,NCV7351D1ER2G,SOIC-8,-40C..125C,reel 3000,-,12

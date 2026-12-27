@@ -1,0 +1,10 @@
+- NCV7351D13R2G is the NCV7351-3 variant (pin 5 = VIO); D10 has pin 5 NC and D1E has pin 5 EN (Off mode), so differs=- is used for them as pin 5 has no family item.
+- source.csv date uses cover "May, 2025"; revision history (p.13) prints 5/21/2025. Page 1 groups NCV7351(F)D13R2G while p.12 lists four full orderables.
+- limits.csv over-supply (CANH from CANL, -50V..50V) is from Table 1 p.2 (V_CANH,L), not repeated in Table 4 p.6. Transients omitted from limits.csv: ISO 7637 V_schaff -150V..+100V (p.6) and load dump V_CANH,Lmax +58V <1s (p.2).
+- limits.csv operating covers power-in pins only (VCC p.2, VIO p.7); Table 1 p.2 also lists V_CANH/V_CANL (-50..+50V) and CM-range (-30..+35V).
+- limits.csv max for RxD uses least of I_OL (1.5 mA at 0.4 V, p.7); note I_OH is weaker (-1 to -0.1 mA at VIO - 0.4 V, i.e. 0.1 mA guaranteed sourcing).
+- limits.csv esd-bus (15 kV, p.6) cites IEC 61000-4-2 without explicitly saying contact or air; Note 7 specifies 150 pF / 330 ohm discharge network.
+- limits.csv theta-ja uses first printed JEDEC board R_thetaJA_1 (1S0P, JESD51-3: 125 K/W written as 125C/W); 2S2P (JESD51-7) is 75 K/W.
+- values.csv data_rate is 1 Mbit/s for non-F NCV7351D13R2G; 2 Mbit/s guaranteed (5 Mbit/s info-only) FD timing applies only to NCV7351F (Note 14, p.9).
+- values.csv receiver_threshold takes first line V_i(dif)(th) (0.5/0.7/0.9 V, -12..+12 V CM); high-CM line V_ihcm(dif)(th) is 0.40/0.7/1.0 V (-30..+35 V CM). bus_leakage is unpowered I_LI (0..10 uA at 5 V); I_o(reces) is +/-2.5 mA (-30..+35 V).
+- values.csv inputs uses xVCC to mean xVIO (2.8..5.5 V, vcc=-). lockout is V_UVDVCC (3.5/4/4.5 V); V_UVDVIO is 2.1/2.4/2.7 V (p.7).

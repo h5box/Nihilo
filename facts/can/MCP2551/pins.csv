@@ -1,0 +1,9 @@
+pad,name,kind
+1,TXD,input
+2,VSS,ground
+3,VDD,power-in
+4,RXD,output
+5,VREF,power-out
+6,CANL,analog
+7,CANH,analog
+8,RS,input

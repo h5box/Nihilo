@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,Bourns,,,,,1
+title,MF-PSMF Series - PTC Resettable Fuses,,,,,1
+document,-,,,,,-
+revision,O,,,,,3
+date,05/17,,,,,3
+address,https://datasheet.lcsc.com/datasheet/pdf/c9f119d09ced49129df8e18b3c99ef65.pdf?productCode=C116170,,,,,-
+sha256,1e3a3f0728c0b5a4ad43568ed948c92c342d61743aa0a2ec59d4cc8488590117,,,,,-
+pages,5,,,,,-
+number,MF-PSMF050X-2,0805-0.85,-40C..85C,reel 3000,-,5
+number,MF-PSMF110X-2,0805-1.25,-40C..85C,reel 3000,amps=1.10A,5
+number,MF-PSMF010X-2,0805-0.85,-40C..85C,reel 3000,amps=0.10A volts=15V,5
+number,MF-PSMF020X-2,0805-0.85,-40C..85C,reel 3000,amps=0.20A volts=9V,5
+number,MF-PSMF035X-2,0805-0.85,-40C..85C,reel 3000,amps=0.35A,5
+number,MF-PSMF075X-2,0805-1.25,-40C..85C,reel 3000,amps=0.75A,5

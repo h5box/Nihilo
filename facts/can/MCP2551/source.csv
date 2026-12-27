@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Microchip,,,,,1
+title,MCP2551 High-Speed CAN Transceiver,,,,,1
+document,DS21667F,,,,,1
+revision,F,,,,,19
+date,July 2010,,,,,19
+address,https://datasheet.lcsc.com/datasheet/pdf/f9338d897e8d4e9bb1ca84be9c795572.pdf?productCode=C7376,,,,,-
+sha256,992a90244d3fd3f0ae7c8053f97c8a366ccced6670c771f14d7ec2fcbabccb88,,,,,-
+pages,24,,,,,-
+number,MCP2551-I/SN,SOIC-8,-40C..85C,-,-,21
+number,MCP2551T-I/SN,SOIC-8,-40C..85C,-,-,21
+number,MCP2551T-E/SN,SOIC-8,-40C..125C,-,-,21
+number,MCP2551-E/SN,SOIC-8,-40C..125C,-,-,21

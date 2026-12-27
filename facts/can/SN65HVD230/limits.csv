@@ -1,0 +1,18 @@
+part,what,pin,low,high,page
+all,esd-bus,,-,-,-
+all,absolute,VCC,-0.3V,6V,5
+all,absolute,CANH CANL,-4V,16V,5
+all,absolute,D R,-0.5V,-,5
+all,over-supply,D R,-,0.5V,5
+all,absolute,Vref,-,-,-
+all,absolute,RS,-,-,-
+all,operating,VCC,3V,3.6V,6
+all,operating,CANH CANL,-2.5V,7.5V,6
+all,operating,RS,0V,-,6
+all,max,R,-,8mA,6
+all,max,CANH CANL,-,40mA,6
+all,watts,,-,-,-
+all,theta-ja,,-,76.8C/W,6
+all,junction,,-,-,-
+all,ambient,,-40C,85C,6
+all,esd-hbm,,-,4000V,6

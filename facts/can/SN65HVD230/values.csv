@@ -1,0 +1,46 @@
+item,least,typical,most,unit,condition,page
+data_rate,-,-,1,Mbit/s,-,1
+modes,-,standby,-,-,-,4
+dominant_h,2.45,-,-,V,-,7
+dominant_l,0.5,-,1.25,V,-,7
+dominant_difference,1.5,2,3,V,-,7
+recessive,-,2.3,-,V,-,7
+recessive_difference,-0.5,-0.2,0.05,V,-,7
+receiver_threshold,500,-,900,mV,-,7
+receiver_hysteresis,-,100,-,mV,-,7
+common_range,-2,-,7,V,-,6
+bus_ohms,20,35,50,kohm,-,7
+bus_leakage,100,-,350,uA,-,7
+bus_short,-,-,250,mA,-,7
+delay_dominant,-,35,85,ns,;V(Rs)=0V,8
+delay_recessive,-,70,120,ns,;V(Rs)=0V,8
+delay_receive_dominant,-,35,50,ns,-,8
+delay_receive_recessive,-,35,50,ns,-,8
+loop_delay,-,70,115,ns,;V(Rs)=0V,8
+dominant_timeout,-,-,-,-,-,-
+bus_capacitance,-,32,-,pF,-,7
+current_dominant,-,10,17,mA,;no load,7
+current_recessive,-,10,17,mA,-,7
+current_standby,-,370,600,uA,-,7
+io_current,-,-,-,-,-,-
+lockout,-,-,-,-,-,-
+input_high,2,-,-,V,pin=D vcc=-,6
+input_high,0.75,-,-,xVCC,pin=RS vcc=-,6
+input_low,-,-,0.8,V,pin=D vcc=-,6
+input_low,-,-,1.2,V,pin=RS vcc=-,23
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,100,-,kohm,pin=D,18
+input_ohms,-,-,-,-,pin=RS,-
+input_pull,-,up,-,-,pin=D,1
+input_pull,-,up,-,-,pin=RS,1
+input_current,-,-,30,uA,pin=D,7
+input_current,-,-,450,uA,pin=RS,9
+theta_jb,-,15.3,-,C/W,-,6
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,165,-,C,-,6
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,10,-,C,-,6
+counts_from,-,VCC,-,-,pin=D,5
+counts_from,-,VCC,-,-,pin=R,5

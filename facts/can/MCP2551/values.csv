@@ -1,0 +1,48 @@
+item,least,typical,most,unit,condition,page
+data_rate,-,-,1,Mbit/s,-,3
+modes,-,standby,-,-,-,4
+dominant_h,2.75,-,4.5,V,; VTXD=0.8V,9
+dominant_l,0.5,-,2.25,V,; VTXD=0.8V,9
+dominant_difference,1.5,-,3.0,V,; VTXD=0.8V VDD=5V 40ohm<RL<60ohm,9
+recessive,2.0,-,3.0,V,; VTXD=VDD no load,9
+recessive_difference,-500,-,50,mV,; VTXD=2V no load,9
+receiver_threshold,0.5,-,0.9,V,; -2V<V(CANL CANH)<+7V,9
+receiver_hysteresis,100,-,200,mV,-,10
+common_range,-12,-,12,V,-,9
+bus_ohms,5,-,50,kohm,-,10
+bus_leakage,-,-,150,uA,; VDD<VPOR VCANH=VCANL=+5V,10
+bus_short,-,-,200,mA,; VCANH=-5V,9
+delay_dominant,-,-,70,ns,; VRS=0V,12
+delay_recessive,-,-,125,ns,; -40C..85C VRS=0V,12
+delay_receive_dominant,-,-,-,-,-,-
+delay_receive_recessive,-,-,-,-,-,-
+loop_delay,-,-,130,ns,; VRS=0V,12
+dominant_timeout,1.25,-,4,ms,-,12
+bus_capacitance,-,20,-,pF,; 1Mbit/s VTXD=VDD,12
+current_dominant,-,-,75,mA,; VTXD=0.8V,9
+current_recessive,-,-,10,mA,; VTXD=2V Rs=47kohm,9
+current_standby,-,-,365,uA,; -40C..85C,9
+io_current,-,-,-,-,-,-
+lockout,3.4,-,4.0,V,; VPORL,9
+input_high,2.0,-,-,V,pin=TXD vcc=-,10
+input_high,0.75,-,-,xVCC,pin=RS vcc=-,10
+input_low,-,-,0.8,V,pin=TXD vcc=-,10
+input_low,-,-,0.3,xVCC,pin=RS vcc=-,4
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,25,-,kohm,pin=TXD,5
+input_ohms,-,-,-,-,pin=RS,-
+input_pull,-,up,-,-,pin=TXD,5
+input_pull,-,-,-,-,pin=RS,-
+input_current,-,-,400,uA,pin=TXD,10
+input_current,-,-,200,uA,pin=RS,10
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,8
+shutdown_temperature,155,-,180,C,-,10
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,20,-,30,C,-,10
+counts_from,-,VDD,-,-,pin=TXD,8
+counts_from,-,VDD,-,-,pin=RXD,8
+counts_from,-,VDD,-,-,pin=VREF,8
+counts_from,-,VDD,-,-,pin=RS,8

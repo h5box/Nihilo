@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"SN65HVD23x 3.3-V CAN Bus Transceivers",,,,,1
+document,SLOS346O,,,,,1
+revision,O,,,,,1
+date,APRIL 2018,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn65hvd230.pdf,,,,,-
+sha256,ff70d3f018b8d939fb3dfd8ffb4de17dd59ed405e5e8bf1af8dd5b6e0d34e862,,,,,-
+pages,43,,,,,-
+number,SN65HVD230DR,SOIC-8,-40C..85C,reel 2500,-,36
+number,SN65HVD230D,SOIC-8,-40C..85C,-,-,36

@@ -1,0 +1,10 @@
+- Source is DS21667F (Rev F, July 2010; back cover prints 01/05/10) from LCSC for MCP2551-I/SN (C7376) and MCP2551T-I/SN (C49558); microchip.com was not requested and mouser.com reset HTTP/2.
+- packing is - for all SOIC-8 orderables because p21 describes T as Tape and Reel without a quantity.
+- No watts, theta-ja, theta_jb, theta_jc_bottom, or IEC 61000-4-2 esd-bus rating is given; p8 lists HBM ESD 6 kV on CANH/CANL and 4 kV on other pins (esd-hbm=4kV), plus ISO-7637 transient -250V..+250V on pins 6-7.
+- ambient uses I-grade -40C..85C (p9 header, p21); p8 abs max lists -40C..125C (E-grade), and I-grade rows are used for delay_recessive (125 ns vs E 170 ns) and current_standby (365 uA vs E 465 uA).
+- VREF (pin 5, VDD/2, +/-50 uA) is typed power-out per section 3 (reference output); p8 abs max names RS as Vs.
+- RS is 3-level: <0.3 VDD High-Speed (Table 1-1, p4), 0.4..0.6 VDD Slope-Control (D36, p10), >0.75 VDD Standby/SLEEP (D34, p10); input_current uses D35 200 uA (Table 1-1 also gives -IRS < 610 uA in High-Speed).
+- receiver_threshold uses the first row -2V<V(CANL,CANH)<+7V (0.5..0.9 V, matching Fig. 2-3); -12V..+12V gives 0.4..1.0 V (D17/D18, p9-10), and common_range uses -12..12 V.
+- bus_short takes D14 (VCANH=-5V, 200 mA max); D15 prints -100 (typical) in Max col at +/-40 V and D16 gives CANL 200 mA max. AC #12 likewise prints 20 (typical) in Max col (placed in typical).
+- Normal-mode bus-to-RXD delay is absent (-); AC #11 TbusD2rx(s)=550 ns is Standby only (VRS=+4V). loop_delay uses TtxL2rx(d) at VRS=0V (130 ns; Rs=47 kohm is 250 ns; TtxH2rx(r) is 175 ns at I-temp).
+- Quirks: p9 D13 cites Note 2 (supply-current note) and 40ohm<RL<60ohm; p10 D38 cites -12V<V(CANL,CANH)<+12V for TJ(h); p3 text says nominal 165 C shutdown vs D37 155..180 C; p18 X1/Y1 are in MAX col; p17 uses BSC for e/E/E1/D.

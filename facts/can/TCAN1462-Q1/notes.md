@@ -1,0 +1,10 @@
+- `esd-bus` is `-`: p5 section 6.3 specifies ISO 10605 powered contact discharge (+-8000 V per SAE J2962-2 / IEC 62228-3) and +-15000 V air discharge, not IEC 61000-4-2.
+- `TCAN1462DRQ1` (also SOIC-8 D, p31) lacks the `VIO` supply (pin 5 is NC); `differs` is `-; no VIO` since `vio` is not a family item. `.A` plating variants and DRB (VSON) orderables are omitted per forms.md section 2.
+- `over-supply` on `CANH` counted from `CANL` is `45V` (p5 prints `VDIFF = CANH - CANL` from -45 V to 45 V); `esd-hbm` is `4000V` (lowest across all pins; CANH/CANL are +-10000 V).
+- `watts` is `-`: p7 section 6.7 gives typical average power dissipation (60 mW / 120 mW), not an ambient max rating. `ambient` (-40C..125C) comes from p31 Op temp (p6 section 6.4 gives `TJ` -40C..150C).
+- `data_rate` is `8Mbit/s` (p16, p1 "up to 8Mbps"); p11 FD timing lists `tBIT(TXD)=125ns` (8 Mbps) as characterization-only, not an ISO 11898-2:2016 parameter.
+- `recessive` (`VO(REC)`, p7) prints TYP as `0.5 VCC`, left as `-` per forms.md section 1.5.
+- Switching delays (`delay_dominant`, `delay_recessive`, `delay_receive_dominant`, `delay_receive_recessive`, `loop_delay`) take the first printed row (`VIO = 4.5..5.5 V`) per forms.md section 1.6d; lower `VIO` rails are slower (e.g., `tPROP(LOOP1)` up to 190 ns at 1.71..1.89 V).
+- `current_standby` (p6, devices with `VIO`) combines TYP `0.2uA` (`TJ <= 125C`, only printed TYP) and MAX `5uA` (`TJ <= 150C`, widest range) per forms.md section 1.6c.
+- `lockout` uses `UVCC(F)` (3.5..4 V typ, p7); `UVCC(R)` is 4.2/4.4 V, `UVIO(F)` is 1.4/1.5 V, `UVIO(R)` is 1.6/1.65 V.
+- `input_current` uses `IIL` max magnitude (`200uA` TXD, `20uA` STB, p9; weak internal current-source pull-ups, no ohm value printed). On p39 D0008A, `body_along` is literally printed `[4.81-5.00]` mm (`.189-.197` in).
