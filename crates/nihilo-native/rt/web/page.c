@@ -11,6 +11,10 @@
 
 /* As main() of serve.c before its loop. The greeting lies in the answer. */
 PAGE("begin") void page_begin(void) {
+    nh_page_edges = calloc((size_t)nh_board.pins + 1, sizeof *nh_page_edges);
+    if (!nh_page_edges) {
+        nh_die("out of memory");
+    }
     nh_lay_out();
     greet();
 }
@@ -76,7 +80,49 @@ PAGE("colours") int page_colours(void) {
     return shown.rgb ? 3 : 1;
 }
 
-/* Units of work since the start: which part of the time went into the circuit. */
-PAGE("work") double page_work(void) {
-    return (double)nh_circuit_work(nh_circuit_at(nh_device_at(0)));
+/* Which part takes the time. The clock of a page goes in steps that are long beside most of what a part does. What is
+ * going on when it steps gets the whole step: over a second that comes out right. */
+double page_clock(void) __attribute__((import_module("page"), import_name("clock")));
+bool nh_clocked;
+static double *spent, stepped;
+static const char *running;
+
+static int slot(const char *path) {
+    for (int part = 0; path && part < nh_board.parts; part++) {
+        if (nh_parts[part].path == path) {
+            return part + 1;
+        }
+    }
+    return 0;
+}
+
+void nh_passed(const char *path) {
+    double now = page_clock();
+    if (now != stepped) {
+        spent[slot(running)] += now - stepped;
+        stepped = now;
+    }
+    running = path;
+}
+
+/* From now on, or no longer. */
+PAGE("clocked") void page_clocked(bool on) {
+    if (on) {
+        free(spent);
+        spent = calloc((size_t)nh_board.parts + 1, sizeof *spent);
+        if (!spent) {
+            nh_die("out of memory");
+        }
+        running = NULL;
+        stepped = page_clock();
+    }
+    nh_clocked = on;
+}
+/* What it took since then, in the unit of the clock. -1: the circuit. */
+PAGE("spent") double page_spent(int part) {
+    return spent && part >= -1 && part < nh_board.parts ? spent[part + 1] : 0;
+}
+/* How often this pin was driven otherwise while the time was taken. */
+PAGE("edges") double page_edges(int pin) {
+    return pin >= 0 && pin < nh_board.pins ? (double)nh_page_edges[pin] : 0;
 }

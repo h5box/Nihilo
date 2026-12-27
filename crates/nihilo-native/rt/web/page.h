@@ -14,6 +14,10 @@ extern size_t nh_page_in_at;
 extern uint8_t *nh_page_out;
 extern size_t nh_page_out_size;
 
+/* How often each pin was driven while nh_clocked. */
+extern bool nh_clocked;
+extern uint64_t *nh_page_edges;
+
 /* Pins at which the page listens for a tone. */
 #define NH_TONES 8
 bool nh_tone_watch(int pin);

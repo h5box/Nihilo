@@ -9,7 +9,7 @@ let said = "";
 const text = (at, size) => new TextDecoder().decode(new Uint8Array(x.memory.buffer, at, size));
 const cry = (at, size) => process.stderr.write(text(at, size));
 const end = (code) => process.exit(code);
-const { exports: x } = new WebAssembly.Instance(new WebAssembly.Module(readFileSync(path + ".wasm")), { page: { cry, end } });
+const { exports: x } = new WebAssembly.Instance(new WebAssembly.Module(readFileSync(path + ".wasm")), { page: { cry, end, clock: () => 0 } });
 const wire = new Socket({ fd: 0, readable: true, writable: true });
 const answer = (size) => wire.write(Buffer.from(new Uint8Array(x.memory.buffer, x.answer(), size).slice()));
 x.begin();

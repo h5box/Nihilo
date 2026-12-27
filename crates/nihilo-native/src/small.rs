@@ -3,12 +3,11 @@
 //! The program makes it out of any board by itself, and it is worth nothing before every scenario of the board has been
 //! played with it and in full: [`Apart`] is what differs.
 
-use crate::build::{Image, build_page, build_small};
+use crate::build::{Image, build_small};
 use crate::firmware::Firmware;
 use nihilo_ir::{Design, Diag, Diags, ElementKind, Frame, LogLine, NodeReport, Part, PinRef, SimReport, Unit, format_si};
 use nihilo_lang::Project;
 use serde::Serialize;
-use std::path::PathBuf;
 
 /// Share by which the current of the supply may differ.
 pub const AMPS: f64 = 0.05;
@@ -27,14 +26,8 @@ pub fn build(p: &Project, d: &Design, firmware: &[Firmware]) -> Result<Image, Di
     if lacking.has_errors() { Err(lacking) } else { build_small(p, d, firmware) }
 }
 
-/// The same as a module of WebAssembly for a page.
-pub fn page(p: &Project, d: &Design, firmware: &[Firmware]) -> Result<PathBuf, Diags> {
-    let lacking: Diags = Diags(lacks(d));
-    if lacking.has_errors() { Err(lacking) } else { build_page(p, d, firmware) }
-}
-
 /// Parts for which there is no rule.
-fn lacks(d: &Design) -> Vec<Diag> {
+pub(crate) fn lacks(d: &Design) -> Vec<Diag> {
     let unknown = |k: ElementKind| matches!(k, ElementKind::Bridge | ElementKind::Pmsm | ElementKind::Dcmotor);
     let of = |part: &Part| {
         let e = part.elements.iter().find(|e| unknown(e.kind))?;

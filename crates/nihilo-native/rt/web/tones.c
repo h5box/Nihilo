@@ -24,7 +24,10 @@ bool nh_tone_watch(int pin) {
     return true;
 }
 
+uint64_t *nh_page_edges;
+
 void nh_circuit_drive(nh_circuit *c, nh_time t, int pin, nh_out out) {
+    nh_page_edges[pin] += nh_clocked;
     for (heard_tone *k = heard; k < heard + heard_count; k++) {
         if (k->pin != pin || k->high == (out == NH_HIGH)) {
             continue;

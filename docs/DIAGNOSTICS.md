@@ -3463,6 +3463,9 @@ ones do not know the smallest RISC-V cores. Install them, or let the environment
   `NIHILO_CLANG` names `clang.exe`, with `lld-link.exe`, `ld.lld.exe` and `..\lib\clang` where the archive has them.
 - macOS: `brew install llvm lld`. The clang of Xcode knows no microcontrollers.
 
+`nihilo demo` also needs the target wasm32 (`clang --print-targets` lists it) and the linker `wasm-ld`, which is a part of lld.
+The message says which of the two is missing; the packages above have both.
+
 ### T011 - Interrupted
 
 Whoever started the command no longer waits for its result.

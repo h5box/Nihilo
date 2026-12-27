@@ -15,6 +15,7 @@ mod card;
 mod check;
 mod compare;
 mod decompile;
+pub mod demo;
 mod deploy;
 mod diff;
 mod dressed;
@@ -129,6 +130,8 @@ commands! {
     evolve: Evolve, Effect::Build;
     /// Make the small form of the device, play every scenario with it and in full, and say how fast it is and where the two differ
     small: Small, Effect::Build;
+    /// Write build/demo/index.html, one page on which people press, turn and plug in what the device has, and see and hear it answer
+    demo: Demo, Effect::Build;
     /// Attack the simulated device: supply, sparks, heat, cut power, disturbed buses
     redteam: Redteam, Effect::Build;
     /// Name what can break in the device, every part by itself, in the words that `exclude` takes

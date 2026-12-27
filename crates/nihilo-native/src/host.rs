@@ -34,7 +34,8 @@ const WEB: &[(&str, &str)] = &[
 ];
 
 /// The page has no standard output, no standard input and nothing to begin with but what it asks for.
-const WEB_FLAGS: &[&str] = &["--target=wasm32-unknown-unknown", "-nostdlibinc", "-mbulk-memory", "-msign-ext", "-mnontrapping-fptoint"];
+const WEB_FLAGS: &[&str] =
+    &["--target=wasm32-unknown-unknown", "-nostdlibinc", "-DNH_PAGE", "-mbulk-memory", "-msign-ext", "-mnontrapping-fptoint"];
 
 /// Whoever has clang but not what it needs for a page.
 pub const NO_WEB: &str = "clang compiles for a page if it knows wasm32 (`clang --print-targets` lists it; that of Apple does not) and finds the \

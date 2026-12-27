@@ -371,6 +371,11 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   differ by more, and those two differ in 54. The first was 1.5 to 11 times faster than in full and 9 to 88 times as fast as the clock, the second
   only 1.5 to 3 times and 2 to 5. Other boards have not been tried. Not compared yet: the order in which outputs of a controller turn, and tones, but
   by what the promises of a scenario ask of them.
+- `nihilo demo` makes a page of whatever has a small form: no motors, no machines, one device at a time. The light, the table and the timbre of a
+  sounder are for show, and so is how bright a lamp looks; whether it shines, in what colour, and how high a tone is are computed. A tone is heard
+  at the pins of a controller that drive the sounder; what an amplifier with a chip of its own plays is not heard yet. What a package or a design
+  says about itself stands on the page in its own words, also where the page speaks Chinese. The pace is that of the machine that shows the page:
+  below that of the clock the page says so and names what takes the time.
 - `nihilo replay` explains a difference by one number, one bad joint or one bridge, not by two defects at once or a damaged part. What the firmware
   does not note it cannot see.
 - `nihilo diff` compares sources, not layouts, and of firmware only the number of lines unless told `--measured`.

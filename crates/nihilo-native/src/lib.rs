@@ -20,6 +20,7 @@ pub mod means;
 pub mod names;
 pub mod number;
 pub mod ops;
+pub mod page;
 mod quiet;
 pub mod run;
 pub mod rv32;
