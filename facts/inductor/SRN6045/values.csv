@@ -1,0 +1,11 @@
+part,item,least,typical,most,unit,condition,page
+SRN6045-100M,inductance,-,10,-,uH,-,1
+SRN6045-220M,inductance,-,22,-,uH,-,1
+all,tolerance,-20,-,20,%,-,1
+SRN6045-100M,resistance,-,-,0.0586,ohm,-,1
+SRN6045-220M,resistance,-,-,0.142,ohm,-,1
+all,saturation_drop,-,30,-,%,-,1
+all,heating_rise,-,40,-,C,-,1
+SRN6045-100M,resonance,-,15,-,MHz,-,1
+SRN6045-220M,resonance,-,11,-,MHz,-,1
+all,shield,-,half,-,-,-,1

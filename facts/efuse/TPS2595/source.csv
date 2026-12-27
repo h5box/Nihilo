@@ -1,0 +1,33 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS2595xx 2.7 V to 18 V, 4-A, 34-mΩ eFuse With Fast Overvoltage Protection",,,,,1
+document,SLVSE57C,,,,,1
+revision,C,,,,,1
+date,APRIL 2018,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps2595.pdf,,,,,-
+sha256,cfc9b48209149d478f546f74760e973e3b2510a18987421858424357dc8d7239,,,,,-
+pages,49,,,,,-
+number,TPS259531DSGR,WSON-8,-40C..125C,reel 3000,-,38
+number,TPS259541DSGR,WSON-8,-40C..125C,reel 3000,clamp_voltage=13.55V,39
+number,TPS259571DSGR,WSON-8,-40C..125C,reel 3000,clamp_voltage=-,39
+number,TPS259520DSGR,WSON-8,-40C..125C,reel 3000,clamp_voltage=3.6V after_fault=latch,38
+number,TPS259520DSGT,WSON-8,-40C..125C,reel 250,clamp_voltage=3.6V after_fault=latch,38
+number,TPS259521DSGR,WSON-8,-40C..125C,reel 3000,clamp_voltage=3.6V,38
+number,TPS259521DSGT,WSON-8,-40C..125C,reel 250,clamp_voltage=3.6V,38
+number,TPS259525DSGR,WSON-8,-40C..125C,reel 3000,clamp_voltage=3.6V,38
+number,TPS259525DSGT,WSON-8,-40C..125C,reel 250,clamp_voltage=3.6V,38
+number,TPS259530DSGR,WSON-8,-40C..125C,reel 3000,after_fault=latch,38
+number,TPS259530DSGT,WSON-8,-40C..125C,reel 250,after_fault=latch,38
+number,TPS259531DSGT,WSON-8,-40C..125C,reel 250,-,38
+number,TPS259533DSGR,WSON-8,-40C..125C,reel 3000,enable_active=low,38
+number,TPS259533DSGT,WSON-8,-40C..125C,reel 250,enable_active=low,38
+number,TPS259535DSGR,WSON-8,-40C..125C,reel 3000,-,39
+number,TPS259535DSGT,WSON-8,-40C..125C,reel 250,-,39
+number,TPS259540DSGR,WSON-8,-40C..125C,reel 3000,clamp_voltage=13.55V after_fault=latch,39
+number,TPS259540DSGT,WSON-8,-40C..125C,reel 250,clamp_voltage=13.55V after_fault=latch,39
+number,TPS259541DSGT,WSON-8,-40C..125C,reel 250,clamp_voltage=13.55V,39
+number,TPS259570DSGR,WSON-8,-40C..125C,reel 3000,clamp_voltage=- after_fault=latch,39
+number,TPS259570DSGT,WSON-8,-40C..125C,reel 250,clamp_voltage=- after_fault=latch,39
+number,TPS259571DSGT,WSON-8,-40C..125C,reel 250,clamp_voltage=-,39
+number,TPS259573DSGR,WSON-8,-40C..125C,reel 3000,clamp_voltage=- enable_active=low,40
+number,TPS259573DSGT,WSON-8,-40C..125C,reel 250,clamp_voltage=- enable_active=low,40

@@ -1,0 +1,9 @@
+- TPS259621DDAR (TPS25962x) uses pin 8 OVCSEL for a 3-state pin-selectable overvoltage clamp (analog); TPS259631DDAR (TPS25963x) uses pin 8 OVLO for an adjustable overvoltage lockout divider (input). Both listed parts are auto-retry (*x1); *x0 variants in source.csv are latch-off.
+- Absolute max IN is 21 V across temperature (22 V at TA = 25 C); operating IN on TPS25962x is limited by the chosen OVC option (footnote 1, p. 5).
+- Recommended operating table lists DVDT capacitor voltage rating (4 V min), not pin voltage; DVDT absolute max is 2.5 V. RILM is a resistance (453..7869 ohm).
+- Thermal table (p. 6) gives RthetaJA = 52.7 C/W with EP soldered (119.8 C/W without) and only characterization parameters psiJB/psiJT, not RthetaJB or RthetaJC. No TA-rated power dissipation (watts) is printed.
+- `on_ohms` takes the first printed pair (VIN < 4 V: 97 mohm typ / 143.4 mohm max at -40..125 C); VIN > 4 V (incl. headline 12 V) is 89 / 131 mohm. `shutdown_current` takes VIN >= 4 V (0.4 / 1.132 uA); VIN < 4 V is 0.1 uA max.
+- Current limit equation (p. 22) is RILM = 903 / (ILIM - 0.0112), not I = K/R, so `limit_constant` is `-`. Short-circuit > 1.5x ILIM engages a fast clamp in tSC = 5 us (tLIM = 87 us) rather than opening the FET, so `fast_trip` is `-`.
+- TPS259621DDAR `clamp_voltage` lists the first printed option (ROVCSEL = short: 3.47/3.59/3.7 V, VOVC = 3.83 V typ); 400 kohm gives 5.28/5.45/5.61 V (VOVC 5.69 V) and open gives 13.13/13.58/13.97 V (VOVC 13.77 V).
+- `monitor_gain` lists the first line (IOUT = 0.13 A); at 2 A it is 635.77/657.15/684.05 uA/A. `slope_open` lists the first line (VIN = 2.7 V: 28.9 V/ms); 5 V is 42.7 V/ms and 12 V is 75.1 V/ms.
+- GDVDT unit is printed as V on p. 7 but is dimensionless gain (x21 in block diagram, Eq. 4). Land pattern (p. 46) thermal pad copper is 4.90 x 2.95 mm with a 3.10 x 2.40 mm solder-mask opening; signal pad copper is 2.2 x 0.5 mm (stencil 2.15 x 0.45 mm).

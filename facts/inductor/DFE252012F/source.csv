@@ -1,0 +1,21 @@
+item,value,case,ambient,packing,differs,page
+maker,Murata,,,,,1
+title,Metal Alloy Inductors DFE252012F,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://www.murata.com/~/media/webrenewal/products/inductor/chip/tokoproducts/wirewoundmetalalloychiptype/m_dfe252012f.ashx,,,,,-
+sha256,6175add0e7dc8af340ee6cb7e0e6740226cc12a5de93c05f8ba1015b0503251f,,,,,-
+pages,1,,,,,-
+number,DFE252012F-2R2M=P2,2520,-40C..125C,reel 3000,-,1
+number,DFE252012F-1R0M=P2,2520,-40C..125C,reel 3000,inductance=1.0uH,1
+number,DFE252012F-R33M=P2,2520,-40C..125C,reel 3000,inductance=0.33uH,1
+number,DFE252012F-R47M=P2,2520,-40C..125C,reel 3000,inductance=0.47uH,1
+number,DFE252012F-R68M=P2,2520,-40C..125C,reel 3000,inductance=0.68uH,1
+number,DFE252012F-R82M=P2,2520,-40C..125C,reel 3000,inductance=0.82uH,1
+number,DFE252012F-1R5M=P2,2520,-40C..125C,reel 3000,inductance=1.5uH,1
+number,DFE252012F-3R3M=P2,2520,-40C..125C,reel 3000,inductance=3.3uH,1
+number,DFE252012F-4R7M=P2,2520,-40C..125C,reel 3000,inductance=4.7uH,1
+number,DFE252012F-6R8M=P2,2520,-40C..125C,reel 3000,inductance=6.8uH,1
+number,DFE252012F-8R2M=P2,2520,-40C..125C,reel 3000,inductance=8.2uH,1
+number,DFE252012F-100M=P2,2520,-40C..125C,reel 3000,inductance=10uH,1

@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS2596 2.7 to 19 V, 0.125 to 2-A, 89-mΩ eFuse With Accurate Current Monitor and Fast Overvoltage Protection",,,,,1
+document,SLVSET8A,,,,,1
+revision,A,,,,,1
+date,MAY 2019–REVISED AUGUST 2019,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps2596.pdf,,,,,-
+sha256,66f6bae4494f7bfe7dfdc314e508f0291d9ca1e87265cca9b6fdfeaa5cb19fe9,,,,,-
+pages,47,,,,,-
+number,TPS259621DDAR,SOIC-8-EP,-40C..125C,reel 2500,-,39
+number,TPS259631DDAR,SOIC-8-EP,-40C..125C,reel 2500,overvoltage_rise=1.2V,39
+number,TPS259620DDAR,SOIC-8-EP,-40C..125C,reel 2500,after_fault=latch,39
+number,TPS259620DDAT,SOIC-8-EP,-40C..125C,reel 250,after_fault=latch,39
+number,TPS259621DDAT,SOIC-8-EP,-40C..125C,reel 250,-,39
+number,TPS259630DDAR,SOIC-8-EP,-40C..125C,reel 2500,after_fault=latch overvoltage_rise=1.2V,39
+number,TPS259630DDAT,SOIC-8-EP,-40C..125C,reel 250,after_fault=latch overvoltage_rise=1.2V,39
+number,TPS259631DDAT,SOIC-8-EP,-40C..125C,reel 250,overvoltage_rise=1.2V,39

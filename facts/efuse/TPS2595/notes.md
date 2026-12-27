@@ -1,0 +1,9 @@
+- TPS259531DSGR (5.45 V clamp), TPS259541DSGR (13.55 V clamp), and TPS259571DSGR (no OV clamp) all have auto-retry TSD, active-high EN/UVLO, and open-drain nFLT (no QOD).
+- V_OVC clamp thresholds are 5.5/5.7/5.9 V (31) and 13.3/13.7/14.3 V (41, p. 7); overvoltage_rise/fall are - because they clamp rather than disconnect (only TPS259573 has OVLO).
+- amps uses 4 A (TJ = -40..125 C); p. 5 also lists 5 A at TJ = -40..105 C (guaranteed by design, not production tested). OUT abs max pulse < 1 us is -1.2 V; TJ,MAX is internally limited.
+- EN/UVLO max operating is 6 V (for VIN > 6 V, use a divider, p. 5 fn. 2). TPS2595x5 (3..18 V, QOD) differs in VIN min and pin 6; .A/G4 plating rows omitted from source.csv.
+- on_ohms uses VIN = 4..18 V (34 mohm typ at 25 C, 53 mohm max at -40..125 C); for VIN = 2.7..4 V, R_ON is 36 mohm typ / 58 mohm max (p. 7).
+- shutdown_current uses VIN <= 5 V (0.04 uA typ) for 31 and 5 V < VIN <= 18 V (0.45 uA typ, 2 uA max) for 41/71 per p. 7 header test VIN (5 V vs 12 V).
+- limit_constant is -: p. 21 Eq. 4 is R_ILM = 2000 / (I_LIMIT - 0.04) (nonzero offset). R_ILM short-to-GND test gives I_CB = 3 A typ (p. 7); t_LIM = 250 us typ (fast_delay uses t_SC = 5 us).
+- slope_open uses first SR_ON row (VIN = 3.3 V: 16.3 V/ms); 5 V is 21.9 V/ms and 12 V is 38.2 V/ms (t_R 157/179/248 us, p. 8). monitor_gain uses first row (I_OUT = 4 A).
+- reverse is diode per the single-FET body diode shown in p. 18 §8.2; source.csv differs uses V_CLAMP typ (p. 7) rather than V_OVC (p. 3 Table 5).

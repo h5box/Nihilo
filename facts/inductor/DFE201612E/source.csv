@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Murata,,,,,1
+title,Metal Alloy Inductors DFE201612E,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://www.farnell.com/datasheets/2339714.pdf,,,,,-
+sha256,940173b5c4ec3103b1e3f9d50586264b608c08e0172314bf48b950e77be9b0ac,,,,,-
+pages,1,,,,,-
+number,DFE201612E-2R2M=P2,2016,-40C..125C,reel 3000,-,1
+number,DFE201612E-1R0M=P2,2016,-40C..125C,reel 3000,inductance=1.0uH,1
+number,DFE201612E-R24M=P2,2016,-40C..125C,reel 3000,inductance=0.24uH,1
+number,DFE201612E-R33M=P2,2016,-40C..125C,reel 3000,inductance=0.33uH,1
+number,DFE201612E-R47M=P2,2016,-40C..125C,reel 3000,inductance=0.47uH,1
+number,DFE201612E-R68M=P2,2016,-40C..125C,reel 3000,inductance=0.68uH,1
+number,DFE201612E-1R5M=P2,2016,-40C..125C,reel 3000,inductance=1.5uH,1
+number,DFE201612E-4R7M=P2,2016,-40C..125C,reel 3000,inductance=4.7uH,1

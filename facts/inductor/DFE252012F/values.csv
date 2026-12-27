@@ -1,0 +1,10 @@
+part,item,least,typical,most,unit,condition,page
+DFE252012F-2R2M=P2,inductance,-,2.2,-,uH,-,1
+DFE252012F-1R0M=P2,inductance,-,1.0,-,uH,-,1
+all,tolerance,-20,-,20,%,-,1
+DFE252012F-2R2M=P2,resistance,-,68,82,mohm,-,1
+DFE252012F-1R0M=P2,resistance,-,33,40,mohm,-,1
+all,saturation_drop,-,30,-,%,-,1
+all,heating_rise,-,40,-,C,-,1
+all,resonance,-,-,-,-,-,-
+all,shield,-,yes,-,-,-,1
