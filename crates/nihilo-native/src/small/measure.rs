@@ -50,6 +50,8 @@ pub struct Quiet<'a> {
     pub runs: &'a [(SimReport, SimReport)],
     /// In full, of [`measuring`].
     pub measure: &'a [SimReport],
+    /// The first scenario in full with fine tolerances, as [`super::Runs::fine`]: before the first pulse it is one of the full runs.
+    pub fine: Option<&'a SimReport>,
 }
 
 /// How many numbers lie beyond the range of the full runs and one step at either end.
@@ -108,7 +110,7 @@ pub fn numbers(d: &Design, quiet: &Quiet) -> Apart {
     let fulls: Vec<&SimReport> = quiet.runs.iter().map(|(full, _)| full).collect();
     out.wrong.clear();
     for (i, (full, small)) in quiet.runs.iter().enumerate() {
-        let others: Vec<&SimReport> = fulls.iter().copied().filter(|r| !std::ptr::eq(*r, full)).collect();
+        let others: Vec<&SimReport> = fulls.iter().copied().filter(|r| !std::ptr::eq(*r, full)).chain(quiet.fine).collect();
         let more = against(d, full, small, &others, only(Which::BeforePulses));
         let when = if i == 0 { 0.0 } else { LATER.get(i - 1).map_or(0.0, |t| t * 1e6) };
         out.wrong.extend(more.wrong.into_iter().map(|w| if i == 0 { w } else { format!("with all {when} us later, {w}") }));

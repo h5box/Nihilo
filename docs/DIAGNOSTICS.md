@@ -1834,7 +1834,7 @@ bridge is known by the `bridge` port of its driver, at outputs of a controller t
 
 Behind the first pulse of a bridge the control of a motor carries some tenths of a step of noise into the current, and even two full runs whose events lie some
 microseconds apart cannot be held against each other reading by reading. So for a device with a `bridge` port at a controller what a converter tells, and the numbers in texts and frames, are
-compared with every stimulus `noise` at 0 in both forms; all the rest is compared with the noise on, as above. Before the first pulse the numbers are held to the same range. Behind it four more full
+compared with every stimulus `noise` at 0 in both forms; all the rest is compared with the noise on, as above. Before the first pulse the numbers are held to the same range, that of the full runs with coarse tolerances at the four moments and of the one with fine ones at the first. Behind it four more full
 runs measure, with all events 156.25, 218.75, 593.75 and 781.25 us later, between those four in each of these periods. Over all pins and moments together the small runs may have twice as many
 numbers beyond the range of the four full runs and one step as the measuring runs have, and none more than one step farther out than the farthest of those; none if those
 have none. `nihilo small` writes both counts, which say how sharp this comparison is.
