@@ -1,0 +1,10 @@
+- Source is Analog Devices Rev. L (5/2020, 24 datasheet pages + 1 X-On cover sheet = 25 PDF pages).
+- Electrical items are from Table 1 (VS = 5.0 V, p4, printed first); Table 2 (VS = 2.7 V, p5) has lower GBP (2 MHz typ), smaller ISC (±10/±15 mA), and slightly lower ISY (0.75 mA typ).
+- `operating` on V+ is 2.7V..5.5V from Table 1/2 PSRR test conditions (p4/p5); p1 prose says operation is specified from 2.7 V to 5 V (±1.35 V to ±2.5 V). `V-` is `power-in` with no separate ground-referenced limit.
+- Table 3 (p6) lists Input Voltage as GND - 0.3 V to VS + 0.3 V (`over-supply` 0.3V counted from `V+`), plus differential input voltage ±5.0 V (or supply, whichever is less); p17 warns to limit overvoltage diode current to <5 mA.
+- `amps` is `-` because Table 3 gives only Output Short-Circuit Duration = Indefinite (no continuous rating); Table 1 lists IO = ±30 mA typ at 25 °C (±15 mA over temp). `short_source`/`short_sink` use 25 °C min ±25 mA because the temp row gives only ±40 mA typ.
+- `esd-hbm` is `-` for `AD8628ARTZ-REEL7` (Table 3 prints HBM only for AD8628 8-lead SOIC ±7000 V, not 5-lead SOT-23) and 4000V for `AD8629ARZ-REEL7` (8-lead SOIC ±4000 V).
+- `theta_jc_bottom` is `-` for both packages because neither RJ-5 nor R-8 has an exposed metal pad below (Table 4 prints theta-JC = 146 C/W for RJ-5 and 43 C/W for R-8).
+- Per Rule 6c, `gain` takes typ 145 dB (25 °C) and least 120 dB (-40..+125 °C; 25 °C min is 125 dB, hot typ is 135 dB). `swing_high` subtracts Table 1 VOH from 5.0 V.
+- `load_capacitance` is `-` (p10 plots show CL = 50 pF test conditions only, no max gain-1 capacitive load stated).
+- Ordering guide (p22) includes automotive `W` models in RJ-5/R-8 with a note that specs may differ; no reel quantities are printed, so `packing` is `-`.

@@ -1,0 +1,10 @@
+- Supply ratings `VS = (V+) - (V-)` are recorded at `V+` (`40V` abs max from `±20 V` / `40 V single supply`; `4.5V..36V` recommended); `V-` has `-`.
+- Abs max `Output short circuit` says `Continuous` with no current number (`amps` is `-`); `±65 mA` is `ISC` in `6.7`/`6.8` (`short_source`/`short_sink`).
+- Abs max input `Common-mode` is `(V-) - 0.5 V` to `(V+) + 0.5 V`: `over-supply` captures `+0.5 V` above `V+` (`counts_from` uses `pin=+IN/-IN` form so `facts.py:290` `.strip("-")` keeps `-IN`); lower bound, diff max `(V+) - (V-) + 0.2 V`, and input current `±10 mA` are not fixed pin-to-GND limits.
+- Abs max `Temperature` lists `Operating range` `-55°C..150°C` separately from `Junction` max `150°C`. No `watts` rating is printed; `RθJC(bot)` is `N/A`.
+- `values.csv` uses section `6.7` (`VS = ±4 V to ±18 V`, p8-9). In `6.8` (`±2.25 V to ±4 V`, p10-11), `AOL` is lower (`110/120 dB` at 25°C, `100/114 dB` over `-40..125°C` at `2 kΩ`) and DBV `offset_drift` max is `1.1 uV/C` (vs `1.0 uV/C`).
+- `offset_hot` uses `-40°C..125°C` (`±10 typ, ±75 max`); `0°C..85°C` is `±8 typ, ±50 max`. `offset_drift` differs by package: DBV (`OPA192IDBVR`) vs D (`OPA2192IDR`).
+- `gain` uses the first load (`RLOAD = 2 kΩ`: `114 dB` min over `-40..125°C`, `134 dB` typ at 25°C); `RLOAD = 10 kΩ` is `126/140 dB` (25°C) and `120/134 dB` (`-40..125°C`).
+- `supply_current` takes `1 mA` typ (25°C) and `1.5 mA` max (`-40..125°C`; 25°C max is `1.2 mA`). `load_capacitance` (`1 nF` max, unity gain, pure capacitive load) is from section 8.3.5 text (p26); table says "See Typical Characteristics".
+- `shutdown_temperature` (`140°C`) is `Thermal protection` typ (p9, p26); release/hysteresis are not given. ESD CDM: `±1000 V` (OPA192), `±750 V` (OPA2192).
+- `source.csv` keeps only `SOT-23-5` (DBV) and `SOIC-8` (D, 8-pin) from the 10-Nov-2025 addendum (p39-40), omitting `.B`/`G4` variants. `D0008A` controlling units are inches; mm values in brackets are recorded.

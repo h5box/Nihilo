@@ -1,0 +1,22 @@
+item,value,case,ambient,packing,differs,page
+maker,Analog Devices,,,,,1
+title,Zero-Drift Single-Supply Rail-to-Rail Input/Output Operational Amplifier,,,,,1
+document,-,,,,,-
+revision,L,,,,,1
+date,5/2020,,,,,2
+address,https://xonstorage.z8.web.core.windows.net/pdf/analogdevices_ad8628aujzreel_apr22_xonlink.pdf,,,,,-
+sha256,ba3fb480b6f693d2bb8b3e420e049b5480772db1e431044f68d7cab61e3740b7,,,,,-
+pages,25,,,,,-
+number,AD8628ARTZ-REEL7,SOT-23-5,-40C..125C,-,-,22
+number,AD8629ARZ-REEL7,SOIC-8,-40C..125C,-,amplifiers=2,22
+number,AD8628ARTZ-R2,SOT-23-5,-40C..125C,-,-,22
+number,AD8628WARTZ-RL,SOT-23-5,-40C..125C,-,-,22
+number,AD8628WARTZ-R7,SOT-23-5,-40C..125C,-,-,22
+number,AD8628ARZ,SOIC-8,-40C..125C,-,-,22
+number,AD8628ARZ-REEL,SOIC-8,-40C..125C,-,-,22
+number,AD8628ARZ-REEL7,SOIC-8,-40C..125C,-,-,22
+number,AD8628WARZ-R7,SOIC-8,-40C..125C,-,-,22
+number,AD8629ARZ,SOIC-8,-40C..125C,-,amplifiers=2,22
+number,AD8629ARZ-REEL,SOIC-8,-40C..125C,-,amplifiers=2,22
+number,AD8629WARZ-RL,SOIC-8,-40C..125C,-,amplifiers=2,22
+number,AD8629WARZ-R7,SOIC-8,-40C..125C,-,amplifiers=2,22
