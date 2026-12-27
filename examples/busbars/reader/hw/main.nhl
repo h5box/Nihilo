@@ -10,6 +10,7 @@ use fuse/0451
 use connector/plug-3mm81
 use display/oled-096
 use world/bench-touch
+use my/line
 
 device Reader {
     brief "Reads busbar thermometers over Modbus and shows the hottest"
@@ -69,6 +70,11 @@ device Reader {
         supply: Source
         supply.P -- feed.P1
         supply.N -- feed.P2
+        bars: Modules
+        bars.P24 -- line.P1
+        bars.GND -- line.P2
+        bars.A -- line.P3
+        bars.B -- line.P4
     }
 
     board {
@@ -89,10 +95,31 @@ device Reader {
     limits { quantity 1; cost 80USD; ambient -10C..60C; supply-current 1.5A }
 }
 
+// All sixty answer, and one of them is hot. The volts of the line are those of a supply that keeps its 24 V to 5 %, less what fuse and tracks take
+// at 0.9 A.
+scenario reads for 3s {
+    judge
+    expect volts V3V3 3.2V..3.4V from 50ms
+    expect volts line.P1 22.5V..25.3V from 50ms
+    expect oled "60 of 60" by 3s
+    expect oled "No 27: 85.0" by 3s
+}
+
+// Another bar gets hot, and the last twenty modules lose the line. Who misses two turns of 2 s is told, after the round in which they went missing.
+scenario changes for 14s {
+    at 3s set bars.hottest 38
+    at 7s set bars.answering 40
+    expect oled "No 38: 85.0" by 7s
+    expect oled never "silent" to 7s
+    expect oled "40 of 60" by 14s
+    expect oled "silent 41 42 +18" by 14s
+}
+
 // Alone nobody answers, and it says so.
 scenario alone for 7s {
+    set bars.answering 0
     expect volts V3V3 3.2V..3.4V from 50ms
-    expect volts line.P1 23V..24.5V from 50ms
+    expect volts line.P1 22.5V..25.3V from 50ms
     expect oled "0 of 60" by 7s
     expect oled "silent 1 2 +58" by 7s
 }

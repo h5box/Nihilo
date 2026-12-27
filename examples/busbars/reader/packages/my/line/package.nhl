@@ -1,0 +1,38 @@
+package "1.0.0"
+brief "The line behind the reader with all its thermometers: what a workbench without sixty modules needs"
+
+// Written from the Modbus documents, apart from the firmware of the module, which examples/busbars/four plays for real.
+part Modules {
+    class harness
+    brief "Up to sixty busbar thermometers with the addresses from 1 on, their 60 m of cable and the resistor at its end"
+    param baud baud 9600baud
+    param volts voltage 3.3V
+    stimulus answering 60 0..60 passing "how many are there: those with the addresses from 1 to this one answer, the others are silent"
+    stimulus hottest 27 1..60 passing "the address whose bar is hotter than the others, which have 45.0 C"
+    stimulus degrees 85 45..125 passing "what that bar has, in C"
+    pin 1 A analog
+    pin 2 B analog
+    pin 3 GND ground
+    pin 4 P24 power-in
+    // Inside, between the controllers of the modules and their transceivers; nothing is connected here.
+    pin 5 TX output drive 50ohm
+    pin 6 RX input vih 2V vil 0.8V
+    pin 7 D input vih 2V vil 0.8V
+    pin 8 R output drive 50ohm
+    port own uart { tx TX; rx RX }
+    port inside uart { tx D; rx R }
+    port wires rs485 { a A; b B }
+    model {
+        resistor out TX D ohms 1ohm
+        resistor back R RX ohms 1ohm
+        // Sixty receivers of an eighth of a unit load, 96 kohm each (THVD2450)
+        resistor in_a A GND ohms 1.6kohm
+        resistor in_b B GND ohms 1.6kohm
+        resistor end A B ohms 120ohm
+        // 60 m at 50 to 100 pF/m between the wires
+        capacitor c A B farads 4.5nF
+        // Sixty times the 15 mA that a module may take
+        load all P24 GND amps 900mA volts_min 6V
+    }
+    behavior "modules.c" { symbol modules }
+}
