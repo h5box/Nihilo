@@ -198,7 +198,8 @@ def merge(parts, name, shop):
     """The lines of one part of the package, and its catalog if it has one."""
     first = parts[0]
     atoms = {key: [part.atoms[key] for part in parts] for key in first.atoms}
-    columns = {key: texts for key, texts in atoms.items() if len(set(texts)) > 1}
+    # In a part with a catalog each parameter is a column of it.
+    columns = {key: texts for key, texts in atoms.items() if len(set(texts)) > 1 or (len(parts) > 1 and key in first.always)}
     if len(parts) > 1 and not any(key in columns for key, _ in first.params) and any(line.startswith("param") for line in first.extra):
         # What a catalog is searched by comes first; here nothing but the order number tells its rows apart.
         first.params = [("version", "text")] + first.params

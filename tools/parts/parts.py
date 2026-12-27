@@ -60,6 +60,14 @@ def package(home, shop):
             if row is rows[0]:
                 raise
             notes.append("%s is left out, %s: %s" % (row["value"], type(why).__name__.lower(), why))
+    # A table has `_` for a blank, and some numbers have a real one: only who has seen what is ordered knows.
+    exact = {row["number"]: row["mpn"] for row in shop if row.get("mpn")}
+    for part in parts:
+        number = part.product.number
+        if number in exact:
+            part.brief, part.product.number = part.brief.replace(number, exact[number]), exact[number]
+    shop = [dict(row, number=exact.get(row["number"], row["number"])) for row in shop]
+    rows = [dict(row, value=exact.get(row["value"], row["value"])) for row in rows]
     unread = sheet.open_cells()
     if unread:
         notes.append("not needed, and still open: " + ", ".join(dict.fromkeys(unread)))

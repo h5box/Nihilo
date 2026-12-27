@@ -488,6 +488,8 @@ class Tables(unittest.TestCase):
         for old, new, why in (("joined,-,1-2/3-4", "joined,-,-", Missing), ("closes,-,1-3", "closes,-,?", Open), ("kind,-,button", "kind,-,slide", Missing), ("momentary,-,yes", "momentary,-,no", Missing)):
             with self.subTest(old), Changed("switch/KEY4", "values.csv", old, new) as home, self.assertRaises(why):
                 written(home)
+        with Changed("switch/KEY4", "values.csv", "all,force", "all,cycles,-,200000x,-,-,1\nall,force") as home:
+            self.assertIn("param presses number 200000", written(home)["package.nhl"])
         with Changed("switch/KEY4", "values.csv", "force,-,1.6N", "force,-,160gf") as home:
             self.assertIn("push button, 1.57 N", written(home)["package.nhl"])
 
@@ -537,6 +539,24 @@ class Tables(unittest.TestCase):
                 written(home)
         with self.assertRaisesRegex(Missing, "who sells"):
             parts.package(os.path.join(EXAMPLES, "cell/ROUND1"), [])
+
+    def test_what_a_catalog_has_in_common_is_a_column_too(self):
+        """A parameter with a value beside a catalog is refused: E023."""
+        rows = [{"number": number} for number in ("KEY4-160", "KEY4-260")]
+        with Changed("switch/KEY4", "values.csv", "all,force", "all,cycles,-,200000x,-,-,1\nall,force") as home:
+            text = parts.package(home, rows)[1]
+        self.assertIn("mpn,newtons,presses\nKEY4-160,1.6,200000\nKEY4-260,2.6,200000", text["key4.csv"])
+        self.assertIn("param presses number\n", text["package.nhl"])
+
+    def test_an_order_number_is_written_as_its_maker_writes_it(self):
+        """The tables have `_` for a blank, and some numbers have a real one: the shop's list says which it is."""
+        with Changed("switch/KEY4", "source.csv", "KEY4-160", "KEY4_160_LFS") as home:
+            row = {"number": "KEY4_160_LFS", "mpn": "KEY4 160 LFS", "lcsc": "C1", "usd": "1:0.1", "as_of": "2026-12-27"}
+            text = parts.package(home, [row])[1]["package.nhl"]
+            self.assertIn('mpn "KEY4 160 LFS"; lcsc "C1"', text)
+            self.assertIn('brief "KEY4 160 LFS, push', text)
+            self.assertNotIn("_160", text)
+            self.assertIn('mpn "KEY4_160_LFS"', parts.package(home, [dict(row, mpn="")])[1]["package.nhl"])
 
     def test_a_varistor_goes_through_the_points_of_its_curve(self):
         """Each of its branches with both of its diodes, against the numbers of the drawing."""
