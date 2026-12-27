@@ -26,7 +26,7 @@ sha256 = "0594558817e5ee2bb912acb64d78979bdecd48a3b7d225992db04748497d68da"
 
 [packages."monitor/tps3823"]
 version = "1.0.0"
-sha256 = "d3b2b84699a21a70e833d8de8bb1b4bf9ea58ae544d0e81fa20c0e2f42e658b8"
+sha256 = "2956c51db703f60748b451b502781c7f9c2be8cb0694df2ed02db8e13428cade"
 
 [packages."my/boot-key"]
 version = "1.0.0"
@@ -50,7 +50,7 @@ sha256 = "db2a9a012b301e2b844f29c40cf30b62135cda76a95dd9f34e9afe4877802b8c"
 
 [packages."protection/tpd2s701"]
 version = "1.0.0"
-sha256 = "de321c8fc4451a2875517ba8985fb59f43858aa1f89c02a05419236b9c272617"
+sha256 = "b90f44059e4373e168bb749a815469dac7e48920ddcd5f4c769914c244cfc2e3"
 
 [packages."world/bench-load"]
 version = "1.0.0"

@@ -1055,6 +1055,24 @@ fn an_unplaced_capacitor_is_offered() {
     assert!(d.part_by_path("mcu.c_vdd").is_none());
 }
 
+/// An amplifier with one supply has its lower pin on ground: a capacitor from there to ground would be one of a net to itself.
+#[test]
+fn a_supply_pin_on_ground_gets_no_capacitor() {
+    let package = "package \"1.0.0\"\nbrief \"t\"\npart Amp {\nclass logic\nbrief \"t\"\npin 1 VEE power-in operating -18V..0V\n\
+         pin 2 VCC power-in operating 3V..18V\nneed decoupling VCC 100nF within 5mm\nneed decoupling VEE 100nF within 5mm\n\
+         source { mpn \"A-1\"; cpl 0deg; maker \"t\"; lcsc \"C1\"; price 0.01USD; as-of \"2026-07-28\" }\n\
+         footprint \"d\" { dual 2 pitch 0.8mm span 1.4mm pad 0.5mm x 0.3mm }\n}\n";
+    let made = |vee: &str| {
+        let source =
+            device("V5 -- a.VCC\nnet VN -5V\na: Amp\nN -- a.VEE").replace("N -- a.VEE", vee).replace(HEAD, &format!("{HEAD}use a/amp\n"));
+        let c = run_with(&[("a/amp", package.into())], &source);
+        let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+        (d.part_by_path("a.c_vcc").is_some(), d.part_by_path("a.c_vee").is_some())
+    };
+    assert_eq!(made("GND -- a.VEE"), (true, false));
+    assert_eq!(made("VN -- a.VEE"), (true, true));
+}
+
 /// 10 nF are not on the line of the assembler, 100 nF are: where both are wanted, one kind is bought. With the real catalog.
 #[test]
 fn a_capacitor_is_like_the_others() {

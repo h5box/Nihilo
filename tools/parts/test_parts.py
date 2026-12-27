@@ -292,6 +292,54 @@ class Tables(unittest.TestCase):
         sizes = [tuple(float(v[:-2]) for v in re.findall(r"[\d.]+mm", line)[:2]) for line in found[1:]]
         self.assertAlmostEqual(sum(w * h for w, h in sizes) / (3.8 * 4.5), case.COVER, places=2)
 
+    def test_an_input_may_go_as_low_as_the_negative_supply(self):
+        """A document counts from V-, the package from ground: at -18 V below, -18.5 V harm nothing."""
+        with Changed("op-amp/AMP36", "limits.csv", "all,operating", "all,absolute,IN+ A IN- A IN+ B IN- B,-0.5V,-,1\nall,over-supply,IN+ A IN- A IN+ B IN- B,-,0.5V,1\nall,operating") as home:
+            text = written(home)["package.nhl"]
+        self.assertEqual(text.count("absolute -18.5V.. over-supply 0.5V"), 4)
+        # Nor does the simulation find a diode from an output to ground.
+        self.assertEqual(len(re.findall(r"pin \d+ OUT[AB] analog absolute -18V\.\. *\n", text)), 2)
+        self.assertIn("absolute -0.5V.. over-supply 0.5V", written(os.path.join(EXAMPLES, "op-amp/AMP5"))["package.nhl"])
+
+    def test_a_swing_belongs_to_the_supply_it_was_measured_at(self):
+        """100 mV with 10 kohm on the middle of 36 V, where 1.8 mA flow, are 56 ohm; at 5 V they would be 400."""
+        text = written(os.path.join(EXAMPLES, "op-amp/AMP36"))["package.nhl"]
+        self.assertAlmostEqual(number(re.search(r" ohms (\S+)", text).group(1)), 0.1 / (17.9 / 1e4), delta=0.5)
+        with Changed("op-amp/AMP36", "values.csv", "250mV,rl=10kohm", "250mV,rl=10kohm vs=5V") as home:
+            text = written(home)["package.nhl"]
+        self.assertAlmostEqual(number(re.search(r" ohms (\S+)", text).group(1)), 0.1 / (2.4 / 1e4), delta=5)
+
+    def test_an_input_with_a_clamp_and_no_highest_voltage_has_a_limit(self):
+        """Such documents name a current for what stands more than a diode beyond the supply: 5 V at a gate of 3.3 V is not harmless."""
+        with Changed("logic/BUF4", "limits.csv", "VCC 1A 2A 3A 4A 1OE 2OE 3OE 4OE,-0.5V,7V", "VCC,-0.5V,7V") as home:
+            pins = [line for line in written(home)["package.nhl"].splitlines() if re.match(r" *pin .* input ", line)]
+        self.assertEqual(len(pins), 8)
+        for line in pins:
+            self.assertIn("absolute -0.5V.. over-supply 0.5V", line)
+
+    def test_the_slope_of_every_amplifier_is_looked_at(self):
+        """Also where the slew rate and the bandwidth have a like share in it."""
+        for slew, times in (("10V/us", 1), ("4V/us", 1), ("40V/us", 1)):
+            with self.subTest(slew), Changed("op-amp/AMP36", "values.csv", "10V/us", slew) as home:
+                self.assertEqual(len(re.findall(r"expect volts O11_1 .* from \S+us to \S+us", written(home)["test/main.nhl"])), times)
+
+    def test_a_drain_of_several_lands_counts_whole(self):
+        """The copper of a power case is often drawn as a block with ears: the case lies in the middle of all of it."""
+        lands = [("1", -2.8, 0.6, 1.0, 0.7), ("2", -2.8, -0.6, 1.0, 0.7), ("EP", 0.7, 0.0, 4.0, 4.5), ("EP", 3.0, 1.5, 0.6, 0.7), ("EP", -0.5, -2.5, 0.9, 0.5)]
+
+        class Drawn:
+            def of(self, _):
+                return [dict(zip(("pad", "x", "y", "width", "height", "drill"), [pad] + [str(v) for v in at] + ["-"])) for pad, *at in lands]
+
+            def told(self, text, _):
+                return None if text == "-" else text
+
+            def text(self, _):
+                return None
+
+        pads = case.turned(Drawn(), ["1", "2", "EP"])
+        self.assertAlmostEqual(min(p[1] - p[3] / 2 for p in pads), -max(p[1] + p[3] / 2 for p in pads))
+
     def test_a_case_with_a_tab_lies_on_its_metal(self):
         """TO-263: the legs reach out of the case on one side, and its back lies where the copper of the tab ends."""
 

@@ -5,7 +5,7 @@
 //! `rt/windows/`, the names it exports below.
 
 use crate::cc::{Built, Cc, HOST_FLAGS, Key};
-use nihilo_ir::Diags;
+use nihilo_ir::{Diag, Diags};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -365,8 +365,11 @@ impl Host {
                 let library: Vec<_> = of_musl.chain([(own.join("base.c"), flags.clone())]).collect();
                 let mut all = objects.to_vec();
                 all.extend(cc.objects(&library, Key::Path)?.into_iter().map(|b| b.path));
+                let linker = cc.wasm_linker()?.map_err(|what| Diag::error("T010", format!("clang {what}")).help(NO_WEB))?;
+                let linker = format!("-fuse-ld={}", linker.display());
                 let flags = [
                     "--target=wasm32-unknown-unknown",
+                    &linker,
                     "-nostdlib",
                     "-Wl,--no-entry",
                     "-Wl,-z,stack-size=1048576",

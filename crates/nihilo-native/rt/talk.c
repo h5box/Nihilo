@@ -2206,6 +2206,7 @@ static bool is_alone(const nh_device *d, int pin) {
 }
 
 void nh_eye(nh_device *d, int net) {
+    nh_circuit_look_at(nh_circuit_at(d), net);
     if (net >= 0) {
         eyed_at(d)[net / 64] |= 1ull << net % 64;
         return;

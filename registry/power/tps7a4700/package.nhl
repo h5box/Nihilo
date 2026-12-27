@@ -2,6 +2,7 @@ package "1.0.0"
 brief "1 A low-noise regulator, 1.4 to 20.5 V set by eight pins, from up to 35 V, VQFN-20"
 use passive
 
+// By its revision history SBVS204G (May 2026) changes no number here.
 // Texas Instruments SBVS204F (TPS7A4700), pages 4 to 8 and 11 to 19. Typical values. The output is 1.4 V and what the
 // pins add that are tied to ground: 0.1 V for P0V1, and so on to 6.4 V for each of P6V4_1 and P6V4_2; the others stay
 // open. The capacitor at NR sets how slowly it starts, 65 ms with 1 uF and 5 V. The capacitors at OUT: 10 uF at least,

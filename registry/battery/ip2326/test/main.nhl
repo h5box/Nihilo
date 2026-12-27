@@ -141,6 +141,19 @@ scenario trickle for 40ms {
     expect volts STAT 3V.. from 35ms
 }
 
+// The same 100 mA where it has to step up for them: some periods with current, and pauses.
+scenario trickle-above-the-input for 30ms {
+    set r1.ohms 0.5
+    set riset.ohms 90000
+    set rntc.ohms 51000
+    set pack.low 2.85V
+    set pack.high 2.85V
+    at 20ms set pack.low 2.72V over 1ms
+    at 20ms set pack.high 2.72V over 1ms
+    expect current pack 90mA..110mA from 15ms to 20ms
+    expect current pack 90mA..110mA from 26ms
+}
+
 // 0.1 V below the voltage of a full battery only little flows; above it nothing, and 30 s later the charge ends. It
 // begins again below 8 V.
 scenario full for 31.2s {

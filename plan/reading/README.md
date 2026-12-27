@@ -45,15 +45,15 @@ Parts in [elsewhere.csv](elsewhere.csv) are read by others or stand in the regis
 
 ## With helpers
 
-If you can send out helpers that work beside you in the same clone, take four and have four parts read at once:
+If you can send out helpers that work beside you in the same clone, take eight and have eight parts read at once:
 
-    python3 plan/reading/facts.py next N facts/ 4
+    python3 plan/reading/facts.py next N facts/ 8
 
-names your next four parts and lays out their forms, one for each helper. When somebody is done, ask again with the same line: what the others
+names your next eight parts and lays out their forms, one for each helper. When somebody is done, ask again with the same line: what the others
 are still at is "begun", the new one is free. You read no part yourself then. You hand out, check, commit and push, and nobody waits for
 you; when nothing is to be done, take the second look (below).
 
-With two helpers or one, read a part yourself as well: `next N facts/ 3` or `2`.
+If you can send out no more than four at a time, take four and write `4`. With two helpers or one, read a part yourself as well: `next N facts/ 3` or `2`.
 
 - What a helper is told: the name of its part, and to read this page from "For each part" to "What stays closed", then forms.md, sections 1 to 9 and the section of the
   family, and to keep to it; to write below `facts/<family>/<NAME>/` and nowhere else; no git; at the end to say whether the check finds a fault, or
@@ -63,8 +63,10 @@ With two helpers or one, read a part yourself as well: `next N facts/ 3` or `2`.
 - Before you commit a helper's part, open its document at three numbers of your choice: one of `limits.csv`, one of a drawing (`case.csv` or
   `lands.csv`), one of the list of order numbers in `source.csv`. Those are what readers have differed in most. If one is wrong, a fresh helper reads the part from the
   beginning and does not see the first form.
+- If three finished parts wait for you to open their documents, let a helper who has not read them do it: tell it which three numbers to look for
+  and not what the form says, and compare its answer with the form yourself. No part is committed without that.
 - `missing.csv`, commits and pushes are yours alone.
-- The pauses that a site wants are for all together: with four at work each waits four times as long.
+- The pauses that a site wants are for all together: with eight at work each waits eight times as long.
 - The second look goes to one who has not read that part the first time.
 - Take a fresh helper after three parts at the latest. Who has many datasheets in mind mixes them up.
 
@@ -151,3 +153,8 @@ reader against packages that were read before.
 Between two runs with the same `DIR`, `python3 plan/reading/decide.py DIR` writes under `decided` what a rule of forms.md settles by itself (the same number under
 `1.8V` and under `1.65V..1.95V`, the legs of a shell under two names, `no` against `-`), and the few that the coordinator has looked up. On 26 December, at
 22:36 UTC, 107 of the 141 parts that two readers had finished were without a question. Each number that was looked up stands in decide.py with its page.
+
+## Left out for now
+
+- CSD19538Q3A: every page of its present sheet, SLPS583B, is marked "TI Information - Selective Disclosure", though anyone can fetch it. No package
+  before there is an edition without that mark.

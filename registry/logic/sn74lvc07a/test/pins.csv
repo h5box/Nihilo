@@ -1,0 +1,15 @@
+part,pad,name,kind
+Sn74lvc07a,1,1A,input
+Sn74lvc07a,2,1Y,open-drain
+Sn74lvc07a,3,2A,input
+Sn74lvc07a,4,2Y,open-drain
+Sn74lvc07a,5,3A,input
+Sn74lvc07a,6,3Y,open-drain
+Sn74lvc07a,7,GND,ground
+Sn74lvc07a,8,4Y,open-drain
+Sn74lvc07a,9,4A,input
+Sn74lvc07a,10,5Y,open-drain
+Sn74lvc07a,11,5A,input
+Sn74lvc07a,12,6Y,open-drain
+Sn74lvc07a,13,6A,input
+Sn74lvc07a,14,VCC,power-in

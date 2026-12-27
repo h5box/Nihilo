@@ -3,7 +3,7 @@
  * The windings are circuit elements: an inductor into a source that is the voltage induced by the
  * magnets, with the resistance of the copper. Here the magnets turn. While anything flows or turns the
  * voltage and the torque are renewed every STEP, much faster than the electrical angle changes, and
- * hold in between.
+ * hold in between. While the current hardly changes and the magnets turn slowly that is as good for longer.
  *
  * Positive angles take the field from u over v to w: with the rotor at 0 the magnets lie along u.
  *
@@ -21,7 +21,10 @@
 #define TURN 6.283185307179586
 #define COPPER 0.00393 /* per K, at 20 to 25 C */
 #define STEP (10 * NH_US)
-#define REST (50 * NH_US) /* nothing turns and the currents stay */
+#define LONG_STEP (50 * NH_US)
+#define LITTLE_TURN 0.01   /* rad, electrical: the voltage is off by half of that at most, as a share */
+#define LITTLE_CHANGE 5e-3 /* of the current from one look to the next, as a share */
+#define REST (50 * NH_US)  /* nothing turns and the currents stay */
 
 typedef struct pmsm {
     double warm[3], iron; /* K above the iron; the iron above the air */
@@ -111,8 +114,10 @@ static void wake(nh_part *p, void *state) {
         heat(p, m);
 
     bool rests = speed == 0 && fabs(flows - m->flowed) < 1e-3 * (flows + 1);
+    double before = m->flowed;
     m->flowed = flows;
-    nh_time next = rests ? REST : STEP;
+    bool steady = fabs(flows - before) < LITTLE_CHANGE * flows && poles * fabs(speed) * LONG_STEP / NH_S < LITTLE_TURN;
+    nh_time next = rests ? REST : steady ? LONG_STEP : STEP;
     /* In the middle of the time for which it holds. */
     double middle = poles * (angle + speed * (double)next / NH_S / 2);
     for (int k = 0; k < 3; k++)

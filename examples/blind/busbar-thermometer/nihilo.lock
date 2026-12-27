@@ -34,7 +34,7 @@ sha256 = "33a7602e135db6d77f63f8e33fae822e4bb610c1458b4665e8ea984b5812324e"
 
 [packages."monitor/tps3823"]
 version = "1.0.0"
-sha256 = "d3b2b84699a21a70e833d8de8bb1b4bf9ea58ae544d0e81fa20c0e2f42e658b8"
+sha256 = "2956c51db703f60748b451b502781c7f9c2be8cb0694df2ed02db8e13428cade"
 
 [packages."my/bar-eye"]
 version = "1.0.0"

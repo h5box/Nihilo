@@ -793,6 +793,47 @@ fn the_first_reading_comes_in_time() {
     assert!((small - fine).abs() < 3e-6, "{small} {fine}");
 }
 
+/// A regulator that starts gives the more current the higher its output is, so what is a little off at first is much
+/// off when the controller behind it wakes up. How soon that is decides which moment of an edge a converter sees.
+#[test]
+fn a_supply_rises_as_in_full() {
+    let p = fake::copied("../../registry/monitor/ina226/test");
+    let d = fake::compile(&p);
+    let sc = Scenario { duration: 0.18, expects: Vec::new(), ..fake::scenario(&d, "measures").clone() };
+    let line = |image: &Image, fidelity| play_with(image, &d, &sc, fidelity).nodes[0].lines["term"][0];
+    let full = line(&nihilo_native::build(&p, &d).unwrap(), Fidelity::Exact);
+    let form = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
+    let small = line(&form, Fidelity::Fast);
+    println!("first line: {full} s, in the small form {small} s");
+    assert!((small - full).abs() < 0.3e-6, "{small} {full}");
+}
+
+/// Boards with nothing on them that listens: only the promises look at their outputs. A regulator that starts without a load must not go
+/// beyond its voltage, for nothing brings it back, and behind the resistance of a switch a load that comes on shows at once.
+#[test]
+fn what_a_promise_looks_at_is_as_in_full() {
+    for (package, scenario) in [("power/ap2112k", "regulates"), ("power/ref35", "loaded"), ("power/lm66100", "takeover")] {
+        let p = fake::copied(&format!("../../registry/{package}/test"));
+        let d = fake::compile(&p);
+        let sc = fake::scenario(&d, scenario);
+        let full = play(&nihilo_native::build(&p, &d).unwrap(), &d, sc);
+        let form = play(&small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap(), &d, sc);
+        assert!(full.passed, "{package}");
+        assert_eq!(apart(&d, &full, &form, &[]).wrong, Vec::<String>::new(), "{package}");
+    }
+}
+
+/// The BQ76952 has two regulators of its own. What is taken from a supply inside of a chip says nothing of a board.
+#[test]
+fn a_supply_inside_of_a_chip_has_no_range() {
+    let p = fake::copied("../../registry/battery/bq76952/test");
+    let d = fake::compile(&p);
+    let form = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
+    let range = small::Range::of(&d, &[play(&form, &d, &d.scenarios[0])]).unwrap();
+    assert!(range.nets.values().any(|s| s.amps.is_some()), "{range:?}");
+    assert!(range.nets.keys().all(|name| d.nets.iter().any(|n| n.name == *name)), "{range:?}");
+}
+
 /// The full run is the judge: there the driver of the bridge sees every edge of the timer, and does not take the short way of the small form.
 #[test]
 fn the_judge_looks_at_the_edges() {

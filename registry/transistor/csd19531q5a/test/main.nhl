@@ -1,0 +1,39 @@
+// Each gate voltage of the table with its current, the resistance within 8 % of the typical one and never above the highest;
+// then backwards through the body diode.
+use passive
+use transistor/csd19531q5a
+use world/bench-fet
+use world/bench-supply
+
+device Test {
+    net V24 24V
+    net GND ground
+    q11: Csd19531q5a
+    q11.S -- GND
+    harness {
+        main: BenchSupply
+        main.P -- V24
+        main.N -- GND
+        q11t1: BenchNFet
+        q11t1.V -- V24
+        q11t1.GND -- GND
+        q11t1.G -- q11.G
+        q11t1.X -- q11.D
+    }
+    board { test-points none }
+}
+
+scenario conducts for 1000ms {
+    set main.volts 24V
+    at 1ms set q11t1.gate 6V
+    at 1ms set q11t1.amps 16A
+    at 2ms set q11t1.gate 10V
+    at 2ms set q11t1.amps 16A
+    at 3ms set q11t1.gate 0V
+    at 3ms set q11t1.amps 0A
+    at 3.1ms set q11t1.back 16A
+    at 4ms set q11t1.back 0A
+    expect volts q11.D 88.32mV..103.7mV from 1.5ms to 2ms
+    expect volts q11.D 78.02mV..91.58mV from 2.5ms to 3ms
+    expect volts q11.D -864mV..-736mV from 3.6ms to 4ms
+}

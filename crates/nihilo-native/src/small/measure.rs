@@ -264,8 +264,9 @@ fn figures(fulls: &[NodeReport], groups: &[Vec<NodeReport>; 2], out: &mut [Beyon
     }
 }
 
-/// The numbers of each line in steps, `None` for one that does not say the same as the first but for its numbers. In a frame what differs
-/// between any two without a gap is taken for one number, its lowest byte first.
+/// The numbers of each line in steps, `None` for one that does not say the same as the first but for its numbers. In a frame each word of
+/// two bytes is one, its lowest byte first, or the one of them that differs between any two. Nobody says where a number ends; a longer one
+/// is held by its lowest word, and two that were taken for one would hide in each other: the sign of the second is the largest part of it.
 fn values(lines: &[&str]) -> Vec<Option<Vec<f64>>> {
     let Some((head, bytes)) = frame(lines[0]) else {
         let (words, first) = split(lines[0]);
@@ -275,13 +276,11 @@ fn values(lines: &[&str]) -> Vec<Option<Vec<f64>>> {
     let of = |line: &&str| frame(line).filter(|(h, b)| *h == head && b.len() == bytes.len()).map(|(_, b)| b);
     let all: Vec<Option<Vec<u8>>> = lines.iter().map(of).collect();
     let differs = |i: usize| all.iter().flatten().any(|b| b[i] != bytes[i]);
-    let mut fields = Vec::new();
-    let mut i = 0;
-    while i < bytes.len() {
-        let long = (i..bytes.len().min(i + 8)).take_while(|&j| differs(j)).count();
-        fields.extend((long > 0).then_some(i..i + long));
-        i += long.max(1);
-    }
+    let word = |i: usize| {
+        let (low, high) = (differs(i), i + 1 < bytes.len() && differs(i + 1));
+        (low || high).then_some(i + usize::from(!low)..i + 1 + usize::from(high))
+    };
+    let fields: Vec<_> = (0..bytes.len()).step_by(2).filter_map(word).collect();
     // How far it is above that of the first, over the end and round.
     let above = |b: &[u8], field: &std::ops::Range<usize>| {
         let of = |b: &[u8]| b[field.clone()].iter().rev().fold(0u64, |n, b| n << 8 | u64::from(*b));
@@ -289,4 +288,30 @@ fn values(lines: &[&str]) -> Vec<Option<Vec<f64>>> {
         ((of(b).wrapping_sub(of(&bytes)) << spare) as i64 >> spare) as f64
     };
     all.iter().map(|b| b.as_ref().map(|b| fields.iter().map(|f| above(b, f)).collect())).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::values;
+
+    fn of(lines: &[&str]) -> Vec<Vec<f64>> {
+        values(lines).into_iter().map(Option::unwrap).collect()
+    }
+
+    /// Four bytes of a position, two of a speed and two of a torque, as a joint sends them. A speed that goes through zero is one step
+    /// off, and does not hide how far off the torque is.
+    #[test]
+    fn numbers_beside_each_other_in_a_frame_are_not_one() {
+        let all = of(&["181##1FEFF000000001000", "181##101000100FFFF2000", "181##1FDFF000001001100"]);
+        assert_eq!(all[0], [0.0; 4]);
+        assert_eq!(all[1], [3.0, 1.0, -1.0, 16.0]);
+        assert_eq!(all[2], [-1.0, 0.0, 1.0, 1.0]);
+    }
+
+    /// A single byte that differs is a number by itself.
+    #[test]
+    fn a_byte_in_a_frame_is_a_number() {
+        assert_eq!(of(&["181##1001F00", "181##1002100"])[1], [2.0]);
+        assert_eq!(of(&["181##1001F", "181##1001E"])[1], [-1.0]);
+    }
 }

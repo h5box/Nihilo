@@ -17,7 +17,7 @@ part Csd19536ktt {
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
     assumes "The document rates the lasting current for a cooled case alone: `amps` is what the dissipation in still air allows at a warm resistance."
     assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
-    assumes "That its resistance is 1.7 times as high at 125 C is an estimate: the document does not tell it."
+    assumes "That its resistance is 1.7 times as high at 125 C is an estimate: no table of the document tells it, and a curve, if there is one, was not read."
     model {
         nmos n1 D G S vto 1.9V kp 628 lambda 0.01 rds 1.8mohm cgs 9.76nF cgd 340pF cds 1.77nF body_is 1.26e-10A body_n 1.2 body_rs 500uohm
     }

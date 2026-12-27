@@ -53,6 +53,8 @@ fn told_with(name: &str, parts: &str, units: &str, cables: &[&str]) -> Vec<Strin
         ("switched", "Switched", "s: Slide\nr: Term(120)\ns.C -- H\ns.A -- r -- L\n"),
         ("side", "Side", "s: Levers\nr: Term(120)\nH -- s.A1 -- s.A2\ns.B1 -- s.B2 -- r -- L\n"),
         ("second", "Second", "s: Levers\nr: Term(120)\ns.A2 -- H\ns.B2 -- r -- L\n"),
+        // The first lever is read by the controller, the second terminates the bus.
+        ("read", "Read", "s: Levers\nr: Term(120)\ns.A1 -- mcu.PC4\ns.B1 -- GND\ns.A2 -- H\ns.B2 -- r -- L\n"),
     ];
     for (place, device, more) in ends {
         let chip = "use mcu/ch32v003\n";
@@ -70,7 +72,7 @@ fn told_with(name: &str, parts: &str, units: &str, cables: &[&str]) -> Vec<Strin
             format!("cable c{i} from {from} to {to} {{ length 300mm; section 0.25mm2; {wires} }}\n")
         })
         .collect();
-    write("hw/main.nhl", &format!("use end split weak node switched side second biased faint\nmachine M {{\n{units}\n{cables}}}\n"));
+    write("hw/main.nhl", &format!("use end split weak node switched side second read biased faint\nmachine M {{\n{units}\n{cables}}}\n"));
     let Ok(Found::Machine(p)) = Found::load(&dir.0) else { panic!("this is a machine") };
     let c = compile_machine(&p);
     let of_devices: Vec<_> = c.devices.iter().flat_map(|u| u.compiled.diags.0.iter().filter(|d| d.is_error())).collect();
@@ -106,6 +108,18 @@ fn two_of_the_same_name() {
     let same = told("same", "x: End\ny: End", &["x/a y/a"]);
     assert_eq!(same, ["J032 x and y are on one bus with the very same firmware"]);
     assert_eq!(told("told-apart", "x: End(NODE: 1)\ny: End(NODE: 2)", &["x/a y/a"]), [""; 0]);
+}
+
+/// The same firmware can read its number from levers: then those that are set otherwise are told apart, and a lever that only
+/// terminates the bus tells nothing.
+#[test]
+fn a_number_from_levers() {
+    let pair = |x: u32, y: u32| format!("x: Read {{ set s.number {x} }}\ny: Read {{ set s.number {y} }}");
+    let twins = "J032 x and y are on one bus with the very same firmware";
+    assert_eq!(told("levers-apart", &pair(2, 3), &["x/a y/a"]), [""; 0]);
+    assert_eq!(told("levers-same", &pair(3, 3), &["x/a y/a"]), [twins]);
+    let ended = told("levers-ended", &pair(3, 1), &["x/a y/a"]);
+    assert!(ended.iter().any(|s| s == twins), "{ended:?}");
 }
 
 #[test]

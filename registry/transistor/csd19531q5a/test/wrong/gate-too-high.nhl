@@ -1,0 +1,20 @@
+// C073
+// A fifth more between gate and source than it bears.
+use passive
+use transistor/csd19531q5a
+use world/bench-supply
+
+device Wrong {
+    net V 24V
+    net GND ground
+    q: Csd19531q5a
+    q.S -- GND
+    V -- load: Res(10k) -- q.D
+    V -- up: Res(1k) -- q.G
+    harness {
+        main: BenchSupply
+        main.P -- V
+        main.N -- GND
+    }
+    board { test-points none }
+}

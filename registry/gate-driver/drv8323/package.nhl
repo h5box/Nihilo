@@ -509,7 +509,7 @@ part Drv8323rs {
     body 7mm x 7mm x 1mm color "#202020"
 }
 
-// After the datasheet ZHCSIN3A of the DRV835x, August 2018, revised June 2019.
+// After the datasheet SLVSDY6A of the DRV835x in its edition ZHCSIN3A, August 2018, revised June 2019.
 part Drv8353s {
     class other
     brief "TI DRV8353S, set over SPI, for 100 V transistors, three shunt amplifiers, WQFN-40"

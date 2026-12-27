@@ -2,7 +2,7 @@ package "1.0.0"
 brief "Linear charger for one lithium cell, up to 1.5 A, that feeds the device beside it"
 use passive
 
-// Texas Instruments SLUS810K, pages 4 to 10, 13 to 27 and 47. Typical values, those of the BQ24074.
+// Texas Instruments SLUS810N, pages 7 to 14, 21 to 27, 44 and 53. Typical values, those of the BQ24074.
 // OUT is held at 4.4 V from the input and falls to the cell when that is not enough: then the cell helps,
 // and it takes over when the input is gone. The device at OUT comes first, the cell gets what is left.
 // Left out: the time it takes the die to become warm. It is as warm as it would become if everything stayed as
@@ -55,8 +55,8 @@ part Bq24074 {
         diode clamp_ts VSS TS is 1e-14A bv 3.3V rbv 100ohm
         diode clamp_iterm VSS ITERM is 1e-14A bv 3.3V rbv 100ohm
         load test BAT VSS amps 0A volts_min 0.2V
-        load rest IN VSS amps 50uA volts_min 0.5V
-        load leak BAT VSS amps 6.5uA volts_min 0.5V
+        load rest IN VSS amps 41.3uA volts_min 0.5V
+        load leak BAT VSS amps 4.3uA volts_min 0.5V
     }
     behavior "bq24074.c" { symbol bq24074 }
     rating { amps 1.5A; theta-ja 44.5C/W; theta-jb 3.8C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }

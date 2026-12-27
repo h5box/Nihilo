@@ -109,8 +109,8 @@ def turned(product, contacts):
         hole = [float(d) for d in drill.split("x")] if drill else []
         # The forms spell it either way.
         pads.append(["hole" if row["pad"].lower() == "hole" else row["pad"], float(x), float(y), float(w) if w else None, float(h) if h else None, hole])
-    named = {pad[0]: pad for pad in pads}
-    row = [named[c] for c in contacts if c in named]
+    # Of a contact with several lands the first says where it is; all of them count for the middle.
+    row = [next(pad for pad in pads if pad[0] == c) for c in contacts if any(pad[0] == c for pad in pads)]
     first = product.text("first")
     if len(row) > 1 and first in ("left", "right"):
         along = (row[1][1] - row[0][1], row[1][2] - row[0][2])
@@ -120,6 +120,7 @@ def turned(product, contacts):
             for pad in pads:
                 pad[1:5] = [-pad[2], pad[1], pad[4], pad[3]]
                 pad[5] = pad[5][::-1]
+    row = [pad for pad in pads if pad[0] in contacts]
     if row:
         dx = (min(p[1] for p in row) + max(p[1] for p in row)) / 2
         dy = row[0][2] if product.text("facing") == "side" else (min(p[2] for p in row) + max(p[2] for p in row)) / 2

@@ -1356,7 +1356,8 @@ than two ends echoes: lead it from unit to unit, in at one connector and out at 
 
 Two I2C parts on different boards have the same address, or two servos the same `id`, which is an error. Or two units of one
 device share a CAN, RS-485 or servo bus and have the very same firmware, so that nothing tells them
-apart: give each its number, `drive1: Joint24(NODE: 1)`, and take it as the address.
+apart: give each its number, `drive1: Joint24(NODE: 1)`, and take it as the address. Levers do as well
+if they lie at pins of the controller and the machine sets them otherwise for each unit: `drive1: Drive { set addr.number 1 }`.
 
 ### J033 - Two outputs on one wire
 

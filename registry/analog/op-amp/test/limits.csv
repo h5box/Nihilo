@@ -26,31 +26,29 @@ Lm324,ambient,,0C,70C,5
 Lm324,theta-ja,,,103C/W,4
 # LM324A 800 V, LM324W 700 V
 Lm324,esd-hbm,,,0.25kV,4
-# LMV321, TI, SLOS263W (Rev. W), October 2014. No low bound of VCC+. The output voltage is not rated.
-Lmv321,absolute,VCC,,5.5V,4
-Lmv321,absolute,IN1P,-0.2V,5.7V,4
-Lmv321,absolute,IN1N,-0.2V,5.7V,4
-Lmv321,operating,VCC,2.7V,5.5V,4
+# LMV321, TI, SLOS263Y (Rev. Y), August 2023. No low bound of VCC+. The output voltage is not rated.
+Lmv321,absolute,VCC,,5.5V,5
+Lmv321,absolute,IN1P,-0.2V,5.7V,5
+Lmv321,absolute,IN1N,-0.2V,5.7V,5
+Lmv321,operating,VCC,2.7V,5.5V,5
 # what it gives at least into a short circuit to ground with 5 V; it sinks 10 mA
-Lmv321,max,OUT1,,5mA,6
-Lmv321,junction,,,150C,4
-Lmv321,ambient,,-40C,125C,4
+Lmv321,max,OUT1,,5mA,7
+Lmv321,junction,,,150C,5
+Lmv321,ambient,,-40C,125C,5
 # DBV-5
-Lmv321,theta-ja,,,206C/W,4
-# Rev. Y, August 2023: changed from 2500 V
+Lmv321,theta-ja,,,232.9C/W,5
 Lmv321,esd-hbm,,,2kV,5
-# LMV358, TI, SLOS263W (Rev. W), October 2014. Left out as for the LMV321.
-Lmv358,absolute,VCC,,5.5V,4
-Lmv358,absolute,INAP INBP,-0.2V,5.7V,4
-Lmv358,absolute,INAN INBN,-0.2V,5.7V,4
-Lmv358,operating,VCC,2.7V,5.5V,4
+# LMV358, TI, SLOS263Y (Rev. Y), August 2023. Left out as for the LMV321.
+Lmv358,absolute,VCC,,5.5V,5
+Lmv358,absolute,INAP INBP,-0.2V,5.7V,5
+Lmv358,absolute,INAN INBN,-0.2V,5.7V,5
+Lmv358,operating,VCC,2.7V,5.5V,5
 # what it gives at least into a short circuit to ground with 5 V; it sinks 10 mA
-Lmv358,max,OUTA OUTB,,5mA,6
-Lmv358,junction,,,150C,4
-Lmv358,ambient,,-40C,125C,4
+Lmv358,max,OUTA OUTB,,5mA,7
+Lmv358,junction,,,150C,5
+Lmv358,ambient,,-40C,125C,5
 # D-8
-Lmv358,theta-ja,,,97C/W,4
-# Rev. Y, August 2023: changed from 2500 V
+Lmv358,theta-ja,,,207.9C/W,6
 Lmv358,esd-hbm,,,2kV,5
 # MCP6001, DS20001733L (Rev. L), 2020. Voltages relative to VSS. No recommended output current; the swing is tested with 10 kOhm.
 Mcp6001,absolute,VCC,,7.0V,3
@@ -88,38 +86,38 @@ Mcp6002,ambient,,-40C,85C,4
 # typical, SOIC-8
 Mcp6002,theta-ja,,,163C/W,4
 Mcp6002,esd-hbm,,,4kV,3
-# NE5532, TI, SLOS075I (Rev. I), April 2009. Voltages relative to the midpoint of VCC+ and VCC-: 44 V in total. The output voltage is not rated. No output current with a guaranteed voltage: the swing is tested with 600 Ohm; short circuit at least 10 mA (page 3).
-Ne5532,absolute,VCC,,22V,2
-Ne5532,absolute,VEE,-22V,,2
+# NE5532, TI, SLOS075K (Rev. K), December 2025. Voltages relative to the midpoint of VCC+ and VCC-: 36 V in total. The output voltage is not rated. No output current with a guaranteed voltage: the swing is tested with 600 Ohm; short circuit at least 10 mA (page 3).
+Ne5532,absolute,VCC,,18V,3
+Ne5532,absolute,VEE,-18V,,3
 # the voltage at the output is not rated: these are the limits of the supplies, between which it stays
-Ne5532,absolute,OUTA OUTB,-22V,22V,2
-# "either supply" bounds the inputs
-Ne5532,absolute,INAP INBP INAN INBN,-22V,22V,2
-Ne5532,over-supply,INAP INBP,,0V,2
-Ne5532,over-supply,INAN INBN,,0V,2
+Ne5532,absolute,OUTA OUTB,-18V,18V,3
+# 15 V, and by note 3 never more than the supply
+Ne5532,absolute,INAP INBP INAN INBN,-15V,15V,3
+Ne5532,over-supply,INAP INBP,,0V,3
+Ne5532,over-supply,INAN INBN,,0V,3
 Ne5532,operating,VCC,5V,15V,3
 # the document wants two supplies; a VEE at ground is allowed here, and the model watches the supply from rail to rail
 Ne5532,operating,VEE,-15V,0V,3
-Ne5532,junction,,,150C,2
+Ne5532,junction,,,150C,3
 Ne5532,ambient,,0C,70C,3
 # D-8
-Ne5532,theta-ja,,,97C/W,2
-# OP07C, TI, SLOS099F (Rev. F), January 2014. Voltages relative to the midpoint of VCC+ and VCC-: 44 V in total. The output voltage is not rated, no output current (the swing is tested with 1 kOhm and more).
-Op07c,absolute,VCC,,22V,3
-Op07c,absolute,VEE,-22V,,3
+Ne5532,theta-ja,,,97C/W,3
+# OP07C, TI, SLOS099H (Rev. H), March 2023. Voltages relative to the midpoint of VCC+ and VCC-: 44 V in total. The output voltage is not rated, no output current (the swing is tested with 1 kOhm and more).
+Op07c,absolute,VCC,,22V,4
+Op07c,absolute,VEE,-22V,,4
 # 22 V; and by note 4 never more than the supply or 15 V, whichever is less
-Op07c,over-supply,IN1P IN1N,,0V,3
-Op07c,absolute,IN1P,-15V,15V,3
-Op07c,absolute,IN1N,-15V,15V,3
+Op07c,over-supply,IN1P IN1N,,0V,4
+Op07c,absolute,IN1P,-15V,15V,4
+Op07c,absolute,IN1N,-15V,15V,4
 # the voltage at the output is not rated: these are the limits of the supplies, between which it stays
-Op07c,absolute,OUT1,-22V,22V,3
-Op07c,operating,VCC,3V,18V,3
+Op07c,absolute,OUT1,-22V,22V,4
+Op07c,operating,VCC,3V,18V,4
 # the document wants two supplies; a VEE at ground is allowed here, and the model watches the supply from rail to rail
-Op07c,operating,VEE,-18V,0V,3
-Op07c,junction,,,150C,3
-Op07c,ambient,,0C,70C,3
+Op07c,operating,VEE,-18V,0V,4
+Op07c,junction,,,150C,4
+Op07c,ambient,,0C,70C,4
 # D-8
-Op07c,theta-ja,,,97C/W,3
+Op07c,theta-ja,,,127.6C/W,4
 # OPA333, TI, ZHCSGL8E (Chinese edition of SBOS351), December 2015. Voltages relative to V-. No low bound of the supply. The output voltage is not rated. No output current: the swing is tested with 10 kOhm.
 Opa333,absolute,VCC,,7V,5
 Opa333,over-supply,IN1P,,0.3V,5
@@ -162,8 +160,8 @@ Tl072,ambient,,0C,70C,3
 # SO-8
 Tl072,theta-ja,,,125C/W,3
 Tl072,esd-hbm,,,1kV,3
-# TLV9002, TI, SBOS833L (Rev. L), May 2019. Voltages relative to V-. No low bound of the supply. The output voltage is not rated, no output current.
-Tlv9002,absolute,VCC,,6V,13
+# TLV9002, TI, SBOS833L (Rev. L), May 2019. Voltages relative to V-. No low bound of the supply. The output voltage is not rated, no output current. The supply from SBOS833R (Rev. R), November 2021.
+Tlv9002,absolute,VCC,,7V,14
 Tlv9002,over-supply,INAP INBP,,0.5V,13
 Tlv9002,absolute,INAP INBP,-0.5V,,13
 Tlv9002,over-supply,INAN INBN,,0.5V,13
@@ -191,7 +189,5 @@ Tlv9062,theta-ja,,,157.6C/W,13
 Tlv9062,esd-hbm,,,4kV,12
 # what the documents do not say
 Tl072,junction,,,,-
-# Rev. K, December 2025
 Ne5532,esd-hbm,,,1kV,3
-# Rev. H, March 2023
 Op07c,esd-hbm,,,1kV,4

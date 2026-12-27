@@ -1,0 +1,4 @@
+part,pad,name,kind
+Tmag5231,1,VCC,power-in
+Tmag5231,2,OUT,output
+Tmag5231,3,GND,ground
