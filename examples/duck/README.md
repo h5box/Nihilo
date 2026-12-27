@@ -4,6 +4,7 @@ Fourteen bus servos STS3215 (12 V, 3 Nm), five in each leg, four in neck and hea
 
     nihilo -C examples/duck check     # does every joint turn through its range without two parts meeting
     nihilo -C examples/duck solids    # STEP and STL of the parts, mass and inertia, and steps.html: how it goes together, a picture for each step
+    nihilo -C examples/duck solids --words words.zh.csv    # the same, and the steps in Chinese as well, steps.zh.html
 
 At 0 the duck stands with bent knees, and all links have the axes of the trunk: x to the front, y to the left, z up, 0 where the hips roll.
 
@@ -116,8 +117,8 @@ them by up to three times what its maker calls usual, one degree a second:
   frame.json has 182 screws, and 63 are for the shells. Two are left out: 243, as in [the shopping list](../../plan/duck/buy/purchases.md). 20 of them come out again when a shell
   goes on, whose longer screws take their holes; `machine.md` has a table of all and their steps. The two M3 x 8 in front in the head have
   cylinder heads, for their recess is 5.5 mm wide and a low head 5.7.
-- How far each servo is turned when its disc is screwed on. The board takes the middle of each servo to be where `angle` in [board/hw/main.nhl](board/hw/main.nhl) says, and no step tells how hands
-  get it there.
+- How far each servo is turned when its disc is screwed on is told now, before the first of the steps: [plan/duck/first](../../plan/duck/first/README.md), with a program that gives each its number and its
+  middle, one that puts the legs right and tries every joint alone, and one that walks by keys. No real servo has heard any of them.
 - How deep the holes in the case of a servo are. 5 mm is our estimate (registry/link/sts3215); the maker's drawing does not say it. Of the long screws of the shells the M2 x 12 of the shanks sit
   3.0 to 3.1 mm deep in it, the M2 x 10 2.7 to 2.8, those of the neck, M2 x 14 and M2 x 12, 3.8 and 3.3. Measure the holes before the first one goes in.
 - What comes `tilted` on the bench (keel, gate, belly and back, past the legs that are turned aside) is only looked at in its place.
