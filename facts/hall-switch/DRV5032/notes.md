@@ -1,0 +1,8 @@
+- Datasheet body is SLVSDC7H (December 2024); TI appends a Package Option Addendum (p24-25) dated 30-Sep-2026 and DBZ0003A drawings (p30-31) dated 08/2024.
+- source.csv lists all SOT-23 (DBZ) orderables from p24-25 excluding .A plating variants; Obsolete DBZT entries have no package qty/carrier listed (packing=-). DMR (X2SON) and LPG (TO-92) orderables are omitted.
+- DRV5032FA is omnipolar with push-pull CMOS output (20Hz); magnetic thresholds (p6) are symmetric +-1.5/+-3/+-4.8 mT BOP and +-0.5/+-1.5/+-3 mT BRP (positive south-pole values recorded).
+- supply_current uses the highest printed VCC=5V line (2.3uA typ, no max printed); VCC=3V gives 1.6uA typ / 3.5uA max (p5).
+- p5 references "Figure 8-7" for tON and tACTIVE; the timing diagram is actually Figure 7-7 on p14.
+- Thermal table (p4) prints RthetaJC(top)=128 C/W only (no bottom metric, SOT-23 has no exposed pad), so theta_jc_bottom is -. No standalone watts rating is printed.
+- Junction temperature max is 105C (p4), lower than typical 125C/150C CMOS parts; operating ambient range is -40C to 85C.
+- Package outline DBZ0003A Note 3 notes JEDEC TO-236 except minimum foot length (0.2 mm).
