@@ -1,0 +1,10 @@
+# Alpha & Omega Semiconductor, revision 5.1, July 2023
+part,what,pin,low,high,page
+Ao3404a,volts,,,30V,1
+Ao3404a,gate,,,20V,1
+Ao3404a,theta-ja,,,85C/W,1
+Ao3404a,junction,,-55C,150C,1
+Ao3404a,ambient,,,,-
+Ao3404a,watts,,,1.4W,1
+Ao3404a,amps,,,5.8A,1
+Ao3404a,peak-amps,,,64A,1

@@ -72,7 +72,7 @@ Mcp23017,4,GPB3,bidir
 Mcp23017,5,GPB4,bidir
 Mcp23017,6,GPB5,bidir
 Mcp23017,7,GPB6,bidir
-Mcp23017,8,GPB7,bidir
+Mcp23017,8,GPB7,output
 Mcp23017,9,VDD,power-in
 Mcp23017,10,VSS,ground
 Mcp23017,11,NC1,no-connect
@@ -92,4 +92,4 @@ Mcp23017,24,GPA3,bidir
 Mcp23017,25,GPA4,bidir
 Mcp23017,26,GPA5,bidir
 Mcp23017,27,GPA6,bidir
-Mcp23017,28,GPA7,bidir
+Mcp23017,28,GPA7,output

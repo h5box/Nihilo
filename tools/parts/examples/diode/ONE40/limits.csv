@@ -1,0 +1,8 @@
+part,what,pin,low,high,page
+ONE40F,volts,,-,40V,1
+ONE60F,volts,,-,60V,1
+all,amps,,-,1A,1
+all,peak-amps,,-,25A,1
+all,watts,,-,-,-
+all,theta-ja,,-,200C/W,1
+all,junction,,-55C,150C,1

@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS631000 1.5A Output Current, High-Power Density Buck-Boost Converter",-,-,-,-,1
+all,document,SLVSFH3C,-,-,-,-,1
+all,revision,C,-,-,-,-,1
+all,date,AUGUST 2026,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps631000.pdf,-,-,-,-,-
+all,sha256,b52a4064a8c2cbb4c9dd97f366b398dedcb490ffc9d564245f297536a19b426b,-,-,-,-,-
+all,pages,28,-,-,-,-,-
+all,number,TPS631000DRLR,SOT-5X3-8,-40C..125C,reel 4000,-,22

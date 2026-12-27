@@ -1,0 +1,22 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,-
+all,title,REF35 Ultra Low-Power High-Precision Voltage Reference,-,-,-,-,1
+all,document,SNAS809C,-,-,-,-,1
+all,revision,C,-,-,-,-,1
+all,date,SEPTEMBER 2024,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/ref35.pdf,-,-,-,-,-
+all,sha256,a3ba3224bd4fb37a551b3f15aa492713af0734511488d930926c6727a2e31dd4,-,-,-,-,-
+all,pages,44,-,-,-,-,-
+all,number,REF35250QDBVR,SOT-23-6,-40C..125C,reel 3000,-,34
+all,number,REF35330QDBVR,SOT-23-6,-40C..125C,reel 3000,output_voltage=3.3V,35
+all,number,REF35102QDBVR,SOT-23-6,-40C..125C,reel 3000,output_voltage=1.024V,34
+all,number,REF35120QDBVR,SOT-23-6,-40C..125C,reel 3000,output_voltage=1.2V,34
+all,number,REF35125QDBVR,SOT-23-6,-40C..125C,reel 3000,output_voltage=1.25V,34
+all,number,REF35160QDBVR,SOT-23-6,-40C..125C,reel 3000,output_voltage=1.6V,34
+all,number,REF35170QDBVR,SOT-23-6,-40C..125C,reel 3000,output_voltage=1.7V,34
+all,number,REF35180QDBVR,SOT-23-6,-40C..125C,reel 3000,output_voltage=1.8V,34
+all,number,REF35205QDBVR,SOT-23-6,-40C..125C,reel 3000,output_voltage=2.048V,34
+all,number,REF35300QDBVR,SOT-23-6,-40C..125C,reel 3000,output_voltage=3.0V,34
+all,number,REF35360QDBVR,SOT-23-6,-40C..125C,reel 3000,output_voltage=3.6V,35
+all,number,REF35409QDBVR,SOT-23-6,-40C..125C,reel 3000,output_voltage=4.096V,35
+all,number,REF35500QDBVR,SOT-23-6,-40C..125C,reel 3000,output_voltage=5.0V,35

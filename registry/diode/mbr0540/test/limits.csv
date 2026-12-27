@@ -1,0 +1,9 @@
+# onsemi, MBR0540T1/D, revision 8, October, 2024
+part,what,pin,low,high,page
+Mbr0540,volts,,,40V,2
+Mbr0540,amps,,,0.5A,2
+Mbr0540,theta-ja,,,206C/W,2
+Mbr0540,junction,,-55C,150C,2
+Mbr0540,ambient,,,,-
+Mbr0540,peak-amps,,,5.5A,2
+Mbr0540,watts,,,,-

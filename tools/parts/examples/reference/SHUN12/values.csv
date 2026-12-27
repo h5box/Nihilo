@@ -1,0 +1,9 @@
+part,item,least,typical,most,condition,page
+all,kind,-,shunt,-,-,2
+all,output_voltage,-,1.25V,-,-,2
+all,accuracy,-0.5%,-,0.5%,-,2
+all,drift,-,-,60ppm/C,-,2
+all,adjust_range,1.25V,-,6V,-,2
+all,reference_current,-,0.2uA,0.5uA,-,2
+all,cathode_least,-,60uA,90uA,-,2
+all,dynamic_ohms,-,0.2ohm,0.4ohm,-,2

@@ -1,0 +1,9 @@
+part,what,pin,low,high,page
+all,absolute,VDD INA INB ENA ENB,-0.3V,20V,1
+all,absolute,OUTA OUTB,-0.3V,-,1
+all,over-supply,OUTA OUTB,-,0.3V,1
+all,operating,VDD,4.5V,18V,1
+all,theta-ja,,-,110C/W,1
+all,junction,,-40C,150C,1
+all,ambient,,-40C,125C,1
+all,esd-hbm,,-,2kV,1

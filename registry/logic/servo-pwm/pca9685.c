@@ -4,8 +4,7 @@
  * so no pulse is cut. The document does not say what the outputs do while the oscillator sleeps;
  * here they are off, and after it they stay off until RESTART or new counts.
  *
- * Left out: the addresses for all chips and for groups (a part has one here), and EXTCLK, whose
- * bit is a fault. */
+ * Left out: EXTCLK, whose bit is a fault. */
 #include "nh_model.h"
 #include <string.h>
 
@@ -246,6 +245,17 @@ static bool i2c_start(nh_part *p, void *state, int port, bool read) {
     return true;
 }
 
+/* Registers 2 to 5: three for groups, bits 3 to 1 of MODE1, and one for all chips of the kind, bit 0, on from the
+ * start. */
+static bool i2c_also(nh_part *p, void *state, int port, uint8_t address) {
+    const chip *c = state;
+    (void)p, (void)port;
+    for (int i = 0; i < 4; i++)
+        if (c->reg[MODE1] >> (3 - i) & 1 && c->reg[2 + i] >> 1 == address)
+            return true;
+    return false;
+}
+
 static bool i2c_write(nh_part *p, void *state, int port, uint8_t byte) {
     chip *c = state;
     (void)port;
@@ -297,4 +307,5 @@ const nh_model pca9685 = {
     .i2c_read = i2c_read,
     .i2c_stop = i2c_stop,
     .i2c_general = i2c_general,
+    .i2c_also = i2c_also,
 };

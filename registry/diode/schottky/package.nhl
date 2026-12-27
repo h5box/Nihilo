@@ -12,10 +12,10 @@ part Schottky {
     pin 2 A passive
     pin 1 K passive
     through A K
-    // The forward curve has the slope of figure 3 and goes through the highest voltage that the
-    // table allows at the rated current: a typical piece loses less. Capacitance at 4 V. The
-    // reverse current is that of the curve, some 0.1 uA to 1 mA; the table allows 0.3 mA to 1 mA at
-    // 25 C and up to 50 mA at 100 C, which no element here describes. It breaks down at 1.2 times the
+    // Backwards it leaks what figure 2 has at 25 C and a low voltage, the lower end of `leaks`; the table allows 0.3 mA to
+    // 1 mA. Forwards it has the slope of figure 3 between a tenth of the rated current and that current, where it goes
+    // through the highest voltage that the table allows: a typical piece loses less. `n` and `rs` follow from these
+    // three and are no numbers of the metal: below 1 for the SS54. Capacitance at 4 V. It breaks down at 1.2 times the
     // rated voltage, an estimate: at the rating itself it would hide that it gets too much.
     model { diode d A K is is n n rs rs cj cj bv bv rbv 1ohm }
     // `leaks` is read off figure 2 of each document, at a tenth to a fifth of the rated voltage, and at 5 V for the B5819W.

@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,DRV8871 3.6-A Brushed DC Motor Driver With Internal Current Sense (PWM Control),-,-,-,-,1
+all,document,SLVSCY9B,-,-,-,-,1
+all,revision,B,-,-,-,-,1
+all,date,AUGUST 2015-REVISED JULY 2016,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/drv8871.pdf,-,-,-,-,-
+all,sha256,09de551aa0c6d090fd14b000634cfd894d782a050eed13110fe2eb10f1b548bf,-,-,-,-,-
+all,pages,27,-,-,-,-,-
+all,number,DRV8871DDAR,SO-PowerPAD-8,-40C..125C,reel 2500,-,18
+all,number,DRV8871DDA,SO-PowerPAD-8,-40C..125C,-,-,18

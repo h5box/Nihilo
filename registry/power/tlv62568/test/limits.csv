@@ -1,0 +1,12 @@
+# Texas Instruments, SLVSD89B, revision B, NOVEMBER 2017
+part,what,pin,low,high,page
+Tlv62568,absolute,EN,-0.3V,6V,4
+Tlv62568,absolute,VIN,-0.3V,6V,4
+Tlv62568,operating,VIN,2.5V,5.5V,4
+Tlv62568,absolute,FB,-0.3V,5.5V,4
+Tlv62568,amps,,,1A,4
+Tlv62568,theta-ja,,,191.6C/W,4
+Tlv62568,junction,,-40C,125C,4
+Tlv62568,ambient,,-40C,125C,18
+Tlv62568,esd-hbm,,,2000V,4
+Tlv62568,watts,,,,-

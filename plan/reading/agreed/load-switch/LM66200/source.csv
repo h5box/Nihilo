@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"LM66200 1.6 V to 5 V, 2.5-A Dual Ideal Diode With Automatic Switchover",-,-,-,-,1
+all,document,SLVSG04,-,-,-,-,1
+all,revision,*,-,-,-,-,2
+all,date,NOVEMBER 2021,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/lm66200.pdf,-,-,-,-,-
+all,sha256,0a70747e607286b215b82b35244d60eca9eba0a50728d83a96cbbc7fade75d85,-,-,-,-,-
+all,pages,21,-,-,-,-,-
+all,number,LM66200DRLR,SOT-5X3,-40C..125C,reel 4000,-,15

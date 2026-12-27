@@ -197,7 +197,17 @@ pub fn about(info: &PackageInfo) -> String {
     for row in meant.into_iter().map(|i| &rows[i]) {
         let _ = writeln!(s, "\nassumed, since nobody has published it, or left out - {}:\n  {}", row.names, row.text);
     }
+    for part in info.parts.iter().map(|p| &p.def).filter(|d| !d.assumes.is_empty()) {
+        let _ = writeln!(s, "\nassumed, since nobody has published it, or left out - {}:\n  {}", part.name, part.assumes.join("\n  "));
+    }
     s
+}
+
+/// The packages that say it themselves: each such part of the device, where it stands, and its sentences.
+fn told(d: &Design) -> Vec<(&nihilo_ir::PartDef, Vec<&str>)> {
+    let paths = |i| d.parts.iter().filter(move |p| p.def == i).map(|p| p.path.as_str());
+    let rows = d.defs.iter().enumerate().map(|(i, def)| (def, paths(i).collect::<Vec<_>>()));
+    rows.filter(|(def, parts)| !def.assumes.is_empty() && !parts.is_empty()).collect()
 }
 
 /// The rows about the parts of a device, each with the paths of those that it means.
@@ -214,13 +224,15 @@ fn of_device(d: &Design) -> Vec<(Row, Vec<&str>)> {
 }
 
 pub fn numbers(d: &Design) -> Value {
-    of_device(d).iter().map(|(row, parts)| json!({ "parts": parts, "about": row.names, "assumed": row.text })).collect()
+    let rows = of_device(d).into_iter().map(|(row, parts)| json!({ "parts": parts, "about": row.names, "assumed": row.text }));
+    let own = told(d).into_iter().map(|(def, parts)| json!({ "parts": parts, "about": def.name, "assumed": def.assumes.join(" ") }));
+    rows.chain(own).collect()
 }
 
 /// A section of the report; nothing if nothing was assumed.
 pub fn section(d: &Design) -> String {
-    let rows = of_device(d);
-    if rows.is_empty() {
+    let (rows, own) = (of_device(d), told(d));
+    if rows.is_empty() && own.is_empty() {
         return String::new();
     }
     let mut s = String::from(
@@ -229,6 +241,9 @@ pub fn section(d: &Design) -> String {
     );
     for (row, parts) in &rows {
         let _ = writeln!(s, "| {} ({}) | {} |", parts.join(", "), row.names, row.text);
+    }
+    for (def, parts) in &own {
+        let _ = writeln!(s, "| {} ({}) | {} |", parts.join(", "), def.name, def.assumes.join(" ").replace('|', "\\|"));
     }
     s
 }
@@ -279,6 +294,24 @@ mod tests {
         assert!(own.contains("LM5069") && both == "Thresholds of enable pins", "{own}, {both}");
         assert_eq!(of("power/ap63205", vec!["Ap63205"]), ["Switching converters of `power/`", "Thresholds of enable pins"]);
         assert_eq!(of("power/mp1584", vec!["Mp1584"]).len(), 1);
+    }
+
+    /// A package may say it itself, as those do that are written from tables: `explain` has a line for each sentence, the report a row.
+    #[test]
+    fn a_package_says_it_itself() {
+        let mut project = Project::detached();
+        let part = "package \"1.0.0\"\npart Lump {\nclass other\nbrief \"x\"\npin 1 A passive\nassumes \"Its weight is an estimate.\"\n\
+                    assumes \"Left out: its smell.\"\nsource { maker \"m\"; mpn \"Lump-1\"; lcsc \"C1\"; cpl 90deg guessed }\n\
+                    footprint \"f\" { pad 1 rect 1mm x 1mm at 0mm 0mm }\nbody 1mm x 1mm x 1mm color \"#202020\"\n}";
+        let files = [("package.nhl".to_string(), part.as_bytes().into())].into();
+        project.registry.insert(nihilo_lang::Package { path: "lump".into(), files });
+        project.overlay.insert("hw/main.nhl".into(), "use lump\ndevice T {\nnet GND ground\na: Lump\na.A -- GND\n}".into());
+        let d = nihilo_lang::compile(&project).design.expect("a device");
+        assert_eq!(numbers(&d), json!([{ "parts": ["a"], "about": "Lump", "assumed": "Its weight is an estimate. Left out: its smell." }]));
+        assert!(section(&d).contains("| a (Lump) | Its weight is an estimate. Left out: its smell. |"));
+        let info = describe(&project, "lump").unwrap();
+        assert!(about(&info).contains("left out - Lump:\n  Its weight is an estimate.\n  Left out: its smell."), "{}", about(&info));
+        assert_eq!(d.parts[0].source.cpl.unwrap().proof, nihilo_ir::CplProof::Guessed);
     }
 
     /// The report has the rows of the parts that are there, and no others.

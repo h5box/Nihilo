@@ -1,0 +1,81 @@
+// At rest, at full load and back to what the maker allows at both.
+use passive
+use world/bench-supply
+use world/bench-load
+use power/tps7a05
+
+device Test {
+    net GND ground
+    net IN_U11 4.3V
+    net OUT_U11 3.3V
+    u11: Tps7a0533pdbvr
+    u11.IN -- IN_U11
+    u11.OUT -- OUT_U11
+    u11.GND -- GND
+    net ON_U11 3.3V
+    u11.EN -- ON_U11
+    net IN_U21 2.8V
+    net OUT_U21 1.8V
+    u21: Tps7a0518pdbvr
+    u21.IN -- IN_U21
+    u21.OUT -- OUT_U21
+    u21.GND -- GND
+    net ON_U21 3.3V
+    u21.EN -- ON_U21
+    harness {
+        s_u11: BenchSupply
+        s_u11.P -- IN_U11
+        s_u11.N -- GND
+        l_u11: BenchLoad
+        l_u11.P -- OUT_U11
+        l_u11.N -- GND
+        e_u11: BenchSupply
+        e_u11.P -- ON_U11
+        e_u11.N -- GND
+        s_u21: BenchSupply
+        s_u21.P -- IN_U21
+        s_u21.N -- GND
+        l_u21: BenchLoad
+        l_u21.P -- OUT_U21
+        l_u21.N -- GND
+        e_u21: BenchSupply
+        e_u21.P -- ON_U21
+        e_u21.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario loaded for 30ms {
+    set s_u11.volts 4.3V
+    set e_u11.volts 3.3V
+    set s_u21.volts 2.8V
+    set e_u21.volts 2.8V
+    at 20ms set l_u11.amps 200mA
+    expect volts OUT_U11 3.201V..3.399V from 12ms to 19ms
+    expect volts OUT_U11 3.201V..3.399V from 19ms
+    expect current s_u11 600nA..1.11uA from 15ms to 19ms
+    at 20ms set l_u21.amps 200mA
+    expect volts OUT_U21 1.746V..1.854V from 12ms to 19ms
+    expect volts OUT_U21 1.746V..1.854V from 19ms
+    expect current s_u21 600nA..1.11uA from 15ms to 19ms
+}
+
+// Too little at the input: the output follows it, less the dropout. Then off.
+scenario dropout-and-off for 40ms {
+    set e_u11.volts 3.3V
+    set e_u21.volts 2.8V
+    at 5ms set l_u11.amps 200mA
+    set s_u11.volts 3.201V
+    expect volts OUT_U11 2.9536V..2.9795V from 12ms to 14ms
+    at 15ms set l_u11.amps 0A
+    at 15ms set e_u11.volts 0V
+    at 15ms set s_u11.volts 4.3V
+    expect current s_u11 90nA..110nA from 35ms
+    at 5ms set l_u21.amps 200mA
+    set s_u21.volts 1.746V
+    expect volts OUT_U21 1.3502V..1.3922V from 12ms to 14ms
+    at 15ms set l_u21.amps 0A
+    at 15ms set e_u21.volts 0V
+    at 15ms set s_u21.volts 2.8V
+    expect current s_u21 90nA..110nA from 35ms
+}

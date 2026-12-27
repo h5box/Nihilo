@@ -1,0 +1,87 @@
+package "1.0.0"
+brief "Step-down, 60 V, 2 A, SO-PowerPAD-8"
+
+use model/converter
+use model/step-down
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SNVSAH8A, revision A,
+// DECEMBER 2015 - REVISED MAY 2016.
+part Lmr16020 {
+    class regulator
+    brief "LMR16020PDDAR, step-down, 60 V, 2 A, SO-PowerPAD-8"
+    pin 1 BOOT analog supply SW absolute -0.3V..71V over-supply 6.5V required
+    pin 2 VIN power-in operating 4.3V..60V absolute -0.3V..65V
+    pin 3 EN input vih 1.38V vil 840mV absolute -0.3V..65V
+    pin 4 RT_SYNC analog absolute -0.3V..3.6V required
+    pin 5 FB analog absolute -0.3V..7V required
+    pin 6 PGOOD open-drain absolute -0.3V..7V optional
+    pin 7 GND ground
+    pin 8 SW power-out absolute ..65V required
+    pin EP EP ground
+    param feedback voltage 750mV
+    param hertz frequency 1.912MHz
+    param gain number 352
+    param lag time 18.7us
+    param coil inductance 10uH
+    param most current 3.15A
+    param most_after current 0A
+    param least current 200mA
+    param rise time 4ms
+    param patience time 0s
+    param rest time 0s
+    param shortest time 90ns
+    param widest number 0.97
+    param good_fall number 0.92
+    param good_rise number 0.94
+    param quiet current 40uA
+    param rest_amps current 1uA
+    param edge time 10ns
+    param charge number 8e-09
+    param high resistance 155mohm
+    param low resistance 50mohm
+    param set_ohms resistance 11.5kohm
+    param set_volts voltage 0V
+    param slowest frequency 200kHz
+    param fastest frequency 2.5MHz
+    need decoupling VIN 4.7uF within 5mm
+    need decoupling BOOT to SW 100nF within 5mm
+    need diode GND to SW under VIN
+    assumes "Left out: that it lowers its limit or its frequency in a short."
+    assumes "A resistor from RT_SYNC to ground sets the frequency: 1.912 MHz for 11.5 kohm, and the other way round for others."
+    assumes "The lowest voltage of SW is left out: the diode on the board carries the current of the coil below ground."
+    assumes "The document has 4.4 uF, several side by side or a size that `passive` lacks: here it is one of 4.7 uF."
+    assumes "Left out: that PGOOD also tells an output that is too high."
+    assumes "Left out: that it switches off at 170 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "What surely switches it off is an estimate, four fifths of the least that switches it on."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 352 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 8 nC)."
+    assumes "That the frequency goes with the inverse of that resistance is an estimate from the one line of the table, and so is the voltage at RT_SYNC."
+    assumes "`catch` is the diode on the board as an average of pulses sees it, 0.42 V, an estimate."
+    assumes "What an open EN rises to is an estimate."
+    model {
+        bridge stage VIN HALF FOOT hertz 1.912MHz ron_high 150mohm ron_low 25mohm vf 4V on 0
+        supply catch GND FOOT volts 0.42V ohms 1mohm
+        resistor sense HALF SW ohms 5mohm
+        capacitor node SW GND farads 100pF esr 200ohm
+        load self VIN GND amps 1uA volts_min 1V
+        supply timer RT_SYNC GND volts 0.5V ohms 11.5kohm
+        resistor boot BOOT SW ohms 1Mohm
+        supply en_high EN GND volts 2.07V ohms 1Mohm
+    }
+    behavior "model/step-down/diode.c" { symbol step_down_model; supply VIN on 4V off 3.71V }
+    rating { watts 2.3W; amps 2A; theta-ja 42.5C/W; theta-jb 3.8C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "LMR16020PDDAR"; lcsc "C190006"
+        cpl 270deg guessed
+        price 0.7917USD; price 0.6377USD from 10; price 0.5606USD from 30
+        price 0.4836USD from 100; price 0.4377USD from 500; price 0.4147USD from 1000
+        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/lmr16020.pdf"
+    }
+    footprint "SO-PowerPAD-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        thermal EP 2.95mm x 4.9mm vias
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.7mm color "#202020"
+}

@@ -150,6 +150,7 @@ fn ends(leads: usize) -> Vec<PinDef> {
         farads: None,
         resolution: None,
         rests_high: None,
+        off_while: None,
         required: false,
         optional: false,
         inside: false,

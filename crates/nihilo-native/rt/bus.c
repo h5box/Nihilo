@@ -69,6 +69,13 @@ static bool ask_general(nh_device *d, int port, uint8_t byte) {
     return yes;
 }
 
+/* At an address that is not that of its port. */
+static bool answers_too(nh_device *d, int port, uint8_t address) {
+    const nh_model *m = model_of(port);
+    int part = nh_ports[port].part;
+    return m->i2c_also && m->i2c_also(nh_part_at(d, part), nh_state_at(d, part), nh_ports[port].port, address);
+}
+
 static uint8_t ask_read(nh_device *d, int port) {
     talk t = begin_talk(d, port, NH_SAW_READ, 0);
     uint8_t byte = t.m->i2c_read ? t.m->i2c_read(t.p, t.state, t.port) : 0xff;
@@ -158,7 +165,8 @@ static bool received(nh_device *d, int port, nh_bus *b) {
         check_speed(d, port);
         return b->general = true;
     }
-    if (b->phase == NH_BUS_READ || byte >> 1 != nh_ports[port].address || !(byte >> 1)) {
+    if (b->phase == NH_BUS_READ || !(byte >> 1) ||
+        (byte >> 1 != nh_ports[port].address && !answers_too(d, port, byte >> 1))) {
         return false;
     }
     check_speed(d, port);

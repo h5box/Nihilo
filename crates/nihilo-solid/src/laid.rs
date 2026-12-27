@@ -38,6 +38,16 @@ const SUPPORTS: [f64; 3] = [0.029, 0.77, 0.31];
 /// Seconds for a mm3 of wall, a mm3 inside of the walls, a mm of height and the same three of supports.
 const SECONDS: [f64; 6] = [0.465, 0.037, 14.7, 0.0062, 0.196, 0.149];
 
+/// Whether a triangle whose normal goes this much upwards needs something that holds it up. The bed is at z = 0.
+pub fn hangs(t: &[[f64; 3]; 3], up: f64) -> bool {
+    up < STEEP && t.iter().any(|c| c[2] > ON_BED_MM)
+}
+
+/// Whether one lies on the bed.
+pub fn touches_bed(t: &[[f64; 3]; 3], up: f64) -> bool {
+    up < -0.99 && t.iter().all(|c| c[2] < ON_BED_MM)
+}
+
 /// Rounder than this no nozzle prints.
 const ERROR_MM: f64 = 0.02;
 /// What touches the bed with less than the square of a fifth of its height is knocked over by the nozzle, or gets a brim that has to be cut
@@ -86,7 +96,7 @@ fn work(mesh: &Mesh, volume: f64, pose: Pose, size: V) -> Laid {
         let (area, out) = (long / 2.0, twice[2] / long);
         upright += area * (1.0 - out * out).max(0.0).sqrt();
         flat += area * out.abs();
-        if out < -0.99 && t.iter().all(|c| c[2] < ON_BED_MM) {
+        if touches_bed(&t, out) {
             touches += area;
         }
         columns.pierce(&t, twice[2], |column, z| faces.push((column, z, out)));

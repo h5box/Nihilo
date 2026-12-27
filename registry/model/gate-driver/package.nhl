@@ -1,0 +1,6 @@
+package "1.0.0"
+brief "Gate drivers whose numbers are parameters of the part"
+use gate-driver/half-bridge
+
+// For half bridges, one or three of them, and for one or two low sides. `driver.c` says which names of pins it knows and which
+// params and elements a part needs; what the outputs do is gate-driver/half-bridge's `half.c`.

@@ -1,0 +1,74 @@
+part,item,least,typical,most,condition,page
+all,data_rate,-,-,1Mbit/s,-,3
+TCAN330DR,modes,-,silent,-,-,3
+TCAN337DR,modes,-,silent,-,-,3
+all,dominant_h,2.45V,-,-,-,6
+all,dominant_l,0.5V,-,1.25V,-,6
+all,dominant_difference,1.6V,-,3V,-,7
+all,recessive,-,1.85V,-,-,6
+all,recessive_difference,-50mV,-,100mV,-,7
+all,receiver_threshold,500mV,-,900mV,-,8
+all,receiver_hysteresis,-,120mV,-,-,8
+all,common_range,-12V,-,12V,-,8
+all,bus_ohms,15kohm,-,40kohm,-,8
+all,bus_leakage,-,-,12uA,-,8
+all,bus_short,-,-,200mA,-,7
+all,delay_dominant,-,20ns,-,-,9
+all,delay_recessive,-,25ns,-,-,9
+all,delay_receive_dominant,-,56ns,-,-,9
+all,delay_receive_recessive,-,62ns,-,-,9
+all,loop_delay,-,100ns,135ns,-,9
+all,dominant_timeout,1.2ms,2.6ms,3.8ms,-,9
+all,bus_capacitance,-,-,20pF,-,8
+all,current_dominant,-,-,55mA,-,6
+all,current_recessive,-,-,3.5mA,-,6
+TCAN330DR,current_standby,-,-,2.5mA,-,6
+TCAN337DR,current_standby,-,-,2.5mA,-,6
+all,io_current,-,-,-,-,-
+all,lockout,1.65V,2V,2.5V,-,6
+all,input_high,2V,-,-,pin=TXD vcc=-,8
+TCAN330DR,input_high,2V,-,-,pin=SHDN vcc=-,8
+TCAN334DR,input_high,2V,-,-,pin=SHDN vcc=-,8
+TCAN330DR,input_high,2V,-,-,pin=S vcc=-,8
+TCAN337DR,input_high,2V,-,-,pin=S vcc=-,8
+all,input_low,-,-,0.8V,pin=TXD vcc=-,8
+TCAN330DR,input_low,-,-,0.8V,pin=SHDN vcc=-,8
+TCAN334DR,input_low,-,-,0.8V,pin=SHDN vcc=-,8
+TCAN330DR,input_low,-,-,0.8V,pin=S vcc=-,8
+TCAN337DR,input_low,-,-,0.8V,pin=S vcc=-,8
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,-,-,-,-
+all,input_pull,-,up,-,pin=TXD,4
+TCAN330DR,input_pull,-,down,-,pin=SHDN,4
+TCAN334DR,input_pull,-,down,-,pin=SHDN,4
+TCAN330DR,input_pull,-,down,-,pin=S,4
+TCAN337DR,input_pull,-,down,-,pin=S,4
+all,input_current,-,-,4uA,pin=TXD,8
+TCAN330DR,input_current,-,-,10uA,pin=SHDN,8
+TCAN334DR,input_current,-,-,10uA,pin=SHDN,8
+TCAN330DR,input_current,-,-,10uA,pin=S,8
+TCAN337DR,input_current,-,-,10uA,pin=S,8
+all,theta_jb,-,55.2C/W,-,-,6
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,5
+all,shutdown_temperature,-,175C,-,-,6
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,5C,-,-,6
+all,counts_from,-,-,-,-,-
+TCAN330DR,input_high,-,-,-,pin=SHDN vcc=3V..3.6V,8
+TCAN334DR,input_high,-,-,-,pin=SHDN vcc=3V..3.6V,8
+TCAN330DR,input_high,-,-,-,pin=S vcc=3V..3.6V,8
+TCAN337DR,input_high,-,-,-,pin=S vcc=3V..3.6V,8
+TCAN330DR,input_low,-,-,-,pin=SHDN vcc=3V..3.6V,8
+TCAN334DR,input_low,-,-,-,pin=SHDN vcc=3V..3.6V,8
+TCAN330DR,input_low,-,-,-,pin=S vcc=3V..3.6V,8
+TCAN337DR,input_low,-,-,-,pin=S vcc=3V..3.6V,8
+TCAN334DR,modes,-,standby,-,-,3
+TCAN334DR,current_standby,-,-,20uA,-,6
+TCAN334DR,input_high,2V,-,-,pin=STB vcc=-,8
+TCAN334DR,input_low,-,-,0.8V,pin=STB vcc=-,8
+TCAN334DR,input_pull,-,down,-,pin=STB,4
+TCAN334DR,input_current,-,-,10uA,pin=STB,8
+TCAN334DR,input_high,-,-,-,pin=STB vcc=3V..3.6V,8
+TCAN334DR,input_low,-,-,-,pin=STB vcc=3V..3.6V,8

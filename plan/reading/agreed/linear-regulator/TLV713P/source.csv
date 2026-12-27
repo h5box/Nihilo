@@ -1,0 +1,31 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TLV713 Capacitor-Free, 150-mA, Low-Dropout Regulator With Foldback Current Limit for Portable Devices",-,-,-,-,1
+all,document,SBVS195F,-,-,-,-,1
+all,revision,F,-,-,-,-,1
+all,date,SEPTEMBER 2012-REVISED AUGUST 2019,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tlv713p.pdf,-,-,-,-,-
+all,sha256,0c4fadac13a91715e790163bbeb314b335a91fca4ff3a890a9a000c44fb474f1,-,-,-,-,-
+all,pages,39,-,-,-,-,-
+all,number,TLV71333PDBVR,SOT-23-5,-40C..125C,reel 3000,-,26
+all,number,TLV71318PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V,24
+all,number,TLV71310PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.0V,23
+all,number,TLV71310PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=1.0V,23
+all,number,TLV71311PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.1V,23
+all,number,TLV71311PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=1.1V,23
+all,number,TLV71312PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.2V,23
+all,number,TLV71312PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=1.2V,23
+all,number,TLV71315PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.5V,23
+all,number,TLV71315PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=1.5V,23
+all,number,TLV713185PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.85V,24
+all,number,TLV713185PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=1.85V,24
+all,number,TLV71318PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=1.8V,24
+all,number,TLV71325PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.5V,24
+all,number,TLV71325PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=2.5V,24
+all,number,TLV713285PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.85V,25
+all,number,TLV713285PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=2.85V,25
+all,number,TLV71328PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.8V,25
+all,number,TLV71328PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=2.8V,25
+all,number,TLV71330PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V,25
+all,number,TLV71330PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=3.0V,25
+all,number,TLV71333PDBVT,SOT-23-5,-40C..125C,reel 250,-,26

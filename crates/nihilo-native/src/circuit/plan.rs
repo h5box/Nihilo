@@ -1798,8 +1798,9 @@ fn guard(q: &PinDef) -> Guard {
     match (q.supply.is_some(), q.absolute, q.absolute_over_supply) {
         (true, _, Some(over)) if over <= DIODE_VOLTS => Guard::Supply,
         (true, None, None) => Guard::Supply,
-        (_, Some(a), _) => Guard::Fixed(a.max + 3.0),
-        (_, None, _) => Guard::Below,
+        // `absolute -0.3V..` beside `over-supply 6V`: the document has no highest voltage against ground.
+        (_, Some(a), _) if a.max.is_finite() => Guard::Fixed(a.max + 3.0),
+        _ => Guard::Below,
     }
 }
 

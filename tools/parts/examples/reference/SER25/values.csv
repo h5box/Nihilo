@@ -1,0 +1,12 @@
+part,item,least,typical,most,condition,page
+all,kind,-,series,-,-,2
+SER25,output_voltage,-,2.5V,-,-,2
+all,accuracy,-0.05%,-,0.05%,-,2
+all,drift,-,-,8ppm/C,-,2
+all,sink_current,-,5mA,-,-,2
+all,load_regulation,-,10ppm/mA,30ppm/mA,iout=0mA..10mA,2
+all,line_regulation,-,3ppm/V,20ppm/V,vin=vout+0.2V..5.5V,2
+all,dropout,-,60mV,120mV,iout=10mA,2
+all,short_current,-,30mA,-,-,2
+all,quiescent_current,-,90uA,120uA,-,2
+all,startup_time,-,400us,-,-,2

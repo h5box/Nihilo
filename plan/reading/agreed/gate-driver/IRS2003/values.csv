@@ -1,0 +1,49 @@
+part,item,least,typical,most,condition,page
+all,outputs,-,2x,-,-,1
+all,arrangement,-,half-bridge,-,-,1
+all,control,-,two,-,-,4
+all,inverted,-,low,-,-,1
+all,interlock,-,yes,-,-,1
+all,dead_time,400ns,520ns,650ns,rdt=-,3
+all,source_current,130mA,290mA,-,-,3
+all,sink_current,270mA,600mA,-,-,3
+all,pullup_ohms,-,-,-,-,-
+all,pulldown_ohms,-,-,-,-,-
+all,rise_time,-,70ns,170ns,cl=1000pF,3
+all,fall_time,-,35ns,90ns,cl=1000pF,3
+all,delay_on,-,680ns,820ns,-,3
+all,delay_off,-,150ns,220ns,-,3
+all,delay_match,-,-,60ns,-,3
+all,boot_lockout_rise,-,-,-,-,-
+all,boot_lockout_fall,-,-,-,-,-
+all,boot_lockout_hysteresis,-,-,-,-,-
+all,boot_operating,10V,-,20V,-,2
+all,supply_current,-,150uA,270uA,-,3
+all,boot_current,-,30uA,55uA,-,3
+all,boot_diode,-,no,-,-,1
+all,boot_diode_voltage,-,-,-,-,-
+all,input_high,2.5V,-,-,pin=HIN vcc=10V..20V,3
+all,input_high,2.5V,-,-,pin=LIN vcc=10V..20V,3
+all,input_low,-,-,0.8V,pin=HIN vcc=10V..20V,3
+all,input_low,-,-,0.8V,pin=LIN vcc=10V..20V,3
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,-,-,-,-
+all,input_pull,-,down,-,pin=HIN,4
+all,input_pull,-,up,-,pin=LIN,4
+all,input_current,-,-,10uA,pin=HIN,3
+all,input_current,-,-,10uA,pin=LIN,3
+all,lockout_rise,8V,8.9V,9.8V,-,3
+all,lockout_fall,7.4V,8.2V,9V,-,3
+all,lockout_hysteresis,-,-,-,-,-
+all,theta_jb,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,2
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,VB,-,pin=VS,2
+all,counts_from,-,VB,-,pin=HO,2
+all,counts_from,-,VCC,-,pin=LO,2
+all,counts_from,-,VCC,-,pin=HIN,2
+all,counts_from,-,VCC,-,pin=LIN,2

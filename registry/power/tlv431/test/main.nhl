@@ -1,0 +1,68 @@
+// At the current of the document, at the least, near the highest, and with less than it needs.
+use passive
+use world/bench-source
+use power/tlv431
+
+device Test {
+    net GND ground
+    net K11
+    u11: Tlv431bidbzr
+    u11.CATHODE -- K11
+    u11.ANODE -- GND
+    u11.REF -- K11
+    net D11
+    net R11
+    v11: Tlv431bidbzr
+    v11.CATHODE -- D11 -- a11: Res(120kohm) -- R11 -- b11: Res(120kohm) -- GND
+    v11.REF -- R11
+    v11.ANODE -- GND
+    net K21
+    u21: Tlv431aidbzr
+    u21.CATHODE -- K21
+    u21.ANODE -- GND
+    u21.REF -- K21
+    net D21
+    net R21
+    v21: Tlv431aidbzr
+    v21.CATHODE -- D21 -- a21: Res(120kohm) -- R21 -- b21: Res(120kohm) -- GND
+    v21.REF -- R21
+    v21.ANODE -- GND
+    harness {
+        s11: BenchSource(100000ohm)
+        s11.P -- K11
+        s11.N -- GND
+        t11: BenchSource(5000ohm)
+        t11.P -- D11
+        t11.N -- GND
+        s21: BenchSource(125000ohm)
+        s21.P -- K21
+        s21.N -- GND
+        t21: BenchSource(6250ohm)
+        t21.P -- D21
+        t21.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario holds for 18ms {
+    at 1ms set s11.volts 101.24V
+    expect volts K11 1.2328V..1.2472V from 4ms to 5ms
+    at 5ms set s11.volts 11.44V
+    expect volts K11 1.2325V..1.2472V from 8ms to 9ms
+    at 9ms set s11.volts 901.24V
+    expect volts K11 1.2328V..1.2496V from 12ms to 13ms
+    at 13ms set s11.volts 3.44V
+    expect volts K11 868mV..1.2328V from 16ms to 17ms
+    at 1ms set t11.volts 7.53167V over 1ms
+    expect volts D11 2.4246V..2.5598V from 6ms to 10ms
+    at 1ms set s21.volts 101.24V
+    expect volts K21 1.2268V..1.2532V from 4ms to 5ms
+    at 5ms set s21.volts 11.44V
+    expect volts K21 1.2265V..1.2532V from 8ms to 9ms
+    at 9ms set s21.volts 901.24V
+    expect volts K21 1.2268V..1.2552V from 12ms to 13ms
+    at 13ms set s21.volts 3.99V
+    expect volts K21 868mV..1.2268V from 16ms to 17ms
+    at 1ms set t21.volts 7.54458V over 1ms
+    expect volts D21 2.4159V..2.5811V from 6ms to 10ms
+}

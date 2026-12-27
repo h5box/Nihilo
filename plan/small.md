@@ -9,11 +9,22 @@ How, and how a program could have known each step by itself, stands in [page/REA
 
 ## What it is
 
-A board in its **small form** is its firmware as it is flashed, its plugs as the world sees them, and what people see and hear of it.
+A board in its **small form** is its firmware, its plugs as the world sees them, and what people see and hear of it.
+
+The firmware runs in one of two ways.
+
+- **As it is flashed**, instruction by instruction, wherever it touches a register of its chip itself.
+- **From its own source, compiled for the computer that simulates**, wherever it asks its chip for nothing but the functions of `hal*.h`. Then its instructions take no time, and
+  a call takes the time that it has on the chip: a frame its bits, a page of flash its erasing. What this cannot see is said with the form: a program too slow for its own beat, a stack
+  that runs over, an interrupt between two instructions. The full run sees them, and has.
+
+A motor needs the second way. Instruction by instruction the control of `joint24` takes 25 us of a processor for each of its periods of 50 us, before anything else of the board is
+computed. Compiled for this computer, with a bridge of mean voltages and its motor, the same control takes 0.2 us: sixty joints run four times as fast as the clock on one core
+([small/joint_native.c](small/joint_native.c), 26 December; a measurement of speed, not yet held against the full run).
 
 | stays as it is | becomes simpler | goes |
 |---|---|---|
-| firmware and core; timers, converters, buses with their bits; pull-ups and what else decides a level | a supply: fixed volts, how it starts, the loss that the full run has | capacitors, clamps, beads and curves of diodes that no plug and no input of the firmware notices |
+| what the firmware does; timers, converters, buses with their bits where a plug or an eye can see them; pull-ups and what else decides a level | a supply: fixed volts, how it starts, the loss that the full run has | capacitors, clamps, beads and curves of diodes that no plug and no input of the firmware notices; the single bits of a bus that stays on the board: a frame is handed over whole, at the time at which it ends in full |
 | limits of current on which the firmware or a breaker acts | a bridge with its motor: the mean of its pulses on resistance, coil and turning motor, and the current that the converter reads | |
 | sensors, with what the world does to them | a relay: contacts and their delays. A sounder: its tone | |
 
@@ -55,6 +66,20 @@ The form belongs to the hash of source, firmware, packages and program, and is m
 lie on two sides of a step of the converter. So what is compared is what goes into the firmware. Each reading of a converter is the same as in full or one step beside it, and farther
 only where the two full runs are as far apart at the same input, which the program measures and shows. A number in a text or on a display may differ only after such a reading, and it is told how many
 do and by how much. The first version of this table asked for equal digits; that was partly luck, and is no mark of a good form.
+How far a printed number may go with one step of its converter, two more full runs say: in one every reading is a step higher, in the other a step lower. They count for the
+numbers in a text and for nothing else, not for moments, not for promises, and the report says in how many scenarios they were needed. (Added on 26 December after a first look:
+the hand warmer prints a step as 4 mV.)
+
+**Moments.** Where in the beat of the firmware a wire is cut or a stop is pressed is chance in life, and a machine that runs into something hangs on it. So where a scenario
+differs, it is played at four moments: all its events later by 0, 262.5, 525 and 787.5 us, together the 1 ms by which a line may come earlier or later anyway: each a quarter further in a beat of 1 ms, and in one of 50 us
+as well. The full run and
+the small one are both played at each. What the small runs have told lies within what the full ones have, and one step beyond at either end; each promise is judged alike at
+the same moment. A promise about which the full runs do not agree among themselves is listed as such, neither kept nor broken. Noise may be put on a converter only as large
+as its datasheet says, and hangs on which conversion since the reset it is, in which converter of which chip, not on the time: else a start 27 us earlier makes other noise from beginning to end.
+This was fixed on 26 December before anybody had looked at what it makes of `joint24`, and is not widened after a look. One thing was changed after one, and it does not widen it: the four
+moments were 0, 250, 500 and 750 us, which all fall on the same phase of the 50 us in which `joint24` controls its motor, so that nothing was moved at all. Whether it is too wide is seen
+at the forms that are spoilt on purpose, line 5: for `joint24` half the resistance of the transistors, twice the delay of the relays that brake, 2 % of the current that is
+measured, 3 % less torque for an ampere, a message 2 ms late. Each has to be refused in one scenario at least.
 
 ## In which order
 
@@ -63,7 +88,7 @@ It goes into this week by a wish of the owner, 26 December. Until always means 1
 | until | what | who |
 |---|---|---|
 | 28 December | boards without a motor: the rules, the comparison, the range, and a word on the command line that plays a device in its small form; line 1 of the table above, and what of line 5 concerns it | simulation |
-| 29 December | bridge and motor: line 2. `nh_reduced` holds what is known of a joint without its circuit | simulation, with robots |
+| 29 December | bridge and motor: line 2, with the firmware from its source. `registry/firmware/foc/played.c` already runs the control of a joint in this way; `nh_reduced` holds what is known of a joint without its circuit | simulation, with robots |
 | 30 December | a machine in a machine, names over several levels, and what adds up: price, weight, amperes, cables; line 4 | robots; simulation for the run |
 | 31 December | boards that open by themselves, `arm6` as fast as the clock: line 3, the rest of line 5 | simulation, robots |
 | afterwards | where no rule finds the small form of a part, its package brings one, and what it lacks is told by name | parts |

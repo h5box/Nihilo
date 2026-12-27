@@ -6,6 +6,8 @@ mod add;
 mod answers;
 mod assumed;
 mod bare;
+mod bed_picture;
+mod beds;
 mod board_picture;
 mod bones;
 mod card;

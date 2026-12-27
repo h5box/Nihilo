@@ -1,0 +1,12 @@
+part,item,least,typical,most,condition,page
+all,function,-,buffer,-,-,1
+all,gates,-,4x,-,-,1
+all,gate_inputs,-,1x,-,-,1
+all,output,-,three-state,-,-,1
+all,enable_level,-,low,-,-,1
+all,input_high,2V,-,-,pin=1A/1OE vcc=4.5V..5.5V,2
+all,input_low,-,-,0.8V,pin=1A/1OE vcc=4.5V..5.5V,2
+all,output_low,-,-,440mV,vcc=4.5V isink=8mA,2
+all,output_high,3.8V,-,-,vcc=4.5V isource=8mA,2
+all,delay,-,5.3ns,8.5ns,vcc=5V,2
+all,supply_current,-,-,20uA,vcc=5.5V,2

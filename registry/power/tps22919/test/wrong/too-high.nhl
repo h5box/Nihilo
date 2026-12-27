@@ -1,0 +1,25 @@
+// C004
+// A tenth more than its input bears.
+use passive
+use power/tps22919
+use world/bench-supply
+
+device Wrong {
+    net MAIN 6.6V
+    net OUT
+    net ON
+    net GND ground
+    u: Tps22919
+    u.IN -- MAIN
+    u.ON -- ON -- top: Res(10k) -- MAIN
+    ON -- foot: Res(2.7kohm) -- GND
+    u.GND -- GND
+    u.VOUT -- OUT
+    OUT -- r: Res(100k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

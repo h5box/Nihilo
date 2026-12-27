@@ -8,7 +8,7 @@ all,lead_width,-,0.2mm,-,1
 all,body_across,-,7.35mm,-,1
 all,body_along,-,8.94mm,-,1
 all,height,-,3.31mm,-,1
-all,leads_down,?,0.95mm,?,1
+all,leads_down,0.8mm,0.95mm,1.1mm,1
 all,below_across,-,-,-,-
 all,below_along,-,-,-,-
 all,tab_width,-,-,-,-
