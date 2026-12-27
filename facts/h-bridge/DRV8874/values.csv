@@ -54,3 +54,8 @@ counts_from,-,VM,-,-,pin=OUT2,4
 counts_from,-,VM,-,-,pin=VCP,4
 counts_from,-,VM,-,-,pin=CPH,4
 counts_from,-,VM,-,-,pin=CPL,4
+phase_forward,-,high,-,-,-,11
+mirror_ratio,-,450,-,uA/A,-,6
+blank_time,-,1.1,-,us,-,6
+input_delay,-,400,-,ns,-,6
+sleep_delay,-,-,1,ms,-,5

@@ -33,3 +33,8 @@ shutdown_temperature,150,175,-,C,-,6
 shutdown_release,-,-,-,-,-,-
 shutdown_hysteresis,-,40,-,C,-,6
 counts_from,-,VM,-,-,pin=OUT1/OUT2,4
+phase_forward,-,-,-,-,-,-
+mirror_ratio,-,1575,-,uA/A,-,5
+blank_time,-,1.4,-,us,-,5
+input_delay,-,0.7,1,us,-,5
+sleep_delay,0.8,-,1.5,ms,-,5
