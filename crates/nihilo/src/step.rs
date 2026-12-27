@@ -4,16 +4,17 @@
 //! Requests and answers are lines of JSON, one answer for each request. docs/STEP.md has the list.
 
 use crate::Context;
+use crate::demo::tone_pins;
 use crate::stages::{building, built, hex, sound};
-use nihilo_ir::machine::{Joint, JointKind, Machine};
-use nihilo_ir::{Design, Diag, Diags, Fidelity, NetId, PartId};
+use nihilo_ir::machine::{Joint, JointKind, Machine, Stance};
+use nihilo_ir::{Design, Diag, Diags, Fidelity, Frame, LogLine, NetId, PartClass, PartId};
 use nihilo_lang::{Found, Project, compile_machine};
 use nihilo_motion::machine::{Act, Deed, Moving};
-use nihilo_motion::space::scale;
-use nihilo_native::{Moves, Session, SessionOptions, Snapshot, Stand};
+use nihilo_motion::space::{Pose, scale};
+use nihilo_native::{Image, Moves, Session, SessionOptions, Snapshot, Stand, stance};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 use std::io::{BufRead, Write};
 
 #[derive(Clone, Debug, clap::Args)]
@@ -31,9 +32,9 @@ const PROTOCOL: u32 = 1;
 /// Snapshots that one program may keep: some hundred kilobytes each.
 const KEPT: usize = 1000;
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(tag = "do", rename_all = "snake_case", deny_unknown_fields)]
-enum Request {
+pub enum Request {
     /// Sends bytes into terminals and turns stimuli, then moves on and tells what came back.
     Step {
         seconds: f64,
@@ -73,19 +74,121 @@ enum Request {
 }
 
 /// A force on a point of a link, in the frame of the base and in that of the link.
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Push {
+pub struct Push {
     newtons: [f64; 3],
     at_mm: [f64; 3],
 }
 
-struct Server {
-    design: Design,
-    session: Session,
+/// What is simulated, and what is asked of it: by `nihilo step` over standard input, and by `nihilo dev` over a wire.
+pub struct Server {
+    pub design: Design,
+    pub session: Session,
     /// Of a machine.
     stand: Option<Stand>,
-    kept: Vec<Snapshot>,
+    image: Image,
+    fidelity: Fidelity,
+    /// Since when it counts what flows and what switches: how often that has begun anew, and the time.
+    counted: (usize, f64),
+    kept: Vec<(Snapshot, f64)>,
+    /// Angle, speed and torque of the gear of each joint that moves, as they were last seen, and where the base is.
+    joints: Vec<[Option<f64>; 3]>,
+    base: Option<Pose>,
+}
+
+/// What is known of the bodies of a machine.
+struct Bodies<'a> {
+    joints: &'a [[Option<f64>; 3]],
+    base: Option<&'a Pose>,
+}
+
+/// Something that changes with time and has a number, by the name that `expect` has for it.
+pub enum Curve {
+    Volts(NetId),
+    /// As the model of the part tells it.
+    Temperature(PartId),
+    /// Of the joints that move, and whether it is the angle, the speed or the torque.
+    Joint(usize, usize),
+    Stance(Stance),
+    /// A through the part, of a source what it gives: the mean since the last look, as an eye sees a lamp that flickers.
+    Current {
+        part: PartId,
+        before: Option<Mark>,
+    },
+    /// Hz of a sounder, or 0: what the pins that drive it repeat, over the last half second or since the tone is another one.
+    Sound {
+        nets: Vec<NetId>,
+        heard: VecDeque<Mark>,
+    },
+    /// Where the base is, x, y, z in m, and its turn as a quaternion, w, x, y, z.
+    Base,
+}
+
+/// What had been counted at a moment: coulombs, or edges.
+pub struct Mark {
+    /// Since when it is counted.
+    since: usize,
+    at: f64,
+    count: f64,
+}
+
+/// The deepest tone that is one, Hz. Below it one hears single clicks.
+const DEEPEST: f64 = 20.0;
+/// Seconds over which a tone is counted.
+const LISTENS: f64 = 0.5;
+
+/// Hz, from the edges that have been counted until each of these moments. Forgets those before the tone was another one.
+fn tone(heard: &mut VecDeque<Mark>) -> f64 {
+    let rate = |a: &Mark, b: &Mark| (b.count - a.count) / 2.0 / (b.at - a.at);
+    let count = heard.len();
+    if count < 2 {
+        return f64::NAN;
+    }
+    let last = [&heard[count - 2], &heard[count - 1]];
+    // Counting is off by an edge at each end.
+    let expected = 2.0 * rate(&heard[0], last[0]) * (last[1].at - last[0].at);
+    if count > 2 && (last[1].count - last[0].count - expected).abs() > 2.0 {
+        heard.drain(..count - 2);
+    }
+    while heard.len() > 2 && heard[heard.len() - 1].at - heard[1].at > LISTENS {
+        heard.pop_front();
+    }
+    let hertz = rate(&heard[0], &heard[heard.len() - 1]);
+    if hertz < DEEPEST { 0.0 } else { hertz }
+}
+
+impl Curve {
+    /// What its numbers are called.
+    pub fn columns(&self, id: &str) -> Vec<String> {
+        match self {
+            Curve::Base => ["x", "y", "z", "turn w", "turn x", "turn y", "turn z"].map(|what| format!("base {what}")).to_vec(),
+            _ => vec![id.into()],
+        }
+    }
+}
+
+/// What came out of the terminals, and what parts had to say.
+#[derive(Default)]
+pub struct Heard {
+    pub text: BTreeMap<PartId, Vec<u8>>,
+    pub log: Vec<LogLine>,
+}
+
+impl Heard {
+    pub fn add(&mut self, later: &Heard) {
+        for (part, bytes) in &later.text {
+            self.text.entry(*part).or_default().extend(bytes);
+        }
+        self.log.extend(later.log.iter().cloned());
+    }
+}
+
+/// What a [`Request::Step`] wants done and looked at, once every name in it has been found.
+pub struct Ready {
+    set: Vec<(PartId, String, f64)>,
+    send: Vec<(PartId, Vec<u8>)>,
+    pub volts: Vec<(String, NetId)>,
 }
 
 fn unknown(what: &str, name: &str) -> Diag {
@@ -134,14 +237,12 @@ impl Step {
 }
 
 impl Server {
-    fn start(ctx: &mut Context, fidelity: Fidelity) -> Result<Server, Diags> {
-        let (design, session, stand) = match Found::load(&ctx.dir)? {
+    pub fn start(ctx: &mut Context, fidelity: Fidelity) -> Result<Server, Diags> {
+        match Found::load(&ctx.dir)? {
             Found::Device(_) => {
                 let s = sound(ctx)?.map_err(|o| o.diags)?;
                 let (_, image) = built(&s, &mut Diags::default(), &mut ctx.watch())?;
-                let options = SessionOptions { fidelity, nodes: 1, chain: None };
-                let session = Session::start(&image, &s.design, &options)?;
-                (s.design, session, None)
+                Ok(Server::of_device(s.design, image, fidelity)?)
             }
             Found::Machine(p) => {
                 let c = compile_machine(&p);
@@ -151,14 +252,69 @@ impl Server {
                 };
                 let projects: Vec<&Project> = c.devices.iter().map(|u| &u.project).collect();
                 let stand = building("building the simulator", &mut ctx.watch(), || Stand::build(&machine, &p.root, &projects))?;
-                let session = stand.start(fidelity)?;
-                (stand.whole.design.clone(), session, Some(stand))
+                Ok(Server::of_machine(stand, fidelity)?)
             }
-        };
-        Ok(Server { design, session, stand, kept: Vec::new() })
+        }
     }
 
-    fn hello(&self) -> Value {
+    pub fn of_device(design: Design, image: Image, fidelity: Fidelity) -> Result<Server, Diag> {
+        let session = Session::start(&image, &design, &SessionOptions { fidelity, nodes: 1, chain: None })?;
+        Ok(Server { design, session, stand: None, image, fidelity, counted: (0, 0.0), kept: Vec::new(), joints: Vec::new(), base: None })
+    }
+
+    pub fn of_machine(stand: Stand, fidelity: Fidelity) -> Result<Server, Diag> {
+        let (session, design, image) = (stand.start(fidelity)?, stand.whole.design.clone(), stand.image.clone());
+        Ok(Server {
+            design,
+            session,
+            stand: Some(stand),
+            image,
+            fidelity,
+            counted: (0, 0.0),
+            kept: Vec::new(),
+            joints: Vec::new(),
+            base: None,
+        })
+    }
+
+    /// The same device before anything has happened to it.
+    pub fn begin_anew(&mut self) -> Result<(), Diag> {
+        self.session = Session::start(&self.image, &self.design, &SessionOptions { fidelity: self.fidelity, nodes: 1, chain: None })?;
+        self.forget();
+        self.counted = (self.counted.0 + 1, 0.0);
+        self.kept.clear();
+        Ok(())
+    }
+
+    /// The bodies of another time.
+    fn forget(&mut self) {
+        self.joints.clear();
+        self.base = None;
+    }
+
+    /// What is running, but for where it stands in the source: another comment is no other device.
+    pub fn is_like(&self, other: &Server) -> bool {
+        self.image.hash == other.image.hash && self.traits() == other.traits()
+    }
+
+    fn traits(&self) -> Value {
+        fn plain(v: &mut Value) {
+            match v {
+                Value::Object(all) => {
+                    all.retain(|name, _| name != "origin");
+                    all.values_mut().for_each(plain);
+                }
+                Value::Array(all) => all.iter_mut().for_each(plain),
+                _ => {}
+            }
+        }
+        let machine = self.stand.as_ref().map(|s| &s.whole.machine);
+        let mut all = serde_json::to_value((&self.design, machine)).expect("a design is plain data");
+        plain(&mut all);
+        all
+    }
+
+    pub fn hello(&self) -> Value {
         let d = &self.design;
         let terminals: Vec<&str> = self.session.terminals().iter().map(|&p| d.parts[p].path.as_str()).collect();
         let (mut stimuli, mut values) = (Map::new(), Map::new());
@@ -191,7 +347,7 @@ impl Server {
         self.design.parts.iter().position(|p| p.path == path).ok_or_else(|| unknown(what, path))
     }
 
-    fn answer(&mut self, r: Request) -> Result<Value, Diag> {
+    pub fn answer(&mut self, r: Request) -> Result<Value, Diag> {
         match r {
             Request::Step { seconds, send, set, volts } => self.step(seconds, &send, &set, &volts),
             Request::Touch { place, load, block, push } => {
@@ -202,12 +358,15 @@ impl Server {
                 if self.kept.len() == KEPT {
                     return Err(Diag::error("T013", format!("{KEPT} states are kept already")).help("go back to one of them"));
                 }
-                self.kept.push(self.session.snapshot()?);
+                let snapshot = self.session.snapshot()?;
+                self.kept.push((snapshot, self.counted.1));
                 Ok(json!({ "kept": self.kept.len() - 1, "seconds": self.session.now() }))
             }
             Request::Back { to } => {
-                let there = self.kept.get(to).ok_or_else(|| unknown("state", &to.to_string()))?;
+                let (there, from) = self.kept.get(to).ok_or_else(|| unknown("state", &to.to_string()))?;
                 self.session.restore(there)?;
+                self.counted = (self.counted.0 + 1, *from);
+                self.forget();
                 Ok(json!({ "seconds": self.session.now() }))
             }
             Request::Vary { values } => {
@@ -228,6 +387,7 @@ impl Server {
             Request::Counts => {
                 let nodes = self.session.counts()?;
                 self.session.reset_stats()?;
+                self.counted = (self.counted.0 + 1, self.session.now());
                 let n = &nodes[0];
                 let parts = self.design.parts.iter().zip(&n.parts).filter(|(_, s)| s.peak_amps > 0.0);
                 let parts: Map<String, Value> = parts
@@ -245,18 +405,34 @@ impl Server {
         set: &BTreeMap<String, f64>,
         volts: &[String],
     ) -> Result<Value, Diag> {
+        let ready = self.ready(seconds, send, set, volts)?;
+        self.does(&ready)?;
+        self.session.run_until(self.session.now() + seconds)?;
+        let heard = self.hears()?;
+        self.tells(&heard, &ready.volts)
+    }
+
+    /// All names first, so that a wrong one changes nothing.
+    pub fn ready(
+        &self,
+        seconds: f64,
+        send: &BTreeMap<String, String>,
+        set: &BTreeMap<String, f64>,
+        volts: &[String],
+    ) -> Result<Ready, Diag> {
         if !(seconds >= 0.0 && seconds.is_finite()) {
             return Err(
                 Diag::error("T013", format!("a step of {seconds} s")).help("time goes forward; `keep` and `back` return to a moment")
             );
         }
-        let nets: Vec<NetId> =
-            volts.iter().map(|n| self.design.net_called(n).ok_or_else(|| unknown("net", n))).collect::<Result<_, _>>()?;
-        let mut bytes = Vec::new();
+        let mut out = Ready { set: Vec::new(), send: Vec::new(), volts: Vec::new() };
+        for name in volts {
+            out.volts.push((name.clone(), self.net(name)?));
+        }
         for (path, text) in send {
             let help = "two hexadecimal digits for each byte";
             let read = unhex(text).ok_or_else(|| Diag::error("T013", format!("`{text}` for `{path}` is no row of bytes")).help(help))?;
-            bytes.push((self.part("terminal", path)?, read));
+            out.send.push((self.part("terminal", path)?, read));
         }
         for (name, value) in set {
             let (path, stimulus) = name.rsplit_once('.').ok_or_else(|| unknown("stimulus", name))?;
@@ -264,41 +440,188 @@ impl Server {
             if !self.design.def(part).stimuli.iter().any(|s| s.name == stimulus) {
                 return Err(unknown("stimulus", name));
             }
-            self.session.stimulus(None, part, stimulus, *value, 0.0)?;
+            out.set.push((part, stimulus.into(), *value));
         }
-        for (part, bytes) in bytes {
-            self.session.send(None, part, &bytes)?;
+        Ok(out)
+    }
+
+    pub fn does(&mut self, r: &Ready) -> Result<(), Diag> {
+        for (part, stimulus, value) in &r.set {
+            self.session.stimulus(None, *part, stimulus, *value, 0.0)?;
         }
-        self.session.run_until(self.session.now() + seconds)?;
+        for (part, bytes) in &r.send {
+            self.session.send(None, *part, bytes)?;
+        }
+        Ok(())
+    }
+
+    /// Since the last time.
+    pub fn hears(&mut self) -> Result<Heard, Diag> {
         let heard = self.session.hear()?.remove(0);
-        let text: Map<String, Value> = heard.text.iter().map(|(p, b)| (self.design.parts[*p].path.clone(), json!(hex(b)))).collect();
-        let mut out = json!({ "seconds": self.session.now(), "heard": text });
+        Ok(Heard { text: heard.text.into_iter().collect(), log: heard.log })
+    }
+
+    pub fn said(&self, text: &BTreeMap<PartId, Vec<u8>>) -> Value {
+        text.iter().map(|(p, b)| (self.design.parts[*p].path.clone(), json!(hex(b)))).collect::<Map<_, _>>().into()
+    }
+
+    /// The answer to a step that is over.
+    pub fn tells(&mut self, heard: &Heard, volts: &[(String, NetId)]) -> Result<Value, Diag> {
+        let mut out = json!({ "seconds": self.session.now(), "heard": self.said(&heard.text) });
         if !heard.log.is_empty() {
             out["log"] = json!(heard.log);
         }
-        if !nets.is_empty() {
+        if !volts.is_empty() {
             let mut seen = Map::new();
-            for (name, net) in volts.iter().zip(nets) {
-                seen.insert(name.clone(), json!(self.session.volts(0, net)?));
+            for (name, net) in volts {
+                seen.insert(name.clone(), json!(self.session.volts(0, *net)?));
             }
             out["volts"] = Value::Object(seen);
         }
         self.with_joints(out)
     }
 
-    /// Angle, speed and torque of the gear of every joint that moves. Bodies take steps of half a millisecond, so it is that
-    /// old at most.
-    fn with_joints(&mut self, mut answer: Value) -> Result<Value, Diag> {
-        let Some(stand) = &self.stand else { return Ok(answer) };
-        let motion = stand.moved(&mut self.session)?;
-        let mut joints = Map::new();
-        for (j, &link) in stand.whole.machine.joints.iter().zip(&stand.moving.joints).filter(|(j, _)| j.kind != JointKind::Fixed) {
-            let t = &motion.links[link];
-            let last = |x: &[f64]| x.last().copied();
-            joints.insert(j.name.clone(), json!({ "angle": last(&t.angle), "speed": last(&t.speed), "torque": last(&t.torque) }));
+    pub fn net(&self, name: &str) -> Result<NetId, Diag> {
+        self.design.net_called(name).ok_or_else(|| unknown("net", name))
+    }
+
+    pub fn curve(&self, id: &str) -> Result<Curve, Diag> {
+        let unknown = || {
+            let help = "`volts NET`, `temperature PART`, and in a machine `angle`, `speed` or `torque` of a joint, `position`, `speed` or `force` \
+                        of a slide, `height`, `tilt`, `ahead`, `aside` and `base`; the first message lists all names";
+            Diag::error("T013", format!("there is no curve `{id}`")).help(help)
+        };
+        let (what, name) = id.split_once(' ').unwrap_or((id, ""));
+        let joint = |column, slides: Option<bool>| {
+            let all = self.stand.iter().flat_map(|s| &s.whole.machine.joints).filter(|j| j.kind != JointKind::Fixed);
+            let found = all.enumerate().find(|(_, j)| j.name == name && slides.is_none_or(|s| s == (j.kind == JointKind::Slide)));
+            Some(Curve::Joint(found?.0, column))
+        };
+        let stance = |what| (self.is_machine() && name.is_empty()).then_some(Curve::Stance(what));
+        let found = match what {
+            "volts" => self.design.net_called(name).map(Curve::Volts),
+            "temperature" => {
+                let part = self.design.parts.iter().position(|p| p.path == name);
+                part.filter(|p| self.design.def(*p).tells_temperature).map(Curve::Temperature)
+            }
+            "current" | "light" => {
+                let part = self.design.parts.iter().position(|p| p.path == name && !p.elements.is_empty());
+                let lamp = |p: &PartId| what == "current" || self.design.def(*p).class == PartClass::Led;
+                part.filter(lamp).map(|part| Curve::Current { part, before: None })
+            }
+            "sound" => self.design.parts.iter().position(|p| p.path == name).and_then(|part| {
+                let nets: Vec<NetId> = tone_pins(&self.design, part).iter().filter_map(|p| self.design.parts[p.part].pins[p.pin]).collect();
+                (!nets.is_empty()).then(|| Curve::Sound { nets, heard: VecDeque::new() })
+            }),
+            "angle" => joint(0, Some(false)),
+            "position" => joint(0, Some(true)),
+            "speed" => joint(1, None),
+            "torque" => joint(2, Some(false)),
+            "force" => joint(2, Some(true)),
+            "height" => stance(Stance::Height),
+            "tilt" => stance(Stance::Tilt),
+            "ahead" => stance(Stance::Ahead),
+            "aside" => stance(Stance::Aside),
+            "base" => (self.is_machine() && name.is_empty()).then_some(Curve::Base),
+            _ => None,
+        };
+        found.ok_or_else(unknown)
+    }
+
+    /// The numbers of these curves now, one after the other. What is not known is no number.
+    pub fn numbers(&mut self, curves: &mut [Curve]) -> Result<Vec<f64>, Diag> {
+        let mut out = Vec::new();
+        let counts = curves.iter().any(|c| matches!(c, Curve::Current { .. } | Curve::Sound { .. } | Curve::Temperature(_)));
+        let counts = if counts { self.session.counts()?.pop() } else { None };
+        let (at, (since, from)) = (self.session.now(), self.counted);
+        let mark = |count| Mark { since, at, count };
+        if curves.iter().any(|c| matches!(c, Curve::Joint(..) | Curve::Stance(_) | Curve::Base)) {
+            self.looks()?;
         }
-        answer["joints"] = Value::Object(joints);
-        if let Some(p) = motion.base.last() {
+        for c in curves {
+            match c {
+                Curve::Volts(net) => out.push(self.session.volts(0, *net)?),
+                Curve::Temperature(part) => {
+                    let told = counts.iter().flat_map(|n| &n.warmth).find(|w| w.part == *part);
+                    out.push(told.map_or(f64::NAN, |w| w.now_c));
+                }
+                Curve::Current { part, before } => {
+                    let coulombs = counts.as_ref().map_or(f64::NAN, |n| n.parts[*part].avg_amps * (at - from));
+                    let last = before.replace(mark(coulombs)).filter(|b| b.since == since && at > b.at);
+                    out.push(last.map_or(f64::NAN, |b| (coulombs - b.count) / (at - b.at)));
+                }
+                Curve::Sound { nets, heard } => {
+                    let most = counts.iter().flat_map(|n| nets.iter().map(|net| n.nets[*net].edges)).max();
+                    if heard.back().is_some_and(|b| b.since != since || b.at >= at) {
+                        heard.clear();
+                    }
+                    heard.push_back(mark(most.unwrap_or(0) as f64));
+                    out.push(tone(heard));
+                }
+                Curve::Joint(joint, column) => out.push(self.joints[*joint][*column].unwrap_or(f64::NAN)),
+                Curve::Stance(what) => out.push(self.base.map_or(f64::NAN, |p| stance(*what, p))),
+                Curve::Base => match self.base {
+                    Some(p) => out.extend(p.at.into_iter().chain(p.turn.0)),
+                    None => out.extend([f64::NAN; 7]),
+                },
+            }
+        }
+        Ok(out)
+    }
+
+    /// The joints that move, in the order of [`Server::looks`].
+    /// The parts that show a picture, by their names.
+    pub fn display(&self, name: &str) -> Result<PartId, Diag> {
+        let found = self.session.displays().into_iter().find(|p| self.design.parts[*p].path == name);
+        found.ok_or_else(|| Diag::error("T013", format!("`{name}` is no display")).help("`explain dev` says what can be looked at"))
+    }
+
+    /// What stands on every display now.
+    pub fn pictures(&mut self) -> Result<Vec<Frame>, Diag> {
+        Ok(self.session.report()?.pop().map(|n| n.frames).unwrap_or_default())
+    }
+
+    fn joints(&self) -> impl Iterator<Item = &str> {
+        let all = self.stand.iter().flat_map(|s| &s.whole.machine.joints);
+        all.filter(|j| j.kind != JointKind::Fixed).map(|j| j.name.as_str())
+    }
+
+    fn is_machine(&self) -> bool {
+        self.stand.is_some()
+    }
+
+    /// Looks at the bodies, joints in the order of [`Server::joints`]. They take steps of half a millisecond, so it is that old
+    /// at most.
+    fn looks(&mut self) -> Result<Bodies<'_>, Diag> {
+        if let Some(stand) = &self.stand {
+            let motion = stand.moved(&mut self.session)?;
+            let moving = stand.whole.machine.joints.iter().zip(&stand.moving.joints).filter(|(j, _)| j.kind != JointKind::Fixed);
+            let links: Vec<usize> = moving.map(|(_, link)| *link).collect();
+            self.joints.resize(links.len(), [None; 3]);
+            for (seen, link) in self.joints.iter_mut().zip(links) {
+                let t = &motion.links[link];
+                for (seen, now) in seen.iter_mut().zip([&t.angle, &t.speed, &t.torque]) {
+                    *seen = now.last().copied().or(*seen);
+                }
+            }
+            self.base = motion.base.last().cloned().or(self.base.take());
+        }
+        Ok(Bodies { joints: &self.joints, base: self.base.as_ref() })
+    }
+
+    /// Angle, speed and torque of the gear of every joint that moves.
+    fn with_joints(&mut self, mut answer: Value) -> Result<Value, Diag> {
+        if !self.is_machine() {
+            return Ok(answer);
+        }
+        let names: Vec<String> = self.joints().map(String::from).collect();
+        let Bodies { joints, base } = self.looks()?;
+        let all = names
+            .into_iter()
+            .zip(joints)
+            .map(|(name, [angle, speed, torque])| (name, json!({ "angle": angle, "speed": speed, "torque": torque })));
+        answer["joints"] = Value::Object(all.collect());
+        if let Some(p) = base {
             answer["base"] = json!({ "at": p.at, "turn": p.turn.0 });
         }
         Ok(answer)

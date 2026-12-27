@@ -157,10 +157,8 @@ enum {
 #else
 #define CHIP_MOTOR_TIMED(W)                                                                                            \
     W(COMP, comp_due, 0)                                                                                               \
-    W(LPTIM, lptim_due, 0)                                                                                             \
-    W(LPTIM_SYNC, lptim_synced, 0)                                                                                     \
-    W(SLOW_LSI, slow_due, 0)                                                                                           \
-    W(SLOW_LSE, slow_due, 1) W(SLOW_HSE, slow_due, 2) W(CRYSTAL, crystal_due, 0) W(PVD, detector_due, 0)
+    W(OPAMP, opamp_due, 0) W(LPTIM, lptim_due, 0) W(LPTIM_SYNC, lptim_synced, 0) W(SLOW_LSI, slow_due, 0)              \
+        W(SLOW_LSE, slow_due, 1) W(SLOW_HSE, slow_due, 2) W(CRYSTAL, crystal_due, 0) W(PVD, detector_due, 0)
 #endif
 #define MOTOR_TIMED(W)                                                                                                 \
     W(START, start_due, 0)                                                                                             \
@@ -235,6 +233,7 @@ typedef struct adc {
 typedef struct opamp {
     uint32_t csr;
     nh_time ready; /* when it works */
+    bool told;     /* that it is not in the circuit */
 } opamp;
 
 /* LSI, LSE and HSE / 32 as inputs of timers */
@@ -330,6 +329,7 @@ struct chip {
     bool empty;   /* the flash was when the supply came; of an STM32G0 */
 #ifndef CHIP_IS_G0
     bool dac_shown[DACS][2]; /* the pad is connected to the converter's source, which a reset does not undo itself */
+    uint16_t opamp_closed[OPAMPS]; /* the switches of those in the circuit, see opamp.c */
 #endif
     rtc rtc;
     uint32_t debug[4];     /* DBGMCU_CR and what stands still while a debugger halts the core, RM 47.16 */

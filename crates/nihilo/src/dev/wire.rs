@@ -1,0 +1,941 @@
+//! The one wire for pages, brains and whoever else wants to look at what is simulated or to do something to it. It carries
+//! the requests and answers of `nihilo step`, and more, see docs/DEV.md.
+//!
+//! The simulation has this thread for itself. Each guest has two of its own, for what comes and for what goes, so nobody who
+//! is slow holds anybody up.
+
+use super::past::{Past, redo, within};
+use super::socket::{Door, Guest};
+use super::{Event, News, Page, Served, Terminal};
+use crate::page::{LINK, document};
+use crate::sim::short;
+use crate::step::{Curve, Heard, Ready, Request, Server};
+use nihilo_ir::{Diag, Diags, Frame, PartId};
+use serde::Deserialize;
+use serde_json::{Map, Value, json};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::path::Path;
+use std::sync::Arc;
+use std::sync::mpsc::Receiver;
+use std::time::{Duration, Instant};
+
+/// Whoever says something is heard after so many simulated seconds at the latest.
+const STRIDE: f64 = 2e-3;
+/// Nothing to do yet.
+const NAP: Duration = Duration::from_micros(300);
+/// So often it looks whether it is to end while nothing happens until somebody says something.
+const REST: Duration = Duration::from_millis(100);
+/// Seconds that it tries to catch up with the clock. What it is further behind is lost.
+const PATIENCE: f64 = 0.1;
+/// Whoever commands and is silent for so long by the clock does so no longer.
+const SILENCE: Duration = Duration::from_secs(1);
+/// Seconds between two rows of numbers, at the least, and rows that one guest may ask for.
+const ROW: f64 = 5e-3;
+const ROWS: usize = 16;
+/// And between two looks at displays.
+const LOOKS: f64 = 0.05;
+/// What a brain has not fetched, bytes of all terminals together.
+const UNFETCHED: usize = 1 << 20;
+/// And lines of the log.
+const UNREAD: usize = 1000;
+/// Requests that wait for the one before.
+const QUEUE: usize = 64;
+/// Between two lines of `listen`, and between two about the pace.
+const TELLS: Duration = Duration::from_millis(50);
+const PACE: Duration = Duration::from_secs(1);
+/// So long a new device is given by the clock to come to where the old one was: nobody waits longer for what they have just
+/// saved. How fast it goes is known after the second one.
+const REDOES: Duration = Duration::from_secs(4);
+const TRIES: Duration = Duration::from_millis(300);
+/// Between two words about that.
+const SHOWS: Duration = Duration::from_millis(500);
+/// And so long it works at that before it looks up.
+const SLICE: Duration = Duration::from_millis(20);
+
+pub struct Options {
+    /// Time goes on when the one who commands says so, not by the clock.
+    pub steps: bool,
+    pub lan: bool,
+    pub seconds: Option<f64>,
+}
+
+/// What only a wire has.
+#[derive(Deserialize)]
+#[serde(tag = "do", rename_all = "snake_case", deny_unknown_fields)]
+enum More {
+    /// A row of numbers `every` so many seconds from now on.
+    Rows {
+        /// Curves, as [`Server::curve`] knows them.
+        of: Vec<String>,
+        every: f64,
+    },
+    /// What displays show, whenever that is something else.
+    Shows {
+        of: Vec<String>,
+        /// Seconds between two looks.
+        every: f64,
+    },
+    /// No more of them.
+    Stop {
+        rows: u16,
+    },
+    /// Whatever is worth knowing, without being asked.
+    Listen,
+    Take,
+    Give,
+    /// The device begins anew, and nothing has been done to it.
+    Restart,
+    /// What the page is drawn from, as it is now: these blocks of it, or all.
+    Page {
+        #[serde(default)]
+        blocks: Vec<String>,
+    },
+}
+
+/// Names of [`More`], in its order.
+const MORE: [&str; 8] = ["rows", "shows", "stop", "listen", "take", "give", "restart", "page"];
+
+struct Rows {
+    number: u16,
+    every: f64,
+    next: f64,
+    /// As they were asked for; another device may have them elsewhere.
+    of: Vec<String>,
+    curves: Vec<Curve>,
+    /// If this is about displays: which they are, and what was sent of each.
+    screens: Option<Vec<(PartId, Option<Frame>)>>,
+}
+
+/// A step whose time is not over yet.
+struct Waits {
+    id: Option<Value>,
+    until: f64,
+    volts: Vec<String>,
+}
+
+struct Client {
+    guest: Guest,
+    asked: VecDeque<String>,
+    /// Since its last answer; nothing is kept for who has never asked for a step.
+    heard: Option<Heard>,
+    lost: usize,
+    /// When it was last answered, simulated.
+    since: Option<f64>,
+    waits: Option<Waits>,
+    rows: Vec<Rows>,
+    given: u16,
+    listens: bool,
+}
+
+/// A device that has just been built and gets what the one before it got.
+struct Next {
+    round: usize,
+    server: Box<Server>,
+    /// Where the one before stood.
+    was: f64,
+    /// When the next deed is due and all that follow, and after them the end.
+    due: VecDeque<f64>,
+    deed: usize,
+    /// Pauses may be shortened, and have been if it is no longer `Some`.
+    hurries: Option<Instant>,
+    told: Instant,
+    heard: Heard,
+    left_out: BTreeSet<String>,
+}
+
+struct Wire<'a> {
+    server: Option<Box<Server>>,
+    next: Option<Next>,
+    past: Past,
+    clients: BTreeMap<u64, Client>,
+    steps: bool,
+    /// Who commands, and when it last did.
+    commands: Option<(u64, Instant)>,
+    /// What has come since the last line of `listen`.
+    fresh: Heard,
+    begun: Instant,
+    /// Seconds of the clock less those of the device, as they are meant to be.
+    apart: f64,
+    /// When the pace was last told, by both clocks.
+    paced: (Instant, f64),
+    /// The round that was begun last, and when its files were saved; and the one that everything here is of.
+    saved: (usize, Instant),
+    round: usize,
+    check: Value,
+    /// What `check` said last, for people: nobody reads the same twice.
+    said: String,
+    /// What a browser gets, and the round that it is of.
+    page: Page,
+    lan: bool,
+    drawn: Option<(usize, Map<String, Value>)>,
+    terminal: Terminal<'a>,
+}
+
+fn wrong(text: impl Into<String>, help: &str) -> Diag {
+    Diag::error("T016", text).help(help)
+}
+
+fn nothing_runs() -> Diag {
+    wrong("no device runs yet", "it is being built, or its source has mistakes: `listen` tells which, and when it runs")
+}
+
+/// Runs until its time is over. `folder` gets a file with the address for programs.
+pub fn serve(door: &Door, page: Page, come: &Receiver<Event>, o: &Options, folder: &Path, terminal: Terminal) -> Result<(), Diag> {
+    let at = folder.join("wire");
+    let cannot = |e: std::io::Error| Diag::error("T001", format!("cannot write {}: {e}", at.display()));
+    std::fs::create_dir_all(folder).map_err(cannot)?;
+    leave(&at, &door.wire()).map_err(cannot)?;
+    let mut wire = Wire {
+        server: None,
+        next: None,
+        past: Past::default(),
+        clients: BTreeMap::new(),
+        steps: o.steps,
+        commands: None,
+        fresh: Heard::default(),
+        begun: Instant::now(),
+        apart: 0.0,
+        paced: (Instant::now(), 0.0),
+        saved: (0, Instant::now()),
+        round: 0,
+        check: Value::Null,
+        said: String::new(),
+        page,
+        lan: o.lan,
+        drawn: None,
+        terminal,
+    };
+    let lan = if o.lan { "\nwhoever is in the same network and has this address can move it" } else { "" };
+    let text = format!("open {}\na program takes {}, which stands in build/dev/wire too{lan}", door.page(), door.wire());
+    wire.terminal.tell(&json!({ "told": "open", "page": door.page(), "wire": door.wire(), "lan": o.lan }), &text);
+    wire.run(come, o.seconds.unwrap_or(f64::INFINITY));
+    // An address at which nobody is any more.
+    let _ = std::fs::remove_file(&at);
+    Ok(())
+}
+
+/// Whoever may read it may move the machine, so nobody else on this computer may.
+fn leave(at: &Path, text: &str) -> std::io::Result<()> {
+    if let Err(e) = std::fs::remove_file(at)
+        && e.kind() != std::io::ErrorKind::NotFound
+    {
+        return Err(e);
+    }
+    let mut how = std::fs::OpenOptions::new();
+    how.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut how, 0o600);
+    std::io::Write::write_all(&mut how.open(at)?, text.as_bytes())
+}
+
+impl Wire<'_> {
+    fn now(&self) -> f64 {
+        self.server.as_ref().map_or(0.0, |s| s.session.now())
+    }
+
+    fn device(&mut self) -> Result<&mut Server, Diag> {
+        self.server.as_deref_mut().ok_or_else(nothing_runs)
+    }
+
+    fn run(&mut self, come: &Receiver<Event>, until: f64) {
+        let mut told = Instant::now();
+        while self.begun.elapsed().as_secs_f64() < until {
+            while let Ok(event) = come.try_recv() {
+                self.meets(event);
+            }
+            if self.next.is_some() {
+                self.redoes();
+            } else {
+                if let Err(d) = self.goes_on(come) {
+                    self.breaks(d);
+                }
+                if told.elapsed() >= TELLS {
+                    told = Instant::now();
+                    self.news();
+                }
+            }
+        }
+    }
+
+    /// Answers, and moves time on where it is due.
+    fn goes_on(&mut self, come: &Receiver<Event>) -> Result<(), Diag> {
+        self.obeys()?;
+        if !self.steps && self.commands.is_some_and(|(_, at)| at.elapsed() > SILENCE) {
+            self.commander(None);
+        }
+        let wall = self.begun.elapsed().as_secs_f64();
+        let due = if self.steps { self.commanded() } else { Some(wall - self.apart) };
+        let due = due.filter(|due| self.server.as_ref().is_some_and(|s| !s.session.has_come(*due)));
+        match due {
+            Some(due) => {
+                if !self.steps {
+                    self.apart += (due - self.now() - PATIENCE).max(0.0);
+                }
+                self.moves(due)?;
+            }
+            None if self.steps || self.server.is_none() => {
+                if let Ok(event) = come.recv_timeout(REST) {
+                    self.meets(event);
+                }
+            }
+            None => std::thread::sleep(NAP),
+        }
+        if !self.steps && self.server.is_some() && self.paced.0.elapsed() >= PACE {
+            let now = self.now();
+            let pace = (now - self.paced.1) / self.paced.0.elapsed().as_secs_f64();
+            self.tell(&json!({ "told": "pace", "pace": pace, "seconds": now }));
+            self.paced = (Instant::now(), now);
+        }
+        Ok(())
+    }
+
+    /// By steps: where the one who commands wants to be.
+    fn commanded(&self) -> Option<f64> {
+        let (who, _) = self.commands?;
+        self.clients.get(&who)?.waits.as_ref().map(|w| w.until)
+    }
+
+    fn moves(&mut self, due: f64) -> Result<(), Diag> {
+        let Some(server) = &mut self.server else { return Ok(()) };
+        let rows = self.clients.values().flat_map(|c| c.rows.iter().map(|r| r.next));
+        let waits = self.clients.values().filter_map(|c| c.waits.as_ref().map(|w| w.until));
+        // One that has just come is not waited for once more.
+        let next = rows.chain(waits).filter(|t| !server.session.has_come(*t)).fold(server.session.now() + STRIDE, f64::min);
+        server.session.run_until(next.min(due))?;
+        let heard = server.hears()?;
+        for l in &heard.log {
+            let sign = if l.fault { "FAULT " } else { "" };
+            let event = json!({ "told": "log", "seconds": l.at, "part": l.part, "text": l.text, "fault": l.fault });
+            self.terminal.tell(&event, &format!("{:.6} s  {sign}{}: {}", l.at, l.part, l.text));
+        }
+        for c in self.clients.values_mut() {
+            c.hears(&heard);
+        }
+        if self.clients.values().any(|c| c.listens) {
+            self.fresh.add(&heard);
+        }
+        self.shows()
+    }
+
+    /// The simulator has given up. Whatever is saved next may repair that.
+    fn breaks(&mut self, d: Diag) {
+        self.server = None;
+        self.next = None;
+        let diags = Diags::from(d);
+        let text = diags.render(&BTreeMap::new());
+        self.failed(self.round, "run", &diags, &text);
+        for c in self.clients.values_mut() {
+            c.rows.clear();
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // What has become of something that was saved
+
+    fn hears_of(&mut self, news: News) {
+        // It was said while the next one began.
+        if news.round().is_some_and(|round| round < self.saved.0) {
+            return;
+        }
+        match news {
+            News::Doing(what) => {
+                if !self.terminal.json {
+                    self.terminal.tell(&Value::Null, &what);
+                }
+            }
+            News::Changed { round, files, at } => {
+                self.saved = (round, at);
+                if round > 1 {
+                    let text = format!("{round}  {}", files.join(", "));
+                    self.announce(&json!({ "told": "changed", "round": round, "files": files }), &text);
+                }
+            }
+            News::Checked { round, ok, diags, text, seconds } => {
+                let check = json!({ "round": round, "ok": ok, "diagnostics": diags.0, "took": seconds });
+                let mut line =
+                    format!("{round}  {} in {} s", if ok { "checked" } else { "the source has mistakes, found" }, short(seconds));
+                if text == self.said && !text.is_empty() {
+                    line += ", with the same to say as before";
+                } else if !text.is_empty() {
+                    line = format!("{text}\n{line}");
+                }
+                self.said = text;
+                let mut event = check.clone();
+                event["told"] = json!("check");
+                self.check = check;
+                self.announce(&event, &line);
+            }
+            News::Failed { round, step, diags, text } => self.failed(round, step, &diags, &text),
+            News::Built { round, server } => self.built(round, server),
+            News::Drawn { round, page, lacks, seconds } => {
+                let html = document(&page, if self.lan { "ws: http:" } else { LINK }).into_bytes();
+                let Value::Object(data) = page.data else { return };
+                let mut served = self.page.lock().expect("nobody panics with it");
+                // Until there is another one the last one stands there: most changes make none necessary.
+                let another = !page.wasm.is_empty() && served.module != page.wasm;
+                let module = if another { page.wasm } else { served.module.clone() };
+                *served = Arc::new(Served { html, module });
+                drop(served);
+                let before = self.drawn.take().map(|(_, data)| data).unwrap_or_default();
+                // What is not computed yet is no news: until then the old one can stand there, marked as old.
+                let is_new = |name: &str, block: &Value| !block.is_null() && before.get(name) != Some(block);
+                let has = data.iter().filter(|(name, block)| is_new(name, block)).map(|(name, _)| name.as_str());
+                let has: Vec<&str> = has.chain(another.then_some("module")).collect();
+                let event = json!({ "told": "page", "round": round, "has": has, "lacks": lacks, "took": seconds });
+                self.drawn = Some((round, data));
+                let text = match !lacks.is_empty() {
+                    true => String::new(),
+                    false => format!("{round}  the page is drawn, after {} s", short(seconds)),
+                };
+                self.announce(&event, &text);
+            }
+        }
+    }
+
+    fn failed(&mut self, round: usize, step: &str, diags: &Diags, text: &str) {
+        let what = match step {
+            "build" => "it could not be built",
+            "run" => "it does not run",
+            _ => "it has no page",
+        };
+        let text = format!("{text}\n{round}  {what}");
+        self.announce(&json!({ "told": "failed", "round": round, "step": step, "diagnostics": diags.0 }), &text);
+    }
+
+    fn built(&mut self, round: usize, server: Box<Server>) {
+        // Where it is still on its way to replace the one that runs, it is the one to compare with.
+        let last = self.next.as_ref().map(|n| &n.server).or(self.server.as_ref());
+        if last.is_some_and(|s| s.is_like(&server)) {
+            match &mut self.next {
+                Some(next) => next.round = round,
+                None => {
+                    self.round = round;
+                    let text = format!("{round}  what runs is the same as before");
+                    self.announce(&json!({ "told": "same", "round": round, "seconds": self.now() }), &text);
+                }
+            }
+            return;
+        }
+        let was = self.now();
+        let due = self.past.times().chain([was]).collect();
+        // By steps it takes the time that it takes, and is the same each time.
+        let hurries = (!self.steps).then(Instant::now);
+        let ((heard, left_out), told) = (Default::default(), Instant::now());
+        self.next = Some(Next { round, server, was, due, deed: 0, hurries, told, heard, left_out });
+    }
+
+    /// The new device gets what the old one got, at the same times, as fast as it goes.
+    fn redoes(&mut self) {
+        let Some(mut next) = self.next.take() else { return };
+        match next.goes_on(&self.past) {
+            Ok(false) => {
+                if next.told.elapsed() >= SHOWS {
+                    next.told = Instant::now();
+                    let (now, until) = (next.server.session.now(), next.due.back().copied().unwrap_or(next.was));
+                    let heard = next.server.said(&next.heard.text);
+                    let event = json!({ "told": "redoing", "round": next.round, "seconds": now, "until": until, "heard": heard });
+                    let text = format!("{}  the new one catches up, {} of {} s", next.round, short(now), short(until));
+                    self.announce(&event, &text);
+                }
+                self.next = Some(next);
+            }
+            Ok(true) => self.takes_over(next),
+            Err(d) => {
+                self.round = next.round;
+                self.breaks(d);
+            }
+        }
+    }
+
+    fn takes_over(&mut self, next: Next) {
+        let (was, first) = (next.was, self.server.is_none());
+        self.server = Some(next.server);
+        self.round = next.round;
+        self.past.forget_kept();
+        let mut heard = next.heard;
+        heard.shorten();
+        let now = self.now();
+        self.settles(was);
+        self.binds();
+        let took = self.saved.1.elapsed().as_secs_f64();
+        let hello = self.server.as_ref().map(|s| s.hello());
+        let mut event = json!({ "told": "new", "round": next.round, "hello": hello, "seconds": now, "was": was, "took": took });
+        event["left_out"] = json!(next.left_out);
+        event["heard"] = json!(self.server.as_ref().map(|s| s.said(&heard.text)));
+        event["log"] = json!(heard.log);
+        let mut text = match first {
+            true => format!("{}  it runs, after {} s", next.round, short(took)),
+            false => format!("{}  the new one runs at {} s, {} s after it was saved", next.round, short(now), short(took)),
+        };
+        if !first && !self.reached(was) {
+            text += &format!("; the old one was at {} s: long pauses are shorter", short(was));
+        }
+        if !next.left_out.is_empty() {
+            text += &format!("; it has nothing called {}", next.left_out.into_iter().collect::<Vec<_>>().join(", "));
+        }
+        self.announce(&event, &text);
+    }
+
+    fn reached(&self, seconds: f64) -> bool {
+        self.server.as_ref().is_some_and(|s| s.session.has_come(seconds))
+    }
+
+    /// Time is another one than it was: everything that is to come is as far ahead as it had been.
+    fn settles(&mut self, was: f64) {
+        let now = self.now();
+        let wall = Instant::now();
+        self.apart = self.begun.elapsed().as_secs_f64() - now;
+        self.paced = (wall, now);
+        // Nobody could say anything meanwhile.
+        self.commands.iter_mut().for_each(|(_, at)| *at = wall);
+        for c in self.clients.values_mut() {
+            c.since = c.since.map(|t| t + (now - was)).filter(|t| *t >= 0.0);
+            c.waits.iter_mut().for_each(|w| w.until += now - was);
+            c.rows.iter_mut().for_each(|r| r.next = r.after(now));
+        }
+    }
+
+    /// Finds everybody's rows in another device.
+    fn binds(&mut self) {
+        let Some(server) = &self.server else { return };
+        for c in self.clients.values_mut() {
+            c.rows.retain_mut(|r| match r.bind(server) {
+                Ok(_) => true,
+                Err(d) => {
+                    if c.listens {
+                        c.guest.tell(json!({ "told": "ended", "rows": r.number, "why": d.message }).to_string());
+                    }
+                    false
+                }
+            });
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Guests
+
+    fn hello(&self) -> Value {
+        let nothing = || json!({ "protocol": 1, "name": null, "terminals": [], "stimuli": {}, "nets": [], "values": {} });
+        let mut hello = self.server.as_ref().map_or_else(nothing, |s| s.hello());
+        hello["clock"] = json!(if self.steps { "steps" } else { "wall" });
+        hello["commands"] = json!(self.commands.map(|(who, _)| who));
+        hello["seconds"] = json!(self.now());
+        hello["round"] = json!(self.round);
+        hello["stale"] = json!(self.round != self.saved.0);
+        hello["check"] = self.check.clone();
+        hello["page"] = json!(self.drawn.as_ref().map(|(round, _)| round));
+        hello
+    }
+
+    fn meets(&mut self, event: Event) {
+        match event {
+            Event::News(news) => self.hears_of(news),
+            Event::Came(who, guest) => {
+                let mut hello = self.hello();
+                hello["you"] = json!(who);
+                guest.tell(hello.to_string());
+                let (heard, since, waits) = (None, None, None);
+                let (asked, rows) = (VecDeque::new(), Vec::new());
+                self.clients.insert(who, Client { guest, asked, heard, lost: 0, since, waits, rows, given: 0, listens: false });
+                self.terminal.tell(&json!({ "told": "came", "who": who }), &format!("guest {who} has come"));
+            }
+            Event::Said(who, text) => {
+                if let Some(c) = self.clients.get_mut(&who) {
+                    if c.asked.len() < QUEUE {
+                        c.asked.push_back(text);
+                    } else {
+                        let e = wrong(format!("{QUEUE} requests wait already"), "wait for an answer before the next request");
+                        c.guest.tell(json!({ "error": [e] }).to_string());
+                    }
+                }
+            }
+            Event::Left(who) => self.leaves(who),
+        }
+    }
+
+    fn leaves(&mut self, who: u64) {
+        if self.clients.remove(&who).is_some() {
+            self.terminal.tell(&json!({ "told": "left", "who": who }), &format!("guest {who} has left"));
+        }
+        if self.commands.is_some_and(|(c, _)| c == who) {
+            self.commander(None);
+        }
+    }
+
+    fn commander(&mut self, who: Option<u64>) {
+        let before = self.commands.map(|(who, _)| who);
+        self.commands = who.map(|who| (who, Instant::now()));
+        if who != before {
+            self.tell(&json!({ "told": "commands", "who": who, "before": before, "seconds": self.now() }));
+        }
+    }
+
+    /// To all who listen.
+    fn tell(&mut self, what: &Value) {
+        let text = what.to_string();
+        let gone: Vec<u64> = self.clients.iter().filter(|(_, c)| c.listens && !c.guest.tell(text.clone())).map(|(who, _)| *who).collect();
+        gone.into_iter().for_each(|who| self.leaves(who));
+    }
+
+    /// And to the terminal.
+    fn announce(&mut self, event: &Value, text: &str) {
+        self.terminal.tell(event, text);
+        self.tell(event);
+    }
+
+    fn news(&mut self) {
+        let fresh = std::mem::take(&mut self.fresh);
+        let Some(server) = self.server.as_ref().filter(|_| !fresh.text.is_empty() || !fresh.log.is_empty()) else { return };
+        let mut line = json!({ "told": "heard", "seconds": server.session.now(), "heard": server.said(&fresh.text) });
+        if !fresh.log.is_empty() {
+            line["log"] = json!(fresh.log);
+        }
+        self.tell(&line);
+    }
+
+    /// Answers whose time has come, and requests that nothing stands before.
+    fn obeys(&mut self) -> Result<(), Diag> {
+        let all: Vec<u64> = self.clients.keys().copied().collect();
+        for who in all {
+            while let Some(c) = self.clients.get_mut(&who) {
+                let (id, answer) = if let Some(w) = c.waits.take() {
+                    // By the clock whoever has something new to say does not wait for its turn: it may be the stop.
+                    let more = !self.steps && !c.asked.is_empty();
+                    if self.server.as_ref().is_some_and(|s| !more && !s.session.has_come(w.until)) {
+                        c.waits = Some(w);
+                        break;
+                    }
+                    (w.id.clone(), self.over(who, &w).map(Some))
+                } else if let Some(text) = c.asked.pop_front() {
+                    match serde_json::from_str::<Value>(&text) {
+                        Err(e) => {
+                            let e = wrong(format!("a request that cannot be read: {e}"), "write one JSON object in each message");
+                            (None, Err(e))
+                        }
+                        Ok(mut request) => {
+                            let id = request.as_object_mut().and_then(|r| r.remove("id"));
+                            (id.clone(), self.asked(who, id, request))
+                        }
+                    }
+                } else {
+                    break;
+                };
+                let Some(mut answer) = answer.unwrap_or_else(|e| Some(json!({ "error": [e] }))) else { continue };
+                if let Some(id) = id {
+                    answer["id"] = id;
+                }
+                if self.clients.get(&who).is_some_and(|c| !c.guest.tell(answer.to_string())) {
+                    self.leaves(who);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// The answer to a step.
+    fn over(&mut self, who: u64, w: &Waits) -> Result<Value, Diag> {
+        let now = self.now();
+        self.active(who);
+        let Some(c) = self.clients.get_mut(&who) else { return Ok(Value::Null) };
+        let heard = c.heard.replace(Heard::default()).unwrap_or_default();
+        let lost = std::mem::take(&mut c.lost);
+        c.since = Some(now);
+        let server = self.device()?;
+        let volts = w.volts.iter().map(|n| Ok((n.clone(), server.net(n)?))).collect::<Result<Vec<_>, Diag>>()?;
+        let mut answer = server.tells(&heard, &volts)?;
+        if lost > 0 {
+            answer["lost"] = json!(lost);
+        }
+        Ok(answer)
+    }
+
+    /// It has not fallen silent.
+    fn active(&mut self, who: u64) {
+        if let Some((_, at)) = self.commands.as_mut().filter(|(c, _)| *c == who) {
+            *at = Instant::now();
+        }
+    }
+
+    /// Nothing, if the answer takes its time.
+    fn asked(&mut self, who: u64, id: Option<Value>, request: Value) -> Result<Option<Value>, Diag> {
+        let read = |e: serde_json::Error| {
+            wrong(format!("a request that cannot be read: {e}"), "`nihilo explain dev` and `nihilo explain step` have the list")
+        };
+        if request["do"].as_str().is_some_and(|x| MORE.contains(&x)) {
+            return self.more(who, serde_json::from_value(request).map_err(read)?).map(Some);
+        }
+        let request: Request = serde_json::from_value(request).map_err(read)?;
+        let now = self.now();
+        match &request {
+            Request::Step { seconds, send, set, volts } => {
+                let ready = self.device()?.ready(*seconds, send, set, volts)?;
+                // What the world does everybody may do, at any time: press a button, pull a plug, hit the stop.
+                if !send.is_empty() || (self.steps && *seconds > 0.0) {
+                    self.commanding(who)?;
+                }
+                self.device()?.does(&ready)?;
+                self.past.add(now, &request);
+                self.waits(who, id, *seconds, ready);
+                Ok(None)
+            }
+            Request::Touch { .. } => {
+                let answer = self.device()?.answer(request.clone())?;
+                self.past.add(now, &request);
+                Ok(Some(answer))
+            }
+            Request::Keep | Request::Back { .. } | Request::Vary { .. } | Request::Counts => {
+                self.device()?;
+                self.commanding(who)?;
+                let answer = self.device()?.answer(request.clone())?;
+                match request {
+                    Request::Keep => self.past.keep(),
+                    Request::Back { to } => {
+                        self.past.back(to);
+                        self.back(now);
+                    }
+                    _ => {}
+                }
+                Ok(Some(answer))
+            }
+        }
+    }
+
+    /// By steps so long from now. By the clock so long after its last answer: who thinks for a while gets the next one sooner,
+    /// or at once, and all that was heard meanwhile.
+    fn waits(&mut self, who: u64, id: Option<Value>, seconds: f64, ready: Ready) {
+        let now = self.now();
+        let Some(c) = self.clients.get_mut(&who) else { return };
+        let since = c.since.filter(|_| !self.steps).unwrap_or(now);
+        c.heard.get_or_insert_default();
+        c.waits = Some(Waits { id, until: (since + seconds).max(now), volts: ready.volts.into_iter().map(|v| v.0).collect() });
+    }
+
+    /// After a return to an earlier moment.
+    fn back(&mut self, was: f64) {
+        self.settles(was);
+        self.fresh = Heard::default();
+        self.clients.values_mut().filter(|c| c.heard.is_some()).for_each(|c| c.heard = Some(Heard::default()));
+        self.tell(&json!({ "told": "back", "seconds": self.now() }));
+    }
+
+    fn commanding(&mut self, who: u64) -> Result<(), Diag> {
+        match self.commands {
+            Some((other, _)) if other != who => {
+                let text = format!("guest {other} commands, and you are guest {who}");
+                Err(wrong(text, "`{\"do\":\"take\"}` takes the command; what the world does, `set` and `touch`, everybody may do"))
+            }
+            Some(_) => {
+                self.active(who);
+                Ok(())
+            }
+            None => {
+                self.commander(Some(who));
+                Ok(())
+            }
+        }
+    }
+
+    fn more(&mut self, who: u64, request: More) -> Result<Value, Diag> {
+        match request {
+            More::Rows { of, every } => return self.rows(who, of, every, false),
+            More::Shows { of, every } => return self.rows(who, of, every, true),
+            More::Page { blocks } => return self.data(&blocks),
+            More::Stop { rows } => {
+                let c = self.clients.get_mut(&who).into_iter().flat_map(|c| &mut c.rows);
+                if !c.map(|r| r.number).any(|n| n == rows) {
+                    return Err(wrong(format!("there are no rows {rows}"), "the answer to `rows` has their number"));
+                }
+                self.clients.get_mut(&who).into_iter().for_each(|c| c.rows.retain(|r| r.number != rows));
+            }
+            More::Listen => self.clients.get_mut(&who).into_iter().for_each(|c| c.listens = true),
+            More::Take => self.commander(Some(who)),
+            More::Give => {
+                if self.commands.is_some_and(|(c, _)| c == who) {
+                    self.commander(None);
+                }
+            }
+            More::Restart => {
+                self.device()?;
+                self.commanding(who)?;
+                let was = self.now();
+                self.device()?.begin_anew()?;
+                self.past = Past::default();
+                self.back(was);
+            }
+        }
+        Ok(json!({ "seconds": self.now(), "commands": self.commands.map(|(who, _)| who) }))
+    }
+
+    fn data(&self, blocks: &[String]) -> Result<Value, Diag> {
+        let none = || wrong("there is no page yet", "`listen` tells when there is one; with `--bare` there is none");
+        let (round, data) = self.drawn.as_ref().ok_or_else(none)?;
+        let block = |name: &String| {
+            let names = data.keys().cloned().collect::<Vec<_>>().join(", ");
+            let found = data.get(name).ok_or_else(|| wrong(format!("the page has no block `{name}`"), &format!("there are {names}")))?;
+            Ok((name.clone(), found.clone()))
+        };
+        let page = if blocks.is_empty() { data.clone() } else { blocks.iter().map(block).collect::<Result<_, Diag>>()? };
+        Ok(json!({ "round": round, "page": page }))
+    }
+
+    fn rows(&mut self, who: u64, of: Vec<String>, every: f64, screens: bool) -> Result<Value, Diag> {
+        let (least, help) = match screens {
+            true => (LOOKS, "at most 20 a second: write 0.05 or more"),
+            false => (ROW, "at most 200 a second: write 0.005 or more"),
+        };
+        if !(every.is_finite() && every >= least) {
+            return Err(wrong(format!("a look every {every} s"), help));
+        }
+        let mut rows = Rows { number: 0, every, next: 0.0, of, curves: Vec::new(), screens: screens.then(Vec::new) };
+        let columns = rows.bind(self.device()?)?;
+        if columns.is_empty() {
+            return Err(wrong("rows of nothing", "name something in `of`, such as `volts V3V3`"));
+        }
+        let now = self.now();
+        let Some(c) = self.clients.get_mut(&who) else { return Ok(Value::Null) };
+        if c.rows.len() == ROWS {
+            return Err(wrong(format!("{ROWS} kinds of rows come already"), "`stop` ends one of them; one row may have many columns"));
+        }
+        c.given = c.given.wrapping_add(1);
+        rows.number = c.given;
+        // A picture that never changes is seen all the same.
+        rows.next = if screens { now } else { rows.after(now) };
+        c.rows.push(rows);
+        Ok(json!({ "rows": c.given, "columns": columns, "seconds": now }))
+    }
+
+    /// The rows whose time is now.
+    fn shows(&mut self) -> Result<(), Diag> {
+        let Some(server) = &mut self.server else { return Ok(()) };
+        let now = server.session.now();
+        for c in self.clients.values_mut() {
+            for r in &mut c.rows {
+                if !server.session.has_come(r.next) {
+                    continue;
+                }
+                if let Some(screens) = &mut r.screens {
+                    r.next = after(now, r.every);
+                    let mut all = server.pictures()?;
+                    for (i, (part, sent)) in screens.iter_mut().enumerate() {
+                        let Some(at) = all.iter().position(|f| f.part == *part) else { continue };
+                        let mut new = all.swap_remove(at);
+                        new.at = 0.0;
+                        if sent.as_ref() != Some(&new) && c.guest.show(picture(r.number, i as u16, now, &new)) {
+                            *sent = Some(new);
+                        }
+                    }
+                    continue;
+                }
+                let row = server.numbers(&mut r.curves)?;
+                r.next = r.after(now);
+                let mut bytes = vec![1, 0];
+                bytes.extend(r.number.to_le_bytes());
+                bytes.extend((row.len() as u32).to_le_bytes());
+                bytes.extend(now.to_le_bytes());
+                row.iter().for_each(|x| bytes.extend((*x as f32).to_le_bytes()));
+                // Its thread says when it has gone.
+                c.guest.show(bytes);
+            }
+        }
+        Ok(())
+    }
+}
+
+impl Next {
+    /// `true`: everything is done that was done to the one before.
+    fn goes_on(&mut self, past: &Past) -> Result<bool, Diag> {
+        let slice = Instant::now();
+        while slice.elapsed() < SLICE {
+            let now = self.server.session.now();
+            let mut hopeless = past.is_cut();
+            if let Some(began) = self.hurries.filter(|began| began.elapsed() > TRIES) {
+                self.hurries = None;
+                let left = (REDOES - TRIES).as_secs_f64() * now / began.elapsed().as_secs_f64();
+                match within(now, self.due.make_contiguous(), left) {
+                    Some(due) => self.due = due.into(),
+                    None => hopeless = true,
+                }
+            }
+            if hopeless {
+                for deed in past.world() {
+                    redo(&mut self.server, &deed, &mut self.left_out)?;
+                }
+                return Ok(true);
+            }
+            let Some(due) = self.due.front().copied() else { return Ok(true) };
+            if self.server.session.has_come(due) {
+                // The last one is the end.
+                if let Some(deed) = past.deed(self.deed) {
+                    redo(&mut self.server, deed, &mut self.left_out)?;
+                }
+                self.deed += 1;
+                self.due.pop_front();
+                continue;
+            }
+            self.server.session.run_until(due.min(now + 5.0 * STRIDE))?;
+            self.heard.add(&self.server.hears()?);
+            self.heard.shorten();
+        }
+        Ok(false)
+    }
+}
+
+fn after(now: f64, every: f64) -> f64 {
+    // A sum of seconds may miss a multiple by the last bit of the number.
+    ((now / every + 1e-6).floor() + 1.0) * every
+}
+
+/// A picture on its way: its place among those that were asked for, its size, and its rows from the top down.
+fn picture(number: u16, i: u16, now: f64, f: &Frame) -> Vec<u8> {
+    let mut bytes = vec![2, f.channels];
+    bytes.extend(number.to_le_bytes());
+    bytes.extend(u32::from(i).to_le_bytes());
+    bytes.extend(now.to_le_bytes());
+    bytes.extend((f.width as u16).to_le_bytes());
+    bytes.extend((f.height as u16).to_le_bytes());
+    bytes.extend(f.bytes().unwrap_or_default());
+    bytes
+}
+
+impl Rows {
+    /// The first multiple of `every` behind `now`, whenever they were asked for: so rows of several guests come together.
+    fn after(&self, now: f64) -> f64 {
+        after(now, self.every)
+    }
+
+    /// Finds what was asked for, and names the columns.
+    fn bind(&mut self, server: &Server) -> Result<Vec<String>, Diag> {
+        if let Some(screens) = &mut self.screens {
+            *screens = self.of.iter().map(|name| Ok((server.display(name)?, None))).collect::<Result<_, Diag>>()?;
+            return Ok(self.of.clone());
+        }
+        self.curves = self.of.iter().map(|id| server.curve(id)).collect::<Result<_, _>>()?;
+        Ok(self.curves.iter().zip(&self.of).flat_map(|(c, id)| c.columns(id)).collect())
+    }
+}
+
+impl Client {
+    fn hears(&mut self, heard: &Heard) {
+        if let Some(own) = &mut self.heard {
+            own.add(heard);
+            self.lost += own.shorten();
+        }
+    }
+}
+
+impl Heard {
+    /// Lets go of the oldest where there is too much. Returns how many bytes of terminals.
+    fn shorten(&mut self) -> usize {
+        self.log.drain(..self.log.len().saturating_sub(UNREAD));
+        let lost = self.text.values().map(Vec::len).sum::<usize>().saturating_sub(UNFETCHED);
+        let mut many = lost;
+        // The oldest of the one that has said most.
+        while many > 0 {
+            let Some(most) = self.text.values_mut().max_by_key(|b| b.len()) else { break };
+            let some = many.min(most.len());
+            most.drain(..some);
+            many -= some;
+        }
+        lost
+    }
+}

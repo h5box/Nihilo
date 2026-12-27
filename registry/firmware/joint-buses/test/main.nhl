@@ -1,0 +1,195 @@
+// A hub for 32 joints: two STM32G474 with two buses each and eight joints on each bus, a wire that gives the second chip
+// the time of the first, and one computer that tells both what to do.
+use passive
+use mcu/stm32
+use comms/can
+use crystal/yxc-3225
+use firmware/joint-buses
+use limb
+use world/bench-supply
+use world/terminal
+
+module Brain {
+    brief "A chip, its crystal and the transceivers of its two buses"
+    port vdd 3.3V
+    port gnd ground
+    port mine
+    port theirs
+    port rx
+    port tx
+    port ah
+    port al
+    port bh
+    port bl
+
+    mcu: Stm32g474rb(hse: 8MHz)
+    mcu.VDD_16 -- vdd; mcu.VDD_32 -- vdd; mcu.VDD_48 -- vdd; mcu.VDD_64 -- vdd
+    mcu.VBAT -- vdd; mcu.VDDA -- vdd; mcu.VREF -- vdd
+    mcu.VSS_15 -- gnd; mcu.VSS_31 -- gnd; mcu.VSS_47 -- gnd; mcu.VSS_63 -- gnd; mcu.VSSA -- gnd
+    // Open, it could switch 5.1 kohm from PB6 to ground after a reset: STM32G474 datasheet, page 72, note 6.
+    mcu.PA9 -- gnd
+    y: Crystal3225(8MHz)
+    y.X1 -- mcu.PF0
+    y.X2 -- mcu.PF1
+    y.GND -- gnd
+    y.X1 -- cy1: Cap(15pF) -- gnd
+    y.X2 -- cy2: Cap(15pF) -- gnd
+
+    // Beside each other nothing drives against anything while a chip starts.
+    mcu.out(mine) -- rmine: Res(1k) -- mine
+    mcu.in(theirs) -- theirs
+    theirs -- rdown: Res(100k) -- gnd
+    mcu.uart(computer).tx -- tx
+    mcu.uart(computer).rx -- rx
+
+    a: Tcan3414
+    a.VCC -- vdd; a.GND -- gnd; a.STB -- gnd; a.SHDN -- gnd
+    mcu.can(first) -- a.can
+    a.CANH -- ah
+    a.CANL -- al
+    ah -- ra: Res(120) -- al
+    b: Tcan3414
+    b.VCC -- vdd; b.GND -- gnd; b.STB -- gnd; b.SHDN -- gnd
+    mcu.can(second) -- b.can
+    b.CANH -- bh
+    b.CANL -- bl
+    bh -- rb: Res(120) -- bl
+}
+
+device Limbs {
+    net V3V3 3.3V
+    net GND ground
+    net AH; net AL; net BH; net BL; net CH; net CL; net DH; net DL
+    net COMMANDS
+    net TIME
+    net TIME_IN
+    net ECHO
+    net FROM1
+    net FROM2
+
+    first: Brain
+    first.vdd -- V3V3; first.gnd -- GND
+    first.ah -- AH; first.al -- AL; first.bh -- BH; first.bl -- BL
+    first.mine -- TIME; first.theirs -- ECHO
+    first.rx -- COMMANDS; first.tx -- FROM1
+    second: Brain
+    second.vdd -- V3V3; second.gnd -- GND
+    second.ah -- CH; second.al -- CL; second.bh -- DH; second.bl -- DL
+    second.mine -- ECHO; second.theirs -- TIME_IN
+    second.rx -- COMMANDS; second.tx -- FROM2
+
+    harness {
+        main: BenchSupply
+        main.P -- V3V3
+        main.N -- GND
+        wire: Wire
+        wire.A -- TIME
+        wire.B -- TIME_IN
+        one: Terminal(921600baud)
+        one.GND -- GND
+        one.TX -- COMMANDS
+        one.RX -- FROM1
+        two: Terminal(921600baud)
+        two.GND -- GND
+        two.RX -- FROM2
+        ja: JointRow
+        jb: JointRow
+        jc: JointRow
+        jd: JointRow
+        ja.H -- AH; ja.L -- AL; ja.GND -- GND
+        jb.H -- BH; jb.L -- BL; jb.GND -- GND
+        jc.H -- CH; jc.L -- CL; jc.GND -- GND
+        jd.H -- DH; jd.L -- DL; jd.GND -- GND
+        obey: Apart
+        obey.GND -- GND
+        obey.A -- ja.OBEYS; obey.B -- jb.OBEYS; obey.C -- jc.OBEYS; obey.D -- jd.OBEYS
+        rest: Apart
+        rest.GND -- GND
+        rest.A -- ja.RESTS; rest.B -- jb.RESTS; rest.C -- jc.RESTS; rest.D -- jd.RESTS
+        net OBEY
+        net OBEYING
+        net REST
+        net RESTING
+        obey.MOST -- OBEY; obey.LINES -- OBEYING
+        rest.MOST -- REST; rest.LINES -- RESTING
+    }
+    board { test-points none }
+}
+
+// Both chips and all joints obey at one moment, and the four rows arrive at one moment.
+scenario in-step for 1.6s {
+    set main.volts 3.3V
+    at 600ms send one "start\n"
+    at 700ms send one "go 1\n"
+    at 1590ms send one "time\n"
+    expect one "bus 1 answers" by 100ms
+    expect two "bus 2 answers" by 100ms
+    expect two "in step" by 400ms
+    expect one "started 3" by 610ms
+    expect two "started 3" by 610ms
+    expect one "go 3" by 710ms
+    expect two "go 3" by 710ms
+    expect one "arrived" from 1.3s to 1.6s
+    expect two "arrived" from 1.3s to 1.6s
+    expect volts OBEYING 3.9V..4.1V from 650ms
+    expect volts OBEY ..5V from 650ms
+    expect volts RESTING 3.9V..4.1V from 1.5s
+    expect volts REST ..5V
+    expect frequency TIME_IN 499Hz..501Hz from 100ms
+}
+
+// The cable to one row is torn off on the way. The three others arrive as if nothing had been; the hub says which one it
+// is, and that row goes on when it hangs there again and somebody has started it.
+scenario torn-cable for 3.1s {
+    set main.volts 3.3V
+    at 600ms send one "start\n"
+    at 700ms send one "go 1\n"
+    at 1s set jc.cut 1
+    at 1.6s send one "go 2\n"
+    at 1.9s set jc.cut 0
+    at 2s send one "clear\n"
+    at 2.1s send one "start\n"
+    at 2.3s send one "go 0\n"
+    expect two never "bus 1 is dead" to 1s
+    expect two "bus 1 is dead" from 1s to 1.02s
+    expect two "bus 1 stopped, joint 1 is lost, all was well 6 beats ago" from 1s to 1.02s
+    expect one never "dead"
+    expect one never "stopped"
+    expect two never "bus 2 is dead"
+    expect two never "bus 2 stopped"
+    expect volts OBEYING 3.9V..4.1V from 650ms to 1s
+    expect volts OBEYING 2.9V..3.1V from 1.01s to 2.1s
+    expect volts OBEYING 3.9V..4.1V from 2.11s
+    expect volts RESTING 2.9V..3.1V from 1.5s to 1.89s
+    expect one "go 3" from 1.6s to 1.61s
+    expect two "go 2" from 1.6s to 1.61s
+    expect two "bus 1 answers" from 2s to 2.05s
+    expect two "go 3" from 2.3s to 2.31s
+    expect volts RESTING 3.9V..4.1V from 3.09s
+    expect volts OBEY ..5V from 650ms
+    expect volts REST ..5V
+}
+
+// Without the wire the second chip goes on by its own clock and says so. The joints do not notice, neither then nor when
+// it is whole again.
+scenario torn-wire for 2.2s {
+    set main.volts 3.3V
+    at 600ms send one "start\n"
+    at 700ms send one "go 1\n"
+    at 900ms set wire.whole 0
+    at 1.5s set wire.whole 1
+    at 1.55s set obey.asked 1
+    at 1.6s send one "go 0\n"
+    expect two "in step" by 400ms
+    expect two "alone" from 900ms to 910ms
+    expect two "in step" from 1.5s to 1.55s
+    expect one never "alone"
+    expect volts OBEY ..5V from 650ms to 900ms
+    expect volts OBEY ..5V from 1.551s
+    expect volts OBEYING 3.9V..4.1V from 650ms to 1.54s
+    expect volts OBEYING 3.9V..4.1V from 1.56s
+    expect volts RESTING 3.9V..4.1V from 1.5s
+    expect volts REST ..10V
+    expect one never "stopped"
+    expect two never "stopped"
+}

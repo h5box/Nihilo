@@ -521,14 +521,22 @@ fn lamps(d: &Design, part: PartId) -> Vec<Lamp> {
 /// A tone is what the pins do that drive the sounder: those that one reaches from it through whatever is no controller,
 /// without going along a supply.
 fn sounder(d: &Design, part: PartId) -> Option<Sounder> {
+    let found = tone_pins(d, part);
+    let at = opening(d, part, OpeningKind::Sound).map_or_else(|| top(d, part), |o| o.at_mm);
+    let pins: BTreeSet<usize> = found.into_iter().map(|pin| page::pin(d, pin)).collect();
+    (!pins.is_empty()).then(|| Sounder { part, at, pins: pins.into_iter().collect() })
+}
+
+/// The pins of controllers that make the tone of a sounder; none for other parts.
+pub(crate) fn tone_pins(d: &Design, part: PartId) -> Vec<PinRef> {
     if d.def(part).class != PartClass::Sounder {
-        return None;
+        return Vec::new();
     }
     let through = |id: PartId| {
         use PartClass::*;
         matches!(d.def(id).class, Resistor | Capacitor | Inductor | Diode | Transistor | Logic | Connector)
     };
-    let (mut nets, mut found) = (BTreeSet::new(), BTreeSet::new());
+    let (mut nets, mut found) = (BTreeSet::new(), Vec::new());
     let mut open: Vec<NetId> = d.parts[part].pins.iter().flatten().copied().collect();
     while let Some(net) = open.pop() {
         if d.nets[net].kind != NetKind::Signal || d.nets[net].volts.is_some() || !nets.insert(net) {
@@ -537,15 +545,14 @@ fn sounder(d: &Design, part: PartId) -> Option<Sounder> {
         for pin in &d.nets[net].pins {
             match d.def(pin.part).class {
                 PartClass::Mcu | PartClass::Module => {
-                    found.insert(page::pin(d, *pin));
+                    found.push(*pin);
                 }
                 _ if through(pin.part) => open.extend(d.parts[pin.part].pins.iter().flatten()),
                 _ => {}
             }
         }
     }
-    let at = opening(d, part, OpeningKind::Sound).map_or_else(|| top(d, part), |o| o.at_mm);
-    (!found.is_empty()).then(|| Sounder { part, at, pins: found.into_iter().collect() })
+    found
 }
 
 fn terminals(d: &Design) -> Vec<Terminal> {
