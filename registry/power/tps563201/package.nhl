@@ -15,8 +15,8 @@ part Tps563201 {
     class regulator
     brief "TPS563201DDCR, 3 A, SOT-23-6"
     pin 1 GND ground
-    // For 10 ns; -2 V otherwise.
-    pin 2 SW power-out absolute -3.5V..21V required
+    // For good; for 10 ns -3.5 V to 21 V.
+    pin 2 SW power-out absolute -2V..19V required
     pin 3 VIN power-in operating 4.5V..17V absolute -0.3V..19V
     pin 4 VFB analog absolute -0.3V..6V required
     pin 5 EN input vih 1.6V vil 0.8V absolute -0.3V..19V
@@ -34,7 +34,7 @@ part Tps563201 {
         resistor boot VBST SW ohms 1Mohm
     }
     behavior "buck.c" { symbol buck; supply VIN on 4V off 3.6V }
-    rating { amps 3A; theta-ja 92.6C/W; junction -40C..125C; esd-hbm 3kV }
+    rating { amps 3A; theta-ja 92.6C/W; junction -40C..125C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "TPS563201DDCR"; lcsc "C116592"
         cpl 180deg
