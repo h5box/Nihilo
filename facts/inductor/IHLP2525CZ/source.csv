@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Vishay,,,,,1
+title,"IHLP® Commercial Inductors, High Saturation Series",,,,,1
+document,34104,,,,,1
+revision,-,,,,,-
+date,01-Oct-2026,,,,,1
+address,https://www.vishay.com/docs/34104/ihlp-2525cz-01.pdf,,,,,-
+sha256,85f5256c875b198d8e68ae72c0a2c60362687b1b2a59f26d40d61860f50aa24e,,,,,-
+pages,7,,,,,-
+number,IHLP2525CZER4R7M01,IHLP-2525CZ,-55C..125C,reel 2000,-,2
+number,IHLP2525CZER2R2M01,IHLP-2525CZ,-55C..125C,reel 2000,inductance=2.2uH,2

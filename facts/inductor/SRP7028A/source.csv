@@ -1,0 +1,32 @@
+item,value,case,ambient,packing,differs,page
+maker,Bourns,,,,,1
+title,SRP7028A Series - Shielded Power Inductors,,,,,1
+document,-,,,,,-
+revision,11/19,,,,,4
+date,11/19,,,,,4
+address,https://datasheet.lcsc.com/datasheet/pdf/9fb4be63a90d06798a3980bc92e484c4.pdf?productCode=C913186,,,,,-
+sha256,d25c5b4764eb8ccc5eb1235644c8ee1d86dd229fac2de4937a273fc0b0470e1e,,,,,-
+pages,5,,,,,-
+number,SRP7028A-4R7M,SRP7028A,-55C..150C,reel 1000,-,1
+number,SRP7028A-2R2M,SRP7028A,-55C..150C,reel 1000,inductance=2.2uH,1
+number,SRP7028A-R10M,SRP7028A,-55C..150C,reel 1000,inductance=0.10uH,1
+number,SRP7028A-R15Y,SRP7028A,-55C..150C,reel 1000,inductance=0.15uH tolerance=-30%..30%,1
+number,SRP7028A-R22Y,SRP7028A,-55C..150C,reel 1000,inductance=0.22uH tolerance=-30%..30%,1
+number,SRP7028A-R33M,SRP7028A,-55C..150C,reel 1000,inductance=0.33uH,1
+number,SRP7028A-R47M,SRP7028A,-55C..150C,reel 1000,inductance=0.47uH,1
+number,SRP7028A-R56M,SRP7028A,-55C..150C,reel 1000,inductance=0.56uH,1
+number,SRP7028A-R68M,SRP7028A,-55C..150C,reel 1000,inductance=0.68uH,1
+number,SRP7028A-R75M,SRP7028A,-55C..150C,reel 1000,inductance=0.75uH,1
+number,SRP7028A-R82M,SRP7028A,-55C..150C,reel 1000,inductance=0.82uH,1
+number,SRP7028A-1R0M,SRP7028A,-55C..150C,reel 1000,inductance=1.0uH,1
+number,SRP7028A-1R5M,SRP7028A,-55C..150C,reel 1000,inductance=1.5uH,1
+number,SRP7028A-1R8M,SRP7028A,-55C..150C,reel 1000,inductance=1.8uH,1
+number,SRP7028A-2R5M,SRP7028A,-55C..150C,reel 1000,inductance=2.5uH,1
+number,SRP7028A-3R3M,SRP7028A,-55C..150C,reel 1000,inductance=3.3uH,1
+number,SRP7028A-5R6M,SRP7028A,-55C..150C,reel 1000,inductance=5.6uH,1
+number,SRP7028A-6R8M,SRP7028A,-55C..150C,reel 1000,inductance=6.8uH,1
+number,SRP7028A-8R2M,SRP7028A,-55C..150C,reel 1000,inductance=8.2uH,1
+number,SRP7028A-100M,SRP7028A,-55C..150C,reel 1000,inductance=10uH,1
+number,SRP7028A-150M,SRP7028A,-55C..150C,reel 1000,inductance=15uH,1
+number,SRP7028A-220M,SRP7028A,-55C..150C,reel 1000,inductance=22uH,1
+number,SRP7028A-330M,SRP7028A,-55C..150C,reel 1000,inductance=33uH,1

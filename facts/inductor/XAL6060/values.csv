@@ -1,0 +1,11 @@
+part,item,least,typical,most,unit,condition,page
+XAL6060-472MEC,inductance,-,4.7,-,uH,-;1MHz 0.1Vrms 0Adc,1
+XAL6060-103MEC,inductance,-,10,-,uH,-;1MHz 0.1Vrms 0Adc,1
+all,tolerance,-20,-,20,%,-,1
+XAL6060-472MEC,resistance,-,13.10,14.40,mohm,-;25C,1
+XAL6060-103MEC,resistance,-,27.00,29.82,mohm,-;25C,1
+all,saturation_drop,-,30,-,%,-;typ 25C,1
+all,heating_rise,-,40,-,C,-;Irms 40C rise,1
+XAL6060-472MEC,resonance,-,21,-,MHz,-;typ 25C,1
+XAL6060-103MEC,resonance,-,14,-,MHz,-;typ 25C,1
+all,shield,-,yes,-,-,-,1

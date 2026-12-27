@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+SRP7028A-4R7M,amps,,-,5.5A,1
+SRP7028A-4R7M,peak-amps,,-,10A,1
+SRP7028A-2R2M,amps,,-,8A,1
+SRP7028A-2R2M,peak-amps,,-,14A,1
+all,volts,,-,-,-
+all,ambient,,-55C,150C,1

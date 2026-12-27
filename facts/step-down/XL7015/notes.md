@@ -1,0 +1,10 @@
+- No date is printed in Rev 1.8 (PDF metadata CreationDate/ModDate is 2025-01-21; HTTP Last-Modified 2026-12-17), so `source.csv` `date` is `-`.
+- Only `TJ` is rated (-40 to 125 C operating, -40 to 150 C max, p.4); no operating ambient temperature range is specified.
+- `amps` is 0.8 A from p.1 headline/features/description; p.1 also recommends max 0.6 A at 5 V/48 V and 0.4 A at 15 V/48 V (Figs 5-7, p.6).
+- `EN` is printed without a bar/slash but is active low (low=ON, high=OFF, floating=default low, p.2); thresholds are in TYP so placed in `enable_rise`/`enable_fall`.
+- `EN` `enable_current` uses `IL` at `VEN=0.5V (ON)` (1/10 uA); `IH` at `VEN=2.5V (OFF)` is 6/20 uA (p.5).
+- High-side switch is bipolar with `VCE=0.87 V` at `Iout=0.5 A` (p.5); the `150 mΩ` in Fig 3 is the current-sense resistor (150 mV threshold), not `high_ohms`.
+- `overload` is `limit` (1 A typ switch limit); p.1 states frequency folds back from 150 kHz to 45 kHz on output short. `control` is `-` (says only "PWM control circuit").
+- `esd-hbm` is printed as `>3000 V` (p.4), entered as `high=3000V`. `light_load` is `fixed` from "fixed frequency PWM" (p.1); no light-load mode is separately described.
+- `TO252-5L` tab is continuous with the exposed pad (`EP` named `GND`); its 5.6x5.6 mm pad is placed under `land_tab_width`/`land_tab_length`, and `span` (C+D) and `land_inner` are not printed.
+- `TO252-5L` lead shoulder width `S` is 0.50/0.65/0.80 mm while foot width `G` (`lead_width`) is 0.40/0.50/0.63 mm; `C` (incl. tab) is 6.80/7.00/7.30 mm and `D` is 2.40/2.80/3.20 mm (p.9).

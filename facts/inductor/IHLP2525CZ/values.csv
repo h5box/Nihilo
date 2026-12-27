@@ -1,0 +1,11 @@
+part,item,least,typical,most,unit,condition,page
+IHLP2525CZER4R7M01,inductance,-,4.7,-,uH,-; 100 kHz 0.25 V 0 A,1
+IHLP2525CZER2R2M01,inductance,-,2.2,-,uH,-; 100 kHz 0.25 V 0 A,1
+all,tolerance,-20,-,20,%,-,1
+IHLP2525CZER4R7M01,resistance,-,37,40,mohm,-; 25 C,1
+IHLP2525CZER2R2M01,resistance,-,18,20,mohm,-; 25 C,1
+all,saturation_drop,-,20,-,%,-,1
+all,heating_rise,-,40,-,C,-,1
+IHLP2525CZER4R7M01,resonance,-,25,-,MHz,-,1
+IHLP2525CZER2R2M01,resonance,-,38,-,MHz,-,1
+all,shield,-,yes,-,-,-,1

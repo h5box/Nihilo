@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Coilcraft,,,,,1
+title,Shielded Power Inductors - XAL60xx,,,,,1
+document,887-1,,,,,1
+revision,-,,,,,-
+date,02/25/26,,,,,1
+address,https://www.coilcraft.com/getmedia/ea51f14b-7f32-4dc6-8dfe-d4b70549040f/xal60xx.pdf,,,,,-
+sha256,236888dabe560055e7eb40e24b8bf938db132b66a0e9f1a3c512fb3b04361681,,,,,-
+pages,4,,,,,-
+number,XAL6060-472MEC,XAL6060,-40C..125C,reel 250,-,1
+number,XAL6060-103MEC,XAL6060,-40C..125C,reel 250,inductance=10uH,1
+number,XAL6060-333MEC,XAL6060,-40C..125C,reel 250,inductance=33uH,1

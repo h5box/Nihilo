@@ -1,0 +1,7 @@
+- Document header names Vishay Dale (brand Vishay); Document Number 34104 prints only a revision date (`Revision: 01-Oct-2026`) with no separate letter/number revision. Page 7 is Vishay's separate Legal Disclaimer Notice (doc 91000, Revision: 01-Jan-2026).
+- Neither `IHLP2525CZER4R7M01` nor `IHLP2525CZER2R2M01` appears unspaced; page 2 gives a Global Part Number key (spaced example `IHLP 2525CZ EK 1R0 M 01`, where `EK` = 2500 pcs reel and `ER` = 2000 pcs reel, both on 13-inch reel), and mislabels `1R0` as "IMPEDANCE VALUE" instead of inductance value.
+- `amps` (heat rating current, ~40 C rise) and `peak-amps` (saturation current, ~20% L0 drop) are given only as typical DC values at 25 C ambient.
+- Part temperature (ambient + self-heating temperature rise) must not exceed 125 C under worst-case operating conditions (page 1 notes).
+- `case.csv` uses the printed millimeter values in brackets; note lead width prints `0.125 ± 0.01 [3.18 ± 0.3]` (rounded from ±0.254 mm).
+- Recommended footprint is titled `Typical Pad Layout (Min.)` with no tolerances printed, so outer, inner, and width are placed in `typical`; `land_length` and `land_centres` are not printed and left as `-`.
+- Page 4 `2.2 µH` and `4.7 µH` DC-bias curves start slightly below nominal L0 (~2.0 µH and ~4.55 µH at 0 A).
