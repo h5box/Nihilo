@@ -1,0 +1,10 @@
+- Excluded HTSSOP (PWPR*) as another case and G4/.A plating aliases of TPS26400RHFR (p43); pads=25 includes PowerPad (EP, pad 25 on p47).
+- RTN (internal reference, tied to EP) must NOT be shorted to system GND or reverse-polarity protection is disabled (p26); RTN abs max is -45 to 0.3 V wrt GND (p5).
+- Voltage abs max ratings on p5 are wrt RTN for OUT, nFLT, UVLO, nSHDN (-0.3..45 V) and OVP, dVdT, ILIM, IMON, MODE (-0.3..5 V); IN transient is +-55 V for 10 ms.
+- operating IN is -42..42 V in 7.3 (p5), while forward operating range in 7.5 (p7) and p1 is 4.2..42 V; amps 2 A is from p1 (7.3 omits it; max ILIM is 2.23 A).
+- MODE pin selects fault response (Table 9-1 p22): open = circuit breaker auto-retry (default breaker, after_fault=pin), RTN = current limit auto-retry, 402 kohm = latch.
+- limit_constant is 12000 V (Eq 3 p22: I_OL = 12 / R_kohm); I(CB) = 12 / R_kohm + 0.03 A (p23); fast_trip is formula 1.87*I_OL + 0.015 A (p8/p24), entered as -.
+- retry_time uses t_retry 512 ms (TSD, p9); circuit-breaker t_CBretry(dly) is 540 ms (p9; Table 9-2 p27 also cites 540 ms for TSD auto-retry).
+- overvoltage and lockout thresholds use factory-set V(IN) levels (pin tied to RTN, p7; external divider thresholds are 1.19/1.1 V); lockout_hysteresis 1 V is from p18.
+- enable_rise 0.84 V is from Fig 9-18 (p27; omitted in 7.5, p26 advises >=1 V); enable_current is - (10 uA at 0.4 V is shutdown sink, p7/p26); nFLT max is 10 mA abs max (p5; R(FLT) tested at 5 mA).
+- VQFN-24 RHF0024A is rectangular (4x5 mm): land_centres is 3.8 mm across and 4.8 mm along (p48).

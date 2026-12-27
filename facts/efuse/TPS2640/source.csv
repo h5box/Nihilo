@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS2640 42-V, 2-A eFuse with Integrated Reverse Input Polarity Protection",,,,,1
+document,SLVSFQ6A,,,,,1
+revision,A,,,,,1
+date,JUNE 2021,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps2640.pdf,,,,,-
+sha256,41de915abce630562a0f9e09962a1c262e2176e1b8d8c58800a8e4a0e4d97fd3,,,,,-
+pages,54,,,,,-
+number,TPS26400RHFR,VQFN-24,-40C..125C,reel 3000,-,43

@@ -1,0 +1,25 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,-,-,-,-,1
+title,"TPS25982 2.7V to 24V, 2.7mΩ, 15A Smart eFuse - Integrated Hot-Swap Protection With 1.5% Accurate Load Current Monitoring and Adjustable Transient Fault Management",-,-,-,-,1
+document,SLVSEI3D,-,-,-,-,1
+revision,D,-,-,-,-,1
+date,OCTOBER 2018-REVISED MAY 2026,-,-,-,-,1
+address,https://www.ti.com/lit/ds/symlink/tps25982.pdf,-,-,-,-,-
+sha256,655c21dbf6b91a3c98b7ab26cd3bf0020d3eb7d765f411c71030d22fa4b6bc1f,-,-,-,-,-
+pages,58,-,-,-,-,-
+number,TPS259824ONRGER,VQFN-24,-40C..125C,reel 3000,-,50
+number,TPS259827ONRGER,VQFN-24,-40C..125C,reel 3000,overvoltage_rise=- overvoltage_fall=-,50
+number,TPS259822LNRGER,VQFN-24,-40C..125C,reel 3000,overvoltage_rise=3.7V overload=limit,49
+number,TPS259822LNRGET,VQFN-24,-40C..125C,reel 250,overvoltage_rise=3.7V overload=limit,49
+number,TPS259822ONRGER,VQFN-24,-40C..125C,reel 3000,overvoltage_rise=3.7V,49
+number,TPS259822ONRGET,VQFN-24,-40C..125C,reel 250,overvoltage_rise=3.7V,49
+number,TPS259823LNRGER,VQFN-24,-40C..125C,reel 3000,overvoltage_rise=7.6V overload=limit,49
+number,TPS259823LNRGET,VQFN-24,-40C..125C,reel 250,overvoltage_rise=7.6V overload=limit,49
+number,TPS259823ONRGER,VQFN-24,-40C..125C,reel 3000,overvoltage_rise=7.6V,49
+number,TPS259823ONRGET,VQFN-24,-40C..125C,reel 250,overvoltage_rise=7.6V,49
+number,TPS259824LNRGER,VQFN-24,-40C..125C,reel 3000,overload=limit,50
+number,TPS259824LNRGET,VQFN-24,-40C..125C,reel 250,overload=limit,50
+number,TPS259824ONRGET,VQFN-24,-40C..125C,reel 250,-,50
+number,TPS259827LNRGER,VQFN-24,-40C..125C,reel 3000,overvoltage_rise=- overvoltage_fall=- overload=limit,50
+number,TPS259827LNRGET,VQFN-24,-40C..125C,reel 250,overvoltage_rise=- overvoltage_fall=- overload=limit,50
+number,TPS259827ONRGET,VQFN-24,-40C..125C,reel 250,overvoltage_rise=- overvoltage_fall=-,50

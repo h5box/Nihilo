@@ -1,0 +1,10 @@
+- Document: TI `SLVSEI3D` (Oct 2018, rev May 2026); Package Option Addendum dated `2-Jul-2026` (p49-50). `.A` variants (-15..125 °C) omitted in `source.csv`.
+- Temperature mismatch: Section 3 (p1), Table 6.3 `TJ` (p8), and `.A` rows (p49-50) state `-15..125 °C`, whereas Table 6.5 header (p8) and non-`.A` `Op temp` (p49-50) state `-40..125 °C`.
+- Both `TPS259824ONRGER` (16.9 V OVLO) and `TPS259827ONRGER` (No OVLO) are `breaker` (circuit breaker) variants with pin-configurable retry/latch via `RETRY_DLY`/`NRETRY` (Table 7-3, p31).
+- Two exposed thermal pads: `25` = `IN` (`Thermal Pad 1`, `2.7 × 1.45` mm ±0.1) and `26` = `GND` (`Thermal Pad 2`, `2.7 × 0.85` mm ±0.1), so `below_*` and `land_*` are `-` in `case.csv` and all 26 pads are in `lands.csv` (optional Ø0.2 mm thermal vias omitted).
+- Table 6.3 (p7) lists `MIN 4 V` for `LDSTRT`, `dVdt`, `ITIMER`, `NRETRY`, `RETRY_DLY` as external capacitor voltage ratings (plus `dVdt: VIN+4 V`), not signal operating limits, so omitted from `operating`.
+- `limit_constant=-`: Eq. (4) (p23) is `RILIM(Ω) = 1460 / (ILIM(A) - 0.11)`, not pure `K/R`. UL 2367 requires `RILIM >= 182 Ω` (p1).
+- `shutdown_current`: first line (`VSD < VEN < VUVLO`) is 204/300 µA; deep shutdown (`VEN < VSD`, <0.8 V) is 3.67/20 µA (p8).
+- `fast_trip` is `210%` of `ILIM` (p9); `tSC` (400 ns typ, p10) is specified at `IOUT > 3x ILIM`. `slope_open` uses 12 V (7.35 V/ms; 2.7 V: 6.26, 24 V: 7.4 V/ms, p10).
+- `reverse=diode`: Fig. 7-2 (p20) shows a body diode from `OUT` to `IN` (consistent with `OUT <= min(30V, VIN+0.3V)` on p7).
+- `fault_low` reports `PG` `VPG` at `VIN >= 5V, IPG <= 5mA` (100 mV typ; 3.3 V: 320 mV; `VIN < VUVP` 26 µA: 651/786 mV, p9). CDM ESD is `±1000 V` (p7).
