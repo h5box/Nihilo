@@ -16,7 +16,7 @@ use crate::bundle::{File, bundle};
 use crate::demo::{self, How, Knob, Setup, hashed, without_blank};
 use crate::known::Known;
 use crate::small;
-use crate::stages::{building, running};
+use crate::stages::{Sound, building, running};
 use crate::view::{self, escaped, fill};
 use crate::watch::page as machine_page;
 use crate::words::{Table, Words};
@@ -27,7 +27,7 @@ use nihilo_ir::*;
 use nihilo_lang::{Found, MachineProject};
 use nihilo_motion::model::{Shape, Solid};
 use nihilo_motion::space::Pose;
-use nihilo_native::{build_firmware, page};
+use nihilo_native::{Image, build_firmware, page};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -47,6 +47,7 @@ const FILES: &[File] = &[
     ("page/stage.js", include_str!("../page/stage.js")),
     ("page/scene.js", include_str!("../page/scene.js")),
     ("page/curves.js", include_str!("../page/curves.js")),
+    ("page/follow.js", include_str!("../page/follow.js")),
     ("page/panels/run.js", include_str!("../page/panels/run.js")),
     ("page/panels/plots.js", include_str!("../page/panels/plots.js")),
     ("page/panels/explode.js", include_str!("../page/panels/explode.js")),
@@ -68,7 +69,7 @@ const FILES: &[File] = &[
     ("solids.js", concat!(include_str!("../../nihilo-motion/page/solids.js"), "\nexport { filmMath, filmSolid };\n")),
     ("demo/sound.js", concat!(include_str!("../demo/sound.js"), "\nexport { Sound };\n")),
 ];
-/// Where a page may look for the program that serves it: on this computer alone. Whoever serves it to others puts their address here.
+/// Where a page may look for the program that serves it: on this computer alone. Whoever serves it to others takes another one.
 pub(crate) const LINK: &str = "ws://127.0.0.1:* ws://localhost:* http://127.0.0.1:* http://localhost:*";
 /// What runs beside the page: the simulation, its face, and what keeps it at the pace of the clock.
 const DEVICE: &str = concat!(include_str!("../demo/simulator.js"), include_str!("../page/device.js"), include_str!("../page/host.js"));
@@ -97,7 +98,7 @@ pub fn run(words: Option<&Table>, ctx: &mut Context) -> Done {
             Err(out) => return Ok(out),
         },
     };
-    let html = document(&page);
+    let html = document(&page, LINK);
     let (dir, file) = (root.join("build"), root.join("build").join(FILE));
     let failed = |e| Diag::error("T001", format!("cannot write {}: {e}", file.display()));
     std::fs::create_dir_all(&dir).map_err(failed)?;
@@ -110,13 +111,13 @@ pub fn run(words: Option<&Table>, ctx: &mut Context) -> Done {
     Ok(out)
 }
 
-/// The page as one file that needs nothing else.
-pub(crate) fn document(p: &Page) -> String {
+/// The page as one file that needs nothing else. `link`: where it may look for the program that serves it, usually [`LINK`].
+pub(crate) fn document(p: &Page, link: &str) -> String {
     let script = bundle(FILES, "page/main.js");
     let (kept, blank) = without_blank(&p.wasm);
     // Nothing is fetched. `unsafe-eval` would be more than WebAssembly needs. The worker is a piece of this page.
     let policy = format!(
-        "default-src 'none'; img-src data: blob:; style-src {}; script-src {} 'wasm-unsafe-eval' blob:; worker-src blob:; connect-src {LINK}; base-uri 'none'; form-action 'none'",
+        "default-src 'none'; img-src data: blob:; style-src {}; script-src {} 'wasm-unsafe-eval' blob:; worker-src blob:; connect-src {link}; base-uri 'none'; form-action 'none'",
         hashed(STYLE),
         hashed(&script)
     );
@@ -148,34 +149,58 @@ pub(crate) fn device(words: &Words, ctx: &mut Context) -> Result<Result<(Page, O
         Ok(s) => s,
         Err(outcome) => return Ok(Err(outcome)),
     };
-    let d = &s.design;
-    let built = building("compiling the device for a page", &mut ctx.watch(), || {
-        let firmware = build_firmware(&s.project, d)?;
-        let small = nihilo_native::small::build(&s.project, d, &firmware)?;
-        Ok((page::build(&s.project, d, &firmware)?, small))
-    });
     let mut found = Diags::default();
-    let (module, tried) = match built {
-        Ok((module, image)) => (Some(module), small::tried(&s, &image, ctx)?),
+    let moves = match compiled(&s, ctx) {
+        Ok((wasm, image)) => Some((wasm, small::tried(&s, &image, ctx)?)),
         Err(e) if e.0.iter().any(|d| d.code == "T011") => return Err(e),
         // One can look at a device whose firmware does not run yet.
         Err(e) => {
             found.extend(Diags(e.0.into_iter().map(|d| Diag { severity: Severity::Warning, ..d }).collect()));
-            (None, small::Tried::default())
+            None
         }
     };
     let mut k = Known::default();
     k.lay_out(&s, &LayoutOptions::default(), &mut ctx.watch());
-    let Some(layout) = &k.layout else { return Ok(Err(s.outcome(k.found))) };
-    let setup = Setup::of(d, &tried)?;
+    let Some(page) = of_device(words, &s, &k, true, moves.as_ref())? else { return Ok(Err(s.outcome(k.found))) };
+    // What the board still lacks for the factory is no matter of the page.
+    k.found.0.retain(Diag::is_error);
+    for x in &mut k.found.0 {
+        x.severity = Severity::Warning;
+    }
+    found.extend(k.found);
+    Ok(Ok((page, s.outcome(found))))
+}
+
+/// The simulation of a device for its page, and the same small form for this computer.
+pub(crate) fn compiled(s: &Sound, ctx: &mut Context) -> Result<(Vec<u8>, Image), Diags> {
+    let (file, image) = building("compiling the device for a page", &mut ctx.watch(), || {
+        let firmware = build_firmware(&s.project, &s.design)?;
+        let small = nihilo_native::small::build(&s.project, &s.design, &firmware)?;
+        Ok((page::build(&s.project, &s.design, &firmware)?, small))
+    })?;
+    let wasm = std::fs::read(&file).map_err(|e| Diag::error("T001", format!("cannot read {}: {e}", file.display())))?;
+    Ok((wasm, image))
+}
+
+/// From as much as is known: nothing without a board, whose parts at least have to stand somewhere. `routed`: it has its tracks.
+/// `moves`: its simulation, and what that has been tried with.
+pub(crate) fn of_device(
+    words: &Words,
+    s: &Sound,
+    k: &Known,
+    routed: bool,
+    moves: Option<&(Vec<u8>, small::Tried)>,
+) -> Result<Option<Page>, Diag> {
+    let (d, Some(layout)) = (&s.design, &k.layout) else { return Ok(None) };
+    let setup = Setup::of(d, moves.map_or(&small::Tried::default(), |m| &m.1))?;
     let mut said = demo::sentences(d, &setup);
     // The parts and the modules on the first level of the tree.
     let named: BTreeSet<&str> = d.parts.iter().filter_map(|p| p.path.split('.').next()).collect();
     said.extend(named.into_iter().filter(|n| words.knows(n)).map(String::from));
     let meters = meters(d);
     let mut model = json!(view::bodies(d, layout, k.enclosure.as_ref(), &k.around));
-    model["routed"] = json!(true);
-    let own = module
+    model["routed"] = json!(routed);
+    let own = moves
         .is_some()
         .then(|| json!({ "kind": "own", "can": ["begin", "set", "say", "run", "rate"], "setup": told_by_name(d, &setup, &meters) }));
     let data = json!({
@@ -191,17 +216,7 @@ pub(crate) fn device(words: &Words, ctx: &mut Context) -> Result<Result<(Page, O
         "own": own,
         "found": [],
     });
-    let wasm = match module {
-        Some(file) => std::fs::read(&file).map_err(|e| Diag::error("T001", format!("cannot read {}: {e}", file.display())))?,
-        None => Vec::new(),
-    };
-    // What the board still lacks for the factory is no matter of the page.
-    k.found.0.retain(Diag::is_error);
-    for x in &mut k.found.0 {
-        x.severity = Severity::Warning;
-    }
-    found.extend(k.found);
-    Ok(Ok((Page { name: d.name.clone(), data, worker: DEVICE, wasm }, s.outcome(found))))
+    Ok(Some(Page { name: d.name.clone(), data, worker: DEVICE, wasm: moves.map(|m| m.0.clone()).unwrap_or_default() }))
 }
 
 /// Something that can be read while it runs.

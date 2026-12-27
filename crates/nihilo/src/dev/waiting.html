@@ -42,7 +42,7 @@
       complain(x.diagnostics);
     } else if (x.told === "new") {
       say("it runs, the page is drawn 已在运行，正在画页面");
-    } else if (x.told === "page" && !x.lacks.includes("layout")) {
+    } else if (x.told === "page" && !x.lacks.includes("own")) {
       location.reload();
     }
   };

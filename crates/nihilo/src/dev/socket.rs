@@ -8,7 +8,7 @@ use super::{Event, Page};
 use nihilo_ir::{Diag, base64};
 use std::io::{BufRead, BufReader, Error, Read, Write};
 use std::net::{IpAddr, Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream, UdpSocket};
-use std::sync::mpsc::{Receiver, Sender, SyncSender, TrySendError, sync_channel};
+use std::sync::mpsc::{Receiver, Sender, SyncSender, sync_channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -43,9 +43,9 @@ impl Guest {
         self.out.try_send(Message::Text(text)).is_ok()
     }
 
-    /// A row of numbers is worth nothing later: who has no room for it goes without. `false` if gone.
+    /// A row of numbers is worth nothing later: who has no room for it goes without. Whether there was room.
     pub fn show(&self, row: Vec<u8>) -> bool {
-        !matches!(self.out.try_send(Message::Row(row)), Err(TrySendError::Disconnected(_)))
+        self.out.try_send(Message::Row(row)).is_ok()
     }
 }
 
@@ -236,7 +236,17 @@ impl House {
             Some("") => {
                 let head = "Content-Type: text/html; charset=utf-8\r\nReferrer-Policy: no-referrer\r\nX-Frame-Options: DENY\r\n";
                 let page = self.page.lock().expect("nobody panics with it").clone();
-                answer(w, "200 OK", head, &page)?;
+                answer(w, "200 OK", head, &page.html)?;
+                Ok(false)
+            }
+            Some("module") => {
+                let page = self.page.lock().expect("nobody panics with it").clone();
+                if page.module.is_empty() {
+                    return refuse(w, "404 Not Found", "the page has no simulation of its own, or not yet");
+                }
+                // A page that was opened as a file asks from outside.
+                let head = "Content-Type: application/wasm\r\nAccess-Control-Allow-Origin: null\r\n";
+                answer(w, "200 OK", head, &page.module)?;
                 Ok(false)
             }
             Some("wire") if a.upgrade && a.version == "13" && !a.key.is_empty() => {

@@ -4,16 +4,17 @@
 //! Requests and answers are lines of JSON, one answer for each request. docs/STEP.md has the list.
 
 use crate::Context;
+use crate::demo::tone_pins;
 use crate::stages::{building, built, hex, sound};
 use nihilo_ir::machine::{Joint, JointKind, Machine, Stance};
-use nihilo_ir::{Design, Diag, Diags, Fidelity, LogLine, NetId, PartId};
+use nihilo_ir::{Design, Diag, Diags, Fidelity, Frame, LogLine, NetId, PartClass, PartId};
 use nihilo_lang::{Found, Project, compile_machine};
 use nihilo_motion::machine::{Act, Deed, Moving};
 use nihilo_motion::space::{Pose, scale};
 use nihilo_native::{Image, Moves, Session, SessionOptions, Snapshot, Stand, stance};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 use std::io::{BufRead, Write};
 
 #[derive(Clone, Debug, clap::Args)]
@@ -88,7 +89,9 @@ pub struct Server {
     stand: Option<Stand>,
     image: Image,
     fidelity: Fidelity,
-    kept: Vec<Snapshot>,
+    /// Since when it counts what flows and what switches: how often that has begun anew, and the time.
+    counted: (usize, f64),
+    kept: Vec<(Snapshot, f64)>,
     /// Angle, speed and torque of the gear of each joint that moves, as they were last seen, and where the base is.
     joints: Vec<[Option<f64>; 3]>,
     base: Option<Pose>,
@@ -108,8 +111,51 @@ pub enum Curve {
     /// Of the joints that move, and whether it is the angle, the speed or the torque.
     Joint(usize, usize),
     Stance(Stance),
+    /// A through the part, of a source what it gives: the mean since the last look, as an eye sees a lamp that flickers.
+    Current {
+        part: PartId,
+        before: Option<Mark>,
+    },
+    /// Hz of a sounder, or 0: what the pins that drive it repeat, over the last half second or since the tone is another one.
+    Sound {
+        nets: Vec<NetId>,
+        heard: VecDeque<Mark>,
+    },
     /// Where the base is, x, y, z in m, and its turn as a quaternion, w, x, y, z.
     Base,
+}
+
+/// What had been counted at a moment: coulombs, or edges.
+pub struct Mark {
+    /// Since when it is counted.
+    since: usize,
+    at: f64,
+    count: f64,
+}
+
+/// The deepest tone that is one, Hz. Below it one hears single clicks.
+const DEEPEST: f64 = 20.0;
+/// Seconds over which a tone is counted.
+const LISTENS: f64 = 0.5;
+
+/// Hz, from the edges that have been counted until each of these moments. Forgets those before the tone was another one.
+fn tone(heard: &mut VecDeque<Mark>) -> f64 {
+    let rate = |a: &Mark, b: &Mark| (b.count - a.count) / 2.0 / (b.at - a.at);
+    let count = heard.len();
+    if count < 2 {
+        return f64::NAN;
+    }
+    let last = [&heard[count - 2], &heard[count - 1]];
+    // Counting is off by an edge at each end.
+    let expected = 2.0 * rate(&heard[0], last[0]) * (last[1].at - last[0].at);
+    if count > 2 && (last[1].count - last[0].count - expected).abs() > 2.0 {
+        heard.drain(..count - 2);
+    }
+    while heard.len() > 2 && heard[heard.len() - 1].at - heard[1].at > LISTENS {
+        heard.pop_front();
+    }
+    let hertz = rate(&heard[0], &heard[heard.len() - 1]);
+    if hertz < DEEPEST { 0.0 } else { hertz }
 }
 
 impl Curve {
@@ -213,18 +259,29 @@ impl Server {
 
     pub fn of_device(design: Design, image: Image, fidelity: Fidelity) -> Result<Server, Diag> {
         let session = Session::start(&image, &design, &SessionOptions { fidelity, nodes: 1, chain: None })?;
-        Ok(Server { design, session, stand: None, image, fidelity, kept: Vec::new(), joints: Vec::new(), base: None })
+        Ok(Server { design, session, stand: None, image, fidelity, counted: (0, 0.0), kept: Vec::new(), joints: Vec::new(), base: None })
     }
 
     pub fn of_machine(stand: Stand, fidelity: Fidelity) -> Result<Server, Diag> {
         let (session, design, image) = (stand.start(fidelity)?, stand.whole.design.clone(), stand.image.clone());
-        Ok(Server { design, session, stand: Some(stand), image, fidelity, kept: Vec::new(), joints: Vec::new(), base: None })
+        Ok(Server {
+            design,
+            session,
+            stand: Some(stand),
+            image,
+            fidelity,
+            counted: (0, 0.0),
+            kept: Vec::new(),
+            joints: Vec::new(),
+            base: None,
+        })
     }
 
     /// The same device before anything has happened to it.
     pub fn begin_anew(&mut self) -> Result<(), Diag> {
         self.session = Session::start(&self.image, &self.design, &SessionOptions { fidelity: self.fidelity, nodes: 1, chain: None })?;
         self.forget();
+        self.counted = (self.counted.0 + 1, 0.0);
         self.kept.clear();
         Ok(())
     }
@@ -301,12 +358,14 @@ impl Server {
                 if self.kept.len() == KEPT {
                     return Err(Diag::error("T013", format!("{KEPT} states are kept already")).help("go back to one of them"));
                 }
-                self.kept.push(self.session.snapshot()?);
+                let snapshot = self.session.snapshot()?;
+                self.kept.push((snapshot, self.counted.1));
                 Ok(json!({ "kept": self.kept.len() - 1, "seconds": self.session.now() }))
             }
             Request::Back { to } => {
-                let there = self.kept.get(to).ok_or_else(|| unknown("state", &to.to_string()))?;
+                let (there, from) = self.kept.get(to).ok_or_else(|| unknown("state", &to.to_string()))?;
                 self.session.restore(there)?;
+                self.counted = (self.counted.0 + 1, *from);
                 self.forget();
                 Ok(json!({ "seconds": self.session.now() }))
             }
@@ -328,6 +387,7 @@ impl Server {
             Request::Counts => {
                 let nodes = self.session.counts()?;
                 self.session.reset_stats()?;
+                self.counted = (self.counted.0 + 1, self.session.now());
                 let n = &nodes[0];
                 let parts = self.design.parts.iter().zip(&n.parts).filter(|(_, s)| s.peak_amps > 0.0);
                 let parts: Map<String, Value> = parts
@@ -444,6 +504,15 @@ impl Server {
                 let part = self.design.parts.iter().position(|p| p.path == name);
                 part.filter(|p| self.design.def(*p).tells_temperature).map(Curve::Temperature)
             }
+            "current" | "light" => {
+                let part = self.design.parts.iter().position(|p| p.path == name && !p.elements.is_empty());
+                let lamp = |p: &PartId| what == "current" || self.design.def(*p).class == PartClass::Led;
+                part.filter(lamp).map(|part| Curve::Current { part, before: None })
+            }
+            "sound" => self.design.parts.iter().position(|p| p.path == name).and_then(|part| {
+                let nets: Vec<NetId> = tone_pins(&self.design, part).iter().filter_map(|p| self.design.parts[p.part].pins[p.pin]).collect();
+                (!nets.is_empty()).then(|| Curve::Sound { nets, heard: VecDeque::new() })
+            }),
             "angle" => joint(0, Some(false)),
             "position" => joint(0, Some(true)),
             "speed" => joint(1, None),
@@ -460,15 +529,35 @@ impl Server {
     }
 
     /// The numbers of these curves now, one after the other. What is not known is no number.
-    pub fn numbers(&mut self, curves: &[Curve]) -> Result<Vec<f64>, Diag> {
+    pub fn numbers(&mut self, curves: &mut [Curve]) -> Result<Vec<f64>, Diag> {
         let mut out = Vec::new();
+        let counts = curves.iter().any(|c| matches!(c, Curve::Current { .. } | Curve::Sound { .. } | Curve::Temperature(_)));
+        let counts = if counts { self.session.counts()?.pop() } else { None };
+        let (at, (since, from)) = (self.session.now(), self.counted);
+        let mark = |count| Mark { since, at, count };
         if curves.iter().any(|c| matches!(c, Curve::Joint(..) | Curve::Stance(_) | Curve::Base)) {
             self.looks()?;
         }
         for c in curves {
             match c {
                 Curve::Volts(net) => out.push(self.session.volts(0, *net)?),
-                Curve::Temperature(part) => out.push(self.session.told(0, *part)?.unwrap_or(f64::NAN)),
+                Curve::Temperature(part) => {
+                    let told = counts.iter().flat_map(|n| &n.warmth).find(|w| w.part == *part);
+                    out.push(told.map_or(f64::NAN, |w| w.now_c));
+                }
+                Curve::Current { part, before } => {
+                    let coulombs = counts.as_ref().map_or(f64::NAN, |n| n.parts[*part].avg_amps * (at - from));
+                    let last = before.replace(mark(coulombs)).filter(|b| b.since == since && at > b.at);
+                    out.push(last.map_or(f64::NAN, |b| (coulombs - b.count) / (at - b.at)));
+                }
+                Curve::Sound { nets, heard } => {
+                    let most = counts.iter().flat_map(|n| nets.iter().map(|net| n.nets[*net].edges)).max();
+                    if heard.back().is_some_and(|b| b.since != since || b.at >= at) {
+                        heard.clear();
+                    }
+                    heard.push_back(mark(most.unwrap_or(0) as f64));
+                    out.push(tone(heard));
+                }
                 Curve::Joint(joint, column) => out.push(self.joints[*joint][*column].unwrap_or(f64::NAN)),
                 Curve::Stance(what) => out.push(self.base.map_or(f64::NAN, |p| stance(*what, p))),
                 Curve::Base => match self.base {
@@ -481,6 +570,17 @@ impl Server {
     }
 
     /// The joints that move, in the order of [`Server::looks`].
+    /// The parts that show a picture, by their names.
+    pub fn display(&self, name: &str) -> Result<PartId, Diag> {
+        let found = self.session.displays().into_iter().find(|p| self.design.parts[*p].path == name);
+        found.ok_or_else(|| Diag::error("T013", format!("`{name}` is no display")).help("`explain dev` says what can be looked at"))
+    }
+
+    /// What stands on every display now.
+    pub fn pictures(&mut self) -> Result<Vec<Frame>, Diag> {
+        Ok(self.session.report()?.pop().map(|n| n.frames).unwrap_or_default())
+    }
+
     fn joints(&self) -> impl Iterator<Item = &str> {
         let all = self.stand.iter().flat_map(|s| &s.whole.machine.joints);
         all.filter(|j| j.kind != JointKind::Fixed).map(|j| j.name.as_str())

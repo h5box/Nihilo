@@ -3,9 +3,11 @@
 use super::{Event, News};
 use crate::known::Known;
 use crate::package::sha256;
+use crate::small::{self, Tried};
 use crate::stages::{Sound, building, built, running};
 use crate::step::Server;
-use crate::{Context, check, view};
+use crate::words::{Table, Words};
+use crate::{Context, check, page};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::{Diag, Diags, Fidelity, Severity};
 use nihilo_lang::{Found, LOCK_FILE, MANIFEST_FILE, Project};
@@ -36,8 +38,9 @@ pub struct Rounds {
     pub dir: PathBuf,
     pub root: PathBuf,
     pub fidelity: Fidelity,
-    /// Whether anybody wants a page.
+    /// Whether anybody wants a page, and the names on it in another language.
     pub draws: bool,
+    pub words: Option<Table>,
     pub events: Sender<Event>,
     pub over: Arc<AtomicBool>,
 }
@@ -188,12 +191,16 @@ impl Round {
 
     fn goes(self) {
         if let Err(Stopped(step, diags)) = self.steps() {
-            // The firmware is not among the sources of the compiler.
-            let files = diags.0.iter().filter_map(|d| Some(d.span.as_ref()?.file.clone()));
-            let sources = files.filter_map(|f| Some((f.clone(), std::fs::read_to_string(self.of.root.join(f)).ok()?))).collect();
-            let text = diags.render(&sources);
-            self.tell(News::Failed { round: self.number, step, diags, text });
+            self.stops(step, diags);
         }
+    }
+
+    fn stops(&self, step: &'static str, diags: Diags) {
+        // The firmware is not among the sources of the compiler.
+        let files = diags.0.iter().filter_map(|d| Some(d.span.as_ref()?.file.clone()));
+        let sources = files.filter_map(|f| Some((f.clone(), std::fs::read_to_string(self.of.root.join(f)).ok()?))).collect();
+        let text = diags.render(&sources);
+        self.tell(News::Failed { round: self.number, step, diags, text });
     }
 
     fn steps(&self) -> Result<(), Stopped> {
@@ -210,7 +217,6 @@ impl Round {
                 Err(diags) => self.checked(false, diags, &BTreeMap::new()),
                 Ok((c, mut diags)) => {
                     diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
-                    let doubts = crate::whole::doubts(&diags);
                     let Some(machine) = c.machine.as_ref().filter(|_| !diags.has_errors()) else {
                         self.checked(false, diags, &c.sources);
                         return Ok(());
@@ -221,9 +227,11 @@ impl Round {
                     let stand = stand.map_err(|diags| Stopped("build", diags))?;
                     self.built(Server::of_machine(stand, self.of.fidelity))?;
                     if self.of.draws {
+                        let words = &self.words()?;
                         self.stands_back();
-                        let draft = view::machine::draft(&p, &c, machine, &doubts, ctx).and_then(|d| d);
-                        self.drawn(draft.map_err(|diags| Stopped("page", diags))?.page, Vec::new());
+                        if let Ok((page, _)) = page::machine(&p, words, ctx).map_err(|diags| Stopped("page", diags))? {
+                            self.drawn(page, &[], &[]);
+                        }
                     }
                 }
             },
@@ -231,24 +239,59 @@ impl Round {
         Ok(())
     }
 
-    fn device(&self, mut s: Sound, ctx: &mut Context) -> Result<(), Stopped> {
+    /// The page comes in pieces: first the parts in their places, then its own simulation, the tracks of the board, and last what
+    /// that simulation has been held against the full one with.
+    fn device(&self, s: Sound, ctx: &mut Context) -> Result<(), Stopped> {
         self.checked(true, s.diags.clone(), s.sources());
         let (_, image) = built(&s, &mut Diags::default(), &mut ctx.watch()).map_err(|diags| Stopped("build", diags))?;
         self.built(Server::of_device(s.design.clone(), image, self.of.fidelity))?;
         if !self.of.draws {
             return Ok(());
         }
+        let words = &self.words()?;
         self.stands_back();
-        let bare = Known::new(&s.design);
-        let (page, lacks) = view::draft(&mut s, bare);
-        self.drawn(page, lacks);
-        let w = &mut ctx.watch();
-        let mut k = Known::new(&s.design);
-        k.simulate(&s, Fidelity::Fast, w);
-        k.lay_out(&s, &LayoutOptions::default(), w);
-        let (page, lacks) = view::draft(&mut s, k);
-        self.drawn(page, lacks);
-        Ok(())
+        let failed = |d: Diag| Stopped("page", d.into());
+        let mut k = Known::default();
+        let routed = k.glance(&s, &LayoutOptions::default(), &mut ctx.watch());
+        let draws = |k: &Known, routed: bool, moves: Option<&(Vec<u8>, Tried)>, lacks: &[&'static str]| -> Result<(), Stopped> {
+            if let Some(page) = page::of_device(words, &s, k, routed, moves).map_err(failed)? {
+                self.drawn(page, if routed { &[] } else { &["layout"] }, lacks);
+            }
+            Ok(())
+        };
+        draws(&k, routed, None, &["own", "tried"])?;
+        let mut moves = None;
+        match page::compiled(&s, ctx) {
+            Ok((wasm, image)) => {
+                moves = Some((wasm, Tried::default()));
+                draws(&k, routed, moves.as_ref(), &["tried"])?;
+                self.lays_out(&s, &mut k, routed, ctx);
+                if !routed {
+                    draws(&k, true, moves.as_ref(), &["tried"])?;
+                }
+                if let Some(moves) = &mut moves {
+                    moves.1 = small::tried(&s, &image, ctx).map_err(|diags| Stopped("page", diags))?;
+                }
+            }
+            // One can look at a device that has no small form.
+            Err(diags) => {
+                self.stops("page", diags);
+                self.lays_out(&s, &mut k, routed, ctx);
+            }
+        }
+        draws(&k, true, moves.as_ref(), &[])
+    }
+
+    fn words(&self) -> Result<Words, Stopped> {
+        let read = |table: &Table| Words::read(&self.of.dir, table).map_err(|d| Stopped("page", d.into()));
+        self.of.words.as_ref().map_or_else(|| Ok(Words::english()), read)
+    }
+
+    fn lays_out(&self, s: &Sound, k: &mut Known, routed: bool, ctx: &mut Context) {
+        if !routed {
+            *k = Known::default();
+            k.lay_out(s, &LayoutOptions::default(), &mut ctx.watch());
+        }
     }
 
     fn checked(&self, ok: bool, diags: Diags, sources: &BTreeMap<String, String>) {
@@ -262,8 +305,9 @@ impl Round {
         Ok(())
     }
 
-    fn drawn(&self, page: String, lacks: Vec<String>) {
-        self.tell(News::Drawn { round: self.number, page, lacks, seconds: self.began.elapsed().as_secs_f64() });
+    fn drawn(&self, page: page::Page, lacks: &[&'static str], more: &[&'static str]) {
+        let lacks = [lacks, more].concat();
+        self.tell(News::Drawn { round: self.number, page: Box::new(page), lacks, seconds: self.began.elapsed().as_secs_f64() });
     }
 }
 

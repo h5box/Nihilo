@@ -8,6 +8,7 @@ import { TEXTS } from "./texts.js";
 import * as store from "./store.js";
 import { Eye, Picture, place, stage, string } from "./stage.js";
 import { Chosen } from "./panels/parts.js";
+import { follow } from "./follow.js";
 import "./panels/run.js";
 import "./panels/plots.js";
 import "./panels/explode.js";
@@ -16,6 +17,8 @@ const { about, begin, called, can, change, choose, found, history, joints, live,
 const RATES = [0.1, 0.25, 0.5, 1, 2, 4];
 /** Milliseconds between two readings of the numbers: nobody reads one that changes more often. */
 const BEAT = 120;
+/** So many complaints about the source, the worst first; the terminal has all. */
+const WORST = 6;
 
 function Transport() {
   const name = () => t(view.running() ? "pause" : "play"), go = (f) => () => (sound.wake(), f());
@@ -61,10 +64,13 @@ function Page() {
     h(Chosen), () => sheet()?.view());
   effect(() => { sheet(); body.scrollTop = 0; });
   return [
-    h("div", { class: "room" }, h(Picture),
+    h("div", { class: () => (now.stale() || now.gone() ? "room stale" : "room") }, h(Picture),
       h("header", {}, h("h1", {}, () => titled(about().name)), h("p", {}, () => sentence(about().brief))),
       h("div", { class: "eye" }, h(Eye), h(Tool, { label: T("other"), on: next }, () => ({ en: "中", zh: "EN" })[lang()])),
-      () => found().length > 0 && h("ul", { class: "found" }, found().map((d) => h("li", {}, [d.place, d.message].filter(Boolean).join(": ")))),
+      () => (found().length > 0 || now.stale() || now.gone()) && h("ul", { class: "found" },
+        now.gone() ? h("li", {}, t("gone")) : now.stale() && h("li", { class: "old" }, t("stale")),
+        [...found()].sort((a, b) => (b.severity === "error") - (a.severity === "error")).slice(0, WORST).map((d) =>
+          h("li", { class: d.severity }, [d.subject?.join(", "), d.message, d.span && `${d.span.file}:${d.span.line}`].filter(Boolean).join(" · ")))),
       h(Transport)),
     h("aside", {}, h(Origin), h(Tabs, { of: () => sheet()?.id, on: view.tab.set, all: there }), body),
   ];
@@ -89,6 +95,7 @@ effect(() => { document.documentElement.lang = locale(); document.title = titled
 mount(document.getElementById("page"), () => h(Page));
 start();
 turns();
+follow();
 document.addEventListener("keydown", (e) => {
   if (e.key !== " " || e.target.closest("input, button, select, summary")) return;
   e.preventDefault();

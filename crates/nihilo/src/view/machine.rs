@@ -7,7 +7,7 @@ use crate::whole::packaged_page;
 use crate::{Context, Done, Outcome};
 use nihilo_ir::machine::{Machine, MachineScenario};
 use nihilo_ir::*;
-use nihilo_lang::{CompiledMachine, MachineProject};
+use nihilo_lang::MachineProject;
 use nihilo_motion::film::{Film, PLAYER, STYLE};
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -45,39 +45,20 @@ pub fn run(project: &MachineProject, ctx: &mut Context) -> Done {
         out.text = "a machine with errors has no page\n".into();
         return Ok(out);
     };
-    let ran = match draft(project, &c, m, &doubts, ctx)? {
+    let scenarios: Vec<&MachineScenario> = m.scenarios.iter().collect();
+    let ran = match together(&project.root, &c, m, &scenarios, &[], false, Some(Fidelity::Fast), false, ctx)? {
         Ok(ran) => ran,
         Err(diags) => {
             out.diags.extend(diags);
             return Ok(out);
         }
     };
-    write(ran.page.as_bytes())?;
+    write(page(m, &ran, &doubts, false).as_bytes())?;
     out.text = "build/view.html shows a draft: nothing is verified before `nihilo fab` has made a package\n".into();
-    out.text += &ran.told;
+    out.text += &ran.dressed.told();
     out.diags.extend(ran.diags);
     out.result = json!({ "page": "build/view.html", "package": false });
     Ok(out)
-}
-
-pub struct Draft {
-    pub page: String,
-    /// What it does not draw as it is, for people.
-    told: String,
-    diags: Diags,
-}
-
-/// Plays all scenarios for the page. The inner `Err` is what the machine itself has against that.
-pub fn draft(
-    project: &MachineProject,
-    c: &CompiledMachine,
-    m: &Machine,
-    doubts: &[String],
-    ctx: &mut Context,
-) -> Result<Result<Draft, Diags>, Diags> {
-    let scenarios: Vec<&MachineScenario> = m.scenarios.iter().collect();
-    let ran = together(&project.root, c, m, &scenarios, &[], false, Some(Fidelity::Fast), false, ctx)?;
-    Ok(ran.map(|ran| Draft { page: page(m, &ran, doubts, false), told: ran.dressed.told(), diags: ran.diags }))
 }
 
 /// A word in both languages; the page shows one of them.

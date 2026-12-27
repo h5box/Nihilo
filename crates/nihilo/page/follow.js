@@ -1,0 +1,56 @@
+// A page that `nihilo dev` serves keeps up with the source: whatever has been built anew is fetched and put in its place, and
+// what somebody looks at and has done stays. docs/DEV.md has the messages.
+
+import { blocks, change, found, now, own } from "./store.js";
+
+/** The simulation comes last: it needs what the others say. */
+const ORDER = ["about", "words", "scene", "what", "own"];
+/** Its address: a word that nobody can guess, and nothing behind it. */
+const SERVED = /^https?:\/\/[^/]+\/[0-9a-f]{32}\/$/;
+
+export function follow() {
+  const here = location.href.replace(/[?#].*$/, "");
+  if (!SERVED.test(here)) return;
+  const wire = new WebSocket(here.replace(/^http/, "ws") + "wire");
+  let count = 0, turn = Promise.resolve();
+  const waiting = new Map();
+  const ask = (request) => new Promise((done) => { waiting.set(++count, done), wire.send(JSON.stringify({ ...request, id: count })); });
+
+  /** Puts these blocks in their places: `has` as the message has it, or everything that differs. */
+  async function fetches(has) {
+    const names = has?.filter((name) => name in blocks);
+    if (names && !names.length && !has.includes("module")) return;
+    const { page } = await ask({ do: "page", ...(names?.length ? { blocks: names } : {}) });
+    if (!page) return;
+    const differs = (name) => name in page && page[name] !== null && JSON.stringify(page[name]) !== JSON.stringify(blocks[name].peek());
+    const some = ORDER.filter((name) => (has ? has.includes(name) : differs(name)));
+    // What moves in a page is settled when it is opened. One that came before its simulation begins anew with it.
+    if (!own.peek() && some.includes("own")) return location.reload();
+    const another = has ? has.includes("module") : some.includes("own");
+    if (another && !some.includes("own")) some.push("own");
+    const module = another ? await fetch(here + "module").then((r) => (r.ok ? r.arrayBuffer() : null)) : null;
+    for (const name of some) await change(name, page[name] ?? blocks[name].peek(), name === "own" && module ? new Uint8Array(module) : undefined);
+  }
+  /** One after the other, in the order in which they were told. */
+  const next = (f) => (turn = turn.then(f).catch((e) => console.error(e)));
+  const complains = ({ diagnostics }) => found.set(diagnostics.filter((d) => d.severity !== "note"));
+  const HEARS = {
+    changed: () => now.stale.set(true),
+    check: complains,
+    failed: complains,
+    page: ({ has, lacks }) => next(() => fetches(has)).then(() => lacks.includes("layout") || lacks.includes("own") || now.stale.set(false)),
+  };
+  wire.onopen = () => ask({ do: "listen" });
+  wire.onmessage = ({ data }) => {
+    // Rows and pictures are for whoever has asked for them.
+    if (typeof data !== "string") return;
+    const said = JSON.parse(data);
+    if (said.protocol) {
+      if (said.check) complains(said.check);
+      now.stale.set(said.stale || (said.check && said.page !== said.check.round));
+      if (said.page !== null) next(() => fetches(null));
+    } else if (said.told) HEARS[said.told]?.(said);
+    else waiting.get(said.id)?.(said), waiting.delete(said.id);
+  };
+  wire.onclose = () => now.gone.set(true);
+}
