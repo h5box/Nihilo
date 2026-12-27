@@ -1,0 +1,10 @@
+- molex.com refuses programs; used official Molex datasheet for 5051100692 from Conrad (primary) and Molex customer drawing 5051100001/5051101001 from RS Online (second document, B).
+- Product Specification 5051100000-PS-000 was not available from a non-molex distributor, so `contact_ohms`, `withstand`, and `ratings` (norm-specific) are `-`.
+- Drawing B contains both "LIMITED USE BY ALPINE ELECTRONICS" sheets (B3-B6) and "GENERAL" sheets (B7-B9); used GENERAL sheets (B7-B9) plus reel packaging sheet B1 (3000 pcs/reel).
+- Drawing B7 lists 16 circuit counts (5051100492..5051101992); only 5051100692 (6P) and 5051100492 (4P) are in `source.csv` because each circuit count is a different case.
+- No contact 1 mark appears on drawing B7 or B9, so `first` is `-`; signal pads are numbered left-to-right from above with actuator pointing down.
+- `mates` lists `15020` (first listed of `Premo-Flex FFC Cable 15020 , 15018`, p.1). Applicable FPC/FFC thickness is 0.30±0.05 mm, insertion depth (4) mm, stiffener 5 mm min (B7-B8).
+- Primary sheet calls 1.90 mm "Mated Height" (p.1), which is the connector height above the PCB (not board-to-board); `mated_height` is `-` and `height` is 1.9 mm (B7).
+- `span` is `(5.3)` mm tail-to-actuator (closed); top view gives `3.95` mm body depth and `(5.15)` mm over actuator, side view `(5.25)` mm (B7); open actuator height is `(3.95)` mm.
+- In `lands.csv` (B9), origin is at the signal-pad row centerline (`y=0`) and horizontal symmetry center (`x=0`); mounting pad tops lie `1.55 mm` below signal pad bottoms (`y=-2.05`, center `y=-2.7`).
+- Fitting nail dimensions on B7: `tab_width` = `1.265±0.2 mm`, `tab_length` = `0.9 mm`; drawing notes 100 um stencil, 100% open ratio (B9).

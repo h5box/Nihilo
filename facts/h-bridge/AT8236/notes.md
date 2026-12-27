@@ -1,0 +1,10 @@
+- Page 1 headline claims 4 A continuous and 6 A peak output current, while Recommended Operating Conditions (p. 3) give 3 A continuous and 4.5 A peak (`±6 A` is the abs max rating on p. 3).
+- `AT8236N` (in `source.csv`, same ESOP8 case) replaces pin 4 `VREF` with open-drain `nFAULT` and fixes internal `VREF` at 3.3 V (p. 6); `pins.csv` describes `AT8236`.
+- `limits.csv` `absolute` table (p. 3) gives no voltage rating for `VREF`, `OUT1`, or `OUT2`; `±6 A` peak current applies to outputs.
+- No date is printed inside the PDF (file metadata CreationDate is 2020-07-21); document/revision `AT8236-S409-V1.1` is printed in every page footer.
+- `input_low` (VIL: TYP 0.5 V, MAX 0.7 V) and `input_high` (VIH: MIN 1.5 V, MAX 5.25 V) are entered as input levels (leaving out TYP 0.5 V and MAX 5.25 V); logic hysteresis `VHYS` is 0.2 V typ (p. 4).
+- `tPD` is drawn in the timing diagram (p. 6) without any numeric value; p. 4 lists only `tR`=150 ns and `tF`=150 ns (20%–80%, VM=24 V, 24 Ω to GND).
+- `sleep_delay` is 0.7 ms typ / 1.0 ms max in the p. 4 table, while p. 6 text says `>1 ms` with both IN1 and IN2 low; wake-up requires IN1 or IN2 high for ≥5 µs with ~1 ms delay.
+- `both_ohms` is 200 mΩ typ (HS+LS) at IO=1 A, TJ=25 °C (p. 4); separate high/low RDS(on) are not given.
+- `theta-ja` (35 °C/W) is simulated on a JEDEC JESD51-7 high-K board (JESD51-2a); p. 7 recommends ≥47 µF electrolytic bulk decoupling on VM (p. 1 diagram shows 0.1 µF + 47 µF).
+- Package drawing (p. 10) has no recommended land pattern; `D1`=3.10 mm and `E2`=2.21 mm are REF, `e`=1.27 mm BSC.

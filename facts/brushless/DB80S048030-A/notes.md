@@ -1,0 +1,10 @@
+- Single-page Nanotec drawing `DB80S048030-A`, Rev B (`25.07.17`, original `09.08.16`); delta-connected 8-pole (`4` pole pairs) 3-phase BLDC motor.
+- Line-to-line `resistance` is `0.28 ohm +-15%` (@25C); line-to-line `inductance` is `1.3 mH +-20%` (@1kHz).
+- `rated_current` is `6.9 A` (rms/peak/supply not stated on drawing); `free_current` is `0.5 A` at `48 V`; no-load speed is `4100 +-10% rpm`.
+- `slots`, `speed_constant` (KV), `cogging`, and `thermal` (C/W) are not printed; temperature rise max `80C`, insulation class B (`130C`).
+- `pins.csv`: motor leads UL3135 AWG14 (U=YEL, V=RED, W=BLK, L>=500mm); Hall leads AWM 2464 AWG26 shielded (24 impl./rev, `4.5~24V` named `VCC`, BLU=H1, GRN=H2, WHT=H3, BLK=GND, L>=500mm).
+- Hall output driver type (push-pull vs open-drain) is not specified; marked `output` in `pins.csv`.
+- Square flange `80 x 80 mm` (`diameter=80mm`), chamfered corner circle `Ø107 mm`, bolt circle `Ø90 mm` (`4-Ø6.5 mm` holes), pilot boss `Ø70 +0/-0.05 mm` x `4 mm` deep.
+- Body length is `87 +-1 mm` (excl. `37 +-1 mm` shaft); rear cable block extends `13.5 +0/-1 mm` above the `80 mm` body (box `53 x 32 mm`).
+- Shaft `Ø14 +0/-0.013 mm` with keyway (`5 +0/-0.03 mm` wide, `25 +-0.2 mm` long, `11 +0/-0.1 mm` to flat opposite keyway).
+- Permissible loads: axial `Fa=45 N`, radial `Fr=115 N` at `a=20 mm`; radial/axial shaft play `0.025 mm`; max humidity `85%` non-condensing.

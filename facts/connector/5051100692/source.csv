@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,Molex,,,,,1
+title,"Easy-On FFC/FPC Connector, 0.50mm Pitch, FD19 Series, Right-Angle, Bottom Contact, 1.90mm Height, 6 Circuits, Gold over Nickel Plating",,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,08/16/2021,,,,,1
+address,https://asset.conrad.com/media10/add/160267/c1/-/en/002449167DS00/datasheet-3036160-molex-konektor-ffc-fpc-pocet-polov-6-raster-roztec-05-mm-5051100692-1-ks-tape-on-full-reel.pdf,,,,,-
+sha256,e8a931cda3e6e098a6d9c2cf41f1d1f81de3c4d5987e5f4f142aba5c20a4dd92,,,,,-
+pages,2,,,,,-
+title_b,0.5 FPC CONN ZIF E/O 2CONT TYPE HSG ASSY,,,,,B7
+document_b,5051101001,,,,,B7
+revision_b,A,,,,,B7
+date_b,2015/06/30,,,,,B7
+address_b,https://docs.rs-online.com/999f/0900766b814de8ab.pdf,,,,,-
+sha256_b,0a8eccdfda76f2caa583eee598371eff7d23ede6a339e163f634841c6be2e9fc,,,,,-
+pages_b,9,,,,,-
+number,5051100692,FFC-0.5-6P,-40C..105C,reel 3000,-,1
+number,5051100492,FFC-0.5-4P,-40C..105C,reel 3000,contacts=4x,B7

@@ -1,0 +1,9 @@
+pad,name,kind
+1,U,passive
+2,V,passive
+3,W,passive
+4,VCC,power-in
+5,H1,output
+6,H2,output
+7,H3,output
+8,GND,ground

@@ -1,0 +1,7 @@
+- Page 1 lists 0.4 Ω typ RDS(on) (HS+LS), contradicting Table 6.5 on page 7 (0.1 Ω HS and 0.1 Ω LS typ at 25°C, 0.2 Ω total) and Figure 6-3 (~230 mΩ at 24 V, 25°C); Table 6.5 is used. At TJ=85°C Table 6.5 gives 0.13 Ω typ / 0.16 Ω max per FET.
+- Page 1 mentions 5-A peak and 3.5-A continuous (with heatsinking, 24 V, 25°C); Table 6.1 (page 5) gives 0 to 5 A continuous (used for `amps`) and "Internally limited" for peak (`t < 1 µs`), so `peak-amps` is `-`.
+- Table 6.1 allows ISENSEx transients of ±1 V for less than 25 ns; Table 6.3 notes VREF works from 0 to 1 V with degraded accuracy, and V3P3OUT load current is 0 to 1 mA.
+- Logic inputs (Table 6.5, page 7) also list VIL typ 0.6 V, VIH max 5.25 V, and hysteresis 0.3 / 0.45 / 0.6 V; these are omitted per input-level rules.
+- DECAY has both an internal 130 kΩ pullup and an 80 kΩ pulldown (mixed decay when left open), so `input_ohms` and `input_pull` are `-` for DECAY.
+- `DRV8840PWPR` addendum (page 22) does not specify which of two appended drawings applies: `PWP0028C` (pp. 27-28, first printed) is used; `PWP0028V` (pp. 30-31, 01/2024) has lead width 0.17-0.30 mm and thermal pad 2.24-2.94 x 4.92-5.62 mm (mask opening 2.94 x 5.62 mm vs 3.1 x 5.18 mm on PWP0028C). Copper pad covered by solder mask is 3.4 x 9.7 mm on both.
+- Two editorial typos appear in the datasheet: section 7.1 (p. 9) says "DRV8828" and Figures 8-2/8-3 (p. 17) are titled "DRV8842".

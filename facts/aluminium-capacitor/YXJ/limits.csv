@@ -1,0 +1,6 @@
+part,what,pin,low,high,page
+35YXJ470M10x16,volts,,-,35V,10
+35YXJ1000M12.5X20,volts,,-,35V,10
+25YXJ100M5X11,volts,,-,25V,10
+100YXJ22M6.3X11,volts,,-,100V,11
+all,ambient,,-40C,105C,3

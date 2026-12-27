@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Rubycon,,,,,-
+title,ALUMINUM ELECTROLYTIC CAPACITORS SPECIFICATION SHEET (YXJ SERIES),,,,,1
+document,REE-039612,,,,,1
+revision,2,,,,,1
+date,3 DECEMBER 2012,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/c5f15b91e732ec6f07f35b8c46beabb8.pdf?productCode=C88743,,,,,-
+sha256,b509bf30856c24946ddcfcc36e1466c9d24d925043608b7c9307dd4d516513a8,,,,,-
+pages,11,,,,,-
+number,35YXJ470M10x16,10X16,-40C..105C,-,-,10
+number,35YXJ1000M12.5X20,12.5X20,-40C..105C,-,capacitance=1000uF volts=35V esr=0.041ohm ripple=1900mA,10
+number,25YXJ100M5X11,5X11,-40C..105C,-,capacitance=100uF volts=25V esr=0.40ohm ripple=250mA life=5000h,10
+number,100YXJ22M6.3X11,6.3X11,-40C..105C,-,capacitance=22uF volts=100V esr=0.57ohm ripple=267mA life=7000h,11

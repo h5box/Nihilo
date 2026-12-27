@@ -1,0 +1,40 @@
+item,least,typical,most,unit,condition,page
+bridges,-,1,-,x,-,1
+high_ohms,-,-,-,ohm,-,-
+low_ohms,-,-,-,ohm,-,-
+both_ohms,-,200,-,mohm,-; IO=1A TJ=25C,4
+phase_forward,-,-,-,-,-,-
+limit_constant,-,-,-,V,-,-
+sense_gain,-,10,-,V/V,-,4
+mirror_ratio,-,-,-,A/A,-,-
+trip_current,6,7,10,A,-,4
+trip_delay,-,-,-,s,-,-
+retry_time,-,3,-,ms,-,4
+off_time,-,23,-,us,-; internal PWM fixed off-time,4
+blank_time,-,2.2,-,us,-,4
+dead_time,-,250,-,ns,-,4
+input_delay,-,-,-,s,-,-
+sleep_delay,-,0.7,1.0,ms,-,4
+wake_time,-,1,-,ms,-; IN1 or IN2 high >=5us,6
+pwm_most,-,-,100,kHz,-,3
+supply_current,-,4.5,6,mA,-; VM=24V fPWM<50kHz,4
+sleep_current,-,20,30,uA,-; VM=24V IN1=IN2=0V,4
+diode_voltage,-,-,-,V,if=-,-
+fault_low,-,-,-,V,isink=-,-
+input_high,1.5,-,-,V,pin=IN1/IN2 vcc=-; MAX=5.25V,4
+input_low,-,-,0.7,V,pin=IN1/IN2 vcc=-; TYP=0.5V,4
+input_rise,-,-,-,V,pin=IN1/IN2 vcc=-,-
+input_fall,-,-,-,V,pin=IN1/IN2 vcc=-,-
+input_ohms,-,100,-,kohm,pin=IN1/IN2,4
+input_pull,-,down,-,-,pin=IN1/IN2,2
+input_current,-,33,100,uA,pin=IN1/IN2; VIN=3.3V,4
+lockout_rise,-,4.7,5.0,V,-,4
+lockout_fall,-,-,-,V,-,-
+lockout_hysteresis,-,300,-,mV,-,4
+theta_jb,-,-,-,C/W,-,-
+theta_jc_bottom,-,-,-,C/W,-,-
+junction_most,-,-,150,C,-,3
+shutdown_temperature,140,150,160,C,-,4
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,-,30,-,C,-,4
+counts_from,-,-,-,-,pin=-,-

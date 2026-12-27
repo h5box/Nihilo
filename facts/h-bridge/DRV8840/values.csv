@@ -1,0 +1,45 @@
+item,least,typical,most,unit,condition,page
+bridges,-,1,-,x,-,1
+high_ohms,-,0.1,-,ohm,-,7
+low_ohms,-,0.1,-,ohm,-,7
+both_ohms,-,-,-,-,-,-
+phase_forward,-,high,-,-,-,11
+limit_constant,-,-,-,-,-,-
+sense_gain,-,5,-,V/V,-,8
+mirror_ratio,-,-,-,-,-,-
+trip_current,6,-,-,A,-,7
+trip_delay,-,-,-,-,-,-
+retry_time,-,-,-,-,-,-
+off_time,-,-,-,-,-,-
+blank_time,-,3.75,-,us,-,7
+dead_time,-,-,-,-,-,-
+input_delay,-,-,-,-,-,-
+sleep_delay,-,-,-,-,-,-
+wake_time,-,1,-,ms,-,14
+pwm_most,-,-,100,kHz,-,5
+supply_current,-,5,8,mA,-,7
+sleep_current,-,10,20,uA,-,7
+diode_voltage,-,-,-,-,if=-,-
+fault_low,-,-,0.5,V,isink=5mA,7
+input_high,2.2,-,-,V,pin=PHASE/ENBL/I0/I1/I2/I3/I4/nRESET/nSLEEP vcc=-,7
+input_high,2,-,-,V,pin=DECAY vcc=-,7
+input_low,-,-,0.7,V,pin=PHASE/ENBL/I0/I1/I2/I3/I4/nRESET/nSLEEP vcc=-,7
+input_low,-,-,0.8,V,pin=DECAY vcc=-,7
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,100,-,kohm,pin=PHASE/ENBL/I0/I1/I2/I3/I4/nRESET/nSLEEP,7
+input_ohms,-,-,-,-,pin=DECAY,-
+input_pull,-,down,-,-,pin=PHASE/ENBL/I0/I1/I2/I3/I4/nRESET/nSLEEP,7
+input_pull,-,-,-,-,pin=DECAY,-
+input_current,-,-,100,uA,pin=PHASE/ENBL/I0/I1/I2/I3/I4/nRESET/nSLEEP,7
+input_current,-,-,40,uA,pin=DECAY,7
+lockout_rise,-,7.8,8.2,V,-,7
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,5.6,-,C/W,-,5
+theta_jc_bottom,-,1.4,-,C/W,-,6
+junction_most,-,-,150,C,-,5
+shutdown_temperature,150,160,180,C,-,7
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-
