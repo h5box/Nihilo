@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,THVD1500 500 kbps RS-485 Transceivers With ±8-kV IEC ESD Protection,,,,,1
+document,SLLSEY4A,,,,,1
+revision,A,,,,,1
+date,NOVEMBER 2018,,,,,1
+address,https://www.ti.com/lit/ds/symlink/thvd1500.pdf,,,,,-
+sha256,a98b9643636e84e80ef25deb16ef6ae7ab4180d2ee79fe6aa672504c9dd686fe,,,,,-
+pages,30,,,,,-
+number,THVD1500DR,SOIC-8,-40C..125C,reel 2500,-,25
+number,THVD1500D,SOIC-8,-40C..125C,tube 75,-,25

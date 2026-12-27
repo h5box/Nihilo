@@ -1,0 +1,9 @@
+- Direct requests to `nxp.com` (404) and `mouser.com` (access denied) were unavailable, so NXP Rev. 4 (19 Jan 2015) mirrored on Farnell was used; Table 2 lists `TJA1043T` (SO14, SOT108-1) without the `/1J` packing suffix or packing quantity.
+- Only virtual junction temperature `Tvj` (-40 C to +150 C) is specified; no `Tamb` ambient range is printed.
+- `VIO` row in Table 8 gives 2.8 V to 5.5 V, while the Table 8 header condition states `VIO = 2.8 V to VCC`.
+- `bus_leakage` is 2 uA max with `VBAT = 0 V` (truly unpowered); with `VCC = 0 V` and `VBAT` powered, Table 8 specifies 100..250 uA at 5 V (p15).
+- `esd-hbm` uses the lowest pin rating (4 kV, "any other pin"); CANH/CANL are rated +/-8 kV HBM (p13). Table 6 also prints `Vtrt` = -200 to +200 V transient (ISO 7637-3) on CANH, CANL, SPLIT, VBAT, and `IWAKE` max -15 mA.
+- `limits.csv` `max` uses guaranteed `IOL` least (`2mA` on `RXD`, `0.1mA` on `ERR_N`); guaranteed `|IOH|` least is smaller (`1mA` on `RXD`, `4uA` on `ERR_N`). `INH` has no `IOL` and is tested at `-0.18 mA`.
+- `input_high`/`input_low` for `TXD`, `STB_N`, `EN` are ratios of `VIO` (written `xVCC`); `WAKE` threshold is `VBAT - 3 V` to `VBAT - 2 V` (formula, written `-`), and its bias dynamically pulls up to `VBAT` when high or down to `GND` when low after `twake` (p12).
+- `recessive` typical is `0.5*VCC` (formula, written `-`); `Ci(dif)` is 10 pF max (p16); `Vuvd(VIO)` is 0.8..2.5 V and `Vuvd(VBAT)` is 3..4.3 V (p14).
+- `modes` only accepts one word so `sleep` is entered (deepest mode); Table 4 (p6) also has Listen-only (`silent`), Standby, and Go-to-Sleep. `esd-bus` pin column is empty per `facts.py` (8 kV IEC 61000-4-2 is on CANH and CANL, p13). No land pattern is printed for SO14.

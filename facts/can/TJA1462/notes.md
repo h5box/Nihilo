@@ -1,0 +1,9 @@
+- `source.csv`: Table 2 (p3) lists `TJA1462AT` without the `/0Z` packing suffix (`packing` `-`). `TJA1462BT` shares SO8 but lacks the `VIO` pin (`pin 5` is `n.c.`); HVSON8 variants (`ATK`/`BTK`) are excluded.
+- `limits.csv` `ambient` is `-`: the datasheet states AEC-Q100 Grade 1 (p1) and `Tvj = -40 °C to +150 °C` (p15), not an explicit ambient range for TJA1462. No `watts` rating is printed.
+- `limits.csv` `absolute` for `VCC`/`VIO`/`TXD`/`STB` uses `-0.3V..6V`; `+7 V` is allowed only for 20 s total over product lifetime (Table 6 note 2, p13).
+- `limits.csv` `max` for `RXD` is `1mA` (`least` of `IOL = 1..10 mA` at `VRXD = 0.4 V`; `IOH = -10..-1 mA` at `VIO - 0.4 V`, p16).
+- `limits.csv` `esd-bus` is `6kV` (IEC 61000-4-2 on CANH/CANL); `esd-hbm` is `4kV` (lowest pin rating; CANH/CANL are `8 kV`). SAE J2962-2 powered contact is `8 kV`, air `15 kV` (p13).
+- `values.csv` `lockout` uses `Vuvd(swoff)(VIO) = 2.65..2.95 V` (p15), which enters Off mode and makes the bus high-ohmic (p12); `Vuvd(stb)(VCC) = 4..4.5 V` switches Normal to Standby (bus biased to 0 V).
+- `values.csv` `loop_delay` uses `255ns` (full `VCC = 4.5..5.5 V` range, first printed in Table 9, p19); at `VCC = 4.75..5.25 V` it is `190 ns` max.
+- `values.csv` `current_standby` is `ICC = 2 uA` max (`Tvj < 85 °C`, p15); in TJA1462A `VIO` supplies the wake-up receiver (`IIO` standby is `8 uA` typ, `19 uA` max, p16).
+- `case.csv` `land_*` are `-`: no recommended PCB land pattern is printed in this datasheet for SOT96-1 (SO8). Thermal `Rth(j-a)` is printed as `100 K/W` (`100C/W`, JEDEC 2s2p, p15).

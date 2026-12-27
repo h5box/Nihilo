@@ -1,0 +1,9 @@
+- `source.csv`: SLLSES7D (Rev D, Oct 2021) covers TCAN1042H/HG/HGV/HV; Package Option Addendum (5-Dec-2026, p33) lists only SOIC (D) orders (no DRB/VSON). Plating suffixes `.A`, `.B`, `G4` omitted. `TCAN1042HD`, `HGD`, `HVD` are Obsolete with no carrier/qty. `H`/`HG` omit the VIO pin (no `can` item for it in `differs`); `H`/`HV` are 2 Mbps vs 5 Mbps for `HG`/`HGV`.
+- `limits.csv`: p6 §7.1 labels STB pin as `S` (`+7 and VI ≤ VIO + 0.3`).
+- `limits.csv`: `watts` is `-` because p8 §7.6 reports typical operating power dissipation (52 mW at 27 °C/500 kbps, 124 mW at 150 °C/1 Mbps), not maximum rated dissipation at 25 °C ambient.
+- `limits.csv`: `esd-hbm` is 6000 V (lowest across all terminals; CANH/CANL to GND is ±16000 V, p6). `esd-bus` is 15000 V unpowered IEC 61000-4-2 contact discharge (first row; powered-on is ±8000 V, p7).
+- `values.csv`: `dominant_difference` takes the first matching row (45..50 Ω: 1.4..3 V); 50..65 Ω is 1.5..3 V (p10). `recessive` typ is printed as `0.5 × VCC`, entered as `-`.
+- `values.csv`: `receiver_threshold` takes widest VCM (-30..30 V: 400..1000 mV); -20..20 V is 500..900 mV (p11). `loop_delay` takes rec-to-dom (100/160 ns); dom-to-rec is 110/175 ns (p12; p1 cites typ 110 ns).
+- `values.csv`: `lockout` uses falling `UV_VCC` (3.8/4.0/4.25 V); rising is 4.2/4.4 V, hyst 200 mV, and `UV_VIO` is 1.3..2.75 V (p9). `current_standby` uses V-suffix row (0.5/5 µA; non-V is 22 µA max).
+- `values.csv`: `input_high`/`input_low` are `0.7×VIO`/`0.3×VIO` for V-suffix devices (`xVCC` relative to VIO). `input_pull` is `up` (p20 §9.3.5, p21 §9.3.7.2); no internal pull-up resistance value is given.
+- `case.csv`: D0008A (p38–39) controlling dimensions are inches; mm values in brackets taken per rules. `lead_length` uses foot 0.41..1.27 mm (lead protrusion ref is 1.04 mm).

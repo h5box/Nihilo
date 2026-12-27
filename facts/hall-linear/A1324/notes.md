@@ -1,0 +1,10 @@
+- `source.csv`: Document number is `A1324-DS` (also `MCO-0000598`). Selection Guide (p. 2) lists 9 orderable parts in the same two cases (`SIP-3` = UA, `SOT-23W` = LH); `A1325`/`A1326` differ in `sensitivity`.
+- `pins.csv`: `A1324LUA-T` (UA) and `A1324LLHLX-T` (LH) swap pins 2 and 3 (`UA`: 1=VCC, 2=GND, 3=VOUT; `LH`: 1=VCC, 2=VOUT, 3=GND), per p. 3 and p. 10.
+- `limits.csv` `amps`: `-` because no recommended operating output current is printed (only `RL >= 4.7 kΩ` on p. 4); abs max (p. 2) is `IOUT(SOURCE)` = `2 mA`, `IOUT(SINK)` = `10 mA`.
+- `limits.csv` `theta-ja`: `LH` prints `228 C/W` (4-layer PCB, solder pads only) and `110 C/W` (2-layer PCB, 0.463 in² Cu/side); first printed `228 C/W` used. `UA` is `165 C/W`.
+- `limits.csv` `watts`/`esd-hbm`: Not printed in this datasheet.
+- `values.csv` `rest_drift`: Printed as `-10` to `10 G` (magnetic flux density, p. 5), not in volts, so `-`.
+- `values.csv` `swing_high`: `VOUT(sat)HIGH` min `4.7 V` at `VCC = 5 V`, `RPULLDOWN = 4.7 kΩ` (p. 4); subtracted from supply: `5 - 4.7 = 0.3 V` max.
+- `values.csv` `noise`: `7.0 mV(p-p)` for A1324 (p. 4); input referred RMS noise density `1.3 mG/√Hz` excluded (density unit).
+- `values.csv` `temperature_coefficient`: `TC_Sens` differs by package (p. 4): `UA` = `0.03 %/C`, `LH` = `0 %/C`.
+- `case.csv` `SIP-3` (p. 12): `body_across` uses `1.52 ±0.05` mm (max `1.68` mm incl. protrusion); lead thickness `0.41 +0.03/-0.06` mm also printed.

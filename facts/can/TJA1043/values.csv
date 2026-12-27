@@ -1,0 +1,48 @@
+item,least,typical,most,unit,condition,page
+data_rate,-,-,2,Mbit/s,-,1
+modes,-,sleep,-,-,-,6
+dominant_h,2.75,3.5,4.5,V,-,15
+dominant_l,0.5,1.5,2.25,V,-,15
+dominant_difference,1.5,-,3.0,V,-; VCC=4.75V..5.25V RL=45..65ohm,15
+recessive,2,-,3,V,-; typ=0.5*VCC no load,15
+recessive_difference,-50,-,50,mV,-; no load,15
+receiver_threshold,0.5,0.7,0.9,V,-; Normal or Listen-only,15
+receiver_hysteresis,50,120,400,mV,-; Normal or Listen-only,15
+common_range,-30,-,30,V,-,15
+bus_ohms,9,15,28,kohm,-,15
+bus_leakage,-,-,2,uA,-; VBAT=0V VCANH=VCANL=5V,15
+bus_short,40,70,100,mA,-; CANH=0V VCC=5V,15
+delay_dominant,-,70,-,ns,-,17
+delay_recessive,-,90,-,ns,-,17
+delay_receive_dominant,-,60,-,ns,-,17
+delay_receive_recessive,-,70,-,ns,-,17
+loop_delay,40,-,240,ns,-,17
+dominant_timeout,0.3,0.6,1.5,ms,-; tto(dom)TXD,17
+bus_capacitance,-,-,20,pF,-; Ci(cm),15
+current_dominant,30,48,65,mA,-,14
+current_recessive,3,6,9,mA,-,14
+current_standby,0,0.75,2,uA,-; Standby or Sleep VBAT>VCC,14
+io_current,-,150,500,uA,-,14
+lockout,3,3.5,4.3,V,-; Vuvd(VCC) VBAT>4.5V,14
+input_high,0.7,-,-,xVCC,pin=TXD vcc=-; times VIO,14
+input_high,0.7,-,-,xVCC,pin=STB_N/EN vcc=-; times VIO,14
+input_high,-,-,-,-,pin=WAKE vcc=-,-
+input_low,-,-,0.3,xVCC,pin=TXD vcc=-; times VIO,14
+input_low,-,-,0.3,xVCC,pin=STB_N/EN vcc=-; times VIO,14
+input_low,-,-,-,-,pin=WAKE vcc=-,-
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,-,-,-,pin=-,-
+input_pull,-,up,-,-,pin=TXD,4
+input_pull,-,down,-,-,pin=STB_N/EN,4
+input_pull,-,-,-,-,pin=WAKE,-
+input_current,-,-,300,uA,pin=TXD; IIL normal mode VTXD=0V,14
+input_current,-,-,10,uA,pin=STB_N/EN; IIH >=0.7VIO,14
+input_current,-,-,10,uA,pin=WAKE,15
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,13
+shutdown_temperature,-,190,-,C,-,16
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

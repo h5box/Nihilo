@@ -1,0 +1,45 @@
+item,least,typical,most,unit,condition,page
+data_rate,-,-,8,Mbit/s,-,19
+modes,-,standby,-,-,-,7
+dominant_h,2.89,3.5,4.26,V,-,16
+dominant_l,0.77,1.5,2.13,V,-,16
+dominant_difference,1.5,-,2.75,V,-,16
+recessive,2,2.5,3,V,-,17
+recessive_difference,-50,-,50,mV,-,17
+receiver_threshold,0.5,-,0.9,V,-,17
+receiver_hysteresis,100,-,-,mV,-,17
+common_range,-12,-,12,V,-,17
+bus_ohms,25,40,50,kohm,-,17
+bus_leakage,-,-,10,uA,-,17
+bus_short,-,-,115,mA,-,17
+delay_dominant,-,-,80,ns,-,19
+delay_recessive,-,-,80,ns,-,19
+delay_receive_dominant,-,-,110,ns,-,19
+delay_receive_recessive,-,-,110,ns,-,19
+loop_delay,-,-,255,ns,-,19
+dominant_timeout,0.8,-,9,ms,-,19
+bus_capacitance,-,-,30,pF,-,17
+current_dominant,-,42,70,mA,-,15
+current_recessive,-,7,10,mA,-,15
+current_standby,-,-,2,uA,-,15
+io_current,-,250,760,uA,-,16
+lockout,2.65,-,2.95,V,-,15
+input_high,0.7,-,-,xVCC,pin=TXD vcc=2.95V..5.5V,16
+input_high,0.7,-,-,xVCC,pin=STB vcc=2.95V..5.5V,16
+input_low,-,-,0.3,xVCC,pin=TXD vcc=2.95V..5.5V,16
+input_low,-,-,0.3,xVCC,pin=STB vcc=2.95V..5.5V,16
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,20,-,80,kohm,pin=TXD,16
+input_ohms,20,-,80,kohm,pin=STB,16
+input_pull,-,up,-,-,pin=TXD,16
+input_pull,-,up,-,-,pin=STB,16
+input_current,-,-,-,-,pin=-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,13
+shutdown_temperature,180,-,200,C,-,18
+shutdown_release,175,-,195,C,-,18
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VIO,-,-,pin=RXD,13
+counts_from,-,CANL,-,-,pin=CANH,13

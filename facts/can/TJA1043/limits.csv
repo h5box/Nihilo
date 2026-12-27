@@ -1,0 +1,17 @@
+part,what,pin,low,high,page
+all,esd-bus,,-,8kV,13
+all,absolute,VBAT,-0.3V,58V,13
+all,absolute,CANH CANL SPLIT,-58V,58V,13
+all,absolute,INH WAKE,-0.3V,58V,13
+all,absolute,VCC VIO TXD RXD STB_N EN ERR_N,-0.3V,7V,13
+all,operating,VCC,4.5V,5.5V,14
+all,operating,VIO,2.8V,5.5V,14
+all,operating,VBAT,4.5V,40V,14
+all,max,RXD,-,2mA,14
+all,max,INH,-,0.18mA,15
+all,max,ERR_N,-,0.1mA,15
+all,watts,,-,-,-
+all,theta-ja,,-,68C/W,13
+all,junction,,-40C,150C,13
+all,ambient,,-,-,-
+all,esd-hbm,,-,4kV,13
