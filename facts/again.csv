@@ -269,13 +269,13 @@ connector/MSTBA-2.5,case.csv,1757242: height,confirmed
 connector/MSTBA-2.5,case.csv,1757242: leads_down,confirmed
 connector/MSTBA-2.5,lands.csv,1757242: pad 1,confirmed
 connector/MSTBA-2.5,lands.csv,1757242: pad 2,confirmed
-diode/1N5819HW,source.csv,revision,
-diode/1N5819HW,limits.csv,watts,
-diode/1N5819HW,limits.csv,theta-ja,
-diode/1N5819HW,limits.csv,junction,
-diode/1N5819HW,values.csv,amps_temperature,
-diode/1N5819HW,values.csv,forward_curve,
-diode/1N5819HW,values.csv,reverse_curve,
+diode/1N5819HW,source.csv,revision,confirmed
+diode/1N5819HW,limits.csv,watts,confirmed
+diode/1N5819HW,limits.csv,theta-ja,confirmed
+diode/1N5819HW,limits.csv,junction,confirmed
+diode/1N5819HW,values.csv,amps_temperature,confirmed
+diode/1N5819HW,values.csv,forward_curve,corrected
+diode/1N5819HW,values.csv,reverse_curve,confirmed
 diode/B340A,values.csv,amps_temperature,confirmed
 diode/BAW56L,values.csv,surge_time,confirmed
 diode/MBRS340,values.csv,amps_temperature,confirmed
@@ -361,20 +361,20 @@ ptc/MF-MSMF,case.csv,lead_width,confirmed
 ptc/MF-NSMF,source.csv,revision,confirmed
 ptc/MF-NSMF,values.csv,MF-NSMF050-2: tripped_power,confirmed
 ptc/MF-R,source.csv,revision,confirmed
-logic/74HCT125,limits.csv,absolute 1nOE,
-logic/74HCT125,limits.csv,absolute 2nOE,
-logic/74HCT125,limits.csv,absolute 3nOE,
-logic/74HCT125,limits.csv,absolute 4nOE,
-logic/74HCT125,limits.csv,absolute 1A,
-logic/74HCT125,limits.csv,absolute 2A,
-logic/74HCT125,limits.csv,absolute 3A,
-logic/74HCT125,limits.csv,absolute 4A,
-logic/74HCT125,limits.csv,over-supply,
-logic/74HCT125,limits.csv,absolute 1Y,
-logic/74HCT125,limits.csv,absolute 2Y,
-logic/74HCT125,limits.csv,absolute 3Y,
-logic/74HCT125,limits.csv,absolute 4Y,
-logic/74HCT125,values.csv,counts_from,
+logic/74HCT125,limits.csv,absolute 1nOE,corrected
+logic/74HCT125,limits.csv,absolute 2nOE,corrected
+logic/74HCT125,limits.csv,absolute 3nOE,corrected
+logic/74HCT125,limits.csv,absolute 4nOE,corrected
+logic/74HCT125,limits.csv,absolute 1A,corrected
+logic/74HCT125,limits.csv,absolute 2A,corrected
+logic/74HCT125,limits.csv,absolute 3A,corrected
+logic/74HCT125,limits.csv,absolute 4A,corrected
+logic/74HCT125,limits.csv,over-supply,corrected
+logic/74HCT125,limits.csv,absolute 1Y,corrected
+logic/74HCT125,limits.csv,absolute 2Y,corrected
+logic/74HCT125,limits.csv,absolute 3Y,corrected
+logic/74HCT125,limits.csv,absolute 4Y,corrected
+logic/74HCT125,values.csv,counts_from,corrected
 logic/74HCT14,values.csv,supply_current,corrected
 logic/SN7407,source.csv,SN7417D,confirmed
 logic/SN7407,source.csv,SN7417DR,confirmed
@@ -393,12 +393,12 @@ linear-regulator/L78,case.csv,L7805CDT-TR: land_below_across,
 linear-regulator/L78,case.csv,L7805CDT-TR: land_below_along,
 linear-regulator/L78,case.csv,L7805CDT-TR: land_tab_width,
 linear-regulator/L78,case.csv,L7805CDT-TR: land_tab_length,
-linear-regulator/NCV8664C,values.csv,loaded_current,
-linear-regulator/TPS7A16,source.csv,TPS7A1601DGNR,
-linear-regulator/TPS7A16,source.csv,TPS7A1601DGNT,
-linear-regulator/TPS7A16,values.csv,lockout_rise,
-linear-regulator/TPS7A16,values.csv,lockout_fall,
-linear-regulator/TPS7B69-Q1,values.csv,reverse,
+linear-regulator/NCV8664C,values.csv,loaded_current,confirmed
+linear-regulator/TPS7A16,source.csv,TPS7A1601DGNR,confirmed
+linear-regulator/TPS7A16,source.csv,TPS7A1601DGNT,confirmed
+linear-regulator/TPS7A16,values.csv,lockout_rise,confirmed
+linear-regulator/TPS7A16,values.csv,lockout_fall,confirmed
+linear-regulator/TPS7B69-Q1,values.csv,reverse,confirmed
 linear-regulator/UA78M,limits.csv,max,
 linear-regulator/UA78M,limits.csv,over-supply,
 linear-regulator/UA78M,values.csv,counts_from,

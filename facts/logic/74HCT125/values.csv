@@ -28,4 +28,5 @@ junction_most,-,-,-,-,-,-
 shutdown_temperature,-,-,-,-,-,-
 shutdown_release,-,-,-,-,-,-
 shutdown_hysteresis,-,-,-,-,-,-
-counts_from,-,-,-,-,pin=-,-
+counts_from,-,VCC,-,-,pin=1nOE/2nOE/3nOE/4nOE/1A/2A/3A/4A,4
+counts_from,-,VCC,-,-,pin=1Y/2Y/3Y/4Y,4

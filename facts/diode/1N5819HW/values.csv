@@ -8,7 +8,7 @@ forward,-,-,0.450,V,if=1.0A,2
 forward,-,-,0.750,V,if=3.0A,2
 forward_curve,-,0.20,-,V,if=0.01A;curve,3
 forward_curve,-,0.26,-,V,if=0.1A;curve,3
-forward_curve,-,0.44,-,V,if=1A;curve,3
+forward_curve,-,0.46,-,V,if=1A;curve,3
 reverse,-,-,1.0,mA,vr=40V tj=25C,2
 reverse,-,-,10,mA,vr=40V tj=100C,2
 reverse,-,10,50,uA,vr=4V tj=25C,2

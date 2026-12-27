@@ -1,6 +1,6 @@
 Datasheet `74HC_HCT125` Rev. 8 (22 Feb 2024) fetched from distributor HEStore (`hestore.hu`; `nexperia.com` is on the skip list); PDF page 1 is a HEStore cover sheet, so viewer page numbers are Nexperia page + 1.
 Table 1 (p.2) omits packing suffixes `,653` and `,118` (`packing` is `-`); `74HC125D` and `74HC125PW` (CMOS inputs, 2.0-6.0V) share the same datasheet and packages.
-Table 4 (p.4) has no `VI`/`VO` voltage rows, only clamping-current conditions (`VI < -0.5 V or VI > VCC + 0.5 V` for `IIK`, `VO < -0.5 V or VO > VCC + 0.5 V` for `IOK`, +/-20 mA) and `IO = +/-35 mA` at `VO = -0.5 V to (VCC + 0.5 V)`; footnote [1] says voltage ratings may be exceeded if current ratings are observed, so input/output `absolute` rows are `-,-`.
+Table 4 (p.4) has no dedicated `VI`/`VO` rows; input/output `absolute` (`-0.5 V`) and `over-supply` (`+0.5 V` over `VCC`) come from `IIK`/`IOK`/`IO` Conditions and footnote [1] (may be exceeded if clamping/output current ratings, `IIK`/`IOK` +/-20 mA or `IO` +/-35 mA, are observed).
 `above_supply` is `no`: inputs have clamp diodes to VCC and Table 5 caps `VI` at `VCC`; interfacing above `VCC` requires external current-limiting resistors (Section 1, p.2).
 `max` output current (`6.0mA`) is from the `VOL` test current at `VCC = 4.5 V` (Table 6, p.6) per `forms.md`, since Table 5 omits `IOH`/`IOL`; Table 4 absolute max `IO` is `+/-35 mA`.
 Per `forms.md`, `input_high`/`input_low` omit `TYP` values (`1.6 V` for `VIH`, `1.2 V` for `VIL`) that lie beyond `MIN`/`MAX` (`2.0 V` / `0.8 V`).
