@@ -116,7 +116,8 @@ fn data(image: &[u8]) -> Vec<Range<u32>> {
 /// there, and firmware may keep settings in them.
 fn erased(image: &[u8]) -> Vec<Range<u32>> {
     let mut found: Vec<Range<u32>> = Vec::new();
-    for (n, page) in image.as_chunks::<{ PAGE as usize }>().0.iter().enumerate() {
+    // What follows the last byte of an image is erased as well.
+    for (n, page) in image.chunks(PAGE as usize).enumerate() {
         let from = n as u32 * PAGE;
         match found.last_mut() {
             _ if page.iter().any(|b| *b != 0xff) => {}

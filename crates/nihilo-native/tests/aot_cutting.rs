@@ -277,9 +277,9 @@ fn flash_that_is_written() {
         assert_eq!(seen.faults, [""; 0], "{isa}");
         println!("{isa}: {}, {} events", seen.numbers, seen.trace.len());
 
-        // The same when a finished image goes on to the end of the flash and what it writes is erased there.
+        // The same when a finished image goes on almost to the end of the flash and what it writes is erased there.
         let mut padded = made(&["-Os"]);
-        padded.image.resize(mcu.flash_bytes as usize, 0xff);
+        padded.image.resize(mcu.flash_bytes as usize - 8, 0xff);
         let within = cut(&mcu, &padded, &dir, &format!("flash in the image, {isa}"));
         assert_eq!((within.faults, within.trace), (seen.faults, seen.trace), "{isa}");
 
