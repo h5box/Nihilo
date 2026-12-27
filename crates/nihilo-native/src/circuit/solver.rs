@@ -4,7 +4,7 @@
 
 use super::plan::{Cluster, MeterKind, NodeId, PlacedElement, Plan, STILL, TieKind, WatchKind, currents};
 use nihilo_ir::ElementKind;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write;
 
 /// Constants of an element in `nh_step.card`.
@@ -883,26 +883,39 @@ impl System {
     }
 }
 
-/// Leaves out constants that nobody uses.
-fn tidy(mut text: String) -> String {
-    loop {
-        let unused = |line: &&str| {
-            let name = line.strip_prefix("const double ").and_then(|l| l.split(' ').next());
-            name.is_some_and(|name| text.lines().filter(|l| mentions(l, name)).count() == 1)
-        };
-        let Some(line) = text.lines().find(unused) else { return text };
-        let at = line.as_ptr() as usize - text.as_ptr() as usize;
-        text.replace_range(at..at + line.len() + 1, "");
+/// Leaves out constants that nobody uses, and then those that only these have used.
+fn tidy(text: String) -> String {
+    let lines: Vec<&str> = text.split_inclusive('\n').collect();
+    let named = |line: usize| lines[line].strip_prefix("const double ").and_then(|l| l.split(' ').next());
+    // In which lines a name stands. Sixty boards on one line are one text of megabytes, so it is read once.
+    let mut at: HashMap<&str, BTreeSet<usize>> = (0..lines.len()).filter_map(named).map(|name| (name, BTreeSet::new())).collect();
+    for (i, line) in lines.iter().enumerate() {
+        for name in names(line) {
+            if let Some(at) = at.get_mut(name) {
+                at.insert(i);
+            }
+        }
     }
+    let mut left = vec![true; lines.len()];
+    let mut todo: Vec<usize> = (0..lines.len()).collect();
+    while let Some(i) = todo.pop() {
+        if !left[i] || named(i).is_none_or(|name| at[name].len() != 1) {
+            continue;
+        }
+        left[i] = false;
+        for name in names(lines[i]) {
+            if let Some(at) = at.get_mut(name) {
+                at.remove(&i);
+                todo.extend(at.first().filter(|_| at.len() == 1));
+            }
+        }
+    }
+    lines.iter().zip(left).filter(|(_, left)| *left).map(|(line, _)| *line).collect()
 }
 
-/// The text uses this variable.
-fn mentions(text: &str, name: &str) -> bool {
-    text.match_indices(name).any(|(at, _)| {
-        let before = text[..at].chars().next_back();
-        let after = text[at + name.len()..].chars().next();
-        !before.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_') && !after.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
-    })
+/// Names and numbers in a text.
+fn names(text: &str) -> impl Iterator<Item = &str> {
+    text.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').filter(|name| !name.is_empty())
 }
 
 fn eliminate(out: &mut String, full: &[Vec<bool>], p: usize, m: &str, right: impl Fn(usize) -> String) {
@@ -914,5 +927,25 @@ fn eliminate(out: &mut String, full: &[Vec<bool>], p: usize, m: &str, right: imp
             let _ = writeln!(out, "{m}{i}_{j} -= f{i}_{p} * {m}{p}_{j};");
         }
         let _ = writeln!(out, "{} -= f{i}_{p} * {};", right(i), right(p));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// As long as a machine of sixty boards on one line, of which every constant uses the one before it: nobody needs the second chain.
+    #[test]
+    fn a_long_text_is_tidied_in_no_time() {
+        let mut text = String::from("double v = 0;\n");
+        for chain in ["a", "b"] {
+            let _ = writeln!(text, "const double {chain}0 = s->card[0];");
+            (1..20_000).for_each(|i| writeln!(text, "const double {chain}{i} = {chain}{} * v;", i - 1).unwrap());
+        }
+        text += "/* a1 */\nv = a19999 + b1x;\n";
+        let begun = std::time::Instant::now();
+        let left = tidy(text.clone());
+        assert!(begun.elapsed().as_secs_f64() < 2.0, "{:?}", begun.elapsed());
+        assert_eq!(left, text.lines().filter(|l| !l.starts_with("const double b")).map(|l| format!("{l}\n")).collect::<String>());
     }
 }
