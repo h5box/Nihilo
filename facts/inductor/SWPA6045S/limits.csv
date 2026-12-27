@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+SWPA6045S100MT,amps,,-,2.70A,12
+SWPA6045S220MT,amps,,-,2.00A,12
+SWPA6045S100MT,peak-amps,,-,3.50A,12
+SWPA6045S220MT,peak-amps,,-,2.20A,12
+all,volts,,-,-,-
+all,ambient,,-40C,125C,4

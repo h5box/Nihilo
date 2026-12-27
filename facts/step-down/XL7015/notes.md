@@ -1,0 +1,9 @@
+- Only operating junction temperature (-40 to 125 °C, p. 4) is given; no ambient operating range is listed in Ordering Information or ratings.
+- Page 1 headline lists 0.8 A max output current, but also recommends max 0.6 A (Vin=48 V, Vout=5 V) and 0.4 A (Vin=48 V, Vout=15 V); p. 6 shows safe-work-range curves.
+- Header calls it a "100V Buck" (abs max VIN = 100 V), while operating input voltage is 5 V to 80 V.
+- No switch on-resistance is specified; EC table gives output saturation voltage VCE = 0.87 V typ (VFB=0 V, Iout=0.5 A, p. 5). Block diagram (p. 3) shows a 150 mΩ sense resistor and 150 mV current-limit comparator.
+- Text says only "PWM control circuit" without naming a control mode; block diagram (p. 3) shows a sawtooth ramp compared to EA output (voltage-mode PWM) with a separate current-limit comparator. Light-load behavior is not stated.
+- On output short circuit, switching frequency drops from 150 kHz to 45 kHz (pp. 1, 3), coded as `foldback`; no hiccup or latch-off is described.
+- EN is active-low (`Floating is default low`, p. 2): rising threshold 1.6 V typ turns OFF, falling threshold 0.8 V typ turns ON.
+- Thermal shutdown temperature and UVLO are not printed; power dissipation is listed as "Internally limited".
+- TO252-5L (p. 9) omits overall `span` (only `C` = 6.80/7.00/7.30 mm body-to-tab-tip and `D` = 2.40/2.80/3.20 mm body-to-lead-tip) and `land_inner`. `lead_width` uses foot `G` (0.40/0.50/0.63 mm); shoulder `S` is 0.50/0.65/0.80 mm. Dimension `L` max prints 1.77 mm vs 0.064 in (mismatch; mm used).

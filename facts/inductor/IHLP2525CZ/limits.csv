@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+IHLP2525CZER4R7M01,amps,,-,5.5A,1
+IHLP2525CZER2R2M01,amps,,-,8A,1
+IHLP2525CZER4R7M01,peak-amps,,-,10A,1
+IHLP2525CZER2R2M01,peak-amps,,-,14A,1
+all,volts,,-,75V,1
+all,ambient,,-55C,125C,1

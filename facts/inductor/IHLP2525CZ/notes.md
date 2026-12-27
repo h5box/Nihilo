@@ -1,0 +1,8 @@
+- Maker printed on page 1 as Vishay Dale under the VISHAY logo; PDF page 7 is the separate Vishay Legal Disclaimer Notice (doc 91000, rev 01-Jan-2026).
+- Page 2 only gives a Global Part Number key (with segmented example IHLP 2525CZ EK 1R0 M 01 for EK=2500 pcs reel), not a table of full orderable numbers; ER selects 2000 pcs on a 13-inch reel.
+- Page 2 Global Part Number diagram labels the inductance code box "IMPEDANCE VALUE" (misprint; Description above calls it "INDUCTANCE VALUE").
+- Operating temperature is -55 C to +125 C, and notes require ambient plus self-heating temperature rise not to exceed 125 C under worst-case conditions.
+- Heat rating current (40 C rise) and saturation current (20% L0 drop) are DC TYP. values; DCR is specified at 25 C (typ and max).
+- Inductance and Q vs. frequency graphs are on page 6; L and delta-T vs. DC current graphs are on page 4.
+- Land pattern on page 1 is titled "Typical Pad Layout (Min.)" with no tolerances; recorded under typical.
+- In `DIMENSIONS`, 0.125 ± 0.01 in is printed in mm as 3.18 ± 0.3 (copied as printed rather than converted from ±0.01 in).

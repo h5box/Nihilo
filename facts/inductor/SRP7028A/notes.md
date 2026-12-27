@@ -1,0 +1,7 @@
+- Operating Temperature (-55 C to +150 C) states "Temperature rise included" (40 C rise at rated Irms); ambient records -55C..150C as printed.
+- General Specifications lists Test Voltage 1.0 V (LCR measurement signal at 100 KHz / 1 V), not an operating voltage limit; volts is -.
+- Irms and Isat columns have no Typ./Max. heading and are recorded in high of limits.csv; General Specifications calls both under "Rated Current".
+- Product Dimensions p1 prints the inch conversion of height 2.8 +- 0.2 mm as (.110 + .008) instead of (+-); mm values (2.6..3.0) are used.
+- Recommended Layout gives outer span 8.4 mm and inner gap 2.5 mm without printing pad length, so land_length is -.
+- No datasheet document number is printed; C1753 05/17/18R on p5 is the Bourns legal disclaimer notice code, not the datasheet number.
+- REV. 11/19 on p4 is entered for both revision and date (an Arrow URL advertised REV. 11/26 but failed with an HTTP/2 error and was not used).
