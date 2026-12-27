@@ -1,0 +1,10 @@
+- Page 1 headline lists 20 A total (10 A per diode leg); Maximum Ratings and Electrical Characteristics tables on p. 2 are per diode leg, so `amps` is 10 A (`IF(AV)` at `TC = 133 C`).
+- Datasheet `mbr20100ct-d.pdf` contains no package outline; dimensions come from onsemi's referenced Case 221A drawing `221a.pdf` (`98ASB42148B`, Issue AL, 05 Feb 2025).
+- Ordering table lists `50 Units / Rail`; p. 1 says `Shipped 50 units per plastic tube`, recorded as `tube 50`.
+- `surge_time` is recorded as 8.3 ms from `halfwave, single phase, 60 Hz` on p. 2 (pulse width is not printed directly in ms).
+- Electrical characteristics on p. 2 specify `TC = 25 C` and `TC = 125 C` (300 us pulse, <= 2% duty cycle), recorded as `tj` for `reverse` and 25 C `forward`.
+- `forward_curve` at 0.1 A (1/100 of 10 A) is off-scale below the Fig. 1 floor (~0.42 A); only 1 A and 10 A points are recorded.
+- `theta_jl` holds `RθJC = 2.0 C/W` max (junction-to-case; no junction-to-lead value is given).
+- `case.csv` uses `b1` (terminal pin width, 0.64-0.96 mm; upper shoulder `b` is 1.15-1.52 mm), `E` (body+tab height) for `height`, and `L` for `leads_down`.
+- Vertical TO-220 mounting tab (`D1 = 8.43-8.83 mm` rear width, `H1 = 5.97-6.47 mm`, hole `ØP = 3.60-4.09 mm`) does not lie on the PCB; `tab_width`/`tab_length` left `-`.
+- No recommended land pattern, `watts` (25 C ambient), `capacitance`, `recovery`, or `esd-hbm` are given; no `lands.csv` created.
