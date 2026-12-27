@@ -258,17 +258,17 @@ connector/B-VH,limits.csv,ambient,confirmed
 connector/B-VH,case.csv,lead_width,confirmed
 connector/B-VH,case.csv,height,confirmed
 connector/B-VH,case.csv,leads_down,confirmed
-connector/MKDS-1.5,source.csv,document,
-connector/MKDS-1.5,values.csv,ratings,
-connector/MKDS-1.5,values.csv,edge,
-connector/MSTBA-2.5,source.csv,document,
-connector/MSTBA-2.5,values.csv,1757242: ratings,
-connector/MSTBA-2.5,values.csv,1757255: ratings,
-connector/MSTBA-2.5,case.csv,1757242: lead_width,
-connector/MSTBA-2.5,case.csv,1757242: height,
-connector/MSTBA-2.5,case.csv,1757242: leads_down,
-connector/MSTBA-2.5,lands.csv,1757242: pad 1,
-connector/MSTBA-2.5,lands.csv,1757242: pad 2,
+connector/MKDS-1.5,source.csv,document,confirmed
+connector/MKDS-1.5,values.csv,ratings,confirmed
+connector/MKDS-1.5,values.csv,edge,confirmed
+connector/MSTBA-2.5,source.csv,document,confirmed
+connector/MSTBA-2.5,values.csv,1757242: ratings,confirmed
+connector/MSTBA-2.5,values.csv,1757255: ratings,confirmed
+connector/MSTBA-2.5,case.csv,1757242: lead_width,confirmed
+connector/MSTBA-2.5,case.csv,1757242: height,confirmed
+connector/MSTBA-2.5,case.csv,1757242: leads_down,confirmed
+connector/MSTBA-2.5,lands.csv,1757242: pad 1,confirmed
+connector/MSTBA-2.5,lands.csv,1757242: pad 2,confirmed
 diode/1N5819HW,source.csv,revision,
 diode/1N5819HW,limits.csv,watts,
 diode/1N5819HW,limits.csv,theta-ja,
@@ -276,7 +276,7 @@ diode/1N5819HW,limits.csv,junction,
 diode/1N5819HW,values.csv,amps_temperature,
 diode/1N5819HW,values.csv,forward_curve,
 diode/1N5819HW,values.csv,reverse_curve,
-diode/B340A,values.csv,amps_temperature,
+diode/B340A,values.csv,amps_temperature,confirmed
 diode/BAW56L,values.csv,surge_time,confirmed
 diode/MBRS340,values.csv,amps_temperature,
 diode/MBRS340,values.csv,surge_time,
@@ -285,8 +285,8 @@ diode/PMEG3020ER,source.csv,document,
 diode/PMEG3020ER,source.csv,revision,
 diode/PMEG3020ER,source.csv,"PMEG3020ER,115",
 diode/PMEG3020ER,source.csv,"PMEG2010ER,115",
-diode/RB521S30,values.csv,surge_time,
-diode/SS34,values.csv,amps_temperature,
+diode/RB521S30,values.csv,surge_time,confirmed
+diode/SS34,values.csv,amps_temperature,confirmed
 step-down/AP64350,source.csv,revision,
 step-down/AP64350,source.csv,AP64351SP-13,
 step-down/AP64350,pins.csv,AP64351SP-13: pad 4,
