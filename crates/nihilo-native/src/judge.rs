@@ -161,7 +161,7 @@ fn turned_volts(n: &NodeReport, plus: Option<NetId>, minus: Option<NetId>) -> f6
 /// sinks of the board, as if it lay in the middle of each. Where it lies only the board knows.
 fn coolest(d: &Design, r: &Ratings, theta: f64, watts: f64) -> f64 {
     let below = r.theta_jb.unwrap_or(0.0);
-    let away: f64 = d.board.heatsinks.iter().map(|s| 1.0 / (below + s.through + s.to_air)).sum();
+    let away: f64 = d.board.heatsinks.iter().map(|s| 1.0 / (below + s.least_through(&d.board.holes) + s.to_air)).sum();
     d.limits.ambient_c.max + watts / (1.0 / theta + away)
 }
 
@@ -1829,7 +1829,9 @@ mod tests {
             height_mm: 30.0,
             to_air,
             through: 1.0,
+            gap: None,
             watts: 0.0,
+            stores: 0.0,
         };
         d.board.heatsinks = vec![sink(8.0)];
         assert_eq!(found(&d), [("S003".to_string(), Severity::Warning)]);

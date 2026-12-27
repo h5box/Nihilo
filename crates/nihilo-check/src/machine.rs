@@ -27,6 +27,19 @@ pub struct Feed {
     pub units: Vec<String>,
     /// Those that do not say what they take, which is not in `amps`.
     pub silent: Vec<String>,
+    /// Of the net where it begins, if the source says it.
+    pub volts: Option<f64>,
+    /// The unit where it begins, then the others, each behind the one that feeds it.
+    pub lines: Vec<Line>,
+}
+
+/// A unit on a supply that comes by cable.
+pub struct Line {
+    pub unit: UnitId,
+    /// Index into [`Feed::lines`]; `None` where it begins.
+    pub before: Option<usize>,
+    /// Of the copper between the two, there and back, at 20 °C.
+    pub ohms: f64,
 }
 
 /// What a drive has to hold in the hardest pose, N m or N.
@@ -658,7 +671,21 @@ fn supplies(m: &Machine, w: &Wiring, out: &mut Diags) -> Vec<Feed> {
             let from = w.groups[t.group].iter().find(|p| p.0 == t.order[0].0).map(|p| m.net_name(p.0, p.1)).unwrap_or_default();
             let from = if t.outside { format!("what feeds {from} from outside") } else { from };
             let quiet = |u: &UnitId| m.design(*u).limits.supply_amps.is_none();
-            Feed { from, amps: t.amps[0], units: t.fed().map(name).collect(), silent: t.fed().filter(quiet).map(name).collect() }
+            let g = &w.groups[t.group];
+            let ohms = |cable: CableId| lanes(m, g, &m.cables[cable]).iter().map(|l| l.ohms).sum();
+            let line = |(i, (unit, cable)): (usize, &(UnitId, Option<CableId>))| Line {
+                unit: *unit,
+                before: t.parent(m, i),
+                ohms: cable.map_or(0.0, ohms),
+            };
+            Feed {
+                from,
+                amps: t.amps[0],
+                units: t.fed().map(name).collect(),
+                silent: t.fed().filter(quiet).map(name).collect(),
+                volts: g.iter().find_map(|p| m.design(p.0).nets[p.1].volts),
+                lines: t.order.iter().enumerate().map(line).collect(),
+            }
         })
         .collect()
 }
@@ -701,6 +728,13 @@ fn all_of(m: &Machine, g: &BTreeSet<Place>, d: Diag) -> Diag {
     units.into_iter().fold(d, |d, u| d.about(&m.units[u].name))
 }
 
+/// Forth and back through a cable of a supply.
+fn lanes(m: &Machine, g: &BTreeSet<Place>, c: &Cable) -> Vec<Lane> {
+    let forth = lane(m, c, |ends| ends.iter().all(|p| g.contains(p)));
+    let back = lane(m, c, |ends| ends.iter().all(|p| kind(m, *p) == NetKind::Ground));
+    forth.into_iter().chain(back).collect()
+}
+
 /// What the contacts of the cables of one supply have to bear, and what is lost in their copper.
 fn cables(m: &Machine, w: &Wiring, t: &mut Tree, out: &mut Diags) {
     let g = &w.groups[t.group];
@@ -708,9 +742,7 @@ fn cables(m: &Machine, w: &Wiring, t: &mut Tree, out: &mut Diags) {
     for i in 1..t.order.len() {
         let (unit, Some(cable)) = t.order[i] else { continue };
         let (c, amps) = (&m.cables[cable], t.amps[i]);
-        let forth = lane(m, c, |ends| ends.iter().all(|p| g.contains(p)));
-        let back = lane(m, c, |ends| ends.iter().all(|p| kind(m, *p) == NetKind::Ground));
-        let lanes: Vec<Lane> = forth.into_iter().chain(back).collect();
+        let lanes = lanes(m, g, c);
         t.lost[i] = t.parent(m, i).map_or(0.0, |p| t.lost[p]) + amps * lanes.iter().map(|l| l.ohms).sum::<f64>();
         for l in lanes {
             let each = amps / l.contacts as f64;

@@ -183,7 +183,7 @@ closed case 35.6 K above the room where 30 K were measured. [PHYSICS.md](PHYSICS
 - On 12 boards with half bridges for 3 to 10 A no copper got more than 30 K warmer than the board. Of 16 with two bridges and 15 A two did, with 31
   and 38 K, and on six an area came too close to another (F010).
 - The motor controller moteus c1 of mjbots (119 parts on 38 mm x 38 mm, four layers) was read back from its factory files and laid out again: complete
-  with its maker's places, and complete with ours after 981 s with one seed.
+  with its maker's places, and with ours with each of four seeds, after 514 to 1025 s on four cores.
 - `decompile` found every net of four boards of mjbots and of 13 samples of KiCad. Of 50 other collections of factory files 23 came back as projects
   that compile, and 27 were refused with a reason; nobody has held those 23 against their boards.
 
@@ -194,12 +194,12 @@ None of them was built. `nihilo fab` ends with a package for the factory for `se
 do no harm, 27 no instrument shows, and 15 pass.
 
 - `examples/arm-driver`, a board for the servos of an SO-101 arm: the unmodified LeRobot moves the simulated arm through its USB port, within
-  0.2 degrees of MuJoCo's bodies on the same servo. It cannot tell whether the program on the computer has crashed or is silent. `fab` refuses its
-  package so far: the first whole run ended on 26 December, and 2 of its 512 attacks broke a promise that was narrower than the tolerance of
-  the supply. Its stop had one channel then, and 16 faults of single parts left the servos on. It has two since: each contact of the button opens
-  a transistor of its own through a driver of its own. Of 156 faults of the parts around the stop, each put
-  in just before the button is pressed, 6 still broke the promise of less than 4 V after 0.2 s; they are repaired and were played again. The other
-  parts, moments and pairs of faults have not been played on it yet, and no whole run has ended. When the supply comes back, also from cold, the
+  0.2 degrees of MuJoCo's bodies on the same servo. It cannot tell whether the program on the computer has crashed or is silent. The whole
+  of `fab` ended on 27 December for the first time, and its package is there: 28 scenarios pass, 572 of 576 attacks do no harm, and 4 nobody could
+  judge, for they change what no scenario looks at. Its stop has two channels: each contact of the button opens a transistor of its own through a
+  driver of its own. With every part broken once, 596 ways, none keeps the servos on; 115 are noticed, 326 are harmless, 153 no story shows, and 2,
+  a clock of the controller that is too fast or too slow, were left out. The production test finds 56 % of 774 mistakes of an assembly line. KiCad
+  finds nothing against the board. Nobody who had no part in it has judged this version. When the supply comes back, also from cold, the
   board takes 6.6 A for a short circuit and stays off until somebody presses the button; it starts into 6 A.
 - `examples/joint24`, a joint with an STM32G431: its torque at stall is within 5 % of what the motor gives at 5, 10 and 20 A. Of 277 attacks 240
   leave it as it was, after 34 it works again, 3 nobody could judge, and none does damage. Its motor turned from outside at 120 turns a second
@@ -217,9 +217,15 @@ do no harm, 27 no instrument shows, and 15 pass.
   whether the stop still works when the driver, the chip, the transceiver, the encoder or a transistor is broken.
 - `examples/arm6`, an arm of six joints with a hub: on its way each joint is within 0.31 degrees of MuJoCo. Its masses, friction and gears are estimates in part.
   Minutes of work and their heat were not simulated, and no whole `fab` of the hub has ended.
+- `examples/arm6/hub`, the board between a computer and the six joints of the arm: 14 of 477 attacks still fail, a wire of the servos' plug on the wrong contact and sparks at the USB plug. Its
+  README has the amperes and what the sheets allow. Not to be ordered yet.
 - `examples/brain`, a carrier for a Raspberry Pi CM5: none of 355 attacks damages a part, after 81 it works again, and 30 nobody could judge, for no
   scenario looks at what its inertial sensor says. With every part broken once, 644 ways, one defeats the stop: the two pins of its socket joined
   keep the line at 3 V, whatever the button does; four came to no verdict. No whole `fab` has ended yet, so there are no files for the factory.
+- `nihilo watch` moves `examples/arm6` along `move` some 200 times as fast as the clock on one core, and its hand is 1.3 mm at most from where the run in full had it. `examples/skeleton`, a
+  made-up body of 32 joints on two feet, goes down on its knees, gets up and waves 4 to 6 times as fast as the clock. Both only to be looked at.
+- The page of `nihilo watch` keeps pace with the clock for both examples: its machine runs some 60 times as fast for the arm and 6 times for the body of 32 joints, on a busy server without a screen. It is within
+  1e-6 rad of the one that `nihilo watch` itself computes. Nobody has measured it on a phone.
 - `examples/walker`, a biped in MuJoCo whose ten servos are moved by the simulated board and firmware, at a third of the speed of the clock. Nothing
   real stands beside it.
 - `examples/duck`, a walking duck: fourteen servos in the printed frame of a public robot, in 49 printed shells and with a main board of its own. Its parts get to their places and

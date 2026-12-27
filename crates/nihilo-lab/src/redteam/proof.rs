@@ -100,13 +100,9 @@ impl Proof {
             if d.def(f.part).stimuli.iter().any(|s| s.name == CONNECTED) {
                 rest.push((f.part, CONNECTED.into(), if moves.contains(&f.part) { plugged(sc) } else { untouched(d, f.part, CONNECTED) }));
             }
-            // As one that tries a wrong charger has.
+            // As one that tries a wrong charger has. What this one says itself counts: a supply may give nothing until somebody turns it up.
             if let Some(knob) = &f.knob {
-                rest.push((
-                    f.part,
-                    knob.clone(),
-                    if moves.contains(&f.part) { at_start(d, sc, f.part, knob) } else { untouched(d, f.part, knob) },
-                ));
+                rest.push((f.part, knob.clone(), at_start(d, sc, f.part, knob)));
             }
         }
         for list in [&mut rest, &mut before] {
@@ -594,6 +590,27 @@ mod tests {
             let p = Proof::new(&d, sc, &feeds);
             let level: Vec<f64> = p.rest.iter().filter(|(_, name, _)| name == "level").map(|(.., v)| *v).collect();
             assert_eq!(level, [5.0], "{}", sc.name);
+        }
+    }
+
+    /// A supply that gives nothing until a scenario turns it up, and one scenario that turns it further while the device works: the others
+    /// find it as they say themselves.
+    #[test]
+    fn each_scenario_finds_the_supply_that_it_asks_for() {
+        let mut p = nihilo_lang::Project::detached();
+        let device = "use passive\nuse world/bench-supply\ndevice X {\n net V 12V\n net GND ground\n V -- r: Res(10k) -- GND\n \
+             harness { psu: BenchSupply; psu.P -- V; psu.N -- GND }\n}\n\
+             scenario usual for 1ms { set psu.volts 12V; expect volts V 11V..13V }\n\
+             scenario lifted for 1ms { set psu.volts 12V; at 0.5ms set psu.volts 14V; expect volts V 11V..15V }\n";
+        p.overlay.insert(p.manifest.device.hardware.clone(), device.into());
+        let c = nihilo_lang::compile(&p);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        let mut feeds = Surface::of(&d).feeds;
+        feeds.iter_mut().for_each(|f| f.goes.push("lifted".into()));
+        for sc in &d.scenarios {
+            let p = Proof::new(&d, sc, &feeds);
+            let volts: Vec<f64> = p.rest.iter().filter(|(_, name, _)| name == "volts").map(|(.., v)| *v).collect();
+            assert_eq!(volts, [12.0], "{}", sc.name);
         }
     }
 

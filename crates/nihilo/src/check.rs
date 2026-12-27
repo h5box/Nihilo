@@ -287,7 +287,8 @@ fn parts_usd_of(m: &nihilo_ir::machine::Machine, begin: &str) -> Option<f64> {
         }
         Some(d.parts_usd(all.saturating_mul(m.limits.quantity).max(1))? * here as f64)
     });
-    usd.sum()
+    // Without any the sum would be -0.
+    usd.sum::<Option<f64>>().map(|x| x + 0.0)
 }
 
 /// A machine inside of the machine, at any depth, and what adds up in it.

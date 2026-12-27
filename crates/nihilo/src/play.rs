@@ -17,7 +17,7 @@ use std::path::Path;
 /// Seconds between two pictures of the film.
 const PICTURE: f64 = 0.01;
 /// Longer films do not fit into a page.
-const LONGEST: f64 = 600.0;
+pub const LONGEST: f64 = 600.0;
 /// What rounding of a recorded angle may take it beyond the end of a range, rad or m.
 const ROUNDING: f64 = 1e-4;
 /// How far from 1 the length of a recorded turn may be.
@@ -25,9 +25,9 @@ const LENGTH: f64 = 1e-2;
 /// Where the base is, m, and how it is turned.
 const BASE: [&str; 7] = ["base.x", "base.y", "base.z", "base.qw", "base.qx", "base.qy", "base.qz"];
 
-/// A way as a file has it.
-struct Way {
-    motion: Motion,
+/// A way as a file has it, with one moment at least.
+pub struct Way {
+    pub motion: Motion,
     /// Joints of which the file says nothing.
     still: Vec<String>,
 }
@@ -49,7 +49,7 @@ fn place_of(j: &Joint) -> String {
     format!("{}.{}", j.name, if j.kind == JointKind::Slide { "position" } else { "angle" })
 }
 
-fn read(m: &Machine, moving: &Moving, file: &str, text: &str) -> Result<Way, Diag> {
+pub fn read(m: &Machine, moving: &Moving, file: &str, text: &str) -> Result<Way, Diag> {
     let columns = "the first line names the columns: `time` in seconds, `JOINT.angle` in radians or `JOINT.position` in metres, and for a base that \
                    moves base.x, y, z in metres and base.qw, qx, qy, qz, as in the motion.csv of `nihilo sim`";
     let mut lines = text.lines().enumerate().filter(|(_, l)| !l.trim().is_empty());
