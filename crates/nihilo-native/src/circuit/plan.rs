@@ -1626,7 +1626,8 @@ impl<'d> Plan<'d> {
         }
     }
 
-    /// A resistor charges a capacitor there until an input turns.
+    /// A resistor charges a capacitor to ground there until an input turns. With a capacitor to a supply such a net pushes back what that
+    /// supply tells it: told of tenths of a millivolt, the two would answer each other without end while the supply comes up.
     fn turns_late(&self, k: usize) -> bool {
         let c = &self.clusters[k];
         let turns = |n: &NodeId| self.watches[c.watches.clone()].iter().any(|w| matches!(w.kind, WatchKind::Cell(_)) && w.at == *n);
@@ -1634,7 +1635,10 @@ impl<'d> Plan<'d> {
             e.kind == ElementKind::Capacitor && self.definition(e).params.get("farads").is_some_and(|f| *f >= LATE_FARADS)
         };
         let held = |e: &PlacedElement| e.nodes.iter().any(|n| c.nodes.contains(n) && turns(n));
-        k >= self.supplies && c.coils.is_empty() && self.elements[c.elements.clone()].iter().any(|e| stores(e) && held(e))
+        let pushes =
+            |e: &PlacedElement| e.kind == ElementKind::Capacitor && e.nodes.iter().any(|n| *n != self.ground && !c.nodes.contains(n));
+        let elements = &self.elements[c.elements.clone()];
+        k >= self.supplies && c.coils.is_empty() && elements.iter().any(|e| stores(e) && held(e)) && !elements.iter().any(pushes)
     }
 
     /// The closed form knows how high a supply is, not how fast it moves, which a
