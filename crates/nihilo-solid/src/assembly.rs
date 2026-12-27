@@ -6,7 +6,7 @@ use crate::columns::Columns;
 use crate::cover::{Cover, Out};
 use crate::rays::{Rays, V, add, dot, scale, sub};
 use crate::{Mass, Mesh, Solid, build};
-use nihilo_ir::assembly::{AssemblySpec, Fast, Kind, Put, Screws, Skin, Step, Swing};
+use nihilo_ir::assembly::{AssemblySpec, Fast, Kind, Put, Screws, Skin, Step, Swing, Unscrew};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::solid::{Form, Loop, Material, Pose, SolidSpec, THREADS, Thread, Work};
 use nihilo_ir::{Diag, Diags};
@@ -51,6 +51,8 @@ pub struct Assembled {
     /// Its skin and the room behind it, if it says which of its parts are that.
     covers: Option<Arc<Covered>>,
     bodies: Vec<Body>,
+    /// Screws that were in and are out again, and the step that took them out.
+    gone: Vec<(Body, usize)>,
 }
 
 struct Covered {
@@ -100,9 +102,22 @@ pub struct Piece {
     pub plate: bool,
 }
 
+/// What a step uses.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Act {
+    /// So many times this solid or assembly.
+    Put(String, usize),
+    /// So many of these, by what to order. A `solid` that is bought as a screw is one as well.
+    Screws(String, usize),
+    /// They come out again.
+    Out(String, usize),
+    Hands,
+}
+
 /// A step in words.
 #[derive(Clone)]
 pub struct Done {
+    pub act: Act,
     pub name: String,
     pub text: String,
     /// The way it moves to its place, if it is put to something that is there.
@@ -121,8 +136,10 @@ pub struct Stands<'a> {
     pub step: (usize, usize),
     /// The steps after that in which something is done to it.
     pub touched: Vec<usize>,
-    /// Of a screw that this assembly turns in: its way in, and how far back along that it is seen before its hole.
+    /// Of a screw that this assembly turns in or takes out: its way in, and how far back along that it is seen before its hole.
     pub screw: Option<(V, f64)>,
+    /// The step that takes it out again.
+    pub gone: Option<usize>,
 }
 
 struct Shape {
@@ -146,14 +163,27 @@ struct Body {
     high: V,
     /// The step that brought it, and its place in it.
     group: (usize, usize),
-    /// By a screw of this assembly.
-    held: bool,
+    /// The steps of this assembly whose screws hold it.
+    held: Vec<usize>,
     /// Of the device, whose maker has seen to it that its pieces go together.
     own: bool,
     /// It is the board of the device.
     plate: bool,
-    /// Of a screw: so far back it is out of its hole.
+    /// Of a screw that this assembly turns in or takes out: so far back it is out of its hole.
     out_mm: f64,
+    screw: Option<Arc<Turned>>,
+}
+
+/// A screw that is in.
+struct Turned {
+    /// `2 x 6`
+    size: String,
+    /// What to order.
+    order: String,
+    long_mm: f64,
+    wide_mm: f64,
+    /// So much room above it, for itself or its key.
+    need_mm: f64,
 }
 
 /// Of a screw, and how far its key looks out of the socket.
@@ -236,10 +266,11 @@ fn head(kind: &Kind, which: usize, cone: bool) -> Option<(Head, String)> {
 
 impl Assembled {
     /// Everything in it, in the order in which it came. The screws of an assembly that is put into it are none of its own.
-    pub fn stands(&self) -> Vec<Stands<'_>> {
+    pub fn stands<'a>(&'a self) -> Vec<Stands<'a>> {
         let touched = |b: &Body| (0..self.steps.len()).filter(|i| b.is(&self.steps[*i].at)).collect();
         let screw = |b: &Body| (b.out_mm > 0.0).then(|| (b.pose.direction([0.0, 0.0, 1.0]), b.out_mm));
-        self.bodies.iter().map(|b| Stands { path: &b.path, mesh: b.mesh(), step: b.group, touched: touched(b), screw: screw(b) }).collect()
+        let one = |b: &'a Body, gone| Stands { path: &b.path, mesh: b.mesh(), step: b.group, touched: touched(b), screw: screw(b), gone };
+        self.bodies.iter().map(|b| one(b, None)).chain(self.gone.iter().map(|(b, step)| one(b, Some(*step)))).collect()
     }
 
     /// The box around it in its own axes. None around nothing.
@@ -436,6 +467,7 @@ pub fn device(name: &str, bodies: Vec<Piece>) -> Assembled {
         mass: None,
         covers: None,
         bodies: bodies.into_iter().enumerate().map(one).collect(),
+        gone: Vec::new(),
     }
 }
 
@@ -469,7 +501,7 @@ pub fn assemble(specs: &[AssemblySpec], solids: &[(&SolidSpec, &Solid)], ready: 
     let given = ready.len();
     let mut done = ready;
     for spec in specs {
-        let mut site = Site { spec, solids, shapes: &known, before: &done, bodies: Vec::new(), diags: Diags::default() };
+        let mut site = Site { spec, solids, shapes: &known, before: &done, bodies: Vec::new(), gone: Vec::new(), diags: Diags::default() };
         let out = site.run();
         diags.extend(site.diags);
         done.extend(out);
@@ -513,7 +545,7 @@ impl Body {
             axis[i] = 1.0;
             pose.direction(axis)
         });
-        Body { path, solid, shape, pose, turn, low, high, group, held: false, own: false, plate: false, out_mm: 0.0 }
+        Body { path, solid, shape, pose, turn, low, high, group, held: Vec::new(), own: false, plate: false, out_mm: 0.0, screw: None }
     }
 
     fn mesh(&self) -> Mesh {
@@ -720,6 +752,7 @@ struct Site<'a> {
     shapes: &'a [Option<Arc<Shape>>],
     before: &'a [Assembled],
     bodies: Vec<Body>,
+    gone: Vec<(Body, usize)>,
     diags: Diags,
 }
 
@@ -788,15 +821,32 @@ impl Site<'_> {
                     if p.askew.is_none() {
                         moves[p.from.0] = if p.from.1 { -1.0 } else { 1.0 };
                     }
-                    steps.push(Done { name: p.name.clone(), text, moves: (i > 0).then_some(moves), clear_mm, at: Vec::new() });
+                    let stock = self.solids.iter().find(|s| s.0.name == p.what).and_then(|s| s.0.stock.as_ref());
+                    let act = match stock.filter(|s| s.what.to_lowercase().split(' ').any(|w| w == "screw")) {
+                        Some(s) => Act::Screws(s.what.clone(), n),
+                        None => Act::Put(p.what.clone(), n),
+                    };
+                    steps.push(Done { act, name: p.name.clone(), text, moves: (i > 0).then_some(moves), clear_mm, at: Vec::new() });
                 }
                 Step::Screws(s) => {
                     let (n, order, text) = self.screws(i, s)?;
                     count(&mut bought, &order, n);
-                    steps.push(Done { name: s.name.clone(), text, moves: None, clear_mm: None, at: Vec::new() });
+                    let act = Act::Screws(order, n);
+                    steps.push(Done { act, name: s.name.clone(), text, moves: None, clear_mm: None, at: Vec::new() });
+                }
+                Step::Out(o) => {
+                    let (act, text) = self.unscrew(i, o)?;
+                    steps.push(Done { act, name: String::new(), text, moves: None, clear_mm: None, at: Vec::new() });
                 }
                 Step::Do(d) => {
-                    steps.push(Done { name: String::new(), text: d.text.clone(), moves: None, clear_mm: None, at: d.at.clone() });
+                    steps.push(Done {
+                        act: Act::Hands,
+                        name: String::new(),
+                        text: d.text.clone(),
+                        moves: None,
+                        clear_mm: None,
+                        at: d.at.clone(),
+                    });
                 }
             }
         }
@@ -813,6 +863,7 @@ impl Site<'_> {
             mass,
             covers: None,
             bodies: std::mem::take(&mut self.bodies),
+            gone: std::mem::take(&mut self.gone),
         })
     }
 
@@ -826,7 +877,12 @@ impl Site<'_> {
         if let Some(a) = self.before.iter().find(|a| a.name == p.what) {
             let moved = |b: &Body| {
                 let path = if b.path.is_empty() { p.name.clone() } else { format!("{}.{}", p.name, b.path) };
-                Body { own: b.own, plate: b.plate, ..Body::new(path, b.solid, b.shape.clone(), b.pose.then(pose), (step, place)) }
+                Body {
+                    own: b.own,
+                    plate: b.plate,
+                    screw: b.screw.clone(),
+                    ..Body::new(path, b.solid, b.shape.clone(), b.pose.then(pose), (step, place))
+                }
             };
             return Some(a.bodies.iter().map(moved).collect());
         }
@@ -893,7 +949,7 @@ impl Site<'_> {
         };
         let mut text = format!("{verb} {many}{what}");
         if step > 0 {
-            text += &format!(", from {}{}", whence(p), if p.tilted { ", tilted on its way" } else { "" });
+            text += &format!(", from {}{}", whence(p), if p.tilted { ", tilted on a way that nobody has looked at" } else { "" });
             if let Some(s) = &p.swung {
                 let [x, y, z] = s.over_mm;
                 text += &format!(", turned by {} degrees about {} over {x}, {y}, {z} mm, and swing it back", s.degrees, end(s.about));
@@ -948,7 +1004,7 @@ impl Site<'_> {
             }
             for place in 0..p.places.len() {
                 let (mine, others): (Vec<&Body>, Vec<&Body>) = self.bodies.iter().partition(|b| b.group == (i, place));
-                if mine.iter().any(|b| b.held) {
+                if mine.iter().any(|b| !b.held.is_empty()) {
                     continue;
                 }
                 let mine: Vec<Body> = mine.into_iter().cloned().collect();
@@ -1102,7 +1158,11 @@ impl Site<'_> {
                 let sunk = Pose { at_mm: axis.at, ..pose };
                 // Half as long again as the way that it sinks in, so that its line to the hole is seen.
                 let out_mm = 1.8 * s.long_mm + self.out_of(&axis, head.wide_mm / 2.0);
-                bodies.push(Body { out_mm, ..Body::new(s.name.clone(), None, shape.clone(), sunk, (step, n)) });
+                let above = if cone { 0.0 } else { head.high_mm };
+                let need_mm = (above + s.long_mm).max(above - head.socket_mm + head.arm_mm);
+                let turned = Turned { size: size.clone(), order: order.clone(), long_mm: s.long_mm, wide_mm: head.wide_mm, need_mm };
+                let body = Body::new(s.name.clone(), None, shape.clone(), sunk, (step, n));
+                bodies.push(Body { out_mm, screw: Some(Arc::new(turned)), ..body });
                 n += 1;
                 let worse = worst.as_ref().is_none_or(|w| w.wrong.is_none() && (looked.wrong.is_some() || looked.deep_mm < w.deep_mm));
                 if worse {
@@ -1113,7 +1173,7 @@ impl Site<'_> {
         // Over a gap they may pull something against another thing beside them, such as the ring of a bearing.
         let rests = self.rests(owners[0], &places[0].then(&self.bodies[owners[0]].pose), s.back);
         for i in held {
-            self.bodies[i].held = true;
+            self.bodies[i].held.push(step);
         }
         self.bodies.extend(bodies);
         let worst = worst?;
@@ -1199,6 +1259,62 @@ impl Site<'_> {
         if first < *height { first } else { 0.0 }
     }
 
+    /// What is above the head of a screw nearer than this, and how near.
+    fn above(&self, axis: &Axis, wide_mm: f64, need_mm: f64) -> Option<(f64, usize)> {
+        let back = scale(axis.way, -1.0);
+        let mut first: Option<(f64, usize)> = None;
+        for far in [0.0, wide_mm / 4.0, wide_mm / 2.0 - TOUCH_MM] {
+            for hour in 0..12 {
+                let from = axis.point(far, hour, -TOUCH_MM);
+                for (i, b) in self.bodies.iter().enumerate() {
+                    let near = b.through_all(from, back).into_iter().find(|r| r[1] > 0.0).map(|r| r[0].max(0.0));
+                    if let Some(d) = near.filter(|d| *d < need_mm && first.is_none_or(|f| *d < f.0)) {
+                        first = Some((d, i));
+                    }
+                }
+            }
+        }
+        first
+    }
+
+    /// All screws of one step come out: what they held is held by the others alone, and somebody has to reach them.
+    fn unscrew(&mut self, step: usize, o: &Unscrew) -> Option<(Act, String)> {
+        let (out, rest): (Vec<Body>, Vec<Body>) =
+            std::mem::take(&mut self.bodies).into_iter().partition(|b| b.screw.is_some() && b.path == o.screws);
+        self.bodies = rest;
+        let turned = out.first()?.screw.clone()?;
+        // Those of this assembly; in one that was put here only its own steps know who holds what.
+        for b in out.iter().filter(|b| b.group.0 < step && !o.screws.contains('.')) {
+            self.bodies.iter_mut().for_each(|x| x.held.retain(|s| *s != b.group.0));
+        }
+        let n = out.len();
+        let mut blocked = None;
+        for mut b in out {
+            let of = |axis| b.pose.direction(axis);
+            let across = [of([1.0, 0.0, 0.0]), of([0.0, 1.0, 0.0])];
+            let axis = Axis { at: b.pose.at_mm, sunk: 0.0, way: of([0.0, 0.0, 1.0]), across };
+            let near = self.above(&axis, turned.wide_mm, turned.need_mm);
+            blocked = blocked.or(near.map(|(d, i)| (d, self.bodies[i].path.clone())));
+            b.out_mm = 1.8 * turned.long_mm + self.out_of(&axis, turned.wide_mm / 2.0);
+            self.gone.push((b, step));
+        }
+        if let Some((d, path)) = blocked {
+            let need = turned.need_mm;
+            let what = format!(
+                "{}: the screws {} cannot be taken out again: {path} is {d:.1} mm above them, and they and their key need {need:.1} mm",
+                self.spec.name, o.screws
+            );
+            self.diags.push(
+                Diag::error("M010", what)
+                    .about(&o.screws)
+                    .at_opt(o.span.as_ref())
+                    .help(format!("take them out before {path} is put there")),
+            );
+        }
+        let text = format!("take {n} {} {} out again: {}", if n == 1 { "screw" } else { "screws" }, turned.size, o.screws);
+        Some((Act::Out(turned.order.clone(), n), text))
+    }
+
     fn look(&self, axis: &Axis, owner: usize, s: &Screws, thread: &Thread, head: &Head, seat: Seat) -> Looked {
         let mut out = Looked { wrong: None, no_thread: false, deep_mm: 0.0, gap_mm: f64::INFINITY, threads: Vec::new(), holds: Vec::new() };
         let cone = if let Seat::Cone(wide) = seat { Some(wide) } else { None };
@@ -1212,22 +1328,9 @@ impl Site<'_> {
             return out;
         }
         // The way of the head: the screw comes with its tip first, and then the key is put in.
-        let back = scale(axis.way, -1.0);
         let above = if cone.is_some() { 0.0 } else { head.high_mm };
         let need = (axis.sunk + above + s.long_mm).max(above - head.socket_mm + head.arm_mm);
-        let mut first: Option<(f64, usize)> = None;
-        for far in [0.0, head.wide_mm / 4.0, head.wide_mm / 2.0 - TOUCH_MM] {
-            for hour in 0..12 {
-                let from = axis.point(far, hour, -TOUCH_MM);
-                for (i, b) in self.bodies.iter().enumerate() {
-                    let near = b.through_all(from, back).into_iter().find(|r| r[1] > 0.0).map(|r| r[0].max(0.0));
-                    if let Some(d) = near.filter(|d| *d < need && first.is_none_or(|f| *d < f.0)) {
-                        first = Some((d, i));
-                    }
-                }
-            }
-        }
-        if let Some((d, i)) = first {
+        if let Some((d, i)) = self.above(axis, head.wide_mm, need) {
             let path = &self.bodies[i].path;
             out.wrong = Some(if i == owner && d < head.high_mm {
                 (

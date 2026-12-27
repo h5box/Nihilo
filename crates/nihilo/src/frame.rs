@@ -462,6 +462,7 @@ impl Frame {
             s += "\n## To be bought\n\nBeside what stands on the boards. Nobody has looked up what it costs.\n\n| Pieces | What |\n| ---: | --- |\n";
             bought.iter().for_each(|(name, n)| s += &format!("| {n} | {name} |\n"));
         }
+        s += &steps::screw_table(&self.order(m));
         if !m.units.is_empty() {
             s += "\n## Boards\n\n| Unit | Device | On | Middle of its underside, mm | Holes for |\n| --- | --- | --- | --- | --- |\n";
             for u in &m.units {
