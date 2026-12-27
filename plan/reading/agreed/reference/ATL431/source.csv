@@ -8,6 +8,6 @@ all,address,https://www.ti.com/lit/ds/symlink/atl431.pdf,-,-,-,-,-
 all,sha256,a6f3040c07336fbdb111728d93e1bb2dd5e5774e67f3a317ca0b6dc79e7ea90a,-,-,-,-,-
 all,pages,31,-,-,-,-,-
 all,number,ATL431BIDBZR,SOT-23,-40C..85C,reel 3000,-,22
-all,number,ATL431AIDBZR,SOT-23-3,-40C..85C,reel 3000,?,22
-all,number,ATL431AQDBZR,SOT-23-3,-40C..125C,reel 3000,?,22
+all,number,ATL431AIDBZR,SOT-23-3,-40C..85C,reel 3000,accuracy=1%,22
+all,number,ATL431AQDBZR,SOT-23-3,-40C..125C,reel 3000,accuracy=1%,22
 all,number,ATL431BQDBZR,SOT-23-3,-40C..125C,reel 3000,-,22

@@ -826,6 +826,132 @@ fn only_what_changes_is_compiled() {
 }
 
 /// Whoever simulates a device again and again does not wait for a compiler.
+/// The translation of an Arm program takes much longer than the program. What stands in front of a change keeps its
+/// addresses and what it says of others, and so the C text that it becomes. (A driver in the flash that calls one in the
+/// RAM is the exception, and none here does: the linker puts the way there behind the program.)
+#[test]
+fn a_line_more_in_a_program_leaves_the_drivers_as_they_are() {
+    let chips = [
+        ("mcu/stm32", "Stm32g431cb", "VDD_24 VDD_36 VDD_48 VDDA VREF VBAT", "VSS_23 VSS_35 VSS_47 VSSA"),
+        ("mcu/stm32f4", "Stm32f405rg", "VDD_19 VDD_32 VDD_48 VDD_64 VDDA VBAT", "VSS_18 VSS_63 VSSA"),
+        ("mcu/at32m41x", "At32m412cb", "VDD", "VSS"),
+    ];
+    let program = |line: &str| {
+        format!(
+            "#include \"hal.h\"\n#include \"board.h\"\n#include \"hal_sleep.h\"\n#include \"hal_can.h\"\n#include \"hal_store.h\"\n\
+             int main(void) {{\n    hal_uart_init(BOARD_SERIAL, 115200);\nhal_uart_puts(BOARD_SERIAL, \"on\");\nhal_delay_us(5);\n{line}\
+             hal_adc_read(BOARD_A);\nhal_sleep_deep(5);\nhal_can_frame f = {{.length = 1}};\n\
+             hal_can_init(BOARD_NET, 500000, 0);\nhal_can_send(BOARD_NET, &f);\nhal_can_get(BOARD_NET, &f);\n\
+             hal_store_write(&f, 4);\nfor (;;)\n    hal_idle();\n}}\n"
+        )
+    };
+    for (package, chip, supply, ground) in chips {
+        let mut p = Project::detached();
+        p.root = cpu::directory(&format!("line-more-{chip}"));
+        p.manifest.device.firmware = vec!["main.c".into()];
+        let wires = |pins: &str, net: &str| pins.split(' ').map(|n| format!("mcu.{n} -- {net}\n")).collect::<String>();
+        let device = format!(
+            "use {package}\nuse passive\ndevice Tester {{\nnet V3 3.3V\nnet GND ground\nmcu: {chip}\n{}{}\
+             mcu.uart(serial).tx -- tx: TestPoint\nmcu.uart(serial).rx -- rx: TestPoint\n\
+             mcu.can(net).tx -- ct: TestPoint\nmcu.can(net).rx -- cr: TestPoint\n\
+             mcu.adc(a) -- ra: Res(1k) -- GND\n}}\n",
+            wires(supply, "V3"),
+            wires(ground, "GND")
+        );
+        p.overlay.insert("hw/main.nhl".into(), device);
+        let mut front = |line: &str| {
+            p.overlay.insert("main.c".into(), program(line));
+            let f = built(&p);
+            let bytes = std::fs::read(&f.elf).unwrap();
+            let main = Elf::parse(&bytes).unwrap().symbols.iter().find(|s| s.name == "main").unwrap().address;
+            f.image[..(main - f.base) as usize].to_vec()
+        };
+        let (before, after) = (front(""), front("    hal_uart_puts(BOARD_SERIAL, \"again\");\n    hal_delay_us(7);\n"));
+        assert_eq!(before.len(), after.len(), "{chip}");
+        let changed = (0..before.len()).filter(|&i| before[i] != after[i]).count();
+        // One address of two halves, for what the RAM begins with lies behind the program, and the new string.
+        assert!(before.len() > 4000 && changed <= 4 + "again\0".len(), "{chip}: {changed} bytes of {}", before.len());
+    }
+}
+
+/// Most of a large device is its own program. `main()` stands behind all other code and constants of it, so a line more in there leaves the
+/// translation of the others as it was, whatever tables and strings they read. If that line has a string of its own, those of others move, and only
+/// the functions that read them are translated again.
+#[test]
+fn a_line_more_in_main_leaves_a_large_program_as_it_is() {
+    let wires = |pins: &str, net: &str| pins.split(' ').map(|n| format!("mcu.{n} -- {net}\n")).collect::<String>();
+    let simple = |chip: &str, supply: &str, ground: &str| format!("mcu: {chip}\n{}{}", wires(supply, "V3"), wires(ground, "GND"));
+    let chips = [
+        ("mcu/stm32", simple("Stm32g431cb", "VDD_24 VDD_36 VDD_48 VDDA VREF VBAT", "VSS_23 VSS_35 VSS_47 VSSA")),
+        ("mcu/stm32f4", simple("Stm32f405rg", "VDD_19 VDD_32 VDD_48 VDD_64 VDDA VBAT", "VSS_18 VSS_63 VSSA")),
+        ("mcu/at32m41x", simple("At32m412cb", "VDD", "VSS")),
+        ("mcu/ch32v003", simple("Ch32v003", "VDD", "VSS")),
+        ("mcu/esp32c3", simple("Esp32c3Mini1", "3V3", "GND") + "V3 -- ren: Res(10k) -- mcu.EN\nV3 -- r8: Res(10k) -- mcu.IO8\n"),
+        ("mcu/rp2040", {
+            let supply = "IOVDD_1 IOVDD_10 IOVDD_22 IOVDD_33 IOVDD_42 IOVDD_49 USB_VDD ADC_AVDD VREG_VIN";
+            simple("Rp2040(crystal: 12MHz)", supply, "GND TESTEN")
+                + "net V1 1.1V\n"
+                + &wires("VREG_VOUT DVDD_23 DVDD_50", "V1")
+                + "mcu.XIN -- cx1: Cap(33pF) -- GND\nmcu.XOUT -- cx2: Cap(33pF) -- GND\n\
+                   y: Crystal3225(12MHz)\ny.X1 -- mcu.XIN\ny.X2 -- mcu.XOUT\ny.GND -- GND\n"
+        }),
+    ];
+    // Functions with a table and a jump by a table each, called by their neighbours; eight have a string.
+    let program = |functions: usize, line: &str| {
+        let mut c = String::from("#include \"hal.h\"\n#include \"board.h\"\nstatic uint32_t sum;\n");
+        for i in 0..functions {
+            let table: Vec<String> = (0..12).map(|k| (k * 7919 + i * 104729).to_string()).collect();
+            let before = if i > 0 { format!("work_{}(n + 1);", i - 1) } else { String::new() };
+            let says = if i < 8 { format!("hal_uart_puts(BOARD_SERIAL, \"work {i}\\n\");") } else { format!("sum *= {i};") };
+            c += &format!(
+                "__attribute__((noinline)) static void work_{i}(uint32_t n) {{\nstatic const uint32_t table[] = {{{}}};\n\
+                 for (uint32_t k = 0; k < n; k++)\nsum = (sum ^ table[(sum + k) % 12]) * {}u;\n\
+                 switch (n % 7) {{\ncase 0: sum += {i};\nbreak;\ncase 1: {says}\nbreak;\n\
+                 case 2: sum ^= n;\nbreak;\ncase 3: sum -= hal_millis();\nbreak;\ncase 5: sum = n;\nbreak;\ndefault: {before};\n}}\n}}\n",
+                table.join(","),
+                2 * i + 3
+            );
+        }
+        c + &format!(
+            "int main(void) {{\nhal_uart_init(BOARD_SERIAL, 115200);\nhal_delay_us(5);\nfor (;;) {{\n{line}work_{}(sum);\nhal_idle();\n}}\n}}\n",
+            functions - 1
+        )
+    };
+    for (chip, wiring) in chips {
+        let mut p = Project::detached();
+        p.root = cpu::directory(&format!("large-{}", chip.replace('/', "-")));
+        p.manifest.device.firmware = vec!["main.c".into()];
+        let device = format!(
+            "use {chip}\nuse crystal/yxc-3225, passive\ndevice Tester {{\nnet V3 3.3V\nnet GND ground\n{wiring}\
+             mcu.uart(serial).tx -- tx: TestPoint\nmcu.uart(serial).rx -- rx: TestPoint\n}}\n"
+        );
+        p.overlay.insert("hw/main.nhl".into(), device);
+        let functions = if chip == "mcu/ch32v003" { 40 } else { 200 };
+        let mut files = |line: &str| {
+            p.overlay.insert("main.c".into(), program(functions, line));
+            let f = built(&p);
+            let d = design(&p);
+            let Some(nihilo_ir::BehaviorKind::Mcu(mcu)) = d.def(f.chip).behavior.as_ref().map(|b| &b.kind) else { panic!("no chip") };
+            (nihilo_native::aot::translate(&f, mcu, "soc").unwrap_or_else(|e| panic!("{:#?}", e.0)), made(&p))
+        };
+        let (before, mut there) = files("");
+        let mut again = |line: &str| {
+            let (after, now) = files(line);
+            assert_eq!(now.difference(&there).count(), 2, "{chip}, {line}: one object and one program");
+            there = now;
+            let changed: Vec<&str> = after.iter().filter(|f| !before.contains(f)).map(|(name, _)| name.as_str()).collect();
+            println!("{chip}: {} of {} files: {changed:?}", changed.len(), after.len());
+            // main(), what starts the program and copies what lies behind it, and the image.
+            assert!(after.len() > 5 && changed.len() <= 5, "{chip}, {line}: {changed:?} of {}", after.len());
+        };
+        again("hal_delay_us(9);\n");
+        // The CH32V003 has no room to give away for strings.
+        if chip != "mcu/ch32v003" {
+            again("hal_uart_puts(BOARD_SERIAL, \"again\");\n");
+        }
+    }
+}
+
 #[test]
 fn nothing_runs_twice() {
     let test = "nothing_runs_twice";

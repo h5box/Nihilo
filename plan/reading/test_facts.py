@@ -332,6 +332,26 @@ class Facts(unittest.TestCase):
         name = ["-c", "user.name=reader", "-c", "user.email=reader@example.org"]
         subprocess.run(["git", "-C", os.path.join(self.home, where)] + name + list(words), check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
+    def test_what_somebody_else_reads(self):
+        """Its reader is led past it, and never to a name that is not in the list."""
+        self.assertEqual([name for name in facts.ELSEWHERE if name not in facts.LIST], [])
+        name = sorted(facts.ELSEWHERE)[0]
+        block = facts.LIST[name]["block"]
+        reader = sorted(facts.PAIRS[(int(block) - 1) % len(facts.PAIRS)])[0]
+
+        def all_of_them():
+            told = io.StringIO()
+            with contextlib.redirect_stdout(told):
+                facts.next_part(reader, os.path.join(self.home, "facts"), len(facts.LIST))
+            return told.getvalue()
+
+        self.assertNotIn(name + ",", all_of_them())
+        self.assertIn("Block %s, " % block, all_of_them())
+        others = facts.ELSEWHERE
+        self.addCleanup(setattr, facts, "ELSEWHERE", others)
+        facts.ELSEWHERE = others - {name}
+        self.assertIn(name + ",", all_of_them())
+
     def test_a_reader_with_a_clone(self):
         """From `next` to the second look, with branches, as the README tells it."""
         shutil.copytree(HERE, os.path.join(self.home, "main", "plan", "reading"), ignore=shutil.ignore_patterns("__pycache__", "again"))

@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Microne,-,-,-,-,1
+all,title,ME6206 系列低压差线性稳压器,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,?,-,-,-,-,1
+all,date,-,-,-,-,-,-
+all,address,https://datasheet.lcsc.com/datasheet/pdf/3425225f1def45e4a3e1d39d464c7c5f.pdf?productCode=C35259,-,-,-,-,-
+all,sha256,551ef4ea12a60c092b9d8415f18cedfd91ecb75c3c8bce9ba8c1663b6656c763,-,-,-,-,-
+all,pages,10,-,-,-,-,-
+all,number,ME6206A33M3G,SOT-23-3,?,-,-,5
+all,number,ME6206A15M3G,SOT-23-3,-40C..85C,-,output_voltage=1.5V,2
+all,number,ME6206K33M3G,SOT-23-3,-40C..85C,-,quiescent_current=180uA,2

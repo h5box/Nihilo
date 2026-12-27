@@ -1,0 +1,8 @@
+case,item,least,typical,most,unit,page
+SOD-123,pads,-,2,-,x,3
+SOD-123,span,3.5,3.65,3.8,mm,3
+SOD-123,lead_length,0.25,-,0.5,mm,3
+SOD-123,lead_width,0.5,-,0.7,mm,3
+SOD-123,body_across,2.6,2.7,2.8,mm,3
+SOD-123,body_along,1.5,1.6,1.7,mm,3
+SOD-123,height,0.95,-,1.35,mm,3

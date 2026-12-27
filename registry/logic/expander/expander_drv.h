@@ -17,6 +17,9 @@ int tca9555_inputs(hal_i2c bus, uint8_t address, uint16_t which);
 int tca9555_read(hal_i2c bus, uint8_t address, uint16_t *pins);
 
 int mcp23017_write(hal_i2c bus, uint8_t address, uint16_t pins);
+/* GPA7 and GPB7 can only be outputs: as inputs they may spoil the bus while they are read, so HAL_ERANGE. They are
+ * inputs until this call. */
+#define MCP23017_OUTPUTS 0x8080
 int mcp23017_inputs(hal_i2c bus, uint8_t address, uint16_t which, uint16_t pull_ups);
 /* INTA and INTB, joined and open-drain, go low when one of these inputs changes, until
  * mcp23017_read(). They need a pull-up resistor, and a line of their own: until this call

@@ -1,0 +1,20 @@
+# Texas Instruments, SLVSD05, revision H, JUNE 2025
+part,what,pin,low,high,page
+Tps56c215,absolute,BOOT,-0.3V,25.5V,4
+Tps56c215,over-supply,BOOT,,6.5V,4
+Tps56c215,absolute,VIN,-0.3V,20V,4
+Tps56c215,operating,VIN,3.8V,17V,4
+Tps56c215,absolute,SW,,19V,4
+Tps56c215,absolute,FB,-0.3V,6.5V,4
+Tps56c215,absolute,SS,-0.3V,6.5V,4
+Tps56c215,absolute,EN,-0.3V,6.5V,4
+Tps56c215,absolute,PGOOD,-0.3V,6.5V,4
+Tps56c215,absolute,VREG5,-0.3V,6V,4
+Tps56c215,operating,VREG5,4.58V,4.83V,5
+Tps56c215,absolute,MODE,-0.3V,6.5V,4
+Tps56c215,amps,,,12A,4
+Tps56c215,theta-ja,,,29.5C/W,5
+Tps56c215,junction,,-40C,150C,4
+Tps56c215,ambient,,-40C,125C,33
+Tps56c215,esd-hbm,,,2000V,4
+Tps56c215,watts,,,,-

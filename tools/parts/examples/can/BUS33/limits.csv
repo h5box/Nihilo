@@ -1,0 +1,10 @@
+part,what,pin,low,high,page
+all,absolute,VCC D R RS VREF,-0.3V,7V,1
+all,absolute,CANH CANL,-25V,25V,1
+all,operating,VCC,3V,3.6V,1
+all,max,R,-,8mA,1
+all,theta-ja,,-,120C/W,1
+all,junction,,-40C,150C,1
+all,ambient,,-40C,125C,1
+all,esd-hbm,,-,4kV,1
+all,esd-bus,,-,8kV,1

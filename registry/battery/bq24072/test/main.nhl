@@ -1,0 +1,209 @@
+// The three beside each other: 900 ohm at ISET for 0.99 A, 1.22 kohm at ILIM for 1.32 A, a cell of 0.1 ohm. What they have in common with the
+// BQ24074 is tried beside that one.
+use passive
+use battery/bq24072
+use bench
+use world/bench-load
+use world/bench-supply
+
+device TestBq24072 {
+    // They hold their dies at 125 C whatever the room; the check would add the difference to that.
+    limits { ambient 10C..25C }
+    net VIN 5V
+    net V33 3.3V
+    net GND ground
+    u72: Bq24072
+    net OUT72
+    net BAT72
+    net CHG72
+    net PG72
+    net X72
+    net TS72
+    u72.IN -- VIN
+    VIN -- cin72: Cap(1uF) -- GND
+    u72.BAT -- BAT72 -- cbat72: Cap(4.7uF) -- GND
+    u72.OUT -- OUT72 -- cout72: Cap(4.7uF) -- GND
+    u72.VSS -- GND
+    u72.TS -- TS72 -- warm72: Res(10k) -- GND
+    u72.ISET -- r172: Res(680) -- r572: Res(220) -- GND
+    u72.ILIM -- r272: Res(1k) -- r672: Res(220) -- GND
+    u72.CE -- GND
+    u72.EN1 -- GND
+    u72.EN2 -- V33
+    V33 -- r372: Res(10k) -- PG72 -- u72.PGOOD
+    V33 -- r472: Res(10k) -- CHG72 -- u72.CHG
+    u72.TD -- X72
+    u73: Bq24073
+    net OUT73
+    net BAT73
+    net CHG73
+    net PG73
+    net X73
+    net TS73
+    u73.IN -- VIN
+    VIN -- cin73: Cap(1uF) -- GND
+    u73.BAT -- BAT73 -- cbat73: Cap(4.7uF) -- GND
+    u73.OUT -- OUT73 -- cout73: Cap(4.7uF) -- GND
+    u73.VSS -- GND
+    u73.TS -- TS73 -- warm73: Res(10k) -- GND
+    u73.ISET -- r173: Res(680) -- r573: Res(220) -- GND
+    u73.ILIM -- r273: Res(1k) -- r673: Res(220) -- GND
+    u73.CE -- GND
+    u73.EN1 -- GND
+    u73.EN2 -- V33
+    V33 -- r373: Res(10k) -- PG73 -- u73.PGOOD
+    V33 -- r473: Res(10k) -- CHG73 -- u73.CHG
+    u73.TD -- X73
+    u75: Bq24075
+    net OUT75
+    net BAT75
+    net CHG75
+    net PG75
+    net X75
+    net TS75
+    u75.IN -- VIN
+    VIN -- cin75: Cap(1uF) -- GND
+    u75.BAT -- BAT75 -- cbat75: Cap(4.7uF) -- GND
+    u75.OUT -- OUT75 -- cout75: Cap(4.7uF) -- GND
+    u75.VSS -- GND
+    u75.TS -- TS75 -- warm75: Res(10k) -- GND
+    u75.ISET -- r175: Res(680) -- r575: Res(220) -- GND
+    u75.ILIM -- r275: Res(1k) -- r675: Res(220) -- GND
+    u75.CE -- GND
+    u75.EN1 -- GND
+    u75.EN2 -- V33
+    V33 -- r375: Res(10k) -- PG75 -- u75.PGOOD
+    V33 -- r475: Res(10k) -- CHG75 -- u75.CHG
+    u75.SYSOFF -- X75
+    harness {
+        port: BenchCable
+        port.P -- VIN
+        port.N -- GND
+        small: BenchSupply
+        small.P -- V33
+        small.N -- GND
+        cell72: BenchCell
+        cell72.P -- BAT72
+        cell72.N -- GND
+        load72: BenchLoad
+        load72.P -- OUT72
+        load72.N -- GND
+        x72: BenchSupply
+        x72.P -- X72
+        x72.N -- GND
+        cell73: BenchCell
+        cell73.P -- BAT73
+        cell73.N -- GND
+        load73: BenchLoad
+        load73.P -- OUT73
+        load73.N -- GND
+        x73: BenchSupply
+        x73.P -- X73
+        x73.N -- GND
+        cell75: BenchCell
+        cell75.P -- BAT75
+        cell75.N -- GND
+        load75: BenchLoad
+        load75.P -- OUT75
+        load75.N -- GND
+        x75: BenchSupply
+        x75.P -- X75
+        x75.N -- GND
+    }
+    board { test-points none }
+}
+
+// SLUS810N page 12: OUT at VBAT + 0.225 V (3.4 V below 3.2 V), at 4.4 V and at 5.5 V. From 5 V the last one only loses what falls at the way, 0.3 ohm
+// (300 mV at 1 A): 0.99 A for the cell leave 4.70 V, less the 30 mV that the three lose in the cable.
+scenario stands for 600ms {
+    set port.volts 5V
+    set port.ohms 0.01
+    set small.volts 3.3V
+    set x72.volts 0V
+    set x73.volts 0V
+    set x75.volts 0V
+    set cell72.volts 3.7V
+    set cell73.volts 3.7V
+    set cell75.volts 3.7V
+    expect volts OUT72 4.0V..4.05V from 60ms to 190ms
+    expect volts OUT73 4.35V..4.45V from 60ms to 190ms
+    expect volts OUT75 4.65V..4.69V from 60ms to 190ms
+    expect volts BAT72 3.795V..3.805V from 60ms to 190ms
+    expect volts BAT73 3.795V..3.805V from 60ms to 190ms
+    expect volts BAT75 3.795V..3.805V from 60ms to 190ms
+    at 200ms set cell72.volts 2.8V
+    expect volts OUT72 3.38V..3.42V from 260ms to 390ms
+    // The device takes 0.9 A of 1.32 A: OUT falls to where the cell gets less, 0.1 V lower: 4.3 V, and 0.125 V above the 3.74 V at the
+    // cell of the first.
+    at 400ms { set cell72.volts 3.7V; set load72.amps 0.9A; set load73.amps 0.9A; set load75.amps 0.9A }
+    expect volts OUT72 3.83V..3.88V from 460ms to 590ms
+    expect volts OUT73 4.25V..4.31V from 460ms to 590ms
+    expect volts OUT75 4.25V..4.31V from 460ms to 590ms
+    expect volts BAT73 3.74V..3.746V from 460ms to 590ms
+}
+
+// 6.6 V are too many, and 6.49 V few enough again.
+scenario too_many for 400ms {
+    set port.volts 5V
+    set port.ohms 0.01
+    set small.volts 3.3V
+    set x72.volts 0V
+    set x73.volts 0V
+    set x75.volts 0V
+    set cell72.volts 3.7V
+    set cell73.volts 3.7V
+    set cell75.volts 3.7V
+    set load75.amps 10mA
+    at 100ms set port.volts 6.55V
+    expect volts PG72 ..0.4V from 20ms to 195ms
+    at 200ms set port.volts 6.7V
+    expect volts PG72 3V.. from 205ms to 295ms
+    expect volts PG73 3V.. from 205ms to 295ms
+    expect volts PG75 3V.. from 205ms to 295ms
+    expect volts OUT75 3.65V..3.7V from 210ms to 295ms
+    at 300ms set port.volts 6.45V
+    expect volts PG75 ..0.4V from 310ms
+}
+
+// A full cell: with TD low the charge ends and a cell that falls to 4.15 V gets nothing more; with TD high it is held at 4.2 V, without a light.
+scenario keeps for 500ms {
+    set port.volts 5V
+    set port.ohms 0.01
+    set small.volts 3.3V
+    set x72.volts 0V
+    set x73.volts 0V
+    set x75.volts 0V
+    set cell72.volts 3.7V
+    set cell73.volts 3.7V
+    set cell75.volts 3.7V
+    set cell72.volts 4.197V
+    set cell73.volts 4.197V
+    set x73.volts 3.3V
+    expect volts CHG72 3V.. from 100ms
+    expect volts CHG73 3V.. from 100ms
+    at 200ms { set cell72.volts 4.15V; set cell73.volts 4.15V }
+    expect volts BAT72 4.149V..4.151V from 300ms
+    expect volts BAT73 4.19V..4.201V from 300ms
+}
+
+// SYSOFF: the cell is not charged, and without an input OUT is empty.
+scenario apart for 500ms {
+    set port.volts 5V
+    set port.ohms 0.01
+    set small.volts 3.3V
+    set x72.volts 0V
+    set x73.volts 0V
+    set x75.volts 0V
+    set cell72.volts 3.7V
+    set cell73.volts 3.7V
+    set cell75.volts 3.7V
+    set load75.amps 10mA
+    at 100ms set x75.volts 3.3V
+    expect volts BAT75 3.699V..3.701V from 150ms to 240ms
+    expect volts OUT75 4.96V..5V from 150ms to 240ms
+    expect volts CHG75 ..0.4V from 20ms to 240ms
+    at 250ms set port.volts 0V
+    expect volts OUT75 ..0.1V from 350ms to 390ms
+    at 400ms set x75.volts 0V
+    expect volts OUT75 3.65V..3.7V from 420ms
+}

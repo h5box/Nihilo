@@ -1,0 +1,57 @@
+// At rest, at full load and back to what the maker allows at both.
+use passive
+use world/bench-supply
+use world/bench-load
+use power/mcp1700
+
+device Test {
+    net GND ground
+    net IN_U11 4.3V
+    net OUT_U11 3.3V
+    u11: Mcp1700(mpn: "MCP1700T-3302E/TT")
+    u11.VIN -- IN_U11
+    u11.VOUT -- OUT_U11
+    u11.GND -- GND
+    net IN_U12 2.8V
+    net OUT_U12 1.8V
+    u12: Mcp1700(mpn: "MCP1700T-1802E/TT")
+    u12.VIN -- IN_U12
+    u12.VOUT -- OUT_U12
+    u12.GND -- GND
+    harness {
+        s_u11: BenchSupply
+        s_u11.P -- IN_U11
+        s_u11.N -- GND
+        l_u11: BenchLoad
+        l_u11.P -- OUT_U11
+        l_u11.N -- GND
+        s_u12: BenchSupply
+        s_u12.P -- IN_U12
+        s_u12.N -- GND
+        l_u12: BenchLoad
+        l_u12.P -- OUT_U12
+        l_u12.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario loaded for 30ms {
+    set s_u11.volts 4.3V
+    set s_u12.volts 2.8V
+    at 20ms set l_u11.amps 250mA
+    expect volts OUT_U11 3.201V..3.399V from 12ms to 19ms
+    expect volts OUT_U11 3.201V..3.399V from 19ms
+    expect current s_u11 1.44uA..1.77uA from 15ms to 19ms
+    at 20ms set l_u12.amps 200mA
+    expect volts OUT_U12 1.746V..1.854V from 12ms to 19ms
+    expect volts OUT_U12 1.746V..1.854V from 19ms
+    expect current s_u12 1.44uA..1.77uA from 15ms to 19ms
+}
+
+// Too little at the input: the output follows it, less the dropout. Then off.
+scenario dropout-and-off for 40ms {
+    set s_u12.volts 2.8V
+    at 5ms set l_u11.amps 250mA
+    set s_u11.volts 3.201V
+    expect volts OUT_U11 2.9927V..3.0283V from 12ms to 14ms
+}

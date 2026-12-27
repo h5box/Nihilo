@@ -1002,83 +1002,6 @@
    "inserts_M3": 0
   }
  },
- "order": [
-  {
-   "at_step_of_order_of_assembly": "before 1",
-   "title": "Inserts and bench",
-   "what": "Press M3 inserts into the skin, 4.0 mm holes: trunk_back 3 (two for the seam, one for the hatch), head_top 4, bill 2. Put each eye together from inside: the ring into head_top until its flange meets the wall, the white light spot into the dome, the dome into the ring until its flange meets that, a drop of glue on each flange; every flange is wider than its hole, so an eye or its light spot can only fall into the head, and no child gets one off. The bill against head_top, 2 M3x12 from inside.",
-   "pieces": [
-    {
-     "name": "eye_glint_left",
-     "colour": "white",
-     "hex": "#ffffff",
-     "material": "PLA",
-     "goes_into": "eye_dome_left",
-     "from": "behind, before the dome goes into its ring",
-     "held_by": "its plug of 6.5 mm sits in a hole of 6.9 mm of the dome, flush with it; its flange of 10 mm rests on the inner side of the dome with a drop of glue. The flange does not pass the hole, so nobody pulls it out from ahead; if the glue fails, it falls into the head."
-    },
-    {
-     "name": "eye_glint_right",
-     "colour": "white",
-     "hex": "#ffffff",
-     "material": "PLA",
-     "goes_into": "eye_dome_right",
-     "from": "behind, before the dome goes into its ring",
-     "held_by": "its plug of 6.5 mm sits in a hole of 6.9 mm of the dome, flush with it; its flange of 10 mm rests on the inner side of the dome with a drop of glue. The flange does not pass the hole, so nobody pulls it out from ahead; if the glue fails, it falls into the head."
-    }
-   ]
-  },
-  {
-   "at_step_of_order_of_assembly": "8",
-   "title": "Feet",
-   "what": "Press each sole of TPU into its foot until its bead snaps behind the ledge. Then the feet onto the discs of the ankle servos, 4 + 4 M3x6 countersunk: the discs have 2.1 and 2.5 mm of thread, 6 mm screws reach 1.85 and 2.05 mm into them."
-  },
-  {
-   "at_step_of_order_of_assembly": "after 9",
-   "title": "Shanks",
-   "what": "shank_inner and shank_outer round the shank, 2 M2x8 each into the case of the ankle servo in place of the M2x6. The cable from the knee lies on the inner sheet of the left leg and on the outer sheet of the right one."
-  },
-  {
-   "at_step_of_order_of_assembly": "before 12",
-   "title": "Inner thigh shells",
-   "what": "thigh_inner from inside onto each thigh, 2 M3x10 countersunk in place of the M3x6 of leg_spacer; cap_knee_inner with one screw of 2.2x6.5. On the left leg the cable from the knee servo runs out through the open knee."
-  },
-  {
-   "at_step_of_order_of_assembly": "after 12",
-   "title": "Outer thigh shells and caps",
-   "what": "thigh_outer over the tongue of thigh_inner, 2 M3x8 countersunk; the hip cap covers them. Each cap with one screw of 2.2x6.5 in its middle, then press the orange disc in until it snaps; to take it out, lift it with a blade."
-  },
-  {
-   "at_step_of_order_of_assembly": "before 17",
-   "title": "head_bottom",
-   "what": "Hang head_bottom round the neck, before the head comes onto the neck: afterwards the ring of the head no longer passes through it."
-  },
-  {
-   "at_step_of_order_of_assembly": "after 17",
-   "title": "Neck",
-   "what": "neck_front and neck_back round the neck, 2 M2x10 each into the case of the head pitch servo. Before the body: their ball below is wider than the collar."
-  },
-  {
-   "at_step_of_order_of_assembly": "after 17",
-   "title": "Head",
-   "what": "head_top from above onto head_roll_mount, its half seat onto the third bearing, 2 M3x8 from below through the two holes of head_bottom; the seat of the bearing behind carries the rest. Then head_bottom: first ahead, until its hook snaps into the window behind the bill, then up behind, 2 M3x8 from below, behind the neck."
-  },
-  {
-   "at_step_of_order_of_assembly": "18",
-   "title": "Body",
-   "what": "Bench: the wings onto trunk_back, 2 M2x4 countersunk each from inside; the button into trunk_back, the socket of the charger into wing_left. trunk_back from behind over the hip brackets and the neck, 2 M3x8 under the hatch. trunk_front from ahead and a little below, its shoulders under the front ends of the wings, 2 M3x8 through the open belly, before the gate."
-  },
-  {
-   "at_step_of_order_of_assembly": "20",
-   "title": "Belly",
-   "what": "trunk_belly from below over the tongue of trunk_front, its two upright corners behind the flanks of the breast; 2 M3x8 from below. These two screws open the way to the board."
-  },
-  {
-   "at_step_of_order_of_assembly": "20",
-   "title": "Hatch",
-   "what": "The pack through the hatch under the tail; hook trunk_hatch in below, 1 M3x8 above."
-  }
- ],
  "screws": [
   {
    "name": "back, left",
@@ -1120,7 +1043,7 @@
    ],
    "at": [-26.0, 60.74, 77.0],
    "out": [0.026, -0.8286, -0.5593],
-   "screw": "M2x4 countersunk, self-tapping",
+   "screw": "M2x3 countersunk, self-tapping",
    "into": "wing_left, on the bench"
   },
   {
@@ -1141,7 +1064,7 @@
    ],
    "at": [46.0, 27.4, 223.8],
    "out": [0.0, 0.0, -1.0],
-   "screw": "M3x8",
+   "screw": "M3x8 cylinder head",
    "into": "insert in head_top, through head_roll_mount"
   },
   {
@@ -1162,7 +1085,7 @@
    ],
    "at": [-53.49, 111.05, -11.78],
    "out": [0.0, 1.0, 0.0],
-   "screw": "M3x8 countersunk",
+   "screw": "M3x10 countersunk",
    "into": "insert of leg_spacer, below the cap"
   },
   {
@@ -1172,7 +1095,7 @@
    ],
    "at": [-40.56, 111.05, -21.2],
    "out": [0.0, 1.0, 0.0],
-   "screw": "M3x8 countersunk",
+   "screw": "M3x10 countersunk",
    "into": "insert of leg_spacer, below the cap"
   },
   {
@@ -1202,7 +1125,7 @@
    ],
    "at": [-55.58, 113.2, -107.25],
    "out": [0.0, 1.0, 0.0],
-   "screw": "M2x8, self-tapping",
+   "screw": "M2x12, self-tapping",
    "into": "case of the ankle servo"
   },
   {
@@ -1212,7 +1135,7 @@
    ],
    "at": [-40.41, 113.2, -93.46],
    "out": [0.0, 1.0, 0.0],
-   "screw": "M2x8, self-tapping",
+   "screw": "M2x12, self-tapping",
    "into": "case of the ankle servo"
   },
   {
@@ -1222,7 +1145,7 @@
    ],
    "at": [-58.1, 68.0, -104.48],
    "out": [0.0, -1.0, 0.0],
-   "screw": "M2x8, self-tapping",
+   "screw": "M2x10, self-tapping",
    "into": "case of the ankle servo"
   },
   {
@@ -1232,7 +1155,7 @@
    ],
    "at": [-42.93, 68.0, -90.68],
    "out": [0.0, -1.0, 0.0],
-   "screw": "M2x8, self-tapping",
+   "screw": "M2x10, self-tapping",
    "into": "case of the ankle servo"
   },
   {
@@ -1410,7 +1333,7 @@
    ],
    "at": [-26.0, -60.75, 77.0],
    "out": [0.0235, 0.8289, -0.559],
-   "screw": "M2x4 countersunk, self-tapping",
+   "screw": "M2x3 countersunk, self-tapping",
    "into": "wing_right, on the bench"
   },
   {
@@ -1431,7 +1354,7 @@
    ],
    "at": [46.0, -27.4, 223.8],
    "out": [0.0, 0.0, -1.0],
-   "screw": "M3x8",
+   "screw": "M3x8 cylinder head",
    "into": "insert in head_top, through head_roll_mount"
   },
   {
@@ -1452,7 +1375,7 @@
    ],
    "at": [-53.49, -111.05, -11.78],
    "out": [0.0, -1.0, 0.0],
-   "screw": "M3x8 countersunk",
+   "screw": "M3x10 countersunk",
    "into": "insert of leg_spacer, below the cap"
   },
   {
@@ -1462,7 +1385,7 @@
    ],
    "at": [-40.56, -111.05, -21.2],
    "out": [0.0, -1.0, 0.0],
-   "screw": "M3x8 countersunk",
+   "screw": "M3x10 countersunk",
    "into": "insert of leg_spacer, below the cap"
   },
   {
@@ -1492,7 +1415,7 @@
    ],
    "at": [-58.1, -113.2, -104.48],
    "out": [0.0, -1.0, 0.0],
-   "screw": "M2x8, self-tapping",
+   "screw": "M2x10, self-tapping",
    "into": "case of the ankle servo"
   },
   {
@@ -1502,7 +1425,7 @@
    ],
    "at": [-42.93, -113.2, -90.68],
    "out": [0.0, -1.0, 0.0],
-   "screw": "M2x8, self-tapping",
+   "screw": "M2x10, self-tapping",
    "into": "case of the ankle servo"
   },
   {
@@ -1512,7 +1435,7 @@
    ],
    "at": [-55.58, -68.0, -107.25],
    "out": [0.0, 1.0, 0.0],
-   "screw": "M2x8, self-tapping",
+   "screw": "M2x12, self-tapping",
    "into": "case of the ankle servo"
   },
   {
@@ -1522,7 +1445,7 @@
    ],
    "at": [-40.41, -68.0, -93.46],
    "out": [0.0, 1.0, 0.0],
-   "screw": "M2x8, self-tapping",
+   "screw": "M2x12, self-tapping",
    "into": "case of the ankle servo"
   },
   {
@@ -1700,7 +1623,7 @@
    ],
    "at": [-9.25, 19.15, 127.0],
    "out": [0.0, 1.0, 0.0],
-   "screw": "M2x10, self-tapping",
+   "screw": "M2x14, self-tapping",
    "into": "case of the head pitch servo"
   },
   {
@@ -1710,7 +1633,7 @@
    ],
    "at": [11.25, 19.15, 127.0],
    "out": [0.0, 1.0, 0.0],
-   "screw": "M2x10, self-tapping",
+   "screw": "M2x14, self-tapping",
    "into": "case of the head pitch servo"
   },
   {
@@ -1720,7 +1643,7 @@
    ],
    "at": [-9.25, -17.75, 123.25],
    "out": [0.0, -1.0, 0.0],
-   "screw": "M2x10, self-tapping",
+   "screw": "M2x12, self-tapping",
    "into": "case of the head pitch servo"
   },
   {
@@ -1730,7 +1653,7 @@
    ],
    "at": [11.25, -17.75, 123.25],
    "out": [0.0, -1.0, 0.0],
-   "screw": "M2x10, self-tapping",
+   "screw": "M2x12, self-tapping",
    "into": "case of the head pitch servo"
   }
  ],

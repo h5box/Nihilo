@@ -299,27 +299,13 @@ fn called(project: &Project, what: &str) -> Called {
         ([one], [(_, path)]) if one.1 == *path => part(one),
         ([], [(_, path)]) => Called::Package(path.clone()),
         ([], []) => {
-            let mut all: Vec<_> = parts.into_iter().chain(packages).map(|x| (steps(&x.0.to_lowercase(), &small), x)).collect();
+            let mut all: Vec<_> = parts.into_iter().chain(packages).map(|x| (distance(&x.0.to_lowercase(), &small), x)).collect();
             all.sort();
             all.dedup_by(|a, b| a.1.1 == b.1.1 && a.1.0.eq_ignore_ascii_case(&b.1.0));
             Called::Nothing(all.into_iter().take(3).map(|(_, x)| x).collect())
         }
         (parts, packages) => Called::Several(parts.iter().chain(packages).cloned().collect()),
     }
-}
-
-/// How many letters have to be put in, taken out or changed to make one word of the other (Levenshtein).
-fn steps(a: &str, b: &str) -> usize {
-    let b: Vec<char> = b.chars().collect();
-    let mut row: Vec<usize> = (0..=b.len()).collect();
-    for (i, x) in a.chars().enumerate() {
-        let mut corner = std::mem::replace(&mut row[0], i + 1);
-        for (j, y) in b.iter().enumerate() {
-            let next = (corner + usize::from(x != *y)).min(row[j] + 1).min(row[j + 1] + 1);
-            corner = std::mem::replace(&mut row[j + 1], next);
-        }
-    }
-    row[b.len()]
 }
 
 /// One part of a package, how to write it, and the names of the others.

@@ -476,7 +476,7 @@ impl<'p> Elab<'p> {
                 }
             };
             let read = |file: &str, at: &nihilo_ir::Span| self.file_beside(file, at);
-            if let Some(s) = crate::solid::solid(&n, &find, &read, gears, &mut diags) {
+            if let Some(s) = crate::solid::solid(&n, &find, &read, gears, &out, &mut diags) {
                 if out.iter().any(|x| x.name == s.name) {
                     diags.push(Diag::error("E041", format!("solid {} is defined twice", s.name)).at(&n.head.span));
                 }

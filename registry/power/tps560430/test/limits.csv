@@ -1,0 +1,15 @@
+# Texas Instruments, SLVSE22B, revision B, JUNE 2018
+part,what,pin,low,high,page
+Tps560430,absolute,CB,,,-
+Tps560430,over-supply,CB,,5.5V,4
+Tps560430,absolute,FB,-0.3V,5.5V,4
+Tps560430,absolute,EN,-0.3V,,4
+Tps560430,over-supply,EN,,0.3V,4
+Tps560430,absolute,VIN,-0.3V,38V,4
+Tps560430,operating,VIN,4V,36V,4
+Tps560430,amps,,,600mA,4
+Tps560430,theta-ja,,,173C/W,4
+Tps560430,junction,,-40C,125C,4
+Tps560430,ambient,,-40C,125C,26
+Tps560430,esd-hbm,,,2500V,4
+Tps560430,watts,,,,-

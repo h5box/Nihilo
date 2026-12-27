@@ -1,0 +1,15 @@
+# Texas Instruments, SLVSEN5B, revision B, OCTOBER 2018-REVISED MAY 2019
+part,what,pin,low,high,page
+Tps22919,absolute,IN,-0.3V,6V,4
+Tps22919,operating,IN,1.6V,5.5V,4
+Tps22919,absolute,ON,-0.3V,6V,4
+Tps22919,absolute,QOD,-0.3V,6V,4
+Tps22919,absolute,VOUT,-0.3V,6V,4
+Tps22919,operating,VOUT,,,-
+Tps22919,amps,,,1.5A,4
+Tps22919,peak-amps,,,2.5A,4
+Tps22919,theta-ja,,,210.7C/W,4
+Tps22919,junction,,-40C,125C,1
+Tps22919,ambient,,-40C,105C,4
+Tps22919,esd-hbm,,,2000V,4
+Tps22919,watts,,,,-

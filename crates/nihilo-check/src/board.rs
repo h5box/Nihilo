@@ -443,6 +443,24 @@ fn fixed(f: &Facts, out: &mut Diags) {
         };
         out.push(f.about(d, a).help(format!("change their `place`: {}, {there}", spans(a))).data(data.into()));
     }
+    for (at, why) in placed.iter().filter_map(|p| Some((p, place::shut(f.d, p)?))) {
+        let name = f.path(at.part);
+        let text = format!("{name} stands where the source puts it and has to reach through an edge of the board but {why}");
+        let round = |x: f64| (x * 10.0).round() / 10.0;
+        // The edge it is closest to.
+        let b = &f.d.board;
+        let sides = [
+            ("left", at.x_mm, at.y_mm),
+            ("right", b.width_mm - at.x_mm, at.y_mm),
+            ("bottom", at.y_mm, at.x_mm),
+            ("top", b.height_mm - at.y_mm, at.x_mm),
+        ];
+        let (side, _, along) = sides.into_iter().min_by(|a, b| a.1.total_cmp(&b.1)).expect("a board has four sides");
+        let help =
+            format!("write `place {name} edge` and the side, `edge {side} at {}mm`, or leave the place to the compiler", round(along));
+        let inside = if let place::Shut::Inside(mm) = why { Some(mm) } else { None };
+        out.push(f.about(Diag::error("C035", text), at.part).help(help).data(serde_json::json!({ "inside_mm": inside })));
+    }
 }
 
 /// The largest rounding with which a part has room where it stands, in tenths of a millimetre, if only

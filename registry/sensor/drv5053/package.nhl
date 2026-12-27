@@ -1,0 +1,48 @@
+package "1.0.0"
+brief "Linear Hall sensor, -90 mV/mT, 2.5 V to 38 V, SOT-23-3; and 1 more"
+
+use model/hall
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLIS153, revision D, FEBRUARY
+// 2023.
+part Drv5053 {
+    class sensor
+    brief "DRV5053, linear Hall sensor, -90 mV/mT, 2.5 V to 38 V, SOT-23-3; and 1 more"
+    param sense number
+    param sense-least number
+    param sense-most number
+    catalog "drv5053.csv"
+    pin 1 VCC power-in draws 3.6mA operating 2.5V..38V absolute -22V..40V
+    pin 2 OUT analog supply VCC absolute -0.5V..2.5V max 300uA
+    pin 3 GND ground
+    param rest voltage 1.02V
+    param rest-least voltage 900mV
+    param rest-most voltage 1.15V
+    param lowest voltage 200mV
+    param highest voltage 1.8V
+    param delay time 13us
+    param starts time 35us
+    param takes current 2.7mA
+    stimulus field 0 -500..500 bench -150..150 "field through the chip in mT, positive with a south pole above it"
+    stimulus gain_error 0 -1..1 bench -1..1 "1: the most volts for a field that the datasheet allows, -1: the least"
+    stimulus rest_error 0 -1..1 bench -1..1 "1: the highest voltage without a field that the datasheet allows, -1: the lowest"
+    need decoupling VCC 100nF within 5mm
+    assumes "Left out: noise, that it is not quite linear, and that it moves with the temperature within its range."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The resistance of its output, 10 ohm, is an estimate: the document has only the current that it bears."
+    assumes "The supply at which it begins to work is an estimate, a twentieth below the lowest."
+    model {
+        supply level OUT GND volts 0V ohms 10ohm
+    }
+    behavior "model/hall/linear.c" { symbol linear_hall_model; supply VCC on 2.38V off 2.25V }
+    rating { watts 0.37W; theta-ja 333.2C/W; theta-jb 66.9C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2500V }
+    source {
+        maker "Texas Instruments"; datasheet "https://www.ti.com/lit/ds/symlink/drv5053.pdf"
+    }
+    // No opening: a magnetic field goes through the case.
+    footprint "SOT-23-3" {
+        sot 3 pitch 0.95mm span 2.1mm pad 1.3mm x 0.6mm rect
+        pin1 -2.2mm 0.95mm
+    }
+    body 1.3mm x 2.92mm x 1.12mm color "#202020"
+}

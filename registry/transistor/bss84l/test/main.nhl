@@ -1,0 +1,36 @@
+// Each gate voltage of the table with its current, the resistance within 8 % of the typical one and never above the highest;
+// then backwards through the body diode.
+use passive
+use transistor/bss84l
+use world/bench-fet
+use world/bench-supply
+
+device Test {
+    net V24 24V
+    net GND ground
+    q11: Bss84l
+    q11.D -- GND
+    harness {
+        main: BenchSupply
+        main.P -- V24
+        main.N -- GND
+        q11t1: BenchPFet
+        q11t1.V -- V24
+        q11t1.GND -- GND
+        q11t1.G -- q11.G
+        q11t1.X -- q11.S
+    }
+    board { test-points none }
+}
+
+scenario conducts for 4ms {
+    set main.volts 24V
+    at 1ms set q11t1.gate 5V
+    at 1ms set q11t1.amps 100mA
+    at 2ms set q11t1.gate 0V
+    at 2ms set q11t1.amps 0A
+    at 2.1ms set q11t1.back 130mA
+    at 3ms set q11t1.back 0A
+    expect volts q11.S 432.4mV..507.6mV from 1.5ms to 2ms
+    expect volts q11.S -2.222V..-1.1V from 2.6ms to 3ms
+}

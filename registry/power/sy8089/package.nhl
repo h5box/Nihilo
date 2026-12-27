@@ -30,7 +30,8 @@ part Sy8089a {
         load self IN GND amps 0.1uA volts_min 1V
     }
     behavior "buck.c" { symbol buck; supply IN on 2.5V off 2.3V }
-    rating { amps 2A; peak-amps 3A; watts 0.6W; theta-ja 170C/W; junction -40C..150C; ambient -40C..85C }
+    // The 3 A at the peak of the first page are those of the load. The coil has its waves on top, up to the limit of the table.
+    rating { amps 2A; peak-amps 3.5A; watts 0.6W; theta-ja 170C/W; junction -40C..150C; ambient -40C..85C }
     source {
         maker "Silergy"; mpn "SY8089AAAC"; lcsc "C78988"
         cpl 180deg

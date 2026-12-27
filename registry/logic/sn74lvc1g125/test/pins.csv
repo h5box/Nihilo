@@ -1,0 +1,6 @@
+part,pad,name,kind
+Sn74lvc1g125,1,OE,input
+Sn74lvc1g125,2,A,input
+Sn74lvc1g125,3,GND,ground
+Sn74lvc1g125,4,Y,output
+Sn74lvc1g125,5,VCC,power-in

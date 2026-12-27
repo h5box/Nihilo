@@ -10,7 +10,7 @@ sha256 = "fbddba1aec13d855ce3281d213ff90169e1ed0942027e7a6cf7a351104abcc2b"
 
 [packages."diode/schottky"]
 version = "1.0.0"
-sha256 = "1eb8b5d072cdfcaa02940d292a02eef6f92534b372dd3a550e1781efe4920b42"
+sha256 = "c46d24e12abbb647e24c5cef2406e87cb55ee1b207f69c12589b8ca49ee928ae"
 
 [packages."diode/tvs"]
 version = "1.0.0"
@@ -26,7 +26,7 @@ sha256 = "5d12065cbfe2ea47a9c0ac337d1126bcc0f0d336e85299c1b39f28ac7c3d04fc"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "c793c9a3b0f349e9e14dbbca074b766c4f5037c28e436dcfde86c473edd37510"
+sha256 = "a17b218460ba7b85d66ba07262b858bb180fb0a5b001f84cf15ebb73e5222873"
 
 [packages."memory/i2c-memory"]
 version = "1.0.0"
@@ -42,7 +42,7 @@ sha256 = "25a23e3839c91c99d1046ea5964e36d18824b464572828648ee61272a6e9c8b9"
 
 [packages."motor-driver/h-bridge"]
 version = "1.0.0"
-sha256 = "742110124978a8efcf1bae9608ba4ef21f877ef7046763b92ec8e45d84b9877e"
+sha256 = "a9d9b618ae52efc8d720f144052a0cd64c1108e985de16b656c8008f61cced1e"
 
 [packages."my/bench"]
 version = "1.0.0"

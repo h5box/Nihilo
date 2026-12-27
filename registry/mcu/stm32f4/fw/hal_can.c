@@ -1,7 +1,7 @@
 /* hal_can.c - hal_can.h with CAN1 and CAN2 (RM chapter 32, bxCAN). */
 #include "hal_can.h"
 #include "board.h"
-#include "stm32.h"
+#include <stm32.h>
 
 #define CAN1 0x40006400u
 #define MCR(can) ((can) + 0x00)

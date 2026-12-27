@@ -152,7 +152,13 @@ jobs:
             cp -r /opt/nihilo-esp-idf ~/esp-idf
           fi
           ls -l /opt/nihilo-esp-idf
-      - name: TinyUSB, the SDK of the RP2350 and the firmware of the ODrive
+      # From the pages of their maker, who is asked once for each version.
+      - uses: actions/cache@v5
+        if: ${{ matrix.part == 'libraries by others' }}
+        with:
+          path: ~/artery
+          key: artery-${{ hashFiles('tools/artery.sh', 'tools/at32-library.sh', 'tools/at32-motor.sh') }}
+      - name: TinyUSB, the SDK of the RP2350, the firmware of the ODrive, library and motor program of Artery
         if: ${{ matrix.part == 'libraries by others' }}
         run: |
           sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi \
@@ -161,6 +167,9 @@ jobs:
           sudo tools/tinyusb.sh
           sudo tools/pico-sdk.sh
           sudo tools/odrive-firmware.sh
+          sudo tools/at32-library.sh ~/artery
+          sudo tools/at32-motor.sh ~/artery
+          sudo chown -R "$USER" ~/artery
       - name: The tool and the firmware of a motor controller by others
         if: ${{ matrix.part == 'foreign firmware' }}
         run: |

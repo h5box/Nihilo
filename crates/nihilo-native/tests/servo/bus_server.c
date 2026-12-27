@@ -150,6 +150,10 @@ void board_to_bus(const uint8_t *bytes, size_t n) {
 void board_to_computer(const uint8_t *bytes, size_t n) {
     to_computer(bytes, n);
 }
+void board_second_switch(bool may_close) {
+    (void)may_close; /* this one has none */
+}
+
 void board_servo_supply(bool on) {
     if (on)
         switch_on();

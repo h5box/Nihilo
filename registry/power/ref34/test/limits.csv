@@ -1,0 +1,26 @@
+# Texas Instruments, SBAS804G, revision G, APRIL 2026
+part,what,pin,low,high,page
+REF3425IDBVR,absolute,EN,-0.3V,,5
+REF3425IDBVR,over-supply,EN,,0.3V,5
+REF3425IDBVR,absolute,IN,-0.3V,13V,5
+REF3425IDBVR,operating,IN,-,12V,5
+REF3425IDBVR,absolute,OUT_S,-0.3V,5.5V,5
+REF3425IDBVR,absolute,OUT_F,-0.3V,5.5V,5
+REF3425IDBVR,operating,OUT_F,,,-
+REF3425IDBVR,amps,,,10mA,5
+REF3425IDBVR,theta-ja,,,122.6C/W,5
+REF3425IDBVR,ambient,,-40C,125C,5
+REF3425IDBVR,esd-hbm,,,2500V,5
+REF3425IDBVR,watts,,,,-
+REF3433IDBVR,absolute,EN,-0.3V,,5
+REF3433IDBVR,over-supply,EN,,0.3V,5
+REF3433IDBVR,absolute,IN,-0.3V,13V,5
+REF3433IDBVR,operating,IN,-,12V,5
+REF3433IDBVR,absolute,OUT_S,-0.3V,5.5V,5
+REF3433IDBVR,absolute,OUT_F,-0.3V,5.5V,5
+REF3433IDBVR,operating,OUT_F,,,-
+REF3433IDBVR,amps,,,10mA,5
+REF3433IDBVR,theta-ja,,,122.6C/W,5
+REF3433IDBVR,ambient,,-40C,125C,5
+REF3433IDBVR,esd-hbm,,,2500V,5
+REF3433IDBVR,watts,,,,-

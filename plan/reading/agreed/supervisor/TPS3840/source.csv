@@ -1,0 +1,55 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,-
+all,title,TPS3840 Nano Power High Input Voltage Supervisor With MR and Programmable Delay,-,-,-,-,1
+all,document,SNVSB03E,-,-,-,-,1
+all,revision,E,-,-,-,-,1
+all,date,MAY 2026,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps3840.pdf,-,-,-,-,-
+all,sha256,052f98de1256ff235b09499ae54008e1113a9f0bd55fe826165c6c0e628020c0,-,-,-,-,-
+all,pages,51,-,-,-,-,-
+all,number,TPS3840DL30DBVR,SOT-23-5,-40C..125C,reel 3000,-,33
+all,number,TPS3840PL30DBVR,SOT-23-5,-40C..125C,reel 3000,output=push-pull,35
+all,number,TPS3840DL16DBVR,SOT-23-5,-40C..125C,reel 3000,threshold=1.6V,33
+all,number,TPS3840DL17DBVR,SOT-23-5,-40C..125C,reel 3000,threshold=1.7V,33
+all,number,TPS3840DL18DBVR,SOT-23-5,-40C..125C,reel 3000,threshold=1.8V,33
+all,number,TPS3840DL19DBVR,SOT-23-5,-40C..125C,reel 3000,threshold=1.9V,33
+all,number,TPS3840DL20DBVR,SOT-23-5,-40C..125C,reel 3000,threshold=2.0V,33
+all,number,TPS3840DL22DBVR,SOT-23-5,-40C..125C,reel 3000,threshold=2.2V,33
+all,number,TPS3840DL24DBVR,SOT-23-5,-40C..125C,reel 3000,threshold=2.4V,33
+all,number,TPS3840DL25DBVR,SOT-23-5,-40C..125C,reel 3000,threshold=2.5V,33
+all,number,TPS3840DL27DBVR,SOT-23-5,-40C..125C,reel 3000,threshold=2.7V,33
+all,number,TPS3840DL28DBVR,SOT-23-5,-40C..125C,reel 3000,threshold=2.8V,33
+all,number,TPS3840DL29DBVR,SOT-23-5,-40C..125C,reel 3000,threshold=2.9V,33
+all,number,TPS3840DL31DBVR,SOT-23-5,-40C..125C,reel 3000,threshold=3.1V,33
+all,number,TPS3840DL35DBVR,SOT-23-5,-40C..125C,reel 3000,threshold=3.5V,34
+all,number,TPS3840DL40DBVR,SOT-23-5,-40C..125C,reel 3000,threshold=4.0V,34
+all,number,TPS3840DL42DBVR,SOT-23-5,-40C..125C,reel 3000,threshold=4.2V,34
+all,number,TPS3840DL44DBVR,SOT-23-5,-40C..125C,reel 3000,threshold=4.4V,34
+all,number,TPS3840DL45DBVR,SOT-23-5,-40C..125C,reel 3000,threshold=4.5V,34
+all,number,TPS3840DL46DBVR,SOT-23-5,-40C..125C,reel 3000,threshold=4.6V,34
+all,number,TPS3840DL49DBVR,SOT-23-5,-40C..125C,reel 3000,threshold=4.9V,34
+all,number,TPS3840PH18DBVR,SOT-23-5,-40C..125C,reel 3000,output=push-pull active=high threshold=1.8V,34
+all,number,TPS3840PH19DBVR,SOT-23-5,-40C..125C,reel 3000,output=push-pull active=high threshold=1.9V,34
+all,number,TPS3840PH27DBVR,SOT-23-5,-40C..125C,reel 3000,output=push-pull active=high threshold=2.7V,34
+all,number,TPS3840PH30DBVR,SOT-23-5,-40C..125C,reel 3000,output=push-pull active=high,34
+all,number,TPS3840PH40DBVR,SOT-23-5,-40C..125C,reel 3000,output=push-pull active=high threshold=4.0V,34
+all,number,TPS3840PH45DBVR,SOT-23-5,-40C..125C,reel 3000,output=push-pull active=high threshold=4.5V,34
+all,number,TPS3840PH49DBVR,SOT-23-5,-40C..125C,reel 3000,output=push-pull active=high threshold=4.9V,34
+all,number,TPS3840PL16DBVR,SOT-23-5,-40C..125C,reel 3000,output=push-pull threshold=1.6V,34
+all,number,TPS3840PL18DBVR,SOT-23-5,-40C..125C,reel 3000,output=push-pull threshold=1.8V,35
+all,number,TPS3840PL20DBVR,SOT-23-5,-40C..125C,reel 3000,output=push-pull threshold=2.0V,35
+all,number,TPS3840PL25DBVR,SOT-23-5,-40C..125C,reel 3000,output=push-pull threshold=2.5V,35
+all,number,TPS3840PL26DBVR,SOT-23-5,-40C..125C,reel 3000,output=push-pull threshold=2.6V,35
+all,number,TPS3840PL27DBVR,SOT-23-5,-40C..125C,reel 3000,output=push-pull threshold=2.7V,35
+all,number,TPS3840PL28DBVR,SOT-23-5,-40C..125C,reel 3000,output=push-pull threshold=2.8V,35
+all,number,TPS3840PL29DBVR,SOT-23-5,-40C..125C,reel 3000,output=push-pull threshold=2.9V,35
+all,number,TPS3840PL31DBVR,SOT-23-5,-40C..125C,reel 3000,output=push-pull threshold=3.1V,35
+all,number,TPS3840PL33DBVR,SOT-23-5,-40C..125C,reel 3000,output=push-pull threshold=3.3V,35
+all,number,TPS3840PL34DBVR,SOT-23-5,-40C..125C,reel 3000,output=push-pull threshold=3.4V,35
+all,number,TPS3840PL40DBVR,SOT-23-5,-40C..125C,reel 3000,output=push-pull threshold=4.0V,35
+all,number,TPS3840PL41DBVR,SOT-23-5,-40C..125C,reel 3000,output=push-pull threshold=4.1V,35
+all,number,TPS3840PL42DBVR,SOT-23-5,-40C..125C,reel 3000,output=push-pull threshold=4.2V,35
+all,number,TPS3840PL43DBVR,SOT-23-5,-40C..125C,reel 3000,output=push-pull threshold=4.3V,35
+all,number,TPS3840PL44DBVR,SOT-23-5,-40C..125C,reel 3000,output=push-pull threshold=4.4V,36
+all,number,TPS3840PL45DBVR,SOT-23-5,-40C..125C,reel 3000,output=push-pull threshold=4.5V,36
+all,number,TPS3840PL48DBVR,SOT-23-5,-40C..125C,reel 3000,output=push-pull threshold=4.8V,36

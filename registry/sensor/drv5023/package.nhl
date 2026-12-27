@@ -1,0 +1,45 @@
+package "1.0.0"
+brief "Hall switch for a south pole, 2.5 V to 38 V, operates at 6.9 mT, open drain, SOT-23-3; and 1 more"
+
+use model/hall
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLIS151, revision G,
+// SEPTEMBER 2016.
+part Drv5023 {
+    class sensor
+    brief "DRV5023, Hall switch for a south pole, 2.5 V to 38 V, operates at 6.9 mT, open drain, SOT-23-3; and 1 more"
+    param operate number
+    param release number
+    param operate-least number
+    param operate-most number
+    param release-least number
+    param release-most number
+    catalog "drv5023.csv"
+    pin 1 VCC power-in draws 3.5mA operating 2.5V..38V absolute -22V..40V
+    pin 2 OUT open-drain supply VCC drive 50ohm absolute -0.5V..40V max 30mA operating 0V..38V
+    pin 3 GND ground
+    param either number 0
+    param delay time 13us
+    param starts time 35us
+    param takes current 2.7mA
+    stimulus field 0 -500..500 bench -30..30 "field through the chip in mT, positive with a south pole above it"
+    stimulus threshold 0 -1..1 bench -1..1 "-1: the most sensitive piece of the datasheet, 1: the least"
+    stimulus begins 0 0..1 bench 0..1 "whether it comes on low, 1, or open, 0, while the field lies between its two points"
+    need decoupling VCC 100nF within 5mm
+    need pull-up OUT 10k
+    assumes "Which way its output comes on while the field lies between its two points no document says: that is the stimulus `begins`."
+    assumes "Left out: the short pulse with which its output tells after the start that it is valid, its limit of the current, noise, and that the points of one piece move with the temperature."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The supply at which it begins to work is an estimate, a twentieth below the lowest."
+    behavior "model/hall/hall.c" { symbol hall_model; supply VCC on 2.38V off 2.25V }
+    rating { watts 0.37W; theta-ja 333.2C/W; theta-jb 66.9C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2500V }
+    source {
+        maker "Texas Instruments"; datasheet "https://www.ti.com/lit/ds/symlink/drv5023.pdf"
+    }
+    // No opening: a magnetic field goes through the case.
+    footprint "SOT-23-3" {
+        sot 3 pitch 0.95mm span 2.1mm pad 1.3mm x 0.6mm rect
+        pin1 -2.2mm 0.95mm
+    }
+    body 1.3mm x 2.92mm x 1.12mm color "#202020"
+}

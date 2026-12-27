@@ -1,0 +1,62 @@
+part,item,least,typical,most,condition,page
+all,outputs,-,2x,-,-,1
+all,arrangement,-,half-bridge,-,-,1
+all,control,-,two,-,-,13
+all,inverted,-,none,-,-,16
+all,interlock,-,yes,-,-,14
+all,dead_time,-,-,-,-,-
+all,source_current,-,3.0A,-,-,6
+all,sink_current,-,3.0A,-,-,6
+all,pullup_ohms,-,-,-,-,-
+all,pulldown_ohms,-,-,-,-,-
+all,rise_time,-,12ns,-,cl=1800pF,6
+all,fall_time,-,10ns,-,cl=1800pF,6
+all,delay_on,-,16ns,30ns,-,6
+all,delay_off,-,16ns,30ns,-,6
+all,delay_match,-,1ns,7ns,-,6
+all,boot_lockout_rise,3.3V,3.7V,4.4V,-,5
+all,boot_lockout_fall,3.0V,3.3V,4.1V,-,5
+all,boot_lockout_hysteresis,-,0.3V,-,-,5
+all,boot_operating,5.5V,-,16V,-,4
+all,supply_current,-,0.3mA,0.4mA,-,5
+all,boot_current,-,0.2mA,0.4mA,-,5
+all,boot_diode,-,yes,-,-,6
+all,boot_diode_voltage,-,0.55V,0.85V,if=100uA,6
+all,boot_diode_voltage,-,0.88V,1.0V,if=80mA,6
+all,input_high,-,-,-,-,-
+all,input_low,-,-,-,-,-
+UCC27282DRCR,input_rise,1.9V,2.1V,2.4V,pin=HI vcc=12V,5
+UCC27282DRCR,input_rise,1.9V,2.1V,2.4V,pin=LI vcc=12V,5
+UCC27282DRCR,input_rise,-,1.54V,2.0V,pin=EN vcc=12V,5
+UCC27282DRCR,input_fall,0.9V,1.1V,1.3V,pin=HI vcc=12V,5
+UCC27282DRCR,input_fall,0.9V,1.1V,1.3V,pin=LI vcc=12V,5
+UCC27282DRCR,input_fall,0.7V,1.21V,-,pin=EN vcc=12V,5
+UCC27282DRCR,input_ohms,100kohm,250kohm,350kohm,pin=HI,5
+UCC27282DRCR,input_ohms,100kohm,250kohm,350kohm,pin=LI,5
+UCC27282DRCR,input_ohms,-,250kohm,-,pin=EN,5
+UCC27282DRCR,input_pull,-,down,-,pin=HI,5
+UCC27282DRCR,input_pull,-,down,-,pin=LI,5
+UCC27282DRCR,input_pull,-,down,-,pin=EN,5
+all,input_current,-,-,-,-,-
+all,lockout_rise,4.7V,5.0V,5.4V,-,5
+all,lockout_fall,4.2V,4.5V,4.9V,-,5
+all,lockout_hysteresis,-,0.5V,-,-,5
+UCC27282DRCR,theta_jb,-,21.3C/W,-,-,5
+UCC27282DRCR,theta_jc_bottom,-,4.4C/W,-,-,5
+all,junction_most,-,-,150C,-,4
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,VDD,-,pin=LO,4
+all,counts_from,-,HB,-,pin=HO,4
+all,counts_from,-,HS,-,pin=HB,4
+UCC27282DR,input_rise,1.9V,2.1V,2.4V,pin=HI vcc=12V,5
+UCC27282DR,input_rise,1.9V,2.1V,2.4V,pin=LI vcc=12V,5
+UCC27282DR,input_fall,0.9V,1.1V,1.3V,pin=HI vcc=12V,5
+UCC27282DR,input_fall,0.9V,1.1V,1.3V,pin=LI vcc=12V,5
+UCC27282DR,input_ohms,100kohm,250kohm,350kohm,pin=HI,5
+UCC27282DR,input_ohms,100kohm,250kohm,350kohm,pin=LI,5
+UCC27282DR,input_pull,-,down,-,pin=HI,5
+UCC27282DR,input_pull,-,down,-,pin=LI,5
+UCC27282DR,theta_jb,-,63.1C/W,-,-,5
+UCC27282DR,theta_jc_bottom,-,-,-,-,-

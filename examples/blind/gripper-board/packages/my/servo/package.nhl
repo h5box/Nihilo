@@ -8,6 +8,7 @@ use firmware/sts-servo
 part OwnedServo {
     class harness
     brief "Feetech STS3215-C018, 12 V, 2.94 Nm, belongs to the customer"
+    plug "5264-3P" SIGNAL VCC GND
     param id number 1
     param angle number 0
     param volts_max voltage 14V

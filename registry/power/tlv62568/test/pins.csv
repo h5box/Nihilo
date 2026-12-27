@@ -1,0 +1,6 @@
+part,pad,name,kind
+Tlv62568,1,EN,input
+Tlv62568,2,GND,ground
+Tlv62568,3,SW,power-out
+Tlv62568,4,VIN,power-in
+Tlv62568,5,FB,analog

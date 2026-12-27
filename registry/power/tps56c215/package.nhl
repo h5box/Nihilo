@@ -1,0 +1,104 @@
+package "1.0.0"
+brief "Step-down, 17 V, 12 A, VQFN-HR-18"
+
+use model/converter
+use model/step-down
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSD05, revision H, JUNE
+// 2025.
+part Tps56c215 {
+    class regulator
+    brief "TPS56C215RNNR, step-down, 17 V, 12 A, VQFN-HR-18"
+    pin 1 BOOT analog supply SW absolute -0.3V..25.5V over-supply 6.5V required
+    pin 2 11 VIN power-in operating 3.8V..17V absolute -0.3V..20V
+    pin 3 4 5 8 9 10 PGND ground
+    pin 6 7 SW power-out absolute ..19V required
+    pin 12 AGND ground
+    pin 13 FB analog absolute -0.3V..6.5V required
+    pin 14 SS analog absolute -0.3V..6.5V required
+    pin 15 EN input vih 1.3V vil 1.02V absolute -0.3V..6.5V
+    pin 16 PGOOD open-drain absolute -0.3V..6.5V optional
+    pin 17 VREG5 power-out operating 4.58V..4.83V absolute -0.3V..6V
+    pin 18 MODE analog absolute -0.3V..6.5V required
+    param feedback voltage 600mV
+    param hertz frequency 400kHz
+    param gain number 81.1
+    param lag time 89.5us
+    param coil inductance 2.4uH
+    param most current 0A
+    param most_after current 13.8A
+    param least current 1.2A
+    param rise time 1ms
+    param patience time 50us
+    param rest time 16.8ms
+    param shortest time 60ns
+    param widest number 0.876
+    param good_fall number 0.84
+    param good_rise number 0.93
+    param quiet current 146uA
+    param rest_amps current 9.3uA
+    param edge time 10ns
+    param charge number 4.8e-08
+    param high resistance 7.8mohm
+    param low resistance 3.2mohm
+    param slow current 6uA
+    param slow_share number 1
+    need decoupling VIN 22uF within 5mm
+    need decoupling BOOT to SW 100nF within 5mm
+    need decoupling VREG5 4.7uF within 4mm
+    assumes "The lowest voltage of SW is left out: the lower switch carries the current of the coil below ground between two pulses."
+    assumes "The document has 88 uF at its input, several side by side: asked for is one of 22 uF beside the part, the others are up to whoever uses it."
+    assumes "Left out: that PGOOD also tells an output that is too high."
+    assumes "The divider from VREG5 to MODE and ground chooses frequency and limit, read once when the supply comes, as on page 17: 300 and 5.1 kohm: 400 kHz, 11.5 A; 200 and 10 kohm: 400 kHz, 13.8 A; 160 and 20 kohm: 800 kHz, 11.5 A; 120 and 20 kohm: 800 kHz, 13.8 A; 200 and 51 kohm: 1200 kHz, 11.5 A; 180 and 51 kohm: 1200 kHz, 13.8 A; 150 and 51 kohm: 400 kHz, 11.5 A; 120 and 51 kohm: 400 kHz, 13.8 A; 91 and 51 kohm: 800 kHz, 11.5 A; 82 and 51 kohm: 800 kHz, 13.8 A; 62 and 51 kohm: 1200 kHz, 11.5 A; 51 and 51 kohm: 1200 kHz, 13.8 A."
+    assumes "Left out: that the coil runs backwards with little load in the first half of these choices; the model lets go when the coil is empty in all of them."
+    assumes "Left out: that it switches off at 160 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "It starts and stops by its inner supply VREG5, which follows VIN below 4.7 V: with less than some 4.5 V at VIN it needs 5 V from outside at VREG5, which this model does not know. That it rests 14 times its soft start after a short is counted with the soft start inside, 1.2 ms."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 81.1 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 48 nC)."
+    assumes "What an open EN rises to is an estimate."
+    assumes "That a voltage at MODE counts for the choice that lies closest is an estimate."
+    model {
+        bridge stage VIN HALF PGND hertz 400kHz ron_high 2.8mohm ron_low 1mohm vf 0.8V on 0
+        resistor sense HALF SW ohms 5mohm
+        capacitor node SW PGND farads 100pF esr 200ohm
+        load self VIN PGND amps 9.3uA volts_min 1V
+        ldo inner VIN VREG5 PGND EN volts 4.7V dropout_ohms 2ohm limit 150mA iq 0A en_volts 1.02V out_ohms 1ohm
+        resistor boot BOOT SW ohms 1Mohm
+        load slow VIN SS amps 0A volts_min 1V
+        resistor slow_drain SS PGND ohms 1kohm
+        supply en_high EN PGND volts 1.95V ohms 1Mohm
+        switch discharge SW PGND ron 500ohm roff 1Gohm
+    }
+    behavior "modes.c" { symbol step_down_model; supply VIN on 4.25V off 3.52V }
+    rating { watts 4.2W; amps 12A; theta-ja 29.5C/W; theta-jb 0.5C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS56C215RNNR"; lcsc "C473372"
+        cpl 0deg guessed
+        price 1.4425USD; price 1.2064USD from 10; price 1.0769USD from 30
+        price 0.9311USD from 100; price 0.8802USD from 500; price 0.8507USD from 1000
+        as-of "2026-10-18"; datasheet "https://www.ti.com/lit/ds/symlink/tps56c215.pdf"
+    }
+    footprint "VQFN-HR-18" {
+        pad 1 rect 0.6mm x 0.25mm at -1.65mm 0.8mm
+        pad 2 rect 1.15mm x 0.4mm at -1.375mm 0.225mm
+        pad 3 rect 1.15mm x 0.25mm at -1.375mm -0.425mm
+        pad 4 rect 1.15mm x 0.25mm at -1.375mm -0.975mm
+        pad 5 rect 1.15mm x 0.25mm at -1.375mm -1.525mm
+        pad 6 rect 0.3mm x 2.6mm at -0.3mm -0.775mm
+        pad 7 rect 0.3mm x 2.6mm at 0.3mm -0.775mm
+        pad 8 rect 1.15mm x 0.25mm at 1.375mm -1.525mm
+        pad 9 rect 1.15mm x 0.25mm at 1.375mm -0.975mm
+        pad 10 rect 1.15mm x 0.25mm at 1.375mm -0.425mm
+        pad 11 rect 1.15mm x 0.4mm at 1.375mm 0.225mm
+        pad 12 rect 0.6mm x 0.25mm at 1.65mm 0.8mm
+        pad 13 rect 0.25mm x 0.6mm at 1.25mm 1.525mm
+        pad 14 rect 0.25mm x 0.6mm at 0.75mm 1.525mm
+        pad 15 rect 0.25mm x 0.6mm at 0.25mm 1.525mm
+        pad 16 rect 0.25mm x 0.6mm at -0.25mm 1.525mm
+        pad 17 rect 0.25mm x 0.6mm at -0.75mm 1.525mm
+        pad 18 rect 0.25mm x 0.6mm at -1.25mm 1.525mm
+        pin1 -2.65mm 0.8mm
+    }
+    body 3.5mm x 3.5mm x 1mm color "#202020"
+}

@@ -3,7 +3,7 @@ S2B-PH-SM4-TB(LF)(SN),pads,-,4x,-,3
 all,pitch,-,2mm,-,3
 all,span,-,-,-,-
 all,span_along,-,-,-,-
-all,lead_length,-,?,-,1
+all,lead_length,-,1mm,-,1
 all,lead_width,-,-,-,-
 all,body_across,-,?,-,1
 S2B-PH-SM4-TB(LF)(SN),body_along,-,7.9mm,-,3

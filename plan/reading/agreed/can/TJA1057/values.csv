@@ -1,0 +1,65 @@
+part,item,least,typical,most,condition,page
+TJA1057GT/3,data_rate,-,-,5Mbit/s,-,1
+TJA1057GT,data_rate,-,-,5Mbit/s,-,1
+all,modes,-,silent,-,-,6
+all,dominant_h,2.75V,3.5V,4.5V,-,10
+all,dominant_l,0.5V,1.5V,2.25V,-,10
+all,dominant_difference,1.5V,-,3V,-,10
+all,recessive,2V,-,3V,-,10
+all,recessive_difference,-50mV,-,50mV,-,10
+all,receiver_threshold,0.5V,-,0.9V,-,10
+all,receiver_hysteresis,50mV,-,300mV,-,11
+all,common_range,-12V,-,12V,-,10
+all,bus_ohms,9kohm,15kohm,28kohm,-,11
+all,bus_leakage,-,-,5uA,-,11
+all,bus_short,-,70mA,100mA,-,11
+all,delay_dominant,-,65ns,105ns,-,12
+all,delay_recessive,-,90ns,105ns,-,12
+all,delay_receive_dominant,-,60ns,115ns,-,12
+all,delay_receive_recessive,-,65ns,135ns,-,12
+all,loop_delay,50ns,-,230ns,-,12
+all,dominant_timeout,0.8ms,3ms,6.5ms,-,12
+all,bus_capacitance,-,-,20pF,-,11
+all,current_dominant,20mA,45mA,70mA,-,9
+all,current_recessive,2mA,5mA,10mA,-,9
+all,current_standby,0.1mA,-,1.2mA,-,9
+TJA1057GT/3,io_current,-,110uA,320uA,-,9
+all,lockout,3.5V,4V,4.3V,-,9
+TJA1057GT/3,input_high,2V,-,-,pin=S vcc=2.91V..5.5V,10
+TJA1057GT/3,input_high,2V,-,-,pin=TXD vcc=2.91V..5.5V,10
+TJA1057GT/3,input_low,-,-,0.8V,pin=S vcc=2.91V..5.5V,10
+TJA1057GT/3,input_low,-,-,0.8V,pin=TXD vcc=2.91V..5.5V,10
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,-,-,-,-
+all,input_pull,-,up,-,pin=S,6
+all,input_pull,-,up,-,pin=TXD,6
+all,input_current,-,-,15uA,pin=S,10
+all,input_current,-,-,260uA,pin=TXD,10
+all,theta_jb,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,8
+all,shutdown_temperature,-,185C,-,-,11
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+TJA1057GT/3,counts_from,-,VIO,-,pin=TXD,8
+TJA1057GT/3,counts_from,-,VIO,-,pin=RXD,8
+TJA1057GT/3,counts_from,-,VIO,-,pin=S,8
+all,counts_from,-,CANL,-,pin=CANH,8
+TJA1057GT,io_current,-,-,-,-,-
+TJA1057T,io_current,-,-,-,-,-
+TJA1057GT,input_high,2V,-,-,pin=S vcc=4.5V..5.5V,10
+TJA1057T,input_high,2V,-,-,pin=S vcc=4.5V..5.5V,10
+TJA1057GT,input_high,2V,-,-,pin=TXD vcc=4.5V..5.5V,10
+TJA1057T,input_high,2V,-,-,pin=TXD vcc=4.5V..5.5V,10
+TJA1057GT,input_low,-,-,0.8V,pin=S vcc=4.5V..5.5V,10
+TJA1057T,input_low,-,-,0.8V,pin=S vcc=4.5V..5.5V,10
+TJA1057GT,input_low,-,-,0.8V,pin=TXD vcc=4.5V..5.5V,10
+TJA1057T,input_low,-,-,0.8V,pin=TXD vcc=4.5V..5.5V,10
+TJA1057GT,counts_from,-,VCC,-,pin=TXD,8
+TJA1057T,counts_from,-,VCC,-,pin=TXD,8
+TJA1057GT,counts_from,-,VCC,-,pin=RXD,8
+TJA1057T,counts_from,-,VCC,-,pin=RXD,8
+TJA1057GT,counts_from,-,VCC,-,pin=S,8
+TJA1057T,counts_from,-,VCC,-,pin=S,8
+TJA1057T,data_rate,-,-,1Mbit/s,-,1

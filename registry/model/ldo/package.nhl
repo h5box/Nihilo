@@ -1,0 +1,2 @@
+package "1.0.0"
+brief "Regulators whose output is emptied through a resistor while they are switched off"

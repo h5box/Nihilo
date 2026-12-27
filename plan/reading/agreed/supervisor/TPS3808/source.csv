@@ -1,0 +1,31 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS3808 Low-Quiescent-Current, Programmable-Delay Supervisory Circuit",-,-,-,-,1
+all,document,SBVS050N,-,-,-,-,1
+all,revision,N,-,-,-,-,1
+all,date,AUGUST 2026,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps3808.pdf,-,-,-,-,-
+all,sha256,b25476cfb25be6ec75733b5a468123cc01a57996e4d75981cef11523876b0c83,-,-,-,-,-
+all,pages,39,-,-,-,-,-
+all,number,TPS3808G01DBVR,SOT-23-6,-40C..125C,reel 3000,-,19
+all,number,TPS3808G33DBVR,SOT-23-6,-40C..125C,reel 3000,threshold=3.07V,22
+all,number,TPS3808G01DBVT,SOT-23-6,-40C..125C,reel 250,-,19
+all,number,TPS3808G09DBVR,SOT-23-6,-40C..125C,reel 3000,threshold=0.84V,19
+all,number,TPS3808G09DBVT,SOT-23-6,-40C..125C,reel 250,threshold=0.84V,19
+all,number,TPS3808G125DBVR,SOT-23-6,-40C..125C,reel 3000,threshold=1.16V,19
+all,number,TPS3808G125DBVT,SOT-23-6,-40C..125C,reel 250,threshold=1.16V,19
+all,number,TPS3808G12DBVR,SOT-23-6,-40C..125C,reel 3000,threshold=1.12V,20
+all,number,TPS3808G12DBVT,SOT-23-6,-40C..125C,reel 250,threshold=1.12V,20
+all,number,TPS3808G15DBVR,SOT-23-6,-40C..125C,reel 3000,threshold=1.40V,20
+all,number,TPS3808G15DBVT,SOT-23-6,-40C..125C,reel 250,threshold=1.40V,20
+all,number,TPS3808G18DBVR,SOT-23-6,-40C..125C,reel 3000,threshold=1.67V,20
+all,number,TPS3808G18DBVT,SOT-23-6,-40C..125C,reel 250,threshold=1.67V,21
+all,number,TPS3808G19DBVR,SOT-23-6,-40C..125C,reel 3000,threshold=1.77V,21
+all,number,TPS3808G19DBVT,SOT-23-6,-40C..125C,reel 250,threshold=1.77V,21
+all,number,TPS3808G25DBVR,SOT-23-6,-40C..125C,reel 3000,threshold=2.33V,21
+all,number,TPS3808G25DBVT,SOT-23-6,-40C..125C,reel 250,threshold=2.33V,21
+all,number,TPS3808G30DBVR,SOT-23-6,-40C..125C,reel 3000,threshold=2.79V,21
+all,number,TPS3808G30DBVT,SOT-23-6,-40C..125C,reel 250,threshold=2.79V,22
+all,number,TPS3808G33DBVT,SOT-23-6,-40C..125C,reel 250,threshold=3.07V,22
+all,number,TPS3808G50DBVR,SOT-23-6,-40C..125C,reel 3000,threshold=4.65V,22
+all,number,TPS3808G50DBVT,SOT-23-6,-40C..125C,reel 250,threshold=4.65V,22

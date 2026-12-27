@@ -1,0 +1,4 @@
+part,what,pin,low,high,page
+all,watts,,-,500mW,1
+all,theta-ja,,-,250C/W,1
+all,junction,,-55C,150C,1

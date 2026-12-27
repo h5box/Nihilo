@@ -167,6 +167,11 @@ struct Unit {
     spare: bool,
 }
 
+/// How the linker scripts know the n-th file of the program.
+fn program_file(n: usize) -> String {
+    format!("program-{n:03}.o")
+}
+
 struct Job<'a> {
     p: &'a Project,
     mcu: &'a McuInfo,
@@ -194,7 +199,7 @@ impl Job<'_> {
             Some(_) => self.with_lines(&units, &flags)?,
             None => self.compile(&units, &flags)?,
         };
-        let objects: Vec<PathBuf> = built.iter().map(|b| b.path.clone()).collect();
+        let objects = self.called(&units, &built)?;
         let some = |spare: bool| units.iter().zip(&objects).filter(move |(u, _)| u.spare == spare).map(|(_, o)| o.clone());
         let elf = self.cc.program(&Vec::from_iter(some(false)), &self.link_flags(&others.script, &others.routines, some(true)), "elf");
         let elf = elf.map_err(|e| explain::linking(e, self, &units, &objects))?;
@@ -213,6 +218,22 @@ impl Job<'_> {
         Ok(f)
     }
 
+    /// The objects as the linker gets them: those of the user under names that a linker script can tell from the others.
+    fn called(&self, units: &[Unit], built: &[Built]) -> Result<Vec<PathBuf>, Diag> {
+        let mut users = Vec::new();
+        for b in units.iter().zip(built).filter(|(u, _)| u.of_user).map(|(_, b)| b) {
+            let bytes = std::fs::read(&b.path).map_err(|e| Diag::error("T001", format!("cannot read {}: {e}", b.path.display())))?;
+            users.push((program_file(users.len()), bytes));
+        }
+        let dir = self.cc.directory(users)?;
+        let mut number = 0..;
+        let mut place = |u: &Unit, b: &Built| match u.of_user {
+            true => number.next().map_or_else(|| b.path.clone(), |n: usize| dir.join(program_file(n))),
+            false => b.path.clone(),
+        };
+        Ok(units.iter().zip(built).map(|(u, b)| place(u, b)).collect())
+    }
+
     /// Arguments for clang. With `marked`, it reports each use of the value of a
     /// part.
     fn flags(&self, origins: &[PathBuf], marked: bool) -> Result<Vec<String>, Diag> {
@@ -223,7 +244,8 @@ impl Job<'_> {
                      -Wall -Wextra -Werror=date-time";
         flags.extend(fixed.split_whitespace().map(String::from));
         flags.extend(self.mcu.cflags.iter().cloned());
-        if self.texts().any(|t| t.contains("_FILE")) {
+        const OF_FILES: [&str; 3] = ["__FILE", "__BASE_FILE", "__builtin_FILE"];
+        if self.texts().any(|t| OF_FILES.iter().any(|name| t.contains(name))) {
             // For __FILE__ and its relatives: the directories have other names
             // after each change, and on each machine.
             for dir in origins {
@@ -240,7 +262,8 @@ impl Job<'_> {
 
     fn link_flags(&self, script: &Path, routines: &Path, spare: impl Iterator<Item = PathBuf>) -> Vec<String> {
         let mut flags = target(self.mcu);
-        flags.extend(["-nostdlib", "-fuse-ld=lld", "-Wl,--gc-sections"].map(String::from));
+        // -O0: strings stay with the file that has them. Joined ones lie in the order of their hashes, and one more would move them all.
+        flags.extend(["-nostdlib", "-fuse-ld=lld", "-Wl,--gc-sections", "-Wl,-O0"].map(String::from));
         flags.extend(self.mcu.cflags.iter().cloned());
         // For scripts that include others.
         for dir in script.parent().into_iter().chain([routines]) {

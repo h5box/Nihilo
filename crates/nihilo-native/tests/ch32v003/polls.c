@@ -190,6 +190,9 @@ void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait) {
     restart(reached);
 }
 
+void nh_core_passes(nh_part *p) {
+    (void)p;
+}
 void nh_core_resume(nh_part *p, nh_time delay) {
     nh_time reached = core_time(), now = nh_now(p);
     CHECK(core_is == HERE);

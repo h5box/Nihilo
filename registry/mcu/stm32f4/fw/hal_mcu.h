@@ -66,7 +66,8 @@
  *
  * Deep sleep (hal_sleep.h): 0.28 mA (DS8626 table 23), and what the pins, the DACs and the inputs behind them draw.
  * hal_motor.h keeps the converters on, and they draw too; without it they are off, and the next reading starts
- * them again.
+ * them again. Each sleep takes 90 uC more with a crystal, whatever its length: simulated, one of 10 ms after the
+ * other against 100 ms.
  * LSI gives the time, measured anew against the fast clock before each sleep, which takes 2 ms of it:
  * hal_millis() stays right to some 0.1 %, as far as that clock is and the temperature does not change during a
  * sleep. Where a crystal takes longer to start than the last time the sleep is longer by that, as is the first one.

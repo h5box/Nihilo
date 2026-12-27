@@ -1,0 +1,13 @@
+# Texas Instruments, SLUSAY4D, revision D, MARCH 2012-REVISED DECEMBER 2014
+part,what,pin,low,high,page
+Ucc27517,absolute,VDD,-0.3V,20V,5
+Ucc27517,operating,VDD,4.5V,18V,5
+Ucc27517,absolute,INP,-0.3V,20V,5
+Ucc27517,absolute,INN,-0.3V,20V,5
+Ucc27517,absolute,OUT,-0.3V,,5
+Ucc27517,over-supply,OUT,,0.3V,5
+Ucc27517,watts,,,,-
+Ucc27517,theta-ja,,,217.6C/W,5
+Ucc27517,junction,,-40C,140C,5
+Ucc27517,ambient,,-40C,140C,27
+Ucc27517,esd-hbm,,,4000V,5

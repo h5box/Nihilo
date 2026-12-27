@@ -1,0 +1,7 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Example Works,-,-,-,-,1
+all,document,X-1,-,-,-,-,1
+all,revision,A,-,-,-,-,1
+all,date,May 2024,-,-,-,-,1
+all,address,https://example.com/x.pdf,-,-,-,-,-
+all,number,CELL1T,SO-8,-40C..85C,reel 3000,-,1

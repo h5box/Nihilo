@@ -1,0 +1,8 @@
+part,what,pin,low,high,page
+all,absolute,VDD,-0.3V,7V,1
+all,absolute,RESET MR,-0.3V,7V,1
+all,operating,VDD,1.5V,6.5V,1
+all,watts,,-,-,-
+all,theta-ja,,-,200C/W,1
+all,junction,,-40C,125C,1
+all,esd-hbm,,-,2kV,1

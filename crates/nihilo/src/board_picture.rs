@@ -4,6 +4,7 @@
 use nihilo_geom::surface::{openings, printed};
 use nihilo_geom::{Shape, bounds, copper, edges, place};
 use nihilo_ir::*;
+use std::collections::BTreeMap;
 
 /// White rim of the picture.
 pub const MARGIN_MM: f64 = 1.0;
@@ -182,19 +183,48 @@ pub fn inside(d: &Design, l: &Layout, layer: Copper, scale: f64) -> Vec<u8> {
 
 impl Canvas {
     fn png(self) -> Vec<u8> {
-        let (width, height) = (self.width, self.height);
-        let c = self;
-        let bytes: Vec<u8> = c.pixels.iter().flatten().map(|v| (v * 255.0).round().clamp(0.0, 255.0) as u8).collect();
-        let mut out = Vec::new();
-        let mut e = png::Encoder::new(&mut out, width as u32, height as u32);
-        e.set_color(png::ColorType::Rgb);
-        e.set_depth(png::BitDepth::Eight);
-        // Writing to memory does not fail.
-        let mut writer = e.write_header().expect("a valid header");
-        writer.write_image_data(&bytes).expect("as many pixels as announced");
-        writer.finish().expect("the end of the file");
-        out
+        encode(self.width, self.height, &self.pixels)
     }
+}
+
+/// A PNG file of these pixels, row by row from the top.
+pub fn encode(width: usize, height: usize, pixels: &[Rgb]) -> Vec<u8> {
+    let bytes: Vec<u8> = pixels.iter().flatten().map(|v| (v * 255.0).round().clamp(0.0, 255.0) as u8).collect();
+    let mut out = Vec::new();
+    let mut e = png::Encoder::new(&mut out, width as u32, height as u32);
+    e.set_color(png::ColorType::Rgb);
+    e.set_depth(png::BitDepth::Eight);
+    // Writing to memory does not fail.
+    let mut writer = e.write_header().expect("a valid header");
+    writer.write_image_data(&bytes).expect("as many pixels as announced");
+    writer.finish().expect("the end of the file");
+    out
+}
+
+/// The same for a drawing of few colours, a third as large: the 256 that it has most of, and for each other the nearest of them.
+pub fn encode_drawing(width: usize, height: usize, pixels: &[Rgb]) -> Vec<u8> {
+    let all: Vec<[u8; 3]> = pixels.iter().map(|p| p.map(|v| (v * 255.0).round().clamp(0.0, 255.0) as u8)).collect();
+    let mut count: BTreeMap<[u8; 3], usize> = BTreeMap::new();
+    all.iter().for_each(|c| *count.entry(*c).or_default() += 1);
+    let mut colours: Vec<([u8; 3], usize)> = count.iter().map(|(c, n)| (*c, *n)).collect();
+    // The sort keeps the order of those that are there as often.
+    colours.sort_by_key(|c| std::cmp::Reverse(c.1));
+    colours.truncate(256);
+    let far = |a: &[u8; 3], b: &[u8; 3]| (0..3).map(|i| (i32::from(a[i]) - i32::from(b[i])).pow(2)).sum::<i32>();
+    let nearest = |c: &[u8; 3]| (0..colours.len()).min_by_key(|i| far(c, &colours[*i].0)).unwrap_or(0) as u8;
+    let place: BTreeMap<[u8; 3], u8> = count.keys().map(|c| (*c, nearest(c))).collect();
+    let which: Vec<u8> = all.iter().map(|c| place[c]).collect();
+    let mut out = Vec::new();
+    let mut e = png::Encoder::new(&mut out, width as u32, height as u32);
+    e.set_color(png::ColorType::Indexed);
+    e.set_depth(png::BitDepth::Eight);
+    e.set_palette(colours.iter().flat_map(|c| c.0).collect::<Vec<u8>>());
+    e.set_compression(png::Compression::High);
+    // Writing to memory does not fail.
+    let mut writer = e.write_header().expect("a valid header");
+    writer.write_image_data(&which).expect("as many pixels as announced");
+    writer.finish().expect("the end of the file");
+    out
 }
 
 fn canvas(d: &Design, from: Face, scale: f64) -> (View, Canvas) {

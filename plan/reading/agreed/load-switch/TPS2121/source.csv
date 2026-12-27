@@ -8,6 +8,6 @@ all,address,https://www.ti.com/lit/ds/symlink/tps2121.pdf,-,-,-,-,-
 all,sha256,b2f5950f596dc2c4ca33e4ebac27fd35e4dcc68ea63e173466123e1118e91a06,-,-,-,-,-
 all,pages,45,-,-,-,-,-
 all,number,TPS2121RUXR,VQFN-HR-12,-40C..125C,reel 3000,-,41
-all,number,TPS2120YFPR,DSBGA-20,-40C..125C,reel 3000,?,41
+all,number,TPS2120YFPR,DSBGA-20,-40C..125C,reel 3000,amps=3A,41
 all,number,TPS2121RUXT,VQFN-HR-12,-40C..125C,reel 250,-,41
-all,number,TPS2120YFPT,DSBGA-20,-40C..125C,reel 250,?,41
+all,number,TPS2120YFPT,DSBGA-20,-40C..125C,reel 250,amps=3A,41

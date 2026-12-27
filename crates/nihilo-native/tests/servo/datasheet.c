@@ -289,6 +289,11 @@ static void the_middle_can_be_anywhere(void) {
     CHECK(get(&c, STS_POSITION) == 2148);
     put(&c, STS_OFFSET, 2, 100);
     CHECK(get(&c, STS_POSITION) == 1948);
+    /* The table that Waveshare has on its pages since: 4096..6143 are 2048..4095, 6144..8191 are -2048..-4095. */
+    put(&c, STS_OFFSET, 2, 4096 + 100);
+    CHECK(get(&c, STS_POSITION) == ((2048 - 2148) & 4095));
+    put(&c, STS_OFFSET, 2, 6144 + 100);
+    CHECK(get(&c, STS_POSITION) == ((2048 + 2148) & 4095));
 }
 
 /* [M]: behind the open lock the registers in front of 40 outlast a loss of supply, the others never do. */

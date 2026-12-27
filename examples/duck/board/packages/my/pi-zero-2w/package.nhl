@@ -117,6 +117,7 @@ part PiZero2W {
     stimulus amps 0.35A 0.1A..1.2A passing "current that the computer takes from 5 V"
     stimulus program 0 0..1 "1: the program that walks runs, 0: whoever types at the console is the program" 
     stimulus swing 0 0..90 "how far the goals of the legs go to and fro, in degrees; those of the neck go a quarter as far"
+    stimulus lets_go 0 0..2 "its program tells all joints to go loose and sends no goals until this is 0 again; 1: in one packet, 2: one joint after the other"
     stimulus quickest 1000 1..1000 "a joint that is faster is a jerk, in degrees a second"
     stimulus quack 0 0..1 "it plays a tone of 1 kHz"
     model {

@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,VDD,power-in
+all,2,HI,input
+all,3,LI,input
+all,4,VSS,ground
+all,5,LO,passive
+all,6,HS,passive
+all,7,HO,passive
+all,8,HB,passive

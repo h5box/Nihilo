@@ -1,0 +1,8 @@
+part,pad,name,kind
+Tps61230a,1,CBST,analog
+Tps61230a,2,EN,input
+Tps61230a,3,FB,analog
+Tps61230a,4,VIN,power-in
+Tps61230a,5,SW,analog
+Tps61230a,6,GND,ground
+Tps61230a,7,VOUT,power-out

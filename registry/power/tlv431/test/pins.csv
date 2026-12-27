@@ -1,0 +1,7 @@
+part,pad,name,kind
+Tlv431bidbzr,1,REF,analog
+Tlv431bidbzr,2,CATHODE,analog
+Tlv431bidbzr,3,ANODE,analog
+Tlv431aidbzr,1,REF,analog
+Tlv431aidbzr,2,CATHODE,analog
+Tlv431aidbzr,3,ANODE,analog

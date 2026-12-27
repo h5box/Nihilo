@@ -1,0 +1,76 @@
+// The example of the maker: it comes up, carries a third and nine tenths of its current, then a fiftieth, and is switched off.
+use passive
+use world/bench-supply
+use world/bench-load
+use world/bench-parts
+use power/lmr16020
+
+device Test {
+    net GND ground
+    net V11 12V
+    net O11 5V
+    net X11
+    net E11
+    u11: Lmr16020
+    u11.VIN -- V11
+    u11.SW -- X11
+    u11.EN -- E11
+    u11.GND -- GND
+    u11.EP -- GND
+    net F11
+    u11.FB -- F11
+    net B11
+    u11.BOOT -- B11
+    net R11
+    u11.RT_SYNC -- R11
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        e11: BenchSupply
+        e11.P -- E11
+        e11.N -- GND
+        l11: BenchCoil(10uH, ohms: 20mohm)
+        l11.A -- X11
+        l11.B -- O11
+        c11: BenchFarads(66uF)
+        c11.A -- O11
+        c11.B -- GND
+        a11: BenchLoad
+        a11.P -- O11
+        a11.N -- GND
+        u_11: BenchOhms(56.667kohm)
+        u_11.A -- O11
+        u_11.B -- F11
+        d_11: BenchOhms(10kohm)
+        d_11.A -- F11
+        d_11.B -- GND
+        r_11: BenchOhms(11.5kohm)
+        r_11.A -- R11
+        r_11.B -- GND
+        k11: BenchSchottky
+        k11.A -- GND
+        k11.K -- X11
+    }
+    board { test-points none }
+}
+
+scenario converts for 11.29ms {
+    set s11.volts 0V
+    at 0ms set s11.volts 12V over 1ms
+    set e11.volts 0V
+    at 1ms set e11.volts 4V
+    expect volts O11 4.87V..5.23V from 6.9ms to 7.2ms
+    at 7.2ms set a11.amps 660mA
+    expect volts O11 4.87V..5.13V from 7.8ms to 8.1ms
+    expect current s11 285.2mA..363.1mA from 7.8ms to 8.1ms
+    at 8.1ms set a11.amps 1.8A
+    expect volts O11 4.87V..5.13V from 8.7ms to 9ms
+    expect current s11 789.3mA..980mA from 8.7ms to 9ms
+    at 9ms set a11.amps 40mA
+    expect volts O11 4.87V..5.28V from 9.3ms to 9.6ms
+    at 9.6ms set e11.volts 0V
+    at 9.6ms set a11.amps 1A
+    expect volts O11 -50mV..500mV from 10.79ms to 11.29ms
+    expect current s11 500nA..3.06uA from 10.79ms to 11.29ms
+}

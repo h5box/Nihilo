@@ -1,0 +1,17 @@
+# Texas Instruments, SLVSEG1, revision A, SEPTEMBER 2019
+part,what,pin,low,high,page
+Tps56637,absolute,EN,-0.3V,6V,4
+Tps56637,absolute,FB,-0.3V,6V,4
+Tps56637,absolute,PG,-0.3V,6V,4
+Tps56637,absolute,SW,,32V,4
+Tps56637,absolute,BOOT,-0.3V,,4
+Tps56637,over-supply,BOOT,,6V,4
+Tps56637,absolute,VIN,-0.3V,32V,4
+Tps56637,operating,VIN,4.5V,28V,4
+Tps56637,absolute,MODE,-0.3V,6V,4
+Tps56637,amps,,,6A,1
+Tps56637,theta-ja,,,49.1C/W,4
+Tps56637,junction,,-40C,150C,4
+Tps56637,ambient,,-40C,150C,27
+Tps56637,esd-hbm,,,2000V,4
+Tps56637,watts,,,,-

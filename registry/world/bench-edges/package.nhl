@@ -1,0 +1,37 @@
+package "1.0.0"
+brief "Two inputs of a gate driver with pulses, and how long its outputs take"
+
+part BenchPulses {
+    class harness
+    brief "Pulses for both sides of a half bridge"
+    pin 1 VCC power-in
+    pin 2 GND ground
+    pin 3 HI output supply VCC drive 50ohm
+    pin 4 LI output supply VCC drive 50ohm
+    stimulus duty 0% 0%..100% "share of the period that HI is high"
+    stimulus gap 1us 0ns..5us "both low, before each of them rises"
+    stimulus both 0 0..1 "LI does as HI does"
+    stimulus turned 0 0..1 "LI is low where it would be high"
+    stimulus hertz 20kHz 1kHz..500kHz "of both"
+    behavior "pulses.c" { symbol pulses_model; supply VCC on 2.5V off 2V }
+}
+
+part BenchEdge {
+    class harness
+    brief "A gate of FARADS, and how long after the last edge of FROM it passes 6 V, up and down: 1 V for 1 us"
+    pin 1 FROM input vih 2V vil 0.8V
+    pin 2 TO input vih 6.1V vil 5.9V
+    pin 3 GND ground
+    pin 4 UP power-out
+    pin 5 DOWN power-out
+    // A net to look at: `edge.UP -- edge.READ_UP`.
+    pin 6 READ_UP analog
+    pin 7 READ_DOWN analog
+    stimulus farads 1nF 1pF..100nF "gate"
+    model {
+        capacitor gate TO GND farads farads
+        supply up UP GND volts 0V ohms 1ohm
+        supply down DOWN GND volts 0V ohms 1ohm
+    }
+    behavior "edge.c" { symbol edge_model }
+}

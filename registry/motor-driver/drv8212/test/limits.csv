@@ -1,0 +1,16 @@
+# Texas Instruments, SLVSFY9B, revision B, AUGUST 2021
+part,what,pin,low,high,page
+Drv8212,absolute,VM,-0.5V,12V,5
+Drv8212,operating,VM,0V,11V,5
+Drv8212,absolute,IN2_EN,-0.5V,5.75V,5
+Drv8212,absolute,IN1_PH,-0.5V,5.75V,5
+Drv8212,absolute,MODE,-0.5V,,5
+Drv8212,over-supply,MODE,,0.3V,5
+Drv8212,absolute,VCC,-0.5V,5.75V,5
+Drv8212,operating,VCC,1.65V,5.5V,5
+Drv8212,peak-amps,,,4A,5
+Drv8212,theta-ja,,,77.9C/W,5
+Drv8212,junction,,-40C,150C,5
+Drv8212,ambient,,-40C,125C,5
+Drv8212,esd-hbm,,,2000V,5
+Drv8212,watts,,,,-

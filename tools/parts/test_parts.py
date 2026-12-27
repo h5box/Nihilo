@@ -1,0 +1,313 @@
+#!/usr/bin/env python3
+"""Tests of parts.py: python3 tools/parts/test_parts.py
+
+The tables in examples/ are of invented parts. Whether the packages compile and do what the tables say is tried by
+`cargo test -p nihilo --test packages tables_become_packages`."""
+
+import contextlib
+import io
+import math
+import os
+import re
+import shutil
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import case  # noqa: E402
+import parts  # noqa: E402
+import step_down  # noqa: E402
+from logic import level, line_through  # noqa: E402
+from package import lockout, stocked  # noqa: E402
+from sheet import Missing, Open, Product, Sheet, Trouble, fill, number, si  # noqa: E402
+
+EXAMPLES = os.path.join(HERE, "examples")
+SHOP = parts.table(os.path.join(EXAMPLES, "shop.csv"))
+
+
+class Changed:
+    """An example with some of its text replaced."""
+
+    def __init__(self, name, file=None, old="", new=""):
+        self.room = tempfile.TemporaryDirectory()
+        self.home = os.path.join(self.room.name, name)
+        shutil.copytree(os.path.join(EXAMPLES, name), self.home)
+        if file:
+            path = os.path.join(self.home, file)
+            with open(path, encoding="utf-8") as one:
+                text = one.read()
+            assert old in text, old
+            with open(path, "w", encoding="utf-8") as one:
+                one.write(text.replace(old, new, 1))
+
+    def __enter__(self):
+        return self.home
+
+    def __exit__(self, *_):
+        self.room.cleanup()
+
+
+def written(home):
+    return parts.package(home, SHOP)[1]
+
+
+class Tables(unittest.TestCase):
+    def test_units(self):
+        for text, value in (("17mohm", 0.017), ("5500mV", 5.5), ("0.02%/V", 2e-4), ("0.001%/mA", 0.01), ("6nC", 6e-9), ("0.95mm", 0.95), ("2x", 2.0), ("193.4C/W", 193.4)):
+            self.assertAlmostEqual(number(text), value, delta=abs(value) * 1e-9)
+        for value, unit, text in ((0.0173, "ohm", "17.3mohm"), (3.3, "V", "3.3V"), (8.13e-10, "F", "813pF"), (1e6, "ohm", "1Mohm"), (0, "V", "0V"), (30, "V", "30V")):
+            self.assertEqual(si(value, unit), text)
+
+    def test_a_resistor_of_a_bench_can_be_had(self):
+        # There is none of 270 kohm in the registry, and of 27 kohm there is one.
+        self.assertAlmostEqual(stocked(27.5e3), 27e3)
+        self.assertAlmostEqual(stocked(270e3), 330e3)
+        # Two of 2.2 uF side by side.
+        with Changed("step-down/DOWN2", "values.csv", "all,input_capacitor,-,10uF", "all,input_capacitor,-,4.4uF") as home:
+            text = written(home)["package.nhl"]
+        self.assertIn("need decoupling VIN 4.7uF", text)
+        self.assertIn("The document has 4.4 uF", text)
+
+    def test_what_is_in_doubt_or_missing_gets_no_package(self):
+        for name, file, old, new, kind, told in (
+            ("mosfet/COOL60", "values.csv", "2400pF", "?", Open, "input_capacitance"),
+            ("mosfet/COOL60", "limits.csv", "all,volts,,-,60V", "all,volts,,-,?", Open, "volts"),
+            ("mosfet/COOL60", "pins.csv", "all,4,G,passive", "all,4,?,passive", Open, "pins"),
+            ("mosfet/COOL60", "limits.csv", "all,theta-ja,,-,50C/W", "all,theta-ja,,-,-", Missing, "theta-ja"),
+            ("mosfet/COOL60", "case.csv", "DFN-8,span,5.9,6,6.1", "DFN-8,span,-,-,-", Missing, "span"),
+            ("linear-regulator/REG89", "values.csv", "all,dropout,-,300mV", "all,dropout,-,-", Missing, "dropout"),
+            ("diode/ONE40", "limits.csv", "all,amps,,-,1A", "all,amps,,-,-", Missing, "amps"),
+        ):
+            with self.subTest(name + " " + told), Changed(name, file, old, new) as home:
+                with self.assertRaisesRegex(kind, told):
+                    written(home)
+
+    def test_a_doubt_that_no_number_hangs_on_is_told_and_does_no_harm(self):
+        with Changed("mosfet/COOL60", "source.csv", "May 2024", "?") as home:
+            _, files, notes = parts.package(home, SHOP)
+            self.assertIn("not needed, and still open: source.csv: date", notes)
+            self.assertNotIn("?", files["package.nhl"])
+
+    def test_the_same_tables_give_the_same_bytes(self):
+        for home in parts.homes([EXAMPLES]):
+            self.assertEqual(written(home), written(home))
+
+    def test_the_model_has_the_numbers_of_the_table(self):
+        text = written(os.path.join(EXAMPLES, "mosfet/COOL60"))["package.nhl"]
+        vto, kp, rds = (number(re.search(r"%s (\S+)" % key, text).group(1)) for key in ("vto", "kp", "rds"))
+        for vgs, ohms in ((10, 3.5e-3), (4.5, 4.8e-3)):
+            self.assertAlmostEqual(rds + 1 / (kp * (vgs - vto)), ohms, delta=0.02 * ohms)
+        # 6.3 mohm at 150 C over 3.5 at 25: 1.8 times, 1.64 at 125.
+        self.assertIn("hot 1.64;", text)
+        # The charge of the gate, 20 nC at 4.5 V and 30 V.
+        cgs, cgd = (number(re.search(r"%s (\S+)" % key, text).group(1)) for key in ("cgs", "cgd"))
+        self.assertAlmostEqual(cgs * 4.5 + cgd * 34.5, 20e-9, delta=2e-10)
+
+    def test_a_junction_is_as_steep_as_one(self):
+        """Two highest voltages far apart are a resistance: a diode through them with `n` 7 would leak milliamperes."""
+        with Changed("diode/ONE40", "values.csv", "all,forward_curve,-,250mV,-,if=10mA,2\n", "") as home:
+            text = written(home)["package.nhl"]
+        start, n, rs = (number(re.search(r"diode d A K .*?\b%s (\S+)" % key, text).group(1)) for key in ("is", "n", "rs"))
+        self.assertLessEqual(n, 2)
+        self.assertLess(start, 1e-5)
+        for amps, volts in ((1, 0.55), (3, 0.85)):
+            self.assertAlmostEqual(n * 0.02585 * math.log(amps / start) + amps * rs, volts, delta=0.01)
+
+    def test_versions_are_a_catalog(self):
+        files = written(os.path.join(EXAMPLES, "linear-regulator/REG89"))
+        self.assertEqual([line.split(",")[0] for line in files["reg89.csv"].splitlines()], ["mpn", "REG89-33", "REG89-50"])
+        self.assertIn('catalog "reg89.csv"', files["package.nhl"])
+
+    def test_a_number_that_carries_less_says_so(self):
+        """What one chooses with an order number may be an item or a limit, and several at once."""
+        with Changed("linear-regulator/REG89", "source.csv", "output_voltage=5V", "output_voltage=5V amps=600mA") as home:
+            rows = written(home)["reg89.csv"].splitlines()
+            self.assertIn("600mA", rows[2])
+            self.assertNotIn("600mA", rows[1])
+
+    def test_what_nobody_can_use_is_not_passed_over(self):
+        for new, why in (("?", "open: what REG89-50 differs in"), ("colour=red", "missing: a use for colour")):
+            with self.subTest(new), Changed("linear-regulator/REG89", "source.csv", "output_voltage=5V", new) as home:
+                _, files, notes = parts.package(home, SHOP)
+                self.assertTrue(any(why in note for note in notes), notes)
+                self.assertNotIn("REG89-50", files["package.nhl"])
+
+    def test_a_condition_in_doubt_stops_only_who_asks_for_it(self):
+        with Changed("linear-regulator/REG89", "values.csv", "iout=0", "iout=?") as home:
+            written(home)
+        with Changed("mosfet/COOL60", "values.csv", "vgs=4.5V", "vgs=?") as home:
+            with self.assertRaisesRegex(Open, "at which vgs"):
+                written(home)
+
+    def test_a_lying_connector_opens_downwards(self):
+        """However the maker has drawn it: contact 1 is on the left then."""
+        case_file = "case,pad,x,y,width,height,drill,page\n"
+        for rows, first in ((((0, 0), (2, 0)), "left"), (((2, 0), (0, 0)), "left"), (((0, 2), (0, 0)), "left"), (((0, 0), (0, 2)), "left"), (((0, 0), (2, 0)), "right")):
+            with self.subTest(str(rows) + first), tempfile.TemporaryDirectory() as room:
+                home = os.path.join(room, "connector", "X")
+                os.makedirs(home)
+                for name, text in (("source", "item,value,case,ambient,packing,differs,page\nnumber,X,c,-,-,-,1\n"),
+                                   ("lands", case_file + "".join("c,%d,%g,%g,1,2,-,1\n" % (i + 1, x, y) for i, (x, y) in enumerate(rows))),
+                                   ("values", "item,least,typical,most,unit,condition,page\nfirst,-,%s,-,-,-,1\nfacing,-,side,-,-,-,1\n" % first)):
+                    with open(os.path.join(home, name + ".csv"), "w", encoding="utf-8") as file:
+                        file.write(text)
+                sheet = Sheet(home)
+                pads = case.turned(Product(sheet, sheet.numbers[0]), ["1", "2"])
+                sign = -1 if first == "left" else 1
+                self.assertEqual([(round(p[1], 6), round(p[2], 6) + 0.0) for p in pads], [(sign, 0), (-sign, 0)])
+                # A pad that was drawn upright lies across after a quarter.
+                self.assertEqual(tuple(pads[0][3:5]), (1, 2) if rows[0][1] == rows[1][1] else (2, 1))
+
+    def test_the_lower_end_of_what_counts_from_another_pin_may_stay_open(self):
+        with Changed("step-down/DOWN2", "limits.csv", "over-supply,BST,-,6V", "over-supply,BST,?,6V") as home:
+            self.assertIn("over-supply 6V", written(home)["package.nhl"])
+        with self.assertRaises(Open), Changed("step-down/DOWN2", "limits.csv", "over-supply,BST,-,6V", "over-supply,BST,-,?") as home:
+            written(home)
+
+    def test_a_network_at_comp_needs_both_slopes(self):
+        for item in ("amplifier_gm,-,300uA/V", "power_gm,-,8A/V"):
+            with self.assertRaises(Missing), Changed("step-down/COMP2", "values.csv", "all,%s,-,-,2" % item, "") as home:
+                written(home)
+
+    def test_levels_as_shares_name_their_supply(self):
+        self.assertIn("pin 3 EN input supply IN vih 0.7 vil 0.3", written(os.path.join(EXAMPLES, "reference", "SHARE25"))["package.nhl"])
+
+    def test_a_level_at_one_supply_is_no_share_of_it(self):
+        # In volts at 12 V alone: nothing says that it moves with the supply. A share is one at any supply.
+        self.assertEqual(level("vih", line_through([(12.0, 2.2), (12.0, 2.2)], True)), "vih 2.2V")
+        self.assertEqual(level("vil", line_through([(12.0, 0.8)], False)), "vil 800mV")
+        with Changed("gate-driver/HALF100", "values.csv", "all,input_high,2.2V,-,-,vcc=8V..14V,2", "all,input_high,0.7xVCC,-,-,vcc=12V,2") as home:
+            self.assertIn("pin 5 HI input supply VDD vih 0.7 vil 800mV", written(home)["package.nhl"])
+
+    def test_what_was_looked_up_fills_open_cells_only(self):
+        rows = [{"item": "on_delay", "least": "-", "typical": "?", "most": "3ms", "page": "6"}]
+        entry = {"at": "item=on_delay", "is": "typical=2ms", "page": "7"}
+        fill(rows, entry)
+        self.assertEqual((rows[0]["typical"], rows[0]["most"], rows[0]["page"]), ("2ms", "3ms", "7"))
+        for wrong in ({"at": "item=on_delay", "is": "most=4ms"}, {"at": "item=off_delay", "is": "most=4ms"}, {"at": "item=on_delay", "is": "mots=4ms"}):
+            with self.assertRaises(Trouble):
+                fill(rows, dict(wrong, page="7"))
+        # Two readers have meanwhile read the same.
+        fill(rows, entry)
+        fill(rows, {"at": "+ item=off_delay", "is": "most=4ms", "page": "8"})
+        self.assertEqual(rows[1], {"part": "all", "item": "off_delay", "least": "-", "typical": "-", "most": "4ms", "page": "8"})
+        # What two readers agree about only gives way when the line says what it was.
+        fill(rows, {"at": "item=off_delay", "is": "most=4ms->5ms", "page": "9"})
+        self.assertEqual((rows[1]["most"], rows[1]["page"]), ("5ms", "9"))
+        with self.assertRaises(Trouble):
+            fill(rows, {"at": "item=off_delay", "is": "most=4.5ms->6ms", "page": "9"})
+
+    def test_a_lockout_that_is_printed_is_no_estimate(self):
+        """Falling edge and hysteresis give the rising one; the falling edge alone stays, and only the other is an estimate."""
+
+        class Printed:
+            def __init__(self, **printed):
+                self.printed = printed
+
+            def value(self, item):
+                return self.printed.get(item)
+
+            def lines(self, item):
+                return []
+
+        class Piece:
+            def __init__(self, **printed):
+                self.product, self.told, self.notes = Printed(**printed), [], []
+
+            def estimate(self, text):
+                self.told.append(text)
+
+        both, one, none = Piece(lockout_fall=1.9, lockout_hysteresis=0.3), Piece(lockout_fall=1.7), Piece()
+        self.assertEqual((tuple(round(x, 6) for x in lockout(both, 2.5)), both.told), ((2.2, 1.9), []))
+        begins, ends = lockout(one, 1.8)
+        self.assertEqual((ends, len(one.told)), (1.7, 1))
+        self.assertGreater(begins, ends)
+        self.assertEqual((lockout(none, 2.0), len(none.told)), ((1.9, 1.76), 1))
+
+    def test_which_way_a_phase_drives_is_not_guessed(self):
+        with self.assertRaises(Missing), Changed("h-bridge/BRIDGE3", "values.csv", "all,phase_forward,-,low,-,-,2\n", "") as home:
+            written(home)
+        for name, ahead in (("BRIDGE3", 0), ("BRIDGE4", 1)):
+            self.assertIn("param ahead number %d" % ahead, written(os.path.join(EXAMPLES, "h-bridge", name))["package.nhl"])
+
+    def test_the_points_of_a_hall_switch(self):
+        """Those of one piece go together: of a latch the most sensitive has both closest to zero, and never one beyond the other."""
+        text = written(os.path.join(EXAMPLES, "hall-switch/LATCH3"))["package.nhl"]
+        for line in ("operate-least number 0.3", "release-least number -0.1", "operate-most number 2.4", "release-most number -2.2", "either number 0"):
+            self.assertIn("param " + line, text)
+        self.assertNotIn("stimulus begins", text)
+        files = written(os.path.join(EXAMPLES, "hall-switch/POLE2"))
+        self.assertTrue(files["pole2.csv"].splitlines()[2].endswith("8,5,5,13,2,8"), files["pole2.csv"])
+        self.assertIn("stimulus begins", files["package.nhl"])
+        for old, new, item in (("all,kind,-,latch", "all,kind,-,-", "kind"), ("axis,-,through", "axis,-,along", "along"), ("-,open-drain,", "-,push-pull,", "open drain"), ("0.4mT,1.8mT", "-,1.8mT", "hysteresis")):
+            with self.assertRaisesRegex(Missing, item), Changed("hall-switch/LATCH3", "values.csv", old, new) as home:
+                written(home)
+
+    def test_the_voltage_of_a_hall_sensor(self):
+        """What the document has for its drift widens the rest, and each number has the lines of its own."""
+        text = written(os.path.join(EXAMPLES, "hall-linear/SOUTH1"))["package.nhl"]
+        for line in ("rest-least voltage 420mV", "rest-most voltage 580mV", "low-sense number 25", "highest voltage -200mV", "one-pole number 1", "bare number 1", "warms number 0.001"):
+            self.assertIn("param " + line, text)
+        self.assertIn("operating 3V..5.5V", text)
+        files = written(os.path.join(EXAMPLES, "hall-linear/FIELD2"))
+        self.assertEqual([line.split(",")[-3:] for line in files["field2.csv"].splitlines()[1:]], [["-30", "-40", "-20"], ["60", "45", "75"]])
+        self.assertNotIn("one-pole", files["package.nhl"])
+        with self.assertRaisesRegex(Missing, "supply_gap"), Changed("hall-linear/SOUTH1", "values.csv", "all,supply_gap,3.6V,-,4.5V,-,2\n", "") as home:
+            written(home)
+
+    def test_a_divider_that_chooses_becomes_a_table(self):
+        """From the lowest share on, and each voltage at MODE that the page asks for lies closest to its own row."""
+
+        class Waits:
+            def need(self, _):
+                return 2e-4
+
+        rows = [row for row in step_down.MODES if row["sheet"] == "step-down/TPS56C215"]
+        found = [tuple(float(v) for v in line) for line in re.findall(r"\{([\d.]+), (\d+), ([\d.]+)\}", step_down.chooses(Waits(), rows, "VREG5", 4.25))]
+        self.assertEqual((len(found), found), (12, sorted(found)))
+        for row in rows:
+            share = float(row["below"]) / (float(row["below"]) + float(row["above"]))
+            nearest = min(found, key=lambda one: abs(one[0] - share))
+            self.assertEqual(nearest[1:], (number(row["frequency"]), number(row["limit"])))
+
+    def test_the_metal_below_gets_windows_of_paste(self):
+        """Rows that are not alike: the case lies in the middle of the copper, and no window over 2 mm covers the metal."""
+        lands = [("1", -2.8, 0.6, 1.4, 0.7), ("2", -2.8, -0.6, 1.4, 0.7), ("3", 3.2, -0.6, 0.6, 0.7), ("4", 3.2, 0.6, 0.6, 0.7), ("EP", 0.9, 0.0, 3.8, 4.5)]
+
+        class Drawn:
+            def of(self, _):
+                return [dict(zip(("pad", "x", "y", "width", "height", "drill"), [pad] + [str(v) for v in at] + ["-"])) for pad, *at in lands]
+
+            told = staticmethod(Product.told)
+
+            def text(self, _):
+                return None
+
+        pads = case.turned(Drawn(), ["1", "2", "3", "4", "EP"])
+        self.assertAlmostEqual(min(p[1] - p[3] / 2 for p in pads), -max(p[1] + p[3] / 2 for p in pads))
+        found = [line for line in case.lines(pads)[0] if line.startswith("pad EP")]
+        self.assertEqual((len(found), found[0].endswith("no-paste")), (7, True))
+        sizes = [tuple(float(v[:-2]) for v in re.findall(r"[\d.]+mm", line)[:2]) for line in found[1:]]
+        self.assertAlmostEqual(sum(w * h for w, h in sizes) / (3.8 * 4.5), case.COVER, places=2)
+
+    def test_the_legs_of_a_shell_have_no_say_where_the_middle_is(self):
+        text = written(os.path.join(EXAMPLES, "connector/SHELL4"))["package.nhl"]
+        for pad in ("pad 1 rect 0.6mm x 1.5mm at -1.5mm 0mm", "pad 4 rect 0.6mm x 1.5mm at 1.5mm 0mm", "hole 0.8mm at 0mm -3mm"):
+            self.assertIn(pad, text)
+
+    def test_what_a_hand_has_written_stays(self):
+        with tempfile.TemporaryDirectory() as room:
+            path = os.path.join(room, "diode", "two70")
+            os.makedirs(path)
+            with open(os.path.join(path, "package.nhl"), "w", encoding="utf-8") as file:
+                file.write('package "1.0.0"\n')
+            with contextlib.redirect_stdout(io.StringIO()) as said:
+                parts.main(["write", os.path.join(EXAMPLES, "diode/TWO70"), "--to", room])
+            self.assertIn("was written by hand and stays", said.getvalue())
+            self.assertEqual(os.listdir(path), ["package.nhl"])
+
+
+if __name__ == "__main__":
+    unittest.main()

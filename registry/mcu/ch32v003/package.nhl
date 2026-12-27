@@ -115,7 +115,7 @@ part Ch32v003 {
     }
     // Pins without an analog input come first, those are scarce.
     function out pin { map PC0; map PC1; map PC2; map PC3; map PC5; map PC6; map PC7; map PD0; map PA1; map PA2; map PC4; map PD2; map PD3; map PD4; map PD5; map PD6 }
-    function in pin { map PC0; map PC1; map PC2; map PC3; map PC5; map PC6; map PC7; map PD0; map PA1; map PA2; map PC4; map PD2; map PD3; map PD4; map PD5; map PD6 }
+    function in pin { map PC0 { attr line-by-number 1 }; map PC1 { attr line-by-number 1 }; map PC2 { attr line-by-number 1 }; map PC3 { attr line-by-number 1 }; map PC5 { attr line-by-number 1 }; map PC6 { attr line-by-number 1 }; map PC7 { attr line-by-number 1 }; map PD0 { attr line-by-number 1 }; map PA1 { attr line-by-number 1 }; map PA2 { attr line-by-number 1 }; map PC4 { attr line-by-number 1 }; map PD2 { attr line-by-number 1 }; map PD3 { attr line-by-number 1 }; map PD4 { attr line-by-number 1 }; map PD5 { attr line-by-number 1 }; map PD6 { attr line-by-number 1 } }
 
     // WCH publishes no thermal resistance; 110 C/W is usual for this package.
     rating { theta-ja 110C/W; junction -40C..105C; ambient -40C..85C; esd-hbm 4kV }

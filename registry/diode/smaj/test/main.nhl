@@ -1,0 +1,74 @@
+// Its working voltage stands; the current of the table makes no more than the voltage beside it, for 20 us.
+use world/bench-source
+use diode/smaj
+
+device Test {
+    net GND ground
+    net L11
+    d11: Smaj12a(mpn: "SMAJ12A")
+    d11.K -- L11
+    d11.A -- GND
+    net L12
+    d12: Smaj12a(mpn: "SMAJ24A")
+    d12.K -- L12
+    d12.A -- GND
+    net L13
+    d13: Smaj12a(mpn: "SMAJ58A")
+    d13.K -- L13
+    d13.A -- GND
+    net L21
+    d21: Smaj24ca
+    d21.P -- L21
+    d21.N -- GND
+    net L21back
+    d21back: Smaj24ca
+    d21back.N -- L21back
+    d21back.P -- GND
+    harness {
+        s11: BenchSource(1.98ohm)
+        s11.P -- L11
+        s11.N -- GND
+        s12: BenchSource(7.55ohm)
+        s12.P -- L12
+        s12.N -- GND
+        s13: BenchSource(43.5ohm)
+        s13.P -- L13
+        s13.N -- GND
+        s21: BenchSource(7.55ohm)
+        s21.P -- L21
+        s21.N -- GND
+        s21back: BenchSource(7.55ohm)
+        s21back.P -- L21back
+        s21back.N -- GND
+    }
+    board { test-points none }
+}
+
+// Heat is an average: a pulse alone in a second warms nothing.
+scenario clamps for 1000ms {
+    set s11.volts 12V
+    expect volts L11 11.94V..12.01V from 1ms to 2ms
+    at 2ms pulse s11.volts 59.698V for 20us
+    expect volts L11 13.3V..20.5V from 2.01ms to 2.019ms
+    expect volts L11 11.88V..12.01V from 3ms
+    set s12.volts 24V
+    expect volts L12 23.88V..24.02V from 1ms to 2ms
+    at 2ms pulse s12.volts 116.66V for 20us
+    expect volts L12 26.7V..40.07V from 2.01ms to 2.019ms
+    expect volts L12 23.76V..24.02V from 3ms
+    set s13.volts 58V
+    expect volts L13 57.71V..58.06V from 1ms to 2ms
+    at 2ms pulse s13.volts 280.65V for 20us
+    expect volts L13 64.4V..96.41V from 2.01ms to 2.019ms
+    expect volts L13 57.42V..58.06V from 3ms
+    set s21.volts 24V
+    expect volts L21 23.88V..24.02V from 1ms to 2ms
+    at 2ms pulse s21.volts 116.66V for 20us
+    expect volts L21 26.7V..40.07V from 2.01ms to 2.019ms
+    expect volts L21 23.76V..24.02V from 3ms
+    set s21back.volts 24V
+    expect volts L21back 23.88V..24.02V from 1ms to 2ms
+    at 2ms pulse s21back.volts 116.66V for 20us
+    expect volts L21back 26.7V..40.07V from 2.01ms to 2.019ms
+    expect volts L21back 23.76V..24.02V from 3ms
+}

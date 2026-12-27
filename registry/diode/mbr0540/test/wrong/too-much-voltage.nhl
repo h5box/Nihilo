@@ -1,0 +1,29 @@
+// S003
+// A tenth more than it blocks.
+use passive
+use diode/mbr0540
+use world/bench-supply
+
+device Wrong {
+    net V1 22V
+    net V2 44V
+    net LOW
+    net GND ground
+    d: Mbr0540
+    d.K -- V2
+    d.A -- LOW -- r: Res(1k) -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        s2: BenchSupply
+        s2.P -- V2
+        s2.N -- V1
+    }
+    board { test-points none }
+}
+
+scenario blocks for 10ms {
+    set s1.volts 22V
+    set s2.volts 22V
+}

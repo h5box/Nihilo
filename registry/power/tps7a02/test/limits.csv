@@ -1,0 +1,26 @@
+# Texas Instruments, SBVS277C, revision C, SEPTEMBER 2022
+part,what,pin,low,high,page
+Tps7a0233pdbvr,absolute,EN,-0.3V,6.5V,4
+Tps7a0233pdbvr,absolute,IN,-0.3V,6.5V,4
+Tps7a0233pdbvr,operating,IN,1.5V,6.0V,5
+Tps7a0233pdbvr,absolute,OUT,-0.3V,5.5V,4
+Tps7a0233pdbvr,over-supply,OUT,,0.3V,4
+Tps7a0233pdbvr,operating,OUT,,,-
+Tps7a0233pdbvr,amps,,,200mA,5
+Tps7a0233pdbvr,theta-ja,,,181.9C/W,5
+Tps7a0233pdbvr,junction,,-40C,125C,5
+Tps7a0233pdbvr,ambient,,-40C,125C,30
+Tps7a0233pdbvr,esd-hbm,,,1000V,4
+Tps7a0233pdbvr,watts,,,,-
+Tps7a0218pdbvr,absolute,EN,-0.3V,6.5V,4
+Tps7a0218pdbvr,absolute,IN,-0.3V,6.5V,4
+Tps7a0218pdbvr,operating,IN,1.5V,6.0V,5
+Tps7a0218pdbvr,absolute,OUT,-0.3V,5.5V,4
+Tps7a0218pdbvr,over-supply,OUT,,0.3V,4
+Tps7a0218pdbvr,operating,OUT,,,-
+Tps7a0218pdbvr,amps,,,200mA,5
+Tps7a0218pdbvr,theta-ja,,,181.9C/W,5
+Tps7a0218pdbvr,junction,,-40C,125C,5
+Tps7a0218pdbvr,ambient,,-40C,125C,30
+Tps7a0218pdbvr,esd-hbm,,,1000V,4
+Tps7a0218pdbvr,watts,,,,-

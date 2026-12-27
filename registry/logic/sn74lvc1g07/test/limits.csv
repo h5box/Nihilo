@@ -1,0 +1,12 @@
+# Texas Instruments, SCES296AG, revision AG, OCTOBER 2025
+part,what,pin,low,high,page
+Sn74lvc1g07,absolute,A,-0.5V,6.5V,4
+Sn74lvc1g07,absolute,Y,-0.5V,6.5V,4
+Sn74lvc1g07,max,Y,,24mA,5
+Sn74lvc1g07,absolute,VCC,-0.5V,6.5V,4
+Sn74lvc1g07,operating,VCC,1.65V,5.5V,5
+Sn74lvc1g07,theta-ja,,,357.1C/W,5
+Sn74lvc1g07,junction,,,150C,4
+Sn74lvc1g07,ambient,,-40C,125C,5
+Sn74lvc1g07,esd-hbm,,,2000V,4
+Sn74lvc1g07,watts,,,,-

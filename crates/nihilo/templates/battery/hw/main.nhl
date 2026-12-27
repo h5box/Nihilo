@@ -103,7 +103,7 @@ device {{Name}} {
     power: SlideSwitch
     // 0 is on, so that the board lives on the jig that tests it: slide the knobs there first.
     power.THREE -- BAT
-    power.COM -- ldo.EN -- roff: Res(100k) -- GND
+    power.COM -- ldo.EN
     ldo: Ap2112k33
     ldo.VIN -- BAT
     ldo.GND -- GND
@@ -122,8 +122,9 @@ device {{Name}} {
     mcu.i2c(bus) -- env.i2c
     mcu.i2c(bus) -- oled.i2c
 
-    // The cell behind a divider of one half, 2 uA for good.
-    BAT -- rtop: Res(1M) -- mcu.adc(vcell) -- rbot: Res(1M) -- GND
+    // The cell behind the switch and a divider of one half. The pin may take 1 uA: at 34 kohm that is 1.6 % of a full cell. It takes
+    // 31 uA while the device is on, nothing when it is off, and then pulls the enable pin down.
+    power.COM -- rtop: Res(68k) -- mcu.adc(vcell) -- rbot: Res(68k) -- GND
     mcu.adc(vcell) -- cs: Cap(100nF) -- GND
     // Whether a charger is there. The board gets warm then and the sensor with it, so the display says so.
     VBUS -- rplug: Res(1M) -- mcu.adc(plugged) -- rpull: Res(1M) -- GND
@@ -188,6 +189,13 @@ scenario charges for 3s {
     expect current dred 1mA.. from 1s
     expect oled "25.0" by 3s
     expect oled "WARM: USB" by 3s
+}
+
+// What the display says of a full cell is so.
+scenario full for 3s {
+    set host.connected 0
+    set cell.charge 1
+    expect oled "4.2 V" by 3s
 }
 
 // Nearly empty: it says so while it still can.

@@ -115,6 +115,7 @@ The tables above were measured while the looks were no more than pictures: their
 | 9.6 V, 10.5 V, 12.6 V | 0.44 m, 0.55 m, 0.61 m |
 | friction times 0.6, times 1.4 | 0.67 m, 0.58 m |
 | winding of the worst knee, eight seconds, a minute | 0.79 A and 0.85 A in the mean square; the datasheet allows 0.9 A for good |
+| a minute with 1.055 and 1.08 times the weight: 243 screws and 41 inserts make it 2.71 kg, the cables some 70 g more, a guess | stands, leans 7.9° and 7.4° at most, 6.0 m; the worst knee 0.86 A and 0.88 A: close to the 0.9 A |
 
 Played in the shells themselves (`nihilo motion --play`), three of these ways touched nothing.
 

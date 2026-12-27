@@ -1,0 +1,133 @@
+package "1.0.0"
+brief "Current sense amplifiers for the phases of motors at up to 48 V, shunt at -5 V to 110 V, 10, 100 or 200 times, 1.1 MHz"
+use passive
+
+// Texas Instruments SBOSA30D (INA241A), December 2024, pages 2 to 7. Typical values. It gives its gain times the voltage between
+// IN_P and IN_N above the middle of REF1 and REF2: one at VS and one at ground for current both ways.
+// `error` is the largest offset at the input at 25 C with its largest drift to 125 C added.
+// The current of a shorted output is that of figure 6-29 at 25 C with 5 V, giving; it takes a little more.
+part Ina241a1 {
+    class sensor
+    brief "INA241A1, 10 V/V, 1.1 MHz, -5 V to 110 V"
+    param case text
+    catalog "ina241a1.csv"
+    pin 1 IN_N analog operating -5V..110V absolute -20V..120V required
+    pin 2 GND ground
+    pin 3 REF2 analog supply VS over-supply 0.3V absolute -0.3V.. required
+    // Reserved: the document wants it on ground.
+    pin 4 NC ground
+    pin 5 OUT analog supply VS over-supply 0.3V absolute -0.3V.. required
+    pin 6 VS power-in draws 3.2mA operating 2.7V..20V absolute ..22V
+    pin 7 REF1 analog supply VS over-supply 0.3V absolute -0.3V.. required
+    pin 8 IN_P analog operating -5V..110V absolute -20V..120V required
+    need decoupling VS 100nF within 4mm
+    assumes "The two resistors between REF1 and REF2, 50 kohm each, are an estimate: the document has only their ratio."
+    assumes "The resistance of its output, 10 ohm, is an estimate: 10 kohm at it take 0.1 % away."
+    assumes "Left out: what an edge at the inputs leaves at the output, 104 dB less at 100 kHz; noise; the gain error of 0.01 % to 0.015 %; that both inputs together bear 30 V between them."
+    stimulus error 0V -45uV..45uV "offset at the input; above 0 it reads too much current from IN+ to IN-"
+    model {
+        resistor half1 REF1 MIDDLE ohms 50kohm
+        resistor half2 REF2 MIDDLE ohms 50kohm
+        sense amplifier IN_P IN_N OUT MIDDLE VS GND gain 10 gbw 11MHz slew 8e6 vos error low 8mV high 70mV amps 20mA iq 2.5mA
+        load bias_p IN_P GND amps 35uA volts_min 6V
+        load bias_n IN_N GND amps 35uA volts_min 6V
+    }
+    rating { theta-ja theta-ja; junction ..150C; ambient -40C..125C; esd-hbm 2kV }
+    source { maker "Texas Instruments"; datasheet "https://www.ti.com/lit/ds/symlink/ina241a.pdf" }
+    // No opening: it measures voltages at its pins.
+    // The maker's land pattern, D0008A.
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -2.7mm 2.8mm
+        body 3.9mm x 4.9mm x 1.75mm color "#202020"
+    }
+    // The maker's land pattern, DDF0008A.
+    footprint "TSOT-23-8" {
+        dual 8 pitch 0.65mm span 2.6mm pad 1.05mm x 0.45mm rect
+        pin1 -2.325mm 0.975mm
+        body 1.6mm x 2.9mm x 1.1mm color "#202020"
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+part Ina241a4 {
+    class sensor
+    brief "INA241A4IDDFR, 100 V/V, 1.1 MHz, -5 V to 110 V, TSOT-23-8"
+    pin 1 IN_N analog operating -5V..110V absolute -20V..120V required
+    pin 2 GND ground
+    pin 3 REF2 analog supply VS over-supply 0.3V absolute -0.3V.. required
+    // Reserved: the document wants it on ground.
+    pin 4 NC ground
+    pin 5 OUT analog supply VS over-supply 0.3V absolute -0.3V.. required
+    pin 6 VS power-in draws 3.2mA operating 2.7V..20V absolute ..22V
+    pin 7 REF1 analog supply VS over-supply 0.3V absolute -0.3V.. required
+    pin 8 IN_P analog operating -5V..110V absolute -20V..120V required
+    need decoupling VS 100nF within 4mm
+    assumes "The two resistors between REF1 and REF2, 50 kohm each, are an estimate: the document has only their ratio."
+    assumes "The resistance of its output, 10 ohm, is an estimate: 10 kohm at it take 0.1 % away."
+    assumes "Left out: what an edge at the inputs leaves at the output, 104 dB less at 100 kHz; noise; the gain error of 0.01 % to 0.015 %; that both inputs together bear 30 V between them."
+    stimulus error 0V -20uV..20uV "offset at the input; above 0 it reads too much current from IN+ to IN-"
+    model {
+        resistor half1 REF1 MIDDLE ohms 50kohm
+        resistor half2 REF2 MIDDLE ohms 50kohm
+        sense amplifier IN_P IN_N OUT MIDDLE VS GND gain 100 gbw 110MHz slew 8e6 vos error low 8mV high 70mV amps 20mA iq 2.5mA
+        load bias_p IN_P GND amps 35uA volts_min 6V
+        load bias_n IN_N GND amps 35uA volts_min 6V
+    }
+    rating { theta-ja 129.7C/W; junction ..150C; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "INA241A4IDDFR"; lcsc "C20345440"
+        cpl 180deg guessed
+        price 2.816USD; price 2.5111USD from 10; price 2.3554USD from 30
+        price 2.1473USD from 100; price 2.0719USD from 500; price 2.0407USD from 1000
+        as-of "2026-10-04"; datasheet "https://www.ti.com/lit/ds/symlink/ina241a.pdf"
+    }
+    // No opening: it measures voltages at its pins.
+    // The maker's land pattern, DDF0008A.
+    footprint "TSOT-23-8" {
+        dual 8 pitch 0.65mm span 2.6mm pad 1.05mm x 0.45mm rect
+        pin1 -2.325mm 0.975mm
+    }
+    body 1.6mm x 2.9mm x 1.1mm color "#202020"
+}
+
+part Ina241a5 {
+    class sensor
+    brief "INA241A5IDDFR, 200 V/V, 1.1 MHz, -5 V to 110 V, TSOT-23-8"
+    pin 1 IN_N analog operating -5V..110V absolute -20V..120V required
+    pin 2 GND ground
+    pin 3 REF2 analog supply VS over-supply 0.3V absolute -0.3V.. required
+    // Reserved: the document wants it on ground.
+    pin 4 NC ground
+    pin 5 OUT analog supply VS over-supply 0.3V absolute -0.3V.. required
+    pin 6 VS power-in draws 3.2mA operating 2.7V..20V absolute ..22V
+    pin 7 REF1 analog supply VS over-supply 0.3V absolute -0.3V.. required
+    pin 8 IN_P analog operating -5V..110V absolute -20V..120V required
+    need decoupling VS 100nF within 4mm
+    assumes "The two resistors between REF1 and REF2, 50 kohm each, are an estimate: the document has only their ratio."
+    assumes "The resistance of its output, 10 ohm, is an estimate: 10 kohm at it take 0.1 % away."
+    assumes "Left out: what an edge at the inputs leaves at the output, 104 dB less at 100 kHz; noise; the gain error of 0.01 % to 0.015 %; that both inputs together bear 30 V between them."
+    stimulus error 0V -18uV..18uV "offset at the input; above 0 it reads too much current from IN+ to IN-"
+    model {
+        resistor half1 REF1 MIDDLE ohms 50kohm
+        resistor half2 REF2 MIDDLE ohms 50kohm
+        sense amplifier IN_P IN_N OUT MIDDLE VS GND gain 200 gbw 220MHz slew 8e6 vos error low 8mV high 70mV amps 20mA iq 2.5mA
+        load bias_p IN_P GND amps 35uA volts_min 6V
+        load bias_n IN_N GND amps 35uA volts_min 6V
+    }
+    rating { theta-ja 129.7C/W; junction ..150C; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "INA241A5IDDFR"; lcsc "C7425524"
+        cpl 180deg guessed
+        price 2.7439USD; price 2.4144USD from 10; price 2.2473USD from 30
+        price 2.0227USD from 100; price 1.9424USD from 500; price 1.908USD from 1000
+        as-of "2026-09-21"; datasheet "https://www.ti.com/lit/ds/symlink/ina241a.pdf"
+    }
+    // No opening: it measures voltages at its pins.
+    // The maker's land pattern, DDF0008A.
+    footprint "TSOT-23-8" {
+        dual 8 pitch 0.65mm span 2.6mm pad 1.05mm x 0.45mm rect
+        pin1 -2.325mm 0.975mm
+    }
+    body 1.6mm x 2.9mm x 1.1mm color "#202020"
+}

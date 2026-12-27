@@ -1,0 +1,23 @@
+// C004
+// A tenth more than its input bears.
+use passive
+use power/mcp1700
+use world/bench-supply
+use world/bench-load
+
+device Wrong {
+    net MAIN 7.15V
+    net OUT 3.3V
+    net GND ground
+    u: Mcp1700(mpn: "MCP1700T-3302E/TT")
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.VOUT -- OUT
+    OUT -- r: Res(10k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

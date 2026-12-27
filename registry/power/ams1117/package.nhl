@@ -99,7 +99,7 @@ part Ams1117_18 {
 
 // It holds 1.25 V between VOUT and ADJ: VOUT = 1.25 V x (1 + R2 / R1) + 55 uA x R2, with R1 from
 // VOUT to ADJ and R2 from ADJ to ground. Its own supply current leaves through VOUT, so without
-// 10 mA of load, best through R1 (120 ohm or less), the real output climbs. That is not simulated.
+// 10 mA of load, best through R1 (120 ohm or less), the output climbs: here with less than the typical 5 mA.
 part Ams1117Adj {
     class regulator
     brief "AMS1117-ADJ, adjustable from 1.25 V, 1 A, SOT-223"
@@ -108,9 +108,11 @@ part Ams1117Adj {
     pin 3 VIN power-in operating 2.75V..15V absolute -0.3V..15V
     need decoupling VIN 10uF within 6mm
     need decoupling VOUT 22uF within 6mm
+    need least-load VOUT 10mA
     model {
         // Regulates against ADJ, so what stands at VOUT is not `volts`.
         ldo reg VIN made ADJ_GND VIN volts 1.25V dropout_volts 0.95V dropout_ohms 0.19ohm limit 1.1A iq 55uA out_ohms 1mohm line 0.00004; diode back VOUT VIN is 1e-12A rs 50mohm
+        load rest VIN VOUT amps 5mA volts_min 1V
         resistor lead made VOUT ohms 1mohm
     }
     rating { amps 1A; watts 1.2W; theta-ja 90C/W; theta-jb 15C/W; junction -40C..125C; ambient -40C..85C }
