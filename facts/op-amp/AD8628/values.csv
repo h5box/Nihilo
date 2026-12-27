@@ -1,0 +1,31 @@
+part,item,least,typical,most,unit,condition,page
+AD8628ARTZ-REEL7,amplifiers,-,1,-,x,-,1
+AD8629ARZ-REEL7,amplifiers,-,2,-,x,-,1
+all,offset,-,1,5,uV,vs=5V ta=25C,3
+all,offset_hot,-,-,10,uV,vs=5V ta=-40C..125C,3
+all,offset_drift,-,0.002,0.02,uV/C,vs=5V ta=-40C..125C,3
+all,bias_current,-,30,100,pA,vs=5V ta=25C,3
+all,common_low,0,-,-,V,vs=5V,3
+all,common_high,-,-,0,V,vs=5V,3
+all,gain,120,145,-,dB,"rl=10kohm; vs=5V vo=0.3V..4.7V, least -40C..125C, typ 25C",3
+all,bandwidth,-,2.5,-,MHz,vs=5V,3
+all,slew,-,1.0,-,V/us,vs=5V rl=10kohm,3
+all,swing_low,-,1,5,mV,rl=100kohm; to V+ vs=5V typ 25C most -40C..125C,3
+all,swing_low,-,10,20,mV,rl=10kohm; to V+ vs=5V typ 25C most -40C..125C,3
+all,swing_high,-,0.004,0.01,V,rl=100kohm; to ground vs=5V 5.0V-VOH typ 25C most -40C..125C,3
+all,swing_high,-,0.02,0.05,V,rl=10kohm; to ground vs=5V 5.0V-VOH typ 25C most -40C..125C,3
+all,short_source,25,50,-,mA,vs=5V; ISC at 25C,3
+all,short_sink,25,50,-,mA,vs=5V; ISC at 25C,3
+all,output_ohms,-,-,-,-,-,-
+all,load_capacitance,-,-,-,-,-,-
+all,supply_current,-,0.85,1.2,mA,vs=5V; vo=vs/2 typ 25C most -40C..125C,3
+all,supply_current_of,-,one,-,-,-,3
+all,theta_jb,-,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,5
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+AD8628ARTZ-REEL7,counts_from,-,V+,-,-,pin=+IN/-IN,5
+AD8629ARZ-REEL7,counts_from,-,V+,-,-,pin=+INA/-INA,5
+AD8629ARZ-REEL7,counts_from,-,V+,-,-,pin=+INB/-INB,5

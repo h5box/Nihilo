@@ -1,0 +1,31 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+OPA192IDBVR,absolute,V+,-,40V,6
+OPA192IDBVR,absolute,V-,-,-,-
+OPA192IDBVR,absolute,IN+,-,-,-
+OPA192IDBVR,absolute,IN-,-,-,-
+OPA192IDBVR,absolute,OUT,-,-,-
+OPA192IDBVR,over-supply,IN+,-,0.5V,6
+OPA192IDBVR,over-supply,IN-,-,0.5V,6
+OPA192IDBVR,operating,V+,4.5V,36V,6
+OPA192IDBVR,operating,V-,-,-,-
+OPA192IDBVR,theta-ja,,-,158.8C/W,7
+OPA2192IDR,absolute,V+,-,40V,6
+OPA2192IDR,absolute,V-,-,-,-
+OPA2192IDR,absolute,IN+ A,-,-,-
+OPA2192IDR,absolute,IN- A,-,-,-
+OPA2192IDR,absolute,IN+ B,-,-,-
+OPA2192IDR,absolute,IN- B,-,-,-
+OPA2192IDR,absolute,OUT A,-,-,-
+OPA2192IDR,absolute,OUT B,-,-,-
+OPA2192IDR,over-supply,IN+ A,-,0.5V,6
+OPA2192IDR,over-supply,IN- A,-,0.5V,6
+OPA2192IDR,over-supply,IN+ B,-,0.5V,6
+OPA2192IDR,over-supply,IN- B,-,0.5V,6
+OPA2192IDR,operating,V+,4.5V,36V,6
+OPA2192IDR,operating,V-,-,-,-
+OPA2192IDR,theta-ja,,-,107.9C/W,7
+all,watts,,-,-,-
+all,junction,,-,150C,6
+all,ambient,,-40C,125C,6
+all,esd-hbm,,-,4000V,6

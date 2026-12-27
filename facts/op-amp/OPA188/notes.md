@@ -1,0 +1,9 @@
+- Section 8.4 (p19) says operational above 4.5 V (±2.25 V), contradicting p1, Table 7.3 (p4), and Table 7.6 (p6) which give 4 V to 36 V (±2 V to ±18 V).
+- `limits.csv`: Table 7.1 (p4) gives supply as ±20 V split / 40 V single, no voltage rating for OUT (continuous short-circuit to GND/V-/V+), differential input max ±0.7 V, and input current max ±10 mA; inputs list `(V-)-0.5 V` low (not expressible in `absolute`) and `(V+)+0.5 V` high (`over-supply`).
+- `limits.csv`: `ambient` is -40C..125C per Table 7.3/p28; Table 7.1 gives operating TA -55C..150C (if TJ ≤ 150C) and no power dissipation or recommended TJ min.
+- `values.csv`: Table 7.5 (HV, p5) read first per rule 1.6d; Table 7.6 (LV, p6) gives IQ typ 425 uA, max 485 uA (25C) / 575 uA (-40..125C) and an AOL row at RL=5kohm (110/120 dB).
+- `values.csv`: Rule 1.6c applied where 25C and -40..125C lines share conditions: `gain` (25C min 130 dB, -40..125C min 120 dB/typ 126 dB), `swing_low`/`swing_high` at RL=10kohm (25C max 250 mV, -40..125C typ 310 mV/max 350 mV), `supply_current` (25C max 510 uA, -40..125C max 600 uA).
+- `values.csv`: `offset_hot` is `-` (over-temp row is drift in uV/C, not VOS in uV); `bias_current` over-temp max is ±18 nA (25C line used per item).
+- `values.csv`: `load_capacitance` is 1 nF per Table 7.5; Fig. 41 (p18) shows ~35% overshoot at 1 nF, G=+1, RISO=0 ohm, and section 8.3.6 advises series isolation resistance for larger capacitive loads.
+- `source.csv`: Excluded `.B`, `G4`, and `G4.B` variants of DBV per section 2; addendum p28 dated 9-Nov-2025, pack materials p30 dated 10-Aug-2026, DBV0005A drawing p33-34 dated 08/2024.
+- `values.csv`: Combined `counts_from` as `pin=+IN/-IN` (identical expansion in `facts.py:376`) because `facts.py:290` uses `.strip("-")`, which turns a standalone `pin=-IN` into `IN`.

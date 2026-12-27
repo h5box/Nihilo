@@ -1,0 +1,10 @@
+- Shared datasheet SBOS620E covers OPA192 (single), OPA2192 (dual), and OPA4192 (quad); source.csv includes other SOIC-8 and SOT-23-5 order numbers (OPA192ID, OPA192IDBVT, OPA192IDR, OPA2192ID) without .B/G4 plating variants.
+- Supply limits are printed as VS = (V+) - (V-): max 40 V single (±20 V dual), operating 4.5 V to 36 V (±2.25 V to ±18 V); written on V+.
+- Signal input abs max: (V-)-0.5 V to (V+)+0.5 V (low vs V- is -, high 0.5V in over-supply); diff (V+)-(V-)+0.2 V; input current ±10 mA. p05 prints +IN/-IN; written IN+/IN- (and pin=IN-/IN+, IN+A etc.) so facts.py strip("-") and split() parse cleanly.
+- Output short-circuit is continuous (one amplifier per package); no numeric continuous output current rating is printed so amps is -.
+- CDM ESD differs: ±1000 V (OPA192), ±750 V (OPA2192). RθJC(bot) is N/A; RθJC(top) is 60.7 C/W (OPA192 DBV) and 53.9 C/W (OPA2192 D).
+- Electrical characteristics taken from §6.7 (VS = ±4 V to ±18 V, VCM = VOUT = VS/2, RL = 10 kΩ unless noted); §6.8 covers VS = ±2.25 V to ±4 V.
+- gain is the first printed line (RL = 2 kΩ): 114 dB min (-40..125°C) and 134 dB typ (25°C); RL = 10 kΩ gives 120 dB min (-40..125°C) and 140 dB typ (25°C).
+- offset_hot takes the widest range (-40..125°C: ±10 µV typ, ±75 µV max; 0..85°C is ±8/±50 µV). offset_drift differs between DBV (0.2/1.0 uV/C) and D (0.15/0.8 uV/C).
+- load_capacitance (1 nF max at G=1) comes from §8.3.5 (p26); EC table points to Typical Characteristics. Thermal protection 140 °C typ (§6.7/§8.3.4); no release/hysteresis printed.
+- D0008A (p49-50) controls in inches; mm in brackets were copied ([5.80-6.19], [3.81-3.98], [4.81-5.00]). Appended addendum/pack/outline pages are newer (Nov 2025, Aug 2026, 02/2019, 08/2024) than SBOS620E (Nov 2015).

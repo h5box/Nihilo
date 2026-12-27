@@ -1,0 +1,9 @@
+- 7.1 Overview (p19) still prints offset max 250 uV and drift max 0.75 uV/C; table 6.7 (p7) gives 100 uV and 2.5 uV/C (Rev C history p2 confirms 100 uV).
+- 6.1 (p5) lists input common-mode (V-) - 0.5 to (V+) + 0.5 V, differential (V+) - (V-) + 0.2 V, input current +-10 mA, and output short-circuit Continuous (no amps limit; ISC is +-65 mA typ on p8/p10).
+- 6.1 (p5) lists operating TA -55..150C, while 6.3 (p5) recommended TA is -40..125C (used for ambient). 6.3 omits TJ, so junction and junction_most use 150C from 6.1.
+- 6.2 (p5): HBM is +-4000 V for all; CDM differs (OPA197 +-1000 V, OPA2197 +-750 V).
+- 6.7 (p7-8, VS = +-4..+-18 V) is chosen over 6.8 (p9-10, VS = +-2.25..+-4 V) per rule 1.6d; in 6.8 slew rate is 14 V/us and 2 kohm gain drops to 104 dB typ (100 dB min over temp).
+- Common-mode transition region (V+) - 3 V to (V+) - 1.5 V degrades offset, drift, CMRR, noise, and THD (p7, p9, p24); at VCM = (V+) - 1.5 V, drift rises to 0.8 typ / 4.5 max uV/C.
+- offset_hot is - because Rev C removed the -40..125C VOS rows (p2, p7, p9).
+- load_capacitance (1 nF max at G=1) comes from 7.3.5 text (p22) and p1; table 6.7 only says "See Typical Characteristics".
+- SOIC-8 drawing D0008A (p50-51) is controlled in inches; millimeter values in brackets were copied. DBV0005A (p41-42) is in mm.
