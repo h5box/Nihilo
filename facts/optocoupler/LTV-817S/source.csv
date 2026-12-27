@@ -1,0 +1,14 @@
+item,value,case,ambient,packing,differs,page
+maker,Lite-On,,,,,1
+title,"Photocoupler Product Data Sheet LTV-817 (M, S, S-TA, S-TA1, S-TP) Series",,,,,1
+document,DS70-2012-0050,,,,,1
+revision,B,,,,,1
+date,12/12/2013,,,,,1
+address,https://docs.rs-online.com/c040/0900766b8145aec1.pdf,,,,,-
+sha256,12e7b5bd1eee031666500fa14c5832cda9275f7340966167a0360a043c7c4266,,,,,-
+pages,17,,,,,-
+number,LTV-817S-TA1-C,DIP-4-SMD,-30C..110C,-,-,16
+number,LTV-817S,DIP-4-SMD,-30C..110C,-,transfer=50%..600%,2
+number,LTV-817S-TA,DIP-4-SMD,-30C..110C,-,transfer=50%..600%,2
+number,LTV-817S-TA1,DIP-4-SMD,-30C..110C,-,transfer=50%..600%,2
+number,LTV-817S-TP,DIP-4-SMD,-30C..110C,-,transfer=50%..600%,2
