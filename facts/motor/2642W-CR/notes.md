@@ -1,0 +1,9 @@
+- No document number or revision is printed; footer states `Edition 2026 Jul. 28`.
+- Stall current is not printed (only stall torque, terminal resistance, and torque constant), so `peak-amps` and `stall_current` are `-`.
+- Rated continuous values (`MN`, `IN`, `nN`) assume 22 C ambient and `Rth2p` reduced by 50% (thermal coupling to flange).
+- Winding max permissible temperature is +155 C (motor ambient range -30 to +125 C).
+- Dual-shaft motor: both shafts are d4 (-0.006/-0.010 mm, i.e., 3.990..3.994 mm); `shaft_diameter` uses table value 4 mm.
+- `shaft_length` uses the exposed front d4 shaft (10 +/-0.3 mm); total front projection from mounting face is 12.4 +/-0.3 mm, rear projection is 8.8 +/-0.4 mm.
+- Terminals are two Faston 2.8 x 0.5 mm tabs (blade length 7 mm, base width 3.5 mm), marked `+` (pad 1, M1) and `-` (pad 2, M2); 18 mm is between inner blade faces.
+- `case.csv` orients the cylinder standing on its terminal end: `body_across`/`body_along` = diameter (25.9..26 mm), `height` = body length (41.7..42.3 mm), `leads_down` = 11.6 +/-0.5 mm.
+- Mounting face has 3x M2 (3 deep) and 3x M3 (3 deep) holes alternating 6x 60 deg on a d17 mm pitch circle; rear step is d24 x 6 mm (included in 42 mm length).

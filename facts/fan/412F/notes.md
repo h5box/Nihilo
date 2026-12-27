@@ -1,0 +1,8 @@
+- No document number or revision is printed; footer states `ENU (Web) · Approved 2016-06-22`.
+- Current is not printed (only power consumption 0.7 W at 12 VDC), so `amps` and `current` are `-`.
+- Static pressure is not in a table (`pressure` is not marked `curve` in forms.md, so left `-`); page 4 air performance curve starts near ~25.7 Pa at zero flow.
+- `noise` records sound pressure level 22.1 dB(A); sound power level is printed as 4.4 B.
+- `life` records the first printed L10 rating (45000 h at 20 C); L10 at 60 C is 17500 h.
+- Standard 412 F is a 2-wire fan (AWG 28, TR 64, 310 +/-10 mm long, 6 +/-1 mm stripped/tinned); wire colors/order are not specified, so `pins.csv` uses the family default MINUS then PLUS.
+- Mounting holes are 4x d3.5 +/-0.1 mm on a 32 +/-0.15 mm square; recommended cutout is d40 mm (38 mm square), and thickness is 10 +0.3/-0.1 mm (with 2 mm flange step shown).
+- Protected against reverse polarity and blocked rotor; exhaust over struts, counterclockwise viewed toward rotor.
