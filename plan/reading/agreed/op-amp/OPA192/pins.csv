@@ -1,0 +1,14 @@
+part,pad,name,kind
+OPA192IDBVR,1,OUT,analog
+OPA192IDBVR,2,V-,power-in
+OPA192IDBVR,3,?,analog
+OPA192IDBVR,4,?,analog
+OPA192IDBVR,5,V+,power-in
+OPA2192IDR,1,OUT A,analog
+OPA2192IDR,2,?,analog
+OPA2192IDR,3,?,analog
+OPA2192IDR,4,V-,power-in
+OPA2192IDR,5,?,analog
+OPA2192IDR,6,?,analog
+OPA2192IDR,7,OUT B,analog
+OPA2192IDR,8,V+,power-in

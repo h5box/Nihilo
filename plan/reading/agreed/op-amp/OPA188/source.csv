@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"OPA188 Precision, Low-Noise, Rail-to-Rail Output, 36-V, Zero-Drift Operational Amplifier",-,-,-,-,1
+all,document,SBOS642C,-,-,-,-,1
+all,revision,C,-,-,-,-,1
+all,date,JANUARY 2020,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/opa188.pdf,-,-,-,-,-
+all,sha256,e64408490807f759b6cc8bb212954c70712a7a0263c5e688baa9bacfd62407df,-,-,-,-,-
+all,pages,42,-,-,-,-,-
+all,number,OPA188AIDBVR,SOT-23-5,-40C..125C,reel 3000,-,28
+all,number,OPA188AIDBVT,SOT-23-5,-40C..125C,reel 250,-,28

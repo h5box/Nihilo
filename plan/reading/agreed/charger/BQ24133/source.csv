@@ -1,0 +1,18 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,BQ24133 Stand-Alone 1- to 3- Cell 2.5A Synchronous Buck Battery Charger With Integrated MOSFETs and Power Path Selector,-,-,-,-,1
+all,document,?,-,-,-,-,1
+all,revision,D,-,-,-,-,1
+all,date,December 2010 - Revised September 2020,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/bq24133.pdf,-,-,-,-,-
+all,sha256,e9edd50ef4421c1e48c2e0b5aa1a840caa013f78f8ea68726006f4b8e2a8203a,-,-,-,-,-
+all,pages,39,-,-,-,-,-
+all,title_b,RGY (R-PVQFN-N24) Plastic Quad Flatpack No-Lead Mechanical Data,-,-,-,-,B1
+all,document_b,4203539-5,-,-,-,-,B1
+all,revision_b,I,-,-,-,-,B1
+all,date_b,06/2011,-,-,-,-,B1
+all,address_b,https://www.ti.com/lit/ml/qfnd258i/qfnd258i.pdf,-,-,-,-,-
+all,sha256_b,35f0f66e403e9ed81872581bbb3f5564743fba4400bb6dcce02ee6d5c6f1c5bd,-,-,-,-,-
+all,pages_b,3,-,-,-,-,-
+all,number,BQ24133RGYR,VQFN-24,-40C..85C,reel 3000,-,34
+all,number,BQ24133RGYT,VQFN-24,-40C..85C,reel 250,-,34

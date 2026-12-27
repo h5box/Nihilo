@@ -1,0 +1,16 @@
+part,item,least,typical,most,condition,page
+all,direction,-,both,-,-,2
+all,lines,-,1x,-,-,1
+ESD9B5.0ST5G,breakdown,5.8V,-,7.8V,it=1.0mA,2
+ESD9B5.0ST5G,clamp,-,-,12.5V,ipp=1A pulse=8/20us,2
+ESD9B5.0ST5G,clamp,-,-,15.0V,ipp=2A pulse=8/20us,2
+all,pulse_power,-,-,-,-,-
+ESD9B5.0ST5G,reverse,-,-,100nA,vr=5.0V,2
+all,capacitance,-,15pF,-,vr=0V,2
+all,capacitance_curve,-,-,-,-,-
+all,forward,-,-,-,-,-
+all,dynamic_ohms,-,-,-,-,-
+ESD9B3.3ST5G,breakdown,5.0V,-,7.0V,it=1.0mA,2
+ESD9B3.3ST5G,clamp,-,-,10.5V,ipp=1A pulse=8/20us,2
+ESD9B3.3ST5G,clamp,-,-,11.5V,ipp=2A pulse=8/20us,2
+ESD9B3.3ST5G,reverse,-,-,100nA,vr=3.3V,2

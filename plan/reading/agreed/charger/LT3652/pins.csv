@@ -1,0 +1,14 @@
+part,pad,name,kind
+all,1,VIN,power-in
+all,2,VIN_REG,analog
+all,3,nSHDN,input
+all,4,nCHRG,open-drain
+all,5,nFAULT,open-drain
+all,6,TIMER,analog
+all,7,VFB,analog
+all,8,NTC,analog
+all,9,BAT,power-out
+all,10,SENSE,analog
+all,11,BOOST,analog
+all,12,SW,power-out
+all,EP,GND,ground

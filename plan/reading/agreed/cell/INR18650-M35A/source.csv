@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Molicel,-,-,-,-,1
+all,title,PRODUCT DATA SHEET MODEL INR-18650-M35A,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.4,-,-,-,-,1
+all,date,-,-,-,-,-,-
+all,address,https://www.molicel.com/wp-content/uploads/INR18650M35A_1.4_Product-Data-Sheet-of-INR-18650-M35A-80096.pdf,-,-,-,-,-
+all,sha256,f05384b153f1d6bf37382bea09191321adb14138395a6610d509091449c9a562,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,INR18650-M35A,18650,-40C..60C,-,-,1

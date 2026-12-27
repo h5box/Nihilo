@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,TPS25921x 4.5V - 18V eFuse with Precise Current Limit and Over Voltage Protection,-,-,-,-,1
+all,document,SLVSCE1C,-,-,-,-,1
+all,revision,C,-,-,-,-,1
+all,date,NOVEMBER 2015,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps25921a.pdf,-,-,-,-,-
+all,sha256,c4fc910bc1512651f5c1653cec75909814973abd778a86b4273ffeb7fa9ee17f,-,-,-,-,-
+all,pages,40,-,-,-,-,-
+all,number,TPS25921ADR,SOIC-8,-40C..85C,reel 2500,-,32
+all,number,TPS25921LDR,SOIC-8,-40C..85C,reel 2500,after_fault=latch,32
+all,number,TPS25921AD,SOIC-8,-40C..85C,tube 75,-,32
+all,number,TPS25921LD,SOIC-8,-40C..85C,tube 75,after_fault=latch,32

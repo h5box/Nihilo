@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,LT1009 2.5-V Integrated Reference Circuit,-,-,-,-,1
+all,document,SLVS013N,-,-,-,-,1
+all,revision,N,-,-,-,-,1
+all,date,MAY 2009,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/lt1009.pdf,-,-,-,-,-
+all,sha256,57548df8f6297f5a3a682905351425f49d9959257fe9652e9a72128133196959,-,-,-,-,-
+all,pages,23,-,-,-,-,-
+all,number,LT1009CDR,SOIC-8,0C..70C,reel 2500,-,9
+all,number,LT1009IDR,SOIC-8,-40C..85C,reel 2500,-,9
+all,number,LT1009CD,SOIC-8,0C..70C,tube 75,-,9
+all,number,LT1009ID,SOIC-8,-40C..85C,tube 75,-,9

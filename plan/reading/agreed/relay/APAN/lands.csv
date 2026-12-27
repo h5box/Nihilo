@@ -1,0 +1,5 @@
+part,pad,x,y,width,height,drill,page
+all,1,0,0,-,-,1,4
+all,2,2.54,0,-,-,1,4
+all,5,12.7,0,-,-,1.2,4
+all,6,17.78,0,-,-,1.2,4

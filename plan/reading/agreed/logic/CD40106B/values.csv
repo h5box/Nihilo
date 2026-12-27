@@ -1,0 +1,78 @@
+part,item,least,typical,most,condition,page
+all,function,-,inverter,-,-,1
+all,gates,-,6x,-,-,1
+all,gate_inputs,-,1x,-,-,13
+all,output,-,push-pull,-,-,1
+all,enable_level,-,none,-,-,13
+all,output_low,-,0V,0.05V,vcc=5V isink=-,8
+all,output_low,-,0V,0.05V,vcc=10V isink=-,8
+all,output_low,-,0V,0.05V,vcc=15V isink=-,8
+all,output_high,4.95V,5V,-,vcc=5V isource=-,8
+all,output_high,9.95V,10V,-,vcc=10V isource=-,8
+all,output_high,14.95V,15V,-,vcc=15V isource=-,8
+all,delay,-,140ns,280ns,vcc=5V,8
+all,delay,-,70ns,140ns,vcc=10V,8
+all,delay,-,60ns,120ns,vcc=15V,8
+all,supply_current,-,0.04uA,600uA,vcc=20V,5
+all,supply_current_step,-,-,-,-,-
+all,input_capacitance,-,5pF,7.5pF,-,8
+all,off_current,-,-,-,-,-
+all,above_supply,-,no,-,-,4
+all,input_high,-,-,-,-,-
+all,input_low,-,-,-,-,-
+all,input_rise,2.2V,2.9V,3.6V,pin=A vcc=5V,5
+all,input_rise,2.2V,2.9V,3.6V,pin=B vcc=5V,5
+all,input_rise,2.2V,2.9V,3.6V,pin=C vcc=5V,5
+all,input_rise,2.2V,2.9V,3.6V,pin=D vcc=5V,5
+all,input_rise,2.2V,2.9V,3.6V,pin=E vcc=5V,5
+all,input_rise,2.2V,2.9V,3.6V,pin=F vcc=5V,5
+all,input_rise,4.6V,5.9V,7.1V,pin=A vcc=10V,5
+all,input_rise,4.6V,5.9V,7.1V,pin=B vcc=10V,5
+all,input_rise,4.6V,5.9V,7.1V,pin=C vcc=10V,5
+all,input_rise,4.6V,5.9V,7.1V,pin=D vcc=10V,5
+all,input_rise,4.6V,5.9V,7.1V,pin=E vcc=10V,5
+all,input_rise,4.6V,5.9V,7.1V,pin=F vcc=10V,5
+all,input_rise,6.8V,8.8V,10.8V,pin=A vcc=15V,5
+all,input_rise,6.8V,8.8V,10.8V,pin=B vcc=15V,5
+all,input_rise,6.8V,8.8V,10.8V,pin=C vcc=15V,5
+all,input_rise,6.8V,8.8V,10.8V,pin=D vcc=15V,5
+all,input_rise,6.8V,8.8V,10.8V,pin=E vcc=15V,5
+all,input_rise,6.8V,8.8V,10.8V,pin=F vcc=15V,5
+all,input_fall,0.9V,1.9V,2.8V,pin=A vcc=5V,6
+all,input_fall,0.9V,1.9V,2.8V,pin=B vcc=5V,6
+all,input_fall,0.9V,1.9V,2.8V,pin=C vcc=5V,6
+all,input_fall,0.9V,1.9V,2.8V,pin=D vcc=5V,6
+all,input_fall,0.9V,1.9V,2.8V,pin=E vcc=5V,6
+all,input_fall,0.9V,1.9V,2.8V,pin=F vcc=5V,6
+all,input_fall,2.5V,3.9V,5.2V,pin=A vcc=10V,6
+all,input_fall,2.5V,3.9V,5.2V,pin=B vcc=10V,6
+all,input_fall,2.5V,3.9V,5.2V,pin=C vcc=10V,6
+all,input_fall,2.5V,3.9V,5.2V,pin=D vcc=10V,6
+all,input_fall,2.5V,3.9V,5.2V,pin=E vcc=10V,6
+all,input_fall,2.5V,3.9V,5.2V,pin=F vcc=10V,6
+all,input_fall,4V,5.8V,7.4V,pin=A vcc=15V,6
+all,input_fall,4V,5.8V,7.4V,pin=B vcc=15V,6
+all,input_fall,4V,5.8V,7.4V,pin=C vcc=15V,6
+all,input_fall,4V,5.8V,7.4V,pin=D vcc=15V,6
+all,input_fall,4V,5.8V,7.4V,pin=E vcc=15V,6
+all,input_fall,4V,5.8V,7.4V,pin=F vcc=15V,6
+all,input_ohms,-,-,-,-,-
+all,input_pull,-,-,-,-,-
+all,input_current,-,-,1uA,pin=A,8
+all,input_current,-,-,1uA,pin=B,8
+all,input_current,-,-,1uA,pin=C,8
+all,input_current,-,-,1uA,pin=D,8
+all,input_current,-,-,1uA,pin=E,8
+all,input_current,-,-,1uA,pin=F,8
+all,theta_jb,-,40.6C/W,-,-,4
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,4
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,VDD,-,pin=A,4
+all,counts_from,-,VDD,-,pin=B,4
+all,counts_from,-,VDD,-,pin=C,4
+all,counts_from,-,VDD,-,pin=D,4
+all,counts_from,-,VDD,-,pin=E,4
+all,counts_from,-,VDD,-,pin=F,4

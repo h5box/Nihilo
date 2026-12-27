@@ -1,0 +1,11 @@
+part,item,least,typical,most,condition,page
+IHLP2525CZER4R7M01,inductance,-,4.7uH,-,-,1
+all,tolerance,-20%,-,20%,-,1
+IHLP2525CZER4R7M01,resistance,-,37mohm,40mohm,-,1
+all,saturation_drop,-,20%,-,-,1
+all,heating_rise,-,40C,-,-,1
+IHLP2525CZER4R7M01,resonance,-,25MHz,-,-,1
+all,shield,-,yes,-,-,1
+IHLP2525CZER2R2M01,inductance,-,2.2uH,-,-,1
+IHLP2525CZER2R2M01,resistance,-,18mohm,20mohm,-,1
+IHLP2525CZER2R2M01,resonance,-,38MHz,-,-,1
