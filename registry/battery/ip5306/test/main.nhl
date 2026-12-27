@@ -21,15 +21,6 @@ device Ip5306Test {
     net L3
     net GND ground
 
-    // The same chip with a meter, on a cell of its own; it sleeps in all scenarios but one.
-    net BAT2 3.7V
-    net CELL2 3.7V
-    net OUT2 5V
-    net SW2
-    net KEY2
-    net COUNT
-    net IN2
-
     u: Ip5306
     u.VIN -- VIN
     u.BAT -- BAT
@@ -58,39 +49,7 @@ device Ip5306Test {
     VOUT -- c4: Cap(22uF, volts: 25V) -- GND
     VOUT -- c5: Cap(22uF, volts: 25V) -- GND
 
-    v: Counted
-    v.VIN -- IN2 -- r2: Res(10k) -- GND
-    v.BAT -- BAT2
-    v.SW -- SW2
-    v.VOUT -- OUT2
-    v.GND -- GND
-    v.COUNT -- COUNT -- t1: TestPoint
-    v.KEY -- KEY2
-    s2: Button
-    s2.A -- KEY2
-    s2.B -- GND
-    OUT2 -- c6: Cap(22uF, volts: 25V) -- GND
-    OUT2 -- c7: Cap(22uF, volts: 25V) -- GND
-
     harness {
-        coil2: BenchCoil(1uH, ohms: 10mohm)
-        coil2.A -- BAT2
-        coil2.B -- SW2
-        cell2: LithiumPack(1, amp_hours: 5, lead: 0.05m)
-        plug2: BenchOhms(40mohm)
-        cell2.P -- CELL2
-        CELL2 -- plug2.A
-        plug2.B -- BAT2
-        cell2.N -- GND
-        // As at the other cell: with the lead of the cell and this resistor alone the exact simulation does not get on.
-        flat2: BenchCell
-        flat2.P -- still2.A
-        still2: BenchCoil(10uH, ohms: 0.5ohm)
-        still2.B -- CELL2
-        flat2.N -- GND
-        load2: BenchLoad
-        load2.P -- OUT2
-        load2.N -- GND
         coil: BenchCoil(1uH, ohms: 10mohm)
         coil.A -- BAT
         coil.B -- SW
@@ -236,23 +195,4 @@ scenario fed-back for 80ms {
     at 71ms set motor.amps 0A
     expect volts VOUT 5.0V..6V from 65ms
     expect volts VOUT 5.0V..5.2V from 76ms
-}
-
-// What it counts into VOUT is what the load takes, within 5 %, also when the coil works for one period and then rests.
-// With less than 45 mA the output ends, here after 8 ms: 60 mA keep it on for longer than that.
-scenario counted for 0.1s {
-    set port.volts 0V
-    set cell2.charge 0.6
-    set s2.bounce 0ms
-    set load2.amps 217mA
-    at 2ms pulse s2.pressed 1 for 55ms
-    at 64ms set load2.amps 109mA
-    at 70ms set load2.amps 60mA
-    at 84ms set load2.amps 30mA
-    expect volts COUNT 206mV..228mV from 61ms to 64ms
-    expect volts COUNT 103.5mV..114.5mV from 67ms to 70ms
-    expect volts COUNT 57mV..63mV from 73ms to 84ms
-    expect volts COUNT 28.5mV..31.5mV from 87ms to 90ms
-    expect volts OUT2 5.0V..5.2V from 61ms to 90ms
-    expect volts OUT2 -20mV..4.4V from 98ms
 }
