@@ -398,6 +398,10 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   supply above 27 V does, calibration, limits of the angle, and every fault but silence and too little voltage. Between which volts, speeds, torques and temperatures it was that near stands in `examples/joint24/watched.json`,
   and `believable` says no while it is warm, asleep or without enough supply.
   Such numbers exist for `joint24` alone, and a test makes them, not yet a command.
+- `nh_servo`, the bus servo STS3215 for watching, has the motor, the position loop and the protection of its package and leaves out its wire: a goal acts from the moment at which its
+  packet has come. As the hub of `examples/arm6` orders it, with a third of its supply, from 11 V to 12.6 V, up to 1.2 N m and 40 °C, it was 0.07 degrees off the whole servo at the worst moment
+  of three runs, less than a step of its encoder; with all of its supply 0.7 degrees. That is how near it is to our model of the servo, not to one on a table: what that leaves out is
+  left out here too. `examples/arm6/hub/servo.json` says between what it was tried, and `nh_servo_believable` says no before its first goal, since its supply was gone and while it is hot.
 - `nihilo demo` makes a page of whatever has a small form: no machines, one device at a time. It says when a supply, a plug, the
   air or anything that one sets leaves the range in which its simplified circuit was held against the whole one, when that differs in a scenario,
   and when nobody has held it. Each is watched on its own: values that were all tried, but never together, are not told. The light, the table and the timbre of a
