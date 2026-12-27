@@ -39,7 +39,8 @@ all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,40C,-,-,5
 all,counts_from,-,VM,-,pin=OUT1,3
 all,counts_from,-,VM,-,pin=OUT2,3
-all,input_high,-,-,-,pin=IN1 vcc=6.5V..45V,5
-all,input_high,-,-,-,pin=IN2 vcc=6.5V..45V,5
-all,input_low,-,-,-,pin=IN1 vcc=6.5V..45V,5
-all,input_low,-,-,-,pin=IN2 vcc=6.5V..45V,5
+all,phase_forward,-,-,-,-,-
+all,mirror_ratio,-,-,-,-,-
+all,blank_time,-,2us,-,-,5
+all,input_delay,-,0.7us,1us,-,5
+all,sleep_delay,-,1ms,1.5ms,-,5

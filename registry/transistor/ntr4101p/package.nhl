@@ -14,7 +14,7 @@ part Ntr4101p {
     param most voltage 1.2V
     assumes "The capacitances of the gate take the charge that the document tells, which is what switching costs."
     assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
-    assumes "That its resistance is 1.7 times as high at 125 C is an estimate: the document does not tell it."
+    assumes "That its resistance is 1.7 times as high at 125 C is an estimate: no table of the document tells it, and a curve, if there is one, was not read."
     model {
         pmos p1 D G S vto 576mV kp 14.1 lambda 0.01 rds 51.8mohm cgs 958pF cgd 220pF cds 25pF body_is 3.98e-11A body_n 1.2 body_rs 20.8mohm
     }

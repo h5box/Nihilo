@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Infineon,-,-,-,-,1
+all,title,"OptiMOS™5 Power-Transistor, 80 V",-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,?,-,-,-,-,1
+all,date,2020-11-20,-,-,-,-,1
+all,address,https://www.farnell.com/datasheets/4013649.pdf,-,-,-,-,-
+all,sha256,95114e383689174b18f6a29ff7af43b94cfebb214a212337f7e3c716887521a9,-,-,-,-,-
+all,pages,13,-,-,-,-,-
+all,number,BSC030N08NS5ATMA1,PG-TDSON-8,-,-,-,1

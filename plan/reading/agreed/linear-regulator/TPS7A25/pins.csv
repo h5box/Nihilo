@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,OUT,power-out
+TPS7A2533DRVR,2,NC,no-connect
+all,3,PG,open-drain
+all,4,EN,input
+all,5,GND,ground
+all,6,IN,power-in
+all,EP,EP,ground
+TPS7A2501DRVR,2,FB,analog

@@ -1,0 +1,57 @@
+package "1.0.0"
+brief "4 buffers, three-state, 2 V to 6 V, SOIC-14; and 1 more"
+
+use logic/gate
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SCLS104F, revision F, APRIL
+// 2021.
+part Sn74hc125 {
+    class logic
+    brief "SN74HC125, 4 buffers, three-state, 2 V to 6 V, SOIC-14; and 1 more"
+    param version text
+    catalog "sn74hc125.csv"
+    pin 1 1OE input supply VCC vih 0.675 150mV vil 0.325 -151mV capacitance 3pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 2 1A input supply VCC vih 0.675 150mV vil 0.325 -151mV capacitance 3pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 3 1Y output supply VCC drive 42.3ohm absolute -0.5V.. over-supply 0.5V off-while 1OE high max 7.8mA
+    pin 4 2OE input supply VCC vih 0.675 150mV vil 0.325 -151mV capacitance 3pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 5 2A input supply VCC vih 0.675 150mV vil 0.325 -151mV capacitance 3pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 6 2Y output supply VCC drive 42.3ohm absolute -0.5V.. over-supply 0.5V off-while 2OE high max 7.8mA
+    pin 7 GND ground
+    pin 8 3Y output supply VCC drive 42.3ohm absolute -0.5V.. over-supply 0.5V off-while 3OE high max 7.8mA
+    pin 9 3A input supply VCC vih 0.675 150mV vil 0.325 -151mV capacitance 3pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 10 3OE input supply VCC vih 0.675 150mV vil 0.325 -151mV capacitance 3pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 11 4Y output supply VCC drive 42.3ohm absolute -0.5V.. over-supply 0.5V off-while 4OE high max 7.8mA
+    pin 12 4A input supply VCC vih 0.675 150mV vil 0.325 -151mV capacitance 3pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 13 4OE input supply VCC vih 0.675 150mV vil 0.325 -151mV capacitance 3pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 14 VCC power-in draws 80uA operating 2V..6V absolute -0.5V..7V
+    param truth number 2
+    param enable number 0
+    param delay time 11ns
+    param delay_at voltage 6V
+    param slow time 47ns
+    param slow_at voltage 2V
+    param quiet current 80uA
+    need decoupling VCC 100nF within 5mm
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees."
+    assumes "The resistance of its outputs is the highest guaranteed voltage divided by its current, 330 mV at 7.8 mA."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That a signal may stand 0.5 V beyond the supply and ground is an estimate: the document names no voltage, only a current for the diodes that conduct from there on."
+    assumes "The supply at which it begins to work is an estimate, 0.85 times the lowest."
+    behavior "logic/gate/gate.c" { symbol gate; supply VCC on 1.7V off 1.5V }
+    rating { watts watts; theta-ja theta-ja; theta-jb theta-jb; junction ..150C; ambient -40C..85C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; datasheet "https://www.ti.com/lit/ds/symlink/sn74hc125.pdf"
+    }
+    footprint "SOIC-14" {
+        dual 14 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 3.81mm
+        body 3.9mm x 8.65mm x 1.75mm color "#202020"
+    }
+    footprint "TSSOP-14" {
+        dual 14 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm rect
+        pin1 -4.15mm 1.95mm
+        body 4.4mm x 5mm x 1.2mm color "#202020"
+    }
+    body 3.9mm x 8.65mm x 1.75mm color "#202020"
+}

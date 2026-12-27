@@ -89,7 +89,7 @@ fn program(b: &Bodies, cache: &Path) -> Result<PathBuf, Diags> {
 }
 
 /// `None` if it failed or nobody waits any more.
-fn play(program: &Path, question: &[u8], cancel: &AtomicBool) -> Option<Vec<u8>> {
+pub fn play(program: &Path, question: &[u8], cancel: &AtomicBool) -> Option<Vec<u8>> {
     if cancel.load(Ordering::Relaxed) {
         return None;
     }

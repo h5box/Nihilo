@@ -1,0 +1,24 @@
+part,item,least,typical,most,condition,page
+all,comparators,-,1x,-,-,1
+all,output,-,open-drain,-,-,11
+all,offset,-,2mV,7.5mV,-,6
+all,offset_hot,-,-,10mV,-,6
+all,hysteresis,-,-,-,-,-
+all,bias_current,-,100nA,250nA,-,6
+all,common_low,-,0.3V,0.5V,-,6
+all,common_high,-2V,-1.2V,-,-,6
+all,delay_falling,-,165ns,-,overdrive=5mV,6
+all,delay_rising,-,115ns,-,overdrive=5mV,6
+all,output_low,-,0.75V,1.5V,isink=50mA,6
+all,output_high,-,-,-,-,-
+all,supply_current,-,5.1mA,7.5mA,-,6
+all,supply_current_of,-,one,-,-,6
+all,reference,-,-,-,-,-
+all,theta_jb,-,54.5C/W,-,-,5
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,4
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,?,-,pin=EMIT OUT,4
+all,counts_from,-,?,-,pin=COL OUT,4

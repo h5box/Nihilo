@@ -1,0 +1,41 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Analog Devices,-,-,-,-,1
+all,title,Dual-Channel Digital Isolators,-,-,-,-,1
+all,document,D04642-0-9/16(K),-,-,-,-,28
+all,revision,K,-,-,-,-,1
+all,date,9/2016,-,-,-,-,3
+all,address,https://www.laskakit.cz/user/related_files/adum1200_1201.pdf,-,-,-,-,-
+all,sha256,ca1abdac66804cf8bf9cf917cb68d240184c83a16294d40d8d8eeee893c77562,-,-,-,-,-
+all,pages,28,-,-,-,-,-
+all,number,ADUM1201ARZ-RL7,SOIC-8,-40C..105C,-,-,27
+all,number,ADUM1201BRZ-RL7,SOIC-8,-40C..105C,-,?,27
+all,number,ADuM1201AR,SOIC-8,-40C..105C,-,-,27
+all,number,ADuM1201AR-RL7,SOIC-8,-40C..105C,-,-,27
+all,number,ADuM1201ARZ,SOIC-8,-40C..105C,-,-,27
+all,number,ADuM1201BR,SOIC-8,-40C..105C,-,?,27
+all,number,ADuM1201BR-RL7,SOIC-8,-40C..105C,-,?,27
+all,number,ADuM1201BRZ,SOIC-8,-40C..105C,-,?,27
+all,number,ADuM1201CR,SOIC-8,-40C..105C,-,?,27
+all,number,ADuM1201CRZ,SOIC-8,-40C..105C,-,?,27
+all,number,ADuM1201CRZ-RL7,SOIC-8,-40C..105C,-,?,27
+all,number,ADuM1201WSRZ,SOIC-8,-40C..125C,-,-,28
+all,number,ADuM1201WSRZ-RL7,SOIC-8,-40C..125C,-,-,28
+all,number,ADuM1201WTRZ,SOIC-8,-40C..125C,-,?,28
+all,number,ADuM1201WTRZ-RL7,SOIC-8,-40C..125C,-,?,28
+all,number,ADuM1201WURZ,SOIC-8,-40C..125C,-,?,28
+all,number,ADuM1201WURZ-RL7,SOIC-8,-40C..125C,-,?,28
+all,number,ADuM1200AR,SOIC-8,-40C..105C,-,forward=2 back=0,27
+all,number,ADuM1200ARZ,SOIC-8,-40C..105C,-,forward=2 back=0,27
+all,number,ADuM1200ARZ-RL7,SOIC-8,-40C..105C,-,forward=2 back=0,27
+all,number,ADuM1200BR,SOIC-8,-40C..105C,-,?,27
+all,number,ADuM1200BRZ,SOIC-8,-40C..105C,-,?,27
+all,number,ADuM1200BRZ-RL7,SOIC-8,-40C..105C,-,?,27
+all,number,ADuM1200CR,SOIC-8,-40C..105C,-,?,27
+all,number,ADuM1200CRZ,SOIC-8,-40C..105C,-,?,27
+all,number,ADuM1200CRZ-RL7,SOIC-8,-40C..105C,-,?,27
+all,number,ADuM1200WSRZ,SOIC-8,-40C..125C,-,forward=2 back=0,27
+all,number,ADuM1200WSRZ-RL7,SOIC-8,-40C..125C,-,forward=2 back=0,27
+all,number,ADuM1200WTRZ,SOIC-8,-40C..125C,-,?,27
+all,number,ADuM1200WTRZ-RL7,SOIC-8,-40C..125C,-,?,27
+all,number,ADuM1200WURZ,SOIC-8,-40C..125C,-,?,27
+all,number,ADuM1200WURZ-RL7,SOIC-8,-40C..125C,-,?,27

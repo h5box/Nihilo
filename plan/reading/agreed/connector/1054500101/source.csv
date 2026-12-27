@@ -1,0 +1,20 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Molex,-,-,-,-,1
+all,title,USB C TYPE REC TOP MOUNT SMT TAIL,-,-,-,-,1
+all,document,?,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,2026/09/13,-,-,-,-,1
+all,address,https://www.farnell.com/cad/4812836.pdf,-,-,-,-,-
+all,sha256,6b45d1c358037646544e0fc4a12508ae2ef28a377b10f7d105f973f894c83c90,-,-,-,-,-
+all,pages,2,-,-,-,-,-
+all,title_b,USB C type receptacle,-,-,-,-,B1
+all,document_b,PS-105448-001,-,-,-,-,B1
+all,revision_b,C,-,-,-,-,B1
+all,date_b,2019/06/14,-,-,-,-,B1
+all,address_b,https://docs.rs-online.com/e5f3/A700000009135769.pdf,-,-,-,-,-
+all,sha256_b,6e8f1714800afc9f99ed0803d9164d0776e87a2da13f7f79bc3b194afcd86543,-,-,-,-,-
+all,pages_b,10,-,-,-,-,-
+all,number,1054500101,USB-C-24P-RA-TM,-30C..85C,-,-,1
+all,number,1054500001,USB-C-24P-RA-TM,-30C..85C,-,-,1
+all,number,1054500131,USB-C-24P-RA-TM,-30C..85C,-,-,1
+all,number,1054500006,USB-C-24P-RA-TM,-30C..85C,-,-,1

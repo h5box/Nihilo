@@ -1,0 +1,14 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,"Bridge Rectifiers, 0.5 A MB1S-MB8S",-,-,-,-,1
+all,document,MB8S/D,-,-,-,-,1
+all,revision,5,-,-,-,-,1
+all,date,"August, 2021",-,-,-,-,1
+all,address,https://www.onsemi.com/download/data-sheet/pdf/mb8s-d.pdf,-,-,-,-,-
+all,sha256,9b474db79145c02a15bbae540542f096c8bc5c5006fac93ef2cfbc1641a5be9a,-,-,-,-,-
+all,pages,5,-,-,-,-,-
+all,number,MB6S,SOIC4 W,-,reel 3000,-,2
+all,number,MB4S,SOIC4 W,-,reel 3000,volts=400V,2
+all,number,MB1S,SOIC4 W,-,reel 3000,volts=100V,2
+all,number,MB2S,SOIC4 W,-,reel 3000,volts=200V,2
+all,number,MB8S,SOIC4 W,-,reel 3000,volts=800V,2

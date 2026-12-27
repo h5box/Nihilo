@@ -1,0 +1,21 @@
+part,item,least,typical,most,condition,page
+1715721,contacts,-,2x,-,-,2
+all,rows,-,1x,-,-,2
+all,mount,-,through,-,-,1
+all,facing,-,side,-,-,1
+all,first,-,-,-,-,-
+all,mates,-,-,-,-,-
+all,crimp,-,-,-,-,-
+all,wire,14AWG,-,26AWG,-,2
+all,ratings,-,?,-,norm=iec v=400V,2
+all,ratings,-,10A,-,norm=csa v=300V,8
+all,ratings,-,15A,-,norm=ul v=300V,8
+all,ratings,-,24A,-,norm=vde v=400V,8
+all,contact_ohms,-,-,-,-,-
+all,withstand,-,-,-,-,-
+all,cycles,-,-,-,-,-
+all,torque,0.5Nm,-,0.6Nm,-,3
+all,strip,-,7mm,-,-,3
+all,edge,-,?,-,-,6
+all,mated_height,-,-,-,-,-
+1715734,contacts,-,3x,-,-,B2

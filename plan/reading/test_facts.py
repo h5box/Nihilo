@@ -151,6 +151,13 @@ class Facts(unittest.TestCase):
                 self.assertRegex(told, r"(?m)%s/values.csv:\d+: " % REGULATOR)
                 shutil.copy(os.path.join(self.one, REGULATOR, "values.csv"), os.path.join(self.two, REGULATOR))
 
+    def test_what_a_document_does_not_show_has_no_page(self):
+        """Rule 5: `no` stands where the document shows nothing of the thing. `yes` was seen somewhere."""
+        change("gate_diode,-,no,-,-,-,1", "gate_diode,-,no,-,-,-,-", self.two, TRANSISTOR, "values.csv")
+        self.assertEqual(run("check", os.path.join(self.two, TRANSISTOR))[0], 0)
+        change("gate_diode,-,no,-,-,-,-", "gate_diode,-,yes,-,-,-,-", self.two, TRANSISTOR, "values.csv")
+        self.assertIn("a number without a page", run("check", os.path.join(self.two, TRANSISTOR))[1])
+
     def test_the_check_of_the_other_files(self):
         for file, old, new, expected in (
             ("source.csv", "https://www", "http://www", "is not how forms.md writes it"),
@@ -288,12 +295,17 @@ class Facts(unittest.TestCase):
         blocks = [int(row["block"]) for row in facts.LIST.values() if row["block"] != "0"]
         self.assertEqual(blocks, sorted(blocks))
         self.assertEqual(sorted(set(blocks)), list(range(1, max(blocks) + 1)))
-        load = [facts.PAIRS[(block - 1) % 10] for block in blocks]
-        parts = [sum(reader in pair for pair in load) for reader in range(1, 6)]
-        self.assertEqual(max(parts), min(parts), "every reader has as many parts as the others")
+        load = [facts.who_reads(block) for block in blocks]
+        parts = [sum(reader in pair for pair in load) for reader in facts.READERS]
+        for alike in (parts[:5], parts[5:]):
+            self.assertEqual(max(alike), min(alike), "every reader of a list has as many parts as the others")
+            self.assertTrue(min(alike))
+        self.assertTrue(all(len(set(pair)) == 2 for pair in load), "two read each part")
+        for block, pair in zip(blocks, load):
+            self.assertEqual(max(pair) > 5, block > facts.FIRST_LIST, "nobody reads in both lists")
         with open(os.path.join(HERE, "README.md"), encoding="utf-8") as file:
             told = re.findall(r"\| *(\d+) *\| *(\d) *\| *(\d) *(?=\|)", file.read())
-        self.assertEqual({int(block): (int(a), int(b)) for block, a, b in told}, {block: facts.PAIRS[(block - 1) % 10] for block in set(blocks)})
+        self.assertEqual({int(block): (int(a), int(b)) for block, a, b in told}, {block: facts.who_reads(block) for block in set(blocks)})
 
     def test_the_list(self):
         self.assertTrue(all(row["family"] in facts.FORMS and row["numbers"] and row["maker"] and row["why"] for row in facts.LIST.values()))
@@ -337,7 +349,7 @@ class Facts(unittest.TestCase):
         self.assertEqual([name for name in facts.ELSEWHERE if name not in facts.LIST], [])
         name = sorted(facts.ELSEWHERE)[0]
         block = facts.LIST[name]["block"]
-        reader = sorted(facts.PAIRS[(int(block) - 1) % len(facts.PAIRS)])[0]
+        reader = min(facts.who_reads(int(block)))
 
         def all_of_them():
             told = io.StringIO()
@@ -383,9 +395,10 @@ class Facts(unittest.TestCase):
         self.assertEqual([told.count(name) for name in mine[1:5]], [2, 0, 2, 2], told)
         self.assertEqual((told.count("is begun"), told.count("is laid out")), (2, 1), told)
         self.assertEqual([tool("next", "1", "facts/", many)[0] for many in ("0", "x")], [2, 2])
-        # Reader 3 has nothing in block 1, and nobody has the number 6.
+        # Reader 3 has nothing in block 1, reader 7 begins with the second list, and nobody has the number 8.
         self.assertIn("Block 2, part 1 of your ", tool("next", "3", "facts/")[1])
-        self.assertEqual(tool("next", "6", "facts/")[0], 2)
+        self.assertIn("Block 26, part 1 of your ", tool("next", "7", "facts/")[1])
+        self.assertEqual(tool("next", "8", "facts/")[0], 2)
         shutil.rmtree(os.path.join(self.home, "clone", "facts"))
         for reader, source in (("01", self.one), ("02", self.two)):
             if reader == "02":

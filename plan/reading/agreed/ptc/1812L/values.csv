@@ -1,0 +1,15 @@
+part,item,least,typical,most,condition,page
+all,trip_current,1.95A,-,-,-,2
+all,trip_time,-,-,0.50s,itest=8.00A,2
+all,tripped_power,-,0.8W,-,-,2
+all,ohms_new,0.060ohm,-,-,-,2
+all,ohms_after,-,-,0.200ohm,-,2
+all,hold,-,-,1.55A,ta=-40C,3
+all,hold,-,-,1.40A,ta=-20C,3
+all,hold,-,-,1.25A,ta=0C,3
+all,hold,-,-,1.10A,ta=20C,3
+all,hold,-,-,0.93A,ta=40C,3
+all,hold,-,-,0.83A,ta=50C,3
+all,hold,-,-,0.73A,ta=60C,3
+all,hold,-,-,0.63A,ta=70C,3
+all,hold,-,-,0.50A,ta=85C,3

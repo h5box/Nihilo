@@ -1,0 +1,4 @@
+[device]
+name = "csd19531q5a-test"
+version = "0.1.0"
+hardware = "main.nhl"

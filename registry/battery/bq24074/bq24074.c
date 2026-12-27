@@ -41,8 +41,8 @@
 #define HOTTEST 125.0
 #define TOO_HOT 155.0
 #define THETA 44.5
-#define RUN_AMPS 1.5e-3
-#define REST_AMPS 50e-6 /* as the element `rest` has it */
+#define RUN_AMPS 1.1e-3
+#define REST_AMPS 41.3e-6 /* as the element `rest` has it */
 
 typedef enum phase { OFF, CHARGES, DONE, TESTS, WAKES, FAILED } phase;
 

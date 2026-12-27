@@ -239,22 +239,50 @@ pub fn board_statement(n: &Syntax, at: &Span, b: &mut BoardSpec, stated: &mut St
             a.eat("at");
             b.holes.push(BoardHole { x_mm: a.size()?, y_mm: a.size()?, ..hole });
         }
-        // heatsink bottom 30mm x 30mm at 25mm 20mm 4C/W through 0.5C/W with 8W
+        // heatsink bottom 30mm x 30mm at 25mm 20mm 4C/W through 0.5C/W with 8W weighs 40g of aluminium
         "heatsink" => {
             let side = a.one_of("the side that it lies on", &[("top", Face::Top), ("bottom", Face::Bottom)])?;
             let (width_mm, height_mm) = a.size2()?;
             a.eat("at");
             let (x_mm, y_mm) = (a.size()?, a.size()?);
             let to_air = a.positive(Unit::CelsiusPerWatt)?;
-            if !a.eat("through") {
-                return Err(Diag::error("E021", "a heat sink says what lies between it and the board")
-                    .at(&n.head.span)
-                    .help("add the pad's thickness divided by its conductivity and area: `through 0.5C/W`"));
+            // heatsink bottom 56mm x 56mm at 38mm 38mm 4.5C/W gap 3mm on brass spacers 5.5mm
+            let gap = if a.eat("gap") {
+                let mm = a.size()?;
+                let spacers = if a.eat("on") {
+                    // W/mK at 20 C of the usual kinds: CuZn39Pb3, EN AW-6061, 1.4301, polyamide 6.6.
+                    let kinds = [("brass", 120.0), ("aluminium", 167.0), ("steel", 15.0), ("nylon", 0.25)];
+                    let conductivity = a.one_of("what the spacers are made of", &kinds)?;
+                    a.expect("spacers")?;
+                    Some(Spacers { across_mm: a.size()?, conductivity })
+                } else {
+                    None
+                };
+                Some(Gap { mm, spacers })
+            } else {
+                None
+            };
+            if gap.is_none() && !a.eat("through") {
+                return Err(Diag::error("E021", "a heat sink says what lies between it and the board").at(&n.head.span).help(
+                    "add the pad's thickness divided by its conductivity and area: `through 0.5C/W`; or how thick the air is: `gap 3mm`",
+                ));
             }
-            let through = a.positive(Unit::CelsiusPerWatt)?;
+            let through = if gap.is_none() { a.positive(Unit::CelsiusPerWatt)? } else { 0.0 };
             let watts = if a.eat("with") { a.positive(Unit::Watt)? } else { 0.0 };
+            let stores = if a.eat("weighs") {
+                let grams = a.positive(Unit::Gram)?;
+                if !a.eat("of") {
+                    return Err(Diag::error("E021", "a heat sink that weighs something says what it is made of")
+                        .at(&n.head.span)
+                        .help("each metal holds another amount of heat: `weighs 40g of aluminium`, or `copper`, or `steel`"));
+                }
+                // Joules per gram and kelvin at 25 C.
+                grams * a.one_of("its metal", &[("aluminium", 0.897), ("copper", 0.385), ("steel", 0.46)])?
+            } else {
+                0.0
+            };
             stated.insert(sink_name(b.heatsinks.len()), at.clone());
-            b.heatsinks.push(HeatSink { side, x_mm, y_mm, width_mm, height_mm, to_air, through, watts });
+            b.heatsinks.push(HeatSink { side, x_mm, y_mm, width_mm, height_mm, to_air, through, gap, watts, stores });
         }
         // body "18650 cell" 65mm x 18mm x 18mm at 30mm 20mm rot 90 above 3mm weighs 47g
         "body" => {

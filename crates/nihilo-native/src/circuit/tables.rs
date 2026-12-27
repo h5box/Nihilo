@@ -421,7 +421,7 @@ impl Tables<'_, '_> {
             };
             let siemens = |ohms: Option<f64>, usual: f64| 1.0 / ohms.unwrap_or(usual).max(LEAST_OHMS);
             rows.push(format!(
-                "{{{}, {}, {}, {}, {}, {}, {}, {}, {ideal:?}, {:?}, {:?}, {:?}, {:?}, {ceiling:?}, {}, {}, {}, {virt}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}}}",
+                "{{{}, {}, {}, {}, {}, {}, {}, {}, {ideal:?}, {:?}, {:?}, {:?}, {:?}, {ceiling:?}, {}, {}, {}, {virt}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}}}",
                 quoted(&p.design.pin_path(x.r)),
                 x.r.part,
                 x.net,
@@ -441,6 +441,7 @@ impl Tables<'_, '_> {
                 q.kind == PinKind::OpenDrain,
                 x.high.is_some() && cell,
                 x.lenient,
+                x.measured,
                 tie(TieKind::High),
                 tie(TieKind::Low),
                 meter(MeterKind::Heat(x.r.part)),

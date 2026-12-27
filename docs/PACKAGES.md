@@ -254,7 +254,7 @@ those of `exclude` in docs/LANGUAGE.md, "When a part breaks".
 
 ## Stimuli
 
-**`stimulus NAME START MIN..MAX [bench MIN..MAX] [[passing] [instrument] | differs] "what it means" [ask "what" "the same in Chinese" within
+**`stimulus NAME START MIN..MAX [bench MIN..MAX] [[passing] [instrument] | differs] [aside] "what it means" [ask "what" "the same in Chinese" within
 ERROR] [hand "what a person does" "the same in Chinese"]`** is what the world does to the part, or how pieces differ. Scenarios set it; the red
 team turns it to both ends of the range, a sensor for a while, any other part from first to last, and the device has to keep its promises.
 
@@ -271,6 +271,8 @@ team turns it to both ends of the range, a sensor for a while, any other part fr
   promises hold with each end, also mixed by `tolerance`. Not for a temperature, a load or a hand, whose change passes (`R014`); other parts
   need no such word.
 
+- `aside`: neither a hand nor the weather does it to a finished device, `stimulus hours 0 0..1 aside "1: hours go by"`. The page of `nihilo demo`
+  has it, like those with `instrument` or `differs`, under what else may be different, and not among what one does. Nothing else changes.
 - `bench 100..1000`: what there is where boards are tested, `stimulus lux 0 0..65535 bench 100..1000 "light on it"`; of what pieces differ in,
   all that the maker calls good. If omitted, the whole range, or the start value if a scenario changes the stimulus (`Q010`).
 - `ask`: what a person at the bench can measure, such as the warmth of the air. `test.py` asks once and holds every number against the
@@ -283,8 +285,10 @@ team turns it to both ends of the range, a sensor for a while, any other part fr
 
 **`behavior "file.c"`** adds in C, against `nh_model.h`, what elements cannot express. Sine, exponential, power and the like come from `nh_math.h`
 (`nh_sin`, `nh_exp`, `nh_pow`): those of the system end in other digits on another one. `lines` in its block: the model does nothing with a text
-before the end of the line (S030). The model of a converter calls `nh_converted` with the pin and the number that firmware gets: `nihilo small` compares
-those, and allows a number in a text to be another one only behind one that was told. `long` has 32 bits on Windows: take `int64_t`. **`tells temperature`**: the model calls `nh_tell(p,
+before the end of the line (S030). The model of a converter calls `nh_converted` with the pin, the number that it told and the highest
+that it can tell, and hands on to the firmware what comes back: `nihilo small` compares those, and allows a number in a text to be another one only behind one that was told. `nh_converted_from` is the same for a number with a sign. Where the last bits are noise it leaves them out, as `nh_converted_within` does: two simulations agree
+in volts, not in noise. A model that waits for a voltage asks with
+`nh_call_when` to be told, and looks itself only where the answer is false: looking every few microseconds is most of the work of a small form. `long` has 32 bits on Windows: take `int64_t`. **`tells temperature`**: the model calls `nh_tell(p,
 NH_TEMPERATURE, celsius)` whenever it knows how warm the part is.
 
 **`driver`** lists C files that are compiled into every firmware with this part, and headers that firmware includes; other headers lie beside it
@@ -311,11 +315,13 @@ code includes `cortex.h` and the linker script ends with `INCLUDE cortex.ld`; bo
 - `ram-script "fw/x-ram.ld"`: the linker script of a program that lies in the RAM alone, which `memory = "ram"` in `nihilo.toml` asks for. The
   model finds where it begins in `nh_firmware.loaded_base`.
 - `uf2 3834380118`: the number of the family in a UF2 file, for chips that appear as a drive. `nihilo firmware` then writes one.
+- `native`: start-up code and drivers can also be compiled for the computer that plays the device, where a call takes the time that it has on
+  the chip. `nh_native.h` says what the package defines for it. The small form of a device with a bridge is made so.
 - `window 10KiB at 0x10000000 of 0x20005800`: the 10 KiB from `0x10000000` on are those from `0x20005800` on.
 - `data-ram 64KiB at 0x10000000`: a second RAM without code; `nh_soc.ram` has its bytes behind those of `ram`.
 - `mapped 64KiB`: what stands at the addresses of the flash is chosen by the program, in pages of this size. The model keeps the table and
   hands it to the core (`nh_core_maps()`, `nh_cpu.h`).
-- `rewritable 8KiB`: flash that the program may change, in pages of 1 KiB, behind its image and in the partitions for data of an image of ESP-IDF: what the drivers need.
+- `rewritable 8KiB`: flash that the program may change, in pages of 1 KiB, behind its image, where the image is erased, and in the partitions for data of an image of ESP-IDF: what the drivers need.
 - `cache 1KiB line 32 ways 32` between flash and core: size, bytes of a line, places for a line. The line used least recently makes room, with
   `oldest-first` at the end the one that came first. `data-cache 256B line 32 ways 8`: another one for what a program reads. The model says what
   a missing line costs (`nh_core_cache()`, `nh_core_data_cache()`, `nh_cpu.h`).
@@ -408,6 +414,10 @@ names the pin whose voltage a converter compares with (C069).
   when soldering by hand.
 
 `accessory 2 "what it is" { .. }`, beside `source` and in its words, has to be bought along with the part.
+
+`mate "housing XHP-3" { .. }` of a connector, in the same words, is what the end of a cable gets that goes into it, and
+`mate each "contact SXH-001T-P0.6" { .. }` what each wire gets there. They are bought for the cables of a machine and for no board alone. If the plug is an
+`accessory` already, `plug` with its number is enough: the machine then counts it once.
 
 ## Footprints
 

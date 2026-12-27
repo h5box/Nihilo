@@ -1,0 +1,14 @@
+part,item,least,typical,most,condition,page
+all,direction,-,one,-,-,7
+all,lines,-,4x,-,-,1
+all,breakdown,11V,-,-,it=10mA,5
+all,clamp,-,-,-25V,ipp=10A pulse=hbm,5
+all,clamp,-,-,-60V,ipp=24A pulse=iec-contact,5
+all,clamp,-,-,-100V,ipp=45A pulse=iec-air,5
+all,clamp,-,17V,-,ipp=5A pulse=8/20us,5
+all,pulse_power,-,-,100W,pulse=8/20us,4
+all,reverse,-,-,1nA,vr=0V..5.5V,5
+all,capacitance,-,1.5pF,-,vr=2.5V,5
+all,capacitance_curve,-,-,-,-,-
+all,forward,0.65V,-,0.95V,if=10mA,5
+all,dynamic_ohms,-,-,-,-,-

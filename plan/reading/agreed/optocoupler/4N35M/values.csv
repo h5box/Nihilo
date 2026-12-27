@@ -1,0 +1,23 @@
+part,item,least,typical,most,condition,page
+all,channels,-,1x,-,-,1
+all,output,-,transistor,-,-,1
+all,transfer,?,-,-,if=10mA vce=10V,4
+all,light_voltage,-,1.18V,1.50V,if=10mA,4
+all,light_curve,-,1.06V,-,if=1mA,5
+all,light_curve,-,1.13V,-,if=5mA,5
+all,light_curve,-,1.23V,-,if=20mA,5
+all,light_reverse,-,-,6V,-,3
+all,light_threshold,-,-,-,-,-
+all,saturation,-,-,0.3V,if=10mA ic=0.5mA,4
+all,dark_current,-,1nA,50nA,vce=10V,4
+all,rise_time,-,-,-,-,-
+all,fall_time,-,-,-,-,-
+all,delay_on,-,-,-,-,-
+all,delay_off,-,-,-,-,-
+all,peak_current,-,-,-,-,-
+all,supply_voltage,-,-,-,-,-
+all,supply_current,-,-,-,-,-
+all,common_mode,-,-,-,-,-
+all,isolation,4170V,-,-,-,4
+all,working_voltage,-,-,850V,-,2
+all,creepage,7mm,-,-,-,2

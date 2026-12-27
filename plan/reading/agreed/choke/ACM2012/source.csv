@@ -1,0 +1,14 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,TDK,-,-,-,-,1
+all,title,"Common mode filters - For high-speed differential signal line, general differential signal line - ACM series - ACM2012 type",-,-,-,-,1
+all,document,cmf_commercial_signal_acm2012_en,-,-,-,-,1
+all,revision,-,-,-,-,-,-
+all,date,20220113,-,-,-,-,1
+all,address,https://static.chipdip.ru/lib/297/DOC050297971.pdf,-,-,-,-,-
+all,sha256,a183c6d1d816b4812446102de7ea4726ffedc5ff4c21859a23544c9729021dea,-,-,-,-,-
+all,pages,4,-,-,-,-,-
+all,number,ACM2012-900-2P-T002,ACM2012,-40C..85C,reel 2000,-,1
+all,number,ACM2012-121-2P-T002,ACM2012,-40C..85C,reel 2000,impedance=120ohm,1
+all,number,ACM2012-201-2P-T002,ACM2012,-40C..85C,reel 2000,impedance=200ohm,1
+all,number,ACM2012-361-2P-T002,ACM2012,-40C..85C,reel 2000,impedance=360ohm,1
+all,number,ACM2012-202-2P-T002,ACM2012,-40C..85C,reel 2000,impedance=2000ohm,1

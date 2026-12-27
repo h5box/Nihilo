@@ -1,0 +1,24 @@
+part,item,least,typical,most,condition,page
+all,channels,-,1x,-,-,1
+all,output,-,transistor,-,-,1
+"TLP291(GB-TP,SE",transfer,100%,-,600%,if=5mA vce=5V,3
+all,light_voltage,1.1V,1.25V,1.4V,if=10mA,2
+all,light_curve,-,1.10V,-,if=1mA,5
+all,light_curve,-,1.19V,-,if=5mA,5
+all,light_curve,-,1.31V,-,if=20mA,5
+all,light_reverse,-,-,5V,-,2
+all,light_threshold,-,-,-,-,-
+all,saturation,-,-,0.3V,if=8mA ic=2.4mA,3
+all,dark_current,-,0.001uA,0.08uA,vce=48V,2
+all,rise_time,-,2us,-,rl=100ohm,4
+all,fall_time,-,3us,-,rl=100ohm,4
+all,delay_on,-,-,-,-,-
+all,delay_off,-,-,-,-,-
+all,peak_current,-,-,-,-,-
+all,supply_voltage,-,-,-,-,-
+all,supply_current,-,-,-,-,-
+all,common_mode,-,-,-,-,-
+all,isolation,3750V,-,-,-,3
+all,working_voltage,-,-,-,-,-
+all,creepage,5.0mm,-,-,-,2
+"TLP291(GR-TP,SE",transfer,100%,-,300%,if=5mA vce=5V,3

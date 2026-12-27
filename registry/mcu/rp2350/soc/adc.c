@@ -44,8 +44,7 @@ static double adc_volts(nh_part *p, const chip *c, uint32_t channel) {
 static uint32_t adc_code(nh_part *p, const chip *c, uint32_t channel) {
     double code = adc_volts(p, c, channel) / nh_volts(p, PIN_ADC_AVDD) * 4096;
     uint32_t told = code < 0 ? 0 : code > 4095 ? 4095 : (uint32_t)code;
-    nh_converted(p, adc_pin(c, channel), told);
-    return told;
+    return nh_converted(p, adc_pin(c, channel), told, 4095);
 }
 
 static uint32_t adc_threshold(const adc *a) {

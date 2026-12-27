@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,"Memory Protection Devices, Inc",-,-,-,-,1
+all,title,SURFACE MOUNT BATTERY HOLDER FOR CR2032,-,-,-,-,1
+all,document,BU2032SM-HD-G,-,-,-,-,1
+all,revision,M,-,-,-,-,1
+all,date,10/18/19,-,-,-,-,1
+all,address,https://www.memoryprotectiondevices.com/datasheets/BU2032SM-HD-G/BU2032SM-HD-G-datasheet.pdf,-,-,-,-,-
+all,sha256,1027d7b02b2c524c6df3588c659d8478089907a34e2f8d8194ffd66ab80c7b5a,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,BU2032SM-HD-G,SMD-CR2032,-40C..280C,-,-,1
