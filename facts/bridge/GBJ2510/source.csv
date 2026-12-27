@@ -1,0 +1,16 @@
+item,value,case,ambient,packing,differs,page
+maker,Diodes Incorporated,,,,,1
+title,25A STANDARD RECOVERY BRIDGE RECTIFIER,,,,,1
+document,DS21221,,,,,1
+revision,11 - 2,,,,,1
+date,May 2025,,,,,1
+address,https://kazus.run/nuke/objects/circuits/T/tda1521-power-amplifier-circuit-2x-12w-xtronic-51a3b4/file/ds21221.pdf,,,,,-
+sha256,c7d9657711588ecf8d9adf4e1438435d488b21b7733e99caaead3c2490728a02,,,,,-
+pages,5,,,,,-
+number,GBJ2510-F,GBJ,-,tube 15,-,1
+number,GBJ25005-F,GBJ,-,tube 15,volts=50V,1
+number,GBJ2501-F,GBJ,-,tube 15,volts=100V,1
+number,GBJ2502-F,GBJ,-,tube 15,volts=200V,1
+number,GBJ2504-F,GBJ,-,tube 15,volts=400V,1
+number,GBJ2506-F,GBJ,-,tube 15,volts=600V,1
+number,GBJ2508-F,GBJ,-,tube 15,volts=800V,1

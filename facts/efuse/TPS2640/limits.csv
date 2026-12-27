@@ -1,0 +1,16 @@
+part,what,pin,low,high,page
+all,amps,,-,2A,1
+all,absolute,IN,-45V,45V,5
+all,absolute,OUT nFLT UVLO nSHDN,-0.3V,45V,5
+all,absolute,OVP dVdT ILIM IMON MODE,-0.3V,5V,5
+all,absolute,RTN,-45V,0.3V,5
+all,absolute,EP,-,-,-
+all,operating,IN,-42V,42V,5
+all,operating,UVLO OUT nFLT,0V,42V,5
+all,operating,OVP dVdT ILIM IMON nSHDN,0V,4V,5
+all,max,nFLT,-,10mA,5
+all,watts,,-,-,-
+all,theta-ja,,-,30.2C/W,6
+all,junction,,-40C,125C,5
+all,ambient,,-40C,125C,7
+all,esd-hbm,,-,1000V,5

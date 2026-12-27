@@ -1,0 +1,46 @@
+part,item,least,typical,most,unit,condition,page
+all,on_ohms,-,2.7,4.5,mohm,iout=2A; tj=25C for typical and -40C..125C for most,9
+all,quiescent_current,-,800,1200,uA,-,8
+all,shutdown_current,-,3.67,20,uA,-; ven<vsd,8
+all,limit_constant,-,-,-,-,-,-
+all,limit_set,1.53,2,2.43,A,rset=773ohm; tj=-40C..125C for least/most and 25C for typical,9
+all,limit_set,4.36,4.98,5.66,A,rset=300ohm; tj=-40C..125C for least/most and 25C for typical,9
+all,limit_set,7.23,8.13,9.07,A,rset=182ohm; tj=-40C..125C for least/most and 25C for typical,9
+all,limit_set,12.85,14.71,15.99,A,rset=100ohm; tj=-40C..125C for least/most and 25C for typical,9
+all,limit_open,-,0,-,A,-,9
+all,fast_trip,-,210,-,%,-; % of ILIM,9
+all,fast_delay,-,400,-,ns,-,10
+all,overload,-,breaker,-,-,-,4
+all,after_fault,-,pin,-,-,-,31
+all,retry_time,-,-,-,-,-,-
+TPS259824ONRGER,overvoltage_rise,16.32,16.9,17.31,V,-,8
+TPS259827ONRGER,overvoltage_rise,-,-,-,-,-,-
+TPS259824ONRGER,overvoltage_fall,15.80,16.4,16.81,V,-,8
+TPS259827ONRGER,overvoltage_fall,-,-,-,-,-,-
+all,clamp_voltage,-,-,-,-,-,-
+all,slope_current,2,4.6,6.33,uA,-,10
+all,slope_gain,-,-,-,-,-,-
+all,slope_open,-,7.35,-,V/ms,vin=12V; RL=3.6ohm COUT=1mF,10
+all,monitor_gain,238.6,246,253.4,uA/A,-; 3A<=IOUT<=min(15A ILIM) TA=-40C..75C,8
+all,reverse,-,-,-,-,-,-
+all,reverse_threshold,-,-,-,-,-,-
+all,fault_ohms,-,-,-,-,-,-
+all,fault_low,-,100,-,mV,isink=..5mA vin=5V..; PG pin (no FLT pin),9
+all,enable_high,-,-,-,-,-,-
+all,enable_low,-,-,-,-,-,-
+all,enable_rise,1.18,1.2,1.23,V,-,9
+all,enable_fall,1.08,1.1,1.13,V,-,9
+all,enable_active,-,high,-,-,-,5
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,-,0.1,uA,-,9
+all,lockout_rise,2.46,2.53,2.6,V,-,8
+all,lockout_fall,2.35,2.42,2.49,V,-,8
+all,lockout_hysteresis,-,-,-,-,-,-
+all,theta_jb,-,11.2,-,C/W,-,8
+all,theta_jc_bottom,-,1.6,-,C/W,-,8
+all,junction_most,-,-,-,-,-,-
+all,shutdown_temperature,-,150,-,C,-,10
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,10,-,C,-,10
+all,counts_from,-,IN,-,-,pin=OUT,7

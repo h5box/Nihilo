@@ -1,0 +1,44 @@
+item,least,typical,most,unit,condition,page
+on_ohms,80,150,250,mohm,iout=0.1A..2A;typ 25C (max 160mohm at 25C 210mohm at 85C),8
+quiescent_current,190,300,390,uA,vin=24V,7
+shutdown_current,11,20,33,uA,vin=24V,7
+limit_constant,-,12000,-,V,;Eq.3 IOL=12/RILIM(kohm),22
+limit_set,0.085,0.1,0.115,A,rset=120kohm,7
+limit_set,0.95,1,1.05,A,rset=12kohm,7
+limit_set,1.425,1.5,1.575,A,rset=8kohm,7
+limit_set,2.11,2.23,2.35,A,rset=5.36kohm,7
+limit_open,-,-,0.055,A,-,7
+fast_trip,-,-,-,-,-,-
+fast_delay,-,250,-,ns,-,9
+overload,-,breaker,-,-,-,3
+after_fault,-,pin,-,-,-,8
+retry_time,-,512,-,ms,;TSD retry delay (CB retry 540ms),9
+overvoltage_rise,31,32.6,34,V,;factory set OVP=0V (OVP pin 1.17/1.19/1.225V),7
+overvoltage_fall,28.5,30.3,31.5,V,;factory set OVP=0V (OVP pin 1.085/1.1/1.125V),7
+clamp_voltage,-,-,-,-,-,-
+slope_current,4,4.7,5.5,uA,-,7
+slope_gain,23.75,24.6,25.5,x,-,7
+slope_open,-,1.6,-,ms,;SHDN rising to VOUT=23.9V CdVdT=open,9
+monitor_gain,72,78.28,85,uA/A,iout=0.1A..2A,8
+reverse,-,blocked,-,-,-,8
+reverse_threshold,-15,-10,-5,mV,;printed VIN-VOUT falling,8
+fault_ohms,40,85,160,ohm,isink=5mA,8
+fault_low,-,-,-,-,isink=-,-
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,-,-,-,-,-,-
+enable_fall,0.55,0.76,0.94,V,-,7
+enable_active,-,high,-,-,-,4
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,10,uA,vshdn=0.4V;printed -10uA in MIN,7
+lockout_rise,3.9,4,4.1,V,;internal POR V(PORR),7
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,250,275,300,mV,;internal POR V(PORHys),7
+theta_jb,-,7.6,-,C/W,-,6
+theta_jc_bottom,-,1.7,-,C/W,-,6
+junction_most,-,-,150,C,-,5
+shutdown_temperature,-,157,-,C,-,8
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,10,-,C,-,8
+counts_from,-,-,-,-,pin=-,-

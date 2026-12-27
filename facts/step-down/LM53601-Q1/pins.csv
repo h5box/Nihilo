@@ -1,0 +1,12 @@
+pad,name,kind
+1,SW,power-out
+2,BOOT,analog
+3,VCC,power-out
+4,FB,analog
+5,BIAS,power-in
+6,nRESET,open-drain
+7,EN,input
+8,VIN,power-in
+9,SYNC/MODE,input
+10,GND,ground
+EP,GND,ground
