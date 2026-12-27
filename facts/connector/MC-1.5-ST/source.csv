@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,Phoenix Contact,,,,,1
+title,"Printed-circuit board connector - MC 1,5/ 2-ST-3,81 - 1803578",,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,11/21/2019,,,,,1
+address,https://amplify-stevens.s3.us-east-1.amazonaws.com/images/Products/Phoenix%20Contact/Phoenix-1803578.pdf,,,,,-
+sha256,ad1590a798f2018f62016422653130bfb88cf244c324846a2a926ba7d6d3de37,,,,,-
+pages,14,,,,,-
+title_b,"Printed-circuit board connector - MC 1,5/ 3-ST-3,81 - 1803581",,,,,B1
+document_b,-,,,,,-
+revision_b,-,,,,,-
+date_b,11/26/2019,,,,,B1
+address_b,https://amplify-stevens.s3.us-east-1.amazonaws.com/images/Products/Phoenix%20Contact/Phoenix-1803581.pdf,,,,,-
+sha256_b,84ecedaea7bc51a38da17024deb4c0b483a35ae15468e48ccdf15ac5abd6adae,,,,,-
+pages_b,13,,,,,-
+number,1803578,2-pos,-40C..100C,box 250,-,1
+number,1803581,3-pos,-40C..100C,-,contacts=3,B1

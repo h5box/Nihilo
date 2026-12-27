@@ -1,0 +1,10 @@
+- No lands.csv: 1803578 and 1803581 are wire-side pluggable screw terminal plugs with no PCB footprint or mounting pattern.
+- Two Phoenix Contact PDFs are cited: Doc A (1803578, 11/21/2019, 14 pp.) and Doc B (1803581, 11/26/2019, 13 pp.); a newer RS Online 2023 sheet for 1803581 (20 pp., Packing unit 250 pc in cardboard) was also checked and agrees on ratings, 1.3 mohm, and 25 cycles.
+- Packing: Doc A p. 1 says "Packing unit 1 pc" while p. 3 says "Pieces per package 250" (packed in cardboard); Doc B p. B1 lists only "Packing unit 1 pc" with no carton quantity.
+- facing is - because mating orientation depends on the header (horizontal MC = side, vertical MCV = up); first is - because pin 1 is not marked on the drawings (pp. 8, B6).
+- volts is 160 V (smallest rated voltage across IEC/VDE/CB 160 V III/3 and III/2, 320 V II/2, and UL/CSA 300 V B and D); amps is 8 A across all standards (derates above ~70-85 C per curves).
+- wire: Connection capacity tables (pp. 2, B2) give 28..16 AWG (0.14..1.5 mm2 solid/flexible); cULus (pp. 10, B8) allows 30..14 AWG and CB/VDE list 0.2..1.5 mm2.
+- withstand is 1.39 kV power-frequency withstand voltage (p. 4); impulse withstand is 2.95 kV and rated surge is 2.5 kV. contact_ohms is initial R1 1.3 mohm (R2 1.5 mohm after 25 cycles).
+- mates lists the first header under Additional products: MCV 1,5/ 2-G-3,81 P14 THR (1707007, p. 11) for 1803578 and MCV 1,5/ 3-G-3,81 P14 THR (1707010, p. B10) for 1803581; wave-solder MC 1,5/...-G-3,81 headers (1803277/1803280) appear later.
+- body_across is housing depth 16.1 mm (nose step 6.6 mm on pp. 8, B6), body_along is width along the contact row (8.41 mm 2-pos, 12.22 mm 3-pos; formula a + 4.6 mm).
+- Phoenix Contact refuses automated access, so PDFs came from distributor mirrors (Stevens Engineering S3, RS Online); these catalog PDFs carry no document number or revision letter.
