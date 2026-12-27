@@ -1,0 +1,66 @@
+// Pulses at both inputs with a gate of 1 nF at each output: how long each edge takes.
+use passive
+use world/bench-supply
+use world/bench-edges
+use gate-driver/lm5109b
+
+device Test {
+    net MAIN 12V
+    net V5 5V
+    net GND ground
+    u11: Lm5109b
+    u11.VDD -- MAIN
+    u11.VSS -- GND
+    net B111 12V
+    u11.HB -- B111
+    u11.HS -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        five: BenchSupply
+        five.P -- V5
+        five.N -- GND
+        p111: BenchPulses
+        p111.VCC -- V5
+        p111.GND -- GND
+        p111.HI -- u11.HI
+        p111.LI -- u11.LI
+        b111: BenchSupply
+        b111.P -- B111
+        b111.N -- GND
+        h111: BenchEdge
+        h111.FROM -- p111.HI
+        h111.TO -- u11.HO
+        h111.GND -- GND
+        h111.UP -- h111.READ_UP
+        h111.DOWN -- h111.READ_DOWN
+        l111: BenchEdge
+        l111.FROM -- p111.LI
+        l111.TO -- u11.LO
+        l111.GND -- GND
+        l111.UP -- l111.READ_UP
+        l111.DOWN -- l111.READ_DOWN
+    }
+    board { test-points none }
+}
+
+scenario delays for 2ms {
+    set main.volts 12V
+    set five.volts 5V
+    set b111.volts 12V
+    set p111.duty 50%
+    expect volts h111.UP 29.06mV..44.4mV from 1ms
+    expect volts h111.DOWN 27.26mV..42.2mV from 1ms
+    expect volts l111.UP 29.06mV..44.4mV from 1ms
+    expect volts l111.DOWN 27.26mV..42.2mV from 1ms
+}
+
+// Too little at the floating supply: the high side stays off.
+scenario floating-supply-low for 1ms {
+    set main.volts 12V
+    set five.volts 5V
+    set b111.volts 5.58V
+    set p111.duty 50%
+    expect volts u11.HO ..0.1V from 0.5ms
+}

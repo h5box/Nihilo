@@ -64,7 +64,7 @@ def build(sheet, row):
                    "bridge up %s L2 %s hertz %s ron_high %s ron_low %s vf 0.7V on 0" % (has["vout"], gnd, si(hertz, "Hz", 4), si(ohms["out_high_ohms"], "ohm"), si(ohms["out_low_ohms"], "ohm")),
                    "resistor sense HALF L1 ohms 1mohm", "capacitor node1 L1 %s farads 100pF esr 50ohm" % gnd, "capacitor node2 L2 %s farads 100pF esr 50ohm" % gnd,
                    "load self %s %s amps %s volts_min %s" % (has["vin"], gnd, si(off, "A"), si(min(1.0, 0.3 * least_in), "V")), "load held %s %s amps 0A volts_min 0.5V" % (has["vout"], gnd)]
-    part.needs = ["need decoupling %s %s within 5mm" % (has["vin"], si(p.value("input_capacitor", ("typical", "least", "most")) or 10e-6, "F"))]
+    part.needs = ["need decoupling %s %s within 5mm" % (has["vin"], part.capacitor(si(p.value("input_capacitor", ("typical", "least", "most")) or 10e-6, "F")))]
     behind(part, has, farads, aim)
     starts, ends = lockout(part, least_in, None)
     part.behavior = ['behavior "model/four-switch/four.c" { symbol four_switch_model; supply %s on %s off %s }' % (has["vin"], si(starts, "V"), si(ends, "V"))]

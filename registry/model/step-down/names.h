@@ -40,6 +40,9 @@
 #if !defined PIN_VIN && defined PIN_VCC
 #define PIN_VIN PIN_VCC
 #endif
+#if !defined PIN_VIN && defined PIN_VBAT
+#define PIN_VIN PIN_VBAT
+#endif
 #if !defined PIN_EN && defined PIN_SHDN
 #define PIN_EN PIN_SHDN
 #endif

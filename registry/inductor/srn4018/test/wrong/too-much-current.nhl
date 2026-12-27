@@ -1,0 +1,29 @@
+// S003
+// A fifth more than it bears for long.
+use passive
+use inductor/srn4018
+use world/bench-supply
+use world/bench-load
+
+device Wrong {
+    net IN 5V
+    net OUT 5V
+    net GND ground
+    l: Srn4018(mpn: "SRN4018-4R7M")
+    l.A -- IN
+    l.B -- OUT
+    harness {
+        s: BenchSupply
+        s.P -- IN
+        s.N -- GND
+        a: BenchLoad
+        a.P -- OUT
+        a.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario carries for 1200ms {
+    set s.volts 5V
+    at 5ms set a.amps 2.28A
+}

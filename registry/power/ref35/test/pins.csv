@@ -1,0 +1,7 @@
+part,pad,name,kind
+Ref35,1,GND,ground
+Ref35,2,GND,ground
+Ref35,3,EN,input
+Ref35,4,VIN,power-in
+Ref35,5,NR,analog
+Ref35,6,VREF,power-out

@@ -2,14 +2,14 @@
 
 import math
 from case import case_name
-from linear_regulator import levels
+from linear_regulator import in_shares, level_words, levels
 from package import Part, call, derived_watts, words
 from sheet import Missing, Product, number, plain, si
 
 GROUP = "power"
 TITLE = "Step-up converter"
 # The names that model/step-down/names.h knows.
-NAMES = {"vin": ("VIN", "IN", "VCC", "PVIN"), "sw": ("SW", "LX", "VSW"), "vout": ("VOUT", "OUT", "VO"), "fb": ("FB", "VFB", "FEEDBACK"),
+NAMES = {"vin": ("VIN", "IN", "VCC", "PVIN", "VBAT"), "sw": ("SW", "LX", "VSW"), "vout": ("VOUT", "OUT", "VO"), "fb": ("FB", "VFB", "FEEDBACK"),
          "en": ("EN", "CE", "RUN", "SHDN", "EN_UVLO", "ON_OFF"), "pg": ("PG", "PGOOD"), "comp": ("COMP", "VC", "ITH"),
          "mode": ("MODE", "PS", "PS_SYNC", "SYNC", "MODE_SYNC", "PFM_PWM", "SKIP"), "l1": ("L1", "LX1", "SW1"), "l2": ("L2", "LX2", "SW2")}
 # What the maker's example is taken for where the table does not say, the usual ones first.
@@ -79,7 +79,7 @@ def place(part, pins, has, coil, fixed):
     low_in, top_in, page = p.limit("operating", has["vin"])
     if not low_in or not top_in:
         raise Missing("limits operating " + has["vin"])
-    high, low = levels(p, has["en"])
+    high, low = levels(p, has["en"], number(top_in))
     if p.text("enable_active", default="high") != "high":
         raise Missing("a model for an enable pin that switches on when it is low")
     pulled = p.value("enable_ohms") or p.text("enable_open")
@@ -91,7 +91,7 @@ def place(part, pins, has, coil, fixed):
             text = "operating %s..%s %s" % (low_in, top_in, text)
             part.limits.append(("operating", name, low_in, top_in, page))
         elif name in (has["en"], has["mode"]):
-            text = "vih %s vil %s %s" % (si(high, "V"), si(low, "V"), text) + ("" if pulled and name == has["en"] else " required")
+            text = "%s %s" % (level_words(p, has["en"], has["vin"]), text.replace("supply %s " % has["vin"], "") if in_shares(p) else text) + ("" if pulled and name == has["en"] else " required")
             if name == has["mode"]:
                 part.notes.append("Left out: what %s changes; the levels named for it are those of %s." % (name, has["en"]))
         elif name in coil + (has["fb"], has["vout"]):

@@ -1,0 +1,23 @@
+// C004 C010
+// A tenth more than its supply pin bears.
+use passive
+use monitor/tps3840
+use world/bench-supply
+
+device Wrong {
+    net MAIN 13.2V
+    net R
+    net GND ground
+    u: Tps3840
+    u.VDD -- MAIN
+    u.GND -- GND
+    u.nRESET -- R
+    MAIN -- up: Res(100k) -- R
+    u.nMR -- MAIN
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

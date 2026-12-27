@@ -20,8 +20,8 @@ device Wrong {
     u.GND -- GND
     u.EP -- GND
     u.VCC -- V33
-    u.EN -- A
-    u.PH -- B
+    u.PH -- A
+    u.EN -- B
     u.nSLEEP -- S
     net uP
     net uN

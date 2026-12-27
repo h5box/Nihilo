@@ -8,6 +8,7 @@ static void wake(nh_part *p, void *state) {
     nh_time edges[4] = {gap, falls, falls + gap, period};
     bool high = falls > gap && at >= gap && at < falls;
     bool low = nh_stimulus(p, STIM_BOTH) > 0.5 ? high : falls > 0 && at >= falls + gap;
+    low ^= nh_stimulus(p, STIM_TURNED) > 0.5;
     nh_drive(p, PIN_HI, high ? NH_HIGH : NH_LOW);
     nh_drive(p, PIN_LI, low ? NH_HIGH : NH_LOW);
     for (int i = 0; i < 4; i++) {

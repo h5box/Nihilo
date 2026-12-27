@@ -24,6 +24,17 @@
 #define CONVERTER_SS_SHARE nh_param(p, PARAM_SLOW_SHARE)
 #endif
 
+/* The amplifier leaves its current to a network on the board, at one of these pins. */
+#ifdef PARAM_COMP_AMPS
+#if defined PIN_COMP
+#define CONVERTER_COMP PIN_COMP
+#elif defined PIN_ITH
+#define CONVERTER_COMP PIN_ITH
+#elif defined PIN_VC
+#define CONVERTER_COMP PIN_VC
+#endif
+#endif
+
 #include "model/converter/converter.h"
 
 typedef struct step_down {
@@ -101,6 +112,14 @@ static void power(nh_part *p, void *state, bool on) {
         .low = nh_param(p, PARAM_LOW),
 #ifdef CONVERTER_SS
         .slow = nh_param(p, PARAM_SLOW),
+#endif
+#ifdef CONVERTER_COMP
+        .amplifier = nh_param(p, PARAM_COMP_GAIN),
+        .amplifier_ohms = nh_param(p, PARAM_COMP_OHMS),
+        .hurry = nh_param(p, PARAM_COMP_HURRY),
+        .comp_low = nh_param(p, PARAM_COMP_LOW),
+        .comp_none = nh_param(p, PARAM_COMP_NONE),
+        .comp_amps = nh_param(p, PARAM_COMP_AMPS),
 #endif
     };
 #ifdef PARAM_SET_OHMS

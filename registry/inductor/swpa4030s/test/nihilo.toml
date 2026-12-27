@@ -1,0 +1,4 @@
+[device]
+name = "swpa4030s-test"
+version = "0.1.0"
+hardware = "main.nhl"

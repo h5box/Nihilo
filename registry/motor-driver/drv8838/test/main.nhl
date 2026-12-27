@@ -17,8 +17,8 @@ device Test {
     u11.GND -- GND
     u11.EP -- GND
     u11.VCC -- V33
-    u11.EN -- A11
-    u11.PH -- B11
+    u11.PH -- A11
+    u11.EN -- B11
     u11.nSLEEP -- S11
     net u11P
     net u11N
@@ -59,8 +59,8 @@ scenario drives for 31.53ms {
     set vref.volts 2V
     set m11.volts 5V
     set s11.volts 3.3V
-    at 1ms set a11.volts 3.3V
-    at 1ms set b11.volts 0V
+    at 1ms set a11.volts 0V
+    at 1ms set b11.volts 3.3V
     expect volts u11P 4.8635V..4.9035V from 9.03ms to 9.53ms
     expect volts u11N 78.011mV..93.146mV from 9.03ms to 9.53ms
     expect current m11 503.1mA..534.3mA from 9.03ms to 9.53ms
