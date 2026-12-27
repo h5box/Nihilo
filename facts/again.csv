@@ -328,10 +328,10 @@ load-switch/TPS22810,values.csv,lockout_fall,corrected
 load-switch/TPS22810,values.csv,counts_from,corrected
 gate-driver/UCC27524,values.csv,supply_current,confirmed
 load-switch/MAX40200,source.csv,revision,
-load-switch/TPS22965,limits.csv,operating,
-load-switch/TPS22965,values.csv,reverse,
-load-switch/TPS22965,values.csv,enable_high,
-load-switch/TPS22965,values.csv,enable_low,
+load-switch/TPS22965,limits.csv,operating,corrected
+load-switch/TPS22965,values.csv,reverse,confirmed
+load-switch/TPS22965,values.csv,enable_high,confirmed
+load-switch/TPS22965,values.csv,enable_low,confirmed
 step-down/AP63300,source.csv,revision,
 step-down/LMR14030,values.csv,enable_fall,
 step-down/LMR14030,case.csv,below_across,
@@ -367,14 +367,14 @@ supervisor/NCP303,values.csv,NCP303LSN29T1G: valid_from,confirmed
 supervisor/NCP303,values.csv,counts_from,confirmed
 supervisor/TPS3710,values.csv,delay,
 supervisor/TPS3710,values.csv,glitch,
-hall-switch/DRV5032,source.csv,document,
-hall-switch/DRV5032,source.csv,DRV5032AJDBZR,
-hall-switch/DRV5032,source.csv,DRV5032DUDBZR,
-hall-switch/DRV5032,source.csv,DRV5032ZEDBZR,
-hall-switch/US1881,values.csv,US1881LSE-AAA-000-RE: operate,
-hall-switch/US1881,values.csv,US1881LSE-AAA-000-RE: release,
-hall-switch/US1881,values.csv,US1881LUA-AAA-000-BU: operate,
-hall-switch/US1881,values.csv,US1881LUA-AAA-000-BU: release,
+hall-switch/DRV5032,source.csv,document,confirmed
+hall-switch/DRV5032,source.csv,DRV5032AJDBZR,confirmed
+hall-switch/DRV5032,source.csv,DRV5032DUDBZR,confirmed
+hall-switch/DRV5032,source.csv,DRV5032ZEDBZR,confirmed
+hall-switch/US1881,values.csv,US1881LSE-AAA-000-RE: operate,confirmed
+hall-switch/US1881,values.csv,US1881LSE-AAA-000-RE: release,confirmed
+hall-switch/US1881,values.csv,US1881LUA-AAA-000-BU: operate,confirmed
+hall-switch/US1881,values.csv,US1881LUA-AAA-000-BU: release,confirmed
 hall-linear/SS49E,source.csv,document,confirmed
 hall-linear/SS49E,source.csv,revision,confirmed
 hall-linear/SS49E,source.csv,SS39ET,confirmed
@@ -387,10 +387,10 @@ angle-sensor/TMAG6181-Q1,source.csv,document,
 angle-sensor/TMAG6181-Q1,values.csv,field,
 h-bridge/DRV8848,values.csv,input_ohms,
 h-bridge/DRV8872,source.csv,document,
-h-bridge/TB67H450,source.csv,revision,
-h-bridge/TB67H450,pins.csv,pad EP,
-h-bridge/TB67H450,limits.csv,absolute VM,
-h-bridge/TB67H450,values.csv,sleep_delay,
+h-bridge/TB67H450,source.csv,revision,confirmed
+h-bridge/TB67H450,pins.csv,pad EP,confirmed
+h-bridge/TB67H450,limits.csv,absolute VM,confirmed
+h-bridge/TB67H450,values.csv,sleep_delay,confirmed
 mosfet/CSD88584Q5DC,pins.csv,pad 1,confirmed
 mosfet/CSD88584Q5DC,pins.csv,pad 2,confirmed
 mosfet/CSD88584Q5DC,pins.csv,pad 3,confirmed
@@ -464,10 +464,10 @@ connector/B2PS-VH,limits.csv,ambient,confirmed
 connector/B2PS-VH,case.csv,lead_width,confirmed
 connector/B2PS-VH,case.csv,body_across,confirmed
 connector/B2PS-VH,case.csv,leads_down,confirmed
-connector/BM-GHS,source.csv,BM04B-GHS-TBT(LF)(SN),
-connector/BM-GHS,source.csv,BM06B-GHS-TBT(LF)(SN),
-connector/BM-GHS,limits.csv,ambient,
-connector/BM-GHS,case.csv,height,
+connector/BM-GHS,source.csv,BM04B-GHS-TBT(LF)(SN),confirmed
+connector/BM-GHS,source.csv,BM06B-GHS-TBT(LF)(SN),confirmed
+connector/BM-GHS,limits.csv,ambient,confirmed
+connector/BM-GHS,case.csv,height,confirmed
 connector/MC-1.5-G,source.csv,document,confirmed
 connector/MC-1.5-G,source.csv,1803277,confirmed
 connector/MC-1.5-G,source.csv,1803280,confirmed
@@ -694,10 +694,10 @@ load-switch/LM73100,values.csv,limit_current,
 load-switch/LM73100,values.csv,limit_delay,
 load-switch/LM73100,case.csv,span_along,
 load-switch/LM73100,case.csv,lead_width,
-load-switch/TPS1H100-Q1,pins.csv,pad EP,
-load-switch/TPS1H100-Q1,values.csv,status_delay,
-load-switch/TPS1H100-Q1,values.csv,enable_open,
-load-switch/TPS1H100-Q1,values.csv,shutdown_release,
+load-switch/TPS1H100-Q1,pins.csv,pad EP,confirmed
+load-switch/TPS1H100-Q1,values.csv,status_delay,confirmed
+load-switch/TPS1H100-Q1,values.csv,enable_open,confirmed
+load-switch/TPS1H100-Q1,values.csv,shutdown_release,confirmed
 load-switch/TPS2H160-Q1,values.csv,limit_delay,
 load-switch/TPS2H160-Q1,values.csv,shutdown_release,
 optocoupler/4N35M,values.csv,transfer,
@@ -859,10 +859,10 @@ connector/KEYSTONE-3034,case.csv,height,confirmed
 connector/KEYSTONE-3034,lands.csv,pad 1,confirmed
 connector/KEYSTONE-3034,lands.csv,pad 2,confirmed
 connector/KEYSTONE-3034,lands.csv,pad 3,confirmed
-connector/TSW-103,case.csv,TSW-103-07-G-S: body_along,
-connector/TSW-103,case.csv,height,
-connector/TSW-103,case.csv,TSW-104-07-G-S: body_along,
-connector/TSW-103,case.csv,TSW-106-07-G-S: body_along,
+connector/TSW-103,case.csv,TSW-103-07-G-S: body_along,confirmed
+connector/TSW-103,case.csv,height,confirmed
+connector/TSW-103,case.csv,TSW-104-07-G-S: body_along,confirmed
+connector/TSW-103,case.csv,TSW-106-07-G-S: body_along,confirmed
 switch/B3U,source.csv,document,confirmed
 switch/B3U,source.csv,revision,confirmed
 switch/B3U,pins.csv,pad 1,confirmed
