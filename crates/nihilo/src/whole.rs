@@ -11,7 +11,7 @@ use crate::stages::{Taken, currents_of, laid_out, sound};
 use crate::view::IN_PACKAGE;
 use crate::view::machine::page;
 use crate::words::Words;
-use crate::{Context, Done, Outcome, beds, frame, labels, prints, solids};
+use crate::{Context, Done, Outcome, beds, cables, frame, labels, prints, solids};
 use nihilo_fab::{Job, MachineCost, machine_cost};
 use nihilo_ir::machine::{Cable, Machine, MachineScenario, StopId, Wire};
 use nihilo_ir::*;
@@ -22,6 +22,9 @@ use nihilo_native::{build_firmware, final_word};
 use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
+
+/// Where a part goes that is on no board.
+const CABLES: &str = "cables";
 
 pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     let (c, mut diags) = checked_machine(project, false, ctx.progress)?;
@@ -126,8 +129,13 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     for (name, bytes) in labels::files(m, &Words::english(), None) {
         p.add(&name, "a label for each unit: where it goes, what is set on it and what is plugged in", bytes);
     }
-    p.add("cables.csv", "every wire of every cable, to cut and crimp", cables(m).into_bytes());
-    let cost = costs(options, m, &c.devices, ctx)?;
+    p.add("cables.csv", "every wire of every cable, to cut and crimp", every_wire(m).into_bytes());
+    let mut cost = costs(options, m, &c.devices, ctx)?;
+    cost.add(CABLES, cables::bought(m));
+    if !m.cables.is_empty() {
+        let kinds: String = cables::rows(m).into_iter().map(row).collect();
+        p.add("cable-kinds.csv", "the cables that are alike, counted together", kinds.into_bytes());
+    }
     p.add("purchase.csv", "all parts of all boards, once", cost.parts_csv().into_bytes());
     p.add("report/cost.json", "what all machines cost", serde_json::to_vec_pretty(&cost).unwrap_or_default());
     if !m.joints.is_empty() {
@@ -188,7 +196,9 @@ fn programs(m: &Machine, devices: &[Used], ctx: &mut Context) -> Result<Vec<Imag
     // The controller, by its path where there are several, and what goes into it.
     type Built = Vec<(Option<String>, Files)>;
     // All that differs between two units of a device are their macros, so nothing is built twice.
-    let mut kinds: Vec<(usize, &BTreeMap<String, String>, Built, Vec<usize>)> = Vec::new();
+    // The design, its macros, what is built, and the units that take it.
+    type Kind<'a> = (usize, &'a BTreeMap<String, String>, Built, Vec<usize>);
+    let mut kinds: Vec<Kind> = Vec::new();
     for (id, unit) in m.units.iter().enumerate() {
         if let Some(kind) = kinds.iter_mut().find(|k| (k.0, k.1) == (unit.design, &unit.defines)) {
             kind.3.push(id);
@@ -381,7 +391,7 @@ fn end(m: &Machine, (unit, part): (usize, PartId), pin: usize) -> [String; 4] {
     [m.part_name(unit, part), d.def(part).pins[pin].name.clone(), net, words.join(" ")]
 }
 
-fn cables(m: &Machine) -> String {
+fn every_wire(m: &Machine) -> String {
     let mut out = row([
         "Cable",
         "Pieces",
@@ -470,7 +480,7 @@ fn bill(m: &Machine, c: &MachineCost) -> String {
     let yours: Vec<_> = c.parts.iter().filter(|p| !p.by_assembler).collect();
     let _ = writeln!(
         s,
-        "\n`purchase.csv` lists every part once for all boards, who fits it, how many to buy and what that costs. {}",
+        "\n`purchase.csv` lists every part once for all boards and what the cables take, who fits it, how many to buy and what that costs. {}",
         match yours.len() {
             0 => "There is nothing in it that you have to buy yourself.".to_string(),
             n => format!("{n} of them you buy and fit yourself: {:.2} USD.", yours.iter().filter_map(|p| p.usd).sum::<f64>()),
@@ -481,14 +491,18 @@ fn bill(m: &Machine, c: &MachineCost) -> String {
     if !without.is_empty() {
         let _ = writeln!(s, "\nThat sum lacks parts without a price in their package: {}.", without.join(", "));
     }
+    let unknown = cables::unknown(m);
+    if !unknown.is_empty() {
+        let _ = writeln!(s, "\nIt lacks as well what plugs into {}: their packages name no plug.", unknown.join(", "));
+    }
     s += "\nNot in that sum: the links and what joins them";
-    s += if m.cables.is_empty() { "" } else { ", the cables" };
     s + ", shipping, customs and taxes.\n"
 }
 
 fn total(c: &MachineCost) -> String {
     let what = if c.quantity == 1 { "one machine".to_string() } else { format!("{} machines", c.quantity) };
-    format!("The devices of {what} cost {:.2} USD, by prices of which the oldest is of {}", c.usd, c.as_of)
+    let cables = if c.parts.iter().any(|p| p.on.iter().any(|(on, _)| on == CABLES)) { " with what the cables take" } else { "" };
+    format!("The devices of {what} cost {:.2} USD{cables}, by prices of which the oldest is of {}", c.usd, c.as_of)
 }
 
 /// The name of a scenario, what nobody judged in it, and what its stops left of the nets that they cut.
@@ -514,10 +528,13 @@ fn sheet(m: &Machine, cost: &MachineCost, images: &[Image], played: &[Simulated]
     let _ = writeln!(s, "For {n} machine{}.\n\n## 1. Order the boards\n", if n == 1 { "" } else { "s" });
     s += &bill(m, cost);
 
-    s += "\n## 2. Make the cables\n\n`cables.csv` has a line for each wire: its length, its copper and the contacts at both ends.\n\
-          The connector named there is the one on the board; what plugs into it is not in the source.\n";
+    s += "\n## 2. Make the cables\n\n";
     if m.cables.is_empty() {
         s += "This machine has none.\n";
+    } else {
+        s += &cables::table(m);
+        s += "\nThe lengths are those of the source, without what is lost where they are cut. `cable-kinds.csv` says which cables are of a kind,\n\
+              and `cables.csv` has a line for each wire of each: where it goes, and the connector that stands on the board there.\n";
     }
 
     s += "\n## 3. Flash each unit\n\n";

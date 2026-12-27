@@ -150,6 +150,35 @@ fn the_package_says_which_board_has_which_address() {
     // Said once, not once for each board.
     assert_eq!(order.matches("sum of the levers").count(), 1, "{order}");
     assert!(order.contains("`row2/tile1` 4, `row2/tile2` 0, `row2/tile3` 6"), "{order}");
+
+    // Six cables of two lengths, twelve sockets of three contacts: counted by hand.
+    let kinds = dir.read("fab/cable-kinds.csv");
+    let rows: Vec<Vec<&str>> = kinds.lines().skip(1).map(|l| l.split(',').collect()).collect();
+    assert_eq!(rows.iter().map(|r| r[..4].to_vec()).collect::<Vec<_>>(), [["1", "4", "120", "0.48"], ["2", "2", "300", "0.6"]], "{kinds}");
+    assert!(order.contains("| 1 | 4 | 120 mm | 0.48 m | P1 to P1, P2 to P2, P3 to P3, 0.25 mm2 | XHP-3 | XHP-3 |"), "{order}");
+    let bought = dir.read("fab/purchase.csv");
+    let line = |what: &str| bought.lines().find(|l| l.contains(what)).unwrap_or_else(|| panic!("{what}: {bought}")).to_string();
+    // At least 20 housings and 100 contacts are sold.
+    assert!(line("housing XHP-3").contains("12 x cables,12,20,0.528,"), "{bought}");
+    assert!(line("contact SXH-001T").contains("36 x cables,36,100,1.16,"), "{bought}");
+    // Three wires of 1.08 m in all, of a kind that nobody has named.
+    assert!(line("wire of 0.25 mm2").contains("cables,4,4,,"), "{bought}");
+    assert!(order.contains("That sum lacks parts without a price in their package: wire of 0.25 mm2, by the metre"), "{order}");
+    let cost: Value = serde_json::from_str(&dir.read("fab/report/cost.json")).unwrap();
+    let sum = |v: &Value, key: &str| v.as_array().unwrap().iter().map(|x| x[key].as_f64().unwrap_or(0.0)).sum::<f64>();
+    let yours: Vec<Value> = cost["parts"].as_array().unwrap().iter().filter(|p| p["by_assembler"] == false).cloned().collect();
+    let all = sum(&cost["orders"], "work_usd") + sum(&cost["orders"], "parts_usd") + sum(&Value::from(yours), "usd");
+    assert!((all - cost["usd"].as_f64().unwrap()).abs() < 1e-9, "{cost:#}");
+
+    // Whoever says what the cable is and what a metre costs has it in the sum.
+    let file = dir.0.join("hw/main.nhl");
+    let source = std::fs::read_to_string(&file).unwrap();
+    std::fs::write(&file, source.replace("length 300mm;", "length 300mm; bought \"LiYY 3 x 0.25\" 0.5USD;")).unwrap();
+    let v = dir.run(&["fab"]);
+    assert_eq!(v["ok"], true, "{v:#}");
+    let bought = dir.read("fab/purchase.csv");
+    assert!(bought.lines().any(|l| l.contains("LiYY 3 x 0.25") && l.contains("cables,1,1,0.5,")), "{bought}");
+    assert!(bought.lines().any(|l| l.contains("wire of 0.25 mm2") && l.contains("cables,2,2,,")), "{bought}");
 }
 
 /// Whoever flashes sixty boards wants one file, not sixty that are the same.

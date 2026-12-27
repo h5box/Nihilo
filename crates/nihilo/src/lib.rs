@@ -10,6 +10,7 @@ mod bed_picture;
 mod beds;
 mod board_picture;
 mod bones;
+mod cables;
 mod card;
 mod check;
 mod compare;
