@@ -7,3 +7,4 @@ impedance_ghz (1 GHz impedance) is not printed in this specification, so left -.
 case.csv land pattern (p.7) uses Reflow dimensions (a=1.2, b=2.4, c=1.25 mm); Flow gives a=1.1, b=3.5, c=0.95 mm.
 For BLM21PG copper heat-spreading width d (p.7): 2 A uses 1.25 mm (18/35/70 um); 3~4 A uses 2.4 mm (18 um) or 1.25 mm (35/70 um).
 Bulk suffix B has no packing quantity printed (-); reel suffix D is 4000 pcs./reel on 180 mm reel (p.6).
+case.csv lead_width uses W (1.25±0.2 mm, p.3): the end view shows a full-width wraparound electrode.

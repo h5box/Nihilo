@@ -10,7 +10,7 @@ all,operating,V+,1.6V,6.5V,6
 all,operating,V-,-,-,-
 all,operating,IN+,-,-,-
 all,operating,IN-,-,-,-
-all,max,OUT,-,3mA,8
+TLV7041DBVR,max,OUT,-,3mA,8
 all,watts,,-,-,-
 all,theta-ja,,-,297.2C/W,6
 all,junction,,-,150C,6

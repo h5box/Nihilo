@@ -2,6 +2,6 @@
 - No publication date is printed on the pages (`date` left `-`); PDF metadata CreationDate/ModDate is `2025-09-19`, and HTTP `last-modified` is `2026-04-30`. `revision` is taken from the `-01` suffix of `JENF243A_0018AQ-01`.
 - `resistance` uses the `Initial values` column (`0.52 Ω max.` for `BLM15AG601SN1D`, `0.65 Ω max.` for `BLM15AG102SN1D`); the `Values after testing` column allows `0.62 Ω max.` and `0.75 Ω max.` respectively (p1).
 - `impedance_ghz` (at 1 GHz) is not printed in this specification (`-`).
-- `amps` and `amps_hot` are both `300 mA` at `125 °C` (`85 °C` column is `-` for `BLM15AG` series; no derating curve applies to `AG`).
+- `amps` and `amps_hot` are both `300 mA` at `125 °C` (`85 °C` column is `-` for `BLM15AG` series; no derating curve applies to `AG`); `amps_hot` is placed in `typical` per `forms.md` §1.4 because the `Rated current` header prints no `max`.
 - Land pattern (p8, §12.1) uses the upper diagram/table for types excluding `BLM15P/AX/KD` (`a=0.4`, `b=1.2`, `c=0.5 mm`); `land_length` is not printed (`-`).
 - All 60 `BLM15*SN1D` part numbers from pages 1–3 share the `0402` (1005 metric, `1.0×0.5×0.5 mm`) package and `10000 pcs/reel` taping (p6) and are listed in `source.csv`.

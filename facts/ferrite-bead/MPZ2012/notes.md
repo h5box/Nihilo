@@ -4,5 +4,5 @@
 - `amps_hot` is left `-` per forms.md rule 1.3 (not marked `curve` and no table value); p. 1 derating graph reaches `1.5 A` (`S221A`) and `1.0 A` (`S601A`) at `125 C`.
 - `impedance_ghz` is left `-` per forms.md rule 1.3 (not marked `curve` and no table value at 1 GHz); p. 2 Z-X-R graphs read ~`160 ohm` (`S221A`) and ~`132 ohm` (`S601A`) at `1 GHz` (`1000 MHz`).
 - `source.csv` lists all six MPZ2012S part numbers printed on p. 1; note `MPZ2012S300AT000` has tolerance `+-10 ohm` (not `+-25%`).
-- `case.csv`: `lead_width` is `-` because no separate terminal width is dimensioned (end caps wrap full `1.25+-0.2 mm` body width); `land_centres` and `land_outer` are `-` (only pad `0.8`, gap `1`, width `1.2` mm are printed on p. 3).
+- `case.csv`: `lead_width` is `1.05/1.25/1.45 mm` (end caps wrap the full `1.25+-0.2 mm` body width on p. 3, no separate narrower terminal width); `land_centres` and `land_outer` are `-` (only pad `0.8`, gap `1`, width `1.2` mm are printed on p. 3).
 - Measurement equipment (p. 1): impedance `Keysight E4991A+16192A`, DC resistance `Yokogawa Type-7556`.

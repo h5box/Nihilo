@@ -15,10 +15,10 @@ SOD123F,tab_width,-,-,-,mm,-
 SOD123F,tab_length,-,-,-,mm,-
 SOD123F,land_pitch,-,-,-,mm,-
 SOD123F,land_centres,-,-,-,mm,-
-SOD123F,land_outer,-,-,-,mm,-
-SOD123F,land_inner,-,-,-,mm,-
-SOD123F,land_length,-,1.1,-,mm,8
-SOD123F,land_width,-,1.1,-,mm,8
+SOD123F,land_outer,-,4,-,mm,8
+SOD123F,land_inner,-,1.6,-,mm,8
+SOD123F,land_length,-,-,-,mm,-
+SOD123F,land_width,-,1.2,-,mm,8
 SOD123F,land_below_across,-,-,-,mm,-
 SOD123F,land_below_along,-,-,-,mm,-
 SOD123F,land_tab_width,-,-,-,mm,-

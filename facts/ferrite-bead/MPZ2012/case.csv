@@ -4,7 +4,7 @@ case,item,least,typical,most,unit,page
 2012,span,1.8,2.0,2.2,mm,3
 2012,span_along,-,-,-,mm,-
 2012,lead_length,0.2,0.5,0.8,mm,3
-2012,lead_width,-,-,-,mm,-
+2012,lead_width,1.05,1.25,1.45,mm,3
 2012,body_across,1.8,2.0,2.2,mm,3
 2012,body_along,1.05,1.25,1.45,mm,3
 2012,height,0.65,0.85,1.05,mm,3

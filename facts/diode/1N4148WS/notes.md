@@ -6,4 +6,4 @@
 - `reverse_curve` is `-` because `1N4148WS` is a silicon fast switching PN diode, not a Schottky diode.
 - `forward_curve` (`0.62 V`, `0.74 V`, `1.00 V` at `1.5 mA`, `15 mA`, `150 mA`) is read from Fig. 2 (`TA = 25 C`, middle curve, p. 3) by pixel interpolation against plotted gridlines.
 - No `esd-hbm` or `theta_jl` rating is printed. `1N4148WSQ-7-F`, `1N4148WS-13-F`, and `BAV16WS-7-F` share the SOD-323 package and ratings on pp. 1-2.
-- `case.csv` uses `SOD-323` (`SOD323`, p. 4); `land_centres` is `-` because only `G`, `X`, `X1`, and `Y` are printed. Pad 1 is `K` per the cathode-band rule.
+- `case.csv` uses `SOD-323` (`SOD323`, p. 4); `height` is `-` because body height `K` (1.0-1.1 mm) and standoff `J` (0.00-0.10 mm) are dimensioned separately with no total height printed. `land_centres` is `-` because only `G`, `X`, `X1`, and `Y` are printed. Pad 1 is `K` per the cathode-band rule.

@@ -5,4 +5,4 @@ all,tolerance,-25,-,25,%,-,1
 all,impedance_ghz,-,-,-,ohm,-,-
 BLM15AG601SN1D,resistance,-,-,0.52,ohm,-,1
 BLM15AG102SN1D,resistance,-,-,0.65,ohm,-,1
-all,amps_hot,-,-,300,mA,ta=125C,1
+all,amps_hot,-,300,-,mA,ta=125C,1

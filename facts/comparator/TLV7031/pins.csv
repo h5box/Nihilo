@@ -1,5 +1,5 @@
 part,pad,name,kind
-TLV7031DBVR,1,OUT,output
+TLV7031DBVR,1,OUT,analog
 TLV7031DBVR,2,V-,power-in
 TLV7031DBVR,3,IN+,analog
 TLV7031DBVR,4,IN-,analog

@@ -1,7 +1,7 @@
 item,least,typical,most,unit,condition,page
 amplifiers,-,1,-,x,-,1
 offset,-,2,10,mV,-,5
-offset_hot,-,-,-,-,-,-
+offset_hot,-,2,10,mV,-,5
 offset_drift,-,30,-,uV/C,-,5
 bias_current,-,100,500,nA,-,5
 common_low,-,-0.2,-0.1,V,-,5

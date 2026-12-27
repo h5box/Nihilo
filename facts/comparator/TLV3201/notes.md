@@ -3,7 +3,7 @@
 - `6.1` lists `Operating` `-55..125°C` and `Junction` max `150°C`; `6.3` `Specified temperature` is `-40..125°C` (`ambient`). No `watts`, `RθJC(bot)`, or thermal shutdown ratings are printed.
 - `values.csv` uses `6.5`/`6.6` (`VCC = 5 V`, p5). In `6.7`/`6.8` (`VCC = 2.7 V`, p6), `VOL`/`VOH` swing is larger (`230/260 mV` / `210/250 mV` at 25°C), `IQ` is `36/46 uA` (25°C) / `60 uA` (temp), and `tPD` typ is `38-47 ns`.
 - `offset` and `offset_hot` differ between `TLV3201` (`1/3 mV` at 25°C, `4 mV` max over temp) and `TLV3202` (`1/5 mV` at 25°C, `6 mV` max over temp).
-- `delay_falling`/`delay_rising` record `High to low`/`Low to high` at `overdrive=20mV` and `100mV` (`CL = 15 pF`, `50 ns` max); `6.6` also has a generic `TA = -40..125°C` row (`55 ns` max) with no overdrive specified.
+- `delay_falling`/`delay_rising` record `High to low`/`Low to high` at `overdrive=20mV` and `100mV` (`CL = 15 pF`, `50 ns` max) plus the `TA = -40..125°C` row (`55 ns` max) under `overdrive=-` since `6.6` prints no overdrive for that row.
 - `output_low` (`VOL`) and `output_high` (`VOH`) combine 25°C typ (`175`/`120 mV`) with `-40..125°C` max (`225`/`170 mV`); 25°C max is `190`/`140 mV`.
 - `supply_current` combines 25°C typ (`40 uA`) with `-40..125°C` max (`65 uA`; 25°C max is `50 uA`). `6.5` does not repeat "per channel", but p1 states `40 µA per Channel`.
 - ESD CDM is `±2000 V` (`TLV3201`) and `±1000 V` (`TLV3202`). No internal voltage reference (`reference` is `-`).

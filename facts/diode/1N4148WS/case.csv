@@ -7,7 +7,7 @@ SOD-323,lead_length,0.20,-,0.40,mm,4
 SOD-323,lead_width,0.25,-,0.35,mm,4
 SOD-323,body_across,1.60,-,1.80,mm,4
 SOD-323,body_along,1.20,-,1.40,mm,4
-SOD-323,height,1.0,-,1.1,mm,4
+SOD-323,height,-,-,-,mm,-
 SOD-323,leads_down,-,-,-,mm,-
 SOD-323,below_across,-,-,-,mm,-
 SOD-323,below_along,-,-,-,mm,-

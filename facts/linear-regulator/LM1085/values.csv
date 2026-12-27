@@ -9,7 +9,8 @@ LM1085ISX-ADJ/NOPB,adjust_current,-,55,120,uA,-,6
 all,adjust_range,-,-,-,-,-,-
 all,dropout,-,1.3,1.5,V,iout=3A,5
 all,current_limit,3.2,5.5,-,A,; VIN-VOUT=5V for ADJ / VIN=8.0V for 3.3,6
-all,short_current,-,-,-,-,-,-
+LM1085ISX-3.3/NOPB,short_current,-,-,-,-,-,-
+LM1085ISX-ADJ/NOPB,short_current,0.2,0.5,-,A,; VIN-VOUT=25V (foldback current limit),6
 LM1085ISX-3.3/NOPB,quiescent_current,-,5.0,10.0,mA,iout=-; VIN<=18V,6
 LM1085ISX-ADJ/NOPB,quiescent_current,-,-,-,-,-,-
 all,loaded_current,-,-,-,-,-,-

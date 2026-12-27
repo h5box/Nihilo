@@ -23,12 +23,12 @@ input_capacitor,1,-,10,uF,-,3
 output_capacitor,1,-,10,uF,-,3
 enable_high,-,-,-,-,-,-
 enable_low,-,-,-,-,-,-
-enable_rise,-,-,-,-,-,-
+enable_rise,84,92,100,mV,-,8
 enable_fall,-,-,-,-,-,-
-enable_active,-,-,-,-,-,-
-enable_open,-,-,-,-,-,-
+enable_active,-,high,-,-,-,8
+enable_open,-,on,-,-,-,3
 enable_ohms,-,-,-,-,-,-
-enable_current,-,-,-,-,-,-
+enable_current,48.5,50.5,52.5,uA,; VTS=0.3V (INTC-10k),7
 lockout_rise,3.15,3.3,3.45,V,-,5
 lockout_fall,-,-,-,-,-,-
 lockout_hysteresis,-,250,-,mV,-,5
