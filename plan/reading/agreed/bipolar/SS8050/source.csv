@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,"Jiangsu Changjing Electronics Technology Co., Ltd.",-,-,-,-,1
+all,title,SOT-23 Plastic-Encapsulate Transistors - SS8050,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,2.1,-,-,-,-,1
+all,date,-,-,-,-,-,-
+all,address,https://www.jscj-elec.com/pdf/6f1fd25e24a0de3e7f3974cfea176994.pdf,-,-,-,-,-
+all,sha256,28e90524f321a4d34679c52fca13cf0ea7c96f672bd48175eb1d85ee58c81de9,-,-,-,-,-
+all,pages,4,-,-,-,-,-
+all,number,SS8050,SOT-23,-,reel 3000,-,1

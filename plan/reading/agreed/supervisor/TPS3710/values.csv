@@ -5,8 +5,8 @@ all,hysteresis,-,5.5mV,12mV,-,5
 all,senses,-,pin,-,-,3
 all,output,-,open-drain,-,-,3
 all,active,-,low,-,-,9
-all,delay,-,?,-,ct=-,6
-all,glitch,-,?,-,-,6
+all,delay,-,29us,-,ct=-,6
+all,glitch,-,18us,-,-,6
 all,output_low,-,-,250mV,isink=0.4mA vcc=1.3V,5
 all,output_high,-,-,-,-,-
 all,valid_from,-,-,0.8V,-,5

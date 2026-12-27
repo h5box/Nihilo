@@ -1,0 +1,29 @@
+package "1.0.0"
+brief "4.7 uH, 10.5 A, XAL6060; and 1 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: Coilcraft, 887-1, 02/25/26.
+part Xal6060 {
+    class inductor
+    brief "XAL6060, 4.7 uH, 10.5 A, XAL6060; and 1 more"
+    param value inductance
+    param amps current at-least 1mA
+    catalog "xal6060.csv"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Its resistance is the highest that the document has, at 25 C."
+    assumes "The document allows 11 A for its warmth; before that it saturates, and `amps` is no more than `peak-amps`."
+    assumes "The simulated coil keeps its inductance whatever flows; the real one has lost 30 % at `peak-amps`, which is therefore judged as a limit."
+    model {
+        inductor l A B henries value dcr dcr
+    }
+    rating { volts 60V; amps amps; peak-amps peak-amps; ambient -40C..125C }
+    source {
+        maker "Coilcraft"; datasheet "https://www.coilcraft.com/getmedia/ea51f14b-7f32-4dc6-8dfe-d4b70549040f/xal60xx.pdf"
+    }
+    footprint "XAL6060" {
+        dual 2 pitch 1mm span 4.04mm pad 1.43mm x 5.5mm rect
+        pin1 -3.235mm 0mm
+    }
+    body 6.36mm x 6.56mm x 6.1mm color "#303034"
+}

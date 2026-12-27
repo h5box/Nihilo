@@ -11,6 +11,7 @@ pub mod model;
 pub mod reach;
 mod read;
 pub mod reduced;
+pub mod servo;
 pub mod space;
 pub mod touch;
 pub mod urdf;

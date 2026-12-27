@@ -1,0 +1,7 @@
+part,pad,name,kind
+all,1,VCCA,power-in
+all,2,GND,ground
+all,3,A,bidir
+all,4,B,bidir
+all,5,DIR,input
+all,6,VCCB,power-in

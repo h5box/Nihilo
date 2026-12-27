@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,RXD,open-drain
+all,2,EN,input
+all,3,NC,no-connect
+all,4,TXD,input
+all,5,GND,ground
+all,6,LIN,open-drain
+all,7,VSUP,power-in
+all,8,NC,no-connect

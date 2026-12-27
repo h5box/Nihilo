@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,"MBRD835L, SBRD8835L Switch-mode Power Rectifier",-,-,-,-,1
+all,document,MBRD835L/D,-,-,-,-,1
+all,revision,15,-,-,-,-,1
+all,date,"December, 2025",-,-,-,-,1
+all,address,https://www.onsemi.com/download/data-sheet/pdf/mbrd835l-d.pdf,-,-,-,-,-
+all,sha256,c813061c0bd57aca56709e96cd2c75c56fdfaf38aaf3ee4f095006cd8b94dfc7,-,-,-,-,-
+all,pages,8,-,-,-,-,-
+all,number,MBRD835LT4G,DPAK,-,reel 2500,-,1
+all,number,SBRD8835LT4G-VF01,DPAK,-,reel 2500,-,1

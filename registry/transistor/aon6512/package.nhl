@@ -1,0 +1,36 @@
+package "1.0.0"
+brief "N-channel, 30 V, 54 A, 1.9 mohm at 4.5 V, DFN5x6"
+
+use model/gate
+
+// Written by tools/parts from the tables that were read from its datasheet: Alpha & Omega Semiconductor, revision 2.1,
+// September 2023. The case is drawn in DFN5x6_8L_EP1_P PACKAGE OUTLINE.
+part Aon6512 {
+    class transistor
+    brief "AON6512, N-channel, 30 V, 54 A, 1.9 mohm at 4.5 V, DFN5x6"
+    pin 1 2 3 S passive required
+    pin 4 G passive required
+    pin 5 6 7 8 EP D passive required
+    param least voltage 1V
+    param most voltage 2V
+    assumes "The capacitances of the gate take the charge that the document tells, which is what switching costs."
+    assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
+    model {
+        nmos n1 D G S vto 1.2V kp 382 lambda 0.01 rds 1.1mohm cgs 3.58nF cgd 687pF cds 1.15nF body_is 1.81e-10A body_n 1.2 body_rs 4.2mohm
+    }
+    behavior "model/gate/gate.c" { symbol gate_model }
+    rating { watts 7.4W; volts 30V; amps 54A; peak-amps 450A; gate 20V; hot 1.36; theta-ja 40C/W; theta-jb 0.8C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "Alpha & Omega Semiconductor"; mpn "AON6512"; lcsc "C485679"
+        cpl 270deg guessed
+        price 0.536USD; price 0.4164USD from 10; price 0.3656USD from 30
+        price 0.3033USD from 100; price 0.2721USD from 500; price 0.2557USD from 1000
+        as-of "2026-10-18"; datasheet "https://www.aosmd.com/res/datasheets/AON6512.pdf"
+    }
+    footprint "DFN5x6" {
+        dual 8 pitch 1.27mm span 5.5mm pad 0.65mm x 0.5mm rect
+        thermal EP 4.12mm x 4.6mm vias
+        pin1 -3.575mm 1.905mm
+    }
+    body 5.55mm x 5.2mm x 1mm color "#202020"
+}

@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Sanyo Denki,-,-,-,-,1
+all,title,San Ace Cooling Fan DC Fan / ACDC Fan / AC Fan 2025-2026 English,-,-,-,-,1
+all,document,?,-,-,-,-,34
+all,revision,-,-,-,-,-,-
+all,date,'25.10.IT,-,-,-,-,34
+all,address,https://publish.sanyodenki.com/library/books/San_Ace_E/book/data/San_Ace_E.pdf,-,-,-,-,-
+all,sha256,a9dd3971db4030adab9935759c83c4ca7d6ad785ff6692113a231ea97ab4962e,-,-,-,-,-
+all,pages,676,-,-,-,-,-
+all,number,9GA0412P6G001,40x40x20mm,-20C..70C,-,-,34
+all,number,9GA0405P6H001,40x40x20mm,-20C..70C,-,nominal_voltage=5V speed=12400rpm,34
+all,number,9GA0405P6F001,40x40x20mm,-20C..70C,-,nominal_voltage=5V speed=8000rpm,34
+all,number,9GA0412P6H001,40x40x20mm,-20C..70C,-,speed=12400rpm,34
+all,number,9GA0412P6F001,40x40x20mm,-20C..70C,-,speed=8000rpm,34
+all,number,9GA0424P6G001,40x40x20mm,-20C..70C,-,nominal_voltage=24V,34
+all,number,9GA0424P6H001,40x40x20mm,-20C..70C,-,nominal_voltage=24V speed=12400rpm,34
+all,number,9GA0424P6F001,40x40x20mm,-20C..70C,-,nominal_voltage=24V speed=8000rpm,34

@@ -1,0 +1,32 @@
+part,item,least,typical,most,condition,page
+all,drivers,-,2x,-,-,9
+all,receivers,-,2x,-,-,9
+all,data_rate,150kbit/s,250kbit/s,-,-,6
+all,driver_swing,5V,5.4V,-,-,5
+all,driver_short,-,35mA,60mA,-,5
+all,receiver_rise,-,1.5V,2.4V,vcc=3.3V,6
+all,receiver_fall,0.6V,1.2V,-,vcc=3.3V,6
+all,receiver_ohms,3kohm,5kohm,7kohm,-,6
+all,pump_capacitor,-,0.1uF,-,vcc=3V..3.6V,12
+all,supply_current,-,0.3mA,1mA,-,5
+all,shutdown_current,-,-,-,-,-
+all,input_high,2V,-,-,pin=DIN1 vcc=3.3V,4
+all,input_high,2V,-,-,pin=DIN2 vcc=3.3V,4
+all,input_high,2.4V,-,-,pin=DIN1 vcc=5V,4
+all,input_high,2.4V,-,-,pin=DIN2 vcc=5V,4
+all,input_low,-,-,0.8V,pin=DIN1 vcc=-,4
+all,input_low,-,-,0.8V,pin=DIN2 vcc=-,4
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,-,-,-,-
+all,input_pull,-,-,-,-,-
+all,input_current,-,0.01uA,1uA,pin=DIN1,5
+all,input_current,-,0.01uA,1uA,pin=DIN2,5
+all,theta_jb,-,54.4C/W,-,-,5
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,4
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,VCC,-,pin=ROUT1,4
+all,counts_from,-,VCC,-,pin=ROUT2,4

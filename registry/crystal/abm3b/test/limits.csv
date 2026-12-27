@@ -1,0 +1,4 @@
+# Abracon, revision U, 8/27/2024
+part,what,pin,low,high,page
+ABM3B-8.000MHZ-B2-T,ambient,,-20C,70C,2
+ABM3B-12.000MHZ-B2-T,ambient,,-20C,70C,2

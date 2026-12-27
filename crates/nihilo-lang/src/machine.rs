@@ -398,6 +398,7 @@ fn empty(p: &MachineProject, devices: &[Used]) -> Machine {
         stops: Vec::new(),
         buses: Vec::new(),
         fed: Vec::new(),
+        drops: Vec::new(),
         scenarios: Vec::new(),
         limits: MachineLimits::default(),
         body: None,
@@ -662,7 +663,10 @@ impl Builder<'_> {
             let mut a = Args::new(x);
             match x.head.text.as_str() {
                 "ambient" => l.ambient = a.range(Measure::Celsius)?,
-                "cable-drop" => l.cable_drop = share(&mut a)?,
+                "cable-drop" => {
+                    l.cable_drop = share(&mut a)?;
+                    self.m.drops.push((String::new(), l.cable_drop));
+                }
                 "quantity" => l.quantity = a.some("a number of machines")?,
                 "mass" => l.mass_kg = Some(a.positive(Measure::Gram)? * 1e-3),
                 _ => return Ok(false),
@@ -840,6 +844,9 @@ impl Builder<'_> {
             own(&mut b.name);
             b.unit += units;
             self.m.buses.push(b);
+        }
+        for (of, share) in m.drops {
+            self.m.drops.push((format!("{name}/{of}"), share));
         }
         self.prefixes.extend(deeper.iter().map(|p| format!("{name}/{p}")));
         self.airs.push((name.clone(), m.limits.ambient, at.clone()));

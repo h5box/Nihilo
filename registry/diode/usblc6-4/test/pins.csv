@@ -1,0 +1,7 @@
+part,pad,name,kind
+Usblc64,1,I_O1,passive
+Usblc64,2,GND,ground
+Usblc64,3,I_O2,passive
+Usblc64,4,I_O3,passive
+Usblc64,5,VBUS,passive
+Usblc64,6,I_O4,passive

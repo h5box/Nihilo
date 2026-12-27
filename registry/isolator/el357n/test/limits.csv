@@ -1,0 +1,7 @@
+# Everlight, DPC-0000014, revision 10, 01.SEP. 2026
+part,what,pin,low,high,page
+El357n,max,A,,50mA,2
+El357n,max,C,,50mA,2
+El357n,volts,,,80V,2
+El357n,watts,,,200mW,2
+El357n,ambient,,-55C,110C,2

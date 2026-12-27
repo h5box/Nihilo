@@ -45,7 +45,8 @@ enum { AHB1, AHB2, AHB3, APB1 = 4, APB2, FREE, BUSES };
     W(CAN1, can_due, 0) W(CAN2, can_due, 1) W(DAC1, dac_due, 0) W(DAC2, dac_due, 1) \
     W(FLASH, flash_due, 0) W(IWDG, iwdg_due, 0) W(IWDG_UPDATE, iwdg_updated, 0) \
     W(USB_RESET, usb_reset_due, 0) W(USB_QUIET, usb_quiet_due, 0) \
-    W(CRYSTAL, crystal_due, 0) W(FUNCTIONS, functions_due, 0)
+    W(CRYSTAL, crystal_due, 0) W(FUNCTIONS, functions_due, 0) \
+    W(RNG, rng_due, 0)
 /* clang-format on */
 #define WAIT_NUMBER(name, ...) WAIT_##name,
 enum { CLOCKED_LIST(WAIT_NUMBER) CLOCKED, BEFORE_TIMED = CLOCKED - 1, TIMED_LIST(WAIT_NUMBER) WAITS };
@@ -294,6 +295,7 @@ struct chip {
     double amps;
     bool dac_shown[DAC_CHANNELS]; /* the pad is connected to its source, which a reset does not undo itself */
     uint32_t debug[3];            /* DBGMCU_CR, _APB1_FZ, _APB2_FZ */
+    uint32_t random;              /* the last number of RNG */
 
     /* Everything from here on returns to its initial value on a reset. */
     uint64_t due[WAITS];
@@ -313,6 +315,13 @@ struct chip {
         uint32_t sum;
         uint8_t kept; /* CRC_IDR */
     } crc;
+    struct {
+        uint32_t cr, number;
+        uint64_t period; /* of its clock, 0 while it does not work */
+        bool ready;      /* DRDY */
+        bool slow, late; /* CECS, CEIS */
+        bool calls;      /* its interrupt */
+    } rng;
     bool stopped;        /* in the Stop mode */
     uint64_t stopped_at; /* what RTC had counted then */
     struct {

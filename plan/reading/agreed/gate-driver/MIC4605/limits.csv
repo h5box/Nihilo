@@ -1,6 +1,7 @@
 part,what,pin,low,high,page
 all,absolute,VDD,-0.3V,18V,3
 all,absolute,HB,-,108V,3
+all,over-supply,HB,-,18V,3
 all,absolute,HO,-,-,-
 all,over-supply,HO,-,0.3V,3
 all,absolute,HS,-0.3V,90V,3
@@ -18,6 +19,5 @@ all,theta-ja,,-,99C/W,5
 all,junction,,-40C,125C,5
 all,ambient,,-40C,125C,31
 all,esd-hbm,,-,1kV,3
-all,over-supply,HB,-,?,3
 MIC4605-2YM-TR,absolute,PWM,?,-,3
 MIC4605-2YM-TR,over-supply,PWM,-,?,3

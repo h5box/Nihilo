@@ -1,0 +1,5 @@
+part,pad,name,kind
+Abm3b,1,X1,passive
+Abm3b,2,GND,ground
+Abm3b,4,GND,ground
+Abm3b,3,X2,passive

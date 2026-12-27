@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,TLV61046A 28-V Output Voltage Boost Converter with Power Diode and Isolation Switch,-,-,-,-,1
+all,document,SLVSD82B,-,-,-,-,1
+all,revision,B,-,-,-,-,1
+all,date,APRIL 2017 - REVISED FEBRUARY 2021,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tlv61046a.pdf,-,-,-,-,-
+all,sha256,a3749e059bbbe29aa685d5e45275b867ea7bd0bb24a3bc9aaa812640cdf363f5,-,-,-,-,-
+all,pages,28,-,-,-,-,-
+all,number,TLV61046ADBVR,SOT-23-6,-40C..125C,reel 3000,-,21
+all,number,TLV61046ADBVT,SOT-23-6,-40C..125C,reel 250,-,21

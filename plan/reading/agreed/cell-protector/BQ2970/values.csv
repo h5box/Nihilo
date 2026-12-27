@@ -25,10 +25,9 @@ all,junction_most,-,-,-,-,-
 all,shutdown_temperature,-,-,-,-,-
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-
-all,counts_from,-,?,-,pin=V-,4
+all,counts_from,-,BAT,-,pin=V-,4
 all,counts_from,-,BAT,-,pin=DOUT,4
 all,counts_from,-,BAT,-,pin=COUT,4
-all,counts_from,-,?,-,pin=VM,4
 BQ29707DSER,full,-,4.280V,-,-,3
 BQ29707DSER,full_delay,-,1s,-,-,3
 BQ29707DSER,empty_delay,-,96ms,-,-,3

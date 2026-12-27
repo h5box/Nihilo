@@ -34,14 +34,20 @@ def clean(volts):
     return volts if volts > 1e-6 else 0.0
 
 
+def load(line):
+    """The resistor that the amplifier drives, None if the document tells none or has the output open."""
+    ohms = line.condition.get("rl", "-")
+    return number(ohms) if ohms not in ("-", "open") else None
+
+
 def output(p, part, top):
     """ohms, low and high: how far the output stays from its supplies, as a voltage and a resistance; and what each end does by itself."""
     out = []
     supplies = [one.condition["vs"] for item in ("swing_low", "swing_high") for one in p.lines(item) if one.condition.get("vs", "-") != "-"]
     half = (max(ends(text)[1] or top for text in supplies) if supplies else top) / 2
     for item in ("swing_low", "swing_high"):
-        lines = sorted((number(one.condition["rl"]), number(one.typical or one.most)) for one in p.lines(item)
-                       if one.condition.get("rl", "-") != "-" and (one.typical or one.most))
+        lines = sorted((load(one), number(one.typical or one.most)) for one in p.lines(item)
+                       if load(one) and (one.typical or one.most))
         if not lines:
             line = (p.lines(item) or [None])[0]
             if not line or not (line.typical or line.most):
@@ -256,11 +262,11 @@ def bench(names):
 
 
 def heaviest(lines):
-    return min(lines, key=lambda one: number(one.condition["rl"]) if one.condition.get("rl", "-") != "-" else 1e4)
+    return min(lines, key=lambda one: load(one) or 1e4)
 
 
 def load_of(line):
-    return stocked(number(line.condition["rl"]) if line.condition.get("rl", "-") != "-" else 1e4)
+    return stocked(load(line) or 1e4)
 
 
 def pulled(name, group, part, n):

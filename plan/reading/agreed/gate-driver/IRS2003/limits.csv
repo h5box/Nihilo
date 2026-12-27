@@ -11,11 +11,13 @@ all,absolute,HIN,-0.3V,-,2
 all,absolute,LIN,-0.3V,-,2
 all,over-supply,HIN,-,0.3V,2
 all,over-supply,LIN,-,0.3V,2
+all,operating,VB,-,-,-
 all,operating,VS,-5V,200V,2
+all,operating,HO,-,-,-
 all,operating,VCC,10V,20V,2
-all,operating,LO,?,-,2
-all,operating,HIN,?,-,2
-all,operating,LIN,?,-,2
+all,operating,LO,0V,-,2
+all,operating,HIN,0V,-,2
+all,operating,LIN,0V,-,2
 all,watts,,-,0.625W,2
 all,theta-ja,,-,200C/W,2
 all,junction,,-,150C,2

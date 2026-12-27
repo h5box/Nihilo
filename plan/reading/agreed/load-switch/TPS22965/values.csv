@@ -19,7 +19,7 @@ all,rise_time,-,1985us,-,vin=5V ct=1000pF,8
 all,off_delay,-,9us,-,vin=5V,8
 all,slope_formula,-,yes,-,-,17
 all,discharge_ohms,-,225ohm,300ohm,-,6
-all,reverse,-,?,-,-,18
+all,reverse,-,diode,-,-,18
 all,reverse_threshold,-,-,-,-,-
 all,status_low,-,-,-,-,-
 all,status_delay,-,-,-,-,-

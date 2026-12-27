@@ -1,0 +1,68 @@
+package "1.0.0"
+brief "PNP, 45 V, 500 mA, hFE 160 to 400, SOT-23; and 1 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, BC807-16LT1/D, revision 18, November,
+// 2026.
+part Bc80725lt1g {
+    class transistor
+    brief "BC807-25LT1G, PNP, 45 V, 500 mA, hFE 160 to 400, SOT-23"
+    pin 1 B passive required
+    pin 2 E passive required
+    pin 3 C passive required
+    stimulus gain 253 160..400 bench 160..400 "collector over base current of this piece, below the currents at which it drops"
+    assumes "The capacitance at its base is what its transition frequency comes to."
+    assumes "The document has no typical voltage of its base: nine tenths of the highest is an estimate."
+    assumes "The typical gain is an estimate: the geometric middle of its ends."
+    assumes "That the current grows with the voltage as if by 100 V (`vaf`), and the gain backwards, are estimates."
+    model {
+        pnp q1 c1 B E is 3.58e-19A bf gain br 2 vaf 100V cbe 606pF cbc 10pF
+        resistor rc1 C c1 ohms 1.29ohm
+        diode crowd1 E B is 2.58e-48A n 0.4
+        diode breaks1 c1 B is 1e-20A bv 50V
+    }
+    rating { watts 225mW; volts 45V; amps 500mA; base 6.0V; theta-ja 436C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "onsemi"; mpn "BC807-25LT1G"; lcsc "C152312"
+        cpl 180deg guessed
+        price 0.04USD; price 0.0312USD from 200; price 0.0263USD from 600
+        price 0.0233USD from 3000; price 0.0209USD from 9000; price 0.0194USD from 21000
+        as-of "2026-10-16"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/bc807-16lt1-d.pdf"
+    }
+    footprint "SOT-23" {
+        sot 3 pitch 0.95mm span 1.95mm pad 0.95mm x 0.56mm rect
+        pin1 -1.95mm 0.95mm
+    }
+    body 1.3mm x 2.9mm x 1.11mm color "#202020"
+}
+
+part Bc80740lt1g {
+    class transistor
+    brief "BC807-40LT1G, PNP, 45 V, 500 mA, hFE 250 to 600, SOT-23"
+    pin 1 B passive required
+    pin 2 E passive required
+    pin 3 C passive required
+    stimulus gain 387 250..600 bench 250..600 "collector over base current of this piece, below the currents at which it drops"
+    assumes "The capacitance at its base is what its transition frequency comes to."
+    assumes "The document has no typical voltage of its base: nine tenths of the highest is an estimate."
+    assumes "The typical gain is an estimate: the geometric middle of its ends."
+    assumes "That the current grows with the voltage as if by 100 V (`vaf`), and the gain backwards, are estimates."
+    model {
+        pnp q1 c1 B E is 3.58e-19A bf gain br 2 vaf 100V cbe 606pF cbc 10pF
+        resistor rc1 C c1 ohms 1.29ohm
+        diode crowd1 E B is 2.95e-48A n 0.4
+        diode breaks1 c1 B is 1e-20A bv 50V
+    }
+    rating { watts 225mW; volts 45V; amps 500mA; base 6.0V; theta-ja 436C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "onsemi"; mpn "BC807-40LT1G"; lcsc "C82369"
+        cpl 180deg guessed
+        price 0.0459USD; price 0.0371USD from 100; price 0.0327USD from 300
+        price 0.0268USD from 3000; price 0.0241USD from 6000; price 0.0228USD from 9000
+        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/bc807-16lt1-d.pdf"
+    }
+    footprint "SOT-23" {
+        sot 3 pitch 0.95mm span 1.95mm pad 0.95mm x 0.56mm rect
+        pin1 -1.95mm 0.95mm
+    }
+    body 1.3mm x 2.9mm x 1.11mm color "#202020"
+}

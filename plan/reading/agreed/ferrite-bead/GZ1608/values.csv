@@ -1,0 +1,8 @@
+part,item,least,typical,most,condition,page
+GZ1608D601TF,impedance,-,600ohm,-,-,8
+all,tolerance,-25%,-,25%,-,8
+all,impedance_ghz,-,-,-,-,-
+GZ1608D601TF,resistance,-,-,0.45ohm,-,8
+all,amps_hot,-,-,-,-,-
+GZ1608D102TF,impedance,-,1000ohm,-,-,8
+GZ1608D102TF,resistance,-,-,0.60ohm,-,8

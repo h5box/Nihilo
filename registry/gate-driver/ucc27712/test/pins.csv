@@ -1,0 +1,9 @@
+part,pad,name,kind
+Ucc27712,1,LI,input
+Ucc27712,2,HI,input
+Ucc27712,3,VDD,power-in
+Ucc27712,4,COM,ground
+Ucc27712,5,LO,passive
+Ucc27712,6,HS,passive
+Ucc27712,7,HO,passive
+Ucc27712,8,HB,passive

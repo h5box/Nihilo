@@ -1,0 +1,23 @@
+part,item,least,typical,most,condition,page
+all,channel,-,n,-,-,2
+all,transistors,-,1x,-,-,2
+all,gate_threshold,1.0V,-,2.5V,id=250uA,3
+all,on_ohms,-,0.027ohm,0.035ohm,vgs=10V id=16A,3
+all,on_ohms,-,0.035ohm,0.045ohm,vgs=5V id=16A,3
+all,on_ohms_hot,-,-,-,-,-
+all,transconductance,-,24S,-,vds=25V id=16A,3
+all,input_capacitance,-,800pF,1040pF,vds=25V,3
+all,output_capacitance,-,270pF,350pF,vds=25V,3
+all,reverse_capacitance,-,50pF,65pF,vds=25V,3
+all,gate_ohms,-,-,-,-,-
+all,gate_charge,-,15nC,20nC,vgs=5V vds=48V id=32A,3
+all,gate_source_charge,-,3.5nC,-,vds=48V id=32A,3
+all,gate_drain_charge,-,8.5nC,-,vds=48V id=32A,3
+all,plateau,-,-,-,-,-
+all,diode_voltage,-,-,1.5V,is=32A,3
+all,diode_current,-,-,32A,-,3
+all,case_amps,-,-,32A,-,2
+all,case_amps_package,-,-,-,-,-
+all,theta_jc,-,-,1.90C/W,-,2
+all,theta_jl,-,-,-,-,-
+all,gate_diode,-,no,-,-,2

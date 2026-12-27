@@ -1,0 +1,11 @@
+part,item,least,typical,most,condition,page
+XAL4020-222MEC,inductance,-,2.2uH,-,-,1
+all,tolerance,-20%,-,20%,-,1
+XAL4020-222MEC,resistance,-,35.20mohm,38.70mohm,-,1
+all,saturation_drop,-,30%,-,-,1
+all,heating_rise,-,40C,-,-,1
+XAL4020-222MEC,resonance,-,52MHz,-,-,1
+all,shield,-,yes,-,-,1
+XAL4020-102MEC,inductance,-,1.0uH,-,-,1
+XAL4020-102MEC,resistance,-,13.25mohm,14.60mohm,-,1
+XAL4020-102MEC,resonance,-,79MHz,-,-,1

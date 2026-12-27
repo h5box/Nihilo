@@ -1,0 +1,46 @@
+part,item,least,typical,most,condition,page
+all,switches,-,2x,-,-,1
+all,ways,-,2x,-,-,1
+all,on_ohms,-,140ohm,245ohm,vcc=30V,5
+all,on_ohms,-,235ohm,440ohm,vcc=12V,7
+all,on_ohms_flat,-,23ohm,37ohm,vcc=30V,5
+all,off_leakage,-,0.005nA,1nA,-,5
+all,off_capacitance,-,2.4pF,3.3pF,-,6
+all,on_capacitance,-,5.5pF,7.5pF,-,6
+all,on_time,-,-,-,-,-
+all,off_time,-,-,-,-,-
+all,break_time,20ns,40ns,-,-,6
+all,charge,-,-0.4pC,-,-,6
+all,bandwidth,-,670MHz,-,-,6
+all,signal_low,0V,-,-,-,5
+all,signal_high,-,-,0V,-,5
+all,supply_current,-,17uA,23uA,-,6
+all,input_high,2V,-,-,pin=SEL1 vcc=30V,5
+all,input_high,2V,-,-,pin=SEL2 vcc=30V,5
+all,input_high,2V,-,-,pin=SEL1 vcc=12V,7
+all,input_high,2V,-,-,pin=SEL2 vcc=12V,7
+all,input_low,-,-,0.8V,pin=SEL1 vcc=30V,5
+all,input_low,-,-,0.8V,pin=SEL2 vcc=30V,5
+all,input_low,-,-,0.8V,pin=SEL1 vcc=12V,7
+all,input_low,-,-,0.8V,pin=SEL2 vcc=12V,7
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,6Mohm,-,pin=SEL1,6
+all,input_ohms,-,6Mohm,-,pin=SEL2,6
+all,input_pull,-,down,-,pin=SEL1,6
+all,input_pull,-,down,-,pin=SEL2,6
+all,input_current,-,-,-,-,-
+all,theta_jb,-,57.2C/W,-,-,4
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,4
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,VDD,-,pin=SEL1,4
+all,counts_from,-,VDD,-,pin=SEL2,4
+all,counts_from,-,VDD,-,pin=S1A,4
+all,counts_from,-,VDD,-,pin=S1B,4
+all,counts_from,-,VDD,-,pin=S2A,4
+all,counts_from,-,VDD,-,pin=S2B,4
+all,counts_from,-,VDD,-,pin=D1,4
+all,counts_from,-,VDD,-,pin=D2,4

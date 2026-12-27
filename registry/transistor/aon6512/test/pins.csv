@@ -1,0 +1,10 @@
+part,pad,name,kind
+Aon6512,1,S,passive
+Aon6512,2,S,passive
+Aon6512,3,S,passive
+Aon6512,4,G,passive
+Aon6512,5,D,passive
+Aon6512,6,D,passive
+Aon6512,7,D,passive
+Aon6512,8,D,passive
+Aon6512,EP,D,passive

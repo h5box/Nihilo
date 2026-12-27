@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS25961 2.7-V–19-V, 106-mΩ, eFuse With Adjustable Current Limit and Short-Circuit Protection",-,-,-,-,1
+all,document,SLVSGT8,-,-,-,-,1
+all,revision,?,-,-,-,-,2
+all,date,December 2022,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps25961.pdf,-,-,-,-,-
+all,sha256,bc97224bc1ab87f7f8072e40fc4372285f6602e4052a3f5d5962942b43a04a3f,-,-,-,-,-
+all,pages,37,-,-,-,-,-
+all,number,TPS25961DRVR,WSON-6,-40C..125C,reel 3000,-,30

@@ -1,0 +1,20 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,"Murata Manufacturing Co.,Ltd.",-,-,-,-,1
+all,title,Specification of Piezoelectric Ceramic Resonator,-,-,-,-,1
+all,document,JGC42-8827A,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,"April 23, 2019",-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/135b2fdb150d1cffd097fd12e949f711.pdf?productCode=C341522,-,-,-,-,-
+all,sha256,4a441bf86c049f50cf56f83d3c343a75bec58332ff39bd2a4d1ef54bb2787f6b,-,-,-,-,-
+all,pages,16,-,-,-,-,-
+all,title_b,Specification of Piezoelectric Ceramic Resonator,-,-,-,-,B1
+all,document_b,JGC42-8823A,-,-,-,-,B1
+all,revision_b,A,-,-,-,-,B1
+all,date_b,"January 23, 2018",-,-,-,-,B1
+all,address_b,https://datasheet.lcsc.com/datasheet/pdf/9ad09c26db4ec43d7a29e545a6414d72.pdf?productCode=C341520,-,-,-,-,-
+all,sha256_b,1d8147a94ba07d97cad772397004552329a572cdb4833821d04d936449217467,-,-,-,-,-
+all,pages_b,16,-,-,-,-,-
+all,number,CSTNE8M00G550000R0,SMD3213-3P,-40C..85C,reel 3000,-,1
+all,number,CSTNE12M0G550000R0,SMD3213-3P,-40C..85C,reel 3000,?,B1
+all,number,CSTNE8M00G550000B0,SMD3213-3P,-40C..85C,box 500,-,1
+all,number,CSTNE12M0G550000B0,SMD3213-3P,-40C..85C,box 500,?,B1

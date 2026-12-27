@@ -7,9 +7,9 @@ all,first,-,-,-,-,-
 all,mates,-,43025,-,-,1
 all,crimp,-,43030,-,-,B1
 all,wire,20AWG,-,30AWG,-,B1
-all,ratings,-,?,?,norm=ul v=600V,B1
-all,ratings,-,?,?,norm=csa v=250V,B1
-all,ratings,-,?,?,norm=iec v=250V,B1
+all,ratings,-,-,5A,norm=ul v=600V,B1
+all,ratings,-,-,5A,norm=csa v=250V,B1
+all,ratings,-,-,5A,norm=iec v=250V,B1
 all,contact_ohms,-,-,10mohm,-,B3
 all,withstand,-,-,-,-,-
 all,cycles,-,-,30x,-,B4

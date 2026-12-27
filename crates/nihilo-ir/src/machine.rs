@@ -43,6 +43,10 @@ pub struct Machine {
     /// Nets that get their supply from outside, as those of a machine do that is made to stand in another one.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub fed: Vec<(UnitId, NetId)>,
+    /// Machines that say themselves what may get lost in the cables between their units: how their units' names begin, and the share. This one has
+    /// no name.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub drops: Vec<(String, f64)>,
     pub scenarios: Vec<MachineScenario>,
     pub limits: MachineLimits,
     /// The assembly that is the whole body, in the order in which somebody puts it together.

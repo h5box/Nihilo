@@ -1,0 +1,7 @@
+# LITE-ON Technology Corp., DS22-2000-223, revision F, 04/08/2017
+part,what,pin,low,high,page
+LtstC191krkt,amps,,,30mA,3
+LtstC191krkt,volts,,,5V,3
+LtstC191krkt,peak-amps,,,80mA,3
+LtstC191krkt,ambient,,-55C,85C,3
+LtstC191krkt,watts,,,75mW,3
