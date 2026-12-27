@@ -1,0 +1,31 @@
+// S002
+// A tenth more at the coil than it bears.
+use passive
+use world/bench-supply
+use world/bench-load
+use relay/g5q
+
+device Wrong {
+    net GND ground
+    net V1 10.45V
+    k: G5q(mpn: "G5Q-1A DC5")
+    k.COIL1 -- V1
+    k.COIL2 -- GND
+    net V12 12V
+    k.COM -- V12
+    k.NO -- a: Res(10k) -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        t: BenchSupply
+        t.P -- V12
+        t.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario heats for 100ms {
+    set s1.volts 10.45V
+    set t.volts 12V
+}

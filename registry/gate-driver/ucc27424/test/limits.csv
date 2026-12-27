@@ -1,0 +1,17 @@
+# Texas Instruments, SLUS545F, revision F, NOVEMBER 2023
+part,what,pin,low,high,page
+Ucc27424,absolute,ENBA,-0.3V,,5
+Ucc27424,over-supply,ENBA,,0.3V,5
+Ucc27424,absolute,INA,-5V,,5
+Ucc27424,over-supply,INA,,0.3V,5
+Ucc27424,absolute,INB,-5V,,5
+Ucc27424,over-supply,INB,,0.3V,5
+Ucc27424,operating,VDD,4V,15V,5
+Ucc27424,absolute,VDD,-0.3V,16V,5
+Ucc27424,absolute,ENBB,-0.3V,,5
+Ucc27424,over-supply,ENBB,,0.3V,5
+Ucc27424,watts,,,650mW,5
+Ucc27424,theta-ja,,,107.3C/W,5
+Ucc27424,junction,,-40C,125C,5
+Ucc27424,ambient,,-40C,125C,6
+Ucc27424,esd-hbm,,,2000V,5

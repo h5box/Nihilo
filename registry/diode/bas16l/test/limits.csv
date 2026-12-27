@@ -1,0 +1,9 @@
+# onsemi, BAS16LT1/D, revision 16, September, 2026
+part,what,pin,low,high,page
+Bas16l,volts,,,100V,1
+Bas16l,amps,,,200mA,1
+Bas16l,theta-ja,,,556C/W,1
+Bas16l,junction,,-55C,150C,1
+Bas16l,ambient,,,,-
+Bas16l,peak-amps,,,1.8A,1
+Bas16l,watts,,,225mW,1

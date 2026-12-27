@@ -23,6 +23,9 @@ def build(sheet, row):
     amps = p.limit("amps")
     if not amps[1]:
         raise Missing("limits amps")
+    warm, peak = amps[1], p.limit("peak-amps")
+    if peak[1] and number(peak[1]) < number(warm):
+        amps = peak
     part = Part(p, "inductor", "%s, %s, %s, %s" % (p.number, words(si(henries, "H")), words(amps[1]), case_name(p)))
     # What a designer asks for: so much inductance, and at least so much current.
     part.params = [("value", "inductance"), ("amps", "current at-least 1mA")]
@@ -33,7 +36,10 @@ def build(sheet, row):
     worst = ohms.most or ohms.typical or ohms.least
     part.model.append("inductor l %s %s henries %s dcr %s" % (*ends, part.atom("value", si(henries, "H")), part.atom("dcr", worst)))
     part.notes.append("Its resistance is the highest that the document has, at 25 C." if ohms.most else "Its resistance is the typical one, at 25 C.")
-    part.rate_as_read("amps", "peak-amps", "volts", "ambient")
+    part.rate("amps", amps[1], amps[2])
+    if amps is peak:
+        part.notes.append("The document allows %s for its warmth; before that it saturates, and `amps` is no more than `peak-amps`." % words(warm))
+    part.rate_as_read("peak-amps", "volts", "ambient")
     drop = p.text("saturation_drop")
     if "peak-amps" in part.ratings:
         part.notes.append("The simulated coil keeps its inductance whatever flows; the real one has lost %s at `peak-amps`, which is therefore judged as a limit."

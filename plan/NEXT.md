@@ -96,5 +96,9 @@ back as a small model of a few numbers, which the simulator plays. What two chip
 9. **Whoever puts it together**, as a package that says what it can: the shape of its jaws, what it lifts, where it reaches, how exact it is. A hand, one arm and two arms
    are the same question then. M009 looks at the way of a part and M010 at the key of a screw; nobody looks at the hand that holds the part. First what
    helps everybody: parts that come from above, with chamfers, one kind of screw, two faces to hold them by.
+10. **Something to start from.** `nihilo init` has five starts: blank, battery, wifi, sentinel, lever. An arm, a gripper and something that walks are missing: each
+   as small as it can be and still pass `check` and `sim`, made of the joints and boards in `examples`, so that an agent changes what is there and begins with no empty
+   file. What a library of components is to whoever writes a page the circuits in `registry/block` are here; ten of the 21 are drafts, for no device with them has been
+   through a whole `fab`. With [`nihilo dev`](view.md) beside both, writing hardware is close to writing a page.
 
 Three devices would measure most of it: a sign of electronic paper that lives half a year on its battery, a soldering iron at a USB-C charger, and a 3D printer.

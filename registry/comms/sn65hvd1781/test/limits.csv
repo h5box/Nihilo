@@ -1,0 +1,20 @@
+# Texas Instruments, SLLS877H, revision H, MARCH 2017
+part,what,pin,low,high,page
+Sn65hvd1781,max,R,,8mA,5
+Sn65hvd1781,absolute,RE,-0.3V,,4
+Sn65hvd1781,over-supply,RE,,0.3V,4
+Sn65hvd1781,absolute,DE,-0.3V,,4
+Sn65hvd1781,over-supply,DE,,0.3V,4
+Sn65hvd1781,absolute,D,-0.3V,,4
+Sn65hvd1781,over-supply,D,,0.3V,4
+Sn65hvd1781,absolute,A,-70V,70V,4
+Sn65hvd1781,max,A,,60mA,5
+Sn65hvd1781,absolute,B,-70V,70V,4
+Sn65hvd1781,max,B,,60mA,5
+Sn65hvd1781,operating,VCC,3.15V,5.5V,5
+Sn65hvd1781,absolute,VCC,-0.5V,7V,4
+Sn65hvd1781,watts,,,,-
+Sn65hvd1781,theta-ja,,,138C/W,5
+Sn65hvd1781,junction,,-40C,150C,5
+Sn65hvd1781,ambient,,-40C,125C,5
+Sn65hvd1781,esd-hbm,,,4000V,5

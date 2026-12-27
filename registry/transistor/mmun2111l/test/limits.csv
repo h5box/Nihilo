@@ -1,0 +1,8 @@
+# onsemi, DTA114E/D, revision 11, October, 2026
+part,what,pin,low,high,page
+Mmun2111l,volts,,,50V,1
+Mmun2111l,amps,,,100mA,1
+Mmun2111l,junction,,-55C,150C,3
+Mmun2111l,ambient,,,,-
+Mmun2111l,theta-ja,,,508C/W,3
+Mmun2111l,watts,,,246mW,3

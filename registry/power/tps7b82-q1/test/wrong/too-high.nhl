@@ -1,0 +1,28 @@
+// C004 C024
+// Something holds its output a tenth above what that bears.
+use passive
+use power/tps7b82-q1
+use world/bench-supply
+use world/bench-load
+
+device Wrong {
+    net MAIN 4.3V
+    net OUT 7.7V
+    net GND ground
+    u: Tps7b82Q1(mpn: "TPS7B8233QDGNRQ1")
+    u.IN -- MAIN
+    u.EN -- MAIN
+    u.GND -- GND
+    u.EP -- GND
+    u.OUT -- OUT
+    OUT -- r: Res(10k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        other: BenchSupply
+        other.P -- OUT
+        other.N -- GND
+    }
+    board { test-points none }
+}

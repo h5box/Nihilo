@@ -43,7 +43,7 @@ def build(sheet, row):
         raise Missing("a model for one that sleeps between two looks")
     if p.text("axis") != "through":
         raise Missing("a model for a field along the case")
-    pins = p.pins()
+    pins = p.pins(("VCC", "OUT", "GND"))
     of = {what: [name for name, k, _ in pins if k == what] for what in ("power-in", "open-drain", "ground")}
     if [name for name, _, _ in pins if name not in ("VCC", "OUT", "GND")] or any(len(names) != 1 for names in of.values()):
         raise Missing("a model for its pins: it knows VCC, OUT and GND")

@@ -159,7 +159,8 @@ enum {
     W(COMP, comp_due, 0)                                                                                               \
     W(LPTIM, lptim_due, 0)                                                                                             \
     W(LPTIM_SYNC, lptim_synced, 0)                                                                                     \
-    W(SLOW_LSI, slow_due, 0) W(SLOW_LSE, slow_due, 1) W(SLOW_HSE, slow_due, 2) W(CRYSTAL, crystal_due, 0)
+    W(SLOW_LSI, slow_due, 0)                                                                                           \
+    W(SLOW_LSE, slow_due, 1) W(SLOW_HSE, slow_due, 2) W(CRYSTAL, crystal_due, 0) W(PVD, detector_due, 0)
 #endif
 #define MOTOR_TIMED(W)                                                                                                 \
     W(START, start_due, 0)                                                                                             \
@@ -351,6 +352,7 @@ struct chip {
         uint32_t cr1, cr2, cr3, cr4, cr5, sr1;
         uint32_t pulls[2 * CHIP_PORTS]; /* PWR_PUCRA, PDCRA, PUCRB ... */
         bool range2, changing;          /* the regulator is in range 2; VOSF */
+        bool low;                       /* PVDO */
     } pwr;
     bool stopped;        /* in a Stop mode */
     uint64_t stopped_at; /* what RTC had counted then */

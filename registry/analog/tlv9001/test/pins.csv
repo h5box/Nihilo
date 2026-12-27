@@ -1,0 +1,6 @@
+part,pad,name,kind
+Tlv9001,1,OUT1,analog
+Tlv9001,2,VEE,power-in
+Tlv9001,3,IN1P,analog
+Tlv9001,4,IN1N,analog
+Tlv9001,5,VCC,power-in

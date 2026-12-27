@@ -58,7 +58,7 @@ sha256 = "ba77f893aaaf45d0ddb32b4af334be5cea6711a92e069dd24e65a91d55059822"
 
 [packages."firmware/joint-can"]
 version = "1.0.0"
-sha256 = "705feb811c05338dafc54598f420278f8d8c0d6bd712d69bfee67473a5f947dd"
+sha256 = "ccaa4423b51085124cdc25ad5e700ac68e09bb25cef34f81661926d81421d73f"
 
 [packages."gate-driver/drv8323"]
 version = "1.0.0"
@@ -78,7 +78,7 @@ sha256 = "fd7c9eb6cbecfeccc22a23823a397228f1a809928cdcf0aa9adb0056757db2e5"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "b597d6ea5d9b1655fade84e12a53938015f3677a0a70e325217b25ede3d14e90"
+sha256 = "bc76d3ff8caf3fce7bbd0355cffdcb811c69e148b610501af3d89c9ce904d363"
 
 [packages."model/converter"]
 version = "1.0.0"
@@ -94,7 +94,7 @@ sha256 = "25a23e3839c91c99d1046ea5964e36d18824b464572828648ee61272a6e9c8b9"
 
 [packages."model/relay"]
 version = "1.0.0"
-sha256 = "fc37afc4a8b9adb337d05f1744094dddecdfbb7a121ffb258a180657370b3b2d"
+sha256 = "c0ccd373fcc9e95215ddf91ec08af481abb170ddf8bbeac160e016a016022411"
 
 [packages."motor/brushless"]
 version = "1.0.0"

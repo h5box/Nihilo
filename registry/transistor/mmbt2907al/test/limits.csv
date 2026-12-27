@@ -1,0 +1,10 @@
+# onsemi, MMBT2907ALT1/D, revision 17, November 2026
+part,what,pin,low,high,page
+Mmbt2907al,volts,,,60V,1
+Mmbt2907al,amps,,,600mA,1
+Mmbt2907al,peak-amps,,,1200mA,1
+Mmbt2907al,gate,,,5.0V,1
+Mmbt2907al,junction,,-55C,150C,1
+Mmbt2907al,ambient,,,,-
+Mmbt2907al,theta-ja,,,556C/W,1
+Mmbt2907al,watts,,,225mW,1

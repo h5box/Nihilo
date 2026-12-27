@@ -13,9 +13,12 @@ enum {
     PWR_CR5 = 0x80, /* not in an STM32G0 */
 };
 /* The last of the registers PWR_PDCRx */
-#define PLS 0xeu    /* PWR_CR2 */
-#define APC BIT(10) /* PWR_CR3 */
-#define VBE BIT(8)  /* PWR_CR4 */
+#define PLS 0xeu /* PWR_CR2 */
+#define PVDE BIT(0)
+#define PVDO BIT(11) /* PWR_SR2 */
+#define PVDL BIT(2)  /* SYSCFG_CFGR2 */
+#define APC BIT(10)  /* PWR_CR3 */
+#define VBE BIT(8)   /* PWR_CR4 */
 #define PWR_PULLS_END (CHIP_PORTS * 8 + PWR_PUCRA)
 #define VOSF BIT(10)
 #ifdef CHIP_IS_G0
@@ -265,6 +268,54 @@ static nh_time go_on(nh_part *p, chip *c) {
     return stop_wakes(c);
 }
 
+/* ------------------------------------------------ the detector of the supply */
+
+#ifndef CHIP_IS_G0
+/* RM 6.2.2, thresholds of DS table 19: VDD falling and rising, by PLS; the last compares a pin with VREFINT, for which
+ * no document has a hysteresis. PVDO is high while VDD is too low, and is line 16 of EXTI. Nothing calls the model when
+ * a voltage moves, so it looks every 10 us, and whenever the firmware asks; how long the detector itself takes no
+ * document says. */
+#define DETECTOR_LOOKS (10 * NH_US)
+enum { EXTI_PVD = 16, PVD_BY_PIN = 7 };
+
+/* DS table 12: PVD_IN */
+static int detector_pin(const chip *c) {
+#ifdef CHIP_IS_BIG
+    return c->pin_of[PA10];
+#else
+    return c->pin_of[PB7];
+#endif
+}
+
+static void detector_looks(nh_part *p, chip *c) {
+    static const double falls[] = {2.05, 2.20, 2.36, 2.52, 2.64, 2.81, 2.90};
+    static const double rises[] = {2.15, 2.31, 2.46, 2.61, 2.74, 2.91, 2.98};
+    bool on = c->pwr.cr2 & PVDE, low = false;
+    int level = (c->pwr.cr2 & PLS) >> 1;
+    wait_time(c, WAIT_PVD, on ? c->now + DETECTOR_LOOKS : NEVER);
+    if (on && level == PVD_BY_PIN)
+        low = nh_volts(p, detector_pin(c)) < nh_stimulus(p, STIM_REFERENCE);
+    else if (on)
+        low = nh_volts(p, PIN_VDD) < (c->pwr.low ? rises : falls)[level];
+    if (low == c->pwr.low)
+        return;
+    c->pwr.low = low;
+    if (on)
+        exti_edge(p, c, EXTI_PVD, low);
+    timers_see_supply(p, c);
+}
+
+static void detector_due(nh_part *p, chip *c, int n) {
+    (void)n;
+    detector_looks(p, c);
+}
+#endif
+
+/* It holds the outputs of the timers off, once SYSCFG has connected it: RM table 271. */
+static bool system_break(const chip *c) {
+    return (c->syscfg.cfgr2 & PVDL) && c->pwr.low;
+}
+
 /* --------------------------------------------------------- registers of PWR */
 
 static void voltage_due(nh_part *p, chip *c, int n) {
@@ -277,7 +328,12 @@ static void voltage_due(nh_part *p, chip *c, int n) {
 static uint32_t pwr_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
     (void)n;
     uint32_t value = 0, word = reg & ~3u;
-    stays(p, c, NEVER);
+#ifndef CHIP_IS_G0
+    if (word == PWR_SR2 && (c->pwr.cr2 & PVDE))
+        detector_looks(p, c);
+    else
+#endif
+        stays(p, c, NEVER);
     if (word == PWR_CR1)
         value = c->pwr.cr1;
     else if (word == PWR_SR1 || word == PWR_SCR)
@@ -289,7 +345,8 @@ static uint32_t pwr_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
     else if (word == PWR_CR4)
         value = c->pwr.cr4;
     else if (word == PWR_SR2)
-        value = BIT(7) | BIT(8) | (c->pwr.changing ? VOSF : 0); /* the flash and the low-power regulator are ready */
+        value = BIT(7) | BIT(8) | (c->pwr.changing ? VOSF : 0) |
+                (c->pwr.low ? PVDO : 0); /* the flash and the low-power regulator are ready */
     else if (word == PWR_CR5 && HAS_BOOST)
         value = c->pwr.cr5;
     else if (word >= PWR_PUCRA && word < PWR_PULLS_END)
@@ -336,9 +393,21 @@ static void pwr_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
 #endif
         pulls_applied(p, c);
     } else if (word == PWR_CR2) {
+#ifdef CHIP_IS_G0
         if (value & ~PLS)
             refuse(p, "the voltage detectors (PWR_CR2)");
         c->pwr.cr2 = value & PLS; /* the threshold of a detector that is off */
+#else
+        if (value & (BIT(6) | BIT(7)))
+            refuse(p, "the detectors of VDDA (PVM1 and PVM2, PVMEx in PWR_CR2)");
+        value &= PLS | PVDE;
+        if (value != was && (c->syscfg.cfgr2 & PVDL)) {
+            nh_fault(p, "PVDL in SYSCFG_CFGR2 has locked the detector of the supply in PWR_CR2 (RM 10.2.8)");
+            return;
+        }
+        c->pwr.cr2 = value;
+        detector_looks(p, c);
+#endif
     } else if (word == PWR_CR4) {
         if (value & VBE)
             refuse(p, "charging the battery at VBAT (VBE in PWR_CR4)");

@@ -1,0 +1,8 @@
+case,item,least,typical,most,unit,page
+16x25,pads,-,2,-,x,2
+16x25,pitch,-,7.5,-,mm,2
+16x25,body_across,-,16,-,mm,2
+16x25,body_along,-,16,-,mm,2
+16x25,height,-,27,-,mm,2
+16x25,lead_width,-,0.8,-,mm,2
+16x25,leads_down,-,15,-,mm,2

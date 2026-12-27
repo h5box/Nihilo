@@ -1,0 +1,52 @@
+package "1.0.0"
+brief "Gate driver for two low sides, 4 A, 4 V to 15 V, SOIC-8"
+
+use gate-driver/half-bridge
+use model/gate-driver
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLUS545F, revision F,
+// NOVEMBER 2023.
+part Ucc27424 {
+    class other
+    brief "UCC27424DR, gate driver for two low sides, 4 A, 4 V to 15 V, SOIC-8"
+    pin 1 ENBA input supply VDD vih 2.9V vil 1.1V pull 100kohm absolute -0.3V.. over-supply 0.3V
+    pin 2 INA input supply VDD vih 2.5V vil 800mV required absolute -5V.. over-supply 0.3V
+    pin 3 GND ground
+    pin 4 INB input supply VDD vih 2.5V vil 800mV required absolute -5V.. over-supply 0.3V
+    pin 5 OUTB passive
+    pin 6 VDD power-in draws 450uA operating 4V..15V absolute -0.3V..16V
+    pin 7 OUTA passive
+    pin 8 ENBB input supply VDD vih 2.9V vil 1.1V pull 100kohm absolute -0.3V.. over-supply 0.3V
+    param on time 25ns
+    param off time 35ns
+    param dead time 0s
+    param locks number 0
+    param boot_on voltage 0V
+    param boot_off voltage 0V
+    param boot_most voltage 0V
+    param standby current 300uA
+    need decoupling VDD 1uF within 5mm
+    assumes "The capacitors of 1 uF at its supply are estimates: what the gates take decides."
+    assumes "Above and below which supply it starts and stops are estimates, a tenth and more under the lowest that it is made for."
+    model {
+        switch h_up VDD OUTA ron 5.06ohm roff 100Mohm
+        switch h_down OUTA GND ron 3.79ohm roff 100Mohm closed 1
+        switch l_up VDD OUTB ron 5.06ohm roff 100Mohm
+        switch l_down OUTB GND ron 3.79ohm roff 100Mohm closed 1
+    }
+    behavior "model/gate-driver/driver.c" { symbol half_model; supply VDD on 3.6V off 3.4V }
+    rating { watts 650mW; theta-ja 107.3C/W; theta-jb 47.3C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "UCC27424DR"; lcsc "C138519"
+        cpl 270deg guessed
+        price 0.2892USD; price 0.2238USD from 50; price 0.1958USD from 150
+        price 0.1673USD from 500; price 0.1517USD from 2500; price 0.1423USD from 5000
+        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/ucc27424.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.895mm x 4.905mm x 1.75mm color "#202020"
+}

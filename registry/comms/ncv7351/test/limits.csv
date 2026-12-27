@@ -1,0 +1,19 @@
+# onsemi, NCV7351/D, revision 4, May, 2025
+part,what,pin,low,high,page
+Ncv7351,absolute,TXD,-0.3V,6V,6
+Ncv7351,operating,VCC,4.5V,5.5V,2
+Ncv7351,absolute,VCC,-0.3V,6V,6
+Ncv7351,max,RXD,,1.5mA,7
+Ncv7351,absolute,RXD,-0.3V,6V,6
+Ncv7351,operating,VIO,2.8V,5.5V,7
+Ncv7351,absolute,VIO,-0.3V,6V,6
+Ncv7351,absolute,CANL,-50V,50V,6
+Ncv7351,absolute,CANH,-50V,50V,6
+Ncv7351,over-supply,CANH,,50V,2
+Ncv7351,absolute,S,-0.3V,6V,6
+Ncv7351,watts,,,,-
+Ncv7351,theta-ja,,,125C/W,6
+Ncv7351,junction,,-40C,150C,2
+Ncv7351,ambient,,-40C,125C,12
+Ncv7351,esd-hbm,,,6kV,6
+Ncv7351,esd-bus,,,15kV,6

@@ -11,7 +11,8 @@ import subprocess
 import sys
 
 LACKS = re.compile(
-    r"^(skipped|not (run|tried|compared|checked)): "
+    r"^(skipped|not (run|tried|compared|checked|looked at)): "
+    r"|\bhas no sanitizers\b"
     r"|\b(is|are) not installed|\bis missing: nothing"
     r"|\bnothing ((was|is) )?(tested|compared|checked|to compare with)"
     r"|^(there is )?no (gcc|ngspice|qemu\S*|KiCad|Node|python3?)\b",

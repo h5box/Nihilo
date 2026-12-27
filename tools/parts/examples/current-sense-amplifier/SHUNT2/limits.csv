@@ -1,0 +1,9 @@
+part,what,pin,low,high,page
+all,absolute,IN1+ IN1- IN2+ IN2-,-0.3V,30V,1
+all,absolute,VS,-,6V,1
+all,absolute,OUT1 OUT2,-0.3V,-,1
+all,over-supply,OUT1 OUT2,-,0.3V,1
+all,operating,VS,2.7V,5.5V,1
+all,theta-ja,,-,150C/W,1
+all,junction,,-,150C,1
+all,ambient,,-40C,125C,1

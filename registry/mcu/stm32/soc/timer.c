@@ -1112,11 +1112,13 @@ static void timer_breaks(nh_part *p, chip *c, int n) {
     timer *t = &c->tim[n];
     if (!traits[n].breaks || !t->clocked)
         return;
-    bool first = break_input(t, false), second = traits[n].breaks > 1 && break_input(t, true);
+    bool system = (t->bdtr & BKE) && system_break(c), first = break_input(t, false) || system,
+         second = traits[n].breaks > 1 && break_input(t, true);
     uint8_t now = first ? 1 : second ? 2 : 0, was = t->breaking;
     t->breaking = now;
+    t->by_system = system;
     if (now && now != was)
-        stop_outputs(p, c, n, (first ? BIF : 0) | (second ? B2IF : 0));
+        stop_outputs(p, c, n, (break_input(t, false) ? BIF : 0) | (system ? SBIF : 0) | (second ? B2IF : 0));
 }
 
 /* A level has passed the filter of its input. The state is that of now. */
@@ -1554,7 +1556,7 @@ static void timer_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
     case TIM_SR:
         t->flags &= value;
         if (t->breaking)
-            t->flags |= t->breaking == 1 ? BIF : B2IF;
+            t->flags |= t->breaking == 2 ? B2IF : (t->by_system ? SBIF : 0) | (break_input(t, false) ? BIF : 0);
         break;
     case TIM_EGR:
         timer_generate(p, c, n, value);

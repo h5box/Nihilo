@@ -1,0 +1,10 @@
+# Coilcraft, 887-1, 02/25/26
+part,what,pin,low,high,page
+XAL6060-472MEC,amps,,,10.5A,1
+XAL6060-472MEC,peak-amps,,,10.5A,1
+XAL6060-472MEC,volts,,,60V,1
+XAL6060-472MEC,ambient,,-40C,125C,1
+XAL6060-103MEC,amps,,,7.0A,1
+XAL6060-103MEC,peak-amps,,,7.6A,1
+XAL6060-103MEC,volts,,,60V,1
+XAL6060-103MEC,ambient,,-40C,125C,1

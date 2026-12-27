@@ -1,0 +1,4 @@
+[device]
+name = "19-217-bhc-test"
+version = "0.1.0"
+hardware = "main.nhl"
