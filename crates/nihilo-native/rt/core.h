@@ -238,8 +238,9 @@ typedef struct nh_touch {
 #define NH_TRAINS 64
 typedef struct nh_train {
     int32_t pin;
-    bool told; /* as a message; no edges */
-    bool ask;  /* those who hear it, when the next period begins */
+    bool told;  /* as a message; no edges */
+    bool ask;   /* those who hear it, when the next period begins */
+    bool shows; /* it was told, and from now on there are edges, in the middle of a period */
     bool around, next_around;
     bool rewired;                            /* somebody may have been cut off from it */
     nh_time period, start, rise, fall, next; /* period 0: ended */

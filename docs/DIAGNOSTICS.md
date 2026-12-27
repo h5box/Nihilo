@@ -1838,6 +1838,11 @@ runs measure, with all events 131.25, 393.75, 656.25 and 918.75 us later. Over a
 numbers beyond the range of the four full runs and one step as the measuring runs have, and none more than one step farther out than the farthest of those; none if those
 have none. `nihilo small` writes both counts, which say how sharp this comparison is.
 
+Two things are held closer behind the first pulse, each small run against the full run of the same moment. The readings of a pin averaged over every whole 10 ms behind an event may
+differ by one step, or by twice what they differ between a measuring run and a full one. What an instrument beside the device shows on the average of the scenario, such as the torque of
+a motor on its bench, may differ by 0.5 % of that average, by 0.1 % of the most that it shows, or by twice what it differs between those full runs. That one is there because a control that
+is told too small a current makes it larger until its readings are right again: then only the motor tells.
+
 A promise of which the full runs say now that it is kept and now that it is not is listed as one the full run itself is not sure of; it counts neither way.
 
 How far a number in a text goes with one step of a converter hangs on the program: one of 10 bits behind a divider may print a step as 4 mV. So if only such numbers are still

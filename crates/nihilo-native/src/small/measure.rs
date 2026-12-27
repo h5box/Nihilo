@@ -4,7 +4,7 @@
 //! their events some microseconds apart cannot be held against each other reading by reading. So the numbers are compared with the noise
 //! switched off in both forms, and behind the first pulse the measure is what more full runs make of it.
 
-use super::{Apart, EVERYTHING, How, LATER, Which, against, events, events_agree, frame, moved, pieces, pulses, split};
+use super::{Apart, EVERYTHING, How, LATER, Which, against, beside, events, events_agree, frame, moved, pieces, pulses, split};
 use nihilo_ir::{Action, Design, EventKind, NodeReport, Scenario, SimReport, Step};
 use serde::Serialize;
 
@@ -14,6 +14,16 @@ const BETWEEN: [f64; 4] = [131.25e-6, 393.75e-6, 656.25e-6, 918.75e-6];
 /// Both were written down before anybody had seen a run without noise.
 const TIMES: usize = 2;
 const FARTHER: f64 = 1.0;
+/// Behind the first pulse the readings of each pin are averaged over so many seconds as well. A phase of the control that differs hides in
+/// the range above, and what is wrong by the same share all the time shows here: the average may differ by a step, or by so many times what
+/// it differs between two full runs.
+const SECTION: f64 = 10e-3;
+const MEAN_TIMES: f64 = 2.0;
+/// What an instrument beside the device shows on the average, such as the torque of a motor, by the same rule. A control that is told too
+/// small a current makes it larger until its readings are right again, so that only the motor tells. Of the average itself, and of the most
+/// that it shows for one that is hardly any.
+const SHOWN_MEAN: f64 = 5e-3;
+const SHOWN_MOST: f64 = 1e-3;
 
 /// The scenario with every noise that a part of the device has at 0.
 pub fn quiet(d: &Design, sc: &Scenario) -> Scenario {
@@ -70,6 +80,17 @@ pub struct Measured {
     pub readings: [Beyond; 2],
     /// Numbers in texts and in frames of a bus.
     pub figures: [Beyond; 2],
+    pub means: Means,
+}
+
+/// Averages of readings over 10 ms, of a small run against the full one of the same moment.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize)]
+pub struct Means {
+    pub all: usize,
+    pub beyond: usize,
+    /// The one that is worst against what is allowed: by how many steps, and how many are allowed there.
+    pub farthest: f64,
+    pub allowed: f64,
 }
 
 /// Whether the numbers of the small form are those of the device.
@@ -79,7 +100,9 @@ pub fn numbers(d: &Design, quiet: &Quiet) -> Apart {
         return Apart { wrong: vec!["nobody has played it".into()], ..Apart::default() };
     };
     let mut out = against(d, full, small, &[], only(Which::All));
+    let shown = shown(d, quiet);
     if out.wrong.is_empty() {
+        out.wrong = shown;
         return out;
     }
     let fulls: Vec<&SimReport> = quiet.runs.iter().map(|(full, _)| full).collect();
@@ -104,7 +127,33 @@ pub fn numbers(d: &Design, quiet: &Quiet) -> Apart {
             ));
         }
     }
+    out.wrong.extend(shown);
+    let means = measured.means;
+    if means.beyond > 0 {
+        out.wrong.push(format!(
+            "{} of {} averages of a pin over 10 ms behind the first pulse differ too much, one by {:.1} steps where {:.1} are allowed",
+            means.beyond, means.all, means.farthest, means.allowed
+        ));
+    }
     out.measured = Some(measured);
+    out
+}
+
+/// Every small run against the full one of the same moment.
+fn shown(d: &Design, quiet: &Quiet) -> Vec<String> {
+    let mut out = Vec::new();
+    for (node, first) in quiet.runs[0].0.nodes.iter().enumerate() {
+        for net in (0..first.nets.len()).filter(|net| beside(d, *net)) {
+            let of = |r: &SimReport| r.nodes.get(node).map(|n| n.nets[net].avg_volts);
+            let other = quiet.measure.iter().zip(quiet.runs).filter_map(|(more, (full, _))| Some((of(more)? - of(full)?).abs()));
+            let most = first.nets[net].held_min_volts.abs().max(first.nets[net].held_max_volts.abs());
+            let least = (MEAN_TIMES * other.fold(0.0, f64::max)).max(SHOWN_MOST * most);
+            let pairs = quiet.runs.iter().filter_map(|(full, small)| of(full).zip(of(small)));
+            if let Some((a, b)) = pairs.into_iter().find(|(a, b)| (a - b).abs() > least.max(SHOWN_MEAN * a.abs())) {
+                out.push(format!("{} is at {a:.4} V on the average in full and at {b:.4} V in the small form", d.nets[net].name));
+            }
+        }
+    }
     out
 }
 
@@ -119,6 +168,7 @@ fn measured(quiet: &Quiet) -> Measured {
             readings(&fulls, group, &mut out.readings[i]);
         }
         figures(&fulls, &groups, &mut out.figures);
+        means(&fulls, &groups, &mut out.means);
     }
     out
 }
@@ -146,7 +196,46 @@ fn readings(fulls: &[NodeReport], runs: &[NodeReport], out: &mut Beyond) {
     }
 }
 
-/// The same for the numbers in the lines, which are counted from the begin.
+/// The averages of each pin behind the first pulse, over every whole [`SECTION`] behind an event. Which readings belong to one is what the
+/// first full run says, so all runs take those with the same place.
+fn means(fulls: &[NodeReport], [small, more]: &[Vec<NodeReport>; 2], out: &mut Means) {
+    let first = &fulls[0];
+    let begun = events(first);
+    let Some(pulse) = begun.iter().position(|(_, e)| *e == EventKind::Pulses) else { return };
+    for pin in first.readings.iter().map(|r| r.pin) {
+        for (event, piece) in pieces(first, pin).into_iter().enumerate().skip(pulse + 1) {
+            let place = |at: f64| ((at - begun[event - 1].0) / SECTION) as usize;
+            for section in piece.chunk_by(|a, b| place(a.0) == place(b.0)).filter(|s| s.len() > 1) {
+                let from = piece.partition_point(|r| r.0 < section[0].0);
+                let last = section[section.len() - 1].0;
+                // The last one before an event or the end is hardly ever whole.
+                let gap = section[1].0 - section[0].0;
+                if place(last + 1.5 * gap) == place(last) {
+                    continue;
+                }
+                let of = |n: &NodeReport| {
+                    let codes = pieces(n, pin).get(event).filter(|_| events_agree(first, n) >= event)?.get(from..from + section.len())?;
+                    Some(codes.iter().map(|(_, code)| f64::from(*code)).sum::<f64>() / section.len() as f64)
+                };
+                let full: Vec<Option<f64>> = fulls.iter().map(of).collect();
+                let apart = |runs: &[NodeReport]| -> Vec<f64> {
+                    runs.iter().zip(&full).filter_map(|(n, full)| Some((of(n)? - (*full)?).abs())).collect()
+                };
+                let allowed = apart(more).into_iter().fold(0.0, f64::max) * MEAN_TIMES;
+                let allowed = allowed.max(1.0);
+                for off in apart(small) {
+                    out.all += 1;
+                    out.beyond += usize::from(off > allowed);
+                    if out.all == 1 || off - allowed > out.farthest - out.allowed {
+                        (out.farthest, out.allowed) = (off, allowed);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// As [`readings`] for the numbers in the lines, which are counted from the begin.
 fn figures(fulls: &[NodeReport], groups: &[Vec<NodeReport>; 2], out: &mut [Beyond; 2]) {
     let first = &fulls[0];
     let pulse = pulses(first);

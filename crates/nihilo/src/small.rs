@@ -275,6 +275,11 @@ impl Small {
                         small.beyond, small.all, small.farthest, full.beyond, full.all, full.farthest
                     );
                 }
+                let _ = writeln!(
+                    text,
+                    "  of {} averages of a pin over 10 ms there {} differ too much, the worst by {:.1} steps where {:.1} are allowed",
+                    m.means.all, m.means.beyond, m.means.farthest, m.means.allowed
+                );
             }
             if apart.by_a_step {
                 text += "  its numbers in texts are those of the device only as far as one step of a converter moves them in full\n";

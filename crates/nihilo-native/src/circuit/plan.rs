@@ -81,6 +81,10 @@ pub const STILL: f64 = 10e-6;
 /// a number has 15 digits.
 const UNTOLD: f64 = 0.1;
 const FINEST: f64 = 1e-9;
+/// F. An input with so much at it is meant to turn late, as the one for a reset or that of a key: 1 mV that its supply is off, with which
+/// a net may reckon otherwise, are 20 us there, half a period of a control loop. It hears of a tenth.
+const LATE_FARADS: f64 = 10e-9;
+const LATE_STILL: f64 = 0.9 * STILL;
 
 impl Cluster {
     pub fn positions(&self) -> usize {
@@ -1577,7 +1581,7 @@ impl<'d> Plan<'d> {
         for k in 0..self.clusters.len() {
             self.clusters[k].simple = self.is_simple(k);
             self.clusters[k].states = if self.is_straight(k) { self.states(k) } else { 0 };
-            self.clusters[k].still = STILL;
+            self.clusters[k].still = if self.turns_late(k) { LATE_STILL } else { STILL };
         }
         // Whoever reads microvolts must not be told that a net has stopped ten of them too early. Not so the
         // supplies, which hang together: nobody reads millionths of one against ground, and between two of
@@ -1592,6 +1596,17 @@ impl<'d> Plan<'d> {
                 }
             }
         }
+    }
+
+    /// A resistor charges a capacitor there until an input turns.
+    fn turns_late(&self, k: usize) -> bool {
+        let c = &self.clusters[k];
+        let turns = |n: &NodeId| self.watches[c.watches.clone()].iter().any(|w| matches!(w.kind, WatchKind::Cell(_)) && w.at == *n);
+        let stores = |e: &PlacedElement| {
+            e.kind == ElementKind::Capacitor && self.definition(e).params.get("farads").is_some_and(|f| *f >= LATE_FARADS)
+        };
+        let held = |e: &PlacedElement| e.nodes.iter().any(|n| c.nodes.contains(n) && turns(n));
+        k >= self.supplies && c.coils.is_empty() && self.elements[c.elements.clone()].iter().any(|e| stores(e) && held(e))
     }
 
     /// The closed form knows how high a supply is, not how fast it moves, which a

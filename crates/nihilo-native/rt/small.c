@@ -23,6 +23,10 @@
  * wire that rings with a small capacitance behind a diode can leave some volts there for milliseconds. And a coil
  * counts how long each transistor of a bridge is on, to some 10 ns. */
 #define FIRST 1e-6
+/* s: and then the first is so short that the rule of the first order is good to what is tolerated. At 5 ns it was not,
+ * and what is taken all the same goes on with the first order for ever, which damps: 1.1 MHz in the wire of a plug lost
+ * a tenth of its swing within 5 us. */
+#define RINGING 1e-11
 /* s: of the shortest that is tried, and of one after which a cluster may rest. */
 #define SHORTEST 1e-12
 #define RESTFUL 10e-3
@@ -46,6 +50,8 @@
  * all comes later that the module does. */
 #define OFF_TIMED 2e-4
 #define OFF_TIMED_SHARE 2e-4
+/* F: with so much at its gate a transistor opens slowly on purpose. */
+#define SLOW_GATE 1e-9
 /* V, and as a share of itself, by which a supply moves before its loads hear of it. */
 #define TOLD 3e-3
 #define TOLD_SHARE 2e-3
@@ -1629,7 +1635,7 @@ static void go_ahead(nh_circuit *c, int k) {
     const nh_cluster_def *d = &nh_design.cluster[k];
     cluster_state *s = &cluster_of(c)[k];
     int first = d->at + d->nodes + d->coils;
-    double *x = x_of(c), *y = y_of(c), moves = 0, shortest = s->rings ? FIRST / 200 : FIRST, least = shortest,
+    double *x = x_of(c), *y = y_of(c), moves = 0, shortest = s->rings ? RINGING : FIRST, least = shortest,
            other[first - d->at + 1];
     bool tried = false;
     double most = s->turning || s->arcs ? smaller(longest(c, k), s->left) : s->left;
@@ -1852,6 +1858,17 @@ static void care_for(nh_circuit *c, int k, uint8_t care) {
         care_of(c)[p] = care;
 }
 
+/* Whether a capacitor of the board lies there, F at least. */
+static bool stores(const nh_circuit *c, int k, double farads) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    for (int i = d->elements; i < d->elements + d->element_count; i++) {
+        const nh_element_def *e = &nh_design.element[i];
+        if (e->kind == NH_CAPACITOR && ((const nh_store *)(card_of(c) + e->card))->farads >= farads)
+            return true;
+    }
+    return false;
+}
+
 /* What each node is needed for, from the start: a filter remembers what went before the first look. */
 static void find_care(nh_circuit *c) {
     for (int w = 0; w < nh_design.watches; w++) {
@@ -1888,6 +1905,9 @@ static void find_care(nh_circuit *c) {
         const nh_element_def *e = &nh_design.element[i];
         for (int j = 0; j < 3 && e->kind == NH_PMSM && e->cluster >= 0; j++)
             care_of(c)[e->coil + j] = CLOSE;
+        /* With 60 uA into 20 nF a gate that is off by 25 mV opens 9 us late, and all that it feeds comes as late. */
+        if ((e->kind == NH_NMOS || e->kind == NH_PMOS) && e->cluster >= 0 && stores(c, e->cluster, SLOW_GATE))
+            care_of(c)[e->at[1]] = TIMED;
     }
     /* A capacitor that hangs on such a supply gives back a charge, which is wrong if its voltage is. */
     for (int k = 0; k < nh_design.clusters; k++) {
@@ -2283,6 +2303,11 @@ static double tight_for(const nh_circuit *c, int k, double v, double volts) {
     double own = cluster_of(c)[k].quick ? 0 : OFF_TIMED + OFF_TIMED_SHARE * fabs(v);
     return (volts / 2 - own) / (2 * divides(c, k, v));
 }
+
+bool nh_circuit_is_small(void) {
+    return true;
+}
+
 bool nh_circuit_eye(nh_circuit *c, nh_time t, int pin, double volts) {
     const nh_pin_def *d = &nh_design.pin[pin];
     if (d->cluster < 0)
