@@ -131,7 +131,6 @@ device StopValve {
 scenario works for 2.5s {
     expect volts V24 21V..27V from 100ms
     expect volts V3V3 3.2V..3.4V from 100ms
-    expect volts SAFE -0.1V..1V from 50ms to 195ms
     at 200ms press button for 50ms
     expect volts SAFE 21V..27V from 300ms to 2s
     expect volts SEEN 19V..27V from 350ms to 2s
@@ -141,8 +140,9 @@ scenario works for 2.5s {
     expect volts SEEN -1V..1V from 2.1s
 }
 
-// The stop ends it. Released it starts nothing; the button does.
+// Nothing opens before somebody asks. The stop ends it. Released it starts nothing; the button does.
 scenario stopped for 900ms {
+    expect volts SAFE -0.1V..1V from 50ms to 195ms
     at 200ms press button for 50ms
     at 400ms { set stop.a 0; set stop.b 0 }
     expect volts SEEN 19V..27V from 350ms to 399ms
