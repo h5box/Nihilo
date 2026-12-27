@@ -7,8 +7,8 @@ static const char *const pin_texts[PADS] = {PAD_LIST(PIN_TEXT)};
 
 /* A pad brings out at most that many signals at once, such as TIM2_CH1 and TIM2_ETR. */
 #define FOR_FUNCTIONS(f, which, number_)                                                                               \
-    for (const function *f = functions; f < functions + FUNCTIONS; f++)                                                \
-        if (f->pad == (which) && f->number == (number_))
+    for (const function *f = functions + c->functions_at[which]; f < functions + FUNCTIONS && f->pad == (which); f++)  \
+        if (f->number == (number_))
 
 #define PAD_FORMAT "P%c%d"
 #define PAD_NAME(pad) "ABCDEFGHI"[(pad) >> 4], (pad) & 15
@@ -548,6 +548,11 @@ static const block_kind exti_kind = {.read = exti_read, .write = exti_write, .re
 /* When the supply comes: which pads the package has, and their levels */
 static void pads_find(nh_part *p, chip *c) {
     memset(c->pin_of, NO_PIN, sizeof c->pin_of);
+    /* The table lists one pad after the other. */
+    for (int pad = 0; pad < PADS; pad++)
+        c->functions_at[pad] = FUNCTIONS;
+    for (int i = FUNCTIONS - 1; i >= 0; i--)
+        c->functions_at[functions[i].pad] = (uint16_t)i;
     memset(c->pad_of, NO_PAD, sizeof c->pad_of);
 #ifdef PULSES
     memset(c->heard, 0, sizeof c->heard);

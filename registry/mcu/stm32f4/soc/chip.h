@@ -273,6 +273,7 @@ struct chip {
     nh_time asked;  /* the wake-up asked for */
     bool replan;    /* something in `due` has changed */
 
+    uint16_t functions_at[PADS]; /* where the alternate functions of a pad stand in their table */
     uint8_t pin_of[PADS], pad_of[256];
     uint16_t raw[PORTS]; /* levels at the input cells */
     uint8_t drive[PADS]; /* what the pads do now, as nh_out */

@@ -265,6 +265,15 @@ void nh_core_awaits_flash(nh_part *p);
  * most NH_WAIT_MAX. nh_now() does not move. Has to be called once in power(). */
 void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait);
 
+/* The next to go in a cache with a single set: the lines that were used least recently when somebody looked, in order,
+ * and what their `used` was. One that has it still is the oldest of all, for that only grows. */
+enum { NH_OLDEST = 16 };
+typedef struct nh_oldest {
+    uint64_t used[NH_OLDEST];
+    uint16_t at[NH_OLDEST];
+    uint32_t next, count;
+} nh_oldest;
+
 /* The cache of the flash that the package of the chip names with `cache`: a model keeps an
  * NH_CACHE(lines) in its state, says so in power(), and again when `fill` changes, the cycles that
  * the core waits for a line that is not there. The first time comes before nh_core_resume(). With
@@ -283,6 +292,7 @@ void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait);
         uint64_t turn, used[lines];   /* counts, when each was used */                                                 \
         uint32_t holds[lines];        /* the number of a line of the flash plus 1 */                                   \
         uint16_t likely[4 * (lines)]; /* where a line stands if it is there, by its last digits */                     \
+        nh_oldest oldest;                                                                                              \
     }
 #define NH_FILL_MAX 4096
 void nh_core_cache(nh_part *p, void *cache, size_t size, uint32_t fill);
