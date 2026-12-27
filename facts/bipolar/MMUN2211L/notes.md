@@ -1,0 +1,10 @@
+- Combined datasheet DTC114E/D (Rev. 11, October, 2026; revision history dates Rev. 11 to 10/2/2026) covers six packages; only SOT-23 (MMUN2211L) rows are used here, including Case 318 (pages 8-9, Issue AV, 01 DEC 2026).
+- Table 1 includes S-prefix automotive parts (AEC-Q101, PPAP) and -NC variants added in Rev. 11; the datasheet does not define -NC, so differs is -.
+- This is a BRT with integrated R1 and R2; pin 1 is labeled BASE (INPUT), pin 2 EMITTER (GROUND), and pin 3 COLLECTOR (OUTPUT).
+- Maximum ratings list VIN(fwd)=40 Vdc and VIN(rev)=10 Vdc with no separate VEBO row; gate is - (VIN(rev) is at the input across R1/R2, not bare VEBO, matching MMUN2111L).
+- Table 3 prints R1=7.0/10/13 kohm and ratio R1/R2=0.8/1.0/1.2 rather than R2 limits; shunt_ohms uses the nominal 10 kohm from page 1.
+- Table 3 lists Vi(off) with Typ 1.2 Vdc above Max 0.8 Vdc and Vi(on) with Min 2.5 Vdc above Typ 1.8 Vdc; neither is VBE(on), so base_voltage is -.
+- Collector-base rating VCBO (50 Vdc, max, p. 1) is entered in collector_base; Table 3 also lists V(BR)CBO min 50 Vdc (IC=10 uA, IE=0).
+- Thermal ratings watts, theta-ja, and theta_jl use Note 1 (FR-4 minimum pad); Note 2 (1.0x1.0 in pad) gives 400 mW, 311 C/W, and 208 C/W.
+- No peak IC, VBE(sat), VBE(on), fT, Cib, or RthetaJC values are given; Cob appears only as a curve (Fig. 4, p. 5) so output_capacitance is -.
+- Case 318 prints e=1.78/1.90/2.04 mm (pin 1 to pin 2), while 0.95 mm pitch is printed on the mounting footprint; L1 is 0.35/0.54/0.69 mm.

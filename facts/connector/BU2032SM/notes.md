@@ -1,0 +1,9 @@
+- Single-page MPD mechanical drawing (BU2032SM-HD-G, rev M, 10/18/19); no current, voltage, contact resistance, withstand voltage, mating cycle, or packing quantity ratings are printed, so those fields are -.
+- Temperature range -40C to +280C is copied verbatim from SPECIFICATIONS; +280C reflects the Zenite LCP holder material rating, far above a CR2032 coin cell's own operating limit.
+- Top view labels POSITIVE CONTACT (left, molded +) and NEGATIVE CONTACT (right) with no pin numbers; pins.csv assigns pad 1=+ and pad 2=-. first is - because no contact 1 is numbered and the body is vertically symmetric.
+- mates is CR2032 (from drawing title FOR CR2032).
+- body_along is 20.00 mm (flat-to-flat bounding dimension); the circular outer wall arc diameter is printed as Ø22.40 mm (truncated by top and bottom flats).
+- Plastic side wings around each contact measure 3.90 x 7.00 mm; exposed solder feet (lead_length 1.45 mm, lead_width 3.50 mm) extend to 32.00 mm overall span.
+- General title-block tolerance is ±0.5 mm (±.020 in), fractional ±0.8 mm, angular ±3 deg; dimensions are entered in typical without individual tolerances.
+- PCB LAYOUT shows two 3.20 x 4.20 mm SMT pads on 29.30 mm centers; the central 11.00 x 7.00 mm rectangle is OPTIONAL AREA FOR ADHESIVE (not copper) and is omitted from lands.csv and pads.
+- Molding text reads BU-2032SM-HD while the drawing number is BU2032SM-HD-G. Weight is 1.25 g.
