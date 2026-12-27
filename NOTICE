@@ -137,6 +137,11 @@ AM32 - https://github.com/am32-firmware/AM32 - GNU General Public License 3.0
     Which pin does what on its reference board with an STM32G431, in crates/nihilo-native/tests/am32/main.nhl. Nothing of its
     sources is here: the test builds and runs them where tools/am32-firmware.sh has fetched them.
 
+VESC - https://github.com/vedderb/bldc - GNU General Public License 3.0
+    Which pin does what on its hardware 4.10 and the resistors by which its firmware calculates, in
+    crates/nihilo-native/tests/vesc/main.nhl. Nothing of its sources is here: the test builds and runs them where
+    tools/vesc-firmware.sh has fetched them.
+
 pcb-toolkit 0.2.1 - https://docs.rs/crate/pcb-toolkit - MIT or Apache License 2.0
     Three rows of table 6-1 of IPC-2221 as that program has them, in crates/nihilo-geom/src/classes.rs.
 
