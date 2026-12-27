@@ -78,13 +78,22 @@ fn an_arm_that_is_too_weak_fails_by_its_full_joint() {
     let arm = copied(&dir, "arm6");
     let main = arm.join("hw/main.nhl");
     let source = std::fs::read_to_string(&main).unwrap();
-    let flat = "\nscenario flat for 6s {\n    at 420ms go shoulder 88deg\n    expect angle shoulder 86deg..90deg from 2s\n}\n";
+    let flat = "\nscenario flat for 6s {\n    at 420ms go shoulder 88deg nod 60deg roll 100deg\n    expect angle shoulder 86deg..90deg from 3s\n}\n";
     std::fs::write(&main, source.clone() + flat).unwrap();
     let light = nihilo(&arm, &["sim", "flat"]);
     let run = &light["result"]["runs"][0];
     assert!(light["ok"] == true && run["checks"][0]["passed"] == true, "{light:#}");
-    // The servos hang on the hub, and nobody can play one of them alone.
-    assert!(run["not_judged"].to_string().contains("nod, aside and roll"), "{run:#}");
+    // The servos hang on the hub, and are played alone all the same. What the hub itself does nobody has seen.
+    let servos = |run: &Value| -> Vec<Value> {
+        let all = run["quick"]["judged_in_full"].as_array().unwrap().iter();
+        all.filter(|j| ["nod", "aside", "roll"].iter().any(|n| j["joint"] == *n)).cloned().collect()
+    };
+    let wrist = servos(run);
+    assert!(!wrist.is_empty() && wrist.iter().all(|j| j["passed"] == true && j["state"] == 1 && j["fault"] == 0), "{wrist:#?}");
+    // It is led at 1.2 rad/s and gets there: 0.4 degrees are four steps of its encoder.
+    assert!(wrist.iter().all(|j| number(&j["radians"]) < 0.4f64.to_radians()), "{wrist:#?}");
+    let open = run["not_judged"].as_array().unwrap();
+    assert!(open.len() == 1 && open[0].to_string().contains("whether the program of hub"), "{run:#}");
 
     let heavy = source.replace("body Fore; mass 213g", "body Fore; mass 5000g");
     let strong = heavy.replacen(
@@ -98,10 +107,17 @@ fn an_arm_that_is_too_weak_fails_by_its_full_joint() {
     let told = std::fs::read_to_string(&numbers).unwrap();
     let lie = told.replace("\"most\": 8.0", "\"most\": 12.0").replace("\"able\": 8.19", "\"able\": 12.19");
     std::fs::write(&numbers, lie).unwrap();
+    // And servos that turn at 2.8 rad/s with a third of 12 V: with their own constant, 2.26 V s, they get to less than 1.75.
+    let (numbers, joints) = (arm.join("hub/servo.json"), arm.join("joints.toml"));
+    let told = std::fs::read_to_string(&numbers).unwrap();
+    std::fs::write(&numbers, told.replace("\"kt\": 2.2617", "\"kt\": 1.0")).unwrap();
+    let told = std::fs::read_to_string(&joints).unwrap();
+    std::fs::write(&joints, told.replace("speed = 1.2\n", "speed = 2.8\n")).unwrap();
     let wrong = nihilo(&arm, &["sim", "flat"]);
     let run = &wrong["result"]["runs"][0];
     assert!(run["checks"][0]["passed"] == true, "the few numbers hold it: {run:#}");
     assert!(wrong["ok"] == false && run["passed"] == false && mentions(&wrong, "S048", "shoulder in full: it goes"), "{wrong:#}");
+    assert!(servos(run).iter().any(|j| number(&j["radians"]) > 5f64.to_radians()), "{run:#}");
     let shoulder = run["quick"]["judged_in_full"].as_array().unwrap().iter().find(|j| j["joint"] == "shoulder").unwrap();
     let log = std::fs::read_to_string(arm.join(shoulder["run"].as_str().unwrap()).join("bench/hub.txt")).unwrap();
     let most = log.lines().filter_map(|l| l.strip_prefix("181##1")).map(|l| byte_pair(l, 8).abs()).fold(0.0, f64::max);

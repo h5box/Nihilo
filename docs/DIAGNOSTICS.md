@@ -3552,11 +3552,13 @@ board, firmware, motor and gear, with the same orders, the same volts, and at it
 and is judged by all the rules there are. The joint passes if that run passes, the joint still runs at the end and it was never further from the watched one than `follows`.
 
 For that its file of numbers says in `alone`: `machine`, the directory of a machine with this joint and nothing else; `joint`, its name there; `orders`, the `world/can-node` that
-gives orders to node 1 as `firmware/joint-can` reads them; `supply`, the stimulus that sets its volts; `carries`, the macros of the board that are taken over from the machine that was
-watched; `follows`, degrees. The source of that machine ends with one scenario that makes the joint ready, and the line of its joint ends with `safe damp` and the limits, which are
+gives orders to node 1 as `firmware/joint-can` reads them, or for a servo the `world/serial-node` that writes goals to servo 1; `supply`, the stimulus that sets its volts; `carries`, the macros of the board that are taken over from the machine that was
+watched; `follows`, degrees. The source of that machine ends with one scenario that makes the joint ready, and the line of its joint ends with `safe damp`, or whatever it does without orders, and the limits, which are
 replaced by those of the watched one. Board, ratio, efficiency, stiffness and backlash have to be the same in both.
 A joint for which the source has no `drive`, only the `motor` of its kind in `joints.toml`, may sit behind another gear: the shaft goes the same way, and what stands in the run at the joint
-is that much faster and weaker. The servo of `examples/arm6` has no such machine yet: it hangs on the hub.
+is that much faster and weaker.
+Of a servo, whose board is the hub that orders it about, the part has to be the same with the same values. It hears its goals at the moments at which it heard them in the machine, with the share of
+the volts that its numbers say, and is asked at the end whether its torque is on and what faults it has.
 
 ## Files and tools
 
