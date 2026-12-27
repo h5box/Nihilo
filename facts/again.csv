@@ -332,25 +332,25 @@ op-amp/TLV9152,values.csv,TLV9151IDBVR: counts_from,
 op-amp/TLV9152,values.csv,counts_from,
 op-amp/TLV9152,values.csv,TLV9152IDR: counts_from,
 efuse/TPS25200,values.csv,fast_delay,
-efuse/TPS2595,source.csv,TPS259541DSGR,
-efuse/TPS2595,source.csv,TPS259571DSGR,
-efuse/TPS2595,source.csv,TPS259520DSGR,
-efuse/TPS2595,source.csv,TPS259520DSGT,
-efuse/TPS2595,source.csv,TPS259521DSGR,
-efuse/TPS2595,source.csv,TPS259521DSGT,
-efuse/TPS2595,source.csv,TPS259525DSGR,
-efuse/TPS2595,source.csv,TPS259525DSGT,
-efuse/TPS2595,source.csv,TPS259540DSGR,
-efuse/TPS2595,source.csv,TPS259540DSGT,
-efuse/TPS2595,source.csv,TPS259541DSGT,
-efuse/TPS2595,source.csv,TPS259570DSGR,
-efuse/TPS2595,source.csv,TPS259570DSGT,
-efuse/TPS2595,source.csv,TPS259571DSGT,
-efuse/TPS2595,source.csv,TPS259573DSGR,
-efuse/TPS2595,source.csv,TPS259573DSGT,
-efuse/TPS2595,values.csv,fast_delay,
-efuse/TPS2595,values.csv,TPS259531DSGR: overvoltage_rise,
-efuse/TPS2595,values.csv,TPS259541DSGR: overvoltage_rise,
+efuse/TPS2595,source.csv,TPS259541DSGR,confirmed
+efuse/TPS2595,source.csv,TPS259571DSGR,confirmed
+efuse/TPS2595,source.csv,TPS259520DSGR,confirmed
+efuse/TPS2595,source.csv,TPS259520DSGT,confirmed
+efuse/TPS2595,source.csv,TPS259521DSGR,confirmed
+efuse/TPS2595,source.csv,TPS259521DSGT,confirmed
+efuse/TPS2595,source.csv,TPS259525DSGR,confirmed
+efuse/TPS2595,source.csv,TPS259525DSGT,confirmed
+efuse/TPS2595,source.csv,TPS259540DSGR,confirmed
+efuse/TPS2595,source.csv,TPS259540DSGT,confirmed
+efuse/TPS2595,source.csv,TPS259541DSGT,confirmed
+efuse/TPS2595,source.csv,TPS259570DSGR,confirmed
+efuse/TPS2595,source.csv,TPS259570DSGT,confirmed
+efuse/TPS2595,source.csv,TPS259571DSGT,confirmed
+efuse/TPS2595,source.csv,TPS259573DSGR,confirmed
+efuse/TPS2595,source.csv,TPS259573DSGT,confirmed
+efuse/TPS2595,values.csv,fast_delay,confirmed
+efuse/TPS2595,values.csv,TPS259531DSGR: overvoltage_rise,confirmed
+efuse/TPS2595,values.csv,TPS259541DSGR: overvoltage_rise,confirmed
 efuse/TPS2596,values.csv,shutdown_current,
 efuse/TPS2596,values.csv,fast_trip,
 efuse/TPS2596,values.csv,fast_delay,
