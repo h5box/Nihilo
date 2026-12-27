@@ -75,13 +75,17 @@ fn a_fault_is_found_by_its_name() {
 
 /// Plays these faults, or all.
 fn played(name: &str, only: &[&str], rounds: usize) -> FaultsReport {
+    played_with(name, only, FaultsOptions { rounds, ..FaultsOptions::default() })
+}
+
+fn played_with(name: &str, only: &[&str], o: FaultsOptions) -> FaultsReport {
     let (p, d) = device(name);
     let all = list::faults(&d);
     let cases = list::cases(&d, &all);
     let wanted: Vec<usize> = only.iter().flat_map(|n| list::named(&d, &all, n).unwrap()).collect();
     let only = (0..cases.len()).filter(|c| cases[*c].faults.iter().any(|f| wanted.contains(f))).collect();
     let mut w = Watch { progress: &mut |_| {}, cancel: &AtomicBool::new(false) };
-    faults::faults(&p, &d, &FaultsOptions { only, rounds }, &Kept::nowhere(), &mut w).unwrap_or_else(|e| panic!("{name}: {e:?}"))
+    faults::faults(&p, &d, &FaultsOptions { only, ..o }, &Kept::nowhere(), &mut w).unwrap_or_else(|e| panic!("{name}: {e:?}"))
 }
 
 fn row<'a>(r: &'a FaultsReport, name: &str) -> &'a Row {
@@ -285,6 +289,27 @@ fn a_feedback_that_opens() {
         ("rlower short", Noticed, None),
     ];
     come_out("feedback-opens", 2, &rows);
+}
+
+/// A circuit for which nobody waits is named and counts as nothing: not as harmless, and what was seen without it still stands. Here nobody waits
+/// for any that has the switches of a fault, or for any with those of a second one.
+#[test]
+fn nobody_waits_for_ever() {
+    const NO_WORK: f64 = -1e15;
+    let usual = FaultsOptions::default().work;
+    let all = ["rlower open", "rupper open", "cout open"];
+    let with = |work: [f64; 2]| played_with("feedback-opens", &all, FaultsOptions { work, ..FaultsOptions::default() });
+    let said = |r: &FaultsReport, code: &str| r.diags.0.iter().filter(|d| d.code == code).map(|d| d.message.clone()).collect::<Vec<_>>();
+    let none = with([NO_WORK, usual[1]]);
+    assert!(none.rows.iter().all(|r| r.verdict == Undecided), "{:#?}", none.rows);
+    assert!(said(&none, "H008").iter().all(|m| m.contains("takes too long")) && !said(&none, "H008").is_empty(), "{:?}", none.diags);
+    let alone = with([usual[0], NO_WORK]);
+    let full = with(usual);
+    let verdicts = |r: &FaultsReport| r.rows.iter().map(|r| (r.name.clone(), r.verdict)).collect::<Vec<_>>();
+    assert_eq!(verdicts(&alone), verdicts(&full));
+    let left = said(&alone, "H010");
+    assert!(left.len() == 1 && left[0].contains("cout open") && left[0].contains("too slow"), "{left:?}");
+    assert_eq!(said(&full, "H010"), [""; 0]);
 }
 
 /// The same bytes after somebody stopped it half way through and began again.

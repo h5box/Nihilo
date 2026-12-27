@@ -493,6 +493,22 @@ scenario wakes for 800ms {
     expect pc "no: joint 1 does not know its place: here" by 700ms
 }
 
+// What the hub does all the time, for `redteam`: whatever was before, it feeds joints and servos once somebody has pressed the button, let it go and
+// said that the past is past. After a short nothing else brings the supply back, and that is meant so.
+scenario works for 700ms {
+    judge
+    set source.volts 24V
+    at 60ms set estop.pressed 1
+    at 80ms set estop.pressed 0
+    at 400ms send pc "clear\n"
+    at 600ms send pc "where\n"
+    expect volts V3V3 3.2V..3.4V from 50ms
+    expect volts V24 22.5V..25.5V from 480ms // of a supply that gives 5 % more or less
+    expect volts VSERVO 11.3V..12.3V from 480ms
+    expect volts STOP 4V..4.4V from 90ms
+    expect pc "ok off" by 700ms
+}
+
 // All six go and arrive together, and are where they say.
 scenario moves for 3s {
     set source.volts 24V
