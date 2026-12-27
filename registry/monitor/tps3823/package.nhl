@@ -2,7 +2,7 @@ package "1.0.0"
 brief "Reset and watchdog for a 3.3 V supply, SOT-23-5"
 use passive
 
-// Texas Instruments SLVS165J (TPS382x), pages 1 to 6. RESET stays low until VDD has been above
+// Texas Instruments SLVS165J (TPS382x), pages 1 to 6, and SLVS165O, page 5, for `esd-hbm`. RESET stays low until VDD has been above
 // 2.93 V for 200 ms, and goes low when MR does or when WDI has not moved for 1.6 s. A WDI that
 // nobody drives never makes it bite: an oscillator behind 40 kohm moves it.
 // How soon the oscillator turns, 440 ms and 60 ms, is an estimate: the maker states only 88 % high.
@@ -29,7 +29,7 @@ part Tps3823_33 {
     }
     // On again 30 mV above the threshold.
     behavior "supervisor.c" { symbol supervisor_model; supply VDD on 2.96V off 2.93V }
-    rating { watts 437mW; ambient -40C..85C }
+    rating { watts 437mW; ambient -40C..85C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "TPS3823-33DBVR"; lcsc "C7719"
         cpl 270deg

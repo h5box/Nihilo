@@ -110,7 +110,7 @@ pub fn program(name: &str, defines: &[(&str, u64)]) -> Code {
     let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     let defines: String = defines.iter().map(|(n, v)| format!("#define {n} {v}\n")).collect();
     let files = [("chip.h", CHIP.to_string()), ("program.h", PROGRAM.to_string()), ("firmware.c", defines + &text)];
-    Code { files: files.map(|(n, t)| (n.to_string(), t)).into(), flash_bytes: 1024 }
+    Code { files: files.map(|(n, t)| (n.to_string(), t)).into(), flash_bytes: 1024, native: Vec::new() }
 }
 
 /// One build at a time: what one test has compiled the next finds in the cache.

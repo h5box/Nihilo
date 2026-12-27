@@ -1,0 +1,118 @@
+// 10 mohm at 24 V, which current passes both ways, and all of the four amplifiers at it.
+use passive
+use monitor/ina186
+use bench
+use world/bench-load
+
+device Ina186Test {
+    net BUS 24V
+    net PHASE 24V
+    net V3 3.3V
+    net HALF 1.65V
+    net LOW
+    net PUSH 30V
+    net GND ground
+    net OUT25
+    u: Ina186a1
+    u.VS -- V3 -- c1: Cap(100nF) -- GND
+    u.GND -- GND
+    u.REF -- HALF
+    u.IN_P -- BUS
+    u.IN_N -- PHASE
+    u.OUT -- OUT25 -- r1: Res(1M) -- GND
+    net OUT50
+    v: Ina186a2
+    v.VS -- V3 -- c2: Cap(100nF) -- GND
+    v.GND -- GND
+    v.REF -- HALF
+    v.IN_P -- BUS
+    v.IN_N -- PHASE
+    v.OUT -- OUT50 -- r2: Res(1M) -- GND
+    net OUT100
+    w: Ina186a3
+    w.VS -- V3 -- c3: Cap(100nF) -- GND
+    w.GND -- GND
+    w.REF -- HALF
+    w.IN_P -- BUS
+    w.IN_N -- PHASE
+    w.OUT -- OUT100 -- r3: Res(1M) -- GND
+    net OUT200
+    x: Ina186a4
+    x.VS -- V3 -- c4: Cap(100nF) -- GND
+    x.GND -- GND
+    x.REF -- HALF
+    x.IN_P -- BUS
+    x.IN_N -- PHASE
+    x.OUT -- OUT200 -- r4: Res(1M) -- GND
+    harness {
+        shunt: BenchOhms(10mohm)
+        shunt.A -- BUS
+        shunt.B -- PHASE
+        main: BenchSource
+        main.P -- BUS
+        main.N -- GND
+        logic: BenchSource
+        logic.P -- V3
+        logic.N -- GND
+        half: BenchSource
+        half.P -- HALF
+        half.N -- GND
+        load: BenchLoad
+        load.P -- PHASE
+        load.N -- LOW
+        low: BenchSource
+        low.P -- GND
+        low.N -- LOW
+        motor: BenchLoad
+        motor.P -- PUSH
+        motor.N -- PHASE
+        push: BenchSource
+        push.P -- PUSH
+        push.N -- GND
+    }
+}
+
+// Page 5: 0.25 V to 2 V for an ampere above REF; 20 mV at the supply and 2 mV at ground are left; within 1 % in 30 us.
+scenario both-ways for 8ms {
+    set low.volts 0V
+    set main.volts 24V
+    set push.volts 30V
+    set logic.volts 3.3V
+    set half.volts 1.65V
+    expect volts OUT25 1.649V..1.651V from 0.5ms to 1ms
+    expect volts OUT200 1.649V..1.651V from 0.5ms to 1ms
+    at 1ms set load.amps 0.5A
+    expect volts OUT25 ..1.773V from 1ms to 1.003ms
+    expect volts OUT25 1.7737V..1.7763V from 1.03ms to 2ms
+    expect volts OUT50 1.899V..1.901V from 1.1ms to 2ms
+    expect volts OUT100 2.149V..2.151V from 1.1ms to 2ms
+    expect volts OUT200 2.648V..2.652V from 1.1ms to 2ms
+    at 2ms set load.amps 0A
+    at 2ms set motor.amps 0.5A
+    expect volts OUT25 1.524V..1.526V from 2.1ms to 3ms
+    expect volts OUT200 0.648V..0.652V from 2.1ms to 3ms
+    at 3ms set motor.amps 3A
+    expect volts OUT25 0.899V..0.901V from 3.1ms to 4ms
+    expect volts OUT200 1mV..4mV from 3.1ms to 4ms
+    at 4ms set motor.amps 0A
+    at 4ms set load.amps 3A
+    expect volts OUT25 2.399V..2.401V from 4.1ms to 5ms
+    expect volts OUT200 3.27V..3.29V from 4.1ms to 5ms
+    // The worst piece: 100 uV too much.
+    at 5ms set load.amps 0A
+    at 5ms set x.error 100uV
+    expect volts OUT200 1.669V..1.671V from 5.1ms
+}
+
+// The shunt lies at 40 V and at ground: the output does not see it.
+scenario anywhere for 6ms {
+    set low.volts 0V
+    set main.volts 40V
+    set push.volts 40V
+    set logic.volts 1.8V
+    set half.volts 0V
+    set load.amps 2A
+    expect volts OUT25 0.498V..0.502V from 1ms
+    at 3ms set main.volts 0V over 1us
+    at 3ms set low.volts 5V over 1us
+}

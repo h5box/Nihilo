@@ -4,8 +4,9 @@ use super::Heard;
 use super::wire::Reader;
 use crate::number::Numbers;
 use nihilo_ir::{
-    BITES_TOLD, Beside, Design, ElementKind, Fight, FirmwareUse, Frame, Laborious, LogLine, Loose, NetId, NetStress, NodeReport, PartClass,
-    PartId, PartStress, PinKind, PinRef, PinStress, Pulses, Read, Readings, Restless, SupplyUse, Together, Undebugged, Warmth, Wave, Wear,
+    BITES_TOLD, Beside, Design, ElementKind, Event, EventKind, Fight, FirmwareUse, Frame, Laborious, Left, LogLine, Loose, NetId,
+    NetStress, NodeReport, PartClass, PartId, PartStress, PinKind, PinRef, PinStress, Pulses, Read, Readings, Restless, SupplyUse,
+    Together, Tried, Undebugged, Warmth, Wave, Wear,
 };
 use std::ops::Range;
 
@@ -126,7 +127,22 @@ impl Layout<'_> {
             }
         }
         n.readings.sort_by_key(|of| of.pin);
+        let mut events = Reader(r.text()?);
+        while !events.0.is_empty() {
+            let (at, what, kind, _) = (seconds(events.u64()?), events.u64()?, events.u32()?, events.u32()?);
+            let what = match (kind, what) {
+                (0, what) => EventKind::Asked(what),
+                (1, what) => EventKind::Jolted(what),
+                (2, u64::MAX) => EventKind::Pulses,
+                (2, what) => EventKind::Gates(what),
+                _ => return None,
+            };
+            n.events.push(Event { at, what });
+        }
+        // That a bridge has come to rest is known some time later only.
+        n.events.sort_by(|a, b| a.at.total_cmp(&b.at));
         n.unread = r.u64()?;
+        n.tried = tried(r, seconds)?;
         Some((n, seen(Reader(r.text()?))?))
     }
 
@@ -363,6 +379,19 @@ fn firmware(r: &mut Reader, mean: impl Fn(f64) -> f64, seconds: impl Fn(u64) -> 
         bites,
         bitten,
     })
+}
+
+/// Only a small form knows what is taken from its supplies.
+fn tried(r: &mut Reader, seconds: impl Fn(u64) -> f64) -> Option<Option<Tried>> {
+    let mut amps = Vec::new();
+    while r.u32()? == 1 {
+        amps.push((r.u32()? as usize, r.f64()?));
+    }
+    let left = match r.u32()? {
+        0 => None,
+        _ => Some(Left { at: seconds(r.u64()?), net: r.u32()? as usize, taken: r.u32()? != 0, number: r.f64()? }),
+    };
+    Some((!amps.is_empty()).then_some(Tried { amps, left }))
 }
 
 fn frame(r: &mut Reader, seconds: impl Fn(u64) -> f64) -> Option<Frame> {

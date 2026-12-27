@@ -18,7 +18,7 @@ sha256 = "6eb5508bbe4a8ccc3fd7bdebe6ea008a2ea0a89cd986415fe37490fa9da2b667"
 
 [packages."mcu/esp32c3"]
 version = "1.0.0"
-sha256 = "fb9629d5e0abab1ea717de41500a8f5d7f6e1f2b1e6ee2b2e19bef2dbb2e77ad"
+sha256 = "6232b87c64c6e38895add052e62d634bcbc4cf9ef6f51deb6890e2738df76439"
 
 [packages."monitor/tlv803"]
 version = "1.0.0"
@@ -26,7 +26,7 @@ sha256 = "0594558817e5ee2bb912acb64d78979bdecd48a3b7d225992db04748497d68da"
 
 [packages."monitor/tps3823"]
 version = "1.0.0"
-sha256 = "5f2e668dbea460131fad8c61daaa9fdd2a9c90a11f0d2f83634462e9369c0bc0"
+sha256 = "d3b2b84699a21a70e833d8de8bb1b4bf9ea58ae544d0e81fa20c0e2f42e658b8"
 
 [packages."my/boot-key"]
 version = "1.0.0"

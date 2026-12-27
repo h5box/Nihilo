@@ -38,7 +38,7 @@ fn a_page_says_and_shows_the_same() {
     let p = fake::example_project();
     let native = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
     let Some(module) = as_a_program(&p, &d, "sentinel") else { return };
-    let o = RunOptions { waves: Vec::new(), frames_every: Some(0.02), readings: true };
+    let o = RunOptions { waves: Vec::new(), frames_every: Some(0.02), readings: true, ..RunOptions::default() };
     for sc in &d.scenarios {
         let run = |image: &Image| run_scenario(&mut fake::start(image, &d, sc), &d, sc, &o).unwrap_or_else(|e| panic!("{e:?}"));
         let (a, b) = (run(&native), run(&module));

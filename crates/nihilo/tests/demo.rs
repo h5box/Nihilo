@@ -161,7 +161,7 @@ fn plays(name: &str) {
     let ears = setup.sounders.iter().flat_map(|s| &s.pins).filter_map(|pin| pins.iter().find(|p| p.0 == *pin)).map(|p| p.1);
     let ends = setup.lamps.iter().filter(|l| l.param.is_some()).flat_map(|l| d.parts[l.part].pins.iter().flatten().copied());
     let waves: Vec<usize> = ears.chain(ends).filter(|n| *n != d.ground).collect::<BTreeSet<_>>().into_iter().collect();
-    let o = RunOptions { waves, frames_every: Some(STRIDE), readings: false };
+    let o = RunOptions { waves, frames_every: Some(STRIDE), readings: false, ..RunOptions::default() };
     let alone: Vec<_> = d.scenarios.iter().filter(|s| s.nodes == 1).collect();
     assert_eq!(alone.len(), stories.len());
     for (sc, story) in alone.iter().zip(&stories) {

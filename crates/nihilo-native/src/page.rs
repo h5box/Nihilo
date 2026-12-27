@@ -6,7 +6,7 @@ use crate::build::build_page;
 use crate::firmware::Firmware;
 use crate::number::Numbers;
 use crate::session::{SessionOptions, beginning_of, first_request, request_of};
-use crate::small::lacks;
+use crate::small::{form_of, lacks};
 use nihilo_ir::{Action, Design, Diag, Diags, Fidelity, PartId, PinRef, Scenario};
 use nihilo_lang::Project;
 use std::path::PathBuf;
@@ -17,7 +17,7 @@ pub const LICENCE: &str = include_str!("../rt/web/musl/COPYRIGHT");
 /// The module. Refused for parts that the small form has no rule for.
 pub fn build(p: &Project, d: &Design, firmware: &[Firmware]) -> Result<PathBuf, Diags> {
     let lacking: Diags = Diags(lacks(d));
-    if lacking.has_errors() { Err(lacking) } else { build_page(p, d, firmware) }
+    if lacking.has_errors() { Err(lacking) } else { build_page(p, d, firmware, form_of(d)) }
 }
 
 /// What follows the number of the request that starts one device: every value of the design.

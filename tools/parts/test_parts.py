@@ -292,6 +292,27 @@ class Tables(unittest.TestCase):
         sizes = [tuple(float(v[:-2]) for v in re.findall(r"[\d.]+mm", line)[:2]) for line in found[1:]]
         self.assertAlmostEqual(sum(w * h for w, h in sizes) / (3.8 * 4.5), case.COVER, places=2)
 
+    def test_a_case_with_a_tab_lies_on_its_metal(self):
+        """TO-263: the legs reach out of the case on one side, and its back lies where the copper of the tab ends."""
+
+        class Drawn:
+            def of(self, _):
+                rows = [("1", -7, 2.5, 4, 1), ("3", -7, -2.5, 4, 1), ("4", 3.5, 0, 7, 8)]
+                return [dict(zip(("pad", "x", "y", "width", "height", "drill"), [pad] + [str(v) for v in at] + ["-"])) for pad, *at in rows]
+
+            told = staticmethod(Product.told)
+
+            def text(self, _):
+                return None
+
+            def size(self, item, _=None):
+                return {"tab_length": 7, "body_across": 9, "body_along": 10, "height": 4.5}.get(item)
+
+        pads = case.turned(Drawn(), ["1", "3", "4"])
+        self.assertEqual(case.behind(Drawn(), ["1", "3", "4"]) + 4.5, max(p[1] + p[3] / 2 for p in pads))
+        found, _ = case.footprint(Drawn(), ["1", "3", "4"], "1")
+        self.assertEqual([line.endswith("no-paste") for line in found if line.startswith("pad 4")], [True] + 16 * [False])
+
     def test_the_legs_of_a_shell_have_no_say_where_the_middle_is(self):
         text = written(os.path.join(EXAMPLES, "connector/SHELL4"))["package.nhl"]
         for pad in ("pad 1 rect 0.6mm x 1.5mm at -1.5mm 0mm", "pad 4 rect 0.6mm x 1.5mm at 1.5mm 0mm", "hole 0.8mm at 0mm -3mm"):

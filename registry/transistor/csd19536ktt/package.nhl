@@ -1,0 +1,60 @@
+package "1.0.0"
+brief "N-channel, 100 V, 27 A, 2.2 mohm at 6 V, TO-263-2"
+
+use model/gate
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLPS540, revision C, MAY
+// 2025.
+part Csd19536ktt {
+    class transistor
+    brief "CSD19536KTT, N-channel, 100 V, 27 A, 2.2 mohm at 6 V, TO-263-2"
+    pin 1 G passive required
+    pin 3 S passive required
+    pin 4 D passive required
+    param least voltage 2.1V
+    param most voltage 3.2V
+    assumes "The capacitances of the gate take the charge that the document tells, which is what switching costs."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The document rates the lasting current for a cooled case alone: `amps` is what the dissipation in still air allows at a warm resistance."
+    assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
+    assumes "That its resistance is 1.7 times as high at 125 C is an estimate: the document does not tell it."
+    model {
+        nmos n1 D G S vto 1.9V kp 628 lambda 0.01 rds 1.8mohm cgs 9.76nF cgd 340pF cds 1.77nF body_is 1.26e-10A body_n 1.2 body_rs 500uohm
+    }
+    behavior "model/gate/gate.c" { symbol gate_model }
+    rating { watts 2.4W; volts 100V; amps 27A; peak-amps 400A; gate 20V; hot 1.7; theta-ja 62C/W; theta-jb 0.4C/W; junction -55C..175C; ambient -55C..175C }
+    source {
+        maker "Texas Instruments"; mpn "CSD19536KTT"; lcsc "C2687963"
+        cpl 0deg guessed
+        price 3.7405USD; price 3.1881USD from 10; price 2.8586USD from 30
+        price 2.5259USD from 100; price 2.3718USD from 500; price 2.303USD from 1000
+        as-of "2026-11-16"; datasheet "https://www.ti.com/lit/ds/symlink/csd19536ktt.pdf"
+    }
+    footprint "TO-263-2" {
+        pad 1 rect 3.82mm x 1.05mm at -5.15mm 2.54mm
+        pad 3 rect 3.82mm x 1.05mm at -5.15mm -2.54mm
+        pad 4 rect 7.48mm x 8.55mm at 5.15mm 0mm no-paste
+        pad 4 rect 1.5307mm x 1.3997mm at 2.345mm 3.42mm
+        pad 4 rect 1.5307mm x 1.3997mm at 2.345mm 1.71mm
+        pad 4 rect 1.5307mm x 1.3997mm at 2.345mm 0mm
+        pad 4 rect 1.5307mm x 1.3997mm at 2.345mm -1.71mm
+        pad 4 rect 1.5307mm x 1.3997mm at 2.345mm -3.42mm
+        pad 4 rect 1.5307mm x 1.3997mm at 4.215mm 3.42mm
+        pad 4 rect 1.5307mm x 1.3997mm at 4.215mm 1.71mm
+        pad 4 rect 1.5307mm x 1.3997mm at 4.215mm 0mm
+        pad 4 rect 1.5307mm x 1.3997mm at 4.215mm -1.71mm
+        pad 4 rect 1.5307mm x 1.3997mm at 4.215mm -3.42mm
+        pad 4 rect 1.5307mm x 1.3997mm at 6.085mm 3.42mm
+        pad 4 rect 1.5307mm x 1.3997mm at 6.085mm 1.71mm
+        pad 4 rect 1.5307mm x 1.3997mm at 6.085mm 0mm
+        pad 4 rect 1.5307mm x 1.3997mm at 6.085mm -1.71mm
+        pad 4 rect 1.5307mm x 1.3997mm at 6.085mm -3.42mm
+        pad 4 rect 1.5307mm x 1.3997mm at 7.955mm 3.42mm
+        pad 4 rect 1.5307mm x 1.3997mm at 7.955mm 1.71mm
+        pad 4 rect 1.5307mm x 1.3997mm at 7.955mm 0mm
+        pad 4 rect 1.5307mm x 1.3997mm at 7.955mm -1.71mm
+        pad 4 rect 1.5307mm x 1.3997mm at 7.955mm -3.42mm
+        pin1 -7.76mm 2.54mm
+    }
+    body 9.15mm x 10.16mm x 4.7mm at 4.315mm 0mm 0mm color "#202020"
+}

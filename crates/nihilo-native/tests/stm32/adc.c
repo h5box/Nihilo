@@ -25,8 +25,7 @@ static void adc_on(uint32_t adc) {
     CHECK(wait_bits(ADC_ISR(adc), ADRDY, ADRDY, 10 * NH_US));
 }
 
-static void start(void) {
-    rig_start();
+static void adcs_on(void) {
     rig_fast();
     set_bits(RCC_AHB2ENR, BIT(13));
     set_bits(RCC_AHB1ENR, 7);
@@ -34,6 +33,11 @@ static void start(void) {
     set(ADC12_CCR, 3 << 16);
     adc_on(ADC1);
     adc_on(ADC2);
+}
+
+static void start(void) {
+    rig_start();
+    adcs_on();
 }
 
 /* 21.7.15 with VREF+ at 3.3 V */
@@ -593,7 +597,43 @@ TEST(errors_of_a_piece) {
     CHECK_NEAR(both, 0, 0.03);
 }
 
+/* What a chip with this number reads from a constant voltage, if it begins so much later. */
+static void noise_of(uint64_t which, nh_time later, uint32_t *codes, int count) {
+    rig_new();
+    bench_param(b, PARAM_HSE, 0);
+    bench_which(b, which);
+    rig_on();
+    run_for(later);
+    adcs_on();
+    bench_volts(b, PIN_PA1, 1.65);
+    bench_volts(b, PIN_PA6, 1.65);
+    bench_stimulus(b, STIM_ADC_OFFSET, 0);
+    bench_stimulus(b, STIM_ADC_GAIN, 0);
+    bench_stimulus(b, STIM_ADC_NOISE, 0.59);
+    for (int i = 0; i < count; i++)
+        codes[i] = i & 1 ? convert(ADC2, 3) : convert(ADC1, 2);
+}
+
+/* Two chips on one bus do not err together, and a chip errs in the same way whenever it is switched on. */
+TEST(noise_of_a_piece) {
+    enum { TIMES = 400 };
+    uint32_t one[TIMES], late[TIMES], other[TIMES];
+    noise_of(1, 0, one, TIMES);
+    noise_of(1, 27 * NH_US, late, TIMES);
+    noise_of(2, 0, other, TIMES);
+    int same = 0, pair = 0;
+    for (int i = 0; i < TIMES; i++) {
+        CHECK(one[i] == late[i]);
+        same += one[i] == other[i];
+        pair += i % 2 && one[i] == one[i - 1];
+    }
+    /* With 0.59 steps two that have nothing in common agree in some 45 of 100. */
+    CHECK(same < TIMES * 6 / 10);
+    CHECK(pair < TIMES / 2 * 6 / 10);
+}
+
 int main(void) {
+    RUN(noise_of_a_piece);
     RUN(voltages);
     RUN(inner_channels);
     RUN(differential);

@@ -1804,23 +1804,71 @@ a chip whose input is dead, chips whose current nobody counts, and promises beyo
 ### S042 - There is no small form for this part
 
 `nihilo small` replaces the circuit of a board by a simpler one that keeps its firmware, its plugs and what people see and hear. For the
-part in the message there is no rule yet: bridges with a coil or a motor behind them, and motors. Such a device can be played in full only,
-with `nihilo sim`.
+part in the message there is no rule: a bridge of two switches goes by the mean that the coil or the motor behind it makes of its pulses, and this
+one has neither. Such a device can be played in full only, with `nihilo sim`.
 
 ### S043 - The small form differs from the device
 
 A scenario was played in full and in the small form, and something that has to be equal is not. The message names both. Equal have to be: whether
-each promise is kept, the words, lines and order of texts, the messages of parts, the pictures; and nothing may come more than 1 ms earlier or
-later, or 2 ms from the first line on that has another number of characters, as `-10.0` for `-9.8`: a program that waits for its end waits for one
-tick more. The current of the supply may differ by 5 %.
+each promise is kept, the words, lines and order of texts, the messages of parts, the pictures, and in scenarios without any other reading how often
+each line goes up and down that a controller drives; and no line may come more than 1 ms earlier or
+later, or 2 ms from the first line on that has another number of characters, as `-10.0` for `-9.8`: a program that waits for its end waits for one tick
+more. The current of the supply and that of each battery may differ by 5 %, or by 1 uA, and so may a number in the message of a part, such as the volts per millisecond
+at which its supply comes: that is a word of the simulation, which no firmware reads. What an instrument beside the device shows, such as the torque of a motor
+on its bench, by 2 % of the most that it shows, on the average of the scenario.
 
 What a converter tells the firmware may differ by one step, for two voltages that are as near as one likes can lie at both sides of an edge
-between two steps. More is allowed only where the full runs with coarse and with fine tolerances differ by as much at the same pin.
-A number in a text may be another one only after a converter has told another one, and a picture only if one of the full runs has shown it. `nihilo small`
-writes how many differ and by how much. The converters of controllers are looked at; behind any other one all numbers have to be equal.
+between two steps. If that is all, the form is the same. Of the full runs with coarse and with fine tolerances it is enough to be the same as one.
+
+If it is not, the program asks what chance does. In which part of a turn of the firmware a key is pressed or a wire is cut is chance on the bench as well, and
+1 ms earlier or later is the same moment here. So the scenario is played four times in full and four times in the small form, with all that happens in it 0, 262.5,
+525 and 787.5 us later; these divide by four a millisecond as well as a period of 50 us, of the control of a motor. Then every reading, every number in a text and every number in a frame of a bus has to lie where those of the full runs lie at the same
+place, one step more at either end: a step of the converter, the last digit of the text, 1 in a frame. Everything else has to be equal at each of the four moments.
+
+Readings are counted from the last event, and before the first one from the reset. An event is what the scenario changes from one moment to the next outside, a
+wire, a load, a knob, and what the firmware does to the gates of a bridge: it begins to let them pulse, or sets them to a level and leaves them there for more than 2 ms.
+The k-th reading behind an event is held against the k-th behind the same event and never against its neighbours. The events have to be the same
+ones in the same order, and what the firmware does to the bridge comes as many readings after the last thing that the scenario did as in one of the four full runs. A
+bridge is known by the `bridge` port of its driver, at outputs of a controller that lead there straight or through a resistor.
+
+Behind the first pulse of a bridge the control of a motor carries some tenths of a step of noise into the current, and even two full runs whose events lie some
+microseconds apart cannot be held against each other reading by reading. So for a device with a `bridge` port at a controller what a converter tells, and the numbers in texts and frames, are
+compared with every stimulus `noise` at 0 in both forms; all the rest is compared with the noise on, as above. Before the first pulse the numbers are held to the same range. Behind it four more full
+runs measure, with all events 131.25, 393.75, 656.25 and 918.75 us later. Over all pins and moments together the small runs may have twice as many
+numbers beyond the range of the four full runs and one step as the measuring runs have, and none more than one step farther out than the farthest of those; none if those
+have none. `nihilo small` writes both counts, which say how sharp this comparison is.
+
+Two things are held closer behind the first pulse, each small run against the full run of the same moment. The readings of a pin averaged over every whole 10 ms behind an event may
+differ by one step, or by twice what they differ between a measuring run and a full one. What an instrument beside the device shows on the average of the scenario, such as the torque of
+a motor on its bench, may differ by 0.5 % of that average, by 0.1 % of the most that it shows, or by twice what it differs between those full runs. That one is there because a control that
+is told too small a current makes it larger until its readings are right again: then only the motor tells.
+
+A promise of which the full runs say now that it is kept and now that it is not is listed as one the full run itself is not sure of; it counts neither way.
+
+How far a number in a text goes with one step of a converter hangs on the program: one of 10 bits behind a divider may print a step as 4 mV. So if only such numbers are still
+wrong, the scenario is played in full twice more, with every reading one step higher and one step lower, and what these two print counts as well. That holds for numbers in
+texts and for nothing else, no moment, no promise and no frame, and `nihilo small` writes which scenarios needed it.
+
+A number in a text or a frame may be another one only after a converter has told another one. A frame of a bus that a computer shows as text, `181##1000F`, has
+numbers as bytes, and nobody says which they are: what differs without a gap is taken for one. The displays are looked at every 20 ms. A picture may come one look
+earlier or later, and one that is just being drawn is made of the one before and the one behind; quite another picture may be there only after a converter has
+told another number, and only if one of the full runs has shown it. `nihilo small` writes how many numbers differ and by how much. A converter that sits in
+another chip, as in a monitor of currents on a bus, counts as one of the controller does. Behind one whose model does not tell its numbers all of them have to be equal.
 
 The full run is the judge, so this small form must not take the place of the device in anything larger. Nothing in the source is wrong by that. Simulate the
 device in full, and tell us: a rule by which the program makes such forms does not hold for this circuit.
+
+### S044 - There is no small form that may be used
+
+`nihilo small --play` plays a device in its small form alone. It does so only if `nihilo small` has compared the two for exactly this source, firmware,
+packages and program, and found them equal in every scenario that it played. What it found stands in `build/small/form.json`; scenarios that are played
+one after the other add up there. Run `nihilo small` again after each change.
+
+### S045 - A scenario leaves what the small form has been tried with
+
+A small form is known to be right for the voltages of supplies and plugs, the currents taken from the supplies and the ambients of the scenarios in which it
+was compared with the device in full. It counts as tried up to 2 % and 10 mV, 5 % and 1 mA, and 1 °C more than that. The message says when the scenario went beyond that, where, and with what
+number. The scenario was then played in full from its start, and the verdict is that of the full run: nothing is wrong by this, it only took longer. To make the range wider, write a scenario that goes there and run `nihilo small`.
 
 ### S046 - A program comes to its rest much later than it is used to
 

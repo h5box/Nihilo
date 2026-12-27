@@ -1,0 +1,171 @@
+package "1.0.0"
+brief "eFuses for 4.5 to 60 V and 0.6 to 6 A with soft start, current monitor and a gate for a transistor against a reversed supply, VQFN-24"
+use passive
+
+// Texas Instruments SLVSE94G (TPS2663), June 2024, pages 3 to 9 and 14 to 28. Typical values. It limits the current to 18 kV over the
+// resistor at ILIM and lets the output rise as the capacitor at DVDT says. At its limit for 162 ms it is off, for 0.65 s with
+// MODE on ground, else until SHDN, UVLO or the supply was low. UVLO and OVP on ground choose thresholds of the chip's own,
+// 15.5 V and 34.3 V.
+// With PGTH above 1.2 V it closes again without the soft start after UVLO or OVP.
+// Against a reversed supply and current back: an N channel transistor from IN_SYS (source) to IN (drain) with its gate at B_GATE,
+// and a small one from there to IN_SYS with its gate at DRV. Without them IN_SYS is joined with IN.
+// TPS26632 lets no more power out than 1 W for each kohm at PLIM, on ground none is set, and holds the output at 32.8 V: for 24 V.
+part Tps26632 {
+    class other
+    brief "TPS26632RGER, 0.6 to 6 A, 31 mohm, 60 to 150 W, holds 24 V below 33 V, VQFN-24"
+    // Page 28: SHDN low shuts it down. The way back is a diode.
+    param open-while-low text "IN OUT: SHDN"
+    pin 1,2 IN power-in operating 4.5V..60V absolute -0.3V..67V
+    pin 3 B_GATE analog absolute -60V..81V optional
+    pin 4 DRV analog absolute -60V..72V optional
+    pin 5 IN_SYS power-in draws 1.7mA operating 4.5V..60V absolute -60V..67V
+    pin 6 UVLO input vih 1.2V vil 1.122V supply IN_SYS operating 0V..60V absolute -0.3V..67V required
+    pin 7 PLIM analog absolute -0.3V..5.5V required
+    pin 8 GND ground
+    pin 9 DVDT analog operating 0V..4V absolute -0.3V..5.5V optional
+    pin 10 ILIM analog absolute -0.3V..5.5V required
+    pin 11 MODE analog operating 0V..4V absolute -0.3V..5.5V optional
+    pin 12 SHDN input vih 2V vil 0.8V pull 270kohm supply IN_SYS operating 0V..5V absolute -0.3V..5.5V optional
+    pin 13 IMON analog operating 0V..4V absolute -0.3V..5.5V optional
+    pin 14 FLT open-drain drive 70ohm supply IN_SYS operating 0V..60V absolute -0.3V..67V optional
+    pin 15 PGTH input vih 1.2V vil 1.123V supply IN_SYS operating 0V..60V absolute -0.3V..67V required
+    pin 16 PGOOD open-drain drive 70ohm supply IN_SYS operating 0V..60V absolute -0.3V..67V optional
+    // It holds OUT at 32 V to 35 V (page 6): more never comes out.
+    pin 17,18 OUT power-out operating 0V..32V absolute -0.3V..67V required
+    pin 19,20,21,22,23,24 NC no-connect
+    pin 25 POWERPAD ground
+    need limit IN OUT by ILIM 16.74kV..19.26kV
+    need decoupling IN_SYS 100nF within 5mm
+    param top voltage 32.8V
+    assumes "Left out: that it holds its junction at 145 C while the output rises, and its shutdown at 165 C. The simulation says instead when it becomes too hot, and an output that did not rise in 2.54 s is switched off."
+    assumes "Left out: the 100 uA that OUT may take while there is no supply, the 144 uA from a supply the wrong way round, and the pulse above its limit in the first microseconds of a short circuit."
+    assumes "With no transistor at B_GATE current flows back through the diode of the switch inside; the document does not say how far that switch opens."
+    assumes "How the chip reads its resistors at ILIM and MODE, with 10 uA and 5 uA, is an estimate: the document has only what they do."
+    stimulus share 1 0.93..1.07 "how this piece keeps the limit that the resistor asks for"
+    model {
+        ldo pass IN OUT GND RUN volts 32.8V dropout_ohms 30.44mohm limit 0.6A en_volts 1V out_ohms 1mohm line 0 soft_start 1ms
+        diode back OUT IN is 1e-9A
+        load self IN_SYS GND amps 21uA volts_min 1V
+        supply on RUN GND volts 0V ohms 1kohm
+        supply rail inner GND volts 5V ohms 100ohm
+        supply awake wake GND volts 2.7V ohms 100ohm
+        resistor up wake SHDN ohms 270kohm
+        load probe inner ILIM amps 10uA volts_min 0.2V
+        load ask inner MODE amps 5uA volts_min 0.2V
+        load power inner PLIM amps 5.02uA volts_min 0.2V
+        load monitor inner IMON amps 0A volts_min 0.2V
+        load charge inner DVDT amps 0A volts_min 0.2V
+        switch empty DVDT GND ron 16.6ohm roff 1Gohm closed 1
+        // Of the pin, from the 495 us that the output takes with nothing at DVDT.
+        capacitor own DVDT GND farads 1.29nF
+        supply pump top IN_SYS volts 10.23V ohms 100ohm
+        load gate top B_GATE amps 0A volts_min 0.2V
+        resistor down B_GATE IN_SYS ohms 1010kohm
+        // What pulls DRV up: a comparator as soon as OUT is 15 mV above IN_SYS, and `kick` as long as the model wants it.
+        opamp back_flow OUT IN_SYS DRV above IN_SYS gbw 100MHz vos -15mV ohms 3kohm
+        switch kick above DRV ron 100ohm roff 1Gohm
+        // A supply the wrong way round pulls DRV up, with ground above IN_SYS.
+        supply lift above IN_SYS volts 4.25V ohms 10ohm
+        nmos turned above GND DRV vto 1V kp 1
+    }
+    behavior "efuse.c" { symbol efuse; supply IN_SYS on 4.3V off 4.2V }
+    rating { amps 6A; theta-ja 31.4C/W; theta-jb 2.8C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "TPS26632RGER"; lcsc "C1850278"
+        cpl 270deg guessed
+        price 3.5339USD; price 3.0062USD from 10; price 2.6931USD from 30
+        price 2.3767USD from 100; price 2.2309USD from 500; price 2.1637USD from 1000
+        as-of "2026-11-05"; datasheet "https://www.ti.com/lit/ds/symlink/tps2663.pdf"
+    }
+    // No opening: it is all wires and a case.
+    // The maker's land pattern and stencil, RGE0024H.
+    footprint "VQFN-24-4x4" {
+        quad 24 pitch 0.5mm span 3.825mm pad 0.58mm x 0.24mm
+        pad 25 rect 2.7mm x 2.7mm at 0mm 0mm no-paste
+        pad 25 rect 1.188mm x 1.188mm at -0.694mm 0.694mm
+        pad 25 rect 1.188mm x 1.188mm at 0.694mm 0.694mm
+        pad 25 rect 1.188mm x 1.188mm at -0.694mm -0.694mm
+        pad 25 rect 1.188mm x 1.188mm at 0.694mm -0.694mm
+        pin1 -2.45mm 1.85mm
+    }
+    body 4mm x 4mm x 1mm color "#202020"
+}
+
+// TPS26631 cuts off by OVP and lets twice the limit pass for 25.5 ms: for 48 V.
+part Tps26631 {
+    class other
+    brief "TPS26631RGER, 0.6 to 6 A, 31 mohm, cuts off above a voltage, up to 60 V, 12 A for 25 ms, VQFN-24"
+    // Page 28: SHDN low shuts it down. The way back is a diode.
+    param open-while-low text "IN OUT: SHDN"
+    pin 1,2 IN power-in operating 4.5V..60V absolute -0.3V..67V
+    pin 3 B_GATE analog absolute -60V..81V optional
+    pin 4 DRV analog absolute -60V..72V optional
+    pin 5 IN_SYS power-in draws 1.7mA operating 4.5V..60V absolute -60V..67V
+    pin 6 UVLO input vih 1.2V vil 1.122V supply IN_SYS operating 0V..60V absolute -0.3V..67V required
+    pin 7 OVP input vih 1.2V vil 1.122V supply IN_SYS operating 0V..4V absolute -0.3V..5.5V required
+    pin 8 GND ground
+    pin 9 DVDT analog operating 0V..4V absolute -0.3V..5.5V optional
+    pin 10 ILIM analog absolute -0.3V..5.5V required
+    pin 11 MODE analog operating 0V..4V absolute -0.3V..5.5V optional
+    pin 12 SHDN input vih 2V vil 0.8V pull 270kohm supply IN_SYS operating 0V..5V absolute -0.3V..5.5V optional
+    pin 13 IMON analog operating 0V..4V absolute -0.3V..5.5V optional
+    pin 14 FLT open-drain drive 70ohm supply IN_SYS operating 0V..60V absolute -0.3V..67V optional
+    pin 15 PGTH input vih 1.2V vil 1.123V supply IN_SYS operating 0V..60V absolute -0.3V..67V required
+    pin 16 PGOOD open-drain drive 70ohm supply IN_SYS operating 0V..60V absolute -0.3V..67V optional
+    pin 17,18 OUT power-out operating 0V..60V absolute -0.3V..67V required
+    pin 19,20,21,22,23,24 NC no-connect
+    pin 25 POWERPAD ground
+    need limit IN OUT by ILIM 16.74kV..19.26kV
+    need decoupling IN_SYS 100nF within 5mm
+    param top voltage 65V
+    assumes "Left out: that it holds its junction at 145 C while the output rises, and its shutdown at 165 C. The simulation says instead when it becomes too hot, and an output that did not rise in 2.54 s is switched off."
+    assumes "Left out: the 100 uA that OUT may take while there is no supply, the 144 uA from a supply the wrong way round, and the pulse above its limit in the first microseconds of a short circuit."
+    assumes "With no transistor at B_GATE current flows back through the diode of the switch inside; the document does not say how far that switch opens."
+    assumes "How the chip reads its resistors at ILIM and MODE, with 10 uA and 5 uA, is an estimate: the document has only what they do."
+    stimulus share 1 0.93..1.07 "how this piece keeps the limit that the resistor asks for"
+    model {
+        ldo pass IN OUT GND RUN volts 65V dropout_ohms 30.44mohm limit 0.6A en_volts 1V out_ohms 1mohm line 0 soft_start 1ms
+        diode back OUT IN is 1e-9A
+        load self IN_SYS GND amps 21uA volts_min 1V
+        supply on RUN GND volts 0V ohms 1kohm
+        supply rail inner GND volts 5V ohms 100ohm
+        supply awake wake GND volts 2.7V ohms 100ohm
+        resistor up wake SHDN ohms 270kohm
+        load probe inner ILIM amps 10uA volts_min 0.2V
+        load ask inner MODE amps 5uA volts_min 0.2V
+        load monitor inner IMON amps 0A volts_min 0.2V
+        load charge inner DVDT amps 0A volts_min 0.2V
+        switch empty DVDT GND ron 16.6ohm roff 1Gohm closed 1
+        // Of the pin, from the 495 us that the output takes with nothing at DVDT.
+        capacitor own DVDT GND farads 1.29nF
+        supply pump top IN_SYS volts 10.23V ohms 100ohm
+        load gate top B_GATE amps 0A volts_min 0.2V
+        resistor down B_GATE IN_SYS ohms 1010kohm
+        // What pulls DRV up: a comparator as soon as OUT is 15 mV above IN_SYS, and `kick` as long as the model wants it.
+        opamp back_flow OUT IN_SYS DRV above IN_SYS gbw 100MHz vos -15mV ohms 3kohm
+        switch kick above DRV ron 100ohm roff 1Gohm
+        // A supply the wrong way round pulls DRV up, with ground above IN_SYS.
+        supply lift above IN_SYS volts 4.25V ohms 10ohm
+        nmos turned above GND DRV vto 1V kp 1
+    }
+    behavior "efuse.c" { symbol efuse; supply IN_SYS on 4.3V off 4.2V }
+    rating { amps 6A; theta-ja 31.4C/W; theta-jb 2.8C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "TPS26631RGER"; lcsc "C1850273"
+        cpl 270deg guessed
+        price 10.405USD; price 8.8938USD from 10; price 7.9743USD from 30; price 7.2022USD from 100
+        as-of "2026-11-05"; datasheet "https://www.ti.com/lit/ds/symlink/tps2663.pdf"
+    }
+    // No opening: it is all wires and a case.
+    // The maker's land pattern and stencil, RGE0024H.
+    footprint "VQFN-24-4x4" {
+        quad 24 pitch 0.5mm span 3.825mm pad 0.58mm x 0.24mm
+        pad 25 rect 2.7mm x 2.7mm at 0mm 0mm no-paste
+        pad 25 rect 1.188mm x 1.188mm at -0.694mm 0.694mm
+        pad 25 rect 1.188mm x 1.188mm at 0.694mm 0.694mm
+        pad 25 rect 1.188mm x 1.188mm at -0.694mm -0.694mm
+        pad 25 rect 1.188mm x 1.188mm at 0.694mm -0.694mm
+        pin1 -2.45mm 1.85mm
+    }
+    body 4mm x 4mm x 1mm color "#202020"
+}

@@ -1,0 +1,90 @@
+// Pulses at both inputs with a gate of 1 nF at each output: how long each edge takes.
+use passive
+use world/bench-supply
+use world/bench-edges
+use gate-driver/ucc27201a
+
+device Test {
+    net MAIN 12V
+    net V5 5V
+    net GND ground
+    u11: Ucc27201adr
+    u11.VDD -- MAIN
+    u11.VSS -- GND
+    net B111 12V
+    u11.HB -- B111
+    u11.HS -- GND
+    u21: Ucc27201addar
+    u21.VDD -- MAIN
+    u21.VSS -- GND
+    u21.EP -- GND
+    net B211 12V
+    u21.HB -- B211
+    u21.HS -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        five: BenchSupply
+        five.P -- V5
+        five.N -- GND
+        p111: BenchPulses
+        p111.VCC -- V5
+        p111.GND -- GND
+        p111.HI -- u11.HI
+        p111.LI -- u11.LI
+        b111: BenchSupply
+        b111.P -- B111
+        b111.N -- GND
+        h111: BenchEdge
+        h111.FROM -- p111.HI
+        h111.TO -- u11.HO
+        h111.GND -- GND
+        h111.UP -- h111.READ_UP
+        h111.DOWN -- h111.READ_DOWN
+        l111: BenchEdge
+        l111.FROM -- p111.LI
+        l111.TO -- u11.LO
+        l111.GND -- GND
+        l111.UP -- l111.READ_UP
+        l111.DOWN -- l111.READ_DOWN
+        p211: BenchPulses
+        p211.VCC -- V5
+        p211.GND -- GND
+        p211.HI -- u21.HI
+        p211.LI -- u21.LI
+        b211: BenchSupply
+        b211.P -- B211
+        b211.N -- GND
+        h211: BenchEdge
+        h211.FROM -- p211.HI
+        h211.TO -- u21.HO
+        h211.GND -- GND
+        h211.UP -- h211.READ_UP
+        h211.DOWN -- h211.READ_DOWN
+        l211: BenchEdge
+        l211.FROM -- p211.LI
+        l211.TO -- u21.LO
+        l211.GND -- GND
+        l211.UP -- l211.READ_UP
+        l211.DOWN -- l211.READ_DOWN
+    }
+    board { test-points none }
+}
+
+scenario delays for 2ms {
+    set main.volts 12V
+    set five.volts 5V
+    set b111.volts 12V
+    set p111.duty 50%
+    expect volts h111.UP 18.07mV..30.98mV from 1ms
+    expect volts h111.DOWN 17.79mV..30.63mV from 1ms
+    expect volts l111.UP 18.07mV..30.98mV from 1ms
+    expect volts l111.DOWN 17.79mV..30.63mV from 1ms
+    set b211.volts 12V
+    set p211.duty 50%
+    expect volts h211.UP 18.07mV..30.98mV from 1ms
+    expect volts h211.DOWN 17.79mV..30.63mV from 1ms
+    expect volts l211.UP 18.07mV..30.98mV from 1ms
+    expect volts l211.DOWN 17.79mV..30.63mV from 1ms
+}

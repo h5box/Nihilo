@@ -86,6 +86,9 @@ void nh_add(nh_tape *t, const void *bytes, size_t count) {
 }
 
 void nh_cut(nh_tape *t, size_t at, size_t count) {
+    if (!count) {
+        return;
+    }
     t->length -= count;
     memmove(t->bytes + at, t->bytes + at + count, t->length - at);
 }

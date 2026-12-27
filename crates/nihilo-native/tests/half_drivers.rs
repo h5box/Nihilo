@@ -123,6 +123,25 @@ fn a_wire_that_touches_ends_the_mean() {
     }
 }
 
+/// Edges tell of a new width when part of its period is over. What the bridge gave too little until then it gives in
+/// the rest of that period: the current in the middle of the low side goes as with the pulses from the first one on.
+#[test]
+fn a_new_width_counts_from_its_period_on() {
+    let (d, image) = stage("    at 3.51ms set stage.cmd.duty-a 58%\n    at 3.51ms set stage.cmd.duty-b 40%");
+    let [exact, fast] = [Fidelity::Exact, Fidelity::Fast].map(|f| run(&d, &image, f));
+    assert_eq!(edges(&d, &fast.nodes[0], 2e-3, 6e-3), 0);
+    for period in 71..80 {
+        for name in ["stage.u.SOA", "stage.u.SOB"] {
+            let gone = |r: &SimReport| {
+                let [before, after] = [70, period].map(|n| volts(&d, &r.nodes[0], name, f64::from(n) * PERIOD));
+                after - before
+            };
+            // The first step is some 20 mV; a quarter of it was missing.
+            close(&format!("{name} {} periods later", period - 70), gone(&fast), gone(&exact), 1e-3);
+        }
+    }
+}
+
 /// Whoever pulls ENABLE down to stop a motor may leave the pulses at the inputs as they are.
 #[test]
 fn a_stop_that_leaves_the_pulses_ends_the_mean() {

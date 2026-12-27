@@ -71,6 +71,7 @@ typedef enum mode { SLEEPS, STEPS_UP, CHARGES, CHARGED } mode;
 
 typedef struct chip {
     boost_state up;
+    nh_time woke; /* the last look while it steps up */
     uint8_t mode;
     bool pressed, shut; /* the button, and that this press has switched off */
     bool was_up;        /* the output has reached its voltage */
@@ -238,6 +239,11 @@ static void watch(nh_part *p, chip *c) {
 }
 
 static void plan(nh_part *p, chip *c) {
+    if (c->mode == STEPS_UP && c->up.slept) {
+        nh_time next = nh_now(p) + BOOST_SLEEPS;
+        nh_wake_at(p, next < c->tick ? next : c->tick);
+        return;
+    }
     if (c->mode == STEPS_UP || c->mode == CHARGES) {
         boost_next(p, &UP);
         return;
@@ -263,11 +269,15 @@ static void wake(nh_part *p, void *state) {
     chip *c = state;
     nh_time now = nh_now(p);
     if (c->mode == STEPS_UP) {
+        /* It slept because its current stayed the same. */
+        bool slept = c->up.slept;
+        double lasts = slept ? seconds(c->woke, now) : 1 / UP.hertz;
+        c->woke = now;
         boost_wake(p, &UP, &c->up);
         /* What the high side lets through in a period. */
         double amps = c->up.phase == BOOST_RUNS || c->up.phase == BOOST_PASSES ? c->up.amps * c->up.share : 0;
-        c->carried += amps / UP.hertz;
-        if ((c->up.phase != BOOST_CHARGES && amps < MOST_AMPS) || !c->was_up)
+        c->carried += amps * lasts;
+        if ((c->up.phase != BOOST_CHARGES && amps < MOST_AMPS) || !c->was_up || slept)
             c->shorted = now;
         else if (now - c->shorted >= SHORT_TIME)
             sleep(p, c, "more than 3.5 A for 150 us");

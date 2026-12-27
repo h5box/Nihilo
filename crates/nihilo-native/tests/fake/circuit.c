@@ -700,6 +700,13 @@ double nh_circuit_volts(const nh_circuit *c, nh_time t, int net) {
     return volts_at(c, net, t);
 }
 
+bool nh_circuit_is_small(void) {
+    return false;
+}
+bool nh_circuit_eye(nh_circuit *c, nh_time t, int pin, double volts) {
+    (void)c, (void)t, (void)pin, (void)volts;
+    return false;
+}
 double nh_circuit_read(nh_circuit *c, nh_time t, int pin) {
     return volts_at(c, fake_pins[pin].net, t);
 }
@@ -713,6 +720,21 @@ bool nh_circuit_half(nh_circuit *c, nh_time t, int high, int low, const nh_half 
 bool nh_circuit_half_now(const nh_circuit *c, nh_time t, int high, nh_half_now *now) {
     (void)c, (void)t, (void)high, (void)now;
     return false;
+}
+
+bool nh_circuit_within(nh_circuit *c, nh_time t, int count, const nh_within *range) {
+    (void)c, (void)t, (void)range;
+    return count == 0;
+}
+
+nh_left nh_circuit_left(const nh_circuit *c) {
+    (void)c;
+    return (nh_left){0};
+}
+
+double nh_circuit_taken(const nh_circuit *c, int net) {
+    (void)c, (void)net;
+    return NAN;
 }
 
 void nh_circuit_every_pulse(nh_circuit *c, nh_time t) {
