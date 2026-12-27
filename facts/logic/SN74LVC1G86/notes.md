@@ -1,0 +1,10 @@
+- source.csv lists both SOT-23 (DBV) order numbers (SN74LVC1G86DBVR, SN74LVC1G86DBVT); omits .A/.B/E4/G4 suffixes and DCK/DRL/YZP cases. differs is - for DBVT (packing only).
+- output_high at isource=100 uA prints VCC - 0.1 V, written -0.1 with ;below vcc per forms.md.
+- max on Y is 24 mA (largest of 16 mA and 24 mA at VCC=3 V in Recommended Operating Conditions; IOH p4, IOL p5). 4.5 V allows 32 mA; abs max IO is +/-50 mA.
+- delay uses the first table (5.6, CL=15 pF, -40..85 C only, p6); Rev. R (Aug 2026) updated 2.5 V max tpd from 4.5 ns to 4.9 ns. Table 5.7 gives CL=30/50 pF including -40..125 C.
+- supply_current (ICC) uses widest temp range -40..125 C (15 uA max, p5); -40..85 C and p1 headline are 10 uA max.
+- DBV thermal metrics on p5 were updated in Rev. R (Aug 2026): RthetaJA changed from 206 to 357.1 C/W and RthetaJB is 264.4 C/W. No watts rating is printed.
+- Y abs max is -0.5..6.5 V (high-Z/power-off) and -0.5..VCC+0.5 V (high/low); recorded as absolute -0.5V..6.5V plus over-supply 0.5V from VCC.
+- Y operating max is VCC (recorded - in limits.csv). above_supply=yes per §7.3.5 (p9) and VI=0..5.5 V.
+- Standard CMOS inputs with no internal pull resistors (input_pull/input_ohms -). +/- is dropped from II (5 uA) and Ioff (10 uA).
+- DBV0005A outline (4214839/K 08/2024, p21) and land pattern (p22) are in the datasheet; all land pattern dimensions are parenthesized reference values (-> typical).

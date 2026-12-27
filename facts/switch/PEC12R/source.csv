@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Bourns,,,,,1
+title,PEC12R - 12 mm Incremental Encoder,,,,,1
+document,-,,,,,-
+revision,07/21,,,,,4
+date,07/21,,,,,4
+address,https://datasheet.lcsc.com/datasheet/pdf/27e9e2f1afd9cea174e9789cdb17998e.pdf?productCode=C18164805,,,,,-
+sha256,da6ca22ca03fbd03b726f751b10cf90e6bf88b6d4db708bf40f1fd12909f6694,,,,,-
+pages,6,,,,,-
+number,PEC12R-4222F-S0024,PEC12R-4S,-30C..70C,-,-,1
+number,PEC12R-4020F-S0012,PEC12R-4S,-30C..70C,-,pulses=12 detents=0,1

@@ -1,0 +1,8 @@
+Bourns datasheet ends on p5 (REV. 07/21, disclaimer C1753 05/17/18R); p6 is a Mouser Electronics distributor link index listing PEC12R-4222F-S0024 plus other URLs (including non-standard codes PEC12R-41BBF-S0012 and PEC12R-4020F-N00121), so source.csv lists only PEC12R-4222F-S0024 and p1 How To Order example PEC12R-4020F-S0012 (pulses=12 detents=0).
+PEC12R-4222F-S0024 decodes as: 4 = horizontal mount axial PC pin/no bushing, 2 = 24 detents, 22 = 22.5 mm shaft (L=22.5, LB=5.0, F=7.0 mm on p4), F = insulated flatted shaft, S = push momentary SPST switch, 0024 = 24 pulses/rev.
+Dual-function part: kind=encoder with 2-bit quadrature output (A, C, B) and built-in momentary SPST push switch (1, 2); momentary=yes, force, travel, and contact_ohms refer to the push switch.
+force is converted from 610 ± 306 gf (304..916 gf) using 0.00980665 N/gf = 2.98 / 5.98 / 8.98 N; p1 prints the imperial equivalent in torque units (8.47 ± 4.24 oz.-in.), likely a misprint for ozf.
+Contradiction: Switch Travel is 0.5 ± 0.3 mm in the p1 table (used for travel) vs 0.4 +0.3/-0.2 mm on the p4 PEC12R-4xxxF-Sxxxx drawing.
+cycles is rotational life (30,000 min); switch life is 20,000 min (p1). open_ohms is 10 Mohm at 250 VDC; bounce is 2.0 ms max at 15 RPM.
+case.csv uses PEC12R-4S (p4): height = 22.5 mm (L, board to shaft tip; body depth is 6.1 mm). lead_width = 0.8 mm from the 4N drawing; pitch is - (p4 prints 5.0 mm across A-B with centered C). General tolerances: <10 mm ±0.3, ≥10 mm ±0.5.
+lands.csv is component/top view matching the p4 front view (not mirrored); origin at tab centerline and pin C. The 13.2 mm dimension spans outer edges of the 2.0 x 2.1 mm tab slots, placing M1/M2 centers at x = ±5.6 mm (drills only, no copper pad sizes printed).
