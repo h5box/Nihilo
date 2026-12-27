@@ -1,0 +1,455 @@
+//! `nihilo demo`: a page on which people play with the device before there is one. The firmware is that which goes into the
+//! chip, the circuit is the small form of [`nihilo_native::small`], both as WebAssembly in the page. What one can press,
+//! turn, plug in, see and hear is found in the source; nobody draws or writes anything for the page.
+
+use crate::known::Known;
+use crate::stages::{building, running};
+use crate::view::{self, escaped, fill};
+use crate::{Context, Done, Outcome};
+use nihilo_fab::LayoutOptions;
+use nihilo_ir::*;
+use nihilo_lang::Found;
+use nihilo_native::{build_firmware, page};
+use serde::Serialize;
+use serde_json::json;
+use sha2::{Digest, Sha256};
+use std::collections::{BTreeMap, BTreeSet};
+
+const HTML: &str = include_str!("../demo/page.html");
+const STYLE: &str = include_str!("../demo/style.css");
+/// Runs beside the page, or in it where a page gets no worker.
+pub const SIMULATOR: &str = include_str!("../demo/simulator.js");
+/// In the order in which they build on each other.
+const SCRIPTS: &[&str] = &[
+    include_str!("../demo/texts.js"),
+    include_str!("../view/base.js"),
+    include_str!("../view/bodies.js"),
+    include_str!("../demo/shapes.js"),
+    include_str!("../demo/stage.js"),
+    include_str!("../demo/sound.js"),
+    include_str!("../demo/main.js"),
+];
+/// Pins at which a page can listen; `NH_TONES` in `rt/web/page.h`.
+const EARS: usize = 8;
+/// Seconds, 46 days: nobody keeps a page open for longer.
+const FOREVER: f64 = 4e6;
+
+#[derive(Clone, Debug, Default, clap::Args, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Demo {}
+
+impl Demo {
+    pub fn run(&self, ctx: &mut Context) -> Done {
+        if let Found::Machine(_) = Found::load(&ctx.dir)? {
+            let help = "take one of its devices: `nihilo -C` with the directory of that";
+            return Err(Diag::error("E002", "a machine has no page to play with yet, only a device has").help(help).into());
+        }
+        let s = match running(ctx)? {
+            Ok(s) => s,
+            Err(outcome) => return Ok(outcome),
+        };
+        let d = &s.design;
+        let module =
+            building("compiling the device for a page", &mut ctx.watch(), || page::build(&s.project, d, &build_firmware(&s.project, d)?))?;
+        let mut k = Known::default();
+        k.lay_out(&s, &LayoutOptions::default(), &mut ctx.watch());
+        let Some(layout) = &k.layout else { return Ok(s.outcome(k.found)) };
+        let model = json!(view::bodies(d, layout, k.enclosure.as_ref(), &k.around));
+        let setup = Setup::of(d)?;
+        let wasm = std::fs::read(&module).map_err(|e| Diag::error("T001", format!("cannot read {}: {e}", module.display())))?;
+        let html = document(d, &json!({ "setup": setup, "model": model }), &wasm);
+        let dir = s.project.build_dir().join("demo");
+        let file = dir.join("index.html");
+        let failed = |e| Diag::error("T001", format!("cannot write {}: {e}", file.display()));
+        std::fs::create_dir_all(&dir).map_err(failed)?;
+        nihilo_lang::replace_file(&file, html.as_bytes()).map_err(failed)?;
+        let main = setup.knobs.iter().filter(|k| k.main).count();
+        let text = format!(
+            "build/demo/index.html: open it in a browser, on a phone too; it is one file of {:.1} MB and fetches nothing\n\
+             on it: {main} things to do and {} more, {} displays, {} lamps, {} sounders, {} terminals, {} stories\n\
+             it says by itself when it is slower than the clock, and why\n",
+            html.len() as f64 / 1e6,
+            setup.knobs.len() - main,
+            setup.screens.len(),
+            setup.lamps.len(),
+            setup.sounders.len(),
+            setup.terminals.len(),
+            setup.stories.len(),
+        );
+        let result = json!({ "page": "build/demo/index.html", "bytes": html.len(), "setup": setup });
+        // What the board still lacks for the factory is no matter of the page.
+        k.found.0.retain(Diag::is_error);
+        for x in &mut k.found.0 {
+            x.severity = Severity::Warning;
+        }
+        Ok(Outcome { text, result, ..s.outcome(k.found) })
+    }
+}
+
+/// The page as one file that needs nothing else.
+fn document(d: &Design, data: &serde_json::Value, wasm: &[u8]) -> String {
+    let script = SCRIPTS.concat();
+    let hash = |text: &str| format!("'sha256-{}'", base64::encode(&Sha256::digest(text)));
+    // Nothing is fetched. `unsafe-eval` would be more than WebAssembly needs. The worker is a piece of this page.
+    let policy = format!(
+        "default-src 'none'; img-src data: blob:; style-src {}; script-src {} 'wasm-unsafe-eval' blob:; worker-src blob:; base-uri 'none'; form-action 'none'",
+        hash(STYLE),
+        hash(&script)
+    );
+    // Inside a script element only `<` could end it.
+    let safe = |text: String| text.replace('<', "\\u003c");
+    fill(HTML, |name| match name {
+        "policy" => policy.clone(),
+        "title" => escaped(&d.name),
+        "style" => STYLE.into(),
+        "data" => safe(data.to_string()),
+        "simulator" => safe(json!(SIMULATOR).to_string()),
+        "licence" => page::LICENCE.replace('<', "&lt;"),
+        "module" => base64::encode(wasm),
+        "script" => script.clone(),
+        _ => String::new(),
+    })
+}
+
+/// What the page has to know about the device beside its bodies. Numbers of parts, stimuli, pins and parameters are those by
+/// which the module counts.
+#[derive(Clone, Debug, Serialize)]
+pub struct Setup {
+    pub name: String,
+    pub version: String,
+    pub brief: String,
+    /// The request that starts the device.
+    pub start: String,
+    /// The request that begins to play; the temperature of the air is in it.
+    pub begin: String,
+    /// Paths of all parts, and what they are.
+    pub parts: Vec<(String, String)>,
+    /// First pin of each part, and one behind the last.
+    pub pins: Vec<usize>,
+    pub knobs: Vec<Knob>,
+    pub screens: Vec<Screen>,
+    pub lamps: Vec<Lamp>,
+    pub sounders: Vec<Sounder>,
+    pub terminals: Vec<Terminal>,
+    pub stories: Vec<Story>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum How {
+    /// As long as a finger is on it.
+    Press,
+    /// Something goes in or comes out.
+    Plug,
+    /// Yes or no.
+    Switch,
+    Slide,
+}
+
+/// Something that hands or the world do to the device.
+#[derive(Clone, Debug, Serialize)]
+pub struct Knob {
+    pub number: usize,
+    pub part: PartId,
+    pub name: String,
+    pub how: How,
+    pub now: f64,
+    pub low: f64,
+    pub high: f64,
+    pub unit: String,
+    /// Shown in this many of the unit: a percentage is stored as a share.
+    pub scale: f64,
+    pub brief: String,
+    /// It belongs to what one does with the device. The others are what else may differ.
+    pub main: bool,
+    /// Where on the device one finds it.
+    pub place: Option<Place>,
+}
+
+/// A place at a part, in the frame of its footprint, mm.
+#[derive(Clone, Debug, Serialize)]
+pub struct Place {
+    pub part: PartId,
+    pub at: (f64, f64, f64),
+    pub size: (f64, f64),
+    /// Which way a plug comes out.
+    pub out: (f64, f64),
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Screen {
+    pub part: PartId,
+    /// Middle and size of its window.
+    pub at: (f64, f64, f64),
+    pub size: (f64, f64),
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Lamp {
+    pub part: PartId,
+    pub at: (f64, f64, f64),
+    pub size: f64,
+    /// By this one asks for its current. None: the model of the part says what light it gives.
+    pub param: Option<usize>,
+    pub colour: String,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Sounder {
+    pub part: PartId,
+    pub at: (f64, f64, f64),
+    /// The pins that make its tone.
+    pub pins: Vec<usize>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Terminal {
+    pub part: PartId,
+    /// What scenarios send to the device.
+    pub words: Vec<String>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Story {
+    pub name: String,
+    pub seconds: f64,
+    pub ambient: f64,
+    pub steps: Vec<Deed>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Deed {
+    pub at: f64,
+    /// The request that does it.
+    pub act: String,
+    /// The stimulus, its value and for how many seconds, for the page to show it. A press ends by itself.
+    pub knob: Option<(usize, f64, f64)>,
+    pub press: bool,
+    pub says: Option<String>,
+    pub air: Option<f64>,
+}
+
+impl Setup {
+    pub fn of(d: &Design) -> Result<Setup, Diag> {
+        let mut pins = vec![0];
+        pins.extend(d.parts.iter().scan(0, |n, p| {
+            *n += p.pins.len();
+            Some(*n)
+        }));
+        let sounders: Vec<Sounder> = d.real_parts().filter_map(|(id, _)| sounder(d, id)).collect();
+        let mut ears = 0;
+        let sounders = sounders
+            .into_iter()
+            .take_while(|s| {
+                ears += s.pins.len();
+                ears <= EARS
+            })
+            .collect();
+        Ok(Setup {
+            name: d.name.clone(),
+            version: d.version.clone(),
+            brief: d.brief.clone(),
+            start: base64::encode(&page::start(d)),
+            begin: base64::encode(&page::begin(d, FOREVER)?),
+            parts: (0..d.parts.len()).map(|id| (d.parts[id].path.clone(), d.def(id).name.clone())).collect(),
+            pins,
+            knobs: knobs(d),
+            screens: d.real_parts().filter(|(id, _)| d.def(*id).class == PartClass::Display).map(|(id, _)| screen(d, id)).collect(),
+            lamps: d.real_parts().filter(|(id, _)| d.def(*id).class == PartClass::Led).flat_map(|(id, _)| lamps(d, id)).collect(),
+            sounders,
+            terminals: terminals(d),
+            stories: d.scenarios.iter().filter(|s| s.nodes == 1).map(|s| story(d, s)).collect::<Result<_, _>>()?,
+        })
+    }
+}
+
+/// The opening of this kind that the part wants in its case.
+fn opening(d: &Design, part: PartId, kind: OpeningKind) -> Option<&Opening> {
+    d.body(part).openings.iter().find(|o| o.kind == kind)
+}
+
+fn top(d: &Design, part: PartId) -> (f64, f64, f64) {
+    let b = d.body(part);
+    (b.offset_mm.0, b.offset_mm.1, b.top_mm())
+}
+
+/// What scenarios make of each stimulus.
+fn used(d: &Design) -> BTreeMap<(PartId, &str), Vec<f64>> {
+    let mut all: BTreeMap<_, Vec<f64>> = BTreeMap::new();
+    for step in d.scenarios.iter().flat_map(|s| &s.steps) {
+        if let Action::Set { part, stimulus, value, .. } | Action::Pulse { part, stimulus, value, .. } = &step.action {
+            all.entry((*part, stimulus.as_str())).or_default().push(*value);
+        }
+    }
+    all
+}
+
+fn knobs(d: &Design) -> Vec<Knob> {
+    let used = used(d);
+    let mut out = Vec::new();
+    for part in 0..d.parts.len() {
+        for s in &d.def(part).stimuli {
+            let (Some(number), Some(range)) = (page::knob(d, part, &s.name), s.range) else { continue };
+            let values = used.get(&(part, s.name.as_str()));
+            let whole = |v: f64| v == 0.0 || v == 1.0;
+            let yes_or_no = s.default.unit == Unit::One
+                && (range.min, range.max) == (0.0, 1.0)
+                && whole(s.default.value)
+                && values.is_none_or(|v| v.iter().all(|v| whole(*v)));
+            let how = match s.name.as_str() {
+                "pressed" => How::Press,
+                "connected" => How::Plug,
+                _ if yes_or_no => How::Switch,
+                _ => How::Slide,
+            };
+            let place = match how {
+                How::Press => finger(d, part),
+                How::Plug => socket(d, part),
+                _ => None,
+            };
+            // What is another in every piece is no deed. Such a stimulus may have all of its range on the bench, too.
+            let of_the_piece = s.differs || (s.ask.is_none() && s.hand.is_none() && s.bench.is_some_and(|b| b == range));
+            let cells = how == How::Plug && d.def(part).class == PartClass::Battery;
+            let known = matches!(s.name.as_str(), "temperature" | "humidity" | "light" | "position" | "angle");
+            let by_hand = how == How::Press || place.is_some() || cells || known || s.ask.is_some() || s.hand.is_some();
+            out.push(Knob {
+                number,
+                part,
+                name: s.name.clone(),
+                how,
+                now: s.default.value,
+                low: range.min,
+                high: range.max,
+                unit: s.default.unit.symbol().into(),
+                scale: if s.default.unit == Unit::Percent { 100.0 } else { 1.0 },
+                brief: s.brief.clone(),
+                main: by_hand || (values.is_some() && !of_the_piece),
+                place,
+            });
+        }
+    }
+    out
+}
+
+/// Where a finger goes: the button that the part has, else its top.
+fn finger(d: &Design, part: PartId) -> Option<Place> {
+    d.def(part).on_board().then(|| {
+        let size = d.body(part).size_mm;
+        match opening(d, part, OpeningKind::Button) {
+            Some(o) => Place { part, at: o.at_mm, size: o.size_mm, out: (0.0, 0.0) },
+            None => Place { part, at: top(d, part), size: (size.0, size.1), out: (0.0, 0.0) },
+        }
+    })
+}
+
+/// The socket on the board to which this part of the harness is connected: that with which it shares the most.
+fn socket(d: &Design, harness: PartId) -> Option<Place> {
+    let nets: BTreeSet<NetId> = d.parts[harness].pins.iter().flatten().copied().filter(|n| *n != d.ground).collect();
+    let shared = |id: PartId| d.parts[id].pins.iter().flatten().filter(|n| nets.contains(n)).count();
+    let plugs = d.real_parts().filter(|(id, _)| opening(d, *id, OpeningKind::Plug).is_some());
+    let (part, count) = plugs.map(|(id, _)| (id, shared(id))).max_by_key(|&(id, n)| (n, std::cmp::Reverse(id)))?;
+    let o = opening(d, part, OpeningKind::Plug).filter(|_| count > 0)?;
+    let out = match d.footprint(part).edge?.faces {
+        Side::Left => (-1.0, 0.0),
+        Side::Right => (1.0, 0.0),
+        Side::Top => (0.0, 1.0),
+        Side::Bottom => (0.0, -1.0),
+    };
+    Some(Place { part, at: o.at_mm, size: o.size_mm, out })
+}
+
+fn screen(d: &Design, part: PartId) -> Screen {
+    let b = d.body(part);
+    match opening(d, part, OpeningKind::Window) {
+        Some(o) => Screen { part, at: o.at_mm, size: o.size_mm },
+        None => Screen { part, at: top(d, part), size: (0.9 * b.size_mm.0, 0.9 * b.size_mm.1) },
+    }
+}
+
+/// One for each diode in the case; one with a chip in it tells its colour itself.
+fn lamps(d: &Design, part: PartId) -> Vec<Lamp> {
+    let (p, b) = (&d.parts[part], d.body(part));
+    let lamp = |param, colour| Lamp { part, at: top(d, part), size: b.size_mm.0.min(b.size_mm.1), param, colour };
+    let diodes: Vec<usize> = (0..p.elements.len()).filter(|&i| p.elements[i].kind == ElementKind::Diode).collect();
+    if d.def(part).behavior.is_some() || diodes.is_empty() {
+        return vec![lamp(None, view::light_colour(p).to_string())];
+    }
+    let named = |name: &str| ["red", "green", "blue", "yellow", "white"].into_iter().find(|c| c.starts_with(&name.to_lowercase()));
+    let colour = |i: usize| match (diodes.len(), named(&p.elements[i].name)) {
+        (2.., Some(name)) => view::colour_named(name).to_string(),
+        _ => view::light_colour(p).to_string(),
+    };
+    diodes.iter().map(|&i| lamp(page::param(d, part, i), colour(i))).collect()
+}
+
+/// A tone is what the pins do that drive the sounder: those that one reaches from it through whatever is no controller,
+/// without going along a supply.
+fn sounder(d: &Design, part: PartId) -> Option<Sounder> {
+    if d.def(part).class != PartClass::Sounder {
+        return None;
+    }
+    let through = |id: PartId| {
+        use PartClass::*;
+        matches!(d.def(id).class, Resistor | Capacitor | Inductor | Diode | Transistor | Logic | Connector)
+    };
+    let (mut nets, mut found) = (BTreeSet::new(), BTreeSet::new());
+    let mut open: Vec<NetId> = d.parts[part].pins.iter().flatten().copied().collect();
+    while let Some(net) = open.pop() {
+        if d.nets[net].kind != NetKind::Signal || d.nets[net].volts.is_some() || !nets.insert(net) {
+            continue;
+        }
+        for pin in &d.nets[net].pins {
+            match d.def(pin.part).class {
+                PartClass::Mcu | PartClass::Module => {
+                    found.insert(page::pin(d, *pin));
+                }
+                _ if through(pin.part) => open.extend(d.parts[pin.part].pins.iter().flatten()),
+                _ => {}
+            }
+        }
+    }
+    let at = opening(d, part, OpeningKind::Sound).map_or_else(|| top(d, part), |o| o.at_mm);
+    (!found.is_empty()).then(|| Sounder { part, at, pins: found.into_iter().collect() })
+}
+
+fn terminals(d: &Design) -> Vec<Terminal> {
+    // The text of a display is what a test reads on it: here one sees it.
+    let shows = |id: &PartId| {
+        let def = d.def(*id);
+        def.class != PartClass::Display && def.behavior.as_ref().is_some_and(|b| b.shows_text)
+    };
+    let one = |part: PartId| {
+        let mut words: Vec<String> = Vec::new();
+        for step in d.scenarios.iter().flat_map(|s| &s.steps) {
+            if let Action::Send { part: to, bytes } = &step.action
+                && *to == part
+                && let Ok(text) = String::from_utf8(bytes.clone())
+                && !words.contains(&text)
+            {
+                words.push(text);
+            }
+        }
+        Terminal { part, words }
+    };
+    (0..d.parts.len()).filter(shows).map(one).collect()
+}
+
+fn story(d: &Design, s: &Scenario) -> Result<Story, Diag> {
+    let deed = |step: &Step| -> Result<Deed, Diag> {
+        let act = base64::encode(&page::act(d, &step.action)?);
+        let plain = Deed { at: step.at, act, knob: None, press: false, says: None, air: None };
+        Ok(match &step.action {
+            Action::Set { part, stimulus, value, over } => {
+                Deed { knob: page::knob(d, *part, stimulus).map(|n| (n, *value, *over)), ..plain }
+            }
+            Action::Pulse { part, stimulus, value, hold } => {
+                Deed { knob: page::knob(d, *part, stimulus).map(|n| (n, *value, *hold)), press: true, ..plain }
+            }
+            Action::Send { bytes, .. } => Deed { says: Some(String::from_utf8_lossy(bytes).into_owned()), ..plain },
+            Action::Ambient { celsius, .. } => Deed { air: Some(*celsius), ..plain },
+            Action::Hang { .. } => plain,
+        })
+    };
+    let steps = s.steps.iter().map(deed).collect::<Result<_, _>>()?;
+    Ok(Story { name: s.name.clone(), seconds: s.duration, ambient: s.ambient_c, steps })
+}

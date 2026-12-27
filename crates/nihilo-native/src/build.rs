@@ -4,7 +4,7 @@ use crate::board::{self, Model};
 use crate::body::{self, Driven};
 use crate::cc::{Cc, Key};
 use crate::firmware::Firmware;
-use crate::host::Host;
+use crate::host::{Host, NO_WEB};
 use crate::{HEADERS, aot, circuit, native};
 use nihilo_ir::{BehaviorKind, Design, Diag, Diags};
 use nihilo_lang::Project;
@@ -39,9 +39,21 @@ pub const FILES: &[(&str, &str)] = &[
 
 /// Pipes, time and memory, which each system has its own way for.
 fn host_file(host: Host) -> (&'static str, &'static str) {
-    let text = if host == Host::Windows { include_str!("../rt/host_windows.c") } else { include_str!("../rt/host_posix.c") };
+    let text = match host {
+        Host::Windows => include_str!("../rt/host_windows.c"),
+        Host::Linux | Host::Mac => include_str!("../rt/host_posix.c"),
+        Host::Web => include_str!("../rt/web/host_web.c"),
+    };
     ("host.c", text)
 }
+
+/// In a page a file of its own takes in one of the others as it is and adds to it.
+const WEB: &[(&str, &str)] = &[
+    ("page.h", include_str!("../rt/web/page.h")),
+    ("page.c", include_str!("../rt/web/page.c")),
+    ("tones.c", include_str!("../rt/web/tones.c")),
+];
+const TAKEN_IN: &[&str] = &["serve.c", "small.c"];
 
 #[derive(Clone, Debug)]
 pub struct Image {
@@ -81,11 +93,27 @@ pub(crate) fn build_driven(p: &Project, d: &Design, firmware: &[Firmware], bodie
     assemble(p, d, &Pieces { circuit_files: circuit::FILES, circuit: circuit::source(d)?, code: translated(d, firmware)?, bodies })
 }
 
+/// The small form as a module for a page, see `rt/web`.
+pub(crate) fn build_page(p: &Project, d: &Design, firmware: &[Firmware], form: Form) -> Result<PathBuf, Diags> {
+    let cc = compiler(p)?;
+    if let Some(what) = cc.lacks_wasm()? {
+        return Err(Diag::error("T010", format!("clang {what}, and so no page can be made")).help(NO_WEB).into());
+    }
+    let pieces = small_pieces(d, firmware, form)?;
+    let units = units_for(Host::Web, p, d, &pieces, &cc)?;
+    let objects: Vec<PathBuf> = cc.objects(&units, Key::Path)?.into_iter().map(|b| b.path).collect();
+    Host::Web.link(&cc, &objects).map_err(|said| in_packages(d, said))
+}
+
 /// With the small form of the circuit, see [`crate::small`].
 pub(crate) fn build_small(p: &Project, d: &Design, firmware: &[Firmware], form: Form) -> Result<Image, Diags> {
+    assemble(p, d, &small_pieces(d, firmware, form)?)
+}
+
+fn small_pieces<'a>(d: &Design, firmware: &[Firmware], form: Form) -> Result<Pieces<'a>, Diags> {
     let native = form == Form::Native && firmware.iter().any(|f| f.native.is_some());
     let circuit = if native { circuit::source_small(d)? } else { circuit::source(d)? };
-    assemble(p, d, &Pieces { circuit_files: circuit::SMALL, circuit, code: coded(d, firmware, form)?, bodies: None })
+    Ok(Pieces { circuit_files: circuit::SMALL, circuit, code: coded(d, firmware, form)?, bodies: None })
 }
 
 #[doc(hidden)]
@@ -198,7 +226,7 @@ pub fn units(p: &Project, d: &Design, pieces: &Pieces, cc: &Cc) -> Result<Vec<Un
 
 fn units_for(host: Host, p: &Project, d: &Design, pieces: &Pieces, cc: &Cc) -> Result<Vec<Unit>, Diags> {
     let bodies: Vec<(&str, &str)> = body::headers().collect();
-    let system = [host_file(host)];
+    let system: Vec<(&str, &str)> = [host_file(host)].into_iter().chain(WEB.iter().copied().filter(|_| host == Host::Web)).collect();
     let runtime: BTreeMap<&str, &str> =
         [HEADERS, FILES, &system, pieces.circuit_files, aot::FILES, &bodies].into_iter().flatten().copied().collect();
     let rt = cc.directory(&runtime)?;
@@ -208,6 +236,7 @@ fn units_for(host: Host, p: &Project, d: &Design, pieces: &Pieces, cc: &Cc) -> R
 
     let own = FILES.iter().filter(|(name, _)| !pieces.circuit_files.iter().any(|(other, _)| other == name));
     let compiled = own.chain(&system).chain(pieces.circuit_files).filter(|(name, _)| name.ends_with(".c"));
+    let compiled = compiled.filter(|(name, _)| host != Host::Web || !TAKEN_IN.contains(name));
     units.extend(compiled.map(|(name, _)| (rt.join(name), flags.clone())));
     let models: BTreeSet<Model> = (0..d.parts.len()).filter_map(|part| Model::of(d, part)).collect();
     for m in &models {

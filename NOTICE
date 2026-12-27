@@ -31,6 +31,13 @@ Changes:  so101.xml: meshes, materials and settings of the view taken out, the s
           arm.h: masses, centres, inertias, joints, limits and stops only, as a table in C.
 Neither of the two projects has a NOTICE file (looked at on 24 December 2026).
 
+Mathematics for a page
+----------------------
+Files:    crates/nihilo-native/rt/web/musl/*, but for atomic.h, endian.h, features.h, fp_arch.h and own.h there
+Origin:   src/math, src/internal/libm.h and src/stdio/vfprintf.c of musl 1.2.6, https://musl.libc.org
+Licence:  MIT and, as each file says, other permissive ones; the text: crates/nihilo-native/rt/web/musl/COPYRIGHT
+Changes:  hypot.c: the function is called nh_hypot. fmt_fp.c: cut out of vfprintf.c, `long double` made `double`.
+
 The bones of the walking duck
 -----------------------------
 Files:    plan/duck/bones.json and plan/duck/bones/*.stl

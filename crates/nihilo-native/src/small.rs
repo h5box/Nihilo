@@ -46,14 +46,17 @@ pub fn build(p: &Project, d: &Design, firmware: &[Firmware]) -> Result<Image, Di
     if lacking.has_errors() {
         return Err(lacking);
     }
-    // Beside a bridge the firmware is what takes the time: its control turns some ten thousand times a second.
-    let form = if fastest_mean(d).is_some() { Form::Native } else { Form::Flashed };
-    build_small(p, d, firmware, form)
+    build_small(p, d, firmware, form_of(d))
+}
+
+/// Beside a bridge the firmware is what takes the time: its control turns some ten thousand times a second.
+pub(crate) fn form_of(d: &Design) -> Form {
+    if fastest_mean(d).is_some() { Form::Native } else { Form::Flashed }
 }
 
 /// Parts for which there is no rule. A bridge with a coil or a motor behind it stands for the mean of its pulses; without one its
 /// pulses are what everybody else gets.
-fn lacks(d: &Design) -> Vec<Diag> {
+pub(crate) fn lacks(d: &Design) -> Vec<Diag> {
     let of = |i: usize| {
         let why = format!(
             "the small form knows bridges by the mean that a coil makes of their pulses, and `{}` has one without a coil",

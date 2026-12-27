@@ -371,6 +371,21 @@ impl Cc {
         said
     }
 
+    /// What this clang lacks to compile and link for wasm32, in words. None if nothing.
+    pub fn lacks_wasm(&self) -> Result<Option<&'static str>, Diag> {
+        let said = |args: &[&str]| -> Result<String, Diag> {
+            let args: Vec<&OsStr> = args.iter().map(OsStr::new).collect();
+            Ok(String::from_utf8_lossy(&self.run(&args)?.stdout).into_owned())
+        };
+        if !said(&["--print-targets"])?.lines().any(|l| l.split_whitespace().next() == Some("wasm32")) {
+            return Ok(Some("does not know the target wasm32"));
+        }
+        // It repeats the name of a program that it does not find.
+        let linker = said(&["--target=wasm32-unknown-unknown", "-print-prog-name=wasm-ld"])?;
+        let there = Path::new(linker.trim()).components().count() > 1;
+        Ok((!there).then_some("does not find the linker wasm-ld"))
+    }
+
     fn run(&self, args: &[&OsStr]) -> Result<Output, Diag> {
         self.output(self.command(args))
     }
