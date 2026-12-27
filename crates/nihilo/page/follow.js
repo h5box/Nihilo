@@ -1,17 +1,14 @@
 // A page that `nihilo dev` serves keeps up with the source: whatever has been built anew is fetched and put in its place, and
 // what somebody looks at and has done stays. docs/DEV.md has the messages.
 
-import { blocks, change, found, now, own } from "./store.js";
+import { blocks, change, found, from, now, own, served, wireAt } from "./store.js";
 
 /** The simulation comes last: it needs what the others say. */
 const ORDER = ["about", "words", "scene", "what", "report", "own"];
-/** Its address: a word that nobody can guess, and nothing behind it. */
-const SERVED = /^https?:\/\/[^/]+\/[0-9a-f]{32}\/$/;
 
 export function follow() {
-  const here = location.href.replace(/[?#].*$/, "");
-  if (!SERVED.test(here)) return;
-  const wire = new WebSocket(here.replace(/^http/, "ws") + "wire");
+  if (!served) return;
+  const wire = new WebSocket(wireAt());
   let count = 0, turn = Promise.resolve();
   const waiting = new Map();
   const ask = (request) => new Promise((done) => { waiting.set(++count, done), wire.send(JSON.stringify({ ...request, id: count })); });
@@ -26,10 +23,10 @@ export function follow() {
     // One that is as it was stays: a scene to be drawn anew takes a while without a graphics card.
     const some = ORDER.filter(differs);
     // What moves in a page is settled when it is opened. One that came before its simulation begins anew with it.
-    if (!own.peek() && some.includes("own")) return location.reload();
+    if (from.peek() !== "wire" && !own.peek() && some.includes("own")) return location.reload();
     const another = has ? has.includes("module") : some.includes("own");
     if (another && !some.includes("own")) some.push("own");
-    const module = another ? await fetch(here + "module").then((r) => (r.ok ? r.arrayBuffer() : null)) : null;
+    const module = another ? await fetch(served + "module").then((r) => (r.ok ? r.arrayBuffer() : null)) : null;
     for (const name of some) await change(name, page[name] ?? blocks[name].peek(), name === "own" && module ? new Uint8Array(module) : undefined);
   }
   /** One after the other, in the order in which they were told. */
@@ -39,7 +36,7 @@ export function follow() {
     changed: () => now.stale.set(true),
     check: complains,
     failed: complains,
-    page: ({ has, lacks }) => next(() => fetches(has)).then(() => lacks.includes("layout") || lacks.includes("own") || now.stale.set(false)),
+    page: ({ has, lacks }) => next(() => fetches(has)).then(() => lacks.includes("layout") || (from.peek() !== "wire" && lacks.includes("own")) || now.stale.set(false)),
   };
   wire.onopen = () => ask({ do: "listen" });
   wire.onmessage = ({ data }) => {

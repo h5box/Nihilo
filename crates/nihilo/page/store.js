@@ -8,6 +8,7 @@ import { cell, derived, registry } from "./kit/core.js";
 import { lang } from "./kit/words.js";
 import { OwnSource } from "./sources.js";
 import { PoseSource } from "./poses.js";
+import { WireSource } from "./wire.js";
 import { History } from "./curves.js";
 import { Sound } from "../demo/sound.js";
 
@@ -67,7 +68,10 @@ export const tree = derived(() => {
   return all;
 });
 export const chosen = derived(() => tree().get(view.chosen()) ?? null);
-export const can = (deed) => !!own()?.can.includes(deed);
+/** Where the numbers come from: `own`, `pose`, `wire` for the full simulation of `nihilo dev`, or null. */
+export const from = cell(null);
+const WIRE = ["begin", "set", "say", "run", "rate"];
+export const can = (deed) => !!(from() === "wire" ? WIRE : own()?.can)?.includes(deed);
 
 // ------------------------------------------------------------------- names
 
@@ -93,30 +97,41 @@ const listeners = new Set();
 /** To hear what the source says, after the store has taken it in. */
 export const hear = (f) => void listeners.add(f);
 
-const KINDS = { own: OwnSource, pose: PoseSource };
-const source = new (KINDS[own.peek()?.kind] ?? PoseSource)((m) => { take(m); listeners.forEach((f) => f(m)); }, { setup: () => own.peek().setup, scene: scene.peek, what: what.peek });
+const KINDS = { own: OwnSource, pose: PoseSource, wire: WireSource };
+/** The address of `nihilo dev`, which has a word that nobody can guess, if this page comes from there. */
+const here = location.href.replace(/[?#].*$/, "");
+export const served = /^https?:\/\/[^/]+\/[0-9a-f]{32}\/$/.test(here) ? here : null;
+export const wireAt = () => served.replace(/^http/, "ws") + "wire";
+let source = { do() {} };
+const wired = () => from.peek() === "wire";
 
 export function tell(message) {
   source.do(message);
   if (["set", "say", "joint", "stop"].includes(message.do)) deeds.push({ at: clock(), message });
 }
 const usual = () => new Map(controls.peek().map((c) => [c.id, c.value]));
-export function begin(scenario) {
-  deeds = [], begun = scenario, stood = usual();
+/** Nothing has happened yet. */
+function clear(scenario) {
+  deeds = [], begun = scenario, stood = usual(), first = true;
   now.anew.set(false);
   history.clear();
   now.goals.set(new Map()), now.lines.set(new Map()), now.faults.set([]), now.left.set(null), now.marks.set(null), now.stopped.set(false);
   now.scenario.set(scenario);
-  first = true;
+}
+export function begin(scenario) {
+  clear(scenario);
   tell({ do: "begin", scenario, run: ++runs });
   run(true);
 }
 export function run(on) {
   view.running.set(on);
   now.pointer.set(null);
-  source.do({ do: "run", on });
+  source.do(wired() ? { do: "rate", rate: on ? view.rate.peek() : 0 } : { do: "run", on });
 }
-export function pace(rate) { view.rate.set(rate), source.do({ do: "rate", rate }); }
+export function pace(rate) {
+  view.rate.set(rate);
+  if (!wired() || view.running.peek()) source.do({ do: "rate", rate });
+}
 /** Whoever does something wants to see what comes of it. */
 const goes = () => view.running.peek() || run(true);
 const put = (map, id, value) => (map.peek().set(id, value), map.touch());
@@ -162,6 +177,9 @@ function take(m) {
     case "left": return now.left.set(m);
     case "marks": return now.marks.set(m), now.stopped.set(m.stopped);
     case "pace": return (speed = m.speed > 0 ? m.speed : speed), now.pace.set(m.pace);
+    // Of the wire, which others hold as well: it is another time, or another pace.
+    case "back": return clear(m.scenario), now.controls.set(new Map());
+    case "rate": return view.running.set(m.rate > 0), m.rate > 0 && view.rate.set(m.rate);
     case "broken": return now.broken.set(m.why), view.running.set(false);
     // From here on every joint is held where it is.
     case "done": if (m.scenario === now.scenario.peek()) now.goals.set(new Map()), now.scenario.set(null);
@@ -171,8 +189,14 @@ function take(m) {
 // ------------------------------------------------------------------- the beginning, and another beginning
 
 export function start() {
-  if (!own.peek()) return;
+  // A device in full keeps up with the clock, a machine on most computers does not.
+  const kind = served && about.peek().kind === "device" ? "wire" : own.peek()?.kind;
+  if (!kind) return;
+  from.set(kind);
+  source = new KINDS[kind]((m) => { take(m); listeners.forEach((f) => f(m)); }, { at: wireAt, setup: () => own.peek().setup, scene: scene.peek, what: what.peek });
   source.open().catch((e) => now.broken.set(e.message));
+  // The device of the wire is there already, and somebody else may be at it.
+  if (wired()) return;
   begin(null);
   document.addEventListener("visibilitychange", () => view.running.peek() && source.do({ do: "run", on: !document.hidden }));
 }
@@ -211,6 +235,7 @@ export async function change(name, value, module) {
   blocks[name].set(() => value);
   // Those that still come from the last simulation stand in another order then.
   if (order() !== before) runs++;
+  if (wired()) return name === "what" ? source.again() : undefined;
   if (name !== "own" || !value) return;
   try { await source.again(module); } catch (e) { return now.broken.set(e.message); }
   now.broken.set(null);

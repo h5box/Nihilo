@@ -17,7 +17,7 @@ import "./panels/heat.js";
 import "./panels/checks.js";
 import { REPORT } from "./report-texts.js";
 
-const { about, begin, called, can, change, choose, found, history, joints, live, looked, now, own, pace, panels, run, sentence, sound, start, stop, stops, titled, view, what } = store;
+const { about, begin, called, can, change, choose, found, from, history, joints, live, looked, now, own, pace, panels, run, sentence, sound, start, stop, stops, titled, view, what } = store;
 const RATES = [0.1, 0.25, 0.5, 1, 2, 4];
 /** Milliseconds between two readings of the numbers: nobody reads one that changes more often. */
 const BEAT = 120;
@@ -56,7 +56,7 @@ const doubts = derived(() => {
 function Origin() {
   const slow = () => now.pace() !== null && now.pace() < 0.97, state = () => (now.broken() ? "broken" : doubts().length ? "doubt" : slow() ? "slow" : "runs");
   return h("div", { class: "source", "data-state": state },
-    h("details", {}, h("summary", {}, h("span", {}, () => t(own()?.kind ?? "nothing")), h("span", { class: "num soft" }, () => (slow() ? t("slow", { pace: plain(100 * now.pace(), { maximumFractionDigits: 0 }) }) : ""))), h("p", {}, () => t(own() ? `${own().kind}_${about().kind}` : "nothing_more"))));
+    h("details", {}, h("summary", {}, h("span", {}, () => t(from() ?? "nothing")), h("span", { class: "num soft" }, () => (slow() ? t("slow", { pace: plain(100 * now.pace(), { maximumFractionDigits: 0 }) }) : ""))), h("p", {}, () => t(from() ? `${from()}_${about().kind}` : "nothing_more"))));
 }
 
 /** What is wrong and what is doubtful, above the picture, where it moves nothing. */

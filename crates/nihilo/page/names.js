@@ -10,6 +10,8 @@ const plainly = (name) => name.replace(/[_-]/g, " ").replace(/^./, (x) => x.toUp
 const bare = (x) => (x.id.startsWith(`${x.of}.`) ? x.id.slice(x.of.length + 1) : x.id);
 export function controlName(c) {
   const word = bare(c), name = wordOf("names", word) ?? (lang() === "en" ? plainly(word) : sentence(c.about) || plainly(word)), of = called(c.of ?? c.id);
+  // In English a button is called by what is pressed, without a verb before it.
+  if (c.kind === "button" && word === "pressed" && !HAN.test(of) && lang() === "en") return /button|key/i.test(of) ? titled(of) : `${titled(of)} button`;
   const alike = controls().filter((o) => bare(o) === word && !o.main === !c.main).length > 1;
   return (alike || c.kind === "button") && name !== of ? `${name}${HAN.test(of[0]) ? "·" : " "}${of}` : name;
 }
