@@ -293,12 +293,27 @@ const onPage = async (code, wasm) => {
   return (m) => does[m.do](m);
 };
 
+/** What the page has of the module, and the empty flash of the chip that was left out of it: runs of 0xFF, each with its place. */
+function module() {
+  const node = document.getElementById("module"), kept = Uint8Array.from(atob(node.textContent), (c) => c.charCodeAt(0));
+  const blank = (node.dataset.blank.match(/\d+/g) ?? []).map(Number);
+  let all = kept.length, from = 0, at = 0;
+  for (let i = 1; i < blank.length; i += 2) all += blank[i];
+  const out = new Uint8Array(all).fill(255);
+  for (let i = 0; i < blank.length; i += 2) {
+    out.set(kept.subarray(from, from + blank[i] - at), at);
+    (from += blank[i] - at), (at = blank[i] + blank[i + 1]);
+  }
+  out.set(kept.subarray(from), at);
+  return out;
+}
+
 (async () => {
   page.append(room, panel);
   room.classList.toggle("night", !lit);
   write();
   if (!self.WebAssembly) return hear({ is: "broken", why: words("no_wasm") });
-  const code = JSON.parse(document.getElementById("simulator").textContent), wasm = Uint8Array.from(atob(document.getElementById("module").textContent), (c) => c.charCodeAt(0));
+  const code = JSON.parse(document.getElementById("simulator").textContent), wasm = module();
   const started = (async () => {
     const start = await inWorker(code, wasm).catch((e) => (console.warn(e.message), onPage(code, wasm)));
     // Shells that stand around in the page are no use any more.

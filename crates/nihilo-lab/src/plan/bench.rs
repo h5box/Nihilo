@@ -984,6 +984,7 @@ mod tests {
                 passing: false,
                 differs: false,
                 instrument: false,
+                aside: false,
                 brief: String::new(),
                 ask: None,
                 hand: None,

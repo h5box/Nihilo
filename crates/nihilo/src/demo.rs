@@ -146,6 +146,7 @@ fn sentences(d: &Design, s: &Setup) -> Vec<String> {
 /// The page as one file that needs nothing else.
 fn document(d: &Design, data: &serde_json::Value, wasm: &[u8]) -> String {
     let script = SCRIPTS.concat();
+    let (kept, blank) = without_blank(wasm);
     let hash = |text: &str| format!("'sha256-{}'", base64::encode(&Sha256::digest(text)));
     // Nothing is fetched. `unsafe-eval` would be more than WebAssembly needs. The worker is a piece of this page.
     let policy = format!(
@@ -162,10 +163,26 @@ fn document(d: &Design, data: &serde_json::Value, wasm: &[u8]) -> String {
         "data" => safe(data.to_string()),
         "simulator" => safe(json!(SIMULATOR).to_string()),
         "licence" => page::LICENCE.replace('<', "&lt;"),
-        "module" => base64::encode(wasm),
+        "module" => base64::encode(&kept),
+        "blank" => blank.iter().map(|(at, length)| format!("{at} {length}")).collect::<Vec<_>>().join(" "),
         "script" => script.clone(),
         _ => String::new(),
     })
+}
+
+/// Without the empty flash of a chip, which is megabytes of 0xFF: what is left, and where how many bytes are missing.
+fn without_blank(wasm: &[u8]) -> (Vec<u8>, Vec<(usize, usize)>) {
+    const SHORTEST: usize = 256;
+    let (mut kept, mut blank, mut at) = (Vec::new(), Vec::new(), 0);
+    for run in wasm.chunk_by(|a, b| (*a == 0xff) == (*b == 0xff)) {
+        if run[0] == 0xff && run.len() >= SHORTEST {
+            blank.push((at, run.len()))
+        } else {
+            kept.extend_from_slice(run)
+        }
+        at += run.len();
+    }
+    (kept, blank)
 }
 
 /// What the page has to know about the device beside its bodies. Numbers of parts, stimuli, pins and parameters are those by
@@ -399,9 +416,15 @@ fn knobs(d: &Design) -> Vec<Knob> {
                 _ => None,
             };
             // What is another in every piece is no deed. Such a stimulus may have all of its range on the bench, too.
-            let of_the_piece = s.differs || (s.ask.is_none() && s.hand.is_none() && s.bench.is_some_and(|b| b == range));
+            let of_the_piece =
+                s.differs || s.instrument || s.aside || (s.ask.is_none() && s.hand.is_none() && s.bench.is_some_and(|b| b == range));
             let cells = how == How::Plug && d.def(part).class == PartClass::Battery;
-            let known = matches!(s.name.as_str(), "temperature" | "humidity" | "light" | "position" | "angle");
+            // Several thermometers that nobody sets watch the device itself, as one beside each cell does. One alone feels the air.
+            let several = || {
+                let more = |id: PartId| id != part && d.def(id).stimuli.iter().any(|o| o.name == s.name);
+                values.is_none() && (0..d.parts.len()).any(more)
+            };
+            let known = matches!(s.name.as_str(), "temperature" | "humidity" | "light" | "position" | "angle") && !several();
             let by_hand = how == How::Press || place.is_some() || cells || known || s.ask.is_some() || s.hand.is_some();
             out.push(Knob {
                 number,
@@ -414,7 +437,7 @@ fn knobs(d: &Design) -> Vec<Knob> {
                 unit: s.default.unit.symbol().into(),
                 scale: if s.default.unit == Unit::Percent { 100.0 } else { 1.0 },
                 brief: s.brief.clone(),
-                main: by_hand || (values.is_some() && !of_the_piece),
+                main: !(s.instrument || s.aside) && (by_hand || (values.is_some() && !of_the_piece)),
                 place,
             });
         }
@@ -507,7 +530,8 @@ fn terminals(d: &Design) -> Vec<Terminal> {
     // The text of a display is what a test reads on it: here one sees it.
     let shows = |id: &PartId| {
         let def = d.def(*id);
-        def.class != PartClass::Display && def.behavior.as_ref().is_some_and(|b| b.shows_text)
+        // Without a port it has no line to the device, and what it says is for tests.
+        def.class != PartClass::Display && !def.ports.is_empty() && def.behavior.as_ref().is_some_and(|b| b.shows_text)
     };
     let one = |part: PartId| {
         let mut words: Vec<String> = Vec::new();
@@ -520,6 +544,14 @@ fn terminals(d: &Design) -> Vec<Terminal> {
                 words.push(text);
             }
         }
+        // One sentence, and whole: some scenarios cut a line in pieces, or send several at once.
+        let ends = |w: &String| w.ends_with(['\n', '\r']);
+        let cut = words.iter().any(ends);
+        let whole = |w: &String| {
+            let line = w.trim_end_matches(['\r', '\n']);
+            !line.trim().is_empty() && !line.contains(char::is_control) && (ends(w) || !cut)
+        };
+        words.retain(whole);
         Terminal { part, words }
     };
     (0..d.parts.len()).filter(shows).map(one).collect()
@@ -549,6 +581,42 @@ fn story(d: &Design, s: &Scenario, differs: &[String]) -> Result<Story, Diag> {
 mod tests {
     use super::*;
     use nihilo_lang::{Project, compile};
+
+    #[test]
+    fn empty_flash_is_left_out() {
+        let wasm = [&[1, 255, 2][..], &[255; 300], &[3], &[255; 255], &[4], &[255; 256]].concat();
+        let (kept, blank) = without_blank(&wasm);
+        assert_eq!((kept.len(), &blank[..]), (3 + 1 + 255 + 1, &[(3, 300), (560, 256)][..]));
+        assert_eq!(wasm.len(), kept.len() + 556);
+    }
+
+    /// Among the deeds is what a hand or the weather does. What a scenario tells a bench or a fault is not, nor what such a bench says.
+    #[test]
+    fn a_panel_for_hands() {
+        let of = |name: &str| {
+            let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples").join(name);
+            let d = compile(&Project::load(&dir).unwrap()).design.unwrap();
+            let s = Setup::of(&d, &Tried::default()).unwrap();
+            let path = |p: PartId| d.parts[p].path.clone();
+            let main: Vec<String> = s.knobs.iter().filter(|k| k.main).map(|k| format!("{}.{}", path(k.part), k.name)).collect();
+            let terminals: Vec<String> = s.terminals.iter().map(|t| format!("{}: {}", path(t.part), t.words.concat())).collect();
+            (main.join(" "), terminals.join("; "))
+        };
+        let says = |name: &str, main: &str, terminals: &str| assert_eq!(of(name), (main.into(), terminals.into()), "{name}");
+        says("sentinel", "env.temperature env.humidity host.volts host.connected sw.pressed", "term: beep\nmute\n");
+        says("blind/freezer-door", "cells.volts magnet.gap", "");
+        says("blind/hand-warmer", "cell.charge glove.hand glove.skin host.connected sw.pressed", "term: THERMOSTAT");
+        says(
+            "blind/light-bar",
+            "host.connected pc.connected pc.open pc.restart",
+            "pc: red\ngreen 30\noff\n#FF8000 50\r\n3 off\nhello?\n3 blue\nwhite\n",
+        );
+        says(
+            "blind/honey-scale",
+            "adc.temperature bench.jar bench.honey bench.weight bench.push bench.lift host.connected sw.pressed",
+            "term: ",
+        );
+    }
 
     /// The tables of the examples have all that the pages of these devices show, also what comes from the packages.
     #[test]
