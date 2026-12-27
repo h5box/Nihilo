@@ -1,0 +1,10 @@
+- No separate document number is printed (only `LT3045` and `Rev. B`, dated `10/19` on p31); `analog.com` refuses programs, so downloaded from `static.chipdip.ru`.
+- `LT3045EDD#PBF` and `LT3045EMSE#PBF` are E-grade (`-40..125°C` junction/order table); `junction_most` uses `TJMAX = 150°C` printed on p2 (H/MP grades allow 150°C operating). No `esd-hbm` or `watts` ratings are printed.
+- `operating` `IN` uses `2V..20V` from the p3 table (p1 headline states `1.8V to 20V`). Differential abs max: `IN-to-OUT`/`IN-to-OUTS`/`IN-to-EN/UV` `±22V`, `OUT-to-OUTS` `±1.2V`; `SET`/`OUTS` current `±20mA`.
+- `theta-ja` and `theta_jc_bottom` are from p2 (`DD`: `34`/`5.5 C/W`; `MSE`: `33`/`8 C/W`). Tables 3-4 (p22) show `theta-ja` `34-36 C/W` (DFN) and `33-35 C/W` (MSOP) across copper areas.
+- Current-reference architecture (`ISET = 100 uA`, `99/101 uA` at 25°C, `98/102 uA` over temp in `adjust_current`; `reference_voltage` is `-`). Offset `VOS` is `±1 mV` (25°C) / `±2 mV` (temp).
+- `dropout` records full-temp max (`330/350/450 mV`; 25°C max is `275/280/350 mV`). Note 5 (p4): LTC cannot guarantee max dropout at high currents for DFN (`DD`).
+- `current_limit` is `570/710/850 mA` (`VIN=2V, VOUT=0V`); `short_current` is `230/330/430 mA` foldback (`VIN=20V, VOUT=0V`). `VIN=12V` is `700 mA` typ. Programmable scale factor is `150 mA*kohm`.
+- `line_regulation` and `load_regulation` record `ΔVOS` (`ΔISET` is `0.5/±2 nA/V` line, `3 nA` load). `shutdown_current` uses E-grade max `10 uA` (25°C max `1 uA`). `startup_time` uses first row `55 ms` (`CSET=0.47 uF`; `550 ms` for `4.7 uF`, `10 ms` with fast start-up).
+- `enable_rise` is `1.18/1.24/1.32 V` (hysteresis `130 mV`, falling threshold not printed). p12 says "Do not float the EN/UV pin" (`enable_open` `-`). `enable_current` is `0.03 uA` at `VEN/UV=1.24V, VIN=20V` (`0V/20V`: `±1 uA` max; `20V/0V`: `8/15 uA`).
+- `source.csv` lists all 14 `DD`/`MSE` orderables (p2); reel/tube quantities are not printed for `#PBF`/`#TRPBF` (footnote only mentions 500-unit `#TRMPBF`).
