@@ -1,0 +1,10 @@
+- Downloaded directly from `onsemi.com` (`MURS120T3/D`, Rev. 21, September 2025, 8 pages, including embedded `SMB CASE 403A-03` drawing and footprint on p. 7).
+- `amps` uses the first printed `IF(DC)` line (`1.0 A @ TL = 159 C`, matching p. 1 headline and 1.0 A test conditions); p. 2 also lists `2.0 A @ TL = 139 C`.
+- `surge_time` is `8.3 ms` corresponding to `halfwave, single phase, 60 Hz` printed on p. 2 for `IFSM = 35 A`.
+- `watts` and `theta-ja` are `-` because no 25 C ambient dissipation or `RθJA` is printed (only `RθJL = 13 C/W` at `TL = 25 C`, p. 2).
+- `esd-hbm` is `8kV` from p. 1 (`Human Body Model = 3B (> 8 kV)`).
+- `forward` uses `TJ = 25 C` (`0.875 V` / `1.25 V` max at `iF = 1.0 A`); p. 2 also lists `TJ = 150 C` (`0.71 V` / `1.05 V` max).
+- `recovery` uses the first printed `t_rr` row (`iF = 1.0 A, di/dt = 50 A/us, VR = 30 V`: `35 ns` / `75 ns` max); the second row (`iF = 0.5 A, iR = 1.0 A, IR to 0.25 A`) is `25 ns` / `50 ns` max (p. 2).
+- `capacitance` comes from printed figure notes: Fig. 3 (p. 4, `45 pF` at 0 V for MURS120) and Fig. 8 (p. 5, `24 pF` at 0 V for MURS160); `reverse_curve` is `-` (PN ultra-fast rectifier, not Schottky).
+- `forward_curve` (`TC = 25 C`, rightmost curve) at `0.01 A`, `0.1 A`, `1.0 A` was read by sub-pixel gridline interpolation from Fig. 1 (p. 4, `MURS120T3G`) and Fig. 6 (p. 5, `MURS160T3G`).
+- Rev. 21 (p. 6) removed `MURS115` and `SURS8*` from pp. 1 and 3, though column `115T3` and header `MURS/SURS8/NRVUS` remain on pp. 2 and 5; only p. 3 orderable numbers are listed in `source.csv`. `case.csv` uses `SMB` mm values (p. 7; `land_outer`/`land_centres` unprinted).
