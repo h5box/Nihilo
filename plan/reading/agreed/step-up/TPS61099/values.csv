@@ -48,5 +48,5 @@ all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,25C,-,-,6
 all,counts_from,-,-,-,-,-
 TPS610995DRVR,output_voltage,3.53V,3.6V,3.67V,-,5
-TPS610995DRVR,feedback_voltage,?,?,?,-,5
-TPS610995DRVR,output_range,?,-,?,-,4
+TPS610995DRVR,feedback_voltage,-,-,-,-,5
+TPS610995DRVR,output_range,-,-,-,-,4

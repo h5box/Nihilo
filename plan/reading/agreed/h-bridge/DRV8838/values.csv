@@ -40,6 +40,6 @@ all,theta_jb,-,32.2C/W,-,-,6
 all,theta_jc_bottom,-,9.8C/W,-,-,7
 all,junction_most,-,-,150C,-,6
 all,shutdown_temperature,150C,160C,180C,-,8
-all,shutdown_release,-,-,?,-,16
+all,shutdown_release,-,-,150C,-,16
 all,shutdown_hysteresis,-,-,-,-,-
 all,counts_from,-,-,-,-,-

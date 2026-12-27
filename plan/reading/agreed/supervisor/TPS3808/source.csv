@@ -8,7 +8,7 @@ all,address,https://www.ti.com/lit/ds/symlink/tps3808.pdf,-,-,-,-,-
 all,sha256,b25476cfb25be6ec75733b5a468123cc01a57996e4d75981cef11523876b0c83,-,-,-,-,-
 all,pages,39,-,-,-,-,-
 all,number,TPS3808G01DBVR,SOT-23-6,-40C..125C,reel 3000,-,19
-all,number,TPS3808G33DBVR,SOT-23-6,-40C..125C,reel 3000,?,22
+all,number,TPS3808G33DBVR,SOT-23-6,-40C..125C,reel 3000,threshold=3.07V,22
 all,number,TPS3808G01DBVT,SOT-23-6,-40C..125C,reel 250,-,19
 all,number,TPS3808G09DBVR,SOT-23-6,-40C..125C,reel 3000,threshold=0.84V,19
 all,number,TPS3808G09DBVT,SOT-23-6,-40C..125C,reel 250,threshold=0.84V,19
