@@ -1,0 +1,9 @@
+- Supply ratings are V+ minus V- (split ±2 V to ±18 V operating, ±20 V max; single 4 V to 36 V operating, 40 V max), written at V+; section 8.4 (p19) states operational above 4.5 V (±2.25 V), contradicting p1 and Table 7.3 (4 V, ±2 V).
+- Input pins are also rated (V-) - 0.5 V low, ±0.7 V differential, and ±10 mA max (diode-clamped to rails, p4/p19); output short-circuit is rated Continuous with no mA max rating.
+- ESD CDM is ±1000 V (p4); abs max operating TA is -55C..150C and storage -65C..150C (p4), while Table 7.3 specified range is -40C..125C.
+- Table 7.5 (p5, VS=±4..±18 V) precedes Table 7.6 (p6, VS=±2..<±4 V) and is used per rule 6d; Table 7.6 differs on AOL (110/120 dB at RL=5kohm, 120/130 dB at RL=10kohm, 110/120 dB over temp) and IQ (425 uA typ / 485 uA max at 25C / 575 uA max over temp).
+- Over-temperature rows (p5, -40C..125C): IB is ±18 nA max; AOL is 120 dB min / 126 dB typ (vs 130/136 dB at 25C); RL=10kohm swing is 310 mV typ / 350 mV max (vs 220/250 mV at 25C); IQ is 600 uA max (vs 510 uA max at 25C).
+- gain splits least (120 dB, over temp) and typical (136 dB, 25C) per rule 6c; swing_low and swing_high use the symmetric "Voltage output swing from rail" rows.
+- CLOAD = 1 nF typ is in Tables 7.5 and 7.6; Fig 41 (p18) shows ~35% overshoot at G=+1, RISO=0 ohm, RL=10kohm, 1000 pF.
+- Addendum (p28) is dated 9-Nov-2025, tape/reel (p30) 10-Aug-2026, DBV0005A drawing (p33-34) 08/2024; .B, G4, G4.B variants and D/DGK packages are omitted.
+- Tool note: facts.py line 290 calls .strip("-") on condition pin=, so standalone pin=-IN fails validation as `IN`; combined pin=+IN/-IN is used instead.
