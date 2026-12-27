@@ -1,0 +1,7 @@
+- Power rating is printed as 500 mW at 55 °C on p. 1; the derating curve on p. 2 is flat at 100% from 0 °C to 55 °C (0% at -40 °C and 85 °C), so `watts` at 25 °C is 500 mW.
+- Operating temperature is -40 °C to +125 °C continuously at zero power (≤ 150 °C for short periods); p. 2 note states voltage on the NTC should always be below 50 VDC.
+- Both listed part numbers (`B0` suffix) are packed in bulk, 500 pieces (p. 16), recorded as `bag 500`. Individual full order numbers are not printed in the table (constructed from key `103*B0`/`104*B0`, `*` = `J` for ±5%, p. 2).
+- `dissipation` is 7 mW/K for R25 > 680 Ω (8.5 mW/K only for ≤ 680 Ω). Thermal time constant τ is 15 s (p. 1); response time in oil is ≈ 1.2 s.
+- Dimensions table (p. 2) labels the column `BMAX.` but prints `3.3 ± 0.5` mm for 330 Ω to 470 kΩ. Overall length L (top of body to lead tips) is 24 ± 1.5 mm, meniscus H1 is 1.0 to 3.0 mm, and no PCB hole diameter is recommended.
+- `ratio` tables list `RT` in Ω for 10 kΩ (p. 10) and kΩ for 100 kΩ (p. 12), spanning -40 °C to +150 °C (no entries for 200/250/300 °C).
+- Note p. 1 description: coating has no specified insulation properties and parts are not intended for potted applications.

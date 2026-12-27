@@ -1,0 +1,78 @@
+item,value,case,ambient,packing,differs,page
+maker,Murata,,,,,1
+title,NTC Thermistor SPECIFICATION - NCP15 SERIES,,,,,1
+document,JWB01BS-E2900F,,,,,1
+revision,F,,,,,1
+date,"Apr.14,2009",,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/19835ffd993c64ba41f6b845c9bdf2ab.pdf?productCode=C338240,,,,,-
+sha256,132f06ff9161cdf9c5e67fca218d4507104f4353cd33d78f36d4e7dbb7e011aa,,,,,-
+pages,11,,,,,-
+number,NCP15WF104F03RC,0402,-40C..125C,reel 10000,-,1
+number,NCP15XH103F03RC,0402,-40C..125C,reel 10000,resistance=10kohm beta=3380C,1
+number,NCP15WB473F03RC,0402,-40C..125C,reel 10000,resistance=47kohm beta=4050C,1
+number,NCP15XC220E03RC,0402,-40C..125C,reel 10000,resistance=22ohm tolerance=-3%..3% beta=3100C beta_tolerance=-3%..3%,2
+number,NCP15XC330E03RC,0402,-40C..125C,reel 10000,resistance=33ohm tolerance=-3%..3% beta=3100C beta_tolerance=-3%..3%,2
+number,NCP15XC470E03RC,0402,-40C..125C,reel 10000,resistance=47ohm tolerance=-3%..3% beta=3100C beta_tolerance=-3%..3%,2
+number,NCP15XC680E03RC,0402,-40C..125C,reel 10000,resistance=68ohm tolerance=-3%..3% beta=3100C beta_tolerance=-3%..3%,2
+number,NCP15XF101E03RC,0402,-40C..125C,reel 10000,resistance=100ohm tolerance=-3%..3% beta=3250C beta_tolerance=-3%..3%,2
+number,NCP15XF151E03RC,0402,-40C..125C,reel 10000,resistance=150ohm tolerance=-3%..3% beta=3250C beta_tolerance=-3%..3%,2
+number,NCP15XM221E03RC,0402,-40C..125C,reel 10000,resistance=220ohm tolerance=-3%..3% beta=3500C beta_tolerance=-3%..3%,2
+number,NCP15XM331E03RC,0402,-40C..125C,reel 10000,resistance=330ohm tolerance=-3%..3% beta=3500C beta_tolerance=-3%..3%,2
+number,NCP15XQ471E03RC,0402,-40C..125C,reel 10000,resistance=470ohm tolerance=-3%..3% beta=3650C beta_tolerance=-2%..2%,2
+number,NCP15XQ681E03RC,0402,-40C..125C,reel 10000,resistance=680ohm tolerance=-3%..3% beta=3650C beta_tolerance=-3%..3%,2
+number,NCP15XQ102E03RC,0402,-40C..125C,reel 10000,resistance=1.0kohm tolerance=-3%..3% beta=3650C beta_tolerance=-2%..2%,2
+number,NCP15XW152E03RC,0402,-40C..125C,reel 10000,resistance=1.5kohm tolerance=-3%..3% beta=3950C beta_tolerance=-3%..3%,2
+number,NCP15XW222E03RC,0402,-40C..125C,reel 10000,resistance=2.2kohm tolerance=-3%..3% beta=3950C beta_tolerance=-3%..3%,2
+number,NCP15XW332E03RC,0402,-40C..125C,reel 10000,resistance=3.3kohm tolerance=-3%..3% beta=3950C beta_tolerance=-3%..3%,2
+number,NCP15XM472E03RC,0402,-40C..125C,reel 10000,resistance=4.7kohm tolerance=-3%..3% beta=3500C beta_tolerance=-2%..2%,2
+number,NCP15XW682E03RC,0402,-40C..125C,reel 10000,resistance=6.8kohm tolerance=-3%..3% beta=3950C beta_tolerance=-3%..3%,2
+number,NCP15XH103E03RC,0402,-40C..125C,reel 10000,resistance=10kohm tolerance=-3%..3% beta=3380C,2
+number,NCP15XV103E03RC,0402,-40C..125C,reel 10000,resistance=10kohm tolerance=-3%..3% beta=3900C beta_tolerance=-3%..3%,2
+number,NCP15XW153E03RC,0402,-40C..125C,reel 10000,resistance=15kohm tolerance=-3%..3% beta=3950C beta_tolerance=-3%..3%,2
+number,NCP15XW223E03RC,0402,-40C..125C,reel 10000,resistance=22kohm tolerance=-3%..3% beta=3950C beta_tolerance=-3%..3%,2
+number,NCP15WL223E03RC,0402,-40C..125C,reel 10000,resistance=22kohm tolerance=-3%..3% beta=4485C,2
+number,NCP15WB333E03RC,0402,-40C..125C,reel 10000,resistance=33kohm tolerance=-3%..3% beta=4050C beta_tolerance=-3%..3%,2
+number,NCP15WL333E03RC,0402,-40C..125C,reel 10000,resistance=33kohm tolerance=-3%..3% beta=4485C,2
+number,NCP15WB473E03RC,0402,-40C..125C,reel 10000,resistance=47kohm tolerance=-3%..3% beta=4050C,2
+number,NCP15WL473E03RC,0402,-40C..125C,reel 10000,resistance=47kohm tolerance=-3%..3% beta=4485C,2
+number,NCP15WD683E03RC,0402,-40C..125C,reel 10000,resistance=68kohm tolerance=-3%..3% beta=4150C beta_tolerance=-3%..3%,2
+number,NCP15WL683E03RC,0402,-40C..125C,reel 10000,resistance=68kohm tolerance=-3%..3% beta=4485C,2
+number,NCP15WF104E03RC,0402,-40C..125C,reel 10000,tolerance=-3%..3%,2
+number,NCP15WL104E03RC,0402,-40C..125C,reel 10000,tolerance=-3%..3% beta=4485C,2
+number,NCP15WM154E03RC,0402,-40C..125C,reel 10000,resistance=150kohm tolerance=-3%..3% beta=4500C beta_tolerance=-3%..3%,2
+number,NCP15WL154E03RC,0402,-40C..125C,reel 10000,resistance=150kohm tolerance=-3%..3% beta=4485C,2
+number,NCP15WM224E03RC,0402,-40C..125C,reel 10000,resistance=220kohm tolerance=-3%..3% beta=4500C beta_tolerance=-3%..3%,2
+number,NCP15WM474E03RC,0402,-40C..125C,reel 10000,resistance=470kohm tolerance=-3%..3% beta=4500C beta_tolerance=-3%..3%,2
+number,NCP15XC220J03RC,0402,-40C..125C,reel 10000,resistance=22ohm tolerance=-5%..5% beta=3100C beta_tolerance=-3%..3%,3
+number,NCP15XC330J03RC,0402,-40C..125C,reel 10000,resistance=33ohm tolerance=-5%..5% beta=3100C beta_tolerance=-3%..3%,3
+number,NCP15XC470J03RC,0402,-40C..125C,reel 10000,resistance=47ohm tolerance=-5%..5% beta=3100C beta_tolerance=-3%..3%,3
+number,NCP15XC680J03RC,0402,-40C..125C,reel 10000,resistance=68ohm tolerance=-5%..5% beta=3100C beta_tolerance=-3%..3%,3
+number,NCP15XF101J03RC,0402,-40C..125C,reel 10000,resistance=100ohm tolerance=-5%..5% beta=3250C beta_tolerance=-3%..3%,3
+number,NCP15XF151J03RC,0402,-40C..125C,reel 10000,resistance=150ohm tolerance=-5%..5% beta=3250C beta_tolerance=-3%..3%,3
+number,NCP15XM221J03RC,0402,-40C..125C,reel 10000,resistance=220ohm tolerance=-5%..5% beta=3500C beta_tolerance=-3%..3%,3
+number,NCP15XM331J03RC,0402,-40C..125C,reel 10000,resistance=330ohm tolerance=-5%..5% beta=3500C beta_tolerance=-3%..3%,3
+number,NCP15XQ471J03RC,0402,-40C..125C,reel 10000,resistance=470ohm tolerance=-5%..5% beta=3650C beta_tolerance=-2%..2%,3
+number,NCP15XQ681J03RC,0402,-40C..125C,reel 10000,resistance=680ohm tolerance=-5%..5% beta=3650C beta_tolerance=-3%..3%,3
+number,NCP15XQ102J03RC,0402,-40C..125C,reel 10000,resistance=1.0kohm tolerance=-5%..5% beta=3650C beta_tolerance=-2%..2%,3
+number,NCP15XW152J03RC,0402,-40C..125C,reel 10000,resistance=1.5kohm tolerance=-5%..5% beta=3950C beta_tolerance=-3%..3%,3
+number,NCP15XW222J03RC,0402,-40C..125C,reel 10000,resistance=2.2kohm tolerance=-5%..5% beta=3950C beta_tolerance=-3%..3%,3
+number,NCP15XW332J03RC,0402,-40C..125C,reel 10000,resistance=3.3kohm tolerance=-5%..5% beta=3950C beta_tolerance=-3%..3%,3
+number,NCP15XM472J03RC,0402,-40C..125C,reel 10000,resistance=4.7kohm tolerance=-5%..5% beta=3500C beta_tolerance=-2%..2%,3
+number,NCP15XW682J03RC,0402,-40C..125C,reel 10000,resistance=6.8kohm tolerance=-5%..5% beta=3950C beta_tolerance=-3%..3%,3
+number,NCP15XH103J03RC,0402,-40C..125C,reel 10000,resistance=10kohm tolerance=-5%..5% beta=3380C,3
+number,NCP15XV103J03RC,0402,-40C..125C,reel 10000,resistance=10kohm tolerance=-5%..5% beta=3900C beta_tolerance=-3%..3%,3
+number,NCP15XW153J03RC,0402,-40C..125C,reel 10000,resistance=15kohm tolerance=-5%..5% beta=3950C beta_tolerance=-3%..3%,3
+number,NCP15XW223J03RC,0402,-40C..125C,reel 10000,resistance=22kohm tolerance=-5%..5% beta=3950C beta_tolerance=-3%..3%,3
+number,NCP15WL223J03RC,0402,-40C..125C,reel 10000,resistance=22kohm tolerance=-5%..5% beta=4485C,3
+number,NCP15WB333J03RC,0402,-40C..125C,reel 10000,resistance=33kohm tolerance=-5%..5% beta=4050C beta_tolerance=-3%..3%,3
+number,NCP15WL333J03RC,0402,-40C..125C,reel 10000,resistance=33kohm tolerance=-5%..5% beta=4485C,3
+number,NCP15WB473J03RC,0402,-40C..125C,reel 10000,resistance=47kohm tolerance=-5%..5% beta=4050C,3
+number,NCP15WL473J03RC,0402,-40C..125C,reel 10000,resistance=47kohm tolerance=-5%..5% beta=4485C,3
+number,NCP15WD683J03RC,0402,-40C..125C,reel 10000,resistance=68kohm tolerance=-5%..5% beta=4150C beta_tolerance=-3%..3%,3
+number,NCP15WL683J03RC,0402,-40C..125C,reel 10000,resistance=68kohm tolerance=-5%..5% beta=4485C,3
+number,NCP15WF104J03RC,0402,-40C..125C,reel 10000,tolerance=-5%..5%,3
+number,NCP15WL104J03RC,0402,-40C..125C,reel 10000,tolerance=-5%..5% beta=4485C,3
+number,NCP15WM154J03RC,0402,-40C..125C,reel 10000,resistance=150kohm tolerance=-5%..5% beta=4500C beta_tolerance=-3%..3%,3
+number,NCP15WL154J03RC,0402,-40C..125C,reel 10000,resistance=150kohm tolerance=-5%..5% beta=4485C,3
+number,NCP15WM224J03RC,0402,-40C..125C,reel 10000,resistance=220kohm tolerance=-5%..5% beta=4500C beta_tolerance=-3%..3%,3
+number,NCP15WM474J03RC,0402,-40C..125C,reel 10000,resistance=470kohm tolerance=-5%..5% beta=4500C beta_tolerance=-3%..3%,3

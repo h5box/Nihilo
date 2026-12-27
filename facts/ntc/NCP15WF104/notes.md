@@ -1,0 +1,10 @@
+- Document is Murata's official product specification `No. JWB01BS - E2900F` (Date Apr.14,2009, marked "Reference"), served by distributor `datasheet.lcsc.com` (`C338240`).
+- `tti.com` returned HTTP 403 for `r44e.pdf` and was not retried; `farnell.com` timed out on `robots.txt`.
+- `amps` is Permissive Operating Current 0.10 mA (p. 1, note *2: raises temperature by 1 C in still air; <1/10 recommended to prevent self-heating).
+- `watts` is Rated Electric Power 100 mW at 25 C in still air (p. 1, note *3: raises temperature by approx. 100 C; do not apply >10 mW short-time; derates linearly from 100% at 25 C to 0% at 125 C).
+- No maximum voltage, no R-T resistance table/curve, no thermal time constant, and no B25/85 or B25/100 value are printed in this document.
+- `dissipation` is "Approx. 1.0" mW/C at 25 C in still air as a single unmounted unit (p. 1, note *1).
+- `ratio` has one row with `t=-` since the document does not include an R-T table or curve.
+- Footnote *4 (p. 4): NCP15WF104***R* has tighter climatic/mechanical test criteria (<1% R25 and B25/50 change instead of ±5% / ±2%).
+- UL/cUL recognized: File No. E137188, Standard No. UL1434 (p. 1).
+- `source.csv` lists all 69 orderable NCP15 parts in the 0402 (1.0 x 0.5 x 0.5 mm) case from F (p. 1), E (p. 2), and J (p. 3) series; standard reel quantity is 10,000 pcs (p. 7).

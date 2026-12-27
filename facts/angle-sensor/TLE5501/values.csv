@@ -1,0 +1,29 @@
+item,least,typical,most,unit,condition,page
+tells,-,sine,-,-,-,1
+turn,-,360,-,deg,-,1
+output_low,-,-,-,V,-,-
+output_high,-,-,-,V,-,-
+resolution,-,-,-,bit,-,-
+linearity,-,-,1.5,deg,-; diff -40..150C lifetime B=25..80mT,12
+noise,-,-,-,deg,-,-
+field,20,-,100,mT,-,9
+gap,-,-,-,mm,-,-
+die_depth,0.32,-,0.48,mm,-,17
+delay,-,-,-,s,-,-
+update,-,-,-,Hz,-,-
+supply_current,-,1.67,2.5,mA,-; VDD=5V TA=25C,11
+startup_time,-,-,1,ms,-; CL<30nF,11
+input_high,-,-,-,V,pin=- vcc=-,-
+input_low,-,-,-,V,pin=- vcc=-,-
+input_rise,-,-,-,V,pin=- vcc=-,-
+input_fall,-,-,-,V,pin=- vcc=-,-
+input_ohms,-,-,-,ohm,pin=-,-
+input_pull,-,-,-,-,pin=-,-
+input_current,-,-,-,A,pin=-,-
+theta_jb,-,-,-,C/W,-,-
+theta_jc_bottom,-,-,-,C/W,-,-
+junction_most,-,-,-,C,-,-
+shutdown_temperature,-,-,-,C,-,-
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,-,-,-,C,-,-
+counts_from,-,-,-,-,pin=-,-

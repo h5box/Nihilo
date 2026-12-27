@@ -1,0 +1,10 @@
+- Downloaded Ver.1.1.A (2026-04-21) from Toshiba (URL filename still says 20190206); packing/reel quantity is not printed in the PDF.
+- `amps`/`peak-amps`: Table 8.1 lists "Over-current detection current" (Note 2: Tj <= 150C for continuous use) and Table 9.1 omits current; p1 outline states "5A (max)" without continuous/peak distinction.
+- `absolute`: Table 8.1 gives `VCC+VF` (<= 6.0V) for PWM1/2, EN, ENB, OCC, TEST1/2 and `-VF` to `VBAT+VF` (<= 40.0V) for OUT1/2 with unspecified `VF`; VBAT transient is -0.3V to 40.0V for 0.5 s.
+- `DIAG` `max` uses abs max +2.5 mA (Table 10.8 only gives RL = 5.1 kohm); `OCM` abs max is -18.0 mA (analog pin); `TEST1/TEST2` are `input` (pull-down, 6V max) tied to GND in use.
+- `theta-ja`: JEDEC 4-layer PCB B (26.4 C/W) used; 1-layer PCB A is 46.6 C/W (p35). `junction_most` 150 C is from Table 8.1 Note 2 (no separate Tj row; Tstg is -55 to +150 C).
+- `both_ohms`: Table 10.3 gives H+L only; 340 mohm max is at Tj=25C, VBAT=8V, Iout=3A (Tj=150C: 450 mohm at 8V, 510 mohm at 4.5V).
+- `mirror_ratio`: p16 prints 0.223% (0.00223 A/A); Table 10.9 lists OCM current at 0 to 6 A (e.g. 6.70 mA typ at 3.0 A, 13.38 mA typ at 6.0 A).
+- `trip_current` uses `Iovc` short-circuit detection (8.5/11.0/14.0 A, Table 10.7); chopper current limit `Ilim-H` is 5.0/6.5/8.2 A (Table 10.4), falling to 1.8/2.5/3.5 A above `Twar` 150-170 C (Table 10.5).
+- `trip_delay` (`tBLANK2` = 1 us) is from section 7.8.1 text (p25), not Table 10.7; `tBLANK1` starts after `Ilim-H` detection rather than turn-on.
+- Fig 7.7 (p23) labels TSD detection 170 C vs Table 10.6 175-200 C. VCC also has UVLO 3.3/3.5/3.7 V, POR 2.85/3.07/3.25 V, OV 5.57/5.80/5.97 V (Table 10.2), and ICC 2.9 typ / 5.0 max mA (Table 10.1). P-QFN28-0606-0.65-001 has 28 perimeter + 4 corner pads (tied to EP/GND, untested) + EP = 33 pads; no land pattern in datasheet.

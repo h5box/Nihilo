@@ -1,0 +1,9 @@
+- Source PDF is Murata catalog Cat. No. R44E-16 (as of December 2014, 48 pages) downloaded from LCSC, with a 1-page Mouser addendum appended as page 49 (49 pages total).
+- Only NCP15XH103 order numbers in the catalog are listed (F03RC, J03RC, and D03RC); other resistance values in the catalog and unexpanded E code (NCP15XH103□03RC) are omitted.
+- NCP15XH103J03RC is formed from NCP15XH103□03RC (p. 10) using the tolerance code key on p. 11 (E: ±3%, J: ±5%) and p. 4 (RC = paper taping, 10000 pcs).
+- Page 17 prints separate center-value R(T) columns for NCP□□XH103D (±0.5%) and NCP□□XH103; values.csv covers the list parts (F03RC and J03RC) using the latter column, stopping at 125 C.
+- Rated Electric Power (100 mW at 25 C) is the power that raises the thermistor temperature to 125 C by self-heating in still air (p. 11).
+- Permissible Operating Current (0.31 mA at 25 C) limits self-heating to max 1 C (p. 8).
+- Thermal time constant and maximum operating voltage are not given in the catalog.
+- B-constant is printed in K (3380 K for 25-50 C; 3428, 3434, 3455 K reference values for 25-80/85/100 C) and entered in unit C per forms.md.
+- This catalog states it contains typical specifications only and advises checking the product approval sheet before ordering.

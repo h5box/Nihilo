@@ -1,0 +1,10 @@
+- `pins.csv` describes `TLE5501_E0002` (Table 3, p. 5, decoupled P/N bridges, ISO26262 compliant); `TLE5501_E0001` (Table 2) shares the same PG-DSO-8 case with a single VDD, pin-compatible with TLE5009.
+- Table 1 (p. 1) lists ordering codes `SP001621828` (E0002) and `SP001621824` (E0001); p. 17 notes tape & reel packing without specifying quantity.
+- `absolute` VDD rating `-6.5 V` to `6.5 V` (Table 4, p. 8) is "limited to 40 h over lifetime"; output pins have no abs-max voltage rating, though §6.3 (p. 10) allows shorts to GND, VDD, or neighbor pins.
+- Outputs are ratiometric TMR bridge signals (`Rbridge` 4000–8000 Ω typ 6000 Ω, p. 10): differential amplitude 270/320/370 mV/V peak, single-ended 135/160/185 mV/V peak around VDD/2 (±5 mV/V offset); `output_low`/`output_high` are not printed directly.
+- `linearity` is differential `AErr,150` = 1.5° max (Table 12, p. 12: -40..150 °C over Grade 0 lifetime, B=25–80 mT; noise & hysteresis 0.4° max included). Other differential errors: 0.8° (0 h/25 °C), 1.0° (0 h/-40..150 °C), 1.2° (Grade 1/125 °C); add 0.2° for 20–25 or 80–100 mT. Single-ended Table 13 max is 1.6°.
+- Extended magnetic field range `Bextended` is 20–130 mT (Table 9, p. 9, with additional error/drift); `Bmax` is 200 mT (5 min) / 150 mT (5 h) at 25 °C (Table 4, p. 8).
+- `startup_time` (`tdelay`, Table 11, p. 11) is 1 ms max for `CL < 30 nF` (first line) and 4 µs max for `CL < 100 pF`.
+- `theta-ja` (Table 10, p. 9, JESD51-7) is 300 K/W typ / 350 K/W max. CDM ESD is ±0.5 kV (±0.75 kV corner pins, Table 7).
+- `body_across` (`4 -0.2`) and `body_along` (`5 -0.2`) exclude 0.15 mm max protrusion per side; lead width can be 0.61 mm max in dambar area (p. 16).
+- Sensitive TMR area (315 µm × 315 µm) is centered in package; `die_depth` 0.32–0.48 mm below top, 1.22±0.18 mm above seating plane (Fig. 15, p. 17). No document reference number is printed (p. 19 blank).

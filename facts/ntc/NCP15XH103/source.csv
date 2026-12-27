@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Murata,,,,,1
+title,NTC Thermistors,,,,,1
+document,R44E-16,,,,,48
+revision,-,,,,,-
+date,December 2014,,,,,48
+address,https://datasheet.lcsc.com/datasheet/pdf/c9e5c9a36e405340079034c7608ac4b6.pdf?productCode=C77131,,,,,-
+sha256,1098213ede1d288c5bca012a980b916c1728ce072d1836365d475429885328bf,,,,,-
+pages,49,,,,,-
+number,NCP15XH103F03RC,0402,-40C..125C,reel 10000,-,10
+number,NCP15XH103J03RC,0402,-40C..125C,reel 10000,tolerance=5%,10
+number,NCP15XH103D03RC,0402,-40C..125C,reel 10000,tolerance=0.5% beta_tolerance=0.7%,10

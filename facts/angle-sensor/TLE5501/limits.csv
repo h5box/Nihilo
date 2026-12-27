@@ -1,0 +1,13 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+all,absolute,VDD_P VDD_N,-6.5V,6.5V,8
+all,absolute,SIN_P,-,-,-
+all,absolute,COS_P,-,-,-
+all,absolute,COS_N,-,-,-
+all,absolute,SIN_N,-,-,-
+all,operating,VDD_P VDD_N,2.7V,5.5V,9
+all,watts,,-,-,-
+all,theta-ja,,-,300K/W,9
+all,junction,,-,-,-
+all,ambient,,-40C,150C,9
+all,esd-hbm,,-,4kV,9
