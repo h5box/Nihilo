@@ -9,4 +9,4 @@ shunt,-,-,-,-,-,-
 drive,-,-,-,-,-,-
 turnover,-,-,-,-,-,-
 parabola,-,-,-,-,-,-
-capacitors,12,15,18,pF,-; C1 and C2 at 1 MHz (ref.),2
+capacitors,-,15,-,pF,-; C1 and C2 +/-20% max. at 1 MHz (ref.),2

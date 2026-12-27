@@ -3,6 +3,7 @@
 - Output voltage ratings: Table 5.1 (p.6) allows -0.5..6.5 V in Hi-Z/power-off state and -0.5..VCCB+0.5 V in high/low state (footnote 3 permits up to 6.5 V if clamp/output current observed), so absolute=6.5V and over-supply=0.5V (counts_from VCCB). Table 5.3 operating VO is 0..VCCO active, 0..5.5 V tri-state.
 - input_fall (VT-) at 5.5 V (p.8): Data inputs (A1..A4) have MAX 2.4 V, while OE has MAX 2.46 V (recorded separately).
 - input_capacitance: Cio (p.10) is printed under TYP: 3 pF at 25°C, 4 pF at -40..85°C and -40..125°C (recorded 25°C typ). OE control input Ci (p.9) is 2.75 pF typ at 25°C (3.5 pF at -40..125°C).
+- output_high at IOH=-0.1mA (1.1V..5.5V, p.9) prints the formula `Vcco - 0.1`, recorded as `-` per rule 1.5 (`level-shifter` does not specify `logic`'s `;below vcc` convention).
 - supply_current_a/b (p.9): 6 uA max each over -40..125°C (combined ICCA+ICCB is also 6 uA max; floating-supply ICCA/ICCB is 15 uA max).
 - data_rate (p.10, Table 5.6): 200 Mbit/s min at VCCI = 3.0..3.6 V -> VCCO = 4.5..5.5 V (highest rated combination; 4.5..5.5 V -> 4.5..5.5 V is not listed).
 - Addendum (p.29, dated 5-Jun-2026) also lists TXU0104PWR.A, TXU0104PWRG4, and TXU0104PWRG4.A, omitted from source.csv per the .A/G4 rule.

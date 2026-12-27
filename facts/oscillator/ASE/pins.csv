@@ -1,5 +1,5 @@
 pad,name,kind
-1,STBY,input
+1,Tri-State,input
 2,GND/Case,ground
 3,Output,output
 4,Vdd,power-in

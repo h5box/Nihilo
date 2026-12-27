@@ -4,6 +4,6 @@
 - delay (page 7, Table 6.8, translating up, EN=3.3 V, CL=50 pF): recorded worst-case tPHL for DCU (0 to 1.7 ns); tPLH is 0 to 0.9 ns. Note page 1 headline states "Less than 1.5-ns maximum propagation delay".
 - data_rate: no rated data rate in specification tables; left `-`. Page 1 mentions 100-kHz/400-kHz I2C buses (page 10 notes max bus frequency may be below 400 kHz due to translator delay); non-spec section 9.2.2.3 (page 19) notes >100 MHz analog bandwidth.
 - input_capacitance: recorded Cio(off) = 4 typ / 6 max pF (first row for SCLn/SDAn, Table 6.5 p.6); Cio(on) = 10.5 typ / 12.5 max pF, and Ci(EN) = 11 pF typ.
-- IIH (5 uA max, VI=5 V, EN=0 V, Table 6.5 p.6) leaves the pin column blank. Non-spec Table 9.2.1 (p.18) lists IREF = 5 uA typ; not placed in supply_current_a/b.
+- IIH (5 uA max, VI=5 V, EN=0 V, Table 6.5 p.6) leaves the pin column blank; since EN is held at 0 V in that test (and Fig. 7-1 p.9 shows VI on the pass-FET I/O side), assigned to SCL1/SDA1/SCL2/SDA2 only (no separate leakage spec for EN). Non-spec Table 9.2.1 (p.18) lists IREF = 5 uA typ; not placed in supply_current_a/b.
 - Page 1 Package Information lists VSSOP (8) as 2.3 mm x 3.1 mm nominal; DCU0008A outline (4225266/A 09/2014, p.31) gives body 2.2..2.4 x 1.9..2.1 mm (note 3 excludes mold flash <= 0.15 mm/side), span 3.0..3.2 mm, height 0.6..0.9 mm.
 - Addendum (p.24, dated 15-Jul-2026) also lists PCA9306DCUR.A and PCA9306DCUT.A, omitted from source.csv per the .A suffix rule.

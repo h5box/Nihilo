@@ -7,3 +7,4 @@
 - `input_capacitance` is the first printed I/O port (`A port`: `5 pF` typ p6, `6 pF` max p7); `B port` is `11`/`14 pF` and `OE` (`Ci`) is `2.5`/`3 pF`.
 - `input_current` for `A1/A2/B1/B2` uses `Ioz` (`±2 µA`, p7); `Ioff` is also `±2 µA` (p7).
 - `source.csv` omits `.A`, `.B`, `G4` plating variants and `TXB0102YZPR` (different `DSBGA` case).
+- `OE` is absent from Table 5.1 Abs Max (p4) so `limits.csv` `absolute OE` is `-,-,-` (Table 5.3 p5 recommends `OE` up to `5.5 V`); `data_rate` uses Table 5.17 Switching Characteristics `MIN 100 Mbps` (p18), while Table 5.12 Timing Requirements (p11) prints `MAX 100 Mbps`.

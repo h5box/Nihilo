@@ -19,7 +19,7 @@ input_rise,-,-,-,-,pin=- vcc=-,-
 input_fall,-,-,-,-,pin=- vcc=-,-
 input_ohms,-,-,-,-,pin=-,-
 input_pull,-,-,-,-,pin=-,-
-input_current,-,-,5,uA,pin=EN/SCL1/SDA1/SCL2/SDA2,6
+input_current,-,-,5,uA,pin=SCL1/SDA1/SCL2/SDA2,6
 theta_jb,-,186.9,-,C/W,-,6
 theta_jc_bottom,-,-,-,-,-,-
 junction_most,-,-,125,C,-,5

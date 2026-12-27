@@ -34,7 +34,7 @@ all,light_load,-,pin,-,-,-,13
 all,compensation,-,inside,-,-,-,11
 all,amplifier_gm,-,-,-,-,-,-
 all,power_gm,-,-,-,-,-,-
-all,inductor,-,2.2,-,uH,-,14
+all,inductor,1.5,2.2,4.7,uH,-,15
 all,input_capacitor,4.7,10,-,uF,-,14
 all,output_capacitor,-,20,-,uF,-,14
 all,enable_high,0.9,-,-,xVCC,-; vin<0.8V,6

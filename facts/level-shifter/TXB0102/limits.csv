@@ -1,7 +1,7 @@
 part,what,pin,low,high,page
 all,absolute,VCCA,-0.5V,4.6V,4
 all,absolute,VCCB,-0.5V,6.5V,4
-all,absolute,OE,-0.5V,4.6V,4
+all,absolute,OE,-,-,-
 all,absolute,A1 A2,-0.5V,4.6V,4
 all,over-supply,A1 A2,-,0.5V,4
 all,absolute,B1 B2,-0.5V,6.5V,4

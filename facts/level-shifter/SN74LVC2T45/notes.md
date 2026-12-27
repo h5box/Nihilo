@@ -1,7 +1,7 @@
 - Source: TI SCES516N (December 2003, revised June 2024), 35 pages; Package Option Addendum dated 23-Apr-2026 lists SN74LVC2T45DCUR (reel 3000) and SN74LVC2T45DCUT (reel 250) in VSSOP (DCU) 8-pin. `.A`, `.B`, `E4`, `G4` plating suffixes omitted per rule; DCT (SSOP-8) and YZP (DSBGA-8) are separate cases.
 - limits.csv: A1/A2/B1/B2 withstand -0.5 to 6.5 V in Hi-Z or power-off state, and -0.5 V to VCCA/B + 0.5 V in high/low state (recorded via absolute + over-supply + counts_from). Operating VO is 0 V to VCCO (p5); VI is 0 V to 5.5 V. ESD CDM = +-1000 V (p4), MM = 200 V (p1). Continuous output current +-50 mA, VCC/GND +-100 mA (p4).
 - limits.csv max: Per rule, selected 3 V to 3.6 V row (IOH = -24 mA, IOL = 24 mA -> 24 mA). No standalone watts rating printed.
-- values.csv output_high: IOH = 100 uA row is printed as VCCO - 0.1 V (written -0.1 V with `; below vcco` per forms.md logic convention).
+- values.csv output_high: IOH = -100 uA row prints the formula `VCCO - 0.1` (p6), recorded as `-` per rule 1.5 (`level-shifter` does not specify `logic`'s `;below vcc` convention).
 - values.csv delay: A to B at VCCA = VCCB = 5 V +- 0.5 V gives tPLH = 0.5..3.9 ns (first printed and larger) and tPHL = 0.5..3.5 ns (p8 §5.9).
 - values.csv supply current: ICCA and ICCB are each 3 uA max (1.65..5.5 V), while combined ICCA + ICCB is 4 uA max (p6). DIR input current is +-1 uA typ / +-2 uA max; Ioff is +-1 uA typ / +-2 uA max; IOZ is +-1 uA typ / +-2 uA max.
 - values.csv input_capacitance: Cio (A/B port) = 6 pF typ at 3.3 V; CI (DIR) = 2.5 pF typ at 3.3 V (p6).

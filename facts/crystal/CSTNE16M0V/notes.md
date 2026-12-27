@@ -1,9 +1,9 @@
-- Source: Murata JGC42-8830C (April 22, 2019, 16 pp) via cdn.sparkfun.com; newer revision than LCSC JGC42-8830A (Dec 25, 2017, 16 pp), with identical pp 1-5 specs.
+- Source: Murata JGC42-8830C (April 22, 2019, 16 pp) via cdn.sparkfun.com; newer revision than LCSC JGC42-8830A (Dec 25, 2017, 16 pp), with identical pp 1-5 specs. No separate revision field is printed, so revision is `-`.
 - source.csv: Lists CSTNE16M0V530000R0 (reel 3000, p5 8-3) and same-case bulk CSTNE16M0V530000B0 (box 500, p4 7).
 - pins.csv: p3 labels (1) Input, (2) GND, (3) Output -> X1 (passive), GND (ground), X2 (passive). Footnote *1 (p2): swapping (1) and (3) widens initial tolerance to +/-0.60% max.
 - limits.csv: Other p1 4 ratings: storage -55 to +85 C, DC voltage 6 V max., AC voltage 15 Vp-p max., withstanding voltage 100 VDC (5 s max.).
 - values.csv: Percentages converted to ppm (1% = 10000 ppm): tolerance +/-0.50% -> +/-5000 ppm, stability +/-0.30% (-40 to +85 C) -> +/-3000 ppm, aging +/-0.20% -> +/-2000 ppm.
 - values.csv: Aging (p2 5-4, *3) is measured after 1000 h at +85+/-2 C (1 h recovery at room temp), not 1 year.
-- values.csv: Built-in load capacitance C1, C2 = 15 pF +/- 20% (at 1 MHz, ref.) is entered in capacitors (12/15/18 pF) and load is - (no external CL required). Insulation resistance 500 Mohm min. at 10 VDC; shunt (C0) and drive (W) are not stated (VIA 4294 test voltage 0.175 Vrms, p6 9-2).
+- values.csv: Built-in load capacitance C1, C2 = 15 pF +/- 20% max. (at 1 MHz, ref.) is entered as typical 15 pF (tolerance not computed per forms.md rule 1.1) and load is - (no external CL required). Insulation resistance 500 Mohm min. at 10 VDC; shunt (C0) and drive (W) are not stated (VIA 4294 test voltage 0.175 Vrms, p6 9-2).
 - case.csv (SMD3213-3P, p3): Single row of 3 pads along W=3.20+/-0.15 mm (body_along); L=1.30+/-0.15 mm (body_across and span); T=0.90+/-0.10 mm (height); bottom pad width 0.4+/-0.1 mm (side castellation 0.50 mm ref.); lead_length not printed.
 - case.csv land pattern (p3): 0.4x1.9 mm pads at 1.2 mm pitch (0.8 mm gap between pads). Not hermetically sealed; no washing or conformal coating (p14 13-5).

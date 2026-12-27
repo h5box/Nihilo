@@ -778,3 +778,101 @@ crystal/ABM8,case.csv,land_length,confirmed
 crystal/ABM8,case.csv,land_width,confirmed
 crystal/ECS-34B,values.csv,aging,corrected
 crystal/ECS-34B,values.csv,parabola,confirmed
+op-amp/TLV8802,pins.csv,TLV8801DBVR: pad 3,confirmed
+op-amp/TLV8802,limits.csv,TLV8801DBVR: absolute,confirmed
+op-amp/TLV8802,limits.csv,TLV8801DBVR: over-supply,confirmed
+charger/BQ25100,values.csv,input_capacitor,confirmed
+charger/BQ25100,values.csv,output_capacitor,confirmed
+charger/BQ25100,values.csv,enable_rise,confirmed
+charger/BQ25100,values.csv,enable_active,confirmed
+charger/BQ25100,values.csv,enable_open,confirmed
+charger/BQ25100,values.csv,enable_current,confirmed
+charger/BQ25100,values.csv,charge_current,confirmed
+charger/CN3065,limits.csv,max nDONE,confirmed
+charger/CN3065,limits.csv,max nCHRG,confirmed
+charger/MCP73871,source.csv,document,confirmed
+charger/MCP73871,source.csv,revision,confirmed
+charger/MCP73871,source.csv,MCP73871-1AAI/ML,confirmed
+charger/MCP73871,source.csv,MCP73871-2AAI/ML,confirmed
+charger/MCP73871,limits.csv,theta-ja,confirmed
+charger/MCP73871,values.csv,slow_current,confirmed
+charger/MCP73871,values.csv,theta_jc_bottom,confirmed
+charger/MCP73871,case.csv,land_centres,confirmed
+charger/MCP73871,case.csv,land_length,confirmed
+charger/MCP73871,case.csv,land_below_across,confirmed
+charger/MCP73871,case.csv,land_below_along,confirmed
+crystal/CSTNE16M0V,source.csv,revision,corrected
+crystal/CSTNE16M0V,values.csv,capacitors,corrected
+crystal/CSTNE16M0V,case.csv,lead_length,confirmed
+crystal/CSTNE16M0V,case.csv,land_outer,confirmed
+crystal/CSTNE8M00G,source.csv,revision,confirmed
+crystal/CSTNE8M00G,source.csv,CSTNE12M0G550000R0,confirmed
+crystal/CSTNE8M00G,source.csv,CSTNE12M0G550000B0,confirmed
+crystal/CSTNE8M00G,case.csv,lead_length,confirmed
+crystal/X3225-YXC,values.csv,tolerance,confirmed
+crystal/X3225-YXC,values.csv,aging,confirmed
+oscillator/ASE,pins.csv,pad 1,corrected
+oscillator/ASE,values.csv,edge,confirmed
+oscillator/SIT1552,values.csv,startup_time,confirmed
+oscillator/SIT1552,case.csv,lead_length,confirmed
+logic/SN74HC125,values.csv,output_low,confirmed
+logic/SN74HC125,values.csv,output_high,confirmed
+logic/SN74HCT04,values.csv,output_low,corrected
+logic/SN74HCT04,values.csv,output_high,corrected
+logic/SN74HCT244,source.csv,document,confirmed
+step-up/TLV61046A,values.csv,output_voltage,confirmed
+step-up/TLV61046A,values.csv,rectifier,confirmed
+step-up/TLV61225,values.csv,limit_kind,confirmed
+step-up/TLV61225,values.csv,enable_high,confirmed
+step-up/TLV61225,values.csv,enable_low,confirmed
+step-up/TLV61225,values.csv,enable_rise,confirmed
+step-up/TLV61225,values.csv,enable_fall,confirmed
+step-up/TPS61089,values.csv,inductor,corrected
+step-up/TPS61089,values.csv,input_capacitor,corrected
+step-up/TPS61089,values.csv,output_capacitor,corrected
+step-up/TPS61089,case.csv,below_across,confirmed
+step-up/TPS61089,case.csv,below_along,confirmed
+step-up/TPS61089,case.csv,land_pitch,confirmed
+step-up/TPS61089,case.csv,land_centres,confirmed
+step-up/TPS61089,case.csv,land_length,confirmed
+step-up/TPS61089,case.csv,land_width,confirmed
+step-up/TPS61089,lands.csv,pads,confirmed
+step-up/TPS61200,values.csv,inductor,corrected
+step-up/XL6009,limits.csv,absolute EP,confirmed
+step-up/XL6009,values.csv,light_load,corrected
+step-up/XL6009,case.csv,pitch,confirmed
+step-up/XL6009,case.csv,span,confirmed
+step-up/XL6009,case.csv,lead_width,confirmed
+step-up/XL6009,case.csv,body_across,confirmed
+step-up/XL6009,case.csv,body_along,confirmed
+step-up/XL6009,case.csv,height,confirmed
+step-up/XL6009,case.csv,tab_width,confirmed
+step-up/XL6009,case.csv,tab_length,confirmed
+level-shifter/LSF0204,values.csv,input_current,confirmed
+level-shifter/PCA9306,values.csv,input_capacitance,confirmed
+level-shifter/PCA9306,values.csv,input_current,corrected
+level-shifter/SN74AVC4T245,pins.csv,pad 14,confirmed
+level-shifter/SN74AVC4T245,pins.csv,pad 15,confirmed
+level-shifter/SN74AVC4T245,limits.csv,absolute,confirmed
+level-shifter/SN74AVC4T245,limits.csv,operating,confirmed
+level-shifter/SN74AVC4T245,values.csv,supply_order,confirmed
+level-shifter/SN74AVC4T245,values.csv,input_high,confirmed
+level-shifter/SN74AVC4T245,values.csv,input_low,confirmed
+level-shifter/SN74AVC4T245,values.csv,input_current,confirmed
+level-shifter/SN74LVC2T45,values.csv,output_high,corrected
+level-shifter/TXB0102,limits.csv,absolute OE,corrected
+level-shifter/TXB0102,values.csv,data_rate,confirmed
+level-shifter/TXB0108,values.csv,output_high,confirmed
+level-shifter/TXB0108,values.csv,input_current,corrected
+level-shifter/TXS0104E,limits.csv,absolute OE,confirmed
+level-shifter/TXS0104E,values.csv,drives,confirmed
+level-shifter/TXS0104E,values.csv,data_rate,confirmed
+level-shifter/TXS0104E,values.csv,delay,confirmed
+level-shifter/TXU0104,values.csv,output_high,corrected
+level-shifter/TXU0104,values.csv,input_capacitance,confirmed
+analog-switch/FSUSB42,values.csv,signal_high,confirmed
+analog-switch/SN74LVC1G66,values.csv,off_leakage,corrected
+analog-switch/SN74LVC1G66,values.csv,bandwidth,corrected
+analog-switch/TS3USB30E,source.csv,document,confirmed
+analog-switch/TS3USB30E,limits.csv,operating,confirmed
+analog-switch/TS5A23157,source.csv,document,confirmed

@@ -2,9 +2,9 @@
 - `TXB0108PWR` uses the **Other Packages** electrical/switching tables (Section 5.6 p. 7 and Section 5.21 p. 12), not the DGS/RUK/RKS tables.
 - `hold_ohms` is `4 kohm` per Fig. 7-1 (p. 16) and Fig. 7.2 (p. 15); p. 3 note D and p. 19 text use `4.5 kΩ` as a worst-case variation estimate for external resistor sizing.
 - `max` for `A*`/`B*` is `20uA` (guaranteed `VOL` test current on p. 7 per forms.md); absolute maximum continuous output current is `±50 mA` (p. 5).
-- `output_high` for `A*` (`1.4V..3.6V`) and `B*` (`1.65V..5.5V`) are printed as formulas (`VCCA - 0.4`, `VCCB - 0.4`), entered as `-` per forms.md.
+- `output_high` for `A*` (`1.4V..3.6V`) and `B*` (`1.65V..5.5V`) are printed as formulas (`VCCA - 0.4`, `VCCB - 0.4`), omitted (`-` per rule 1.5; `level-shifter` does not specify `logic`'s `;below vcc` convention, and `facts.py` flags duplicate all-`-` rows).
 - Misprint on p. 5 Recommended Operating Conditions: `VIL` Data inputs lists `VCCA` as `1.2V to 5.5V`, whereas `VCCA` is `1.2V to 3.6V` everywhere else in the datasheet (used `1.2V..3.6V` for `A*`).
 - `supply_current_a`/`b` combine the `VCCA=1.2V` (25°C TYP: `0.06` / `3.4 uA`) and `1.4V..3.6V` (-40..85°C MAX: `5` / `5 uA`) rows on p. 7 (p. 1 headline states `4 µA Max ICC`; p. 7 combined `ICCA+ICCB` max is `10 uA`).
-- `input_capacitance` uses the first printed `Cio` row (`A port`: `5` typ / `6.5` max pF); `B port` is `8` typ / `10` max pF; `OE` `CI` is `5` typ / `5.5` max pF (p. 7). `IOZ` and `Ioff` are also `±1` typ / `±2` max uA (p. 7).
+- `input_capacitance` uses the first printed `Cio` row (`A port`: `5` typ / `6.5` max pF); `B port` is `8` typ / `10` max pF; `OE` `CI` is `5` typ / `5.5` max pF (p. 7). `II` (`OE`), `IOZ`, and `Ioff` are `±1` max (25°C) / `±2` max (-40..85°C) uA (p. 7), no TYP printed.
 - `esd-hbm` uses the lowest port rating (`2 kV`, A port); B port is `±15 kV` (p. 5).
 - On p. 38 (`PW0020A`), `6.6 / 6.2` is printed with `TYP` beside the stacked pair; entered as `6.2` least / `6.6` most. `RθJC(bot)` is printed `–` for `PW` on p. 6.

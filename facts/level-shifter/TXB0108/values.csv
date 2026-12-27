@@ -25,7 +25,7 @@ input_rise,-,-,-,-,-,-
 input_fall,-,-,-,-,-,-
 input_ohms,-,-,-,-,-,-
 input_pull,-,-,-,-,-,-
-input_current,-,1,2,uA,pin=OE,7
+input_current,-,-,2,uA,pin=OE,7
 theta_jb,-,52.8,-,C/W,-,6
 theta_jc_bottom,-,-,-,-,-,-
 junction_most,-,-,150,C,-,5
