@@ -1,0 +1,8 @@
+Two separate Nexperia datasheets: PMEG3020ER v.3 (1 Jan 2023) and doc B PMEG2010ER v.3 (1 Jul 2023); both omit the `,115` packing suffix and packing quantity. Both cover CFP3 (SOD123W), with identical limits/thermal/case values (shared rows cite primary page numbers; doc B has the same page numbers).
+`watts` (0.57W) and `theta-ja` (220C/W) take FR4 PCB standard footprint (first printed); other Table 5/6 footprints give 0.95W/130 K/W (FR4 1 cm2 cathode pad) and 1.8W/70 K/W (Al2O3 ceramic standard footprint). Thermal resistances are printed in K/W.
+`peak-amps` (50A) and `surge_time` (8ms) are for a square wave pulse (tp=8 ms, Tj(init)=25 C), not a half-sine wave.
+`amps_temperature` takes Table 5's first row (Tamb <= 90 C / 130 C on Al2O3 ceramic PCB); solder-point ratings are Tsp <= 140 C (PMEG3020ER) and Tsp <= 145 C (PMEG2010ER).
+`theta_jl` (18C/W) is printed as Rth(j-sp) (junction to soldering point of cathode tab) in Table 6.
+`capacitance` takes Table 7's first row (VR=1 V); at VR=10 V, Cd is 60 pF (PMEG3020ER) and 65 pF (PMEG2010ER).
+`reverse_curve` uses Tj=85 C as the nearest curve to 100 C (curves are -40, 25, 85, 125 C). Note discrepancy: Fig. 5 (25 C) reads ~4x higher IR than Table 7 for PMEG2010ER (243 uA at 4 V vs 60 uA typ at 5 V; ~1.3 mA vs 250 uA at 20 V) and slightly higher for PMEG3020ER (88 uA at 6 V vs 55 uA typ at 5 V; ~950 uA vs 0.6 mA at 30 V).
+`case.csv` `land_*` use reflow footprint Fig. 15 (p9); `land_centres` 2.8 mm, solder land 1.2 x 1.2 mm (solder paste 1.1 x 1.1, resist 1.4 x 1.4). Wave footprint Fig. 16 (p10) also exists. Lead thickness 0.10-0.22 mm (Fig. 14, p8) is omitted.

@@ -1,0 +1,10 @@
+- NSVRB521S30T1G and NSVRB521S30T5G have the automotive NSV prefix (AEC-Q101, PPAP capable); `differs` is `-` since diode has no automotive field. `ambient` is `-` because only T_J/T_stg (-55 to +125 C) is printed.
+- `watts` (200 mW, derate 1.57 mW/C above 25 C) and `theta-ja` (635 C/W) are for an FR-5 board with minimum pad (Note 2). No `esd-hbm` rating is given.
+- `amps_temperature` is `-`: no temperature limit or current derating curve is given for I_F = 200 mA (T_A = 25 C applies only to P_D).
+- `surge_time`: Note 1 says `60 Hz for 1 cycle` (1/60 s = 16.67 ms), a full cycle rather than the usual half-sine 8.3 ms or 10 ms.
+- Electrical characteristics and Figures 1-2 state T_A (ambient), not T_J; `tj=25C` and `tj=125C` record those T_A labels.
+- `forward_curve`: Figure 1 log gridlines are slightly non-uniform (up to ~4 px off ideal log); values were read at the actual printed 2 mA, 20 mA, and 200 mA lines (T_A = 25 C).
+- `reverse_curve`: Figure 2 plots -25, 25, 75, and 125 C (no 100 C curve). Both 75 C (~33 uA) and 125 C (~540 uA) are 25 C from 100 C; `tj=125C` is entered as the hotter/max-T_J curve (topmost).
+- `capacitance` is `-` because no table value is printed (Figure 3 shows total capacitance vs V_R only, labeled "TOATAL CAPACITANCE").
+- `lead_length` uses L (0.30 REF, full flat contact on bottom view); L2 (0.15/0.20/0.25 mm) is the portion protruding past the body.
+- Page 3 is an embedded Case 502 outline sheet (98AON11524D, Issue G, 18 Nov 2026) inside the same PDF (not a second document); the datasheet is Rev. 12, October, 2024.

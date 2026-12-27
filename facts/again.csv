@@ -139,31 +139,31 @@ supervisor/TPS3890,limits.csv,max,corrected
 supervisor/TPS3890,values.csv,output_low,corrected
 buck-boost/RT6150B,values.csv,output_capacitor,corrected
 buck-boost/TPS63000,values.csv,input_capacitor,confirmed
-buck-boost/TPS63020,values.csv,lockout_rise,
-buck-boost/TPS63030,values.csv,lockout_rise,
+buck-boost/TPS63020,values.csv,lockout_rise,confirmed
+buck-boost/TPS63030,values.csv,lockout_rise,corrected
 buck-boost/TPS63060,limits.csv,max PG,
 buck-boost/TPS63060,values.csv,boost_current,
 buck-boost/TPS63060,values.csv,output_capacitor,
-buck-boost/TPS63070,pins.csv,pad 6,
-buck-boost/TPS63070,limits.csv,TPS63070RNMR: operating,
-buck-boost/TPS63070,limits.csv,max,
-buck-boost/TPS63070,limits.csv,junction,
-buck-boost/TPS63070,limits.csv,ambient,
-buck-boost/TPS63070,values.csv,boost_current,
-buck-boost/TPS63070,values.csv,inductor,
-buck-boost/TPS63070,values.csv,output_capacitor,
-buck-boost/TPS63070,case.csv,span,
-buck-boost/TPS63070,case.csv,span_along,
-buck-boost/TPS63070,lands.csv,pad 7,
-buck-boost/TPS63070,lands.csv,pad 8,
-buck-boost/TPS63070,lands.csv,pad 9,
-buck-boost/TPS63070,lands.csv,pad 10,
-buck-boost/TPS63070,lands.csv,pad 11,
-buck-boost/TPS63070,lands.csv,pad 12,
-buck-boost/TPS63070,lands.csv,pad 13,
-buck-boost/TPS631000,values.csv,in_low_ohms,
-buck-boost/TPS631000,values.csv,out_low_ohms,
-buck-boost/TPS631000,values.csv,out_high_ohms,
+buck-boost/TPS63070,pins.csv,pad 6,confirmed
+buck-boost/TPS63070,limits.csv,TPS63070RNMR: operating,confirmed
+buck-boost/TPS63070,limits.csv,max,confirmed
+buck-boost/TPS63070,limits.csv,junction,confirmed
+buck-boost/TPS63070,limits.csv,ambient,confirmed
+buck-boost/TPS63070,values.csv,boost_current,confirmed
+buck-boost/TPS63070,values.csv,inductor,confirmed
+buck-boost/TPS63070,values.csv,output_capacitor,confirmed
+buck-boost/TPS63070,case.csv,span,confirmed
+buck-boost/TPS63070,case.csv,span_along,confirmed
+buck-boost/TPS63070,lands.csv,pad 7,confirmed
+buck-boost/TPS63070,lands.csv,pad 8,confirmed
+buck-boost/TPS63070,lands.csv,pad 9,confirmed
+buck-boost/TPS63070,lands.csv,pad 10,confirmed
+buck-boost/TPS63070,lands.csv,pad 11,confirmed
+buck-boost/TPS63070,lands.csv,pad 12,confirmed
+buck-boost/TPS63070,lands.csv,pad 13,confirmed
+buck-boost/TPS631000,values.csv,in_low_ohms,confirmed
+buck-boost/TPS631000,values.csv,out_low_ohms,confirmed
+buck-boost/TPS631000,values.csv,out_high_ohms,confirmed
 buck-boost/TPS63900,limits.csv,junction,
 buck-boost/TPS63900,values.csv,boost_current,
 buck-boost/TPS63900,values.csv,input_capacitor,
@@ -172,10 +172,10 @@ buck-boost/TPS63900,values.csv,enable_high,
 buck-boost/TPS63900,values.csv,enable_low,
 buck-boost/TPS63900,values.csv,enable_rise,
 buck-boost/TPS63900,values.csv,enable_fall,
-load-switch/LM66200,values.csv,enable_fall,
+load-switch/LM66200,values.csv,enable_fall,confirmed
 load-switch/SY6288,limits.csv,amps,corrected
-load-switch/TPS22810,limits.csv,absolute VOUT,
-load-switch/TPS22810,limits.csv,over-supply,
-load-switch/TPS22810,limits.csv,operating,
-load-switch/TPS22810,values.csv,lockout_fall,
-load-switch/TPS22810,values.csv,counts_from,
+load-switch/TPS22810,limits.csv,absolute VOUT,confirmed
+load-switch/TPS22810,limits.csv,over-supply,confirmed
+load-switch/TPS22810,limits.csv,operating,confirmed
+load-switch/TPS22810,values.csv,lockout_fall,confirmed
+load-switch/TPS22810,values.csv,counts_from,confirmed

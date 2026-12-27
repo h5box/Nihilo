@@ -1,0 +1,52 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,-,-,-,-,-
+feedback_voltage,-,200,-,mV,;average regulated VFB,10
+feedback_current,-,-,300,nA,;VFB=5V or 0V,4
+output_range,-,-,-,-,-,-
+frequency,-,-,1,MHz,rt=-;max switching frequency (hysteretic),3
+frequency_range,-,-,-,-,-,-
+high_ohms,-,500,-,mohm,;VBST-VSW=5V,4
+low_ohms,-,-,-,-,-,-
+rectifier,-,diode,-,-,-,10
+high_limit,2.9,3.5,4.5,A,;VFB=0.15V,4
+low_limit,-,-,-,-,-,-
+on_time_least,-,-,-,-,-,-
+off_time_least,-,-,-,-,-,-
+duty_most,-,-,-,-,-,-
+softstart_time,-,-,-,-,-,-
+softstart_current,-,-,-,-,-,-
+quiescent_current,-,170,240,uA,;VIN=60V no load DIM=low VFB=250mV,4
+shutdown_current,-,2,5,uA,;VEN=0V,4
+light_load,-,-,-,-,-,-
+control,-,voltage,-,-,-,12
+compensation,-,inside,-,-,-,1
+amplifier_gm,-,-,-,-,-,-
+power_gm,-,-,-,-,-,-
+overload,-,hiccup,-,-,-,12
+hiccup_wait,-,300,-,us,-,12
+good_rise,-,-,-,-,-,-
+good_fall,-,-,-,-,-,-
+inductor,-,33,-,uH,vout=5V,16
+input_capacitor,-,4.4,-,uF,;C1A+C1B=2x2.2uF/100V Fig 4,16
+output_capacitor,-,104.7,-,uF,vout=5V;C2A+C2B=4.7uF+100uF Fig 4,16
+boot_capacitor,-,0.1,-,uF,;C3,16
+discharge_ohms,-,-,-,-,-,-
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,1.4,1.55,1.7,V,-,4
+enable_fall,-,1.23,-,V,-,12
+enable_active,-,high,-,-,-,12
+enable_open,-,on,-,-,-,10
+enable_ohms,-,-,-,-,-,-
+enable_current,-,0.01,1,uA,;VEN=5V,4
+lockout_rise,3.6,4.0,4.35,V,-,4
+lockout_fall,-,3.6,-,V,-,12
+lockout_hysteresis,-,0.4,-,V,-,4
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,10,-,C/W,;JESD51-7,3
+junction_most,-,-,150,C,-,3
+shutdown_temperature,-,150,-,C,-,4
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,20,-,C,-,4
+counts_from,-,SW,-,-,pin=BST,3
+counts_from,-,VIN,-,-,pin=SW,3

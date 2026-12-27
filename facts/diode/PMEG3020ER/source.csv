@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,Nexperia,,,,,1
+title,"30 V, 2 A low VF Schottky barrier rectifier",,,,,1
+document,PMEG3020ER,,,,,11
+revision,v.3,,,,,11
+date,1 January 2023,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/357cc715956c332911718a2b42aec85e.pdf?productCode=C552879,,,,,-
+sha256,60a1de5f008fe57caa61d4604fcd2c7f7401a34eba10326adc404dceda502149,,,,,-
+pages,13,,,,,-
+title_b,"20 V, 1 A low VF Schottky barrier rectifier",,,,,B1
+document_b,PMEG2010ER,,,,,B11
+revision_b,v.3,,,,,B11
+date_b,1 July 2023,,,,,B1
+address_b,https://datasheet.lcsc.com/datasheet/pdf/a01ac5d78e2fe91e0588d341da458176.pdf?productCode=C82288,,,,,-
+sha256_b,ccf318627e0df9e98f95fa6dea5909f40500727d3668209d3a65e1d149ae7a3b,,,,,-
+pages_b,13,,,,,-
+number,"PMEG3020ER,115",CFP3,-55C..150C,-,-,2
+number,"PMEG2010ER,115",CFP3,-55C..150C,-,volts=20V amps=1A,B2

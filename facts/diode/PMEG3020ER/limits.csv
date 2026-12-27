@@ -1,0 +1,10 @@
+part,what,pin,low,high,page
+"PMEG3020ER,115",volts,,-,30V,2
+"PMEG2010ER,115",volts,,-,20V,B2
+"PMEG3020ER,115",amps,,-,2A,2
+"PMEG2010ER,115",amps,,-,1A,B2
+all,peak-amps,,-,50A,2
+all,watts,,-,0.57W,2
+all,theta-ja,,-,220C/W,3
+all,junction,,-,150C,2
+all,esd-hbm,,-,-,-

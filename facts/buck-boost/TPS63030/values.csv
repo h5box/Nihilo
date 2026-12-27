@@ -29,7 +29,7 @@ all,enable_active,-,high,-,-,-,3
 all,enable_open,-,-,-,-,-,-
 all,enable_ohms,-,-,-,ohm,-,-
 all,enable_current,-,0.01,0.1,uA,-; clamped on GND or VINA,5
-all,lockout_rise,1.6,1.8,2.0,V,-; min VIN for start-up,5
+all,lockout_rise,-,-,-,V,-,-
 all,lockout_fall,1.4,1.5,1.6,V,-; VINA decreasing,5
 all,lockout_hysteresis,-,-,-,V,-,-
 all,theta_jb,-,26,-,C/W,-,4

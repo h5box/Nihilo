@@ -1,0 +1,8 @@
+- Shared sheet lists six SMC orderable numbers; `MBRS320T3G`, `MBRS330T3G`, `NRVBS330T3G`, `SBRS8320T3G`, and `SBRS8340T3G` differ in `volts` or automotive AEC-Q101 prefix (`SBRS8*`, `NRVB*`). Page 2 Maximum Ratings misprints `NRVBS330T3G` as `NRVBRS330T3G`.
+- `amps` (`3.0 A`) and `amps_temperature` (`110 C`, lead) take the first printed `IF(AV)` line on p. 2; the second line prints `4.0 A @ TL = 105 C`. Figure 5 (p. 3) contradicts the table, showing `3 A` square wave flat to `130 C` and dc at `4.5 A` to `120 C`.
+- `surge_time` `8.3 ms` comes from the table's "halfwave, single phase, 60 Hz" surge rating. `esd-hbm` is printed as `> 8000 V` (class 3B); Machine Model `> 400 V` (class C) and ISO 7637 Pulse #1 (5000 pulses, 100 V, 10 ohm) are also rated.
+- Electrical Characteristics `VF` and `iR` are pulse-tested (Note 1: 300 us pulse width, duty cycle <= 2.0%); `iR` at rated dc voltage (`40 V`) reaches `20 mA` max at `TJ = 100 C`.
+- No ambient temperature range (`TA`), `watts` (at 25 C ambient), `theta-ja`, or `recovery` time are given; only `TJ` (`-65 to +150 C`) and `RthetaJL` (`11 C/W`).
+- `forward_curve` at `0.03 A` (0.01 x `amps`) is omitted because Figure 1 (p. 2) starts at `0.1 A`; `0.3 A` and `3.0 A` are read from `TJ = 25 C`. `reverse_curve` is read at `VR = 8 V` (0.2 x `volts`) from Figure 3 (p. 3).
+- No capacitance appears in a table; `658 pF` at `VR = 0 V`, `TJ = 25 C` is printed text inside Figure 7 (p. 3), with no test frequency stated.
+- Page 4 is embedded case outline `98AON97675F` (`CASE 403AC`, Issue B, `27 JUL 2017`); controlling dimension is inches, millimetres column copied. `land_centres` and `land_inner` are not printed on the recommended footprint.

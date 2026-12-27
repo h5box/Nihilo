@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Monolithic Power Systems,,,,,1
+title,"MP9486A 100V Input, 3.5A, Switching Current Limit Step-Down Converter",,,,,1
+document,-,,,,,-
+revision,1.1,,,,,1
+date,6/30/2017,,,,,1
+address,https://docs.rs-online.com/1f46/A700000013716981.pdf,,,,,-
+sha256,c4c411abb10a5627b6c8ef1722f8d339e21dc22b24d8bd0eb1719ed663832c2f,,,,,-
+pages,17,,,,,-
+number,MP9486AGN-Z,SOIC-8-EP,-40C..125C,-,-,2
+number,MP9486AGN,SOIC-8-EP,-40C..125C,-,-,2

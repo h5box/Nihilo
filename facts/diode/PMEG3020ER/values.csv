@@ -1,0 +1,31 @@
+part,item,least,typical,most,unit,condition,page
+all,diodes,-,1,-,x,-,1
+all,arrangement,-,single,-,-,-,1
+"PMEG3020ER,115",amps_temperature,-,-,90,C,where=ambient,2
+"PMEG2010ER,115",amps_temperature,-,-,130,C,where=ambient,B2
+all,surge_time,-,8,-,ms,-,2
+"PMEG3020ER,115",forward,-,230,260,mV,if=0.1A,4
+"PMEG3020ER,115",forward,-,320,360,mV,if=1A,4
+"PMEG3020ER,115",forward,-,340,380,mV,if=1.5A,4
+"PMEG3020ER,115",forward,-,365,420,mV,if=2A,4
+"PMEG2010ER,115",forward,-,220,250,mV,if=0.1A,B4
+"PMEG2010ER,115",forward,-,290,320,mV,if=0.7A,B4
+"PMEG2010ER,115",forward,-,310,340,mV,if=1A,B4
+"PMEG3020ER,115",forward_curve,-,0.172,-,V,if=0.02A,5
+"PMEG3020ER,115",forward_curve,-,0.240,-,V,if=0.2A,5
+"PMEG3020ER,115",forward_curve,-,0.359,-,V,if=2A,5
+"PMEG2010ER,115",forward_curve,-,0.153,-,V,if=0.01A,B5
+"PMEG2010ER,115",forward_curve,-,0.216,-,V,if=0.1A,B5
+"PMEG2010ER,115",forward_curve,-,0.302,-,V,if=1A,B5
+"PMEG3020ER,115",reverse,-,55,-,uA,vr=5V tj=25C,4
+"PMEG3020ER,115",reverse,-,0.6,1.5,mA,vr=30V tj=25C,4
+"PMEG2010ER,115",reverse,-,60,-,uA,vr=5V tj=25C,B4
+"PMEG2010ER,115",reverse,-,250,1000,uA,vr=20V tj=25C,B4
+"PMEG3020ER,115",reverse_curve,-,88,-,uA,tj=25C vr=6V,5
+"PMEG3020ER,115",reverse_curve,-,4.4,-,mA,tj=85C vr=6V,5
+"PMEG2010ER,115",reverse_curve,-,243,-,uA,tj=25C vr=4V,B5
+"PMEG2010ER,115",reverse_curve,-,22.8,-,mA,tj=85C vr=4V,B5
+"PMEG3020ER,115",capacitance,-,170,-,pF,vr=1V,4
+"PMEG2010ER,115",capacitance,-,175,-,pF,vr=1V,B4
+all,recovery,-,-,-,-,-,-
+all,theta_jl,-,-,18,C/W,-,3
