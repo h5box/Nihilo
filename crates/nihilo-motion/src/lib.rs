@@ -14,6 +14,7 @@ pub mod reduced;
 pub mod space;
 pub mod touch;
 pub mod urdf;
+pub mod watched;
 mod write;
 pub mod xml;
 

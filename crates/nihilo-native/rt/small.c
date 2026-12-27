@@ -184,6 +184,7 @@ typedef struct tap_state {
 typedef struct watch_state {
     bool high;
     nh_time cross;
+    double began; /* V at which the way to there began */
 } watch_state;
 typedef struct pin_state {
     uint8_t out, pull, guard;
@@ -1508,13 +1509,23 @@ static void wait_for_edges(nh_circuit *c, int k, nh_time t) {
     for (int w = d->watches; w < d->watches + d->watch_count; w++) {
         const nh_watch_def *f = &nh_design.watch[w];
         watch_state *q = &watch_of(c)[w];
-        double last = beyond(c, w, y_of(c), t), first = beyond(c, w, x_of(c), t);
+        double *x = x_of(c), seen = x[f->at];
+        double last = beyond(c, w, y_of(c), t), first = beyond(c, w, x, t);
         if (last < 0)
             q->cross = NH_NEVER;
-        if (f->kind != NH_CELL || last < 0 || first >= 0)
+        /* It may still be on its way, as a line that has been let go, and now somebody pulls. How far it has come
+         * nobody knows: not at all is the least. */
+        bool goes = first >= 0 && q->cross != NH_NEVER && q->cross > t + AT_ONCE;
+        if (goes)
+            x[f->at] = q->began, first = beyond(c, w, x, t);
+        if (f->kind != NH_CELL || last < 0 || first >= 0) {
+            x[f->at] = seen;
             continue;
+        }
+        q->began = x[f->at];
         if (lag_of(c)[f->at] < 0)
             probe(c, k, t);
+        x[f->at] = seen;
         double wait = larger(lag_of(c)[f->at], 0) * nh_log((last - first) / larger(last, 1e-9));
         q->cross = earlier(q->cross, after(t, wait));
     }
