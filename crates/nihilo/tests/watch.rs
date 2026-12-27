@@ -43,8 +43,12 @@ fn the_arm_moves_faster_than_the_clock_and_says_that_it_proves_nothing() {
         assert!(said.contains("Only to be looked at"), "{}", &said[..said.len().min(300)]);
     }
     let still: Value = serde_json::from_str(&read("watch.json")).unwrap();
+    let apart = number(&still["joints"][0]["apart"]).to_degrees();
     assert!(
-        still["joints"][0]["apart"].is_null() && still["joints"][2]["fed_by_cable"] == true && still["joints"][3]["stops"] == false,
+        (0.1..1.0).contains(&apart)
+            && still["joints"][3]["apart"].is_null()
+            && still["joints"][2]["fed_by_cable"] == true
+            && still["joints"][3]["stops"] == false,
         "{still:#}"
     );
 
@@ -96,25 +100,42 @@ fn a_body_of_32_joints_keeps_on_its_feet_twice_as_fast_as_the_clock() {
     assert!((height("0.400000") - height("2.900000") - down).abs() < 0.003, "{} {down}", height("2.900000"));
     assert!((height("9.900000") - height("0.400000")).abs() < 0.002, "it stands again");
 
-    // The arm that is thrown up is faster than its numbers were made for: named, with its second and the way back to the full joint.
+    // Nobody has compared the full joint behind twice its gear, and the page says so.
+    let still: Value = serde_json::from_str(&std::fs::read_to_string(body.join("build/watch/watch.json")).unwrap()).unwrap();
+    let apart = |name: &str| still["joints"].as_array().unwrap().iter().find(|j| j["name"] == name).unwrap()["apart"].is_null();
+    assert!(apart("left_knee") && !apart("left_elbow"));
+
+    // An arm that is thrown up faster than its numbers were made for: named, with its second and the way back to the full joint.
+    assert!(plan["beyond"].as_array().unwrap().is_empty(), "{plan:#}");
+    let toml = std::fs::read_to_string(body.join("watch.toml")).unwrap();
+    std::fs::write(
+        body.join("watch.toml"),
+        toml.replace("speed = 2\n", "speed = 4.5\nfast = 6\n")
+            .replace("acceleration = 8", "acceleration = 40")
+            .replace("jerk = 100", "jerk = 1000"),
+    )
+    .unwrap();
+    let v = nihilo(&body, &["watch"]);
+    let plan = &v["result"]["plans"][0];
     let b = &plan["beyond"][0];
-    assert!(b["joint"] == "right_shoulder_roll" && b["beyond"][0]["what"] == "speed", "{plan:#}");
-    let most = number(&b["beyond"][0]["most"]);
+    let fast = b["beyond"].as_array().unwrap().iter().find(|x| x["what"] == "speed").unwrap_or_else(|| panic!("{plan:#}"));
+    let most = number(&fast["most"]);
     let seconds = std::fs::read_to_string(body.join(b["seconds"].as_str().unwrap())).unwrap();
     let mut lines = seconds.lines();
     let names: Vec<&str> = lines.next().unwrap().split(',').collect();
     let rows: Vec<Vec<f64>> = lines.map(|l| l.split(',').map(|x| x.parse().unwrap()).collect()).collect();
-    assert!(rows.len() == 1001 && (rows[500][0] - most).abs() < 1e-6, "{} {most}", rows.len());
+    assert!(rows.len() == 2001 && (rows[1000][0] - most).abs() < 1e-6, "{} {most}", rows.len());
+    let within = number(&still["joints"].as_array().unwrap().iter().find(|j| j["name"] == b["joint"]).unwrap()["within"]["speed"]);
     let speed = names.iter().position(|n| *n == "speed").unwrap();
     let fastest = rows.iter().map(|r| r[speed].abs()).fold(0.0, f64::max);
-    assert!((fastest / 2.2 - number(&b["beyond"][0]["times"])).abs() < 1e-3, "{fastest}");
+    assert!((fastest / within - number(&fast["times"])).abs() < 1e-3, "{fastest}");
 }
 
 #[test]
 fn what_is_wrong_in_the_plan_is_said() {
     let dir = Dir::new("watch-wrong");
     let arm = copied(&dir, "arm6");
-    let (plan, numbers) = (arm.join("watch.toml"), arm.join("hub/watch.json"));
+    let (plan, numbers) = (arm.join("watch.toml"), arm.join("hub/watched.json"));
     let (good, good_numbers) = (std::fs::read_to_string(&plan).unwrap(), std::fs::read_to_string(&numbers).unwrap());
     let said = |v: &Value| -> (String, String) {
         let d = &v["diagnostics"].as_array().unwrap().iter().find(|d| d["severity"] == "error").unwrap_or_else(|| panic!("{v:#}"));
@@ -127,11 +148,12 @@ fn what_is_wrong_in_the_plan_is_said() {
         ("elbow = -30", "elbow = -130", "B010", "range"),
         ("kp = 120", "", "B010", "`kp`"),
         ("kp = 120", "kp = -1", "B010", "`drive`"),
+        ("speed = 1.2", "speed = 1.2\nkp = 3", "B010", "`wrist`"),
         ("bus = \"joints\"", "bus = \"joint\"", "B010", "bus joint"),
         ("every = 0.002", "every = 0", "B010", "`every`"),
         ("every = 0.002", "evry = 0.002", "B010", "evry"),
         ("weight = true", "motor = { ratio = 1, rotor = 1, efficiency = 1 }", "B010", "`drive`"),
-        ("hub/watch.json", "hub/watched.json", "B010", "hub/watched.json"),
+        ("hub/watched.json", "hub/watcher.json", "B010", "hub/watcher.json"),
         ("at = 1.2", "at = 0.2", "B010", "order"),
     ] {
         assert!(good.contains(old), "{old}");
