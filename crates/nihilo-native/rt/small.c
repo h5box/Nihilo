@@ -2227,7 +2227,11 @@ void nh_circuit_param(nh_circuit *c, nh_time t, int param, double value, nh_time
             mark(c, e->cluster);
         } else {
             touch(c, e->cluster, t, (e->kind != NH_LOAD && e->behind < 0) || end > t);
-            s->rings |= e->kind == NH_SWITCH ||
+            /* Somebody turns a supply on, and it is there after some ns: with steps of FIRST the first microseconds
+             * would see one supply before the other. A regulator takes its time, and so do the steps to where it holds.
+             */
+            bool comes = e->kind == NH_SUPPLY && !tuned && end <= t && !s->regulates;
+            s->rings |= e->kind == NH_SWITCH || comes ||
                         (nh_design.cluster[e->cluster].coils > 0 && (e->kind == NH_BRIDGE || moves_gate(e)));
         }
     }
