@@ -1,0 +1,9 @@
+- Title typo in datasheet p1: reads "Dual-Bit Bus Transceiver", whereas Description (p1) and Overview (p15) confirm it is a 4-bit transceiver (two 2-bit sections).
+- source.csv: listed only TSSOP-16 (PW) orderables (SN74AVC4T245PWR, SN74AVC4T245PW, SN74AVC4T245PWT) from p21-p22 (addendum dated 22-Dec-2026); excluded .A/.B/E4/G4 plating variants per forms.md.
+- absolute / over-supply (p6): A/B port outputs tolerate 4.6 V in Hi-Z or power-off state and VCCO + 0.5 V in active state (note 3 allows up to 4.6 V if IO rating is observed); recorded absolute -0.5..4.6 V plus over-supply 0.5 V referencing VCCA/VCCB in counts_from.
+- output_high (p9): IOH = -100 uA row prints formula "VCCO - 0.2 V" (MIN), so recorded as `-` per rule 1.5; IOH = -3 mA (1.2 V) prints only TYP 0.95 V (no MIN), and IOL = 3 mA (1.2 V) prints only TYP 0.25 V (no MAX).
+- input_high / input_low (p7): table explicitly labels control rows "DIR (referenced to VCCA)"; p1 states control inputs (1DIR, 2DIR, 1nOE, 2nOE) are referenced to VCCA. Footnotes 4/5 give VIH min 0.7x / VIL max 0.3x for unlisted VCCI.
+- input_current (p9): control inputs have II = 0.025 uA typ (25 C) / 1 uA max (-40..85 C). No II row is printed for A/B data ports (IOZ = 5 uA max, Ioff = 5 uA max).
+- data_rate (p1): 380 Mbit/s is specified for 1.8 V to 3.3 V translation (push-pull); delay (p12) is A to B at VCCA = VCCB = 3.3 V +/- 0.3 V (0.1..2.9 ns, both tPLH and tPHL).
+- supply_current_a / b (p9): taken from active rows VCCA = VCCB = 1.2V..3.6V (8 uA max each); partial power-down rows also list -2 uA / 8 uA.
+- case.csv: PW0016A (4220204/B, 12/2023) p40 gives height 1.2 MAX only (no min); p41 land pattern has no land_outer/land_inner printed.

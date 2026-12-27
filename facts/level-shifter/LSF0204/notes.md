@@ -1,0 +1,10 @@
+- PDF is `SLVSCP5H` (JULY 2014 – REVISED APRIL 2021, 36 pages); Package Option Addendum (p. 25) is dated `9-Nov-2025` and PW0014A drawings (pp. 33–35) are `4220202/B 12/2023`. `.B` variants are omitted per rule; `LSF0204DPWR` (active-low EN, same TSSOP-14) is included with `differs=-` since `level-shifter` has no `enable_active` item.
+- Section 7.4 Thermal Information (p. 6) misprints the UNIT column as `°C` instead of `°C/W` for `RθJA` (`157.9`), `RθJC(top)` (`82.3`), `RθJB` (`100.0`), `ψJT` (`22.9`), `ψJB` (`99.0`).
+- `data_rate` is `-`: datasheet gives switching frequency `fMAX` in MHz (50 MHz at 50 pF, 100 MHz at 30/15 pF, pp. 7–8) rather than `bit/s`; Revision History (p. 3) notes TI changed "100 Mbps" to "100 MHz".
+- `supply_order` is `a-below-b`: p. 14 Table 10-2 sets `Vref_A` = 0.8–4.5 V, `Vref_B` = `Vref_A + 0.8`–5.5 V, and states "Vref_A must be set as lowest voltage level" (p. 12 separately notes no power-up timing sequence is required). Recommended Operating Conditions (p. 6) lists `Vref_A/B/EN` = 0–5.5 V.
+- `supply_current_a` and `supply_current_b` are `-`: p. 7 prints only `ICCA + ICCB` (0.2 µA TYP) and leakage `ICCBA` (3.5 µA MAX), not separate rails.
+- `pull_ohms` is `-`: A/B lines require external pull-ups. The `200 KΩ` resistor on the block diagram (p. 11) is only in the `Vref_B` bias path.
+- `pass_ohms` takes the first printed `ron` row (p. 7: 3 Ω TYP at `VI=0, IO=64 mA, Vref_A=VEN=3.3 V, Vref_B=5 V`; all 9 rows span 3–10 Ω TYP).
+- `delay` takes the first printed row/load of Section 7.8 (up translation 1.8 V to 3.3 V, p. 8: `tPLH`, `CL=50 pF`, 0.6 ns TYP / 5.7 ns MAX); `tPHL` at `CL=50 pF` is 1.3 ns TYP / 6.7 ns MAX, and `CL=30/15 pF` are faster.
+- `input_capacitance` uses `Cio(off)` (5.0 pF TYP, 6.0 pF MAX, p. 7); `Cio(on)` is 10.5 pF TYP / 13 pF MAX and `CI(ref_A/B/EN)` is 7 pF TYP.
+- On p. 33 (PW0014A), `6.6 / 6.2 TYP` spans the lead-tip-to-lead-tip dimension; entered as `least` 6.2, `most` 6.6.

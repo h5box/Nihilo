@@ -1,0 +1,9 @@
+- `esd-hbm`: p1 headline/Features list B-port `15-kV HBM (A114-B)` and A-port `2500-V HBM`, whereas Table 5.2 (p4) lists `±2500 V` (A Port) and `±1500 V` (B Port) — table wins, lowest is `1500V`.
+- Datasheet typos: p21 Sec 7.1 calls TXB0102 a "4-bit" translator (it is 2-bit) and Fig 7.2 draws `4 kO` for `4 kΩ`; p3 Table 4-2 says `1.1 V ≤ VCCA ≤ 3.6 V` (everywhere else `1.2 V`); p5 `VIL Data inputs` prints `VCCA: 1.2 V to 5.5 V` (meant `3.6 V`).
+- `hold_ohms`: `4 kΩ` nominal (p21–23 schematics/curves); p3 note D and p25 Eq. 1–2 use `4.5 kΩ` accounting for variation.
+- `output_high` MIN on p7 is printed as `VCCA - 0.4` (1.4..3.6 V) and `VCCB - 0.4` (1.65..5.5 V) — formulas left `-` per rule 5.
+- `limits.csv` `max`: `20 µA` is the guaranteed DC `VOL`/`VOH` test current (p7); Abs Max continuous output current is `±50 mA` (p4).
+- `supply_current_a`/`supply_current_b` use p7 MAX (`3 µA` / `5 µA` at `VCCA=1.4..3.6 V`, `VCCB=1.65..5.5 V`); p6 TYP at `VCCA=1.2 V` is `0.06 µA` / `3.4 µA`.
+- `input_capacitance` is the first printed I/O port (`A port`: `5 pF` typ p6, `6 pF` max p7); `B port` is `11`/`14 pF` and `OE` (`Ci`) is `2.5`/`3 pF`.
+- `input_current` for `A1/A2/B1/B2` uses `Ioz` (`±2 µA`, p7); `Ioff` is also `±2 µA` (p7).
+- `source.csv` omits `.A`, `.B`, `G4` plating variants and `TXB0102YZPR` (different `DSBGA` case).

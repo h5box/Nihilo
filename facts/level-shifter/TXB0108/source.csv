@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TXB0108 8-Bit Bidirectional Voltage-Level Translator with Auto-Direction Sensing and ±15kV ESD Protection,,,,,1
+document,SCES643L,,,,,1
+revision,L,,,,,1
+date,NOVEMBER 2006 – REVISED FEBRUARY 2026,,,,,1
+address,https://www.ti.com/lit/ds/symlink/txb0108.pdf,,,,,-
+sha256,8f8720b78129d8b4f2ba45ec53cfa16cb511185019ae24eb25253422cf650556,,,,,-
+pages,47,,,,,-
+number,TXB0108PWR,TSSOP-20,-40C..85C,reel 2000,-,23
