@@ -1,0 +1,31 @@
+// S002 "sets no limit"
+// 1 kohm at ILIM asks for 18 A, and it stays off.
+use passive
+use power/tps2663
+use world/bench-supply
+
+device Wrong {
+    net MAIN 24V
+    net OUT 24V
+    net GND ground
+    u: Tps26632
+    u.IN -- MAIN
+    u.IN_SYS -- MAIN -- c1: Cap(100nF, volts: 50V) -- GND
+    u.GND -- GND
+    u.POWERPAD -- GND
+    u.OUT -- OUT
+    OUT -- r1: Res(10k) -- GND
+    u.UVLO -- MAIN
+    u.PLIM -- GND
+    u.PGTH -- OUT
+    u.ILIM -- r4: Res(1k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+}
+
+scenario starts for 5ms {
+    set main.volts 24V
+}
