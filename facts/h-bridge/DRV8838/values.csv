@@ -33,7 +33,7 @@ theta_jb,-,32.2,-,C/W,-,6
 theta_jc_bottom,-,9.8,-,C/W,-,7
 junction_most,-,-,150,C,-,6
 shutdown_temperature,150,160,180,C,-,8
-shutdown_release,-,-,-,C,-,-
+shutdown_release,-,150,-,C,-,16
 shutdown_hysteresis,-,-,-,C,-,-
 counts_from,-,-,-,-,pin=-,-
 phase_forward,-,low,-,-,-,13
