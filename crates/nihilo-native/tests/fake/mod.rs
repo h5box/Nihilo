@@ -81,8 +81,10 @@ pub fn example_project() -> Project {
 /// A copy of a project, for building leaves files in it. `from` is relative to this
 /// crate.
 pub fn copied(from: &str) -> Project {
+    // By its whole path: the test of each package is called `test`, and tests run side by side.
+    let name = from.trim_start_matches("../").replace('/', "-");
     let from = Path::new(env!("CARGO_MANIFEST_DIR")).join(from);
-    let to = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(from.file_name().unwrap());
+    let to = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(name);
     let mut dirs: Vec<PathBuf> = ["", "hw", "fw", "packages"].map(PathBuf::from).into();
     while let Some(dir) = dirs.pop() {
         let Ok(files) = std::fs::read_dir(from.join(&dir)) else { continue };

@@ -21,6 +21,9 @@ from pathlib import Path
 HERE = os.path.dirname(os.path.abspath(__file__))
 # Who reads a block; 11 has the first pair again. Five blocks in a row give all the same load, ten bring everybody together.
 PAIRS = ((1, 2), (3, 4), (5, 1), (2, 3), (4, 5), (1, 3), (2, 4), (3, 5), (4, 1), (5, 2))
+# The first list ends with block 25. The second one is read by two others, who have it to themselves.
+FIRST_LIST, SECOND_PAIR = 25, (6, 7)
+READERS = tuple(range(1, 8))
 HEADS = {
     "source.csv": "item value case ambient packing differs page".split(),
     "pins.csv": "pad name kind".split(),
@@ -455,6 +458,10 @@ def hold(a, b, decided):
     return agreed, opened, count
 
 
+def who_reads(block):
+    return PAIRS[(block - 1) % len(PAIRS)] if block <= FIRST_LIST else SECOND_PAIR
+
+
 def compare(readers, to):
     """Each part is held side by side for the two who read it; with more than two readers that is the pair of its block."""
     forms, said, sums, waiting, differ = {}, {}, {}, 0, [DIFFER]
@@ -473,7 +480,7 @@ def compare(readers, to):
     decided = {tuple(row.cells[name] for name in DIFFER[:3]): row.cells["decided"] for row in rows}
     for name in [name for name in LIST if any(name in parts for parts in forms.values())]:
         ready = [number for number in forms if name in forms[number] and ": stays open" not in "".join(forms[number][name].faults)]
-        pair = [number for number in sorted(PAIRS[(int(LIST[name]["block"]) - 1) % len(PAIRS)]) if number in ready]
+        pair = [number for number in sorted(who_reads(int(LIST[name]["block"]))) if number in ready]
         pair = pair if len(pair) == 2 else ready[:2]
         if len(pair) < 2:
             waiting += 1
@@ -561,7 +568,7 @@ def next_part(reader, facts, many=1):
     if look:
         print("First the second look: %d lines of facts/again.csv have no word under `said` (README.md)." % look)
     gone = [row.cells.get("family", "") + "/" + row.cells.get("name", "") for row in table(beside.get("missing.csv", ""))[1]]
-    mine = [name for name, row in LIST.items() if int(row["block"]) and reader in PAIRS[(int(row["block"]) - 1) % len(PAIRS)]]
+    mine = [name for name, row in LIST.items() if int(row["block"]) and reader in who_reads(int(row["block"]))]
     left = many
     for place, name in enumerate(mine, 1):
         if not left:
@@ -606,7 +613,7 @@ def main(words):
     given = words[1 : words.index("--to")] if "--to" in words else words[1:]
     if words[:1] == ["check"] and given:
         return check(given)
-    if words[:1] == ["next"] and len(given) in (2, 3) and given[0].isdigit() and int(given[0]) in sum(PAIRS, ()) and re.fullmatch("[1-9]", (given + ["1"])[2]):
+    if words[:1] == ["next"] and len(given) in (2, 3) and given[0].isdigit() and int(given[0]) in READERS and re.fullmatch("[1-9]", (given + ["1"])[2]):
         return next_part(int(given[0]), given[1], int((given + ["1"])[2]))
     if words[:1] == ["compare"] and len(given) > 1:
         return compare(given, to)

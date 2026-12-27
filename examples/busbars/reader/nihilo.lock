@@ -26,11 +26,11 @@ sha256 = "718ebe968d30d0164f219d8701c1df6e2f31d9406fd2dd33aab4c1f8c7a4646e"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "33a7602e135db6d77f63f8e33fae822e4bb610c1458b4665e8ea984b5812324e"
+sha256 = "3e77f29fdb1ecf2511391b10a0bb9b9d4823bc548469fe168ff644d154497c32"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "1e5313cf3e48cc09d484b5cff6e52a15f1c458a2bc398ae9f683e5de95c9fb98"
+sha256 = "5fc950328deab542a04db62aa11b91ea01a5f92a24178ce12dfa16e16bf26bd8"
 
 [packages."my/line"]
 version = "1.0.0"

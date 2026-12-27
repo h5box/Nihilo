@@ -56,18 +56,19 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
         s->coming = 0;
         choose(p, s, 0);
     }
-}
-
-static bool i2c_start(nh_part *p, void *state, int port, bool read) {
-    i2c_switch *s = state;
-    (void)port, (void)read;
-    /* SCL is high at a START, and so has to be that of every branch. */
+    if (pin != PIN_SDA || high || !nh_level(p, PIN_SCL))
+        return;
+    /* A START. SCL is still high, and so has to be that of every branch. */
     for (int i = 0; i < CHANNELS && !s->told; i++)
         if (s->chosen >> i & 1 && !nh_level(p, clocks[i])) {
             s->told = true;
             nh_fault(p, "SC%d rests at %.1f V: this branch needs pull-ups of its own, for no more comes through", i,
                      nh_volts(p, clocks[i]));
         }
+}
+
+static bool i2c_start(nh_part *p, void *state, int port, bool read) {
+    (void)state, (void)port, (void)read;
     return nh_level(p, PIN_RESET);
 }
 

@@ -121,7 +121,7 @@ function listed() {
 
 function about() {
   const kinds = new Map(SETUP.joints.map((j) => [`${j.about} ${j.apart}`, j]));
-  const one = (j) => el("p", { textContent: `${j.about} ${j.apart == null ? words("unknown") : words("apart", { most: number(j.apart * DEGREES, 2) })}` });
+  const one = (j) => el("p", { textContent: `${j.about} ${j.apart === null ? words("unknown") : words("apart", { most: number(j.apart * DEGREES, 2) })}` });
   return el("details", { className: "about" }, el("summary", { textContent: words("about") }), ...[...kinds.values()].map(one), el("p", { textContent: words("stopped") }));
 }
 
@@ -395,7 +395,10 @@ function tellNumbers() {
   if (plan && !!stopped !== pressed) (pressed = !!stopped), write();
   supply.textContent = volts > 0 ? words("supply", { volts: number(volts, 1), amps: number(amps, 1) }) : "";
   beyond.hidden = who < 0;
-  if (who >= 0) beyond.textContent = words(what < 3 ? "beyond" : "trust", { joint: named(SETUP.joints[who].name), what: TEXTS[LANGUAGE].by[what], since: number(since, 2) });
+  if (who >= 0) {
+    const by = TEXTS[LANGUAGE].by[what], told = { joint: named(SETUP.joints[who].name), what: by, since: number(since, 2) };
+    beyond.textContent = words(by ? "beyond" : "less", told);
+  }
   rows.forEach((r, i) => {
     const at = HEAD + LINK * FILM.links.length + JOINT * i, [angle, , , share, warm] = latest.subarray(at, at + JOINT);
     r.value.textContent = r.show(angle * r.unit) + (warm >= 1 ? `  ${words("warm", { k: number(warm, 0) })}` : "");
