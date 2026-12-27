@@ -24,7 +24,7 @@ amplifier_gm,-,-,-,-,-,-
 power_gm,-,-,-,-,-,-
 overload,-,hiccup,-,-,-,1
 hiccup_wait,-,94,-,ms,-,13
-good_rise,-,-,-,-,-,-
+good_rise,-,95,-,%,-,11
 good_fall,90,93,95,%,-,7
 inductor,-,22,-,uH,vout=3.3V,17
 input_capacitor,2.2,2.2,-,uF,-,17
@@ -48,4 +48,4 @@ junction_most,-,-,150,C,-,5
 shutdown_temperature,-,170,-,C,-,8
 shutdown_release,-,158,-,C,-,8
 shutdown_hysteresis,-,-,-,-,-,-
-counts_from,-,-,-,-,pin=-,-
+counts_from,-,SW,-,-,pin=BOOT,5
