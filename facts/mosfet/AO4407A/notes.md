@@ -1,0 +1,9 @@
+- P-channel MOSFET: per forms.md §1.9, all voltages and currents are written unsigned with `least` as the smaller magnitude.
+- `amps` (12A) and `watts` (3.1W) at TA=25C have only one row each; Footnotes A and F state the current rating is based on `t <= 10s` RthetaJA (40C/W max, matching `(150-25)/40`).
+- `theta-ja` takes Steady State Typ `60C/W` (Max `75C/W`; `t <= 10s` is Typ `32C/W`, Max `40C/W`). Fig. 11 also prints `RthetaJA=75C/W`.
+- `SOIC-8` outline and recommended land pattern come from separate AOS document `PO-00004` Version `L` (no date printed on sheet; PDF CreationDate 2023-09-25).
+- `packing` is `-` because neither `AO4407A.pdf` nor `PO-00004` prints it; AOS's separate `tape_reel/SO8.pdf` (`SO7/SO8/SO8_EP Tape and Reel Data`) states `Unit Per Reel: 3000pcs` (330 mm reel).
+- No `ambient` range or Op Temp table is printed (`TJ, TSTG` = `-55` to `150C`).
+- `https://www.aosmd.com/res/data_sheets/AO4407A.pdf` 301-redirects to `https://www.aosmd.com/res/datasheets/AO4407A.pdf` (last-modified 2024-04-17).
+- Minor typos in p.1 text: "ultra-low low gate charge" and "RoHS and Halogen-Free Complaint".
+- No gate protection diode is shown or mentioned (`gate_diode=no`; p.1 symbol shows body diode only).

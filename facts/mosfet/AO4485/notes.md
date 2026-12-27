@@ -1,0 +1,9 @@
+- P-channel MOSFET: all voltages and currents recorded without minus signs per forms.md rule 1.9.
+- Main datasheet URL redirected 301 from /res/data_sheets/AO4485.pdf to /res/datasheets/AO4485.pdf (Rev 1.1: March 2024, no doc number).
+- Packing qty is not printed in AO4485.pdf (left as `-`); AOS product page lists Tape and Reel with a separate SO8 tape/reel PDF.
+- Steady-state TA=25C ratings on p.1: amps=10A (10s: 12A), watts=1.7W (10s: 3.1W), theta-ja=59C/W typ (max 75C/W; t<=10s: 31/40C/W) on 1in^2 2oz FR-4.
+- Ambient operating range is not separately given; source.csv ambient is `-` while limits.csv junction is -55C..150C (TJ, TSTG).
+- p.2 switching table Conditions cell prints VGS=-10V, VDS=-20V, ID=-10A spanning Qg(10V) and Qg(4.5V); Qg(4.5V) recorded at vgs=4.5V.
+- p.4 Fig. 7 curve states VDS=15V (omitted minus sign; differs from table VDS=-20V); Fig. 11 uses RthetaJA=75C/W (max steady-state).
+- Package outline & land pattern taken from AOS document_b PO-00004 Rev L (SO8.pdf linked on AO4485 product page, no date printed on sheet).
+- gate_diode=no: schematic on p.1 shows no gate protection diode and text mentions none.
