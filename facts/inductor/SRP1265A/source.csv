@@ -1,0 +1,32 @@
+item,value,case,ambient,packing,differs,page
+maker,Bourns,,,,,1
+title,SRP1265A Series - Shielded Power Inductors,,,,,1
+document,-,,,,,-
+revision,06/24,,,,,4
+date,06/24,,,,,4
+address,https://www.bourns.com/docs/product-datasheets/srp1265a.pdf,,,,,-
+sha256,30b470999b737a6350ce5b09a917a5f12090c2e0895a78ddc15285e3d44ec649,,,,,-
+pages,5,,,,,-
+number,SRP1265A-100M,SRP1265A,-55C..150C,reel 500,-,1
+number,SRP1265A-4R7M,SRP1265A,-55C..150C,reel 500,inductance=4.7uH,1
+number,SRP1265A-R15M,SRP1265A,-55C..150C,reel 500,inductance=0.15uH,1
+number,SRP1265A-R22M,SRP1265A,-55C..150C,reel 500,inductance=0.22uH,1
+number,SRP1265A-R33M,SRP1265A,-55C..150C,reel 500,inductance=0.33uH,1
+number,SRP1265A-R36M,SRP1265A,-55C..150C,reel 500,inductance=0.36uH,1
+number,SRP1265A-R47M,SRP1265A,-55C..150C,reel 500,inductance=0.47uH,1
+number,SRP1265A-R56M,SRP1265A,-55C..150C,reel 500,inductance=0.56uH,1
+number,SRP1265A-R68M,SRP1265A,-55C..150C,reel 500,inductance=0.68uH,1
+number,SRP1265A-R82M,SRP1265A,-55C..150C,reel 500,inductance=0.82uH,1
+number,SRP1265A-1R0M,SRP1265A,-55C..150C,reel 500,inductance=1.0uH,1
+number,SRP1265A-1R5M,SRP1265A,-55C..150C,reel 500,inductance=1.5uH,1
+number,SRP1265A-1R8M,SRP1265A,-55C..150C,reel 500,inductance=1.8uH,1
+number,SRP1265A-2R2M,SRP1265A,-55C..150C,reel 500,inductance=2.2uH,1
+number,SRP1265A-3R3M,SRP1265A,-55C..150C,reel 500,inductance=3.3uH,1
+number,SRP1265A-5R6M,SRP1265A,-55C..150C,reel 500,inductance=5.6uH,1
+number,SRP1265A-6R0M,SRP1265A,-55C..150C,reel 500,inductance=6.0uH,1
+number,SRP1265A-6R8M,SRP1265A,-55C..150C,reel 500,inductance=6.8uH,1
+number,SRP1265A-8R2M,SRP1265A,-55C..150C,reel 500,inductance=8.2uH,1
+number,SRP1265A-150M,SRP1265A,-55C..150C,reel 500,inductance=15uH,1
+number,SRP1265A-220M,SRP1265A,-55C..150C,reel 500,inductance=22uH,1
+number,SRP1265A-330M,SRP1265A,-55C..150C,reel 500,inductance=33uH,1
+number,SRP1265A-470M,SRP1265A,-55C..150C,reel 500,inductance=47uH,1

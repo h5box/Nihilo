@@ -1,0 +1,11 @@
+part,item,least,typical,most,unit,condition,page
+SRP1265A-100M,inductance,-,10,-,uH,f=100kHz v=1V; ta=25C,1
+SRP1265A-4R7M,inductance,-,4.7,-,uH,f=100kHz v=1V; ta=25C,1
+all,tolerance,-20,-,20,%,-,1
+SRP1265A-100M,resistance,-,13.2,16.5,mohm,ta=25C,1
+SRP1265A-4R7M,resistance,-,7,8.4,mohm,ta=25C,1
+all,saturation_drop,-,20,-,%,-,1
+all,heating_rise,-,40,-,C,-,1
+SRP1265A-100M,resonance,-,10,-,MHz,-,1
+SRP1265A-4R7M,resonance,-,17,-,MHz,-,1
+all,shield,-,yes,-,-,-,1

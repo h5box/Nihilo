@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+XAL4020-222MEC,amps,,-,5.5A,1
+XAL4020-102MEC,amps,,-,9.6A,1
+XAL4020-222MEC,peak-amps,,-,5.6A,1
+XAL4020-102MEC,peak-amps,,-,8.7A,1
+all,volts,,-,60V,1
+all,ambient,,-40C,125C,1

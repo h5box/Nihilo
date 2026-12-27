@@ -1,0 +1,20 @@
+part,what,pin,low,high,page
+all,esd-bus,,-,-,-
+all,absolute,VCC,-0.3V,6V,4
+all,absolute,V+,-0.3V,7V,4
+all,absolute,V-,-7V,0.3V,4
+all,absolute,C1+ C1- C2+ C2-,-,-,-
+all,absolute,DIN1 DIN2,-0.3V,6V,4
+all,absolute,RIN1 RIN2,-25V,25V,4
+all,absolute,DOUT1 DOUT2,-13.2V,13.2V,4
+all,absolute,ROUT1 ROUT2,-0.3V,-,4
+all,over-supply,ROUT1 ROUT2,-,0.3V,4
+all,operating,VCC,3V,5.5V,4
+all,operating,DIN1 DIN2,0V,5.5V,4
+all,operating,RIN1 RIN2,-25V,25V,4
+all,max,ROUT1 ROUT2,-,1.6mA,6
+all,watts,,-,-,-
+all,theta-ja,,-,108.2C/W,5
+all,junction,,-,150C,4
+all,ambient,,-40C,85C,4
+all,esd-hbm,,-,3000V,4

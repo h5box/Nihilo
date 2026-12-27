@@ -1,0 +1,8 @@
+- No document number is printed; `REV. 01/17` appears on page 2 (used as `revision`, `date` left `-`). Page 3 is Bourns's appended Legal Disclaimer Notice (`K2540 05/26R`).
+- `Operating Temperature` is `-40 °C to +125 °C (Temperature rise included)`, so at rated `Irms` (`40 °C` max rise) maximum ambient is `85 °C`.
+- `Test Voltage` (`1 V`) is a measurement condition, not a working voltage rating, so `volts` is `-`. Inductance is specified at `1 kHz`, while `Test Frequency` (`0.796 MHz` for `SRR1208-101YL`) applies to `Q Ref.` (`15`).
+- `Features` says `Available in E6 series`, but the Electrical Characteristics table lists 40 E12-spaced part numbers across three tolerance tiers (`M` ±20% for 2.5–27 µH, `Y` ±15% for 33–180 µH, `K` ±10% for 220–10000 µH).
+- Terminals are unnumbered and symmetric (`1=A`, `2=B`); each bottom terminal is notched in the middle, and `lead_width` (`5.0 ± 0.2 mm`) spans the full terminal tab. Terminals sit flush with the `12.7 ± 0.3 mm` body, so `span` equals `body_across`.
+- `Recommended Layout` omits `land_centres` and `land_outer`; left as `-` per rule 1. Only `land_inner` (`6.0 mm`), `land_length` (`4.0 mm`), and `land_width` (`7.0 mm`) are printed.
+- Inch equivalents of `± 0.2 mm` tolerances are printed as `± .007 in` (rounded down from `0.00787 in`); metric mm values are recorded.
+- `Storage Temperature` is `-40 °C to +125 °C`, `Resistance to Soldering Heat` is `260 °C for 5 sec.`, and `Materials` lists `Ferrite DR & RI core`, enameled copper wire, `LCP E4008` base, and `Cu/Ni/Sn` terminals.
