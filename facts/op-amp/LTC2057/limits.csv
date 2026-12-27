@@ -1,0 +1,17 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+all,absolute,V+,-,40V,2
+all,absolute,V-,-,-,-
+all,absolute,-IN +IN,-,-,-
+all,over-supply,-IN +IN,-,0.3V,2
+all,absolute,nSD SDCOM,-,-,-
+all,over-supply,nSD SDCOM,-,0.3V,2
+all,absolute,OUT,-,-,-
+all,operating,V+,4.75V,36V,1
+all,operating,V-,-,-,-
+all,operating,nSD SDCOM,-,-,-
+all,watts,,-,-,-
+all,theta-ja,,-,120C/W,2
+all,junction,,-,150C,2
+all,ambient,,-40C,125C,2
+all,esd-hbm,,-,-,-

@@ -1,0 +1,28 @@
+item,least,typical,most,unit,condition,page
+amplifiers,-,1,-,x,-,2
+offset,-,0.5,4,uV,-; vs=±2.5V,4
+offset_hot,-,-,-,-,-,-
+offset_drift,-,-,0.015,uV/C,-; vs=±2.5V -40C..125C,4
+bias_current,-,30,200,pA,-; vs=±2.5V,4
+common_low,-0.1,-,-,V,-; vs=±2.5V,4
+common_high,-,-,-1.5,V,-; vs=±2.5V,4
+gain,117,150,-,dB,rl=1kohm; vs=±2.5V,4
+bandwidth,-,1.5,-,MHz,-; vs=±2.5V,4
+slew,-,1.2,-,V/us,-; rising av=-1 rl=10kohm vs=±2.5V,4
+swing_low,-,0.2,15,mV,rl=-; no load vs=±2.5V,4
+swing_high,-,0.2,15,mV,rl=-; no load vs=±2.5V,4
+short_source,17,26,-,mA,-; vs=±2.5V,4
+short_sink,17,26,-,mA,-; vs=±2.5V,4
+output_ohms,-,-,-,-,-,-
+load_capacitance,-,-,-,-,-,-
+supply_current,-,0.8,1.70,mA,-; no load vs=±2.5V,4
+supply_current_of,-,all,-,-,-,4
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,2
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,V+,-,-,pin=+IN/-IN,2
+counts_from,-,V+,-,-,pin=nSD,2
+counts_from,-,V+,-,-,pin=SDCOM,2

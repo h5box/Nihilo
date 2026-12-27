@@ -1,0 +1,10 @@
+Source: Linear Technology 2057f (acquired by Analog Devices); `f` in `2057f` denotes final/initial release, so revision is `-`. p.32 prints `LT 0513` (May 2013) and copyright 2013; PDF metadata creation date is 2013-09-13.
+Both LCSC (C679259) and IC Components serve byte-identical PDFs (sha256 7c766266...33342). Reel quantities for `#TRPBF` are not printed (p.3 links externally).
+S8 pin 8 `SDCOM` is classified `analog` (differential shutdown reference, V- to V+-2V on p.22); pin 1 `nSD` is active-low differential shutdown (`nSD - SDCOM > 2V` ON, `< 0.8V` OFF; p.6 omits overbar in VSDL/VSDH rows, p.2/4/5/16/22 show overbar).
+Absolute max on p.2 lists `V- - 0.3V` to `V+ + 0.3V` for `-IN`, `+IN`, `nSD`, `SDCOM` (`over-supply` / `counts_from` capture `+0.3V` above `V+`; lower bound `V- - 0.3V` cannot be expressed against ground).
+Diff input limits on p.2: `-IN - +IN` ±6V, `nSD - SDCOM` -0.3V to 5.3V (operating p.22 Table 2: -0.2V to 5.2V); input currents ±10mA max. `OUT` has indefinite short-circuit duration; no abs-max voltage or output-current rating is printed.
+Electrical values use p.4 (`VS = ±2.5V`, first printed LTC2057 table); p.5 (`±15V`) differs (e.g. `V_OS` 4.5uV max, `A_VOL` 128/130 min dB at 10kohm, `I_SC` 19/30mA, `SR_RISE` 1.3V/us, `I_S` 0.88mA typ / 1.83mA max -40..125C). p.6 is `LTC2057HV` only.
+Slew rate is asymmetric: p.4 lists `SR_RISE` 1.2V/us first (entered in `slew`), while `SR_FALL` is 0.45V/us (also quoted on p.1 headline and p.5).
+Swing rows on p.4 give `No Load`, `1mA`, `5mA` (no `R_L`); entered `No Load` (`0.2/15mV` both ways). At 1mA: 35/90mV low, 50/115mV high; at 5mA: 180/415mV low, 250/535mV high (all max -40..125C).
+`supply_current` uses 25C typ (0.8mA) and H-grade -40..125C max (1.70mA); 25C max is 1.21mA and I-grade max is 1.50mA. Shutdown current at ±2.5V is 2.5uA typ / 6.5uA max (-40..125C). Package is single-amp so `all` = `one`.
+p.31 S8 recommended solder pad layout (LTC DWG 05-08-1610 Rev G, `SO8 REV G 0212`) prints inches only (no mm); copied verbatim in `in`. `load_capacitance` has curves only (p.14); `output_ohms` has closed-loop impedance curves only (p.11).
