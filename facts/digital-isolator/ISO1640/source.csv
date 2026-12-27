@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,ISO164x Hot-Swappable Bidirectional I2C Isolators with Enhanced EMC and GPIOs,,,,,1
+document,SLLSFC2D,,,,,1
+revision,D,,,,,1
+date,DECEMBER 2020 - REVISED SEPTEMBER 2021,,,,,1
+address,https://www.ti.com/lit/ds/symlink/iso1640.pdf,,,,,-
+sha256,cba68d7fd459a3dfd59ffdbb70cbcd47f95aeb134498b9104c1929686c1a936c,,,,,-
+pages,58,,,,,-
+number,ISO1640BDR,SOIC-8,-40C..125C,reel 3000,-,47
+number,ISO1641BDR,SOIC-8,-40C..125C,reel 3000,forward=1 both_ways=1,47

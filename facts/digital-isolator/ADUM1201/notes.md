@@ -1,0 +1,10 @@
+Rev. K (D04642-0-9/16(K), 9/2016) from laskakit.cz was read because analog.com (which lists Rev. L, 10/2025) timed out / blocked curl.
+Rev. K omits packing quantities for -RL7 and tube options (packing=- in source.csv).
+No theta-ja, watts, junction/junction_most, esd-hbm voltage, or land pattern are printed in Rev. K; Table 8 (p. 19) gives side-specific theta_JCI=46 C/W (Side 1, underside center) and theta_JCO=41 C/W (Side 2), left out of theta_jc_bottom since R-8 has no exposed pad.
+Table 11 (p. 20) safety-limiting values (TS=150 C, IS1=160 mA, IS2=170 mA) and Table 13 storage TST=-55..150 C are not operating or max junction temperatures.
+max output current is 4 mA from the guaranteed VOL test current (Table 2, p. 6; same in Table 1, p. 4); Table 13 (p. 21) lists -11..+11 mA average output current as absolute maximum.
+output_low (0.0 V typ, 0.1 V max) and output_high (0.1 V max below supply) use the first printed 5 V row (20 uA, Table 1, p. 4); at 4 mA, VOL is 0.2 V typ / 0.4 V max and VOH is VDD-0.5 V min (4.8 V typ at 5 V).
+data_rate is printed as "Maximum Data Rate" in the MIN column (1 Mbps AR, 10 Mbps BR, Table 1, pp. 4-5); at 10 Mbps and 5 V, BR draws 2.8 mA typ / 3.5 mA max per side (current_1/current_2 use the lowest rate printed, DC to 2 Mbps).
+working_voltage is 400 V rms basic insulation (CSA/IEC 60950-1 and CQC, Table 9, p. 19); Table 9 also prints 800 V rms functional, 560 V peak VDE reinforced, and Table 14 (p. 21) gives 565 V peak bipolar AC for 50-year lifetime. CQC prints "(588 V peak)" for 400 V rms, an apparent misprint vs CSA "566 peak".
+input_high/input_low (0.7/0.3 xVCC) stand in MIN/MAX columns despite the heading "Threshold" (Tables 1-2, pp. 4, 6; same in Table 3 mixed mode, p. 9); VIA and VOB are on Side 2 (count from VDD2), VIB and VOA on Side 1 (count from VDD1).
+Ordering guide (pp. 27-28) includes Z (RoHS) and W (automotive, -40..125 C, 3.0..5.5 V supply, Tables 4-7) variants plus ADuM1200* (2/0 channels) in the same R-8 case; Table 6 (p. 15) header has a stray "3 V/5 V operation;" fragment.

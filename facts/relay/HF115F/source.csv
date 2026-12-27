@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,"Xiamen Hongfa Electroacoustic Co., Ltd.",,,,,9
+title,HF115F MINIATURE HIGH POWER RELAY,,,,,1
+document,-,,,,,-
+revision,2.01,,,,,1
+date,2023,,,,,1
+address,https://media.onlinecomponents.com/upload/globalresourcefiles/hongfa%20-%20hf115f.pdf,,,,,-
+sha256,724e336c4a0df4491da45381dc44784ebb538fe513aafe1efabaa56853fe0c02,,,,,-
+pages,9,,,,,-
+number,HF115F/005-1ZS3,PCB-8_29x12.7x15.7,-40C..85C,-,-,3
+number,HF115F/012-1ZS3,PCB-8_29x12.7x15.7,-40C..85C,-,coil_voltage=12V,3
+number,HF115F/024-1ZS3,PCB-8_29x12.7x15.7,-40C..85C,-,coil_voltage=24V,3

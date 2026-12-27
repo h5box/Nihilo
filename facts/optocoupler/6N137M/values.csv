@@ -1,0 +1,23 @@
+item,least,typical,most,unit,condition,page
+channels,-,1,-,x,-,1
+output,-,open-collector,-,-,-,1
+transfer,-,-,-,%,if=- vce=-,-
+light_voltage,-,1.45,1.80,V,if=10mA; typ 25C max 0C..70C,5
+light_curve,-,1.31,-,V,if=1mA; Fig 3 TA not printed,7
+light_curve,-,1.36,-,V,if=5mA; Fig 3 TA not printed,7
+light_curve,-,1.44,-,V,if=20mA; Fig 3 TA not printed,7
+light_reverse,-,-,5.0,V,-,4
+light_threshold,-,3,5,mA,vcc=5.5V vo=0.6V ve=2.0V iol=13mA,5
+saturation,-,0.4,0.6,V,if=5mA ic=13mA; VOL at vcc=5.5V ve=2.0V,5
+dark_current,-,-,100,uA,vce=5.5V; IOH at vcc=5.5V if=250uA ve=2.0V,5
+rise_time,-,30,-,ns,rl=350ohm; cl=15pF vcc=5V if=7.5mA,5
+fall_time,-,10,-,ns,rl=350ohm; cl=15pF vcc=5V if=7.5mA,5
+delay_on,-,40,100,ns,rl=350ohm cl=15pF vcc=5V if=7.5mA; tPHL min 25ns at 25C,5
+delay_off,-,40,100,ns,rl=350ohm cl=15pF vcc=5V if=7.5mA; tPLH min 20ns at 25C,5
+peak_current,-,-,-,A,-,-
+supply_voltage,4.5,-,5.5,V,-,4
+supply_current,-,8,13,mA,vcc=5.5V; ICCL at if=10mA ve=0.5V vo=open,5
+common_mode,-,10000,-,V/us,vcc=5V if=0mA rl=350ohm; vcm=50Vpeak 25C CMH,6
+isolation,5000,-,-,V,;rms 1min 50Hz,6
+working_voltage,-,-,890,V,;peak VIORM DIN EN/IEC 60747-5-5,3
+creepage,8.0,-,-,mm,;external,3

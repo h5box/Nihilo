@@ -1,0 +1,10 @@
+Only ISO1640BDR and ISO1641BDR (D-8) are in source.csv; .A/G4 plating variants are omitted and DW-16 parts (ISO1640DWR-ISO1644DWR) are a different case. Addendum p47 is dated 6-Feb-2026 while SLLSFC2D is revised Sep 2021.
+On ISO1641BDR, Table 5-1 marks SCL1/SCL2 as I/O in the shared column, but descriptions, Fig 5-2/8-2, and p14/p20 footnote 1 confirm SCL1 is input-only (`input`) and SCL2 is open-drain output-only (`open-drain`).
+`absolute` high for SDA1/SCL1/SDA2/SCL2 is `-` with `over-supply` 0.5V (VCCX + 0.5 V); footnote (3) p8 allows 0 V < SDAx, SCLx < 6 V during powered-off hotswap.
+`max` uses recommended IOL1 (3.5 mA) and IOL2 (50 mA), both with MIN 0.5 mA; abs max DC current (p8) is 20 mA (side 1) and 100 mA (side 2).
+`watts` uses D-8 safety limiting power PS = 1176 mW (TA=25C, TJ=150C, p13); §6.5 Power Ratings (p10) lists active PD = 96 mW (ISO1640) / 87 mW (ISO1641) at 5.5 V, 1.7 MHz, TJ=150C.
+`rest_level` is `-` because Table 8-2 (p34) gives Z (high impedance) for unpowered I2C outputs rather than high or low; Table 8-3 default-low applies only to ISO1642/3/4 GPIOs.
+`data_rate` is 1.7 Mbit/s from §9.1.1 (p35, which calls 1.7 Mbps "fast mode plus"; p30 says fast-mode plus is 1 Mbps); §6.3 (p9) gives fMAX = 1.7 MHz.
+`delay`/`distortion` at 4.5-5.5 V take first-printed tPLH1-2 (21/28 ns) and PWD1-2 (30/45 ns); others on p20 are tPHL1-2 51/70 ns, tPLH2-1 51/57 ns, tPHL2-1 60/88 ns, PWD2-1 10/34 ns.
+`current_1`/`current_2` take static inputs-GND lines (no rate printed); inputs-VCC idle is 3/4.1 mA and 2.8/3.6 mA (ISO1640), 2.5/3.2 mA and 2.8/3.6 mA (ISO1641). `output_low` takes VOL1 (side 1, raised against latch-up, N/A to ISO1641 SCL1); side 2 VOL2 is 0.4 V max at 0.5-50 mA (p14).
+`input_high`/`input_low` come from §6.3 (p9); §6.9 (p14) also gives thresholds VILT1 480-560 mV, VIHT1 520-620 mV, VILT2 0.3-0.4 x VCC2, VIHT2 0.4-0.5 x VCC2. `working_voltage` is 450 VRMS (VDE, p11; CSA 400 V, TUV 300/400 V, CQC 250 V on p13); HBM bus pins are 10 kV (side 1) / 14 kV (side 2) and IEC 61000-4-2 contact is 8 kV.

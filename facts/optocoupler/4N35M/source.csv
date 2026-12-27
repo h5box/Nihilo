@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,6-Pin General Purpose Phototransistor Optocouplers,,,,,1
+document,4N37M/D,,,,,1
+revision,2,,,,,1
+date,"September, 2021",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/4n37m-d.pdf,,,,,-
+sha256,d3f8c7d3fa4bf159cfa43dc4b43ef0f9cf3c82f98230fb50c489c48d5b7ef3af,,,,,-
+pages,12,,,,,-
+number,4N35SM,PDIP6-646BY,-40C..100C,tube 50,-,8
+number,4N35SR2M,PDIP6-646BY,-40C..100C,reel 1000,-,8
+number,4N25SM,PDIP6-646BY,-40C..100C,tube 50,transfer=20%,8
+number,4N25SR2M,PDIP6-646BY,-40C..100C,reel 1000,transfer=20%,8
+number,4N25SVM,PDIP6-646BY,-40C..100C,tube 50,transfer=20%; DIN EN/IEC60747-5-5 option,8
+number,4N25SR2VM,PDIP6-646BY,-40C..100C,reel 1000,transfer=20%; DIN EN/IEC60747-5-5 option,8

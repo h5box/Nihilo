@@ -1,0 +1,27 @@
+part,item,least,typical,most,unit,condition,page
+all,contact_form,-,1c,-,-,-,3
+all,latching,-,no,-,-,-,1
+HF115F/005-1ZS3,coil_voltage,-,5,-,V,-,1
+HF115F/012-1ZS3,coil_voltage,-,12,-,V,-,1
+HF115F/024-1ZS3,coil_voltage,-,24,-,V,-,1
+HF115F/005-1ZS3,coil_ohms,-,62,-,ohm,-; ta=23C ±10%,1
+HF115F/012-1ZS3,coil_ohms,-,360,-,ohm,-; ta=23C ±10%,1
+HF115F/024-1ZS3,coil_ohms,-,1440,-,ohm,-; ta=23C ±10%,1
+all,coil_power,-,400,-,mW,-,1
+HF115F/005-1ZS3,pull_in,-,-,3.50,V,-; ta=23C,1
+HF115F/012-1ZS3,pull_in,-,-,8.40,V,-; ta=23C,1
+HF115F/024-1ZS3,pull_in,-,-,16.80,V,-; ta=23C,1
+HF115F/005-1ZS3,drop_out,0.5,-,-,V,-; ta=23C,1
+HF115F/012-1ZS3,drop_out,1.2,-,-,V,-; ta=23C,1
+HF115F/024-1ZS3,drop_out,2.4,-,-,V,-; ta=23C,1
+HF115F/005-1ZS3,coil_most,-,-,7.5,V,-; short period of time,1
+HF115F/012-1ZS3,coil_most,-,-,18,V,-; short period of time,1
+HF115F/024-1ZS3,coil_most,-,-,36,V,-; short period of time,1
+all,contact_ohms,-,-,100,mohm,-; at 1A 6VDC initial,1
+all,switch_dc,-,-,-,A,v=-,-
+all,switch_ac,-,16,-,A,v=250V; resistive load,1
+all,operate_time,-,-,15,ms,-; at nominal coil voltage,1
+all,release_time,-,-,8,ms,-; at nominal coil voltage,1
+all,load_least,-,-,-,A,v=-,-
+all,cycles_loaded,-,100000,-,x,-; 1H3B type AgNi NO 16A 250VAC res. room temp. 1s on 9s off,1
+all,cycles_free,-,10000000,-,x,-,1
