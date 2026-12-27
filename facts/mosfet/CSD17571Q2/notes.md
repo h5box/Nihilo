@@ -1,0 +1,8 @@
+- Dual bottom pads: Drain `EP` (`D1=0.950 x E1=1.000` nom, land `1.050 x 1.100`, recorded in `case.csv`) plus Source `EP2` (`D2=0.300 x E2+E3=0.750` nom on p.8; land height `0.85`, gaps `0.174` to pin 4 and `0.366` to pin 3 on p.9; land width unprinted, aligns visually with `0.400`).
+- `CSD17571Q2.B` and `CSD17571Q2G4.B` (p.11, same WSON-6/NIPDAU) omitted per TI `.B`/`G4` suffix rule.
+- `amps` is `7.6A` (`1 in2` Cu, `TA=25 C`, matching `PD=2.5W`); p.1 also lists `22A (Package Limit)` under `TA=25 C`, and no `TC=25 C` table rating exists so `case_amps`/`case_amps_package` are `-`.
+- `RthetaJA` differs across the datasheet: p.1 Abs Max footnote `(1)` says `50 C/W` (`1 in2` Cu), p.3 Sec. 5.2 & p.4 give `MAX 65 C/W` (`1 in2` Cu, used here), p.4 gives `MAX 235 C/W` (min Cu), and Fig. 1/10 give `Typical 190 C/W`.
+- `gate_diode` is `no`: p.1 schematic shows only the D-S body diode; Sec. 6.2 (p.7) only gives standard ESD handling caution ("limited built-in ESD protection").
+- Fig. 12 (p.6) labels the x-axis `TA - AmbientTemperature`, though current starts at ~`21.5 A` (`22 A` package limit) rather than `7.6 A`.
+- `on_ohms_hot`, `plateau`, `diode_current`, and `theta_jl` are absent from tables (Fig. 7/8 give curves for hot `RDS(on)`).
+- `Q2` package dims (p.8) list `TYP` without tolerance for `D`, `E`, `D2`, `E2`, `E3`, `K*`; `land_centres` is unprinted on p.9.

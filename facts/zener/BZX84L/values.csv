@@ -1,0 +1,14 @@
+part,item,least,typical,most,unit,condition,page
+BZX84C3V3LT1G,zener,3.1,3.3,3.5,V,iz=5mA,3
+BZX84C3V3LT1G,slope,-,-,95,ohm,iz=5mA,3
+BZX84C3V3LT1G,knee,-,-,600,ohm,iz=1mA,3
+BZX84C3V3LT1G,reverse,-,-,5,uA,vr=1V,3
+all,forward,-,-,0.90,V,if=10mA,3
+BZX84C3V3LT1G,drift,-3.5,-,0,mV/C,-; iz=5mA,3
+BZX84C3V3LT1G,capacitance,-,-,450,pF,-; vr=0V f=1MHz,3
+BZX84C12LT1G,zener,11.4,12,12.7,V,iz=5mA,3
+BZX84C12LT1G,slope,-,-,25,ohm,iz=5mA,3
+BZX84C12LT1G,knee,-,-,150,ohm,iz=1mA,3
+BZX84C12LT1G,reverse,-,-,0.1,uA,vr=8V,3
+BZX84C12LT1G,drift,6.0,-,10.0,mV/C,-; iz=5mA,3
+BZX84C12LT1G,capacitance,-,-,130,pF,-; vr=0V f=1MHz,3

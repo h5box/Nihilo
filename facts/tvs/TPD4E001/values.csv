@@ -1,0 +1,14 @@
+item,least,typical,most,unit,condition,page
+direction,-,one,-,-,-,7
+lines,-,4,-,x,-,1
+breakdown,11,-,-,V,it=10mA,5
+clamp,-,-,-25,V,ipp=10A pulse=hbm; negative transient (positive is VCC+25),5
+clamp,-,-,-60,V,ipp=24A pulse=iec-contact; negative transient (positive is VCC+60),5
+clamp,-,-,-100,V,ipp=45A pulse=iec-air; negative transient (positive is VCC+100),5
+clamp,-,17,-,V,ipp=5A pulse=8/20us; positive transient,5
+pulse_power,-,-,100,W,pulse=8/20us,4
+reverse,-,-,1,nA,vr=0V..5.5V; Vi/o=GND to VCC at VCC=5V+/-10%,5
+capacitance,-,1.5,-,pF,vr=2.5V; VCC=5V bias=VCC/2 f=10MHz,5
+capacitance_curve,-,-,-,-,-,-
+forward,0.65,-,0.95,V,if=10mA,5
+dynamic_ohms,-,-,-,-,-,-

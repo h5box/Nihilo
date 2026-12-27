@@ -1,0 +1,9 @@
+- SOT-23 (Case 318 Issue AV, doc 98ASB42226B, 01 DEC 2026, Style 8) has pad 1 A, pad 2 NC, pad 3 K (not pad 1 K).
+- Maximum Ratings note 1: FR-5 board (1.0 x 0.75 x 0.62 in, likely typo for 0.062 in): PD 250 mW, RthJA 500 C/W; Alumina substrate (0.4 x 0.3 x 0.024 in, smaller area but higher rating): PD 300 mW, RthJA 417 C/W. Used FR-5 board (first printed, standard PCB board, matches 250 mW title).
+- ESD HBM on p1 is Class 3 (> 16 kV), entered as high 16kV.
+- No ambient Op Temp range or IZM is printed; junction/storage TJ, Tstg is -65 to +150 C.
+- Dynamic impedance at 1 mA is labeled ZZT2 @ IZT2=1 mA (Max) and recorded under knee; VZ2/VZ3/ZZT3 @ 20 mA are not in the form.
+- Table p3 prints drift unit as mV/k (Kelvin, matching mV/C in Figs 1-2); C and VF are Max values per p2 symbol table.
+- Case drawing prints e = 1.78/1.90/2.04 mm between pins 1 and 2; pitch 0.95 mm comes from the recommended footprint on p9.
+- source.csv omits combined shorthand entries (e.g. BZX84C4V7LT1/T3G, T3G on BZX84B9V1LT1G), SZ-prefix footnote, and -NC xxx placeholders on p7.
+- B-series rows on p4 differ from C-series in tighter VZ tolerance, written as VZ min..max in differs.

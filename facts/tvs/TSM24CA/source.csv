@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TSM24CA ±24V Low Capacitance Surge Diode for Industrial Networks in SOT-23 Package,,,,,1
+document,SLVSH75A,,,,,1
+revision,A,,,,,1
+date,AUGUST 2023 – REVISED JANUARY 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tsm24ca.pdf,,,,,-
+sha256,0baa754fbbba65f45481f196744b8b47c435810350fb7597d1868a9c4e2dc9a9,,,,,-
+pages,16,,,,,-
+number,TSM24CADBZR,SOT-23-3,-55C..150C,reel 3000,-,9

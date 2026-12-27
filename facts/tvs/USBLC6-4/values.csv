@@ -1,0 +1,12 @@
+item,least,typical,most,unit,condition,page
+direction,-,one,-,-,-,1
+lines,-,4,-,x,-,1
+breakdown,6,-,10,V,it=1mA; between VBUS and GND,2
+clamp,-,-,12,V,ipp=1A pulse=8/20us; any I/O to GND,2
+clamp,-,-,17,V,ipp=5A pulse=8/20us; any I/O to GND,2
+pulse_power,-,130,-,W,pulse=8/20us,1
+reverse,-,10,150,nA,vr=5.25V,2
+capacitance,-,3,4,pF,vr=1.65V; I/O to GND,2
+capacitance_curve,-,-,-,F,-,-
+forward,-,-,0.86,V,if=10mA,2
+dynamic_ohms,-,0.5,-,ohm,-; clamping diode typical Rd in Sec. 2.1,4

@@ -1,0 +1,8 @@
+- `source.csv` `ambient` is `-55C..150C` from Addendum-Page 1 Op temp (p.9), contradicting Sec. 5.1/5.4 `T_A` `-40..125 C` (p.4); `tvs` has no `ambient` limit row.
+- `TSM24CADBZR.B` (p.9, same package/finish NIPDAU) is omitted per TI `.B` suffix rule; `TSM24CA-Q1` is referenced only as another qualified version.
+- Table 4-1 (p.3) names both pins 1 and 2 `IO` (bidirectional; one connects to the line, the other to GND) and pin 3 `NC` (leave floating).
+- `VRWM` is `-24 V` min to `24 V` max (p.5); `standoff` records `high=24V` per form rule.
+- `VBR` is measured at `10 mA` sweeping up, before snapback latch-in (p.5 footnote 1).
+- `VCLAMP` (p.5) carries superscript `(3)` with no footnote `(3)` printed; footnote `(2)` (`8/20 us` waveform) is unused on p.5.
+- `peak-amps` (`30A`) and `pulse_power` (`1200W`) are `8/20 us` ratings at `25 C` (p.4); no `10/1000 us`, steady `watts`, `junction`, `forward`, or `dynamic_ohms` value is printed.
+- `capacitance_curve` is `-` because `CLINE` is tabulated on p.5 (Fig. 5-2 p.6 runs ~11.45 pF at 0 V to ~10.45 pF at 24 V); `body_across`/`body_along` exclude mold flash (up to 0.25 mm/side).

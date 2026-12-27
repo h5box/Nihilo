@@ -1,0 +1,54 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,Zener Voltage Regulators,,,,,1
+document,BZX84C2V4LT1/D,,,,,1
+revision,24,,,,,1
+date,"November, 2026",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/bzx84c2v4lt1-d.pdf,,,,,-
+sha256,43b60b5310c3b0bd3ff55b55d04dccf89ca9ef70c84d0d37f0853084fae0e321,,,,,-
+pages,11,,,,,-
+number,BZX84C3V3LT1G,SOT-23,-,reel 3000,-,3
+number,BZX84C12LT1G,SOT-23,-,reel 3000,zener=12V,3
+number,BZX84C2V4LT1G,SOT-23,-,reel 3000,zener=2.4V,3
+number,BZX84C2V7LT1G,SOT-23,-,reel 3000,zener=2.7V,3
+number,BZX84C3V0LT1G,SOT-23,-,reel 3000,zener=3V,3
+number,BZX84C3V6LT1G,SOT-23,-,reel 3000,zener=3.6V,3
+number,BZX84C3V9LT1G,SOT-23,-,reel 3000,zener=3.9V,3
+number,BZX84C4V3LT1G,SOT-23,-,reel 3000,zener=4.3V,3
+number,BZX84C7V5LT1G,SOT-23,-,reel 3000,zener=7.5V,3
+number,BZX84C8V2LT1G,SOT-23,-,reel 3000,zener=8.2V,3
+number,BZX84C10LT1G,SOT-23,-,reel 3000,zener=10V,3
+number,BZX84C11LT1G,SOT-23,-,reel 3000,zener=11V,3
+number,BZX84C13LT1G,SOT-23,-,reel 3000,zener=13V,3
+number,BZX84C16LT1G,SOT-23,-,reel 3000,zener=16V,3
+number,BZX84C20LT1G,SOT-23,-,reel 3000,zener=20V,3
+number,BZX84C22LT1G,SOT-23,-,reel 3000,zener=22V,3
+number,BZX84C24LT1G,SOT-23,-,reel 3000,zener=24V,3
+number,BZX84C27LT1G,SOT-23,-,reel 3000,zener=27V,3
+number,BZX84C30LT1G,SOT-23,-,reel 3000,zener=30V,3
+number,BZX84C36LT1G,SOT-23,-,reel 3000,zener=36V,3
+number,BZX84C39LT1G,SOT-23,-,reel 3000,zener=39V,3
+number,BZX84C43LT1G,SOT-23,-,reel 3000,zener=43V,3
+number,BZX84C47LT1G,SOT-23,-,reel 3000,zener=47V,3
+number,BZX84C51LT1G,SOT-23,-,reel 3000,zener=51V,3
+number,BZX84C56LT1G,SOT-23,-,reel 3000,zener=56V,3
+number,BZX84C62LT1G,SOT-23,-,reel 3000,zener=62V,3
+number,BZX84C68LT1G,SOT-23,-,reel 3000,zener=68V,3
+number,BZX84C75LT1G,SOT-23,-,reel 3000,zener=75V,3
+number,BZX84B3V3LT1G,SOT-23,-,reel 3000,zener=3.23V..3.37V,4
+number,BZX84B4V7LT1G,SOT-23,-,reel 3000,zener=4.61V..4.79V,4
+number,BZX84B5V1LT1G,SOT-23,-,reel 3000,zener=5.00V..5.20V,4
+number,BZX84B5V6LT1G,SOT-23,-,reel 3000,zener=5.49V..5.71V,4
+number,BZX84B6V2LT1G,SOT-23,-,reel 3000,zener=6.08V..6.32V,4
+number,BZX84B6V8LT1G,SOT-23,-,reel 3000,zener=6.66V..6.94V,4
+number,BZX84B7V5LT1G,SOT-23,-,reel 3000,zener=7.35V..7.65V,4
+number,BZX84B8V2LT1G,SOT-23,-,reel 3000,zener=8.04V..8.36V,4
+number,BZX84B9V1LT1G,SOT-23,-,reel 3000,zener=8.92V..9.28V,4
+number,BZX84B10LT1G,SOT-23,-,reel 3000,zener=9.8V..10.2V,4
+number,BZX84B12LT1G,SOT-23,-,reel 3000,zener=11.8V..12.2V,4
+number,BZX84B15LT1G,SOT-23,-,reel 3000,zener=14.7V..15.3V,4
+number,BZX84B16LT1G,SOT-23,-,reel 3000,zener=15.7V..16.3V,4
+number,BZX84B18LT1G,SOT-23,-,reel 3000,zener=17.6V..18.4V,4
+number,BZX84B22LT1G,SOT-23,-,reel 3000,zener=21.6V..22.4V,4
+number,BZX84B24LT1G,SOT-23,-,reel 3000,zener=23.5V..24.5V,4
+number,BZX84B27LT1G,SOT-23,-,reel 3000,zener=26.5V..27.5V,4
