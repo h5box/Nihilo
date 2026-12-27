@@ -1,0 +1,9 @@
+part,item,least,typical,most,condition,page
+OHM3W-1L0,resistance,-,1mohm,-,-,1
+all,tolerance,-1%,-,1%,-,1
+all,drift,-75ppm/C,-,75ppm/C,-,1
+all,rated_temperature,-,70C,-,-,1
+all,rated_where,-,terminal,-,-,1
+all,derating_end,-,170C,-,-,1
+all,overload_watts,-,15W,-,-,1
+all,overload_time,-,5s,-,-,1

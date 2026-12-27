@@ -5,6 +5,7 @@ The tables in examples/ are of invented parts. Whether the packages compile and 
 `cargo test -p nihilo --test packages tables_become_packages`."""
 
 import contextlib
+import csv
 import io
 import math
 import os
@@ -17,6 +18,8 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import case  # noqa: E402
+import current_sense_amplifier  # noqa: E402
+import ntc  # noqa: E402
 import parts  # noqa: E402
 import step_down  # noqa: E402
 from logic import level, line_through  # noqa: E402
@@ -388,6 +391,47 @@ class Tables(unittest.TestCase):
         text = written(os.path.join(EXAMPLES, "op-amp/AMP36"))["package.nhl"]
         with Changed("op-amp/AMP36", "values.csv", "all,swing_low", "all,swing_low,-,1mV,2mV,rl=open,3\nall,swing_low") as home:
             self.assertEqual(written(home)["package.nhl"], text)
+
+    def test_a_thermistor_follows_its_table(self):
+        """At 60 C, which its table does not have, Steinhart and Hart's equation gives 2.4901 kohm: the table was made by it."""
+        a, b, c = 1.1244e-3, 2.3476e-4, 0.8553e-7
+        low, high = 1.0, 20.0
+        for _ in range(100):
+            middle = (low + high) / 2
+            low, high = (middle, high) if a + b * middle + c * middle ** 3 < 1 / 333.15 else (low, middle)
+        there = math.exp(low)
+        low, high = 1.0, 20.0
+        for _ in range(100):
+            middle = (low + high) / 2
+            low, high = (middle, high) if a + b * middle + c * middle ** 3 < 1 / 298.15 else (low, middle)
+        rows = list(csv.DictReader(io.StringIO(written(os.path.join(EXAMPLES, "ntc/WARM10K"))["warm10k.csv"])))
+        own = ntc.share(60.0, *(float(rows[0][name]) for name in ("beta", "bend", "twist")))
+        self.assertAlmostEqual(own / (there / math.exp(low)), 1, delta=0.002)
+        # Another material has no part in that table: from its B value alone.
+        self.assertEqual([float(rows[1][name]) for name in ("beta", "bend", "twist")], [4050, 0, 0])
+
+    def test_a_loss_becomes_a_resistance(self):
+        """tan = 2 pi f C R: 0.1 at 120 Hz and 1000 uF are 133 mohm."""
+        text = written(os.path.join(EXAMPLES, "aluminium-capacitor/CAN63"))["package.nhl"]
+        self.assertAlmostEqual(number(re.search(r"esr (\S+)", text.split("model {")[1]).group(1)), 0.1 / (2 * math.pi * 120 * 1e-3), delta=5e-4)
+        self.assertIn("no series resistance", text)
+
+    def test_wires_get_holes(self):
+        """7.5 mm between wires of 0.8 mm: holes of 1.1 mm, pin 1 with a square pad; and a body that is as thick as the document has it."""
+        text = written(os.path.join(EXAMPLES, "aluminium-capacitor/CAN63"))["package.nhl"]
+        self.assertIn("pad 1 tht rect 1.8mm x 1.8mm at -3.75mm 0mm drill 1.1mm", text)
+        self.assertIn("pad 2 tht oval 1.8mm x 1.8mm at 3.75mm 0mm drill 1.1mm", text)
+        with Changed("aluminium-capacitor/CAN63", "case.csv", "body_across,-,16", "body_across,-,9") as home:
+            self.assertIn("body 16mm x 9mm x 27mm", written(home)["package.nhl"])
+
+    def test_what_measures_a_current_knows_its_pins(self):
+        for raw, what in (("IN+", ("plus", 0)), ("RS-", ("minus", 0)), ("VIN+", ("plus", 0)), ("IN2-", ("minus", 1)), ("INP", ("plus", 0)), ("RSN", ("minus", 0)), ("OUT", ("out", 0)),
+                          ("VOUT2", ("out", 1)), ("REF", ("ref", 0)), ("VREF2", ("ref", 1)), ("EN", (None, None)), ("SHDN", (None, None))):
+            self.assertEqual(current_sense_amplifier.role(raw), what, raw)
+        # Its reference is the middle between both, and nothing else.
+        self.assertIn("sense amplifier INP INN OUT middle VP GND", written(os.path.join(EXAMPLES, "current-sense-amplifier/PHASE80"))["package.nhl"])
+        with Changed("current-sense-amplifier/PHASE80", "values.csv", "output_kind,-,voltage", "output_kind,-,current") as home:
+            self.assertRaises(Missing, written, home)
 
     def test_the_legs_of_a_shell_have_no_say_where_the_middle_is(self):
         text = written(os.path.join(EXAMPLES, "connector/SHELL4"))["package.nhl"]

@@ -1,0 +1,14 @@
+part,item,least,typical,most,condition,page
+all,amplifiers,-,1x,-,-,1
+all,gain,-,50V/V,-,-,1
+all,output_kind,-,voltage,-,-,1
+all,both_ways,-,yes,-,-,1
+all,gain_error,-1%,-,1%,-,1
+all,common_low,-5V,-,-,-,1
+all,common_high,-,-,80V,-,1
+all,common_rejection,-,110dB,-,-,1
+all,offset,-25uV,5uV,25uV,-,1
+all,bandwidth,-,400kHz,-,-,1
+all,swing_low,-,-,10mV,rl=10kohm,1
+all,swing_high,-,50mV,200mV,rl=10kohm,1
+all,supply_current,-,1.8mA,2.6mA,-,1
