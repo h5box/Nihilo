@@ -336,6 +336,17 @@ pub struct Deed {
 impl Setup {
     pub fn of(d: &Design, tried: &Tried) -> Result<Setup, Diag> {
         let within = tried.range.as_ref().map(|r| r.within(d)).unwrap_or_default();
+        Ok(Setup {
+            start: base64::encode(&page::start(d)),
+            begin: base64::encode(&page::begin(d, FOREVER, within)?),
+            stories: d.scenarios.iter().filter(|s| s.nodes == 1).map(|s| story(d, s, &tried.differs)).collect::<Result<_, _>>()?,
+            ..Setup::seen(d, tried)
+        })
+    }
+
+    /// What there is to touch and to see, without what only the module of a page understands.
+    pub fn seen(d: &Design, tried: &Tried) -> Setup {
+        let within = tried.range.as_ref().map(|r| r.within(d)).unwrap_or_default();
         let net = |w: &Within| {
             let name = d.nets[w.net].name.clone();
             let span = tried.range.as_ref()?.nets.get(&name)?;
@@ -356,12 +367,12 @@ impl Setup {
                 ears <= EARS
             })
             .collect();
-        Ok(Setup {
+        Setup {
             name: d.name.clone(),
             version: d.version.clone(),
             brief: d.brief.clone(),
-            start: base64::encode(&page::start(d)),
-            begin: base64::encode(&page::begin(d, FOREVER, within)?),
+            start: String::new(),
+            begin: String::new(),
             parts: (0..d.parts.len()).map(|id| (d.parts[id].path.clone(), d.def(id).name.clone())).collect(),
             pins,
             knobs: knobs(d, &tried.differs),
@@ -369,11 +380,11 @@ impl Setup {
             lamps: d.real_parts().filter(|(id, _)| d.def(*id).class == PartClass::Led).flat_map(|(id, _)| lamps(d, id)).collect(),
             sounders,
             terminals: terminals(d),
-            stories: d.scenarios.iter().filter(|s| s.nodes == 1).map(|s| story(d, s, &tried.differs)).collect::<Result<_, _>>()?,
+            stories: Vec::new(),
             tried: nets,
             weather: tried.range.as_ref().map(|r| (r.coldest, r.warmest)),
             words: None,
-        })
+        }
     }
 }
 
