@@ -125,6 +125,12 @@ fn it_does_not_listen_to_itself() {
     let mut c = Command::new(env!("CARGO_BIN_EXE_nihilo"));
     c.current_dir(&dir.0).args(["--json", "dev", "--bare"]).stderr(out.try_clone().unwrap()).stdout(out);
     let _live = Live(c.spawn().unwrap());
+    // Whoever asks before this one is there would be the first.
+    let begun = std::time::Instant::now();
+    while !dir.0.join("build/dev/wire").exists() {
+        assert!(begun.elapsed() < Duration::from_secs(60));
+        std::thread::sleep(Duration::from_millis(20));
+    }
     let asks = || {
         let out = Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(&dir.0).args(["--json", "dev"]).output().unwrap();
         serde_json::from_slice::<Value>(&out.stdout).unwrap_or_else(|e| panic!("{e}: {}", String::from_utf8_lossy(&out.stderr)))
@@ -133,6 +139,32 @@ fn it_does_not_listen_to_itself() {
     std::thread::sleep(Duration::from_secs(1));
     assert_eq!(asks()["round"], 1);
     assert!(std::fs::metadata(dir.0.join("said.txt")).unwrap().len() > 100);
+}
+
+/// An editor and a terminal begin at the same moment: one of them runs, whichever it is, and the other asks it.
+#[test]
+fn two_at_once() {
+    let _alone = alone();
+    let dir = Dir::new("dev-two");
+    copy(&Path::new(MACHINE).join("tip"), &dir.0);
+    for _ in 0..5 {
+        let mut both = [0, 1].map(|_| {
+            let mut c = Command::new(env!("CARGO_BIN_EXE_nihilo"));
+            c.current_dir(&dir.0).args(["--json", "dev", "--bare"]).stderr(Stdio::null()).stdout(Stdio::null());
+            Live(c.spawn().unwrap())
+        });
+        let begun = std::time::Instant::now();
+        let ended = loop {
+            let ended = both.each_mut().map(|b| b.0.try_wait().unwrap());
+            if ended.iter().any(|e| e.is_some()) {
+                break ended;
+            }
+            assert!(begun.elapsed() < Duration::from_secs(60), "both run");
+            std::thread::sleep(Duration::from_millis(20));
+        };
+        let left: Vec<_> = ended.iter().flatten().collect();
+        assert!(left.len() == 1 && left[0].success(), "{ended:?}");
+    }
 }
 
 /// One that was killed has left its address behind, and nobody waits for it.
@@ -210,6 +242,18 @@ fn the_page_follows() {
     copy(&Path::new(MACHINE).join("tip"), &dir.0);
     let (_live, at) = start(&dir.0, &[]);
     runs(Command::new("node").current_dir(&dir.0).arg(script("follow.js")).arg(&at));
+}
+
+/// A machine without a simulation in its page shows the one behind the wire.
+#[test]
+fn a_machine_on_the_page() {
+    if !browser() {
+        return;
+    }
+    let _alone = alone();
+    let dir = lever("dev-machine");
+    let (_live, at) = start(&dir.0, &[]);
+    runs(Command::new("node").current_dir(&dir.0).arg(script("lever.js")).arg(&at));
 }
 
 #[test]

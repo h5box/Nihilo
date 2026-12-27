@@ -540,7 +540,7 @@ impl Wire<'_> {
                     self.binds();
                 }
                 let text = format!("{round}  what runs is the same as before");
-                let hello = self.server.as_ref().map(|s| s.hello());
+                let hello = self.described();
                 self.announce(&json!({ "told": "same", "round": round, "hello": hello, "seconds": self.now() }), &text);
             }
             return;
@@ -611,7 +611,7 @@ impl Wire<'_> {
         self.settles(was);
         self.binds();
         let took = self.saved.1.elapsed().as_secs_f64();
-        let hello = self.server.as_ref().map(|s| s.hello());
+        let hello = self.described();
         let mut event = json!({ "told": "new", "round": next.round, "hello": hello, "seconds": now, "was": was, "took": took });
         event["left_out"] = json!(next.left_out);
         self.stands(&mut event);
@@ -749,13 +749,21 @@ impl Wire<'_> {
     // -----------------------------------------------------------------------
     // Guests
 
+    /// The first line of `nihilo step`, and what can be asked of this one
+    fn described(&self) -> Option<Value> {
+        let server = self.server.as_ref()?;
+        let mut hello = server.hello();
+        let can = [("play", true), ("rate", !self.steps), ("go", server.is_ordered())];
+        hello["can"] = json!(can.iter().filter(|(_, can)| *can).map(|(word, _)| word).collect::<Vec<_>>());
+        Some(hello)
+    }
+
     fn hello(&self) -> Value {
-        let nothing = || json!({ "protocol": 1, "name": null, "terminals": [], "stimuli": {}, "nets": [], "values": {} });
-        let mut hello = self.server.as_ref().map_or_else(nothing, |s| s.hello());
+        let nothing = || json!({ "protocol": 1, "name": null, "terminals": [], "stimuli": {}, "nets": [], "values": {}, "can": [] });
+        let mut hello = self.described().unwrap_or_else(nothing);
         hello["clock"] = json!(if self.steps { "steps" } else { "wall" });
         hello["commands"] = json!(self.commands.map(|(who, _)| who));
         hello["rate"] = json!(if self.steps { None } else { Some(self.rate) });
-        hello["can"] = json!(if self.steps { &["play"][..] } else { &["play", "rate"] });
         self.stands(&mut hello);
         hello["seconds"] = json!(self.now());
         hello["round"] = json!(self.round);

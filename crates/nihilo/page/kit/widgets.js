@@ -16,7 +16,7 @@ export const Button = ({ on, pressed, strong, children }) =>
 
 /** Does something as long as a finger is on it. */
 export function Hold({ of, on, children }) {
-  const node = h("button", { type: "button", class: () => ({ act: true, on: get(of) }) }, children), off = () => on(false);
+  const node = h("button", { type: "button", class: () => ({ act: true, quiet: true, on: get(of) }) }, children), off = () => on(false);
   node.addEventListener("pointerdown", (e) => { try { node.setPointerCapture(e.pointerId); } catch { /* a finger that is no more */ } on(true); });
   for (const e of ["pointerup", "pointercancel", "blur", "keyup"]) node.addEventListener(e, off);
   node.addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) e.preventDefault(), on(true); });

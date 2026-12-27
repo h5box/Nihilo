@@ -5,9 +5,10 @@ import pathlib
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 
-from guest import Guest
+from guest import Guest, save
 
 at, program = sys.argv[1:3]
 brain, looks = Guest(at), Guest(at)
@@ -26,7 +27,7 @@ def ask(**request):
 def edit(file, old, new):
     text = file.read_text()
     assert text.count(old) >= 1, old
-    file.write_text(text.replace(old, new))
+    save(file, text.replace(old, new))
     changed = looks.wait("changed", 20)
     assert changed["files"] == [str(file)], changed
     return changed["round"]
@@ -100,14 +101,14 @@ firmware = new["took"]
 number = edit(fw, "poked", "poked\" nonsense \"")
 assert comes("check", number)["ok"]
 failed = comes("failed", number)
-assert failed["step"] == "build" and failed["diagnostics"][0]["span"]["file"] == "fw/main.c", failed
+assert failed["step"] == "build" and failed["diagnostics"][0].get("span", {}).get("file") == "fw/main.c", failed
 assert ask(do="step", seconds=0.01)["seconds"] > new["seconds"]
 comes("same", edit(fw, "poked\" nonsense \"", "poked"))
 
 # What was pressed is not there any more, and neither is what somebody looked at.
 text = hw.read_text().replace("touch: Button", "tap: Button").replace("press touch", "press tap").replace("mcu.in(touch)", "mcu.in(key)")
-hw.write_text(text)
-fw.write_text(fw.read_text().replace("BOARD_TOUCH", "BOARD_KEY"))
+save(hw, text)
+save(fw, fw.read_text().replace("BOARD_TOUCH", "BOARD_KEY"))
 # Two files are two rounds where somebody looks between them.
 seen = set()
 while len(seen) < 2:
@@ -148,7 +149,9 @@ if len(sys.argv) > 3:
     while (told := looks.wait("page", 300))["round"] < number or told["lacks"]:
         had |= set(told["has"])
         lacked.append(told["lacks"])
-    assert {"scene", "what", "own", "module"} <= had | set(told["has"]) and ["tried"] in lacked, (had, lacked, told)
+    # It moves by the wire alone, so nobody waits for another simulation.
+    had |= set(told["has"])
+    assert {"scene", "what"} <= had and not {"own", "module"} & had and set(map(tuple, lacked)) <= {("layout",)}, (had, lacked, told)
     own = at.replace("ws:", "http:").removesuffix("wire")
     with urllib.request.urlopen(own) as page:
         text = page.read().decode()
@@ -156,13 +159,14 @@ if len(sys.argv) > 3:
     assert set(some["page"]) == {"about"}, some
     assert looks.refused(do="page", blocks=["dance"])[0] == "T016"
     drawn = looks.ask(do="page")
-    assert set(drawn["page"]) == {"about", "words", "scene", "what", "own", "found"}, drawn["page"].keys()
+    assert set(drawn["page"]) == {"about", "words", "scene", "what", "own", "found", "report"}, drawn["page"].keys()
     assert drawn["page"]["about"] == some["page"]["about"] and drawn["page"]["about"]["name"] == "lever-tip" and "connect-src ws://127.0.0.1:" in text
-    assert drawn["page"]["scene"]["models"][0]["routed"] and any(t.get("tried") for t in drawn["page"]["what"]["things"])
-    request = urllib.request.Request(own + "module", headers={"Origin": "null"})
-    with urllib.request.urlopen(request) as module:
-        assert module.headers["Content-Type"] == "application/wasm" and module.headers["Access-Control-Allow-Origin"] == "null"
-        assert module.read(4) == b"\0asm"
+    assert drawn["page"]["scene"]["models"][0]["routed"] and drawn["page"]["own"] is None
+    try:
+        urllib.request.urlopen(own + "module")
+        raise AssertionError("a module of what?")
+    except urllib.error.HTTPError as e:
+        assert e.code == 404
 else:
     assert looks.refused(do="page")[0] == "T016"
 if not steps:

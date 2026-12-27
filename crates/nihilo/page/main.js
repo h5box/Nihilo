@@ -1,7 +1,7 @@
 // The page: the scene on the left, the sheets on the right, and the picture for picture.
 
 import { derived, effect, h, mount } from "./kit/core.js";
-import { Icon, Log, Section, Select, Tabs, Tool, drawings } from "./kit/widgets.js";
+import { Choice, Icon, Select, Tabs, Tool, drawings } from "./kit/widgets.js";
 import { plain, seconds, shown } from "./kit/numbers.js";
 import { T, lang, languages, locale, speak, t } from "./kit/words.js";
 import { TEXTS } from "./texts.js";
@@ -12,17 +12,23 @@ import { follow } from "./follow.js";
 import "./panels/run.js";
 import "./panels/plots.js";
 import "./panels/explode.js";
+import "./panels/board.js";
+import "./panels/heat.js";
+import "./panels/checks.js";
+import { REPORT } from "./report-texts.js";
 
-const { about, begin, called, can, change, choose, found, history, joints, live, looked, now, own, pace, panels, run, sentence, sound, start, stop, stops, titled, view, what } = store;
+const { about, begin, called, can, change, choice, choose, found, from, history, joints, live, looked, now, own, pace, panels, run, sentence, sound, start, stop, stops, titled, there, use, view } = store;
 const RATES = [0.1, 0.25, 0.5, 1, 2, 4];
 /** Milliseconds between two readings of the numbers: nobody reads one that changes more often. */
 const BEAT = 120;
 /** So many complaints about the source, the worst first; the terminal has all. */
 const WORST = 6;
+/** Of what parts report while they work, the last ones. */
+const FAULTS = 3;
 
 function Transport() {
   const name = () => t(view.running() ? "pause" : "play"), go = (f) => () => (sound.wake(), f());
-  const scenarios = () => [["", t("free")], ...what().scenarios.map((s) => [s.name, titled(s.name)])];
+  const scenarios = () => [["", t("free")], ...there().scenarios.map((s) => [s.name, titled(s.name)])];
   return h("div", { class: "bar", hidden: () => !can("run") },
     h("button", { type: "button", class: "go", "aria-label": name, title: name, onClick: go(() => run(!view.running.peek())) }, h(Icon, { name: () => (view.running() ? "pause" : "play") })),
     h(Tool, { icon: "again", label: T("again"), on: go(() => begin(now.scenario.peek())) }),
@@ -46,31 +52,39 @@ const doubts = derived(() => {
   return out;
 });
 
-/** Where the numbers come from. */
+/** Where the numbers come from, and how fast. All of it stays one line: whoever reaches for a slider must not see it jump away. */
 function Origin() {
   const slow = () => now.pace() !== null && now.pace() < 0.97, state = () => (now.broken() ? "broken" : doubts().length ? "doubt" : slow() ? "slow" : "runs");
   return h("div", { class: "source", "data-state": state },
-    h("details", {}, h("summary", {}, h("span", {}, () => t(own()?.kind ?? "nothing"))), h("p", {}, () => t(own() ? `${own().kind}_${about().kind}` : "nothing_more"))),
-    () => now.broken() && h("p", { class: "doubt" }, t("broken", { why: now.broken() })),
-    () => slow() && h("p", {}, t("slow", { pace: plain(100 * now.pace(), { maximumFractionDigits: 0 }) })),
-    () => doubts().slice(0, 4).map((d) => h("p", { class: "doubt" }, d)));
+    h("details", {}, h("summary", {}, h("span", {}, () => t(from() ?? "nothing")), h("span", { class: "num soft" }, () => (slow() ? t("slow", { pace: plain(100 * now.pace(), { maximumFractionDigits: 0 }) }) : ""))), h("p", {}, () => t(from() ? `${from()}_${about().kind}` : "nothing_more")),
+      () => choice() && h(Choice, { of: from, on: use, all: [["own", T("simple")], ["wire", T("full")]] })));
+}
+
+/** What is wrong and what is doubtful, above the picture, where it moves nothing. */
+function Notices() {
+  const least = (d) => h("li", { class: d.severity }, [d.subject?.join(", "), d.message, d.span && `${d.span.file}:${d.span.line}`].filter(Boolean).join(" · "));
+  const all = derived(() => [
+    now.gone() ? h("li", {}, t("gone")) : now.stale() && h("li", { class: "old" }, t("stale")),
+    now.anew() && h("li", { class: "note", role: "status" }, t("anew")),
+    now.broken() && h("li", {}, t("broken", { why: now.broken() })),
+    now.faults().slice(-FAULTS).map((f) => h("li", {}, `${called(f.who)}: ${f.text}`)),
+    [...found()].sort((a, b) => (b.severity === "error") - (a.severity === "error")).slice(0, WORST).map(least),
+    doubts().slice(0, 4).map((d) => h("li", { class: "warning" }, d)),
+  ].flat().filter(Boolean));
+  return h("ul", { class: "found", hidden: () => !all().length }, all);
 }
 
 function Page() {
   const there = derived(() => panels().filter((p) => p.when?.() ?? true)), sheet = derived(() => there().find((p) => p.id === view.tab()) ?? there()[0]);
   const next = () => { const all = languages(); lang.set(all[(all.indexOf(lang()) + 1) % all.length]); };
   const body = h("div", { class: "sheet", role: "tabpanel" },
-    () => now.faults().length > 0 && h(Section, { title: T("faults") }, h(Log, { of: () => now.faults().map((f) => `${called(f.who)}: ${f.text}`).join("\n") })),
     h(Chosen), () => sheet()?.view());
   effect(() => { sheet(); body.scrollTop = 0; });
   return [
     h("div", { class: () => (now.stale() || now.gone() ? "room stale" : "room") }, h(Picture),
       h("header", {}, h("h1", {}, () => titled(about().name)), h("p", {}, () => sentence(about().brief))),
       h("div", { class: "eye" }, h(Eye), h(Tool, { label: T("other"), on: next }, () => ({ en: "中", zh: "EN" })[lang()])),
-      () => (found().length > 0 || now.stale() || now.gone()) && h("ul", { class: "found" },
-        now.gone() ? h("li", {}, t("gone")) : now.stale() && h("li", { class: "old" }, t("stale")),
-        [...found()].sort((a, b) => (b.severity === "error") - (a.severity === "error")).slice(0, WORST).map((d) =>
-          h("li", { class: d.severity }, [d.subject?.join(", "), d.message, d.span && `${d.span.file}:${d.span.line}`].filter(Boolean).join(" · ")))),
+      h(Notices),
       h(Transport)),
     h("aside", {}, h(Origin), h(Tabs, { of: () => sheet()?.id, on: view.tab.set, all: there }), body),
   ];
@@ -90,7 +104,7 @@ function turns() {
   requestAnimationFrame(turn);
 }
 
-speak(TEXTS);
+speak(TEXTS, REPORT);
 effect(() => { document.documentElement.lang = locale(); document.title = titled(about().name); });
 mount(document.getElementById("page"), () => h(Page));
 start();

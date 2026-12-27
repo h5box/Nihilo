@@ -6,6 +6,13 @@ import struct
 from websockets.sync.client import connect
 
 
+def save(file, text):
+    """All of it at once, as editors do. What is emptied first and written then may be built while it is empty."""
+    new = file.with_name(f".{file.name}")
+    new.write_text(text)
+    new.replace(file)
+
+
 class Guest:
     def __init__(self, at):
         self.wire = connect(at, open_timeout=60).__enter__()
