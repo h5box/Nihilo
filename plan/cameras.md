@@ -1,6 +1,7 @@
 # How a package says what a camera sees
 
-A proposal, nothing of it is built. It is tried on the Raspberry Pi Camera Module 3, whose product brief of June 2024 (pages 3 to 5) is public.
+Decided on 27 December; `lens`, the three rules of `check` and the two packages were built on that evening, the rest is under way. It is tried on the Raspberry Pi Camera Module 3, whose
+product brief of June 2024 (pages 3 to 5) is public.
 
 One new statement in a part, `lens`. All the rest is there already: `body`, `mount`, `rating`, `source`, `off-board`.
 
@@ -10,7 +11,7 @@ part Camera3 {
     brief "Raspberry Pi Camera Module 3, 12 megapixels, on a flat cable of 200 mm"
     lens {
         at 0mm 2.47mm 6.98mm            // of the glass, from the middle of the module and its upper face: page 4
-        looks z up y                    // out of that face; the upper edge of the picture is at +y
+        looks z up back y               // out of that face. Which edge of the picture is up the brief does not say: upright with the cable leaving downwards is an estimate
         view 66deg x 41deg              // the whole picture, page 5; the diagonal of 75deg is a check
         pixels 4608 x 2592              // page 3
         mode 1920 x 1080 at 50Hz        // page 3; the first one is what a brain gets that does not ask

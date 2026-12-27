@@ -132,20 +132,20 @@ the simulated device, and is tested there.
 
 ## Who and when
 
-Until always means 17:30 UTC.
+Until always means 17:30 UTC. The last column is as of 27 December, 21:30 UTC.
 
-| until | what | who |
-|---|---|---|
-| 28 December, 03:00 UTC | a first page to click: `arm6` and `sentinel` in the same face, left and right as above, with take apart, run and numbers. Rough edges are fine, two faces are not | boards |
-| 28 December | `sim` judges machines of any size; `watch --judge` is gone; plans are scenarios | robots |
-| 28 December | the description of what is there, one for device and machine, written down in docs/STEP.md with kinds and units | robots, with boards |
-| 29 December | `view` has board, heat and what is verified; `demo` and `watch` are gone; the two samples and the film use the one engine; four drawers are deleted | boards |
-| 29 December | `nihilo dev`: the wire, a page that follows the source, complaints at their place, the full simulation behind it | chips; the page: boards |
-| 29 December | a second `nihilo dev` asks the first one and says how it is; `now.json` | chips |
-| 30 December | `now.png` and `notes.json`; `crates/nihilo/templates/blank/AGENTS.md` tells the agent to work so; a blind trial with it: is it faster, and is it better? | boards, coordinator |
-| 30 December | a brain in Python walks a machine over the wire, by the clock and by steps; the arm of `examples/arm6` by LeRobot as before, now with the page beside it | robots, chips |
-| 31 December | `view.toml`, and the mode in which one arranges the panel; cameras in the scene, their pictures at the brain | boards, robots |
-| from 1 January | the library for firmware, first over USB; then WLAN; things that are gripped | chips, simulation |
+| until | what | who | |
+|---|---|---|---|
+| 28 December, 03:00 UTC | a first page to click: `arm6` and `sentinel` in the same face, left and right as above, with take apart, run and numbers. Rough edges are fine, two faces are not | boards | there |
+| 28 December | `sim` judges machines of any size; `watch --judge` is gone; plans are scenarios | robots | there; the board that only carries a cable, in full by itself: written |
+| 28 December | the description of what is there, one for device and machine, written down in docs/STEP.md with kinds and units | robots, with boards | there |
+| 29 December | `view` has board, heat and what is verified; `demo` and `watch` are gone; the two samples and the film use the one engine; four drawers are deleted | boards | board, heat and verified are there for one device; for each board of a machine they are still empty |
+| 29 December | `nihilo dev`: the wire, a page that follows the source, complaints at their place, the full simulation behind it | chips; the page: boards | there; the page of a device is to take its numbers from the wire, then nobody waits for its own simulation any more |
+| 29 December | a second `nihilo dev` asks the first one and says how it is; `now.json` | chips | there |
+| 30 December | `now.png` and `notes.json`; `crates/nihilo/templates/blank/AGENTS.md` tells the agent to work so; a blind trial with it: is it faster, and is it better? | boards, coordinator | AGENTS.md is written and waits for the trial |
+| 30 December | a brain in Python walks a machine over the wire, by the clock and by steps; the arm of `examples/arm6` by LeRobot as before, now with the page beside it | robots, chips | a brain walks the duck over the wire, at one twentieth of the clock |
+| 31 December | `view.toml`, and the mode in which one arranges the panel; cameras in the scene, their pictures at the brain | boards, robots | begun |
+| from 1 January | the library for firmware, first over USB; then WLAN; things that are gripped | chips, simulation | |
 
-What was promised for these days stays: boards without a motor as fast as the clock on the 28th, sixty modules on one line on the 30th, the kit of the duck on the 31st. Where both do not fit, the
-one says so here.
+What was promised for these days stays: boards without a motor as fast as the clock on the 28th, sixty modules on one line on the 30th; the kit of the duck, promised for the 31st, went out on the
+27th. Where both do not fit, the one says so here.
