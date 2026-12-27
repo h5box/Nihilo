@@ -1,0 +1,53 @@
+part,item,least,typical,most,unit,condition,page
+TPS7A1633DGNR,output_voltage,-,3.3,-,V,-,1
+TPS7A1650DGNR,output_voltage,-,5,-,V,-,1
+TPS7A1601DGNR,output_voltage,-,-,-,-,-,-
+all,output_tolerance,-2,-,2,%,vin=vout+0.5V..60V;iout=10uA..100mA TJ=-40C..125C (max VIN 24V at 100mA note 1),6
+TPS7A1601DGNR,reference_voltage,1.169,1.193,1.217,V,vin=3V iout=10uA;TJ=25C VFB=VREF,6
+TPS7A1633DGNR,reference_voltage,-,-,-,-,-,-
+TPS7A1650DGNR,reference_voltage,-,-,-,-,-,-
+TPS7A1601DGNR,adjust_current,-,0.01,0.1,uA,TJ=-40C..125C;printed -0.1/-0.01/0.1uA (footnote 2),6
+TPS7A1633DGNR,adjust_current,-,-,-,-,-,-
+TPS7A1650DGNR,adjust_current,-,-,-,-,-,-
+TPS7A1601DGNR,adjust_range,1.169,-,18.5,V,-,5
+TPS7A1633DGNR,adjust_range,-,-,-,-,-,-
+TPS7A1650DGNR,adjust_range,-,-,-,-,-,-
+all,dropout,-,60,-,mV,iout=20mA;vin=4.5V vout=5V,6
+all,dropout,-,265,500,mV,iout=100mA;vin=4.5V vout=5V,6
+all,current_limit,101,225,400,mA,vin=3V;vout=90% nom,6
+all,short_current,-,-,-,-,-,-
+all,quiescent_current,-,5,15,uA,iout=10uA;vin=3V..60V,6
+all,loaded_current,-,5,-,uA,iout=100mA,6
+all,shutdown_current,-,0.59,5,uA,ven=0.4V,6
+all,line_regulation,-,1,-,%,vin=3V..60V;printed +-1% in TYP,6
+all,load_regulation,-,1,-,%,iout=10uA..100mA;printed +-1% in TYP,6
+all,startup_time,-,-,-,-,-,-
+all,input_capacitor,0.1,10,-,uF,-,15
+all,output_capacitor,2.2,10,-,uF,-,15
+all,output_esr,-,-,-,-,-,-
+all,discharge_ohms,-,-,-,-,-,-
+all,reverse,-,-,-,-,-,-
+all,enable_high,1.2,-,-,V,-,6
+all,enable_low,-,-,0.3,V,-,6
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
+all,enable_active,-,high,-,-,-,4
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,0.01,1,uA,vin=3V..12V ven=vin;printed -1/-0.01/1uA,6
+all,lockout_rise,-,2.7,-,V,-,6
+all,lockout_fall,-,-,-,-,-,-
+all,lockout_hysteresis,-,-,-,-,-,-
+all,theta_jb,-,34.6,-,C/W,-,6
+all,theta_jc_bottom,-,14.9,-,C/W,-,6
+all,junction_most,-,-,150,C,-,5
+all,shutdown_temperature,-,170,-,C,-,6
+all,shutdown_release,-,150,-,C,-,6
+all,shutdown_hysteresis,-,-,-,-,-,-
+TPS7A1633DGNR,counts_from,-,IN,-,-,pin=OUT,5
+TPS7A1633DGNR,counts_from,-,IN,-,-,pin=EN,5
+TPS7A1650DGNR,counts_from,-,IN,-,-,pin=OUT,5
+TPS7A1650DGNR,counts_from,-,IN,-,-,pin=EN,5
+TPS7A1601DGNR,counts_from,-,IN,-,-,pin=OUT,5
+TPS7A1601DGNR,counts_from,-,IN,-,-,pin=EN,5
+TPS7A1601DGNR,counts_from,-,IN,-,-,pin=FB/DNC,5

@@ -1,0 +1,10 @@
+- `source.csv`: Included `TPS7B6925QDBVRQ1` (`output_voltage=2.5V`, same `SOT-23-5` case, p16); excluded `.A` variants per TI rule and `SOT-223 (DCY)` package variants.
+- `limits.csv`: `IN` abs max `45 V` holds for `200 ms` (p4 fn 4); `operating` uses p4 Sec 7.3 (`IN: 4..40 V`, `OUT: 0..5.5 V`). p5 EC lists `VI=5.5..40 V` for 5 V version (`6.5..40 V` for VO accuracy) and `4..40 V` for 3.3 V (`5..40 V` for VO accuracy).
+- `limits.csv`: `ambient=-40C..125C` from p16 Op Temp (and p1 AEC-Q100 Grade 1); p4 Sec 7.3 lists only `TJ=-40..150 °C`. No `watts` rating printed; `RθJC(top)=126.1 °C/W` (p4), not bottom.
+- `limits.csv`: `esd-hbm=2000V` (p4); CDM is `±500 V` other pins / `±750 V` corner pins.
+- `values.csv`: `dropout` differs between 3.3 V (`799 mV` max @ `50 mA`, `800 mV` max @ `100 mA`) and 5 V (`220/400 mV` @ `50 mA`, `450/800 mV` @ `100 mA`, p5).
+- `values.csv`: `quiescent_current` is `15/25 uA` at `IO=0.2 mA` (`VI=4..40 V` for 2.5/3.3 V, `5.5..40 V` for 5 V, p5).
+- `values.csv`: `input_capacitor` combines `>0.1 uF` (p10/p13) as `least` and `10 uF` (p1/p12 Fig 25) as `typical`.
+- `values.csv`: `output_capacitor` uses p4 `2.2..100 uF` (effective value, fn 1) and p1/p12 Fig 25 `4.7 uF` as `typical`; `output_esr` at `f=10 kHz` (p4 fn 2).
+- `values.csv`: `reverse=diode` from p10 Functional Block Diagram showing PMOS body diode from OUT to IN; text does not discuss reverse-current blocking.
+- `case.csv`: `DBV0005A` (p20) shows `height` `0.90..1.45 mm` and `lead_length` `0.3..0.6 mm`; land pattern (p21) gives `land_centres=2.6 mm`.

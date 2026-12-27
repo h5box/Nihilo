@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS7A16 60-V, 5-µA IQ, 100-mA, Low-Dropout Voltage Regulator With Enable and Power-Good",,,,,1
+document,SBVS171F,,,,,1
+revision,F,,,,,1
+date,October 2015,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps7a16.pdf,,,,,-
+sha256,4e05cfdef8f64684f9f24b7d1f86e83badb7784c09c96f2ddbcbdbc0a3b48f80,,,,,-
+pages,37,,,,,-
+number,TPS7A1633DGNR,HVSSOP-8-EP,-40C..125C,reel 2500,-,23
+number,TPS7A1650DGNR,HVSSOP-8-EP,-40C..125C,reel 2500,output_voltage=5V,23
+number,TPS7A1601DGNR,HVSSOP-8-EP,-40C..125C,reel 2500,output_voltage=adjustable,23
+number,TPS7A1601DGNT,HVSSOP-8-EP,-40C..125C,reel 250,output_voltage=adjustable,23
+number,TPS7A1633DGNT,HVSSOP-8-EP,-40C..125C,reel 250,-,23
+number,TPS7A1650DGNT,HVSSOP-8-EP,-40C..125C,reel 250,output_voltage=5V,23

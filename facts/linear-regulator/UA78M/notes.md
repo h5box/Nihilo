@@ -1,0 +1,9 @@
+- Legacy vs New chip: Table 8-1 (p. 23) says reels may ship with Legacy (CSO: SFB) or New (CSO: RFB) die. Per forms.md §1.6.d, first-printed (Legacy) rows are entered where both appear: `VI` max 35V (New 45V), `VIN` max 25V (New 30V), `RθJA` 53°C/W (New 77.7°C/W), `line_regulation`, `load_regulation`, `quiescent_current` (New 3.5mA min), `short_current` 300mA@35V (New 400mA@30V), and `current_limit` 700mA (New 735/760mA).
+- `limits.csv`: `OUTPUT` abs max (-0.3V..12V, p. 4) is marked "for New Chip" only. `junction` takes widest `UA78MxxC` range -40C..125C (New chip, §1.6.c); Legacy C is 0..125°C. `ambient` is 0..125°C from Addendum p. 25–26 (p. 13 prose states -40..125°C for all variants).
+- `source.csv`: `SOT-223 (DCY) | 4` includes `UA78M05CDCY/R`, `UA78M05IDCY/R`, `UA78M08CDCY/R`, `UA78M33CDCY`, and `SN78MCDCYR` (marking `C5`, 5V). `.A` and `G3` plating variants and `KCS`/`KVU` packages omitted per forms.md §2.
+- `pins.csv`: `DCY0004A` numbers the `COMMON` tab as pin `4` (p. 3, p. 32).
+- `values.csv`: `part` column added for `UA78M33CDCYR` vs `UA78M05CDCYR`. `dropout` and `quiescent_current` at `IO=350mA` (table headers, p. 5–6); `line_regulation` at `IO=200mA` (first row, Legacy).
+- `output_voltage`: `least`/`most` from full temperature range (3.1..3.5V, 4.75..5.25V), `typical` from `TJ=25°C` (p. 5–6).
+- `reverse`: `diode` per §7.2.2.6 (p. 18) and Fig. 7-2 (p. 19) showing an internal body diode and warning of reverse current into `INPUT`.
+- `shutdown_temperature`/`release`: `-` (§6.3.3 p. 14 names `TSD(shutdown)`/`TSD(reset)` with no numbers). No `watts`, `startup_time`, `output_esr`, `theta_jb`, or `theta_jc_bottom` (`DCY` is `–` on p. 5).
+- `case.csv`: `DCY0004A` (4214843/C, 05/2026, p. 32–33); p. 33 land pattern dims are parenthesized (`typical`). `tab_length` is `-` (0.75 MIN applies to pins 1–3 only).
