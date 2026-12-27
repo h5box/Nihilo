@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Infineon,-,-,-,-,1
+all,title,"OptiMOS Power-Transistor, 60 V",-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,?,-,-,-,-,1
+all,date,2020-09-21,-,-,-,-,1
+all,address,https://static.chipdip.ru/lib/077/DOC030077792.pdf,-,-,-,-,-
+all,sha256,e47ae375902bd4003e4f55b521c8be6a42d23d5241a1ce5665f3b9786a9380a6,-,-,-,-,-
+all,pages,14,-,-,-,-,-
+all,number,BSC028N06NSATMA1,PG-TDSON-8,-,-,-,14

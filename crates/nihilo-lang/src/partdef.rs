@@ -150,6 +150,7 @@ const PART_WORDS: &[&str] = &[
     "catalog",
     "source",
     "accessory",
+    "mate",
     "mount",
     "cell",
     "pin",
@@ -305,6 +306,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             through: None,
             drivers: Vec::new(),
             accessories: Vec::new(),
+            mates: Vec::new(),
             off_board: false,
             plug: None,
             plug_pins: Vec::new(),
@@ -408,6 +410,15 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                 });
                 def.accessories.push(Accessory { count, brief, source });
             }
+            // mate "housing XHP-3" { .. }, mate each "contact SXH-001T-P0.6" { .. }
+            "mate" => {
+                let each = a.eat("each");
+                let brief = a.string("what to buy for the end of a cable")?.into();
+                let mut source = Sourcing::default();
+                once(n.block.as_deref().unwrap_or(&[]), SOURCE_ONCE, diags);
+                each_node(n.block.as_deref().unwrap_or(&[]), "`mate`", SOURCE_WORDS, diags, |n, _, _| source_statement(n, &mut source));
+                def.mates.push(Mate { each, brief, source });
+            }
             "port" => def.ports.push(port(n, &mut a, def, diags)?),
             "function" => {
                 let f = function(n, &mut a, def, diags)?;
@@ -482,6 +493,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                         "`instrument` is for what an instrument of the harness is told: the attacks leave it as the scenarios have it";
                     return Err(Diag::error("E021", text).at(&n.head.span).help("say `class harness` before it, or leave the word out"));
                 }
+                let aside = a.eat("aside");
                 if a.peek().is_none() {
                     return Err(lacks("words that say what it means"));
                 }
@@ -510,7 +522,19 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                 } else {
                     None
                 };
-                def.stimuli.push(StimulusDef { name, default, range: Some(all), bench, passing, differs, instrument, brief, ask, hand });
+                def.stimuli.push(StimulusDef {
+                    name,
+                    default,
+                    range: Some(all),
+                    bench,
+                    passing,
+                    differs,
+                    instrument,
+                    aside,
+                    brief,
+                    ask,
+                    hand,
+                });
             }
             "off-board" => def.off_board = true,
             "plug" => {
@@ -1817,6 +1841,7 @@ fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
         startup: Vec::new(),
         linker_script: String::new(),
         ram_script: None,
+        native: false,
         uf2: None,
         include: String::new(),
         cflags: Vec::new(),
@@ -1839,6 +1864,7 @@ fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
         "linker-script",
         "ram-script",
         "uf2",
+        "native",
         "include",
         "cflags",
         "program",
@@ -1932,6 +1958,7 @@ fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
             }
             "linker-script" => m.linker_script = file(&mut a)?,
             "ram-script" => m.ram_script = Some(file(&mut a)?),
+            "native" => m.native = true,
             "uf2" => m.uf2 = Some(a.count("the number of a family")?),
             "include" => {
                 let arg = a.next("a directory")?;
@@ -2823,6 +2850,7 @@ mod tests {
         assert_eq!(read(r#"gap 60 5..100 "to the magnet" hand "Hold it.""#).unwrap_err().code, "E021");
         assert!(!light.passing && !light.differs);
         assert!(read(r#"slots 1000 900..1100 bench 950..1050 differs "how wide they are""#).unwrap().differs);
+        assert!(!light.aside && read(r#"ohms 1000 300..1500 aside "of this bar""#).unwrap().aside);
         assert_eq!(read(r#"lux 0 0..1 passing "a hand over it""#).unwrap_err().code, "E021");
         let (host, _) = template(r#"part Host { class harness; pin 1 A passive; stimulus open 1 0..1 passing "its program runs" }"#, &[]);
         assert!(host.def.stimuli[0].passing);

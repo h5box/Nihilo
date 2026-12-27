@@ -1,0 +1,15 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"LM111, LM211, LM311 Differential Comparators",-,-,-,-,1
+all,document,SLCS007K,-,-,-,-,1
+all,revision,K,-,-,-,-,1
+all,date,SEPTEMBER 1973–REVISED MARCH 2017,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/lm311.pdf,-,-,-,-,-
+all,sha256,906dd53d909814dccdafea4986c33019859e5cd513695646572921cd2b6dbd9e,-,-,-,-,-
+all,pages,42,-,-,-,-,-
+all,number,LM311DR,SOIC-8,0C..70C,reel 2500,-,25
+all,number,LM311D,SOIC-8,0C..70C,tube 75,-,25
+all,number,LM211D,SOIC-8,-40C..85C,tube 75,offset=3mV,24
+all,number,LM211DR,SOIC-8,-40C..85C,reel 2500,offset=3mV,24
+all,number,LM211QD,SOIC-8,-40C..125C,tube 75,offset=3mV,24
+all,number,LM211QDR,SOIC-8,-40C..125C,reel 2500,offset=3mV,24

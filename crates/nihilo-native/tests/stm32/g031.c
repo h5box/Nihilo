@@ -43,6 +43,17 @@ TEST(clocks) {
     CHECK(rig_wait() == 2);
 }
 
+/* 5.4.3, MCOSEL and MCOPRE, which goes to 128 here; DS12992 table 13: PA8 */
+TEST(clock_at_a_pin) {
+    rig_start();
+    rig_fast();
+    pin_function(A, 8, 0);
+    set(RCC_CFGR, get(RCC_CFGR) | 5 << 24 | 7u << 28);
+    CHECK_NEAR(bench_pulses(b, PIN_PA8).hertz, 64e6 / 128, 1);
+    set(RCC_CFGR, (get(RCC_CFGR) & 0xffffff) | 3 << 24);
+    CHECK_NEAR(bench_pulses(b, PIN_PA8).hertz, 16e6, 16);
+}
+
 TEST(clock_faults) {
     rig_start();
     /* All of the oscillator into the PLL, as in ST's examples, also if it is as fast as it may be */
@@ -534,6 +545,7 @@ TEST(basic_port) {
 
 int main(void) {
     RUN(clocks);
+    RUN(clock_at_a_pin);
     RUN(clock_faults);
     RUN(empty_flash);
     RUN(edges_of_pins);

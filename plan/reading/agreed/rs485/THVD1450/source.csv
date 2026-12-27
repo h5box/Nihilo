@@ -1,0 +1,15 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,THVD14xx 3.3-V to 5-V RS-485 Transceivers with ±18-kV IEC ESD Protection,-,-,-,-,1
+all,document,SLLSEY3E,-,-,-,-,1
+all,revision,E,-,-,-,-,1
+all,date,MAY 2019,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/thvd1450.pdf,-,-,-,-,-
+all,sha256,98bf3c1dcb3f5b273e54cf827d064dc1f14cd5ae6598a5164841a4feda776fd6,-,-,-,-,-
+all,pages,54,-,-,-,-,-
+all,number,THVD1450DR,SOIC-8,-40C..125C,reel 2500,-,32
+all,number,THVD1450D,SOIC-8,-40C..125C,tube 75,-,32
+all,number,THVD1410D,SOIC-8,-40C..125C,tube 75,data_rate=500kbit/s,32
+all,number,THVD1410DR,SOIC-8,-40C..125C,reel 2500,data_rate=500kbit/s,32
+all,number,THVD1451D,SOIC-8,-40C..125C,tube 75,duplex=full,33
+all,number,THVD1451DR,SOIC-8,-40C..125C,reel 2500,duplex=full,33

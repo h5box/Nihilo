@@ -3,8 +3,9 @@ brief "Buck-boost converter 1.8 to 5.5 V to 1.2 to 5.5 V, 4 A in the coil, 2.4 M
 use passive
 use model/buckboost
 
-// Texas Instruments SLVS916C (TPS63020), pages 1 to 28. Typical values. How the loop inside is made is not said: what
-// one volt at FB asks for is such that the steps of figures 16 and 17 come out. From the figures as well: 3.2 A in the
+// Texas Instruments SLVS916I (TPS63020), October 2019, pages 1 to 24; the figures have their numbers in SLVS916C. Typical values.
+// `esd-hbm` is that of VIN, VINA and L1: the other pins bear 2 kV.
+// How the loop inside is made is not said: what one volt at FB asks for is such that the steps of figures 16 and 17 come out. From the figures as well: 3.2 A in the
 // coil while it steps up and 1.2 A with 1.8 V at the input (2), 18 A more in the coil each millisecond after the start
 // (19, 20), and the losses (12): 0.6 nF charged to the higher voltage in each period, and edges that cost 8.5 ns times
 // voltage and current while it steps down, 17 ns while it steps up. The 0.25 A of a burst and the 0.5 A that flow back
@@ -41,7 +42,7 @@ part Tps63020 {
         load held VOUT PGND amps 0A volts_min 0.5V
     }
     behavior "buckboost.c" { symbol buckboost; supply VINA on 1.8V off 1.5V }
-    rating { amps 3A; theta-ja 41.8C/W; theta-jb 3.6C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 3kV }
+    rating { amps 3A; theta-ja 41.8C/W; theta-jb 3.6C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 500V }
     source {
         maker "Texas Instruments"; mpn "TPS63020DSJR"; lcsc "C15483"
         cpl 270deg

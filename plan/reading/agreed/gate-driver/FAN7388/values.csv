@@ -1,0 +1,80 @@
+part,item,least,typical,most,condition,page
+all,outputs,-,6x,-,-,2
+all,arrangement,-,three-phase,-,-,2
+all,control,-,two,-,-,4
+all,inverted,-,none,-,-,13
+all,interlock,-,yes,-,-,12
+all,dead_time,100ns,270ns,440ns,rdt=-,7
+all,source_current,250mA,350mA,-,-,6
+all,sink_current,500mA,650mA,-,-,6
+all,pullup_ohms,-,-,-,-,-
+all,pulldown_ohms,-,-,-,-,-
+all,rise_time,-,50ns,120ns,cl=1000pF,7
+all,fall_time,-,30ns,80ns,cl=1000pF,7
+all,delay_on,-,130ns,220ns,-,7
+all,delay_off,-,150ns,240ns,-,7
+all,delay_match,-,-,50ns,-,7
+all,boot_lockout_rise,7.2V,8.2V,9.0V,-,6
+all,boot_lockout_fall,6.8V,7.8V,8.5V,-,6
+all,boot_lockout_hysteresis,-,0.4V,-,-,6
+all,boot_operating,10V,-,20V,-,5
+all,supply_current,-,160uA,350uA,-,6
+all,boot_current,-,50uA,120uA,-,6
+all,boot_diode,-,no,-,-,3
+all,boot_diode_voltage,-,-,-,-,-
+all,input_high,2.5V,-,-,pin=HIN1 vcc=15V,6
+all,input_high,2.5V,-,-,pin=HIN2 vcc=15V,6
+all,input_high,2.5V,-,-,pin=HIN3 vcc=15V,6
+all,input_high,2.5V,-,-,pin=LIN1 vcc=15V,6
+all,input_high,2.5V,-,-,pin=LIN2 vcc=15V,6
+all,input_high,2.5V,-,-,pin=LIN3 vcc=15V,6
+all,input_low,-,-,1.0V,pin=HIN1 vcc=15V,6
+all,input_low,-,-,1.0V,pin=HIN2 vcc=15V,6
+all,input_low,-,-,1.0V,pin=HIN3 vcc=15V,6
+all,input_low,-,-,1.0V,pin=LIN1 vcc=15V,6
+all,input_low,-,-,1.0V,pin=LIN2 vcc=15V,6
+all,input_low,-,-,1.0V,pin=LIN3 vcc=15V,6
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,100kohm,200kohm,300kohm,pin=HIN1,6
+all,input_ohms,100kohm,200kohm,300kohm,pin=HIN2,6
+all,input_ohms,100kohm,200kohm,300kohm,pin=HIN3,6
+all,input_ohms,100kohm,200kohm,300kohm,pin=LIN1,6
+all,input_ohms,100kohm,200kohm,300kohm,pin=LIN2,6
+all,input_ohms,100kohm,200kohm,300kohm,pin=LIN3,6
+all,input_pull,-,down,-,pin=HIN1,6
+all,input_pull,-,down,-,pin=HIN2,6
+all,input_pull,-,down,-,pin=HIN3,6
+all,input_pull,-,down,-,pin=LIN1,6
+all,input_pull,-,down,-,pin=LIN2,6
+all,input_pull,-,down,-,pin=LIN3,6
+all,input_current,-,25uA,50uA,pin=HIN1,6
+all,input_current,-,25uA,50uA,pin=HIN2,6
+all,input_current,-,25uA,50uA,pin=HIN3,6
+all,input_current,-,25uA,50uA,pin=LIN1,6
+all,input_current,-,25uA,50uA,pin=LIN2,6
+all,input_current,-,25uA,50uA,pin=LIN3,6
+all,lockout_rise,7.2V,8.2V,9.0V,-,6
+all,lockout_fall,6.8V,7.8V,8.5V,-,6
+all,lockout_hysteresis,-,0.4V,-,-,6
+all,theta_jb,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,5
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,VDD,-,pin=HIN1,5
+all,counts_from,-,VDD,-,pin=LIN1,5
+all,counts_from,-,VDD,-,pin=HIN2,5
+all,counts_from,-,VDD,-,pin=LIN2,5
+all,counts_from,-,VDD,-,pin=HIN3,5
+all,counts_from,-,VDD,-,pin=LIN3,5
+all,counts_from,-,VDD,-,pin=LO1,5
+all,counts_from,-,VDD,-,pin=LO2,5
+all,counts_from,-,VDD,-,pin=LO3,5
+all,counts_from,-,VB1,-,pin=VS1,5
+all,counts_from,-,VB2,-,pin=VS2,5
+all,counts_from,-,VB3,-,pin=VS3,5
+all,counts_from,-,VB1,-,pin=HO1,5
+all,counts_from,-,VB2,-,pin=HO2,5
+all,counts_from,-,VB3,-,pin=HO3,5

@@ -241,6 +241,11 @@ pub fn mistrust(s: &mut Session, pace: f64, ripple: bool) -> Result<(), Diag> {
     s.allow(if ripple { RIPPLE } else { AT_ONCE }, PER_SECOND.max(TIMES * pace))
 }
 
+/// The same with so much more at once.
+pub fn hurry(s: &mut Session, pace: f64, more: f64) -> Result<(), Diag> {
+    s.allow(AT_ONCE + more, PER_SECOND.max(TIMES * pace))
+}
+
 /// Runs scenarios side by side, each on devices of its own. `done` gets each as soon as it is over: the
 /// others may be interrupted. An error is that of a simulation that broke down.
 pub fn play(

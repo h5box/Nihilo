@@ -1,0 +1,43 @@
+part,item,least,typical,most,condition,page
+TLV9151IDBVR,amplifiers,-,1x,-,-,1
+all,offset,-,125uV,750uV,-,11
+all,offset_hot,-,-,780uV,-,11
+all,offset_drift,-,0.3uV/C,-,-,11
+all,bias_current,-,10pA,-,-,11
+all,common_low,-0.1V,-,-,-,11
+all,common_high,-,-,0.1V,-,11
+all,gain,120dB,145dB,-,rl=10kohm,12
+all,bandwidth,-,4.5MHz,-,-,12
+all,slew,-,21V/us,-,-,12
+all,swing_low,-,5mV,10mV,rl=open,12
+all,swing_low,-,50mV,55mV,rl=10kohm,12
+all,swing_low,-,200mV,250mV,rl=2kohm,12
+all,swing_high,-,5mV,10mV,rl=open,12
+all,swing_high,-,50mV,55mV,rl=10kohm,12
+all,swing_high,-,200mV,250mV,rl=2kohm,12
+all,short_source,-,75mA,-,-,12
+all,short_sink,-,75mA,-,-,12
+all,output_ohms,-,525ohm,-,-,12
+all,load_capacitance,-,1000pF,-,-,12
+all,supply_current,-,560uA,750uA,-,12
+all,supply_current_of,-,one,-,-,12
+TLV9151IDBVR,theta_jb,-,54.5C/W,-,-,9
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,9
+all,shutdown_temperature,-,170C,-,-,24
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+TLV9151IDBVR,counts_from,-,?,-,pin=+IN,9
+TLV9151IDBVR,counts_from,-,?,-,pin=-IN,9
+all,counts_from,-,?,-,pin=IN+,9
+all,counts_from,-,?,-,pin=IN-,9
+all,counts_from,-,?,-,pin=INA-,9
+all,counts_from,-,?,-,pin=INA+,9
+all,counts_from,-,?,-,pin=INB+,9
+all,counts_from,-,?,-,pin=INB-,9
+TLV9152IDR,amplifiers,-,2x,-,-,1
+TLV9152IDR,theta_jb,-,82.2C/W,-,-,10
+TLV9152IDR,counts_from,-,?,-,pin=+IN A,9
+TLV9152IDR,counts_from,-,?,-,pin=-IN A,9
+TLV9152IDR,counts_from,-,?,-,pin=+IN B,9
+TLV9152IDR,counts_from,-,?,-,pin=-IN B,9

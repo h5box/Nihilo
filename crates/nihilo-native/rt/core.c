@@ -149,6 +149,7 @@ void nh_lay_out(void) {
     nh_at.tellings = take(&end, (size_t)nh_board.parts, sizeof(nh_telling));
     nh_at.begins = take(&end, (size_t)nh_board.parts, sizeof(nh_time));
     nh_at.debugs = take(&end, NH_DEBUG_PINS, sizeof(nh_debug));
+    nh_at.levels = take(&end, (size_t)nh_board.pins, sizeof(nh_time));
     nh_at.wears = take(&end, NH_WEARS, sizeof(nh_wear));
     nh_at.knobs = take(&end, (size_t)nh_board.knobs, sizeof(nh_knob));
     nh_at.buses = take(&end, (size_t)nh_board.ports, sizeof(nh_bus));
@@ -473,12 +474,9 @@ static inline bool told(nh_device *d, const ear *who, bool high) {
     if (who->words >= 0 && nh_talk_twice(d, who->words)) {
         return true;
     }
-    nh_here.path = who->path;
-    nh_here.what = "edge()";
-    nh_here.count++;
+    nh_is_at(who->path, "edge()");
     who->edge(part_of(d, who), (uint8_t *)d + who->state, who->pin, high);
-    nh_here.path = NULL;
-    nh_here.what = at_circuit;
+    nh_is_at(NULL, at_circuit);
     bool done = !sent_back;
     sent_back = false;
     return done;
@@ -754,6 +752,10 @@ static __attribute__((noinline)) outcome whatever(nh_device *d, const nh_event *
     outcome what = core >= 0 ? CHIPS : HANDLED;
     if (e->kind == NH_EV_EDGE) {
         what = edge(d, e->index, e->high);
+    } else if (e->kind == NH_EV_MOVED) {
+        if (nh_part_at(d, part)->on) {
+            set_alarm(d, nh_at.alarm_of[part], nh_time_of(d));
+        }
     } else {
         feed(d, part, e->high);
     }
@@ -1230,11 +1232,84 @@ void nh_raises(nh_device *d, int pin) {
     outs_of(d)[pin] |= HELD | RAISED;
 }
 
+/* 64 MB of readings, and more events than any device has. */
+#define READINGS_KEPT ((size_t)4 << 20)
+/* A bridge that has not moved for so long does not pulse: the slowest one hears more than 500 a second. */
+#define GATES_REST (2 * NH_MS)
+
+void nh_note_event(nh_device *d, nh_time at, nh_mark_kind kind, uint64_t what) {
+    const nh_mark now = {.at = at, .what = what, .kind = kind};
+    nh_tape *t = nh_tape_at(d, NH_EVENTS);
+    if (!d->reads) {
+        return;
+    }
+    if (t->length >= READINGS_KEPT * sizeof now) {
+        d->unread++;
+        return;
+    }
+    nh_add(t, &now, sizeof now);
+}
+
+static bool gates_rest(const nh_device *d) {
+    return !nh_gates_run(d) && nh_time_of(d) - d->gates.last > GATES_REST;
+}
+
+static void gates_end(nh_device *d) {
+    const nh_gates *g = &d->gates;
+    nh_note_event(d, g->first, NH_BRIDGED, g->pulses ? NH_PULSING : g->high);
+    if (g->pulses) {
+        nh_note_event(d, g->last, NH_BRIDGED, g->high);
+    }
+}
+
+static void gates_move(nh_device *d, bool pulses) {
+    nh_gates *g = &d->gates;
+    if (g->busy && gates_rest(d)) {
+        gates_end(d);
+        g->busy = false;
+    }
+    if (!g->busy) {
+        *g = (nh_gates){.high = g->high, .first = nh_time_of(d), .busy = true};
+    }
+    g->last = nh_time_of(d);
+    g->pulses |= pulses;
+}
+
+void nh_gate(nh_device *d, int pin, bool high) {
+    uint64_t bit = (uint64_t)1 << (nh_pins[pin].gate - 1);
+    if (!(d->gates.high & bit) == !high) {
+        return;
+    }
+    gates_move(d, false);
+    nh_gates *g = &d->gates;
+    if (high) {
+        g->pulses |= (g->risen & bit) != 0;
+        g->risen |= bit;
+    }
+    g->high ^= bit;
+}
+
+void nh_gate_train(nh_device *d) {
+    gates_move(d, true);
+}
+
+void nh_last_gates(nh_device *d) {
+    const nh_gates *g = &d->gates;
+    if (g->busy && (!g->pulses || gates_rest(d))) {
+        gates_end(d);
+    } else if (g->busy) {
+        nh_note_event(d, g->first, NH_BRIDGED, NH_PULSING);
+    }
+}
+
 HOT void put(nh_device *d, int pin, nh_out out) {
     if (out == NH_HIGH && nh_pins[pin].open_drain) {
         out = NH_Z;
     }
     if (tell(d, pin, OUT, out)) {
+        if (nh_pins[pin].gate) {
+            nh_gate(d, pin, out == NH_HIGH);
+        }
         nh_circuit_drive(nh_circuit_at(d), nh_time_of(d), pin, out);
         nh_talk_pin(d, pin);
         nh_disturbed(d);
@@ -1325,21 +1400,27 @@ double nh_volts(nh_part *p, int pin) {
     return nh_circuit_read(nh_circuit_at(d), nh_time_of(d), n);
 }
 
-/* 64 MB of them. */
-#define READINGS_KEPT ((size_t)4 << 20)
+bool nh_call_when(nh_part *p, int pin, double volts) {
+    nh_device *d = nh_acting(p, "nh_call_when");
+    int n = pin_number(p, "nh_call_when", pin);
+    return p->on && nh_circuit_eye(nh_circuit_at(d), nh_time_of(d), n, volts);
+}
 
-void nh_converted(nh_part *p, int pin, uint32_t code) {
+uint32_t nh_converted(nh_part *p, int pin, uint32_t code, uint32_t most) {
     nh_device *d = device_of(p);
+    code += d->beside > 0 && code < most ? 1 : 0;
+    code -= d->beside < 0 && code > 0 ? 1 : 0;
     nh_reading now = {nh_time_of(d), pin_number(p, "nh_converted", pin), code};
     if (!d->reads) {
-        return;
+        return code;
     }
     nh_tape *t = nh_tape_at(d, NH_READINGS);
     if (t->length >= READINGS_KEPT * sizeof now) {
         d->unread++;
-        return;
+        return code;
     }
     nh_add(t, &now, sizeof now);
+    return code;
 }
 
 bool nh_hangs(nh_part *p, int pin) {
@@ -1426,6 +1507,17 @@ void nh_chip_begins(nh_device *d, int part) {
             k->off = false;
         }
     }
+    memset(nh_unseen_at(d, info->first_pin), 0, (size_t)info->pins * sizeof(nh_time));
+}
+
+void nh_level_set(nh_part *p, int pin, bool shows) {
+    nh_device *d = nh_acting(p, "nh_level_set");
+    nh_time *unseen = nh_unseen_at(d, pin_number(p, "nh_level_set", pin));
+    if (shows) {
+        *unseen = NH_NEVER;
+    } else if (!*unseen) {
+        *unseen = nh_time_of(d) - *begin_of(d, p->index) + 1;
+    }
 }
 
 void nh_debugger_off(nh_part *p, int pin, bool off) {
@@ -1479,6 +1571,14 @@ void nh_reset_tellings(nh_device *d) {
 
 int nh_node(const nh_part *p) {
     return device_of((nh_part *)(uintptr_t)p)->node;
+}
+
+uint64_t nh_which(const nh_part *p) {
+    uint64_t x = 0xcbf29ce484222325u; /* FNV-1a */
+    for (const char *s = nh_parts[p->index].path; *s; s++) {
+        x = (x ^ (uint8_t)*s) * 0x100000001b3u;
+    }
+    return (x ^ (uint64_t)nh_node(p)) * 0x100000001b3u;
 }
 
 void nh_console(nh_part *p, uint8_t byte) {

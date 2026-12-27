@@ -10,10 +10,12 @@ mod bed_picture;
 mod beds;
 mod board_picture;
 mod bones;
+mod cables;
 mod card;
 mod check;
 mod compare;
 mod decompile;
+pub mod demo;
 mod deploy;
 mod diff;
 mod dressed;
@@ -29,6 +31,7 @@ mod import;
 mod init;
 mod jig_sheet;
 mod known;
+mod labels;
 mod live;
 pub mod mcp;
 mod motion;
@@ -40,12 +43,13 @@ mod picture;
 mod pieces;
 mod play;
 mod prints;
+mod record;
 mod redteam;
 mod replay;
 mod report;
 mod scene;
 mod sim;
-mod small;
+pub mod small;
 mod solids;
 mod stages;
 pub mod step;
@@ -53,8 +57,10 @@ mod step_picture;
 mod steps;
 pub mod view;
 mod warmth;
+mod watch;
 mod weight;
 mod whole;
+mod wiring;
 mod words;
 
 use nihilo_ir::{Diag, Diags, Summary};
@@ -125,6 +131,8 @@ commands! {
     evolve: Evolve, Effect::Build;
     /// Make the small form of the device, play every scenario with it and in full, and say how fast it is and where the two differ
     small: Small, Effect::Build;
+    /// Write build/demo/index.html, one page on which people press, turn and plug in what the device has, and see and hear it answer
+    demo: Demo, Effect::Build;
     /// Attack the simulated device: supply, sparks, heat, cut power, disturbed buses
     redteam: Redteam, Effect::Build;
     /// Name what can break in the device, every part by itself, in the words that `exclude` takes
@@ -141,6 +149,8 @@ commands! {
     solids: Solids, Effect::Build;
     /// Tell what the joints of a machine have to hold and write its bodies to build/motion as MJCF and URDF
     motion: Motion, Effect::Build;
+    /// Move a machine whose joints are a few numbers each, many times as fast as the clock: only to be looked at, proves nothing
+    watch: Watch, Effect::Build;
     /// Turn the factory files of an existing board into a project
     decompile: Decompile, Effect::Source;
     /// Find what the joints of a robot are like, stiffness, friction, rotor, delay, from a record of its commands and angles

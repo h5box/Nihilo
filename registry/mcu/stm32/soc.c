@@ -17,6 +17,7 @@
 #include "soc/exti_g4.c"
 #endif
 #include "soc/rtc.c"
+#include "soc/tamp.c"
 #include "soc/power.c"
 #include "soc/flash.c"
 #include "soc/dma.c"

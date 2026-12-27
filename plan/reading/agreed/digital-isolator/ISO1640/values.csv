@@ -1,0 +1,55 @@
+part,item,least,typical,most,condition,page
+ISO1640BDR,forward,-,0x,-,-,1
+all,back,-,0x,-,-,1
+ISO1640BDR,both_ways,-,2x,-,-,1
+all,rest_level,-,-,-,-,-
+all,data_rate,-,-,1.7Mbit/s,-,35
+all,delay,-,21ns,28ns,vcc=4.5V..5.5V,20
+all,distortion,-,30ns,45ns,-,20
+all,output_low,570mV,650mV,710mV,isink=0.5mA..3.5mA,14
+all,output_high,-,-,-,-,-
+ISO1640BDR,current_1,-,5.3mA,7.2mA,rate=-,17
+ISO1640BDR,current_2,-,5mA,6.8mA,rate=-,18
+all,common_mode,50kV/us,100kV/us,-,-,14
+all,isolation,-,3000V,-,-,11
+all,working_voltage,-,-,450V,-,11
+all,creepage,-,4mm,-,-,11
+all,input_high,0.7xVCC,-,-,pin=SDA1 vcc=-,9
+all,input_high,0.7xVCC,-,-,pin=SCL1 vcc=-,9
+all,input_high,0.5xVCC,-,-,pin=SDA2 vcc=-,9
+ISO1640BDR,input_high,0.5xVCC,-,-,pin=SCL2 vcc=-,9
+all,input_low,-,-,480mV,pin=SDA1 vcc=-,9
+all,input_low,-,-,480mV,pin=SCL1 vcc=-,9
+all,input_low,-,-,0.3xVCC,pin=SDA2 vcc=-,9
+ISO1640BDR,input_low,-,-,0.3xVCC,pin=SCL2 vcc=-,9
+all,input_ohms,-,-,-,-,-
+all,input_pull,-,-,-,-,-
+all,input_current,-,0.01uA,10uA,pin=SDA1,14
+all,input_current,-,0.01uA,10uA,pin=SCL1,14
+all,input_current,-,0.01uA,10uA,pin=SDA2,14
+ISO1640BDR,input_current,-,0.01uA,10uA,pin=SCL2,14
+all,theta_jb,-,52.5C/W,-,-,9
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,8
+all,shutdown_temperature,-,190C,-,-,32
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,10C,-,-,32
+all,counts_from,-,VCC1,-,pin=SDA1,8
+all,counts_from,-,VCC1,-,pin=SCL1,8
+all,counts_from,-,VCC2,-,pin=SDA2,8
+all,counts_from,-,VCC2,-,pin=SCL2,8
+all,input_rise,?,-,?,pin=SDA1 vcc=-,14
+all,input_rise,?,-,?,pin=SCL1 vcc=-,14
+all,input_rise,?,-,?,pin=SDA2 vcc=-,14
+all,input_rise,?,-,?,pin=SCL2 vcc=-,14
+all,input_fall,?,-,?,pin=SDA1 vcc=-,14
+all,input_fall,?,-,?,pin=SCL1 vcc=-,14
+all,input_fall,?,-,?,pin=SDA2 vcc=-,14
+all,input_fall,?,-,?,pin=SCL2 vcc=-,14
+ISO1641BDR,forward,-,1x,-,-,1
+ISO1641BDR,both_ways,-,1x,-,-,1
+ISO1641BDR,current_1,-,4.7mA,6.2mA,rate=-,17
+ISO1641BDR,current_2,-,3.9mA,5.3mA,rate=-,18
+ISO1641BDR,input_high,?,-,-,pin=SCL2 vcc=-,9
+ISO1641BDR,input_low,-,-,?,pin=SCL2 vcc=-,9
+ISO1641BDR,input_current,-,?,?,pin=SCL2,14

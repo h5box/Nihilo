@@ -43,8 +43,8 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
    played. Let go while it stands it falls on its bill, so its program lies down first; how stiff the gear of its servo is, which says how hard that is for the teeth, somebody has to measure. After it come a servo of 20 g instead of one of 55 g, sensors of distance and a camera's socket, and a gait that was
    learned with these legs. [examples/duck/README.md]
 2. **Speed.** A second of the arm takes some 130 s of one core, so nobody has played ten minutes of work, in which motors get warm. Units take steps
-   of their own length, also behind the switch of a stop, and no single cluster is half of the work any more. `nihilo fit` finds a joint without circuit and firmware
-   (`nh_reduced`), and no machine can be played with such joints yet. [`nihilo -C examples/arm6 sim move`; docs/ARCHITECTURE.md, `reduced`]
+   of their own length, also behind the switch of a stop, and no single cluster is half of the work any more. `nihilo watch` moves a machine with joints of a few numbers
+   (`nh_reduced`), only to be looked at; its numbers still have to come out of full runs, and the worst second of a joint has to go back into one. [`nihilo -C examples/arm6 sim move`; docs/ARCHITECTURE.md, `reduced`]
 3. **More joints.** `joint-group` takes eight, and one bus reaches eight 700 times a second at 80 % load. A humanoid needs several buses that keep one time.
    [registry/firmware/joint-group/joint_group.h; docs/JOINT.md]
 4. **The machine as a whole**: `safety`, cost, the current of its supply, tolerances, shorts between wires, a joint that somebody throws. [docs/LIMITS.md, "Machines"]
@@ -65,10 +65,9 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 1. Firmware of others that stops at its start, by the names of the registers. [docs/LIMITS.md, "Firmware and chips"] A joint with an AT32M416, once the chip is there (item 9 of
    the week): the firmware of `examples/joint24` takes 16.6 KiB of RAM without its stack, 11 of them the code of the current loop, and that chip has 16; from its flash,
    five wait states at 180 MHz, nobody has run the loop.
-2. moteus c1, a motor controller of others, as a measure for the placer: complete with our places after 981 s, with one seed. [OLD/repro/moteus-c1/README.md]
-3. A new exam: fresh devices with one mistake each, by somebody who has not read the rules. The three old ones say little now, for most of what they let through is
+2. A new exam: fresh devices with one mistake each, by somebody who has not read the rules. The three old ones say little now, for most of what they let through is
    repaired. One is being written since 26 December. [OLD/exam.md]
-4. Of the rows in OLD/reviews/blind/README.md that are not struck out 109, see above, and 183 are open: a diode with a small `n` and without `tc_v` in a package
+3. Of the rows in OLD/reviews/blind/README.md that are not struck out 109, see above, and 183 are open: a diode with a small `n` and without `tc_v` in a package
    of one's own blocks nothing when it is warm. 108, 151 and 178 nobody has looked at again.
 
 ## 6. From things that work to things that are sold
@@ -90,7 +89,9 @@ back as a small model of a few numbers, which the simulator plays. What two chip
 4. **Belts, rods and play.** A belt is a mere ratio, a closed chain of links cannot be written, and the play of a gear stands in no number of `sim`. See 2.5 and 2.6.
 5. **A finished board as one part of something larger**: its firmware as it is, its circuit reduced to what its plugs, its firmware and people notice, made and compared with
    the full run by the program itself, and opened only where it leaves what it was tried for. How, by whom, and when it is right: [small.md](small.md).
-6. **Heat in solids**: heat sinks, cases, the tip of an iron. Today only copper and laminate store any.
+6. **Heat in solids**: the tip of an iron, and what else is hot beside the board. Of the parts on a board only those store heat whose package says what they weigh:
+   the TO-252 of `transistor/mosfet`, `power/l78m05` and `power/lm317` should (0.33 g, "TO252 (DPAK) Package Information" of Diodes Inc.) when these packages
+   change the next time, for it touches the locks of some forty projects; so should large coils and capacitors, where a document says it.
 7. **Noise** of amplifiers and references, as one pass over the same circuit beside its run in time.
 8. **Talk.** USB Power Delivery above 20 V, a way from `world/wlan` to a real network, sleep of the ESP32-C3 deeper than Light-sleep.
 9. **Whoever puts it together**, as a package that says what it can: the shape of its jaws, what it lifts, where it reaches, how exact it is. A hand, one arm and two arms

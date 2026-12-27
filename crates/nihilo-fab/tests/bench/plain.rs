@@ -130,6 +130,7 @@ pub fn design(name: &str, board: BoardSpec, parts: Vec<PlainPart>) -> Option<Des
             assumes: Vec::new(),
             drivers: Vec::new(),
             accessories: Vec::new(),
+            mates: Vec::new(),
             fails: Vec::new(),
             tells_temperature: false,
             span: None,

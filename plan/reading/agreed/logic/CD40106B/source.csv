@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,CD40106B CMOS Hex Schmitt-Trigger Inverters,-,-,-,-,1
+all,document,SCHS097F,-,-,-,-,1
+all,revision,F,-,-,-,-,1
+all,date,MARCH 2017,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/cd40106b.pdf,-,-,-,-,-
+all,sha256,353407f22e66d14bd0d5c2aefc798601b4a917e802bab7c31340ee550bf167c1,-,-,-,-,-
+all,pages,35,-,-,-,-,-
+all,number,CD40106BM96,SOIC-14,-55C..125C,reel 2500,-,19
+all,number,CD40106BM,SOIC-14,-55C..125C,tube 50,-,19
+all,number,CD40106BMT,SOIC-14,-55C..125C,-,-,19

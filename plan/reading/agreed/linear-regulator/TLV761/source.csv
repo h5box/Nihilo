@@ -1,0 +1,19 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TLV761 18V, 1A, Fixed-Output Linear Voltage Regulator",-,-,-,-,1
+all,document,SBVS349D,-,-,-,-,1
+all,revision,D,-,-,-,-,1
+all,date,FEBRUARY 2020 – REVISED MAY 2025,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tlv761.pdf,-,-,-,-,-
+all,sha256,fb909a9169d6d47910d08fd616819596930f15782d7f21eee9d6954065f960da,-,-,-,-,-
+all,pages,32,-,-,-,-,-
+all,number,TLV76133DCYR,SOT-223,-40C..125C,reel 2500,-,21
+all,number,TLV76150DCYR,SOT-223,-40C..125C,reel 2500,output_voltage=5V,21
+all,number,TLV76112DCYR,SOT-223,-40C..125C,reel 2500,output_voltage=1.2V,21
+all,number,TLV76118DCYR,SOT-223,-40C..125C,reel 2500,output_voltage=1.8V,21
+all,number,TLV76125DCYR,SOT-223,-40C..125C,reel 2500,output_voltage=2.5V,21
+all,number,TLV76130DCYR,SOT-223,-40C..125C,reel 2500,output_voltage=3.0V,21
+all,number,TLV76136DCYR,SOT-223,-40C..125C,reel 2500,output_voltage=3.6V,21
+all,number,TLV76180DCYR,SOT-223,-40C..125C,reel 2500,output_voltage=8.0V,21
+all,number,TLV761C0DCYR,SOT-223,-40C..125C,reel 2500,output_voltage=12.0V,21
+all,number,PTLV76118DCYR,SOT-223,-40C..125C,-,output_voltage=1.8V,21

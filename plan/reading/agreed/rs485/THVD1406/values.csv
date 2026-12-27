@@ -1,0 +1,51 @@
+part,item,least,typical,most,condition,page
+all,duplex,-,half,-,-,1
+all,data_rate,-,-,500kbit/s,-,4
+all,auto_direction,-,yes,-,-,1
+all,driver_difference,1.5V,2V,-,-,6
+all,driver_common,1V,-,3V,-,6
+all,driver_short,-,-,250mA,-,6
+all,driver_delay,-,275ns,500ns,-,7
+all,driver_enable,-,200ns,650ns,-,7
+all,driver_disable,-,80ns,200ns,-,7
+all,receiver_rise,-,-70mV,-45mV,-,6
+all,receiver_fall,-200mV,-150mV,-,-,6
+all,receiver_hysteresis,30mV,50mV,-,-,6
+all,receiver_delay,-,40ns,110ns,-,7
+all,idle_high,-,yes,-,-,13
+all,common_range,-7V,-,12V,-,4
+all,unit_load,-,0.125x,-,-,1
+all,bus_current,-,75uA,100uA,vbus=12V,6
+all,bus_current,-,70uA,97uA,vbus=-7V,6
+all,current_both,-,1500uA,1800uA,-,6
+all,current_receiver,-,-,-,-,-
+all,current_off,-,2uA,4.1uA,-,6
+all,input_high,-,-,-,pin=nRE vcc=3V..5.5V,4
+all,input_high,-,-,-,pin=nSHDN vcc=3V..5.5V,4
+all,input_high,-,-,-,pin=D vcc=3V..5.5V,4
+all,input_low,-,-,-,pin=nRE vcc=3V..5.5V,4
+all,input_low,-,-,-,pin=nSHDN vcc=3V..5.5V,4
+all,input_low,-,-,-,pin=D vcc=3V..5.5V,4
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,2Mohm,-,pin=nRE,3
+all,input_ohms,-,2Mohm,-,pin=nSHDN,3
+all,input_pull,-,up,-,pin=nRE,3
+all,input_pull,-,up,-,pin=nSHDN,3
+all,input_pull,-,up,-,pin=D,12
+all,input_current,-,-,5uA,pin=nRE,6
+all,input_current,-,-,5uA,pin=nSHDN,6
+all,input_current,-,-,5uA,pin=D,6
+all,theta_jb,-,69.4C/W,-,-,5
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,170C,-,4
+all,shutdown_temperature,150C,170C,-,-,4
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,15C,-,-,4
+all,counts_from,-,-,-,-,-
+all,input_high,2V,-,-,pin=D vcc=-,4
+all,input_high,2V,-,-,pin=nSHDN vcc=-,4
+all,input_high,2V,-,-,pin=nRE vcc=-,4
+all,input_low,-,-,0.8V,pin=D vcc=-,4
+all,input_low,-,-,0.8V,pin=nSHDN vcc=-,4
+all,input_low,-,-,0.8V,pin=nRE vcc=-,4

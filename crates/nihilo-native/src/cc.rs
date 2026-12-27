@@ -371,6 +371,27 @@ impl Cc {
         said
     }
 
+    /// The linker of this clang for wasm32, or in words what it lacks to compile and link for that.
+    pub fn wasm_linker(&self) -> Result<Result<PathBuf, &'static str>, Diag> {
+        let said = |args: &[&str]| -> Result<String, Diag> {
+            let args: Vec<&OsStr> = args.iter().map(OsStr::new).collect();
+            Ok(String::from_utf8_lossy(&self.run(&args)?.stdout).into_owned())
+        };
+        if !said(&["--print-targets"])?.lines().any(|l| l.split_whitespace().next() == Some("wasm32")) {
+            return Ok(Err("does not know the target wasm32"));
+        }
+        // For wasm32 it looks beside the name that it was called by, and Debian's `clang-18` and `lld-18` put nothing there but
+        // `wasm-ld-18`. For this machine it looks where it is installed, too.
+        for target in [&["--target=wasm32-unknown-unknown"][..], &[]] {
+            let linker = PathBuf::from(said(&[target, &["-print-prog-name=wasm-ld"]].concat())?.trim());
+            // It repeats the name of a program that it does not find.
+            if linker.components().count() > 1 {
+                return Ok(Ok(linker));
+            }
+        }
+        Ok(Err("does not find the linker wasm-ld"))
+    }
+
     fn run(&self, args: &[&OsStr]) -> Result<Output, Diag> {
         self.output(self.command(args))
     }

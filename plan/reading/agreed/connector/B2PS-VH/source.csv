@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,JST,-,-,-,-,1
+all,title,VH CONNECTOR,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://www.jst-mfg.com/product/pdf/eng/eVH.pdf,-,-,-,-,-
+all,sha256,d51e669c597988b20c0963daf5bef7356cbd2104c1f867e9107c6fa6cd2b899c,-,-,-,-,-
+all,pages,6,-,-,-,-,-
+all,number,B2PS-VH(LF)(SN),VH-2PS,?,box 1000,-,3

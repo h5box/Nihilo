@@ -89,10 +89,10 @@ fn an_arm_can_be_put_together() {
 /// Somebody puts the board of `examples/joint24` behind the drive, and its plugs in.
 #[test]
 fn the_board_and_its_plugs_have_room() {
-    // Of that source: a circle of 76 mm, M3 on a circle of 68 mm, power at the top, the bus on the left and right.
+    // Of that source: a circle of 76 mm, M3 on a circle of 68 mm, power at the top, the two plugs of the bus side by side below.
     let source = include_str!("../../../examples/joint24/hw/main.nhl");
-    for line in ["circle 76mm", "screws \"M3\" circle 68mm count 4 from 45deg", "place power edge top", "place in at 3.5mm 38mm rot 270deg"]
-    {
+    let places = ["place power edge top", "place in at 24mm 8mm\n", "place out at 52mm 8mm\n"];
+    for line in ["circle 76mm", "screws \"M3\" circle 68mm count 4 from 45deg"].into_iter().chain(places) {
         assert!(source.contains(line), "the board is not the one of this test any more: {line}");
     }
     let c = compiled("use gear/cycloid-mj5208\nuse link/arm-mj5208");
@@ -107,8 +107,8 @@ fn the_board_and_its_plugs_have_room() {
         "board",
         &[
             ([-5.75, 30.0, 1.6 + 2.5 - 3.25], [5.75, 90.0, 1.6 + 2.5 + 3.25]),
-            ([-43.1, -4.2, 1.6], [-30.0, 4.2, 6.1]),
-            ([30.0, -4.2, 1.6], [43.1, 4.2, 6.1]),
+            ([-18.2, -38.6, 1.6], [-9.8, -25.5, 6.1]),
+            ([9.8, -38.6, 1.6], [18.2, -25.5, 6.1]),
         ],
         &[(76.0, 0.0, 1.6)],
     );

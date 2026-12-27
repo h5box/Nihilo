@@ -518,8 +518,8 @@ static bool look_at_boost(nh_part *p, chip *c, double in, double bat, unsigned *
 /* ------------------------------------------------------------- what it says */
 
 /* The seven bits of the converter, of which the greatest stands for all above. */
-static unsigned steps(double x, double offset, double step) {
-    return (unsigned)between((x - offset) / step + 0.5, 0, 127);
+static unsigned steps(nh_part *p, int pin, double x, double offset, double step) {
+    return nh_converted(p, pin, (unsigned)between((x - offset) / step + 0.5, 0, 127), 127);
 }
 
 /* Up to a second for all five; the page has 8 ms as typical value of one. */
@@ -534,11 +534,11 @@ static void measure(nh_part *p, chip *c, double in, double bat, double sys, doub
     c->adc_ticks = 0;
     bool wide = c->source >= FIT || c->backs;
     double least = wide ? 0 : 3 + (get(p, c, SYSTEM) >> 1 & 7) * 0.1, regn = nh_volts(p, PIN_REGN);
-    change(p, c, BATV, 0x7f, steps(bat > least ? bat : least, 2.304, 0.02));
-    change(p, c, SYSV, 0x7f, steps(sys > least ? sys : least, 2.304, 0.02));
-    change(p, c, TSPCT, 0x7f, regn > 2 ? steps(nh_volts(p, PIN_TS) / regn, 0.21, 0.00465) : 0);
-    change(p, c, VBUSV, 0x7f, wide ? steps(in, 2.6, 0.1) : 0);
-    change(p, c, ICHGR, 0x7f, c->charge == CHARGES && bat > SHORTED ? steps(amps, 0, 0.05) : 0);
+    change(p, c, BATV, 0x7f, steps(p, PIN_BAT, bat > least ? bat : least, 2.304, 0.02));
+    change(p, c, SYSV, 0x7f, steps(p, PIN_SYS, sys > least ? sys : least, 2.304, 0.02));
+    change(p, c, TSPCT, 0x7f, regn > 2 ? steps(p, PIN_TS, nh_volts(p, PIN_TS) / regn, 0.21, 0.00465) : 0);
+    change(p, c, VBUSV, 0x7f, wide ? steps(p, PIN_VBUS, in, 2.6, 0.1) : 0);
+    change(p, c, ICHGR, 0x7f, c->charge == CHARGES && bat > SHORTED ? steps(p, PIN_BAT, amps, 0, 0.05) : 0);
     change(p, c, MODES, CONV_START, is(p, c, MODES, CONV_RATE) ? CONV_START : 0);
 }
 

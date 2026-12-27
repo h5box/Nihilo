@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Nexperia,-,-,-,-,1
+all,title,Quad buffer/line driver; 3-state,-,-,-,-,1
+all,document,74HC_HCT125,-,-,-,-,2
+all,revision,8,-,-,-,-,1
+all,date,22 February 2024,-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/41283e7745d284490ef0eb54ee67a5df.pdf,-,-,-,-,-
+all,sha256,3b5da3a3dcae262444a46eb8ff886c8a5c67efb598903915ea1c3d9db246756f,-,-,-,-,-
+all,pages,13,-,-,-,-,-
+all,number,"74HCT125D,653",SO14,-40C..125C,-,-,1
+all,number,"74HCT125PW,118",TSSOP14,-40C..125C,-,-,1
+all,number,74HC125D,SO14,-40C..125C,-,operating=2.0V..6.0V,2
+all,number,74HC125PW,TSSOP14,-40C..125C,-,operating=2.0V..6.0V,2

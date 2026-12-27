@@ -366,12 +366,22 @@ pub fn files(drawn: &Drawn, title: &str, order: &[&Assembled], other: Option<&Wo
         return Vec::new();
     }
     let english = Words::english();
-    let mut pages = vec![(PAGE.to_string(), drawn.page(title, order, &english).into_bytes())];
-    if let Some(words) = other {
-        pages.push((format!("steps.{}.html", words.lang), drawn.page(title, order, words).into_bytes()));
+    let mut out = pages(drawn, title, order, &english, other);
+    out.push(("words.csv".into(), other.unwrap_or(&english).csv().into_bytes()));
+    out
+}
+
+/// The same without the words, where another page has some as well.
+pub fn pages(drawn: &Drawn, title: &str, order: &[&Assembled], english: &Words, other: Option<&Words>) -> Vec<File> {
+    if order.is_empty() {
+        return Vec::new();
     }
-    pages.push(("words.csv".into(), other.unwrap_or(&english).csv().into_bytes()));
-    drawn.files().into_iter().chain(pages).collect()
+    let mut out = drawn.files();
+    out.push((PAGE.to_string(), drawn.page(title, order, english).into_bytes()));
+    if let Some(words) = other {
+        out.push((format!("steps.{}.html", words.lang), drawn.page(title, order, words).into_bytes()));
+    }
+    out
 }
 
 /// Those that go into one of `whole`, and it, each after what goes into it.
@@ -388,7 +398,7 @@ pub fn order<'a>(together: &'a [Assembled], whole: &[&str]) -> Vec<&'a Assembled
     together.iter().filter(|a| wanted.contains(&a.name.as_str())).collect()
 }
 
-fn escaped(text: &str) -> String {
+pub fn escaped(text: &str) -> String {
     text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 

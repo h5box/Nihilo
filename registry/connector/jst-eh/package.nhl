@@ -10,6 +10,18 @@ part Eh3 {
     class connector
     brief "JST EH header, 3 pins, 2.5 mm, upright, 3 A; takes the housing EHR-3 with contacts SEH-001T-P0.6"
     plug "EHR-3"
+    mate "housing EHR-3" {
+        maker "JST"; mpn "EHR-3"; lcsc "C161660"
+        price 0.0255USD from 20; price 0.0203USD from 200; price 0.0174USD from 600
+        price 0.0141USD from 2000; price 0.0126USD from 10000; price 0.0117USD from 20000
+        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/04fd2e1d101b158e830de8f85fe20bc8.pdf"
+    }
+    mate each "contact SEH-001T-P0.6 for wires of AWG 22 to 30" {
+        maker "JST"; mpn "SEH-001T-P0.6"; lcsc "C263767"
+        price 0.0115USD from 100; price 0.0091USD from 1000; price 0.0078USD from 3000
+        price 0.007USD from 9000; price 0.0064USD from 54000; price 0.006USD from 99000
+        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/04fd2e1d101b158e830de8f85fe20bc8.pdf"
+    }
     pin 1 P1 passive max 3A
     pin 2 P2 passive max 3A
     pin 3 P3 passive max 3A
@@ -35,6 +47,13 @@ part Eh4 {
     class connector
     brief "JST EH header, 4 pins, 2.5 mm, upright, 3 A; takes the housing EHR-4 with contacts SEH-001T-P0.6"
     plug "EHR-4"
+    mate "housing EHR-4" { maker "JST"; mpn "EHR-4" }
+    mate each "contact SEH-001T-P0.6 for wires of AWG 22 to 30" {
+        maker "JST"; mpn "SEH-001T-P0.6"; lcsc "C263767"
+        price 0.0115USD from 100; price 0.0091USD from 1000; price 0.0078USD from 3000
+        price 0.007USD from 9000; price 0.0064USD from 54000; price 0.006USD from 99000
+        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/04fd2e1d101b158e830de8f85fe20bc8.pdf"
+    }
     pin 1 P1 passive max 3A
     pin 2 P2 passive max 3A
     pin 3 P3 passive max 3A

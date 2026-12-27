@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Semtech,-,-,-,-,1
+all,title,RClamp0522P RClamp0524P Ultra Low Capacitance TVS Arrays,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,?,-,-,-,-,1
+all,date,09/19/2006,-,-,-,-,1
+all,address,https://binarytech-dz.com/wp-content/uploads/2024/03/RCLAMP0522P-SEMTECH-DATASHEET.pdf,-,-,-,-,-
+all,sha256,ce23f8e91b5037c8579a4909a6e6d3dee81e707e19b64967e0bcdf3d742a3447,-,-,-,-,-
+all,pages,13,-,-,-,-,-
+all,number,RCLAMP0524P.TCT,SLP2510P8,-55C..125C,reel 3000,-,2

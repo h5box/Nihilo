@@ -1,0 +1,12 @@
+part,item,least,typical,most,condition,page
+1SMB5918BT3G,zener,4.84V,5.1V,5.36V,iz=73.5mA,3
+1SMB5918BT3G,slope,-,-,4ohm,iz=73.5mA,3
+1SMB5918BT3G,knee,-,-,350ohm,iz=1mA,3
+1SMB5918BT3G,reverse,-,5uA,-,vr=2V,3
+all,forward,-,-,1.5V,if=200mA,3
+all,drift,-,-,-,-,-
+all,capacitance,-,-,-,-,-
+1SMB5929BT3G,zener,14.25V,15V,15.75V,iz=25mA,3
+1SMB5929BT3G,slope,-,-,9ohm,iz=25mA,3
+1SMB5929BT3G,knee,-,-,600ohm,iz=0.25mA,3
+1SMB5929BT3G,reverse,-,1uA,-,vr=11.4V,3

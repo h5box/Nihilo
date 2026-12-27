@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,VDD1,power-in
+all,2,VOA,output
+all,3,VIB,input
+all,4,GND1,ground
+all,5,GND2,ground
+all,6,VOB,output
+all,7,VIA,input
+all,8,VDD2,power-in

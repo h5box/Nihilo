@@ -1,0 +1,4 @@
+part,pad,name,kind
+all,1,IO,passive
+all,2,IO,passive
+all,3,NC,no-connect

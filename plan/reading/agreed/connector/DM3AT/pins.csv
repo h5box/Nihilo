@@ -1,0 +1,15 @@
+part,pad,name,kind
+all,1,DAT2,passive
+all,2,CD/DAT3,passive
+all,3,CMD,passive
+all,4,VDD,passive
+all,5,CLK,passive
+all,6,VSS,ground
+all,7,DAT0,passive
+all,8,DAT1,passive
+all,9,SWA,passive
+all,10,SWB,passive
+all,M1,SHELL,passive
+all,M2,SHELL,passive
+all,M3,SHELL,passive
+all,M4,SHELL,passive

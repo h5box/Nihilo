@@ -5,7 +5,7 @@ use passive
 part Pcm5100a {
     class other
     brief "TI PCM5100A, 16 to 32 bits, stereo, 2.1 V rms around the ground, TSSOP-20"
-    // Datasheet SLAS859, here ZHCSA60C. With SCK at ground it makes its clocks from BCK. Then BCK is 32 or 64 times
+    // Datasheet SLAS859C, here ZHCSA60C. With SCK at ground it makes its clocks from BCK. Then BCK is 32 or 64 times
     // the rate, 64 at 16 kHz, and 8 kHz does not work (table 11).
     // FMT low: I2S. FLT low: the filter with the longer delay. DEMP low, unless what is played was recorded with emphasis.
     // XSMT low is silence, also for as long as the supply falls: 150 frames and 0.2 ms before (page 32).

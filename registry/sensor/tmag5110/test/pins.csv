@@ -1,0 +1,6 @@
+part,pad,name,kind
+Tmag5110,1,VCC,power-in
+Tmag5110,2,GND,ground
+Tmag5110,3,NC,no-connect
+Tmag5110,4,OUT1,open-drain
+Tmag5110,5,OUT2,open-drain

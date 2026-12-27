@@ -12,6 +12,6 @@ part RadioLoad {
     // (table 6-4 of https://documentation.espressif.com/esp32-c3-mini-1_datasheet_en.pdf). 20 mA of them it takes already
     // without the radio. Below 3 V, where the module is not meant to work and `watch` holds it in reset, less in proportion:
     // with all of it from 1 V up, the regulator would have to start into a radio that sends before the chip runs.
-    stimulus amps 0A 0A..330mA "what the module takes on top while its radio sends"
+    stimulus amps 0A 0A..330mA aside "what the module takes on top while its radio sends"
     model { load tx P N amps amps volts_min 3V }
 }

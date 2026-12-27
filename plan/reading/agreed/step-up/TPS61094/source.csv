@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,TPS61094 60-nA Quiescent Current Boost Converter with Supercap Management,-,-,-,-,1
+all,document,SLVSFH6C,-,-,-,-,1
+all,revision,C,-,-,-,-,2
+all,date,DECEMBER 2021,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps61094.pdf,-,-,-,-,-
+all,sha256,a6f9aa662fe65a5f28d4a15ca35efe3e58fc3de25738ea9bdcba2aa10fd93b20,-,-,-,-,-
+all,pages,41,-,-,-,-,-
+all,number,TPS61094DSSR,WSON-12,-40C..125C,reel 3000,-,34

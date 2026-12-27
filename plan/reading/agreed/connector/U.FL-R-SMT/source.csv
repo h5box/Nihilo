@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Hirose,-,-,-,-,1
+all,title,Ultra Small Surface Mount Coaxial Connectors - 1.9mm or 2.4mm Mated Height U.FL Series,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,?,-,-,-,-,1
+all,date,2009.2,-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/ed724b9ee28536c28fee4171a29923cc.pdf,-,-,-,-,-
+all,sha256,6949727d3bc42a67f6115848d3e5bc7dd4c41db28de7a4b6f0c2f2f5731dcdd2,-,-,-,-,-
+all,pages,7,-,-,-,-,-
+all,number,U.FL-R-SMT-1(10),U.FL-R-SMT,-40C..90C,reel 2500,-,3
+all,number,U.FL-R-SMT-1(01),U.FL-R-SMT,-40C..90C,bag 100,-,3
+all,number,U.FL-R-SMT-1(40),U.FL-R-SMT,-40C..90C,reel 4000,-,3
