@@ -146,30 +146,30 @@ device Wheel {
     safety { temperature any ..150C }
 }
 
-// At the highest supply that the input takes, which leaves the brake the least room: 120 turns a minute, then the other way, then nobody
+// At the highest supply that the input takes, which leaves the brake the least room: 160 turns a minute, then the other way, then nobody
 // commands any more.
 scenario works for 1.1s {
     set supply.volts 28V
     expect volts V3V3 3.2V..3.4V from 300ms
-    at 320ms send hub "101##178000000\n"
-    at 370ms send hub "101##178000000\n"
-    at 420ms send hub "101##178000000\n"
-    at 470ms send hub "101##178000000\n"
-    at 520ms send hub "101##178000000\n"
-    at 570ms send hub "101##178000000\n"
-    expect volts RPM 1.1V..1.4V from 580ms to 620ms
-    at 620ms send hub "101##188ff0000\n"
-    at 670ms send hub "101##188ff0000\n"
-    at 720ms send hub "101##188ff0000\n"
-    at 770ms send hub "101##188ff0000\n"
-    at 820ms send hub "101##188ff0000\n"
-    at 870ms send hub "101##188ff0000\n"
-    expect volts RPM -1.4V..-1.1V from 900ms to 960ms
+    at 320ms send hub "101##1a0000000\n"
+    at 370ms send hub "101##1a0000000\n"
+    at 420ms send hub "101##1a0000000\n"
+    at 470ms send hub "101##1a0000000\n"
+    at 520ms send hub "101##1a0000000\n"
+    at 570ms send hub "101##1a0000000\n"
+    expect volts RPM 1.5V..1.8V from 580ms to 620ms
+    at 620ms send hub "101##160ff0000\n"
+    at 670ms send hub "101##160ff0000\n"
+    at 720ms send hub "101##160ff0000\n"
+    at 770ms send hub "101##160ff0000\n"
+    at 820ms send hub "101##160ff0000\n"
+    at 870ms send hub "101##160ff0000\n"
+    expect volts RPM -1.8V..-1.5V from 940ms to 960ms
     // What it gives back lifts the supply to where the brake begins, and no further.
     expect hub "102##108" by 900ms
     // 0.1 s after the last word it lets go, and the wheel runs out against the friction of its gear.
     expect volts awake -0.1V..0.3V from 1s
     expect hub "102##101" by 1.05s
-    expect volts RPM -1.2V..-0.4V from 1.05s
+    expect volts RPM -1.7V..-0.4V from 1.08s
     expect volts V24 25V..32V from 100ms
 }

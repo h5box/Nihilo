@@ -101,9 +101,9 @@ static int regulate(wheel *w) {
     return within(gives, -LONGEST, LONGEST);
 }
 
-static void tell(const wheel *w, bool awake) {
+static void tell(const wheel *w, bool awake, bool burns) {
     int rpm = w->rpm16 / 16;
-    uint8_t bits = (uint8_t)(w->faults | (awake ? 0 : LET_GO) | (hal_pin_read(BOARD_BRAKING) ? 0 : BURNS));
+    uint8_t bits = (uint8_t)(w->faults | (awake ? 0 : LET_GO) | (burns ? BURNS : 0));
     hal_can_frame f = {.id = TELLS, .fd = true, .fast = true, .length = 5};
     f.data[0] = bits;
     f.data[1] = (uint8_t)rpm;
@@ -129,9 +129,11 @@ int main(void) {
     hal_can_accept(BOARD_NET, TOLD, 0x7FF, false);
     hal_watchdog_start(100);
     uint32_t next = hal_millis(), said = next;
+    bool burnt = false;
     for (;;) {
+        /* The brake burns for 80 us at a time: who only looks now and then does not see it. */
         while (hal_millis() - next < STEP_MS)
-            hal_idle();
+            burnt |= !hal_pin_read(BOARD_BRAKING);
         next += STEP_MS;
         hal_watchdog_feed();
         uint32_t now = hal_millis();
@@ -151,7 +153,8 @@ int main(void) {
         hal_pin_write(BOARD_AWAKE, awake);
         if (now - said >= TELL_MS) {
             said = now;
-            tell(&w, awake);
+            tell(&w, awake, burnt);
+            burnt = false;
         }
     }
 }
