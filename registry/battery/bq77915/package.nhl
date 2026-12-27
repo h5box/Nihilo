@@ -2,6 +2,7 @@ package "1.0.0"
 brief "Watches three to five lithium cells without firmware, balances them, and can stand on another one of its kind"
 use passive
 
+// By its revision history SLUSCU0L (August 2023) changes no number here.
 // Texas Instruments BQ77915, ZHCSHU6J (English SLUSCU0), March 2022, pages 3 to 32 and 54. Typical values. In this one
 // of the family only the voltages are guarded: overcurrent, short circuit, temperature and broken wires to the cells are
 // switched off in the factory, and something else has to do that. SRP and SRN only tell it whether current flows, to

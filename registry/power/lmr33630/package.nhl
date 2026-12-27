@@ -3,7 +3,7 @@ brief "Synchronous step-down converter 3.8 to 36 V, 3 A, 400 kHz, HSOIC-8"
 use passive
 use model/converter
 
-// Texas Instruments SNVSAN3 (LMR33630), pages 2 to 14, 25 and 27. Typical values of the version A with
+// Texas Instruments SNVSAN3F (LMR33630), pages 2 to 14, 25 and 27. Typical values of the version A with
 // 400 kHz. When FB falls below 0.4 V at the limit it rests 94 ms, and a start is given 20 ms. The gain
 // is as high as it can be for a model that looks once in a period: 0.21 V down after a step of 2 A at 5 V,
 // where figure 9-24 has a little more than 0.1 V. The edges cost 18 ns times input voltage and current

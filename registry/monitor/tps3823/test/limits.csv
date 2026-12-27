@@ -1,24 +1,22 @@
-# TPS382x-xx, SLVS165J, April 2013
-# No theta-JA, only dissipation ratings (437 mW, 3.5 mW/C for DBV); no junction or HBM figures.
+# TPS382x-xx, SLVS165O, March 2025
+# No junction temperature.
 # Limits that hang on another pin, or that the package has no word for:
-# Tps3823_33 operating MR: 0V to VDD+0.3V, page 4
-# Tps3823_33 operating WDI: 0V to VDD+0.3V, page 4
+# Tps3823_33 operating MR: 0V to VDD+0.3V, page 5
+# Tps3823_33 operating WDI: 0V to VDD+0.3V, page 5
 # No lowest absolute voltage is printed for VDD: -0.3 V is the estimate of the package.
 part,what,pin,low,high,page
-Tps3823_33,absolute,VDD,-0.3V,6V,4
-Tps3823_33,operating,VDD,1.1V,5.5V,4
-Tps3823_33,ambient,,-40C,85C,4
+Tps3823_33,absolute,VDD,-0.3V,6V,5
+Tps3823_33,operating,VDD,1.1V,5.5V,5
+Tps3823_33,ambient,,-40C,85C,5
 # From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
-Tps3823_33,over-supply,MR,,0.3V,4
+Tps3823_33,over-supply,MR,,0.3V,5
 # low end -0.3 V
-Tps3823_33,over-supply,RESET,,0.3V,4
+Tps3823_33,over-supply,RESET,,0.3V,5
 # low end -0.3 V
-Tps3823_33,over-supply,WDI,,0.3V,4
+Tps3823_33,over-supply,WDI,,0.3V,5
 # low end -0.3 V
-Tps3823_33,watts,,,0.437W,4
-# DBV (SOT-23-5), TA <= 25 C
-Tps3823_33,absolute,MR,-0.3V,,4
-Tps3823_33,absolute,RESET,-0.3V,,4
-Tps3823_33,absolute,WDI,-0.3V,,4
-# SLVS165O, a later revision, page 5
+Tps3823_33,theta-ja,,,185C/W,5
+Tps3823_33,absolute,MR,-0.3V,,5
+Tps3823_33,absolute,RESET,-0.3V,,5
+Tps3823_33,absolute,WDI,-0.3V,,5
 Tps3823_33,esd-hbm,,,2kV,5

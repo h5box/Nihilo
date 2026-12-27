@@ -2,7 +2,7 @@ package "1.0.0"
 brief "Battery monitor and protector for 3 to 16 cells in series, I2C, drives high-side transistors"
 use passive
 
-// Texas Instruments SLUSE13 (BQ76952), pages 4 to 24, 43 to 55 and 76, and SLUUBY2B, its technical
+// Texas Instruments SLUSE13B (BQ76952), pages 4 to 24, 43 to 55 and 76, and SLUUBY2B, its technical
 // reference manual. Typical values. It measures every cell and the current through a shunt below
 // them, opens the discharge or the charge transistor when a limit is broken for too long, and shuts
 // it again when the reason has gone. As it is sold it protects from overvoltage and short circuit
