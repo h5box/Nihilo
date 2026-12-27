@@ -170,12 +170,24 @@ fn the_package_says_which_board_has_which_address() {
     let all = sum(&cost["orders"], "work_usd") + sum(&cost["orders"], "parts_usd") + sum(&Value::from(yours), "usd");
     assert!((all - cost["usd"].as_f64().unwrap()).abs() < 1e-9, "{cost:#}");
 
+    // The board as the factory makes it, with its sockets marked.
+    let page = dir.read("fab/wiring.html");
+    assert_eq!(page.matches("data:image/png;base64,").count(), 1, "{}", page.len());
+    let marks = page.split("class=\"mark\"").skip(1).map(|s| s.split(['>', '<']).nth(1).unwrap()).collect::<Vec<_>>();
+    assert_eq!(marks, ["J1", "J2", "SW1"]);
+
     // Whoever says what the cable is and what a metre costs has it in the sum.
     let file = dir.0.join("hw/main.nhl");
     let source = std::fs::read_to_string(&file).unwrap();
     std::fs::write(&file, source.replace("length 300mm;", "length 300mm; bought \"LiYY 3 x 0.25\" 0.5USD;")).unwrap();
-    let v = dir.run(&["fab"]);
+    // The whole package in another language, for whoever puts it together.
+    std::fs::write(dir.0.join("words.zh.csv"), "english,translation\nWiring of {what},{what} 的接线\n").unwrap();
+    let v = dir.run(&["fab", "--words", "words.zh.csv"]);
     assert_eq!(v["ok"], true, "{v:#}");
+    assert!(
+        dir.read("fab/wiring.zh.html").contains("<h1>wall 的接线</h1>") && dir.read("fab/labels.zh.html").contains("把四位拨码拨成 4：")
+    );
+    assert!(dir.read("fab/words.csv").contains("Wiring of {what},{what} 的接线"));
     let bought = dir.read("fab/purchase.csv");
     assert!(bought.lines().any(|l| l.contains("LiYY 3 x 0.25") && l.contains("cables,1,1,0.5,")), "{bought}");
     assert!(bought.lines().any(|l| l.contains("wire of 0.25 mm2") && l.contains("cables,2,2,,")), "{bought}");
@@ -219,5 +231,84 @@ fn boards_with_the_same_program_share_its_file() {
         "| eight | `firmware/eight.bin` | NUMBER=8 |",
     ] {
         assert!(order.contains(line), "{line}\n{order}");
+    }
+}
+
+/// Thirty boards in a row and three that hang on the last: one picture that shows who is joined to whom without drawing each, and one step
+/// for all boards of a kind.
+#[test]
+fn a_long_line_is_drawn_short_and_told_once() {
+    let dir = Dir::new("wiring");
+    let source = "use tile\nmachine Wall {\n    link wall { box 3000mm x 200mm x 5mm; mass 3kg }\n    \
+                  tile1: Tile { on wall at 0mm 0mm 5mm; mass 12g; with psu; set addr.number 1 }\n    \
+                  repeat n 2..30 { tile$n: Tile { on wall at $n*80mm-1280mm 50mm 5mm; mass 12g; without psu } }\n    \
+                  repeat n 1..2 { spur$n: Tile { on wall at $n*80mm 0mm 5mm; mass 12g; without psu } }\n    \
+                  repeat n 1..29 { cable c$n from tile$n/out to tile$n+1/in { length 120mm; section 0.25mm2 } }\n    \
+                  cable s1 from tile30/out to spur1/in { length 500mm; section 0.25mm2 }\n    \
+                  cable s2 from spur1/out to spur2/out { length 700mm; section 0.25mm2 }\n    limits { quantity 1 }\n}\n";
+    std::fs::write(dir.0.join("hw/main.nhl"), source).unwrap();
+    let v = dir.run(&["solids"]);
+    assert_eq!(v["ok"], true, "{v:#}");
+    let page = dir.read("solids/wiring.html");
+    let svg = page.split("<svg").nth(1).and_then(|s| s.split("</svg>").next()).unwrap();
+    let text = labels(&format!("<section{svg}</section>")).concat();
+    // The first, the last, how many there are between them, and each of the two behind.
+    assert_eq!(svg.matches("<rect").count(), 4, "{svg}");
+    for said in [
+        "tile1 | ",
+        "tile30 | ",
+        "28 more: tile2 to tile29",
+        "29 cables c1 to c29, 120 mm",
+        "spur1 | ",
+        "spur2 | ",
+        "s1, 500 mm: J2 (out) to J1 (in)",
+        "s2, 700 mm: J2 (out) to J2 (out)",
+    ] {
+        assert!(text.contains(said), "{said}\n{text}");
+    }
+    assert!(!text.contains("tile15"), "{text}");
+    let steps: Vec<String> = page
+        .split("<figure")
+        .skip(1)
+        .map(|s| labels(&format!("<section{}</section>", s.split("</figure>").next().unwrap())).concat())
+        .collect();
+    // One for the boards, one for each kind of cable.
+    assert_eq!(steps.len(), 4, "{steps:#?}");
+    assert!(steps[0].contains("With each of these 32 boards: spur1 to spur2, tile1 to tile30"), "{steps:#?}");
+    assert!(steps[0].contains("SW1 (addr)") && steps[0].contains("no holes for screws"), "{steps:#?}");
+    assert!(
+        steps[1].contains("Plug in 29 cables of 120 mm")
+            && steps[1].contains("c1 to c29: from J2 (out) of tile1 to J1 (in) of tile2, and so on up to tile30"),
+        "{steps:#?}"
+    );
+    assert!(
+        steps[3].contains("Plug in 1 cable of 700 mm") && steps[3].contains("s2: from J2 (out) of spur1 to J2 (out) of spur2"),
+        "{steps:#?}"
+    );
+}
+
+/// A line for each board, with what there is to tick on it and no more.
+#[test]
+fn each_board_has_a_line_to_be_signed() {
+    let dir = Dir::new("record");
+    dir.run(&["solids"]);
+    let page = dir.read("solids/record.html");
+    let rows: Vec<&str> = page.split("<tr>").skip(1).collect();
+    assert_eq!(rows.len(), 8, "{page}");
+    // No board has firmware, so nobody is asked for it.
+    let heads: Vec<&str> = rows[0].split("<th>").skip(1).map(|h| h.split('<').next().unwrap()).collect();
+    assert_eq!(
+        heads,
+        ["Board", "Set to", "Tested alone", "Set as said here", "Fixed", "Cables plugged in", "Works in the machine", "Who, and when"]
+    );
+    assert!(rows[4].contains("<b>row2/tile1</b></td><td>SW1: 4</td>") && rows[4].matches("class=\"open\"").count() == 5, "{}", rows[4]);
+
+    // A machine of one board has nobody to be confused with.
+    let one = "use tile\nmachine Wall {\n    link wall { box 1000mm x 200mm x 5mm; mass 3kg }\n    only: Tile { on wall at 0mm 0mm 5mm; mass 12g; with psu }\n}\n";
+    std::fs::write(dir.0.join("hw/main.nhl"), one).unwrap();
+    std::fs::remove_dir_all(dir.0.join("build")).unwrap();
+    dir.run(&["solids"]);
+    for page in ["labels", "wiring", "record"] {
+        assert!(!dir.0.join(format!("build/solids/{page}.html")).exists(), "{page}");
     }
 }

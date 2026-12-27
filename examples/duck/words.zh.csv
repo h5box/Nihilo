@@ -170,7 +170,3 @@ a screw,一颗螺丝,The whole duck 80
 "Plug in the rest: left leg twice at the lower edge of the board, the neck at the right, the charger and last the two wires of the battery at the left.",再插其余的：主板下边插左腿两根；右边插脖子；左边插充电插座，最后插电池的两根线。,The whole duck 91
 battery,电池,The whole duck 94
 "Lay a strap of {1} mm round wall and battery into the two notches, join the XT30 of the battery to the wires from the board and push both in.",用 {1} 毫米宽的扎带，卡在两个缺口里，把电池和隔板绑在一起；把电池的 XT30 插头和主板来的线接上，再一起推进去。,The whole duck 94
-Labels for the boards of {what},{what} 每块板的标签,labels
-"On {link}, at {place} mm","装在 {link}，位置 {place} mm",labels
-{here}: cable {cable} to {there},{here}：线 {cable}，接到 {there},labels
-Firmware with {macros},固件带 {macros},labels

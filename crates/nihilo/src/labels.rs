@@ -5,7 +5,7 @@ use crate::prints::File;
 use crate::steps::escaped;
 use crate::words::Words;
 use nihilo_ir::machine::{Machine, Unit, UnitId};
-use nihilo_ir::{PartId, StimulusDef, format_si};
+use nihilo_ir::{Design, PartId, StimulusDef, format_si};
 use std::fmt::Write as _;
 
 pub const PAGE: &str = "labels.html";
@@ -31,9 +31,36 @@ pub fn value(u: &Unit, part: PartId, s: &StimulusDef) -> String {
     format_si(own.map_or(s.default.value, |x| x.value), s.default.unit)
 }
 
-/// The page, with a table also in its language. Nothing without boards.
+/// `J2 (out)`: what stands on the board, and what the source calls it.
+pub fn part(d: &Design, part: PartId) -> String {
+    format!("{} ({})", d.parts[part].refdes, d.parts[part].path)
+}
+
+pub fn socket(m: &Machine, (unit, of): (UnitId, PartId)) -> String {
+    part(m.design(unit), of)
+}
+
+/// By which `row2/tile9` comes before `row2/tile10`: texts and the numbers between them.
+pub fn natural(name: &str) -> Vec<(String, u64)> {
+    let mut out = Vec::new();
+    let mut rest = name;
+    while !rest.is_empty() {
+        let digits = rest.find(|c: char| c.is_ascii_digit()).unwrap_or(rest.len());
+        let end = rest[digits..].find(|c: char| !c.is_ascii_digit()).map_or(rest.len(), |n| digits + n);
+        out.push((rest[..digits].to_string(), rest[digits..end].parse().unwrap_or(0)));
+        rest = &rest[end..];
+    }
+    out
+}
+
+/// Whether a board can be taken for another, or a cable plugged into the wrong one.
+pub fn wanted(m: &Machine) -> bool {
+    m.units.len() > 1
+}
+
+/// The page, with a table also in its language.
 pub fn files(m: &Machine, english: &Words, other: Option<&Words>) -> Vec<File> {
-    if m.units.is_empty() {
+    if !wanted(m) {
         return Vec::new();
     }
     let own = other.map(|w| (format!("labels.{}.html", w.lang), page(m, w).into_bytes()));
@@ -69,7 +96,6 @@ fn label(m: &Machine, id: UnitId, words: &Words) -> String {
         let _ = write!(s, "<p>{}</p>", escaped(&text));
     }
     for (part, x) in settings(m, u.design) {
-        let p = &d.parts[part];
         let value = value(u, part, x);
         let how = match &x.hand {
             None => words.say(&x.brief),
@@ -78,23 +104,19 @@ fn label(m: &Machine, id: UnitId, words: &Words) -> String {
             Some(h) if words.lang == "en" => h.does.replace("{}", &value),
             Some(h) => words.fill(&h.does.replace("{}", "{value}"), &[("value", &value)]),
         };
-        let what = format!("{} ({}) {}:", p.refdes, p.path, x.name);
+        let what = format!("{} {}:", self::part(d, part), x.name);
         let _ = write!(s, "<p class=\"set\">{} <b>{}</b><small>{}</small></p>", escaped(&what), escaped(&value), escaped(&how));
     }
     if !u.defines.is_empty() {
         let macros = u.defines.iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>().join(" ");
         let _ = write!(s, "<p>{}</p>", escaped(&words.fill("Firmware with {macros}", &[("macros", &macros)])));
     }
-    let socket = |(unit, part): (UnitId, PartId)| {
-        let p = &m.design(unit).parts[part];
-        format!("{} ({})", p.refdes, p.path)
-    };
     let ends = m.cables.iter().flat_map(|c| [(c, c.from, c.to), (c, c.to, c.from)]);
     let mut plugs: Vec<_> = ends.filter(|(_, here, _)| here.0 == id).collect();
     plugs.sort_by_key(|(_, here, _)| here.1);
     for (c, here, there) in plugs {
-        let far = format!("{}, {}", m.units[there.0].name, socket(there));
-        let text = words.fill("{here}: cable {cable} to {there}", &[("here", &socket(here)), ("cable", &c.name), ("there", &far)]);
+        let far = format!("{}, {}", m.units[there.0].name, socket(m, there));
+        let text = words.fill("{here}: cable {cable} to {there}", &[("here", &socket(m, here)), ("cable", &c.name), ("there", &far)]);
         let _ = write!(s, "<p>{}</p>", escaped(&text));
     }
     s + "</section>"

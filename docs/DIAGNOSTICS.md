@@ -2333,7 +2333,7 @@ If the assembly is a thing of its own, nothing has to be done.
 ### M020 - Words that a table does not have
 
 `nihilo solids --words words.zh.csv` writes the page of the steps in another language as well, `steps.zh.html`. The table has three fields in each line, a sentence or a name in English,
-what it is in that language, and the first step that says it, which may be left out; `build/solids/words.csv` has all that this device needs, with what is translated already. A warning counts what has no translation and stays English on that page.
+what it is in that language, and the first step that says it, which may be left out; `build/solids/words.csv` has all that this device needs, with what is translated already. For a machine it writes the labels and the wiring of its boards as well, and `nihilo fab --words` puts all of them into the package of the machine; that of a single device has none in another language. A warning counts what has no translation and stays English on that page.
 An error: a line has too few or too many fields, or a translation leaves out something in braces, such as `{n}`, where a number or a name is put.
 
 ### P001 - Too hot

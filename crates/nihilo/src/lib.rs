@@ -42,6 +42,7 @@ mod picture;
 mod pieces;
 mod play;
 mod prints;
+mod record;
 mod redteam;
 mod replay;
 mod report;
@@ -57,6 +58,7 @@ pub mod view;
 mod warmth;
 mod weight;
 mod whole;
+mod wiring;
 mod words;
 
 use nihilo_ir::{Diag, Diags, Summary};

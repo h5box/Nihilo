@@ -6,6 +6,7 @@ use crate::openings::{self, Behind};
 use crate::pieces;
 use crate::solids::{self, Made};
 use crate::steps::{self, Drawn};
+use crate::words::Words;
 use nihilo_ir::machine::{Link, Machine, Unit};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::solid::{Form, Loop, Outline, Pose, SolidSpec};
@@ -437,11 +438,11 @@ impl Frame {
     }
 
     /// All files about how it is put together, by their names beside each other.
-    pub fn steps(&self, m: &Machine) -> Vec<(String, Vec<u8>)> {
+    pub fn steps(&self, m: &Machine, english: &Words, other: Option<&Words>) -> Vec<(String, Vec<u8>)> {
         let order = self.order(m);
         let drawn = Drawn::new(&order);
         let sheet = ("machine.md".to_string(), self.sheet(m, &drawn).into_bytes());
-        [sheet].into_iter().chain(steps::files(&drawn, &m.name, &order, None)).collect()
+        [sheet].into_iter().chain(steps::pages(&drawn, &m.name, &order, english, other)).collect()
     }
 
     pub fn sheet(&self, m: &Machine, drawn: &Drawn) -> String {
@@ -513,6 +514,9 @@ impl Frame {
         }
         if !m.units.is_empty() {
             s += "\n### Boards and cables\n\n";
+            if crate::labels::wanted(m) {
+                s += "`wiring.html` has it as steps with a picture of who is joined to whom.\n\n";
+            }
             for u in &m.units {
                 if let Some((l, _)) = &u.mount {
                     let with = match holes(&m.designs[u.design]).as_str() {
@@ -591,7 +595,7 @@ fn plate(d: &Design) -> Option<Mesh> {
 }
 
 /// What a board is screwed down with.
-fn holes(d: &Design) -> String {
+pub fn holes(d: &Design) -> String {
     let mut all: BTreeMap<String, usize> = BTreeMap::new();
     d.board.holes.iter().for_each(|h| *all.entry(format!("M{}", h.thread_mm)).or_default() += 1);
     all.iter().map(|(size, n)| format!("{n} screws {size}")).collect::<Vec<_>>().join(", ")

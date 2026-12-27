@@ -5,7 +5,7 @@ use crate::check::checked;
 use crate::stages::{currents_of, laid_out, unplayed};
 use crate::steps::{self, Drawn};
 use crate::words::{Table, Words};
-use crate::{Context, Done, Outcome, bones, frame, labels, openings, pieces, prints};
+use crate::{Context, Done, Outcome, bones, frame, labels, openings, pieces, prints, record, wiring};
 use nihilo_fab::{LayoutOptions, OwnSolid};
 use nihilo_ir::assembly::{AssemblySpec, Step};
 use nihilo_ir::gear::{Cycloid, GearPart};
@@ -558,7 +558,12 @@ fn of_machine(project: &MachineProject, bed: Bed, words: Option<&Words>) -> Done
         diags.push(Diag::error("E010", format!("{} has errors", u.place)).help(format!("`nihilo -C {} check` tells them", u.place)))
     });
     let english = Words::english();
-    let labels = c.machine.as_ref().map(|m| labels::files(m, &english, words)).unwrap_or_default();
+    let of = |m: &nihilo_ir::machine::Machine| {
+        // Where the sockets of a board are nobody knows before it is laid out: `fab` has its picture.
+        let pages = [labels::files(m, &english, words), wiring::files(m, &[], &english, words), record::files(m, &english, words)];
+        pages.into_iter().flatten().collect::<Vec<_>>()
+    };
+    let labels = c.machine.as_ref().map(of).unwrap_or_default();
     let list = || ("words.csv".to_string(), words.unwrap_or(&english).csv().into_bytes());
     let Some(bodies) = &c.bodies else {
         let mut text = String::new();

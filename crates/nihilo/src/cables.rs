@@ -9,8 +9,6 @@ use std::fmt::Write as _;
 /// Cables that nobody can tell apart once they lie on the bench.
 struct Kind<'a> {
     like: &'a Cable,
-    /// It is made the other way round if this is not the same as `like`.
-    key: Key,
     cables: Vec<&'a Cable>,
 }
 
@@ -49,14 +47,28 @@ fn key(m: &Machine, c: &Cable) -> Key {
 }
 
 fn kinds(m: &Machine) -> Vec<Kind<'_>> {
-    let mut out: Vec<Kind> = Vec::new();
-    for c in &m.cables {
+    let of = |all: Vec<usize>| Kind { like: &m.cables[all[0]], cables: all.iter().map(|c| &m.cables[*c]).collect() };
+    kinds_of(m).into_iter().map(of).collect()
+}
+
+/// Of each cable the number of its kind, counted from 0.
+pub fn kind_of(m: &Machine) -> Vec<usize> {
+    let mut known: Vec<Key> = Vec::new();
+    let kind = |c: &Cable| {
         let key = key(m, c);
-        match out.iter_mut().find(|k| k.key == key) {
-            Some(k) => k.cables.push(c),
-            None => out.push(Kind { like: c, key, cables: vec![c] }),
-        }
-    }
+        known.iter().position(|k| *k == key).unwrap_or_else(|| {
+            known.push(key);
+            known.len() - 1
+        })
+    };
+    m.cables.iter().map(kind).collect()
+}
+
+/// The cables of each kind, as the source has them.
+pub fn kinds_of(m: &Machine) -> Vec<Vec<usize>> {
+    let of = kind_of(m);
+    let mut out = vec![Vec::new(); of.iter().max().map_or(0, |k| k + 1)];
+    of.iter().enumerate().for_each(|(c, k)| out[*k].push(c));
     out
 }
 

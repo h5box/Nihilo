@@ -10,8 +10,9 @@ use crate::sim::together;
 use crate::stages::{Taken, currents_of, laid_out, sound};
 use crate::view::IN_PACKAGE;
 use crate::view::machine::page;
+use crate::wiring::{self, Side};
 use crate::words::Words;
-use crate::{Context, Done, Outcome, beds, cables, frame, labels, prints, solids};
+use crate::{Context, Done, Outcome, beds, cables, frame, labels, prints, record, solids};
 use nihilo_fab::{Job, MachineCost, machine_cost};
 use nihilo_ir::machine::{Cable, Machine, MachineScenario, StopId, Wire};
 use nihilo_ir::*;
@@ -27,6 +28,14 @@ use std::fmt::Write as _;
 const CABLES: &str = "cables";
 
 pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
+    // Before anything that takes minutes.
+    let words = options.words.as_ref().map(|w| Words::read(&ctx.dir, w)).transpose()?;
+    let words = words.as_ref();
+    let english = Words::english();
+    // The table is of the machine; its devices have packages of their own.
+    let mut options = options.clone();
+    options.words = None;
+    let options = &options;
     let (c, mut diags) = checked_machine(project, false, ctx.progress)?;
     diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
     let mut out = Outcome { diags, sources: c.sources.clone(), ..Outcome::default() };
@@ -126,12 +135,18 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
         image.files.iter().for_each(|(name, bytes)| p.add(name, &what, bytes.clone()));
     }
     p.add("units.csv", "what stands where, and with which firmware", units(m, &images).into_bytes());
-    for (name, bytes) in labels::files(m, &Words::english(), None) {
+    p.add("cables.csv", "every wire of every cable, to cut and crimp", every_wire(m).into_bytes());
+    let (mut cost, sides) = costs(options, m, &c.devices, ctx)?;
+    cost.add(CABLES, cables::bought(m));
+    for (name, bytes) in labels::files(m, &english, words) {
         p.add(&name, "a label for each unit: where it goes, what is set on it and what is plugged in", bytes);
     }
-    p.add("cables.csv", "every wire of every cable, to cut and crimp", every_wire(m).into_bytes());
-    let mut cost = costs(options, m, &c.devices, ctx)?;
-    cost.add(CABLES, cables::bought(m));
+    for (name, bytes) in wiring::files(m, &sides, &english, words) {
+        p.add(&name, "who is joined to whom, and the steps for boards and cables", bytes);
+    }
+    for (name, bytes) in record::files(m, &english, words) {
+        p.add(&name, "an empty line for each unit, to be signed when it is tested and in its place", bytes);
+    }
     if !m.cables.is_empty() {
         let kinds: String = cables::rows(m).into_iter().map(row).collect();
         p.add("cable-kinds.csv", "the cables that are alike, counted together", kinds.into_bytes());
@@ -160,10 +175,16 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
         if let Some(step) = whole {
             p.add("mechanics/machine.step", "all solids at their places, the joints at 0", step.into_bytes());
         }
-        for (name, bytes) in f.steps(m) {
+        for (name, bytes) in f.steps(m, &english, words) {
             p.add(&format!("mechanics/{name}"), "what to have at hand, and the order in which it goes together", bytes);
         }
     }
+    p.add(
+        "words.csv",
+        "all that the pages for people say, to be translated: `nihilo fab --words`",
+        words.unwrap_or(&english).csv().into_bytes(),
+    );
+    out.diags.extend(words.map(Words::missing).unwrap_or_default());
     p.add("order.md", "how to order and what is left to do", sheet(m, &cost, &images, &played, &doubts, &stops).into_bytes());
     p.add(IN_PACKAGE, "the machine in motion, for the person who decides", shown.into_bytes());
     let files = p.write_to(&project.root.join("build"))?;
@@ -425,10 +446,12 @@ fn every_wire(m: &Machine) -> String {
 }
 
 /// What all machines cost: each kind of board is an order of its own, what a person buys is bought once.
-fn costs(options: &Fab, m: &Machine, devices: &[Used], ctx: &mut Context) -> Result<MachineCost, Diags> {
+fn costs(options: &Fab, m: &Machine, devices: &[Used], ctx: &mut Context) -> Result<(MachineCost, Vec<Vec<Side>>), Diags> {
     let mut boards = Vec::new();
     for used in devices {
-        let Some(d) = &used.compiled.design else { continue };
+        let Some(d) = &used.compiled.design else {
+            return Err(Diag::error("E010", format!("{} has errors", used.place)).into());
+        };
         // Its scenarios have run for its package and are kept: they say what the board was made for.
         let mut progress = |line: &str| (ctx.progress)(&format!("{}: {line}", used.place));
         let mut inner = Context { dir: used.project.root.clone(), progress: &mut progress, cancel: ctx.cancel.clone() };
@@ -457,7 +480,8 @@ fn costs(options: &Fab, m: &Machine, devices: &[Used], ctx: &mut Context) -> Res
         bodies: plastic.clone(),
         each: each(m, i),
     });
-    Ok(machine_cost(&jobs.collect::<Vec<_>>(), m.limits.quantity))
+    let cost = machine_cost(&jobs.collect::<Vec<_>>(), m.limits.quantity);
+    Ok((cost, boards.iter().enumerate().map(|(i, (_, d, l, _))| wiring::sides(m, i, d, l)).collect()))
 }
 
 /// What to order, and what it costs.
@@ -572,8 +596,10 @@ fn sheet(m: &Machine, cost: &MachineCost, images: &[Image], played: &[Simulated]
               `mechanics/machine.step`, it shows them at their places.\n";
     }
     s += "\n`units.csv` says on which link each unit stands, and where.\n";
-    if !m.units.is_empty() {
-        s += "`labels.html` has a label for each, to be printed on A4 and cut: from outside two units of one device look alike.\n";
+    if labels::wanted(m) {
+        s += "`labels.html` has a label for each, to be printed on A4 and cut: from outside two units of one device look alike.\n\
+              `wiring.html` shows who is joined to whom, and has the steps for boards and cables.\n\
+              `record.html` is an empty table with a line for each unit, to be printed for each machine and signed.\n";
     }
     for design in 0..m.designs.len() {
         let d = &m.designs[design];
