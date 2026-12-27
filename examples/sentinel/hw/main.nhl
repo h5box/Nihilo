@@ -146,6 +146,20 @@ scenario too-hot for 5s {
     expect frequency tone ..1Hz from 4s
 }
 
+// Somebody showers, and then airs the room: both numbers go up and down on display and link, and it stays quiet.
+scenario damp for 5s {
+    ambient 25C
+    at 1.5s set env.humidity 95%
+    at 3.5s set env.humidity 15%
+    expect term "H=4" by 1.4s
+    expect term "H=9" by 2.7s
+    expect term "H=1" by 4.7s
+    expect oled "\n9" by 2.8s
+    expect oled "\n1" by 4.8s
+    expect term never "ALARM"
+    expect frequency tone ..1Hz
+}
+
 // The hottest room, and nobody comes to press the button. A fifth of a second in every
 // second at the buzzer's resonance, for a steady tone would overheat it.
 scenario left-alone for 10s {
