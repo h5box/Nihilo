@@ -18,6 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import case  # noqa: E402
 import parts  # noqa: E402
+import step_down  # noqa: E402
 from logic import level, line_through  # noqa: E402
 from package import lockout, stocked  # noqa: E402
 from sheet import Missing, Open, Product, Sheet, Trouble, fill, number, si  # noqa: E402
@@ -230,6 +231,66 @@ class Tables(unittest.TestCase):
             written(home)
         for name, ahead in (("BRIDGE3", 0), ("BRIDGE4", 1)):
             self.assertIn("param ahead number %d" % ahead, written(os.path.join(EXAMPLES, "h-bridge", name))["package.nhl"])
+
+    def test_the_points_of_a_hall_switch(self):
+        """Those of one piece go together: of a latch the most sensitive has both closest to zero, and never one beyond the other."""
+        text = written(os.path.join(EXAMPLES, "hall-switch/LATCH3"))["package.nhl"]
+        for line in ("operate-least number 0.3", "release-least number -0.1", "operate-most number 2.4", "release-most number -2.2", "either number 0"):
+            self.assertIn("param " + line, text)
+        self.assertNotIn("stimulus begins", text)
+        files = written(os.path.join(EXAMPLES, "hall-switch/POLE2"))
+        self.assertTrue(files["pole2.csv"].splitlines()[2].endswith("8,5,5,13,2,8"), files["pole2.csv"])
+        self.assertIn("stimulus begins", files["package.nhl"])
+        for old, new, item in (("all,kind,-,latch", "all,kind,-,-", "kind"), ("axis,-,through", "axis,-,along", "along"), ("-,open-drain,", "-,push-pull,", "open drain"), ("0.4mT,1.8mT", "-,1.8mT", "hysteresis")):
+            with self.assertRaisesRegex(Missing, item), Changed("hall-switch/LATCH3", "values.csv", old, new) as home:
+                written(home)
+
+    def test_the_voltage_of_a_hall_sensor(self):
+        """What the document has for its drift widens the rest, and each number has the lines of its own."""
+        text = written(os.path.join(EXAMPLES, "hall-linear/SOUTH1"))["package.nhl"]
+        for line in ("rest-least voltage 420mV", "rest-most voltage 580mV", "low-sense number 25", "highest voltage -200mV", "one-pole number 1", "bare number 1", "warms number 0.001"):
+            self.assertIn("param " + line, text)
+        self.assertIn("operating 3V..5.5V", text)
+        files = written(os.path.join(EXAMPLES, "hall-linear/FIELD2"))
+        self.assertEqual([line.split(",")[-3:] for line in files["field2.csv"].splitlines()[1:]], [["-30", "-40", "-20"], ["60", "45", "75"]])
+        self.assertNotIn("one-pole", files["package.nhl"])
+        with self.assertRaisesRegex(Missing, "supply_gap"), Changed("hall-linear/SOUTH1", "values.csv", "all,supply_gap,3.6V,-,4.5V,-,2\n", "") as home:
+            written(home)
+
+    def test_a_divider_that_chooses_becomes_a_table(self):
+        """From the lowest share on, and each voltage at MODE that the page asks for lies closest to its own row."""
+
+        class Waits:
+            def need(self, _):
+                return 2e-4
+
+        rows = [row for row in step_down.MODES if row["sheet"] == "step-down/TPS56C215"]
+        found = [tuple(float(v) for v in line) for line in re.findall(r"\{([\d.]+), (\d+), ([\d.]+)\}", step_down.chooses(Waits(), rows, "VREG5", 4.25))]
+        self.assertEqual((len(found), found), (12, sorted(found)))
+        for row in rows:
+            share = float(row["below"]) / (float(row["below"]) + float(row["above"]))
+            nearest = min(found, key=lambda one: abs(one[0] - share))
+            self.assertEqual(nearest[1:], (number(row["frequency"]), number(row["limit"])))
+
+    def test_the_metal_below_gets_windows_of_paste(self):
+        """Rows that are not alike: the case lies in the middle of the copper, and no window over 2 mm covers the metal."""
+        lands = [("1", -2.8, 0.6, 1.4, 0.7), ("2", -2.8, -0.6, 1.4, 0.7), ("3", 3.2, -0.6, 0.6, 0.7), ("4", 3.2, 0.6, 0.6, 0.7), ("EP", 0.9, 0.0, 3.8, 4.5)]
+
+        class Drawn:
+            def of(self, _):
+                return [dict(zip(("pad", "x", "y", "width", "height", "drill"), [pad] + [str(v) for v in at] + ["-"])) for pad, *at in lands]
+
+            told = staticmethod(Product.told)
+
+            def text(self, _):
+                return None
+
+        pads = case.turned(Drawn(), ["1", "2", "3", "4", "EP"])
+        self.assertAlmostEqual(min(p[1] - p[3] / 2 for p in pads), -max(p[1] + p[3] / 2 for p in pads))
+        found = [line for line in case.lines(pads)[0] if line.startswith("pad EP")]
+        self.assertEqual((len(found), found[0].endswith("no-paste")), (7, True))
+        sizes = [tuple(float(v[:-2]) for v in re.findall(r"[\d.]+mm", line)[:2]) for line in found[1:]]
+        self.assertAlmostEqual(sum(w * h for w, h in sizes) / (3.8 * 4.5), case.COVER, places=2)
 
     def test_the_legs_of_a_shell_have_no_say_where_the_middle_is(self):
         text = written(os.path.join(EXAMPLES, "connector/SHELL4"))["package.nhl"]
