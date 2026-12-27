@@ -181,6 +181,21 @@ assembly Turning {
     put Spinner at 0mm 0mm -137mm from back y pressed
 }
 
+// ------------------------------------------------------------------------------------------------------- what one can put on
+
+solid Bill { brief "bill: a nozzle for dust"; file "skins/bill.stl" in mm; material "PETG"; made printed; color "#f08a1c"; thin file 0.8mm }
+solid Cup { brief "soft cup for the valve of a storage bag"; file "skins/cup.stl" in mm; material "TPU"; made printed; color "#3a3d42"; thin file 1mm }
+assembly WithBill {
+    brief "The blower with its bill"
+    put Whole as blower
+    put Bill from y pressed 0.4mm
+}
+assembly WithCup {
+    brief "The blower with its cup for storage bags"
+    put Whole as blower
+    put Cup from back y pressed 0.4mm
+}
+
 machine Blower {
     brief "A hand-held blower"
     body Whole

@@ -42,14 +42,14 @@ SHUT = 30.0  # degrees that it is turned for that, with the clock for whoever lo
 LATCH = 90.0  # a tongue that clicks behind an edge of the shell; a pin through the hole above it opens it
 
 
-def arms():
+def arms(n=ARMS, bar=BAR):
     """Along involutes of one circle: so the gap between two arms is the same everywhere."""
     r0 = ARMS * STEP / (2 * np.pi)
     f = np.linspace(0, 1.03 * np.sqrt((TUBE / r0) ** 2 - 1), 72)
     middle = r0 * np.c_[np.cos(f) + f * np.sin(f), np.sin(f) - f * np.cos(f)]
-    side = np.c_[-np.sin(f), np.cos(f)] * BAR / 2
+    side = np.c_[-np.sin(f), np.cos(f)] * bar / 2
     arm = outline(np.concatenate([middle - side, (middle + side)[::-1]]))
-    return sum((arm.rotate(360 * i / ARMS) for i in range(1, ARMS)), arm)
+    return sum((arm.rotate(360 * i / n) for i in range(1, n)), arm)
 
 
 def guard():

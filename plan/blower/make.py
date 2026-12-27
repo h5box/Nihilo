@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
+import extra
 import handle
 import skin
 import tube
@@ -13,7 +14,7 @@ from surface import fewer, raw
 
 SKINS = Path(__file__).resolve().parents[2] / "examples/blower/skins"
 MOST = 24000  # triangles of one piece: `nihilo view` shows a coarser one of more than 25 000
-SMOOTH = "shell", "foot"  # no two triangles of theirs lie in one plane, except by chance
+SMOOTH = "shell", "foot", "bill"  # no two triangles of theirs lie in one plane, except by chance
 
 
 def pieces():
@@ -24,6 +25,8 @@ def pieces():
         yield name, getattr(handle, name)(body)
     for name in "ring button tray foot".split():
         yield name, getattr(handle, name)()
+    yield "bill", extra.bill()
+    yield "cup", extra.cup(body)
 
 
 def write(path, m):

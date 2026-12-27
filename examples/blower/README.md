@@ -1,7 +1,7 @@
 # A hand blower
 
 A fan in a short tube on a handle: dust out of a keyboard, snow off a car, a breeze while one waits. A wheel of 52 mm on a motor 2306, three cells 18650, USB-C, one button and five lights.
-66 x 73 x 169 mm. **Nobody has built it yet**, and nobody has measured what it blows.
+66 x 73 x 169 mm. A bill makes its air faster where dust is, and a soft cup takes the air out of a storage bag. **Nobody has built it yet**, and nobody has measured what it blows.
 
     nihilo -C examples/blower check          # does every piece get to its place, does every screw find its thread
     nihilo -C examples/blower view --page    # the machine to turn and to take apart, one file for any browser

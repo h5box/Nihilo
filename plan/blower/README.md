@@ -14,6 +14,7 @@ fast_simplification 0.2.0; the same versions write the same bytes. **Nobody has 
 | [air.py](air.py) | speeds of the air, blades and vanes |
 | [tube.py](tube.py) | what stands in the tube: guard, wheel, stator, cone, ring of the outlet, and the motor as others meet it |
 | [handle.py](handle.py) | shell, tray, foot, button, lights |
+| [extra.py](extra.py) | what one can put on: the bill, a nozzle for dust, and the cup for storage bags |
 
 ## The air
 
@@ -31,6 +32,13 @@ Angles from the axis. Blades and vanes end a few degrees further round than the 
 
 At the hub the wheel is loaded as far as one can hope: the air leaves a blade with 0.66 of the speed at which it met it, and de Haller asks for 0.72; Lieblein's diffusion factor
 is 0.51, and 0.6 is where the flow lets go. So more than 55 W will not get into the air at 25 000 rpm. All of this is arithmetic; nobody has measured it.
+
+**The bill** narrows from 22 cm2 at the outlet to 12 cm2. The 27 W that 50 % efficiency leaves of 55 W are 680 Pa at 146 m3/h, and 680 Pa drive air at 34 m/s: with 12 cm2 that is again 146 m3/h.
+So the wheel meets the air as it was drawn for, and the jet has 34 m/s instead of 18 m/s in front of the open outlet. A narrower mouth would take air from the wheel until the flow lets go of
+its blades. Six tongues, 0.25 mm wider than the ring they go into, hold it by friction, so it can be turned; how firmly depends on the printer.
+
+**The cup** goes on the valve of a storage bag. Once the bag is empty nothing flows any more, and what a wheel of this speed can pull then is about 1 kPa, a guess; a vacuum cleaner pulls
+fifteen times as much. So it takes the air out of a bag and does not press it flat. No air flows past the motor then either: be brief.
 
 ## Fingers
 
@@ -51,17 +59,20 @@ FDM, 0.2 mm layers. White, anthracite and orange are the colours of the duck. PE
 | `impeller` | anthracite #3a3d42 | ASA | 5.5 | its front, the cup open above | under all blades. Better: a service that prints nylon in powder, which needs none |
 | `spinner` | warm white | ASA | 1.7 | its rim | inside |
 | `tail` | orange #f08a1c | ASA | 3.1 | its rim | 2 mm high, under the shoulder of the rim |
-| `guard` | anthracite | PETG | 4.1 | its face | none but under three lugs |
-| `lip`, `ring`, `core`, `strip` | anthracite, `core` orange | PETG | 2.7, 0.2, 0.4, 0.1 | their face | none |
-| `button` | orange | PETG | 0.5 | its stem up | none |
-| `lights` | clear | PETG | 0.3 | the bar, rods up | none |
-| `tray` | anthracite | PETG | 11.4 | its lower side | below the upper end of the cells |
+| `guard` | anthracite | PETG | 4.1 | its face | under three lugs; the hollow for `core` spans 15 mm, which `core` hides |
+| `lip`, `ring`, `core` | anthracite, `core` orange | PETG | 2.7, 0.2, 0.4 | their face | none |
+| `strip` | anthracite | PETG | 0.1 | its back | none |
+| `button` | orange | PETG | 0.5 | the end of its stem, in layers of 0.1 mm: its hollow face has to be on top | under its flange, 3 mm high |
+| `lights` | clear | PETG | 0.3 | its back | under the bar |
+| `tray` | anthracite | PETG | 11.4 | its lower side | under its rim, and up to the plate above the cells |
 | `foot` | orange | PETG | 6.0 | its lower side | none |
+| `bill` | orange | PETG | 35.7 | its six tongues, with a brim | none; its edge steps out by 1 mm above the ring |
+| `cup` | anthracite | TPU 95A | 19.6 | its wide rim | under the three arms |
 
 **The shell** is the only one of which everybody sees everything. Leaned back by 35 degrees it needs supports in four places: below its foot end, which the foot hides, in the seat of the guard,
 in the bore, which the stator hides, and in the seat of the ring at the outlet. Tell the slicer to support only what hangs over by more than 53 degrees from the upright: of the skin itself
 that is 0.4 cm2, at the lower rims of inlet and outlet. It is 170 mm high then and stands on an edge: give it a broad brim, or supports from the bed.
 `nihilo solids` chooses by time and by supports and lays the shell flat in its `print.md`: 52 g of supports, and many of them on skin that everybody sees.
 
-The impeller turns 25 000 times a minute. What pulls at the root of a blade is 1.5 MPa and in the cup 2 MPa, by density and speed; layers of printed ASA bear 15 MPa or more, an estimate. What shakes it is the
-balance: turn it on its shaft before the spinner goes on, and take off a little from the blade that comes to rest below.
+The impeller turns 25 000 times a minute. What pulls at the root of a blade is 1.5 MPa and in the cup 2 MPa, by density and speed; layers of printed ASA bear 15 MPa or more, an estimate.
+What shakes it is the balance: turn it on its shaft before the spinner goes on, and take off a little from the blade that comes to rest below.
