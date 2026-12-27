@@ -15,7 +15,7 @@ line_regulation,-,0.01,0.20,%/V,vin=vout+0.5V..6.0V,5
 load_regulation,-,10,45,mV,iout=10mA..300mA,5
 startup_time,-,-,-,-,-,-
 input_capacitor,4.7,10,-,uF,-,11
-output_capacitor,4.7,10,-,uF,-,11
+output_capacitor,4.7,4.7,-,uF,-,11
 output_esr,-,-,-,-,-,-
 discharge_ohms,-,460,-,ohm,-,6
 reverse,-,diode,-,-,-,2

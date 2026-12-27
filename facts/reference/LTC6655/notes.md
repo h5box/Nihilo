@@ -3,7 +3,7 @@
 - Packing is `-` because no unit counts are printed for #TRPBF (tape & reel) or #PBF with dagger (†, LNBHMS8-5/LNCHMS8-5 trays); #TRMPBF (500-unit reel) is not printed in full.
 - limits.csv amps=5mA (recommended/features ±5mA; 20mA is typ short-circuit only); no output/open-drain/bidir pins exist so max is omitted.
 - junction=125C max per p.17 recommendation for best performance; junction_most=150C per p.2 TJMAX.
-- dropout=500mV max at iout=5mA from p.5 VIN min 3V (for 2.5V part) and p.1 headline "Low Dropout: 500mV" (p.8 curve shows ~0.13V typ at 5mA).
+- dropout=500mV max at iout=5mA from p.5 VIN min 3V (for 2.5V part) and p.1 headline "Low Dropout: 500mV" (p.8 G16: ~0.10V at 25°C, ~0.13V at -40°C).
 - output_capacitor: 2.7uF..100uF required (p.12/13, ESR <= 0.1 ohm at 100kHz); typical 10uF from p.1 Basic Connection (p.6 turn-on uses 2.7uF).
 - VOUT_S sinks 2mA continuously (Kelvin sense; tie to VOUT_F for loads <100uA, p.12/18); star all GND connections at pin 4.
 - nSHDN has an internal pull-up (no resistance value printed); enable_current=12uA max at nSHDN=2V (15uA max at 0.8V); no ESD-HBM rating printed.

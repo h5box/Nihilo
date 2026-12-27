@@ -429,16 +429,16 @@ rs485/MAX485,source.csv,revision,
 rs485/SN75176B,source.csv,document,
 rs485/SN75176B,values.csv,current_receiver,
 rs485/SN75176B,values.csv,input_pull,
-rs485/ST3485EB,limits.csv,operating,
-rs485/ST3485EB,values.csv,receiver_rise,
-rs485/ST3485EB,values.csv,receiver_fall,
+rs485/ST3485EB,limits.csv,operating,confirmed
+rs485/ST3485EB,values.csv,receiver_rise,confirmed
+rs485/ST3485EB,values.csv,receiver_fall,confirmed
 rs485/THVD1429,source.csv,document,
 rs485/THVD1429,limits.csv,operating,
 tvs/ESD9B,case.csv,lead_length,
 tvs/PESD1CAN,case.csv,pitch,
-tvs/SM05,values.csv,SM05T1G: clamp,
-tvs/SM05,values.csv,pulse_power,
-tvs/SM05,values.csv,SM12T1G: clamp,
+tvs/SM05,values.csv,SM05T1G: clamp,corrected
+tvs/SM05,values.csv,pulse_power,confirmed
+tvs/SM05,values.csv,SM12T1G: clamp,corrected
 tvs/SZNUP2105,pins.csv,pad 1,
 tvs/SZNUP2105,pins.csv,pad 2,
 connector/B-PH-SM4,values.csv,mated_height,
@@ -473,9 +473,9 @@ connector/MC-1.5-ST,case.csv,height,confirmed
 connector/MC-1.5-ST,case.csv,1803581: body_along,confirmed
 connector/SM02B-GHS,case.csv,lead_length,
 connector/WAGO-236,values.csv,facing,
-cell/INR18650-P28A,source.csv,revision,
-cell/INR18650-P28A,values.csv,capacity,
-cell/INR18650-P28A,values.csv,charge_current,
+cell/INR18650-P28A,source.csv,revision,confirmed
+cell/INR18650-P28A,values.csv,capacity,confirmed
+cell/INR18650-P28A,values.csv,charge_current,confirmed
 cell/INR18650-P30B,source.csv,revision,
 cell/INR18650-P30B,limits.csv,amps,
 cell/INR21700-P42A,source.csv,revision,confirmed
@@ -704,10 +704,10 @@ linear-regulator/MCP1703,case.csv,land_outer,confirmed
 linear-regulator/MCP1703,case.csv,land_inner,confirmed
 linear-regulator/MCP1703,case.csv,land_length,confirmed
 linear-regulator/MCP1703,case.csv,land_width,confirmed
-linear-regulator/XC6220,source.csv,document,
-linear-regulator/XC6220,source.csv,revision,
-linear-regulator/XC6220,values.csv,output_capacitor,
-linear-regulator/XC6220,values.csv,junction_most,
+linear-regulator/XC6220,source.csv,document,confirmed
+linear-regulator/XC6220,source.csv,revision,confirmed
+linear-regulator/XC6220,values.csv,output_capacitor,corrected
+linear-regulator/XC6220,values.csv,junction_most,confirmed
 led/19-213-Y2C,case.csv,body_along,
 led/19-213-Y2C,case.csv,height,
 led/19-217-R6C,source.csv,revision,
@@ -878,10 +878,10 @@ reference/LM4128,values.csv,output_capacitor,confirmed
 reference/LT1009,values.csv,LT1009CDR: load_regulation,
 reference/LT1009,values.csv,cathode_least,
 reference/LT1009,values.csv,LT1009IDR: load_regulation,
-reference/LTC6655,limits.csv,amps,
-reference/LTC6655,limits.csv,junction,
-reference/LTC6655,values.csv,dropout,
-reference/LTC6655,values.csv,output_capacitor,
+reference/LTC6655,limits.csv,amps,confirmed
+reference/LTC6655,limits.csv,junction,confirmed
+reference/LTC6655,values.csv,dropout,confirmed
+reference/LTC6655,values.csv,output_capacitor,confirmed
 reference/REF31,source.csv,document,
 op-amp/AD8628,source.csv,revision,confirmed
 op-amp/AD8628,source.csv,AD8628ARTZ-REEL7,confirmed
