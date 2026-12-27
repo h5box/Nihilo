@@ -20,7 +20,7 @@ use nihilo_mech::enclosure;
 use nihilo_motion::machine::{Moving, rotor};
 use nihilo_native::{build_firmware, final_word};
 use serde_json::json;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
@@ -114,23 +114,13 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     for used in &c.devices {
         copy(used, &mut p)?;
     }
-    let mut images = Vec::new();
-    for (id, unit) in m.units.iter().enumerate() {
-        (ctx.progress)(&format!("firmware of {}", unit.name));
-        let design = m.device(id);
-        for f in build_firmware(&c.devices[unit.design].project, &design)? {
-            let name = match design.firmware.len() {
-                1 => format!("firmware/{}", unit.name),
-                _ => format!("firmware/{}-{}", unit.name, design.parts[f.chip].path),
-            };
-            for (n, (end, bytes)) in f.files().into_iter().enumerate() {
-                let name = format!("{name}.{end}");
-                p.add(&name, &format!("what is flashed into {}", unit.name), bytes);
-                if n == 0 {
-                    images.push((id, name));
-                }
-            }
-        }
+    let images = programs(m, &c.devices, ctx)?;
+    for image in &images {
+        let what = match &image.units[..] {
+            [unit] => format!("what is flashed into {}", m.units[*unit].name),
+            all => format!("what is flashed into {} units", all.len()),
+        };
+        image.files.iter().for_each(|(name, bytes)| p.add(name, &what, bytes.clone()));
     }
     p.add("units.csv", "what stands where, and with which firmware", units(m, &images).into_bytes());
     for (name, bytes) in labels::files(m, &Words::english(), None) {
@@ -181,6 +171,67 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     );
     out.result = json!({ "machine": m.name, "files": files, "pieces": pieces(m), "cost": cost });
     Ok(out)
+}
+
+/// What is flashed into one controller of these units.
+struct Image {
+    units: Vec<usize>,
+    /// Below `firmware/`; the first is the one for a programmer.
+    files: Vec<(String, Vec<u8>)>,
+    /// It is the one of the package of the device.
+    plain: bool,
+}
+
+/// The firmware of all units: those of one device that take the same bytes share a file.
+fn programs(m: &Machine, devices: &[Used], ctx: &mut Context) -> Result<Vec<Image>, Diags> {
+    type Files = Vec<(&'static str, Vec<u8>)>;
+    // The controller, by its path where there are several, and what goes into it.
+    type Built = Vec<(Option<String>, Files)>;
+    // All that differs between two units of a device are their macros, so nothing is built twice.
+    let mut kinds: Vec<(usize, &BTreeMap<String, String>, Built, Vec<usize>)> = Vec::new();
+    for (id, unit) in m.units.iter().enumerate() {
+        if let Some(kind) = kinds.iter_mut().find(|k| (k.0, k.1) == (unit.design, &unit.defines)) {
+            kind.3.push(id);
+            continue;
+        }
+        (ctx.progress)(&format!("firmware of {}", unit.name));
+        let design = m.device(id);
+        let one = design.firmware.len() == 1;
+        let built: Built = build_firmware(&devices[unit.design].project, &design)?
+            .iter()
+            .map(|f| ((!one).then(|| design.parts[f.chip].path.clone()), f.files()))
+            .collect();
+        // Macros that the program does not ask for change nothing in it.
+        match kinds.iter_mut().find(|k| k.0 == unit.design && k.2 == built) {
+            Some(kind) => kind.3.push(id),
+            None => kinds.push((unit.design, &unit.defines, built, vec![id])),
+        }
+    }
+    let mut taken = BTreeSet::new();
+    let mut out = Vec::new();
+    for (design, defines, built, units) in kinds {
+        let plain = units.iter().any(|u| m.units[*u].defines.is_empty());
+        let base = match &units[..] {
+            [unit] => m.units[*unit].name.clone(),
+            _ if plain => m.places[design].clone(),
+            _ => format!("{}-{}", m.places[design], in_a_name(defines)),
+        };
+        // A unit may be called like a device.
+        let name = std::iter::once(base.clone()).chain((2..).map(|n| format!("{base}-{n}"))).find(|n| !taken.contains(n)).unwrap_or(base);
+        taken.insert(name.clone());
+        for (chip, files) in built {
+            let name = format!("firmware/{name}{}", chip.map(|c| format!("-{c}")).unwrap_or_default());
+            let files = files.into_iter().map(|(end, bytes)| (format!("{name}.{end}"), bytes)).collect();
+            out.push(Image { units: units.clone(), files, plain });
+        }
+    }
+    Ok(out)
+}
+
+/// `NUMBER-7`, of what may hold anything.
+fn in_a_name(defines: &BTreeMap<String, String>) -> String {
+    let all = defines.iter().map(|(k, v)| format!("{k}-{v}")).collect::<Vec<_>>().join("-");
+    all.chars().map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '.' { c } else { '-' }).take(40).collect()
 }
 
 /// Whether a device has a package that belongs to its source. An earlier one is as good as a new
@@ -284,7 +335,7 @@ fn macros(m: &Machine, unit: usize) -> String {
     m.units[unit].defines.iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>().join(" ")
 }
 
-fn units(m: &Machine, images: &[(usize, String)]) -> String {
+fn units(m: &Machine, images: &[Image]) -> String {
     let settings: Vec<_> = (0..m.designs.len()).map(|d| labels::settings(m, d)).collect();
     let called = |design: usize, (part, x): &(PartId, &StimulusDef)| format!("{}.{}", m.designs[design].parts[*part].path, x.name);
     let mut set: Vec<String> = Vec::new();
@@ -306,7 +357,7 @@ fn units(m: &Machine, images: &[(usize, String)]) -> String {
             let [a, b, c, d] = p.quat;
             [x, y, z, a, b, c, d].map(short)
         });
-        let own: Vec<&str> = images.iter().filter(|(i, _)| *i == id).map(|(_, name)| name.as_str()).collect();
+        let own: Vec<&str> = images.iter().filter(|x| x.units.contains(&id)).filter_map(|x| Some(x.files.first()?.0.as_str())).collect();
         let of = |name: &String| {
             let x = settings[u.design].iter().find(|x| called(u.design, x) == *name);
             x.map(|(part, x)| labels::value(u, *part, x)).unwrap_or_default()
@@ -449,7 +500,7 @@ pub fn doubts(diags: &Diags) -> Vec<String> {
 }
 
 /// `order.md`. `stops`: what firmware gone mad could not do.
-fn sheet(m: &Machine, cost: &MachineCost, images: &[(usize, String)], played: &[Simulated], doubts: &[String], stops: &[String]) -> String {
+fn sheet(m: &Machine, cost: &MachineCost, images: &[Image], played: &[Simulated], doubts: &[String], stops: &[String]) -> String {
     let n = m.limits.quantity;
     let mut s = format!("# {} {}\n\n", m.name, m.version);
     if !m.brief.is_empty() {
@@ -473,10 +524,21 @@ fn sheet(m: &Machine, cost: &MachineCost, images: &[(usize, String)], played: &[
     if images.is_empty() {
         s += "No unit has firmware.\n";
     } else {
-        s += "The jig of a device flashes the firmware of its package. After that each unit gets its own.\n\n\
+        s += "The jig of a device flashes the firmware of its package. After that each unit gets the file that stands here;\n\
+              units in one line take the same.\n\n\
               | Unit | File | Macros of its own |\n|---|---|---|\n";
-        for (id, name) in images {
-            let _ = writeln!(s, "| {} | `{name}` | {} |", m.units[*id].name, macros(m, *id));
+        for x in images {
+            let Some((file, _)) = x.files.first() else { continue };
+            let names: Vec<&str> = x.units.iter().map(|u| m.units[*u].name.as_str()).collect();
+            let who = if let [one] = names[..] { one.to_string() } else { format!("{} units: {}", names.len(), names.join(", ")) };
+            let mut own: Vec<String> = Vec::new();
+            for text in x.units.iter().map(|u| macros(m, *u)) {
+                if !own.contains(&text) {
+                    own.push(text);
+                }
+            }
+            let own = if x.plain { "none: the same file as in its package".to_string() } else { own.join(" or ") };
+            let _ = writeln!(s, "| {who} | `{file}` | {own} |");
         }
     }
 

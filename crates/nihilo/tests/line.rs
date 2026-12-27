@@ -151,3 +151,44 @@ fn the_package_says_which_board_has_which_address() {
     assert_eq!(order.matches("sum of the levers").count(), 1, "{order}");
     assert!(order.contains("`row2/tile1` 4, `row2/tile2` 0, `row2/tile3` 6"), "{order}");
 }
+
+/// Whoever flashes sixty boards wants one file, not sixty that are the same.
+#[test]
+fn boards_with_the_same_program_share_its_file() {
+    let dir = Dir::new("program");
+    let tip = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/lever/tip");
+    for file in ["nihilo.toml", "hw/main.nhl", "fw/main.c"] {
+        let to = dir.0.join("tip").join(file);
+        std::fs::create_dir_all(to.parent().unwrap()).unwrap();
+        std::fs::copy(format!("{tip}/{file}"), to).unwrap();
+    }
+    let source = "use tip\nmachine Wall {\n    link wall { box 1000mm x 200mm x 5mm; mass 3kg }\n    \
+                  repeat n 1..2 { plain$n: Tip { on wall at $n*50mm 0mm 5mm; mass 12g; with bench } }\n    \
+                  repeat n 1..3 { seven$n: Tip(NUMBER: 7) { on wall at $n*50mm 50mm 5mm; mass 12g; with bench } }\n    \
+                  eight: Tip(NUMBER: 8) { on wall at 0mm 0mm 5mm; mass 12g; with bench }\n    limits { quantity 1 }\n}\n";
+    std::fs::write(dir.0.join("hw/main.nhl"), source).unwrap();
+    let v = dir.run(&["fab"]);
+    assert_eq!(v["ok"], true, "{v:#}");
+    let firmware = dir.0.join("build/fab/firmware");
+    let mut files: Vec<String> = std::fs::read_dir(&firmware)
+        .unwrap()
+        .map(|f| f.unwrap().file_name().into_string().unwrap())
+        .filter(|f| f.ends_with(".bin"))
+        .collect();
+    files.sort();
+    assert_eq!(files, ["eight.bin", "tip-NUMBER-7.bin", "tip.bin"]);
+    let read = |file: &str| std::fs::read(dir.0.join("build/fab").join(file)).unwrap();
+    assert_eq!(read("firmware/tip.bin"), read("devices/tip/firmware/lever-tip.bin"));
+    assert_ne!(read("firmware/tip-NUMBER-7.bin"), read("firmware/tip.bin"));
+    let units = dir.read("fab/units.csv");
+    assert_eq!(units.matches("firmware/tip-NUMBER-7.bin,NUMBER=7").count(), 3, "{units}");
+    assert_eq!(units.matches("firmware/tip.bin,").count(), 2, "{units}");
+    let order = dir.read("fab/order.md");
+    for line in [
+        "| 2 units: plain1, plain2 | `firmware/tip.bin` | none: the same file as in its package |",
+        "| 3 units: seven1, seven2, seven3 | `firmware/tip-NUMBER-7.bin` | NUMBER=7 |",
+        "| eight | `firmware/eight.bin` | NUMBER=8 |",
+    ] {
+        assert!(order.contains(line), "{line}\n{order}");
+    }
+}
