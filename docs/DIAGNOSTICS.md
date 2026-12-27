@@ -785,6 +785,19 @@ carries all of its nets, also through a cable of the bench with less than 1 ohm.
 the plugs of lithium cells, the package says `varies` and why, and the check only reminds you to measure before you connect it.
 A part whose package names no contacts is not judged.
 
+### C083 - The case stands in the picture of a camera
+
+A lens sees the more to each side the further it lies behind the outside of the lid: half the view across is the distance times the tangent
+of half its angle. If the window of its part is narrower there, the picture has dark edges; without a window it is dark. The help says how
+large the window has to be. A camera that does not look out of the lid sees the inside of a wall, for cases have windows in the
+lid only. A warning. Reckoned as by a pinhole: a wide lens that bends what it shows may see a little more.
+
+### C084 - Nobody says what a picture shows
+
+A camera gives pictures of several sizes. One whose sides are in another proportion than those of the whole picture leaves something out,
+and where its document does not say what, a program that measures angles in it goes wrong. A note. That a mode of the same
+shape shows the whole picture is not known either, but nothing tells it.
+
 ### C069 - Measured against itself
 
 The converter of most controllers says how many parts of its own supply a voltage is. A divider from that supply therefore
@@ -2398,6 +2411,13 @@ what it is in that language, and the first step that says it, which may be left 
 names of the device, its parts and its scenarios, and what the knobs do. The page is in Chinese or English, or in the language of the table, whichever
 the browser asks for first. Where a sentence about a knob has no translation the page leaves it out and shows the general name alone; a name stays as it is in the source.
 An error: a line has too few or too many fields, or a translation leaves out something in braces, such as `{n}`, where a number or a name is put.
+
+### M021 - A solid of its own link stands in the picture of a camera
+
+Its housing, the skin of a head, an ear: from the glass 48 x 32 straight lines are drawn through all of the picture, and what they meet of the
+link that carries the camera is told, with its share of the picture, the side at which it is and how close it comes. A note, for
+a camera on a hand is to see its fingers; a warning when more than half of the picture is closed. Other links, which move, are not judged, nor
+a link that is only a `box`, nor the boards. A camera on a cable stands where its device does, which must have nothing else in it.
 
 ### P001 - Too hot
 

@@ -2429,3 +2429,23 @@ fn compile_errors(source: &str) -> String {
     let c = compile(&project);
     c.diags.render(&c.sources)
 }
+
+#[test]
+fn a_case_leaves_a_camera_its_picture() {
+    let eye = |part: &str, shell: &str| {
+        let board = "test-points none; screws \"M2.5\" inset 3.5mm;";
+        let device = changed("test-points none;", board);
+        codes(&format!("{} e: {part}; e.GND -- GND; {shell} }}", device.trim_end().strip_suffix('}').unwrap()))
+    };
+    // The jack is 5 mm high, so the lid ends 8 mm above the board and 4 mm in front of the glass, where 8 mm are seen.
+    let shell = "enclosure { above 1mm; wall 2mm }";
+    assert_eq!(eye("Eye", shell), [""; 0]);
+    assert_eq!(eye("Eye", "enclosure { above 1.1mm; wall 2mm }"), ["C083"]);
+    assert_eq!(eye("NarrowEye", shell), ["C083"], "a tenth of a millimetre beside the middle");
+    assert_eq!(eye("BlindEye", shell), ["C083"]);
+    assert_eq!(eye("SideEye", shell), ["C083"]);
+    assert_eq!(eye("BlindEye", ""), [""; 0], "without a case nothing is in the way");
+    // Of the third one its document says what it shows.
+    let found = check(&format!("use checked\ndevice T {{ {BASE} e: CutEye; e.GND -- GND }}"));
+    assert!(found.0.len() == 1 && found.0[0].code == "C084" && found.0[0].message.starts_with("pictures of 640 x 480 have"), "{found:#?}");
+}

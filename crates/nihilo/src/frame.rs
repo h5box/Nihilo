@@ -4,6 +4,7 @@
 use crate::bare::{Bare, Skins};
 use crate::openings::{self, Behind};
 use crate::pieces;
+use crate::sight;
 use crate::solids::{self, Made};
 use crate::steps::{self, Drawn};
 use crate::words::Words;
@@ -172,6 +173,9 @@ impl Frame {
         }
         out.0.extend(m.units.iter().filter_map(|u| self.stands_in(m, u)));
         out.extend(self.behind_skins(m));
+        for a in self.together.iter().filter(|a| m.links.iter().any(|l| l.body.as_deref() == Some(&*a.name))) {
+            out.extend(sight::judge(m, a, &self.stand_ins(m, &a.name)));
+        }
         out
     }
 

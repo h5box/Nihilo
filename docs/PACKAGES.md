@@ -478,5 +478,21 @@ down from the surface it stands on, required for plated holes.
   the smaller of W and H.
 - A sensor, display, lamp, switch or sounder without one says why: `// No opening: ..`. The case closes over it without a word.
 
+**`lens`** is what a camera sees, in the axes of its part:
+
+```
+lens {
+    at 0mm 2.47mm 6.98mm            // the glass, z above the surface that the part stands on
+    looks z up y                    // out of that surface, the upper edge of the picture at +y; `back x` is the other way along x
+    view 66deg x 41deg              // the whole picture across and up, as its maker says; not the diagonal
+    pixels 4608 x 2592              // of the whole picture
+    mode 1920 x 1080 at 50Hz        // pictures a second; the first one is for whoever does not ask
+    mode 640 x 480 at 120Hz view 50deg x 38deg  // if the document says what is left of the whole
+    sharp 100mm..                   // may be left out
+}
+```
+
+`check` holds the window of the part and the solids of the link that carries it against it (C083, M021). Nothing simulates the picture yet.
+
 **`mount { hole collar 22mm depth 2mm; hole screws 3.2mm through grid 2 x 2 by 16mm x 19mm }`** is what a solid must look like where the part sits:
 holes and forms as in docs/LANGUAGE.md, "Parts that carry load", without `in`, seen from outside, the middle of the part at 0 0, z out of the material.

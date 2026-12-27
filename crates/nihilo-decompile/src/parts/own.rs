@@ -344,6 +344,7 @@ pub fn new(library: &Library, drawing: Drawing, l: &Listed, class: PartClass, fi
         assumes: Vec::new(),
         fails: Vec::new(),
         tells_temperature: false,
+        lens: None,
         span: None,
         pins,
         name,

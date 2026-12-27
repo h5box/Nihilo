@@ -147,6 +147,9 @@ pub struct PartDef {
     /// Its model says how warm it is.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub tells_temperature: bool,
+    /// Of a camera: what it sees.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lens: Option<Lens>,
     #[serde(default)]
     pub span: Option<Span>,
 }
@@ -1118,6 +1121,36 @@ pub enum Side {
 pub struct EdgeMount {
     pub faces: Side,
     pub offset_mm: f64,
+}
+
+/// What a camera sees, in the axes of its part: z up from the surface that it stands on.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Lens {
+    /// The glass. All that it sees is seen from here.
+    pub at_mm: (f64, f64, f64),
+    /// A unit vector into the picture.
+    pub out: (f64, f64, f64),
+    /// And one towards the upper edge of the picture.
+    pub up: (f64, f64, f64),
+    /// Angles across the whole picture and up, as its maker gives them.
+    pub view_deg: (f64, f64),
+    /// Of the whole picture, across and up.
+    pub pixels: (u32, u32),
+    /// The first is what somebody gets who does not ask.
+    pub modes: Vec<PictureMode>,
+    /// From where to where it is sharp; without an end as far as one can see.
+    pub sharp_mm: Option<(f64, Option<f64>)>,
+}
+
+/// One kind of picture that a camera gives.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PictureMode {
+    pub pixels: (u32, u32),
+    /// Pictures a second.
+    pub hertz: f64,
+    /// If the document says what is left of the whole picture.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub view_deg: Option<(f64, f64)>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
