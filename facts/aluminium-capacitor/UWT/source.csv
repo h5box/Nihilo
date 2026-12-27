@@ -1,0 +1,50 @@
+item,value,case,ambient,packing,differs,page
+maker,Nichicon,,,,,1
+title,"UWT Chip Type, Wide Temperature Range",,,,,1
+document,CAT.8100N,,,,,1
+revision,N,,,,,1
+date,-,,,,,-
+address,https://www.nichicon.co.jp/english/series_items/catalog_pdf/e-uwt.pdf,,,,,-
+sha256,10dd3d365042b0eb1dcd8edb4e5daf6799e289a4b66cd2122ff79418d4aabce9,,,,,-
+pages,3,,,,,-
+title_b,"Aluminum Electrolytic Capacitors - Guidelines, Land Size & Packaging",,,,,B1
+document_b,CAT.8100K,,,,,B1
+revision_b,K,,,,,B1
+date_b,-,,,,,-
+address_b,https://www.nichicon.co.jp/english/products/pdf_x/guide_P4-35_E.pdf,,,,,-
+sha256_b,ba9c4a16ec2b7c353f9d8384503a88ddcca7dd46778e90d24660e6fb87ce63a9,,,,,-
+pages_b,35,,,,,-
+number,UWT1H221MNL1GS,10x10,-55C..105C,reel 500,-,3
+number,UWT1H101MNL1GS,8x10,-55C..105C,reel 500,capacitance=100uF volts=50V ripple=140mA,3
+number,UWT1V101MCL1GS,6.3x7.7,-55C..105C,reel 900,capacitance=100uF volts=35V ripple=84mA,3
+number,UWT0G331MCL1GS,6.3x7.7,-55C..105C,reel 900,capacitance=330uF volts=4V ripple=105mA,2
+number,UWT0G471MNL1GS,8x10,-55C..105C,reel 500,capacitance=470uF volts=4V ripple=210mA,2
+number,UWT0G681MNL1GS,8x10,-55C..105C,reel 500,capacitance=680uF volts=4V ripple=210mA,2
+number,UWT0G102MNL1GS,8x10,-55C..105C,reel 500,capacitance=1000uF volts=4V ripple=230mA,2
+number,UWT0G152MNL1GS,10x10,-55C..105C,reel 500,capacitance=1500uF volts=4V ripple=310mA,2
+number,UWT0J331MCL1GS,6.3x7.7,-55C..105C,reel 900,capacitance=330uF volts=6.3V ripple=105mA,2
+number,UWT0J471MNL1GS,8x10,-55C..105C,reel 500,capacitance=470uF volts=6.3V ripple=210mA,2
+number,UWT0J681MNL1GS,8x10,-55C..105C,reel 500,capacitance=680uF volts=6.3V ripple=210mA,2
+number,UWT0J102MNL1GS,8x10,-55C..105C,reel 500,capacitance=1000uF volts=6.3V ripple=230mA,2
+number,UWT0J152MNL1GS,10x10,-55C..105C,reel 500,capacitance=1500uF volts=6.3V ripple=310mA,2
+number,UWT1A221MCL1GS,6.3x7.7,-55C..105C,reel 900,capacitance=220uF volts=10V ripple=105mA,2
+number,UWT1A331MNL1GS,8x10,-55C..105C,reel 500,capacitance=330uF volts=10V ripple=195mA,2
+number,UWT1A471MNL1GS,8x10,-55C..105C,reel 500,capacitance=470uF volts=10V ripple=210mA,2
+number,UWT1A681MNL1GS,10x10,-55C..105C,reel 500,capacitance=680uF volts=10V ripple=310mA,2
+number,UWT1A102MNL1GS,10x10,-55C..105C,reel 500,capacitance=1000uF volts=10V ripple=310mA,2
+number,UWT1C151MCL1GS,6.3x7.7,-55C..105C,reel 900,capacitance=150uF volts=16V ripple=95mA,2
+number,UWT1C221MCL1GS,6.3x7.7,-55C..105C,reel 900,capacitance=220uF volts=16V ripple=105mA,2
+number,UWT1C331MNL1GS,8x10,-55C..105C,reel 500,capacitance=330uF volts=16V ripple=195mA,2
+number,UWT1C471MNL1GS,8x10,-55C..105C,reel 500,capacitance=470uF volts=16V ripple=230mA,2
+number,UWT1C681MNL1GS,10x10,-55C..105C,reel 500,capacitance=680uF volts=16V ripple=310mA,2
+number,UWT1E101MCL1GS,6.3x7.7,-55C..105C,reel 900,capacitance=100uF volts=25V ripple=91mA,3
+number,UWT1E151MNL1GS,8x10,-55C..105C,reel 500,capacitance=150uF volts=25V ripple=140mA,3
+number,UWT1E221MNL1GS,8x10,-55C..105C,reel 500,capacitance=220uF volts=25V ripple=155mA,3
+number,UWT1E331MNL1GS,8x10,-55C..105C,reel 500,capacitance=330uF volts=25V ripple=190mA,3
+number,UWT1E471MNL1GS,10x10,-55C..105C,reel 500,capacitance=470uF volts=25V ripple=300mA,3
+number,UWT1V151MNL1GS,8x10,-55C..105C,reel 500,capacitance=150uF volts=35V ripple=155mA,3
+number,UWT1V221MNL1GS,8x10,-55C..105C,reel 500,capacitance=220uF volts=35V ripple=190mA,3
+number,UWT1V331MNL1GS,10x10,-55C..105C,reel 500,capacitance=330uF volts=35V ripple=300mA,3
+number,UWT1H330MCL1GS,6.3x7.7,-55C..105C,reel 900,capacitance=33uF volts=50V ripple=60mA,3
+number,UWT1H470MCL1GS,6.3x7.7,-55C..105C,reel 900,capacitance=47uF volts=50V ripple=63mA,3
+number,UWT1H151MNL1GS,10x10,-55C..105C,reel 500,capacitance=150uF volts=50V ripple=180mA,3

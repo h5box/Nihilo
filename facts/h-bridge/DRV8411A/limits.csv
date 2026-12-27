@@ -1,0 +1,21 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+all,peak-amps,,-,4A,7
+all,absolute,VM,-0.5V,12V,5
+all,absolute,AIN1 AIN2 BIN1 BIN2,-0.3V,5.75V,5
+all,absolute,nFAULT,0.3V,5.75V,5
+all,absolute,AIPROPI BIPROPI,-0.3V,5.75V,5
+all,over-supply,AIPROPI BIPROPI,-,0.3V,5
+all,absolute,VREF,0.3V,5.75V,5
+all,absolute,AOUT1 AOUT2 BOUT1 BOUT2,-,-,-
+all,operating,VM,1.65V,11V,5
+all,operating,AIN1 AIN2 BIN1 BIN2,0V,5.5V,5
+all,operating,nFAULT,0V,5.5V,5
+all,operating,VREF,0V,3.6V,5
+all,max,nFAULT,-,5mA,5
+all,watts,,-,-,-
+DRV8411APWPR,theta-ja,,-,45.1C/W,6
+DRV8411ARTER,theta-ja,,-,49.7C/W,6
+all,junction,,-40C,150C,6
+all,ambient,,-40C,125C,5
+all,esd-hbm,,-,2000V,5

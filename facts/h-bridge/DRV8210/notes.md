@@ -1,0 +1,9 @@
+- Only DRV8210DRLR is listed in source.csv; DRV8210DRLR.A differs only in lead plating and DRV8210DSGR uses the 8-pin WSON (DSG) package.
+- The DRL package has no VCC, MODE, PH/EN, or thermal pad; only PWM control (IN1/IN2) is supported.
+- Absolute max voltage on OUT1/OUT2 is printed as -V_SD to V_VM+V_SD (symbolic, not numeric), so limits.csv leaves them as `-`.
+- Recommended operating conditions give only peak output current (1.76 A), and absolute max output current is "Internally Limited", so `amps` is `-`.
+- R_DS(on)_HS and R_DS(on)_LS in Table 7.5 (p. 6) are each 475 mohm typ at V_VM=5 V and T_J=27 C (no value at 11 V); Table 5-1 gives 950 mohm combined and p. 1 says 1 ohm.
+- Page 1 says <84.5 nA sleep current (with V_VCC=3.3 V), whereas Table 7.5 (p. 6) gives DRL I_VMQ as 1 nA typ and 55 nA max at V_VM=5 V, T_J=27 C.
+- Text calls the autosleep delay t_SLEEP, while Table 7.5 names it t_AUTOSLEEP (0.9 ms min, 2.6 ms max).
+- In DRL0006A (p. 44), lead_length is the bottom contact pad length (0.2-0.4 mm); the top view also prints the lead overhang past the body (0.1-0.3 mm).
+- Misprint on p. 27: Figure 9-26 labels DRL pins 4, 5, and 6 as 14, 15, and 16.

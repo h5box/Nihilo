@@ -1,0 +1,22 @@
+part,what,pin,low,high,page
+all,amps,,-,3A,1
+all,peak-amps,,-,15A,5
+all,absolute,VDD,-0.3V,13.2V,5
+all,absolute,GVDD_*,-0.3V,13.2V,5
+all,absolute,PVDD_*,-0.3V,70V,5
+all,absolute,OUT_*,-0.3V,70V,5
+all,absolute,BST_*,-0.3V,80V,5
+all,absolute,VREG,-0.3V,4.2V,5
+all,absolute,PWM_*,-0.3V,-,5
+all,over-supply,PWM_*,-,0.5V,5
+all,absolute,OC_ADJ M1 M2 M3,-0.3V,4.2V,5
+all,absolute,nRESET_AB nRESET_CD nFAULT nOTW,-0.3V,7V,5
+all,operating,PVDD_*,0V,52.5V,5
+all,operating,GVDD_*,10.8V,13.2V,5
+all,operating,VDD,10.8V,13.2V,5
+all,max,nFAULT nOTW,-,4mA,7
+all,watts,,-,5.0W,6
+all,theta-ja,,-,24.5C/W,6
+all,junction,,-40C,150C,5
+all,ambient,,-40C,85C,5
+all,esd-hbm,,-,-,-

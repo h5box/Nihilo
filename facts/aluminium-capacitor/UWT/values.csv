@@ -1,0 +1,31 @@
+part,item,least,typical,most,unit,condition,page
+all,kind,-,electrolyte,-,-,-,1
+UWT1H221MNL1GS,capacitance,-,220,-,uF,-,3
+UWT1H101MNL1GS,capacitance,-,100,-,uF,-,3
+UWT1V101MCL1GS,capacitance,-,100,-,uF,-,3
+all,tolerance,-20,-,20,%,-,1
+all,esr,-,-,-,-,f=- t=-,-
+all,esr_cold,-,-,-,-,f=- t=-,-
+all,loss,-,-,0.14,x,f=120Hz,1
+UWT1H221MNL1GS,ripple,-,220,-,mA,f=120Hz t=105C,3
+UWT1H101MNL1GS,ripple,-,140,-,mA,f=120Hz t=105C,3
+UWT1V101MCL1GS,ripple,-,84,-,mA,f=120Hz t=105C,3
+UWT1H221MNL1GS,ripple_low,-,220,-,mA,f=120Hz t=105C,3
+UWT1H101MNL1GS,ripple_low,-,140,-,mA,f=120Hz t=105C,3
+UWT1V101MCL1GS,ripple_low,-,84,-,mA,f=120Hz t=105C,3
+all,ripple_factor,-,0.70,-,x,f=50Hz,1
+all,ripple_factor,-,1.00,-,x,f=120Hz,1
+all,ripple_factor,-,1.17,-,x,f=300Hz,1
+all,ripple_factor,-,1.36,-,x,f=1kHz,1
+all,ripple_factor,-,1.50,-,x,f=10kHz..,1
+UWT1H221MNL1GS,leakage,-,-,110,uA,after=120s,3
+UWT1H101MNL1GS,leakage,-,-,50,uA,after=120s,3
+UWT1V101MCL1GS,leakage,-,-,35,uA,after=120s,3
+all,surge,-,-,-,-,-,-
+all,life,-,1000,-,h,t=105C,1
+UWT1H221MNL1GS,diameter,9.5,10,10.5,mm,-,1
+UWT1H101MNL1GS,diameter,7.5,8,8.5,mm,-,1
+UWT1V101MCL1GS,diameter,5.8,6.3,6.8,mm,-,1
+UWT1H221MNL1GS,vent,-,yes,-,-,-,1
+UWT1H101MNL1GS,vent,-,yes,-,-,-,1
+UWT1V101MCL1GS,vent,-,no,-,-,-,1

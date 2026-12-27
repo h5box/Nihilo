@@ -1,0 +1,4 @@
+part,what,pin,low,high,page
+EEEFK1J101P,volts,,-,63V,4
+EEVFK2A101M,volts,,-,100V,5
+all,ambient,,-55C,105C,1

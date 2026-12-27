@@ -1,0 +1,10 @@
+- Misprint in Section 6.1 (p5): `nFAULT` and `VREF` MIN absolute maximum ratings are printed as `0.3` V (missing minus sign); copied literally per rule 1.11.
+- Section 6.1 (p5): `AIPROPI`/`BIPROPI` MAX is `5.75 V` for `VM >= 5.45 V` and `VVM + 0.3 V` for `VM < 5.45 V`; `AOUTx`/`BOUTx` are `-VSD` to `VVM + VSD` (formulas, so `-` in `limits.csv`).
+- Section 6.3 (p5): `VREF` operating MAX is `3.6 V` for `VM >= 3.6 V` and `VM` for `VM < 3.6 V`; `IOUT` is listed as `IOCP,min` (peak, no continuous/RMS rating given), matching `IOCP` MIN `4 A` on p7 and `4A Peak` on p1.
+- `both_ohms` (`400 mohm`) is from Table 4-1 (p3) and p1 Features (which states `25°C`), while Table 6.5 (p6) prints `high_ohms` and `low_ohms` separately at `TJ = 27°C, VVM = 5 V` (`200 mohm` each).
+- `input_current` (`70 uA` max) is `IIH` at `VxINx = 5 V` (due to the internal 100 kΩ pulldown); `IIL` at `0 V` is `-1..1 uA`.
+- `sleep_delay` in Table 6.5 (p6) is `0.7..1.5 ms` (`tAUTOSLEEP`), whereas Table 8-4 (p14) mentions `1ms`.
+- Package addendum (p43) lists `.A` plating variants (`DRV8411APWPR.A`, `DRV8411ARTER.A`), omitted per section 2.
+- Date discrepancy: page headers say `REVISED JULY 2024` for `SLVSGI9B`, while Revision History (p38) lists `Revision B (July 2023)` and `Revision A (July 2023)`.
+- PWP0016-C01 (p40) gives two unmarked thermal pad options: Option 01 (`1.75..2.46` x `1.75..2.31` mm, recorded) and Option 02 (`1.8..2.5` x `1.94..2.64` mm). The land pattern (p41) uses a solder-mask-defined opening of `2.5 x 2.64` mm (matching Option 02 max) over a `3.4 x 5` mm copper pad under solder mask (Note 9).
+- Pin naming discrepancy: Fig 9-23 (p37) labels `PGNDA`/`PGNDB` as `APGND`/`BPGND`, and Fig 8-3/9-8 label `PAD` as `PPAD`; pin table names (p3-4) are used.

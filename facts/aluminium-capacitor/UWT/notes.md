@@ -1,0 +1,10 @@
+- Gap between terminals E (p. 1): 4.5 mm (10x10), 3.1 mm (8x10), 2.2 mm (6.3x7.7); total span across terminals is not printed directly (only A, E, A).
+- Height tolerance for 6.3x7.7 is ±0.3 mm per footnote ※2 (p. 1); 8x10 and 10x10 are ±0.5 mm.
+- Pressure relief vent is drawn on 8x10 and 10x10 only (p. 1); 6.3x7.7 uses the smaller-case drawing without a vent.
+- No ESR or impedance value in ohms is given (only 120 Hz impedance ratios at low temp, p. 1: Z(-25C)/Z(+20C) <= 2 and Z(-40C)/Z(+20C) <= 3 for both 35 V and 50 V).
+- Dimensions table only lists rated ripple at 120 Hz / 105 C, so `ripple` and `ripple_low` carry the same 120 Hz values.
+- Endurance (p. 1) specifies 1000 h at 105 C with rated voltage applied (does not explicitly mention ripple current).
+- Leakage current formula is 0.01CV or 3 uA max (whichever is greater) after 2 min (120 s) at 20 C; matches table values (p. 3).
+- Recommended land sizes (p. B14) and reel quantities (p. B1, B20) come from Nichicon's Guidelines PDF (`guide_P4-35_E.pdf`, CAT.8100K), referenced from p. 3 of `e-uwt.pdf` (CAT.8100N).
+- Surge voltage is not printed in `e-uwt.pdf`.
+- `source.csv` lists all 34 orderable part numbers in `e-uwt.pdf` that use the three cases `10x10`, `8x10`, `6.3x7.7`.
