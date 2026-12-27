@@ -474,13 +474,16 @@ scenario calibrate for 2s {
     expect volts VSERVO 11.5V..12V from 1s
 }
 
+// An empty supply is not 0 V to the last microvolt: what leaks through clamps and diodes leaves it up to 0.1 mV on either side of ground, and the
+// promises about it begin at -0.1 V. That harms nobody: the chips on it bear -0.3 V, and `dbelow` conducts before.
+//
 // The emergency stop is pressed in motion. What the falling arm feeds back does no harm.
 scenario stops for 2500ms {
     at 0s set supply.volts 12V
     at 800ms set arm.report 10
     at 1s set pc.go 1
     at 1500ms set estop.closed 0
-    expect volts VSERVO 0V..4V from 1600ms // below what a servo runs at
+    expect volts VSERVO -0.1V..4V from 1600ms // below what a servo runs at
     expect volts VSERVO -0.1V..24V
     expect pc "board off: emergency stop" by 1700ms
 }
@@ -493,7 +496,7 @@ scenario one-contact-welded for 4s {
     at 1500ms set estop.closed 0
     at 2500ms set estop.closed 1
     at 3s press sw for 100ms
-    expect volts VSERVO 0V..4V from 1700ms
+    expect volts VSERVO -0.1V..4V from 1700ms
     expect pc "board off: the two ways to stop do not agree" by 2500ms
     expect pc never "board running" from 1600ms
 }
@@ -505,7 +508,7 @@ scenario other-contact-welded for 4s {
     at 1500ms set estop.closed 0
     at 2500ms set estop.closed 1
     at 3s press sw for 100ms
-    expect volts VSERVO 0V..4V from 1700ms
+    expect volts VSERVO -0.1V..4V from 1700ms
     expect pc "board off: the two ways to stop do not agree" by 2500ms
     expect pc never "board running" from 1600ms
 }
@@ -595,7 +598,7 @@ scenario too-high for 2s {
     at 0s set supply.volts 12V
     at 1500ms set supply.volts 24V over 1ms
     expect volts VSERVO -0.1V..16V
-    expect volts VSERVO 0V..12V from 1700ms
+    expect volts VSERVO -0.1V..12V from 1700ms
 }
 
 scenario hot for 2s {
@@ -660,7 +663,7 @@ scenario restarted for 4s {
     at 1500ms set pc.restart 1
     at 1510ms set pc.restart 0
     at 3s press sw for 100ms
-    expect volts VSERVO 0V..4V from 2500ms to 3s
+    expect volts VSERVO -0.1V..4V from 2500ms to 3s
     expect pc "board off: started anew" by 1600ms
     expect pc never "board running" from 1600ms to 3s
     expect pc "board running" from 3s
@@ -739,6 +742,6 @@ scenario shorted for 2s {
     at 0s set supply.volts 12V
     at 1200ms set accident.shorted 1
     at 1400ms set accident.shorted 0
-    expect volts VSERVO 0V..1V from 1202ms
+    expect volts VSERVO -0.1V..1V from 1202ms
     expect pc "board off: short circuit" by 1500ms
 }

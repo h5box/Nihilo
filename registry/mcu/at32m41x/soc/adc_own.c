@@ -170,6 +170,18 @@ static void adc_shows(nh_part *p, chip *c, int n, int rank) {
 
 enum { ADC_SPT3 = 0x50, ADC_OVSP = 0x80 };
 
+/* DMA for both together is refused, so each asks for itself. */
+static bool adc_loses(chip *c, int n) {
+    (void)c, (void)n;
+    return false;
+}
+static void adc_requests(nh_part *p, chip *c, int n) {
+    dma_ask(p, c, ADC_REQUEST(n), c->adc[n].asks);
+}
+static void adc_all_moved(chip *c, int request) {
+    (void)c, (void)request;
+}
+
 static uint32_t *adc_register_more(adc *a, uint32_t reg, uint32_t *mask) {
     if (reg == ADC_SPT3) {
         *mask = 0x1fffff;

@@ -143,16 +143,20 @@ fn sentences(d: &Design, s: &Setup) -> Vec<String> {
     out
 }
 
+/// What a policy calls a piece of the page that it allows.
+pub(crate) fn hashed(text: &str) -> String {
+    format!("'sha256-{}'", base64::encode(&Sha256::digest(text)))
+}
+
 /// The page as one file that needs nothing else.
 fn document(d: &Design, data: &serde_json::Value, wasm: &[u8]) -> String {
     let script = SCRIPTS.concat();
     let (kept, blank) = without_blank(wasm);
-    let hash = |text: &str| format!("'sha256-{}'", base64::encode(&Sha256::digest(text)));
     // Nothing is fetched. `unsafe-eval` would be more than WebAssembly needs. The worker is a piece of this page.
     let policy = format!(
         "default-src 'none'; img-src data: blob:; style-src {}; script-src {} 'wasm-unsafe-eval' blob:; worker-src blob:; base-uri 'none'; form-action 'none'",
-        hash(STYLE),
-        hash(&script)
+        hashed(STYLE),
+        hashed(&script)
     );
     // Inside a script element only `<` could end it.
     let safe = |text: String| text.replace('<', "\\u003c");

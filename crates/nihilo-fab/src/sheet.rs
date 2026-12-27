@@ -36,6 +36,8 @@ pub struct Beside {
     pub untested: bool,
     /// What the test does not find, the most of it first, and what a person can do about it.
     pub unfound: Vec<String>,
+    /// Faults of single parts of which nobody can say what they do.
+    pub untried: Vec<String>,
 }
 
 /// `order.md`: what to upload, what to choose, what to look at before paying.
@@ -103,6 +105,7 @@ pub fn order_sheet_with(d: &Design, l: &Layout, devices: u32, beside: &Beside) -
     s.loose(&mut p);
     s.solids(&mut p);
     s.unverified(&mut p);
+    s.untried(&mut p);
     p.text()
 }
 
@@ -881,6 +884,18 @@ impl<'a> Sheet<'a> {
             out += &format!(" {more}");
         }
         out
+    }
+
+    fn untried(&self, p: &mut Page) {
+        if self.beside.untried.is_empty() {
+            return;
+        }
+        p.title(2, "Broken parts that nobody has judged");
+        p.say(
+            "What the device does when one of its parts breaks was played for all others, `report/faults.md` has them. Of these nobody can say \
+             whether anything dangerous follows:",
+        );
+        p.list(self.beside.untried.iter().cloned());
     }
 
     fn unverified(&self, p: &mut Page) {

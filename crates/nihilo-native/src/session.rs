@@ -138,7 +138,7 @@ const LONGEST: f64 = 4e6;
 const FASTEST: f64 = 1e10;
 /// As many devices as a scenario may have.
 const NODES: usize = 64;
-const PROTOCOL: u32 = 17;
+const PROTOCOL: u32 = 18;
 /// Until a scenario says something else.
 const AMBIENT: f64 = 25.0;
 
@@ -344,11 +344,16 @@ impl Session {
 
     /// Work per second since then, of all devices together.
     pub fn pace(&mut self) -> Result<f64, Diag> {
+        let (work, seconds) = self.worked()?;
+        Ok(if seconds > 0.0 { work / seconds } else { 0.0 })
+    }
+
+    /// The work since the beginning or the last snapshot that was restored, and how many simulated seconds that was.
+    pub fn worked(&mut self) -> Result<(f64, f64), Diag> {
         let answer = self.ask(Request::Worked, &Writer::default())?;
         let mut r = Reader(&answer);
         match (r.u64(), r.u64()) {
-            (Some(_), Some(since)) if since == self.now => Ok(0.0),
-            (Some(work), Some(since)) if since < self.now => Ok(work as f64 / ((self.now - since) as f64 / 1e12)),
+            (Some(work), Some(since)) if since <= self.now => Ok((work as f64, (self.now - since) as f64 / 1e12)),
             _ => Err(self.link.distrust()),
         }
     }

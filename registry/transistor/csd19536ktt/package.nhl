@@ -7,6 +7,7 @@ use model/gate
 // 2025.
 part Csd19536ktt {
     class transistor
+    mass 1.38g // estimate: what ST states for this package, "typ.", in the datasheet of the STB13007DT4
     brief "CSD19536KTT, N-channel, 100 V, 27 A, 2.2 mohm at 6 V, TO-263-2"
     pin 1 G passive required
     pin 3 S passive required
