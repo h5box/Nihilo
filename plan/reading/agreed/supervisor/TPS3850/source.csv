@@ -1,0 +1,31 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,TPS3850 Precision Voltage Supervisor with Programmable Window Watchdog Timer,-,-,-,-,1
+all,document,SBVS301B,-,-,-,-,1
+all,revision,B,-,-,-,-,1
+all,date,SEPTEMBER 2021,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps3850.pdf,-,-,-,-,-
+all,sha256,7125e0f13b435f9885768fa0f49ec737af0b8ff35ae241d8a8a99e8273585082,-,-,-,-,-
+all,pages,50,-,-,-,-,-
+all,number,TPS3850G33DRCR,VSON-10,-40C..125C,reel 3000,-,39
+all,number,TPS3850H01DRCR,VSON-10,-40C..125C,reel 3000,threshold=0.4V; adjustable UV-only,39
+all,number,TPS3850G12DRCR,VSON-10,-40C..125C,reel 3000,threshold=1.2V; nominal rail ±4% window,39
+all,number,TPS3850G12DRCT,VSON-10,-40C..125C,reel 250,threshold=1.2V; nominal rail ±4% window,39
+all,number,TPS3850G18DRCR,VSON-10,-40C..125C,reel 3000,threshold=1.8V; nominal rail ±4% window,39
+all,number,TPS3850G18DRCT,VSON-10,-40C..125C,reel 250,threshold=1.8V; nominal rail ±4% window,39
+all,number,TPS3850G30DRCR,VSON-10,-40C..125C,reel 3000,threshold=3.0V; nominal rail ±4% window,39
+all,number,TPS3850G30DRCT,VSON-10,-40C..125C,reel 250,threshold=3.0V; nominal rail ±4% window,39
+all,number,TPS3850G33DRCT,VSON-10,-40C..125C,reel 250,-,39
+all,number,TPS3850G50DRCR,VSON-10,-40C..125C,reel 3000,threshold=5.0V; nominal rail ±4% window,39
+all,number,TPS3850G50DRCT,VSON-10,-40C..125C,reel 250,threshold=5.0V; nominal rail ±4% window,39
+all,number,TPS3850H01DRCT,VSON-10,-40C..125C,reel 250,threshold=0.4V; adjustable UV-only,39
+all,number,TPS3850H12DRCR,VSON-10,-40C..125C,reel 3000,threshold=1.2V; nominal rail ±7% window,39
+all,number,TPS3850H12DRCT,VSON-10,-40C..125C,reel 250,threshold=1.2V; nominal rail ±7% window,39
+all,number,TPS3850H18DRCR,VSON-10,-40C..125C,reel 3000,threshold=1.8V; nominal rail ±7% window,39
+all,number,TPS3850H18DRCT,VSON-10,-40C..125C,reel 250,threshold=1.8V; nominal rail ±7% window,40
+all,number,TPS3850H30DRCR,VSON-10,-40C..125C,reel 3000,threshold=3.0V; nominal rail ±7% window,40
+all,number,TPS3850H30DRCT,VSON-10,-40C..125C,reel 250,threshold=3.0V; nominal rail ±7% window,40
+all,number,TPS3850H33DRCR,VSON-10,-40C..125C,reel 3000,threshold=3.3V; nominal rail ±7% window,40
+all,number,TPS3850H33DRCT,VSON-10,-40C..125C,reel 250,threshold=3.3V; nominal rail ±7% window,40
+all,number,TPS3850H50DRCR,VSON-10,-40C..125C,reel 3000,threshold=5.0V; nominal rail ±7% window,40
+all,number,TPS3850H50DRCT,VSON-10,-40C..125C,reel 250,threshold=5.0V; nominal rail ±7% window,40

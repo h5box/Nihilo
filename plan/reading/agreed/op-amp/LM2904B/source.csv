@@ -1,0 +1,25 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,Industry-Standard Dual Operational Amplifiers,-,-,-,-,1
+all,document,SLOS068AB,-,-,-,-,1
+all,revision,AB,-,-,-,-,1
+all,date,OCTOBER 2024,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/lm358.pdf,-,-,-,-,-
+all,sha256,a01aef67807ccdde0f6789f9578bf7282d4be11ac871ed5340ddddb14aaec912,-,-,-,-,-
+all,pages,68,-,-,-,-,-
+all,number,LM2904BIDR,SOIC-8,-40C..125C,reel 2500,-,36
+all,number,LM2904BAIDR,SOIC-8,-40C..125C,reel 2500,offset=2mV,35
+all,number,LM258ADR,SOIC-8,-25C..85C,reel 2500,bandwidth=0.7MHz,34
+all,number,LM258DR,SOIC-8,-25C..85C,reel 2500,offset=5mV bandwidth=0.7MHz,34
+all,number,LM2904AVQDR,SOIC-8,-40C..125C,reel 2500,offset=2mV bandwidth=0.7MHz,35
+all,number,LM2904DR,SOIC-8,-40C..125C,reel 2500,offset=7mV bandwidth=0.7MHz,36
+all,number,LM2904QDR,SOIC-8,-40C..125C,reel 2500,offset=7mV bandwidth=0.7MHz,37
+all,number,LM2904VQDR,SOIC-8,-40C..125C,reel 2500,offset=7mV bandwidth=0.7MHz,37
+all,number,LM358ADR,SOIC-8,0C..70C,reel 2500,bandwidth=0.7MHz,38
+all,number,LM358BAIDR,SOIC-8,-40C..85C,reel 2500,offset=2mV,38
+all,number,LM358BIDR,SOIC-8,-40C..85C,reel 2500,-,39
+all,number,LM358DR,SOIC-8,0C..70C,reel 2500,offset=7mV bandwidth=0.7MHz,39
+all,number,LM258DRG3,SOIC-8,-25C..85C,-,offset=5mV bandwidth=0.7MHz,34
+all,number,LM2904DRG3,SOIC-8,-40C..125C,-,offset=7mV bandwidth=0.7MHz,36
+all,number,LM358D,SOIC-8,0C..70C,-,offset=7mV bandwidth=0.7MHz,39
+all,number,LM358DRG3,SOIC-8,0C..70C,-,offset=7mV bandwidth=0.7MHz,39

@@ -1,0 +1,16 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS7A25 300-mA, 18-V, Ultra-Low IQ, Low-Dropout Linear Voltage Regulator With Power-Good",-,-,-,-,1
+all,document,SBVS372C,-,-,-,-,1
+all,revision,C,-,-,-,-,1
+all,date,DECEMBER 2018-REVISED DECEMBER 2022,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps7a25.pdf,-,-,-,-,-
+all,sha256,2a155d346aee934461ad3f6660ce4b4e2d66ee09932524f86d131252aeaa1aca,-,-,-,-,-
+all,pages,37,-,-,-,-,-
+all,number,TPS7A2533DRVR,WSON-6,-40C..125C,reel 3000,-,29
+all,number,TPS7A2501DRVR,WSON-6,-40C..125C,reel 3000,?,29
+all,number,TPS7A2501DRVT,WSON-6,-40C..125C,reel 250,reference_voltage=1.24V,29
+all,number,TPS7A25125DRVR,WSON-6,-40C..125C,reel 3000,output_voltage=1.25V,29
+all,number,TPS7A2518DRVR,WSON-6,-40C..125C,reel 3000,output_voltage=1.8V,29
+all,number,TPS7A2525DRVR,WSON-6,-40C..125C,reel 3000,output_voltage=2.5V,29
+all,number,TPS7A2550DRVR,WSON-6,-40C..125C,reel 3000,output_voltage=5.0V,29

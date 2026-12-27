@@ -1,0 +1,64 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Panasonic,-,-,-,-,1
+all,title,JW RELAYS,-,-,-,-,1
+all,document,ASCTB190E,-,-,-,-,2
+all,revision,?,-,-,-,-,2
+all,date,2026.7,-,-,-,-,1
+all,address,https://industry.panasonic.com/ac/cdn/e/control/relay/power/catalog/mech_eng_jw.pdf,-,-,-,-,1
+all,sha256,8b45ef78b25f30e5f68894398070b795a0f49a118c2a1778ea6f1f03249ba023,-,-,-,-,1
+all,pages,17,-,-,-,-,1
+all,title_b,JW RELAYS,-,-,-,-,B1
+all,document_b,ASCTB190E,-,-,-,-,B1
+all,revision_b,202012,-,-,-,-,B1
+all,date_b,2020.12,-,-,-,-,B1
+all,address_b,https://www.electrokit.com/upload/quick/ea/4d/c92b_41023599-tds.pdf,-,-,-,-,B1
+all,sha256_b,468902dfc8697851706d1687ab4c4372bd9657c67c049372923db37e7e673b29,-,-,-,-,B1
+all,pages_b,14,-,-,-,-,B1
+all,number,JW1FSN-DC5V,JW1C,-40C..60C,box 100,-,3
+all,number,JW1FSN-DC12V,JW1C,-40C..60C,box 100,coil_voltage=12V,3
+all,number,JW1FSN-DC6V,JW1C,-40C..60C,box 100,coil_voltage=6V,3
+all,number,JW1FSN-DC9V,JW1C,-40C..60C,box 100,coil_voltage=9V,3
+all,number,JW1FSN-DC24V,JW1C,-40C..60C,box 100,coil_voltage=24V,3
+all,number,JW1FSN-DC48V,JW1C,-40C..60C,box 100,coil_voltage=48V,3
+all,number,JW1FHN-DC5V,JW1C,-40C..60C,box 100,-;flux-resistant,3
+all,number,JW1FHN-DC6V,JW1C,-40C..60C,box 100,coil_voltage=6V;flux-resistant,3
+all,number,JW1FHN-DC9V,JW1C,-40C..60C,box 100,coil_voltage=9V;flux-resistant,3
+all,number,JW1FHN-DC12V,JW1C,-40C..60C,box 100,coil_voltage=12V;flux-resistant,3
+all,number,JW1FHN-DC24V,JW1C,-40C..60C,box 100,coil_voltage=24V;flux-resistant,3
+all,number,JW1FHN-DC48V,JW1C,-40C..60C,box 100,coil_voltage=48V;flux-resistant,3
+all,number,JW1SN-DC5V,JW1C,-40C..60C,box 100,amps=5A,3
+all,number,JW1SN-DC6V,JW1C,-40C..60C,box 100,amps=5A coil_voltage=6V,3
+all,number,JW1SN-DC9V,JW1C,-40C..60C,box 100,amps=5A coil_voltage=9V,3
+all,number,JW1SN-DC12V,JW1C,-40C..60C,box 100,amps=5A coil_voltage=12V,3
+all,number,JW1SN-DC24V,JW1C,-40C..60C,box 100,amps=5A coil_voltage=24V,3
+all,number,JW1SN-DC48V,JW1C,-40C..60C,box 100,amps=5A coil_voltage=48V,3
+all,number,JW1HN-DC5V,JW1C,-40C..60C,box 100,amps=5A;flux-resistant,3
+all,number,JW1HN-DC6V,JW1C,-40C..60C,box 100,amps=5A coil_voltage=6V;flux-resistant,3
+all,number,JW1HN-DC9V,JW1C,-40C..60C,box 100,amps=5A coil_voltage=9V;flux-resistant,3
+all,number,JW1HN-DC12V,JW1C,-40C..60C,box 100,amps=5A coil_voltage=12V;flux-resistant,3
+all,number,JW1HN-DC24V,JW1C,-40C..60C,box 100,amps=5A coil_voltage=24V;flux-resistant,3
+all,number,JW1HN-DC48V,JW1C,-40C..60C,box 100,amps=5A coil_voltage=48V;flux-resistant,3
+all,number,AJW4219,JW1C,-40C..60C,box 100,-;Japanese Part No. of JW1FSN-DC5V,3
+all,number,AJW4210,JW1C,-40C..60C,box 100,coil_voltage=6V;Japanese Part No. of JW1FSN-DC6V,3
+all,number,AJW4215,JW1C,-40C..60C,box 100,coil_voltage=9V;Japanese Part No. of JW1FSN-DC9V,3
+all,number,AJW4211,JW1C,-40C..60C,box 100,coil_voltage=12V;Japanese Part No. of JW1FSN-DC12V,3
+all,number,AJW4212,JW1C,-40C..60C,box 100,coil_voltage=24V;Japanese Part No. of JW1FSN-DC24V,3
+all,number,AJW4213,JW1C,-40C..60C,box 100,coil_voltage=48V;Japanese Part No. of JW1FSN-DC48V,3
+all,number,AJW4519,JW1C,-40C..60C,box 100,-;flux-resistant Japanese Part No. of JW1FHN-DC5V,3
+all,number,AJW4510,JW1C,-40C..60C,box 100,coil_voltage=6V;flux-resistant Japanese Part No. of JW1FHN-DC6V,3
+all,number,AJW4515,JW1C,-40C..60C,box 100,coil_voltage=9V;flux-resistant Japanese Part No. of JW1FHN-DC9V,3
+all,number,AJW4511,JW1C,-40C..60C,box 100,coil_voltage=12V;flux-resistant Japanese Part No. of JW1FHN-DC12V,3
+all,number,AJW4512,JW1C,-40C..60C,box 100,coil_voltage=24V;flux-resistant Japanese Part No. of JW1FHN-DC24V,3
+all,number,AJW4513,JW1C,-40C..60C,box 100,coil_voltage=48V;flux-resistant Japanese Part No. of JW1FHN-DC48V,3
+all,number,AJW3219,JW1C,-40C..60C,box 100,amps=5A;Japanese Part No. of JW1SN-DC5V,3
+all,number,AJW3210,JW1C,-40C..60C,box 100,amps=5A coil_voltage=6V;Japanese Part No. of JW1SN-DC6V,3
+all,number,AJW3215,JW1C,-40C..60C,box 100,amps=5A coil_voltage=9V;Japanese Part No. of JW1SN-DC9V,3
+all,number,AJW3211,JW1C,-40C..60C,box 100,amps=5A coil_voltage=12V;Japanese Part No. of JW1SN-DC12V,3
+all,number,AJW3212,JW1C,-40C..60C,box 100,amps=5A coil_voltage=24V;Japanese Part No. of JW1SN-DC24V,3
+all,number,AJW3213,JW1C,-40C..60C,box 100,amps=5A coil_voltage=48V;Japanese Part No. of JW1SN-DC48V,3
+all,number,AJW3519,JW1C,-40C..60C,box 100,amps=5A;flux-resistant Japanese Part No. of JW1HN-DC5V,3
+all,number,AJW3510,JW1C,-40C..60C,box 100,amps=5A coil_voltage=6V;flux-resistant Japanese Part No. of JW1HN-DC6V,3
+all,number,AJW3515,JW1C,-40C..60C,box 100,amps=5A coil_voltage=9V;flux-resistant Japanese Part No. of JW1HN-DC9V,3
+all,number,AJW3511,JW1C,-40C..60C,box 100,amps=5A coil_voltage=12V;flux-resistant Japanese Part No. of JW1HN-DC12V,3
+all,number,AJW3512,JW1C,-40C..60C,box 100,amps=5A coil_voltage=24V;flux-resistant Japanese Part No. of JW1HN-DC24V,3
+all,number,AJW3513,JW1C,-40C..60C,box 100,amps=5A coil_voltage=48V;flux-resistant Japanese Part No. of JW1HN-DC48V,3

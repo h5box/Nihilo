@@ -1,0 +1,10 @@
+part,pad,name,kind
+all,1,MODE/SYNC,input
+all,2,PGOOD,open-drain
+all,3,EN/UVLO,input
+all,4,VIN,power-in
+all,5,SW,power-out
+all,6,BOOT,analog
+all,7,VCC,power-out
+all,8,VOUT/FB,analog
+all,9,GND,ground

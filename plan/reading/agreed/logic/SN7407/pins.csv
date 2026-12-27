@@ -1,0 +1,15 @@
+part,pad,name,kind
+all,1,1A,input
+all,2,1Y,open-drain
+all,3,2A,input
+all,4,2Y,open-drain
+all,5,3A,input
+all,6,3Y,open-drain
+all,7,GND,ground
+all,8,4Y,open-drain
+all,9,4A,input
+all,10,5Y,open-drain
+all,11,5A,input
+all,12,6Y,open-drain
+all,13,6A,input
+all,14,VCC,power-in

@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Alpha & Omega Semiconductor,-,-,-,-,1
+all,title,AOD409/AOI409 60V P-Channel MOSFET,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,7.2,-,-,-,-,1
+all,date,October 2026,-,-,-,-,1
+all,address,https://www.aosmd.com/res/datasheets/AOD409.pdf,-,-,-,-,-
+all,sha256,275de0b1dbe649d6ca52abbb6cb83b72dc00b9197598333f1c53678c8f4b2824,-,-,-,-,-
+all,pages,6,-,-,-,-,-
+all,title_b,TO252 PACKAGE OUTLINE,-,-,-,-,B1
+all,document_b,PO-00009,-,-,-,-,B1
+all,revision_b,X,-,-,-,-,B1
+all,date_b,-,-,-,-,-,-
+all,address_b,https://www.aosmd.com/sites/default/files/res/package/TO252.pdf,-,-,-,-,-
+all,sha256_b,202df3bcf6d01a76c2b8a2eff2434c98f8eae35ec573f6d3e3f1f6c49210f032,-,-,-,-,-
+all,pages_b,1,-,-,-,-,-
+all,number,AOD409,TO-252,-,reel 2500,-,1

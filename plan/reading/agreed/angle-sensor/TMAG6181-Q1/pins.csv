@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,COS_P,analog
+all,2,GND,ground
+all,3,COS_N,analog
+all,4,nSLEEP,input
+all,5,TURNS,open-drain
+all,6,SIN_N,analog
+all,7,VCC,power-in
+all,8,SIN_P,analog

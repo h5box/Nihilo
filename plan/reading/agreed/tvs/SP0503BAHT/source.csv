@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Littelfuse,-,-,-,-,1
+all,title,SP05 Series - 30pF 30kV Unidirectional TVS Array,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,"March 20, 2012",-,-,-,-,1
+all,address,https://docs.rs-online.com/800d/0900766b81278116.pdf,-,-,-,-,-
+all,sha256,13d10e733d293e4f9aeea796121ad8c87d19515da5fba275762d793739d30ac7,-,-,-,-,-
+all,pages,9,-,-,-,-,-
+all,number,SP0503BAHTG,SOT143-4,-40C..85C,reel 3000,-,6

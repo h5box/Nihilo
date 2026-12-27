@@ -1,0 +1,33 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,General Purpose Transistors PNP Silicon,-,-,-,-,1
+all,document,BC807-16LT1/D,-,-,-,-,1
+all,revision,18,-,-,-,-,1
+all,date,"November, 2026",-,-,-,-,1
+all,address,https://www.onsemi.com/download/data-sheet/pdf/bc807-16lt1-d.pdf,-,-,-,-,-
+all,sha256,45daad142161116c8eeac1f3acf0f43e756f63300b8f70e04088474a517d6288,-,-,-,-,-
+all,pages,14,-,-,-,-,-
+all,number,BC807-25LT1G,SOT-23,-,reel 3000,-,3
+all,number,BC807-40LT1G,SOT-23,-,reel 3000,gain=250..600,3
+all,number,BC807-16LT1G,SOT-23,-,reel 3000,gain=100..250,3
+all,number,BC807-16LT1G-NC,SOT-23,-,reel 3000,gain=100..250,3
+all,number,SBC807-16LT1G,SOT-23,-,reel 3000,gain=100..250,3
+all,number,SBC807-16LT1G-NC,SOT-23,-,reel 3000,gain=100..250,3
+all,number,BC807-16LT3G,SOT-23,-,reel 10000,gain=100..250,3
+all,number,BC807-16LT3G-NC,SOT-23,-,reel 10000,gain=100..250,3
+all,number,SBC807-16LT3G,SOT-23,-,reel 10000,gain=100..250,3
+all,number,SBC807-16LT3G-NC,SOT-23,-,reel 10000,gain=100..250,3
+all,number,BC807-25LT1G-NC,SOT-23,-,reel 3000,-,3
+all,number,SBC807-25LT1G,SOT-23,-,reel 3000,-,3
+all,number,SBC807-25LT1G-NC,SOT-23,-,reel 3000,-,3
+all,number,BC807-25LT3G,SOT-23,-,reel 10000,-,3
+all,number,BC807-25LT3G-NC,SOT-23,-,reel 10000,-,3
+all,number,SBC807-25LT3G,SOT-23,-,reel 10000,-,3
+all,number,SBC807-25LT3G-NC,SOT-23,-,reel 10000,-,3
+all,number,BC807-40LT1G-NC,SOT-23,-,reel 3000,gain=250..600,3
+all,number,SBC807-40LT1G,SOT-23,-,reel 3000,gain=250..600,3
+all,number,SBC807-40LT1G-NC,SOT-23,-,reel 3000,gain=250..600,3
+all,number,BC807-40LT3G,SOT-23,-,reel 10000,gain=250..600,3
+all,number,BC807-40LT3G-NC,SOT-23,-,reel 10000,gain=250..600,3
+all,number,SBC807-40LT3G,SOT-23,-,reel 10000,gain=250..600,3
+all,number,SBC807-40LT3G-NC,SOT-23,-,reel 10000,gain=250..600,3

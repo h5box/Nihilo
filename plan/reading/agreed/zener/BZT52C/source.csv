@@ -1,0 +1,47 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,"Zhuhai Hongjiacheng Technology co., Ltd",-,-,-,-,1
+all,title,BZT52C2V0 THRU BZT52C75 SURFACE MOUNT ZENER DIODES,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,?,-,-,-,-,1
+all,date,-,-,-,-,-,-
+all,address,https://cdn.semikey.com/upload/pdfs/fb/85/fb85f2fa06aeb073d4b0af7f42ad54b0.pdf,-,-,-,-,-
+all,sha256,1e58426ecb363e87dbad0da3e5a12350aadc7203342e2c339877f1de5b2d7631,-,-,-,-,-
+all,pages,4,-,-,-,-,-
+all,number,BZT52C5V1,SOD-123,-,reel 3000,-,2
+all,number,BZT52C2V0,SOD-123,-,reel 3000,zener=2.0V,2
+all,number,BZT52C2V4,SOD-123,-,reel 3000,zener=2.4V,2
+all,number,BZT52C2V7,SOD-123,-,reel 3000,zener=2.7V,2
+all,number,BZT52C3V0,SOD-123,-,reel 3000,zener=3.0V,2
+all,number,BZT52C3V3,SOD-123,-,reel 3000,zener=3.3V,2
+all,number,BZT52C3V6,SOD-123,-,reel 3000,zener=3.6V,2
+all,number,BZT52C3V9,SOD-123,-,reel 3000,zener=3.9V,2
+all,number,BZT52C4V3,SOD-123,-,reel 3000,zener=4.3V,2
+all,number,BZT52C4V7,SOD-123,-,reel 3000,zener=4.7V,2
+all,number,BZT52C5V6,SOD-123,-,reel 3000,zener=5.6V,2
+all,number,BZT52C6V2,SOD-123,-,reel 3000,zener=6.2V,2
+all,number,BZT52C6V8,SOD-123,-,reel 3000,zener=6.8V,2
+all,number,BZT52C7V5,SOD-123,-,reel 3000,zener=7.5V,2
+all,number,BZT52C8V2,SOD-123,-,reel 3000,zener=8.2V,2
+all,number,BZT52C9V1,SOD-123,-,reel 3000,zener=9.1V,2
+all,number,BZT52C10,SOD-123,-,reel 3000,zener=10V,2
+all,number,BZT52C11,SOD-123,-,reel 3000,zener=11V,2
+all,number,BZT52C12,SOD-123,-,reel 3000,zener=12V,2
+all,number,BZT52C13,SOD-123,-,reel 3000,zener=13V,2
+all,number,BZT52C15,SOD-123,-,reel 3000,zener=15V,2
+all,number,BZT52C16,SOD-123,-,reel 3000,zener=16V,2
+all,number,BZT52C18,SOD-123,-,reel 3000,zener=18V,2
+all,number,BZT52C20,SOD-123,-,reel 3000,zener=20V,2
+all,number,BZT52C22,SOD-123,-,reel 3000,zener=22V,2
+all,number,BZT52C24,SOD-123,-,reel 3000,zener=24V,2
+all,number,BZT52C27,SOD-123,-,reel 3000,zener=27V,2
+all,number,BZT52C30,SOD-123,-,reel 3000,zener=30V,2
+all,number,BZT52C33,SOD-123,-,reel 3000,zener=33V,2
+all,number,BZT52C36,SOD-123,-,reel 3000,zener=36V,2
+all,number,BZT52C39,SOD-123,-,reel 3000,zener=39V,2
+all,number,BZT52C43,SOD-123,-,reel 3000,zener=43V,2
+all,number,BZT52C47,SOD-123,-,reel 3000,zener=47V,2
+all,number,BZT52C51,SOD-123,-,reel 3000,zener=51V,2
+all,number,BZT52C56,SOD-123,-,reel 3000,zener=56V,2
+all,number,BZT52C62,SOD-123,-,reel 3000,zener=62V,2
+all,number,BZT52C68,SOD-123,-,reel 3000,zener=68V,2
+all,number,BZT52C75,SOD-123,-,reel 3000,zener=75V,2

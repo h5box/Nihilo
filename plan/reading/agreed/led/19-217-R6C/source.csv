@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Everlight,-,-,-,-,1
+all,title,DATASHEET SMD B 19-217/R6C-AL1M2VY/3T,-,-,-,-,1
+all,document,DSE-0001442,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,Aug.28.2020,-,-,-,-,1
+all,address,https://www.tme.eu/Document/f13aa1039138fd97840d388e8f2c5cc0/19-217-R6C-AL1M2VY-3T-V5.pdf,-,-,-,-,-
+all,sha256,a0c8b463837c97f3b83a40ae66692b096db5a9e0df1cdb3a007605c7a6dc8210,-,-,-,-,-
+all,pages,11,-,-,-,-,-
+all,number,19-217/R6C-AL1M2VY/3T,19-217,-40C..85C,reel 3000,-,1

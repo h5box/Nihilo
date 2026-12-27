@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Molicel,-,-,-,-,1
+all,title,PRODUCT DATA SHEET MODEL INR-21700-P45B,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.2,-,-,-,-,1
+all,date,-,-,-,-,-,-
+all,address,https://www.molicel.com/wp-content/uploads/INR21700P45B_1.2_Product-Data-Sheet-of-INR-21700-P45B-80109.pdf,-,-,-,-,-
+all,sha256,8b08963c0a198fd391ed7e62388be12cbd14c38d7b587982f9800b15c6821b4a,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,INR21700-P45B,21700,-40C..60C,-,-,1

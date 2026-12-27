@@ -1,0 +1,20 @@
+part,item,least,typical,most,condition,page
+all,chemistry,-,li-ion,-,-,1
+all,nominal_voltage,-,3.6V,-,-,1
+all,capacity,3350mAh,3450mAh,-,rate=-,1
+all,charge_voltage,-,4.2V,-,-,1
+all,charge_current,-,1.7A,1.7A,-,1
+all,cutoff_voltage,-,2.5V,-,-,1
+all,ac_ohms,-,-,-,-,-
+all,dc_ohms,-,-,-,-,-
+all,discharge_curve,-,4.13V,-,used=0% rate=0.68A,1
+all,discharge_curve,-,3.95V,-,used=20% rate=0.68A,1
+all,discharge_curve,-,3.76V,-,used=40% rate=0.68A,1
+all,discharge_curve,-,3.55V,-,used=60% rate=0.68A,1
+all,discharge_curve,-,3.29V,-,used=80% rate=0.68A,1
+all,discharge_curve,-,2.50V,-,used=100% rate=0.68A,1
+all,charge_ambient,0C,-,60C,-,1
+all,cycles,-,-,-,-,-
+all,mass,-,-,48g,-,1
+all,protection,-,no,-,-,1
+all,plug,-,-,-,-,-

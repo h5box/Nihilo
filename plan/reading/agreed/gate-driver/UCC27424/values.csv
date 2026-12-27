@@ -1,0 +1,53 @@
+part,item,least,typical,most,condition,page
+all,outputs,-,2x,-,-,1
+all,arrangement,-,low-side,-,-,1
+all,control,-,two,-,-,4
+all,inverted,-,none,-,-,14
+all,interlock,-,no,-,-,14
+all,dead_time,-,-,-,-,-
+all,source_current,-,4A,-,-,6
+all,sink_current,-,4A,-,-,6
+all,pullup_ohms,-,1.2ohm,2.5ohm,-,6
+all,pulldown_ohms,-,0.7ohm,1.2ohm,-,6
+all,rise_time,-,20ns,40ns,cl=1.8nF,6
+all,fall_time,-,15ns,40ns,cl=1.8nF,6
+all,delay_on,-,25ns,40ns,-,6
+all,delay_off,-,35ns,50ns,-,6
+all,delay_match,-,1ns,-,-,13
+all,boot_lockout_rise,-,-,-,-,-
+all,boot_lockout_fall,-,-,-,-,-
+all,boot_lockout_hysteresis,-,-,-,-,-
+all,boot_operating,-,-,-,-,-
+all,supply_current,-,300uA,450uA,-,6
+all,boot_current,-,-,-,-,-
+all,boot_diode,-,no,-,-,1
+all,boot_diode_voltage,-,-,-,-,-
+all,input_high,-,-,-,-,-
+all,input_low,-,-,-,-,-
+all,input_rise,1.6V,2.2V,2.5V,pin=INA vcc=4.5V..15V,6
+all,input_rise,1.6V,2.2V,2.5V,pin=INB vcc=4.5V..15V,6
+all,input_rise,1.7V,2.4V,2.9V,pin=ENBA vcc=4.5V..15V,6
+all,input_rise,1.7V,2.4V,2.9V,pin=ENBB vcc=4.5V..15V,6
+all,input_fall,0.8V,1.2V,1.5V,pin=INA vcc=4.5V..15V,6
+all,input_fall,0.8V,1.2V,1.5V,pin=INB vcc=4.5V..15V,6
+all,input_fall,1.1V,1.8V,2.2V,pin=ENBA vcc=4.5V..15V,6
+all,input_fall,1.1V,1.8V,2.2V,pin=ENBB vcc=4.5V..15V,6
+all,input_ohms,75kohm,100kohm,140kohm,pin=ENBA,6
+all,input_ohms,75kohm,100kohm,140kohm,pin=ENBB,6
+all,input_pull,-,up,-,pin=ENBA,4
+all,input_pull,-,up,-,pin=ENBB,4
+all,input_current,-,0uA,10uA,pin=INA,6
+all,input_current,-,0uA,10uA,pin=INB,6
+all,lockout_rise,-,-,-,-,-
+all,lockout_fall,-,-,-,-,-
+all,lockout_hysteresis,-,-,-,-,-
+all,theta_jb,-,47.3C/W,-,-,5
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,5
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,VDD,-,pin=INA,5
+all,counts_from,-,VDD,-,pin=INB,5
+all,counts_from,-,VDD,-,pin=ENBA,5
+all,counts_from,-,VDD,-,pin=ENBB,5

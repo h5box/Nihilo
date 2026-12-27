@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,OUT,power-out
+TLV76733DRVR,2,SNS,analog
+all,3,GND,ground
+all,4,EN,input
+all,5,GND,ground
+all,6,IN,power-in
+all,EP,EP,ground
+TLV76701DRVR,2,FB,analog

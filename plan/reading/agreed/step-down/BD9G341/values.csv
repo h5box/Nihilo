@@ -18,7 +18,7 @@ all,softstart_current,-,-,-,-,-
 all,quiescent_current,-,1.5mA,2.0mA,-,6
 all,shutdown_current,-,0uA,10uA,-,6
 all,light_load,-,-,-,-,-
-all,control,-,?,-,-,1
+all,control,-,peak-current,-,-,1
 all,compensation,-,outside,-,-,2
 all,amplifier_gm,-,300uA/V,-,-,6
 all,power_gm,-,10A/V,-,-,6
@@ -28,7 +28,7 @@ all,good_rise,-,-,-,-,-
 all,good_fall,-,-,-,-,-
 all,inductor,-,33uH,-,vout=5V,1
 all,input_capacitor,4.7uF,10uF,-,-,17
-all,output_capacitor,?,100uF,-,vout=5V,1
+all,output_capacitor,10uF,100uF,-,vout=5V,1
 all,boot_capacitor,-,0.1uF,-,-,1
 all,discharge_ohms,-,-,-,-,-
 all,enable_high,-,-,-,-,-
@@ -39,8 +39,8 @@ all,enable_active,-,high,-,-,2
 all,enable_open,-,on,-,-,2
 all,enable_ohms,-,-,-,-,-
 all,enable_current,9.0uA,10.0uA,11.0uA,-,6
-all,lockout_rise,?,?,?,-,6
-all,lockout_fall,?,?,?,-,6
+all,lockout_rise,-,-,-,-,-
+all,lockout_fall,10.4V,11V,11.6V,-,6
 all,lockout_hysteresis,-,200mV,300mV,-,6
 all,theta_jb,-,-,-,-,-
 all,theta_jc_bottom,-,-,-,-,-

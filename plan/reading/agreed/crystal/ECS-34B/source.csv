@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,ECS Inc. International,-,-,-,-,1
+all,title,ECX-31B SMD CRYSTAL,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,Rev.2022,-,-,-,-,1
+all,date,-,-,-,-,-,-
+all,address,https://www.ecsxtal.com/store/pdf/ecx-31b.pdf,-,-,-,-,-
+all,sha256,b5edcd5c1f317f82a08899cea1b2f025beac0c5d80fe9cee31f31b344a611389,-,-,-,-,-
+all,pages,2,-,-,-,-,-
+all,number,ECS-.327-12.5-34B-TR,3215-2,-40C..85C,reel 3000,-,1
