@@ -1,0 +1,23 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"Driver Transistors NPN Silicon MMBTA05L, MMBTA06L",,,,,1
+document,MMBTA05LT1/D,,,,,1
+revision,12,,,,,1
+date,"September, 2026",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/mmbta05lt1-d.pdf,,,,,-
+sha256,09fbd28c2bc7111a798a28cc51ae92d4b7a0830e3dc2f972ebf64d56824f1098,,,,,-
+pages,9,,,,,-
+number,MMBTA06LT1G,SOT-23,-,reel 3000,-,5
+number,MMBTA06LT1G-NC,SOT-23,-,reel 3000,-,5
+number,SMMBTA06LT1G,SOT-23,-,reel 3000,-,5
+number,SMMBTA06LT1G-NC,SOT-23,-,reel 3000,-,5
+number,MMBTA06LT3G,SOT-23,-,reel 10000,-,5
+number,MMBTA06LT3G-NC,SOT-23,-,reel 10000,-,5
+number,SMMBTA06LT3G,SOT-23,-,reel 10000,-,5
+number,SMMBTA06LT3G-NC,SOT-23,-,reel 10000,-,5
+number,MMBTA05LT1G,SOT-23,-,reel 3000,volts=60V collector_base=60V,5
+number,MMBTA05LT1G-NC,SOT-23,-,reel 3000,volts=60V collector_base=60V,5
+number,NSVMMBTA05LT1G,SOT-23,-,reel 3000,volts=60V collector_base=60V,5
+number,NSVMMBTA05LT1G-NC,SOT-23,-,reel 3000,volts=60V collector_base=60V,5
+number,MMBTA05LT3G,SOT-23,-,reel 10000,volts=60V collector_base=60V,5
+number,MMBTA05LT3G-NC,SOT-23,-,reel 10000,volts=60V collector_base=60V,5

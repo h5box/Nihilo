@@ -1,0 +1,8 @@
+- JSCJ offers SS8050 in SOT-23 (used here, marking Y1, 1.5 A), SOT-323, and TO-92; S8050 (marking J3Y) is a separate 0.5 A part.
+- No document number or date is printed; PDF metadata has CreationDate 2006-08-24 and ModDate 2021-08-23.
+- No ordering table is printed, so only SS8050 is listed; hFE(1) ranks L (120-200), H (200-350), and J (300-400) are noted on page 1, so the unranked range 120-400 is used.
+- VCBO (40 V) is taken from Maximum Ratings (most); Electrical Characteristics also lists V(BR)CBO min 40 V at IC=100 uA, IE=0.
+- VBE(on), Cob, and Cib appear only as curves on page 2 (not in the page 1 table), so they are `-`.
+- PC (300 mW) and RthetaJA (417 C/W) state no PCB area; peak collector current, theta_jc, and theta_jl are not given.
+- lead_length uses L1 (0.300-0.500 mm foot to the 0.25 mm gauge plane); L (0.550 REF mm) is total lead projection from the body.
+- Suggested pad layout (page 3) carries note "General tolerance: ±0.05mm" (not applied to nominal values) and prints 1.9 mm between pads 1 and 2 rather than 0.95 mm, so land_pitch is `-`.

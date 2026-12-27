@@ -1,0 +1,9 @@
+- Shared datasheet MMBTA05LT1/D (Rev. 12, September 2026; revision history 9/23/2026) covers MMBTA05L (60 V) and MMBTA06L (80 V); limits and values are for MMBTA06L (`MMBTA06LT1G`).
+- `watts` (225 mW) and `theta-ja` (556 C/W) use the FR-5 board (1.0 x 0.75 x 0.062 in., Note 1). The 99.5% alumina substrate (0.4 x 0.3 x 0.024 in., Note 2) is smaller in area but is a ceramic substrate rated higher (300 mW, 417 C/W).
+- No peak collector current (`ICM`), `VBE(sat)`, `Cob`, `Cib`, `RθJC`, or `RθJL` appears in tables; `Cobo`/`Cibo` and `VBE(sat)` appear only as curves (Figs. 3, 7), and Fig. 11 SOA shows a 1000 mA limit for 1-100 ms single pulses.
+- No operating ambient temperature range is printed (only `TJ, Tstg` -55 to +150 C), so `ambient` in `source.csv` is `-`.
+- ESD is listed by class only (HBM Class 3B, MM Class C, CDM Class IV) with no numeric voltage limit.
+- Package outline SOT-23-3 Case 318 Issue AV (doc 98ASB42226B, dated 01 DEC 2026) is embedded on pages 7-8; no separate mechanical PDF fetch was needed.
+- Outline table prints `e` = 1.78/1.90/2.04 mm (pin 1 to pin 2), while the recommended footprint prints `0.95 PITCH`; both `pitch` and `land_pitch` use 0.95 mm per forms.md §6.
+- Detail A gives foot `L` = 0.30/0.43/0.55 mm (`lead_length`) and total projection `L1` = 0.35/0.54/0.69 mm; `land_centres` and `land_inner` are not printed.
+- `S`/`NSV` prefixes mark AEC-Q101 automotive qualification and PPAP capability; `hFE` specifies min 100 only (no max).

@@ -1,0 +1,9 @@
+- Complementary pair in one datasheet: MJD44H11T4G is NPN and MJD45H11T4G is PNP; pp. 1-2 omit minus signs for PNP ratings and characteristics (as forms.md specifies for PNP).
+- VCE(sat) (1 V max, p. 2) is tested at IC = 8 A, IB = 0.4 A (IC/IB = 20), whereas VBE(sat) (1.5 V max, p. 2) is tested at IC = 8 A, IB = 0.8 A (IC/IB = 10).
+- output_capacitance is labeled Ccb in the p. 2 table and Cob in Figs. 14-15 (p. 5); VCBO, VBE(on), Cib, and RthetaJL are not given.
+- PD = 20 W (p. 1) is at TC = 25 C; limits.csv uses 1.75 W (TA = 25 C) and RthetaJA = 71.4 C/W (p. 2), both for minimum recommended pad sizes (Notes 1-2).
+- ESD ratings on p. 1 print JEDEC classes (HBM: 3B, MM: C) under unit V.
+- Case 369C (p. 9-10) has 4 numbered terminals (1=B, 2=C stub, 3=E, 4/EP=C tab), while the recommended footprint (p. 9) draws 3 copper pads (no separate pad for stub lead 2).
+- On p. 9, tab_length is L3 (protruding tab), below_across is Z (bottom pad; Note 3 says contour optional within b3, L3, Z), lead_width is foot width b (shoulder b2 is 0.72-1.14 mm), and land_pitch is omitted (only 6.17 mm outer span and 1.60 mm pad width are printed).
+- Embedded Case 369C outline (98AON10527D Issue L, pp. 9-10) is dated 24 AUG 2026, later than the datasheet header date (December, 2025, Rev. 22).
+- MJD44H11T5G (369C) is marked discontinued on p. 7; IPAK 369D (MJD44H11-1G, MJD45H11-1G) and discontinued 369G (NJVMJD44H11D3T4G, NJVMJD45H11D3T4G) parts are omitted as different cases.

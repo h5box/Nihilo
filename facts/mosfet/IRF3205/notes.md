@@ -1,0 +1,10 @@
+- Datasheet is International Rectifier (now Infineon Technologies) PD-94791B, dated 07/23/10 (07/2010 on p.8); revision B is from the document number suffix.
+- Datasheet prints IRF3205PbF (list uses IRF3205PBF); no other orderable numbers, ambient range, or packing quantities are printed.
+- VDSS = 55V appears in the p.1 summary box but is omitted from the Absolute Maximum Ratings table; volts uses V(BR)DSS min 55V from p.2.
+- ID (110A, p.1) and PD (200W, derating 1.3 W/C, p.1) are rated at TC = 25C only, so limits.csv amps and watts are -; note 5 (p.2) caps package current at 75A (case_amps_package).
+- RthetaCS (case-to-sink, flat, greased) is 0.50 C/W typ (p.1); IDSS at TJ = 150C is 250uA max (p.2); EAS lists 1050 mJ (typ, destruction, note 6) and 264 mJ (max calc at TJ = 175C, note 7).
+- RDS(on) at elevated temperature appears only as a normalized curve (Fig. 4, p.3, labeled ID = 107A, vs 62A in the p.2 table), so on_ohms_hot is -.
+- Qg (146 nC), Qgs (35 nC), and Qgd (54 nC) are in the MAX column on p.2 (no TYP values in table); gate_diode is no (none shown or named).
+- TO-220AB drawing (p.8) labels the unnumbered rear flange THERMAL PAD without explicitly stating drain connection; mapped as pad EP named D per forms.md.
+- case.csv uses upright through-hole orientation: body_across = A, body_along = E, height = D (plastic body D1 8.38..9.02 mm), leads_down = L, lead_width = b (shoulder b2 1.14..1.78 mm), tab_width = E (back pad E1 6.86..8.89, D2 11.68..12.88, H1 5.84..6.86, hole P 3.54..4.08 mm).
+- Minor typos: p.1 prints "M3 srew"; p.8 note 2 says "INCHES [MILLIMETERS]" although the table puts millimeters in the left column and inches on the right.
