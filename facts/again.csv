@@ -138,7 +138,7 @@ supervisor/TPS3890,limits.csv,operating,corrected
 supervisor/TPS3890,limits.csv,max,corrected
 supervisor/TPS3890,values.csv,output_low,corrected
 buck-boost/RT6150B,values.csv,output_capacitor,corrected
-buck-boost/TPS63000,values.csv,input_capacitor,
+buck-boost/TPS63000,values.csv,input_capacitor,confirmed
 buck-boost/TPS63020,values.csv,lockout_rise,
 buck-boost/TPS63030,values.csv,lockout_rise,
 buck-boost/TPS63060,limits.csv,max PG,

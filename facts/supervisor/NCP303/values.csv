@@ -18,6 +18,13 @@ all,watchdog_time,-,-,-,-,-,-
 all,watchdog_pulse,-,-,-,-,-,-
 NCP303LSN29T1G,supply_current,-,0.50,-,uA,vcc=4.9V;Vin=VDET-+2.0V at +25C,9
 NCP303LSN30T1G,supply_current,-,0.50,1.3,uA,vcc=5.0V,5
+all,input_high,-,-,-,-,pin=- vcc=-,-
+all,input_low,-,-,-,-,pin=- vcc=-,-
+all,input_rise,-,-,-,-,pin=- vcc=-,-
+all,input_fall,-,-,-,-,pin=- vcc=-,-
+all,input_ohms,-,-,-,-,pin=-,-
+all,input_pull,-,-,-,-,pin=-,-
+all,input_current,-,-,-,-,pin=-,-
 all,theta_jb,-,-,-,-,-,-
 all,theta_jc_bottom,-,-,-,-,-,-
 all,junction_most,-,-,150,C,-,2
