@@ -8,8 +8,9 @@ TLV76733DRVR,adjust_current,-,-,-,-,-,-
 TLV76701DRVR,adjust_current,-,10,50,nA,; VFB=1V,6
 TLV76733DRVR,adjust_range,-,-,-,-,-,-
 TLV76701DRVR,adjust_range,0.8,-,14.6,V,-,5
-all,dropout,-,0.9,1.4,V,iout=1A; VIN>=3.0V DRV package,6
-all,dropout,-,0.8,1.3,V,iout=800mA; 2.5V<=VIN<3.0V,6
+TLV76733DRVR,dropout,-,0.9,1.4,V,iout=1A; VIN>=3.0V DRV package,6
+TLV76701DRVR,dropout,-,0.9,1.4,V,iout=1A; VIN>=3.0V DRV package,6
+TLV76701DRVR,dropout,-,0.8,1.3,V,iout=800mA; 2.5V<=VIN<3.0V,6
 all,current_limit,1.1,-,1.6,A,; VIN>=3.0V VOUT=0.9xVOUT(NOM),6
 all,short_current,150,250,350,mA,; VOUT=0V DRV package,6
 TLV76733DRVR,quiescent_current,-,60,95,uA,iout=0mA,6

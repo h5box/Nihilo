@@ -3,7 +3,7 @@
 - amps (1 A) and current_limit (1.1-1.6 A) are for VIN >= 3.0 V; at 2.5 V <= VIN < 3.0 V, rated IOUT is 0.8 A and ICL is 0.81-1.6 A.
 - OUT operating range 0.8-14.6 V is from Table 6.3 (page 1 gives 0.8-6.6 V for fixed options). VOUT and VSNS abs max are VIN + 0.3 V or 18 V, whichever is smaller.
 - Recommended TJ is -40 to 125 C (Table 6.3); absolute maximum TJ is -50 to 150 C (Table 6.1).
-- dropout footnote (2): measured at 95% of VOUT(nom) (fixed, omitted for VOUT < 2.5 V) or 95% of VFB(nom) (adjustable); DGN package row omitted.
+- dropout footnote (2): measured at 95% of VOUT(nom) (fixed, omitted for VOUT < 2.5 V) or 95% of VFB(nom) (adjustable); DGN row omitted. 800 mA (2.5 V <= VIN < 3.0 V) row applies to TLV76701DRVR, not fixed 3.3 V TLV76733DRVR (0.95*3.3 = 3.135 V >= 3.0 V).
 - quiescent_current differs: 50/80 uA (adj) vs 60/95 uA (fixed) at IOUT = 0 mA. Separate row IGND is 1.5 mA typ at IOUT = 1 A, VIN >= 3.0 V (omitted from loaded_current per "same line of the table").
 - reference_voltage is 0.8 V typ only; VREF accuracy is in percent (-0.5/+0.5% at 25 C, -1/+1% over temp). output_capacitor footnote (1) requires 0.5 uF effective minimum.
 - discharge_ohms is - (only IPULLDOWN = 1.2 mA typ at VIN = 16 V, VOUT = 2.5 V, VEN = 0 V, p. 6). enable_current is - (only IEN pullup = 400 nA typ at VEN = 0 V, disabled, p. 6).

@@ -1,12 +1,14 @@
 part,what,pin,low,high,page
 all,amps,,-,-,-
-all,absolute,EMIT OUT,-,30V,4
+all,absolute,EMIT OUT,-,-,-
+all,over-supply,EMIT OUT,-,30V,4
 all,absolute,IN+,-15V,15V,4
 all,absolute,IN-,-15V,15V,4
 all,absolute,VCC-,-18V,-,4
 all,absolute,BALANCE,-,-,-
 all,absolute,BAL/STRB,-,-,-
-all,absolute,COL OUT,-,40V,4
+all,absolute,COL OUT,-,-,-
+all,over-supply,COL OUT,-,40V,4
 all,absolute,VCC+,-,36V,4
 all,operating,VCC+,3.5V,30V,4
 all,operating,VCC-,-,-,-

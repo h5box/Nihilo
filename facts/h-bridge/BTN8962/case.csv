@@ -9,8 +9,8 @@ PG-TO263-7-1,body_across,9.05,9.25,9.45,mm,24
 PG-TO263-7-1,body_along,9.8,10,10.2,mm,24
 PG-TO263-7-1,height,-,4.4,-,mm,24
 PG-TO263-7-1,leads_down,-,-,-,mm,-
-PG-TO263-7-1,below_across,-,7.55,-,mm,24
-PG-TO263-7-1,below_along,-,8.5,-,mm,24
+PG-TO263-7-1,below_across,6.9,7.55,-,mm,24
+PG-TO263-7-1,below_along,7.25,8.5,-,mm,24
 PG-TO263-7-1,tab_width,-,-,-,mm,-
 PG-TO263-7-1,tab_length,-,-,-,mm,-
 PG-TO263-7-1,land_pitch,-,-,-,mm,-

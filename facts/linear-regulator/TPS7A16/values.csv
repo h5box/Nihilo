@@ -35,8 +35,8 @@ all,enable_active,-,high,-,-,-,4
 all,enable_open,-,-,-,-,-,-
 all,enable_ohms,-,-,-,-,-,-
 all,enable_current,-,0.01,1,uA,vin=3V..12V ven=vin;printed -1/-0.01/1uA,6
-all,lockout_rise,-,2.7,-,V,-,6
-all,lockout_fall,-,-,-,-,-,-
+all,lockout_rise,-,-,-,-,-,-
+all,lockout_fall,-,2.7,-,V,-,6
 all,lockout_hysteresis,-,-,-,-,-,-
 all,theta_jb,-,34.6,-,C/W,-,6
 all,theta_jc_bottom,-,14.9,-,C/W,-,6

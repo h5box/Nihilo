@@ -1,7 +1,7 @@
 - Single open-collector NPN comparator with isolated emitter (EMIT OUT, typed analog); COL OUT is open-drain. BAL/STRB is dual offset-balance and current-driven strobe (-3 to -5 mA), typed analog.
 - Abs max voltages are wrt midpoint of VCC+/VCC- (VCC+ 18 V, VCC- -18 V); VCC+ - VCC- = 36 V is on VCC+. VID max is +/-30 V; output short to GND max is 10 s.
 - Abs max VI footnote (4) also caps |VI| at supply magnitude (not entered as over-supply because facts.py strips trailing - in counts_from for IN- and it is midpoint-referenced).
-- EMIT OUT (30 V) and COL OUT (40 V for LM311; 50 V for LM211/LM211Q) abs max ratings are referenced to VCC-.
+- EMIT OUT (30 V) and COL OUT (40 V for LM311; 50 V for LM211/LM211Q) abs max ratings are referenced to VCC-, entered as over-supply with counts_from=VCC-.
 - No output current in 6.1 Abs Max, so amps is -; Description (p1) and Overview (p10) mention 50 mA, and VOL tests IOL = 50 mA (entered as max on COL OUT).
 - common_low/common_high use 6.6 VICR full-range at +/-15 V (0.3/0.5 V above VCC-, -2/-1.2 V below VCC+); 6.3 lists VCC- + 0.5 V to VCC+ - 1.5 V.
 - output_low uses first LM311 line (50 mA, 25 C); the 4.5 V/0 V, 8 mA full-range line is 0.23 V typ / 0.4 V max. supply_current uses ICC+ (5.1/7.5 mA); ICC- is 4.1/5 mA at VID = 10 mV.
