@@ -1,0 +1,10 @@
+- Two DGN drawings are attached: DGN0008D (VSSOP, p29-31, 4225481/A 11/2019, pad 1.28-1.57 x 1.63-1.89 mm) and DGN0008G (HVSSOP, p32-34, 4225480/C 11/2024, pad 1.646-1.846 x 1.95-2.15 mm); DGN0008G is used because p1/p4/p6/p24/p26/p28 designate TPS7A4901DGNR as HVSSOP.
+- On DGN0008G land pattern (p33), land_below_across/along record the copper pad (2) x (3) mm (Note 9); the solder-mask opening inside it is (1.57) x (1.89) mm (solder-mask defined).
+- Contradiction: Table 2 (p22) says reel suffix R = 3000 pieces, whereas Package Option Addendum (p24, dated 29-Nov-2026) and Pack Materials (p26, dated 24-Jul-2025) give 2500 for TPS7A4901DGNR (used here).
+- reference_voltage is VFB (1.185 V typ, no min/max, used in Eq. 2/5); VREF (1.176/1.188/1.212 V at 25 C) is measured at NR/SS, not FB.
+- adjust_range min is printed as VFB (p5) / VREF (p6), so left -; p1 Features lists 1.194 V to 33 V.
+- line_regulation (0.086) and load_regulation (0.04) are printed in %VOUT (entered as %).
+- enable_current uses the first printed row (0.02 uA typ, 1 uA max at VEN=VIN=VOUT(nom)+1V); the second row at 35 V is 0.2 uA typ, 1 uA max.
+- startup_time is programmable via tSS(ms) = 1.4 * CNR/SS(nF) (p12, no fixed table value); UVLO appears in the block diagram (p12) with no numeric thresholds; shutdown_hysteresis is not printed; reverse and discharge_ohms are not stated.
+- PowerPAD (EP) is marked ground because p19 mandates tying it directly to GND (p4 allows open or GND); EN must not float (p19); ambient -40C..125C comes from p24 (p5-p6 specify TJ only).
+- Original datasheet date AUGUST 2010, revised MAY 2015; TPS7A4901DGNRG4 / .B / DRB variants omitted per forms.md s2.
