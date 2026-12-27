@@ -286,7 +286,7 @@ supervisor/TPS3840,values.csv,input_low,corrected
 supervisor/TPS3840,values.csv,input_ohms,corrected
 supervisor/TPS3840,values.csv,input_pull,corrected
 supervisor/TPS3840,values.csv,counts_from,corrected
-linear-regulator/TLV761,pins.csv,pads,
+linear-regulator/TLV761,pins.csv,pads,confirmed
 linear-regulator/TLV767,source.csv,TLV76701DRVR,confirmed
 linear-regulator/TLV767,source.csv,TLV76701DRVT,confirmed
 linear-regulator/TLV767,values.csv,TLV76733DRVR: dropout,confirmed
@@ -376,7 +376,7 @@ inductor/DFE252012F,values.csv,DFE252012F-2R2M=P2: resistance,confirmed
 inductor/DFE252012F,values.csv,DFE252012F-1R0M=P2: resistance,confirmed
 inductor/DFE252012F,case.csv,lead_width,confirmed
 inductor/XFL4020,source.csv,document,confirmed
-mosfet/BSC010N04LS,values.csv,gate_charge,
+mosfet/BSC010N04LS,values.csv,gate_charge,confirmed
 mosfet/BSC027N10NS5,case.csv,below_across,
 mosfet/BSC030N08NS5,source.csv,revision,confirmed
 mosfet/BSC030N08NS5,limits.csv,peak-amps,confirmed
@@ -394,7 +394,7 @@ gate-driver/DRV8329,limits.csv,theta-ja,confirmed
 gate-driver/DRV8329,values.csv,theta_jb,confirmed
 gate-driver/DRV8329,values.csv,theta_jc_bottom,confirmed
 gate-driver/DRV8329,values.csv,counts_from,confirmed
-gate-driver/LM5108,values.csv,pullup_ohms,
+gate-driver/LM5108,values.csv,pullup_ohms,confirmed
 gate-driver/UCC27201A,case.csv,UCC27201ADDAR: below_across,confirmed
 gate-driver/UCC27201A,case.csv,UCC27201ADDAR: below_along,confirmed
 gate-driver/UCC27201A,case.csv,UCC27201ADDAR: land_centres,confirmed
@@ -471,7 +471,7 @@ connector/MC-1.5-ST,case.csv,pitch,confirmed
 connector/MC-1.5-ST,case.csv,1803578: body_along,confirmed
 connector/MC-1.5-ST,case.csv,height,confirmed
 connector/MC-1.5-ST,case.csv,1803581: body_along,confirmed
-connector/SM02B-GHS,case.csv,lead_length,
+connector/SM02B-GHS,case.csv,lead_length,confirmed
 connector/WAGO-236,values.csv,facing,confirmed
 cell/INR18650-P28A,source.csv,revision,confirmed
 cell/INR18650-P28A,values.csv,capacity,confirmed
@@ -749,7 +749,7 @@ led/LTST-C191KGKT,case.csv,lead_width,corrected
 led/LTST-C191KGKT,case.csv,body_across,corrected
 led/LTST-C191KGKT,case.csv,body_along,corrected
 led/LTST-C191KGKT,case.csv,height,corrected
-led/TSAL6200,source.csv,TSAL6200,
+led/TSAL6200,source.csv,TSAL6200,confirmed
 mosfet/AOD409,pins.csv,pads,confirmed
 mosfet/AOD409,case.csv,pads,confirmed
 mosfet/AOD409,case.csv,land_pitch,confirmed
