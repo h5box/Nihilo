@@ -1,6 +1,6 @@
 case,item,least,typical,most,unit,page
 micro-USB-B,pads,-,11,-,x,B1
-micro-USB-B,pitch,-,-,-,-,-
+micro-USB-B,pitch,0.60,0.65,0.70,mm,B1
 micro-USB-B,span,-,-,-,-,-
 micro-USB-B,span_along,-,-,-,-,-
 micro-USB-B,lead_length,-,-,-,-,-

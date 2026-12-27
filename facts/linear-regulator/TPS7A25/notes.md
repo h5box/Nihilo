@@ -1,6 +1,6 @@
-- `source.csv`: `TPS7A2533DRVR` is fixed 3.3V (pin 2 `NC`), `TPS7A2501DRVR` is adjustable (pin 2 `FB`). p.1 Features prints adjustable range `1.24 V to 17.66 V` whereas p.3 Description prints `1.24 V to 17.64 V`.
+- `source.csv`: `TPS7A2533DRVR` is fixed 3.3V (pin 2 `NC`), `TPS7A2501DRVR` is adjustable (pin 2 `FB`). p.1 Features prints adjustable range `1.24 V to 17.66 V` (p.2 rev history updated from `17.64 V` to `17.66 V`) whereas p.1 Description still prints `1.24 V to 17.64 V`.
 - `pins.csv`: thermal pad (labeled `7` on `DRV0006A`, p.34) is written `EP` per forms.md §3; p.3 allows grounding or floating (ground recommended for best thermal performance).
-- `limits.csv`: `OUT` abs max for adjustable version is `min(VIN + 0.3 V, 20 V)` (p.4 footnote 3), recorded as `over-supply 0.3V` from `IN`. `max PG` uses `IPG-SINK = 500uA` test current from `VOL(PG)` on p.6.
+- `limits.csv`: `OUT` abs max for adjustable version is `min(VIN + 0.3 V, 20 V)` (p.4 footnote 3), recorded as `absolute OUT -0.3V..20V` plus `over-supply 0.3V` from `IN`. `operating OUT` for adjustable uses `-` for `18 - VDO` (p.5 §6.3). `max PG` uses `IPG-SINK = 500uA` test current from `VOL(PG)` on p.6.
 - `values.csv` `reference_voltage`: `1.228/1.24/1.252 V` comes from `Output voltage accuracy (Adjustable version, VOUT=VFB)` on p.6.
 - `values.csv` `line_regulation`: p.6 specifies `(VOUT(nom) + 0.5V or 2.4V) <= VIN <= 18V` (whichever is greater).
 - `values.csv` `dropout`: p.6 footnote 2 states `VDO` is not measured for fixed-output versions when `VOUT <= 2.5V`.

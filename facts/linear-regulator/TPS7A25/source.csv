@@ -8,4 +8,4 @@ address,https://www.ti.com/lit/ds/symlink/tps7a25.pdf,,,,,-
 sha256,2a155d346aee934461ad3f6660ce4b4e2d66ee09932524f86d131252aeaa1aca,,,,,-
 pages,37,,,,,-
 number,TPS7A2533DRVR,WSON-6,-40C..125C,reel 3000,-,29
-number,TPS7A2501DRVR,WSON-6,-40C..125C,reel 3000,output_voltage=1.24V..17.66V,29
+number,TPS7A2501DRVR,WSON-6,-40C..125C,reel 3000,adjust_range=1.24V..17.66V,29
