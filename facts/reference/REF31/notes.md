@@ -1,0 +1,8 @@
+- `amps` is 25 mA from §6.3 Recommended Operating Conditions (`ILOAD` max, p.5), whereas §6.5 EC (p.6) and Features (p.1) specify output current ±10 mA.
+- `operating` low on `IN` is `-` because it is a formula (`VREF + 0.05 V`, i.e., 2.55 V for REF3125, 3.35 V for REF3133; 1.8 V for REF3112). Abs Max (p.5) gives `7 V` max for supply `V+ to V-` and no voltage limit for `OUT` (continuous short circuit allowed).
+- `drift` uses 5 ppm/C typ (0..70 °C, first line) and 20 ppm/C max (-40..125 °C, widest range); 0..70 °C max is 15 ppm/C and -40..125 °C typ is 10 ppm/C.
+- `load_regulation` is sourcing (`10/30 uV/mA`, 0..10 mA); sinking (`-10..0 mA`, `VIN=VREF+100 mV`) is `20/50 uV/mA`. `short_current` is sourcing `50 mA` typ; sinking is `40 mA` typ.
+- `quiescent_current` uses 100 uA typ (25 °C) and 135 uA max (-40..125 °C); 25 °C max is 115 uA and full-range typ is 115 uA. `startup_time` (400 us typ) is to 0.1% at `VIN=5 V`, `CL=0 uF`.
+- `output_capacitor` is `-` (no load cap required, stable with any capacitive load; §8.1/§8.4 recommend a 0.47 uF supply bypass cap at `VIN`). `theta_jc_bottom` is blank (`—`); `RθJC(top)` is 124.4 C/W.
+- Addendum (p.24, dated 16-Jul-2026) omits `.B` plating variants per TI rule. Note TI prints `null (null) |` for `Package | Pins` on several base rows (including `REF3133AIDBZR`), while their `.B` twins print `SOT-23 (DBZ) | 3`.
+- Misprint on p.5 §6.5 heading: prints `REF3312(1) — 1.25V` instead of `REF3112(1) — 1.25V`. Mechanical drawing `DBZ0003A` (`4214838/F`, 08/2024, pp.28-29) prints land dimensions in parentheses (reference); `land_outer`/`land_inner` are omitted.
