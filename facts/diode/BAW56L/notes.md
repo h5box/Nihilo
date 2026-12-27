@@ -1,0 +1,9 @@
+- Maximum Ratings and Electrical Characteristics are labeled "(Each Diode)"; Thermal Characteristics (225 mW, 556 C/W on FR-5 1.0 x 0.75 x 0.062 in.) are total device values. Alumina substrate (0.4 x 0.3 x 0.024 in., 99.5%) ratings (300 mW, 417 C/W) are listed second and omitted per rule 1.6d.
+- IFSM has two rows: 2.0 A (60 Hz @ 1 cycle, i.e., 16.67 ms, not an 8.3 ms half-sine) and 4.0 A (t = 1 us square wave, TJ = 25 C); the 60 Hz 1-cycle row is nearest to 10 ms. Figure 5 shows square-wave IFSM curves (~1.2 A at 10 ms).
+- ESD ratings are given only as classes (HBM Class 3A, MM Class M4, CDM Class C3), with no voltage printed, so esd-hbm is -.
+- No ambient or lead temperature limit is stated for IF = 200 mA (amps_temperature is -), and no Recommended Operating Conditions or ambient Op Temp column appears, so source.csv ambient is -.
+- Figure 2 (Forward Voltage, p. 3) stops at IF = 100 mA (~0.93 V at 25 C), so forward_curve at 200 mA (all of amps) is not plotted. Also note Figure 2 has uneven log gridlines with extra lines at 0.15, 1.5, and 15 mA.
+- Reverse leakage at VR = 70 V lists no temperature and inherits TA = 25 C from the table header (written tj=25C); reverse_curve is - because this is a silicon switching diode, not Schottky.
+- Rev. 13 (9/21/2026) added "-NC" OPNs to page 4 without defining "-NC"; S-prefix OPNs are automotive (AEC-Q101, PPAP capable). All 8 full OPNs share identical ratings and case.
+- On page 6 (CASE 318 Issue AV, 98ASB42226B, DATE 01 DEC 2026, embedded in this PDF), the outline prints e = 1.78..2.04 mm (pin 1 to pin 2), while the footprint prints 0.95 PITCH; Detail A prints foot L = 0.30/0.43/0.55 mm and L1 = 0.35/0.54/0.69 mm.
+- Footprint prints only 0.95 pitch, 2.90 outer, 0.95 pad length, and 0.56 pad width; land_centres and land_inner are not printed.

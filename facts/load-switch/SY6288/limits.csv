@@ -1,5 +1,5 @@
 part,what,pin,low,high,page
-all,amps,,-,-,-
+all,amps,,-,2A,1
 all,peak-amps,,-,-,-
 all,absolute,OUT,-,6V,3
 all,absolute,OCB,-,6V,3

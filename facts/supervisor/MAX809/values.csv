@@ -23,6 +23,13 @@ all,watchdog_pulse,-,-,-,s,-,-
 MAX809TEUR+T,supply_current,-,17,100,uA,vcc=3.6V,2
 MAX809SEUR+T,supply_current,-,17,100,uA,vcc=3.6V,2
 MAX809LEUR+T,supply_current,-,24,100,uA,vcc=5.5V,2
+all,input_high,-,-,-,V,-,-
+all,input_low,-,-,-,V,-,-
+all,input_rise,-,-,-,V,-,-
+all,input_fall,-,-,-,V,-,-
+all,input_ohms,-,-,-,ohm,-,-
+all,input_pull,-,-,-,-,-,-
+all,input_current,-,-,-,A,-,-
 all,theta_jb,-,-,-,C/W,-,-
 all,theta_jc_bottom,-,-,-,C/W,-,-
 all,junction_most,-,-,-,C,-,-

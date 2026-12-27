@@ -4,7 +4,7 @@
 - `glitch` records `tGI(SENSE) = 9 us` typ at `VDD = 5.5 V` (p5); `tPD(f)` is `18 us` (`3.3 V`) / `8 us` (`5.5 V`); `tGI(MR) = 100 ns`; `tSTRT = 325 us`.
 - `output_low` is first `VOL` line (`VDD>=1.5V, IRESET=0.4mA, max 0.25V`); `2.7V/2mA` is `0.25V`, `4.5V/3mA` is `0.3V`.
 - `supply_current` uses `VDD = 5.5 V`: `typ = 2.29 uA` (`-40..85 C`), `most = 6.5 uA` (`-40..125 C`, p5); `4 uA` max (`85 C`), `5.2 uA` max (`105 C`).
-- `7.5` notes `RCT = 200 ohm` is the `CT` pin pulldown, not `MR`; no internal `MR` pull-up resistor is printed (`manual_ohms=-`).
+- `7.5` (p5) misprints `VIH` (`0.7 x VDD` min, `MR`) as "High-level output voltage"; `VIL` is `0.25 x VDD` max (Fig 1 p6 draws `0.3 VDD`); `RCT = 200 ohm` is `CT` pulldown, no `MR` pull-up or `IMR` is printed (p12 ties unused `MR` to `VDD`; notes extra current out of `MR` in Fig 8 vs 9).
 - `theta_jb` is `RthetaJB = 281.5 C/W` (not `psiJB = 284.8`); `RthetaJC(bot) = 142.3 C/W` (p4).
 - `lead_length` records `5X 0.4..0.6 mm`; pin 1 is `0.5..0.7 mm` (p24).
 - `lands.csv` used because pad 1 is `0.8 x 0.25 mm` (left-aligned with pads 2-3, `x=-0.55`) while pads 2-6 are `0.7 x 0.25 mm` (`x=±0.6`, p25 top view). Lower legend labels pads 1-3 SMD though all 6 render inside larger green mask openings.

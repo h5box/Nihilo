@@ -15,6 +15,15 @@ manual_ohms,-,-,-,-,-,-
 watchdog_time,46.8,55.0,63.3,ms,-;CWD=NC SET0=0 SET1=0,6
 watchdog_pulse,-,50,-,ns,-,6
 supply_current,-,10,19,uA,vcc=1.6V..6.5V,5
+input_high,0.8,-,-,V,pin=SET0/SET1 vcc=-,5
+input_high,0.8,-,-,xVCC,pin=WDI vcc=-,5
+input_low,-,-,0.25,V,pin=SET0/SET1 vcc=-,5
+input_low,-,-,0.3,xVCC,pin=WDI vcc=-,5
+input_rise,-,-,-,-,-,-
+input_fall,-,-,-,-,-,-
+input_ohms,-,-,-,-,-,-
+input_pull,-,-,-,-,-,-
+input_current,-,-,-,-,-,-
 theta_jb,-,25.4,-,C/W,-,5
 theta_jc_bottom,-,7.3,-,C/W,-,5
 junction_most,-,-,150,C,-,4

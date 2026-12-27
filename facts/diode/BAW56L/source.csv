@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"Dual Switching Diode Common Anode BAW56L, SBAW56L",,,,,1
+document,BAW56LT1/D,,,,,1
+revision,13,,,,,1
+date,"September, 2026",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/baw56lt1-d.pdf,,,,,-
+sha256,fa83bbb9624b5d8a81522c8281dbb1eccf4e97e6898a966946d13e112210236f,,,,,-
+pages,8,,,,,-
+number,BAW56LT1G,SOT-23,-,reel 3000,-,4
+number,BAW56LT1G-NC,SOT-23,-,reel 3000,-,4
+number,SBAW56LT1G,SOT-23,-,reel 3000,-,4
+number,SBAW56LT1G-NC,SOT-23,-,reel 3000,-,4
+number,BAW56LT3G,SOT-23,-,reel 10000,-,4
+number,BAW56LT3G-NC,SOT-23,-,reel 10000,-,4
+number,SBAW56LT3G,SOT-23,-,reel 10000,-,4
+number,SBAW56LT3G-NC,SOT-23,-,reel 10000,-,4

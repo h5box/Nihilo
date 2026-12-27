@@ -17,6 +17,13 @@ all,manual_ohms,70,90,-,kohm,-,6
 all,watchdog_time,-,-,-,s,-,-
 all,watchdog_pulse,-,-,-,s,-,-
 all,supply_current,-,2.7,6,uA,vcc=6.5V,6
+all,input_high,0.7,-,-,xVCC,pin=MR vcc=-,6
+all,input_low,-,-,0.3,xVCC,pin=MR vcc=-,6
+all,input_rise,-,-,-,V,pin=- vcc=-,-
+all,input_fall,-,-,-,V,pin=- vcc=-,-
+all,input_ohms,70,90,-,kohm,pin=MR,6
+all,input_pull,-,up,-,-,pin=MR,6
+all,input_current,-,-,-,A,pin=-,-
 all,theta_jb,-,27.8,-,C/W,-,5
 all,theta_jc_bottom,-,-,-,C/W,-,-
 all,junction_most,-,-,150,C,-,5
