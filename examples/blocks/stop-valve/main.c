@@ -1,13 +1,14 @@
 /* Tries both channels of the stop, opens the valve once somebody has asked for it, and lets go of it at any doubt. The
- * lamp is on while the coil takes its current, and blinks when something is broken: then the board stays off until it
- * has been without its supply. */
+ * lamp is on while the coil takes its current, and blinks when something is wrong. A transistor that did not open keeps
+ * the board off until it has been without its supply. Contacts that did not agree keep it off until they have been seen
+ * open together: whoever presses the stop shows that neither of them sticks. */
 #include "board.h"
 #include "hal.h"
 #include "ina237_drv.h"
 
 enum { DISCHARGE_MS = 20, RISE_MS = 30, DISAGREE_MS = 50 };
 
-typedef enum { TRY_FIRST, TRY_SECOND, WAITS, RUNS, BROKEN } state;
+typedef enum { TRY_FIRST, TRY_SECOND, WAITS, RUNS, DOUBTS, BROKEN } state;
 
 /* Whether 50 mA go to the valve, 0.5 mV over 10 mohm. */
 static bool flows(void) {
@@ -28,7 +29,6 @@ int main(void) {
     hal_pin_mode(BOARD_LAMP, HAL_OUT);
     hal_pin_mode(BOARD_RUN, HAL_OUT);
     hal_pin_mode(BOARD_TRY, HAL_OUT);
-    hal_pin_mode(BOARD_OPENS, HAL_OUT);
     hal_pin_mode(BOARD_CLOSED, HAL_IN);
     hal_pin_mode(BOARD_START, HAL_IN);
     hal_pin_write(BOARD_TRY, true);
@@ -73,18 +73,23 @@ int main(void) {
         } else if (now == RUNS && !(closed && there)) {
             next = TRY_FIRST;
         }
+        /* The second transistor stays open, so the first one may follow its contact. */
+        if (now == DOUBTS && (closed || there)) {
+            since = time;
+        } else if (now == DOUBTS && lasts > RISE_MS) {
+            next = TRY_FIRST;
+        }
         if (closed == there || now == TRY_FIRST) {
             agreed = time;
         } else if (now != BROKEN && time - agreed > DISAGREE_MS) {
-            next = BROKEN;
+            next = DOUBTS;
         }
         if (next != now) {
             now = next;
             since = time;
         }
         hal_pin_write(BOARD_RUN, now == RUNS);
-        hal_pin_write(BOARD_OPENS, now == RUNS);
-        hal_pin_write(BOARD_LAMP, now == BROKEN ? time / 256 % 2 : flows());
+        hal_pin_write(BOARD_LAMP, now >= DOUBTS ? time / 256 % 2 : flows());
         hal_pin_write(BOARD_TRY, now == TRY_FIRST || now == BROKEN);
         hal_sleep_ms(1);
     }
