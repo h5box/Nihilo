@@ -43,15 +43,16 @@ Codes: the next free numbers, M016 for solids, J040 for machines. The words are 
 
 ## What there is
 
-- [frame](frame): everything printed below the skin, with the place of each copy, the screws and the order of assembly. **Five servos in each leg, four in neck and head.**
-- [skin](skin): the shells of the robot duckling, 49 pieces, 800 g printed, with every screw, the openings, the order in which they go on, and how far each joint turns in them. The files are in
+- [frame](frame): everything printed below the skin, with the place of each copy and the screws. **Five servos in each leg, four in neck and head.**
+- [skin](skin): the shells of the robot duckling, 49 pieces, 800 g printed, with every screw, the openings, and how far each joint turns in them. The files are in
   [examples/duck/skins](../../examples/duck/skins). `check` of the duck in them has no error. Nobody has printed them.
 - [walk](walk): the program for the computer of the duck, and the trained network of the public project with which it walks, with the weight of these shells, in MuJoCo: a minute
   without a fall, ahead and turning on the spot. The network was trained on the servo for 7.4 V; ours for 12 V drag twice as much, and the program makes up for it, else the duck
   treads on the spot. It asks for turn rates and the way up from the board's motion sensor, and for the angles of the servos, fifty times a second.
-- [inside](inside): where board, battery, loudspeaker, socket and button sit, every cable with its length, and the order in which it all goes together.
+- [inside](inside): where board, battery, loudspeaker, socket and button sit, every cable with its length, and what hands have to know beside the pictures of the steps, which
+  `nihilo -C examples/duck solids` draws.
 - [buy](buy): everything that one duck needs, each thing with its price of 26 December, a shop and a reason to believe that it fits, in [English](buy/purchases.md) and in
-  [Chinese](buy/purchases.zh.md), and how the 243 screws were counted. None of it has been bought or held in a hand.
+  [Chinese](buy/purchases.zh.md), 223 screws among it. None of it has been bought or held in a hand.
 - What follows for every skin: the foot stands on a tread of 100 x 30 mm that begins 64 mm behind the middle of the hips; with the feet as they were drawn first it falls
   over backwards. The soles need no switches, so no wire goes further down than the ankle servo.
 
