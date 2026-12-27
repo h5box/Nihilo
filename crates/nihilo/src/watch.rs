@@ -16,7 +16,7 @@ use nihilo_motion::machine::{Moving, rotor};
 use nihilo_motion::model::Motor;
 use nihilo_motion::reduced::REDUCED;
 use nihilo_motion::space::{Pose, V3, norm, sub};
-use nihilo_motion::watch::{BEYOND, Beyond, Board, Numbers, Plan, Samples, Seen, Show, WATCH, WATCHER, Watched};
+use nihilo_motion::watch::{BEYOND, Beyond, Board, Numbers, Plan, Samples, Seen, Show, WATCH, WATCHER, Watched, lies_down};
 use nihilo_motion::{Bodies, ENGINE, MATH};
 use nihilo_native::Host;
 use nihilo_native::cc::{Cc, Key};
@@ -170,6 +170,7 @@ fn place(m: &Machine, joint: usize, x: f64) -> f64 {
 fn set_up(root: &Path, c: &Read, told: &Told, names: &[String]) -> Result<Set, Diags> {
     let (m, moving) = (c.machine, c.moving);
     let (mut bodies, _) = moving.alone(m);
+    lies_down(&mut bodies);
     let numbers = nihilo_check::numbers(m);
     let find = |name: &str| m.joints.iter().position(|j| j.name == name && j.kind != JointKind::Fixed);
     if let Some(name) = told.joints.keys().find(|n| find(n).is_none()) {

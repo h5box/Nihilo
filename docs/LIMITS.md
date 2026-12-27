@@ -365,7 +365,7 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 - **A machine in a machine** is checked as one whole: the `cable-drop` of the outermost counts, not that of the inner one, and scenarios of the inner one are not played. What a level takes
   from the supply outside is not added up for it, only what each supply inside gives. All its boards are
   played in full, which takes hours for dozens of them: `examples/busbars` with its 62 has been checked and not simulated.
-- **`nihilo watch`** shows how a machine moves and says nothing of whether anything passes. In it no firmware runs, no message is lost, nothing gets in the way of a joint and links go through each
+- **`nihilo watch`** shows how a machine moves and says nothing of whether anything passes. In it no firmware runs, no message is lost, nothing gets in the way of a joint, what falls lies on two balls within each longer link and not on its real shape, and links go through each
   other. A joint knows no relays: after an emergency stop its windings brake at once. What the friction of a servo grows by with its load is left out. Volts at a cable follow the currents of the
   step before; what a board turns into another voltage, such as the 12 V of the servos of `examples/arm6`, stays as it is. Where a cable cannot carry what its joints ask for, the volts jump about; that
   joint is then told as beyond its numbers. The numbers of `examples/joint24` and of the servo STS3215 are worked out by hand so far, not taken from runs of the full joint. The second that is written down

@@ -40,6 +40,14 @@ try {
   await until("a hand that goes back", async () => far(await hand(), before) < 0.001);
   if ((await page.$$(".pull *")).length) wrong("the cord stays when nobody pulls");
 
+  // Pointed at, a link shows the curves of its joint, and they go on.
+  await page.mouse.click(...at);
+  await until("curves of the last joint", () => page.evaluate(() => document.querySelector('.name[aria-expanded="true"]')?.textContent.match(/^(roll|aside)$/) && document.querySelectorAll(".curves polyline").length === 3));
+  const points = () => page.evaluate(() => [...document.querySelectorAll(".curves polyline")].map((l) => l.getAttribute("points")).join("|"));
+  const drawn = await points();
+  await until("curves that go on", async () => (await points()) !== drawn);
+  if ((await page.$$(".curves .limit")).length !== 6) wrong("the curves do not show how far the numbers of the joint go");
+
   // Somewhere beside it one turns the view and moves nothing.
   const turn = await page.evaluate(() => watched.camera.turn);
   await page.mouse.move(30, 300);
@@ -57,11 +65,21 @@ try {
   await until("a shoulder at 30 degrees", async () => Math.abs((await shoulder()) - Math.PI / 6) < 0.01);
   await page.click(".stop");
   await until("an arm that comes down", async () => (await shoulder()) > Math.PI / 6 + 0.1);
+  // It falls faster than its numbers were made for, and that is told in words and on the machine.
+  await until("a joint beyond its numbers", () => page.evaluate(() => !document.querySelector(".beyond-note").hidden && watched.stage.bodies.some((b) => b.colour === "#e2812c")));
   await page.click(".stop");
   await page.waitForTimeout(700);
   const held = await shoulder();
   await page.waitForTimeout(500);
   if (Math.abs((await shoulder()) - held) > 0.01) wrong("the arm does not hold after the stop was let go");
+
+  // On a narrow phone nothing hangs over the side, and nothing is too small for a finger.
+  const phone = await (await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true, locale: "zh-CN" })).newPage();
+  phone.on("pageerror", (e) => wrong(e.message));
+  await phone.goto(`file://${process.argv[2]}`);
+  await until("a first row on a phone", () => phone.evaluate(() => !!self.watched?.row()));
+  const [over, small] = await phone.evaluate(() => [document.documentElement.scrollWidth - innerWidth, [...document.querySelectorAll("button, input, summary")].filter((e) => e.getClientRects().length && e.getBoundingClientRect().height < 36).map((e) => e.textContent || e.ariaLabel)]);
+  if (over > 0 || small.length) wrong(`on a phone it is ${over} too wide, and too small are:`, ...small);
   const broken = await page.evaluate(() => watched.broken);
   if (broken) wrong(broken);
 } catch (e) {

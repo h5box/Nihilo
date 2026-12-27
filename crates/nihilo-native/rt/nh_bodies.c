@@ -538,8 +538,16 @@ static bool settle(moment *n, const double diag[NH_DOFS], const double right[NH_
                 break;
             a = next > low && next < high ? next : 0.5 * (low + high);
         }
-        for (int i = 0; i < n->dofs; i++)
+        double fast = 0, moved = 0;
+        for (int i = 0; i < n->dofs; i++) {
             v[i] += a * step[i];
+            fast = fmax(fast, fabs(v[i]));
+            moved = fmax(moved, fabs(step[i]));
+        }
+        /* A row that ends exactly where two of its pieces meet is thrown from one to the other by the rounding alone,
+         * for ever. */
+        if (moved <= 1e-13 * fast + 1e-16)
+            return true;
     }
     return false;
 }

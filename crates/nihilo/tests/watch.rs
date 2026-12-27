@@ -142,7 +142,7 @@ fn a_body_of_32_joints_keeps_on_its_feet_twice_as_fast_as_the_clock() {
     assert_eq!(v["ok"], true, "{v:#}");
     let plan = &v["result"]["plans"][0];
     println!("{} times as fast as the clock", plan["pace"]);
-    assert!(number(&plan["pace"]) > 2.0, "{plan:#}");
+    assert!(number(&plan["pace"]) > 2.0 && plan["unsolved"] == 0, "{plan:#}");
     let way = std::fs::read_to_string(body.join("build/watch/squat/motion.csv")).unwrap();
     let names: Vec<&str> = way.lines().next().unwrap().split(',').collect();
     assert_eq!(names.iter().filter(|n| n.ends_with(".angle")).count(), 32);
