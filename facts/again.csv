@@ -432,15 +432,15 @@ rs485/SN75176B,values.csv,input_pull,confirmed
 rs485/ST3485EB,limits.csv,operating,confirmed
 rs485/ST3485EB,values.csv,receiver_rise,confirmed
 rs485/ST3485EB,values.csv,receiver_fall,confirmed
-rs485/THVD1429,source.csv,document,
-rs485/THVD1429,limits.csv,operating,
+rs485/THVD1429,source.csv,document,confirmed
+rs485/THVD1429,limits.csv,operating,confirmed
 tvs/ESD9B,case.csv,lead_length,
 tvs/PESD1CAN,case.csv,pitch,
 tvs/SM05,values.csv,SM05T1G: clamp,corrected
 tvs/SM05,values.csv,pulse_power,confirmed
 tvs/SM05,values.csv,SM12T1G: clamp,corrected
-tvs/SZNUP2105,pins.csv,pad 1,
-tvs/SZNUP2105,pins.csv,pad 2,
+tvs/SZNUP2105,pins.csv,pad 1,corrected
+tvs/SZNUP2105,pins.csv,pad 2,corrected
 connector/B-PH-SM4,values.csv,mated_height,
 connector/B-PH-SM4,case.csv,lead_length,
 connector/B2PS-VH,source.csv,B2PS-VH(LF)(SN),confirmed
@@ -483,9 +483,9 @@ cell/INR21700-P42A,case.csv,body_across,confirmed
 cell/INR21700-P42A,case.csv,body_along,confirmed
 cell/INR21700-P42A,case.csv,height,confirmed
 cell/INR21700-P45B,values.csv,discharge_curve,
-cell/L91,source.csv,document,
-cell/L91,values.csv,cutoff_voltage,
-cell/L91,values.csv,discharge_curve,
+cell/L91,source.csv,document,confirmed
+cell/L91,values.csv,cutoff_voltage,confirmed
+cell/L91,values.csv,discharge_curve,confirmed
 cell/LS14500,source.csv,document,
 charger/BQ24133,source.csv,document,confirmed
 charger/BQ24133,values.csv,charge_current,confirmed
@@ -506,9 +506,9 @@ charger/LT3652,limits.csv,over-supply,corrected
 charger/LT3652,values.csv,charge_voltage,confirmed
 charger/LT3652,values.csv,counts_from,confirmed
 charger/LT3652,case.csv,LT3652EMSE#PBF: land_outer,confirmed
-charger/TP5100,source.csv,revision,
-charger/TP5100,limits.csv,amps,
-charger/TP5100,values.csv,slow_current,
+charger/TP5100,source.csv,revision,corrected
+charger/TP5100,limits.csv,amps,corrected
+charger/TP5100,values.csv,slow_current,confirmed
 cell-protector/BQ2970,pins.csv,pad 6,
 cell-protector/BQ2970,limits.csv,over-supply,
 cell-protector/BQ2970,values.csv,counts_from,
@@ -875,9 +875,9 @@ reference/LM4128,source.csv,LM4128DQ1MFX3.0/NOPB,corrected
 reference/LM4128,source.csv,LM4128DQ1MFX3.3/NOPB,corrected
 reference/LM4128,source.csv,LM4128DQ1MFX4.1/NOPB,corrected
 reference/LM4128,values.csv,output_capacitor,confirmed
-reference/LT1009,values.csv,LT1009CDR: load_regulation,
-reference/LT1009,values.csv,cathode_least,
-reference/LT1009,values.csv,LT1009IDR: load_regulation,
+reference/LT1009,values.csv,LT1009CDR: load_regulation,confirmed
+reference/LT1009,values.csv,cathode_least,confirmed
+reference/LT1009,values.csv,LT1009IDR: load_regulation,confirmed
 reference/LTC6655,limits.csv,amps,confirmed
 reference/LTC6655,limits.csv,junction,confirmed
 reference/LTC6655,values.csv,dropout,confirmed

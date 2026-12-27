@@ -2,7 +2,7 @@ item,value,case,ambient,packing,differs,page
 maker,NanJing Top Power ASIC Corp.,,,,,1
 title,2A switching buck 8.4V/4.2V battery charger chip,,,,,1
 document,-,,,,,-
-revision,REV_2.4,,,,,1
+revision,2.4,,,,,1
 date,-,,,,,-
 address,https://datasheet.lcsc.com/datasheet/pdf/a83a74fd39e7f0a513fc58c346535b26.pdf,,,,,-
 sha256,ef772af59ab538d0e62dbee98e6bb332bc36031d740a06dfefea8a2f0e5bbeed,,,,,-

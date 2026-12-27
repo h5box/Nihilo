@@ -1,5 +1,5 @@
 part,what,pin,low,high,page
-all,amps,,-,2A,12
+all,amps,,-,1500mA,6
 all,absolute,VIN,-,18V,3
 all,absolute,LX,-,-,-
 all,absolute,PWR_ON-,-,-,-

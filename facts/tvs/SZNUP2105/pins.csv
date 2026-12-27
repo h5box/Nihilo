@@ -1,4 +1,4 @@
 pad,name,kind
-1,A1,passive
-2,A2,passive
+1,ANODE,passive
+2,ANODE,passive
 3,GND,ground

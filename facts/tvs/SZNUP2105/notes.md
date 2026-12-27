@@ -1,5 +1,5 @@
 Title says "27 V Dual Line CAN Bus Protector", while p2 table lists VRWM = 24 V in the Min column (entered as standoff=24V high and vr=24V for reverse).
-pins.csv uses A1, A2, GND (ground) because p1 schematics tie pin 3 to ground and p2 says "Line 1 to GND and Line 2 to GND"; p12 CASE 318 Style 28 calls all 3 pins ANODE.
+pins.csv uses ANODE (verbatim from p12 CASE 318 Style 28) for pins 1 and 2, and GND (ground) for pin 3 (p1 schematic ties pin 3 to ground; p2 says "Line 1 to GND and Line 2 to GND").
 watts and theta-ja are not printed (only 350 W PPK 8/20 us on p1 and a % derating curve in Fig. 5 p3). Ambient range is not printed (TJ, Tstg = -55 to +150 C).
 clamp includes all 4 TLP rows (Typ only) and 2 8/20 us rows (Typ and Max) from p2; IEC 61000-4-2 +/-8 kV screenshots (Figs. 8-9, p4) are omitted. dynamic_ohms=1 is for TLP Pulse (p2).
 capacitance_curve is - because p2 prints 0 V table values; Fig. 3 (p3) only plots up to 10 V (below VRWM=24V). Diode capacitance matching delta-C is 0.3% typ (p2).

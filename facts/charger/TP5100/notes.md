@@ -5,6 +5,6 @@
 - Table 1 `I_CC` cells (p. 6) are shifted down one line: no-battery 150/200 µA, standby 120/180 µA (p. 12 confirms 120 µA), shutdown 120/180 µA.
 - `T_LIM` is 110 °C (Table 1 p. 7 and p. 14), contradicting p. 10 text (145 °C); thermal regulation reduces current rather than shutting off.
 - Recharge `ΔV_RECHRG` is 80–200 mV (150 mV typ, p. 7); text contradicts itself (8.1 V p. 10, 8.25 V p. 13, 90% p. 14).
-- `amps` is 2 A (pp. 1, 2, 10, and Table 2 p. 12 at Rs=0.05 Ω); Table 1 (p. 6) stops at Rs=67 mΩ (1.5 A).
+- `amps` is 1500 mA typ (Table 1 p. 6, smallest resistor Rs=67 mΩ, per rule); pp. 1, 2, 10 and Table 2 p. 12 list up to 2 A (Rs=0.05 Ω).
 - `CS` is 3-state (VREG = 8.4 V, open = 4.2 V, GND = off) with 200k/200k divider; `PWR_ON-` drives an external PMOS switch (`feeds_system=no`).
 - `V_TEMP-H` is `>80` (typ) / `82` (max) % of VREG, `V_TEMP-L` is `43` (min) / `<45` (typ) %; `A` (p. 16) prints `0.700/0.800`–`0.800/0.900` mm (entered 0.700–0.900); VIN/BAT caps are 10 µF + 0.1 µF (pp. 3, 17).
