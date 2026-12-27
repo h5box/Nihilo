@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,DRV5032 Ultra-Low-Power Digital-Switch Hall Effect Sensor,,,,,1
+document,SLVSDC7,,,,,1
+revision,H,,,,,1
+date,DECEMBER 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/drv5032.pdf,,,,,-
+sha256,8d06b012c8e17fd6fbd15a59841e382bcf5e0fc29eb446e132a5ed827dd8ae46,,,,,-
+pages,40,,,,,-
+number,DRV5032FADBZR,SOT-23-3,-40C..85C,reel 3000,-,24
+number,DRV5032AJDBZR,SOT-23-3,-40C..85C,reel 3000,operate=9.5mT output=open-drain,24
+number,DRV5032DUDBZR,SOT-23-3,-40C..85C,reel 3000,operate=3.9mT kind=unipolar,24
+number,DRV5032FBDBZR,SOT-23-3,-40C..85C,reel 3000,rate=5Hz,25
+number,DRV5032FCDBZR,SOT-23-3,-40C..85C,reel 3000,output=open-drain,25
+number,DRV5032ZEDBZR,SOT-23-3,-40C..85C,reel 3000,operate=63mT output=open-drain,25

@@ -1,0 +1,9 @@
+- `source.csv`: official Allegro `A1120-DS` Rev. 22 (April 6, 2026); `MCO-0000417` is printed below `A1120-DS, Rev. 22` on p.1. All 25 order numbers from Selection Guide (p.2) included.
+- `pins.csv`: LH (SOT-23W) and UA (SIP-3) differ (LH: 1=VCC, 2=VOUT, 3=GND; UA: 1=VCC, 2=GND, 3=VOUT, p.3).
+- `limits.csv` `amps`/`max`: Abs Max continuous `IOUT` is `25mA` (p.3; reverse output current `IROUT=-50mA`). `max` `VOUT` uses `VOUT(SAT)` test current `20mA` (p.4; short-circuit limit `IOM` is `30..60mA`).
+- `limits.csv` `theta-ja`: p.6 gives LH 1-layer `228C/W` (used as first printed; 2-layer `0.463 in2` each side is `110C/W`) and UA 1-layer `165C/W`. No standalone 25C `watts` rating or ESD rating printed.
+- `values.csv` `rate`: p.4 lists chopping frequency `fC=800kHz`; p.13 notes a 400kHz clock with demodulation sampling at twice that rate (`800kHz`).
+- `values.csv` `supply_current`: p.4 gives `ICC(ON)` and `ICC(OFF)` both `4mA` max at `VCC=12V`; no typical printed in table.
+- `values.csv` `output_low`: `VOUT(SAT)` at `IOUT=20mA` (`185mV` typ, `500mV` max, p.4); `startup_time` uses `tPO` (`25us` max, p.4).
+- `case.csv` `SIP-3`: uses Matrix Style UA (DWG-0000404, p.16) because p.2 fn.3 marks Chopper Style UA (DWG-9049, p.17, `15.75±0.51` lead length) not for new design. Lead thickness is `0.41 +0.03/-0.06` (`lead_width` is `0.43 +0.05/-0.07`); body max with burrs/flash is `3.10` / `1.68`.
+- `case.csv` `SOT-23W`: p.15 DWG-0000628; `lead_length` `0.25 MIN / 0.38 NOM`, standoff `0.05 +0.10/-0.05`, PCB layout ref view gives `0.95`, `2.40` centres, `1.00 x 0.70` pads.

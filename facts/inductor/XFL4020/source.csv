@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Coilcraft,,,,,1
+title,Shielded Power Inductors - XFL4020,,,,,1
+document,745,,,,,1
+revision,-,,,,,-
+date,03/10/26,,,,,1
+address,https://www.coilcraft.com/getmedia/50632d43-da1b-4cdb-8ab4-3029cab51df3/xfl4020.pdf,,,,,-
+sha256,6dca915ac1daa47210f7708a7540221ffef4f34a88a8621c94bd50cdf48647e6,,,,,-
+pages,3,,,,,-
+number,XFL4020-222MEC,XFL4020,-40C..125C,reel 1000,-,1
+number,XFL4020-472MEC,XFL4020,-40C..125C,reel 1000,inductance=4.7uH,1

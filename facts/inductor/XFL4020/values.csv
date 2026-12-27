@@ -1,0 +1,11 @@
+part,item,least,typical,most,unit,condition,page
+XFL4020-222MEC,inductance,-,2.2,-,uH,f=1MHz;0.1Vrms 0Adc,1
+XFL4020-472MEC,inductance,-,4.7,-,uH,f=1MHz;0.1Vrms 0Adc,1
+all,tolerance,-20,-,20,%,-,1
+XFL4020-222MEC,resistance,-,21.35,23.50,mohm,ta=25C,1
+XFL4020-472MEC,resistance,-,52.20,57.40,mohm,ta=25C,1
+all,saturation_drop,-,10,-,%,ta=25C,1
+all,heating_rise,-,40,-,C,ta=25C,1
+XFL4020-222MEC,resonance,-,38,-,MHz,-,1
+XFL4020-472MEC,resonance,-,26,-,MHz,-,1
+all,shield,-,yes,-,-,-,1

@@ -1,0 +1,8 @@
+Primary source is Coilcraft Document 745 (Revised 03/10/26, 3 pages, xfl4020.pdf; PDF pages printed 745-1 to 745-3).
+source.csv lists only the two assigned numbers; the p.1 table prints 10 values (XFL4020-121ME_ to 472ME_) using packaging key C (7" reel 1000), D (13" reel 3500, factory order only), and B (less than full reel, being replaced by C), plus special-order terminations T/S. Only XFL4020-472MEC is printed in full (Note 1 example).
+amps uses Irms at 40C rise (8.0A for 222, 5.0A for 472) because p.1 Ambient temperature specifies -40C to +125C with (40C rise) Irms current; 20C rise values are 6.0A (222) and 3.6A (472). Footnote 6 notes Irms is for reference only and depends on PCB/airflow.
+peak-amps uses Isat at 10% drop (3.1A for 222, 2.0A for 472), the first column printed (forms.md 1.6d) and most conservative rating; 20%/30% drop values are 3.5/3.7A (222) and 2.5/2.7A (472).
+limits.csv ambient is -40C..165C (forms.md inductor: with its own heating if two are printed) using Maximum part temperature +165C (ambient + temp rise); source.csv ambient keeps -40C..125C from the Ambient temperature line.
+volts (20V) has footnote 7 noting voltage capability varies by part number and may be higher than listed.
+Top stripe marks the start (short) lead and direction of terminals ("Connect high dv/dt here for lowest EMI"); pins.csv uses A/B since pads are unnumbered.
+case.csv uses mm (decimal commas converted to points). span and body_across are both 3.7/4.0/4.3 mm (under-body terminals do not protrude); inner gap 1.57±0.25 mm has no case.csv field; land_outer and land_inner are - (not printed). Height footnote * (+0.13 mm before mounting) applies only to optional T/S terminations, not E.

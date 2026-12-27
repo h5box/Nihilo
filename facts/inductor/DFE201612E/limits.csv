@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+DFE201612E-2R2M=P2,amps,,-,1800mA,340
+DFE201612E-2R2M=P2,peak-amps,,-,2400mA,340
+DFE201612E-1R0M=P2,amps,,-,2900mA,340
+DFE201612E-1R0M=P2,peak-amps,,-,4000mA,340
+all,volts,,-,20V,340
+all,ambient,,-40C,125C,340

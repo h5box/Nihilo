@@ -1,0 +1,10 @@
+part,item,least,typical,most,unit,condition,page
+DFE201612E-2R2M=P2,inductance,-,2.2,-,uH,f=1MHz,340
+DFE201612E-1R0M=P2,inductance,-,1.0,-,uH,f=1MHz,340
+all,tolerance,-20,-,20,%,-,340
+DFE201612E-2R2M=P2,resistance,-,-,0.116,ohm,-,340
+DFE201612E-1R0M=P2,resistance,-,-,0.048,ohm,-,340
+all,saturation_drop,-,30,-,%,ta=20C,340
+all,heating_rise,-,40,-,C,ta=20C,340
+all,resonance,-,-,-,-,-,-
+all,shield,-,yes,-,-,-;Metal Alloy,340

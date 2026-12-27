@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+XFL4020-222MEC,amps,,-,8.0A,1
+XFL4020-222MEC,peak-amps,,-,3.1A,1
+XFL4020-472MEC,amps,,-,5.0A,1
+XFL4020-472MEC,peak-amps,,-,2.0A,1
+all,volts,,-,20V,1
+all,ambient,,-40C,165C,1

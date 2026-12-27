@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Murata,,,,,1
+title,Chip Inductors (Chip Coils),,,,,1
+document,O05E-26,,,,,433
+revision,-,,,,,-
+date,"Apr.28,2017",,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/2d56ed0cf233d497e12d84d1d2559000.pdf?productCode=C237443,,,,,-
+sha256,cee2df33024fe49336ef33f743a25a6cb3d71029f8eecaf215b66ab42588d6b5,,,,,-
+pages,433,,,,,-
+number,DFE252012F-2R2M=P2,1008-2520,-40C..125C,reel 3000,-,348
+number,DFE252012F-1R0M=P2,1008-2520,-40C..125C,reel 3000,inductance=1.0uH,348

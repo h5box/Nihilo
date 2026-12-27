@@ -1,0 +1,8 @@
+- Source is Murata catalog O05E-26 (Apr.28,2017, 433 pp.) served by LCSC; murata.com returned HTTP 403. Catalog prints DFE252012F-xxxM□ with packaging key `=P2` (R33M..100M), so only the 2 listed full numbers are in source.csv.
+- PDF p.348 is catalog p.346, p.418 is catalog p.416 (land pattern), and p.422 is catalog p.420 (reel dimensions, ø180 mm, 3000 pcs/reel).
+- `volts` (20V, p.348) is printed as "Absolute maximum voltage: 20V DC" (no separate operating voltage).
+- Isat and Itemp (p.348) are defined at 20 C ambient reference (30% inductance drop and 40 C rise respectively); ambient -40..125 C includes self-temperature rise.
+- RDC (p.348) prints max only (0.082 ohm for 2R2M, 0.040 ohm for 1R0M); self-resonant frequency is not tabulated (only typical curves on p.349).
+- Class of Magnetic Shield: Metal Alloy (p.348) and "Wire Wound Metal Alloy Core Type" (p.6), entered as `shield=yes`.
+- Terminals cover the full 2.0+-0.2 mm end face (no separate lead_width callout on p.348). `land_length` is `-` because p.418 prints only outer=2.8, inner=1.2, and width=2.0.
+- Reflow soldering only (p.348, p.420). Cross-checked against Murata Ref Spec J(E)TE243A-0017B-01 (all specs match).

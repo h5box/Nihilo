@@ -1,0 +1,25 @@
+item,value,case,ambient,packing,differs,page
+maker,Bourns,,,,,1
+title,SRN6045 Series - Semi-shielded Power Inductors,,,,,1
+document,-,,,,,-
+revision,01/20,,,,,2
+date,01/20,,,,,2
+address,https://datasheet.lcsc.com/datasheet/pdf/fba2f1abcc08be9b6f21b638e2066164.pdf?productCode=C780213,,,,,-
+sha256,fb909e67fcca90f5181aadcc36f8b072ee436b2182752b9afd8ea77d68bfeb1b,,,,,-
+pages,3,,,,,-
+number,SRN6045-100M,SRN6045,-40C..125C,reel 1000,-,1
+number,SRN6045-220M,SRN6045,-40C..125C,reel 1000,inductance=22uH,1
+number,SRN6045-1R0Y,SRN6045,-40C..125C,reel 1000,inductance=1.0uH tolerance=30%,1
+number,SRN6045-1R3Y,SRN6045,-40C..125C,reel 1000,inductance=1.3uH tolerance=30%,1
+number,SRN6045-1R8Y,SRN6045,-40C..125C,reel 1000,inductance=1.8uH tolerance=30%,1
+number,SRN6045-2R2Y,SRN6045,-40C..125C,reel 1000,inductance=2.2uH tolerance=30%,1
+number,SRN6045-3R3Y,SRN6045,-40C..125C,reel 1000,inductance=3.3uH tolerance=30%,1
+number,SRN6045-4R7Y,SRN6045,-40C..125C,reel 1000,inductance=4.7uH tolerance=30%,1
+number,SRN6045-6R8Y,SRN6045,-40C..125C,reel 1000,inductance=6.8uH tolerance=30%,1
+number,SRN6045-8R2Y,SRN6045,-40C..125C,reel 1000,inductance=8.2uH tolerance=30%,1
+number,SRN6045-150M,SRN6045,-40C..125C,reel 1000,inductance=15uH,1
+number,SRN6045-330M,SRN6045,-40C..125C,reel 1000,inductance=33uH,1
+number,SRN6045-470M,SRN6045,-40C..125C,reel 1000,inductance=47uH,1
+number,SRN6045-680M,SRN6045,-40C..125C,reel 1000,inductance=68uH,1
+number,SRN6045-101M,SRN6045,-40C..125C,reel 1000,inductance=100uH,1
+number,SRN6045-221M,SRN6045,-40C..125C,reel 1000,inductance=220uH,1

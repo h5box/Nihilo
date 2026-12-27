@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+DFE252012F-2R2M=P2,amps,,-,2300mA,348
+DFE252012F-1R0M=P2,amps,,-,3300mA,348
+DFE252012F-2R2M=P2,peak-amps,,-,3300mA,348
+DFE252012F-1R0M=P2,peak-amps,,-,4700mA,348
+all,volts,,-,20V,348
+all,ambient,,-40C,125C,348
