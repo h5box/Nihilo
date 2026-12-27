@@ -1,0 +1,32 @@
+part,item,least,typical,most,unit,condition,page
+OPA376AIDBVR,amplifiers,-,1,-,x,-,1
+OPA2376AIDR,amplifiers,-,2,-,x,-,1
+all,offset,-,5,25,uV,-,8
+all,offset_hot,-,-,-,-,-,-
+all,offset_drift,-,0.26,2,uV/C,; typ -40C..85C max -40C..125C,8
+all,bias_current,-,0.2,10,pA,-,8
+all,common_low,-0.1,-,-,V,-,8
+all,common_high,-,-,0.1,V,-,8
+all,gain,120,134,-,dB,rl=10kohm,8
+all,bandwidth,-,5.5,-,MHz,cl=100pF vs=5.5V,8
+all,slew,-,2,-,V/us,cl=100pF vs=5.5V; G=1,8
+all,swing_low,-,10,40,mV,rl=10kohm; typ 25C max -40C..125C,9
+all,swing_low,-,40,80,mV,rl=2kohm; typ 25C max -40C..125C,9
+all,swing_high,-,10,40,mV,rl=10kohm; typ 25C max -40C..125C,9
+all,swing_high,-,40,80,mV,rl=2kohm; typ 25C max -40C..125C,9
+all,short_source,-,30,-,mA,-,9
+all,short_sink,-,50,-,mA,-,9
+all,output_ohms,-,150,-,ohm,-,9
+all,load_capacitance,-,-,250,pF,-,15
+all,supply_current,-,760,1000,uA,; typ 25C max 1mA -40C..125C,9
+all,supply_current_of,-,one,-,-,-,9
+OPA376AIDBVR,theta_jb,-,85.9,-,C/W,-,7
+OPA2376AIDR,theta_jb,-,51.7,-,C/W,-,7
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,6
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+OPA376AIDBVR,counts_from,-,V+,-,-,pin=+IN/-IN,6
+OPA2376AIDR,counts_from,-,V+,-,-,pin=+INA/-INA,6
+OPA2376AIDR,counts_from,-,V+,-,-,pin=+INB/-INB,6

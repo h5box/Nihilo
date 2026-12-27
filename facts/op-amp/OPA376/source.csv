@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"OPAx376 Low-Noise, Low Quiescent Current, Precision Operational Amplifier e-trim Series",,,,,1
+document,SBOS406G,,,,,1
+revision,G,,,,,1
+date,DECEMBER 2015,,,,,1
+address,https://www.ti.com/lit/ds/symlink/opa376.pdf,,,,,-
+sha256,73a7914431a5f1ca2d9d02133b5ee841222813e1248273ec412d3d84de0ff8f5,,,,,-
+pages,52,,,,,-
+number,OPA376AIDBVR,SOT-23-5,-40C..125C,reel 3000,-,27
+number,OPA2376AIDR,SOIC-8,-40C..125C,reel 2500,amplifiers=2,26
+number,OPA2376AID,SOIC-8,-40C..125C,tube 75,amplifiers=2,26
+number,OPA376AID,SOIC-8,-40C..125C,tube 75,-,26
+number,OPA376AIDBVT,SOT-23-5,-40C..125C,reel 250,-,27
+number,OPA376AIDR,SOIC-8,-40C..125C,reel 2500,-,27

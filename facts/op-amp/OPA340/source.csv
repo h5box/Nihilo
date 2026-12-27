@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"OPAx340 Single-Supply, Rail-to-Rail Operational Amplifiers MicroAmplifier Series",,,,,1
+document,SBOS073C,,,,,1
+revision,C,,,,,1
+date,SEPTEMBER 1997-REVISED AUGUST 2016,,,,,1
+address,https://www.ti.com/lit/ds/symlink/opa340.pdf,,,,,-
+sha256,236c394c8066257e4cce9eb7845632d26fcc04231442135cd07c29f543b5b293,,,,,-
+pages,48,,,,,-
+number,OPA340NA/3K,SOT-23-5,-40C..85C,reel 3000,-,24
+number,OPA2340UA/2K5,SOIC-8,-40C..85C,reel 2500,amplifiers=2,24
+number,OPA2340UA,SOIC-8,-40C..85C,tube 75,amplifiers=2,24
+number,OPA340NA/250,SOT-23-5,-40C..85C,reel 250,-,24
+number,OPA340UA,SOIC-8,-40C..85C,tube 75,-,25
+number,OPA340UA/2K5,SOIC-8,-40C..85C,reel 2500,-,25

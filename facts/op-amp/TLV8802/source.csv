@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TLV8801/TLV8802 320 nA Nanopower Operational Amplifiers for Cost-Optimized Systems,,,,,1
+document,SNOSD34A,,,,,1
+revision,A,,,,,1
+date,AUGUST 2016–REVISED NOVEMBER 2016,,,,,1
+address,https://www.ti.com/lit/ds/snosd34a/snosd34a.pdf,,,,,-
+sha256,117de20ddec2240bc055c747dad56935d200865abe2e19cefba272e21b4059ff,,,,,-
+pages,30,,,,,-
+number,TLV8802DGKR,VSSOP-8,-40C..125C,reel 2500,-,20
+number,TLV8801DBVR,SOT-23-5,-40C..125C,reel 3000,amplifiers=1,20
+number,TLV8802DGKT,VSSOP-8,-40C..125C,reel 250,-,20
+number,TLV8801DBVT,SOT-23-5,-40C..125C,reel 250,amplifiers=1,20

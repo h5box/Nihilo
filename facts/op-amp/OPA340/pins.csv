@@ -1,0 +1,14 @@
+part,pad,name,kind
+OPA340NA/3K,1,OUT,analog
+OPA340NA/3K,2,V-,power-in
+OPA340NA/3K,3,+IN,analog
+OPA340NA/3K,4,-IN,analog
+OPA340NA/3K,5,V+,power-in
+OPA2340UA/2K5,1,OUT A,analog
+OPA2340UA/2K5,2,-IN A,analog
+OPA2340UA/2K5,3,+IN A,analog
+OPA2340UA/2K5,4,V-,power-in
+OPA2340UA/2K5,5,+IN B,analog
+OPA2340UA/2K5,6,-IN B,analog
+OPA2340UA/2K5,7,OUT B,analog
+OPA2340UA/2K5,8,V+,power-in

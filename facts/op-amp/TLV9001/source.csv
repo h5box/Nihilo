@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TLV900x Low-Power, RRIO, 1-MHz Operational Amplifier for Cost-Sensitive Systems",,,,,1
+document,SBOS833R,,,,,1
+revision,R,,,,,1
+date,NOVEMBER 2021,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tlv9001.pdf,,,,,-
+sha256,e57d2bc201129fe024665d82712e6225c5ccb39b3e9fa68998458cf8ebd1fa86,,,,,-
+pages,110,,,,,-
+number,TLV9001IDBVR,SOT-23-5,-40C..125C,reel 3000,-,40
+number,TLV9001UIDBVR,SOT-23-5,-40C..125C,reel 3000,-,40

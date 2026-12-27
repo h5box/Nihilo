@@ -1,0 +1,9 @@
+- Misprint on p.5: VOH ("Voltage output swing from positive rail") prints `10` under MIN instead of MAX (TYP `3.5` mV), mirroring VOL (`TYP 2.5`, `MAX 10` mV); recorded as `typical=3.5, most=10 mV` because `facts.py` enforces least <= typical <= most.
+- Slew rate on p.5 is in `V/ms` (`1.4 V/ms` rising edge taken first; falling edge is `1.5 V/ms`).
+- AMR on p.4 footnote (2) caps ANY pin at `-0.3 V` to `+6.0 V` referred to `V-` (applied to `OUT`/`OUT A`/`OUT B` as well as inputs); inputs also have `(V-) - 0.3` to `(V+) + 0.3` (`over-supply=0.3V` from `V+`) and ±10 mA clamp current limit (footnote 3).
+- AMR `Output short current` on p.4 is `Continuous` (to Vs/2, one amp per package), not a current rating, so `amps` is `-`; sec. 6.3 lists "Specified temperature" under free-air range (`ambient`), so `junction` uses sec. 6.1 AMR (`150C` max).
+- Contradiction on p.17 sec. 9: writes `±0.75 V to ±2.75 V` for `1.7 V to 5.5 V` supply (`±0.75 V` equals `1.5 V`, not `1.7 V`).
+- Sec. 7.4.4 (p.13) states an isolation resistor `RISO` (30–50 kΩ) should be used for heavy (`>50pF`) capacitive loads; entered as `load_capacitance` `most=50 pF`.
+- Pin names on p.3 table are `-IN`, `+IN`, `-IN A`, `+IN A`, `+IN B`, `-IN B` (p.12 block diagram uses `IN-`, `IN+`); written as `IN-`, `IN+`, `IN-A`, `IN+A`, `IN+B`, `IN-B` because `facts.py` strips leading/trailing `-` in `counts_from` (`pin=IN-*` used for `IN-` so it stays intact) and mismatches spaces in `counts_from` check.
+- `VOS` on p.5 has two identical rows (`VCM=V-` and `VCM=(V+)-0.9V`: TYP `0.55`, MAX `±4.5 mV`); `IB` is printed `±100 fA` (written `0.1 pA`, no `f` prefix in `facts.py`); `IQ` differs (TLV8801: 450/700 nA, TLV8802: 320/650 nA/ch); `.B` variants on p.20 (addendum 29-Nov-2026) omitted.
+- `source.csv` `address` uses the revision-pinned PDF URL (`snosd34a.pdf`, redirected from `https://www.ti.com/lit/pdf/snosd34`).

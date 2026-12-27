@@ -1,0 +1,10 @@
+- `source.csv`: Only `TLV9061IDBVR` is in 5-pin `DBV` (excluding `.A`/`G4` variants); `TLV9061SIDBVR` is 6-pin (`DBV0006A`).
+- `limits.csv` `over-supply`: p.10 Table 6.1 prints common-mode `(V-)-0.5V` to `(V+)+0.5V` (current-limit to `10mA`) and differential max `(V+)-(V-)+0.2V`.
+- `limits.csv` `operating`: p.10 Section 6.3 lists `VI` `(V-)-0.1` to `(V+)+0.1` and `VO` `V-` to `V+` (all rail-relative, so `-`); `V-` has no separate rating.
+- `limits.csv` `esd-hbm`: p.10 Section 6.2 gives `±2500V` specifically for `TLV9061 PACKAGES` (`±4000V` is for other packages).
+- `values.csv` `counts_from`: `facts.py` strips trailing `-` on `pin`, so `pin=IN*` is used to cover `IN+` and `IN-` cleanly while keeping exact table names in `pins.csv`.
+- `values.csv` `gain`: First row (p.13, `VS=1.8V`, `RL=10kohm`) is `100 dB` typ; `VS=5.5V`, `RL=10kohm` row gives `104 dB` min / `130 dB` typ, and `RL=2kohm` gives `100 dB` (1.8V) / `130 dB` (5.5V) typ.
+- `values.csv` `swing_low`/`swing_high`: p.13 table gives MAX `20mV` (`10kohm`) and `60mV` (`2kohm`) at `VS=5.5V`; p.22 text mentions `15mV` for `10kohm`.
+- `values.csv` `output_ohms`: p.14 `ZO` is `100 ohm` typ measured at `VS=5V, f=10MHz` (p.18 Fig.6-22 shows ~95 ohm across 10kHz–10MHz).
+- `values.csv` `load_capacitance`: `100 pF` comes from p.1 Section 3 Description text (no `CLOAD` table entry).
+- `values.csv` `supply_current`: Combines 25C TYP `538 uA` with −40C..125C MAX `800 uA` (25C MAX is `750 uA`).

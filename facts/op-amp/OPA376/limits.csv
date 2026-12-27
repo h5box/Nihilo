@@ -1,0 +1,31 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+all,watts,,-,-,-
+OPA376AIDBVR,theta-ja,,-,273.8C/W,7
+OPA2376AIDR,theta-ja,,-,111.1C/W,7
+all,junction,,-,150C,6
+all,ambient,,-40C,150C,6
+all,esd-hbm,,-,4000V,6
+OPA376AIDBVR,absolute,OUT,-,-,-
+OPA376AIDBVR,absolute,V-,-,-,-
+OPA376AIDBVR,absolute,+IN,-,-,-
+OPA376AIDBVR,over-supply,+IN,-,0.5V,6
+OPA376AIDBVR,absolute,-IN,-,-,-
+OPA376AIDBVR,over-supply,-IN,-,0.5V,6
+OPA376AIDBVR,absolute,V+,-,7V,6
+OPA376AIDBVR,operating,V-,-,-,-
+OPA376AIDBVR,operating,V+,2.2V,5.5V,6
+OPA2376AIDR,absolute,OUT A,-,-,-
+OPA2376AIDR,absolute,-IN A,-,-,-
+OPA2376AIDR,over-supply,-IN A,-,0.5V,6
+OPA2376AIDR,absolute,+IN A,-,-,-
+OPA2376AIDR,over-supply,+IN A,-,0.5V,6
+OPA2376AIDR,absolute,V-,-,-,-
+OPA2376AIDR,absolute,+IN B,-,-,-
+OPA2376AIDR,over-supply,+IN B,-,0.5V,6
+OPA2376AIDR,absolute,-IN B,-,-,-
+OPA2376AIDR,over-supply,-IN B,-,0.5V,6
+OPA2376AIDR,absolute,OUT B,-,-,-
+OPA2376AIDR,absolute,V+,-,7V,6
+OPA2376AIDR,operating,V-,-,-,-
+OPA2376AIDR,operating,V+,2.2V,5.5V,6

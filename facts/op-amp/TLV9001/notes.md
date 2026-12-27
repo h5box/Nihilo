@@ -1,0 +1,10 @@
+- Datasheet SBOS833R (rev R, Nov 2021) covers TLV9001/TLV9002/TLV9004; Package Option Addendum is dated 29-Nov-2026.
+- TLV9001UIDBVR also comes in SOT-23-5 (DBV) and is listed in source.csv with differs=- (no family item covers pinout), but uses the alternate Figure 6-2 pinout (1=IN+, 2=V-, 3=IN-, 4=OUT, 5=V+) instead of Figure 6-1 used by TLV9001IDBVR (1=OUT, 2=V-, 3=IN+, 4=IN-, 5=V+).
+- Contradiction: Table 7.1 (p14) lists absolute maximum supply voltage (V+)-(V-) as 7 V, whereas the Section 10 caution box (p34) warns that supply voltages larger than 6 V may permanently damage the device.
+- Table 7.1 gives no numeric OUT voltage limit or output amps limit (short-circuit is Continuous, one amplifier per package), and gives input common-mode limits (V-)-0.5 V to (V+)+0.5 V (clamped to +-10 mA) and differential limit (V+)-(V-)+0.2 V; over-supply records 0.5V above V+ for IN+ and IN-.
+- Common-mode input voltage range extends 0.1 V beyond both rails ((V-)-0.1 V to (V+)+0.1 V); output swing from rails is symmetric for RL=10 kOhm and RL=2 kOhm, so swing_low and swing_high share those values.
+- supply_current takes typical 60 uA from the TLV9001/TLV9001S 25 C row and most 85 uA from the -40 C to 125 C row (77 uA max at 25 C).
+- load_capacitance (500 pF) comes from Section 3 text on p1 rather than a specification table; Figs 7-24 and 7-26 show ~30-34% overshoot and ~29 deg phase margin at 500 pF (G=1).
+- Table 7.1 lists operating TA -55 C to 150 C, while Table 7.3 and p40 Op temp specify -40 C to 125 C; ambient uses Table 7.3.
+- TLV9001S (6-pin SOT-23) and SC70/X2SON variants use different cases and are omitted from source.csv; .A plating variants are omitted per Section 2.
+- Tool quirk: counts_from uses pin=IN-/IN+ on one row because facts.py line 290 calls .strip("-") on the pin value, turning standalone pin=IN- into IN.

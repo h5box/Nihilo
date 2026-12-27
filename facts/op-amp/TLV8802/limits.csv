@@ -1,0 +1,31 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+TLV8802DGKR,absolute,OUT A,-0.3V,6.0V,4
+TLV8802DGKR,absolute,IN-A,-0.3V,6.0V,4
+TLV8802DGKR,over-supply,IN-A,-,0.3V,4
+TLV8802DGKR,absolute,IN+A,-0.3V,6.0V,4
+TLV8802DGKR,over-supply,IN+A,-,0.3V,4
+TLV8802DGKR,absolute,V-,-,-,-
+TLV8802DGKR,absolute,IN+B,-0.3V,6.0V,4
+TLV8802DGKR,over-supply,IN+B,-,0.3V,4
+TLV8802DGKR,absolute,IN-B,-0.3V,6.0V,4
+TLV8802DGKR,over-supply,IN-B,-,0.3V,4
+TLV8802DGKR,absolute,OUT B,-0.3V,6.0V,4
+TLV8802DGKR,absolute,V+,-0.3V,6V,4
+TLV8802DGKR,operating,V+,1.7V,5.5V,4
+TLV8802DGKR,operating,V-,-,-,-
+TLV8801DBVR,absolute,OUT,-0.3V,6.0V,4
+TLV8801DBVR,absolute,V-,-,-,-
+TLV8801DBVR,absolute,IN+,-0.3V,6.0V,4
+TLV8801DBVR,over-supply,IN+,-,0.3V,4
+TLV8801DBVR,absolute,IN-,-0.3V,6.0V,4
+TLV8801DBVR,over-supply,IN-,-,0.3V,4
+TLV8801DBVR,absolute,V+,-0.3V,6V,4
+TLV8801DBVR,operating,V+,1.7V,5.5V,4
+TLV8801DBVR,operating,V-,-,-,-
+all,watts,,-,-,-
+TLV8802DGKR,theta-ja,,-,177.6C/W,4
+TLV8801DBVR,theta-ja,,-,177.4C/W,4
+all,junction,,-,150C,4
+all,ambient,,-40C,125C,4
+all,esd-hbm,,-,1000V,4

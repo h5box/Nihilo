@@ -1,0 +1,27 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+all,absolute,V+,-,5.5V,5
+all,absolute,V-,-,-,-
+OPA340NA/3K,absolute,+IN,-,-,-
+OPA340NA/3K,absolute,-IN,-,-,-
+OPA340NA/3K,absolute,OUT,-,-,-
+OPA340NA/3K,over-supply,+IN,-0.5V,0.5V,5
+OPA340NA/3K,over-supply,-IN,-0.5V,0.5V,5
+OPA2340UA/2K5,absolute,+IN A,-,-,-
+OPA2340UA/2K5,absolute,-IN A,-,-,-
+OPA2340UA/2K5,absolute,+IN B,-,-,-
+OPA2340UA/2K5,absolute,-IN B,-,-,-
+OPA2340UA/2K5,absolute,OUT A,-,-,-
+OPA2340UA/2K5,absolute,OUT B,-,-,-
+OPA2340UA/2K5,over-supply,+IN A,-0.5V,0.5V,5
+OPA2340UA/2K5,over-supply,-IN A,-0.5V,0.5V,5
+OPA2340UA/2K5,over-supply,+IN B,-0.5V,0.5V,5
+OPA2340UA/2K5,over-supply,-IN B,-0.5V,0.5V,5
+all,operating,V+,2.7V,5.5V,5
+all,operating,V-,-,-,-
+all,watts,,-,-,-
+OPA340NA/3K,theta-ja,,-,207.9C/W,5
+OPA2340UA/2K5,theta-ja,,-,138.4C/W,6
+all,junction,,-,150C,5
+all,ambient,,-40C,125C,5
+all,esd-hbm,,-,600V,5
