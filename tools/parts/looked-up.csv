@@ -31,3 +31,22 @@ h-bridge/DRV8212,values,+ item=sleep_delay,least=0.9ms most=2.6ms,6
 gate-driver/UCC27517,values,item=supply_current,most=1mA,24
 buck-boost/TPS63000,values,item=lockout_rise,most=1.9V,5
 linear-regulator/LP2985,limits,what=operating pin=VIN,low=2.2V->2.5V,4
+hall-switch/DRV5013,values,+ item=output_ohms,typical=22ohm most=50ohm,5
+hall-switch/DRV5013,values,+ item=delay,typical=13us most=25us,5
+hall-switch/DRV5023,values,+ item=output_ohms,typical=22ohm most=50ohm,6
+hall-switch/DRV5023,values,+ item=delay,typical=13us most=25us,6
+hall-switch/DRV5033,values,+ item=output_ohms,typical=22ohm most=50ohm,6
+hall-switch/DRV5033,values,+ item=delay,typical=13us most=25us,6
+hall-switch/DRV5015,values,+ item=delay,typical=13us most=25us,4
+hall-switch/DRV5015,values,+ item=begins,typical=low,7
+step-down/TPS56C215,values,+ item=inner_voltage,least=4.58V typical=4.7V most=4.83V,5
+step-down/TPS56C215,values,+ item=inner_limit,typical=150mA,5
+step-down/TPS56C215,values,+ item=inner_capacitor,typical=4.7uF,3
+step-down/TPS56C215,values,+ item=mode_wait,typical=200us,18
+step-down/TPS56C215,values,item=hiccup_wait,typical=16.8ms,19
+hall-linear/DRV5053,values,+ item=delay,typical=13us most=25us,5
+hall-linear/DRV5056,values,+ item=delay,typical=10us,5
+hall-linear/DRV5056,values,+ item=supply_gap,least=3.63V most=4.5V,5
+hall-linear/DRV5056,values,+ item=output_capacitor,typical=none,16
+hall-linear/DRV5053,values,+ item=swing_top,typical=1.8V,5
+hall-linear/DRV5056,values,+ item=supply_top,most=5.5V,4

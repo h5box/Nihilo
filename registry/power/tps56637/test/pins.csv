@@ -1,0 +1,11 @@
+part,pad,name,kind
+Tps56637,1,EN,input
+Tps56637,2,FB,analog
+Tps56637,3,AGND,ground
+Tps56637,4,PG,open-drain
+Tps56637,5,NC,no-connect
+Tps56637,6,SW,power-out
+Tps56637,7,BOOT,analog
+Tps56637,8,VIN,power-in
+Tps56637,9,PGND,ground
+Tps56637,10,MODE,analog

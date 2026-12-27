@@ -305,6 +305,9 @@ code includes `cortex.h` and the linker script ends with `INCLUDE cortex.ld`; bo
 
 - `startup` may name files of a package behind `use`, for chips that share drivers: `mcu/rp2040` starts with some of `mcu/rp2350`. What such a
   file includes with `<..>` comes from the directory `include` of the chip that is built for, what it includes with `".."` from beside it.
+- the linker gets the files of the program behind the drivers, as `program-000.o`, `program-001.o` and so on. A linker script that puts the drivers
+  first, then the constants of the program, then its code and `main()` last leaves everything else where it was when `main()` grows, and what has not
+  moved is not translated again. `cortex.ld` does so.
 - `ram-script "fw/x-ram.ld"`: the linker script of a program that lies in the RAM alone, which `memory = "ram"` in `nihilo.toml` asks for. The
   model finds where it begins in `nh_firmware.loaded_base`.
 - `uf2 3834380118`: the number of the family in a UF2 file, for chips that appear as a drive. `nihilo firmware` then writes one.

@@ -20,8 +20,10 @@ EXAMPLES = pathlib.Path(__file__).resolve().parent.parent / "examples"
 DRAFTS = {"arm-driver", "brain", "joint24"}
 # Of a machine whose `fab` takes as long, the devices that are no example of their own are drafted.
 DEVICES = {"arm6": ["hub"], "duck": ["board"]}
+# Eight attempts at the 226 parts of the duck's board took 39 of the 60 minutes that a machine has here.
+DRAFT = ["fab", "--draft", "--effort", "2"]
 # Each on a machine of its own, and `rest` is whatever is not named: the others, and the first hour with a new program.
-ALONE = ["arm6", "joint24"]
+ALONE = ["arm6", "duck", "joint24"]
 # 62 boards at once take hours as long as each is played down to its last capacitor (plan/small.md), and they are those of
 # examples/blind, which is not copied here. `cargo test` checks it.
 LATER = {"busbars"}
@@ -136,7 +138,7 @@ def run(out, group):
         for words in [*made, ["motion"]] if machine else [["solids"], *made]:
             tell(nihilo, at, words[0], words, failed)
         for device in DEVICES.get(name, []):
-            tell(nihilo, at / device, "fab", ["fab", "--draft"], failed)
+            tell(nihilo, at / device, "fab", DRAFT, failed)
         for cache in list(at.rglob("build/cache")):
             shutil.rmtree(cache)
     for name in set(examples) - set(mine):
