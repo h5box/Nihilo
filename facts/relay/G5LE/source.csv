@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,OMRON Corporation,,,,,4
+title,G5LE PCB Power Relay,,,,,1
+document,K100-E1-04,,,,,4
+revision,04,,,,,4
+date,0812(0207)(O),,,,,4
+address,https://www.farnell.com/datasheets/1719960.pdf,,,,,-
+sha256,9a27285142d53b0856019b20167c67065ddc92b1c14c599a7a9e44af3e59912e,,,,,-
+pages,4,,,,,-
+number,G5LE-1_DC5,G5LE-1,-25C..85C,tray 100,-,1
+number,G5LE-1_DC12,G5LE-1,-25C..85C,tray 100,coil_voltage=12V,1
+number,G5LE-1_DC24,G5LE-1,-25C..85C,tray 100,coil_voltage=24V,1
+number,G5LE-14_DC5,G5LE-1,-25C..85C,tray 100,-,1
+number,G5LE-14_DC12,G5LE-1,-25C..85C,tray 100,coil_voltage=12V,1
+number,G5LE-14_DC24,G5LE-1,-25C..85C,tray 100,coil_voltage=24V,1

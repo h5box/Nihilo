@@ -1,0 +1,19 @@
+part,item,least,typical,most,unit,condition,page
+all,contact_form,-,1a,-,-,-,2
+all,latching,-,no,-,-,-,2
+APAN3105,coil_voltage,-,5,-,V,-,2
+APAN3124,coil_voltage,-,24,-,V,-,2
+APAN3105,coil_ohms,-,227,-,ohm,; +-10% at 20C,2
+APAN3124,coil_ohms,-,5236,-,ohm,; +-10% at 20C,2
+all,coil_power,-,110,-,mW,-,2
+all,pull_in,-,-,70,%,; at 20C initial,2
+all,drop_out,5,-,-,%,; at 20C initial,2
+all,coil_most,-,-,120,%,; at 20C,2
+all,contact_ohms,-,-,30,mohm,; initial 6V DC 1A,2
+all,switch_dc,-,5,-,A,v=30V,2
+all,switch_ac,-,5,-,A,v=250V,2
+all,operate_time,-,-,10,ms,; rated coil voltage 20C,2
+all,release_time,-,-,5,ms,; rated coil voltage 20C no diode,2
+all,load_least,-,100,-,uA,v=100mV; dc reference,2
+all,cycles_loaded,50000,-,-,x,; resistive 5A 30VDC or 5A 250VAC,2
+all,cycles_free,20000000,-,-,x,; at 180 times/min,2

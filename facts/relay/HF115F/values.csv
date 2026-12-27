@@ -1,0 +1,25 @@
+part,item,least,typical,most,unit,condition,page
+all,contact_form,-,1c,-,-,-,3
+all,latching,-,no,-,-,-,1
+HF115F/005-1ZS3,coil_voltage,-,5,-,V,-,1
+HF115F/012-1ZS3,coil_voltage,-,12,-,V,-,1
+HF115F/024-1ZS3,coil_voltage,-,24,-,V,-,1
+HF115F/005-1ZS3,coil_ohms,-,62,-,ohm,; 23C ±10%,1
+HF115F/012-1ZS3,coil_ohms,-,360,-,ohm,; 23C ±10%,1
+HF115F/024-1ZS3,coil_ohms,-,1440,-,ohm,; 23C ±10%,1
+all,coil_power,-,400,-,mW,-,1
+HF115F/005-1ZS3,pull_in,-,-,3.50,V,-,1
+HF115F/012-1ZS3,pull_in,-,-,8.40,V,-,1
+HF115F/024-1ZS3,pull_in,-,-,16.80,V,-,1
+HF115F/005-1ZS3,drop_out,0.5,-,-,V,-,1
+HF115F/012-1ZS3,drop_out,1.2,-,-,V,-,1
+HF115F/024-1ZS3,drop_out,2.4,-,-,V,-,1
+all,coil_most,-,-,-,-,-,-
+all,contact_ohms,-,-,100,mohm,; 1A 6VDC,1
+all,switch_dc,-,-,-,-,v=-,-
+all,switch_ac,-,16,-,A,v=250V,1
+all,operate_time,-,-,15,ms,-,1
+all,release_time,-,-,8,ms,-,1
+all,load_least,-,-,-,-,v=-,-
+all,cycles_loaded,-,-,-,-,-,-
+all,cycles_free,-,10000000,-,x,-,1

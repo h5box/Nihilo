@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Panasonic,,,,,1
+title,PA-N RELAYS,,,,,1
+document,ASCTB368E,,,,,1
+revision,-,,,,,-
+date,2019.04,,,,,1
+address,https://mediap.industry.panasonic.eu/assets/download-files/import/ds_pa_n_en.pdf,,,,,-
+sha256,2751f9ddc1ffa9cb0ae313021e4bf57176a70571b3c0e83b857b050f481f3bc4,,,,,-
+pages,8,,,,,-
+number,APAN3105,PA-N-4,-40C..90C,tube 25,-,1
+number,APAN3124,PA-N-4,-40C..90C,tube 25,coil_voltage=24V,1
+number,APAN3103,PA-N-4,-40C..90C,tube 25,coil_voltage=3V,1
+number,APAN314H,PA-N-4,-40C..90C,tube 25,coil_voltage=4.5V,1
+number,APAN3106,PA-N-4,-40C..90C,tube 25,coil_voltage=6V,1
+number,APAN3109,PA-N-4,-40C..90C,tube 25,coil_voltage=9V,1
+number,APAN3112,PA-N-4,-40C..90C,tube 25,coil_voltage=12V,1
+number,APAN3118,PA-N-4,-40C..90C,tube 25,coil_voltage=18V,1

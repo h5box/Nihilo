@@ -1,0 +1,9 @@
+- ASCTB368E 201904 (p.1-4) is bundled with socket (ASCTB373E, p.5) and guideline (ASCTB412E, p.6-7) sheets; all 8 models differ only in coil voltage (tube 25, printed "25 piecies").
+- coil_ohms tolerance is +-10% at 20 C (p.2); pull_in (max 70%), drop_out (min 5%), and coil_most (max 120%) are percentages of rated voltage at 20 C.
+- volts is 110 V DC max switching voltage (limited to 0.4 A, p.2); the 5 A resistive DC rating (switch_dc) is at 30 V DC, and switch_ac is 5 A at 250 V AC.
+- cycles_loaded is min 50000 at 5 A 30 V DC (20 times/min) and 5 A 250 V AC (6 times/min, ON:OFF = 1 s:9 s); at 3 A resistive it is min 100000.
+- ambient is -40 to +90 C (p.2); the generic guideline humidity chart on p.6 stops at 85 C.
+- Schematic (p.3) shows no coil polarity marks; p.4 note 4.2 instructs aligning coil terminal polarity uniformly when mounting relays within 1 mm.
+- PC board pattern (Bottom view, p.3) is mirrored horizontally in lands.csv for top view (x=0 at pad 6, y=0); holes only (tolerance +-0.1 mm), no copper pad sizes printed.
+- Coil leads (1, 2) are 0.5 x 0.25 mm and contact leads (5, 6) are 0.8 x 0.25 mm (lead_width 0.5..0.8 mm); general outline tolerance is +-0.3 mm (p.3).
+- Height prints 12.5 (Max. 12.8) mm and leads_down 3.5 mm above/below the 0.3 mm standoff feet seating plane (p.3).

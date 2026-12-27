@@ -1,0 +1,7 @@
+pad,name,kind
+1,NC,no-connect
+2,COUT,output
+3,DOUT,output
+4,VSS,ground
+5,BAT,power-in
+6,VM,analog

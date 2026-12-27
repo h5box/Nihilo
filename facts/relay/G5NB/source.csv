@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,OMRON Corporation,,,,,6
+title,G5NB PCB Power Relay,,,,,1
+document,J143-E1-17,,,,,6
+revision,-,,,,,-
+date,0521(0207),,,,,6
+address,https://www.farnell.com/datasheets/3576213.pdf,,,,,-
+sha256,5bac13361c9145963285b209f3a266a9397e517b89f0155021569cc509d04032,,,,,-
+pages,6,,,,,-
+number,G5NB-1A-E_DC5,G5NB-4,-40C..85C,tray 100,-,1
+number,G5NB-1A-E_DC12,G5NB-4,-40C..85C,tray 100,coil_voltage=12V,1
+number,G5NB-1A-E_DC24,G5NB-4,-40C..85C,tray 100,coil_voltage=24V,1

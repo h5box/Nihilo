@@ -1,0 +1,19 @@
+part,item,least,typical,most,unit,condition,page
+all,contact_form,-,1a,-,-,-,2
+all,latching,-,no,-,-,-,2
+G5Q-1A_DC5,coil_voltage,-,5,-,V,-,2
+G5Q-1A_DC12,coil_voltage,-,12,-,V,-,2
+G5Q-1A_DC5,coil_ohms,-,125,-,ohm,; 23C +-10%,2
+G5Q-1A_DC12,coil_ohms,-,720,-,ohm,; 23C +-10%,2
+all,coil_power,-,200,-,mW,-,2
+all,pull_in,-,-,75,%,; 23C,2
+all,drop_out,5,-,-,%,; 23C,2
+all,coil_most,-,-,190,%,; 23C not continuous per p.6 note,2
+all,contact_ohms,-,-,100,mohm,; 1A 5VDC 23C,4
+all,switch_dc,-,5,-,A,v=30V,3
+all,switch_ac,-,10,-,A,v=125V,3
+all,operate_time,-,-,10,ms,-,4
+all,release_time,-,-,5,ms,-,4
+all,load_least,-,10,-,mA,v=5V,5
+all,cycles_loaded,-,50000,-,x,; 10A 125VAC resistive,4
+all,cycles_free,-,10000000,-,x,-,4

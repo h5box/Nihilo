@@ -1,0 +1,21 @@
+part,item,least,typical,most,unit,condition,page
+all,contact_form,-,1c,-,-,-,1
+all,latching,-,no,-,-,-,1
+G5LE-1_DC5,coil_voltage,-,5,-,V,-,1
+G5LE-1_DC12,coil_voltage,-,12,-,V,-,1
+G5LE-1_DC24,coil_voltage,-,24,-,V,-,1
+G5LE-1_DC5,coil_ohms,-,63,-,ohm,-; 23C +/-10%,1
+G5LE-1_DC12,coil_ohms,-,360,-,ohm,-; 23C +/-10%,1
+G5LE-1_DC24,coil_ohms,-,1440,-,ohm,-; 23C +/-10%,1
+all,coil_power,-,400,-,mW,-,1
+all,pull_in,-,-,75,%,-; 23C,1
+all,drop_out,10,-,-,%,-; 23C,1
+all,coil_most,-,-,170,%,-; 23C (p2 note: varying range not continuous),1
+all,contact_ohms,-,-,100,mohm,-; 5VDC 1A initial,1
+all,switch_dc,-,8,-,A,v=30V,1
+all,switch_ac,-,10,-,A,v=120V,1
+all,operate_time,-,-,10,ms,-,1
+all,release_time,-,-,5,ms,-,1
+all,load_least,-,100,-,mA,v=5V; P level ref value,1
+all,cycles_loaded,100000,-,-,x,-; 1800 ops/hr,1
+all,cycles_free,10000000,-,-,x,-; 18000 ops/hr,1

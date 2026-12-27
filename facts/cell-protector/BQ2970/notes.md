@@ -1,0 +1,10 @@
+- External low-side NMOS FETs (`switch=outside`); `amps`/`on_ohms` are `-`. Overcurrent/short thresholds are `V-` vs `VSS`. Pin 6 (`V–`) is written `VM` because `facts.py` line 290 `.strip("-")` turns `pin=V-` into `V`.
+- `6.4 Thermal Information` (p5) header misprints `12 PINS` for the 6-pin DSE (WSON) package; `theta-ja` uses JEDEC High-K `190.5 C/W` (p5 `6.3` lists `250 C/W` max).
+- `absolute` low ends for `VM` and `COUT` are `BAT - 28V` (p4); `operating` (p5) is `BAT - 25V..BAT` for `VM`/`COUT` and `VSS..BAT` for `DOUT`. `6.5` gives `BAT - VSS` `1.5..8V` operating.
+- `full_release`/`empty_release` are `-` (only hystereses printed on p6: `VOVP-Hys = 100 mV ±20 mV`, `VUVP+Hys = 100 mV ±50 mV` at 25 C).
+- Fault accuracies (p6, not reckoned into `values.csv`): `VOVP ±20 mV` (0..60 C, ±10 mV at 25 C), `VUVP ±50 mV`, `VOCD/VOCC ±15 mV` (-40..85 C, ±10 mV at 25 C), `VSCC ±100 mV`, delays `±20%` (`tSCCD ±50%`).
+- `charge_trip` is stored without sign (`-0.100 V` / `-0.090 V` on p3); recovery delays are 12 ms (OVP) and 8 ms (UVP/OCC/OCD).
+- `flat_charging=yes` (p1, p6, p17-18): 0V charging allowed at `V0CHG >= 1.7 V` and inhibited below `V0INH = 0.75 V max`.
+- `case.csv` DSE0006A outline (p32): `0.8 MAX` height vs p1 `0.75 mm` nom; `lead_length` `5X 0.4..0.6 mm` (pin 1 is `0.5..0.7 mm`).
+- `case.csv` land pattern (p33): `land_length` `5X (0.7) mm` (pin 1 is `(0.8) mm`); metal pads share outer row edges with `(1.2) mm` row-center spacing for pads 2-6.
+- Addendum (p24-26, 31-Oct-2025) includes all 18 DSE-6 variants; `.A` and `G4` suffix duplicates are omitted per forms.md.
