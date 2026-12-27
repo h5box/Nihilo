@@ -1,0 +1,15 @@
+item,least,typical,most,unit,condition,page
+nominal_voltage,-,12,-,V,-,3
+voltage_range,4.5,-,13.8,V,-,3
+start_voltage,-,4.5,-,V,;25C power on/off,3
+current,-,82,95,mA,-,3
+power,-,0.99,1.14,W,-,3
+speed,-,7300,-,rpm,;±15% at rated voltage,4
+airflow,-,8.2,-,CFM,-,4
+pressure,-,0.19,-,inH2O,-,4
+noise,-,28.2,-,dBA,-,4
+tach_pulses,-,-,-,-,-,-
+pwm_frequency,-,-,-,-,-,-
+life,-,35000,-,h,;40C 65% RH 90% CL,4
+mass,-,15.6,-,g,-,3
+hole_distance,31.7,32,32.3,mm,-,6

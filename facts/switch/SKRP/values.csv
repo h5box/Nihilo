@@ -1,0 +1,14 @@
+item,least,typical,most,unit,condition,page
+kind,-,button,-,-,-,1
+poles,-,1,-,x,-,1
+positions,-,2,-,x,-,1
+momentary,-,yes,-,-,-,2
+force,1.08,1.57,2.06,N,-,2
+travel,0.1,0.2,0.4,mm,-; 3.14N,2
+bounce,-,-,10,ms,-; ON/OFF 5V 5kohm 3..4 ops/s,2
+contact_ohms,-,-,500,mohm,-; 3.14N 1kHz or 5VDC 10mA,1
+open_ohms,100,-,-,Mohm,-; 100VDC 1min,1
+load_least,10,-,-,uA,v=1V,1
+cycles,-,100000,-,x,-; 16VDC 50mA resistive 2.06N,3
+pulses,-,-,-,-,-,-
+detents,-,-,-,-,-,-

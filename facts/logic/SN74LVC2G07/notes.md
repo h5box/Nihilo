@@ -1,0 +1,8 @@
+- Dates: cover SCES308M (orig. August 2001, revised November 2026); Package Option Addendum (p18–19) 11-Mar-2026; Package Materials (p20–23) 15-Jul-2026; DBV0006A drawing 4214840/G (p34–36) 08/2024.
+- Excluded DBV orderables per §2 (plating/G4 variants): SN74LVC2G07DBVR.B, SN74LVC2G07DBVRG4, SN74LVC2G07DBVRG4.B; other packages (DCK, DRY, DSF, YZP) and SN74LVC2G07-EP (p19) excluded.
+- Missing: watts, junction/junction_most (p12 caution references TJ(max) in AMR, but p4 Table 5.1 only lists Tstg -65..150 C), theta_jc_bottom, output_high (open-drain), input_rise/fall, input_ohms/pull, land_outer/inner.
+- Headline mismatches: p1 says "-24mA output drive at 3.3V" (stray minus; p4 IOL is 24 mA at 3 V, 32 mA at 4.5 V) and "Maximum tpd of 3.7ns at 3.3V" (p5 Table 5.6, -40..85 C; p6 Table 5.7 widest range -40..125 C is 4.2 ns).
+- Figure 4-1 caption (p3) misprints "5-Pin SC70, SOT-23" despite 6-pin drawing and Table 4-1; Rev M (p15) updated DBV RθJA from 165 to 225.5 C/W.
+- Table 5.1 note (2) (p4): input/output negative voltage ratings may be exceeded if clamp currents (IIK/IOK -50 mA) are observed; CDM ESD is +1000 V (JS-001 HBM +2000 V).
+- VOL (p5) and II/Ioff/ICC/ΔICC match in -40..85 C and -40..125 C columns; tpd (p6) uses -40..125 C with Fig 6-1 (p8) loads (30pF/1kohm at 1.8V; 30pF/500ohm at 2.5V; 50pF/500ohm at 3.3/5V).
+- case.csv uses DBV0006A drawing (p34–35) over p1 nominal 2.9×2.8 mm / 2.9×1.6 mm; p34 Note 4 allows leads 1–3 wider than 4–6 (all within 0.25–0.50 mm).

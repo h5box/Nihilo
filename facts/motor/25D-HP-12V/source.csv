@@ -1,0 +1,39 @@
+item,value,case,ambient,packing,differs,page
+maker,Pololu,,,,,1
+title,25D Metal Gearmotors,,,,,1
+document,-,,,,,-
+revision,2.0,,,,,1
+date,July 2026,,,,,1
+address,https://www.pololu.com/file/0J1829/pololu-25d-metal-gearmotors-rev-2-0.pdf,,,,,-
+sha256,a2db2ebd88546f6bdbf0a3e2ee9a45e211151abed10f6748a8839be30a1d4f10,,,,,-
+pages,64,,,,,-
+number,4843,25Dx65L,-,-,-,3
+number,4845,25Dx67L,-,-,gear_ratio=46.8512,3
+number,4847,25Dx69L,-,-,gear_ratio=98.7779,3
+number,4844,25Dx67L,-,-,gear_ratio=34.014,3
+number,4846,25Dx69L,-,-,gear_ratio=74.8317,3
+number,4823,25Dx65L,-,-,nominal_voltage=6V stall_current=2.0A,3
+number,4824,25Dx67L,-,-,nominal_voltage=6V stall_current=2.0A gear_ratio=34.014,3
+number,4825,25Dx67L,-,-,nominal_voltage=6V stall_current=2.0A gear_ratio=46.8512,3
+number,4826,25Dx69L,-,-,nominal_voltage=6V stall_current=2.0A gear_ratio=74.8317,3
+number,4827,25Dx69L,-,-,nominal_voltage=6V stall_current=2.0A gear_ratio=98.7779,3
+number,4803,25Dx65L,-,-,nominal_voltage=6V stall_current=6.0A,3
+number,4804,25Dx67L,-,-,nominal_voltage=6V stall_current=6.0A gear_ratio=34.014,3
+number,4805,25Dx67L,-,-,nominal_voltage=6V stall_current=6.0A gear_ratio=46.8512,3
+number,4806,25Dx69L,-,-,nominal_voltage=6V stall_current=6.0A gear_ratio=74.8317,3
+number,4807,25Dx69L,-,-,nominal_voltage=6V stall_current=6.0A gear_ratio=98.7779,3
+number,4883,25Dx65L,-,-,stall_current=0.9A,3
+number,4884,25Dx67L,-,-,stall_current=0.9A gear_ratio=34.014,3
+number,4885,25Dx67L,-,-,stall_current=0.9A gear_ratio=46.8512,3
+number,4886,25Dx69L,-,-,stall_current=0.9A gear_ratio=74.8317,3
+number,4887,25Dx69L,-,-,stall_current=0.9A gear_ratio=98.7779,3
+number,4863,25Dx65L,-,-,stall_current=1.8A,3
+number,4864,25Dx67L,-,-,stall_current=1.8A gear_ratio=34.014,3
+number,4865,25Dx67L,-,-,stall_current=1.8A gear_ratio=46.8512,3
+number,4866,25Dx69L,-,-,stall_current=1.8A gear_ratio=74.8317,3
+number,4867,25Dx69L,-,-,stall_current=1.8A gear_ratio=98.7779,3
+number,5723,25Dx65L,-,-,nominal_voltage=24V stall_current=2.7A,3
+number,5724,25Dx67L,-,-,nominal_voltage=24V stall_current=2.7A gear_ratio=34.014,3
+number,5725,25Dx67L,-,-,nominal_voltage=24V stall_current=2.7A gear_ratio=46.8512,3
+number,5726,25Dx69L,-,-,nominal_voltage=24V stall_current=2.7A gear_ratio=74.8317,3
+number,5727,25Dx69L,-,-,nominal_voltage=24V stall_current=2.7A gear_ratio=98.7779,3

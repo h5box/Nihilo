@@ -1,0 +1,31 @@
+part,item,least,typical,most,unit,condition,page
+all,nominal_voltage,-,12,-,V,-,3
+4843,free_speed,-,500,-,rpm,-; +-20%,3
+4845,free_speed,-,220,-,rpm,-; +-20%,3
+4847,free_speed,-,100,-,rpm,-; +-20%,3
+all,free_current,-,300,-,mA,-; +-50% with encoder,3
+all,rated_torque,-,-,-,-,-,-
+all,rated_speed,-,-,-,-,-,-
+all,rated_current,-,-,-,-,-,-
+4843,stall_torque,-,7.4,-,kgcm,-; 74 kg*mm extrapolated,3
+4845,stall_torque,-,15,-,kgcm,-; 150 kg*mm extrapolated,3
+4847,stall_torque,-,29,-,kgcm,-; 290 kg*mm extrapolated,3
+all,stall_current,-,5.0,-,A,-; extrapolated,3
+all,torque_most,-,-,4,kgcm,-; continuous limit,3
+all,resistance,-,-,-,-,-,-
+all,inductance,-,-,-,-,-,-
+all,torque_constant,-,-,-,-,-,-
+all,speed_constant,-,-,-,-,-,-
+all,rotor_inertia,-,-,-,-,-,-
+4843,gear_ratio,-,20.4086,-,x,-; repeating 6,5
+4845,gear_ratio,-,46.8512,-,x,-; exact,5
+4847,gear_ratio,-,98.7779,-,x,-; approx,5
+all,gear_efficiency,-,-,-,-,-,-
+all,encoder_pulses,-,12,-,x,-; 12 PPR per channel (48 CPR quadrature),5
+all,encoder_supply,3.5,-,20,V,-; 10mA max,5
+all,start_voltage,-,-,-,-,-,-
+all,mass,95,-,110,g,-,2
+all,diameter,-,25.0,-,mm,-; gearbox 25.0mm motor 24.4mm,2
+all,length,-,-,-,-,-,-
+all,shaft_diameter,-,4.0,-,mm,-; D-shaft 3.5mm flat,2
+all,shaft_length,-,12.5,-,mm,-; from faceplate incl 2.5mm boss,2
