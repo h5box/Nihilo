@@ -48,6 +48,9 @@ const nh_firmware *nh_firmware_of(const nh_part *p) {
 void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait) {
     (void)p, (void)period_fs, (void)wait;
 }
+void nh_core_passes(nh_part *p) {
+    (void)p;
+}
 void nh_core_resume(nh_part *p, nh_time delay) {
     (void)p;
     begun = (begun > now ? begun : now) + delay;

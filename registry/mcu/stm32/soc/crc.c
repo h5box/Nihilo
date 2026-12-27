@@ -15,6 +15,13 @@ static uint32_t turned_round(uint32_t v, int bits) {
     return r;
 }
 
+/* What an AT32 has in another way, whose model takes this file: a byte of its own, and a first value that counts only
+ * from the next reset of the unit. */
+#ifndef CRC_IDR_BITS
+#define CRC_IDR_BITS 0xffffffffu
+#define CRC_INIT_COUNTS_AT_ONCE true
+#endif
+
 /* Bits of the polynomial, POLYSIZE */
 static int crc_size(const chip *c) {
     static const uint8_t sizes[4] = {32, 16, 8, 7};
@@ -97,7 +104,7 @@ static void crc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
     }
     switch (reg) {
     case CRC_IDR:
-        c->crc.idr = value;
+        c->crc.idr = value & CRC_IDR_BITS;
         break;
     case CRC_CR:
         c->crc.cr = value & CRC_CR_BITS;
@@ -105,7 +112,9 @@ static void crc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
             c->crc.sum = c->crc.init;
         break;
     case CRC_INIT:
-        c->crc.sum = c->crc.init = value; /* 16.3.3: the data register too */
+        c->crc.init = value;
+        if (CRC_INIT_COUNTS_AT_ONCE) /* 16.3.3 */
+            c->crc.sum = value;
         break;
     case CRC_POL:
         c->crc.polynomial = value;

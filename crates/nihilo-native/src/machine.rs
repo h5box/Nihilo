@@ -660,6 +660,7 @@ impl Whole {
             | Expectation::Fault { part, .. }
             | Expectation::Amps { part, .. }
             | Expectation::Temperature { part, .. }
+            | Expectation::Busy { part, .. }
             | Expectation::Lit { part, .. }
             | Expectation::LitThroughout { part, .. }
             | Expectation::Color { part, .. }

@@ -5,7 +5,7 @@ use super::wire::Reader;
 use crate::number::Numbers;
 use nihilo_ir::{
     BITES_TOLD, Beside, Design, ElementKind, Fight, FirmwareUse, Frame, Laborious, LogLine, Loose, NetId, NetStress, NodeReport, PartClass,
-    PartId, PartStress, PinKind, PinRef, PinStress, Pulses, Read, Readings, SupplyUse, Together, Undebugged, Warmth, Wave, Wear,
+    PartId, PartStress, PinKind, PinRef, PinStress, Pulses, Read, Readings, Restless, SupplyUse, Together, Undebugged, Warmth, Wave, Wear,
 };
 use std::ops::Range;
 
@@ -333,7 +333,11 @@ fn net_stress(r: &mut Reader, span: f64, origin: u64) -> Option<NetStress> {
 /// What the runtime tells about one core.
 fn firmware(r: &mut Reader, mean: impl Fn(f64) -> f64, seconds: impl Fn(u64) -> f64) -> Option<FirmwareUse> {
     let chip = r.u32()? as usize;
-    let (busy, instructions) = (mean(r.u64()? as f64 / PICOSECOND), r.u64()?);
+    let busy = mean(r.u64()? as f64 / PICOSECOND);
+    let (longest, from) = (r.u64()? as f64 / PICOSECOND, r.u64()?);
+    let at = if longest > 0.0 { seconds(from) } else { 0.0 };
+    let restless = Restless { longest, at, other: r.u64()? as f64 / PICOSECOND, times: r.u64()? };
+    let instructions = r.u64()?;
     let (lowest, watched, bites) = (r.u32()?, r.u32()? != 0, r.u32()?);
     let mut bitten = [0.0; BITES_TOLD];
     for (i, at) in bitten.iter_mut().enumerate() {
@@ -345,7 +349,20 @@ fn firmware(r: &mut Reader, mean: impl Fn(f64) -> f64, seconds: impl Fn(u64) -> 
     let ram_total = stack_top.wrapping_sub(ram_base);
     let stack_bytes = if lowest == u32::MAX { 0 } else { stack_top.saturating_sub(lowest) };
     let ram_bytes = stack_limit.wrapping_sub(ram_base).wrapping_add(stack_bytes);
-    Some(FirmwareUse { chip, busy, instructions, flash_bytes, flash_total, ram_bytes, ram_total, stack_bytes, watched, bites, bitten })
+    Some(FirmwareUse {
+        chip,
+        busy,
+        restless,
+        instructions,
+        flash_bytes,
+        flash_total,
+        ram_bytes,
+        ram_total,
+        stack_bytes,
+        watched,
+        bites,
+        bitten,
+    })
 }
 
 fn frame(r: &mut Reader, seconds: impl Fn(u64) -> f64) -> Option<Frame> {

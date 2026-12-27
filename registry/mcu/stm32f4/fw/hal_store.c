@@ -1,36 +1,23 @@
-/* hal_store.c - see hal_store.h. RM is RM0090 Rev 23, its chapter 3.
+/* hal_store.c - see hal_store.h. What the flash asks for stands in hal_flash.c of each chip, its sizes in
+ * stm32_flash.h.
  *
  * To erase the smallest sector that a program does not lie around takes a second or two. So a sector has places
  * for several blocks, which are filled one after the other, and two sectors take turns: the one that is
  * erased never holds the last block. A place begins with two words that are programmed last and make the
  * block count: a number that grows with every block, and a checksum of all the rest. */
 #include "hal_store.h"
-#include "stm32.h"
+#include <stm32.h>
+#include <stm32_flash.h>
 
-#define PLACE_BYTES 2048
-enum { FIRST_SECTOR = 10, PLACES_OF_SECTOR = 4, PLACES = 2 * PLACES_OF_SECTOR };
-#define SECTOR_BYTES 0x20000u
+enum { PLACES = 2 * PLACES_OF_SECTOR };
 static uint32_t address_of(uint32_t place) {
-    return 0x080c0000u + place / PLACES_OF_SECTOR * SECTOR_BYTES + place % PLACES_OF_SECTOR * PLACE_BYTES;
+    return STORE_BEGINS + place / PLACES_OF_SECTOR * SECTOR_BYTES + place % PLACES_OF_SECTOR * PLACE_BYTES;
 }
 _Static_assert(HAL_STORE_BYTES == PLACE_BYTES - 8, "a place holds a block and its head");
 
 /* The second word of a place: number << 12 | length */
 #define LENGTH(head) ((head) & 0xfffu)
 #define NUMBER(head) ((head) >> 12)
-
-/* FLASH_ACR */
-#define DCEN BIT(10)
-#define DCRST BIT(12)
-/* FLASH_SR */
-#define FLASH_ERRORS 0xf2u
-#define FLASH_BSY BIT(16)
-/* FLASH_CR: 32 bits at a time, for 2.7 V and more */
-#define FLASH_PG BIT(0)
-#define FLASH_SER BIT(1)
-#define FLASH_X32 (2u << 8)
-#define FLASH_STRT BIT(16)
-#define FLASH_LOCK BIT(31)
 
 /* CRC-32 of IEEE 802.3 over one more word */
 static uint32_t crc_of(uint32_t crc, uint32_t word) {
@@ -78,24 +65,6 @@ int hal_store_read(void *to, size_t n) {
     return 0;
 }
 
-static void flash_ready(void) {
-    while (io_get(FLASH_SR) & FLASH_BSY) {
-    }
-}
-
-/* RM 3.6.3 */
-static void erase(uint32_t sector) {
-    io_put(FLASH_CR, FLASH_X32 | FLASH_SER | sector << 3);
-    io_put(FLASH_CR, FLASH_X32 | FLASH_SER | sector << 3 | FLASH_STRT);
-    flash_ready();
-    io_put(FLASH_CR, FLASH_X32);
-    /* RM 3.6.4: the cache still has what was there. It can only be emptied while it is off. */
-    io_clear(FLASH_ACR, DCEN);
-    io_set(FLASH_ACR, DCRST);
-    io_clear(FLASH_ACR, DCRST);
-    io_set(FLASH_ACR, DCEN);
-}
-
 static bool blank(uint32_t place) {
     uint32_t from = address_of(place);
     for (uint32_t i = 0; i < PLACE_BYTES; i += 4)
@@ -113,13 +82,6 @@ static uint32_t next_place(uint32_t last) {
     return place % PLACES;
 }
 
-/* RM 3.6.4 */
-static void program(uint32_t at, uint32_t word) {
-    io_put(at, word);
-    io_barrier();
-    flash_ready();
-}
-
 /* Four bytes of the block, and zeros behind its end */
 static uint32_t word_at(const uint8_t *from, size_t n, uint32_t i) {
     uint32_t word = 0;
@@ -133,22 +95,18 @@ int hal_store_write(const void *from, size_t n) {
         return HAL_ERANGE;
     uint32_t head, place = next_place(last_place(&head)), at = address_of(place);
     head = (NUMBER(head) + 1) << 12 | (uint32_t)n;
-    io_put(FLASH_SR, FLASH_ERRORS);
-    if (io_get(FLASH_CR) & FLASH_LOCK) {
-        io_put(FLASH_KEYR, 0x45670123); /* RM 3.6.1 */
-        io_put(FLASH_KEYR, 0xcdef89ab);
-    }
+    flash_opens();
     if (place % PLACES_OF_SECTOR == 0)
-        stand_still(erase, FIRST_SECTOR + place / PLACES_OF_SECTOR);
-    io_put(FLASH_CR, FLASH_X32 | FLASH_PG);
+        stand_still(flash_erases, at);
+    flash_programs();
     uint32_t crc = crc_of(~0u, head);
     for (uint32_t i = 0; i < n; i += 4) {
         uint32_t word = word_at(from, n, i);
         crc = crc_of(crc, word);
-        program(at + 8 + i, word);
+        flash_word(at + 8 + i, word);
     }
-    program(at + 4, head);
-    program(at, ~crc);
-    io_put(FLASH_CR, FLASH_LOCK);
+    flash_word(at + 4, head);
+    flash_word(at, ~crc);
+    flash_closes();
     return head_of(place) == head ? 0 : HAL_EDATA;
 }

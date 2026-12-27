@@ -1,5 +1,5 @@
 //! Phase currents from the shunt to the callback of `hal_motor.h`: through a bridge of six transistors, the
-//! amplifiers inside an STM32G431 and its converters. What the firmware says is held against the currents that the
+//! amplifiers inside an STM32G431 or an AT32M412 and its converters. What the firmware says is held against the currents that the
 //! circuit has in the windings.
 
 mod cpu;
@@ -22,9 +22,32 @@ fn milliamps(measured: &str) -> f64 {
 
 #[test]
 fn amplifiers_of_the_chip_measure_what_flows_in_the_motor() {
-    let dir = directory("shunts");
+    measures("shunts", |board| board);
+}
+
+/// The factory leaves its amplifiers up to 6.5 mV off, and the driver trims them: 1.5 mV is what the datasheet gives then
+/// (table 50).
+#[test]
+fn an_at32m412_measures_the_same() {
+    let none = measures("shunts-at32", |board| {
+        let (before, rest) = board.split_once("    mcu: Stm32g431cb").unwrap();
+        let after = rest.split_once("mcu.VSSA -- GND\n").unwrap().1;
+        let chip =
+            "    mcu: At32m412cb(hse: 8MHz)\n    mcu.PF0 -- crystal: Res(100k) -- mcu.PF1\n    mcu.VDD -- V3V3\n    mcu.VSS -- GND\n";
+        format!("{}{chip}{after}", before.replace("use mcu/stm32\n", "use mcu/at32m41x\n"))
+    });
+    for steps in none {
+        let volts = steps / 65535.0 * 3.3 / 16.0;
+        assert!((volts - 3.3 / 48.0).abs() < 1.7e-3, "{volts} V at the amplifier without a current");
+    }
+}
+
+/// Runs the board with what `chip` makes of it, and returns what the converters give without a current.
+fn measures(name: &str, chip: fn(String) -> String) -> Vec<f64> {
+    let dir = directory(name);
     std::fs::create_dir_all(dir.join("packages/phase")).unwrap();
-    for file in ["main.nhl", "main.c", "packages/phase/package.nhl"] {
+    std::fs::write(dir.join("main.nhl"), chip(std::fs::read_to_string(format!("{HERE}/shunts/main.nhl")).unwrap())).unwrap();
+    for file in ["main.c", "packages/phase/package.nhl"] {
         std::fs::copy(format!("{HERE}/shunts/{file}"), dir.join(file)).unwrap();
     }
     std::fs::copy(format!("{HERE}/drivers/say.h"), dir.join("say.h")).unwrap();
@@ -63,4 +86,6 @@ fn amplifiers_of_the_chip_measure_what_flows_in_the_motor() {
         assert!(three.iter().sum::<f64>().abs() < 30.0, "{three:?}");
     }
     assert!(said[0] > 0.0 && said[3] < 0.0 && said[6] < 0.0, "{said:?}");
+    let none = text.lines().find_map(|l| l.strip_prefix("none ")).unwrap();
+    none.split(' ').map(|n| n.parse().unwrap()).collect()
 }

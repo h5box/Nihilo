@@ -1885,6 +1885,8 @@ fn numbers_of_pulses_and_pixels() {
     let many = f64::INFINITY;
     for (line, low, high, when) in [
         ("pulses led 3", 3.0, 3.0, (Some(0.0), Some(2.0))),
+        ("busy ..2ms", f64::NEG_INFINITY, 2e-3, (Some(0.0), Some(2.0))),
+        ("busy mcu ..2ms from 1s", f64::NEG_INFINITY, 2e-3, (Some(1.0), Some(2.0))),
         ("pulses led 3..5 from 1s", 3.0, 5.0, (Some(1.0), Some(2.0))),
         ("lit oled 200..", 200.0, many, (None, None)),
         ("lit oled 1 by 1s", 1.0, 1.0, (None, Some(1.0))),
@@ -1894,15 +1896,18 @@ fn numbers_of_pulses_and_pixels() {
     ] {
         let d = design(&source(&format!("expect {line}")));
         let (range, times) = match d.scenarios[0].expects[0].check {
-            Expectation::Pulses { range, from, to, .. } | Expectation::LitThroughout { range, from, to, .. } => {
-                (range, (Some(from), Some(to)))
-            }
+            Expectation::Pulses { range, from, to, .. }
+            | Expectation::Busy { range, from, to, .. }
+            | Expectation::LitThroughout { range, from, to, .. } => (range, (Some(from), Some(to))),
             Expectation::Lit { range, by, .. } => (range, (None, by)),
             ref other => panic!("{line}: {other:?}"),
         };
         assert_eq!((range, times), (Range::new(low, high), when), "{line}");
     }
     for (line, code) in [
+        ("busy oled ..2ms", "E070"),
+        ("busy nobody ..2ms", "E040"),
+        ("busy", "E021"),
         ("lit oled 5 from 1s to 1s", "E070"),
         ("lit oled 5 from 1s by 2s", "E021"),
         ("lit oled 5V", "E021"),
