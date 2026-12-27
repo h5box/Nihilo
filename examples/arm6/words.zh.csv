@@ -1,6 +1,8 @@
 english,translation
 arm6,六轴机械臂
 move,往返运动
+stop,急停
+stop-far,伸出时急停
 turn,底座旋转
 shoulder,肩
 elbow,肘
