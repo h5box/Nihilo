@@ -1,0 +1,55 @@
+item,least,typical,most,unit,condition,page
+topology,-,linear,-,-,-,1
+cells,-,1,-,x,-,1
+charge_voltage,4.179,4.20,4.221,V,iout=10mA; VDD=VREG(typ)+1V TA=-5C..55C,4
+current_constant,-,1000,-,V,-,19
+charge_current,90,100,110,mA,rset=10kohm; SEL=High TA=-5C..55C,5
+charge_current,900,1000,1100,mA,rset=1kohm; SEL=High TA=-5C..55C,5
+slow_threshold,69,72,75,%,-,5
+slow_current,7.5,10,12.5,%,rset=1kohm..10kohm; TA=-5C..55C,5
+end_current,75,100,125,mA,rset=10kohm; PROG3 TA=-5C..55C,5
+again_threshold,-0.21,-0.15,-0.09,V,; relative to VREG (VREG - offset) VBAT High-to-Low,5
+pass_ohms,-,200,-,mohm,; VDD=4.5V TJ=105C (Charge FET),6
+dropout,-,-,-,V,iout=-,-
+regulation_temperature,-,-,-,C,-,-
+timer,5.4,6.0,6.6,h,-,8
+supply_current,-,2500,3750,uA,; Charging,4
+standby_current,-,260,350,uA,; Charge Complete,4
+battery_drain,-,30,40,uA,; Shutdown (0<VDD<=VBAT) or no load,6
+cold_threshold,1.20,1.24,1.26,V,; VT1 Low-to-High,7
+hot_threshold,0.23,0.25,0.27,V,; VT2 High-to-Low,7
+status_low,-,0.4,1,V,isink=4mA,6
+feeds_system,-,yes,-,-,-,1
+input_capacitor,4.7,10,-,uF,-,14
+output_capacitor,4.7,4.7,-,uF,-,14
+enable_high,1.8,-,-,V,-,7
+enable_low,-,-,0.8,V,-,7
+enable_rise,-,-,-,V,-,-
+enable_fall,-,-,-,V,-,-
+enable_active,-,high,-,-,-,14
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,ohm,-,-
+enable_current,-,0.01,1,uA,; VCE=VDD,7
+lockout_rise,-,-,-,V,-,-
+lockout_fall,-,-,-,V,-,-
+lockout_hysteresis,-,90,-,mV,-,4
+theta_jb,-,-,-,C/W,-,-
+theta_jc_bottom,-,8,-,C/W,-,8
+junction_most,-,-,-,C,-,-
+shutdown_temperature,-,150,-,C,-,7
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,-,10,-,C,-,7
+counts_from,-,IN,-,-,pin=OUT; VDD=VIN or VBAT,4
+counts_from,-,IN,-,-,pin=VPCC; VDD=VIN or VBAT,4
+counts_from,-,IN,-,-,pin=SEL; VDD=VIN or VBAT,4
+counts_from,-,IN,-,-,pin=PROG2; VDD=VIN or VBAT,4
+counts_from,-,IN,-,-,pin=THERM; VDD=VIN or VBAT,4
+counts_from,-,IN,-,-,pin=nPG; VDD=VIN or VBAT,4
+counts_from,-,IN,-,-,pin=STAT2; VDD=VIN or VBAT,4
+counts_from,-,IN,-,-,pin=STAT1/nLBO; VDD=VIN or VBAT,4
+counts_from,-,IN,-,-,pin=nTE; VDD=VIN or VBAT,4
+counts_from,-,IN,-,-,pin=PROG3; VDD=VIN or VBAT,4
+counts_from,-,IN,-,-,pin=PROG1; VDD=VIN or VBAT,4
+counts_from,-,IN,-,-,pin=VBAT; VDD=VIN or VBAT,4
+counts_from,-,IN,-,-,pin=VBAT_SENSE; VDD=VIN or VBAT,4
+counts_from,-,IN,-,-,pin=CE; VDD=VIN or VBAT,4

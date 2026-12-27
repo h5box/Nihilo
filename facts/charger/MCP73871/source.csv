@@ -1,0 +1,16 @@
+item,value,case,ambient,packing,differs,page
+maker,Microchip,,,,,1
+title,MCP73871 Stand-Alone System Load Sharing and Li-Ion/Li-Polymer Battery Charge Management Controller,,,,,1
+document,DS20002090F,,,,,1
+revision,F,,,,,31
+date,February 2022,,,,,31
+address,https://www.electrokit.com/upload/quick/b1/90/7df7_41035510-tds.pdf,,,,,-
+sha256,56654f56a8ac83ada87a05903bdecee9372f7d223719436f3b6d6de2d70b254f,,,,,-
+pages,36,,,,,-
+number,MCP73871-2CCI/ML,QFN-20,-40C..85C,-,-,33
+number,MCP73871T-2CCI/ML,QFN-20,-40C..85C,-,-,33
+number,MCP73871-1AAI/ML,QFN-20,-40C..85C,-,charge_voltage=4.10V timer=disabled,33
+number,MCP73871T-1CAI/ML,QFN-20,-40C..85C,-,charge_voltage=4.10V,33
+number,MCP73871-2AAI/ML,QFN-20,-40C..85C,-,timer=disabled,33
+number,MCP73871-3CAI/ML,QFN-20,-40C..85C,-,charge_voltage=4.35V,33
+number,MCP73871T-4CCI/ML,QFN-20,-40C..85C,-,charge_voltage=4.40V,33

@@ -1,0 +1,8 @@
+Datasheet header is SLVS013N (MAY 1987-REVISED MAY 2009); appended TI Package Option Addendum is dated 22-Dec-2026 and Pack Materials pages 10-Aug-2026.
+Skipped `.A` plating variants on page 9 per forms.md rule; TO-92 (`LP`) and TSSOP (`PW`) orderables excluded as different cases. `LT1009CD` and `LT1009ID` are included as SOIC-8 tube 75 variants.
+Page 1 headline claims `Initial Tolerance: 0.2% Max` (only true for LP package, ±5 mV) and `Dynamic Impedance: 0.6 ohm Max`; page 4 Electrical Characteristics table governs: D/PW is 2.49..2.51 V (±10 mV) at 25 C and ZZ is 0.3 ohm typ / 1 ohm max (25 C), 1.4 ohm max (full range).
+`drift` for `LT1009IDR` uses the widest temperature range row (-40 C to 85 C: 20 ppm/C typ, 35 ppm/C max); the 0 C to 70 C row is 15 typ / 25 max ppm/C.
+`delta VZ` over IZ = 400 uA to 10 mA (shunt current, not sourcing load regulation): LT1009C 2.6 mV typ / 10 mV max (25 C), 12 mV max (full range); LT1009I 2.6 mV typ / 6 mV max (25 C), 10 mV max (full range). `cathode_least` is taken from that 400 uA test-condition floor (no dedicated IZ(min) row).
+`adjust_range` is left `-` because page 4 prints delta adjustment (125 mV min for VADJ = GND to VZ; 45 mV min for 0.6 V to VZ - 0.6 V) and page 1 states ±5% trim, not absolute min..max output volts.
+No standalone 25 C power dissipation (`watts` formula only), pin voltage abs-max ratings, or ESD-HBM rating are printed. Forward current abs-max IF is 10 mA max (reverse/cathode IR is 20 mA max).
+`D0008A` (rev C, 02/2019) uses inches as controlling dimensions; mm values in brackets are copied directly. `height` has max 1.75 mm only (no min total height).

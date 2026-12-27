@@ -1,0 +1,10 @@
+- Primary doc A is Keystone drawing 1042 Rev. H (8.12.26, served by DigiKey; keyelco.com returned HTTP 403). Secondary doc B is catalog p.29 (Lithium-Ion-Battery_Holders.pdf), used only for Operating Temp Range -50C..145C (p.B1).
+- Older catalog p.29 differs from Rev. H: catalog prints 50 pieces per tray and 86.0 mm span (86.0 MIN / 7.3 / 6.4 pads), whereas Rev. H Note 3 specifies 200 pieces per bag (bag 200), 86.410 +- 0.38 mm span, and 86.80 MIN / 7.46 MIN / 6.47 MIN pads.
+- amps, volts, ratings, contact_ohms, withstand, cycles, torque, strip, edge, mated_height, mates, crimp, and wire are not printed (`-`); holder accepts one 18650 cell (max 67 mm protected length, Note 4).
+- pins.csv uses P1 (-, left in top view) and P2 (+, right in top view) because the drawing marks battery polarity rather than pad numbers (first is `-`).
+- Non-plated mounting holes (two 3.45 mm snap-in peg holes and one 2.39 mm alignment hole) are recorded as `hole` rows in lands.csv, not in pins.csv; pads is 2.
+- All land_* items in case.csv are `-` because lands.csv is present. Mounting pad layout is viewed from above (matches the peg circles in the top view).
+- In lands.csv, pad 1 center is (0, 0) and pad 2 is (79.34, 0) from 86.80 - 7.46; holes are centered symmetrically horizontally and vertically (+-8 mm). Using 8.51 mm puts the 2.39 mm hole at x=75.78 (0.17 mm past the right pad left edge at 75.61).
+- height is 14.86 mm (holder only, Rev. H; catalog shows 18.0 mm with cell). lead_length is `-` (not separately dimensioned). Plastic snap pegs extend 3.43 mm below the base (leads_down is `-`).
+- Rev. H drawing notes 1043 is the THM version (different case, omitted). Catalog p.29 also lists polarized 1042P (not on Rev. H drawing, omitted).
+- Rev. H title block gives general tolerance +-0.25 mm (+-0.010 in) where unspecified; only span prints an inline tolerance (+-0.38 mm).
