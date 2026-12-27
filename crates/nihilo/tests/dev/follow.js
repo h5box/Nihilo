@@ -55,10 +55,13 @@ const edit = (file, old, now) => {
   await says("poked");
 
   // Whatever somebody has moved stands on the page as it does in the device, whichever program that has.
+  // The device tells its voltage and what was moved one after the other, and nothing old may come behind them.
   const supply = async (volts) => {
-    await there(`${volts} V`, (volts) => Math.abs(self.nihilo.valueOf("volts V5") - volts) < 0.05, volts);
-    const told = await page.evaluate(() => self.nihilo.controlValue(self.nihilo.controls().find((c) => c.id === "bench.volts")));
-    check("the slider tells the same", told === volts, told);
+    const both = () => page.evaluate(() => ({ is: self.nihilo.valueOf("volts V5"), told: self.nihilo.controlValue(self.nihilo.controls().find((c) => c.id === "bench.volts")) }));
+    await there(`${volts} V`, (volts) => Math.abs(self.nihilo.valueOf("volts V5") - volts) < 0.05 && self.nihilo.controlValue(self.nihilo.controls().find((c) => c.id === "bench.volts")) === volts, volts);
+    await goes(0.1);
+    const later = await both();
+    check(`it stays at ${volts} V`, Math.abs(later.is - volts) < 0.05 && later.told === volts, later);
   };
   const turn = (volts) => page.evaluate((volts) => self.nihilo.set(self.nihilo.controls().find((c) => c.id === "bench.volts"), volts), volts);
   await turn(4.6);
@@ -89,8 +92,8 @@ const edit = (file, old, now) => {
   await there("it is over", () => self.nihilo.now.scenario() === null);
   await supply(5);
   // What is moved right after a beginning is not lost with what was before.
-  await page.evaluate(() => { self.nihilo.begin(null), self.nihilo.set(self.nihilo.controls().find((c) => c.id === "bench.volts"), 4.7); });
-  await there("the beginning", () => self.nihilo.now.row.at < 1);
+  await page.evaluate(() => { self.nihilo.history.rows[0].before = true, self.nihilo.begin(null), self.nihilo.set(self.nihilo.controls().find((c) => c.id === "bench.volts"), 4.7); });
+  await there("the beginning", () => { const [first] = self.nihilo.history.rows; return first && !first.before && first.at < 0.1; });
   await supply(4.7);
 
   // Somebody else does something: this page tells it, too.
