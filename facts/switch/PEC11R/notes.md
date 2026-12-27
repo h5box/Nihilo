@@ -1,7 +1,7 @@
 - Genuine Bourns datasheet REV. 11/23 served by Farnell (bourns.com blocked). No document number is printed; 11/23 is used for both revision and date.
 - Ordering numbers are built from the "How To Order" key (page 3); neither PEC11R-4215F-S0024 nor PEC11R-4220F-S0024 is printed in full (example shown: PEC11R 4 0 20 F - S 0012).
 - Both share drawing PEC11R-4xxxF-Sxxxx (page 2) and differ only in shaft length (L=15/LB=5/F=7 mm vs L=20/LB=7/F=10 mm, page 3).
-- height (6.5 + L) and span (7.0 + 7.5) are not printed as single totals, so left `-`; body depth above PCB is 6.5 mm and unmounted tab tips span 14.0 mm.
+- height (6.5 + L) and span (7.0 + 7.5) are not printed as single totals, so left `-`; body depth above PCB is 6.5 mm and span_along is 14.0 mm (unmounted tab tips, p2). closes is A-C/B-C (encoder without its button 1-2 per forms.md; p3).
 - pitch is 5.0 mm as printed for 1-2 and A-B on page 2; the 2.5 mm spacing between A-C and C-B is not printed on the 4xxxF-Sxxxx drawing.
 - lands.csv puts origin at encoder center (1,2 top; A,C,B bottom; mounting view matching front view on page 2); 13.2 mm is outer-to-outer across the 1.8x2.6 mm slots (centers ±5.7 mm). Only holes/slots are dimensioned, no copper pads.
 - poles (1), momentary (yes), force (610 ± 306 gf converted via 9.80665 m/s²), travel (0.5 ± 0.3 mm), and contact_ohms (100 mohm @ 5 VDC) are for the SPST push switch; bounce (2.0 ms max @ 15 RPM, with standard noise reduction filters) and cycles (30000 min; switch life 20000 min) follow the encoder first.

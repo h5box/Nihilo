@@ -771,31 +771,31 @@ switch/D2F,source.csv,revision,confirmed
 switch/D2F,source.csv,D2F-5L,confirmed
 switch/D2F,values.csv,D2F-01L: load_least,confirmed
 switch/D2F,values.csv,D2F-L: load_least,confirmed
-switch/JS202011,source.csv,revision,
-switch/JS202011,case.csv,height,
-switch/PCM12,source.csv,PCM12SMTR,
-switch/PCM12,limits.csv,ambient,
-switch/PCM12,lands.csv,pad M1,
-switch/PCM12,lands.csv,pad M2,
-switch/PCM12,lands.csv,pad M3,
-switch/PCM12,lands.csv,pad M4,
-switch/PEC11R,source.csv,revision,
-switch/PEC11R,case.csv,pitch,
-switch/PEC11R,case.csv,span_along,
-switch/PEC11R,case.csv,height,
-switch/SS-5GL,source.csv,document,
-switch/SS-5GL,source.csv,SS-01GL-E,
-switch/SS-5GL,source.csv,SS-01GL-F,
-switch/SS-5GL,source.csv,SS-01GL,
-switch/SS-5GL,source.csv,SS-01GL2-E,
-switch/SS-5GL,source.csv,SS-01GL2-F,
-switch/SS-5GL,source.csv,SS-01GL2,
-switch/SS-5GL,source.csv,SS-10GL,
-switch/SS-5GL,source.csv,SS-10GL2,
-switch/SS-5GL,pins.csv,pads,
-switch/SS-5GL,limits.csv,amps,
-switch/SS-5GL,limits.csv,volts,
-switch/SS-5GL,values.csv,load_least,
+switch/JS202011,source.csv,revision,confirmed
+switch/JS202011,case.csv,height,confirmed
+switch/PCM12,source.csv,PCM12SMTR,confirmed
+switch/PCM12,limits.csv,ambient,confirmed
+switch/PCM12,lands.csv,pad M1,confirmed
+switch/PCM12,lands.csv,pad M2,confirmed
+switch/PCM12,lands.csv,pad M3,confirmed
+switch/PCM12,lands.csv,pad M4,confirmed
+switch/PEC11R,source.csv,revision,confirmed
+switch/PEC11R,case.csv,pitch,confirmed
+switch/PEC11R,case.csv,span_along,corrected
+switch/PEC11R,case.csv,height,confirmed
+switch/SS-5GL,source.csv,document,confirmed
+switch/SS-5GL,source.csv,SS-01GL-E,confirmed
+switch/SS-5GL,source.csv,SS-01GL-F,confirmed
+switch/SS-5GL,source.csv,SS-01GL,confirmed
+switch/SS-5GL,source.csv,SS-01GL2-E,confirmed
+switch/SS-5GL,source.csv,SS-01GL2-F,confirmed
+switch/SS-5GL,source.csv,SS-01GL2,confirmed
+switch/SS-5GL,source.csv,SS-10GL,confirmed
+switch/SS-5GL,source.csv,SS-10GL2,confirmed
+switch/SS-5GL,pins.csv,pads,confirmed
+switch/SS-5GL,limits.csv,amps,confirmed
+switch/SS-5GL,limits.csv,volts,confirmed
+switch/SS-5GL,values.csv,load_least,confirmed
 switch/TL3342,pins.csv,pad 1,
 switch/TL3342,pins.csv,pad 2,
 switch/TL3342,pins.csv,pad 3,

@@ -2,7 +2,7 @@ case,item,least,typical,most,unit,page
 PEC11R-4xxxF-Sxxxx,pads,-,7,-,x,2
 PEC11R-4xxxF-Sxxxx,pitch,-,5.0,-,mm,2
 PEC11R-4xxxF-Sxxxx,span,-,-,-,mm,-
-PEC11R-4xxxF-Sxxxx,span_along,-,-,-,mm,-
+PEC11R-4xxxF-Sxxxx,span_along,-,14.0,-,mm,2
 PEC11R-4xxxF-Sxxxx,lead_length,-,-,-,mm,-
 PEC11R-4xxxF-Sxxxx,lead_width,-,0.8,-,mm,2
 PEC11R-4xxxF-Sxxxx,body_across,-,13.4,-,mm,2

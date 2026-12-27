@@ -6,3 +6,4 @@
 - `case.csv`: `body_along` uses upper outer length `9.0` mm (lower housing `8.5` mm, slightly clipped at bottom of TME p3).
 - `case.csv`: `height` left `-` (housing `3.5` mm + actuator `2.0` mm = `5.5` mm not printed directly); `CQN` `leads_down` (`6.5-3.5=3.0` mm) and `SCQN` `lead_length` (`3.0` inner, `7.5` outer) not printed directly.
 - `lands.csv`: `JS-DPDT-SMD` pad height `(8.0-3.0)/2 = 2.5` mm from printed `8.0` outer and `3.0` gap (p4); `JS-DPDT-THT` gives holes only (`6X 0.9`, no copper pad size).
+- `values.csv`: `joined=-` (no permanently joined pads); `closes=2-1/2-3/5-4/5-6` follows `forms.md` common-first, drawn-position-first pattern (`2-1/2-3`) across both poles from p3/p4 diagrams (shown in Position B: `2-1`, `5-4`).
