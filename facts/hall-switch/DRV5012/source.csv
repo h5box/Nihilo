@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,DRV5012 Ultra-Low-Power Digital-Latch Hall-Effect Sensor,,,,,1
+document,SLVSDD5,,,,,1
+revision,*,,,,,2
+date,August 2017,,,,,1
+address,https://www.ti.com/lit/ds/symlink/drv5012.pdf,,,,,-
+sha256,c4b18f5b535897da7473025d5060e1a3ed3c4a8e1411c24d7ceb393b75ce5217,,,,,-
+pages,25,,,,,-
+number,DRV5012AEDMRR,X2SON-4,-40C..85C,reel 3000,-,18
+number,DRV5012AEDMRT,X2SON-4,-40C..85C,-,-,18

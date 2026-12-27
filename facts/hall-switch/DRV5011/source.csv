@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,-
+title,"DRV5011 Low-Voltage, Digital-Latch Hall Effect Sensor",,,,,-
+document,SLVSCY6B,,,,,-
+revision,B,,,,,-
+date,JANUARY 2020,,,,,1
+address,https://www.ti.com/lit/ds/symlink/drv5011.pdf,,,,,-
+sha256,a8334fe8689e0c3744b8d618bd62c1c7421460cfda5397c8c08c37a587e7bd68,,,,,-
+pages,34,,,,,-
+number,DRV5011ADDBZR,SOT-23-3,-40C..135C,reel 3000,-,17
+number,DRV5011ADDBZT,SOT-23-3,-40C..135C,-,-,17

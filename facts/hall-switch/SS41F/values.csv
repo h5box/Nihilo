@@ -1,0 +1,21 @@
+item,least,typical,most,unit,condition,page
+kind,-,latch,-,-,-,2
+output,-,open-drain,-,-,-,1
+active,-,low,-,-,-,3
+operate,-,40,150,G,-; 25C,2
+release,-150,-40,-,G,-; 25C,2
+hysteresis,40,-,-,G,-; 25C,2
+axis,-,through,-,-,-,4
+output_low,-,-,0.4,V,isink=15mA; Vsupply=12Vdc Bop>170G 25C,2
+period,-,-,-,-,-,-
+rate,-,-,-,-,-,-
+supply_current,-,6.8,10.0,mA,vcc=4.5V..24V; 25C,2
+supply_peak,-,-,-,-,-,-
+startup_time,-,10,-,us,-; after Vs reaches 3V,2
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

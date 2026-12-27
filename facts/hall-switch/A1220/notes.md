@@ -1,0 +1,9 @@
+Document prints both A1220-DS Rev. 25 and MCO-0000309 (p. 1); dated February 26, 2026 (p. 1, 16). Rev. 25 removed discontinued A1222EUA-T and A1223EUA-T (p. 16).
+Selection Guide (p. 2) lists 22 orderable numbers sharing LH/UA cases; A1221/A1222/A1223 differ in operate/release thresholds (p. 4). Footnote [2] marks A1220ELHLT-T, A1220LLHLT-T, A1221ELHLT-T, A1221LLHLT-T, A1222ELHLX-T, A1222LLHLX-T, A1223ELHLX-T, A1223LLHLX-T as distributor-only; [3] marks A1220EUA-T, A1220LUA-T, A1221EUA-T, A1221LUA-T as chopper-style UA not for new design.
+Pinout differs between LH (1=VCC, 2=VOUT, 3=GND) and UA (1=VCC, 2=GND, 3=VOUT) (p. 3).
+Abs max `IROUT` is -50 mA; `VOUT` has no negative voltage limit; `TJ(max)` is 165 C (175 C for 500 hours) (p. 3). No ESD-HBM rating or standalone 25 C `watts` table value is printed (p. 5 gives derating curves from 20 C; p. 12 gives an example at 150 C).
+`limits.csv` `max` for `VOUT` uses the `VOUT(SAT)` test current 20 mA (p. 4); `amps` uses abs max `IOUT` 25 mA (p. 3).
+`theta-ja` for LH prints 228 C/W (1-layer PCB, copper limited to solder pads, used as first printed; "minimum-K PCB" on p. 12) and 110 C/W (2-layer PCB, 0.463 in2 each side with thermal vias); UA is 165 C/W (1-layer) (p. 5).
+`rate` is 800 kHz (`Chopping Frequency fC`, p. 4); p. 11 mentions a "400 kHz high frequency clock" with sample-and-hold "at twice the chopper frequency (800 kHz)".
+`SIP-3` is chopper-style UA (`DWG-0000400`, p. 15, not for new design, used by A1220LUA-T/EUA-T and A1221LUA-T/EUA-T per footnote [3]): `leads_down` 15.75 ±0.51 mm, lead thickness 0.41 +0.03/-0.06 mm. `SIP-3-HD` is Matrix HD style UA (`DWG-0000404`, Rev. 1, p. 14, used by A1222LUA-T/A1223LUA-T): `leads_down` 14.99 ±0.25 mm, max body with gate/tie bar burrs 3.10 mm height and 1.68 mm thickness.
+Active Area Depth is 0.28 ±0.04 mm for LH (p. 13, `DWG-0000628`, Rev. 1) and 0.50 ±0.08 mm for UA (p. 14-15).

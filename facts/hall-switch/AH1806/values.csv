@@ -1,0 +1,21 @@
+item,least,typical,most,unit,condition,page
+kind,-,omnipolar,-,-,-,1
+output,-,open-drain,-,-,-,1
+active,-,low,-,-,-,1
+operate,10,30,45,G,; Bops VDD=2.5V..5.5V TA=25C,4
+release,4,20,40,G,; Brps VDD=2.5V..5.5V TA=25C,4
+hysteresis,5,10,-,G,-,4
+axis,-,through,-,-,-,1
+output_low,-,0.1,0.3,V,isink=1mA,3
+period,-,75,125,ms,-,3
+rate,-,-,-,-,-,-
+supply_current,-,8,40,uA,vcc=2.5V..5.5V; typ at VDD=3V 25C,3
+supply_peak,-,3,12,mA,; TA=-40..85C VDD=2.5V..5.5V,3
+startup_time,-,150,-,ms,-,3
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,3
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

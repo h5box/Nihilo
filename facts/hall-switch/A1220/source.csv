@@ -1,0 +1,31 @@
+item,value,case,ambient,packing,differs,page
+maker,Allegro MicroSystems,,,,,1
+title,"A1220, A1221, A1222, and A1223 Chopper-Stabilized Precision Hall-Effect Latches",,,,,1
+document,A1220-DS,,,,,1
+revision,25,,,,,1
+date,"February 26, 2026",,,,,1
+address,https://www.allegromicro.com/~/media/Files/Datasheets/A1220-1-2-3-Datasheet.ashx,,,,,-
+sha256,0f9a6c9bc9aa4bd9f7ee4c139ff3f860c99e69d2b0887da554920babb79015a8,,,,,-
+pages,16,,,,,-
+number,A1220LLHLT-T,SOT-23W,-40C..150C,reel 3000,-,2
+number,A1220LUA-T,SIP-3,-40C..150C,bag 500,-,2
+number,A1220ELHLT-T,SOT-23W,-40C..85C,reel 3000,-,2
+number,A1220ELHLX-T,SOT-23W,-40C..85C,reel 10000,-,2
+number,A1220EUA-T,SIP-3,-40C..85C,bag 500,-,2
+number,A1220LLHLX-T,SOT-23W,-40C..150C,reel 10000,-,2
+number,A1221ELHLX-T,SOT-23W,-40C..85C,reel 10000,operate=15G..90G release=-90G..-15G,2
+number,A1221ELHLT-T,SOT-23W,-40C..85C,reel 3000,operate=15G..90G release=-90G..-15G,2
+number,A1221EUA-T,SIP-3,-40C..85C,bag 500,operate=15G..90G release=-90G..-15G,2
+number,A1221LLHLX-T,SOT-23W,-40C..150C,reel 10000,operate=15G..90G release=-90G..-15G,2
+number,A1221LLHLT-T,SOT-23W,-40C..150C,reel 3000,operate=15G..90G release=-90G..-15G,2
+number,A1221LUA-T,SIP-3,-40C..150C,bag 500,operate=15G..90G release=-90G..-15G,2
+number,A1222ELHLT-T,SOT-23W,-40C..85C,reel 3000,operate=70G..150G release=-150G..-70G,2
+number,A1222ELHLX-T,SOT-23W,-40C..85C,reel 10000,operate=70G..150G release=-150G..-70G,2
+number,A1222LLHLT-T,SOT-23W,-40C..150C,reel 3000,operate=70G..150G release=-150G..-70G,2
+number,A1222LLHLX-T,SOT-23W,-40C..150C,reel 10000,operate=70G..150G release=-150G..-70G,2
+number,A1222LUA-T,SIP-3-HD,-40C..150C,bag 500,operate=70G..150G release=-150G..-70G,2
+number,A1223ELHLT-T,SOT-23W,-40C..85C,reel 3000,operate=100G..180G release=-180G..-100G,2
+number,A1223ELHLX-T,SOT-23W,-40C..85C,reel 10000,operate=100G..180G release=-180G..-100G,2
+number,A1223LLHLT-T,SOT-23W,-40C..150C,reel 3000,operate=100G..180G release=-180G..-100G,2
+number,A1223LLHLX-T,SOT-23W,-40C..150C,reel 10000,operate=100G..180G release=-180G..-100G,2
+number,A1223LUA-T,SIP-3-HD,-40C..150C,bag 500,operate=100G..180G release=-180G..-100G,2

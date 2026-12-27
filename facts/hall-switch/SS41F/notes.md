@@ -1,0 +1,8 @@
+- Document `32312814-A-EN` (`Issue A`, September 2015) retrieved from LCSC mirror of Honeywell's official PDF (mouser.com reset HTTP/2 connection; honeywell.com product page lists `SS41` without `F`).
+- Contradiction: page 1 Features says "only 5 mA max. at 4.5 Vdc", while Table 1 (SS41F) gives Supply current 6.8 mA typ / 10.0 mA max (4.5 to 24.0 Vdc, 25 C); Table 1 is used per rule 3.
+- Table 1 header states `20 mA load`, but the `Vsat` row specifies `Vsat at 15 mA` (`isink=15mA`, 0.4 V max).
+- `SS41F` is factory tested at 25 C only (Table 1); `SS41G` is additionally tested at 125 C (Table 2, with wider over-temperature Bop/Brp limits).
+- `startup_time` (10 us) comes from the page 2 Notice box ("allowing 10 us after supply voltage has reached 3 V for the output voltage to stabilize").
+- `rate` is not printed; Table 1 lists rise time 0.5/1.5 us and fall time 0.2/1.5 us (typ/max at 4.5 Vdc).
+- In `case.csv` Figure 4, all dimensions are "for reference only" without tolerances except `3X 0.56 Max.` for lead width (vs `3X 0.38` nominal pin width and thickness).
+- Sensing element center is 1.74 mm below the top face and 0.45 mm inside the flat marked face (`41F / XXX`); south pole at marked face drives the open-collector output low.

@@ -1,0 +1,10 @@
+- Datasheet `SLVSCY6B` (December 2017, revised January 2020); Package Option Addendum dated `31-Oct-2025` (p.17); DBZ0003A drawing `4214838/F` dated `08/2024` (pp.21–22).
+- `source.csv` includes both `SOT-23 (DBZ)` orderables (`DRV5011ADDBZR` Active, `DRV5011ADDBZT` Obsolete); `DRV5011ADDBZR.A` is omitted as a `.A` suffix per forms.md §2, and DMR/LPG/YBH packages are omitted as different cases.
+- `DRV5011ADDBZR` marks `1AD` (p.17); TI recommends at least a 0.01 µF ceramic decoupling capacitor on `VCC` (p.3, p.7).
+- `limits.csv` `max` for `OUT` is `5mA`: Recommended Operating Conditions list `IO` `-5 mA` (sourcing) to `20 mA` (sinking); forms.md §4 takes the smaller amount of `IOH`/`IOL`.
+- `limits.csv` `amps` is `30mA`: Absolute Maximum Ratings list `IO` `-5 mA` to `30 mA`; forms.md §1.9 takes the larger magnitude.
+- `OUT` absolute max upper limit is `VCC + 0.3 V` (split into `absolute` low `-0.3V` and `over-supply` high `0.3V`, `counts_from=VCC`).
+- `OUT` recommended operating upper limit is `VCC` (entered as `-` per forms.md §4).
+- `RθJC(top)` is `128 °C/W` (p.5); no `RθJC(bot)` is printed and SOT-23 has no exposed pad, so `theta_jc_bottom` is `-`.
+- Hall element sits centered in SOT-23 top view (`±70 µm` / `±60 µm`, Figure 11, p.10); sensitive perpendicular to the top face (`through`, south pole positive drives `OUT` low).
+- No power dissipation (`watts`) or thermal shutdown specification is printed.

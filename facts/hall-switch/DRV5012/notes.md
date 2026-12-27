@@ -1,0 +1,8 @@
+- Revision is printed as `*` (Initial release, August 2017) on p. 2. Package addendum (p. 18) is dated 10-Nov-2025; package outline DMR0004A (4222825/B, p. 22–24) is dated 05/2022.
+- Package addendum (p. 18) lists `DRV5012AEDMRR` (Active, 3000 | LARGE T&R), `DRV5012AEDMRR.A` (excluded `.A` variant per rule), and `DRV5012AEDMRT` (Obsolete, qty `-`).
+- Thermal pad (EP, numbered 5 on p. 22–23) is labeled "No-connect" on p. 3 ("left floating or tied to ground", soldered for mechanical support), so listed as `no-connect`.
+- Pin-selectable sampling via `SEL`: values table records the first printed line (`SEL = Low`). `SEL = High` gives `fS` 1665 / 2500 / 4700 Hz and `tS` 0.21 / 0.4 / 0.6 ms (p. 5).
+- `supply_current` records `VCC = 5 V`, `SEL = Low` (typ 2 uA, no max); at `VCC = 5 V`, `SEL = High` typ is 160 uA; at `VCC = 3 V`, `SEL = Low` is 1.6 typ / 3.3 max uA and `SEL = High` is 153 typ / 370 max uA (p. 5).
+- `RθJC(top)` is 77 C/W (p. 4); no `RθJC(bot)` is printed, so `theta_jc_bottom` is `-`. No thermal shutdown or power dissipation (`watts`) rating is given.
+- Hall element is centered (±60 um) and 250 um ±50 um above bottom of package (p. 10, Fig. 12). Recommended VCC decoupling cap ≥0.1 uF (p. 16).
+- Recommended land pattern (p. 23) has an optional 0.2 mm dia. via in the center of pad 5.

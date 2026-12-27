@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Honeywell,,,,,-
+title,"Low-cost Digital Bipolar Hall-effect Sensor ICs, SS41F, SS41G",,,,,-
+document,32312814,,,,,-
+revision,A,,,,,-
+date,September 2015,,,,,-
+address,https://datasheet.lcsc.com/datasheet/pdf/17a6eb63e87c4fa9aa2380fbe50a503b.pdf,,,,,-
+sha256,da0f9050ede5fa1a38232a85f8bb28f091c99e0525631f3ea7b1106940299346,,,,,-
+pages,5,,,,,-
+number,SS41F,TO-92-flat,-40C..150C,bag 1000,-,4
+number,SS41G,TO-92-flat,-40C..150C,bag 1000,-,4
