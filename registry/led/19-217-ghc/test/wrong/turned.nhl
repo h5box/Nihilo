@@ -1,0 +1,19 @@
+// C026
+// Turned around it stays dark.
+use passive
+use led/19-217-ghc
+use world/bench-supply
+
+device Wrong {
+    net VIN 5V
+    net GND ground
+    d: N19217Ghc
+    d.K -- VIN
+    d.A -- r: Res(1k) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- VIN
+        s.N -- GND
+    }
+    board { test-points none }
+}

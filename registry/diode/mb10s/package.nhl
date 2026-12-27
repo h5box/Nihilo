@@ -1,0 +1,38 @@
+package "1.0.0"
+brief "Four diodes, 1000 V, 1.0 A, MBS; and 2 more"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: MDD, revision 2024A2.
+part Mb10s {
+    class diode
+    brief "MB10S, four diodes, 1000 V, 1.0 A, MBS; and 2 more"
+    param volts voltage at-least
+    catalog "mb10s.csv"
+    pin 1 PLUS passive
+    pin 2 MINUS passive
+    pin 3 AC1 passive
+    pin 4 AC2 passive
+    assumes "Through the highest forward voltages, which are all that the document has: a typical piece loses less."
+    assumes "How long it conducts backwards after it has carried current the document does not say: for the mains, not for a converter."
+    assumes "Two of its diodes are always in the way, and their heat is judged together."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The rated current holds up to 115 C at its case."
+    assumes "One forward voltage says nothing of the curve: `n` and `rs` are estimates."
+    assumes "It breaks down at 1.2 times the rated voltage, an estimate."
+    model {
+        diode up1 AC1 PLUS is 5.75e-10A n 1.8 rs 110mohm cj 13pF bv bv rbv 1ohm
+        diode up2 AC2 PLUS is 5.75e-10A n 1.8 rs 110mohm cj 13pF bv bv rbv 1ohm
+        diode down1 MINUS AC1 is 5.75e-10A n 1.8 rs 110mohm cj 13pF bv bv rbv 1ohm
+        diode down2 MINUS AC2 is 5.75e-10A n 1.8 rs 110mohm cj 13pF bv bv rbv 1ohm
+    }
+    rating { watts 1.4W; volts volts; amps 1.0A; peak-amps 35A; surge 8.3ms; theta-ja 85C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "MDD"; datasheet "https://en.microdiode.com/file/products/pdf/MDD-MB1S%20THRU%20MB10S%20MBS%20(5Omil)%20241017.pdf"
+    }
+    footprint "MBS" {
+        dual 4 pitch 2.4mm span 6mm pad 1.84mm x 1.2mm rect
+        pin1 -4.42mm 1.2mm
+    }
+    body 3.8mm x 4.7mm x 3mm color "#202020"
+}

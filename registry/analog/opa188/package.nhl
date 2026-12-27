@@ -1,0 +1,50 @@
+package "1.0.0"
+brief "One amplifier, 4 V to 36 V, SOT-23-5"
+
+use analog/op-amp
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SBOS642C, revision C, JANUARY
+// 2020.
+part Opa188 {
+    class other
+    brief "OPA188AIDBVR, one amplifier, 4 V to 36 V, SOT-23-5"
+    pin 1 OUT1 analog absolute -18V..
+    pin 2 VEE power-in operating -18V..0V
+    pin 3 IN1P analog supply VCC absolute -18.3V.. over-supply 0.5V
+    pin 4 IN1N analog supply VCC absolute -18.3V.. over-supply 0.5V
+    pin 5 VCC power-in operating 2V..36V absolute ..40V
+    param floor voltage 0V
+    param headroom voltage 1.5V
+    param least voltage 4V
+    param most voltage 36V
+    stimulus offset 0V -25uV..25uV "error at the inputs; above 0 it is as if the + input were higher"
+    need decoupling VCC 100nF within 5mm
+    need decoupling VEE 100nF within 5mm
+    need most-load OUT1 1nF by IN1N
+    assumes "All amplifiers of a case have the error that `offset` says, up to what the document allows at 25 C. The rest is typical at 25 C. `floor` and `headroom`: how far above the lower supply and below the upper one the inputs work; `least` and `most`: the supply from rail to rail."
+    assumes "An `absolute` of an input counts from ground here and from the lower supply in the document: it holds for the lowest VEE that `operating` has. The model tells an input that is too low for its own VEE."
+    assumes "The document gives no `absolute` of its outputs and inputs: here they go as low as the lowest VEE."
+    assumes "`operating` holds for each supply against ground: with VEE at ground VCC may have all of it, and the model looks at the sum."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "How far the output stays from the supplies is taken for a load on their middle; at which supply it was measured the document does not say: the highest, 36 V, is an estimate."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    model {
+        opamp amp1 IN1P IN1N OUT1 VCC VEE gain 6309573.444802 gbw 2MHz slew 800000 vos offset ib 160pA ohms 124ohm low 0V high 0V amps 16mA iq 450uA
+    }
+    behavior "analog/op-amp/opamp.c" { symbol opamp_model; supply VCC on 1.9V off 1.8V }
+    rating { watts 0.78W; theta-ja 158.8C/W; theta-jb 44.8C/W; junction ..150C; ambient -40C..125C; esd-hbm 1500V }
+    source {
+        maker "Texas Instruments"; mpn "OPA188AIDBVR"; lcsc "C140312"
+        cpl 180deg guessed
+        price 1.1589USD; price 1.031USD from 10; price 0.9097USD from 30
+        price 0.8212USD from 100; price 0.7835USD from 500; price 0.7655USD from 1000
+        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/opa188.pdf"
+    }
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

@@ -7,7 +7,6 @@ load-switch/TPS2553,values,item=off_delay,most=3ms,6
 load-switch/TPS22810,limits,what=absolute pin=VOUT,high=20V,4
 load-switch/TPS22810,limits,what=over-supply pin=VOUT,high=0.3V,4
 load-switch/TPS22810,limits,what=operating pin=EN/UVLO,low=0V high=18V,4
-load-switch/TPS22810,values,item=lockout_fall,typical=-,5
 load-switch/TPS22810,values,item=counts_from,typical=VIN,4
 buck-boost/TPS63030,values,item=lockout_rise,least=1.6V typical=1.8V most=2.0V,5
 gate-driver/UCC27524,values,item=supply_current,typical=0.7mA most=1mA,6

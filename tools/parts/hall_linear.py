@@ -19,7 +19,7 @@ def build(sheet, row):
     poles, follows = p.text("poles"), p.text("ratiometric")
     if poles not in ("both", "one") or follows not in ("yes", "no"):
         raise Missing("poles and ratiometric")
-    pins = p.pins()
+    pins = p.pins(("VCC", "OUT", "GND"))
     if sorted((name, kind) for name, kind, _ in pins) != [("GND", "ground"), ("OUT", "analog"), ("VCC", "power-in")]:
         raise Missing("a model for its pins: it knows VCC, OUT and GND")
     least, top, page = p.limit("operating", "VCC")

@@ -1,0 +1,29 @@
+// S003
+// A tenth more than it holds, while it is off.
+use passive
+use transistor/mmun2111l
+use world/bench-supply
+
+device Wrong {
+    net V1 27.5V
+    net V2 55V
+    net GND ground
+    q: Mmun2111l
+    q.C -- up: Res(1k) -- GND
+    q.B -- V2
+    q.E -- V2
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        s2: BenchSupply
+        s2.P -- V2
+        s2.N -- V1
+    }
+    board { test-points none }
+}
+
+scenario holds for 10ms {
+    set s1.volts 27.5V
+    set s2.volts 27.5V
+}

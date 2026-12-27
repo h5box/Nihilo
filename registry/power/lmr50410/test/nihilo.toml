@@ -1,0 +1,4 @@
+[device]
+name = "lmr50410-test"
+version = "0.1.0"
+hardware = "main.nhl"
