@@ -81,6 +81,15 @@ moments were 0, 250, 500 and 750 us, which all fall on the same phase of the 50 
 at the forms that are spoilt on purpose, line 5: for `joint24` half the resistance of the transistors, twice the delay of the relays that brake, 2 % of the current that is
 measured, 3 % less torque for an ampere, a message 2 ms late. Each has to be refused in one scenario at least.
 
+**From where a reading is counted.** A second thing was changed after a look, on 27 December, because two of these rules spoke against each other: a line may come 1 ms earlier or later, but
+the reading with the same number since the reset had to be the same, although the small form is 23 us ahead and its motor began to turn in another beat of that count. So readings are
+counted anew from each event. An event is what the firmware does to the bridge (on, off, braking) and what the scenario changes outside from one moment to the next (a wire, a
+short circuit, a load, a stop). The k-th reading after an event is held against the k-th after the same event in the four full runs: between the lowest and the highest of them, and one step
+beyond at either end, as before. No reading is excused because its neighbour would fit. The events have to be the same ones in the same order, and from what the scenario does to what the
+firmware answers it takes as many beats as in one of the four full runs. Before the first event it is counted from the reset, as before.
+That does not make the band wider, but it forgives a shift that was not forgiven before. Whether it forgives too much, two more spoilt forms of `joint24` have to show, and both have to be
+refused: a motor that begins two beats too late, and a coil with a tenth less inductance.
+
 ## In which order
 
 It goes into this week by a wish of the owner, 26 December. Until always means 17:30 UTC, in time for the merge.
