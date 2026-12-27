@@ -1,0 +1,21 @@
+item,value,case,ambient,packing,differs,page
+maker,Vishay General Semiconductor,,,,,1
+title,Surface-Mount Ultrafast Plastic Rectifier,,,,,1
+document,88586,,,,,1
+revision,01-Apr-2020,,,,,1
+date,01-Apr-2020,,,,,1
+address,https://www.vishay.com/docs/88586/es1.pdf,,,,,-
+sha256,d3afb866a1eab797ee173ea73fc29cb9f1818f402f0ea633c5b6f3ab05be7620,,,,,-
+pages,5,,,,,-
+number,ES1D,SMA,-,-,-,1
+number,ES1A,SMA,-,-,volts=50V,1
+number,ES1B,SMA,-,-,volts=100V,1
+number,ES1C,SMA,-,-,volts=150V,1
+number,ES1D-E3/61T,SMA,-,reel 1800,-,2
+number,ES1D-E3/5AT,SMA,-,reel 7500,-,2
+number,ES1DHE3_A/H,SMA,-,reel 1800,-,2
+number,ES1DHE3_A/I,SMA,-,reel 7500,-,2
+number,ES1D-M3/61T,SMA,-,reel 1800,-,2
+number,ES1D-M3/5AT,SMA,-,reel 7500,-,2
+number,ES1DHM3_A/H,SMA,-,reel 1800,-,2
+number,ES1DHM3_A/I,SMA,-,reel 7500,-,2

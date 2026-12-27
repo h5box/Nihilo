@@ -1,0 +1,17 @@
+item,least,typical,most,unit,condition,page
+diodes,-,2,-,x,-,2
+arrangement,-,series,-,-,-,2
+amps_temperature,-,-,-,-,-,-
+surge_time,-,-,10,ms,-,2
+forward,-,-,380,mV,if=1mA; pulsed tp<=300us delta<=0.02 Tamb=25C,3
+forward,-,-,500,mV,if=10mA; pulsed tp<=300us delta<=0.02 Tamb=25C,3
+forward,-,-,1,V,if=40mA; pulsed tp<=300us delta<=0.02 Tamb=25C,3
+forward_curve,-,0.31,-,V,if=1.2mA; Tamb=25C Fig. 1,3
+forward_curve,-,0.42,-,V,if=12mA; Tamb=25C Fig. 1,3
+reverse,-,-,1,uA,vr=30V tj=25C; Tamb=25C,3
+reverse,-,-,10,uA,vr=40V tj=25C; Tamb=25C,3
+reverse_curve,-,0.020,-,uA,tj=25C vr=8V; Tamb=25C Fig. 2,3
+reverse_curve,-,2.2,-,uA,tj=85C vr=8V; Tamb=85C closest to 100C Fig. 2,3
+capacitance,-,-,5,pF,vr=0V; f=1MHz Tamb=25C,3
+recovery,-,-,-,-,-,-
+theta_jl,-,-,-,-,-,-
