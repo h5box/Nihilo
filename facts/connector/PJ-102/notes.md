@@ -1,0 +1,9 @@
+- Rebranded from CUI Devices to Same Sky (Rev. 1.05, 09/12/2024); no separate document number or packing info is printed.
+- Barrel jack with 2.0 mm center pin (Ø6.5 mm barrel) and internal shunt switch; mating plug Ø5.5 mm, insertion depth 9.5 mm (no mating part number listed).
+- Schematic and PCB layout number three electrical terminals 1, 2, 3 (no ground or peg designations); entered as P1, P2, P3 (passive).
+- Terminals 1 and 2 lie on the centerline and terminal 3 is offset 4.70 mm sideways (so rows=2, first=-; span=4.70 mm, pitch=3.00 mm along the 14.40 mm axis).
+- No UL/IEC/VDE current ratings are listed (UL94V-0 is housing flammability only).
+- No PCB edge is drawn in the Top View layout, so edge is - (dashed housing front face to pins 2#, 3#, 1# is 7.70, 10.70, 13.70 mm; 10.70 is printed).
+- Recommended PCB Layout (Top View) shows three 1.00x1.60 mm slotted holes (3-1.00 and 3-1.60; 1# and 2# vertical, 3# horizontal) with no copper pad sizes.
+- On the PCB layout, an unexplained 3.00 dimension line spans horizontally outside slot 3# beyond the drawn 1.60 mm slot ends.
+- General tolerances on p. 2 (X ±0.50, X.X ±0.30, X.XX ±0.20, PCB ±0.05 mm) are not folded into untoleranced dimensions (9.00, 14.40, 11.00).
