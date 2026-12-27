@@ -1,0 +1,10 @@
+- Document is `SLLSEV1C` (Dec 2018); Package Option Addendum (pp.37-38) is dated 22-Dec-2026. `.A`, `.B`, and `G4` plating variants are omitted from `source.csv`.
+- `unit_load` is `-`: p.1/p.19 state "1/8 UL (up to 256 nodes)" for the family, but p.3 Device Comparison specifies 196 nodes for THVD155x (256 only for THVD151x) and p.8 bus input current at 12 V is 160 uA max for THVD155x (vs 125 uA for THVD151x).
+- `esd-hbm` uses the lowest pin group: +/-8 kV non-bus pins (p.6); bus terminals & GND are +/-30 kV HBM, +/-25 kV IEC air-gap, +/-18 kV IEC contact, +/-4 kV IEC EFT, CDM +/-1.5 kV, MM +/-200 V.
+- `watts` is `-`: Sec. 7.5 (p.7) only gives dynamic power dissipation at 5.5 V, TA=125 C (340 mW for RS-485 54 ohm load at 50 Mbps, 350 mW unterminated, 330 mW RS-422), not a 25 C package rating.
+- `junction_most` is `-`: TJ(max) is not listed in Abs Max (p.6); Recommended Operating Conditions (p.7) gives TJ=-40..150 C. `R` voltage is absent in Abs Max (only IO +/-24 mA).
+- `operating` for `D DE nRE` lists `0V,-` because VIH max is printed as `VCC` (p.7). `driver_common` typ is `VCC/2` (p.8). `receiver_fall` uses the widest VCM range (+/-15 V: -220 mV min; -7..+12 V is -200 mV).
+- `driver_enable` uses the `nRE = 0 V` (receiver on) row: 10/22 ns (p.9); with `nRE = VCC` (wakeup from standby) it is 2/4 us.
+- `D` has an internal pull-up resistor to VCC (no ohm value printed, p.15); `DE` has 2 Mohm pull-down and `nRE` has 2 Mohm pull-up (p.3).
+- `SOIC-8` land pattern (p.29) uses IPC-7351 Nominal (1.55x0.6 mm, 5.4 mm centers); HV/Isolation option is 1.4x0.6 mm, 5.5 mm centers. Note p.33 duplicates p.32 (DGK land pattern).
+- `THVD1550DGKR` has MSL Level-2-260C-1 YEAR (p.37), while `THVD1550DR` and other listed parts are Level-1-260C-UNLIM.

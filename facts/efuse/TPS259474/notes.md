@@ -1,0 +1,9 @@
+- `TPS259474LRPWR` is the OVLO + circuit-breaker + latch-off + PG/PGTH variant (p4 Table 4). `.A`/`.B` plating variants are omitted from `source.csv` (p68).
+- `IN` AMR min is `max(-15, VOUT - 21) V` (-40 to 125 C) and `OUT` AMR max is `min(28, VIN + 21) V` (p7). `DVDT`, `ITIMER`, `ILM`, and AMR `TJ` are marked "Internally Limited" (p7).
+- `theta-ja` uses the JEDEC 4-layer PCB without vias (`74.5 C/W`); custom 4-layer PCB with 8 thermal vias is `41.7 C/W`. Table 6.4 gives `ψJB` (`20`/`27.6 C/W`), not `RθJB`, so `theta_jb` is `-` (p8).
+- `reverse_threshold` is printed as `VIN - VOUT = -36.45 / -29.3 / -22.3 mV` (p10), entered as positive output-above-input `22.3 / 29.3 / 36.45 mV`.
+- `fault_low` records `PG` de-asserted low level at `isink=26uA` (0.67 typ, 1 max V); at `isink=242uA` it is 0.79 typ / 1 max V (also used for `max` on `PG`), and 0 V typ for `VIN > VUVP(R)`. `RFLT = 12.3 ohm` is for `TPS259470x` only.
+- `fast_trip` records scalable ratio `ISCGain = 201 %` (p10); fixed fast-trip `IFT = 22.2 A` (typ). `tRST = 110 ms` applies only to auto-retry `A` variants.
+- `slope_open` is `12.14 V/ms` at `VIN = 2.7 V` (first row, p11); `12 V` is `28.1 V/ms`, `23 V` is `44.78 V/ms`. Eq. 4 (p30): `CdVdt(pF) = 2000 / SR(V/ms)`.
+- `IQ(OFF)` (disabled, `VSD(F) < VEN < VUVLO(F)`) is 73/130 uA; `ISD` (`VEN < VSD(F)`) is 4.4/28.7 uA (p9).
+- `RPW0010A` HotRod QFN (pp. 72–73) has non-uniform pads: corner pads 1/4/7/10 are L-shaped (`0.25–0.35 mm` wide, land `0.3` x `0.65` wing), inner pads 2/3/8/9 are `0.2–0.3 mm` (land `0.25` x `0.6`), and `IN`/`OUT` bar pads 5/6 are `0.25–0.35 mm` wide (land `0.3` x `2.4`). Pitch is `0.45 mm` (center pair) and `0.475 mm` (outer pairs).

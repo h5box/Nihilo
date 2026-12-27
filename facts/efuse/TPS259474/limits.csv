@@ -1,0 +1,18 @@
+part,what,pin,low,high,page
+all,amps,,-,5.5A,8
+all,absolute,IN,-,28V,7
+all,absolute,OUT,-0.3V,28V,7
+all,over-supply,OUT,-,21V,7
+all,absolute,EN/UVLO OVLO PGTH PG,-0.3V,6.5V,7
+all,absolute,DVDT ITIMER ILM,-,-,-
+all,operating,IN,2.7V,23V,8
+all,operating,OUT,-,23V,8
+all,operating,EN/UVLO,-,5V,8
+all,operating,OVLO,0.5V,1.5V,8
+all,operating,PGTH PG,-,5V,8
+all,max,PG,-,242uA,10
+all,watts,,-,-,-
+all,theta-ja,,-,74.5C/W,8
+all,junction,,-40C,125C,8
+all,ambient,,-40C,125C,68
+all,esd-hbm,,-,2000V,7

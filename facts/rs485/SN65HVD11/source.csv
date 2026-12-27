@@ -1,0 +1,24 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SNx5HVD1x 3.3-V RS-485 Transceivers,,,,,1
+document,SLLS505P,,,,,1
+revision,P,,,,,1
+date,FEBRUARY 2022,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn65hvd11.pdf,,,,,-
+sha256,89e1879336986accf649e99ec4db64687a2e83e4cfe56adc00c2003289637980,,,,,-
+pages,37,,,,,-
+number,SN65HVD11DR,SOIC-8,-40C..85C,reel 2500,-,27
+number,SN65HVD12DR,SOIC-8,-40C..85C,reel 2500,data_rate=1Mbit/s,27
+number,SN65HVD10D,SOIC-8,-40C..85C,-,data_rate=32Mbit/s unit_load=0.5,27
+number,SN65HVD10DR,SOIC-8,-40C..85C,reel 2500,data_rate=32Mbit/s unit_load=0.5,27
+number,SN65HVD10QD,SOIC-8,-40C..125C,-,data_rate=32Mbit/s unit_load=0.5,27
+number,SN65HVD10QDR,SOIC-8,-40C..125C,reel 2500,data_rate=32Mbit/s unit_load=0.5,27
+number,SN65HVD11D,SOIC-8,-40C..85C,-,-,27
+number,SN65HVD11QD,SOIC-8,-40C..125C,-,-,27
+number,SN65HVD11QDR,SOIC-8,-40C..125C,reel 2500,-,27
+number,SN65HVD12D,SOIC-8,-40C..85C,-,data_rate=1Mbit/s,27
+number,SN75HVD10D,SOIC-8,0C..70C,-,data_rate=32Mbit/s unit_load=0.5,27
+number,SN75HVD10DR,SOIC-8,0C..70C,-,data_rate=32Mbit/s unit_load=0.5,27
+number,SN75HVD11D,SOIC-8,0C..70C,-,-,28
+number,SN75HVD12D,SOIC-8,0C..70C,-,data_rate=1Mbit/s,28
+number,SN75HVD12DR,SOIC-8,0C..70C,-,data_rate=1Mbit/s,28
