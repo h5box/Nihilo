@@ -1,0 +1,10 @@
+- Page 1 schematic and page 6 footprint have 3 pads (1 and 3 anode, numbered tab 4 cathode); short center stub lead 2 on CASE 369C top view has no footprint pad and is omitted from pins.csv/case.csv.
+- Page 1 Mechanical Characteristics still says "Shipped 75 Units Per Plastic Tube", stale after Rev. 15 removed discontinued tube OPNs; Ordering Information lists only reel 2500.
+- SBRD8835LT4G-VF01 is the automotive AEC-Q101 / PPAP-capable variant of MBRD835LT4G with identical electrical ratings; page 1 also lists ESD Machine Model = C (> 400 V).
+- Page 2 Electrical Characteristics tests VF and IR at TC (not TJ), pulse width 300 us, duty cycle <= 2%. IFSM is stated as "halfwave, single phase, 60 Hz" (= 8.3 ms); Tstg/operating case range is -65 to +150 C (no ambient range given).
+- Page 2 thermal resistance RthetaJA = 80 C/W is on the minimum recommended pad size; RthetaJC = 2.8 C/W is recorded under theta_jl. No steady-state watts rating at 25 C ambient is printed.
+- Page 3 misprints: Figure 1 y-axis unit is printed as "mA" instead of "AMPS", and Figure 3 x-axis label is printed as "VF" instead of "VR".
+- Figure 4 (page 3) has two gridlines below the 0.01 mA decade line (0.008, 0.009); values at VR = 7 V were read from the true log decade lines (0.01 at bottom major gap).
+- Junction capacitance is only shown as a curve in Figure 5 (page 4), not in any table, so capacitance is `-`.
+- Embedded package outline 98AON10527D Issue L (pages 6-7) is dated 24 AUG 2026 while datasheet Rev. 15 is dated December, 2025. Z (3.93 mm min) is the under-body thermal pad length; L3 (0.89-1.27 mm) is tab protrusion.
+- Recommended footprint (page 6) prints 6.17 mm outer span across pads 1 & 3 and 1.60 mm pad width, not land_pitch, land_centres, or land_outer.
