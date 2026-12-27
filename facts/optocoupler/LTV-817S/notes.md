@@ -1,0 +1,8 @@
+Source is DS-70-96-0016 Rev. Q (12/05/2018) from chipdip.ru (Arrow copy); Lite-On's optoelectronics.liteon.com WAF rejected robots.txt and tme.eu Rev. U hit a Cloudflare challenge, while DS70-2012-0051 Rev. J exists on Lite-On's site but could not be fetched.
+LTV-817S-TA1-C is not printed verbatim; it follows the p17 naming rule (S = SMD, TA1 = reel 1000 per p6, C = CTR rank 200-400% per p11) without the optional -G halogen-free suffix; LTV-817S-TA1-A-G and LTV817STA1A-V-G (VDE option) are printed examples on p17.
+Topr for LTV-817 is -55 to +110 C in Rev. Q (p9), versus -30 to +100 C for LTV-827/847 and -30 to +110 C in the older DS70-2012-0050 Rev. B (2013) sheet.
+No Tj(max) (junction), working_voltage, common_mode (CMTI), or creepage is printed (only RthJ-A = 325 C/W, RthJ-C = 200 C/W, Tstg = -55 to +125 C, and 7.62 +/- 0.3 mm lead-shoulder span).
+isolation (Viso = 5000 Vrms, AC 1 min, p9) is a single-column rating placed in typical per rule 1.4; light_reverse (VR = 6 V abs max, p9) is placed in most. Input also allows IFP = 1 A (100 us, 100 Hz) and P = 70 mW; output PC = 150 mW, VECO = 6 V; ESD MM 2000 V sits beside HBM 8000 V (p2).
+Table 4.2 (p10) lists unranked CTR 50-600% (used on unranked source.csv rows), while values.csv transfer uses rank C (200-400%, p11); fc = 80 kHz typ (VCE = 5 V, IC = 2 mA, RL = 100 ohm, -3 dB, p10) and tr/tf use VCE = 2 V (trailing comma typo in Rev. Q p10).
+light_curve from Fig. 4 (p12, TA = 25 C) reads 1.25 V at 20 mA, slightly above Table 4.2's 1.2 V typ (1.4 V max).
+case.csv height is - because p3 gives body thickness (3.5 +/- 0.5 mm) and standoff (0.35 +0.25/-0.30 mm) separately with no seated height; land_outer and land_inner are not printed on p16.

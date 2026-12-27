@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Toshiba,,,,,1
+title,Photocouplers GaAlAs Infrared LED & Photo IC,,,,,1
+document,-,,,,,-
+revision,5.0,,,,,1
+date,2015-11-02,,,,,1
+address,https://uploadcdn.oneyac.com/attachments/files/brand_pdf/toshiba/33/45/TLP2361TPLET.pdf,,,,,-
+sha256,e5b054e53c5f6d2b890e5887c66c10315d8b2129984c6655eff3fa831ca69afb,,,,,-
+pages,17,,,,,-
+number,"TLP2361(TPL,E",SO6,-40C..125C,-,-,1
+number,"TLP2361(V4-TPL,E(O",SO6,-40C..125C,-,-,12

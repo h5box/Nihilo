@@ -1,0 +1,12 @@
+case,pad,x,y,width,height,drill,page
+micro-usb-b-ra,1,0,0,0.4,1.35,-,B1
+micro-usb-b-ra,2,0.65,0,0.4,1.35,-,B1
+micro-usb-b-ra,3,1.3,0,0.4,1.35,-,B1
+micro-usb-b-ra,4,1.95,0,0.4,1.35,-,B1
+micro-usb-b-ra,5,2.6,0,0.4,1.35,-,B1
+micro-usb-b-ra,M1,-1.9,-2.675,1.8,1.9,0.6x1.3,B1
+micro-usb-b-ra,M2,0.3,-2.675,1.5,1.9,-,B1
+micro-usb-b-ra,M3,2.3,-2.675,1.5,1.9,-,B1
+micro-usb-b-ra,M4,4.5,-2.675,1.8,1.9,0.6x1.3,B1
+micro-usb-b-ra,M5,-1.2,0.025,1.45,1.45,0.85,B1
+micro-usb-b-ra,M6,3.8,0.025,1.45,1.45,0.85,B1

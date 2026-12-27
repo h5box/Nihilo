@@ -1,0 +1,40 @@
+part,item,least,typical,most,unit,condition,page
+ISO1540DR,forward,-,0,-,x,-,20
+ISO1541DR,forward,-,1,-,x,-,20
+all,back,-,0,-,x,-,20
+ISO1540DR,both_ways,-,2,-,x,-,20
+ISO1541DR,both_ways,-,1,-,x,-,20
+all,rest_level,-,-,-,-,-,-
+all,data_rate,-,-,1,Mbit/s,-,22
+all,delay,-,31,62,ns,vcc=4.5V..5.5V; tPLH1-2 first printed,12
+all,distortion,-,38,80,ns,-; PWD1-2 at vcc=4.5V..5.5V,12
+all,output_low,570,-,800,mV,isink=0.5mA..3.5mA; VOL1 side 1,10
+all,output_high,-,-,-,-,isource=-,-
+ISO1540DR,current_1,-,3.1,7.2,mA,rate=-; DC all low vcc=4.5V..5.5V,11
+ISO1541DR,current_1,-,2.8,6.2,mA,rate=-; DC all low vcc=4.5V..5.5V,11
+all,current_2,-,2.3,6.8,mA,rate=-; DC all low vcc=4.5V..5.5V,11
+all,common_mode,25,50,-,kV/us,-,10
+all,isolation,-,2500,-,V,-,8
+all,working_voltage,-,-,300,V,-; CSA 62368-1 rms,9
+all,creepage,4,-,-,mm,-,8
+ISO1540DR,input_high,0.7,-,-,xVCC,pin=SDA1/SCL1 vcc=-,6
+ISO1540DR,input_high,0.7,-,-,xVCC,pin=SDA2/SCL2 vcc=-,6
+ISO1541DR,input_high,0.7,-,-,xVCC,pin=SDA1/SCL1 vcc=-,6
+ISO1541DR,input_high,0.7,-,-,xVCC,pin=SDA2 vcc=-,6
+ISO1540DR,input_low,-,-,0.5,V,pin=SDA1/SCL1 vcc=-,6
+ISO1540DR,input_low,-,-,0.3,xVCC,pin=SDA2/SCL2 vcc=-,6
+ISO1541DR,input_low,-,-,0.5,V,pin=SDA1/SCL1 vcc=-,6
+ISO1541DR,input_low,-,-,0.3,xVCC,pin=SDA2 vcc=-,6
+all,input_rise,-,-,-,-,pin=- vcc=-,-
+all,input_fall,-,-,-,-,pin=- vcc=-,-
+all,input_ohms,-,-,-,-,pin=-,-
+all,input_pull,-,-,-,-,pin=-,-
+all,input_current,-,0.01,10,uA,pin=SDA1/SCL1/SDA2/SCL2,10
+all,theta_jb,-,55.3,-,C/W,-,7
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,6
+all,shutdown_temperature,139,-,197,C,-,6
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,VCC1,-,-,pin=SDA1/SCL1,6
+all,counts_from,-,VCC2,-,-,pin=SDA2/SCL2,6

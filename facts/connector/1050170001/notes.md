@@ -1,0 +1,10 @@
+- Main PDF is Molex's generated datasheet (09/18/2019) from Distrelec; `SD-105017-001` rev F (2012/12/10, orig 2008/01/23) from LCSC is document B.
+- `molex.com` reset connections, so `PS-105017-001` and `PK-105017-001` were not fetched; `contact_ohms`, `withstand`, and reel qty are `-` (`Embossed Tape on Reel`, qty omitted).
+- Main PDF prints `1050170001`, while `SD-105017-001` prints `105017-0001` and references `SD-105017-001-000` in the main PDF.
+- Sheet B2 draws `105017-1001` (flangeless, 3.8 um matte tin shell, no PCB pattern), excluded as a different case.
+- Power contacts are rated 1.8 A and signal contacts 1.0 A; `amps` takes the smallest (1.0 A). `volts` is printed as `30V AC (RMS)`.
+- `cycles` is 10000 in `most` because the PDF labels it `Durability (mating cycles max)`. `ratings` is `-` (UL E107635 listed without ratings).
+- `mount` is `surface` per the datasheet; the 5 signal contacts and 2 front-inner shell pads are SMT, while the 4 outer/rear shell legs are through-hole.
+- PCB layout (pB1) is top view with front opening down, `PIN 1` left; origin at pin 1 center. `edge` is `-` (unprinted; sums to 4.125 mm with 0.70 mm overhang).
+- Slotted shell pads `M1`/`M4` copper centers are at x=-1.9 and 4.5 (`1.8x1.9` from 8.20 outer / 4.60 inner); their `0.6x1.3` slots sit 0.30 mm outward at x=-2.2 and 4.8 (7.00 span).
+- `body_across` is `5.00±0.30` (shell plus rear plastic block); metal shell alone is 4.7 mm. Flared front flange is 8.0 REF wide and 2.9 REF tall.
