@@ -631,25 +631,25 @@ tvs/PESD5V0S1BA,source.csv,"PESD5V0S1BA,115",
 tvs/PESD5V0S1BA,values.csv,dynamic_ohms,
 tvs/RCLAMP0524P,source.csv,revision,
 tvs/RCLAMP0524P,case.csv,tab_width,
-tvs/SM8S,case.csv,below_along,
-tvs/SM8S,case.csv,tab_width,
-tvs/SM8S,case.csv,tab_length,
-tvs/SM8S,case.csv,land_outer,
-tvs/SM8S,case.csv,land_inner,
-tvs/SM8S,case.csv,land_length,
-tvs/SM8S,case.csv,land_width,
-tvs/SM8S,case.csv,land_below_across,
-tvs/SM8S,case.csv,land_below_along,
-tvs/SM8S,lands.csv,pads,
-tvs/SP0503BAHT,pins.csv,pad 2,
-tvs/SP0503BAHT,pins.csv,pad 3,
-tvs/SP0503BAHT,pins.csv,pad 4,
-tvs/SP0503BAHT,values.csv,dynamic_ohms,
-tvs/SP0503BAHT,case.csv,tab_width,
-tvs/SP0503BAHT,lands.csv,pad 1,
-tvs/SP0503BAHT,lands.csv,pad 2,
-tvs/SP0503BAHT,lands.csv,pad 3,
-tvs/SP0503BAHT,lands.csv,pad 4,
+tvs/SM8S,case.csv,below_along,confirmed
+tvs/SM8S,case.csv,tab_width,confirmed
+tvs/SM8S,case.csv,tab_length,confirmed
+tvs/SM8S,case.csv,land_outer,confirmed
+tvs/SM8S,case.csv,land_inner,confirmed
+tvs/SM8S,case.csv,land_length,confirmed
+tvs/SM8S,case.csv,land_width,confirmed
+tvs/SM8S,case.csv,land_below_across,confirmed
+tvs/SM8S,case.csv,land_below_along,confirmed
+tvs/SM8S,lands.csv,pads,confirmed
+tvs/SP0503BAHT,pins.csv,pad 2,confirmed
+tvs/SP0503BAHT,pins.csv,pad 3,confirmed
+tvs/SP0503BAHT,pins.csv,pad 4,confirmed
+tvs/SP0503BAHT,values.csv,dynamic_ohms,confirmed
+tvs/SP0503BAHT,case.csv,tab_width,confirmed
+tvs/SP0503BAHT,lands.csv,pad 1,confirmed
+tvs/SP0503BAHT,lands.csv,pad 2,confirmed
+tvs/SP0503BAHT,lands.csv,pad 3,confirmed
+tvs/SP0503BAHT,lands.csv,pad 4,confirmed
 tvs/TPD4E001,pins.csv,pad 5,
 mosfet/BSC028N06NS,source.csv,revision,confirmed
 mosfet/BSC028N06NS,limits.csv,peak-amps,confirmed
@@ -979,13 +979,13 @@ op-amp/OPA189,values.csv,OPA189IDBVR: counts_from,confirmed
 op-amp/OPA189,values.csv,counts_from,confirmed
 op-amp/OPA189,values.csv,OPA2189IDR: offset_drift,corrected
 op-amp/OPA189,values.csv,OPA2189IDR: counts_from,confirmed
-op-amp/OPA192,pins.csv,OPA192IDBVR: pad 3,
-op-amp/OPA192,pins.csv,OPA192IDBVR: pad 4,
-op-amp/OPA192,pins.csv,OPA2192IDR: pad 2,
-op-amp/OPA192,pins.csv,OPA2192IDR: pad 3,
-op-amp/OPA192,pins.csv,OPA2192IDR: pad 5,
-op-amp/OPA192,pins.csv,OPA2192IDR: pad 6,
-op-amp/OPA192,limits.csv,OPA192IDBVR: over-supply,
-op-amp/OPA192,limits.csv,OPA2192IDR: over-supply,
-op-amp/OPA192,values.csv,OPA192IDBVR: counts_from,
-op-amp/OPA192,values.csv,OPA2192IDR: counts_from,
+op-amp/OPA192,pins.csv,OPA192IDBVR: pad 3,confirmed
+op-amp/OPA192,pins.csv,OPA192IDBVR: pad 4,confirmed
+op-amp/OPA192,pins.csv,OPA2192IDR: pad 2,confirmed
+op-amp/OPA192,pins.csv,OPA2192IDR: pad 3,confirmed
+op-amp/OPA192,pins.csv,OPA2192IDR: pad 5,confirmed
+op-amp/OPA192,pins.csv,OPA2192IDR: pad 6,confirmed
+op-amp/OPA192,limits.csv,OPA192IDBVR: over-supply,confirmed
+op-amp/OPA192,limits.csv,OPA2192IDR: over-supply,confirmed
+op-amp/OPA192,values.csv,OPA192IDBVR: counts_from,confirmed
+op-amp/OPA192,values.csv,OPA2192IDR: counts_from,confirmed
