@@ -81,6 +81,37 @@ moments were 0, 250, 500 and 750 us, which all fall on the same phase of the 50 
 at the forms that are spoilt on purpose, line 5: for `joint24` half the resistance of the transistors, twice the delay of the relays that brake, 2 % of the current that is
 measured, 3 % less torque for an ampere, a message 2 ms late. Each has to be refused in one scenario at least.
 
+**From where a reading is counted.** A second thing was changed after a look, on 27 December, because two of these rules spoke against each other: a line may come 1 ms earlier or later, but
+the reading with the same number since the reset had to be the same, although the small form is 23 us ahead and its motor began to turn in another beat of that count. So readings are
+counted anew from each event. An event is what the firmware does to the bridge (on, off, braking) and what the scenario changes outside from one moment to the next (a wire, a
+short circuit, a load, a stop). The k-th reading after an event is held against the k-th after the same event in the four full runs: between the lowest and the highest of them, and one step
+beyond at either end, as before. No reading is excused because its neighbour would fit. The events have to be the same ones in the same order, and from what the scenario does to what the
+firmware answers it takes as many beats as in one of the four full runs. Before the first event it is counted from the reset, as before.
+That does not make the band wider, but it forgives a shift that was not forgiven before. Whether it forgives too much, two more spoilt forms of `joint24` have to show, and both have to be
+refused: a motor that begins two beats too late, and a coil with a tenth less inductance.
+
+**What the full run makes of itself.** A third change, and the last one, on 27 December: the simulation had put four more full runs, all events 131, 394, 656 and 919 us later, in the place
+of the small form, and the comparison refused each of them as well. As soon as the motor turns, 0.6 of a step of noise goes through the control into the current, and two draws of
+noise cannot be held against each other reading by reading. So for a board with a bridge:
+
+- Numbers, which are the readings and what a message or a text says of them, are compared with the noise switched off in both forms. That the noise of the small form is the same
+  function of the same size is a test of its own. Promises, words, order, moments, the torque and the current of the supply are compared with the noise on, as before.
+- The four more full runs are the measure. From the first pulse of the bridge on, counted over all pins and all four moments together, twice as many readings of the small runs may
+  lie beyond the range of the four full runs and one step as readings of the measuring runs do, and none more than one step farther out than the farthest of those. Where the
+  measuring runs have none, the small ones may have none. The same holds for the numbers in messages, a step being the last digit. The report shows both counts, so that everybody sees how sharp
+  the comparison is.
+- Before the first pulse, and for boards without a bridge, nothing of this holds.
+
+**Three things that the table did not say,** written down on 27 December after a look at 27 boards that the author of the small form has never seen:
+
+- A converter is a converter wherever it sits. What an INA226 or an ADS1115 sends over its bus is a reading like one of the controller's own, and is held to the same step.
+- A line that begins with `env:` is said by the simulation about the circuit, not by the firmware, and no firmware can read it. It has to come in both forms, with the same words in the same
+  place. Its numbers, such as the volts per millisecond at which a supply comes, are held to 5 %, as the current of the supply is.
+- Two currents of a supply or of a cell that are less than 1 uA apart are the same. That is no word about a battery that has to last for years: what it lasts is judged in the full run.
+
+"Twice" and "one step" were written down before anybody had seen a run without noise. If one of the seven spoilt forms gets through, this comparison is void and the small form of
+`joint24` counts as not proven. It is not changed once more: what is red then is told as red.
+
 ## In which order
 
 It goes into this week by a wish of the owner, 26 December. Until always means 17:30 UTC, in time for the merge.

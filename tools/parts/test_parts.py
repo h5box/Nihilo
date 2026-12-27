@@ -18,8 +18,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import case  # noqa: E402
 import parts  # noqa: E402
+from logic import level, line_through  # noqa: E402
 from package import stocked  # noqa: E402
-from sheet import Missing, Open, Product, Sheet, number, si  # noqa: E402
+from sheet import Missing, Open, Product, Sheet, Trouble, fill, number, si  # noqa: E402
 
 EXAMPLES = os.path.join(HERE, "examples")
 SHOP = parts.table(os.path.join(EXAMPLES, "shop.csv"))
@@ -157,6 +158,51 @@ class Tables(unittest.TestCase):
                 self.assertEqual([(round(p[1], 6), round(p[2], 6) + 0.0) for p in pads], [(sign, 0), (-sign, 0)])
                 # A pad that was drawn upright lies across after a quarter.
                 self.assertEqual(tuple(pads[0][3:5]), (1, 2) if rows[0][1] == rows[1][1] else (2, 1))
+
+    def test_the_lower_end_of_what_counts_from_another_pin_may_stay_open(self):
+        with Changed("step-down/DOWN2", "limits.csv", "over-supply,BST,-,6V", "over-supply,BST,?,6V") as home:
+            self.assertIn("over-supply 6V", written(home)["package.nhl"])
+        with self.assertRaises(Open), Changed("step-down/DOWN2", "limits.csv", "over-supply,BST,-,6V", "over-supply,BST,-,?") as home:
+            written(home)
+
+    def test_a_network_at_comp_needs_both_slopes(self):
+        for item in ("amplifier_gm,-,300uA/V", "power_gm,-,8A/V"):
+            with self.assertRaises(Missing), Changed("step-down/COMP2", "values.csv", "all,%s,-,-,2" % item, "") as home:
+                written(home)
+
+    def test_levels_as_shares_name_their_supply(self):
+        self.assertIn("pin 3 EN input supply IN vih 0.7 vil 0.3", written(os.path.join(EXAMPLES, "reference", "SHARE25"))["package.nhl"])
+
+    def test_a_level_at_one_supply_is_no_share_of_it(self):
+        # In volts at 12 V alone: nothing says that it moves with the supply. A share is one at any supply.
+        self.assertEqual(level("vih", line_through([(12.0, 2.2), (12.0, 2.2)], True)), "vih 2.2V")
+        self.assertEqual(level("vil", line_through([(12.0, 0.8)], False)), "vil 800mV")
+        with Changed("gate-driver/HALF100", "values.csv", "all,input_high,2.2V,-,-,vcc=8V..14V,2", "all,input_high,0.7xVCC,-,-,vcc=12V,2") as home:
+            self.assertIn("pin 5 HI input supply VDD vih 0.7 vil 800mV", written(home)["package.nhl"])
+
+    def test_what_was_looked_up_fills_open_cells_only(self):
+        rows = [{"item": "on_delay", "least": "-", "typical": "?", "most": "3ms", "page": "6"}]
+        entry = {"at": "item=on_delay", "is": "typical=2ms", "page": "7"}
+        fill(rows, entry)
+        self.assertEqual((rows[0]["typical"], rows[0]["most"], rows[0]["page"]), ("2ms", "3ms", "7"))
+        for wrong in ({"at": "item=on_delay", "is": "most=4ms"}, {"at": "item=off_delay", "is": "most=4ms"}, {"at": "item=on_delay", "is": "mots=4ms"}):
+            with self.assertRaises(Trouble):
+                fill(rows, dict(wrong, page="7"))
+        # Two readers have meanwhile read the same.
+        fill(rows, entry)
+        fill(rows, {"at": "+ item=off_delay", "is": "most=4ms", "page": "8"})
+        self.assertEqual(rows[1], {"part": "all", "item": "off_delay", "least": "-", "typical": "-", "most": "4ms", "page": "8"})
+
+    def test_which_way_a_phase_drives_is_not_guessed(self):
+        with self.assertRaises(Missing), Changed("h-bridge/BRIDGE3", "values.csv", "all,phase_forward,-,low,-,-,2\n", "") as home:
+            written(home)
+        for name, ahead in (("BRIDGE3", 0), ("BRIDGE4", 1)):
+            self.assertIn("param ahead number %d" % ahead, written(os.path.join(EXAMPLES, "h-bridge", name))["package.nhl"])
+
+    def test_the_legs_of_a_shell_have_no_say_where_the_middle_is(self):
+        text = written(os.path.join(EXAMPLES, "connector/SHELL4"))["package.nhl"]
+        for pad in ("pad 1 rect 0.6mm x 1.5mm at -1.5mm 0mm", "pad 4 rect 0.6mm x 1.5mm at 1.5mm 0mm", "hole 0.8mm at 0mm -3mm"):
+            self.assertIn(pad, text)
 
     def test_what_a_hand_has_written_stays(self):
         with tempfile.TemporaryDirectory() as room:

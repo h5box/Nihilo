@@ -1,0 +1,4 @@
+[device]
+name = "s-xh-test"
+version = "0.1.0"
+hardware = "main.nhl"

@@ -1,0 +1,28 @@
+// C004
+// A tenth more than its supply bears.
+use passive
+use world/bench-supply
+use gate-driver/ucc27524
+
+device Wrong {
+    net MAIN 22V
+    net V5 5V
+    net GND ground
+    u: Ucc27524
+    u.VDD -- MAIN
+    u.GND -- GND
+    u.EP -- GND
+    u.ENA -- V5
+    u.ENB -- V5
+    u.INA -- GND
+    u.INB -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        five: BenchSupply
+        five.P -- V5
+        five.N -- GND
+    }
+    board { test-points none }
+}

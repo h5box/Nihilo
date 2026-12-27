@@ -69,12 +69,11 @@ class Part:
         if low or high:
             out += " absolute %s..%s" % (low or "", high or "")
             self.limits.append(("absolute", shown or pin, low or "", high or "", page))
-        _, over, page = self.product.limit("over-supply", pin)
-        if over and not low:
-            out = " absolute -0.3V..%s" % (high or "")
+        _, over, page = self.product.limit("over-supply", pin, top=True)
+        if over and not low and not high:
+            out = " absolute -0.3V.."
             self.estimate("That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate.")
-            if not high:
-                self.limits.append(("absolute", shown or pin, "", "", "-"))
+            self.limits.append(("absolute", shown or pin, "", "", "-"))
         if over:
             out += " over-supply " + over
             self.limits.append(("over-supply", shown or pin, "", over, page))
@@ -96,6 +95,10 @@ class Part:
     def rate_as_read(self, *names):
         for what in names:
             low, high, page = self.product.limit(what)
+            most = self.product.limit("junction")[1]
+            if what == "ambient" and high and most and number(high) > number(most):
+                self.notes.append("The document has %s for the air, more than its junction may have: here it is that of the junction." % words(high))
+                high = most
             if what in ("junction", "ambient"):
                 self.rate(what, "%s..%s" % (low or "", high or "") if low or high else None, page)
             else:

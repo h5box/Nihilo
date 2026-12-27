@@ -1,0 +1,10 @@
+part,pad,name,kind
+Drv8838,1,VM,power-in
+Drv8838,2,OUT1,passive
+Drv8838,3,OUT2,passive
+Drv8838,4,GND,ground
+Drv8838,5,EN,input
+Drv8838,6,PH,input
+Drv8838,7,nSLEEP,input
+Drv8838,8,VCC,power-in
+Drv8838,EP,EP,ground

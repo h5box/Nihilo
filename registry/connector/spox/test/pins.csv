@@ -1,5 +1,8 @@
 # HCTL, HC-5264-NAW, revision A: the drawing of the board
-pad,name,kind
-1,P1,passive
-2,P2,passive
-3,P3,passive
+part,pad,name,kind
+Spox3,1,P1,passive
+Spox3,2,P2,passive
+Spox3,3,P3,passive
+SpoxServo,1,SIGNAL,passive
+SpoxServo,2,VCC,passive
+SpoxServo,3,GND,passive

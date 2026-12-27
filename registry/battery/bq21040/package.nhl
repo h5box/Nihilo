@@ -1,0 +1,67 @@
+package "1.0.0"
+brief "4.2 V, 800 mA, SOT-23-6"
+
+use model/cell-charger
+use model/charger
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLUSCE2D, revision D, APRIL
+// 2016-REVISED JANUARY 2019.
+part Bq21040 {
+    class other
+    brief "BQ21040DBVR, 4.2 V, 800 mA, SOT-23-6"
+    pin 1 TS analog absolute -0.3V..7V required
+    pin 2 OUT power-out operating 0V..4.23V absolute -0.3V..7V
+    pin 3 CHG open-drain drive 80ohm absolute -0.3V..7V optional
+    pin 4 ISET analog absolute -0.3V..7V required
+    pin 5 GND ground
+    pin 6 VIN power-in operating 4.45V..6.45V absolute -0.3V..30V
+    param full voltage 4.2V
+    param again voltage 4.105V
+    param slow voltage 2.5V
+    param slow_share number 0.2
+    param end_share number 0.1
+    param amp_ohms number 540
+    param prog_volts voltage 1V
+    param most_ohms resistance 33.8kohm
+    param least_ohms resistance 662ohm
+    param out_ohms resistance 30mohm
+    param theta number 130.8
+    param less_from number 125
+    param busy current 1mA
+    param idle current 500uA
+    param cold number 1.25
+    param hot number 0.275
+    param shares number 0
+    need decoupling VIN 1uF within 10mm
+    need decoupling OUT 1uF within 10mm
+    assumes "Left out: the current out of TS; the voltage there is what the board makes of it."
+    assumes "Left out: that it gives up after 36000 s."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Left out: that TS held low switches it off. Here TS only has its resistor of 10 kohm or its thermistor, and the charger runs with the supply."
+    assumes "That it gives nothing any more 10 K above 125 C is an estimate."
+    assumes "Estimates: 1 V at ISET with its full current, 30 mohm in its output, 0.1 V that the input has to be above the cell, and that the slow charge ends a fiftieth of the voltage higher than it begins."
+    assumes "A resistor at ISET of more than fifty times the smallest one counts as none, an estimate."
+    assumes "What it takes when the cell is full is an estimate, half of what it takes while it charges."
+    model {
+        ldo pass VIN OUT GND enable volts 4.2V dropout_ohms 650mohm limit 0.01A iq 0A en_volts 1V out_ohms 30mohm line 0
+        supply run enable GND volts 0V ohms 1kohm
+        supply prog ISET GND volts 0V ohms 1kohm
+        load rest VIN GND amps 500uA volts_min 0.5V
+        load leak OUT GND amps 1uA volts_min 0.5V
+    }
+    behavior "model/cell-charger/charge.c" { symbol cell_charger_model; supply VIN on 3.3V off 3.07V }
+    rating { watts 0.76W; amps 0.8A; theta-ja 130.8C/W; theta-jb 45.5C/W; junction 0C..125C; ambient 0C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "BQ21040DBVR"; lcsc "C202311"
+        cpl 180deg guessed
+        price 0.368USD; price 0.299USD from 50; price 0.2694USD from 150
+        price 0.2325USD from 500; price 0.2036USD from 3000; price 0.1938USD from 6000
+        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/bq21040.pdf"
+    }
+    footprint "SOT-23-6" {
+        dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

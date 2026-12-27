@@ -1,0 +1,6 @@
+part,pad,name,kind
+Tps3840,1,nRESET,open-drain
+Tps3840,2,VDD,power-in
+Tps3840,3,GND,ground
+Tps3840,4,nMR,input
+Tps3840,5,CT,analog

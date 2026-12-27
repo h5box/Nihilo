@@ -68,6 +68,7 @@ device Gripper {
     mcu.adc(servo_volts) -- csv: Cap(10nF) -- GND
 
     // ---- the servos' wire: a transistor keeps 12 V on it away from the controller
+    // Not to be built: ground and signal of the servos' plug are exchanged here (row 304). examples/blind/gripper-board has them right.
     bus: Spox3
     bus.P1 -- GND
     bus.P2 -- VSERVO

@@ -3,6 +3,8 @@
 use crate::beds::{self, Bed};
 use crate::check::checked;
 use crate::stages::{currents_of, laid_out, unplayed};
+use crate::steps::{self, Drawn};
+use crate::words::{Table, Words};
 use crate::{Context, Done, Outcome, bones, frame, openings, pieces, prints};
 use nihilo_fab::{LayoutOptions, OwnSolid};
 use nihilo_ir::assembly::{AssemblySpec, Step};
@@ -26,6 +28,11 @@ pub struct Solids {
     #[serde(default)]
     #[schemars(with = "Option<String>")]
     bed: Option<Bed>,
+    /// Also write the page of the steps in the language of this table, words.zh.csv: build/solids/words.csv has all that is to be translated
+    #[arg(long, value_name = "FILE")]
+    #[serde(default)]
+    #[schemars(with = "Option<String>")]
+    words: Option<Table>,
 }
 
 pub struct Made {
@@ -150,7 +157,7 @@ pub fn assembled_numbers(all: &[Assembled]) -> Value {
 }
 
 /// For whoever puts it together: what to have at hand, and the steps.
-pub fn sheet(a: &Assembled) -> String {
+pub fn sheet(a: &Assembled, drawn: &Drawn) -> String {
     let mut out = format!("# {}\n\n{} together. Directions are the axes of the assembly.\n", a.name, grams(a));
     for (title, list) in [("Made", &a.made), ("Bought", &a.bought)] {
         if !list.is_empty() {
@@ -161,10 +168,7 @@ pub fn sheet(a: &Assembled) -> String {
         }
     }
     out.push_str("\n## Steps\n\n");
-    for (i, s) in a.steps.iter().enumerate() {
-        let _ = writeln!(out, "{}. {}", i + 1, s.text);
-    }
-    out
+    out + &drawn.list(a)
 }
 
 /// Its files by name; what is bought has none. What came from a file goes out as it came in.
@@ -534,8 +538,18 @@ impl Written {
     }
 }
 
+/// A line for each file, and one for all pictures of steps.
+fn wrote(names: &[String]) -> String {
+    let (pictures, others): (Vec<_>, Vec<_>) = names.iter().partition(|n| n.starts_with("build/solids/steps/"));
+    let mut out: String = others.iter().map(|name| format!("wrote {name}\n")).collect();
+    if !pictures.is_empty() {
+        let _ = writeln!(out, "wrote {} pictures of steps below build/solids/steps", pictures.len());
+    }
+    out
+}
+
 /// The links of a machine, each solid by itself and all at their places.
-fn of_machine(project: &MachineProject, bed: Bed) -> Done {
+fn of_machine(project: &MachineProject, bed: Bed, words: Option<&Words>) -> Done {
     let c = compile_machine(project);
     let mut diags = c.diags;
     // What is wrong with the devices is for `check` to say, but without them there is no machine.
@@ -558,8 +572,10 @@ fn of_machine(project: &MachineProject, bed: Bed) -> Done {
     for m in &frame.solids {
         files(m)?.into_iter().try_for_each(|(name, bytes)| out.put(&name, bytes))?;
     }
+    let order = c.machine.as_ref().map_or_else(|| frame.together.iter().collect(), |m| frame.order(m));
+    let drawn = Drawn::new(&order);
     for a in &frame.together {
-        out.put(&format!("{}.md", a.name), sheet(a).into_bytes())?;
+        out.put(&format!("{}.md", a.name), sheet(a, &drawn).into_bytes())?;
     }
     let prints = prints::all(&frame.solids, &c.machine.as_ref().map(|m| frame.counts(m)).unwrap_or_default())?;
     prints::files(&prints, bed)?.into_iter().try_for_each(|(name, bytes)| out.put(&name, bytes))?;
@@ -579,10 +595,12 @@ fn of_machine(project: &MachineProject, bed: Bed) -> Done {
             out.put("machine.step", step.into_bytes())?;
         }
         if m.links.iter().any(|l| l.body.is_some()) {
-            out.put("machine.md", frame.sheet(m).into_bytes())?;
+            out.put("machine.md", frame.sheet(m, &drawn).into_bytes())?;
+            steps::files(&drawn, &m.name, &frame.order(m), words).into_iter().try_for_each(|(name, bytes)| out.put(&name, bytes))?;
+            diags.extend(words.map(Words::missing).unwrap_or_default());
         }
     }
-    out.names.iter().for_each(|name| text += &format!("wrote {name}\n"));
+    text += &wrote(&out.names);
     let printed: Vec<Value> = prints.iter().map(prints::Print::numbers).collect();
     let result = json!({ "solids": numbers(&frame.solids), "prints": printed, "gears": frame.gears.1, "assemblies": assembled_numbers(&frame.together), "files": out.names });
     Ok(Outcome { diags, sources: c.sources, text, result, ..Outcome::default() })
@@ -591,9 +609,10 @@ fn of_machine(project: &MachineProject, bed: Bed) -> Done {
 impl Solids {
     pub fn run(&self, ctx: &mut Context) -> Done {
         let bed = self.bed.unwrap_or(beds::USUAL);
+        let words = self.words.as_ref().map(|w| Words::read(&ctx.dir, w)).transpose()?;
         let project = match Found::load(&ctx.dir)? {
             Found::Device(p) => *p,
-            Found::Machine(m) => return of_machine(&m, bed),
+            Found::Machine(m) => return of_machine(&m, bed, words.as_ref()),
         };
         let (compiled, _) = checked(&project);
         let mut diags = compiled.diags;
@@ -636,9 +655,14 @@ impl Solids {
                 Err(e) => diags.extend(e),
             }
         }
+        let order: Vec<&Assembled> = together.iter().collect();
+        let drawn = Drawn::new(&order);
         for a in &together {
-            out.put(&format!("{}.md", a.name), sheet(a).into_bytes())?;
+            out.put(&format!("{}.md", a.name), sheet(a, &drawn).into_bytes())?;
         }
+        let title = compiled.design.as_ref().map_or("it", |d| &d.name);
+        steps::files(&drawn, title, &order, words.as_ref()).into_iter().try_for_each(|(name, bytes)| out.put(&name, bytes))?;
+        diags.extend(words.as_ref().map(Words::missing).unwrap_or_default());
         let prints = prints::all(&all, &counts(&all, &together))?;
         prints::files(&prints, bed)?.into_iter().try_for_each(|(name, bytes)| out.put(&name, bytes))?;
         for (name, cut) in cuts.iter().filter(|c| !c.1.triangles.is_empty()) {
@@ -657,9 +681,7 @@ impl Solids {
         if compiled.solids.is_empty() && !diags.has_errors() {
             text = "the source has no `solid`; `nihilo explain language` says how to write one\n".into();
         }
-        for name in &written {
-            let _ = writeln!(text, "wrote {name}");
-        }
+        text += &wrote(&written);
         Ok(Outcome {
             diags,
             sources: compiled.sources,

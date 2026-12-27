@@ -104,7 +104,8 @@ def turned(product, contacts):
     for row in product.of("lands"):
         x, y, w, h, drill = (product.told(row[c], "lands " + row["pad"]) for c in ("x", "y", "width", "height", "drill"))
         hole = [float(d) for d in drill.split("x")] if drill else []
-        pads.append([row["pad"], float(x), float(y), float(w) if w else None, float(h) if h else None, hole])
+        # The forms spell it either way.
+        pads.append(["hole" if row["pad"].lower() == "hole" else row["pad"], float(x), float(y), float(w) if w else None, float(h) if h else None, hole])
     named = {pad[0]: pad for pad in pads}
     row = [named[c] for c in contacts if c in named]
     first = product.text("first")

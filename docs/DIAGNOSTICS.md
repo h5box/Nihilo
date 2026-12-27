@@ -2310,7 +2310,10 @@ error if it cannot be read, has a gap or an edge at which more than two triangle
 smaller than 2 mm or larger than 2 m, which says that the unit is wrong. The place of the first gap stands beside it. Whatever drew the file can
 usually close and turn it; in a program for meshes it is called "make manifold" or "repair".
 
-What is in a file is taken as it is: holes, roundings and loads on it are refused, and so is a STEP file of free forms that this reader does not
+`hole feet 3.4mm from back z at ..` beside `file` names a hole that the file has. If there is material in it, or no wall around it, that is an error as well: `at`
+is where the hole begins, in the axes of the file.
+
+What is in a file is taken as it is: other holes, roundings and loads on it are refused, and so is a STEP file of free forms that this reader does not
 finish, for which STL is the way. A solid of triangles is not written as STEP. As a note: seams of the file were closed.
 
 ### M017 - Something sticks out of the skin
@@ -2348,6 +2351,12 @@ A note. `limits` and the report speak of the device as it is delivered. With `pu
 `assembly`, size and weight are those of the whole. Without it the size is that of the device alone, and the weight is that of the device and of
 all assemblies: a solid that stands for the board or for a part of it, `solid Board { bought "the assembled board" 10g }`, counts twice.
 If the assembly is a thing of its own, nothing has to be done.
+
+### M020 - Words that a table does not have
+
+`nihilo solids --words words.zh.csv` writes the page of the steps in another language as well, `steps.zh.html`. The table has three fields in each line, a sentence or a name in English,
+what it is in that language, and the first step that says it, which may be left out; `build/solids/words.csv` has all that this device needs, with what is translated already. A warning counts what has no translation and stays English on that page.
+An error: a line has too few or too many fields, or a translation leaves out something in braces, such as `{n}`, where a number or a name is put.
 
 ### P001 - Too hot
 
@@ -2764,6 +2773,8 @@ has what was expected and what was seen.
 plays a scenario again and again, so it meets the device and the parts of the harness in any phase of what they do,
 where `nihilo sim` always meets them in the same. The seconds in a promise count from there. A scenario has to hold
 from any phase: one that only does if a neighbour happens to be silent has to say what makes it silent.
+A device of other pieces (`tolerance`, and stimuli that say `differs`) is another device and none to which something happens: for it each
+scenario begins as `nihilo sim` plays it, before anything has a charge.
 
 Where many pieces differ at once, the help names those that are enough for it, unless it takes
 more than three. Times that the firmware counts are as wrong as the oscillator of its chip, for

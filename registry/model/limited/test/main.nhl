@@ -1,0 +1,62 @@
+// Between the lines of the table of the TPS2553 against the formula of its document (page 17): 23950 mA over the 0.977th power of the
+// resistance in kohm. 30 kohm: 863 mA, 100 kohm: 266 mA. Neither stands in the table.
+use passive
+use power/tps2553
+use world/bench-supply
+use world/bench-load
+
+device Test {
+    net V5 5V
+    net ONE
+    net TWO
+    net GND ground
+    one: Tps2553dbvr
+    one.IN -- V5
+    one.EN -- V5
+    one.GND -- GND
+    one.OUT -- ONE
+    one.ILIM -- r1: Res(30k) -- GND
+    ONE -- c1: Cap(1uF, volts: 50V) -- GND
+    two: Tps2553dbvr
+    two.IN -- V5
+    two.EN -- V5
+    two.GND -- GND
+    two.OUT -- TWO
+    two.ILIM -- r2: Res(100k) -- GND
+    TWO -- c2: Cap(1uF, volts: 50V) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- V5
+        main.N -- GND
+        a: BenchLoad
+        a.P -- ONE
+        a.N -- GND
+        b: BenchLoad
+        b.P -- TWO
+        b.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario first for 40ms {
+    set main.volts 5V
+    at 10ms set a.shorted 1
+    at 12ms set a.shorted 0
+    expect current main 855mA..873mA from 11ms to 12ms
+}
+
+scenario second for 40ms {
+    set main.volts 5V
+    at 10ms set b.shorted 1
+    at 12ms set b.shorted 0
+    expect current main 263.5mA..269.5mA from 11ms to 12ms
+}
+
+// A piece at the lower end of what the table promises.
+scenario weak for 40ms {
+    set main.volts 5V
+    set two.share 0.85
+    at 10ms set b.shorted 1
+    at 12ms set b.shorted 0
+    expect current main 224mA..229.5mA from 11ms to 12ms
+}

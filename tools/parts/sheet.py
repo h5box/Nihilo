@@ -119,6 +119,25 @@ def spelled(name):
     return name or "NC"
 
 
+def fill(rows, entry):
+    """Puts what was looked up into the one row that it is about."""
+    asked = [pair.split("=", 1) for pair in entry["at"].split() if pair != "+"]
+    if entry["at"].startswith("+ ") and rows and not any(all(row.get(column) == value for column, value in asked) for row in rows):
+        # A line that the form did not ask for when the readers read.
+        rows.append(dict(dict.fromkeys(rows[0], "-"), part="all", **dict(asked)))
+    found = [row for row in rows if all(row.get(column) == value for column, value in asked)]
+    if len(found) != 1:
+        raise Trouble("looked-up.csv: %d rows are `%s`" % (len(found), entry["at"]))
+    for column, value in (pair.split("=", 1) for pair in entry["is"].split()):
+        if found[0].get(column) not in ("?", "-", "", value):
+            raise Trouble("looked-up.csv: `%s` has %s already, not %s" % (entry["at"], found[0].get(column, "no column " + column), value))
+        if found[0][column] != value:
+            found[0].update({column: value, "page": entry["page"]})
+
+
+LOOKED_UP = table(os.path.join(os.path.dirname(os.path.abspath(__file__)), "looked-up.csv"))
+
+
 class Sheet:
     """The tables of one directory."""
 
@@ -126,6 +145,9 @@ class Sheet:
         self.home, self.name = home, os.path.basename(os.path.normpath(home))
         self.family = os.path.basename(os.path.dirname(os.path.normpath(home)))
         self.tables = {name: table(os.path.join(home, name + ".csv")) for name in "source pins limits values case lands".split()}
+        for entry in LOOKED_UP:
+            if entry["sheet"] == self.family + "/" + self.name:
+                fill(self.tables[entry["table"]], entry)
         for row in self.tables["values"] + self.tables["case"]:
             for end in ("least", "typical", "most"):
                 if row.get("unit", "-") not in ("-", "") and split(row[end]):
@@ -206,8 +228,8 @@ class Product:
             raise Missing(item)
         return found
 
-    def limit(self, what, pin=""):
-        """(low, high, page) as they are written, None for an end that is not there."""
+    def limit(self, what, pin="", top=False):
+        """(low, high, page) as they are written, None for an end that is not there. `top`: nobody asks for the low one."""
         if not pin and what in self.differs:
             self.unused.discard(what)
             return None, self.differs[what], self.row.get("page", "-")
@@ -216,7 +238,7 @@ class Product:
             if row["what"] == what and (" %s " % raw in " %s " % row["pin"] if pin else not names) or (
                     row["what"] == what and pin and any(n[-1] == "*" and raw.startswith(n[:-1]) for n in names)):
                 where = (what + " " + pin).strip()
-                return self.told(row["low"], where), self.told(row["high"], where), row["page"]
+                return None if top else self.told(row["low"], where), self.told(row["high"], where), row["page"]
         return None, None, "-"
 
     def high(self, what):

@@ -20,6 +20,15 @@
 #define PIN_RXD PIN_R
 #endif
 
+/* What an open pin counts as: PARAM_RESTS_OTHERWISE is there in a part of which STB or S rests the other way round. */
+#ifdef PARAM_RESTS_OTHERWISE
+#define STB_REST NH_LOW
+#define S_REST NH_HIGH
+#else
+#define STB_REST NH_HIGH
+#define S_REST NH_LOW
+#endif
+
 typedef enum { OFF, STANDBY, SILENT, NORMAL } mode;
 
 typedef struct transceiver {
@@ -142,10 +151,10 @@ static void power(nh_part *p, void *state, bool on) {
     *s = (transceiver){.follow = NH_NEVER, .ready = NH_NEVER};
     nh_pull(p, PIN_TXD, NH_HIGH);
 #ifdef PIN_STB
-    nh_pull(p, PIN_STB, NH_HIGH);
+    nh_pull(p, PIN_STB, STB_REST);
 #endif
 #ifdef PIN_S
-    nh_pull(p, PIN_S, NH_LOW);
+    nh_pull(p, PIN_S, S_REST);
 #endif
 #ifdef PIN_SHDN
     nh_pull(p, PIN_SHDN, NH_LOW);

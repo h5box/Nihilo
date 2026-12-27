@@ -638,7 +638,8 @@ overloads it alone is damage, and every scenario that finds a difference judges 
 that a shorter scenario shows is not tried again in a longer one that shows something already. Two corners of the tolerances and two
 random devices are played through all scenarios that are not long, whether anything `differs` or not, the shorter ones first and at most
 until that takes as many simulated seconds as the other attacks (`whole::played`): simulated and not measured, so that every machine finds
-the same. All other attacks
+the same. With the supply at the same end they are played through the scenarios that look at something else, and there too each time from
+power-up (`Stand::anew`): what the scenario before has left behind would be told of the pieces. All other attacks
 find the device at work: a scenario that it cannot play then as from power-up is no witness (R027).
 
 ### Attacks on machines

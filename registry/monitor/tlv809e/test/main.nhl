@@ -1,0 +1,54 @@
+// The supply comes up slowly, dips to 0.4 % above the threshold and to 0.4 % below it.
+use passive
+use world/bench-supply
+use monitor/tlv809e
+
+device Test {
+    net GND ground
+    net V11 3.262V
+    net R11
+    u11: Tlv809ea29dbzr
+    u11.VDD -- V11
+    u11.nRESET -- R11
+    u11.GND -- GND
+    R11 -- r11: Res(1M) -- GND
+    net V21 3.429V
+    net R21
+    u21: Tlv809ea30dbzr
+    u21.VDD -- V21
+    u21.nRESET -- R21
+    u21.GND -- GND
+    R21 -- r21: Res(1M) -- GND
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        s21: BenchSupply
+        s21.P -- V21
+        s21.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario watches for 532ms {
+    set s11.volts 0V
+    at 10ms set s11.volts 3.262V over 100ms
+    expect volts R11 0V..391.4mV from 98.9090909ms to 294.890909ms
+    expect volts R11 2.344V..3.294V from 307.927273ms to 315.927273ms
+    expect current s11 360nA..3.802uA from 311.927273ms to 316.927273ms
+    at 316.927273ms pulse s11.volts 2.9417V for 1ms
+    expect volts R11 2.203V..3.294V from 316.927273ms to 320.927273ms
+    at 321.927273ms pulse s11.volts 2.9183V for 1ms
+    expect volts R11 0V..391.4mV from 322.827273ms to 518.927273ms
+    expect volts R11 2.344V..3.294V from 527.927273ms to 529.927273ms
+    set s21.volts 0V
+    at 10ms set s21.volts 3.429V over 100ms
+    expect volts R21 0V..411.4mV from 98.9090909ms to 294.890909ms
+    expect volts R21 2.464V..3.463V from 307.927273ms to 315.927273ms
+    expect current s21 360nA..3.969uA from 311.927273ms to 316.927273ms
+    at 316.927273ms pulse s21.volts 3.0923V for 1ms
+    expect volts R21 2.316V..3.463V from 316.927273ms to 320.927273ms
+    at 321.927273ms pulse s21.volts 3.0677V for 1ms
+    expect volts R21 0V..411.4mV from 322.827273ms to 518.927273ms
+    expect volts R21 2.464V..3.463V from 527.927273ms to 529.927273ms
+}

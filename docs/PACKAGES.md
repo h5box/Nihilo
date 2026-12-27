@@ -60,7 +60,7 @@ Beside `part` may stand `module` (docs/LANGUAGE.md, "Modules"), `footprint`, `so
 
 Nobody has to write a package for a transistor, a linear regulator with a fixed output, a voltage reference, a diode, a bridge of
 diodes, a lamp, a connector, an inductor, a ferrite bead, a crystal, a supervisor, a load switch, a clamp, a Zener diode, a fuse, an
-operational amplifier, a gate, a transceiver for CAN or RS-485, a driver for gates, a linear charger or a step-down, step-up or buck-boost
+operational amplifier, a gate, a transceiver for CAN or RS-485, a driver for gates, a full bridge for a motor, a linear charger or a step-down, step-up or buck-boost
 converter whose loop lies inside: fill in the tables, and `tools/parts` writes it, with its test.
 
     python3 tools/parts/parts.py write my-tables/ --to registry --shop shop.csv    # `packages` in a project of your own
@@ -74,6 +74,7 @@ no datasheet does: `number,maker,lcsc,cpl,basic,as_of,usd`, prices as `1:0.10 10
 
 - **Nothing is guessed.** A number that is missing, or a `?` where two readers did not agree, gives a line that says which, and no package.
   What no document tells and a model still needs is an estimate and marked in the package.
+  A cell that was looked up in the same document later stands with its page in `tools/parts/looked-up.csv`; it fills open cells only.
 - Order numbers that differ in some numbers alone are one part with a catalog. Those that `shop.csv` names are taken, else the first.
 - The model is fitted: threshold, slope and resistance of a transistor to its resistances and its transconductance, its capacitances to the charge of
   its gate; a diode to three points of its curve; a regulator to its regulation and its dropout. The bench in `test/` measures it again and

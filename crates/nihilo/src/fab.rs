@@ -4,6 +4,7 @@ use crate::known::{Known, take, tell};
 use crate::outside::Outside;
 use crate::package::{DIR, Package, Source, changed, source_state};
 use crate::stages::{Sound, attacked, broken, covered, left_behind, planned, sound};
+use crate::steps::{self, Drawn};
 use crate::weight::Weight;
 use crate::{Context, Done, Outcome, beds, board_picture, jig_sheet, prints, redteam, report, sim, solids, view, whole};
 use nihilo_fab::LayoutOptions;
@@ -530,8 +531,13 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
     for (name, bytes) in prints::files(&prints::all(&s.solids, &solids::counts(&s.solids, &r.assembled))?, beds::USUAL)? {
         p.add(&format!("mechanics/solids/{name}"), "how the solids lie in the printer", bytes);
     }
+    let order: Vec<&nihilo_solid::Assembled> = r.assembled.iter().collect();
+    let drawn = Drawn::new(&order);
     for a in &r.assembled {
-        p.add(&format!("mechanics/solids/{}.md", a.name), "how it is put together, and of what", solids::sheet(a).into_bytes());
+        p.add(&format!("mechanics/solids/{}.md", a.name), "how it is put together, and of what", solids::sheet(a, &drawn).into_bytes());
+    }
+    for (name, bytes) in steps::files(&drawn, &d.name, &order, None) {
+        p.add(&format!("mechanics/solids/{name}"), "the steps with pictures, steps.html all in one", bytes);
     }
     for f in &r.firmware {
         let name = firmware_name(d, f.chip);

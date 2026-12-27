@@ -1,4 +1,4 @@
-"""Drivers of gates: one or three half bridges with an input for each output, and two low sides. The C is that of model/gate-driver."""
+"""Drivers of gates: one or three half bridges with an input for each output, two low sides, and one gate with two inputs. The C is that of model/gate-driver."""
 
 from case import case_name
 from package import Part, call, derived_watts, words
@@ -42,24 +42,110 @@ def lockout(p, prefix):
     return rise, fall
 
 
+def one_gate(p, pins, names, supply):
+    """INP and not INN."""
+    grounds = [name for name, kind in names.items() if kind == "ground"]
+    if set(names) != {supply, "INP", "INN", "OUT"} | set(grounds) or not grounds:
+        raise Missing("a model for the pin " + " ".join(sorted(set(names) - {supply, "INP", "INN", "OUT"} - set(grounds)) or ["GND"]))
+    least, top, page = p.limit("operating", supply)
+    if not least or not top:
+        raise Missing("limits operating " + supply)
+    span, peak = (number(least), number(top)), p.value("source_current")
+    if not span[0] <= 12.0 <= span[1]:
+        raise Missing("a bench for a supply that is not 12 V")
+    part = Part(p, "other", "%s, gate driver for one low side%s, %s to %s, %s" % (p.number, ", " + words(si(peak, "A")) if peak else "", words(least), words(top), case_name(p)))
+    part.uses = ["passive", "model/gate-driver"]
+    on, off = expected(p, part, "delay_on", "delay to switch on"), expected(p, part, "delay_off", "delay to switch off")
+    quiet = expected(p, part, "supply_current", "current of its supply", "A")
+    if not on or not off or quiet is None:
+        raise Missing("delay_on, delay_off and supply_current")
+    up, down = ohms(p, part, "rise_time", "pullup_ohms", "source_current", 12.0), ohms(p, part, "fall_time", "pulldown_ohms", "sink_current", 12.0)
+    part.extra += ["param on time " + si(on, "s"), "param off time " + si(off, "s"), "param standby current " + si(quiet, "A")]
+    for name, kind, pads in pins:
+        text = part.absolute(name)
+        if name == supply:
+            most = [number(line.most) for line in p.lines("supply_current") if line.most]
+            part.limits.append(("operating", name, least, top, page))
+            text = ("draws %s " % si(max(most), "A") if most else "") + "operating %s..%s" % (least, top) + text
+        elif kind == "input":
+            del part.limits[len(part.limits) - text.count(" absolute") - text.count(" over-supply"):]
+            text = input_words(p, part, name, supply, span, {"INP": "down", "INN": "up"})
+        elif "over-supply" in text:
+            text = " supply %s%s" % (supply, text)
+        part.pin(name, kind, pads, text)
+    part.notes.append("OUT is high while INP is high and INN is low.")
+    part.needs.append("need decoupling %s 1uF within 5mm" % supply)
+    part.estimate("The capacitor of 1 uF at its supply is an estimate: what the gate takes decides.")
+    part.model += ["switch up %s OUT ron %s roff 100Mohm" % (supply, si(up, "ohm")), "switch down OUT %s ron %s roff 100Mohm closed 1" % (grounds[0], si(down, "ohm"))]
+    rise, fall = lockout(p, "lockout")
+    if rise is None:
+        raise Missing("lockout_rise")
+    part.behavior = ['behavior "model/gate-driver/single.c" { symbol single_model; supply %s on %s off %s }' % (supply, si(rise, "V"), si(fall, "V"))]
+    derived_watts(part)
+    part.rate_as_read("theta-ja", "junction", "ambient", "esd-hbm")
+    if "theta-ja" not in part.ratings:
+        raise Missing("limits theta-ja")
+    part.to_board("theta_jc_bottom", "theta_jb")
+    part.draw([line[0] for line in part.table])
+    part.told = dict(single=True, supply=supply, grounds=grounds, on=on, off=off, up=up, down=down, fall=fall, absolute=p.limit("absolute", supply)[1])
+    return part
+
+
+def one_gate_bench(names):
+    """Each input alone turns it on and off, with a gate of 1 nF; and it is off under its lockout."""
+    device, harness = ["net MAIN 12V", "net V5 5V", "net GND ground"], ["main: BenchSupply", "main.P -- MAIN", "main.N -- GND", "five: BenchSupply", "five.P -- V5", "five.N -- GND"]
+    steps, low, falls = [], [], 12.0
+    for g, (name, group) in enumerate(names):
+        for i, part in enumerate(group[:2]):
+            t = part.told
+            falls = min(falls, t["fall"])
+            for way, (moves, stays, level) in enumerate((("INP", "INN", "GND"), ("INN", "INP", "V5"))):
+                n = "%d%d%d" % (g + 1, i + 1, way + 1)
+                device += ["u%s: %s" % (n, call(name, group, part)), "u%s.%s -- MAIN" % (n, t["supply"]), "u%s.%s -- %s" % (n, stays, level)] + ["u%s.%s -- GND" % (n, one) for one in t["grounds"]]
+                harness += ["p%s: BenchPulses" % n, "p%s.VCC -- V5" % n, "p%s.GND -- GND" % n, "p%s.HI -- u%s.%s" % (n, n, moves),
+                            "e%s: BenchEdge" % n, "e%s.FROM -- p%s.HI" % (n, n), "e%s.TO -- u%s.OUT" % (n, n), "e%s.GND -- GND" % n, "e%s.UP -- e%s.READ_UP" % (n, n), "e%s.DOWN -- e%s.READ_DOWN" % (n, n)]
+                steps.append("set p%s.duty 50%%" % n)
+                low += ["set p%s.duty 50%%" % n, "expect volts u%s.OUT ..0.1V from 0.5ms" % n]
+                # From the edge to half of the supply at the gate of 1 nF; a volt is a microsecond.
+                for to, late, inside in (("UP", t["on"], t["up"]), ("DOWN", t["off"], t["down"])):
+                    late = (late + 0.693 * inside * 1e-9) * 1e6
+                    steps.append("expect volts e%s.%s %s..%s from 1ms" % (n, to, si(late * (1 - NEAR) - 0.004, "V", 4), si(late * (1 + NEAR) + 0.004, "V", 4)))
+    path = names[0][1][0].path
+    text = "// Pulses at one input while the other one lets them through, with a gate of 1 nF: how long each edge takes.\nuse passive\nuse world/bench-supply\nuse world/bench-edges\nuse %s\n\n" % path
+    text += "device Test {\n" + "".join("    %s\n" % line for line in device) + "    harness {\n" + "".join("        %s\n" % line for line in harness) + "    }\n    board { test-points none }\n}\n"
+    text += "\nscenario delays for 2ms {\n    set main.volts 12V\n    set five.volts 5V\n" + "".join("    %s\n" % line for line in steps) + "}\n"
+    text += "\n// Too little supply: the output stays low.\nscenario supply-low for 1ms {\n    set main.volts %s\n    set five.volts 5V\n" % si(0.9 * falls, "V") + "".join("    %s\n" % line for line in low) + "}\n"
+    files = {"main.nhl": text}
+    name, group = names[0]
+    t = group[0].told
+    if t["absolute"]:
+        lines = ["net MAIN %s" % si(1.1 * number(t["absolute"]), "V", 4), "net GND ground", "u: " + call(name, group, group[0]), "u.%s -- MAIN" % t["supply"], "u.INP -- GND", "u.INN -- GND"] + ["u.%s -- GND" % one for one in t["grounds"]]
+        files["wrong/too-high.nhl"] = "// C004\n// A tenth more than its supply bears.\nuse passive\nuse world/bench-supply\nuse %s\n\ndevice Wrong {\n%s    harness {\n        main: BenchSupply\n        main.P -- MAIN\n        main.N -- GND\n    }\n    board { test-points none }\n}\n" % (
+            path, "".join("    %s\n" % line for line in lines))
+    return files
+
+
 def build(sheet, row):
     p = Product(sheet, row)
     pins = p.pins()
     names = {name: kind for name, kind, _ in pins if kind != "no-connect"}
-    legs = next((legs for legs in HALVES + LOWS if all(set(leg[0]) | set(leg[1]) | {end for end in leg[2:] if end} <= set(names) for leg in legs)), None)
     supply = next((name for name in ("VCC", "VDD") if name in names), None)
+    if supply and {"INP", "INN", "OUT"} <= set(names):
+        return one_gate(p, pins, names, supply)
+    legs = next((legs for legs in HALVES + LOWS if all(set(leg[0]) | set(leg[1]) | {end for end in leg[2:] if end} <= set(names) for leg in legs)), None)
     if not legs or not supply:
-        raise Missing("a model for these names of pins: it knows HI LI or HIN LIN, HO LO, HB HS or VB VS, the same three times with a number, INA INB OUTA OUTB, and VCC or VDD")
+        raise Missing("a model for these names of pins: it knows HI LI or HIN LIN, HO LO, HB HS or VB VS, the same three times with a number, INA INB OUTA OUTB, IN+ IN- OUT, and VCC or VDD")
     grounds = [name for name, kind in names.items() if kind == "ground"]
     enables = next((those for those in ENABLES if set(those) <= set(names)), ())
     known = {supply} | set(grounds) | set(enables) | {end for leg in legs for end in leg[0] + leg[1] + leg[2:] if end}
     if set(names) - known or not grounds:
         raise Missing("a model for the pin " + " ".join(sorted(set(names) - known) or ["GND"]))
-    if p.text("inverted", default="none") != "none":
+    turned = p.text("inverted", default="none")
+    halves = legs[0][2] is not None
+    if turned not in ("none", "low") or (turned == "low" and not halves):
         raise Missing("a model for outputs that are high while their input is low")
     if p.text("control", default="two") != "two":
         raise Missing("a model for one input that drives both sides")
-    halves = legs[0][2] is not None
     least, top, page = p.limit("operating", supply)
     if not least or not top:
         raise Missing("limits operating " + supply)
@@ -82,7 +168,7 @@ def build(sheet, row):
     if quiet is None:
         raise Missing("supply_current")
     boot_on, boot_off = lockout(p, "boot_lockout") if halves else (None, None)
-    bears = p.limit("over-supply", legs[0][2])[1] if halves else None
+    bears = p.limit("over-supply", legs[0][2], top=True)[1] if halves else None
     if halves and not bears:
         raise Missing("limits over-supply " + legs[0][2])
     if halves and boot_on is None:
@@ -91,6 +177,9 @@ def build(sheet, row):
         ("on", "time", si(on, "s")), ("off", "time", si(off, "s")), ("dead", "time", si(dead, "s")), ("locks", "number", "1" if locks else "0"),
         ("boot_on", "voltage", si(boot_on or 0.0, "V")), ("boot_off", "voltage", si(boot_off or 0.0, "V")), ("boot_most", "voltage", bears or "0V"),
         ("standby", "current", si(quiet, "A")))]
+    if turned == "low":
+        part.extra.append("param lower_turned number 1")
+        part.notes.append("%s is high while %s is low." % (" ".join(leg[1][1] for leg in legs), " ".join(leg[0][1] for leg in legs)))
     if halves and locks:
         part.extra.append('param keeps-apart text "%s"' % "; ".join("%s %s" % leg[1] for leg in legs))
     for name, kind, pads in pins:
@@ -100,7 +189,7 @@ def build(sheet, row):
             part.limits.append(("operating", name, least, top, page))
             text = ("draws %s " % si(max(most), "A") if most else "") + "operating %s..%s" % (least, top) + part.absolute(name)
         elif kind == "input":
-            text = input_words(p, part, name, supply, span, {"EN": "down"} if name == "EN" else dict.fromkeys(enables, "up"))
+            text = input_words(p, part, name, supply, span, {"EN": "down"} if name == "EN" else dict(dict.fromkeys(enables, "up"), **(dict.fromkeys([leg[0][1] for leg in legs], "up") if turned == "low" else {})))
             text = text.replace(" pull", " required pull") if name == "EN" and " pull" in text else text
         elif leg and name in leg[1]:
             text = part.absolute(name)
@@ -148,11 +237,13 @@ def build(sheet, row):
         raise Missing("limits theta-ja")
     part.to_board("theta_jc_bottom", "theta_jb")
     part.draw([line[0] for line in part.table])
-    part.told = dict(supply=supply, grounds=grounds, legs=legs, enables=enables, volts=volts, on=on, off=off, up=up, down=down, locks=locks, dead=dead, boot=(boot_on, boot_off), absolute=p.limit("absolute", supply)[1])
+    part.told = dict(supply=supply, grounds=grounds, legs=legs, fed=p.text("boot_diode") == "yes", enables=enables, volts=volts, turned=turned == "low", on=on, off=off, up=up, down=down, locks=locks, dead=dead, boot=(boot_on, boot_off), absolute=p.limit("absolute", supply)[1])
     return part
 
 
 def bench(names):
+    if names[0][1][0].told.get("single"):
+        return one_gate_bench(names)
     device, harness = ["net MAIN 12V", "net V5 5V", "net GND ground"], []
     harness += ["main: BenchSupply", "main.P -- MAIN", "main.N -- GND", "five: BenchSupply", "five.P -- V5", "five.N -- GND"]
     delays, both, low = [], [], []
@@ -164,12 +255,16 @@ def bench(names):
             for k, (ins, outs, boot, source) in enumerate(t["legs"]):
                 n = "%d%d%d" % (g + 1, i + 1, k + 1)
                 harness += ["p%s: BenchPulses" % n, "p%s.VCC -- V5" % n, "p%s.GND -- GND" % n, "p%s.HI -- %s.%s" % (n, u, ins[0]), "p%s.LI -- %s.%s" % (n, u, ins[1])]
+                if t["turned"]:
+                    for steps in (delays, both, low):
+                        steps.append("set p%s.turned 1" % n)
                 if boot:
                     device += ["net B%s 12V" % n, "%s.%s -- B%s" % (u, boot, n), "%s.%s -- GND" % (u, source)]
                     harness += ["b%s: BenchSupply" % n, "b%s.P -- B%s" % (n, n), "b%s.N -- GND" % n]
                     delays.append("set b%s.volts 12V" % n)
                     both.append("set b%s.volts 12V" % n)
-                    if t["boot"][1]:
+                    # A diode inside feeds the floating supply, whatever the bench gives it.
+                    if t["boot"][1] and not t["fed"]:
                         low += ["set b%s.volts %s" % (n, si(0.9 * t["boot"][1], "V")), "set p%s.duty 50%%" % n, "expect volts %s.%s ..0.1V from 0.5ms" % (u, outs[0])]
                 delays.append("set p%s.duty 50%%" % n)
                 both += ["set p%s.duty 50%%" % n, "set p%s.both 1" % n]
@@ -188,7 +283,7 @@ def bench(names):
     text += "\nscenario delays for 2ms {\n" + begin + "".join("    %s\n" % line for line in delays) + "}\n"
     if any("expect" in line for line in both):
         text += "\n// Both inputs high at once: neither output is.\nscenario both for 1ms {\n" + begin + "".join("    %s\n" % line for line in both) + "}\n"
-    if low:
+    if any("expect" in line for line in low):
         text += "\n// Too little at the floating supply: the high side stays off.\nscenario floating-supply-low for 1ms {\n" + begin + "".join("    %s\n" % line for line in low) + "}\n"
     files = {"main.nhl": text}
     name, group = names[0]
@@ -197,10 +292,10 @@ def bench(names):
         lines = ["net MAIN %s" % si(1.1 * number(t["absolute"]), "V", 4), "net V5 5V", "net GND ground", "u: " + call(name, group, group[0]), "u.%s -- MAIN" % t["supply"]]
         lines += ["u.%s -- GND" % one for one in t["grounds"]] + ["u.%s -- V5" % one for one in t["enables"]]
         for k, (ins, outs, boot, source) in enumerate(t["legs"]):
-            lines += ["u.%s -- GND" % one for one in ins] + (["net B%d 12V" % k, "u.%s -- B%d" % (boot, k), "u.%s -- GND" % source] if boot else [])
+            lines += ["u.%s -- GND" % one for one in ins] + (["net B%d%s" % (k, "" if t["fed"] else " 12V"), "u.%s -- B%d" % (boot, k), "u.%s -- GND" % source] if boot else [])
         supplies = ["main: BenchSupply", "main.P -- MAIN", "main.N -- GND", "five: BenchSupply", "five.P -- V5", "five.N -- GND"]
         for k, leg in enumerate(t["legs"]):
-            supplies += ["b%d: BenchSupply" % k, "b%d.P -- B%d" % (k, k), "b%d.N -- GND" % k] if leg[2] else []
+            supplies += ["b%d: BenchSupply" % k, "b%d.P -- B%d" % (k, k), "b%d.N -- GND" % k] if leg[2] and not t["fed"] else []
         files["wrong/too-high.nhl"] = "// C004\n// A tenth more than its supply bears.\nuse passive\nuse world/bench-supply\nuse %s\n\ndevice Wrong {\n%s    harness {\n%s    }\n    board { test-points none }\n}\n" % (
             group[0].path, "".join("    %s\n" % line for line in lines), "".join("        %s\n" % line for line in supplies))
     return files
