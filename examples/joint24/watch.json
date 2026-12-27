@@ -1,0 +1,32 @@
+{
+  "what": "joint24 with the motor MJ5208 behind 15:1",
+  "made_from": "worked out by hand from the values of the motor and the limits of the firmware; not yet from runs of the full joint",
+  "ratio": 15.0,
+  "joint": {
+    "kp": 0.0,
+    "kd": 0.0,
+    "open": false,
+    "delay": 5e-05,
+    "rate": 0.0,
+    "change": 0.0,
+    "lag": 0.0003,
+    "most": 8.0,
+    "stall": 0.0,
+    "free": 0.0,
+    "warming": 0.0,
+    "cooling": 0.0
+  },
+  "volts": 24.0,
+  "copper": 0.4204,
+  "idle": 1.2,
+  "brake": 2.379,
+  "within": {
+    "torque": 8.0,
+    "speed": 2.2,
+    "volts": [
+      20.0,
+      28.0
+    ]
+  },
+  "apart": null
+}
