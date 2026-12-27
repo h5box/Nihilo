@@ -6,3 +6,4 @@ operating VIN low end (VREF + 400 mV) and EN high end (VIN) depend on another vo
 output_capacitor has no minimum required (-, stable without Cout per p.1/p.12) and max 10 uF; startup_time 33.2 us is for 1 uF load (78.8 us for 10 uF, up to 10 ms under brownout/-40C, p.12).
 enable_high/enable_low are printed as 65 %V/35 %V (0.65/0.35 xVCC); enable_current (2 uA) is the internal pull-up current source IPULL_UP (p.12).
 ambient (-40C..125C) comes from the Op temp column of the order-number table on pp. 17-23.
+differs adds drift=100ppm/C for Grades C and D (47 rows; A and B grades are 75ppm/C max per pp. 3-8 EC tables).
