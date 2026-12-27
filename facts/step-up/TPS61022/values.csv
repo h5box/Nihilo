@@ -26,9 +26,9 @@ light_load,-,pin,-,-,-,3
 compensation,-,inside,-,-,-,9
 amplifier_gm,-,-,-,-,-,-
 power_gm,-,-,-,-,-,-
-inductor,-,1,-,uH,-,13
+inductor,0.33,1.0,2.9,uH,-,4
 input_capacitor,4.7,10,-,uF,-,4
-output_capacitor,10,30,1000,uF,-,4
+output_capacitor,30,30,1000,uF,-,4
 enable_high,-,-,-,-,-,-
 enable_low,-,-,-,-,-,-
 enable_rise,-,-,1.2,V,-,5

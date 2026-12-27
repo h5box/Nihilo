@@ -3,8 +3,8 @@ VQFN-HR-7,pads,-,7,-,x,3
 VQFN-HR-7,pitch,-,0.5,-,mm,25
 VQFN-HR-7,span,1.9,-,2.1,mm,25
 VQFN-HR-7,span_along,-,-,-,mm,-
-VQFN-HR-7,lead_length,-,-,-,mm,-
-VQFN-HR-7,lead_width,-,-,-,mm,-
+VQFN-HR-7,lead_length,0.2,-,0.3,mm,25
+VQFN-HR-7,lead_width,0.2,-,0.3,mm,25
 VQFN-HR-7,body_across,1.9,-,2.1,mm,25
 VQFN-HR-7,body_along,1.9,-,2.1,mm,25
 VQFN-HR-7,height,-,-,1,mm,25

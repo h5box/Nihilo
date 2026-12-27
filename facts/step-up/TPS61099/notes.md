@@ -1,7 +1,7 @@
 - YFF (6-ball DSBGA) variants omitted from `source.csv` because the requested list numbers are both DRV (WSON-6 + PowerPAD). Fixed variants in DRV are only TPS610995 (3.6 V); TPS610991-4/6/7 are YFF-only. `.B` rows omitted.
 - Addendum p22 lists `TPS61099DRVR` op temp `-40 to 150 C` (vs `-40 to 125 C` for `TPS610995DRVR`/`DRVT` and sec 6.3 `TJ` `-40 to 125 C`).
 - `EN` thresholds on p6 put `VIL` in MIN and `VIH` in MAX (so recorded as `enable_rise`/`enable_fall`); for `VIN <= 1.5 V`, `VIL = 0.2x VIN` (MIN) and `VIH = 0.8x VIN` (MAX).
-- `feedback_voltage` is for PWM mode; PFM mode typical is `1.03 V` (p5). `TPS610995` output is `3.53/3.6/3.67 V` PWM, `3.71 V` PFM.
+- `feedback_voltage` is for PWM mode (TPS61099 only); PFM mode typ is `1.03 V` (p5). `TPS610995` output is `3.53/3.6/3.67 V` PWM, `3.71 V` PFM. `lockout_fall` `0.4 V` typ is from sec 7.3.2 (p11).
 - `switch_limit` is for `VOUT >= 2.5 V` boost operation; for `VOUT < 2.5 V` it is `0.5/0.75/- A`.
 - `low_ohms` and `high_ohms` taken at `VOUT = 5.0 V` (highest printed).
 - Hysteretic control: no fixed switching frequency. Includes down mode and pass-through mode (`VIN > VOUT + 0.5 V`, p1).

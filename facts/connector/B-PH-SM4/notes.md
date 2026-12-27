@@ -1,0 +1,8 @@
+- Official JST ePH.pdf from jst.com (5 pp; no document number, revision, or date printed).
+- Only B2B-PH-SM4-TB(LF)(SN) matches this 2-circuit top-entry SMT case (p4 prints B2B-PH-SM4-TB; Note 1 says (LF)(SN) appears on the label; suction-tape -TBT is not printed in full).
+- pins.csv: contacts 1/P1 and 2/P2 (passive), reinforcement tabs M1/TAB1 (right, by pad 1) and M2/TAB2 (left, by pad 2) (no-connect).
+- limits.csv: 2 A holds only with AWG #24; -25C..85C includes temperature rise from current; no UL/IEC/VDE ratings table is printed.
+- values.csv: first=right per p2 SMT top-entry layout (component-side view, larger body part below contact row, No. 1 circuit on right); mated_height is - (wire-to-board; p2 notes (8.6) mm mated height).
+- crimp is SPH-004T-P0.5S (first row of p2 Contact table, AWG #32 to #28); for 2 A at AWG #24 use SPH-002T-P0.5S (row 2).
+- case.csv: body_across=5, body_along=7.95 (B), height=6.6 (unmated); p4 reference overhang (2) is omitted from lead_length/span; land_* are - because lands.csv exists.
+- lands.csv: origin (0,0) at pad 2 x and bottom edge of connector outline y (p2 component-side view); contact pads use 1 min. width and 5.5 height (7.5 min. - 2 max.); tabs use (1) bottom offset, 1.6 width, 3 height.

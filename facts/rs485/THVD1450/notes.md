@@ -1,0 +1,9 @@
+- Datasheet SLLSEY3E covers THVD1410, THVD1450, THVD1451, and THVD1452, and THVD1450 in D (SOIC-8), DGK (VSSOP-8), and DRB (VSON-8); only THVD1450 order numbers in SOIC-8 (THVD1450DR, THVD1450D) are listed in `source.csv`.
+- 7.1 Absolute Maximum Ratings lists storage temperature (-65 to 150 C) and no junction temperature; 7.4 Recommended Operating Conditions lists TJ -40 to 150 C, so `junction_most` is `-` and `limits.csv` `junction` is `-40C..150C`.
+- 7.1 gives no voltage rating for receiver output `R` (only IO +/-24 mA), and 7.4 gives VIH max as VCC for D, DE, nRE (so `operating` high and `input_high` max are `-`).
+- 7.2 HBM ESD is +/-30 kV on bus pins and +/-8 kV on all other pins; `esd-hbm` records the lowest (`8kV`).
+- 7.6 Power Dissipation reports typical operating power at TA = 125 C (320-360 mW for THVD145x), not a 25 C rating, so `watts` is `-`.
+- 7.7 prints VOC TYP as `VCC/2` (left as `-`), and VTH+ MIN / VTH- MAX as `See(2)` (left as `-`).
+- 7.8 lists two `driver_enable` rows (`nRE = 0 V` vs `nRE = VCC`); the `nRE = 0 V` row (20 ns typ, 50 ns max) is recorded.
+- Internal pull-up on `D` is described in 9.4.1 (p19) without a resistance value; `DE` (2 Mohm pull-down) and `nRE` (2 Mohm pull-up) come from p5 Pin Functions.
+- D0008A controlling dimensions are inches; millimetres in brackets are copied per rules.

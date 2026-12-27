@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,-
+title,THVD14x9 3.3-V to 5-V RS-485 transceivers with surge protection,,,,,1
+document,SLLSF32C,,,,,1
+revision,C,,,,,1
+date,MARCH 2019,,,,,1
+address,https://www.ti.com/lit/ds/symlink/thvd1429.pdf,,,,,-
+sha256,8bc8269fc9c02369863e19b932dbbd3c166e90e99fdc057092924f84062da915,,,,,-
+pages,29,,,,,-
+number,THVD1429DR,SOIC-8,-40C..125C,reel 2500,-,23
+number,THVD1419DR,SOIC-8,-40C..125C,reel 2500,data_rate=250kbit/s,23
+number,THVD1419DT,SOIC-8,-40C..125C,reel 250,data_rate=250kbit/s,23
+number,THVD1429DT,SOIC-8,-40C..125C,reel 250,-,23

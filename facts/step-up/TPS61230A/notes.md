@@ -1,5 +1,5 @@
 - `RNS0007A` has asymmetric pads, so recommended land pattern is recorded in `lands.csv` (top view, origin at PKG CL; pin 5 centered `0.015 mm` below PKG CL). Pads 5-7 are solder-mask-defined (`0.05 mm` min copper overlap under mask); printed opening dims (`2.4x0.25`, `1.2x0.3`, `0.9x0.3`) are recorded.
-- `lead_length` and `lead_width` left `-` because pads 1-4 (`0.35..0.45 x 0.2..0.3`) differ from pads 5-7 (`0.2..0.3 x 0.25..0.35` / bars).
+- `lead_length`/`lead_width` are pins 1-4 (`0.35..0.45 x 0.2..0.3 mm`, p22); bar pads 5-7 are full bar (`0.2..0.3` wide), `0.6..0.8 x 0.25..0.35`, `0.9..1.1 x 0.25..0.35`. Sec 6.3 leaves `VOUT` min blank (`6.5` p5: `2.5..5.5 V`).
 - `RθJA`: standard board no-vias `93 C/W` used (standard with vias `56 C/W`; EVM `60.0 C/W`, p4). `RθJC = 57.8 C/W` has no side and no exposed pad below, so `theta_jc_bottom` is `-`.
 - `EN` thresholds (`VEN_H` max `1.0 V`, `VEN_L` min `0.4 V`) recorded under `enable_rise`/`enable_fall`. Note p3 text says `< 0.4 V` off and `> 1.2 V` on.
 - `feedback_voltage` is PWM mode; PFM mode is `101.2 %` of `VFB`.

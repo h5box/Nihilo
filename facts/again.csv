@@ -192,22 +192,22 @@ mosfet/2N7002,values.csv,on_ohms,confirmed
 mosfet/IRLML0060,source.csv,revision,confirmed
 step-up/MT3608L,source.csv,MT3608L,confirmed
 step-up/MT3608L,values.csv,inductor,confirmed
-step-up/TPS61022,limits.csv,operating,
-step-up/TPS61022,values.csv,inductor,
-step-up/TPS61022,values.csv,output_capacitor,
-step-up/TPS61022,case.csv,lead_length,
-step-up/TPS61022,case.csv,lead_width,
+step-up/TPS61022,limits.csv,operating,corrected
+step-up/TPS61022,values.csv,inductor,corrected
+step-up/TPS61022,values.csv,output_capacitor,corrected
+step-up/TPS61022,case.csv,lead_length,corrected
+step-up/TPS61022,case.csv,lead_width,corrected
 step-up/TPS61070,source.csv,numbers,confirmed
 step-up/TPS61070,values.csv,inductor,confirmed
-step-up/TPS61099,source.csv,numbers,
-step-up/TPS61099,limits.csv,operating,
-step-up/TPS61099,values.csv,lockout_fall,
-step-up/TPS61099,values.csv,TPS610995DRVR: output_voltage,
-step-up/TPS61099,values.csv,TPS610995DRVR: feedback_voltage,
-step-up/TPS61099,values.csv,TPS610995DRVR: output_range,
-step-up/TPS61230A,limits.csv,operating,
-step-up/TPS61230A,case.csv,lead_length,
-step-up/TPS61230A,case.csv,lead_width,
+step-up/TPS61099,source.csv,numbers,confirmed
+step-up/TPS61099,limits.csv,operating,corrected
+step-up/TPS61099,values.csv,lockout_fall,corrected
+step-up/TPS61099,values.csv,TPS610995DRVR: output_voltage,corrected
+step-up/TPS61099,values.csv,TPS610995DRVR: feedback_voltage,corrected
+step-up/TPS61099,values.csv,TPS610995DRVR: output_range,corrected
+step-up/TPS61230A,limits.csv,operating,corrected
+step-up/TPS61230A,case.csv,lead_length,corrected
+step-up/TPS61230A,case.csv,lead_width,corrected
 reference/ATL431,source.csv,numbers,confirmed
 reference/ATL431,values.csv,line_regulation,confirmed
 reference/REF34,source.csv,numbers,confirmed
