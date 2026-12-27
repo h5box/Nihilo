@@ -1,0 +1,8 @@
+- Revision is printed as `*` (initial release, March 2017); package option addendum page 11 is dated `10-Nov-2025`.
+- Addendum lists `CSD18510Q5B.B` and `CSD18510Q5BT.B`; both are omitted per the TI `.B` plating rule.
+- `amps` (42 A) and `watts` (3.1 W) are ambient ratings from page 1 footnote (1) (1 in², 2 oz Cu, typical `R_θJA = 40 °C/W`). Page 1 also lists `P_D = 156 W` at `T_C = 25°C`, `I_D = 300 A` silicon-limited at `T_C = 25°C`, and `100 A` package-limited.
+- `theta-ja` is 50 °C/W (max) from Table 5.2 (page 3, 1 in² 2 oz Cu). Page 4 also gives 125 °C/W (max) on a minimum pad area; page 1 footnote (1) notes 40 °C/W typical on 1 in² 2 oz Cu.
+- Pins 5–8 and the bottom exposed thermal pad (`EP`) are joined into one contiguous drain region on the package and PCB pattern (4.440 × 4.520 mm including fingers).
+- In `case.csv`, `lead_length` uses `L` (pins 1–4, 0.46–0.66 mm; `L1` for pins 5–8 is 0.57–0.77 mm) and `below_along` uses `D2` (4.12–4.32 mm; `D3` is 3.90–4.10 mm).
+- `on_ohms_hot` is `-` because `T_C = 125°C` appears only in curves (Figs. 7 and 8), not in a table.
+- Page 7 section 6.4 mentions "limited built-in ESD protection" without naming or drawing a gate protection diode (`gate_diode` is `no`).

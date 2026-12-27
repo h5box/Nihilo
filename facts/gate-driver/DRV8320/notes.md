@@ -1,0 +1,10 @@
+- The shared datasheet covers DRV8320/DRV8320R/DRV8323/DRV8323R; DRV8320SRTVR has no buck regulator and no CSAs, and uses the SPI interface.
+- DRV8320H (hardware interface) shares the WQFN-32 RTV package but replaces pins 18–21 (SDO/SDI/SCLK/nSCS) with MODE/IDRIVE/VDS/NC.
+- Continuous abs max for GHx and SHx is -5 V at VM/VDRAIN <= 60 V, but footnote 2 limits it to -2 V at 65 V; GHx to SHx is -1.6 V to 18 V.
+- Transients (not in limits.csv): CPL -1 V (1 us); GHx -7 V (200 ns); SHx -7 V to VVM+7 V (200 ns) and VCP-2 V (1 us); GLx -1.5 V (200 ns); SLx -3 V to 3 V (200 ns). Ground differential (AGND/PGND) is -0.3 V to 0.3 V.
+- Default 6x PWM mode has interlock and automatic dead time, while SPI also offers 3x, 1x, and Independent PWM mode (which allows shoot-through).
+- SPI DEAD_TIME selects 50, 100 (default 01b, p61), 200, or 400 ns; IDRIVEP selects 16 steps from 10 to 1000 mA (default 1000 mA) and IDRIVEN from 20 to 2000 mA (default 2000 mA).
+- Gate hold-off resistors ROFF (480 kohm GHx-SHx, 150 kohm GLx-PGND, p16) are weak off-state pulldowns (sleep/UVLO), so pulldown_ohms is left `-`.
+- High-side supply is an internal charge pump (no bootstrap diode); VCPUV is printed as VVM + 2.8 V (2.8 V above VM), and VVCP has 4 rows for VVM = 13/10/8/6 V.
+- Thermal shutdown release of 160 C on p48 belongs to the LMR16006 buck regulator (DRV8320R/DRV8323R only), not the DRV8320 gate driver.
+- Sleep current IVMQ is 12 uA typ / 20 uA max at 25 C (50 uA max at 125 C); recommended max average gate current is 25 mA (HS/LS), DVDD load 30 mA, fPWM 200 kHz.

@@ -1,0 +1,24 @@
+part,what,pin,low,high,page
+all,absolute,VM,-0.3V,65V,12
+all,absolute,VDRAIN,-0.3V,65V,12
+all,absolute,CPH VCP,-0.3V,-,12
+all,over-supply,CPH VCP,-,15.5V,12
+all,absolute,CPL,-0.3V,-,12
+all,over-supply,CPL,-,1V,12
+all,absolute,DVDD,-0.3V,3.8V,12
+all,absolute,ENABLE nSCS SCLK SDI SDO nFAULT INHA INHB INHC INLA INLB INLC,-0.3V,5.75V,12
+all,absolute,GHA GHB GHC,-5V,-,12
+all,over-supply,GHA GHB GHC,-,1V,12
+all,absolute,SHA SHB SHC,-5V,-,12
+all,over-supply,SHA SHB SHC,-,5V,12
+all,absolute,GLA GLB GLC,-0.5V,18V,12
+all,absolute,SLA SLB SLC,-1V,1V,12
+all,operating,VM,6V,60V,13
+all,operating,ENABLE nSCS SCLK SDI INHA INHB INHC INLA INLB INLC,0V,5.5V,13
+all,operating,nFAULT SDO,0V,5.5V,13
+all,max,nFAULT SDO,-,5mA,13
+all,watts,,-,-,-
+all,theta-ja,,-,32.9C/W,13
+all,junction,,-40C,150C,12
+all,ambient,,-40C,125C,13
+all,esd-hbm,,-,3000V,13

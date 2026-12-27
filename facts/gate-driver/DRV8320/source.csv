@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"DRV832x 6 to 60-V Three-Phase Smart Gate Driver",,,,,1
+document,SLVSDJ3D,,,,,1
+revision,D,,,,,1
+date,MARCH 2022,,,,,1
+address,https://www.ti.com/lit/ds/symlink/drv8320.pdf,,,,,-
+sha256,1f0e4231093b6bc299f814b345c3aa51d705a9518b296b138b90d2649735f484,,,,,-
+pages,97,,,,,-
+number,DRV8320SRTVR,WQFN-32,-40C..125C,reel 3000,-,80
+number,DRV8320SRTVT,WQFN-32,-40C..125C,reel 250,-,80
+number,DRV8320HRTVR,WQFN-32,-40C..125C,reel 3000,-,80
+number,DRV8320HRTVT,WQFN-32,-40C..125C,reel 250,-,80

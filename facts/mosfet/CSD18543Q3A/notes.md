@@ -1,0 +1,8 @@
+- Initial release SLPS633 (December 2016) has `*` in Revision History (page 2), so `revision` is `-`. The appended Package Option Addendum (page 11) is dated 10-Nov-2025.
+- `CSD18543Q3A.B` and `CSD18543Q3AT.B` (page 11) are omitted per the TI `.B` plating rule.
+- `amps` (12 A) and `watts` (2.8 W) in `limits.csv` are on a 1-in2, 2-oz Cu pad (TA = 25 C, page 1 note 1); TC = 25 C power dissipation is 66 W.
+- `theta-ja` is 55 C/W max (1-in2, 2-oz Cu, page 3 table 5.2). Page 1 note 1 also gives typical RthetaJA = 45 C/W (1-in2 Cu), and page 4 shows max 160 C/W on a minimum pad area.
+- Page 7 section 6.4 mentions "limited built-in ESD protection" without naming or drawing a gate diode; `gate_diode` is recorded as `no`.
+- On page 8, pins 1-4 have lead length `0.25-0.55 mm` (`lead_length`); drain leads 5-8 are `0.32-0.52 mm`. Two optional metalized tie-bars (`0.2 mm` wide, `0.15 mm` max) are shown on the top and bottom edges (Note 4).
+- On page 9 (recommended PCB pattern), drain pads 5-8 merge into thermal pad 9 as `(0.635)` mm fingers; `land_length` is `(0.6)` mm (pads 1-4).
+- `land_centres` is `-` because pads 1-4 are dimensioned `(1.55)` mm from PKG CL and pads 5-8 merge into the thermal pad.

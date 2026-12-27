@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,UCC27511A Single-Channel High-Speed Low-Side Gate Driver With 4A Peak Source and 8A Peak Sink,,,,,1
+document,SLUSD95A,,,,,1
+revision,A,,,,,1
+date,JANUARY 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/ucc27511a.pdf,,,,,-
+sha256,b9eb152ab1baf57cc0729a0c06776035450550da3070e18e8af98fa2c797ebca,,,,,-
+pages,36,,,,,-
+number,UCC27511ADBVR,SOT-23-6,-40C..140C,reel 3000,-,29
+number,UCC27511ADBVT,SOT-23-6,-40C..140C,reel 250,-,29

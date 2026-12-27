@@ -1,0 +1,7 @@
+- Thermal info table (page 3) specifies max RthetaJA = 50 C/W on 1-in2, 2-oz Cu FR4; page 1 footnote (1) quotes typical 40 C/W on the same pad, and page 4 shows max 115 C/W on a minimum pad.
+- Ambient current (13 A) and power (3.2 W) on page 1 assume the 1-in2, 2-oz Cu pad. Case-limited PD is 96 W at TC = 25 C.
+- Lead-finish variants CSD19533Q5A.B and CSD19533Q5AT.B on page 12 are excluded per rules.
+- No continuous body-diode current, RthetaJL, plateau voltage, or tabulated hot RDS(on) are given (hot RDS(on) is only plotted in Figure 8 on page 6).
+- On page 7, ESD caution notes limited built-in ESD protection and recommends shorting leads; no gate protection diode is shown or named.
+- Package outline exposed pad (page 9) uses E2 (3.38/3.58/3.78 mm) for below_across and D2 (3.61/3.81/4.02 mm) for below_along; narrower E3 is 3.03/3.13/3.23 mm.
+- Recommended PCB pattern (page 10) merges drain pads 5-8 into a single pad F10 x F2 (4.9-5 x 4.46-4.56 mm) with edge notches F6 = 0.63-0.68 mm; pitch is not printed directly (only pad gap F5 = 0.62-0.67 mm).

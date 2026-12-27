@@ -1,0 +1,10 @@
+- Single-channel low-side driver with split output pins OUTH (source) and OUTL (sink); outputs=1. Internal anti-shoot-through circuitry prevents OUTH and OUTL from conducting together, not a half-bridge interlock.
+- Dual inputs IN+ (non-inverting, 230 kohm pulldown) and IN- (inverting, 200 kohm pullup) from Fig. 6-2 (p.13); either pin can be used for PWM and the other for enable/disable, so control and inverted are left as -.
+- OUTL absolute min is -0.3 V DC; repetitive pulses under 200 ns allow down to -2 V (p.4). Outputs can withstand 500 mA reverse current (p.18).
+- Absolute continuous output currents are 0.3 A source and 0.6 A sink; pulsed (0.5 us) are 4 A source and 8 A sink (p.4).
+- Recommended Operating Conditions (p.4) labels symbol TA as "Operating junction temperature range" -40 to 140 C; sections 5.5 and 5.6 state TA = TJ = -40 to 140 C, and p.29 lists Op temp -40 to 140 C.
+- Section 5.5 lists only startup current I(START) at VDD = 3.4 V (in UVLO), not operating quiescent current. Text on p.23 says quiescent current is less than 1 mA (Fig. 5-7 shows ~0.22-0.27 mA at 25 C, VDD = 12 V).
+- RO(H) is DC resistance of the P-channel pullup MOSFET only; section 6.3.5 (p.16) notes the hybrid pullup effective resistance is about 2.7 x RO(L).
+- Section 5.5 lists input thresholds (VIH has TYP/MAX, VIL has MIN/TYP) with 1 V typical hysteresis (Schmitt triggers); text says thresholds are independent of VDD.
+- No RthetaJC(bottom) is printed, only RthetaJC(top) = 97.6 C/W (p.5).
+- In values.csv, pin=IN-* and pin=IN-/IN+ are used because facts.py line 293 strip("-") otherwise turns pin=IN- into IN.

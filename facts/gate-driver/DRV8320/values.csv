@@ -1,0 +1,49 @@
+item,least,typical,most,unit,condition,page
+outputs,-,6,-,x,-,1
+arrangement,-,three-phase,-,-,-,1
+control,-,two,-,-,-,32
+inverted,-,none,-,-,-,32
+interlock,-,yes,-,-,-,32
+dead_time,-,100,-,ns,rdt=-; DEAD_TIME=01b default,15
+source_current,-,1000,-,mA,; IDRIVEP=1111b default,15
+sink_current,-,2000,-,mA,; IDRIVEN=1111b default,16
+pullup_ohms,-,-,-,-,-,-
+pulldown_ohms,-,-,-,-,-,-
+rise_time,-,-,-,-,cl=-,-
+fall_time,-,-,-,-,cl=-,-
+delay_on,-,150,-,ns,-,14
+delay_off,-,150,-,ns,-,14
+delay_match,-,-,-,-,-,-
+boot_lockout_rise,-,-,-,-,-,-
+boot_lockout_fall,-,2.8,-,V,; VCP relative to VM (printed as VVM+2.8V),17
+boot_lockout_hysteresis,-,-,-,-,-,-
+boot_operating,8.4,11,12.5,V,; VVM=13V IVCP=0..25mA,14
+supply_current,-,10.5,14,mA,; VVM=24V ENABLE=3.3V INHx/INLx=0,14
+boot_current,-,-,-,-,-,-
+boot_diode,-,no,-,-,-,36
+boot_diode_voltage,-,-,-,-,if=-,-
+input_high,1.5,-,-,V,pin=ENABLE/INHA/INHB/INHC/INLA/INLB/INLC/nSCS/SCLK/SDI vcc=-,14
+input_low,-,-,0.8,V,pin=ENABLE/INHA/INHB/INHC/INLA/INLB/INLC/nSCS/SCLK/SDI vcc=-,14
+input_rise,-,-,-,-,pin=ENABLE/INHA/INHB/INHC/INLA/INLB/INLC/nSCS/SCLK/SDI vcc=-,-
+input_fall,-,-,-,-,pin=ENABLE/INHA/INHB/INHC/INLA/INLB/INLC/nSCS/SCLK/SDI vcc=-,-
+input_ohms,-,100,-,kohm,pin=ENABLE/INHA/INHB/INHC/INLA/INLB/INLC/nSCS/SCLK/SDI,14
+input_pull,-,down,-,-,pin=ENABLE/INHA/INHB/INHC/INLA/INLB/INLC/nSCS/SCLK/SDI,14
+input_current,-,50,70,uA,pin=ENABLE/INHA/INHB/INHC/INLA/INLB/INLC/nSCS/SCLK/SDI; VVIN=5V,14
+lockout_rise,5.6,5.8,6,V,-,17
+lockout_fall,5.4,5.6,5.8,V,-,17
+lockout_hysteresis,-,200,-,mV,-,17
+theta_jb,-,6.8,-,C/W,-,13
+theta_jc_bottom,-,2.1,-,C/W,-,13
+junction_most,-,-,150,C,-,12
+shutdown_temperature,150,170,185,C,-,18
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,20,-,C,-,18
+counts_from,-,VM,-,-,pin=CPH,12
+counts_from,-,VM,-,-,pin=VCP,12
+counts_from,-,VM,-,-,pin=CPL,12
+counts_from,-,VCP,-,-,pin=GHA,12
+counts_from,-,VCP,-,-,pin=GHB,12
+counts_from,-,VCP,-,-,pin=GHC,12
+counts_from,-,VM,-,-,pin=SHA,12
+counts_from,-,VM,-,-,pin=SHB,12
+counts_from,-,VM,-,-,pin=SHC,12
