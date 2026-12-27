@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Molicel,,,,,1
+title,MODEL INR-18650-P28A LITHIUM-ION RECHARGEABLE BATTERY,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://www.molicel.com/wp-content/uploads/INR18650P28A-V1-80093.pdf,,,,,-
+sha256,05db826b40db2106639eb137047ecce6d8e6a1efb57fd57e70dfc01318d471d1,,,,,-
+pages,1,,,,,-
+number,INR18650-P28A,18650,-40C..60C,-,-,1

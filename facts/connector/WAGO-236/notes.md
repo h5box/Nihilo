@@ -1,0 +1,10 @@
+- Official WAGO datasheet (03.07.2020, 11 pp.) served by Anixter; no document number, revision, or box quantity printed (p. 4 says BOX only).
+- Pin spacing is 5/5.08 mm (pulled apart or compressed); page 3 width 12.3 mm matches 5 mm (L = 2 × 5 + 2.3 mm), used for pitch and lands.csv.
+- 2 poles (1 level), 2 solder pins per potential in-line (4 pads total, 5 mm × 5 mm); drill 1.1 (+0.1) mm is from p. 3, spacing from p. 1.
+- Pins are unmarked; pad numbering is CCW from front-left seen from above with wire entry down (1,4 = P1; 2,3 = P2).
+- Conductor entry is 45° to PCB (p. 3), neither straight up nor side, so facing is `-`.
+- Smallest ratings taken for limits.csv: 10 A (UL/CSA Use Group D) and 250 V (IEC III/3); rated surge voltage is 4 kV (not a 1-min AC test).
+- values.csv ratings show first printed group per standard: IEC III/3 250 V / 24 A (III/2: 320 V, II/2: 630 V); UL/CSA Group B 300 V / 15 A (Group D: 300 V / 10 A).
+- Wire range is 0.08–2.5 mm² / 28–12 AWG (AWG recorded; 12 AWG THHN/THWN); ferrules (pp. 6–8) are optional accessories, not crimp contacts.
+- Derating curve (p. 1) shows 2-pole carries 24 A up to ~68 °C ambient (2.5 mm² f-st), derating to 0 A at 105 °C.
+- Height from PCB surface is 13 mm (p. 3; total height 17 mm includes 4 mm solder pins; optional 3.6/5.5 mm pin lengths in parentheses on p. 1).

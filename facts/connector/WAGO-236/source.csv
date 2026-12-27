@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,WAGO,,,,,1
+title,"PCB terminal block; 2.5 mm²; Pin spacing 5/5.08 mm; 2-pole; CAGE CLAMP®; commoning option; 2,50 mm²; gray",,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,03.07.2020,,,,,1
+address,https://objects.eanixter.com/PD603140.PDF,,,,,-
+sha256,63926102bcec0bfb110a15a471a376420b6ca574adbcdeff15a9f4d28f1a38ee,,,,,-
+pages,11,,,,,-
+number,236-402,THT-2P-5mm,-60C..105C,-,-,1

@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,Phoenix Contact,,,,,1
+title,"PCB connector, Screw connection with tension sleeve - MC 1,5/ 3-ST-3,81",,,,,1
+document,REF 1803578,,,,,2
+revision,00,,,,,1
+date,2020-01-16,,,,,1
+address,https://partco.fi/uploads/presta_attachments/1803581_06_en_00.pdf,,,,,-
+sha256,e9c440562f13508ddfd585aa0739f5fecdf7d9c52e3b5dea4f1ad22415ef408a,,,,,-
+pages,23,,,,,-
+title_b,"MC 1,5/ 2-ST-3,81 - PCB connector",,,,,B1
+document_b,-,,,,,-
+revision_b,-,,,,,-
+date_b,"May 22, 2023",,,,,B1
+address_b,https://media.eccoconnectors.com/productfiles/mf-ph/ph-1803578.pdf,,,,,-
+sha256_b,41019003c109aea19b4046964b0aa158e0646cbd69fa196eb242588a094d16e9,,,,,-
+pages_b,19,,,,,-
+number,1803578,plug-2,-40C..100C,box 250,-,B1
+number,1803581,plug-3,-40C..100C,box 250,contacts=3,1

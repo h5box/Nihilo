@@ -1,0 +1,7 @@
+- Source is Farnell copy of Energizer datasheet `L91GL0618` (2 pages; no explicit revision or publication date printed).
+- `capacity` is left `-`: no numeric capacity is printed, only graphs to 0.8 V at 21 C (~3500 mAh at low drain, dipping to ~3300 mAh at 1000 mA).
+- `ac_ohms` and `dc_ohms` are left `-`: `Typical IR: 120 to 240 milliohms (depending on method)` specifies neither 1 kHz nor DC; p2 dual-pulse curve is ~0.12 ohm mid-discharge.
+- `discharge_curve` uses the slowest curve (`1 mA` constant current, p1 `Discharge Profile`) at 21 C (`*All data shown tested at 21 C unless otherwise stated`), ending at ~3480 mAh and 0.8 V; `used=0%` is 1.72 V under 1 mA load (OCV spike ~1.8 V on y-axis).
+- `peak-amps` (`4.0A`) is rated for `2 sec on / 8 sec off`, and both `amps` (`2.5A`) and `peak-amps` are for a single battery only.
+- Primary Li/FeS2 cell (non-rechargeable, ANSI 15-LF, IEC-FR14505 / FR6, Li content < 1 g, 20-year shelf life at 21 C, ATEX Ex ia IIC Ga / Baseefa 14ATEX0107U); `E91`, `NH15`, `1215` are sizing compatibility, not order numbers.
+- No `lands.csv` (round cell, bare terminals). Drawing also shows (+) button 5.50 mm max dia, 1.00 mm min height; (-) flat 7.00 mm min dia, 0.10 mm typ protrusion.

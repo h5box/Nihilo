@@ -1,0 +1,7 @@
+- Official Molicel public `Product Data Sheet` v1.4 from molicel.com (`INR18650M35A_1.4_Product-Data-Sheet-of-INR-18650-M35A-80096.pdf`); no document number or date is printed on the page (`096` on the cell drawing is a wrap mark).
+- `capacity` table prints `3450 mAh` typical (`12.5 Wh`) and `3350 mAh` min (`11.9 Wh`) without a rate on the row, so `rate=-`; slowest curve in Discharge Rate Characteristics is `0.68 A`.
+- `discharge_curve` digitized from the `-0.68 A` curve at `23 C` (not `25 C`); curve ends at `2.5 V` near `3490 mAh` (slightly above v1.4's `3450 mAh` typical table value).
+- `peak-amps`, `ac_ohms`, `dc_ohms`, and table `cycles` are not printed on this 1-page data sheet; Cycle Characteristics chart shows `-4 A` staying slightly above `80%` past 400 cycles, `-6 A` reaching `80%` near 400 cycles, and `-8 A` near 300 cycles.
+- `case.csv` follows the `cell` rule for round cells: length (`65.2 mm` max) as `body_across`, diameter (`18.6 mm` max) as `body_along` and `height`. No `lands.csv`.
+- `protection` is `no` (bare cylindrical steel-can cell with no protection circuit shown).
+- A separate confidential customer approval sheet exists on third-party sites and was not used; only Molicel's public product data sheet was read.

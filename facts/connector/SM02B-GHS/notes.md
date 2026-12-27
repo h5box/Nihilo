@@ -1,0 +1,7 @@
+- Official JST cGH.pdf from jst.com (6 pp, Chinese; no document number, revision, or date printed); jst.de hosts an English 6-page GH PDF with identical dimensions/specs except temperature -40C..105C instead of -25C..85C (used jst.com per README.md).
+- Table on p3 prints SM02B-GHS-TB and SM05B-GHS-TB; Note 1 states (LF)(SN) appears on the label; both come in 2500-piece reels.
+- pins.csv: contacts 1..N/P1..PN (passive), reinforcement tabs M1/TAB1 (left, by pad 1) and M2/TAB2 (right, by last pad) (no-connect).
+- limits.csv: 1.0 A holds with AWG #26; -25C..85C includes temperature rise from current; no UL/IEC/VDE ratings table is printed.
+- values.csv: first=left per p2 side-entry layout (mounting-side view, mating opening down, No. 1 on left); mated_height is - (wire-to-board; p2 notes (4.35) mm height).
+- case.csv: body_across=4.05 (p3), body_along=5.75 (side-2) and 9.50 (side-5) (p3 col B); height=4.35 board-to-top (p2 assembly view; p3 shows 4.25 body above 0.1 standoff); p3 0.8 tail overhang is omitted from lead_length/span; land_* are - because lands.csv exists.
+- lands.csv: origin (0,0) at pad 1 x center and solder-tab bottom edge y (p2 mounting-side view); contact pads are 0.6x1.7 (5.4-3.7) and tabs 1x2.7 with inner edge 1.35 from outer contact center (M1 at -1.85, M2 at 3.1 / 6.85).

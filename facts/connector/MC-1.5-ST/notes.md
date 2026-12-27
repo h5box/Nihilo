@@ -1,0 +1,9 @@
+- Doc A (`1803581_06_en_00.pdf`, 2020-01-16, version 06, rev 00, `REF 1803578`) covers 1803581 and has series drawing `00850524 / 02` for pos. 2-20; Doc B (`ph-1803578.pdf`, 2023-05-22) supplies 1803578 packing (`250`) and first header (`1707007`).
+- No `lands.csv`: both numbers are cable-mounted wire-to-board screw-clamp plugs (`mount=cable`) with no PCB footprint or recommended land pattern.
+- `facing=side` (0 deg conductor direction); drawing p7 shows `position 1` on the left facing wire entry (screws on top), so seen from above with mating opening pointing down it is on the right (`first=right`).
+- `ambient` `-40C..100C` depends on the derating curve (p13-15); 8 A applies below the curve knee (2-pos, 5-pos, 12-pos, 20-pos).
+- `wire` is `28..16 AWG` per general data (p4) and CSA (p18), while cULus (p18) lists `30..14 AWG` (`0.14..1.5 mm2`; Doc B/2023 raises sleeved-ferrule max from `0.5 mm2` in Doc A to `0.75 mm2`).
+- `mates` lists the first header in the table (`1707007` MCV 1,5/2-G-3,81 P14 THR; `1707010` MCV 1,5/3-G-3,81 P14 THR); wave-solder MC 1,5/3-G-3,81 is `1803280` (p19).
+- `withstand` `1.39 kV` is the 50/60 Hz power-frequency withstand voltage (p21, mated with headers); the 1-minute duration is not explicitly printed.
+- `contact_ohms` `1.3 mohm` is R1 when new (p12, p21 with MC 1,5/..-G); R2 after 25 cycles is `1.5 mohm` (up to `3.4 mohm` with other headers).
+- `body_across` `16.1 mm` is total plug length (`[9.5]` body plus `6.6 mm` mating nose); `16.1` and `9.5` are boxed basic dimensions on p7.

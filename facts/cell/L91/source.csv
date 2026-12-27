@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Energizer,,,,,1
+title,ENERGIZER L91 Ultimate Lithium AA,,,,,1
+document,L91GL0618,,,,,1
+revision,-,,,,,-
+date,-,,,,,-
+address,https://www.farnell.com/datasheets/2699948.pdf,,,,,-
+sha256,53611e49cff10106d2c1dc3cc6ec2eb6cc1f7a61deec75d357937832aabe037a,,,,,-
+pages,2,,,,,-
+number,L91,AA,-40C..60C,-,-,1

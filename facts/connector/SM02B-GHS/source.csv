@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,JST,,,,,1
+title,GH 连接器 1.25mm间距/线对板连接器/压着、接插型,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://www.jst.com/wp-content/uploads/2025/06/cGH.pdf,,,,,-
+sha256,7dff75e0254b72fad217f1f2792981b18bd46199277ed4f214f2a7e878590d8c,,,,,-
+pages,6,,,,,-
+number,SM02B-GHS-TB(LF)(SN),side-2,-25C..85C,reel 2500,-,3
+number,SM05B-GHS-TB(LF)(SN),side-5,-25C..85C,reel 2500,contacts=5,3

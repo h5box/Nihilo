@@ -1,0 +1,8 @@
+- Official Molicel 1-page datasheet (`INR18650P28A-V1-80093.pdf` on molicel.com) prints the model as `INR-18650-P28A` with no document number, revision, or date.
+- `CELL CHARACTERISTICS` lists no test rate for capacity (2600 mAh min, 2800 mAh typ; 9.56 Wh min, 10.3 Wh typ), so `rate=-`.
+- `discharge_curve` is read from the 0.56 A curve at 23 C (nearest to 25 C; curve reaches 2.50 V cutoff at ~2847 mAh), digitized relative to the curve's own total capacity.
+- Maximum discharge current is 35 A (not separated into continuous vs pulse), so `amps=35A` and `peak-amps=-`.
+- `DC (10A/1s)` resistance is printed as `20 mOhm` without `(Max)`, placed in `typical`; `AC (1 KHz)` is `20 mOhm (Max)`, placed in `most`.
+- `Cycle Characteristics` is a graph only (0 to 500 cycles at 10 A / 20 A; 10 A stays above 80% at 500 cycles), so `cycles=-`.
+- Datasheet notes values are for reference only and do not imply a performance guarantee or product warranty.
+- Bare cylindrical steel-can cell (no protection circuit or plug); `body_across` is cell height/length (`65.2 mm` max), `body_along` and `height` are diameter (`18.6 mm` max).
