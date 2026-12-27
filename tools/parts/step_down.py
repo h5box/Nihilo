@@ -3,7 +3,7 @@
 import math
 from case import case_name
 from linear_regulator import levels
-from package import Part, call, derived_watts, words
+from package import Part, call, derived_watts, lockout, words
 from sheet import Missing, Product, number, plain, si
 
 GROUP = "power"
@@ -222,12 +222,7 @@ def build(sheet, row):
         part.model.append("switch discharge %s %s ron %s roff 1Gohm" % (sw, gnd, si(drain, "ohm")))
     if has["pg"]:
         part.notes.append("Left out: that %s also tells an output that is too high." % has["pg"])
-    begins, ends = p.value("lockout_rise"), p.value("lockout_fall")
-    if begins and not ends:
-        ends = begins - (p.value("lockout_hysteresis") or 0.05 * begins)
-    if not begins:
-        begins, ends = 0.95 * number(least_in), 0.88 * number(least_in)
-        part.estimate("At which input it starts is an estimate, a twentieth below the lowest.")
+    begins, ends = lockout(part, number(least_in))
     part.behavior = ['behavior "model/step-down/%s" { symbol step_down_model; supply %s on %s off %s }' % ("diode.c" if diode else "buck.c", vin, si(begins, "V"), si(ends, "V"))]
     if p.value("shutdown_temperature"):
         part.notes.append("Left out: that it switches off at %s C." % plain(p.value("shutdown_temperature")))

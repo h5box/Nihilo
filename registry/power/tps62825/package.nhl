@@ -44,14 +44,13 @@ part Tps62825dmqr {
     assumes "Left out: that it switches off at 150 C."
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
     assumes "Estimates: how strongly it answers (one volt missing at FB asks for 112 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 8 nC), and the shortest pulse, 100 ns."
-    assumes "At which input it starts is an estimate, a twentieth below the lowest."
     model {
         bridge stage VIN HALF GND hertz 2.2MHz ron_high 21mohm ron_low 20mohm vf 0.8V on 0
         resistor sense HALF SW ohms 5mohm
         capacitor node SW GND farads 100pF esr 200ohm
         load self VIN GND amps 50nA volts_min 1V
     }
-    behavior "model/step-down/buck.c" { symbol step_down_model; supply VIN on 2.28V off 2.11V }
+    behavior "model/step-down/buck.c" { symbol step_down_model; supply VIN on 2.36V off 2.2V }
     rating { watts 0.77W; amps 2A; theta-ja 129.5C/W; theta-jb 33.1C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
     source {
         maker "Texas Instruments"; mpn "TPS62825DMQR"; lcsc "C2650334"
@@ -109,14 +108,13 @@ part Tps62826dmqr {
     assumes "Left out: that it switches off at 150 C."
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
     assumes "Estimates: how strongly it answers (one volt missing at FB asks for 112 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 12 nC), and the shortest pulse, 100 ns."
-    assumes "At which input it starts is an estimate, a twentieth below the lowest."
     model {
         bridge stage VIN HALF GND hertz 2.2MHz ron_high 21mohm ron_low 20mohm vf 0.8V on 0
         resistor sense HALF SW ohms 5mohm
         capacitor node SW GND farads 100pF esr 200ohm
         load self VIN GND amps 50nA volts_min 1V
     }
-    behavior "model/step-down/buck.c" { symbol step_down_model; supply VIN on 2.28V off 2.11V }
+    behavior "model/step-down/buck.c" { symbol step_down_model; supply VIN on 2.36V off 2.2V }
     rating { watts 0.77W; amps 3A; theta-ja 129.5C/W; theta-jb 33.1C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
     source {
         maker "Texas Instruments"; mpn "TPS62826DMQR"; lcsc "C2073319"

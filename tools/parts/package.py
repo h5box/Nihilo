@@ -320,6 +320,34 @@ def resistors():
 E12 = (1.0, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2)
 
 
+def lockout(part, least, start=None):
+    """Above which input it starts and below which it stops: every number of the document that there is, and an estimate for the other."""
+    p = part.product
+    begins, ends, gap = p.value("lockout_rise"), p.value("lockout_fall"), p.value("lockout_hysteresis")
+    if begins and not ends:
+        ends = begins - (gap or 0.05 * begins)
+        if not gap:
+            part.estimate("At which input it stops is an estimate, a twentieth below where it starts.")
+    elif ends and gap:
+        begins = begins or ends + gap
+    elif ends and not begins:
+        begins = max(0.95 * (start or least), 1.05 * ends)
+        part.estimate("At which input it starts is an estimate, %s; that it stops at %s is the document's." % (words(si(begins, "V", 3)), words(si(ends, "V"))))
+    elif not begins:
+        begins, ends = 0.95 * (start or least), 0.88 * least
+        part.estimate("At which input it starts is an estimate, a twentieth below the lowest.")
+    line = (p.lines("lockout_rise") or [None])[0]
+    if line and line.most and number(line.most) > least and not start:
+        part.notes.append("One piece or another starts only at %s, more than the %s at which it goes on working: a battery that is nearly empty may not start it." % (words(line.most), words(si(least, "V"))))
+    return begins, min(ends, 0.98 * begins)
+
+
+def no_lockout(part):
+    begins = part.product.value("lockout_rise")
+    if begins:
+        part.notes.append("Left out: that it stays off below %s." % words(si(begins, "V")))
+
+
 def stocked(ohms):
     """The nearest of them."""
     return min(resistors(), key=lambda one: abs(math.log(one / ohms)))

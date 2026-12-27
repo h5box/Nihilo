@@ -43,11 +43,11 @@ part Tps63000drcr {
     assumes "The 1200 mA that its document promises at the output are not watched: only the limit of its switches, 1.8 A in the coil, holds the current."
     assumes "Left out: a mode for an input near the output, in which both ends of the coil switch."
     assumes "The maker's example has 20 uF at its output and a coil of 2.2 uH."
+    assumes "One piece or another starts only at 1.9 V, more than the 1.8 V at which it goes on working: a battery that is nearly empty may not start it."
     assumes "Left out: that it switches off at 140 C."
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
     assumes "How long its soft start takes is an estimate, 1 ms."
     assumes "Estimates: how strongly it answers (one volt missing at FB asks for 21.9 A, which makes the loop cross at 26 kHz with the coil and the capacitor of the maker's example), what each edge costs (10 ns times voltage and current, and 324 pF charged to the higher voltage in each period), its bursts with little load (0.2 to 1.2 % above its voltage, 0.15 of its limit), and a tenth of its limit with which it starts."
-    assumes "At which input it starts is an estimate, a twentieth below the lowest."
     model {
         bridge down VIN HALF PGND hertz 1.5MHz ron_high 99mohm ron_low 99mohm vf 0.7V on 0
         bridge up VOUT L2 PGND hertz 1.5MHz ron_high 100mohm ron_low 100mohm vf 0.7V on 0
@@ -57,7 +57,7 @@ part Tps63000drcr {
         load self VIN PGND amps 100nA volts_min 540mV
         load held VOUT PGND amps 0A volts_min 0.5V
     }
-    behavior "model/four-switch/four.c" { symbol four_switch_model; supply VIN on 1.71V off 1.58V }
+    behavior "model/four-switch/four.c" { symbol four_switch_model; supply VIN on 1.9V off 1.7V }
     rating { watts 2.1W; theta-ja 46.8C/W; theta-jb 4.1C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2000V }
     source {
         maker "Texas Instruments"; mpn "TPS63000DRCR"; lcsc "C24966"
@@ -109,11 +109,11 @@ part Tps63001drcr {
     assumes "The 1200 mA that its document promises at the output are not watched: only the limit of its switches, 1.8 A in the coil, holds the current."
     assumes "Left out: a mode for an input near the output, in which both ends of the coil switch."
     assumes "The maker's example has 20 uF at its output and a coil of 2.2 uH."
+    assumes "One piece or another starts only at 1.9 V, more than the 1.8 V at which it goes on working: a battery that is nearly empty may not start it."
     assumes "Left out: that it switches off at 140 C."
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
     assumes "How long its soft start takes is an estimate, 1 ms."
     assumes "Estimates: how strongly it answers (one volt missing at FB asks for 3.32 A, which makes the loop cross at 26 kHz with the coil and the capacitor of the maker's example), what each edge costs (10 ns times voltage and current, and 324 pF charged to the higher voltage in each period), its bursts with little load (0.2 to 1.2 % above its voltage, 0.15 of its limit), and a tenth of its limit with which it starts."
-    assumes "At which input it starts is an estimate, a twentieth below the lowest."
     model {
         bridge down VIN HALF PGND hertz 1.5MHz ron_high 99mohm ron_low 99mohm vf 0.7V on 0
         bridge up VOUT L2 PGND hertz 1.5MHz ron_high 100mohm ron_low 100mohm vf 0.7V on 0
@@ -123,7 +123,7 @@ part Tps63001drcr {
         load self VIN PGND amps 100nA volts_min 540mV
         load held VOUT PGND amps 0A volts_min 0.5V
     }
-    behavior "model/four-switch/four.c" { symbol four_switch_model; supply VIN on 1.71V off 1.58V }
+    behavior "model/four-switch/four.c" { symbol four_switch_model; supply VIN on 1.9V off 1.7V }
     rating { watts 2.1W; theta-ja 46.8C/W; theta-jb 4.1C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2000V }
     source {
         maker "Texas Instruments"; mpn "TPS63001DRCR"; lcsc "C28060"
@@ -175,11 +175,11 @@ part Tps63002drcr {
     assumes "The 1200 mA that its document promises at the output are not watched: only the limit of its switches, 1.8 A in the coil, holds the current."
     assumes "Left out: a mode for an input near the output, in which both ends of the coil switch."
     assumes "The maker's example has 20 uF at its output and a coil of 2.2 uH."
+    assumes "One piece or another starts only at 1.9 V, more than the 1.8 V at which it goes on working: a battery that is nearly empty may not start it."
     assumes "Left out: that it switches off at 140 C."
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
     assumes "How long its soft start takes is an estimate, 1 ms."
     assumes "Estimates: how strongly it answers (one volt missing at FB asks for 5.16 A, which makes the loop cross at 41 kHz with the coil and the capacitor of the maker's example), what each edge costs (10 ns times voltage and current, and 324 pF charged to the higher voltage in each period), its bursts with little load (0.2 to 1.2 % above its voltage, 0.15 of its limit), and a tenth of its limit with which it starts."
-    assumes "At which input it starts is an estimate, a twentieth below the lowest."
     model {
         bridge down VIN HALF PGND hertz 1.5MHz ron_high 99mohm ron_low 99mohm vf 0.7V on 0
         bridge up VOUT L2 PGND hertz 1.5MHz ron_high 100mohm ron_low 100mohm vf 0.7V on 0
@@ -189,7 +189,7 @@ part Tps63002drcr {
         load self VIN PGND amps 100nA volts_min 540mV
         load held VOUT PGND amps 0A volts_min 0.5V
     }
-    behavior "model/four-switch/four.c" { symbol four_switch_model; supply VIN on 1.71V off 1.58V }
+    behavior "model/four-switch/four.c" { symbol four_switch_model; supply VIN on 1.9V off 1.7V }
     rating { watts 2.1W; theta-ja 46.8C/W; theta-jb 4.1C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2000V }
     source {
         maker "Texas Instruments"; mpn "TPS63002DRCR"; lcsc "C116655"

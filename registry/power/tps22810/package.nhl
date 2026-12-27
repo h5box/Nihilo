@@ -21,6 +21,7 @@ part Tps22810 {
     assumes "Left out: that it waits 180 us before its output rises."
     assumes "It has no current limit: here a short gets twenty times its rating, and S003 says so."
     assumes "Left out: that 290 ohm take the charge from its output while it is off."
+    assumes "Left out: that it stays off below 2.54 V."
     assumes "Left out: what happens at CT."
     assumes "Left out: that it switches off at 160 C."
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
