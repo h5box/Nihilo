@@ -1,0 +1,9 @@
+- source.csv lists the two target numbers (1717T012SR, 1717T006SR) plus the other three variants printed in full (1717T003SR, 1717T018SR, 1717T024SR).
+- Terminals are marked + and - on p. 2 with no pin numbers; M1 is + and M2 is -.
+- 1717T006SR (and 003SR) use sintered bearings, whereas 1717T012SR (and 018SR, 024SR) use preloaded ball bearings with different shaft load/play limits (p. 1).
+- Stall current (peak-amps / stall_current) is not printed in the datasheet and is left `-`.
+- Operating temperature range is -30 to +85 C standard; an optional version supports -30 to +125 C (max winding temperature +125 C).
+- Rated values (M_N, I_N, n_N) are calculated at nominal voltage, 22 C ambient, mounted on a plastic flange (R_th2p reduced by 0%).
+- shaft_diameter uses 1.5 mm from the p. 1 table; the p. 2 drawing gives ø1.5 -0.004/-0.009 mm (1.491 to 1.496 mm).
+- shaft_length is the exposed ø1.5 mm shaft (6±0.3 mm); total protrusion from the front mounting face including the 2.1±0.3 mm pilot/collar is 8.1±0.3 mm.
+- case.csv treats the cylindrical motor body as ø17 0/-0.052 mm across/along and 17±0.2 mm tall, with 4.2±0.5 mm × 2 mm solder tabs at 10.6 mm spacing.

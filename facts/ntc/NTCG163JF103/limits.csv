@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+NTCG163JF103FT1S,watts,,-,125mW,5
+NTCG163JF103FT1,watts,,-,100mW,B5
+all,amps,,-,0.31mA,9
+all,volts,,-,-,-
+NTCG163JF103FT1S,ambient,,-40C,150C,9
+NTCG163JF103FT1,ambient,,-40C,125C,B10

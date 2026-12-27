@@ -1,0 +1,32 @@
+item,least,typical,most,unit,condition,page
+tells,-,sine,-,-,-,1
+turn,-,180,-,deg,-,5
+output_low,7,-,-,%,-; % VDD VO_SWING normal operation,5
+output_high,-,-,93,%,-; % VDD VO_SWING normal operation,5
+resolution,-,-,-,-,-,-
+linearity,-,0.1,0.4,deg,-; dynamic angular error TA=-40C..125C 2000rpm,5
+noise,-,-,-,-,-,-
+field,-,-,-,-,-,-
+gap,-,-,-,-,-,-
+die_depth,0.325,0.400,0.475,mm,-,18
+delay,-,2,-,us,-; 30000rpm,5
+update,-,-,-,-,-,-
+supply_current,3.5,4.5,6,mA,-; PD=GND GC=GND no load,5
+startup_time,-,-,150,us,-; to 98% after VDD reached,5
+input_high,1.4,-,-,V,pin=GC/PD vcc=2.7V..5.5V,6
+input_low,-,-,0.35,V,pin=GC/PD vcc=2.7V..5.5V,6
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,-,-,-,pin=-,-
+input_pull,-,up,-,-,pin=GC,16
+input_pull,-,down,-,-,pin=PD,16
+input_current,-,-,30,uA,pin=GC,6
+input_current,-,-,30,uA,pin=PD,6
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VDD,-,-,pin=GC,7
+counts_from,-,VDD,-,-,pin=PD,7

@@ -1,0 +1,9 @@
+pad,name,kind
+1,GC,input
+2,VCOS,analog
+3,GND,ground
+4,VSIN,analog
+5,VTEMP,analog
+6,GND,ground
+7,VDD,power-in
+8,PD,input

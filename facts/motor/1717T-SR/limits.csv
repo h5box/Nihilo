@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+1717T012SR,volts,,-,12V,1
+1717T006SR,volts,,-,6V,1
+1717T012SR,amps,,-,0.282A,1
+1717T006SR,amps,,-,0.564A,1
+all,peak-amps,,-,-,-
+all,ambient,,-30C,85C,1

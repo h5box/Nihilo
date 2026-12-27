@@ -1,0 +1,36 @@
+part,item,least,typical,most,unit,condition,page
+2237S012CXR,nominal_voltage,-,12,-,V,-,1
+2237S024CXR,nominal_voltage,-,24,-,V,-,1
+2237S012CXR,free_speed,-,6870,-,rpm,-; 22C nominal voltage,1
+2237S024CXR,free_speed,-,7010,-,rpm,-; 22C nominal voltage,1
+2237S012CXR,free_current,-,0.0587,-,A,-; 22C nominal voltage,1
+2237S024CXR,free_current,-,0.0294,-,A,-; 22C nominal voltage,1
+2237S012CXR,rated_torque,-,12.1,-,mNm,-; 22C nominal voltage Rth2p -25%,1
+2237S024CXR,rated_torque,-,12.3,-,mNm,-; 22C nominal voltage Rth2p -25%,1
+2237S012CXR,rated_speed,-,4350,-,rpm,-; 22C nominal voltage Rth2p -25%,1
+2237S024CXR,rated_speed,-,4450,-,rpm,-; 22C nominal voltage Rth2p -25%,1
+2237S012CXR,rated_current,-,0.924,-,A,-; 22C nominal voltage Rth2p -25%,1
+2237S024CXR,rated_current,-,0.468,-,A,-; 22C nominal voltage Rth2p -25%,1
+2237S012CXR,stall_torque,-,45.6,-,mNm,-; 22C nominal voltage,1
+2237S024CXR,stall_torque,-,46.5,-,mNm,-; 22C nominal voltage,1
+all,stall_current,-,-,-,-,-,-
+all,torque_most,-,-,-,-,-,-
+2237S012CXR,resistance,-,3.92,-,ohm,-; 22C,1
+2237S024CXR,resistance,-,15.8,-,ohm,-; 22C,1
+2237S012CXR,inductance,-,150,-,uH,-; 22C,1
+2237S024CXR,inductance,-,599,-,uH,-; 22C,1
+2237S012CXR,torque_constant,-,15.9,-,mNm/A,-; 22C,1
+2237S024CXR,torque_constant,-,31.8,-,mNm/A,-; 22C,1
+2237S012CXR,speed_constant,-,601,-,rpm/V,-; 22C,1
+2237S024CXR,speed_constant,-,301,-,rpm/V,-; 22C,1
+all,rotor_inertia,-,3.1,-,gcm2,-,1
+all,gear_ratio,-,-,-,-,-,-
+all,gear_efficiency,-,-,-,-,-,-
+all,encoder_pulses,-,-,-,-,-,-
+all,encoder_supply,-,-,-,-,-,-
+all,start_voltage,-,-,-,-,-,-
+all,mass,-,68,-,g,-,1
+all,diameter,21.9,22,22,mm,-,2
+all,length,36.7,37,37.3,mm,-,2
+all,shaft_diameter,-,3,-,mm,-,1
+all,shaft_length,9.6,9.9,10.2,mm,-,2

@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,TDK Corporation,,,,,-
+title,Chip NTC thermistor Automotive grade: Corresponding to 125 150 175°C NTCG series,,,,,1
+document,tpd_automotive_ntc-thermistor_ntcg_en,,,,,4
+revision,-,,,,,-
+date,2023-10-10,,,,,4
+address,https://uploadcdn.oneyac.com/attachments/files/brand_pdf/tdkcorporation/7F/EC/tpd_automotive_ntc-thermistor_ntcg_en.pdf,,,,,-
+sha256,3eb289c31ccdb3da4307aedc80a6e4329acd25d7c214fc6d35a5f9676fa74210,,,,,-
+pages,20,,,,,-
+title_b,Chip NTC thermistor Commercial grade NTCG series,,,,,B1
+document_b,tpd_commercial_ntc-thermistor_ntcg_en,,,,,B5
+revision_b,-,,,,,-
+date_b,2024-09-24,,,,,B5
+address_b,https://uploadcdn.oneyac.com/attachments/files/brand_pdf/tdkcorporation/5B/67/tpd_commercial_ntc-thermistor_ntcg_en.pdf,,,,,-
+sha256_b,1fa3cefda7157afd3c28cb760a2f1cd2be372cac97dea8801f6ba66e7db49dfa,,,,,-
+pages_b,21,,,,,-
+number,NTCG163JF103FT1S,1608,-40C..150C,reel 4000,-,9
+number,NTCG163JF103FT1,1608,-40C..125C,reel 4000,watts=100mW ambient=-40C..125C,B10

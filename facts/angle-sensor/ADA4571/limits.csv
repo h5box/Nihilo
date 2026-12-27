@@ -1,0 +1,16 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+all,absolute,GC,-,-,-
+all,over-supply,GC,-,0.3V,7
+all,absolute,VCOS,-,-,-
+all,absolute,VSIN,-,-,-
+all,absolute,VTEMP,-,-,-
+all,absolute,VDD,-0.3V,6V,7
+all,absolute,PD,-,-,-
+all,over-supply,PD,-,0.3V,7
+all,operating,VDD,2.7V,5.5V,5
+all,watts,,-,-,-
+all,theta-ja,,-,120C/W,7
+all,junction,,-,-,-
+all,ambient,,-40C,125C,5
+all,esd-hbm,,-,4000V,7

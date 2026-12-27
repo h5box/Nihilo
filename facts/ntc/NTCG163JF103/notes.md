@@ -1,0 +1,8 @@
+- Primary PDF is TDK automotive catalog `tpd_automotive_ntc-thermistor_ntcg_en` (Oct 2023, footer typo `0231010`, 20 pp incl. Oneyac cover p20) covering `NTCG163JF103FT1S` (-40..150 C, 125 mW).
+- Secondary PDF (`_b`) is TDK commercial catalog `tpd_commercial_ntc-thermistor_ntcg_en` (Sep 2024, `20240924`, 21 pp incl. Oneyac cover p21) covering `NTCG163JF103FT1` (-40..125 C, 100 mW). Both fetched from Oneyac because `tdk.com` refuses automated requests.
+- Neither catalog prints an R-T table (auto p12 / comm p13 direct to TDK website), so `ratio` has `t=-`. An older undated TDK-EPC spec sheet (`6c-NTCG163JF103FT1S.pdf`, micro-semiconductor.com) lists R-T values (-40C 188.5k, 0C 27.28k, 25C 10.00k, 50C 4.158k, 75C 1.924k, 100C 0.975k, 125C 0.534k, 150C 0.313k ohm) but states P25=100 mW vs 125 mW in the 2023 catalog.
+- `amps` (0.31 mA) is the permissible operating current at 25 C for <1 C self-heating (auto p19).
+- `dissipation` (1 mW/C) condition (still air vs board) is not stated in the catalog table (auto p5). `time_constant` is not printed in either catalog.
+- Catalogs also list sibling 1608 parts `NTCG163JF103FTDS` (125 C auto), `NTCG163JF103FT1H` (175 C auto, 150 mW), and `NTCG163JF103FT1A` (125 C comm); only the two requested order numbers are entered.
+- Auto p2 warns against quickly applying >=5 mW from a constant-voltage supply (thermal runaway risk).
+- `land_length`, `land_inner`, and `land_width` are all 0.6 to 0.8 mm (p9); `land_outer` and `land_centres` are not printed.

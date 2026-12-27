@@ -1,0 +1,10 @@
+- Source: Analog Devices ADA4571 Rev. 0 (D12514-0-10/14(0), 21 pp.) from LCSC C654133; analog.com refused per README. Ordering guide (p. 21) omits reel/tube quantities.
+- Electrical specs use Table 3 (ADA4571B, -40C..125C, pp. 5-6). ADA4571WHRZ-R7 is automotive-qualified (-40C..150C, Table 2, pp. 3-4, dynamic error ±0.5 deg max, ISY 6.5 mA max GC=GND).
+- `field` (Table 1, p. 3) is printed as `25 kA/m` (not in T or G); left `-` per no-conversion rule.
+- `linearity` uses `αDYNAMIC` (0.1 deg typ, ±0.4 deg max after continuous background calibration, Table 3 p. 5); Table 3 also lists `αUNCORR` (±3 deg max at -40C/25C, ±4 deg max at 125C), `αCAL` (±0.5 deg typ), and `Δα` (0.05 deg typ).
+- `output_low`/`output_high` (`VO_SWING` 7%..93%) are ratiometric `% VDD`; `noise` is `500 uV rms` (BW=80 kHz, RTO), not given in deg.
+- `amps` has no recommended output current (`RL = 200 kohm` test load); short-circuit currents are 15..20 mA (to GND) / -15..-18 mA (to VDD) for VSIN/VCOS, 2 mA min for VTEMP.
+- `watts` is not rated for the package; p. 17 states worst-case quiescent power 38.5 mW (using 7 mA × 5.5 V, though Table 3 p. 5 gives 6.5 mA max at GC=VDD and Table 2 p. 4 gives 7 mA for WH).
+- `supply_current` is `PD=GND, GC=GND` (3.5/4.5/6 mA); `GC=VDD` (default when floating via internal pull-up) is 6.5 mA max; `PD=VDD` is 12.5 uA max. `startup_time` is 150 us max after VDD (100 us max after PD cycling).
+- `esd-hbm` is 4000 V (also MM 300 V, CDM 1250 V, Table 4 p. 7). Table 4 Operating Temp is -40C..150C; no junction temperature limit is given.
+- `case.csv` uses Figure 30 (p. 18) for ADA4571-specific tighter `lead_width` (0.387/0.437/0.487 mm vs R-8 0.31..0.51 mm on p. 21) and nominal `span`/`body_*`; sensing element is 0.854 mm BSC off center (p. 18) and 1.100/1.250/1.400 mm above seating plane (`die_depth` 0.325/0.400/0.475 mm below top). No recommended land pattern in datasheet.

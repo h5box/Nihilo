@@ -1,0 +1,10 @@
+- Source PDF has no document number or revision letter; date printed as "Edition 2026 Jul. 28".
+- Part numbers in the table split prefix `2237 S` and suffix (`006 CXR`..`048 CXR`); options `-U` (PTFE leads 160 mm, red+/black-), `-158` (no rear shaft), `-275` (2 preloaded ball bearings) are shown as keys (`2237S012CXR-275` example on p. 2) and omitted from `source.csv`.
+- Terminals: pad 1 (`M1`) is `+` and pad 2 (`M2`) is `-` (p. 2); Faston 2.8 x 0.5 mm tabs, 7 mm blade, 11.6 ± 0.5 mm from rear face, spaced 16 mm apart (drawn outer-edge to outer-edge).
+- Stall current (`stall_current`, `peak-amps`) and `start_voltage` are not printed in the datasheet and are left `-`.
+- Electrical values are at 22 °C and nominal voltage; rated values (`MN`, `IN`, `nN`) are continuous-operation thermal limits calculated at 22 °C with `Rth2 p` reduced by 25%.
+- Max permissible winding temperature is +125 °C while motor ambient operating range is -30 to +100 °C; max speed `nmax` is 8000 min⁻¹.
+- Shaft diameter is printed as `3 mm` in the table on p. 1 (used in `values.csv` per rule 1.3) and `ø3 -0.006/-0.010` (2.990–2.994 mm) on both front and rear shafts on p. 2.
+- `shaft_length` is the exposed front ø3 shaft (`9.9 ± 0.3 mm`); total front projection including the `2.3 ± 0.15 mm` bearing boss is `12.2 ± 0.3 mm`; standard motor also has a rear shaft (`2.9 ± 0.3 mm` exposed, `5.8 ± 0.3 mm` total).
+- Table lists two bearing columns: sintered bearings (default, radial load 2.5 N, axial 0.3 N) vs ball bearings, preloaded (option `-275`, radial load 15 N, axial 2 N).
+- No `lands.csv` is required for `motor`; `case.csv` encodes the Ø22 x 37 mm cylinder as `body_across`/`body_along` = 22 mm and `height` = 37 mm.

@@ -1,0 +1,11 @@
+item,least,typical,most,unit,condition,page
+resistance,-,10000,-,ohm,t=25C,9
+tolerance,-1,-,1,%,-,9
+beta,-,3380,-,C,between=25C/50C,9
+beta,-,3422,-,C,between=25C/75C,9
+beta,-,3435,-,C,between=25C/85C,9
+beta,-,3453,-,C,between=25C/100C,9
+beta_tolerance,-1,-,1,%,-,9
+ratio,-,-,-,-,t=,-
+dissipation,-,1,-,mW/C,-,5
+time_constant,-,-,-,-,-,-

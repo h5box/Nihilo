@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+2237S012CXR,volts,,-,12V,1
+2237S024CXR,volts,,-,24V,1
+2237S012CXR,amps,,-,0.924A,1
+2237S024CXR,amps,,-,0.468A,1
+all,peak-amps,,-,-,-
+all,ambient,,-30C,100C,1

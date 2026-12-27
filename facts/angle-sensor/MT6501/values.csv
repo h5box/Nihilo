@@ -1,0 +1,37 @@
+item,least,typical,most,unit,condition,page
+tells,-,voltage,-,-,-,9
+turn,-,360,-,deg,-,1
+output_low,-,2,4,%,; VSAT_LO RL>=1kohm,6
+output_high,95,97,-,%,; VSAT_HI RL>=5kohm,6
+resolution,-,12,-,bit,-,7
+linearity,-1,-,1,deg,-,7
+noise,-,0.01,0.02,deg,; rms excl. DAC noise,7
+field,300,-,10000,G,-,8
+gap,-,-,3.0,mm,-,8
+die_depth,0.42,-,0.62,mm,-,20
+delay,-,-,1000,us,; TSTEP step response,6
+update,-,4000,-,Hz,-,6
+supply_current,-,6,9,mA,-,6
+startup_time,-,-,15,ms,-,6
+input_high,0.7,-,-,xVCC,pin=CSN/T0 vcc=4.5V..5.5V,6
+input_high,0.7,-,-,xVCC,pin=SWO/T1 vcc=4.5V..5.5V,6
+input_high,0.7,-,-,xVCC,pin=SCK vcc=4.5V..5.5V,6
+input_high,0.7,-,-,xVCC,pin=SDAT/T2 vcc=4.5V..5.5V,6
+input_high,0.7,-,-,xVCC,pin=T3 vcc=4.5V..5.5V,6
+input_low,-,-,0.3,xVCC,pin=CSN/T0 vcc=4.5V..5.5V,6
+input_low,-,-,0.3,xVCC,pin=SWO/T1 vcc=4.5V..5.5V,6
+input_low,-,-,0.3,xVCC,pin=SCK vcc=4.5V..5.5V,6
+input_low,-,-,0.3,xVCC,pin=SDAT/T2 vcc=4.5V..5.5V,6
+input_low,-,-,0.3,xVCC,pin=T3 vcc=4.5V..5.5V,6
+input_rise,-,-,-,V,pin=- vcc=-,-
+input_fall,-,-,-,V,pin=- vcc=-,-
+input_ohms,-,20,-,kohm,pin=OUT,16
+input_pull,-,up,-,-,pin=OUT,16
+input_current,-,-,-,A,pin=-,-
+theta_jb,-,-,-,C/W,-,-
+theta_jc_bottom,-,-,-,C/W,-,-
+junction_most,-,-,-,C,-,-
+shutdown_temperature,-,-,-,C,-,-
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,-,-,-,C,-,-
+counts_from,-,-,-,-,pin=-,-
