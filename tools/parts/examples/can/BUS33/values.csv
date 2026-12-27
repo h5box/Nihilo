@@ -1,0 +1,14 @@
+part,item,least,typical,most,condition,page
+all,data_rate,-,-,1Mbit/s,-,2
+all,modes,-,standby,-,-,2
+all,dominant_h,2.45V,-,3.3V,-,2
+all,dominant_l,0.5V,-,1.25V,-,2
+all,dominant_difference,1.5V,2V,3V,-,2
+all,recessive,-,2.3V,-,-,2
+all,loop_delay,-,120ns,230ns,-,2
+all,current_recessive,-,10mA,17mA,-,2
+all,current_standby,-,370uA,600uA,-,2
+all,input_high,2V,-,-,pin=D vcc=-,2
+all,input_low,-,-,0.8V,pin=D vcc=-,2
+all,input_high,2.4V,-,-,pin=RS vcc=-,2
+all,input_low,-,-,1.2V,pin=RS vcc=-,2

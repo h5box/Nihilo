@@ -12,7 +12,12 @@ int main(void) {
     hal_pin_mode(BOARD_ENABLE, HAL_OUT);
     hal_i2c_init(BOARD_BUS, 400000);
     hal_uart_init(BOARD_SERIAL, 115200);
+    /* An empty write asks whether anybody is there: at 0x70 until the driver has ended that. */
+    uint8_t mode = 0;
+    bool first = !hal_i2c_write(BOARD_BUS, 0x70, &mode, 1);
     e = pca9685_start(BOARD_BUS, ADDRESS, HERTZ);
+    hal_uart_puts(BOARD_SERIAL,
+                  first && hal_i2c_write(BOARD_BUS, 0x70, &mode, 1) ? "one address\r\n" : "0x70 is wrong\r\n");
     if (!e)
         e = pca9685_pulse(BOARD_BUS, ADDRESS, HERTZ, 0, 500);
     if (!e)

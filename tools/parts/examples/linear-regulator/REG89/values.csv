@@ -1,0 +1,10 @@
+part,item,least,typical,most,condition,page
+REG89-33,output_voltage,3.234V,3.3V,3.366V,-,2
+REG89-50,output_voltage,4.9V,5V,5.1V,-,2
+all,dropout,-,300mV,-,iout=100mA,2
+all,current_limit,-,250mA,-,-,2
+all,short_current,-,60mA,-,-,2
+all,quiescent_current,-,2uA,4uA,iout=0mA,2
+all,line_regulation,-,0.1%/V,0.2%/V,vin=vout+1V..18V,2
+all,load_regulation,-,25mV,60mV,iout=1mA..100mA,2
+all,output_capacitor,1uF,-,-,-,1

@@ -1,0 +1,10 @@
+# onsemi, BSS84LT1/D, revision 14, April, 2024
+part,what,pin,low,high,page
+Bss84l,volts,,,50V,1
+Bss84l,gate,,,20V,1
+Bss84l,theta-ja,,,377.2C/W,1
+Bss84l,junction,,-55C,150C,1
+Bss84l,ambient,,,,-
+Bss84l,watts,,,225mW,1
+Bss84l,amps,,,130mA,1
+Bss84l,peak-amps,,,520mA,1

@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+HOLD12-050,amps,,-,500mA,1
+HOLD12-110,amps,,-,1.1A,1
+all,peak-amps,,-,40A,1
+HOLD12-050,volts,,-,13.2V,1
+HOLD12-110,volts,,-,6V,1
+all,ambient,,-40C,85C,1

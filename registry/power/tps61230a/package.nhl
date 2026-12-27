@@ -1,0 +1,75 @@
+package "1.0.0"
+brief "Step-up, 6.3 A in its switch, VQFN-HR-7"
+
+use model/boost
+use model/step-down
+use model/step-up
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSCZ5B, revision B, OCTOBER
+// 2018.
+part Tps61230a {
+    class regulator
+    brief "TPS61230ARNSR, step-up, 6.3 A in its switch, VQFN-HR-7"
+    pin 1 CBST analog absolute -0.3V..12V optional
+    pin 2 EN input vih 1V vil 400mV absolute -0.3V..6V required
+    pin 3 FB analog absolute -0.3V..6V required
+    pin 4 VIN power-in operating 2.5V..4.5V absolute -0.3V..6V
+    pin 5 SW analog absolute -0.3V..7V required
+    pin 6 GND ground
+    pin 7 VOUT power-out absolute -0.3V..6V required
+    param feedback voltage 1.195V
+    param hertz frequency 1.15MHz
+    param gain number 16.3
+    param lag time 78.6us
+    param coil inductance 1uH
+    param rise time 1.05ms
+    param stop voltage 5.8V
+    param quiet current 20uA
+    param rest_amps current 200nA
+    param edge time 10ns
+    param most current 6.3A
+    param shortest time 180ns
+    param least_off time 87ns
+    param stop_back voltage 174mV
+    param lowest voltage 2.5V
+    param skips number 1
+    param quiet_out current 25uA
+    param charge number 6.3e-09
+    need decoupling VIN 10uF within 5mm
+    need decoupling VOUT 22uF within 5mm
+    assumes "Left out: what happens at CBST."
+    assumes "The maker's example has 22 uF at its output and a coil of 1 uH."
+    assumes "Left out: that it switches off at 160 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 16.3 A, which makes the loop cross at 20 kHz with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times output voltage and current, and 6.3 nC)."
+    assumes "How much it lets through to an output below its input is an estimate, a tenth of its limit and a seventh more for each volt there."
+    model {
+        bridge stage INNER HALF GND hertz 1.15MHz ron_high 16mohm ron_low 20mohm vf 0.7V on 0
+        resistor sense SW HALF ohms 1mohm
+        resistor pass INNER VOUT ohms 1000Mohm
+        capacitor node SW GND farads 100pF esr 50ohm
+        load held VOUT GND amps 0A volts_min 0.5V
+        load self VIN GND amps 200nA volts_min 750mV
+    }
+    behavior "model/step-up/boost.c" { symbol step_up_model; supply VIN on 2.5V off 2.35V }
+    rating { watts 1W; theta-ja 93C/W; theta-jb 28.4C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS61230ARNSR"; lcsc "C376005"
+        cpl 0deg guessed
+        price 0.6885USD; price 0.5819USD from 10; price 0.5377USD from 30
+        price 0.4803USD from 100; price 0.4262USD from 500; price 0.4098USD from 1000
+        as-of "2026-10-18"; datasheet "https://www.ti.com/lit/ds/symlink/tps61230a.pdf"
+    }
+    footprint "VQFN-HR-7" {
+        pad 1 rect 0.6mm x 0.25mm at -0.72mm -0.75mm
+        pad 2 rect 0.6mm x 0.25mm at -0.72mm -0.25mm
+        pad 3 rect 0.6mm x 0.25mm at -0.72mm 0.25mm
+        pad 4 rect 0.6mm x 0.25mm at -0.72mm 0.75mm
+        pad 5 rect 0.25mm x 2.4mm at 0.195mm 0mm
+        pad 6 rect 0.3mm x 0.9mm at 0.72mm 0.75mm
+        pad 7 rect 0.3mm x 1.2mm at 0.72mm -0.6mm
+        pin1 -1.72mm -0.75mm
+    }
+    body 2mm x 2mm x 1mm color "#202020"
+}

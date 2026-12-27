@@ -1,0 +1,4 @@
+part,pad,name,kind
+Drv5053,1,VCC,power-in
+Drv5053,2,OUT,analog
+Drv5053,3,GND,ground

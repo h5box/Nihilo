@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,VIN,power-in
+all,2,L1,analog
+all,3,GND,ground
+all,4,L2,analog
+all,5,VOUT,power-out
+all,6,FB,analog
+all,7,EN,input
+all,8,PS_SYNC,input

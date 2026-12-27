@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,MODE,input
+all,2,IN2/EN,input
+all,3,IN1/PH,input
+all,4,NC,no-connect
+all,5,VM,power-in
+all,6,OUT1,passive
+all,7,GND,ground
+all,8,OUT2,passive

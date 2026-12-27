@@ -1,0 +1,46 @@
+package "1.0.0"
+brief "5.5 V, 1.5 A, 89 mohm, SC70-6"
+
+use model/ldo
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSEN5B, revision B, OCTOBER
+// 2018-REVISED MAY 2019.
+part Tps22919 {
+    class other
+    brief "TPS22919DCKR, 5.5 V, 1.5 A, 89 mohm, SC70-6"
+    pin 1 IN power-in operating 1.6V..5.5V absolute -0.3V..6V
+    pin 2 GND ground
+    pin 3 ON input vih 1V vil 350mV absolute -0.3V..6V
+    pin 4 NC no-connect
+    pin 5 QOD analog absolute -0.3V..6V optional
+    pin 6 VOUT power-out operating 0V..5.5V absolute -0.3V..6V
+    param open-while-low text "IN VOUT: ON"
+    need decoupling IN 1uF within 4mm
+    assumes "Left out: that it has 105 mohm at 1.8 V instead of 89 mohm."
+    assumes "Left out: that it waits 1.95 ms before its output rises."
+    assumes "Left out: that it switches off at 180 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The body diode of its transistor, from the output to the input, is an estimate."
+    model {
+        ldo pass IN VOUT GND ON volts 6.6V dropout_ohms 89mohm limit 3A short 500mA iq 7.998uA en_volts 675mV out_ohms 0.1mohm line 0 soft_start 2.11ms
+        diode back VOUT IN is 1e-9A rs 44mohm
+        resistor en_pull ON GND ohms 530kohm
+        switch discharge QOD GND ron 24ohm roff 1Gohm
+        load self IN GND amps 2nA volts_min 0.8V
+    }
+    behavior "model/ldo/discharge.c" { symbol ldo_discharge; supply IN on 0.9V off 0.8V }
+    rating { watts 0.47W; amps 1.5A; peak-amps 2.5A; theta-ja 210.7C/W; theta-jb 69C/W; junction -40C..125C; ambient -40C..105C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS22919DCKR"; lcsc "C2149796"
+        cpl 180deg guessed
+        price 0.1225USD; price 0.0963USD from 50; price 0.0832USD from 150
+        price 0.0709USD from 500; price 0.063USD from 3000; price 0.0591USD from 6000
+        as-of "2026-11-09"; datasheet "https://www.ti.com/lit/ds/symlink/tps22919.pdf"
+    }
+    footprint "SC70-6" {
+        dual 6 pitch 0.65mm span 2.2mm pad 0.9mm x 0.4mm rect
+        pin1 -2.05mm 0.65mm
+    }
+    body 1.25mm x 2mm x 1.1mm color "#202020"
+}

@@ -1,0 +1,6 @@
+part,item,least,typical,most,condition,page
+all,contacts,-,4x,-,-,1
+all,rows,-,1x,-,-,1
+all,mount,-,surface,-,-,1
+all,facing,-,side,-,-,1
+all,first,-,left,-,-,1

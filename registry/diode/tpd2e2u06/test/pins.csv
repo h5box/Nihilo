@@ -1,0 +1,6 @@
+part,pad,name,kind
+Tpd2e2u06,1,NC1,no-connect
+Tpd2e2u06,2,NC2,no-connect
+Tpd2e2u06,3,IO1,passive
+Tpd2e2u06,4,GND,ground
+Tpd2e2u06,5,IO2,passive

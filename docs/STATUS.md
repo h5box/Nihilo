@@ -35,10 +35,10 @@ finished, and pass on what concerns yours.
 - **Protect you from a project.** The models in a project's own packages are C. Whatever simulates a device compiles them and runs them with your
   rights; `check` runs nothing of them. Read the project of a stranger before you run it.
 - **Order.** `deploy` prepares an order and checks that it is what was verified. It tells no factory, and nobody has sent such an order.
-- **Other chips.** Eight controllers can be simulated: CH32V003, ESP32-C3, STM32G031, STM32G431, STM32G474, STM32F405, and one of the two cores of the
-  RP2040 and the RP2354A. There is no FPGA, and no radio but a module that brings its firmware along. A computer with Linux, as on `examples/brain`, is replaced by
+- **Other chips.** Ten controllers can be simulated: CH32V003, ESP32-C3, STM32G031, STM32G431, STM32G474, STM32F405, AT32M412, AT32M416, and one
+  of the two cores of the RP2040 and the RP2354A. There is no FPGA, and no radio but a module that brings its firmware along. A computer with Linux, as on `examples/brain`, is replaced by
   something that writes registers.
-- **Some kinds of parts.** The registry has 372 packages. It has no laser that measures a distance, no reader for NFC, no codec,
+- **Some kinds of parts.** The registry has 497 packages. It has no laser that measures a distance, no reader for NFC, no codec,
   no cellular module and no bare radio chip for WLAN or Bluetooth. `nihilo parts` finds what there is. A part of
   your own goes into the project, see [PACKAGES.md](PACKAGES.md).
 - **Other boards** than flat, stiff ones with two, four or six layers and holes that go all the way through.
@@ -100,24 +100,30 @@ the counter (R005, `clock wrap`) and warns of the temperature (R029). A device i
 ### Devices from a wish
 
 Nine devices were designed from a wish of a few sentences each, by agents that had this program and nothing else, and judged by others with ngspice,
-KiCad and the datasheets. Eight are fit for their purpose, two of them only in their second version: the opener of a greenhouse window, two boxes and a
+KiCad and the datasheets. All nine are fit for their purpose, three of them only in a later version: the opener of a greenhouse window, two boxes and a
 motor on a hinge, had its magnet too far from the sensor and took a hard thing of 11 mm in the gap for a shut window; the main board of a walking duck let
-a cable that is cut pull an output 2.9 V below ground. Both have been judged again since. A hand warmer had a cell that destroyed the board when it was
+a cable that is cut pull an output 2.9 V below ground; the toy car took four. A hand warmer had a cell that destroyed the board when it was
 soldered in the wrong way round, which an attack younger than the verdict found; a transistor in its minus wire cures that, and with it the device has borne
 all attacks and has its package for the factory.
 
-The ninth, a toy car, is not fit after three versions. With some pieces of a slotted disc the first went 15 to 18 cm for a step of 10, and the attacks called
-that unharmed. Today they call most attacks on what it sees and on its pieces `unknown`, and with the word that their hint names they find the discs: write
-`differs` at a stimulus if every promise is to hold at both ends of its range. The second keeps its steps within 4 mm over the spread of its parts and has a
-whole package, and stops on a slippery table after a quarter of its turn, where the first had turned right. Nobody but the judge had asked for such a table.
-The third turns right there, and one car in fifteen now and then goes 14 to 19 cm for a step of 10: a reckoning of 6.6 ms stands in a loop with a beat of 4.
-The simulation shows it for a car that has it, and does not say that the firmware was late for its own beat; no attack plays such a car.
+The toy car walks the steps of 10 cm and the turns that a child has pressed, on a table. With some pieces of a slotted disc the first version went 15 to
+18 cm for a step; the second stopped on a slippery table after a quarter of its turn; the third went 14 to 19 cm now and then, one car in fifteen, since a
+reckoning of 6.6 ms stood in a loop with a beat of 4. Of the fourth none in five thousand walks of random cars did, and ninety cars with every part at an end of
+its range go 9.4 to 10.4 cm. The judge's remark: when the disc of one wheel comes off its shaft, or both light barriers of that wheel are blinded, the car
+goes up to 24 cm before it notices. Nihilo called most attacks on what the car sees and on its pieces `unknown`; with the word that their hint names they find
+the discs: write `differs` at a stimulus if every promise is to hold at both ends of its range. That a firmware is late for its own beat it still does not say.
 
 ### Packages
 
 24 packages, drawn by lot, were read against their datasheets once more. All had the right pins and pads. Several did not ask for a part that the
 datasheet demands, or forgave what the chip does not. Their own scenarios noticed 21 of 106 small changes made to them on purpose, so a green test of
-a package says little about its numbers. Of some 270 of the 372 packages the pins and limits were read a second time.
+a package says little about its numbers. Of some 385 of the 497 packages the pins and limits were read a second time.
+101 of them were written by a program, `tools/parts`, from tables that two readers had filled in from the same datasheet without seeing each other's;
+where the two differed the document was looked up (`plan/reading`). Nobody has held their curves against a real part.
+165 parts of the registry have a symbol in the library of KiCad 7, 44 of them written from tables: no pin of ours stands at another pad there, only the
+count differs for the IPT015N10N5, all of whose source pads are number 2 in KiCad.
+132 of these symbols name a footprint: the pads of 120 lie on it, ten others count the tab or joined pads in another way, and two name another
+case than the maker's (TPD2E2U06, TMC2208). `plan/tools/kicad_parts.py` compares them.
 
 `nihilo add` put each of 539 types of parts once into an empty project with 5 V and 3.3 V. None broke the source or the program. 69 came out clean,
 most of the others with open wires, which it names.
@@ -142,9 +148,11 @@ It runs unchanged, as its makers released it:
   inductance. ODrive measures the inductance right and the resistance a quarter too high, mostly because of its dead time. The KRC actuator finds its
   zero and pushes with the torque that it is told. The simulation names eleven things that the firmware of moteus does and the manuals forbid or leave
   open.
+- Artery's library for the AT32M412, with its own setup of the clocks and its application library for I2C. Artery's program for its low-voltage
+  motor board calibrates three amplifiers and turns the motor it is set for, by its Hall sensors: 995 rpm of the 1000 it is told. With a load on the
+  shaft it knows its speed to 2 % and the current that makes the torque to 10 %.
 - ST's libraries on the STM32G431, STM32G031 and STM32F405, the SDK of the RP2350 and TinyUSB do in tests what they are for: serial ports, SPI, I2C,
-  CAN, converters, flash, USB, arithmetic. The tests with ODrive, that SDK and TinyUSB ran by hand on 24 December 2026; on GitHub nothing repeats
-  them.
+  CAN, converters, flash, USB, arithmetic. A part of the tests on GitHub fetches these programs and libraries and repeats all of it.
 - Of 68 examples of ch32fun for the CH32V003 30 run without a complaint, 27 ask for something that is not modelled, and 11 break the manual
   themselves. Of 14 examples of libopencm3 for the STM32F405 12 run, both of Espressif's `esp32c3-direct-boot-example`, and three of
   ESP-IDF, see [LIMITS.md](LIMITS.md). But for those of Espressif, what they put out was not compared.
@@ -178,11 +186,12 @@ do no harm, 27 no instrument shows, and 15 pass.
 
 - `examples/arm-driver`, a board for the servos of an SO-101 arm: the unmodified LeRobot moves the simulated arm through its USB port, within
   0.2 degrees of MuJoCo's bodies on the same servo. It cannot tell whether the program on the computer has crashed or is silent. `fab` refuses its
-  package. The first whole run ended on 26 December. 2 of its 512 attacks break a promise: with all parts and the supply at the low end of their tolerances the servos
-  get 11.39 V where 11.5 V are promised, and at the high end it is missed too. The stop has one channel, and faults of single parts showed what that means: after 16 of
-  them, such as a switching transistor that is through or the two wires of the stop's cable touching, the servos stay on when the stop is pressed; two more leave them
-  the charge of the capacitors, 10.95 V, because the plug of the supply was out. When the supply comes back, also from cold, the board takes 6.6 A for a short circuit
-  and stays off until somebody presses the button; it starts into 6 A.
+  package so far: the first whole run ended on 26 December, and 2 of its 512 attacks broke a promise that was narrower than the tolerance of
+  the supply. Its stop had one channel then, and 16 faults of single parts left the servos on. It has two since: each contact of the button opens
+  a transistor of its own through a driver of its own. Of 156 faults of the parts around the stop, each put
+  in just before the button is pressed, 6 still broke the promise of less than 4 V after 0.2 s; they are repaired and were played again. The other
+  parts, moments and pairs of faults have not been played on it yet, and no whole run has ended. When the supply comes back, also from cold, the
+  board takes 6.6 A for a short circuit and stays off until somebody presses the button; it starts into 6 A.
 - `examples/joint24`, a joint with an STM32G431: its torque at stall is within 5 % of what the motor gives at 5, 10 and 20 A. Of 277 attacks 240
   leave it as it was, after 34 it works again, 3 nobody could judge, and none does damage. Its motor turned from outside at 120 turns a second
   sends up to 76 A through the contacts of its relays, which are made for 25 A. There are no files to order it from: since it has relays one whole run of `fab` has ended, on

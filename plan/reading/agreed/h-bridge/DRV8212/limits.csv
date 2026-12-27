@@ -11,9 +11,9 @@ all,absolute,OUT1,-,-,-
 all,absolute,OUT2,-,-,-
 all,operating,VM,0V,11V,5
 all,operating,VCC,1.65V,5.5V,5
-all,operating,IN2/EN,?,?,5
-all,operating,IN1/PH,?,?,5
-all,operating,MODE,?,?,5
+all,operating,IN2/EN,0V,5.5V,5
+all,operating,IN1/PH,0V,5.5V,5
+all,operating,MODE,0V,5.5V,5
 all,watts,,-,-,-
 all,theta-ja,,-,77.9C/W,5
 all,junction,,-40C,150C,5

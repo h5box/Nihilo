@@ -1,0 +1,8 @@
+# Texas Instruments, SLVSBO7O, revision O, AUGUST 2024
+part,what,pin,low,high,page
+Tpd4e05u06,standoff,,,5.5V,7
+Tpd4e05u06,peak-amps,,,2.5A,6
+Tpd4e05u06,theta-ja,,,327C/W,7
+Tpd4e05u06,esd-contact,,,12000V,6
+Tpd4e05u06,esd-hbm,,,4000V,6
+Tpd4e05u06,watts,,,,-

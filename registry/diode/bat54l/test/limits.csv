@@ -1,0 +1,8 @@
+# onsemi, BAT54LT1/D, revision 18, November, 2024
+part,what,pin,low,high,page
+Bat54l,volts,,,30V,1
+Bat54l,amps,,,200mA,1
+Bat54l,junction,,-55C,150C,1
+Bat54l,ambient,,,,-
+Bat54l,peak-amps,,,600mA,1
+Bat54l,watts,,,200mW,1

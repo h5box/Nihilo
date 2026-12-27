@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,D,input
+all,2,GND,ground
+all,3,VCC,power-in
+all,4,R,output
+all,5,VREF,analog
+all,6,CANL,analog
+all,7,CANH,analog
+all,8,RS,input

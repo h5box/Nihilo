@@ -12,6 +12,9 @@ const PARTS: &str = "package \"1.0.0\"\n\
     part Slide { class switch; pin 1 A passive; pin 2 C passive; pin 3 B passive; stimulus position 0 0..1 \"knob\"\n\
     model { switch a C A ron 0.1ohm roff 100Mohm; switch b C B ron 0.1ohm roff 100Mohm closed 1 }\n\
     footprint \"S\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm } }\n\
+    part Levers { class switch; pin 1 A1 passive; pin 2 A2 passive; pin 3 B1 passive; pin 4 B2 passive; stimulus number 0 0..3 \"levers\"\n\
+    model { switch s1 A1 B1 ron 50mohm roff 100Mohm; switch s2 A2 B2 ron 50mohm roff 100Mohm }\n\
+    footprint \"V\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm; pad 4 circle 1mm x 1mm at 6mm 0mm } }\n\
     part Term { class resistor; param ohms resistance; pin 1 A passive; pin 2 B passive; through A B; model { resistor r A B ohms ohms }\n\
     footprint \"R\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n\
     part Plug { class connector; pin 1 H passive; pin 2 L passive; pin 3 G passive\n\
@@ -48,6 +51,8 @@ fn told_with(name: &str, parts: &str, units: &str, cables: &[&str]) -> Vec<Strin
         ("biased", "Biased", "r: Term(120)\nH -- r -- L\nV3 -- up: Term(390) -- H\nL -- down: Term(390) -- GND\n"),
         ("faint", "Faint", "r: Term(120)\nH -- r -- L\nV3 -- up: Term(1k) -- H\nL -- down: Term(1k) -- GND\n"),
         ("switched", "Switched", "s: Slide\nr: Term(120)\ns.C -- H\ns.A -- r -- L\n"),
+        ("side", "Side", "s: Levers\nr: Term(120)\nH -- s.A1 -- s.A2\ns.B1 -- s.B2 -- r -- L\n"),
+        ("second", "Second", "s: Levers\nr: Term(120)\ns.A2 -- H\ns.B2 -- r -- L\n"),
     ];
     for (place, device, more) in ends {
         let chip = "use mcu/ch32v003\n";
@@ -65,7 +70,7 @@ fn told_with(name: &str, parts: &str, units: &str, cables: &[&str]) -> Vec<Strin
             format!("cable c{i} from {from} to {to} {{ length 300mm; section 0.25mm2; {wires} }}\n")
         })
         .collect();
-    write("hw/main.nhl", &format!("use end split weak node switched biased faint\nmachine M {{\n{units}\n{cables}}}\n"));
+    write("hw/main.nhl", &format!("use end split weak node switched side second biased faint\nmachine M {{\n{units}\n{cables}}}\n"));
     let Ok(Found::Machine(p)) = Found::load(&dir.0) else { panic!("this is a machine") };
     let c = compile_machine(&p);
     let of_devices: Vec<_> = c.devices.iter().flat_map(|u| u.compiled.diags.0.iter().filter(|d| d.is_error())).collect();
@@ -110,6 +115,18 @@ fn a_termination_behind_a_switch() {
     assert_eq!(told("both-on", &ends(on, on), &["x/a y/a"]), [""; 0]);
     assert_eq!(told("one-on", &ends(on, ""), &["x/a y/a"]), ["J031 the canbus ends at y without a termination"]);
     assert_eq!(told("none-on", &ends("", ""), &["x/a y/a"]), ["J031! the canbus ends at x and y without a termination"]);
+}
+
+/// The number of a row of levers says which of them are on, the first being 1, the second 2.
+#[test]
+fn a_termination_behind_levers() {
+    let ends = |kind: &str, n: u32| format!("x: End\ny: {kind}(NODE: 1) {{ set s.number {n} }}");
+    let open = ["J031 the canbus ends at y without a termination"];
+    assert_eq!(told("levers-off", &ends("Side", 0), &["x/a y/a"]), open);
+    assert_eq!(told("lever-on", &ends("Side", 1), &["x/a y/a"]), [""; 0]);
+    assert_eq!(told("levers-on", &ends("Side", 3), &["x/a y/a"]), [""; 0]);
+    assert_eq!(told("other-lever", &ends("Second", 1), &["x/a y/a"]), open);
+    assert_eq!(told("this-lever", &ends("Second", 2), &["x/a y/a"]), [""; 0]);
 }
 
 /// Classic frames are at most 55 + 10 n bits long: Davis et al., "Controller Area Network (CAN) schedulability

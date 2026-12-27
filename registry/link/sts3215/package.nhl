@@ -7,6 +7,7 @@ brief "The solid of the servo STS3215, for what is screwed to it"
 
 // The servo with its shaft on z and the gears up. How long the plugs are and how deep the holes in the case go is an
 // estimate; they are drawn as wide as the core of the screw.
+// The plugs end before 27.4 mm: there an arm of the hip of Open Duck Mini v2 passes over one of them, and people have built that.
 
 solid Sts3215 {
     bought "servo STS3215-C018, 12 V, with a disc on both ends" 55g
@@ -14,7 +15,8 @@ solid Sts3215 {
     box rails from 6.23mm -11.8mm -25.6mm to 34.3mm 11.8mm 6.4mm
     box lid from 9.57mm -6.72mm 0mm to 33.67mm 6.72mm 7.5mm
     box label from 19.77mm -8.74mm -27.5mm to 29.2mm 8.74mm 0mm
-    box plugs from 11.45mm -10mm -29.5mm to 16.45mm 10mm -20.5mm
+    box plugs from 11.45mm -10mm -27.3mm to 16.45mm 10mm -20.5mm
+    cut cylinder turns 19.6mm x 1.5mm at 0mm 0mm -25.6mm // the disc at the back turns there, so the rails end before it; how deep: an estimate
     cylinder shaft 9mm x 7.5mm
     cylinder disc 19.2mm x 2.5mm at 0mm 0mm 7.1mm
     cylinder pivot 9mm x 26mm at 0mm 0mm -26mm
@@ -40,7 +42,7 @@ solid Sts3215Last {
     box rails from 6.23mm -11.8mm -25.6mm to 34.3mm 11.8mm 6.4mm
     box lid from 9.57mm -6.72mm 0mm to 33.67mm 6.72mm 7.5mm
     box label from 19.77mm -8.74mm -27.5mm to 29.2mm 8.74mm 0mm
-    box plugs from 11.45mm -10mm -29.5mm to 16.45mm 10mm -20.5mm
+    box plugs from 11.45mm -10mm -27.3mm to 16.45mm 10mm -20.5mm
     cylinder shaft 9mm x 7.5mm
     cylinder disc 19.2mm x 2.5mm at 0mm 0mm 7.1mm
     hole horn 2.5mm in disc.top through ring 4 across 14mm

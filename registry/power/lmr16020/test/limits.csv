@@ -1,0 +1,17 @@
+# Texas Instruments, SNVSAH8A, revision A, DECEMBER 2015 - REVISED MAY 2016
+part,what,pin,low,high,page
+Lmr16020,absolute,BOOT,-0.3V,71V,4
+Lmr16020,over-supply,BOOT,,6.5V,4
+Lmr16020,absolute,VIN,-0.3V,65V,4
+Lmr16020,operating,VIN,4.3V,60V,4
+Lmr16020,absolute,EN,-0.3V,65V,4
+Lmr16020,absolute,RT_SYNC,-0.3V,3.6V,4
+Lmr16020,absolute,FB,-0.3V,7V,4
+Lmr16020,absolute,PGOOD,-0.3V,7V,4
+Lmr16020,absolute,SW,,65V,4
+Lmr16020,amps,,,2A,1
+Lmr16020,theta-ja,,,42.5C/W,5
+Lmr16020,junction,,-40C,125C,4
+Lmr16020,ambient,,-40C,125C,28
+Lmr16020,esd-hbm,,,2000V,4
+Lmr16020,watts,,,,-

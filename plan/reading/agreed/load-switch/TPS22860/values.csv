@@ -4,7 +4,7 @@ all,on_ohms,-,0.95ohm,1.35ohm,vin=1.8V,4
 all,on_ohms,-,1.2ohm,1.7ohm,vin=2V,4
 all,on_ohms,-,0.92ohm,1.31ohm,vin=3.3V,4
 all,quiescent_current,-,10nA,100nA,vin=3.3V,4
-all,shutdown_current,-,10nA,100nA,vin=?,4
+all,shutdown_current,-,10nA,100nA,vin=-,4
 all,leakage,-,2nA,50nA,vin=3V,4
 all,limit_current,-,-,-,-,-
 all,limit_constant,-,-,-,-,-

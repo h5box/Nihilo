@@ -1,0 +1,35 @@
+package "1.0.0"
+brief "P-channel, 20 V, 3 A, 85 mohm at 1.8 V, SOT-23"
+
+use model/gate
+
+// Written by tools/parts from the tables that were read from its datasheet: Alpha & Omega Semiconductor, revision 9.1,
+// February 2024. The case is drawn in SOT23 PACKAGE OUTLINE.
+part Ao3413 {
+    class transistor
+    brief "AO3413, P-channel, 20 V, 3 A, 85 mohm at 1.8 V, SOT-23"
+    pin 1 G passive required
+    pin 2 S passive required
+    pin 3 D passive required
+    param least voltage 400mV
+    param most voltage 1V
+    assumes "The capacitances of the gate take the charge that the document tells, which is what switching costs."
+    assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
+    model {
+        pmos p1 D G S vto 682.5mV kp 22.9 lambda 0.01 rds 44.4mohm cgs 1.21nF cgd 210pF cds 10pF body_is 7.94e-10A body_n 1.2 body_rs 50mohm
+    }
+    behavior "model/gate/gate.c" { symbol gate_model }
+    rating { watts 1.4W; volts 20V; amps 3A; peak-amps 15A; gate 8V; hot 1.43; theta-ja 100C/W; theta-jb 63C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "Alpha & Omega Semiconductor"; mpn "AO3413"; lcsc "C86648"
+        cpl 180deg guessed
+        price 0.1053USD; price 0.0836USD from 50; price 0.0728USD from 150
+        price 0.0646USD from 500; price 0.0512USD from 3000; price 0.0479USD from 6000
+        as-of "2026-10-15"; datasheet "https://www.aosmd.com/sites/default/files/res/datasheets/AO3413.pdf"
+    }
+    footprint "SOT-23" {
+        sot 3 pitch 0.95mm span 2.4mm pad 0.8mm x 0.8mm rect
+        pin1 -2.1mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.25mm color "#202020"
+}

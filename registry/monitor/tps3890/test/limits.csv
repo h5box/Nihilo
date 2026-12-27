@@ -1,0 +1,26 @@
+# Texas Instruments, SLVSD65A, revision A, MAY 2016
+part,what,pin,low,high,page
+Tps389033dser,absolute,SENSE,-0.3V,7V,4
+Tps389033dser,absolute,nMR,-0.3V,7V,4
+Tps389033dser,absolute,VDD,-0.3V,7V,4
+Tps389033dser,operating,VDD,1.5V,5.5V,4
+Tps389033dser,absolute,CT,-0.3V,7V,4
+Tps389033dser,absolute,nRESET,-0.3V,7V,4
+Tps389033dser,max,nRESET,,5mA,4
+Tps389033dser,junction,,-40C,125C,4
+Tps389033dser,ambient,,-40C,125C,19
+Tps389033dser,theta-ja,,,321.3C/W,4
+Tps389033dser,esd-hbm,,,1000V,4
+Tps389033dser,watts,,,,-
+Tps389001dser,absolute,SENSE,-0.3V,7V,4
+Tps389001dser,absolute,nMR,-0.3V,7V,4
+Tps389001dser,absolute,VDD,-0.3V,7V,4
+Tps389001dser,operating,VDD,1.5V,5.5V,4
+Tps389001dser,absolute,CT,-0.3V,7V,4
+Tps389001dser,absolute,nRESET,-0.3V,7V,4
+Tps389001dser,max,nRESET,,5mA,4
+Tps389001dser,junction,,-40C,125C,4
+Tps389001dser,ambient,,-40C,125C,19
+Tps389001dser,theta-ja,,,321.3C/W,4
+Tps389001dser,esd-hbm,,,1000V,4
+Tps389001dser,watts,,,,-

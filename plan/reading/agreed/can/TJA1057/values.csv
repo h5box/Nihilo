@@ -34,8 +34,8 @@ all,input_fall,-,-,-,-,-
 all,input_ohms,-,-,-,-,-
 all,input_pull,-,up,-,pin=S,6
 all,input_pull,-,up,-,pin=TXD,6
-all,input_current,?,-,15uA,pin=S,10
-all,input_current,?,-,260uA,pin=TXD,10
+all,input_current,-,-,15uA,pin=S,10
+all,input_current,-,-,260uA,pin=TXD,10
 all,theta_jb,-,-,-,-,-
 all,theta_jc_bottom,-,-,-,-,-
 all,junction_most,-,-,150C,-,8

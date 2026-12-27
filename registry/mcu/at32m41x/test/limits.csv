@@ -1,0 +1,127 @@
+# Read a second time from Artery's datasheet alone, by somebody who had not seen the package.
+# At32m412cb: AT32M412CBT7, LQFP48, DS AT32M412/416 Ver 2.03
+# At32m412kb: AT32M412KBU7-4, QFN32, DS AT32M412/416 Ver 2.03
+# At32m416cb: AT32M416CBT7, LQFP48, DS AT32M412/416 Ver 2.03
+# At32m416kb: AT32M416KBU7-4, QFN32, DS AT32M412/416 Ver 2.03
+# The rows follow the absolute maximum ratings (page 33); the operating ends come from Tables 14, 35 and 38.
+# What the package has no place for: VDD pins differ by 50 mV at most, ground pins too; 100 mA into all VDD
+# lines and 100 mA out of all VSS lines, which includes what the chip itself draws (page 33, page 51).
+part,what,pin,low,high,page
+# --- AT32M412CBT7 ---
+# one pin VDD/VDDA: VDDA is connected to VDD inside
+At32m412cb,absolute,VDD,-0.3V,4V,33
+At32m412cb,operating,VDD,2.4V,3.6V,35
+# TC pins (NRST is PF2, BOOT0 is PF11): 4.0 V, and as an input not above VDD + 0.3 V (pages 51, 53)
+# NRST has a pull-up of 30 to 50 kohm after reset; BOOT0 has its pull-down on during reset (note 4, page 51)
+At32m412cb,absolute,PC14 PC15 NRST BOOT0,-0.3V,4V,33
+At32m412cb,over-supply,PC14 PC15 NRST BOOT0,,0.3V,51
+# FT, FTa, FTf: 6.0 V absolute; the highest input level of the operating conditions is 5.5 V (page 51)
+# PB8 is pulled down for about 200 us from the release of reset until software runs (note 10, page 31)
+At32m412cb,absolute,PF8 PC13 PF0 PF1 PF9 PF10 PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PB0 PB1 PB2 PB10 PB11 PF12,-0.3V,6V,33
+At32m412cb,absolute,PF13 PB12 PB13 PB14 PB15 PA8 PA9 PA10 PA11 PA12 PA13 PF6 PF7 PA14 PA15 PB3 PB4 PB5 PB6,-0.3V,6V,33
+At32m412cb,absolute,PB7 PB8 PB9,-0.3V,6V,33
+At32m412cb,operating,PF8 PC13 PF0 PF1 PF9 PF10 PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PB0 PB1 PB2 PB10 PB11 PF12,-0.3V,5.5V,51
+At32m412cb,operating,PF13 PB12 PB13 PB14 PB15 PA8 PA9 PA10 PA11 PA12 PA13 PF6 PF7 PA14 PA15 PB3 PB4 PB5,-0.3V,5.5V,51
+At32m412cb,operating,PB6 PB7 PB8 PB9,-0.3V,5.5V,51
+# after reset PA13 (SWDIO) and PB3 (SWO) have their pull-up on, PA14 (SWCLK) its pull-down (note 8, page 31);
+# above VDD + 0.3 V these resistors must be disabled on FT pins (note 3, page 51)
+At32m412cb,over-supply,PA13 PA14 PB3,,0.3V,31 51
+# sunk or sourced by any GPIO and control pin. Table 36 guarantees levels up to 25 mA only as sink, in the
+# ultra high sinking strength (page 52)
+At32m412cb,max,PF8 PC13 PC14 PC15 PF0 PF1 NRST PF9 PF10 PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PB0 PB1 PB2 PB10 PB11,,25mA,33
+At32m412cb,max,PF12 PF13 PB12 PB13 PB14 PB15 PA8 PA9 PA10 PA11 PA12 PA13 PF6 PF7 PA14 PA15 PB3 PB4 PB5 PB6 PB7,,25mA,33
+At32m412cb,max,BOOT0 PB8 PB9,,25mA,33
+# suffix 7
+At32m412cb,ambient,,-40C,105C,35
+# absolute maximum; the document names no lower operating junction temperature, -40 C is that of the ambient
+At32m412cb,junction,,-40C,125C,33
+At32m412cb,esd-hbm,,,6kV,34
+# LQFP48, two-layer board
+At32m412cb,theta-ja,,,87.4C/W,77
+# --- AT32M412KBU7-4 ---
+# one pin VDD/VDDA: VDDA is connected to VDD inside
+At32m412kb,absolute,VDD,-0.3V,4V,33
+At32m412kb,operating,VDD,2.4V,3.6V,35
+# TC pins (NRST is PF2, BOOT0 is PF11): 4.0 V, and as an input not above VDD + 0.3 V (pages 51, 53)
+# NRST has a pull-up of 30 to 50 kohm after reset; BOOT0 has its pull-down on during reset (note 4, page 51)
+At32m412kb,absolute,NRST BOOT0,-0.3V,4V,33
+At32m412kb,over-supply,NRST BOOT0,,0.3V,51
+# FT, FTa, FTf: 6.0 V absolute; the highest input level of the operating conditions is 5.5 V (page 51)
+# PB8 is pulled down for about 200 us from the release of reset until software runs (note 10, page 31)
+At32m412kb,absolute,PF0 PF1 PF9 PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PB0 PB1 PB2 PB10 PA8 PA9 PA10 PA11 PA12 PA13,-0.3V,6V,33
+At32m412kb,absolute,PA14 PA15 PB3 PB4 PB5 PB6 PB7 PB8,-0.3V,6V,33
+At32m412kb,operating,PF0 PF1 PF9 PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PB0 PB1 PB2 PB10 PA8 PA9 PA10 PA11 PA12,-0.3V,5.5V,51
+At32m412kb,operating,PA13 PA14 PA15 PB3 PB4 PB5 PB6 PB7 PB8,-0.3V,5.5V,51
+# after reset PA13 (SWDIO) and PB3 (SWO) have their pull-up on, PA14 (SWCLK) its pull-down (note 8, page 31);
+# above VDD + 0.3 V these resistors must be disabled on FT pins (note 3, page 51)
+At32m412kb,over-supply,PA13 PA14 PB3,,0.3V,31 51
+# sunk or sourced by any GPIO and control pin. Table 36 guarantees levels up to 25 mA only as sink, in the
+# ultra high sinking strength (page 52)
+At32m412kb,max,PF0 PF1 NRST PF9 PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PB0 PB1 PB2 PB10 PA8 PA9 PA10 PA11 PA12 PA13,,25mA,33
+At32m412kb,max,PA14 PA15 PB3 PB4 PB5 PB6 PB7 BOOT0 PB8,,25mA,33
+# suffix 7
+At32m412kb,ambient,,-40C,105C,35
+# absolute maximum; the document names no lower operating junction temperature, -40 C is that of the ambient
+At32m412kb,junction,,-40C,125C,33
+At32m412kb,esd-hbm,,,6kV,34
+# QFN32, two-layer board
+At32m412kb,theta-ja,,,61.3C/W,77
+# --- AT32M416CBT7 ---
+# one pin VDD/VDDA: VDDA is connected to VDD inside
+At32m416cb,absolute,VDD,-0.3V,4V,33
+At32m416cb,operating,VDD,2.4V,3.6V,35
+# TC pins (NRST is PF2, BOOT0 is PF11): 4.0 V, and as an input not above VDD + 0.3 V (pages 51, 53)
+# NRST has a pull-up of 30 to 50 kohm after reset; BOOT0 has its pull-down on during reset (note 4, page 51)
+At32m416cb,absolute,PC14 PC15 NRST BOOT0,-0.3V,4V,33
+At32m416cb,over-supply,PC14 PC15 NRST BOOT0,,0.3V,51
+# FT, FTa, FTf: 6.0 V absolute; the highest input level of the operating conditions is 5.5 V (page 51)
+# PB8 is pulled down for about 200 us from the release of reset until software runs (note 10, page 31)
+At32m416cb,absolute,PF8 PC13 PF0 PF1 PF9 PF10 PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PB0 PB1 PB2 PB10 PB11 PF12,-0.3V,6V,33
+At32m416cb,absolute,PF13 PB12 PB13 PB14 PB15 PA8 PA9 PA10 PA11 PA12 PA13 PF6 PF7 PA14 PA15 PB3 PB4 PB5 PB6,-0.3V,6V,33
+At32m416cb,absolute,PB7 PB8 PB9,-0.3V,6V,33
+At32m416cb,operating,PF8 PC13 PF0 PF1 PF9 PF10 PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PB0 PB1 PB2 PB10 PB11 PF12,-0.3V,5.5V,51
+At32m416cb,operating,PF13 PB12 PB13 PB14 PB15 PA8 PA9 PA10 PA11 PA12 PA13 PF6 PF7 PA14 PA15 PB3 PB4 PB5,-0.3V,5.5V,51
+At32m416cb,operating,PB6 PB7 PB8 PB9,-0.3V,5.5V,51
+# after reset PA13 (SWDIO) and PB3 (SWO) have their pull-up on, PA14 (SWCLK) its pull-down (note 8, page 31);
+# above VDD + 0.3 V these resistors must be disabled on FT pins (note 3, page 51)
+At32m416cb,over-supply,PA13 PA14 PB3,,0.3V,31 51
+# sunk or sourced by any GPIO and control pin. Table 36 guarantees levels up to 25 mA only as sink, in the
+# ultra high sinking strength (page 52)
+At32m416cb,max,PF8 PC13 PC14 PC15 PF0 PF1 NRST PF9 PF10 PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PB0 PB1 PB2 PB10 PB11,,25mA,33
+At32m416cb,max,PF12 PF13 PB12 PB13 PB14 PB15 PA8 PA9 PA10 PA11 PA12 PA13 PF6 PF7 PA14 PA15 PB3 PB4 PB5 PB6 PB7,,25mA,33
+At32m416cb,max,BOOT0 PB8 PB9,,25mA,33
+# suffix 7
+At32m416cb,ambient,,-40C,105C,35
+# absolute maximum; the document names no lower operating junction temperature, -40 C is that of the ambient
+At32m416cb,junction,,-40C,125C,33
+At32m416cb,esd-hbm,,,6kV,34
+# LQFP48, two-layer board
+At32m416cb,theta-ja,,,87.4C/W,77
+# --- AT32M416KBU7-4 ---
+# one pin VDD/VDDA: VDDA is connected to VDD inside
+At32m416kb,absolute,VDD,-0.3V,4V,33
+At32m416kb,operating,VDD,2.4V,3.6V,35
+# TC pins (NRST is PF2, BOOT0 is PF11): 4.0 V, and as an input not above VDD + 0.3 V (pages 51, 53)
+# NRST has a pull-up of 30 to 50 kohm after reset; BOOT0 has its pull-down on during reset (note 4, page 51)
+At32m416kb,absolute,NRST BOOT0,-0.3V,4V,33
+At32m416kb,over-supply,NRST BOOT0,,0.3V,51
+# FT, FTa, FTf: 6.0 V absolute; the highest input level of the operating conditions is 5.5 V (page 51)
+# PB8 is pulled down for about 200 us from the release of reset until software runs (note 10, page 31)
+At32m416kb,absolute,PF0 PF1 PF9 PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PB0 PB1 PB2 PB10 PA8 PA9 PA10 PA11 PA12 PA13,-0.3V,6V,33
+At32m416kb,absolute,PA14 PA15 PB3 PB4 PB5 PB6 PB7 PB8,-0.3V,6V,33
+At32m416kb,operating,PF0 PF1 PF9 PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PB0 PB1 PB2 PB10 PA8 PA9 PA10 PA11 PA12,-0.3V,5.5V,51
+At32m416kb,operating,PA13 PA14 PA15 PB3 PB4 PB5 PB6 PB7 PB8,-0.3V,5.5V,51
+# after reset PA13 (SWDIO) and PB3 (SWO) have their pull-up on, PA14 (SWCLK) its pull-down (note 8, page 31);
+# above VDD + 0.3 V these resistors must be disabled on FT pins (note 3, page 51)
+At32m416kb,over-supply,PA13 PA14 PB3,,0.3V,31 51
+# sunk or sourced by any GPIO and control pin. Table 36 guarantees levels up to 25 mA only as sink, in the
+# ultra high sinking strength (page 52)
+At32m416kb,max,PF0 PF1 NRST PF9 PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PB0 PB1 PB2 PB10 PA8 PA9 PA10 PA11 PA12 PA13,,25mA,33
+At32m416kb,max,PA14 PA15 PB3 PB4 PB5 PB6 PB7 BOOT0 PB8,,25mA,33
+# suffix 7
+At32m416kb,ambient,,-40C,105C,35
+# absolute maximum; the document names no lower operating junction temperature, -40 C is that of the ambient
+At32m416kb,junction,,-40C,125C,33
+At32m416kb,esd-hbm,,,6kV,34
+# QFN32, two-layer board
+At32m416kb,theta-ja,,,61.3C/W,77

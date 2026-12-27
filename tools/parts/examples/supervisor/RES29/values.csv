@@ -1,0 +1,11 @@
+part,item,least,typical,most,condition,page
+all,threshold,2.88V,2.93V,2.98V,-,2
+all,hysteresis,-,1.2%,-,-,2
+all,senses,-,supply,-,-,1
+all,output,-,open-drain,-,-,1
+all,active,-,low,-,-,1
+all,delay,-,20ms,-,ct=-,2
+all,output_low,-,-,400mV,isink=5mA vcc=3.3V,2
+all,manual_reset,-,yes,-,-,1
+all,manual_ohms,-,100kohm,-,-,1
+all,supply_current,-,900nA,2uA,vcc=6.5V,2

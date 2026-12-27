@@ -1,0 +1,9 @@
+part,pad,name,kind
+Mp2315,1,AAM,analog
+Mp2315,2,IN,power-in
+Mp2315,3,SW,power-out
+Mp2315,4,GND,ground
+Mp2315,5,BST,analog
+Mp2315,6,EN_SYNC,input
+Mp2315,7,VCC,power-out
+Mp2315,8,FB,analog

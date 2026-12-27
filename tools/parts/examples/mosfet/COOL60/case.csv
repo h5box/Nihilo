@@ -1,0 +1,11 @@
+case,item,least,typical,most,unit,page
+DFN-8,pads,-,9,-,x,3
+DFN-8,pitch,-,1.27,-,mm,3
+DFN-8,span,5.9,6,6.1,mm,3
+DFN-8,lead_length,0.5,0.6,0.7,mm,3
+DFN-8,lead_width,0.31,0.41,0.51,mm,3
+DFN-8,body_across,5.7,5.8,5.9,mm,3
+DFN-8,body_along,4.8,4.9,5,mm,3
+DFN-8,height,0.9,-,1.1,mm,3
+DFN-8,below_across,3.4,3.5,3.6,mm,3
+DFN-8,below_along,3.8,3.9,4,mm,3

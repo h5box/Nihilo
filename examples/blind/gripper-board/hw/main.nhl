@@ -67,23 +67,26 @@ device Gripper {
     VIN -- rin1: Res(100k) -- mcu.adc(input_volts)
     mcu.adc(input_volts) -- rin2: Res(10k) -- GND
     mcu.adc(input_volts) -- cin2: Cap(10nF) -- GND
-    VSERVO -- rsv1: Res(47k) -- mcu.adc(servo_volts)
+    // 47 kohm in two pieces: with a single one that has a short nobody would notice, a second fault at the controller's pin puts
+    // 3.3 V on the servos' supply while the emergency stop is pressed.
+    VSERVO -- rsv1: Res(27k) -- rsv3: Res(20k) -- mcu.adc(servo_volts)
     mcu.adc(servo_volts) -- rsv2: Res(10k) -- GND
     mcu.adc(servo_volts) -- csv: Cap(10nF) -- GND
 
     // ---- the servos' wire: a transistor keeps 12 V on it away from the controller
+    // The servo has its signal at the bevelled corner of the plug (its specification, pages 4 and 6): contact 1 of this socket.
     bus: Spox3
-    bus.P1 -- GND
+    bus.P3 -- GND
     bus.P2 -- VSERVO
     // The rest of a spark goes through the transistor's own diode, and a data wire that touches ground must not take more
     // than 20 mA from the controller: 3.3 V / (220 + 50) ohm = 12 mA. An answer still comes as 0.4 V, and up to 1 V is low.
     mcu.half(servos) -- rspark: Res(220ohm) -- shift.S
     shift: Bss138
     shift.G -- V3V3
-    shift.D -- bus.P3
+    shift.D -- bus.P1
     V3V3 -- rbus1: Res(2.2k) -- mcu.half(servos)
     V3V3 -- rbus2: Res(4.7k) -- shift.D
-    bus.P3 -- spark: Esd5z12 -- GND
+    bus.P1 -- spark: Esd5z12 -- GND
 
     // ---- 3.3 V from the adapter or from USB
     V12 -- rfeed: Res(4.7ohm) -- dadapter: B5819w -- VIN // the resistor keeps the rush into the capacitors small
@@ -155,32 +158,32 @@ device Gripper {
         pc: Computer
         pc.DP -- usb.DP1
         pc.DM -- usb.DN1
-        pc.GND -- GND
+        pc.GND -- usb.GND
 
         // The servos hang one behind the other on their cables, which is the same circuit as this: both beside each
         // other. A cable that is pulled between board and first servo takes both away: `lead1` and `lead2` together.
         lead1: ServoCable
         lead1.VCC_A -- bus.P2
-        lead1.SIG_A -- bus.P3
-        lead1.GND -- GND
+        lead1.SIG_A -- bus.P1
+        lead1.GND -- bus.P3
         finger: OwnedServo(id: 1, angle: 65)
         finger.VCC -- lead1.VCC_B
         finger.SIGNAL -- lead1.SIG_B
-        finger.GND -- GND
+        finger.GND -- bus.P3
         lead2: ServoCable
         lead2.VCC_A -- bus.P2
-        lead2.SIG_A -- bus.P3
-        lead2.GND -- GND
+        lead2.SIG_A -- bus.P1
+        lead2.GND -- bus.P3
         wrist: OwnedServo(id: 2)
         wrist.VCC -- lead2.VCC_B
         wrist.SIGNAL -- lead2.SIG_B
-        wrist.GND -- GND
+        wrist.GND -- bus.P3
         bite: PinchedCable
         bite.VCC -- bus.P2
-        bite.GND -- GND
+        bite.GND -- bus.P3
         push: HeavyLoad
         push.VCC -- bus.P2
-        push.GND -- GND
+        push.GND -- bus.P3
         hand: Hand(finger_start: 65)
         hand.FINGER -- finger.OUT
         hand.WRIST -- wrist.OUT
@@ -240,8 +243,9 @@ device Gripper {
         text "WRIST" near wrist_lost
     }
 
-    // What has to hold even when any one part of this board is broken. The program cannot judge it yet; it stands here so
-    // that nobody who changes the board loses it.
+    // What has to hold even when any one part of this board is broken. Two wires of the emergency stop's cable that touch bridge
+    // its contact, and with one contact nothing notices that: HANDOVER.md asks for a sleeve on each end, a cable that is fixed,
+    // and a try before every lesson.
     safety {
         volts VSERVO -1V..14.5V
         when set estop.pressed 1 {
@@ -250,6 +254,7 @@ device Gripper {
         told by pc, stopped, finger_lost, wrist_lost
         accidents finger_cable_off
         exclude estop stays-closed "the button itself pushes its contact open, as IEC 60947-5-5 demands"
+        exclude stop.P1 to stop.P2 "each end of the button's cable has a sleeve of its own, the cable is fixed, and the button is tried before every lesson"
     }
 
     limits {

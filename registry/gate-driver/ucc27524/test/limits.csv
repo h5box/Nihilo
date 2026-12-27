@@ -1,0 +1,17 @@
+# Texas Instruments, SLUSFA9, JUNE 2024
+part,what,pin,low,high,page
+Ucc27524,absolute,ENA,-0.3V,20V,5
+Ucc27524,absolute,INA,-0.3V,20V,5
+Ucc27524,absolute,INB,-0.3V,20V,5
+Ucc27524,absolute,OUTB,-0.3V,,5
+Ucc27524,over-supply,OUTB,,0.3V,5
+Ucc27524,operating,VDD,4.5V,18V,5
+Ucc27524,absolute,VDD,-0.3V,20V,5
+Ucc27524,absolute,OUTA,-0.3V,,5
+Ucc27524,over-supply,OUTA,,0.3V,5
+Ucc27524,absolute,ENB,-0.3V,20V,5
+Ucc27524,watts,,,,-
+Ucc27524,theta-ja,,,46.7C/W,6
+Ucc27524,junction,,-40C,140C,5
+Ucc27524,ambient,,-40C,140C,6
+Ucc27524,esd-hbm,,,4000V,5

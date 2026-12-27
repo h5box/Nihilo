@@ -1,0 +1,81 @@
+// At rest, at full load and back to what the maker allows at both.
+use passive
+use world/bench-supply
+use world/bench-load
+use power/lp2985
+
+device Test {
+    net GND ground
+    net IN_U11 4.3V
+    net OUT_U11 3.3V
+    u11: Lp2985(mpn: "LP2985-33DBVR")
+    u11.VIN -- IN_U11
+    u11.VOUT -- OUT_U11
+    u11.GND -- GND
+    net ON_U11 3.3V
+    u11.ON_OFF -- ON_U11
+    net IN_U12 6V
+    net OUT_U12 5V
+    u12: Lp2985(mpn: "LP2985-50DBVR")
+    u12.VIN -- IN_U12
+    u12.VOUT -- OUT_U12
+    u12.GND -- GND
+    net ON_U12 3.3V
+    u12.ON_OFF -- ON_U12
+    harness {
+        s_u11: BenchSupply
+        s_u11.P -- IN_U11
+        s_u11.N -- GND
+        l_u11: BenchLoad
+        l_u11.P -- OUT_U11
+        l_u11.N -- GND
+        e_u11: BenchSupply
+        e_u11.P -- ON_U11
+        e_u11.N -- GND
+        s_u12: BenchSupply
+        s_u12.P -- IN_U12
+        s_u12.N -- GND
+        l_u12: BenchLoad
+        l_u12.P -- OUT_U12
+        l_u12.N -- GND
+        e_u12: BenchSupply
+        e_u12.P -- ON_U12
+        e_u12.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario loaded for 30ms {
+    set s_u11.volts 4.3V
+    set e_u11.volts 3.3V
+    set s_u12.volts 6V
+    set e_u12.volts 3.3V
+    at 20ms set l_u11.amps 150mA
+    expect volts OUT_U11 3.168V..3.432V from 12ms to 19ms
+    expect volts OUT_U11 3.168V..3.432V from 19ms
+    expect current s_u11 58.5uA..71.51uA from 15ms to 19ms
+    at 20ms set l_u12.amps 150mA
+    expect volts OUT_U12 4.8V..5.2V from 12ms to 19ms
+    expect volts OUT_U12 4.8V..5.2V from 19ms
+    expect current s_u12 58.5uA..71.51uA from 15ms to 19ms
+}
+
+// Too little at the input: the output follows it, less the dropout. Then off.
+scenario dropout-and-off for 40ms {
+    set e_u11.volts 3.3V
+    set e_u12.volts 3.3V
+    at 5ms set l_u11.amps 150mA
+    set s_u11.volts 3.201V
+    expect volts OUT_U11 2.8855V..2.9415V from 12ms to 14ms
+    at 15ms set l_u11.amps 0A
+    at 15ms set e_u11.volts 0V
+    at 15ms set s_u11.volts 4.3V
+    expect current s_u11 9nA..11nA from 35ms
+    at 5ms set l_u12.amps 150mA
+    set s_u12.volts 4.85V
+    expect volts OUT_U12 4.5345V..4.5905V from 12ms to 14ms
+    at 15ms set l_u12.amps 0A
+    at 15ms set e_u12.volts 0V
+    at 15ms set s_u12.volts 6V
+    expect current s_u12 9nA..11nA from 35ms
+}

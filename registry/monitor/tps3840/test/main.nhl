@@ -1,0 +1,44 @@
+// The supply comes up slowly, dips to 0.4 % above the threshold and to 0.4 % below it.
+use passive
+use world/bench-supply
+use monitor/tps3840
+
+device Test {
+    net GND ground
+    net V11 3.41V
+    net R11
+    u11: Tps3840
+    u11.VDD -- V11
+    u11.nRESET -- R11
+    u11.GND -- GND
+    V11 -- up11: Res(100k) -- R11
+    net M11
+    u11.nMR -- M11
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        m11: BenchSupply
+        m11.P -- M11
+        m11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario watches for 143ms {
+    set s11.volts 0V
+    at 10ms set s11.volts 3.41V over 100ms
+    expect volts R11 0V..409.2mV from 98.9090909ms to 99.9090909ms
+    expect volts R11 2.4V..3.444V from 113.2ms to 121.2ms
+    expect current s11 270nA..430nA from 117.2ms to 122.2ms
+    at 122.2ms pulse s11.volts 3.012V for 1ms
+    expect volts R11 2.256V..3.444V from 122.2ms to 126.2ms
+    at 127.2ms pulse s11.volts 2.988V for 1ms
+    expect volts R11 0V..409.2mV from 128.1ms to 128.249ms
+    expect volts R11 2.4V..3.444V from 129.251ms to 131.251ms
+    set m11.volts 0V
+    at 10ms set m11.volts 3.41V over 100ms
+    at 132.251ms pulse m11.volts 0V for 5ms
+    expect volts R11 0V..409.2mV from 133.251ms to 137.3ms
+    expect volts R11 2.4V..3.444V from 138.302ms to 140.302ms
+}

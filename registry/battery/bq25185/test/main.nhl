@@ -1,0 +1,234 @@
+// 600 ohm at ISET for 0.5 A; the resistor at ILIM/VSET is turned: 13 kohm for 1.05 A and 4.2 V. A cell of 0.1 ohm.
+use passive
+use battery/bq25185
+use bench
+use world/bench-load
+use world/bench-supply
+
+device TestBq25185 {
+    // It holds its die at 100 C whatever the room; the check would add the difference to that.
+    limits { ambient 10C..25C }
+    net VIN 5V
+    net V33 3.3V
+    net SYS
+    net BAT
+    net ONE
+    net TWO
+    net CE
+    net TS
+    net ISET
+    net MAP
+    net GND ground
+    u: Bq25185
+    u.IN -- VIN -- cin: Cap(1uF) -- GND
+    u.BAT -- BAT -- cbat: Cap(1uF) -- GND
+    u.SYS -- SYS -- csys: Cap(10uF) -- GND
+    u.GND -- GND
+    u.EP -- GND
+    u.ISET -- ISET -- r1: Res(300) -- r4: Res(300) -- GND
+    u."ILIM/VSET" -- MAP
+    u."TS/MR" -- TS
+    u.nCE -- CE
+    V33 -- r2: Res(10k) -- ONE -- u.STAT1
+    V33 -- r3: Res(10k) -- TWO -- u.STAT2
+    harness {
+        port: BenchCable
+        port.P -- VIN
+        port.N -- GND
+        small: BenchSupply
+        small.P -- V33
+        small.N -- GND
+        ce: BenchSupply
+        ce.P -- CE
+        ce.N -- GND
+        cell: BenchCell
+        cell.P -- BAT
+        cell.N -- GND
+        load: BenchLoad
+        load.P -- SYS
+        load.N -- GND
+        warm: BenchResistor
+        warm.A -- TS
+        warm.B -- GND
+        map: BenchResistor
+        map.A -- MAP
+        map.B -- GND
+    }
+    board { test-points none }
+}
+
+// 7 mA into a dead cell, a fifth of 0.5 A below 3 V, 0.5 A, which 1 V at ISET tells; then 4.2 V at the pin, and an end below 50 mA. Again below 4.1 V.
+scenario charges for 900ms {
+    set port.volts 5V
+    set port.ohms 0.05
+    set small.volts 3.3V
+    set ce.volts 0V
+    set map.kiloohms 13
+    set cell.volts 1.5V
+    expect volts SYS 4.45V..4.55V from 20ms to 600ms
+    expect volts BAT 1.5005V..1.5009V from 50ms to 90ms
+    expect volts ONE 3V.. from 20ms
+    expect volts TWO ..0.4V from 20ms to 600ms
+    at 100ms set cell.volts 2.5V
+    expect volts BAT 2.5095V..2.5105V from 150ms to 190ms
+    expect volts ISET 0.19V..0.21V from 150ms to 190ms
+    at 200ms set cell.volts 3.7V
+    expect volts BAT 3.7475V..3.7525V from 260ms to 390ms
+    expect volts ISET 0.98V..1.02V from 260ms to 390ms
+    at 400ms set cell.volts 4.17V
+    expect volts BAT 4.19V..4.201V from 450ms to 590ms
+    at 600ms set cell.volts 4.197V
+    expect volts TWO 3V.. from 650ms to 750ms
+    expect volts ISET ..0.03V from 650ms to 750ms
+    at 700ms set cell.volts 4.12V
+    expect volts BAT 4.119V..4.121V from 710ms to 745ms
+    at 750ms set cell.volts 4.05V
+    expect volts BAT 4.095V..4.105V from 850ms
+    expect volts TWO ..0.4V from 850ms
+}
+
+// 1.05 A may come in. The device takes 0.8 A and the cell gets the 0.24 A that are left; SYS falls to 3.9 V, where the 1.1 W are lost that make
+// 100 C of 25 C by 68.3 C/W: 5.1 W come in, 3.1 W go to the device and 0.9 W to the cell. At 2 A the cell gives the rest
+// through 115 mohm: 0.95 A leave SYS 0.11 V below it.
+scenario shares for 400ms {
+    set port.volts 5V
+    set port.ohms 0.05
+    set small.volts 3.3V
+    set ce.volts 0V
+    set map.kiloohms 13
+    set cell.volts 3.7V
+    set load.amps 0.3A
+    expect volts BAT 3.7475V..3.7525V from 60ms to 90ms
+    at 100ms set load.amps 0.8A
+    expect volts SYS 3.9V..4.0V from 150ms to 190ms
+    expect volts BAT 3.722V..3.726V from 150ms to 190ms
+    at 200ms set load.amps 2A
+    expect volts BAT 3.601V..3.609V from 250ms to 290ms
+    expect volts SYS 3.48V..3.51V from 250ms to 290ms
+    expect volts VIN 4.94V..4.95V from 250ms to 290ms
+    at 300ms set load.amps 0A
+    expect volts BAT 3.7475V..3.7525V from 370ms
+}
+
+// Table 6-1, read when nCE goes low: 24 kohm for 0.09 A, 56 kohm for 4.4 V, with SYS 0.225 V above the cell, 5.1 kohm for 3.65 V; open it does not
+// charge and still feeds the device, at ground the cell does that.
+scenario maps for 1100ms {
+    set port.volts 5V
+    set port.ohms 0.05
+    set small.volts 3.3V
+    set ce.volts 0V
+    set map.kiloohms 13
+    set cell.volts 3.7V
+    set map.kiloohms 24
+    expect volts BAT 3.7088V..3.7092V from 60ms to 90ms
+    at 100ms { set ce.volts 3.3V; set map.kiloohms 56; set cell.volts 4.2V }
+    expect volts TWO 3V.. from 110ms to 190ms
+    expect volts BAT 4.199V..4.201V from 110ms to 190ms
+    at 200ms set ce.volts 0V
+    expect volts SYS 4.45V..4.5V from 260ms to 390ms
+    expect volts BAT 4.24V..4.26V from 260ms to 390ms
+    at 400ms { set ce.volts 3.3V; set map.kiloohms 5.1; set cell.volts 3.62V }
+    at 450ms set ce.volts 0V
+    expect volts BAT 3.645V..3.652V from 520ms to 590ms
+    at 600ms { set ce.volts 3.3V; set map.kiloohms 1000 }
+    at 650ms set ce.volts 0V
+    expect volts BAT 3.619V..3.621V from 700ms to 790ms
+    expect volts SYS 4.45V..4.55V from 700ms to 790ms
+    at 800ms { set ce.volts 3.3V; set map.kiloohms 1 }
+    at 850ms { set ce.volts 0V; set load.amps 0.1A }
+    expect volts SYS 3.59V..3.61V from 900ms
+    expect volts ONE ..0.4V from 900ms
+    expect volts TWO ..0.4V from 900ms
+}
+
+// 5 V behind 3 ohm: 0.5 A would bring them to 3.5 V. It takes what leaves 0.33 V above the cell, 0.31 A.
+scenario thin for 300ms {
+    set port.volts 5V
+    set port.ohms 3
+    set small.volts 3.3V
+    set ce.volts 0V
+    set map.kiloohms 13
+    set cell.volts 3.7V
+    expect volts VIN 4.03V..4.09V from 150ms
+    expect volts BAT 3.728V..3.734V from 150ms
+}
+
+// The input goes and comes, and 19 V are too many; the device sees no more than the cell. An empty cell is let go at 3 V.
+scenario supply for 700ms {
+    set port.volts 5V
+    set port.ohms 0.05
+    set small.volts 3.3V
+    set ce.volts 0V
+    set map.kiloohms 13
+    set cell.volts 3.7V
+    set load.amps 0.1A
+    expect volts SYS 3.65V..4.55V from 1ms to 540ms
+    at 100ms set port.volts 0V
+    expect volts SYS 3.67V..3.69V from 110ms to 190ms
+    at 200ms set port.volts 5V
+    expect volts BAT 3.7475V..3.7525V from 270ms to 290ms
+    at 300ms set port.volts 19V
+    expect volts SYS 3.67V..3.69V from 310ms to 390ms
+    expect volts ONE ..0.4V from 310ms to 390ms
+    expect volts TWO 3V.. from 310ms to 390ms
+    at 400ms set port.volts 5V
+    expect volts BAT 3.7475V..3.7525V from 500ms to 520ms
+    at 530ms set port.volts 0V
+    at 550ms set cell.volts 2.95V
+    expect volts SYS ..0.1V from 600ms to 640ms
+    at 650ms set cell.volts 3.3V
+    expect volts SYS 3.27V..3.29V from 690ms
+}
+
+// A pack at 65 C, 3 kohm, whose 114 mV are too few: nothing into it, the first light on and the second off. 30 kohm are too cold.
+scenario pack for 500ms {
+    set port.volts 5V
+    set port.ohms 0.05
+    set small.volts 3.3V
+    set ce.volts 0V
+    set map.kiloohms 13
+    set cell.volts 3.7V
+    at 100ms set warm.kiloohms 3
+    expect volts BAT 3.699V..3.701V from 110ms to 190ms
+    expect volts ONE ..0.4V from 110ms to 190ms
+    expect volts TWO 3V.. from 110ms to 190ms
+    at 200ms set warm.kiloohms 10
+    expect volts BAT 3.7475V..3.7525V from 260ms to 290ms
+    at 300ms set warm.kiloohms 30
+    expect volts BAT 3.699V..3.701V from 310ms to 490ms
+}
+
+// SYS held to ground from a cell alone: more than 3.13 A, so it is let go for 250 ms, and after the fifth time for good, until the input comes.
+scenario short for 2500ms {
+    set port.volts 5V
+    set port.ohms 0.05
+    set small.volts 3.3V
+    set ce.volts 0V
+    set map.kiloohms 13
+    set cell.volts 3.7V
+    set port.volts 0V
+    at 100ms set load.shorted 1
+    expect volts BAT 3.69V.. from 102ms to 340ms
+    expect volts SYS ..0.1V from 101ms to 340ms
+    expect volts SYS ..0.1V from 1150ms to 1890ms
+    at 1900ms set load.shorted 0
+    expect volts SYS ..0.1V from 1950ms to 2190ms
+    at 2200ms set port.volts 5V
+    expect volts SYS 4.45V..4.55V from 2300ms
+}
+
+// The pin held low for 10 s and the input taken away: the cell is let go, so that a device lasts in its box. The input wakes it.
+scenario boxed for 11s {
+    set port.volts 5V
+    set port.ohms 0.05
+    set small.volts 3.3V
+    set ce.volts 0V
+    set map.kiloohms 13
+    set cell.volts 3.7V
+    set load.amps 1mA
+    at 100ms set warm.kiloohms 0.1
+    at 10.3s set port.volts 0V
+    expect volts SYS ..0.1V from 10.5s to 10.6s
+    at 10.6s { set warm.kiloohms 10; set port.volts 5V }
+    expect volts BAT 3.7475V..3.7525V from 10.8s
+}

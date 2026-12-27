@@ -4,8 +4,8 @@ all,cells,-,1x,-,-,2
 all,charge_voltage,4.158V,4.2V,4.242V,-,5
 all,current_constant,-,1000V,-,-,6
 all,charge_current,?,100mA,?,rset=10kohm,5
-all,charge_current,?,?,?,rset=2.2kohm,5
-all,charge_current,?,?,?,rset=1.66kohm,5
+all,charge_current,340mA,400mA,460mA,rset=2.2kohm,5
+all,charge_current,425mA,500mA,575mA,rset=1.66kohm,5
 all,slow_threshold,?,?,?,-,3
 all,slow_current,10mA,15mA,20mA,rset=10kohm,5
 all,end_current,8mA,10mA,12mA,rset=10kohm,5
@@ -21,7 +21,7 @@ all,cold_threshold,-,-,-,-,-
 all,hot_threshold,-,-,-,-,-
 all,status_low,-,0.3V,0.6V,isink=5mA,5
 all,feeds_system,-,no,-,-,4
-all,input_capacitor,?,?,-,-,4
+all,input_capacitor,10uF,?,-,-,4
 all,output_capacitor,-,10uF,-,-,3
 all,enable_high,-,-,-,-,-
 all,enable_low,-,-,-,-,-

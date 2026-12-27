@@ -166,8 +166,8 @@ def package_text(pins, functions):
     ranked = sorted(free, key=lambda n: (worth(n), order(n)))
     slow = [n for n in ranked if CELL[n] == "slow"]
     fast = [n for n in ranked if CELL[n] != "slow"]
-    for kind, some in (("out", fast), ("in", slow + fast)):
-        lines += [f"function {kind} pin {{", f"    map {{ pin {' '.join(some)} }}", "}"]
+    for kind, some, more in (("out", fast, ""), ("in", slow + fast, "; attr line-by-number 1")):
+        lines += [f"function {kind} pin {{", f"    map {{ pin {' '.join(some)}{more} }}", "}"]
     return "".join(f"    {line}\n" for line in lines)
 
 

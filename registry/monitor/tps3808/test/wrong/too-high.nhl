@@ -1,0 +1,24 @@
+// C004 C010
+// A tenth more than its supply pin bears.
+use passive
+use monitor/tps3808
+use world/bench-supply
+
+device Wrong {
+    net MAIN 7.7V
+    net R
+    net GND ground
+    u: Tps3808g01dbvr
+    u.VDD -- MAIN
+    u.GND -- GND
+    u.nRESET -- R
+    MAIN -- up: Res(100k) -- R
+    u.nMR -- MAIN
+    u.SENSE -- a: Res(100k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

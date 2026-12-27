@@ -1,0 +1,16 @@
+# Vishay General Semiconductor, 88746, 23-Apr-2020
+part,what,pin,low,high,page
+SS12,volts,,,20V,1
+SS12,amps,,,1.0A,1
+SS12,theta-ja,,,88C/W,2
+SS12,junction,,-65C,150C,1
+SS12,ambient,,,,-
+SS12,peak-amps,,,40A,1
+SS12,watts,,,,-
+SS16,volts,,,60V,1
+SS16,amps,,,1.0A,1
+SS16,theta-ja,,,88C/W,2
+SS16,junction,,-65C,150C,1
+SS16,ambient,,,,-
+SS16,peak-amps,,,40A,1
+SS16,watts,,,,-

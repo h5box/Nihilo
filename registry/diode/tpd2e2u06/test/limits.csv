@@ -1,0 +1,8 @@
+# Texas Instruments, SLLSEG9C, revision C, DECEMBER 2019
+part,what,pin,low,high,page
+Tpd2e2u06,standoff,,,5.5V,4
+Tpd2e2u06,peak-amps,,,5.5A,3
+Tpd2e2u06,theta-ja,,,286.8C/W,4
+Tpd2e2u06,esd-contact,,,25000V,4
+Tpd2e2u06,esd-hbm,,,4000V,4
+Tpd2e2u06,watts,,,,-

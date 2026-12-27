@@ -1,0 +1,110 @@
+// A winding of 3.9 ohm at 12 V: 2.98 A through two transistors of 0.1 ohm (typical), which IPROPI tells with 450 uA for each ampere. Back,
+// braking, held at the limit, and asleep.
+use passive
+use motor-driver/drv8874
+use world/bench-supply
+use world/bench-parts
+
+device Test {
+    net MOTOR 12V
+    net V33 3.3V
+    net GND ground
+    net VREF
+    net TELLS
+    net FAULT
+    net P
+    net N
+    net W
+    net X
+    net A
+    net B
+    net AWAKE
+    u: Drv8874(high-ohms: 100mohm, low-ohms: 100mohm)
+    u.VM -- MOTOR
+    u.GND -- GND
+    u.PGND -- GND
+    u.PAD -- GND
+    u.PMODE -- V33
+    u.IMODE -- GND
+    u.CPH -- cfly: Cap(22nF, volts: 50V) -- u.CPL
+    u.VCP -- cpump: Cap(100nF) -- MOTOR
+    MOTOR -- cin: Cap(100nF, volts: 50V) -- GND
+    V33 -- up: Res(10k) -- FAULT -- u.nFAULT
+    u.VREF -- VREF
+    u.IPROPI -- TELLS -- sense: Res(1k) -- GND
+    u."EN/IN1" -- A
+    u."PH/IN2" -- B
+    u.nSLEEP -- AWAKE
+    u.OUT1 -- P
+    u.OUT2 -- N
+    harness {
+        main: BenchSupply
+        main.P -- MOTOR
+        main.N -- GND
+        small: BenchSupply
+        small.P -- V33
+        small.N -- GND
+        ref: BenchSupply
+        ref.P -- VREF
+        ref.N -- GND
+        a: BenchSupply
+        a.P -- A
+        a.N -- GND
+        b: BenchSupply
+        b.P -- B
+        b.N -- GND
+        wakes: BenchSupply
+        wakes.P -- AWAKE
+        wakes.N -- GND
+        coil: BenchCoil(4mH, ohms: 1mohm)
+        coil.A -- P
+        coil.B -- W
+        winding: BenchOhms(3.5ohm)
+        winding.A -- W
+        winding.B -- X
+        shunt: BenchOhms(0.4ohm)
+        shunt.A -- X
+        shunt.B -- N
+    }
+    board { test-points none }
+}
+
+scenario drives for 40ms {
+    set main.volts 12V
+    set small.volts 3.3V
+    set ref.volts 3V
+    set wakes.volts 3.3V
+    set a.volts 0V
+    set b.volts 0V
+    at 2ms set a.volts 3.3V
+    // 12 V over 3.9 and 0.2 ohm and the 50 mohm of the bench: 2.89 A.
+    expect volts P 11.5V..11.6V from 9ms to 10ms
+    expect volts N 0.28V..0.3V from 9ms to 10ms
+    expect volts TELLS 1.29V..1.31V from 9ms to 10ms
+    at 10ms { set a.volts 0V; set b.volts 3.3V }
+    expect volts N 11.5V..11.6V from 18ms to 19ms
+    expect volts TELLS 1.29V..1.31V from 18ms to 19ms
+    // Both high: both outputs at ground, and the current runs down.
+    at 20ms set a.volts 3.3V
+    expect volts P -10mV..10mV from 28ms to 29ms
+    expect volts N -10mV..10mV from 28ms to 29ms
+    at 30ms set wakes.volts 0V
+    expect current main ..5.1uA from 35ms
+    expect volts FAULT 3.2V.. from 3ms to 29ms
+}
+
+// VREF of 0.9 V and 1 kohm ask for 2 A.
+scenario holds for 20ms {
+    set main.volts 12V
+    set small.volts 3.3V
+    set ref.volts 0.9V
+    set wakes.volts 3.3V
+    set a.volts 0V
+    set b.volts 0V
+    at 2ms set a.volts 3.3V
+    // 2 A over the 0.4 ohm of the bench and the 0.1 ohm of the lower transistor: 1 V, and 25 us of a pause take 8.2 V / 4 mH x 25 us x 0.5 ohm
+    // = 26 mV of it.
+    expect volts TELLS ..0.93V from 6ms
+    expect volts X 0.97V..1.01V from 6ms
+    expect volts FAULT 3.2V.. from 3ms
+}

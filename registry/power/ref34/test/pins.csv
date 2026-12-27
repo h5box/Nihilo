@@ -1,0 +1,7 @@
+part,pad,name,kind
+Ref34,1,GND_F,ground
+Ref34,2,GND_S,ground
+Ref34,3,EN,input
+Ref34,4,IN,power-in
+Ref34,5,OUT_S,analog
+Ref34,6,OUT_F,power-out

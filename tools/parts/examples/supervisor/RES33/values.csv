@@ -1,0 +1,13 @@
+part,item,least,typical,most,condition,page
+RES33T,threshold,3V,3.08V,3.15V,-,2
+RES33L,threshold,4.5V,4.63V,4.75V,-,2
+all,senses,-,supply,-,-,1
+all,output,-,push-pull,-,-,1
+all,active,-,low,-,-,1
+all,delay,140ms,240ms,560ms,ct=-,2
+all,glitch,-,20us,-,-,2
+all,output_low,-,-,300mV,isink=1.2mA vcc=3V,2
+all,output_high,0.8xVCC,-,-,isource=500uA vcc=3.3V,2
+all,valid_from,-,-,1V,-,2
+all,manual_reset,-,no,-,-,1
+all,supply_current,-,15uA,50uA,vcc=5.5V,2

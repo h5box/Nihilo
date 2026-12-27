@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+COIL40-1R0,amps,,-,4.5A,1
+COIL40-1R0,peak-amps,,-,6A,1
+COIL40-100,amps,,-,1.5A,1
+COIL40-100,peak-amps,,-,1.9A,1
+all,volts,,-,40V,1
+all,ambient,,-40C,125C,1

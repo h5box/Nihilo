@@ -62,19 +62,6 @@ enum { ACK_CLOCK = 8, STOP_CLOCK, RESTART_CLOCK };
 enum { ADDRESS_BYTE, WRITTEN_BYTE, READ_BYTE };
 
 #define I2C_NAME blocks[i2c_blocks[n]].name
-#ifdef CHIP_IS_G0
-static const uint8_t i2c_blocks[I2CS] = {B_I2C1, B_I2C2};
-static const uint8_t i2c_irqs[I2CS][2] = {{IRQ_I2C1, IRQ_I2C1}, {IRQ_I2C2, IRQ_I2C2}};
-static const uint8_t i2c_requests[I2CS] = {DMA_I2C1_RX, DMA_I2C2_RX};
-#else
-static const uint8_t i2c_blocks[I2CS] = {B_I2C1, B_I2C2, B_I2C3, COMMS_BIG(B_I2C4)};
-static const uint8_t i2c_irqs[I2CS][2] = {{IRQ_I2C1_EV, IRQ_I2C1_ER},
-                                          {IRQ_I2C2_EV, IRQ_I2C2_ER},
-                                          {IRQ_I2C3_EV, IRQ_I2C3_ER},
-                                          COMMS_BIG({IRQ_I2C4_EV, IRQ_I2C4_ER})};
-static const uint8_t i2c_requests[I2CS] = {DMA_I2C1_RX, DMA_I2C2_RX, DMA_I2C3_RX,
-                                           COMMS_BIG(DMA_I2C4_RX)}; /* TX is the next */
-#endif
 
 static nh_time i2c_clocks(const chip *c, int n, uint64_t count) {
     return (count * kernel_fs(c, i2c_blocks[n]) + 999) / 1000;

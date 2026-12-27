@@ -7495,6 +7495,16 @@ static void enqueue(nh_circuit *c, int class, int major, int minor, nh_event eve
     q[i].event.high = event.high;
 }
 
+/* Where the net was before it crossed. If it crosses in the picosecond in which something was changed at once,
+ * leave_level() has not asked yet: then it is where the step begins, unless that is no such level either. */
+static double level_left(const nh_circuit *c, const watch_state *q, int net) {
+    const double level = net_of(c)[net].level;
+    if (q->high ? level <= q->up : level >= q->down)
+        return level;
+    const double v = x_of(c)[nh_design.net[net].at];
+    return (q->high ? v <= q->down : v >= q->up) ? v : NAN;
+}
+
 static void flip_cell(nh_circuit *c, int w) {
     watch_state *q = &watch_of(c)[w];
     int pin = nh_design.watch[w].index, net = nh_design.pin[pin].net;
@@ -7505,14 +7515,15 @@ static void flip_cell(nh_circuit *c, int w) {
     if (nh_design.net[net].cell != w)
         return;
     net_state *n = &net_of(c)[net];
+    const double level = level_left(c, q, net);
     if (high) {
         n->rises++;
         n->rises_ever++;
-        n->highest_low = n->level > n->highest_low ? n->level : n->highest_low;
+        n->highest_low = level > n->highest_low ? level : n->highest_low;
     } else {
         n->falls++;
         n->falls_ever++;
-        n->lowest_high = n->level < n->lowest_high ? n->level : n->lowest_high;
+        n->lowest_high = level < n->lowest_high ? level : n->lowest_high;
     }
 }
 

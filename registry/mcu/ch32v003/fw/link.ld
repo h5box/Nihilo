@@ -11,8 +11,14 @@ SECTIONS {
         KEEP(*(.init))
         . = 4; /* vector 1 */
         KEEP(*(.vectors))
-        *(.text .text.*)
+        /* The files of the program are called program-000.o and so on. Behind the drivers come its constants, then its
+         * code, and main() at the end: a line more in there leaves all others where they are, and what they read. */
+        *(EXCLUDE_FILE(*program-[0-9][0-9][0-9].o) .text EXCLUDE_FILE(*program-[0-9][0-9][0-9].o) .text.*
+          EXCLUDE_FILE(*program-[0-9][0-9][0-9].o) .rodata EXCLUDE_FILE(*program-[0-9][0-9][0-9].o) .rodata.*
+          EXCLUDE_FILE(*program-[0-9][0-9][0-9].o) .srodata EXCLUDE_FILE(*program-[0-9][0-9][0-9].o) .srodata.*)
         *(.rodata .rodata.* .srodata .srodata.*)
+        *(.text .text.[!m]* .text.m[!a]* .text.ma[!i]* .text.mai[!n]* .text.main?*)
+        *(.text.main)
         . = ALIGN(4);
     } > FLASH
 

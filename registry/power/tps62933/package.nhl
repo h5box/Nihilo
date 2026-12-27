@@ -1,0 +1,77 @@
+package "1.0.0"
+brief "Step-down, 30 V, 3 A, SOT583"
+
+use model/converter
+use model/step-down
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLUSEA4D, revision D, AUGUST
+// 2022.
+part Tps62933 {
+    class regulator
+    brief "TPS62933DRLR, step-down, 30 V, 3 A, SOT583"
+    pin 1 RT analog absolute -0.3V..6V optional
+    pin 2 EN input vih 1.28V vil 1.1V absolute -0.3V..6V
+    pin 3 VIN power-in operating 3.8V..30V absolute -0.3V..32V
+    pin 4 GND ground
+    pin 5 SW power-out absolute ..32V required
+    pin 6 BST analog supply SW absolute -0.3V.. over-supply 6V required
+    pin 7 SS analog absolute -0.3V..6V required
+    pin 8 FB analog absolute -0.3V..6V required
+    param feedback voltage 800mV
+    param hertz frequency 500kHz
+    param gain number 34.6
+    param lag time 71.6us
+    param coil inductance 4.7uH
+    param most current 5A
+    param most_after current 3.8A
+    param least current 300mA
+    param rise time 1ms
+    param patience time 50us
+    param rest time 10ms
+    param shortest time 70ns
+    param widest number 0.98
+    param good_fall number 0.9
+    param good_rise number 0.93
+    param quiet current 12uA
+    param rest_amps current 2uA
+    param edge time 10ns
+    param charge number 1.2e-08
+    param high resistance 76mohm
+    param low resistance 32mohm
+    param slow current 5.5uA
+    param slow_share number 1
+    need decoupling VIN 10uF within 5mm
+    need decoupling BST to SW 100nF within 5mm
+    assumes "The lowest voltage of SW is left out: the lower switch carries the current of the coil below ground between two pulses."
+    assumes "Left out: what happens at RT."
+    assumes "Left out: that it switches off at 165 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How long it rests after a short is an estimate, ten times its soft start."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 34.6 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 12 nC)."
+    assumes "What an open EN rises to is an estimate."
+    model {
+        bridge stage VIN HALF GND hertz 500kHz ron_high 71mohm ron_low 27mohm vf 0.8V on 0
+        resistor sense HALF SW ohms 5mohm
+        capacitor node SW GND farads 100pF esr 200ohm
+        load self VIN GND amps 2uA volts_min 1V
+        resistor boot BST SW ohms 1Mohm
+        load slow VIN SS amps 0A volts_min 1V
+        resistor slow_drain SS GND ohms 1kohm
+        supply en_high EN GND volts 1.92V ohms 1Mohm
+    }
+    behavior "model/step-down/buck.c" { symbol step_down_model; supply VIN on 3.6V off 3.3V }
+    rating { watts 1.1W; amps 3A; theta-ja 112.2C/W; theta-jb 19.3C/W; junction -40C..150C; ambient -40C..150C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS62933DRLR"; lcsc "C3200405"
+        cpl 180deg guessed
+        price 0.4705USD; price 0.359USD from 10; price 0.3049USD from 30
+        price 0.2557USD from 100; price 0.2443USD from 500; price 0.2377USD from 1000
+        as-of "2026-11-21"; datasheet "https://www.ti.com/lit/ds/symlink/tps62933.pdf"
+    }
+    footprint "SOT583" {
+        dual 8 pitch 0.5mm span 1.48mm pad 0.67mm x 0.3mm rect
+        pin1 -1.575mm 0.75mm
+    }
+    body 1.2mm x 2.1mm x 0.6mm color "#202020"
+}

@@ -1,0 +1,7 @@
+part,pad,name,kind
+Tps560430,1,CB,analog
+Tps560430,2,GND,ground
+Tps560430,3,FB,analog
+Tps560430,4,EN,input
+Tps560430,5,VIN,power-in
+Tps560430,6,SW,power-out

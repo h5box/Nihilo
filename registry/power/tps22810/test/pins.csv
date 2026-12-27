@@ -1,0 +1,7 @@
+part,pad,name,kind
+Tps22810,1,VIN,power-in
+Tps22810,2,GND,ground
+Tps22810,3,EN_UVLO,input
+Tps22810,4,CT,analog
+Tps22810,5,QOD,analog
+Tps22810,6,VOUT,power-out

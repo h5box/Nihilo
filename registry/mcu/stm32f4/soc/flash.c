@@ -115,6 +115,10 @@ static void flash_erases(nh_part *p, chip *c) {
     flash_starts(p, c, erase_time(c->flash.erasing, F_PSIZE(cr)));
 }
 
+static bool flash_programs(const chip *c) {
+    return c->flash.cr & F_PG;
+}
+
 /* RM 3.6.4: any bit may be programmed to 0 at any time. PGAERR never comes, for the core cuts an access that
  * crosses a boundary into pieces before. */
 static void flash_store(nh_part *p, chip *c, uint32_t at, uint32_t value, int bytes) {
