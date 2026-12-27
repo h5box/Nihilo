@@ -92,9 +92,9 @@ impl Stand<'_> {
 }
 
 /// What such an attack changes in a device that plays this scenario. What the scenario sets itself is about a certain piece, and
-/// its supply is the one it speaks of.
+/// its supply is the one it speaks of. The plugs that attacks pull are not in this device.
 pub fn moves(a: &Attack, sc: &Scenario, feeds: &[Feed]) -> Vec<Move> {
-    let is_feed = |part: PartId| feeds.iter().any(|f| f.part == part);
+    let is_feed = |part: PartId| feeds.iter().any(|f| f.part == part || f.plug.is_in(part));
     let stays = |m: &Move| match m {
         Move::Set { part, stimulus, .. } => !is_feed(*part) && !sets(sc, *part, stimulus),
         Move::Param { part, .. } => !is_feed(*part),

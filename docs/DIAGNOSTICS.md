@@ -644,7 +644,8 @@ remains between them, as under a display on a pin header, unless the lower one n
 opening in the lid; beside each other they need 0.3 mm as well, because parts are not made more
 exactly. In an enclosure the plugs of two sockets, grips included, need room side by side, and
 no body may stand where one of them passes the edge. The pads of a socket at the edge may not
-keep the `edge` of `rules`; then no place helps, but a smaller `edge` does. A rounded corner takes room that the size of the
+keep the `edge` of `rules`; then no place helps, but a smaller `edge` does. A socket that the source puts where it does not reach
+through an edge of the board takes no plug, whatever stands before it: `edge` and the side put it there. A rounded corner takes room that the size of the
 board still counts; the message then names the largest `corner` with which the part fits. It also gives
 the room of each part in board coordinates, and `data` does too, with the screws as
 `[x, y, diameter]`.
@@ -876,6 +877,27 @@ than one, 2 kV across 1500 ohm. The rule counts as protection a part with `esd-c
 `class connector` that carry a signal, and says one line for each connector; it is a note, for nobody but you knows whether a hand gets
 there. `nihilo redteam first` strikes them all and computes what arrives (R002). Before the first layout is the time to look:
 a clamp has to sit right at the connector.
+
+### C079 - An output with too little or too much on it
+
+The current that an adjustable regulator takes for itself leaves through its output. When all that hangs there takes less, the voltage climbs,
+towards that of the input: `need least-load VOUT 10mA` in its package. Only resistors to ground count, the divider among them, as nobody knows
+that anything else always draws. It is a warning where nothing else is on the net, or only a plug that somebody may pull out, and a note
+where other parts are. `nihilo sim` shows the climb for a typical piece.
+
+An amplifier whose output holds a capacitor directly rings, or never comes to rest: `need most-load OUT 100pF by INN`. The number holds for a
+follower; with resistors at the inverting input it is multiplied by the gain that they set. The simulation does not show it. Put a resistor
+between the output and the capacitor, and take the feedback from the output itself.
+
+### C080 - A breaker that cuts a cable nobody simulates
+
+An electronic breaker or load switch opens within a microsecond, and the current in the cable behind it does not end so fast: with
+0.5 uH, half a metre of two wires, the output of the switch goes 0.8 to 2 V below ground for some microseconds, and with more cable or a
+faster cut farther. Many such chips allow 0.3 V there. The wires of `harness` have no inductance, so no scenario and no attack shows it,
+until `world/cable` stands there: `TwoWires(1m)`, whose far end a scenario shorts with `shorted`. Then S003 tells what is too much. What
+helps is a Schottky diode from ground to the output, large enough for the whole current, close to the switch (F033). The note comes where
+such a switch leads to a connector, straight or through a fuse, a coil or a transistor, and nothing with an inductance hangs there; not
+where the output bears as much below ground as the supply is above it.
 
 ## Static laws: purchase
 
@@ -2256,7 +2278,10 @@ error if it cannot be read, has a gap or an edge at which more than two triangle
 smaller than 2 mm or larger than 2 m, which says that the unit is wrong. The place of the first gap stands beside it. Whatever drew the file can
 usually close and turn it; in a program for meshes it is called "make manifold" or "repair".
 
-What is in a file is taken as it is: holes, roundings and loads on it are refused, and so is a STEP file of free forms that this reader does not
+`hole feet 3.4mm from back z at ..` beside `file` names a hole that the file has. If there is material in it, or no wall around it, that is an error as well: `at`
+is where the hole begins, in the axes of the file.
+
+What is in a file is taken as it is: other holes, roundings and loads on it are refused, and so is a STEP file of free forms that this reader does not
 finish, for which STL is the way. A solid of triangles is not written as STEP. As a note: seams of the file were closed.
 
 ### M017 - Something sticks out of the skin
@@ -2294,6 +2319,12 @@ A note. `limits` and the report speak of the device as it is delivered. With `pu
 `assembly`, size and weight are those of the whole. Without it the size is that of the device alone, and the weight is that of the device and of
 all assemblies: a solid that stands for the board or for a part of it, `solid Board { bought "the assembled board" 10g }`, counts twice.
 If the assembly is a thing of its own, nothing has to be done.
+
+### M020 - Words that a table does not have
+
+`nihilo solids --words words.zh.csv` writes the page of the steps in another language as well, `steps.zh.html`. The table has three fields in each line, a sentence or a name in English,
+what it is in that language, and the first step that says it, which may be left out; `build/solids/words.csv` has all that this device needs, with what is translated already. A warning counts what has no translation and stays English on that page.
+An error: a line has too few or too many fields, or a translation leaves out something in braces, such as `{n}`, where a number or a name is put.
 
 ### P001 - Too hot
 
@@ -2710,6 +2741,8 @@ has what was expected and what was seen.
 plays a scenario again and again, so it meets the device and the parts of the harness in any phase of what they do,
 where `nihilo sim` always meets them in the same. The seconds in a promise count from there. A scenario has to hold
 from any phase: one that only does if a neighbour happens to be silent has to say what makes it silent.
+A device of other pieces (`tolerance`, and stimuli that say `differs`) is another device and none to which something happens: for it each
+scenario begins as `nihilo sim` plays it, before anything has a charge.
 
 Where many pieces differ at once, the help names those that are enough for it, unless it takes
 more than three. Times that the firmware counts are as wrong as the oscillator of its chip, for

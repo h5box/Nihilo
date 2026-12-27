@@ -1,7 +1,8 @@
 //! What cannot be seen from outside: threads, and the comparison of attempts.
 
 use super::*;
-use nihilo_ir::Unrouted;
+use nihilo_geom::place;
+use nihilo_ir::{PlacementHint, Unrouted};
 
 fn bytes(d: &Design, seed: u64, threads: usize) -> String {
     let o = LayoutOptions { seed, effort: 3 };
@@ -41,6 +42,30 @@ fn what_is_missing_has_a_name() {
     assert_eq!(open(&[2, 0, 2]), format!("3 connections are missing, of {}, {}", name(0), name(2)));
     let many: Vec<usize> = (0..d.nets.len()).cycle().take(d.nets.len() * 2).collect();
     assert!(d.nets.len() > 5 && open(&many).ends_with(&format!("{} and {} more", name(4), d.nets.len() - 5)), "{}", open(&many));
+}
+
+/// That a part stood 0.46 mm too far from another was told after 67 minutes of tracks, though it stood there after five.
+#[test]
+fn a_missed_wish_is_told_before_the_tracks() {
+    let project = nihilo_lang::Project::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/sentinel").as_ref()).unwrap();
+    let d = nihilo_lang::compile(&project).design.unwrap();
+    let placer = Placer::new(&d).unwrap();
+    let good = (0..8).map(|k| placer.search(k)).find(Found::is_right).unwrap();
+    let near = |h: &PlacementHint| matches!(h, PlacementHint::Near { .. });
+    let part = d.real_parts().find(|(_, p)| p.hints.iter().any(near)).expect("it has such a wish").0;
+    // Two arrangements: the one that misses less is told of.
+    let moved = |by: f64| {
+        let mut f = good.clone();
+        f.placements.iter_mut().find(|p| p.part == part).unwrap().x_mm += by;
+        (f.missed, f.cost) = (place::misses(&d, &Layout { placements: f.placements.clone(), ..Layout::default() }).len(), by);
+        assert!(f.missed > 0);
+        f
+    };
+    let told = missing_wish(&d, &[moved(90.0), moved(80.0)]).unwrap();
+    let other = missing_wish(&d, &[moved(90.0)]).unwrap();
+    assert!(told.contains(&format!("{} at ", d.parts[part].path)) && told.contains(" misses its place by "), "{told}");
+    assert!(told != other && told.ends_with("such a board is refused, and the tracks are laid all the same"), "{told}");
+    assert_eq!(missing_wish(&d, &[moved(90.0), good.clone()]), None);
 }
 
 #[test]

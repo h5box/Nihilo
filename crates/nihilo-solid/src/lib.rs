@@ -22,11 +22,11 @@ mod sheet;
 mod strength;
 mod swept;
 
-pub use assembly::{Assembled, Bare, Before, Done, First, List, Piece, assemble, device};
+pub use assembly::{Act, Assembled, Bare, Before, Done, First, List, Piece, Placed, Stands, assemble, device};
 pub use build::{Group, Mass, Mesh, Solid, build};
 pub use cover::{Cover, Filled, Out};
 pub use hard::{Bar, Common, Hard, Shared};
-pub use laid::{Laid, lay};
+pub use laid::{Laid, hangs, lay, touches_bed};
 pub use making::judge;
 pub use screws::{ScrewsHold, Weakest};
 pub use sheet::{Blank, blank};

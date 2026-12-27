@@ -84,8 +84,64 @@ pub fn judge(spec: &SolidSpec, solid: &Solid) -> Result<Diags, Diag> {
         said.span.clone_from(&spec.features[0].span);
         out.push(said.help("look whether it still is what was drawn: `nihilo solids` says its size and volume"));
     }
+    if spec.drawn().is_some() && spec.features.len() > 1 {
+        out.extend(not_there(spec, &Rays::new(&solid.mesh(ERROR_MM)?)));
+    }
     out.extend(sent_back(spec, solid)?);
     Ok(out)
+}
+
+/// Radius of a hole beyond the cone for a head, and between which depths it is as wide as that.
+fn narrow(form: &Form) -> Option<[f64; 3]> {
+    let (radius, ends) = bore(form)?;
+    let begins = match form {
+        Form::Turned { outline } => {
+            let Loop::Path { pieces, .. } = &outline.outer else { return None };
+            pieces.iter().filter(|p| p.to[0] == radius).map(|p| p.to[1]).fold(ends, f64::min)
+        }
+        _ => 0.0,
+    };
+    Some([radius, begins, ends])
+}
+
+/// Holes of which the source says that a file has them, and it has not.
+fn not_there(spec: &SolidSpec, rays: &Rays) -> Diags {
+    /// So far beside the edge there is the wall of a hole, which may be chamfered or wider at its mouth.
+    const WALL_MM: f64 = 0.8;
+    /// At its ends nobody looks.
+    const END_MM: f64 = 0.2;
+    let mut out = Diags::default();
+    for f in &spec.features {
+        let Work::Cut { form, places } = &f.work else { continue };
+        let Some([radius, begins, ends]) = narrow(form) else { continue };
+        let wrong = places.iter().find_map(|p| {
+            // Of twelve lines around the axis, so far from it, how many meet something before the hole ends.
+            let meet = |far: f64| {
+                let meets = |hour: &i32| {
+                    let (s, c) = ((f64::from(*hour) + 0.27) / 12.0 * std::f64::consts::TAU).sin_cos_();
+                    let way = p.direction([0.0, 0.0, 1.0]);
+                    let from = p.point([far * c, far * s, 0.0]);
+                    let back = 2.0 * rays.reach(from) + 1.0;
+                    let runs = rays.through(sub(from, scale(way, back)), way);
+                    runs.iter().any(|r| r[1] - back > begins + END_MM && r[0] - back < ends - END_MM)
+                };
+                (0..12).filter(meets).count()
+            };
+            if meet(0.0) + meet(0.8 * radius) > 0 {
+                Some((p, "there is material in it"))
+            } else {
+                (meet(radius + WALL_MM) < 7).then_some((p, "there is no wall around it"))
+            }
+        });
+        if let Some((p, what)) = wrong {
+            let [x, y, z] = p.at_mm;
+            let text = format!("{} has no hole {} of {} mm at {x} {y} {z} mm: {what}", spec.name, f.name, 2.0 * radius);
+            let mut d = Diag::error("M016", text).about(format!("{}/{}", spec.name, f.name));
+            d.span.clone_from(&f.span);
+            out.push(d.help("a hole beside `file` is one that the file has: `at` is where it begins, in the axes of the file, `from` where a screw comes from"));
+        }
+    }
+    out
 }
 
 fn sent_back(spec: &SolidSpec, solid: &Solid) -> Result<Diags, Diag> {

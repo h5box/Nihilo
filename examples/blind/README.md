@@ -20,7 +20,7 @@ attacks in the table are those of the judged device.
 | `light-bar` | twelve lights on a monitor that a program on the laptop colours over USB | 119.8 x 29.2 x 12.3 mm | 8.93 USD at 40 | 10 scenarios, 170 attacks |
 | `hand-warmer` | 5 W in a glove from a cell of its own, with a second barrier against burning | 59.9 x 39.6 x 14.4 mm | 6.24 USD at 50 | 13 scenarios, 199 attacks |
 | `busbar-thermometer` | watches one joint of a busbar in a switchgear cabinet and tells a PLC over Modbus RTU; a dozen on one pair of wires | 61.5 x 38.8 x 22.3 mm with its plug | 11.51 USD at 60 | 15 scenarios, 231 attacks |
-| `gripper-board` | five buttons and a USB console for the two bus servos of a gripper, with an emergency stop that needs no firmware | 85 x 54 mm, a bare board | 15.09 USD at 10 | 9 scenarios, 354 attacks |
+| `gripper-board` | five buttons and a USB console for the two bus servos of a gripper, with an emergency stop that needs no firmware | 85 x 54 mm, a bare board | 15.13 USD at 10 | 9 scenarios, 364 attacks |
 | `honey-scale` | shows whole grams while honey runs into a jar, green at 500 and red above 505; one button, one weight to calibrate it | 88.2 x 58.2 x 29.4 mm without its plate | 7.81 USD at 30, without the weighing bar | 18 scenarios, 235 attacks |
 | `roof-window` | opens the window in the roof of a greenhouse above 26 °C, closes it below 22 and stops at a hand: a box with a display by the door, one with the motor at the hinge, four thin wires between | 105 x 69 x 28 and 115 x 65 x 24 mm | 35.59 USD at 10, both boxes with their magnets | 27 scenarios of the whole machine, 19 of the boxes; 509 attacks on the boxes, none of them harmed one, 4 not judged |
 | `turtle-car` | a car for a table at school: put steps of 10 cm and turns of 90° into a row, press GO, and it walks them and stops at the edge of the table; six keys, a gyroscope, two geared motors | 100 x 120 mm, a bare board on wheels | 21.77 USD at 15, without motors and wheels | 1 scenario of the device and 36 on a table; 463 attacks, none of them harmed it, 117 not judged |
@@ -96,7 +96,15 @@ The judge found four gaps, and the designer has mended them since: a wrist turne
 
 On 26 December `nihilo faults` broke its 75 parts, one fault at a time, 395 in all. Three break the promise that no more than 2 V are left for the servos 100 ms after the button is pressed. Two of them leave 2.3 V and
 3.3 V, on which such a servo does not move: the first contact of the servos' plug open, and `rsv1` shorted, which then shorts a pin of the controller to 3.3 V. The third leaves 12 V: the two wires of the button that touch.
-What 62 others do no scenario shows.
+What 62 others do no scenario shows. `nihilo fab` has begun since to break the parts by itself, and gave no package any more. So all three are settled. The first was a picture that was wrong: the source
+only said that the servos and the computer lie on ground, and with the plug's contact open the computer lost its ground, too. Now it says at which contact each wire is plugged in, and this fault is noticed and
+safe. `rsv1` is two resistors. The third no board with one contact can cure: it stands in the source as an exclusion, and `HANDOVER.md` asks for a sleeve on each end, a cable that is fixed, and a try before every lesson.
+With all of this, and with the plug of the next paragraph, the whole `nihilo fab` went through on 27 December: 364 attacks, of which it calls four `unknown`, for no scenario sees a stop half a turn away on a
+shaft; 341 circuits with a broken part, none of them dangerous; KiCad finds nothing in the board. The test of finished boards finds 70 % of 490 mistakes.
+
+That night its worst fault came to light, and not here: whoever wrote the shopping list of the duck held the drawing of the servo beside our sockets. The servo has its signal at the bevelled corner of the plug,
+this board had ground there, and so had the main board of the duck. A bought cable would have led the current of the motors back through the signal. Neither the designer nor the judge nor any attack had seen it: the
+program knows the servo by its wires and not by its plug. Both boards are put right.
 
 ## honey-scale: fit, in the second round
 
@@ -132,6 +140,8 @@ has to hold the window, in a storm and when the cap with the magnets slips on it
 
 A child puts arrows into a row and presses GO. `car/` is the device, with the one scenario that the attacks repeat; `walks/` is the same circuit and program with 36 scenarios on a simulated table, `nihilo -C examples/blind/turtle-car/walks sim`.
 [assembly.pdf](turtle-car/assembly.pdf) is the page for whoever puts it together: wires, ten steps, six tests, and what to buy.
+Its package for the factory is whole, and KiCad finds nothing on the board. The production test finds 47 % of 866 mistakes of assembly in 178 s, 66 % of those that an instrument can show; for the
+others there are eyes, and a walk on a table.
 
 Three judges have looked at it. The first version walked 13 to 18 cm instead of 10 when the slots of a disc were cut wide. The second stopped for nothing on a slippery table. The third ran away, up to 19 cm, in one of 160 programs of cars whose parts were drawn at random: while it reckoned for 11 ms
 it did not look at its wheels, and with some discs it reckoned again and again. The fourth has a formula for that, which takes 0.5 ms, once, and the judge of the third could not make it run away: 0 of 5000 random programs, 0 of 90 cars with every part at one end of its range. 93 of their 95 steps came within half a centimetre, turns within 88.1 and 91.4 degrees. It stands

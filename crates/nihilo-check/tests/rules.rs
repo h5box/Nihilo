@@ -723,6 +723,9 @@ fn i2c_wire_by_wire() {
 fn loads() {
     // LED straight on the supply.
     assert_eq!(with("V3 -- d: Glow -- GND"), ["C020"]);
+    // A hand may stay on a switch. A short that a story makes for a moment is for the story to judge.
+    let through = |what: &str| with(&format!("V3 -- d: Glow -- s\nnet s\nharness {{ x: {what}\ns -- x -- GND }}"));
+    assert_eq!([through("Holds"), through("Shorts")], [vec!["C020".to_string()], vec![]]);
     // 1.5 V over 100 ohm is fine for the LED but not for the output behind it.
     assert_eq!(with("g.Y -- r: Watt(100ohm) -- d: Glow -- GND"), ["C021"]);
     assert_eq!(with("g.Y -- r: Watt(330ohm) -- GND"), ["C021"]);
@@ -1224,6 +1227,18 @@ fn fixed_places() {
     assert_eq!(at("place g at 20mm 20mm; place reg at 19mm 20mm; place reg bottom"), [""; 0]);
     assert_eq!(at("place g at 4mm 36mm"), ["C035"]);
     assert_eq!(at("place g at 39mm 20mm"), ["C035"]);
+    // A socket that stands inside the board, or looks away from its edge: no plug goes in, whatever stands before it.
+    let jack = |place: &str| {
+        let found = check(&format!("use checked\ndevice T {{ {BASE}\nk: Jack\nk.P -- VIN\nk.N -- GND\nboard {{ {place} }} }}")).0;
+        found.into_iter().filter(|d| d.code == "C035").map(|d| (d.message, d.help.unwrap())).collect::<Vec<_>>()
+    };
+    let help = "write `place k edge` and the side, `edge left at 20mm`, or leave the place to the compiler".to_string();
+    assert_eq!(jack("place k at 3mm 20mm"), []);
+    assert_eq!(jack("place k edge left at 20mm"), []);
+    let inside = "k stands where the source puts it and has to reach through an edge of the board but ends 7 mm inside".to_string();
+    assert_eq!(jack("place k at 10mm 20mm"), [(inside, help.clone())]);
+    let away = "k stands where the source puts it and has to reach through an edge of the board but faces none".to_string();
+    assert_eq!(jack("place k at 20mm 20mm rot 45deg"), [(away, help)]);
     // Between the edges there is room, in the rounded corner there is not.
     let corner = |radius: &str| {
         check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nboard {{ corner {radius}; place g at 3.2mm 3.2mm }} }}")).0
@@ -2122,6 +2137,31 @@ fn a_spark_into_a_chip() {
     assert_eq!(found("X -- r: Watt(1k) -- Y -- h.A\nY -- c: Clamp14 -- GND"), [""; 0]);
     assert_eq!(found("X -- r: Watt(1k) -- Y -- h.A\nY -- c: Cap(100nF) -- GND"), [""; 0]);
     assert_eq!(found("X -- r: Watt(1k) -- Y -- h.A\nY -- c: Small(1nF) -- GND"), told);
+}
+
+/// The wires of a harness are ideal. A judge found with a cable of 0.5 uH that the output of a breaker went to -2 V where -0.3 V are allowed.
+#[test]
+fn a_breaker_in_front_of_a_cable() {
+    let found = |way: &str| {
+        let parts = "net X\nnet Y\no: Opener\no.IN -- VIN\no.GND -- GND\no.EN -- V3\no.OUT -- X\nj2: Jack\nj2.N -- GND\nboard { place j2 edge right }";
+        let all = check(&format!("use checked\ndevice T {{ {BASE}\n{parts}\n{way}\n}}"));
+        all.0.into_iter().filter(|d| d.code == "C080").map(|d| (d.message, d.help.unwrap_or_default())).collect::<Vec<_>>()
+    };
+    let near = found("j2.P -- X");
+    assert!(near.len() == 1 && near[0].0.starts_with("o cuts the current of a cable at j2.P,"), "{near:?}");
+    assert!(near[0].0.contains("pulls o.OUT below ground, and its maker allows -300mV"), "{near:?}");
+    assert!(near[0].1.contains("`wires.P -- X`") && near[0].1.contains("`expect volts X -300mV..`"), "{near:?}");
+    // Behind a transistor or a fuse the cable is the same, and what counts is still the output.
+    let behind = found("q: High\nq.S -- X\nq.D -- Y\nq.G -- GND\nj2.P -- Y");
+    assert!(behind.len() == 1 && behind[0].1.contains("`wires.P -- Y`") && behind[0].1.contains("`expect volts X -300mV..`"), "{behind:?}");
+    assert_eq!(found("X -- f: Fuse -- Y\nj2.P -- Y").len(), 1);
+    // A load on ideal wires shows nothing; a cable does.
+    assert_eq!(found("j2.P -- X\nharness { w: Wires; w.P -- X }"), []);
+    // Some chips are made for it.
+    assert_eq!(found("j2.P -- X\nt: Tough\nt.IN -- VIN\nt.GND -- GND\nt.EN -- V3\nt.OUT -- Y\nj3: Jack\nj3.P -- Y\nj3.N -- GND").len(), 1);
+    // What leaves no board, or comes from outside.
+    assert_eq!(found("X -- r: Watt(1k) -- Y\nj2.P -- Y"), []);
+    assert_eq!(found("j2.P -- X\nharness { s: Mains; s.P -- X; s.N -- GND }"), []);
 }
 
 /// A net may carry 10 A and a resistor of 100 kohm on it still sees no more than its supply drives

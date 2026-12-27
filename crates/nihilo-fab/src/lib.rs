@@ -17,6 +17,8 @@ mod several;
 mod sheet;
 mod zip;
 
+pub use zip::archive;
+
 pub use bodies::{Bodies, OwnSolid};
 pub use cost::{FEEDER_USD, OWNED, cost, feeders, needs_feeder};
 pub use drc::drc;

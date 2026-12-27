@@ -407,7 +407,8 @@ docs/PACKAGES.md, "Parameters and catalogs", has the types of a `param`.
 
 A bracket, link or housing is a `solid` beside `device`; `nihilo solids` writes it to `build/solids` as STEP and STL.
 What a filament printer makes and what lies better another way is there once more, in `print/`, turned as it goes onto the bed, and `print.md` says of each piece how many there
-are, how it lies, what it and its supports weigh and how long it takes. What bears a `load` stays as it is drawn, for layers are weaker across.
+are, how it lies, with a picture, what it and its supports weigh and how long it takes. What bears a `load` stays as it is drawn, for layers are weaker across.
+`print/bed-1.3mf` and so on hold all pieces for one device, put together for a bed of 220 x 220 mm, one filament each; `--bed 256x256` for another.
 
 ```
 solid Shoulder {
@@ -475,7 +476,12 @@ sides are those it had while flat: `wall.back` is the free end, `wall.top` goes 
 **From a file.** `solid Trunk { file "skins/trunk.stl" in mm; material "PLA"; made printed; color "#f6e2a0" }` takes a form that another
 program has drawn, named from the directory of `nihilo.toml` or of its package: STL, whose unit stands behind `in` (`mm`, `cm`, `m`, `inch`), or STEP
 without. It stands wherever a solid may, and `fab` writes it out as it came in. Nothing is drilled, rounded or loaded on it; `thin file 0.6mm`
-allows thin walls. `check` looks at it: `M016`.
+allows thin walls. `check` looks at it: `M016`. For the screws of an assembly its own holes get names: `hole feet 3.4mm from back z at 10mm 10mm 0mm,
+-10mm 10mm 0mm depth 4mm`: where screws come from, or three numbers for that way, `from 0.67 0 -0.74`, where their heads sit, and how far the hole goes. `cone
+6.4mm` at its end is for countersunk ones.
+
+**Like another.** `solid Knee { like Servo; turn horn idle about z 36deg }`: `like` begins with all that a solid above it is, `turn` turns rings of holes about their
+middle, such as those of a disc that stands turned. More forms and cuts may follow.
 
 **Loads.** `load NAME` puts a force in `N` or a torque in `Nm` on one or more sides, `along [back]` x, y or z. Loads of one name act
 together, others one at a time. `foot` alone is all its sides. `check` and `solids` say how many times the load it holds, for prints
@@ -518,9 +524,12 @@ assembly Pair {
 }
 ```
 
+`brief "left thigh"` in a solid or an assembly is what people call it: the page of the steps says that instead of its name. `nihilo solids --words words.zh.csv` writes that page in another
+language too, `M020`.
+
 **`put`** takes a solid or an assembly that stands above. `as` names it; `at`, `along` and `turn` place it like a form; `ring 8 across 99mm
 start 11deg` puts eight; `on left.Box` measures from the axes of something that is there. It moves in from above, or `from x`, `from back
-z`. What goes in tilted is `swung y -8deg over -30mm 0mm 25mm`: it comes straight to where it stands turned by so much about a line along y
+z`, or along any other way, `from 0.67 0 -0.74`. What goes in tilted is `swung y -8deg over -30mm 0mm 25mm`: it comes straight to where it stands turned by so much about a line along y
 through that point of the assembly, and is then turned back into its place. On any other way it is `tilted`: of that only the end is looked at.
 `glued` or `pressed` hold it without screws; `pressed 0.02mm` is how far each of its sides may stand in the other's.
 
@@ -529,8 +538,15 @@ through that point of the assembly, and is then turned back into its place. On a
 socket head (ISO 4762), or behind the length `button`, a low round one (ISO 7380-1), or `tapping`, a thread for plastic. A nut or an
 insert is a solid that was bought.
 
+**`out`** takes screws out again that held something for a while, such as those of a frame before the longer ones of its shell: `out rim`, or `out left.rim` for those of
+an assembly that was put here. Their holes are free then, and they are bought all the same.
+
+**`do`** is what hands do besides, and what it is done to: `do "Plug two cables into the servo." at servo`. Nothing of it is checked.
+
 `check` and `solids` go through the steps: `M009` something is in the way, `M010` a screw is too long, too short, out of reach or
-without a thread, `M011` nothing holds it. `solids` and `fab` write the steps, mass, inertia, and what to make and to buy.
+without a thread, `M011` nothing holds it. `solids` and `fab` write the steps, mass, inertia, and what to make and to buy, with a
+picture of each step in `steps/`, and all of it in one page, `steps.html`. What comes is orange, screws are blue
+and drawn before their holes, those that come out again red. A table says of each kind of screw how many there are and in which steps.
 
 `skin Front Back shows Horn Foot` says that all the rest lies behind `Front` and `Back`, only `Horn` and `Foot` may look out; `check` measures
 what does not (`M017`), and whether plugs, buttons, lamps and the like have an opening (`M018`) except those behind `hides`: `skin Front Back shows Horn

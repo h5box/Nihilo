@@ -12,6 +12,7 @@ import struct
 import time
 
 HERTZ = 125_000  # the board answers by its program; faster than 150 kHz it cannot
+SAID = ("limp", "battery_low", "going_off", "left_leg_dead", "right_leg_dead", "neck_dead", "sensor_unknown", "sensor_bad", "level_unknown")
 
 
 def crc(data):
@@ -95,5 +96,5 @@ if __name__ == "__main__":
     while True:
         s = senses.read()
         print(f"roll {s['roll']:+6.1f}  pitch {s['pitch']:+6.1f}  turning " + " ".join(f"{t:+7.1f}" for t in s["turning"]) + f"  {s['battery']:.1f} V"
-              + "".join("  " + name.upper().replace("_", " ") for name in ("limp", "battery_low", "sensor_unknown", "sensor_bad", "level_unknown") if s[name]))
+              + "".join("  " + name.upper().replace("_", " ") for name in SAID if s[name]))
         time.sleep(0.1)

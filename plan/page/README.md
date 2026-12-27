@@ -7,6 +7,8 @@ This is the sample, made by hand on 26 December: `src` turns the C of the simula
 the three files that are made (simulator, shapes, first message), `test/play.mjs` plays with it like a visitor. From it one command shall come that makes such a page for any device.
 What the page takes from the source by itself and what still had to be said by hand stands in the last table.
 
+A second page made by hand, for a thing that moves: the toy car on a desk, in [car](car/README.md).
+
 What its first visitor found within the hour: "mute", which ends an alarm, did not end a beep that one had asked for. None of the
 seven scenarios had asked for that. It was the firmware, not the page.
 
