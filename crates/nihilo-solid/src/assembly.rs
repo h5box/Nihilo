@@ -18,6 +18,8 @@ use std::sync::Arc;
 const ERROR_MM: f64 = 0.01;
 /// Less than this in one another counts as touching: two such errors and a little.
 const TOUCH_MM: f64 = 0.03;
+/// Wider ones below a screw are told.
+const GAP_MM: f64 = 0.1 + 1e-6;
 /// About so many lines look at one step.
 const LINES: f64 = 40_000.0;
 /// Eight ways aside, of the length one.
@@ -46,6 +48,10 @@ pub struct Assembled {
     pub bought: List,
     /// The assemblies in it.
     pub within: Vec<String>,
+    /// What people call it and the solids and assemblies that go into it, by their names, if somebody has said it.
+    pub called: BTreeMap<String, String>,
+    /// Which solid stands where: its name by the path, `base.Cover`.
+    pub solid_of: BTreeMap<String, String>,
     /// Without it something in it has no material and no mass.
     pub mass: Option<Mass>,
     /// Its skin and the room behind it, if it says which of its parts are that.
@@ -105,13 +111,42 @@ pub struct Piece {
 /// What a step uses.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Act {
-    /// So many times this solid or assembly.
-    Put(String, usize),
-    /// So many of these, by what to order. A `solid` that is bought as a screw is one as well.
-    Screws(String, usize),
+    Put(Placed),
+    /// `order` is what to order, `size` as in `M3 x 10`; `part` and `into` are solids.
+    Screws {
+        order: String,
+        size: String,
+        n: usize,
+        part: String,
+        into: Vec<String>,
+        deep_mm: f64,
+    },
     /// They come out again.
-    Out(String, usize),
+    Out {
+        order: String,
+        size: String,
+        n: usize,
+        part: String,
+    },
     Hands,
+}
+
+/// What a `put` brought.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Placed {
+    /// The solid or assembly.
+    pub what: String,
+    pub places: usize,
+    /// What to order, if it is a `solid` that is bought as a screw.
+    pub screw: Option<String>,
+    pub fast: Fast,
+    pub tilted: bool,
+    pub swung: Option<f64>,
+    /// The solids that it stops at. None if nothing stops it, in one of its places at least.
+    pub rests: Option<Vec<String>>,
+    /// Screws of this assembly hold it in the end.
+    pub screwed: bool,
+    pub device: bool,
 }
 
 /// A step in words.
@@ -180,6 +215,8 @@ struct Turned {
     size: String,
     /// What to order.
     order: String,
+    /// The solid whose hole it is in.
+    part: String,
     long_mm: f64,
     wide_mm: f64,
     /// So much room above it, for itself or its key.
@@ -464,6 +501,8 @@ pub fn device(name: &str, bodies: Vec<Piece>) -> Assembled {
         made: vec![(name.into(), 1)],
         bought: List::new(),
         within: Vec::new(),
+        called: BTreeMap::new(),
+        solid_of: BTreeMap::new(),
         mass: None,
         covers: None,
         bodies: bodies.into_iter().enumerate().map(one).collect(),
@@ -805,7 +844,7 @@ impl Site<'_> {
         for (i, step) in self.spec.steps.iter().enumerate() {
             match step {
                 Step::Put(p) => {
-                    let text = self.put(i, p)?;
+                    let (text, rests) = self.put(i, p)?;
                     let n = p.places.len();
                     if let Some(a) = self.before.iter().find(|a| a.name == p.what) {
                         a.made.iter().for_each(|x| count(&mut made, &x.0, x.1 * n));
@@ -822,16 +861,25 @@ impl Site<'_> {
                         moves[p.from.0] = if p.from.1 { -1.0 } else { 1.0 };
                     }
                     let stock = self.solids.iter().find(|s| s.0.name == p.what).and_then(|s| s.0.stock.as_ref());
-                    let act = match stock.filter(|s| s.what.to_lowercase().split(' ').any(|w| w == "screw")) {
-                        Some(s) => Act::Screws(s.what.clone(), n),
-                        None => Act::Put(p.what.clone(), n),
-                    };
+                    let screw = stock.filter(|s| s.what.to_lowercase().split(' ').any(|w| w == "screw")).map(|s| s.what.clone());
+                    let act = Act::Put(Placed {
+                        what: p.what.clone(),
+                        places: n,
+                        screw,
+                        fast: p.fast,
+                        tilted: p.tilted,
+                        swung: p.swung.map(|s| s.degrees),
+                        rests,
+                        screwed: false,
+                        device: self.of_device(p),
+                    });
                     steps.push(Done { act, name: p.name.clone(), text, moves: (i > 0).then_some(moves), clear_mm, at: Vec::new() });
                 }
                 Step::Screws(s) => {
-                    let (n, order, text) = self.screws(i, s)?;
-                    count(&mut bought, &order, n);
-                    let act = Act::Screws(order, n);
+                    let (act, text) = self.screws(i, s)?;
+                    if let Act::Screws { order, n, .. } = &act {
+                        count(&mut bought, order, *n);
+                    }
                     steps.push(Done { act, name: s.name.clone(), text, moves: None, clear_mm: None, at: Vec::new() });
                 }
                 Step::Out(o) => {
@@ -851,6 +899,20 @@ impl Site<'_> {
             }
         }
         self.loose();
+        for (i, done) in steps.iter_mut().enumerate() {
+            if let Act::Put(p) = &mut done.act {
+                p.screwed = self.bodies.iter().any(|b| b.group.0 == i && !b.held.is_empty());
+            }
+        }
+        let mut called = BTreeMap::new();
+        for a in self.before.iter().filter(|a| self.spec.steps.iter().any(|s| matches!(s, Step::Put(p) if p.what == a.name))) {
+            called.extend(a.called.clone());
+        }
+        let said = |name: &String, brief: &String| (!brief.is_empty()).then(|| (name.clone(), brief.clone()));
+        called.extend(self.solids.iter().filter_map(|s| said(&s.0.name, &s.0.brief)));
+        called.extend(said(&self.spec.name, &self.spec.brief));
+        let solid = |b: &Body| Some((b.path.clone(), self.solids[b.solid?].0.name.clone()));
+        let solid_of = self.bodies.iter().filter_map(solid).collect();
         let mass = self.mass();
         let put = |s: &Step| if let Step::Put(p) = s { Some(p.what.clone()) } else { None };
         let within = self.spec.steps.iter().filter_map(put).filter(|w| self.before.iter().any(|a| a.name == *w)).collect();
@@ -860,6 +922,8 @@ impl Site<'_> {
             made,
             bought,
             within,
+            called,
+            solid_of,
             mass,
             covers: None,
             bodies: std::mem::take(&mut self.bodies),
@@ -890,9 +954,11 @@ impl Site<'_> {
         Some(vec![Body::new(p.name.clone(), Some(i), self.shapes[i].clone()?, *pose, (step, place))])
     }
 
-    fn put(&mut self, step: usize, p: &Put) -> Option<String> {
+    /// In words, and which solids it stops at.
+    fn put(&mut self, step: usize, p: &Put) -> Option<(String, Option<Vec<String>>)> {
         let over = if let Fast::Pressed { over_mm } = p.fast { over_mm } else { 0.0 };
         let (mut told, mut at_rest, mut all_rest) = (false, Vec::new(), true);
+        let mut stops: Vec<String> = Vec::new();
         for place in 0..p.places.len() {
             let moving = self.copies(step, p, place)?;
             let standing: Vec<&Body> = self.bodies.iter().collect();
@@ -931,6 +997,12 @@ impl Site<'_> {
                 diag = Some((what, help.to_string()));
             }
             let rests: Vec<String> = found.iter().filter(|x| x.1.touches > 0).map(|((_, s), _)| standing[*s].path.clone()).collect();
+            for i in found.iter().filter(|x| x.1.touches > 0).filter_map(|((_, s), _)| standing[*s].solid) {
+                let name = &self.solids[i].0.name;
+                if !stops.contains(name) {
+                    stops.push(name.clone());
+                }
+            }
             all_rest &= !rests.is_empty();
             at_rest.extend(rests);
             if let Some((what, help)) = diag.filter(|_| !told) {
@@ -962,7 +1034,7 @@ impl Site<'_> {
                 _ => ", no farther than its place: nothing stops it there".into(),
             };
         }
-        Some(text)
+        Some((text, all_rest.then_some(stops)))
     }
 
     /// See [`Done::clear_mm`].
@@ -1102,7 +1174,7 @@ struct Looked {
 }
 
 impl Site<'_> {
-    fn screws(&mut self, step: usize, s: &Screws) -> Option<(usize, String, String)> {
+    fn screws(&mut self, step: usize, s: &Screws) -> Option<(Act, String)> {
         let which = THREADS.iter().position(|t| t.wide_mm == s.wide_mm)?;
         let thread = THREADS[which];
         let owners: Vec<usize> =
@@ -1160,7 +1232,14 @@ impl Site<'_> {
                 let out_mm = 1.8 * s.long_mm + self.out_of(&axis, head.wide_mm / 2.0);
                 let above = if cone { 0.0 } else { head.high_mm };
                 let need_mm = (above + s.long_mm).max(above - head.socket_mm + head.arm_mm);
-                let turned = Turned { size: size.clone(), order: order.clone(), long_mm: s.long_mm, wide_mm: head.wide_mm, need_mm };
+                let turned = Turned {
+                    size: size.clone(),
+                    order: order.clone(),
+                    part: spec.name.clone(),
+                    long_mm: s.long_mm,
+                    wide_mm: head.wide_mm,
+                    need_mm,
+                };
                 let body = Body::new(s.name.clone(), None, shape.clone(), sunk, (step, n));
                 bodies.push(Body { out_mm, screw: Some(Arc::new(turned)), ..body });
                 n += 1;
@@ -1171,7 +1250,9 @@ impl Site<'_> {
             }
         }
         // Over a gap they may pull something against another thing beside them, such as the ring of a bearing.
-        let rests = self.rests(owners[0], &places[0].then(&self.bodies[owners[0]].pose), s.back);
+        let gap_mm = worst.as_ref().filter(|w| w.wrong.is_none()).map_or(0.0, |w| w.gap_mm);
+        let gap_mm =
+            if gap_mm > GAP_MM { self.pulls(owners[0], &places[0].then(&self.bodies[owners[0]].pose), s.back, gap_mm) } else { gap_mm };
         for i in held {
             self.bodies[i].held.push(step);
         }
@@ -1204,10 +1285,15 @@ impl Site<'_> {
                         .help("turn them into a nut or something stiff behind it, or say that the soft part is `glued` or `pressed`"),
                 ));
             }
-            if worst.gap_mm > 0.1 + 1e-6 && !rests {
-                let what = format!("{name} pull across a gap of {:.2} mm", worst.gap_mm);
+            if gap_mm > GAP_MM {
+                let what = format!("{name} pull across a gap of {gap_mm:.2} mm");
                 self.diags.push(about(Diag::warning("M010", what).help("let what they press together touch, or put a spacer between")));
             }
+        }
+        let mut solids: Vec<String> = Vec::new();
+        for i in &worst.threads {
+            let name = self.bodies[*i].solid.map(|i| self.solids[i].0.name.clone());
+            solids.extend(name.filter(|n| !solids.contains(n)));
         }
         let into = listed(threads);
         let text = format!(
@@ -1217,31 +1303,54 @@ impl Site<'_> {
             s.hole,
             worst.deep_mm
         );
-        Some((n, order, text))
+        Some((Act::Screws { order, size, n, part: spec.name.clone(), into: solids, deep_mm: worst.deep_mm }, text))
     }
 
     /// How far above its head the well around a screw ends, and a little more.
     fn out_of(&self, axis: &Axis, wide: f64) -> f64 {
         /// The wall of a well is looked for so far beside the head, and goes on over gaps so wide.
         const BESIDE_MM: f64 = 1.5;
-        const GAP_MM: f64 = 3.0;
+        const OVER_MM: f64 = 3.0;
         let back = scale(axis.way, -1.0);
         let ends = (0..12).step_by(3).map(|hour| {
             let from = axis.point(wide + BESIDE_MM, hour, 0.0);
             let mut runs: Vec<[f64; 2]> = self.bodies.iter().flat_map(|b| b.through_all(from, back)).collect();
             runs.sort_by(|a, b| a[0].total_cmp(&b[0]));
-            runs.iter().fold(0.0, |end: f64, r| if r[0] <= end + GAP_MM { end.max(r[1]) } else { end })
+            runs.iter().fold(0.0, |end: f64, r| if r[0] <= end + OVER_MM { end.max(r[1]) } else { end })
         });
-        ends.fold(0.0, f64::max) + GAP_MM
+        ends.fold(0.0, f64::max) + OVER_MM
     }
 
-    /// Whether a body lies on something in the direction that a screw in one of its holes pulls it.
-    fn rests(&self, owner: usize, hole: &Pose, back: bool) -> bool {
+    /// How far a screw in one of its holes pulls a body until it lies on something, wherever that is: no farther than `gap_mm`.
+    fn pulls(&self, owner: usize, hole: &Pose, back: bool, gap_mm: f64) -> f64 {
         let way = hole.direction([0.0, 0.0, 1.0]).map(|v| if back { -v } else { v });
-        let Some(axis) = (0..3).find(|i| way[*i].abs() > 0.999) else { return false };
-        let others: Vec<&Body> = self.bodies.iter().enumerate().filter(|(i, _)| *i != owner).map(|(_, b)| b).collect();
-        let found = arrive(std::slice::from_ref(&self.bodies[owner]), &others, (axis, way[axis] < 0.0), 0.0);
-        found.values().any(|s| s.touches > 0)
+        let Some(turn) = Pose::towards(scale(way, -1.0)).map(|p| p.turned_back()) else { return gap_mm };
+        let turned = |b: &Body, by: f64| {
+            let there = b.pose.then(&turn);
+            let there = Pose { at_mm: add(there.at_mm, [0.0, 0.0, -by]), ..there };
+            Body::new(String::new(), b.solid, b.shape.clone(), there, b.group)
+        };
+        let others: Vec<Body> = self.bodies.iter().enumerate().filter(|(i, _)| *i != owner).map(|(_, b)| turned(b, 0.0)).collect();
+        let others: Vec<&Body> = others.iter().collect();
+        let found = |by: f64| arrive(&[turned(&self.bodies[owner], by)], &others, (2, true), 0.0);
+        // What is pressed in is a little deep in others from the beginning.
+        let still = found(0.0);
+        let lies = |found: &BTreeMap<(usize, usize), Seen>| {
+            found.iter().any(|(pair, s)| s.touches > 0 || s.inside > 0 && still.get(pair).is_none_or(|x| x.inside == 0))
+        };
+        if lies(&still) {
+            return 0.0;
+        }
+        if !lies(&found(gap_mm)) {
+            return gap_mm;
+        }
+        let (mut free, mut on) = (0.0, gap_mm);
+        while on - free > TOUCH_MM / 2.0 {
+            let middle = (free + on) / 2.0;
+            if lies(&found(middle)) { on = middle } else { free = middle }
+        }
+        // They count as touching a little before they do.
+        (on + TOUCH_MM).min(gap_mm)
     }
 
     /// Where a plain hole comes out of the solid below a head so wide: it may begin above it.
@@ -1312,7 +1421,8 @@ impl Site<'_> {
             );
         }
         let text = format!("take {n} {} {} out again: {}", if n == 1 { "screw" } else { "screws" }, turned.size, o.screws);
-        Some((Act::Out(turned.order.clone(), n), text))
+        let act = Act::Out { order: turned.order.clone(), size: turned.size.clone(), n, part: turned.part.clone() };
+        Some((act, text))
     }
 
     fn look(&self, axis: &Axis, owner: usize, s: &Screws, thread: &Thread, head: &Head, seat: Seat) -> Looked {

@@ -623,6 +623,9 @@ impl Screwed {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SolidSpec {
     pub name: String,
+    /// What people call it, or empty.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub brief: String,
     /// One of [`MATERIALS`], or empty.
     pub material: String,
     pub made: Made,

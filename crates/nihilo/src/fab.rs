@@ -536,7 +536,7 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
     for a in &r.assembled {
         p.add(&format!("mechanics/solids/{}.md", a.name), "how it is put together, and of what", solids::sheet(a, &drawn).into_bytes());
     }
-    for (name, bytes) in steps::files(&drawn, &format!("Putting {} together", d.name), &order) {
+    for (name, bytes) in steps::files(&drawn, &d.name, &order, None) {
         p.add(&format!("mechanics/solids/{name}"), "the steps with pictures, steps.html all in one", bytes);
     }
     for f in &r.firmware {

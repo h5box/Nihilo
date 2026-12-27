@@ -2309,6 +2309,12 @@ A note. `limits` and the report speak of the device as it is delivered. With `pu
 all assemblies: a solid that stands for the board or for a part of it, `solid Board { bought "the assembled board" 10g }`, counts twice.
 If the assembly is a thing of its own, nothing has to be done.
 
+### M020 - Words that a table does not have
+
+`nihilo solids --words words.zh.csv` writes the page of the steps in another language as well, `steps.zh.html`. The table has two fields in each line, a sentence or a name in English
+and what it is in that language; `build/solids/words.csv` has all that this device needs, with what is translated already. A warning counts what has no translation and stays English on that page.
+An error: a line has not two fields, or a translation leaves out something in braces, such as `{n}`, where a number or a name is put.
+
 ### P001 - Too hot
 
 A part or the board gets hotter than its limit in the warmest room that `ambient` in

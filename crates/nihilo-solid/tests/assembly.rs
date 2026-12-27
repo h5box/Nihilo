@@ -283,7 +283,16 @@ fn what_hands_do_is_told() {
     assert_eq!((all[0].steps[3].text.as_str(), &all[0].steps[3].at[..]), ("Grease the ring.", &["Bearing".to_string()][..]));
     let touched: Vec<(String, Vec<usize>)> = all[0].stands().into_iter().take(3).map(|s| (s.path.into(), s.touched)).collect();
     assert_eq!(touched, [("Box".into(), vec![]), ("Bearing".into(), vec![3]), ("Lid".into(), vec![])]);
-    for (wrong, code) in [("do \"\"", "E022"), ("do \"x\" at", "E022"), ("do \"x\" at Nobody", "E030"), ("do \"x\" at Lid.eye", "E021")] {
+    let named =
+        read(&GOOD.replace("    put Box\n", "    brief \"hub\"\n    put Box\n").replace("solid Lid {", "solid Lid { brief \"cover\";"));
+    assert_eq!((&*named.assemblies[0].brief, &*named.solids[1].brief), ("hub", "cover"));
+    for (wrong, code) in [
+        ("brief \"a\"; brief \"b\"", "E041"),
+        ("do \"\"", "E022"),
+        ("do \"x\" at", "E022"),
+        ("do \"x\" at Nobody", "E030"),
+        ("do \"x\" at Lid.eye", "E021"),
+    ] {
         let c = read(&GOOD.replace("    screws lid", &format!("    {wrong}\n    screws lid")));
         assert!(c.diags.0.iter().any(|d| d.code == code && d.span.is_some()), "{wrong}: {:#?}", c.diags.0);
     }
@@ -342,7 +351,8 @@ fn screws_come_out_again() {
     assert!(!diags.has_errors(), "{:#?}", diags.0);
     let a = &all[1];
     assert_eq!(a.steps[1].text, "take 4 screws M4 x 12 out again: hub.lid");
-    assert_eq!(a.steps[1].act, nihilo_solid::Act::Out("screw M4 x 12 ISO 4762 8.8".into(), 4));
+    let out = nihilo_solid::Act::Out { order: "screw M4 x 12 ISO 4762 8.8".into(), size: "M4 x 12".into(), n: 4, part: "Lid".into() };
+    assert_eq!(a.steps[1].act, out);
     let bought = |what: &str| a.bought.iter().find(|x| x.0 == what).map(|x| x.1);
     assert_eq!([bought("screw M4 x 12 ISO 4762 8.8"), bought("screw M4 x 14 ISO 4762 8.8")], [Some(4), Some(4)]);
     let there: Vec<(String, Option<usize>)> =
@@ -375,4 +385,27 @@ fn screws_come_out_again() {
         assert!(diags.has_errors() && diags.0.iter().all(|d| d.span.is_some()), "{wrong}: {:#?}", diags.0);
         assert!(diags.0.iter().any(|d| d.code == code) || wrong == "out", "{wrong}: {:#?}", diags.0);
     }
+}
+
+/// The well of a cover is wider than the head of its screw, so below the head is air, but its rim soon stands on something: that gap counts.
+#[test]
+fn a_cover_is_pulled_until_its_rim_stands() {
+    let told = |up: f64, base: &str| {
+        let text = format!(
+            "solid Base {{ material \"6061\"; box body {base} x 20mm; hole a 3.3mm in body.top depth 15mm }}\n\
+             solid Cover {{ material \"PLA\"; box body 40mm x 40mm x 7mm; hole a 4.5mm in body.top through; cut cylinder well 14mm x 3mm }}\n\
+             assembly Both {{ put Base; put Cover at 0mm 0mm {}mm; screws a \"M4\" 16mm in Cover.a }}",
+            20.0 + up
+        );
+        let diags = put_together(&text).1;
+        assert!(!diags.has_errors(), "{:#?}", diags.0);
+        let gap = |d: &nihilo_ir::Diag| d.message.split_once("pull across a gap of ").map(|x| x.1.to_string());
+        diags.0.iter().find_map(gap)
+    };
+    assert_eq!(told(0.0, "40mm x 40mm"), None);
+    assert_eq!(told(0.08, "40mm x 40mm"), None);
+    let gap: f64 = told(0.3, "40mm x 40mm").unwrap().trim_end_matches(" mm").parse().unwrap();
+    assert!((gap - 0.3).abs() < 0.04, "{gap}");
+    // On a block that is narrower than the well it never stands.
+    assert_eq!(told(0.3, "9mm x 9mm").unwrap(), "3.30 mm");
 }

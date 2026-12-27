@@ -48,7 +48,7 @@ pub(crate) fn assembly(
         solids,
         before,
         device,
-        out: AssemblySpec { name: name.into(), steps: Vec::new(), skin: None, span: Some(n.head.span.clone()) },
+        out: AssemblySpec { name: name.into(), brief: String::new(), steps: Vec::new(), skin: None, span: Some(n.head.span.clone()) },
     };
     let errors = diags.0.len();
     for s in n.block.as_deref().unwrap_or(&[]) {
@@ -57,11 +57,15 @@ pub(crate) fn assembly(
             StmtKind::Node(n) if n.head.text == "screws" => r.screws(n, &s.span).map(Step::Screws),
             StmtKind::Node(n) if n.head.text == "out" => r.unscrew(n, &s.span).map(Step::Out),
             StmtKind::Node(n) if n.head.text == "do" => r.by_hand(n, &s.span).map(Step::Do),
+            StmtKind::Node(n) if n.head.text == "brief" => {
+                r.brief(n, &s.span).unwrap_or_else(|d| diags.push(d));
+                continue;
+            }
             StmtKind::Node(n) if n.head.text == "skin" => {
                 r.skin(n, &s.span).unwrap_or_else(|d| diags.push(d));
                 continue;
             }
-            StmtKind::Node(n) => Err(unknown(&n.head, "an assembly", &["put", "screws", "out", "do", "skin"])),
+            StmtKind::Node(n) => Err(unknown(&n.head, "an assembly", &["brief", "put", "screws", "out", "do", "skin"])),
             _ => Err(Diag::error("E020", "an assembly has only steps").at(&s.span).help("such as `put Cover at 0mm 0mm 40mm`")),
         };
         match step {
@@ -273,6 +277,18 @@ impl<'a> Reader<'a> {
         let one = |m: &[f64; 3], [x, y]: [f64; 2]| Pose { at_mm: Pose { at_mm: *m, ..turn }.point([x, y, 0.0]), ..turn }.then(&outer);
         put.places = middles.iter().flat_map(|m| pattern.iter().map(move |p| one(m, *p))).collect();
         Ok(put)
+    }
+
+    /// `brief "left leg"`
+    fn brief(&mut self, n: &Node, span: &Span) -> Read<()> {
+        let mut a = Args::new(n);
+        let text = a.string("a text in quotes")?.trim().to_string();
+        a.done()?;
+        if !self.out.brief.is_empty() {
+            return Err(Diag::error("E041", "`brief` is given twice").at(span));
+        }
+        self.out.brief = text;
+        Ok(())
     }
 
     /// `out base.rim`
