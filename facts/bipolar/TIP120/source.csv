@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,Plastic Medium-Power Complementary Silicon Transistors,,,,,1
+document,TIP120/D,,,,,1
+revision,10,,,,,1
+date,"June, 2024",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/tip120-d.pdf,,,,,-
+sha256,0f430630902dd4335d3ddc457c385355715749b5e1634703be872ef282f72c5c,,,,,-
+pages,9,,,,,-
+number,TIP120G,TO-220AB,-,tube 50,-,7
+number,TIP122G,TO-220AB,-,tube 50,volts=100V,7
+number,TIP121G,TO-220AB,-,tube 50,volts=80V,7
+number,TIP125G,TO-220AB,-,tube 50,polarity=pnp,7
+number,TIP126G,TO-220AB,-,tube 50,polarity=pnp volts=80V,7
+number,TIP127G,TO-220AB,-,tube 50,polarity=pnp volts=100V,7

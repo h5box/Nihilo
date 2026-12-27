@@ -30,8 +30,6 @@ all,junction_most,-,-,150,C,-,6
 all,shutdown_temperature,-,140,-,C,-,9
 all,shutdown_release,-,-,-,C,-,-
 all,shutdown_hysteresis,-,-,-,C,-,-
-OPA192IDBVR,counts_from,-,V+,-,-,pin=IN-/IN+,6
-OPA2192IDR,counts_from,-,V+,-,-,pin=IN+A,6
-OPA2192IDR,counts_from,-,V+,-,-,pin=IN-A,6
-OPA2192IDR,counts_from,-,V+,-,-,pin=IN+B,6
-OPA2192IDR,counts_from,-,V+,-,-,pin=IN-B,6
+OPA192IDBVR,counts_from,-,V+,-,-,pin=+IN/-IN,6
+OPA2192IDR,counts_from,-,V+,-,-,pin=+INA/-INA,6
+OPA2192IDR,counts_from,-,V+,-,-,pin=+INB/-INB,6

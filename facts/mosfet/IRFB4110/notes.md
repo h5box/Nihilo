@@ -1,0 +1,9 @@
+- Source PDF is International Rectifier (now Infineon) datasheet (April 28, 2014, 9p), served by LCSC (C2650); infineon.com is blocked.
+- No document number or revision letter is printed, so `document` and `revision` are `-`.
+- `source.csv` `ambient` is `-` (only `TJ`/`TSTG` -55C..175C in Absolute Maximum Ratings; no Op Temp table).
+- `VDS` is absent from Absolute Maximum Ratings (p1); `limits.csv` `volts` uses `V(BR)DSS` min 100V from Static table (p2, matches p1 headline `VDSS = 100V`).
+- `amps` and `watts` are `-` because p1 specifies `ID` (180A silicon / 120A wire bond) and `PD` (370W) only at `TC = 25C`, not `TA = 25C`.
+- `on_ohms_hot` is `-` (no >100C table row; Fig 4 p3 is a normalized curve, not marked `curve`).
+- `diode_current` is 170A (silicon, p2; Note 1 states bond wire limit is 120A).
+- TO-220AB is through-hole (not SMD, no land pattern); `EP` is the unnumbered thermal tab (`D`, labeled on p1 photo), `pads` = 4, and `body_across`/`body_along`/`height` are `A`/`E`/`D`.
+- Additional p8 dimensions (mm): `A1`=1.14..1.40, `D1`=8.38..9.02, `H1`=5.84..6.86, `D2`=11.68..12.88, `E1`=6.86..8.89, `b2`=1.14..1.78, `c`=0.36..0.61, `øP`=3.54..4.08; Note 6 says inches are controlling (mm copied per forms.md).

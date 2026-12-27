@@ -1,0 +1,9 @@
+- Datasheet is legacy International Rectifier PD-94790A (01/23/04), served by LCSC (C2575) for Infineon IRF9540NPBF; page 8 footer prints 01/04.
+- Absolute Maximum Ratings omits VDS; p2 V(BR)DSS min is -100V (p1 box also lists VDSS = -100V).
+- ID (-23A) and PD (140W) are only given at TC = 25C, not TA = 25C; amps and watts are `-`, case_amps is 23A.
+- P-channel part: all voltages and currents are entered without minus signs per forms.md rule 9.
+- TO-220AB mounting tab is explicitly numbered 4 (DRAIN) on the p8 drawing and in LEAD ASSIGNMENTS; entered as pad 4.
+- TO-220AB drawing controlling dimension is inch; mm values are entered. Lead shoulder width is 1.15-1.40 mm (4.06/3.55 mm down); lower lead is 0.69-0.93 mm x 0.46-0.55 mm.
+- Tab hole diameter is 3.54-3.78 mm; no recommended footprint or packing quantity is given.
+- Gate-to-source voltage limit is ±20V; no gate protection diode is shown or mentioned, so gate_diode is no.
+- VSD test current on p2 prints `-11A` with a slight scan smudge on the second digit.

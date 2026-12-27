@@ -1,6 +1,6 @@
 - Shared datasheet SBOS620E covers OPA192 (single), OPA2192 (dual), and OPA4192 (quad); source.csv includes other SOIC-8 and SOT-23-5 order numbers (OPA192ID, OPA192IDBVT, OPA192IDR, OPA2192ID) without .B/G4 plating variants.
 - Supply limits are printed as VS = (V+) - (V-): max 40 V single (±20 V dual), operating 4.5 V to 36 V (±2.25 V to ±18 V); written on V+.
-- Signal input abs max: (V-)-0.5 V to (V+)+0.5 V (low vs V- is -, high 0.5V in over-supply); diff (V+)-(V-)+0.2 V; input current ±10 mA. p05 prints +IN/-IN; written IN+/IN- (and pin=IN-/IN+, IN+A etc.) so facts.py strip("-") and split() parse cleanly.
+- Signal input abs max: (V-)-0.5 V to (V+)+0.5 V (low vs V- is -, high 0.5V in over-supply); diff (V+)-(V-)+0.2 V; input current ±10 mA. p04-05 print +IN/-IN (+IN A/-IN A/+IN B/-IN B); counts_from pairs put + first (pin=+IN/-IN, pin=+INA/-INA, pin=+INB/-INB) so facts.py strip("-") keeps the leading minus.
 - Output short-circuit is continuous (one amplifier per package); no numeric continuous output current rating is printed so amps is -.
 - CDM ESD differs: ±1000 V (OPA192), ±750 V (OPA2192). RθJC(bot) is N/A; RθJC(top) is 60.7 C/W (OPA192 DBV) and 53.9 C/W (OPA2192 D).
 - Electrical characteristics taken from §6.7 (VS = ±4 V to ±18 V, VCM = VOUT = VS/2, RL = 10 kΩ unless noted); §6.8 covers VS = ±2.25 V to ±4 V.

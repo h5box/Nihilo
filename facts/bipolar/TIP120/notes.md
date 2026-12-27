@@ -1,0 +1,9 @@
+- `source.csv`: p.7 also lists non-Pb-Free leaded parts (`TIP120`, `TIP121`, `TIP122`, `TIP125`, `TIP126`, `TIP127`) in `TO-220`; omitted as plating-only variants of the Pb-Free `G` devices per forms.md §2. Packing `50 Units / Rail` mapped to `tube 50`.
+- `source.csv`: ambient temperature range is not listed separately; p.2 specifies `TJ, Tstg` = −65 to +150 °C.
+- `pins.csv`: pad 4 is the numbered cooling/mounting tab (`4. Collector`) on p.1 and p.8 (Style 1), so `pads=4`.
+- `limits.csv`: `watts` uses `PD @ TA = 25 °C` (`2.0 W`); p.2 also lists `PD @ TC = 25 °C = 65 W`.
+- `values.csv`: `shunt_ohms` left `-` because Fig. 1 (p.3) shows two series internal B–E shunt resistors (≈ 8.0 kΩ across first stage B–E, ≈ 120 Ω across second stage B–E), not a single resistor; no series base resistor.
+- `values.csv`: `gain` taken from p.2 table (`hFE` min 1000); p.1 headline also states `2500 (typ)` at `IC = 4.0 A`.
+- `values.csv`: `transition` (`fT`) left `-`; p.2 lists `hfe` min 4.0 at `IC = 3.0 A, VCE = 4.0 V, f = 1.0 MHz`. `VBE(sat)` and `Cib` appear only in curves (Fig. 11, Fig. 8).
+- `case.csv`: p.8 (CASE 221A Issue AL, 05 FEB 2025, 98ASB42148B); `lead_width` uses lower pin width `b1` (0.64–0.96 mm), upper shoulder `b` = 1.15–1.52 mm, lead thickness `c` = 0.36–0.61 mm, tab thickness `A1` = 1.15–1.41 mm, tab height `H1` = 5.97–6.47 mm, exposed back `D1×E1` = 8.43–8.83 × 12.58–12.98 mm, hole `ØP` = 3.60–4.09 mm.
+- `case.csv`: no recommended PCB land pattern in datasheet.

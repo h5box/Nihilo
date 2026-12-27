@@ -1,0 +1,9 @@
+- Maker on PDF PD-94812 (11/3/03) is International Rectifier (acquired by Infineon); served by LCSC for Infineon IRF540NPBF.
+- Abs Max table (p1) omits VDS row; `volts` 100V comes from V(BR)DSS (min, p2), also shown as VDSS=100V on p1.
+- `amps` and `watts` are `-` because p1 gives only TC=25C (33A, 130W), not TA=25C; 33A is recorded in `case_amps`.
+- `on_ohms_hot` is `-` (no table row >100C; Fig. 4 curve not used).
+- No ordering/packing table in PD-94812; `ambient` and `packing` are `-`.
+- TO-220AB (p8) numbers the cooling tab 4 (`4- DRAIN`); pad 4 kept as `4,D,passive`. Note 2: controlling dimension is inch (mm copied).
+- `lead_width` is the lower pin (0.69..0.93 mm); upper shoulder is 1.15..1.40 mm (length 3.55..4.06 mm); lead thickness 0.46..0.55 mm.
+- Tab height 6.10..6.47 mm, tab thickness 1.22..1.32 mm, mounting hole dia 3.54..3.78 mm; no recommended land pattern.
+- RthetaCS (case-to-sink, flat, greased) is 0.50 C/W typ (p1); `theta_jl` is not printed.

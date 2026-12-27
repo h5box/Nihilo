@@ -883,37 +883,37 @@ reference/LTC6655,limits.csv,junction,
 reference/LTC6655,values.csv,dropout,
 reference/LTC6655,values.csv,output_capacitor,
 reference/REF31,source.csv,document,
-op-amp/AD8628,source.csv,revision,
-op-amp/AD8628,source.csv,AD8628ARTZ-REEL7,
-op-amp/AD8628,source.csv,AD8629ARZ-REEL7,
-op-amp/AD8628,source.csv,AD8628ARTZ-R2,
-op-amp/AD8628,source.csv,AD8628ARZ-REEL,
-op-amp/AD8628,source.csv,AD8628ARZ-REEL7,
-op-amp/AD8628,source.csv,AD8628WARTZ-R7,
-op-amp/AD8628,source.csv,AD8628WARTZ-RL,
-op-amp/AD8628,source.csv,AD8628WARZ-R7,
-op-amp/AD8628,source.csv,AD8629ARZ-REEL,
-op-amp/AD8628,source.csv,AD8629WARZ-R7,
-op-amp/AD8628,source.csv,AD8629WARZ-RL,
-op-amp/OPA189,pins.csv,OPA189IDBVR: pad 3,
-op-amp/OPA189,pins.csv,OPA189IDBVR: pad 4,
-op-amp/OPA189,pins.csv,OPA2189IDR: pad 2,
-op-amp/OPA189,pins.csv,OPA2189IDR: pad 3,
-op-amp/OPA189,pins.csv,OPA2189IDR: pad 5,
-op-amp/OPA189,pins.csv,OPA2189IDR: pad 6,
-op-amp/OPA189,limits.csv,OPA189IDBVR: over-supply,
-op-amp/OPA189,limits.csv,OPA2189IDR: over-supply,
-op-amp/OPA189,values.csv,OPA189IDBVR: counts_from,
-op-amp/OPA189,values.csv,counts_from,
-op-amp/OPA189,values.csv,OPA2189IDR: offset_drift,
-op-amp/OPA189,values.csv,OPA2189IDR: counts_from,
-op-amp/OPA192,pins.csv,OPA192IDBVR: pad 3,
-op-amp/OPA192,pins.csv,OPA192IDBVR: pad 4,
-op-amp/OPA192,pins.csv,OPA2192IDR: pad 2,
-op-amp/OPA192,pins.csv,OPA2192IDR: pad 3,
-op-amp/OPA192,pins.csv,OPA2192IDR: pad 5,
-op-amp/OPA192,pins.csv,OPA2192IDR: pad 6,
-op-amp/OPA192,limits.csv,OPA192IDBVR: over-supply,
-op-amp/OPA192,limits.csv,OPA2192IDR: over-supply,
-op-amp/OPA192,values.csv,OPA192IDBVR: counts_from,
-op-amp/OPA192,values.csv,OPA2192IDR: counts_from,
+op-amp/AD8628,source.csv,revision,confirmed
+op-amp/AD8628,source.csv,AD8628ARTZ-REEL7,confirmed
+op-amp/AD8628,source.csv,AD8629ARZ-REEL7,confirmed
+op-amp/AD8628,source.csv,AD8628ARTZ-R2,confirmed
+op-amp/AD8628,source.csv,AD8628ARZ-REEL,confirmed
+op-amp/AD8628,source.csv,AD8628ARZ-REEL7,confirmed
+op-amp/AD8628,source.csv,AD8628WARTZ-R7,confirmed
+op-amp/AD8628,source.csv,AD8628WARTZ-RL,confirmed
+op-amp/AD8628,source.csv,AD8628WARZ-R7,confirmed
+op-amp/AD8628,source.csv,AD8629ARZ-REEL,confirmed
+op-amp/AD8628,source.csv,AD8629WARZ-R7,confirmed
+op-amp/AD8628,source.csv,AD8629WARZ-RL,confirmed
+op-amp/OPA189,pins.csv,OPA189IDBVR: pad 3,confirmed
+op-amp/OPA189,pins.csv,OPA189IDBVR: pad 4,confirmed
+op-amp/OPA189,pins.csv,OPA2189IDR: pad 2,confirmed
+op-amp/OPA189,pins.csv,OPA2189IDR: pad 3,confirmed
+op-amp/OPA189,pins.csv,OPA2189IDR: pad 5,confirmed
+op-amp/OPA189,pins.csv,OPA2189IDR: pad 6,confirmed
+op-amp/OPA189,limits.csv,OPA189IDBVR: over-supply,confirmed
+op-amp/OPA189,limits.csv,OPA2189IDR: over-supply,confirmed
+op-amp/OPA189,values.csv,OPA189IDBVR: counts_from,confirmed
+op-amp/OPA189,values.csv,counts_from,confirmed
+op-amp/OPA189,values.csv,OPA2189IDR: offset_drift,confirmed
+op-amp/OPA189,values.csv,OPA2189IDR: counts_from,confirmed
+op-amp/OPA192,pins.csv,OPA192IDBVR: pad 3,corrected
+op-amp/OPA192,pins.csv,OPA192IDBVR: pad 4,corrected
+op-amp/OPA192,pins.csv,OPA2192IDR: pad 2,corrected
+op-amp/OPA192,pins.csv,OPA2192IDR: pad 3,corrected
+op-amp/OPA192,pins.csv,OPA2192IDR: pad 5,corrected
+op-amp/OPA192,pins.csv,OPA2192IDR: pad 6,corrected
+op-amp/OPA192,limits.csv,OPA192IDBVR: over-supply,corrected
+op-amp/OPA192,limits.csv,OPA2192IDR: over-supply,corrected
+op-amp/OPA192,values.csv,OPA192IDBVR: counts_from,corrected
+op-amp/OPA192,values.csv,OPA2192IDR: counts_from,corrected
