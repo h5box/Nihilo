@@ -70,31 +70,49 @@ static void measure(motion_way *w) {
     w->rounding = w->to - w->from.position - s.position;
 }
 
-/* Never faster than `speed` once it has slowed down to that. Returns how fast it goes in the middle. */
-static float plan(motion_way *w, motion_state from, float to, const motion_limits *l, float speed) {
+/* What a search for the speed in the middle needs: where to, counted from the beginning, and which way. */
+typedef struct {
+    float far, way;
+} course;
+
+/* True: it reaches `speed`, and `w` is ready. False: it has to be searched for how fast it can get. */
+static bool reaches(motion_way *w, motion_state from, float to, const motion_limits *l, float speed, course *c) {
     w->from = from;
     w->to = to;
     w->piece[3] = w->jerk[3] = 0;
-    const float far = to - from.position;
+    c->far = to - from.position;
     /* Behind the place where it could stop, or before it. */
-    const float way = sign(far - over(w, 0, l));
-    const float left = (far - over(w, way * speed, l)) * way;
-    if (left >= 0) {
-        w->piece[3] = left / speed;
-        measure(w);
-        return speed;
-    }
-    float low = 0, high = speed;
-    for (int i = 0; i < HALVINGS; i++) {
-        const float middle = (low + high) * 0.5f;
-        if ((far - over(w, way * middle, l)) * way >= 0)
-            low = middle;
-        else
-            high = middle;
-    }
-    over(w, way * low, l);
+    c->way = sign(c->far - over(w, 0, l));
+    const float left = (c->far - over(w, c->way * speed, l)) * c->way;
+    if (!(left >= 0))
+        return false;
+    w->piece[3] = left / speed;
     measure(w);
-    return low;
+    return true;
+}
+
+static void halve(motion_way *w, const motion_limits *l, const course *c, float *low, float *high) {
+    const float middle = (*low + *high) * 0.5f;
+    if ((c->far - over(w, c->way * middle, l)) * c->way >= 0)
+        *low = middle;
+    else
+        *high = middle;
+}
+
+static void finish(motion_way *w, const motion_limits *l, const course *c, float speed) {
+    over(w, c->way * speed, l);
+    measure(w);
+}
+
+/* Never faster than `speed` once it has slowed down to that. */
+static void plan(motion_way *w, motion_state from, float to, const motion_limits *l, float speed) {
+    course c;
+    if (reaches(w, from, to, l, speed, &c))
+        return;
+    float low = 0, high = speed;
+    for (int i = 0; i < HALVINGS; i++)
+        halve(w, l, &c, &low, &high);
+    finish(w, l, &c, low);
 }
 
 void motion_plan(motion_way *w, motion_state from, float to, const motion_limits *l) {
@@ -102,34 +120,97 @@ void motion_plan(motion_way *w, motion_state from, float to, const motion_limits
 }
 
 void motion_together(motion_way *w, const motion_state *from, const float *to, const motion_limits *l, int joints) {
-    float longest = 0;
-    for (int i = 0; i < joints; i++) {
-        /* Kept here until the second round, which needs no place of its own for it. */
-        w[i].rounding = plan(&w[i], from[i], to[i], &l[i], l[i].velocity);
-        if (w[i].seconds > longest)
-            longest = w[i].seconds;
+    motion_together_in(w, from, to, l, joints, 0);
+}
+
+void motion_together_in(motion_way *w, const motion_state *from, const float *to, const motion_limits *l, int joints,
+                        float least) {
+    motion_work work;
+    motion_begin(&work, w, from, to, l, joints, least);
+    while (motion_go_on(&work))
+        ;
+}
+
+enum { EACH, ITS_SPEED, SLOWER, HOW_SLOW, READY };
+
+void motion_begin(motion_work *k, motion_way *w, const motion_state *from, const float *to, const motion_limits *l,
+                  int joints, float least) {
+    *k = (motion_work){.w = w, .from = from, .to = to, .l = l, .joints = joints, .longest = least, .stage = EACH};
+}
+
+static void next(motion_work *k, uint8_t stage) {
+    k->joint++;
+    k->stage = stage;
+    k->halvings = 0;
+    if (k->joint == k->joints) {
+        k->joint = 0;
+        k->stage = stage == EACH ? SLOWER : READY;
     }
-    for (int i = 0; i < joints; i++) {
-        if (w[i].seconds >= longest) {
-            measure(&w[i]);
-            continue;
+}
+
+/* The fastest way of a joint is found, on which it gets as fast as `speed`. */
+static void is_fastest(motion_work *k, motion_way *w, float speed) {
+    /* Kept here until the second round, which needs no place of its own for it. */
+    w->rounding = speed;
+    if (w->seconds > k->longest)
+        k->longest = w->seconds;
+    next(k, EACH);
+}
+
+bool motion_go_on(motion_work *k) {
+    const int i = k->joint;
+    motion_way *w = &k->w[i];
+    course c = {k->far, k->way};
+    switch (k->stage) {
+    case EACH:
+        if (reaches(w, k->from[i], k->to[i], &k->l[i], k->l[i].velocity, &c)) {
+            is_fastest(k, w, k->l[i].velocity);
+            break;
         }
+        k->far = c.far;
+        k->way = c.way;
+        k->low = 0;
+        k->high = k->l[i].velocity;
+        k->stage = ITS_SPEED;
+        break;
+    case ITS_SPEED:
+        if (k->halvings++ < HALVINGS) {
+            halve(w, &k->l[i], &c, &k->low, &k->high);
+            break;
+        }
+        finish(w, &k->l[i], &c, k->low);
+        is_fastest(k, w, k->low);
+        break;
+    case SLOWER:
+        if (w->seconds >= k->longest || !(w->rounding > 0)) {
+            measure(w);
+            next(k, SLOWER);
+            break;
+        }
+        k->low = 0;
+        k->high = w->rounding;
+        k->stage = HOW_SLOW;
+        break;
+    case HOW_SLOW:
         /* Below the speed that the fastest way reaches there is always a piece at that speed, so
          * that plan() has nothing to search for. */
-        float low = 0, high = w[i].rounding;
-        for (int k = 0; k < HALVINGS && high > 0; k++) {
-            const float middle = (low + high) * 0.5f;
-            plan(&w[i], from[i], to[i], &l[i], middle);
-            if (w[i].seconds > longest)
-                low = middle;
+        if (k->halvings++ < HALVINGS && k->high > 0) {
+            const float middle = (k->low + k->high) * 0.5f;
+            plan(w, k->from[i], k->to[i], &k->l[i], middle);
+            if (w->seconds > k->longest)
+                k->low = middle;
             else
-                high = middle;
+                k->high = middle;
+            break;
         }
-        if (high > 0)
-            plan(&w[i], from[i], to[i], &l[i], high);
+        if (k->high > 0)
+            plan(w, k->from[i], k->to[i], &k->l[i], k->high);
         else
-            measure(&w[i]);
+            measure(w);
+        next(k, SLOWER);
+        break;
     }
+    return k->stage != READY;
 }
 
 void motion_stop(motion_way *w, motion_state from, const motion_limits *l) {
