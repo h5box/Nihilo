@@ -4,6 +4,6 @@
 - No current rating, voltage rating, contact resistance, dielectric withstand, or mating cycle limit is printed in either document; all left `-`.
 - Drawing is shared with through-hole P/N 1043 (`SMT = P/N 1042 THM = 1043`), omitted from `source.csv` as a different mount/case per forms.md §2.
 - Accommodates one 18650 cell up to 67 mm max length (with circuit protection). Base is high-temp heat-resistant nylon (UL 94V-0 per K75 p. 29); contacts are 0.30 mm stainless steel, gold flash over nickel.
-- Pins are marked `-` (left) and `+` (right) in the top view, with no `1`/`2` numbers; `pins.csv` assigns pad 1 = `-` and pad 2 = `+`, and `first` is left `-`.
+- Pins are marked `-` (left) and `+` (right) in the top view, with no `1`/`2` numbers or pin table; `pins.csv` names pad 1 = `P1` (`-`, left) and pad 2 = `P2` (`+`, right) per forms.md §3 (avoiding lone `-` sentinel collision), and `first` is left `-`.
 - `case.csv` uses `across` along the cell axis (end-to-end) per forms.md §6; `height` is empty-holder height 14.86 mm (K75 p. 29 shows 18.0 mm with a cell installed); plastic pegs (3.43 mm deep; 1.57 mm locating pin) are excluded from `leads_down`.
 - `lands.csv` is centered at (0, 0) seen from above (matching the top view); the three unplated peg/locating holes (two 3.45 mm, one 2.39 mm) are listed as `hole`. `86.80` outer pad span and `7.46` pad width place pad centers at +/-39.67 mm; `55.20` and `16.00` hole spacing are centered symmetrically, with the 2.39 mm hole 8.51 mm right of the upper 3.45 mm hole (x = 36.11 mm).

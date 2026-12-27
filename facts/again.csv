@@ -487,12 +487,12 @@ logic/74HCT125,limits.csv,absolute 3Y,confirmed
 logic/74HCT125,limits.csv,absolute 4Y,confirmed
 logic/74HCT125,values.csv,counts_from,confirmed
 logic/74HCT14,values.csv,supply_current,
-logic/SN7407,source.csv,SN7417D,
-logic/SN7407,source.csv,SN7417DR,
-logic/SN7407,values.csv,delay,
-linear-regulator/AP2127,pins.csv,pad 4,
-linear-regulator/AP2127,values.csv,current_limit,
-linear-regulator/AP2127,values.csv,short_current,
+logic/SN7407,source.csv,SN7417D,confirmed
+logic/SN7407,source.csv,SN7417DR,confirmed
+logic/SN7407,values.csv,delay,corrected
+linear-regulator/AP2127,pins.csv,pad 4,confirmed
+linear-regulator/AP2127,values.csv,current_limit,confirmed
+linear-regulator/AP2127,values.csv,short_current,confirmed
 linear-regulator/L78,pins.csv,pad 1,confirmed
 linear-regulator/L78,pins.csv,L7805CV: pad 2,confirmed
 linear-regulator/L78,pins.csv,L7805CV: pad 3,confirmed
@@ -510,9 +510,9 @@ linear-regulator/TPS7A16,source.csv,TPS7A1601DGNT,confirmed
 linear-regulator/TPS7A16,values.csv,lockout_rise,corrected
 linear-regulator/TPS7A16,values.csv,lockout_fall,corrected
 linear-regulator/TPS7B69-Q1,values.csv,reverse,
-linear-regulator/UA78M,limits.csv,max,
-linear-regulator/UA78M,limits.csv,over-supply,
-linear-regulator/UA78M,values.csv,counts_from,
+linear-regulator/UA78M,limits.csv,max,corrected
+linear-regulator/UA78M,limits.csv,over-supply,corrected
+linear-regulator/UA78M,values.csv,counts_from,corrected
 step-down/LM53601-Q1,limits.csv,ambient,
 step-down/LM53601-Q1,values.csv,output_capacitor,
 step-down/LM53601-Q1,values.csv,boot_capacitor,
@@ -735,14 +735,14 @@ connector/10118194,case.csv,body_across,confirmed
 connector/10118194,case.csv,height,confirmed
 connector/10118194,lands.csv,pad M3,confirmed
 connector/10118194,lands.csv,pad M4,confirmed
-connector/BU2032SM,pins.csv,pad 1,
-connector/BU2032SM,pins.csv,pad 2,
+connector/BU2032SM,pins.csv,pad 1,confirmed
+connector/BU2032SM,pins.csv,pad 2,confirmed
 connector/DM3AT,source.csv,revision,
 connector/FTSH-105,source.csv,document,confirmed
 connector/FTSH-105,source.csv,revision,confirmed
 connector/FTSH-105,case.csv,height,confirmed
-connector/KEYSTONE-1042,pins.csv,pad 1,
-connector/KEYSTONE-1042,pins.csv,pad 2,
+connector/KEYSTONE-1042,pins.csv,pad 1,corrected
+connector/KEYSTONE-1042,pins.csv,pad 2,corrected
 connector/KEYSTONE-3034,source.csv,document,confirmed
 connector/KEYSTONE-3034,pins.csv,pad 2,confirmed
 connector/KEYSTONE-3034,pins.csv,pad 3,confirmed
@@ -776,5 +776,5 @@ crystal/ABM8,case.csv,body_along,confirmed
 crystal/ABM8,case.csv,land_inner,confirmed
 crystal/ABM8,case.csv,land_length,confirmed
 crystal/ABM8,case.csv,land_width,confirmed
-crystal/ECS-34B,values.csv,aging,
-crystal/ECS-34B,values.csv,parabola,
+crystal/ECS-34B,values.csv,aging,corrected
+crystal/ECS-34B,values.csv,parabola,confirmed

@@ -7,7 +7,7 @@ enable_level,-,none,-,-,-,3
 output_low,-,-,0.4,V,vcc=4.75V isink=16mA; VCC=MIN,5
 output_low,-,-,0.7,V,vcc=4.75V isink=40mA; VCC=MIN,5
 output_high,-,-,-,-,vcc=- isource=-,-
-delay,-,20,30,ns,vcc=5V; tPHL RL=110ohm CL=15pF tPLH=6/10ns,5
+delay,-,6,10,ns,vcc=5V; tPLH RL=110ohm CL=15pF tPHL=20/30ns,5
 supply_current,-,29,41,mA,vcc=5.25V; ICCH VCC=MAX ICCL=21/30mA,5
 supply_current_step,-,-,-,-,vcc=-,-
 input_capacitance,-,-,-,-,-,-
