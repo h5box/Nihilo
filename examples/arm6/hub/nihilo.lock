@@ -122,11 +122,11 @@ sha256 = "fd7c9eb6cbecfeccc22a23823a397228f1a809928cdcf0aa9adb0056757db2e5"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "71cdf052cbf3090fb50d2c3be5539fb9bce0d94a39c1dc5781c1642672ed9d9c"
+sha256 = "8f2d272531186ff727800bdb2c8651cbd633d10d7ef3829d754448f3729d40de"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "edb3bedaeb361432686dda2559ad00a4bc898648f1deb0f5a6df0f192fd16823"
+sha256 = "1e5313cf3e48cc09d484b5cff6e52a15f1c458a2bc398ae9f683e5de95c9fb98"
 
 [packages."model/regmap"]
 version = "1.0.0"
@@ -134,7 +134,7 @@ sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
 
 [packages."monitor/ina228"]
 version = "1.0.0"
-sha256 = "ec850f2f7fa5eb24f84ef04d8b42ec8c0a7498ca71a12c872bd82ec21da3e876"
+sha256 = "97dcb317d4e0c5f705b1f935d12e92691e100ec8c987d80ac4f6418a5006e953"
 
 [packages."monitor/ina237"]
 version = "1.0.0"

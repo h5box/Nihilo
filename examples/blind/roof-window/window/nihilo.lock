@@ -26,7 +26,7 @@ sha256 = "5d12065cbfe2ea47a9c0ac337d1126bcc0f0d336e85299c1b39f28ac7c3d04fc"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "a17b218460ba7b85d66ba07262b858bb180fb0a5b001f84cf15ebb73e5222873"
+sha256 = "33a7602e135db6d77f63f8e33fae822e4bb610c1458b4665e8ea984b5812324e"
 
 [packages."memory/i2c-memory"]
 version = "1.0.0"
@@ -42,7 +42,7 @@ sha256 = "25a23e3839c91c99d1046ea5964e36d18824b464572828648ee61272a6e9c8b9"
 
 [packages."motor-driver/h-bridge"]
 version = "1.0.0"
-sha256 = "a9d9b618ae52efc8d720f144052a0cd64c1108e985de16b656c8008f61cced1e"
+sha256 = "46959b622d9fde969f141bba69af8bca4f9d4e85fa6bb2f09ba86c429c6cb6eb"
 
 [packages."my/bench"]
 version = "1.0.0"
