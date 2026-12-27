@@ -2,8 +2,8 @@
  *
  * Asynchronous, on two wires or one, with flow control. A character is a message, so the receiver learns
  * of it when its stop bits are over, half a bit later than the manual says, IDLE comes later by a
- * character, and NF is never set. Left out and refused: DMA, synchronous mode, smart cards, IrDA, LIN
- * and mute mode. */
+ * character, and NF is never set. Left out and refused: synchronous mode, smart cards, IrDA, mute mode, and
+ * of LIN the break of 13 bits that a master sends. */
 
 enum {
     USART_SR = 0x00,
@@ -43,6 +43,9 @@ enum {
 #define FRAME_BITS (NINE | SEVEN | PCE | PS)
 /* CR2 */
 #define STOP_TWO BIT(13)
+#define LBDL BIT(5)
+#define LBDIE BIT(6)
+#define CLKEN BIT(11)
 /* CR3 */
 #define HDSEL BIT(3)
 #define RTSE BIT(8)
@@ -56,6 +59,9 @@ enum {
  * is refused. */
 #ifndef SEVEN
 #define SEVEN 0u
+#define LINEN BIT(14)
+#define SAY_CR2_REFUSED "a clock of a serial port (CLKEN in USART_CR2)"
+#define CR2_REFUSED CLKEN
 #define CR1_MORE 0u
 #define CR2_MORE 0u
 #define CR3_MORE 0u
@@ -65,6 +71,9 @@ enum {
 #else
 #undef OVER8
 #define OVER8 0u
+#define LINEN 0u
+#define SAY_CR2_REFUSED "LIN or a clock of a serial port (LINEN, CLKEN in USART_CR2)"
+#define CR2_REFUSED (CLKEN | BIT(14))
 #endif
 
 static const uint8_t usart_blocks[USARTS] = {USART_BLOCKS};
@@ -114,7 +123,7 @@ static bool usart_calls(const usart *u, uint32_t s) {
     uint32_t one = u->cr1;
     return ((one & TXEIE) && (s & TXE)) || ((one & TCIE) && (s & TC)) || ((one & RXNEIE) && (s & (RXNE | ORE))) ||
            ((one & IDLEIE) && (s & IDLE)) || ((one & PEIE) && (s & PE)) || ((u->cr3 & CTSIE) && (s & CTS)) ||
-           ((u->cr3 & EIE) && (u->cr3 & DMAR) && (s & (ORE | NF | FE)));
+           ((u->cr2 & LBDIE) && (s & LBD)) || ((u->cr3 & EIE) && (u->cr3 & DMAR) && (s & (ORE | NF | FE)));
 }
 
 /* After anything has happened */
@@ -190,6 +199,8 @@ static void usart_send_next(nh_part *p, chip *c, int n) {
         u->preamble = false;
         send_phase(c, n, TX_IDLES, bits_time(u, bits + 1 + stop_bits(u)));
     } else if (u->cr1 & SBK) {
+        if (u->cr2 & LINEN)
+            refuse(p, "a break of 13 bits (SBK along with LINEN)");
         /* Low for 10 or 11 bits (RM 30.3.2). Nine bits and a parity bit are the most that a message can have. */
         send_character(p, c, n, TX_BREAK, 0, 9, NH_BREAK | (bits < 9 ? 0 : NH_EVEN));
     } else if (u->waiting && !held) {
@@ -253,6 +264,10 @@ static void usart_heard(nh_part *p, chip *c, int n, const nh_msg *m) {
     line_quiet(u, c->now - frame_time(u));
     u->quiet = c->now;
     u->awaits_idle = true;
+    /* RM 30.3.8. How long it was a message does not say, only that a whole character and its stop bit were low: that is
+     * taken for the 11 bits of LBDL as well, and the end of the break for its delimiter. */
+    if (u->cr2 & LINEN && m->flags & NH_BREAK)
+        u->flags |= LBD;
     if (u->received) { /* RM 30.6.1: the older word stays; of the errors of the lost one nothing is told */
         u->flags |= ORE;
     } else {
@@ -442,14 +457,14 @@ static void usart_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
         break;
     case USART_CR2:
         value = merged(u->cr2, value, at, bytes);
-        /* 30.6.5: LBDIE, LBDL and CPOL to LBCL only say how, and nothing without LINEN and CLKEN. */
-        if (value & 0x4800)
-            refuse(p, "LIN or a clock of a serial port (LINEN, CLKEN in USART_CR2)");
+        /* 30.6.5: LBDL and CPOL to LBCL only say how, and nothing without LINEN and CLKEN. */
+        if (value & CR2_REFUSED)
+            refuse(p, SAY_CR2_REFUSED);
         if (value & BIT(12))
             refuse(p, "half a stop bit, which is for smart cards (STOP in USART_CR2)");
         if (value & CR2_MORE)
             refuse(p, SAY_CR2_MORE);
-        u->cr2 = value & (STOP_TWO | 0x76f);
+        u->cr2 = value & (LINEN | STOP_TWO | 0x76f);
         break;
     case USART_CR3:
         value = merged(u->cr3, value, at, bytes);
@@ -472,6 +487,11 @@ static void usart_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
     default:
         no_register(p, USART_NAME, reg);
         return;
+    }
+    if (u->cr2 & LINEN) {
+        if (u->cr2 & STOP_TWO || u->cr3 & HDSEL)
+            nh_fault(p, "%s has LINEN along with two stop bits or HDSEL (RM 30.3.8)", USART_NAME);
+        u->cr1 &= ~OVER8; /* 30.6.4: held at 0 by hardware */
     }
     u->bit_fs = usart_bit(c, n);
     usart_wire(p, c, n);

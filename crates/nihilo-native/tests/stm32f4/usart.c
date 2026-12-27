@@ -354,6 +354,39 @@ TEST(breaks) {
     }
 }
 
+/* RM 30.3.8: a receiver that sees breaks. ChibiOS switches it on for every serial port. */
+TEST(lin) {
+    enum { LINEN = 1 << 14, LBDIE = 1 << 6, LBD = 1 << 8 };
+    open(TE | RE, LINEN | LBDIE, 0, 84);
+    CHECK(get(USART1_ + CR2) == (LINEN | LBDIE));
+    enable(IRQ_USART1);
+    peer_sends(0x55, 8, BIT_1M);
+    CHECK(get(USART1_ + DR) == 0x55 && !(sr() & LBD));
+    peer_sends(0, 8, BIT_1M); /* nine bits are no break */
+    CHECK(get(USART1_ + DR) == 0 && !(sr() & (LBD | FE)) && entered() == NO_HANDLER);
+    bench_wire(b, RXD, NH_LOW);
+    run_for((nh_time)(13 * BIT_1M));
+    bench_wire(b, RXD, NH_HIGH);
+    run_for((nh_time)(2 * BIT_1M));
+    CHECK((sr() & (LBD | FE)) == (LBD | FE) && entered() == IRQ_USART1);
+    get(USART1_ + DR);
+    set(USART1_ + SR, ~(uint32_t)LBD);
+    CHECK(!(sr() & (LBD | FE)));
+    leave();
+    peer_sends(0x33, 8, BIT_1M);
+    CHECK(get(USART1_ + DR) == 0x33);
+    CHECK(entered() == NO_HANDLER);
+    no_fault();
+    /* OVER8 is held at 0. */
+    set_bits(USART1_ + CR1, 1 << 15);
+    CHECK(!(get(USART1_ + CR1) & 1 << 15));
+    set(USART1_ + CR2, LINEN | 2 << 12);
+    expect_fault("USART1 has LINEN along with two stop bits");
+    set(USART1_ + CR2, LINEN);
+    set_bits(USART1_ + CR1, SBK);
+    expect_fault("a break of 13 bits");
+}
+
 /* What the manual forbids and what the model leaves out */
 TEST(misuse) {
     open(TE | RE, 0, 0, 84);
@@ -373,8 +406,8 @@ TEST(misuse) {
     set(USART1_ + CR3 + 4, 0x1234);
     CHECK(get(USART1_ + CR2) == 0x760 && get(USART1_ + CR3) == 0x14 && get(USART1_ + CR3 + 4) == 0x1234);
     no_fault();
-    set(USART1_ + CR2, 1 << 14);
-    expect_fault("not modelled");
+    set(USART1_ + CR2, 1 << 11);
+    expect_fault("a clock of a serial port (CLKEN in USART_CR2) is not modelled");
     set(USART1_ + CR3, 1 << 1);
     expect_fault("smart cards and IrDA");
     set(USART1_ + 0x1c, 1);
@@ -434,6 +467,7 @@ int main(void) {
     RUN(one_wire);
     RUN(flow_control);
     RUN(breaks);
+    RUN(lin);
     RUN(misuse);
     RUN(together);
     return verdict();
