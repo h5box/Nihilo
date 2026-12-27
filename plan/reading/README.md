@@ -41,7 +41,7 @@ not search longer than twenty minutes.
 | `other-part` | what is found under this name is another part |
 | `no-number` | the maker does not know this number |
 
-Parts in [elsewhere.csv](elsewhere.csv) are read by others; `next` leads you past them.
+Parts in [elsewhere.csv](elsewhere.csv) are read by others or stand in the registry already; `next` leads you past them.
 
 ## With helpers
 

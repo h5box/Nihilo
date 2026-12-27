@@ -14,3 +14,7 @@ digital-isolator,ISO7721
 digital-isolator,ISO7741
 digital-isolator,ISO7762
 efuse,TPS2663
+step-down,TPS56637
+linear-regulator,XC6206
+reference,TL431
+diode,BAT54C
