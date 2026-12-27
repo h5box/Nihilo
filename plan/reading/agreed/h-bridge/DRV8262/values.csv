@@ -1,0 +1,83 @@
+part,item,least,typical,most,condition,page
+all,bridges,-,2x,-,-,1
+all,high_ohms,-,50mohm,60mohm,-,10
+all,low_ohms,-,50mohm,60mohm,-,10
+all,both_ohms,-,-,-,-,-
+all,phase_forward,-,high,-,-,20
+all,limit_constant,-,-,-,-,-
+all,sense_gain,-,-,-,-,-
+all,mirror_ratio,-,212uA/A,-,-,10
+all,trip_current,8A,-,-,-,10
+all,trip_delay,-,2.1us,-,-,11
+all,retry_time,-,4.1ms,-,-,11
+all,off_time,-,7us,-,-,10
+all,blank_time,-,1.5us,-,-,10
+all,dead_time,-,300ns,-,-,10
+all,input_delay,-,600ns,-,-,9
+all,sleep_delay,120us,-,-,-,9
+all,wake_time,-,0.75ms,1ms,-,9
+all,pwm_most,-,-,200kHz,-,40
+all,supply_current,-,5mA,8mA,-,9
+all,sleep_current,-,3uA,8uA,-,9
+all,diode_voltage,-,1V,-,if=-,33
+all,fault_low,-,-,0.3V,isink=5mA,9
+all,input_high,1.5V,-,-,pin=IN1 vcc=-,9
+all,input_high,1.5V,-,-,pin=IN2 vcc=-,9
+all,input_high,1.5V,-,-,pin=IN3 vcc=-,9
+all,input_high,1.5V,-,-,pin=IN4 vcc=-,9
+all,input_high,1.5V,-,-,pin=OCPM vcc=-,9
+all,input_high,1.5V,-,-,pin=MODE1 vcc=-,9
+all,input_high,1.5V,-,-,pin=MODE2 vcc=-,9
+all,input_high,1.5V,-,-,pin=nSLEEP vcc=-,9
+all,input_low,-,-,0.6V,pin=IN1 vcc=-,9
+all,input_low,-,-,0.6V,pin=IN2 vcc=-,9
+all,input_low,-,-,0.6V,pin=IN3 vcc=-,9
+all,input_low,-,-,0.6V,pin=IN4 vcc=-,9
+all,input_low,-,-,0.6V,pin=OCPM vcc=-,9
+all,input_low,-,-,0.6V,pin=MODE1 vcc=-,9
+all,input_low,-,-,0.6V,pin=MODE2 vcc=-,9
+all,input_low,-,-,0.6V,pin=nSLEEP vcc=-,9
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,200kohm,-,pin=IN1,27
+all,input_ohms,-,200kohm,-,pin=IN2,27
+all,input_ohms,-,200kohm,-,pin=IN3,27
+all,input_ohms,-,200kohm,-,pin=IN4,27
+all,input_ohms,-,200kohm,-,pin=OCPM,27
+all,input_ohms,-,200kohm,-,pin=MODE1,27
+all,input_ohms,-,200kohm,-,pin=nSLEEP,27
+all,input_ohms,-,220kohm,-,pin=MODE2,9
+all,input_pull,-,down,-,pin=IN1,27
+all,input_pull,-,down,-,pin=IN2,27
+all,input_pull,-,down,-,pin=IN3,27
+all,input_pull,-,down,-,pin=IN4,27
+all,input_pull,-,down,-,pin=OCPM,27
+all,input_pull,-,down,-,pin=MODE1,27
+all,input_pull,-,down,-,pin=nSLEEP,27
+all,input_pull,-,up,-,pin=MODE2,9
+all,input_current,-,-,50uA,pin=IN1,9
+all,input_current,-,-,50uA,pin=IN2,9
+all,input_current,-,-,50uA,pin=IN3,9
+all,input_current,-,-,50uA,pin=IN4,9
+all,input_current,-,-,50uA,pin=OCPM,9
+all,input_current,-,-,50uA,pin=MODE1,9
+all,input_current,-,-,50uA,pin=nSLEEP,9
+all,lockout_rise,4.2V,4.35V,4.45V,-,10
+all,lockout_fall,4.1V,4.25V,4.35V,-,10
+all,lockout_hysteresis,-,100mV,-,-,10
+all,theta_jb,-,5.3C/W,-,-,8
+all,theta_jc_bottom,-,0.7C/W,-,-,8
+all,junction_most,-,-,150C,-,7
+all,shutdown_temperature,150C,165C,180C,-,11
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,20C,-,-,11
+all,counts_from,-,VM,-,pin=VCP,7
+all,counts_from,-,VM,-,pin=CPH,7
+all,counts_from,-,VM,-,pin=CPL,7
+all,counts_from,-,VM,-,pin=nSLEEP,7
+all,counts_from,-,DVDD,-,pin=IPROPI1,7
+all,counts_from,-,DVDD,-,pin=IPROPI2,7
+all,counts_from,-,VM,-,pin=OUT1,7
+all,counts_from,-,VM,-,pin=OUT2,7
+all,counts_from,-,VM,-,pin=OUT3,7
+all,counts_from,-,VM,-,pin=OUT4,7

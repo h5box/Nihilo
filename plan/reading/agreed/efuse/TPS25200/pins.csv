@@ -1,0 +1,8 @@
+part,pad,name,kind
+all,1,OUT,power-out
+all,2,ILIM,analog
+all,3,nFAULT,open-drain
+all,4,EN,input
+all,5,GND,ground
+all,6,IN,power-in
+all,EP,EP,ground

@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Microchip,-,-,-,-,1
+all,title,MIC4605 85V Half-Bridge MOSFET Driver with Adaptive Dead Time and Shoot-Through Protection,-,-,-,-,1
+all,document,DS20005853E,-,-,-,-,1
+all,revision,E,-,-,-,-,29
+all,date,December 2019,-,-,-,-,29
+all,address,https://datasheet.lcsc.com/datasheet/pdf/0612082348cfaab3cefd48dee3f0d96b.pdf,-,-,-,-,-
+all,sha256,9d50d9f07993c95a34ef6e3478a06ba760de92ec58a1f386120ce50cbdd611d9,-,-,-,-,-
+all,pages,34,-,-,-,-,-
+all,number,MIC4605-1YM-TR,SOIC-8,-40C..125C,reel 2500,-,31
+all,number,MIC4605-2YM-TR,SOIC-8,-40C..125C,reel 2500,control=one,31
+all,number,MIC4605-1YM,SOIC-8,-40C..125C,tube 95,-,31
+all,number,MIC4605-2YM-T5,SOIC-8,-40C..125C,reel 500,control=one,31

@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,1nOE,input
+all,2,1A,input
+all,3,2Y,output
+all,4,GND,ground
+all,5,2A,input
+all,6,1Y,output
+all,7,2nOE,input
+all,8,VCC,power-in

@@ -1,0 +1,10 @@
+# Alpha & Omega Semiconductor, AOTL66912, revision 1.0, June 2019
+part,what,pin,low,high,page
+Aotl66912,volts,,,100V,1
+Aotl66912,gate,,,20V,1
+Aotl66912,theta-ja,,,45C/W,1
+Aotl66912,junction,,-55C,175C,1
+Aotl66912,ambient,,,,-
+Aotl66912,watts,,,8.3W,1
+Aotl66912,amps,,,49A,1
+Aotl66912,peak-amps,,,1520A,1

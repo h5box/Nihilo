@@ -259,6 +259,8 @@ Two things keep them apart:
   What a regulator holds is solved with it all the same, and so are two such nets with a switch or a shunt between them:
   through milliohms the millivolt that one lost in the last microsecond is hundreds of milliamperes, and a neighbour that
   takes a long step would count them for all of it.
+- The coil of a converter ties its output to its input in the same way: 84 mΩ and 44 µF settle within 4 µs, and in steps
+  of 6 ms each side would answer to where the other was. Both are solved with one another.
 
 Nobody draws from a cluster that draws from it, be it through others: those are solved together. The clusters are
 numbered so that each draws only from those before it, and planned from the last to the first.
@@ -463,17 +465,31 @@ each of these has a reason why nobody at a plug, no input of the firmware, no ey
 
 | what | why it may |
 |---|---|
-| A cluster without coil, battery and amplifier and with less than 1 nF is where it comes to rest, 1 ns after a change | With a pull-up of 10 kohm that is 10 us of a rise that ends at the same voltage; the firmware reads the level later. A bus whose rise is too slow for its speed was refused when the board was judged |
+| A cluster without coil, battery and amplifier and with less than 1 nF, no capacitor of which takes more than 2 us through the resistors beside it, is where it comes to rest, 1 ns after a change | With a pull-up of 10 kohm that is 10 us of a rise that ends at the same voltage. Its inputs still hear of the edge when the rise gets to their level, for a controller of a bus waits for that: one step of 100 ns tells the time constant of each node, once for each solution that is kept. Below 10 ns they hear at once. What its capacitances take is not counted. A line that has been let go comes to its rest in a millisecond; who pulls it before is heard by the time constant of that pull, counted from where the line was let go |
 | It keeps its last four solutions by the state of its pins | Nothing else in it has changed, or they are forgotten |
-| All others go on in steps whose first after a jump is 1 us | What is over by then no sampled input sees. The charge that flows meanwhile is counted |
+| All others go on in steps whose first after a jump is 1 us, and in finer ones where an input listens | What is over by then no sampled input sees. The charge that flows meanwhile is counted. The time of an edge is that of the parabola through three points, for a slow enable pin says when a whole module starts |
 | A supply hears from its loads when they have taken what moves it by 2 mV or 0.1 %, not more often than every 10 us, and gets their mean until then | The charge is the same. What a load does within 10 us stays in the capacitors of the supply |
 | They hear from it when it has moved by as much, not more often than every 1 us | It is less than any threshold of an input is known to |
 | A filter hears of a supply as the mean of the time that has passed, what hangs on the supply by resistors alone follows it at once | A comparator that saw one of its dividers before a dip of the supply and the other after it would switch |
 | A cluster with a filter gets the mean of a supply since the last time, and after 1 ms also what is less | A filter before a converter adds up small errors for as long as its time constant |
 | Whoever reads a voltage gets it solved for this moment, with the supplies behind it, where the line through a step may be 0.1 mV off | A converter tells 1 mV apart, and a step that is good for a level is not good for it |
+| A comparator or a protection whose inputs are far from turning does not look at them, but is told when one has moved half the way (`nh_call_when`) | It would see nothing new. The way is at least twice what the voltages may be off, or it looks as before |
+| What a converter looks at, the supplies of that, and what else hangs on these with capacitors of 1 % of theirs and more, and what an input hears is solved to 1 mV and 1 ‰, everything else to 25 mV and 5 % | One of 10 bits has steps of 3 mV. A filter beside it that nobody reads gives back a charge, and the supply misses it if the filter is wrong |
+| An input hears nothing while its chip has no supply | In full it does neither, and what a line does then says nothing of anybody |
+| A chip that asks for its own supply gets the line through the step, but not one that has just read an input | It wants to know what it takes. A converter compares both, and gets both solved |
+| Behind a pin with a slow capacitor, such as the enable pin of a module, a node is solved to 0.2 mV and 0.2 ‰ | When it turns decides when all begins that the module does |
+| A bridge that goes by the means of its pulses, and a motor, go on in steps of up to 1/32 of an electrical turn | The equations are those of `circuit.c` (`nh_bridges.h`), and between two changes of the pulses nothing jumps |
+| The coil of a converter is solved with its output and its input, and so is a node that a capacitor and a resistor lead to a supply | Over 40 mohm a millivolt by which the coil has not yet heard of its output is 25 mA, all the time to one side, and a capacitor would hand on each jump by which a load hears of its supply |
+| What a supply still owes its loads it gives within 20 us | Their charge is right. Over as long as it has come together, a chip that has gone to sleep would seem to take microamperes for a millisecond |
+| Beside a coil the steps after a contact or the gate of a transistor has moved begin at 5 ns in place of 1 us | A coil counts how long each switch was on: 1 us at the start of a bridge was a tenth of its current. A contact that closes leaves behind diodes what the ringing of the wires has pushed there |
+| Whoever interrupts a long step again and again makes the next ones shorter, but not shorter than four times what was left | Between the ends of a long step lies no straight line, and it would be solved again for each look |
+| A pin that changes several times at one moment, and several pins at one moment, are solved once | Between them no time has passed |
+| Nets that nobody hears are solved to 25 mV and 5 %, but not those that a scenario, a promise or a curve names (`nh_circuit_look_at`): these to 1 mV and 1 ‰ | What nobody hears only feeds what is held closer. A supply without a load stays where an error has left it |
+| When a regulator that has given all it can reaches its voltage, the curve before that is forgotten; a load that jumps on the way is taken from the capacitors, and the curve goes on | Over the second order a third of the slope from before would go on behind the edge. The first order over the whole step would bend what was bent by itself: an output that rises by its own current came 0.8 us early |
+| Where a step ends is where it comes to rest only for steps of up to 10 us | Whoever looks sees the line to its end: a load that came after a rest lowered its supply over 5 ms |
 | No crests, no heat of a moment, no doubts about levels, no slopes | Only the judge of single parts asks for them, and the board has been judged. They are 0 in the report of a small run |
 
-None of that is believed: `small::apart` compares each scenario with the full run. There are no bridges, no motors and no injections; `S042`
+None of that is believed: `small::apart` compares each scenario with the full run. A bridge without a coil has no mean, and there are no injections; `S042`
 names the part, and an injection ends the run.
 
 ## Known limits

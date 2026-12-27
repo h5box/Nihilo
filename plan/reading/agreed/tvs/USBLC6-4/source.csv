@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,STMicroelectronics,-,-,-,-,1
+all,title,Very low capacitance ESD protection,-,-,-,-,1
+all,document,DocID11068,-,-,-,-,1
+all,revision,7,-,-,-,-,1
+all,date,November 2015,-,-,-,-,1
+all,address,https://pccomponents.com/datasheets/ST_MI-USBLC64SC6.pdf,-,-,-,-,-
+all,sha256,6daa9d528de18667d9f44e8ccc74369c2f6e6cb6b9f68a13718c2d0579d6879d,-,-,-,-,-
+all,pages,13,-,-,-,-,-
+all,number,USBLC6-4SC6,SOT23-6L,-,reel 3000,-,12

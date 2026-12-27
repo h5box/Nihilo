@@ -1,0 +1,19 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Molex,-,-,-,-,1
+all,title,1.25mm PITCH WIRE TO BOARD CONNECTOR Product Specification,-,-,-,-,1
+all,document,PS-51021-024,-,-,-,-,1
+all,revision,N,-,-,-,-,1
+all,date,2012/03/09,-,-,-,-,1
+all,address,https://docs.rs-online.com/e77d/0900766b81380110.pdf,-,-,-,-,-
+all,sha256,2c39e2b5b39d3fda5792591920b21ed34fbdc0f2ba36785c3635ae677d4e6d45,-,-,-,-,-
+all,pages,14,-,-,-,-,-
+all,title_b,PICOBLADE 1.25 SMT RIGHT ANGLE TIN PLATING TYPE,-,-,-,-,B1
+all,document_b,532610001-SD,-,-,-,-,B1
+all,revision_b,C,-,-,-,-,B1
+all,date_b,2022/06/03,-,-,-,-,B1
+all,address_b,https://tvsat.com.pl/PDF/5/532610271_sd_molex.pdf,-,-,-,-,-
+all,sha256_b,03357459e3a7d7d8441414ba72e6f41d261a37346f30ffb07505c985011fb177,-,-,-,-,-
+all,pages_b,6,-,-,-,-,-
+all,number,0532610271,53261-02,-40C..85C,reel 1000,-,B1
+all,number,0532610471,53261-04,-40C..85C,reel 1000,contacts=4,B1
+all,number,532610427,53261-04,-40C..85C,reel 1000,contacts=4,B1

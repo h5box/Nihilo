@@ -207,7 +207,13 @@ fn held_off(d: &Design, t: &ThermalReport) -> Vec<Diag> {
             sink.y_mm,
             names.join(", ")
         );
-        let help = "place them on the other side or beside it; leads of parts with wires come out on both sides";
+        let (text, help) = match sink.gap {
+            None => (text, "place them on the other side or beside it; leads of parts with wires come out on both sides"),
+            Some(gap) => (
+                format!("{}{rest} are higher than the {} mm to what the board is screwed to", names.join(", "), gap.mm),
+                "place them on the other side or beside it, or make the spacers longer",
+            ),
+        };
         Some(Diag::error("P010", text).about(*first).help(help).data(json!({ "sink": i, "parts": names })))
     };
     t.sinks.iter().enumerate().filter_map(one).collect()

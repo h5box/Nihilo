@@ -90,7 +90,10 @@ pub struct NodeReport {
     pub warmth: Vec<Warmth>,
     /// Pins that firmware has taken away from the debugger, as it is at the end.
     #[serde(default)]
-    pub undebugged: Vec<Undebugged>,
+    pub undebugged: Vec<Misused>,
+    /// Pins that firmware has given a level and that were never an output.
+    #[serde(default)]
+    pub unseen: Vec<Misused>,
     /// Memory that was erased or written, the places that were written last.
     #[serde(default)]
     pub worn: Vec<Wear>,
@@ -100,14 +103,39 @@ pub struct NodeReport {
     /// What converters have told, by pin, if somebody asked for it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub readings: Vec<Readings>,
-    /// Numbers of converters beyond those that are kept.
+    /// From where on a reading is the first one, the second one, and so on, in the order of time; with the readings.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub events: Vec<Event>,
+    /// Numbers of converters and events beyond those that are kept.
     #[serde(default)]
     pub unread: u64,
+    /// Only of the small form of a board.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tried: Option<Tried>,
     /// Only where a usual processor needs longer for it than the device itself.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub laborious: Option<Laborious>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub silent: Vec<Silence>,
+}
+
+/// What the small form of a board says of the range for which it holds.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Tried {
+    /// The most that was taken from each supply on the average of a millisecond or longer, A.
+    pub amps: Vec<(NetId, f64)>,
+    /// The first time that it left what it had been tried with.
+    pub left: Option<Left>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Left {
+    /// Seconds since the scenario began.
+    pub at: f64,
+    pub net: NetId,
+    /// Whether `number` is what was taken from the net, A, and not its voltage, V.
+    pub taken: bool,
+    pub number: f64,
 }
 
 /// Chips that had a supply and took nothing at all from it, and sources that gave nothing, while a promise of a small
@@ -196,9 +224,30 @@ pub struct Readings {
     pub codes: Vec<(f64, u32)>,
 }
 
-/// A pin that firmware has taken away from the debugger.
+/// Something after which the control of a bridge goes another way.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Undebugged {
+pub struct Event {
+    /// Scenario time, s.
+    pub at: f64,
+    pub what: EventKind,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EventKind {
+    /// The scenario does this, by a number that is the same in every run of it.
+    Asked(u64),
+    /// The same, outside and from one moment to the next: a wire, a load, a knob.
+    Jolted(u64),
+    /// The firmware begins to let the bridge pulse.
+    Pulses,
+    /// It sets the gates of the bridge, one bit each, and leaves them so.
+    Gates(u64),
+}
+
+/// A pin with which firmware does something that does not go well, and since when.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Misused {
     pub pin: PinRef,
     /// Seconds from the start of the chip.
     pub after: f64,

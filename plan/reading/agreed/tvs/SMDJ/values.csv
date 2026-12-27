@@ -1,0 +1,22 @@
+part,item,least,typical,most,condition,page
+all,direction,-,one,-,-,2
+all,lines,-,1x,-,-,1
+SMDJ24A,breakdown,26.70V,-,29.50V,it=1mA,2
+SMDJ24A,clamp,-,-,38.9V,ipp=77.1A pulse=10/1000us,2
+SMDJ24A,clamp,-,-,50.26V,ipp=385.5A pulse=8/20us,2
+all,pulse_power,-,-,3000W,pulse=10/1000us,1
+SMDJ24A,reverse,-,-,2uA,vr=24.0V,2
+all,capacitance,-,-,-,-,-
+SMDJ24A,capacitance_curve,-,2000pF,-,vr=24.0V,4
+all,forward,-,-,3.5V,if=100A,1
+all,dynamic_ohms,-,-,-,-,-
+SMDJ48A,breakdown,53.30V,-,58.90V,it=1mA,2
+SMDJ48A,clamp,-,-,77.4V,ipp=38.8A pulse=10/1000us,2
+SMDJ48A,clamp,-,-,100.00V,ipp=194.0A pulse=8/20us,2
+SMDJ48A,reverse,-,-,2uA,vr=48.0V,2
+SMDJ48A,capacitance_curve,-,770pF,-,vr=48.0V,4
+SMDJ58A,breakdown,64.40V,-,71.20V,it=1mA,2
+SMDJ58A,clamp,-,-,93.6V,ipp=32.1A pulse=10/1000us,2
+SMDJ58A,clamp,-,-,120.93V,ipp=160.5A pulse=8/20us,2
+SMDJ58A,reverse,-,-,2uA,vr=58.0V,2
+SMDJ58A,capacitance_curve,-,590pF,-,vr=58.0V,4

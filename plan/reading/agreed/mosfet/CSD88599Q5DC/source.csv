@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,CSD88599Q5DC 60V Half-Bridge NexFET Power Block,-,-,-,-,1
+all,document,?,-,-,-,-,1
+all,revision,D,-,-,-,-,1
+all,date,APRIL 2017 - REVISED JUNE 2024,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/csd88599q5dc.pdf,-,-,-,-,-
+all,sha256,193fc1b1e214064fef48e7fe73a3394c30b13ef07977cbb8663d36e9bfbbdd65,-,-,-,-,-
+all,pages,27,-,-,-,-,-
+all,number,CSD88599Q5DC,VSON-CLIP-22,-55C..150C,reel 2500,-,20
+all,number,CSD88599Q5DCT,VSON-CLIP-22,-55C..150C,reel 250,-,20

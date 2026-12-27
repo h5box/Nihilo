@@ -251,10 +251,11 @@ fn no_long_in_models() {
     let (mut seen, mut wrong) = (0, Vec::new());
     while let Some(at) = todo.pop() {
         if at.is_dir() {
-            // What the library of Windows says of itself, and what tests have built.
-            let skip = at.ends_with("rt/windows") || at.ends_with("build");
+            // What the library of Windows says of itself, and what tests have built. The library that a page brings with it is compiled
+            // for wasm32 alone, where `long` has 32 bits, and has to have `strtol` and `lround`. `page.c` and `tones.c` keep the rule.
+            let skip = at.ends_with("rt/windows") || at.ends_with("build") || at.ends_with("rt/web/musl");
             todo.extend(std::fs::read_dir(&at).unwrap().map(|e| e.unwrap().path()).filter(|_| !skip));
-        } else if at.extension().is_some_and(|e| e == "c" || e == "h") {
+        } else if at.extension().is_some_and(|e| e == "c" || e == "h") && !at.ends_with("rt/web/base.c") {
             seen += 1;
             let text = std::fs::read_to_string(&at).unwrap();
             wrong.extend(with_long(&text).map(|line| format!("{}:{line}", at.display())));

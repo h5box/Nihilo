@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,ESD Protection Diode,-,-,-,-,1
+all,document,ESD9B/D,-,-,-,-,1
+all,revision,7,-,-,-,-,1
+all,date,"January, 2023",-,-,-,-,1
+all,address,https://www.onsemi.com/download/data-sheet/pdf/esd9b-d.pdf,-,-,-,-,-
+all,sha256,5addf25712765773f192a371eb0f940e5ae5da178c48f3a0252a1dbdd462ac6b,-,-,-,-,-
+all,pages,5,-,-,-,-,-
+all,number,ESD9B5.0ST5G,SOD-923,-,reel 8000,-,1
+all,number,ESD9B3.3ST5G,SOD-923,-,reel 8000,direction=both standoff=3.3V breakdown=5.0V..7.0V clamp=11.5V peak-amps=2A,1
+all,number,SZESD9B3.3ST5G,SOD-923,-,reel 8000,direction=both standoff=3.3V breakdown=5.0V..7.0V clamp=11.5V peak-amps=2A,1
+all,number,SZESD9B5.0ST5G,SOD-923,-,reel 8000,direction=both standoff=5.0V breakdown=5.8V..7.8V clamp=15.0V peak-amps=2A,1

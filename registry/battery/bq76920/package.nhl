@@ -10,6 +10,8 @@ brief "Battery monitor for 3 to 5 cells in series, I2C, with drivers for low-sid
 // Left out: heat of the chip itself, and how far the clocks of real pieces lie apart. The thermistors'
 // pull-ups stay on between two measurements. The resistance behind SDA and ALERT is an estimate; for
 // ALERT the datasheet has three quarters of REGOUT at 1 mA, which 500 ohm keep.
+// The real coulomb counter integrates for 250 ms. Here it is the mean of moments 31.25 us apart: a shorter
+// pulse, or the ripple of a converter in step with them, can be missed or counted for too much.
 part Bq76920 {
     class other
     brief "BQ7692000PWR, TSSOP-20"

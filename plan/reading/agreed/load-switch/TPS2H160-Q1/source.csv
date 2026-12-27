@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS2H160-Q1 40-V, 160-mΩ Dual-Channel Smart High-Side Switch",-,-,-,-,1
+all,document,SLVSD74D,-,-,-,-,1
+all,revision,D,-,-,-,-,1
+all,date,DECEMBER 2015–REVISED DECEMBER 2019,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps2h160-q1.pdf,-,-,-,-,-
+all,sha256,cba1a1aa339cbde87359bcd38d8df507f4e5531926ab07bf8620bdb380b6bfe8,-,-,-,-,-
+all,pages,40,-,-,-,-,-
+all,number,TPS2H160BQPWPRQ1,HTSSOP-16-PWP,-40C..125C,reel 2000,-,33
+all,number,TPS2H160AQPWPRQ1,HTSSOP-16-PWP,-40C..125C,reel 2000,-,33

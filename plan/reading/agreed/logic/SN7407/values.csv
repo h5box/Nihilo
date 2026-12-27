@@ -1,0 +1,56 @@
+part,item,least,typical,most,condition,page
+all,function,-,buffer,-,-,1
+all,gates,-,6x,-,-,1
+all,gate_inputs,-,1x,-,-,3
+all,output,-,open-drain,-,-,1
+all,enable_level,-,none,-,-,3
+all,output_low,-,-,0.4V,vcc=4.75V isink=16mA,5
+all,output_low,-,-,0.7V,vcc=4.75V isink=40mA,5
+all,output_high,-,-,-,-,-
+all,delay,-,?,?,vcc=5V,5
+all,supply_current,-,29mA,41mA,vcc=5.25V,5
+all,supply_current_step,-,-,-,-,-
+all,input_capacitance,-,-,-,-,-
+all,off_current,-,-,-,-,-
+all,above_supply,-,yes,-,-,4
+all,input_high,2V,-,-,pin=1A vcc=-,4
+all,input_high,2V,-,-,pin=2A vcc=-,4
+all,input_high,2V,-,-,pin=3A vcc=-,4
+all,input_high,2V,-,-,pin=4A vcc=-,4
+all,input_high,2V,-,-,pin=5A vcc=-,4
+all,input_high,2V,-,-,pin=6A vcc=-,4
+all,input_low,-,-,0.8V,pin=1A vcc=-,4
+all,input_low,-,-,0.8V,pin=2A vcc=-,4
+all,input_low,-,-,0.8V,pin=3A vcc=-,4
+all,input_low,-,-,0.8V,pin=4A vcc=-,4
+all,input_low,-,-,0.8V,pin=5A vcc=-,4
+all,input_low,-,-,0.8V,pin=6A vcc=-,4
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,-,-,-,-
+all,input_pull,-,-,-,-,-
+all,input_current,-,-,1.6mA,pin=1A,5
+all,input_current,-,-,1.6mA,pin=2A,5
+all,input_current,-,-,1.6mA,pin=3A,5
+all,input_current,-,-,1.6mA,pin=4A,5
+all,input_current,-,-,1.6mA,pin=5A,5
+all,input_current,-,-,1.6mA,pin=6A,5
+all,theta_jb,-,41C/W,-,-,5
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,4
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,-,-,-,-
+all,input_high,-,-,-,pin=1A vcc=4.75V..5.25V,4
+all,input_high,-,-,-,pin=2A vcc=4.75V..5.25V,4
+all,input_high,-,-,-,pin=3A vcc=4.75V..5.25V,4
+all,input_high,-,-,-,pin=4A vcc=4.75V..5.25V,4
+all,input_high,-,-,-,pin=5A vcc=4.75V..5.25V,4
+all,input_high,-,-,-,pin=6A vcc=4.75V..5.25V,4
+all,input_low,-,-,-,pin=1A vcc=4.75V..5.25V,4
+all,input_low,-,-,-,pin=2A vcc=4.75V..5.25V,4
+all,input_low,-,-,-,pin=3A vcc=4.75V..5.25V,4
+all,input_low,-,-,-,pin=4A vcc=4.75V..5.25V,4
+all,input_low,-,-,-,pin=5A vcc=4.75V..5.25V,4
+all,input_low,-,-,-,pin=6A vcc=4.75V..5.25V,4

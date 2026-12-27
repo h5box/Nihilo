@@ -48,6 +48,7 @@ struct bench {
     void *state;
     bool on;
     nh_time now, wake;
+    uint64_t which;
     int pins;
     nh_out wire[MAX_PINS], drive[MAX_PINS], pull[MAX_PINS];
     bool hears_pulses[MAX_PINS];
@@ -566,6 +567,10 @@ void nh_pull(nh_part *p, int pin, nh_out pull) {
 }
 /* The net rests at low, as between parts that all have pwm(). */
 static void pulse(nh_part *p, int pin, double hertz, double duty, bool around) {
+    if (!(hertz > 0 && hertz <= 1e8) || !(duty >= 0 && duty <= 1)) { /* as rt/talk.c has it */
+        fprintf(stderr, "a pulse train of %g Hz and a duty of %g\n", hertz, duty);
+        abort();
+    }
     nh_drive(p, pin, NH_LOW);
     p->b->train[pin] = (bench_train){p->b->now, hertz, duty, around, p->b->train[pin].times + 1};
 }
@@ -595,9 +600,15 @@ double nh_volts(nh_part *p, int pin) {
     double v = p->b->volts[pin];
     return isnan(v) ? (p->b->level[pin] ? 3.3 : 0) : v;
 }
+/* The bench does not follow voltages: the model looks itself. */
+bool nh_call_when(nh_part *p, int pin, double volts) {
+    (void)p, (void)pin, (void)volts;
+    return false;
+}
 /* On the bench nobody compares two runs. */
-void nh_converted(nh_part *p, int pin, uint32_t code) {
-    (void)p, (void)pin, (void)code;
+uint32_t nh_converted(nh_part *p, int pin, uint32_t code, uint32_t most) {
+    (void)p, (void)pin, (void)most;
+    return code;
 }
 bool nh_hangs(nh_part *p, int pin) {
     const bench *b = p->b;
@@ -674,6 +685,12 @@ double nh_ambient(nh_part *p) {
 int nh_node(const nh_part *p) {
     (void)p;
     return 0;
+}
+uint64_t nh_which(const nh_part *p) {
+    return p->b->which;
+}
+void bench_which(bench *b, uint64_t which) {
+    b->which = which;
 }
 void nh_tune(nh_part *p, int param, double value) {
     p->b->tuned[param] = value;
@@ -786,6 +803,9 @@ void nh_fault(nh_part *p, const char *format, ...) {
 /* What the judge of a whole device makes of these, tests/habits.rs of nihilo-lab says. */
 void nh_debugger_off(nh_part *p, int pin, bool off) {
     (void)p, (void)pin, (void)off;
+}
+void nh_level_set(nh_part *p, int pin, bool shows) {
+    (void)p, (void)pin, (void)shows;
 }
 void nh_wears(nh_part *p, uint32_t at, uint32_t bytes, double cycles) {
     (void)p, (void)at, (void)bytes, (void)cycles;

@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Alpha & Omega Semiconductor,-,-,-,-,1
+all,title,AOD4185/AOI4185 40V P-Channel MOSFET,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,4.2,-,-,-,-,1
+all,date,June 2024,-,-,-,-,1
+all,address,https://www.aosmd.com/res/datasheets/AOD4185.pdf,-,-,-,-,-
+all,sha256,802ddad7fe99d4e597e764385da570b3f9699725d9c8a1755682113476f9991b,-,-,-,-,-
+all,pages,6,-,-,-,-,-
+all,title_b,TO252 PACKAGE OUTLINE,-,-,-,-,B1
+all,document_b,PO-00009,-,-,-,-,B1
+all,revision_b,X,-,-,-,-,B1
+all,date_b,-,-,-,-,-,-
+all,address_b,https://www.aosmd.com/sites/default/files/res/package/TO252.pdf,-,-,-,-,-
+all,sha256_b,202df3bcf6d01a76c2b8a2eff2434c98f8eae35ec573f6d3e3f1f6c49210f032,-,-,-,-,-
+all,pages_b,1,-,-,-,-,-
+all,number,AOD4185,TO252,-,-,-,1

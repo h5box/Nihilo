@@ -1,0 +1,19 @@
+part,item,least,typical,most,condition,page
+all,direction,-,one,-,-,1
+all,lines,-,1x,-,-,1
+SMCJ24A,breakdown,26.7V,-,29.5V,it=1.0mA,2
+SMCJ24A,clamp,-,-,38.9V,ipp=38.6A pulse=10/1000us,2
+all,pulse_power,-,-,1500W,pulse=10/1000us,1
+SMCJ24A,reverse,-,-,1.0uA,vr=24V,2
+all,capacitance,-,-,-,-,-
+SMCJ24A,capacitance_curve,-,820pF,-,vr=24V,4
+all,forward,-,3.5V,-,if=100A,2
+all,dynamic_ohms,-,-,-,-,-
+SMCJ36A,breakdown,40.0V,-,44.2V,it=1.0mA,2
+SMCJ36A,clamp,-,-,58.1V,ipp=25.8A pulse=10/1000us,2
+SMCJ36A,reverse,-,-,1.0uA,vr=36V,2
+SMCJ36A,capacitance_curve,-,555pF,-,vr=36V,4
+SMCJ58A,breakdown,64.4V,-,71.2V,it=1.0mA,2
+SMCJ58A,clamp,-,-,93.6V,ipp=16.0A pulse=10/1000us,2
+SMCJ58A,reverse,-,-,1.0uA,vr=58V,2
+SMCJ58A,capacitance_curve,-,360pF,-,vr=58V,4

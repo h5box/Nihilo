@@ -1,0 +1,25 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,UA78M 500mA Positive-Voltage Linear Regulator,-,-,-,-,1
+all,document,SLVS059V,-,-,-,-,1
+all,revision,V,-,-,-,-,1
+all,date,FEBRUARY 2025,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/ua78m.pdf,-,-,-,-,-
+all,sha256,d9ce43d89d19ae442abc0664679e495b03dcc96df985163468ac40b741a0e6a9,-,-,-,-,-
+all,pages,41,-,-,-,-,-
+all,number,UA78M33CDCYR,SOT-223,0C..125C,reel 2500,-,26
+all,number,UA78M05CDCYR,SOT-223,0C..125C,reel 2500,output_voltage=5V,25
+all,number,SN78MCDCYR,SOT-223,0C..125C,reel 2500,output_voltage=5V,25
+all,number,UA78M05CDCY,SOT-223,0C..125C,tube 80,output_voltage=5V,25
+all,number,UA78M05IDCY,SOT-223,-40C..125C,tube 80,output_voltage=5V,25
+all,number,UA78M05IDCYR,SOT-223,-40C..125C,reel 2500,output_voltage=5V,25
+all,number,UA78M08CDCY,SOT-223,0C..125C,tube 80,output_voltage=8V,25
+all,number,UA78M08CDCYR,SOT-223,0C..125C,reel 2500,output_voltage=8V,25
+all,number,UA78M33CDCY,SOT-223,0C..125C,tube 80,-,26
+all,number,UA78M05CDCYG3,SOT-223,0C..125C,tube 80,output_voltage=5V,25
+all,number,UA78M05CDCYRG3,SOT-223,0C..125C,reel 2500,output_voltage=5V,25
+all,number,UA78M05IDCYG3,SOT-223,-40C..125C,tube 80,output_voltage=5V,25
+all,number,UA78M05IDCYRG3,SOT-223,-40C..125C,reel 2500,output_voltage=5V,25
+all,number,UA78M08CDCYG3,SOT-223,0C..125C,tube 80,output_voltage=8V,25
+all,number,UA78M33CDCYG3,SOT-223,0C..125C,tube 80,-,26
+all,number,UA78M33CDCYRG3,SOT-223,0C..125C,reel 2500,-,26

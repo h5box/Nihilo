@@ -6,6 +6,7 @@ mod data;
 pub mod machine;
 mod model;
 pub use model::{Around, board, loose};
+pub use shapes::{colour_named, light_colour};
 mod pack;
 mod runs;
 mod shapes;
@@ -43,6 +44,7 @@ const SCRIPTS: &[&str] = &[
     include_str!("../view/texts.js"),
     include_str!("../view/base.js"),
     include_str!("../view/charts.js"),
+    include_str!("../view/bodies.js"),
     include_str!("../view/stage.js"),
     include_str!("../view/sections.js"),
     include_str!("../view/main.js"),
@@ -103,8 +105,13 @@ pub fn page(s: &Scene) -> String {
     })
 }
 
+/// The bodies of a device, for a page that shows them its own way: no displays and no lights.
+pub fn bodies(d: &Design, l: &Layout, e: Option<&Enclosure>, around: &[Around]) -> impl serde::Serialize {
+    model::model(d, l, e, around, &std::collections::BTreeMap::new())
+}
+
 /// Puts texts in the places of `{{name}}`.
-fn fill(template: &str, text: impl Fn(&str) -> String) -> String {
+pub fn fill(template: &str, text: impl Fn(&str) -> String) -> String {
     let mut parts = template.split("{{");
     let mut out = parts.next().unwrap_or_default().to_string();
     for part in parts {
@@ -115,7 +122,7 @@ fn fill(template: &str, text: impl Fn(&str) -> String) -> String {
     out
 }
 
-fn escaped(text: &str) -> String {
+pub fn escaped(text: &str) -> String {
     text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 

@@ -1,0 +1,52 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,3 Watt Plastic Surface Mount Zener Voltage Regulators,-,-,-,-,1
+all,document,1SMB5913BT3/D,-,-,-,-,1
+all,revision,10,-,-,-,-,1
+all,date,"August, 2021",-,-,-,-,1
+all,address,https://www.onsemi.com/download/data-sheet/pdf/1smb5913bt3-d.pdf,-,-,-,-,-
+all,sha256,c4ce03945e27f72b770e64bd01e1353fa7fd677ee13390d6cfede45bfd7f1cb6,-,-,-,-,-
+all,pages,7,-,-,-,-,-
+all,number,1SMB5918BT3G,SMB,?,reel 2500,-,3
+all,number,1SMB5929BT3G,SMB,?,reel 2500,zener=15V,3
+all,number,1SMB5913BT3G,SMB,?,reel 2500,zener=3.3V,3
+all,number,1SMB5914BT3G,SMB,?,reel 2500,zener=3.6V,3
+all,number,1SMB5915BT3G,SMB,?,reel 2500,zener=3.9V,3
+all,number,1SMB5916BT3G,SMB,?,reel 2500,zener=4.3V,3
+all,number,1SMB5917BT3G,SMB,?,reel 2500,zener=4.7V,3
+all,number,1SMB5919BT3G,SMB,?,reel 2500,zener=5.6V,3
+all,number,1SMB5920BT3G,SMB,?,reel 2500,zener=6.2V,3
+all,number,1SMB5921BT3G,SMB,?,reel 2500,zener=6.8V,3
+all,number,1SMB5922BT3G,SMB,?,reel 2500,zener=7.5V,3
+all,number,1SMB5923BT3G,SMB,?,reel 2500,zener=8.2V,3
+all,number,1SMB5924BT3G,SMB,?,reel 2500,zener=9.1V,3
+all,number,1SMB5925BT3G,SMB,?,reel 2500,zener=10V,3
+all,number,1SMB5926BT3G,SMB,?,reel 2500,zener=11V,3
+all,number,1SMB5927BT3G,SMB,?,reel 2500,zener=12V,3
+all,number,1SMB5928BT3G,SMB,?,reel 2500,zener=13V,3
+all,number,1SMB5930BT3G,SMB,?,reel 2500,zener=16V,3
+all,number,1SMB5931BT3G,SMB,?,reel 2500,zener=18V,3
+all,number,1SMB5932BT3G,SMB,?,reel 2500,zener=20V,3
+all,number,1SMB5933BT3G,SMB,?,reel 2500,zener=22V,3
+all,number,1SMB5934BT3G,SMB,?,reel 2500,zener=24V,3
+all,number,1SMB5935BT3G,SMB,?,reel 2500,zener=27V,3
+all,number,1SMB5936BT3G,SMB,?,reel 2500,zener=30V,3
+all,number,1SMB5937BT3G,SMB,?,reel 2500,zener=33V,3
+all,number,1SMB5938BT3G,SMB,?,reel 2500,zener=36V,3
+all,number,1SMB5939BT3G,SMB,?,reel 2500,zener=39V,3
+all,number,1SMB5940BT3G,SMB,?,reel 2500,zener=43V,3
+all,number,1SMB5941BT3G,SMB,?,reel 2500,zener=47V,3
+all,number,1SMB5942BT3G,SMB,?,reel 2500,zener=51V,3
+all,number,1SMB5943BT3G,SMB,?,reel 2500,zener=56V,3
+all,number,1SMB5944BT3G,SMB,?,reel 2500,zener=62V,3
+all,number,1SMB5945BT3G,SMB,?,reel 2500,zener=68V,3
+all,number,1SMB5946BT3G,SMB,?,reel 2500,zener=75V,3
+all,number,1SMB5947BT3G,SMB,?,reel 2500,zener=82V,3
+all,number,1SMB5948BT3G,SMB,?,reel 2500,zener=91V,3
+all,number,1SMB5949BT3G,SMB,?,reel 2500,zener=100V,3
+all,number,1SMB5951BT3G,SMB,?,reel 2500,zener=120V,3
+all,number,1SMB5952BT3G,SMB,?,reel 2500,zener=130V,3
+all,number,1SMB5953BT3G,SMB,?,reel 2500,zener=150V,3
+all,number,1SMB5954BT3G,SMB,?,reel 2500,zener=160V,3
+all,number,1SMB5955BT3G,SMB,?,reel 2500,zener=180V,3
+all,number,1SMB5956BT3G,SMB,?,reel 2500,zener=200V,3
