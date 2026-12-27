@@ -1,0 +1,10 @@
+- DRV8329AREER is 6x PWM (control=two) and DRV8329BREER is 3x PWM (control=one); .A plating variants are omitted.
+- Table 5-1 (p4) maps pad 13 to BSTB, but Figure 5-1 (p4) mislabels pad 13 as BSTA.
+- CSAGAIN is absent from Tables 6.1 and 6.3 (absolute left as -); p10 gives RPU 80/100/120 kohm to AVDD.
+- Table 6.4 (p7) lists thermal metrics (RthetaJA 30.6, RthetaJB 12.0, RthetaJC(bot) 4.6 C/W) only under RGF (VQFN) 40, not the 36-pin REE package; left as -.
+- Table 6.1 (p6) also gives 500 ns transients (GHx -10..80 V, SHx -10..72 V, LSS/SN/SP -10..8 V, GLx vs LSS -1..20 V, vs GVDD 1 V), BSTx vs GHx -0.3..20 V, and GLx vs LSS -0.3..20 V (no GLx limit vs GND).
+- Table 6.5 (p9) gives no VIH/VIL/VHYS row for nSLEEP; VHYS is 200/400/650 mV (DRVOFF) and 45/240/350 mV (INHx/INLx).
+- dead_time is DT floating (rdt=open); DT to GND gives 25/55/80 ns, 10 kohm 75/100/140 ns, 390 kohm 1350/2000/2650 ns (p11). pullup/pulldown_ohms take HS; LS max is 8.3/2.8 ohm (p10).
+- supply_current takes static IPVDD (INHx=INLx=LOW: 5 mA typ, 10 mA max at 8 V; 7 mA max at 24 V; sleep IPVDDQ 1/2 uA). boot_current takes first active static row ILBS_DC_SRC at 5 V (sleep ILBSx 5/10/16 uA; 12 V ILBS_DC_SINK 10/40/90 uA).
+- delay_match takes first tPD_MATCH_PH row (-25/4/25 ns; phase-to-phase tPD_MATCH_PH_PH is +/-4 ns typ, 10-15 ns max). Text on p47 says thermal shutdown 150 C min vs Table 6.5 (p14) 160 C min.
+- Page 50 labels land_width 32X (0.2) although all 36 pads are drawn equal; land centre-to-centre along the longer axis is (4.8) mm.

@@ -1,0 +1,9 @@
+- `source.csv`: `LM5108DRCR.A` and `LM5108DRCT.A` (p. 28) are listed with op temp `-40 to 150 C`, omitted per the TI `.A` rule; `LM5108DRCT` is the reel-250 variant.
+- `limits.csv` `esd-hbm`: table shows `±2000 V`, but footnote (3) on p. 4 rates `HS`, `HB`, and `HO` at `500 V` HBM, so `500V` is entered.
+- `limits.csv` `absolute`: pulses `<100 ns` allow `LO` to `-2V`, `HO` to `VHS-2V`, and `HS` to `-7V` (p. 4); DC relative lower limits `VHO >= VHS-0.3V` and `VHB-HS >= -0.3V` are not placed in `absolute`/`over-supply`.
+- `limits.csv` `operating`: relative limits `EN/HI/LI/LO <= VDD`, `VHO = VHS..VHB`, and `VHB = VHS+5.5V..VHS+16V` (p. 4) are `-`; `VHB-HS` range is in `boot_operating`.
+- `limits.csv` `ambient`: Section 6.3 gives `TJ = -40..125 C` only, so `ambient` uses `Op temp` on p. 28 (`-40C..125C`); `watts` is `-` (formula only on p. 20).
+- `values.csv`: `V_HIT` (`2.3 V`) and `V_EN` (`1.65 V`) sit under MAX and `V_LIT`/`V_DIS` (`1.0 V`) under MIN (p. 5), so entered as `input_rise`/`input_fall` (`vcc=12V`); hysteresis `0.7 V` (HI/LI), `0.12 V` (EN).
+- `values.csv`: `pullup_ohms` is `4 ohm` from p. 19 example text ("typically 4 Ω"); `pulldown_ohms` is `-` (not printed). `VHOH` (`0.4`) on p. 6 has a blank unit cell (misprint).
+- `values.csv`: `I_DD_DIS = 7.0 uA` typ (`EN=0`), `I_DDO = 2.3/2.4 mA` and `I_HBO = 2.5/2.8 mA` at `500 kHz` (p. 5).
+- `case.csv`: `DRC0010J` exposed pad (p. 32-33) is `1.65 x 2.4` mm main area with four `0.25` mm tie-bar tabs extending the land pattern to `3.4` mm overall; `land_below_along` records `2.4` mm.

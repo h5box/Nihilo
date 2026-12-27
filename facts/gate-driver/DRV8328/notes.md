@@ -1,0 +1,9 @@
+- DRV8328ARUYR is the 6x PWM variant without the 3.3 V AVDD LDO or DRVOFF pin, with DT and VDSLVL pins (Table 5-1, p. 3). DRV8328B/D use 3x PWM mode (`control=one`); DRV8328C/D add AVDD/DRVOFF and drop DT/VDSLVL.
+- Section 7.4 Thermal Information (p. 7) only gives values for DRV8329 REE (36-pin WQFN: RthetaJA 37.3 C/W, RthetaJB 15.8 C/W, RthetaJC(bot) 4.5 C/W); no thermal data or watts rating is printed for DRV8328 RUY (28-pin), so `theta-ja`, `theta_jb`, and `theta_jc_bottom` are `-`.
+- Absolute max (p. 6) also lists 500-ns transients (GHx -10..80 V, SHx -10..72 V, GLx-LSS -1..20 V, LSS -10..8 V), BSTx w.r.t. GHx -0.3..20 V, and GLx w.r.t. GVDD <= 0.3 V. `GL*` has no ground-referenced abs max.
+- Recommended operating `BSTx` (4..20 V) is relative to `SHx`, recorded in `boot_operating`. `DT` and `VDSLVL` operating range is 0..3.4 V.
+- `dead_time` lists `rdt=open` (35/55/90 ns); GND is 25/55/80 ns, 10 kohm is 75/100/140 ns, 390 kohm is 1350/2000/2650 ns (Eq. 1: RDT(kohm) = DT(ns)/5 - 10).
+- `pullup_ohms` and `pulldown_ohms` take the first printed HS rows (max 8.4 / 2.4 ohm); LS max is 8.3 / 2.8 ohm. `delay_on`/`delay_off` take HS (LS: 70/100/145 ns on, 70/100/135 ns off).
+- `delay_match` takes the first `tPD_MATCH_PH` row (GLx on-to-off: -25/+-4/25 ns); GLx-off to GHx-on is -28/+-4/28 ns, phase-to-phase is down to -10/+-4/10 ns.
+- `supply_current` takes the first non-switching `IPVDD` line (8 V, inputs low: 5/10 mA; 24 V is 5/7 mA; switching 20 kHz at 24 V is 4/7 mA; standby 3/5.5 mA; sleep 1/2 uA). `boot_current` takes `ILBSx` (sleep, 5/10/16 uA; active static source up to 280 uA, transient up to 300 uA).
+- Electrical characteristics include CSAREF/SN/SP/SO/AVDD/DRVOFF/GAIN specs shared with other variants/DRV8329; they are omitted for DRV8328ARUYR. `nSLEEP` has no separate VIL/VIH row on p. 9.

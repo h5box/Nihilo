@@ -1,0 +1,30 @@
+part,what,pin,low,high,page
+all,absolute,PVDD,-0.3V,65V,6
+all,absolute,BST*,-0.3V,80V,6
+all,over-supply,BSTA,-,20V,6
+all,over-supply,BSTB,-,20V,6
+all,over-supply,BSTC,-,20V,6
+all,absolute,CPL CPH,-0.3V,-,6
+all,over-supply,CPL CPH,-,0V,6
+all,absolute,GVDD,-0.3V,20V,6
+all,absolute,nSLEEP,-0.3V,65V,6
+all,absolute,DT INH* INL* nFAULT VDSLVL,-0.3V,6V,6
+all,absolute,GH*,-8V,80V,6
+all,over-supply,GHA,-,20V,6
+all,over-supply,GHB,-,20V,6
+all,over-supply,GHC,-,20V,6
+all,absolute,SH*,-8V,70V,6
+all,absolute,GL*,-,-,-
+all,over-supply,GL*,-,20V,6
+all,absolute,LSS,-1V,1V,6
+all,operating,PVDD,4.5V,60V,7
+all,operating,BST*,-,-,-
+all,operating,INH* INL* nSLEEP,0V,5.5V,7
+all,operating,DT VDSLVL,0V,3.4V,7
+all,operating,nFAULT,-,5.5V,7
+all,max,nFAULT,-,10mA,7
+all,watts,,-,-,-
+all,theta-ja,,-,-,-
+all,junction,,-40C,150C,7
+all,ambient,,-40C,125C,7
+all,esd-hbm,,-,2000V,6

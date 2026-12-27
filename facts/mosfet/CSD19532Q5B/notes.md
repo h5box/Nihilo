@@ -1,0 +1,8 @@
+- RthetaJA is max 50 C/W in the Thermal Information table (p3) and p4 diagram (1 in2, 2-oz Cu), whereas p1 AMR footnote (1) cites typical 40 C/W (giving ID=17 A, PD=3.1 W); p4 also gives max 125 C/W on a minimum pad.
+- Addendum (p11, 10-Nov-2025) lists CSD19532Q5B.B and CSD19532Q5BT.B; omitted as .B plating variants per forms.md s2.
+- No RDS(on) table row above 100 C, no continuous body-diode current rating, no gate plateau table row, and no RthetaJL are printed (only curves for RDS(on) vs temp, diode curve, and Fig. 4 plateau ~4 V).
+- gate_diode is no: p1 schematic shows no gate-protection diode; p7 carries TI's generic "limited built-in ESD protection" caution.
+- case.csv uses E2 and D2 for below_across/below_along and L for lead_length; recessed drain height D3 is 3.90/4.00/4.10 mm and drain finger length H is 0.36/0.46/0.56 mm.
+- On p9 PCB pattern (7.2), pads 5-8 merge into one 4.440 x 4.520 mm drain pad (0.590 mm fingers, 0.560 mm gaps); centerline CL sits 3.456 mm from finger outer edge and 0.984 mm from drain pad right edge.
+- IDM = 400 A applies to pulse duration <=100 us, duty cycle <=1%, max RthetaJC = 0.8 C/W; Fig. 12 caps DC current flat at 100 A (package limit) up to ~65 C TC.
+- p1 dates SLPS414B "December 2013 - Revised May 2017"; p11 Package Option Addendum is dated 10-Nov-2025.

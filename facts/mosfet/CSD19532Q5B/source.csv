@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,CSD19532Q5B 100 V N-Channel NexFET™ Power MOSFET,,,,,1
+document,SLPS414B,,,,,1
+revision,B,,,,,1
+date,May 2017,,,,,1
+address,https://www.ti.com/lit/gpn/CSD19532Q5B,,,,,-
+sha256,353ce937cff0b719e730010829720d25c2ece3637ed92fb7ad8cc370438559d1,,,,,-
+pages,12,,,,,-
+number,CSD19532Q5B,VSON-CLIP-8,-55C..150C,reel 2500,-,11
+number,CSD19532Q5BT,VSON-CLIP-8,-55C..150C,reel 250,-,11

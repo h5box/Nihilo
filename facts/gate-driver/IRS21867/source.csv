@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,International Rectifier,,,,,1
+title,IRS21867S HIGH AND LOW SIDE DRIVER,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,"31 May, 2011",,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/c6bde61a7bfb4561bfae9c68d235cef9.pdf,,,,,-
+sha256,c2529befe5b88ee6160917b428e8f5caa130a7e104e21e3c577bf32c959a2df1,,,,,-
+pages,21,,,,,-
+number,IRS21867STRPBF,SOIC-8,-40C..125C,reel 2500,-,20
+number,IRS21867SPbF,SOIC-8,-40C..125C,tube 95,-,20

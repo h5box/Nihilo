@@ -1,0 +1,9 @@
+- Genuine datasheet is by International Rectifier (acquired by Infineon), dated 31 May, 2011; no document number or revision code is printed (p21 lists dates only).
+- VCC min contradiction: p1 Features says "5V to 20V", whereas p1 Product Summary (VOUT) and p4 Recommended Operating Conditions say 10V to 20V (VB = VS+10 to VS+20V); used p4.
+- No input interlock is implemented (p6 block diagram, p10 Fig. 4); "minimum driver cross-conduction" (p3) refers only to the output buffer stage.
+- VS AMR min is VB - 25 V and HO AMR min is VS - 0.3 V (p4; left - in limits.csv as formulas of another pin). TS is -50 to 150 C; TJ min is not printed.
+- esd-hbm is -: p3 gives only JEDEC Class 2 (EIA/JESD22-A114) without printing a voltage.
+- input_ohms = 20 kohm comes from p21 Revision History ("250uA(Typ) to reflect 20kohm pull-down"), matching IIN+ = 250 uA at 5 V (p5) and RPD shown on p6/p7; IIN- is 5.0 uA max (p5).
+- IO+/IO- (4.0 A typ) are short-circuit pulsed currents (PW <= 10 us, p5); min current specs were removed per p21.
+- Typos: p10 says "tON is matched to the propagation turn-on delay (tOFF)" (p5 defines MT = |ton - toff|); p11 prose says "Figure 8 ... IRS22867" for Fig. 6 (IRS21867).
+- On p17 (SOIC8N), D excludes mold protrusions up to 0.15 mm and E up to 0.25 mm; 6.46 mm footprint is outer-to-outer pad span.
