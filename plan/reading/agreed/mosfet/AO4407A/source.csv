@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Alpha & Omega Semiconductor,-,-,-,-,1
+all,title,AO4407A 30V P-Channel MOSFET,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,11.1,-,-,-,-,1
+all,date,March 2024,-,-,-,-,1
+all,address,https://www.aosmd.com/res/datasheets/AO4407A.pdf,-,-,-,-,-
+all,sha256,ef4b3686383ca7264dad41bd466b750785a08c709d886a61d68ad39d21538bf8,-,-,-,-,-
+all,pages,5,-,-,-,-,-
+all,title_b,SO8(SOP-8L) PACKAGE OUTLINE,-,-,-,-,B1
+all,document_b,PO-00004,-,-,-,-,B1
+all,revision_b,L,-,-,-,-,B1
+all,date_b,-,-,-,-,-,-
+all,address_b,https://www.aosmd.com/sites/default/files/res/packaging_information/SO8.pdf,-,-,-,-,-
+all,sha256_b,b7257d5ae3f0d2f1d85db24506d3ef264296408b01859e8d5279e20c184da750,-,-,-,-,-
+all,pages_b,1,-,-,-,-,-
+all,number,AO4407A,SOIC-8,-,-,-,1

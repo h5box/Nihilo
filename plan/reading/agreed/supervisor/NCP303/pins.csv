@@ -1,0 +1,6 @@
+part,pad,name,kind
+all,1,nRESET,open-drain
+all,2,?,power-in
+all,3,GND,ground
+all,4,NC,no-connect
+all,5,CD,analog

@@ -1,0 +1,6 @@
+part,what,pin,low,high,page
+all,watts,,-,250mW,2
+all,amps,,-,-,-
+all,theta-ja,,-,500C/W,2
+all,junction,,-65C,150C,2
+all,esd-hbm,,-,16kV,1

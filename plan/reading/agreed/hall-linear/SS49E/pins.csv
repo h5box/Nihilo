@@ -1,0 +1,6 @@
+part,pad,name,kind
+all,1,VCC,power-in
+SS49E,2,GND,ground
+SS49E,3,OUTPUT,analog
+SS39ET,2,OUTPUT,analog
+SS39ET,3,GND,ground

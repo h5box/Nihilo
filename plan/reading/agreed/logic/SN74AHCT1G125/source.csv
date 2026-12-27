@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,SN74AHCT1G125 Single Bus Buffer Gate With 3-State Output,-,-,-,-,1
+all,document,SCLS378P,-,-,-,-,1
+all,revision,P,-,-,-,-,1
+all,date,MARCH 2024,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/sn74ahct1g125.pdf,-,-,-,-,-
+all,sha256,564b239f73ff629f960832fa7e1c64f6a651eea28f64115ecefcdb7af22ca416,-,-,-,-,-
+all,pages,26,-,-,-,-,-
+all,number,SN74AHCT1G125DBVR,SOT-23-5,-40C..125C,reel 3000,-,13
+all,number,SN74AHCT1G125DBVT,SOT-23-5,-40C..125C,-,-,13

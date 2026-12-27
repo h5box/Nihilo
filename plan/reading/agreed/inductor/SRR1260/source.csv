@@ -1,0 +1,47 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Bourns,-,-,-,-,1
+all,title,SRR1260 Series - Shielded SMD Power Inductors,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,08/21,-,-,-,-,3
+all,date,08/21,-,-,-,-,3
+all,address,https://datasheet.lcsc.com/datasheet/pdf/bbcaa8361cc4639247b170ad1ecc11dc.pdf,-,-,-,-,-
+all,sha256,7a4c69d6067f7c2433633bf4c5476c9c802becfd3c56263cc58ebd380ffe1cd7,-,-,-,-,-
+all,pages,4,-,-,-,-,-
+all,number,SRR1260-100M,SRR1260,-40C..125C,reel 600,-,1
+all,number,SRR1260-470M,SRR1260,-40C..125C,reel 600,inductance=47.0uH,1
+all,number,SRR1260-1R0Y,SRR1260,-40C..125C,reel 600,?,1
+all,number,SRR1260-1R2Y,SRR1260,-40C..125C,reel 600,?,1
+all,number,SRR1260-1R5Y,SRR1260,-40C..125C,reel 600,?,1
+all,number,SRR1260-2R2Y,SRR1260,-40C..125C,reel 600,?,1
+all,number,SRR1260-2R4Y,SRR1260,-40C..125C,reel 600,?,1
+all,number,SRR1260-3R3Y,SRR1260,-40C..125C,reel 600,?,1
+all,number,SRR1260-3R5Y,SRR1260,-40C..125C,reel 600,?,1
+all,number,SRR1260-4R7Y,SRR1260,-40C..125C,reel 600,?,1
+all,number,SRR1260-5R6Y,SRR1260,-40C..125C,reel 600,?,1
+all,number,SRR1260-6R1Y,SRR1260,-40C..125C,reel 600,?,1
+all,number,SRR1260-6R8Y,SRR1260,-40C..125C,reel 600,?,1
+all,number,SRR1260-7R6Y,SRR1260,-40C..125C,reel 600,?,1
+all,number,SRR1260-8R2Y,SRR1260,-40C..125C,reel 600,?,1
+all,number,SRR1260-120M,SRR1260,-40C..125C,reel 600,inductance=12.0uH,1
+all,number,SRR1260-150M,SRR1260,-40C..125C,reel 600,inductance=15.0uH,1
+all,number,SRR1260-180M,SRR1260,-40C..125C,reel 600,inductance=18.0uH,1
+all,number,SRR1260-220M,SRR1260,-40C..125C,reel 600,inductance=22.0uH,1
+all,number,SRR1260-270M,SRR1260,-40C..125C,reel 600,inductance=27.0uH,1
+all,number,SRR1260-330M,SRR1260,-40C..125C,reel 600,inductance=33.0uH,1
+all,number,SRR1260-390M,SRR1260,-40C..125C,reel 600,inductance=39.0uH,1
+all,number,SRR1260-560M,SRR1260,-40C..125C,reel 600,inductance=56.0uH,1
+all,number,SRR1260-680M,SRR1260,-40C..125C,reel 600,inductance=68.0uH,1
+all,number,SRR1260-820M,SRR1260,-40C..125C,reel 600,inductance=82.0uH,1
+all,number,SRR1260-101M,SRR1260,-40C..125C,reel 600,inductance=100.0uH,1
+all,number,SRR1260-121K,SRR1260,-40C..125C,reel 600,?,1
+all,number,SRR1260-151K,SRR1260,-40C..125C,reel 600,?,1
+all,number,SRR1260-181K,SRR1260,-40C..125C,reel 600,?,1
+all,number,SRR1260-221K,SRR1260,-40C..125C,reel 600,?,1
+all,number,SRR1260-271K,SRR1260,-40C..125C,reel 600,?,1
+all,number,SRR1260-331K,SRR1260,-40C..125C,reel 600,?,1
+all,number,SRR1260-391K,SRR1260,-40C..125C,reel 600,?,1
+all,number,SRR1260-471K,SRR1260,-40C..125C,reel 600,?,1
+all,number,SRR1260-561K,SRR1260,-40C..125C,reel 600,?,1
+all,number,SRR1260-681K,SRR1260,-40C..125C,reel 600,?,1
+all,number,SRR1260-821K,SRR1260,-40C..125C,reel 600,?,1
+all,number,SRR1260-102K,SRR1260,-40C..125C,reel 600,?,1

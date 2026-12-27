@@ -1,0 +1,21 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Murata,-,-,-,-,1
+all,title,Chip Inductors (Chip Coils),-,-,-,-,1
+all,document,?,-,-,-,-,433
+all,revision,-,-,-,-,-,-
+all,date,"Apr.28,2017",-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/2d56ed0cf233d497e12d84d1d2559000.pdf?productCode=C237443,-,-,-,-,-
+all,sha256,cee2df33024fe49336ef33f743a25a6cb3d71029f8eecaf215b66ab42588d6b5,-,-,-,-,-
+all,pages,433,-,-,-,-,-
+all,number,DFE252012F-2R2M=P2,1008-2520,-40C..125C,reel 3000,-,348
+all,number,DFE252012F-1R0M=P2,1008-2520,-40C..125C,reel 3000,inductance=1.0uH,348
+all,number,DFE252012F-R33M=P2,2520,-40C..125C,reel 3000,inductance=0.33uH,1
+all,number,DFE252012F-R47M=P2,2520,-40C..125C,reel 3000,inductance=0.47uH,1
+all,number,DFE252012F-R68M=P2,2520,-40C..125C,reel 3000,inductance=0.68uH,1
+all,number,DFE252012F-R82M=P2,2520,-40C..125C,reel 3000,inductance=0.82uH,1
+all,number,DFE252012F-1R5M=P2,2520,-40C..125C,reel 3000,inductance=1.5uH,1
+all,number,DFE252012F-3R3M=P2,2520,-40C..125C,reel 3000,inductance=3.3uH,1
+all,number,DFE252012F-4R7M=P2,2520,-40C..125C,reel 3000,inductance=4.7uH,1
+all,number,DFE252012F-6R8M=P2,2520,-40C..125C,reel 3000,inductance=6.8uH,1
+all,number,DFE252012F-8R2M=P2,2520,-40C..125C,reel 3000,inductance=8.2uH,1
+all,number,DFE252012F-100M=P2,2520,-40C..125C,reel 3000,inductance=10uH,1

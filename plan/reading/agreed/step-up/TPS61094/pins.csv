@@ -1,0 +1,14 @@
+part,pad,name,kind
+all,1,OSEL,analog
+all,2,MODE,input
+all,3,EN,input
+all,4,VIN,power-in
+all,5,SW,analog
+all,6,SUP,analog
+all,7,PGND,ground
+all,8,AGND,ground
+all,9,VOUT,power-out
+all,10,VOUT,power-out
+all,11,ICHG,analog
+all,12,VCHG,analog
+all,EP,EP,ground

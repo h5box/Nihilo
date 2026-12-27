@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,RB521S30 Schottky Barrier Diode,-,-,-,-,1
+all,document,RB521S30T1/D,-,-,-,-,1
+all,revision,12,-,-,-,-,1
+all,date,"October, 2024",-,-,-,-,1
+all,address,https://www.onsemi.com/pdf/datasheet/rb521s30t1-d.pdf,-,-,-,-,-
+all,sha256,22e42eded13668c403f49853a6749c015d6d229ba0d589022ba6736dd7d1f2f5,-,-,-,-,-
+all,pages,4,-,-,-,-,-
+all,number,RB521S30T1G,SOD-523,-,reel 3000,-,1
+all,number,NSVRB521S30T1G,SOD-523,-,reel 3000,-,1
+all,number,RB521S30T5G,SOD-523,-,reel 8000,-,1
+all,number,NSVRB521S30T5G,SOD-523,-,reel 8000,-,1

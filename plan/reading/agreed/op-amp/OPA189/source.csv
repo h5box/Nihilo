@@ -1,0 +1,15 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"OPAx189 Precision, Lowest-Noise, 36-V, Zero-Drift, 14-MHz, MUX-Friendly, Rail-to-Rail Output Operational Amplifiers",-,-,-,-,1
+all,document,SBOS830I,-,-,-,-,1
+all,revision,I,-,-,-,-,1
+all,date,OCTOBER 2021,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/opa189.pdf,-,-,-,-,-
+all,sha256,0d8a997989aeb64693a4b2bf9c74f2fee1f006accc88b88bae2e9a7025cd6932,-,-,-,-,-
+all,pages,58,-,-,-,-,-
+all,number,OPA189IDBVR,SOT-23-5,-40C..125C,reel 3000,-,38
+all,number,OPA2189IDR,SOIC-8,-40C..125C,reel 2500,amplifiers=2,38
+all,number,OPA189ID,SOIC-8,-40C..125C,tube 75,-,38
+all,number,OPA189IDBVT,SOT-23-5,-40C..125C,reel 250,-,38
+all,number,OPA189IDR,SOIC-8,-40C..125C,reel 2500,-,38
+all,number,OPA2189ID,SOIC-8,-40C..125C,tube 75,amplifiers=2,38

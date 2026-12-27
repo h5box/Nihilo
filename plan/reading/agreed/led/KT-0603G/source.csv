@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,KENTO,-,-,-,-,1
+all,title,KT-CITAPG(0603-0.6 翠绿) Specification for approval,-,-,-,-,1
+all,document,?,-,-,-,-,1
+all,revision,A.0,-,-,-,-,1
+all,date,2022-06-06,-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/8d9a5978c65a41f9aa8608494a1f3063.pdf,-,-,-,-,-
+all,sha256,8696d2d2ac15f5c24c96c93a303fdbd8a44032cad6112058cce384860d419c58,-,-,-,-,-
+all,pages,11,-,-,-,-,-
+all,number,KT-0603G,0603,-40C..85C,reel 4000,-,1

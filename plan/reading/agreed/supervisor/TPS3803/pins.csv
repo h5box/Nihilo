@@ -1,0 +1,7 @@
+part,pad,name,kind
+all,1,NC,no-connect
+all,2,GND,ground
+all,3,nRESET,open-drain
+all,4,VDD,power-in
+TPS3803-01DCKR,5,SENSE,analog
+TPS3803G15DCKR,5,NC,no-connect

@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,OUT1,passive
+all,2,VCC,power-in
+all,3,VCC,power-in
+all,4,FIN,input
+all,5,RIN,input
+all,6,VREF,analog
+all,7,OUT2,passive
+all,8,GND,ground

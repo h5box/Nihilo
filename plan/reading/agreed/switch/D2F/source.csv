@@ -1,0 +1,14 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Omron,-,-,-,-,1
+all,title,D2F Ultra Subminiature Basic Switch,-,-,-,-,1
+all,document,?,-,-,-,-,6
+all,revision,?,-,-,-,-,6
+all,date,1122 (0207),-,-,-,-,6
+all,address,https://www.tme.eu/Document/1f026fb05e68241ece18335c5eea30e3/D2F.pdf,-,-,-,-,-
+all,sha256,a88d38cbf7feac11584edbb4d05664ba81647aa4792c59b302c3a7dec04489df,-,-,-,-,-
+all,pages,6,-,-,-,-,-
+all,number,D2F-01L,D2F-L-PCB,-40C..85C,-,-,2
+all,number,D2F-L,D2F-L-PCB,-40C..85C,-,amps=2A,2
+all,number,D2F-FL,D2F-L-PCB,-40C..85C,-,amps=0.5A force=0.25N,2
+all,number,D2F-01FL,D2F-L-PCB,-40C..85C,-,force=0.25N,2
+all,number,D2F-5L,D2F-L-PCB,-40C..85C,-,?,2

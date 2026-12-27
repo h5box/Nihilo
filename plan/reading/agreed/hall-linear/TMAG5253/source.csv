@@ -1,0 +1,18 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,TMAG5253 Low-Power Linear Hall Effect Sensor With EN Pin in Ultra-Small Package,-,-,-,-,1
+all,document,SBASAI5F,-,-,-,-,1
+all,revision,F,-,-,-,-,1
+all,date,DECEMBER 2026,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tmag5253.pdf,-,-,-,-,-
+all,sha256,740611104c722bdf0763870a236c81cff79f2b4ec69b59e5732d73870a94b4f8,-,-,-,-,-
+all,pages,47,-,-,-,-,-
+all,number,TMAG5253BA3IQDMRR,X2SON-4,-40C..125C,reel 3000,-,39
+all,number,TMAG5253BA1IQDMRR,X2SON-4,-40C..125C,reel 3000,range=-20mT..20mT,39
+all,number,TMAG5253BA2IQDMRR,X2SON-4,-40C..125C,reel 3000,range=-40mT..40mT,39
+all,number,TMAG5253BA4IQDMRR,X2SON-4,-40C..125C,reel 3000,range=-160mT..160mT,39
+all,number,TMAG5253UA2IQDMRR,X2SON-4,-40C..125C,reel 3000,poles=one range=0mT..39mT,39
+all,number,TMAG5253UA5IQDMRR,X2SON-4,-40C..125C,reel 3000,poles=one range=0mT..52mT,39
+all,number,TMAG5253UA1IQDMRR,X2SON-4,-40C..125C,reel 3000,poles=one range=0mT..20mT,3
+all,number,TMAG5253UA3IQDMRR,X2SON-4,-40C..125C,reel 3000,poles=one range=0mT..80mT,3
+all,number,TMAG5253UA4IQDMRR,X2SON-4,-40C..125C,reel 3000,poles=one range=0mT..160mT,3

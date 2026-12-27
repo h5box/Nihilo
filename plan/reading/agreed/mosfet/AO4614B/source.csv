@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,AOS,-,-,-,-,1
+all,title,AO4614B 40V Dual P + N-Channel MOSFET,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,3.1,-,-,-,-,1
+all,date,August 2023,-,-,-,-,1
+all,address,https://www.aosmd.com/res/datasheets/AO4614B.pdf,-,-,-,-,-
+all,sha256,c37c29f4c908ee97ade7270036564125821a1128b1573c6ce97a14b02ea1c2e8,-,-,-,-,-
+all,pages,7,-,-,-,-,-
+all,title_b,SO8(SOP-8L) PACKAGE OUTLINE,-,-,-,-,B1
+all,document_b,PO-00004,-,-,-,-,B1
+all,revision_b,L,-,-,-,-,B1
+all,date_b,-,-,-,-,-,-
+all,address_b,https://www.aosmd.com/sites/default/files/res/packaging_information/SO8.pdf,-,-,-,-,-
+all,sha256_b,b7257d5ae3f0d2f1d85db24506d3ef264296408b01859e8d5279e20c184da750,-,-,-,-,-
+all,pages_b,1,-,-,-,-,-
+all,number,AO4614B,SOIC-8,-,-,-,1

@@ -1,0 +1,7 @@
+part,pad,name,kind
+all,1,IN,power-in
+all,2,GND,ground
+all,3,EN,input
+TPS73633DBVR,4,NR,analog
+all,5,OUT,power-out
+TPS73601DBVR,4,FB,analog

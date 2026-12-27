@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,TCAN1462-Q1 Automotive Fault-Protected CAN FD Transceiver with Signal Improvement Capability (SIC) and Standby Mode,-,-,-,-,1
+all,document,SLLSFF2B,-,-,-,-,1
+all,revision,B,-,-,-,-,1
+all,date,OCTOBER 2024,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tcan1462-q1.pdf,-,-,-,-,-
+all,sha256,4343abd6d0e0c8b7b76fda0c7de52055d0f6082638e0471b282b3295274cca61,-,-,-,-,-
+all,pages,42,-,-,-,-,-
+all,number,TCAN1462VDRQ1,SOIC-8,-40C..125C,reel 3000,-,31
+all,number,TCAN1462DRQ1,SOIC-8,-40C..125C,reel 3000,-; no VIO,31

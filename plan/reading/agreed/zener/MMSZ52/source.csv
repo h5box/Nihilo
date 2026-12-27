@@ -1,0 +1,73 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,"Zener Voltage Regulators - 500 mW SOD-123 Surface Mount - MMSZ52xxxT1G Series, SZMMSZ52xxxT1G Series",-,-,-,-,1
+all,document,MMSZ5221BT1/D,-,-,-,-,1
+all,revision,17,-,-,-,-,1
+all,date,"March, 2024",-,-,-,-,1
+all,address,https://www.onsemi.com/download/data-sheet/pdf/mmsz5221bt1-d.pdf,-,-,-,-,-
+all,sha256,4837a3f55220195cbea6147ab44e87bc1030d9094b82a8acf404bac2a9f89d61,-,-,-,-,-
+all,pages,8,-,-,-,-,-
+all,number,MMSZ5231BT1G,SOD-123,-,reel 3000,-,3
+all,number,MMSZ5245BT1G,SOD-123,-,reel 3000,zener=15V,3
+all,number,MMSZ5221BT1G,SOD-123,-,reel 3000,zener=2.4V,3
+all,number,MMSZ5222BT1G,SOD-123,-,reel 3000,zener=2.5V,3
+all,number,MMSZ5223BT1G,SOD-123,-,reel 3000,zener=2.7V,3
+all,number,MMSZ5224BT1G,SOD-123,-,reel 3000,zener=2.8V,3
+all,number,MMSZ5225BT1G,SOD-123,-,reel 3000,zener=3.0V,3
+all,number,MMSZ5226BT1G,SOD-123,-,reel 3000,zener=3.3V,3
+all,number,MMSZ5227BT1G,SOD-123,-,reel 3000,zener=3.6V,3
+all,number,MMSZ5228BT1G,SOD-123,-,reel 3000,zener=3.9V,3
+all,number,MMSZ5229BT1G,SOD-123,-,reel 3000,zener=4.3V,3
+all,number,MMSZ5230BT1G,SOD-123,-,reel 3000,zener=4.7V,3
+all,number,MMSZ5232BT1G,SOD-123,-,reel 3000,zener=5.6V,3
+all,number,MMSZ5233BT1G,SOD-123,-,reel 3000,zener=6.0V,3
+all,number,MMSZ5234BT1G,SOD-123,-,reel 3000,zener=6.2V,3
+all,number,MMSZ5235BT1G,SOD-123,-,reel 3000,zener=6.8V,3
+all,number,MMSZ5236BT1G,SOD-123,-,reel 3000,zener=7.5V,3
+all,number,MMSZ5237BT1G,SOD-123,-,reel 3000,zener=8.2V,3
+all,number,MMSZ5238BT1G,SOD-123,-,reel 3000,zener=8.7V,3
+all,number,MMSZ5239BT1G,SOD-123,-,reel 3000,zener=9.1V,3
+all,number,MMSZ5240BT1G,SOD-123,-,reel 3000,zener=10V,3
+all,number,MMSZ5241BT1G,SOD-123,-,reel 3000,zener=11V,3
+all,number,MMSZ5242BT1G,SOD-123,-,reel 3000,zener=12V,3
+all,number,MMSZ5242BT3G,SOD-123,-,reel 10000,zener=12V,3
+all,number,MMSZ5243BT1G,SOD-123,-,reel 3000,zener=13V,3
+all,number,MMSZ5244BT1G,SOD-123,-,reel 3000,zener=14V,3
+all,number,MMSZ5246BT1G,SOD-123,-,reel 3000,zener=16V,3
+all,number,MMSZ5247BT1G,SOD-123,-,reel 3000,zener=17V,3
+all,number,MMSZ5248BT1G,SOD-123,-,reel 3000,zener=18V,3
+all,number,MMSZ5249BT1G,SOD-123,-,reel 3000,zener=19V,3
+all,number,MMSZ5250BT1G,SOD-123,-,reel 3000,zener=20V,3
+all,number,MMSZ5251BT1G,SOD-123,-,reel 3000,zener=22V,3
+all,number,MMSZ5252BT1G,SOD-123,-,reel 3000,zener=24V,3
+all,number,MMSZ5253BT1G,SOD-123,-,reel 3000,zener=25V,3
+all,number,MMSZ5254BT1G,SOD-123,-,reel 3000,zener=27V,3
+all,number,MMSZ5254BT3G,SOD-123,-,reel 10000,zener=27V,3
+all,number,MMSZ5255BT1G,SOD-123,-,reel 3000,zener=28V,3
+all,number,MMSZ5256BT1G,SOD-123,-,reel 3000,zener=30V,3
+all,number,MMSZ5257BT1G,SOD-123,-,reel 3000,zener=33V,3
+all,number,MMSZ5258BT1G,SOD-123,-,reel 3000,zener=36V,3
+all,number,MMSZ5258BT3G,SOD-123,-,reel 10000,zener=36V,3
+all,number,MMSZ5259BT1G,SOD-123,-,reel 3000,zener=39V,3
+all,number,MMSZ5260BT1G,SOD-123,-,reel 3000,zener=43V,3
+all,number,MMSZ5261BT1G,SOD-123,-,reel 3000,zener=47V,3
+all,number,MMSZ5262BT1G,SOD-123,-,reel 3000,zener=51V,3
+all,number,MMSZ5263BT1G,SOD-123,-,reel 3000,zener=56V,3
+all,number,MMSZ5264BT1G,SOD-123,-,reel 3000,zener=60V,3
+all,number,MMSZ5265BT1G,SOD-123,-,reel 3000,zener=62V,3
+all,number,MMSZ5266BT1G,SOD-123,-,reel 3000,zener=68V,3
+all,number,MMSZ5267BT1G,SOD-123,-,reel 3000,zener=75V,3
+all,number,MMSZ5268BT1G,SOD-123,-,reel 3000,zener=82V,3
+all,number,MMSZ5269BT1G,SOD-123,-,reel 3000,zener=87V,3
+all,number,MMSZ5270BT1G,SOD-123,-,reel 3000,zener=91V,3
+all,number,MMSZ5272BT1G,SOD-123,-,reel 3000,zener=110V,3
+all,number,MMSZ5272BT3G,SOD-123,-,reel 10000,zener=110V,3
+all,number,MMSZ5226CT1G,SOD-123,-,reel 3000,?,4
+all,number,MMSZ5231CT1G,SOD-123,-,reel 3000,?,4
+all,number,MMSZ5232CT1G,SOD-123,-,reel 3000,?,4
+all,number,MMSZ5245CT1G,SOD-123,-,reel 3000,?,4
+all,number,MMSZ5248CT1G,SOD-123,-,reel 3000,?,4
+all,number,MMSZ5250CT1G,SOD-123,-,reel 3000,?,4
+all,number,MMSZ5252CT1G,SOD-123,-,reel 3000,?,4
+all,number,MMSZ5256CT1G,SOD-123,-,reel 3000,?,4
+all,number,MMSZ5258CT1G,SOD-123,-,reel 3000,?,4

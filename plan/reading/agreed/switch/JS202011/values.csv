@@ -1,0 +1,14 @@
+part,item,least,typical,most,condition,page
+all,kind,-,slide,-,-,1
+all,poles,-,2x,-,-,3
+all,positions,-,2x,-,-,3
+all,momentary,-,no,-,-,1
+all,force,-,-,-,-,-
+all,travel,-,2mm,-,-,3
+all,bounce,-,-,-,-,-
+all,contact_ohms,-,-,70mohm,-,1
+all,open_ohms,100Mohm,-,-,-,1
+all,load_least,-,-,-,-,-
+all,cycles,-,5000x,-,-,1
+all,pulses,-,-,-,-,-
+all,detents,-,-,-,-,-

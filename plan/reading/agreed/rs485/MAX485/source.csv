@@ -1,0 +1,30 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Maxim Integrated,-,-,-,-,1
+all,title,"MAX481/MAX483/MAX485/MAX487-MAX491/MAX1487 Low-Power, Slew-Rate-Limited RS-485/RS-422 Transceivers",-,-,-,-,1
+all,document,19-0122,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,9/14,-,-,-,-,1
+all,address,https://www.radiomag.com.de/datasheets/max490-1389177.pdf,-,-,-,-,-
+all,sha256,683e74191bc4f9ac6d38ad82a29bac601c4fe652eee075bf552240b411e57729,-,-,-,-,-
+all,pages,18,-,-,-,-,-
+all,title_b,"PACKAGE OUTLINE, .150"" SOIC",-,-,-,-,B1
+all,document_b,21-0041,-,-,-,-,B1
+all,revision_b,B,-,-,-,-,B1
+all,date_b,10/03,-,-,-,-,B1
+all,address_b,https://docs.rs-online.com/4b33/0900766b802baa7d.pdf,-,-,-,-,-
+all,sha256_b,f130c153e68e023668e387956b2b6bb3fe87c0fc3e1e47dea698108440803105,-,-,-,-,-
+all,pages_b,1,-,-,-,-,-
+all,number,MAX485ESA+T,SOIC-8,-40C..85C,-,-,15
+all,number,MAX485CSA+T,SOIC-8,0C..70C,-,-,15
+all,number,MAX481CSA,SOIC-8,0C..70C,-,current_off=0.1uA,15
+all,number,MAX481ESA,SOIC-8,-40C..85C,-,current_off=0.1uA,15
+all,number,MAX483CSA,SOIC-8,0C..70C,-,data_rate=0.25Mbit/s current_off=0.1uA,15
+all,number,MAX483ESA,SOIC-8,-40C..85C,-,data_rate=0.25Mbit/s current_off=0.1uA,15
+all,number,MAX487CSA,SOIC-8,0C..70C,-,data_rate=0.25Mbit/s unit_load=0.25 current_off=0.1uA,15
+all,number,MAX487ESA,SOIC-8,-40C..85C,-,data_rate=0.25Mbit/s unit_load=0.25 current_off=0.1uA,15
+all,number,MAX488CSA,SOIC-8,0C..70C,-,duplex=full data_rate=0.25Mbit/s,15
+all,number,MAX488ESA,SOIC-8,-40C..85C,-,duplex=full data_rate=0.25Mbit/s,15
+all,number,MAX490CSA,SOIC-8,0C..70C,-,duplex=full,15
+all,number,MAX490ESA,SOIC-8,-40C..85C,-,duplex=full,15
+all,number,MAX1487CSA,SOIC-8,0C..70C,-,unit_load=0.25,15
+all,number,MAX1487ESA,SOIC-8,-40C..85C,-,unit_load=0.25,15
