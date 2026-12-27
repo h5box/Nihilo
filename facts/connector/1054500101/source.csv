@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,Molex,,,,,1
+title,USB C type receptacle,,,,,1
+document,PS-105448-001,,,,,1
+revision,C,,,,,1
+date,2019/06/14,,,,,1
+address,https://docs.rs-online.com/e5f3/A700000009135769.pdf,,,,,-
+sha256,6e8f1714800afc9f99ed0803d9164d0776e87a2da13f7f79bc3b194afcd86543,,,,,-
+pages,10,,,,,-
+title_b,USB C TYPE REC TOP MOUNT SMT TAIL,,,,,B1
+document_b,SD-105450-001,,,,,B1
+revision_b,9,,,,,B1
+date_b,2015/12/11,,,,,B1
+address_b,https://www.rxelectronics.sg/datasheet/a9/1054500101.pdf,,,,,-
+sha256_b,477225e0eb6c9713201f3bfe29c568565ba85e0710ee60b30bf055fae2c3d8e3,,,,,-
+pages_b,2,,,,,-
+number,1054500101,USB-C-RCPT-24P-RA-SMT,-30C..85C,-,-,B1
+number,1054500001,USB-C-RCPT-24P-RA-SMT,-30C..85C,-,-,B1
