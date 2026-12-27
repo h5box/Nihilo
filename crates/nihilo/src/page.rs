@@ -76,11 +76,13 @@ const MACHINE: &str = concat!(include_str!("../watch/engine.js"), include_str!("
 const FILE: &str = "page.html";
 
 /// Everything that is on a page.
-struct Page {
-    name: String,
-    data: Value,
-    worker: &'static str,
-    wasm: Vec<u8>,
+pub(crate) struct Page {
+    pub name: String,
+    /// The blocks, see above.
+    pub data: Value,
+    pub worker: &'static str,
+    /// The module of the simulation; empty where there is none.
+    pub wasm: Vec<u8>,
 }
 
 pub fn run(words: Option<&Table>, ctx: &mut Context) -> Done {
@@ -109,7 +111,7 @@ pub fn run(words: Option<&Table>, ctx: &mut Context) -> Done {
 }
 
 /// The page as one file that needs nothing else.
-fn document(p: &Page) -> String {
+pub(crate) fn document(p: &Page) -> String {
     let script = bundle(FILES, "page/main.js");
     let (kept, blank) = without_blank(&p.wasm);
     // Nothing is fetched. `unsafe-eval` would be more than WebAssembly needs. The worker is a piece of this page.
@@ -141,7 +143,7 @@ fn spoken(words: &Words, said: &[String]) -> Value {
 
 // ---------------------------------------------------------------- a device
 
-fn device(words: &Words, ctx: &mut Context) -> Result<Result<(Page, Outcome), Outcome>, Diags> {
+pub(crate) fn device(words: &Words, ctx: &mut Context) -> Result<Result<(Page, Outcome), Outcome>, Diags> {
     let s = match running(ctx)? {
         Ok(s) => s,
         Err(outcome) => return Ok(Err(outcome)),
@@ -379,7 +381,7 @@ fn parts(d: &Design, does: &BTreeSet<PartId>, board: usize, before: &str) -> Vec
 
 // ---------------------------------------------------------------- a machine
 
-fn machine(project: &MachineProject, words: &Words, ctx: &mut Context) -> Result<Result<(Page, Outcome), Outcome>, Diags> {
+pub(crate) fn machine(project: &MachineProject, words: &Words, ctx: &mut Context) -> Result<Result<(Page, Outcome), Outcome>, Diags> {
     let cache = std::env::var_os("NIHILO_CACHE").map_or_else(|| project.root.join("build/cache"), PathBuf::from);
     let mut ready = match machine_page::ready(project, Path::new(&cache))? {
         Ok(ready) => ready,
