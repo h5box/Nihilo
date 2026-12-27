@@ -1,0 +1,8 @@
+- `amps` and `watts` are `-`: although the p. 1 Absolute Maximum Ratings header prints `TA = 25 C`, `ID` is case/package-limited (`200 A` package-limited, `272 A` silicon-limited at `TC = 25 C`, `192 A` at `TC = 100 C`, confirmed by Fig. 4-12), and `PD = 375 W` equals `(175 - 25) / 0.4` (`RthetaJC`), i.e., `TC = 25 C`, not ambient (`RthetaJA = 62 C/W` on p. 3).
+- `pins.csv` has 3 board pads (`1=G`, `3=S`, `EP=D`) matching `KTT0002A` / `KTT | 2` and p. 14's 3-pad land pattern; p. 1 labels Drain `Pin 2`, and p. 13 notes the trimmed center stub `Pin 2` (`1.75 MAX`) is connected to exposed pad `4` (`EP`).
+- `source.csv` omits `.B` lead-finish duplicates (`CSD19536KTT.B`, `CSD19536KTTT.B`) per forms.md sec. 2. Page 9 Package Option Addendum is dated `7-Nov-2025` (newer than Rev. C May 2025 body).
+- `theta_jc` is `0.4 C/W` MAX from Table 4.2 (p. 3); Fig. 4-1 (p. 4) also labels `Typical RthetaJC = 0.4 C/W`. `peak-amps` (`400 A`) specifies pulse <= 100 us, duty cycle <= 1%.
+- `on_ohms_hot`, `plateau`, and `diode_current` are `-` (curves only in Figs. 4-4 and 4-8, or not printed). `gate_diode` is `no` (none shown on p. 1 schematic or text).
+- `case.csv` `lead_width` (`0.77..0.90 mm`) is the foot width (shoulder near body is `1.23..1.36 mm`, p. 13); rear tab extends `1.17..1.40 mm` past the mold and is included in `below_across` (`7.08..7.48 mm`).
+- Page 13 prints `2X 5.08` between pins 1 and 3 (likely a leftover `2X` label from a 3-lead drawing; actual lead-to-lead spacing is `5.08 mm`, matching `(5.08)` on p. 14).
+- `land_centres` is `-` on p. 14 because only the two segments `(6.9)` (lead centre to `PKG CL`) and `(3.4)` (`PKG CL` to pad 4 centre) are printed separately (`PKG CL` lies slightly inside pad 4's left edge).
