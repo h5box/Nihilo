@@ -5,5 +5,6 @@
 - volts is 30 V DC max switching voltage (250 V AC, p.4); switch_dc is 10 A at 30 V DC and switch_ac is 10 A at 250 V AC.
 - cycles_loaded uses NO resistive life (min 100000, p.5); NC life is lower: min 20000 sealed (30000 flux-resistant) at 10 A 250 V AC and min 10000 at 10 A 30 V DC.
 - Neither doc prints pad numbers; pins.csv counts CCW from top view starting at NO (1=NO, 2=COM, 3=COIL1, 4=COIL2, 5=NC). Coil is non-polarized.
-- PC board pattern (Copper-side view, B3) is mirrored horizontally in lands.csv for top view (x=0 at pad 1, y=0 at pads 2/3); holes only (1.3 mm dia., tol +-0.1 mm).
-- Pin dims on B3: 1.1 mm contact width, 0.8 mm coil width (lead_width 0.8..1.1 mm), side thickness 0.3/0.5 mm; height 20 mm and leads_down 3.6 mm measured from body bottom (stand-off feet 0.4 mm).
+- PC board pattern (Copper-side view, B3) is flipped vertically (same as horizontal mirror + 180° rotation) in lands.csv for top view (x=0 at pad 1, y=0 at pads 2/3); holes only (1.3 mm dia., tol +-0.1 mm).
+- Pin dims on B3: 1.1 mm contact width, 0.8 mm coil width (lead_width 0.8..1.1 mm), side thickness 0.3/0.5 mm; height 20 mm and leads_down 3.6 mm are measured from the stand-off feet bottom (PCB plane, 0.4 mm below body bottom).
+- case_x=11.9 (28.6/2 - 2.4) and case_y=-3.8 (-7.6/2) from pad 1 (0, 7.6); B3 prints general tol +-0.1 (<=1 mm), +-0.2 (1-3 mm), +-0.3 (>=3 mm) under 1A/2A drawings, omitted in case.csv per forms.md §6.

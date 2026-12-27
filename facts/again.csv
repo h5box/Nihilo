@@ -514,8 +514,8 @@ cell-protector/BQ2970,limits.csv,over-supply,
 cell-protector/BQ2970,values.csv,counts_from,
 cell-protector/FS312F,pins.csv,pad 4,
 cell-protector/XB5353A,limits.csv,esd-hbm,
-relay/APAN,source.csv,revision,
-relay/APAN,values.csv,load_least,
+relay/APAN,source.csv,revision,confirmed
+relay/APAN,values.csv,load_least,confirmed
 relay/G5LE,source.csv,document,confirmed
 relay/G5LE,source.csv,revision,confirmed
 relay/G5LE,case.csv,height,confirmed
@@ -529,44 +529,44 @@ relay/G5Q,source.csv,revision,confirmed
 relay/G6K-2F,source.csv,document,confirmed
 relay/G6K-2F,values.csv,coil_most,corrected
 relay/G6K-2F,case.csv,span,corrected
-relay/HF115F,source.csv,revision,
-relay/HF115F,pins.csv,pad 2,
-relay/HF115F,pins.csv,pad 3,
-relay/HF115F,pins.csv,pad 4,
-relay/HF115F,pins.csv,pad 6,
-relay/HF115F,pins.csv,pad 7,
-relay/HF115F,pins.csv,pad 8,
-relay/HF115F,values.csv,HF115F/005-1ZS3: coil_most,
-relay/HF115F,values.csv,cycles_loaded,
-relay/HF115F,values.csv,HF115F/012-1ZS3: coil_most,
-relay/HF115F,values.csv,HF115F/024-1ZS3: coil_most,
-relay/HF115F,case.csv,lead_width,
-relay/HF115F,lands.csv,pad 2,
-relay/HF115F,lands.csv,pad 3,
-relay/HF115F,lands.csv,pad 4,
-relay/HF115F,lands.csv,pad 5,
-relay/HF115F,lands.csv,pad 6,
-relay/HF115F,lands.csv,pad 7,
-relay/HF115F,lands.csv,pad 8,
-relay/JW1,source.csv,revision,
-relay/JW1,pins.csv,pad 1,
-relay/JW1,pins.csv,pad 2,
-relay/JW1,pins.csv,pad 3,
-relay/JW1,pins.csv,pad 4,
-relay/JW1,pins.csv,pad 5,
-relay/JW1,values.csv,load_least,
-relay/JW1,case.csv,pitch,
-relay/JW1,case.csv,span,
-relay/JW1,case.csv,lead_width,
-relay/JW1,case.csv,body_across,
-relay/JW1,case.csv,body_along,
-relay/JW1,case.csv,height,
-relay/JW1,case.csv,leads_down,
-relay/JW1,lands.csv,pad 1,
-relay/JW1,lands.csv,pad 2,
-relay/JW1,lands.csv,pad 3,
-relay/JW1,lands.csv,pad 4,
-relay/JW1,lands.csv,pad 5,
+relay/HF115F,source.csv,revision,confirmed
+relay/HF115F,pins.csv,pad 2,confirmed
+relay/HF115F,pins.csv,pad 3,confirmed
+relay/HF115F,pins.csv,pad 4,confirmed
+relay/HF115F,pins.csv,pad 6,confirmed
+relay/HF115F,pins.csv,pad 7,confirmed
+relay/HF115F,pins.csv,pad 8,confirmed
+relay/HF115F,values.csv,HF115F/005-1ZS3: coil_most,confirmed
+relay/HF115F,values.csv,cycles_loaded,confirmed
+relay/HF115F,values.csv,HF115F/012-1ZS3: coil_most,confirmed
+relay/HF115F,values.csv,HF115F/024-1ZS3: coil_most,confirmed
+relay/HF115F,case.csv,lead_width,corrected
+relay/HF115F,lands.csv,pad 2,confirmed
+relay/HF115F,lands.csv,pad 3,confirmed
+relay/HF115F,lands.csv,pad 4,confirmed
+relay/HF115F,lands.csv,pad 5,confirmed
+relay/HF115F,lands.csv,pad 6,confirmed
+relay/HF115F,lands.csv,pad 7,confirmed
+relay/HF115F,lands.csv,pad 8,confirmed
+relay/JW1,source.csv,revision,confirmed
+relay/JW1,pins.csv,pad 1,confirmed
+relay/JW1,pins.csv,pad 2,confirmed
+relay/JW1,pins.csv,pad 3,confirmed
+relay/JW1,pins.csv,pad 4,confirmed
+relay/JW1,pins.csv,pad 5,confirmed
+relay/JW1,values.csv,load_least,corrected
+relay/JW1,case.csv,pitch,confirmed
+relay/JW1,case.csv,span,confirmed
+relay/JW1,case.csv,lead_width,confirmed
+relay/JW1,case.csv,body_across,confirmed
+relay/JW1,case.csv,body_along,confirmed
+relay/JW1,case.csv,height,confirmed
+relay/JW1,case.csv,leads_down,confirmed
+relay/JW1,lands.csv,pad 1,confirmed
+relay/JW1,lands.csv,pad 2,confirmed
+relay/JW1,lands.csv,pad 3,confirmed
+relay/JW1,lands.csv,pad 4,confirmed
+relay/JW1,lands.csv,pad 5,confirmed
 relay/TQ2SA,values.csv,switch_dc,confirmed
 relay/TQ2SA,values.csv,switch_ac,confirmed
 relay/TQ2SA,values.csv,load_least,confirmed
@@ -766,11 +766,11 @@ mosfet/IRF7319,case.csv,lead_length,
 mosfet/IRF7319,case.csv,lead_width,
 mosfet/IRF7319,case.csv,body_across,
 mosfet/IRF7319,case.csv,body_along,
-switch/D2F,source.csv,document,
-switch/D2F,source.csv,revision,
-switch/D2F,source.csv,D2F-5L,
-switch/D2F,values.csv,D2F-01L: load_least,
-switch/D2F,values.csv,D2F-L: load_least,
+switch/D2F,source.csv,document,confirmed
+switch/D2F,source.csv,revision,confirmed
+switch/D2F,source.csv,D2F-5L,confirmed
+switch/D2F,values.csv,D2F-01L: load_least,confirmed
+switch/D2F,values.csv,D2F-L: load_least,confirmed
 switch/JS202011,source.csv,revision,
 switch/JS202011,case.csv,height,
 switch/PCM12,source.csv,PCM12SMTR,

@@ -1,4 +1,6 @@
 part,item,least,typical,most,unit,condition,page
+all,case_x,-,-8.88,-,mm,-,3
+all,case_y,-,1.3,-,mm,-,3
 all,contact_form,-,1a,-,-,-,2
 all,latching,-,no,-,-,-,2
 APAN3105,coil_voltage,-,5,-,V,-,2

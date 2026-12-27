@@ -4,7 +4,7 @@ HF115F-1Z3,pitch,-,5.04,-,mm,4
 HF115F-1Z3,span,-,7.56,-,mm,4
 HF115F-1Z3,span_along,-,-,-,mm,-
 HF115F-1Z3,lead_length,-,-,-,mm,-
-HF115F-1Z3,lead_width,-,-,-,mm,-
+HF115F-1Z3,lead_width,-,0.5,-,mm,3
 HF115F-1Z3,body_across,12.4,12.7,13.0,mm,3
 HF115F-1Z3,body_along,28.7,29,29.3,mm,3
 HF115F-1Z3,height,15.4,15.7,16.0,mm,3

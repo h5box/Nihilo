@@ -1,4 +1,6 @@
 part,item,least,typical,most,unit,condition,page
+all,case_x,-,11.9,-,mm,-,B3
+all,case_y,-,-3.8,-,mm,-,B3
 all,contact_form,-,1c,-,-,-,3
 all,latching,-,no,-,-,-,4
 JW1FSN-DC5V,coil_voltage,-,5,-,V,-,4
@@ -14,6 +16,6 @@ all,switch_dc,-,10,-,A,v=30V,4
 all,switch_ac,-,10,-,A,v=250V,4
 all,operate_time,-,-,15,ms,; rated coil voltage 20C,4
 all,release_time,-,-,5,ms,; rated coil voltage 20C no diode,4
-all,load_least,-,100,-,mA,v=5V; dc,4
+all,load_least,100,-,-,mA,v=5V; dc,4
 all,cycles_loaded,100000,-,-,x,; NO resistive 10A 30VDC or 10A 250VAC,5
 all,cycles_free,5000000,-,-,x,; at 180 times/min no diode,4
