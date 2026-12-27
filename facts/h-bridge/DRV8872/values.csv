@@ -1,0 +1,41 @@
+item,least,typical,most,unit,condition,page
+bridges,-,1,-,x,-,1
+high_ohms,-,307,360,mohm,-;VM=24V I=1A fPWM=25kHz,5
+low_ohms,-,258,320,mohm,-;VM=24V I=1A fPWM=25kHz,5
+both_ohms,-,-,-,-,-,-
+phase_forward,-,-,-,-,-,-
+limit_constant,0.32,0.35,0.38,V,-,5
+sense_gain,-,-,-,-,-,-
+mirror_ratio,-,-,-,-,-,-
+trip_current,3.7,4.5,6.4,A,-,5
+trip_delay,-,1.5,-,us,-,5
+retry_time,-,3,-,ms,-,5
+off_time,-,25,-,us,-,5
+blank_time,-,2,-,us,-,5
+dead_time,-,220,-,ns,-,5
+input_delay,-,0.7,1,us,-,5
+sleep_delay,-,1,1.5,ms,-,5
+wake_time,-,40,50,us,-,5
+pwm_most,-,-,200,kHz,-,4
+supply_current,-,3,10,mA,-;VM=12V,5
+sleep_current,-,-,10,uA,-;VM=12V,5
+diode_voltage,-,0.8,1,V,if=1A,5
+fault_low,-,-,0.5,V,isink=5mA,5
+input_high,1.5,-,-,V,pin=IN1/IN2 vcc=-,5
+input_low,-,-,0.5,V,pin=IN1/IN2 vcc=-,5
+input_rise,-,-,-,-,-,-
+input_fall,-,-,-,-,-,-
+input_ohms,-,100,-,kohm,pin=IN1/IN2,5
+input_pull,-,down,-,-,pin=IN1/IN2,5
+input_current,-,33,100,uA,pin=IN1/IN2;IIH at VIN=3.3V,5
+lockout_rise,-,6.3,6.5,V,-,5
+lockout_fall,-,6.1,6.4,V,-,5
+lockout_hysteresis,100,180,-,mV,-,5
+theta_jb,-,23.1,-,C/W,-,4
+theta_jc_bottom,-,2.7,-,C/W,-,4
+junction_most,-,-,150,C,-,3
+shutdown_temperature,150,175,-,C,-,5
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,40,-,C,-,5
+counts_from,-,VM,-,-,pin=OUT1,3
+counts_from,-,VM,-,-,pin=OUT2,3

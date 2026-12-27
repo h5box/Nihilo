@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,DRV8872 3.6-A Brushed DC Motor Driver With Fault Reporting (PWM Control),,,,,1
+document,SLVSCZ0,,,,,1
+revision,C,,,,,1
+date,July 2016,,,,,1
+address,https://www.ti.com/lit/ds/symlink/drv8872.pdf,,,,,-
+sha256,bf130b4e9706764d2582e91f9bdd73df2789b1a67fca0656f605e2b346dbb3bd,,,,,-
+pages,27,,,,,-
+number,DRV8872DDAR,HSOP-8-EP,-40C..125C,reel 2500,-,18
