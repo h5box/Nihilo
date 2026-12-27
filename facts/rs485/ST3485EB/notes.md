@@ -1,0 +1,10 @@
+- Source is genuine ST DocID9102 Rev 11 (Oct 2017, Arrow copy via AIChipLink); st.com refuses programs and Farnell timed out. Rev 12 (DS2947, Mar 2021) is newer on st.com, so thermal data not present in Rev 11 (theta-ja, watts, junction) are left as `-`.
+- ST3485EIYDT is automotive grade (AEC-Q100/Q003, Table 14 p21); packing count `2500 parts per reel` comes from Table 1 (p1).
+- Table 5 (p5) lists HBM ESD as 12 kV (A, B), 4 kV (DI, DE, nRE), 2 kV (all other pins), CDM 1.5 kV; `esd-hbm` uses the lowest (2 kV). IEC 61000-4-2 air discharge is ±15 kV, contact ±8 kV (p1).
+- Table 7 (p6) prints `VIL` typ 1.3 V beyond max 0.8 V; typ 1.3 V is omitted per the `inputs` rule.
+- Table 9 (p7) gives one combined `VTH` (-0.2 V min, 0.2 V max) without separate rising/falling thresholds; both `receiver_rise` and `receiver_fall` record that row.
+- `idle_high` is `no`: Table 4 (p4) guarantees RO=H only for open/floating inputs, while `VTH` spans -0.2 V to +0.2 V (so shorted/terminated 0 V is indeterminate).
+- `unit_load` is 0.5, from "Allow up to 64 transceivers on the bus" (p1), consistent with `RRIN` min 24 kΩ (p7).
+- Table 10 (p8): `driver_delay` matches both `tDD` and `tPLH/tPHL` (18/30 ns). `driver_enable` takes first printed `tPZL` (19/35 ns; `tPZH` is 30/50 ns) and `driver_disable` takes first printed `tPHZ` (19/35 ns; `tPLZ` is 30/50 ns).
+- Notes/figures: Fig 8 (p12) and Fig 12 (p14) note 1 swap nRE high/low vs Table 3/4 (p4), and Fig 13 (p14) prints `CL = 1.5 pF` vs `CL = 15 pF` in Table 11 (p9).
+- Thermal shutdown is mentioned qualitatively on p1 with no trip temperature; Table 12 (p19) prints `L1` = 1.04 mm typ in addition to foot length `L` = 0.40..1.27 mm.

@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"THVD1406, THVD1426 3.3-V to 5-V RS-485 Transceivers with Auto-direction Control and ±12-kV IEC ESD Protection",,,,,1
+document,SLLSF87A,,,,,1
+revision,A,,,,,1
+date,NOVEMBER 2021,,,,,1
+address,https://www.ti.com/lit/ds/symlink/thvd1406.pdf,,,,,-
+sha256,8bfffd15766380a5a16ef2f5fad4dda32cf5f9baa1c93b783d5c6e0c53751ea9,,,,,-
+pages,32,,,,,-
+number,THVD1406DR,SOIC-8,-40C..125C,reel 3000,-,22
+number,THVD1426DR,SOIC-8,-40C..125C,reel 3000,data_rate=12Mbit/s,22

@@ -1,0 +1,10 @@
+- Page 16 (9.2.1.5) states ±8-kV IEC 61000-4-2 contact discharge, contradicting page 1, Table 6.3 (page 4), and Section 8.3 (page 12), which specify ±12 kV.
+- esd-hbm is 4000V (lowest value per rule): Table 6.2 gives ±16,000 V for bus pins (A, B) to GND and ±4,000 V for all other pins.
+- Table 6.1 lists no absolute maximum voltage for receiver output R (only IO -24 to 24 mA); absolute for R is -.
+- Section 6.6 lists device dissipation at TA = 125 C (up to 220 mW for THVD1406 at 5.5 V, RL = 54 ohm), not a 25 C max package rating; watts is -.
+- driver_common TYP is printed as the formula VCC / 2, recorded as -.
+- bus_current at vbus=-7V is printed as MIN -97 uA and TYP -70 uA; magnitudes recorded without sign (typical 70, most 97).
+- Table 6.7 lists ICC at VCC = 3.6 V first (1500/1800 uA, 2/4.1 uA) and VCC = 5.5 V second (1700/3000 uA, 3/6.9 uA, matching page 1 headlines); current_both and current_off use the first-printed 3.6 V rows. No receiver-on/driver-off row is given (only driver-on/receiver-off: 1000/1500 uA at 3.6 V), so current_receiver is -.
+- Section 8.4 (page 12) states D has an internal pull-up to VCC without a resistance value; only nRE and nSHDN specify 2 Mohm in Table 5-1.
+- THVD1406DRLR/THVD1426DRLR (DRL / SOT-5X3-8) and .A finish variants in the addendum (page 22) are omitted.
+- Page 1 lists SOIC-8 body as 4.90 x 3.91 mm NOM; drawing D0008A (page 29) controls in mm (4.81-5.00 x 3.81-3.98, span 5.80-6.19; note 1 states inches are controlling on the drawing).
