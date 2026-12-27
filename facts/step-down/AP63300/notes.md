@@ -1,0 +1,10 @@
+- Downloaded from LCSC (`DS42002 Rev. 3 - 2`, August 2019); `diodes.com` is on the refusing-sites list.
+- `AP63300WU-7` supports PFM/PWM (`light_load=skip`), FSS (+/-6% jitter), and 22 uA typ IQ; `AP63301WU-7` is PWM-only (`light_load=fixed`), no FSS, and 280 uA typ IQ.
+- Transient abs max (omitted from `limits.csv`): VIN -0.3 to +40.0 V (400 ms), SW -2.5 V to VIN+2.0 V (20 ns). BST low abs max is VSW-0.3 V (high VSW+6.0 V in `over-supply`). CDM ESD is 1000 V.
+- `theta_JC` is 39 C/W (omitted from `theta_jc_bottom`, TSOT26 has no exposed pad). `theta_JA` = 89 C/W is on a single-layer FR-4 board, 2 oz copper (Note 6).
+- `duty_most` is ~100% from Section 14 prose ("approximately 100%" LDO mode); no table limit or minimum off-time is printed.
+- Hiccup protection triggers after 512 consecutive peak current limit cycles and waits 8192 cycles before restarting (not converted to ms for `hiccup_wait`).
+- `inductor`, `input_capacitor`, and `output_capacitor` use the 3.3 V row of Table 1 (p.17; C2 = 2x22 uF = 44 uF). Page 18 Section 12 says "greater than 10uF" for input capacitor (`least=10`, `typical=10`).
+- EN uses rising/falling thresholds (1.18/1.25 V rise, 1.03/1.09 V fall) and has a 20 kohm series resistor plus 1.5 uA pull-up and 4 uA hysteresis current sources (not a pull resistor, so `enable_ohms` is `-`); `enable_current` takes VEN=1.5 V (5.5 uA typ, on) vs. VEN=1 V (1/1.5/2 uA, off).
+- `lockout_fall` = 3.06 V is printed in Section 5 prose (p.15), matching 3.5 V - 440 mV; `V_FB` is CCM only.
+- `AP63300WU-7` and `AP63301WU-7` share the exact same pinout (SW is `power-out` per step-down rules) and TSOT26 package (E = 2.800 BSC, L2 = 0.250 BSC, theta = 0-8 deg, theta1 = 4-12 deg).
