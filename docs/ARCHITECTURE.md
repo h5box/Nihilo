@@ -176,7 +176,8 @@ The voltage of a net is the truth. Pins are never copied to each other; they are
 [analog.md](../crates/nihilo-native/rt/analog.md) has the resistances and capacitances of pins, the equation of every
 element, how a circuit is cut into clusters, the tolerances and what is measured. A net with linear elements alone is
 solved in closed form. Everything else gets a nodal solver with a variable step, generated for exactly this cluster. A
-cluster that has settled costs nothing.
+cluster that has settled costs nothing. Where more than eight supplies meet in a cluster, as those of many boards on one line, their numbers
+stand in lists and loops go through them, with the same steps in the same order: the text grows with the boards and not with their third power.
 
 `Fidelity` sets the tolerances, and whether a bridge with a coil or motor behind it switches or goes by its mean:
 
