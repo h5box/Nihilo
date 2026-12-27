@@ -441,6 +441,7 @@ static bool settle(moment *n, const double diag[NH_DOFS], const double right[NH_
                    double h, double v[NH_DOFS]) {
     int on[NH_ROWS];
     double from[NH_ROWS][2], way[NH_ROWS][2];
+    bool still = false;
     for (int round = 0; round < NH_FEW; round++) {
         double g[NH_DOFS], step[NH_DOFS], bent[NH_DOFS];
         times(n, diag, v, g);
@@ -491,8 +492,10 @@ static bool settle(moment *n, const double diag[NH_DOFS], const double right[NH_
                 n->h[r->dof][r->less] -= s;
             }
         }
-        /* The last round went the whole way within one piece of every row: solved. */
-        if (same)
+        /* The last round went the whole way within one piece of every row: solved. A row that ends exactly where two of
+         * its pieces meet is thrown from one to the other by the rounding alone, for ever: solved as well, once nothing
+         * moves. Whoever asks what the bodies weigh wants the matrix as it is here. */
+        if (same || still)
             return true;
         factor(n);
         solve(n, step);
@@ -544,10 +547,7 @@ static bool settle(moment *n, const double diag[NH_DOFS], const double right[NH_
             fast = fmax(fast, fabs(v[i]));
             moved = fmax(moved, fabs(step[i]));
         }
-        /* A row that ends exactly where two of its pieces meet is thrown from one to the other by the rounding alone,
-         * for ever. */
-        if (moved <= 1e-13 * fast + 1e-16)
-            return true;
+        still = moved <= 1e-13 * fast + 1e-16;
     }
     return false;
 }
