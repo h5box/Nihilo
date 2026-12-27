@@ -1,0 +1,8 @@
+- IR legacy scanned datasheet `PD - 94790A` (no separate revision line; revision letter `A` taken from document suffix, date `01/23/04` on p1 and `01/04` on p8, 9 pages; p9 is a one-line URL note).
+- No ordering information table is printed; only `IRF9540NPbF` in `TO-220AB` appears (p8 marking example shows `IRF1010`).
+- P-channel magnitudes are written without minus signs per forms.md §1.9; `volts` is absent from the p1 Absolute Maximum Ratings table and taken from `V(BR)DSS` min 100V on p2 (headline `VDSS = -100V` also on p1).
+- `ID` (23A) and `PD` (140W) on p1 are specified at `TC = 25°C` (not `TA`), so `amps` and `watts` are `-` and 23A is recorded in `case_amps`.
+- `Qg` (97nC), `Qgs` (15nC), and `Qgd` (51nC) are printed in the Max. column on p2; `VSD` test current scan shows a minor pixel gap (`-11A`, matching `IF = -11A` directly below).
+- Page 1 and page 2 MOSFET symbols show no gate protection diode (`gate_diode=no`).
+- TO-220AB p8 drawing (controlling dimension: inch; mm printed first): `height` 14.84..15.24mm runs from bottom of plastic body to top of tab (exposed tab 6.10..6.47mm); `lead_width` uses lower pin 0.69..0.93mm (upper shoulder 1.15..1.40mm, thickness 0.46..0.55mm); no recommended footprint is printed.
+- Tab pin `4- DRAIN` (p8) is recorded as `EP,D,passive` per forms.md §3.

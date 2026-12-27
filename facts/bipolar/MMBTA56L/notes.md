@@ -1,0 +1,9 @@
+- PNP device: all voltages and currents in limits.csv, values.csv, and source.csv omit the printed minus signs per forms.md §1.9; junction temperature keeps -55C.
+- Rev. 11 (page 1: "November, 2026", page 6 revision history: 11/19/2026) adds "-NC" OPNs marked "(Under Development)"; S prefix denotes AEC-Q101 qualified and PPAP capable parts (SMMBTA56L*).
+- Thermal values: FR-5 board (Note 1: 1.0 x 0.75 x 0.062 in.) is 225 mW / 556 C/W (used here as the only PCB board and conservative rating); Alumina substrate (Note 2: 0.4 x 0.3 x 0.024 in. 99.5% alumina) is 300 mW / 417 C/W.
+- VCBO (80 V) is printed under column "Value" in MAXIMUM RATINGS and entered in `most` for `collector_base`.
+- Note 3 (pulse test <=300 us, <=2.0%) is attached only to V(BR)CEO on page 2, not to ON CHARACTERISTICS.
+- VBE(sat), Cob (Cobo), and Cib (Cibo) appear only in typical curves on page 3 (Figs. 3 and 7), not in tables, so left as `-`.
+- Case 318 Issue AV (DATE 01 DEC 2026, doc 98ASB42226B) is embedded on pages 7-8; package table prints e = 1.78 / 1.90 / 2.04 mm (pin 1 to pin 2), while footprint prints `0.95 PITCH` (used for `pitch` and `land_pitch`).
+- lead_length uses foot length L (0.30 / 0.43 / 0.55 mm, to 0.25 mm gauge plane); L1 to upper bend tangent is 0.35 / 0.54 / 0.69 mm.
+- Recommended footprint prints only 2.90 (`land_outer`), 3X 0.95 (`land_length`), 3X 0.56 (`land_width`), and 0.95 (`land_pitch`); `land_centres` and `land_inner` are not printed.

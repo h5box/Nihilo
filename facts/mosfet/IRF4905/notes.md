@@ -1,0 +1,9 @@
+- Genuine International Rectifier datasheet PD - 94816 (11/6/03) served by LCSC (C2564) for Infineon IRF4905PBF; infineon.com returned CloudFront WAF challenge. No revision code printed; page 8 footer shows 11/03 and page 9 only redirects to irf.com/package/.
+- P-channel signs stripped per forms.md §1.9 for all voltages and currents; TJ keeps -55C to 175C. No separate ordering table or packing info is printed; page 8 marking example shows IRF1010 (not an orderable number here).
+- `volts` (55V) is taken from V(BR)DSS (-55V min, VGS=0V, ID=-250uA) on page 2 because Absolute Maximum Ratings on page 1 omits VDSS (summary box on page 1 also states VDSS=-55V).
+- `amps` and `watts` are `-` because page 1 rates ID (-74A at TC=25C, -52A at TC=100C) and PD (200W, derating 1.3 W/C) at case temperature TC, not ambient TA; page 1 prose mentions "~50 watts" generically for TO-220.
+- `on_ohms_hot` and `plateau` are `-` (curve-only in Fig 4 and Fig 6; tables give TJ=25C RDS(on) only). `gate_ohms`, `case_amps_package`, and `theta_jl` are not printed (RthetaCS=0.50 C/W typ on p.1).
+- `Qg` (180nC), `Qgs` (32nC), and `Qgd` (86nC) are all in the Max column on page 2 (VGS=-10V, VDS=-44V, ID=-38A, pulse <=300us, duty <=2%); body diode trr=89ns typ / 130ns max, Qrr=230nC typ / 350nC max (IF=-38A, di/dt=-100A/us).
+- No gate protection diode is shown or named (page 1 symbol shows only the body diode between D and S drawn as Zener-like; page 2 shows a p-n junction diode symbol).
+- TO-220AB pin 4 (metal cooling tab, DRAIN) on page 8 is entered as pad `EP`, name `D`, kind `passive` (4 pads total); no land pattern is provided.
+- Controlling dimension on page 8 is inch; mm values are copied. `lead_width` uses the lower pin shank (0.69-0.93mm; upper shoulder is 1.15-1.40mm), `height` is body+tab above leads (14.84-15.24mm; shoulder below body is 3.55-4.06mm), and `tab_length` is `-` (tab height 6.10-6.47mm, hole dia 3.54-3.78mm, thickness 1.22-1.32mm).

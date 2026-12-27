@@ -1,0 +1,9 @@
+- Genuine International Rectifier datasheet (2014 template, later acquired by Infineon); no PD document number or revision printed.
+- Datasheet spells the orderable part IRFB4110PbF (source.csv keeps IRFB4110PBF from list.csv); standard pack is Tube of 50.
+- VDSS 100V is in the p1 summary box and V(BR)DSS min 100V on p2, omitted from the Absolute Max table.
+- ID and PD ratings are specified at TC=25C only (180A silicon, 120A wire-bond/package, 370W), so TA-based amps and watts are `-`.
+- Note 1 (p2) states bond wire current limit is 120A (also applies to body diode IS 170A silicon rating).
+- RthetaJA 62 C/W (max, p1) is mounted on a 1 in square FR-4/G-10 PCB (note 8, p2).
+- No RDS(on) table entry above 100C, no plateau voltage in tables, and no gate protection diode shown or named.
+- TO-220AB (p8): controlling dimension is inches (note 6), millimeters copied per forms.md; tab is EP (D).
+- TO-220AB height uses D (14.22-16.51 mm incl. tab; body D1=8.38-9.02 mm), tab_width uses E (rear thermal pad E1xD2=6.86-8.89 x 11.68-12.88 mm), hole dia P=3.54-4.08 mm; no SMD footprint (note: not recommended for SMT).
