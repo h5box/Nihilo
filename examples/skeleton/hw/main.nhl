@@ -5,39 +5,39 @@ machine Skeleton {
     loose at 0mm 0mm 790mm
     ground friction 0.8
 
-    link pelvis { box 120mm x 200mm x 100mm at 0mm 0mm -50mm; mass 3000g; pad 50mm at -10mm -50mm 0mm; pad 50mm at -10mm 50mm 0mm; pad 50mm at 10mm -50mm 0mm; pad 50mm at 10mm 50mm 0mm }
+    link pelvis { box 120mm x 200mm x 100mm at 0mm 0mm -50mm; mass 3000g }
     link waist_a { cylinder 60mm x 50mm at 0mm 0mm -25mm; mass 500g }
     link waist_b { cylinder 60mm x 50mm at 0mm 0mm -25mm; mass 500g }
-    link chest { box 160mm x 260mm x 230mm at 0mm 0mm 70mm; mass 5000g; pad 60mm at -20mm -70mm 130mm; pad 60mm at -20mm -70mm 240mm; pad 60mm at -20mm 70mm 130mm; pad 60mm at -20mm 70mm 240mm; pad 60mm at 20mm -70mm 130mm; pad 60mm at 20mm -70mm 240mm; pad 60mm at 20mm 70mm 130mm; pad 60mm at 20mm 70mm 240mm }
+    link chest { box 160mm x 260mm x 230mm at 0mm 0mm 70mm; mass 5000g }
     link neck_a { cylinder 40mm x 40mm at 0mm 0mm -20mm; mass 200g }
     link neck_b { cylinder 40mm x 40mm at 0mm 0mm -20mm; mass 200g }
-    link head { box 160mm x 140mm x 200mm at 0mm 0mm 60mm; mass 1200g; pad 70mm at 0mm 0mm 130mm; pad 70mm at 0mm 0mm 190mm }
+    link head { box 160mm x 140mm x 200mm at 0mm 0mm 60mm; mass 1200g }
     link left_hip_a { cylinder 60mm x 50mm at 0mm 0mm -25mm; mass 500g }
     link left_hip_b { cylinder 60mm x 50mm at 0mm 0mm -25mm; mass 500g }
-    link left_thigh { box 80mm x 70mm x 200mm at 0mm 0mm -260mm; mass 1800g; pad 35mm at 0mm 0mm -225mm; pad 35mm at 0mm 0mm -95mm }
-    link left_shank { box 70mm x 70mm x 200mm at 0mm 0mm -260mm; mass 1300g; pad 35mm at 0mm 0mm -225mm; pad 35mm at 0mm 0mm -95mm }
+    link left_thigh { box 80mm x 70mm x 200mm at 0mm 0mm -260mm; mass 1800g }
+    link left_shank { box 70mm x 70mm x 200mm at 0mm 0mm -260mm; mass 1300g }
     link left_ankle { cylinder 40mm x 40mm at 0mm 0mm -20mm; mass 300g }
     link left_foot { box 210mm x 90mm x 30mm at 35mm 0mm -60mm; mass 500g; pad 5mm at -60mm -45mm -55mm; pad 5mm at -60mm 45mm -55mm; pad 5mm at 130mm -45mm -55mm; pad 5mm at 130mm 45mm -55mm }
     link left_shoulder_a { cylinder 60mm x 50mm at 0mm 0mm -25mm; mass 400g }
     link left_shoulder_b { cylinder 60mm x 50mm at 0mm 0mm -25mm; mass 400g }
-    link left_upper { box 60mm x 60mm x 130mm at 0mm 0mm -190mm; mass 1000g; pad 30mm at 0mm 0mm -90mm }
-    link left_fore { box 50mm x 50mm x 120mm at 0mm 0mm -170mm; mass 700g; pad 25mm at 0mm 0mm -145mm; pad 25mm at 0mm 0mm -75mm }
+    link left_upper { box 60mm x 60mm x 130mm at 0mm 0mm -190mm; mass 1000g }
+    link left_fore { box 50mm x 50mm x 120mm at 0mm 0mm -170mm; mass 700g }
     link left_wrist_a { cylinder 30mm x 30mm at 0mm 0mm -15mm; mass 150g }
     link left_wrist_b { cylinder 30mm x 30mm at 0mm 0mm -15mm; mass 150g }
-    link left_hand { box 80mm x 30mm x 60mm at 0mm 0mm -110mm; mass 250g; pad 15mm at -25mm 0mm -95mm; pad 15mm at 25mm 0mm -95mm }
+    link left_hand { box 80mm x 30mm x 60mm at 0mm 0mm -110mm; mass 250g }
     link right_hip_a { cylinder 60mm x 50mm at 0mm 0mm -25mm; mass 500g }
     link right_hip_b { cylinder 60mm x 50mm at 0mm 0mm -25mm; mass 500g }
-    link right_thigh { box 80mm x 70mm x 200mm at 0mm 0mm -260mm; mass 1800g; pad 35mm at 0mm 0mm -225mm; pad 35mm at 0mm 0mm -95mm }
-    link right_shank { box 70mm x 70mm x 200mm at 0mm 0mm -260mm; mass 1300g; pad 35mm at 0mm 0mm -225mm; pad 35mm at 0mm 0mm -95mm }
+    link right_thigh { box 80mm x 70mm x 200mm at 0mm 0mm -260mm; mass 1800g }
+    link right_shank { box 70mm x 70mm x 200mm at 0mm 0mm -260mm; mass 1300g }
     link right_ankle { cylinder 40mm x 40mm at 0mm 0mm -20mm; mass 300g }
     link right_foot { box 210mm x 90mm x 30mm at 35mm 0mm -60mm; mass 500g; pad 5mm at -60mm -45mm -55mm; pad 5mm at -60mm 45mm -55mm; pad 5mm at 130mm -45mm -55mm; pad 5mm at 130mm 45mm -55mm }
     link right_shoulder_a { cylinder 60mm x 50mm at 0mm 0mm -25mm; mass 400g }
     link right_shoulder_b { cylinder 60mm x 50mm at 0mm 0mm -25mm; mass 400g }
-    link right_upper { box 60mm x 60mm x 130mm at 0mm 0mm -190mm; mass 1000g; pad 30mm at 0mm 0mm -90mm }
-    link right_fore { box 50mm x 50mm x 120mm at 0mm 0mm -170mm; mass 700g; pad 25mm at 0mm 0mm -145mm; pad 25mm at 0mm 0mm -75mm }
+    link right_upper { box 60mm x 60mm x 130mm at 0mm 0mm -190mm; mass 1000g }
+    link right_fore { box 50mm x 50mm x 120mm at 0mm 0mm -170mm; mass 700g }
     link right_wrist_a { cylinder 30mm x 30mm at 0mm 0mm -15mm; mass 150g }
     link right_wrist_b { cylinder 30mm x 30mm at 0mm 0mm -15mm; mass 150g }
-    link right_hand { box 80mm x 30mm x 60mm at 0mm 0mm -110mm; mass 250g; pad 15mm at -25mm 0mm -95mm; pad 15mm at 25mm 0mm -95mm }
+    link right_hand { box 80mm x 30mm x 60mm at 0mm 0mm -110mm; mass 250g }
 
     joint waist_yaw from pelvis to waist_a { hinge z; at 0mm 0mm 90mm; range -90deg..90deg; torque 16Nm; speed 1.1rad/s }
     joint waist_roll from waist_a to waist_b { hinge x; at 0mm 0mm 0mm; range -12deg..12deg; torque 16Nm; speed 1.1rad/s }

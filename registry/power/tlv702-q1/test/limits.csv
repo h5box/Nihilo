@@ -1,0 +1,14 @@
+# Texas Instruments, SLVSC35D, revision D, JULY 2019
+part,what,pin,low,high,page
+Tlv702Q1,absolute,EN,-0.3V,6V,5
+Tlv702Q1,over-supply,EN,,0.3V,5
+Tlv702Q1,absolute,IN,-0.3V,6V,5
+Tlv702Q1,operating,IN,2V,5.5V,5
+Tlv702Q1,absolute,OUT,-0.3V,6V,5
+Tlv702Q1,operating,OUT,,,-
+Tlv702Q1,amps,,,300mA,5
+Tlv702Q1,theta-ja,,,249.2C/W,5
+Tlv702Q1,junction,,-40C,125C,5
+Tlv702Q1,ambient,,-40C,125C,5
+Tlv702Q1,esd-hbm,,,2000V,5
+Tlv702Q1,watts,,,,-

@@ -817,8 +817,8 @@ machine Line {
 What is in it has one more stroke in its name, `cabinet3/pump`, its parts `cabinet3/pump/q3`, and that is how cables, stops and scenarios name it. `on` holds
 the link of it on which all others hang; `without`, `with` and `set` are those of a unit and count instead of what stands in its own source. Its links, joints, cables, stops and
 buses become part of the machine around it, so `check` holds every rule on every level; weight, currents, metres of cable and the price of the parts are those of all, and `check`
-adds up units, weight, cable and parts of each inner machine besides (`levels` with `--json`). Its
-scenarios stay where they are. Of its `limits` `mass` counts for itself, `ambient` has to cover that of the machine around it (J044), and for the rest those of the outermost count. `fed pump/V24` says in the inner machine that this supply comes from outside, so that it can be checked alone, too.
+adds up units, weight, cable and parts of each inner machine besides, and the current that it takes from outside at each voltage (`levels` and `takes` with `--json`). Its
+scenarios stay where they are. Of its `limits` `mass` counts for itself, `ambient` has to cover that of the machine around it (J044), `cable-drop` counts where the supply comes into it and behind (J006), and `quantity` is that of the outermost. `fed pump/V24` says in the inner machine that this supply comes from outside, so that it can be checked alone, too.
 
 **Links** do not bend. `box` and `cylinder` stand on their middle, up along z. With a `material` they are full: `aluminium`, `steel`,
 `PLA`, `PETG`, `ABS`, `ASA`. A `mass` counts instead, spread evenly. Measured values need no shapes: `mass 640g; centre 0mm 0mm 90mm;
@@ -924,8 +924,10 @@ set on it and which cable goes where; `wiring.html`, a picture of who is joined 
 `nihilo watch` moves the machine many times as fast as the clock, only to be looked at: each joint is a few numbers there, and `watch.toml` says how they are ordered about (`nihilo explain B010`).
 It proves nothing. It writes the film of each plan, `motion.csv`, and for each joint that was asked for more than its numbers were made for the second around the worst moment.
 `--against build/sim/SCENARIO/motion.csv` says how far that is from a run in full.
+`nihilo watch PLAN --judge JOINT` gives that second to this joint alone, played in full with its circuit and firmware, and says whether it passes; without a name it takes the joint that is pressed hardest (`nihilo explain B012`).
 `build/watch/machine.html` is the machine to touch, one file that needs nothing else: it keeps pace with the clock, one pulls at it, sends joints somewhere, plays the plans and presses
-the emergency stop. Whoever has no clang that compiles for WebAssembly gets the films without it, and a warning (T010).
+the emergency stop. A joint that is chosen shows its torque, speed and supply over the last seconds. `--words words.zh.csv` puts the names of the source on it in another language
+(M020). Whoever has no clang that compiles for WebAssembly gets the films without it, and a warning (T010).
 
 ## What the compiler adds
 

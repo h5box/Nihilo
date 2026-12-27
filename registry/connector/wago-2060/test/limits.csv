@@ -1,0 +1,7 @@
+# WAGO, a document without number or date
+part,what,pin,low,high,page
+Wago2060,max,P1,,9A,1
+Wago2060,max,P2,,9A,1
+Wago2060,amps,,,9A,1
+Wago2060,volts,,,63V,1
+Wago2060,ambient,,-35C,105C,1

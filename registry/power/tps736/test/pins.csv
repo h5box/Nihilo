@@ -1,0 +1,6 @@
+part,pad,name,kind
+Tps736,1,IN,power-in
+Tps736,2,GND,ground
+Tps736,3,EN,input
+Tps736,4,NR,analog
+Tps736,5,OUT,power-out

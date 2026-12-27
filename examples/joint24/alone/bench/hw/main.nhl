@@ -1,0 +1,37 @@
+// What a joint hangs on in a machine: 24 V, a bus with somebody who gives orders, and the line of the emergency stop, closed.
+use connector/jst-gh, connector/amass, world/bench-supply, world/can-node, passive
+device Bench {
+    brief "Supply, orders and a closed emergency stop for one joint"
+    net VIN 24V
+    net CANH
+    net CANL
+    net FEED
+    net STOP
+    net GND ground
+    power: Xt30Socket
+    power.PLUS -- VIN
+    power.MINUS -- GND
+    plug: Gh4
+    plug.P1 -- CANH
+    plug.P2 -- CANL
+    plug.P3 -- STOP
+    plug.P4 -- GND
+    FEED -- rline: Res(680) -- STOP
+    VIN -- cin: Cap(1uF, volts: 100V) -- GND
+    // One end of the bus; the other one is on the joint.
+    CANH -- rend: Res(120) -- CANL
+    harness {
+        source: BenchSupply
+        source.P -- VIN
+        source.N -- GND
+        line: BenchSupply
+        line.P -- FEED
+        line.N -- GND
+        hub: CanNode(fast: 5MHz)
+        hub.H -- CANH
+        hub.L -- CANL
+        hub.GND -- GND
+    }
+    limits { supply-current 20A }
+    board { size 40mm x 30mm; place power edge top; place plug edge left }
+}

@@ -1,0 +1,52 @@
+package "1.0.0"
+brief "Relay, coil 5 V 125 ohm, one contact that closes, 5 A at 30 V DC, G5Q-1A; and 1 more"
+
+use model/relay
+
+// Written by tools/parts from the tables that were read from its datasheet: Omron, 0621(0207).
+part G5q {
+    class switch
+    brief "G5Q, relay, coil 5 V 125 ohm, one contact that closes, 5 A at 30 V DC, G5Q-1A; and 1 more"
+    param coil-volts voltage
+    param pull-in voltage
+    param drop-out voltage
+    param releases voltage
+    param coil-most voltage
+    catalog "g5q.csv"
+    param operate time 10ms
+    param release time 5ms
+    param closed-ohms resistance 100mohm
+    param metal-ohms resistance 5mohm
+    param breaks current 5A
+    param breaks-volts voltage 30V
+    pin 1 COIL1 passive
+    pin 2 COM passive
+    pin 3 NO passive
+    pin 5 COIL2 passive
+    param contacts text "COM NO: COIL1 COIL2"
+    assumes "It is the worst relay of its kind: slow, hard to start and hard to stop, with the most that its contact may have. Left out: that it bounces, that a contact welds, and that a warm coil has more resistance and needs more voltage."
+    assumes "What its contacts switch is direct current with a resistive load; for alternating current the document allows other numbers, which nothing here checks, nor that some contacts want a least current, or film stays on them."
+    assumes "Two readers of its datasheet do not agree yet on the number and the revision of the document. No number of this package hangs on either."
+    assumes "The document has no inductance of the coil: 3 ms of current that goes on, times its resistance, are an estimate."
+    assumes "That of the resistance of a closed contact at most 5 mohm belong to terminals and springs is an estimate. The rest gets less with the current, as the spot grows on which it touches."
+    assumes "Where its case lies over its pads is taken for the middle, an estimate: the drawing may have it some millimetres to one side."
+    model {
+        inductor coil COIL1 COIL2 henries henries dcr coil-ohms
+        switch no COM NO ron 100mohm roff 1Gohm arc 30V
+    }
+    behavior "model/relay/relay.c" { symbol relay_model }
+    rating { amps 5A; ambient -40C..105C }
+    source {
+        maker "Omron"; datasheet "https://omronfs.omron.com/en_US/ecb/products/pdf/en-g5q.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    // No opening: its contacts are in a case of their own.
+    footprint "G5Q-1A" {
+        pad 1 tht rect 2mm x 2mm at -3.81mm 8.89mm drill 1.4mm
+        pad 2 tht oval 2mm x 2mm at -3.81mm -1.27mm drill 1.4mm
+        pad 3 tht oval 2mm x 2mm at -3.81mm -8.89mm drill 1.4mm
+        pad 5 tht oval 2mm x 2mm at 3.81mm 8.89mm drill 1.4mm
+        pin1 -5.51mm 8.89mm
+    }
+    body 10mm x 20mm x 15.8mm leads 3.4mm color "#3a3f45"
+}

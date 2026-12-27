@@ -1,0 +1,9 @@
+part,pad,name,kind
+Ncv7351,1,TXD,input
+Ncv7351,2,GND,ground
+Ncv7351,3,VCC,power-in
+Ncv7351,4,RXD,output
+Ncv7351,5,VIO,power-in
+Ncv7351,6,CANL,analog
+Ncv7351,7,CANH,analog
+Ncv7351,8,S,input

@@ -1,0 +1,14 @@
+# Texas Instruments, SBVS038, revision X, MAY 2025
+part,what,pin,low,high,page
+Tps736,absolute,EN,-0.3V,6V,4
+Tps736,absolute,IN,-0.3V,6V,4
+Tps736,operating,IN,1.7V,5.5V,4
+Tps736,absolute,NR,-0.3V,6V,4
+Tps736,absolute,OUT,-0.3V,5.5V,4
+Tps736,operating,OUT,,,-
+Tps736,amps,,,400mA,4
+Tps736,theta-ja,,,185.2C/W,4
+Tps736,junction,,-40C,125C,4
+Tps736,ambient,,-40C,125C,30
+Tps736,esd-hbm,,,2000V,4
+Tps736,watts,,,,-

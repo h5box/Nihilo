@@ -119,7 +119,7 @@ These headers are the contracts:
 | `rt/nh_model.h` | a model of a part and the runtime |
 | `rt/nh_cpu.h`, `rt/nh_cortex.h` | the model of a chip, translated code, and the core |
 | `rt/nh_circuit.h` | the scheduler and the circuit |
-| `rt/nh_bodies.h`, `rt/nh_acts.h`, `rt/nh_reduced.h`, `rt/nh_watched.h` | bodies, what happens to them, joints that are not computed in full |
+| `rt/nh_bodies.h`, `rt/nh_acts.h`, `rt/nh_reduced.h`, `rt/nh_watched.h`, `rt/nh_servo.h` | bodies, what happens to them, joints that are not computed in full |
 | `rt/nh_flash.h`, `rt/nh_net.h` | flash that a program writes, and what stations and access points agree on |
 | `rt/host.h` | the process and the operating system |
 
@@ -283,6 +283,7 @@ torque of the motor, and the bodies take their step with it.
 | `reduced` | `nh_reduced` stands for a joint whose circuit and firmware are not computed. `fit` finds its values from runs of the whole joint, `apart` how far its angles are off: put that number beside every result |
 | `watched` | `nh_watched` stands for a joint that is told angle, speed, torque, limit and stiffness, as over `firmware/joint-can`: its motor, board and firmware in 19 numbers, for watching and never for judging. Rotor, gear and friction stay with the bodies, so angle and speed that it gets are those of the shaft. `Watched::fitted` finds what no document says in full runs, `Tried` holds between what they lay. `examples/joint24/watched.json` are the numbers of that board, made and held against runs that the fit did not see by `crates/nihilo-native/tests/joint_watched.rs` |
 | `watch` | a machine to look at: bodies, joints of a few numbers, the volts behind each cable by the currents of all joints a step earlier, the time that orders need. `c/nh_watch.h` is one block of state without pointers and needs no system, so that a page can step it. It never says that anything passes; it names the joint that leaves the range of its numbers, and `nihilo watch` writes the second around that moment down for the full joint |
+| `servo` | `nh_servo` stands for a bus servo that hears a place alone, for watching and never for judging: motor, position loop and protection of its package, without the wire. What rubs in its gears depends on what presses on them, so it takes the shaft from `nh_bodies_lend` and gives it back with `nh_bodies_take`. Nothing is fitted. `examples/arm6/hub/servo.json` are the numbers of the servos of that arm, held against full runs by `crates/nihilo-native/tests/servo_watched.rs` |
 | `identify` | stiffness, damping, friction, rotor and delay of each joint from a record of commands and angles, each with an uncertainty. The tests find every value within four times that |
 | `film` | a page that plays a motion and loads nothing. `Film::dress` gives a link the shapes of its solids, by their numbers in `Film::shapes`: each is there once |
 

@@ -132,6 +132,14 @@ impl Check {
         let numbers = nihilo_check::numbers(m);
         result["feeds"] =
             (numbers.feeds.iter()).map(|f| json!({ "from": f.from, "amps": f.amps, "units": f.units, "silent": f.silent })).collect();
+        let takes = |of: &str| -> Vec<Value> {
+            let all = numbers.inlets.iter().filter(|x| x.of == of);
+            all.map(|x| json!({ "volts": x.volts, "amps": x.amps, "silent": x.silent })).collect()
+        };
+        result["takes"] = takes("").into();
+        for l in result["levels"].as_array_mut().into_iter().flatten() {
+            l["takes"] = takes(l["name"].as_str().unwrap_or_default()).into();
+        }
         result["holds"] = numbers
             .holds
             .iter()
@@ -406,6 +414,24 @@ pub fn told(n: &nihilo_check::Numbers) -> String {
             true => writeln!(s),
             false => writeln!(s, ", not counting {}", in_short(&f.silent)),
         };
+    }
+    let mut lines: Vec<(String, Vec<String>)> = Vec::new();
+    for x in &n.inlets {
+        let verb = if x.amps < 0.0 { "gives" } else { "takes" };
+        let at = x.volts.map_or(String::new(), |v| format!(" at {}", format_si(v, Unit::Volt)));
+        let way = if x.amps < 0.0 { "to" } else { "from" };
+        let mut text = format!("{verb} at most {}{at} {way} what is around it", format_si(x.amps.abs(), Unit::Ampere));
+        if !x.silent.is_empty() {
+            let _ = write!(text, ", not counting {}", in_short(&x.silent));
+        }
+        let name = if x.of.is_empty() { "all of it".to_string() } else { x.of.clone() };
+        match lines.iter_mut().find(|(of, _)| *of == text) {
+            Some((_, names)) => names.push(name),
+            None => lines.push((text, vec![name])),
+        }
+    }
+    for (text, names) in lines {
+        let _ = writeln!(s, "  {}{} {text}", in_short(&names), if names.len() > 1 { ": each" } else { "" });
     }
     for h in &n.holds {
         let _ = write!(s, "  {} has to hold {} in its hardest pose", h.joint, format_si(h.torque, h.unit));

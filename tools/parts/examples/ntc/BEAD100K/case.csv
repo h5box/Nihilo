@@ -1,0 +1,8 @@
+case,item,least,typical,most,unit,page
+bead,pads,-,2,-,x,2
+bead,pitch,-,2.5,-,mm,2
+bead,body_across,-,1.2,-,mm,2
+bead,body_along,-,1.2,-,mm,2
+bead,height,-,3.5,-,mm,2
+bead,lead_width,-,0.3,-,mm,2
+bead,leads_down,-,50,-,mm,2

@@ -1,0 +1,17 @@
+# Texas Instruments, SLOS263Y, revision Y, AUGUST 2023
+part,what,pin,low,high,page
+Lmv324,absolute,IN1N,-0.2V,5.7V,5
+Lmv324,absolute,IN1P,-0.2V,5.7V,5
+Lmv324,absolute,VCC,,5.5V,5
+Lmv324,operating,VCC,2.7V,5.5V,5
+Lmv324,absolute,IN2P,-0.2V,5.7V,5
+Lmv324,absolute,IN2N,-0.2V,5.7V,5
+Lmv324,absolute,IN3N,-0.2V,5.7V,5
+Lmv324,absolute,IN3P,-0.2V,5.7V,5
+Lmv324,absolute,IN4P,-0.2V,5.7V,5
+Lmv324,absolute,IN4N,-0.2V,5.7V,5
+Lmv324,theta-ja,,,102.1C/W,5
+Lmv324,junction,,,150C,5
+Lmv324,ambient,,-40C,125C,5
+Lmv324,esd-hbm,,,2000V,5
+Lmv324,watts,,,,-

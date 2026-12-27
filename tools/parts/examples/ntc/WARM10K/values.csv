@@ -1,0 +1,15 @@
+part,item,least,typical,most,condition,page
+WARM10K-F,resistance,-,10kohm,-,t=25C,1
+all,tolerance,-1%,-,1%,-,1
+WARM10K-F,beta,-,3435K,-,between=25C/85C,1
+all,beta_tolerance,-1%,-,1%,-,1
+WARM10K-F,ratio,-,336.7kohm,-,t=-40C,2
+WARM10K-F,ratio,-,97.04kohm,-,t=-20C,2
+WARM10K-F,ratio,-,32.65kohm,-,t=0C,2
+WARM10K-F,ratio,-,10kohm,-,t=25C,2
+WARM10K-F,ratio,-,3.603kohm,-,t=50C,2
+WARM10K-F,ratio,-,1.482kohm,-,t=75C,2
+WARM10K-F,ratio,-,0.6802kohm,-,t=100C,2
+WARM10K-F,ratio,-,0.3419kohm,-,t=125C,2
+all,dissipation,-,1mW/C,-,-,1
+all,time_constant,-,8s,-,-,1

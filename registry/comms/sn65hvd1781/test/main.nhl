@@ -1,0 +1,104 @@
+// Who has the word is heard by the others; the driver at the resistance of the standard.
+use passive
+use world/bench-supply
+use world/bench-parts
+use world/serial-node
+use comms/sn65hvd1781
+
+device Test {
+    net V5 5V
+    net GND ground
+    net PA
+    net PB
+    net LA
+    net LB
+    net TALKS
+    net IDLEA
+    net IDLEB
+    net HEARD
+    PA -- end1: Res(120) -- PB
+    PA -- end2: Res(120) -- PB
+    V5 -- up: Res(470) -- PA
+    PB -- down: Res(470) -- GND
+    IDLEA -- end3: Res(120) -- IDLEB
+    net DE1
+    net TX1
+    net RX1
+    u1: Sn65hvd1781
+    u1.VCC -- V5
+    u1.GND -- GND
+    u1.A -- PA
+    u1.B -- PB
+    u1.RE -- GND
+    u1.DE -- DE1
+    u1.D -- TX1
+    u1.R -- RX1
+    load: Sn65hvd1781
+    load.VCC -- V5
+    load.GND -- GND
+    load.A -- LA
+    load.B -- LB
+    load.RE -- GND
+    load.DE -- V5
+    load.D -- TALKS
+    load.R -- tl: TestPoint
+    idle: Sn65hvd1781
+    idle.VCC -- V5
+    idle.GND -- GND
+    idle.A -- IDLEA
+    idle.B -- IDLEB
+    idle.RE -- GND
+    idle.DE -- GND
+    idle.D -- GND
+    idle.R -- HEARD
+    harness {
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        half: BenchOhms(54ohm)
+        half.A -- LA
+        half.B -- LB
+        pair: PairNode(1000000baud)
+        pair.A -- PA
+        pair.B -- PB
+        pair.GND -- GND
+        d1: BenchSupply
+        d1.P -- DE1
+        d1.N -- GND
+        n1: SerialNode(1000000baud, volts: 5V)
+        n1.GND -- GND
+        n1.TX -- TX1
+        n1.RX -- RX1
+        talks: BenchSupply
+        talks.P -- TALKS
+        talks.N -- GND
+    }
+    board { test-points none }
+}
+
+// Characters of the pair to everybody, and back from each that has the word.
+scenario talks for 6ms {
+    at 0s { set s5.volts 5V }
+    at 0s set d1.volts 0V
+    at 0s set talks.volts 5V
+    at 1ms send pair "all"
+    at 2ms set d1.volts 5V
+    at 2.5ms send n1 "a1"
+    at 4ms set d1.volts 0V
+    expect pair "a1" by 3ms
+    expect n1 "all" by 2ms
+    expect pair never "?"
+}
+
+// The driver at 54 ohm, both ways, and what a bus says that nobody drives.
+scenario levels for 4ms {
+    at 0s { set s5.volts 5V }
+    at 0s set d1.volts 0V
+    at 0s set talks.volts 5V
+    at 2ms set talks.volts 0V
+    expect volts LA 3.4V..3.6V from 1ms to 2ms
+    expect volts LA 1.4V..1.6V from 2.5ms
+    expect volts LB 1.4V..1.6V from 1ms to 2ms
+    expect volts LB 3.4V..3.6V from 2.5ms
+    expect volts HEARD 4.5V.. from 1ms
+}

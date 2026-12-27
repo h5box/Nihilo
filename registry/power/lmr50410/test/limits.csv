@@ -1,0 +1,15 @@
+# Texas Instruments, SLUSDW3A, revision A, NOVEMBER 2020
+part,what,pin,low,high,page
+Lmr50410,absolute,CB,,,-
+Lmr50410,over-supply,CB,,5.5V,4
+Lmr50410,absolute,FB,-0.3V,5.5V,4
+Lmr50410,absolute,EN,-0.3V,,4
+Lmr50410,over-supply,EN,,0.3V,4
+Lmr50410,absolute,VIN,-0.3V,38V,4
+Lmr50410,operating,VIN,4V,36V,4
+Lmr50410,amps,,,1A,4
+Lmr50410,theta-ja,,,173C/W,4
+Lmr50410,junction,,-40C,150C,4
+Lmr50410,ambient,,-40C,150C,28
+Lmr50410,esd-hbm,,,2500V,4
+Lmr50410,watts,,,,-

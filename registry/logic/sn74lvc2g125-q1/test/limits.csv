@@ -1,0 +1,17 @@
+# Texas Instruments, SCES559C, revision C, March 2011
+part,what,pin,low,high,page
+Sn74lvc2g125Q1,absolute,1OE,-0.5V,6.5V,2
+Sn74lvc2g125Q1,absolute,1A,-0.5V,6.5V,2
+Sn74lvc2g125Q1,absolute,2Y,-0.5V,6.5V,2
+Sn74lvc2g125Q1,over-supply,2Y,,0.5V,2
+Sn74lvc2g125Q1,max,2Y,,24mA,3
+Sn74lvc2g125Q1,absolute,2A,-0.5V,6.5V,2
+Sn74lvc2g125Q1,absolute,1Y,-0.5V,6.5V,2
+Sn74lvc2g125Q1,over-supply,1Y,,0.5V,2
+Sn74lvc2g125Q1,max,1Y,,24mA,3
+Sn74lvc2g125Q1,absolute,2OE,-0.5V,6.5V,2
+Sn74lvc2g125Q1,absolute,VCC,-0.5V,6.5V,2
+Sn74lvc2g125Q1,operating,VCC,1.65V,5.5V,3
+Sn74lvc2g125Q1,theta-ja,,,227C/W,2
+Sn74lvc2g125Q1,ambient,,-40C,85C,3
+Sn74lvc2g125Q1,watts,,,,-

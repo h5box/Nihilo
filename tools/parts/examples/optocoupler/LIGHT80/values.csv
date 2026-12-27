@@ -1,0 +1,26 @@
+part,item,least,typical,most,condition,page
+all,channels,-,1x,-,-,1
+all,output,-,transistor,-,-,1
+LIGHT80-B,transfer,130%,-,260%,if=5mA vce=5V,3
+LIGHT80-C,transfer,200%,-,400%,if=5mA vce=5V,3
+all,light_voltage,-,1.2V,1.4V,if=20mA,3
+all,light_curve,-,1.05V,-,if=1mA,4
+all,light_curve,-,1.13V,-,if=5mA,4
+all,light_curve,-,1.21V,-,if=20mA,4
+all,light_reverse,-,-,6V,-,2
+all,saturation,-,0.1V,0.2V,if=20mA ic=1mA,3
+all,dark_current,-,1nA,100nA,vce=20V,3
+all,rise_time,-,4us,18us,rl=100ohm,3
+all,fall_time,-,3us,18us,rl=100ohm,3
+all,fall_time_weak,-,80us,-,-,5
+all,isolation,-,3750V,-,-,2
+all,transfer_over_current,-,0.5x,-,if=1mA,4
+all,transfer_over_current,-,0.7x,-,if=2mA,4
+all,transfer_over_current,-,1.2x,-,if=10mA,4
+all,transfer_over_current,-,1.25x,-,if=20mA,4
+all,transfer_over_current,-,0.8x,-,if=50mA,4
+all,transfer_over_temperature,-,1.03x,-,t=-40C,4
+all,transfer_over_temperature,-,1.05x,-,t=0C,4
+all,transfer_over_temperature,-,0.88x,-,t=50C,4
+all,transfer_over_temperature,-,0.76x,-,t=75C,4
+all,transfer_over_temperature,-,0.63x,-,t=100C,4
