@@ -1,0 +1,10 @@
+- Combined SLOS068AB datasheet covers LM158/258/358/2904 families; limits and values are for LM2904B/LM2904BA (other SOIC-8 parts in source.csv differ in supply max 26/30 V and ESD 500 V).
+- V- is marked power-in (Table 4-1 names it V-, usable as negative supply or ground); supply limits VS = V+ - V- are written at V+.
+- amps is - (Table 5.1 lists short-circuit duration Unlimited at TA <= 25 C, VS <= 15 V, no continuous current limit); IO in Table 5.6 is 20/30 mA source, 10/20 mA sink at 25 C.
+- Differential input voltage VID abs max is -32 to 32 V (Table 5.1). Section 7.3 notes inputs >0.3 V below V- require current limiting to 1 mA.
+- offset differs: LM2904BIDR 0.3 typ / 3.0 max mV (4 max hot); LM2904BAIDR 2.0 max mV, no typ (3.0 max hot). Signs dropped from +- per rule 4.
+- bias_current is printed negative (-10 typ, -35 max nA at 25 C; -50 max nA hot); signs dropped per rule 9.
+- gain: Table 5.6 gives 70/140 V/mV at 25 C and 35 V/mV min over -40 to 125 C (written in V/V; least=35000, typ=140000 per rule 6c).
+- swing_high has no RL row (IOUT = 50 uA used: 1.35/1.42 V; 1 mA is 1.4/1.48 V, 5 mA is 1.5/1.61 V). swing_low has rl=- (50 uA: 100/150 mV; 1 mA: 0.75/1 V) and rl=..10kohm (5/20 mV, -40..125 C).
+- supply_current is per amplifier (one); VS = 5 V row gives 300 typ / 460 max uA (-40..125 C); VS = 36 V row gives 800 max uA.
+- Obsolete LM358D and .A/.B/G3/G4 variants omitted from source.csv; LM2904QDR (marked 2904Q1) is absent from p. 1 table. D0008A controlling dimensions are in inches (printed [mm] copied).

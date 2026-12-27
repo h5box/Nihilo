@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS7A25 300-mA, 18-V, Ultra-Low IQ, Low-Dropout Linear Voltage Regulator With Power-Good",,,,,1
+document,SBVS372C,,,,,1
+revision,C,,,,,1
+date,DECEMBER 2018-REVISED DECEMBER 2022,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps7a25.pdf,,,,,-
+sha256,2a155d346aee934461ad3f6660ce4b4e2d66ee09932524f86d131252aeaa1aca,,,,,-
+pages,37,,,,,-
+number,TPS7A2533DRVR,WSON-6,-40C..125C,reel 3000,-,29
+number,TPS7A2501DRVR,WSON-6,-40C..125C,reel 3000,output_voltage=1.24V..17.66V,29

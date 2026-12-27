@@ -1,0 +1,9 @@
+- Pin 1 is printed as OUT (not 1OUT) in both Figure 5-3 and Table 5-3 (p. 4); Table 5-3 also includes unnumbered 3/4 SHDN and 1/2 SHDN rows left over from LMV324S.
+- LMV324ID and LMV324QD are marked Obsolete with no packing quantity (p. 23); .A, E4, and G4 plating variants and TSSOP (PW) options are excluded.
+- No continuous output current rating (amps) or power dissipation (watts) is given; output short-circuit duration to ground is Unlimited at TA <= 25 C and VCC <= 5.5 V, while shorts to VCC can damage the part.
+- bias_current (11 nA typ, 250 nA max at 25 C) is taken from Table 6.7 (2.7 V, p. 6); Table 6.8 (5 V, p. 7) lists 15 nA typ, 250 nA max at 25 C and 500 nA max over -40 to 125 C.
+- common_low/common_high: TI prints guaranteed bounds 0 V (lower) in MIN and 1.7 V / 4 V (upper, VCC+ - 1 V) in MAX, with typical -0.2 V and 1.9 V / 4.2 V (VCC+ - 0.8 V); ordered by value as common_low (-0.2 typ, 0 most) and common_high (-1 least, -0.8 typ) so least <= typical <= most.
+- swing_low (rl=10kohm): typical 60 mV is from 2.7 V (p. 6; 65 mV at 5 V, p. 7) and max 280 mV is from 5 V over -40 to 125 C (p. 7; 180 mV at 25 C). swing_high is printed as VOH min below VCC+, so 200 mV (10 kohm) and 400 mV (2 kohm) over temp are placed in most.
+- supply_current: typical 260 uA is from 2.7 V (p. 6; 410 uA at 5 V, p. 7) and max 1160 uA is from 5 V over -40 to 125 C (p. 7; 680 uA max at 2.7 V 25 C, 830 uA max at 5 V 25 C). Both tables label it LMV324I (all four amplifiers).
+- Rev X (May 2020) changed typical IOS on p. 7 from 60 mA sourcing / 160 mA sinking to 40 mA / 40 mA, but Figures 6-17 and 6-18 (p. 10) still show ~170 mA sink and ~80 mA source at 5 V, 25 C.
+- load_capacitance and output_ohms appear only as curves (Fig. 6-7 p. 9, Fig. 6-25 p. 12); gain, short_source, short_sink, and slew appear only in Table 6.8 (5 V, p. 7).

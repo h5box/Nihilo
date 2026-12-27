@@ -1,0 +1,7 @@
+- `source.csv`: official Torex `ETR0305_004b` datasheet served by LCSC for `C5446` (`torexsemi.com` is on the skip list); no revision or date printed.
+- `limits.csv` `amps`/`watts`: p.5 `E-2` prints `IOUTMAX` min `200mA` for `3.3V` (`500mA` abs max on p.3 with `*IOUT=Pd/(VIN-VOUT)`); `Pd = 250mW` for `SOT-23` at `Ta=25C`. `VIN` abs max prints `7.0V` with no lower bound.
+- `values.csv` `current_limit`: p.5 `E-6` prints `Ishort` = `100mA` typ (single current-limit value, placed in `current_limit` per forms.md).
+- `values.csv` `quiescent_current`: p.4 writes condition `VCE=VIN` (likely copied from an enable-pin series; 3-pin XC6206 has no CE pin).
+- `values.csv` `reverse`: p.3 block diagram shows a parasitic diode from `VOUT` to `VIN`.
+- `values.csv` `input_capacitor`/`output_capacitor`: p.1 Typical Application Circuit shows `1.0uF` ceramic on both `VIN` and `VOUT`; no minimum is stated.
+- `case.csv`: p.13 SOT-23 outline gives `2.8±0.2` span, `1.6+0.2/-0.1` body across, `2.9±0.2` body along, `1.1±0.1` height, `0.4+0.1/-0.05` lead width, `0.2min` lead length, `(0.95)` pitch. No land pattern is printed for SOT-23 (p.14 only covers USP-6B).

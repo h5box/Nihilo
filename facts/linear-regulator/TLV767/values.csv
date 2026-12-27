@@ -1,0 +1,46 @@
+part,item,least,typical,most,unit,condition,page
+TLV76733DRVR,output_voltage,-,3.3,-,V,-,25
+TLV76701DRVR,output_voltage,-,-,-,-,-,-
+all,output_tolerance,-1,-,1,%,; TJ=-40C..125C VIN>=3.0V IOUT=1mA..1A,6
+TLV76733DRVR,reference_voltage,-,-,-,-,-,-
+TLV76701DRVR,reference_voltage,-,0.8,-,V,-,6
+TLV76733DRVR,adjust_current,-,-,-,-,-,-
+TLV76701DRVR,adjust_current,-,10,50,nA,; VFB=1V,6
+TLV76733DRVR,adjust_range,-,-,-,-,-,-
+TLV76701DRVR,adjust_range,0.8,-,14.6,V,-,5
+all,dropout,-,0.9,1.4,V,iout=1A; VIN>=3.0V DRV package,6
+all,dropout,-,0.8,1.3,V,iout=800mA; 2.5V<=VIN<3.0V,6
+all,current_limit,1.1,-,1.6,A,; VIN>=3.0V VOUT=0.9xVOUT(NOM),6
+all,short_current,150,250,350,mA,; VOUT=0V DRV package,6
+TLV76733DRVR,quiescent_current,-,60,95,uA,iout=0mA,6
+TLV76701DRVR,quiescent_current,-,50,80,uA,iout=0mA,6
+all,loaded_current,-,-,-,-,iout=-,-
+all,shutdown_current,-,1.5,3,uA,; VEN<=0.4V VIN=16V,6
+all,line_regulation,-,-,0.02,%/V,vin=vout+1.5V..16V; IOUT=10mA,6
+all,load_regulation,-,0.1,0.5,%/A,iout=1mA..1A; VIN>=3.0V,6
+all,startup_time,-,500,-,us,-,1
+all,input_capacitor,-,1,-,uF,-,5
+all,output_capacitor,1,2.2,220,uF,-,5
+all,output_esr,2,-,500,mohm,-,5
+all,discharge_ohms,-,-,-,-,-,-
+all,reverse,-,diode,-,-,-,19
+all,enable_high,1.2,-,-,V,; 2.5V<=VIN<=16V,6
+all,enable_low,-,-,0.4,V,; 2.5V<=VIN<=16V,6
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
+all,enable_active,-,high,-,-,-,4
+all,enable_open,-,on,-,-,-,4
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,-,-,-,-,-
+all,lockout_rise,-,2.2,2.4,V,-,6
+all,lockout_fall,1.9,-,-,V,-,7
+all,lockout_hysteresis,-,130,-,mV,-,6
+all,theta_jb,-,40.8,-,C/W,-,6
+all,theta_jc_bottom,-,18.9,-,C/W,-,6
+all,junction_most,-,-,150,C,-,5
+all,shutdown_temperature,-,180,-,C,-,7
+all,shutdown_release,-,160,-,C,-,7
+all,shutdown_hysteresis,-,-,-,-,-,-
+TLV76733DRVR,counts_from,-,IN,-,-,pin=OUT,5
+TLV76733DRVR,counts_from,-,IN,-,-,pin=SNS,5
+all,counts_from,-,IN,-,-,pin=OUT,5

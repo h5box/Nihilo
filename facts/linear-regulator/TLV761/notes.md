@@ -1,0 +1,10 @@
+- `source.csv`: `.A` plating variants, `KVU` (TO-252) parts, and obsolete preproduction `PTLV76118DCYR` (no packing qty) are omitted.
+- `pins.csv`: cooling tab is named `Tab` in Table 4-1 (p.3) and `4` on `DCY0004A` (p.25); recorded as `EP`, `OUT`, `power-out`.
+- `limits.csv` `amps`: `1 A` for `VIN >= 3 V`; limited to `0.8 A` for `2.5 V <= VIN < 3 V` (p.4 §5.3).
+- `limits.csv` `absolute OUT`: `VIN + 0.3 V or 18 V (whichever is smaller)`, recorded as `absolute 18V` plus `over-supply 0.3V` (`counts_from=IN`).
+- `limits.csv` `junction`: §5.3 gives `-40..125C`, while §5.1 abs max `Operating junction` is `-50..150C`.
+- `values.csv` `output_tolerance`: `-1.75..1.75%` covers `VOUT <= 9.0V, 1mA..1A, -40..125C`; `TJ=25C` is `-1..1%` (p.5).
+- `values.csv` `quiescent_current`: §5.5 gives `65 uA` typ (`100 uA` max), whereas p.1 Features states `60 uA` typ.
+- `values.csv` `shutdown_current` (`1.5 uA`) and `startup_time` (`500 us`, soft-start) appear only on p.1, not in §5.5; TLV761 has no EN pin.
+- `values.csv` `discharge_ohms`: `-`; §5.5 gives `IPULLDOWN = 0.7..1.1 mA` (`VIN=1.8V, VOUT=2.5V`), not ohms.
+- `values.csv` capacitors: §5.3 footnote (1) requires `0.47 uF` eff. min on `OUT` (`1..220 uF`, `2.2 uF` nom); `IN` is optional (`0.47 uF` eff. min rec., `1 uF` nom).

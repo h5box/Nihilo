@@ -1,0 +1,8 @@
+- `source.csv`: `TPS7A2533DRVR` is fixed 3.3V (pin 2 `NC`), `TPS7A2501DRVR` is adjustable (pin 2 `FB`). p.1 Features prints adjustable range `1.24 V to 17.66 V` whereas p.3 Description prints `1.24 V to 17.64 V`.
+- `pins.csv`: thermal pad (labeled `7` on `DRV0006A`, p.34) is written `EP` per forms.md §3; p.3 allows grounding or floating (ground recommended for best thermal performance).
+- `limits.csv`: `OUT` abs max for adjustable version is `min(VIN + 0.3 V, 20 V)` (p.4 footnote 3), recorded as `over-supply 0.3V` from `IN`. `max PG` uses `IPG-SINK = 500uA` test current from `VOL(PG)` on p.6.
+- `values.csv` `reference_voltage`: `1.228/1.24/1.252 V` comes from `Output voltage accuracy (Adjustable version, VOUT=VFB)` on p.6.
+- `values.csv` `line_regulation`: p.6 specifies `(VOUT(nom) + 0.5V or 2.4V) <= VIN <= 18V` (whichever is greater).
+- `values.csv` `dropout`: p.6 footnote 2 states `VDO` is not measured for fixed-output versions when `VOUT <= 2.5V`.
+- `values.csv` `reverse`: p.19 Fig.9-1 draws an internal body diode from OUT to IN and warns reverse current is not limited.
+- `case.csv`: `DRV0006A` (p.34) is leadless `WSON-6` (`2.0x2.0 mm`), so `span` equals `body_across` (`1.9..2.1 mm`). Terminal `lead_length` is `0.2..0.3 mm` (horizontal) and `lead_width` is `0.25..0.35 mm` (vertical).

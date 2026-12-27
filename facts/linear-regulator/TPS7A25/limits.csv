@@ -1,0 +1,16 @@
+part,what,pin,low,high,page
+all,amps,,-,300mA,5
+all,absolute,IN,-0.3V,20V,4
+all,absolute,EN,-0.3V,20V,4
+all,absolute,PG,-0.3V,20V,4
+TPS7A2533DRVR,absolute,OUT,-0.3V,5.5V,4
+TPS7A2501DRVR,absolute,OUT,-0.3V,-,4
+TPS7A2501DRVR,over-supply,OUT,-,0.3V,4
+TPS7A2501DRVR,absolute,FB,-0.3V,5.5V,4
+all,operating,IN,2.4V,18V,5
+all,max,PG,-,500uA,6
+all,watts,,-,-,-
+all,theta-ja,,-,73.3C/W,5
+all,junction,,-40C,125C,5
+all,ambient,,-40C,125C,29
+all,esd-hbm,,-,2000V,4
