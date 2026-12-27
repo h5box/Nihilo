@@ -24,8 +24,8 @@ gets it to files that one may order. It is reached when
 5. of the seven boards on which the router fails most, laid out twice each, twelve of the fourteen runs are complete: all fourteen are, on the 26th (six the day before);
 6. a second of `examples/arm6` takes a tenth of what it takes today, about 200 seconds of one processor;
 7. the first answers of a real Arm chip: an RP2040 on a small board gave them on 26 December, and ours has taken them over ([docs/TRUTH.md](../docs/TRUTH.md)): done;
-8. a finished board becomes one part of something larger, and the program makes it so by itself: boards without a motor by 28 December, `examples/arm6` as fast as the
-   clock by the 31st: [small.md](small.md) (wish of the owner, 26 December);
+8. a finished board becomes one part of something larger, and the program makes it so by itself: boards without a motor by 28 December. Whatever has
+   a motor is watched with joints of a few numbers, faster than the clock, and judged one joint at a time in full: [small.md](small.md) (wishes of the owner, 26 and 27 December);
 9. a cheap Arm chip made for motors, the AT32M412, and the AT32M416 beside it, which has CAN FD: one can design with them by 28 December, and by the 29th the
    motor library of their maker, untouched, turns a motor in the simulator (wish of the owner, 26 December). No such chip is at hand: the maker's own programs are the witness: done on the 27th;
 10. one command makes the page on which a device can be tried, as [page](page/README.md) was made by hand for two of them: its form, its button, screen, lamp and sound, in the pace of the
