@@ -1848,7 +1848,7 @@ A promise of which the full runs say now that it is kept and now that it is not 
 
 How far a number in a text goes with one step of a converter hangs on the program: one of 10 bits behind a divider may print a step as 4 mV. So if only such numbers are still
 wrong, the scenario is played in full twice more, with every reading one step higher and one step lower, and what these two print counts as well. That holds for numbers in
-texts and for nothing else, no moment, no promise and no frame, and `nihilo small` writes which scenarios needed it.
+texts and in frames, of a device with a `bridge` port only before its first pulse, and for nothing else, no moment and no promise, and `nihilo small` writes which scenarios needed it.
 
 A number in a text or a frame may be another one only after a converter has told another one. A frame of a bus that a computer shows as text, `181##1000F`, has
 numbers as bytes, and nobody says which they are: what differs without a gap is taken for one. The displays are looked at every 20 ms. A picture may come one look

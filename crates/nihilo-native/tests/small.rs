@@ -311,6 +311,20 @@ fn a_converter_may_be_one_step_off_and_not_two() {
     // That holds for numbers in a text and not for readings.
     assert_eq!(judged(&off(2), &[off(1)]), (false, false));
     assert_eq!(judged(&off(1), &[off(1)]), (true, false));
+    // In a frame nobody says of how much a number is one: here a step of the converter is two.
+    let framed = |by: u32, bytes: &str| {
+        let mut run = off(by);
+        *run.nodes[0].consoles.get_mut("term").unwrap() = lines.replace(line, &format!("181##1{bytes}"));
+        run
+    };
+    let (full, small) = (framed(0, "5E09"), framed(1, "6009"));
+    let judged = |beside: &[SimReport]| {
+        let a = small::judged(&d, &Runs { full: &full, small: &small, fine: None, later: &[], beside, quiet: None });
+        (a.wrong.is_empty(), a.by_a_step)
+    };
+    assert_eq!(judged(&[]), (false, false));
+    assert_eq!(judged(&[framed(1, "5F09")]), (true, true));
+    assert_eq!(judged(&[framed(1, "5C09")]), (false, false));
     // Behind it nothing comes later either, but behind a number that is a character longer.
     let from = lines.lines().position(|l| l == line).unwrap();
     let later = |mut run: SimReport| {
@@ -672,8 +686,8 @@ fn a_bridge_begins_and_stops() {
     }
 }
 
-/// The runs without noise in full and in the small form, and those in full that measure.
-fn quiet_runs(full: &Image, form: &Image, d: &Design, sc: &Scenario) -> (Vec<(SimReport, SimReport)>, Vec<SimReport>) {
+/// The runs without noise in full and in the small form, those in full that measure, and those whose readings are a step beside.
+fn quiet_runs(full: &Image, form: &Image, d: &Design, sc: &Scenario) -> (Vec<(SimReport, SimReport)>, [Vec<SimReport>; 2]) {
     let sc = small::quiet(d, sc);
     std::thread::scope(|s| {
         let moments: Vec<Scenario> = [sc.clone()].into_iter().chain(small::later(&sc)).collect();
@@ -689,8 +703,10 @@ fn quiet_runs(full: &Image, form: &Image, d: &Design, sc: &Scenario) -> (Vec<(Si
             })
             .collect();
         let measure: Vec<_> = small::measuring(&sc).into_iter().map(|sc| s.spawn(move || play(full, d, &sc))).collect();
+        let sc = &sc;
+        let beside: Vec<_> = [1, -1].map(|by| s.spawn(move || played(full, d, sc, Fidelity::Fast, by))).into();
         let runs = pairs.into_iter().map(|[a, b]| (a.join().unwrap(), b.join().unwrap())).collect();
-        (runs, measure.into_iter().map(|r| r.join().unwrap()).collect())
+        (runs, [measure, beside].map(|all| all.into_iter().map(|r| r.join().unwrap()).collect()))
     })
 }
 
@@ -767,7 +783,7 @@ fn a_joint_turns_as_in_full() {
                     (first.map(|r| r.join().unwrap()), later.into_iter().map(done).collect::<Vec<_>>())
                 });
                 let ([whole, fine, small], later) = &runs;
-                let (quiet, measure) = quiet_runs(full, form, d, sc);
+                let (quiet, [measure, hushed]) = quiet_runs(full, form, d, sc);
                 noise_is_the_same([whole, small], [&quiet[0].0, &quiet[0].1]);
                 // As `nihilo small` judges it.
                 let judged = |small| {
@@ -779,7 +795,7 @@ fn a_joint_turns_as_in_full() {
                             fine: Some(fine),
                             later,
                             beside: &[],
-                            quiet: Some(Quiet { runs: &quiet, measure: &measure }),
+                            quiet: Some(Quiet { runs: &quiet, measure: &measure, beside: &hushed }),
                         },
                     )
                 };
@@ -1039,13 +1055,14 @@ fn spoilt_joints_are_refused() {
         let moments = |sc: &Scenario| -> Vec<Scenario> { [sc.clone()].into_iter().chain(small::later(sc)).collect() };
         let hushed = small::quiet(&d, sc);
         let as_played = || moments(sc).into_iter().chain(moments(&hushed));
-        let mut jobs: Vec<(&Image, &Design, Scenario)> = Vec::new();
-        as_played().chain(small::measuring(&hushed)).for_each(|sc| jobs.push((&full, &d, sc)));
+        let mut jobs: Vec<(&Image, &Design, Scenario, i8)> = Vec::new();
+        as_played().chain(small::measuring(&hushed)).for_each(|sc| jobs.push((&full, &d, sc, 0)));
+        [1, -1].into_iter().for_each(|by| jobs.push((&full, &d, hushed.clone(), by)));
         for s in &spoilt {
             for mut sc in as_played() {
                 let last = sc.steps.iter().map(|s| s.at).fold(0.0, f64::max);
                 sc.steps.iter_mut().filter(|s| s.at == last).for_each(|step| step.at += s.late);
-                jobs.push((&s.form, &s.d, sc));
+                jobs.push((&s.form, &s.d, sc, 0));
             }
         }
         // Each thread takes the next one.
@@ -1055,8 +1072,8 @@ fn spoilt_joints_are_refused() {
                 threads.spawn(|| {
                     loop {
                         let i = next.fetch_add(1, Ordering::Relaxed);
-                        let Some((image, d, sc)) = jobs.get(i) else { return };
-                        let r = play(image, d, sc);
+                        let Some((image, d, sc, by)) = jobs.get(i) else { return };
+                        let r = played(image, d, sc, Fidelity::Fast, *by);
                         done.lock().unwrap()[i] = Some(r);
                     }
                 });
@@ -1064,10 +1081,10 @@ fn spoilt_joints_are_refused() {
         });
         let runs: Vec<SimReport> = done.into_inner().unwrap().into_iter().map(Option::unwrap).collect();
         for (i, s) in spoilt.iter().enumerate() {
-            let own = &runs[12 + 8 * i..][..8];
+            let own = &runs[14 + 8 * i..][..8];
             let pairs = |a: &[SimReport], b: &[SimReport]| a.iter().cloned().zip(b.iter().cloned()).collect::<Vec<_>>();
             let (loud, quiet) = (pairs(&runs[1..4], &own[1..4]), pairs(&runs[4..8], &own[4..]));
-            let quiet = Some(Quiet { runs: &quiet, measure: &runs[8..12] });
+            let quiet = Some(Quiet { runs: &quiet, measure: &runs[8..12], beside: &runs[12..14] });
             let a = small::judged(&d, &Runs { full: &runs[0], small: &own[0], fine: None, later: &loud, beside: &[], quiet });
             println!("{name}, {}: {:?}\n    {:#?}", s.name, a.measured, a.wrong);
             assert_eq!(a.wrong.iter().any(|w| w.starts_with(why)), s.name != "nothing", "{name}, {}: {:#?}", s.name, a.wrong);

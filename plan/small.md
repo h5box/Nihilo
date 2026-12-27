@@ -153,6 +153,10 @@ was touched; three mistakes were repaired:
 - Neighbouring bytes of a frame that differ were taken for one number even where they are a position and a speed, and the sign of the second then hid how far off the first was. More than
   four bytes are now held word by word. That refuses more.
 
+And one rule goes further than it did: how far a step of a converter may move a number, two full runs say in which each reading is a step higher or lower. That held for texts and
+not for frames, where a number had to be within 1. The supply in a frame of `joint24` counts 10 mV, a step of its converter is 12.7 mV, and 24 V lie at the edge between two: 2398 in full,
+2400 in the small form, 0.1 mV apart at the pin. So these two runs count for frames as well, with a bridge only before its first pulse. All spoilt forms are still refused.
+
 "Twice" and "one step" were written down before anybody had seen a run without noise. If one of the seven spoilt forms gets through, this comparison is void and the small form of
 `joint24` counts as not proven. It is not changed once more: what is red then is told as red.
 
