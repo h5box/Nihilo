@@ -287,46 +287,46 @@ diode/PMEG3020ER,source.csv,"PMEG3020ER,115",corrected
 diode/PMEG3020ER,source.csv,"PMEG2010ER,115",corrected
 diode/RB521S30,values.csv,surge_time,confirmed
 diode/SS34,values.csv,amps_temperature,confirmed
-step-down/AP64350,source.csv,revision,
-step-down/AP64350,source.csv,AP64351SP-13,
-step-down/AP64350,pins.csv,AP64351SP-13: pad 4,
-step-down/AP64350,limits.csv,AP64351SP-13: absolute,
-step-down/AP64350,values.csv,AP64351SP-13: frequency,
-step-down/AP64350,values.csv,AP64351SP-13: frequency_range,
-step-down/AP64350,values.csv,AP64351SP-13: softstart_time,
-step-down/AP64350,values.csv,AP64351SP-13: softstart_current,
-step-down/AP64350,case.csv,AP64351SP-13: pads,
-step-down/AP64350,case.csv,AP64351SP-13: pitch,
-step-down/AP64350,case.csv,AP64351SP-13: span,
-step-down/AP64350,case.csv,AP64351SP-13: lead_length,
-step-down/AP64350,case.csv,AP64351SP-13: lead_width,
-step-down/AP64350,case.csv,AP64351SP-13: body_across,
-step-down/AP64350,case.csv,AP64351SP-13: body_along,
-step-down/AP64350,case.csv,AP64351SP-13: height,
-step-down/AP64350,case.csv,AP64351SP-13: below_across,
-step-down/AP64350,case.csv,AP64351SP-13: below_along,
-step-down/AP64350,case.csv,AP64351SP-13: land_pitch,
-step-down/AP64350,case.csv,AP64351SP-13: land_outer,
-step-down/AP64350,case.csv,AP64351SP-13: land_length,
-step-down/AP64350,case.csv,AP64351SP-13: land_width,
-step-down/AP64350,case.csv,AP64351SP-13: land_below_across,
-step-down/AP64350,case.csv,AP64351SP-13: land_below_along,
+step-down/AP64350,source.csv,revision,confirmed
+step-down/AP64350,source.csv,AP64351SP-13,confirmed
+step-down/AP64350,pins.csv,AP64351SP-13: pad 4,confirmed
+step-down/AP64350,limits.csv,AP64351SP-13: absolute,confirmed
+step-down/AP64350,values.csv,AP64351SP-13: frequency,confirmed
+step-down/AP64350,values.csv,AP64351SP-13: frequency_range,confirmed
+step-down/AP64350,values.csv,AP64351SP-13: softstart_time,confirmed
+step-down/AP64350,values.csv,AP64351SP-13: softstart_current,confirmed
+step-down/AP64350,case.csv,AP64351SP-13: pads,confirmed
+step-down/AP64350,case.csv,AP64351SP-13: pitch,confirmed
+step-down/AP64350,case.csv,AP64351SP-13: span,confirmed
+step-down/AP64350,case.csv,AP64351SP-13: lead_length,confirmed
+step-down/AP64350,case.csv,AP64351SP-13: lead_width,confirmed
+step-down/AP64350,case.csv,AP64351SP-13: body_across,confirmed
+step-down/AP64350,case.csv,AP64351SP-13: body_along,confirmed
+step-down/AP64350,case.csv,AP64351SP-13: height,confirmed
+step-down/AP64350,case.csv,AP64351SP-13: below_across,confirmed
+step-down/AP64350,case.csv,AP64351SP-13: below_along,confirmed
+step-down/AP64350,case.csv,AP64351SP-13: land_pitch,confirmed
+step-down/AP64350,case.csv,AP64351SP-13: land_outer,confirmed
+step-down/AP64350,case.csv,AP64351SP-13: land_length,confirmed
+step-down/AP64350,case.csv,AP64351SP-13: land_width,confirmed
+step-down/AP64350,case.csv,AP64351SP-13: land_below_across,confirmed
+step-down/AP64350,case.csv,AP64351SP-13: land_below_along,confirmed
 step-down/LM2675,limits.csv,absolute VSW,confirmed
 step-down/LM2675,values.csv,inductor,confirmed
 step-down/LM2675,values.csv,output_capacitor,confirmed
-step-down/LMZM23601,source.csv,LMZM23601SILR,
-step-down/LMZM23601,source.csv,LMZM23601SILT,
-step-down/LMZM23601,values.csv,enable_rise,
-step-down/LMZM23601,case.csv,land_pitch,
-step-down/LMZM23601,case.csv,land_centres,
-step-down/LMZM23601,case.csv,land_length,
-step-down/LMZM23601,case.csv,land_width,
-step-down/LMZM23601,case.csv,land_below_across,
-step-down/LMZM23601,case.csv,land_below_along,
-step-down/LMZM23601,lands.csv,pads,
-step-down/MP9486A,source.csv,MP9486AGN-Z,
-step-down/MP9486A,source.csv,MP9486AGN,
-step-down/MP9486A,values.csv,light_load,
+step-down/LMZM23601,source.csv,LMZM23601SILR,confirmed
+step-down/LMZM23601,source.csv,LMZM23601SILT,confirmed
+step-down/LMZM23601,values.csv,enable_rise,corrected
+step-down/LMZM23601,case.csv,land_pitch,corrected
+step-down/LMZM23601,case.csv,land_centres,corrected
+step-down/LMZM23601,case.csv,land_length,corrected
+step-down/LMZM23601,case.csv,land_width,corrected
+step-down/LMZM23601,case.csv,land_below_across,corrected
+step-down/LMZM23601,case.csv,land_below_along,corrected
+step-down/LMZM23601,lands.csv,pads,corrected
+step-down/MP9486A,source.csv,MP9486AGN-Z,confirmed
+step-down/MP9486A,source.csv,MP9486AGN,confirmed
+step-down/MP9486A,values.csv,light_load,confirmed
 step-down/TPS54260,values.csv,overload,confirmed
 step-down/TPS54260,values.csv,lockout_hysteresis,confirmed
 step-down/XL2596,source.csv,XL2596S-ADJE1,confirmed
@@ -357,9 +357,9 @@ inductor/SRR1260,source.csv,SRR1260-561K,
 inductor/SRR1260,source.csv,SRR1260-681K,
 inductor/SRR1260,source.csv,SRR1260-821K,
 inductor/SRR1260,source.csv,SRR1260-102K,
-ptc/MF-MSMF,case.csv,lead_width,
-ptc/MF-NSMF,source.csv,revision,
-ptc/MF-NSMF,values.csv,MF-NSMF050-2: tripped_power,
+ptc/MF-MSMF,case.csv,lead_width,confirmed
+ptc/MF-NSMF,source.csv,revision,confirmed
+ptc/MF-NSMF,values.csv,MF-NSMF050-2: tripped_power,confirmed
 ptc/MF-R,source.csv,revision,
 logic/74HCT125,limits.csv,absolute 1nOE,
 logic/74HCT125,limits.csv,absolute 2nOE,

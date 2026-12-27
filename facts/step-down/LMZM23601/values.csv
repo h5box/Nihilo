@@ -35,7 +35,7 @@ all,boot_capacitor,-,-,-,-,-,-
 all,discharge_ohms,-,-,-,-,-,-
 all,enable_high,-,-,-,-,-,-
 all,enable_low,-,-,-,-,-,-
-all,enable_rise,1.7,1.8,1.92,V,-; 1.8V typ from text p17,8
+all,enable_rise,1.7,-,1.92,V,-,8
 all,enable_fall,-,-,-,-,-,-
 all,enable_active,-,high,-,-,-,4
 all,enable_open,-,-,-,-,-,-
