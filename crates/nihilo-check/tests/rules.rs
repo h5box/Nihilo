@@ -2066,6 +2066,25 @@ fn a_shunt_under_a_half_bridge() {
     assert_eq!(found("net PH amps 11A\nPH -- far: Watt(100k) -- MID\nnet MID\nMID -- near: Watt(10k) -- GND", ""), [""; 0]);
 }
 
+/// Behind them lies a capacitor alone: they carry the current of its net for moments, one resistor or two side by side. A third
+/// that leads on from there makes it lasting.
+#[test]
+fn resistors_side_by_side_that_only_charge() {
+    let found = |more: &str| {
+        let text = format!(
+            "use checked\ndevice T {{ {BASE}\nnet UP amps 500mA\nnet CHS\nUP -- r1: Watt(4.7ohm) -- CHS\nCHS -- c: Cap(100nF) -- GND\n{more}\n}}"
+        );
+        check(&text)
+            .0
+            .into_iter()
+            .filter(|d| d.code == "C022" && (d.message.contains("of its net") || d.message.contains("of the")))
+            .count()
+    };
+    assert_eq!(found(""), 0);
+    assert_eq!(found("UP -- r2: Watt(4.7ohm) -- CHS"), 0);
+    assert_eq!(found("UP -- r2: Watt(4.7ohm) -- CHS\nCHS -- r3: Watt(4.7ohm) -- GND"), 2);
+}
+
 /// Two equal resistors side by side carry half of what their net says each: 1 A through 100 mohm are 100 mW, a quarter of that in each of two.
 #[test]
 fn resistors_side_by_side_share_the_current() {

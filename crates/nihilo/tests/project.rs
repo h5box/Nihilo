@@ -17,8 +17,9 @@ fn templates_start_clean() {
         let found = nihilo(&project, &["check"]);
         assert_eq!(found["ok"], true, "{found:#}");
         // A cell behind a linear regulator is seen down to some 3.3 V, as is told; the firmware acts at 3.45 V.
+        // And its plug has to be measured before it is connected: shops fit it either way round.
         let told: &[&str] = match from {
-            "battery" => &["C069"],
+            "battery" => &["C082", "C069"],
             _ => &[],
         };
         assert_eq!(codes(&found), told);

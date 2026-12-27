@@ -910,17 +910,6 @@ where the output bears as much below ground as the supply is above it.
 
 ## Static laws: purchase
 
-### C079 - An output with too little or too much on it
-
-The current that an adjustable regulator takes for itself leaves through its output. When all that hangs there takes less, the voltage climbs,
-towards that of the input: `need least-load VOUT 10mA` in its package. Only resistors to ground count, the divider among them, as nobody knows
-that anything else always draws. It is a warning where nothing else is on the net, or only a plug that somebody may pull out, and a note
-where other parts are. `nihilo sim` shows the climb for a typical piece.
-
-An amplifier whose output holds a capacitor directly rings, or never comes to rest: `need most-load OUT 100pF by INN`. The number holds for a
-follower; with resistors at the inverting input it is multiplied by the gain that they set. The simulation does not show it. Put a resistor
-between the output and the capacitor, and take the feedback from the output itself.
-
 ### C050 - Firmware and microcontroller do not match
 
 A microcontroller without firmware, or firmware without a microcontroller. An empty

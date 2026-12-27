@@ -529,7 +529,7 @@ fn switched(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Di
     let share = if siemens > 0.0 && ohms > 0.0 { 1.0 / ohms / siemens } else { 1.0 };
     let (whole, told) = (told, told.map(|i| i * share));
     let is_meant = |i: f64| i * ohms <= 0.5 * most_volts(f);
-    if let Some(i) = told.filter(|i| is_meant(*i) && ![a, b].into_iter().any(|n| only_charges(f, id, n))) {
+    if let Some(i) = told.filter(|i| is_meant(*i) && ![(a, b), (b, a)].into_iter().any(|(from, to)| only_charges(f, id, from, to))) {
         if i * i * ohms > max {
             let (most, max) = (format_si(i * i * ohms, Unit::Watt), format_si(max, Unit::Watt));
             let of = match whole {
@@ -557,10 +557,15 @@ fn switched(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Di
     }
 }
 
-/// Whether nothing but capacitors and inputs lies behind a part at one of its ends.
-fn only_charges(f: &Facts, part: PartId, net: NetId) -> bool {
+/// Whether nothing but capacitors and inputs lies behind a part that leads `from` one net to another. A resistor beside it, between the
+/// same two nets, is no way on.
+fn only_charges(f: &Facts, part: PartId, from: NetId, net: NetId) -> bool {
     let n = &f.d.nets[net];
-    let mut others = f.d.pins_on(net).filter(|(r, _)| r.part != part && f.d.def(r.part).class != PartClass::TestPoint).peekable();
+    let beside: Vec<PartId> = f.resistors(net).filter(|(_, _, to)| *to == from).map(|(id, ..)| id).collect();
+    let mut others =
+        f.d.pins_on(net)
+            .filter(|(r, _)| r.part != part && !beside.contains(&r.part) && f.d.def(r.part).class != PartClass::TestPoint)
+            .peekable();
     let listens = |p: &PinDef| n.class.amps.is_none() && matches!(p.kind, PinKind::Input | PinKind::Analog);
     n.volts.is_none() && others.peek().is_some() && others.all(|(r, p)| f.d.def(r.part).class == PartClass::Capacitor || listens(p))
 }
