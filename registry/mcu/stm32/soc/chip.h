@@ -274,6 +274,15 @@ enum { CACHE_LINES = 1024 / 8, DATA_CACHE_LINES = 256 / 8 };
 #endif
 
 /* Only a loss of the supply or BDRST puts it back. `count` is a number of periods of its clock. */
+/* RM 38.1, RM0444 31.1 */
+#ifdef CHIP_IS_G0
+enum { BACKUPS = 5 };
+#elif defined(CHIP_IS_BIG)
+enum { BACKUPS = 32 };
+#else
+enum { BACKUPS = 16 };
+#endif
+
 typedef struct rtc {
     uint32_t prer, wutr, cr, tr, dr;
     uint64_t period; /* fs, 0 while it stands still */
@@ -288,6 +297,7 @@ typedef struct rtc {
     nh_time fresh;         /* RSF: from then on it follows */
     uint8_t keys;
     bool init, locked, wakes, calls;
+    uint32_t backup[BACKUPS], tampers_off, tampers_told; /* of TAMP, in the same domain */
 } rtc;
 
 struct chip {

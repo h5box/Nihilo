@@ -39,7 +39,7 @@ const G4: Family = Family {
 /// For the board of the examples
 const G4_EXAMPLES: Family = Family { flags: &["-DUSE_NUCLEO_64"], ..G4 };
 const G4_COMMS: Family = Family {
-    modules: "- cortex rcc rcc_ex gpio pwr pwr_ex flash flash_ex uart uart_ex spi spi_ex i2c i2c_ex crc crc_ex rng fdcan dma dma_ex iwdg wwdg",
+    modules: "- cortex rcc rcc_ex gpio pwr pwr_ex flash flash_ex uart uart_ex spi spi_ex i2c i2c_ex crc crc_ex rtc rtc_ex rng fdcan dma dma_ex iwdg wwdg",
     program: "stm32_library/comms.c",
     ..G4
 };
@@ -47,7 +47,7 @@ const G0: Family = Family {
     name: "g0",
     hal: "hal-g0",
     device: "device-g0",
-    modules: "- cortex rcc rcc_ex gpio pwr pwr_ex flash flash_ex uart uart_ex spi spi_ex i2c i2c_ex crc crc_ex tim tim_ex adc adc_ex dma dma_ex exti iwdg wwdg",
+    modules: "- cortex rcc rcc_ex gpio pwr pwr_ex flash flash_ex uart uart_ex spi spi_ex i2c i2c_ex crc crc_ex rtc rtc_ex tim tim_ex adc adc_ex dma dma_ex exti iwdg wwdg",
     program: "stm32_library/comms.c",
     script: "stm32_library/g031.ld",
     core: &["--target=thumbv6m-none-eabi", "-mcpu=cortex-m0plus"],
@@ -359,7 +359,7 @@ fn st_talks_on_an_stm32g431() {
         ("line", 20, 0),
     ];
     // 4096 * 128 * 8 / 160 MHz = 26.2 ms
-    let woken: Expected = &[("uart-dma", 1, 0), ("woken", 26, 1), ("uart-dma", 1, 0)];
+    let woken: Expected = &[("uart-dma", 1, 0), ("found", 16, 0), ("woken", 26, 1), ("uart-dma", 1, 0), ("found", 16, 0)];
     agree("g431-comms", &said, &[TALKS, &[("random", 45, 0)], own, woken, own, last].concat());
 }
 
@@ -377,7 +377,7 @@ fn st_talks_on_an_stm32g031() {
     let again: Expected = &[("again", 1, 0)]; // HAL_ERROR
     let kept: Expected = &[("kept", 1, 0)];
     // 4096 * 128 * 8 / 64 MHz = 65.5 ms
-    let woken: Expected = &[("uart-dma", 1, 0), ("woken", 65, 1), ("uart-dma", 1, 0)];
+    let woken: Expected = &[("uart-dma", 1, 0), ("found", 5, 0), ("woken", 65, 1), ("uart-dma", 1, 0), ("found", 5, 0)];
     let line: Expected = &[("line", 20, 0)];
     agree("g031-comms", &said, &[TALKS, converts, again, kept, woken, converts, kept, line].concat());
 }

@@ -9,6 +9,9 @@
 #define WIRE_PINS GPIOA, GPIO_PIN_2, GPIO_AF1_USART2
 #define SPI1_PINS GPIOB, GPIO_PIN_3 | GPIO_PIN_4 | GPIO_PIN_5, GPIO_AF0_SPI1
 #define BUS I2C2
+#define WORDS RTC_BKP_NUMBER
+#define CLOCK                                                                                                          \
+    { .Instance = RTC, .TampOffset = TAMP_BASE - RTC_BASE } /* what HAL_RTC_Init() sets */
 #define BUS_READS DMA_REQUEST_I2C2_RX
 #define TIMING 0x30320f16 /* 64 MHz in steps of 62.5 ns: low 1.44 us, high 1 us */
 #else
@@ -19,6 +22,9 @@
 #define WIRE_PINS GPIOB, GPIO_PIN_10, GPIO_AF7_USART3
 #define SPI1_PINS GPIOB, GPIO_PIN_3 | GPIO_PIN_4 | GPIO_PIN_5, GPIO_AF5_SPI1
 #define BUS I2C1
+#define WORDS RTC_BACKUP_NB
+#define CLOCK                                                                                                          \
+    { .Instance = RTC }
 #define BUS_READS DMA_REQUEST_I2C1_RX
 #define TIMING 0x30401942 /* 160 MHz in steps of 25 ns: low 1.675 us, high 0.65 us */
 #endif
@@ -534,6 +540,23 @@ static void rng_works(void) {
 #endif
 }
 
+/* Words that outlast a reset, as programs leave them for their loader */
+static void leaves(void) {
+    RTC_HandleTypeDef clock = CLOCK;
+    HAL_PWR_EnableBkUpAccess();
+    __HAL_RCC_RTCAPB_CLK_ENABLE();
+    for (uint32_t i = 0; i < WORDS; i++)
+        HAL_RTCEx_BKUPWrite(&clock, i, 0xb007u << 16 | i);
+}
+static void finds(void) {
+    RTC_HandleTypeDef clock = CLOCK;
+    __HAL_RCC_RTCAPB_CLK_ENABLE();
+    int found = 0;
+    for (uint32_t i = 0; i < WORDS; i++)
+        found += HAL_RTCEx_BKUPRead(&clock, i) == (0xb007u << 16 | i);
+    num("found", found);
+}
+
 int main(void) {
     HAL_Init();
     clocks();
@@ -552,6 +575,7 @@ int main(void) {
         crc_works();
         rng_works();
         own_works();
+        leaves();
         /* 40 periods of 32 / 32 kHz; it is fed three times before they are over. */
         dog.Instance = IWDG;
         dog.Init.Prescaler = IWDG_PRESCALER_32;
@@ -566,6 +590,7 @@ int main(void) {
         for (;;) {
         }
     }
+    finds();
     if (bitten) {
         __HAL_RCC_WWDG_CLK_ENABLE();
         HAL_NVIC_EnableIRQ(WWDG_IRQn);

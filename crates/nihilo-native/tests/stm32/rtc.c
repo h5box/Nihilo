@@ -362,6 +362,52 @@ static void after_a_stop(void) {
     CHECK_NEAR(before - get(SSR), 25.6, 2);
 }
 
+#ifndef STM32F405
+/* RM 38.1 and 38.3.4, RM0444 31.1: five of them on the G031, 16 on the G431, 32 on the G474. */
+static void backup_registers(void) {
+#ifdef STM32G031
+    enum { COUNT = 5 };
+    const uint32_t tamp = 0x4000b000u;
+#elif defined(BIG)
+    enum { COUNT = 32 };
+    const uint32_t tamp = 0x40002400u;
+#else
+    enum { COUNT = 16 };
+    const uint32_t tamp = 0x40002400u;
+#endif
+    const uint32_t first = tamp + 0x100, end = first + 4 * COUNT;
+    rig_start();
+    set_bits(RCC_APB1ENR, CLOCKS);
+    CHECK(get(tamp) == 0xffff0000u);
+    set(first, 1);
+    expect_fault("TAMP is written while DBP");
+    set_bits(PWR, BIT(8));
+    for (uint32_t at = first; at < end; at += 4) {
+        CHECK(get(at) == 0);
+        set(at, at * 2654435761u);
+    }
+    set(end, 1);
+    expect_fault("no such register");
+    set(tamp, 1);
+    expect_fault("a pin that TAMP watches");
+    /* A reset leaves them, and the protection comes back. */
+    set(0xe000ed0cu, 0x05fa0004u);
+    CHECK(run_until(rig_runs, NH_MS));
+    set_bits(RCC_APB1ENR, CLOCKS);
+    for (uint32_t at = first; at < end; at += 4)
+        CHECK(get(at) == at * 2654435761u);
+    set(first, 1);
+    expect_fault("TAMP is written while DBP");
+    CHECK(get(first) == first * 2654435761u);
+    /* One of their domain does not. */
+    set_bits(PWR, BIT(8));
+    set(RCC_BDCR, BDRST);
+    set(RCC_BDCR, 0);
+    for (uint32_t at = first; at < end; at += 4)
+        CHECK(get(at) == 0);
+}
+#endif
+
 static void refusals(void) {
 #ifdef STM32F405
     /* What the later families have for CR is the correction of the rate here. */
@@ -410,6 +456,7 @@ int main(void) {
 #ifndef STM32F405
     RUN(outputs);
     RUN(crystal);
+    RUN(backup_registers);
 #endif
     RUN(wakeup_timer);
     RUN(stop);
