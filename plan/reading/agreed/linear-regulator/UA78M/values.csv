@@ -35,6 +35,6 @@ all,junction_most,-,-,150C,-,4
 all,shutdown_temperature,-,-,-,-,-
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-
-all,counts_from,-,?,-,pin=OUTPUT,18
+all,counts_from,-,INPUT,-,pin=OUTPUT,18
 UA78M05CDCYR,output_voltage,4.75V,5V,5.25V,-,6
 UA78M05CDCYR,line_regulation,-,3mV,100mV,vin=7V..25V,6

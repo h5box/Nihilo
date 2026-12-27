@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,"MOSFET - Dual, N-Channel, Small Signal, ESD Protection, SC-88",-,-,-,-,1
+all,document,NTJD4401N/D,-,-,-,-,1
+all,revision,8,-,-,-,-,1
+all,date,"February, 2026",-,-,-,-,1
+all,address,https://www.onsemi.com/download/data-sheet/pdf/ntjd4401n-d.pdf,-,-,-,-,-
+all,sha256,300923e2256577c3356f6e981ab33a2ab7a20c2cf03c530dd152e399b1cfed28,-,-,-,-,-
+all,pages,8,-,-,-,-,-
+all,number,NTJD4401NT1G,SC-88,-,reel 3000,-,4
+all,number,NVJD4401NT1G,SC-88,-,reel 3000,-,4

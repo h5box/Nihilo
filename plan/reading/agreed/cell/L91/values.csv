@@ -4,7 +4,7 @@ all,nominal_voltage,-,1.5V,-,-,1
 all,capacity,-,-,-,-,-
 all,charge_voltage,-,-,-,-,-
 all,charge_current,-,-,-,-,-
-all,cutoff_voltage,-,?,-,-,1
+all,cutoff_voltage,-,0.8V,-,-,1
 all,ac_ohms,-,-,-,-,-
 all,dc_ohms,-,-,-,-,-
 all,discharge_curve,-,?,-,used=0% rate=?,1

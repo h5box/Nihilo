@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,OPA167x Low-Distortion Audio Operational Amplifiers,-,-,-,-,1
+all,document,SBOS855E,-,-,-,-,1
+all,revision,E,-,-,-,-,1
+all,date,DECEMBER 2022,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/opa1678.pdf,-,-,-,-,-
+all,sha256,be98e7a6da8a101d3d08ed974586ff3dbee7ca7791d1799450f22f8bfa662f20,-,-,-,-,-
+all,pages,56,-,-,-,-,-
+all,number,OPA1678IDR,SOIC-8,-40C..85C,reel 2500,-,29
+all,number,OPA1679IDR,SOIC-14,-40C..85C,reel 2500,amplifiers=4x,29
+all,number,OPA1677DR,SOIC-8,-40C..125C,reel 3000,amplifiers=1x,29

@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,SN74LVC2T45 Dual-Bit Dual-Supply Bus Transceiver With Configurable Voltage Translation,-,-,-,-,1
+all,document,SCES516N,-,-,-,-,1
+all,revision,N,-,-,-,-,21
+all,date,JUNE 2024,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/sn74lvc2t45.pdf,-,-,-,-,-
+all,sha256,f0dc4a7a46a5b2020117e8bec614aec33f4f15784a82ab73dc3fa5f91d5c86bc,-,-,-,-,-
+all,pages,35,-,-,-,-,-
+all,number,SN74LVC2T45DCUR,VSSOP-8,-40C..85C,reel 3000,-,22
+all,number,SN74LVC2T45DCUT,VSSOP-8,-40C..85C,reel 250,-,22

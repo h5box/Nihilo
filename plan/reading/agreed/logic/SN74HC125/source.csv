@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,SNx4HC125 Quadruple Buffers with 3-State Outputs,-,-,-,-,1
+all,document,SCLS104F,-,-,-,-,1
+all,revision,F,-,-,-,-,1
+all,date,APRIL 2021,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/sn74hc125.pdf,-,-,-,-,-
+all,sha256,72a4d7d27b5ac32f5565fa0cf81cc387a4fe47d66a969b02cb62cd73af77fee4,-,-,-,-,-
+all,pages,37,-,-,-,-,-
+all,number,SN74HC125DR,SOIC-14,-40C..85C,reel 2500,-,16
+all,number,SN74HC125D,SOIC-14,-40C..85C,-,-,16
+all,number,SN74HC125DT,SOIC-14,-40C..85C,-,-,16

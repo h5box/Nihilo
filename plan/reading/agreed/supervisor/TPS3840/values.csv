@@ -15,12 +15,12 @@ all,manual_ohms,-,100kohm,-,-,6
 all,watchdog_time,-,-,-,-,-
 all,watchdog_pulse,-,-,-,-,-
 all,supply_current,-,300nA,700nA,vcc=1.5V..10V,6
-all,input_high,?,-,-,pin=MR/NC vcc=-,6
-all,input_low,-,-,?,pin=MR/NC vcc=-,6
+all,input_high,0.7xVCC,-,-,pin=MR/NC vcc=-,6
+all,input_low,-,-,600mV,pin=MR/NC vcc=-,6
 all,input_rise,-,-,-,-,-
 all,input_fall,-,-,-,-,-
-all,input_ohms,-,?,-,pin=MR/NC,6
-all,input_pull,-,?,-,pin=MR/NC,6
+all,input_ohms,-,100kohm,-,pin=MR/NC,6
+all,input_pull,-,up,-,pin=MR/NC,6
 all,input_current,-,-,-,-,-
 all,theta_jb,-,92.8C/W,-,-,5
 all,theta_jc_bottom,-,-,-,-,-
@@ -29,11 +29,8 @@ all,shutdown_temperature,-,-,-,-,-
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-
 all,counts_from,-,VDD,-,pin=MR/NC,5
-all,input_high,?,-,-,pin=MR vcc=1.5V..10V,6
-all,input_low,-,-,?,pin=MR vcc=1.5V..10V,6
-all,input_ohms,-,?,-,pin=MR,6
-all,input_pull,-,?,-,pin=MR,6
-all,counts_from,-,?,-,pin=MR,5
+all,input_high,0.7xVCC,-,-,pin=MR/NC vcc=1.5V..10V,6
+all,input_low,-,-,600mV,pin=MR/NC vcc=1.5V..10V,6
 TPS3840PL30DBVR,output,-,push-pull,-,-,1
 TPS3840PL30DBVR,output_high,0.8xVCC,-,-,isource=2mA vcc=1.5V..5V,6
 TPS3840PL30DBVR,valid_from,-,-,300mV,-,6

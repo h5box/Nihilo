@@ -1,0 +1,5 @@
+part,pad,name,kind
+all,1,?,input
+all,2,GND/Case,ground
+all,3,Output,output
+all,4,Vdd,power-in

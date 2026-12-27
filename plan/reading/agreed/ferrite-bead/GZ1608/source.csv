@@ -1,0 +1,41 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Sunlord,-,-,-,-,1
+all,title,Specifications for Multi-layer Chip Ferrite Bead,-,-,-,-,1
+all,document,GZ110000,-,-,-,-,1
+all,revision,01,-,-,-,-,1
+all,date,-,-,-,-,-,-
+all,address,https://static.chipdip.ru/lib/160/DOC013160124.pdf,-,-,-,-,-
+all,sha256,b2c705f659aab5dd2925cf2ab94978f978a23e7ee19aa9eceab34785b164e436,-,-,-,-,-
+all,pages,16,-,-,-,-,-
+all,number,GZ1608D601TF,0603,-55C..125C,reel 4000,-,8
+all,number,GZ1608D102TF,0603,-55C..125C,reel 4000,?,8
+all,number,GZ1608D110TF,0603,-55C..125C,reel 4000,?,7
+all,number,GZ1608D300TF,0603,-55C..125C,reel 4000,?,7
+all,number,GZ1608D600TF,0603,-55C..125C,reel 4000,?,7
+all,number,GZ1608D800TF,0603,-55C..125C,reel 4000,?,7
+all,number,GZ1608D101TF,0603,-55C..125C,reel 4000,?,7
+all,number,GZ1608D121TF,0603,-55C..125C,reel 4000,?,7
+all,number,GZ1608D221TF,0603,-55C..125C,reel 4000,?,7
+all,number,GZ1608D301TF,0603,-55C..125C,reel 4000,?,7
+all,number,GZ1608D471TF,0603,-55C..125C,reel 4000,impedance=470ohm,8
+all,number,GZ1608D751TF,0603,-55C..125C,reel 4000,?,8
+all,number,GZ1608D152TF,0603,-55C..125C,reel 4000,?,8
+all,number,GZ1608D182TF,0603,-55C..125C,reel 4000,?,8
+all,number,GZ1608D202TF,0603,-55C..125C,reel 4000,?,8
+all,number,GZ1608D222TF,0603,-55C..125C,reel 4000,?,8
+all,number,GZ1608E800TF,0603,-55C..125C,reel 4000,?,8
+all,number,GZ1608E121TF,0603,-55C..125C,reel 4000,?,8
+all,number,GZ1608E181TF,0603,-55C..125C,reel 4000,?,8
+all,number,GZ1608E301TF,0603,-55C..125C,reel 4000,?,8
+all,number,GZ1608E601TF,0603,-55C..125C,reel 4000,-,8
+all,number,GZ1608E102TF,0603,-55C..125C,reel 4000,?,8
+all,number,GZ1608E202TF,0603,-55C..125C,reel 4000,?,8
+all,number,GZ1608U100TF,0603,-55C..125C,reel 4000,?,8
+all,number,GZ1608U300TF,0603,-55C..125C,reel 4000,?,8
+all,number,GZ1608U600TF,0603,-55C..125C,reel 4000,?,8
+all,number,GZ1608U121TF,0603,-55C..125C,reel 4000,?,8
+all,number,GZ1608U221TF,0603,-55C..125C,reel 4000,?,8
+all,number,GZ1608U301TF,0603,-55C..125C,reel 4000,?,8
+all,number,GZ1608U471TF,0603,-55C..125C,reel 4000,?,8
+all,number,GZ1608U601TF,0603,-55C..125C,reel 4000,resistance=0.50ohm,8
+all,number,GZ1608U102TF,0603,-55C..125C,reel 4000,?,8

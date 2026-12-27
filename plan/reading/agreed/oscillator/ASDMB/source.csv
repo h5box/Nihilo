@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Abracon,-,-,-,-,1
+all,title,ASDMB series Plastic SMD MEMS Clock Oscillator,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,I,-,-,-,-,1
+all,date,1/8/2025,-,-,-,-,1
+all,address,https://abracon.com/Oscillators/ASDMB.pdf,-,-,-,-,-
+all,sha256,b838779b68c540912c05eedeb0cb847b581e7502ec45089688b6d7a9cef9e6ee,-,-,-,-,-
+all,pages,10,-,-,-,-,-
+all,number,ASDMB-25.000MHZ-LC-T,2520-4,-40C..85C,reel 1000,-,6

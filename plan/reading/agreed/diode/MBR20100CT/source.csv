@@ -1,0 +1,19 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,"MBR2080CTG, MBR2090CTG, MBR20100CTG Switch-mode Power Rectifiers",-,-,-,-,1
+all,document,MBR20100CT/D,-,-,-,-,1
+all,revision,1,-,-,-,-,1
+all,date,"January, 2015",-,-,-,-,1
+all,address,https://www.onsemi.com/download/data-sheet/pdf/mbr20100ct-d.pdf,-,-,-,-,-
+all,sha256,01da89d6657b6e848be144582ef2b91765b3653f171d33b3ea5ba966692a325a,-,-,-,-,-
+all,pages,4,-,-,-,-,-
+all,title_b,"TO-220-3 10.10x15.12x4.45, 2.54P",-,-,-,-,B1
+all,document_b,98ASB42148B,-,-,-,-,B1
+all,revision_b,AL,-,-,-,-,B1
+all,date_b,05 FEB 2025,-,-,-,-,B1
+all,address_b,https://www.onsemi.com/download/package-drawing/pdf/221a.pdf,-,-,-,-,-
+all,sha256_b,9eed0765d8caa2101fbd192aa6399ccb2349c9d57430c3c0081851b1d9315449,-,-,-,-,-
+all,pages_b,1,-,-,-,-,-
+all,number,MBR20100CTG,TO-220,-,tube 50,-,2
+all,number,MBR2080CTG,TO-220,-,tube 50,volts=80V,2
+all,number,MBR2090CTG,TO-220,-,tube 50,volts=90V,2

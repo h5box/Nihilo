@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TLV320x 40ns, microPOWER, Push-Pull Output Comparators",-,-,-,-,1
+all,document,SBOS561C,-,-,-,-,1
+all,revision,C,-,-,-,-,1
+all,date,MAY 2024,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tlv3202.pdf,-,-,-,-,-
+all,sha256,c906e41a02f11b40b9b2f748623dda778bc170d94a3cac9a4d402ee7cb9bfaf2,-,-,-,-,-
+all,pages,40,-,-,-,-,-
+all,number,TLV3201AIDBVR,SOT-23-5,-40C..125C,reel 3000,-,23
+all,number,TLV3202AIDGKR,VSSOP-8,-40C..125C,reel 2500,comparators=2,23
+all,number,TLV3201AIDBVT,SOT-23-5,-40C..125C,reel 250,-,23
+all,number,TLV3202AIDGK,VSSOP-8,-40C..125C,tube 80,comparators=2,23

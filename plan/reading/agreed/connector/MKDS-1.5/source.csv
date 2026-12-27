@@ -1,14 +1,14 @@
 part,item,value,case,ambient,packing,differs,page
 all,maker,Phoenix Contact,-,-,-,-,1
 all,title,"MKDS 1,5/ 2-5,08 - PCB terminal block",-,-,-,-,1
-all,document,?,-,-,-,-,1
+all,document,-,-,-,-,-,-
 all,revision,-,-,-,-,-,-
 all,date,"Mar 21, 2025",-,-,-,-,1
 all,address,https://docs.rs-online.com/ad04/A700000010893326.pdf,-,-,-,-,-
 all,sha256,a5be9a79221b8ce5180d78df9dbc53e815cd132b593dd79ac4664db71d15ebd8,-,-,-,-,-
 all,pages,10,-,-,-,-,-
 all,title_b,"MKDS 1,5/ 3-5,08 - PCB terminal block",-,-,-,-,B1
-all,document_b,1715734,-,-,-,-,B1
+all,document_b,-,-,-,-,-,-
 all,revision_b,-,-,-,-,-,-
 all,date_b,"Mar 21, 2025",-,-,-,-,B1
 all,address_b,https://docs.rs-online.com/134b/0900766b812141ed.pdf,-,-,-,-,-
