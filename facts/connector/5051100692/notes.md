@@ -1,0 +1,9 @@
+- Primary document is Molex FD19 Series brochure 987651-8731 (2020.02, served by Farnell), which refers to Molex for detailed dimensions.
+- Document B is a Molex PSD bundle (RS Online): packaging 5051100001 rev A (B1-B2, 3000 pcs/reel) and general drawing 5051101001 rev A (B7-B9); B3-B6 are the Alpine Electronics limited-use copy.
+- Durability differs across Molex sheets: 2020 FD19 sheet (and 2021 Conrad part sheet for 5051100692) gives max 20 cycles, while older 2015 brochure 987650-7401 Rev. 10 (DigiKey) gives min 25 cycles.
+- Operating temp is -40C to +105C for 505110-**92 (4-19 circuits); 505110-**97 is the +150C version.
+- Insulation resistance is 50 Mohm min (page 2). Dielectric withstanding voltage is listed as 125V AC with no test duration printed.
+- Applicable FFC/FPC thickness is 0.30 mm (±0.05 mm on B8). Conrad part sheet lists mating Premo-Flex cable series 15020, 15018 (no order numbers for 4 or 6 circuits).
+- Fitting nails (M1, M2) are mechanical retention tabs (1.265 ±0.2 mm x 0.9 mm); tails and nails coplanarity is 0.1 mm max (B9 note 8).
+- On B7, top view shows 3.95 mm to the main housing wall and (5.15) mm to the actuator shoulder; side view shows (5.25) mm to actuator front and (5.3) TAIL overall (5.30 mm on page 2). Height with actuator open is (3.95) mm (B7).
+- Connector and PCB layout are symmetric left-to-right; no pin 1 is marked.

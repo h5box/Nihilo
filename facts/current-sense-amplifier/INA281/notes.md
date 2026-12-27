@@ -1,0 +1,8 @@
+- SBOSA29A misprints "INA281-Q1" throughout the prose (pages 1, 11–17) and "INA281INA281-Q1" in the Device Information table (p1); this file is the catalog INA281 datasheet (orders INA281A*/B* without -Q1).
+- `INA281B2IDBVR` (pinout B, gain 50 V/V) and `INA281A3IDBVR` (pinout A, gain 100 V/V) swap pins 3, 4, and 5 (`Vs`/`IN+`/`IN-`).
+- `source.csv` `differs` omits the A/B pinout letter (not a family item); e.g. `INA281A2IDBVR` has `-` in `differs` even though its pinout differs from `INA281B2IDBVR`. `.B` and `G4` plating variants are omitted per rule.
+- Differential absolute maximum input voltage `(VIN+) - (VIN-)` is `-12 V` to `12 V` for A3/B2 (all except A5/B5, which are `-6 V` to `6 V`); `limits.csv` records common-mode `-20 V` to `120 V`.
+- `supply_current` combines 25 °C typical (`1.5 mA`) with full-temperature max (`2.25 mA`); 25 °C max is `2 mA`.
+- Internal bias resistance `RB` is `6600 ohm ±20%` (p16); `input_ohms` (`R1`) is `10 kohm` for both 50 V/V and 100 V/V (`Table 6-1`, p12).
+- `OUT` swing_high is printed as `VS - 0.07` (typ) / `VS - 0.15` (max), entered without sign as `0.07`/`0.15 V`.
+- No enable pin exists on the INA281; `enable_*` are `-`.

@@ -1,0 +1,45 @@
+part,item,least,typical,most,unit,condition,page
+all,amplifiers,-,1,-,x,-,1
+all,output_kind,-,voltage,-,-,-,1
+INA281B2IDBVR,gain,-,50,-,V/V,-,4
+INA281A3IDBVR,gain,-,100,-,V/V,-,4
+all,gain_error,-0.5,0.07,0.5,%,-; +-0.07 typ +-0.5 max,5
+all,gain_drift,-,2,20,ppm/C,-; +-2 typ +-20 max,5
+all,common_low,-4,-,-,V,-,4
+all,common_high,-,-,110,V,-,4
+all,sense_range,0,-,-,V,-; max VS/G,4
+all,both_ways,-,no,-,-,-,13
+INA281B2IDBVR,offset,-,55,300,uV,-; +-55 typ +-300 max,4
+INA281A3IDBVR,offset,-,30,250,uV,-; +-30 typ +-250 max,4
+all,offset_drift,-,0.1,1,uV/C,-; +-0.1 typ +-1 max,4
+all,common_rejection,120,140,-,dB,-,4
+all,bias_current,10,20,30,uA,-,4
+all,bias_when_off,-,-,-,-,-,-
+INA281B2IDBVR,bandwidth,-,1300,-,kHz,-; CLOAD=5pF VSENSE=80mV,5
+INA281A3IDBVR,bandwidth,-,1000,-,kHz,-; CLOAD=5pF VSENSE=40mV,5
+all,slew,-,2.5,-,V/us,-,5
+all,settling,-,10,-,us,-; 4V+-0.1V step to 0.5%,5
+all,swing_low,-,0.005,0.02,V,rl=10kohm,5
+all,swing_high,-,0.07,0.15,V,rl=10kohm,5
+all,shunt_ohms,-,-,-,-,-,-
+all,noise,-,50,-,nV,-; per sqrt(Hz),5
+all,rejection,-,-,-,-,-; +-1.5 uV/V typ +-10 uV/V max,-
+all,input_ohms,-,10,-,kohm,-,12
+all,load_capacitance,-,500,-,pF,-,5
+all,supply_current,-,1.5,2.25,mA,-,5
+all,startup_time,-,-,-,-,-,-
+all,enable_high,-,-,-,-,-,-
+all,enable_low,-,-,-,-,-,-
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
+all,enable_active,-,-,-,-,-,-
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,-,-,-,-,-
+all,theta_jb,-,47.2,-,C/W,-,4
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,3
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,Vs,-,-,pin=OUT,3

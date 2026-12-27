@@ -1,0 +1,29 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"INA190 Bidirectional, Low-Power, Zero-Drift, Wide Dynamic Range, Precision Current-Sense Amplifier With Enable",,,,,1
+document,SBOS863D,,,,,1
+revision,D,,,,,1
+date,NOVEMBER 2019,,,,,1
+address,https://www.ti.com/lit/gpn/INA190,,,,,-
+sha256,f895752e035ab3c1ba556fa269a2bd1b25974e4dd09f7dd79963668a13db66c0,,,,,-
+pages,47,,,,,-
+number,INA190A3IDCKR,SC70-6,-40C..125C,reel 3000,-,31
+number,INA190A3IDDFR,SOT-23-THIN-8,-40C..125C,reel 3000,-,32
+number,INA190A1IDCKR,SC70-6,-40C..125C,reel 3000,gain=25V/V,31
+number,INA190A1IDCKT,SC70-6,-40C..125C,reel 250,gain=25V/V,31
+number,INA190A1IDDFR,SOT-23-THIN-8,-40C..125C,reel 3000,gain=25V/V,31
+number,INA190A1IDDFT,SOT-23-THIN-8,-40C..125C,-,gain=25V/V,31
+number,INA190A2IDCKR,SC70-6,-40C..125C,reel 3000,gain=50V/V,31
+number,INA190A2IDCKT,SC70-6,-40C..125C,reel 250,gain=50V/V,31
+number,INA190A2IDDFR,SOT-23-THIN-8,-40C..125C,reel 3000,gain=50V/V,31
+number,INA190A2IDDFT,SOT-23-THIN-8,-40C..125C,-,gain=50V/V,31
+number,INA190A3IDCKT,SC70-6,-40C..125C,-,-,31
+number,INA190A3IDDFT,SOT-23-THIN-8,-40C..125C,-,-,32
+number,INA190A4IDCKR,SC70-6,-40C..125C,reel 3000,gain=200V/V,32
+number,INA190A4IDCKT,SC70-6,-40C..125C,-,gain=200V/V,32
+number,INA190A4IDDFR,SOT-23-THIN-8,-40C..125C,reel 3000,gain=200V/V,32
+number,INA190A4IDDFT,SOT-23-THIN-8,-40C..125C,-,gain=200V/V,32
+number,INA190A5IDCKR,SC70-6,-40C..125C,reel 3000,gain=500V/V,32
+number,INA190A5IDCKT,SC70-6,-40C..125C,-,gain=500V/V,32
+number,INA190A5IDDFR,SOT-23-THIN-8,-40C..125C,reel 3000,gain=500V/V,32
+number,INA190A5IDDFT,SOT-23-THIN-8,-40C..125C,-,gain=500V/V,32

@@ -1,0 +1,27 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"INA199 26-V, Bidirectional, Zero-Drift, Low- or High-Side, Voltage-Output, Current-Shunt Monitor",,,,,1
+document,SBOS469H,,,,,1
+revision,H,,,,,1
+date,OCTOBER 2023,,,,,1
+address,https://www.ti.com/lit/ds/symlink/ina199.pdf,,,,,-
+sha256,80b0656c179849042489eb447679e03adb2a2cd7c16caa79382a6e6d6d3b9aae,,,,,-
+pages,42,,,,,-
+number,INA199A1DCKR,SC70-6,-40C..125C,reel 3000,-,25
+number,INA199A2DCKR,SC70-6,-40C..125C,reel 3000,gain=100V/V,25
+number,INA199A3DCKR,SC70-6,-40C..125C,reel 3000,gain=200V/V,25
+number,INA199A1DCKT,SC70-6,-40C..125C,reel 250,-,25
+number,INA199A2DCKT,SC70-6,-40C..125C,reel 250,gain=100V/V,25
+number,INA199A3DCKT,SC70-6,-40C..125C,reel 250,gain=200V/V,26
+number,INA199B1DCKR,SC70-6,-40C..125C,reel 3000,common_low=-0.1V esd-hbm=3500V,26
+number,INA199B1DCKT,SC70-6,-40C..125C,reel 250,common_low=-0.1V esd-hbm=3500V,26
+number,INA199B2DCKR,SC70-6,-40C..125C,reel 3000,gain=100V/V common_low=-0.1V esd-hbm=3500V,26
+number,INA199B2DCKT,SC70-6,-40C..125C,reel 250,gain=100V/V common_low=-0.1V esd-hbm=3500V,27
+number,INA199B3DCKR,SC70-6,-40C..125C,reel 3000,gain=200V/V common_low=-0.1V esd-hbm=3500V,27
+number,INA199B3DCKT,SC70-6,-40C..125C,reel 250,gain=200V/V common_low=-0.1V esd-hbm=3500V,27
+number,INA199C1DCKR,SC70-6,-40C..125C,reel 3000,gain_error=1% common_low=-0.1V esd-hbm=3500V,27
+number,INA199C1DCKT,SC70-6,-40C..125C,-,gain_error=1% common_low=-0.1V esd-hbm=3500V,27
+number,INA199C2DCKR,SC70-6,-40C..125C,reel 3000,gain=100V/V gain_error=1% common_low=-0.1V esd-hbm=3500V,28
+number,INA199C2DCKT,SC70-6,-40C..125C,-,gain=100V/V gain_error=1% common_low=-0.1V esd-hbm=3500V,28
+number,INA199C3DCKR,SC70-6,-40C..125C,reel 3000,gain=200V/V gain_error=1% common_low=-0.1V esd-hbm=3500V,28
+number,INA199C3DCKT,SC70-6,-40C..125C,reel 250,gain=200V/V gain_error=1% common_low=-0.1V esd-hbm=3500V,28

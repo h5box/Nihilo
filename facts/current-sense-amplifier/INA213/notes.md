@@ -1,0 +1,9 @@
+- Shared datasheet covers INA210-INA215 (versions A, B, C) in SC70-6 (DCK) and UQFN-10 (RSW); both listed parts are Version A in SC70-6.
+- Version A differs from B/C: common-mode min is -0.3 V (B/C: -0.1 V), ESD HBM is +-2000 V (B/C: +-3500 V), and A is sensitive to fast >2 kV/us input transients (p19). Version C has +-0.5% max gain error (A/B: +-1%).
+- Thermal resistance RthetaJA conflicts: Section 5.4 Thermal Information (p5) lists 227.3 C/W for DCK (used here), while Section 5.5 Electrical Characteristics (p7) lists 250 C/W for SC70.
+- Abs max also specifies differential input (VIN+ - VIN-) -26 V to 26 V and 5 mA max input current into any terminal (footnote 3: voltages may exceed ratings if current is limited to 5 mA).
+- Recommended Operating Conditions (p4) only prints NOM values (VCM = 12 V, VS = 5 V), so operating ranges come from Electrical Characteristics (p6-p7).
+- Supply current IQ is 65 uA typ / 100 uA max at 25 C and 115 uA max over -40 C to +125 C (most uses 115 uA).
+- Internal input resistors R3/R4 have +-30% tolerance (p14): 20 kohm (INA213) and 10 kohm (INA214), with R1/R2 = 1 Mohm.
+- Gain error typical is printed as +-0.02% and max +-1% (Versions A and B, -40..125 C, VSENSE = -5..5 mV).
+- Package outline p44 notes body dimensions exclude mold flash/protrusion (max 0.15 mm per side).

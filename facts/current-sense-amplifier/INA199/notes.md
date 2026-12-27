@@ -1,0 +1,9 @@
+- Listed parts are Version A (INA199A1/A2/A3) in DCK (SC70-6). Version B/C variants in SC70-6 differ in common_low (-0.1 V), ESD HBM (+/-3500 V), and C gain error (+/-1%); INA199C1DCKT and INA199C2DCKT are Obsolete with no reel qty printed (p.27-28).
+- Absolute max (p.4): differential (VIN+)-(VIN-) is -26 V to 26 V; input current into all pins is max 5 mA (voltages may exceed limits if current is limited to 5 mA).
+- RthetaJA contradicts between Thermal Information p.5 (227.3 C/W, used) and Electrical Characteristics p.6 (250 C/W).
+- Recommended Operating Conditions (p.5) gives only VS NOM 5 V; operating range 2.7 V to 26 V is taken from Electrical Characteristics p.6 (-40 to 125 C row; 2.5 V to 26 V for -20 to 85 C).
+- Supply current IQ (p.6) is 65 uA typ (100 uA max at 25 C) and 115 uA max over -40 to 125 C.
+- PSR (p.6) is printed as +/-0.1 uV/V (VS = 2.7 V to 18 V, VIN+ = 18 V, VSENSE = 0 mV), not in dB.
+- Sense range has no rated table row; p.1/p.12 mention 10 mV full-scale as an example, and gain error is tested at VSENSE = -5 mV to 5 mV (p.6).
+- Internal input resistors R3/R4 (p.3, p.14) are 20 kohm (x1), 10 kohm (x2), and 5 kohm (x3) with +/-30% tolerance (p.13); no shutdown/enable pin (p.14).
+- Package outline p.36 is DCK0006A (4214835/D 11/2024); note SC70-6 is a 6-pin package, RSW (UQFN-10) order numbers are omitted from source.csv.

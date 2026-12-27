@@ -1,0 +1,18 @@
+part,item,least,typical,most,unit,condition,page
+5051100692,contacts,-,6,-,x,-,B7
+5051100492,contacts,-,4,-,x,-,B7
+all,rows,-,1,-,x,-,B7
+all,mount,-,surface,-,-,-,2
+all,facing,-,side,-,-,-,2
+all,first,-,-,-,-,-,-
+all,mates,-,-,-,-,-,-
+all,crimp,-,-,-,-,-,-
+all,wire,-,-,-,-,-,-
+all,ratings,-,-,-,-,norm=- v=-,-
+all,contact_ohms,-,-,40,mohm,-,2
+all,withstand,-,125,-,V,-,2
+all,cycles,-,-,20,x,-,2
+all,torque,-,-,-,-,-,-
+all,strip,-,-,-,-,-,-
+all,edge,-,-,-,-,-,-
+all,mated_height,-,-,-,-,-,-

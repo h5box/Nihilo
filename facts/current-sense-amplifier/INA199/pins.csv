@@ -1,0 +1,7 @@
+pad,name,kind
+1,REF,analog
+2,GND,ground
+3,V+,power-in
+4,IN+,analog
+5,IN-,analog
+6,OUT,analog

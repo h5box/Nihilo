@@ -1,0 +1,46 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"INA21x Voltage Output, Low- or High-Side Measurement, Bidirectional, Zero-Drift Series, Current-Shunt Monitors",,,,,1
+document,SBOS437K,,,,,1
+revision,K,,,,,1
+date,NOVEMBER 2023,,,,,1
+address,https://www.ti.com/lit/ds/symlink/ina213.pdf,,,,,-
+sha256,72355270eb967757a552b7dd365ac6a5e39cc887da5f465fd6b3344e0b39711f,,,,,-
+pages,50,,,,,-
+number,INA213AIDCKR,SC70-6,-40C..125C,reel 3000,-,31
+number,INA214AIDCKR,SC70-6,-40C..125C,reel 3000,gain=100V/V,32
+number,INA210AIDCKJ,SC70-6,-40C..125C,reel 10000,gain=200V/V,29
+number,INA210AIDCKR,SC70-6,-40C..125C,reel 3000,gain=200V/V,29
+number,INA210AIDCKT,SC70-6,-40C..125C,reel 250,gain=200V/V,29
+number,INA210BIDCKR,SC70-6,-40C..125C,reel 3000,gain=200V/V common_low=-0.1V,29
+number,INA210BIDCKT,SC70-6,-40C..125C,reel 250,gain=200V/V common_low=-0.1V,29
+number,INA210CIDCKR,SC70-6,-40C..125C,reel 3000,gain=200V/V gain_error=-0.5%..0.5% common_low=-0.1V,30
+number,INA210CIDCKT,SC70-6,-40C..125C,reel 250,gain=200V/V gain_error=-0.5%..0.5% common_low=-0.1V,30
+number,INA211AIDCKR,SC70-6,-40C..125C,reel 3000,gain=500V/V,30
+number,INA211AIDCKT,SC70-6,-40C..125C,reel 250,gain=500V/V,30
+number,INA211BIDCKR,SC70-6,-40C..125C,reel 3000,gain=500V/V common_low=-0.1V,30
+number,INA211BIDCKT,SC70-6,-40C..125C,reel 250,gain=500V/V common_low=-0.1V,30
+number,INA211CIDCKR,SC70-6,-40C..125C,reel 3000,gain=500V/V gain_error=-0.5%..0.5% common_low=-0.1V,30
+number,INA211CIDCKT,SC70-6,-40C..125C,-,gain=500V/V gain_error=-0.5%..0.5% common_low=-0.1V,30
+number,INA212AIDCKR,SC70-6,-40C..125C,reel 3000,gain=1000V/V,31
+number,INA212AIDCKT,SC70-6,-40C..125C,reel 250,gain=1000V/V,31
+number,INA212BIDCKR,SC70-6,-40C..125C,reel 3000,gain=1000V/V common_low=-0.1V,31
+number,INA212BIDCKT,SC70-6,-40C..125C,-,gain=1000V/V common_low=-0.1V,31
+number,INA212CIDCKR,SC70-6,-40C..125C,reel 3000,gain=1000V/V gain_error=-0.5%..0.5% common_low=-0.1V,31
+number,INA212CIDCKT,SC70-6,-40C..125C,-,gain=1000V/V gain_error=-0.5%..0.5% common_low=-0.1V,31
+number,INA213AIDCKT,SC70-6,-40C..125C,reel 250,-,31
+number,INA213BIDCKR,SC70-6,-40C..125C,reel 3000,common_low=-0.1V,32
+number,INA213BIDCKT,SC70-6,-40C..125C,reel 250,common_low=-0.1V,32
+number,INA213CIDCKR,SC70-6,-40C..125C,reel 3000,gain_error=-0.5%..0.5% common_low=-0.1V,32
+number,INA213CIDCKT,SC70-6,-40C..125C,reel 250,gain_error=-0.5%..0.5% common_low=-0.1V,32
+number,INA214AIDCKT,SC70-6,-40C..125C,reel 250,gain=100V/V,32
+number,INA214BIDCKR,SC70-6,-40C..125C,reel 3000,gain=100V/V common_low=-0.1V,33
+number,INA214BIDCKT,SC70-6,-40C..125C,reel 250,gain=100V/V common_low=-0.1V,33
+number,INA214CIDCKR,SC70-6,-40C..125C,reel 3000,gain=100V/V gain_error=-0.5%..0.5% common_low=-0.1V,33
+number,INA214CIDCKT,SC70-6,-40C..125C,-,gain=100V/V gain_error=-0.5%..0.5% common_low=-0.1V,33
+number,INA215AIDCKR,SC70-6,-40C..125C,reel 3000,gain=75V/V,33
+number,INA215AIDCKT,SC70-6,-40C..125C,reel 250,gain=75V/V,33
+number,INA215BIDCKR,SC70-6,-40C..125C,reel 3000,gain=75V/V common_low=-0.1V,34
+number,INA215BIDCKT,SC70-6,-40C..125C,reel 250,gain=75V/V common_low=-0.1V,34
+number,INA215CIDCKR,SC70-6,-40C..125C,reel 3000,gain=75V/V gain_error=-0.5%..0.5% common_low=-0.1V,34
+number,INA215CIDCKT,SC70-6,-40C..125C,-,gain=75V/V gain_error=-0.5%..0.5% common_low=-0.1V,34

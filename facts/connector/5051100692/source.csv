@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,Molex,,,,,1
+title,"Easy-On FFC/FPC Connector, 0.50/1.00mm pitch, FD19 Series",,,,,1
+document,987651-8731,,,,,2
+revision,-,,,,,-
+date,2020.02,,,,,2
+address,https://www.farnell.com/datasheets/3669302.pdf,,,,,-
+sha256,cc3a728dc21dbafb4bf93825605451bbd37e364af09d479313aebf480da95e50,,,,,-
+pages,2,,,,,-
+title_b,0.5 FPC CONN ZIF E/O 2CONT TYPE HSG ASSY,,,,,B7
+document_b,5051101001,,,,,B7
+revision_b,A,,,,,B7
+date_b,2015/06/30,,,,,B7
+address_b,https://docs.rs-online.com/999f/0900766b814de8ab.pdf,,,,,-
+sha256_b,0a8eccdfda76f2caa583eee598371eff7d23ede6a339e163f634841c6be2e9fc,,,,,-
+pages_b,9,,,,,-
+number,5051100692,FD19-6,-40C..105C,reel 3000,-,B7
+number,5051100492,FD19-4,-40C..105C,reel 3000,contacts=4x,B7
