@@ -1,0 +1,8 @@
+- Orderable numbers `TMUX6136PWR.B`, `TMUX6136PWRG4`, and `TMUX6136PWRG4.B` on p25 omitted per forms.md §2 (lead-finish/plating suffixes only).
+- Supply limits: abs max `VDD - VSS` is 36 V (p4); recommended differential is 10..33 V (p5). Dual supply: `VDD` 5..16.5 V, `VSS` -16.5..-5 V; single supply: `VDD` 10..16.5 V with `VSS = 0 V` (p5).
+- Current limits: abs max `IANA_IN`, `IANA_OUT`, and `IDIG` are ±30 mA (p4); recommended channel current `ICH` is ±25 mA at 25 °C (p5).
+- Analog pins (`S1A`, `S1B`, `S2A`, `S2B`, `D1`, `D2`) abs max lower bound is `VSS - 0.3 V` (formula, so `-` in `absolute` `low`). ESD CDM is ±500 V (p4).
+- `on_time`/`off_time` are `-` because no separate `tON`/`tOFF` is specified (no enable pin); transition time `tTRAN` is 66 ns typ / 117 ns max at ±15 V (p6) and 72 ns typ / 128 ns max at 12 V (p8).
+- `off_leakage` `most` is 1 nA (magnitude of `-1 nA` min over -40..125 °C, p5). `supply_current` records `IDD` (17 µA typ / 23 µA max); `ISS` is separately 8 µA typ / 12 µA max at ±15 V (p6).
+- `SEL1`/`SEL2` have 6 MΩ internal pull-downs and no specified input leakage row. Section 6.1.11 text (p17) mistakenly describes TMUX6136 as a "4-channel, single-ended, analog multiplexer" with an enable pin.
+- Package outline `PW0016A` (p28) prints `TYP` next to the `6.6 / 6.2` span stack; entered as `least=6.2`, `most=6.6`. Land pattern values (p29) are reference dimensions in parentheses; `land_outer`/`land_inner` are omitted as unprinted.

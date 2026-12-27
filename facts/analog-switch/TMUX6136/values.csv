@@ -1,0 +1,40 @@
+item,least,typical,most,unit,condition,page
+switches,-,2,-,x,-,1
+ways,-,2,-,x,-,1
+on_ohms,-,140,245,ohm,vcc=30V; VDD=15V VSS=-15V VS=+-10V IS=1mA,5
+on_ohms,-,235,440,ohm,vcc=12V; VDD=12V VSS=0V VS=10V IS=1mA,7
+on_ohms_flat,-,23,37,ohm,vcc=30V; VDD=15V VSS=-15V VS=-10V/0V/+10V IS=1mA,5
+off_leakage,-,0.005,1,nA,-; VDD=15V VSS=-15V IS(OFF) at -40C..125C,5
+off_capacitance,-,2.4,3.3,pF,-; VDD=15V VSS=-15V VS=0V f=1MHz,6
+on_capacitance,-,5.5,7.5,pF,-; VDD=15V VSS=-15V VS=0V f=1MHz,6
+on_time,-,-,-,s,vcc=30V; tTRAN only (see notes.md),-
+off_time,-,-,-,s,vcc=30V; tTRAN only (see notes.md),-
+break_time,20,40,-,ns,-; VDD=15V VSS=-15V VS=10V RL=300ohm CL=35pF,6
+charge,-,-0.4,-,pC,-; VDD=15V VSS=-15V VS=0V RS=0ohm CL=1nF,6
+bandwidth,-,670,-,MHz,-; VDD=15V VSS=-15V RL=50ohm CL=5pF,6
+signal_low,0,-,-,V,-; from VSS,5
+signal_high,-,-,0,V,-; from VDD,5
+supply_current,-,17,23,uA,-; IDD at VDD=15V VSS=-15V VA=0V or 3.3V,6
+input_high,2,-,-,V,pin=SEL1/SEL2 vcc=30V; VDD=15V VSS=-15V,5
+input_high,2,-,-,V,pin=SEL1/SEL2 vcc=12V; VDD=12V VSS=0V,7
+input_low,-,-,0.8,V,pin=SEL1/SEL2 vcc=30V; VDD=15V VSS=-15V,5
+input_low,-,-,0.8,V,pin=SEL1/SEL2 vcc=12V; VDD=12V VSS=0V,7
+input_rise,-,-,-,V,pin=SEL1/SEL2 vcc=-,-
+input_fall,-,-,-,V,pin=SEL1/SEL2 vcc=-,-
+input_ohms,-,6,-,Mohm,pin=SEL1/SEL2; RPD(SELx),6
+input_pull,-,down,-,-,pin=SEL1/SEL2,6
+input_current,-,-,-,A,pin=SEL1/SEL2,-
+theta_jb,-,57.2,-,C/W,-,4
+theta_jc_bottom,-,-,-,C/W,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,C,-,-
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,-,-,-,C,-,-
+counts_from,-,VDD,-,-,pin=SEL1,4
+counts_from,-,VDD,-,-,pin=SEL2,4
+counts_from,-,VDD,-,-,pin=S1A,4
+counts_from,-,VDD,-,-,pin=S1B,4
+counts_from,-,VDD,-,-,pin=S2A,4
+counts_from,-,VDD,-,-,pin=S2B,4
+counts_from,-,VDD,-,-,pin=D1,4
+counts_from,-,VDD,-,-,pin=D2,4
