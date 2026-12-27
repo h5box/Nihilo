@@ -16,7 +16,7 @@ device Reader {
     brief "Reads busbar thermometers over Modbus and shows the hottest"
 
     net V24 24V amps 1.8A
-    net VLINE 24V amps 1.8A     // behind the electronic fuse, to the modules
+    net VLINE 24V amps 1.6A     // behind the electronic fuse, to the modules
     net VLOG 24V
     net V5 5V
     net V3V3 3.3V
