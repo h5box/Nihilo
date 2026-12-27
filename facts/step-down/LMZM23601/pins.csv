@@ -1,0 +1,12 @@
+pad,name,kind
+1,GND,ground
+2,MODE/SYNC,input
+3,VIN,power-in
+4,EN,input
+5,PGOOD,open-drain
+6,VOUT,power-out
+7,FB,analog
+8,DNC,no-connect
+9,DNC,no-connect
+10,DNC,no-connect
+EP,EP,ground

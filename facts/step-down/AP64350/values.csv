@@ -1,0 +1,56 @@
+part,item,least,typical,most,unit,condition,page
+all,output_voltage,-,-,-,-,-,-
+all,feedback_voltage,792,800,808,mV,; CCM,5
+all,feedback_current,-,-,-,-,-,-
+all,output_range,0.8,-,39,V,-,4
+AP64350SP-13,frequency,450,500,550,kHz,rt=200kohm,5
+AP64351SP-13,frequency,510,570,630,kHz,rt=-,B6
+AP64350SP-13,frequency_range,100,-,2200,kHz,-,5
+AP64351SP-13,frequency_range,-,-,-,-,-,-
+all,high_ohms,-,75,-,mohm,-,5
+all,low_ohms,-,45,-,mohm,-,5
+all,rectifier,-,inside,-,-,-,10
+all,high_limit,4.25,5,5.75,A,-,5
+all,low_limit,-,5.5,-,A,-,5
+all,on_time_least,-,100,-,ns,-,5
+all,off_time_least,-,-,-,-,-,-
+all,duty_most,-,100,-,%,; approx 100% in LDO mode,15
+AP64350SP-13,softstart_time,-,2,-,ms,-,5
+AP64351SP-13,softstart_time,-,-,-,-,-,-
+AP64350SP-13,softstart_current,-,-,-,-,-,-
+AP64351SP-13,softstart_current,-,4,-,uA,-,B3
+all,quiescent_current,-,22,-,uA,; VEN floating no load non-switching,5
+all,shutdown_current,-,1,5,uA,; VEN=0V,5
+all,light_load,-,skip,-,-,-,10
+all,control,-,peak-current,-,-,-,10
+all,compensation,-,outside,-,-,-,3
+all,amplifier_gm,-,0.15,-,mS,-,18
+all,power_gm,-,-,-,-,-,-
+all,overload,-,hiccup,-,-,-,12
+all,hiccup_wait,-,-,-,-,-,-
+all,good_rise,-,-,-,-,-,-
+all,good_fall,-,-,-,-,-,-
+all,inductor,-,4.7,-,uH,vout=3.3V,13
+all,input_capacitor,10,10,-,uF,-,13
+all,output_capacitor,-,44,-,uF,vout=3.3V,13
+all,boot_capacitor,-,100,-,nF,-,3
+all,discharge_ohms,-,-,-,-,-,-
+all,enable_high,-,-,-,-,-,-
+all,enable_low,-,-,-,-,-,-
+all,enable_rise,-,1.18,1.25,V,-,5
+all,enable_fall,1.03,1.09,-,V,-,5
+all,enable_active,-,high,-,-,-,3
+all,enable_open,-,on,-,-,-,3
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,5.5,-,uA,; VEN=1.5V,5
+all,lockout_rise,-,3.5,3.7,V,-,5
+all,lockout_fall,-,3.1,-,V,-,11
+all,lockout_hysteresis,-,400,-,mV,-,5
+all,theta_jb,-,-,-,-,-,-
+all,theta_jc_bottom,-,5,-,C/W,-,4
+all,junction_most,-,-,160,C,-,4
+all,shutdown_temperature,-,160,-,C,-,5
+all,shutdown_release,-,135,-,C,-,12
+all,shutdown_hysteresis,-,25,-,C,-,5
+all,counts_from,-,SW,-,-,pin=BST,4
+all,counts_from,-,VIN,-,-,pin=SW,4

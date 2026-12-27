@@ -1,0 +1,10 @@
+- Pin 5 is printed `ON/` with an overbar on `OFF` (written `ON/nOFF` per forms.md §3); Table 4-1 names `CB`, `FB`, `GND`, `NC`, `ON/nOFF`, `VIN`, `VSW` (no DAP on SOIC-8).
+- §5.1 (p5) prints `Switch voltage to ground` as `-1 V` in the MAX column (MIN blank); copied as printed (`high=-1V`), likely a table-conversion misprint for the negative minimum rating.
+- §5.8 (p7) labels `D` `Minimum duty cycle` with `95%` (25 °C) and `0%` (-40 °C to 125 °C); `95%` is clearly maximum duty cycle, placed in `duty_most`.
+- §5.8 (p7) prints a single `VS/D` threshold (0.8 V min, 1.4 V typ, 2 V max) with no separate rise/fall or hysteresis; placed in `enable_rise`. `IS/D` (7/20/37 µA) is at `ON/nOFF=0 V` (off), so `enable_current` is `-`.
+- p4 Table 4-1 says `CB` is `470 nF`, contradicting p1 (`10 nF`) and p15/p20/p22/p26/p28 (`0.01 µF`, "All applications must use"); recorded `10 nF` from p1.
+- p1 says `8V to 40V` input range, while §5.3 (p5) and §7.3 (p27) give `6.5 V to 40 V` (full 1 A rating in §5.5/§5.7 starts at 8 V; 6.5 V holds to 500 mA).
+- p13 §6.4.1 contradicts §5.8 (p7) by quoting `20 µA` typical standby current (actually `IS/D`, not `ISTBY` = 50 µA typ) and typos `LM2674` on p12–13.
+- p1 Typical Application gives `L1=47 µH`, `CIN=100 µF`, `COUT=68 µF` (5 V); p15 Fig 7-1 shows `68 µH`/`22 µF`/`47 µF`, and Table 7-3 has six cap options (note typo `10010` for `100/10` on p18).
+- Block diagram (p12) shows voltage-mode PWM (`VRAMP` vs error amp), though text does not name the control mode; §7.1 (p14) notes cycle-by-cycle current limit plus frequency foldback under extreme short circuit.
+- No UVLO, thermal shutdown temperature, or `RθJC(bot)`/`RθJB` value is printed; Fig 5-16 (p10) shows DCM at 300 mA keeping fixed 260 kHz period.

@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,XLSEMI,,,,,1
+title,3A 150KHz 40V Buck DC to DC Converter,,,,,1
+document,-,,,,,-
+revision,2.7,,,,,1
+date,-,,,,,-
+address,https://www.xlsemi.com/datasheet/XL2596-EN.pdf,,,,,-
+sha256,f5506c70046d84c946027630606623b5a03cf2866b2cf16b9795318d608d114b,,,,,-
+pages,16,,,,,-
+number,XL2596S-5.0E1,TO263-5L,-,reel 800,-,4
+number,XL2596S-ADJE1,TO263-5L,-,reel 800,output_voltage=adj,4
+number,XL2596S-3.3E1,TO263-5L,-,reel 800,output_voltage=3.3V,4
+number,XL2596S-12E1,TO263-5L,-,reel 800,output_voltage=12V,4

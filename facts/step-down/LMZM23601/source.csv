@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LMZM23601 36-V, 1-A Step-Down DC/DC Power Module in 3.8-mm × 3-mm Package",,,,,1
+document,SNVSAQ4C,,,,,1
+revision,C,,,,,1
+date,MARCH 2023,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lmzm23601.pdf,,,,,-
+sha256,7d6bd1e25e7e2dc552b17daa00ac91d2569f7f662ac125a8dfa54d3b73542e4f,,,,,-
+pages,48,,,,,-
+number,LMZM23601V3SILR,SIL0010A,-40C..125C,reel 3000,-,45
+number,LMZM23601V5SILR,SIL0010A,-40C..125C,reel 3000,output_voltage=5V,45
+number,LMZM23601SILR,SIL0010A,-40C..125C,reel 3000,output_voltage=adjustable,45
+number,LMZM23601SILT,SIL0010A,-40C..125C,reel 250,output_voltage=adjustable,45
+number,LMZM23601V3SILT,SIL0010A,-40C..125C,reel 250,-,45
+number,LMZM23601V5SILT,SIL0010A,-40C..125C,reel 250,output_voltage=5V,45

@@ -1,0 +1,10 @@
+- Page 3 labels the top-view figure SIL0008C, while pages 21-23 package drawings label it SIL0008D; SIL0008D is used here.
+- Package Option Addendum (p24, 18-Sep-2026) lists TPS82130SILR/SILT plus .A variants omitted per rule; Op temp is -40 to 125 C.
+- Sec 6.3 lists module operating TJ -40..110 C for 100,000 h lifetime (125 C reduces lifetime to 50,000 h); abs max (p4) and p5 header use 125 C.
+- PG max sink current is 2 mA from the V_PG,OL test condition (p5, also p10 text); abs max sink current is 10 mA (p4).
+- V_FB has four rows (p5); PWM mode full TJ (785/800/815 mV) is taken first per rule 6, while PSM COUT=22 uF goes up to 823 mV.
+- Sec 7.1 names DCS-Control combining hysteretic and voltage mode; sec 7.3.1 describes on-time (t_ON) circuitry, so control is entered as on-time.
+- EN prints VIH min 0.9 V / typ 0.65 V and VIL typ 0.45 V / max 0.3 V (p5); inverted typ values are omitted. The 400 kohm pulldown is only noted when disabled/EN low, so enable_open is left -.
+- The 1 uH inductor is integrated inside the module (p7 Fig 7-2 note 2); output_capacitor p12 says 22 uF to >400 uF (higher possible), so most is -.
+- Board layout (p22) is solder-mask defined: (0.5)x(0.4) and (1.1)x(1.9) mark mask openings with 0.05 mm min copper overlap all sides, so copper land sizes are -.
+- VOUT abs max MIN is 0 V (not -0.3 V) on p4; R_DP dropout resistance (125/160 mohm, p5) includes the integrated inductor DCR and is not FET RDS(on).

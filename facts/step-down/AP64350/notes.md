@@ -1,0 +1,10 @@
+- Two separate datasheets: AP64350SP-13 (DS41976 Rev. 5 - 2, Dec 2024, 25 pp., programmable RT/CLK and built-in 2 ms soft-start) and AP64351SP-13 (DS41977 Rev. 4 - 2, Aug 2019, 26 pp., fixed 570 kHz and programmable SS pin).
+- AP64350 pin 4 RT/CLK is `analog` (resistor timing 100 kHz-2.2 MHz; also accepts external clock sync: >3.5 V high, <0.4 V low, >=80 ns pulse); AP64351 pin 4 SS is `analog` (4 uA pull-up; EC table B6 lists 2 ms at CSS=10 nF, text B14 says >=2 ms, so `softstart_time` is `-`).
+- AP64351 Fig. 3 (B4) mislabels pin numbers (VIN 3, BST 6, SW 5, GND 4, duplicate 4 on SS); `pins.csv` follows Pin Assignments (B1) and Pin Descriptions (B3).
+- `limits.csv` keeps DC ratings only: VIN allows +45.0 V for 400 ms, SW allows -2.5 V to VIN+2.0 V for 20 ns, and BST lower bound is SW - 0.3 V (p4/B5); CDM ESD is 500 V.
+- `duty_most` is approx. 100% in LDO mode (p15/B16); Q2 refreshes BST for 300 ns when BST-SW drops below 2.3 V (back above 2.55 V).
+- `power_gm` is `-`: p18/B19 gives current-sense transresistance RT = 0.089 V/A (not A/V transconductance); `amplifier_gm` is printed as 0.15 mS.
+- `hiccup_wait` is `-`: OCP triggers hiccup after 512 peak-limit cycles and waits 8192 cycles before restart (p12/B13), not given in seconds.
+- `enable_ohms` is `-`: Fig. 3/23 show a 20 kohm series resistor on EN, while bias uses 1.5 uA and 4 uA pull-up current sources (IEN = 5.5 uA at 1.5 V on, 1.5 uA typ at 1 V off).
+- `input_capacitor`: Table 1 (p13/B14) recommends 10 uF, while text (p15/B16) states >10 uF ceramic; OVP text says +10% (exit +5%) on p11 vs +5% on B12 (B4 Fig. 3 shows 0.88 V).
+- `case.csv` SO-8EP (p24/B25): drawing prints both E (3.80-3.90 mm, typ 3.85, upper body) and E0 (3.85-3.95 mm, typ 3.90, lower/widest body); `body_across` uses E0.

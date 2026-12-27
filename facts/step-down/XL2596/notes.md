@@ -1,0 +1,10 @@
+- No date or document number is printed in XL2596-EN.pdf Rev 2.7 (PDF metadata CreationDate 2023-03-14); TO220-5L variants (XL2596T-*) are omitted because the listed parts are both TO263-5L.
+- Ambient operating range is not specified (only junction -40C to 125C on p.5; Ta=25C is test condition on pp.6-7).
+- Page 6 labels the XL2596-ADJ feedback threshold row `VOUT` (1.193/1.23/1.267 V) under Figure 9 (5 V output); recorded as `feedback_voltage`.
+- Page 6 tests XL2596-5.0 at Vin=7V..40V (headroom above 5V), while DC operating range on p.7 is 4.5V..40V; dropout min 1.5V is printed only on p.1.
+- Bipolar switch: no RDS(on) given, only VCE=1.3V typ / 1.5V max at VFB=0V, Iout=3A (p.7); Fig. 3 (p.3) shows a 44 mΩ internal current-sense resistor, not switch resistance.
+- Control mode is not named in text (Fig. 3 shows sawtooth oscillator to PWM comparator, voltage-mode architecture); light_load=`fixed` inferred from fixed 150 kHz PWM description (p.1).
+- Overload=`limit`: p.1 notes a second current limit that reduces switching frequency from 150 kHz to 50 kHz (frequency foldback, no current foldback or hiccup specified).
+- Recommended parts on p.9 apply only to Fixed Output: for 5.0V first line (3A, Vin<=8V) gives L1=22uH, COUT=470uF Panasonic HFQ TH (also Nichicon 560uF, AVX TPS SMD 220uF, Sprague 330uF); p.10 ADJ table lacks inductor so ADJ uses Fig. 9 (p.12, VOUT=5V: L1=47uH, COUT=470uF, CIN=470uF). C1=1uF (105) is optional (p.8).
+- EN pin has no overbar/prefix printed; active-low ("Drive EN pin low to turn on... Floating is default low", p.2) with typical thresholds 1.4V (OFF)/0.8V (ON) on p.7 and hysteresis mentioned on p.1.
+- TO263-5L (p.15) has no land pattern; `below_across`=M1 (6.00/7.11/8.00 mm), `below_along`=N (7.30/8.33/9.30 mm); `tab_width`/`tab_length` left `-` (E3=5.00/6.50/8.00 mm beveled top edge, H2=0.90/1.27/1.42 mm protrusion, M2=4.80 mm nom).

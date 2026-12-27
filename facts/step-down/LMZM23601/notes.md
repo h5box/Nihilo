@@ -1,0 +1,10 @@
+- Package Option Addendum (p. 45, dated 18-Sep-2026) appends to SNVSAQ4C (Rev C, March 2023); TI .A/.B orderable variants omitted from source.csv.
+- Pins 8-10 are labeled DNC ("Do not connect. Leave floating.") exposing internal VCC, BOOT, and SW nodes; omitted from absolute limits (p. 5: VCC -0.3..3.6 V, BOOT-SW -0.3..3.6 V, SW -0.3..VIN+0.3 V).
+- Thermal pad is numbered 11 on package/land drawings (pp. 42-43) and mapped to EP (ground); offset 0.175 mm left of PKG CL toward pins 1-5, so lands.csv is used and land_* in case.csv are -.
+- Three optional 0.2 mm thermal vias shown inside pad EP at (-0.175, +1.03/0/-1.03) mm (p. 43, note 7); omitted from lands.csv.
+- FB abs max is 16 V for fixed 3.3-V/5-V options (ADJ is 5.5 V, p. 5); VFB=1 V and IFB=20 nA (p. 6) and output_range 1.2..15 V (pp. 5, 25) are ADJ only. Fixed initial accuracy is ±1.5% (p. 6).
+- PGOOD max uses VOL test current 1 mA at VIN=12 V (p. 7) per forms.md; abs max sink current is 8 mA (p. 5). VPGOOD_OV is 103.5/106.7/109% with 1.4% hysteresis (p. 7).
+- ambient -40..125 C is from Addendum Op temp (p. 45); sections 6.3/6.5 specify TJ -40..125 C, and Figs. 6-20/6-21 derate IOUT at Rθ=58 C/W (p. 13).
+- theta-ja 45 C/W from 6.4 (p. 5); Fig. 8-48 (p. 36) shows ~59-73 C/W vs board copper area. Only characterization parameters ΨJT=3 and ΨJB=20 C/W are given (pp. 5-6).
+- IQ (not switching, VFB=+10%, p. 6) takes first VIN=12 V row (7/18 uA); VIN=24 V is 12/26 uA, IB into VOUT is 48/80 uA, switching IQ-VIN (p. 9) is 24-25 uA (3.3 V) / 28-32 uA (5 V). ISD (p. 6) takes VIN=12 V (1.8/3 uA); VIN=24 V is 5/10 uA.
+- EN rising threshold 1.7..1.92 V (p. 8; p. 17 text says 1.8 V typ, 0.5 V hyst); VEN_HYST 0.42..0.52 V, VEN_WAKE 0.4 V min; "Do not float" (pp. 4, 34). tOFF-MIN only cites ADJ (p. 8); DMAX foldback 97%; L DCR 390 mohm; VCC_UVLO 2.23/2.73/3.25 V; s. 8.3 warns VOUT <= VIN.

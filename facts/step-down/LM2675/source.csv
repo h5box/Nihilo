@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LM2675 SIMPLE SWITCHER® Power Converter, High-Efficiency, 1A, Step-Down Voltage Regulator",,,,,1
+document,SNVS129G,,,,,1
+revision,G,,,,,1
+date,JUNE 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lm2675.pdf,,,,,-
+sha256,ff6467e607c414035b46221edf249a69620375ef83b27834ae67ff3b35ebbfd3,,,,,-
+pages,42,,,,,-
+number,LM2675MX-5.0/NOPB,SOIC-8,-40C..125C,reel 2500,-,31
+number,LM2675MX-ADJ/NOPB,SOIC-8,-40C..125C,reel 2500,output_voltage=adj,32
+number,LM2675M-12/NOPB,SOIC-8,-40C..125C,tube 95,output_voltage=12V,31
+number,LM2675M-3.3/NOPB,SOIC-8,-40C..125C,tube 95,output_voltage=3.3V,31
+number,LM2675M-5.0/NOPB,SOIC-8,-40C..125C,tube 95,-,31
+number,LM2675M-ADJ/NOPB,SOIC-8,-40C..125C,tube 95,output_voltage=adj,31
+number,LM2675MX-12/NOPB,SOIC-8,-40C..125C,reel 2500,output_voltage=12V,31
+number,LM2675MX-3.3/NOPB,SOIC-8,-40C..125C,reel 2500,output_voltage=3.3V,31

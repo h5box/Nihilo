@@ -1,0 +1,9 @@
+pad,name,kind
+1,CB,analog
+2,NC,no-connect
+3,NC,no-connect
+4,FB,analog
+5,ON/nOFF,input
+6,GND,ground
+7,VIN,power-in
+8,VSW,power-out

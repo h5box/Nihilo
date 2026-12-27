@@ -1,0 +1,52 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,-,-,-,-,-
+feedback_voltage,785,800,815,mV,; PWM mode full TJ,5
+feedback_current,-,1,100,nA,; VFB=0.8V,5
+output_range,0.9,-,6,V,-,4
+frequency,-,2.0,-,MHz,rt=-; IOUT=1A VOUT=1.8V,5
+frequency_range,-,-,-,-,-,-
+high_ohms,-,90,170,mohm,; ISW=500mA VIN>=6V,5
+low_ohms,-,40,70,mohm,; ISW=500mA VIN>=6V,5
+rectifier,-,inside,-,-,-,5
+high_limit,3.6,4.2,4.9,A,; VIN=6V TA=25C,5
+low_limit,-,-,-,-,-,-
+on_time_least,-,80,-,ns,-,8
+off_time_least,-,-,-,-,-,-
+duty_most,-,100,-,%,-,8
+softstart_time,-,-,-,-,-,-
+softstart_current,2.1,2.5,2.8,uA,-,5
+quiescent_current,-,20,35,uA,; no load not switching,5
+shutdown_current,-,1.5,7.4,uA,; EN=Low,5
+light_load,-,skip,-,-,-,7
+control,-,on-time,-,-,-,7
+compensation,-,inside,-,-,-,7
+amplifier_gm,-,-,-,-,-,-
+power_gm,-,-,-,-,-,-
+overload,-,limit,-,-,-,8
+hiccup_wait,-,-,-,-,-,-
+good_rise,92,95,99,%,-,5
+good_fall,87,90,94,%,-,5
+inductor,-,1,-,uH,vout=-; integrated in module,7
+input_capacitor,10,10,-,uF,; >=10uF required p12 C1=10uF p11,11
+output_capacitor,22,22,-,uF,vout=1.8V; >=22uF to >400uF p12,11
+boot_capacitor,-,-,-,-,-,-
+discharge_ohms,-,-,-,-,-,-
+enable_high,0.9,-,-,V,-,5
+enable_low,-,-,0.3,V,-,5
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,3
+enable_open,-,-,-,-,-,-
+enable_ohms,-,400,-,kohm,; when disabled / EN Low,3
+enable_current,-,0.01,1,uA,; EN=High,5
+lockout_rise,2.8,2.9,3.0,V,-,5
+lockout_fall,2.6,2.7,2.8,V,-,5
+lockout_hysteresis,-,200,-,mV,-,8
+theta_jb,-,14.4,-,C/W,-,4
+theta_jc_bottom,-,21.3,-,C/W,-,4
+junction_most,-,-,125,C,-,4
+shutdown_temperature,-,160,-,C,-,5
+shutdown_release,-,140,-,C,-,5
+shutdown_hysteresis,-,20,-,C,-,8
+counts_from,-,VIN,-,-,pin=EN,4
+counts_from,-,VIN,-,-,pin=SS/TR,4

@@ -1,0 +1,59 @@
+part,item,least,typical,most,unit,condition,page
+XL2596S-5.0E1,output_voltage,4.8,5,5.2,V,vin=7V..40V iout=0.2A..3A; ta=25C,6
+XL2596S-ADJE1,output_voltage,-,-,-,-,-,-
+XL2596S-5.0E1,feedback_voltage,-,-,-,-,-,-
+XL2596S-ADJE1,feedback_voltage,1.193,1.23,1.267,V,vin=4.5V..40V iout=0.2A..3A; ta=25C,6
+all,feedback_current,-,-,-,-,-,-
+XL2596S-5.0E1,output_range,-,-,-,-,-,-
+XL2596S-ADJE1,output_range,1.23,-,37,V,-,1
+all,frequency,127,150,173,kHz,rt=-,7
+all,frequency_range,-,-,-,-,-,-
+all,high_ohms,-,-,-,-,-,-
+all,low_ohms,-,-,-,-,-,-
+all,rectifier,-,diode,-,-,-,3
+all,high_limit,3.6,4.8,6.9,A,vfb=0V,7
+all,low_limit,-,-,-,-,-,-
+all,on_time_least,-,-,-,-,-,-
+all,off_time_least,-,-,-,-,-,-
+all,duty_most,-,100,-,%,-,7
+all,softstart_time,-,-,-,-,-,-
+all,softstart_current,-,-,-,-,-,-
+all,quiescent_current,-,2,10,mA,ven=0V vfb=vin,7
+all,shutdown_current,-,80,200,uA,ven=5V,7
+all,light_load,-,fixed,-,-,-,1
+all,control,-,-,-,-,-,-
+all,compensation,-,inside,-,-,-,1
+all,amplifier_gm,-,-,-,-,-,-
+all,power_gm,-,-,-,-,-,-
+all,overload,-,limit,-,-,-,1
+all,hiccup_wait,-,-,-,-,-,-
+all,good_rise,-,-,-,-,-,-
+all,good_fall,-,-,-,-,-,-
+XL2596S-5.0E1,inductor,-,22,-,uH,vout=5V; iout=3A vin=..8V,9
+XL2596S-ADJE1,inductor,-,47,-,uH,vout=5V; fig9 vin=24V iout=3A,12
+XL2596S-5.0E1,input_capacitor,-,470,-,uF,-; fig4 vin=12V optional C1=1uF,3
+XL2596S-ADJE1,input_capacitor,-,470,-,uF,-; fig9 vin=24V optional C1=1uF,12
+XL2596S-5.0E1,output_capacitor,-,470,-,uF,vout=5V; Panasonic HFQ TH (AVX TPS SMD 220uF),9
+XL2596S-ADJE1,output_capacitor,-,470,-,uF,vout=5V; fig9 vin=24V iout=3A,12
+all,boot_capacitor,-,-,-,-,-,-
+all,discharge_ohms,-,-,-,-,-,-
+all,enable_high,-,-,-,-,-,-
+all,enable_low,-,-,-,-,-,-
+all,enable_rise,-,1.4,-,V,-,7
+all,enable_fall,-,0.8,-,V,-,7
+all,enable_active,-,low,-,-,-,2
+all,enable_open,-,on,-,-,-,2
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,0.2,5,uA,ven=0.5V,7
+all,lockout_rise,-,-,-,-,-,-
+all,lockout_fall,-,-,-,-,-,-
+all,lockout_hysteresis,-,-,-,-,-,-
+all,theta_jb,-,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,125,C,-,5
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,VIN,-,-,pin=SW,5
+all,counts_from,-,VIN,-,-,pin=FB,5
+all,counts_from,-,VIN,-,-,pin=EN,5
