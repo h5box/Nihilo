@@ -1,0 +1,9 @@
+- `BST` has two relative abs max limits in Table 6.1 (p. 4): `BST to VCC` 100 V max (first printed, recorded in `limits.csv`/`counts_from`) and `BST to SW` 13 V max.
+- `SW to RTN` also allows `-5 V` for a 100-ns transient (not recorded in `limits.csv`).
+- `amps` is `600 mA` (p. 1 title and Table 8-1); p. 15 Section 8.1 prose mentions a maximum available output current of `650 mA`.
+- `UVLO` is dual-level (pp. 5, 12, 14): `< 0.66 V` is shutdown (`VSD-TH` 0.32/0.66 V falling, `VSD-HYS` 110 mV), `0.66..1.225 V` is standby, and `> 1.225 V` (`VUVLO-TH` 1.19/1.225/1.26 V rising) enables switching; `IUVLO-HYS` is 10/20/29 uA (printed negative) at `VUVLO = 2.5 V`.
+- `VIN` UVLO is external/adjustable; internal `VCC` bias UVLO is 4.15/4.5/4.9 V rising (300 mV hyst), and `BST` gate-drive UVLO is 2.4/3/3.6 V rising (260 mV hyst).
+- `off_time_least` is `144 ns` (Section 6.6 p. 6 and Section 7.3.7 p. 11), while the worked example Eq. 10 (p. 16) uses `200 ns`.
+- `frequency` `225 kHz` uses the chosen standard `RON = 499 kohm` (calculated 493 kohm, p. 16); `RON` must keep minimum on-time > 100 ns at max `VIN` (p. 11).
+- `input_capacitor` `2.2 uF` is C4 (p. 15/17; calc min 1.3 uF for 0.5 V ripple); a `0.47 uF` bypass C5 is added near VIN-RTN if C4 cannot sit close. `inductor` calc min is 198 uH, standard 220 uH chosen.
+- Package outline `DDA0008B` (p. 35) gives `body_along` 4.8..5.0 and `body_across` 3.8..4.0; p. 36 exposed pad is solder-mask-defined: copper is `2.95 x 4.9 mm`, mask opening is `2.71 x 3.4 mm`.

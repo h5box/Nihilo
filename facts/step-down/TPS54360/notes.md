@@ -1,0 +1,10 @@
+- Recommended Operating Conditions (p.5) gives VIN min as VO + VDO (formula, left `-`); Electrical Characteristics (p.7) and p.1/p.4 give 4.5 V to 60 V.
+- Absolute Maximum Ratings (p.5) also allows SW down to -2 V (up to 65 V) for 10-ns transients; 6.2 ESD Ratings mislabels CDM as "(HBM)".
+- Shutdown current headline on p.1 is 2 uA; EC table (p.7) gives 2.25 uA typ, 4.5 uA max.
+- EN input current (p.7) is 4.6 uA typ above threshold (+50 mV, enabled) and 0.58/1.2/1.8 uA below (-50 mV, disabled); hysteresis current is 3.4 uA typ (sourced out).
+- Soft-start time (p.8) is 2.1 ms at 500 kHz and 0.42 ms at 2.5 MHz (1024 switching cycles, p.16).
+- Duty cycle approaches 100% (p.14): high-side stays on while BOOT-SW > 2.1 V, then briefly turns off to recharge.
+- Input capacitor (p.29) requires >= 3 uF effective capacitance; example (p.25, p.29) uses 2 x 2.2 uF (4.4 uF) and 2 x 47 uF (94 uF, 58.3 uF derated; example transient calc 29.2 uF on p.28).
+- Package outline & land pattern taken from current DDA0008B drawing (4214849/B 09/2025, p.47-48), where thermal pad is solder-mask defined (2.95 x 4.9 mm copper, 2.71 x 3.4 mm mask opening).
+- Older DDA (R-PDSO-G8) drawings remain on p.44-46 (2011-2012): exposed pad 1.65..2.40 x 2.65..3.10 mm (p.45); land centres 5.75 mm, pads 2.2 x 0.5 mm, mask opening 2.40 x 3.10 mm (p.46).
+- Addendum (p.40) also lists finish/green variants TPS54360DDA.B, TPS54360DDAR.B, TPS54360DDARG4, TPS54360DDARG4.B (omitted per forms.md s.2).

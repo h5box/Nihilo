@@ -1,0 +1,10 @@
+- SW absolute minimum is -0.7 V continuous and -3 V for 20-ns transient (p.4).
+- Ambient -40..150 C comes from Op temp on p.49; EC limits on p.5-6 are guaranteed at TJ -40..125 C (operating TJ -40..150 C, p.4).
+- LM5166X (5 V fixed) and LM5166Y (3.3 V fixed) replace pin 8 FB with VOUT; G4 and .A variants are omitted per forms.md.
+- Current limits are resistor-selectable (Table 3 p.21): IHS_LIM = 1250/750/500 mA typ (500 mA rated uses 750 mA in COT, 1250 mA in PFM); ILS_LIM = 415/315 mA typ. First printed values are recorded.
+- PGOOD is tested at IPGOOD=0.1 mA for VINMIN-PGOOD (<0.5 V) only; no continuous max current is stated for PGOOD or HYS.
+- RT pin selects PFM (shorted to GND) or COT (resistor to GND, up to 600 kHz; Table 1 first entry is 100 kHz at RRT=102 kohm, VOUT=1.8 V).
+- First adjustable circuit (Design 1, VOUT=5 V, p.26-27) uses 150 uH, CIN=2.2 uF (also minimum stated p.29), COUT=47 uF; Design 2 (3.3 V, p.32) uses 47 uH.
+- Internal 80-ohm FET discharges the SS capacitor on shutdown (p.23), not the output.
+- DRC0010J land pattern (p.55) has main exposed pad 1.65 x 2.4 mm; 3.4 mm spans the optional top/bottom tie-in extensions.
+- EN shutdown threshold VEN-SD is 0.3 V min, 0.6 V typ (p.6); VEN-HYS is 76 mV typ (p.6).

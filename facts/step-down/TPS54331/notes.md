@@ -1,0 +1,10 @@
+- Page 1 header prints REVISED OCTOBER 2023 while Revision History (page 2) says September 2023; package addendum (page 29) is dated 5-Dec-2026.
+- Orderable table lists TPS54331DR, TPS54331D, and TPS54331GDR in SOIC-8 (D); .A/.B/G4 plating variants and DDA PowerPAD parts are excluded.
+- PH allows -5 V 10-ns transients from ground to negative peak (page 4); continuous abs max is -0.6 V to 30 V.
+- Absolute max source/sink currents (page 4): EN 100 uA, BOOT 100 mA, VSENSE 10 uA, PH 9 A (source), VIN 9 A (sink), COMP 100 uA, SS 200 uA.
+- `high_ohms` is taken from VIN=12 V (BOOT-PH=6 V); at VIN=3.5 V (BOOT-PH=3 V) it is 115 mohm typ / 200 mohm max.
+- `duty_most` is from Table 6.6 (90% min, 93% typ at BOOT-PH=6 V); text (page 10) says 100% duty cycle is possible while BOOT-PH > 2.1 V typ.
+- `overload` uses cycle-by-cycle current limit plus switching frequency foldback (divided by 2, 4, 8 as VSENSE drops below 0.6, 0.4, 0.2 V; page 12).
+- `input_capacitor` typical recommended is 10 uF (pages 15, 25); Figure 8-1 (page 14) uses two 4.7 uF + 0.01 uF.
+- `enable_current` is 4 uA (typ, magnitude) above threshold (1 uA + 3 uA hysteresis pullup); below threshold it is 1 uA.
+- Thermal shutdown releases below 165 C (page 13); no hysteresis is stated. Recommended operating range specifies TJ = -40 to 150 C; Op temp on page 29 is -40 to 150 C.

@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS54331 3-A, 28-V Input, Step Down DC-DC Converter With Eco-mode",,,,,1
+document,SLVS839H,,,,,1
+revision,H,,,,,1
+date,OCTOBER 2023,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps54331.pdf,,,,,-
+sha256,f038dc3e6d1e6ab348fc1fe478f76510a7704f32f73bc6260b7713fbf46a0346,,,,,-
+pages,41,,,,,-
+number,TPS54331DR,SOIC-8,-40C..150C,reel 2500,-,29
+number,TPS54331D,SOIC-8,-40C..150C,tube 75,-,29
+number,TPS54331GDR,SOIC-8,-40C..150C,reel 2500,-,29
