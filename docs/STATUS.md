@@ -178,7 +178,7 @@ closed case 35.6 K above the room where 30 K were measured. [PHYSICS.md](PHYSICS
 - On 12 boards with half bridges for 3 to 10 A no copper got more than 30 K warmer than the board. Of 16 with two bridges and 15 A two did, with 31
   and 38 K, and on six an area came too close to another (F010).
 - The motor controller moteus c1 of mjbots (119 parts on 38 mm x 38 mm, four layers) was read back from its factory files and laid out again: complete
-  with its maker's places, and complete with ours after 981 s with one seed.
+  with its maker's places, and with ours with each of four seeds, after 514 to 1025 s on four cores.
 - `decompile` found every net of four boards of mjbots and of 13 samples of KiCad. Of 50 other collections of factory files 23 came back as projects
   that compile, and 27 were refused with a reason; nobody has held those 23 against their boards.
 
