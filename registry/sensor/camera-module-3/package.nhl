@@ -1,0 +1,56 @@
+package "1.0.0"
+brief "Camera Module 3 of the Raspberry Pi, 12 megapixels, with the usual and with the wide lens: what it sees, not what it draws"
+
+// Raspberry Pi Ltd, "Raspberry Pi Camera Module 3", product brief, June 2024, pages 3 to 5. The axes are those of its drawing: the middle of the
+// board of 25 mm x 23.862 mm, whose face with the lens is at 0; the plug is on the other face, at the edge at +y. Lengths are good to 0.2 mm, says page 4.
+// The prices are those of products 5657 and 5658 of the shop, which had none of them on that day.
+// The brief names 480p120 too, but not how wide such a picture is.
+part Camera3 {
+    class sensor
+    off-board
+    brief "Raspberry Pi Camera Module 3, 66 x 41 degrees, sharp from 10 cm on, on a flat cable of 200 mm"
+    lens {
+        at 0mm 2.469mm 6.98mm // 14.4 mm above the lower edge
+        looks z up back y // an estimate, see below
+        view 66deg x 41deg
+        pixels 4608 x 2592
+        mode 1920 x 1080 at 50Hz
+        mode 1280 x 720 at 100Hz
+        sharp 100mm..
+    }
+    assumes "The brief names none of its 15 contacts and not what it draws, so nothing here is wired: count its supply yourself."
+    assumes "Whether its smaller pictures show the whole view, the brief does not say; here they do."
+    assumes "Which way up its picture is, the brief does not say: that it stands upright with the cable leaving downwards is an estimate. Look at a picture before you fix the camera."
+    rating { ambient 0C..50C }
+    source {
+        maker "Raspberry Pi"; mpn "Camera Module 3"; supplier "Adafruit"
+        price 29.25USD; as-of "2026-12-27"; datasheet "https://datasheets.raspberrypi.com/camera/camera-module-3-product-brief.pdf"
+        fitting "Its flat cable goes to the camera socket of the computer. Look at a picture before you fix it: it may be upside down."
+    }
+    body 25mm x 23.862mm x 6.98mm
+}
+
+part Camera3Wide {
+    class sensor
+    off-board
+    brief "Raspberry Pi Camera Module 3 Wide, 102 x 67 degrees, sharp from 5 cm on, on a flat cable of 200 mm"
+    lens {
+        at 0mm 2.469mm 8.3mm // 14.4 mm above the lower edge
+        looks z up back y // an estimate, see below
+        view 102deg x 67deg
+        pixels 4608 x 2592
+        mode 1920 x 1080 at 50Hz
+        mode 1280 x 720 at 100Hz
+        sharp 50mm..
+    }
+    assumes "The brief names none of its 15 contacts and not what it draws, so nothing here is wired: count its supply yourself."
+    assumes "Whether its smaller pictures show the whole view, the brief does not say; here they do."
+    assumes "Which way up its picture is, the brief does not say: that it stands upright with the cable leaving downwards is an estimate. Look at a picture before you fix the camera."
+    rating { ambient 0C..50C }
+    source {
+        maker "Raspberry Pi"; mpn "Camera Module 3 Wide"; supplier "Adafruit"
+        price 38.50USD; as-of "2026-12-27"; datasheet "https://datasheets.raspberrypi.com/camera/camera-module-3-product-brief.pdf"
+        fitting "Its flat cable goes to the camera socket of the computer. Look at a picture before you fix it: it may be upside down."
+    }
+    body 25mm x 23.862mm x 8.3mm
+}

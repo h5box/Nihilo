@@ -136,6 +136,7 @@ const PART_ONCE: &[&str] = &[
     "body",
     "through",
     "mount",
+    "lens",
 ];
 
 const PART_WORDS: &[&str] = &[
@@ -165,6 +166,7 @@ const PART_WORDS: &[&str] = &[
     "footprint",
     "body",
     "opening",
+    "lens",
     "through",
     "driver",
     "fails",
@@ -316,6 +318,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             assumes: Vec::new(),
             fails: Vec::new(),
             tells_temperature: false,
+            lens: None,
             span: Some(name.span.clone()),
         },
         params: Vec::new(),
@@ -597,6 +600,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                 let plugged_mm = if kind == OpeningKind::Plug && a.eat("plugged") { Some(a.size()?) } else { None };
                 def.body.openings.push(Opening { kind, at_mm, size_mm, plugged_mm });
             }
+            "lens" => def.lens = crate::lens::lens(n, diags),
             "through" => {
                 let left = pin_arg(a.next("the left pin")?, &def.pins)?;
                 let right = pin_arg(a.next("the right pin")?, &def.pins)?;
@@ -722,7 +726,9 @@ fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags
     // A network in the air is there without a wire, and a bracket stands in its holes.
     let stands =
         !def.footprints.is_empty() && def.footprints.iter().all(|f| !f.pads.is_empty() && f.pads.iter().all(|p| p.kind == PadKind::Npth));
-    if def.pins.is_empty() && !stands && !(def.is_virtual() && def.behavior.is_some()) {
+    // A camera on its cable is known by what it sees.
+    let sees = def.off_board && def.lens.is_some();
+    if def.pins.is_empty() && !stands && !sees && !(def.is_virtual() && def.behavior.is_some()) {
         let text = format!("part {} has no pins", def.name);
         let help = "a part without any stands in holes of the board, `hole 3.2mm at 0mm 0mm` in its footprint";
         diags.push(Diag::error("E022", text).at(&name.span).help(help));
@@ -2657,6 +2663,61 @@ mod tests {
 
     fn at() -> Span {
         Span { file: "i.nhl".into(), line: 1, col: 1, end_line: 1, end_col: 2 }
+    }
+
+    /// The Raspberry Pi Camera Module 3, by its product brief of June 2024, pages 3 to 5.
+    const EYE: &str = r#"part Eye {
+        class sensor
+        pin 1 GND ground
+        source { cpl 0deg }
+        footprint "E" { pad 1 rect 1mm x 1mm at 0mm 0mm }
+        lens {
+            at 0mm 2.47mm 6.98mm
+            looks z up y
+            view 66deg x 41deg
+            pixels 4608 x 2592
+            mode 1920 x 1080 at 50Hz
+            mode 640 x 480 at 120Hz view 50deg x 38deg
+            sharp 100mm..
+        }
+    }"#;
+
+    #[test]
+    fn a_camera_says_what_it_sees() {
+        let (t, d) = template(EYE, &[]);
+        assert!(d.0.is_empty(), "{:#?}", d.0);
+        let l = t.def.lens.unwrap();
+        assert_eq!((l.out, l.up, l.view_deg, l.pixels), ((0.0, 0.0, 1.0), (0.0, 1.0, 0.0), (66.0, 41.0), (4608, 2592)));
+        assert_eq!((l.modes[0].pixels, l.modes[0].hertz, l.modes[0].view_deg), ((1920, 1080), 50.0, None));
+        assert_eq!(l.modes[1].view_deg, Some((50.0, 38.0)));
+        assert_eq!(l.sharp_mm.map(|(near, far)| (near.round(), far)), Some((100.0, None)));
+        let l = template(&EYE.replace("looks z up y", "looks back x up back z"), &[]).0.def.lens.unwrap();
+        assert_eq!((l.out, l.up), ((-1.0, 0.0, 0.0), (0.0, 0.0, -1.0)));
+        // A bought module on a cable, whose maker does not name the contacts.
+        let bare = EYE.replace("pin 1 GND ground", "off-board").replace(r#"footprint "E" { pad 1 rect 1mm x 1mm at 0mm 0mm }"#, "");
+        let bare = bare.replace("cpl 0deg", r#"supplier "Shop""#);
+        assert_eq!(template(&bare, &[]).1.0.iter().map(|d| &d.message).collect::<Vec<_>>(), Vec::<&String>::new());
+        let soldered = bare.replace("off-board", "");
+        assert!(template(&soldered, &[]).1.0.iter().any(|d| d.message == "part Eye has no pins"));
+    }
+
+    #[test]
+    fn a_lens_without_a_way_to_look_is_none() {
+        for (old, new, code) in [
+            ("looks z up y", "", "E022"),
+            ("looks z up y", "looks z up back z", "E021"),
+            ("view 66deg x 41deg", "", "E022"),
+            ("view 66deg x 41deg", "view 41deg x 66deg", "E022"),
+            ("view 66deg x 41deg", "view 66deg x 180deg", "E021"),
+            ("pixels 4608 x 2592", "pixels 0 x 2592", "E021"),
+            ("at 0mm 2.47mm 6.98mm", "", "E022"),
+            ("mode 1920 x 1080 at 50Hz", "mode 1920 x 1080", "E021"),
+            ("sharp 100mm..", "sharp 100mm..; sharp 50mm..", "E041"),
+            ("sharp 100mm..", "zoom 2", "E020"),
+        ] {
+            let (_, d) = template(&EYE.replace(old, new), &[]);
+            assert!(d.0.len() == 1 && d.0[0].code == code, "{old} -> {new}: {:#?}", d.0);
+        }
     }
 
     #[test]

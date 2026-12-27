@@ -291,6 +291,7 @@ impl Builder<'_> {
             assumes: Vec::new(),
             fails: Vec::new(),
             tells_temperature: false,
+            lens: None,
             pins,
             ports: Vec::new(),
             functions: Vec::new(),

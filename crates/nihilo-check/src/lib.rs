@@ -7,6 +7,7 @@
 
 mod board;
 mod bus;
+mod camera;
 mod catch;
 mod cell;
 mod commerce;
@@ -100,6 +101,7 @@ fn at_one_end(d: &Design) -> Diags {
     sparks::check(&f, &mut out);
     kicks::check(&f, &mut out);
     magnet::check(&f, &mut out);
+    camera::check(&f, &mut out);
     loose::check(&f, &mut out);
     gates::check(&f, &mut out);
     cell::check(&f, &mut out);
