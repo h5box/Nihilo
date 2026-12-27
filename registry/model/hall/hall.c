@@ -13,34 +13,12 @@
  *   takes              supply current
  *
  * With a field between the two points it comes on as the stimulus `begins` says, or low if there is none. */
-#include "nh_model.h"
-#include <math.h>
+#include "points.h"
 
 typedef struct hall {
     bool awake, low;
     bool coming; /* what reaches the output when the part wakes */
 } hall;
-
-static nh_time ticks(double seconds) {
-    return (nh_time)(seconds * (double)NH_S);
-}
-
-/* What of the range the stimulus from -1 to 1 asks for. */
-static double within(double least, double usual, double most, double at) {
-    return usual + at * (at < 0 ? usual - least : most - usual);
-}
-
-/* Whether the output is low once the field has worked, which until now it was or not. */
-static bool answer(nh_part *p, bool low) {
-    double at = nh_stimulus(p, STIM_THRESHOLD), field = nh_stimulus(p, STIM_FIELD);
-    if (nh_param(p, PARAM_EITHER) > 0)
-        field = fabs(field);
-    if (low)
-        return field >= within(nh_param(p, PARAM_RELEASE_LEAST), nh_param(p, PARAM_RELEASE),
-                               nh_param(p, PARAM_RELEASE_MOST), at);
-    return field >
-           within(nh_param(p, PARAM_OPERATE_LEAST), nh_param(p, PARAM_OPERATE), nh_param(p, PARAM_OPERATE_MOST), at);
-}
 
 static void power(nh_part *p, void *state, bool on) {
     (void)state;
@@ -58,7 +36,7 @@ static void wake(nh_part *p, void *state) {
         begins = nh_stimulus(p, STIM_BEGINS) >= 0.5;
 #endif
         h->awake = true;
-        h->low = answer(p, begins);
+        h->low = answer(p, begins, nh_stimulus(p, STIM_FIELD));
     } else {
         h->low = h->coming;
     }
@@ -72,7 +50,7 @@ static void stimulus(nh_part *p, void *state, int index, double value) {
     (void)value;
     if (!h->awake)
         return;
-    bool low = answer(p, h->coming);
+    bool low = answer(p, h->coming, nh_stimulus(p, STIM_FIELD));
     if (low == h->coming)
         return;
     /* A field that has gone again before the output knew of it leaves no trace. */
