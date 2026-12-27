@@ -1513,8 +1513,8 @@ impl Builder<'_> {
             found.or_else(other).ok_or_else(|| {
                 let has = contacts[end].iter().map(|c| c.1.as_str()).collect::<Vec<_>>().join(", ");
                 let of = ends[end].parts.iter().map(|p| d.parts[*p].path.as_str()).collect::<Vec<_>>().join(" and ");
-                let verb = if ends[end].parts.len() == 1 { "has" } else { "have" };
-                Diag::error("E040", format!("{of} {verb} no contact `{name}`")).at(&arg.span).help(format!("there is {has}"))
+                let (it, verb) = if ends[end].parts.len() == 1 { ("it", "has") } else { ("they", "have") };
+                Diag::error("E040", format!("{of} {verb} no contact `{name}`")).at(&arg.span).help(format!("{it} {verb} {has}"))
             })
         };
         let joints = self.joints();
