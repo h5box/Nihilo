@@ -76,18 +76,17 @@ int main(void) {
 
 /// With what the first one runs.
 fn played(name: &str, fidelity: Fidelity, first: &str) -> (nihilo_ir::Design, SimReport) {
-    wired(name, fidelity, &[first, &[LINE, ANSWERS].concat()], "", "")
+    wired(name, fidelity, [first, &[LINE, ANSWERS].concat()], "", "")
 }
 
-/// With their programs and what else is on the pair, `three` if there is a third program; what comes out of the pin
-/// `ear` is written as well.
-fn wired(name: &str, fidelity: Fidelity, programs: &[&str], more: &str, ear: &str) -> (nihilo_ir::Design, SimReport) {
+/// With both programs and what else is on the pair; what the transceiver `ear` hears is written as well.
+fn wired(name: &str, fidelity: Fidelity, programs: [&str; 2], more: &str, ear: &str) -> (nihilo_ir::Design, SimReport) {
     let mut p = Project::detached();
     p.root = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
     p.manifest.device.name = "pair".into();
     p.manifest.device.firmware.clear();
     std::fs::create_dir_all(p.root.join("fw")).unwrap();
-    for (chip, text) in ["one", "two", "three"].into_iter().zip(programs) {
+    for (chip, text) in ["one", "two"].into_iter().zip(programs) {
         let file = format!("fw/{chip}.c");
         std::fs::write(p.root.join(&file), format!("#define BAUD 115200\n{text}")).unwrap();
         p.manifest.firmware.insert(chip.into(), FirmwareSection { sources: vec![file], ..Default::default() });
@@ -95,7 +94,7 @@ fn wired(name: &str, fidelity: Fidelity, programs: &[&str], more: &str, ear: &st
     let nodes = ["one", "two"].map(node);
     let listens = match ear {
         "" => String::new(),
-        ear => format!("        earterm: Terminal\n        earterm.GND -- GND\n        earterm.RX -- {ear}\n"),
+        ear => format!("        {ear}term: Terminal\n        {ear}term.GND -- GND\n        {ear}term.RX -- {ear}.RO\n"),
     };
     let source = format!(
         "use mcu/ch32v003, comms/rs485, passive, world/bench-supply, world/terminal
@@ -133,17 +132,6 @@ scenario talk for 60ms {{
     (d, r)
 }
 
-/// A transceiver that only listens.
-const EAR: &str = "    ear: Sp3485
-    ear.VCC -- V3V3
-    ear.GND -- GND
-    ear.A -- A
-    ear.B -- B
-    ear.DE -- GND
-    ear.RE -- GND
-    ear.DI -- GND
-";
-
 /// Two that talk at once, and a third that listens. Where both say the same a real receiver hears it, for both
 /// drivers pull the same way; where they differ the wires are near 0 V, and what it hears is no character of either.
 #[test]
@@ -152,7 +140,16 @@ fn two_talk_at_once() {
         format!("{LINE}int main(void) {{\nbegin();\nhal_sleep_ms(4);\nsay(\"{text}\", {});\nfor (;;)\nhal_idle();\n}}\n", text.len())
     };
     let heard = |name: &str, first: &str, second: &str| {
-        let r = wired(name, Fidelity::Fast, &[first, second], EAR, "ear.RO").1;
+        let ear = "    ear: Sp3485
+    ear.VCC -- V3V3
+    ear.GND -- GND
+    ear.A -- A
+    ear.B -- B
+    ear.DE -- GND
+    ear.RE -- GND
+    ear.DI -- GND
+";
+        let r = wired(name, Fidelity::Fast, [first, second], ear, "ear").1;
         println!("{:?} {:?}", r.nodes[0].consoles, r.nodes[0].log);
         let bad = r.nodes[0].log.iter().filter(|l| l.part == "earterm" && l.text.starts_with("framing error")).count();
         (r.nodes[0].consoles["earterm"].clone(), bad)
@@ -162,61 +159,6 @@ fn two_talk_at_once() {
     // Who only holds the pair leaves the wires near 0 V at every space of the other: that is no character at all.
     let holds = format!("{LINE}int main(void) {{\nbegin();\nhal_pin_write(BOARD_TALK, true);\nfor (;;)\nhal_idle();\n}}\n");
     assert_eq!(heard("talk-held", &says("ab1c"), &holds), (String::new(), 0));
-}
-
-/// The same for one that reads the edges of its input, as the CH32V003 does. Between the levels a receiver stays as it
-/// was: of `1`, on the wire 0 1000 1100 1, and `2`, 0 0100 1100 1, it makes 0 0000 1100 1, which is `0`; of `a` and `R`,
-/// 0 1000 0110 1 and 0 0100 1010 1, it makes 0 0000 0010 1, which is `@`.
-#[test]
-fn a_reader_of_edges_hears_two_that_talk_at_once() {
-    let says = |text: &str, late: u32| {
-        format!(
-            "{LINE}int main(void) {{\nbegin();\nhal_sleep_ms(4);\nhal_delay_us({late});\nsay(\"{text}\", {});\nfor (;;)\nhal_idle();\n}}\n",
-            text.len()
-        )
-    };
-    let more = format!(
-        "{EAR}    three: Ch32v003
-    three.VDD -- V3V3
-    three.VSS -- GND
-    three.uart(link).rx -- ear.RO
-    net TOLD
-    three.uart(link).tx -- TOLD
-"
-    );
-    // It tells what it has heard when all is said, for its own transmitter must not be what the others wait for.
-    let tells = r#"
-#include "board.h"
-#include "hal.h"
-int main(void) {
-    hal_init();
-    hal_uart_init(BOARD_LINK, BAUD);
-    char text[16];
-    int count = 0;
-    while (hal_millis() < 20) {
-        int got = hal_uart_get(BOARD_LINK);
-        if (got >= 0 && count < 16)
-            text[count++] = (char)got;
-    }
-    hal_uart_write(BOARD_LINK, text, (size_t)count);
-    for (;;)
-        hal_idle();
-}
-"#;
-    let heard = |name: &str, fidelity: Fidelity, first: &str, second: &str| {
-        let r = wired(name, fidelity, &[first, second, tells], &more, "TOLD").1;
-        println!("{:?} {:?}", r.nodes[0].consoles, r.nodes[0].log);
-        r.nodes[0].consoles["earterm"].clone()
-    };
-    let holds = format!("{LINE}int main(void) {{\nbegin();\nhal_pin_write(BOARD_TALK, true);\nfor (;;)\nhal_idle();\n}}\n");
-    for (name, fidelity) in [("fast", Fidelity::Fast), ("exact", Fidelity::Exact)] {
-        let heard = |what: &str, first: &str, second: &str| heard(&format!("edges-{what}-{name}"), fidelity, first, second);
-        assert_eq!(heard("same", &says("ab1c", 0), &says("ab1c", 0)), "ab1c", "{name}");
-        assert_eq!(heard("other", &says("ab1c", 0), &says("Rb2c", 0)), "@b0c", "{name}");
-        assert_eq!(heard("held", &says("ab1c", 0), &holds), "", "{name}");
-        // One after the other.
-        assert_eq!(heard("after", &says("ab", 0), &says("c", 1000)), "abc", "{name}");
-    }
 }
 
 /// Whoever has talked and does not let go of the pair again keeps everybody else from it, and hears no answer.

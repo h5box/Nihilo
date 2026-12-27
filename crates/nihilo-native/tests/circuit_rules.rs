@@ -161,61 +161,6 @@ fn a_supply_settles() {
     }
 }
 
-/// 40 kilohm charge 100 nF until an input turns, as the pin for the reset of a controller does, from a supply that comes up and that a load
-/// pulls down for half of each 50 us. All clocks of the device count from there, so it is held to microseconds. The judge is
-/// the formula of Runge and Kutta for the two voltages.
-#[test]
-fn an_input_that_turns_late_does_so_in_time() {
-    const HALF: f64 = 25e-6;
-    let (ohms, bulk, pull, amps) = (10.0, 10e-6, 40e3, 20e-3);
-    // The input has 5 pF, each of three connected pins 2 pF.
-    let (half_at, floor) = (6.85, 0.045);
-    let slope = |v: [f64; 2], load: f64| {
-        let over = (v[0] - v[1]) / pull;
-        let farads = 100e-9 * (floor + (1.0 - floor) / (1.0 + (v[1] / half_at).powi(2))) + 5e-12 + 3.0 * 2e-12;
-        [((3.3 - v[0]) / ohms - over - load) / bulk, over / farads]
-    };
-    let (mut v, mut late, steps) = ([0.0f64; 2], 0.0, 250);
-    let h = HALF / steps as f64;
-    'all: for half in 0.. {
-        let load = if half >= 20 && half % 2 == 0 { amps } else { 0.0 };
-        for i in 0..steps {
-            let on = |k: [f64; 2], h: f64| [v[0] + h * k[0], v[1] + h * k[1]];
-            let k1 = slope(v, load);
-            let k2 = slope(on(k1, h / 2.0), load);
-            let k3 = slope(on(k2, h / 2.0), load);
-            let k4 = slope(on(k3, h), load);
-            let next = [0, 1].map(|n| v[n] + h / 6.0 * (k1[n] + 2.0 * k2[n] + 2.0 * k3[n] + k4[n]));
-            if next[1] >= 2.0 {
-                late = (half as f64) * HALF + h * (i as f64 + (2.0 - v[1]) / (next[1] - v[1]));
-                break 'all;
-            }
-            v = next;
-        }
-    }
-    for esr in [0.0, 1e-6, 0.02] {
-        let mut b = Bench::new();
-        b.supply("V3V3", 3.3);
-        b.source("host", "V3V3", 3.3, ohms);
-        b.capacitor("bulk", "V3V3", "GND", bulk);
-        b.outside("load", Load, &["V3V3", "GND"], &[("amps", 0.0)]);
-        b.resistor("pull", "V3V3", "RESET", pull);
-        b.element("late", Capacitor, &["RESET", "GND"], &[("farads", 100e-9), ("esr", esr), ("v_half", half_at), ("floor", floor)]);
-        b.chip("u", None, 0.0, 0.0, &[(input("P"), Some("RESET"))]);
-        let d = Device::of(&b);
-        let load = d.param("load.e.amps");
-        let mut s = Script::default();
-        for half in 20..400 {
-            s.at(half as f64 * HALF, at_once(load, if half % 2 == 0 { amps } else { 0.0 }));
-        }
-        for fidelity in BOTH {
-            let run = d.run(&measured(&s, 10e-3), &[fidelity]);
-            let turns = run.events().iter().find(|e| !e.power && e.high).unwrap().at as f64 * 1e-12;
-            near(&format!("{esr} ohm, {fidelity}"), turns, late, 1e-6);
-        }
-    }
-}
-
 /// Voltages at the moment a level ends, and how often it was in doubt.
 #[test]
 fn levels_of_a_signal() {

@@ -172,9 +172,6 @@ static void convert(nh_part *p, chip *c) {
         double offset = (int32_t)((uint32_t)r[OCAL] << 16 | r[OCAL + 1]) / 256;
         double factor = ((uint32_t)r[GCAL] << 8 | r[GCAL + 1] >> 8) / 8388608.0;
         c->data[i][c->waiting] = enabled(c, i) ? limit((limit(v * (FULL + 1)) - offset) * factor) : 0;
-        if (enabled(c, i))
-            c->data[i][c->waiting] =
-                nh_converted_from(p, positive[i], c->data[i][c->waiting], -(int32_t)FULL - 1, (int32_t)FULL);
     }
     if (c->fast)
         c->fast--;

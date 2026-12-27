@@ -48,7 +48,6 @@ struct bench {
     void *state;
     bool on;
     nh_time now, wake;
-    uint64_t which;
     int pins;
     nh_out wire[MAX_PINS], drive[MAX_PINS], pull[MAX_PINS];
     bool hears_pulses[MAX_PINS];
@@ -596,15 +595,9 @@ double nh_volts(nh_part *p, int pin) {
     double v = p->b->volts[pin];
     return isnan(v) ? (p->b->level[pin] ? 3.3 : 0) : v;
 }
-/* The bench does not follow voltages: the model looks itself. */
-bool nh_call_when(nh_part *p, int pin, double volts) {
-    (void)p, (void)pin, (void)volts;
-    return false;
-}
 /* On the bench nobody compares two runs. */
-uint32_t nh_converted(nh_part *p, int pin, uint32_t code, uint32_t most) {
-    (void)p, (void)pin, (void)most;
-    return code;
+void nh_converted(nh_part *p, int pin, uint32_t code) {
+    (void)p, (void)pin, (void)code;
 }
 bool nh_hangs(nh_part *p, int pin) {
     const bench *b = p->b;
@@ -681,12 +674,6 @@ double nh_ambient(nh_part *p) {
 int nh_node(const nh_part *p) {
     (void)p;
     return 0;
-}
-uint64_t nh_which(const nh_part *p) {
-    return p->b->which;
-}
-void bench_which(bench *b, uint64_t which) {
-    b->which = which;
 }
 void nh_tune(nh_part *p, int param, double value) {
     p->b->tuned[param] = value;

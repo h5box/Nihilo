@@ -194,12 +194,6 @@ static void put(chip *c, unsigned at, double steps) {
     c->reg[at] = (uint8_t)((unsigned)v >> 8);
     c->reg[at + 1] = (uint8_t)v;
 }
-/* The same of what a converter has made of the voltage at a pin. */
-static void put_read(nh_part *p, chip *c, unsigned at, int pin, double steps) {
-    int32_t v = (int32_t)(between(steps, -32767, 32767) + (steps < 0 ? -0.5 : 0.5));
-    if (!(c->held >> (at - VCELL16) / 2 & 1))
-        put(c, at, nh_converted_from(p, pin, v, -32767, 32767));
-}
 static void no_results(chip *c, unsigned from, unsigned to) {
     for (unsigned a = from; a < to; a += 2) {
         c->reg[a] = 0x80;
@@ -530,17 +524,17 @@ static void main_round(nh_part *p, chip *c) {
     int which = (int)((c->main_round - 1) % GPIOS);
     bool first = c->main_round == 1;
     put(c, DIETEMP1, die(p, c) / LSB_DIE);
-    put_read(p, c, TSREF, PIN_TSREF, volts(p, PIN_TSREF) / LSB_TSREF);
+    put(c, TSREF, volts(p, PIN_TSREF) / LSB_TSREF);
     for (int i = 0; i < c->cells; i++) {
         double v = cell(p, i) * part;
         c->filtered[i] = first ? v : c->filtered[i] + c->filter * (v - c->filtered[i]);
-        put_read(p, c, VCELL16 + 2 * (unsigned)(CELLS - 1 - i), VC[i + 1], c->filtered[i] / LSB_CELL);
+        put(c, VCELL16 + 2 * (unsigned)(CELLS - 1 - i), c->filtered[i] / LSB_CELL);
     }
     double bar = (nh_volts(p, PIN_BBP) - nh_volts(p, PIN_BBN)) * part;
     c->bar = first ? bar : c->bar + c->bar_filter * (bar - c->bar);
-    put_read(p, c, BUSBAR, PIN_BBP, c->bar / LSB_BUSBAR);
+    put(c, BUSBAR, c->bar / LSB_BUSBAR);
     if (measured(c, which))
-        put_read(p, c, GPIO1 + 2 * (unsigned)which, GPIO[which], volts(p, GPIO[which]) / LSB_GPIO);
+        put(c, GPIO1 + 2 * (unsigned)which, volts(p, GPIO[which]) / LSB_GPIO);
     if (c->main_round >= GPIOS)
         c->reg[ADC_STAT1] |= DRDY_MAIN;
     if (c->main_most && c->main_round >= c->main_most) {
@@ -574,7 +568,7 @@ static void aux_round(nh_part *p, chip *c) {
     double part = settled(p, c), ts = volts(p, PIN_TSREF);
     int active = (int)between((c->reg[ACTIVE_CELL] & 15) + 6, 6, CELLS);
     put(c, DIETEMP2, die(p, c) / LSB_DIE);
-    put_read(p, c, AUX_BAT, PIN_BAT, volts(p, PIN_BAT) / LSB_BAT);
+    put(c, AUX_BAT, volts(p, PIN_BAT) / LSB_BAT);
     put(c, AUX_REFL, 1.1 / LSB_GPIO);
     put(c, AUX_VBG2, 1.1 / LSB_GPIO);
     put(c, AUX_VCM, 2.5 / LSB_GPIO);
@@ -589,14 +583,14 @@ static void aux_round(nh_part *p, chip *c) {
     int one = c->aux_cell;
     if (one && c->aux_round > c->settle) {
         if (one == 1)
-            put_read(p, c, AUX_CELL, PIN_BBP, (nh_volts(p, PIN_BBP) - nh_volts(p, PIN_BBN)) * part / LSB_BUSBAR);
+            put(c, AUX_CELL, (nh_volts(p, PIN_BBP) - nh_volts(p, PIN_BBN)) * part / LSB_BUSBAR);
         else if (one - 2 < active)
-            put_read(p, c, AUX_CELL, CB[one - 1], cb_cell(p, one - 2) * part / LSB_CELL);
+            put(c, AUX_CELL, cb_cell(p, one - 2) * part / LSB_CELL);
     }
     if (c->aux_round > c->settle * (one ? 1u : (unsigned)active))
         c->reg[ADC_STAT1] |= DRDY_CELL;
     if (c->aux_gpio >= 1 && c->aux_gpio <= GPIOS && measured(c, c->aux_gpio - 1))
-        put_read(p, c, AUX_GPIO, GPIO[c->aux_gpio - 1], volts(p, GPIO[c->aux_gpio - 1]) / LSB_GPIO);
+        put(c, AUX_GPIO, volts(p, GPIO[c->aux_gpio - 1]) / LSB_GPIO);
     if (c->aux_round >= GPIOS)
         c->reg[ADC_STAT1] |= DRDY_GPIO;
     if (c->aux_most && c->aux_round >= c->aux_most) {

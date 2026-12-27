@@ -19,14 +19,6 @@
 /* More than any voltage, for a level that is never reached, or always was. */
 #define ALWAYS 1e30
 
-/* How a shaft turns. */
-typedef struct motor_state {
-    nh_time since;
-    double angle, speed; /* then: rad and rad/s of the shaft */
-    double acceleration; /* rad/s2, from then on */
-    double impulse;      /* N m s since somebody asked */
-} motor_state;
-
 static inline double larger(double a, double b) {
     return a > b ? a : b;
 }

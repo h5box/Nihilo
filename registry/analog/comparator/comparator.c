@@ -2,8 +2,7 @@
  * an edge: a slow input is expected at the time where its last slope leads, and looked at then and
  * once half-way before; one that rests, every LONGEST. So a jump out of rest is seen up to
  * LONGEST late, which comes on top of the delay of the part. While a change of the output is on its way,
- * it looks every SHORTEST: an input that goes back within the delay leaves the output as it was. Where the circuit
- * tells when a voltage has moved, it does not look at all while its inputs are far from each other.
+ * it looks every SHORTEST: an input that goes back within the delay leaves the output as it was.
  *
  * Columns: `slow` and `fast`, the delays with a hardly enough difference and with a large one (more
  * than `plenty`); `headroom`, how far below the supply the inputs work; `quiet`, the supply current.
@@ -38,23 +37,6 @@ typedef struct comparator {
     } of[CHANNELS];
     nh_time looked;
 } comparator;
-
-/* Whether somebody else says when anything can change. It takes three voltages that all move by less than half the way
- * between two of them to leave the order of those two as it is. */
-static bool can_rest(nh_part *p, const comparator *c, double range) {
-    double supply = 1e30;
-    for (int i = 0; i < CHANNELS; i++) {
-        double plus = nh_volts(p, channels[i].plus), minus = nh_volts(p, channels[i].minus);
-        double lower = plus < minus ? plus : minus, apart = c->of[i].last < 0 ? -c->of[i].last : c->of[i].last;
-        double room = lower < range ? range - lower : lower - range, half = (apart < room ? apart : room) / 2;
-        /* Both at one net never leave each other, and nothing is to be seen there. */
-        if (plus != minus && (c->of[i].change != NH_NEVER || !nh_call_when(p, channels[i].plus, half) ||
-                              !nh_call_when(p, channels[i].minus, half)))
-            return false;
-        supply = plus != minus && room / 2 < supply ? room / 2 : supply;
-    }
-    return supply == 1e30 || nh_call_when(p, PIN_VCC, supply);
-}
 
 static void look(nh_part *p, comparator *c, bool first) {
     nh_time now = nh_now(p), next = LONGEST;
@@ -104,7 +86,7 @@ static void look(nh_part *p, comparator *c, bool first) {
     next = now + (next < SHORTEST ? SHORTEST : next);
     for (int i = 0; i < CHANNELS; i++)
         next = c->of[i].change < next ? c->of[i].change : next;
-    nh_wake_at(p, !first && can_rest(p, c, range) ? NH_NEVER : next);
+    nh_wake_at(p, next);
 }
 
 static void wake(nh_part *p, void *state) {
@@ -119,16 +101,9 @@ static void power(nh_part *p, void *state, bool on) {
     look(p, state, true);
 }
 
-/* The offset has changed. */
-static void stimulus(nh_part *p, void *state, int index, double value) {
-    (void)index, (void)value;
-    look(p, state, false);
-}
-
 const nh_model comparator_model = {
     .name = "comparator",
     .state_size = sizeof(comparator),
     .power = power,
     .wake = wake,
-    .stimulus = stimulus,
 };

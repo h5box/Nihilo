@@ -184,12 +184,10 @@ static void take_sample(nh_part *p, chip *c, int channel) {
     adc *a = &c->adc[0];
     double code = adc_volts(p, c, channel) / nh_volts(p, PIN_VREF) * 4096 + 0.5 + FACTOR - a->calfact;
     /* 15.4.2: fewer bits are the upper ones. */
-    uint32_t left_out = 2 * (a->cfgr1 >> 3 & 3);
-    uint32_t whole = code <= 0 || !(code == code) ? 0 : code >= 4095 ? 4095 : (uint32_t)code;
+    uint32_t mask = 0xfff & ~(BIT(2 * (a->cfgr1 >> 3 & 3)) - 1);
+    a->code = (code <= 0 || !(code == code) ? 0 : code >= 4095 ? 4095 : (uint32_t)code) & mask;
     int pad = adc_pads[channel] - 1;
-    a->code =
-        nh_converted(p, pad >= 0 && bonded(c, pad) ? c->pin_of[pad] : PIN_VREF, whole >> left_out, 4095u >> left_out)
-        << left_out;
+    nh_converted(p, pad >= 0 && bonded(c, pad) ? c->pin_of[pad] : PIN_VREF, a->code >> 2 * (a->cfgr1 >> 3 & 3));
 }
 
 /* Samples the channel whose turn it is. */

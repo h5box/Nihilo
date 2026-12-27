@@ -2,9 +2,7 @@
 
 mod fake;
 
-use nihilo_ir::{
-    Beside, Design, EventKind, Fidelity, Fight, Loose, NetStress, PartStress, PinRef, PinStress, Read, SimReport, SupplyUse, Together,
-};
+use nihilo_ir::{Beside, Design, Fidelity, Fight, Loose, NetStress, PartStress, PinRef, PinStress, Read, SimReport, SupplyUse, Together};
 use nihilo_native::build::{Pieces, assemble};
 use nihilo_native::{Image, RunOptions, Session, SessionOptions, run_scenario};
 
@@ -203,29 +201,4 @@ fn a_log_that_is_full() {
     assert_eq!(faults[..6], want);
     assert_eq!(faults[6..], [(rest.as_str(), false)]);
     assert_eq!((log[10_002].at, log[10_003].at, log[10_006].at), (0.012000001, 0.013000001, 0.015));
-}
-
-/// What a bridge does is known from the edges at the input of its driver, here behind a resistor: ten pulses of 50 us every 100 us, then
-/// high for 10 ms, then low. And what the scenario does: a finger comes at once and goes again, a supply that rises for a millisecond does not.
-#[test]
-fn events_from_which_readings_are_counted() {
-    let source = DEVICE.replace("test/button,", "test/button, test/stage,").replace(
-        "chip.P0 -- led: Res(1k) -- GND",
-        "chip.P0 -- series: Res(100) -- stage.IN\n    stage: Stage\n    stage.VDD -- VDD\n    stage.VSS -- GND",
-    );
-    let begin = source.find("scenario press").unwrap();
-    let source = source[..begin].to_string()
-        + "scenario moves for 20ms {\n    at 1ms set power.volts 5V\n    at 2ms set power.volts 4.9V over 1ms\n    at 10ms press key for 5ms\n}\n";
-    let (d, image) = fake::bench(&source, Some(fake::program("burst", &[])));
-    let run =
-        |readings| run_scenario(&mut alone(&d, &image), &d, &d.scenarios[0], &RunOptions { readings, ..RunOptions::default() }).unwrap();
-    let events = run(true).nodes[0].events.clone();
-    let bridge: Vec<_> = events.iter().filter(|e| matches!(e.what, EventKind::Pulses | EventKind::Gates(_))).copied().collect();
-    let what: Vec<_> = bridge.iter().map(|e| e.what).collect();
-    assert_eq!(what, [EventKind::Pulses, EventKind::Gates(1), EventKind::Gates(0)]);
-    let near = |a: f64, b: f64, by: f64| (a - b).abs() < by;
-    assert!(near(bridge[1].at - bridge[0].at, 10.0 * 100e-6, 20e-6) && near(bridge[2].at - bridge[1].at, 10e-3, 20e-6), "{bridge:?}");
-    let asked: Vec<_> = events.iter().filter(|e| !bridge.contains(e)).map(|e| (e.at, matches!(e.what, EventKind::Jolted(_)))).collect();
-    assert_eq!(asked, [(1e-3, false), (2e-3, false), (10e-3, true), (15e-3, true)]);
-    assert!(run(false).nodes[0].events.is_empty());
 }

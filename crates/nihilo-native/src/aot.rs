@@ -301,13 +301,13 @@ fn in_maps(layout: &Layout, mcu: &McuInfo) -> u32 {
 }
 
 /// `NH_PAGE_BYTES` of `rt/nh_cpu.h`.
-pub(crate) const PAGE: u32 = 1024;
+const PAGE: u32 = 1024;
 
 /// From here on, clang takes seconds for the erased flash behind an image if it is written in C.
 const LARGE: usize = 1 << 18;
 
 /// The image, and what is erased behind it.
-pub(crate) fn write_bytes(out: &mut String, image: &[u8], flash_bytes: u32) {
+fn write_bytes(out: &mut String, image: &[u8], flash_bytes: u32) {
     let lines: Vec<String> = image.chunks(32).map(|l| l.iter().map(u8::to_string).collect::<Vec<_>>().join(",")).collect();
     let erased = flash_bytes as usize - image.len();
     if erased >= LARGE {

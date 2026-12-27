@@ -2,27 +2,14 @@
 
 mod fake;
 
-use nihilo_ir::{Design, EventKind, Fidelity, Frame, Scenario, SimReport};
-use nihilo_lang::Project;
+use nihilo_ir::{Design, Scenario, SimReport};
 use nihilo_native::build::{Image, Pieces, assemble};
-use nihilo_native::small::{Apart, Quiet, Runs, apart};
-use nihilo_native::{RunOptions, Session, SessionOptions, build_firmware, circuit, run_scenario, small};
-use std::sync::Mutex;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use nihilo_native::small::{Apart, apart};
+use nihilo_native::{RunOptions, build_firmware, circuit, run_scenario, small};
 
 fn play(image: &Image, d: &Design, sc: &Scenario) -> SimReport {
-    play_with(image, d, sc, Fidelity::Fast)
-}
-
-fn play_with(image: &Image, d: &Design, sc: &Scenario, fidelity: Fidelity) -> SimReport {
-    played(image, d, sc, fidelity, 0)
-}
-
-/// Every converter tells its number and `beside` steps more.
-fn played(image: &Image, d: &Design, sc: &Scenario, fidelity: Fidelity, beside: i8) -> SimReport {
-    let o = RunOptions { frames_every: Some(0.02), readings: true, beside, ..RunOptions::default() };
-    let how = SessionOptions { fidelity, nodes: sc.nodes, chain: sc.chain };
-    run_scenario(&mut Session::start(image, d, &how).unwrap(), d, sc, &o).unwrap()
+    let o = RunOptions { waves: Vec::new(), frames_every: Some(0.02), readings: true };
+    run_scenario(&mut fake::start(image, d, sc), d, sc, &o).unwrap()
 }
 
 /// Scenarios with their full runs.
@@ -38,7 +25,7 @@ fn judge<'a>(image: &Image, d: &'a Design, names: &[&str]) -> Judge<'a> {
 
 fn held(image: &Image, d: &Design, by: &Judge) -> Vec<Apart> {
     std::thread::scope(|s| {
-        let all: Vec<_> = by.iter().map(|(sc, full)| s.spawn(move || apart(d, full, &play(image, d, sc), &[]))).collect();
+        let all: Vec<_> = by.iter().map(|(sc, full)| s.spawn(move || apart(d, full, &play(image, d, sc), None))).collect();
         all.into_iter().map(|a| a.join().unwrap()).collect()
     })
 }
@@ -57,15 +44,6 @@ fn sentinel_says_and_shows_the_same() {
     }
     // The same input gives the same bytes.
     assert_eq!(first, held(&small, &d, &judge));
-}
-
-/// With every run that `nihilo small` would make for a scenario that is not the same at once.
-fn judged_whole(full: &Image, form: &Image, d: &Design, sc: &Scenario) -> Apart {
-    let (whole, small) = (play(full, d, sc), play(form, d, sc));
-    let fine = play_with(full, d, sc, circuit::final_word(d));
-    let later: Vec<_> = small::later(sc).iter().map(|sc| (play(full, d, sc), play(form, d, sc))).collect();
-    let beside = [1, -1].map(|by| played(full, d, sc, Fidelity::Fast, by));
-    small::judged(d, &Runs { full: &whole, small: &small, fine: Some(&fine), later: &later, beside: &beside, quiet: None })
 }
 
 /// Forms that are wrong on purpose: the comparison has to refuse each.
@@ -102,59 +80,13 @@ fn a_spoilt_form_is_refused() {
 fn what_comes_too_late_is_refused() {
     let Some((d, full)) = fake::example() else { return };
     let run = play(&full, &d, fake::scenario(&d, "boot"));
-    assert_eq!(apart(&d, &run, &run, &[]).wrong, Vec::<String>::new());
+    assert_eq!(apart(&d, &run, &run, None).wrong, Vec::<String>::new());
     let mut late = run.clone();
     late.nodes[0].lines.values_mut().flatten().for_each(|t| *t += 2e-3);
-    assert_eq!(apart(&d, &run, &late, &[]).wrong, ["something comes 2ms earlier or later than in full"]);
+    assert_eq!(apart(&d, &run, &late, None).wrong, ["something comes 2ms earlier or later than in full"]);
     let mut dark = run.clone();
     dark.nodes[0].frames.clear();
-    assert!(apart(&d, &run, &dark, &[]).wrong[0].starts_with("picture 1 of oled"));
-}
-
-/// Pictures as they are seen every 20 ms. One that is being drawn is half of the one before and half of the one behind.
-#[test]
-fn a_picture_that_is_being_drawn_is_none() {
-    let Some((d, full)) = fake::example() else { return };
-    let mut run = play(&full, &d, fake::scenario(&d, "boot"));
-    let last = run.nodes[0].frames.last().unwrap().clone();
-    // Six grey pixels.
-    let of = |at: f64, pixels: &str| Frame { at, width: 6, height: 1, channels: 1, pixels: pixels.into(), ..last.clone() };
-    let (dark, half, whole, other) = ("AAAAAAAA", "AQIDAAAA", "AQIDBAUG", "BgUEAwIB");
-    run.nodes[0].frames = vec![of(1.0, dark), of(1.02, whole)];
-    let with = |frames| {
-        let mut small = run.clone();
-        small.nodes[0].frames = frames;
-        apart(&d, &run, &small, &[]).wrong
-    };
-    assert_eq!(with(vec![of(1.0, dark), of(1.02, half), of(1.04, whole)]), Vec::<String>::new());
-    // Quite another one, one that never gets ready, and one that comes too late.
-    for wrong in [vec![of(1.02, other)], vec![of(1.02, half)], vec![of(1.1, whole)]] {
-        let all = [vec![of(1.0, dark)], wrong].concat();
-        assert!(!with(all.clone()).is_empty(), "{all:?}");
-    }
-}
-
-/// A thermometer of the hand warmer that tells each voltage two steps too high.
-#[test]
-fn readings_off_by_two_are_refused() {
-    let p = fake::copied("../../examples/blind/hand-warmer");
-    let d = fake::compile(&p);
-    let run = play(&nihilo_native::build(&p, &d).unwrap(), &d, fake::scenario(&d, "empty"));
-    let off = |by: u32| {
-        let mut other = run.clone();
-        other.nodes[0].readings.iter_mut().flat_map(|r| &mut r.codes).for_each(|(_, code)| *code += by);
-        assert!(other.nodes[0].readings.iter().any(|r| !r.codes.is_empty()));
-        apart(&d, &run, &other, &[]).wrong
-    };
-    assert_eq!(off(1), Vec::<String>::new());
-    assert!(off(2)[0].starts_with("the converter tells "), "{:?}", off(2));
-}
-
-/// The transceiver of this board drives a bus that a surge pulls to -44 V. The gates between it and its supply took an old voltage of
-/// that supply for the one of the step before, and a current flowed that nobody sent.
-#[test]
-fn a_supply_that_moves_leaves_no_current_behind() {
-    alike("blind/busbar-thermometer", "frames");
+    assert!(apart(&d, &run, &dark, None).wrong[0].starts_with("picture 1 of oled"));
 }
 
 /// A comparator gets its supply in the middle of a step of the circuit that it listens to. That one then told the supply what
@@ -193,20 +125,6 @@ fn both_inputs_of_a_comparator_see_the_same_supply() {
     assert_eq!(full, small);
 }
 
-/// The converter of a scale tells 27 nV apart, and nobody had told the small form that a package that measures reads anything: its
-/// reference was off by 12 uV while the flash of the controller was written, which is two of its steps.
-#[test]
-fn a_scale_weighs_as_in_full() {
-    let p = fake::copied("../../examples/blind/honey-scale");
-    let d = fake::compile(&p);
-    let small = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
-    let judge = judge(&nihilo_native::build(&p, &d).unwrap(), &d, &["other-weights"]);
-    let a = held(&small, &d, &judge).remove(0);
-    println!("{a:?}");
-    assert!(a.wrong.is_empty(), "{:?}", a.wrong);
-    assert!(a.readings.all > 10000, "{:?}", a.readings);
-}
-
 /// The converter of the hand warmer looks at two dividers of the same supply in turn, one behind a filter and one without.
 /// The one without was read 1 mV too low once the filter had heard of the supply first: one step, by which the
 /// program heated 4 ms longer, so that the next reading of the other was off by two.
@@ -215,57 +133,11 @@ fn a_divider_hears_of_its_supply_beside_a_filter() {
     let p = fake::copied("../../examples/blind/hand-warmer");
     let d = fake::compile(&p);
     let small = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
-    let (full, sc) = (nihilo_native::build(&p, &d).unwrap(), fake::scenario(&d, "no-burn"));
-    // It prints one step as 4 mV and its power with two digits, so the full runs say themselves how far a step or a moment moves
-    // its numbers.
-    let a = judged_whole(&full, &small, &d, sc);
-    println!("{a:?}");
-    assert!(a.wrong.is_empty(), "{:?}", a.wrong);
-    assert!(a.readings.all > 1000 && a.readings.most <= 1.0, "{:?}", a.readings);
-}
-
-/// One scenario of an example that has nothing else to be told about.
-fn alike(example: &str, scenario: &str) -> Apart {
-    let p = fake::copied(&format!("../../examples/{example}"));
-    let d = fake::compile(&p);
-    let small = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
-    let judge = judge(&nihilo_native::build(&p, &d).unwrap(), &d, &[scenario]);
+    let judge = judge(&nihilo_native::build(&p, &d).unwrap(), &d, &["no-burn"]);
     let a = held(&small, &d, &judge).remove(0);
     println!("{a:?}");
     assert!(a.wrong.is_empty(), "{:?}", a.wrong);
-    a
-}
-
-/// The pull-ups of a bus take 0.3 us for an edge, and a controller waits for it: without that every word to the sensor ended some
-/// microseconds early. The radio is ready when a resistor has charged its enable pin, and within the same 0.1 ms the firmware asks
-/// for it the first time.
-#[test]
-fn slow_edges_come_in_time() {
-    let a = alike("room-climate", "unplugged");
-    assert!(a.late < 5e-6, "{}", a.late);
-}
-
-/// What goes into a piezo disc comes out again: its current counts whichever way it flows, or it would be nothing.
-#[test]
-fn a_current_that_turns_around_counts() {
-    alike("blind/freezer-door", "hot-and-empty");
-}
-
-/// A comparator that is far from turning is told by the circuit when to look again. It had looked every 5 us, and a supply was solved
-/// each time. The work is counted by the circuits, so it is the same on every computer.
-#[test]
-fn who_waits_costs_nothing() {
-    let p = fake::copied("../../examples/blind/hand-warmer");
-    let d = fake::compile(&p);
-    let sc = fake::scenario(&d, "no-burn");
-    let work = |image: &Image| {
-        let mut s = fake::start(image, &d, sc);
-        run_scenario(&mut s, &d, sc, &RunOptions::default()).unwrap();
-        s.pace().unwrap()
-    };
-    let small = work(&small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap());
-    println!("{small:.0} per second");
-    assert!(small < 1.2e5, "{small}");
+    assert!(a.readings.all > 1000, "{:?}", a.readings);
 }
 
 /// Two voltages that are as near as one likes may lie at both sides of an edge between two steps of a converter: one step is
@@ -281,566 +153,38 @@ fn a_converter_may_be_one_step_off_and_not_two() {
     };
     let term = |run: &SimReport| run.nodes[0].consoles["term"].clone();
     let lines = term(&run);
-    let line = lines.lines().find(|l| l.contains("V=4.95")).unwrap_or_else(|| panic!("{lines}"));
-    let volts = |mut run: SimReport, volts: &str| {
-        let other = line.replacen("V=4.95", volts, 1);
+    let line = lines.lines().find(|l| l.contains("V=4.9")).unwrap_or_else(|| panic!("{lines}"));
+    let figure = |mut run: SimReport| {
+        let other = line.replacen("V=4.9", "V=4.8", 1);
         *run.nodes[0].consoles.get_mut("term").unwrap() = lines.replace(line, &other);
         run
     };
-    let figure = |run: SimReport| volts(run, "V=4.94");
-    let wrong = |other: &SimReport, others: &[&SimReport]| apart(&d, &run, other, others).wrong;
-    let readings = apart(&d, &run, &run, &[]).readings;
+    let wrong = |other: &SimReport, fine: Option<&SimReport>| apart(&d, &run, other, fine).wrong;
+    let readings = apart(&d, &run, &run, None).readings;
     assert!(readings.all > 0 && readings.different == 0, "{readings:?}");
 
-    assert_eq!(wrong(&off(1), &[]), Vec::<String>::new());
-    let two = wrong(&off(2), &[]);
+    assert_eq!(wrong(&off(1), None), Vec::<String>::new());
+    let two = wrong(&off(2), None);
     assert!(two.iter().any(|w| w.starts_with("the converter tells ")), "{two:?}");
     // The full runs differ by as much among themselves.
-    assert_eq!(wrong(&off(2), &[&off(2)]), Vec::<String>::new());
+    assert_eq!(wrong(&off(2), Some(&off(2))), Vec::<String>::new());
 
-    assert_eq!(wrong(&figure(off(1)), &[]), Vec::<String>::new());
-    assert!(wrong(&figure(run.clone()), &[])[0].starts_with("term reads "));
-    // Two of its last digits are too many, if the full run does not say as much with one step more.
-    assert!(wrong(&volts(off(1), "V=4.93"), &[])[0].starts_with("term reads "));
-    let judged = |small: &SimReport, beside: &[SimReport]| {
-        let a = small::judged(&d, &Runs { full: &run, small, fine: None, later: &[], beside, quiet: None });
-        (a.wrong.is_empty(), a.by_a_step)
-    };
-    assert_eq!(judged(&volts(off(1), "V=4.93"), &[]), (false, false));
-    assert_eq!(judged(&volts(off(1), "V=4.93"), &[volts(off(1), "V=4.94")]), (true, true));
-    // That holds for numbers in a text and not for readings.
-    assert_eq!(judged(&off(2), &[off(1)]), (false, false));
-    assert_eq!(judged(&off(1), &[off(1)]), (true, false));
+    assert_eq!(wrong(&figure(off(1)), None), Vec::<String>::new());
+    assert!(wrong(&figure(run.clone()), None)[0].starts_with("term reads "));
     // Behind it nothing comes later either, but behind a number that is a character longer.
     let from = lines.lines().position(|l| l == line).unwrap();
     let later = |mut run: SimReport| {
         run.nodes[0].lines.get_mut("term").unwrap().iter_mut().skip(from).for_each(|t| *t += 1.5e-3);
         run
     };
-    assert_eq!(wrong(&later(figure(off(1))), &[]), ["something comes 1.5ms earlier or later than in full"]);
+    assert_eq!(wrong(&later(figure(off(1))), None), ["something comes 1.5ms earlier or later than in full"]);
     let mut long = later(off(1));
-    let other = lines.replace(line, &line.replacen("V=4.95", "V=4.950", 1));
+    let other = lines.replace(line, &line.replacen("V=4.9", "V=14.9", 1));
     *long.nodes[0].consoles.get_mut("term").unwrap() = other;
-    assert_eq!(wrong(&long, &[]), Vec::<String>::new());
+    assert_eq!(wrong(&long, None), Vec::<String>::new());
     // Words are never another one.
     let mut other = off(1);
     let text = other.nodes[0].consoles.get_mut("term").unwrap();
     *text = text.replacen("V=", "W=", 1);
-    assert!(wrong(&other, &[])[0].starts_with("term reads "));
-}
-
-/// A run in which each converter tells a step more, or a step less, and the firmware hears it.
-#[test]
-fn a_converter_can_be_asked_for_the_step_beside() {
-    let p = fake::copied("../../examples/blind/hand-warmer");
-    let d = fake::compile(&p);
-    let (image, sc) = (nihilo_native::build(&p, &d).unwrap(), fake::scenario(&d, "alive"));
-    let [low, right, high] = [-1, 0, 1].map(|by| played(&image, &d, sc, Fidelity::Fast, by));
-    let first = |r: &SimReport| r.nodes[0].readings.iter().map(|r| r.codes[0].1).collect::<Vec<_>>();
-    println!("{:?} {:?} {:?}", first(&low), first(&right), first(&high));
-    assert!(!first(&right).is_empty());
-    for (i, code) in first(&right).into_iter().enumerate() {
-        assert_eq!((first(&low)[i], first(&high)[i]), (code.saturating_sub(1), code + 1));
-    }
-    assert_ne!(right.nodes[0].consoles, high.nodes[0].consoles);
-}
-
-/// A converter that sits in another chip and speaks over a bus tells its numbers as one of the controller does.
-#[test]
-fn a_converter_on_a_bus_is_one_too() {
-    let p = fake::copied("../../registry/monitor/ina226/test");
-    let d = fake::compile(&p);
-    let r = play(&nihilo_native::build(&p, &d).unwrap(), &d, &d.scenarios[0]);
-    let told = |r: &SimReport| {
-        r.nodes[0].readings.iter().filter(|q| d.def(q.pin.part).name == "Ina226").map(|q| q.codes.len()).collect::<Vec<_>>()
-    };
-    assert!(told(&r).len() == 2 && told(&r).iter().all(|n| *n > 1), "{:?}", told(&r));
-    let form = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
-    let small = play(&form, &d, &d.scenarios[0]);
-    assert_eq!(told(&small), told(&r));
-    let high = played(&form, &d, &d.scenarios[0], Fidelity::Fast, 1);
-    let first = |r: &SimReport| r.nodes[0].readings.iter().find(|q| d.def(q.pin.part).name == "Ina226").unwrap().codes[0].1;
-    assert_eq!(first(&high), first(&small) + 1);
-}
-
-/// The supply gives nothing to a device that runs on its cell, and nothing is always equal to nothing.
-#[test]
-fn the_current_of_a_cell_is_compared() {
-    let p = fake::copied("../../examples/blind/hand-warmer");
-    let d = fake::compile(&p);
-    let sc = d.scenarios.iter().find(|s| s.name == "alive").unwrap();
-    let run = play(&nihilo_native::build(&p, &d).unwrap(), &d, sc);
-    let mut other = run.clone();
-    assert!(run.nodes[0].batteries[0].amps > 0.0);
-    other.nodes[0].batteries[0].amps *= 1.04;
-    assert_eq!(apart(&d, &run, &other, &[]).wrong, Vec::<String>::new());
-    other.nodes[0].batteries[0].amps *= 1.04;
-    let wrong = apart(&d, &run, &other, &[]).wrong;
-    assert!(wrong.len() == 1 && wrong[0].contains(" A in full and "), "{wrong:?}");
-}
-
-/// A form holds for what it has been tried with. Here it was tried with `boot` alone: the same again is within that, but not a buzzer,
-/// nor a supply of 5.5 V, nor a day of 60 °C.
-const LAMP: &str = r#"
-use passive
-use battery/cells
-use connector/jst-ph
-use connector/screw-terminal
-use connector/usb-c
-use diode/schottky
-use transistor/ao3401a
-use world/appliance
-use world/usb-host
-device Trial {
-    brief "A cell feeds a lamp, beside a socket"
-    net VBUS 5V amps 0.5A
-    net CELL 4.2V amps 0.5A
-    net OUT 5V amps 0.5A
-    net GND ground
-    j: PhSide2
-    j.P1 -- CELL
-    j.P2 -- GND
-    cell: Lp503035
-    cell.PLUS -- j.P1
-    cell.MINUS -- j.P2
-    out: Screw2
-    OUT -- out.P1
-    out.P2 -- GND
-    usb: UsbC
-    usb.VBUS -- VBUS
-    usb.GND -- GND
-    usb.SHELL -- GND
-    usb.CC1 -- rcc1: Res(5.1k) -- GND
-    usb.CC2 -- rcc2: Res(5.1k) -- GND
-    q: Ao3401a
-    q.D -- CELL
-    q.S -- OUT
-    q.G -- VBUS
-    VBUS -- roff: Res(10k) -- GND
-    VBUS -- dplug: Schottky(1A) -- OUT
-    harness {
-        host: UsbHost
-        host.cable -- usb.usb
-        lamp: Appliance(82ohm)
-        lamp.P -- out.P1
-        lamp.N -- out.P2
-    }
-    board { size 40mm x 40mm }
-    limits { quantity 5; ambient 0C..40C }
-}
-scenario feeds for 50ms {
-    set host.connected 0
-    set cell.charge 0.6
-}
-"#;
-
-/// A cell feeds a lamp of 82 ohm through a transistor that nothing holds open. What flows through the lamp comes out of the cell, whichever
-/// form reckons.
-#[test]
-fn a_cell_gives_what_the_lamp_takes() {
-    let p = fake::project(LAMP);
-    let d = fake::compile(&p);
-    let form = small::build(&p, &d, &[]).unwrap();
-    let r = play(&form, &d, fake::scenario(&d, "feeds"));
-    let out = d.nets.iter().position(|n| n.name == "OUT").unwrap();
-    let cell = d.parts.iter().position(|p| p.path == "cell").unwrap();
-    let (gives, takes) = (r.nodes[0].parts[cell].avg_amps, r.nodes[0].nets[out].avg_volts / 82.0);
-    assert!((gives - takes).abs() < 0.01 * takes, "the cell gives {gives} A, the lamp takes {takes} A");
-}
-
-const STEP_UP: &str = r#"
-use passive
-use inductor/fxl0630
-use battery/cells
-use connector/jst-ph
-use connector/screw-terminal
-use power/tps61023
-use world/appliance
-device Up {
-    brief "A cell makes 5 V"
-    net CELL 4.2V amps 2A
-    net V5 5V amps 1A
-    net GND ground
-    j: PhSide2
-    j.P1 -- CELL
-    j.P2 -- GND
-    cell: Lp503035
-    cell.PLUS -- j.P1
-    cell.MINUS -- j.P2
-    out: Screw2
-    V5 -- out.P1
-    out.P2 -- GND
-    u: Tps61023
-    u.VIN -- CELL
-    u.EN -- CELL
-    u.GND -- GND
-    CELL -- cin: Cap(22uF, volts: 25V) -- GND
-    CELL -- l: PowerInductor(1uH) -- u.SW
-    u.VOUT -- V5
-    V5 -- c1: Cap(22uF, volts: 25V) -- GND
-    V5 -- c2: Cap(22uF, volts: 25V) -- GND
-    V5 -- rup: Res(75k) -- u.FB -- rlow: Res(10k) -- GND
-    harness {
-        lamp: Appliance(25ohm)
-        lamp.P -- out.P1
-        lamp.N -- out.P2
-    }
-    board { size 40mm x 40mm }
-    limits { quantity 5; ambient 0C..40C }
-}
-scenario feeds for 20ms {
-    set cell.charge 0.6
-}
-"#;
-
-/// The converter works in bursts, and each microsecond cuts a step short that its coil has told the cell of. What the cell gives goes into the
-/// coil and into the chip, none of it to and fro, and it is what it gives in full.
-#[test]
-fn a_step_up_takes_what_its_cell_gives() {
-    // Longer with little load: the first burst, which fills the output, is most of what flows.
-    for (load, lasts) in [("25ohm", 20e-3), ("1kohm", 40e-3)] {
-        let p = fake::project(&STEP_UP.replace("25ohm", load));
-        let d = fake::compile(&p);
-        let sc = Scenario { duration: lasts, ..fake::scenario(&d, "feeds").clone() };
-        let runs = [nihilo_native::build(&p, &d).unwrap(), small::build(&p, &d, &[]).unwrap()].map(|i| play(&i, &d, &sc));
-        let amps = |r: &SimReport, path: &str| r.nodes[0].parts[d.parts.iter().position(|p| p.path == path).unwrap()].avg_amps;
-        let [full, small] = runs.each_ref().map(|r| amps(r, "cell"));
-        // Besides, a capacitor is charged and the switches ring; in both alike.
-        let [rest, left] = runs.each_ref().map(|r| amps(r, "cell") - amps(r, "l") - amps(r, "u"));
-        println!(
-            "{load}: the cell gives {full} A in full and {small} A in the small form, and {rest} A and {left} A go past the coil and the chip"
-        );
-        assert!((left - rest).abs() < 0.02 * full, "{left} {rest}");
-        assert!((small - full).abs() < 0.03 * full, "{small} {full}");
-    }
-}
-
-#[test]
-fn who_leaves_the_range_says_so() {
-    let Some((d, _)) = fake::example() else { return };
-    let p = fake::example_project();
-    let small = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
-    let boot = fake::scenario(&d, "boot");
-    let range = small::Range::of(&d, &[play(&small, &d, boot)]).unwrap();
-    println!("{range:?}");
-    // All on a day like that of `boot`.
-    let left = |sc: &Scenario| {
-        let o = RunOptions { within: range.within(&d), ..RunOptions::default() };
-        let run = run_scenario(&mut fake::start(&small, &d, sc), &d, sc, &o).unwrap();
-        range.left(&d, sc, &run)
-    };
-    assert_eq!(left(boot), None);
-
-    let (at, words) = left(&Scenario { ambient_c: boot.ambient_c, ..fake::scenario(&d, "beep").clone() }).unwrap();
-    println!("{at} {words}");
-    assert!(words.contains("are taken from"), "{words}");
-
-    let mut more = boot.clone();
-    let host = d.parts.iter().position(|p| p.path == "host").unwrap();
-    let step = |action| nihilo_ir::Step { at: 1.5, node: None, action };
-    more.steps = vec![step(nihilo_ir::Action::Set { part: host, stimulus: "volts".into(), value: 5.5, over: 0.0 })];
-    let (at, words) = left(&more).unwrap();
-    println!("{at} {words}");
-    assert!((1.5..1.501).contains(&at), "{at}");
-    assert!(words.contains(" is at 5."), "{words}");
-
-    more.steps = vec![step(nihilo_ir::Action::Ambient { celsius: 60.0, over: 0.0 })];
-    assert_eq!(left(&more), Some((1.5, "it is 60 °C around it, and it was tried from 23 to 23 °C".into())));
-}
-
-/// Unplugged at 170 ms, the joint lives on its capacitors, and the charge in them adds up what its regulator takes. Of the energy that is
-/// gone half a second after the start 0.5 % may differ: 1 % was missing while the regulator, asleep between two looks, held what it
-/// takes for that of its last ones, which all fall into the same part of the firmware's loop.
-fn drains_as_in_full(d: &Design, full: &Image, form: &Image) {
-    let mut sc = fake::scenario(d, "remembers").clone();
-    sc.duration = 0.5;
-    sc.steps.retain(|s| s.at < sc.duration);
-    sc.expects.clear();
-    let net = d.net_called("VBUS").unwrap();
-    let o = RunOptions { waves: vec![net], ..RunOptions::default() };
-    let gone = |image| {
-        let how = SessionOptions { fidelity: Fidelity::Fast, nodes: sc.nodes, chain: sc.chain };
-        let r = run_scenario(&mut Session::start(image, d, &how).unwrap(), d, &sc, &o).unwrap();
-        let points = &r.nodes[0].waves.iter().find(|w| w.net == net).unwrap().points;
-        let at = |t: f64| points[points.partition_point(|p| p.0 < t) - 1].1;
-        at(0.171).powi(2) - at(0.499).powi(2)
-    };
-    let (whole, small) = (gone(full), gone(form));
-    println!("V^2 that are gone: {whole} in full, {small} in the small form");
-    assert!(whole > 300.0 && (small / whole - 1.0).abs() < 0.005, "{small} {whole}");
-}
-
-/// From where readings are counted. In `stop` the joint begins to turn, and somebody hits the emergency stop. That the bridge pulses is known
-/// from the pulse train that its driver is told of; `runtime_report` has one that sees edges.
-#[test]
-fn a_bridge_begins_and_stops() {
-    let p = fake::copied("../../examples/joint24");
-    let d = fake::compile(&p);
-    let form = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
-    let full = nihilo_native::build(&p, &d).unwrap();
-    let sc = fake::scenario(&d, "stop");
-    let hit = sc.steps.last().unwrap().at;
-    let events = |image, fidelity| {
-        let r = play_with(image, &d, sc, fidelity);
-        r.nodes[0].events.iter().filter(|e| e.at > 0.0).copied().collect::<Vec<_>>()
-    };
-    for (what, all) in [("full", events(&full, Fidelity::Fast)), ("small", events(&form, Fidelity::Fast))] {
-        println!("{what}: {all:?}");
-        assert!(all.is_sorted_by(|a, b| a.at <= b.at));
-        let bridge: Vec<_> = all.iter().filter(|e| matches!(e.what, EventKind::Pulses | EventKind::Gates(_))).collect();
-        assert_eq!(bridge.iter().map(|e| e.what).collect::<Vec<_>>(), [EventKind::Pulses, EventKind::Gates(0)], "{what}");
-        assert!(bridge[0].at < hit && (hit..hit + 1e-3).contains(&bridge[1].at), "{what}: hit at {hit}");
-        assert!(all.iter().any(|e| e.at == hit && matches!(e.what, EventKind::Jolted(_))), "{what}");
-    }
-}
-
-/// The runs without noise in full and in the small form, and those in full that measure.
-fn quiet_runs(full: &Image, form: &Image, d: &Design, sc: &Scenario) -> (Vec<(SimReport, SimReport)>, Vec<SimReport>) {
-    let sc = small::quiet(d, sc);
-    std::thread::scope(|s| {
-        let moments: Vec<Scenario> = [sc.clone()].into_iter().chain(small::later(&sc)).collect();
-        let pairs: Vec<_> = moments
-            .into_iter()
-            .map(|sc| {
-                [full, form].map(|image| {
-                    s.spawn({
-                        let sc = sc.clone();
-                        move || play(image, d, &sc)
-                    })
-                })
-            })
-            .collect();
-        let measure: Vec<_> = small::measuring(&sc).into_iter().map(|sc| s.spawn(move || play(full, d, &sc))).collect();
-        let runs = pairs.into_iter().map(|[a, b]| (a.join().unwrap(), b.join().unwrap())).collect();
-        (runs, measure.into_iter().map(|r| r.join().unwrap()).collect())
-    })
-}
-
-/// Of one pin.
-type Codes = Vec<(f64, u32)>;
-
-/// Numbers are compared without noise, so that of the small form has to be that of the device: the same function of the number of the
-/// reading, as large as the 0.59 steps of the datasheet and what rounding adds: 0.66 for a voltage in the middle
-/// of a step, sqrt(0.59^2 + 1/12), and 0.83 for one between two, whose number without noise is half a step beside.
-fn noise_is_the_same(loud: [&SimReport; 2], quiet: [&SimReport; 2]) {
-    let of = |loud: &SimReport, quiet: &SimReport| -> Vec<Vec<i64>> {
-        let begins = loud.nodes[0].events.iter().find(|e| e.what == EventKind::Pulses).map_or(f64::INFINITY, |e| e.at);
-        let codes = |r: &SimReport| r.nodes[0].readings.iter().map(|r| r.codes.clone()).collect::<Vec<_>>();
-        let noise = |(a, b): (Codes, Codes)| {
-            a.iter().zip(&b).filter(|(a, _)| (0.16..begins).contains(&a.0)).map(|(a, b)| i64::from(a.1) - i64::from(b.1)).collect()
-        };
-        codes(loud).into_iter().zip(codes(quiet)).map(noise).collect()
-    };
-    let (full, small) = (of(loud[0], quiet[0]), of(loud[1], quiet[1]));
-    for (a, b) in full.iter().zip(&small).filter(|(a, _)| a.len() > 500) {
-        let rms = |x: &[i64]| (x.iter().map(|v| (v * v) as f64).sum::<f64>() / x.len() as f64).sqrt();
-        println!("noise of {} readings: {:.3} steps in full, {:.3} in the small form", a.len(), rms(a), rms(b));
-        assert!((0.60..0.86).contains(&rms(a)) && (rms(a) / rms(b) - 1.0).abs() < 0.1);
-        // The small form may be a reading or two ahead, and a voltage a hundredth of a step beside the other rounds to the next number.
-        let same = |ahead: usize, a: &[i64], b: &[i64]| a[ahead..].iter().zip(b).filter(|(a, b)| a == b).count();
-        let most = (0..3).flat_map(|ahead| [same(ahead, a, b), same(ahead, b, a)]).max().unwrap();
-        assert!(most as f64 > 0.95 * a.len() as f64, "{most} of {}", a.len());
-    }
-}
-
-/// A joint of an arm: three half bridges, their driver, a motor on a bench and the loop of the firmware that reads its currents. In
-/// `wakes` the plug closes: a wire that rings with some picofarads behind a diode leaves -2 V there, and by how much the slow start of
-/// the supply begins with that decides when the controller does. `silence` begins to turn: a step of 1 us in the first pulses was 12 %
-/// of the current. The torque is held to 2 %.
-#[test]
-fn a_joint_turns_as_in_full() {
-    let p = fake::copied("../../examples/joint24");
-    let d = fake::compile(&p);
-    let form = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
-    let full = nihilo_native::build(&p, &d).unwrap();
-    let torque = d.net_called("TORQUE").unwrap();
-    std::thread::scope(|s| {
-        for name in ["wakes", "silence"] {
-            let (d, form, full) = (&d, &form, &full);
-            s.spawn(move || {
-                let sc = fake::scenario(d, name);
-                let moved = small::later(sc);
-                let runs = std::thread::scope(|s| {
-                    let run = |image, sc, fidelity| s.spawn(move || play_with(image, d, sc, fidelity));
-                    let later: Vec<_> = moved.iter().map(|sc| [full, form].map(|image| run(image, sc, Fidelity::Fast))).collect();
-                    let first = [run(full, sc, Fidelity::Fast), run(full, sc, Fidelity::Fine), run(form, sc, Fidelity::Fast)];
-                    let done = |[a, b]: [std::thread::ScopedJoinHandle<_>; 2]| (a.join().unwrap(), b.join().unwrap());
-                    (first.map(|r| r.join().unwrap()), later.into_iter().map(done).collect::<Vec<_>>())
-                });
-                let ([whole, fine, small], later) = &runs;
-                let (quiet, measure) = quiet_runs(full, form, d, sc);
-                noise_is_the_same([whole, small], [&quiet[0].0, &quiet[0].1]);
-                // As `nihilo small` judges it.
-                let judged = |small| {
-                    small::judged(
-                        d,
-                        &Runs {
-                            full: whole,
-                            small,
-                            fine: Some(fine),
-                            later,
-                            beside: &[],
-                            quiet: Some(Quiet { runs: &quiet, measure: &measure }),
-                        },
-                    )
-                };
-                let a = judged(small);
-                assert_eq!(a.wrong, Vec::<String>::new(), "{name}");
-                let mut weak = small.clone();
-                let shown = whole.nodes[0].nets[torque].held_max_volts;
-                weak.nodes[0].nets[torque].avg_volts -= 0.03 * shown;
-                let wrong = judged(&weak).wrong;
-                assert_eq!(wrong.iter().any(|w| w.contains("TORQUE")), shown > 0.0, "{name}: {wrong:?}");
-                assert_eq!(shown > 1.0, name == "silence", "{shown}");
-            });
-        }
-        s.spawn(|| drains_as_in_full(&d, &full, &form));
-    });
-}
-/// What is spoilt on purpose in the small form of the joint: values of the parts, a scenario that is not the one played in full, a relay and
-/// a firmware of its own.
-struct Spoilt {
-    name: &'static str,
-    d: Design,
-    form: Image,
-    late: f64,
-}
-
-fn spoilt_joints(p: &Project, d: &Design) -> Vec<Spoilt> {
-    let form = |p: &Project, d: &Design| small::build(p, d, &build_firmware(p, d).unwrap()).unwrap();
-    let as_it_is = form(p, d);
-    let values = |change: &dyn Fn(&str, &str, &str, &mut f64)| {
-        let mut d = d.clone();
-        for part in &mut d.parts {
-            part.params.iter_mut().for_each(|(name, v)| change(&part.path, "", name, &mut v.value));
-            for e in &mut part.elements {
-                e.params.iter_mut().for_each(|(name, v)| change(&part.path, &e.name, name, v));
-            }
-        }
-        assert_ne!(serde_json::to_string(&d.parts).unwrap(), serde_json::to_string(&fake::compile(p).parts).unwrap());
-        d
-    };
-    let bridge = ["hu", "hv", "hw", "lu", "lv", "lw"];
-    let mut relay = p.clone();
-    let packages = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("slow-relay");
-    let own = packages.join("relay/grk");
-    std::fs::create_dir_all(&own).unwrap();
-    let from = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry/relay/grk");
-    for file in std::fs::read_dir(from).unwrap().map(|f| f.unwrap().path()).filter(|f| f.is_file()) {
-        let text = std::fs::read_to_string(&file).unwrap();
-        std::fs::write(own.join(file.file_name().unwrap()), text.replace("(10 * NH_MS)", "(20 * NH_MS)")).unwrap();
-    }
-    relay.registry.add_dir(&packages);
-    let mut firmware = p.clone();
-    let text = std::fs::read_to_string(p.root.join("fw/main.c")).unwrap();
-    let on = "    if (out.on != on) {\n        on = out.on;\n";
-    assert_eq!(text.matches(on).count(), 1);
-    let held = "    static int held;\n    held = out.on ? held + 1 : 0;\n    if ((held > 2) != on) {\n        on = held > 2;\n";
-    firmware.overlay.insert("fw/main.c".into(), text.replace(on, held));
-    let same = |name, d, late| Spoilt { name, d, form: as_it_is.clone(), late };
-    vec![
-        same("nothing", d.clone(), 0.0),
-        same(
-            "half the resistance of the transistors",
-            values(&|part, element, name, v| match name {
-                "rds" if element == "m" && bridge.contains(&part) => *v /= 2.0,
-                "kp" if element == "m" && bridge.contains(&part) => *v *= 2.0,
-                _ => {}
-            }),
-            0.0,
-        ),
-        Spoilt { name: "relays that take twice as long", d: d.clone(), form: form(&relay, d), late: 0.0 },
-        same(
-            "2 % less of the current is measured",
-            values(&|part, element, name, v| {
-                if part.starts_with("shunt_") && (name == "ohms" || name == "value") {
-                    *v *= if element.is_empty() && name == "ohms" { 1.0 } else { 0.98 };
-                }
-            }),
-            0.0,
-        ),
-        same(
-            "3 % less torque for an ampere",
-            values(&|part, _, name, v| {
-                if part == "m" && name == "kt" {
-                    *v *= 0.97
-                }
-            }),
-            0.0,
-        ),
-        same("a message 2 ms late", d.clone(), 2e-3),
-        Spoilt { name: "a motor two beats late", d: d.clone(), form: form(&firmware, d), late: 0.0 },
-        same(
-            "a tenth less inductance",
-            values(&|part, _, name, v| {
-                if part == "m" && name == "henries" {
-                    *v *= 0.9
-                }
-            }),
-            0.0,
-        ),
-    ]
-}
-
-/// Which of them a scenario has to refuse. What is not spoilt is refused by none of the first two; the third is refused for other reasons as
-/// well as yet (docs/LIMITS.md), so there it counts what is said of the promise.
-/// A current that is measured too small is refused by a single number in a message, and only just: `silence`, `stall` and `strong` let it through.
-const REFUSED: [(&str, &[&str], &str); 3] = [
-    (
-        "silence",
-        &["nothing", "relays that take twice as long", "a message 2 ms late", "a motor two beats late", "a tenth less inductance"],
-        "",
-    ),
-    ("phase-to-ground", &["nothing", "half the resistance of the transistors", "2 % less of the current is measured"], ""),
-    ("stop-brakes", &["3 % less torque for an ampere"], "`expect volts TORQUE"),
-];
-
-/// The comparison is worth what it refuses. Each of these is refused in one scenario at least, and what is not spoilt is not.
-#[test]
-fn spoilt_joints_are_refused() {
-    let p = fake::copied("../../examples/joint24");
-    let d = fake::compile(&p);
-    let full = nihilo_native::build(&p, &d).unwrap();
-    let all = spoilt_joints(&p, &d);
-    assert_eq!(all.len() + 1, REFUSED.iter().map(|(_, names, _)| names.len()).sum::<usize>());
-    for (name, forms, why) in REFUSED {
-        let spoilt: Vec<&Spoilt> = forms.iter().map(|n| all.iter().find(|s| s.name == *n).unwrap()).collect();
-        let sc = fake::scenario(&d, name);
-        let moments = |sc: &Scenario| -> Vec<Scenario> { [sc.clone()].into_iter().chain(small::later(sc)).collect() };
-        let hushed = small::quiet(&d, sc);
-        let as_played = || moments(sc).into_iter().chain(moments(&hushed));
-        let mut jobs: Vec<(&Image, &Design, Scenario)> = Vec::new();
-        as_played().chain(small::measuring(&hushed)).for_each(|sc| jobs.push((&full, &d, sc)));
-        for s in &spoilt {
-            for mut sc in as_played() {
-                let last = sc.steps.iter().map(|s| s.at).fold(0.0, f64::max);
-                sc.steps.iter_mut().filter(|s| s.at == last).for_each(|step| step.at += s.late);
-                jobs.push((&s.form, &s.d, sc));
-            }
-        }
-        // Each thread takes the next one.
-        let (next, done) = (AtomicUsize::new(0), Mutex::new(vec![None; jobs.len()]));
-        std::thread::scope(|threads| {
-            for _ in 0..std::thread::available_parallelism().unwrap().get() {
-                threads.spawn(|| {
-                    loop {
-                        let i = next.fetch_add(1, Ordering::Relaxed);
-                        let Some((image, d, sc)) = jobs.get(i) else { return };
-                        let r = play(image, d, sc);
-                        done.lock().unwrap()[i] = Some(r);
-                    }
-                });
-            }
-        });
-        let runs: Vec<SimReport> = done.into_inner().unwrap().into_iter().map(Option::unwrap).collect();
-        for (i, s) in spoilt.iter().enumerate() {
-            let own = &runs[12 + 8 * i..][..8];
-            let pairs = |a: &[SimReport], b: &[SimReport]| a.iter().cloned().zip(b.iter().cloned()).collect::<Vec<_>>();
-            let (loud, quiet) = (pairs(&runs[1..4], &own[1..4]), pairs(&runs[4..8], &own[4..]));
-            let quiet = Some(Quiet { runs: &quiet, measure: &runs[8..12] });
-            let a = small::judged(&d, &Runs { full: &runs[0], small: &own[0], fine: None, later: &loud, beside: &[], quiet });
-            println!("{name}, {}: {:?}\n    {:#?}", s.name, a.measured, a.wrong);
-            assert_eq!(a.wrong.iter().any(|w| w.starts_with(why)), s.name != "nothing", "{name}, {}: {:#?}", s.name, a.wrong);
-        }
-    }
+    assert!(wrong(&other, None)[0].starts_with("term reads "));
 }

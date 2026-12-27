@@ -93,11 +93,7 @@ static uint32_t convert(nh_part *p, uint8_t chosen) {
     }
     double x = (plus - minus) / reference * steps;
     x += nh_stimulus(p, STIM_OFFSET) + nh_stimulus(p, STIM_GAIN) * x / steps;
-    return nh_converted(p, channels[which],
-                        x <= 0           ? 0
-                        : x >= steps - 1 ? (uint32_t)steps - 1
-                                         : (uint32_t)x,
-                        (uint32_t)steps - 1);
+    return x <= 0 ? 0 : x >= steps - 1 ? (uint32_t)steps - 1 : (uint32_t)x;
 }
 
 static void power(nh_part *p, void *state, bool on) {

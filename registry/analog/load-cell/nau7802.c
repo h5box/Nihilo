@@ -139,11 +139,6 @@ static void convert(nh_part *p, nau7802 *a) {
     double gain = ((uint32_t)g[0] << 24 | (uint32_t)g[1] << 16 | (uint32_t)g[2] << 8 | g[3]) / FULL;
     double x = floor(gain * (measure(p, a, false, true) * FULL - offset(cal + OCAL)) + 0.5);
     int32_t code = (int32_t)fmin(fmax(x, -FULL), FULL - 1);
-    /* What is below the noise says nothing of the voltage. How many steps that are is taken for a reference of 3 V. */
-    int steps = a->own[PGA] & 0x10 ? 0 : a->own[CTRL1] & 7;
-    double spread = 2 / nh_pow(2, bits(3, steps)) * sqrt((double)NH_S / 10 / (double)period(a));
-    code = nh_converted_within(p, a->own[CTRL2] & 0x80 ? PIN_VIN2P : PIN_VIN1P, code, -(int32_t)FULL, (int32_t)FULL - 1,
-                               spread * FULL * gain);
     a->own[RESULT] = (uint8_t)(code >> 16);
     a->own[RESULT + 1] = (uint8_t)(code >> 8);
     a->own[RESULT + 2] = (uint8_t)code;

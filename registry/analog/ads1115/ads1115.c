@@ -142,7 +142,6 @@ static void look(nh_part *p, chip *c) {
     /* The offset is given in steps at 2.048 V. */
     double steps = floor((volts + nh_stimulus(p, STIM_OFFSET) * 62.5e-6) / lsb + 0.5);
     int16_t result = (int16_t)(steps > 32767 ? 32767 : steps < -32768 ? -32768 : steps);
-    result = (int16_t)nh_converted_from(p, inputs[plus], result, -32768, 32767);
     regmap_set(p, &c->map, CONVERSION, (uint16_t)result);
     compare(p, c, result);
     connect(p, c, false);

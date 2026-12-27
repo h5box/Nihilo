@@ -62,19 +62,6 @@ pub struct RunOptions {
     pub frames_every: Option<f64>,
     /// Keeps what converters tell, at most four million numbers on each device.
     pub readings: bool,
-    /// 1 or -1: every converter tells a number that is one step higher or lower than the right one.
-    pub beside: i8,
-    /// Of a small form: with what it has been tried. It tells when it leaves that, see [`crate::small::Range`].
-    pub within: Vec<Within>,
-}
-
-/// What a net may do, V, and what may be taken from it, A.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Within {
-    pub net: NetId,
-    pub low: f64,
-    pub high: f64,
-    pub amps: f64,
 }
 
 /// Something that touches a net from outside.
@@ -138,7 +125,7 @@ const LONGEST: f64 = 4e6;
 const FASTEST: f64 = 1e10;
 /// As many devices as a scenario may have.
 const NODES: usize = 64;
-const PROTOCOL: u32 = 17;
+const PROTOCOL: u32 = 16;
 /// Until a scenario says something else.
 const AMBIENT: f64 = 25.0;
 
@@ -407,9 +394,9 @@ impl Session {
             Some(s) => picoseconds(s).filter(|t| *t > 0).ok_or_else(|| wrong(format!("a picture every {s} s")))?,
         };
         // What somebody asks too much is refused by what they wrote.
-        self.known.scenario(sc, o, look_every, moves)?;
+        self.known.scenario(sc, &o.waves, look_every, o.readings, moves)?;
         let (scenario, probes) = listen(d, sc);
-        let request = self.known.scenario(&scenario, o, look_every, moves)?;
+        let request = self.known.scenario(&scenario, &o.waves, look_every, o.readings, moves)?;
         let origin = self.now;
         let end = origin + picoseconds(sc.duration).unwrap_or(0);
         // The scenario before is over, whatever becomes of this one.

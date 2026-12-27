@@ -6,8 +6,8 @@ use crate::names::model_header;
 use crate::number::Numbers;
 use nihilo_ir::bus::{PIN_FARADS, TRACE_FARADS_PER_PIN};
 use nihilo_ir::{
-    Behavior, BehaviorKind, Design, Diag, ElementKind, Interface, NetId, NetKind, Node, Part, PartClass, PartId, PinKind, PinRef,
-    StimulusDef, Threshold,
+    Behavior, BehaviorKind, Design, Diag, ElementKind, Interface, NetKind, Node, Part, PartClass, PartId, PinKind, PinRef, StimulusDef,
+    Threshold,
 };
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
@@ -146,34 +146,6 @@ struct Tables<'a> {
     /// Those of them that may hold a level: a capacitor holds none for long.
     holding: BTreeSet<usize>,
     value_count: usize,
-    /// Outputs of controllers that lead to the gates of a bridge, straight or through a resistor.
-    gates: Vec<PinRef>,
-}
-
-/// Those outputs, the first 64: so many bits has `nh_gates` in `rt/core.h`, and that is ten bridges of three phases.
-pub(crate) fn gates(d: &Design) -> Vec<PinRef> {
-    let mut nets: BTreeSet<NetId> = BTreeSet::new();
-    for (id, part) in d.parts.iter().enumerate() {
-        let bridges = d.def(id).ports.iter().filter(|p| p.interface == Interface::Bridge);
-        nets.extend(
-            bridges
-                .flat_map(|p| &p.roles)
-                .filter(|(_, pin)| d.def(id).pins[*pin].kind == PinKind::Input)
-                .filter_map(|(_, pin)| part.pins[*pin]),
-        );
-    }
-    let beyond = |part: &Part| match part.pins[..] {
-        [Some(a), Some(b)] if part.elements.iter().any(|e| e.kind == ElementKind::Resistor) => [(a, b), (b, a)]
-            .into_iter()
-            .find(|(a, b)| nets.contains(a) && !nets.contains(b) && d.nets[*b].kind == NetKind::Signal)
-            .map(|(_, b)| b),
-        _ => None,
-    };
-    let more: Vec<NetId> = d.parts.iter().filter_map(beyond).collect();
-    nets.extend(more);
-    let pins = d.mcus().flat_map(|part| (0..d.parts[part].pins.len()).map(move |pin| PinRef { part, pin }));
-    let drives = |p: &PinRef| d.def(p.part).pins[p.pin].kind.is_digital() && d.def(p.part).pins[p.pin].kind != PinKind::Input;
-    pins.filter(|p| drives(p) && d.parts[p.part].pins[p.pin].is_some_and(|net| nets.contains(&net))).take(64).collect()
 }
 
 /// `NH_CHIP_PORT` and `NH_CHIP_PORTS` of `rt/nh_model.h`.
@@ -228,7 +200,6 @@ impl<'a> Tables<'a> {
             loaded: Vec::new(),
             holding: BTreeSet::new(),
             value_count: 0,
-            gates: gates(d),
         }
     }
 
@@ -279,9 +250,8 @@ impl<'a> Tables<'a> {
             let trace = if part.pins[pin].is_some() { TRACE_FARADS_PER_PIN } else { 0.0 };
             let level = |t: Option<Threshold>, ratio| t.unwrap_or(Threshold { ratio, offset: 0.0 });
             let (up, down) = (level(def.vih, 0.7), level(def.vil, 0.3));
-            let gate = self.gates.iter().position(|p| *p == PinRef { part: id, pin }).map_or(0, |i| i + 1);
             self.pins.push(format!(
-                "{{{id}, {net}, {}, {open_drain}, {sends}, {}, {ideal:?}, {:?}, {:?}, {:?}, {:?}, {:?}, {:?}, {:?}, {gate}, {}}}",
+                "{{{id}, {net}, {}, {open_drain}, {sends}, {}, {ideal:?}, {:?}, {:?}, {:?}, {:?}, {:?}, {:?}, {:?}, {}}}",
                 def.kind.has_input(),
                 supply.map_or("-1".into(), |n| n.to_string()),
                 siemens(sends, def.drive_ohms, DRIVE_OHMS),

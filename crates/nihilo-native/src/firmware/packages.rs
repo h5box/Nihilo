@@ -40,7 +40,7 @@ const OF_ARM: &[(&str, &str)] = &[
     ("cortex.ld", include_str!("../../fw/cortex.ld")),
 ];
 /// Linked where it is missing.
-pub const MATH: &str = "math.c";
+const MATH: &str = "math.c";
 /// Linked only for what nobody else defines: a package may bring start-up code of its own, and
 /// firmware its own `sqrtf`.
 const SPARE: &[&str] = &[MATH, "cortex.c"];

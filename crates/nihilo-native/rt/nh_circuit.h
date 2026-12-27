@@ -51,13 +51,13 @@ nh_time nh_circuit_next(nh_circuit *c);
 void nh_circuit_advance(nh_circuit *c, nh_time t);
 
 typedef struct nh_event {
-    enum { NH_EV_POWER, NH_EV_EDGE, NH_EV_MOVED } kind;
-    int index; /* part, or pin of an edge */
+    enum { NH_EV_POWER, NH_EV_EDGE } kind;
+    int index; /* part, or pin */
     bool high; /* on, or high */
 } nh_event;
 
 /* What happened at the time of the last advance, in the order: supplies going
- * off, supplies coming on, input cells, what nh_circuit_eye() waited for; by part and pin among equals. A part
+ * off, supplies coming on, input cells; by part and pin among equals. A part
  * that comes on reports its high inputs right after its own event. When a part
  * goes off the circuit itself releases its pins, ends its loads and forgets what
  * was tuned. */
@@ -100,9 +100,6 @@ double nh_circuit_volts(const nh_circuit *c, nh_time t, int net);
 /* The same for a pin that a model reads, and it is kept how far that is from what the part reads elsewhere at the
  * same moment, see nh_pin_stats.apart. */
 double nh_circuit_read(nh_circuit *c, nh_time t, int pin);
-/* Asks for an NH_EV_MOVED of the part of this pin when it is so many V away from where it is now, see nh_call_when().
- * It is told once for all pins of the part. False: this circuit does not do that, or cannot for so few volts. */
-bool nh_circuit_eye(nh_circuit *c, nh_time t, int pin, double volts);
 double nh_circuit_ambient_now(const nh_circuit *c, nh_time t);
 /* Share of its charge that a battery has left. `param` is any parameter of it. */
 double nh_circuit_charge(const nh_circuit *c, nh_time t, int param);
@@ -196,26 +193,6 @@ void nh_trace(nh_circuit *c, int net, nh_time t, double volts);
  * something does. Changes nothing, and what is told here comes through nh_trace() later all the same. */
 void nh_circuit_rest(const nh_circuit *c, nh_time t, int net, void (*point)(void *to, nh_time t, double volts),
                      void *to);
-
-/* What a net of a supply or of a plug may do before this circuit says that nobody has tried that, V; and what may be
- * taken from a supply on the average of a millisecond or longer, A. */
-typedef struct nh_within {
-    int net;
-    double low, high, amps;
-} nh_within;
-/* The first time that one of them was left: `number` is a voltage, or a current if `taken`. */
-typedef struct nh_left {
-    bool there, taken;
-    int net;
-    nh_time at;
-    double number;
-} nh_left;
-/* From t on these count, and none before. False: this is the whole circuit, which bears anything. */
-bool nh_circuit_within(nh_circuit *c, nh_time t, int count, const nh_within *range);
-nh_left nh_circuit_left(const nh_circuit *c);
-/* The most that was taken from a net on such an average since the last reset, A. NAN: it is no supply, or this is the
- * whole circuit. */
-double nh_circuit_taken(const nh_circuit *c, int net);
 
 /* What the circuit has done since the start, in units of about a hundred instructions: as
  * good as the processor time that it took, but the same on every machine and in every run

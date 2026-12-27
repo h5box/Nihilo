@@ -107,7 +107,7 @@ static void tell(nh_part *p, chip *c, double rate) {
 
 static void sample(nh_part *p, chip *c) {
     nh_time now = nh_now(p);
-    double volts = ADC_STEP * nh_converted(p, PIN_VDD, (uint32_t)round(nh_volts(p, PIN_VDD) / ADC_STEP), 4095);
+    double volts = ADC_STEP * round(nh_volts(p, PIN_VDD) / ADC_STEP);
     if (c->starting) {
         c->most = fmax(c->most, volts);
         c->next = now + (--c->starting ? NH_MS : FIRST_CHARGE + NH_MS);

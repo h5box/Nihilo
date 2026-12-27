@@ -1,59 +1,13 @@
 /* stm32_io.h - every access of the drivers to a register, and what they ask of the core.
  *
- * Tests put a file of the same name in front of this one, which calls the model instead, and so does the
- * small form of a board. So the drivers run on the computer, and never use the address of a register in another way.
+ * Tests put a file of the same name in front of this one, which calls the model instead. So the
+ * drivers run on the computer, and never use the address of a register in another way.
  */
 #ifndef STM32_IO_H
 #define STM32_IO_H
 
 #include <stdint.h>
 
-#ifdef NIHILO_NATIVE
-#include "nh_native.h"
-
-static inline uint32_t io_get(uint32_t address) {
-    return nh_native_read(address, 4);
-}
-static inline void io_put(uint32_t address, uint32_t value) {
-    nh_native_write(address, value, 4);
-}
-static inline uint32_t io_get16(uint32_t address) {
-    return nh_native_read(address, 2);
-}
-static inline void io_put16(uint32_t address, uint32_t value) {
-    nh_native_write(address, value, 2);
-}
-static inline uint32_t io_get8(uint32_t address) {
-    return nh_native_read(address, 1);
-}
-static inline void io_put8(uint32_t address, uint32_t value) {
-    nh_native_write(address, value, 1);
-}
-static inline uint32_t io_irq_off(void) {
-    return nh_native_mask(1);
-}
-static inline void io_irq_restore(uint32_t old) {
-    nh_native_mask(old);
-}
-static inline void io_sleep(void) {
-    nh_native_sleep();
-}
-static inline void io_wait(void) {
-    nh_native_wait();
-}
-static inline void io_barrier(void) {}
-_Noreturn static inline uint32_t io_address(const volatile void *variable) {
-    (void)variable;
-    nh_native_lacks("a DMA channel for a variable of the firmware");
-}
-_Noreturn static inline void io_launch(uint32_t vectors) {
-    (void)vectors;
-    nh_native_lacks("a program that starts another one");
-}
-_Noreturn static inline void io_give_up(void) {
-    nh_native_gives_up();
-}
-#else
 static inline uint32_t io_get(uint32_t address) {
     return *(volatile uint32_t *)address;
 }
@@ -109,6 +63,5 @@ static inline void io_launch(uint32_t vectors) {
 static inline void io_give_up(void) {
     __builtin_trap();
 }
-#endif
 
 #endif

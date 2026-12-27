@@ -63,30 +63,25 @@ static double diode(nh_part *p, bool more) {
     return 0.6 - 2.1e-3 * (t - 25) + (more ? (t + 273.15) * 1e-3 / 2.573 : 0);
 }
 static uint16_t convert(nh_part *p, uint8_t control) {
-    int channel = control >> 4 & 7, pin = PIN_VCC;
+    int channel = control >> 4 & 7;
     double in = 0, low = 0, high = nh_volts(p, PIN_VREF);
     double xp = nh_volts(p, PIN_XP), yp = nh_volts(p, PIN_YP), xn = nh_volts(p, PIN_XN), yn = nh_volts(p, PIN_YN);
     switch (channel) {
     case READ_Y:
     case READ_Z1:
         in = xp;
-        pin = PIN_XP;
         break;
     case READ_X:
         in = yp;
-        pin = PIN_YP;
         break;
     case READ_Z2:
         in = yn;
-        pin = PIN_YN;
         break;
     case VBAT:
         in = nh_volts(p, PIN_VBAT) / 4;
-        pin = PIN_VBAT;
         break;
     case AUX:
         in = nh_volts(p, PIN_AUX);
-        pin = PIN_AUX;
         break;
     default:
         in = diode(p, channel == TEMP1);
@@ -103,7 +98,7 @@ static uint16_t convert(nh_part *p, uint8_t control) {
         nh_fault(p, "converts with a reference of %.2f V; it needs 1 V or more", high);
     }
     double steps = floor((in - low) / fmax(high - low, 1e-3) * 4096 + nh_stimulus(p, STIM_OFFSET));
-    return (uint16_t)nh_converted(p, pin, steps < 0 ? 0 : steps > 4095 ? 4095 : (uint32_t)steps, 4095);
+    return (uint16_t)(steps < 0 ? 0 : steps > 4095 ? 4095 : steps);
 }
 
 static void acquire(nh_part *p, touch *c, uint8_t control) {

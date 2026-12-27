@@ -5,8 +5,7 @@
  *
  * One model for the version set by resistors and the one set over SPI: the first fills the
  * registers of the second from the levels at its pins. The gates are driven by the
- * circuit elements of the package, whose currents are set here. A phase that runs by the mean of its pulses
- * takes their widths from a timer that tells them, and else from their edges.
+ * circuit elements of the package, whose currents are set here.
  *
  * The buck converter of the DRV8323RS is in buck.h.
  *
@@ -93,7 +92,7 @@
 /* How often currents and supplies are looked at. An overcurrent is found up to so much
  * later than the deglitch time says. */
 #define LOOK (2 * NH_US)
-#define IDLE_LOOK (10 * NH_US) /* also while all runs by its mean: that ends far below every limit */
+#define IDLE_LOOK (10 * NH_US)
 #define WAKE_LOOK (50 * NH_US)
 /* So many periods alike make a phase one whose mean says all, for as long as its transistors drop less than
  * this share of what counts as an overcurrent: the ripple comes on top. */
@@ -195,8 +194,6 @@ typedef struct pulses {
     bool low_on;                     /* the low side is wanted */
     bool pausing;                    /* both are off, because the mean is to begin */
     bool mean;                       /* the circuit takes the mean over a period */
-    bool told;                       /* the inputs say how wide their pulses are, and have no edges */
-    nh_time low_off, low_back;       /* then: when the low side goes next */
     nh_half how;
     nh_half_now now;
 } pulses;
@@ -221,8 +218,6 @@ typedef struct driver {
 
     gate gates[GATES];
     pulses pulses[PHASES];
-    nh_pulses trains[GATES];  /* what the inputs were told of last */
-    uint8_t news;             /* phases that were told since the last wake(), one bit each */
     double out_volts[PHASES]; /* told to the amplifiers */
     double gate_amps;         /* that the means take out of VM */
     nh_time look_at;
@@ -710,7 +705,7 @@ static void close(nh_part *p, driver *d) {
 static void look(nh_part *p, driver *d) {
     bool busy = false;
     for (int g = 0; g < GATES; g++)
-        busy |= d->gates[g].on || (d->pulses[g / 2].mean && !d->pulses[g / 2].told);
+        busy |= d->gates[g].on || d->pulses[g / 2].mean;
     set_pump(p, d);
     watch_supplies(p, d);
     for (int k = 0; k < PHASES; k++)
@@ -754,11 +749,6 @@ static void end_mean(nh_part *p, driver *d, int k) {
     u->mean = false;
     u->steady = 0;
     u->next = NH_NEVER;
-    if (u->told) { /* from the next period on there are edges again */
-        u->told = false;
-        nh_pulses_again(p, INPUT[2 * k]);
-        nh_pulses_again(p, INPUT[2 * k + 1]);
-    }
     nh_half_bridge(p, GATE[2 * k], GATE[2 * k + 1], &(nh_half){0});
     for (int g = 2 * k; g < 2 * k + 2; g++) {
         gate *x = &d->gates[g];
@@ -855,77 +845,10 @@ static void begin_mean(nh_part *p, driver *d, int k) {
     }
     look_at_mean(p, d, k);
     feed_gates(p, d);
-    /* A timer that says how wide its pulses are may do so now. */
-    if (u->mean && (pwm_mode(d) == SIX_PWM || pwm_mode(d) == INDEPENDENT)) {
-        nh_pulses_again(p, INPUT[high]);
-        nh_pulses_again(p, INPUT[low]);
-    }
 }
 
 static bool is_alike(nh_time a, nh_time b) {
     return (a < b ? b - a : a - b) <= SAME;
-}
-
-/* The middle of a pulse of an input as it gets to the gates. */
-static nh_time middle_of(const nh_pulses *t, nh_time period) {
-    return t->start + PROPAGATION + (t->around ? 0 : period / 2);
-}
-
-/* The inputs of a phase have said what their pulses are like: as follow() finds it from edges, but at once for a whole
- * period. */
-static void hear(nh_part *p, driver *d, int k) {
-    pulses *u = &d->pulses[k];
-    const nh_pulses *high = &d->trains[2 * k], *low = high + 1;
-    nh_time now = nh_now(p);
-    if (!u->mean)
-        return;
-    u->told = true;
-    if (!(high->hertz > 0) ||
-        !is_alike((nh_time)(1e12 / high->hertz), low->hertz > 0 ? (nh_time)(1e12 / low->hertz) : 0)) {
-        end_mean(p, d, k);
-        return;
-    }
-    nh_time period = (nh_time)(1e12 / high->hertz + 0.5);
-    nh_time width = (nh_time)(high->duty * (double)period + 0.5), rest = (nh_time)(low->duty * (double)period + 0.5);
-    nh_time middle = middle_of(high, period), other = middle_of(low, period);
-    nh_time apart = (middle < other ? other - middle : middle - other) % period;
-    if (width + rest > period || !is_alike(apart, period / 2)) {
-        end_mean(p, d, k);
-        return;
-    }
-    if (now > middle + period / 2)
-        middle += (now - middle + period / 2) / period * period;
-    u->period = period;
-    u->gap = (period - width - rest) / 2;
-    u->middle = middle;
-    if (!tell(p, d, k, width)) {
-        end_mean(p, d, k);
-        return;
-    }
-    u->low_off = middle - width / 2 - u->gap;
-    u->low_back = middle + width / 2 + u->gap;
-    u->low_on = now < u->low_off || now >= u->low_back;
-    u->low_off += now >= u->low_off ? period : 0;
-    u->low_back += now >= u->low_back ? period : 0;
-    u->next = middle + period / 2 - period / 100;
-    u->next += now >= u->next ? period : 0;
-}
-
-/* What the edges of a phase do whose pulses are only told of. True if something has changed. */
-static bool goes_on(driver *d, int k, nh_time now) {
-    pulses *u = &d->pulses[k];
-    bool was = u->low_on;
-    if (!u->told)
-        return false;
-    if (now >= u->low_off) {
-        u->low_on = false;
-        u->low_off += u->period;
-    }
-    if (now >= u->low_back) {
-        u->low_on = true;
-        u->low_back += u->period;
-    }
-    return u->low_on != was;
 }
 
 /* Follows what is wanted of a phase: bit 0 of the high side, bit 1 of the low side. A timer takes new
@@ -996,19 +919,15 @@ static nh_time run_gates(nh_part *p, driver *d) {
         d->count--;
         unsigned want = wanted(d);
         for (int k = 0; k < PHASES; k++)
-            if (!d->pulses[k].told && (was ^ want) >> 2 * k & 3)
+            if ((was ^ want) >> 2 * k & 3)
                 follow(p, d, k, was >> 2 * k & 3, want >> 2 * k & 3), news |= d->pulses[k].mean;
     }
     for (int k = 0; k < PHASES; k++) {
         pulses *u = &d->pulses[k];
-        if (d->news >> k & 1)
-            hear(p, d, k), news = true;
-        news |= goes_on(d, k, now);
         if (u->mean && now > u->middle + 2 * u->period)
             end_mean(p, d, k); /* no more pulses */
         if (u->next <= now) {
-            u->next = u->told ? u->next + u->period : NH_NEVER;
-            u->middle += u->told ? u->period : 0;
+            u->next = NH_NEVER;
             if (u->mean)
                 look_at_mean(p, d, k);
             else
@@ -1016,10 +935,7 @@ static nh_time run_gates(nh_part *p, driver *d) {
             news = true;
         }
         next = sooner(next, u->next);
-        if (u->told)
-            next = sooner(next, sooner(u->low_off, u->low_back));
     }
-    d->news = 0;
     if (news)
         amplify(p, d);
     if (d->retry_at <= now)
@@ -1053,7 +969,7 @@ static nh_time ignores(nh_part *p, driver *d) {
                    : stuck && d->reg[STATUS1] & GDF             ? 3
                    : stuck                                      ? 4
                                                                 : 0;
-    return ignored_ask(p, &d->ignored, why && read_inputs(p) != 0, why, WHY);
+    return ignored_ask(p, &d->ignored, read_inputs(p) != 0, why, WHY);
 }
 
 static void go_on(nh_part *p, driver *d) {
@@ -1121,13 +1037,7 @@ static void write_register(nh_part *p, driver *d, unsigned address, uint16_t dat
     }
     if (address == GATE_HS && data >> 8 != 3 && data >> 8 != 6)
         data = (uint16_t)((data & 0xff) | (d->reg[GATE_HS] & 0x700));
-    bool high = d->inputs;
-    for (int k = 0; k < PHASES && address == DRIVER; k++) {
-        high |= d->pulses[k].told;
-        if (d->pulses[k].told) /* whatever it says now, the edges tell what comes of it */
-            end_mean(p, d, k);
-    }
-    if (address == DRIVER && ((data ^ d->reg[DRIVER]) & 3 << 5) && high)
+    if (address == DRIVER && ((data ^ d->reg[DRIVER]) & 3 << 5) && d->inputs)
         nh_fault(p, "PWM_MODE changed while inputs are high: take all INHx and INLx low before");
     d->reg[address] = data;
     if (address == DRIVER && data & CLR_FLT) {
@@ -1259,28 +1169,12 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
     go_on(p, d);
 }
 
-/* Edges are wanted until a phase runs by its mean. */
-static bool pwm(nh_part *p, void *state, int pin, const nh_pulses *pulses) {
-    driver *d = state;
-    int g = 0;
-    while (g < GATES && pin != INPUT[g])
-        g++;
-    if (g == GATES || !d->pulses[g / 2].mean || (pwm_mode(d) != SIX_PWM && pwm_mode(d) != INDEPENDENT))
-        return false;
-    d->trains[g] = *pulses;
-    d->news |= (uint8_t)(1u << g / 2);
-    d->next = nh_now(p);
-    rest(p, d);
-    return true;
-}
-
 const nh_model drv8323 = {
     .name = "drv8323",
     .state_size = sizeof(driver),
     .power = power,
     .wake = wake,
     .edge = edge,
-    .pwm = pwm,
 #if BY_SPI
     .spi = spi,
 #endif

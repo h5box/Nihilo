@@ -23,8 +23,6 @@ void bench_param(bench *b, int index, double value);
 void bench_ambient(bench *b, double celsius);
 void bench_stimulus(bench *b, int index, double value);
 void bench_power(bench *b, bool on);
-/* What nh_which() says; 0 at the start. */
-void bench_which(bench *b, uint64_t which);
 
 /* What the outside does to a pin: nothing, or hold it. It wins against the
  * model's output, and that against pulls; an undriven pin is low. */

@@ -150,11 +150,8 @@ static double channel_volts(nh_part *p, chip *c, int channel) {
 /* The input is taken now. */
 static void take_sample(nh_part *p, chip *c, int channel) {
     double code = channel_volts(p, c, channel) / nh_volts(p, PIN_VDD) * 1024 + 0.5 + c->adc.error;
-    c->adc.code = nh_converted(p, channel < 8 ? pin_of_pad[adc_pads[channel]] : PIN_VDD,
-                               code <= 0      ? 0
-                               : code >= 1023 ? 1023
-                                              : (uint32_t)code,
-                               1023);
+    c->adc.code = code <= 0 ? 0 : code >= 1023 ? 1023 : (uint32_t)code;
+    nh_converted(p, channel < 8 ? pin_of_pad[adc_pads[channel]] : PIN_VDD, c->adc.code);
 }
 
 /* RM 9.2.4: clocks that are put in between a regular and an injected conversion */

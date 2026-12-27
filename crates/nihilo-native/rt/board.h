@@ -18,7 +18,6 @@ typedef struct nh_pin_info {
     double drive, pull;                                /* S */
     double farads;                                     /* with its share of the trace */
     double up_ratio, up_volts, down_ratio, down_volts; /* levels, of the supply */
-    int gate; /* 1 + its number among the outputs of controllers that lead to the gates of a bridge, else 0 */
     const char *name;
 } nh_pin_info;
 

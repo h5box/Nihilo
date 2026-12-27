@@ -158,14 +158,11 @@ static void judge_sequence(chip *c, int32_t bus) {
     }
 }
 
-static const uint8_t PLUS[] = {PIN_IN1_P, PIN_IN2_P, PIN_IN3_P}, MINUS[] = {PIN_IN1_N, PIN_IN2_N, PIN_IN3_N};
-
 static void finish_conversion(nh_part *p, chip *c) {
     double volts = c->sum / MOMENTS, off = knob(p, STIM_DEVIATION, -10, 10);
     volts *= 1 + off * GAIN_ERROR;
     if (c->bus) {
         int32_t bus = between((volts + off * BUS_OFFSET) / BUS_STEP, 0, 0xfff);
-        bus = nh_converted_from(p, MINUS[c->channel], bus, 0, 0xfff);
         averaged(p, c, bus);
         judge_sequence(c, bus);
         if (c->sequence == SECOND_RAIL && c->rounds == SEQUENCE_ROUNDS && c->channel == 1) {
@@ -175,7 +172,6 @@ static void finish_conversion(nh_part *p, chip *c) {
         return;
     }
     int32_t shunt = between((volts + off * SHUNT_OFFSET) / SHUNT_STEP, -0x1000, 0xfff);
-    shunt = nh_converted_from(p, PLUS[c->channel], shunt, -0x1000, 0xfff);
     unsigned limits = LIMITS + 2u * c->channel;
     c->single[c->channel] = shunt;
     int32_t mean = averaged(p, c, shunt);
@@ -211,6 +207,7 @@ static void finish_round(nh_part *p, chip *c) {
 }
 
 static void look(nh_part *p, chip *c) {
+    static const uint8_t PLUS[] = {PIN_IN1_P, PIN_IN2_P, PIN_IN3_P}, MINUS[] = {PIN_IN1_N, PIN_IN2_N, PIN_IN3_N};
     unsigned config = get(p, c, CONFIG);
     double minus = nh_volts(p, MINUS[c->channel]);
     c->sum += c->bus ? minus : nh_volts(p, PLUS[c->channel]) - minus;

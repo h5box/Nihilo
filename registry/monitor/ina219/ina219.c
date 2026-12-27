@@ -103,14 +103,12 @@ static void finish_conversion(nh_part *p, chip *c) {
     int coarse = coarseness(setting(p, c));
     if (c->bus) {
         int32_t bus = steps(volts / BUS_STEP, coarse, 0, config & UP_TO_32V ? 8000 : 4000);
-        bus = nh_converted_from(p, PIN_IN_N, bus, 0, config & UP_TO_32V ? 8000 : 4000);
         regmap_set(p, &c->map, BUS, (uint16_t)(bus << 3) | (get(p, c, BUS) & FLAGS));
         int64_t product = (int64_t)(int16_t)get(p, c, CURRENT) * bus / 5000;
         regmap_set(p, &c->map, POWER, (uint64_t)scaled(p, c, product < 0 ? -product : product, 0, 0xffff));
     } else {
         int32_t most = 4000 << range;
         int32_t shunt = steps((volts + off * OFFSET[range]) / SHUNT_STEP, coarse, -most, most);
-        shunt = nh_converted_from(p, PIN_IN_P, shunt, -most, most);
         regmap_set(p, &c->map, SHUNT, (uint16_t)shunt);
         flag(p, c, OVERFLOW, false);
         int64_t current = (int64_t)shunt * get(p, c, CALIBRATION) / 4096;

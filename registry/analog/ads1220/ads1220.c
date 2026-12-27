@@ -187,7 +187,6 @@ static int32_t measure(nh_part *p, chip *c) {
     if (c->reg[1] & TEMPERATURE)
         return (int32_t)floor(limit(nh_ambient(p) / 0.03125, -8192, 8191) + 0.5) * 1024;
     double full = reference(p, monitors(c) ? 0 : c->reg[2] >> 6), volts;
-    int pin = PIN_AVDD;
     if (full < 0.75) {
         if (!c->told)
             nh_fault(p, "the reference has %.2f V and needs at least 0.75 V: the result means nothing", full);
@@ -202,15 +201,13 @@ static int32_t measure(nh_part *p, chip *c) {
         double plus = supply / 2, minus = supply / 2;
         if (mux(c) < 12) {
             const int8_t *pair = pairs[mux(c)];
-            pin = inputs[pair[0]];
-            plus = nh_volts(p, pin);
+            plus = nh_volts(p, inputs[pair[0]]);
             minus = pair[1] < 0 ? 0 : nh_volts(p, inputs[pair[1]]);
         }
         volts = amplify(p, c, plus, minus);
         volts = (volts + nh_stimulus(p, STIM_OFFSET) * gain(c)) * (1 + nh_stimulus(p, STIM_GAIN));
     }
-    int32_t code = (int32_t)limit(floor(volts / full * FULL + 0.5), -FULL, FULL - 1);
-    return nh_converted_from(p, pin, code, -(int32_t)FULL, (int32_t)FULL - 1);
+    return (int32_t)limit(floor(volts / full * FULL + 0.5), -FULL, FULL - 1);
 }
 
 static void put_out(chip *c, const uint8_t *bytes, int n) {

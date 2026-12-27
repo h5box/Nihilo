@@ -89,7 +89,7 @@ static uint16_t sample(nh_part *p, const chip *c) {
     if (reference < 1e-6)
         return in > 0 ? 0x7fff : 0;
     double code = floor(in / reference * 32768 + nh_stimulus(p, STIM_OFFSET) + 0.5);
-    return (uint16_t)nh_converted(p, PIN_RTDINP, code < 0 ? 0 : code > 0x7fff ? 0x7fff : (uint32_t)code, 0x7fff);
+    return code < 0 ? 0 : code > 0x7fff ? 0x7fff : (uint16_t)code;
 }
 
 static void set_bias(nh_part *p, const chip *c) {

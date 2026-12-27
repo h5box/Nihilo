@@ -30,11 +30,6 @@ __declspec(dllimport) void Sleep(uint32_t ms);
 __declspec(dllimport) void *SetUnhandledExceptionFilter(int32_t (*filter)(exception_pointers *));
 __declspec(dllimport) int SetThreadStackGuarantee(uint32_t *bytes);
 __declspec(dllimport) uint32_t SetErrorMode(uint32_t mode);
-/* As in winbase.h */
-__declspec(dllimport) void *ConvertThreadToFiber(void *with);
-__declspec(dllimport) void *CreateFiber(size_t stack, void (*run)(void *), void *with);
-__declspec(dllimport) void SwitchToFiber(void *fiber);
-__declspec(dllimport) void DeleteFiber(void *fiber);
 
 #define STD_INPUT ((uint32_t) - 10)
 #define STD_OUTPUT ((uint32_t) - 11)
@@ -124,18 +119,4 @@ void nh_host_watch(void (*tick)(void), void (*crash)(const char *)) {
     SetThreadStackGuarantee(&spare);
     SetUnhandledExceptionFilter(on_crash);
     CreateThread(NULL, 1 << 16, keep_time, NULL, 0, NULL);
-}
-
-nh_fiber *nh_fiber_here(void) {
-    return ConvertThreadToFiber(NULL);
-}
-nh_fiber *nh_fiber_new(void (*run)(void *with), void *with, size_t stack) {
-    return CreateFiber(stack, run, with);
-}
-void nh_fiber_switch(nh_fiber *from, nh_fiber *to) {
-    (void)from;
-    SwitchToFiber(to);
-}
-void nh_fiber_end(nh_fiber *f) {
-    DeleteFiber(f);
 }

@@ -21,13 +21,4 @@ _Noreturn void nh_host_end(int code);
  * before it dies of it. `tick` may come from another thread. */
 void nh_host_watch(void (*tick)(void), void (*crash)(const char *what));
 
-/* Stacks that take turns within one thread, for native.c. nh_fiber_here() is the one that calls it; a new one begins
- * with `run`, which never returns, when it is switched to first. NULL without memory. */
-typedef struct nh_fiber nh_fiber;
-nh_fiber *nh_fiber_here(void);
-nh_fiber *nh_fiber_new(void (*run)(void *with), void *with, size_t stack);
-void nh_fiber_switch(nh_fiber *from, nh_fiber *to);
-/* Not the one that runs. */
-void nh_fiber_end(nh_fiber *f);
-
 #endif

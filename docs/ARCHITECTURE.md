@@ -196,14 +196,8 @@ pulse.
 `small::build` makes the same image with `rt/small.c` in the place of `rt/circuit.c`: firmware, core, timers and models are untouched, and the
 circuit is solved as coarsely as nobody at its plugs, its inputs and its displays notices. analog.md gives the reason for each
 simplification. `nihilo small` plays each scenario in full and in the small form; `small::apart` says what differs. What has
-to be equal stands at S043 in [DIAGNOSTICS.md](DIAGNOSTICS.md). Models of converters call `nh_converted`, so that their numbers can be compared; `NodeReport::events` says from
-where they are counted, `nh_note_event` and `nh_gate` in `rt/core.c` make them. The report of a small
-run has no crests and no heat of moments: `findings` must not be asked about it, only `broken_promises`; the full run is the judge.
-
-With what a form has been tried is a `small::Range`: volts and amperes of the supplies, volts at the plugs, the ambient, all measured in the small runs that
-were equal to the full ones. `RunOptions::within` hands it to the image, whose circuit notes the first moment beyond it (`nh_circuit_within`, `nh_circuit_left`); the
-ambient is known before. `nihilo small` writes it to `build/small/form.json` with the hash of the image, which is made of source, firmware, packages and program;
-`nihilo small --play` reads it, and plays in full what leaves it. That form is the one of the small image; the full circuit refuses a range.
+to be equal stands at S043 in [DIAGNOSTICS.md](DIAGNOSTICS.md). Models of converters call `nh_converted`, so that their numbers can be compared. The report of a small
+run has no crests and no heat of moments: `findings` must not be asked about it, the full run is the judge.
 
 ### Messages and pulses
 

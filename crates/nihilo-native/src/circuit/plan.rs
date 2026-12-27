@@ -43,8 +43,6 @@ pub struct Plan<'d> {
     pub taps: Vec<NodeId>,
     /// Cluster and place in it of every free node; `None` for ground.
     home: Vec<Option<(usize, usize)>>,
-    /// Whether supplies are parted where no cable keeps them apart.
-    parted: bool,
 }
 
 /// Unknowns that are solved together.
@@ -176,8 +174,6 @@ pub struct PlacedPin {
     pub volts: f64,
     pub guard: Guard,
     pub lenient: bool,
-    /// Its part tells voltages there finer than 100 uV, or against it, as a reference.
-    pub measured: bool,
     pub farads: f64,
 }
 
@@ -369,15 +365,6 @@ const CROWD: usize = 4;
 
 impl<'d> Plan<'d> {
     pub fn of(design: &'d Design) -> Plan<'d> {
-        Plan::with(design, false)
-    }
-
-    /// For the small form: supplies with much to ground go apart on every board, as they do between the parts of a machine.
-    pub fn small(design: &'d Design) -> Plan<'d> {
-        Plan::with(design, true)
-    }
-
-    fn with(design: &'d Design, parted: bool) -> Plan<'d> {
         let numbers = Numbers::of(design);
         let mut plan = Plan {
             design,
@@ -397,7 +384,6 @@ impl<'d> Plan<'d> {
             taps: Vec::new(),
             home: Vec::new(),
             numbers,
-            parted,
         };
         plan.names = net_names(design, &plan.numbers);
         plan.place_elements();
@@ -856,7 +842,6 @@ impl<'d> Plan<'d> {
         for (part, p) in d.parts.iter().enumerate() {
             let def = d.def(part);
             let low = ground_net(d, &self.numbers, part);
-            let measures = def.pins.iter().any(|q| q.resolution.is_some());
             for (pin, wired) in p.pins.iter().enumerate() {
                 let (r, q) = (PinRef { part, pin }, &def.pins[pin]);
                 let supply = q.supply.as_deref().and_then(|s| def.pin(s));
@@ -872,7 +857,6 @@ impl<'d> Plan<'d> {
                     volts: nominal.unwrap_or(3.3),
                     guard: if def.is_virtual() { Guard::None } else { guard(q) },
                     lenient: lenient.contains(&r),
-                    measured: measures && q.kind == PinKind::Analog,
                     farads: q.farads.unwrap_or(if has_cell(q) { PIN_FARADS } else { 0.0 }) + trace,
                 });
             }
@@ -1005,7 +989,7 @@ impl<'d> Plan<'d> {
     /// its wires. And a net with much to ground is a rail for all but those who have most to do with it, as a supply
     /// is one for a signal, so each can go at its own pace.
     fn apart(&self, supply: Vec<NodeId>, within: &BTreeSet<NodeId>) -> (Vec<Vec<NodeId>>, Draws) {
-        if !self.parted && !self.elements.iter().any(|e| self.is_cable(e)) {
+        if !self.elements.iter().any(|e| self.is_cable(e)) {
             return (vec![supply], Draws::new());
         }
         let firm: BTreeSet<NodeId> = supply.iter().copied().filter(|n| self.holds_alone(*n) >= FIRM).collect();
@@ -1017,13 +1001,8 @@ impl<'d> Plan<'d> {
             }
         };
         for (id, p) in self.design.parts.iter().enumerate().filter(|(id, _)| !self.is_cable_part(*id)) {
-            let inside = self.elements.iter().filter(|e| e.part == id);
-            // What a chip with a model has at one pin and at another meets in its model, which hears of both at moments of its own.
-            if self.parted && self.design.def(id).behavior.is_some() {
-                inside.for_each(|e| join(e.nodes.clone()));
-            } else {
-                join(p.pins.iter().flatten().copied().chain(inside.flat_map(|e| e.nodes.iter().copied())).collect());
-            }
+            let inside = self.elements.iter().filter(|e| e.part == id).flat_map(|e| e.nodes.iter().copied());
+            join(p.pins.iter().flatten().copied().chain(inside).collect());
         }
         // A wire without inductance between two of them.
         let direct = |e: &&PlacedElement| e.nodes.iter().all(|n| *n == self.ground || within.contains(n));

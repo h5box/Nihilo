@@ -292,10 +292,6 @@ static void measure(nh_part *p, chip *c) {
     if (++c->ticks < TICKS)
         return;
     double millivolts = c->millivolts / TICKS, milliamps = c->milliamps / TICKS, dead = byte_of(c, DEADBAND, 1);
-    /* It tells whole millivolts and milliamperes. */
-    int32_t v = (int32_t)(millivolts + 0.5), i = (int32_t)(milliamps + (milliamps < 0 ? -0.5 : 0.5));
-    millivolts += nh_converted_from(p, PIN_BAT, v, 0, 0xffff) - v;
-    milliamps += nh_converted_from(p, PIN_SRP, i, -0x8000, 0x7fff) - i;
     if (milliamps < dead && milliamps > -dead)
         milliamps = 0;
     c->ticks = 0;

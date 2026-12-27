@@ -34,21 +34,6 @@ static void show(nh_part *p, const guard *g) {
     nh_tune(p, ELEM_BACK_CLOSED, g->over);
 }
 
-static double away(double a, double b) {
-    return a < b ? b - a : a - b;
-}
-
-/* Nothing is being counted, and somebody else says when a voltage has gone half the way to where that would begin. */
-static bool can_rest(nh_part *p, const guard *g, double cell, double vm, double more) {
-    if (g->full_for || g->empty_for || g->over_for || g->short_for)
-        return false;
-    double full = away(cell, (g->full ? FULL_OVER : FULL) + FULL_SPREAD * more),
-           empty = away(cell, (g->empty ? EMPTY_OVER : EMPTY) + EMPTY_SPREAD * more),
-           over = away(vm, CURRENT + CURRENT_SPREAD * more), at_cell = full < empty ? full : empty;
-    return nh_call_when(p, PIN_VCC, at_cell / 2) && nh_call_when(p, PIN_VM, over / 2) &&
-           nh_call_when(p, PIN_GND, (at_cell < over ? at_cell : over) / 2);
-}
-
 static void power(nh_part *p, void *state, bool on) {
     if (!on)
         return;
@@ -77,13 +62,7 @@ static void wake(nh_part *p, void *state) {
         g->over = false;
     if (g->full != before.full || g->empty != before.empty || g->over != before.over)
         show(p, g);
-    nh_wake_at(p, can_rest(p, g, cell, vm, more) ? NH_NEVER : nh_now(p) + STEP);
-}
-
-/* The deviation has changed. */
-static void stimulus(nh_part *p, void *state, int index, double value) {
-    (void)state, (void)index, (void)value;
-    nh_wake_at(p, nh_now(p));
+    nh_wake_at(p, nh_now(p) + STEP);
 }
 
 const nh_model dw01a = {
@@ -91,5 +70,4 @@ const nh_model dw01a = {
     .state_size = sizeof(guard),
     .power = power,
     .wake = wake,
-    .stimulus = stimulus,
 };

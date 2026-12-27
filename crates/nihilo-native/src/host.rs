@@ -33,10 +33,7 @@ const WINDOWS: &[(&str, &str)] = &[
 
 const KERNEL: &str = "LIBRARY kernel32.dll
 EXPORTS
-ConvertThreadToFiber
-CreateFiber
 CreateThread
-DeleteFiber
 ExitProcess
 GetCurrentProcess
 GetProcessHeap
@@ -49,7 +46,6 @@ SetErrorMode
 SetThreadStackGuarantee
 SetUnhandledExceptionFilter
 Sleep
-SwitchToFiber
 TerminateProcess
 WriteFile
 ";

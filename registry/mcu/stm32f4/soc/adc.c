@@ -143,9 +143,9 @@ static double channel_volts(nh_part *p, chip *c, int n, int channel) {
 static void take_sample(nh_part *p, chip *c, int n, int channel) {
     double code = channel_volts(p, c, n, channel) / nh_volts(p, PIN_VDDA) * 4096 + 0.5;
     uint32_t whole = code <= 0 || !(code == code) ? 0 : code >= 4095 ? 4095 : (uint32_t)code;
-    int pad = adc_pad(n, channel), off = 12 - adc_bits(&c->adc[n]);
-    c->adc[n].code =
-        nh_converted(p, pad >= 0 && bonded(c, pad) ? c->pin_of[pad] : PIN_VDDA, whole >> off, 4095u >> off);
+    c->adc[n].code = whole >> (12 - adc_bits(&c->adc[n]));
+    int pad = adc_pad(n, channel);
+    nh_converted(p, pad >= 0 && bonded(c, pad) ? c->pin_of[pad] : PIN_VDDA, c->adc[n].code);
 }
 
 static void convert(nh_part *p, chip *c, int n, int group, uint32_t latency) {

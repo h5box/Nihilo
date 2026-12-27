@@ -18,7 +18,6 @@ pub mod machine;
 pub mod mad;
 pub mod means;
 pub mod names;
-pub mod native;
 pub mod number;
 pub mod ops;
 mod quiet;
@@ -34,12 +33,12 @@ pub use build::{Image, build, build_with};
 pub use circuit::final_word;
 pub use firmware::{Firmware, board_header, build_firmware, firmware_files, headers, name_places};
 pub use host::Host;
-pub use judge::{Overload, broken_promises, findings, from_the_start, junction_watts, overloads};
+pub use judge::{Overload, findings, from_the_start, junction_watts, overloads};
 pub use machine::{Played, Stand, Whole};
 pub use mad::{Does, Mad, MadChip};
 pub use means::{Window, windows};
 pub use run::{At, Seconds, run_scenario, run_while};
-pub use session::{Broken, Heard, Injection, RunOptions, Session, SessionOptions, Snapshot, Within};
+pub use session::{Broken, Heard, Injection, RunOptions, Session, SessionOptions, Snapshot};
 
 /// Files of the interfaces in `rt/`; every object of an executable sees them.
 pub const HEADERS: &[(&str, &str)] = &[
