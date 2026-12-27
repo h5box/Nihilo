@@ -24,6 +24,8 @@ const MOVE_MS = 550;
 /** Half the angle of view, as a tangent. */
 const LENS = Math.tan((14 * Math.PI) / 180);
 const HOME = { turn: -0.42, tilt: 0.62 };
+/** Temperatures as colours: one hue, the hotter the darker. */
+export const WARM = ["#fdf0e6", "#fbc79b", "#f4853c", "#c2470d", "#6f2003"];
 const STILL_MS = 140;
 /** Of the picture of the shadows on the ground. */
 const TABLE_PIXELS = 256;
@@ -295,6 +297,7 @@ in vec2 at;
 in vec3 spot;
 uniform sampler2D lit;
 uniform float dark, square;  // how far the lines are apart, or 0
+uniform float share;         // of the pixels of the canvas
 uniform vec3 line;
 out vec4 result;
 void main() {
@@ -303,7 +306,7 @@ void main() {
   float drawn = 0.;
   if (square > 0.) {
     vec2 g = spot.xy / square, w = fwidth(g), d = abs(fract(g - .5) - .5) / max(w, vec2(1e-6));
-    drawn = (1. - min(min(d.x, d.y), 1.)) * edge * .3 * (1. - smoothstep(.15, .6, max(w.x, w.y)));
+    drawn = (1. - min(min(d.x, d.y), 1.)) * edge * .3 * share * (1. - smoothstep(.15, .6, max(w.x, w.y)));
   }
   result = vec4(line * drawn, 0.) + vec4(0., 0., 0., shadow) * (1. - drawn);
   result.a = shadow + drawn * (1. - shadow);
@@ -498,7 +501,7 @@ export class Scene {
    *  does something to it instead of turning the view, then `pulled(to)` and `left()`. */
   constructor(canvas, scene, tell) {
     Object.assign(this, { canvas, tell, poses: [], pressed: new Set(), screens: new Map(), lamps: new Map(), hidden: new Set(), apart: 0, apartTo: 0 });
-    Object.assign(this, { chosen: new Set(), alone: false, marks: new Map(), held: null, heat: 0, cut: null, busy: 0 });
+    Object.assign(this, { chosen: new Set(), alone: false, marks: new Map(), held: null, heat: null, traced: null, cut: null, busy: 0 });
     Object.assign(this, { frames: 0, scale: 1, pace: 16, round: 0, motions: new Map() });
     this.take_in(scene);
     this.eye = { ...HOME, near: 1, shift: [0, 0], aim: [0, 0, 0] };
@@ -536,6 +539,8 @@ export class Scene {
   swap(scene) {
     this.take_in(scene);
     this.chosen.clear(), this.hidden.clear(), this.screens.clear(), this.lamps.clear();
+    // They belong to the boards that are gone.
+    this.heat = this.traced = null;
     this.frame_ = this.framing();
     if (this.gl) this.start();
   }
@@ -564,10 +569,11 @@ export class Scene {
     this.shadeSize = this.canvas.clientWidth < 600 ? 768 : 1024;
     this.shades = this.shadeMaps();
     this.target = gl.createFramebuffer();
-    this.boards = this.scene.boards.map((b) => ({ top: this.photo(b.model.board.top), bottom: this.photo(b.model.board.bottom), states: this.texture(gl.NEAREST) }));
+    this.boards = this.scene.boards.map((b) => ({ sides: [this.photo(b.model.board.top), this.photo(b.model.board.bottom)], states: this.texture(gl.NEAREST), warmth: this.texture(gl.LINEAR) }));
     this.blank = this.texture(gl.NEAREST);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     for (const s of this.screens.values()) this.paint(s);
+    if (this.heat) this.warm(this.heat.board, this.heat);
     this.table = this.texture(gl.LINEAR);
     gl.texStorage2D(gl.TEXTURE_2D, 1, this.fine, TABLE_PIXELS, TABLE_PIXELS);
     [this.size, this.frame, this.layers, this.pictureLayers, this.before_] = [null, {}, [], [], null];
@@ -599,23 +605,77 @@ export class Scene {
     return t;
   }
 
-  /** The picture of one side of a board. */
+  /** The picture of one side of a board: `{ texture, picture }`, the picture once it is there. */
   photo(address) {
-    const gl = this.gl, t = this.texture(gl.LINEAR);
+    const gl = this.gl, t = this.texture(gl.LINEAR), out = { texture: t, picture: null };
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([20, 80, 50, 255]));
     const picture = new Image();
     picture.src = address;
     picture.decode().then(() => {
       if (this.gl !== gl || gl.isContextLost()) return;
-      gl.bindTexture(gl.TEXTURE_2D, t);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, picture);
-      gl.generateMipmap(gl.TEXTURE_2D);
+      out.picture = picture;
+      this.develop(t, picture);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       const sharp = gl.getExtension("EXT_texture_filter_anisotropic");
       if (sharp) gl.texParameteri(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+      if (this.traced) this.trace(...this.traced);
       this.redraw();
     });
-    return t;
+    return out;
+  }
+  develop(texture, picture) {
+    const { gl } = this;
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, picture);
+    gl.generateMipmap(gl.TEXTURE_2D);
+  }
+  /** Shows the copper of one net on both sides of a board and dims the rest; `net` null: nothing of the kind. */
+  trace(board, net) {
+    const was = this.traced;
+    this.traced = net === null ? null : [board, net];
+    if (!this.gl) return;
+    if (was && (net === null || was[0] !== board)) this.boards[was[0]]?.sides?.forEach((s) => s.picture && this.develop(s.texture, s.picture));
+    const { copper, board: b } = this.scene.boards[board]?.model ?? {};
+    if (net === null || !copper) return this.redraw();
+    this.boards[board].sides.forEach(({ texture, picture }, side) => {
+      if (!picture) return;
+      const canvas = Object.assign(document.createElement("canvas"), { width: picture.width, height: picture.height }), c = canvas.getContext("2d"), scale = picture.width / (b.width + 2 * b.margin);
+      c.drawImage(picture, 0, 0);
+      c.fillStyle = "#0b0d10a8";
+      c.fillRect(0, 0, canvas.width, canvas.height);
+      // The lower side is seen from below.
+      side ? c.setTransform(-scale, 0, 0, -scale, (b.width + b.margin) * scale, (b.height + b.margin) * scale) : c.setTransform(scale, 0, 0, -scale, b.margin * scale, (b.height + b.margin) * scale);
+      c.lineCap = "round";
+      const last = b.layers - 1, own = side ? last : 0, inside = (layer) => layer !== 0 && layer !== last;
+      for (const [, layer, wide, ax, ay, bx, by] of copper.tracks.filter((x) => x[0] === net && (x[1] === own || inside(x[1])))) {
+        // Copper inside the board is seen from both sides, dashed.
+        c.setLineDash(inside(layer) ? [2 * wide + 0.3, 2 * wide + 0.3] : []);
+        c.strokeStyle = "#ffd34d", c.lineWidth = Math.max(wide, 0.15);
+        c.beginPath(), c.moveTo(ax, ay), c.lineTo(bx, by), c.stroke();
+      }
+      c.setLineDash([]);
+      c.fillStyle = "#ffd34d";
+      for (const [, , x, y, w, h, turn] of copper.pads.filter((x) => x[0] === net && (x[1] === side || x[1] === 2))) {
+        c.save(), c.translate(x, y), c.rotate((turn * Math.PI) / 180), c.fillRect(-w / 2, -h / 2, w, h), c.restore();
+      }
+      for (const [, x, y, wide] of copper.vias.filter((x) => x[0] === net)) c.beginPath(), c.arc(x, y, wide / 2, 0, 7), c.fill();
+      this.develop(texture, canvas);
+    });
+    this.redraw();
+  }
+  /** Temperatures of a board in the colours of `WARM`, 0 to 255: `{ columns, rows, cells, parts }`; null: none. */
+  warm(board, what) {
+    this.heat = what && { board, ...what };
+    const { gl } = this;
+    if (!gl) return;
+    if (what) {
+      gl.bindTexture(gl.TEXTURE_2D, this.boards[board].warmth);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, what.columns, what.rows, 0, gl.RED, gl.UNSIGNED_BYTE, what.cells);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    }
+    this.states();
+    this.freshen();
   }
 
   // --- what is where
@@ -656,7 +716,7 @@ export class Scene {
     this.scene.links.forEach((l, i) => {
       if (l.parent == null || !this.apart) return out.push([0, 0, 0]);
       const way = v3.add(where[i], where[l.parent], -1), far = Math.hypot(...way);
-      const by = this.apart * 0.55 * (this.middles[i].reach + this.middles[l.parent].reach) * 0.5;
+      const by = this.apart * 0.8 * (this.middles[i].reach + this.middles[l.parent].reach);
       out.push(far > 1e-6 ? v3.add(out[l.parent], way, by / far) : out[l.parent]);
     });
     return { offs: out, where };
@@ -847,6 +907,7 @@ export class Scene {
     this.scene.boards.forEach((b, board) => {
       const count = Math.max(1, b.parts), data = new Uint8Array(4 * count);
       for (const l of this.lamps.values()) if (l.board === board) for (let k = 0; k < 3; k++) data[4 * l.part + k] = Math.min(255, data[4 * l.part + k] + 255 * l.hue[k]);
+      if (this.heat?.board === board) this.heat.parts.forEach((v, i) => (data[4 * i + 3] = v));
       gl.bindTexture(gl.TEXTURE_2D, this.boards[board].states);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, count, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
     });
@@ -861,12 +922,12 @@ export class Scene {
   }
   reset() { this.look({ ...HOME, near: 1, shift: [0, 0], aim: [0, 0, 0] }); }
   /** Goes to some bodies, near enough to see them well. */
-  focus(ids) {
+  focus(ids, from = {}) {
     const [low, high] = [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]], wanted = new Set(ids);
     for (const lot of this.lots()) for (const b of lot.bodies) if (wanted.has(b.id)) this.box(lot, b, low, high);
     if (low[0] > high[0]) return;
     const { centre, far } = this.frame_, radius = Math.hypot(...low.map((v, k) => high[k] - v)) / 2;
-    this.look({ aim: low.map((v, k) => (v + high[k]) / 2 - centre[k] - this.walked[k]), shift: [0, 0], near: clamp((1.9 * radius) / LENS / far, 0.02, 1) });
+    this.look({ ...from, aim: low.map((v, k) => (v + high[k]) / 2 - centre[k] - this.walked[k]), shift: [0, 0], near: clamp((1.9 * radius) / LENS / far, 0.02, 1) });
   }
   zoom(by) { this.motions.delete("eye"); this.eye = { ...this.eye, near: clamp(this.eye.near * by, 0.02, 2.6) }; this.redraw(); }
 
@@ -899,12 +960,13 @@ export class Scene {
       if (!this.gl || this.gl.isContextLost()) return;
       for (const step of [...this.motions.values()]) step(now);
       const moving = this.motions.size > 0 || performance.now() - this.changed < STILL_MS;
-      // From below everything is lit from the other side.
-      if (this.rig && this.rig.below !== this.below()) this.leave(), (this.size = null);
+      // From below everything is lit from the other side, and coarse shadows are for what moves.
+      const coarse = moving && !!this.busy;
+      if (this.rig && (this.rig.below !== this.below() || (this.rig.coarse && !coarse))) (this.baked = false), this.leave(), (this.size = null);
       this.fit(moving, now);
       if (moving) this.unhurried = 0;
       else this.unhurried ||= performance.now();
-      this.draw(this.round++, moving);
+      this.draw(this.round++, coarse);
       clearTimeout(this.rest);
       if (this.motions.size) this.redraw();
       else if (moving) this.rest = setTimeout(() => this.tick(), STILL_MS);
@@ -961,12 +1023,12 @@ export class Scene {
   accent() { return channels(ink("mark")); }
 
   /** One picture; from the second round on it is laid over those before. */
-  draw(round, moving) {
+  draw(round, coarse = false) {
     const { gl, canvas, programs } = this;
     this.frames++;
     const [w, h] = this.size, section = this.section();
     const lens = this.lens([((halton(round, 2) - 0.5) / w) * 2, ((halton(round, 3) - 0.5) / h) * 2]);
-    this.light(this.below(), section);
+    this.light(this.below(), coarse, section);
 
     const bind = (unit, target, texture) => (gl.activeTexture(gl.TEXTURE0 + unit), gl.bindTexture(target, texture), unit);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.frame.scene);
@@ -988,6 +1050,8 @@ export class Scene {
       gl.uniform1f(at("reach"), this.rig.reach);
       gl.uniform1i(at("lit"), bind(1, gl.TEXTURE_2D, this.table));
       gl.uniform1f(at("dark"), Number(ink("shadow")) * clamp((this.eye.tilt + 0.06) * 6, 0, 1));
+      // A line of a coarse picture is wider than a pixel of the canvas, and so much paler.
+      gl.uniform1f(at("share"), w / canvas.width);
       gl.uniform1f(at("square"), this.scene.links.length > 1 ? this.square() : 0);
       gl.uniform3fv(at("line"), channels(ink("lines")));
       gl.enable(gl.BLEND);
@@ -1003,7 +1067,8 @@ export class Scene {
     gl.uniformMatrix4fv(at("lens"), false, lens.matrix);
     gl.uniform3fv(at("eye"), lens.eye);
     gl.uniform1f(at("way"), this.rig.below ? -1 : 1);
-    gl.uniform1f(at("heat"), this.heat);
+    gl.uniform1f(at("heat"), this.heat ? 1 : 0);
+    gl.uniform3fv(at("ramp"), WARM.flatMap((c) => channels(c).map(linear)));
     gl.uniform4fv(at("section"), section);
     gl.uniform1i(at("open_"), this.cut ? 1 : 0);
     const glows = this.glows();
@@ -1021,7 +1086,7 @@ export class Scene {
       const b = this.scene.boards[board]?.model.board, own = this.boards[board];
       gl.uniform4f(at("board"), b?.width ?? 1, b?.height ?? 1, b?.margin ?? 0, b?.corner ?? 0);
       gl.uniform3fv(at("metal"), (b?.metal ?? [0, 0, 0]).map((v) => linear(v / 255)));
-      for (const [unit, name, texture] of [[1, "topSide", own?.top], [2, "bottomSide", own?.bottom], [3, "warmth", null], [4, "parts", own?.states]]) gl.uniform1i(at(name), bind(unit, gl.TEXTURE_2D, texture ?? this.blank));
+      for (const [unit, name, texture] of [[1, "topSide", own?.sides[0].texture], [2, "bottomSide", own?.sides[1].texture], [3, "warmth", this.heat ? own?.warmth : null], [4, "parts", own?.states]]) gl.uniform1i(at(name), bind(unit, gl.TEXTURE_2D, texture ?? this.blank));
     };
     this.each(at, (lot) => lot.here === 1, dress);
     if (this.alone) {
@@ -1100,14 +1165,13 @@ export class Scene {
   }
 
   /** The lights and what they cannot reach: worked out again when a body has moved, not when only the eye has. */
-  light(below, section) {
+  light(below, coarse, section) {
     const { gl } = this;
     if (this.rig && this.rig.below !== below) this.baked = false;
     if (this.baked) return;
     this.baked = true;
     const box = this.extent(), radius = box.radius * 1.04, floor = this.goes >= 0 || this.scene.links.length > 1 ? Math.min(0, box.low[2]) : box.low[2];
-    const less = this.busy ? 0.5 : 1;
-    this.rig = { ...lights(below, less), below, radius, centre: box.centre, reach: 3.4 * radius, table: [box.centre[0], box.centre[1], floor - 0.02] };
+    this.rig = { ...lights(below, coarse ? 0.8 : 1), below, coarse, radius, centre: box.centre, reach: 3.4 * radius, table: [box.centre[0], box.centre[1], floor - 0.02] };
     const { p, at } = this.programs.shade;
     gl.useProgram(p);
     gl.bindVertexArray(this.bodies);

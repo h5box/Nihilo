@@ -2,6 +2,7 @@
 //! room.
 
 use nihilo_ir::math::Exact as _;
+mod arranged;
 mod cool;
 mod crew;
 mod demands;
@@ -14,6 +15,7 @@ mod route;
 mod spots;
 mod warm;
 
+pub use arranged::arranged;
 pub use demands::Shown;
 pub use remarks::remarks;
 pub use route::route;
@@ -60,21 +62,6 @@ pub fn layout_for(d: &Design, shown: &Shown, o: &LayoutOptions, say: &mut dyn Fn
         say(&format!("distance for voltages that the scenarios showed: {}", each.collect::<Vec<_>>().join(", ")));
     }
     layout_on(&with, &shown.most, o, &mut Crew::new(threads(), say))
-}
-
-/// Only where the parts go, with their names, and no track: seconds where a layout takes minutes. All connections are missing in it, so
-/// it is for eyes that do not want to wait and for nothing else.
-pub fn placed(d: &Design, o: &LayoutOptions, say: &mut dyn FnMut(&str)) -> Result<Layout, Diags> {
-    /// Attempts, the best of which is shown.
-    const TRIES: usize = 2;
-    let placer = Placer::new(d)?;
-    let seed = |k: usize| Random::new(Random::new(o.seed).next() ^ k as u64).next();
-    let found = fresh(&mut Crew::new(threads(), say), TRIES, |k| placer.search(seed(k)));
-    let better = |a: &&Found, b: &&Found| (a.clashes, a.missed).cmp(&(b.clashes, b.missed)).then(a.cost.total_cmp(&b.cost));
-    let best = found.iter().min_by(better).expect("there is at least one attempt");
-    let mut layout = Layout { placements: best.placements.clone(), ..Layout::default() };
-    layout.texts = letters::letters(d, &layout).texts;
-    Ok(layout)
 }
 
 /// The design without the words that belong to parts and pins, if it has any: they need no room of their own before all else has.

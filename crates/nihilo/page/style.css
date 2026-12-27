@@ -22,7 +22,7 @@ button { cursor: pointer; border: 0; background: none; -webkit-tap-highlight-col
 .soft { color: var(--soft) }
 .small { font-size: 13px; line-height: 1.45 }
 
-#page { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 400px }
+#page { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 420px }
 .room { position: relative; overflow: hidden; background: var(--ground) }
 canvas.scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .35s; touch-action: none; cursor: grab; outline-offset: -4px; -webkit-user-select: none; user-select: none }
 canvas.scene.there { opacity: 1 }
@@ -62,11 +62,11 @@ aside { display: flex; flex-direction: column; height: 100%; overflow: hidden; b
 .source[data-state="broken"] summary::before { background: var(--bad) }
 .source p { margin-top: 6px; color: var(--soft) }
 .doubt { margin-top: 8px; padding: 8px 12px; border-radius: 8px; background: var(--warn-fill); color: var(--warn) }
-nav { display: flex; gap: 4px; padding: 12px 16px 0; border-bottom: 1px solid var(--line) }
-nav button { position: relative; height: 44px; padding: 0 12px; color: var(--soft); font-weight: 550; white-space: nowrap }
+nav { display: flex; flex: none; padding: 12px 12px 0; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none }
+nav button { position: relative; flex: none; height: 44px; padding: 0 9px; font-size: 14px; color: var(--soft); font-weight: 550; white-space: nowrap }
 nav button:hover { color: var(--ink) }
 nav button[aria-selected="true"] { color: var(--ink) }
-nav button[aria-selected="true"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; background: var(--accent) }
+nav button[aria-selected="true"]::after { content: ""; position: absolute; left: 9px; right: 9px; bottom: 0; height: 2px; background: var(--accent) }
 .sheet { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 20px 20px 40px; display: grid; gap: 24px; align-content: start }
 h2 { font-size: 15px; font-weight: 650; margin-bottom: 10px }
 h2 small { font-weight: 400; color: var(--soft) }
@@ -123,6 +123,28 @@ details.more[open] > summary::before { transform: rotate(45deg) }
 .tree button[aria-current="true"] .soft { color: inherit }
 .tree button .soft { margin-left: auto; font-size: 13px; text-align: right; overflow-wrap: anywhere }
 .tree ul { margin-left: 14px; padding-left: 6px; border-left: 1px solid var(--line) }
+.lines { display: grid }
+.lines li { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px }
+.lines li > span:first-child { overflow-wrap: anywhere }
+.lines small { display: block; color: var(--soft); font-size: 13px; line-height: 1.4 }
+.lines .num { text-align: right }
+.lines code { font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace }
+.warm li { padding: 0 }
+.warm button { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; padding: 9px 8px; border-radius: 9px; text-align: left }
+.warm button:hover, .warm button[aria-current="true"] { background: var(--fill) }
+.warm meter { grid-column: 1 / -1; width: 100%; height: 8px }
+.over { color: var(--bad); font-weight: 600 }
+.mark { flex: none; font-size: 13px }
+.mark.good { color: var(--soft) }
+.mark.bad { color: var(--bad); font-weight: 600 }
+.scale { display: grid; grid-template-columns: 1fr auto; font-size: 13px; color: var(--soft) }
+.scale canvas { grid-column: 1 / -1; width: 100%; height: 10px; border-radius: 5px; margin-bottom: 4px }
+.verdict { padding: 14px 16px; border-radius: 12px; background: var(--warn-fill); display: grid; gap: 6px; font-size: 14px }
+.verdict h2 { margin: 0; font-size: 17px }
+.verdict.good { background: var(--fill) }
+.verdict.bad { background: var(--bad-fill) }
+.grow { flex: 1 }
+select.whole { width: 100%; max-width: none; background-color: var(--fill); margin-bottom: 12px }
 .cord { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; fill: var(--accent) }
 .broken { margin: 16px; padding: 12px 16px; border-radius: 10px; background: var(--bad-fill); color: var(--bad); overflow-wrap: anywhere }
 

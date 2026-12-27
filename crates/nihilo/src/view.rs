@@ -111,6 +111,20 @@ pub fn bodies(d: &Design, l: &Layout, e: Option<&Enclosure>, around: &[Around]) 
     model::model(d, l, e, around, &std::collections::BTreeMap::new())
 }
 
+/// What the stages have found out about a board, for a page that has its bodies already: what one reads, and no recordings.
+pub fn told(s: &Scene) -> serde_json::Value {
+    let mut all = json!(data::told(s));
+    for name in ["model", "signals"] {
+        all.as_object_mut().map(|o| o.remove(name));
+    }
+    for run in all["runs"].as_array_mut().into_iter().flatten() {
+        run.as_object_mut()
+            .into_iter()
+            .for_each(|r| r.retain(|name, _| ["name", "seconds", "passed", "promises"].contains(&name.as_str())));
+    }
+    all
+}
+
 /// Puts texts in the places of `{{name}}`.
 pub fn fill(template: &str, text: impl Fn(&str) -> String) -> String {
     let mut parts = template.split("{{");

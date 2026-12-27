@@ -8,9 +8,9 @@ let texts = { en: {} };
 export const lang = cell("en");
 export const locale = () => LOCALES[lang()];
 
-/** Gives the sentences of all languages, and chooses the one that the reader has asked the browser for. */
-export function speak(all) {
-  texts = all;
+/** Gives the sentences of all languages, in one table or several, and chooses the language that the reader has asked the browser for. */
+export function speak(...tables) {
+  const all = (texts = Object.fromEntries(Object.keys(tables[0]).map((l) => [l, Object.assign({}, ...tables.map((table) => table[l]))])));
   const wants = (navigator.languages ?? [navigator.language]).map((l) => Object.keys(all).find((s) => l.toLowerCase().startsWith(s)));
   lang.set(wants.find(Boolean) ?? "en");
 }

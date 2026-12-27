@@ -12,6 +12,10 @@ import { follow } from "./follow.js";
 import "./panels/run.js";
 import "./panels/plots.js";
 import "./panels/explode.js";
+import "./panels/board.js";
+import "./panels/heat.js";
+import "./panels/checks.js";
+import { REPORT } from "./report-texts.js";
 
 const { about, begin, called, can, change, choose, found, history, joints, live, looked, now, own, pace, panels, run, sentence, sound, start, stop, stops, titled, view, what } = store;
 const RATES = [0.1, 0.25, 0.5, 1, 2, 4];
@@ -90,7 +94,7 @@ function turns() {
   requestAnimationFrame(turn);
 }
 
-speak(TEXTS);
+speak(TEXTS, REPORT);
 effect(() => { document.documentElement.lang = locale(); document.title = titled(about().name); });
 mount(document.getElementById("page"), () => h(Page));
 start();

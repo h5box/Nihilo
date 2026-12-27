@@ -27,17 +27,17 @@ One file in `panels/`, named in `FILES` of `src/page.rs` and imported in `main.j
 import { h } from "../kit/core.js";
 import { Section, Slider } from "../kit/widgets.js";
 import { T } from "../kit/words.js";
-import { panels, what } from "../store.js";
+import { controls, panels } from "../store.js";
 
 panels.add({
   id: "light", order: 50, title: T("light"),
   // Shown only where there is something for it.
-  when: () => what().controls.some((c) => c.name === "light"),
+  when: () => controls().some((c) => c.id.endsWith(".light")),
   view: () => h(Section, { title: T("light") }, ..),
 });
 ```
 
-It asks the description `what()` for what there is and never for the name of a device. Its sentences go into `texts.js`, in every language.
+It asks the description, plan/things.md, for what there is and never for the name of a device. Its sentences go into `texts.js`, in every language.
 
 ## How it gets into one file
 
