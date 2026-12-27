@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TPD2E007 2-Channel ESD Protection Array for AC-Coupled/Negative-Rail Data Interfaces,,,,,1
+document,SLVS796I,,,,,1
+revision,I,,,,,1
+date,MARCH 2016,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tpd2e007.pdf,,,,,-
+sha256,4d8f9fe9889e6fba1aead7e3313a7dc67f93f2d9960b2e1fd340ef42c78d2d97,,,,,-
+pages,17,,,,,-
+number,TPD2E007DCKR,SC-70-3,-40C..85C,reel 3000,-,10
