@@ -419,7 +419,7 @@ mod tests {
         let at_the_socket = pins.filter(|(p, n)| p.kind != PinKind::Ground && **n != own).find_map(|(_, n)| *n).unwrap();
         let elsewhere = (0..d.nets.len()).find(|n| !d.parts[part].pins.contains(&Some(*n))).unwrap();
         let what = |net, volts| {
-            let n = report(&d, behind.clone(), 0, PartStress::default());
+            let n = report(&d, behind, 0, PartStress::default());
             struck(&d, &n, net, volts).into_iter().map(|o| o.what).collect::<Vec<_>>()
         };
         assert!(what(at_the_socket, 8e3).is_empty());
