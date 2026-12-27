@@ -474,6 +474,9 @@ scenario calibrate for 2s {
     expect volts VSERVO 11.5V..12V from 1s
 }
 
+// An empty supply is not 0 V to the last microvolt: what leaks through clamps and diodes leaves it up to 0.1 mV on either side of ground, and the
+// promises about it begin at -0.1 V. That harms nobody: the chips on it bear -0.3 V, and `dbelow` conducts before.
+//
 // The emergency stop is pressed in motion. What the falling arm feeds back does no harm.
 scenario stops for 2500ms {
     at 0s set supply.volts 12V
