@@ -70,7 +70,7 @@ fn what_falls_lies_on_the_floor() {
         let said = Engine::new(b).play("start\nstep 4000 0.0005\nposes\nunsolved\n");
         assert_eq!(said[1], [0.0]);
         let p = Pose {
-            at: [said[0][7 + 0], said[0][7 + 1], said[0][7 + 2]],
+            at: [said[0][7], said[0][7 + 1], said[0][7 + 2]],
             turn: Turn::new([said[0][7 + 3], said[0][7 + 4], said[0][7 + 5], said[0][7 + 6]]).unwrap(),
         };
         (0..8).map(|i| p.apply([0, 1, 2].map(|a| [0.03, 0.03, 0.2][a] * if i >> a & 1 == 0 { -1.0 } else { 1.0 }))[2]).fold(1.0, f64::min)
