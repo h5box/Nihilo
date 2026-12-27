@@ -70,7 +70,7 @@ fn a_body_of_32_joints_is_judged_by_its_hardest_seconds() {
 }
 
 /// Laid flat its shoulder carries the arm. With 5 kg at the end it cannot. Whoever writes 12 Nm into the few numbers and into the machine sees it hold
-/// all the same, and the full joint, there on its own with its board and its firmware, says that it does not: it gives 8 Nm. Six seconds of four boards
+/// all the same, and the full joint, there on its own with its board and its firmware, says that it does not: it gives 8 Nm. Five seconds of four boards
 /// are too much to be computed in full unasked.
 #[test]
 fn an_arm_that_is_too_weak_fails_by_its_full_joint() {
@@ -81,7 +81,7 @@ fn an_arm_that_is_too_weak_fails_by_its_full_joint() {
     // Its hub is made ready as in `move`.
     let ready = source.split_once("scenario move for").unwrap().1.split_once("{\n").unwrap().1.split_once("    at 420ms send").unwrap().0;
     let flat = "    at 420ms go shoulder 88deg nod 60deg roll 100deg\n    expect angle shoulder 86deg..90deg from 3s\n    expect hub/pc \"there\" by 4s\n";
-    let flat = &format!("\nscenario flat for 6s {{\n{ready}{flat}}}\n");
+    let flat = &format!("\nscenario flat for 5200ms {{\n{ready}{flat}}}\n");
     std::fs::write(&main, source.clone() + flat).unwrap();
     let light = nihilo(&arm, &["sim", "flat"]);
     let run = &light["result"]["runs"][0];

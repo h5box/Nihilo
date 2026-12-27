@@ -10,7 +10,7 @@ use crate::hits::Hits;
 use crate::sim::{Moved, motion_table, short, travels};
 use crate::watch::{self, Read, Set, Told, set_up};
 use judge::judge;
-use lead::{Led, lead};
+use lead::{Led, Machinery, lead};
 use nihilo_ir::machine::{
     JointKind, Machine, MachineAction, MachineExpect, MachineExpectation, MachineScenario, Motion as Quantity, Stance,
 };
@@ -281,7 +281,7 @@ impl<'a> Quick<'a> {
         let led = if leaders.is_empty() {
             None
         } else {
-            match lead(self.c, self.project, &set, &self.moving, sc, &seen, &leaders, ctx) {
+            match lead(&Machinery { c: self.c, project: self.project, set: &set, moving: &self.moving }, sc, &seen, &leaders, ctx) {
                 Ok(led) => Some(led),
                 Err(e) if ctx.cancelled() => return Err(e.into()),
                 Err(e) => {
