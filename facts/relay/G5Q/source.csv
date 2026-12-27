@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Omron,,,,,6
+title,G5Q PCB Power Relay,,,,,1
+document,J155-E1,,,,,6
+revision,16,,,,,6
+date,0621(0207),,,,,6
+address,https://omronfs.omron.com/en_US/ecb/products/pdf/en-g5q.pdf,,,,,-
+sha256,af0b5c1666d6c7d89e0a43ac790304fadcacafb5d215d556098cb918a2e2b4c4,,,,,-
+pages,6,,,,,-
+number,G5Q-1A_DC5,G5Q-1A,-40C..105C,tray 100,-,2
+number,G5Q-1A_DC12,G5Q-1A,-40C..105C,tray 100,coil_voltage=12V,2

@@ -1,0 +1,8 @@
+- Catalog `ASCTB14E 202507` (p2-17) has no separate revision letter; `202507` matches `2025.7` on p1 and p22 (`ASCTB414E 202408` guidelines are appended on p18-21).
+- Ordering table on p4 uses placeholder `*` (`TQ2S*-5V`, `TQ2S*-3V`) with a note to insert `A` for SA, `L` for SL, `S` for SS; only `TQ2SA-5V` and `TQ2SA-3V` are listed in `source.csv` (test samples `TQ2SA-12V` and `ATQ209SA` appear on p11-12). Reel packing (`-Z`, 500 pcs; also `-X`/`-W`/`-Y` for SA) is separate.
+- Headline on p2 says "Flat, 5 mm ... 2 A", but surface-mount SA is 5.6 mm tall (p14) and uses the surface-mount ratings on p7-8 (2 A, 220 V DC, 75 mohm, 4 ms), not the PC board terminal ratings on p5-6 (1 A, 110 V DC, 50 mohm, 3 ms).
+- Ambient temperature on p8 is -40 to +85 C with derating to Max. 1 A above 70 C, and standard packing is limited to -40 to +70 C; p15 specifies -40 to +60 C for tube packing and -40 to +70 C for taping (operation, transport and storage).
+- Coil resistance on p7 has ±10% tolerance at 20 C (`pull_in`/`drop_out` are Initial at 20 C, square pulse drive JIS C 5442); p7 also advises using the relay within ±5% of rated coil voltage even though max allowable voltage is 150% V at 20 C.
+- Electrical life on p8 is Min. 100000 at both 2 A 30 V DC and 0.5 A 125 V AC resistive (20/min), and Min. 200000 at 1 A 30 V DC.
+- Polarized coil: pin 1 (`COIL1`) is `+` and pin 10 (`COIL2`) is `-`; pins 5 and 6 have no internal connection on single-side-stable types (p14).
+- External dimensions on p14 carry `General tolerance : ±0.3` (only `span` prints `11.5±0.5` inline); `lead_length` is not printed. The recommended PCB pattern on p14 is top view with `Tolerance : ±0.1`.

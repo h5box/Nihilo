@@ -1,0 +1,29 @@
+item,value,case,ambient,packing,differs,page
+maker,Omron,,,,,10
+title,G6K Surface Mounting Relay,,,,,1
+document,K106-E1,,,,,10
+revision,11,,,,,10
+date,0118(0207)(O),,,,,10
+address,https://omronfs.omron.com/en_US/ecb/products/pdf/en-g6k.pdf,,,,,-
+sha256,25d2046127b3ffa7e7a2047b7467c67587559e8e05111347260d5a892c0bec57,,,,,-
+pages,10,,,,,-
+number,G6K-2F-Y_DC5,G6K-2F-Y,-40C..70C,tube 50,-,2
+number,G6K-2F-Y_DC3,G6K-2F-Y,-40C..70C,tube 50,coil_voltage=3V,2
+number,G6K-2F-Y_DC4.5,G6K-2F-Y,-40C..70C,tube 50,coil_voltage=4.5V,2
+number,G6K-2F-Y_DC12,G6K-2F-Y,-40C..70C,tube 50,coil_voltage=12V,2
+number,G6K-2F-Y_DC24,G6K-2F-Y,-40C..70C,tube 50,coil_voltage=24V,2
+number,G6K-2F-Y-TR_DC3,G6K-2F-Y,-40C..70C,reel 900,coil_voltage=3V,2
+number,G6K-2F-Y-TR_DC4.5,G6K-2F-Y,-40C..70C,reel 900,coil_voltage=4.5V,2
+number,G6K-2F-Y-TR_DC5,G6K-2F-Y,-40C..70C,reel 900,-,2
+number,G6K-2F-Y-TR_DC12,G6K-2F-Y,-40C..70C,reel 900,coil_voltage=12V,2
+number,G6K-2F-Y-TR_DC24,G6K-2F-Y,-40C..70C,reel 900,coil_voltage=24V,2
+number,G6KU-2F-Y_DC3,G6K-2F-Y,-40C..70C,tube 50,latching=yes coil_voltage=3V,2
+number,G6KU-2F-Y_DC4.5,G6K-2F-Y,-40C..70C,tube 50,latching=yes coil_voltage=4.5V,2
+number,G6KU-2F-Y_DC5,G6K-2F-Y,-40C..70C,tube 50,latching=yes,2
+number,G6KU-2F-Y_DC12,G6K-2F-Y,-40C..70C,tube 50,latching=yes coil_voltage=12V,2
+number,G6KU-2F-Y_DC24,G6K-2F-Y,-40C..70C,tube 50,latching=yes coil_voltage=24V,2
+number,G6KU-2F-Y-TR_DC3,G6K-2F-Y,-40C..70C,reel 900,latching=yes coil_voltage=3V,2
+number,G6KU-2F-Y-TR_DC4.5,G6K-2F-Y,-40C..70C,reel 900,latching=yes coil_voltage=4.5V,2
+number,G6KU-2F-Y-TR_DC5,G6K-2F-Y,-40C..70C,reel 900,latching=yes,2
+number,G6KU-2F-Y-TR_DC12,G6K-2F-Y,-40C..70C,reel 900,latching=yes coil_voltage=12V,2
+number,G6KU-2F-Y-TR_DC24,G6K-2F-Y,-40C..70C,reel 900,latching=yes coil_voltage=24V,2

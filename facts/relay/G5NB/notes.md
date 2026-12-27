@@ -1,0 +1,9 @@
+Ordering table (p1) lists `G5NB-1A-E(-SP)` and coil voltages (`5/12/18/24 VDC`) separately (assembled per Note 1, where only `G5NB-1A DC5` is printed combined). Non-`-SP` packing is `tray 100` (`50 pcs/Tube` with `-SP`); Note 2 misprints "tape packing" instead of "tube packing".
+Ratings table (p2) gives High-capacity (`-E`) DC resistive rated load as `3 A at 30 VDC` (matching the p3 graph), while `Rated carry current` and `Max. switching current` are `5 A`, and p5 UL/CSA/VDE approvals list `5A 30V DC (Resistive)` (70°C UL/CSA, 85°C VDE).
+`coil_ohms` values on p2 (`125`, `720`, `2880` Ω) have a ±10% tolerance at 23 °C (Note 1), entered as `typical` without computing min/max bounds.
+`coil_most` (`170%` at 23 °C for High-capacity, p2) is warned on p3 to be the maximum in a varying range of operating voltage, not a continuous voltage; on the p3 curve it drops to ~135% at 85 °C.
+`load_least` (`DC5V 10mA`, p2) is listed as "Failure rate (P level) (reference value)" measured at 120 ops/min.
+`cycles_loaded` uses the first printed High-capacity line (`100,000` at 250 VAC, 5 A, 1,800 ops/h; no "min." printed, so `typical`); the second line is `200,000` at 30 VDC, 3 A.
+`case.csv` places p4 `*Average value` figures `(7.0)*`, `(20.4)*`, `(15.0)*` in `typical` and `7.2max.`, `20.5max.`, `15.3max.` in `most`. `lead_width` is `-` because terminals differ: coil pins 1 and 4 are `□0.4`, COM pin 2 is `0.27×0.8`, and NO pin 3 is `0.33×0.8` mm (p4).
+`lands.csv` mirrors p4 "PCB Mounting Holes (Bottom View)" vertically to top view (matching the p4 isometric view: pins 1, 2, 3 along front edge, pin 4 behind pin 1). Only hole diameters (`Four, 1.1 dia.`, ±0.1 mm) are printed, so `width`/`height` are `-`.
+p1 cites EN61010 reinforced insulation, while p5 lists coil-to-contact insulation at Pollution degree 3 as Basic for Flux protection (`G5NB-1A-E`) and Reinforced for Sealed (`-1A4-E`).
