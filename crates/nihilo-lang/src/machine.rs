@@ -1966,6 +1966,49 @@ impl Builder<'_> {
             let to = if a.eat("to") { moment(a, duration)? } else { duration };
             if from < to { Ok((from, to)) } else { Err(Diag::error("E070", "this window is empty").at(&n.head.span)) }
         };
+        // expect eye sees cup by 2s; expect head/eye sees cup from 1s
+        let slash = n.args.get(1).is_some_and(|x| x.value == Value::Sym("/"));
+        if n.args.get(if slash { 3 } else { 1 }).and_then(Arg::word) == Some("sees") {
+            let mut a = Args::new(n);
+            let help = "name a camera, such as a device with the `Camera3` of `sensor/camera-module-3`";
+            let (unit, part) = if slash {
+                self.part(&mut a, "a camera of a unit, such as head/eye")?
+            } else {
+                let arg = a.next("a unit with a camera")?;
+                let unit = place(&self.units(), arg, "a unit")?;
+                let d = self.m.design(unit);
+                let cameras: Vec<PartId> = (0..d.parts.len()).filter(|p| d.def(*p).lens.is_some()).collect();
+                let name = &self.m.units[unit].name;
+                match cameras[..] {
+                    [one] => (unit, one),
+                    [] => {
+                        return Err(Diag::error("E070", format!("{name} sees nothing: no part of it has a `lens`"))
+                            .at(&arg.span)
+                            .help(help));
+                    }
+                    [one, ..] => {
+                        let text = format!("{name} has {} cameras", cameras.len());
+                        let help = format!("say which one: `{name}/{} sees ..`", d.parts[one].path);
+                        return Err(Diag::error("E070", text).at(&arg.span).help(help));
+                    }
+                }
+            };
+            let d = self.m.design(unit);
+            if d.def(part).lens.is_none() {
+                let text = format!("{}/{} sees nothing: its package has no `lens`", self.m.units[unit].name, d.parts[part].path);
+                return Err(Diag::error("E070", text).at(&n.args[2].span).help(help));
+            }
+            a.eat("sees");
+            let link = place(&self.links(), a.next("a link that it sees")?, "a link")?;
+            let check = if a.eat("by") {
+                MachineExpectation::SeesBy { unit, part, link, by: moment(&mut a, duration)? }
+            } else {
+                let (from, to) = window(&mut a)?;
+                MachineExpectation::Sees { unit, part, link, from, to }
+            };
+            a.done()?;
+            return Ok(check);
+        }
         let what = match first.word().unwrap_or("") {
             // expect temperature elbow/q3 ..90C
             "temperature" => {

@@ -219,6 +219,9 @@ impl Promise {
     fn of_machine(m: &machine::Machine, e: &machine::MachineExpect) -> Promise {
         use machine::MachineExpectation as Of;
         let joint = |j: &usize| &m.joints[*j].name;
+        let camera = |unit: usize, part: usize| format!("{}/{}", m.units[unit].name, m.design(unit).parts[part].path);
+        // There is no more and no less of seeing.
+        let all = Range::new(0.0, 0.0);
         let (subject, when, time, range) = match &e.check {
             Of::Unit { unit, check } => {
                 let p = Promise::of_device(m.design(*unit), None, check, &e.text);
@@ -233,6 +236,12 @@ impl Promise {
             Of::Temperature { unit, part, range, from, to } => {
                 let part = &m.design(*unit).parts[*part].path;
                 (format!("temperature {}/{part}", m.units[*unit].name), When::Throughout, (*from, *to), *range)
+            }
+            Of::Sees { unit, part, link, from, to } => {
+                (format!("{} sees {}", camera(*unit, *part), m.links[*link].name), When::Throughout, (*from, *to), all)
+            }
+            Of::SeesBy { unit, part, link, by } => {
+                (format!("{} sees {} by", camera(*unit, *part), m.links[*link].name), When::Sometime, (0.0, *by), all)
             }
             Of::Rest { joint: j, by } => {
                 let all = Range::new(0.0, machine::REST_SPEED);

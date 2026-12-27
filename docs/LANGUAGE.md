@@ -913,6 +913,8 @@ scenario reach for 3s {
 - `height`, `ahead`, `aside` of a link are z, x and y of its origin in the world, `tilt` the angle between its z axis and upright:
   `expect height trunk 150mm..`, `expect tilt trunk ..15deg from 1s`, `expect ahead trunk 300mm.. by 8s`.
 - `expect temperature tip/mcu ..90C` lays out its board and tells how hot the part gets if the scenario goes on for good.
+- `expect eye sees cup by 2s`, or `from 1s to 2s`, and `head/eye` for one of several cameras of a unit: the middle of that link is in the picture of the camera, a part with a `lens`, and nothing stands on the straight way from its glass
+  to there. The middle is that of the box around the link. The link that carries the camera is left out of this: what of it stands in the picture is there at all times, and `check` tells it (M021).
 - What nothing can judge makes a scenario `NOT JUDGED`.
 
 `sim` writes `build/sim/SCENARIO/motion.csv`, angles in radians; `--wave tip/V5` records a net; `--frames` writes the film of each

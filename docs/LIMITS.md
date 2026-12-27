@@ -371,6 +371,9 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   is left out. In a servo without supply only its gears rub. Volts at a cable follow the currents of the
   step before; what a board turns into another voltage, such as the 12 V of the servos of `examples/arm6`, stays as it is. Where a cable cannot carry what its joints ask for, the volts jump about; that
   joint is then told as beyond its numbers. The air has 25 °C.
+- **What a camera sees** is where its picture would be, by the angles that its maker gives, as through a pinhole. No picture is made: whether it is sharp, bright enough or large enough to know a cup by is left
+  out, and so is a thing of which only the middle is hidden or only the middle is seen. Scenarios are looked at each millisecond. `redteam` does not judge `sees`, and a machine too large to be computed in full
+  leaves it open.
 - **`nihilo sim` of a machine that is too large for minutes** moves it as `nihilo watch` does, with all that is said there, and judges by the hardest seconds of a few joints. Of joints with the same numbers, gear,
   limits and orders it plays the one whose motor, the one whose gear and the one whose speed came closest to the end, each for a second. Of the others it says that they were pressed less in each of the three; that none of them had less
   volts at the same moment, or a torque and a speed that are worse together, nobody has computed. Whoever leads the joints is played in full, but against joints of a few numbers, which answer no question about parameters but what was written before, cannot be calibrated and have no fault but silence, stop and lost supply. What hits what is looked at each millisecond.

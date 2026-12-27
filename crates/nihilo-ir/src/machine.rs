@@ -504,6 +504,10 @@ pub enum MachineExpectation {
     Stands { link: LinkId, what: Stance, range: Range, from: f64, to: f64 },
     /// At some moment until then.
     StandsBy { link: LinkId, what: Stance, range: Range, by: f64 },
+    /// At every moment of the window the middle of the link is in the picture of the camera, and nothing stands before it.
+    Sees { unit: UnitId, part: PartId, link: LinkId, from: f64, to: f64 },
+    /// At some moment until then.
+    SeesBy { unit: UnitId, part: PartId, link: LinkId, by: f64 },
     /// °C of a part.
     Temperature { unit: UnitId, part: PartId, range: Range, from: f64, to: f64 },
     /// From then until the end no joint, or not this one, is faster than [`REST_SPEED`].
@@ -734,8 +738,12 @@ impl MachineExpectation {
             MachineExpectation::Unit { check, .. } => check.window(),
             MachineExpectation::Motion { from, to, .. }
             | MachineExpectation::Stands { from, to, .. }
+            | MachineExpectation::Sees { from, to, .. }
             | MachineExpectation::Temperature { from, to, .. } => Some((*from, *to)),
-            MachineExpectation::MotionBy { .. } | MachineExpectation::StandsBy { .. } | MachineExpectation::Rest { .. } => None,
+            MachineExpectation::MotionBy { .. }
+            | MachineExpectation::StandsBy { .. }
+            | MachineExpectation::SeesBy { .. }
+            | MachineExpectation::Rest { .. } => None,
         }
     }
 }
