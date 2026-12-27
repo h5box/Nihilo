@@ -61,7 +61,7 @@ Beside `part` may stand `module` (docs/LANGUAGE.md, "Modules"), `footprint`, `so
 Nobody has to write a package for a transistor, a linear regulator with a fixed output, a voltage reference, a diode, a bridge of
 diodes, a lamp, a connector, an inductor, a ferrite bead, a crystal, a supervisor, a load switch, a clamp, a Zener diode, a fuse, an
 operational amplifier, a gate, a transceiver for CAN or RS-485, a driver for gates, a full bridge for a motor, a shunt, an amplifier for its
-voltage, a thermistor, an aluminium capacitor, an optocoupler with a transistor, a comparator, a relay, a photorelay, a varistor, a chip that tells the temperature as a voltage, an electronic fuse, a module that carries power across an isolation, a linear charger or a step-down, step-up or buck-boost converter whose loop lies inside: fill in the tables, and `tools/parts` writes it, with its test.
+voltage, a thermistor, an aluminium capacitor, an optocoupler with a transistor, a comparator, a push button, a relay, a photorelay, a varistor, a chip that tells the temperature as a voltage, an electronic fuse, a module that carries power across an isolation, a linear charger or a step-down, step-up or buck-boost converter whose loop lies inside: fill in the tables, and `tools/parts` writes it, with its test.
 
     python3 tools/parts/parts.py write my-tables/ --to registry --shop shop.csv    # `packages` in a project of your own
     python3 tools/parts/parts.py check my-tables/                                  # what is missing, nothing is written
