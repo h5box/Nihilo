@@ -13,3 +13,4 @@ No test notices when a merge has lost something, or made it weaker, although eve
 | `pins.py BASE [TIP]` | pins of a controller that moved in a lock file of the examples: right when the design has changed, wrong when the file was written anew |
 | `runs.py OLD.json NEW.json` | volts and currents that the merged program computes otherwise than the one of `main`, for the same device: no test looks at them |
 | `kicad_parts.py PROGRAM REGISTRY SYMBOLS FOOTPRINTS [PACKAGE..]` | pins of ours that stand at another pad in KiCad's symbols, and pads that do not lie on its footprints: one of the two is wrong, or counts differently |
+| `small_benches.py PROGRAM REGISTRY OUT [PACKAGE..]` | the small form of every package's own test board against the board in full: which models it does not carry yet, in groups |

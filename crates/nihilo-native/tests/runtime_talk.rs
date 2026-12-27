@@ -796,25 +796,29 @@ fn pulses_around_the_middle() {
     assert!(edges.iter().zip(&expected).all(|(a, b)| (a - b).abs() < 0.01), "{edges:?}");
 }
 
-/// Who hears pulses may change its mind, and is asked when a period begins.
+/// Who hears pulses may change its mind. From then on it has the edges, those of the period that runs, too, and it is asked when the next
+/// one begins.
 #[test]
 fn pulses_become_edges_and_messages_again() {
     let wires = "p: Pulser\np.GND -- GND\nf: Follower\nf.GND -- GND\np.OUT -- f.IN\n";
     let story = "at 1ms set p.duty 0.5\nat 1.01ms set f.edges 1\nat 1.12ms set f.edges 0\nat 1.3ms set f.edges 0";
     let heard = play("", wires, story);
-    let told = |hertz: &str, duty: &str, at: &str| format!("{hertz} Hz {duty} from {at} at {at} us");
+    let told = |hertz: &str, duty: &str, from: &str, at: &str| format!("{hertz} Hz {duty} from {from} at {at} us");
     let words: Vec<&String> = heard["f"].iter().filter(|n| n.contains("Hz")).collect();
     let expected = [
-        told("20000.0", "0.5000", "1000.000"),
-        told("20000.0", "0.5000", "1050.000"),
-        told("0.0", "0.0000", "1050.000"),
-        told("20000.0", "0.5000", "1150.000"),
-        told("20000.0", "0.5000", "1350.000"),
+        told("20000.0", "0.5000", "1000.000", "1000.000"),
+        told("0.0", "0.0000", "1000.000", "1010.000"),
+        told("20000.0", "0.5000", "1050.000", "1050.000"),
+        told("0.0", "0.0000", "1050.000", "1050.000"),
+        told("20000.0", "0.5000", "1150.000", "1150.000"),
+        told("0.0", "0.0000", "1150.000", "1300.000"),
+        told("20000.0", "0.5000", "1350.000", "1350.000"),
     ];
     assert_eq!(words, expected.iter().collect::<Vec<_>>());
     let edges: Vec<f64> = heard["f"].iter().filter(|n| !n.contains("Hz")).map(|n| time(n)).collect();
-    let expected = [1062.5, 1087.5, 1112.5, 1137.5];
-    assert!(edges.len() == 4 && edges.iter().zip(expected).all(|(a, b)| (a - b).abs() < 0.01), "{edges:?}");
+    // High from 12.5 us to 37.5 us of each period of 50 us.
+    let expected = [1012.5, 1037.5, 1062.5, 1087.5, 1112.5, 1137.5, 1312.5, 1337.5];
+    assert!(edges.len() == expected.len() && edges.iter().zip(expected).all(|(a, b)| (a - b).abs() < 0.01), "{edges:?}");
 }
 
 /// Whoever is switched on while pulses come hears of them, and in `exact` nobody does.
