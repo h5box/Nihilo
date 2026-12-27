@@ -90,7 +90,7 @@ sha256 = "fd7c9eb6cbecfeccc22a23823a397228f1a809928cdcf0aa9adb0056757db2e5"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "1e5313cf3e48cc09d484b5cff6e52a15f1c458a2bc398ae9f683e5de95c9fb98"
+sha256 = "5fc950328deab542a04db62aa11b91ea01a5f92a24178ce12dfa16e16bf26bd8"
 
 [packages.module]
 version = "1.0.0"

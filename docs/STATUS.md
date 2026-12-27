@@ -152,6 +152,11 @@ It runs unchanged, as its makers released it:
   back-EMF alone: 1.3 ms from a receiver give the speed that the duty, the constant and the drag of the motor say, within 3 % on
   average; around that it hunts by 5 %, twenty times a second, and whether it does so on a real board is not known. Its boot loader is not there, and
   only this one start, without a load, is compared. It runs at 160 MHz without the boost mode that the manual asks for: the simulation says so.
+- VESC, an open firmware for motor controllers, built from its unchanged sources for its hardware 4.10 with an STM32F405, starts, checks itself,
+  answers on its serial port and measures the motor on a board drawn after its list of pins: 55.7 mohm at 24 V and 53.8 at 12 V. What grows with
+  the supply is the dead time; without it 51.9 remain, where winding, transistor and shunt make 51.7. Of the inductance it tells nine tenths of
+  what it finds, 20.1 of 22.3 uH; the motor has 20. Whether it turns the motor was not tried. The simulation names four kinds of slips in it,
+  among them a result that is written to address 0.
 - Artery's library for the AT32M412, with its own setup of the clocks and its application library for I2C. Artery's program for its low-voltage
   motor board calibrates three amplifiers and turns the motor it is set for, by its Hall sensors: 995 rpm of the 1000 it is told. With a load on the
   shaft it knows its speed to 2 % and the current that makes the torque to 10 %.
@@ -189,10 +194,13 @@ None of them was built. `nihilo fab` ends with a package for the factory for `se
 do no harm, 27 no instrument shows, and 15 pass.
 
 - `examples/arm-driver`, a board for the servos of an SO-101 arm: the unmodified LeRobot moves the simulated arm through its USB port, within
-  0.2 degrees of MuJoCo's bodies on the same servo. It cannot tell whether the program on the computer has crashed or is silent. `fab` went to
-  its end on 27 December 2026: 28 scenarios with 75 promises hold, 572 attacks were survived and 4 more are judged by no scenario. Of the faults of single parts 115 are noticed, 326 harm
-  nothing, 153 are seen by nobody, and two, a microcontroller whose clock runs fast or slow, were not played. The test of the finished board finds 56 % of the mistakes that were made in it.
-  Its stop has two channels: each contact of the button opens a transistor of its own through a driver of its own. Nobody has built it.
+  0.2 degrees of MuJoCo's bodies on the same servo. It cannot tell whether the program on the computer has crashed or is silent. The whole
+  of `fab` ended on 27 December for the first time, and its package is there: 28 scenarios pass, 572 of 576 attacks do no harm, and 4 nobody could
+  judge, for they change what no scenario looks at. Its stop has two channels: each contact of the button opens a transistor of its own through a
+  driver of its own. With every part broken once, 596 ways, none keeps the servos on; 115 are noticed, 326 are harmless, 153 no story shows, and 2,
+  a clock of the controller that is too fast or too slow, were left out. The production test finds 56 % of 774 mistakes of an assembly line. KiCad
+  finds nothing against the board. Nobody who had no part in it has judged this version. When the supply comes back, also from cold, the
+  board takes 6.6 A for a short circuit and stays off until somebody presses the button; it starts into 6 A.
 - `examples/joint24`, a joint with an STM32G431: its torque at stall is within 5 % of what the motor gives at 5, 10 and 20 A. Of 277 attacks 240
   leave it as it was, after 34 it works again, 3 nobody could judge, and none does damage. Its motor turned from outside at 120 turns a second
   sends up to 76 A through the contacts of its relays, which are made for 25 A. There are no files to order it from: since it has relays one whole run of `fab` has ended, on
@@ -218,7 +226,7 @@ do no harm, 27 no instrument shows, and 15 pass.
   made-up body of 32 joints on two feet, goes down on its knees, gets up and waves 4 to 6 times as fast as the clock. Both only to be looked at.
 - `nihilo watch PLAN --judge JOINT` gives the hardest second of a joint to `examples/joint24` alone, in full, in some 40 s and as much again for compiling. In `move` the shoulder of `examples/arm6` passes, 0.13°
   at most from where it was watched, and the elbow, 0.17°. With the arm laid flat and 5 kg at its forearm the shoulder fails in both.
-- The page of `nihilo watch` keeps pace with the clock for both examples, with 1 % of one core for the arm and 12 % for the body of 32 joints, in Chromium on a server. Its machine is within
+- The page of `nihilo watch` keeps pace with the clock for both examples: its machine runs some 60 times as fast for the arm and 6 times for the body of 32 joints, on a busy server without a screen. It is within
   1e-6 rad of the one that `nihilo watch` itself computes. Nobody has measured it on a phone.
 - `examples/walker`, a biped in MuJoCo whose ten servos are moved by the simulated board and firmware, at a third of the speed of the clock. Nothing
   real stands beside it.
