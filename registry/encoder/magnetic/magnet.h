@@ -58,8 +58,8 @@ static inline void magnet_stimulus(nh_part *p, magnet *m, int index, double valu
         m->hertz = value;
 }
 
-/* A deviate with the spread 1, by adding up twelve even ones. */
-static inline double magnet_noise(magnet *m) {
+/* A deviate with the spread of the stimulus, 1 unless somebody says otherwise, by adding up twelve even ones. */
+static inline double magnet_noise(nh_part *p, magnet *m) {
     double sum = -6;
     for (int i = 0; i < 12; i++) {
         m->dice ^= m->dice << 13;
@@ -67,7 +67,7 @@ static inline double magnet_noise(magnet *m) {
         m->dice ^= m->dice << 17;
         sum += (double)(m->dice >> 40) / 16777216.0;
     }
-    return sum;
+    return nh_stimulus(p, STIM_NOISE) * sum;
 }
 
 /* What the chip believes, `lag` seconds late: `limit` degrees at most for a piece whose

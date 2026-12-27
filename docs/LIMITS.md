@@ -368,11 +368,14 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 - **`nihilo watch`** shows how a machine moves and says nothing of whether anything passes. In it no firmware runs, no message is lost, nothing gets in the way of a joint, what falls lies on two balls within each longer
   link and not on its real shape, and links go through each
   other. A drive is awake when a plan begins, and after an emergency stop its windings brake at once: how long its relays take
-  is left out, as is what the friction of a servo grows by with its load. Volts at a cable follow the currents of the
+  is left out. In a servo without supply only its gears rub. Volts at a cable follow the currents of the
   step before; what a board turns into another voltage, such as the 12 V of the servos of `examples/arm6`, stays as it is. Where a cable cannot carry what its joints ask for, the volts jump about; that
-  joint is then told as beyond its numbers. The air has 25 °C. The numbers of the servo STS3215 are worked out by hand, not taken from runs of the
-  full one, and nobody has held a drive behind another gear than its own against the full joint.
-- **`nihilo watch --judge`** judges one joint for one second, not the machine. The joint begins cold, at 25 °C and at rest 0.4 s before that second: what it had warmed up by then is
+  joint is then told as beyond its numbers. The air has 25 °C.
+- **`nihilo sim` of a machine that is too large for minutes** moves it as `nihilo watch` does, with all that is said there, and judges by the hardest seconds of a few joints. Of joints with the same numbers, gear,
+  limits and orders it plays the one whose motor, the one whose gear and the one whose speed came closest to the end, each for a second. Of the others it says that they were pressed less in each of the three; that none of them had less
+  volts at the same moment, or a torque and a speed that are worse together, nobody has computed. Programs that lead joints are not played. What hits what is looked at each millisecond.
+  How far a link stands from where the full machine has it is taken as 10 mm and 2 degrees at most, an estimate from the hand of `examples/arm6`; a body on two feet has not been held against a run in full.
+  Each joint begins cold, at 25 °C and at rest 0.4 s before that second: what it had warmed up by then is
   lost, and so is an integral or a fault from before. The volts of its supply are given and do not answer to what it draws; the current of its regulator and of the other joints
   is in them only as the watched machine had it. The other joints do not answer to it either: what acts at its shaft is what the watched machine had there, on a disc of 0.05 kg m², so that
   a joint that goes another way than the watched one meets the load of the old way. It hears its orders alone on the bus, with none lost. What it learned in its calibration
@@ -421,6 +424,10 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   supply above 27 V does, calibration, limits of the angle, and every fault but silence and too little voltage. Between which volts, speeds, torques and temperatures it was that near stands in `examples/joint24/watched.json`,
   and `believable` says no while it is warm, asleep or without enough supply.
   Such numbers exist for `joint24` alone, and a test makes them, not yet a command.
+- `nh_servo`, the bus servo STS3215 for watching, has the motor, the position loop and the protection of its package and leaves out its wire: a goal acts from the moment at which its
+  packet has come. As the hub of `examples/arm6` orders it, with a third of its supply, from 11 V to 12.6 V, up to 1.2 N m and 40 °C, it was 0.07 degrees off the whole servo at the worst moment
+  of three runs, less than a step of its encoder; with all of its supply 0.7 degrees. That is how near it is to our model of the servo, not to one on a table: what that leaves out is
+  left out here too. `examples/arm6/hub/servo.json` says between what it was tried, and `nh_servo_believable` says no before its first goal, since its supply was gone and while it is hot.
 - `nihilo replay` explains a difference by one number, one bad joint or one bridge, not by two defects at once or a damaged part. What the firmware
   does not note it cannot see.
 - `nihilo diff` compares sources, not layouts, and of firmware only the number of lines unless told `--measured`.

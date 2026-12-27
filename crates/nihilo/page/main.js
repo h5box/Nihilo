@@ -12,7 +12,7 @@ import "./panels/run.js";
 import "./panels/plots.js";
 import "./panels/explode.js";
 
-const { about, begin, called, can, change, choose, found, history, live, looked, now, own, pace, panels, run, sentence, sound, start, stop, titled, view, what } = store;
+const { about, begin, called, can, change, choose, found, history, joints, live, looked, now, own, pace, panels, run, sentence, sound, start, stop, stops, titled, view, what } = store;
 const RATES = [0.1, 0.25, 0.5, 1, 2, 4];
 /** Milliseconds between two readings of the numbers: nobody reads one that changes more often. */
 const BEAT = 120;
@@ -26,20 +26,20 @@ function Transport() {
     h(Select, { label: T("scenario"), of: () => now.scenario() ?? "", on: go2((s) => begin(s || null)), all: scenarios }),
     h("span", { class: "num time" }, live(() => seconds(looked()?.at ?? 0))),
     h(Select, { class: "rate", label: T("rate"), of: view.rate, on: (r) => pace(Number(r)), all: RATES.map((r) => [r, `${r}×`]) }),
-    () => what().stop && h("button", { type: "button", class: "stop", "aria-pressed": () => String(now.stopped()), onClick: () => stop(!now.stopped.peek()) }, () => t(now.stopped() ? "stopped" : "stop")));
+    () => stops().length > 0 && h("button", { type: "button", class: "stop", "aria-pressed": () => String(now.stopped()), onClick: () => stop(!now.stopped.peek()) }, () => t(now.stopped() ? "stopped" : "stop")));
 }
 const go2 = (f) => (x) => (sound.wake(), f(x));
 
 /** Everything that makes doubtful what is seen. */
 const doubts = derived(() => {
-  const out = [], { tried, scenarios, joints } = what(), left = now.left(), known = own()?.setup?.tried?.find((x) => x.name === left?.net);
+  const out = [], { tried, stories } = own()?.setup ?? {}, left = now.left(), known = tried?.find((x) => x.name === left?.net);
   if (left && known) {
     const unit = left.taken ? "A" : "V";
     out.push(t(left.taken ? "left_amps" : "left_volts", { net: left.net, number: shown(left.number, unit), low: shown(known.low, "V"), high: shown(left.taken ? known.amps : known.high, unit) }));
   }
-  if (tried === false && own()) out.push(t("never"));
-  if (scenarios.find((s) => s.name === now.scenario())?.differs) out.push(t("differs"));
-  now.marks()?.beyond.forEach((b, i) => b && out.push(t("beyond", { joint: titled(joints[i].name) })));
+  if (tried === null) out.push(t("never"));
+  if (stories?.find((s) => s.name === now.scenario())?.differs) out.push(t("differs"));
+  now.marks()?.beyond.forEach((b, i) => b && out.push(t("beyond", { joint: titled(joints()[i].id) })));
   return out;
 });
 

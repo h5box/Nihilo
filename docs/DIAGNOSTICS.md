@@ -1823,8 +1823,8 @@ What a converter tells the firmware may differ by one step, for two voltages tha
 between two steps. If that is all, the form is the same. Of the full runs with coarse and with fine tolerances it is enough to be the same as one.
 
 If it is not, the program asks what chance does. In which part of a turn of the firmware a key is pressed or a wire is cut is chance on the bench as well, and
-1 ms earlier or later is the same moment here. So the scenario is played four times in full and four times in the small form, with all that happens in it 0, 262.5,
-525 and 787.5 us later; these divide by four a millisecond as well as a period of 50 us, of the control of a motor. Then every reading, every number in a text and every number in a frame of a bus has to lie where those of the full runs lie at the same
+1 ms earlier or later is the same moment here. So the scenario is played four times in full and four times in the small form, with all that happens in it 0, 187.5,
+562.5 and 625 us later; these lie in four parts of a millisecond as well as of a period of 50, 100 or 250 us, of the control of a motor. Then every reading, every number in a text and every number in a frame of a bus has to lie where those of the full runs lie at the same
 place, one step more at either end: a step of the converter, the last digit of the text, 1 in a frame. Everything else has to be equal at each of the four moments.
 
 Readings are counted from the last event, and before the first one from the reset. An event is what the scenario changes from one moment to the next outside, a
@@ -1836,7 +1836,7 @@ bridge is known by the `bridge` port of its driver, at outputs of a controller t
 Behind the first pulse of a bridge the control of a motor carries some tenths of a step of noise into the current, and even two full runs whose events lie some
 microseconds apart cannot be held against each other reading by reading. So for a device with a `bridge` port at a controller what a converter tells, and the numbers in texts and frames, are
 compared with every stimulus `noise` at 0 in both forms; all the rest is compared with the noise on, as above. Before the first pulse the numbers are held to the same range. Behind it four more full
-runs measure, with all events 131.25, 393.75, 656.25 and 918.75 us later. Over all pins and moments together the small runs may have twice as many
+runs measure, with all events 156.25, 218.75, 593.75 and 781.25 us later, between those four in each of these periods. Over all pins and moments together the small runs may have twice as many
 numbers beyond the range of the four full runs and one step as the measuring runs have, and none more than one step farther out than the farthest of those; none if those
 have none. `nihilo small` writes both counts, which say how sharp this comparison is.
 
@@ -1849,7 +1849,7 @@ A promise of which the full runs say now that it is kept and now that it is not 
 
 How far a number in a text goes with one step of a converter hangs on the program: one of 10 bits behind a divider may print a step as 4 mV. So if only such numbers are still
 wrong, the scenario is played in full twice more, with every reading one step higher and one step lower, and what these two print counts as well. That holds for numbers in
-texts and for nothing else, no moment, no promise and no frame, and `nihilo small` writes which scenarios needed it.
+texts and in frames, of a device with a `bridge` port only before its first pulse, and for nothing else, no moment and no promise, and `nihilo small` writes which scenarios needed it.
 
 A number in a text or a frame may be another one only after a converter has told another one. A frame of a bus that a computer shows as text, `181##1000F`, has
 numbers as bytes, and nobody says which they are: what differs without a gap is taken for one. The displays are looked at every 20 ms. A picture may come one look
@@ -1892,6 +1892,18 @@ such write.
 
 Not noticed are a level that the register holds anyway after a reset, which is low, a write that changes several pins at once, for so do
 operating systems when they start, and on the CH32V003 a level that chooses the pull of an input or belongs to the debugger.
+
+### S048 - The full joint does not do what its numbers did
+
+In a machine that is too large to be computed in full in minutes the joints are a few numbers each, and those pressed hardest are played in full for a second (B012). This one went
+another way there than the numbers had it, by more degrees than its file of numbers allows (`follows`), or it had stopped by itself at the end. So the motion of the
+whole machine is not to be believed either. The help names the run: `state` and `fault` are what the firmware of the joint tells of itself. Order it slower, or correct what `joints.toml` and the numbers say it can do.
+
+### S049 - Something in a scenario was not judged
+
+The machine was moved with joints of a few numbers each, and this is what such a run cannot tell: what a program that leads the joints does, volts, currents and temperatures of boards,
+a joint that nobody can play alone, a cable that is cut, or an expectation that holds by less than those numbers may be off, 10 mm and 2 degrees for how a machine stands and for a joint what its numbers were
+measured to be off. The scenario has not failed, and nobody says that it passes. `--whole` plays all boards in full.
 
 ## Layout, enclosure, physics
 
@@ -3496,10 +3508,10 @@ the joint speeds up too easily. In a simulation the model of the motor says it w
 that, and in all that is not simulated, such as `nihilo motion`, it counts nothing, or behind a gear with `stiffness` or `backlash` a hundredth of what
 hangs on the joint. Give the moment of inertia in the package of the motor, `param inertia number 0.000056` in kg m2; data sheets often have it in g cm2, 1e-7 of that.
 
-### B010 - What is to be watched does not fit the machine
+### B010 - `joints.toml` does not fit the machine
 
-`nihilo watch` moves a machine whose joints are a few numbers each. What the firmware of the boards knows and the source does not, how the joints are ordered about, stands
-in `watch.toml` beside `nihilo.toml`. The message says what is missing or fits nothing. Values are SI; places are degrees, or metres of a slide.
+`nihilo watch`, and `nihilo sim` for a machine that is too large to be computed in full in minutes, move joints that are a few numbers each. What the firmware of the boards knows and the source does not, how the joints are ordered about, stands
+in `joints.toml` beside `nihilo.toml`. The message says what is missing or fits nothing. Values are SI; places are degrees, or metres of a slide.
 
     every = 0.002                 # s from one order to the next
 
@@ -3516,39 +3528,34 @@ in `watch.toml` beside `nihilo.toml`. The message says what is missing or fits n
     inertia = 0                   # kg m2 that they speed up ahead
     bus = "joints"                # a `bus` of the machine: orders come one after the other, each a frame later
     late = 0                      # s besides
+    volts = 12                    # V at a joint whose board makes them itself; may be left out
     every = 0.002                 # s, where a kind has its own
     motor = { ratio = 15, rotor = 1e-5, efficiency = 0.8 }   # only for joints that have no `drive` in the source yet
 
     [joints]                      # the kind of each joint that moves
     elbow = "drive"
 
-    [plans.move]                  # as many plans as you like
-    seconds = 2
-    start = { elbow = 10 }
-    go = [{ at = 0.4, to = { elbow = 30 } }]       # all arrive together; or
-    way = "gait.csv"                               # a way as `nihilo motion --play` takes it, joints only
-    stop = [{ at = 1.0, pressed = true }]
+Where they go stands in the scenarios of the machine: `at 400ms go elbow 30deg`, or the line that `commands` describes. A file `watch.toml` with plans is what this was called before.
 
 ### B011 - The numbers of a joint cannot be used
 
-A file `watched.json` beside a board, or beside what orders a servo about, stands for a whole joint in `nihilo watch`: motor, circuit and firmware. `about` says in words what it is and
-where it comes from, `rotor` is kg m² at the shaft and `ratio` the gear behind which all else was seen; another gear in a machine is worked out from it. What hears place, speed, torque and
-stiffness in each order has `numbers`, the values of `rt/nh_watched.h`; what hears a place alone has `servo` instead: `joint` with those of `rt/nh_reduced.h`, `volts` at which they were
-found, `copper` watts for one (N m)², `idle` watts at rest. `tried` holds the volts, speed, torque and air of the runs, beyond which the joint is named, and `apart` for each run that the
+A file `watched.json` beside a board, or `servo.json` beside what orders a servo about, stands for a whole joint in `nihilo watch` and the quick way of `nihilo sim`: motor, circuit and firmware. `about` says in words what it is
+and where it comes from, and `rotor` is kg m² at the shaft. What hears place, speed, torque and stiffness in each order says with `ratio` behind which gear all else was seen, and another gear in a
+machine is worked out from it; its `numbers` are the values of `rt/nh_watched.h`. What hears a place alone has no `ratio`: its `numbers` are those of `rt/nh_servo.h`, all at its own shaft. `tried` holds the volts, speed, torque and air of the runs, beyond which the joint is named, and `apart` for each run that the
 numbers were not made from the degrees at its worst moment and the shares by which torque and current were off: an empty one says that nobody has measured it. A value may not be below 0.
-`alone` names the machine in which `nihilo watch --judge` has the joint in full (B012).
+`alone` names the machine in which `nihilo sim` has the joint in full (B012).
 
 ### B012 - A joint cannot be judged alone
 
-`nihilo watch PLAN --judge JOINT` takes the second around the moment at which the joint was furthest beyond its numbers, or else pushed hardest, and gives it to that joint in full: its
-board, firmware, motor and gear, with the same orders, the same volts, and at its shaft what the rest of the machine did to it. That run is a machine of its own in `build/judge/JOINT`,
-and `nihilo sim` judges it by all the rules there are. Without a JOINT it takes the one that came closest to its numbers, or was furthest beyond them. The joint passes if that run passes, the joint still runs at the end and it was never further from the watched one than `follows`.
+Where a machine is too large to be computed in full in minutes, `nihilo sim` takes the seconds around the moments that pressed a joint hardest while it moved with a few numbers, and gives them to that joint in full: its
+board, firmware, motor and gear, with the same orders, the same volts, and at its shaft what the rest of the machine did to it. That run is a machine of its own in `build/judge/SCENARIO-JOINT`,
+and is judged by all the rules there are. The joint passes if that run passes, the joint still runs at the end and it was never further from the watched one than `follows`.
 
 For that its file of numbers says in `alone`: `machine`, the directory of a machine with this joint and nothing else; `joint`, its name there; `orders`, the `world/can-node` that
 gives orders to node 1 as `firmware/joint-can` reads them; `supply`, the stimulus that sets its volts; `carries`, the macros of the board that are taken over from the machine that was
 watched; `follows`, degrees. The source of that machine ends with one scenario that makes the joint ready, and the line of its joint ends with `safe damp` and the limits, which are
 replaced by those of the watched one. Board, ratio, efficiency, stiffness and backlash have to be the same in both.
-A joint for which the source has no `drive`, only the `motor` of its kind in `watch.toml`, may sit behind another gear: the shaft goes the same way, and what stands in the run at the joint
+A joint for which the source has no `drive`, only the `motor` of its kind in `joints.toml`, may sit behind another gear: the shaft goes the same way, and what stands in the run at the joint
 is that much faster and weaker. The servo of `examples/arm6` has no such machine yet: it hangs on the hub.
 
 ## Files and tools

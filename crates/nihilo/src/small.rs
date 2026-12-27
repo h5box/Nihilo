@@ -15,7 +15,7 @@ use std::path::PathBuf;
 const WORTH_IT: f64 = 5.0;
 
 /// Runs without noise: in full and in the small form at each moment, and those in full that measure.
-type Hushed = (Vec<(SimReport, SimReport)>, Vec<SimReport>);
+type Hushed = (Vec<(SimReport, SimReport)>, Vec<SimReport>, Vec<SimReport>);
 
 #[derive(Clone, Debug, Default, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -245,7 +245,7 @@ impl Small {
                 }
             };
             pairs(&hushed.iter().cloned().enumerate().collect::<Vec<_>>(), &mut quiet);
-            let same = |(runs, measure): &Hushed| small::numbers(d, &Quiet { runs, measure }).wrong.is_empty();
+            let same = |(runs, measure, beside): &Hushed| small::numbers(d, &Quiet { runs, measure, beside }).wrong.is_empty();
             let open: Vec<usize> = (0..scenarios.len()).filter(|i| !same(&quiet[*i])).collect();
             let later: Vec<(usize, Vec<Scenario>)> = open.iter().map(|&i| (i, small::later(&hushed[i]))).collect();
             for k in 0..later.iter().map(|(_, all)| all.len()).max().unwrap_or(0) {
@@ -258,6 +258,11 @@ impl Small {
                 let runs = play(&full, &which.iter().map(|(_, sc)| *sc).collect::<Vec<_>>(), Fidelity::Fast, 0);
                 which.iter().for_each(|(i, sc)| quiet[*i].1.extend(of(&runs, sc)));
             }
+            let open: Vec<usize> = open.into_iter().filter(|i| !same(&quiet[*i])).collect();
+            for by in if open.is_empty() { [].iter() } else { [1, -1].iter() } {
+                let runs = play(&full, &open.iter().map(|i| &hushed[*i]).collect::<Vec<_>>(), Fidelity::Fast, *by);
+                open.iter().for_each(|i| quiet[*i].2.extend(of(&runs, &hushed[*i])));
+            }
         }
         let still: Vec<&Scenario> = doubtful.iter().copied().filter(|sc| !bridged && open(sc, &fine, &moved)).collect();
         let beside: Vec<SimReport> = if still.is_empty() {
@@ -268,11 +273,11 @@ impl Small {
         let mut text = String::new();
         let mut all = Vec::new();
         let mut right = BTreeSet::new();
-        for (sc, (runs, measure)) in scenarios.iter().zip(&quiet) {
+        for (sc, (runs, measure, hushed)) in scenarios.iter().zip(&quiet) {
             let (Some(a), Some(b)) = (of(&whole, sc), of(&small, sc)) else { continue };
             let later: Vec<_> = moved.iter().filter(|(full, _)| full.scenario == sc.name).cloned().collect();
             let beside: Vec<_> = beside.iter().filter(|r| r.scenario == sc.name).cloned().collect();
-            let quiet = bridged.then_some(Quiet { runs, measure });
+            let quiet = bridged.then_some(Quiet { runs, measure, beside: hushed });
             let apart =
                 small::judged(d, &Runs { full: &a, small: &b, fine: of(&fine, sc).as_ref(), later: &later, beside: &beside, quiet });
             let pace = |r: &SimReport| r.seconds / r.host_seconds.max(1e-9);

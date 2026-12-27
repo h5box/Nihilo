@@ -15,7 +15,7 @@ use nihilo_ir::{
     format_si,
 };
 use nihilo_lang::closest;
-use nihilo_motion::machine::rotor;
+use nihilo_motion::machine::{Moving, rotor};
 use nihilo_native::{Motion, Overload, Played, RunOptions, Stand, overloads};
 use serde_json::json;
 use std::collections::BTreeSet;
@@ -156,14 +156,13 @@ fn unfit(sc: &MachineScenario, p: &Played) -> Option<Diag> {
 }
 
 /// Where a scenario takes joints beyond what the source allows them. Only an error is a failure.
-pub fn overdriven(stand: &Stand, motion: &Motion) -> Vec<Diag> {
-    let m = &stand.whole.machine;
+pub fn overdriven(m: &Machine, moving: &Moving, motion: &Motion) -> Vec<Diag> {
     let one = |(j, link)| {
         let mut all = beyond(m, j, link, motion, None);
         all.extend(jolted(m, j, link, motion));
         all.into_iter().map(|d| Diag { code: "J027".into(), ..d }).collect::<Vec<_>>()
     };
-    joints(stand).flat_map(one).collect()
+    joints_of(m, moving).flat_map(one).collect()
 }
 
 /// A blow through a gear, shorter than what [`beyond`] tells. How hard it is depends on how far the gear gives way.
@@ -193,8 +192,11 @@ fn jolted(m: &Machine, joint: JointId, link: usize, motion: &Motion) -> Option<D
 
 /// The joints that move, each with its link of the bodies.
 fn joints(stand: &Stand) -> impl Iterator<Item = (JointId, usize)> {
-    let m = &stand.whole.machine;
-    stand.moving.joints.iter().copied().enumerate().filter(|(j, _)| m.joints[*j].kind != JointKind::Fixed)
+    joints_of(&stand.whole.machine, &stand.moving)
+}
+
+fn joints_of<'a>(m: &'a Machine, moving: &'a Moving) -> impl Iterator<Item = (JointId, usize)> + 'a {
+    moving.joints.iter().copied().enumerate().filter(|(j, _)| m.joints[*j].kind != JointKind::Fixed)
 }
 
 /// When a joint gets to its highest speed, and how fast that is.

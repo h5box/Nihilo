@@ -1,14 +1,14 @@
-//! `nihilo watch PLAN --judge JOINT`: the seconds that a joint went through while somebody watched, given to that joint alone and in full.
+//! The seconds in which a joint was pressed hardest while the machine moved in a few numbers, given to that joint alone and in full.
 //! They become a machine of their own in `build/judge`, which `nihilo sim` plays like any other: nothing is judged here by rules of its own.
 
-use super::Set;
 use crate::sim::Sim;
+use crate::watch::Set;
 use crate::{Context, play};
 use nihilo_ir::machine::Drive;
-use nihilo_ir::{Diag, Diags, Severity};
+use nihilo_ir::{Diag, Diags};
 use nihilo_lang::{CompiledMachine, Found, MachineProject, Used, compile_machine};
 use nihilo_motion::machine::{Moving, rotor};
-use nihilo_motion::watch::{Alone, Course, Member, Seen, Stiffness};
+use nihilo_motion::watch::{Alone, Course, Seen, Stiffness};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -21,10 +21,16 @@ const WAKES: f64 = 0.15;
 const RUN_IN: f64 = 0.4;
 /// V: smaller changes of the supply are not worth a line.
 const VOLT: f64 = 5e-3;
+/// One joint in one of its seconds.
 pub struct Judged {
     pub passed: bool,
+    /// What failed.
     pub diags: Diags,
-    pub text: String,
+    /// What else there is to say, a line each.
+    pub notes: Vec<String>,
+    /// rad: how far it was from where the few numbers had it, and s when.
+    pub far: f64,
+    pub when: f64,
     pub result: Value,
 }
 
@@ -75,40 +81,14 @@ fn behind(c: &Course, by: f64) -> Course {
     }
 }
 
-/// How hard a joint was pressed.
-pub struct Pressed {
-    /// Of the most that its numbers were made for.
-    pub share: f64,
-    /// s, when.
-    pub at: f64,
-}
-
-/// Where it was beyond its numbers, or else where it came closest to them.
-pub fn pressed(j: &Member, k: usize, seen: &Seen) -> Pressed {
-    if let Some(b) = seen.beyond[k].iter().flatten().max_by(|a, b| a.worst.total_cmp(&b.worst)) {
-        return Pressed { share: b.worst.max(1.0), at: b.most };
-    }
-    let (c, within) = (&seen.joints[k], &j.numbers.within);
-    let mut out = Pressed { share: 0.0, at: seen.at.first().copied().unwrap_or(0.0) };
-    for (i, at) in seen.at.iter().enumerate() {
-        let share = (c.torque[i].abs() / within.torque).max(c.speed[i].abs() / within.speed);
-        if share > out.share {
-            out = Pressed { share, at: *at };
-        }
-    }
-    out
-}
-
-pub fn nobody(names: &[&str]) -> Diag {
-    wrong(format!("the numbers of none of {} name a machine in which it stands `alone`", names.join(", ")))
-}
-
 /// Its joint, up to what limits it.
 const LIMITED: &str = "safe damp";
 
 /// What the text of the machine alone becomes: `carries` as the watched unit has it, the limits of the watched joint, and the scenario with all
 /// that happens.
-fn source(text: &str, alone: &Alone, gear: &Gear, defines: &BTreeMap<String, String>, seconds: f64, more: &str) -> Result<String, Diag> {
+///
+/// `seconds`: how long each scenario lasts, and what happens in it behind what makes the joint ready.
+fn source(text: &str, alone: &Alone, gear: &Gear, defines: &BTreeMap<String, String>, seconds: &[(f64, String)]) -> Result<String, Diag> {
     let mut out = text.to_string();
     let mut put = |key: &str, ends: &[char], value: &str| -> Result<(), Diag> {
         let from = out.find(key).ok_or_else(|| wrong(format!("the machine {} has no `{key}`", alone.machine)))? + key.len();
@@ -125,10 +105,15 @@ fn source(text: &str, alone: &Alone, gear: &Gear, defines: &BTreeMap<String, Str
     let torque = gear.torque.map_or(String::new(), |x| format!("; torque {x}Nm"));
     put("SHAFT ratio ", &['\n'], &format!("{} efficiency {}%", gear.ratio, gear.efficiency * 100.0))?;
     put(LIMITED, &['\n'], &format!("{speed}{torque}"))?;
-    put("\nscenario ", &['{'], &format!("seconds for {:.0}us ", seconds * 1e6))?;
-    let end = out.trim_end().strip_suffix('}').ok_or_else(|| wrong("nothing may stand behind the scenario of the joint alone"))?.len();
-    out.truncate(end);
-    Ok(out + more + "}\n")
+    let (before, scenario) = out.split_once("\nscenario ").ok_or_else(|| wrong("the joint alone has no scenario"))?;
+    let steps = scenario.split_once('{').and_then(|(_, block)| block.trim_end().strip_suffix('}'));
+    let steps = steps.ok_or_else(|| wrong("nothing may stand behind the scenario of the joint alone"))?;
+    let one = |(i, (lasts, more)): (usize, &(f64, String))| format!("\nscenario {} for {:.0}us {{{steps}{more}}}\n", named(i), lasts * 1e6);
+    Ok(seconds.iter().enumerate().map(one).fold(format!("{before}\n"), |all, x| all + &x))
+}
+
+fn named(i: usize) -> String {
+    format!("seconds{}", i + 1)
 }
 
 /// Mean of a curve over a tick from sample `i` on, `n` samples long.
@@ -198,9 +183,18 @@ fn happens(c: &Course, s: &Stiffness, alone: &Alone, begins: f64, inertia: f64, 
     out
 }
 
-/// The joint `k` of `set`, at every step of the seconds that were seen.
-pub fn judge(watched: &CompiledMachine, root: &Path, set: &Set, k: usize, seen: &Seen, ctx: &mut Context) -> Result<Judged, Diags> {
-    let (Some(m), j, numbers) = (&watched.machine, &set.show.joints[k], &set.numbers[k]) else { return Err(watched.diags.clone()) };
+/// Joints of `set` that are the same drive with the same orders and limits, each at every step of its seconds. `place`: where in `build/judge` that is kept.
+pub fn judge(
+    watched: &CompiledMachine,
+    root: &Path,
+    set: &Set,
+    all: &[(usize, Seen)],
+    place: &str,
+    ctx: &mut Context,
+) -> Result<Vec<Judged>, Diags> {
+    let (Some(m), Some((k, _))) = (&watched.machine, all.first()) else { return Err(watched.diags.clone()) };
+    let k = *k;
+    let (j, numbers) = (&set.show.joints[k], &set.numbers[k]);
     let ours = &m.joints[set.joints[k]];
     let shown = numbers.display();
     let Some(alone) = &j.numbers.alone else {
@@ -263,82 +257,82 @@ pub fn judge(watched: &CompiledMachine, root: &Path, set: &Set, k: usize, seen: 
     let axis = link.joint.axis().map_or([0.0, 0.0, 1.0], |a| a.along);
     let inertia = link.mass.around([0.0; 3], axis);
 
-    let course = &behind(&seen.joints[k], by);
     let stiffness = Stiffness { kp: j.stiffness.kp / (by * by), kd: j.stiffness.kd / (by * by), most: j.stiffness.most / by };
     let gear = Gear { ratio: its.ratio, efficiency, speed: ours.max_speed.map(|x| x * by), torque: ours.max_torque.map(|x| x / by) };
-    let step = if seen.at.len() > 1 { seen.at[1] - seen.at[0] } else { TICK };
-    let ready = am
-        .scenarios
-        .iter()
-        .find(|s| s.name == "alone")
-        .map(|s| s.duration)
-        .ok_or_else(|| wrong("the joint alone has no scenario `alone`"))?;
+    let ready = am.scenarios.iter().find(|s| s.name == "alone").map(|s| s.duration);
+    let ready = ready.ok_or_else(|| wrong("the joint alone has no scenario `alone`"))?;
     let from = ready + RUN_IN;
-    let lasts = from + (seen.at.len() - 1) as f64 * step;
+    let mut seconds = Vec::new();
+    let mut courses = Vec::new();
+    for (k, seen) in all {
+        let course = behind(&seen.joints[*k], by);
+        let step = if seen.at.len() > 1 { seen.at[1] - seen.at[0] } else { TICK };
+        let lasts = from + (seen.at.len() - 1) as f64 * step;
+        seconds.push((lasts, happens(&course, &stiffness, alone, ready, inertia, step)));
+        courses.push((course, step));
+    }
     let failed = |at: &Path, e: std::io::Error| Diag::error("T001", format!("cannot write {}: {e}", at.display()));
     let main = dir.join("hw/main.nhl");
     let text = std::fs::read_to_string(&main).map_err(|e| Diag::error("T001", format!("cannot read {}: {e}", main.display())))?;
-    let made = source(&text, alone, &gear, defines, lasts, &happens(course, &stiffness, alone, ready, inertia, step))?;
-    let place = root.join("build/judge").join(&j.name);
+    let made = source(&text, alone, &gear, defines, &seconds)?;
+    let shown = format!("build/judge/{place}");
+    let place = root.join(&shown);
     std::fs::create_dir_all(place.join("hw")).map_err(|e| failed(&place, e))?;
     nihilo_lang::replace_file(&place.join("hw/main.nhl"), made).map_err(|e| failed(&place, e))?;
     nihilo_lang::replace_file(&place.join("nihilo.toml"), manifest(&project)).map_err(|e| failed(&place, e))?;
 
-    ctx.watch().say(format!("playing {} in full, {lasts:.2} s", j.name));
+    let names: Vec<&str> = all.iter().map(|(k, _)| set.show.joints[*k].name.as_str()).collect();
+    ctx.watch().say(format!("playing {} in full", names.join(" and ")));
     let sim = Sim::default().run(&mut Context { dir: place.clone(), progress: ctx.progress, cancel: ctx.cancel.clone() })?;
-    let way = place.join("build/sim/seconds/motion.csv");
-    if sim.refused || !way.is_file() {
-        return Err(sim.diags);
-    }
-    let table = std::fs::read_to_string(&way).map_err(|e| Diag::error("T001", format!("cannot read {}: {e}", way.display())))?;
-    let full = play::read(am, &moving, "motion.csv", &table)?.motion;
-    let track = &full.links[moving.joints[there]].angle;
-    let (mut far, mut when) = (0.0, seen.at[0]);
-    for (i, at) in seen.at.iter().enumerate() {
-        let off = (full.read_at(track, from + i as f64 * step) + course.angle[0] - course.angle[i] - run_in_way(course)).abs() / by;
-        if off > far {
-            (far, when) = (off, *at);
-        }
-    }
-    let log = alone.orders.split('/').fold(place.join("build/sim/seconds"), |p, part| p.join(part)).with_extension("txt");
-    let answer = last_answer(&std::fs::read_to_string(log).unwrap_or_default());
-    let (state, fault) = answer.ok_or_else(|| wrong(format!("{} has not answered once", alone.orders)))?;
-    let follows = far <= alone.follows.to_radians();
-    let passed = sim.ok() && state == 1 && fault == 0 && follows;
-
-    let mut text = format!(
-        "  {} judged in full, {:.3} to {:.3} s: {}\n",
-        j.name,
-        seen.at[0],
-        seen.at[seen.at.len() - 1],
-        if passed { "passed" } else { "FAILED" }
-    );
-    let _ =
-        writeln!(text, "    {:.2} deg from the watched one at most, at {when:.3} s; {} deg are allowed", far.to_degrees(), alone.follows);
-    let went = if state == 1 {
-        "it still ran at the end".to_string()
-    } else {
-        format!("at the end it did not run: state {state}, fault {fault}, docs/JOINT.md")
-    };
-    let _ = writeln!(text, "    {went}");
-    for one in &told {
-        let _ = writeln!(text, "    {one}");
-    }
-    let mut diags = Diags::default();
-    for d in sim.diags.0 {
-        // The bench is no device that somebody builds: only what fails counts here, and what its run says.
-        if d.is_error() || d.code.starts_with('S') {
-            let _ = writeln!(text, "    {}: {}", d.code, d.message);
-            if d.is_error() {
-                // Its place is in a file of the run, not of the machine that is watched.
-                diags.push(Diag { severity: Severity::Error, message: format!("{} alone: {}", j.name, d.message), span: None, ..d });
+    let mut out = Vec::new();
+    for (i, ((k, seen), (course, step))) in all.iter().zip(&courses).enumerate() {
+        let (name, scenario) = (&set.show.joints[*k].name, named(i));
+        let run = sim.result["runs"].as_array().and_then(|r| r.iter().find(|r| r["scenario"] == scenario.as_str()));
+        let way = place.join(format!("build/sim/{scenario}/motion.csv"));
+        let Some(run) = run.filter(|_| !sim.refused && way.is_file()) else { return Err(sim.diags) };
+        let table = std::fs::read_to_string(&way).map_err(|e| Diag::error("T001", format!("cannot read {}: {e}", way.display())))?;
+        let full = play::read(am, &moving, "motion.csv", &table)?.motion;
+        let track = &full.links[moving.joints[there]].angle;
+        let (mut far, mut when) = (0.0, seen.at[0]);
+        for (i, at) in seen.at.iter().enumerate() {
+            let off = (full.read_at(track, from + i as f64 * step) + course.angle[0] - course.angle[i] - run_in_way(course)).abs() / by;
+            if off > far {
+                (far, when) = (off, *at);
             }
         }
+        let log = alone.orders.split('/').fold(place.join(format!("build/sim/{scenario}")), |p, part| p.join(part)).with_extension("txt");
+        let answer = last_answer(&std::fs::read_to_string(log).unwrap_or_default());
+        let (state, fault) = answer.ok_or_else(|| wrong(format!("{} has not answered once", alone.orders)))?;
+        // What is said of another second is not said of this one; what is said of none is said of all.
+        let others: Vec<String> = (0..all.len()).filter(|x| *x != i).map(named).collect();
+        let its = |d: &&Diag| d.message.contains(&scenario) || !others.iter().any(|o| d.message.contains(o.as_str()));
+        let mut diags = Diags::default();
+        for d in sim.diags.0.iter().filter(|d| d.is_error()).filter(its) {
+            // Its place is in a file of the run, not of the machine that is watched.
+            let said = d.message.replace(&format!("{scenario}: "), "");
+            diags.push(Diag { message: format!("{name} in full: {said}"), span: None, ..d.clone() });
+        }
+        let mut say = |what: String| {
+            diags.push(
+                Diag::error("S048", format!("{name} in full: {what}")).about(name).help(format!("`nihilo -C {shown} sim` plays it again")),
+            )
+        };
+        if far > alone.follows.to_radians() {
+            say(format!(
+                "it goes {:.2} deg another way than ordered, at {when:.3} s, and {} deg are allowed",
+                far.to_degrees(),
+                alone.follows
+            ));
+        }
+        if state != 1 || fault != 0 {
+            say(format!("at the end it does not run: state {state}, fault {fault}, docs/JOINT.md"));
+        }
+        let passed = diags.0.is_empty() && run["passed"] == true;
+        let result = json!({ "joint": name, "passed": passed, "from": seen.at[0], "to": seen.at[seen.at.len() - 1], "radians": far, "at": when,
+            "allowed": alone.follows.to_radians(), "state": state, "fault": fault, "run": format!("{shown}/build/sim/{scenario}") });
+        out.push(Judged { passed, diags, notes: told.clone(), far, when, result });
     }
-    let _ = writeln!(text, "    build/judge/{0} is that run: `nihilo -C build/judge/{0} sim` plays it again", j.name);
-    let result = json!({ "joint": j.name, "passed": passed, "from": seen.at[0], "to": seen.at[seen.at.len() - 1], "radians": far, "at": when,
-        "allowed": alone.follows.to_radians(), "state": state, "fault": fault, "sim": sim.result });
-    Ok(Judged { passed, diags, text, result })
+    Ok(out)
 }
 
 /// The machine alone from another directory: its devices by where they are.
