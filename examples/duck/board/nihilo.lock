@@ -94,7 +94,7 @@ sha256 = "2172b9a532ca9aa0e2f0d4048de4b55ffdbb28926d6f9348340560cee2f41967"
 
 [packages."my/pi-zero-2w"]
 version = "0.1.0"
-sha256 = "ae03be696c0cdb923a36a38e688f6ad8614711e13a56b3b88d2a5e8e16e92d09"
+sha256 = "2a14df7e3ace51cd04159ce442f53f593c5e02e4a8be25b000b4909964a6a11f"
 
 [packages."my/ss54"]
 version = "0.1.0"
