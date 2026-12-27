@@ -1,0 +1,9 @@
+- Sourced from LCSC (`C424637`, Hirose DF40 series catalog, 20 pages); copyright margin `Aug.1.2019`, catalog footer `2016.4⑤` / `04/2016`.
+- Note 3 (p. 10): the four corner pads are metal fittings and must not be used as signal or power contacts; `contacts` = 20, `pads` = 24 (`M1..M4` = `TAB1..TAB4`, `no-connect`).
+- Note 5 (p. 10): connector is not polarized and prints no pin numbers; `pins.csv`/`lands.csv` number signal contacts counter-clockwise from bottom-left (`1..10`, `11..20`).
+- `lands.csv` origin is centered on the connector: pad height `(3.37 - 2.05)/2 = 0.66 mm`, row centres `y = ±1.355 mm`; corner fitting centres `x = ±(B/2 + 0.3 + 0.35/2) = ±2.275 mm`. All `land_*` in `case.csv` are `-`.
+- Mating 20-contact receptacles: `DF40C-20DS-0.4V(51)` (1.5 mm, first listed, p. 4), `DF40C(2.0)-20DS-0.4V(51)` (2.0 mm, p. 5), `DF40HC(2.5)-20DS-0.4V(51)` (2.5 mm, p. 6), `DF40HC(3.5)-20DS-0.4V(51)` (3.5 mm, p. 7). `mated_height` gives the 1.5–3.5 mm span of those four discrete heights.
+- `packing` is `-` because neither p. 10 nor p. 15 states reel piece count for headers (Note 1 says full reel only; suffix `(51)` = embossed tape).
+- `ambient` (-35 to +85 °C) includes temperature rise caused by current flow (p. 2 Note 1).
+- HRS No. is `684-4010-9 51`; `lead_length` is not printed on the header drawing (p. 10).
+- Recommended stencil thickness 0.12 mm, DP opening ratio 80% (p. 16).

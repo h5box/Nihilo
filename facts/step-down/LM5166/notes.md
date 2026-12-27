@@ -1,0 +1,10 @@
+- Addendum (p. 49) lists Op temp as -40 to 150 C, matching Operating TJ in section 6.3 (p. 4), whereas Electrical Characteristics (p. 5-6) specify min/max limits over TJ = -40 to +125 C.
+- SW absolute min is -0.7 V steady state, with -3 V allowed for a 20-ns transient (p. 4). CDM ESD is ±1000 V (p. 4).
+- PGOOD has no VOL test row or max current rating; p. 5 only tests VINMIN-PGOOD at IPGOOD = 0.1 mA, VPGOOD < 0.5 V.
+- `high_limit` and `low_limit` take the first EC rows (IHS_LIM1, ILS_LIM1, p. 5); Table 3 (p. 21) maps IHS_LIM1 = 1250 mA to PFM mode (RILIM = 0 or 24.9 kohm), while COT mode max is IHS_LIM2 = 750 mA typ (RILIM = 0).
+- `frequency` takes Table 1 (p. 18) first row/column (100 kHz at RRT = 102 kohm, VOUT = 1.8 V; other 100 kHz RRT values are 187 kohm at 3.3 V, 287 kohm at 5 V, 681 kohm at 12 V). P. 1 says "up to 600 kHz"; max programmable on-time is 15 us (p. 18).
+- RT selects COT (with resistor) or PFM (RT tied to GND); both skip pulses at light load via DEM.
+- `inductor`, `input_capacitor`, `output_capacitor` come from Design 1 (LM5166DRCR, VOUT = 5 V, p. 26-27, 29), matching p. 1 (LM5166X). Design 2 (LM5166, 3.3 V, p. 32) uses 47 uH / 47 uF / 2.2 uF; Design 3 (LM5166Y, PFM, 3.3 V, p. 35) uses 4.7 uH / 47 uF / 4.7 uF.
+- EN hard-shutdown threshold VEN-SD is 0.3 V min / 0.6 V typ falling (p. 6); VEN-HYS is 76 mV typ (p. 6).
+- IQ-SLEEP is 9.7 uA typ / 15 uA max at VIN = 12 V (p. 5); IQ-SLEEP-VINMAX at 65 V is 10 uA typ / 15 uA max.
+- DRC0010J exposed pad (p. 54-55) has two narrow tie-bar tabs on each end; main pad is 1.65 x 2.4 mm, overall land length with tabs is 3.4 mm (ref).

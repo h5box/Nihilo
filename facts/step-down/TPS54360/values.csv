@@ -1,0 +1,51 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,-,-,-,-,-
+feedback_voltage,0.792,0.8,0.808,V,-,7
+feedback_current,-,50,-,nA,-,7
+output_range,0.8,-,58.8,V,-,5
+frequency,450,500,550,kHz,rt=200kohm,7
+frequency_range,100,-,2500,kHz,-,7
+high_ohms,-,92,190,mohm,vin=12V; boot-sw=6V,7
+low_ohms,-,-,-,-,-,-
+rectifier,-,diode,-,-,-,1
+high_limit,4.5,5.5,6.8,A,-,7
+low_limit,-,-,-,-,-,-
+on_time_least,-,135,-,ns,vin=12V; ta=25C,8
+off_time_least,-,-,-,-,-,-
+duty_most,-,100,-,%,-,14
+softstart_time,-,2.1,-,ms,fsw=500kHz; 10% to 90%,8
+softstart_current,-,-,-,-,-,-
+quiescent_current,-,146,175,uA,fb=0.9V; ta=25C,7
+shutdown_current,-,2.25,4.5,uA,en=0V vin=4.5V..60V; ta=25C,7
+light_load,-,skip,-,-,-,1
+control,-,peak-current,-,-,-,17
+compensation,-,outside,-,-,-,1
+amplifier_gm,-,350,-,uA/V,vcomp=1V; -2uA<icomp<2uA,7
+power_gm,-,12,-,A/V,-,7
+overload,-,foldback,-,-,-,1
+hiccup_wait,-,-,-,-,-,-
+good_rise,-,-,-,-,-,-
+good_fall,-,-,-,-,-,-
+inductor,-,8.2,-,uH,vout=5V,25
+input_capacitor,3,4.4,-,uF,-,29
+output_capacitor,-,94,-,uF,vout=5V,25
+boot_capacitor,-,0.1,-,uF,-,14
+discharge_ohms,-,-,-,-,-,-
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,1.1,1.2,1.3,V,-,7
+enable_fall,1.1,1.2,1.3,V,-,7
+enable_active,-,high,-,-,-,4
+enable_open,-,on,-,-,-,4
+enable_ohms,-,-,-,-,-,-
+enable_current,-,4.6,-,uA,; en threshold +50mV,7
+lockout_rise,4.1,4.3,4.48,V,-,7
+lockout_fall,-,4,-,V,-,15
+lockout_hysteresis,-,325,-,mV,-,7
+theta_jb,-,23.4,-,C/W,-,6
+theta_jc_bottom,-,3.6,-,C/W,-,5
+junction_most,-,-,150,C,-,5
+shutdown_temperature,-,176,-,C,-,7
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,12,-,C,-,7
+counts_from,-,SW,-,-,pin=BOOT,5

@@ -1,0 +1,10 @@
+- `amps` is `600mA` from page 1 title/features (Section 8.1 p.15 mentions 650 mA max available output current).
+- `BST` abs max is differential only (`BST to VCC` 100 V max, `BST to SW` 13 V max, p.4); `SW` allows -5 V for 100 ns transient.
+- `enable` maps to the dual-level `UVLO` pin shutdown threshold (`V_SD-TH` 0.32/0.66 V falling, `V_SD-HYS` 110 mV typ, `I_UVLO-HYS` 10/20/29 uA at 2.5 V, p.5); `lockout` maps to `V_CC` UVLO (4.15/4.5/4.9 V rising, 300 mV hyst, p.5). `UVLO` pin operating rising threshold is 1.19/1.225/1.26 V (p.5).
+- `off_time_least` is 144 ns typ from Section 6.6 (p.6); design example Eq. 10 (p.16) uses 200 ns.
+- `overload` is `foldback` using a V_FB-dependent off-timer (`T_OFF(ILIM) = 0.07*VIN/(VFB+0.2) us`, p.11; e.g. 16 us at FB=0, VIN=48 V).
+- `input_capacitor` is 1.3 uF min / 2.2 uF typ (`C4`, p.17); Figure 8-1 also shows a 0.47 uF bypass cap `C5` near the IC.
+- `land_below_across`/`land_below_along` use the copper pad (`2.95 × 4.9 mm`, NOTE 9, dashed blue on p.36), not the solder mask opening (`2.71 × 3.4 mm`).
+- `ambient` `-40C..125C` is from the ordering addendum Op temp column (p.30); ESD CDM is ±750 V (p.4).
+- Package Option Addendum is dated `21-Apr-2026`; DDA0008B drawing is rev `B` (`09/2025`).
+- `VCC` internal regulator output is 6.25/7.6/8.55 V (26 mA min limit, p.5) and uses a 1 uF decoupling cap `C7` (p.17).

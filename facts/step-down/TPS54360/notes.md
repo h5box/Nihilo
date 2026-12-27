@@ -1,0 +1,9 @@
+- `operating` `VIN` min is formula `VO + VDO` in 6.3 (p.5), so written `-`; p.1, p.4, and 6.5 (p.7) give 4.5 V to 60 V.
+- `SW` 10-ns transient rating is -2 V to 65 V (p.5). `ambient` uses Addendum Op temp -40 to 125 C (p.40); `junction` is -40 to 150 C (p.5).
+- ESD row 2 on p.5 misprints "(HBM)" for Charged Device Model (CDM, +-500 V).
+- `frequency_range` in CLK mode is 160 to 2300 kHz (p.7). `softstart_time` at 2.5 MHz is 0.42 ms (p.8); eq. 6 (p.16) gives 1024/fSW.
+- `amplifier_gm` is printed as 350 uMhos on p.7 and 350 uA/V on p.15 (77 uMhos / 78 uA/V during soft-start).
+- `enable_current` below threshold (-50 mV) is -0.58/-1.2/-1.8 uA; hysteresis current is -2.2/-3.4/-4.5 uA (p.7).
+- `duty_most` reaches 100% while BOOT-SW > 2.1 V; low-side refresh FET is disabled at 24 V output and re-enabled at 21.5 V (p.14).
+- Package drawings differ: `case.csv` uses newer DDA0008B 09/2025 (p.47-48, exposed pad 2.11-2.71 x 2.8-3.4 mm, land pads 1.55 x 0.6 mm, metal pad 2.95 x 4.9 mm vs solder mask opening 2.71 x 3.4 mm). Legacy 2012 DDA drawings (p.45-46) list pad 1.65-2.40 x 2.65-3.10 mm and land pads 2.2 x 0.5 mm.
+- Figure 34 (p.25) uses 2 x 2.2 uF input caps (4.4 uF; p.29 requires >= 3 uF effective) and 2 x 47 uF output caps (94 uF).

@@ -1,0 +1,51 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,-,-,-,-,-
+feedback_voltage,1.2,1.225,1.25,V,tj=-40C..125C vin=48V,5
+feedback_current,-,60,-,nA,vin=48V,5
+output_range,1.225,-,-,V,-,1
+frequency,-,225,-,kHz,rt=499kohm; vout=10V,15
+frequency_range,-,-,1,MHz,-,1
+high_ohms,-,0.8,1.8,ohm,iout=200mA; vbst-vsw=7V,5
+low_ohms,-,0.45,1,ohm,iout=200mA,5
+rectifier,-,inside,-,-,-,1
+high_limit,0.7,1.02,1.3,A,tj=-40C..125C,5
+low_limit,-,-,-,-,-,-
+on_time_least,100,-,-,ns,-,3
+off_time_least,-,144,-,ns,vfb=0V,6
+duty_most,-,-,-,-,-,-
+softstart_time,-,-,-,-,-,-
+softstart_current,-,-,-,-,-,-
+quiescent_current,-,1.75,-,mA,vin=48V; vfb=3V non-switching,5
+shutdown_current,-,50,225,uA,vin=48V; vuvlo=0V,5
+light_load,-,fixed,-,-,-,10
+control,-,on-time,-,-,-,1
+compensation,-,inside,-,-,-,1
+amplifier_gm,-,-,-,-,-,-
+power_gm,-,-,-,-,-,-
+overload,-,foldback,-,-,-,9
+hiccup_wait,-,-,-,-,-,-
+good_rise,-,-,-,-,-,-
+good_fall,-,-,-,-,-,-
+inductor,-,220,-,uH,vout=10V,15
+input_capacitor,1.3,2.2,-,uF,vout=10V,17
+output_capacitor,-,22,-,uF,vout=10V,15
+boot_capacitor,-,0.01,-,uF,-,15
+discharge_ohms,-,-,-,-,-,-
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,-,-,-,-,-,-
+enable_fall,0.32,0.66,-,V,tj=-40C..125C,5
+enable_active,-,high,-,-,-,14
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,10,20,29,uA,vuvlo=2.5V,5
+lockout_rise,4.15,4.5,4.9,V,tj=-40C..125C; VCC UVLO,5
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,300,-,mV,; VCC UVLO,5
+theta_jb,-,30.6,-,C/W,-,4
+theta_jc_bottom,-,2.4,-,C/W,-,4
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,165,-,C,-,5
+shutdown_release,-,145,-,C,-,12
+shutdown_hysteresis,-,20,-,C,-,5
+counts_from,-,VIN,-,-,pin=SW,4

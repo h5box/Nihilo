@@ -1,0 +1,8 @@
+- Official Panasonic Industry datasheet (`ABA0000C1240.pdf`, dated `10-Feb-26` on pp.1–4; safety sheet p.5 dated `10-May-24`). No document number is printed inside the PDF.
+- All 44 other standard-product order numbers in size codes C, D, F, G (2000 h and 3000/5000 h `GP` tables, pp.3–4) are included in `source.csv`; B, D8, and vibration-proof (`AV`/`UV`/`GV`) versions have different cases and are omitted.
+- Leakage current is reckoned from `I ≤ 0.01 CV (uA)` after 2 min (p.1): 110 uA (50 V, 220 uF), 165 uA (50 V, 330 uF), 35 uA (35 V, 100 uF), 16 uA (16 V, 100 uF).
+- Terminal gap `(P)` (reference dimension, p.1): F = 3.1 mm, G = 4.6 mm, D = 1.8 mm, C = 1.5 mm.
+- Pressure relief vent is marked "ø10 and larger" on p.1, so only `EEEFT1H331AP` (size G, ø10.0 mm) is `yes`; F, D, C are `no`.
+- Endurance on p.1 is 2000 h at 105 °C (with ripple); capacitance change ±30%, tan δ ≤ 200% of initial limit, leakage within initial limit. All four listed parts are standard (non-`G`) 2000 h versions.
+- Note that `loss` (tan δ) is measured at 120 Hz / +20 °C, `esr` at 100 kHz / +20 °C, and `ripple` at 100 kHz / +105 °C; `ripple_factor` uses the "10 to 470" uF row (p.1) for all four parts.
+- `case.csv` uses `land_inner`=a, `land_length`=b, `land_width`=c from the standard land-pattern table (p.2). Dimension `K` (terminal thickness, p.1) is `0.35 +0.15/-0.20` mm (C, D) and `0.70 ± 0.2` mm (F, G).
