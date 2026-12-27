@@ -1,0 +1,9 @@
+- `keyelco.com` returned HTTP 403 and disallowed `/userAssets` in `robots.txt`; `farnell.com` timed out and `mouser.com` failed HTTP/2. Used the official Keystone Europe catalog `battery-clips-contacts-holders.pdf` (`M75 S1 completeR4`, prepress slug `4/10/25`, PDF metadata `Keystone Electronics Catalog K75 2025`, page 11), which prints no visible document number, revision, or date on pages 1 or 11.
+- Page 11 prints `3034*` (bulk, quantity not given) and `3034TR*` (tape & reel, `44mm wide; 24mm pitch; 1000/reel`), with `*Nickel Plate`; `3044` and `3044TR` differ only in plating (matte tin) and are omitted.
+- Page 11 bottom section prints `Operating Temperature: 50°F TO 265°F (-45°C TO 130°C)` — apparent missing minus sign before `50°F` (top section on the same page prints `-50°F TO 265°F (-45°C TO 130°C)`); `ambient` is entered as `-45C..130C`.
+- Current rating, voltage rating, contact resistance (only qualitative low contact resistance is mentioned in the top section), withstand voltage, and mating cycles are not printed; entered as `-`.
+- Accepts 20 mm coin cells `BR2016, DL2020, CR2025, CR2032` (`mates` left `-` since batteries are not mating connector housings).
+- The metal retainer forms a single positive contact with two outer solder tails (pads 1 and 3, polarity `+`), while pad 2 is the separate PCB `NEG. CONTACT (PAD)` shown in the pad layout; pads are unnumbered in the drawing.
+- Table prints `W` as `.915 (23.1)` (`.915 in` = 23.24 mm); the printed mm value `23.1` is copied for `span` and used in `lands.csv`.
+- `lands.csv` places `(0,0)` at center of pad 2 (`3.96x3.96` min), with outer `1.3x5.1` min pads centered using `W MIN. = 23.1` outer-to-outer (`x = ±(23.1 - 1.3)/2 = ±10.9`). All pad layout values are printed as `MIN.` without tolerances.
+- `pitch`, `lead_length`, and `lead_width` are not printed separately on Fig. 3 (only `A`, `L`, `H`, `W`), so they are `-`.
