@@ -102,6 +102,13 @@ noise cannot be held against each other reading by reading. So for a board with 
   the comparison is.
 - Before the first pulse, and for boards without a bridge, nothing of this holds.
 
+**Three things that the table did not say,** written down on 27 December after a look at 27 boards that the author of the small form has never seen:
+
+- A converter is a converter wherever it sits. What an INA226 or an ADS1115 sends over its bus is a reading like one of the controller's own, and is held to the same step.
+- A line that begins with `env:` is said by the simulation about the circuit, not by the firmware, and no firmware can read it. It has to come in both forms, with the same words in the same
+  place. Its numbers, such as the volts per millisecond at which a supply comes, are held to 5 %, as the current of the supply is.
+- Two currents of a supply or of a cell that are less than 1 uA apart are the same. That is no word about a battery that has to last for years: what it lasts is judged in the full run.
+
 "Twice" and "one step" were written down before anybody had seen a run without noise. If one of the seven spoilt forms gets through, this comparison is void and the small form of
 `joint24` counts as not proven. It is not changed once more: what is red then is told as red.
 
