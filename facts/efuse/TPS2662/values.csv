@@ -11,7 +11,7 @@ all,limit_set,0.757,0.8,0.827,A,rset=8.25kohm,7
 all,limit_set,0.83,0.88,0.91,A,rset=7.5kohm,7
 all,limit_open,8,15.5,27,mA,-,7
 all,fast_trip,-,1.6,-,A,-,7
-all,fast_delay,-,220,-,ns,-,8
+all,fast_delay,-,1.5,-,us,-,8
 all,overload,-,breaker,-,-,-,8
 TPS26624DRCR,after_fault,-,latch,-,-,-,4
 TPS26625DRCR,after_fault,-,retry,-,-,-,4
@@ -45,4 +45,11 @@ all,junction_most,-,-,150,C,-,5
 all,shutdown_temperature,-,155,-,C,-,7
 all,shutdown_release,-,-,-,-,-,-
 all,shutdown_hysteresis,-,10,-,C,-,7
-all,counts_from,-,-,-,-,pin=-,-
+all,counts_from,-,RTN,-,-,pin=IN,5
+all,counts_from,-,RTN,-,-,pin=OUT,5
+all,counts_from,-,RTN,-,-,pin=UVLO,5
+all,counts_from,-,RTN,-,-,pin=OVP,5
+all,counts_from,-,RTN,-,-,pin=nSHDN,5
+all,counts_from,-,RTN,-,-,pin=ILIM,5
+all,counts_from,-,RTN,-,-,pin=dVdT,5
+all,counts_from,-,RTN,-,-,pin=nFLT,5

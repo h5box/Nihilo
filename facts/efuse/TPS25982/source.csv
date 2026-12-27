@@ -8,7 +8,7 @@ address,https://www.ti.com/lit/ds/symlink/tps25982.pdf,-,-,-,-,-
 sha256,655c21dbf6b91a3c98b7ab26cd3bf0020d3eb7d765f411c71030d22fa4b6bc1f,-,-,-,-,-
 pages,58,-,-,-,-,-
 number,TPS259824ONRGER,VQFN-24,-40C..125C,reel 3000,-,50
-number,TPS259827ONRGER,VQFN-24,-40C..125C,reel 3000,overvoltage_rise=- overvoltage_fall=-,50
+number,TPS259827ONRGER,VQFN-24,-40C..125C,reel 3000,overvoltage_rise=-,50
 number,TPS259822LNRGER,VQFN-24,-40C..125C,reel 3000,overvoltage_rise=3.7V overload=limit,49
 number,TPS259822LNRGET,VQFN-24,-40C..125C,reel 250,overvoltage_rise=3.7V overload=limit,49
 number,TPS259822ONRGER,VQFN-24,-40C..125C,reel 3000,overvoltage_rise=3.7V,49
@@ -20,6 +20,6 @@ number,TPS259823ONRGET,VQFN-24,-40C..125C,reel 250,overvoltage_rise=7.6V,49
 number,TPS259824LNRGER,VQFN-24,-40C..125C,reel 3000,overload=limit,50
 number,TPS259824LNRGET,VQFN-24,-40C..125C,reel 250,overload=limit,50
 number,TPS259824ONRGET,VQFN-24,-40C..125C,reel 250,-,50
-number,TPS259827LNRGER,VQFN-24,-40C..125C,reel 3000,overvoltage_rise=- overvoltage_fall=- overload=limit,50
-number,TPS259827LNRGET,VQFN-24,-40C..125C,reel 250,overvoltage_rise=- overvoltage_fall=- overload=limit,50
-number,TPS259827ONRGET,VQFN-24,-40C..125C,reel 250,overvoltage_rise=- overvoltage_fall=-,50
+number,TPS259827LNRGER,VQFN-24,-40C..125C,reel 3000,overvoltage_rise=- overload=limit,50
+number,TPS259827LNRGET,VQFN-24,-40C..125C,reel 250,overvoltage_rise=- overload=limit,50
+number,TPS259827ONRGET,VQFN-24,-40C..125C,reel 250,overvoltage_rise=-,50

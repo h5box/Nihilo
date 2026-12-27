@@ -422,50 +422,50 @@ step-down/LMR43610-Q1,case.csv,land_below_across,
 step-down/LMR43610-Q1,case.csv,land_below_along,
 step-down/LMR43610-Q1,lands.csv,pads,
 efuse/TPS25924,values.csv,limit_set,confirmed
-efuse/TPS25982,source.csv,TPS259827ONRGER,
-efuse/TPS25982,source.csv,TPS259827LNRGER,
-efuse/TPS25982,source.csv,TPS259827LNRGET,
-efuse/TPS25982,source.csv,TPS259827ONRGET,
-efuse/TPS25982,values.csv,shutdown_current,
-efuse/TPS25982,values.csv,reverse,
-efuse/TPS25982,values.csv,fault_low,
-efuse/TPS25982,case.csv,below_across,
-efuse/TPS25982,case.csv,below_along,
-efuse/TPS25982,case.csv,land_pitch,
-efuse/TPS25982,case.csv,land_centres,
-efuse/TPS25982,case.csv,land_length,
-efuse/TPS25982,case.csv,land_width,
-efuse/TPS25982,case.csv,land_below_across,
-efuse/TPS25982,case.csv,land_below_along,
-efuse/TPS25982,lands.csv,pads,
-efuse/TPS2640,pins.csv,pad 13,
-efuse/TPS2640,pins.csv,pad 15,
-efuse/TPS2640,pins.csv,pad EP,
-efuse/TPS2640,limits.csv,absolute,
-efuse/TPS2640,values.csv,enable_rise,
-efuse/TPS2640,values.csv,enable_open,
-efuse/TPS2640,values.csv,enable_current,
-efuse/TPS2640,values.csv,lockout_rise,
-efuse/TPS2640,values.csv,lockout_fall,
-efuse/TPS2640,values.csv,lockout_hysteresis,
-efuse/TPS2662,source.csv,TPS26622DRCR,
-efuse/TPS2662,source.csv,TPS26622DRCT,
-efuse/TPS2662,source.csv,TPS26623DRCR,
-efuse/TPS2662,source.csv,TPS26623DRCT,
-efuse/TPS2662,pins.csv,pad 5,
-efuse/TPS2662,pins.csv,pad EP,
-efuse/TPS2662,limits.csv,over-supply,
-efuse/TPS2662,limits.csv,absolute UVLO,
-efuse/TPS2662,limits.csv,absolute OVP,
-efuse/TPS2662,limits.csv,absolute nSHDN,
-efuse/TPS2662,limits.csv,absolute,
-efuse/TPS2662,limits.csv,absolute ILIM,
-efuse/TPS2662,limits.csv,absolute dVdT,
-efuse/TPS2662,limits.csv,absolute nFLT,
-efuse/TPS2662,values.csv,fast_delay,
-efuse/TPS2662,values.csv,enable_open,
-efuse/TPS2662,values.csv,enable_current,
-efuse/TPS2662,values.csv,counts_from,
+efuse/TPS25982,source.csv,TPS259827ONRGER,corrected
+efuse/TPS25982,source.csv,TPS259827LNRGER,corrected
+efuse/TPS25982,source.csv,TPS259827LNRGET,corrected
+efuse/TPS25982,source.csv,TPS259827ONRGET,corrected
+efuse/TPS25982,values.csv,shutdown_current,confirmed
+efuse/TPS25982,values.csv,reverse,confirmed
+efuse/TPS25982,values.csv,fault_low,confirmed
+efuse/TPS25982,case.csv,below_across,confirmed
+efuse/TPS25982,case.csv,below_along,confirmed
+efuse/TPS25982,case.csv,land_pitch,confirmed
+efuse/TPS25982,case.csv,land_centres,confirmed
+efuse/TPS25982,case.csv,land_length,confirmed
+efuse/TPS25982,case.csv,land_width,confirmed
+efuse/TPS25982,case.csv,land_below_across,confirmed
+efuse/TPS25982,case.csv,land_below_along,confirmed
+efuse/TPS25982,lands.csv,pads,confirmed
+efuse/TPS2640,pins.csv,pad 13,confirmed
+efuse/TPS2640,pins.csv,pad 15,confirmed
+efuse/TPS2640,pins.csv,pad EP,confirmed
+efuse/TPS2640,limits.csv,absolute,confirmed
+efuse/TPS2640,values.csv,enable_rise,confirmed
+efuse/TPS2640,values.csv,enable_open,confirmed
+efuse/TPS2640,values.csv,enable_current,confirmed
+efuse/TPS2640,values.csv,lockout_rise,confirmed
+efuse/TPS2640,values.csv,lockout_fall,confirmed
+efuse/TPS2640,values.csv,lockout_hysteresis,confirmed
+efuse/TPS2662,source.csv,TPS26622DRCR,confirmed
+efuse/TPS2662,source.csv,TPS26622DRCT,confirmed
+efuse/TPS2662,source.csv,TPS26623DRCR,confirmed
+efuse/TPS2662,source.csv,TPS26623DRCT,confirmed
+efuse/TPS2662,pins.csv,pad 5,confirmed
+efuse/TPS2662,pins.csv,pad EP,confirmed
+efuse/TPS2662,limits.csv,over-supply,corrected
+efuse/TPS2662,limits.csv,absolute UVLO,corrected
+efuse/TPS2662,limits.csv,absolute OVP,corrected
+efuse/TPS2662,limits.csv,absolute nSHDN,corrected
+efuse/TPS2662,limits.csv,absolute,corrected
+efuse/TPS2662,limits.csv,absolute ILIM,corrected
+efuse/TPS2662,limits.csv,absolute dVdT,corrected
+efuse/TPS2662,limits.csv,absolute nFLT,corrected
+efuse/TPS2662,values.csv,fast_delay,corrected
+efuse/TPS2662,values.csv,enable_open,confirmed
+efuse/TPS2662,values.csv,enable_current,confirmed
+efuse/TPS2662,values.csv,counts_from,corrected
 zener/1SMB59,source.csv,1SMB5918BT3G,corrected
 zener/1SMB59,source.csv,1SMB5929BT3G,corrected
 zener/1SMB59,source.csv,1SMB5913BT3G,corrected
@@ -606,8 +606,8 @@ zener/MMSZ52,values.csv,MMSZ5231BT1G: reverse,corrected
 zener/MMSZ52,values.csv,MMSZ5245BT1G: reverse,corrected
 tvs/PESD5V0S1BA,source.csv,"PESD5V0S1BA,115",
 tvs/PESD5V0S1BA,values.csv,dynamic_ohms,
-tvs/RCLAMP0524P,source.csv,revision,
-tvs/RCLAMP0524P,case.csv,tab_width,
+tvs/RCLAMP0524P,source.csv,revision,confirmed
+tvs/RCLAMP0524P,case.csv,tab_width,confirmed
 tvs/SM8S,case.csv,below_along,
 tvs/SM8S,case.csv,tab_width,
 tvs/SM8S,case.csv,tab_length,
@@ -627,7 +627,7 @@ tvs/SP0503BAHT,lands.csv,pad 1,
 tvs/SP0503BAHT,lands.csv,pad 2,
 tvs/SP0503BAHT,lands.csv,pad 3,
 tvs/SP0503BAHT,lands.csv,pad 4,
-tvs/TPD4E001,pins.csv,pad 5,
+tvs/TPD4E001,pins.csv,pad 5,confirmed
 mosfet/BSC028N06NS,source.csv,revision,
 mosfet/BSC028N06NS,limits.csv,peak-amps,
 mosfet/BSC028N06NS,values.csv,gate_charge,
