@@ -1,0 +1,8 @@
+- Stall current (`peak-amps` and `stall_current`) is not printed in the datasheet, so left `-` per rules (do not compute from U_N / R).
+- Rated values (p. 1) are calculated at nominal voltage and 22 °C ambient with plastic flange (`R_th2 p = 22 K/W`, reduced by 0 %).
+- Operating temperature is -30 °C to +85 °C standard; optional version extends to +125 °C. Winding max permissible is +125 °C.
+- Bearings differ across winding voltages (p. 1): 012 SR has sintered bearings (`0.03 mm` radial play, `1.5 N` radial load); 024 SR has preloaded ball bearings (`0.015 mm` radial play, `8 N` radial load).
+- Dimensional drawing (p. 2): body is cylindrical `ø22 0/-0.062 mm` × `24.2 ± 0.2 mm`; shaft `ø2 -0.004/-0.009 mm` extends `8.1 ± 0.3 mm` total from body face (`6 ± 0.3 mm` exposed beyond the `2.1 ± 0.3 mm` pilot/collar).
+- Rear view (p. 2) shows two solder lug terminals (`2 mm` wide, `4.2 ± 0.5 mm` long) at the flats `10.6 mm` apart; one terminal is marked `+`. A rear collar protrudes `1 mm` behind the `24.2 mm` face.
+- Front mounting has 6× M2 tapped holes (`3.7 mm` deep) on `ø12 mm` bolt circle, 60° apart. No gearhead or encoder is included in the base order numbers.
+- No standalone document number is printed; `Edition 2026 Jul. 28` is recorded as revision/date. Page 1 headline lists `6,29 mNm` and `7,83 W` (max across the series).

@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Analog Devices,,,,,1
+title,集成式AMR角度传感器和信号调理器,,,,,1
+document,D12514sc-0-10/14(0),,,,,21
+revision,0,,,,,1
+date,10/14,,,,,21
+address,https://datasheet.lcsc.com/datasheet/pdf/a8f9621844a510c8ca1b905be4f02230.pdf,,,,,-
+sha256,79374f60f2a42d35e837164af2aa19029cad7c119648a9a0ee83004839bafc28,,,,,-
+pages,21,,,,,-
+number,ADA4571BRZ,SOIC-8,-40C..125C,-,-,21
+number,ADA4571BRZ-RL,SOIC-8,-40C..125C,-,-,21
+number,ADA4571BRZ-R7,SOIC-8,-40C..125C,-,-,21
+number,ADA4571WHRZ-R7,SOIC-8,-40C..150C,-,linearity=0.5deg,21

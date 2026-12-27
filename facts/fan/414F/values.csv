@@ -1,0 +1,15 @@
+item,least,typical,most,unit,condition,page
+nominal_voltage,-,24,-,V,-,4
+voltage_range,20,-,28,V,-,4
+start_voltage,-,-,-,-,-,-
+current,-,33,-,mA,-; at 24V dp=0,4
+power,-,0.8,-,W,-; at 24V dp=0,4
+speed,-,5400,-,rpm,-; at 24V dp=0,4
+airflow,-,9,-,m3/h,-,5
+pressure,-,33,-,Pa,-,5
+noise,-,22,-,dBA,-; sound pressure at 1m,6
+tach_pulses,-,-,-,-,-,-
+pwm_frequency,-,-,-,-,-,-
+life,-,45000,-,h,-; L10 at TU=20C,7
+mass,-,0.017,-,kg,-,3
+hole_distance,31.85,32,32.15,mm,-,8

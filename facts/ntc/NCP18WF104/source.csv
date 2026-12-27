@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,Murata,,,,,1
+title,NTC Thermistors,,,,,1
+document,R44E,,,,,1
+revision,-,,,,,-
+date,"Mar.6,2020",,,,,1
+address,https://xonstorage.z8.web.core.windows.net/pdf/murata_ncp15xm331e03rc_apr22_xonlink.pdf,,,,,-
+sha256,79e9e960379fa026721c490a07d46ad36dbe07614fb555adc94769786a64f6cf,,,,,-
+pages,38,,,,,-
+number,NCP18WF104F12RB,0603,-40C..125C,reel 4000,-,13
+number,NCP18XH103D03RB,0603,-40C..125C,reel 4000,resistance=10kohm tolerance=0.5% beta=3380K beta_tolerance=0.7%,12
+number,NCP18XH103F03RB,0603,-40C..125C,reel 4000,resistance=10kohm beta=3380K,12
+number,NCP18WB473D03RB,0603,-40C..125C,reel 4000,resistance=47kohm tolerance=0.5% beta=4050K beta_tolerance=0.5%,12
+number,NCP18WB473F10RB,0603,-40C..125C,reel 4000,resistance=47kohm beta=4050K beta_tolerance=1.5%,12
+number,NCP18WF104D03RB,0603,-40C..125C,reel 4000,tolerance=0.5% beta_tolerance=0.5%,12

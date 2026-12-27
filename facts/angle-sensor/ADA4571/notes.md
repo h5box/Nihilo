@@ -1,0 +1,8 @@
+- Official ADI Chinese edition of Rev. 0 (D12514sc-0-10/14(0)) served by LCSC for C209439 (ADA4571BRZ); analog.com blocks programs.
+- Specs in limits.csv/values.csv use Table 3 (ADA4571B, -40..125 C), not Table 2 (ADA4571WH, -40..150 C). Ordering Guide p21 omits reel quantities for -RL (13") and -R7 (7").
+- Table 4 (p7) lists VDD -0.3 to +6 V with footnote 1 "GC or PD to VDD + 0.3 V"; operating temp -40..150 C covers WH grade (BRZ ambient is -40..125 C). ESD: MM 300 V, CDM 1250 V (p7).
+- `field` left `-`: Table 1 (p3) specifies HEXT = 25 kA/m (min) with no T or G value printed. Max rotation frequency 50,000 rpm (p3); f-3dB 100 kHz typ (p5).
+- `linearity` uses alpha_DYNAMIC (0.1 typ, +/-0.4 deg max, 2000 rpm, Table 3 p5); also printed: alpha_UNCORR +/-3/-4 deg max, alpha_CAL +/-0.5 deg typ, Delta-alpha 0.05 deg typ (EOL cal, <300 rpm).
+- `noise` left `-`: Table 3 prints VNOISE = 500 uV rms (BW=80 kHz), not degrees.
+- `supply_current` is PD=GND GC=GND (3.5/4.5/6 mA); GC=VDD is 6.5 mA max and PD=VDD is 12.5 uA max (Table 3 p5). `startup_time` is 150 us from VDD (100 us from PD wake).
+- `case.csv` uses R-8 outline Fig 35 (p21); Fig 30 (p18) adds tighter lead width 0.387/0.437/0.487 mm and nominal midpoints 6.00/4.90/3.90 mm. Sensing element depth 0.325/0.400/0.475 mm from top (Fig 31 p18).

@@ -1,0 +1,31 @@
+item,least,typical,most,unit,condition,page
+tells,-,sine,-,-,-,1
+turn,-,180,-,deg,-,5
+output_low,7,-,-,%,; VSIN/VCOS % of VDD,5
+output_high,-,-,93,%,; VSIN/VCOS % of VDD,5
+resolution,-,-,-,-,-,-
+linearity,-,0.1,0.4,deg,; alpha_DYNAMIC 2000 rpm,5
+noise,-,-,-,-,-,-
+field,-,-,-,-,-,-
+gap,-,-,-,-,-,-
+die_depth,0.325,0.400,0.475,mm,-,18
+delay,-,2,-,us,; 30000 rpm,5
+update,-,-,-,-,-,-
+supply_current,3.5,4.5,6,mA,; PD=GND GC=GND no load,5
+startup_time,-,-,150,us,; from VDD to 98%,5
+input_high,1.4,-,-,V,pin=GC/PD vcc=2.7V..5.5V,6
+input_low,-,-,0.35,V,pin=GC/PD vcc=2.7V..5.5V,6
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,-,-,-,pin=-,-
+input_pull,-,up,-,-,pin=GC,16
+input_pull,-,down,-,-,pin=PD,16
+input_current,-,-,30,uA,pin=GC; GC=GND,6
+input_current,-,-,30,uA,pin=PD; PD=VDD,6
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VDD,-,-,pin=GC/PD,7

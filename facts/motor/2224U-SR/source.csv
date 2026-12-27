@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,Faulhaber,,,,,1
+title,Series 2224 ... SR DC-Micromotors,,,,,1
+document,-,,,,,1
+revision,2026 Jul. 28,,,,,1
+date,2026 Jul. 28,,,,,1
+address,https://www.faulhaber.com/fileadmin/Import/Media/EN_2224_SR_DFF.pdf,,,,,-
+sha256,d30d607d5cb05a5cc048b1a0d6c1c70905e40a46a0a8e7357b30a120ada2aed1,,,,,-
+pages,2,,,,,-
+number,2224U012SR,2224U,-30C..85C,-,-,1
+number,2224U024SR,2224U,-30C..85C,-,nominal_voltage=24V,1
+number,2224U003SR,2224U,-30C..85C,-,nominal_voltage=3V,1
+number,2224U006SR,2224U,-30C..85C,-,nominal_voltage=6V,1
+number,2224U018SR,2224U,-30C..85C,-,nominal_voltage=18V,1
+number,2224U036SR,2224U,-30C..85C,-,nominal_voltage=36V,1
