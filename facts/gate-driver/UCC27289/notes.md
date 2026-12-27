@@ -1,0 +1,8 @@
+- ESD HBM is +/-2000 V generally (p.4), but footnote (2) limits pins HS, HB, and HO to 500 V; limits.csv records 500V.
+- Transient limits (<100 ns) omitted from limits.csv: abs max LO -2 V, HO VHS-2 V, HS -14 V; recommended HS -12 V (p.4).
+- Abs max HO low (VHS-0.3 V), HB-HS low (-0.3 V), and recommended HB/HO/EN/HI/LI/LO supply-relative ends are noted here as they depend on another pin (p.4).
+- Ambient Op temp in the addendum is -40 to 125 C (p.27), while recommended and electrical tables specify TJ = -40 to 140 C (p.4-6).
+- UCC27289DRCR.A is omitted per TI plating rule; UCC27289DPR appears on p.1 and p.3 but is absent from the p.27 addendum.
+- No pullup/pulldown resistance is tabulated; p.5-6 give V_LOL/V_LOH/V_HOL/V_HOH at 100 mA (0.085-0.13 V typ, 0.4-0.42 V max) and p.18 uses ~4 ohm average max.
+- Switching table (p.6) also lists CL = 0.1 uF (30% to 70%): tR 0.33 typ / 0.6 max us, tF 0.23 typ / 0.6 max us; IHBS leakage at 100 V is 5.0 typ / 50 max uA (p.5).
+- DRC0010J thermal pad (p.30-31) has 4 tie-bar fingers (0.25 mm wide, 0.5 mm pitch) extending the land pattern to 3.4 mm overall along; 4 optional 0.2 mm vias shown.

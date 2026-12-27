@@ -1,0 +1,9 @@
+- Section 6.4 Thermal Information (p.5) column header prints "LM5102" instead of "LM5106" (same copy-paste appears in 8.2.1 p.13 "Gate Drive IC: LM5102"); DGS (10 pins, VSSOP) values used here: RthetaJA=165.3 C/W, RthetaJB=54.4 C/W, RthetaJC(bot)=N/A.
+- Electrical Characteristics p.6 lists thetaJA=40 C/W for the DPR/LLP (WSON) package per footnote (2) AN-1187, not VSSOP-10.
+- Shared Pin Functions table (p.3) lists an exposed pad (EP) that exists only on WSON (DPR), not on VSSOP-10 (DGS0010A, p.22), so pins.csv has 10 pads and no EP.
+- Absolute maximum lower limits not expressible in limits.csv: HB-to-HS min is -0.3 V; HO-to-VSS min is HS - 0.3 V; HS negative transients must not exceed VDD - 15 V (p.4 footnote 3).
+- Switching Characteristics p.6 also lists RDT=10 kohm: DT1/DT2=86 ns typ, tLPLH=85/115/160 ns, tHPLH=85/115/160 ns (first printed row RDT=100 kohm entered). Overview p.11 states 100 ns..600 ns dead-time range for RDT=5k..100k.
+- Single complementary PWM input with programmable dead-time; no explicit shoot-through or interlock guarantee is stated, so interlock=no.
+- External bootstrap diode is shown on p.1, p.11, and p.12 and no diode spec exists in 6.5 (boot_diode=no); p.14 prose mentioning "bootstrap diode losses" appears to be a carry-over from LM5102.
+- Package Option Addendum (p.18) is dated 10-Nov-2025; .A/.B plating variants and WSON (DPR) order numbers LM5106SD/NOPB, LM5106SDX/NOPB are omitted per forms.md.
+- Section 8.1 prose (p.12) says floating high-side driver can operate up to 110 V, contradicting p.1/p.4 (100 V HS max, 118 V HB max).

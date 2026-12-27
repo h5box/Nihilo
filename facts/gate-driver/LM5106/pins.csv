@@ -1,0 +1,11 @@
+pad,name,kind
+1,VDD,power-in
+2,HB,passive
+3,HO,passive
+4,HS,passive
+5,NC,no-connect
+6,RDT,analog
+7,EN,input
+8,IN,input
+9,VSS,ground
+10,LO,passive

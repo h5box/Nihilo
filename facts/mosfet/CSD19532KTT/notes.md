@@ -1,0 +1,9 @@
+- Order numbers CSD19532KTT.B and CSD19532KTTT.B on page 9 are excluded per the TI .B plating rule.
+- Page 1 header prints "OCTOBER 2015 – REVISED JUNE 2025"; source.csv records date as JUNE 2025 (revision A).
+- Page 1 Abs Max table header says TA = 25 °C, yet ID rows specify TC = 25 °C (136 A) and TC = 100 °C (98 A) plus package limit (200 A); PD = 250 W has no TC label on its row but matches (TJmax - TC) / RθJC = (175 - 25) / 0.6 = 250 W, so both amps and watts are left as - for ambient TA = 25 °C.
+- Package KTT0002A (page 13, 4222117/D 08/2025) has a short trimmed center stub labeled pin 2 connected to exposed thermal pad pin 4 (Drain); page 9 addendum lists 2 pins and page 14 land pattern has only pads 1, 3, and 4 (no pad 2). pins.csv lists the 3 PCB pads: 1 (G), 3 (S), EP (D).
+- Page 13 prints boxed pitch as "2X 5.08" between lead 1 and lead 3 centerlines (2X is a minor template quirk; page 14 shows (5.08)).
+- Leads 1 and 3 step from a shoulder width of 1.23..1.36 mm down to a foot width of 0.77..0.90 mm (used for lead_width).
+- Page 14 land pattern gives all dimensions as REF in parentheses; centerlines of pads 1/3 and pad 4 are offset (6.9) mm and (3.4) mm from PKG CL respectively (land_centres left - rather than adding them).
+- Tab protrusion from the top rear edge of the plastic body is 1.17..1.40 mm and tab thickness is 1.22..1.32 mm (page 13); exposed thermal pad dimensions are recorded under below_across/below_along.
+- IDM (400 A) footnote on page 1 specifies max RθJC = 0.6 °C/W, pulse duration ≤ 100 µs, duty cycle ≤ 1%. EAS = 259 mJ at ID = 72 A, L = 0.1 mH, RG = 25 Ω.

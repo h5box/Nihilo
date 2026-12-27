@@ -1,0 +1,9 @@
+- `CSD19535KTT.B` and `CSD19535KTTT.B` are omitted from `source.csv` because `.B` at TI marks lead plating/variant excluded by forms.md section 2.
+- The datasheet names Pin 2 as Drain on page 1 and shows a truncated stub (1.75 mm max) labeled 2 connected internally to exposed thermal pad 4 on page 13 (Note 3). `pins.csv` lists only the 3 soldered PCB pads (`1` G, `3` S, `EP` D), matching the KTT0002A land pattern on page 14 and the package addendum pin count of 2 leads; `case.csv` `pads` is 3.
+- Absolute Maximum Ratings on page 1 gives ID and PD only for TC = 25°C (no TA = 25°C values), so `limits.csv` `amps` and `watts` are `-`; `case_amps` (197 A silicon limited) and `case_amps_package` (200 A package limited) are entered under `most` in `values.csv` as maximum ratings.
+- `on_ohms_hot` is `-` because Electrical Characteristics (page 3) has no RDS(on) entry above 100°C (only normalized curve Figure 4-8).
+- `case.csv` `pitch` is 5.08 mm basic between leads 1 and 3 (the drawing labels it `2X 5.08`, where `2X` appears to be a drafting quirk; page 14 shows `(5.08)` between pads 1 and 3).
+- `case.csv` `lead_width` uses the narrow foot width `0.77..0.90 mm` rather than the wider shoulder `1.23..1.36 mm`.
+- `case.csv` `tab_width` uses `10.06..10.26 mm` (tab edges are flush with the body along Datum A); `tab_length` uses `1.17..1.40 mm` (tab protrusion past the plastic body on the side view).
+- `land_centres` is `-` because page 14 splits the centre-to-centre distance as `(6.9)` and `(3.4)` from the package centerline rather than printing the sum.
+- Page 1 gives `EAS = 451 mJ` (single pulse, ID = 95 A, L = 0.1 mH) and `IDM = 400 A` (pulse <= 100 us, duty <= 1%, max RthetaJC = 0.5 C/W); Package Option Addendum (page 9) is dated 7-Nov-2025 and KTT0002A drawing (4222117/D) is dated 08/2025.
