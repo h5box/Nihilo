@@ -31,6 +31,13 @@ device Test {
     V5 -- rC11: Res(10kohm) -- OUTC11
     oC11.C -- OUTC11
     oC11.E -- GND
+    net REST
+    idle: El817s
+    idle.A -- GND
+    idle.K -- GND
+    V5 -- rest: Res(10k) -- REST
+    idle.C -- REST
+    idle.E -- GND
     harness {
         supply: BenchSupply
         supply.P -- V5
@@ -77,6 +84,7 @@ scenario comes-over for 16ms {
     at 2ms set lC11.amps 0A
     expect volts OUTC11 ..4.5V from 1ms to 2.09ms
     expect volts OUTC11 4.5V.. from 2.27ms to 3.25ms
+    expect volts REST 4.95V.. from 1ms to 2ms
     at 11ms ambient -40C
     expect volts OUTA11 3.4384V..3.5016V from 11.5ms to 12ms
     at 12ms ambient 0C

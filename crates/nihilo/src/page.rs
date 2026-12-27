@@ -9,14 +9,16 @@
 //! | `what` | the description of what there is, out of which the panel is made, see [`what_device`] |
 //! | `own` | what moves in the page: its `kind`, which is `own` for a simulation and `pose` for joints that only stand somewhere, `can`, what it hears, and `setup`, which only it understands |
 //! | `found` | what is wrong with the source |
+//! | `report` | what the stages have found out about each board of the scene, or null |
 //!
 //! The module of the simulation is no block of the data, for it is megabytes: `module` with its `blank`.
 
 use crate::bundle::{File, bundle};
-use crate::demo::{self, How, Knob, Setup, hashed, without_blank};
+use crate::demo::{self, Setup, hashed, without_blank};
 use crate::known::Known;
 use crate::small;
 use crate::stages::{Sound, building, running};
+use crate::things::{self, How, Meter, control, lamps, meters, thing};
 use crate::view::{self, escaped, fill};
 use crate::watch::page as machine_page;
 use crate::words::{Table, Words};
@@ -52,6 +54,11 @@ const FILES: &[File] = &[
     ("page/panels/plots.js", include_str!("../page/panels/plots.js")),
     ("page/panels/explode.js", include_str!("../page/panels/explode.js")),
     ("page/panels/parts.js", include_str!("../page/panels/parts.js")),
+    ("page/panels/board.js", include_str!("../page/panels/board.js")),
+    ("page/panels/heat.js", include_str!("../page/panels/heat.js")),
+    ("page/panels/checks.js", include_str!("../page/panels/checks.js")),
+    ("page/sheet.js", include_str!("../page/sheet.js")),
+    ("page/report-texts.js", include_str!("../page/report-texts.js")),
     ("page/kit/core.js", include_str!("../page/kit/core.js")),
     ("page/kit/widgets.js", include_str!("../page/kit/widgets.js")),
     ("page/kit/words.js", include_str!("../page/kit/words.js")),
@@ -145,7 +152,7 @@ fn spoken(words: &Words, said: &[String]) -> Value {
 // ---------------------------------------------------------------- a device
 
 pub(crate) fn device(words: &Words, ctx: &mut Context) -> Result<Result<(Page, Outcome), Outcome>, Diags> {
-    let s = match running(ctx)? {
+    let mut s = match running(ctx)? {
         Ok(s) => s,
         Err(outcome) => return Ok(Err(outcome)),
     };
@@ -159,8 +166,10 @@ pub(crate) fn device(words: &Words, ctx: &mut Context) -> Result<Result<(Page, O
             None
         }
     };
-    let mut k = Known::default();
+    let mut k = Known::new(&s.design);
+    k.simulate(&s, Fidelity::Fast, &mut ctx.watch());
     k.lay_out(&s, &LayoutOptions::default(), &mut ctx.watch());
+    s.answered(&k.runs, k.physics.is_some());
     let Some(page) = of_device(words, &s, &k, true, moves.as_ref())? else { return Ok(Err(s.outcome(k.found))) };
     // What the board still lacks for the factory is no matter of the page.
     k.found.0.retain(Diag::is_error);
@@ -197,6 +206,8 @@ pub(crate) fn of_device(
     // The parts and the modules on the first level of the tree.
     let named: BTreeSet<&str> = d.parts.iter().filter_map(|p| p.path.split('.').next()).collect();
     said.extend(named.into_iter().filter(|n| words.knows(n)).map(String::from));
+    // Those of several devices are played by `sim` alone, and stand among what was verified.
+    said.extend(d.scenarios.iter().filter(|x| x.nodes > 1).map(|x| x.name.clone()));
     let meters = meters(d);
     let mut model = json!(view::bodies(d, layout, k.enclosure.as_ref(), &k.around));
     model["routed"] = json!(routed);
@@ -215,73 +226,9 @@ pub(crate) fn of_device(
         "what": what_device(d, &setup, &meters),
         "own": own,
         "found": [],
+        "report": [view::told(&k.scene(d, &s.remarks(&k.found), false))],
     });
     Ok(Some(Page { name: d.name.clone(), data, worker: DEVICE, wasm: moves.map(|m| m.0.clone()).unwrap_or_default() }))
-}
-
-/// Something that can be read while it runs.
-struct Meter {
-    id: String,
-    /// Volts of this net, or the current through what this parameter belongs to.
-    net: Option<NetId>,
-    param: Option<usize>,
-    /// A source counts what flows into it.
-    minus: bool,
-    main: bool,
-    /// If it is of one.
-    part: Option<PartId>,
-}
-
-/// The nets with a name, supplies first, then what sources give and what lamps take.
-fn meters(d: &Design) -> Vec<Meter> {
-    let supply = |n: &Net| (n.kind == NetKind::Power || n.volts.is_some()) && !n.name.contains('.');
-    let mut nets: Vec<NetId> = (0..d.nets.len()).filter(|&n| d.nets[n].kind != NetKind::Ground && d.nets[n].pins.len() > 1).collect();
-    nets.sort_by_key(|&n| (!supply(&d.nets[n]), n));
-    let volts = |n: NetId| Meter {
-        id: format!("volts {}", d.nets[n].name),
-        net: Some(n),
-        param: None,
-        minus: false,
-        main: supply(&d.nets[n]),
-        part: None,
-    };
-    let mut out: Vec<Meter> = Vec::new();
-    for (part, p) in d.parts.iter().enumerate() {
-        for (i, e) in p.elements.iter().enumerate() {
-            let source = matches!(e.kind, ElementKind::Supply | ElementKind::Battery);
-            let lamp = e.kind == ElementKind::Diode && d.def(part).class == PartClass::Led;
-            let Some(param) = page::param(d, part, i).filter(|_| source || lamp) else { continue };
-            let id = if p.elements.len() == 1 { format!("current {}", p.path) } else { format!("current {}.{}", p.path, e.name) };
-            // The first source of a part is the one that it is there for.
-            let first = !p.elements[..i].iter().any(|o| o.kind == e.kind);
-            out.push(Meter {
-                id,
-                net: None,
-                param: Some(param),
-                minus: source,
-                main: source && first && !p.path.contains('.'),
-                part: Some(part),
-            });
-        }
-    }
-    let mut all: Vec<Meter> = nets.into_iter().map(volts).collect();
-    all.extend(out);
-    all.sort_by_key(|m| !m.main);
-    all
-}
-
-fn control(d: &Design, k: &Knob) -> String {
-    format!("{}.{}", d.parts[k.part].path, k.name)
-}
-
-/// One name for each lamp of a part.
-fn lamps(d: &Design, s: &Setup) -> Vec<String> {
-    let of = |i: usize| s.lamps[..i].iter().filter(|l| l.part == s.lamps[i].part).count();
-    let one = |i: usize| match of(i) {
-        0 => d.parts[s.lamps[i].part].path.clone(),
-        n => format!("{}#{}", d.parts[s.lamps[i].part].path, n + 1),
-    };
-    (0..s.lamps.len()).map(one).collect()
 }
 
 /// What [`Setup`] has by numbers, with the names of the description beside them.
@@ -301,63 +248,16 @@ fn told_by_name(d: &Design, s: &Setup, meters: &[Meter]) -> Value {
     out
 }
 
-/// The description of what there is, as plan/things.md has it: `things`, a flat list of whatever somebody can touch, see or measure, and
+/// The description of what there is, as docs/STEP.md has it: `things`, a flat list of whatever somebody can touch, see or measure, and
 /// `scenarios`. Curves stand in the order of the numbers in each row. For a page alone there is `tree` besides: the parts and links, each
 /// `at` bodies of the scene. What `of` names stands there, or is another thing.
 fn what_device(d: &Design, s: &Setup, meters: &[Meter]) -> Value {
-    let path = |p: PartId| d.parts[p].path.clone();
-    let place = |part: PartId, at: (f64, f64, f64)| json!({ "board": 0, "part": part, "at": at });
-    let controls = s.knobs.iter().map(|k| {
-        let kind = match k.how {
-            How::Press => "button",
-            How::Plug => "plug",
-            How::Switch => "switch",
-            How::Slide => "slider",
-        };
-        thing(json!({
-            "id": control(d, k), "kind": kind, "unit": unit(&k.unit), "share": (k.unit == "%").then_some(true), "range": [k.low, k.high], "value": k.now, "of": path(k.part),
-            "tried": s.tried.is_some().then_some([k.tried.0, k.tried.1]), "about": k.brief, "main": k.main,
-            "place": k.place.as_ref().map(|p| place(p.part, p.at)),
-        }))
-    });
-    let curves = meters.iter().map(|m| {
-        let unit = if m.net.is_some() { "V" } else { "A" };
-        let of = m.net.map(|n| d.nets[n].name.clone()).or(m.part.map(path));
-        thing(json!({ "id": m.id, "kind": "curve", "unit": unit, "of": of, "main": m.main }))
-    });
-    let ids = lamps(d, s);
-    let lamp = s.lamps.iter().zip(&ids).map(|(l, id)| {
-        thing(json!({ "id": id, "kind": "lamp", "of": path(l.part), "main": true, "place": place(l.part, l.at), "size": l.size, "colour": l.colour }))
-    });
-    let screen = s.screens.iter().map(|x| {
-        thing(json!({ "id": path(x.part), "kind": "display", "of": path(x.part), "main": true, "place": place(x.part, x.at), "size": x.size }))
-    });
-    let sound = s.sounders.iter().map(|x| thing(json!({ "id": path(x.part), "kind": "sound", "of": path(x.part), "main": true })));
-    let terminals = s
-        .terminals
-        .iter()
-        .map(|t| thing(json!({ "id": path(t.part), "kind": "terminal", "of": path(t.part), "main": true, "words": t.words })));
     let does: BTreeSet<PartId> = s.knobs.iter().filter(|k| k.main).map(|k| k.part).collect();
     json!({
-        "things": controls.chain(lamp).chain(screen).chain(sound).chain(terminals).chain(curves).collect::<Vec<_>>(),
+        "things": things::of_device(d, s, &|_| false).into_iter().chain(meters.iter().map(|m| m.thing(d))).collect::<Vec<_>>(),
         "scenarios": s.stories.iter().map(|x| json!({ "name": x.name, "seconds": x.seconds })).collect::<Vec<_>>(),
         "tree": parts(d, &does, 0, ""),
     })
-}
-
-/// What nobody knows is left out.
-fn thing(mut all: Value) -> Value {
-    all.as_object_mut().into_iter().for_each(|o| o.retain(|key, v| !(v.is_null() || (key == "main" && *v == json!(false)))));
-    all
-}
-
-/// As a description says it; a share, which is marked as one, and a bare number have none.
-fn unit(symbol: &str) -> Option<&str> {
-    match symbol {
-        "" | "%" => None,
-        "C" => Some("degC"),
-        other => Some(other),
-    }
 }
 
 /// The parts, those of a module of the source below its name.
@@ -439,6 +339,7 @@ pub(crate) fn machine(project: &MachineProject, words: &Words, ctx: &mut Context
         "what": what,
         "own": own,
         "found": [],
+        "report": boards.iter().map(|_| Value::Null).collect::<Vec<_>>(),
     });
     let out = Outcome { diags: ready.diags, sources: ready.c.sources.clone(), ..Outcome::default() };
     Ok(Ok((Page { name: m.name.clone(), data, worker, wasm }, out)))
@@ -504,47 +405,33 @@ fn what_machine(m: &Machine, ready: &machine_page::Ready, boards: &[Value]) -> V
     let mut curves = if setup.is_some() { vec![supply("volts", "V"), supply("current", "A")] } else { Vec::new() };
     let mut things = Vec::new();
     for (j, &link) in m.joints.iter().zip(&ready.moving.joints).filter(|(j, _)| j.kind != JointKind::Fixed) {
-        let (name, slides) = (&j.name, j.kind == JointKind::Slide);
-        let more = known.iter().find(|k| k["name"] == json!(name));
+        let more = known.iter().find(|k| k["name"] == json!(j.name));
         let within = more.map(|k| &k["within"]);
-        let range = json!([j.range.min, j.range.max]);
-        things.push(thing(json!({
-            "id": name, "kind": "joint", "unit": if slides { "m" } else { "rad" }, "range": range, "value": more.map_or(json!(0.0), |k| k["start"].clone()),
-            "of": of(link), "main": true, "slides": slides, "driven": more.is_some(),
-            "max_speed": within.map(|w| w["speed"].clone()), "max_torque": within.map(|w| w["torque"].clone()),
-        })));
-        let mut one = |quantity: &str, unit: Option<&str>, main: bool, limits: Value| {
-            let id = format!("{quantity} {name}");
-            let share = unit.is_none().then_some(true);
+        let most = |what: &str| within.and_then(|w| w[what].as_f64());
+        let start = more.map_or(Some(0.0), |k| k["start"].as_f64());
+        let how = How { driven: more.is_some(), start, max_speed: most("speed"), max_torque: most("torque") };
+        things.push(things::joint(j, &of(link), &how));
+        let all = things::curves(j, &how);
+        // One that nobody moves has only a place.
+        curves.extend(all.into_iter().take(if more.is_some() { 3 } else { 1 }));
+        let Some(within) = within else { continue };
+        // These three only this simulation knows.
+        let mut one = |quantity: &str, unit: Option<&str>, limits: Value| {
+            let id = format!("{quantity} {}", j.name);
             curves.push(thing(
-                json!({ "id": id, "kind": "curve", "unit": unit, "share": share, "limits": limits, "of": name, "main": main }),
+                json!({ "id": id, "kind": "curve", "unit": unit, "share": unit.is_none().then_some(true), "limits": limits, "of": j.name }),
             ));
         };
-        one(if slides { "position" } else { "angle" }, Some(if slides { "m" } else { "rad" }), true, range);
-        let Some(within) = within else { continue };
-        let both = |x: &Value| json!(x.as_f64().map(|x| [-x, x]));
-        one("speed", Some(if slides { "m/s" } else { "rad/s" }), false, both(&within["speed"]));
-        let force = if slides { ("force", "N") } else { ("torque", "Nm") };
-        one(force.0, Some(force.1), true, both(&within["torque"]));
-        // These three only this simulation knows.
-        one("load", None, false, json!([0.0, 1.0]));
-        one("warming", Some("K"), false, Value::Null);
-        one("supply", Some("V"), false, within["volts"].clone());
+        one("load", None, json!([0.0, 1.0]));
+        one("warming", Some("K"), Value::Null);
+        one("supply", Some("V"), within["volts"].clone());
     }
     let holds = |i: usize| film.links[i].parent.map(of);
     things.extend((0..film.links.len()).map(|i| thing(json!({ "id": of(i), "kind": "link", "of": holds(i) }))));
     let on = |u: &Unit| u.mount.map(|(l, _)| ready.moving.links[l]);
-    things.extend(m.units.iter().map(|u| {
-        let d = &m.designs[u.design];
-        thing(json!({ "id": format!("unit {}", u.name), "kind": "unit", "of": on(u).map(of), "about": d.brief }))
-    }));
+    things.extend(m.units.iter().map(|u| things::unit_of(m, u, on(u).map(of))));
     if known.iter().any(|j| j["stops"] == json!(true)) {
-        let first = m.stops.first();
-        let presses = first.map(|s| format!("{}/{}.pressed", m.units[s.unit].name, m.designs[m.units[s.unit].design].parts[s.part].path));
-        let name = first.map_or("stop".to_string(), |s| s.name.clone());
-        things.push(thing(
-            json!({ "id": format!("stop {name}"), "kind": "stop", "main": true, "presses": presses, "within": first.map(|s| s.within) }),
-        ));
+        things.push(m.stops.first().map_or_else(|| json!({ "id": "stop stop", "kind": "stop", "main": true }), |s| things::stop(m, s)));
     }
     things.extend(curves);
     let unit = |(i, u): (usize, &Unit)| {

@@ -12,6 +12,9 @@ Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 0
 - `examples/joint24`: P011, VBUS and drv.GHA, 34 V apart, come within 0.19 mm right beside the pins of the gate driver, where 0.3 mm are advised: the track leaves its pin a little askew. The other four pairs keep their distance since 26 December. F029, copper of PHASE_V gets 27 K warmer than the board with all that `amps` says, and 14 more ways are too warm. Both are no errors.
 
 ## simulation
+- **A board with a bootstrapped gate driver and a motor takes a quarter of an hour for a second.** A pair of transistors goes by the mean of its pulses only where no capacitor hangs on its middle
+  (`is_charged` in crates/nihilo-native/src/circuit/plan.rs), and there hangs the bootstrap capacitor of every DRV8300, FD6288, IR2104, EG2134, UCC27211 and LM5109. Of all drivers only the DRV8323, with
+  its charge pump, calls `nh_half_bridge`. Run, 27 December: the round board of `examples/blower` with a DRV8300D, 790 s of a processor for one second. These are the drivers that a cheap joint would take.
 - 05-28: `max` of a supply input, an analog or a ground pin is compared with nothing (`max 1.6A` at VDD of a MAX98357A). LIMITS.md says so. That of a supply output is judged (P012).
 - 02-3: `redteam first` takes minutes where a scenario does, because `late` in crates/nihilo-lab/src/redteam/lists.rs:104 waits for the end of the longest one. Read. Costs time only.
 - In ten step-down converters whose diode is a part of its own the fast simulation gives the diode next to no heat and the chip not all of it: both together 21 to 47 % less than `--exact` at full load, 37 to 69 % less in a short circuit (TPS54331 at full load 0.53 W for 0.91 W). Run. Mean supply currents of the IP2326 and IP5306 differ much at small currents (-35 for -12 mA, 8.9 for 2.3 mA). Of 104 test devices none changed its verdict.

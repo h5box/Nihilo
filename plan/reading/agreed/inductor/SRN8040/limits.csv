@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+SRN8040-100M,amps,,-,3.1A,1
+SRN8040-100M,peak-amps,,-,3.4A,1
+all,volts,,-,-,-
+all,ambient,,-40C,125C,1
+SRN8040-220M,amps,,-,2.2A,1
+SRN8040-220M,peak-amps,,-,2.2A,1

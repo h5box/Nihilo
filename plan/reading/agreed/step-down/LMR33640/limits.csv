@@ -13,7 +13,7 @@ all,over-supply,SW,-,0.3V,5
 all,operating,VIN,3.8V,36V,5
 all,operating,EN,0V,-,5
 all,operating,PG,0V,18V,5
-all,max,PG,-,5mA,7
+all,max,PG,-,50uA,7
 all,amps,,-,4A,5
 all,watts,,-,-,-
 all,theta-ja,,-,42.9C/W,6

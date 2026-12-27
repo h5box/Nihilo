@@ -49,7 +49,7 @@ pub struct Watch {
     #[arg(long, value_name = "FILE")]
     #[serde(default)]
     against: Option<PathBuf>,
-    /// Also put the names of the machine, its joints and its plans on the page in the language of this table, words.zh.csv:
+    /// Also put the names of the machine, its joints and its scenarios on the page in the language of this table, words.zh.csv:
     /// build/watch/words.csv has all that is to be translated
     #[arg(long, value_name = "CSV")]
     #[schemars(with = "Option<String>")]

@@ -1,0 +1,17 @@
+part,pad,name,kind
+all,1,nEN,input
+all,2,C1+,analog
+all,3,V+,analog
+all,4,C1-,analog
+all,5,C2+,analog
+all,6,C2-,analog
+all,7,V-,analog
+all,8,RIN,input
+all,9,ROUT,output
+all,10,nINVALID,output
+all,11,DIN,input
+all,12,FORCEON,input
+all,13,DOUT,analog
+all,14,GND,ground
+all,15,VCC,power-in
+all,16,nFORCEOFF,input

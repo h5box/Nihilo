@@ -72,6 +72,13 @@ if steps:
 
 # Another comment is no other device, and nothing begins anew.
 comes("same", edit(hw, "// A spark", "// The spark"))
+# Neither is a longer board with another limit; and what is told about the device is as the source has it now.
+for old, new in (("18mm x 40mm", "18mm x 44mm"), ("supply-current 20mA", "supply-current 25mA"), ("touched for 500ms", "touched for 600ms")):
+    same = comes("same", edit(hw, old, new))
+assert same["hello"]["scenarios"] == [{"name": "touched", "seconds": 0.6}], same["hello"]["scenarios"]
+if steps:
+    last = ask(do="step", seconds=0.01, volts=["V3V3"])
+    assert last == reference(), last
 
 # The source has a mistake: it is told where, and the last one that worked goes on.
 number = edit(hw, "rtx: Res(2k)", "rtx: Rez(2k)")
@@ -149,7 +156,7 @@ if len(sys.argv) > 3:
     assert set(some["page"]) == {"about"}, some
     assert looks.refused(do="page", blocks=["dance"])[0] == "T016"
     drawn = looks.ask(do="page")
-    assert set(drawn["page"]) == {"about", "words", "scene", "what", "own", "found"}, drawn["page"].keys()
+    assert set(drawn["page"]) == {"about", "words", "scene", "what", "own", "found", "report"}, drawn["page"].keys()
     assert drawn["page"]["about"] == some["page"]["about"] and drawn["page"]["about"]["name"] == "lever-tip" and "connect-src ws://127.0.0.1:" in text
     assert drawn["page"]["scene"]["models"][0]["routed"] and any(t.get("tried") for t in drawn["page"]["what"]["things"])
     request = urllib.request.Request(own + "module", headers={"Origin": "null"})

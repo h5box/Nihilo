@@ -1,0 +1,7 @@
+part,pad,name,kind
+all,1,SEL,input
+all,2,VDD,power-in
+all,3,GND,ground
+all,4,S1,analog
+all,5,D,analog
+all,6,S2,analog

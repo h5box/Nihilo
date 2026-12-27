@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,SN74AVC4T245 Dual-Bit Bus Transceiver with Configurable Voltage Translation and 3-State Outputs,-,-,-,-,1
+all,document,SCES576I,-,-,-,-,1
+all,revision,I,-,-,-,-,1
+all,date,February 2025,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/sn74avc4t245.pdf,-,-,-,-,-
+all,sha256,0e444348317dd91eacea721074488361cae2a74dbfa70ed1102191b9630e382e,-,-,-,-,-
+all,pages,46,-,-,-,-,-
+all,number,SN74AVC4T245PWR,TSSOP-16,-40C..85C,reel 2000,-,21
+all,number,SN74AVC4T245PW,TSSOP-16,-40C..85C,tube 90,-,21
+all,number,SN74AVC4T245PWT,TSSOP-16,-40C..85C,reel 250,-,22

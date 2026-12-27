@@ -1,0 +1,14 @@
+part,item,least,typical,most,condition,page
+CSTNE8M00G550000R0,frequency,-,8.000MHz,-,-,2
+all,load,-,-,-,-,-
+all,tolerance,-0.50%,-,0.50%,-,2
+all,stability,-0.20%,-,0.20%,-,2
+all,aging,-0.10%,-,0.10%,-,2
+CSTNE8M00G550000R0,esr,-,-,40ohm,-,2
+all,shunt,-,-,-,-,-
+all,drive,-,-,-,-,-
+all,turnover,-,-,-,-,-
+all,parabola,-,-,-,-,-
+all,capacitors,-,33pF,-,-,2
+CSTNE12M0G550000R0,frequency,-,12.000MHz,-,-,B2
+CSTNE12M0G550000R0,esr,-,-,30ohm,-,B2

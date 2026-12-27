@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,MAX3232 3-V to 5.5-V Multichannel RS-232 Line Driver and Receiver With ±15-kV ESD Protection,-,-,-,-,1
+all,document,SLLS410O,-,-,-,-,1
+all,revision,O,-,-,-,-,1
+all,date,JUNE 2021,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/max3232.pdf,-,-,-,-,-
+all,sha256,4f0d1020363c6d7381f4cd84f0ec92bfbe4d37b6a7a7f1d37c9a27b4dc4563f1,-,-,-,-,-
+all,pages,30,-,-,-,-,-
+all,number,MAX3232IPWR,TSSOP-16,-40C..85C,reel 2000,-,15
+all,number,MAX3232CPW,TSSOP-16,0C..70C,-,-,15
+all,number,MAX3232CPWR,TSSOP-16,0C..70C,reel 2000,-,15

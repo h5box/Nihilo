@@ -1,6 +1,6 @@
 // One engine for everything that is shown: a device with its board in its case, or a machine of many bodies that move. Millimetres,
-// z up. A frame is drawn only when something has changed; while nothing does, the picture is drawn again with other lights and laid
-// over itself, until its shadows are soft and its edges smooth.
+// z up. A frame is drawn only when something has changed; while nothing does, the picture is drawn again and laid over itself, until
+// its edges are smooth. The light is the same in both: what comes to rest gets finer, and neither brighter nor darker.
 
 import { BYTES, build, channels, faced, linear, mix, smooth, v3 } from "../view/bodies.js";
 import { filmMath, filmSolid } from "../solids.js";
@@ -8,9 +8,12 @@ import { ink, isDark, still } from "./kit/style.js";
 import { clamp } from "./kit/numbers.js";
 import { once } from "./kit/pack.js";
 
-/** Lights that throw a shadow each: a cluster for the lamp, the rest for the bright room around it. Fewer while things move. */
-const LAMPS = 6, LIGHTS = 16;
-const BUSY = [[3, 5], [2, 3], [1, 2]];
+/** Lights that throw a shadow each: the lamp, and directions from which the bright room shines. They stand still. */
+const ROOM = 6, LIGHTS = 1 + ROOM;
+/** How large the pictures of their shadows are drawn, as a share of the room for them: those of the room are only seen blurred. */
+const FINE = [1, 0.5];
+/** Milliseconds in which a picture gives way to a finer one, or the light to that from the other side. */
+const FADE_MS = 200;
 const ROUNDS = 24;
 const PATIENCE_MS = 1500;
 /** Between lid and base one sees a line even when they touch, millimetres. */
@@ -21,6 +24,8 @@ const MOVE_MS = 550;
 /** Half the angle of view, as a tangent. */
 const LENS = Math.tan((14 * Math.PI) / 180);
 const HOME = { turn: -0.42, tilt: 0.62 };
+/** Temperatures as colours: one hue, the hotter the darker. */
+export const WARM = ["#fdf0e6", "#fbc79b", "#f4853c", "#c2470d", "#6f2003"];
 const STILL_MS = 140;
 /** Of the picture of the shadows on the ground. */
 const TABLE_PIXELS = 256;
@@ -86,31 +91,41 @@ void main() { if (dot(spot, section.xyz) > section.w) discard; }`;
 const LIGHT = `
 const int LIGHTS = ${LIGHTS};
 uniform vec3 centre;
-uniform float radius, grain;
-uniform int lamps, count;
-uniform vec3 side[LIGHTS], over[LIGHTS], toward[LIGHTS], shine[LIGHTS];
+uniform float radius, grain, upward;
+uniform vec3 side[LIGHTS], over[LIGHTS], toward[LIGHTS];
+uniform float fine[LIGHTS];
 uniform highp sampler2DArrayShadow shades;
 
-/** What arrives at a surface; how much of the room and of the lamp it sees. */
-vec3 arriving(vec3 p, vec3 n, vec2 aside, out float room, out float lamp) {
+/** How much of a light gets to a point, from a few places around the one that belongs to it: a soft edge \`wide\` of the whole scene. */
+float open_to(int i, vec3 p, vec3 n, float slant, int count, float wide) {
   // From a little above the surface, so that it does not shade itself.
-  vec3 q = (p + n * grain * 1.6 - centre) / radius;
-  vec3 all = vec3(0.);
-  vec2 seen = vec2(0.), whole = vec2(1e-4);
-  for (int i = 0; i < LIGHTS; i++) {
-    if (i >= count) break;
+  vec3 q = (p + n * grain * 1.6 / fine[i] - centre) / radius;
+  vec3 at = vec3(dot(q, side[i]), dot(q, over[i]), -dot(q, toward[i])) * .5 + .5;
+  // The surface itself goes on beside the point, nearer to the light or farther from it.
+  vec2 slope = vec2(dot(n, side[i]), dot(n, over[i])) / max(slant, .2);
+  float all = 0.;
+  for (int k = 0; k < count; k++) {
+    float far = sqrt((float(k) + .5) / float(count)), turn = 2.39996 * float(k) + float(i);
+    vec2 aside = wide * far * vec2(cos(turn), sin(turn));
+    all += texture(shades, vec4((at.xy + aside) * fine[i], float(i), at.z + dot(slope, aside) - .0008));
+  }
+  return all / float(count);
+}
+
+/** What arrives at a surface; how much of the room and of the lamp it sees. */
+vec3 arriving(vec3 p, vec3 n, out float room, out float lamp) {
+  float straight = dot(n, toward[0]);
+  lamp = straight > 0. ? open_to(0, p, n, straight, 12, .011) : 0.;
+  float seen = 0., whole = 1e-4;
+  for (int i = 1; i < LIGHTS; i++) {
     float slant = dot(n, toward[i]);
     if (slant <= 0.) continue;
-    vec3 at = vec3(dot(q, side[i]), dot(q, over[i]), -dot(q, toward[i])) * .5 + .5;
-    float open = texture(shades, vec4(at.xy + aside, float(i), at.z - .0008));
-    all += shine[i] * slant * open;
-    vec2 which = i < lamps ? vec2(0., slant) : vec2(slant, 0.);
-    seen += which * open;
-    whole += which;
+    seen += slant * open_to(i, p, n, slant, 4, .03);
+    whole += slant;
   }
-  room = seen.x / whole.x;
-  lamp = seen.y / whole.y;
-  return all;
+  room = seen / whole;
+  // Half a sky of even light: what a surface gets of it depends on how far it looks up.
+  return .72 * vec3(1., .985, .955) * max(straight, 0.) * lamp + .72 * vec3(.94, .97, 1.) * (.25 + .25 * n.z * upward) * room;
 }
 `;
 
@@ -216,7 +231,7 @@ void main() {
   }
 
   float room, lamp;
-  vec3 light = arriving(spot, n, vec2(0.), room, lamp);
+  vec3 light = arriving(spot, n, room, lamp);
   float bright = dot(light, vec3(.3333));
   float slant = max(dot(n, toEye), 1e-3);
   // The mask of a board is a little matt, which keeps its colour deep.
@@ -268,14 +283,13 @@ in vec3 spot;
 out vec4 result;
 ${LIGHT}
 void main() {
-  // Soft from the start: it is seen all the time and drawn only once.
-  float all = 0.;
-  for (int i = 0; i < 12; i++) {
-    float room, lamp, far = sqrt((float(i) + .5) / 12.), turn = 2.4 * float(i);
-    arriving(spot, vec3(0., 0., 1.), .055 * far * vec2(cos(turn), sin(turn)), room, lamp);
-    all += .62 * room + .38 * lamp;
-  }
-  result = vec4(all / 12.);
+  float room = 0., lamp = 0.;
+  vec3 up = vec3(0., 0., 1.);
+  for (int i = 1; i < LIGHTS; i++) room += toward[i].z * open_to(i, spot, up, toward[i].z, 32, .06);
+  lamp = open_to(0, spot, up, toward[0].z, 32, .016);
+  float whole = 0.;
+  for (int i = 1; i < LIGHTS; i++) whole += toward[i].z;
+  result = vec4(.5 * room / whole + .5 * lamp);
 }`;
 const TABLE = `#version 300 es
 precision highp float;
@@ -283,6 +297,7 @@ in vec2 at;
 in vec3 spot;
 uniform sampler2D lit;
 uniform float dark, square;  // how far the lines are apart, or 0
+uniform float share;         // of the pixels of the canvas
 uniform vec3 line;
 out vec4 result;
 void main() {
@@ -291,7 +306,7 @@ void main() {
   float drawn = 0.;
   if (square > 0.) {
     vec2 g = spot.xy / square, w = fwidth(g), d = abs(fract(g - .5) - .5) / max(w, vec2(1e-6));
-    drawn = (1. - min(min(d.x, d.y), 1.)) * edge * .3 * (1. - smoothstep(.15, .6, max(w.x, w.y)));
+    drawn = (1. - min(min(d.x, d.y), 1.)) * edge * .3 * share * (1. - smoothstep(.15, .6, max(w.x, w.y)));
   }
   result = vec4(line * drawn, 0.) + vec4(0., 0., 0., shadow) * (1. - drawn);
   result.a = shadow + drawn * (1. - shadow);
@@ -322,12 +337,13 @@ void main() {
 
 const WHOLE = `#version 300 es
 void main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4. - 1., 0., 1.); }`;
-/** The picture itself, or the average of all pictures so far. */
+/** The picture itself, or the average of all pictures so far. It may have fewer pixels than the canvas. */
 const COPY = `#version 300 es
 precision highp float;
 uniform sampler2D picture;
+uniform vec2 size;
 out vec4 result;
-void main() { result = vec4(texelFetch(picture, ivec2(gl_FragCoord.xy), 0).rgb, 1.); }`;
+void main() { result = vec4(texture(picture, gl_FragCoord.xy / size).rgb, 1.); }`;
 /** The bodies that are chosen, alone, and a line around them. */
 const MASK = `#version 300 es
 precision highp float;
@@ -485,7 +501,7 @@ export class Scene {
    *  does something to it instead of turning the view, then `pulled(to)` and `left()`. */
   constructor(canvas, scene, tell) {
     Object.assign(this, { canvas, tell, poses: [], pressed: new Set(), screens: new Map(), lamps: new Map(), hidden: new Set(), apart: 0, apartTo: 0 });
-    Object.assign(this, { chosen: new Set(), alone: false, marks: new Map(), held: null, heat: 0, cut: null, busy: 0 });
+    Object.assign(this, { chosen: new Set(), alone: false, marks: new Map(), held: null, heat: null, traced: null, cut: null, busy: 0 });
     Object.assign(this, { frames: 0, scale: 1, pace: 16, round: 0, motions: new Map() });
     this.take_in(scene);
     this.eye = { ...HOME, near: 1, shift: [0, 0], aim: [0, 0, 0] };
@@ -523,6 +539,8 @@ export class Scene {
   swap(scene) {
     this.take_in(scene);
     this.chosen.clear(), this.hidden.clear(), this.screens.clear(), this.lamps.clear();
+    // They belong to the boards that are gone.
+    this.heat = this.traced = null;
     this.frame_ = this.framing();
     if (this.gl) this.start();
   }
@@ -549,23 +567,23 @@ export class Scene {
     for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i);
     this.empty = gl.createVertexArray();
     this.shadeSize = this.canvas.clientWidth < 600 ? 768 : 1024;
-    // The lights of a still picture change from round to round, those of a moving one stay.
-    this.shades = [this.shadeMaps(), this.shadeMaps()];
+    this.shades = this.shadeMaps();
     this.target = gl.createFramebuffer();
-    this.boards = this.scene.boards.map((b) => ({ top: this.photo(b.model.board.top), bottom: this.photo(b.model.board.bottom), states: this.texture(gl.NEAREST) }));
+    this.boards = this.scene.boards.map((b) => ({ sides: [this.photo(b.model.board.top), this.photo(b.model.board.bottom)], states: this.texture(gl.NEAREST), warmth: this.texture(gl.LINEAR) }));
     this.blank = this.texture(gl.NEAREST);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     for (const s of this.screens.values()) this.paint(s);
+    if (this.heat) this.warm(this.heat.board, this.heat);
     this.table = this.texture(gl.LINEAR);
     gl.texStorage2D(gl.TEXTURE_2D, 1, this.fine, TABLE_PIXELS, TABLE_PIXELS);
-    [this.canvasSize, this.frame, this.layers, this.pictureLayers] = [null, {}, [], []];
+    [this.size, this.frame, this.layers, this.pictureLayers, this.before_] = [null, {}, [], [], null];
     this.states();
     this.unlit();
   }
 
   /** Something has moved: all shadows are wrong. */
   unlit() {
-    [this.baked, this.tableRounds, this.lots_, this.extent_] = [null, 0, null, null];
+    [this.baked, this.lots_, this.extent_] = [false, null, null];
     this.redraw();
   }
 
@@ -587,23 +605,77 @@ export class Scene {
     return t;
   }
 
-  /** The picture of one side of a board. */
+  /** The picture of one side of a board: `{ texture, picture }`, the picture once it is there. */
   photo(address) {
-    const gl = this.gl, t = this.texture(gl.LINEAR);
+    const gl = this.gl, t = this.texture(gl.LINEAR), out = { texture: t, picture: null };
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([20, 80, 50, 255]));
     const picture = new Image();
     picture.src = address;
     picture.decode().then(() => {
       if (this.gl !== gl || gl.isContextLost()) return;
-      gl.bindTexture(gl.TEXTURE_2D, t);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, picture);
-      gl.generateMipmap(gl.TEXTURE_2D);
+      out.picture = picture;
+      this.develop(t, picture);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       const sharp = gl.getExtension("EXT_texture_filter_anisotropic");
       if (sharp) gl.texParameteri(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+      if (this.traced) this.trace(...this.traced);
       this.redraw();
     });
-    return t;
+    return out;
+  }
+  develop(texture, picture) {
+    const { gl } = this;
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, picture);
+    gl.generateMipmap(gl.TEXTURE_2D);
+  }
+  /** Shows the copper of one net on both sides of a board and dims the rest; `net` null: nothing of the kind. */
+  trace(board, net) {
+    const was = this.traced;
+    this.traced = net === null ? null : [board, net];
+    if (!this.gl) return;
+    if (was && (net === null || was[0] !== board)) this.boards[was[0]]?.sides?.forEach((s) => s.picture && this.develop(s.texture, s.picture));
+    const { copper, board: b } = this.scene.boards[board]?.model ?? {};
+    if (net === null || !copper) return this.redraw();
+    this.boards[board].sides.forEach(({ texture, picture }, side) => {
+      if (!picture) return;
+      const canvas = Object.assign(document.createElement("canvas"), { width: picture.width, height: picture.height }), c = canvas.getContext("2d"), scale = picture.width / (b.width + 2 * b.margin);
+      c.drawImage(picture, 0, 0);
+      c.fillStyle = "#0b0d10a8";
+      c.fillRect(0, 0, canvas.width, canvas.height);
+      // The lower side is seen from below.
+      side ? c.setTransform(-scale, 0, 0, -scale, (b.width + b.margin) * scale, (b.height + b.margin) * scale) : c.setTransform(scale, 0, 0, -scale, b.margin * scale, (b.height + b.margin) * scale);
+      c.lineCap = "round";
+      const last = b.layers - 1, own = side ? last : 0, inside = (layer) => layer !== 0 && layer !== last;
+      for (const [, layer, wide, ax, ay, bx, by] of copper.tracks.filter((x) => x[0] === net && (x[1] === own || inside(x[1])))) {
+        // Copper inside the board is seen from both sides, dashed.
+        c.setLineDash(inside(layer) ? [2 * wide + 0.3, 2 * wide + 0.3] : []);
+        c.strokeStyle = "#ffd34d", c.lineWidth = Math.max(wide, 0.15);
+        c.beginPath(), c.moveTo(ax, ay), c.lineTo(bx, by), c.stroke();
+      }
+      c.setLineDash([]);
+      c.fillStyle = "#ffd34d";
+      for (const [, , x, y, w, h, turn] of copper.pads.filter((x) => x[0] === net && (x[1] === side || x[1] === 2))) {
+        c.save(), c.translate(x, y), c.rotate((turn * Math.PI) / 180), c.fillRect(-w / 2, -h / 2, w, h), c.restore();
+      }
+      for (const [, x, y, wide] of copper.vias.filter((x) => x[0] === net)) c.beginPath(), c.arc(x, y, wide / 2, 0, 7), c.fill();
+      this.develop(texture, canvas);
+    });
+    this.redraw();
+  }
+  /** Temperatures of a board in the colours of `WARM`, 0 to 255: `{ columns, rows, cells, parts }`; null: none. */
+  warm(board, what) {
+    this.heat = what && { board, ...what };
+    const { gl } = this;
+    if (!gl) return;
+    if (what) {
+      gl.bindTexture(gl.TEXTURE_2D, this.boards[board].warmth);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, what.columns, what.rows, 0, gl.RED, gl.UNSIGNED_BYTE, what.cells);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    }
+    this.states();
+    this.freshen();
   }
 
   // --- what is where
@@ -644,7 +716,7 @@ export class Scene {
     this.scene.links.forEach((l, i) => {
       if (l.parent == null || !this.apart) return out.push([0, 0, 0]);
       const way = v3.add(where[i], where[l.parent], -1), far = Math.hypot(...way);
-      const by = this.apart * 0.55 * (this.middles[i].reach + this.middles[l.parent].reach) * 0.5;
+      const by = this.apart * 0.8 * (this.middles[i].reach + this.middles[l.parent].reach);
       out.push(far > 1e-6 ? v3.add(out[l.parent], way, by / far) : out[l.parent]);
     });
     return { offs: out, where };
@@ -781,7 +853,7 @@ export class Scene {
   }
 
   /** Bodies that are looked at; `alone`: the others fade. */
-  choose(ids, alone = false) { (this.chosen = new Set(ids)), (this.alone = alone), ([this.lots_, this.baked, this.tableRounds] = [null, null, 0]), this.freshen(); }
+  choose(ids, alone = false) { (this.chosen = new Set(ids)), (this.alone = alone), ([this.lots_, this.baked] = [null, false]), this.freshen(); }
   hide(ids, yes) { for (const i of ids) yes ? this.hidden.add(i) : this.hidden.delete(i); this.unlit(); }
   /** Links with a colour over their own: `[red, green, blue, how much]`. */
   tell_(marks) { (this.marks = marks), (this.lots_ = null), this.freshen(); }
@@ -835,6 +907,7 @@ export class Scene {
     this.scene.boards.forEach((b, board) => {
       const count = Math.max(1, b.parts), data = new Uint8Array(4 * count);
       for (const l of this.lamps.values()) if (l.board === board) for (let k = 0; k < 3; k++) data[4 * l.part + k] = Math.min(255, data[4 * l.part + k] + 255 * l.hue[k]);
+      if (this.heat?.board === board) this.heat.parts.forEach((v, i) => (data[4 * i + 3] = v));
       gl.bindTexture(gl.TEXTURE_2D, this.boards[board].states);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, count, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
     });
@@ -849,12 +922,12 @@ export class Scene {
   }
   reset() { this.look({ ...HOME, near: 1, shift: [0, 0], aim: [0, 0, 0] }); }
   /** Goes to some bodies, near enough to see them well. */
-  focus(ids) {
+  focus(ids, from = {}) {
     const [low, high] = [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]], wanted = new Set(ids);
     for (const lot of this.lots()) for (const b of lot.bodies) if (wanted.has(b.id)) this.box(lot, b, low, high);
     if (low[0] > high[0]) return;
     const { centre, far } = this.frame_, radius = Math.hypot(...low.map((v, k) => high[k] - v)) / 2;
-    this.look({ aim: low.map((v, k) => (v + high[k]) / 2 - centre[k] - this.walked[k]), shift: [0, 0], near: clamp((1.9 * radius) / LENS / far, 0.02, 1) });
+    this.look({ ...from, aim: low.map((v, k) => (v + high[k]) / 2 - centre[k] - this.walked[k]), shift: [0, 0], near: clamp((1.9 * radius) / LENS / far, 0.02, 1) });
   }
   zoom(by) { this.motions.delete("eye"); this.eye = { ...this.eye, near: clamp(this.eye.near * by, 0.02, 2.6) }; this.redraw(); }
 
@@ -887,37 +960,43 @@ export class Scene {
       if (!this.gl || this.gl.isContextLost()) return;
       for (const step of [...this.motions.values()]) step(now);
       const moving = this.motions.size > 0 || performance.now() - this.changed < STILL_MS;
+      // From below everything is lit from the other side, and coarse shadows are for what moves.
+      const coarse = moving && !!this.busy;
+      if (this.rig && (this.rig.below !== this.below() || (this.rig.coarse && !coarse))) (this.baked = false), this.leave(), (this.size = null);
       this.fit(moving, now);
       if (moving) this.unhurried = 0;
       else this.unhurried ||= performance.now();
-      this.draw(this.round++, moving);
+      this.draw(this.round++, coarse);
       clearTimeout(this.rest);
       if (this.motions.size) this.redraw();
       else if (moving) this.rest = setTimeout(() => this.tick(), STILL_MS);
-      else if (this.round < ROUNDS && performance.now() - this.unhurried < PATIENCE_MS) this.tick();
+      else if (this.before_ || (this.round < ROUNDS && performance.now() - this.unhurried < PATIENCE_MS)) this.tick();
     });
   }
 
-  /** As many pixels and lights as the machine can draw while things move, all of them as soon as they rest. */
+  /** As many pixels as the machine can draw while things move, and coarser shadows if that is not enough; all of them as soon as they rest. */
   fit(moving, now) {
     const { canvas } = this;
     if (moving) {
       const gap = now - (this.before ?? now);
       if (gap > 0 && gap < 400) this.pace = mix(this.pace, gap, 0.15);
       if (now - (this.judged ?? 0) > 400) {
-        if (this.pace > 30) (this.judged = now), this.busy < BUSY.length - 1 && this.scale < 0.75 ? this.busy++ : (this.scale = Math.max(this.scale * 0.82, 0.35));
+        if (this.pace > 30) (this.judged = now), !this.busy && this.scale < 0.6 ? (this.busy = 1) : (this.scale = Math.max(this.scale * 0.82, 0.35));
         else if (this.pace < 18 && this.scale < 1) (this.judged = now), (this.scale = Math.min(this.scale * 1.06, 1));
       }
       this.before = now;
     } else this.before = undefined;
-    const dense = Math.min(devicePixelRatio || 1, 2) * (moving ? this.scale : 1);
-    const size = [canvas.clientWidth, canvas.clientHeight].map((v) => Math.max(Math.round(v * dense), 1));
-    if (String(size) === String(this.canvasSize)) return;
-    [canvas.width, canvas.height] = this.canvasSize = size;
+    const dense = Math.min(devicePixelRatio || 1, 2), sized = (share) => [canvas.clientWidth, canvas.clientHeight].map((v) => Math.max(Math.round(v * dense * share), 1));
+    const [whole, size] = [sized(1), sized(moving ? this.scale : 1)];
+    if (String(whole) !== String([canvas.width, canvas.height])) [canvas.width, canvas.height] = whole;
+    if (String(size) === String(this.size)) return;
+    // The coarse picture gives way slowly.
+    if (!moving && this.size) this.leave();
+    this.size = size;
     this.round = 0;
     const { gl } = this;
     for (const r of this.layers) gl.deleteRenderbuffer(r);
-    for (const t of this.pictureLayers) gl.deleteTexture(t);
+    for (const t of this.pictureLayers) if (t !== this.before_?.picture) gl.deleteTexture(t);
     for (const f of Object.values(this.frame)) gl.deleteFramebuffer(f);
     const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES));
     const layer = (format) => { const r = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, format, ...size); return r; };
@@ -933,15 +1012,23 @@ export class Scene {
     [this.layers, this.pictureLayers] = [[colours, depths], [fresh, sum, mask]];
   }
 
+  /** What is on the canvas now stays below the next pictures for a moment. */
+  leave() {
+    if (!this.sum || still.matches) return;
+    if (this.before_) this.gl.deleteTexture(this.before_.picture);
+    this.before_ = { picture: this.sum, begin: performance.now() };
+  }
+
+  below() { return this.eye.tilt < -0.06; }
   accent() { return channels(ink("mark")); }
 
   /** One picture; from the second round on it is laid over those before. */
-  draw(round, moving) {
+  draw(round, coarse = false) {
     const { gl, canvas, programs } = this;
     this.frames++;
-    const [w, h] = [canvas.width, canvas.height], section = this.section();
+    const [w, h] = this.size, section = this.section();
     const lens = this.lens([((halton(round, 2) - 0.5) / w) * 2, ((halton(round, 3) - 0.5) / h) * 2]);
-    this.light(round, this.eye.tilt < -0.06, moving, section);
+    this.light(this.below(), coarse, section);
 
     const bind = (unit, target, texture) => (gl.activeTexture(gl.TEXTURE0 + unit), gl.bindTexture(target, texture), unit);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.frame.scene);
@@ -963,6 +1050,8 @@ export class Scene {
       gl.uniform1f(at("reach"), this.rig.reach);
       gl.uniform1i(at("lit"), bind(1, gl.TEXTURE_2D, this.table));
       gl.uniform1f(at("dark"), Number(ink("shadow")) * clamp((this.eye.tilt + 0.06) * 6, 0, 1));
+      // A line of a coarse picture is wider than a pixel of the canvas, and so much paler.
+      gl.uniform1f(at("share"), w / canvas.width);
       gl.uniform1f(at("square"), this.scene.links.length > 1 ? this.square() : 0);
       gl.uniform3fv(at("line"), channels(ink("lines")));
       gl.enable(gl.BLEND);
@@ -978,7 +1067,8 @@ export class Scene {
     gl.uniformMatrix4fv(at("lens"), false, lens.matrix);
     gl.uniform3fv(at("eye"), lens.eye);
     gl.uniform1f(at("way"), this.rig.below ? -1 : 1);
-    gl.uniform1f(at("heat"), this.heat);
+    gl.uniform1f(at("heat"), this.heat ? 1 : 0);
+    gl.uniform3fv(at("ramp"), WARM.flatMap((c) => channels(c).map(linear)));
     gl.uniform4fv(at("section"), section);
     gl.uniform1i(at("open_"), this.cut ? 1 : 0);
     const glows = this.glows();
@@ -996,7 +1086,7 @@ export class Scene {
       const b = this.scene.boards[board]?.model.board, own = this.boards[board];
       gl.uniform4f(at("board"), b?.width ?? 1, b?.height ?? 1, b?.margin ?? 0, b?.corner ?? 0);
       gl.uniform3fv(at("metal"), (b?.metal ?? [0, 0, 0]).map((v) => linear(v / 255)));
-      for (const [unit, name, texture] of [[1, "topSide", own?.top], [2, "bottomSide", own?.bottom], [3, "warmth", null], [4, "parts", own?.states]]) gl.uniform1i(at(name), bind(unit, gl.TEXTURE_2D, texture ?? this.blank));
+      for (const [unit, name, texture] of [[1, "topSide", own?.sides[0].texture], [2, "bottomSide", own?.sides[1].texture], [3, "warmth", this.heat ? own?.warmth : null], [4, "parts", own?.states]]) gl.uniform1i(at(name), bind(unit, gl.TEXTURE_2D, texture ?? this.blank));
     };
     this.each(at, (lot) => lot.here === 1, dress);
     if (this.alone) {
@@ -1024,12 +1114,28 @@ export class Scene {
     gl.useProgram(programs.copy.p);
     gl.bindVertexArray(this.empty);
     gl.uniform1i(programs.copy.at("picture"), 1);
+    gl.uniform2f(programs.copy.at("size"), w, h);
     bind(1, gl.TEXTURE_2D, this.fresh);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.frame.sum);
     this.average(round, () => gl.drawArrays(gl.TRIANGLES, 0, 3));
     bind(1, gl.TEXTURE_2D, this.sum);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.uniform2f(programs.copy.at("size"), canvas.width, canvas.height);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (!this.before_) return;
+    const left = 1 - (performance.now() - this.before_.begin) / FADE_MS;
+    if (left > 0) {
+      bind(1, gl.TEXTURE_2D, this.before_.picture);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
+      gl.blendColor(0, 0, 0, smooth(left));
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.disable(gl.BLEND);
+    } else {
+      gl.deleteTexture(this.before_.picture);
+      this.before_ = null;
+    }
   }
 
   /** The squares on the ground are 1, 2 or 5 times a power of ten wide. */
@@ -1058,48 +1164,46 @@ export class Scene {
     }
   }
 
-  /** The lights of a round and what they cannot reach. */
-  light(round, below, moving, section) {
-    const { gl } = this, [lamps, rest] = moving ? BUSY[this.busy] : [LAMPS, LIGHTS - LAMPS];
-    if (this.rig?.below !== below || this.rig.count !== lamps + rest) [this.baked, this.tableRounds] = [null, 0];
+  /** The lights and what they cannot reach: worked out again when a body has moved, not when only the eye has. */
+  light(below, coarse, section) {
+    const { gl } = this;
+    if (this.rig && this.rig.below !== below) this.baked = false;
+    if (this.baked) return;
+    this.baked = true;
     const box = this.extent(), radius = box.radius * 1.04, floor = this.goes >= 0 || this.scene.links.length > 1 ? Math.min(0, box.low[2]) : box.low[2];
-    this.rig = { ...lights(below, round, lamps, rest), below, radius, centre: box.centre, reach: 3.4 * radius, table: [box.centre[0], box.centre[1], floor - 0.02] };
-    this.rig.shades = this.shades[round ? 1 : 0];
-    if (round || !this.baked) {
-      const { p, at } = this.programs.shade;
-      gl.useProgram(p);
-      gl.bindVertexArray(this.bodies);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, this.target);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0);
-      gl.viewport(0, 0, this.shadeSize, this.shadeSize);
-      gl.enable(gl.DEPTH_TEST);
-      gl.enable(gl.POLYGON_OFFSET_FILL);
-      gl.polygonOffset(1.5, 3);
-      gl.uniform3fv(at("centre"), box.centre);
-      gl.uniform1f(at("radius"), radius);
-      gl.uniform4fv(at("section"), section);
-      for (let i = 0; i < this.rig.count; i++) {
-        gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, this.rig.shades, 0, i);
-        gl.clear(gl.DEPTH_BUFFER_BIT);
-        for (const name of ["side", "over", "toward"]) gl.uniform3fv(at(name), this.rig[name][i]);
-        this.each(at, (lot) => lot.here === 1);
-      }
-      gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, null, 0, 0);
-      gl.disable(gl.POLYGON_OFFSET_FILL);
-      if (!round) this.baked = true;
+    this.rig = { ...lights(below, coarse ? 0.8 : 1), below, coarse, radius, centre: box.centre, reach: 3.4 * radius, table: [box.centre[0], box.centre[1], floor - 0.02] };
+    const { p, at } = this.programs.shade;
+    gl.useProgram(p);
+    gl.bindVertexArray(this.bodies);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.target);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0);
+    gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.POLYGON_OFFSET_FILL);
+    gl.polygonOffset(1.5, 3);
+    gl.uniform3fv(at("centre"), box.centre);
+    gl.uniform1f(at("radius"), radius);
+    gl.uniform4fv(at("section"), section);
+    for (let i = 0; i < LIGHTS; i++) {
+      gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, this.shades, 0, i);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.viewport(0, 0, this.shadeSize * this.rig.fine[i], this.shadeSize * this.rig.fine[i]);
+      for (const name of ["side", "over", "toward"]) gl.uniform3fv(at(name), this.rig[name][i]);
+      this.each(at, (lot) => lot.here === 1);
     }
-    if (below || this.tableRounds > round) return;
-    const { at } = this.programs.tableLight;
+    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, null, 0, 0);
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    if (below) return;
+    const { at: on } = this.programs.tableLight;
     this.lit(this.programs.tableLight);
     gl.bindVertexArray(this.empty);
-    gl.uniform1i(at("flat_"), 1);
-    gl.uniform3fv(at("middle"), this.rig.table);
-    gl.uniform1f(at("reach"), this.rig.reach);
+    gl.uniform1i(on("flat_"), 1);
+    gl.uniform3fv(on("middle"), this.rig.table);
+    gl.uniform1f(on("reach"), this.rig.reach);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.target);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.table, 0);
     gl.viewport(0, 0, TABLE_PIXELS, TABLE_PIXELS);
     gl.disable(gl.DEPTH_TEST);
-    this.average(this.tableRounds++, () => gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4));
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
   /** Starts a program that knows the lights. */
@@ -1109,11 +1213,11 @@ export class Scene {
     gl.uniform3fv(at("centre"), rig.centre);
     gl.uniform1f(at("radius"), rig.radius);
     gl.uniform1f(at("grain"), (2 * rig.radius) / this.shadeSize);
-    gl.uniform1i(at("lamps"), rig.lamps);
-    gl.uniform1i(at("count"), rig.count);
-    for (const name of ["side", "over", "toward", "shine"]) gl.uniform3fv(at(name), rig[name].flat());
+    gl.uniform1f(at("upward"), rig.below ? -1 : 1);
+    gl.uniform1fv(at("fine"), rig.fine);
+    for (const name of ["side", "over", "toward"]) gl.uniform3fv(at(name), rig[name].flat());
     gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, rig.shades);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.shades);
     gl.uniform1i(at("shades"), 0);
   }
 
@@ -1322,32 +1426,17 @@ function halton(i, base) {
   return (r + 0.5) % 1;
 }
 
-/** The lamp and the room, or their mirror image for a look from below. Every
- *  round has them in other places of the same bright area. */
-function lights(below, round, lamps, rest) {
-  const rig = { side: [], over: [], toward: [], shine: [] };
-  const add = (d, strength, tint) => {
-    const toward = v3.unit(below ? [d[0], d[1], -d[2]] : d);
-    const side = v3.unit(v3.cross(Math.abs(toward[2]) > 0.95 ? [0, 1, 0] : [0, 0, 1], toward));
-    rig.side.push(side);
-    rig.over.push(v3.cross(toward, side));
-    rig.toward.push(toward);
-    rig.shine.push(tint.map((v) => v * strength));
+/** The lamp and the room, or their mirror image for a look from below. `less`: how much of the room for their shadows is used. */
+function lights(below, less) {
+  const rig = { side: [], over: [], toward: [], fine: [] };
+  const add = (d, fine) => {
+    const toward = v3.unit(below ? [d[0], d[1], -d[2]] : d), side = v3.unit(v3.cross(Math.abs(toward[2]) > 0.95 ? [0, 1, 0] : [0, 0, 1], toward));
+    rig.side.push(side), rig.over.push(v3.cross(toward, side)), rig.toward.push(toward), rig.fine.push(fine * less);
   };
-  const lamp = v3.unit([-0.5, -0.42, 1]);
-  const a = v3.unit(v3.cross([0, 0, 1], lamp));
-  const b = v3.cross(lamp, a);
-  for (let i = 0; i < lamps; i++) {
-    const [angle, wide] = [2.39996 * i + 1.9 * round, 0.13 * Math.sqrt((i + halton(round, 2)) / lamps)];
-    add(v3.add(v3.add(lamp, a, wide * Math.cos(angle)), b, wide * Math.sin(angle)), 0.72 / lamps, [1, 0.985, 0.955]);
+  add([-0.5, -0.42, 1], FINE[0]);
+  for (let i = 0; i < ROOM; i++) {
+    const z = 0.12 + (0.86 * (i + 0.5)) / ROOM, [angle, flat] = [2.39996 * i + 0.7, Math.sqrt(1 - z * z)];
+    add([flat * Math.cos(angle), flat * Math.sin(angle), z], FINE[1]);
   }
-  for (let i = 0; i < rest; i++) {
-    const z = 0.04 + (0.95 * (i + halton(round, 3))) / rest;
-    const [angle, flat] = [2.39996 * i + 0.7 + 2.1 * round, Math.sqrt(1 - z * z)];
-    add([flat * Math.cos(angle), flat * Math.sin(angle), z], 0.72 / rest, [0.94, 0.97, 1]);
-  }
-  // The shader has room for more than are there.
-  for (const all of [rig.side, rig.over, rig.toward, rig.shine]) while (all.length < LIGHTS) all.push([0, 0, 0]);
-  return { ...rig, lamps, count: lamps + rest };
+  return rig;
 }
-

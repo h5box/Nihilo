@@ -1,0 +1,40 @@
+part,item,least,typical,most,condition,page
+all,drivers,-,1x,-,-,1
+all,receivers,-,1x,-,-,1
+all,data_rate,150kbit/s,250kbit/s,-,-,7
+all,driver_swing,5V,5.4V,-,-,7
+all,driver_short,-,35mA,60mA,-,7
+all,receiver_rise,-,1.6V,2.4V,vcc=3.3V,8
+all,receiver_fall,0.6V,1.1V,-,vcc=3.3V,8
+all,receiver_ohms,3kohm,5kohm,7kohm,-,8
+all,pump_capacitor,-,0.1uF,-,vcc=3V..3.6V,17
+all,supply_current,-,0.3mA,1mA,-,6
+all,shutdown_current,-,1uA,10uA,-,6
+all,input_high,2V,-,-,pin=DIN vcc=3.3V,6
+all,input_high,2V,-,-,pin=nFORCEOFF vcc=3.3V,6
+all,input_high,2V,-,-,pin=FORCEON vcc=3.3V,6
+all,input_high,2V,-,-,pin=nEN vcc=3.3V,6
+all,input_high,2.4V,-,-,pin=DIN vcc=5V,6
+all,input_high,2.4V,-,-,pin=nFORCEOFF vcc=5V,6
+all,input_high,2.4V,-,-,pin=FORCEON vcc=5V,6
+all,input_high,2.4V,-,-,pin=nEN vcc=5V,6
+all,input_low,-,-,0.8V,pin=DIN vcc=-,6
+all,input_low,-,-,0.8V,pin=nFORCEOFF vcc=-,6
+all,input_low,-,-,0.8V,pin=FORCEON vcc=-,6
+all,input_low,-,-,0.8V,pin=nEN vcc=-,6
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,-,-,-,-
+all,input_pull,-,-,-,-,-
+all,input_current,-,0.01uA,1uA,pin=nFORCEOFF,6
+all,input_current,-,0.01uA,1uA,pin=FORCEON,6
+all,input_current,-,0.01uA,1uA,pin=nEN,6
+all,input_current,-,0.01uA,1uA,pin=DIN,7
+all,theta_jb,-,57.2C/W,-,-,6
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,5
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,VCC,-,pin=ROUT,5
+all,counts_from,-,VCC,-,pin=nINVALID,5

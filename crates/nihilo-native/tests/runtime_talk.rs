@@ -134,6 +134,31 @@ fn a_series_resistor_is_no_obstacle_until_it_is_slow() {
     assert_ne!(of(&heard, "b"), ["heard 55"]);
 }
 
+/// A hundred resistors in a row are one of a hundred times as much, as the plugs of sixty boards on one cable are.
+#[test]
+fn a_wire_may_have_any_number_of_nets() {
+    let pair = PAIR.replace("@A", "1000000baud").replace("@B", "1000000baud");
+    let end = "b.RX -- c: Cap(100pF) -- GND";
+    let nets: String = (1..100).map(|i| format!("net N{i}\n")).collect();
+    let at = |i: usize| {
+        if i == 0 {
+            "a.TX".into()
+        } else if i == 100 {
+            "b.RX".into()
+        } else {
+            format!("N{i}")
+        }
+    };
+    // 2 kohm and 100 pF are far below a bit of 1 us, 100 kohm are ten of them.
+    for (ohms, passes) in [(20, true), (1000, false)] {
+        let row: String = (0..100).map(|i| format!("{} -- r{i}: Res({ohms}ohm) -- {}\n", at(i), at(i + 1))).collect();
+        let one = format!("a.TX -- r: Res({}ohm) -- b.RX\n", 100 * ohms);
+        let [many, one] =
+            [(&nets, row), (&String::new(), one)].map(|(nets, wires)| play(nets, &format!("{pair}\n{wires}{end}"), "at 1ms send a \"U\""));
+        assert_eq!((many.get("b"), of(&many, "b") == ["heard 55"]), (one.get("b"), passes));
+    }
+}
+
 #[test]
 fn a_receiver_at_another_rate_hears_something_else() {
     let at = |own: &str| of(&serial("100000baud", &format!("100000baud, own: {own}"), CROSSED, "at 1ms send a \"Uz\""), "b");
@@ -953,6 +978,36 @@ fn a_part_knows_the_current_through_its_elements() {
         close(diode, 1e-12 * ((volts / 0.0256926).exp() - 1.0), 2.5e-3);
         close(r + coil + diode, (5.0 - volts) / 100.05, 1e-5);
         close(coil, volts * siemens, 1e-2);
+    }
+}
+
+/// A part with both ends of its elements on ground, as when a pin touches the one beside it: a source pushes u / R through itself, and nothing
+/// goes through the others. The run ended with S021.
+#[test]
+fn what_flows_with_both_ends_on_ground() {
+    let source = |ends: &str| {
+        format!(
+            "{HEAD}device Shorted {{\n net GND ground\n net N1\n net N2\n N1 -- a: TestPoint\n N2 -- b: TestPoint\n harness {{\n m: Push\n m.GND -- GND\n{ends}\n }}\n}}\n\
+             scenario it for 5ms {{ at 4ms set m.look 1 }}\n"
+        )
+    };
+    let amps = |ends: &str| {
+        let p = fake::project(&source(ends));
+        let d = fake::compile(&p);
+        let full = nihilo_native::build(&p, &d).unwrap();
+        let small = nihilo_native::small::build(&p, &d, &nihilo_native::build_firmware(&p, &d).unwrap()).unwrap();
+        [full, small].map(|image| {
+            let notes = notes(&fake::run(&image, &d, "it"));
+            notes["m"][0].split(' ').filter_map(|w| w.parse().ok()).collect::<Vec<f64>>()
+        })
+    };
+    for shorted in amps("m.P -- GND\nm.N -- GND") {
+        assert_eq!(shorted[..3], [-2.0 / 4.0, 0.0, 0.0]);
+        assert!(shorted[3].abs() < 1e-20, "{shorted:?}");
+    }
+    // One end is as good as the other, and loose ends have a voltage.
+    for loose in amps("m.P -- N1\nm.N -- GND") {
+        assert!(loose[1] > 0.0 && (loose.iter().sum::<f64>()).abs() < 1e-3 * loose[1], "{loose:?}");
     }
 }
 

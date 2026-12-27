@@ -387,8 +387,8 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 
 - `nihilo sim --live` keeps pace with the clock as well as the computer allows. Its ports have no DTR and RTS, and on Windows every program of that
   computer can connect to them.
-- The page that `nihilo dev` serves has a simulation of its own. When that is another one it goes through all that was done since it was opened, at its own pace and without leaving anything out: after ten minutes with the page that takes
-  about as long as ten minutes take it, and the page stands still until then. The simulation behind the wire is there within seconds.
+- The page that `nihilo dev` serves has a simulation of its own. When that is another one it goes through all that was done since it was opened, if that takes no more than a second. Otherwise it
+  begins at 0 and says so: what was moved stands where it stood, but what the device had learnt or counted is gone, the curves begin anew, and text that was sent is not sent again.
 - `nihilo dev` says once a second how well it keeps pace, and a large machine in full does not: what it falls behind is lost to the clock,
   never to the device. By steps the answers are those of `nihilo step` as long as one guest alone does things; what another does to the device takes
   effect when it arrives, and that is another moment each time. Nothing on the wire is encrypted, and the word in the address is all that keeps others out
@@ -419,6 +419,10 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   That a supply gives as much charge as is taken from it is computed so in the small form, but no run checks it by itself: only tests do.
   Of the outputs of a controller the number of edges is compared (by 2 they may differ, for the last pulse), not their order. Of the frames of a bus nobody knows
   which bytes are numbers: a state that a program tells as a number may be off by 1 behind a reading that is another one, and nobody says so.
+- `nh_servo`, the bus servo STS3215 for watching, has the motor, the position loop and the protection of its package and leaves out its wire: a goal acts from the moment at which its
+  packet has come. As the hub of `examples/arm6` orders it, with a third of its supply, from 11 V to 12.6 V, up to 1.2 N m and 40 °C, it was 0.07 degrees off the whole servo at the worst moment
+  of three runs, less than a step of its encoder; with all of its supply 0.7 degrees. That is how near it is to our model of the servo, not to one on a table: what that leaves out is
+  left out here too. `examples/arm6/hub/servo.json` says between what it was tried, and `nh_servo_believable` says no before its first goal, since its supply was gone and while it is hot.
 - `nihilo demo` makes a page of whatever has a small form: no machines, one device at a time. It says when a supply, a plug, the
   air or anything that one sets leaves the range in which its simplified circuit was held against the whole one, when that differs in a scenario,
   and when nobody has held it. Each is watched on its own: values that were all tried, but never together, are not told. The light, the table and the timbre of a
@@ -433,10 +437,6 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   supply above 27 V does, calibration, limits of the angle, and every fault but silence and too little voltage. Between which volts, speeds, torques and temperatures it was that near stands in `examples/joint24/watched.json`,
   and `believable` says no while it is warm, asleep or without enough supply.
   Such numbers exist for `joint24` alone, and a test makes them, not yet a command.
-- `nh_servo`, the bus servo STS3215 for watching, has the motor, the position loop and the protection of its package and leaves out its wire: a goal acts from the moment at which its
-  packet has come. As the hub of `examples/arm6` orders it, with a third of its supply, from 11 V to 12.6 V, up to 1.2 N m and 40 °C, it was 0.07 degrees off the whole servo at the worst moment
-  of three runs, less than a step of its encoder; with all of its supply 0.7 degrees. That is how near it is to our model of the servo, not to one on a table: what that leaves out is
-  left out here too. `examples/arm6/hub/servo.json` says between what it was tried, and `nh_servo_believable` says no before its first goal, since its supply was gone and while it is hot.
 - `nihilo replay` explains a difference by one number, one bad joint or one bridge, not by two defects at once or a damaged part. What the firmware
   does not note it cannot see.
 - `nihilo diff` compares sources, not layouts, and of firmware only the number of lines unless told `--measured`.

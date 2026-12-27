@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,MAX232 Dual EIA-232 Drivers and Receivers,-,-,-,-,1
+all,document,?,-,-,-,-,1
+all,revision,N,-,-,-,-,1
+all,date,February 2024,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/max232.pdf,-,-,-,-,-
+all,sha256,47d45fefa0db5981246ce9e8cc336cbb19ba1b369b09e4335bc75ded732d0345,-,-,-,-,-
+all,pages,27,-,-,-,-,-
+all,number,MAX232DR,SOIC-16,0C..70C,reel 2500,-,13
+all,number,MAX232IDR,SOIC-16,-40C..85C,reel 2500,-,13
+all,number,MAX232D,SOIC-16,0C..70C,-,-,13
+all,number,MAX232ID,SOIC-16,-40C..85C,-,-,13

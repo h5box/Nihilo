@@ -110,6 +110,12 @@ be used by. For `nihilo parts`: no part of the registry has a number by that nam
 message lists those that there are. `nihilo explain` takes the whole name of a package, its last word
 or the name of a part, in small or large letters, and else names the three nearest.
 
+### E011 - A board is only a plate on the page
+
+The page of a machine draws every board with its parts. For this one no place was found for
+them, or its source has a mistake, so a plain plate of its size stands there; everything else
+on the page is as usual. `nihilo fab -C DIR`, with the directory of that device, says why.
+
 ### E012 - A package changed
 
 Its content is not what `nihilo.lock` remembers. Simulation, layout and prices may
@@ -1835,7 +1841,7 @@ bridge is known by the `bridge` port of its driver, at outputs of a controller t
 
 Behind the first pulse of a bridge the control of a motor carries some tenths of a step of noise into the current, and even two full runs whose events lie some
 microseconds apart cannot be held against each other reading by reading. So for a device with a `bridge` port at a controller what a converter tells, and the numbers in texts and frames, are
-compared with every stimulus `noise` at 0 in both forms; all the rest is compared with the noise on, as above. Before the first pulse the numbers are held to the same range. Behind it four more full
+compared with every stimulus `noise` at 0 in both forms; all the rest is compared with the noise on, as above. Before the first pulse the numbers are held to the same range, that of the full runs with coarse tolerances at the four moments and of the one with fine ones at the first. Behind it four more full
 runs measure, with all events 156.25, 218.75, 593.75 and 781.25 us later, between those four in each of these periods. Over all pins and moments together the small runs may have twice as many
 numbers beyond the range of the four full runs and one step as the measuring runs have, and none more than one step farther out than the farthest of those; none if those
 have none. `nihilo small` writes both counts, which say how sharp this comparison is.
@@ -1849,7 +1855,7 @@ A promise of which the full runs say now that it is kept and now that it is not 
 
 How far a number in a text goes with one step of a converter hangs on the program: one of 10 bits behind a divider may print a step as 4 mV. So if only such numbers are still
 wrong, the scenario is played in full twice more, with every reading one step higher and one step lower, and what these two print counts as well. That holds for numbers in
-texts and in frames, of a device with a `bridge` port only before its first pulse, and for nothing else, no moment and no promise, and `nihilo small` writes which scenarios needed it.
+texts and for nothing else, no moment, no promise and no frame, and `nihilo small` writes which scenarios needed it.
 
 A number in a text or a frame may be another one only after a converter has told another one. A frame of a bus that a computer shows as text, `181##1000F`, has
 numbers as bytes, and nobody says which they are: what differs without a gap is taken for one. The displays are looked at every 20 ms. A picture may come one look
@@ -3651,3 +3657,8 @@ may do at any time. `nihilo explain dev` has the list of requests.
 
 `nihilo dev` could not listen on a port of this computer. With `--port` another program may have that one; without it
 the system chooses one that is free. Something may forbid programs to listen, such as the sandbox of an agent.
+
+### T018 - The one that runs does not answer
+
+`nihilo dev` runs in this directory already, and a second one only asks it. That one did not answer within ten seconds, or it ended while it was asked. Look for it
+among the programs that run, end it, and begin anew.

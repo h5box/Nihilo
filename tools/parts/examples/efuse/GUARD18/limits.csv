@@ -1,0 +1,14 @@
+part,what,pin,low,high,page
+all,amps,,-,1.6A,1
+all,theta-ja,,-,120C/W,4
+all,junction,,-40C,125C,4
+all,ambient,,-40C,85C,1
+all,absolute,SS,-0.3V,7V,3
+all,absolute,ENUV,-0.3V,20V,3
+all,absolute,IN,-0.3V,20V,3
+all,absolute,OUT,-0.3V,20V,3
+all,absolute,nFLT,-0.3V,20V,3
+all,absolute,ILIM,-0.3V,7V,3
+all,absolute,OVP,-0.3V,20V,3
+all,operating,IN,4.5V,18V,4
+all,max,nFLT,-,100mA,3

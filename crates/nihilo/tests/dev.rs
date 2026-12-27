@@ -91,6 +91,64 @@ fn script(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/dev").join(name)
 }
 
+/// A scenario is what it is in `nihilo sim`, and time can be halted.
+#[test]
+fn a_scenario_is_played() {
+    let Some(python) = python() else { return };
+    let _alone = alone();
+    for how in [&["--bare", "--steps"][..], &["--bare"]] {
+        let dir = lever("dev-story");
+        let (_live, at) = start(&dir.0, how);
+        runs(Command::new(&python).current_dir(&dir.0).arg(script("story.py")).args([&at, env!("CARGO_BIN_EXE_nihilo")]));
+    }
+}
+
+/// The second one asks the first, and nothing that was saved before is missed.
+#[test]
+fn a_second_one_asks() {
+    let Some(python) = python() else { return };
+    let _alone = alone();
+    let dir = Dir::new("dev-ask");
+    copy(&Path::new(MACHINE).join("tip"), &dir.0);
+    let (_live, at) = start(&dir.0, &["--bare"]);
+    runs(Command::new(python).current_dir(&dir.0).arg(script("ask.py")).args([&at, env!("CARGO_BIN_EXE_nihilo")]));
+}
+
+/// Whoever starts it in the background may have put what it says beside the source.
+#[cfg(unix)]
+#[test]
+fn it_does_not_listen_to_itself() {
+    let _alone = alone();
+    let dir = Dir::new("dev-itself");
+    copy(&Path::new(MACHINE).join("tip"), &dir.0);
+    let out = std::fs::File::create(dir.0.join("said.txt")).unwrap();
+    let mut c = Command::new(env!("CARGO_BIN_EXE_nihilo"));
+    c.current_dir(&dir.0).args(["--json", "dev", "--bare"]).stderr(out.try_clone().unwrap()).stdout(out);
+    let _live = Live(c.spawn().unwrap());
+    let asks = || {
+        let out = Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(&dir.0).args(["--json", "dev"]).output().unwrap();
+        serde_json::from_slice::<Value>(&out.stdout).unwrap_or_else(|e| panic!("{e}: {}", String::from_utf8_lossy(&out.stderr)))
+    };
+    assert_eq!(asks()["ok"], true);
+    std::thread::sleep(Duration::from_secs(1));
+    assert_eq!(asks()["round"], 1);
+    assert!(std::fs::metadata(dir.0.join("said.txt")).unwrap().len() > 100);
+}
+
+/// One that was killed has left its address behind, and nobody waits for it.
+#[test]
+fn nobody_is_there_any_more() {
+    let _alone = alone();
+    let dir = Dir::new("dev-gone");
+    copy(&Path::new(MACHINE).join("tip"), &dir.0);
+    let (live, first) = start(&dir.0, &["--bare"]);
+    drop(live);
+    assert_eq!(std::fs::read_to_string(dir.0.join("build/dev/wire")).unwrap(), first);
+    let begun = std::time::Instant::now();
+    let (_live, second) = start(&dir.0, &["--bare"]);
+    assert!(first != second && begun.elapsed() < Duration::from_secs(60), "{:?}", begun.elapsed());
+}
+
 /// The same requests get the same answers as from `nihilo step`, to the last digit, whoever else looks on.
 #[test]
 fn by_steps_it_is_nihilo_step() {

@@ -155,8 +155,12 @@ It runs unchanged, as its makers released it:
 - VESC, an open firmware for motor controllers, built from its unchanged sources for its hardware 4.10 with an STM32F405, starts, checks itself,
   answers on its serial port and measures the motor on a board drawn after its list of pins: 55.7 mohm at 24 V and 53.8 at 12 V. What grows with
   the supply is the dead time; without it 51.9 remain, where winding, transistor and shunt make 51.7. Of the inductance it tells nine tenths of
-  what it finds, 20.1 of 22.3 uH; the motor has 20. Whether it turns the motor was not tried. The simulation names four kinds of slips in it,
-  among them a result that is written to address 0.
+  what it finds, 20.1 of 22.3 uH; the motor has 20. Its detection of a whole motor goes through: it speeds the motor up to
+  28.6 turns per second by a field of its own, lets go, finds 2.69 mWb of magnets, looks for sensors and says that there are none. The motor has 2.91.
+  What is missing would be missing on a real board as well: while nobody drives the motor its lowest phase lies a diode below ground, where a
+  converter reads zero, and ngspice has 2.71 mWb for that. The motor has no more friction than one that lies on a bench; one that is held back falls
+  out of step, and VESC takes what it then finds for the magnets. Whether it drives the motor by what it found was not tried. The simulation names
+  four kinds of slips in it, among them a result that is written to address 0.
 - Artery's library for the AT32M412, with its own setup of the clocks and its application library for I2C. Artery's program for its low-voltage
   motor board calibrates three amplifiers and turns the motor it is set for, by its Hall sensors: 995 rpm of the 1000 it is told. With a load on the
   shaft it knows its speed to 2 % and the current that makes the torque to 10 %.

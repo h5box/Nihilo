@@ -116,8 +116,9 @@ them by up to three times what its maker calls usual, one degree a second:
 | 2, 2 and 2, LEVEL never pressed, battery nearly empty: 10.4 V, under load 9.8 V | 0.1 m/s for 7 s | 0.56 m, turned by 2° | 7.7° | 0.9° and 1.8° | 0 of 5600 |
 | 2, -3 and 1, LEVEL never pressed | 0.5 rad/s to the left for 7 s | on the spot, turned by 193° | 7.1° | 1.3° and 2.1° | 0 of 5600 |
 
-**It cannot be ordered yet.** One long run of `nihilo fab` makes the files for the factory and attacks the board with this program; it has not ended. Board and program have to come from the same run, for
-`nihilo.lock` says which pin of the controller does what. Nobody has built one.
+**It can be ordered** since 27 December. One long run of `nihilo fab`, more than eleven hours of a machine with four processors, made the files for the factory and attacked board and program 674 times; nothing broke that has to stay
+whole, and 61 attacks it did not judge because no scenario would show them, most of them servos at -20 or 100 °C. How finished boards are tested one by one is still being computed. Board and program have to
+come from the same run, for `nihilo.lock` says which pin of the controller does what. Nobody has built one.
 
 ## What is missing
 

@@ -67,6 +67,16 @@ try {
     await page.waitForTimeout(600);
     if ((await pose()) === before) wrong("the joint does not move");
   }
+  // Whatever the page has to say comes and goes without moving what a finger reaches for.
+  if (await page.locator(".sheet input").count()) {
+    const at = () => page.evaluate(() => document.querySelector(".sheet input").getBoundingClientRect().y), stood = await at();
+    const says = [(n) => n.pace.set(0.5), (n) => n.broken.set("a test"), (n) => n.faults.set([{ at: 0, who: "x", text: "too hot" }]), (n) => n.pace.set(1), (n) => n.broken.set(null), (n) => n.faults.set([])];
+    for (const f of says) {
+      await page.evaluate(`(${f})(nihilo.now)`);
+      await page.waitForTimeout(50);
+      if ((await at()) !== stood) wrong(`the slider jumps by ${(await at()) - stood} px: ${f}`);
+    }
+  }
   // Every sheet, and in each something.
   for (const tab of await page.locator("nav button").all()) {
     await tab.click();
@@ -74,7 +84,27 @@ try {
     if ((await page.locator(".sheet").innerText()).trim().length < 3) wrong("an empty sheet:", await tab.innerText());
     (await seen(page)).forEach((x) => wrong("on a sheet:", x));
   }
+  // The board alone, one of its nets, and its temperatures: each is another picture, and afterwards all is there again.
+  if (told.tabs.includes("board")) {
+    const shot_ = async () => { await page.waitForTimeout(1200); return (await page.locator("canvas.scene").screenshot()).toString("base64"); }, go = (tab) => page.evaluate((tab) => nihilo.view.tab.set(tab), tab);
+    const hidden = () => page.evaluate(() => nihilo.stage().shape.bodies.filter((b) => nihilo.stage().hidden.has(b.id) && b.kind !== "part" && b.kind !== "board").length);
+    await go("board");
+    const whole = await shot_(), covered = await hidden(), nets = page.locator(".sheet select").last();
+    if (await page.evaluate(() => nihilo.scene().models[0]?.routed)) {
+      await nets.selectOption({ index: 1 });
+      if ((await shot_()) === whole) wrong("nobody sees the net that is chosen");
+      await nets.selectOption({ index: 0 });
+    }
+    if (told.tabs.includes("heat")) {
+      await go("heat");
+      if ((await shot_()) === whole) wrong("nobody sees the temperatures");
+    }
+    await go("parts");
+    await page.waitForTimeout(300);
+    if (covered && (await hidden()) >= covered) wrong("what was taken off to see the board stays away");
+  }
   // Something of the tree: it is chosen, and the eye goes there.
+  await page.evaluate(() => nihilo.view.tab.set("parts"));
   const near = () => page.evaluate(() => nihilo.stage().eye.near);
   const far = await near();
   await page.locator(".tree button").first().click();
@@ -92,10 +122,12 @@ try {
   if ((await kept()) !== was) wrong("another scene changes where one was:", was, await kept());
   if (!(await page.locator(".found").innerText()).includes("something is wrong here")) wrong("nobody says what is wrong with the source");
   if (can("run")) {
-    // Another simulation goes through what was done, up to the same moment.
+    // Another simulation goes through what was done, up to the same moment, or begins at 0 and says so where that takes long.
     const [stood, numbers] = [await at(), (await values()).length];
     await page.evaluate(async () => { nihilo.run(false); await nihilo.change("own", structuredClone(nihilo.own())); });
-    await until(page, "the new simulation", async () => (await at()) >= stood - 0.1);
+    await until(page, "the new simulation", async () => (await page.evaluate(() => nihilo.now.anew())) ? (await at()) < 1 : (await at()) >= stood - 0.1);
+    const moved = await page.evaluate(() => nihilo.controls().filter((c) => nihilo.now.controls().get(c.id) === undefined).map((c) => c.id));
+    if (moved.length) wrong("nobody knows where these stand:", moved.join(", "));
     if ((await values()).length !== numbers) wrong("the new simulation has other numbers");
   }
 

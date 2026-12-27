@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,LMC648x CMOS Rail-to-Rail Input and Output Operational Amplifiers,-,-,-,-,1
+all,document,SNOS674J,-,-,-,-,1
+all,revision,J,-,-,-,-,1
+all,date,SEPTEMBER 2024,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/lmc6484.pdf,-,-,-,-,-
+all,sha256,9d15ff0e7fd00b2afe27d2867af20a3a2dab9ba19ca6563cbc1d830d4d15e19e,-,-,-,-,-
+all,pages,50,-,-,-,-,-
+all,number,LMC6482IMX/NOPB,SOIC-8,-40C..85C,reel 2500,-,33
+all,number,LMC6482AIMX/NOPB,SOIC-8,-40C..85C,reel 2500,?,33
+all,number,LMC6482AIM/NOPB,SOIC-8,-40C..85C,-,?,33

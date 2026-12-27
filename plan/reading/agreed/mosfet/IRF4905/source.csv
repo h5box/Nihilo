@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,International Rectifier,-,-,-,-,1
+all,title,IRF4905PbF HEXFET Power MOSFET,-,-,-,-,1
+all,document,?,-,-,-,-,1
+all,revision,-,-,-,-,-,-
+all,date,11/6/03,-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/d425166591a04605a1c3bb16ef89697a.pdf?productCode=C2564,-,-,-,-,-
+all,sha256,96e8dd3d13fc0bb1fec78fa7355fdcee5f2e6ca00ca8625e7ebe3a4a850c0091,-,-,-,-,-
+all,pages,9,-,-,-,-,-
+all,number,IRF4905PBF,TO-220AB,-,-,-,1

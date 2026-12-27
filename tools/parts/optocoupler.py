@@ -122,6 +122,10 @@ def build(sheet, row):
         part.pin(name, kind, pads, ("max " + part.atom("max_" + name.lower(), top) if top else "") + ("" if kind == "no-connect" else " required"))
         if top:
             part.limits.append(("max", name, "", top, p.limit("max", name)[2]))
+            judged = "most_light" if name == "A" else "most_amps"
+            part.params.append((judged, "current"))
+            part.always.append(judged)
+            part.atom(judged, top)
     part.extra.append('stimulus ratio %s %s..%s bench %s..%s "collector current of this very piece for each milliampere in its light, at %s and 25 C"' % (
         plain(ratio), plain(least), plain(most), plain(least), plain(most), words(si(rated, "A"))))
     if not main.typical:
@@ -212,6 +216,9 @@ def bench(names):
                       "expect volts OUTC%s 4.5V.. from %sms to %sms" % (n, plain(2.02 + 1e3 * 2.5 * edge), plain(3 + 1e3 * 2.5 * edge))]
             last = max(last, now, 3 + 1e3 * 2.5 * edge)
             warm.append((n, t, out))
+    # One that nobody uses: both ends of its light on ground must not end the run.
+    device += ["net REST", "idle: " + call(names[0][0], names[0][1], names[0][1][0]), "idle.A -- GND", "idle.K -- GND", "V5 -- rest: Res(10k) -- REST", "idle.C -- REST", "idle.E -- GND"]
+    steps.append("expect volts REST 4.95V.. from 1ms to 2ms")
     now = last
     span = [max((w[1]["span"][0] for w in warm if w[1]["span"][0] is not None), default=-40.0), min((w[1]["span"][1] for w in warm if w[1]["span"][1] is not None), default=100.0)]
     for celsius in sorted({c for _, t, _ in warm for c, _ in t["warmth"] if c != 25.0 and span[0] <= c <= span[1]}):
@@ -230,6 +237,12 @@ def bench(names):
     made = call(names[0][0], names[0][1], first)
     turned = 1.3 * number(first.atoms["light_reverse"])
     files["wrong/turned.nhl"] = wrong(first, "S002", "Its light the wrong way round, with a third more than it bears.", made, turned, "GND -- o.A", "TOP -- r1: Res(10k) -- o.K", "o.C -- r2: Res(100k) -- TOP")
+    if "most_light" in first.atoms:
+        # What the light has with three tenths too much, and a small resistor that stays cool.
+        much = 1.3 * number(first.atoms["most_light"])
+        stays = number(first.atoms["n"]) * WARM * math.log(much / number(first.atoms["start"])) + much * number(first.atoms["lamp_ohms"])
+        ahead = stocked(0.6 / much)
+        files["wrong/too-much-light.nhl"] = wrong(first, "S002", "Three tenths more through its light than it bears.", made, round(stays + much * ahead, 2), "TOP -- r1: Res(%s) -- o.A" % si(ahead, "ohm"), "o.K -- GND", "o.C -- GND")
     files["wrong/too-much-voltage.nhl"] = wrong(first, "S002", "A tenth more at its transistor than it bears.", made, 1.1 * t["volts_most"], "o.A -- GND", "o.K -- GND", "o.C -- TOP")
     return files
 

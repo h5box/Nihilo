@@ -1,0 +1,9 @@
+part,item,least,typical,most,condition,page
+all,standoff_ac,-,-,20V,-,2
+all,varistor,29.7V,-,36.3V,it=1mA,2
+all,clamp,-,-,65V,ipp=1A,2
+all,energy,-,-,0.3J,pulse=10/1000us,2
+all,capacitance,-,790pF,-,f=1MHz,2
+all,curve,-,-,65V,i=1A,5
+all,curve,-,-,94V,i=10A,5
+all,curve,-,-,175V,i=100A,5

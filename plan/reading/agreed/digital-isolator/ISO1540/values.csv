@@ -12,15 +12,15 @@ ISO1540DR,current_1,-,3.1mA,7.2mA,rate=-,11
 all,current_2,-,2.3mA,6.8mA,rate=-,11
 all,common_mode,25kV/us,50kV/us,-,-,10
 all,isolation,-,2500V,-,-,8
-all,working_voltage,-,?,?,-,9
+all,working_voltage,-,300V,?,-,9
 all,creepage,4mm,-,-,-,8
-all,input_high,?,-,-,pin=SDA1 vcc=-,6
-all,input_high,?,-,-,pin=SCL1 vcc=-,6
-all,input_high,?,-,-,pin=SDA2 vcc=-,6
+all,input_high,0.7xVCC,-,-,pin=SDA1 vcc=-,6
+all,input_high,0.7xVCC,-,-,pin=SCL1 vcc=-,6
+all,input_high,0.7xVCC,-,-,pin=SDA2 vcc=-,6
 ISO1540DR,input_high,?,-,-,pin=SCL2 vcc=-,6
-all,input_low,-,-,?,pin=SDA1 vcc=-,6
-all,input_low,-,-,?,pin=SCL1 vcc=-,6
-all,input_low,-,-,?,pin=SDA2 vcc=-,6
+all,input_low,-,-,0.5V,pin=SDA1 vcc=-,6
+all,input_low,-,-,0.5V,pin=SCL1 vcc=-,6
+all,input_low,-,-,0.3xVCC,pin=SDA2 vcc=-,6
 ISO1540DR,input_low,-,-,?,pin=SCL2 vcc=-,6
 all,input_ohms,-,-,-,-,-
 all,input_pull,-,-,-,-,-
@@ -38,14 +38,22 @@ all,counts_from,-,VCC1,-,pin=SDA1,6
 all,counts_from,-,VCC1,-,pin=SCL1,6
 all,counts_from,-,VCC2,-,pin=SDA2,6
 all,counts_from,-,VCC2,-,pin=SCL2,6
-all,input_rise,?,?,?,pin=SDA1 vcc=3V..5.5V,10
-all,input_rise,?,?,?,pin=SCL1 vcc=3V..5.5V,10
-all,input_rise,?,-,?,pin=SDA2 vcc=3V..5.5V,10
-all,input_rise,?,-,?,pin=SCL2 vcc=3V..5.5V,10
-all,input_fall,?,?,?,pin=SDA1 vcc=3V..5.5V,10
-all,input_fall,?,?,?,pin=SCL1 vcc=3V..5.5V,10
-all,input_fall,?,-,?,pin=SDA2 vcc=3V..5.5V,10
-all,input_fall,?,-,?,pin=SCL2 vcc=3V..5.5V,10
+all,input_high,0.7xVCC,-,-,pin=SDA1 vcc=3V..5.5V,6
+all,input_high,0.7xVCC,-,-,pin=SCL1 vcc=3V..5.5V,6
+all,input_high,0.7xVCC,-,-,pin=SDA2 vcc=3V..5.5V,6
+all,input_high,0.7xVCC,-,-,pin=SCL2 vcc=3V..5.5V,6
+all,input_low,-,-,0.5V,pin=SDA1 vcc=3V..5.5V,6
+all,input_low,-,-,0.5V,pin=SCL1 vcc=3V..5.5V,6
+all,input_low,-,-,0.3xVCC,pin=SDA2 vcc=3V..5.5V,6
+all,input_low,-,-,0.3xVCC,pin=SCL2 vcc=3V..5.5V,6
+all,input_rise,520mV,610mV,700mV,pin=SDA1 vcc=3V..5.5V,10
+all,input_rise,520mV,610mV,700mV,pin=SCL1 vcc=3V..5.5V,10
+all,input_rise,0.4xVCC,-,0.5xVCC,pin=SDA2 vcc=3V..5.5V,10
+all,input_rise,0.4xVCC,-,0.5xVCC,pin=SCL2 vcc=3V..5.5V,10
+all,input_fall,480mV,550mV,660mV,pin=SDA1 vcc=3V..5.5V,10
+all,input_fall,480mV,550mV,660mV,pin=SCL1 vcc=3V..5.5V,10
+all,input_fall,0.3xVCC,-,0.4xVCC,pin=SDA2 vcc=3V..5.5V,10
+all,input_fall,0.3xVCC,-,0.4xVCC,pin=SCL2 vcc=3V..5.5V,10
 ISO1541DR,forward,-,1x,-,-,20
 ISO1541DR,both_ways,-,1x,-,-,20
 ISO1541DR,current_1,-,2.8mA,6.2mA,rate=-,11

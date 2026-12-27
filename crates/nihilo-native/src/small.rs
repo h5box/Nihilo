@@ -263,7 +263,7 @@ pub struct Runs<'a> {
     /// Of [`later`], in full and in the small form.
     pub later: &'a [(SimReport, SimReport)],
     /// In full, with every reading of a converter one step higher and one lower, see [`crate::RunOptions::beside`]: how far a number in a
-    /// text or a frame may go with a step. They count for those numbers and for nothing else.
+    /// text may go with a step. They count for those numbers and for nothing else.
     pub beside: &'a [SimReport],
     /// Only of a board with a bridge, and there it has to be: what the numbers are compared by.
     pub quiet: Option<Quiet<'a>>,
@@ -301,8 +301,7 @@ pub fn judged(d: &Design, runs: &Runs) -> Apart {
     if let Some(quiet) = &runs.quiet {
         let (words, numbers) = (words(d, runs), numbers(d, quiet));
         let wrong = numbers.wrong.into_iter().map(|w| "without noise, ".to_string() + &w);
-        let wrong: Vec<String> = words.wrong.into_iter().chain(wrong).collect();
-        return Apart { by_a_step: numbers.by_a_step && wrong.is_empty(), wrong, measured: numbers.measured, ..words };
+        return Apart { wrong: words.wrong.into_iter().chain(wrong).collect(), measured: numbers.measured, ..words };
     }
     let without = judged_with(d, runs, EVERYTHING);
     if without.wrong.is_empty() || runs.beside.is_empty() {
@@ -626,8 +625,7 @@ fn one(d: &Design, full: &NodeReport, small: &NodeReport, others: &[&NodeReport]
             if !counts && after && (one.0 == two.0 || alike()) {
                 continue;
             }
-            let all = || more.iter().chain(&steps).map(String::as_str).collect::<Vec<_>>();
-            if after && x.zip(y).is_some_and(|(x, y)| frames_agree(x, y, &all())) {
+            if after && x.zip(y).is_some_and(|(x, y)| frames_agree(x, y, &more.iter().map(String::as_str).collect::<Vec<_>>())) {
                 continue;
             }
             let near = || {

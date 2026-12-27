@@ -14,9 +14,6 @@ enum {
     BAUD = 9600,
     CHARACTER_US = 1042,
     ANSWER_BYTES = 9,
-    /* the line needs 100 ms for its 24 V, then the supervisor of a module keeps its controller without supply for up to
-       300 ms */
-    MODULES_UP_MS = 400,
     WAIT_MS = 40, /* a module begins 5 ms after the question and takes 9.4 */
     PAUSE_MS = 4, /* 3.5 characters */
     NO_TEMPERATURE = 0x7fff,
@@ -187,7 +184,6 @@ int main(void) {
     hal_watchdog_start(1000);
     for (int a = 1; a <= MODULES; a++)
         told[a] = UNKNOWN;
-    rest(MODULES_UP_MS);
     for (;;) {
         if (!lit)
             lit = oled_init(BOARD_BUS, DISPLAY) == 0;

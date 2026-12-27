@@ -1,7 +1,7 @@
 // How things of the description are called.
 
 import { lang, wordOf, t } from "./kit/words.js";
-import { called, controls, joints, quantity, sentence, titled } from "./store.js";
+import { called, controls, curves, joints, quantity, sentence, titled } from "./store.js";
 
 const HAN = /\p{Script=Han}/u;
 const plainly = (name) => name.replace(/[_-]/g, " ").replace(/^./, (x) => x.toUpperCase());
@@ -17,6 +17,9 @@ export function controlName(c) {
 const whose = (c) => c.id.slice(quantity(c).length + 1);
 const ofJoint = (c) => joints().some((j) => j.id === c.of);
 export const quantityName = (c) => t(quantity(c));
-export const ownerName = (c) => (whose(c) === "supply" ? t("power") : ofJoint(c) ? titled(c.of) : quantity(c) === "volts" ? whose(c) : whose(c) === c.of ? titled(c.of) : `${titled(c.of)} ${whose(c).slice(c.of.length + 1)}`);
+/** Which of several of one part: the name that its package has for a piece of its model. */
+const element = (c) => { const name = whose(c).slice(c.of.length + 1); return wordOf("names", name) ?? called(name); };
+const alone = (c) => whose(c) === c.of || curves().filter((o) => o.of === c.of && quantity(o) === quantity(c)).length === 1;
+export const ownerName = (c) => (whose(c) === "supply" ? t("power") : ofJoint(c) ? titled(c.of) : quantity(c) === "volts" ? whose(c) : alone(c) ? titled(c.of) : `${titled(c.of)} ${element(c)}`);
 /** A net has its own name, which says that its volts are meant. */
 export const curveName = (c) => (quantity(c) === "volts" && whose(c) !== "supply" && !ofJoint(c) ? whose(c) : `${ownerName(c)} ${quantityName(c)}`);
