@@ -327,7 +327,7 @@ inductor/DFE252012F,limits.csv,DFE252012F-1R0M=P2: peak-amps,confirmed
 inductor/DFE252012F,values.csv,DFE252012F-2R2M=P2: resistance,confirmed
 inductor/DFE252012F,values.csv,DFE252012F-1R0M=P2: resistance,confirmed
 inductor/DFE252012F,case.csv,lead_width,corrected
-inductor/XFL4020,source.csv,document,
+inductor/XFL4020,source.csv,document,confirmed
 hall-switch/DRV5032,source.csv,document,corrected
 hall-switch/DRV5032,source.csv,DRV5032AJDBZR,confirmed
 hall-switch/DRV5032,source.csv,DRV5032DUDBZR,confirmed
@@ -343,10 +343,10 @@ hall-linear/SS49E,limits.csv,amps,confirmed
 hall-linear/SS49E,limits.csv,absolute VCC,confirmed
 hall-linear/SS49E,case.csv,SS39ET: lead_width,confirmed
 hall-linear/SS49E,case.csv,SS39ET: height,confirmed
-angle-sensor/TMAG6180-Q1,values.csv,turn,
+angle-sensor/TMAG6180-Q1,values.csv,turn,confirmed
 angle-sensor/TMAG6181-Q1,source.csv,document,
 angle-sensor/TMAG6181-Q1,values.csv,field,
-h-bridge/DRV8848,values.csv,input_ohms,
+h-bridge/DRV8848,values.csv,input_ohms,confirmed
 h-bridge/DRV8872,source.csv,document,
 h-bridge/TB67H450,source.csv,revision,confirmed
 h-bridge/TB67H450,pins.csv,pad EP,confirmed
@@ -463,7 +463,7 @@ gate-driver/MIC4605,values.csv,MIC4605-2YM-TR: delay_on,corrected
 gate-driver/MIC4605,values.csv,MIC4605-2YM-TR: counts_from,corrected
 gate-driver/UCC27517A-Q1,values.csv,inverted,
 gate-driver/UCC27517A-Q1,values.csv,supply_current,
-h-bridge/BD6231,values.csv,pwm_most,
+h-bridge/BD6231,values.csv,pwm_most,confirmed
 h-bridge/BTN8962,limits.csv,absolute OUT,confirmed
 h-bridge/BTN8962,limits.csv,operating VS,corrected
 h-bridge/BTN8962,case.csv,lead_length,confirmed
@@ -486,7 +486,7 @@ logic/74HCT125,limits.csv,absolute 2Y,confirmed
 logic/74HCT125,limits.csv,absolute 3Y,confirmed
 logic/74HCT125,limits.csv,absolute 4Y,confirmed
 logic/74HCT125,values.csv,counts_from,confirmed
-logic/74HCT14,values.csv,supply_current,
+logic/74HCT14,values.csv,supply_current,confirmed
 logic/SN7407,source.csv,SN7417D,confirmed
 logic/SN7407,source.csv,SN7417DR,confirmed
 logic/SN7407,values.csv,delay,corrected
@@ -504,7 +504,7 @@ linear-regulator/L78,case.csv,L7805CDT-TR: land_below_across,confirmed
 linear-regulator/L78,case.csv,L7805CDT-TR: land_below_along,confirmed
 linear-regulator/L78,case.csv,L7805CDT-TR: land_tab_width,confirmed
 linear-regulator/L78,case.csv,L7805CDT-TR: land_tab_length,confirmed
-linear-regulator/NCV8664C,values.csv,loaded_current,
+linear-regulator/NCV8664C,values.csv,loaded_current,confirmed
 linear-regulator/TPS7A16,source.csv,TPS7A1601DGNR,confirmed
 linear-regulator/TPS7A16,source.csv,TPS7A1601DGNT,confirmed
 linear-regulator/TPS7A16,values.csv,lockout_rise,corrected
@@ -513,9 +513,9 @@ linear-regulator/TPS7B69-Q1,values.csv,reverse,
 linear-regulator/UA78M,limits.csv,max,corrected
 linear-regulator/UA78M,limits.csv,over-supply,corrected
 linear-regulator/UA78M,values.csv,counts_from,corrected
-step-down/LM53601-Q1,limits.csv,ambient,
-step-down/LM53601-Q1,values.csv,output_capacitor,
-step-down/LM53601-Q1,values.csv,boot_capacitor,
+step-down/LM53601-Q1,limits.csv,ambient,corrected
+step-down/LM53601-Q1,values.csv,output_capacitor,confirmed
+step-down/LM53601-Q1,values.csv,boot_capacitor,confirmed
 step-down/LMR43610-Q1,source.csv,LMR43610RS3QRPERQ1,confirmed
 step-down/LMR43610-Q1,source.csv,LMR43610RS5QRPERQ1,confirmed
 step-down/LMR43610-Q1,source.csv,LMR43620RS3QRPERQ1,confirmed
