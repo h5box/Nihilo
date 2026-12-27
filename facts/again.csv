@@ -354,18 +354,18 @@ efuse/TPS2595,values.csv,TPS259541DSGR: overvoltage_rise,
 efuse/TPS2596,values.csv,shutdown_current,
 efuse/TPS2596,values.csv,fast_trip,
 efuse/TPS2596,values.csv,fast_delay,
-inductor/DFE201612E,source.csv,document,
-inductor/DFE201612E,limits.csv,DFE201612E-2R2M=P2: amps,
-inductor/DFE201612E,limits.csv,DFE201612E-2R2M=P2: peak-amps,
-inductor/DFE201612E,limits.csv,volts,
-inductor/DFE201612E,limits.csv,DFE201612E-1R0M=P2: amps,
-inductor/DFE201612E,limits.csv,DFE201612E-1R0M=P2: peak-amps,
-inductor/DFE201612E,values.csv,DFE201612E-2R2M=P2: resistance,
-inductor/DFE201612E,values.csv,DFE201612E-1R0M=P2: resistance,
-inductor/DFE201612E,case.csv,lead_width,
-inductor/DFE201612E,case.csv,land_outer,
-inductor/DFE201612E,case.csv,land_inner,
-inductor/DFE201612E,case.csv,land_width,
+inductor/DFE201612E,source.csv,document,confirmed
+inductor/DFE201612E,limits.csv,DFE201612E-2R2M=P2: amps,confirmed
+inductor/DFE201612E,limits.csv,DFE201612E-2R2M=P2: peak-amps,confirmed
+inductor/DFE201612E,limits.csv,volts,confirmed
+inductor/DFE201612E,limits.csv,DFE201612E-1R0M=P2: amps,confirmed
+inductor/DFE201612E,limits.csv,DFE201612E-1R0M=P2: peak-amps,confirmed
+inductor/DFE201612E,values.csv,DFE201612E-2R2M=P2: resistance,confirmed
+inductor/DFE201612E,values.csv,DFE201612E-1R0M=P2: resistance,confirmed
+inductor/DFE201612E,case.csv,lead_width,confirmed
+inductor/DFE201612E,case.csv,land_outer,confirmed
+inductor/DFE201612E,case.csv,land_inner,confirmed
+inductor/DFE201612E,case.csv,land_width,confirmed
 inductor/DFE252012F,source.csv,document,
 inductor/DFE252012F,limits.csv,DFE252012F-2R2M=P2: amps,
 inductor/DFE252012F,limits.csv,DFE252012F-2R2M=P2: peak-amps,
@@ -713,30 +713,30 @@ led/19-213-Y2C,case.csv,height,
 led/19-217-R6C,source.csv,revision,
 led/19-217-R6C,limits.csv,peak-amps,
 led/19-217-R6C,limits.csv,volts,
-led/19-237-RGB,source.csv,document,
-led/19-237-RGB,source.csv,revision,
-led/19-237-RGB,pins.csv,pad 2,
-led/19-237-RGB,pins.csv,pad 3,
-led/19-237-RGB,pins.csv,pad 4,
-led/19-237-RGB,limits.csv,19-237/R6GHBHC-A01/2T:blue: watts,
-led/19-237-RGB,limits.csv,19-237/R6GHBHC-A01/2T:blue: esd-hbm,
-led/19-237-RGB,limits.csv,19-237/R6GHBHC-A01/2T:red: esd-hbm,
-led/19-237-RGB,values.csv,19-237/R6GHBHC-A01/2T:blue: forward,
-led/19-237-RGB,values.csv,19-237/R6GHBHC-A01/2T:blue: forward_curve,
-led/19-237-RGB,values.csv,19-237/R6GHBHC-A01/2T:red: forward,
-led/19-237-RGB,values.csv,19-237/R6GHBHC-A01/2T:red: forward_curve,
-led/19-237-RGB,case.csv,pitch,
-led/19-237-RGB,case.csv,span,
-led/19-237-RGB,case.csv,lead_length,
-led/19-237-RGB,case.csv,lead_width,
-led/19-237-RGB,case.csv,body_across,
-led/19-237-RGB,case.csv,body_along,
-led/19-237-RGB,case.csv,height,
-led/19-237-RGB,case.csv,land_pitch,
-led/19-237-RGB,case.csv,land_centres,
-led/19-237-RGB,case.csv,land_outer,
-led/19-237-RGB,case.csv,land_length,
-led/19-237-RGB,case.csv,land_width,
+led/19-237-RGB,source.csv,document,confirmed
+led/19-237-RGB,source.csv,revision,confirmed
+led/19-237-RGB,pins.csv,pad 2,confirmed
+led/19-237-RGB,pins.csv,pad 3,confirmed
+led/19-237-RGB,pins.csv,pad 4,confirmed
+led/19-237-RGB,limits.csv,19-237/R6GHBHC-A01/2T:blue: watts,confirmed
+led/19-237-RGB,limits.csv,19-237/R6GHBHC-A01/2T:blue: esd-hbm,confirmed
+led/19-237-RGB,limits.csv,19-237/R6GHBHC-A01/2T:red: esd-hbm,confirmed
+led/19-237-RGB,values.csv,19-237/R6GHBHC-A01/2T:blue: forward,confirmed
+led/19-237-RGB,values.csv,19-237/R6GHBHC-A01/2T:blue: forward_curve,confirmed
+led/19-237-RGB,values.csv,19-237/R6GHBHC-A01/2T:red: forward,confirmed
+led/19-237-RGB,values.csv,19-237/R6GHBHC-A01/2T:red: forward_curve,confirmed
+led/19-237-RGB,case.csv,pitch,confirmed
+led/19-237-RGB,case.csv,span,confirmed
+led/19-237-RGB,case.csv,lead_length,confirmed
+led/19-237-RGB,case.csv,lead_width,confirmed
+led/19-237-RGB,case.csv,body_across,confirmed
+led/19-237-RGB,case.csv,body_along,confirmed
+led/19-237-RGB,case.csv,height,confirmed
+led/19-237-RGB,case.csv,land_pitch,confirmed
+led/19-237-RGB,case.csv,land_centres,confirmed
+led/19-237-RGB,case.csv,land_outer,confirmed
+led/19-237-RGB,case.csv,land_length,confirmed
+led/19-237-RGB,case.csv,land_width,confirmed
 led/KT-0603G,source.csv,document,
 led/KT-0603G,limits.csv,volts,
 led/LTST-C191KGKT,source.csv,revision,
