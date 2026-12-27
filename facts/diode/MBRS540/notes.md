@@ -1,0 +1,10 @@
+- Page 2 lists two `RθJA` values: `111 C/W` (min recommended pad, Note 2, recorded as first printed) and `64 C/W` (700 mm^2 2 oz Cu pad, Note 3).
+- Thermal characteristics table has no "Maximum" or "Typical" label, so `theta_jl` (`RθJL = 12 C/W`) is placed in `typical`.
+- `esd-hbm` is listed on p. 1 as Class 3B (`> 8000 V`); recorded as `8000V` in `high`. Machine Model is Class C (`> 400 V`).
+- `surge_time` is recorded as `8.3 ms` from `Halfwave, Single Phase, 60 Hz` on p. 2 (pulse width is not printed directly in ms).
+- Electrical characteristics on p. 2 specify `TC = 25 C` and `TC = 100 C` (<= 300 us pulse, <= 2% duty cycle), recorded as `tj` for `reverse` and 25 C `forward`.
+- `forward_curve` at `0.05 A` (1/100 of 5 A) is off-scale below the Fig. 1 floor (`0.1 A`); only `0.5 A` and `5 A` points are recorded.
+- `reverse_curve` is read from Fig. 3 (typical) at `VR = 8 V` (1/5 of 40 V): `4.5 uA` at 25 C and `1.3 mA` at 100 C.
+- Junction capacitance appears only as Fig. 7 curve on p. 4 (no table value), so `capacitance` is `-`.
+- `NRVBS540T3G` is the automotive (AEC-Q101, PPAP capable) orderable variant with identical electrical ratings and SMC package.
+- No `watts` (25 C ambient) or `recovery` ratings are given. Case 403AC footprint prints `land_outer`, `land_length`, `land_width` only (`land_centres`/`land_inner` left `-`).
