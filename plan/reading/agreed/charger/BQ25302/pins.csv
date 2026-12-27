@@ -8,7 +8,7 @@ all,6,nEN,input
 all,7,TS,analog
 all,8,NC,no-connect
 all,9,VSET,analog
-all,10,BAT,?
+all,10,BAT,analog
 all,11,GND,ground
 all,12,GND,ground
 all,13,SW,power-out

@@ -26,4 +26,4 @@ all,theta-ja,,-,43C/W,2
 all,junction,,-40C,125C,2
 all,ambient,,-40C,125C,2
 all,esd-hbm,,-,-,-
-all,over-supply,BAT,-,?,2
+all,over-supply,BAT,-,0.5V,2

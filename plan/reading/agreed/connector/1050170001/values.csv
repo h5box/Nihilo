@@ -13,5 +13,5 @@ all,withstand,-,-,-,-,-
 all,cycles,-,-,10000x,-,1
 all,torque,-,-,-,-,-
 all,strip,-,-,-,-,-
-all,edge,-,?,-,-,B1
+all,edge,-,4.125mm,-,-,B1
 all,mated_height,-,-,-,-,-

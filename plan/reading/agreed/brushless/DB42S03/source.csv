@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Nanotec,-,-,-,-,1
+all,title,BRUSHLESS DC MOTOR,-,-,-,-,1
+all,document,DB42S03,-,-,-,-,1
+all,revision,4,-,-,-,-,1
+all,date,24.10.14,-,-,-,-,1
+all,address,https://www.nanotec.com/fileadmin/files/Datenblaetter/BLDC/DB42/DB42S03.pdf,-,-,-,-,-
+all,sha256,bb7ddba007bb6ae16011c33bfbe012e61fe6cb0c0eabdec49465d0e55b7ba58e,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,DB42S03,42x41,-10C..50C,-,-,1

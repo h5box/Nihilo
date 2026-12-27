@@ -3,7 +3,6 @@ all,on_ohms,21mohm,28mohm,48mohm,-,6
 all,quiescent_current,0.3mA,0.42mA,0.55mA,-,5
 all,shutdown_current,-,0.13mA,0.225mA,-,5
 all,limit_constant,-,-,-,-,-
-all,limit_set,-,?,-,rset=0ohm,5
 all,limit_set,-,1.02A,-,rset=10kohm,5
 all,limit_set,1.79A,2.10A,2.42A,rset=45.3kohm,5
 all,limit_set,3.46A,3.75A,4.03A,rset=100kohm,5

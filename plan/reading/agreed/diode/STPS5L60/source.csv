@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,STMicroelectronics,-,-,-,-,1
+all,title,STPS5L60 5 A - 60 V power Schottky rectifier,-,-,-,-,1
+all,document,DS2741,-,-,-,-,1
+all,revision,5,-,-,-,-,1
+all,date,January 2020,-,-,-,-,1
+all,address,https://docs.rs-online.com/b682/A700000008302944.pdf,-,-,-,-,-
+all,sha256,91f17d1a6b98410593b9065df4c4f75e77dccc9ef9a482f83d08b4f56013d297,-,-,-,-,-
+all,pages,16,-,-,-,-,-
+all,number,STPS5L60S,SMC,-,reel 2500,-,14

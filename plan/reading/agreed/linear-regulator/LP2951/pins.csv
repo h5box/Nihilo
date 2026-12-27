@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,OUTPUT,power-out
+all,2,SENSE,analog
+all,3,SHUTDOWN,input
+all,4,GND,ground
+all,5,nERROR,open-drain
+all,6,VTAP,analog
+all,7,FEEDBACK,analog
+all,8,INPUT,power-in

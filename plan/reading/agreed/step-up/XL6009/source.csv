@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,XLSEMI,-,-,-,-,1
+all,title,400KHz 60V 4A Switching Current Boost / Buck-Boost / Inverting DC/DC Converter,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.1,-,-,-,-,1
+all,date,-,-,-,-,-,-
+all,address,https://www.wiltronics.com.au/wp-content/uploads/datasheets/xl6009-datasheet.pdf,-,-,-,-,-
+all,sha256,0610226e0f825e2534be4341f0086520c75eb6a28ca22247ffc73033dff3b635,-,-,-,-,-
+all,pages,8,-,-,-,-,-
+all,number,XL6009E1,TO263-5L,-,-,-,4
+all,number,XL6009TRE1,TO263-5L,-,-,-,4

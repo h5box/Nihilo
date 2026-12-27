@@ -2,7 +2,7 @@ part,item,least,typical,most,condition,page
 all,direction,-,one,-,-,2
 all,lines,-,2x,-,-,1
 SM05T1G,breakdown,6.2V,-,7.3V,it=1.0mA,2
-SM05T1G,clamp,-,-,?,ipp=1A pulse=8/20us,2
+SM05T1G,clamp,-,?,-,ipp=1A pulse=8/20us,2
 all,pulse_power,-,?,?,pulse=8/20us,2
 SM05T1G,reverse,-,-,10uA,vr=5V,2
 SM05T1G,capacitance,-,225pF,-,vr=0V,2
@@ -11,7 +11,7 @@ all,forward,-,-,-,-,-
 all,dynamic_ohms,-,-,-,-,-
 SM05T1G,clamp,-,?,-,ipp=1A pulse=-,2
 SM12T1G,breakdown,13.3V,-,15.75V,it=1.0mA,2
-SM12T1G,clamp,-,-,?,ipp=1A pulse=8/20us,2
+SM12T1G,clamp,-,?,-,ipp=1A pulse=8/20us,2
 SM12T1G,reverse,-,-,1.0uA,vr=12V,2
 SM12T1G,capacitance,-,95pF,-,vr=0V,2
 SM12T1G,clamp,-,?,-,ipp=1A pulse=-,2

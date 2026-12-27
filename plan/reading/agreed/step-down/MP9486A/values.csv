@@ -17,7 +17,7 @@ all,softstart_time,-,-,-,-,-
 all,softstart_current,-,-,-,-,-
 all,quiescent_current,-,170uA,240uA,-,4
 all,shutdown_current,-,2uA,5uA,-,4
-all,light_load,-,?,-,-,7
+all,light_load,-,skip,-,-,7
 all,control,-,voltage,-,-,12
 all,compensation,-,inside,-,-,1
 all,amplifier_gm,-,-,-,-,-

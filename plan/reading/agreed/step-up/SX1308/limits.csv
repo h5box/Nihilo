@@ -1,0 +1,12 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+all,absolute,SW,-0.3V,30V,2
+all,absolute,FB,-0.3V,6V,2
+all,absolute,EN,-0.3V,26V,2
+all,absolute,IN,-0.3V,26V,2
+all,operating,IN,2V,24V,3
+all,watts,,-,-,-
+all,theta-ja,,-,-,-
+all,junction,,-,160C,2
+all,ambient,,-40C,85C,2
+all,esd-hbm,,-,-,-
