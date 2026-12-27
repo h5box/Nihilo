@@ -1,0 +1,9 @@
+- Ordering Guide (p.22) lists Ordering Quantity 250 (`-R2`) and 3,000 (`-R7`) without naming the packing type, so `packing` is `-`.
+- `VOUT SENSE` is classified `analog` (high-Z feedback input, Fig.39/p.20); `GND SENSE` is `ground` (point of lowest potential, Table 10/12).
+- `ENABLE` has no independent voltage limit; Table 10 gives `VIN` (recorded as `over-supply` `0V`, `counts_from=VIN`).
+- Table 10 lists `Storage Temperature Range` as `-65C..125C` vs `Junction Temperature Range` `-65C..150C`, and `VIN` minimum slew rate `0.1 V/ms` (p.20).
+- Table 11 gives `θJC = 92 C/W` (RJ-6), omitted from `theta_jc_bottom` because SOT-23-6 has no exposed pad below.
+- Room-temperature (25 C) maximums omitted in favor of full-range values: `line_regulation` `50 ppm/V` (vs `120 ppm/V`), `quiescent_current` `85 uA` (vs `100 uA`).
+- `ADR3433` Table 7 leaves `TCVOUT` typical blank (vs `2.5 ppm/C` for `ADR3425` Table 5); `IEN` typical is `0.85 uA` vs `1 uA`.
+- Output capacitor requires at least `0.1 uF` ceramic; an additional `1 uF` to `10 uF` may be added in parallel (p.20).
+- `ENABLE` pin behavior when left floating/open is not stated (`enable_open` is `-`); avoid voltage between `0.7 V` and `0.85 × VIN` (p.20, Fig.34).

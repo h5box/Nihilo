@@ -1,0 +1,7 @@
+pad,name,kind
+1,GND FORCE,ground
+2,GND SENSE,ground
+3,ENABLE,input
+4,VIN,power-in
+5,VOUT SENSE,analog
+6,VOUT FORCE,power-out

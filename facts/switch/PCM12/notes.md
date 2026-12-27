@@ -1,0 +1,8 @@
+- `PCM13SMTR` (p2) is SP3T (4 leads, `9.7 mm` body), a different case, so omitted from `source.csv`.
+- Packing `reel 3500` is from p2 (`TAPE & REEL`, spelled "Quanity per reel 3500"); no document number, revision, or date is printed.
+- `cycles` is `-` because p1 lists `MECHANICAL LIFE: 10,000 cycles` rather than rated-load electrical life.
+- `open_ohms` (`100 Mohm min`) is at `500V`; dielectric strength is `500 VAC min`.
+- `travel=1.5mm` is read from the actuator stroke arrow on the p1 drawing (`0.059 in`).
+- `case.csv` `span` is `-` (total across is not printed; body `2.6 mm`, leads `0.9 mm`, actuator `1.4 mm`). Side tabs (`TAB1..TAB4`, `M1..M4`) are `no-connect`.
+- `lands.csv` origin is midpoint between the two `0.9 mm` locating holes (`3.0 mm` apart), viewed from the component side (`PC MOUNTING`).
+- Signal pad height is `2.5 - 1.0 = 1.5 mm` (`y=1.75`); mounting pads are symmetric about the hole centerline (`y=±1.1`, `x=±3.65`). Locating pegs are `0.8 mm` dia x `0.5 mm` down.

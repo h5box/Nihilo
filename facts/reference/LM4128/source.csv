@@ -1,0 +1,104 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,LM4128/LM4128Q SOT-23 Precision Micropower Series Voltage Reference,,,,,1
+document,SNVS475E,,,,,1
+revision,E,,,,,1
+date,APRIL 2013,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lm4128.pdf,,,,,-
+sha256,e27d30b33d01ce1ef13e022f1db1d153dbdbafd5a90feb0e54b1523e3f27d9a8,,,,,-
+pages,35,,,,,-
+number,LM4128AMFX-2.5/NOPB,SOT-23-5,-40C..125C,reel 3000,-,17
+number,LM4128CMFX-3.3/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.3V accuracy=-0.5..0.5%,20
+number,LM4128AMF-1.8/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=1.8V,17
+number,LM4128AMF-2.0/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=2.048V,17
+number,LM4128AMF-2.5/NOPB,SOT-23-5,-40C..125C,reel 1000,-,17
+number,LM4128AMF-3.0/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=3.0V,17
+number,LM4128AMF-3.3/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=3.3V,17
+number,LM4128AMF-4.1/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=4.096V,17
+number,LM4128AMFX-1.8/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V,17
+number,LM4128AMFX-2.0/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.048V,17
+number,LM4128AMFX-3.0/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V,17
+number,LM4128AMFX-3.3/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.3V,17
+number,LM4128AMFX-4.1/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=4.096V,17
+number,LM4128AQ1MF1.8/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=1.8V,17
+number,LM4128AQ1MF2.0/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=2.048V,17
+number,LM4128AQ1MF2.5/NOPB,SOT-23-5,-40C..125C,reel 1000,-,18
+number,LM4128AQ1MF3.0/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=3.0V,18
+number,LM4128AQ1MF3.3/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=3.3V,18
+number,LM4128AQ1MF4.1/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=4.096V,18
+number,LM4128AQ1MFX1.8/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V,18
+number,LM4128AQ1MFX2.0/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.048V,18
+number,LM4128AQ1MFX2.5/NOPB,SOT-23-5,-40C..125C,reel 3000,-,18
+number,LM4128AQ1MFX3.0/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V,18
+number,LM4128AQ1MFX3.3/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.3V,18
+number,LM4128AQ1MFX4.1/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=4.096V,18
+number,LM4128BMF-1.8/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=1.8V accuracy=-0.2..0.2%,18
+number,LM4128BMF-2.0/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=2.048V accuracy=-0.2..0.2%,18
+number,LM4128BMF-2.5/NOPB,SOT-23-5,-40C..125C,reel 1000,accuracy=-0.2..0.2%,18
+number,LM4128BMF-3.0/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=3.0V accuracy=-0.2..0.2%,18
+number,LM4128BMF-3.3/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=3.3V accuracy=-0.2..0.2%,18
+number,LM4128BMF-4.1/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=4.096V accuracy=-0.2..0.2%,18
+number,LM4128BMFX-1.8/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V accuracy=-0.2..0.2%,19
+number,LM4128BMFX-2.0/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.048V accuracy=-0.2..0.2%,19
+number,LM4128BMFX-2.5/NOPB,SOT-23-5,-40C..125C,reel 3000,accuracy=-0.2..0.2%,19
+number,LM4128BMFX-3.0/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V accuracy=-0.2..0.2%,19
+number,LM4128BMFX-3.3/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.3V accuracy=-0.2..0.2%,19
+number,LM4128BMFX-4.1/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=4.096V accuracy=-0.2..0.2%,19
+number,LM4128BQ1MF1.8/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=1.8V accuracy=-0.2..0.2%,19
+number,LM4128BQ1MF2.0/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=2.048V accuracy=-0.2..0.2%,19
+number,LM4128BQ1MF2.5/NOPB,SOT-23-5,-40C..125C,reel 1000,accuracy=-0.2..0.2%,19
+number,LM4128BQ1MF3.0/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=3.0V accuracy=-0.2..0.2%,19
+number,LM4128BQ1MF3.3/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=3.3V accuracy=-0.2..0.2%,19
+number,LM4128BQ1MF4.1/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=4.096V accuracy=-0.2..0.2%,19
+number,LM4128BQ1MFX1.8/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V accuracy=-0.2..0.2%,19
+number,LM4128BQ1MFX2.0/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.048V accuracy=-0.2..0.2%,19
+number,LM4128BQ1MFX2.5/NOPB,SOT-23-5,-40C..125C,reel 3000,accuracy=-0.2..0.2%,19
+number,LM4128BQ1MFX3.0/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V accuracy=-0.2..0.2%,20
+number,LM4128BQ1MFX3.3/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.3V accuracy=-0.2..0.2%,20
+number,LM4128BQ1MFX4.1/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=4.096V accuracy=-0.2..0.2%,20
+number,LM4128CMF-1.8/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=1.8V accuracy=-0.5..0.5%,20
+number,LM4128CMF-2.0/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=2.048V accuracy=-0.5..0.5%,20
+number,LM4128CMF-2.5/NOPB,SOT-23-5,-40C..125C,reel 1000,accuracy=-0.5..0.5%,20
+number,LM4128CMF-3.0/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=3.0V accuracy=-0.5..0.5%,20
+number,LM4128CMF-3.3/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=3.3V accuracy=-0.5..0.5%,20
+number,LM4128CMF-4.1/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=4.096V accuracy=-0.5..0.5%,20
+number,LM4128CMFX-1.8/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V accuracy=-0.5..0.5%,20
+number,LM4128CMFX-2.0/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.048V accuracy=-0.5..0.5%,20
+number,LM4128CMFX-2.5/NOPB,SOT-23-5,-40C..125C,reel 3000,accuracy=-0.5..0.5%,20
+number,LM4128CMFX-3.0/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V accuracy=-0.5..0.5%,20
+number,LM4128CMFX-4.1/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=4.096V accuracy=-0.5..0.5%,20
+number,LM4128CQ1MF1.8/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=1.8V accuracy=-0.5..0.5%,21
+number,LM4128CQ1MF2.0/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=2.048V accuracy=-0.5..0.5%,21
+number,LM4128CQ1MF2.5/NOPB,SOT-23-5,-40C..125C,reel 1000,accuracy=-0.5..0.5%,21
+number,LM4128CQ1MF3.0/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=3.0V accuracy=-0.5..0.5%,21
+number,LM4128CQ1MF3.3/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=3.3V accuracy=-0.5..0.5%,21
+number,LM4128CQ1MF4.1/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=4.096V accuracy=-0.5..0.5%,21
+number,LM4128CQ1MFX1.8/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V accuracy=-0.5..0.5%,21
+number,LM4128CQ1MFX2.0/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.048V accuracy=-0.5..0.5%,21
+number,LM4128CQ1MFX2.5/NOPB,SOT-23-5,-40C..125C,reel 3000,accuracy=-0.5..0.5%,21
+number,LM4128CQ1MFX3.0/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V accuracy=-0.5..0.5%,21
+number,LM4128CQ1MFX3.3/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.3V accuracy=-0.5..0.5%,21
+number,LM4128CQ1MFX4.1/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=4.096V accuracy=-0.5..0.5%,21
+number,LM4128DMF-1.8/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=1.8V accuracy=-1.0..1.0%,21
+number,LM4128DMF-2.0/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=2.048V accuracy=-1.0..1.0%,21
+number,LM4128DMF-2.5/NOPB,SOT-23-5,-40C..125C,reel 1000,accuracy=-1.0..1.0%,21
+number,LM4128DMF-3.0/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=3.0V accuracy=-1.0..1.0%,21
+number,LM4128DMF-3.3/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=3.3V accuracy=-1.0..1.0%,22
+number,LM4128DMF-4.1/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=4.096V accuracy=-1.0..1.0%,22
+number,LM4128DMFX-1.8/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V accuracy=-1.0..1.0%,22
+number,LM4128DMFX-2.0/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.048V accuracy=-1.0..1.0%,22
+number,LM4128DMFX-3.0/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V accuracy=-1.0..1.0%,22
+number,LM4128DMFX-3.3/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.3V accuracy=-1.0..1.0%,22
+number,LM4128DMFX-4.1/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=4.096V accuracy=-1.0..1.0%,22
+number,LM4128DQ1MF1.8/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=1.8V accuracy=-1.0..1.0%,22
+number,LM4128DQ1MF2.0/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=2.048V accuracy=-1.0..1.0%,22
+number,LM4128DQ1MF2.5/NOPB,SOT-23-5,-40C..125C,reel 1000,accuracy=-1.0..1.0%,22
+number,LM4128DQ1MF3.0/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=3.0V accuracy=-1.0..1.0%,22
+number,LM4128DQ1MF3.3/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=3.3V accuracy=-1.0..1.0%,22
+number,LM4128DQ1MF4.1/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=4.096V accuracy=-1.0..1.0%,22
+number,LM4128DQ1MFX1.8/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V accuracy=-1.0..1.0%,22
+number,LM4128DQ1MFX2.0/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.048V accuracy=-1.0..1.0%,22
+number,LM4128DQ1MFX2.5/NOPB,SOT-23-5,-40C..125C,reel 3000,accuracy=-1.0..1.0%,23
+number,LM4128DQ1MFX3.0/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V accuracy=-1.0..1.0%,23
+number,LM4128DQ1MFX3.3/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.3V accuracy=-1.0..1.0%,23
+number,LM4128DQ1MFX4.1/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=4.096V accuracy=-1.0..1.0%,23

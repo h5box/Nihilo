@@ -1,0 +1,13 @@
+case,pad,x,y,width,height,drill,page
+JS-DPDT-THT,1,0,0,-,-,0.9,3
+JS-DPDT-THT,2,2.5,0,-,-,0.9,3
+JS-DPDT-THT,3,5.0,0,-,-,0.9,3
+JS-DPDT-THT,4,0,3.3,-,-,0.9,3
+JS-DPDT-THT,5,2.5,3.3,-,-,0.9,3
+JS-DPDT-THT,6,5.0,3.3,-,-,0.9,3
+JS-DPDT-SMD,1,0,0,1.2,2.5,-,4
+JS-DPDT-SMD,2,2.5,0,1.2,2.5,-,4
+JS-DPDT-SMD,3,5.0,0,1.2,2.5,-,4
+JS-DPDT-SMD,4,0,5.5,1.2,2.5,-,4
+JS-DPDT-SMD,5,2.5,5.5,1.2,2.5,-,4
+JS-DPDT-SMD,6,5.0,5.5,1.2,2.5,-,4

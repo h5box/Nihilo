@@ -1,0 +1,8 @@
+- Datasheet footer reads `Revised: VL 01/14/26` with no document number printed (`revision=VL`, `date=01/14/26`, `maker=C&K`).
+- Other printed order numbers (AQN right-angle, JCQN/JAQN J-bend, JS1020xx SPDT, JS2030xx/JS2070xx DP3T) use different cases and are omitted from `source.csv`.
+- `limits.csv`: p1 lists `0.3A @ 6VDC or 0.1A @ 30VDC`; first printed (`0.3A`, `6V`) entered per rule 1.6d. Dielectric strength `500 VAC min. @ sea level`; storage `-40C..85C`.
+- `values.csv`: single electrical life row `5,000 make-and-break cycles` on p1 (an older C&K catalog sheet on Farnell listed `15,000` cycles at `30 VDC @ 0.1A`). `open_ohms` is rated at 500V.
+- `pins.csv`: terminals numbered `1..6` per circuit diagram (`1 2 3` opposite `4 5 6`, not counter-clockwise); pins `2` and `5` are common (`C`).
+- `case.csv`: `body_along` uses upper outer length `9.0` mm (lower housing `8.5` mm, slightly clipped at bottom of TME p3).
+- `case.csv`: `height` left `-` (housing `3.5` mm + actuator `2.0` mm = `5.5` mm not printed directly); `CQN` `leads_down` (`6.5-3.5=3.0` mm) and `SCQN` `lead_length` (`3.0` inner, `7.5` outer) not printed directly.
+- `lands.csv`: `JS-DPDT-SMD` pad height `(8.0-3.0)/2 = 2.5` mm from printed `8.0` outer and `3.0` gap (p4); `JS-DPDT-THT` gives holes only (`6X 0.9`, no copper pad size).

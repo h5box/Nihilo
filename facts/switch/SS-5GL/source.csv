@@ -1,0 +1,21 @@
+item,value,case,ambient,packing,differs,page
+maker,Omron,,,,,1
+title,Subminiature Basic Switch SS,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://media.soselectronic.com/KatList/h/omron/ss.pdf,,,,,-
+sha256,9b54677ebbb1d3cfd7f74a062939981742f7bd56a381f2e11e84acd4b5714388,,,,,-
+pages,6,,,,,-
+number,SS-5GL,SS-GL,-25C..85C,-,-,1
+number,SS-5GL2,SS-GL2,-25C..85C,-,-,1
+number,SS-01GL-E,SS-GL,-25C..85C,-,amps=0.1A force=0.08N,1
+number,SS-01GL-F,SS-GL,-25C..85C,-,amps=0.1A force=0.16N,1
+number,SS-01GL,SS-GL,-25C..85C,-,amps=0.1A,1
+number,SS-01GL2-E,SS-GL2,-25C..85C,-,amps=0.1A force=0.08N,1
+number,SS-01GL2-F,SS-GL2,-25C..85C,-,amps=0.1A force=0.16N,1
+number,SS-01GL2,SS-GL2,-25C..85C,-,amps=0.1A,1
+number,SS-5GL-F,SS-GL,-25C..85C,-,force=0.16N,1
+number,SS-5GL2-F,SS-GL2,-25C..85C,-,force=0.16N,1
+number,SS-10GL,SS-GL,-25C..85C,-,amps=10.1A,1
+number,SS-10GL2,SS-GL2,-25C..85C,-,amps=10.1A,1

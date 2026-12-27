@@ -1,0 +1,8 @@
+- `LT1009CD`/`LT1009ID` (SOIC-8, tube 75) are included in `source.csv`; `.A` plating variants and `LP`/`PW` packages are omitted.
+- Shunt reference: non-NC pins (`ANODE`, `ADJ`, `CATHODE` x2) are `analog`; no pin voltages, `watts` (formula only, note 2), or ESD rating are printed.
+- p1 Features headline claims `0.2% Max` (only `LP` package `±5 mV`) and `0.6 ohm Max`, disagreeing with p4 table (`D`: `VZ=2.49..2.51V` at 25C; `ZZ=0.3 typ / 1 max` at 25C, `1.4 max` full range).
+- `accuracy` is `-` because p4 prints `VZ` in volts only, not percent.
+- `drift` uses each grade's full range (`LT1009CDR`: `0..70C` `15/25 ppm/C`; `LT1009IDR`: `-40..85C` `20/35 ppm/C`, though `I` also lists `15/25` over `0..70C`).
+- `load_regulation` (`ΔVZ`, `400uA..10mA`) pairs 25C typ (`2.6 mV`) with full-range max (`12 mV` C, `10 mV` I; at 25C max is `10 mV` C, `6 mV` I).
+- `cathode_least` (`400uA`) comes from the `ΔVZ` test condition `IZ = 400 µA to 10 mA`; `adjust_range` is `-` (p4 prints trim delta `125 mV` min, not output bounds).
+- Package outline `D0008A` (p14-p15, `02/2019`) controls in inches; bracketed mm values are copied verbatim.
