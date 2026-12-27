@@ -1,0 +1,10 @@
+# Alpha & Omega Semiconductor, revision 2.1, September 2023
+part,what,pin,low,high,page
+Aon6512,volts,,,30V,1
+Aon6512,gate,,,20V,1
+Aon6512,theta-ja,,,40C/W,1
+Aon6512,junction,,-55C,150C,1
+Aon6512,ambient,,,,-
+Aon6512,watts,,,7.4W,1
+Aon6512,amps,,,54A,1
+Aon6512,peak-amps,,,450A,1

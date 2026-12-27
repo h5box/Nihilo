@@ -1,0 +1,6 @@
+part,pad,name,kind
+Sn74lvc1g08,1,A,input
+Sn74lvc1g08,2,B,input
+Sn74lvc1g08,3,GND,ground
+Sn74lvc1g08,4,Y,output
+Sn74lvc1g08,5,VCC,power-in

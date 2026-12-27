@@ -4,7 +4,8 @@ const TEXTS = {
     only: "Only to be looked at: each joint is a few numbers here, without its circuit and firmware. Nothing here says that anything passes.",
     supply: "{volts} V, {amps} A", again: "At rest", pause: "Pause", on: "Go on",
     press: "Emergency stop", release: "Let go of the stop",
-    hint: "Pull at the machine, or turn the view beside it. Wheel or two fingers come closer.",
+    hint: "Pull at the machine, or turn the view beside it. Wheel or two fingers come closer. A tap on a link shows its joint.",
+    look: "Torque, speed and supply of {joint}", torque: "Torque", force: "Force", speed: "Speed", volts: "Supply", made: ", made for {limit}", span: "the last {seconds} s",
     beyond: "{joint} was asked for more {what} than its numbers were made for, from {since} s on. What moves after that is a guess.",
     by: ["torque", "speed", "supply"],
     less: "{joint} has given up for lack of volts or is so warm that it gives less, from {since} s on. What moves after that is a guess.",
@@ -18,7 +19,8 @@ const TEXTS = {
     only: "只供观看：这里每个关节只是几个数字，没有它的电路和固件。这一页上的任何东西都不说明机器合格。",
     supply: "{volts} V，{amps} A", again: "回到起点", pause: "暂停", on: "继续",
     press: "急停", release: "松开急停",
-    hint: "拖机器就是用手拉它；拖旁边转视角，滚轮或双指缩放。",
+    hint: "拖机器就是用手拉它；拖旁边转视角，滚轮或双指缩放。轻点一节就看它的关节。",
+    look: "看 {joint} 的力矩、转速和电压", torque: "力矩", force: "力", speed: "转速", volts: "电压", made: "，数字的范围到 {limit}", span: "最近 {seconds} 秒",
     beyond: "从第 {since} 秒起，{joint} 的{what}超出了它那组数字的范围，之后的动作只是猜的。",
     by: ["力矩", "转速", "电压"],
     less: "从第 {since} 秒起，{joint} 因为电压太低停了机，或者热得减了力，之后的动作只是猜的。",
@@ -30,4 +32,6 @@ const TEXTS = {
   },
 };
 const LANGUAGE = (navigator.languages ?? [navigator.language]).map((l) => l.slice(0, 2)).find((l) => l in TEXTS) ?? "en";
+/** A name out of the source, in the language of the page if somebody has translated it. */
+const named = (name) => (SETUP.words.lang.slice(0, 2) === LANGUAGE ? SETUP.words.table[name] : undefined) ?? name;
 const words = (key, values = {}) => TEXTS[LANGUAGE][key].replace(/\{(\w+)\}/g, (_, name) => values[name]);

@@ -19,6 +19,10 @@ const FILES: &[(&str, &str)] = &[
     ("firmware/motion/motion.c", include_str!("../../../registry/firmware/motion/motion.c")),
     ("firmware/joint-group/joint_group.h", include_str!("../../../registry/firmware/joint-group/joint_group.h")),
     ("firmware/joint-group/joint_group.c", include_str!("../../../registry/firmware/joint-group/joint_group.c")),
+    ("firmware/joint-buses/joint_beat.h", include_str!("../../../registry/firmware/joint-buses/joint_beat.h")),
+    ("firmware/joint-buses/joint_beat.c", include_str!("../../../registry/firmware/joint-buses/joint_beat.c")),
+    ("firmware/joint-buses/joint_buses.h", include_str!("../../../registry/firmware/joint-buses/joint_buses.h")),
+    ("firmware/joint-buses/joint_buses.c", include_str!("../../../registry/firmware/joint-buses/joint_buses.c")),
     ("bench.h", include_str!("joint/bench.h")),
     ("bench.c", include_str!("joint/bench.c")),
     ("group.c", include_str!("group/group.c")),
@@ -29,8 +33,9 @@ fn cc() -> Cc {
 }
 
 /// Where the files find each other's headers.
-fn includes(dir: &Path) -> [String; 5] {
-    ["", "firmware/foc", "firmware/joint-can", "firmware/motion", "firmware/joint-group"].map(|d| format!("-I{}", dir.join(d).display()))
+fn includes(dir: &Path) -> [String; 6] {
+    ["", "firmware/foc", "firmware/joint-can", "firmware/motion", "firmware/joint-group", "firmware/joint-buses"]
+        .map(|d| format!("-I{}", dir.join(d).display()))
 }
 
 fn sources(dir: &Path) -> impl Iterator<Item = PathBuf> {
@@ -78,6 +83,7 @@ tests! {
     a_joint_that_comes_back_does_not_jump "comes-back"
     servos_on_another_bus_are_part_of_it "with-servos"
     what_makes_no_sense_is_refused "configurations"
+    two_chips_have_one_time "one-time"
 }
 
 #[test]
@@ -102,7 +108,7 @@ fn nothing_is_undefined() {
     gcc.args(flags).arg(sanitize).args(includes(&dir)).args(sources(&dir)).arg("-o").arg(&exe).arg("-lm");
     let out = gcc.output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
-    for test in ["in-step", "comes-back", "with-servos", "configurations"] {
+    for test in ["in-step", "comes-back", "with-servos", "configurations", "one-time"] {
         succeed(&exe, test);
     }
 }
@@ -116,7 +122,12 @@ fn it_builds_for_chips() {
     let cortex_m4 = ["--target=thumbv7em-none-eabihf", "-mcpu=cortex-m4", "-mfloat-abi=hard", "-mfpu=fpv4-sp-d16"];
     let small = ["--target=riscv32-unknown-elf", "-march=rv32ec_zicsr", "-mabi=ilp32e"];
     for (chip, target) in [("cortex-m4", &cortex_m4[..]), ("rv32ec", &small[..])] {
-        for file in ["firmware/motion/motion.c", "firmware/joint-group/joint_group.c"] {
+        for file in [
+            "firmware/motion/motion.c",
+            "firmware/joint-group/joint_group.c",
+            "firmware/joint-buses/joint_beat.c",
+            "firmware/joint-buses/joint_buses.c",
+        ] {
             // A double or a call of a function of the C library would be a mistake here.
             let more = ["-std=c11", "-Os", "-ffreestanding", "-Wall", "-Wextra", "-Wdouble-promotion", "-Wconversion", "-Werror"];
             let flags: Vec<&str> = target.iter().chain(&more).copied().collect();

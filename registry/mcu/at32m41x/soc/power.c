@@ -70,6 +70,13 @@ static void supply_current(nh_part *p, chip *c) {
 
 /* --------------------------------------------------------------- Deepsleep */
 
+/* For timer.c. Nothing of the system holds a timer off: the monitor of the supply is refused, and the clock that fails
+ * does it once. */
+static bool system_break(const chip *c) {
+    (void)c;
+    return false;
+}
+
 /* RM 3.6: all clocks but the slow ones stand still. */
 static void stop(nh_part *p, chip *c) {
     if (c->pwr.cr & LPSEL) {

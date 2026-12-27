@@ -1,0 +1,4 @@
+[device]
+name = "bzx84l-test"
+version = "0.1.0"
+hardware = "main.nhl"

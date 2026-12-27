@@ -1,0 +1,9 @@
+part,item,least,typical,most,condition,page
+all,kind,-,electrolyte,-,-,1
+all,capacitance,-,1000uF,-,-,1
+all,tolerance,-20%,-,20%,-,1
+all,loss,-,-,0.1x,f=120Hz,1
+all,ripple_low,-,1.1A,-,f=120Hz t=105C,1
+all,life,3000h,-,-,t=105C,1
+all,surge,-,-,79V,-,1
+all,vent,-,yes,-,-,1

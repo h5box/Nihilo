@@ -59,7 +59,9 @@ fn of_machine<R>(name: &str, parts: &str, devices: &[(&str, &str)], machine: &st
     write("nihilo.toml", "[machine]\nname = \"m\"\n");
     write("hw/main.nhl", machine);
     for (place, text) in devices {
-        write(&format!("{place}/nihilo.toml"), &format!("[device]\nname = \"{place}\"\n"));
+        // One that stands below another belongs to that machine.
+        let (kind, name) = (if text.contains("\nmachine ") { "machine" } else { "device" }, place.rsplit('/').next().unwrap());
+        write(&format!("{place}/nihilo.toml"), &format!("[{kind}]\nname = \"{name}\"\n"));
         write(&format!("{place}/hw/main.nhl"), text);
         write(&format!("{place}/packages/a/parts/package.nhl"), parts);
     }
@@ -71,6 +73,24 @@ fn of_machine<R>(name: &str, parts: &str, devices: &[(&str, &str)], machine: &st
 }
 
 /// Cables between boards that a joint moves against each other.
+/// Within the inner machine 1 A goes through a metre of 1 mm2 and back: 34.5 mV, 0.287 % of 12 V. The 69 mV in front of it are not its own.
+#[test]
+fn an_inner_machine_answers_for_its_own_cables() {
+    let said = |drop: &str| {
+        let pair = format!(
+            "use leaf\nmachine Pair {{\nx: Leaf {{ mass 10g; without b p }}\ny: Leaf {{ mass 10g; without b p }}\nfed x/V\n{drop}\n\
+             cable two from x/c to y/a {{ length 1000mm; section 1mm2; wire V to V; wire D to D; wire G to G }}\n}}\n"
+        );
+        let outer = "use hub pair\nmachine M {\nlink base { mass 1kg; inertia 1gcm2 1gcm2 1gcm2 }\nhub: Hub { on base }\npair: Pair { on base }\n\
+                     cable one from hub/a to pair/x/a { length 1000mm; section 1mm2; wire V to V; wire D to D; wire G to G }\n}\n";
+        told(found_in("inner-drop", PARTS, &[("hub", HUB), ("pair", &pair), ("pair/leaf", LEAF)], outer))
+    };
+    assert_eq!(said("limits { cable-drop 0.29% }"), [""; 0]);
+    assert_eq!(said(""), [""; 0]);
+    let less = said("limits { cable-drop 0.28% }");
+    assert!(matches!(&less[..], [one] if one.starts_with("J006! pair/y gets 34.4") && one.ends_with("within pair")), "{less:?}");
+}
+
 #[test]
 fn what_moves_a_cable() {
     let without = after("unsaid", "section 1mm2; over turn;", "section 1mm2;");

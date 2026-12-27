@@ -1,0 +1,4 @@
+part,pad,name,kind
+Esd2can24Q1,1,IO,passive
+Esd2can24Q1,2,IO,passive
+Esd2can24Q1,3,GND,ground

@@ -1,0 +1,6 @@
+# Omron, 0621(0207)
+part,what,pin,low,high,page
+G5Q-1A DC5,amps,,,5A,2
+G5Q-1A DC5,ambient,,-40C,105C,3
+G5Q-1A DC12,amps,,,5A,2
+G5Q-1A DC12,ambient,,-40C,105C,3

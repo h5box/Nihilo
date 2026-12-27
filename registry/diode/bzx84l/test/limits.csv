@@ -1,0 +1,14 @@
+# onsemi, BZX84C2V4LT1/D, revision 24, November, 2026
+part,what,pin,low,high,page
+BZX84C3V3LT1G,theta-ja,,,500C/W,2
+BZX84C3V3LT1G,junction,,-65C,150C,2
+BZX84C3V3LT1G,esd-hbm,,,16kV,1
+BZX84C3V3LT1G,watts,,,250mW,2
+BZX84C3V3LT1G,amps,,,,-
+BZX84C3V3LT1G,ambient,,,,-
+BZX84C12LT1G,theta-ja,,,500C/W,2
+BZX84C12LT1G,junction,,-65C,150C,2
+BZX84C12LT1G,esd-hbm,,,16kV,1
+BZX84C12LT1G,watts,,,250mW,2
+BZX84C12LT1G,amps,,,,-
+BZX84C12LT1G,ambient,,,,-

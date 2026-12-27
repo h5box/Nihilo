@@ -3,7 +3,7 @@
 from case import case_name
 from logic import level, line_through, points
 from package import Part, call, derived_watts, words
-from sheet import Missing, Product, number, plain, si, spelled
+from sheet import Missing, Product, number, plain, si
 
 GROUP = "comms"
 NEAR = 0.1
@@ -11,6 +11,9 @@ NEAR = 0.1
 CAN_PULLS = {"TXD": "up", "D": "up", "STB": "up", "S": "down", "SHDN": "down"}
 CAN_MODES = ("STB", "S", "SHDN", "RS")
 PAIR_PULLS = {"DE": "down", "RE": "up"}
+# The pins that the C knows.
+CAN_NAMES = ("TXD", "RXD", "D", "R", "VCC", "VIO", "CANH", "CANL", "STB", "S", "SHDN", "RS")
+PAIR_NAMES = ("DI", "RO", "D", "R", "RE", "DE", "A", "B", "VCC")
 
 
 def middle(p, item):
@@ -41,7 +44,7 @@ class Of(Product):
 
     def lines(self, item):
         found = self.p.lines(item)
-        own = [one for one in found if self.pin in [spelled(name) for name in [one.condition.get("pin", "-")] + one.condition.get("pin", "-").split("/")]]
+        own = [one for one in found if self.pin in [self.p.named(name) for name in [one.condition.get("pin", "-")] + one.condition.get("pin", "-").split("/")]]
         return own or [one for one in found if one.condition.get("pin", "-") == "-"]
 
 
@@ -106,7 +109,7 @@ def carried(p, part, name):
 
 def build_can(sheet, row):
     p = Product(sheet, row)
-    pins = p.pins()
+    pins = p.pins(CAN_NAMES)
     names = [name for name, kind, _ in pins if kind != "no-connect"]
     tx, rx = ("TXD", "RXD") if "TXD" in names else ("D", "R")
     ground = [name for name, kind, _ in pins if kind == "ground"]
@@ -290,7 +293,7 @@ def bench_can(names):
 
 def build_pair(sheet, row):
     p = Product(sheet, row)
-    pins = p.pins()
+    pins = p.pins(PAIR_NAMES)
     names = [name for name, kind, _ in pins if kind != "no-connect"]
     tx, rx = ("DI", "RO") if "DI" in names else ("D", "R")
     ground = [name for name, kind, _ in pins if kind == "ground"]
