@@ -33,16 +33,7 @@ junction_most,-,-,150,C,-; plastic package,5
 shutdown_temperature,-,-,-,C,-,-
 shutdown_release,-,-,-,C,-,-
 shutdown_hysteresis,-,-,-,C,-,-
-counts_from,-,VDD,-,-,pin=BY_IN/OUT,5
-counts_from,-,VDD,-,-,pin=BX_IN/OUT,5
-counts_from,-,VDD,-,-,pin=CY_IN/OUT,5
-counts_from,-,VDD,-,-,pin=CX_OR_CY_OUT/IN,5
-counts_from,-,VDD,-,-,pin=CX_IN/OUT,5
 counts_from,-,VDD,-,-,pin=INH,5
 counts_from,-,VDD,-,-,pin=C,5
 counts_from,-,VDD,-,-,pin=B,5
 counts_from,-,VDD,-,-,pin=A,5
-counts_from,-,VDD,-,-,pin=AX_IN/OUT,5
-counts_from,-,VDD,-,-,pin=AY_IN/OUT,5
-counts_from,-,VDD,-,-,pin=AX_OR_AY_OUT/IN,5
-counts_from,-,VDD,-,-,pin=BX_OR_BY_OUT/IN,5

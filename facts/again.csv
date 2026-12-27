@@ -917,3 +917,115 @@ op-amp/OPA192,limits.csv,OPA192IDBVR: over-supply,corrected
 op-amp/OPA192,limits.csv,OPA2192IDR: over-supply,corrected
 op-amp/OPA192,values.csv,OPA192IDBVR: counts_from,corrected
 op-amp/OPA192,values.csv,OPA2192IDR: counts_from,corrected
+op-amp/TLV8802,pins.csv,TLV8801DBVR: pad 3,
+op-amp/TLV8802,limits.csv,TLV8801DBVR: absolute,
+op-amp/TLV8802,limits.csv,TLV8801DBVR: over-supply,
+connector/MC-1.5-G,values.csv,1803280: ratings,
+mosfet/CSD25310Q2,values.csv,case_amps_package,
+switch/D2F,values.csv,D2F-L: contact_ohms,
+switch/JS202011,values.csv,closes,
+switch/PCM12,values.csv,closes,
+switch/SS-5GL,values.csv,closes,
+reference/ADR34,source.csv,ADR3425ARJZ-R7,confirmed
+reference/ADR34,source.csv,ADR3433ARJZ-R7,confirmed
+reference/ADR34,source.csv,ADR3412ARJZ-R2,confirmed
+reference/ADR34,source.csv,ADR3412ARJZ-R7,confirmed
+reference/ADR34,source.csv,ADR3420ARJZ-R2,confirmed
+reference/ADR34,source.csv,ADR3420ARJZ-R7,confirmed
+reference/ADR34,source.csv,ADR3425ARJZ-R2,confirmed
+reference/ADR34,source.csv,ADR3430ARJZ-R2,confirmed
+reference/ADR34,source.csv,ADR3430ARJZ-R7,confirmed
+reference/ADR34,source.csv,ADR3433ARJZ-R2,confirmed
+reference/ADR34,source.csv,ADR3440ARJZ-R2,confirmed
+reference/ADR34,source.csv,ADR3440ARJZ-R7,confirmed
+reference/ADR34,source.csv,ADR3450ARJZ-R2,confirmed
+reference/ADR34,source.csv,ADR3450ARJZ-R7,confirmed
+op-amp/LTC2057,values.csv,common_low,
+op-amp/LTC2057,values.csv,common_high,
+op-amp/LTC2057,values.csv,supply_current_of,
+op-amp/OPA197,pins.csv,OPA197IDBVR: pad 3,confirmed
+op-amp/OPA197,pins.csv,OPA197IDBVR: pad 4,confirmed
+op-amp/OPA197,pins.csv,OPA2197IDR: pad 2,confirmed
+op-amp/OPA197,pins.csv,OPA2197IDR: pad 3,confirmed
+op-amp/OPA197,pins.csv,OPA2197IDR: pad 5,confirmed
+op-amp/OPA197,pins.csv,OPA2197IDR: pad 6,confirmed
+op-amp/OPA197,limits.csv,OPA197IDBVR: over-supply,confirmed
+op-amp/OPA197,limits.csv,OPA2197IDR: over-supply,confirmed
+op-amp/OPA197,values.csv,OPA197IDBVR: counts_from,confirmed
+op-amp/OPA197,values.csv,OPA2197IDR: counts_from,confirmed
+op-amp/OPA548,values.csv,offset_hot,
+op-amp/OPA548,case.csv,OPA548FKTWT: below_across,
+op-amp/OPA548,case.csv,OPA548T: tab_width,
+comparator/LM2903,source.csv,LM2903AVQDR,
+comparator/LM2903,source.csv,LM193DR,
+comparator/LM2903,source.csv,LM2903BIDR,
+comparator/LM2903,source.csv,LM293AD,
+comparator/LM2903,source.csv,LM293ADR,
+comparator/LM2903,source.csv,LM293D,
+comparator/LM2903,source.csv,LM293DR,
+comparator/LM2903,source.csv,LM393AD,
+comparator/LM2903,source.csv,LM393ADR,
+comparator/LM2903,source.csv,LM393BIDR,
+comparator/LM2903,source.csv,LM393D,
+comparator/LM2903,source.csv,LM393DR,
+comparator/TLV3012,limits.csv,operating IN+,
+comparator/TLV3012,limits.csv,operating IN-,
+comparator/TLV3201,values.csv,delay_falling,
+comparator/TLV3201,values.csv,delay_rising,
+comparator/TLV7031,pins.csv,TLV7031DBVR: pad 1,confirmed
+comparator/TLV7031,limits.csv,TLV7031DBVR: max,confirmed
+comparator/TLV7031,values.csv,supply_current_of,confirmed
+linear-regulator/LM1085,limits.csv,LM1085ISX-3.3/NOPB: operating INPUT,
+linear-regulator/LM1085,values.csv,LM1085ISX-ADJ/NOPB: short_current,
+linear-regulator/LM1085,case.csv,tab_length,
+linear-regulator/LM1085,case.csv,land_below_along,
+linear-regulator/LM1085,case.csv,land_tab_width,
+linear-regulator/LM1085,case.csv,land_tab_length,
+linear-regulator/LP2951,values.csv,shutdown_current,
+linear-regulator/TPS7A91,values.csv,input_capacitor,
+linear-regulator/TPS7A91,values.csv,output_capacitor,
+bipolar/BCP56,pins.csv,pads,
+bipolar/BCP56,case.csv,tab_length,
+bipolar/MJD122,values.csv,shunt_ohms,
+bipolar/MJD44H11,pins.csv,pads,
+bipolar/MJD44H11,case.csv,tab_length,
+bipolar/PBSS4350T,source.csv,document,confirmed
+bipolar/PBSS4350T,source.csv,revision,confirmed
+bipolar/PBSS4350T,source.csv,"PBSS4350T,215",corrected
+bipolar/TIP120,pins.csv,pads,confirmed
+bipolar/TIP120,values.csv,shunt_ohms,confirmed
+bipolar/TIP120,case.csv,tab_width,corrected
+mosfet/FQP30N06L,source.csv,document,
+mosfet/FQP30N06L,pins.csv,pads,
+mosfet/FQP30N06L,case.csv,pads,
+mosfet/IRF4905,source.csv,document,
+mosfet/IRF4905,pins.csv,pads,
+mosfet/IRF540N,pins.csv,pads,
+mosfet/IRF540N,case.csv,tab_width,
+mosfet/IRF9540N,pins.csv,pads,
+mosfet/IRLZ44N,source.csv,document,
+mosfet/IRLZ44N,case.csv,tab_width,
+mosfet/SSM6N7002KFU,source.csv,revision,
+mosfet/SSM6N7002KFU,limits.csv,junction,
+analog-switch/CD4053B,limits.csv,amps,corrected
+analog-switch/CD4053B,limits.csv,absolute BY IN/OUT,corrected
+analog-switch/CD4053B,limits.csv,absolute BX IN/OUT,corrected
+analog-switch/CD4053B,limits.csv,absolute CY IN/OUT,corrected
+analog-switch/CD4053B,limits.csv,absolute CX OR CY OUT/IN,corrected
+analog-switch/CD4053B,limits.csv,absolute CX IN/OUT,corrected
+analog-switch/CD4053B,limits.csv,absolute AX IN/OUT,corrected
+analog-switch/CD4053B,limits.csv,absolute AY IN/OUT,corrected
+analog-switch/CD4053B,limits.csv,absolute AX OR AY OUT/IN,corrected
+analog-switch/CD4053B,limits.csv,absolute BX OR BY OUT/IN,corrected
+analog-switch/CD4053B,limits.csv,over-supply,corrected
+analog-switch/CD4053B,values.csv,counts_from,corrected
+analog-switch/CD74HC4051,pins.csv,pad 3,
+analog-switch/CD74HC4051,limits.csv,absolute,
+analog-switch/CD74HC4051,values.csv,off_leakage,
+analog-switch/CD74HC4051,values.csv,off_capacitance,
+analog-switch/CD74HC4051,values.csv,on_capacitance,
+analog-switch/CD74HC4051,values.csv,on_time,
+analog-switch/CD74HC4051,values.csv,off_time,
+analog-switch/CD74HC4051,values.csv,supply_current,
+analog-switch/TMUX1119,limits.csv,amps,
+analog-switch/TMUX1119,values.csv,on_time,
