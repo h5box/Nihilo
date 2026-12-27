@@ -398,16 +398,16 @@ mosfet/CSD88599Q5DC,case.csv,land_width,corrected
 mosfet/CSD88599Q5DC,case.csv,land_below_across,corrected
 mosfet/CSD88599Q5DC,case.csv,land_below_along,corrected
 mosfet/CSD88599Q5DC,lands.csv,pads,corrected
-mosfet/IPT007N06N,case.csv,below_along,
-mosfet/IPT007N06N,case.csv,tab_width,
-mosfet/IPT007N06N,case.csv,tab_length,
+mosfet/IPT007N06N,case.csv,below_along,confirmed
+mosfet/IPT007N06N,case.csv,tab_width,confirmed
+mosfet/IPT007N06N,case.csv,tab_length,confirmed
 can/MCP2551,pins.csv,pad 5,
-can/SN65HVD230,source.csv,document,
-can/SN65HVD230,pins.csv,pad 5,
-can/SN65HVD230,values.csv,bus_leakage,
-supervisor/STWD100,source.csv,STWD100NPWY3F,
-supervisor/STWD100,source.csv,STWD100YNPWY3F,
-supervisor/STWD100,values.csv,delay,
+can/SN65HVD230,source.csv,document,corrected
+can/SN65HVD230,pins.csv,pad 5,confirmed
+can/SN65HVD230,values.csv,bus_leakage,corrected
+supervisor/STWD100,source.csv,STWD100NPWY3F,confirmed
+supervisor/STWD100,source.csv,STWD100YNPWY3F,confirmed
+supervisor/STWD100,values.csv,delay,confirmed
 comparator/LM311,limits.csv,absolute EMIT OUT,corrected
 comparator/LM311,limits.csv,absolute COL OUT,corrected
 comparator/LM311,limits.csv,over-supply,corrected
@@ -425,10 +425,10 @@ comparator/MCP6541,case.csv,span,confirmed
 comparator/MCP6541,case.csv,lead_length,confirmed
 comparator/MCP6541,case.csv,body_across,confirmed
 comparator/MCP6541,case.csv,body_along,confirmed
-connector/532610,values.csv,cycles,
-connector/532610,case.csv,lead_length,
-connector/532610,case.csv,0532610271: body_along,
-connector/532610,case.csv,0532610471: body_along,
+connector/532610,values.csv,cycles,confirmed
+connector/532610,case.csv,lead_length,confirmed
+connector/532610,case.csv,0532610271: body_along,corrected
+connector/532610,case.csv,0532610471: body_along,corrected
 connector/533980,source.csv,document,confirmed
 connector/533980,source.csv,revision,confirmed
 connector/533980,values.csv,first,confirmed
@@ -578,10 +578,10 @@ efuse/TPS2662,values.csv,enable_open,confirmed
 efuse/TPS2662,values.csv,enable_current,confirmed
 efuse/TPS2662,values.csv,counts_from,confirmed
 bridge/ABS210,values.csv,amps_temperature,
-bridge/DF10S,values.csv,amps_temperature,
-bridge/DF10S,values.csv,DF10S: reverse,
-bridge/DF10S,values.csv,reverse,
-bridge/DF10S,values.csv,DF06S: reverse,
+bridge/DF10S,values.csv,amps_temperature,confirmed
+bridge/DF10S,values.csv,DF10S: reverse,confirmed
+bridge/DF10S,values.csv,reverse,confirmed
+bridge/DF10S,values.csv,DF06S: reverse,confirmed
 bridge/GBJ2510,source.csv,revision,confirmed
 bridge/GBJ2510,limits.csv,amps,confirmed
 bridge/GBJ2510,limits.csv,junction,confirmed
@@ -610,10 +610,10 @@ fuse/SF-1206F,source.csv,SF-1206F300-2,corrected
 fuse/SF-1206F,source.csv,SF-1206F400-2,corrected
 fuse/SF-1206F,source.csv,SF-1206F700-2,corrected
 fuse/SF-1206F,case.csv,lead_width,confirmed
-ptc/1206L,source.csv,revision,
-ptc/1206L,values.csv,1206L050YR: hold,
-ptc/1206L,values.csv,1206L110THYR: hold,
-ptc/1206L,case.csv,lead_width,
+ptc/1206L,source.csv,revision,confirmed
+ptc/1206L,values.csv,1206L050YR: hold,confirmed
+ptc/1206L,values.csv,1206L110THYR: hold,confirmed
+ptc/1206L,case.csv,lead_width,confirmed
 ptc/1812L,source.csv,revision,confirmed
 ptc/1812L,source.csv,1812L110/33MR,confirmed
 ptc/1812L,source.csv,1812L010DR,confirmed
@@ -711,10 +711,10 @@ linear-regulator/MCP1703,case.csv,land_outer,confirmed
 linear-regulator/MCP1703,case.csv,land_inner,confirmed
 linear-regulator/MCP1703,case.csv,land_length,confirmed
 linear-regulator/MCP1703,case.csv,land_width,confirmed
-linear-regulator/XC6220,source.csv,document,
-linear-regulator/XC6220,source.csv,revision,
-linear-regulator/XC6220,values.csv,output_capacitor,
-linear-regulator/XC6220,values.csv,junction_most,
+linear-regulator/XC6220,source.csv,document,confirmed
+linear-regulator/XC6220,source.csv,revision,confirmed
+linear-regulator/XC6220,values.csv,output_capacitor,confirmed
+linear-regulator/XC6220,values.csv,junction_most,confirmed
 bipolar/BC817L,values.csv,collector_base,
 bipolar/BC817L,values.csv,gain,
 bipolar/BC847BDW1,source.csv,BC846BDW1T1G,corrected
@@ -755,10 +755,10 @@ connector/KEYSTONE-3034,case.csv,height,confirmed
 connector/KEYSTONE-3034,lands.csv,pad 1,confirmed
 connector/KEYSTONE-3034,lands.csv,pad 2,confirmed
 connector/KEYSTONE-3034,lands.csv,pad 3,confirmed
-connector/TSW-103,case.csv,TSW-103-07-G-S: body_along,
-connector/TSW-103,case.csv,height,
-connector/TSW-103,case.csv,TSW-104-07-G-S: body_along,
-connector/TSW-103,case.csv,TSW-106-07-G-S: body_along,
+connector/TSW-103,case.csv,TSW-103-07-G-S: body_along,confirmed
+connector/TSW-103,case.csv,height,confirmed
+connector/TSW-103,case.csv,TSW-104-07-G-S: body_along,confirmed
+connector/TSW-103,case.csv,TSW-106-07-G-S: body_along,confirmed
 switch/B3U,source.csv,document,confirmed
 switch/B3U,source.csv,revision,confirmed
 switch/B3U,pins.csv,pad 1,confirmed

@@ -10,7 +10,7 @@ receiver_threshold,500,-,900,mV,-,7
 receiver_hysteresis,-,100,-,mV,-,7
 common_range,-2,-,7,V,-,6
 bus_ohms,20,35,50,kohm,-,7
-bus_leakage,-,-,350,uA,-,7
+bus_leakage,100,-,350,uA,-; VIH=7V VCC=0V,7
 bus_short,-,-,250,mA,-,7
 delay_dominant,-,35,85,ns,-,8
 delay_recessive,-,70,120,ns,-,8

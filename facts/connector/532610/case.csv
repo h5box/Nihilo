@@ -6,7 +6,7 @@ case,item,least,typical,most,unit,page
 53261-02,lead_length,-,0.4,-,mm,B1
 53261-02,lead_width,0.27,0.32,0.37,mm,B1
 53261-02,body_across,-,4.2,-,mm,B1
-53261-02,body_along,7.25,7.65,8.05,mm,B1
+53261-02,body_along,-,7.25,-,mm,B1
 53261-02,height,-,3.4,-,mm,B1
 53261-02,leads_down,-,-,-,mm,-
 53261-02,below_across,-,-,-,mm,-
@@ -30,7 +30,7 @@ case,item,least,typical,most,unit,page
 53261-04,lead_length,-,0.4,-,mm,B1
 53261-04,lead_width,0.27,0.32,0.37,mm,B1
 53261-04,body_across,-,4.2,-,mm,B1
-53261-04,body_along,9.75,10.15,10.55,mm,B1
+53261-04,body_along,-,9.75,-,mm,B1
 53261-04,height,-,3.4,-,mm,B1
 53261-04,leads_down,-,-,-,mm,-
 53261-04,below_across,-,-,-,mm,-
