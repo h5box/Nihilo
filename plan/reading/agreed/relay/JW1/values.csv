@@ -1,4 +1,6 @@
 part,item,least,typical,most,condition,page
+all,case_x,-,?,-,-,B7
+all,case_y,-,?,-,-,B7
 all,contact_form,-,1c,-,-,3
 all,latching,-,no,-,-,4
 JW1FSN-DC5V,coil_voltage,-,5V,-,-,4
@@ -12,7 +14,7 @@ all,switch_dc,-,10A,-,v=30V,4
 all,switch_ac,-,10A,-,v=250V,4
 all,operate_time,-,-,15ms,-,4
 all,release_time,-,-,5ms,-,4
-all,load_least,?,?,-,v=5V,4
+all,load_least,100mA,-,-,v=5V,4
 all,cycles_loaded,100000x,-,-,-,5
 all,cycles_free,5000000x,-,-,-,4
 JW1FSN-DC12V,coil_voltage,-,12V,-,-,4

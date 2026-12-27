@@ -72,8 +72,8 @@ always means an orderable number, spelled as the list and the maker spell it.
 
 `item,value,case,ambient,packing,differs,page`
 
-First one line each for `maker`, `title`, `document` (its number, `-` if none is printed), `revision` (letter or number), `date` (as
-printed), `address`, `sha256` (of the file), `pages` (of the file). Only `value` and `page` are filled there; the page may be `-`. `address`
+First one line each for `maker`, `title`, `document` (its number, `-` if none is printed), `revision` (letter or number, without the word before
+it: of `Ver.1.1.A` and `V.10` it is `1.1.A` and `10`; Texas Instruments calls the first one `*`), `date` (as printed), `address`, `sha256` (of the file), `pages` (of the file). Only `value` and `page` are filled there; the page may be `-`. `address`
 is the https address that gives the file.
 
 If the datasheet does not draw the case and the maker has the drawing as a document of its own, that is a second document: add the lines
@@ -189,7 +189,7 @@ inches, take the millimetres. If the document has no drawing and names none, all
 | `leads_down` | mm | wired parts: how far the leads reach down from the surface they stand on |
 | `below_across` | mm | the metal pad below the case |
 | `below_along` | mm | |
-| `tab_width` | mm | the wide lead or cooling tab of a power case |
+| `tab_width` | mm | the wide lead or cooling tab of a power case; not the solder tabs of a connector, which stand in `lands.csv` |
 | `tab_length` | mm | what of it lies on the board |
 | `land_pitch` | mm | from here on the pads on the board that the maker recommends ("land pattern", "recommended footprint"): the copper, not the openings in the mask or for the paste. All `-` if the case has a `lands.csv` |
 | `land_centres` | mm | across, between the middles of opposite pads |
@@ -1758,19 +1758,20 @@ if it is another. Every line below is for its own number.
 | esr | ohm | f t | series resistance, or impedance at 100 kHz if that stands in its place, at 20 °C: the word used goes behind `;`. Without a word for it the number is the highest: `most`. So for the next two |
 | esr_cold | ohm | f t | the same at the lowest temperature printed |
 | loss | x, % | f | dissipation factor, tan δ, at 20 °C, for this voltage |
-| ripple | A | f t | permissible ripple current, rms, at the frequency and temperature of the table; the highest frequency of the table |
+| ripple | A | f t | permissible ripple current, rms, at the frequency and temperature of the table; the highest frequency of the table. It stands in `typical`: "permissible" and "rated" are no "max" |
 | ripple_low | A | f t | the same at 100 or 120 Hz, only if it is printed in amperes |
-| ripple_factor | x | each f | factors by which the ripple changes with the frequency, for this capacitance |
+| ripple_factor | x | each f | factors by which the ripple changes with the frequency, for this capacitance. A column for two frequencies, "50, 60 Hz", gives two lines, and "100 kHz or more" is `f=100kHz` |
 | leakage | A | after | as a number, at rated voltage; the formula `0.01 CV` is reckoned here, for your number |
 | surge | V | | surge voltage |
-| life | h | t | endurance with ripple at the highest temperature |
-| diameter | mm | | of the can |
+| life | h | t | endurance with ripple at the highest temperature, in `typical`; how exactly the test keeps to it ("+72 h") is not asked |
+| diameter | mm | | of the can, a tolerance reckoned as in `case.csv` |
 | vent | word: yes no | | the can of this number has a vent (pressure relief): often only the larger ones have |
 
 ### current-sense-amplifier: enable, chip
 
 Amplifiers for the voltage across a shunt. Pins: shunt inputs `analog`, `IN+` and `IN-` as the document names them; output and reference
-`analog`; supply `power-in`. A shunt inside the case has its ends as `passive`.
+`analog`; supply `power-in`. A shunt inside the case has its ends as `passive`. The range of the inputs against ground stands in
+`common_low` and `common_high`, not once more under `operating`.
 
 | limit | which number |
 |---|---|

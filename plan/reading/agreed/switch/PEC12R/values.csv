@@ -1,0 +1,16 @@
+part,item,least,typical,most,condition,page
+all,kind,-,encoder,-,-,1
+all,poles,-,?,-,-,1
+all,positions,-,-,-,-,-
+all,momentary,-,yes,-,-,1
+all,joined,-,-,-,-,-
+all,closes,-,?,-,-,2
+all,force,?,?,?,-,1
+all,travel,0.2mm,0.5mm,0.8mm,-,1
+all,bounce,-,-,2.0ms,-,1
+all,contact_ohms,-,100mohm,-,-,1
+all,open_ohms,-,10Mohm,-,-,1
+all,load_least,-,-,-,-,-
+all,cycles,30000x,-,-,-,1
+all,pulses,-,24x,-,-,1
+all,detents,-,24x,-,-,1

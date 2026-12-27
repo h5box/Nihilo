@@ -1,0 +1,5 @@
+part,what,pin,low,high,page
+UWT1H221MNL1GS,volts,,-,50V,3
+UWT1H101MNL1GS,volts,,-,50V,3
+all,ambient,,-55C,105C,1
+UWT1V101MCL1GS,volts,,-,35V,3

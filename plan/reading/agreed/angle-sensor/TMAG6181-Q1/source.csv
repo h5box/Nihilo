@@ -1,7 +1,7 @@
 part,item,value,case,ambient,packing,differs,page
 all,maker,Texas Instruments,-,-,-,-,1
 all,title,TMAG6181-Q1 High-Precision Analog AMR Angle Sensor With Integrated Turns Counter,-,-,-,-,1
-all,document,?,-,-,-,-,1
+all,document,SLYS048B,-,-,-,-,1
 all,revision,B,-,-,-,-,1
 all,date,AUGUST 2024,-,-,-,-,1
 all,address,https://www.ti.com/lit/ds/symlink/tmag6181-q1.pdf,-,-,-,-,-

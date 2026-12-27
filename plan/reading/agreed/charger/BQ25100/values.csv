@@ -22,12 +22,12 @@ all,input_capacitor,1uF,?,10uF,-,3
 all,output_capacitor,1uF,?,10uF,-,3
 all,enable_high,-,-,-,-,-
 all,enable_low,-,-,-,-,-
-all,enable_rise,?,?,?,-,8
+all,enable_rise,84mV,92mV,100mV,-,8
 all,enable_fall,-,-,-,-,-
-all,enable_active,-,?,-,-,3
-all,enable_open,-,?,-,-,3
+all,enable_active,-,high,-,-,3
+all,enable_open,-,on,-,-,3
 all,enable_ohms,-,-,-,-,-
-all,enable_current,?,?,?,-,7
+all,enable_current,48.5uA,50.5uA,52.5uA,-,7
 all,lockout_rise,3.15V,3.3V,3.45V,-,5
 all,lockout_fall,-,-,-,-,-
 all,lockout_hysteresis,-,250mV,-,-,5

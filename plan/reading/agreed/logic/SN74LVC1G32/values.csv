@@ -54,7 +54,3 @@ all,shutdown_temperature,-,-,-,-,-
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-
 all,counts_from,-,VCC,-,pin=Y,5
-all,delay,-,-,-,vcc=1.8V,7
-all,delay,-,-,-,vcc=2.5V,7
-all,delay,-,-,-,vcc=3.3V,7
-all,delay,-,-,-,vcc=5V,7

@@ -60,9 +60,6 @@ all,blank_time,-,1.1us,-,-,6
 all,input_delay,-,400ns,-,-,6
 all,sleep_delay,-,-,1ms,-,5
 all,input_high,2.5V,-,-,pin=IMODE vcc=-,5
-all,input_low,-,-,-,pin=EN/IN1 vcc=-,5
-all,input_low,-,-,-,pin=PH/IN2 vcc=-,5
-all,input_low,-,-,-,pin=nSLEEP vcc=-,5
 all,input_low,-,-,0.45V,pin=IMODE vcc=-,5
 all,input_ohms,-,44kohm,-,pin=PMODE,5
 all,input_ohms,-,136kohm,-,pin=IMODE,5

@@ -15,6 +15,6 @@ all,address_b,https://datasheet.lcsc.com/datasheet/pdf/9ad09c26db4ec43d7a29e545a
 all,sha256_b,1d8147a94ba07d97cad772397004552329a572cdb4833821d04d936449217467,-,-,-,-,-
 all,pages_b,16,-,-,-,-,-
 all,number,CSTNE8M00G550000R0,SMD3213-3P,-40C..85C,reel 3000,-,1
-all,number,CSTNE12M0G550000R0,SMD3213-3P,-40C..85C,reel 3000,?,B1
+all,number,CSTNE12M0G550000R0,SMD3213-3P,-40C..85C,reel 3000,frequency=12.000MHz,B1
 all,number,CSTNE8M00G550000B0,SMD3213-3P,-40C..85C,box 500,-,1
-all,number,CSTNE12M0G550000B0,SMD3213-3P,-40C..85C,box 500,?,B1
+all,number,CSTNE12M0G550000B0,SMD3213-3P,-40C..85C,box 500,frequency=12.000MHz,B1

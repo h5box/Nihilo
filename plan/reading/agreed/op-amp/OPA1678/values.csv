@@ -23,21 +23,13 @@ all,junction_most,-,-,150C,-,6
 all,shutdown_temperature,-,-,-,-,-
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-
-all,counts_from,-,?,-,pin=+IN A,6
-all,counts_from,-,?,-,pin=-IN A,6
-all,counts_from,-,?,-,pin=+IN B,6
-all,counts_from,-,?,-,pin=-IN B,6
-all,counts_from,-,?,-,pin=IN- A,6
-all,counts_from,-,?,-,pin=IN+ A,6
-all,counts_from,-,?,-,pin=IN- B,6
-all,counts_from,-,?,-,pin=IN+ B,6
+all,counts_from,-,V+,-,pin=IN- A,6
+all,counts_from,-,V+,-,pin=IN+ A,6
+all,counts_from,-,V+,-,pin=IN- B,6
+all,counts_from,-,V+,-,pin=IN+ B,6
 OPA1679IDR,amplifiers,-,4x,-,-,1
 OPA1679IDR,theta_jb,-,44C/W,-,-,7
-OPA1679IDR,counts_from,-,?,-,pin=+IN C,6
-OPA1679IDR,counts_from,-,?,-,pin=-IN C,6
-OPA1679IDR,counts_from,-,?,-,pin=+IN D,6
-OPA1679IDR,counts_from,-,?,-,pin=-IN D,6
-OPA1679IDR,counts_from,-,?,-,pin=IN- C,6
-OPA1679IDR,counts_from,-,?,-,pin=IN+ C,6
-OPA1679IDR,counts_from,-,?,-,pin=IN- D,6
-OPA1679IDR,counts_from,-,?,-,pin=IN+ D,6
+OPA1679IDR,counts_from,-,V+,-,pin=IN- C,6
+OPA1679IDR,counts_from,-,V+,-,pin=IN+ C,6
+OPA1679IDR,counts_from,-,V+,-,pin=IN- D,6
+OPA1679IDR,counts_from,-,V+,-,pin=IN+ D,6
