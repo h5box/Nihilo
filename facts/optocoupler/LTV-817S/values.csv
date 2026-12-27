@@ -2,6 +2,15 @@ item,least,typical,most,unit,condition,page
 channels,-,1,-,x,-,2
 output,-,transistor,-,-,-,5
 transfer,200,-,400,%,if=5mA vce=5V; rank C,10
+transfer_over_current,-,0.62,-,x,if=1mA,11
+transfer_over_current,-,0.81,-,x,if=2mA,11
+transfer_over_current,-,1.09,-,x,if=10mA,11
+transfer_over_current,-,1.11,-,x,if=20mA,11
+transfer_over_current,-,0.89,-,x,if=50mA,11
+transfer_over_temperature,-,1.06,-,x,t=0C,12
+transfer_over_temperature,-,0.88,-,x,t=50C,12
+transfer_over_temperature,-,0.75,-,x,t=75C,12
+transfer_over_temperature,-,0.62,-,x,t=100C,12
 light_voltage,-,1.2,1.4,V,if=20mA,9
 light_curve,-,1.0,-,V,if=1mA,11
 light_curve,-,1.08,-,V,if=5mA,11
@@ -12,6 +21,7 @@ saturation,-,0.1,0.2,V,if=20mA ic=1mA,9
 dark_current,-,-,100,nA,vce=20V; IF=0,9
 rise_time,-,4,18,us,rl=100ohm; VCE=2V IC=2mA,9
 fall_time,-,3,18,us,rl=100ohm; VCE=2V IC=2mA,9
+fall_time_weak,-,145,-,us,-,12
 delay_on,-,-,-,s,-,-
 delay_off,-,-,-,s,-,-
 peak_current,-,-,-,A,-,-
