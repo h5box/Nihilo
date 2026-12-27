@@ -26,6 +26,9 @@ header p { margin-top: 6px; max-width: 26em; font-size: 15px; line-height: 1.5 }
 .night .tools button { background: #000a; color: #f6f3ee }
 .running { position: absolute; left: 12px; bottom: 14px; padding: 8px 14px; border-radius: 22px; background: #171513e0; color: #fff; font-size: 14px }
 
+.doubt { position: absolute; left: 20px; bottom: 62px; padding: 6px 14px; border-radius: 18px; background: #d99a1c; color: #171513; font-size: 14px; font-weight: 700; pointer-events: none }
+.faults.unsure { border-left-color: #d99a1c }
+
 /* What can be touched on the device itself. */
 .spot { position: absolute; left: 0; top: 0; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; touch-action: none }
 .spot.plug { border-radius: 14px }
@@ -74,4 +77,4 @@ details h3 { margin: 14px 0 0; font-size: 14px; font-weight: 700 }
   .panel { overflow-y: auto; border-left: 1px solid var(--line) }
   header { left: 32px; top: 24px }
 }
-@media (max-width: 899px) { .room { position: sticky; top: 0; z-index: 1 } .room { height: 52svh } header p { font-size: 14px } .running { bottom: 62px } }
+@media (max-width: 899px) { .room { position: sticky; top: 0; z-index: 1 } .room { height: 52svh } header p { font-size: 14px } .running { bottom: 62px } .doubt { bottom: 108px } }

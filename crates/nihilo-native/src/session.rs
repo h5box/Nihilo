@@ -805,6 +805,6 @@ pub(crate) fn request_of(d: &Design, action: &Action) -> Result<Vec<u8>, Diag> {
 }
 
 /// The request that begins this scenario.
-pub(crate) fn beginning_of(d: &Design, sc: &Scenario) -> Result<Vec<u8>, Diag> {
-    Ok(taking_all(d).scenario(sc, &RunOptions::default(), 0, &Moves::default())?.0)
+pub(crate) fn beginning_of(d: &Design, sc: &Scenario, o: &RunOptions) -> Result<Vec<u8>, Diag> {
+    Ok(taking_all(d).scenario(sc, o, 0, &Moves::default())?.0)
 }

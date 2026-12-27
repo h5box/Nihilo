@@ -117,6 +117,9 @@ class Simulator {
       seen.pictures.set(part, now.slice());
       this.tell({ is: "picture", at, part, wide, high, colours, pixels: seen.pictures.get(part) });
     }
+    // Only the first time counts: what the device is afterwards goes back to it.
+    const net = seen.left ? -1 : x.beyond();
+    if (net >= 0) (seen.left = true), this.tell({ is: "left", at, net, taken: !!x.beyond_taken(), number: x.beyond_number() });
     this.listen();
   }
 

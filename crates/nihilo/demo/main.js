@@ -1,15 +1,23 @@
 // The page around the device. Every control follows from what src/demo.rs has found in the source.
 
 const { setup: SETUP, model: MODEL } = DATA;
-lang = (navigator.languages ?? [navigator.language]).find((l) => /^(zh|en)/.test(l))?.slice(0, 2) ?? "en";
+/** Languages of the page, and that in which the source has a table of its words. What the page says itself it says in English there,
+ *  if it does not speak that language. */
+const SPOKEN = SETUP.words, SPEAKS = [...new Set(["en", "zh", ...(SPOKEN ? [SPOKEN.lang] : [])])];
+if (SPOKEN && !TEXTS[SPOKEN.lang]) (TEXTS[SPOKEN.lang] = TEXTS.en), (LOCALES[SPOKEN.lang] = SPOKEN.lang);
+lang = (navigator.languages ?? [navigator.language]).map((l) => SPEAKS.find((s) => l.toLowerCase().startsWith(s.toLowerCase())) ?? SPEAKS.find((s) => s === l.slice(0, 2))).find(Boolean) ?? "en";
+/** A sentence of the source in the language of the page; null where nobody has translated it. */
+const ours = (text) => (lang === "en" ? text : lang === SPOKEN?.lang ? SPOKEN.table[text] ?? null : null);
 /** Seconds after which a source of USB-C has looked for the device and switches its 5 V on. */
 const PLUG_MS = 260;
 
+/** What a language calls itself. */
+const OWN_NAMES = (l) => new Intl.DisplayNames([l], { type: "language" }).of(l);
 const page = document.getElementById("page");
 const sound = new Sound();
 const values = SETUP.knobs.map((k) => k.now), byNumber = new Map(SETUP.knobs.map((k, i) => [k.number, i]));
 const lines = new Map(SETUP.terminals.map((t) => [t.part, []])), faults = [];
-let stage = null, noStage = false, send = null, waiting = [], pace = null, slow = null, broken = null, playing = null, muted = false, lit = !matchMedia("(prefers-color-scheme: dark)").matches, shut = true, begun = false;
+let stage = null, noStage = false, left = null, differs = false, air = 25, send = null, waiting = [], pace = null, slow = null, broken = null, playing = null, muted = false, lit = !matchMedia("(prefers-color-scheme: dark)").matches, shut = true, begun = false;
 const early = [], show = {};
 /** For tests: what the page has been told. */
 const told = (self.demo = { SETUP, values, lines, faults, pictures: new Map(), tones: [], lamps: [], pace: null, slow: null });
@@ -17,15 +25,17 @@ const told = (self.demo = { SETUP, values, lines, faults, pictures: new Map(), t
 const ask = (message) => (send ? send(message) : waiting.push(message));
 const title = (name) => name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[-_]/g, " ").replace(/^./, (c) => c.toUpperCase());
 const path = (part) => SETUP.parts[part]?.[0] ?? "";
+/** What people call it. */
+const called = (part) => ours(path(part)) ?? path(part);
 const nameOf = (k) => {
-  const name = TEXTS[lang].names[k.name] ?? k.name.replace(/[_-]/g, " ").replace(/^./, (c) => c.toUpperCase());
+  const name = TEXTS[lang].names[k.name] ?? (lang === "en" ? null : ours(k.brief)) ?? k.name.replace(/[_-]/g, " ").replace(/^./, (c) => c.toUpperCase());
   const alike = SETUP.knobs.filter((o) => o.name === k.name && o.main === k.main).length > 1;
-  return alike || k.how === "press" ? `${name} ${path(k.part)}` : name;
+  return alike || k.how === "press" ? `${name} ${called(k.part)}` : name;
 };
 /** What a package says about it, in its own words, where the name does not say it all. */
-const briefOf = (k) => (k.main && k.name in TEXTS.zh.names && ["temperature", "humidity"].includes(k.name) ? null : el("small", {}, k.brief));
+const briefOf = (k) => (k.main && k.name in TEXTS.zh.names && ["temperature", "humidity"].includes(k.name) ? null : ours(k.brief) && nameOf(k) !== ours(k.brief) ? el("small", {}, ours(k.brief)) : null);
 /** The name of a part, where another one is handled like it. */
-const which = (k) => (SETUP.knobs.filter((o) => o.how === k.how && o.main).length > 1 ? el("small", {}, path(k.part)) : null);
+const which = (k) => (SETUP.knobs.filter((o) => o.how === k.how && o.main).length > 1 ? el("small", {}, called(k.part)) : null);
 const valueOf = (k, v) => {
   if (k.how !== "slide") return v ? words("yes") : words("no");
   if (k.unit === "%") return `${plain(v * k.scale, { maximumFractionDigits: 1 })} %`;
@@ -105,6 +115,7 @@ function hear(m) {
   else if (m.is === "tone") { told.tones[m.sounder] = m.hertz; if (!noStage) stage.tone(m.sounder, m.hertz); sound.tone(m.hertz, m.duty); }
   else if (m.is === "line") { const all = lines.get(m.part); if (!all) return; all.push(m.line); if (all.length > 200) all.shift(); show[`t${m.part}`]?.(); }
   else if (m.is === "fault") { const text = `${path(m.part)}: ${m.text}`; if (!faults.includes(text)) faults.push(text), faults.length > 6 && faults.shift(), show.faults?.(); }
+  else if (m.is === "left") (told.left = left = m), show.left?.();
   else if (m.is === "pace") { told.pace = pace = m; if (m.pace > 0.99) told.slow = slow = null; show.pace?.(); }
   else if (m.is === "slow") (told.slow = slow = m), show.pace?.();
   else if (m.is === "broken") { console.error(m.why); broken = m.why; told.broken = m.why; sound.tone(0); show.broken?.(); }
@@ -119,14 +130,28 @@ function reason() {
 
 // ----------------------------------------------------------------- the stories
 
+/** Whether what one sees now has been held against the whole circuit; if not, why. */
+function unchecked() {
+  if (!SETUP.tried) return words("left_never");
+  if (differs) return words("left_story");
+  const [coldest, warmest] = SETUP.weather;
+  if (air < coldest - 1 || air > warmest + 1) return words("left_air", { number: air, low: coldest, high: warmest });
+  if (!left) return "";
+  const n = SETUP.tried.find((n) => n.net === left.net), unit = left.taken ? "A" : "V";
+  return words(left.taken ? "left_amps" : "left_volts", { net: n.name, number: si(left.number, unit), low: si(n.low, unit), high: si(left.taken ? n.amps ?? 0 : n.high, unit) });
+}
+
 /** Plays what a scenario of the source does, by the clock. */
 function play(story) {
   stop();
   again(story.ambient);
   const timers = [], later = (at, f) => timers.push(setTimeout(f, at * 1000));
   playing = { story, timers };
+  differs = story.differs;
+  show.left?.();
   for (const deed of story.steps) later(deed.at, () => {
     ask({ do: "deed", act: deed.act });
+    if (deed.air !== null) (air = deed.air), show.left?.();
     if (!deed.knob) return;
     const [number, value, over] = deed.knob, i = byNumber.get(number);
     if (i === undefined) return;
@@ -142,10 +167,14 @@ function stop() {
   playing?.timers.forEach(clearTimeout);
   playing = null;
   show.stories?.();
+  show.left?.();
 }
 /** As it comes out of its box. */
 function again(ambient = 25) {
+  differs = false;
+  air = ambient;
   faults.length = 0;
+  told.left = left = null;
   for (const all of lines.values()) all.length = 0;
   SETUP.knobs.forEach((k, i) => set(i, k.now, true));
   SETUP.lamps.forEach((_, i) => stage?.lamp(i, 0));
@@ -177,8 +206,12 @@ function write() {
   const on = (kind, all, more) => (spots[kind] = (all ?? []).map((k) => { const i = SETUP.knobs.indexOf(k.knob ?? k); return more(el("button", { type: "button", class: `spot ${kind === "keys" ? "once" : "plug"}`, "aria-label": `${nameOf(SETUP.knobs[i])}` }), i); }));
   on("keys", stage?.keys, (node, i) => { node.addEventListener("pointerdown", () => node.classList.remove("once")); return held(node, i); });
   on("plugs", stage?.plugs, (node, i) => (node.addEventListener("click", () => (sound.wake(), set(i, values[i] > 0.5 ? 0 : 1))), node));
+  const storyName = (s) => ours(s.name) ?? s.name.replace(/-/g, " ");
   const running = el("p", { class: "running", hidden: true });
-  put(room, canvas, spots.keys, spots.plugs, el("header", {}, el("h1", {}, title(SETUP.name)), el("p", {}, SETUP.brief)), running, tools());
+  put(room, canvas, spots.keys, spots.plugs, el("header", {}, el("h1", {}, ours(SETUP.name) ?? title(SETUP.name)), ours(SETUP.brief) && el("p", {}, ours(SETUP.brief))), running, tools());
+  const doubt = el("p", { class: "doubt", hidden: true }, words("left_short")), why = el("div", { class: "faults unsure", role: "status", hidden: true });
+  room.append(doubt);
+  show.left = () => { const text = unchecked(); doubt.hidden = why.hidden = !text; doubt.textContent = words(SETUP.tried && differs ? "left_differs" : "left_short"); put(why, el("p", {}, text), left && el("p", { class: "hint" }, words("left_help"))); };
 
   const all = SETUP.knobs.map((k, i) => i), main = all.filter((i) => SETUP.knobs[i].main), rest = all.filter((i) => !SETUP.knobs[i].main);
   const isDo = (i) => ["press", "plug"].includes(SETUP.knobs[i].how), section = (key, ...inner) => el("div", {}, el("h2", {}, words(key)), inner);
@@ -199,21 +232,21 @@ function write() {
     show[`t${t.part}`] = () => { if (!due) (due = true), requestAnimationFrame(fresh); };
     const form = t.words.length > 0 && [el("div", { class: "chips" }, t.words.map((w) => el("button", { type: "button", on: { click: () => say(w) } }, visible(w.trim()) || JSON.stringify(w)))),
       el("form", { class: "row", on: { submit: (e) => (e.preventDefault(), say(`${field.value}\n`), (field.value = "")) } }, field, el("button", { type: "submit" }, words("send")))];
-    return section("terminal", SETUP.terminals.length > 1 && el("p", { class: "hint" }, path(t.part)), pre, form && el("div", { style: { "margin-top": "8px" } }, form));
+    return section("terminal", SETUP.terminals.length > 1 && el("p", { class: "hint" }, called(t.part)), pre, form && el("div", { style: { "margin-top": "8px" } }, form));
   });
-  const chips = SETUP.stories.map((s) => el("button", { type: "button", title: `${s.seconds} s`, on: { click: () => (sound.wake(), playing?.story === s ? stop() : play(s)) } }, s.name.replace(/-/g, " ")));
-  show.stories = () => { chips.forEach((c, i) => c.classList.toggle("busy", playing?.story === SETUP.stories[i])); running.hidden = !playing; running.textContent = playing ? words("story", { name: playing.story.name.replace(/-/g, " ") }) : ""; };
+  const chips = SETUP.stories.map((s) => el("button", { type: "button", title: `${s.seconds} s`, on: { click: () => (sound.wake(), playing?.story === s ? stop() : play(s)) } }, storyName(s)));
+  show.stories = () => { chips.forEach((c, i) => c.classList.toggle("busy", playing?.story === SETUP.stories[i])); running.hidden = !playing; running.textContent = playing ? words("story", { name: storyName(playing.story) }) : ""; };
   // What belongs to one part stands together.
   const parts = [...new Set(rest.map((i) => SETUP.knobs[i].part))];
-  put(panel, wrong,
+  put(panel, wrong, why,
     noStage && el("p", { class: "hint" }, words("no_webgl")),
     main.some(isDo) && section("device", el("div", { class: "do" }, main.filter(isDo).map(control))),
     main.some((i) => !isDo(i)) && section("world", main.filter((i) => !isDo(i)).map(control)),
     trouble, texts,
     chips.length > 0 && section("stories", el("p", { class: "hint" }, words("stories_note")), el("div", { class: "chips" }, chips)),
-    rest.length > 0 && el("details", {}, el("summary", {}, words("more")), el("p", { class: "hint" }, words("more_note")), parts.map((p) => [el("h3", {}, path(p)), rest.filter((i) => SETUP.knobs[i].part === p).map(control)])),
+    rest.length > 0 && el("details", {}, el("summary", {}, words("more")), el("p", { class: "hint" }, words("more_note")), parts.map((p) => [el("h3", {}, called(p)), rest.filter((i) => SETUP.knobs[i].part === p).map(control)])),
     speed, el("p", { class: "note" }, words("note")),
-    el("button", { type: "button", class: "link", on: { click: () => { lang = lang === "zh" ? "en" : "zh"; write(); } } }, words("other")));
+    el("button", { type: "button", class: "link", on: { click: () => { lang = SPEAKS[(SPEAKS.indexOf(lang) + 1) % SPEAKS.length]; write(); } } }, OWN_NAMES(SPEAKS[(SPEAKS.indexOf(lang) + 1) % SPEAKS.length])));
   for (const f of Object.values(show)) f();
   stage?.wake();
 }

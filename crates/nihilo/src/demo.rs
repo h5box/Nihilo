@@ -3,13 +3,15 @@
 //! turn, plug in, see and hear is found in the source; nobody draws or writes anything for the page.
 
 use crate::known::Known;
+use crate::small::{self, Tried};
 use crate::stages::{building, running};
 use crate::view::{self, escaped, fill};
+use crate::words::{Table, Words};
 use crate::{Context, Done, Outcome};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::*;
 use nihilo_lang::Found;
-use nihilo_native::{build_firmware, page};
+use nihilo_native::{Within, build_firmware, page};
 use serde::Serialize;
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -36,7 +38,14 @@ const FOREVER: f64 = 4e6;
 
 #[derive(Clone, Debug, Default, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct Demo {}
+pub struct Demo {
+    /// Also put the names and sentences of the device on the page in the language of this table, words.zh.csv:
+    /// build/demo/words.csv has all that is to be translated
+    #[arg(long, value_name = "FILE")]
+    #[serde(default)]
+    #[schemars(with = "Option<String>")]
+    words: Option<Table>,
+}
 
 impl Demo {
     pub fn run(&self, ctx: &mut Context) -> Done {
@@ -49,13 +58,22 @@ impl Demo {
             Err(outcome) => return Ok(outcome),
         };
         let d = &s.design;
-        let module =
-            building("compiling the device for a page", &mut ctx.watch(), || page::build(&s.project, d, &build_firmware(&s.project, d)?))?;
+        let words = self.words.as_ref().map(|w| Words::read(&ctx.dir, w)).transpose()?;
+        let (module, image) = building("compiling the device for a page", &mut ctx.watch(), || {
+            let firmware = build_firmware(&s.project, d)?;
+            Ok((page::build(&s.project, d, &firmware)?, nihilo_native::small::build(&s.project, d, &firmware)?))
+        })?;
+        let tried = small::tried(&s, &image, ctx)?;
         let mut k = Known::default();
         k.lay_out(&s, &LayoutOptions::default(), &mut ctx.watch());
         let Some(layout) = &k.layout else { return Ok(s.outcome(k.found)) };
         let model = json!(view::bodies(d, layout, k.enclosure.as_ref(), &k.around));
-        let setup = Setup::of(d)?;
+        let mut setup = Setup::of(d, &tried)?;
+        let said = sentences(d, &setup);
+        setup.words = words.as_ref().map(|w| {
+            let table = said.iter().map(|s| (s.clone(), w.say(s))).filter(|(a, b)| a != b).collect();
+            Spoken { lang: w.lang.clone(), table }
+        });
         let wasm = std::fs::read(&module).map_err(|e| Diag::error("T001", format!("cannot read {}: {e}", module.display())))?;
         let html = document(d, &json!({ "setup": setup, "model": model }), &wasm);
         let dir = s.project.build_dir().join("demo");
@@ -63,10 +81,17 @@ impl Demo {
         let failed = |e| Diag::error("T001", format!("cannot write {}: {e}", file.display()));
         std::fs::create_dir_all(&dir).map_err(failed)?;
         nihilo_lang::replace_file(&file, html.as_bytes()).map_err(failed)?;
+        // All that is to be translated, with what is translated already.
+        let list = dir.join("words.csv");
+        let english = Words::english();
+        let asked = words.as_ref().unwrap_or(&english);
+        said.iter().for_each(|s| drop(asked.say(s)));
+        nihilo_lang::replace_file(&list, asked.csv().as_bytes()).map_err(failed)?;
         let main = setup.knobs.iter().filter(|k| k.main).count();
         let text = format!(
             "build/demo/index.html: open it in a browser, on a phone too; it is one file of {:.1} MB and fetches nothing\n\
              on it: {main} things to do and {} more, {} displays, {} lamps, {} sounders, {} terminals, {} stories\n\
+             {}\n\
              it says by itself when it is slower than the clock, and why\n",
             html.len() as f64 / 1e6,
             setup.knobs.len() - main,
@@ -75,6 +100,7 @@ impl Demo {
             setup.sounders.len(),
             setup.terminals.len(),
             setup.stories.len(),
+            held(&setup),
         );
         let result = json!({ "page": "build/demo/index.html", "bytes": html.len(), "setup": setup });
         // What the board still lacks for the factory is no matter of the page.
@@ -82,8 +108,39 @@ impl Demo {
         for x in &mut k.found.0 {
             x.severity = Severity::Warning;
         }
+        k.found.extend(words.as_ref().map(Words::missing).unwrap_or_default());
         Ok(Outcome { text, result, ..s.outcome(k.found) })
     }
+}
+
+/// What has been compared, in a line.
+fn held(s: &Setup) -> String {
+    let differs: Vec<&str> = s.stories.iter().filter(|s| s.differs).map(|s| &*s.name).collect();
+    match (&s.tried, differs.is_empty()) {
+        (None, _) => "nobody has held its simplified circuit against the whole one, and it says so".into(),
+        (Some(_), true) => {
+            "its simplified circuit does what the whole one does in every scenario; it says when somebody leaves what was tried".into()
+        }
+        (Some(_), false) => format!(
+            "its simplified circuit does what the whole one does but in {}, and it says so there; `nihilo small` tells what differs",
+            differs.join(", ")
+        ),
+    }
+}
+
+/// What of the page comes from the source as a name or a sentence for people.
+fn sentences(d: &Design, s: &Setup) -> Vec<String> {
+    let parts: BTreeSet<PartId> = s.knobs.iter().map(|k| k.part).chain(s.terminals.iter().map(|t| t.part)).collect();
+    let name = |p: PartId| d.parts[p].path.clone();
+    let all = [d.name.clone(), d.brief.clone()].into_iter();
+    let all = all.chain(s.stories.iter().map(|s| s.name.clone())).chain(parts.into_iter().map(name));
+    let mut out: Vec<String> = Vec::new();
+    all.chain(s.knobs.iter().map(|k| k.brief.clone())).filter(|s| !s.is_empty()).for_each(|s| {
+        if !out.contains(&s) {
+            out.push(s);
+        }
+    });
+    out
 }
 
 /// The page as one file that needs nothing else.
@@ -132,6 +189,28 @@ pub struct Setup {
     pub sounders: Vec<Sounder>,
     pub terminals: Vec<Terminal>,
     pub stories: Vec<Story>,
+    /// With what the simplified circuit was the same as the whole one. None: with nothing.
+    pub tried: Option<Vec<TriedNet>>,
+    /// The coldest and the warmest air in which that was, °C.
+    pub weather: Option<(f64, f64)>,
+    /// The sentences of the device in another language.
+    pub words: Option<Spoken>,
+}
+
+/// V, and for a supply A: as long as it stays within, somebody has held the page against the device in full.
+#[derive(Clone, Debug, Serialize)]
+pub struct TriedNet {
+    pub net: NetId,
+    pub name: String,
+    pub low: f64,
+    pub high: f64,
+    pub amps: Option<f64>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Spoken {
+    pub lang: String,
+    pub table: BTreeMap<String, String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -215,6 +294,8 @@ pub struct Story {
     pub seconds: f64,
     pub ambient: f64,
     pub steps: Vec<Deed>,
+    /// In this one the simplified circuit does not do quite what the whole one does.
+    pub differs: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -230,7 +311,14 @@ pub struct Deed {
 }
 
 impl Setup {
-    pub fn of(d: &Design) -> Result<Setup, Diag> {
+    pub fn of(d: &Design, tried: &Tried) -> Result<Setup, Diag> {
+        let within = tried.range.as_ref().map(|r| r.within(d)).unwrap_or_default();
+        let net = |w: &Within| {
+            let name = d.nets[w.net].name.clone();
+            let span = tried.range.as_ref()?.nets.get(&name)?;
+            Some(TriedNet { net: w.net, name, low: span.low, high: span.high, amps: span.amps })
+        };
+        let nets = tried.range.as_ref().map(|_| within.iter().filter_map(net).collect());
         let mut pins = vec![0];
         pins.extend(d.parts.iter().scan(0, |n, p| {
             *n += p.pins.len();
@@ -250,7 +338,7 @@ impl Setup {
             version: d.version.clone(),
             brief: d.brief.clone(),
             start: base64::encode(&page::start(d)),
-            begin: base64::encode(&page::begin(d, FOREVER)?),
+            begin: base64::encode(&page::begin(d, FOREVER, within)?),
             parts: (0..d.parts.len()).map(|id| (d.parts[id].path.clone(), d.def(id).name.clone())).collect(),
             pins,
             knobs: knobs(d),
@@ -258,7 +346,10 @@ impl Setup {
             lamps: d.real_parts().filter(|(id, _)| d.def(*id).class == PartClass::Led).flat_map(|(id, _)| lamps(d, id)).collect(),
             sounders,
             terminals: terminals(d),
-            stories: d.scenarios.iter().filter(|s| s.nodes == 1).map(|s| story(d, s)).collect::<Result<_, _>>()?,
+            stories: d.scenarios.iter().filter(|s| s.nodes == 1).map(|s| story(d, s, &tried.differs)).collect::<Result<_, _>>()?,
+            tried: nets,
+            weather: tried.range.as_ref().map(|r| (r.coldest, r.warmest)),
+            words: None,
         })
     }
 }
@@ -434,7 +525,7 @@ fn terminals(d: &Design) -> Vec<Terminal> {
     (0..d.parts.len()).filter(shows).map(one).collect()
 }
 
-fn story(d: &Design, s: &Scenario) -> Result<Story, Diag> {
+fn story(d: &Design, s: &Scenario, differs: &[String]) -> Result<Story, Diag> {
     let deed = |step: &Step| -> Result<Deed, Diag> {
         let act = base64::encode(&page::act(d, &step.action)?);
         let plain = Deed { at: step.at, act, knob: None, press: false, says: None, air: None };
@@ -451,5 +542,27 @@ fn story(d: &Design, s: &Scenario) -> Result<Story, Diag> {
         })
     };
     let steps = s.steps.iter().map(deed).collect::<Result<_, _>>()?;
-    Ok(Story { name: s.name.clone(), seconds: s.duration, ambient: s.ambient_c, steps })
+    Ok(Story { name: s.name.clone(), seconds: s.duration, ambient: s.ambient_c, steps, differs: differs.contains(&s.name) })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nihilo_lang::{Project, compile};
+
+    /// The tables of the examples have all that the pages of these devices show, also what comes from the packages.
+    #[test]
+    fn the_examples_speak_chinese() {
+        for name in ["sentinel", "blind/freezer-door", "blind/honey-scale", "blind/hand-warmer", "blind/light-bar"] {
+            let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples").join(name);
+            let d = compile(&Project::load(&dir).unwrap()).design.unwrap();
+            let said = sentences(&d, &Setup::of(&d, &Tried::default()).unwrap());
+            for k in d.scenarios.iter().filter(|s| s.nodes == 1).map(|s| &s.name).chain([&d.name, &d.brief]) {
+                assert!(said.contains(k), "{name}: {k}");
+            }
+            let words = Words::read(&dir, &"words.zh.csv".parse().unwrap()).unwrap();
+            said.iter().for_each(|s| drop(words.say(s)));
+            assert!(words.missing().0.is_empty(), "{name}: {:#?}", words.missing());
+        }
+    }
 }

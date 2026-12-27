@@ -2,9 +2,11 @@
 //! of this machine. Texts, faults and pictures have to be the same, and what lamps and sounders do has to be what the voltages
 //! at them say.
 
-use nihilo::demo::{SIMULATOR, Setup};
-use nihilo_ir::{Design, Fidelity, Scenario, SimReport, Wave};
+use nihilo::demo::{Deed, SIMULATOR, Setup, Story};
+use nihilo::small::Tried;
+use nihilo_ir::{Action, Design, Fidelity, Scenario, SimReport, Wave};
 use nihilo_lang::Project;
+use nihilo_native::small::Range;
 use nihilo_native::{RunOptions, Session, SessionOptions, build::Image, build_firmware, page, small};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -143,30 +145,45 @@ fn plays(name: &str) {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples").join(name);
     let p = Project::load(&dir).unwrap();
     let d = nihilo_lang::compile(&p).design.unwrap();
-    let setup = Setup::of(&d).unwrap();
+    let plain = Setup::of(&d, &Tried::default()).unwrap();
+    let image = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
+    // The nets at the pins that make tones, and at lamps.
+    let pins: Vec<(usize, usize)> = d.parts.iter().flat_map(|p| &p.pins).enumerate().filter_map(|(i, net)| Some((i, (*net)?))).collect();
+    let ears = plain.sounders.iter().flat_map(|s| &s.pins).filter_map(|pin| pins.iter().find(|p| p.0 == *pin)).map(|p| p.1);
+    let ends = plain.lamps.iter().filter(|l| l.param.is_some()).flat_map(|l| d.parts[l.part].pins.iter().flatten().copied());
+    let waves: Vec<usize> = ears.chain(ends).filter(|n| *n != d.ground).collect::<BTreeSet<_>>().into_iter().collect();
+    let o = RunOptions { waves, frames_every: Some(STRIDE), ..RunOptions::default() };
+    let runs: Vec<SimReport> = d.scenarios.iter().filter(|s| s.nodes == 1).map(|sc| by_hand(&image, &d, sc, &o)).collect();
+
+    // What these runs do is taken for tried. One more story puts 12 V on the cable, which none of them does.
+    let mut setup = Setup::of(&d, &Tried { range: Range::of(&d, &runs), differs: Vec::new() }).unwrap();
+    let volts = setup.knobs.iter().position(|k| k.name == "volts" && d.def(k.part).name == "UsbHost");
+    if let Some(i) = volts {
+        let k = &setup.knobs[i];
+        let set = Action::Set { part: k.part, stimulus: k.name.clone(), value: 12.0, over: 0.0 };
+        let act = nihilo_ir::base64::encode(&page::act(&d, &set).unwrap());
+        let deed = Deed { at: 0.5, act, knob: None, press: false, says: None, air: None };
+        setup.stories.push(Story { name: "too much".into(), seconds: 1.0, ambient: 25.0, steps: vec![deed], differs: false });
+    }
     let Some((stories, reasons)) = told(&name.replace('/', "-"), &p, &d, &setup) else { return };
+    assert_eq!(stories.len(), runs.len() + usize::from(volts.is_some()));
+    for (run, story) in runs.iter().zip(&stories) {
+        same(&d, &setup, story, run, &pins);
+        assert_eq!(of(story, "left").count(), 0, "{name}, {}: it has left what it was tried with", run.scenario);
+    }
+    if let Some(story) = stories.get(runs.len()) {
+        let left: Vec<&Value> = of(story, "left").collect();
+        assert_eq!(left.len(), 1, "{name}: {left:?}");
+        let net = setup.tried.as_ref().unwrap().iter().find(|n| n.net == whole(&left[0]["net"])).unwrap();
+        let (at, number) = (left[0]["at"].as_f64().unwrap(), left[0]["number"].as_f64().unwrap());
+        assert!((0.5..0.52).contains(&at) && left[0]["taken"] == false && number > net.high, "{name}: {left:?}, {net:?}");
+    }
+
     // The circuit is one of those that take the most, and what drives it is a chip.
     let most = reasons["most"].as_array().unwrap();
     let all: f64 = most.iter().map(|m| m["share"].as_f64().unwrap()).sum();
     assert!(most.iter().any(|m| m["part"] == -1) && (0.5..=1.0 + 1e-9).contains(&all), "{reasons}");
-    println!(
-        "{name}: {:?} {:.2} {}",
-        most.iter().map(|m| m["part"].as_i64()).collect::<Vec<_>>(),
-        all,
-        d.parts[whole(&reasons["driver"])].path
-    );
-    let image = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
-    // The nets at the pins that make tones, and at lamps.
-    let pins: Vec<(usize, usize)> = d.parts.iter().flat_map(|p| &p.pins).enumerate().filter_map(|(i, net)| Some((i, (*net)?))).collect();
-    let ears = setup.sounders.iter().flat_map(|s| &s.pins).filter_map(|pin| pins.iter().find(|p| p.0 == *pin)).map(|p| p.1);
-    let ends = setup.lamps.iter().filter(|l| l.param.is_some()).flat_map(|l| d.parts[l.part].pins.iter().flatten().copied());
-    let waves: Vec<usize> = ears.chain(ends).filter(|n| *n != d.ground).collect::<BTreeSet<_>>().into_iter().collect();
-    let o = RunOptions { waves, frames_every: Some(STRIDE), readings: false, ..RunOptions::default() };
-    let alone: Vec<_> = d.scenarios.iter().filter(|s| s.nodes == 1).collect();
-    assert_eq!(alone.len(), stories.len());
-    for (sc, story) in alone.iter().zip(&stories) {
-        same(&d, &setup, story, &by_hand(&image, &d, sc, &o), &pins);
-    }
+    println!("{name}: {all:.2} of the time in {} places, most switched by {}", most.len(), d.parts[whole(&reasons["driver"])].path);
 }
 
 #[test]
