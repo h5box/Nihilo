@@ -379,32 +379,32 @@ logic/74HCT14,values.csv,supply_current,corrected
 logic/SN7407,source.csv,SN7417D,confirmed
 logic/SN7407,source.csv,SN7417DR,confirmed
 logic/SN7407,values.csv,delay,confirmed
-linear-regulator/AP2127,pins.csv,pad 4,
-linear-regulator/AP2127,values.csv,current_limit,
-linear-regulator/AP2127,values.csv,short_current,
-linear-regulator/L78,pins.csv,pad 1,
-linear-regulator/L78,pins.csv,L7805CV: pad 2,
-linear-regulator/L78,pins.csv,L7805CV: pad 3,
-linear-regulator/L78,pins.csv,L7805CDT-TR: pads,
-linear-regulator/L78,limits.csv,absolute,
-linear-regulator/L78,limits.csv,L7805CV: operating,
-linear-regulator/L78,limits.csv,L7812CV: operating,
-linear-regulator/L78,case.csv,L7805CDT-TR: land_below_across,
-linear-regulator/L78,case.csv,L7805CDT-TR: land_below_along,
-linear-regulator/L78,case.csv,L7805CDT-TR: land_tab_width,
-linear-regulator/L78,case.csv,L7805CDT-TR: land_tab_length,
+linear-regulator/AP2127,pins.csv,pad 4,confirmed
+linear-regulator/AP2127,values.csv,current_limit,confirmed
+linear-regulator/AP2127,values.csv,short_current,confirmed
+linear-regulator/L78,pins.csv,pad 1,confirmed
+linear-regulator/L78,pins.csv,L7805CV: pad 2,confirmed
+linear-regulator/L78,pins.csv,L7805CV: pad 3,confirmed
+linear-regulator/L78,pins.csv,L7805CDT-TR: pads,confirmed
+linear-regulator/L78,limits.csv,absolute,confirmed
+linear-regulator/L78,limits.csv,L7805CV: operating,confirmed
+linear-regulator/L78,limits.csv,L7812CV: operating,confirmed
+linear-regulator/L78,case.csv,L7805CDT-TR: land_below_across,confirmed
+linear-regulator/L78,case.csv,L7805CDT-TR: land_below_along,confirmed
+linear-regulator/L78,case.csv,L7805CDT-TR: land_tab_width,confirmed
+linear-regulator/L78,case.csv,L7805CDT-TR: land_tab_length,confirmed
 linear-regulator/NCV8664C,values.csv,loaded_current,confirmed
 linear-regulator/TPS7A16,source.csv,TPS7A1601DGNR,confirmed
 linear-regulator/TPS7A16,source.csv,TPS7A1601DGNT,confirmed
 linear-regulator/TPS7A16,values.csv,lockout_rise,confirmed
 linear-regulator/TPS7A16,values.csv,lockout_fall,confirmed
 linear-regulator/TPS7B69-Q1,values.csv,reverse,confirmed
-linear-regulator/UA78M,limits.csv,max,
-linear-regulator/UA78M,limits.csv,over-supply,
-linear-regulator/UA78M,values.csv,counts_from,
-step-down/LM53601-Q1,limits.csv,ambient,
-step-down/LM53601-Q1,values.csv,output_capacitor,
-step-down/LM53601-Q1,values.csv,boot_capacitor,
+linear-regulator/UA78M,limits.csv,max,confirmed
+linear-regulator/UA78M,limits.csv,over-supply,confirmed
+linear-regulator/UA78M,values.csv,counts_from,confirmed
+step-down/LM53601-Q1,limits.csv,ambient,confirmed
+step-down/LM53601-Q1,values.csv,output_capacitor,confirmed
+step-down/LM53601-Q1,values.csv,boot_capacitor,confirmed
 step-down/LMR43610-Q1,source.csv,LMR43610RS3QRPERQ1,
 step-down/LMR43610-Q1,source.csv,LMR43610RS5QRPERQ1,
 step-down/LMR43610-Q1,source.csv,LMR43620RS3QRPERQ1,
@@ -421,7 +421,7 @@ step-down/LMR43610-Q1,case.csv,land_width,
 step-down/LMR43610-Q1,case.csv,land_below_across,
 step-down/LMR43610-Q1,case.csv,land_below_along,
 step-down/LMR43610-Q1,lands.csv,pads,
-efuse/TPS25924,values.csv,limit_set,
+efuse/TPS25924,values.csv,limit_set,confirmed
 efuse/TPS25982,source.csv,TPS259827ONRGER,
 efuse/TPS25982,source.csv,TPS259827LNRGER,
 efuse/TPS25982,source.csv,TPS259827LNRGET,
