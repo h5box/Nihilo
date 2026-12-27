@@ -105,11 +105,11 @@ static void tell(const wheel *w, bool awake) {
     int rpm = w->rpm16 / 16;
     uint8_t bits = (uint8_t)(w->faults | (awake ? 0 : LET_GO) | (hal_pin_read(BOARD_BRAKING) ? 0 : BURNS));
     hal_can_frame f = {.id = TELLS, .fd = true, .fast = true, .length = 5};
-    f.data[0] = (uint8_t)rpm;
-    f.data[1] = (uint8_t)((unsigned)rpm >> 8);
-    f.data[2] = (uint8_t)w->place;
-    f.data[3] = (uint8_t)(w->place >> 8);
-    f.data[4] = bits;
+    f.data[0] = bits;
+    f.data[1] = (uint8_t)rpm;
+    f.data[2] = (uint8_t)((unsigned)rpm >> 8);
+    f.data[3] = (uint8_t)w->place;
+    f.data[4] = (uint8_t)(w->place >> 8);
     /* Without room this one is lost: the next is newer. */
     (void)hal_can_send(BOARD_NET, &f);
 }

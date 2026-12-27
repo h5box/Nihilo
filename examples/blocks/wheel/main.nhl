@@ -146,32 +146,30 @@ device Wheel {
     safety { temperature any ..150C }
 }
 
-// 120 turns a minute, then the other way, then nobody commands any more.
-scenario works for 1.65s {
-    set supply.volts 24V
+// At the highest supply that the input takes, which leaves the brake the least room: 120 turns a minute, then the other way, then nobody
+// commands any more.
+scenario works for 1.1s {
+    set supply.volts 28V
     expect volts V3V3 3.2V..3.4V from 300ms
-    at 350ms send hub "101##178000000\n"
-    at 400ms send hub "101##178000000\n"
-    at 450ms send hub "101##178000000\n"
-    at 500ms send hub "101##178000000\n"
-    at 550ms send hub "101##178000000\n"
-    at 600ms send hub "101##178000000\n"
-    at 650ms send hub "101##178000000\n"
-    at 700ms send hub "101##178000000\n"
-    at 750ms send hub "101##178000000\n"
-    at 800ms send hub "101##178000000\n"
-    at 850ms send hub "101##178000000\n"
-    at 900ms send hub "101##178000000\n"
-    expect volts RPM 1.1V..1.3V from 750ms to 950ms
-    at 950ms send hub "101##188ff0000\n"
-    at 1000ms send hub "101##188ff0000\n"
-    at 1050ms send hub "101##188ff0000\n"
-    at 1100ms send hub "101##188ff0000\n"
-    at 1150ms send hub "101##188ff0000\n"
-    at 1200ms send hub "101##188ff0000\n"
-    expect volts RPM -1.3V..-1.1V from 1.25s to 1.28s
+    at 320ms send hub "101##178000000\n"
+    at 370ms send hub "101##178000000\n"
+    at 420ms send hub "101##178000000\n"
+    at 470ms send hub "101##178000000\n"
+    at 520ms send hub "101##178000000\n"
+    at 570ms send hub "101##178000000\n"
+    expect volts RPM 1.1V..1.4V from 580ms to 620ms
+    at 620ms send hub "101##188ff0000\n"
+    at 670ms send hub "101##188ff0000\n"
+    at 720ms send hub "101##188ff0000\n"
+    at 770ms send hub "101##188ff0000\n"
+    at 820ms send hub "101##188ff0000\n"
+    at 870ms send hub "101##188ff0000\n"
+    expect volts RPM -1.4V..-1.1V from 900ms to 960ms
+    // What it gives back lifts the supply to where the brake begins, and no further.
+    expect hub "102##108" by 900ms
     // 0.1 s after the last word it lets go, and the wheel runs out against the friction of its gear.
-    expect volts awake -0.1V..0.3V from 1.35s
-    expect volts RPM -1V..-0.4V from 1.55s
-    expect volts V24 21V..32V from 100ms
+    expect volts awake -0.1V..0.3V from 1s
+    expect hub "102##101" by 1.05s
+    expect volts RPM -1.2V..-0.4V from 1.05s
+    expect volts V24 25V..32V from 100ms
 }
