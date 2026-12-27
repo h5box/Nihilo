@@ -13,6 +13,7 @@ use nihilo_motion::machine::Moving;
 use nihilo_motion::reduced::REDUCED;
 use nihilo_motion::space::Pose;
 use nihilo_motion::watch::{LIVE, Show, WATCH};
+use nihilo_motion::watched::WATCHED;
 use nihilo_motion::{ENGINE, MATH};
 use nihilo_native::Host;
 use nihilo_native::cc::{Cc, Key};
@@ -32,12 +33,23 @@ fn module(show: &Show, cache: &Path) -> Result<PathBuf, Diags> {
         return Err(Diag::error("T010", format!("clang {what}, and so no page can be made")).help(NO_WEB).into());
     }
     let own = [("machine.c", show.bodies.table("machine")), ("watched.c", show.table("watched"))];
-    let files = ENGINE.iter().chain(MATH).chain(REDUCED).chain(WATCH).chain([&LIVE]).map(|(name, text)| (*name, text.to_string()));
+    let files =
+        ENGINE.iter().chain(MATH).chain(REDUCED).chain(WATCHED).chain(WATCH).chain([&LIVE]).map(|(name, text)| (*name, text.to_string()));
     let at = cc.directory(files.chain(own))?;
     let mut flags = Host::Web.flags(&cc)?;
     flags.push(format!("-I{}", at.join("motion").display()));
-    let units =
-        ["nh_bodies.c", "nh_math.c", "nh_reduced.c", "motion/motion.c", "foc/foc.c", "nh_watch.c", "live.c", "machine.c", "watched.c"];
+    let units = [
+        "nh_bodies.c",
+        "nh_math.c",
+        "nh_reduced.c",
+        "nh_watched.c",
+        "motion/motion.c",
+        "foc/foc.c",
+        "nh_watch.c",
+        "live.c",
+        "machine.c",
+        "watched.c",
+    ];
     let units = units.map(|f| (at.join(f), flags.clone()));
     let objects: Vec<PathBuf> = cc.objects(&units, Key::Path)?.into_iter().map(|b| b.path).collect();
     Host::Web.link(&cc, &objects)

@@ -222,7 +222,7 @@ do no harm, 27 no instrument shows, and 15 pass.
 - `examples/brain`, a carrier for a Raspberry Pi CM5: none of 355 attacks damages a part, after 81 it works again, and 30 nobody could judge, for no
   scenario looks at what its inertial sensor says. With every part broken once, 644 ways, one defeats the stop: the two pins of its socket joined
   keep the line at 3 V, whatever the button does; four came to no verdict. No whole `fab` has ended yet, so there are no files for the factory.
-- The page of `nihilo watch` keeps pace with the clock for both examples, with 1 % of one core for the arm and 12 % for the body of 32 joints, in Chromium on a server. Its machine is within
+- The page of `nihilo watch` keeps pace with the clock for both examples: its machine runs some 60 times as fast for the arm and 6 times for the body of 32 joints, on a busy server without a screen. It is within
   1e-6 rad of the one that `nihilo watch` itself computes. Nobody has measured it on a phone.
 - `nihilo watch` moves `examples/arm6` along `move` some 200 times as fast as the clock on one core, and its hand is 1.3 mm at most from where the run in full had it. `examples/skeleton`, a
   made-up body of 32 joints on two feet, goes down on its knees, gets up and waves 6 times as fast as the clock. Both only to be looked at.
