@@ -1,0 +1,9 @@
+- C&K Switch Datasheet published under Littelfuse (`Revised: CM.10/23/24`, no document number printed), served by RS Online. Earlier C&K revisions listed `-20C to 60C` without a minimum load; this 2024 revision gives `-40C to 85C` and `Min. 10uA@1VDC`.
+- `PTS645SM43SMTR92_LFS` (blank before `LFS`) is built from the ordering key on p8 (`S`, round actuator, `M` = 160 gf blue, `43` = 4.3 mm height, `SMTR92` = SMT G-type tape & reel, `LFS` = RoHS/silver); no full orderable numbers are printed.
+- Packing is `reel 1000` (p7 note: reels of 1,000 pieces for 4.3 and 5.0 mm height SMT).
+- `force` is written as printed (`160 gf` on p8; p6: `160 grams Blue`, approx. 1.57 N). `facts.py` converts `gf` to `N`.
+- `positions` is `2` (SPST, N.O. momentary: open and closed states). Travel and contact bounce are not printed in the datasheet.
+- `height` is `4.3 ± 0.1` mm overall to the actuator top (housing height without actuator is `3.45` mm on p3). `lead_length` is not printed (`0.3 +0/-0.02` on p3 is lead thickness; `(0.5)` is collar height above the cover plate).
+- `lands.csv` comes from p3 SMT G Type PCB layout (top view): pad `width = (9.5 - 6.4)/2 = 1.55` mm, `height = (5.8 - 3.2)/2 = 1.3` mm, centers spaced `7.95` mm across (`6.4 + 1.55`) and `4.5` mm along (`3.2 + 1.3`).
+- Minor datasheet quirks: p8 spells "Acutation Force", and p6 actuator height drawing drops the `0.3` digit from `0.3 -0.02` (rendered cleanly on p3).
+- `open_ohms` is printed as `10^11 Ω min.` (p1), written `1e11 ohm`. `250 V AC min.` is dielectric strength, not rated DC voltage.

@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Amphenol ICC,,,,,1
+title,MICRO USB 2.0 CONNECTORS,,,,,1
+document,INOMICROUSB0215EA4,,,,,3
+revision,-,,,,,-
+date,-,,,,,-
+address,https://eecs.engineering.oregonstate.edu/education/inventory_datasheets/P1501520390.pdf,,,,,-
+sha256,8429ee7f2f7f8b0ae10cbb157cdd77a098f6ee015c36a6990040f9b1ba5e289f,,,,,-
+pages,3,,,,,-
+title_b,MICRO USB B TYPE RECEPTACLE,,,,,B1
+document_b,10118194,,,,,B1
+revision_b,D,,,,,B1
+date_b,05/16/17,,,,,B1
+address_b,https://www.farnell.com/cad/2354948.pdf,,,,,-
+sha256_b,f23de2ac15ccc8ab1c1eb5d46427ca329ebad682b145617c4a522a11fc02a3a4,,,,,-
+pages_b,2,,,,,-
+number,10118194-0001LF,micro-USB-B,-55C..85C,-,-,3

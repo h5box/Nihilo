@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,OMRON,,,,,1
+title,Ultra-small Tactile Switch (SMT) B3U,,,,,1
+document,A162-E1-08,,,,,4
+revision,08,,,,,4
+date,1122 (0207),,,,,4
+address,https://rbtronic.com.ua/pdf/b3u1000p.pdf,,,,,-
+sha256,9dc254625f45d764d68310fd9af75dabce104e6038283251d57b60706a8bb7e3,,,,,-
+pages,4,,,,,-
+number,B3U-1000P,B3U-1000,-25C..70C,reel 3500,-,1
+number,B3U-1000PM,B3U-1000,-25C..70C,reel 1000,-,1

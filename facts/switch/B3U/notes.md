@@ -1,0 +1,9 @@
+- Source: Omron Cat. No. A162-E1-08, 1122 (0207) via rbtronic.com.ua (Arrow footer); identical specs to LCSC Chinese A162-CN1-04 (2022-11). Older RS rev A162-E1-03 listed 5 to 12 VDC and lacked PM variants.
+- source.csv: Only B3U-1000P and B3U-1000PM share case B3U-1000 (top-actuated, no ground terminal, no boss), differing only in embossed taping quantity (reel 3500 vs reel 1000); B3U-1100* add a ground pin, *-B add a boss, B3U-3000*/3100* are side-actuated.
+- pins.csv: Terminal numbers 1 (right) and 2 (left) are from p2 Top View; no numbers are marked on the switch body.
+- limits.csv: Resistive rating on p1 is 1 to 50 mA, 3 to 12 VDC; ambient -25 to +70 C is at 60% RH max (no icing or condensation).
+- values.csv: positions=2 follows SPST-NO (open/closed). force uses Operating Characteristics (1.50 +/- 0.49 N), not List of Models (1.5 N); releasing force is 0.2 N min. travel is pretravel (PT) 0.15 +0.2/-0.1 mm.
+- values.csv: load_least uses Minimum applicable load (reference value) 10 uA at 1 VDC (resistive); normal rating starts at 1 mA. open_ohms is tested at 100 VDC.
+- Other p1 ratings: dielectric strength 250 VAC (50/60 Hz, 1 min), IP40, washing not possible, weight approx. 0.022 g, ambient humidity 35-85% RH (+5 to +35 C).
+- case.csv: height is 1.6 +0.15/-0.10 mm to plunger top (body height is 1.2 +0.15/-0.10 mm; p1 headline cites 1.2 mm). General p2 note gives +/-0.2 mm unless specified; untoleranced 4, 3, 2.5, 1.4 are recorded as typical only. lead_length is not printed.
+- lands.csv: Derived from p2 PCB Pad (Top View) 4.2+/-0.1 outer, 2.6+/-0.1 inner, 1.7+/-0.1 height (width = (4.2-2.6)/2 = 0.8 mm, centers at +/-1.7 mm; pad 1 right, pad 2 left). case.csv land_* are - per rules.

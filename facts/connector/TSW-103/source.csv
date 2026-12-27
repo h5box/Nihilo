@@ -1,0 +1,19 @@
+item,value,case,ambient,packing,differs,page
+maker,Samtec,,,,,1
+title,"THROUGH-HOLE .025"" SQ POST HEADER",,,,,1
+document,F-219,,,,,1
+revision,12NOV20,,,,,1
+date,12NOV20,,,,,1
+address,https://static.chipdip.ru/lib/444/DOC012444002.pdf,,,,,-
+sha256,4acc921ac4b4e71902a553ed3ab20b944089fe4b34d13f5393a134c8a3c10559,,,,,-
+pages,3,,,,,-
+title_b,.025[0.64] SQ. POST TERMINAL STRIP ASSEMBLY,,,,,B1
+document_b,TSW-XXX-XX-XXX-X-XX-XXX,,,,,B1
+revision_b,DJ,,,,,B1
+date_b,08/24/1988,,,,,B1
+address_b,https://datasheet.lcsc.com/datasheet/pdf/25dc9e8edf8836c01257cf309c755ee9.pdf?productCode=C6567393,,,,,-
+sha256_b,463bdb1b9777c187a5c1b14c3194e04e04d5542e0ff8f30c0c9caf714ca62935,,,,,-
+pages_b,6,,,,,-
+number,TSW-103-07-G-S,TSW-103-S,-55C..125C,-,-,2
+number,TSW-104-07-G-S,TSW-104-S,-55C..125C,-,contacts=4,2
+number,TSW-106-07-G-S,TSW-106-S,-55C..125C,-,contacts=6,2
