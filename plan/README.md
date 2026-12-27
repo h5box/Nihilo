@@ -30,7 +30,8 @@ gets it to files that one may order. It is reached when
    motor library of their maker, untouched, turns a motor in the simulator (wish of the owner, 26 December). No such chip is at hand: the maker's own programs are the witness: done on the 27th;
 10. one command makes the page on which a device can be tried, as [page](page/README.md) was made by hand for two of them: its form, its button, screen, lamp and sound, in the pace of the
     clock on a phone, with the firmware as it is flashed and the circuit in its small form (item 8). First for devices without a motor.
-11. people have one command and one page for everything, device or robot, the picture on the left and what one can do on the right; whether something is right is said by `sim` alone;
+11. people have one page for everything, device or robot, the picture on the left and what one can do on the right; `nihilo dev` keeps it with the source while an agent writes, as front
+    ends are written, `nihilo view` gives it away as one file; whether something is right is said by `sim` alone;
     and the page can be joined to a brain on Linux, to cameras in the scene and to real devices: [view.md](view.md) (wish of the owner, 27 December). It takes in item 10 and the
     page of item 8, and comes before all else at the boards.
 
