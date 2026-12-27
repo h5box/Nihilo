@@ -1,0 +1,14 @@
+part,item,least,typical,most,unit,condition,page
+CSTNE8M00G550000R0,frequency,-,8.000,-,MHz,-,2
+CSTNE12M0G550000R0,frequency,-,12.000,-,MHz,-,B2
+all,load,-,-,-,-,-,-
+all,tolerance,-0.50,-,0.50,%,"-; +25+-5C (9-3); +-0.60% max if (1) and (3) swapped (*1)",2
+all,stability,-0.20,-,0.20,%,"-; -40C..85C from initial value at +25C",2
+all,aging,-0.10,-,0.10,%,"-; +85+-2C for 1000h (*3), not 1 year",2
+CSTNE8M00G550000R0,esr,-,-,40,ohm,"-; 0.175Vrms (9-2)",2
+CSTNE12M0G550000R0,esr,-,-,30,ohm,"-; 0.175Vrms (9-2)",B2
+all,shunt,-,-,-,-,-,-
+all,drive,-,-,-,-,-,-
+all,turnover,-,-,-,-,-,-
+all,parabola,-,-,-,-,-,-
+all,capacitors,-,33,-,pF,"-; C1,C2 at 1MHz, +-20% max. (ref.)",2

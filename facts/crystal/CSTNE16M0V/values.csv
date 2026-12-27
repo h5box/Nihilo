@@ -1,0 +1,12 @@
+item,least,typical,most,unit,condition,page
+frequency,-,16.000,-,MHz,-,2
+load,-,-,-,-,-,-
+tolerance,-0.50,-,0.50,%,"-; terminal (1) input, (3) output; +-0.60% max if interchanged, +25+-5C",2
+stability,-0.30,-,0.30,%,-; -40C..85C from initial value at +25C,2
+aging,-0.20,-,0.20,%,-; +85+-2C 1000h from initial value (not 1-year spec),2
+esr,-,-,40,ohm,-; resonant impedance,2
+shunt,-,-,-,-,-,-
+drive,-,-,-,-,-,-
+turnover,-,-,-,-,-,-
+parabola,-,-,-,-,-,-
+capacitors,-,15,-,pF,"-; C1 and C2 each, +-20% max (ref.) at 1MHz",2

@@ -1,0 +1,9 @@
+- No document number or revision letter is printed; footer shows REVISED: 02-18-22 (recorded under date).
+- No absolute maximum ratings, thermal resistance, junction temperature, output current (IOH/IOL), or ESD HBM voltage is printed (only an ESD Sensitive icon on p1).
+- The p3 ordering key prints a hyphen between temp and stability codes, whereas ASE-25.000MHZ-LC-T omits it (L = -40C..85C, C = +/-50ppm, T = 1000 pcs/reel).
+- p1 lists STD operating temp -10C..+70C and stability +/-100ppm referencing options; limits.csv ambient and values.csv stability use option L and C from p3.
+- p1 lists Vdd 3.135..3.465 V (typ 3.3 V) and output load 15 pF max CMOS without per-row test Vdd or CL; supply_current, edge, and startup_time use the 20.1~40.0 MHz rows, duty uses 0.5~80.0 MHz.
+- p1 unit column header has a typo ("Unite"); Idd for 60.01~75.0 MHz (12.7/24 mA) exceeds 75.01~80.0 MHz (7.4/20 mA), not affecting 25 MHz.
+- p2 tri-state row spans MIN/TYP/MAX (VIH >= 0.7*Vdd or open oscillates; VIL < 0.3*Vdd Hi-Z), recorded as enable_high/enable_low in xVCC; p2 also prints peak-to-peak jitter 28 ps typ and RMS jitter 3.2/5 ps for 20.1~40.0 MHz.
+- p5 rows are pins 1-2 and 4-3 along the 3.2 mm side (body_across=2.5, body_along=3.2, land_pitch=2.10, land_centres=1.65); outline pad pitch is omitted (only gaps 1.0 and 1.2 mm).
+- p5 Note 1 recommends ~0.01 uF bypass capacitor between pins 2 and 4; Note 2 notes outline package configuration varies by frequency range while electrical specs, pins, and land pattern match.

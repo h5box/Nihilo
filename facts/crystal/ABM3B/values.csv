@@ -1,0 +1,14 @@
+part,item,least,typical,most,unit,condition,page
+ABM3B-8.000MHZ-B2-T,frequency,-,8.000,-,MHz,-,2
+ABM3B-12.000MHZ-B2-T,frequency,-,12.000,-,MHz,-,2
+all,load,-,18.0,-,pF,-,1
+all,tolerance,-20,-,20,ppm,-,2
+all,stability,-50,-,50,ppm,-,1
+all,aging,-5,-,5,ppm,-,1
+ABM3B-8.000MHZ-B2-T,esr,-,-,200,ohm,-,1
+ABM3B-12.000MHZ-B2-T,esr,-,-,70,ohm,-,1
+all,shunt,-,-,7.0,pF,-,1
+all,drive,-,10,100,uW,-,1
+all,turnover,-,-,-,C,-,-
+all,parabola,-,-,-,ppm,-,-
+all,capacitors,-,-,-,F,-,-

@@ -1,0 +1,12 @@
+part,what,pin,low,high,page
+all,absolute,Standby,-0.3V,-,5
+all,over-supply,Standby,-,0.3V,5
+all,absolute,Output,-,-,-
+all,absolute,Vdd,-0.3V,4.0V,5
+all,operating,Vdd,1.8V,3.3V,1
+all,max,Output,-,-,-
+all,watts,,-,-,-
+all,theta-ja,,-,-,-
+all,junction,,-,150C,5
+all,ambient,,-40C,85C,6
+all,esd-hbm,,-,4000V,5

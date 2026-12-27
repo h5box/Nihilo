@@ -1,0 +1,9 @@
+- No document number is printed; footer shows Revision U, 8/27/2024 (6 pages per pypdfium2; file reports 1 page).
+- Misprint on p.2 Part Identification and p.3 Table 2: header reads Freq. Tolerance above height options (blank = 1.1 mm max, 1 = 0.8 mm max); ABM3B (blank) is 1.10 mm max.
+- Both orderable numbers carry -B2-T: B = -20C..70C (p.2; p.1 table default is -10..+60 C, See options), 2 = ±20 ppm tolerance (p.2), T = reel 1000 (p.2, p.5).
+- Load capacitance and stability codes are omitted in -B2-T, so p.1 defaults apply: load 18.0 pF Typ., stability -50..50 ppm (±50 ppm printed in Max. column).
+- differs on ABM3B-12.000MHZ-B2-T lists only frequency=12.000MHz; ESR (70 vs 200 ohm max, p.1) follows from the frequency band.
+- pins.csv follows p.3 Circuit Diagram (Top View): 1 = X1, 3 = X2, 2 and 4 = GND; chamfer may be on pin 1 or 4 depending on raw materials.
+- Package pitch is - because p.3 Bottom View prints only gaps (1.40 mm, 2.60 mm), not center-to-center pitch; pads (0.80 mm) and gap (1.40 mm) sit inset within 3.20 mm body.
+- Land pattern (p.3) prints center-to-center 2.40 mm (land_pitch) and 4.00 mm (land_centres), with land_outer and land_inner not printed.
+- p.1 Description mentions -40C to +85C and 6 pF as available series options; p.1 Storage Temperature (-40..+85 C) is not entered in ambient.

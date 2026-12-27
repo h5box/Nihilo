@@ -1,0 +1,27 @@
+item,least,typical,most,unit,condition,page
+frequency,-,25.000,-,MHz,-,3
+stability,-50,-,50,ppm,-,3
+aging,-3,-,3,ppm,-,2
+waveform,-,cmos,-,-,-,1
+output_low,-,-,0.1,xVCC,-,1
+output_high,0.9,-,-,xVCC,-,1
+edge,-,2.4,4.0,ns,cl=-; 20.1~40.0 MHz,1
+duty,45,50,55,%,; 0.5~80.0 MHz @ 1/2Vdd,1
+supply_current,-,4.4,13,mA,vcc=-; 20.1~40.0 MHz,1
+standby_current,-,-,10,uA,-,2
+startup_time,-,1,2.0,ms,; 20.1~40.0 MHz,1
+enable_high,0.7,-,-,xVCC,-,2
+enable_low,-,-,0.3,xVCC,-,2
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,2
+enable_open,-,on,-,-,-,2
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

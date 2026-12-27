@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Abracon,,,,,1
+title,ABM3B series CERAMIC SMD CRYSTAL,,,,,1
+document,-,,,,,-
+revision,U,,,,,1
+date,8/27/2024,,,,,1
+address,https://abracon.com/Resonators/ABM3B.pdf,,,,,-
+sha256,17b7417ea2fa9bdde04c2dd11db78dea61bf362fbbf2009aa94b340d74ecc210,,,,,-
+pages,6,,,,,-
+number,ABM3B-8.000MHZ-B2-T,5032,-20C..70C,reel 1000,-,2
+number,ABM3B-12.000MHZ-B2-T,5032,-20C..70C,reel 1000,frequency=12.000MHz,2
