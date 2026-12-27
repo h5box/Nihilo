@@ -1,0 +1,10 @@
+- `TCAN1044AVDRBRQ1` is in `TCAN1044A-Q1` (SLLSFJ3D, Rev. D, Oct 2024). Only DRB (VSON-8) order numbers are listed in `source.csv` (excluding `.A` plating variants); `TCAN1044ADRBRQ1` lacks `VIO` (pin 5 = NC).
+- `data_rate` is `8 Mbit/s` (p1 Features, p14 Overview, p9 tBIT=125 ns characterized); p1 Description notes certified EMC/ISO 11898-2:2016 operation up to 5 Mbps and 8 Mbps possible in simpler networks.
+- `esd-bus` is ±8000 V contact discharge per ISO 10605 (powered & unpowered, p4; powered air discharge ±15000 V). `esd-hbm` is ±4000 V (all pins, Level 3A); CANH/CANL are ±10000 V HBM (Level 3B).
+- `ambient` (-40C..150C) is taken from the Addendum Op Temp (p28); Section 6.4 specifies TJ (-40C..150C) only (AEC-Q100 Grade 1).
+- `watts` is `-`: Section 6.7 (p6) prints average power dissipation (95 mW / 120 mW typ under test waveforms), not a 25 C max rating.
+- `recessive` typical is printed as formula `0.5 VCC` (so typical is `-`). `dominant_difference` takes the first row (50–65 ohm: 1.5–3 V); 45–70 ohm is 1.4–3.3 V.
+- `loop_delay` takes the first printed `tPROP(LOOP1)` row (VIO = 2.8–5.5 V: 125 typ, 210 max ns); at VIO = 1.7 V it is 165 typ, 255 max ns.
+- `TXD` and `STB` `input_high`/`input_low` are referenced to `VIO` (written `xVCC` per forms.md); `TXD` `IIL` is -200/-100/-20 uA and `STB` `IIL` is -20/-2 uA (signs dropped per rule 9).
+- `lockout` gives falling `UVCC` (3.5/4/4.25 V); rising `UVCC` is 4.2/4.4 V, and falling `UVVIO` is 1.4/1.51/1.59 V (p5).
+- `EP` thermal pad must be tied to internal PCB GND plane with multiple vias (p3). `DRB0008J` drawing (pp. 39–40) gives `(1.65)` and `(2.4)` as reference dimensions (typical).

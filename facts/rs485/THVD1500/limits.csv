@@ -1,0 +1,15 @@
+part,what,pin,low,high,page
+all,esd-bus,,-,8000V,4
+all,absolute,VCC,-0.5V,7V,4
+all,absolute,A B,-18V,18V,4
+all,absolute,D DE nRE,-0.3V,5.7V,4
+all,absolute,R,-,-,-
+all,operating,VCC,4.5V,5.5V,5
+all,operating,A B,-7V,12V,5
+all,max,R,-,8mA,5
+all,max,A B,-,60mA,5
+all,watts,,-,-,-
+all,theta-ja,,-,130.1C/W,5
+all,junction,,-40C,150C,5
+all,ambient,,-40C,125C,5
+all,esd-hbm,,-,4000V,4

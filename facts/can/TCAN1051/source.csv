@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TCAN1051 Fault Protected CAN Transceiver with CAN FD,,,,,1
+document,SLLSES8,,,,,1
+revision,E,,,,,2
+date,April 2021,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tcan1051hv.pdf,,,,,-
+sha256,b67e07292d2120d01b2c0728e4c0f8bcf82919937ef915a2290ec98c1aee0f87,,,,,-
+pages,37,,,,,-
+number,TCAN1051HVDR,SOIC-8,-55C..125C,reel 2500,-,32
+number,TCAN1051HD,SOIC-8,-55C..125C,-,-,32
+number,TCAN1051HDR,SOIC-8,-55C..125C,reel 2500,-,32
+number,TCAN1051HGD,SOIC-8,-55C..125C,-,data_rate=5Mbit/s,32
+number,TCAN1051HGDR,SOIC-8,-55C..125C,reel 2500,data_rate=5Mbit/s,32
+number,TCAN1051HGVD,SOIC-8,-55C..125C,-,data_rate=5Mbit/s,32
+number,TCAN1051HGVDR,SOIC-8,-55C..125C,reel 2500,data_rate=5Mbit/s,32
+number,TCAN1051HVD,SOIC-8,-55C..125C,-,-,32

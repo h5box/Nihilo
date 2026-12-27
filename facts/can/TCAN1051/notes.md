@@ -1,0 +1,8 @@
+- Source PDF `tcan1051hv.pdf` is SLLSES8E (March 2016, revised April 2021); package addendum (p. 32, dated 5-Dec-2026) covers only H-suffix SOIC-8 parts (`HD`/`HDR`/`HGD`/`HGDR`/`HGVD`/`HGVDR`/`HVD`/`HVDR`); `.A`, `.B`, and `G4` variants excluded. `HD`/`HGD`/`HGVD`/`HVD` are marked Obsolete (qty `-`).
+- Non-V variants (`H`, `HG`) have NC at pin 5 instead of VIO and drive RXD from VCC (p. 5); no `can` family item exists for this, so `differs` lists only `data_rate=5Mbit/s` for G variants.
+- `esd-bus` records IEC 61000-4-2 unpowered contact discharge (±15000 V, first printed for D package, p. 7); powered contact discharge is ±8000 V. `esd-hbm` records the lowest HBM value (±6000 V all pins, p. 6; CANH/CANL to GND is ±16000 V).
+- `watts` is `-`: Section 6.6 (p. 8) lists average dynamic power dissipation (52 mW at 500 kbps / TJ=27°C, 124 mW at 1 Mbps / TJ=150°C), not an ambient max rating. Section 6.5 thermal table header prints `TCAN1051-Q1` (likely datasheet typo); only `RθJC(TOP)` (48.3 C/W) is given.
+- `dominant_difference` records first printed line (`45..50 Ω`, 1.4..3 V); `50..65 Ω` is 1.5..3 V (p. 10). `recessive` typ is printed as `0.5 × VCC` (omitted as formula, p. 10).
+- `receiver_threshold` records first printed range (`-20 V ≤ VCM ≤ +20 V`, 500..900 mV); `-30..+30 V` range is 400..1000 mV (p. 11). `loop_delay` records `tPROP(LOOP1)` rec→dom (100/160 ns); dom→rec is 110/175 ns (p. 12).
+- `lockout` records falling `UV_VCC` (3.8/4.0/4.25 V); rising is 4.2/4.4 V and `UV_VIO` is 1.3..2.75 V (p. 9). `input_high`/`input_low` (`0.7`/`0.3 xVCC`) are referenced to `VIO` (p. 9).
+- Package outline D0008A (4214825/C, 02/2019, p. 34–35) controlling units are inches; millimeter values in brackets were copied.

@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,NXP,,,,,-
+title,High-speed CAN transceiver,,,,,1
+document,TJA1043,,,,,36
+revision,7.0,,,,,1
+date,29 September 2026,,,,,1
+address,https://www.nxp.com/docs/en/data-sheet/TJA1043.pdf,,,,,-
+sha256,7f4b31320bf9021cfc8ad603725e5acea4a0ca29d4fdf6d3d5e56916e0008eb5,,,,,-
+pages,36,,,,,-
+number,TJA1043T/1J,SO14,-,-,-,3
+number,TJA1043HT,SO14,-,-,-; 48 V systems,3
