@@ -110,6 +110,12 @@ be used by. For `nihilo parts`: no part of the registry has a number by that nam
 message lists those that there are. `nihilo explain` takes the whole name of a package, its last word
 or the name of a part, in small or large letters, and else names the three nearest.
 
+### E011 - A board is only a plate on the page
+
+The page of a machine draws every board with its parts. For this one no place was found for
+them, or its source has a mistake, so a plain plate of its size stands there; everything else
+on the page is as usual. `nihilo fab -C DIR`, with the directory of that device, says why.
+
 ### E012 - A package changed
 
 Its content is not what `nihilo.lock` remembers. Simulation, layout and prices may
