@@ -1,0 +1,10 @@
+- Document control number MCO-0000808 appears below A4952-DS, Rev. 5 on page 1. A4952ELYTR-T (10-pin MSOP LY package) is omitted from source.csv as it uses a different case than A4953ELJTR-T (8-pin SOICN LJ package).
+- Page 1 prose says "peak output currents to ±2 A", while page 2 Absolute Maximum Ratings lists IOUT = 2 A (duty cycle = 100%) and transient iOUT = 6 A (TW < 500 ns).
+- Terminal table (p. 2) describes PAD for enhanced thermal dissipation; p. 7 recommends connecting it to ground as the star ground point and schematics on pp. 7–8 tie PAD to GND, so EP is marked ground.
+- Page 2 RθJA for LJ package is 35 °C/W on a 4-layer JEDEC PCB (selected per rule) and 62 °C/W on a 2-layer PCB with 0.8 in² 2-oz copper each side. No PD, RθJB, RθJC, or ESD HBM rating is published.
+- both_ohms uses the TJ = 25 °C row (0.8 Ω typ, 1.0 Ω max at IOUT = |1.5 A|); p. 3 also lists TJ = 125 °C (1.3 Ω typ, 1.6 Ω max).
+- sense_gain uses the first row on p. 3 (VREF = 5 V: 9.5–10.5 V/V); p. 3 also lists VREF = 2.5 V (9.0–10.0 V/V) and VREF = 1 V (8.0–10.0 V/V). Nominal 10 appears only in block diagram (p. 1) and truth table (p. 4), so typical is left `-`.
+- trip_delay records Overcurrent Protection Pulse Width tOCP (1–4 µs, p. 3). The 2-ms auto-retry timeout on p. 5 applies to A4952 (RTRY = GND) only; A4953 latches OCP faults until standby or VBB power cycle.
+- pwm_most is left `-`: fPWM < 30 kHz on p. 3 is a test condition for IBB, not a maximum frequency spec. Standby entry threshold VIN(STANDBY) = 0.4 V max and input hysteresis VHYS = 250 typ / 550 max mV (p. 3) have no form fields.
+- input_current records IIN(1) at VIN = 2.0 V (40 typ, 100 max µA, p. 3), higher than IIN(0) at VIN = 0.8 V (16 typ, 40 max µA); higher VIN draws more through the ~50 kΩ pulldown. Both source and sink body diodes are 1.5 V max at 1.5 A (p. 3).
+- Package LJ (p. 9) references Allegro DWG-0000380 Rev. 2, JEDEC MS-012BA, and IPC7351 SOIC127P600X175-9AM.

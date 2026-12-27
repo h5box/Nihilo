@@ -1,0 +1,40 @@
+item,least,typical,most,unit,condition,page
+bridges,-,1,-,x,-,1
+high_ohms,-,-,-,-,-,-
+low_ohms,-,-,-,-,-,-
+both_ohms,-,0.8,1.0,ohm,iout=1.5A tj=25C,3
+phase_forward,-,-,-,-,-,-
+limit_constant,-,-,-,-,-,-
+sense_gain,9.5,-,10.5,V/V,vref=5V,3
+mirror_ratio,-,-,-,-,-,-
+trip_current,2.5,-,6.5,A,-,3
+trip_delay,1,-,4,us,-,3
+retry_time,-,-,-,-,-,-
+off_time,16,25,34,us,-,3
+blank_time,2,3,4,us,-,3
+dead_time,50,400,500,ns,-,3
+input_delay,-,-,-,-,-,-
+sleep_delay,-,1,1.5,ms,;IN1=IN2<0.4V,3
+wake_time,-,-,30,us,-,3
+pwm_most,-,-,-,-,-,-
+supply_current,-,10,-,mA,;fPWM<30kHz,3
+sleep_current,-,-,10,uA,;Low Power Standby mode,3
+diode_voltage,-,-,1.5,V,if=1.5A,3
+fault_low,-,-,-,-,isink=-,-
+input_high,2.0,-,-,V,pin=IN1/IN2 vcc=-,3
+input_low,-,-,0.8,V,pin=IN1/IN2 vcc=-,3
+input_rise,-,-,-,-,pin=IN1/IN2 vcc=-,-
+input_fall,-,-,-,-,pin=IN1/IN2 vcc=-,-
+input_ohms,-,50,-,kohm,pin=IN1/IN2,3
+input_pull,-,down,-,-,pin=IN1/IN2,3
+input_current,-,40,100,uA,pin=IN1/IN2;VIN=2.0V,3
+lockout_rise,7,7.5,7.95,V,-,3
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,500,-,mV,-,3
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,2
+shutdown_temperature,-,160,-,C,-,3
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,20,-,C,-,3
+counts_from,-,-,-,-,pin=-,-

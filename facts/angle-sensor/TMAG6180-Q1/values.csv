@@ -1,0 +1,29 @@
+item,least,typical,most,unit,condition,page
+tells,-,sine,-,-,-,3
+turn,-,360,-,deg,-,13
+output_low,-,-,-,-,-,-
+output_high,-,-,-,-,-,-
+resolution,-,-,-,-,-,-
+linearity,-,0.1,0.35,deg,B=30mT vcc=3.3V; ANG_ERR_DYN_SE single-ended 1000rpm,6
+noise,-,0.01,0.06,deg,B=30mT cload=100pF; RMS 1-sigma,6
+field,20,-,1000,mT,-,4
+gap,-,-,-,-,-,-
+die_depth,0.175,0.24,0.305,mm,-,10
+delay,-,1.6,-,us,cload=100pF; tdel_amr,6
+update,-,-,-,-,-,-
+supply_current,-,6.5,10,mA,-,5
+startup_time,-,38,85,us,cload=100pF,5
+input_high,-,-,-,-,pin=- vcc=-,-
+input_low,-,-,-,-,pin=- vcc=-,-
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,-,-,-,pin=-,-
+input_pull,-,-,-,-,pin=-,-
+input_current,-,-,-,-,pin=-,-
+theta_jb,-,88.7,-,C/W,-,4
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,170,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-
