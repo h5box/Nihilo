@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,XLSEMI,,,,,1
+title,400KHz 60V 4A Switching Current Boost / Buck-Boost / Inverting DC/DC Converter,,,,,1
+document,-,,,,,-
+revision,1.1,,,,,1
+date,-,,,,,-
+address,https://static.chipdip.ru/lib/977/DOC002977102.pdf,,,,,-
+sha256,93f14a4dfdca66df277abe8d8a5031b48d99882264f2d4733759593ebc81a9d9,,,,,-
+pages,8,,,,,-
+number,XL6009E1,TO263-5L,-,-,-,4
+number,XL6009TRE1,TO263-5L,-,-,-,4

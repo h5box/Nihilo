@@ -1,0 +1,9 @@
+- Combined NPN (MJD122/NJVMJD122) and PNP (MJD127/NJVMJD127) datasheet; form fills MJD122T4G (NPN). MJD127 variants differ in polarity=pnp (and Cob max 300 pF vs 200 pF); NJV variants are AEC-Q101/PPAP.
+- Darlington pair with built-in B-E shunt resistors (Fig. 9 p. 6, Fig. 13 p. 7): ~8 k (driver B-E) and ~120 (output B-E), plus C-E freewheeling diode; no series base resistor (R1). shunt_ohms left - because two series resistors are drawn without a table value and adding is disallowed.
+- p. 1 headline gives hFE = 2500 (Typ) @ IC = 4.0 Adc; values.csv gain typical left - per §1.3 because the Electrical Characteristics table (p. 3) has only Min/Max.
+- VBE(sat) (p. 3) carries Note 2 (pulse test: PW <= 300 us, DC <= 2%). PD @ TC = 25 C is 20 W (derate 0.16 W/C), IB max = 120 mAdc (p. 2); ESD HBM 3B > 8000 V, MM C > 400 V (p. 1).
+- Ordering table (p. 7) lists 75 Units / Rail for MJD122G/MJD127G, recorded as tube 75. No ambient operating range is listed; -65C..150C (p. 2) is junction/storage temperature.
+- DPAK (CASE 369C, doc 98AON10527D Issue L dated 24 AUG 2026, pp. 9-10) is newer than the datasheet date (April, 2026, Rev. 16). Lead 2 is a stub connected to tab 4 (EP); the footprint omits pad 2.
+- Case dimensions: tab_width = b3 (4.57..5.46 mm), tab_length = L3 (0.89..1.27 mm protrusion), below_across = Z (3.93 mm min under body); Note 3 makes thermal pad contour optional within b3, L3, Z.
+- Footprint (p. 9): 5.80 x 6.20 mm pad recorded under land_tab_width/land_tab_length; outer-to-outer width across pads 1 and 3 is 6.17 mm (land_pitch not printed, left -).
+- Input capacitance Cib is plotted in Fig. 8 (p. 5) but absent from tables, so left - per §1.3.

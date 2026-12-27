@@ -1,0 +1,10 @@
+- Single PDF (MBT3904DW1T1/D, July 2025, Rev. 12) embeds the SC-88 / SOT-363 outline (98ASB42985B, CASE 419B-02, Issue Z, 18 APR 2024) on pages 9-10.
+- Ordering Information on p.1 prints a trailing comma typo on `MBT3904DW1T1G,`; `S`/`NSV` prefixes are AEC-Q101 automotive, and `MBT3904DW2T1G` is discontinued with a different pinout (Style 27: 1=B2, 2=B1, 3=C1, 4=E1, 5=E2, 6=C2).
+- `MBT3904DW1T1G` uses Style 1 (p.1 and p.10): 1=E2, 2=B2, 3=C1, 4=E1, 5=B1, 6=C2; both transistors are NPN.
+- `PD` (150 mW) and `RθJA` (833 °C/W) on p.1 are total package ratings on FR4 with the minimum recommended footprint; no per-transistor dissipation or `RθJC`/`RθJL` is given.
+- ESD is listed qualitatively on p.1 as HBM Class 2 and MM Class B, not as a voltage rating.
+- `VCBO` (60 V) is placed in `most` from the single-column Value Maximum Ratings table on p.1; p.2 separately lists `V(BR)CBO` as Min 60 V at `IC` = 10 µA, `IE` = 0.
+- Page 1 headline states `VCE(sat) ≤ 0.4 V`, while the p.2 table gives max 0.2 V (`IC`=10 mA) and 0.3 V (`IC`=50 mA); rule 3 takes the table.
+- ON characteristics on p.2 use Note 3 pulse test (PW ≤ 300 µs, duty cycle ≤ 2.0%); `VBE(on)` appears only in Figure 17 (not in a table), so `base_voltage` is `-`.
+- Small-signal rows `hie`, `hre`, `hfe`, and `hoe` on p.2 each print two unlabelled sub-rows (not requested by this form).
+- On the p.9 footprint drawing, `2.50` spans outer pad edges (`land_outer`); `land_centres` and `land_inner` are not printed.

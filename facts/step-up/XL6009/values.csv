@@ -1,0 +1,50 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,-,-,-,-,-
+feedback_voltage,1.213,1.25,1.287,V,vin=12V..16V vout=18V iout=0.1A..2A,5
+feedback_current,-,-,-,-,-,-
+output_range,-,-,-,-,-,-
+start_voltage,-,-,-,-,-,-
+frequency,320,400,480,kHz,rt=-,5
+low_ohms,-,110,120,mohm,vin=12V; ISW=4A,5
+rectifier,-,diode,-,-,-,3
+high_ohms,-,-,-,-,-,-
+switch_limit,-,4,-,A,rset=-; VFB=0,5
+limit_kind,-,-,-,-,-,-
+limit_by_resistor,-,no,-,-,-,5
+on_time_least,-,-,-,-,-,-
+off_time_least,-,-,-,-,-,-
+duty_most,-,90,-,%,; VFB=0V,5
+softstart_time,-,-,-,-,-,-
+softstart_current,-,-,-,-,-,-
+overvoltage_rise,-,-,-,-,-,-
+overvoltage_hysteresis,-,-,-,-,-,-
+quiescent_current,-,2.5,5,mA,vin=12V; VEN=2V VFB=Vin,5
+output_current_own,-,-,-,-,-,-
+shutdown_current,-,70,100,uA,vin=12V; VEN=0V,5
+disconnects,-,no,-,-,-,3
+light_load,-,-,-,-,-,-
+compensation,-,inside,-,-,-,1
+amplifier_gm,-,-,-,-,-,-
+power_gm,-,-,-,-,-,-
+inductor,-,33,-,uH,; Figure 4 boost 12V-16V to 18.5V/2.5A,3
+input_capacitor,-,47,-,uF,; CIN 47uF/50V parallel 105 (1uF) bypass,3
+output_capacitor,-,220,-,uF,; COUT 220uF/50V parallel 105 (1uF) bypass,3
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,-,1.4,-,V,vin=12V,5
+enable_fall,-,0.8,-,V,vin=12V,5
+enable_active,-,high,-,-,-,2
+enable_open,-,on,-,-,-,2
+enable_ohms,-,-,-,-,-,-
+enable_current,-,3,10,uA,vin=12V; VEN=2V (ON),5
+lockout_rise,-,-,-,-,-,-
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,125,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VIN,-,-,pin=FB,4
+counts_from,-,VIN,-,-,pin=EN,4

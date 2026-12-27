@@ -1,0 +1,8 @@
+- `xlsemi.com` no longer hosts XL6009 (404); fetched the unwatermarked XLSEMI Rev 1.1 PDF (`pdfFactory Pro 3.21`, XMP CreateDate 2014-11-17, no printed date) from `static.chipdip.ru`. Another Rev 1.1 copy seen on `wiltronics.com.au` (with datasheet-pdf.com watermark and `XLSEMI®` logo) differs in p. 8 TO263-5L dimensions (e.g. A 4.06–4.83, L 15.11–15.37).
+- Ordering Information (p. 4) leaves `Package` and `Temperature Range` blank (`XL6009E1`: Tube, `XL6009TRE1`: Tape & Reel, no quantities printed so `packing` is `-`); `TO263-5L` comes from Figs. 1–2 and pp. 4, 8. No ambient operating range is printed (only `TJ` -40..125 °C max rating and `Ta=25 °C` test conditions).
+- Fig. 2 (p. 2) labels the cooling tab `Metal Tab SW`, so `EP` is typed `analog` and shares SW's -0.3..60 V absolute maximum rating (p. 4).
+- `4 A` is the switch current limit (`IL`, p. 5), not a promised output current (`amps` is `-`); Fig. 4 (p. 3) shows a 12–16 V to 18.5 V / 2.5 A boost example.
+- On p. 5, the `VFB` row prints `Vout=18V` whereas Fig. 4 and the Efficiency row print `Vout=18.5V`; `RJA` is 30 °C/W (no heatsink, free air); `PD` is "Internally limited"; `ESD (HBM)` prints `>2000 V`.
+- Fig. 4 (p. 3) places `105` (1 µF) ceramic bypass capacitors in parallel with bulk `CIN` (47 uF / 50 V) and `COUT` (220 uF / 50 V); the labeled bulk values are recorded.
+- `EN Pin Threshold` 1.4 V and 0.8 V sit in the Typ column (p. 5), so they are recorded as `enable_rise`/`enable_fall`; `UVLO`, `OVP`, `Soft Start`, and `Thermal Shutdown` appear on p. 1 / Fig. 3 with no numeric thresholds.
+- TO263-5L (p. 8): `L2` is the tab protrusion past the body, and `F` spans the flat top edge of the chamfered tab; no lead foot length, underside pad dimensions, or recommended land pattern are drawn.

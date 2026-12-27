@@ -1,0 +1,28 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,NPN Silicon Epitaxial Transistor BCP56 Series,,,,,1
+document,BCP56T1/D,,,,,1
+revision,16,,,,,1
+date,"August, 2024",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/bcp56t1-d.pdf,,,,,-
+sha256,d4a1072d049db22deea971e37a907008263999c610e871a84ea2b0bbcbb5bbee,,,,,-
+pages,6,,,,,-
+title_b,SOT-223 (TO-261) Mechanical Case Outline,,,,,B1
+document_b,98ASB42680B,,,,,B1
+revision_b,R,,,,,B1
+date_b,02 OCT 2018,,,,,B1
+address_b,https://www.onsemi.com/download/package-drawing/pdf/318e-04.pdf,,,,,-
+sha256_b,9d1304ea69b0cb5a1967ab0d08764b70cd90a12bfb9cfbafaf34b62f7f2460b9,,,,,-
+pages_b,2,,,,,-
+number,BCP56T1G,SOT-223,-,reel 1000,-,5
+number,SBCP56T1G,SOT-223,-,reel 1000,-,5
+number,BCP56T3G,SOT-223,-,reel 4000,-,5
+number,SBCP56T3G,SOT-223,-,reel 4000,-,5
+number,BCP56-10T1G,SOT-223,-,reel 1000,gain=63..160,5
+number,SBCP56-10T1G,SOT-223,-,reel 1000,gain=63..160,5
+number,NSVBCP56-10T3G,SOT-223,-,reel 4000,gain=63..160,5
+number,BCP56-16T1G,SOT-223,-,reel 1000,gain=100..250,5
+number,SBCP56-16T1G,SOT-223,-,reel 1000,gain=100..250,5
+number,BCP56-16T3G,SOT-223,-,reel 4000,gain=100..250,5
+number,SBCP56-16T3G,SOT-223,-,reel 4000,gain=100..250,5
+number,BCP56-10T3G,SOT-223,-,reel 4000,gain=63..160,5
