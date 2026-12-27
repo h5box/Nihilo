@@ -498,10 +498,10 @@ assembly LeftLeg {
     out shank.servo-left
     put SkinShankOuterLeft from y
     screws shank-outer "M2" 12mm tapping in SkinShankOuterLeft.servo
-    put SkinCapAnkleInnerLeft from back y glued
+    put SkinCapAnkleInnerLeft from back y
     put CapScrew as cap-screw-ankle-inner at -28.48mm 64.3mm -121.81mm along y from back y pressed 0.2mm
     put SkinDiscAnkleInnerLeft from back y pressed 0.3mm
-    put SkinCapAnkleOuterLeft from y glued
+    put SkinCapAnkleOuterLeft from y
     put CapScrew as cap-screw-ankle-outer at -28.48mm 117mm -121.81mm along back y from y pressed 0.2mm
     put SkinDiscAnkleOuterLeft from y pressed 0.3mm
     put HipServoLeft as hip at -35.06mm 99.55mm -0.07mm turn x -90deg from 0.589 0 0.808 pressed 0.3mm
@@ -514,7 +514,7 @@ assembly LeftLeg {
     out thigh.spacer-right
     put SkinThighInnerLeft from back y
     screws thigh-inner "M3" 10mm in SkinThighInnerLeft.spacer
-    put SkinCapKneeInnerLeft from back y glued
+    put SkinCapKneeInnerLeft from back y
     put CapScrew as cap-screw-knee-inner at -81.4mm 64.3mm -63.63mm along y from back y pressed 0.2mm
     put SkinDiscKneeInnerLeft from back y pressed 0.3mm
 }
@@ -564,10 +564,10 @@ assembly RightLeg {
     out shank.servo-right
     put SkinShankOuterRight from back y
     screws shank-outer "M2" 10mm tapping in SkinShankOuterRight.servo
-    put SkinCapAnkleInnerRight from y glued
+    put SkinCapAnkleInnerRight from y
     put CapScrew as cap-screw-ankle-inner at -28.48mm -64.3mm -121.81mm along back y from y pressed 0.2mm
     put SkinDiscAnkleInnerRight from y pressed 0.3mm
-    put SkinCapAnkleOuterRight from back y glued
+    put SkinCapAnkleOuterRight from back y
     put CapScrew as cap-screw-ankle-outer at -28.48mm -117mm -121.81mm along y from back y pressed 0.2mm
     put SkinDiscAnkleOuterRight from back y pressed 0.3mm
     put HipServoRight as hip at -35.06mm -99.55mm -0.07mm turn x 90deg from 0.589 0 0.808 pressed 0.3mm
@@ -580,7 +580,7 @@ assembly RightLeg {
     out thigh.spacer-left
     put SkinThighInnerRight from y
     screws thigh-inner "M3" 10mm in SkinThighInnerRight.spacer
-    put SkinCapKneeInnerRight from y glued
+    put SkinCapKneeInnerRight from y
     put CapScrew as cap-screw-knee-inner at -81.4mm -64.3mm -63.63mm along back y from y pressed 0.2mm
     put SkinDiscKneeInnerRight from y pressed 0.3mm
 }
@@ -665,14 +665,14 @@ assembly Duckling {
     screws right-disc "M3" 5mm button in right-cup.disc
     put Bearing as left-bearing at -19mm 35mm -20.4mm from z tilted pressed 0.05mm
     put Bearing as right-bearing at -19mm -35mm -20.4mm from z tilted pressed 0.05mm
-    put RollMotorBottom as left-seat at -19mm 0mm 64.991mm from z tilted glued
+    put RollMotorBottom as left-seat at -19mm 0mm 64.991mm from z tilted
     do "Plug the cable of 150 mm from servo 1 into servo 2 before that goes in, into its socket towards the middle of the duck: the bracket of the leg covers the other." at left-yaw
     put RollServoLeft as left-roll at -9.4mm 35mm -0.07mm turn x 180deg turn y -90deg from back x tilted pressed 0.1mm
     screws left-roll-front "M2" 6mm tapping in left-cup.servo-front
     screws left-roll-rear "M2" 6mm tapping in left-cup.servo-rear
     screws left-roll-below "M2" 6mm tapping in left-seat.servo-1
     do "Leave the other hole beside that screw empty: the bracket of the leg passes 0.3 mm in front of it, and no head has room there." at left-seat
-    put RollMotorBottom as right-seat at -19mm -70mm 64.991mm from z tilted glued
+    put RollMotorBottom as right-seat at -19mm -70mm 64.991mm from z tilted
     do "Plug the cable of 150 mm from servo 6 into servo 7 before that goes in, into its socket towards the middle of the duck: the bracket of the leg covers the other." at right-yaw
     put RollServoRight as right-roll at -9.4mm -35mm -0.07mm turn x 180deg turn y -90deg from back x tilted pressed 0.1mm
     screws right-roll-front "M2" 6mm tapping in right-cup.servo-front
@@ -686,10 +686,10 @@ assembly Duckling {
     out left-leg.thigh.spacer-left
     put SkinThighOuterLeft from y
     screws left-thigh "M3" 10mm in SkinThighOuterLeft.spacer
-    put SkinCapHipLeft from y glued
+    put SkinCapHipLeft from y
     put CapScrew as cap-screw-hip-left at -35.06mm 117mm -0.07mm along back y from y pressed 0.2mm
     put SkinDiscHipLeft from y pressed 0.3mm
-    put SkinCapKneeOuterLeft from y glued
+    put SkinCapKneeOuterLeft from y
     put CapScrew as cap-screw-knee-left at -81.4mm 117mm -63.63mm along back y from y pressed 0.2mm
     put SkinDiscKneeOuterLeft from y pressed 0.3mm
     do "Pass the long cable of the leg up behind the hip, beside the place of the battery, to where the board will be." at right-roll
@@ -699,14 +699,14 @@ assembly Duckling {
     out right-leg.thigh.spacer-right
     put SkinThighOuterRight from back y
     screws right-thigh "M3" 10mm in SkinThighOuterRight.spacer
-    put SkinCapHipRight from back y glued
+    put SkinCapHipRight from back y
     put CapScrew as cap-screw-hip-right at -35.06mm -117mm -0.07mm along y from back y pressed 0.2mm
     put SkinDiscHipRight from back y pressed 0.3mm
-    put SkinCapKneeOuterRight from back y glued
+    put SkinCapKneeOuterRight from back y
     put CapScrew as cap-screw-knee-right at -81.4mm -117mm -63.63mm along y from back y pressed 0.2mm
     put SkinDiscKneeOuterRight from back y pressed 0.3mm
     do "Turn both legs aside at the hips. What comes from below goes up between them, and so do the hands." at left-leg right-leg
-    put KeelReady as keel at 0mm 0mm -27.9mm from back z tilted glued
+    put KeelReady as keel at 0mm 0mm -27.9mm from back z tilted
     screws keel-screws "M3" 8mm button in keel.Keel.mount
     do "Lay the two wires of 210 mm for the battery along the keel." at keel
     put NeckBench as neck from z pressed 0.2mm
@@ -727,7 +727,7 @@ assembly Duckling {
     screws neck-front-right "M2" 12mm tapping in SkinNeckFront.servo-right
     put HeadTopReady as head-top at 0mm 0.1mm 0mm from z
     screws head-ahead "M3" 8mm in head.mount.shell
-    put SkinHeadBottom at 0mm 0.1mm 0mm from back z tilted glued
+    put SkinHeadBottom at 0mm 0.1mm 0mm from back z tilted
     screws head-behind "M3" 8mm button in SkinHeadBottom.seam
     put TrunkBackReady as back from back x tilted
     screws back-screws "M3" 8mm button in back.SkinTrunkBack.keel
@@ -740,7 +740,7 @@ assembly Duckling {
     do "Plug in the rest: left leg twice at the lower edge of the board, the neck at the right, the charger and last the two wires of the battery at the left." at gate.Board
     put SkinTrunkBelly from back z tilted
     screws belly "M3" 8mm button in SkinTrunkBelly.keel
-    put Pack from -0.906 0 -0.423 glued
+    put Pack from -0.906 0 -0.423
     do "Lay a strap of 20 mm round wall and battery into the two notches, join the XT30 of the battery to the wires from the board and push both in." at Pack
     put SkinTrunkHatch from -0.906 0 -0.423 tilted
     screws hatch "M3" 8mm button in SkinTrunkHatch.back
