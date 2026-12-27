@@ -177,6 +177,26 @@ fn an_emergency_stop_ends_the_mean() {
     }
 }
 
+/// Without pulses a current ends within microseconds, and whoever stops a motor measures it then. The amplifiers follow
+/// it however rarely the driver looked at the supplies before.
+#[test]
+fn amplifiers_follow_a_current_that_ends() {
+    let (d, image) = stage("    at 4.013ms set stage.cmd.run 0");
+    let [exact, fast] = [Fidelity::Exact, Fidelity::Fast].map(|f| run(&d, &image, f));
+    for k in 1..40 {
+        let at = 4.013e-3 + f64::from(k) * 5e-6;
+        // Beside the 2 us between two looks.
+        let near = |r: &SimReport, name: &str| [at - 2e-6, at, at + 2e-6].map(|t| volts(&d, &r.nodes[0], name, t));
+        for name in ["stage.u.SOA", "stage.u.SOB"] {
+            let (got, want) = (near(&fast, name)[1], near(&exact, name));
+            let least = want.iter().cloned().fold(f64::INFINITY, f64::min);
+            let most = want.iter().cloned().fold(0.0, f64::max);
+            println!("{name} {:.0} us later: {got:.4} for {least:.4}..{most:.4}", f64::from(k) * 5.0);
+            assert!(got > least - 5e-3 && got < most + 5e-3, "{name} at {at}: {got} for {least}..{most}");
+        }
+    }
+}
+
 /// Pulses go on without ENABLE: the driver lets go of a gate that is on, and says so in both.
 #[test]
 fn a_gate_that_is_on_without_enable_is_told_of() {

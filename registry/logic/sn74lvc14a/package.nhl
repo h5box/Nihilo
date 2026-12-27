@@ -1,0 +1,58 @@
+package "1.0.0"
+brief "6 inverters, Schmitt inputs, 1.65 V to 3.6 V, TSSOP-14; and 1 more"
+
+use logic/gate
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SCAS285AC, revision AC, APRIL
+// 2022.
+part Sn74lvc14a {
+    class logic
+    brief "SN74LVC14A, 6 inverters, Schmitt inputs, 1.65 V to 3.6 V, TSSOP-14; and 1 more"
+    param version text
+    catalog "sn74lvc14a.csv"
+    pin 1 1A input supply VCC vih 0.667 200mV vil 0.238 -243mV capacitance 5pF leakage 20uA absolute -0.5V..6.5V required
+    pin 2 1Y output supply VCC drive 33.3ohm absolute -0.5V.. over-supply 0.5V max 24mA
+    pin 3 2A input supply VCC vih 0.667 200mV vil 0.238 -243mV capacitance 5pF leakage 20uA absolute -0.5V..6.5V required
+    pin 4 2Y output supply VCC drive 33.3ohm absolute -0.5V.. over-supply 0.5V max 24mA
+    pin 5 3A input supply VCC vih 0.667 200mV vil 0.238 -243mV capacitance 5pF leakage 20uA absolute -0.5V..6.5V required
+    pin 6 3Y output supply VCC drive 33.3ohm absolute -0.5V.. over-supply 0.5V max 24mA
+    pin 7 GND ground
+    pin 8 4Y output supply VCC drive 33.3ohm absolute -0.5V.. over-supply 0.5V max 24mA
+    pin 9 4A input supply VCC vih 0.667 200mV vil 0.238 -243mV capacitance 5pF leakage 20uA absolute -0.5V..6.5V required
+    pin 10 5Y output supply VCC drive 33.3ohm absolute -0.5V.. over-supply 0.5V max 24mA
+    pin 11 5A input supply VCC vih 0.667 200mV vil 0.238 -243mV capacitance 5pF leakage 20uA absolute -0.5V..6.5V required
+    pin 12 6Y output supply VCC drive 33.3ohm absolute -0.5V.. over-supply 0.5V max 24mA
+    pin 13 6A input supply VCC vih 0.667 200mV vil 0.238 -243mV capacitance 5pF leakage 20uA absolute -0.5V..6.5V required
+    pin 14 VCC power-in draws 30mA operating 1.65V..3.6V absolute -0.5V..6.5V
+    param inverts text "1Y: 1A; 2Y: 2A; 3Y: 3A; 4Y: 4A; 5Y: 5A; 6Y: 6A"
+    param truth number 1
+    param delay time 3.2ns
+    param delay_at voltage 3.3V
+    param slow time 5ns
+    param slow_at voltage 1.8V
+    param quiet current 40uA
+    param uneasy current 5mA
+    param uneasy_drop voltage 600mV
+    need decoupling VCC 100nF within 5mm
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees. A Schmitt input switches here where the last piece would."
+    assumes "The resistance of its outputs is the highest guaranteed voltage divided by its current, 800 mV at 24 mA."
+    assumes "That an input takes the additional current when it is 600 mV below the supply is an estimate."
+    assumes "The supply at which it begins to work is an estimate, 0.85 times the lowest."
+    behavior "logic/gate/gate.c" { symbol gate; supply VCC on 1.4V off 1.24V }
+    rating { watts 500mW; theta-ja theta-ja; theta-jb theta-jb; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc14a.pdf"
+    }
+    footprint "TSSOP-14" {
+        dual 14 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm rect
+        pin1 -4.15mm 1.95mm
+        body 4.4mm x 5mm x 1.2mm color "#202020"
+    }
+    footprint "SOIC-14" {
+        dual 14 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 3.81mm
+        body 3.9mm x 8.65mm x 1.75mm color "#202020"
+    }
+    body 4.4mm x 5mm x 1.2mm color "#202020"
+}

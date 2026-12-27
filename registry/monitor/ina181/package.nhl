@@ -2,6 +2,7 @@ package "1.0.0"
 brief "Current sense amplifier, 50 times, for currents both ways through a shunt at -0.2 to 26 V, SOT-23-6"
 use passive
 
+// By its revision history SBOS793H (November 2023) changes no number here.
 // Texas Instruments SBOS793F (INA181), pages 4, 7 and 8. Typical values. It gives 50 times the voltage between IN_P and
 // IN_N above REF: half of the supply there for a current both ways, and from something that bears a load, for a divider
 // alone makes an error of its own. With 10 mohm an ampere is 0.5 V.

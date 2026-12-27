@@ -15,7 +15,7 @@ part Irlml6344 {
     assumes "The capacitances of the gate take the charge that the document tells, which is what switching costs."
     assumes "The document has the highest voltage of its body diode only, and so has the model: it loses less there than is computed."
     assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
-    assumes "That its resistance is 1.7 times as high at 125 C is an estimate: the document does not tell it."
+    assumes "That its resistance is 1.7 times as high at 125 C is an estimate: no table of the document tells it, and a curve, if there is one, was not read."
     model {
         nmos n1 D G S vto 800mV kp 66.6 lambda 0.01 rds 17.9mohm cgs 818pF cgd 160pF cds 19pF body_is 3.97e-16A body_n 1.2 body_rs 10mohm
     }

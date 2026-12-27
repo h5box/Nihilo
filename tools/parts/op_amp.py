@@ -4,7 +4,7 @@ place of another."""
 import re
 from case import case_name
 from package import Part, call, derived_watts, stocked, words
-from sheet import Missing, Product, number, plain, si, split
+from sheet import Missing, Product, ends, number, plain, si, split
 
 GROUP = "analog"
 TITLE = "Operational amplifier"
@@ -29,10 +29,16 @@ def shown(kind, where, many):
     return "OUT%d" % (where + 1) if kind == "out" else "IN%d%s" % (where + 1, end[kind])
 
 
+def clean(volts):
+    """Less than a microvolt is what the reckoning has left over."""
+    return volts if volts > 1e-6 else 0.0
+
+
 def output(p, part, top):
-    """ohms, low and high: how far the output stays from its supplies, as a voltage and a resistance."""
+    """ohms, low and high: how far the output stays from its supplies, as a voltage and a resistance; and what each end does by itself."""
     out = []
-    half = min(top, 5.0) / 2
+    supplies = [one.condition["vs"] for item in ("swing_low", "swing_high") for one in p.lines(item) if one.condition.get("vs", "-") != "-"]
+    half = (max(ends(text)[1] or top for text in supplies) if supplies else top) / 2
     for item in ("swing_low", "swing_high"):
         lines = sorted((number(one.condition["rl"]), number(one.typical or one.most)) for one in p.lines(item)
                        if one.condition.get("rl", "-") != "-" and (one.typical or one.most))
@@ -47,15 +53,16 @@ def output(p, part, top):
         ohms = (v1 - v2) / (i1 - i2) if r2 > 1.5 * r1 and v1 > v2 else v1 / i1
         if v1 - ohms * i1 < 0:
             ohms = v1 / i1
-        out.append((ohms, max(v1 - ohms * i1, 0.0), lines))
+        out.append((ohms, clean(v1 - ohms * i1), lines, r2 > 1.5 * r1 and v1 > v2))
     # The element has one resistance: the smaller one, and the rest is voltage.
     ohms = max(min(one[0] for one in out), 1.0)
     keep = []
-    for own, base, lines in out:
+    for _, _, lines, _ in out:
         r, v = lines[0]
-        keep.append(max(v - ohms * max(half - v, 0.1) / r, 0.0))
-    part.estimate("How far the output stays from the supplies is taken for a load on their middle, at %s." % words(si(2 * half, "V")))
-    return ohms, keep[0], keep[1], half
+        keep.append(clean(v - ohms * max(half - v, 0.1) / r))
+    part.estimate("How far the output stays from the supplies is taken for a load on their middle%s." % (
+        ", at %s" % words(si(2 * half, "V")) if supplies else "; at which supply it was measured the document does not say: the highest, %s, is an estimate" % words(si(2 * half, "V"))))
+    return ohms, keep[0], keep[1], out
 
 
 def build(sheet, row):
@@ -119,7 +126,11 @@ def build(sheet, row):
     part.extra += ["param floor voltage " + si(floor_, "V"), "param headroom voltage " + si(-room, "V"), "param least voltage " + si(least, "V"), "param most voltage " + si(top, "V")]
     for name, kind, pads in pins:
         to = names.get(name, "GND" if p.raw[name] == "EP" and kind == "ground" and not lower else name)
-        text = part.absolute(name, to).strip()
+        text = part.absolute(name, to, top / 2 if lower and kind == "analog" else 0.0).strip()
+        if lower and kind == "analog" and not text:
+            # Without a word of it the simulation puts a diode from the pin to ground.
+            text = "absolute -%s.." % si(top / 2, "V", 4)
+            part.limits.append(("absolute", to, "", "", "-"))
         if to == "VCC":
             begins = least / 2 if lower else least
             text = "operating %s..%s %s" % (si(begins, "V"), si(top, "V"), text)
@@ -142,7 +153,7 @@ def build(sheet, row):
     farads = p.value("load_capacitance", ("most", "typical", "least"))
     if farads:
         part.needs += ["need most-load %s %s by %s" % (shown("out", i, many), si(farads, "F"), shown("minus", i, many)) for i in range(many)]
-    ohms, low, high, half = output(p, part, top)
+    ohms, low, high, swings = output(p, part, top)
     part.extra.append('stimulus offset 0V -%s..%s "error at the inputs; above 0 it is as if the + input were higher"' % (si(offset, "V"), si(offset, "V")))
     for i in range(many):
         plus, minus, out = (shown(kind, i, many) for kind in ("plus", "minus", "out"))
@@ -153,6 +164,11 @@ def build(sheet, row):
     part.notes.append("All amplifiers of a case have the error that `offset` says, up to what the document allows%s. The rest is typical at 25 C. `floor` and `headroom`: how far above the "
                       "lower supply and below the upper one the inputs work; `least` and `most`: the supply from rail to rail." % (" over its temperatures" if p.lines("offset_hot") else " at 25 C"))
     if lower:
+        part.notes.append("An `absolute` of an input counts from ground here and from the lower supply in the document: it holds for the lowest VEE that `operating` has. "
+                          "The model tells an input that is too low for its own VEE.")
+        if any(what == "absolute" and page == "-" for what, _, _, _, page in part.limits):
+            part.notes.append("The document gives no `absolute` of its outputs%s: here they go as low as the lowest VEE." % (
+                "" if any(what == "absolute" and pin.startswith("IN") and page != "-" for what, pin, _, _, page in part.limits) else " and inputs"))
         part.notes.append("`operating` holds for each supply against ground: with VEE at ground VCC may have all of it, and the model looks at the sum.")
     part.estimate("The voltage from which on it works, a twentieth below the lowest supply, is an estimate.")
     part.rate_as_read("theta-ja", "junction", "ambient", "esd-hbm")
@@ -162,8 +178,8 @@ def build(sheet, row):
     part.draw([one[0] for one in part.table])
     volts = min(max(least, 5.0), top)
     part.told = dict(many=many, vee=vee, volts=volts, middle=min(max(volts / 2, floor_ + 0.05), volts + room - 0.05), gbw=gbw, slew=slew, own=own * many, bias=bias, ohms=ohms, floor=floor_, room=room,
-                     iq=iq[0], share=share, top=top, idle=[name for name, kind, _ in pins if kind == "no-connect"], swings=[(p.lines("swing_low") or [None]), (p.lines("swing_high") or [None])],
-                     absolute=p.limit("absolute", upper[0])[1], offset=offset, amps=amps, half=half, gain=gain)
+                     iq=iq[0], share=share, top=top, idle=[name for name, kind, _ in pins if kind == "no-connect"], swings=[(p.lines("swing_low") or [None], swings[0]), (p.lines("swing_high") or [None], swings[1])],
+                     absolute=p.limit("absolute", upper[0])[1], offset=offset, amps=amps, gain=gain)
     return part
 
 
@@ -197,25 +213,35 @@ def bench(names):
                 # A slope as steep as `slew` until the rest is what the bandwidth follows, tau times the slope.
                 rest = t["slew"] * tau
                 if rest < 0.3 * step:
-                    at = 0.4 * climb
-                    want = mid + 0.4 * step
+                    at, want = 0.4 * climb, mid + 0.4 * step
+                elif rest > step:
+                    at, want = tau, mid + 0.632 * step
                 else:
-                    at = tau
-                    want = mid + 0.632 * step if rest > step else None
-                if want:
-                    drive.append("expect volts O%s_1 %s..%s from %sus to %sus" % (n, si(want - 0.12 * step, "V", 4), si(want + 0.12 * step, "V", 4), plain(1e4 + at * 1e6 * 0.98, 10), plain(1e4 + at * 1e6 * 1.02, 10)))
+                    at, want = (step - rest) / t["slew"] + tau, mid + step - rest / 2.7183
+                drive.append("expect volts O%s_1 %s..%s from %sus to %sus" % (n, si(want - 0.12 * step, "V", 4), si(want + 0.12 * step, "V", 4), plain(1e4 + at * 1e6 * 0.98, 10), plain(1e4 + at * 1e6 * 1.02, 10)))
                 slow = max(slow, 6 * (climb + tau))
                 drive.append("expect volts O%s_1 %s..%s from %sms" % (n, si(mid + step - 0.004 - 3 * mid / t["gain"], "V", 5), si(mid + step + 0.003, "V", 5), plain(10 + 1e3 * 6 * (climb + tau) + 0.5, 6)))
             device += pulled(name, group, part, n)
+            if t["vee"] == "VEE":
+                # The same with ground in the middle, half way down to the lower supply.
+                half, below = t["volts"] / 2, max(-t["volts"] / 4, t["floor"] - t["volts"] / 2 + 0.05)
+                device += ["net A%s %s" % (n, si(half, "V")), "net B%s -%s" % (n, si(half, "V")), "net L%s" % n, "n%s: %s" % (n, call(name, group, part)), "n%s.VCC -- A%s" % (n, n), "n%s.VEE -- B%s" % (n, n)]
+                for k in range(many):
+                    plus, minus, out = (shown(kind, k, many) for kind in ("plus", "minus", "out"))
+                    device += ["n%s.%s -- L%s" % (n, plus, n), "n%s.%s -- n%s.%s -- N%s_%d" % (n, out, n, minus, n, k + 1), "net N%s_%d" % (n, k + 1), "N%s_%d -- y%s_%d: TestPoint" % (n, k + 1, n, k + 1)]
+                harness += ["a%s: BenchSupply" % n, "a%s.P -- A%s" % (n, n), "a%s.N -- GND" % n] + [one for x, to in (("b", "B"), ("l", "L")) for one in ("%s%s: NegativeSupply" % (x, n), "%s%s.N -- %s%s" % (x, n, to, n), "%s%s.P -- GND" % (x, n))]
+                steps += ["set a%s.volts %s" % (n, si(half, "V")), "set b%s.volts -%s" % (n, si(half, "V")), "set l%s.volts %s" % (n, si(below, "V", 4))]
+                steps += ["expect volts N%s_%d %s..%s from 5ms" % (n, k + 1, si(below - 0.003 - 3 * t["volts"] / t["gain"], "V", 5), si(below + 0.003 + 3 * t["volts"] / t["gain"], "V", 5)) for k in range(many)]
             harness += ["q%s: BenchSupply" % n, "q%s.P -- W%s" % (n, n), "q%s.N -- GND" % n, "m%s: BenchSupply" % n, "m%s.P -- M%s" % (n, n), "m%s.N -- GND" % n, "d%s: BenchSupply" % n, "d%s.P -- D%s" % (n, n), "d%s.N -- GND" % n]
             steps += ["set q%s.volts %s" % (n, si(t["volts"], "V")), "set m%s.volts %s" % (n, si(t["volts"] / 2, "V", 4)), "set d%s.volts %s" % (n, si(mid + 0.1, "V", 4)), "at 6ms set d%s.volts %s" % (n, si(mid - 0.1, "V", 4))]
-            for lines, when, sign in ((t["swings"][1], "from 4ms to 6ms", -1), (t["swings"][0], "from 9ms to 12ms", 1)):
+            for (lines, (ohms, base, _, several)), when, sign in ((t["swings"][1], "from 4ms to 6ms", -1), (t["swings"][0], "from 9ms to 12ms", 1)):
                 line = heaviest(lines)
-                load = load_of(line)
-                most = number(line.most or line.typical)
-                # The table has a load at a supply of its own: what it leaves out is told by a wider window.
-                far = max(1.0, t["volts"] / (2 * t["half"]))
-                ends = (0.0 if line.typical is None else 0.5 * number(line.typical), max(1.25 * most * far, most + 0.01))
+                # What a line through the numbers of the table says for the current that the same load takes at this supply. One number
+                # alone does not tell a resistance from a voltage: then it may be all of either.
+                near = base + ohms * t["volts"] / 2 / (load_of(line) + ohms)
+                far = near if several else max(near, number(line.typical or line.most))
+                spread = number(line.most) / number(line.typical) if line.typical and line.most else 1.0
+                ends = (0.0 if line.typical is None else 0.5 * near, max(1.25 * spread * far, far + 0.01))
                 if sign < 0:
                     ends = (t["volts"] - ends[1], t["volts"] - ends[0] + 0.0005)
                 steps.append("expect volts P%s %s..%s %s" % (n, si(ends[0], "V", 5), si(ends[1], "V", 5), when))
@@ -241,7 +267,7 @@ def pulled(name, group, part, n):
     """A second one whose first amplifier compares, with the load of the table on the middle of its supply; the others follow."""
     t = part.told
     many = t["many"]
-    load = load_of(heaviest(t["swings"][1]))
+    load = load_of(heaviest(t["swings"][1][0]))
     plus, minus, out = (shown(kind, 0, many) for kind in ("plus", "minus", "out"))
     lines = ["net M%s" % n, "net D%s" % n, "net P%s" % n, "p%s: %s" % (n, call(name, group, part)), "net W%s %s" % (n, si(t["volts"], "V")), "p%s.VCC -- W%s" % (n, n), "p%s.%s -- GND" % (n, t["vee"]), "p%s.%s -- D%s" % (n, plus, n),
              "p%s.%s -- IN%s" % (n, minus, n), "p%s.%s -- P%s -- w%s: Res(%s) -- M%s" % (n, out, n, n, si(load, "ohm"), n)]

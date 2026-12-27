@@ -153,25 +153,42 @@ impl Lines<'_> {
         }
     }
 
-    /// Units with the same hardware and the same firmware on one bus answer to the same name,
-    /// if the firmware has one.
+    /// Which contacts of its switches conduct that lie at a pin of a controller with firmware: what a program can read
+    /// from levers. Those that only terminate the bus are not among them.
+    fn levers(&self, unit: UnitId) -> Vec<bool> {
+        let d = self.m.design(unit);
+        let chips: BTreeSet<PartId> = self.m.device(unit).firmware.iter().map(|f| f.chip).collect();
+        let read = |net: NetId| d.nets[net].kind == NetKind::Signal && d.nets[net].pins.iter().any(|r| chips.contains(&r.part));
+        let mut found = Vec::new();
+        for part in self.present(unit).filter(|p| d.def(*p).class == PartClass::Switch) {
+            let p = &d.parts[part];
+            let at = |n: &Node| matches!(n, Node::Pin(i) if p.pins[*i].is_some_and(read));
+            let contacts = p.elements.iter().filter(|e| e.kind == ElementKind::Switch && e.nodes.iter().any(at));
+            found.extend(contacts.map(|e| self.closed(unit, part, e)));
+        }
+        found
+    }
+
+    /// Units with the same hardware, the same firmware and the same number on their levers answer to the same name on one
+    /// bus, if the firmware has one.
     fn twins(&self, out: &mut Diags) {
         let mut told = BTreeSet::new();
         for (interface, role) in [(Interface::Canbus, "h"), (Interface::Rs485, "a"), (Interface::Half, "data")] {
-            let mut same: BTreeMap<(usize, usize, String), BTreeSet<UnitId>> = BTreeMap::new();
+            let mut same: BTreeMap<(usize, usize, String, Vec<bool>), BTreeSet<UnitId>> = BTreeMap::new();
             for (unit, part, port) in self.ports(interface) {
                 let programs = self.m.device(unit).firmware;
                 if let (Some(wire), false) = (self.role(unit, part, port, role), programs.is_empty()) {
                     let defines: Vec<_> = programs.iter().map(|f| &f.defines).collect();
-                    same.entry((wire, self.m.units[unit].design, format!("{defines:?}"))).or_default().insert(unit);
+                    same.entry((wire, self.m.units[unit].design, format!("{defines:?}"), self.levers(unit))).or_default().insert(unit);
                 }
             }
-            for ((_, design, _), units) in same.into_iter().filter(|(_, u)| u.len() > 1) {
+            for ((_, design, _, _), units) in same.into_iter().filter(|(_, u)| u.len() > 1) {
                 if told.insert(units.clone()) {
                     let text = format!("{} are on one bus with the very same firmware", self.names(&units));
                     let kind = self.m.places[design].rsplit('/').next().unwrap_or_default();
                     let help = format!(
-                        "nothing tells them apart: give each its number, `{kind}(NODE: 1)`, and let the firmware use it as its address"
+                        "nothing tells them apart: give each its number, `{kind}(NODE: 1)`, and let the firmware use it as its address; or let it read \
+                         levers, and set them in the machine"
                     );
                     out.push(self.about(Diag::warning("J032", text), units.iter()).help(help));
                 }

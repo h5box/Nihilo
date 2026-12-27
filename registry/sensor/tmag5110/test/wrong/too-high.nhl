@@ -1,0 +1,26 @@
+// C004 C010
+// A tenth more than its supply pin bears, and its outputs no more either.
+use passive
+use sensor/tmag5110
+use world/bench-supply
+
+device Wrong {
+    net MAIN 44V
+    net A
+    net B
+    net GND ground
+    u: Tmag5110(mpn: "TMAG5110C2AQDBVR")
+    u.VCC -- MAIN
+    u.GND -- GND
+    u.OUT1 -- A
+    u.OUT2 -- B
+    MAIN -- ra: Res(100k) -- A
+    MAIN -- rb: Res(100k) -- B
+    MAIN -- c: Cap(100nF) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

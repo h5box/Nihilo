@@ -57,8 +57,8 @@ part Bq24072 {
         // An estimate: what an open pin rises to.
         diode clamp_ts VSS TS is 1e-14A bv 3.3V rbv 100ohm
         load test BAT VSS amps 0A volts_min 0.2V
-        load rest IN VSS amps 50uA volts_min 0.5V
-        load leak BAT VSS amps 6.5uA volts_min 0.5V
+        load rest IN VSS amps 41.3uA volts_min 0.5V
+        load leak BAT VSS amps 4.3uA volts_min 0.5V
     }
     behavior "bq24072.c" { symbol bq24072 }
     rating { amps 1.5A; theta-ja 44.5C/W; theta-jb 3.8C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
@@ -140,8 +140,8 @@ part Bq24073 {
         // An estimate: what an open pin rises to.
         diode clamp_ts VSS TS is 1e-14A bv 3.3V rbv 100ohm
         load test BAT VSS amps 0A volts_min 0.2V
-        load rest IN VSS amps 50uA volts_min 0.5V
-        load leak BAT VSS amps 6.5uA volts_min 0.5V
+        load rest IN VSS amps 41.3uA volts_min 0.5V
+        load leak BAT VSS amps 4.3uA volts_min 0.5V
     }
     behavior "bq24073.c" { symbol bq24073 }
     rating { amps 1.5A; theta-ja 44.5C/W; theta-jb 3.8C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
@@ -223,8 +223,8 @@ part Bq24075 {
         // An estimate: what an open pin rises to.
         diode clamp_ts VSS TS is 1e-14A bv 3.3V rbv 100ohm
         load test BAT VSS amps 0A volts_min 0.2V
-        load rest IN VSS amps 50uA volts_min 0.5V
-        load leak BAT VSS amps 6.5uA volts_min 0.5V
+        load rest IN VSS amps 41.3uA volts_min 0.5V
+        load leak BAT VSS amps 4.3uA volts_min 0.5V
     }
     behavior "bq24075.c" { symbol bq24075 }
     rating { amps 1.5A; theta-ja 44.5C/W; theta-jb 3.8C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }

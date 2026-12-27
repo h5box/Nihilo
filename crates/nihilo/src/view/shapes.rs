@@ -790,6 +790,10 @@ pub fn light_colour(p: &Part) -> Rgb {
     Rgb(p.options.get("color").and_then(|c| named(c)).unwrap_or([255, 255, 255]))
 }
 
+pub fn colour_named(name: &str) -> Rgb {
+    Rgb(named(name).unwrap_or([255, 255, 255]))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

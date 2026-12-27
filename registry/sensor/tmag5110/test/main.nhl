@@ -1,0 +1,362 @@
+// A magnet turns: the fields of the two axes are 10 mT times the sine and the cosine of its angle, and each output has to
+// change where its own wave passes the points of table 7.6. What it does when it comes on is that of figures 8-17 and 8-18.
+use passive
+use world/bench-supply
+use sensor/tmag5110
+
+device Test {
+    net GND ground
+    net VC 3.3V
+    uc: Tmag5110(mpn: "TMAG5110C2AQDBVR")
+    uc.VCC -- VC
+    uc.GND -- GND
+    VC -- cC: Cap(100nF) -- GND
+    net C1
+    uc.OUT1 -- C1
+    VC -- rc1: Res(330ohm) -- C1
+    net C2
+    uc.OUT2 -- C2
+    VC -- rc2: Res(330ohm) -- C2
+    net VA 3.3V
+    ua: Tmag5110(mpn: "TMAG5110A4AQDBVR")
+    ua.VCC -- VA
+    ua.GND -- GND
+    VA -- cA: Cap(100nF) -- GND
+    net A1
+    ua.OUT1 -- A1
+    VA -- ra1: Res(330ohm) -- A1
+    net A2
+    ua.OUT2 -- A2
+    VA -- ra2: Res(330ohm) -- A2
+    harness {
+        sC: BenchSupply
+        sC.P -- VC
+        sC.N -- GND
+        sA: BenchSupply
+        sA.P -- VA
+        sA.N -- GND
+    }
+    board { test-points none }
+}
+
+// 45 degrees at every step; at 0 and 180 degrees the sine is between the points and nothing changes.
+scenario turns for 18ms {
+    set sC.volts 3.3V
+    set sA.volts 3.3V
+    set uc.field_one 0
+    set uc.field_two 10
+    set ua.field_one 0
+    set ua.field_two 10
+    expect volts C1 3.28V..3.31V from 10us to 60us
+    expect volts C1 3.28V..3.31V from 70us to 1ms
+    expect volts C2 3.28V..3.31V from 10us to 60us
+    expect volts C2 412mV..443mV from 70us to 1ms
+    expect volts A1 3.28V..3.31V from 10us to 60us
+    expect volts A1 3.28V..3.31V from 70us to 1ms
+    expect volts A2 3.28V..3.31V from 10us to 60us
+    expect volts A2 412mV..443mV from 70us to 1ms
+    at 1ms set uc.field_one 7.071
+    at 1ms set uc.field_two 7.071
+    at 1ms set ua.field_one 7.071
+    at 1ms set ua.field_two 7.071
+    expect volts C1 3.28V..3.31V from 1ms to 1.012ms
+    expect volts C1 412mV..443mV from 1.014ms to 2ms
+    expect volts C2 412mV..443mV from 1ms to 1.012ms
+    expect volts C2 412mV..443mV from 1.014ms to 2ms
+    expect volts A1 3.28V..3.31V from 1ms to 1.012ms
+    expect volts A1 412mV..443mV from 1.014ms to 2ms
+    expect volts A2 412mV..443mV from 1ms to 1.012ms
+    expect volts A2 412mV..443mV from 1.014ms to 2ms
+    at 2ms set uc.field_one 10
+    at 2ms set uc.field_two 0
+    at 2ms set ua.field_one 10
+    at 2ms set ua.field_two 0
+    expect volts C1 412mV..443mV from 2ms to 2.012ms
+    expect volts C1 412mV..443mV from 2.014ms to 3ms
+    expect volts C2 412mV..443mV from 2ms to 2.012ms
+    expect volts C2 412mV..443mV from 2.014ms to 3ms
+    expect volts A1 412mV..443mV from 2ms to 2.012ms
+    expect volts A1 412mV..443mV from 2.014ms to 3ms
+    expect volts A2 412mV..443mV from 2ms to 2.012ms
+    expect volts A2 412mV..443mV from 2.014ms to 3ms
+    at 3ms set uc.field_one 7.071
+    at 3ms set uc.field_two -7.071
+    at 3ms set ua.field_one 7.071
+    at 3ms set ua.field_two -7.071
+    expect volts C1 412mV..443mV from 3ms to 3.012ms
+    expect volts C1 412mV..443mV from 3.014ms to 4ms
+    expect volts C2 412mV..443mV from 3ms to 3.012ms
+    expect volts C2 3.28V..3.31V from 3.014ms to 4ms
+    expect volts A1 412mV..443mV from 3ms to 3.012ms
+    expect volts A1 412mV..443mV from 3.014ms to 4ms
+    expect volts A2 412mV..443mV from 3ms to 3.012ms
+    expect volts A2 3.28V..3.31V from 3.014ms to 4ms
+    at 4ms set uc.field_one 0
+    at 4ms set uc.field_two -10
+    at 4ms set ua.field_one 0
+    at 4ms set ua.field_two -10
+    expect volts C1 412mV..443mV from 4ms to 4.012ms
+    expect volts C1 412mV..443mV from 4.014ms to 5ms
+    expect volts C2 3.28V..3.31V from 4ms to 4.012ms
+    expect volts C2 3.28V..3.31V from 4.014ms to 5ms
+    expect volts A1 412mV..443mV from 4ms to 4.012ms
+    expect volts A1 412mV..443mV from 4.014ms to 5ms
+    expect volts A2 3.28V..3.31V from 4ms to 4.012ms
+    expect volts A2 3.28V..3.31V from 4.014ms to 5ms
+    at 5ms set uc.field_one -7.071
+    at 5ms set uc.field_two -7.071
+    at 5ms set ua.field_one -7.071
+    at 5ms set ua.field_two -7.071
+    expect volts C1 412mV..443mV from 5ms to 5.012ms
+    expect volts C1 3.28V..3.31V from 5.014ms to 6ms
+    expect volts C2 3.28V..3.31V from 5ms to 5.012ms
+    expect volts C2 3.28V..3.31V from 5.014ms to 6ms
+    expect volts A1 412mV..443mV from 5ms to 5.012ms
+    expect volts A1 3.28V..3.31V from 5.014ms to 6ms
+    expect volts A2 3.28V..3.31V from 5ms to 5.012ms
+    expect volts A2 3.28V..3.31V from 5.014ms to 6ms
+    at 6ms set uc.field_one -10
+    at 6ms set uc.field_two 0
+    at 6ms set ua.field_one -10
+    at 6ms set ua.field_two 0
+    expect volts C1 3.28V..3.31V from 6ms to 6.012ms
+    expect volts C1 3.28V..3.31V from 6.014ms to 7ms
+    expect volts C2 3.28V..3.31V from 6ms to 6.012ms
+    expect volts C2 3.28V..3.31V from 6.014ms to 7ms
+    expect volts A1 3.28V..3.31V from 6ms to 6.012ms
+    expect volts A1 3.28V..3.31V from 6.014ms to 7ms
+    expect volts A2 3.28V..3.31V from 6ms to 6.012ms
+    expect volts A2 3.28V..3.31V from 6.014ms to 7ms
+    at 7ms set uc.field_one -7.071
+    at 7ms set uc.field_two 7.071
+    at 7ms set ua.field_one -7.071
+    at 7ms set ua.field_two 7.071
+    expect volts C1 3.28V..3.31V from 7ms to 7.012ms
+    expect volts C1 3.28V..3.31V from 7.014ms to 8ms
+    expect volts C2 3.28V..3.31V from 7ms to 7.012ms
+    expect volts C2 412mV..443mV from 7.014ms to 8ms
+    expect volts A1 3.28V..3.31V from 7ms to 7.012ms
+    expect volts A1 3.28V..3.31V from 7.014ms to 8ms
+    expect volts A2 3.28V..3.31V from 7ms to 7.012ms
+    expect volts A2 412mV..443mV from 7.014ms to 8ms
+    at 8ms set uc.field_one 0
+    at 8ms set uc.field_two 10
+    at 8ms set ua.field_one 0
+    at 8ms set ua.field_two 10
+    expect volts C1 3.28V..3.31V from 8ms to 8.012ms
+    expect volts C1 3.28V..3.31V from 8.014ms to 9ms
+    expect volts C2 412mV..443mV from 8ms to 8.012ms
+    expect volts C2 412mV..443mV from 8.014ms to 9ms
+    expect volts A1 3.28V..3.31V from 8ms to 8.012ms
+    expect volts A1 3.28V..3.31V from 8.014ms to 9ms
+    expect volts A2 412mV..443mV from 8ms to 8.012ms
+    expect volts A2 412mV..443mV from 8.014ms to 9ms
+    at 9ms set uc.field_one -7.071
+    at 9ms set uc.field_two 7.071
+    at 9ms set ua.field_one -7.071
+    at 9ms set ua.field_two 7.071
+    expect volts C1 3.28V..3.31V from 9ms to 9.012ms
+    expect volts C1 3.28V..3.31V from 9.014ms to 10ms
+    expect volts C2 412mV..443mV from 9ms to 9.012ms
+    expect volts C2 412mV..443mV from 9.014ms to 10ms
+    expect volts A1 3.28V..3.31V from 9ms to 9.012ms
+    expect volts A1 3.28V..3.31V from 9.014ms to 10ms
+    expect volts A2 412mV..443mV from 9ms to 9.012ms
+    expect volts A2 412mV..443mV from 9.014ms to 10ms
+    at 10ms set uc.field_one -10
+    at 10ms set uc.field_two 0
+    at 10ms set ua.field_one -10
+    at 10ms set ua.field_two 0
+    expect volts C1 3.28V..3.31V from 10ms to 10.012ms
+    expect volts C1 3.28V..3.31V from 10.014ms to 11ms
+    expect volts C2 412mV..443mV from 10ms to 10.012ms
+    expect volts C2 412mV..443mV from 10.014ms to 11ms
+    expect volts A1 3.28V..3.31V from 10ms to 10.012ms
+    expect volts A1 3.28V..3.31V from 10.014ms to 11ms
+    expect volts A2 412mV..443mV from 10ms to 10.012ms
+    expect volts A2 412mV..443mV from 10.014ms to 11ms
+    at 11ms set uc.field_one -7.071
+    at 11ms set uc.field_two -7.071
+    at 11ms set ua.field_one -7.071
+    at 11ms set ua.field_two -7.071
+    expect volts C1 3.28V..3.31V from 11ms to 11.012ms
+    expect volts C1 3.28V..3.31V from 11.014ms to 12ms
+    expect volts C2 412mV..443mV from 11ms to 11.012ms
+    expect volts C2 3.28V..3.31V from 11.014ms to 12ms
+    expect volts A1 3.28V..3.31V from 11ms to 11.012ms
+    expect volts A1 3.28V..3.31V from 11.014ms to 12ms
+    expect volts A2 412mV..443mV from 11ms to 11.012ms
+    expect volts A2 3.28V..3.31V from 11.014ms to 12ms
+    at 12ms set uc.field_one 0
+    at 12ms set uc.field_two -10
+    at 12ms set ua.field_one 0
+    at 12ms set ua.field_two -10
+    expect volts C1 3.28V..3.31V from 12ms to 12.012ms
+    expect volts C1 3.28V..3.31V from 12.014ms to 13ms
+    expect volts C2 3.28V..3.31V from 12ms to 12.012ms
+    expect volts C2 3.28V..3.31V from 12.014ms to 13ms
+    expect volts A1 3.28V..3.31V from 12ms to 12.012ms
+    expect volts A1 3.28V..3.31V from 12.014ms to 13ms
+    expect volts A2 3.28V..3.31V from 12ms to 12.012ms
+    expect volts A2 3.28V..3.31V from 12.014ms to 13ms
+    at 13ms set uc.field_one 7.071
+    at 13ms set uc.field_two -7.071
+    at 13ms set ua.field_one 7.071
+    at 13ms set ua.field_two -7.071
+    expect volts C1 3.28V..3.31V from 13ms to 13.012ms
+    expect volts C1 412mV..443mV from 13.014ms to 14ms
+    expect volts C2 3.28V..3.31V from 13ms to 13.012ms
+    expect volts C2 3.28V..3.31V from 13.014ms to 14ms
+    expect volts A1 3.28V..3.31V from 13ms to 13.012ms
+    expect volts A1 412mV..443mV from 13.014ms to 14ms
+    expect volts A2 3.28V..3.31V from 13ms to 13.012ms
+    expect volts A2 3.28V..3.31V from 13.014ms to 14ms
+    at 14ms set uc.field_one 10
+    at 14ms set uc.field_two 0
+    at 14ms set ua.field_one 10
+    at 14ms set ua.field_two 0
+    expect volts C1 412mV..443mV from 14ms to 14.012ms
+    expect volts C1 412mV..443mV from 14.014ms to 15ms
+    expect volts C2 3.28V..3.31V from 14ms to 14.012ms
+    expect volts C2 3.28V..3.31V from 14.014ms to 15ms
+    expect volts A1 412mV..443mV from 14ms to 14.012ms
+    expect volts A1 412mV..443mV from 14.014ms to 15ms
+    expect volts A2 3.28V..3.31V from 14ms to 14.012ms
+    expect volts A2 3.28V..3.31V from 14.014ms to 15ms
+    at 15ms set uc.field_one 7.071
+    at 15ms set uc.field_two 7.071
+    at 15ms set ua.field_one 7.071
+    at 15ms set ua.field_two 7.071
+    expect volts C1 412mV..443mV from 15ms to 15.012ms
+    expect volts C1 412mV..443mV from 15.014ms to 16ms
+    expect volts C2 3.28V..3.31V from 15ms to 15.012ms
+    expect volts C2 412mV..443mV from 15.014ms to 16ms
+    expect volts A1 412mV..443mV from 15ms to 15.012ms
+    expect volts A1 412mV..443mV from 15.014ms to 16ms
+    expect volts A2 3.28V..3.31V from 15ms to 15.012ms
+    expect volts A2 412mV..443mV from 15.014ms to 16ms
+    at 16ms set uc.field_one 0
+    at 16ms set uc.field_two 10
+    at 16ms set ua.field_one 0
+    at 16ms set ua.field_two 10
+    expect volts C1 412mV..443mV from 16ms to 16.012ms
+    expect volts C1 412mV..443mV from 16.014ms to 17ms
+    expect volts C2 412mV..443mV from 16ms to 16.012ms
+    expect volts C2 412mV..443mV from 16.014ms to 17ms
+    expect volts A1 412mV..443mV from 16ms to 16.012ms
+    expect volts A1 412mV..443mV from 16.014ms to 17ms
+    expect volts A2 412mV..443mV from 16ms to 16.012ms
+    expect volts A2 412mV..443mV from 16.014ms to 17ms
+}
+
+// Each point from both sides, for the usual piece and both ends of the range; the two outputs do it at different times.
+scenario sensitive for 13ms {
+    set sC.volts 3.3V
+    set sA.volts 0V
+    set uc.field_one 0
+    set uc.field_two 0
+    expect volts C1 3.28V..3.31V from 70us to 1ms
+    expect volts C2 3.28V..3.31V from 70us to 1ms
+    expect current sC 5.88mA..6.12mA from 200us to 900us
+    at 1ms set uc.threshold 0
+    at 1ms set uc.field_one 1.344
+    at 1ms set uc.field_two 1.456
+    expect volts C1 3.28V..3.31V from 1ms to 2ms
+    expect volts C2 412mV..443mV from 1.014ms to 2ms
+    at 2ms set uc.field_one 1.456
+    at 2ms set uc.field_two -1.344
+    expect volts C1 412mV..443mV from 2.014ms to 4ms
+    expect volts C2 412mV..443mV from 2ms to 3ms
+    at 3ms set uc.field_two -1.456
+    expect volts C2 3.28V..3.31V from 3.014ms to 5ms
+    at 4ms set uc.field_one -1.456
+    expect volts C1 3.28V..3.31V from 4.014ms to 5ms
+    at 5ms set uc.threshold 1
+    at 5ms set uc.field_one 2.496
+    at 5ms set uc.field_two 2.704
+    expect volts C1 3.28V..3.31V from 5ms to 6ms
+    expect volts C2 412mV..443mV from 5.014ms to 6ms
+    at 6ms set uc.field_one 2.704
+    at 6ms set uc.field_two -2.496
+    expect volts C1 412mV..443mV from 6.014ms to 8ms
+    expect volts C2 412mV..443mV from 6ms to 7ms
+    at 7ms set uc.field_two -2.704
+    expect volts C2 3.28V..3.31V from 7.014ms to 9ms
+    at 8ms set uc.field_one -2.704
+    expect volts C1 3.28V..3.31V from 8.014ms to 9ms
+    at 9ms set uc.threshold -1
+    at 9ms set uc.field_one 0.432
+    at 9ms set uc.field_two 0.468
+    expect volts C1 3.28V..3.31V from 9ms to 10ms
+    expect volts C2 412mV..443mV from 9.014ms to 10ms
+    at 10ms set uc.field_one 0.468
+    at 10ms set uc.field_two -0.432
+    expect volts C1 412mV..443mV from 10.014ms to 12ms
+    expect volts C2 412mV..443mV from 10ms to 11ms
+    at 11ms set uc.field_two -0.468
+    expect volts C2 3.28V..3.31V from 11.014ms to 13ms
+    at 12ms set uc.field_one -0.468
+    expect volts C1 3.28V..3.31V from 12.014ms to 13ms
+}
+
+scenario standard for 13ms {
+    set sA.volts 3.3V
+    set sC.volts 0V
+    set ua.field_one 0
+    set ua.field_two 0
+    expect volts A1 3.28V..3.31V from 70us to 1ms
+    expect volts A2 3.28V..3.31V from 70us to 1ms
+    expect current sA 5.88mA..6.12mA from 200us to 900us
+    at 1ms set ua.threshold 0
+    at 1ms set ua.field_one 2.88
+    at 1ms set ua.field_two 3.12
+    expect volts A1 3.28V..3.31V from 1ms to 2ms
+    expect volts A2 412mV..443mV from 1.014ms to 2ms
+    at 2ms set ua.field_one 3.12
+    at 2ms set ua.field_two -2.88
+    expect volts A1 412mV..443mV from 2.014ms to 4ms
+    expect volts A2 412mV..443mV from 2ms to 3ms
+    at 3ms set ua.field_two -3.12
+    expect volts A2 3.28V..3.31V from 3.014ms to 5ms
+    at 4ms set ua.field_one -3.12
+    expect volts A1 3.28V..3.31V from 4.014ms to 5ms
+    at 5ms set ua.threshold 1
+    at 5ms set ua.field_one 5.088
+    at 5ms set ua.field_two 5.512
+    expect volts A1 3.28V..3.31V from 5ms to 6ms
+    expect volts A2 412mV..443mV from 5.014ms to 6ms
+    at 6ms set ua.field_one 5.512
+    at 6ms set ua.field_two -5.088
+    expect volts A1 412mV..443mV from 6.014ms to 8ms
+    expect volts A2 412mV..443mV from 6ms to 7ms
+    at 7ms set ua.field_two -5.512
+    expect volts A2 3.28V..3.31V from 7.014ms to 9ms
+    at 8ms set ua.field_one -5.512
+    expect volts A1 3.28V..3.31V from 8.014ms to 9ms
+    at 9ms set ua.threshold -1
+    at 9ms set ua.field_one 1.44
+    at 9ms set ua.field_two 1.56
+    expect volts A1 3.28V..3.31V from 9ms to 10ms
+    expect volts A2 412mV..443mV from 9.014ms to 10ms
+    at 10ms set ua.field_one 1.56
+    at 10ms set ua.field_two -1.44
+    expect volts A1 412mV..443mV from 10.014ms to 12ms
+    expect volts A2 412mV..443mV from 10ms to 11ms
+    at 11ms set ua.field_two -1.56
+    expect volts A2 3.28V..3.31V from 11.014ms to 13ms
+    at 12ms set ua.field_one -1.56
+    expect volts A1 3.28V..3.31V from 12.014ms to 13ms
+}
+
+// A field that comes and goes within the delay leaves no trace, and does not hold up the other output.
+scenario short for 1ms {
+    set sC.volts 3.3V
+    set uc.field_one -10
+    set uc.field_two -10
+    at 200us set uc.field_one 10
+    at 205us set uc.field_two 10
+    at 208us set uc.field_one -10
+    expect volts C1 3.28V..3.31V from 70us to 1ms
+    expect volts C2 3.28V..3.31V from 70us to 217us
+    expect volts C2 412mV..443mV from 218us to 1ms
+}

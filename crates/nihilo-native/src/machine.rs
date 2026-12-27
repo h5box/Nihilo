@@ -248,6 +248,7 @@ impl Builder<'_> {
                 passing: false,
                 differs: false,
                 instrument: false,
+                aside: false,
                 brief: format!("whether wire {} of the cable is whole", i + 1),
                 ask: None,
                 hand: None,

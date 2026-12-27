@@ -3,6 +3,7 @@ brief "Step-down converter to 5 V, up to 40 V, 3 A, 150 kHz, diode outside, TO-2
 use passive
 use model/converter
 
+// By its revision history SNVS124G (March 2023) changes no number here.
 // Texas Instruments SNVS124C (LM2596), pages 1 to 9 and 39. Typical values. The switch is a bipolar transistor that keeps
 // 1.16 V at 3 A: after figure 6 0.74 V and 140 mohm. The edges cost 150 ns times input voltage and current, from the 80 %
 // that the maker names for 5 V. Nothing is said of the loop, which here ends at 8 kHz with the maker's 220 uF, nor is there

@@ -2,6 +2,7 @@ package "1.0.0"
 brief "Current sense amplifier, 100 times, for a shunt at -0.2 to 26 V, SOT-23-5"
 use passive
 
+// By its revision history SBOS741H (July 2022) changes no number here.
 // Texas Instruments SBOS741A (INA180), pages 3, 5, 6 and 10. Typical values. It gives 100 times the voltage between
 // IN_P and IN_N above ground: current the other way reads as none. With 10 mohm an ampere is a volt.
 // Where a short circuit of the load draws a large current, 10 ohm in series with each input save it from the edge.

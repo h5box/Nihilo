@@ -38,7 +38,7 @@ finished, and pass on what concerns yours.
 - **Other chips.** Ten controllers can be simulated: CH32V003, ESP32-C3, STM32G031, STM32G431, STM32G474, STM32F405, AT32M412, AT32M416, and one
   of the two cores of the RP2040 and the RP2354A. There is no FPGA, and no radio but a module that brings its firmware along. A computer with Linux, as on `examples/brain`, is replaced by
   something that writes registers.
-- **Some kinds of parts.** The registry has 501 packages. It has no laser that measures a distance, no reader for NFC, no codec,
+- **Some kinds of parts.** The registry has 520 packages. It has no laser that measures a distance, no reader for NFC, no codec,
   no cellular module and no bare radio chip for WLAN or Bluetooth. `nihilo parts` finds what there is. A part of
   your own goes into the project, see [PACKAGES.md](PACKAGES.md).
 - **Other boards** than flat, stiff ones with two, four or six layers and holes that go all the way through.
@@ -117,12 +117,12 @@ the discs: write `differs` at a stimulus if every promise is to hold at both end
 
 24 packages, drawn by lot, were read against their datasheets once more. All had the right pins and pads. Several did not ask for a part that the
 datasheet demands, or forgave what the chip does not. Their own scenarios noticed 21 of 106 small changes made to them on purpose, so a green test of
-a package says little about its numbers. Of some 389 of the 501 packages the pins and limits were read a second time.
-103 of them were written by a program, `tools/parts`, from tables that two readers had filled in from the same datasheet without seeing each other's;
+a package says little about its numbers. Of some 408 of the 520 packages the pins and limits were read a second time.
+120 of them were written by a program, `tools/parts`, from tables that two readers had filled in from the same datasheet without seeing each other's;
 where the two differed the document was looked up (`plan/reading`). Nobody has held their curves against a real part.
-172 parts of the registry have a symbol in the library of KiCad 7, 46 of them written from tables: no pin of ours stands at another pad there, only the
+173 parts of the registry have a symbol in the library of KiCad 7, 47 of them written from tables: no pin of ours stands at another pad there, only the
 count differs for the IPT015N10N5, all of whose source pads are number 2 in KiCad.
-139 of these symbols name a footprint: the pads of 127 lie on it, ten others count the tab or joined pads in another way, and two name another
+140 of these symbols name a footprint: the pads of 127 lie on it, eleven others count the tab or joined pads in another way, and two name another
 case than the maker's (TPD2E2U06, TMC2208). `plan/tools/kicad_parts.py` compares them.
 
 `nihilo add` put each of 539 types of parts once into an empty project with 5 V and 3.3 V. None broke the source or the program. 69 came out clean,

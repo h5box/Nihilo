@@ -186,7 +186,7 @@ def ratings(part, kinds):
         part.ratings["hot"] = part.atom("hot", plain(warm))
     else:
         part.ratings["hot"] = part.atom("hot", "1.7")
-        part.estimate("That its resistance is 1.7 times as high at 125 C is an estimate: the document does not tell it.")
+        part.estimate("That its resistance is 1.7 times as high at 125 C is an estimate: no table of the document tells it, and a curve, if there is one, was not read.")
     if least("amps")[1]:
         part.rate("amps", least("amps")[1], least("amps")[2])
     else:

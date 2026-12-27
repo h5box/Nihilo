@@ -2,7 +2,7 @@ package "1.0.0"
 brief "Load switch with set slope and discharge, 5.5 V 2 A, SOT-23-6"
 use passive
 
-// Texas Instruments ZHCSF76B (TPS22918-Q1), pages 3 to 7 and 14 to 18. Typical values. As in the
+// Texas Instruments SLVSCZ8B in its edition ZHCSF76B (TPS22918-Q1), pages 3 to 7 and 14 to 18. Typical values. As in the
 // chip, a transistor follows its gate, and a pump charges the gate and the capacitor at CT with a
 // constant current: 1.66 uA and a threshold of 0.6 V are what the table of delays and rise times at
 // 5 V and 3.3 V with 1 nF comes to. Without current limit; what flows back flows through the body

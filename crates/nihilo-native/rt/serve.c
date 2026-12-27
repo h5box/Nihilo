@@ -884,6 +884,9 @@ static bool begin(reader *r) {
     if (!thinkable(length)) {
         return false;
     }
+    if (beside > 1) {
+        return refuse("readings more than one step off");
+    }
     for (int i = 0; i < nh_nodes; i++) {
         nh_clear_story(nh_device_at(i));
     }

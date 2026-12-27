@@ -62,7 +62,7 @@ sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
 
 [packages."world/honey-bench"]
 version = "1.0.0"
-sha256 = "b411e8561a119a953497f2f8567fcc6387636afce8acafedca41591d4665a7de"
+sha256 = "e455eeaee75c2335793694e933947910a315b1878f329f19c31d89f4dfccb287"
 
 [packages."world/terminal"]
 version = "1.0.0"

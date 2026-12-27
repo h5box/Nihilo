@@ -6,6 +6,8 @@ use passive
 // and chip open when a data line rises above 1.25 times VREF, and are open while VPWR or VREF is missing.
 // Only mode 0: MODE at ground, and VREF is the supply of the chip behind. Left out: that it gets too hot, and the
 // leakage of 120 uA at 18 V.
+// `esd-contact`, table 6.3 on page 4: IEC 61000-4-2, contact 8 kV and air 15 kV, at VD+ and VD-, the pins at the socket, tried in the
+// circuit of figure 19. The pins of the chip behind, D+ and D-, have a line for the human body model only, 2 kV as all pins.
 part Tpd2s701 {
     class other
     brief "TPD2S701-Q1, two data lines, spark clamp and switch-off at 4.1 V, WSON-10"
