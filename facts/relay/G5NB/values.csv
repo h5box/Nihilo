@@ -1,4 +1,6 @@
 part,item,least,typical,most,unit,condition,page
+all,case_x,-,9.15,-,mm,-,4
+all,case_y,-,2.35,-,mm,-,4
 all,contact_form,-,1a,-,-,-,1
 all,latching,-,no,-,-,-,2
 G5NB-1A-E_DC5,coil_voltage,-,5,-,V,-,2

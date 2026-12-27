@@ -1,7 +1,7 @@
 item,value,case,ambient,packing,differs,page
 maker,Texas Instruments,,,,,1
 title,BQ24133 Stand-Alone 1- to 3- Cell 2.5A Synchronous Buck Battery Charger With Integrated MOSFETs and Power Path Selector,,,,,1
-document,SLUSAF7,,,,,1
+document,SLUSAF7D,,,,,1
 revision,D,,,,,1
 date,December 2010 - Revised September 2020,,,,,1
 address,https://www.ti.com/lit/ds/symlink/bq24133.pdf,,,,,-

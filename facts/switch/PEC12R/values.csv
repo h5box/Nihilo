@@ -3,6 +3,8 @@ kind,-,encoder,-,-,-,1
 poles,-,1,-,x,;push switch SPST,1
 positions,-,-,-,-,-,-
 momentary,-,yes,-,-,;push switch (encoder rotates continuously),1
+joined,-,-,-,-,-,-
+closes,-,A-C/B-C/1-2,-,-,-;encoder A-C/B-C and push switch 1-2 (p2 omits B label),2
 force,304,610,916,gf,;push switch,1
 travel,0.2,0.5,0.8,mm,;push switch,1
 bounce,-,-,2.0,ms,;encoder at 15 RPM with noise filter,1

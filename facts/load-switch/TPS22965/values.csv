@@ -24,8 +24,8 @@ reverse_threshold,-,-,-,V,-,-
 status_low,-,-,-,V,isink=-,-
 status_delay,-,-,-,s,-,-
 input_capacitor,1,-,-,uF,-,5
-enable_high,1.1,-,5.7,V,-,5
-enable_low,0,-,0.5,V,-,5
+enable_high,1.1,-,-,V,-,5
+enable_low,-,-,0.5,V,-,5
 enable_rise,-,-,-,V,-,-
 enable_fall,-,-,-,V,-,-
 enable_active,-,high,-,-,-,4

@@ -9,7 +9,7 @@ dominant_timeout,20,45,80,ms,-,9
 receiver_delay,-,-,6,us,-,9
 current_recessive,-,300,650,uA,-,6
 current_dominant,-,1,5,mA,-,6
-current_standby,-,10,30,uA,-;bus recessive (bus dominant is 1 mA typ / 2.1 mA max),6
+current_standby,-,1,2.1,mA,-;bus dominant per Rule 6d (bus recessive is 10 uA typ / 30 uA max),6
 current_sleep,-,8,12,uA,-;4.0V < VSUP <= 14V (14V < VSUP <= 36V is 20 uA max),6
 input_high,2,-,-,V,pin=TXD vcc=-,6
 input_high,2,-,-,V,pin=EN vcc=-,7

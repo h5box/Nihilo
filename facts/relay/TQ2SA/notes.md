@@ -6,3 +6,4 @@
 - Electrical life on p8 is Min. 100000 at both 2 A 30 V DC and 0.5 A 125 V AC resistive (20/min), and Min. 200000 at 1 A 30 V DC.
 - Polarized coil: pin 1 (`COIL1`) is `+` and pin 10 (`COIL2`) is `-`; pins 5 and 6 have no internal connection on single-side-stable types (p14).
 - External dimensions on p14 carry `General tolerance : ±0.3` (only `span` prints `11.5±0.5` inline); `lead_length` is not printed. The recommended PCB pattern on p14 is top view with `Tolerance : ±0.1`.
+- `case_x` 5.08 mm (`2*2.54`) and `case_y` 4.78 mm (`9.56/2`) come from the symmetric p14 SA-10 drawings relative to pad 1 (top view).

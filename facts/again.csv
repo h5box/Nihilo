@@ -179,9 +179,9 @@ load-switch/TPS22810,limits.csv,over-supply,confirmed
 load-switch/TPS22810,limits.csv,operating,confirmed
 load-switch/TPS22810,values.csv,lockout_fall,confirmed
 load-switch/TPS22810,values.csv,counts_from,confirmed
-load-switch/MAX40200,source.csv,revision,
-load-switch/TPS22965,values.csv,enable_high,
-load-switch/TPS22965,values.csv,enable_low,
+load-switch/MAX40200,source.csv,revision,confirmed
+load-switch/TPS22965,values.csv,enable_high,corrected
+load-switch/TPS22965,values.csv,enable_low,corrected
 step-down/AP63300,source.csv,revision,corrected
 step-down/LMR14030,values.csv,enable_fall,confirmed
 step-down/LMR14030,case.csv,below_across,confirmed
@@ -212,16 +212,16 @@ diode/1N5819HW,limits.csv,junction,confirmed
 diode/1N5819HW,values.csv,amps_temperature,confirmed
 diode/1N5819HW,values.csv,forward_curve,confirmed
 diode/1N5819HW,values.csv,reverse_curve,confirmed
-diode/B340A,values.csv,amps_temperature,
-diode/BAW56L,values.csv,surge_time,
-diode/MBRS340,values.csv,amps_temperature,
-diode/MBRS340,values.csv,surge_time,
+diode/B340A,values.csv,amps_temperature,confirmed
+diode/BAW56L,values.csv,surge_time,confirmed
+diode/MBRS340,values.csv,amps_temperature,confirmed
+diode/MBRS340,values.csv,surge_time,confirmed
 diode/PMEG3020ER,source.csv,document,confirmed
 diode/PMEG3020ER,source.csv,revision,confirmed
 diode/PMEG3020ER,source.csv,"PMEG3020ER,115",confirmed
 diode/PMEG3020ER,source.csv,"PMEG2010ER,115",confirmed
-diode/RB521S30,values.csv,surge_time,
-diode/SS34,values.csv,amps_temperature,
+diode/RB521S30,values.csv,surge_time,confirmed
+diode/SS34,values.csv,amps_temperature,confirmed
 step-down/AP64350,source.csv,revision,confirmed
 step-down/AP64350,source.csv,AP64351SP-13,corrected
 step-down/AP64350,pins.csv,AP64351SP-13: pad 4,confirmed
@@ -244,17 +244,17 @@ step-down/AP64350,case.csv,AP64351SP-13: land_length,confirmed
 step-down/AP64350,case.csv,AP64351SP-13: land_width,confirmed
 step-down/AP64350,case.csv,AP64351SP-13: land_below_across,confirmed
 step-down/AP64350,case.csv,AP64351SP-13: land_below_along,confirmed
-step-down/LM2675,limits.csv,absolute VSW,
-step-down/LM2675,values.csv,inductor,
-step-down/LM2675,values.csv,output_capacitor,
-step-down/LMZM23601,source.csv,LMZM23601SILR,
-step-down/LMZM23601,source.csv,LMZM23601SILT,
+step-down/LM2675,limits.csv,absolute VSW,confirmed
+step-down/LM2675,values.csv,inductor,confirmed
+step-down/LM2675,values.csv,output_capacitor,confirmed
+step-down/LMZM23601,source.csv,LMZM23601SILR,confirmed
+step-down/LMZM23601,source.csv,LMZM23601SILT,confirmed
 step-down/MP9486A,source.csv,MP9486AGN-Z,confirmed
 step-down/MP9486A,source.csv,MP9486AGN,confirmed
-step-down/TPS54260,values.csv,overload,
-step-down/XL2596,source.csv,XL2596S-ADJE1,
-step-down/XL7015,values.csv,light_load,
-step-down/XL7015,values.csv,overload,
+step-down/TPS54260,values.csv,overload,confirmed
+step-down/XL2596,source.csv,XL2596S-ADJE1,confirmed
+step-down/XL7015,values.csv,light_load,confirmed
+step-down/XL7015,values.csv,overload,confirmed
 inductor/SRR1260,source.csv,SRR1260-1R0Y,corrected
 inductor/SRR1260,source.csv,SRR1260-1R2Y,corrected
 inductor/SRR1260,source.csv,SRR1260-1R5Y,corrected
@@ -280,13 +280,13 @@ inductor/SRR1260,source.csv,SRR1260-561K,corrected
 inductor/SRR1260,source.csv,SRR1260-681K,corrected
 inductor/SRR1260,source.csv,SRR1260-821K,corrected
 inductor/SRR1260,source.csv,SRR1260-102K,corrected
-ptc/MF-NSMF,source.csv,revision,
-ptc/MF-NSMF,values.csv,MF-NSMF050-2: tripped_power,
-ptc/MF-R,source.csv,revision,
-can/SN65HVD230,pins.csv,pad 5,
+ptc/MF-NSMF,source.csv,revision,confirmed
+ptc/MF-NSMF,values.csv,MF-NSMF050-2: tripped_power,confirmed
+ptc/MF-R,source.csv,revision,confirmed
+can/SN65HVD230,pins.csv,pad 5,confirmed
 supervisor/STWD100,source.csv,STWD100NPWY3F,confirmed
 supervisor/STWD100,source.csv,STWD100YNPWY3F,confirmed
-comparator/LMV393,values.csv,output_low,
+comparator/LMV393,values.csv,output_low,corrected
 comparator/MCP6541,source.csv,document,confirmed
 comparator/MCP6541,source.csv,revision,confirmed
 comparator/MCP6541,limits.csv,ambient,confirmed
@@ -307,19 +307,19 @@ connector/B-ZR,limits.csv,amps,confirmed
 connector/B-ZR,values.csv,B2B-ZR(LF)(SN): mates,confirmed
 connector/B-ZR,values.csv,wire,confirmed
 connector/B-ZR,values.csv,B4B-ZR(LF)(SN): mates,confirmed
-connector/SJ-3523,case.csv,pads,
-connector/U.FL-R-SMT,source.csv,revision,
-connector/U.FL-R-SMT,pins.csv,pads,
-connector/U.FL-R-SMT,lands.csv,pad 1,
-connector/U.FL-R-SMT,lands.csv,pads,
-gate-driver/EG2133,source.csv,revision,
-gate-driver/EG2133,values.csv,supply_current,
+connector/SJ-3523,case.csv,pads,confirmed
+connector/U.FL-R-SMT,source.csv,revision,confirmed
+connector/U.FL-R-SMT,pins.csv,pads,confirmed
+connector/U.FL-R-SMT,lands.csv,pad 1,confirmed
+connector/U.FL-R-SMT,lands.csv,pads,confirmed
+gate-driver/EG2133,source.csv,revision,confirmed
+gate-driver/EG2133,values.csv,supply_current,confirmed
 gate-driver/MIC4605,limits.csv,operating VDD,confirmed
 gate-driver/MIC4605,limits.csv,MIC4605-2YM-TR: absolute PWM,confirmed
 gate-driver/MIC4605,limits.csv,MIC4605-2YM-TR: over-supply,confirmed
 gate-driver/MIC4605,values.csv,MIC4605-2YM-TR: counts_from,confirmed
-h-bridge/BTN8962,limits.csv,absolute OUT,
-h-bridge/VNH5019A,values.csv,both_ohms,
+h-bridge/BTN8962,limits.csv,absolute OUT,confirmed
+h-bridge/VNH5019A,values.csv,both_ohms,confirmed
 cell/INR18650-P28A,source.csv,revision,confirmed
 cell/INR18650-P28A,values.csv,capacity,confirmed
 cell/INR18650-P28A,values.csv,charge_current,confirmed
@@ -333,10 +333,10 @@ cell/INR21700-P45B,values.csv,discharge_curve,confirmed
 cell/L91,source.csv,document,confirmed
 cell/L91,values.csv,discharge_curve,confirmed
 cell/LS14500,source.csv,document,confirmed
-charger/BQ24133,source.csv,document,
-charger/BQ24133,values.csv,charge_current,
-charger/BQ24133,values.csv,standby_current,
-charger/BQ24133,values.csv,feeds_system,
+charger/BQ24133,source.csv,document,corrected
+charger/BQ24133,values.csv,charge_current,confirmed
+charger/BQ24133,values.csv,standby_current,confirmed
+charger/BQ24133,values.csv,feeds_system,confirmed
 charger/CN3791,source.csv,CN3791,confirmed
 charger/CN3791,values.csv,charge_voltage,confirmed
 charger/CN3791,values.csv,lockout_fall,confirmed
@@ -344,7 +344,7 @@ charger/LT3652,source.csv,document,confirmed
 charger/LT3652,source.csv,revision,confirmed
 charger/LT3652,values.csv,charge_voltage,confirmed
 charger/LT3652,case.csv,LT3652EMSE#PBF: land_outer,confirmed
-charger/TP5100,values.csv,slow_current,
+charger/TP5100,values.csv,slow_current,confirmed
 digital-isolator/ADUM1201,source.csv,ADUM1201BRZ-RL7,confirmed
 digital-isolator/ADUM1201,source.csv,ADuM1201BR,confirmed
 digital-isolator/ADUM1201,source.csv,ADuM1201BR-RL7,confirmed
@@ -370,9 +370,9 @@ digital-isolator/ADUM1201,values.csv,current_1,confirmed
 digital-isolator/ADUM1201,values.csv,current_2,confirmed
 digital-isolator/ADUM1201,values.csv,input_high,confirmed
 digital-isolator/ADUM1201,values.csv,input_low,confirmed
-digital-isolator/ISO1540,values.csv,working_voltage,
-digital-isolator/ISO1540,values.csv,ISO1540DR: input_high,
-digital-isolator/ISO1540,values.csv,ISO1540DR: input_low,
+digital-isolator/ISO1540,values.csv,working_voltage,confirmed
+digital-isolator/ISO1540,values.csv,ISO1540DR: input_high,confirmed
+digital-isolator/ISO1540,values.csv,ISO1540DR: input_low,confirmed
 connector/1050170001,lands.csv,pad M1,confirmed
 connector/1050170001,lands.csv,pad M2,confirmed
 connector/1050170001,lands.csv,pad M3,confirmed
@@ -441,8 +441,8 @@ lin/TJA1027,case.csv,land_outer,confirmed
 lin/TJA1027,case.csv,land_inner,confirmed
 lin/TJA1027,case.csv,land_length,confirmed
 lin/TJA1027,case.csv,land_width,confirmed
-lin/TLIN1029-Q1,values.csv,current_standby,
-rs232/MAX232,source.csv,document,
+lin/TLIN1029-Q1,values.csv,current_standby,corrected
+rs232/MAX232,source.csv,document,corrected
 inductor/SRN8040,source.csv,SRN8040-R50Y,confirmed
 inductor/SRN8040,source.csv,SRN8040-1R0Y,confirmed
 inductor/SRN8040,source.csv,SRN8040-1R5Y,confirmed
@@ -508,8 +508,8 @@ inductor/SRR1208,source.csv,SRR1208-562KL,corrected
 inductor/SRR1208,source.csv,SRR1208-682KL,corrected
 inductor/SRR1208,source.csv,SRR1208-822KL,corrected
 inductor/SRR1208,source.csv,SRR1208-103KL,corrected
-inductor/XAL4020,source.csv,document,
-inductor/XAL4020,case.csv,span,
+inductor/XAL4020,source.csv,document,confirmed
+inductor/XAL4020,case.csv,span,confirmed
 brushless/DB42S03,values.csv,diameter,confirmed
 brushless/DB42S03,values.csv,length,confirmed
 brushless/DB42S03,values.csv,shaft_diameter,confirmed
@@ -549,19 +549,19 @@ motor/MICRO-HPCB-12V,values.csv,5216: rated_current,confirmed
 motor/MICRO-HPCB-12V,values.csv,5216: stall_torque,confirmed
 motor/MICRO-HPCB-12V,case.csv,body_across,confirmed
 motor/MICRO-HPCB-12V,case.csv,body_along,confirmed
-fan/9GA0412P6G001,source.csv,document,
+fan/9GA0412P6G001,source.csv,document,confirmed
 step-up/TPS61088-Q1,values.csv,enable_open,confirmed
 step-up/TPS61088-Q1,case.csv,land_below_across,confirmed
 step-up/TPS61088-Q1,case.csv,land_below_along,confirmed
-efuse/NIS5420,limits.csv,absolute,
-efuse/NIS5420,limits.csv,operating,
-efuse/NIS5420,values.csv,limit_set,
-efuse/NIS5420,values.csv,reverse,
-efuse/TPS25961,source.csv,revision,
-efuse/TPS25961,values.csv,on_ohms,
-efuse/TPS25961,values.csv,overvoltage_rise,
-efuse/TPS25961,values.csv,overvoltage_fall,
-efuse/TPS25961,values.csv,slope_open,
+efuse/NIS5420,limits.csv,absolute,confirmed
+efuse/NIS5420,limits.csv,operating,confirmed
+efuse/NIS5420,values.csv,limit_set,confirmed
+efuse/NIS5420,values.csv,reverse,confirmed
+efuse/TPS25961,source.csv,revision,confirmed
+efuse/TPS25961,values.csv,on_ohms,confirmed
+efuse/TPS25961,values.csv,overvoltage_rise,confirmed
+efuse/TPS25961,values.csv,overvoltage_fall,confirmed
+efuse/TPS25961,values.csv,slope_open,confirmed
 crystal/ABM8,case.csv,span,confirmed
 crystal/ABM8,case.csv,lead_length,confirmed
 crystal/ABM8,case.csv,lead_width,confirmed
@@ -574,24 +574,24 @@ crystal/CSTNE16M0V,source.csv,revision,confirmed
 crystal/CSTNE16M0V,values.csv,capacitors,confirmed
 crystal/CSTNE16M0V,case.csv,lead_length,confirmed
 crystal/CSTNE16M0V,case.csv,land_outer,confirmed
-crystal/CSTNE8M00G,source.csv,revision,
-crystal/CSTNE8M00G,source.csv,CSTNE12M0G550000R0,
-crystal/CSTNE8M00G,source.csv,CSTNE12M0G550000B0,
-crystal/CSTNE8M00G,case.csv,lead_length,
-crystal/ECS-34B,values.csv,parabola,
-crystal/X3225-YXC,values.csv,tolerance,
-crystal/X3225-YXC,values.csv,aging,
+crystal/CSTNE8M00G,source.csv,revision,confirmed
+crystal/CSTNE8M00G,source.csv,CSTNE12M0G550000R0,confirmed
+crystal/CSTNE8M00G,source.csv,CSTNE12M0G550000B0,confirmed
+crystal/CSTNE8M00G,case.csv,lead_length,confirmed
+crystal/ECS-34B,values.csv,parabola,confirmed
+crystal/X3225-YXC,values.csv,tolerance,confirmed
+crystal/X3225-YXC,values.csv,aging,confirmed
 oscillator/ASE,pins.csv,pad 1,confirmed
 oscillator/ASE,values.csv,edge,confirmed
-oscillator/SIT1552,values.csv,startup_time,
-oscillator/SIT1552,case.csv,lead_length,
-logic/SN74HC125,values.csv,output_low,
-logic/SN74HC125,values.csv,output_high,
-logic/SN74HCT04,values.csv,output_low,
-logic/SN74HCT04,values.csv,output_high,
-logic/SN74HCT244,source.csv,document,
-step-up/TLV61046A,values.csv,output_voltage,
-step-up/TLV61046A,values.csv,rectifier,
+oscillator/SIT1552,values.csv,startup_time,confirmed
+oscillator/SIT1552,case.csv,lead_length,confirmed
+logic/SN74HC125,values.csv,output_low,corrected
+logic/SN74HC125,values.csv,output_high,corrected
+logic/SN74HCT04,values.csv,output_low,confirmed
+logic/SN74HCT04,values.csv,output_high,confirmed
+logic/SN74HCT244,source.csv,document,corrected
+step-up/TLV61046A,values.csv,output_voltage,confirmed
+step-up/TLV61046A,values.csv,rectifier,confirmed
 step-up/TLV61225,values.csv,limit_kind,confirmed
 step-up/TLV61225,values.csv,enable_high,confirmed
 step-up/TLV61225,values.csv,enable_low,confirmed
@@ -607,7 +607,7 @@ step-up/TPS61089,case.csv,land_centres,corrected
 step-up/TPS61089,case.csv,land_length,corrected
 step-up/TPS61089,case.csv,land_width,corrected
 step-up/TPS61089,lands.csv,pads,corrected
-step-up/TPS61200,values.csv,inductor,
+step-up/TPS61200,values.csv,inductor,confirmed
 step-up/XL6009,limits.csv,absolute EP,confirmed
 step-up/XL6009,values.csv,light_load,confirmed
 step-up/XL6009,case.csv,pitch,confirmed
@@ -639,8 +639,8 @@ mosfet/IRF540N,case.csv,tab_width,confirmed
 mosfet/IRF9540N,pins.csv,pads,corrected
 mosfet/IRLZ44N,source.csv,document,confirmed
 mosfet/IRLZ44N,case.csv,tab_width,confirmed
-mosfet/SSM6N7002KFU,source.csv,revision,
-mosfet/SSM6N7002KFU,limits.csv,junction,
+mosfet/SSM6N7002KFU,source.csv,revision,confirmed
+mosfet/SSM6N7002KFU,limits.csv,junction,corrected
 analog-switch/CD4053B,limits.csv,amps,confirmed
 analog-switch/CD4053B,limits.csv,absolute BY IN/OUT,confirmed
 analog-switch/CD4053B,limits.csv,absolute BX IN/OUT,confirmed

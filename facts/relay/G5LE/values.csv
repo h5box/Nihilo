@@ -1,4 +1,6 @@
 part,item,least,typical,most,unit,condition,page
+all,case_x,-,8.7,-,mm,-,2
+all,case_y,-,0,-,mm,-,2
 all,contact_form,-,1c,-,-,-,1
 all,latching,-,no,-,-,-,1
 G5LE-1_DC5,coil_voltage,-,5,-,V,-,1

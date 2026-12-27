@@ -1,4 +1,6 @@
 part,item,least,typical,most,unit,condition,page
+all,case_x,-,5.08,-,mm,-,14
+all,case_y,-,4.78,-,mm,-,14
 all,contact_form,-,2c,-,-,-,8
 all,latching,-,no,-,-,-,4
 TQ2SA-5V,coil_voltage,-,5,-,V,-,7

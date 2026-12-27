@@ -1,7 +1,7 @@
 item,value,case,ambient,packing,differs,page
 maker,Texas Instruments,,,,,1
 title,SNx4HCT244 Octal Buffers and Line Drivers With 3-State Outputs,,,,,1
-document,SCLS175,,,,,1
+document,SCLS175I,,,,,1
 revision,I,,,,,1
 date,February 2025,,,,,1
 address,https://www.ti.com/lit/ds/symlink/sn74hct244.pdf,,,,,-

@@ -6,3 +6,4 @@ isolation (Viso = 5000 Vrms, AC 1 min, p9) is a single-column rating placed in t
 Table 4.2 (p10) lists unranked CTR 50-600% (used on unranked source.csv rows), while values.csv transfer uses rank C (200-400%, p11); fc = 80 kHz typ (VCE = 5 V, IC = 2 mA, RL = 100 ohm, -3 dB, p10) and tr/tf use VCE = 2 V (trailing comma typo in Rev. Q p10).
 light_curve from Fig. 4 (p12, TA = 25 C) reads 1.25 V at 20 mA, slightly above Table 4.2's 1.2 V typ (1.4 V max).
 case.csv height is - because p3 gives body thickness (3.5 +/- 0.5 mm) and standoff (0.35 +0.25/-0.30 mm) separately with no seated height; land_outer and land_inner are not printed on p16.
+fall_time_weak is - because Fig. 10 (p13) plots TOFF(Ts+Tf) and TON(Td+Tr) rather than tf alone (at RL=10 kohm, TOFF is ~163 us for Sample#1 CTR 450% and ~67 us for Sample#2 CTR 120%).

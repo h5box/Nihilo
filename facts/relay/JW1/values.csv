@@ -1,4 +1,6 @@
 part,item,least,typical,most,unit,condition,page
+all,case_x,-,11.6,-,mm,-,B7
+all,case_y,-,3.8,-,mm,-,B7
 all,contact_form,-,1c,-,-,-,3
 all,latching,-,no,-,-,-,4
 JW1FSN-DC5V,coil_voltage,-,5,-,V,-,4

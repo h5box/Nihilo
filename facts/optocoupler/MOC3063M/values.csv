@@ -2,6 +2,8 @@ item,least,typical,most,unit,condition,page
 channels,-,1,-,x,-,1
 output,-,triac,-,-,-,1
 transfer,-,-,-,-,if=- vce=-,-
+transfer_over_current,-,-,-,-,if=-,-
+transfer_over_temperature,-,-,-,-,t=-,-
 light_voltage,-,1.3,1.5,V,if=30mA,3
 light_curve,-,1.08,-,V,if=1mA,4
 light_curve,-,1.16,-,V,if=5mA,4
@@ -12,6 +14,7 @@ saturation,-,-,-,-,if=- ic=-,-
 dark_current,-,-,-,-,vce=-,-
 rise_time,-,-,-,-,rl=-,-
 fall_time,-,-,-,-,rl=-,-
+fall_time_weak,-,-,-,-,-,-
 delay_on,-,-,-,-,-,-
 delay_off,-,-,-,-,-,-
 peak_current,-,-,-,-,-,-
