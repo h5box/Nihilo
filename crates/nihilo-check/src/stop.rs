@@ -613,6 +613,7 @@ pub fn read_by_a_proof(m: &Machine, stop: &Stop) -> Machine {
         stops: vec![Stop { origin: None, ..stop.clone() }],
         buses: Vec::new(),
         fed: Vec::new(),
+        drops: Vec::new(),
         scenarios: Vec::new(),
         limits: Default::default(),
     }
