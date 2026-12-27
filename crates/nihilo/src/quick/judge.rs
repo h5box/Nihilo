@@ -4,11 +4,12 @@
 use crate::sim::Sim;
 use crate::watch::Set;
 use crate::{Context, play};
-use nihilo_ir::machine::Drive;
+use nihilo_ir::machine::{Drive, Machine, Safe};
 use nihilo_ir::{Diag, Diags};
 use nihilo_lang::{CompiledMachine, Found, MachineProject, Used, compile_machine};
 use nihilo_motion::machine::{Moving, rotor};
-use nihilo_motion::watch::{Alone, Course, Seen, Stiffness};
+use nihilo_motion::servo::Servo;
+use nihilo_motion::watch::{Alone, Course, Seen, Sort, Stiffness};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -50,6 +51,39 @@ fn order(place: f64, speed: f64, ahead: f64, s: &Stiffness, counter: usize) -> S
     format!("101##1{hex}\\n")
 }
 
+/// A packet to bus servos as `world/serial-node` takes it: 0xFF twice, then what counts for the sum.
+fn packet(counts: &[u8]) -> String {
+    let sum = counts.iter().fold(0u8, |a, b| a.wrapping_add(*b));
+    let hex: String = counts.iter().chain([&!sum]).map(|b| format!("{b:02x}")).collect();
+    format!("ffff{hex}")
+}
+
+/// Register of the first byte that the hub writes with a goal: place, time, speed, and the share of the volts that it may use.
+const GOAL: u8 = 42;
+/// s that such a packet for one servo is on the wire: 16 characters of 10 bits at 1 Mbit/s.
+const ON_THE_WIRE: f64 = 160e-6;
+/// s behind the end in which it is asked how it is, and answers.
+const ANSWERS: f64 = 5e-3;
+/// Registers that tell how it is at the end: whether its torque is on, and its faults.
+const TORQUE: u8 = 40;
+const FAULTS: u8 = 65;
+
+/// A goal for servo 1, rad from the middle of its encoder.
+fn goal(place: f64, s: &Servo) -> String {
+    let steps = (2048.0 + place / std::f64::consts::TAU * s.steps).round().clamp(0.0, 4095.0) as u16;
+    let [low, high] = steps.to_le_bytes();
+    let [least, most] = ((s.most * 1000.0).round() as u16).to_le_bytes();
+    packet(&[0xfe, 13, 0x83, GOAL, 8, 1, low, high, 0, 0, 0, 0, least, most])
+}
+
+/// What a servo answered last: 1 while its torque is on, and its faults.
+fn last_of_servo(log: &str) -> Option<(u8, u8)> {
+    let bytes: Vec<u8> = log.split_whitespace().filter_map(|b| u8::from_str_radix(b, 16).ok()).collect();
+    let n = usize::from(FAULTS - TORQUE) + 1;
+    let answer = bytes.windows(n + 6).rfind(|w| w[..4] == [0xff, 0xff, 1, n as u8 + 2])?;
+    Some((answer[5], answer[4 + n]))
+}
+
 /// The last answer of the joint: state and fault, see docs/JOINT.md.
 fn last_answer(log: &str) -> Option<(u8, u8)> {
     let line = log.lines().rfind(|l| l.starts_with("181##1"))?;
@@ -81,14 +115,20 @@ fn behind(c: &Course, by: f64) -> Course {
     }
 }
 
-/// Its joint, up to what limits it.
-const LIMITED: &str = "safe damp";
-
 /// What the text of the machine alone becomes: `carries` as the watched unit has it, the limits of the watched joint, and the scenario with all
 /// that happens.
 ///
 /// `seconds`: how long each scenario lasts, and what happens in it behind what makes the joint ready.
-fn source(text: &str, alone: &Alone, gear: &Gear, defines: &BTreeMap<String, String>, seconds: &[(f64, String)]) -> Result<String, Diag> {
+/// `geared`: whether its drive says a `ratio`. `safe`: the word behind which its limits stand.
+fn source(
+    text: &str,
+    alone: &Alone,
+    gear: &Gear,
+    geared: bool,
+    safe: &str,
+    defines: &BTreeMap<String, String>,
+    seconds: &[(f64, String)],
+) -> Result<String, Diag> {
     let mut out = text.to_string();
     let mut put = |key: &str, ends: &[char], value: &str| -> Result<(), Diag> {
         let from = out.find(key).ok_or_else(|| wrong(format!("the machine {} has no `{key}`", alone.machine)))? + key.len();
@@ -103,13 +143,24 @@ fn source(text: &str, alone: &Alone, gear: &Gear, defines: &BTreeMap<String, Str
     }
     let speed = gear.speed.map_or(String::new(), |x| format!("; speed {x}rad/s"));
     let torque = gear.torque.map_or(String::new(), |x| format!("; torque {x}Nm"));
-    put("SHAFT ratio ", &['\n'], &format!("{} efficiency {}%", gear.ratio, gear.efficiency * 100.0))?;
-    put(LIMITED, &['\n'], &format!("{speed}{torque}"))?;
+    if geared {
+        put("SHAFT ratio ", &['\n'], &format!("{} efficiency {}%", gear.ratio, gear.efficiency * 100.0))?;
+    }
+    put(&format!("safe {safe}"), &['\n'], &format!("{speed}{torque}"))?;
     let (before, scenario) = out.split_once("\nscenario ").ok_or_else(|| wrong("the joint alone has no scenario"))?;
     let steps = scenario.split_once('{').and_then(|(_, block)| block.trim_end().strip_suffix('}'));
     let steps = steps.ok_or_else(|| wrong("nothing may stand behind the scenario of the joint alone"))?;
     let one = |(i, (lasts, more)): (usize, &(f64, String))| format!("\nscenario {} for {:.0}us {{{steps}{more}}}\n", named(i), lasts * 1e6);
     Ok(seconds.iter().enumerate().map(one).fold(format!("{before}\n"), |all, x| all + &x))
+}
+
+fn word_of(safe: Safe) -> &'static str {
+    match safe {
+        Safe::Coast => "coast",
+        Safe::Damp => "damp",
+        Safe::Hold => "hold",
+        Safe::Brake => "brake",
+    }
 }
 
 fn named(i: usize) -> String {
@@ -133,13 +184,36 @@ fn unlike(ours: &Drive, alone: &Drive) -> Option<String> {
     all.iter().find(|x| (x.1 - x.2).abs() > 1e-9 * x.2.abs()).map(|(what, a, b)| format!("its `{what}` is {a}, and {b} there"))
 }
 
+/// How the servo of one differs from that of the other.
+fn other_part(m: &Machine, ours: &Drive, am: &Machine, alone: &Drive) -> Option<String> {
+    let of = |m: &Machine, d: &Drive| {
+        let design = m.design(d.unit);
+        let mut params = design.parts[d.part].params.clone();
+        // Which one it is on its wire, and how somebody has put its horn on.
+        params.retain(|name, _| name != "id" && name != "angle");
+        (design.def(d.part).name.clone(), params)
+    };
+    let ((name, params), (other, others)) = (of(m, ours), of(am, alone));
+    if name != other {
+        return Some(format!("it is a {name}, and {other} there"));
+    }
+    (params != others).then(|| format!("a parameter of {name} has another value there"))
+}
+
 /// rad that it has turned when the watched seconds begin.
 fn run_in_way(c: &Course) -> f64 {
     c.pace[0] * (RUN_IN - WAKES) / 2.0
 }
 
+/// What it is told, and in which language.
+enum Orders<'a> {
+    Drive(Stiffness),
+    /// s from an order until it is there.
+    Servo(&'a Servo, f64),
+}
+
 /// Everything that happens to it, as lines of a scenario. `begins`: when the first order comes.
-fn happens(c: &Course, s: &Stiffness, alone: &Alone, begins: f64, inertia: f64, step: f64) -> String {
+fn happens(c: &Course, orders: &Orders, alone: &Alone, begins: f64, inertia: f64, step: f64) -> String {
     let (n, zero, mut out) = ((TICK / step).round() as usize, c.angle[0], String::new());
     let moment = |t: f64| format!("{:.0}us", t * 1e6);
     // What has to act beside the gear, so that this disc moves as the joint did.
@@ -166,19 +240,34 @@ fn happens(c: &Course, s: &Stiffness, alone: &Alone, begins: f64, inertia: f64, 
             let i = ((k - run_in) * n).min(c.angle.len() - 1);
             (gone + c.place[i] - zero, c.pace[i], c.ahead[i], load(i), mean(&c.volts, i, n))
         };
-        let _ = write!(
-            out,
-            "    at {} {{ send {} \"{}\"; load {} {load:.4}Nm",
-            moment(at),
-            alone.orders,
-            order(place, speed, ahead, s, k),
-            alone.joint
-        );
+        let _ = write!(out, "    at {} {{ load {} {load:.4}Nm", moment(at), alone.joint);
+        let told = match orders {
+            Orders::Drive(s) => Some(order(place, speed, ahead, s, k)),
+            // On the way there as often as a hub does it; then its own goals, below.
+            Orders::Servo(s, _) => (k < run_in && k % 5 == 0).then(|| goal(place, s)),
+        };
+        if let Some(told) = told {
+            let _ = write!(out, "; send {} \"{told}\"", alone.orders);
+        }
         if (supply - volts).abs() >= VOLT {
             let _ = write!(out, "; set {} {supply:.3}V over {}", alone.supply, moment(TICK));
             volts = supply;
         }
         out.push_str(" }\n");
+    }
+    if let Orders::Servo(s, late) = orders {
+        let mut told = f64::NAN;
+        for (i, place) in c.place.iter().enumerate() {
+            if *place == told {
+                continue;
+            }
+            let at = begins + RUN_IN + i as f64 * step + (late - ON_THE_WIRE).max(0.0);
+            let _ = writeln!(out, "    at {} send {} \"{}\"", moment(at), alone.orders, goal(gone + place - zero, s));
+            told = *place;
+        }
+        let end = begins + RUN_IN + c.place.len() as f64 * step;
+        let asks = packet(&[1, 4, 2, TORQUE, FAULTS - TORQUE + 1]);
+        let _ = writeln!(out, "    at {} send {} \"{asks}\"", moment(end + ANSWERS / 5.0), alone.orders);
     }
     out
 }
@@ -223,10 +312,17 @@ pub fn judge(
             }
             let root_of = |used: &Used| std::fs::canonicalize(&used.project.root).ok();
             let unit = &m.units[drive.unit];
-            if root_of(&watched.devices[unit.design]) != root_of(&c.devices[same.design]) {
+            if let Sort::Servo(_) = j.numbers.sort {
+                // It is the part that has to be the same, for its board is whoever orders it about.
+                if let Some(what) = other_part(m, drive, am, its) {
+                    return Err(wrong(format!("`{}` is not the servo that {} has alone: {what}", j.name, alone.machine)).into());
+                }
+            } else if root_of(&watched.devices[unit.design]) != root_of(&c.devices[same.design]) {
                 return Err(wrong(format!("`{}` is moved by {}, and {} has another device", j.name, unit.name, alone.machine)).into());
             }
-            defines = &unit.defines;
+            if let Sort::Drive(_) = j.numbers.sort {
+                defines = &unit.defines;
+            }
             let others = defines.iter().filter(|(name, value)| !alone.carries.contains(name) && same.defines.get(*name) != Some(value));
             let others: Vec<String> =
                 others.map(|(name, value)| format!("{name} {value}, {}", same.defines.get(name).map_or("nothing", |x| x))).collect();
@@ -244,7 +340,10 @@ pub fn judge(
             let by = gear.ratio.abs() / its.ratio.abs();
             told.push(format!(
                 "the machine has no board for it yet: this is {} with a gear of {:.0} % as nobody has built it; it plays the same way of the shaft behind {}:1",
-                am.designs[same.design].name,
+                match j.numbers.sort {
+                    Sort::Drive(_) => &am.designs[same.design].name,
+                    Sort::Servo(_) => &am.design(its.unit).def(its.part).name,
+                },
                 gear.efficiency * 100.0,
                 its.ratio.abs()
             ));
@@ -258,6 +357,11 @@ pub fn judge(
     let inertia = link.mass.around([0.0; 3], axis);
 
     let stiffness = Stiffness { kp: j.stiffness.kp / (by * by), kd: j.stiffness.kd / (by * by), most: j.stiffness.most / by };
+    let orders = match &j.numbers.sort {
+        Sort::Drive(_) => Orders::Drive(stiffness),
+        Sort::Servo(s) => Orders::Servo(s, j.late),
+    };
+    let more = if let Orders::Servo(..) = orders { ANSWERS } else { 0.0 };
     let gear = Gear { ratio: its.ratio, efficiency, speed: ours.max_speed.map(|x| x * by), torque: ours.max_torque.map(|x| x / by) };
     let ready = am.scenarios.iter().find(|s| s.name == "alone").map(|s| s.duration);
     let ready = ready.ok_or_else(|| wrong("the joint alone has no scenario `alone`"))?;
@@ -267,14 +371,14 @@ pub fn judge(
     for (k, seen) in all {
         let course = behind(&seen.joints[*k], by);
         let step = if seen.at.len() > 1 { seen.at[1] - seen.at[0] } else { TICK };
-        let lasts = from + (seen.at.len() - 1) as f64 * step;
-        seconds.push((lasts, happens(&course, &stiffness, alone, ready, inertia, step)));
+        let lasts = from + (seen.at.len() - 1) as f64 * step + more;
+        seconds.push((lasts, happens(&course, &orders, alone, ready, inertia, step)));
         courses.push((course, step));
     }
     let failed = |at: &Path, e: std::io::Error| Diag::error("T001", format!("cannot write {}: {e}", at.display()));
     let main = dir.join("hw/main.nhl");
     let text = std::fs::read_to_string(&main).map_err(|e| Diag::error("T001", format!("cannot read {}: {e}", main.display())))?;
-    let made = source(&text, alone, &gear, defines, &seconds)?;
+    let made = source(&text, alone, &gear, matches!(j.numbers.sort, Sort::Drive(_)), word_of(am.joints[there].safe), defines, &seconds)?;
     let shown = format!("build/judge/{place}");
     let place = root.join(&shown);
     std::fs::create_dir_all(place.join("hw")).map_err(|e| failed(&place, e))?;
@@ -301,7 +405,8 @@ pub fn judge(
             }
         }
         let log = alone.orders.split('/').fold(place.join(format!("build/sim/{scenario}")), |p, part| p.join(part)).with_extension("txt");
-        let answer = last_answer(&std::fs::read_to_string(log).unwrap_or_default());
+        let log = std::fs::read_to_string(log).unwrap_or_default();
+        let answer = if let Orders::Drive(_) = orders { last_answer(&log) } else { last_of_servo(&log) };
         let (state, fault) = answer.ok_or_else(|| wrong(format!("{} has not answered once", alone.orders)))?;
         // What is said of another second is not said of this one; what is said of none is said of all.
         let others: Vec<String> = (0..all.len()).filter(|x| *x != i).map(named).collect();
@@ -325,7 +430,8 @@ pub fn judge(
             ));
         }
         if state != 1 || fault != 0 {
-            say(format!("at the end it does not run: state {state}, fault {fault}, docs/JOINT.md"));
+            let where_said = if let Orders::Drive(_) = orders { "docs/JOINT.md" } else { "1 is on, and the bits of its register 65" };
+            say(format!("at the end it does not run: state {state}, fault {fault}, {where_said}"));
         }
         let passed = diags.0.is_empty() && run["passed"] == true;
         let result = json!({ "joint": name, "passed": passed, "from": seen.at[0], "to": seen.at[seen.at.len() - 1], "radians": far, "at": when,
@@ -355,6 +461,16 @@ mod tests {
         let stiffness = Stiffness { kp: 120.0, kd: 3.0, most: 8.0 };
         // docs/JOINT.md: state and counter, version, urad, 0.01 rad/s, 0.01 Nm, 0.01 Nm, 0.1 Nm/rad, 0.01 Nm s/rad, lowest byte first.
         assert_eq!(order(1.0, -2.0, 0.5, &stiffness, 18), "101##1210140420f0038ff32002003b0042c01\\n");
+        // The hub of examples/arm6: 1024 steps ahead of the middle with a third of its volts. The sum is the complement of all behind 0xFF 0xFF.
+        let file: Value = serde_json::from_str(include_str!("../../../../examples/arm6/hub/servo.json")).unwrap();
+        let servo: Servo = serde_json::from_value(file["numbers"].clone()).unwrap();
+        let all = [0xfe_u32, 13, 0x83, 42, 8, 1, 0, 12, 0, 0, 0, 0, 0x4a, 1];
+        let sum = 255 - all.iter().sum::<u32>() % 256;
+        assert_eq!(goal(std::f64::consts::FRAC_PI_2, &servo), format!("fffffe0d832a0801000c000000004a01{sum:02x}"));
+        let answer: String = (0..32)
+            .map(|i| format!("{:02X} ", [0xff, 0xff, 1, 28, 0, 1].get(i).copied().unwrap_or(if i == 30 { 32 } else { 0 })))
+            .collect();
+        assert_eq!(last_of_servo(&answer), Some((1, 32)));
         assert_eq!(last_answer("101##100\n181##113090000000000000000600919190301\n"), Some((3, 9)));
     }
 }

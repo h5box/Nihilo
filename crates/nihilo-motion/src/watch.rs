@@ -42,14 +42,14 @@ pub struct Numbers {
     pub alone: Option<Alone>,
 }
 
-/// A machine with nothing but this joint, for `nihilo watch --judge`.
+/// A machine with nothing but this joint, for the hardest seconds of a large one.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Alone {
     /// Its directory, from that of the file.
     pub machine: String,
     pub joint: String,
-    /// The part that sends orders over `firmware/joint-can` to node 1, and the stimulus that sets the volts: `bench/hub`, `bench/source.volts`.
+    /// The part that sends orders, over `firmware/joint-can` to node 1 or goals to the bus servo 1, and the stimulus that sets the volts: `bench/hub`, `bench/source.volts`.
     pub orders: String,
     pub supply: String,
     /// Macros of the unit that are taken from the watched machine.
