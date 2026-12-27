@@ -17,6 +17,11 @@ void link_close(void) {
     hal_pin_mode(BOARD_LINK.tx, HAL_OUT);
 }
 
+bool link_is_fed(void) {
+    hal_pin_mode(BOARD_LINK.rx, HAL_IN);
+    return hal_pin_read(BOARD_LINK.rx);
+}
+
 void link_open(void) {
     drive = (link_state){0};
     length = 0;
@@ -51,10 +56,13 @@ static int32_t number(char name) {
 }
 
 static void understand(void) {
-    int32_t rpm = number('s'), error = number('e');
+    int32_t rpm = number('s'), amps = number('a'), error = number('e');
     if (length == LONGEST || line[0] != 's' || rpm < 0 || rpm > 60000 || error < 0 || error > 9)
         return;
-    drive = (link_state){.any = true, .heard_at = hal_millis(), .rpm = (uint16_t)rpm, .error = (uint8_t)error};
+    drive = (link_state){.any = true, .heard_at = hal_millis()};
+    drive.rpm = (uint16_t)rpm;
+    drive.amps = (uint8_t)(amps < 0 ? 0 : amps);
+    drive.error = (uint8_t)error;
 }
 
 void link_work(uint16_t rpm) {

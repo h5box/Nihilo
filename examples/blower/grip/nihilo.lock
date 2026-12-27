@@ -16,6 +16,10 @@ sha256 = "8bf0add4f7f6ab44a4585e8f078f42a1017b32f3b5af7a58776bcb67e8308113"
 version = "1.0.0"
 sha256 = "3805b3028b606441524ce6beaeb05f19dd4b46f642b48f4645717f4d0afe5821"
 
+[packages."diode/1n4148w"]
+version = "1.0.0"
+sha256 = "7c4a03b9d33cc7cbe278af34195224a8800e859ccad39e55f2121257f24d06ca"
+
 [packages."diode/series-pair"]
 version = "1.0.0"
 sha256 = "2657674f90f54576b11d406320b3bc58d49ea1c60cac4a1a1de6dcc6314ec7ed"
@@ -38,19 +42,23 @@ sha256 = "3e77f29fdb1ecf2511391b10a0bb9b9d4823bc548469fe168ff644d154497c32"
 
 [packages."my/drive"]
 version = "0.1.0"
-sha256 = "7201b94459ed5f89c6c9c7b365252fbab2fa18a4d680f436e0dd609864475ef6"
+sha256 = "edbcb9b556121f342c2fc3fe176a9e72123d2c42fbd81955782a89fc0ad90c2c"
+
+[packages."my/eye"]
+version = "0.1.0"
+sha256 = "c0ae9d7de0b33608cb7fc28b7b9bc0996f33a9b1d5f0fa46c6fcac865652a4cc"
 
 [packages."my/holes"]
-version = "0.1.0"
-sha256 = "fdc36f45a561c54091659686bc53d7c687835295e8c429deff6a782ba62d7617"
+version = "0.2.0"
+sha256 = "65ca9c8dd446d4f55137210c41bbcb47b468807a3b11afb2077c410d44e06500"
 
 [packages."my/leads"]
 version = "0.1.0"
-sha256 = "320cfbdc556366670adda3a47e70efcc9e256124e33edfb8fc8e13d46596d134"
+sha256 = "cafda4e08c2c2d44b39a4912999ad7c1f95a7856082d2864cf5ed6071f05a3d8"
 
 [packages."my/pack-ntc"]
 version = "0.1.0"
-sha256 = "9c2e267733c384f43cd39f9df3a42657e7bead82a4fa94b77732e0ea38f13205"
+sha256 = "ec2913b4a9fe05034220e25e6dcdde8416665d48cd74676abb12efcc01558d9c"
 
 [packages.passive]
 version = "1.0.0"
@@ -81,17 +89,17 @@ version = "1.0.0"
 sha256 = "7e4e1409ae18c4fceb747b76be9c33b83b402dd18f945eb824852d74929b9b38"
 
 [pins]
-"mcu.awake" = ["PA1"]
-"mcu.boot" = ["PC6"]
+"mcu.boot" = ["PC5"]
 "mcu.bus" = ["PC1", "PC2"]
-"mcu.key" = ["PC5"]
-"mcu.l1" = ["PC4"]
-"mcu.l2" = ["PC3"]
-"mcu.l3" = ["PC0"]
-"mcu.l4" = ["PD0"]
+"mcu.key" = ["PC4"]
+"mcu.l1" = ["PC3"]
+"mcu.l2" = ["PC6"]
+"mcu.l3" = ["PD0"]
+"mcu.l4" = ["PC0"]
 "mcu.l5" = ["PA2"]
 "mcu.link" = ["PD5", "PD6"]
-"mcu.more" = ["PD2"]
-"mcu.most" = ["PD3"]
+"mcu.more" = ["PD3"]
+"mcu.most" = ["PD2"]
 "mcu.offer" = ["PD4"]
 "mcu.plugged" = ["PC7"]
+"mcu.try" = ["PA1"]

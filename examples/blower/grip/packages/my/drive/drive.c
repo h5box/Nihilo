@@ -129,7 +129,7 @@ static void run(nh_part *p, board *b) {
     double w = b->rpm * (2 * 3.14159265358979 / 60);
     double watts = b->enabled ? nh_param(p, PARAM_K) * w * w * w / EFFICIENCY * nh_stimulus(p, STIM_AIR) : 0;
     /* In steps of 20 mA, so that not every millisecond is a new circuit. */
-    double amps = volts > 4 ? (int)(watts / volts / 0.02 + 0.5) * 0.02 : 0;
+    double amps = volts > 4 ? (int)(watts / volts / 0.02 + 0.5) * 0.02 + nh_stimulus(p, STIM_EXTRA) : 0;
     draw(p, b, amps);
     if (b->rpm == goal && b->said != (int)b->wanted) {
         char line[24];

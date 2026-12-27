@@ -7,6 +7,8 @@
 
 /* CMD stays low while the motor board has no supply: nothing of ours feeds it. */
 void link_close(void);
+/* Whether the motor board has a supply although it should have none: its line rests high, and ours holds it low. */
+bool link_is_fed(void);
 /* Right after its supply has come: it listens as soon as it is awake. */
 void link_open(void);
 
@@ -20,6 +22,7 @@ typedef struct {
     bool any;          /* a line has come since link_open() */
     uint32_t heard_at; /* hal_millis() of the last one */
     uint16_t rpm;
+    uint8_t amps;  /* whole ones, out of the pack, as it measures them */
     uint8_t error; /* 0, or what the motor board says is wrong */
 } link_state;
 extern link_state drive;

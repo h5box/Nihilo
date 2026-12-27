@@ -7,14 +7,14 @@
 /* Three cells hang at the inputs 1, 2 and 5; those between are tied together (SLUSBK2I, 8.3.1.4). */
 static const uint8_t input[CELLS] = {0, 1, 4};
 
-/* 2 mohm. The driver takes the step below: 22.2 A for 1.28 s are too much current, 44.4 A for 70 us are a short
- * circuit. */
+/* 2 mohm. The driver takes the step below: 22.2 A for 1.28 s are too much current, 33.3 A for 70 us are a short
+ * circuit. The motor board takes 20 A for a moment when its capacitors fill. */
 static const bq769x0_limits limits = {
     .low_mv = LEAST_MV,
     .high_mv = MOST_MV,
     .discharge_ma = 25000,
     .discharge_ms = 1280,
-    .short_ma = 45000,
+    .short_ma = 35000,
     .short_us = 70,
 };
 
@@ -37,32 +37,45 @@ enum {
     NO_CELL_HIGH = 4500, /* mV */
     EVEN_MV = 5,
     UNEVEN_MV = 12,
-    TEST_LOOKS = 3, /* the readings of 250 ms, the first of which began before the load came */
+    ROUND_MS = 250, /* in which the monitor measures everything once */
+    LOAD_LOOKS = 2, /* so many rounds later a load shows: the first of them began before it came */
+    TRY_MS = 300,   /* 5 mA lift 132 uF to 1.5 V within 50 ms */
+    TRY_STEP_MS = 5,
 };
 
 pack_state pack;
 static bq769x0 monitor = {.bus = BOARD_BUS, .address = 0x08, .inputs = 5, .shunt_microohms = 2000};
 static uint8_t loaded; /* the inputs whose transistors are shut */
-static uint8_t tests;
+static bool unsettled; /* the last load has ended a moment ago */
+static uint32_t ended_at;
+static uint8_t tests; /* the next reading of a test, from 1; 0: none runs */
+static pack_wires wires;
 
+/* While a cell is loaded the monitor lets go of it before it measures. When the load ends in the middle of a round,
+ * that round may still measure with it, and its numbers stand there until the next one has replaced them. */
 static void load(uint8_t inputs) {
-    if (inputs != loaded && bq769x0_balance(&monitor, inputs) == HAL_OK)
-        loaded = inputs;
+    if (inputs == loaded || bq769x0_balance(&monitor, inputs) != HAL_OK)
+        return;
+    loaded = inputs;
+    unsettled = !inputs;
+    ended_at = hal_millis();
 }
 
 /* The monitor sleeps until somebody lifts its TS1 above 1 V for 2 ms. */
 pack_trouble pack_wake(void) {
     pack = (pack_state){0};
-    loaded = 0;
+    tests = 0;
     hal_pin_write(BOARD_BOOT, true);
     hal_pin_mode(BOARD_BOOT, HAL_OUT);
     hal_sleep_ms(4);
-    hal_pin_mode(BOARD_BOOT, HAL_IN);
+    hal_pin_mode(BOARD_BOOT, HAL_ANALOG);
     hal_sleep_ms(10);
     hal_i2c_init(BOARD_BUS, 100000);
     for (int tries = 0; tries < 3; tries++)
-        if (bq769x0_setup(&monitor, &limits) == HAL_OK)
+        if (bq769x0_setup(&monitor, &limits) == HAL_OK) {
+            load(0); /* it may have been awake */
             return PACK_GOOD;
+        }
     return PACK_SILENT;
 }
 
@@ -70,8 +83,11 @@ pack_trouble pack_look(void) {
     bq769x0_reading r;
     if (bq769x0_read(&monitor, &r) != HAL_OK && bq769x0_read(&monitor, &r) != HAL_OK)
         return PACK_SILENT;
-    if (r.status & (BQ769X0_SHORT | BQ769X0_DISCHARGE_CURRENT | BQ769X0_CELL_LOW | BQ769X0_UPSET))
+    if (r.status & (BQ769X0_SHORT | BQ769X0_DISCHARGE_CURRENT | BQ769X0_UPSET))
         return PACK_OPENED;
+    if (unsettled && hal_millis() - ended_at < 2 * ROUND_MS)
+        return PACK_GOOD;
+    unsettled = false;
     if (r.stack_mv < NO_CELL_LOW)
         return PACK_GOOD; /* it has measured nothing yet */
     pack.known = true;
@@ -88,7 +104,11 @@ pack_trouble pack_look(void) {
         pack.low = pack.cell[i] < pack.low ? pack.cell[i] : pack.low;
         pack.high = pack.cell[i] > pack.high ? pack.cell[i] : pack.high;
     }
-    return pack.low < NO_CELL_LOW || pack.high > NO_CELL_HIGH ? PACK_WIRES : PACK_GOOD;
+    if (pack.low < NO_CELL_LOW || pack.high > NO_CELL_HIGH) {
+        wires = PACK_LOOSE;
+        return PACK_WIRES;
+    }
+    return r.status & BQ769X0_CELL_LOW ? PACK_EMPTY : PACK_GOOD;
 }
 
 bool pack_connect(bool motor, bool charger) {
@@ -96,27 +116,52 @@ bool pack_connect(bool motor, bool charger) {
     return bq769x0_clear(&monitor, 0x7f) == HAL_OK && bq769x0_switch(&monitor, charger, motor) == HAL_OK;
 }
 
-void pack_test_begin(void) {
-    tests = 1;
-    load(1u << input[1]);
+/* Over a resistor and a diode, so the pin never sees the pack. As an input its pull-up reads what stands behind the
+ * diode, half a volt higher: high from 1.2 V on. */
+bool pack_may_connect(void) {
+    bool high = false;
+    for (int ms = 0; ms < TRY_MS && !high; ms += TRY_STEP_MS) {
+        hal_pin_write(BOARD_TRY, true);
+        hal_pin_mode(BOARD_TRY, HAL_OUT);
+        hal_sleep_ms(TRY_STEP_MS);
+        hal_pin_mode(BOARD_TRY, HAL_IN_PULLUP);
+        hal_delay_us(20);
+        high = hal_pin_read(BOARD_TRY);
+    }
+    hal_pin_mode(BOARD_TRY, HAL_ANALOG);
+    return high;
 }
 
-/* The transistor of the middle cell draws 20 mA through its two wires. On a loose one it pulls both inputs together. */
-pack_test_result pack_test(void) {
+void pack_test_begin(void) {
+    tests = 1;
+    wires = PACK_TESTS;
+}
+
+/* The transistor of a cell pulls its two inputs together with 2 mA through their resistors. A wire that holds is back
+ * before the monitor measures; a loose one stays there. The middle cell is left out: with the wire below it loose it
+ * would lift that input above the 7.2 V that it bears. The first look is one without a load, for exchanged wires
+ * read wrong at once. */
+pack_wires pack_test(void) {
     if (!tests)
-        return PACK_SOUND;
+        return wires;
     if (!pack.known)
         return PACK_TESTS;
-    if (pack.low < NO_CELL_LOW || pack.high > NO_CELL_HIGH) {
-        load(0);
-        tests = 0;
-        return PACK_LOOSE;
-    }
-    if (tests++ < TEST_LOOKS)
+    bool loose = pack.low < NO_CELL_LOW || pack.high > NO_CELL_HIGH;
+    if (!loose && tests <= 2 * LOAD_LOOKS) {
+        if (tests == 1)
+            load(1u << input[0]);
+        else if (tests == 1 + LOAD_LOOKS)
+            load(1u << input[CELLS - 1]);
+        tests++;
         return PACK_TESTS;
+    }
     load(0);
     tests = 0;
-    return PACK_SOUND;
+    return wires = loose ? PACK_LOOSE : PACK_SOUND;
+}
+
+bool pack_is_sound(void) {
+    return wires == PACK_SOUND;
 }
 
 bool pack_is_even(void) {

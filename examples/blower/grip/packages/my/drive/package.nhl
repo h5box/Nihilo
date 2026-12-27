@@ -3,7 +3,7 @@ brief "The motor board as the grip sees it: a load that belongs to the speed it 
 
 // What it takes: the torque of the fan, k w^2 with k = 3.06e-9 Nm s2, times the speed, over 0.75 for motor and bridge, and 20 mA for its
 // own electronics. k is a first guess by arithmetic, 0.75 another; nobody has measured either. At 25000 rpm that is 73 W, 6.6 A
-// at 11.1 V. `air` multiplies it: with 1.8 it takes the 12 A for which the grip is made.
+// at 11.1 V. `air` multiplies it.
 // It is as fast as told as long as its voltage lets it: 2200 rpm for each volt, an estimate from the 2555 rpm/V of the motor.
 // 0.75 mm2 (AWG 18) has 21 mohm a metre by ASTM B258: 3.2 mohm for each of the two thick wires of 150 mm. 0.14 uH for each is an estimate: a loop of
 // that length whose wires lie 5 to 15 mm apart. The thin ones, AWG 28, 160 mm, have 34 mohm.
@@ -22,6 +22,7 @@ part Drive {
     pin 7 ROW passive
     port uart UART { tx CMD; rx TELL }
     stimulus air 1 0..2.5 "times the air, and so the amperes, of an open tube"
+    stimulus extra 0A 0A..40A passing "what something broken on the motor board takes beside the fan"
     stimulus error 0 0..5 passing "what is wrong at the motor: 1 too much current, 2 blocked, 3 too hot, 4 too few volts, 5 lost the rotor"
     stimulus mute 0 0..1 passing "1: it says nothing"
     stimulus cut 0 0..4 passing "which of the thin wires is broken: 1 GND, 2 CMD, 3 TELL, 4 HOLD; without V3V3 there is no HOLD either"

@@ -15,7 +15,8 @@ typedef enum {
     PACK_GOOD,
     PACK_SILENT, /* the monitor does not answer: the pack has less than 6 V, or its wires are exchanged */
     PACK_WIRES,  /* a cell reads what no cell can have: a wire is loose, or a cell is the wrong way round */
-    PACK_OPENED, /* too much current, a short circuit or an empty cell: the monitor has opened the switch */
+    PACK_OPENED, /* too much current or a short circuit: the monitor has opened the switch */
+    PACK_EMPTY,  /* it has opened it because of an empty cell; the numbers are there */
 } pack_trouble;
 
 typedef struct {
@@ -31,18 +32,25 @@ extern pack_state pack;
 /* Boots the monitor and gives it its limits; the way to the motor board and that from the charger stay open. The first
  * numbers come within 300 ms. */
 pack_trouble pack_wake(void);
-/* Reads all numbers. There are new ones every 250 ms. */
+/* Reads all numbers, or leaves the last ones where the new ones cannot be right yet. There are new ones every 250 ms.
+ */
 pack_trouble pack_look(void);
 
 /* Closes the way to the motor board, or that from the charger. False: the monitor does not answer. */
 bool pack_connect(bool motor, bool charger);
 
+/* Whether something that is no short circuit hangs behind the switch: lifts it with 5 mA. A sound motor board needs 50
+ * ms for it, or none if it ran a moment ago; to say no takes 0.3 s. */
+bool pack_may_connect(void);
+
 /* Whether each wire of the pack is where it belongs. A loose one between two cells reads like a good one, as the inputs
- * beside it hold it in their middle; so the monitor loads the middle cell for a moment. Called once after every
- * pack_look() until it no longer says PACK_TESTS. */
-typedef enum { PACK_TESTS, PACK_SOUND, PACK_LOOSE } pack_test_result;
+ * beside it hold it in their middle; so the monitor loads the lowest cell for a moment, then the highest. Called once
+ * after every pack_look() until it no longer says PACK_TESTS, 1.3 s. */
+typedef enum { PACK_TESTS, PACK_SOUND, PACK_LOOSE } pack_wires;
 void pack_test_begin(void);
-pack_test_result pack_test(void);
+pack_wires pack_test(void);
+/* What came out of the last test, unless a pack_look() has found something else since. */
+bool pack_is_sound(void);
 
 /* Lets the highest cell give away what it has more than the lowest, or stops that. */
 void pack_balance(bool on);

@@ -1,5 +1,5 @@
 package "0.1.0"
-brief "The four wires between the three cells and their board, and what goes wrong with them"
+brief "The four wires between the three cells and their board, and what goes wrong when somebody solders them"
 
 // Two wires of 0.75 mm2 (AWG 18, 21 mohm a metre by ASTM B258) carry the current: 100 mm for the minus, which lies at the upper end of
 // the pack, 170 mm for the plus, which comes up between the cells from the lower one: 2.1 and 3.6 mohm. Four strips of nickel, 0.15 mm x 8 mm x 20 mm
@@ -16,12 +16,15 @@ part PackLeads {
     pin 6 TAP2 passive
     pin 7 TAP1 passive
     pin 8 MINUS passive
+    pin 9 MOTP passive
+    pin 10 MOTM passive
     stimulus plus 1 0..1 "0: the joint of the plus wire is open"
     stimulus tap2 1 0..1 "0: the wire between the second and the third cell is off"
     stimulus tap1 1 0..1 "0: the wire between the first and the second cell is off"
     stimulus minus 1 0..1 "0: the joint of the minus wire is open"
     stimulus swapped 0 0..1 "1: plus and minus soldered into each other's hole"
     stimulus crossed 0 0..1 "1: the two thin wires soldered into each other's hole"
+    stimulus drop 0 0..2 "1: a drop of solder joins the two minus holes, 2: something joins the two plus holes"
     model {
         inductor lp C3P LP henries 0.15uH dcr 6mohm
         inductor lm C1M LM henries 0.15uH dcr 4.5mohm
@@ -38,6 +41,8 @@ part PackLeads {
         switch t11 T1 TAP1 ron 1mohm roff 1Gohm closed 1
         switch t21 T2 TAP1 ron 1mohm roff 1Gohm closed 0
         switch t12 T1 TAP2 ron 1mohm roff 1Gohm closed 0
+        switch minuses MINUS MOTM ron 0.1mohm roff 1Gohm closed 0
+        switch pluses PLUS MOTP ron 1mohm roff 1Gohm closed 0
     }
     behavior "leads.c" { symbol pack_leads }
 }

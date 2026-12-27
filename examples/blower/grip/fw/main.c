@@ -1,16 +1,16 @@
 /* The program of the handle: a button, five lights, three cells, a charger, and a motor board that does what it is
  * told.
  *
- *  - Off, a press: on, at the level used last. A press within 3 s of the one before: the next level. A later one: off.
- * Held for more than 0.4 s: turbo until it is let go, then what was before.
- *  - It looks at the cells every 250 ms. One of them below 3.0 V under load for a second: one level less, and the
- * lowest light blinks. At the lowest level it stops. So the fan grows weak before it goes out, and the monitor, which
- * would cut it off at 2.8 V, never has to.
- *  - The plug ends a run, and the button does nothing while it is in. When it is pulled the fan stays off until
- * somebody presses.
- *  - It charges with what the port says that it can give, between 0 and 45 C. Too cold, too warm or something wrong:
- * all lights blink three times, every 10 s as long as the plug is in, and between that they show how full the pack is.
- *  - Off it sleeps, monitor and motor board have no supply, and the button or the plug wakes it.
+ * - Off, a press: on, at the level used last. A press within 3 s of the one before: the next level. A later one: off.
+ *   Held for more than 0.4 s: turbo until it is let go, then what was before.
+ * - It looks at the cells every 250 ms. One of them below 3.0 V under load for a second: one level less, and the lowest
+ *   light blinks. At the lowest level it stops. So the fan grows weak before it goes out, and the monitor, which would
+ *   cut it off at 2.8 V, never has to.
+ * - The plug ends a run, and the button does nothing while it is in. When it is pulled the fan stays off until somebody
+ *   presses.
+ * - It charges with what the port says that it can give, between 0 and 45 C. Too cold, too warm or something wrong: all
+ *   lights blink three times, every 10 s as long as the plug is in, and between that they show how full the pack is.
+ * - Off it sleeps, monitor and motor board have no supply, and the button or the plug wakes it.
  *
  * What must not wait for a program is done without one: the monitor opens the switch at too much current, in a short
  * circuit and with an empty cell, and takes the charger away from a full one.
@@ -30,11 +30,11 @@ enum {
     SOON_MS = 3000,
     HELD_MS = 400,
     SHOW_MS = 3000,
-    COAST_MS =
-        1500, /* the pack stays connected while the fan runs down, and takes what a motor that brakes gives back */
+    COAST_MS = 1500, /* the pack stays connected while the fan runs down, and takes what a motor gives back */
     SLOW_RPM = 500,
-    DEAF_MS = 500,   /* the motor board speaks every 50 ms */
-    AWAKE_MS = 1000, /* and has so long for its first word */
+    DEAF_MS = 500,    /* the motor board speaks every 50 ms */
+    AWAKE_MS = 1000,  /* and has so long for its first word */
+    STANDS_MS = 2000, /* a motor without a sensor may need several tries; then it is no longer starting */
 
     LOOK_MS = 250,
     EMPTY_MV = 3000,  /* of a cell, under load */
@@ -43,6 +43,8 @@ enum {
     BEGIN_MV = 3100,  /* at rest: less is not worth beginning */
     HEAVY_MA = 13000, /* 12 A are what it bears for good; one more, so that nobody steps down at 12.0 */
     HEAVY_LOOKS = 20, /* 5 s */
+    BLIND_MA = 500,   /* less than half an ampere at the shunt while the motor board counts one or more */
+    BLIND_LOOKS = 4,  /* a second: a drop of solder bridges the shunt, and nobody would notice a short circuit */
 
     PLUG_MS = 100,       /* a plug that goes in or out scratches */
     AGAIN_MS = 10000,    /* so often it tells again why it does not charge */
@@ -72,8 +74,11 @@ static uint32_t looked_at; /* at the pack */
 static uint8_t level = 1; /* the one used last: the chip remembers it while it sleeps */
 static uint8_t bearable;  /* the highest one that the pack still bears in this run */
 static bool turbo, weak;
-static bool connected; /* the motor board has its supply */
-static uint8_t empty_looks, heavy_looks;
+static bool connected;     /* the motor board has its supply */
+static uint32_t turned_at; /* when the fan was last seen turning, or began to */
+static uint8_t empty_looks, heavy_looks, blind_looks;
+static bool told;   /* what is wrong, in the three seconds behind a run */
+static bool wanted; /* somebody has pressed while the wires of the pack were still being tested */
 
 static button_state key;
 static bool holds;        /* a press that counts lasts */
@@ -136,7 +141,8 @@ static void run_down(void) {
 
 /* The lights say how full the pack is, after an alarm if something is wrong. */
 static void stop(bool alarm) {
-    turbo = holds = false;
+    turbo = holds = wanted = false;
+    told = alarm;
     if (alarm)
         lights_alarm();
     enter(SHOWS);
@@ -147,28 +153,41 @@ static uint8_t runs_at(void) {
     return wanted < bearable ? wanted : bearable;
 }
 
+/* Shows how full the pack is, and tests its wires meanwhile: when it has just been soldered on, and before a run if
+ * they were wrong the last time. */
+static void look_at_pack(void) {
+    stop(pack_wake() != PACK_GOOD);
+    pack_test_begin();
+}
+
 static void start(void) {
+    if (!pack_is_sound()) {
+        if (now_mode == OFF || told)
+            look_at_pack();
+        wanted = true;
+        return;
+    }
     holds = switched_on = true;
     began_at = hal_millis();
     turbo = weak = false;
     bearable = TURBO;
-    empty_looks = heavy_looks = 0;
+    empty_looks = heavy_looks = blind_looks = 0;
     lights_show(level, 0);
     lights_work();
     enter(RUNS);
+    turned_at = since;
     if (connected)
         return;
-    if (pack_wake() != PACK_GOOD || !pack_connect(true, false)) {
+    if (pack_wake() != PACK_GOOD || !pack_may_connect() || !pack_connect(true, false)) {
         stop(true);
         return;
     }
     connected = true;
-    looked_at = hal_millis();
+    looked_at = turned_at = hal_millis();
     link_open();
 }
 
-/* A press counts when it ends, for nobody knows before whether it becomes turbo. Only from off the fan starts at once.
- */
+/* A press counts when it ends: nobody knows before whether it becomes turbo. Only from off the fan starts at once. */
 static void obey(void) {
     if (button_pressed(&key)) {
         holds = true;
@@ -209,8 +228,10 @@ static void slower(void) {
 }
 
 static void look_while_running(void) {
-    if (pack_look() != PACK_GOOD || (pack.known && !pack_may_run(true))) {
-        stop(true);
+    pack_trouble trouble = pack_look();
+    if (trouble != PACK_GOOD || (pack.known && !pack_may_run(true))) {
+        weak = weak || trouble == PACK_EMPTY;
+        stop(trouble != PACK_EMPTY);
         disconnect();
         return;
     }
@@ -224,6 +245,11 @@ static void look_while_running(void) {
     }
     empty_looks = pack.low < EMPTY_MV ? empty_looks + 1 : 0;
     heavy_looks = pack.gives_ma > HEAVY_MA ? heavy_looks + 1 : 0;
+    blind_looks = drive.amps && pack.gives_ma < BLIND_MA ? blind_looks + 1 : 0;
+    if (blind_looks >= BLIND_LOOKS) {
+        stop(true);
+        return;
+    }
     if (empty_looks >= EMPTY_LOOKS || heavy_looks >= HEAVY_LOOKS)
         slower();
 }
@@ -243,7 +269,9 @@ static void run(void) {
     uint8_t at = runs_at();
     lights_show(at, weak);
     link_work(speed[at]);
-    if (drive.any ? passed(drive.heard_at, DEAF_MS) : passed(since, AWAKE_MS))
+    if (drive.any && drive.rpm >= SLOW_RPM)
+        turned_at = hal_millis();
+    if (passed(turned_at, STANDS_MS) || (drive.any ? passed(drive.heard_at, DEAF_MS) : passed(since, AWAKE_MS)))
         stop(true);
     else if (drive.error == DRIVE_TOO_FEW_VOLTS)
         weak = true, stop(false);
@@ -251,19 +279,36 @@ static void run(void) {
         stop(true);
 }
 
-/* After a run, and when the pack has just been soldered on. */
+static void look_at_wires(void) {
+    pack_trouble trouble = pack_look();
+    if (trouble == PACK_OPENED)
+        return; /* that has been told */
+    bool measured = trouble == PACK_GOOD || trouble == PACK_EMPTY;
+    if (measured && pack_test() != PACK_LOOSE)
+        return;
+    wanted = false;
+    if (!told)
+        lights_alarm();
+    told = true;
+}
+
 static void show(void) {
     run_down();
-    if (time_to_look() && pack_look() == PACK_GOOD && pack_test() == PACK_LOOSE)
-        lights_alarm();
+    if (time_to_look())
+        look_at_wires();
     weak = weak || (pack.known && pack_rest() < WARN_MV);
     lights_show(weak || !pack.known ? 0 : pack_fifths(), weak);
     if (plug_is(true))
         begin_charge();
-    else if (button_pressed(&key))
+    else if (button_pressed(&key) || (wanted && pack_is_sound()))
         start();
-    else if (passed(since, SHOW_MS) && !lights_alarming())
-        enter(OFF);
+    else if (passed(since, SHOW_MS) && !lights_alarming()) {
+        /* A transistor that no longer opens empties the pack within days. Nobody here can stop that, so it is said. */
+        if (!told && !connected && link_is_fed())
+            stop(true);
+        else
+            enter(OFF);
+    }
 }
 
 /* ---- the charger */
@@ -308,7 +353,7 @@ static void let_charge(bool on) {
 }
 
 static void begin_charge(void) {
-    turbo = holds = weak = false;
+    turbo = holds = weak = wanted = false;
     charging = full = refused = false;
     port = 0;
     alarm_at = hal_millis() - AGAIN_MS;
@@ -321,9 +366,11 @@ static void begin_charge(void) {
 
 static void look_while_charging(void) {
     pack_trouble trouble = pack_look();
+    if (trouble == PACK_EMPTY)
+        trouble = PACK_GOOD; /* that is what it is here for */
     if (trouble == PACK_GOOD && !pack.known)
         return;
-    pack_test_result wires = pack_test();
+    pack_wires wires = pack_test();
     if (trouble == PACK_GOOD && wires == PACK_TESTS)
         return;
     if (trouble != PACK_GOOD || wires == PACK_LOOSE || pack.low < DEAD_MV)
@@ -353,7 +400,7 @@ static void charge(void) {
     if (plug_is(false)) {
         let_charge(false);
         charger_rests();
-        enter(SHOWS);
+        stop(false);
         return;
     }
     run_down();
@@ -395,19 +442,15 @@ int main(void) {
     link_close();
     button_init(&key, BOARD_KEY, HAL_IN_PULLUP);
     hal_pin_mode(BOARD_PLUGGED, HAL_IN);
-    hal_pin_mode(BOARD_AWAKE, HAL_IN);
+    hal_pin_mode(BOARD_TRY, HAL_ANALOG);
     charger_rests();
     hal_pin_wakes(BOARD_KEY, true);
     hal_pin_wakes(BOARD_PLUGGED, true);
     hal_watchdog_start(WATCHDOG_MS);
 
     /* The pack has just been soldered on: whoever did it sees at once whether its wires are right. */
-    if (hal_reset_reason() == HAL_RESET_POWER) {
-        enter(SHOWS);
-        if (pack_wake() != PACK_GOOD)
-            lights_alarm();
-        pack_test_begin();
-    }
+    if (hal_reset_reason() == HAL_RESET_POWER)
+        look_at_pack();
     for (;;) {
         hal_watchdog_feed();
         switch (now_mode) {
