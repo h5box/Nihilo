@@ -1,0 +1,10 @@
+- `NVMFS5C460NLAFT1G` uses `DFN5` (CASE 488AA Issue N, doc 98AON14036D, 25 Jun 2018, p. 7); `DFNW5` wettable-flank orderables (`NVMFS5C460NLWF*`, p. 8) are excluded from `source.csv` as another package.
+- Contradiction: p. 1 labels DFNW5 as `CASE 507BA`, whereas p. 8 drawing is `CASE 507BE` (Issue B, 19 Sep 2024).
+- Contradiction/typo: p. 1 schematic marks drain `D (5,6)`, but p. 7 CASE 488AA Style 1 has only 5 pins (1-3 S, 4 G, 5 D exposed pad); no pin 6 exists.
+- Typo: p. 5 `DISCONTINUED` table heading cites `(Note 5)`, while the footnote below is numbered `6.`; `NVMFS5C460NLT3G` is included in `source.csv` because it is printed in full in DFN5.
+- `amps` (21 A), `watts` (3.6 W), and `theta-ja` (42 C/W) are steady state at TA = 25 C on FR4 with 650 mm2, 2 oz Cu pad (Note 2, p. 1); `IDM` (396 A) is at TA = 25 C, tp = 10 us.
+- No ambient operating range is given (`source.csv` `ambient` is `-`); `-55C..175C` in `limits.csv` is `TJ, Tstg`.
+- p. 2 heading says `CHARGES, CAPACITANCES & GATE RESISTANCE`, yet no internal `RG` row is listed (`RG = 1 ohm` in switching tests is external); no `RDS(on)` table row above 100 C is printed.
+- `case_amps_package` is not printed in any table (only shown as a line on p. 4 Fig. 11 SOA curve), so left `-`; p. 2 lists `tRR = 29 ns`, `ta = 14 ns`, `tb = 14 ns`.
+- p. 7 footprint drain pad has side ears (2x 0.495 x 0.905) and upper tabs (2x 0.475 tall, 1.530 off center); `case.csv` gives overall `land_below_across`/`land_below_along` (`4.530`/`4.560`), and `land_centres`/`land_outer` are not directly printed.
+- Rev. 11 date is printed as `December, 2025` on p. 1 and `12/19/2025` on p. 6; datasheet omits ESD ratings and any gate protection diode.
