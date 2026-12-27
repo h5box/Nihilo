@@ -903,11 +903,11 @@ efuse/NIS5420,limits.csv,absolute,confirmed
 efuse/NIS5420,limits.csv,operating,confirmed
 efuse/NIS5420,values.csv,limit_set,confirmed
 efuse/NIS5420,values.csv,reverse,confirmed
-efuse/TPS25961,source.csv,revision,
-efuse/TPS25961,values.csv,on_ohms,
-efuse/TPS25961,values.csv,overvoltage_rise,
-efuse/TPS25961,values.csv,overvoltage_fall,
-efuse/TPS25961,values.csv,slope_open,
+efuse/TPS25961,source.csv,revision,confirmed
+efuse/TPS25961,values.csv,on_ohms,corrected
+efuse/TPS25961,values.csv,overvoltage_rise,confirmed
+efuse/TPS25961,values.csv,overvoltage_fall,confirmed
+efuse/TPS25961,values.csv,slope_open,corrected
 level-shifter/LSF0204,values.csv,input_current,confirmed
 level-shifter/PCA9306,values.csv,input_capacitance,confirmed
 level-shifter/PCA9306,values.csv,input_current,confirmed
@@ -920,22 +920,22 @@ level-shifter/SN74AVC4T245,values.csv,input_high,confirmed
 level-shifter/SN74AVC4T245,values.csv,input_low,confirmed
 level-shifter/SN74AVC4T245,values.csv,input_current,corrected
 level-shifter/SN74LVC2T45,values.csv,output_high,confirmed
-level-shifter/TXB0102,limits.csv,absolute OE,
-level-shifter/TXB0102,values.csv,data_rate,
-level-shifter/TXB0108,values.csv,output_high,
-level-shifter/TXB0108,values.csv,input_current,
+level-shifter/TXB0102,limits.csv,absolute OE,confirmed
+level-shifter/TXB0102,values.csv,data_rate,corrected
+level-shifter/TXB0108,values.csv,output_high,confirmed
+level-shifter/TXB0108,values.csv,input_current,confirmed
 level-shifter/TXS0104E,limits.csv,absolute OE,
 level-shifter/TXS0104E,values.csv,drives,
 level-shifter/TXS0104E,values.csv,data_rate,
 level-shifter/TXS0104E,values.csv,delay,
 level-shifter/TXU0104,values.csv,output_high,
 level-shifter/TXU0104,values.csv,input_capacitance,
-analog-switch/FSUSB42,values.csv,signal_high,
+analog-switch/FSUSB42,values.csv,signal_high,corrected
 analog-switch/SN74LVC1G66,values.csv,off_leakage,confirmed
 analog-switch/SN74LVC1G66,values.csv,bandwidth,confirmed
 analog-switch/TS3USB30E,source.csv,document,
 analog-switch/TS3USB30E,limits.csv,operating,
-analog-switch/TS5A23157,source.csv,document,
+analog-switch/TS5A23157,source.csv,document,corrected
 diode/1N4148WS,source.csv,revision,
 diode/1N4148WS,source.csv,1N4148WS-7-F,
 diode/1N4148WS,source.csv,1N4148WSQ-7-F,

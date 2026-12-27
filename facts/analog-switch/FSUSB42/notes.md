@@ -6,5 +6,5 @@ ESD HBM (p3): All Pins 7 kV (used), I/O GND 8 kV, Power to GND 16 kV, D+/D- 9 kV
 No thermal ratings (theta-ja/theta_jb/theta_jc_bottom), watts, junction, or junction_most are given; TSTG is -65 to +150 C (p3).
 on_ohms_flat is -: p3 delta RON (0.65 ohm typ at VCC=3.0 V, VSW=0.4 V) is matching, not flatness. IOFF (VCC=0 V) is also -2 to 2 uA; ICCT is 10/15 uA max (p4).
 tBBM (p4) has two rows (VCC=2.4 V: 2.0..10 ns; 3.0..3.6 V: 2.0..6.5 ns); first row taken per 1.6(d). AC typ is at VCC=3.3 V, 25 C; BW at CL=5 pF is 550 MHz typ (p1 says >720 MHz).
-signal_high = 0.1 V (VSW max 4.5 V minus VCC max 4.4 V, p3); VSW max is fixed, so +2.1 V above VCC at 2.4 V. signal_low = -0.5 V vs GND.
+signal_high is -: p3 Recommended Operating Conditions give a fixed VSW max of 4.5 V (not relative to VCC, 2.4 to 4.4 V), so no VCC-referenced offset is printed (avoiding computed 4.5-4.4=0.1 V). signal_low = -0.5 V vs GND.
 CASE 846AP (p9) also gives body-to-tip (0.95) mm REF, standoff 0.00..0.15 mm, body thickness 0.85±0.10 mm, and Note E IPC7351#SOP50P490X110-10AN.

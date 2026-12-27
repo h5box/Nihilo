@@ -1,5 +1,5 @@
 item,least,typical,most,unit,condition,page
-on_ohms,-,106,177,mohm,-; 4.5..19V IOUT=1A RILIM=34.48k,6
+on_ohms,-,132,240,mohm,-; 2.7..4.5V IOUT=1A RILIM=34.48k,6
 quiescent_current,-,130,165,uA,-,6
 shutdown_current,-,0.6,1.5,uA,-; ISD VEN<VSD(F),6
 limit_constant,-,50000,-,V,-; ILIM>=200mA,17
@@ -19,7 +19,7 @@ overvoltage_fall,1.1,1.13,1.161,V,-; OVLO pin,6
 clamp_voltage,-,-,-,V,-,-
 slope_current,-,-,-,A,-,-
 slope_gain,-,-,-,x,-,-
-slope_open,-,5.17,-,V/ms,-; VIN=12V internal fixed,7
+slope_open,-,4.43,-,V/ms,-; VIN=3.3V internal fixed,7
 monitor_gain,-,-,-,A/A,-,-
 reverse,-,diode,-,-,-,14
 reverse_threshold,-,-,-,V,-,-

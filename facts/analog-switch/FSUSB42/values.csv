@@ -13,7 +13,7 @@ break_time,2.0,-,10,ns,-; vcc=2.4V first row rl=50ohm cl=5pF vsw1=vsw2=0.8V,4
 charge,-,-,-,nC,-,-
 bandwidth,-,720,-,MHz,-; vcc=3.0V..3.6V rl=50ohm cl=0pF first row,4
 signal_low,-0.5,-,-,V,-; VSW min vs GND,3
-signal_high,-,-,0.1,V,-; VSW max 4.5V - VCC max 4.4V,3
+signal_high,-,-,-,V,-,-
 supply_current,-,-,1,uA,-; ICC vcc=4.3V vcntrl=0/vcc iout=0,3
 input_high,1.3,-,-,V,pin=SEL/nOE vcc=2.4V..3.6V,3
 input_high,1.7,-,-,V,pin=SEL/nOE vcc=4.3V,3

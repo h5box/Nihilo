@@ -1,4 +1,4 @@
-Document: TI SCDS165 Rev F (May 2004, revised Jan 2019); Package Option Addendum (p.22) is dated 8-Apr-2026 and Pack Materials (p.24) is dated 14-Dec-2024.
+Document: TI SCDS165F (Rev F, May 2004, revised Jan 2019); Package Option Addendum (p.22) is dated 8-Apr-2026 and Pack Materials (p.24) is dated 14-Dec-2024.
 Omitted orderable numbers on p.22: TS5A23157DGSR.B, TS5A23157DGSRG4, TS5A23157DGSRG4.B (lead-finish/plating suffixes per forms.md §2), and TS5A23157RSER/.B/G4.B (different package, UQFN-10 RSE). Page 1 lists generic stub TS5A23157DGS (not orderable).
 Temp range nuance: recommended TA is -40C to 125C (p.4), but headings of tables 6.5-6.8 define Full as -40C to 85C; only r_on (all tables), V_IH (5V table), t_ON, and t_OFF have explicit -40C to 125C rows.
 on_ohms uses the widest-temp (-40C to 125C) rows (15/23/50/180 ohm at 4.5/3/2.3/1.65 V); Full (-40C to 85C) max values are lower (10/18/45/140 ohm).

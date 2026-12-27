@@ -10,7 +10,7 @@ output_low,-,-,0.4,V,pin=A1/A2 vcc=1.4V..3.6V isink=20uA,7
 output_low,-,-,0.4,V,pin=B1/B2 vcc=1.65V..5.5V isink=20uA,7
 output_high,-,1.1,-,V,pin=A1/A2 vcc=1.2V isource=20uA; TA=25C,6
 supply_order,-,a-below-b,-,-,-,5
-data_rate,-,-,100,Mbit/s,drive=push-pull; VCCA=3.3V+-0.3V VCCB=5V+-0.5V,11
+data_rate,100,-,-,Mbit/s,drive=push-pull; VCCA=3.3V+-0.3V VCCB=5V+-0.5V,18
 delay,0.8,-,4,ns,-; A to B VCCA=3.3V+-0.3V VCCB=5V+-0.5V,18
 supply_current_a,-,-,3,uA,-; VCCA=1.4..3.6V VCCB=1.65..5.5V,7
 supply_current_b,-,-,5,uA,-; VCCA=1.4..3.6V VCCB=1.65..5.5V,7
