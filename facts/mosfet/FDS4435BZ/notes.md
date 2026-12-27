@@ -1,0 +1,7 @@
+- `amps` (8.8A), `watts` (2.5W), and `theta-ja` (50C/W) are for a 1 in^2 pad of 2 oz copper on 1.5 x 1.5 in. FR-4 (Note 1a, p.1-2); on a minimum pad (Note 1b), `PD` drops to 1.0W and `RθJA` rises to 125C/W (also shown in Figs. 12-14, p.4-5).
+- Back-to-back ESD protection diodes sit between gate and source (schematic p.1; HBM ±3.8kV typ; Note 3 p.2 warns no gate overvoltage rating is implied; `IGSS` is ±10uA max at `VGS=±25V`).
+- Continuous body-diode current `IS` is not rated in the tables (`diode_current` is `-`); `VSD` is tested at `IS=-8.8A` (pulse Note 2).
+- `RθJC` (25C/W, p.1) is guaranteed by design (Note 1, p.2).
+- P-channel signs are omitted throughout `limits.csv` and `values.csv` per forms.md rule 9.
+- No recommended ambient range is listed in the ordering table or ratings (`ambient` in `source.csv` is `-`; `junction` is `-55C..150C`).
+- `case.csv` uses `SOIC8 CASE 751EB ISSUE A` (doc `98AON13735G`, 24 AUG 2017) on p.6; `height` is `1.75 MAX` only, and `lead_length` (`0.65±0.25`) is measured to the 0.25mm gage plane.

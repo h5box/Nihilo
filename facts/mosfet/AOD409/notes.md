@@ -1,0 +1,9 @@
+- `AOI409` uses `TO-251A` (a different case), so only `AOD409` (`TO-252`) is listed in `source.csv`; `reel 2500` comes from `Tape & Reel`, `MOQ=2500`.
+- `pins.csv` lists the 3 PCB pads (`1`=G, `3`=S, `EP`=D tab, numbered `4` in `TO252.pdf`); pin `2` is a trimmed drain stub (`L4`) with no land pad.
+- All P-channel voltages and currents omit their minus sign per rule 1.9 (`VDS` -60 V -> `60V`, `VGS(th)` -1.2..-2.4 V -> `1.2..2.4 V`).
+- `ID` (-26 A) is specified only at `TC=25 C`, so `amps` is `-` and `26 A` goes in `case_amps`; `IS` body-diode current (-30 A) exceeds `ID`.
+- `PDSM` (2.5 W at `TA=25 C`) is in `watts`; Note A says `t<=10s` `RθJA` at 150 C, contradicting `(150-25)/50 = 2.5 W` (Steady-State max is 50 C/W, `t<=10s` max is 25 C/W).
+- `theta-ja` is Steady-State typical (`40 C/W`, max `50 C/W`) on 1 in2 2 oz FR-4 (Note A); `t<=10s` is `16.7`/`25 C/W`.
+- `gate_diode` is `no`: the page 1 schematic shows only the body diode and no gate protection diode is named.
+- Figure 4 on page 3 stops at 150 C although `TJ, TSTG` reaches 175 C.
+- Case dimensions come from AOS `TO252.pdf` (`PO-00009` rev `X`, undated); the `6.25 MIN. x 6.80 MIN.` tab pad covers both underside metal (`D1`/`E1`) and tab (`L3`/`b2`).

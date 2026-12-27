@@ -1,0 +1,8 @@
+- AOI4185 in the same datasheet is in TO-251A (IPAK), a different case, so it is omitted from `source.csv`.
+- No ambient continuous drain current (`ID` at `TA=25C`) is printed; `case_amps` is 40 A (`TC=25C`, bond-wire limited per note H, no separate silicon vs package rating).
+- `watts` (`PDSM=2.5W` at `TA=25C`, steady-state) is based on `TJ(MAX)=150C` (note A), while `PD=62.5W` at `TC=25C` uses `TJ(MAX)=175C` (note B).
+- `theta-ja` takes steady-state typical `41C/W` (max `50C/W`) on 1 in^2 2 oz FR-4 per note G.
+- P-channel signs are dropped per rules; `Qg (-4.5V)` shares a merged Conditions cell labeled `VGS=-10V` and has an empty Units cell (`nC`).
+- `TO252.pdf` (PO-00009, Rev X, undated) numbers the cut-off center drain stub as 2 (`L4=0.600..1.016 mm`) and the back tab as 4, while the datasheet pinout and recommended land pattern show 3 PCB pads (1=G, 3=S, EP=D).
+- The land pattern's single `6.25 MIN x 6.80 MIN` drain pad covers both underside pad and tab; entered under `land_below_along`/`land_below_across`.
+- Datasheet gives no operating ambient range, packing quantity, or ESD rating; symbol shows no gate protection diode.

@@ -1,0 +1,7 @@
+- Complementary N+P MOSFET: the datasheet numbers p-channel as 1 (S1, G1, D1) and n-channel as 2 (S2, G2, D2) on p.1; `pins.csv` keeps those exact names.
+- Package outline and recommended land pattern are not in AO4616.pdf; taken from separate AOS document PO-00004 Rev L (`SO8.pdf`), linked on the AOS AO4616 product page. No date is printed on PO-00004.
+- Only the n-channel has ESD gate protection diodes (`gate_diode=yes`, p.1 schematic and Product Summary; `IGSS` is 10uA max at `VGS=±16V` on p.2 vs ±20V AMR on p.1). The p-channel has none (`gate_diode=no`, p.1; `IGSS` 100nA max at `VGS=±20V`, p.6).
+- `PD` at `TA=25C` (2W) is based on `t <= 10s` `RθJA` per Note B (p.2/p.6); steady-state `ID` and `PD` are not tabulated. `theta-ja` uses steady-state typical `74C/W` per forms.md rule 4 (max is `90C/W`, also labeled on Fig. 11 p.4/p.8).
+- Minor datasheet table quirks: the `Qg(4.5V)` condition cell is merged with `VGS=10V` on both p.2 and p.6, and p.6 prints `VGS=10V` (unsigned) for P-channel `Qg` and switching tests.
+- AO4616.pdf has no ordering table, no packing quantity, and no recommended ambient range (`ambient` and `packing` set to `-`).
+- P-channel signs are omitted throughout `limits.csv` and `values.csv` per forms.md rule 9.

@@ -1,0 +1,8 @@
+- Package numbering on p.1 assigns `1` to P-channel (`S1,G1,D1`) and `2` to N-channel (`S2,G2,D2`); kept as numbered.
+- All P-channel voltages and currents are entered without signs per forms.md §1.9.
+- Note A (p.2, p.5): `ID` rating (6 A / 5 A at TA=25 C) is based on the `t <= 10s` thermal resistance on 1 in2 2 oz FR-4; no separate steady-state `ID` is printed.
+- `theta-ja` uses Steady-State typical (`74 C/W`) per forms.md §4 (Steady-State max `110 C/W`; `t <= 10s` typ `48`, max `62.5 C/W`).
+- Footnotes inside `AO4614B.pdf` still show internal revs (`Rev3 : Nov. 2014` on p.2, `Rev1 : Jan 2010` on p.5) under overall `Rev.3.1: August 2023`.
+- No package outline or packing quantity appears in `AO4614B.pdf`; SOIC-8 dimensions and land pattern come from AOS `PO-00004` Version `L` (`SO8.pdf`, no date printed).
+- No gate protection diode is shown on the p.1 schematic (`gate_diode` = `no`).
+- `SO8.pdf` land pattern prints `5.74` (`land_centres`, also `2.87` from centerline), `1.27` (`land_pitch`), `2.20` (`land_length`), `0.80` (`land_width`); `land_outer`/`land_inner` are unprinted.

@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,-
+title,"MOSFET - P-Channel, POWERTRENCH -30 V, -8.8 A, 20 mΩ",,,,,-
+document,FDS4435BZ/D,,,,,-
+revision,Rev. 5,,,,,-
+date,"September, 2024",,,,,-
+address,https://www.onsemi.com/download/data-sheet/pdf/fds4435bz-d.pdf,,,,,-
+sha256,55dff79184cc0bb165fdfb16a743742559894c1652d731f4a3c6ac486347becc,,,,,-
+pages,7,,,,,-
+number,FDS4435BZ,SOIC8,-,reel 2500,-,1
