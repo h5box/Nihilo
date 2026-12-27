@@ -249,17 +249,17 @@ gate-driver/UCC27282,values.csv,UCC27282DRCR: input_fall,confirmed
 gate-driver/UCC27282,values.csv,UCC27282DRCR: input_ohms,confirmed
 gate-driver/UCC27282,values.csv,UCC27282DRCR: input_pull,confirmed
 gate-driver/UCC27282,values.csv,counts_from,confirmed
-gate-driver/UCC27517,pins.csv,pad 4,
-gate-driver/UCC27517,limits.csv,absolute,
-gate-driver/UCC27517,limits.csv,operating,
-gate-driver/UCC27517,values.csv,control,
-gate-driver/UCC27517,values.csv,interlock,
-gate-driver/UCC27517,values.csv,supply_current,
-gate-driver/UCC27517,values.csv,boot_diode,
-gate-driver/UCC27517,values.csv,input_rise,
-gate-driver/UCC27517,values.csv,input_fall,
-gate-driver/UCC27517,values.csv,input_ohms,
-gate-driver/UCC27517,values.csv,input_pull,
+gate-driver/UCC27517,pins.csv,pad 4,confirmed
+gate-driver/UCC27517,limits.csv,absolute,confirmed
+gate-driver/UCC27517,limits.csv,operating,confirmed
+gate-driver/UCC27517,values.csv,control,corrected
+gate-driver/UCC27517,values.csv,interlock,confirmed
+gate-driver/UCC27517,values.csv,supply_current,confirmed
+gate-driver/UCC27517,values.csv,boot_diode,confirmed
+gate-driver/UCC27517,values.csv,input_rise,confirmed
+gate-driver/UCC27517,values.csv,input_fall,confirmed
+gate-driver/UCC27517,values.csv,input_ohms,confirmed
+gate-driver/UCC27517,values.csv,input_pull,confirmed
 gate-driver/UCC27524,limits.csv,operating,confirmed
 gate-driver/UCC27524,limits.csv,ambient,confirmed
 gate-driver/UCC27524,values.csv,interlock,confirmed
@@ -291,23 +291,23 @@ buck-boost/TPS63030,values.csv,lockout_rise,corrected
 buck-boost/TPS63060,limits.csv,max PG,
 buck-boost/TPS63060,values.csv,boost_current,
 buck-boost/TPS63060,values.csv,output_capacitor,
-buck-boost/TPS63070,pins.csv,pad 6,
-buck-boost/TPS63070,limits.csv,TPS63070RNMR: operating,
-buck-boost/TPS63070,limits.csv,max,
-buck-boost/TPS63070,limits.csv,junction,
-buck-boost/TPS63070,limits.csv,ambient,
-buck-boost/TPS63070,values.csv,boost_current,
-buck-boost/TPS63070,values.csv,inductor,
-buck-boost/TPS63070,values.csv,output_capacitor,
-buck-boost/TPS63070,case.csv,span,
-buck-boost/TPS63070,case.csv,span_along,
-buck-boost/TPS63070,lands.csv,pad 7,
-buck-boost/TPS63070,lands.csv,pad 8,
-buck-boost/TPS63070,lands.csv,pad 9,
-buck-boost/TPS63070,lands.csv,pad 10,
-buck-boost/TPS63070,lands.csv,pad 11,
-buck-boost/TPS63070,lands.csv,pad 12,
-buck-boost/TPS63070,lands.csv,pad 13,
+buck-boost/TPS63070,pins.csv,pad 6,corrected
+buck-boost/TPS63070,limits.csv,TPS63070RNMR: operating,confirmed
+buck-boost/TPS63070,limits.csv,max,corrected
+buck-boost/TPS63070,limits.csv,junction,corrected
+buck-boost/TPS63070,limits.csv,ambient,corrected
+buck-boost/TPS63070,values.csv,boost_current,corrected
+buck-boost/TPS63070,values.csv,inductor,confirmed
+buck-boost/TPS63070,values.csv,output_capacitor,confirmed
+buck-boost/TPS63070,case.csv,span,corrected
+buck-boost/TPS63070,case.csv,span_along,corrected
+buck-boost/TPS63070,lands.csv,pad 7,confirmed
+buck-boost/TPS63070,lands.csv,pad 8,confirmed
+buck-boost/TPS63070,lands.csv,pad 9,confirmed
+buck-boost/TPS63070,lands.csv,pad 10,confirmed
+buck-boost/TPS63070,lands.csv,pad 11,confirmed
+buck-boost/TPS63070,lands.csv,pad 12,confirmed
+buck-boost/TPS63070,lands.csv,pad 13,confirmed
 buck-boost/TPS631000,values.csv,in_low_ohms,confirmed
 buck-boost/TPS631000,values.csv,out_low_ohms,confirmed
 buck-boost/TPS631000,values.csv,out_high_ohms,confirmed

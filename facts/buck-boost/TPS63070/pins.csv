@@ -4,7 +4,7 @@ pad,name,kind
 3,VAUX,analog
 4,GND,ground
 5,FB,analog
-6,FB2,analog
+6,FB2,open-drain
 7,VOUT,power-out
 8,VOUT,power-out
 9,L2,analog

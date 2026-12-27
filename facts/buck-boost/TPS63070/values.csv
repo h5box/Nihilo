@@ -11,7 +11,7 @@ all,in_low_ohms,-,100,160,mohm,-,7
 all,out_low_ohms,-,80,125,mohm,-,7
 all,out_high_ohms,-,40,70,mohm,-,7
 all,switch_limit,3050,3600,4150,mA,vin=5.0V,7
-all,boost_current,-,2,-,A,vin=4V..,1
+all,boost_current,-,2,-,A,vin=4V; vout=5V,1
 all,softstart_time,-,400,-,us,-,7
 all,quiescent_current,-,54,133,uA,-,6
 all,output_current_own,-,5,17,uA,-,6

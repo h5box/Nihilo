@@ -1,7 +1,7 @@
 item,least,typical,most,unit,condition,page
 outputs,-,1,-,x,-,1
 arrangement,-,low-side,-,-,-,1
-control,-,one,-,-,-,1
+control,-,-,-,-,-,-
 inverted,-,none,-,-,-,1
 interlock,-,no,-,-,-,1
 dead_time,-,-,-,-,rdt=-,-

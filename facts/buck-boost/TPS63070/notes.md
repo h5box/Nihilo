@@ -1,5 +1,5 @@
 - Source: TI `SLVSC58B` (Jun 2016 - Rev Mar 2019, 42 pp.); p.35 addendum (9-Dec-2025) lists `TPS63070`, `TPS630701` (5 V fixed), and `TPS630702` (adj, output discharge on, `ROD = 200 ohm` p.7) in `RNMR` (reel 3000) and `RNMT` (reel 250), `VQFN-HR (RNM) | 15`; `.A` omitted.
-- `limits.csv`: `L1` transient `<10 ns` `-3..25 V`, `L2` transient `<10 ns` `-3..15 V` (p.4); `VAUX` labeled `AUX` in Sec 7.1. Rec Op `TJ` is `-40..125 C`, Abs Max `TJ` is `-40..150 C`. No `TA` limit given. ESD CDM `±500 V` (p.4).
+- `limits.csv`: `L1` transient `<10 ns` `-3..25 V`, `L2` transient `<10 ns` `-3..15 V` (p.4); `VAUX` labeled `AUX` in Sec 7.1. Rec Op `TJ` is `-40..125 C` (Abs Max `TJ` is `-40..150 C`, p.4); `ambient` `-40..125 C` from p.35 `Op temp`. `FB2` is `open-drain` (Fig. 8 p.13, `max` `100 uA` p.7). ESD CDM `±500 V` (p.4).
 - `limits.csv` `operating` `VIN`: `2.0..16 V` once started (`Vout >= 3.0 V`); startup requires `3.0..16 V` when `Vout < 3.0 V` (p.6).
 - `values.csv` `output_voltage`/`feedback_voltage`: `VOUT` (`TPS630701`) and `VFB` (`TPS63070`) accuracy is `±1%` in PWM (`PS/SYNC=GND`) and `-1..+3%` in PFM (`PS/SYNC=VIN, VIN>=3 V`, p.7).
 - `values.csv` `switch_limit` (`IIN,max`, p.7): `VIN=5.0 V, VOUT=6.5 V, Tj=0..125 C`; negative limit `1100` min / `1800` typ mA.
