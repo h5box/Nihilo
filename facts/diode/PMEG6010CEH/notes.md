@@ -1,0 +1,9 @@
+- Nexperia-rebranded Rev. 02 PDF (biakom.com): PDF page 1 is the Nexperia transition notice; printed pages 1-10 correspond to PDF pages 2-11 (page numbers in CSVs are PDF pages). Newer Nexperia v.3 (20230105) was seen in search on mouser.lt (HTTP/2 stream error; nexperia.com is closed in README.md).
+- PMEG6010CEJ (SOD323F) is in the same datasheet with a different package and is omitted from source.csv; packing suffix -135 (10000 reel) is only shown as a key in Table 9, not printed in full.
+- Table 6 (PDF p. 4) lists two Ptot values for PMEG6010CEH at Tamb <= 25 C: 375 mW on standard footprint (recorded) and 830 mW with 1 cm2 cathode pad.
+- Table 7 (PDF p. 4) lists two Rth(j-a) values in free air for PMEG6010CEH: 330 K/W on standard footprint (recorded as 330C/W) and 150 K/W with 1 cm2 cathode pad; Rth(j-sp) = 60 K/W max is recorded under theta_jl.
+- IF = 1 A holds up to Tsp <= 55 C (soldering point of cathode tab), recorded under amps_temperature as most 55 C, where=lead. IFSM = 9 A is for an 8 ms square wave (not half-sine).
+- Table 8 (PDF p. 5) conditions are Tamb = 25 C (not Tj), pulse test tp <= 300 us, delta <= 0.02 for VF; Table 8 Cd = 60 pF typ, 68 pF max is at VR = 1 V, f = 1 MHz.
+- Fig 2 (PDF p. 6) plots IR vs VR at Tamb = -40, 25, 85, and 125 C (no 100 C curve), so 85 C is used as the nearest curve for reverse_curve at VR = 12 V (60 V / 5).
+- Fig 7 (PDF p. 8) SOD123F footprint: 4 and 1.6 are solder lands outer/inner, 1.2 is solder lands width; 1.1 (2x) and 1.1 are solder paste, 2.9 is occupied area step, and 4.4 is occupied area outer width, so land_centres and land_length are `-`.
+- No ESD rating or reverse recovery time is printed in this document.

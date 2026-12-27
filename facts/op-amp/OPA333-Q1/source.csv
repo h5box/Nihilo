@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,-
+title,"OPA333-Q1 Automotive, 1.8-V, Micropower, CMOS, Zero-Drift Operational Amplifier",,,,,1
+document,SBOS522A,,,,,1
+revision,A,,,,,1
+date,November 2019,,,,,1
+address,https://www.ti.com/lit/gpn/OPA333-Q1,,,,,-
+sha256,3231db170cfff157292ff5d705533926e722c7cd6562ec9b504941a55f5428d8,,,,,-
+pages,27,,,,,-
+number,OPA333AQDBVRQ1,SOT-23-5,-40C..125C,reel 3000,-,20

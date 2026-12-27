@@ -1,0 +1,10 @@
+- Official STMicroelectronics datasheet (`DS2741 Rev 5`, Jan 2020) obtained from RS Components mirror (`docs.rs-online.com`) because `st.com` blocks automated clients.
+- `source.csv` lists only `STPS5L60S` (SMC); other Table 8 codes use SMB, SMB Flat Notch, or DO-201AD packages.
+- Table 1 `peak-amps` (`IFSM`) differs by package: `100 A` for SMC/DO-201AD/SMB vs `205 A` for SMB Flat Notch. Recorded `100A` for `STPS5L60S`.
+- Table 1 gives only the max operating junction temperature (`+150 C`); `-65 to +150 C` is `Tstg`. `PARM = 144 W` is 10 us peak avalanche power, not ambient `watts`.
+- Table 2 `Rth(j-a) = 75 C/W` applies only to DO-201AD; SMC has no tabular `Rth(j-a)` (Fig. 13 p. 6 plots ~70-150 C/W vs Cu area), so `theta-ja` is `-`.
+- `forward_curve` is `-`: Fig. 9 and Fig. 10 (p. 5) plot only `Tj = 25 C (maximum)`, `125 C (typical)`, and `125 C (maximum)` — no typical 25 C curve is provided.
+- `reverse_curve` is read from Fig. 7 (p. 5, typical) at `VR = 12 V` (1/5 of 60 V): `0.011 mA` at 25 C and `3.1 mA` at 100 C.
+- `case.csv` `height` is left `-` because Fig. 19 / Table 6 (p. 11) dimension body height `A1 = 1.90-2.45 mm` and standoff `A2 = 0.05-0.20 mm` separately without a total height row.
+- `land_centres` is not printed in Fig. 20 (p. 12); only `land_outer = 8.19`, `land_inner = 5.11`, `land_length = 1.54`, and `land_width = 3.14` mm are recorded.
+- Missing (`-`): `watts`, `theta-ja`, `esd-hbm`, `forward_curve`, `capacitance` (only Fig. 8 curve on p. 5), `recovery`, `height`, and `ambient` in `source.csv`.

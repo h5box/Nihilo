@@ -1,0 +1,26 @@
+item,least,typical,most,unit,condition,page
+amplifiers,-,1,-,x,-,1
+offset,-,2,10,uV,-; vs=5V,5
+offset_hot,-,-,-,-,-,-
+offset_drift,-,0.02,0.05,uV/C,-; vs=5V ta=-40C..125C,5
+bias_current,-,70,200,pA,-,5
+common_low,-0.1,-,-,V,-,5
+common_high,-,-,0.1,V,-,5
+gain,106,130,-,dB,rl=10kohm,5
+bandwidth,-,350,-,kHz,-; cl=100pF,5
+slew,-,0.16,-,V/us,-,5
+swing_low,-,30,85,mV,rl=10kohm,5
+swing_high,-,30,85,mV,rl=10kohm,5
+short_source,-,5,-,mA,-,5
+short_sink,-,5,-,mA,-,5
+output_ohms,-,2,-,kohm,-; f=350kHz io=0A,5
+load_capacitance,-,-,-,-,-,-
+supply_current,-,17,30,uA,-,5
+supply_current_of,-,one,-,-,-,5
+theta_jb,-,61.7,-,C/W,-,4
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,V+,-,-,pin=+IN/-IN,4

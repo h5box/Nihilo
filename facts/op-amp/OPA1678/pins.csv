@@ -1,0 +1,23 @@
+part,pad,name,kind
+OPA1678IDR,1,OUT A,analog
+OPA1678IDR,2,-IN A,analog
+OPA1678IDR,3,+IN A,analog
+OPA1678IDR,4,V-,power-in
+OPA1678IDR,5,+IN B,analog
+OPA1678IDR,6,-IN B,analog
+OPA1678IDR,7,OUT B,analog
+OPA1678IDR,8,V+,power-in
+OPA1679IDR,1,OUT A,analog
+OPA1679IDR,2,-IN A,analog
+OPA1679IDR,3,+IN A,analog
+OPA1679IDR,4,V+,power-in
+OPA1679IDR,5,+IN B,analog
+OPA1679IDR,6,-IN B,analog
+OPA1679IDR,7,OUT B,analog
+OPA1679IDR,8,OUT C,analog
+OPA1679IDR,9,-IN C,analog
+OPA1679IDR,10,+IN C,analog
+OPA1679IDR,11,V-,power-in
+OPA1679IDR,12,+IN D,analog
+OPA1679IDR,13,-IN D,analog
+OPA1679IDR,14,OUT D,analog

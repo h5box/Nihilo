@@ -1,0 +1,10 @@
+- Maximum rating `VCC/VEE` is `±22 V` (p3), recorded as `44V` on `VCC` (`3.0 V to 44 V or ±1.5 V to ±22 V` on p1); operating range on p1 is `3.0V..44V` (`VEE` left `-` since single-supply works down to 0 V).
+- Input Note 1 (p3): neither input may exceed the magnitude of `VCC` or `VEE` (recorded as `over-supply` `0V` above `VCC` on `IN-`/`IN+`); p6 notes inputs can in practice reach `VCC + 3.0 V` / `VEE - 0.3 V` without damage (not recommended; phase reversal may occur).
+- `swing_low` and `swing_high` use the `±15 V` lines (table default, only condition with over-temperature max: `1.7V` from rail; `0.8V` typ at 25 °C); single-supply `+5.0 V/0 V` at 25 °C is `VOL` 0.05/0.15 V and `VOH` 4.3/3.5 V (0.7/1.5 V below `VCC`).
+- `common_high` uses widest temperature range (`VCC - 2.2 V` over -40..85 °C); at 25 °C it is `VCC - 1.8 V`.
+- `gain` `least` uses over-temperature (`25 V/mV` = `25000 V/V`); at 25 °C `least` is `50 V/mV` (`50000 V/V`) and `typical` is `500 V/mV` (`500000 V/V`).
+- `load_capacitance` differs: p1 Features prints `0 pF to 500 pF`, while p6 text states `0 pF to 400 pF` without oscillation at unity gain (used `400pF`; Fig. 5 p5 shows phase margin hits 0° below 500 pF).
+- `output_ohms` differs: p4 AC table prints `100 Ω` at 1.0 MHz, while p6 text states `200 Ω typ @ 1.0 MHz` (table wins: `100 ohm`).
+- `supply_current` prints typ `180 µA` at +5V/0V 25 °C (first line; `220 µA` at ±15V 25 °C) and max `300 µA` over -40..85 °C (`250 µA` at 25 °C).
+- No `watts`, `theta-ja`, `theta_jb`, `theta_jc_bottom`, `esd-hbm`, or thermal shutdown ratings are printed (p1 mentions input ESD diodes for dual/quad only, no kV rating).
+- Ordering table (p9) lists `DG`/`VDG` parts as DISCONTINUED in "Units/Rail" (mapped to `tube`); same-case `MC33171*` (single, SO-8), `MC33172VD*`/`NCV33172*`, and `MC33174VD*` (-40..125 °C) are included in `source.csv`.
