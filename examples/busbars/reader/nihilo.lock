@@ -10,7 +10,7 @@ sha256 = "fbddba1aec13d855ce3281d213ff90169e1ed0942027e7a6cf7a351104abcc2b"
 
 [packages."connector/plug-3mm81"]
 version = "1.0.0"
-sha256 = "37bd1c48753add1fdb6a7c8c32bddf58e2d604e9a886a742f372d3742f529e58"
+sha256 = "5417ee511f1cd2d5a49acb98eff799c221ec4039e17fbdeb4df2b0f26e873bbd"
 
 [packages."diode/m7"]
 version = "1.0.0"

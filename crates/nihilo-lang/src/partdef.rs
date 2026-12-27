@@ -150,6 +150,7 @@ const PART_WORDS: &[&str] = &[
     "catalog",
     "source",
     "accessory",
+    "mate",
     "mount",
     "cell",
     "pin",
@@ -305,6 +306,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             through: None,
             drivers: Vec::new(),
             accessories: Vec::new(),
+            mates: Vec::new(),
             off_board: false,
             plug: None,
             plug_pins: Vec::new(),
@@ -407,6 +409,15 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                     source_statement(n, &mut source)
                 });
                 def.accessories.push(Accessory { count, brief, source });
+            }
+            // mate "housing XHP-3" { .. }, mate each "contact SXH-001T-P0.6" { .. }
+            "mate" => {
+                let each = a.eat("each");
+                let brief = a.string("what to buy for the end of a cable")?.into();
+                let mut source = Sourcing::default();
+                once(n.block.as_deref().unwrap_or(&[]), SOURCE_ONCE, diags);
+                each_node(n.block.as_deref().unwrap_or(&[]), "`mate`", SOURCE_WORDS, diags, |n, _, _| source_statement(n, &mut source));
+                def.mates.push(Mate { each, brief, source });
             }
             "port" => def.ports.push(port(n, &mut a, def, diags)?),
             "function" => {

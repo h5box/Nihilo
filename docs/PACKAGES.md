@@ -411,6 +411,10 @@ names the pin whose voltage a converter compares with (C069).
 
 `accessory 2 "what it is" { .. }`, beside `source` and in its words, has to be bought along with the part.
 
+`mate "housing XHP-3" { .. }` of a connector, in the same words, is what the end of a cable gets that goes into it, and
+`mate each "contact SXH-001T-P0.6" { .. }` what each wire gets there. They are bought for the cables of a machine and for no board alone. If the plug is an
+`accessory` already, `plug` with its number is enough: the machine then counts it once.
+
 ## Footprints
 
 Millimetres, y up, seen from above:

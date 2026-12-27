@@ -309,6 +309,7 @@ impl Builder<'_> {
             through: None,
             drivers: Vec::new(),
             accessories: Vec::new(),
+            mates: Vec::new(),
             span: None,
         });
         let part = self.part(Part {

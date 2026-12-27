@@ -19,6 +19,7 @@ part Plug2 {
         price 0.023USD from 2000; price 0.0219USD from 10000; price 0.0212USD from 20000
         as-of "2026-12-25"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/e76c1f40005fdcfb29a7fd927a19562f.pdf"
     }
+    plug "WJ15EDGK-3.81-02P"
     accessory "plug with screws for two wires, WJ15EDGK-3.81-02P" {
         maker "Kangnex"; mpn "WJ15EDGK-3.81-02P-14-00A"; lcsc "C8466"
         price 0.1824USD from 5; price 0.1459USD from 50; price 0.1281USD from 150
@@ -51,6 +52,7 @@ part Plug3 {
         price 0.0333USD from 1050; price 0.0301USD from 4900; price 0.0285USD from 10150
         as-of "2026-12-25"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/e76c1f40005fdcfb29a7fd927a19562f.pdf"
     }
+    plug "WJ15EDGK-3.81-03P"
     accessory "plug with screws for three wires, WJ15EDGK-3.81-03P" {
         maker "Kangnex"; mpn "WJ15EDGK-3.81-03P-14-00A"; lcsc "C8413"
         price 0.2672USD from 5; price 0.2128USD from 50; price 0.1863USD from 150
@@ -85,6 +87,7 @@ part Plug4 {
         price 0.0471USD from 900; price 0.0428USD from 5100; price 0.0407USD from 9900
         as-of "2026-12-25"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/e76c1f40005fdcfb29a7fd927a19562f.pdf"
     }
+    plug "WJ15EDGK-3.81-04P"
     accessory "plug with screws for four wires, WJ15EDGK-3.81-04P" {
         maker "Kangnex"; mpn "WJ15EDGK-3.81-04P-14-00A"; lcsc "C7244"
         price 0.3143USD from 5; price 0.2451USD from 50; price 0.2044USD from 300
@@ -122,6 +125,7 @@ part Plug6 {
         price 0.0677USD from 500; price 0.0612USD from 2500; price 0.0579USD from 5000
         as-of "2026-12-25"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/e76c1f40005fdcfb29a7fd927a19562f.pdf"
     }
+    plug "WJ15EDGK-3.81-06P"
     accessory "plug with screws for six wires, WJ15EDGK-3.81-06P" {
         maker "Kangnex"; mpn "WJ15EDGK-3.81-06P-14-00A"; lcsc "C7247"
         price 0.5177USD; price 0.4092USD from 10; price 0.355USD from 30

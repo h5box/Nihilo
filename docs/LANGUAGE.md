@@ -775,6 +775,7 @@ machine Arm {
     cable trunk from hub/j_out to drive1/j_in {
         length 400mm
         section 0.5mm2                    // or gauge 20, by AWG
+        bought "2 x 1.5 + 2 x 0.5" 0.9USD // what it is cut from, and what a metre costs, for the sum of `fab`
         over shoulder                     // joints that bend or twist it: `over pan tilt`
         wire VIN to VIN section 1.5mm2
         wire GND to GND section 1.5mm2
@@ -912,7 +913,10 @@ scenario, `film.html` beside it, with the links as the solids of their `body`. T
 something else has worked out, such as a gait, and says what hits what on it (J026, J041): `time` in s, `JOINT.angle` in rad or
 `JOINT.position` in m, and for a base that moves `base.x`, `y`, `z` in m and `base.qw`, `qx`, `qy`, `qz`. `redteam` cuts and opens cables, holds
 joints and presses each stop while a joint is at its fastest (R003, R015, R016, R017), and lets firmware go mad after each stop (J025).
-`fab` packs all devices with `units.csv`, `cables.csv`, `purchase.csv` for the `quantity` of machines, and `order.md`.
+Of a machine with several boards `nihilo solids` and `fab` write three pages to be printed: `labels.html`, a label for each board with its name, its place, what is
+set on it and which cable goes where; `wiring.html`, a picture of who is joined to whom, of a long line only the ends, and the steps for boards and cables;
+`record.html`, an empty line for each board to be signed. `--words words.zh.csv` writes them in another language as well (M020).
+`fab` packs all devices with `units.csv`, `cables.csv`, `cable-kinds.csv`, `purchase.csv` for the `quantity` of machines, and `order.md`.
 
 ## What the compiler adds
 

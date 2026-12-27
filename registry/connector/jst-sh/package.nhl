@@ -10,6 +10,18 @@ part Sh4 {
     class connector
     brief "JST SH header, 4 pins, 1.0 mm, lying, 1 A; takes the housing SHR-04V-S with contacts SSH-003T-P0.2-H"
     plug "SHR-04V-S"
+    mate "housing SHR-04V-S" {
+        maker "JST"; mpn "SHR-04V-S"; lcsc "C385125"
+        price 0.0817USD from 10; price 0.0667USD from 100; price 0.0591USD from 300
+        price 0.0523USD from 2000; price 0.0477USD from 4000; price 0.0455USD from 10000
+        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/695bd0e196b59f8933bfc356f4aa9128.pdf"
+    }
+    mate each "contact SSH-003T-P0.2-H for wires of AWG 28 to 32" {
+        maker "JST"; mpn "SSH-003T-P0.2-H"; lcsc "C263995"
+        price 0.0185USD from 50; price 0.0149USD from 500; price 0.0128USD from 1500
+        price 0.0116USD from 5000; price 0.0098USD from 23000; price 0.0092USD from 46000
+        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/db160e543e1b6c5991eca6adf02030a1.pdf"
+    }
     pin 1 P1 passive max 1A
     pin 2 P2 passive max 1A
     pin 3 P3 passive max 1A

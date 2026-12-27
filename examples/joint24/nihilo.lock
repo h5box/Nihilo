@@ -18,7 +18,7 @@ sha256 = "688182fc6d7927aeaefa2bc2c5fa94de77001f3189db6da416d4ef1fe3d7af7b"
 
 [packages."connector/jst-gh"]
 version = "1.0.0"
-sha256 = "2f38664a7f058551ea395a9270923830cb62450ff3ef59805e1315605a892eb0"
+sha256 = "50a9d426e717439983051b809a852681118f5d2fa77888b83d590879f3398acf"
 
 [packages."crystal/smd3225"]
 version = "1.0.0"
