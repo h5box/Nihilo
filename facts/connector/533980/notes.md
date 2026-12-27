@@ -1,0 +1,10 @@
+- Primary doc `533980000-SD` Rev D (2023/07/24, 4 pp., `static.chipdip.ru`) references `PS-51021-024` Rev N (2012/03/09, 14 pp., `docs.rs-online.com`) for electrical/temp/cycle specs (`B*` pages); `molex.com` skipped, `farnell.com`/`marutsu.co.jp` unavailable.
+- `533980000-SD` omits leading zero (`533980271`/`533980471`); Black variants in the same 2-pos and 4-pos cases (`533980276`, `533980476`, p. 3) are included, while other circuit counts (different cases) are omitted.
+- `amps` is `0.8A` (AWG #32); AWG #26–#30 are rated `1.0A` (`PS-51021-024` p. B2).
+- `ambient` `-40C..85C` includes terminal temperature rise (`PS-51021-024` p. B2 footnote *2); `-55..105C` on p. B6 is only a temperature cycling test.
+- `mates` lists `510210200`/`510210400` expanded from `51021**00` (p. 4); `crimp` is first listed `500798*00` (#26–28; also `500588*00` #28–32, `500798001`, `500588001`).
+- `cycles` is `most` `30` ("up to 30 cycles", p. B5); `withstand` is `250V` AC rms for 1 min (p. B3); `mated_height` is `(5.75)` mm (p. 2; older 2015 Molex sheet printed 5.70 mm).
+- `first` is `left`: rotated 180° from the p. 2 component-side PCB layout so the body and fitting nails lie below the contact pad row (pin tips inside the cavity sit closer to the rear wall opposite the tails, p. 1).
+- `body_along` uses plastic housing width `C` (`7.25`/`9.75` mm, p. 1); overall width across metal fitting nails `A ±0.4` is `7.65 ±0.4` / `10.15 ±0.4` mm; `span` is `-` (single row, tail 0.5 + body 3.7 not summed).
+- `lands.csv` is rotated 180° from p. 2 (component side, no mirroring) with origin at pad 1 center (`M1` beside pad 1, `M2` beside pad N); Note 9 pad overhang dims are `(0.4)` side and `(0.3)` front.
+- Fitting nails (`NAIL` in Table 1 p. 1) are solder tabs (`TAB1`/`TAB2`, `no-connect`); `packing` is `reel 1400` (Note 11 p. 3: `1400PCS / REEL`).

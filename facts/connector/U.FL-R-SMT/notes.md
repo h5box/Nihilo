@@ -1,0 +1,8 @@
+- Source is the official Hirose `U.FL Series` catalog (`2009.2②`, LCSC mirror) because it explicitly lists `U.FL-R-SMT-1(10)` (`CL331-0472-2-10`, 2,500/reel); no document number or revision letter is printed.
+- A newer Dec 2023 Hirose U.FL catalog (RS mirror) omits `(10)` (lists `(01)`, `(60)`, `(80)`) and raises operating temp to `-40°C` to `+105°C` and frequency to `8 GHz`; numbers here come solely from the 2009 catalog.
+- No rated current or rated voltage is printed; `10 mA max.` is the contact-resistance test current, `100 V DC` the insulation-resistance test voltage, and `200 V AC / 1 min` the withstanding test voltage.
+- `pins.csv` uses `1` (`SIG`, `passive`) and `M1`/`M2` (`SHELL`, `ground`) because the drawing labels both outer shell solder pads `GND`; `contacts` counts only the 1 center signal contact.
+- `contact_ohms` is the center contact limit (`20 mΩ max.`); outer shell contact resistance is `10 mΩ max.` (after 30 cycles: `25 mΩ` center, `15 mΩ` outer).
+- `mates` and `mated_height` use the first listed plug, `U.FL-LP-040` (`2.4 mm nom.`, `2.5 mm max.`); `U.FL-LP(V)-040` mates at `1.9/2.0 mm` and `U.FL-LP-062`/`088` at `2.3/2.4 mm`. Mating plugs take AWG30–AWG36 coax (not a receptacle `wire` rating).
+- `case.csv`: across is between the two `GND` pads (`span` `3 mm`, `body_across` `2.6 mm`); `span_along` is `(3.1) mm` (reference overall length); `lead_width` is the `SIG` tab (`0.6 mm`), while each `GND` tab is `1.8 mm` along the side.
+- `lands.csv` origin `(0, 0)` is the mounting-pattern centerline intersection (top view, `SIG` at bottom); the `SIG` pad top edge lies `1 mm` below centerline (`0.1 mm` above the `GND` pad bottoms), and the central area carries a no-conductive-traces keepout.

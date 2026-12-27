@@ -1,0 +1,10 @@
+- `source.csv`: p37 Package Option Addendum (7-Nov-2025) also lists `UCC27712D.B` and `UCC27712DR.B` with Op temp `-40 to 150 °C` (same NIPDAU lead finish and `U27712` marking); excluded per TI `.B` rule.
+- `limits.csv`/`values.csv`: VDD and HB-HS recommended operating range lists IGBT `10-20 V` first (also p1 headline) and MOSFET `10-17 V` second; recorded `10V` to `20V`.
+- `limits.csv`: p4 Abs Max HO DC is `HS-0.3 V` to `HB+0.3 V` (no ground-referenced limits) and LO DC is `-0.3 V` to `VDD+0.3 V`; transient `<100 ns` limits are HO `HS-2 V` to `HB+0.3 V` and LO `-2 V` to `VDD+0.3 V`.
+- `limits.csv`: `junction` uses p4 Abs Max `-40C..150C` (no operating TJ in Recommended Operating Conditions; EC tables p5-p6 state `-40°C < TJ < +125°C`).
+- `limits.csv`: `esd-hbm` is `1500V` (p4 Sec 6.2); p35 notes optional 100 pF caps on pins can pass up to 2 kV HBM ESD.
+- `limits.csv`: No power dissipation rating (`watts`) printed; `RθJC(top)` is `61.5 °C/W` (p5), not bottom.
+- `values.csv`: `delay_match` uses first printed row `tPDRM` (`5/30 ns`, p6); `tPDFM` is `12/30 ns` (p1 quotes `12-ns typical`).
+- `values.csv`: `input_pull=down` per p16 text and p13 block diagram; no resistance value (`input_ohms`) is specified.
+- `values.csv`: Total quiescent `IQ` is `180/255/420 µA` (p5); `supply_current` uses `IQVDD` (`190/320 µA`) and `boot_current` uses `IQBS` (`65/100 µA`). `IBL` leakage is `20 µA` max at `HB=HS=600 V`.
+- `case.csv`: D0008A drawing p42 notes controlling dimensions are inches; millimeter values in brackets are copied.

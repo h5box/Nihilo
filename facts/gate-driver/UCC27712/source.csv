@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"UCC27712 620-V, 1.8-A, 2.8-A High-Side Low-Side Gate Driver with Interlock",,,,,1
+document,SLUSCE9B,,,,,1
+revision,B,,,,,1
+date,MARCH 2020,,,,,1
+address,https://www.ti.com/lit/ds/symlink/ucc27712.pdf,,,,,-
+sha256,cdb1da658647bafcd5c4b4cae3a5cfebabcdbb3a732c2729ac98c085844c06c9,,,,,-
+pages,45,,,,,-
+number,UCC27712DR,SOIC-8,-40C..125C,reel 2500,-,37
+number,UCC27712D,SOIC-8,-40C..125C,tube 75,-,37

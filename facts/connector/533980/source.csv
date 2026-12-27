@@ -1,0 +1,20 @@
+item,value,case,ambient,packing,differs,page
+maker,Molex,,,,,1
+title,PICOBLADE 1.25 SMT VERTICAL TIN PLATING TYPE,,,,,1
+document,533980000-SD,,,,,1
+revision,D,,,,,1
+date,2023/07/24,,,,,1
+address,https://static.chipdip.ru/lib/756/DOC042756777.pdf,,,,,-
+sha256,b8aaff46214a82e28e64e9b4fa0cd5ac5e9f21aea76e17a07ebafe30685918c4,,,,,-
+pages,4,,,,,-
+title_b,1.25mm PITCH WIRE TO BOARD CONNECTOR,,,,,B1
+document_b,PS-51021-024,,,,,B1
+revision_b,N,,,,,B1
+date_b,2012/03/09,,,,,B1
+address_b,https://docs.rs-online.com/e77d/0900766b81380110.pdf,,,,,-
+sha256_b,2c39e2b5b39d3fda5792591920b21ed34fbdc0f2ba36785c3635ae677d4e6d45,,,,,-
+pages_b,14,,,,,-
+number,0533980271,53398-2,-40C..85C,reel 1400,-,3
+number,0533980471,53398-4,-40C..85C,reel 1400,contacts=4,3
+number,533980276,53398-2,-40C..85C,reel 1400,-,3
+number,533980476,53398-4,-40C..85C,reel 1400,contacts=4,3
