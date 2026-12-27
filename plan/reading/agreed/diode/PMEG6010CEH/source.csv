@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Nexperia,-,-,-,-,1
+all,title,PMEG6010CEH; PMEG6010CEJ 1 A very low VF MEGA Schottky barrier rectifiers,-,-,-,-,2
+all,document,PMEG6010CEH_PMEG6010CEJ_2,-,-,-,-,9
+all,revision,02,-,-,-,-,2
+all,date,27 March 2007,-,-,-,-,2
+all,address,https://biakom.com/pdf/PMEG6010CEH_PMEG6010CEJ.pdf,-,-,-,-,-
+all,sha256,6e3fe42af227828960d4fb8a56c12e6548221fe6d7b62bf0c01abb1f9ae96ec3,-,-,-,-,-
+all,pages,11,-,-,-,-,-
+all,number,"PMEG6010CEH,115",SOD123F,-65C..150C,reel 3000,-,7

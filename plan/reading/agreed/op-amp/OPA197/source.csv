@@ -1,0 +1,15 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"OPAx197 36-V, Precision, Rail-to-Rail Input/Output, Low Offset Voltage, Operational Amplifiers",-,-,-,-,1
+all,document,SBOS737C,-,-,-,-,1
+all,revision,C,-,-,-,-,1
+all,date,JANUARY 2016–REVISED MARCH 2018,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/opa197.pdf,-,-,-,-,-
+all,sha256,27653a7d5e965cbb2d23f7998919ebd774efd5cd3e126b8f0881469ae91166fd,-,-,-,-,-
+all,pages,56,-,-,-,-,-
+all,number,OPA197IDBVR,SOT-23-5,-40C..125C,reel 3000,-,34
+all,number,OPA2197IDR,SOIC-8,-40C..125C,reel 2500,amplifiers=2,34
+all,number,OPA197ID,SOIC-8,-40C..125C,tube 75,-,34
+all,number,OPA197IDBVT,SOT-23-5,-40C..125C,reel 250,-,34
+all,number,OPA197IDR,SOIC-8,-40C..125C,reel 2500,-,34
+all,number,OPA2197ID,SOIC-8,-40C..125C,tube 75,amplifiers=2,34

@@ -6,8 +6,8 @@ all,span_along,-,-,-,-
 all,lead_length,-,-,-,-
 all,lead_width,-,-,-,-
 all,body_across,1.4mm,1.6mm,1.8mm,2
-all,body_along,?,0.8mm,?,2
-all,height,?,0.6mm,?,2
+all,body_along,0.7mm,0.8mm,0.9mm,2
+all,height,0.5mm,0.6mm,0.7mm,2
 all,leads_down,-,-,-,-
 all,below_across,-,-,-,-
 all,below_along,-,-,-,-

@@ -4,7 +4,7 @@ all,transistors,-,1x,-,-,1
 all,darlington,-,no,-,-,1
 all,base_ohms,-,-,-,-,-
 all,shunt_ohms,-,-,-,-,-
-all,collector_base,-,?,?,-,1
+all,collector_base,-,-,50V,-,1
 BC817-25LT1G,gain,160x,-,400x,ic=100mA vce=1.0V,2
 all,gain,?,-,-,ic=500mA vce=1.0V,2
 all,saturation,-,-,0.7V,ic=500mA ib=50mA,2

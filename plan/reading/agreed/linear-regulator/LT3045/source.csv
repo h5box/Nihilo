@@ -1,0 +1,23 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Analog Devices,-,-,-,-,1
+all,title,"LT3045 20V, 500mA, Ultralow Noise, Ultrahigh PSRR Linear Regulator",-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,B,-,-,-,-,1
+all,date,10/19,-,-,-,-,31
+all,address,https://static.chipdip.ru/lib/002/DOC032002226.pdf,-,-,-,-,-
+all,sha256,79a19c48f10093ebc869285b2d3ccd52766d63f4d2861f138b58e728080d2caf,-,-,-,-,-
+all,pages,32,-,-,-,-,-
+all,number,LT3045EDD#PBF,DFN-10,-40C..125C,-,-,2
+all,number,LT3045EMSE#PBF,MSOP-12,-40C..125C,-,-,2
+all,number,LT3045EDD#TRPBF,DFN-10,-40C..125C,-,-,2
+all,number,LT3045IDD#PBF,DFN-10,-40C..125C,-,-,2
+all,number,LT3045IDD#TRPBF,DFN-10,-40C..125C,-,-,2
+all,number,LT3045HDD#PBF,DFN-10,-40C..150C,-,-,2
+all,number,LT3045HDD#TRPBF,DFN-10,-40C..150C,-,-,2
+all,number,LT3045MPDD#PBF,DFN-10,-55C..150C,-,-,2
+all,number,LT3045MPDD#TRPBF,DFN-10,-55C..150C,-,-,2
+all,number,LT3045EMSE#TRPBF,MSOP-12,-40C..125C,-,-,2
+all,number,LT3045IMSE#PBF,MSOP-12,-40C..125C,-,-,2
+all,number,LT3045IMSE#TRPBF,MSOP-12,-40C..125C,-,-,2
+all,number,LT3045HMSE#PBF,MSOP-12,-40C..150C,-,-,2
+all,number,LT3045HMSE#TRPBF,MSOP-12,-40C..150C,-,-,2

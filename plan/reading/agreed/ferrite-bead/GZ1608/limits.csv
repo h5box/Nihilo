@@ -1,0 +1,3 @@
+part,what,pin,low,high,page
+all,amps,,-,200mA,8
+all,ambient,,-55C,125C,2

@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS7A49 36-V, 150-mA, Ultralow-Noise, Positive Linear Regulator",-,-,-,-,1
+all,document,SBVS121E,-,-,-,-,1
+all,revision,E,-,-,-,-,1
+all,date,MAY 2015,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps7a49.pdf,-,-,-,-,-
+all,sha256,f98168c5f4fc333de504673864ed21a04ac1ca2b022c202fccda4a6063a7322c,-,-,-,-,-
+all,pages,39,-,-,-,-,-
+all,number,TPS7A4901DGNR,HVSSOP-8,-40C..125C,reel 2500,-,24
+all,number,TPS7A4901DGNT,HVSSOP-8,-40C..125C,reel 250,-,24

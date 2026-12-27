@@ -1,0 +1,17 @@
+part,pad,name,kind
+all,1,SEL1,input
+all,2,S1A,analog
+all,3,D1,analog
+all,4,S1B,analog
+all,5,VSS,power-in
+all,6,GND,ground
+all,7,NC,no-connect
+all,8,NC,no-connect
+all,9,SEL2,input
+all,10,S2A,analog
+all,11,D2,analog
+all,12,S2B,analog
+all,13,VDD,power-in
+all,14,NC,no-connect
+all,15,NC,no-connect
+all,16,NC,no-connect

@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,SN74LVC2G07 Dual Buffer and Driver With Open-Drain Outputs,-,-,-,-,1
+all,document,SCES308M,-,-,-,-,1
+all,revision,M,-,-,-,-,1
+all,date,NOVEMBER 2026,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/sn74lvc2g07.pdf,-,-,-,-,-
+all,sha256,819514520e819bbf4cc4dfda454d9cce1387f059eb803a0524ac8be504e54f19,-,-,-,-,-
+all,pages,40,-,-,-,-,-
+all,number,SN74LVC2G07DBVR,SOT-23-6,-40C..125C,reel 3000,-,18

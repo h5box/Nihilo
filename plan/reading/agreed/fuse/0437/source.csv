@@ -7,6 +7,6 @@ all,date,02/24/23,-,-,-,-,1
 all,address,https://www.radel.ru/upload/iblock/cfd/qy0akrzspa84lqkxllt8g0t0293c2dw6.pdf,-,-,-,-,-
 all,sha256,aba566b148eada340dc118589d7ff3ec9299cd949fe4a5f0a8a55f1bf981d8d7,-,-,-,-,-
 all,pages,3,-,-,-,-,-
-all,number,0437002.WR,1206,?,reel 3000,-,1
-all,number,0437003.WR,1206,?,reel 3000,amps=3A,1
-all,number,0437005.WR,1206,?,reel 3000,amps=5A,1
+all,number,0437002.WR,1206,-55C..150C,reel 3000,-,1
+all,number,0437003.WR,1206,-55C..150C,reel 3000,amps=3A,1
+all,number,0437005.WR,1206,-55C..150C,reel 3000,amps=5A,1

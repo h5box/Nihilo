@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,LM27313/-Q1 1.6-MHz Boost Converter With 30-V Internal FET Switch in SOT-23,-,-,-,-,1
+all,document,SNVS487E,-,-,-,-,1
+all,revision,E,-,-,-,-,1
+all,date,JANUARY 2015,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/lm27313.pdf,-,-,-,-,-
+all,sha256,ab9c9334a2ce847344edf049454e4edaad5931c63189ed57f8f235323e9c0332,-,-,-,-,-
+all,pages,26,-,-,-,-,-
+all,number,LM27313XMFX/NOPB,SOT-23-5,-40C..125C,reel 3000,-,19
+all,number,LM27313XMF/NOPB,SOT-23-5,-40C..125C,reel 1000,-,19
+all,number,LM27313XQMF/NOPB,SOT-23-5,-40C..125C,reel 1000,-,19
+all,number,LM27313XQMFX/NOPB,SOT-23-5,-40C..125C,reel 3000,-,19

@@ -66,8 +66,8 @@ all,input_current,7uA,20uA,35uA,pin=INLC,9
 all,lockout_rise,4.3V,4.4V,4.5V,-,13
 all,lockout_fall,4V,4.1V,4.25V,-,13
 all,lockout_hysteresis,225mV,265mV,325mV,-,13
-all,theta_jb,-,?,-,-,7
-all,theta_jc_bottom,-,?,-,-,7
+all,theta_jb,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-
 all,junction_most,-,-,150C,-,6
 all,shutdown_temperature,160C,170C,187C,-,14
 all,shutdown_release,-,-,-,-,-

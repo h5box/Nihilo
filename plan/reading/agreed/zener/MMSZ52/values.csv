@@ -2,11 +2,11 @@ part,item,least,typical,most,condition,page
 MMSZ5231BT1G,zener,4.85V,5.1V,5.36V,iz=20mA,3
 MMSZ5231BT1G,slope,-,-,17ohm,iz=20mA,3
 MMSZ5231BT1G,knee,-,-,1600ohm,iz=0.25mA,3
-MMSZ5231BT1G,reverse,-,?,?,vr=2V,3
+MMSZ5231BT1G,reverse,-,5uA,-,vr=2V,3
 all,forward,-,-,0.9V,if=10mA,3
 all,drift,-,-,-,-,-
 all,capacitance,-,-,-,-,-
 MMSZ5245BT1G,zener,14.25V,15V,15.75V,iz=8.5mA,3
 MMSZ5245BT1G,slope,-,-,16ohm,iz=8.5mA,3
 MMSZ5245BT1G,knee,-,-,600ohm,iz=0.25mA,3
-MMSZ5245BT1G,reverse,-,?,?,vr=11V,3
+MMSZ5245BT1G,reverse,-,0.1uA,-,vr=11V,3

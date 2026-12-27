@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,International Rectifier,-,-,-,-,1
+all,title,IRF9540NPbF HEXFET Power MOSFET,-,-,-,-,1
+all,document,PD-94790A,-,-,-,-,1
+all,revision,A,-,-,-,-,1
+all,date,01/23/04,-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/b5fd6d032aa1471ca3edd644b5952805.pdf?productCode=C2575,-,-,-,-,-
+all,sha256,c09f80da5e9d7f900ca9ca13f8a9d9f0c39e2cecff062f2d9c839155cd33d67f,-,-,-,-,-
+all,pages,9,-,-,-,-,-
+all,number,IRF9540NPBF,TO-220AB,-,-,-,1

@@ -21,8 +21,8 @@ all,19,?,passive
 all,20,?,passive
 all,21,NC,no-connect
 all,22,?,passive
-all,23,?,?
-all,24,?,?
-all,25,?,?
-all,26,?,?
+all,23,NC,no-connect
+all,24,NC,no-connect
+all,25,NC,no-connect
+all,26,NC,no-connect
 all,EP,D1,passive

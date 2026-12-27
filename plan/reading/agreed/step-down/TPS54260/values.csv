@@ -41,7 +41,7 @@ all,enable_ohms,-,-,-,-,-
 all,enable_current,-,3.8uA,-,-,5
 all,lockout_rise,-,2.5V,-,-,5
 all,lockout_fall,-,2.5V,-,-,5
-all,lockout_hysteresis,-,?,-,-,5
+all,lockout_hysteresis,-,0V,-,-,5
 all,theta_jb,-,28C/W,-,-,5
 all,theta_jc_bottom,-,21C/W,-,-,5
 all,junction_most,-,-,150C,-,4

@@ -19,8 +19,8 @@ all,cold_threshold,2000mV,2100mV,2200mV,-,13
 all,hot_threshold,270mV,300mV,330mV,-,13
 all,status_low,-,-,0.4V,isink=5mA,14
 all,feeds_system,-,yes,-,-,1
-all,input_capacitor,1uF,1uF,10uF,-,8
-all,output_capacitor,4.7uF,4.7uF,47uF,-,8
+all,input_capacitor,1uF,?,10uF,-,8
+all,output_capacitor,4.7uF,?,47uF,-,8
 all,enable_high,1.4V,-,-,-,14
 all,enable_low,-,-,0.4V,-,14
 all,enable_rise,-,-,-,-,-

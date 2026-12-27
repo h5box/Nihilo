@@ -1,0 +1,20 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,NXP Semiconductors,-,-,-,-,2
+all,title,ISO 17987/LIN 2.x/SAE J2602 transceiver,-,-,-,-,1
+all,document,TJA1021,-,-,-,-,25
+all,revision,9,-,-,-,-,1
+all,date,10 February 2023,-,-,-,-,1
+all,address,https://www.farnell.com/datasheets/3999998.pdf,-,-,-,-,-
+all,sha256,1cb631220e12e8396a750504f88b2e6b4aec80daa9641445be5ea6c2a5b0729c,-,-,-,-,-
+all,pages,25,-,-,-,-,-
+all,number,"TJA1021T/20/CM,118",SO8,-,-,-,3
+all,number,TJA1021T/10,SO8,-,-,data_rate=10.4kbit/s,3
+all,number,TJA1021T/20,SO8,-,-,-,3
+all,number,TJA1021AT,SO8,-,-,data_rate=10.4kbit/s,3
+all,number,TJA1021BT,SO8,-,-,-,3
+all,title_b,"plastic, small outline package; 8 leads; 1.27 mm pitch; 4.9 mm x 3.9 mm x 1.75 mm body",-,-,-,-,B1
+all,document_b,SOT96-1,-,-,-,-,B1
+all,date_b,7 December 2018,-,-,-,-,B1
+all,address_b,https://www.nxp.com/docs/en/package-information/SOT96-1.pdf,-,-,-,-,-
+all,sha256_b,137ab840f6782c7bf88df67a6c00f17c97e7f454cfbf546922e485400877627a,-,-,-,-,-
+all,pages_b,5,-,-,-,-,-

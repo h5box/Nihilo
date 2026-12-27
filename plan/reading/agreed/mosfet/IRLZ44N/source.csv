@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,International Rectifier,-,-,-,-,1
+all,title,IRLZ44NPbF HEXFET Power MOSFET,-,-,-,-,1
+all,document,?,-,-,-,-,1
+all,revision,-,-,-,-,-,-
+all,date,11/11/03,-,-,-,-,1
+all,address,https://docs.rs-online.com/de24/0900766b807913d7.pdf,-,-,-,-,-
+all,sha256,afb78f103fa5fa321c09fd48735c38c6fc609896893dca01ec6aabb810873cfe,-,-,-,-,-
+all,pages,9,-,-,-,-,-
+all,number,IRLZ44NPBF,TO-220AB,-,-,-,1

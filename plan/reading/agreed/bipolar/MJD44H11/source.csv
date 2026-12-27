@@ -1,0 +1,22 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,"Complementary Power Transistors - MJD44H11 (NPN), MJD45H11 (PNP)",-,-,-,-,1
+all,document,MJD44H11/D,-,-,-,-,1
+all,revision,22,-,-,-,-,1
+all,date,"December, 2025",-,-,-,-,1
+all,address,https://www.onsemi.com/download/data-sheet/pdf/mjd44h11-d.pdf,-,-,-,-,-
+all,sha256,8b26cd2d074b6ac30a0f01597618f8f9d58698ca1155fcba7b1d9dfb47a14f49,-,-,-,-,-
+all,pages,13,-,-,-,-,-
+all,number,MJD44H11T4G,DPAK-369C,-,reel 2500,-,7
+all,number,MJD45H11T4G,DPAK-369C,-,reel 2500,polarity=pnp,7
+all,number,MJD44H11G,DPAK-369C,-,tube 75,-,7
+all,number,NJVMJD44H11G,DPAK-369C,-,tube 75,-,7
+all,number,MJD44H11RLG,DPAK-369C,-,reel 1800,-,7
+all,number,NJVMJD44H11RLG,DPAK-369C,-,reel 1800,-,7
+all,number,NJVMJD44H11T4G,DPAK-369C,-,reel 2500,-,7
+all,number,MJD45H11G,DPAK-369C,-,tube 75,polarity=pnp,7
+all,number,NJVMJD45H11G,DPAK-369C,-,tube 75,polarity=pnp,7
+all,number,MJD45H11RLG,DPAK-369C,-,reel 1800,polarity=pnp,7
+all,number,NJVMJD45H11RLG,DPAK-369C,-,reel 1800,polarity=pnp,7
+all,number,NJVMJD45H11T4G,DPAK-369C,-,reel 2500,polarity=pnp,7
+all,number,MJD44H11T5G,DPAK-369C,-,reel 2500,-,7
