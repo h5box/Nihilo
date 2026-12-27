@@ -232,6 +232,53 @@ TEST(slow_crystal) {
     CHECK(strstr(bench_log(b), "LSE is switched on, but the board has no crystal"));
 }
 
+/* RM 5.2.3, 5.4.1 and 5.4.2; the thresholds from DS table 19, typical */
+TEST(supply_detector) {
+    enum { PVDE = BIT(4), PVDO = BIT(2), LINE = BIT(16), PVD = 1 };
+    static const double falls[] = {2.04, 2.19, 2.35, 2.51, 2.66, 2.84, 2.93, 3.03};
+    static const double rises[] = {2.14, 2.30, 2.45, 2.60, 2.76, 2.93, 3.03, 3.14};
+    rig_start();
+    set_bits(RCC_APB1ENR, BIT(28));
+    enable(PVD);
+    set_bits(EXTI_IMR, LINE);
+    set(EXTI_RTSR, LINE); /* PVDO rises when VDD falls */
+    for (uint32_t level = 0; level < 8; level++) {
+        bench_volts(b, PIN_VDD, 3.3);
+        set(PWR_CR, level << 5 | PVDE);
+        CHECK(!(get(PWR_CSR) & PVDO) && get(PWR_CR) == (level << 5 | PVDE));
+        bench_volts(b, PIN_VDD, falls[level] + 0.005);
+        run_for(50 * NH_US);
+        CHECK(!(get(PWR_CSR) & PVDO) && entered() == NO_HANDLER);
+        bench_volts(b, PIN_VDD, falls[level] - 0.005);
+        run_for(50 * NH_US);
+        CHECK(entered() == PVD && get(PWR_CSR) & PVDO);
+        set(EXTI_PR, LINE);
+        leave();
+        bench_volts(b, PIN_VDD, rises[level] - 0.005);
+        CHECK(get(PWR_CSR) & PVDO);
+        bench_volts(b, PIN_VDD, rises[level] + 0.005);
+        CHECK(!(get(PWR_CSR) & PVDO)); /* whoever asks is told at once */
+        run_for(50 * NH_US);
+        CHECK(entered() == NO_HANDLER);
+    }
+    /* The other edge, and off. */
+    set(EXTI_RTSR, 0);
+    set(EXTI_FTSR, LINE);
+    bench_volts(b, PIN_VDD, 2.5);
+    run_for(50 * NH_US);
+    CHECK(get(PWR_CSR) & PVDO && entered() == NO_HANDLER);
+    bench_volts(b, PIN_VDD, 3.3);
+    run_for(50 * NH_US);
+    CHECK(entered() == PVD);
+    set(EXTI_PR, LINE);
+    leave();
+    set(PWR_CR, 0);
+    bench_volts(b, PIN_VDD, 2.0);
+    run_for(50 * NH_US);
+    CHECK(!(get(PWR_CSR) & PVDO));
+    no_fault();
+}
+
 /* RM 5.1.2, 5.4.2 and 7.1.3: the 4 KiB beside the calendar, and their regulator */
 TEST(backup_ram) {
     enum { DBP = BIT(8), BRR = BIT(3), BRE = BIT(9), BKPSRAM = 0x40024000, SYSRESETREQ = 0x05fa0004 };
@@ -455,6 +502,7 @@ int main(void) {
     RUN(watched_crystal);
     RUN(crystal_that_nobody_watches);
     RUN(interrupt);
+    RUN(supply_detector);
     RUN(backup_ram);
     RUN(clock_error);
     RUN(resets);

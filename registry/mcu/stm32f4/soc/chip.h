@@ -36,6 +36,7 @@ enum { AHB1, AHB2, AHB3, APB1 = 4, APB2, FREE, BUSES };
 #define TIMED_LIST(W) \
     W(START, start_due, 0) W(RELEASE, release_due, 0) W(HSI, oscillator_due, 0) W(HSE, oscillator_due, 1) \
     W(PLL, oscillator_due, 2) W(LSI, oscillator_due, 3) W(LSE, oscillator_due, 4) W(RTC, rtc_due, 0) W(VOLTAGE, voltage_due, 0) \
+    W(PVD, detector_due, 0) \
     W(RESET, reset_due, 0) \
     W(USART1_TX, usart_send_due, 0) W(USART2_TX, usart_send_due, 1) W(USART3_TX, usart_send_due, 2) \
     W(UART4_TX, usart_send_due, 3) W(UART5_TX, usart_send_due, 4) W(USART6_TX, usart_send_due, 5) \
@@ -306,6 +307,7 @@ struct chip {
     struct {
         uint32_t cr;
         bool scale2, changing; /* what the regulator gives; VOSRDY = 0 */
+        bool low;              /* PVDO */
     } pwr;
     bool stopped;        /* in the Stop mode */
     uint64_t stopped_at; /* what RTC had counted then */
