@@ -40,6 +40,7 @@
  * period must be as long as all conversions take. 1282 Hz and more; the dead time is 6 us at the most, in
  * steps of 6 ns that grow with it. The trip input has neither a resistor nor a filter inside: a spark trips
  * it. A callback that takes longer than a millisecond makes `missed` too small.
+ * It has neither amplifiers nor comparators: `gain` and `over` give HAL_ERANGE.
  *
  * Encoder (hal_encoder.h): two pins on channels 1 and 2 of a timer. Edges closer together than 48 ns are
  * taken for noise, 95 ns with TIM2 to TIM5. 65536 counts in a turn at the most, 4294967295 with TIM2 and
