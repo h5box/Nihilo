@@ -4,5 +4,5 @@
 - Isat and Itemp (p.348) are defined at 20 C ambient reference (30% inductance drop and 40 C rise respectively); ambient -40..125 C includes self-temperature rise.
 - RDC (p.348) prints max only (0.082 ohm for 2R2M, 0.040 ohm for 1R0M); self-resonant frequency is not tabulated (only typical curves on p.349).
 - Class of Magnetic Shield: Metal Alloy (p.348) and "Wire Wound Metal Alloy Core Type" (p.6), entered as `shield=yes`.
-- Terminals cover the full 2.0+-0.2 mm end face (no separate lead_width callout on p.348). `land_length` is `-` because p.418 prints only outer=2.8, inner=1.2, and width=2.0.
+- Terminals cover the full 2.0+-0.2 mm end face (recorded as `lead_width=1.8,2.0,2.2 mm` from the right terminal edge callout on p.348; no separate narrower callout). `land_length` is `-` because p.418 prints only outer=2.8, inner=1.2, and width=2.0.
 - Reflow soldering only (p.348, p.420). Cross-checked against Murata Ref Spec J(E)TE243A-0017B-01 (all specs match).

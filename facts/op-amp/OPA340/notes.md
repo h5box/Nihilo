@@ -1,7 +1,7 @@
 - `source.csv`: `OPA2340UA/2K5` prints `-` under `Op temp` on p.24 Addendum, while `OPA2340UA/2K5.B`, p.1, and p.7 state `-40C..85C`.
 - `limits.csv` `ambient`: Section 6.3 Recommended Operating Conditions (p.5) prints `Specified temperature: -40C..125C`, contradicting p.1, p.7 (`Specified range: -40C..85C`, `Operating range: -55C..125C`), and pp.24–25 Addendum (`-40 to 85`).
 - `limits.csv` `operating`: p.5 Section 6.3 gives `2.7V..5.5V` (p.7 specifies `2.7V..5V`, operating `2.5V..5.5V`); `V-` has no separate pin rating.
-- `limits.csv` `over-supply`: p.5 Table 6.1 `Signal input terminals` prints `-0.5V..0.5V` (beyond `V-` and `V+` per footnote 2, diode-clamped, current-limit to `10mA`).
+- `limits.csv` `over-supply`: p.5 Table 6.1 `Signal input terminals` prints `-0.5V..0.5V` (beyond `V-` and `V+` per footnote 2, diode-clamped, current-limit to `10mA`); `over-supply` records `low=-, high=0.5V` counting from `V+` per `forms.md` (`V-` is `power-in`, not ground).
 - `values.csv` `counts_from`: `facts.py` strips leading/trailing `-` and splits conditions on spaces, so input pins are grouped as `pin=+IN/-IN` and `pin=+INA/-INA/+INB/-INB` while `pins.csv` keeps exact table names.
 - `values.csv` `supply_current` misprint: p.7 `IQ (per amplifier)` `Over temperature (-40C..85C)` prints MAX `100 uA` (obvious misprint for `1000 uA`, cf. p.9 Fig.9 ~855 uA at 85C); 25C `750/950 uA` is recorded.
 - `values.csv` `bias_current`: p.6 prints symbol `IS` (for `IB`) with `±0.2/±10 pA` at 25C and `±60 pA` over `-40C..85C`.
