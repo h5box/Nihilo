@@ -34,8 +34,8 @@ input_ohms,-,100,-,kohm,pin=IN2/EN,6
 input_ohms,-,130,-,kohm,pin=MODE,6
 input_pull,-,down,-,-,pin=IN1/PH,6
 input_pull,-,down,-,-,pin=IN2/EN,6
-input_current,-,20,50,uA,pin=IN1/PH,6
-input_current,-,20,50,uA,pin=IN2/EN,6
+input_current,20,-,50,uA,pin=IN1/PH,6
+input_current,20,-,50,uA,pin=IN2/EN,6
 lockout_rise,-,-,1.65,V,-,7
 lockout_fall,1.30,-,-,V,-,7
 lockout_hysteresis,-,80,-,mV,-,7

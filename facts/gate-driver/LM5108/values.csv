@@ -7,7 +7,7 @@ interlock,-,yes,-,-,-,1
 dead_time,-,-,-,-,rdt=-,-
 source_current,-,1.6,-,A,-,6
 sink_current,-,2.6,-,A,-,6
-pullup_ohms,-,-,-,-,-,-
+pullup_ohms,-,4,-,ohm,-,19
 pulldown_ohms,-,-,-,-,-,-
 rise_time,-,11,-,ns,cl=1000pF,6
 fall_time,-,8,-,ns,cl=1000pF,6

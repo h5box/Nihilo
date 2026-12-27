@@ -184,27 +184,27 @@ gate-driver/UCC27282,values.csv,UCC27282DRCR: input_fall,confirmed
 gate-driver/UCC27282,values.csv,UCC27282DRCR: input_ohms,confirmed
 gate-driver/UCC27282,values.csv,UCC27282DRCR: input_pull,confirmed
 gate-driver/UCC27282,values.csv,counts_from,confirmed
-gate-driver/UCC27517,pins.csv,pad 4,
-gate-driver/UCC27517,limits.csv,absolute,
-gate-driver/UCC27517,limits.csv,operating,
-gate-driver/UCC27517,values.csv,control,
-gate-driver/UCC27517,values.csv,interlock,
-gate-driver/UCC27517,values.csv,supply_current,
-gate-driver/UCC27517,values.csv,boot_diode,
-gate-driver/UCC27517,values.csv,input_rise,
-gate-driver/UCC27517,values.csv,input_fall,
-gate-driver/UCC27517,values.csv,input_ohms,
-gate-driver/UCC27517,values.csv,input_pull,
+gate-driver/UCC27517,pins.csv,pad 4,confirmed
+gate-driver/UCC27517,limits.csv,absolute,confirmed
+gate-driver/UCC27517,limits.csv,operating,corrected
+gate-driver/UCC27517,values.csv,control,confirmed
+gate-driver/UCC27517,values.csv,interlock,corrected
+gate-driver/UCC27517,values.csv,supply_current,corrected
+gate-driver/UCC27517,values.csv,boot_diode,corrected
+gate-driver/UCC27517,values.csv,input_rise,confirmed
+gate-driver/UCC27517,values.csv,input_fall,confirmed
+gate-driver/UCC27517,values.csv,input_ohms,confirmed
+gate-driver/UCC27517,values.csv,input_pull,confirmed
 gate-driver/UCC27524,limits.csv,operating,corrected
 gate-driver/UCC27524,limits.csv,ambient,corrected
 gate-driver/UCC27524,values.csv,interlock,corrected
 gate-driver/UCC27524,values.csv,boot_diode,corrected
-h-bridge/DRV8212,limits.csv,operating,
-h-bridge/DRV8212,values.csv,both_ohms,
-h-bridge/DRV8212,values.csv,input_high,
-h-bridge/DRV8212,values.csv,input_low,
-h-bridge/DRV8212,values.csv,input_ohms,
-h-bridge/DRV8212,values.csv,input_current,
+h-bridge/DRV8212,limits.csv,operating,corrected
+h-bridge/DRV8212,values.csv,both_ohms,confirmed
+h-bridge/DRV8212,values.csv,input_high,confirmed
+h-bridge/DRV8212,values.csv,input_low,confirmed
+h-bridge/DRV8212,values.csv,input_ohms,confirmed
+h-bridge/DRV8212,values.csv,input_current,corrected
 h-bridge/DRV8231,limits.csv,operating,corrected
 h-bridge/DRV8231,values.csv,input_current,confirmed
 h-bridge/DRV8251A,limits.csv,operating,corrected
@@ -231,15 +231,15 @@ mosfet/BSC030N08NS5,values.csv,case_amps,confirmed
 mosfet/CSD19532Q5B,limits.csv,theta-ja,confirmed
 mosfet/CSD19532Q5B,values.csv,case_amps,confirmed
 mosfet/CSD19532Q5B,values.csv,case_amps_package,confirmed
-gate-driver/DRV8328,source.csv,DRV8328DRUYR,
-gate-driver/DRV8329,limits.csv,over-supply GLA,
-gate-driver/DRV8329,limits.csv,over-supply GLB,
-gate-driver/DRV8329,limits.csv,over-supply GLC,
-gate-driver/DRV8329,limits.csv,theta-ja,
-gate-driver/DRV8329,values.csv,theta_jb,
-gate-driver/DRV8329,values.csv,theta_jc_bottom,
-gate-driver/DRV8329,values.csv,counts_from,
-gate-driver/LM5108,values.csv,pullup_ohms,
+gate-driver/DRV8328,source.csv,DRV8328DRUYR,confirmed
+gate-driver/DRV8329,limits.csv,over-supply GLA,confirmed
+gate-driver/DRV8329,limits.csv,over-supply GLB,confirmed
+gate-driver/DRV8329,limits.csv,over-supply GLC,confirmed
+gate-driver/DRV8329,limits.csv,theta-ja,corrected
+gate-driver/DRV8329,values.csv,theta_jb,corrected
+gate-driver/DRV8329,values.csv,theta_jc_bottom,corrected
+gate-driver/DRV8329,values.csv,counts_from,confirmed
+gate-driver/LM5108,values.csv,pullup_ohms,corrected
 gate-driver/UCC27201A,case.csv,UCC27201ADDAR: below_across,
 gate-driver/UCC27201A,case.csv,UCC27201ADDAR: below_along,
 gate-driver/UCC27201A,case.csv,UCC27201ADDAR: land_centres,

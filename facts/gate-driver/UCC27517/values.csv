@@ -3,7 +3,7 @@ outputs,-,1,-,x,-,1
 arrangement,-,low-side,-,-,-,1
 control,-,-,-,-,-,-
 inverted,-,none,-,-,-,7
-interlock,-,-,-,-,-,-
+interlock,-,no,-,-,-,-
 dead_time,-,-,-,-,rdt=-,-
 source_current,-,4,-,A,-,6
 sink_current,-,4,-,A,-,6
@@ -18,9 +18,9 @@ boot_lockout_rise,-,-,-,-,-,-
 boot_lockout_fall,-,-,-,-,-,-
 boot_lockout_hysteresis,-,-,-,-,-,-
 boot_operating,-,-,-,-,-,-
-supply_current,-,-,-,-,-,-
+supply_current,-,-,1,mA,-,24
 boot_current,-,-,-,-,-,-
-boot_diode,-,-,-,-,-,-
+boot_diode,-,no,-,-,-,-
 boot_diode_voltage,-,-,-,-,if=,-
 input_high,-,-,-,-,pin= vcc=,-
 input_low,-,-,-,-,pin= vcc=,-

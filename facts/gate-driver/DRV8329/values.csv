@@ -40,8 +40,8 @@ input_current,7,20,35,uA,pin=DRVOFF/INHA/INHB/INHC/INLA/INLB/INLC,9
 lockout_rise,4.3,4.4,4.5,V,-,13
 lockout_fall,4,4.1,4.25,V,-,13
 lockout_hysteresis,225,265,325,mV,-,13
-theta_jb,-,12.0,-,C/W,-,7
-theta_jc_bottom,-,4.6,-,C/W,-,7
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
 junction_most,-,-,150,C,-,6
 shutdown_temperature,160,170,187,C,-,14
 shutdown_release,-,-,-,-,-,-
