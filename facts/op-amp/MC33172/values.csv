@@ -16,7 +16,7 @@ all,short_source,3.0,5.0,-,mA,-; overdrive=1.0V,3
 all,short_sink,15,27,-,mA,-; overdrive=1.0V,3
 all,output_ohms,-,100,-,ohm,-; f=1.0MHz,4
 all,load_capacitance,-,-,400,pF,-,6
-all,supply_current,-,220,300,uA,-; VCC=+15V VEE=-15V,3
+all,supply_current,-,180,300,uA,-; typ VCC=+5.0V VEE=0V TA=25C max VCC=+15V VEE=-15V TA=-40C..85C,3
 all,supply_current_of,-,one,-,-,-,3
 all,theta_jb,-,-,-,-,-,-
 all,theta_jc_bottom,-,-,-,-,-,-

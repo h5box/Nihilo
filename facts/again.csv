@@ -981,34 +981,34 @@ diode/STPS5L60,case.csv,height,corrected
 diode/STTH1R06,source.csv,document,confirmed
 diode/STTH1R06,values.csv,amps_temperature,confirmed
 diode/STTH1R06,case.csv,height,corrected
-op-amp/LMC6482,source.csv,LMC6482AIMX/NOPB,
-op-amp/LMC6482,source.csv,LMC6482AIM/NOPB,
-op-amp/LMC6482,pins.csv,pad 2,
-op-amp/LMC6482,pins.csv,pad 3,
-op-amp/LMC6482,pins.csv,pad 5,
-op-amp/LMC6482,pins.csv,pad 6,
-op-amp/LMC6482,limits.csv,over-supply,
-op-amp/LMC6482,values.csv,counts_from,
-op-amp/MC33172,pins.csv,pad 2,
-op-amp/MC33172,pins.csv,pad 3,
-op-amp/MC33172,pins.csv,pad 5,
-op-amp/MC33172,pins.csv,pad 6,
-op-amp/MC33172,pins.csv,MC33174DR2G: pad 9,
-op-amp/MC33172,pins.csv,MC33174DR2G: pad 10,
-op-amp/MC33172,pins.csv,MC33174DR2G: pad 12,
-op-amp/MC33172,pins.csv,MC33174DR2G: pad 13,
-op-amp/MC33172,limits.csv,absolute VCC,
-op-amp/MC33172,limits.csv,absolute VEE,
-op-amp/MC33172,limits.csv,over-supply,
-op-amp/MC33172,limits.csv,operating VCC,
-op-amp/MC33172,limits.csv,operating VEE,
-op-amp/MC33172,limits.csv,MC33174DR2G: over-supply,
-op-amp/MC33172,values.csv,supply_current,
-op-amp/MC33172,values.csv,counts_from,
-op-amp/MC33172,values.csv,MC33174DR2G: counts_from,
-op-amp/NCS333,source.csv,NCS2333DR2G,
-op-amp/NCS333,source.csv,NCV2333DR2G,
-op-amp/NCS333,values.csv,NCS2333DR2G: counts_from,
+op-amp/LMC6482,source.csv,LMC6482AIMX/NOPB,confirmed
+op-amp/LMC6482,source.csv,LMC6482AIM/NOPB,confirmed
+op-amp/LMC6482,pins.csv,pad 2,confirmed
+op-amp/LMC6482,pins.csv,pad 3,confirmed
+op-amp/LMC6482,pins.csv,pad 5,confirmed
+op-amp/LMC6482,pins.csv,pad 6,confirmed
+op-amp/LMC6482,limits.csv,over-supply,confirmed
+op-amp/LMC6482,values.csv,counts_from,confirmed
+op-amp/MC33172,pins.csv,pad 2,confirmed
+op-amp/MC33172,pins.csv,pad 3,confirmed
+op-amp/MC33172,pins.csv,pad 5,confirmed
+op-amp/MC33172,pins.csv,pad 6,confirmed
+op-amp/MC33172,pins.csv,MC33174DR2G: pad 9,confirmed
+op-amp/MC33172,pins.csv,MC33174DR2G: pad 10,confirmed
+op-amp/MC33172,pins.csv,MC33174DR2G: pad 12,confirmed
+op-amp/MC33172,pins.csv,MC33174DR2G: pad 13,confirmed
+op-amp/MC33172,limits.csv,absolute VCC,confirmed
+op-amp/MC33172,limits.csv,absolute VEE,confirmed
+op-amp/MC33172,limits.csv,over-supply,confirmed
+op-amp/MC33172,limits.csv,operating VCC,confirmed
+op-amp/MC33172,limits.csv,operating VEE,confirmed
+op-amp/MC33172,limits.csv,MC33174DR2G: over-supply,confirmed
+op-amp/MC33172,values.csv,supply_current,corrected
+op-amp/MC33172,values.csv,counts_from,confirmed
+op-amp/MC33172,values.csv,MC33174DR2G: counts_from,confirmed
+op-amp/NCS333,source.csv,NCS2333DR2G,confirmed
+op-amp/NCS333,source.csv,NCV2333DR2G,confirmed
+op-amp/NCS333,values.csv,NCS2333DR2G: counts_from,confirmed
 op-amp/OPA1678,pins.csv,pad 2,
 op-amp/OPA1678,pins.csv,pad 3,
 op-amp/OPA1678,pins.csv,pad 5,
@@ -1084,100 +1084,100 @@ ferrite-bead/BLM15,source.csv,BLM15KD300SN1D,
 ferrite-bead/BLM15,source.csv,BLM15KD121SN1D,
 ferrite-bead/BLM15,values.csv,amps_hot,
 ferrite-bead/BLM15,case.csv,lead_width,
-ferrite-bead/BLM21PG,source.csv,revision,
-ferrite-bead/BLM21PG,source.csv,BLM21PG600SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21PG220SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21PG220SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21PG300SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21PG300SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21PG600SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21PG121SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21PG121SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21PG331SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21PG331SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21SN300SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21SN300SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21SP700SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21SP700SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21SP111SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21SP111SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21SP181SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21SP181SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21SP331SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21SP331SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21SP471SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21SP471SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21SP601SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21SP601SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21SP102SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21SP102SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21RK121SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21RK121SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21RK221SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21RK221SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21RK471SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21RK471SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21RK601SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21RK601SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21RK102SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21RK102SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21BB050SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21BB050SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21BB600SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21BB600SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21BB750SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21BB750SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21BB121SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21BB121SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21BD121SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21BD121SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21BB151SZ1D,
-ferrite-bead/BLM21PG,source.csv,BLM21BB151SZ1B,
-ferrite-bead/BLM21PG,source.csv,BLM21BD151SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21BD151SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21BB201SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21BB201SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21BB221SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21BB221SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21BD221SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21BD221SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21BB331SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21BB331SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21BD331SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21BD331SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21BD421SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21BD421SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21BB471SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21BB471SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21BD471SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21BD471SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21BD601SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21BD601SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21BD751SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21BD751SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21BD102SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21BD102SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21BD152SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21BD152SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21BD182SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21BD182SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21BD222TN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21BD222TN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21AG121SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21AG121SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21AG151SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21AG151SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21AG221SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21AG221SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21AG331SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21AG331SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21AG471SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21AG471SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21AG601SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21AG601SN1B,
-ferrite-bead/BLM21PG,source.csv,BLM21AG102SN1D,
-ferrite-bead/BLM21PG,source.csv,BLM21AG102SN1B,
-ferrite-bead/BLM21PG,case.csv,lead_width,
+ferrite-bead/BLM21PG,source.csv,revision,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21PG600SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21PG220SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21PG220SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21PG300SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21PG300SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21PG600SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21PG121SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21PG121SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21PG331SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21PG331SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21SN300SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21SN300SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21SP700SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21SP700SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21SP111SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21SP111SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21SP181SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21SP181SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21SP331SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21SP331SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21SP471SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21SP471SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21SP601SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21SP601SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21SP102SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21SP102SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21RK121SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21RK121SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21RK221SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21RK221SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21RK471SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21RK471SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21RK601SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21RK601SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21RK102SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21RK102SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BB050SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BB050SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BB600SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BB600SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BB750SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BB750SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BB121SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BB121SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BD121SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BD121SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BB151SZ1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BB151SZ1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BD151SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BD151SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BB201SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BB201SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BB221SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BB221SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BD221SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BD221SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BB331SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BB331SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BD331SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BD331SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BD421SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BD421SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BB471SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BB471SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BD471SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BD471SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BD601SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BD601SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BD751SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BD751SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BD102SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BD102SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BD152SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BD152SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BD182SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BD182SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BD222TN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21BD222TN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21AG121SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21AG121SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21AG151SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21AG151SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21AG221SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21AG221SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21AG331SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21AG331SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21AG471SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21AG471SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21AG601SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21AG601SN1B,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21AG102SN1D,confirmed
+ferrite-bead/BLM21PG,source.csv,BLM21AG102SN1B,confirmed
+ferrite-bead/BLM21PG,case.csv,lead_width,confirmed
 ferrite-bead/BLM31PG,source.csv,revision,
 ferrite-bead/BLM31PG,source.csv,BLM31PG500SN1L,
 ferrite-bead/BLM31PG,source.csv,BLM31PG330SN1L,
@@ -1219,4 +1219,4 @@ ferrite-bead/GZ1608,source.csv,GZ1608U301TF,
 ferrite-bead/GZ1608,source.csv,GZ1608U471TF,
 ferrite-bead/GZ1608,source.csv,GZ1608U102TF,
 ferrite-bead/GZ1608,case.csv,lead_width,
-ferrite-bead/MPZ2012,case.csv,lead_width,
+ferrite-bead/MPZ2012,case.csv,lead_width,confirmed
