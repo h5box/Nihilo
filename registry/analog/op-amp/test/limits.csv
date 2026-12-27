@@ -37,7 +37,8 @@ Lmv321,junction,,,150C,4
 Lmv321,ambient,,-40C,125C,4
 # DBV-5
 Lmv321,theta-ja,,,206C/W,4
-Lmv321,esd-hbm,,,2.5kV,4
+# Rev. Y, August 2023: changed from 2500 V
+Lmv321,esd-hbm,,,2kV,5
 # LMV358, TI, SLOS263W (Rev. W), October 2014. Left out as for the LMV321.
 Lmv358,absolute,VCC,,5.5V,4
 Lmv358,absolute,INAP INBP,-0.2V,5.7V,4
@@ -49,7 +50,8 @@ Lmv358,junction,,,150C,4
 Lmv358,ambient,,-40C,125C,4
 # D-8
 Lmv358,theta-ja,,,97C/W,4
-Lmv358,esd-hbm,,,2.5kV,4
+# Rev. Y, August 2023: changed from 2500 V
+Lmv358,esd-hbm,,,2kV,5
 # MCP6001, DS20001733L (Rev. L), 2020. Voltages relative to VSS. No recommended output current; the swing is tested with 10 kOhm.
 Mcp6001,absolute,VCC,,7.0V,3
 # with at most 2 mA of input current
@@ -86,7 +88,7 @@ Mcp6002,ambient,,-40C,85C,4
 # typical, SOIC-8
 Mcp6002,theta-ja,,,163C/W,4
 Mcp6002,esd-hbm,,,4kV,3
-# NE5532, TI, SLOS075I (Rev. I), April 2009. Voltages relative to the midpoint of VCC+ and VCC-: 44 V in total. The output voltage is not rated, no ESD value. No output current with a guaranteed voltage: the swing is tested with 600 Ohm; short circuit at least 10 mA (page 3).
+# NE5532, TI, SLOS075I (Rev. I), April 2009. Voltages relative to the midpoint of VCC+ and VCC-: 44 V in total. The output voltage is not rated. No output current with a guaranteed voltage: the swing is tested with 600 Ohm; short circuit at least 10 mA (page 3).
 Ne5532,absolute,VCC,,22V,2
 Ne5532,absolute,VEE,-22V,,2
 # the voltage at the output is not rated: these are the limits of the supplies, between which it stays
@@ -102,7 +104,7 @@ Ne5532,junction,,,150C,2
 Ne5532,ambient,,0C,70C,3
 # D-8
 Ne5532,theta-ja,,,97C/W,2
-# OP07C, TI, SLOS099F (Rev. F), January 2014. Voltages relative to the midpoint of VCC+ and VCC-: 44 V in total. The output voltage is not rated, no ESD value, no output current (the swing is tested with 1 kOhm and more).
+# OP07C, TI, SLOS099F (Rev. F), January 2014. Voltages relative to the midpoint of VCC+ and VCC-: 44 V in total. The output voltage is not rated, no output current (the swing is tested with 1 kOhm and more).
 Op07c,absolute,VCC,,22V,3
 Op07c,absolute,VEE,-22V,,3
 # 22 V; and by note 4 never more than the supply or 15 V, whichever is less
@@ -189,5 +191,7 @@ Tlv9062,theta-ja,,,157.6C/W,13
 Tlv9062,esd-hbm,,,4kV,12
 # what the documents do not say
 Tl072,junction,,,,-
-Ne5532,esd-hbm,,,,-
-Op07c,esd-hbm,,,,-
+# Rev. K, December 2025
+Ne5532,esd-hbm,,,1kV,3
+# Rev. H, March 2023
+Op07c,esd-hbm,,,1kV,4

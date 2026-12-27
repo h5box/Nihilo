@@ -135,6 +135,8 @@ Drv8313,max,nCOMPO nFAULT,,5mA,5
 Drv8313,operating,COMPN COMPP,0V,5V,5
 Drv8313,operating,EN1 EN2 EN3 IN1 IN2 IN3 nRESET nSLEEP,-,5.25V,5
 Drv8313,operating,V3P3OUT,3.1V,3.52V,5
+# SLVSBA5D, a later revision
+Drv8313,esd-hbm,,,3kV,4
 # Drv8316c: recommended maximum peak output winding current; no continuous value
 # Drv8316c: regulator output; electrical characteristics
 # Drv8316c: SDO: open drain pullup -0.1 to 5.5 V; push-pull 2.2 to 5.5 V

@@ -20,3 +20,5 @@ Tps3823_33,watts,,,0.437W,4
 Tps3823_33,absolute,MR,-0.3V,,4
 Tps3823_33,absolute,RESET,-0.3V,,4
 Tps3823_33,absolute,WDI,-0.3V,,4
+# SLVS165O, a later revision, page 5
+Tps3823_33,esd-hbm,,,2kV,5
