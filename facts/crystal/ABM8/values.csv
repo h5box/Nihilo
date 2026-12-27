@@ -1,0 +1,14 @@
+part,item,least,typical,most,unit,condition,page
+ABM8-16.000MHZ-B2-T,frequency,-,16.000,-,MHz,-,1
+ABM8-25.000MHZ-B2-T,frequency,-,25.000,-,MHz,-,1
+all,load,-,18.0,-,pF,-,1
+all,tolerance,-20,-,20,ppm,-,1
+all,stability,-50,-,50,ppm,-,1
+all,aging,-2,-,2,ppm,-,1
+ABM8-16.000MHZ-B2-T,esr,-,-,70,ohm,-,1
+ABM8-25.000MHZ-B2-T,esr,-,-,50,ohm,-,1
+all,shunt,-,-,3.0,pF,-,1
+all,drive,-,10,100,uW,-,1
+all,turnover,-,-,-,-,-,-
+all,parabola,-,-,-,-,-,-
+all,capacitors,-,-,-,-,-,-

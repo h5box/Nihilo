@@ -1,0 +1,5 @@
+part,what,pin,low,high,page
+all,volts,,-,12V,4
+all,amps,,-,-,-
+all,peak-amps,,-,0.75A,4
+all,ambient,,-,-,-

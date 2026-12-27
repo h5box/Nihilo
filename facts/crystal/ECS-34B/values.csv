@@ -1,0 +1,12 @@
+item,least,typical,most,unit,condition,page
+frequency,-,32.768,-,kHz,-,1
+load,-,12.5,-,pF,-,1
+tolerance,-20,-,20,ppm,-,1
+stability,-,-,-,-,-,-
+aging,-,-,3,ppm,-,1
+esr,-,-,70,kohm,-,1
+shunt,-,1.05,-,pF,-,1
+drive,-,0.1,1.0,uW,-,1
+turnover,20,25,30,C,-,1
+parabola,0.028,0.034,0.040,ppm,-,1
+capacitors,-,-,-,-,-,-

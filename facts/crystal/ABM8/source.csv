@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Abracon,,,,,1
+title,CERAMIC SMD CRYSTAL ABM8,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,07-29-20,,,,,1
+address,https://abracon.com/Resonators/ABM8.pdf,,,,,-
+sha256,564ac331d8bf38b4ae1222444b0d9cfea3a6ba29148a8be906b2e0ffe40471d8,,,,,-
+pages,2,,,,,-
+number,ABM8-16.000MHZ-B2-T,SMD-3225-4,-20C..70C,reel 1000,-,1
+number,ABM8-25.000MHZ-B2-T,SMD-3225-4,-20C..70C,reel 1000,frequency=25.000MHz,1

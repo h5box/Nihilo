@@ -1,0 +1,69 @@
+item,value,case,ambient,packing,differs,page
+maker,Pololu,,,,,1
+title,Micro Metal Gearmotors,,,,,1
+document,-,,,,,-
+revision,6.2,,,,,1
+date,February 2026,,,,,1
+address,https://www.pololu.com/file/0J1487/pololu-micro-metal-gearmotors-rev-6-2.pdf,,,,,-
+sha256,fb949beb58a92c4dff4d6e1849c8989761ddabe3a3224075755ad71561520ed0,,,,,-
+pages,66,,,,,-
+number,5210,ENC-BACK,-,-,-,4
+number,5212,ENC-BACK,-,-,gear_ratio=51.4462,4
+number,5216,ENC-BACK,-,-,gear_ratio=100.3700,4
+number,5204,ENC-BACK,-,-,gear_ratio=4.995,4
+number,5206,ENC-BACK,-,-,gear_ratio=9.9615,4
+number,5208,ENC-BACK,-,-,gear_ratio=15.2488,4
+number,5214,ENC-BACK,-,-,gear_ratio=75.8126,4
+number,5218,ENC-BACK,-,-,gear_ratio=150.5828,4
+number,5220,ENC-BACK,-,-,gear_ratio=210.5906,4
+number,5222,ENC-BACK,-,-,gear_ratio=248.9792,4
+number,5224,ENC-BACK,-,-,gear_ratio=297.9238,4
+number,5226,ENC-BACK,-,-,gear_ratio=379.17,4
+number,5100,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=4.995; LP 6V,4
+number,5102,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=9.9615; LP 6V,4
+number,5104,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=15.2488; LP 6V,4
+number,5106,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=29.8609; LP 6V,4
+number,5108,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=51.4462; LP 6V,4
+number,5110,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=75.8126; LP 6V,4
+number,5112,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=100.3700; LP 6V,4
+number,5114,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=150.5828; LP 6V,4
+number,5116,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=210.5906; LP 6V,4
+number,5118,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=248.9792; LP 6V,4
+number,5120,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=297.9238; LP 6V,4
+number,5122,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=379.17; LP 6V,4
+number,5126,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=4.995; MP 6V,4
+number,5128,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=9.9615; MP 6V,4
+number,5130,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=15.2488; MP 6V,4
+number,5132,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=29.8609; MP 6V,4
+number,5134,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=51.4462; MP 6V,4
+number,5136,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=75.8126; MP 6V,4
+number,5138,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=100.3700; MP 6V,4
+number,5140,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=150.5828; MP 6V,4
+number,5142,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=210.5906; MP 6V,4
+number,5144,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=248.9792; MP 6V,4
+number,5146,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=297.9238; MP 6V,4
+number,5148,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=379.17; MP 6V,4
+number,5152,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=4.995; HP 6V,4
+number,5154,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=9.9615; HP 6V,4
+number,5156,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=15.2488; HP 6V,4
+number,5158,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=29.8609; HP 6V,4
+number,5160,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=51.4462; HP 6V,4
+number,5162,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=75.8126; HP 6V,4
+number,5164,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=100.3700; HP 6V,4
+number,5166,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=150.5828; HP 6V,4
+number,5168,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=210.5906; HP 6V,4
+number,5170,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=248.9792; HP 6V,4
+number,5172,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=297.9238; HP 6V,4
+number,5174,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=379.17; HP 6V,4
+number,5178,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=4.995; HPCB 6V,4
+number,5180,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=9.9615; HPCB 6V,4
+number,5182,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=15.2488; HPCB 6V,4
+number,5184,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=29.8609; HPCB 6V,4
+number,5186,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=51.4462; HPCB 6V,4
+number,5188,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=75.8126; HPCB 6V,4
+number,5190,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=100.3700; HPCB 6V,4
+number,5192,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=150.5828; HPCB 6V,4
+number,5194,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=210.5906; HPCB 6V,4
+number,5196,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=248.9792; HPCB 6V,4
+number,5198,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=297.9238; HPCB 6V,4
+number,5200,ENC-BACK,-,-,nominal_voltage=6V gear_ratio=379.17; HPCB 6V,4

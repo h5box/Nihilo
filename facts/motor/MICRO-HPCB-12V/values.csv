@@ -1,0 +1,31 @@
+part,item,least,typical,most,unit,condition,page
+all,nominal_voltage,-,12,-,V,-,4
+5210,free_speed,-,1100,-,rpm,-; ±20%,4
+5212,free_speed,-,650,-,rpm,-; ±20%,4
+5216,free_speed,-,330,-,rpm,-; ±20%,4
+all,free_current,-,80,-,mA,-; ±50%,4
+all,rated_torque,-,-,-,-,-,-
+all,rated_speed,-,-,-,-,-,-
+all,rated_current,-,-,-,-,-,-
+5210,stall_torque,-,0.39,-,kgcm,-; extrapolated (3.9 kg*mm),4
+5212,stall_torque,-,0.67,-,kgcm,-; extrapolated (6.7 kg*mm),4
+5216,stall_torque,-,1.3,-,kgcm,-; extrapolated (13 kg*mm),4
+all,stall_current,-,0.75,-,A,-; extrapolated,4
+all,torque_most,-,-,-,-,-,-
+all,resistance,-,-,-,-,-,-
+all,inductance,-,-,-,-,-,-
+all,torque_constant,-,-,-,-,-,-
+all,speed_constant,-,-,-,-,-,-
+all,rotor_inertia,-,-,-,-,-,-
+5210,gear_ratio,-,29.8609,-,x,-; 30:1 nominal (31*33*35*34)/(16*14*13*14),3
+5212,gear_ratio,-,51.4462,-,x,-; 50:1 nominal (32*33*35*38)/(15*14*13*10),3
+5216,gear_ratio,-,100.3700,-,x,-; 100:1 nominal (35*37*35*38)/(12*11*13*10),3
+all,gear_efficiency,-,-,-,-,-,-
+all,encoder_pulses,-,3,-,x,-; 12 CPR / 4 (6-pole disc both edges of both channels),2
+all,encoder_supply,2.7,-,18,V,-,2
+all,start_voltage,-,-,-,-,-,-
+all,mass,-,-,-,-,-,-
+all,diameter,-,-,-,-,-,-
+all,length,-,-,32.5,mm,-; OL max incl encoder (drawing 9+15+8),5
+all,shaft_diameter,-,3.0,-,mm,-; D-shaft (2.5 mm across flat),5
+all,shaft_length,-,10,-,mm,-; from gearbox front face (bushing 0.7 mm),5

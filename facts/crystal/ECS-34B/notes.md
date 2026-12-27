@@ -1,0 +1,8 @@
+- Series datasheet `ECX-31B` has no printed document number or full date, only `Rev.2022` (PDF metadata CreationDate 2022-07-08; server Last-Modified 2026-07-09).
+- Only `ECS-.327-12.5-34B-TR` is printed in full (Part Numbering Guide example); 6/7/9 pF, `-C` (±10 ppm), and `TR9` (9K/Reel) appear only as key options.
+- Pad Connections table names pad 1 `In/Out` and pad 2 `Out/In` (written `X1`/`X2` per `forms.md`); bottom view shows a `C0.3` chamfer on the left pad without printed pad numbers.
+- `Frequency Tolerance` is `± 20 *` ppm (`*Contact ECS for availability`) under MAX `@ +25°C`, entered as `-20`/`20` ppm; `Aging (First Year)` is `±3` ppm under MAX `@ +25°C ±3°C`, entered as `most=3` per §1.4.
+- `Temperature Coefficient` is printed `-0.028` / `-0.034` / `-0.040` ppm/°C² (MIN/TYP/MAX); `parabola` records the positive fall `0.028`/`0.034`/`0.040` ppm.
+- Temperature `stability` is not printed (only `Turnover Temperature` and `Temperature Coefficient`); `Storage Temperature` is `-55` to `+125 °C` and `Insulation Resistance` is `500M Ω` min `@ 100V DC`.
+- Bottom view prints `(2.4)` mm pad-center distance across (no `case.csv` field; `pitch` left `-`) and `0.1` mm edge margins; `Figure 2` land pattern prints `1.1`/`1.4`/`1.1`/`1.9` mm without printing `land_centres` or `land_outer`, and leaves the grey middle gap unlabeled.
+- Page 2 gives pocket tape dimensions, solder profile (`+260°C Max 10 sec Max`, `2 Cycles Max`, `MSL 1, Lead Finish Au`), and a reflow profile (also numbered `Figure 1)`).

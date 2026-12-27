@@ -1,0 +1,8 @@
+- Primary PDF is txccrystal.com Rev. 1.09 (3 pp., no date or doc number printed); txccorp.com serves a separate 1-page Rev. A (2023.10.12) "common spec" sheet without ordering codes and with different specs (8-80 MHz, -40..105 C, DL 300 uW max, no C0, different ESR and bottom-pad tolerances).
+- Listed parts decode via p.2 Ordering Information (`A`=±30 ppm at 25 C, `A`=±30 ppm over -20..70 C, `J`=18 pF, `T`=Tape & Reel); `7M-20.000MAHE-T` is also listed in source.csv as the full part number printed in the p.2 example.
+- No reel quantity is printed (p.3 shows tape and reel dimensions only), so `packing` is `-`.
+- Fundamental ESR table on p.1 overlaps at 12 MHz (`10 ~ 12 MHz`: 150 ohm Max. vs `12 ~ 16 MHz`: 80 ohm Max.); `7M-12.000MAAJ-T` uses 150 ohm per rule 6(d) (first printed line).
+- Aging on p.1 prints `±3ppm Max.` (at 25 C ± 3 C, first year), entered as `most=3 ppm` per rule 4; Note [1] offers a ±1 ppm low-aging grade.
+- Storage temperature `TSTR` on p.1 is `-40 C ~ +85 C`, narrower than the `-40 C ~ +125 C` operating range option (code `K`).
+- Pads 2 and 4 are tied to `GND` (p.2 Top View Crystal Connection); pads 1 and 3 are the crystal (`X1`, `X2`), with a chamfered inner corner on pad 1.
+- `case.csv` takes the 3.20 mm side as `across` and 2.50 mm as `along` (`span` = `body_across`, `span_along` = `-`); bottom-view pad gaps (1.2 mm across, 0.7 mm along) and vertical land gap (0.5 mm) have no dedicated rows, and pitch, pad sizes, `land_outer`, and `land_centres` are not printed.
