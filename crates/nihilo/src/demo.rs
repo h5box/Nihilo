@@ -646,7 +646,7 @@ mod tests {
             let s = Setup::of(&d, &tried).unwrap();
             ["temperature", "humidity", "volts"].map(|name| s.knobs.iter().find(|k| k.name == name).unwrap().tried)
         };
-        assert_eq!(of(&[]), [(23.0, 50.0), (0.45, 0.45), (0.0, 5.0)]);
+        assert_eq!(of(&[]), [(23.0, 50.0), (0.15, 0.95), (0.0, 5.0)]);
         // It is 50 degrees in one scenario only, and there it is the air.
         assert!(of(&["left-alone"])[0].1 < 50.0);
     }

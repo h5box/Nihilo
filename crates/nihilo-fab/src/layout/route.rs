@@ -2,6 +2,7 @@
 
 pub(crate) mod apart;
 mod blame;
+mod double;
 mod draw;
 mod ground;
 mod lines;
@@ -24,6 +25,7 @@ use super::crew::news;
 use super::demands::Most;
 use super::pairs;
 use super::pour::fill;
+pub(super) use double::drawn_once;
 use missing::{missing, short_cuts};
 use negotiate::Router;
 use nihilo_geom::Point;
@@ -145,6 +147,7 @@ fn once(d: &Design, placements: Vec<Placement>, care: &Care, slowness: u32, thor
     let pours = fills.into_iter().filter(|f| !f.polygons.is_empty());
     l.pours = pours.map(|f| Pour { net: f.net, layer: f.layer, polygons: f.polygons }).collect();
     split.close(&scene, &mut l);
+    drawn_once(&mut l.tracks);
     l
 }
 
