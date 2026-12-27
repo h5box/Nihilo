@@ -101,7 +101,12 @@ comes("same", edit(fw, "poked\" nonsense \"", "poked"))
 text = hw.read_text().replace("touch: Button", "tap: Button").replace("press touch", "press tap").replace("mcu.in(touch)", "mcu.in(key)")
 hw.write_text(text)
 fw.write_text(fw.read_text().replace("BOARD_TOUCH", "BOARD_KEY"))
-number = looks.wait("changed")["round"]
+# Two files are two rounds where somebody looks between them.
+seen = set()
+while len(seen) < 2:
+    changed = looks.wait("changed", 20)
+    seen |= set(changed["files"])
+number = changed["round"]
 while (check := looks.wait("check", 120))["round"] != number or not check["ok"]:
     pass
 new = looks.wait("new", 120)
@@ -146,7 +151,7 @@ if len(sys.argv) > 3:
     drawn = looks.ask(do="page")
     assert set(drawn["page"]) == {"about", "words", "scene", "what", "own", "found"}, drawn["page"].keys()
     assert drawn["page"]["about"] == some["page"]["about"] and drawn["page"]["about"]["name"] == "lever-tip" and "connect-src ws://127.0.0.1:" in text
-    assert drawn["page"]["scene"]["models"][0]["routed"] and drawn["page"]["what"]["tried"]
+    assert drawn["page"]["scene"]["models"][0]["routed"] and any(t.get("tried") for t in drawn["page"]["what"]["things"])
     request = urllib.request.Request(own + "module", headers={"Origin": "null"})
     with urllib.request.urlopen(request) as module:
         assert module.headers["Content-Type"] == "application/wasm" and module.headers["Access-Control-Allow-Origin"] == "null"
