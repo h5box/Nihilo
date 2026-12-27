@@ -844,6 +844,13 @@ fn a_line_that_was_let_go_is_pulled_at_once() {
     packages_are_as_in_full(&[("encoder/magnetic", &["tells-the-angle"]), ("imu/six-axis", &["another-clock"])]);
 }
 
+/// Two supplies that somebody turns on are there after some 20 ns. Steps of 1 us saw them come one after the other, and a sensor that measures how fast
+/// its supply comes told another number.
+#[test]
+fn supplies_come_as_fast_as_in_full() {
+    packages_are_as_in_full(&[("logic/translator", &["levels"])]);
+}
+
 /// Converters that go by the mean of their pulses. What a model reads at its coil when a pulse begins says how large that is. With a
 /// capacitor beside the upper resistor of the divider FB falls before its share of the output does, and the network at COMP takes a
 /// hundred microseconds though it is some pF. And one that rests between two looks still sees that its input slides, takes what its
