@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,CSD19535KTT 100V N-Channel NexFET™ Power MOSFET,,,,,1
+document,SLPS539C,,,,,1
+revision,C,,,,,1
+date,MAY 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/csd19535ktt.pdf,,,,,-
+sha256,6db925ee6ddba9be51e7de401c7ab943c36a7354ea686a1c6eb31d76e21d7006,,,,,-
+pages,16,,,,,-
+number,CSD19535KTT,D2PAK,-55C..175C,reel 500,-,9
+number,CSD19535KTTT,D2PAK,-55C..175C,reel 50,-,9

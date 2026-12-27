@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"UCC27289 3-A 120-V Half-Bridge Driver with 8-V UVLO and Negative Voltage Handling",,,,,1
+document,SLUSDU4A,,,,,1
+revision,A,,,,,1
+date,DECEMBER 2020 – REVISED MAY 2022,,,,,1
+address,https://www.ti.com/lit/ds/symlink/ucc27289.pdf,,,,,-
+sha256,d6570a9e72f027e84ee0821cf13fdb7b37d67d48c5a6954927b791ee61d03854,,,,,-
+pages,39,,,,,-
+number,UCC27289DRCR,VSON-10,-40C..125C,reel 3000,-,27

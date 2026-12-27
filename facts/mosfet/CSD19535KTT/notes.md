@@ -1,0 +1,8 @@
+- `amps` and `watts` in `limits.csv` are `-` because Absolute Maximum Ratings (page 1) gives continuous drain current and power dissipation only at TC = 25 C (197 A silicon limited, 200 A package limited, 300 W), not at TA = 25 C.
+- `RthetaJA` (62 C/W max, page 3) specifies no PCB copper area or board type.
+- Pin 2 (Drain) is shown as a trimmed stub lead (1.75 mm max) connected internally to exposed thermal pad 4 (Note 3, page 13) and has no pad on the PCB land pattern (page 14); `pins.csv` lists the 3 board pads (1, 3, EP) and `case.csv` has `pads=3`.
+- On page 13 (KTT0002A), the distance between pins 1 and 3 is labeled `2X 5.08` (likely a drafting typo for `5.08`, matching the `5.08` pad spacing on page 14).
+- `body_across` (9.05-9.25 mm) is the plastic body excluding the protruding metal tab (`tab_length` 1.17-1.40 mm); `lead_width` (0.77-0.90 mm) is the foot width, while the wider lead shoulder is 1.23-1.36 mm.
+- On page 14, pad centers are dimensioned from `PKG CL` as `(6.9)` mm to pads 1/3 and `(3.4)` mm to pad 4, so `land_centres` is `-`.
+- `CSD19535KTT.B` and `CSD19535KTTT.B` from the Package Option Addendum (page 9) are omitted per the TI `.B` plating rule.
+- The datasheet body is dated May 2025 (SLPS539C), while the appended addendum is dated 7-Nov-2025 and the KTT0002A drawing is 4222117/D 08/2025.

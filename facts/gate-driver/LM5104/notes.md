@@ -1,0 +1,8 @@
+- LM5104M/NOPB (SOIC-8, same case as LM5104MX/NOPB) is marked Obsolete with no packing quantity in the addendum (p. 17); WSON-10 (DPR) variants are excluded as a different case.
+- In Table 6.5 (p. 5), VIL has MIN 0.8 V / TYP 1.8 V and VIH has TYP 1.8 V / MAX 2.2 V and both are named "Threshold", so they are recorded as input_fall/input_rise rather than input_low/input_high.
+- In Table 6.5 (p. 5), IDD and IHB list test condition "LI = HI = 0 V" even though LM5104 has only a single IN pin.
+- Section 7.3.1 (p. 10) says RT is current-limited to 1 mA and gives dead time 90 ns to 200 ns for 5 kΩ to 100 kΩ, contradicting Table 6.5 (p. 5) IRT = 0.75/1.5/2.25 mA; Table 6.5 also gives TD2 = 140/200/270 ns at RT = 100 kΩ (only TD1, first line, is entered).
+- Table 6.6 (p. 6) also gives tR, tF = 0.6 µs (3 V to 9 V) at CL = 0.1 µF (only CL = 1000 pF is entered); turn-on propagation delay is shown only as curves (Figs. 13, 14, 17).
+- Absolute max ratings (p. 4) also bound VHB to VHS low at -0.3 V and HO low at VHS - 0.3 V (over-supply stores only high ends). Recommended HS slew rate is < 50 V/ns (p. 4).
+- On p. 12, eq. (4) uses 100 kHz while section 8.2.1 lists Fsw = 200 kHz, and eq. (7) derives VHBL = 6.7 V from VHBR max minus VHBH typ (not a specification table row, so boot_lockout_fall is -).
+- Package drawing D0008A (p. 24) notes controlling dimensions are in inches; millimeter equivalents are copied as printed. ambient in limits.csv comes from addendum Op temp (p. 17).

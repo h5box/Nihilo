@@ -1,0 +1,8 @@
+- Title and features on page 1 say "8-V UVLO", whereas table 6.5 (page 5) and text (pages 13, 24) give VDD rising UVLO 6.5/7.0/7.8 V (falling 5.7/6.5/7.3 V).
+- HBM ESD on page 4 is +/-2000 V overall, but footnote (2) limits pins HS, HB and HO to 500 V HBM; 500 V is recorded in limits.csv as the lowest value.
+- Transients < 100 ns extend absolute minimums to -2 V on LO, VHS - 2 V on HO (DC: VHS - 0.3 V), and -14 V on HS (recommended HS: -12 V < 100 ns); HB-HS absolute min is -0.3 V.
+- Only DRC order number UCC27289DRCR is listed (UCC27289DRCR.A skipped as lead-finish variant); D and DRM packages are excluded as different cases.
+- Page 27 Op temp is -40 to 125 C, while page 4 specifies operating junction temperature TJ from -40 to 140 C.
+- Output pull-up and pull-down resistances are not tabulated (only VLOH/VHOH at -100 mA and VLOL/VHOL at 100 mA); page 18 quotes ~4 ohm as an average of max pull-up and pull-down combined.
+- The datasheet has no interlock or built-in dead time; overlapping HI/LI inputs cause shoot-through.
+- DRC0010J land pattern thermal pad (page 31) is (2.4) mm long in the main body, with two tie-bar tabs extending to (3.4) mm overall.

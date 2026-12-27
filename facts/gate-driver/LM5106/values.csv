@@ -1,0 +1,45 @@
+item,least,typical,most,unit,condition,page
+outputs,-,2,-,x,-,1
+arrangement,-,half-bridge,-,-,-,1
+control,-,one,-,-,-,1
+inverted,-,low,-,-,-,11
+interlock,-,no,-,-,-,-
+dead_time,-,510,-,ns,rdt=100kohm,6
+source_current,-,1.2,-,A,-,5
+sink_current,-,1.8,-,A,-,5
+pullup_ohms,-,-,-,-,-,-
+pulldown_ohms,-,-,-,-,-,-
+rise_time,-,15,-,ns,cl=1000pF,6
+fall_time,-,10,-,ns,cl=1000pF,6
+delay_on,450,570,690,ns,; rdt=100kohm,6
+delay_off,-,32,56,ns,-,6
+delay_match,-,50,-,ns,; rdt=100kohm,6
+boot_lockout_rise,5.9,6.6,7.3,V,-,5
+boot_lockout_fall,-,-,-,-,-,-
+boot_lockout_hysteresis,-,0.4,-,V,-,5
+boot_operating,8,-,14,V,-,4
+supply_current,-,0.34,0.6,mA,; IN=EN=0V RDT=100kohm,5
+boot_current,-,0.06,0.2,mA,; IN=EN=0V RDT=100kohm,5
+boot_diode,-,yes,-,-,-,11
+boot_diode_voltage,-,-,-,-,-,-
+input_high,-,-,-,-,-,-
+input_low,-,-,-,-,-,-
+input_rise,-,1.8,2.2,V,pin=IN/EN vcc=12V,5
+input_fall,0.8,1.8,-,V,pin=IN/EN vcc=12V,5
+input_ohms,100,200,500,kohm,pin=IN/EN,5
+input_pull,-,down,-,-,pin=IN/EN,5
+input_current,-,-,-,-,-,-
+lockout_rise,6.2,6.9,7.6,V,-,5
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,0.5,-,V,-,5
+theta_jb,-,54.4,-,C/W,-,5
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,HS,-,-,pin=HB,4
+counts_from,-,HB,-,-,pin=HO,4
+counts_from,-,VDD,-,-,pin=EN,4
+counts_from,-,VDD,-,-,pin=IN,4
+counts_from,-,VDD,-,-,pin=LO,4

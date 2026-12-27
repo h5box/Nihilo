@@ -1,0 +1,8 @@
+- `control` is `-`: single-channel low-side driver has one output (`OUT`) and one signal input (`IN+`), plus `EN` (pulled up internally, may float).
+- `IN+` thresholds are printed in `%VDD` (p.6) and written as `xVCC` (`55% VDD` = `0.55 xVCC`); `EN` thresholds are fixed voltages independent of VDD.
+- Contradictions in SLUSB33A: propagation delay is 17 ns typ on p.1/7/16/20 (`tD1` = 6/17/25 ns) vs 13 ns typ on p.13 text and Table 2; Table 2 also states `VIN_H = 70% VDD, VIN_L = 30% VDD` vs 55%/39% on p.6.
+- `pullup_ohms` and `pulldown_ohms` use the first printed line (`VDD = 12 V`, `IOUT = ±10 mA`); `ROH` is the P-channel DC resistance only (text p.16 notes effective hybrid pull-up resistance is about `1.4 x ROL`).
+- `OUT` absolute max current is 0.3 A continuous (`IOUT_DC`) and 4 A pulsed for 0.5 us (`IOUT_pulsed`, p.5); `OUT` is `passive` per gate-driver rules so no `max` line is entered.
+- `supply_current` is `most 1 mA` from section 12.4 text (p.24: "less than 1 mA"); `IDD(off)` on p.6 (51/85/123 uA IN+ high, 51/70/103 uA IN+ low) is startup current below UVLO at `VDD = 3.4 V`, and Fig. 7 (p.10) is a curve only.
+- `lockout_rise` uses `-40 C..140 C` for least/most (3.80 V, 4.67 V) and 25 C for typical (4.20 V); `RthetaJC(top)` is 85.8 C/W (p.5), no bottom value.
+- Package Option Addendum (p.26) is dated 7-Oct-2025 (`.A` and `G4` plating variants omitted); `DBV0005A` drawings (p.30-31) are revision K, 08/2024; `ambient` -40 C..140 C matches p.6 header and p.26 table.

@@ -1,0 +1,8 @@
+- The Absolute Maximum Ratings table header on page 1 prints `T_A = 25°C`, yet `P_D` (250 W) equals `(175 - 25) / 0.6 °C/W` (using `R_θJC`, so `T_C = 25°C`) and `I_D` (200 A package-limited, 136 A silicon-limited at `T_C = 25°C`, 98 A at `T_C = 100°C`) and Fig. 4-12 are case-temperature ratings. Left `amps` and `watts` as `-` and recorded 136 A / 200 A under `case_amps` / `case_amps_package`.
+- The package option addendum on page 9 lists `CSD19532KTT.B` and `CSD19532KTTT.B`; both are omitted per the TI `.B` plating rule.
+- On KTT0002A (page 13), pin 2 (Drain) is a short cut stub (1.75 mm max) connected internally to the exposed thermal pad (numbered 4). Page 9 lists 2 pins and page 14's land pattern has only pads 1, 3, and 4 (no land for pin 2), so `pins.csv` lists 1, 3, EP and `pads` is 3.
+- Page 13 prints `2X 5.08` between pins 1 and 3 (a drawing label quirk; page 14 prints `(5.08)` between pads 1 and 3). `lead_width` uses the foot width (`0.77..0.90` mm), not the wider shoulder (`1.23..1.36` mm).
+- The rear metal tab extends `1.17..1.40` mm past the plastic body (`1.22..1.32` mm thick); `land_centres` is not printed directly (page 14 gives `(6.9)` and `(3.4)` from the package centerline).
+- `on_ohms_hot` is `-` because the `T_C = 125°C` data appears only in curves (Figs. 4-7 and 4-8), not in a table.
+- No continuous body diode current rating (`diode_current`) or ESD voltage rating is given; page 7 carries a general ESD caution and no gate protection diode is shown.
+- Addendum page 9 is dated `7-Nov-2025` and package drawing page 13 is `4222117/D 08/2025`, while the datasheet header is `SLPS553A – OCTOBER 2015 – REVISED JUNE 2025`.
