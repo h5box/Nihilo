@@ -116,6 +116,8 @@ them by up to three times what its maker calls usual, one degree a second:
   frame.json has 182 screws, and 63 are for the shells. Two are left out, and 20 would come out again when a shell goes on: 223 remain, those of
   [the shopping list](../../plan/duck/buy/purchases.md) without these 20. The two M3 x 8 in front in the head have
   cylinder heads, for their recess is 5.5 mm wide and a low head 5.7.
+- How far each servo is turned when its disc is screwed on. The board takes the middle of each servo to be where `angle` in [board/hw/main.nhl](board/hw/main.nhl) says, and no step tells how hands
+  get it there.
 - What comes `tilted` on the bench (keel, gate, belly and back, past the legs that are turned aside) is only looked at in its place.
 - The air of 0.5 mm behind the idle disc of a servo in the assemblies with screws is an estimate.
 - The joints' 4.9 rad/s are the fastest that the servo's package lets its inner goal move, 3 Nm its stall torque.

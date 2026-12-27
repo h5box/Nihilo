@@ -421,6 +421,8 @@ assembly Head {
 // lengths of the cables come from plan/duck/inside and plan/duck/skin.
 assembly TrunkBottomReady {
     put TrunkBottom
+    // The numbers are those that the board asks for, board/hw/main.nhl; a servo comes as number 1.
+    do "Before any servo goes in, give each its number, with one servo at a time on the adapter, and write it on its case. Left leg: 1 turns the hip, 2 rolls it, 3 swings it, 4 knee, 5 ankle. Right leg: 6 to 10 in the same order. 11 neck, 12 nods the head, 13 turns it, 14 rolls it."
     put InsertM3 as below at -10mm -10mm -88.75mm, -10mm 10mm -88.75mm, 10mm -10mm -88.75mm, 10mm 10mm -88.75mm from back z pressed 0.15mm
     put InsertM3 as above at 24.28mm -7mm -20.1mm, 24.28mm 7mm -20.1mm along back z from z pressed 0.15mm
 }
@@ -448,7 +450,7 @@ assembly GateReady {
 
 assembly LeftShankBench {
     put AnkleServo as servo at -28.48mm 99.35mm -121.81mm turn z 180deg turn x -90deg turn y 47.71deg
-    do "Plug the cable of 110 mm into the servo. It is the last one of the leg, so its second plug stays free." at servo
+    do "This is servo 5. Plug the cable of 110 mm into it. It is the last one of the leg, so its second plug stays free." at servo
     put SpacerReady as spacer at -166.164mm -0.2mm 53.454mm turn y -42.284deg from z glued
     put KneeToAnkleLeftSheet at -166.164mm -0.1mm 53.454mm turn y -42.284deg from y glued
     put KneeToAnkleRightSheet at -166.164mm -0.1mm 53.454mm turn y -42.284deg from back y pressed 0.15mm
@@ -458,7 +460,7 @@ assembly LeftShankBench {
 
 assembly LeftThighBench {
     put KneeServo as servo at -81.4mm 99.45mm -63.63mm turn z 180deg turn x -90deg turn y 126.09deg
-    do "Plug two cables into the servo: 110 mm to the ankle, and the one that goes up to the hip, 120 mm." at servo
+    do "This is servo 4. Plug two cables into it: 110 mm to the ankle, and the one that goes up to the hip, 120 mm." at servo
     put SpacerReady as spacer at 62.548mm -0.1mm 106.537mm turn y 36.093deg from z glued
     put KneeToAnkleLeftSheet at 62.548mm 0mm 106.537mm turn y 36.093deg from y glued
     put KneeToAnkleRightSheet at 62.548mm 0mm 106.537mm turn y 36.093deg from back y pressed 0.15mm
@@ -491,7 +493,7 @@ assembly LeftLeg {
     put CapScrew as cap-screw-ankle-outer at -28.48mm 117mm -121.81mm along back y from y pressed 0.2mm
     put SkinDiscAnkleOuterLeft from y pressed 0.3mm
     put HipServoLeft as hip at -35.06mm 99.55mm -0.07mm turn x -90deg from 0.589 0 0.808 pressed 0.3mm
-    do "Plug two cables into the hip servo: the one from the knee, and the long one of 330 mm that goes to the board." at hip
+    do "This is servo 3. Plug two cables into it: the one from the knee, and the long one of 330 mm that goes to the board." at hip
     screws hip-left "M3" 5mm button in thigh.KneeToAnkleLeftSheet.disc
     screws hip-right "M3" 5mm button in thigh.KneeToAnkleRightSheet.disc
     put LeftRollToPitch as bracket at -19mm 0mm 64.926mm from x pressed 0.1mm
@@ -506,7 +508,7 @@ assembly LeftLeg {
 
 assembly RightShankBench {
     put AnkleServo as servo at -28.48mm -81.85mm -121.81mm turn z 180deg turn x -90deg turn y 47.71deg
-    do "Plug the cable of 110 mm into the servo. It is the last one of the leg, so its second plug stays free." at servo
+    do "This is servo 10. Plug the cable of 110 mm into it. It is the last one of the leg, so its second plug stays free." at servo
     put SpacerReady as spacer at -166.164mm -181.4mm 53.454mm turn y -42.284deg from z glued
     put KneeToAnkleLeftSheet at -166.164mm -181.3mm 53.454mm turn y -42.284deg from y glued
     put KneeToAnkleRightSheet at -166.164mm -181.3mm 53.454mm turn y -42.284deg from back y pressed 0.15mm
@@ -516,7 +518,7 @@ assembly RightShankBench {
 
 assembly RightThighBench {
     put KneeServo as servo at -81.4mm -81.75mm -63.63mm turn y -180deg turn x 90deg turn y 126.09deg
-    do "Plug two cables into the servo: 110 mm to the ankle, and the one that goes up to the hip, 160 mm." at servo
+    do "This is servo 9. Plug two cables into it: 110 mm to the ankle, and the one that goes up to the hip, 160 mm." at servo
     put SpacerReady as spacer at 62.548mm -181.3mm 106.537mm turn y 36.093deg from z glued
     put KneeToAnkleLeftSheet at 62.548mm -181.2mm 106.537mm turn y 36.093deg from y glued
     put KneeToAnkleRightSheet at 62.548mm -181.2mm 106.537mm turn y 36.093deg from back y pressed 0.15mm
@@ -549,7 +551,7 @@ assembly RightLeg {
     put CapScrew as cap-screw-ankle-outer at -28.48mm -117mm -121.81mm along y from back y pressed 0.2mm
     put SkinDiscAnkleOuterRight from back y pressed 0.3mm
     put HipServoRight as hip at -35.06mm -99.55mm -0.07mm turn x 90deg from 0.589 0 0.808 pressed 0.3mm
-    do "Plug two cables into the hip servo: the one from the knee, and the long one of 370 mm that goes to the board." at hip
+    do "This is servo 8. Plug two cables into it: the one from the knee, and the long one of 370 mm that goes to the board." at hip
     screws hip-left "M3" 5mm button in thigh.KneeToAnkleLeftSheet.disc
     screws hip-right "M3" 5mm button in thigh.KneeToAnkleRightSheet.disc
     put RightRollToPitch as bracket at -19mm 0mm 64.926mm from x pressed 0.1mm
@@ -564,7 +566,7 @@ assembly RightLeg {
 
 assembly NeckBench {
     put Servo as servo at 1mm 9.55mm 156mm turn x -90deg turn y 90deg
-    do "Plug two cables into the servo: 100 mm to the neck servo below, 110 mm to the servo that turns the head." at servo
+    do "This is servo 12. Plug two cables into it: 100 mm to the neck servo below, 110 mm to the servo that turns the head." at servo
     put NeckLeftSheet at -19mm 0.1mm 64.891mm from y glued
     put NeckRightSheet at -19mm 0.1mm 64.891mm from back y pressed 0.15mm
     do "Hold both sheets for now with four M2 x 6 from the bag of the servo, in the holes that are drawn: they come out again when the shell of the neck goes on." at NeckLeftSheet NeckRightSheet
@@ -612,7 +614,7 @@ assembly HeadBench {
     screws mount-rear "M2" 5mm tapping in mount.servo-rear
     put Bearing as bearing at -46mm 0.1mm 193.85mm along x from back x swung z -15.6deg over -40mm 76.1mm 160mm pressed 0.05mm
     put Servo as yaw-servo at 1mm 0.1mm 203.5mm from back z tilted pressed 0.1mm
-    do "Plug two cables into this servo: 110 mm down to the servo of the neck, 130 mm to the one that rolls the head." at yaw-servo roll-servo
+    do "This is servo 13, and 14 is the one that rolls the head. Plug two cables into 13: 110 mm down to the servo of the neck, 130 mm to 14." at yaw-servo roll-servo
     screws yaw-above "M2" 6mm tapping in ring.servo-above
     screws yaw-below "M2" 6mm tapping in ring.servo-below
     put HeadPitchToYaw as fork at -19mm 0.1mm 64.891mm from back z tilted pressed 0.3mm
@@ -625,12 +627,12 @@ assembly Duckling {
     put TrunkTopShort as top at -19mm 0mm 64.891mm from z swung y -24.5deg over -43mm 36mm 31mm pressed 0.15mm
     screws trunk "M3" 10mm button in top.post
     put Servo as neck-servo at 1mm 9.55mm 90mm turn x -90deg turn y 90deg from z pressed 0.1mm
-    do "Plug two cables into the neck servo: 140 mm to the board, 100 mm up to the head." at neck-servo
+    do "This is servo 11. Plug two cables into it: 140 mm to the board, 100 mm up to the head." at neck-servo
     screws neck-left "M2" 6mm tapping in top.neck-left
     screws neck-right "M2" 6mm tapping in top.neck-right
     put Servo as left-yaw at -19mm 35mm 55.24mm turn y -180deg from x tilted pressed 0.1mm
     put Servo as right-yaw at -19mm -35mm 55.24mm turn y -180deg from x tilted pressed 0.1mm
-    do "Plug two cables into each: 230 mm to the board, 150 mm down to the next servo." at left-yaw right-yaw
+    do "These are servo 1 at the left and 6 at the right. Plug two cables into each: 230 mm to the board, 150 mm down to the next servo." at left-yaw right-yaw
     screws yaw-above "M2" 6mm tapping in top.yaw-above
     screws yaw-below "M2" 6mm tapping in top.yaw-below
     put RollMotorTop as left-cup at -19mm 0mm 64.991mm from x pressed 0.3mm
@@ -640,14 +642,14 @@ assembly Duckling {
     put Bearing as left-bearing at -19mm 35mm -20.4mm from z tilted pressed 0.05mm
     put Bearing as right-bearing at -19mm -35mm -20.4mm from z tilted pressed 0.05mm
     put RollMotorBottom as left-seat at -19mm 0mm 64.991mm from z tilted glued
-    do "Plug the cable of 150 mm from the servo above into the next one before that goes in, into its socket towards the middle of the duck: the bracket of the leg covers the other." at left-yaw
+    do "Plug the cable of 150 mm from servo 1 into servo 2 before that goes in, into its socket towards the middle of the duck: the bracket of the leg covers the other." at left-yaw
     put RollServoLeft as left-roll at -9.4mm 35mm -0.07mm turn x 180deg turn y -90deg from back x tilted pressed 0.1mm
     screws left-roll-front "M2" 6mm tapping in left-cup.servo-front
     screws left-roll-rear "M2" 6mm tapping in left-cup.servo-rear
     screws left-roll-below "M2" 6mm tapping in left-seat.servo-1
     do "Leave the other hole beside that screw empty: the bracket of the leg passes 0.3 mm in front of it, and no head has room there." at left-seat
     put RollMotorBottom as right-seat at -19mm -70mm 64.991mm from z tilted glued
-    do "Plug the cable of 150 mm from the servo above into the next one before that goes in, into its socket towards the middle of the duck: the bracket of the leg covers the other." at right-yaw
+    do "Plug the cable of 150 mm from servo 6 into servo 7 before that goes in, into its socket towards the middle of the duck: the bracket of the leg covers the other." at right-yaw
     put RollServoRight as right-roll at -9.4mm -35mm -0.07mm turn x 180deg turn y -90deg from back x tilted pressed 0.1mm
     screws right-roll-front "M2" 6mm tapping in right-cup.servo-front
     screws right-roll-rear "M2" 6mm tapping in right-cup.servo-rear
