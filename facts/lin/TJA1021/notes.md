@@ -1,6 +1,6 @@
 Table 2 (p. 3) omits the /CM,118 suffix and prints TJA1021T/20 (SO8); packing quantity is not stated in TJA1021.pdf.
 No ambient temperature range is printed anywhere; limits and tables specify virtual junction Tvj = -40..150 C (Table 7, p. 11).
-source.csv differs sets data_rate=10.4kbit/s for TJA1021T/10 and TJA1021AT (fn. 1, p. 3); no spec difference is printed between TJA1021T/20 and TJA1021BT.
+source.csv differs sets data_rate=10.4kbit/s for TJA1021T/10 and TJA1021AT (fn. 1, p. 3); no spec difference is printed between TJA1021T/20 and TJA1021BT. values.csv data_rate stops at Table 2 fn. [1] (p. 3, up to 20 kBd; p. 1 Sec. 1 mentions networks from 1 to 20 kBd).
 Table 5 (p. 10) misprints HBM ESD on WAKE_N, LIN, VBAT, INH as -8 to -8 kV (likely -8 to +8 kV); esd-hbm takes lowest pin value (2 kV, any pin).
 esd-bus (LIN): Table 5 prints +-6 kV IEC 61000-4-2 (150 pF, 330 ohm) without explicitly stating contact vs air discharge.
 Table 5 lists two absolute-max lines for TXD, RXD, SLP_N (6 V unlimited, 7 V at <500 uA); 6 V taken per rule 6d. Transient Vtrt (ISO 7637) and IWAKE_N (-15 mA) omitted from absolute.

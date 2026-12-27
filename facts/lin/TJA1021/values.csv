@@ -1,5 +1,5 @@
 item,least,typical,most,unit,condition,page
-data_rate,1,-,20,kbit/s,-,1
+data_rate,-,-,20,kbit/s,-,3
 dominant,-,-,1.4,V,vbat=7V,13
 threshold_dominant,-,-,0.4,xVCC,-,13
 threshold_recessive,0.6,-,-,xVCC,-,13

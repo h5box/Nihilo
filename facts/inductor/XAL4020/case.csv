@@ -1,7 +1,7 @@
 case,item,least,typical,most,unit,page
 XAL4020,pads,-,2,-,x,4
 XAL4020,pitch,-,-,-,-,-
-XAL4020,span,-,-,-,-,-
+XAL4020,span,3.7,4.0,4.3,mm,4
 XAL4020,span_along,-,-,-,-,-
 XAL4020,lead_length,0.77,0.82,0.87,mm,4
 XAL4020,lead_width,-,3.25,-,mm,4

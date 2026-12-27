@@ -1,9 +1,9 @@
-- Genuine Coilcraft datasheet Document 806-1 (pages numbered 806-1 to 806-4), Revised 02/25/26, Copyright 2026; no separate revision letter is printed.
+- Genuine Coilcraft datasheet Document 806 (pages labeled 806-1 to 806-4), Revised 02/25/26, Copyright 2026; no separate revision letter is printed.
 - source.csv lists the 7 XAL4020 values (2.1 mm max height) with stocked C packaging (7 in. reel 1000, p. 4); p. 1 prints XAL4020-xxxME_ with key C=7 in. reel 1000, D=13 in. reel 3500 (factory order), B=less than full reel (being replaced by C), and optional T/S terminations. XAL4030 (3.1 mm) and XAL4040 (4.1 mm) are different heights and omitted.
 - amps and heating_rise use the 40 C rise Irms column (5.5 A for -222, 9.6 A for -102) because Ambient temperature (-40 C to +125 C) is specified with 40 C rise Irms (max part temperature +165 C); 20 C rise Irms values are 4.0 A (-222) and 6.7 A (-102) (p. 1).
 - peak-amps is Isat for 30% typical inductance drop at 25 C (5.6 A for -222, 8.7 A for -102, note 5, p. 1); Coilcraft notes Irms is for reference only, not an absolute maximum rating.
 - volts is 60 V operating voltage (note 7: varies by part number and may be higher, p. 1). Inductance is tested at 1 MHz, 0.1 Vrms, 0 Adc; DCR at 25 C.
 - Start (short) lead is marked with a bar on top of the package for lowest EMI when connected to high dv/dt (p. 4); pins.csv uses A and B per forms.md.
-- case.csv uses mm values (converting decimal commas to points). span is - because only inner terminal gap (1.57 +- 0.25 mm) and lead_length (0.82 +- 0.05 mm) are printed (p. 4).
+- case.csv uses mm values (converting decimal commas to points). span equals body_across (4.0 +- 0.3 mm) because the bottom terminals are recessed under the body and do not stand out (p. 4; inner terminal gap is 1.57 +- 0.25 mm and lead_length is 0.82 +- 0.05 mm).
 - On the Recommended Land Pattern (p. 4), dash-dot dimension 2.37 mm is pad center-to-center (land_centres), not inner gap; pad dimensions are 0.98 mm (land_length) x 3.4 mm (land_width).
 - Height 2.1 mm max is for standard mounted E termination; footnote * notes optional tin-lead/tin-silver-copper parts can be 0.13 mm taller before mounting.
