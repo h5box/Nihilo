@@ -362,8 +362,8 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   to get hot passes.
 - A machine has no `safety` and no `limits { cost }`, and does not hold its devices to their `supply-current`. Links, bearings, screws and cables have
   no price: `check` and `fab` add up the boards.
-- **A machine in a machine** is checked as one whole: the `cable-drop` of the outermost counts, not that of the inner one, and scenarios of the inner one are not played. What a level takes
-  from the supply outside is not added up for it, only what each supply inside gives. All its boards are
+- **A machine in a machine** is checked as one whole, and scenarios of the inner one are not played. What a level takes from
+  outside is the sum of the `supply-current` of its units, as if all took it at once; losses in cables are not in it. All its boards are
   played in full, which takes hours for dozens of them: `examples/busbars` with its 62 has been checked and not simulated.
 - **`nihilo watch`** shows how a machine moves and says nothing of whether anything passes. In it no firmware runs, no message is lost, nothing gets in the way of a joint and links go through each
   other. A drive is awake when a plan begins, and after an emergency stop its windings brake at once: how long its relays take

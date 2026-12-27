@@ -966,7 +966,8 @@ current. The simulation of the device holds it to that number.
 Added up are the `supply-current` limits of all units behind the cable, as if all took it at once, on
 the shortest way from the source. The voltage lost is that of copper at 20 °C, there and back,
 summed over all cables on the way; tracks and contacts are not in it. `limits { cable-drop .. }`
-says what is allowed, 5 % if nothing is said. A contact may carry what `max` in the package of the
+says what is allowed, 5 % if nothing is said. A machine inside another one that says it is held to it besides, from where
+the supply comes into it to each of its units. A contact may carry what `max` in the package of the
 connector says, and several contacts share their current evenly.
 
 ### J007 - The world of a test is still there
