@@ -4,6 +4,7 @@
 //! The simulation has this thread for itself. Each guest has two of its own, for what comes and for what goes, so nobody who
 //! is slow holds anybody up.
 
+use super::now::{How, Senses, seen, tail};
 use super::past::{Past, World, redo, within_after};
 use super::socket::{Door, Guest};
 use super::{Event, News, Page, Served, Terminal};
@@ -14,13 +15,17 @@ use nihilo_ir::{Diag, Diags, Frame, PartId};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::mpsc::Receiver;
-use std::time::{Duration, Instant};
+use std::sync::mpsc::{Receiver, Sender};
+use std::time::{Duration, Instant, SystemTime};
 
 /// Whoever says something is heard after so many simulated seconds at the latest.
 const STRIDE: f64 = 2e-3;
+/// So long an answer to `now` waits for what lamps and sounders do.
+const LISTENS: Duration = Duration::from_secs(1);
+/// Simulated seconds before the end of a repetition from which on they are looked at.
+const LAST: f64 = 0.3;
 /// Nothing to do yet.
 const NAP: Duration = Duration::from_micros(300);
 /// So often it looks whether it is to end while nothing happens until somebody says something.
@@ -55,10 +60,10 @@ const SHOWS: Duration = Duration::from_millis(500);
 const SLICE: Duration = Duration::from_millis(20);
 
 pub struct Options {
-    /// Time goes on when the one who commands says so, not by the clock.
-    pub steps: bool,
-    pub lan: bool,
+    pub how: How,
     pub seconds: Option<f64>,
+    /// To have the files looked at for this guest.
+    pub looks: Sender<u64>,
 }
 
 /// What only a wire has.
@@ -95,6 +100,8 @@ enum More {
     Rate {
         rate: f64,
     },
+    /// What there is to say, once everything runs that has been saved until now.
+    Now,
     /// What the page is drawn from, as it is now: these blocks of it, or all.
     Page {
         #[serde(default)]
@@ -103,7 +110,7 @@ enum More {
 }
 
 /// Names of [`More`], in its order.
-const MORE: [&str; 10] = ["rows", "shows", "stop", "listen", "take", "give", "restart", "play", "rate", "page"];
+const MORE: [&str; 11] = ["rows", "shows", "stop", "listen", "take", "give", "restart", "play", "rate", "now", "page"];
 
 struct Rows {
     number: u16,
@@ -132,6 +139,8 @@ struct Client {
     /// When it was last answered, simulated.
     since: Option<f64>,
     waits: Option<Waits>,
+    /// Those who want to know how things are now, and whether the files have been looked at since.
+    asks: Vec<(Option<Value>, bool)>,
     rows: Vec<Rows>,
     given: u16,
     listens: bool,
@@ -150,8 +159,18 @@ struct Next {
     hurries: Option<Instant>,
     told: Instant,
     heard: Heard,
+    lost: usize,
     left_out: BTreeSet<String>,
     story: Story,
+    senses: Senses,
+}
+
+/// What nobody has asked for yet.
+#[derive(Default)]
+struct Unasked {
+    heard: Heard,
+    lost: usize,
+    left_out: BTreeSet<String>,
 }
 
 /// What a scenario turns, how much of that it has turned, and when it is over; nothing, if none is played.
@@ -177,6 +196,17 @@ impl Story {
 }
 
 struct Wire<'a> {
+    how: How,
+    folder: PathBuf,
+    looks: Sender<u64>,
+    /// The last round of which it is known whether it runs, and since when.
+    done: Option<(usize, bool, Instant)>,
+    /// Of the last round, if it could be checked but not built or run.
+    broken: Value,
+    /// What `build/dev/now.json` says is old.
+    unwritten: bool,
+    senses: Senses,
+    unasked: Unasked,
     server: Option<Box<Server>>,
     next: Option<Next>,
     past: Past,
@@ -225,11 +255,19 @@ pub fn serve(door: &Door, page: Page, come: &Receiver<Event>, o: &Options, folde
     std::fs::create_dir_all(folder).map_err(cannot)?;
     leave(&at, &door.wire()).map_err(cannot)?;
     let mut wire = Wire {
+        how: o.how,
+        folder: folder.into(),
+        looks: o.looks.clone(),
+        done: None,
+        broken: Value::Null,
+        unwritten: false,
+        senses: Senses::default(),
+        unasked: Unasked::default(),
         server: None,
         next: None,
         past: Past::default(),
         clients: BTreeMap::new(),
-        steps: o.steps,
+        steps: o.how.steps,
         commands: None,
         fresh: Heard::default(),
         did: BTreeMap::new(),
@@ -243,13 +281,13 @@ pub fn serve(door: &Door, page: Page, come: &Receiver<Event>, o: &Options, folde
         check: Value::Null,
         said: String::new(),
         page,
-        lan: o.lan,
+        lan: o.how.lan,
         drawn: None,
         terminal,
     };
-    let lan = if o.lan { "\nwhoever is in the same network and has this address can move it" } else { "" };
+    let lan = if o.how.lan { "\nwhoever is in the same network and has this address can move it" } else { "" };
     let text = format!("open {}\na program takes {}, which stands in build/dev/wire too{lan}", door.page(), door.wire());
-    wire.terminal.tell(&json!({ "told": "open", "page": door.page(), "wire": door.wire(), "lan": o.lan }), &text);
+    wire.terminal.tell(&json!({ "told": "open", "page": door.page(), "wire": door.wire(), "lan": o.how.lan }), &text);
     wire.run(come, o.seconds.unwrap_or(f64::INFINITY));
     // An address at which nobody is any more.
     let _ = std::fs::remove_file(&at);
@@ -290,6 +328,7 @@ impl Wire<'_> {
             while let Ok(event) = come.try_recv() {
                 self.meets(event);
             }
+            self.tells_how_things_are();
             if self.next.is_some() {
                 self.redoes();
             } else {
@@ -360,6 +399,9 @@ impl Wire<'_> {
         for c in self.clients.values_mut() {
             c.hears(&heard);
         }
+        self.unasked.heard.add(&heard);
+        self.unasked.lost += self.unasked.heard.shorten();
+        self.senses.look(server)?;
         if self.clients.values().any(|c| c.listens) {
             self.fresh.add(&heard);
         }
@@ -385,6 +427,7 @@ impl Wire<'_> {
     fn breaks(&mut self, d: Diag) {
         self.server = None;
         self.next = None;
+        self.is_done(self.round, false);
         let diags = Diags::from(d);
         let text = diags.render(&BTreeMap::new());
         self.failed(self.round, "run", &diags, &text);
@@ -409,6 +452,7 @@ impl Wire<'_> {
             }
             News::Changed { round, files, at } => {
                 self.saved = (round, at);
+                self.broken = Value::Null;
                 if round > 1 {
                     let text = format!("{round}  {}", files.join(", "));
                     self.announce(&json!({ "told": "changed", "round": round, "files": files }), &text);
@@ -428,8 +472,16 @@ impl Wire<'_> {
                 event["told"] = json!("check");
                 self.check = check;
                 self.announce(&event, &line);
+                if !ok {
+                    self.is_done(round, false);
+                }
             }
-            News::Failed { round, step, diags, text } => self.failed(round, step, &diags, &text),
+            News::Failed { round, step, diags, text } => {
+                if step != "page" {
+                    self.is_done(round, false);
+                }
+                self.failed(round, step, &diags, &text);
+            }
             News::Built { round, server } => self.built(round, server),
             News::Drawn { round, page, lacks, seconds } => {
                 let html = document(&page, if self.lan { "ws: http:" } else { LINK }).into_bytes();
@@ -462,6 +514,9 @@ impl Wire<'_> {
             "run" => "it does not run",
             _ => "it has no page",
         };
+        if step != "page" {
+            self.broken = json!({ "step": step, "diagnostics": diags.0, "text": text });
+        }
         let text = format!("{text}\n{round}  {what}");
         self.announce(&json!({ "told": "failed", "round": round, "step": step, "diagnostics": diags.0 }), &text);
     }
@@ -480,6 +535,7 @@ impl Wire<'_> {
             }
             if !on_its_way {
                 self.round = round;
+                self.is_done(round, true);
                 if renamed {
                     self.binds();
                 }
@@ -505,8 +561,8 @@ impl Wire<'_> {
         let due = self.past.times().chain([was]).collect();
         // By steps it takes the time that it takes, and is the same each time.
         let hurries = (!self.steps).then(Instant::now);
-        let (heard, told) = (Heard::default(), Instant::now());
-        self.next = Some(Next { round, server, was, due, deed: 0, hurries, told, heard, left_out, story });
+        let (heard, told, senses) = (Heard::default(), Instant::now(), Senses::of(&server));
+        self.next = Some(Next { round, server, was, due, deed: 0, hurries, told, heard, lost: 0, left_out, story, senses });
     }
 
     /// The new device gets what the old one got, at the same times, as fast as it goes.
@@ -547,7 +603,10 @@ impl Wire<'_> {
             }
         }
         let mut heard = next.heard;
-        heard.shorten();
+        let lost = heard.shorten();
+        self.senses = next.senses;
+        self.unasked = Unasked { heard: heard.clone(), lost: next.lost + lost, left_out: next.left_out.clone() };
+        self.is_done(self.round, true);
         let now = self.now();
         self.settles(was);
         self.binds();
@@ -606,6 +665,87 @@ impl Wire<'_> {
         }
     }
 
+    /// It is known now whether this round runs.
+    fn is_done(&mut self, round: usize, runs: bool) {
+        self.done = Some((round, runs, Instant::now()));
+        self.unwritten = true;
+    }
+
+    /// Whether everything that has been seen of the files runs or cannot run, and if it runs, whether lamps and sounders have been
+    /// looked at.
+    fn is_settled(&self) -> bool {
+        let Some((round, runs, since)) = self.done.filter(|_| self.next.is_none()) else { return false };
+        let stands = self.steps || self.rate == 0.0 || !runs || self.senses.knows();
+        round == self.saved.0 && (stands || since.elapsed() > LISTENS)
+    }
+
+    /// Answers `now`, and writes the same down after each round.
+    fn tells_how_things_are(&mut self) {
+        let asks: Vec<u64> = self.clients.iter().filter(|(_, c)| c.asks.iter().any(|(_, looked)| *looked)).map(|(who, _)| *who).collect();
+        if (asks.is_empty() && !self.unwritten) || !self.is_settled() {
+            return;
+        }
+        let now = match self.how_things_are() {
+            Ok(now) => now,
+            Err(d) => return self.breaks(d),
+        };
+        if std::mem::take(&mut self.unwritten) {
+            let at = self.folder.join("now.json");
+            if let Err(e) = nihilo_lang::replace_file(&at, format!("{now}\n")) {
+                self.terminal.tell(&Value::Null, &format!("cannot write {}: {e}", at.display()));
+            }
+        }
+        for who in &asks {
+            let Some(c) = self.clients.get_mut(who) else { continue };
+            let (told, still): (Vec<_>, Vec<_>) = std::mem::take(&mut c.asks).into_iter().partition(|(_, looked)| *looked);
+            c.asks = still;
+            for (id, _) in told {
+                let mut answer = now.clone();
+                answer["id"] = json!(id);
+                c.guest.tell(answer.to_string());
+            }
+        }
+        if !asks.is_empty() {
+            self.unasked = Unasked::default();
+        }
+    }
+
+    fn how_things_are(&mut self) -> Result<Value, Diag> {
+        let mut check = self.check.clone();
+        check["text"] = json!(self.said);
+        let mut out = json!({
+            "round": self.saved.0,
+            "ok": self.done.is_some_and(|(_, runs, _)| runs),
+            "how": self.how,
+            "check": check,
+            "failed": self.broken,
+            "seconds": null,
+        });
+        if let Ok(text) = std::fs::read_to_string(self.folder.join("notes.json")) {
+            // Whatever stands there somebody wanted to say.
+            out["notes"] = serde_json::from_str(&text).unwrap_or(json!(text));
+        }
+        // One of an earlier run shows something else.
+        let begun = SystemTime::now() - self.begun.elapsed();
+        if std::fs::metadata(self.folder.join("now.png")).and_then(|m| m.modified()).is_ok_and(|at| at > begun) {
+            out["picture"] = json!("build/dev/now.png");
+        }
+        let world = json!(self.past.world);
+        let Some(server) = self.server.as_deref_mut() else { return Ok(out) };
+        let heard = &self.unasked.heard;
+        let most = heard.text.values().map(Vec::len).max().unwrap_or(0);
+        // What had to go was of the one that had said most.
+        let lost = |bytes: &[u8]| if bytes.len() == most { self.unasked.lost } else { 0 };
+        let said: Map<String, Value> = heard.text.iter().map(|(p, b)| (server.path(*p).to_string(), tail(b, lost(b)))).collect();
+        out["running"] = json!(self.round);
+        out["seconds"] = json!(server.session.now());
+        out["heard"] = json!(said);
+        out["log"] = json!(heard.log);
+        out["left_out"] = json!(self.unasked.left_out);
+        out["seen"] = json!(seen(server, &self.senses, &world["set"])?);
+        Ok(out)
+    }
+
     // -----------------------------------------------------------------------
     // Guests
 
@@ -641,7 +781,8 @@ impl Wire<'_> {
                 guest.tell(hello.to_string());
                 let (heard, since, waits) = (None, None, None);
                 let (asked, rows) = (VecDeque::new(), Vec::new());
-                self.clients.insert(who, Client { guest, asked, heard, lost: 0, since, waits, rows, given: 0, listens: false });
+                self.clients
+                    .insert(who, Client { guest, asked, heard, lost: 0, since, waits, asks: Vec::new(), rows, given: 0, listens: false });
                 self.terminal.tell(&json!({ "told": "came", "who": who }), &format!("guest {who} has come"));
             }
             Event::Said(who, text) => {
@@ -655,6 +796,9 @@ impl Wire<'_> {
                 }
             }
             Event::Left(who) => self.leaves(who),
+            Event::Looked(who) => {
+                self.clients.get_mut(&who).into_iter().flat_map(|c| &mut c.asks).for_each(|(_, looked)| *looked = true);
+            }
         }
     }
 
@@ -786,7 +930,14 @@ impl Wire<'_> {
             wrong(format!("a request that cannot be read: {e}"), "`nihilo explain dev` and `nihilo explain step` have the list")
         };
         if request["do"].as_str().is_some_and(|x| MORE.contains(&x)) {
-            return self.more(who, serde_json::from_value(request).map_err(read)?).map(Some);
+            let request = serde_json::from_value(request).map_err(read)?;
+            if matches!(request, More::Now) {
+                self.clients.get_mut(&who).into_iter().for_each(|c| c.asks.push((id.clone(), false)));
+                // Nobody looks at the files any more: it is over, and whoever waits hears that.
+                let _ = self.looks.send(who);
+                return Ok(None);
+            }
+            return self.more(who, request).map(Some);
         }
         let mut request: Request = serde_json::from_value(request).map_err(read)?;
         if let Request::Go { to } = &request {
@@ -884,6 +1035,8 @@ impl Wire<'_> {
             More::Rows { of, every } => return self.rows(who, of, every, false),
             More::Shows { of, every } => return self.rows(who, of, every, true),
             More::Page { blocks } => return self.data(&blocks),
+            // It is answered when it is known.
+            More::Now => {}
             More::Stop { rows } => {
                 let c = self.clients.get_mut(&who).into_iter().flat_map(|c| &mut c.rows);
                 if !c.map(|r| r.number).any(|n| n == rows) {
@@ -1047,7 +1200,10 @@ impl Next {
             }
             self.server.session.run_until(due.min(now + 5.0 * STRIDE))?;
             self.heard.add(&self.server.hears()?);
-            self.heard.shorten();
+            self.lost += self.heard.shorten();
+            if self.due.back().is_some_and(|end| end - now < LAST) {
+                self.senses.look(&mut self.server)?;
+            }
         }
         Ok(false)
     }

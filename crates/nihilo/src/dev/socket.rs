@@ -15,6 +15,10 @@ use std::time::{Duration, Instant};
 /// Bytes of the lines before a request, and of a message: more is a mistake or worse.
 const HEAD: u64 = 8 << 10;
 const MESSAGE: u64 = 1 << 20;
+/// What the other side of the wire may send at once: all names of a large machine.
+const TOLD: u64 = 64 << 20;
+/// Who does not take a call for so long is not there.
+const CALLS: Duration = Duration::from_secs(2);
 /// Who has not finished asking after so long is not waited for.
 const ASKS: Duration = Duration::from_secs(5);
 /// Who takes nothing for so long has gone.
@@ -90,6 +94,10 @@ impl Door {
             }
         });
         Ok(Door { at, word })
+    }
+
+    pub fn port(&self) -> u16 {
+        self.at.port()
     }
 
     /// For a browser. A program takes [`Door::wire`].
@@ -250,7 +258,7 @@ impl House {
                 Ok(false)
             }
             Some("wire") if a.upgrade && a.version == "13" && !a.key.is_empty() => {
-                let accept = base64::encode(&sha1(format!("{}258EAFA5-E914-47DA-95CA-C5AB0DC85B11", a.key).as_bytes()));
+                let accept = accepts(&a.key);
                 write!(
                     w,
                     "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {accept}\r\n\r\n"
@@ -280,7 +288,7 @@ impl House {
         }
         let mut begun = None;
         let end = loop {
-            match next(&mut r, &mut begun) {
+            match next(&mut r, &mut begun, true) {
                 Ok(Came::Text(text)) => {
                     if self.events.send(Event::Said(number, text)).is_err() {
                         break Some(1001);
@@ -331,21 +339,28 @@ fn writes(to: &Mutex<TcpStream>, waiting: &Receiver<Message>) {
     let _ = to.lock().expect("nobody panics with it").shutdown(Shutdown::Both);
 }
 
-/// One frame, whole and without a mask, as a server sends it.
-fn send(to: &Mutex<TcpStream>, code: u8, bytes: &[u8]) -> std::io::Result<()> {
+/// One frame, whole, as a server sends it, or as a client does, with a mask.
+fn frame(code: u8, bytes: &[u8], mask: Option<[u8; 4]>) -> Vec<u8> {
     let mut frame = vec![0x80 | code];
+    let masked = if mask.is_some() { 0x80 } else { 0 };
     match bytes.len() {
-        n @ ..126 => frame.push(n as u8),
+        n @ ..126 => frame.push(masked | n as u8),
         n @ ..0x1_0000 => {
-            frame.push(126);
+            frame.push(masked | 126);
             frame.extend((n as u16).to_be_bytes());
         }
         n => {
-            frame.push(127);
+            frame.push(masked | 127);
             frame.extend((n as u64).to_be_bytes());
         }
     }
-    frame.extend(bytes);
+    frame.extend(mask.unwrap_or_default().iter().filter(|_| mask.is_some()));
+    frame.extend(bytes.iter().zip(mask.unwrap_or_default().iter().cycle()).map(|(b, m)| b ^ m));
+    frame
+}
+
+fn send(to: &Mutex<TcpStream>, code: u8, bytes: &[u8]) -> std::io::Result<()> {
+    let frame = frame(code, bytes, None);
     to.lock().expect("nobody panics with it").write_all(&frame)
 }
 
@@ -370,16 +385,71 @@ impl From<Error> for End {
     }
 }
 
+/// A guest of somebody's wire, as the second `nihilo dev` in a directory is one.
+pub struct Caller {
+    r: BufReader<Ear>,
+    w: TcpStream,
+}
+
+impl Caller {
+    /// `at`: as [`Door::wire`] tells it.
+    pub fn to(at: &str) -> std::io::Result<Caller> {
+        let wrong = || Error::from(std::io::ErrorKind::InvalidData);
+        let (host, path) = at.trim().strip_prefix("ws://").and_then(|a| a.split_once('/')).ok_or_else(wrong)?;
+        let mut w = TcpStream::connect_timeout(&host.parse().map_err(|_| wrong())?, CALLS)?;
+        w.set_nodelay(true)?;
+        w.set_write_timeout(Some(TAKES))?;
+        let mut r = BufReader::new(Ear { stream: w.try_clone()?, until: Some(Instant::now() + ASKS) });
+        let key = base64::encode(&word()?.as_bytes()[..16]);
+        let upgrade = "Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13";
+        write!(w, "GET /{path} HTTP/1.1\r\nHost: {host}\r\n{upgrade}\r\nSec-WebSocket-Key: {key}\r\n\r\n")?;
+        let head: Vec<String> =
+            (&mut r).take(HEAD).lines().take_while(|l| !l.as_ref().is_ok_and(String::is_empty)).collect::<Result<_, _>>()?;
+        let accept = format!("Sec-WebSocket-Accept: {}", accepts(&key));
+        if !head.first().is_some_and(|l| l.starts_with("HTTP/1.1 101 ")) || !head.iter().any(|l| l.eq_ignore_ascii_case(&accept)) {
+            return Err(wrong());
+        }
+        // How long an answer takes is known to whoever gives it. If that one ends, so does the wire.
+        r.get_mut().until = None;
+        r.get_ref().stream.set_read_timeout(None)?;
+        Ok(Caller { r, w })
+    }
+
+    pub fn says(&mut self, text: &str) -> std::io::Result<()> {
+        let mask = word()?.as_bytes().first_chunk().copied();
+        self.w.write_all(&frame(1, text.as_bytes(), mask))
+    }
+
+    /// The next text. Nothing: there will be none.
+    pub fn hears(&mut self) -> Option<String> {
+        let mut begun = None;
+        loop {
+            match next(&mut self.r, &mut begun, false) {
+                Ok(Came::Text(text)) => return Some(text),
+                Ok(Came::Ping(_) | Came::Nothing) => {}
+                Ok(Came::Close) | Err(_) => return None,
+            }
+        }
+    }
+}
+
+/// What a server answers to the key of a client.
+fn accepts(key: &str) -> String {
+    base64::encode(&sha1(format!("{key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11").as_bytes()))
+}
+
 /// What comes next. A message may come in several frames, and between them others may stand that say something about the
 /// wire itself: `begun` has what has come of it.
-fn next(r: &mut impl Read, begun: &mut Option<Vec<u8>>) -> Result<Came, End> {
+///
+/// `client`: it is a client that sends.
+fn next(r: &mut impl Read, begun: &mut Option<Vec<u8>>, client: bool) -> Result<Came, End> {
     loop {
         let mut two = [0; 2];
         r.read_exact(&mut two)?;
         let (last, code, masked) = (two[0] & 0x80 != 0, two[0] & 15, two[1] & 0x80 != 0);
         let mut long = u64::from(two[1] & 127);
-        // Nobody has agreed on an extension, and a client masks (5.1).
-        if two[0] & 0x70 != 0 || !masked || (code >= 8 && (!last || long > 125)) {
+        // Nobody has agreed on an extension, and a client masks, but no server (5.1).
+        if two[0] & 0x70 != 0 || masked != client || (code >= 8 && (!last || long > 125)) {
             return Err(End::Wrong(1002));
         }
         if long == 126 {
@@ -391,11 +461,13 @@ fn next(r: &mut impl Read, begun: &mut Option<Vec<u8>>) -> Result<Came, End> {
             r.read_exact(&mut b)?;
             long = u64::from_be_bytes(b);
         }
-        if long > MESSAGE - begun.as_ref().map_or(0, |b| b.len() as u64) {
+        if long > if client { MESSAGE } else { TOLD } - begun.as_ref().map_or(0, |b| b.len() as u64) {
             return Err(End::Wrong(1009));
         }
         let mut mask = [0; 4];
-        r.read_exact(&mut mask)?;
+        if masked {
+            r.read_exact(&mut mask)?;
+        }
         let mut bytes = vec![0; long as usize];
         r.read_exact(&mut bytes)?;
         bytes.iter_mut().zip(mask.iter().cycle()).for_each(|(b, m)| *b ^= m);
@@ -483,7 +555,7 @@ mod tests {
     fn all(bytes: &[u8]) -> Vec<Result<Came, End>> {
         let (mut r, mut begun, mut out) = (bytes, None, Vec::new());
         loop {
-            out.push(next(&mut r, &mut begun));
+            out.push(next(&mut r, &mut begun, true));
             if out.last().unwrap().is_err() {
                 return out;
             }
@@ -509,6 +581,17 @@ mod tests {
         assert_eq!(wrong(&[0x81, 0x81, 0, 0, 0, 0, 0xff]), End::Wrong(1007), "no text");
         assert_eq!(wrong(&[0x81, 0xff, 0, 0, 0, 0, 0, 0x10, 0, 1]), End::Wrong(1009), "a byte too long");
         assert_eq!(wrong(&[0x81, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]), End::Wrong(1009));
+    }
+
+    /// RFC 6455, 1.3 and 5.7
+    #[test]
+    fn a_client() {
+        assert_eq!(accepts("dGhlIHNhbXBsZSBub25jZQ=="), "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=");
+        assert_eq!(frame(1, b"Hello", None), [0x81, 5, 0x48, 0x65, 0x6c, 0x6c, 0x6f]);
+        let masked = [0x81, 0x85, 0x37, 0xfa, 0x21, 0x3d, 0x7f, 0x9f, 0x4d, 0x51, 0x58];
+        assert_eq!(frame(1, b"Hello", Some([0x37, 0xfa, 0x21, 0x3d])), masked);
+        assert_eq!(next(&mut &frame(1, b"Hello", None)[..], &mut None, false), Ok(Came::Text("Hello".into())));
+        assert_eq!(next(&mut &masked[..], &mut None, false), Err(End::Wrong(1002)), "a server does not mask");
     }
 
     #[test]
