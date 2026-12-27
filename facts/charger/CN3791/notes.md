@@ -1,0 +1,9 @@
+Source: Chinese Consonance Rev 1.0 datasheet fetched from LCSC (C154992) because consonance-elec.com dropped connections (HTTP/2 CANCEL, then TCP reset). No document number or date is printed; PDF metadata has Title DSC-CN3791.doc and CreationDate 2015-02-25.
+pins.csv: BAT is marked analog (sense input, sinks 10-15 uA) rather than power-out because charge current flows via external M1/L/RCS. VG (internal regulator output for gate driver) is power-out; DRV (external MOSFET gate drive) is passive.
+limits.csv: p.3 prints VG to VCC voltage as -8V to VCC+0.3V (apparent typo for -8V to +0.3V relative to VCC); recorded over-supply high=0.3V (counts_from pin=VG is VCC) beside absolute -0.3V..30V; -8V below VCC has no field here.
+limits.csv: max for nCHRG/nDONE uses least of pull-down current (7 mA at 1 V, p.4); status_low is - because 1 V is a test condition for ICHRG/IDONE, not a guaranteed VOL.
+values.csv: supply_current (0.7..1.3 mA) is IVCC at VBAT>VREG (non-switching operating current). standby_current is - (IBAT1 is BAT pin current 10 uA typ / 15 uA max in termination at VBAT=3.7V, not VCC current).
+values.csv: battery_drain uses IBAT2 (15 uA max, sleep mode, VBAT=3.7V, p.4); p.9 text also notes ~9 uA into BAT+CSP and ~21 uA into VCC without blocking diode D1 (~30 uA total at VBAT=4.2V).
+values.csv: slow_current is 17.5% from p.5 text (p.4 gives VCS=10/21/36 mV for VBAT<VPRE). lockout_fall uses VUVLO (3.1..4.1 V, p.4) because p.6 defines <3.6 V as shutdown; p.5 generically mentions operating above UVLO and MPPT>1.23 V (not an enable pin).
+values.csv: input_capacitor (C1) and output_capacitor (C3) are - because p.7 gives parallel combinations rather than a single value (C1: electrolytic TBD + 1-10 uF ceramic + 47-100 nF HF ceramic; C3: 10 uF electrolytic + 1-10 uF ceramic).
+Contradictions: p.4 gives DRV tr/tf typ 40 ns (Cload=2 nF) while p.7 text says 30 ns; p.11 theta is 0°-8° (mm column) vs 1°-8° (inch column).

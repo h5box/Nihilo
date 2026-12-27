@@ -1,0 +1,45 @@
+item,least,typical,most,unit,condition,page
+topology,-,switching,-,-,-,1
+cells,1,-,2,x,-,2
+charge_voltage,8.316,8.4,8.484,V,-; 8.4V mode (4.2V mode: 4.158/4.2/4.242V),6
+current_constant,-,0.1,-,V,-,11
+charge_current,-,100,-,mA,rset=1ohm,12
+charge_current,-,500,-,mA,rset=0.2ohm,12
+charge_current,900,1000,1100,mA,rset=0.1ohm,6
+charge_current,1350,1500,1650,mA,rset=67mohm,6
+charge_current,-,2000,-,mA,rset=0.05ohm,12
+slow_threshold,5.6,5.8,6.0,V,-; 8.4V mode RS=1ohm VBAT rising (4.2V mode: 2.8/2.9/3.0V),6
+slow_current,240,300,360,mA,rset=0.1ohm; RTRICK=0ohm per Table 3,6
+end_current,-,10,-,%,rset=-; Rs drop 10mV (C/10),12
+again_threshold,80,150,200,mV,-; below VFLOAT,7
+pass_ohms,-,170,-,mohm,-,7
+dropout,-,-,-,-,iout=-,-
+regulation_temperature,-,110,-,C,-,7
+timer,-,-,-,-,-,-
+supply_current,-,-,-,-,-,-
+standby_current,-,120,180,uA,-,6
+battery_drain,0,6,8,uA,-; VIN=0V VBAT=8.4V,6
+cold_threshold,-,80,82,%,-; % of VREG (typ printed >80),7
+hot_threshold,43,45,-,%,-; % of VREG (typ printed <45),7
+status_low,-,0.3,0.6,V,isink=5mA,6
+feeds_system,-,no,-,-,-,4
+input_capacitor,-,10,-,uF,-; parallel with 0.1uF,3
+output_capacitor,-,10,-,uF,-; at BAT+ parallel with 0.1uF (same at VS),3
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,9
+enable_open,-,on,-,-,-,9
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,-,-,-,-
+lockout_rise,3.5,3.6,3.8,V,-,6
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,150,200,300,mV,-,6
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,120,C,-,3
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

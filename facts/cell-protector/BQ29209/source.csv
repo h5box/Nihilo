@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,bq2920x Voltage Protection with Automatic Cell Balance for 2-Series Cell Li-Ion Batteries,,,,,1
+document,SLUSA52C,,,,,1
+revision,C,,,,,1
+date,MARCH 2016,,,,,1
+address,https://www.ti.com/lit/ds/symlink/bq29209.pdf,,,,,-
+sha256,ca968aab1fca14f7c3911e448d5e7b55a0aac97cb9de589babe223cd465c1fd9,,,,,-
+pages,25,,,,,-
+number,BQ29209DRBR,VSON-8,-40C..85C,reel 3000,-,17
+number,BQ29209DRBT,VSON-8,-40C..85C,reel 250,-,17
+number,BQ29200DRBR,VSON-8,-40C..85C,reel 3000,full=4.35V,17
+number,BQ29200DRBT,VSON-8,-40C..85C,reel 250,full=4.35V,17

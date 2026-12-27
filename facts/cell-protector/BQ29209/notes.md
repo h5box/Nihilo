@@ -1,0 +1,9 @@
+- Ambient temperature contradicts itself: Device Options (p4) and Recommended Operating Conditions (p5) give -40 to +110 °C (used in limits.csv), while the Package Option Addendum (p17) lists Op temp -40 to 85 °C (used in source.csv).
+- Secondary overvoltage protector with automatic cell balancing only: no undervoltage/overdischarge, overcurrent, short-circuit, power-down, 0 V charging (`flat_charging=no`), or internal pass FETs (`switch=outside`); OUT drives an external fuse/FET (p1, p13).
+- Differential cell limits: `VC2-VC1` is -0.3 to 8 V in Absolute Maximum Ratings (p4; `over-supply` high=8V, `counts_from=VC1`, low -0.3 V not representable there) and 0 to 5 V in Recommended Operating Conditions (p5; `operating` for VC2 left `-`). `VC1_CB` is omitted from Absolute Maximum Ratings.
+- `full` (`V_PROTECT` = 4.3 V typ, p5) has no printed min/max; accuracy `V_OA` is ±10 mV at 25 °C (p5), ±25 mV headline at 0..60 °C (p1), drift ±0.4 mV/°C (0..60 °C) / ±0.6 mV/°C (-40..110 °C).
+- `full_release` is not printed as a voltage; only hysteresis `V_HYS` = 200/300/400 mV (p5).
+- `full_delay` is set by external `C_CD` (`t_d = C_CD * X_DELAY`, p8); `X_DELAY` = 5.5/9/13.5 s/µF at -40..110 °C (6/9/12 s/µF at 0..60 °C, p5). Example 3 s with 0.33 µF on p13.
+- `limits.csv` `max` for `OUT` = 100 µA (test current for guaranteed low `V_OUT` ≤ 200 mV, p6); `I_OL` row lists 30 µA min / 85 µA max at 0.05 V (0..60 °C), `I_OH` = -100 µA min at 1.75 V, `I_OH_ZV` = -8 mA max short-circuit. Output pull-up/pull-down ohms not given.
+- Internal cell balance switch resistance rows `R_CB1` and `R_CB2` (p6) have blank MIN/TYP/MAX cells. `P_TOT` says "See Thermal Information" with no wattage; no `T_J` max given (only `T_stg` -65..150 °C, p4).
+- Package Option Addendum (p17, 29-Nov-2026) omits `.A`/`.B`/`G4` plating variants per rule; automotive `BQ29209-Q1` (p18) is a separate qualified device. Datasheet original date is September 2010 (revised March 2016).
