@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Toshiba,-,-,-,-,1
+all,title,TB67H450FNG PWM Chopper Type DC Brushed Motor Driver,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,?,-,-,-,-,21
+all,date,2020-11-26,-,-,-,-,1
+all,address,https://toshiba.semicon-storage.com/info/TB67H450FNG_datasheet_en_20201126.pdf?did=65346&prodName=TB67H450FNG,-,-,-,-,-
+all,sha256,4ed5fae1a02d531286e5f6c3d6811ccd70bb4916e64c68bcc805f9af77669756,-,-,-,-,-
+all,pages,22,-,-,-,-,-
+all,number,"TB67H450FNG,EL",HSOP-8,-40C..85C,-,-,1
+all,number,"TB67H450FNG(O,EL)",HSOP8,-40C..85C,-,-,1

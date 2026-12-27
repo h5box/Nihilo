@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Energizer,-,-,-,-,1
+all,title,ENERGIZER E91 PRODUCT DATASHEET,-,-,-,-,1
+all,document,E91NA0426,-,-,-,-,1
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://data.energizer.com/pdfs/E91NA0426.pdf,-,-,-,-,-
+all,sha256,9168114bbb994df6e05f22ea4499dab7c78748199969ca002d53736616f1535c,-,-,-,-,-
+all,pages,1,-,-,-,-,1
+all,number,E91,AA,-18C..55C,-,-,1

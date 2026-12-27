@@ -1,0 +1,11 @@
+part,what,pin,low,high,page
+all,amps,,-,20mA,3
+all,absolute,ANODE,-,-,-
+all,absolute,ADJ,-,-,-
+all,absolute,CATHODE,-,-,-
+all,watts,,-,-,-
+all,theta-ja,,-,97C/W,3
+all,junction,,-,150C,3
+LT1009CDR,ambient,,0C,70C,3
+all,esd-hbm,,-,-,-
+LT1009IDR,ambient,,-40C,85C,3

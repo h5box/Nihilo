@@ -1,0 +1,12 @@
+part,what,pin,low,high,page
+SMCJ24A,standoff,,-,24V,2
+SMCJ24A,peak-amps,,-,38.6A,2
+all,watts,,-,-,-
+all,theta-ja,,-,75C/W,3
+all,junction,,-55C,150C,1
+all,esd-contact,,-,-,-
+all,esd-hbm,,-,-,-
+SMCJ36A,standoff,,-,36V,2
+SMCJ36A,peak-amps,,-,25.8A,2
+SMCJ58A,standoff,,-,58V,2
+SMCJ58A,peak-amps,,-,16.0A,2

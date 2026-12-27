@@ -1,0 +1,17 @@
+part,item,least,typical,most,condition,page
+all,contacts,-,1x,-,-,3
+all,rows,-,1x,-,-,3
+all,mount,-,surface,-,-,3
+all,facing,-,up,-,-,1
+all,first,-,-,-,-,-
+all,mates,-,U.FL-LP-040,-,-,4
+all,crimp,-,-,-,-,-
+all,wire,-,-,-,-,-
+all,ratings,-,-,-,-,-
+all,contact_ohms,-,-,20mohm,-,2
+all,withstand,-,200V,-,-,2
+all,cycles,-,30x,-,-,2
+all,torque,-,-,-,-,-
+all,strip,-,-,-,-,-
+all,edge,-,-,-,-,-
+all,mated_height,-,?,?,-,4

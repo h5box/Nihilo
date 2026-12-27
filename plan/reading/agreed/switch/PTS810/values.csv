@@ -1,0 +1,14 @@
+part,item,least,typical,most,condition,page
+all,kind,-,button,-,-,1
+all,poles,-,1x,-,-,1
+all,positions,-,2x,-,-,1
+all,momentary,-,yes,-,-,1
+all,force,1.08N,1.57N,2.06N,-,1
+all,travel,0.05mm,0.15mm,0.25mm,-,1
+all,bounce,-,-,10ms,-,1
+all,contact_ohms,-,-,500mohm,-,1
+all,open_ohms,100Mohm,-,-,-,1
+all,load_least,-,-,-,-,-
+all,cycles,-,150000x,-,-,1
+all,pulses,-,-,-,-,-
+all,detents,-,-,-,-,-

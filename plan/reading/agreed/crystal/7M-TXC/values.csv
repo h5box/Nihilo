@@ -1,0 +1,14 @@
+part,item,least,typical,most,condition,page
+7M-12.000MAAJ-T,frequency,-,12MHz,-,-,2
+all,load,-,18pF,-,-,2
+all,tolerance,-30ppm,-,30ppm,-,2
+all,stability,-30ppm,-,30ppm,-,2
+all,aging,-,-,3ppm,-,1
+7M-12.000MAAJ-T,esr,-,-,150ohm,-,1
+all,shunt,-,-,3pF,-,1
+all,drive,1uW,100uW,200uW,-,1
+all,turnover,-,-,-,-,-
+all,parabola,-,-,-,-,-
+all,capacitors,-,-,-,-,-
+7M-25.000MAAJ-T,frequency,-,25MHz,-,-,2
+7M-25.000MAAJ-T,esr,-,-,50ohm,-,1

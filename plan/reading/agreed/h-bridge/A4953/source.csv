@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Allegro MicroSystems,-,-,-,-,1
+all,title,A4952 and A4953 Full-Bridge DMOS PWM Motor Drivers,-,-,-,-,1
+all,document,A4952-DS,-,-,-,-,1
+all,revision,5,-,-,-,-,1
+all,date,"March 16, 2022",-,-,-,-,1
+all,address,https://www.allegromicro.com/-/media/files/datasheets/a4952-3-datasheet.pdf,-,-,-,-,-
+all,sha256,a16b11354ce0a357095f755f0ae258b93089491b58037fbcb2069bc5d1b5071d,-,-,-,-,-
+all,pages,11,-,-,-,-,-
+all,number,A4953ELJTR-T,SOICN-8-EP,-40C..85C,reel 3000,-,2

@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,NC,no-connect
+all,2,NC,no-connect
+all,3,NC,no-connect
+all,4,ANODE,analog
+all,5,ADJ,analog
+all,6,CATHODE,analog
+all,7,NC,no-connect
+all,8,CATHODE,analog

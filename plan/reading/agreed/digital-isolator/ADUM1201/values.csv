@@ -1,0 +1,47 @@
+part,item,least,typical,most,condition,page
+all,forward,-,1x,-,-,27
+all,back,-,1x,-,-,27
+all,both_ways,-,0x,-,-,22
+all,rest_level,-,high,-,-,22
+ADUM1201ARZ-RL7,data_rate,1Mbit/s,-,-,-,4
+ADUM1201ARZ-RL7,delay,50ns,-,150ns,vcc=4.5V..5.5V,4
+ADUM1201ARZ-RL7,distortion,-,-,40ns,-,4
+all,output_low,-,0.0V,0.1V,isink=20uA,4
+all,output_high,-,-,0.1V,isource=20uA,4
+all,current_1,-,0.8mA,1.1mA,rate=?,4
+all,current_2,-,0.8mA,1.1mA,rate=?,4
+all,common_mode,25kV/us,35kV/us,-,-,5
+all,isolation,-,2500V,-,-,19
+all,working_voltage,-,-,400V,-,19
+all,creepage,4.01mm,-,-,-,19
+all,input_high,?,-,-,pin=VIA vcc=4.5V..5.5V,4
+all,input_high,?,-,-,pin=VIB vcc=4.5V..5.5V,4
+all,input_high,?,-,-,pin=VIA vcc=2.7V..3.6V,6
+all,input_high,?,-,-,pin=VIB vcc=2.7V..3.6V,6
+all,input_low,-,-,?,pin=VIA vcc=4.5V..5.5V,4
+all,input_low,-,-,?,pin=VIB vcc=4.5V..5.5V,4
+all,input_low,-,-,?,pin=VIA vcc=2.7V..3.6V,6
+all,input_low,-,-,?,pin=VIB vcc=2.7V..3.6V,6
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,-,-,-,-
+all,input_pull,-,-,-,-,-
+all,input_current,-,0.01uA,10uA,pin=VIA,4
+all,input_current,-,0.01uA,10uA,pin=VIB,4
+all,theta_jb,-,-,-,-,-
+all,theta_jc_bottom,-,?,-,-,19
+all,junction_most,-,-,-,-,-
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,VDD2,-,pin=VIA,21
+all,counts_from,-,VDD1,-,pin=VIB,21
+all,counts_from,-,VDD1,-,pin=VOA,21
+all,counts_from,-,VDD2,-,pin=VOB,21
+all,input_high,?,-,-,pin=VIA vcc=2.7V..5.5V,4
+all,input_high,?,-,-,pin=VIB vcc=2.7V..5.5V,4
+all,input_low,-,-,?,pin=VIA vcc=2.7V..5.5V,4
+all,input_low,-,-,?,pin=VIB vcc=2.7V..5.5V,4
+ADUM1201BRZ-RL7,data_rate,10Mbit/s,-,-,-,5
+ADUM1201BRZ-RL7,delay,20ns,-,50ns,vcc=4.5V..5.5V,5
+ADUM1201BRZ-RL7,distortion,-,-,3ns,-,5

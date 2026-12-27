@@ -1,0 +1,46 @@
+part,item,least,typical,most,condition,page
+all,duplex,-,half,-,-,1
+all,data_rate,-,-,10Mbit/s,-,14
+all,auto_direction,-,no,-,-,1
+all,driver_difference,1.5V,2.5V,5V,-,5
+all,driver_common,-1V,-,3V,-,5
+all,driver_short,-,-,250mA,-,5
+all,driver_delay,-,15ns,22ns,-,6
+all,driver_enable,-,85ns,120ns,-,6
+all,driver_disable,-,150ns,250ns,-,6
+all,receiver_rise,-,-,0.2V,-,6
+all,receiver_fall,-0.2V,-,-,-,6
+all,receiver_hysteresis,-,50mV,-,-,6
+all,receiver_delay,-,21ns,35ns,-,6
+all,idle_high,-,no,-,-,13
+all,common_range,-7V,-,12V,-,4
+all,unit_load,-,1x,-,-,14
+all,bus_current,-,-,1mA,vbus=12V,6
+all,bus_current,-,-,0.8mA,vbus=-7V,6
+all,current_both,-,42mA,70mA,-,5
+all,current_receiver,-,?,?,-,5
+all,current_off,-,-,-,-,-
+all,input_high,2V,-,-,pin=D vcc=4.75V..5.25V,4
+all,input_high,2V,-,-,pin=DE vcc=4.75V..5.25V,4
+all,input_high,2V,-,-,pin=nRE vcc=4.75V..5.25V,4
+all,input_low,-,-,0.8V,pin=D vcc=4.75V..5.25V,4
+all,input_low,-,-,0.8V,pin=DE vcc=4.75V..5.25V,4
+all,input_low,-,-,0.8V,pin=nRE vcc=4.75V..5.25V,4
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,3kohm,-,pin=D,15
+all,input_ohms,-,8kohm,-,pin=DE,15
+all,input_ohms,-,8kohm,-,pin=nRE,15
+all,input_pull,-,?,-,pin=D,15
+all,input_pull,-,?,-,pin=DE,15
+all,input_pull,-,?,-,pin=nRE,15
+all,input_current,-,-,400uA,pin=D,5
+all,input_current,-,-,100uA,pin=DE,6
+all,input_current,-,-,100uA,pin=nRE,6
+all,theta_jb,-,61.6C/W,-,-,4
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,4
+all,shutdown_temperature,-,150C,-,-,1
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,-,-,-,-

@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,1OUT,open-drain
+all,2,1IN-,analog
+all,3,1IN+,analog
+all,4,GND,ground
+all,5,2IN+,analog
+all,6,2IN-,analog
+all,7,2OUT,open-drain
+all,8,VCC+,power-in

@@ -1,0 +1,11 @@
+part,pad,name,kind
+all,1,VDD,power-in
+all,2,HB,passive
+all,3,HO,passive
+all,4,HS,passive
+MIC4605-1YM-TR,5,HI,input
+MIC4605-1YM-TR,6,LI,input
+all,7,VSS,ground
+all,8,LO,passive
+MIC4605-2YM-TR,5,PWM,input
+MIC4605-2YM-TR,6,NC,no-connect

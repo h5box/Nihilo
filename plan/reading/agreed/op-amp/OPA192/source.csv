@@ -1,0 +1,15 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"OPAx192 36-V, Precision, Rail-to-Rail Input/Output, Low Offset Voltage, Low Input Bias Current Op Amp with e-trim™",-,-,-,-,1
+all,document,SBOS620E,-,-,-,-,1
+all,revision,E,-,-,-,-,1
+all,date,November 2015,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/opa192.pdf,-,-,-,-,-
+all,sha256,3c01472f1a6a157c7503f5a07083d19359bd7641bc0971f60aafd572141a87f0,-,-,-,-,-
+all,pages,61,-,-,-,-,-
+all,number,OPA192IDBVR,SOT-23-5,-40C..125C,reel 3000,-,39
+all,number,OPA2192IDR,SOIC-8,-40C..125C,reel 2500,amplifiers=2,39
+all,number,OPA192ID,SOIC-8,-40C..125C,tube 75,-,39
+all,number,OPA192IDBVT,SOT-23-5,-40C..125C,reel 250,-,39
+all,number,OPA192IDR,SOIC-8,-40C..125C,reel 2500,-,39
+all,number,OPA2192ID,SOIC-8,-40C..125C,tube 75,amplifiers=2,39

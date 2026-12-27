@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,CSD17571Q2 30V N-Channel NexFET Power MOSFETs,-,-,-,-,1
+all,document,SLPS393A,-,-,-,-,1
+all,revision,A,-,-,-,-,1
+all,date,JANUARY 2015,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/csd17571q2.pdf,-,-,-,-,-
+all,sha256,8e5ef872fa05d2cb9b87514fc929ca346594c2d35e95a975f87b3eefd2096ea8,-,-,-,-,-
+all,pages,12,-,-,-,-,-
+all,number,CSD17571Q2,WSON-6,-55C..150C,reel 3000,-,11

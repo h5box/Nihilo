@@ -1,0 +1,8 @@
+part,what,pin,low,high,page
+MB6S,volts,,-,600V,2
+all,amps,,-,0.5A,2
+all,peak-amps,,-,35A,2
+all,watts,,-,1.4W,2
+all,theta-ja,,-,85C/W,2
+all,junction,,-55C,150C,2
+MB4S,volts,,-,400V,2

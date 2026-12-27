@@ -1,0 +1,33 @@
+part,item,least,typical,most,condition,page
+IRF7319TRPBF:n,channel,-,n,-,-,1
+all,transistors,-,1x,-,-,1
+all,gate_threshold,1.0V,-,-,id=250uA,2
+IRF7319TRPBF:n,on_ohms,-,0.023ohm,0.029ohm,vgs=10V id=5.8A,2
+IRF7319TRPBF:n,on_ohms,-,0.032ohm,0.046ohm,vgs=4.5V id=4.7A,2
+all,on_ohms_hot,-,-,-,-,-
+IRF7319TRPBF:n,transconductance,-,14S,-,vds=15V id=5.8A,2
+IRF7319TRPBF:n,input_capacitance,-,650pF,-,vds=25V,2
+IRF7319TRPBF:n,output_capacitance,-,320pF,-,vds=25V,2
+IRF7319TRPBF:n,reverse_capacitance,-,130pF,-,vds=25V,2
+all,gate_ohms,-,-,-,-,-
+IRF7319TRPBF:n,gate_charge,-,22nC,33nC,vgs=10V vds=15V id=5.8A,2
+IRF7319TRPBF:n,gate_source_charge,-,2.6nC,3.9nC,vds=15V id=5.8A,2
+IRF7319TRPBF:n,gate_drain_charge,-,6.4nC,9.6nC,vds=15V id=5.8A,2
+all,plateau,-,-,-,-,-
+all,diode_voltage,-,0.78V,1.0V,is=1.7A,2
+all,diode_current,-,-,2.5A,-,2
+all,case_amps,-,-,-,-,-
+all,case_amps_package,-,-,-,-,-
+all,theta_jc,-,-,-,-,-
+all,theta_jl,-,-,-,-,-
+all,gate_diode,-,no,-,-,1
+IRF7319TRPBF:p,channel,-,p,-,-,1
+IRF7319TRPBF:p,on_ohms,-,0.042ohm,0.058ohm,vgs=10V id=4.9A,2
+IRF7319TRPBF:p,on_ohms,-,0.076ohm,0.098ohm,vgs=4.5V id=3.6A,2
+IRF7319TRPBF:p,transconductance,-,7.7S,-,vds=15V id=4.9A,2
+IRF7319TRPBF:p,input_capacitance,-,710pF,-,vds=25V,2
+IRF7319TRPBF:p,output_capacitance,-,380pF,-,vds=25V,2
+IRF7319TRPBF:p,reverse_capacitance,-,180pF,-,vds=25V,2
+IRF7319TRPBF:p,gate_charge,-,23nC,34nC,vgs=10V vds=15V id=4.9A,2
+IRF7319TRPBF:p,gate_source_charge,-,3.8nC,5.7nC,vds=15V id=4.9A,2
+IRF7319TRPBF:p,gate_drain_charge,-,5.9nC,8.9nC,vds=15V id=4.9A,2

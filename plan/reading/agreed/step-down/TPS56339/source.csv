@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS56339 4.5-V to 24-V Input, 3-A Output Synchronous Buck Converter",-,-,-,-,1
+all,document,SLVSEI2A,-,-,-,-,1
+all,revision,A,-,-,-,-,1
+all,date,NOVEMBER 2018-REVISED MAY 2019,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps56339.pdf,-,-,-,-,-
+all,sha256,f74e7982b0b81390dcaaae185702d6543f756cff2e97d713fceaa67b57032801,-,-,-,-,-
+all,pages,32,-,-,-,-,-
+all,number,TPS56339DDCR,SOT-23-6,-40C..125C,reel 3000,-,25
+all,number,TPS56339DDCT,SOT-23-6,-40C..125C,reel 250,-,25

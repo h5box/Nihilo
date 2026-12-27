@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,CD4093B Types CMOS Quad 2-Input NAND Schmitt Triggers,-,-,-,-,1
+all,document,SCHS115D,-,-,-,-,1
+all,revision,D,-,-,-,-,1
+all,date,September 2003,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/cd4093b.pdf,-,-,-,-,-
+all,sha256,0a1e37bfa5f65b14dd4efd113d21fc361e635916a79375bac0d66da1ae5dbe9f,-,-,-,-,-
+all,pages,21,-,-,-,-,-
+all,number,CD4093BM96,SOIC-14,-55C..125C,reel 2500,-,5
+all,number,CD4093BM,SOIC-14,-55C..125C,tube 50,-,5
+all,number,CD4093BMT,SOIC-14,-55C..125C,-,-,5
