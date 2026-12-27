@@ -1,0 +1,10 @@
+- Document dates differ: cover SLVSB53A is May 2012, revised December 2014; Package Option Addendum (p.18) is 7-Oct-2025; Pack Materials (p.20-21) are 28-Apr-2026; DBV0006A drawing 4214840/G (p.22-24) is 08/2024; notice (p.25) is 10/2025.
+- Omitted DBV lead-finish orderables from p.18 per forms.md: TLV61220DBVR.A, TLV61220DBVRG4, TLV61220DBVRG4.A, TLV61220DBVT.A.
+- Cover title says "Thin SOT-23", while DBV0006A drawing (p.22) is SOT-23 with 1.45 mm max height; land pattern (p.23) gives reference values in parentheses.
+- Pin 6 is named VBAT on p.3, while ratings and Electrical Characteristics (p.4-5) refer to it as VIN; the absolute max VIN row covers VBAT, SW, VOUT, EN, and FB.
+- No output current is specified in Recommended Operating Conditions (p.4), so amps is -; Table 2 (p.12) shows a 50 mA design example and Figs. 1-3 show curves vs VIN/VOUT.
+- switch_limit combines least 180 mA (-40C to 85C) and typical 400 mA (25C); p.5 also lists 220 mA min at 25C (VIN=1.2V) and 200 mA min at 0C to 85C.
+- low_ohms and high_ohms use the highest VOUT (5 V); at VOUT=3.3 V they are 600 mohm and 1000 mohm typ (p.5).
+- overvoltage_rise uses p.5 table (5.5 V min, 7.5 V max); p.11 text adds 6.5 V typ and states the voltage amplifier regulates VOUT to that value instead of stopping switching.
+- enable_high/enable_low follow the first printed row (VIN<=1.5 V: 0.8x/0.2x VCC); for 1.5 V < VIN < 5 V, p.5 lists 1.2 V min / 0.4 V max (5 V to 5.5 V unlisted).
+- quiescent_current (0.5 uA typ) and output_current_own (5 uA typ) sum to p.1's 5.5 uA headline; limit_kind is peak per p.11 overload text (word "peak" not used); CDM ESD is ±1500 V (p.4); minimums are L>=2.2 uH (p.13), CIN>=10 uF and COUT>=4.7 uF (p.14).

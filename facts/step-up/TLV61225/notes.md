@@ -1,0 +1,10 @@
+- Cover SLVSAF0A (Rev A) is dated MAY 2015; appended sheets carry newer dates: Addendum p. 15 (10-Nov-2025), Pack Materials pp. 16-17 (5-Jan-2021), DCK0006A drawing pp. 18-20 (4214835/D, 11/2024), disclaimer p. 21 (10/2025). pypdfium2 counts 21 pages (`file` reports 10).
+- TLV61225DCKR.A and TLV61225DCKT.A on p. 15 are omitted per §2 (lead-plating variants).
+- Section 6.5 (p. 4) misprints EN logic levels: for VIN <= 1.5 V, VIL (0.2 x VIN) is in MIN and VIH (0.8 x VIN) is in MAX (copied as printed as xVCC); for VIN > 1.5 V, VIL 0.4 V and VIH 1.2 V are in TYP.
+- Section 6.5 (p. 4) prints "Maximum minimum input voltage for start-up" as 0.7 V in the TYP column (MAX blank); copied to typical.
+- amps is `-` because Section 6.3 (p. 3) gives no output current (p. 1 states >40 mA from a 1.2 V input).
+- ISW (pp. 4, 8) turns off the main switch when reached but is not called "peak" or "valley", so limit_kind is `-`.
+- Shutdown has pass-through through the rectifying MOSFET back-gate diode (disconnects=no, p. 8); VOUT stays connected to VIN.
+- Hysteretic current-mode control goes discontinuous at light load (p. 7, Fig. 7), entered as light_load=skip.
+- Section 8.2.2 (p. 10) recommends L >= 2.2 uH (4.7 uH typical), C1 >= 10 uF, and C2 >= 4.7 uF (10 uF typical); Section 6.6 (p. 4) derates at 4.44 mW/C vs RthetaJA = 231.9 C/W in Section 6.4.
+- Minor discrepancies: p. 1 prose gives 2 mm x 2 mm vs Device Information 2.00 mm x 1.25 mm; Section 8.2.1 (p. 9) gives 0.7 V to 3.5 V vs 0.7 V to 3.3 V in Sections 6.3/6.5/8.1; OVP (p. 8) regulates VOUT to the threshold rather than stating it stops switching.

@@ -1,0 +1,49 @@
+item,least,typical,most,unit,condition,page
+output_voltage,3.13,3.3,3.43,V,-; VIN<VOUT,4
+feedback_voltage,-,-,-,-,-,-
+feedback_current,-,-,-,-,-,-
+output_range,-,-,-,-,-,-
+start_voltage,-,0.7,-,V,-; RLoad>=150ohm TA=25C,4
+frequency,-,-,-,-,rt=-,-
+low_ohms,-,600,-,mohm,-; VOUT=3.3V,4
+rectifier,-,inside,-,-,-,4
+high_ohms,-,1000,-,mohm,-; VOUT=3.3V,4
+switch_limit,160,400,-,mA,rset=-; VOUT=3.3V VIN=1.2V,4
+limit_kind,-,-,-,-,-,-
+limit_by_resistor,-,no,-,-,-,4
+on_time_least,-,-,-,-,-,-
+off_time_least,-,-,-,-,-,-
+duty_most,-,-,-,-,-,-
+softstart_time,-,-,-,-,-,-
+softstart_current,-,-,-,-,-,-
+overvoltage_rise,5.5,-,7.5,V,-,4
+overvoltage_hysteresis,-,-,-,-,-,-
+quiescent_current,-,0.5,1,uA,-; IO=0mA VEN=VIN=1.2V VOUT=3.3V,4
+output_current_own,-,5,10,uA,-; IO=0mA VEN=VIN=1.2V VOUT=3.3V,4
+shutdown_current,-,0.2,1,uA,-; VEN=0V VIN=1.2V VOUT>=VIN,4
+disconnects,-,no,-,-,-,8
+light_load,-,skip,-,-,-,7
+compensation,-,inside,-,-,-,7
+amplifier_gm,-,-,-,-,-,-
+power_gm,-,-,-,-,-,-
+inductor,-,4.7,-,uH,-,9
+input_capacitor,-,10,-,uF,-,9
+output_capacitor,-,10,-,uF,-,9
+enable_high,-,-,0.8,xVCC,-; VIN<=1.5V MAX column as printed,4
+enable_low,0.2,-,-,xVCC,-; VIN<=1.5V MIN column as printed,4
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,3
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,0.005,0.1,uA,-; Clamped on GND or VIN (VIN<1.5V),4
+lockout_rise,-,-,-,-,-,-
+lockout_fall,-,500,-,mV,-; VIN decreasing,4
+lockout_hysteresis,-,50,-,mV,-,4
+theta_jb,-,77.3,-,C/W,-,4
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,3
+shutdown_temperature,-,140,-,C,-,4
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,20,-,C,-,4
+counts_from,-,-,-,-,pin=-,-

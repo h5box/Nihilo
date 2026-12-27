@@ -1,0 +1,57 @@
+part,item,least,typical,most,unit,condition,page
+TPS61200DRCR,output_voltage,-,-,-,-,-,-
+TPS61201DRCR,output_voltage,3.27,3.3,3.33,V,-; vin<vout ps=high,6
+TPS61202DRCR,output_voltage,4.95,5.0,5.05,V,-; vin<vout ps=high,6
+TPS61200DRCR,feedback_voltage,495,500,505,mV,-,6
+TPS61201DRCR,feedback_voltage,-,-,-,-,-,-
+TPS61202DRCR,feedback_voltage,-,-,-,-,-,-
+TPS61200DRCR,feedback_current,-,0.01,-,uA,-,14
+TPS61201DRCR,feedback_current,-,-,-,-,-,-
+TPS61202DRCR,feedback_current,-,-,-,-,-,-
+TPS61200DRCR,output_range,1.8,-,5.5,V,-,6
+TPS61201DRCR,output_range,-,-,-,-,-,-
+TPS61202DRCR,output_range,-,-,-,-,-,-
+all,start_voltage,-,-,0.5,V,-,6
+all,frequency,1250,-,1650,kHz,rt=-,6
+all,low_ohms,-,150,-,mohm,-; vout=3.3V,6
+all,rectifier,-,inside,-,-,-,6
+all,high_ohms,-,180,-,mohm,-; vout=3.3V,6
+all,switch_limit,1200,1350,1500,mA,rset=-; vout=3.3V average inductor current limit,6
+all,limit_kind,-,-,-,-,-,-
+all,limit_by_resistor,-,no,-,-,-,6
+all,on_time_least,-,-,-,-,-,-
+all,off_time_least,-,-,-,-,-,-
+all,duty_most,-,-,-,-,-,-
+all,softstart_time,-,-,-,-,-,-
+all,softstart_current,-,-,-,-,-,-
+all,overvoltage_rise,5.5,-,7,V,-,6
+all,overvoltage_hysteresis,-,-,-,-,-,-
+all,quiescent_current,-,1,2,uA,-; io=0mA ven=vin=1.2V vout=3.3V vaux=3.3V ps=low,6
+all,output_current_own,-,50,70,uA,-; io=0mA ven=vin=1.2V vout=3.3V vaux=3.3V ps=low,6
+all,shutdown_current,-,0.5,1.5,uA,-; ven=0V vin=1.2V,6
+all,disconnects,-,yes,-,-,-,12
+all,light_load,-,pin,-,-,-,13
+all,compensation,-,inside,-,-,-,11
+all,amplifier_gm,-,-,-,-,-,-
+all,power_gm,-,-,-,-,-,-
+all,inductor,1.5,2.2,4.7,uH,-,15
+all,input_capacitor,4.7,10,-,uF,-; min 4.7uF p16 Table2 10uF p14,14
+all,output_capacitor,-,20,-,uF,-; 2x10uF Table2 p14 (p1 shows 10uF),14
+all,enable_high,0.9,-,-,xVCC,-; VIN<0.8V,6
+all,enable_low,-,-,0.1,xVCC,-; VIN<0.8V,6
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
+all,enable_active,-,high,-,-,-,4
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,0.01,0.1,uA,-; EN=GND or VIN,6
+all,lockout_rise,330,350,370,mV,-; at UVLO pin,6
+all,lockout_fall,235,250,265,mV,-; at UVLO pin,6
+all,lockout_hysteresis,-,-,-,-,-,-
+all,theta_jb,-,16.6,-,C/W,-,5
+all,theta_jc_bottom,-,4.1,-,C/W,-,5
+all,junction_most,-,-,150,C,-,5
+all,shutdown_temperature,-,140,-,C,-,6
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,20,-,C,-,6
+all,counts_from,-,-,-,-,pin=-,-

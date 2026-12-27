@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TPS6120x Low Input Voltage Synchronous Boost Converter With 1.3-A Switches,,,,,1
+document,SLVS577E,,,,,1
+revision,E,,,,,1
+date,DECEMBER 2014,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps61200.pdf,,,,,-
+sha256,92eacd5f57fe309608243fa6748145080002592771edec46ca47f2eea2a51514,,,,,-
+pages,35,,,,,-
+number,TPS61200DRCR,VSON-10,-40C..125C,reel 3000,-,23
+number,TPS61201DRCR,VSON-10,-40C..125C,reel 3000,output_voltage=3.3V,23
+number,TPS61202DRCR,VSON-10,-40C..125C,reel 3000,output_voltage=5V,23
+number,TPS61200DRCT,VSON-10,-40C..125C,reel 250,-,23
+number,TPS61201DRCT,VSON-10,-40C..125C,reel 250,output_voltage=3.3V,23
+number,TPS61202DRCT,VSON-10,-40C..125C,reel 250,output_voltage=5V,23

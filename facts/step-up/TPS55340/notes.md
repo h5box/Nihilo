@@ -1,0 +1,9 @@
+- Dates: cover `SLVSBD4E` `MAY 2012 - REVISED SEPTEMBER 2021` (p1); Package Option Addendum `9-Nov-2025` (p31-32); Pack Materials `10-Aug-2026` (p33-35); drawings `PWP0014K` `4229706/B 12/2023` (p37-39) and `RTE0016C` `4219117/B 04/2022` (p41-43). PDFium counts 44 pages (`file` misreports 10).
+- Orderables: omitted `.A`, `.B`, and `G4` lead-finish variants on p31; `TPS55340-Q1` and `TPS55340-EP` (p32) are separate qualified devices.
+- Pinouts differ between `WQFN-16` (`TPS55340RTER`, 16+EP) and `HTSSOP-14` (`TPS55340PWPR`, 14+EP), so `pins.csv` uses `part`.
+- Pin `NC` (QFN-16 pads 10, 14; HTSSOP-14 pad 11) is a reserved pin that Table 5-1 (p3) says must be connected to ground (Fig 5-1/5-2: AGND), so `kind=ground`.
+- Temperature mismatch: p31 Op temp lists `-40 to 150` °C (in `source.csv`), while p4 §6.3 lists `TA = -40 to 125` °C (in `limits.csv`) and `TJ = -40 to 150` °C.
+- `EN` falling mismatch: §6.5 (p5) lists `0.74` / `0.92` / `1.125` V (`VENh` typ `0.16` V), whereas §7.3.7 (p11) says `< 0.68 V (minimum)`.
+- `amps` is `-` (5 A is the internal switch rating, not a promised output current); `VOUT` min is printed as `VIN` (p4). CDM ESD is `±500 V` (p4).
+- `power_gm` is `-` (only `RSENSE = 15 mΩ` is printed, p11/p19). `FREQ` must not be left open (p10), so `frequency` uses the first table row (`RFREQ = 480 kΩ`, p5). `input_capacitor` also has `C7 = 0.1 µF` decoupling (p13/p18).
+- `HTSSOP-14` `land_below_*` uses the dashed copper pad `3.4 × 5` mm (`NOTE 9`, p38); `2.6 × 2.59` mm is the solder mask opening. `span` `6.6 / 6.2` on p37 is labeled `TYP`.
