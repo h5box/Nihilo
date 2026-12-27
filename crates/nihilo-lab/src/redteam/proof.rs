@@ -405,6 +405,7 @@ pub fn about(e: &Expectation) -> Option<String> {
         Expectation::Fault { part, .. } => format!("fault {part}"),
         Expectation::Volts { net, .. } => format!("volts {net}"),
         Expectation::Amps { part, .. } => format!("amps {part}"),
+        Expectation::Busy { part, .. } => format!("busy {part}"),
         Expectation::Temperature { part, .. } => format!("temperature {part}"),
         Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. } => format!("edges {net}"),
         Expectation::Lit { part, .. }
@@ -448,6 +449,7 @@ fn excused(d: &Design, stay: &[NetId], e: &Expectation, c: &CheckResult, n: &Nod
         Expectation::Amps { .. }
         | Expectation::Fault { .. }
         | Expectation::Temperature { .. }
+        | Expectation::Busy { .. }
         | Expectation::Frequency { .. }
         | Expectation::Pulses { .. }
         | Expectation::LitThroughout { .. }

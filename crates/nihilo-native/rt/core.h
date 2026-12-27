@@ -284,7 +284,8 @@ typedef enum {
     NH_LIT_THROUGHOUT,
     NH_COLOR,
     NH_COLOR_THROUGHOUT,
-    NH_WARMTH
+    NH_WARMTH,
+    NH_BUSY
 } nh_check_kind;
 typedef enum { NH_WAITING, NH_WATCHING, NH_DECIDED } nh_check_state;
 
@@ -533,7 +534,11 @@ bool nh_core_lets_by(nh_device *d, int core);
 void nh_core_power(nh_device *d, int core);
 /* A core that hung goes on. */
 void nh_core_goes_on(nh_device *d, int core);
-void nh_core_slept(nh_core *k);
+void nh_core_slept(nh_device *d, int core);
+/* Since when it has not rested, or NH_NEVER while it sleeps or has not rested since its start. */
+nh_time nh_core_restless(const nh_device *d, int core);
+/* Whether it has rested since its start. */
+bool nh_core_rested(const nh_device *d, int core);
 /* A watchdog has reset the chip. */
 void nh_core_bitten(nh_device *d, int core);
 /* After a callback of any part: that of a chip may have put its core to
@@ -548,7 +553,7 @@ static inline void nh_core_settle(nh_device *d, int part) {
             nh_core_bitten(d, core);
         }
         if (k->awake && c->asleep) {
-            nh_core_slept(k);
+            nh_core_slept(d, core);
         }
     }
 }
@@ -724,6 +729,8 @@ void nh_check_close(nh_device *d);
 void nh_check_open(nh_device *d);
 /* A model has told how warm its part is. */
 void nh_check_warmth(nh_device *d, int part, double celsius);
+/* A chip has worked without a rest from `since` to `end`, where it `rests` or stops for another reason. */
+void nh_check_busy(nh_device *d, int part, nh_time since, nh_time end, bool rests);
 void nh_check_text(nh_device *d, int part);
 void nh_forget_words(nh_device *d);
 /* Statistics begin anew. */

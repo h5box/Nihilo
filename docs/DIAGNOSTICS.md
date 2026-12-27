@@ -1817,7 +1817,8 @@ device in full, and tell us: a rule by which the program makes such forms does n
 Between two rests, `hal_idle()`, a sleep or any `wfi`, the firmware once worked for 10 ms or more, and for ten times as long as it does elsewhere in that
 scenario. Whatever its loop looks after has waited as long: a key, an edge that it counts, the next step of a controller. `sim` tells the time and when it began;
 look there for what takes so long. Cut the work into pieces with `hal_idle()` between them, make it cheaper, or let an interrupt do what cannot
-wait. If nothing waits, for example while the program shows its first picture, nothing is wrong.
+wait. If nothing waits, for example while the program shows its first picture, nothing is wrong. A scenario promises a limit
+with `expect busy ..2ms`.
 
 Not looked at: the time before the first rest, programs that never rest, scenarios in which the program `hangs` by order, and what an interrupt does
 while the program works: it belongs to the same time.

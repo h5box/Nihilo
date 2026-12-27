@@ -602,6 +602,7 @@ scenario too-hot for 4s {
     expect current mcu ..10mA from 1s to 2s
     expect temperature any ..85C from 1s               // of one part, or of all whose temperature is known
     expect frequency buzz 2.6kHz..2.8kHz from 1.8s to 2s
+    expect busy ..2ms from 100ms                       // the program is never longer away from its rest
     expect pulses led 3..5                             // or exactly: `pulses led 4`
     expect lit oled 200.. by 3s                        // at some moment until then
     expect lit oled 0 to 90ms                          // all the time until then
@@ -626,6 +627,8 @@ A window without `from` begins with the scenario, without `to` it ends with it. 
   what flows through the first element of its model
 - `temperature PART ..80C`, or `temperature any ..85C` for each part of which one is known: what its model tells (`tells temperature`), else
   the warmest air of the scenario and what the mean heat of the window makes of it by `theta-ja`, if it goes on for good
+- `busy ..2ms`, or `busy hub.mcu ..2ms` where there are several controllers: the longest time from one `hal_idle()`, sleep or `wfi` of its
+  program to the next, as far as it lies in the window. What comes before the first rest does not count; a program that never rests breaks it
 - `frequency NET 1kHz..2kHz`: half the edges divided by the window. This and `pulses` take a net with an input on it, and no `by`
 - `pulses NET 3..5`: rising edges as an input on the net sees them; none while its part has no supply, so expect that, too
 

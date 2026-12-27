@@ -86,13 +86,33 @@ void nh_core_reset_stats(nh_device *d) {
     }
 }
 
-void nh_core_slept(nh_core *k) {
+nh_time nh_core_restless(const nh_device *d, int core) {
+    const nh_core *k = nh_core_at(d, core);
+    return k->awake && k->rested ? k->since_rest : NH_NEVER;
+}
+bool nh_core_rested(const nh_device *d, int core) {
+    return nh_core_at(d, core)->rested;
+}
+
+/* It has worked until `end`, where it rests, or is reset or loses its supply. */
+static void works_until(nh_device *d, int core, nh_time end, bool rests) {
+    nh_core *k = nh_core_at(d, core);
+    stretch_ends(k, &k->restless, end);
+    nh_check_busy(d, nh_chips[core], k->rested ? k->since_rest : end, end, rests);
+    k->rested = rests;
+}
+
+static void stands(nh_device *d, int core, bool rests) {
+    nh_core *k = nh_core_at(d, core);
     if (k->awake) {
         k->awake = false;
-        stretch_ends(k, &k->restless, k->reach);
-        k->rested = true;
+        works_until(d, core, k->reach, rests);
         k->awake_for += k->reach > k->awake_since ? k->reach - k->awake_since : 0;
     }
+}
+
+void nh_core_slept(nh_device *d, int core) {
+    stands(d, core, true);
 }
 
 void nh_core_bitten(nh_device *d, int core) {
@@ -101,7 +121,7 @@ void nh_core_bitten(nh_device *d, int core) {
     k->bitten[k->bites < NH_BITES_TOLD ? k->bites : NH_BITES_TOLD - 1] = nh_time_of(d);
     k->bites++;
     if (k->awake) {
-        stretch_ends(k, &k->restless, nh_time_of(d));
+        works_until(d, core, nh_time_of(d), false);
     }
     k->rested = false;
 }
@@ -143,14 +163,14 @@ void nh_core_run(nh_device *d, int core, nh_time stop) {
     }
     k->reach = nh_core_now(c);
     if (k->awake && c->asleep) {
-        nh_core_slept(k);
+        nh_core_slept(d, core);
     }
 }
 
 void nh_core_power(nh_device *d, int core) {
     nh_core *k = nh_core_at(d, core);
     k->reach = d->now;
-    nh_core_slept(k);
+    stands(d, core, false);
     k->rested = false;
     k->reach = 0;
     k->hung = false;
@@ -347,7 +367,7 @@ void nh_core_resume(nh_part *p, nh_time delay) {
     }
     if (c->asleep) {
         k->reach = reached;
-        nh_core_slept(k);
+        nh_core_slept(x.d, x.core);
         c->asleep = 0;
     }
     c->epoch = delay < NH_NEVER - from ? from + delay : NH_NEVER;
@@ -365,8 +385,7 @@ void nh_core_passes(nh_part *p) {
     chip x = chip_of(p, "nh_core_passes");
     nh_core *k = nh_core_at(x.d, x.core);
     nh_time now = nh_time_of(x.d);
-    stretch_ends(k, &k->restless, now);
-    k->rested = true;
+    works_until(x.d, x.core, now, true);
     k->since_rest = now;
 }
 
