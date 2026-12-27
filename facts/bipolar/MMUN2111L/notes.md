@@ -1,0 +1,9 @@
+- Maximum Ratings (page 1) list `VIN(fwd)` = 40 Vdc and `VIN(rev)` = 10 Vdc rather than `VEBO`; `gate` is left `-`. No peak collector current (`peak-amps`) is printed.
+- Table 2 (page 3, SOT-23 MMUN2111L) gives two boards: minimum pad (Note 1: `PD` = 246 mW, `RθJA` = 508 °C/W, `RθJL` = 174 °C/W) and 1.0 x 1.0 in. pad (Note 2: `PD` = 400 mW, `RθJA` = 311 °C/W, `RθJL` = 208 °C/W); Note 1 values are entered.
+- Table 1 (page 2) lists no ambient temperature range; `TJ, Tstg` (-55 to +150 °C) is in Table 2 (page 3). The `-NC` suffix in `MMUN2111LT1G-NC`, `SMMUN2111LT1G-NC`, `MMUN2111LT3G-NC`, and `SMMUN2111LT3G-NC` is printed in full for SOT-23 but not defined in the datasheet; `S` prefix denotes AEC-Q101 automotive parts.
+- Table 3 (page 4) prints `R1` (7.0/10/13 kΩ) and `R1/R2` ratio (0.8/1.0/1.2), not `R2` directly; `shunt_ohms` typical (10 kΩ) is taken from the page 1 title.
+- `VCBO` (50 Vdc max) is from Maximum Ratings (page 1); Table 3 (page 4) also gives `V(BR)CBO` = 50 Vdc min (`IC` = 10 µA, `IE` = 0) and `V(BR)CEO` = 50 Vdc min (`IC` = 2.0 mA, `IB` = 0). `hFE` and `VCE(sat)` are pulsed (Note 5: 300 ms, duty cycle ≤ 2%).
+- Table 3 also lists `Vi(off)` (typ 1.2 V, max 0.8 V at `VCE` = 5.0 V, `IC` = 100 µA) and `Vi(on)` (min 2.5 V, typ 1.8 V at `VCE` = 0.3 V, `IC` = 10 mA), where guaranteed bounds lie beyond typicals; `VBE(on)` is not printed. `Cob` appears only as a curve (Figure 4, page 5), so `output_capacitance` is `-`.
+- Case 318 (page 8, Issue AV, 01 Dec 2026) prints `e` = 1.78/1.90/2.04 mm between pins 1 and 2 (two pitches) and `0.95 PITCH` on the footprint; `pitch` is `0.95` mm per `forms.md`. `lead_length` uses `L` (0.30/0.43/0.55 mm, gauge plane to tip); `L1` (body to tip) is 0.35/0.54/0.69 mm.
+- Revision 11 date is printed as `October, 2026` on page 1 and `10/23/2026` in the revision history (page 7).
+- Page 8 footprint prints only `2.90`, `3X 0.95`, `3X 0.56`, and `0.95 PITCH`; `land_centres` and `land_inner` are left `-`.
