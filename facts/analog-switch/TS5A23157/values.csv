@@ -1,0 +1,45 @@
+item,least,typical,most,unit,condition,page
+switches,-,2,-,x,-,1
+ways,-,2,-,x,-,1
+on_ohms,-,-,15,ohm,vcc=4.5V; Ta=-40C..125C,5
+on_ohms,-,-,23,ohm,vcc=3V; Ta=-40C..125C,7
+on_ohms,-,-,50,ohm,vcc=2.3V; Ta=-40C..125C,8
+on_ohms,-,-,180,ohm,vcc=1.65V; Ta=-40C..125C,9
+on_ohms_flat,-,4,-,ohm,vcc=4.5V,5
+off_leakage,-,0.05,1,uA,-; vcc=5.5V Ta=-40C..85C for most,5
+off_capacitance,-,5.5,-,pF,-; vcc=5V,5
+on_capacitance,-,17.5,-,pF,-; vcc=5V COM,5
+on_time,1.2,-,8.7,ns,vcc=4.75V..5.25V; Ta=-40C..125C,5
+off_time,0.5,-,6.8,ns,vcc=4.75V..5.25V; Ta=-40C..125C,5
+break_time,0.5,-,-,ns,-; vcc=4.5V..5.5V,5
+charge,-,7,-,pC,-; vcc=5V,5
+bandwidth,-,220,-,MHz,-; vcc=4.5V,5
+signal_low,0,-,-,V,-,4
+signal_high,-,-,0,V,-; relative to V+,4
+supply_current,-,-,10,uA,-; vcc=5.5V Ta=-40C..85C,6
+input_high,0.7,-,-,xVCC,pin=IN1/IN2 vcc=4.5V..5.5V; Ta=-40C..85C,5
+input_high,3.1,-,-,V,pin=IN1/IN2 vcc=4.75V..5.25V; Ta=-40C..125C,5
+input_high,0.7,-,-,xVCC,pin=IN1/IN2 vcc=3V..3.6V; Ta=-40C..85C,7
+input_high,0.7,-,-,xVCC,pin=IN1/IN2 vcc=2.3V..2.7V; Ta=-40C..85C,8
+input_high,0.75,-,-,xVCC,pin=IN1/IN2 vcc=1.65V..1.95V; Ta=-40C..85C,9
+input_low,-,-,0.3,xVCC,pin=IN1/IN2 vcc=4.5V..5.5V; Ta=-40C..85C,5
+input_low,-,-,0.3,xVCC,pin=IN1/IN2 vcc=3V..3.6V; Ta=-40C..85C,7
+input_low,-,-,0.3,xVCC,pin=IN1/IN2 vcc=2.3V..2.7V; Ta=-40C..85C,8
+input_low,-,-,0.25,xVCC,pin=IN1/IN2 vcc=1.65V..1.95V; Ta=-40C..85C,9
+input_rise,-,-,-,V,pin=-,-
+input_fall,-,-,-,V,pin=-,-
+input_ohms,-,-,-,ohm,pin=-,-
+input_pull,-,-,-,-,pin=-,-
+input_current,-,0.05,1,uA,pin=IN1/IN2; vcc=5.5V Ta=-40C..85C,5
+theta_jb,-,132.4,-,C/W,-,4
+theta_jc_bottom,-,-,-,C/W,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,C,-,-
+shutdown_release,-,-,-,C,-,-
+shutdown_hysteresis,-,-,-,C,-,-
+counts_from,-,V+,-,-,pin=NO1,4
+counts_from,-,V+,-,-,pin=NO2,4
+counts_from,-,V+,-,-,pin=NC1,4
+counts_from,-,V+,-,-,pin=NC2,4
+counts_from,-,V+,-,-,pin=COM1,4
+counts_from,-,V+,-,-,pin=COM2,4

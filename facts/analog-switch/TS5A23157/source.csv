@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TS5A23157 Dual 10-Ω SPDT Analog Switch,,,,,1
+document,SCDS165,,,,,1
+revision,F,,,,,1
+date,JANUARY 2019,,,,,1
+address,https://www.ti.com/lit/ds/symlink/ts5a23157.pdf,,,,,-
+sha256,1c66d77a96bd7cc83f6b6e39216e231185b65848e69db05039bef4bf1ca5245e,,,,,-
+pages,32,,,,,-
+number,TS5A23157DGSR,VSSOP-10,-40C..125C,reel 2500,-,22

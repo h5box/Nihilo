@@ -1,0 +1,15 @@
+part,what,pin,low,high,page
+all,amps,,-,50mA,4
+all,absolute,V+,-0.5V,6V,4
+all,absolute,NO NC COM,-0.5V,5.5V,4
+all,over-supply,NO NC COM,-,0.5V,4
+all,absolute,IN,-0.5V,6V,4
+all,operating,V+,1.65V,5.5V,5
+all,operating,NO NC COM,0V,-,5
+all,operating,IN,0V,5.5V,5
+all,watts,,-,-,-
+TS5A3157DBVR,theta-ja,,-,258.2C/W,5
+TS5A3157DCKR,theta-ja,,-,286.4C/W,5
+all,junction,,-,-,-
+all,ambient,,-40C,85C,5
+all,esd-hbm,,-,2000V,4

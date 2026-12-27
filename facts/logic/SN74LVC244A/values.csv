@@ -1,0 +1,45 @@
+item,least,typical,most,unit,condition,page
+function,-,buffer,-,-,-,1
+gates,-,8,-,x,-,11
+gate_inputs,-,1,-,x,-,11
+output,-,three-state,-,-,-,1
+enable_level,-,low,-,-,-,11
+output_low,-,-,0.3,V,vcc=1.65V..3.6V isink=100uA,7
+output_low,-,-,0.6,V,vcc=1.65V isink=4mA,7
+output_low,-,-,0.75,V,vcc=2.3V isink=8mA,7
+output_low,-,-,0.6,V,vcc=2.7V isink=12mA,7
+output_low,-,-,0.8,V,vcc=3V isink=24mA,7
+output_high,-0.3,-,-,V,vcc=1.65V..3.6V isource=100uA;below vcc,7
+output_high,1.05,-,-,V,vcc=1.65V isource=4mA,7
+output_high,1.55,-,-,V,vcc=2.3V isource=8mA,7
+output_high,2.05,-,-,V,vcc=2.7V isource=12mA,7
+output_high,2.25,-,-,V,vcc=3V isource=12mA,7
+output_high,2,-,-,V,vcc=3V isource=24mA,7
+delay,-,7,16.4,ns,vcc=1.5V;CL=15pF RL=2kohm,8
+delay,-,5.9,12.4,ns,vcc=1.65V..1.95V;CL=30pF RL=1kohm,8
+delay,-,4.2,10,ns,vcc=2.3V..2.7V;CL=30pF RL=500ohm,8
+delay,-,4.2,8.2,ns,vcc=2.7V;CL=50pF RL=500ohm,8
+delay,-,3.9,7.2,ns,vcc=3V..3.6V;CL=50pF RL=500ohm,8
+supply_current,-,-,40,uA,vcc=3.6V,7
+supply_current_step,-,-,5000,uA,vcc=2.7V..3.6V;one input at VCC-0.6V,7
+input_capacitance,-,4,-,pF,;VCC=3.3V VI=VCC or GND,7
+off_current,-,-,20,uA,;VI or VO=5.5V VCC=0V,7
+above_supply,-,yes,-,-,-,6
+input_high,0.65,-,-,xVCC,pin=1nOE/2nOE/1A1/1A2/1A3/1A4/2A1/2A2/2A3/2A4 vcc=1.65V..1.95V,6
+input_high,1.7,-,-,V,pin=1nOE/2nOE/1A1/1A2/1A3/1A4/2A1/2A2/2A3/2A4 vcc=2.3V..2.7V,6
+input_high,2,-,-,V,pin=1nOE/2nOE/1A1/1A2/1A3/1A4/2A1/2A2/2A3/2A4 vcc=2.7V..3.6V,6
+input_low,-,-,0.35,xVCC,pin=1nOE/2nOE/1A1/1A2/1A3/1A4/2A1/2A2/2A3/2A4 vcc=1.65V..1.95V,6
+input_low,-,-,0.7,V,pin=1nOE/2nOE/1A1/1A2/1A3/1A4/2A1/2A2/2A3/2A4 vcc=2.3V..2.7V,6
+input_low,-,-,0.8,V,pin=1nOE/2nOE/1A1/1A2/1A3/1A4/2A1/2A2/2A3/2A4 vcc=2.7V..3.6V,6
+input_rise,-,-,-,-,pin=-,-
+input_fall,-,-,-,-,pin=-,-
+input_ohms,-,-,-,-,pin=-,-
+input_pull,-,-,-,-,pin=-,-
+input_current,-,-,20,uA,pin=1nOE/2nOE/1A1/1A2/1A3/1A4/2A1/2A2/2A3/2A4;VCC=3.6V VI=5.5V or GND,7
+theta_jb,-,82.4,-,C/W,-,6
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,5
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VCC,-,-,pin=1Y1/1Y2/1Y3/1Y4/2Y1/2Y2/2Y3/2Y4,5

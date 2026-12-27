@@ -1,0 +1,14 @@
+item,value,case,ambient,packing,differs,page
+maker,Diodes Incorporated,,,,,1
+title,1N4148WS / BAV16WS SURFACE MOUNT FAST SWITCHING DIODE,,,,,1
+document,DS30097,,,,,1
+revision,27 - 2,,,,,1
+date,July 2023,,,,,1
+address,https://docs.rs-online.com/cd6d/0900766b80f8c950.pdf,,,,,-
+sha256,ad2c60fdaa7518c060b8469a6e7877a2d72567870020afc8d8c1755f9d4bd202,,,,,-
+pages,5,,,,,-
+number,1N4148WS-7-F,SOD-323,-55C..150C,reel 3000,-,1
+number,1N4148WSQ-7-F,SOD-323,-55C..150C,reel 3000,-,1
+number,1N4148WS-13-F,SOD-323,-55C..150C,reel 10000,-,1
+number,1N4148WSQ-13-F,SOD-323,-55C..150C,reel 10000,-,1
+number,BAV16WS-7-F,SOD-323,-55C..150C,reel 3000,-,1

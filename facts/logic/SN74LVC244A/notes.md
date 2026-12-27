@@ -1,0 +1,9 @@
+- Pins 1 and 19 are printed "1 OE" (barred OE) and "2 OE" (barred OE) in Table 4-1 (p3-4), written here as 1nOE and 2nOE.
+- SN74LVC244APWRG3 (and G3.A/G3.B) differs from SN74LVC244APWR only in lead finish (SN vs NIPDAU | SN), so it is omitted alongside .A, .B, E4, and G4 variants.
+- Outputs accept 6.5 V max in high-impedance/power-off state and VCC + 0.5 V max in high/low state (p5); absolute=6.5V, over-supply=0.5V, counts_from=VCC.
+- Continuous output current abs max is +-50 mA (VCC/GND total +-100 mA, p5); limits.csv max uses recommended +-24 mA at VCC=3 V (p6).
+- VCC operating range is 1.65 V..3.6 V; 1.5 V is data retention only (p6), though tpd is also tabulated at 1.5 V (p8).
+- Page 1 states 5.9 ns max tpd at 3.3 V (-40..85 C column); PW (-40..125 C) is 7.2 ns max (p8).
+- Delta ICC jumps from 500 uA (-40..85 C) to 5000 uA (-40..125 C) max (p7).
+- Rev AG changelog (p18) mislabels PW psi_JT as 82.4 C/W and psi_JB as 16 C/W; Table 5.4 (p6) prints Rtheta_JB=82.4, psi_JT=16.0, psi_JB=81.5 C/W.
+- Package Info (p1) lists 6.50 x 6.4 mm nominal, whereas PW0020A drawing (p42) prints span 6.2..6.6 mm and body 4.3..4.5 x 6.4..6.6 mm; Ptot derates 5.5 mW/K above 60 C (p5).

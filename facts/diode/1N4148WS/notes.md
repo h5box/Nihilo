@@ -1,0 +1,8 @@
+- Source: Diodes Inc. DS30097 Rev. 27 - 2 (July 2023) served by RS Components (`docs.rs-online.com`); `diodes.com` skipped per README.
+- `amps` uses `I_O = 150 mA` (Average Rectified Output Current, `@TA = +25°C` header); `I_FM = 300 mA` (Forward Continuous Current) is also rated.
+- `peak-amps` / `surge_time`: table gives `I_FSM` at `t = 1.0 µs` (2.0 A) and `t = 1.0 s` (1.0 A), neither 8.3/10 ms; chose `1.0 s` / `1.0 A` (2 decades above 10 ms vs 4 decades below, conservative), whereas linear distance picks `1.0 µs` / `2.0 A`.
+- `volts` uses `V_RRM = V_RWM = V_R = 75 V` (not non-repetitive `V_RM = 100 V` or `V_R(RMS) = 53 V`).
+- `reverse` rows without an explicit `T_J` (`V_R = 75 V`, `20 V`) use `tj=25C` from the table header `@TA = +25°C` (Note 5 pulse test); `reverse_curve` is `-` (silicon PN diode, not Schottky).
+- `forward_curve` digitized from Fig. 2 (`T_A = 25°C`, 3rd curve from left, p.3) at 1.5 mA / 15 mA / 150 mA (1%, 10%, 100% of `amps`).
+- `source.csv` lists all 5 `SOD323` orderable numbers; `1N4148WSQ-*` are AEC-Q101 automotive-qualified (no electrical difference in DS30097, so `differs=-`).
+- `case.csv` `height` is `-`: SOD323 table (p.4) prints standoff `A1` (`max 0.10`, `typ 0.05` mm) and body thickness `A2` (`1.00/1.05/1.10` mm) separately without total height; `land_centres` and `land_inner` are also unprinted (`-`).
