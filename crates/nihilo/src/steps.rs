@@ -71,7 +71,7 @@ impl Drawn {
                              h1{font-size:1.5em}h2{font-size:1.25em;margin-top:2em;border-top:3px solid #f78f24;padding-top:.5em}\
                              figure{margin:1.4em 0}img{width:100%;height:auto;border:1px solid #d5d8dc;border-radius:6px}\
                              figcaption b{color:#b34d00;font-size:1.2em;margin-right:.4em}figcaption p{margin:.4em 0 0}small{color:#5a5f66;display:block}\
-                             label{float:right}input{width:22px;height:22px}td,th{padding:2px 14px 2px 0;vertical-align:top;text-align:left}";
+                             label{float:right}input{width:22px;height:22px}td,th{padding:2px 14px 2px 0;vertical-align:top;text-align:left;overflow-wrap:anywhere}details p{margin:.8em 0}";
         let say = |s: &str| escaped(&words.say(s));
         let title = escaped(&words.fill("Putting {what} together", &[("what", &words.say(title))]));
         let mut s = format!(
@@ -83,18 +83,31 @@ impl Drawn {
         let screws = screws(order);
         if !screws.is_empty() {
             let called = |name: &str| order.iter().find(|a| a.name == name).map_or(name.to_string(), |a| words.say(called(a, name)));
+            // `Left leg 12 (2), 15 (2)`
             let listed = |steps: &[(String, usize, usize)]| {
-                escaped(&steps.iter().map(|(a, step, n)| format!("{} {step} ({n})", called(a))).collect::<Vec<_>>().join(", "))
+                let one = |(i, (a, step, n)): (usize, &(String, usize, usize))| {
+                    let again = i > 0 && steps[i - 1].0 == *a;
+                    let between = if i == 0 {
+                        ""
+                    } else if again {
+                        ", "
+                    } else {
+                        "; "
+                    };
+                    let name = if again { String::new() } else { format!("{} ", called(a)) };
+                    format!("{between}{name}{step} ({n})")
+                };
+                escaped(&steps.iter().enumerate().map(one).collect::<String>())
             };
             let row = |x: &Screw| {
                 let (size, head) = screw(&x.what);
-                let what = format!("{size}, {}", words.say(head));
-                format!("<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>", x.pieces, escaped(&what), listed(&x.steps), listed(&x.out))
+                let what = if head.is_empty() { words.say(size) } else { format!("{}, {}", sized(size), words.say(head)) };
+                let out = if x.out.is_empty() { String::new() } else { format!("<br>{}: {}", say("Out again in"), listed(&x.out)) };
+                let steps = format!("{}: {}", say("In steps, and how many there"), listed(&x.steps));
+                format!("<p><b>{}</b> \u{2013} {}<br>{steps}{out}</p>", x.pieces, escaped(&what))
             };
             let rows: String = screws.iter().map(row).collect();
-            let head: String =
-                ["Pieces", "What", "In steps, and how many there", "Out again in"].map(|h| format!("<th>{}</th>", say(h))).concat();
-            let _ = writeln!(s, "<details><summary>{}</summary><table><tr>{head}</tr>{rows}</table></details>", say("All screws"));
+            let _ = writeln!(s, "<details><summary>{}</summary>{rows}</details>", say("All screws"));
         }
         for a in order {
             words.at(called(a, &a.name));
@@ -102,7 +115,7 @@ impl Drawn {
             let rows = a.made.iter().map(|x| (called(a, &x.0), x.1, "make")).chain(a.bought.iter().map(|x| (&*x.0, x.1, "buy")));
             let what = |what: &str| match screw(what) {
                 (_, "") => say(what),
-                (size, head) => escaped(&words.fill("screw {size}, {head}", &[("size", size), ("head", &words.say(head))])),
+                (size, head) => escaped(&words.fill("screw {size}, {head}", &[("size", &sized(size)), ("head", &words.say(head))])),
             };
             let rows: String =
                 rows.map(|(name, n, how)| format!("<tr><td>{n}</td><td>{}</td><td>{}</td></tr>", what(name), say(how))).collect();
@@ -178,6 +191,13 @@ fn screw(order: &str) -> (&str, &'static str) {
     own().unwrap_or((order, ""))
 }
 
+/// `M2 x 12` also of a screw that cuts its own thread, as shops call it.
+fn sized(size: &str) -> String {
+    let wide = size.split(' ').next().and_then(|w| w.parse::<f64>().ok());
+    let known = wide.is_some_and(|w| nihilo_ir::solid::THREADS.iter().any(|t| t.wide_mm == w));
+    if known { format!("M{size}") } else { size.into() }
+}
+
 /// For hands: what to do, without the axes, for the arrow shows the way.
 fn sentence(a: &Assembled, step: &nihilo_solid::Done, first: bool, words: &Words) -> String {
     let some = |one: &str, many: &str, n: usize, with: &[(&str, &str)]| {
@@ -189,7 +209,7 @@ fn sentence(a: &Assembled, step: &nihilo_solid::Done, first: bool, words: &Words
     match &step.act {
         Act::Hands => words.tell(&step.text),
         Act::Screws { order, size, n, part, into, deep_mm } => {
-            let with = [("size", &**size), ("head", &*kind(order)), ("part", &*names(a, &[part], words))];
+            let with = [("size", &*sized(size)), ("head", &*kind(order)), ("part", &*names(a, &[part], words))];
             let mut out =
                 some("Turn in 1 screw {size}, {head}, through: {part}.", "Turn in {n} screws {size}, {head}, through: {part}.", *n, &with);
             // Into a nut or another thing that is no solid of the source nothing is said.
@@ -201,7 +221,7 @@ fn sentence(a: &Assembled, step: &nihilo_solid::Done, first: bool, words: &Words
             out
         }
         Act::Out { order, size, n, part } => {
-            let with = [("size", &**size), ("head", &*kind(order)), ("part", &*names(a, &[part], words))];
+            let with = [("size", &*sized(size)), ("head", &*kind(order)), ("part", &*names(a, &[part], words))];
             some("Take 1 screw {size}, {head}, out again: {part}.", "Take {n} screws {size}, {head}, out again: {part}.", *n, &with)
         }
         Act::Put(p) => {
@@ -340,6 +360,13 @@ fn escaped(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn screws_are_called_as_in_shops() {
+        assert_eq!(["2 x 12", "M3 x 6", "2.2 x 6.5"].map(sized), ["M2 x 12", "M3 x 6", "2.2 x 6.5"]);
+        assert_eq!(screw("screw 2 x 3 for plastic, countersunk"), ("2 x 3", "for plastic, countersunk head"));
+        assert_eq!(screw("a magnet"), ("a magnet", ""));
+    }
 
     /// Counted by hand: a pair of legs with 2 screws each, of which one comes out and is not put back, and a solid that is a screw.
     #[test]
