@@ -1,0 +1,9 @@
+- Source note: `microchip.com` blocked per README; Mouser returned HTML; `us.rs-online.com` returned 403; `belchip.by` returned 403/timeout. Downloaded genuine Microchip `DS22049A` (Rev. A, June 2007, 24 pp. + Mouser p. 25 cover sheet) from `wiki.amperka.ru` (Espruino Pico vendor docs). Newer `DS22049F` exists on blocked hosts.
+- Only list numbers entered in `source.csv`: p. 21 gives a `/XX` key (not full `/CB` numbers), and p. 25 is Mouser's appended sheet. No reel quantity is printed (`T = Tape and Reel`), so `packing` is `-`.
+- Abs Max (p. 3) writes `VDD` (+18V) and `VSS` for `VIN`/`GND`; `VIN` low `-0.3V` and `VOUT` over-supply `0.3V` (`VIN+0.3V`) come from `All inputs and outputs w.r.t. (VSS-0.3V) to (VIN+0.3V)`. `operating` `VIN` min is `2.7V` (Note 1 also requires `VIN >= VOUT(MAX)+VDROPOUT(MAX)`).
+- `watts` is `-`: p. 14 calculates `PD(MAX) = 253 mW` at `TA = +40C`, not 25C. `theta_jc_bottom` is `-`: p. 4 lists `thetaJC = 110 C/W` without a side and SOT-23A has no metal pad below.
+- `output_tolerance`: p. 3 prints `VR-3.0%`..`VR+3.0%` boldface (-40C..125C) and `VR+/-0.4%` typ (25C); `0.4` entered in `typical` per forms.md rule 4 (`+/-` stripped).
+- `current_limit`: `400 mA` typ `IOUT_SC` from p. 3 table (per rule 3); p. 14 §6.5 text mentions `500 mA` typical current limit (25C). §4.2 (p. 11) describes turn-off and restart on overcurrent, no foldback.
+- `output_capacitor`: p. 1 Features states `1.0 uF to 22 uF`; p. 12 §5.2 repeats `1.0 uF` min without the 22 uF max; typical app (p. 2, p. 13) uses `1 uF`. `input_capacitor` has no hard min (p. 10 §3.3 says can be lowered below 100 mA).
+- `reverse`: `diode` — Fig. 4-1 (p. 11) and p. 2 show the P-channel pass FET body diode from `VOUT` to `VIN`, and Abs Max forbids `VOUT > VIN + 0.3V`; no prose warning.
+- `shutdown_temperature` = `150C` typ (p. 4), `shutdown_release` = `130C` typ (p. 11 §4.3); hysteresis not printed as such (`-`). No recommended land pattern in `DS22049A`.

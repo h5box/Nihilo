@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Microchip,,,,,1
+title,"250 mA, 16V, Low Quiescent Current",,,,,1
+document,DS22049A,,,,,1
+revision,A,,,,,19
+date,June 2007,,,,,19
+address,https://wiki.amperka.ru/_media/products:espruino-pico:mcp1703t-3302e-datasheet.pdf,,,,,-
+sha256,29c4f3199e4e8903089ee8cd91a24bc3570ae4450af2583b61af162a934f41f0,,,,,-
+pages,25,,,,,-
+number,MCP1703T-3302E/CB,SOT-23A,-40C..125C,-,-,21
+number,MCP1703T-5002E/CB,SOT-23A,-40C..125C,-,output_voltage=5.0V,21

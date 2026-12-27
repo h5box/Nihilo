@@ -1,0 +1,12 @@
+part,what,pin,low,high,page
+all,amps,,-,25mA,3
+19-237/R6GHBHC-A01/2T:red,peak-amps,,-,60mA,3
+19-237/R6GHBHC-A01/2T:green,peak-amps,,-,100mA,3
+19-237/R6GHBHC-A01/2T:blue,peak-amps,,-,100mA,3
+all,volts,,-,5V,3
+19-237/R6GHBHC-A01/2T:red,watts,,-,60mW,3
+19-237/R6GHBHC-A01/2T:green,watts,,-,110mW,3
+19-237/R6GHBHC-A01/2T:blue,watts,,-,110mW,3
+all,ambient,,-40C,85C,3
+all,junction,,-,-,-
+all,esd-hbm,,-,-,-

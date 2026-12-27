@@ -1,0 +1,8 @@
+- Used genuine Everlight `DSE-937-001 Rev. 1.0` (03-04-2004) from Handsontec; Arrow's `DSE-0001946 Rev.6` timed out and Mouser returned HTML.
+- No junction temperature (`Tj`) or `ESDHBM` rating is listed in Rev. 1.0; storage temp on p.3 is -40..+90 C.
+- `p.3` lists `Tsol` 260 C for 5 s, while `p.11` reflow profile lists 260 C max for 10 s max.
+- `p.6` (GH) x-axis ends at `4.5` instead of `4.6` and `p.7` (BH) prints `4.1` and `4.5` instead of `4.2` and `4.6`; read assuming uniform 0.2 V/div from `2.6` V.
+- `p.7` (BH) curve reads ~3.52 V at 20 mA (table Typ is 3.3 V on p.4); `p.5` (R6) curve stops just above 1 mA (~1.44 V).
+- `p.2` dimensions carry no inline tolerance; general note says `±0.1mm` unless mentioned.
+- `p.2` prints inner pad gap `0.8`, land inner `0.8`, land outer `2.4`, and row gap `0.35`; `lead_length`, `land_length`, `pitch`, `land_pitch` are unprinted.
+- Pin `4` is common anode (`+`, anode mark on package); pins `1=R`, `2=G`, `3=B` are cathodes.
