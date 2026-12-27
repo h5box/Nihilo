@@ -97,11 +97,11 @@ const edit = (file, old, now) => {
   const last = await page.evaluate(() => self.told.changed);
   edit("hw/main.nhl", "rtx: Res(2k)", "rtx: Res(3k)");
   await there("the first one", () => self.free);
-  edit("hw/main.nhl", "rtx: Res(3k)", "rtx: Res(2k)");
+  edit("hw/main.nhl", "rtx: Res(3k)", "rtx: Res(4k)");
   await there("the second one", (last) => self.told.changed === last + 2, last);
   await page.evaluate(() => self.free());
   await fresh();
-  check("the second value", /^2\s?k/.test(await value("rtx")), await value("rtx"));
+  check("the second value", /^4\s?k/.test(await value("rtx")), await value("rtx"));
 
   // It stands still, and slowly it goes on.
   const clock = () => page.evaluate(() => self.nihilo.now.row.at);
@@ -135,14 +135,14 @@ const edit = (file, old, now) => {
   other.close();
 
   // A mistake is told where it is, over the last one that worked.
-  edit("hw/main.nhl", "rtx: Res(2k)", "rtx: Rez(2k)");
+  edit("hw/main.nhl", "rtx: Res(4k)", "rtx: Rez(4k)");
   await there("a mistake", () => self.nihilo.found().some((d) => d.severity === "error"));
   await there("it is old", () => document.querySelector(".room.stale"));
   const complaint = await shown();
   check("the place", complaint.includes("hw/main.nhl:") && /version before/.test(complaint), complaint);
   await page.screenshot({ path: "seen.png" });
-  check("the last one goes on", /^2\s?k/.test(await value("rtx")), await value("rtx"));
-  edit("hw/main.nhl", "rtx: Rez(2k)", "rtx: Res(2k)");
+  check("the last one goes on", /^4\s?k/.test(await value("rtx")), await value("rtx"));
+  edit("hw/main.nhl", "rtx: Rez(4k)", "rtx: Res(4k)");
   await there("repaired", () => !self.nihilo.now.stale() && !self.nihilo.found().some((d) => d.severity === "error"));
 
   // A part more
