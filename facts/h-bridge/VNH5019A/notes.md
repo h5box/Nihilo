@@ -1,0 +1,10 @@
+- Order code: Rev 11 Table 20 (p. 35) lists only VNH5019ATR-E; tube packing (VNH5019A-E) was removed in Rev 10 (p. 37).
+- Package has 3 isolated exposed slugs (Slug1=VCC, Slug2=OUTA, Slug3=OUTB), entered as EP1, EP2, EP3 (33 pads total); below_along is - because F3=9.6..10.1 mm (Slug1) vs F1=5.55..6.05 mm (Slug2/3) (p. 31-32).
+- lands.csv added from Fig. 24 (p. 33) because of the 3 unequal slugs, so land_* in case.csv are - (printed: pitch 1, outer 19.4..19.6, inner 16.8..17, width 0.65..0.68, gap 0.29..0.35; slugs 10.3x5.25 and two 6.23x5.25, gaps 2.1 and 0.85 centered).
+- Table 4 (p. 9-10) omits voltage abs max for OUTx/INx/ENx/PWM/CS_DIS/CP (gives ±10 mA instead) and prints VCS low as VCC-41 V (only high 0V over VCC fits over-supply). VBAT -16 V requires the external reverse-battery MOSFET.
+- max on ENA/DIAGA and ENB/DIAGB is 1 mA from VDIAG test current (Table 7, p. 12); abs max IEN is ±10 mA (p. 9). Table 2 writes ENA/DIAGA; Fig. 2/Table 7 write DIAGx/ENx.
+- Table 4 (p. 10) lists Tc -40..150 C (no Tj), so junction_most=-; junction uses -40..150 C from Sec. 2.3 header (p. 11). No ambient range given; theta-ja=- (only Fig. 18 curve, p. 26). theta_jc_bottom uses HSD=1.7 C/W max (LSD=3.2 C/W max, p. 10).
+- mirror_ratio=- because Table 10 (p. 13) prints inverse ratio K=IOUT/ISENSE (K0=7110, K1=7030, K2=6990, K3=6940 typ). trip_current uses ILIM_H=30/50/70 A (ISD_LS=70/115/160 A, p. 12). Faults latch off until input toggles low->high (p. 17).
+- Sec. 2.3 defaults to 8 V < VCC < 21 V; Table 6 sets operating VCC 5.5..24 V (p. 11). Overvoltage shutdown VOV is 24/27/30 V (Table 9, p. 12).
+- Table 7 (p. 11) also lists VIHYST=0.15 V min and IINL=1 uA min at 0.9 V. both_ohms=18 mohm from p. 1 Features table ("per leg"). dead_time=tDEL (cross-current protection, Fig. 6 p. 17); input_delay=td(on)/td(off) (Fig. 9 p. 20).
+- Table 1 (p. 6) forbids floating CS (connect to GND via 1 kohm). List of tables (p. 3) misprints RLOAD as 0.87 W (Table 8 p. 12 prints 0.87 ohm).

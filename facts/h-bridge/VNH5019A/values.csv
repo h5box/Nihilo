@@ -1,0 +1,55 @@
+item,least,typical,most,unit,condition,page
+bridges,-,1,-,x,-,1
+high_ohms,-,12.0,26.5,mohm,-,11
+low_ohms,-,6.0,11.5,mohm,-,11
+both_ohms,-,18,-,mohm,-,1
+phase_forward,-,-,-,-,-,-
+limit_constant,-,-,-,-,-,-
+sense_gain,-,-,-,-,-,-
+mirror_ratio,-,-,-,-,-,-
+trip_current,30,50,70,A,-,12
+trip_delay,-,-,-,-,-,-
+retry_time,-,-,-,-,-,-
+off_time,-,-,-,-,-,-
+blank_time,-,-,-,-,-,-
+dead_time,200,400,1600,us,-,12
+input_delay,-,-,250,us,-,12
+sleep_delay,-,-,-,-,-,-
+wake_time,-,-,-,-,-,-
+pwm_most,-,-,20,kHz,-,12
+supply_current,-,4,8,mA,-,11
+sleep_current,-,10,60,uA,-,11
+diode_voltage,-,0.6,0.8,V,if=15A; Tj=150C,11
+fault_low,-,-,0.4,V,isink=1mA,12
+input_high,2.1,-,-,V,pin=INA vcc=-,11
+input_high,2.1,-,-,V,pin=INB vcc=-,11
+input_high,2.1,-,-,V,pin=ENA/DIAGA vcc=-,11
+input_high,2.1,-,-,V,pin=ENB/DIAGB vcc=-,11
+input_high,2.1,-,-,V,pin=PWM vcc=-,11
+input_high,2.1,-,-,V,pin=CS_DIS vcc=-,11
+input_low,-,-,0.9,V,pin=INA vcc=-,11
+input_low,-,-,0.9,V,pin=INB vcc=-,11
+input_low,-,-,0.9,V,pin=ENA/DIAGA vcc=-,11
+input_low,-,-,0.9,V,pin=ENB/DIAGB vcc=-,11
+input_low,-,-,0.9,V,pin=PWM vcc=-,11
+input_low,-,-,0.9,V,pin=CS_DIS vcc=-,11
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,-,-,-,pin=-,-
+input_pull,-,-,-,-,pin=-,-
+input_current,-,-,10,uA,pin=INA,11
+input_current,-,-,10,uA,pin=INB,11
+input_current,-,-,10,uA,pin=ENA/DIAGA,11
+input_current,-,-,10,uA,pin=ENB/DIAGB,11
+input_current,-,-,10,uA,pin=PWM,11
+input_current,-,-,10,uA,pin=CS_DIS,11
+lockout_rise,-,-,-,-,-,-
+lockout_fall,-,4.5,5.5,V,-,12
+lockout_hysteresis,-,0.5,-,V,-,12
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,1.7,C/W,-,10
+junction_most,-,-,-,-,-,-
+shutdown_temperature,150,175,200,C,-,12
+shutdown_release,135,-,-,C,-,13
+shutdown_hysteresis,7,15,-,C,-,13
+counts_from,-,VCC,-,-,pin=CS,10

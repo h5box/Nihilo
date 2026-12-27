@@ -1,0 +1,20 @@
+item,least,typical,most,unit,condition,page
+chemistry,-,li-ion,-,-,-,1
+nominal_voltage,-,3.6,-,V,-,1
+capacity,4000,4200,-,mAh,rate=-,1
+charge_voltage,-,4.2,-,V,-,1
+charge_current,-,4.2,-,A,-,1
+cutoff_voltage,-,2.5,-,V,-,1
+ac_ohms,-,10,-,mohm,-,1
+dc_ohms,-,16,-,mohm,-; 10A/1s,1
+discharge_curve,-,4.17,-,V,used=0% rate=0.84A; 23C curve ends ~4236 mAh,1
+discharge_curve,-,4.00,-,V,used=20% rate=0.84A; 23C,1
+discharge_curve,-,3.80,-,V,used=40% rate=0.84A; 23C,1
+discharge_curve,-,3.62,-,V,used=60% rate=0.84A; 23C,1
+discharge_curve,-,3.43,-,V,used=80% rate=0.84A; 23C,1
+discharge_curve,-,2.50,-,V,used=100% rate=0.84A; 23C cutoff,1
+charge_ambient,0,-,45,C,-,1
+cycles,-,-,-,-,-,-
+mass,-,-,70,g,-,1
+protection,-,no,-,-,-,1
+plug,-,-,-,-,-,-

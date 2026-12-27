@@ -1,0 +1,9 @@
+- Order number is listed as INR18650-M35A; the datasheet (and Molicel product page) prints MODEL INR-18650-M35A.
+- Used the official 1-page Product Data Sheet (Version: 1.4) linked by Molicel's product page; no document number or date is printed on the page (PDF CreationDate / HTTP Last-Modified: 2023-06-14).
+- Peak pulse discharge current, AC 1 kHz impedance, DC resistance, and numeric cycle life are not tabulated on this sheet (Cycle Characteristics plots -4/-6/-8 A to ~450 cycles).
+- CELL CHARACTERISTICS prints no discharge rate for capacity (3350 mAh min, 3450 mAh typ; 11.9/12.5 Wh), so rate=-; discharge curves use -0.68 A as the slowest rate.
+- Discharge cutoff is 2.5 V in the table (23 °C and above); the Discharge Temperature Characteristics box also notes 1.5 V cutoff below 23 °C.
+- discharge_curve is digitized from Discharge Rate Characteristics at 23 °C (not 25 °C), -0.68 A curve (reaches 2.50 V at ~3488 mAh); 0% starts near 4.13 V under load after IR drop from 4.2 V charge.
+- The separate Discharge Temperature Characteristics 23 °C (-0.68 A) curve runs slightly lower and shorter (ends ~3414 mAh vs ~3488 mAh in the rate plot).
+- Standard and maximum continuous charge currents are both 1.7 A (standard charge time 2.5 hr; curve shows CC-CV 1.7 A, 100 mA cut-off to 4.2 V).
+- Bare cylindrical steel-can cell with no protection circuit or plug shown (marking notes "NOT FOR E-CIG OR VAPE"); drawing uses D (18.6 mm max) and H (65.2 mm max), no pads numbered.

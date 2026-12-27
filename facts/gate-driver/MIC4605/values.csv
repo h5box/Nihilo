@@ -1,0 +1,60 @@
+part,item,least,typical,most,unit,condition,page
+all,outputs,-,2,-,x,-,9
+all,arrangement,-,half-bridge,-,-,-,1
+MIC4605-1YM-TR,control,-,two,-,-,-,31
+MIC4605-2YM-TR,control,-,one,-,-,-,31
+MIC4605-1YM-TR,inverted,-,none,-,-,-,16
+MIC4605-2YM-TR,inverted,-,low,-,-,-,16
+all,interlock,-,yes,-,-,-,16
+all,dead_time,-,-,-,s,rdt=-,-
+all,source_current,-,1,-,A,-,4
+all,sink_current,-,1,-,A,-,4
+all,pullup_ohms,-,-,-,ohm,-,-
+all,pulldown_ohms,-,-,-,ohm,-,-
+all,rise_time,-,20,-,ns,cl=1000pF,4
+all,fall_time,-,20,-,ns,cl=1000pF,4
+MIC4605-1YM-TR,delay_on,-,35,75,ns,-,4
+MIC4605-2YM-TR,delay_on,-,-,-,ns,-,-
+MIC4605-1YM-TR,delay_off,-,35,75,ns,-,4
+MIC4605-2YM-TR,delay_off,-,35,75,ns,-,5
+all,delay_match,-,-,-,s,-,-
+all,boot_lockout_rise,-,-,-,V,-,-
+all,boot_lockout_fall,4.0,4.4,4.9,V,-,4
+all,boot_lockout_hysteresis,-,0.25,-,V,-,4
+all,boot_operating,-,-,-,V,-,-
+all,supply_current,-,100,250,uA,-,3
+all,boot_current,-,35,75,uA,-,3
+all,boot_diode,-,yes,-,-,-,4
+all,boot_diode_voltage,-,0.4,0.70,V,if=100uA,4
+all,boot_diode_voltage,-,0.7,1.0,V,if=50mA,4
+MIC4605-1YM-TR,input_high,2.2,-,-,V,pin=HI/LI vcc=-,3
+MIC4605-2YM-TR,input_high,2.2,-,-,V,pin=PWM vcc=-,3
+MIC4605-1YM-TR,input_low,-,-,0.8,V,pin=HI/LI vcc=-,3
+MIC4605-2YM-TR,input_low,-,-,0.8,V,pin=PWM vcc=-,3
+MIC4605-1YM-TR,input_rise,-,-,-,V,pin=HI/LI vcc=-,-
+MIC4605-2YM-TR,input_rise,-,-,-,V,pin=PWM vcc=-,-
+MIC4605-1YM-TR,input_fall,-,-,-,V,pin=HI/LI vcc=-,-
+MIC4605-2YM-TR,input_fall,-,-,-,V,pin=PWM vcc=-,-
+MIC4605-1YM-TR,input_ohms,100,300,500,kohm,pin=HI/LI,4
+MIC4605-2YM-TR,input_ohms,50,130,250,kohm,pin=PWM,4
+MIC4605-1YM-TR,input_pull,-,down,-,-,pin=HI/LI,4
+MIC4605-2YM-TR,input_pull,-,down,-,-,pin=PWM,4
+MIC4605-1YM-TR,input_current,-,-,-,A,pin=HI/LI,-
+MIC4605-2YM-TR,input_current,-,-,-,A,pin=PWM,-
+all,lockout_rise,-,-,-,V,-,-
+all,lockout_fall,4.0,4.4,4.9,V,-,4
+all,lockout_hysteresis,-,0.25,-,V,-,4
+all,theta_jb,-,-,-,C/W,-,-
+all,theta_jc_bottom,-,-,-,C/W,-,-
+all,junction_most,-,-,-,C,-,-
+all,shutdown_temperature,-,-,-,C,-,-
+all,shutdown_release,-,-,-,C,-,-
+all,shutdown_hysteresis,-,-,-,C,-,-
+MIC4605-1YM-TR,counts_from,-,HS,-,-,pin=HB,3
+MIC4605-1YM-TR,counts_from,-,HB,-,-,pin=HO,3
+MIC4605-1YM-TR,counts_from,-,VDD,-,-,pin=LO,3
+MIC4605-1YM-TR,counts_from,-,VDD,-,-,pin=HI/LI,3
+MIC4605-2YM-TR,counts_from,-,HS,-,-,pin=HB,3
+MIC4605-2YM-TR,counts_from,-,HB,-,-,pin=HO,3
+MIC4605-2YM-TR,counts_from,-,VDD,-,-,pin=LO,3
+MIC4605-2YM-TR,counts_from,-,VDD,-,-,pin=PWM,3
