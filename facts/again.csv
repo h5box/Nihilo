@@ -296,9 +296,9 @@ linear-regulator/TPS7A25,limits.csv,TPS7A2533DRVR: operating,confirmed
 linear-regulator/TPS7A25,limits.csv,operating,confirmed
 linear-regulator/TPS7A25,limits.csv,TPS7A2501DRVR: absolute OUT,confirmed
 linear-regulator/TPS7A25,limits.csv,TPS7A2501DRVR: operating,confirmed
-linear-regulator/XC6206,source.csv,revision,
-linear-regulator/XC6206,values.csv,line_regulation,
-linear-regulator/XC6206,case.csv,height,
+linear-regulator/XC6206,source.csv,revision,confirmed
+linear-regulator/XC6206,values.csv,line_regulation,confirmed
+linear-regulator/XC6206,case.csv,height,confirmed
 op-amp/OPA340,pins.csv,OPA340NA/3K: pad 3,corrected
 op-amp/OPA340,pins.csv,OPA340NA/3K: pad 4,corrected
 op-amp/OPA340,pins.csv,OPA2340UA/2K5: pad 2,corrected
@@ -383,9 +383,9 @@ mosfet/BSC030N08NS5,limits.csv,peak-amps,confirmed
 mosfet/BSC030N08NS5,values.csv,gate_charge,confirmed
 mosfet/BSC030N08NS5,values.csv,diode_current,confirmed
 mosfet/BSC030N08NS5,values.csv,case_amps,confirmed
-mosfet/CSD19532Q5B,limits.csv,theta-ja,
-mosfet/CSD19532Q5B,values.csv,case_amps,
-mosfet/CSD19532Q5B,values.csv,case_amps_package,
+mosfet/CSD19532Q5B,limits.csv,theta-ja,confirmed
+mosfet/CSD19532Q5B,values.csv,case_amps,confirmed
+mosfet/CSD19532Q5B,values.csv,case_amps_package,confirmed
 gate-driver/DRV8328,source.csv,DRV8328DRUYR,
 gate-driver/DRV8329,limits.csv,over-supply GLA,confirmed
 gate-driver/DRV8329,limits.csv,over-supply GLB,confirmed
@@ -575,10 +575,10 @@ bridge/DF10S,values.csv,amps_temperature,confirmed
 bridge/DF10S,values.csv,DF10S: reverse,corrected
 bridge/DF10S,values.csv,reverse,corrected
 bridge/DF10S,values.csv,DF06S: reverse,corrected
-bridge/GBJ2510,source.csv,revision,
-bridge/GBJ2510,limits.csv,amps,
-bridge/GBJ2510,limits.csv,junction,
-bridge/GBJ2510,values.csv,amps_temperature,
+bridge/GBJ2510,source.csv,revision,confirmed
+bridge/GBJ2510,limits.csv,amps,confirmed
+bridge/GBJ2510,limits.csv,junction,confirmed
+bridge/GBJ2510,values.csv,amps_temperature,confirmed
 bridge/MB6S,values.csv,MB6S: reverse,
 bridge/MB6S,values.csv,reverse,
 bridge/MB6S,values.csv,MB4S: reverse,
@@ -588,7 +588,7 @@ fuse/0287,case.csv,lead_width,
 fuse/0297,values.csv,0297010.WXNV: melting,
 fuse/0297,values.csv,0297020.WXNV: melting,
 fuse/0297,case.csv,span,
-fuse/0437,source.csv,revision,confirmed
+fuse/0437,source.csv,revision,corrected
 fuse/0437,source.csv,0437002.WR,corrected
 fuse/0437,source.csv,0437003.WR,corrected
 fuse/0437,source.csv,0437005.WR,corrected
@@ -603,10 +603,10 @@ fuse/SF-1206F,source.csv,SF-1206F300-2,confirmed
 fuse/SF-1206F,source.csv,SF-1206F400-2,confirmed
 fuse/SF-1206F,source.csv,SF-1206F700-2,confirmed
 fuse/SF-1206F,case.csv,lead_width,corrected
-ptc/1206L,source.csv,revision,
-ptc/1206L,values.csv,1206L050YR: hold,
-ptc/1206L,values.csv,1206L110THYR: hold,
-ptc/1206L,case.csv,lead_width,
+ptc/1206L,source.csv,revision,corrected
+ptc/1206L,values.csv,1206L050YR: hold,confirmed
+ptc/1206L,values.csv,1206L110THYR: hold,confirmed
+ptc/1206L,case.csv,lead_width,confirmed
 ptc/1812L,source.csv,revision,corrected
 ptc/1812L,source.csv,1812L110/33MR,corrected
 ptc/1812L,source.csv,1812L010DR,corrected
