@@ -1,0 +1,7 @@
+- Source is Hirose Electric FH34SRJ catalog PDF from LCSC (hirose.com listed as refusing programs). Margin date is Nov.1.2018; p.1 footer says 2017.5(3) and p.12 says 05/2017.
+- Current rating 0.5 A is per contact (p.2); Note 1 requires 70% derating when passing current through all contacts simultaneously. Voltage rating is 50 Vrms AC (p.2). Operating temperature (-55 to +85 C) includes temperature rise from current flow (Note 2, p.2).
+- Contact resistance 100 mohm max includes FPC/FFC conductor resistance (measured at 1 mA, AC/DC 20 mV max, AC 1 kHz, p.2). Withstanding voltage is 250 Vrms AC for 1 minute (p.2). Insulation resistance is 500 Mohm min at 100 V DC (p.2).
+- Accepts standard FPC/FFC thickness 0.3 +/- 0.03 mm (p.2, p.5) with 1.5 +/- 0.3 mm uncovered contact area (p.4). Storage temperature is -10 to +50 C (p.2).
+- `case.csv` `body_across` (3.8 mm) and `span` (2.9 mm) are reference dimensions on p.3; `body_across` and `height` (1.0 mm) also appear on p.1. Contact lead foot length is not separately dimensioned (`tab_length` 0.5 mm and `tab_width` 0.15 mm are from p.3).
+- `lands.csv` origin is connector centerline horizontally and solder-tab pad centerline vertically (top row of contacts at y=2.5, opening pointing down, contact 1 on the right per p.3, p.4, and p.8). Tab pad width 0.4 mm is (F-E)/2 from p.4.
+- Catalog also lists 18 other FH34SRJ contact counts (4 to 50) not included in `source.csv` because each has a different case length.

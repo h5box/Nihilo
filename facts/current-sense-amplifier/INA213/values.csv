@@ -1,0 +1,48 @@
+part,item,least,typical,most,unit,condition,page
+all,amplifiers,-,1,-,x,-,1
+all,output_kind,-,voltage,-,-,-,1
+INA213AIDCKR,gain,-,50,-,V/V,-,6
+INA214AIDCKR,gain,-,100,-,V/V,-,6
+all,gain_error,-1,0.02,1,%,-; vsense=-5mV..5mV -40C..125C,6
+all,gain_drift,-,3,10,ppm/C,-; -40C..125C,6
+all,common_low,-0.3,-,-,V,-; Version A -40C..125C,6
+all,common_high,-,-,26,V,-; Version A -40C..125C,6
+all,sense_range,-,-,-,-,-,-
+all,both_ways,-,yes,-,-,-,1
+INA213AIDCKR,offset,-,5,100,uV,-; vsense=0mV,6
+INA214AIDCKR,offset,-,1,60,uV,-; vsense=0mV,6
+all,offset_drift,-,0.1,0.5,uV/C,-; vsense=0mV -40C..125C,6
+INA213AIDCKR,common_rejection,100,120,-,dB,-; vin+=0V..26V vsense=0mV -40C..125C,6
+INA214AIDCKR,common_rejection,105,140,-,dB,-; vin+=0V..26V vsense=0mV -40C..125C,6
+all,bias_current,15,28,35,uA,-; vsense=0mV,6
+all,bias_when_off,-,-,-,-,-,-
+INA213AIDCKR,bandwidth,-,80,-,kHz,-; cload=10pF,6
+INA214AIDCKR,bandwidth,-,30,-,kHz,-; cload=10pF,6
+all,slew,-,0.4,-,V/us,-,6
+all,settling,-,-,-,-,-,-
+all,swing_low,-,0.005,0.05,V,rl=10kohm; to GND -40C..125C,6
+all,swing_high,-,0.05,0.2,V,rl=10kohm; below V+ -40C..125C,6
+all,shunt_ohms,-,-,-,-,-,-
+all,noise,-,25,-,nV,-; RTI nV/sqrt(Hz),7
+all,rejection,-,-,-,-,-; typ 0.1uV/V max 10uV/V (RTI p.6),-
+INA213AIDCKR,input_ohms,-,20,-,kohm,-; +-30% tol,15
+INA214AIDCKR,input_ohms,-,10,-,kohm,-; +-30% tol,15
+all,load_capacitance,-,1,-,nF,-,6
+all,supply_current,-,65,115,uA,-; typ 25C (max 100uA) and max -40C..125C,7
+all,startup_time,-,-,-,-,-,-
+all,enable_high,-,-,-,-,-,-
+all,enable_low,-,-,-,-,-,-
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
+all,enable_active,-,-,-,-,-,-
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,-,-,-,-,-
+all,theta_jb,-,72.1,-,C/W,-,5
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,4
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,V+,-,-,pin=REF,4
+all,counts_from,-,V+,-,-,pin=OUT,4

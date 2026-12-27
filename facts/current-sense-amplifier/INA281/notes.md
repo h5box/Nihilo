@@ -1,0 +1,10 @@
+- Page 1 title, header, and order numbers are INA281, while the body text says INA281-Q1 throughout (Device Information table prints "INA281INA281-Q1"; p15 Note prints "INA281-Q1INA281").
+- INA281A and INA281B have different SOT-23-5 pinouts (p3): INA281B2IDBVR has pad 3=Vs, 4=IN+, 5=IN-; INA281A3IDBVR has pad 3=IN+, 4=IN-, 5=Vs.
+- Source `differs` records gain options relative to INA281B2IDBVR (50 V/V); A/B pinout difference is captured in pins.csv (not a family item).
+- Abs max differential input (p3) is -12 V to 12 V for INA281x1..x4 (incl. B2 and A3), and -6 V to 6 V for INA281x5.
+- Recommended VSENSE max (p4) is printed as the formula VS / G, so sense_range `most` is `-`.
+- PSRR (p4) is printed in uV/V (typ ±1.5, max ±10 uV/V over 2.7..20 V, -40..125 C), so rejection is `-`.
+- AC CMRR at 50 kHz is 65 dB typ (p4); common_rejection records the first line (DC, 120 dB min / 140 dB typ).
+- input_ohms is R1 = 10 kohm (Table 6-1, p12) for both G=50 and G=100; p16 also notes internal bias resistance RB = 6600 ohm ± 20%.
+- Input bias current at Vs=0 V (bias_when_off) and start-up response (startup_time) appear only as curves (Fig 5-5..5-9 p6-7, Fig 5-25 p10), not tables.
+- Several IDBVT order numbers are Obsolete with `-` packing qty (p20-21); .B and G4 plating variants are omitted. Abs max operating TA is -55..150 C (p3); recommended TA is -40..125 C (p4).

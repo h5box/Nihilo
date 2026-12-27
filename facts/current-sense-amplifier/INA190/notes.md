@@ -1,0 +1,10 @@
+- ENABLE pin exists only on DDF (SOT-23-THIN-8) and RSW (UQFN-10), not DCK (SC70-6); `startup_time` 130 us (p.19) is output settling time when enabled.
+- Headline p.1 lists typical quiescent current 50 uA at 25 C, while table 6.5 (p.6) prints 48 uA typ / 65 uA max at 25 C and 90 uA max over -40 C..125 C.
+- `IQDIS` (disabled) is 10 nA typ, 100 nA max at `VENABLE=0V` (p.6); `ENABLE` hysteresis `VHYS` is 300 mV typ (p.6).
+- `load_capacitance` 1 nF (p.5) is printed in the TYP column of table 6.5 ("Maximum capacitive load, no sustained oscillation").
+- `VZL` zero-current output voltage (p.5, A1/A2/A3) is 1 mV typ / 3 mV max above GND (`VREF=0V`, `VSENSE=0mV`), higher than `VSN` swing to GND (0.05/1 mV at `VSENSE=-10mV`).
+- `PSRR` (p.5) is printed in uV/V (-1 typ, +/-5 max, RTI); `noise` (p.6) is 75 nV/sqrt(Hz) RTI (footnote `(1)` missing at bottom of p.6).
+- Abs max (p.4) adds differential `(VIN+)-(VIN-)` -42..42 V and input current into any pin 5 mA (pins may exceed voltage limits if limited to 5 mA); CDM ESD is +/-1000 V.
+- `input_ohms`: no series resistor value printed; Figure 41 (p.22) curves differential input impedance `RDIFF` (~4.3 Mohm at 25 C for A2-A5).
+- Addendum (5-Mar-2026, p.31-32): `INA190A1IDDFT`, `A2IDDFT`, `A3IDCKT`, `A3IDDFT`, `A4IDCKT`, `A4IDDFT`, `A5IDCKT`, `A5IDDFT` are Obsolete with no carrier/qty; `.A` and `G4` plating variants omitted.
+- Package drawings are newer than datasheet Rev. D: DCK0006A Rev. D (11/2024, p.38-39) and DDF0008A Rev. E (07/2024, p.41-42); DDF is called `SOT-23-THIN` in addendum/drawings and `SOT-23 (8)` on p.1.

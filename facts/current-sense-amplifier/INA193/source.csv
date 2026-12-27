@@ -1,0 +1,21 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,INA19x Current Shunt Monitor -16 V to +80 V Common-Mode Range,,,,,1
+document,SBOS307G,,,,,1
+revision,G,,,,,1
+date,JANUARY 2015,,,,,1
+address,https://www.ti.com/lit/ds/symlink/ina193.pdf,,,,,-
+sha256,305554c39c24188d951909f5a21db3a997ed06c9672c691c5a9c44cc60ff120e,,,,,-
+pages,35,,,,,-
+number,INA193AIDBVR,SOT-23-5,-40C..125C,reel 3000,-,26
+number,INA194AIDBVR,SOT-23-5,-40C..125C,reel 3000,gain=50V/V,26
+number,INA195AIDBVR,SOT-23-5,-40C..125C,reel 3000,gain=100V/V,26
+number,INA193AIDBVT,SOT-23-5,-40C..125C,reel 250,-,26
+number,INA194AIDBVT,SOT-23-5,-40C..125C,reel 250,gain=50V/V,26
+number,INA195AIDBVT,SOT-23-5,-40C..125C,reel 250,gain=100V/V,26
+number,INA196AIDBVR,SOT-23-5,-40C..125C,reel 3000,-,26
+number,INA196AIDBVT,SOT-23-5,-40C..125C,reel 250,-,26
+number,INA197AIDBVR,SOT-23-5,-40C..125C,reel 3000,gain=50V/V,26
+number,INA197AIDBVT,SOT-23-5,-40C..125C,reel 250,gain=50V/V,26
+number,INA198AIDBVR,SOT-23-5,-40C..125C,reel 3000,gain=100V/V,27
+number,INA198AIDBVT,SOT-23-5,-40C..125C,reel 250,gain=100V/V,27

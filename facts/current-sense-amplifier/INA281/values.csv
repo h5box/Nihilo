@@ -1,0 +1,45 @@
+part,item,least,typical,most,unit,condition,page
+all,amplifiers,-,1,-,x,-,1
+all,output_kind,-,voltage,-,-,-,3
+INA281B2IDBVR,gain,-,50,-,V/V,-,4
+INA281A3IDBVR,gain,-,100,-,V/V,-,4
+all,gain_error,-0.5,0.07,0.5,%,-; GND+50mV<=VOUT<=VS-200mV,5
+all,gain_drift,-,2,20,ppm/C,-; TA=-40C..125C,5
+all,common_low,-4,-,-,V,-,4
+all,common_high,-,-,110,V,-,4
+all,sense_range,0,-,-,V,-; max VS/G,4
+all,both_ways,-,no,-,-,-,13
+INA281B2IDBVR,offset,-,55,300,uV,-,4
+INA281A3IDBVR,offset,-,30,250,uV,-,4
+all,offset_drift,-,0.1,1,uV/C,-; TA=-40C..125C,4
+all,common_rejection,120,140,-,dB,-; -4V<=VCM<=110V TA=-40C..125C,4
+all,bias_current,10,20,30,uA,-; VSENSE=0V VCM=48V,4
+all,bias_when_off,-,-,-,-,-,-
+INA281B2IDBVR,bandwidth,-,1300,-,kHz,-; CLOAD=5pF VSENSE=80mV,5
+INA281A3IDBVR,bandwidth,-,1000,-,kHz,-; CLOAD=5pF VSENSE=40mV,5
+all,slew,-,2.5,-,V/us,-; rising edge,5
+all,settling,-,10,-,us,-; VOUT=4V+-0.1V step to 0.5%,5
+all,swing_low,-,0.005,0.02,V,rl=10kohm; VSENSE=0V TA=-40C..125C,5
+all,swing_high,-,0.07,0.15,V,rl=10kohm; below Vs TA=-40C..125C,5
+all,shunt_ohms,-,-,-,-,-,-
+all,noise,-,50,-,nV,-; nV/sqrt(Hz),5
+all,rejection,-,-,-,-,-; typ 1.5uV/V max 10uV/V (2.7V..20V -40C..125C) p4,-
+all,input_ohms,-,10,-,kohm,-; R1 per Table 6-1,12
+all,load_capacitance,-,500,-,pF,-; no sustained oscillations no isolation resistor,5
+all,supply_current,-,1.5,2.25,mA,-; typ at 25C max at -40C..125C (2mA max at 25C),5
+all,startup_time,-,-,-,-,-,-
+all,enable_high,-,-,-,-,-,-
+all,enable_low,-,-,-,-,-,-
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
+all,enable_active,-,-,-,-,-,-
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,-,-,-,-,-
+all,theta_jb,-,47.2,-,C/W,-,4
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,3
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,Vs,-,-,pin=OUT,3
