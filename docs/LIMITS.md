@@ -381,8 +381,8 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   scenarios (`wakes`, `unplugged`, `pushed-in`, `silence`, `stall`, `stop`, `strong`, `ten-amps`, `falls`, `contact-welded`, `asked-by-a-jig`, `magnet-lost`, `magnet-slips`,
   `brakes-without-supply`, `phase-to-ground`, `too-hot`) and not in `stop-brakes`, `supply-gone-brakes`, `spun-by-hand`, `stop-pin-held`, `wrong-angle`, `nobody-takes-it-back` and `remembers`. Later that
   day the converters below were changed, and since then only `wakes` and `silence` have been compared again.
-  Of the step-down and step-up converters in `registry/power` the small form is still refused in some scenarios: `tps60403` in six, because its pump gives other currents and in `sag` takes more than twice as much, `tps61023/through` and
-  `tps61040/heavy`, and `lmr16030/into-load`, where the output creeps up to 1 % below the voltage at which the chip goes faster: in full it gets past, in the small form it stays there. `tps22918` ends 0.4 mV
+  Of the step-down and step-up converters in `registry/power` the small form is still refused in some scenarios: `tps60403` in six, because its pump gives other currents and in `sag` takes more than twice as much, `tps61023/through`,
+  `tps61040/heavy`, `tps63020/heavy`, `tps63802/efficient` and `tps63802/fed-back`, and `lmr16030/into-load`, where the output creeps up to 1 % below the voltage at which the chip goes faster: in full it gets past, in the small form it stays there. `tps22918` ends 0.4 mV
   above a promise that ends at 5 V, and with `ch224a` a line of its bus goes up and down 55 times in place of 49. In
   none of them does the small form say that it is equal. Of `mt3608l` it makes none (S042).
   Each of seven errors put in on purpose is refused in one scenario at least. A current that is measured 2 % too small changes no reading, because the control makes up for it; it shows in
@@ -390,6 +390,12 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   That a supply gives as much charge as is taken from it is computed so in the small form, but no run checks it by itself: only tests do.
   Of the outputs of a controller the number of edges is compared (by 2 they may differ, for the last pulse), not their order. Of the frames of a bus nobody knows
   which bytes are numbers: a state that a program tells as a number may be off by 1 behind a reading that is another one, and nobody says so.
+- `nh_watched`, a joint for watching, is a motor with its board in 19 numbers and says nothing about whether something holds. For `examples/joint24` they come from four full runs of 1.2 to 1.5 s with a lever of 1 kg.
+  In a run of 1.5 s that they were not made from, at 21 V, with other stiffness and hands that push, the angle was 0.55 degrees off at the worst moment, the torque of the gear 4 % and the current of the supply 9 % (root of the
+  mean square over 10 ms). With a gear of 0.5 degrees of play it was 0.29 degrees, 6 % and 8 %. In air of 72 °C it was 2.3 degrees, 17 % and 34 %: the firmware reads its thermometers through a filter and pushes as if it were cold for some 30 ms,
+  and this joint knows them at once. While the supply falls until the board gives up, and its brake holds the lever, it was 1.4 degrees. Left out are the ripple of the current, the cogging of the motor, the heat of the board, what a
+  supply above 27 V does, calibration, limits of the angle, and every fault but silence and too little voltage. Between which volts, speeds, torques and temperatures it was tried stands in `examples/joint24/watched.json`.
+  Such numbers exist for `joint24` alone, and a test makes them, not yet a command.
 - `nihilo replay` explains a difference by one number, one bad joint or one bridge, not by two defects at once or a damaged part. What the firmware
   does not note it cannot see.
 - `nihilo diff` compares sources, not layouts, and of firmware only the number of lines unless told `--measured`.
