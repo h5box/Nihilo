@@ -1779,16 +1779,23 @@ more. The current of the supply and that of each battery may differ by 5 %, and 
 on its bench, by 2 % of the most that it shows, on the average of the scenario.
 
 What a converter tells the firmware may differ by one step, for two voltages that are as near as one likes can lie at both sides of an edge
-between two steps. More is allowed only where full runs differ among themselves by as much at the same pin within 10 ms, or by what one in a
-hundred of their numbers there exceeds. These full runs are the one with coarse and the one with fine tolerances, and a third, in which all that the scenario
-does comes 71 us later: more than a small form is off by, so that chance in the moment of a reading shows. A voltage that jumps may be read one look
-earlier or later: then the number is what the full run has read just before or just behind.
-A frame of a bus that a computer shows as text, `181##1000F`, has numbers as bytes, and nobody says which they are. Behind such a reading each of its numbers
-may be off by 2, for one step of a converter is that and more in most units, or by as much as the full runs differ there.
-A number in a text may be another one only after a converter has told another one. The displays are looked at every 20 ms. A picture may come one look
+between two steps. If that is all, the form is the same. Of the full runs with coarse and with fine tolerances it is enough to be the same as one.
+
+If it is not, the program asks what chance does. In which part of a turn of the firmware a key is pressed or a wire is cut is chance on the bench as well, and
+1 ms earlier or later is the same moment here. So the scenario is played four times in full and four times in the small form, with all that happens in it 0, 262.5,
+525 and 787.5 us later; these divide by four a millisecond as well as a period of 50 us, of the control of a motor. Then every reading, every number in a text and every number in a frame of a bus has to lie where those of the full runs lie at the same
+place, one step more at either end: a step of the converter, the last digit of the text, 1 in a frame. Everything else has to be equal at each of the four moments.
+A promise of which the full runs say now that it is kept and now that it is not is listed as one the full run itself is not sure of; it counts neither way.
+
+How far a number in a text goes with one step of a converter hangs on the program: one of 10 bits behind a divider may print a step as 4 mV. So if only such numbers are still
+wrong, the scenario is played in full twice more, with every reading one step higher and one step lower, and what these two print counts as well. That holds for numbers in
+texts and for nothing else, no moment, no promise and no frame, and `nihilo small` writes which scenarios needed it.
+
+A number in a text or a frame may be another one only after a converter has told another one. A frame of a bus that a computer shows as text, `181##1000F`, has
+numbers as bytes, and nobody says which they are: what differs without a gap is taken for one. The displays are looked at every 20 ms. A picture may come one look
 earlier or later, and one that is just being drawn is made of the one before and the one behind; quite another picture may be there only after a converter has
 told another number, and only if one of the full runs has shown it. `nihilo small` writes how many numbers differ and by how much. The converters of
-controllers are looked at; behind any other one all numbers have to be equal. Of the full runs with coarse and with fine tolerances it is enough to be the same as one.
+controllers are looked at; behind any other one all numbers have to be equal.
 
 The full run is the judge, so this small form must not take the place of the device in anything larger. Nothing in the source is wrong by that. Simulate the
 device in full, and tell us: a rule by which the program makes such forms does not hold for this circuit.

@@ -489,6 +489,9 @@ void nh_wears(nh_part *p, uint32_t at, uint32_t bytes, double cycles);
 /* Which device of a chain this is, from 0. For what the factory writes into every
  * chip differently; nothing on a board can know its place. */
 int nh_node(const nh_part *p);
+/* A number that hangs on the name of the part and on its device, the same in every run: for noise that two chips of
+ * one kind do not have in common. */
+uint64_t nh_which(const nh_part *p);
 
 /* Change a parameter of one of this part's own circuit elements, e.g. close a
  * switch: nh_tune(p, ELEM_SW_CLOSED, 1). */
@@ -504,10 +507,11 @@ void nh_lean(nh_part *p, int param, double by);
 void nh_console(nh_part *p, uint8_t byte);
 #define NH_LINK_DELAY (100 * NH_US)
 
-/* What a converter has made of the voltage at `pin`, in the steps in which firmware reads it. Kept only if somebody
- * asked for it, who compares two simulations: numbers of a converter that does not call this have to be equal there to
- * the last digit. */
-void nh_converted(nh_part *p, int pin, uint32_t code);
+/* What a converter has made of the voltage at `pin`, in the steps in which firmware reads it, `most` at most. The model
+ * goes on with what comes back: the same number, or, for somebody who asks what one step more or less makes of a
+ * program, the one beside it. Kept only if somebody asked for it, who compares two simulations: numbers of a converter
+ * that does not call this have to be equal there to the last digit. */
+uint32_t nh_converted(nh_part *p, int pin, uint32_t code, uint32_t most);
 
 /* Log lines. A fault is something the real part would not forgive, such as a
  * command sequence the datasheet forbids; it fails the scenario. The same

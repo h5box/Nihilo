@@ -78,6 +78,7 @@ typedef struct nh_device {
     nh_time last_line;    /* of the log */
     uint64_t unread;      /* readings of converters beyond those that are kept */
     bool reads;           /* they are kept at all */
+    int8_t beside;        /* 1 or -1: each of them is told a step higher or lower */
     uint64_t lines, lines_lost;
 
     uint64_t wiring; /* goes up when something changes that a message may meet on its way */
@@ -710,7 +711,7 @@ void nh_forget_words(nh_device *d);
 void nh_forget(nh_device *d);
 /* A new scenario: clears the tapes, takes what is put on them, begins. */
 void nh_clear_story(nh_device *d);
-void nh_begin(nh_device *d, nh_time length, double ambient, nh_time look_every, bool reads);
+void nh_begin(nh_device *d, nh_time length, double ambient, nh_time look_every, bool reads, int beside);
 /* How a check stands now, without touching the device. */
 nh_check nh_check_so_far(nh_device *d, size_t index);
 

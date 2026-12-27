@@ -18,6 +18,7 @@ pub mod machine;
 pub mod mad;
 pub mod means;
 pub mod names;
+pub mod native;
 pub mod number;
 pub mod ops;
 mod quiet;

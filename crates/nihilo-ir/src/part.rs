@@ -876,6 +876,10 @@ pub struct McuInfo {
     /// https://github.com/microsoft/uf2
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub uf2: Option<u32>,
+    /// The start-up code and the drivers can also be compiled for the computer that plays the device, see
+    /// `crates/nihilo-native/rt/nh_native.h`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub native: bool,
     /// Directory added to the firmware include path.
     pub include: String,
     pub cflags: Vec<String>,

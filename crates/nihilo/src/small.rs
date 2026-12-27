@@ -4,7 +4,7 @@ use crate::stages::{Sound, building, built, by_name, played, running};
 use crate::{Context, Done, Outcome};
 use nihilo_ir::{Diag, Diags, Fidelity, Scenario, SimReport, Unit, format_si};
 use nihilo_native::build::Image;
-use nihilo_native::small::{self, Numbers, Range};
+use nihilo_native::small::{self, Numbers, Range, Runs};
 use nihilo_native::{RunOptions, broken_promises, build_firmware, final_word, findings};
 use serde_json::json;
 use std::collections::BTreeSet;
@@ -160,29 +160,43 @@ impl Small {
             let names: Vec<String> = scenarios.iter().map(|sc| sc.name.clone()).collect();
             return Small::play(s, &small, &names, ctx);
         }
-        let form = small.hash.clone();
+        let (form, form_image) = (small.hash.clone(), small);
         let (_, full) = built(&s, &mut found, &mut ctx.watch())?;
-        let o = RunOptions { waves: Vec::new(), frames_every: Some(small::LOOK), readings: true, within: Vec::new() };
-        let mut play = |image, which: &[&Scenario], how| played(&s, image, which, how, &o, &mut found, &mut ctx.watch()).runs;
-        let (whole, small) = (play(&full, &scenarios, Fidelity::Fast), play(&small, &scenarios, Fidelity::Fast));
-        let of = |runs: &[SimReport], sc: &Scenario| runs.iter().find(|r| r.scenario == sc.name).cloned();
-        // Whether the full runs agree among themselves is asked only where the small form does not agree with one.
-        let open = |sc: &&Scenario| {
-            let (Some(a), Some(b)) = (of(&whole, sc), of(&small, sc)) else { return false };
-            let apart = small::apart(d, &a, &b, &[]);
-            apart.readings.different > 0 || !apart.wrong.is_empty()
+        let mut play = |image, which: &[&Scenario], how, beside| {
+            let o = RunOptions { frames_every: Some(small::LOOK), readings: true, beside, ..RunOptions::default() };
+            played(&s, image, which, how, &o, &mut found, &mut ctx.watch()).runs
         };
-        let doubtful: Vec<&Scenario> = scenarios.iter().copied().filter(open).collect();
-        let fine = if doubtful.is_empty() { Vec::new() } else { play(&full, &doubtful, final_word(d)) };
-        let later: Vec<Scenario> = doubtful.iter().filter_map(|sc| small::later(sc)).collect();
-        let later = if later.is_empty() { Vec::new() } else { play(&full, &later.iter().collect::<Vec<_>>(), Fidelity::Fast) };
+        let (whole, small) = (play(&full, &scenarios, Fidelity::Fast, 0), play(&form_image, &scenarios, Fidelity::Fast, 0));
+        let of = |runs: &[SimReport], sc: &Scenario| runs.iter().find(|r| r.scenario == sc.name).cloned();
+        // More full runs are asked only where the small form is not the same as this one.
+        let open = |sc: &&Scenario, fine: &[SimReport], later: &[(SimReport, SimReport)]| {
+            let (Some(a), Some(b)) = (of(&whole, sc), of(&small, sc)) else { return false };
+            let later: Vec<_> = later.iter().filter(|(full, _)| full.scenario == sc.name).cloned().collect();
+            !small::judged(d, &Runs { full: &a, small: &b, fine: of(fine, sc).as_ref(), later: &later, beside: &[] }).wrong.is_empty()
+        };
+        let doubtful: Vec<&Scenario> = scenarios.iter().copied().filter(|sc| open(sc, &[], &[])).collect();
+        let fine = if doubtful.is_empty() { Vec::new() } else { play(&full, &doubtful, final_word(d), 0) };
+        let later: Vec<Vec<Scenario>> = doubtful.iter().filter(|sc| open(sc, &fine, &[])).map(|sc| small::later(sc)).collect();
+        let mut moved: Vec<(SimReport, SimReport)> = Vec::new();
+        for i in 0..later.iter().map(Vec::len).max().unwrap_or(0) {
+            let which: Vec<&Scenario> = later.iter().filter_map(|all| all.get(i)).collect();
+            let (a, b) = (play(&full, &which, Fidelity::Fast, 0), play(&form_image, &which, Fidelity::Fast, 0));
+            moved.extend(which.iter().filter_map(|sc| of(&a, sc).zip(of(&b, sc))));
+        }
+        let still: Vec<&Scenario> = doubtful.iter().copied().filter(|sc| open(sc, &fine, &moved)).collect();
+        let beside: Vec<SimReport> = if still.is_empty() {
+            Vec::new()
+        } else {
+            [1, -1].into_iter().flat_map(|by| play(&full, &still, Fidelity::Fast, by)).collect()
+        };
         let mut text = String::new();
         let mut all = Vec::new();
         let mut right = BTreeSet::new();
         for sc in &scenarios {
             let (Some(a), Some(b)) = (of(&whole, sc), of(&small, sc)) else { continue };
-            let (fine, later) = (of(&fine, sc), of(&later, sc));
-            let apart = small::judged(d, &a, &b, fine.as_ref(), later.as_ref());
+            let later: Vec<_> = moved.iter().filter(|(full, _)| full.scenario == sc.name).cloned().collect();
+            let beside: Vec<_> = beside.iter().filter(|r| r.scenario == sc.name).cloned().collect();
+            let apart = small::judged(d, &Runs { full: &a, small: &b, fine: of(&fine, sc).as_ref(), later: &later, beside: &beside });
             let pace = |r: &SimReport| r.seconds / r.host_seconds.max(1e-9);
             let verdict = if apart.wrong.is_empty() { "same" } else { "DIFFERS" };
             let _ = writeln!(
@@ -205,6 +219,15 @@ impl Small {
             if apart.figures.different > 0 {
                 text += &numbers("numbers in texts", &apart.figures, apart.figures_in_full.as_ref());
             }
+            if apart.by_a_step {
+                text += "  its numbers in texts are those of the device only as far as one step of a converter moves them in full\n";
+            }
+            for promise in &apart.unsure {
+                let _ = writeln!(
+                    text,
+                    "  the full run itself is not sure of `{promise}`: it hangs on the microsecond at which something happens"
+                );
+            }
             for w in &apart.wrong {
                 let _ = writeln!(text, "  {w}");
                 found.push(Diag::error("S043", format!("scenario `{}`: {w}", sc.name)));
@@ -219,6 +242,11 @@ impl Small {
         let names = |all: &[&Scenario]| all.iter().map(|sc| sc.name.clone()).collect();
         let form = Form { image: form, same: names(&same), differs: names(&differs), range: Range::of(d, &right) }.with_those_before(&s);
         form.write(&s)?;
+        let by_a_step = all.iter().filter(|a| a["apart"]["by_a_step"] == true).count();
+        if by_a_step > 0 {
+            let _ =
+                writeln!(text, "{by_a_step} of {} are the same only because a step of a converter may move a printed number", all.len());
+        }
         if let (true, Some(range)) = (form.differs.is_empty(), &form.range) {
             text += &range.words();
         }

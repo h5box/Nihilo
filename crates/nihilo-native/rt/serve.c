@@ -851,6 +851,7 @@ static bool begin(reader *r) {
     double ambient = get_f64(r);
     nh_time look_every = get_u64(r);
     bool reads = get_u8(r);
+    int beside = get_u8(r) - 1;
     if (!thinkable(length)) {
         return false;
     }
@@ -864,7 +865,7 @@ static bool begin(reader *r) {
         if (!good) {
             nh_clear_story(d);
         }
-        nh_begin(d, length, ambient, look_every, reads);
+        nh_begin(d, length, ambient, look_every, reads, beside);
     }
     return good;
 }

@@ -1338,18 +1338,21 @@ bool nh_call_when(nh_part *p, int pin, double volts) {
 /* 64 MB of them. */
 #define READINGS_KEPT ((size_t)4 << 20)
 
-void nh_converted(nh_part *p, int pin, uint32_t code) {
+uint32_t nh_converted(nh_part *p, int pin, uint32_t code, uint32_t most) {
     nh_device *d = device_of(p);
+    code += d->beside > 0 && code < most ? 1 : 0;
+    code -= d->beside < 0 && code > 0 ? 1 : 0;
     nh_reading now = {nh_time_of(d), pin_number(p, "nh_converted", pin), code};
     if (!d->reads) {
-        return;
+        return code;
     }
     nh_tape *t = nh_tape_at(d, NH_READINGS);
     if (t->length >= READINGS_KEPT * sizeof now) {
         d->unread++;
-        return;
+        return code;
     }
     nh_add(t, &now, sizeof now);
+    return code;
 }
 
 bool nh_hangs(nh_part *p, int pin) {
@@ -1489,6 +1492,14 @@ void nh_reset_tellings(nh_device *d) {
 
 int nh_node(const nh_part *p) {
     return device_of((nh_part *)(uintptr_t)p)->node;
+}
+
+uint64_t nh_which(const nh_part *p) {
+    uint64_t x = 0xcbf29ce484222325u; /* FNV-1a */
+    for (const char *s = nh_parts[p->index].path; *s; s++) {
+        x = (x ^ (uint8_t)*s) * 0x100000001b3u;
+    }
+    return (x ^ (uint64_t)nh_node(p)) * 0x100000001b3u;
 }
 
 void nh_console(nh_part *p, uint8_t byte) {

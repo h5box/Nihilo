@@ -81,11 +81,39 @@ enum { INTERRUPT_COUNT = 102 };
 #endif
 #endif
 
+#ifdef NIHILO_NATIVE
+/* Not every system has aliases. */
+#define WEAK(n, name)                                                                                                  \
+    __attribute__((weak)) void name(void) {                                                                            \
+        unexpected();                                                                                                  \
+    }
+#else
 #define WEAK(n, name) void name(void) __attribute__((weak, alias("unexpected")));
+#endif
 EXCEPTIONS(WEAK)
 INTERRUPTS(WEAK)
 MORE(WEAK)
 
+#ifdef NIHILO_NATIVE
+#define EXCEPTION(n, name) [n] = name,
+#define INTERRUPT(n, name) [16 + (n)] = name,
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Winitializer-overrides"
+nh_native_handler *const nh_native_handlers[16 + INTERRUPT_COUNT] = {
+    [0 ... 16 + INTERRUPT_COUNT - 1] = unexpected, EXCEPTIONS(EXCEPTION) INTERRUPTS(INTERRUPT) MORE(INTERRUPT)};
+#pragma clang diagnostic pop
+const uint32_t nh_native_handlers_count = 16 + INTERRUPT_COUNT;
+
+_Noreturn void nh_native_begin(void) {
+#ifndef STM32G031
+    io_set(SCB_CPACR, 0xfu << 20);
+#endif
+    hal_init();
+    main();
+    for (;;)
+        hal_idle();
+}
+#else
 /* From link.ld */
 extern uint32_t _sidata[], _sdata[], _edata[], _sbss[], _ebss[], _estack[];
 
@@ -123,3 +151,4 @@ void Reset_Handler(void) {
     for (;;)
         hal_idle();
 }
+#endif

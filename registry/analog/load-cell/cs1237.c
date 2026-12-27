@@ -104,8 +104,10 @@ static int32_t convert(nh_part *p, cs1237 *c) {
     double x = floor(seen * gain / (reference / 2) * (FULL - 1) + 0.5);
     int32_t told = (int32_t)fmin(fmax(x, -FULL), FULL - 1);
     /* What is below the noise says nothing of the voltage. How many counts that are is taken for a reference of 3 V. */
-    nh_converted(p, PIN_AINP, (uint32_t)((told + FULL) / fmax(spread * gain / 1.5 * FULL, 1)));
-    return told;
+    double counts = fmax(spread * gain / 1.5 * FULL, 1);
+    uint32_t code = (uint32_t)((told + FULL) / counts);
+    int beside = (int)(nh_converted(p, PIN_AINP, code, (uint32_t)(2 * FULL / counts)) - code);
+    return (int32_t)fmin(fmax(told + beside * counts, -FULL), FULL - 1);
 }
 
 static void finish(nh_part *p, cs1237 *c) {

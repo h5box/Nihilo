@@ -73,6 +73,7 @@ impl Known {
         w.f64(self.celsius(sc.ambient_c)?);
         w.u64(look_every);
         w.u8(o.readings.into());
+        w.u8((o.beside.signum() + 1) as u8);
         w.u32(o.within.len());
         for of in &o.within {
             w.u32(self.net(of.net)?);

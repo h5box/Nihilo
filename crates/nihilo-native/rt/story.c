@@ -615,12 +615,13 @@ void nh_clear_story(nh_device *d) {
 }
 
 /* Steps, expectations and nets to trace are on their tapes. */
-void nh_begin(nh_device *d, nh_time length, double ambient, nh_time look_every, bool reads) {
+void nh_begin(nh_device *d, nh_time length, double ambient, nh_time look_every, bool reads, int beside) {
     nh_forget(d);
     trace(d, true);
     d->end = d->now + length;
     d->look_every = look_every;
     d->reads = reads;
+    d->beside = (int8_t)beside;
     d->next_look = look_every ? d->now : NH_NEVER;
     warm(d, ambient, 0);
     nh_check_next(d);

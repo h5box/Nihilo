@@ -62,6 +62,8 @@ pub struct RunOptions {
     pub frames_every: Option<f64>,
     /// Keeps what converters tell, at most four million numbers on each device.
     pub readings: bool,
+    /// 1 or -1: every converter tells a number that is one step higher or lower than the right one.
+    pub beside: i8,
     /// Of a small form: with what it has been tried. It tells when it leaves that, see [`crate::small::Range`].
     pub within: Vec<Within>,
 }

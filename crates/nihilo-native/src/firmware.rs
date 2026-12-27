@@ -15,6 +15,7 @@ pub use packages::headers;
 use crate::aot;
 use crate::cc::{Built, Cc, Key, parallel};
 use crate::elf::{Elf, Section, Segment};
+use crate::native::{self, Native};
 use crate::ops::InstructionSet;
 use crate::thumb::Core;
 use header::Header;
@@ -51,6 +52,8 @@ pub struct Firmware {
     pub value_parts: Vec<PartId>,
     /// What clang has to say about the sources.
     pub warnings: Diags,
+    /// The same sources for this computer, if the package of the chip can do that.
+    pub native: Option<Native>,
 }
 
 /// The files of the project that its firmware is compiled from, headers included.
@@ -210,6 +213,9 @@ impl Job<'_> {
         f.warnings = self.warnings(&units, &built, &flags, &origins)?;
         f.warnings.extend(elf.warnings);
         f.value_parts = self.value_parts(&units, &origins)?;
+        if self.mcu.native && f.loaded.is_none() {
+            f.native = Some(self.native(&units, &objects, &others.routines, &origins)?);
+        }
         Ok(f)
     }
 
@@ -236,6 +242,26 @@ impl Job<'_> {
         flags.push(format!("-I{}", origins[1].join(&self.packages.include).display()));
         flags.extend(self.macros.iter().cloned());
         Ok(flags)
+    }
+
+    /// The files of the user, of the packages and what a C library would bring, without what stands in for instructions that a
+    /// chip lacks.
+    fn native(&self, units: &[Unit], objects: &[PathBuf], routines: &Path, origins: &[PathBuf]) -> Result<Native, Diag> {
+        let wanted = |file: &Path| file.parent() != Some(routines) || file.file_name().is_some_and(|name| name == packages::MATH);
+        let of = |(u, object): (&Unit, &PathBuf)| {
+            let unreadable = |why: String| Diag::error("T001", format!("cannot read {}: {why}", object.display()));
+            let bytes = std::fs::read(object).map_err(|e| unreadable(e.to_string()))?;
+            native::Unit::of(u.file.clone(), u.spare, &bytes).map_err(unreadable)
+        };
+        let units = units.iter().zip(objects).filter(|(u, _)| wanted(&u.file)).map(of).collect::<Result<_, _>>()?;
+        let mut headers = self.packages.headers(&origins[1]);
+        headers.push(("board.h".into(), self.header.text(false)));
+        headers.push(("nh_native.h".into(), native::HEADER.into()));
+        let mut flags: Vec<String> = self.mcu.cflags.iter().filter(|f| f.starts_with("-D")).cloned().collect();
+        flags.push(format!("-I{}", self.cc.directory(headers)?.display()));
+        flags.push(format!("-I{}", origins[1].join(&self.packages.include).display()));
+        flags.extend(self.macros.iter().cloned());
+        Ok(Native { units, flags })
     }
 
     fn link_flags(&self, script: &Path, routines: &Path, spare: impl Iterator<Item = PathBuf>) -> Vec<String> {
@@ -404,6 +430,7 @@ impl Firmware {
             image,
             loaded,
             uf2: mcu.uf2,
+            native: None,
         })
     }
 

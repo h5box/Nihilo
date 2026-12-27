@@ -164,6 +164,11 @@ static inline uint32_t cycles(void) {
 #endif
 }
 static inline void wait_cycles(uint32_t since, uint32_t n) {
+#ifdef NIHILO_NATIVE
+    uint32_t gone = cycles() - since;
+    if (gone < n)
+        nh_native_pass(n - gone);
+#endif
     while (cycles() - since < n) {
     }
 }
@@ -173,7 +178,11 @@ static inline uint32_t cycles_of_ns(uint32_t ns) {
 
 /* For what runs in every period of a motor: from the flash, each line of 32 bytes that the cache lacks costs
  * some 20 cycles, and a large main() leaves nothing in there. */
+#ifdef NIHILO_NATIVE
+#define IN_RAM
+#else
 #define IN_RAM __attribute__((section(".ramcode"), noinline))
+#endif
 
 /* Cycles since the start; goes on while the core sleeps, wraps around. */
 uint32_t ticks(void);

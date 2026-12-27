@@ -4,8 +4,8 @@
 //! played with it and in full: [`Apart`] is what differs.
 
 use crate::Within;
-use crate::build::{Image, build_small};
-use crate::circuit::lone_bridges;
+use crate::build::{Form, Image, build_small};
+use crate::circuit::{fastest_mean, lone_bridges};
 use crate::firmware::Firmware;
 use nihilo_ir::{Action, Design, Diag, Diags, LogLine, Net, NetId, NodeReport, PinKind, PinRef, Scenario, SimReport, Unit, format_si};
 use nihilo_lang::Project;
@@ -16,9 +16,6 @@ use std::collections::{BTreeMap, BTreeSet};
 pub const AMPS: f64 = 0.05;
 /// The same of what an instrument beside the device shows, such as the torque of a motor on its bench, of the most that it shows.
 pub const SHOWN: f64 = 0.02;
-/// By so much a number in a frame of a bus may differ. Of a converter with 12 bits one step is up to 16 of a number that has 16, so
-/// this is what noise in its last digits does.
-const IN_FRAME: u64 = 2;
 /// Seconds by which something may come earlier or later: less than a person sees or hears, and less than a turn of a loop that
 /// waits for a message.
 pub const LATE: f64 = 1e-3;
@@ -27,12 +24,10 @@ pub const LATE: f64 = 1e-3;
 pub const TICK: f64 = 1e-3;
 /// Seconds between two looks at the displays. A picture may come one look earlier or later.
 pub const LOOK: f64 = 0.02;
-/// Seconds by which [`later`] has all come later: more than a small form does, and no multiple of the 50 us of many loops.
-const LATER: f64 = 71e-6;
-/// Seconds before and behind a reading in which the full runs are asked by how much they differ.
-const AROUND: f64 = 10e-3;
-/// One reading in so many may be further off by noise than all others.
-const SELDOM: usize = 100;
+/// Seconds by which all that a scenario does comes later in its other runs. On the bench it is chance in which part of a turn of the
+/// firmware a key is pressed or a wire is cut, and 1 ms is what [`LATE`] calls the same moment: these divide it by four, and a control
+/// that turns every 50 or 100 us as well, which 250 us would not.
+const LATER: [f64; 3] = [262.5e-6, 525e-6, 787.5e-6];
 /// By so many edges a net may differ: the last pulse may lie at both sides of the end.
 const EDGES: u64 = 2;
 /// Amperes that nobody misses: what a board takes that sleeps.
@@ -41,7 +36,12 @@ const LEAST_AMPS: f64 = 1e-6;
 /// Firmware and simulator, the circuit in its small form.
 pub fn build(p: &Project, d: &Design, firmware: &[Firmware]) -> Result<Image, Diags> {
     let lacking: Diags = Diags(lacks(d));
-    if lacking.has_errors() { Err(lacking) } else { build_small(p, d, firmware) }
+    if lacking.has_errors() {
+        return Err(lacking);
+    }
+    // Beside a bridge the firmware is what takes the time: its control turns some ten thousand times a second.
+    let form = if fastest_mean(d).is_some() { Form::Native } else { Form::Flashed };
+    build_small(p, d, firmware, form)
 }
 
 /// Parts for which there is no rule. A bridge with a coil or a motor behind it stands for the mean of its pulses; without one its
@@ -192,6 +192,12 @@ impl Numbers {
         self.different += usize::from(a != b);
         self.most = self.most.max((a - b).abs());
     }
+
+    fn and(&mut self, other: Numbers) {
+        self.all += other.all;
+        self.different += other.different;
+        self.most = self.most.max(other.most);
+    }
 }
 
 /// What differs between a scenario in full and in the small form.
@@ -207,56 +213,107 @@ pub struct Apart {
     /// Average current of the supply, A.
     pub amps: f64,
     pub small_amps: f64,
+    /// Promises about which the full run itself says now this and now that, by the moment at which all begins: neither kept nor broken.
+    pub unsure: Vec<String>,
     /// What converters told, and the numbers in the texts.
     pub readings: Numbers,
     pub figures: Numbers,
-    /// The same between the full run and the others in full, if there were some.
+    /// The same between the first full run and the others in full, if there were some.
     pub readings_in_full: Option<Numbers>,
     pub figures_in_full: Option<Numbers>,
+    /// Only [`Runs::beside`] shows that its numbers are those of the device.
+    pub by_a_step: bool,
 }
 
-/// The same scenario, but whatever happens after its begin happens a little later. When a command comes while a loop of the firmware runs is
-/// left to chance, so what depends on it is no fault of the small form. `None` if nothing happens.
-pub fn later(sc: &Scenario) -> Option<Scenario> {
-    let mut late = sc.clone();
-    late.steps.iter_mut().filter(|s| s.at > 0.0).for_each(|s| s.at += LATER);
-    late.steps.retain(|s| s.at < sc.duration);
-    (late.steps != sc.steps).then_some(late)
+/// The same scenario as it may as well happen: whatever happens after its begin comes a little later, by each of [`LATER`]. Nothing if
+/// nothing happens.
+pub fn later(sc: &Scenario) -> Vec<Scenario> {
+    let by = |seconds: f64| {
+        let mut late = sc.clone();
+        late.steps.iter_mut().filter(|s| s.at > 0.0).for_each(|s| s.at += seconds);
+        late.steps.retain(|s| s.at < sc.duration);
+        (late.steps != sc.steps).then_some(late)
+    };
+    LATER.into_iter().filter_map(by).collect()
 }
 
-/// A small form against all full runs of a scenario: with coarse tolerances, with fine ones and that of [`later`]. The first two are both
-/// right. Where a threshold lies between them, either may be what the small form does, so it is enough to be the same as one.
-pub fn judged(d: &Design, coarse: &SimReport, small: &SimReport, fine: Option<&SimReport>, later: Option<&SimReport>) -> Apart {
-    let apart_from = |one, other: Option<&SimReport>| apart(d, one, small, &other.into_iter().chain(later).collect::<Vec<_>>());
-    let first = apart_from(coarse, fine);
+/// All runs of one scenario. The full runs are the yardstick, and each that is missing is one the caller did without.
+#[derive(Clone, Copy, Debug)]
+pub struct Runs<'a> {
+    pub full: &'a SimReport,
+    pub small: &'a SimReport,
+    /// In full with fine tolerances. This and `full` are both right, so it is enough to be the same as one.
+    pub fine: Option<&'a SimReport>,
+    /// Of [`later`], in full and in the small form.
+    pub later: &'a [(SimReport, SimReport)],
+    /// In full, with every reading of a converter one step higher and one lower, see [`crate::RunOptions::beside`]: how far a number in a
+    /// text may go with a step. They count for those numbers and for nothing else.
+    pub beside: &'a [SimReport],
+}
+
+/// Whether the small form does what the device does. If it is the same at the first moment, that is all. If not, the full runs show what
+/// chance does: every number of each small run has to lie where those of the full runs lie, one step more at either end, and at each
+/// moment everything else is the same as in full.
+pub fn judged(d: &Design, runs: &Runs) -> Apart {
+    let without = judged_with(d, runs, &[]);
+    if without.wrong.is_empty() || runs.beside.is_empty() {
+        return without;
+    }
+    let with = judged_with(d, runs, runs.beside);
+    if with.wrong.is_empty() { Apart { by_a_step: true, ..with } } else { without }
+}
+
+fn judged_with(d: &Design, runs: &Runs, beside: &[SimReport]) -> Apart {
+    let first = apart(d, runs.full, runs.small, &[]);
     if first.wrong.is_empty() {
         return first;
     }
-    fine.map(|f| apart_from(f, Some(coarse))).filter(|a| a.wrong.is_empty()).unwrap_or(first)
+    let known: Vec<&SimReport> = runs.fine.into_iter().chain(runs.later.iter().map(|(full, _)| full)).collect();
+    let near = |full: &SimReport, small: &SimReport| {
+        let others: Vec<&SimReport> = known.iter().copied().chain([runs.full]).filter(|r| !std::ptr::eq(*r, full)).collect();
+        against(d, full, small, &others, beside)
+    };
+    let mut out = near(runs.full, runs.small);
+    if let Some(fine) = runs.fine.filter(|_| !out.wrong.is_empty()) {
+        out = Some(near(fine, runs.small)).filter(|a| a.wrong.is_empty()).unwrap_or(out);
+    }
+    for (i, (full, small)) in runs.later.iter().enumerate() {
+        let more = near(full, small);
+        let when = LATER.get(i).map_or(String::new(), |t| format!("with all {} later, ", format_si(*t, Unit::Second)));
+        out.wrong.extend(more.wrong.into_iter().map(|w| when.clone() + &w));
+        out.late = out.late.max(more.late);
+        out.readings.and(more.readings);
+        out.figures.and(more.figures);
+    }
+    out
 }
 
-/// `full` and `small` are the same scenario. `others` are more runs in full, one with fine tolerances and one in which all happens a
-/// little [`later`]. Where two voltages lie at both sides of the edge between two steps of a converter it tells numbers that are one
-/// apart, however near they are, and where the full runs differ among themselves by more, so may the small form. Without others one
-/// step is all.
+/// `full` and `small` are the same scenario, `others` more runs of it in full, among which numbers may lie.
 pub fn apart(d: &Design, full: &SimReport, small: &SimReport, others: &[&SimReport]) -> Apart {
+    against(d, full, small, others, &[])
+}
+
+fn against(d: &Design, full: &SimReport, small: &SimReport, others: &[&SimReport], beside: &[SimReport]) -> Apart {
     let mut out = Apart { scenario: full.scenario.clone(), ..Apart::default() };
-    for (a, b) in full.checks.iter().zip(&small.checks).filter(|(a, b)| a.passed != b.passed) {
-        out.wrong.push(format!("`{}`: {} in full, {} in the small form", a.text, a.measured, b.measured));
+    for (i, (a, b)) in full.checks.iter().zip(&small.checks).enumerate() {
+        if others.iter().any(|o| o.checks.get(i).is_some_and(|c| c.passed != a.passed)) {
+            out.unsure.push(a.text.clone());
+        } else if a.passed != b.passed {
+            out.wrong.push(format!("`{}`: {} in full, {} in the small form", a.text, a.measured, b.measured));
+        }
     }
     for (n, (a, b)) in full.nodes.iter().zip(&small.nodes).enumerate() {
         let others: Vec<&NodeReport> = others.iter().filter_map(|f| f.nodes.get(n)).collect();
-        one(d, a, b, &others, &mut out);
+        let beside: Vec<&NodeReport> = beside.iter().filter_map(|f| f.nodes.get(n)).collect();
+        one(d, a, b, &others, &beside, &mut out);
     }
     if !others.is_empty() {
         let (mut readings, mut figures) = (Numbers::default(), Numbers::default());
         for (a, b) in others.iter().flat_map(|other| full.nodes.iter().zip(&other.nodes)) {
             told(a, b).iter().flat_map(|(_, pairs)| pairs).for_each(|(_, a, b)| readings.add((*a).into(), (*b).into()));
             for (part, text) in &a.consoles {
-                figures_of(text)
-                    .iter()
-                    .zip(figures_of(b.consoles.get(part).map_or("", String::as_str)))
-                    .for_each(|(a, b)| figures.add(*a, b));
+                let other = figures_of(b.consoles.get(part).map_or("", String::as_str));
+                figures_of(text).iter().zip(other).for_each(|(a, b)| figures.add(a.value, b.value));
             }
         }
         (out.readings_in_full, out.figures_in_full) = (Some(readings), Some(figures));
@@ -284,8 +341,15 @@ fn told(a: &NodeReport, b: &NodeReport) -> Told {
     a.readings.iter().map(|r| (r.pin, r.codes.iter().zip(other(r.pin)).map(|((at, a), (_, b))| (*at, *a, *b)).collect())).collect()
 }
 
+/// A number in a text, and what its last digit counts.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Figure {
+    value: f64,
+    step: f64,
+}
+
 /// A text without its numbers, and those: `-9.8` is one, a hyphen between words is none.
-fn split(text: &str) -> (String, Vec<f64>) {
+fn split(text: &str) -> (String, Vec<Figure>) {
     let (mut words, mut figures) = (String::new(), Vec::new());
     let mut rest = text;
     while let Some(c) = rest.chars().next() {
@@ -302,15 +366,27 @@ fn split(text: &str) -> (String, Vec<f64>) {
         let behind = digits[whole..].strip_prefix('.').map_or(0, |s| s.bytes().take_while(u8::is_ascii_digit).count());
         let end = usize::from(signed) + whole + if behind > 0 { behind + 1 } else { 0 };
         // Digits and a point are always a number.
-        figures.extend(rest[..end].parse::<f64>());
+        figures.extend(rest[..end].parse::<f64>().map(|value| Figure { value, step: (0..behind).fold(1.0, |s, _| s / 10.0) }));
         words.push('#');
         rest = &rest[end..];
     }
     (words, figures)
 }
 
-fn figures_of(text: &str) -> Vec<f64> {
+fn figures_of(text: &str) -> Vec<Figure> {
     split(text).1
+}
+
+/// Whether the numbers of a line lie where those of the full runs lie that say the same words there, and one last digit more.
+fn figures_agree(full: &[Figure], small: &[Figure], others: &[Vec<Figure>]) -> bool {
+    full.len() == small.len()
+        && full.iter().zip(small).enumerate().all(|(i, (a, b))| {
+            let all = others.iter().filter_map(|o| o.get(i)).chain([a]).map(|f| f.value);
+            let (low, high) = all.fold((f64::INFINITY, f64::NEG_INFINITY), |(low, high), v| (low.min(v), high.max(v)));
+            // A tenth of a tenth is none in binary.
+            let step = a.step.max(b.step) * (1.0 + 1e-6);
+            (low - step..=high + step).contains(&b.value)
+        })
 }
 
 /// A frame of a bus as text, `181##1000F`: what comes before its data, and those. `None` for any other line.
@@ -326,53 +402,33 @@ fn frame(text: &str) -> Option<(&str, Vec<u8>)> {
     Some((head, (0..data.len()).step_by(2).filter_map(|i| u8::from_str_radix(&data[i..i + 2], 16).ok()).collect()))
 }
 
-/// By how much two frames of one kind differ: the bytes from the first to the last of each piece that is another one, and how far
-/// apart these are as a number, the lowest byte first, however many bits its sign has.
-fn frames_differ(a: &[u8], b: &[u8]) -> Vec<(std::ops::Range<usize>, u64)> {
-    let mut out = Vec::new();
+/// Whether two frames say the same but for numbers that hang on what a converter has read. A program sends them as bytes, and which are
+/// numbers nobody says: what differs without a gap is taken for one, its lowest byte first, however many bits its sign has. It has to
+/// lie where it lies in the full runs, and one step more.
+fn frames_agree(full: &str, small: &str, others: &[&str]) -> bool {
+    let (Some((head, a)), Some((other, b))) = (frame(full), frame(small)) else { return false };
+    if head != other || a.len() != b.len() {
+        return false;
+    }
+    let like = |text: &&str| frame(text).filter(|(h, o)| *h == head && o.len() == a.len()).map(|(_, o)| o);
+    let others: Vec<Vec<u8>> = others.iter().filter_map(like).collect();
+    let differs = |i: usize| a[i] != b[i] || others.iter().any(|o| o[i] != a[i]);
     let mut i = 0;
-    while i < a.len().min(b.len()) {
-        let long = (i..a.len()).take_while(|&j| a[j] != b[j] && j < i + 8).count();
+    while i < a.len() {
+        let long = (i..a.len().min(i + 8)).take_while(|&j| differs(j)).count();
         if long > 0 {
             let of = |x: &[u8]| x[i..i + long].iter().rev().fold(0u64, |n, b| n << 8 | u64::from(*b));
-            let most = u64::MAX >> (64 - 8 * long);
-            let by = of(a).wrapping_sub(of(b)) & most;
-            out.push((i..i + long, by.min(most - by + 1)));
+            // How far it is above that of `full`, over the end and round.
+            let spare = 64 - 8 * long as u32;
+            let above = |x: &[u8]| (of(x).wrapping_sub(of(&a)) << spare) as i64 >> spare;
+            let (low, high) = others.iter().map(|o| above(o)).fold((0, 0), |(low, high), v| (low.min(v), high.max(v)));
+            if above(&b) < low.saturating_sub(1) || above(&b) > high.saturating_add(1) {
+                return false;
+            }
         }
         i += long.max(1);
     }
-    out
-}
-
-/// Whether two frames say the same but for numbers that hang on what a converter has read. A program sends them as bytes, and which are
-/// numbers nobody says: where both full runs differ as well, by up to `loose` there, and elsewhere by little.
-fn frames_agree(a: &str, b: &str, loose: &BTreeMap<(String, usize), u64>) -> bool {
-    let (Some((head, a)), Some((other, b))) = (frame(a), frame(b)) else { return false };
-    let may = |at: usize| loose.get(&(head.to_string(), at)).copied().unwrap_or(0);
-    head == other
-        && a.len() == b.len()
-        && frames_differ(&a, &b).into_iter().all(|(at, by)| by <= at.map(may).max().unwrap_or(0).max(IN_FRAME))
-}
-
-/// For each kind of frame and each byte in it by how much the full runs differ there at most.
-fn loose(full: &NodeReport, others: &[&NodeReport]) -> BTreeMap<(String, usize), u64> {
-    let mut out = BTreeMap::new();
-    for (other, (part, text)) in others.iter().flat_map(|o| full.consoles.iter().map(move |c| (o, c))) {
-        let other = other.consoles.get(part).map_or("", String::as_str);
-        for (a, b) in text.lines().zip(other.lines()) {
-            let (Some((head, a)), Some((of, b))) = (frame(a), frame(b)) else { continue };
-            if head != of || a.len() != b.len() {
-                continue;
-            }
-            for (range, by) in frames_differ(&a, &b) {
-                for at in range {
-                    let most = out.entry((head.to_string(), at)).or_insert(0);
-                    *most = by.max(*most);
-                }
-            }
-        }
-    }
-    out
+    true
 }
 
 /// When the first line came that has not as many characters in both.
@@ -385,15 +441,18 @@ fn longer(full: &NodeReport, small: &NodeReport) -> Option<f64> {
     full.consoles.iter().filter_map(of).reduce(f64::min)
 }
 
-fn one(d: &Design, full: &NodeReport, small: &NodeReport, others: &[&NodeReport], out: &mut Apart) {
+fn one(d: &Design, full: &NodeReport, small: &NodeReport, others: &[&NodeReport], steps: &[&NodeReport], out: &mut Apart) {
     let first = readings(d, full, small, others, out);
     let longer = longer(full, small);
-    let loose = loose(full, others);
     for (part, text) in &full.consoles {
         let other = small.consoles.get(part).map_or("", String::as_str);
         let times = [full, small].map(|n| n.lines.get(part).cloned().unwrap_or_default());
         times[0].iter().zip(&times[1]).for_each(|(a, b)| out.came(*a, *b, longer));
         let (mut a, mut b) = (text.lines(), other.lines());
+        let lines = |of: &[&NodeReport]| -> Vec<Vec<String>> {
+            of.iter().map(|o| o.consoles.get(part).map_or("", String::as_str).lines().map(String::from).collect()).collect()
+        };
+        let (more, steps) = (lines(others), lines(steps));
         let mut line = 0;
         loop {
             let (x, y) = (a.next(), b.next());
@@ -403,15 +462,21 @@ fn one(d: &Design, full: &NodeReport, small: &NodeReport, others: &[&NodeReport]
             let (one, two) = (split(x.unwrap_or("")), split(y.unwrap_or("")));
             // A number may be another one only behind a converter that has told another one.
             let after = first.is_some_and(|t| times[0].get(line).is_some_and(|at| *at >= t));
+            let here = |all: &'_ [Vec<String>]| all.iter().filter_map(|m| m.get(line).cloned()).collect::<Vec<String>>();
+            let (more, steps) = (here(&more), here(&steps));
             line += 1;
-            if after && x.zip(y).is_some_and(|(x, y)| frames_agree(x, y, &loose)) {
+            if after && x.zip(y).is_some_and(|(x, y)| frames_agree(x, y, &more.iter().map(String::as_str).collect::<Vec<_>>())) {
                 continue;
             }
-            if x.is_none() || y.is_none() || one.0 != two.0 || (one.1 != two.1 && !after) {
+            let near = || {
+                let alike = more.iter().chain(&steps).map(|m| split(m)).filter(|m| m.0 == one.0).map(|m| m.1).collect::<Vec<_>>();
+                after && figures_agree(&one.1, &two.1, &alike)
+            };
+            if x.is_none() || y.is_none() || one.0 != two.0 || (one.1 != two.1 && !near()) {
                 out.wrong.push(format!("{part} reads {:?} in full and {:?} in the small form", x.unwrap_or(""), y.unwrap_or("")));
                 break;
             }
-            one.1.iter().zip(&two.1).for_each(|(a, b)| out.figures.add(*a, *b));
+            one.1.iter().zip(&two.1).for_each(|(a, b)| out.figures.add(a.value, b.value));
         }
     }
     let said = |n: &NodeReport| n.log.iter().map(|l: &LogLine| (l.part.clone(), l.text.clone())).collect::<Vec<_>>();
@@ -453,34 +518,18 @@ fn readings(d: &Design, full: &NodeReport, small: &NodeReport, others: &[&NodeRe
         out.wrong.push("the converters told more numbers than are kept, so not all were compared".into());
     }
     let mut first: Option<f64> = None;
-    let among: Vec<Told> = others.iter().map(|o| told(full, o)).collect();
     let name = |pin: PinRef| format!("{}.{}", d.parts[pin.part].path, d.def(pin.part).pins[pin.pin].name);
     for (pin, pairs) in told(full, small) {
-        let own: Vec<_> = among.iter().flatten().filter(|(p, _)| *p == pin).map(|(_, own)| own).collect();
-        // By how much the full runs differ around this moment, for a switch that turns somewhere else says nothing of it, or most of
-        // the time: that is noise, which is as much in the small form.
-        let mut all: Vec<u32> = own.iter().flat_map(|o| o.iter()).map(|(_, a, b)| a.abs_diff(*b)).collect();
-        all.sort_unstable();
-        let noise = all.get(all.len() - all.len().div_ceil(SELDOM).min(all.len())).copied().unwrap_or(0).max(1);
-        let most = |t: f64| {
-            let near = own.iter().flat_map(|o| &o[o.partition_point(|x| x.0 < t - AROUND)..o.partition_point(|x| x.0 <= t + AROUND)]);
-            near.map(|(_, a, b)| a.abs_diff(*b)).max().unwrap_or(0).max(noise)
-        };
+        let others: Vec<_> = others.iter().filter_map(|o| o.readings.iter().find(|r| r.pin == pin)).map(|r| &r.codes).collect();
         for (_, a, b) in &pairs {
             out.readings.add((*a).into(), (*b).into());
         }
         if let Some((at, ..)) = pairs.iter().find(|(_, a, b)| a != b) {
             first = Some(first.map_or(*at, |t| t.min(*at)));
         }
-        // What jumps may do so one look earlier or later: then it is what the full run read just before or behind.
-        let jumps = |i: usize, b: u32, most: u32| {
-            let near = &pairs[i.saturating_sub(1)..(i + 2).min(pairs.len())];
-            near.iter().any(|(_, a, _)| a.abs_diff(b) <= most)
-        };
-        let mut apart = pairs.iter().enumerate().filter(|(_, (_, a, b))| a.abs_diff(*b) > 1);
-        let wrong = apart.find(|(i, (at, a, b))| {
-            let most = most(*at);
-            a.abs_diff(*b) > most && !jumps(*i, *b, most)
+        let wrong = pairs.iter().enumerate().find(|(i, (_, a, b))| {
+            let all = || others.iter().filter_map(|codes| codes.get(*i)).map(|(_, code)| *code).chain([*a]);
+            a.abs_diff(*b) > 1 && (all().all(|code| code > b + 1) || all().all(|code| code + 1 < *b))
         });
         if let Some((_, (at, a, b))) = wrong {
             out.wrong.push(format!("the converter tells {a} of {} in full and {b} in the small form, at {at:.6} s", name(pin)));
@@ -545,27 +594,39 @@ fn pictures(d: &Design, full: &NodeReport, small: &NodeReport, others: &[&NodeRe
 
 #[cfg(test)]
 mod tests {
-    use super::{frames_agree, split};
-    use std::collections::BTreeMap;
+    use super::{Figure, figures_agree, frames_agree, split};
 
     #[test]
     fn numbers_of_a_text() {
-        assert_eq!(split("T=-9.8C G=0.5 a-3 ch32v003 5.1."), ("T=#C G=# a-# ch32v003 #.".into(), vec![-9.8, 0.5, 3.0, 5.1]));
-        assert_eq!(split("- 10 in 3s, äh"), ("- # in #s, äh".into(), vec![10.0, 3.0]));
+        let all = |of: &[(f64, f64)]| of.iter().map(|&(value, step)| Figure { value, step }).collect::<Vec<_>>();
+        assert_eq!(
+            split("T=-9.8C G=0.5 a-3 ch32v003 5.1."),
+            ("T=#C G=# a-# ch32v003 #.".into(), all(&[(-9.8, 0.1), (0.5, 0.1), (3.0, 1.0), (5.1, 0.1)]))
+        );
+        assert_eq!(split("- 10 in 3s, äh"), ("- # in #s, äh".into(), all(&[(10.0, 1.0), (3.0, 1.0)])));
+    }
+
+    #[test]
+    fn numbers_lie_among_those_of_the_full_runs() {
+        let of = |text| split(text).1;
+        assert!(figures_agree(&of("T=0.3"), &of("T=0.2"), &[]));
+        assert!(!figures_agree(&of("T=0.3"), &of("T=0.5"), &[]));
+        assert!(figures_agree(&of("T=0.3"), &of("T=0.5"), &[of("T=0.4")]));
+        assert!(!figures_agree(&of("T=0.3"), &of("T=0.1"), &[of("T=0.4")]));
     }
 
     #[test]
     fn numbers_in_a_frame() {
-        let none = BTreeMap::new();
-        // Up and down over a byte, and around nothing; three are too many.
-        assert!(frames_agree("181##1FF00", "181##10001", &none));
-        assert!(frames_agree("181##1FFFF12", "181##1000012", &none));
-        assert!(!frames_agree("181##11F00", "181##12200", &none));
-        assert!(!frames_agree("181##11F", "182##11F", &none));
-        assert!(!frames_agree("181##11F", "181##11F00", &none));
-        assert!(!frames_agree("ready", "ready ", &none));
-        let loose = BTreeMap::from([(("181##1".to_string(), 0), 3)]);
-        assert!(frames_agree("181##11F00", "181##12200", &loose));
-        assert!(!frames_agree("181##1001F", "181##10022", &loose));
+        // Up and down over a byte, and around nothing; two are too many.
+        assert!(frames_agree("181##1FF00", "181##10001", &[]));
+        assert!(frames_agree("181##1FFFF12", "181##1000012", &[]));
+        assert!(!frames_agree("181##11F00", "181##12100", &[]));
+        assert!(!frames_agree("181##11F", "182##11F", &[]));
+        assert!(!frames_agree("181##11F", "181##11F00", &[]));
+        assert!(!frames_agree("ready", "ready ", &[]));
+        // Among two full runs, but not at the other side of the first.
+        assert!(frames_agree("181##11F00", "181##12200", &["181##12100"]));
+        assert!(!frames_agree("181##11F00", "181##11D00", &["181##12100"]));
+        assert!(!frames_agree("181##11F00", "181##12200", &["182##12100"]));
     }
 }

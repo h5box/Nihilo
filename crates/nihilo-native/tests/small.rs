@@ -4,7 +4,7 @@ mod fake;
 
 use nihilo_ir::{Design, Fidelity, Frame, Scenario, SimReport};
 use nihilo_native::build::{Image, Pieces, assemble};
-use nihilo_native::small::{Apart, apart};
+use nihilo_native::small::{Apart, Runs, apart};
 use nihilo_native::{RunOptions, Session, SessionOptions, build_firmware, circuit, run_scenario, small};
 
 fn play(image: &Image, d: &Design, sc: &Scenario) -> SimReport {
@@ -12,7 +12,12 @@ fn play(image: &Image, d: &Design, sc: &Scenario) -> SimReport {
 }
 
 fn play_with(image: &Image, d: &Design, sc: &Scenario, fidelity: Fidelity) -> SimReport {
-    let o = RunOptions { waves: Vec::new(), frames_every: Some(0.02), readings: true, within: Vec::new() };
+    played(image, d, sc, fidelity, 0)
+}
+
+/// Every converter tells its number and `beside` steps more.
+fn played(image: &Image, d: &Design, sc: &Scenario, fidelity: Fidelity, beside: i8) -> SimReport {
+    let o = RunOptions { frames_every: Some(0.02), readings: true, beside, ..RunOptions::default() };
     let how = SessionOptions { fidelity, nodes: sc.nodes, chain: sc.chain };
     run_scenario(&mut Session::start(image, d, &how).unwrap(), d, sc, &o).unwrap()
 }
@@ -49,6 +54,15 @@ fn sentinel_says_and_shows_the_same() {
     }
     // The same input gives the same bytes.
     assert_eq!(first, held(&small, &d, &judge));
+}
+
+/// With every run that `nihilo small` would make for a scenario that is not the same at once.
+fn judged_whole(full: &Image, form: &Image, d: &Design, sc: &Scenario) -> Apart {
+    let (whole, small) = (play(full, d, sc), play(form, d, sc));
+    let fine = play_with(full, d, sc, circuit::final_word(d));
+    let later: Vec<_> = small::later(sc).iter().map(|sc| (play(full, d, sc), play(form, d, sc))).collect();
+    let beside = [1, -1].map(|by| played(full, d, sc, Fidelity::Fast, by));
+    small::judged(d, &Runs { full: &whole, small: &small, fine: Some(&fine), later: &later, beside: &beside })
 }
 
 /// Forms that are wrong on purpose: the comparison has to refuse each.
@@ -176,6 +190,20 @@ fn both_inputs_of_a_comparator_see_the_same_supply() {
     assert_eq!(full, small);
 }
 
+/// The converter of a scale tells 27 nV apart, and nobody had told the small form that a package that measures reads anything: its
+/// reference was off by 12 uV while the flash of the controller was written, which is two of its steps.
+#[test]
+fn a_scale_weighs_as_in_full() {
+    let p = fake::copied("../../examples/blind/honey-scale");
+    let d = fake::compile(&p);
+    let small = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
+    let judge = judge(&nihilo_native::build(&p, &d).unwrap(), &d, &["other-weights"]);
+    let a = held(&small, &d, &judge).remove(0);
+    println!("{a:?}");
+    assert!(a.wrong.is_empty(), "{:?}", a.wrong);
+    assert!(a.readings.all > 10000, "{:?}", a.readings);
+}
+
 /// The converter of the hand warmer looks at two dividers of the same supply in turn, one behind a filter and one without.
 /// The one without was read 1 mV too low once the filter had heard of the supply first: one step, by which the
 /// program heated 4 ms longer, so that the next reading of the other was off by two.
@@ -184,11 +212,13 @@ fn a_divider_hears_of_its_supply_beside_a_filter() {
     let p = fake::copied("../../examples/blind/hand-warmer");
     let d = fake::compile(&p);
     let small = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
-    let judge = judge(&nihilo_native::build(&p, &d).unwrap(), &d, &["no-burn"]);
-    let a = held(&small, &d, &judge).remove(0);
+    let (full, sc) = (nihilo_native::build(&p, &d).unwrap(), fake::scenario(&d, "no-burn"));
+    // It prints one step as 4 mV and its power with two digits, so the full runs say themselves how far a step or a moment moves
+    // its numbers.
+    let a = judged_whole(&full, &small, &d, sc);
     println!("{a:?}");
     assert!(a.wrong.is_empty(), "{:?}", a.wrong);
-    assert!(a.readings.all > 1000, "{:?}", a.readings);
+    assert!(a.readings.all > 1000 && a.readings.most <= 1.0, "{:?}", a.readings);
 }
 
 /// One scenario of an example that has nothing else to be told about.
@@ -248,12 +278,13 @@ fn a_converter_may_be_one_step_off_and_not_two() {
     };
     let term = |run: &SimReport| run.nodes[0].consoles["term"].clone();
     let lines = term(&run);
-    let line = lines.lines().find(|l| l.contains("V=4.9")).unwrap_or_else(|| panic!("{lines}"));
-    let figure = |mut run: SimReport| {
-        let other = line.replacen("V=4.9", "V=4.8", 1);
+    let line = lines.lines().find(|l| l.contains("V=4.95")).unwrap_or_else(|| panic!("{lines}"));
+    let volts = |mut run: SimReport, volts: &str| {
+        let other = line.replacen("V=4.95", volts, 1);
         *run.nodes[0].consoles.get_mut("term").unwrap() = lines.replace(line, &other);
         run
     };
+    let figure = |run: SimReport| volts(run, "V=4.94");
     let wrong = |other: &SimReport, others: &[&SimReport]| apart(&d, &run, other, others).wrong;
     let readings = apart(&d, &run, &run, &[]).readings;
     assert!(readings.all > 0 && readings.different == 0, "{readings:?}");
@@ -266,6 +297,17 @@ fn a_converter_may_be_one_step_off_and_not_two() {
 
     assert_eq!(wrong(&figure(off(1)), &[]), Vec::<String>::new());
     assert!(wrong(&figure(run.clone()), &[])[0].starts_with("term reads "));
+    // Two of its last digits are too many, if the full run does not say as much with one step more.
+    assert!(wrong(&volts(off(1), "V=4.93"), &[])[0].starts_with("term reads "));
+    let judged = |small: &SimReport, beside: &[SimReport]| {
+        let a = small::judged(&d, &Runs { full: &run, small, fine: None, later: &[], beside });
+        (a.wrong.is_empty(), a.by_a_step)
+    };
+    assert_eq!(judged(&volts(off(1), "V=4.93"), &[]), (false, false));
+    assert_eq!(judged(&volts(off(1), "V=4.93"), &[volts(off(1), "V=4.94")]), (true, true));
+    // That holds for numbers in a text and not for readings.
+    assert_eq!(judged(&off(2), &[off(1)]), (false, false));
+    assert_eq!(judged(&off(1), &[off(1)]), (true, false));
     // Behind it nothing comes later either, but behind a number that is a character longer.
     let from = lines.lines().position(|l| l == line).unwrap();
     let later = |mut run: SimReport| {
@@ -274,7 +316,7 @@ fn a_converter_may_be_one_step_off_and_not_two() {
     };
     assert_eq!(wrong(&later(figure(off(1))), &[]), ["something comes 1.5ms earlier or later than in full"]);
     let mut long = later(off(1));
-    let other = lines.replace(line, &line.replacen("V=4.9", "V=14.9", 1));
+    let other = lines.replace(line, &line.replacen("V=4.95", "V=4.950", 1));
     *long.nodes[0].consoles.get_mut("term").unwrap() = other;
     assert_eq!(wrong(&long, &[]), Vec::<String>::new());
     // Words are never another one.
@@ -284,23 +326,20 @@ fn a_converter_may_be_one_step_off_and_not_two() {
     assert!(wrong(&other, &[])[0].starts_with("term reads "));
 }
 
-/// What jumps may do so one look earlier or later. In between, or for two looks, it may not.
+/// A run in which each converter tells a step more, or a step less, and the firmware hears it.
 #[test]
-fn a_jump_may_be_read_one_look_later() {
-    let Some((d, full)) = fake::example() else { return };
-    let run = play(&full, &d, fake::scenario(&d, "boot"));
-    let told = |codes: &[u32]| {
-        let mut other = run.clone();
-        other.nodes[0].readings.truncate(1);
-        other.nodes[0].readings[0].codes = codes.iter().enumerate().map(|(i, c)| (0.1 + 50e-6 * i as f64, *c)).collect();
-        other
-    };
-    let first = told(&[0, 0, 2048, 2048, 2048]);
-    let wrong = |codes: &[u32]| apart(&d, &first, &told(codes), &[]).wrong;
-    assert_eq!(wrong(&[0, 2047, 2048, 2048, 2048]), Vec::<String>::new());
-    assert_eq!(wrong(&[0, 0, 1, 2049, 2048]), Vec::<String>::new());
-    assert_eq!(wrong(&[0, 0, 1000, 2048, 2048]).len(), 1);
-    assert_eq!(wrong(&[0, 0, 0, 0, 2048]).len(), 1);
+fn a_converter_can_be_asked_for_the_step_beside() {
+    let p = fake::copied("../../examples/blind/hand-warmer");
+    let d = fake::compile(&p);
+    let (image, sc) = (nihilo_native::build(&p, &d).unwrap(), fake::scenario(&d, "alive"));
+    let [low, right, high] = [-1, 0, 1].map(|by| played(&image, &d, sc, Fidelity::Fast, by));
+    let first = |r: &SimReport| r.nodes[0].readings.iter().map(|r| r.codes[0].1).collect::<Vec<_>>();
+    println!("{:?} {:?} {:?}", first(&low), first(&right), first(&high));
+    assert!(!first(&right).is_empty());
+    for (i, code) in first(&right).into_iter().enumerate() {
+        assert_eq!((first(&low)[i], first(&high)[i]), (code.saturating_sub(1), code + 1));
+    }
+    assert_ne!(right.nodes[0].consoles, high.nodes[0].consoles);
 }
 
 /// The supply gives nothing to a device that runs on its cell, and nothing is always equal to nothing.
@@ -392,17 +431,17 @@ fn a_joint_turns_as_in_full() {
             let (d, form, full) = (&d, &form, &full);
             s.spawn(move || {
                 let sc = fake::scenario(d, name);
-                // As `nihilo small` judges it.
                 let moved = small::later(sc);
                 let runs = std::thread::scope(|s| {
                     let run = |image, sc, fidelity| s.spawn(move || play_with(image, d, sc, fidelity));
-                    let whole = [run(full, sc, Fidelity::Fast), run(full, sc, Fidelity::Fine)];
-                    let later = moved.as_ref().map(|sc| run(full, sc, Fidelity::Fast));
-                    let small = run(form, sc, Fidelity::Fast);
-                    (whole.map(|r| r.join().unwrap()), later.map(|r| r.join().unwrap()), small.join().unwrap())
+                    let later: Vec<_> = moved.iter().map(|sc| [full, form].map(|image| run(image, sc, Fidelity::Fast))).collect();
+                    let first = [run(full, sc, Fidelity::Fast), run(full, sc, Fidelity::Fine), run(form, sc, Fidelity::Fast)];
+                    let done = |[a, b]: [std::thread::ScopedJoinHandle<_>; 2]| (a.join().unwrap(), b.join().unwrap());
+                    (first.map(|r| r.join().unwrap()), later.into_iter().map(done).collect::<Vec<_>>())
                 });
-                let ([whole, fine], later, small) = &runs;
-                let judged = |small| small::judged(d, whole, small, Some(fine), later.as_ref());
+                let ([whole, fine, small], later) = &runs;
+                // As `nihilo small` judges it.
+                let judged = |small| small::judged(d, &Runs { full: whole, small, fine: Some(fine), later, beside: &[] });
                 let a = judged(small);
                 assert_eq!(a.wrong, Vec::<String>::new(), "{name}");
                 let mut weak = small.clone();

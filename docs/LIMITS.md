@@ -365,12 +365,12 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   The range is that of all scenarios together: 5 V in the cold and 4 V in the heat count as 4 V in the cold, too. Not looked at at all are the speed of what turns
   and what a sensor feels. A form that leaves its range is not repaired, the whole scenario is played again in full.
   On 26 December the small form was equal in all scenarios of `examples/sentinel` (8), `room-climate` (4), `wifi-lamp` (2) and of the blind boards
-  `hand-warmer` (13), `freezer-door` (11), `busbar-thermometer` (15), `honey-scale` (18) and `light-bar` (10). Of `examples/joint24`, the board with a motor, it was not equal
-  in 6 of 23: a frame of the bus or single readings of a current in `contact-welded`, `magnet-lost`, `spun-by-hand`, `stop-pin-held` and `wrong-angle`, and in `remembers` the
-  unplugged board goes off about a millisecond earlier; and it takes five to ten seconds there for one of the device, half as long as in full.
-  Other boards have not been tried.
+  `hand-warmer` (13), `freezer-door` (11), `busbar-thermometer` (15) and `light-bar` (10). Of `honey-scale` it was not equal in one of 18: in `cold-and-hot` the firmware decides
+  at the edge of the noise of its converter, and some lines come 0.1 to 0.8 s later. Of `examples/joint24`, the board with a motor, only `wakes`, `unplugged` and `pushed-in`
+  are known to be equal by the present measure, and `silence` is not: a command meets another period of the control, and the current rises a period earlier or later. It takes
+  five to ten seconds there for one of the device. Other boards have not been tried.
   Of the outputs of a controller the number of edges is compared (by 2 they may differ, for the last pulse), not their order. Of the frames of a bus nobody knows
-  which bytes are numbers: a state that a program tells as a number may be off by 2 behind a reading that is another one, and nobody says so.
+  which bytes are numbers: a state that a program tells as a number may be off by 1 behind a reading that is another one, and nobody says so.
 - `nihilo replay` explains a difference by one number, one bad joint or one bridge, not by two defects at once or a damaged part. What the firmware
   does not note it cannot see.
 - `nihilo diff` compares sources, not layouts, and of firmware only the number of lines unless told `--measured`.
