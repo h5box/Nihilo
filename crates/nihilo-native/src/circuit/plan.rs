@@ -545,6 +545,8 @@ impl<'d> Plan<'d> {
                     .iter()
                     .map(|n| match n {
                         Node::Pin(pin) => self.numbers.net(PinRef { part, pin: *pin }),
+                        // Between grounded nodes it belongs to no cluster, and whatever sets its parameters changes nothing.
+                        Node::Internal(_) if e.is_left_out() => self.ground,
                         Node::Internal(name) => *inner.entry(name).or_insert_with(|| {
                             self.names.push(format!("{}.{name}", p.path));
                             self.names.len() - 1

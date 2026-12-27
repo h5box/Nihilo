@@ -105,12 +105,12 @@ TEST(mistakes) {
     pin_mode(A, 1, 3);
     set(OPAMP(1), OPAEN | OPAINTOEN | PGA | GAIN(6));
     expect_fault("a gain that is not used");
-    set(OPAMP(1), OPAEN | PGA);
-    expect_fault("that drives its pin");
+    set(OPAMP(1), OPAEN | PGA); /* what comes out at a pin is a test of its own, stm32_amplifiers.rs */
+    expect_fault("write `amplifiers: 1` where the chip is placed");
     set(OPAMP(1), OPAEN | OPAINTOEN);
-    expect_fault("parts outside");
+    expect_fault("a pin at its inverting input and its output inside");
     set(OPAMP(1), OPAEN | OPAINTOEN | PGA | GAIN(8));
-    expect_fault("a pin at its gain resistors");
+    expect_fault("a pin at its inverting input and its output inside");
     set(OPAMP(1), BIT(31));
     set(OPAMP(1), 1);
     expect_fault("OPAMP1 is locked");

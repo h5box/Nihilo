@@ -502,6 +502,19 @@ pub struct Element {
     pub bind: BTreeMap<String, String>,
 }
 
+impl Element {
+    /// Takes it out of the circuit. It stays in the list, for the model of the part counts its elements.
+    pub fn leave_out(&mut self) {
+        let open = Node::Internal(format!("{}.open", self.name));
+        self.nodes.fill(open);
+    }
+
+    /// Whether [`Element::leave_out`] did.
+    pub fn is_left_out(&self) -> bool {
+        self.nodes.iter().all(|n| matches!(n, Node::Internal(x) if x.strip_suffix(".open") == Some(&self.name)))
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ElementKind {

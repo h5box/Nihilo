@@ -17,6 +17,10 @@ part Stm32g431cb {
     // The one of 32.768 kHz at PC14 and PC15, for the calendar and what else is to run from it; the drivers of this
     // package do without. 0Hz without one.
     param lse frequency 0Hz
+    // 1: the operational amplifiers are in the circuit, for those with their output at a pin. One that a converter
+    // inside listens to works without; the simulation is slower with them, for it solves all pins that they can reach
+    // together.
+    param amplifiers number 0
 
     // DS12589 Rev 6, "I/O port characteristics" and "Voltage characteristics". 5 V are only allowed while the
     // chip has its supply: without one a pin stands 4 V. The output resistance is what the
@@ -248,6 +252,53 @@ part Stm32g431cb {
         switch dac2-on DAC2 PA5 ron 1ohm closed 0
         // DS12589 Rev 6, table 86: the pull-up at D+, 900 ohm to 1.5 kohm while the bus rests; USB switches it on.
         switch usb-pull VDD_24 PA12 ron 1.25kohm roff 10M
+        // DS12589 Rev 6, table 74; what the output has inside of its limit of current is an estimate, and so are the leaks.
+        // Some inputs have no pin in this package: they lead to VSSA here, and soc/opamp.c never closes them.
+        opamp op1-amp OP1P OP1M OP1O VDDA VSSA gain 56200 gbw 13MHz slew 6500000 ohms 100ohm low 0.1V high 0.1V amps 500uA only amplifiers
+        switch op1-p0 OP1P PA1 ron 10ohm closed 0 only amplifiers
+        switch op1-p1 OP1P PA3 ron 10ohm closed 0 only amplifiers
+        switch op1-p2 OP1P PA7 ron 10ohm closed 0 only amplifiers
+        supply op1-dac OP1D VSSA volts 0V ohms 1kohm only amplifiers
+        switch op1-pd OP1P OP1D ron 10ohm closed 0 only amplifiers
+        resistor op1-leak-p OP1P VSSA ohms 100Mohm only amplifiers
+        switch op1-m0 OP1M PA3 ron 10ohm closed 0 only amplifiers
+        switch op1-m1 OP1M VSSA ron 10ohm closed 0 only amplifiers
+        resistor op1-leak-m OP1M VSSA ohms 100Mohm only amplifiers
+        switch op1-out OP1O PA2 ron 10ohm closed 0 only amplifiers
+        resistor op1-feedback OP1O OP1M ohms 1Gohm only amplifiers
+        resistor op1-foot OP1M OP1F ohms 1Gohm only amplifiers
+        switch op1-grounded OP1F VSSA ron 10ohm closed 0 only amplifiers
+        switch op1-bias OP1F PA3 ron 10ohm closed 0 only amplifiers
+        opamp op2-amp OP2P OP2M OP2O VDDA VSSA gain 56200 gbw 13MHz slew 6500000 ohms 100ohm low 0.1V high 0.1V amps 500uA only amplifiers
+        switch op2-p0 OP2P PA7 ron 10ohm closed 0 only amplifiers
+        switch op2-p1 OP2P PB14 ron 10ohm closed 0 only amplifiers
+        switch op2-p2 OP2P PB0 ron 10ohm closed 0 only amplifiers
+        supply op2-dac OP2D VSSA volts 0V ohms 1kohm only amplifiers
+        switch op2-pd OP2P OP2D ron 10ohm closed 0 only amplifiers
+        resistor op2-leak-p OP2P VSSA ohms 100Mohm only amplifiers
+        switch op2-m0 OP2M PA5 ron 10ohm closed 0 only amplifiers
+        switch op2-m1 OP2M VSSA ron 10ohm closed 0 only amplifiers
+        resistor op2-leak-m OP2M VSSA ohms 100Mohm only amplifiers
+        switch op2-out OP2O PA6 ron 10ohm closed 0 only amplifiers
+        resistor op2-feedback OP2O OP2M ohms 1Gohm only amplifiers
+        resistor op2-foot OP2M OP2F ohms 1Gohm only amplifiers
+        switch op2-grounded OP2F VSSA ron 10ohm closed 0 only amplifiers
+        switch op2-bias OP2F PA5 ron 10ohm closed 0 only amplifiers
+        opamp op3-amp OP3P OP3M OP3O VDDA VSSA gain 56200 gbw 13MHz slew 6500000 ohms 100ohm low 0.1V high 0.1V amps 500uA only amplifiers
+        switch op3-p0 OP3P PB0 ron 10ohm closed 0 only amplifiers
+        switch op3-p1 OP3P PB13 ron 10ohm closed 0 only amplifiers
+        switch op3-p2 OP3P PA1 ron 10ohm closed 0 only amplifiers
+        supply op3-dac OP3D VSSA volts 0V ohms 1kohm only amplifiers
+        switch op3-pd OP3P OP3D ron 10ohm closed 0 only amplifiers
+        resistor op3-leak-p OP3P VSSA ohms 100Mohm only amplifiers
+        switch op3-m0 OP3M PB2 ron 10ohm closed 0 only amplifiers
+        switch op3-m1 OP3M PB10 ron 10ohm closed 0 only amplifiers
+        resistor op3-leak-m OP3M VSSA ohms 100Mohm only amplifiers
+        switch op3-out OP3O PB1 ron 10ohm closed 0 only amplifiers
+        resistor op3-feedback OP3O OP3M ohms 1Gohm only amplifiers
+        resistor op3-foot OP3M OP3F ohms 1Gohm only amplifiers
+        switch op3-grounded OP3F VSSA ron 10ohm closed 0 only amplifiers
+        switch op3-bias OP3F PB2 ron 10ohm closed 0 only amplifiers
     }
     // The thresholds of the reset with BOR level 0, as ST delivers the chip (DS12589 table 19)
     behavior "g431.c" { symbol stm32g431; supply VDD_24 on 1.66V off 1.64V }
@@ -345,6 +396,10 @@ part Stm32g474rb {
     // The one of 32.768 kHz at PC14 and PC15, for the calendar and what else is to run from it; the drivers of this
     // package do without. 0Hz without one.
     param lse frequency 0Hz
+    // 1: the operational amplifiers are in the circuit, for those with their output at a pin. One that a converter
+    // inside listens to works without; the simulation is slower with them, for it solves all pins that they can reach
+    // together.
+    param amplifiers number 0
 
     // DS12288 Rev 6, "I/O port characteristics" and "Voltage characteristics". 5 V are only allowed while the
     // chip has its supply: without one a pin stands 4 V. The output resistance is what the
@@ -624,6 +679,98 @@ part Stm32g474rb {
         switch dac3-on DAC3 PA6 ron 1ohm closed 0
         // DS12288 Rev 6, table 92: the pull-up at D+, 900 ohm to 1.5 kohm while the bus rests; USB switches it on.
         switch usb-pull VDD_16 PA12 ron 1.25kohm roff 10M
+        // DS12288 Rev 6, table 80; what the output has inside of its limit of current is an estimate, and so are the leaks.
+        // Some inputs have no pin in this package: they lead to VSSA here, and soc/opamp.c never closes them.
+        opamp op1-amp OP1P OP1M OP1O VDDA VSSA gain 56200 gbw 13MHz slew 6500000 ohms 100ohm low 0.1V high 0.1V amps 500uA only amplifiers
+        switch op1-p0 OP1P PA1 ron 10ohm closed 0 only amplifiers
+        switch op1-p1 OP1P PA3 ron 10ohm closed 0 only amplifiers
+        switch op1-p2 OP1P PA7 ron 10ohm closed 0 only amplifiers
+        supply op1-dac OP1D VSSA volts 0V ohms 1kohm only amplifiers
+        switch op1-pd OP1P OP1D ron 10ohm closed 0 only amplifiers
+        resistor op1-leak-p OP1P VSSA ohms 100Mohm only amplifiers
+        switch op1-m0 OP1M PA3 ron 10ohm closed 0 only amplifiers
+        switch op1-m1 OP1M PC5 ron 10ohm closed 0 only amplifiers
+        resistor op1-leak-m OP1M VSSA ohms 100Mohm only amplifiers
+        switch op1-out OP1O PA2 ron 10ohm closed 0 only amplifiers
+        resistor op1-feedback OP1O OP1M ohms 1Gohm only amplifiers
+        resistor op1-foot OP1M OP1F ohms 1Gohm only amplifiers
+        switch op1-grounded OP1F VSSA ron 10ohm closed 0 only amplifiers
+        switch op1-bias OP1F PA3 ron 10ohm closed 0 only amplifiers
+        opamp op2-amp OP2P OP2M OP2O VDDA VSSA gain 56200 gbw 13MHz slew 6500000 ohms 100ohm low 0.1V high 0.1V amps 500uA only amplifiers
+        switch op2-p0 OP2P PA7 ron 10ohm closed 0 only amplifiers
+        switch op2-p1 OP2P PB14 ron 10ohm closed 0 only amplifiers
+        switch op2-p2 OP2P PB0 ron 10ohm closed 0 only amplifiers
+        supply op2-dac OP2D VSSA volts 0V ohms 1kohm only amplifiers
+        switch op2-pd OP2P OP2D ron 10ohm closed 0 only amplifiers
+        resistor op2-leak-p OP2P VSSA ohms 100Mohm only amplifiers
+        switch op2-m0 OP2M PA5 ron 10ohm closed 0 only amplifiers
+        switch op2-m1 OP2M PC5 ron 10ohm closed 0 only amplifiers
+        resistor op2-leak-m OP2M VSSA ohms 100Mohm only amplifiers
+        switch op2-out OP2O PA6 ron 10ohm closed 0 only amplifiers
+        resistor op2-feedback OP2O OP2M ohms 1Gohm only amplifiers
+        resistor op2-foot OP2M OP2F ohms 1Gohm only amplifiers
+        switch op2-grounded OP2F VSSA ron 10ohm closed 0 only amplifiers
+        switch op2-bias OP2F PA5 ron 10ohm closed 0 only amplifiers
+        opamp op3-amp OP3P OP3M OP3O VDDA VSSA gain 56200 gbw 13MHz slew 6500000 ohms 100ohm low 0.1V high 0.1V amps 500uA only amplifiers
+        switch op3-p0 OP3P PB0 ron 10ohm closed 0 only amplifiers
+        switch op3-p1 OP3P PB13 ron 10ohm closed 0 only amplifiers
+        switch op3-p2 OP3P PA1 ron 10ohm closed 0 only amplifiers
+        supply op3-dac OP3D VSSA volts 0V ohms 1kohm only amplifiers
+        switch op3-pd OP3P OP3D ron 10ohm closed 0 only amplifiers
+        resistor op3-leak-p OP3P VSSA ohms 100Mohm only amplifiers
+        switch op3-m0 OP3M PB2 ron 10ohm closed 0 only amplifiers
+        switch op3-m1 OP3M PB10 ron 10ohm closed 0 only amplifiers
+        resistor op3-leak-m OP3M VSSA ohms 100Mohm only amplifiers
+        switch op3-out OP3O PB1 ron 10ohm closed 0 only amplifiers
+        resistor op3-feedback OP3O OP3M ohms 1Gohm only amplifiers
+        resistor op3-foot OP3M OP3F ohms 1Gohm only amplifiers
+        switch op3-grounded OP3F VSSA ron 10ohm closed 0 only amplifiers
+        switch op3-bias OP3F PB2 ron 10ohm closed 0 only amplifiers
+        opamp op4-amp OP4P OP4M OP4O VDDA VSSA gain 56200 gbw 13MHz slew 6500000 ohms 100ohm low 0.1V high 0.1V amps 500uA only amplifiers
+        switch op4-p0 OP4P PB13 ron 10ohm closed 0 only amplifiers
+        switch op4-p1 OP4P VSSA ron 10ohm closed 0 only amplifiers
+        switch op4-p2 OP4P PB11 ron 10ohm closed 0 only amplifiers
+        supply op4-dac OP4D VSSA volts 0V ohms 1kohm only amplifiers
+        switch op4-pd OP4P OP4D ron 10ohm closed 0 only amplifiers
+        resistor op4-leak-p OP4P VSSA ohms 100Mohm only amplifiers
+        switch op4-m0 OP4M PB10 ron 10ohm closed 0 only amplifiers
+        switch op4-m1 OP4M VSSA ron 10ohm closed 0 only amplifiers
+        resistor op4-leak-m OP4M VSSA ohms 100Mohm only amplifiers
+        switch op4-out OP4O PB12 ron 10ohm closed 0 only amplifiers
+        resistor op4-feedback OP4O OP4M ohms 1Gohm only amplifiers
+        resistor op4-foot OP4M OP4F ohms 1Gohm only amplifiers
+        switch op4-grounded OP4F VSSA ron 10ohm closed 0 only amplifiers
+        switch op4-bias OP4F PB10 ron 10ohm closed 0 only amplifiers
+        opamp op5-amp OP5P OP5M OP5O VDDA VSSA gain 56200 gbw 13MHz slew 6500000 ohms 100ohm low 0.1V high 0.1V amps 500uA only amplifiers
+        switch op5-p0 OP5P PB14 ron 10ohm closed 0 only amplifiers
+        switch op5-p1 OP5P VSSA ron 10ohm closed 0 only amplifiers
+        switch op5-p2 OP5P PC3 ron 10ohm closed 0 only amplifiers
+        supply op5-dac OP5D VSSA volts 0V ohms 1kohm only amplifiers
+        switch op5-pd OP5P OP5D ron 10ohm closed 0 only amplifiers
+        resistor op5-leak-p OP5P VSSA ohms 100Mohm only amplifiers
+        switch op5-m0 OP5M PB15 ron 10ohm closed 0 only amplifiers
+        switch op5-m1 OP5M PA3 ron 10ohm closed 0 only amplifiers
+        resistor op5-leak-m OP5M VSSA ohms 100Mohm only amplifiers
+        switch op5-out OP5O PA8 ron 10ohm closed 0 only amplifiers
+        resistor op5-feedback OP5O OP5M ohms 1Gohm only amplifiers
+        resistor op5-foot OP5M OP5F ohms 1Gohm only amplifiers
+        switch op5-grounded OP5F VSSA ron 10ohm closed 0 only amplifiers
+        switch op5-bias OP5F PB15 ron 10ohm closed 0 only amplifiers
+        opamp op6-amp OP6P OP6M OP6O VDDA VSSA gain 56200 gbw 13MHz slew 6500000 ohms 100ohm low 0.1V high 0.1V amps 500uA only amplifiers
+        switch op6-p0 OP6P PB12 ron 10ohm closed 0 only amplifiers
+        switch op6-p1 OP6P VSSA ron 10ohm closed 0 only amplifiers
+        switch op6-p2 OP6P PB13 ron 10ohm closed 0 only amplifiers
+        supply op6-dac OP6D VSSA volts 0V ohms 1kohm only amplifiers
+        switch op6-pd OP6P OP6D ron 10ohm closed 0 only amplifiers
+        resistor op6-leak-p OP6P VSSA ohms 100Mohm only amplifiers
+        switch op6-m0 OP6M PA1 ron 10ohm closed 0 only amplifiers
+        switch op6-m1 OP6M PB1 ron 10ohm closed 0 only amplifiers
+        resistor op6-leak-m OP6M VSSA ohms 100Mohm only amplifiers
+        switch op6-out OP6O PB11 ron 10ohm closed 0 only amplifiers
+        resistor op6-feedback OP6O OP6M ohms 1Gohm only amplifiers
+        resistor op6-foot OP6M OP6F ohms 1Gohm only amplifiers
+        switch op6-grounded OP6F VSSA ron 10ohm closed 0 only amplifiers
+        switch op6-bias OP6F PA1 ron 10ohm closed 0 only amplifiers
     }
     // The thresholds of the reset with BOR level 0, as ST delivers the chip (DS12288 table 19)
     behavior "g474.c" { symbol stm32g474; supply VDD_16 on 1.66V off 1.64V }
