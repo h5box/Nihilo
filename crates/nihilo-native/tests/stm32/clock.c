@@ -296,7 +296,12 @@ TEST(clock_at_a_pin) {
         for (uint32_t by = 0; source != 2 && by < 5; by++) {
             set(RCC_CFGR, cfgr | source << 24 | by << 28);
             bench_train is = bench_pulses(b, PIN_PA8);
-            CHECK_NEAR(is.hertz, from[source] / (1 << by), 1e-6 * from[source]);
+            double hertz = from[source] / (1 << by);
+            if (hertz > 1e8) {
+                expect_fault("above 100 MHz");
+                hertz = 0;
+            }
+            CHECK_NEAR(is.hertz, hertz, 1e-6 * from[source]);
             CHECK(!is.hertz || is.duty == 0.5);
         }
     }

@@ -567,6 +567,10 @@ void nh_pull(nh_part *p, int pin, nh_out pull) {
 }
 /* The net rests at low, as between parts that all have pwm(). */
 static void pulse(nh_part *p, int pin, double hertz, double duty, bool around) {
+    if (!(hertz > 0 && hertz <= 1e8) || !(duty >= 0 && duty <= 1)) { /* as rt/talk.c has it */
+        fprintf(stderr, "a pulse train of %g Hz and a duty of %g\n", hertz, duty);
+        abort();
+    }
     nh_drive(p, pin, NH_LOW);
     p->b->train[pin] = (bench_train){p->b->now, hertz, duty, around, p->b->train[pin].times + 1};
 }

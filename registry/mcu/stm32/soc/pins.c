@@ -229,9 +229,15 @@ static void pad_out(nh_part *p, chip *c, int block, int signal) {
     }
 }
 
+#define PULSES_MOST 1e8 /* Hz, what nh_pwm() takes */
+
 /* The clock at MCO has come, gone or changed. */
 static void mco_follows(nh_part *p, chip *c) {
     uint64_t period = mco_period(c);
+    if (hertz_of(period) > PULSES_MOST) {
+        refuse(p, "a clock above 100 MHz at the pin MCO (MCOPRE in RCC_CFGR divides it)");
+        period = 0;
+    }
     if (period == c->rcc.mco)
         return;
     bool goes_on = period && c->rcc.mco;
