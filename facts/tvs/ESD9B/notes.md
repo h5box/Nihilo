@@ -1,0 +1,8 @@
+- Bidirectional TVS (p1 symbol, p2 "Bi-Directional" diagram, p4 Style 2 "NO POLARITY"), so pins are P and N even though p1 generic marking diagram and p4 Style 1 graphic draw a polarity band.
+- SZ-prefixed order numbers (SZESD9B3.3ST5G, SZESD9B5.0ST5G) are automotive AEC-Q101 / PPAP versions with identical electrical specs.
+- No standalone IPP rating row is printed; `peak-amps` is set to 2A from the highest IPP column of the 8/20 us clamping voltage table (p2). The 40 A rating on p1 is IEC 61000-4-4 (EFT), not 8/20 us surge IPP.
+- No HBM ESD rating, peak pulse power, dynamic resistance, or capacitance-vs-voltage curve is printed (`-`).
+- Figures 1 and 2 (p2) show +/-8 kV IEC 61000-4-2 oscilloscope screenshots without identifying whether 3.3 V or 5.0 V is measured, and no table value is given for IEC clamping.
+- Page 1 bullet states body outline 1.0 x 0.60 mm and height 0.4 mm, whereas p4 mechanical outline (CASE 514AB, Issue F, 18 NOV 2026) prints body D = 0.75/0.80/0.85 mm, E = 0.55/0.60/0.65 mm, overall span H = 0.95/1.00/1.05 mm, and height A = 0.34/0.37/0.40 mm.
+- On p4, `L = 0.19 REF` is the bottom-view pad length used for `lead_length` (note 5 says L <= 0.30 mm); `L2` (0.05/0.10/0.15 mm) is the external protrusion outside the body.
+- No ambient operating temperature range is printed (only `TJ, Tstg = -55 to +150 C` on p1), so `ambient` in `source.csv` is `-`.
