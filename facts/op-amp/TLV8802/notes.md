@@ -1,0 +1,10 @@
+- Lists `TLV8802DGKR` (`VSSOP-8`, dual) and `TLV8801DBVR` (`SOT-23-5`, single) plus `TLV8801DBVT` and `TLV8802DGKT` (250-piece reels); TI `.B` suffixes on p20 are omitted.
+- `V-` is named `V-` (not GND/VSS), so its pin kind is `power-in`. Supply ratings `V+ - V-` are entered on `V+`; `V-` has `-` for absolute and operating limits as the reference rail.
+- Datasheet p3 names pins `-IN`, `+IN`, `-IN A`, `+IN A`, `+IN B`, `-IN B`, `OUT A`, `OUT B`; written `INN`, `IN+`, `IN-A`, `IN+A`, `IN+B`, `IN-B`, `OUTA`, `OUTB` because `facts.py` splits `condition` on blanks and calls `.strip("-")` on `counts_from` `pin=` (line 288).
+- Footnote (2) on p4 limits ANY pin to `-0.3 V`..`+6.0 V` referred to `V-` (entered on inputs and outputs); input pins also carry `over-supply` `0.3V` above `V+`. Input current limit is `±10 mA`. No continuous output current (`amps`) is given, only continuous short-circuit to `VS/2` (one amplifier per package).
+- Misprint on p5: `VOH` ("Voltage output swing from positive rail") prints `10 mV` in MIN and `3.5 mV` in TYP (MAX blank), likely a column swap for `10 mV` MAX (matching `VOL`: `2.5 mV` typ, `10 mV` max); entered `10` under `most` so `facts.py check` passes.
+- `IB` on p5 is printed as `±100 fA` (p1 prints `0.1 pA`); entered as `0.1 pA` because `f` is not in the unit prefix list. `VOS` MAX is printed `±4.5 mV` (entered `4.5 mV` per rule 1.4).
+- `SR` on p5 is in `V/ms` (not `V/us`): `1.4 V/ms` rising edge (first printed) and `1.5 V/ms` falling edge.
+- `VCM` on p5 prints guaranteed bounds `0 V` (MIN) and `4.1 V` (MAX at `VS = 5 V`, i.e., `V+ - 0.9 V`).
+- Section 7.4.4 (p13) states an isolation resistor `RISO` (30-50 kohm) should be used for capacitive loads `>50 pF`, so `load_capacitance` is `50 pF` max.
+- Section 6.4 (p4) prints `θJB` (used: `98.2` for DGK, `36.3` for DBV), `ψJB` (not used), and `θJCtop` (not `θJC(bot)`).

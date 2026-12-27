@@ -1,0 +1,10 @@
+- Supply `[(V+) - (V-)]` AMR 0..6 V and operating 1.8..5.5 V are entered on `V+`; `V-` is `power-in`.
+- Input AMR (p10) is `(V-)-0.5` to `(V+)+0.5` V (differential `(V+)-(V-)+0.2` V, current -10..10 mA).
+- Recommended `V_I` `(V-)-0.1..(V+)+0.1` V and `V_O` `V-..V+` depend on supply pins, so `operating` ends are `-`.
+- Output short-circuit AMR is Continuous (no amps value); `I_SC` is ±50 mA typ at `V_S = 5 V` (p14).
+- ESD HBM uses the `TLV9061 PACKAGES` row (±2500 V, p10), not `ALL OTHER PACKAGES` (±4000 V).
+- `gain` uses the first printed `A_OL` row (`V_S = 1.8 V, R_L = 10 kΩ`: typ 100 dB); row 2 (`V_S = 5.5 V, R_L = 10 kΩ`) is 104 min / 130 typ dB.
+- `supply_current` combines 25°C typ 538 uA (max 750 uA) and -40°C..125°C max 800 uA (p14); `output_ohms` 100 ohm is at `f = 10 MHz`.
+- `load_capacitance` 100 pF comes from p1 Description ("capacitive load drive of the TLV906x is 100pF"); unity-gain stable.
+- `TLV9061IDBVRG4` and `.A` suffixes omitted; `TLV9061S` (6-pin) is a different case.
+- Printed pin names `IN+`/`IN-` are written `INP`/`INN` so `counts_from` `pin=` passes `facts.py` (which strips trailing `-`).

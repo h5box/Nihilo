@@ -8,110 +8,110 @@ address,https://datasheet.lcsc.com/datasheet/pdf/bf298e2c0542e0172af23908598fa54
 sha256,3f987f8fc0988aae0f14259b9d1953f26bdfe2525bbc4fc636477f6b221fc38a,,,,,-
 pages,6,,,,,-
 number,SMAJ12A,DO-214AC,-,reel 5000,-,2
-number,SMAJ24A,DO-214AC,-,reel 5000,-,2
-number,SMAJ24CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ58A,DO-214AC,-,reel 5000,-,2
-number,SMAJ5.0A,DO-214AC,-,reel 5000,-,2
-number,SMAJ5.0CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ6.0A,DO-214AC,-,reel 5000,-,2
-number,SMAJ6.0CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ6.5A,DO-214AC,-,reel 5000,-,2
-number,SMAJ6.5CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ7.0A,DO-214AC,-,reel 5000,-,2
-number,SMAJ7.0CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ7.5A,DO-214AC,-,reel 5000,-,2
-number,SMAJ7.5CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ8.0A,DO-214AC,-,reel 5000,-,2
-number,SMAJ8.0CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ8.5A,DO-214AC,-,reel 5000,-,2
-number,SMAJ8.5CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ9.0A,DO-214AC,-,reel 5000,-,2
-number,SMAJ9.0CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ10A,DO-214AC,-,reel 5000,-,2
-number,SMAJ10CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ11A,DO-214AC,-,reel 5000,-,2
-number,SMAJ11CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ12CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ13A,DO-214AC,-,reel 5000,-,2
-number,SMAJ13CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ14A,DO-214AC,-,reel 5000,-,2
-number,SMAJ14CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ15A,DO-214AC,-,reel 5000,-,2
-number,SMAJ15CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ16A,DO-214AC,-,reel 5000,-,2
-number,SMAJ16CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ17A,DO-214AC,-,reel 5000,-,2
-number,SMAJ17CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ18A,DO-214AC,-,reel 5000,-,2
-number,SMAJ18CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ20A,DO-214AC,-,reel 5000,-,2
-number,SMAJ20CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ22A,DO-214AC,-,reel 5000,-,2
-number,SMAJ22CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ26A,DO-214AC,-,reel 5000,-,2
-number,SMAJ26CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ28A,DO-214AC,-,reel 5000,-,2
-number,SMAJ28CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ30A,DO-214AC,-,reel 5000,-,2
-number,SMAJ30CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ33A,DO-214AC,-,reel 5000,-,2
-number,SMAJ33CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ36A,DO-214AC,-,reel 5000,-,2
-number,SMAJ36CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ40A,DO-214AC,-,reel 5000,-,2
-number,SMAJ40CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ43A,DO-214AC,-,reel 5000,-,2
-number,SMAJ43CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ45A,DO-214AC,-,reel 5000,-,2
-number,SMAJ45CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ48A,DO-214AC,-,reel 5000,-,2
-number,SMAJ48CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ51A,DO-214AC,-,reel 5000,-,2
-number,SMAJ51CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ54A,DO-214AC,-,reel 5000,-,2
-number,SMAJ54CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ58CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ60A,DO-214AC,-,reel 5000,-,2
-number,SMAJ60CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ64A,DO-214AC,-,reel 5000,-,2
-number,SMAJ64CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ70A,DO-214AC,-,reel 5000,-,2
-number,SMAJ70CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ75A,DO-214AC,-,reel 5000,-,2
-number,SMAJ75CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ78A,DO-214AC,-,reel 5000,-,2
-number,SMAJ78CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ85A,DO-214AC,-,reel 5000,-,2
-number,SMAJ85CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ90A,DO-214AC,-,reel 5000,-,2
-number,SMAJ90CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ100A,DO-214AC,-,reel 5000,-,2
-number,SMAJ100CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ110A,DO-214AC,-,reel 5000,-,2
-number,SMAJ110CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ120A,DO-214AC,-,reel 5000,-,2
-number,SMAJ120CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ130A,DO-214AC,-,reel 5000,-,2
-number,SMAJ130CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ150A,DO-214AC,-,reel 5000,-,2
-number,SMAJ150CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ160A,DO-214AC,-,reel 5000,-,2
-number,SMAJ160CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ170A,DO-214AC,-,reel 5000,-,2
-number,SMAJ170CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ180A,DO-214AC,-,reel 5000,-,2
-number,SMAJ180CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ200A,DO-214AC,-,reel 5000,-,2
-number,SMAJ200CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ220A,DO-214AC,-,reel 5000,-,2
-number,SMAJ220CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ250A,DO-214AC,-,reel 5000,-,2
-number,SMAJ250CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ300A,DO-214AC,-,reel 5000,-,2
-number,SMAJ300CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ350A,DO-214AC,-,reel 5000,-,2
-number,SMAJ350CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ400A,DO-214AC,-,reel 5000,-,2
-number,SMAJ400CA,DO-214AC,-,reel 5000,direction=both,2
-number,SMAJ440A,DO-214AC,-,reel 5000,-,2
-number,SMAJ440CA,DO-214AC,-,reel 5000,direction=both,2
+number,SMAJ24A,DO-214AC,-,reel 5000,standoff=24.0V breakdown=26.70V..29.50V clamp=38.9V peak-amps=10.3A,2
+number,SMAJ24CA,DO-214AC,-,reel 5000,direction=both standoff=24.0V breakdown=26.70V..29.50V clamp=38.9V peak-amps=10.3A,2
+number,SMAJ58A,DO-214AC,-,reel 5000,standoff=58.0V breakdown=64.40V..71.20V clamp=93.6V peak-amps=4.3A,2
+number,SMAJ5.0A,DO-214AC,-,reel 5000,standoff=5.0V breakdown=6.40V..7.00V clamp=9.2V peak-amps=43.5A,2
+number,SMAJ5.0CA,DO-214AC,-,reel 5000,direction=both standoff=5.0V breakdown=6.40V..7.00V clamp=9.2V peak-amps=43.5A,2
+number,SMAJ6.0A,DO-214AC,-,reel 5000,standoff=6.0V breakdown=6.67V..7.37V clamp=10.3V peak-amps=38.8A,2
+number,SMAJ6.0CA,DO-214AC,-,reel 5000,direction=both standoff=6.0V breakdown=6.67V..7.37V clamp=10.3V peak-amps=38.8A,2
+number,SMAJ6.5A,DO-214AC,-,reel 5000,standoff=6.5V breakdown=7.22V..7.98V clamp=11.2V peak-amps=35.7A,2
+number,SMAJ6.5CA,DO-214AC,-,reel 5000,direction=both standoff=6.5V breakdown=7.22V..7.98V clamp=11.2V peak-amps=35.7A,2
+number,SMAJ7.0A,DO-214AC,-,reel 5000,standoff=7.0V breakdown=7.78V..8.60V clamp=12.0V peak-amps=33.3A,2
+number,SMAJ7.0CA,DO-214AC,-,reel 5000,direction=both standoff=7.0V breakdown=7.78V..8.60V clamp=12.0V peak-amps=33.3A,2
+number,SMAJ7.5A,DO-214AC,-,reel 5000,standoff=7.5V breakdown=8.33V..9.21V clamp=12.9V peak-amps=31.0A,2
+number,SMAJ7.5CA,DO-214AC,-,reel 5000,direction=both standoff=7.5V breakdown=8.33V..9.21V clamp=12.9V peak-amps=31.0A,2
+number,SMAJ8.0A,DO-214AC,-,reel 5000,standoff=8.0V breakdown=8.89V..9.83V clamp=13.6V peak-amps=29.4A,2
+number,SMAJ8.0CA,DO-214AC,-,reel 5000,direction=both standoff=8.0V breakdown=8.89V..9.83V clamp=13.6V peak-amps=29.4A,2
+number,SMAJ8.5A,DO-214AC,-,reel 5000,standoff=8.5V breakdown=9.44V..10.40V clamp=14.4V peak-amps=27.8A,2
+number,SMAJ8.5CA,DO-214AC,-,reel 5000,direction=both standoff=8.5V breakdown=9.44V..10.40V clamp=14.4V peak-amps=27.8A,2
+number,SMAJ9.0A,DO-214AC,-,reel 5000,standoff=9.0V breakdown=10.00V..11.10V clamp=15.4V peak-amps=26.0A,2
+number,SMAJ9.0CA,DO-214AC,-,reel 5000,direction=both standoff=9.0V breakdown=10.00V..11.10V clamp=15.4V peak-amps=26.0A,2
+number,SMAJ10A,DO-214AC,-,reel 5000,standoff=10.0V breakdown=11.10V..12.30V clamp=17.0V peak-amps=23.5A,2
+number,SMAJ10CA,DO-214AC,-,reel 5000,direction=both standoff=10.0V breakdown=11.10V..12.30V clamp=17.0V peak-amps=23.5A,2
+number,SMAJ11A,DO-214AC,-,reel 5000,standoff=11.0V breakdown=12.20V..13.50V clamp=18.2V peak-amps=22.0A,2
+number,SMAJ11CA,DO-214AC,-,reel 5000,direction=both standoff=11.0V breakdown=12.20V..13.50V clamp=18.2V peak-amps=22.0A,2
+number,SMAJ12CA,DO-214AC,-,reel 5000,direction=both standoff=12.0V breakdown=13.30V..14.70V clamp=19.9V peak-amps=20.1A,2
+number,SMAJ13A,DO-214AC,-,reel 5000,standoff=13.0V breakdown=14.40V..15.90V clamp=21.5V peak-amps=18.6A,2
+number,SMAJ13CA,DO-214AC,-,reel 5000,direction=both standoff=13.0V breakdown=14.40V..15.90V clamp=21.5V peak-amps=18.6A,2
+number,SMAJ14A,DO-214AC,-,reel 5000,standoff=14.0V breakdown=15.60V..17.20V clamp=23.2V peak-amps=17.2A,2
+number,SMAJ14CA,DO-214AC,-,reel 5000,direction=both standoff=14.0V breakdown=15.60V..17.20V clamp=23.2V peak-amps=17.2A,2
+number,SMAJ15A,DO-214AC,-,reel 5000,standoff=15.0V breakdown=16.70V..18.50V clamp=24.4V peak-amps=16.4A,2
+number,SMAJ15CA,DO-214AC,-,reel 5000,direction=both standoff=15.0V breakdown=16.70V..18.50V clamp=24.4V peak-amps=16.4A,2
+number,SMAJ16A,DO-214AC,-,reel 5000,standoff=16.0V breakdown=17.80V..19.70V clamp=26.0V peak-amps=15.4A,2
+number,SMAJ16CA,DO-214AC,-,reel 5000,direction=both standoff=16.0V breakdown=17.80V..19.70V clamp=26.0V peak-amps=15.4A,2
+number,SMAJ17A,DO-214AC,-,reel 5000,standoff=17.0V breakdown=18.90V..20.90V clamp=27.6V peak-amps=14.5A,2
+number,SMAJ17CA,DO-214AC,-,reel 5000,direction=both standoff=17.0V breakdown=18.90V..20.90V clamp=27.6V peak-amps=14.5A,2
+number,SMAJ18A,DO-214AC,-,reel 5000,standoff=18.0V breakdown=20.00V..22.10V clamp=29.2V peak-amps=13.7A,2
+number,SMAJ18CA,DO-214AC,-,reel 5000,direction=both standoff=18.0V breakdown=20.00V..22.10V clamp=29.2V peak-amps=13.7A,2
+number,SMAJ20A,DO-214AC,-,reel 5000,standoff=20.0V breakdown=22.20V..24.50V clamp=32.4V peak-amps=12.3A,2
+number,SMAJ20CA,DO-214AC,-,reel 5000,direction=both standoff=20.0V breakdown=22.20V..24.50V clamp=32.4V peak-amps=12.3A,2
+number,SMAJ22A,DO-214AC,-,reel 5000,standoff=22.0V breakdown=24.40V..26.90V clamp=35.5V peak-amps=11.3A,2
+number,SMAJ22CA,DO-214AC,-,reel 5000,direction=both standoff=22.0V breakdown=24.40V..26.90V clamp=35.5V peak-amps=11.3A,2
+number,SMAJ26A,DO-214AC,-,reel 5000,standoff=26.0V breakdown=28.90V..31.90V clamp=42.1V peak-amps=9.5A,2
+number,SMAJ26CA,DO-214AC,-,reel 5000,direction=both standoff=26.0V breakdown=28.90V..31.90V clamp=42.1V peak-amps=9.5A,2
+number,SMAJ28A,DO-214AC,-,reel 5000,standoff=28.0V breakdown=31.10V..34.40V clamp=45.4V peak-amps=8.8A,2
+number,SMAJ28CA,DO-214AC,-,reel 5000,direction=both standoff=28.0V breakdown=31.10V..34.40V clamp=45.4V peak-amps=8.8A,2
+number,SMAJ30A,DO-214AC,-,reel 5000,standoff=30.0V breakdown=33.30V..36.80V clamp=48.4V peak-amps=8.3A,2
+number,SMAJ30CA,DO-214AC,-,reel 5000,direction=both standoff=30.0V breakdown=33.30V..36.80V clamp=48.4V peak-amps=8.3A,2
+number,SMAJ33A,DO-214AC,-,reel 5000,standoff=33.0V breakdown=36.70V..40.60V clamp=53.3V peak-amps=7.5A,2
+number,SMAJ33CA,DO-214AC,-,reel 5000,direction=both standoff=33.0V breakdown=36.70V..40.60V clamp=53.3V peak-amps=7.5A,2
+number,SMAJ36A,DO-214AC,-,reel 5000,standoff=36.0V breakdown=40.00V..44.20V clamp=58.1V peak-amps=6.9A,2
+number,SMAJ36CA,DO-214AC,-,reel 5000,direction=both standoff=36.0V breakdown=40.00V..44.20V clamp=58.1V peak-amps=6.9A,2
+number,SMAJ40A,DO-214AC,-,reel 5000,standoff=40.0V breakdown=44.40V..49.10V clamp=64.5V peak-amps=6.2A,2
+number,SMAJ40CA,DO-214AC,-,reel 5000,direction=both standoff=40.0V breakdown=44.40V..49.10V clamp=64.5V peak-amps=6.2A,2
+number,SMAJ43A,DO-214AC,-,reel 5000,standoff=43.0V breakdown=47.80V..52.80V clamp=69.4V peak-amps=5.8A,2
+number,SMAJ43CA,DO-214AC,-,reel 5000,direction=both standoff=43.0V breakdown=47.80V..52.80V clamp=69.4V peak-amps=5.8A,2
+number,SMAJ45A,DO-214AC,-,reel 5000,standoff=45.0V breakdown=50.00V..55.30V clamp=72.7V peak-amps=5.5A,2
+number,SMAJ45CA,DO-214AC,-,reel 5000,direction=both standoff=45.0V breakdown=50.00V..55.30V clamp=72.7V peak-amps=5.5A,2
+number,SMAJ48A,DO-214AC,-,reel 5000,standoff=48.0V breakdown=53.30V..58.90V clamp=77.4V peak-amps=5.2A,2
+number,SMAJ48CA,DO-214AC,-,reel 5000,direction=both standoff=48.0V breakdown=53.30V..58.90V clamp=77.4V peak-amps=5.2A,2
+number,SMAJ51A,DO-214AC,-,reel 5000,standoff=51.0V breakdown=56.70V..62.70V clamp=82.4V peak-amps=4.9A,2
+number,SMAJ51CA,DO-214AC,-,reel 5000,direction=both standoff=51.0V breakdown=56.70V..62.70V clamp=82.4V peak-amps=4.9A,2
+number,SMAJ54A,DO-214AC,-,reel 5000,standoff=54.0V breakdown=60.00V..66.30V clamp=87.1V peak-amps=4.6A,2
+number,SMAJ54CA,DO-214AC,-,reel 5000,direction=both standoff=54.0V breakdown=60.00V..66.30V clamp=87.1V peak-amps=4.6A,2
+number,SMAJ58CA,DO-214AC,-,reel 5000,direction=both standoff=58.0V breakdown=64.40V..71.20V clamp=93.6V peak-amps=4.3A,2
+number,SMAJ60A,DO-214AC,-,reel 5000,standoff=60.0V breakdown=66.70V..73.70V clamp=96.8V peak-amps=4.1A,2
+number,SMAJ60CA,DO-214AC,-,reel 5000,direction=both standoff=60.0V breakdown=66.70V..73.70V clamp=96.8V peak-amps=4.1A,2
+number,SMAJ64A,DO-214AC,-,reel 5000,standoff=64.0V breakdown=71.10V..78.60V clamp=103.0V peak-amps=3.9A,2
+number,SMAJ64CA,DO-214AC,-,reel 5000,direction=both standoff=64.0V breakdown=71.10V..78.60V clamp=103.0V peak-amps=3.9A,2
+number,SMAJ70A,DO-214AC,-,reel 5000,standoff=70.0V breakdown=77.80V..86.00V clamp=113.0V peak-amps=3.5A,2
+number,SMAJ70CA,DO-214AC,-,reel 5000,direction=both standoff=70.0V breakdown=77.80V..86.00V clamp=113.0V peak-amps=3.5A,2
+number,SMAJ75A,DO-214AC,-,reel 5000,standoff=75.0V breakdown=83.30V..92.10V clamp=121.0V peak-amps=3.3A,2
+number,SMAJ75CA,DO-214AC,-,reel 5000,direction=both standoff=75.0V breakdown=83.30V..92.10V clamp=121.0V peak-amps=3.3A,2
+number,SMAJ78A,DO-214AC,-,reel 5000,standoff=78.0V breakdown=86.70V..95.80V clamp=126.0V peak-amps=3.2A,2
+number,SMAJ78CA,DO-214AC,-,reel 5000,direction=both standoff=78.0V breakdown=86.70V..95.80V clamp=126.0V peak-amps=3.2A,2
+number,SMAJ85A,DO-214AC,-,reel 5000,standoff=85.0V breakdown=94.40V..104.00V clamp=137.0V peak-amps=2.9A,2
+number,SMAJ85CA,DO-214AC,-,reel 5000,direction=both standoff=85.0V breakdown=94.40V..104.00V clamp=137.0V peak-amps=2.9A,2
+number,SMAJ90A,DO-214AC,-,reel 5000,standoff=90.0V breakdown=100.00V..111.00V clamp=146.0V peak-amps=2.7A,2
+number,SMAJ90CA,DO-214AC,-,reel 5000,direction=both standoff=90.0V breakdown=100.00V..111.00V clamp=146.0V peak-amps=2.7A,2
+number,SMAJ100A,DO-214AC,-,reel 5000,standoff=100.0V breakdown=111.00V..123.00V clamp=162.0V peak-amps=2.5A,2
+number,SMAJ100CA,DO-214AC,-,reel 5000,direction=both standoff=100.0V breakdown=111.00V..123.00V clamp=162.0V peak-amps=2.5A,2
+number,SMAJ110A,DO-214AC,-,reel 5000,standoff=110.0V breakdown=122.00V..135.00V clamp=177.0V peak-amps=2.3A,2
+number,SMAJ110CA,DO-214AC,-,reel 5000,direction=both standoff=110.0V breakdown=122.00V..135.00V clamp=177.0V peak-amps=2.3A,2
+number,SMAJ120A,DO-214AC,-,reel 5000,standoff=120.0V breakdown=133.00V..147.00V clamp=193.0V peak-amps=2.1A,2
+number,SMAJ120CA,DO-214AC,-,reel 5000,direction=both standoff=120.0V breakdown=133.00V..147.00V clamp=193.0V peak-amps=2.1A,2
+number,SMAJ130A,DO-214AC,-,reel 5000,standoff=130.0V breakdown=144.00V..159.00V clamp=209.0V peak-amps=1.9A,2
+number,SMAJ130CA,DO-214AC,-,reel 5000,direction=both standoff=130.0V breakdown=144.00V..159.00V clamp=209.0V peak-amps=1.9A,2
+number,SMAJ150A,DO-214AC,-,reel 5000,standoff=150.0V breakdown=167.00V..185.00V clamp=243.0V peak-amps=1.6A,2
+number,SMAJ150CA,DO-214AC,-,reel 5000,direction=both standoff=150.0V breakdown=167.00V..185.00V clamp=243.0V peak-amps=1.6A,2
+number,SMAJ160A,DO-214AC,-,reel 5000,standoff=160.0V breakdown=178.00V..197.00V clamp=259.0V peak-amps=1.5A,2
+number,SMAJ160CA,DO-214AC,-,reel 5000,direction=both standoff=160.0V breakdown=178.00V..197.00V clamp=259.0V peak-amps=1.5A,2
+number,SMAJ170A,DO-214AC,-,reel 5000,standoff=170.0V breakdown=189.00V..209.00V clamp=275.0V peak-amps=1.5A,2
+number,SMAJ170CA,DO-214AC,-,reel 5000,direction=both standoff=170.0V breakdown=189.00V..209.00V clamp=275.0V peak-amps=1.5A,2
+number,SMAJ180A,DO-214AC,-,reel 5000,standoff=180.0V breakdown=201.00V..222.00V clamp=292.0V peak-amps=1.4A,2
+number,SMAJ180CA,DO-214AC,-,reel 5000,direction=both standoff=180.0V breakdown=201.00V..222.00V clamp=292.0V peak-amps=1.4A,2
+number,SMAJ200A,DO-214AC,-,reel 5000,standoff=200.0V breakdown=224.00V..247.00V clamp=324.0V peak-amps=1.2A,2
+number,SMAJ200CA,DO-214AC,-,reel 5000,direction=both standoff=200.0V breakdown=224.00V..247.00V clamp=324.0V peak-amps=1.2A,2
+number,SMAJ220A,DO-214AC,-,reel 5000,standoff=220.0V breakdown=246.00V..272.00V clamp=356.0V peak-amps=1.1A,2
+number,SMAJ220CA,DO-214AC,-,reel 5000,direction=both standoff=220.0V breakdown=246.00V..272.00V clamp=356.0V peak-amps=1.1A,2
+number,SMAJ250A,DO-214AC,-,reel 5000,standoff=250.0V breakdown=279.00V..309.00V clamp=405.0V peak-amps=1.0A,2
+number,SMAJ250CA,DO-214AC,-,reel 5000,direction=both standoff=250.0V breakdown=279.00V..309.00V clamp=405.0V peak-amps=1.0A,2
+number,SMAJ300A,DO-214AC,-,reel 5000,standoff=300.0V breakdown=335.00V..371.00V clamp=486.0V peak-amps=0.8A,2
+number,SMAJ300CA,DO-214AC,-,reel 5000,direction=both standoff=300.0V breakdown=335.00V..371.00V clamp=486.0V peak-amps=0.8A,2
+number,SMAJ350A,DO-214AC,-,reel 5000,standoff=350.0V breakdown=391.00V..432.00V clamp=567.0V peak-amps=0.7A,2
+number,SMAJ350CA,DO-214AC,-,reel 5000,direction=both standoff=350.0V breakdown=391.00V..432.00V clamp=567.0V peak-amps=0.7A,2
+number,SMAJ400A,DO-214AC,-,reel 5000,standoff=400.0V breakdown=447.00V..494.00V clamp=648.0V peak-amps=0.6A,2
+number,SMAJ400CA,DO-214AC,-,reel 5000,direction=both standoff=400.0V breakdown=447.00V..494.00V clamp=648.0V peak-amps=0.6A,2
+number,SMAJ440A,DO-214AC,-,reel 5000,standoff=440.0V breakdown=492.00V..543.00V clamp=713.0V peak-amps=0.6A,2
+number,SMAJ440CA,DO-214AC,-,reel 5000,direction=both standoff=440.0V breakdown=492.00V..543.00V clamp=713.0V peak-amps=0.6A,2

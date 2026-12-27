@@ -1,0 +1,9 @@
+- Supply `(V+) - (V-)` max 7 V and operating 1.8 V to 5.5 V are entered on `V+`; `V-` is `power-in` per op-amp rules.
+- Signal input AMR (p14) is `(V-) - 0.5 V` to `(V+) + 0.5 V` (differential `(V+) - (V-) + 0.2 V`, current ±10 mA).
+- Output short-circuit AMR is Continuous (no amps limit); `I_SC` is ±40 mA typical at 5.5 V (p17).
+- `supply_current` combines 25°C typ 60 uA (max 77 uA) and -40°C..125°C max 85 uA (p18, TLV9001/TLV9001S row).
+- `load_capacitance` 500 pF comes from p1 Description ("capacitive-load drive of the TLV900x family is 500 pF"); unity-gain stable (p1, p25).
+- `output_ohms` 1200 ohm is measured at `V_S = 5 V, f = 1 MHz` (p17).
+- `TLV9001UIDBVR` (p40) shares the 5-pin SOT-23 (DBV0005A) case with a different pinout (Fig 6-2: 1=IN+, 2=V-, 3=IN-, 4=OUT, 5=V+); `.A` variants omitted.
+- `TLV9001S` (6-pin SOT-23) is a different case and omitted from `source.csv`.
+- Printed pin names `IN+`/`IN-` are written `INP`/`INN` so `counts_from` `pin=` passes `facts.py` (which strips trailing `-`).

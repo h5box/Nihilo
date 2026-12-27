@@ -2,5 +2,5 @@
 - Note 5 (p1) says stacked-die parts are 600W / VF < 5.0V and refers to Littelfuse for the list; 400W / VF < 3.5V (single die) are entered.
 - PD=3.3W (p1) is on infinite heat sink at TL=50C, so watts is -. IFSM=60A (8.3ms) is forward surge only, not peak-amps.
 - Capacitance is read from Fig. 5 (p4) dashed "Uni/Bi-directional V=VR" curve at midpoint VBR (14.0V->410pF, 28.1V->194pF, 67.8V->74pF).
-- Table 2 (p2) lists 108 orderable numbers (54 uni/bi pairs); differs marks direction=both for CA parts (VRWM differs across pairs, not a values.csv item).
+- Table 2 (p2) lists 108 orderable numbers (54 uni/bi pairs); differs lists standoff/breakdown/clamp/peak-amps for every number after SMAJ12A, plus direction=both for CA parts.
 - Page 1 says "Operating Temperature Range TJ -65 to 150°C" (no separate ambient rating, so source.csv ambient is -).
