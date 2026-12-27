@@ -1,0 +1,21 @@
+item,value,case,ambient,packing,differs,page
+maker,"MURATA MFG.CO., LTD.",,,,,1
+title,Chip Ferrite Bead BLM31□□□□□SN1□ Reference Specification,,,,,1
+document,JENF243A-0006Z-01,,,,,1
+revision,-,,,,,-
+date,-,,,,,-
+address,https://datasheet.lcsc.com/datasheet/pdf/9602cf46f7d3ae202ab3d6cf7b817d12.pdf?productCode=C710524,,,,,-
+sha256,a4c274c08ce42756d30198512431fdb3e183cc439d0b0b6bc4656058e6cda268,,,,,-
+pages,9,,,,,-
+number,BLM31PG121SN1L,1206,-55C..125C,reel 3000,-,1
+number,BLM31PG500SN1L,1206,-55C..125C,reel 3000,impedance=35ohm,1
+number,BLM31PG330SN1L,1206,-55C..125C,reel 3000,impedance=33ohm,1
+number,BLM31PG330SN1B,1206,-55C..125C,-,impedance=33ohm,1
+number,BLM31PG500SN1B,1206,-55C..125C,-,impedance=35ohm,1
+number,BLM31PG121SN1B,1206,-55C..125C,-,-,1
+number,BLM31PG391SN1L,1206,-55C..125C,reel 3000,impedance=390ohm,1
+number,BLM31PG391SN1B,1206,-55C..125C,-,impedance=390ohm,1
+number,BLM31PG601SN1L,1206,-55C..125C,reel 3000,impedance=600ohm,1
+number,BLM31PG601SN1B,1206,-55C..125C,-,impedance=600ohm,1
+number,BLM31SN500SN1L,1206,-55C..125C,reel 3000,impedance=50ohm amps=12A,1
+number,BLM31SN500SN1B,1206,-55C..125C,-,impedance=50ohm amps=12A,1

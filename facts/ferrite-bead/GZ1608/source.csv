@@ -1,0 +1,41 @@
+item,value,case,ambient,packing,differs,page
+maker,Sunlord,,,,,1
+title,Specifications for Multi-layer Chip Ferrite Bead,,,,,1
+document,GZ110000,,,,,1
+revision,01,,,,,1
+date,-,,,,,-
+address,https://static.chipdip.ru/lib/160/DOC013160124.pdf,,,,,-
+sha256,b2c705f659aab5dd2925cf2ab94978f978a23e7ee19aa9eceab34785b164e436,,,,,-
+pages,16,,,,,-
+number,GZ1608D601TF,0603,-55C..125C,reel 4000,-,8
+number,GZ1608D102TF,0603,-55C..125C,reel 4000,impedance=1000ohm resistance=0.60ohm,8
+number,GZ1608D110TF,0603,-55C..125C,reel 4000,impedance=0..15ohm amps=2000mA resistance=0.05ohm,7
+number,GZ1608D300TF,0603,-55C..125C,reel 4000,impedance=30ohm amps=2000mA resistance=0.05ohm,7
+number,GZ1608D600TF,0603,-55C..125C,reel 4000,impedance=60ohm amps=500mA resistance=0.10ohm,7
+number,GZ1608D800TF,0603,-55C..125C,reel 4000,impedance=80ohm amps=400mA resistance=0.15ohm,7
+number,GZ1608D101TF,0603,-55C..125C,reel 4000,impedance=100ohm amps=300mA resistance=0.20ohm,7
+number,GZ1608D121TF,0603,-55C..125C,reel 4000,impedance=120ohm amps=300mA resistance=0.20ohm,7
+number,GZ1608D221TF,0603,-55C..125C,reel 4000,impedance=220ohm amps=300mA resistance=0.30ohm,7
+number,GZ1608D301TF,0603,-55C..125C,reel 4000,impedance=300ohm resistance=0.35ohm,7
+number,GZ1608D471TF,0603,-55C..125C,reel 4000,impedance=470ohm,8
+number,GZ1608D751TF,0603,-55C..125C,reel 4000,impedance=750ohm resistance=0.50ohm,8
+number,GZ1608D152TF,0603,-55C..125C,reel 4000,impedance=1500ohm amps=150mA resistance=0.70ohm,8
+number,GZ1608D182TF,0603,-55C..125C,reel 4000,impedance=1800ohm amps=100mA resistance=0.90ohm,8
+number,GZ1608D202TF,0603,-55C..125C,reel 4000,impedance=2000ohm amps=100mA resistance=1.20ohm,8
+number,GZ1608D222TF,0603,-55C..125C,reel 4000,impedance=2200ohm amps=100mA resistance=1.20ohm,8
+number,GZ1608E800TF,0603,-55C..125C,reel 4000,impedance=80ohm amps=300mA resistance=0.15ohm,8
+number,GZ1608E121TF,0603,-55C..125C,reel 4000,impedance=120ohm amps=300mA resistance=0.20ohm,8
+number,GZ1608E181TF,0603,-55C..125C,reel 4000,impedance=180ohm amps=300mA resistance=0.30ohm,8
+number,GZ1608E301TF,0603,-55C..125C,reel 4000,impedance=300ohm resistance=0.35ohm,8
+number,GZ1608E601TF,0603,-55C..125C,reel 4000,-,8
+number,GZ1608E102TF,0603,-55C..125C,reel 4000,impedance=1000ohm resistance=0.60ohm,8
+number,GZ1608E202TF,0603,-55C..125C,reel 4000,impedance=2000ohm amps=100mA resistance=1.00ohm,8
+number,GZ1608U100TF,0603,-55C..125C,reel 4000,impedance=0..15ohm amps=2000mA resistance=0.05ohm,8
+number,GZ1608U300TF,0603,-55C..125C,reel 4000,impedance=30ohm amps=2000mA resistance=0.05ohm,8
+number,GZ1608U600TF,0603,-55C..125C,reel 4000,impedance=60ohm amps=500mA resistance=0.10ohm,8
+number,GZ1608U121TF,0603,-55C..125C,reel 4000,impedance=120ohm amps=300mA resistance=0.20ohm,8
+number,GZ1608U221TF,0603,-55C..125C,reel 4000,impedance=220ohm amps=300mA resistance=0.30ohm,8
+number,GZ1608U301TF,0603,-55C..125C,reel 4000,impedance=300ohm resistance=0.35ohm,8
+number,GZ1608U471TF,0603,-55C..125C,reel 4000,impedance=470ohm resistance=0.40ohm,8
+number,GZ1608U601TF,0603,-55C..125C,reel 4000,resistance=0.50ohm,8
+number,GZ1608U102TF,0603,-55C..125C,reel 4000,impedance=1000ohm resistance=0.60ohm,8
