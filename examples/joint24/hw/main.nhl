@@ -585,8 +585,9 @@ device Joint24 {
         place enc bottom
         magnet 6mm x 2.5mm N35 over enc gap 0.7mm..2mm
         place enc at 38mm 38mm
-        place in at 3.5mm 38mm rot 270deg
-        place out at 72.5mm 38mm rot 90deg
+        // Below, where it is cool: beside the relay of phase W the board gets to 100 C, and these plugs bear 85.
+        place in at 24mm 8mm
+        place out at 52mm 8mm
         place end at 38mm 4.2mm rot 90deg
         // On the side of the motor: the program gets in before the board is mounted, later ones too, over the wires.
         place probe bottom
