@@ -179,6 +179,16 @@ impl PartDef {
     pub fn is_virtual(&self) -> bool {
         self.class == PartClass::Harness
     }
+    /// Bare holes with copper around them, into which somebody solders wires.
+    pub fn takes_wires(&self) -> bool {
+        let drilled = |p: &PinDef| self.hole_mm(p).is_some();
+        self.class == PartClass::TestPoint && !self.pins.is_empty() && self.pins.iter().all(drilled)
+    }
+    /// How wide the hole at this pin is, of several or of a slot the most that a round wire has.
+    pub fn hole_mm(&self, pin: &PinDef) -> Option<f64> {
+        let pads = self.footprints.iter().flat_map(|f| &f.pads).filter(|p| pin.pads.contains(&p.num));
+        pads.filter_map(|p| p.drill).map(|(a, b)| a.min(b)).max_by(f64::total_cmp)
+    }
     /// It has a footprint and a place in the layout.
     pub fn on_board(&self) -> bool {
         !self.is_virtual() && !self.off_board

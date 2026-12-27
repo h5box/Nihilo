@@ -11,7 +11,7 @@ use nihilo_ir::machine::{
 };
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::{
-    Action, AttackResult, CheckResult, Diag, Diags, Expectation, Fidelity, NetId, PartId, RedteamReport, SimReport, Unit, Verdict,
+    Action, AttackResult, CheckResult, Diag, Diags, Expectation, Fidelity, NetId, PinRef, RedteamReport, SimReport, Unit, Verdict,
     format_si,
 };
 use nihilo_lang::closest;
@@ -229,8 +229,7 @@ fn list(stand: &Stand, calm: &[(usize, Played)]) -> Vec<Attack> {
         for (c, cable) in m.cables.iter().enumerate() {
             add("cable", What::Cable(c, None), cable.name.clone(), worst);
             for (i, wire) in cable.wires.iter().enumerate() {
-                let (unit, part) = cable.from;
-                let contact = &m.design(unit).def(part).pins[wire.from].name;
+                let contact = m.contact(&cable.from, wire.from);
                 add("wire", What::Cable(c, Some(i)), format!("{}.{contact}", cable.name), worst);
             }
             add("loose", What::Loose(c), cable.name.clone(), worst);
@@ -500,16 +499,16 @@ fn beyond(m: &Machine, joint: JointId, link: usize, motion: &Motion, calm: Optio
 
 /// The units at which a stop takes something away, also through a cable.
 fn reached(m: &Machine, stop: &Stop) -> BTreeSet<UnitId> {
-    let net = |(unit, part): (UnitId, PartId), pin: usize| {
-        let d = &m.designs[m.units[unit].design];
-        d.parts[part].pins[pin].filter(|n| *n != d.ground).map(|n| (unit, n))
+    let net = |unit: UnitId, p: PinRef| {
+        let d = m.design(unit);
+        d.parts[p.part].pins[p.pin].filter(|n| *n != d.ground).map(|n| (unit, n))
     };
     let mut nets: Vec<(UnitId, NetId)> = stop.cuts.iter().map(|c| (c.unit, c.net)).collect();
     let mut at = 0;
     while let Some(&here) = nets.get(at) {
         at += 1;
         for (cable, w) in m.cables.iter().flat_map(|c| c.wires.iter().map(move |w| (c, w))) {
-            let (Some(a), Some(b)) = (net(cable.from, w.from), net(cable.to, w.to)) else { continue };
+            let (Some(a), Some(b)) = (net(cable.from.unit, w.from), net(cable.to.unit, w.to)) else { continue };
             let there = if a == here {
                 b
             } else if b == here {

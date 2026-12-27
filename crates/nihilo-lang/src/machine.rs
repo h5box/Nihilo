@@ -1,13 +1,13 @@
 //! `machine` blocks: devices on bodies, with joints, cables and stops.
 
-use crate::parser::{Arg, Instance, Node as Syntax, Seg, StmtKind, Value, Word, parse};
+use crate::parser::{Arg, Instance, Node as Syntax, StmtKind, Value, Word, parse};
 use crate::project::{Found, MachineProject, Project};
 use crate::read::{Args, Words, closest, each_node, once, quantity, range, said_once, unknown, with_beginnings, with_files, wrong};
 use crate::scenario::{device_expects, device_step, find_net, find_part, moment, setting, source_text, stimulus, takes_text};
 use crate::{Compiled, compile};
 use nihilo_ir::machine::*;
 use nihilo_ir::solid::{Form, Pose};
-use nihilo_ir::{Action, Design, Diag, Diags, PartId, Range, Span, Unit as Measure, format_si};
+use nihilo_ir::{Action, Design, Diag, Diags, PartId, PinRef, Range, Span, Unit as Measure, format_si};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -935,7 +935,7 @@ impl Builder<'_> {
         }
         for mut c in m.cables {
             own(&mut c.name);
-            (c.from.0, c.to.0) = (c.from.0 + units, c.to.0 + units);
+            (c.from.unit, c.to.unit) = (c.from.unit + units, c.to.unit + units);
             c.over.iter_mut().for_each(|j| *j += joints);
             self.m.cables.push(c);
         }
@@ -1466,21 +1466,55 @@ impl Builder<'_> {
             if !a.eat(word) {
                 return Err(missing(&at, format!("`cable {name}` does not say what it joins"), EXAMPLE));
             }
-            self.part(&mut a, "a connector of a unit, such as hub/j_out")
+            let (unit, part) = self.part(&mut a, "a connector of a unit, such as hub/j_out")?;
+            let mut end = CableEnd { unit, parts: vec![part] };
+            // Wires that are soldered in may end at several parts: to drive/bat_p drive/bat_m
+            while let Some(more) = a.peek().filter(|x| x.word() != Some("to")) {
+                let (u, p) = self.part(&mut a, "one more part of the same unit, such as drive/bat_m")?;
+                if u != unit {
+                    let text = format!("one end of `cable {name}` is on {} and on {}", self.m.units[unit].name, self.m.units[u].name);
+                    let e = Diag::error("E042", text).at(&more.span);
+                    return Err(e.help("write a cable for each board; at one end stand the parts of one board that its wires go to"));
+                }
+                if end.parts.contains(&p) {
+                    let text = format!("`cable {name}` names {} twice", self.m.part_name(u, p));
+                    return Err(Diag::error("E041", text).at(&more.span));
+                }
+                end.parts.push(p);
+            }
+            Ok(end)
         };
-        let (from, to) = (end("from")?, end("to")?);
+        let ends = [end("from")?, end("to")?];
         finished(&a)?;
-        if from == to {
-            return Err(Diag::error("E042", format!("both ends of `cable {name}` are in {}", self.m.part_name(from.0, from.1))).at(&at));
+        if let Some(p) = ends[0].parts.iter().find(|p| ends[1].has(ends[0].unit, **p)) {
+            return Err(Diag::error("E042", format!("both ends of `cable {name}` are in {}", self.m.part_name(ends[0].unit, *p))).at(&at));
         }
-        let ends = [from, to].map(|(unit, part)| (self.m.design(unit), part));
+        // Every contact of an end, by what it is called there. Tabs that hold a housing take no wire.
+        let contacts = [0, 1].map(|i| {
+            let (end, d) = (&ends[i], self.m.design(ends[i].unit));
+            let all = end.parts.iter().flat_map(|&part| (0..d.def(part).pins.len()).map(move |pin| PinRef { part, pin }));
+            all.map(|p| (p, self.m.contact(end, p))).collect::<Vec<_>>()
+        });
         let contact = |a: &mut Args, end: usize| {
             let arg = a.next("a contact")?;
-            let (d, part) = ends[end];
-            let name = arg.called().ok_or_else(|| wrong(arg, "a contact"))?;
-            d.def(part).pin(name).ok_or_else(|| {
-                let has = d.def(part).pins.iter().map(|p| p.name.as_str()).collect::<Vec<_>>().join(", ");
-                Diag::error("E040", format!("{} has no contact `{name}`", d.parts[part].path)).at(&arg.span).help(format!("it has {has}"))
+            let path = if let Value::Path(p) = &arg.value { p.dotted() } else { None };
+            let name = path.or_else(|| arg.called().map(String::from)).ok_or_else(|| wrong(arg, "a contact"))?;
+            let d = self.m.design(ends[end].unit);
+            let whole = |p: PinRef| format!("{}.{}", d.parts[p.part].path, d.def(p.part).pins[p.pin].name);
+            let found = contacts[end].iter().find(|(p, own)| *own == name || whole(*p) == name).map(|x| x.0);
+            // By the number of its pad, or where only one of several parts has a contact of that name.
+            let other = || match ends[end].parts[..] {
+                [part] => d.def(part).pin(&name).map(|pin| PinRef { part, pin }),
+                _ => {
+                    let mut named = contacts[end].iter().map(|x| x.0).filter(|p| d.def(p.part).pins[p.pin].name == name);
+                    named.next().filter(|_| named.next().is_none())
+                }
+            };
+            found.or_else(other).ok_or_else(|| {
+                let has = contacts[end].iter().map(|c| c.1.as_str()).collect::<Vec<_>>().join(", ");
+                let of = ends[end].parts.iter().map(|p| d.parts[*p].path.as_str()).collect::<Vec<_>>().join(" and ");
+                let verb = if ends[end].parts.len() == 1 { "has" } else { "have" };
+                Diag::error("E040", format!("{of} {verb} no contact `{name}`")).at(&arg.span).help(format!("there is {has}"))
             })
         };
         let joints = self.joints();
@@ -1536,12 +1570,13 @@ impl Builder<'_> {
         };
         if wires.is_empty() {
             // Contact by contact, if both ends name them alike.
-            let [a, b] = ends.map(|(d, part)| {
-                let pins = d.def(part).pins.iter().enumerate();
+            let [a, b] = [0, 1].map(|i| {
+                let d = self.m.design(ends[i].unit);
                 // Tabs that hold the housing take no wire.
-                pins.filter(|(_, p)| p.kind != nihilo_ir::PinKind::NoConnect).map(|(i, p)| (i, p.name.as_str())).collect::<Vec<_>>()
+                let takes = |p: &PinRef| d.def(p.part).pins[p.pin].kind != nihilo_ir::PinKind::NoConnect;
+                contacts[i].iter().filter(|(p, _)| takes(p)).map(|(p, n)| (*p, n.as_str())).collect::<Vec<_>>()
             });
-            let names = |of: &[(usize, &str)]| of.iter().map(|(_, n)| *n).collect::<Vec<_>>().join(", ");
+            let names = |of: &[(PinRef, &str)]| of.iter().map(|(_, n)| *n).collect::<Vec<_>>().join(", ");
             let same = a.len() == b.len() && a.iter().all(|(_, n)| b.iter().any(|(_, m)| m == n));
             if !same {
                 let text = format!("the ends of `cable {name}` do not have the same contacts");
@@ -1567,6 +1602,7 @@ impl Builder<'_> {
                 "`section 0.25mm2`, or `gauge 24` for AWG 24",
             ));
         };
+        let [from, to] = ends;
         self.m.cables.push(Cable { name, from, to, wires, length_mm, over, bought, origin: Some(at) });
         Ok(())
     }
@@ -2004,20 +2040,18 @@ impl Builder<'_> {
             Arg { value: Value::Path(crate::parser::Path { segs: vec![first.clone()], span: first.name.span.clone() }), ..arg.clone() };
         let cable = place(&self.cables(), &alone, "a cable")?;
         let c = &self.m.cables[cable];
-        let pins = |w: &Wire| {
-            let name = |(unit, part): (UnitId, PartId), pin: usize| self.m.design(unit).def(part).pins[pin].name.as_str();
-            [name(c.from, w.from), name(c.to, w.to)]
-        };
-        match rest {
-            [] => Ok((cable, None)),
-            [Seg { name, call: None }] => match c.wires.iter().position(|w| pins(w).contains(&name.text.as_str())) {
+        let pins = |w: &Wire| [self.m.contact(&c.from, w.from), self.m.contact(&c.to, w.to)];
+        let names = rest.iter().map(|s| if s.call.is_none() { Some(s.name.text.as_str()) } else { None }).collect::<Option<Vec<_>>>();
+        match names.map(|n| n.join(".")) {
+            Some(name) if name.is_empty() => Ok((cable, None)),
+            Some(name) => match c.wires.iter().position(|w| pins(w).contains(&name)) {
                 Some(w) => Ok((cable, Some(w))),
                 None => {
-                    let has = c.wires.iter().map(|w| pins(w)[0]).collect::<Vec<_>>().join(", ");
-                    Err(Diag::error("E040", format!("{} has no wire `{}`", c.name, name.text)).at(&arg.span).help(format!("it has {has}")))
+                    let has = c.wires.iter().map(|w| pins(w)[0].clone()).collect::<Vec<_>>().join(", ");
+                    Err(Diag::error("E040", format!("{} has no wire `{name}`", c.name)).at(&arg.span).help(format!("it has {has}")))
                 }
             },
-            _ => Err(wrong(arg, "a cable, or one wire of it")),
+            None => Err(wrong(arg, "a cable, or one wire of it")),
         }
     }
 
