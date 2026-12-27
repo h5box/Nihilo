@@ -27,6 +27,8 @@ pub(crate) const LAMINATE_ACROSS: f64 = 0.29;
 /// What fills a hole with a lead in it; the lead itself conducts better.
 const SOLDER: f64 = 50.0;
 const BRASS: f64 = 110.0;
+/// Between a spacer and what it is pressed to, m2K/W. An estimate: textbooks give 5e-6 to 5e-4 for metals in air.
+const TOUCHING: f64 = 1e-4;
 
 const CELL_MM: f64 = 1.0;
 /// Cells grow on large boards so that there are no more than this many. The field
@@ -544,6 +546,11 @@ impl<'a> Model<'a> {
                 own[cell] = (area / (self.lattice.cell * self.lattice.cell)).min(1.0);
                 taken[sink.side.index()][cell] += own[cell];
             }
+            if let Some(gap) = sink.gap {
+                self.stand_off(node, sink, gap, &own);
+                self.sinks.push(SinkNode { node, sink: *sink, touches: Vec::new() });
+                continue;
+            }
             // Per square millimetre.
             let through = 1.0 / (sink.through * sink.width_mm * sink.height_mm);
             let surface = self.surface(sink.side).into_iter().filter(|(cell, ..)| own[*cell] > 0.0);
@@ -554,6 +561,44 @@ impl<'a> Model<'a> {
         taken
     }
 
+    /// Air, and the spacers around the screws. The screws themselves are left out: they touch the board with their heads alone.
+    fn stand_off(&mut self, node: usize, sink: &HeatSink, gap: Gap, own: &[f64]) {
+        let surface = self.surface(sink.side);
+        for (cell, from, area) in surface.iter().filter(|(cell, ..)| own[*cell] > 0.0) {
+            // From below to above.
+            let (from, to) = if sink.side == Face::Bottom { (node, *from) } else { (*from, node) };
+            self.exchanges.push(Exchange { from, to: Some(to), area: area * SQUARE_MM * own[*cell], law: Law::Gap(gap.mm * 1e-3) });
+        }
+        let Some(spacers) = gap.spacers else { return };
+        let ends = 2.0 * TOUCHING + gap.mm * 1e-3 / spacers.conductivity;
+        for hole in self.d.board.holes.iter().filter(|h| sink.reaches(h)) {
+            let ring = Shape::disc((hole.x_mm, hole.y_mm), spacers.across_mm).polygon(TOLERANCE_MM);
+            let mut shares = vec![0.0; self.lattice.cells()];
+            for (cell, (area, _)) in self.lattice.overlaps(&ring) {
+                let there: f64 = self.laminate.pieces[self.laminate.pieces_of(cell)].iter().map(|p| p.area).sum();
+                shares[cell] = if there > 0.0 { (area / there).min(1.0) } else { 0.0 };
+            }
+            for (cell, from, area) in surface.iter().filter(|(cell, ..)| shares[*cell] > 0.0) {
+                let area = area * SQUARE_MM * shares[*cell];
+                self.exchanges.push(Exchange { from: *from, to: Some(node), area, law: Law::Even(1.0 / ends) });
+            }
+        }
+    }
+
+    /// What crosses a gap to a heat sink, watts.
+    fn across(&self, node: usize) -> f64 {
+        let film = self.film();
+        let into = |e: &Exchange| {
+            let watts = |to: usize| self.conductance(e, film) * (self.rise[e.from] - self.rise[to]);
+            match e.to {
+                Some(to) if to == node => watts(to),
+                Some(to) if e.from == node => -watts(to),
+                _ => 0.0,
+            }
+        };
+        self.exchanges.iter().map(into).sum()
+    }
+
     /// Parts with a body on the side of the heat sink, or with leads that come out there.
     fn in_the_way(&self, s: &HeatSink) -> Vec<PartId> {
         let area = [Polygon::from(
@@ -561,8 +606,12 @@ impl<'a> Model<'a> {
         )];
         let meets = |shape: &Shape| nihilo_geom::area(&intersect(&area, &[shape.polygon(TOLERANCE_MM).into()])) > 1e-6;
         let blocks = |at: &&Placement| {
-            let (w, h, _) = self.d.body(at.part).size_mm;
-            let (x, y, _) = self.d.body(at.part).offset_mm;
+            let (w, h, tall) = self.d.body(at.part).size_mm;
+            let (x, y, raised) = self.d.body(at.part).offset_mm;
+            if let Some(gap) = s.gap {
+                let body = RectMm { x0: x - w / 2.0, y0: y - h / 2.0, x1: x + w / 2.0, y1: y + h / 2.0 };
+                return at.face == s.side && raised + tall > gap.mm && meets(&place::rect(at, &body));
+            }
             let body = RectMm { x0: x - w / 2.0, y0: y - h / 2.0, x1: x + w / 2.0, y1: y + h / 2.0 };
             let leads = self.d.footprint(at.part).pads.iter().filter(|p| p.kind == PadKind::Tht);
             (at.face == s.side && meets(&place::rect(at, &body))) || leads.into_iter().any(|p| meets(&place::pad(at, p)))
@@ -756,7 +805,10 @@ impl<'a> Model<'a> {
         let parts = self.parts.iter().map(part).collect();
         let sink = |s: &SinkNode| SinkHeat {
             sink_c: ambient_c + self.rise[s.node],
-            watts: s.touches.iter().map(|(from, g)| g * (self.rise[*from] - self.rise[s.node])).sum(),
+            watts: match s.sink.gap {
+                Some(_) => self.across(s.node),
+                None => s.touches.iter().map(|(from, g)| g * (self.rise[*from] - self.rise[s.node])).sum(),
+            },
             in_the_way: self.in_the_way(&s.sink),
         };
         let sinks = self.sinks.iter().map(sink).collect();
@@ -858,6 +910,7 @@ mod tests {
                 height_mm: size.1,
                 to_air: 7.0,
                 through: 40.0,
+                gap: None,
                 watts: 0.25,
                 stores: 0.0,
             })

@@ -1407,10 +1407,15 @@ fn heat_sinks_touch_the_board_and_not_each_other() {
         height_mm: 10.0,
         to_air: 4.0,
         through: 0.5,
+        gap: None,
         watts: 8.0,
         stores: 89.7,
     };
     assert_eq!((wrong, found), (vec![], Some(vec![expected])));
+    let gap = |text: &str| sinks(&format!("heatsink bottom 20mm x 10mm at 10mm 15mm 4C/W {text}")).1.map(|s| (s[0].through, s[0].gap));
+    let spacers = Some(Spacers { across_mm: 5.5, conductivity: 120.0 });
+    assert_eq!(gap("gap 3mm"), Some((0.0, Some(Gap { mm: 3.0, spacers: None }))));
+    assert_eq!(gap("gap 3mm on brass spacers 5.5mm with 7W"), Some((0.0, Some(Gap { mm: 3.0, spacers }))));
     let two = |side: &str, x: u32| {
         format!("heatsink bottom 10mm x 10mm at 10mm 15mm 4C/W through 1C/W; heatsink {side} 10mm x 10mm at {x}mm 15mm 4C/W through 1C/W")
     };

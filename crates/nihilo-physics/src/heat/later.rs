@@ -305,6 +305,7 @@ mod tests {
             to_air: 5.0,
             // The board hardly knows of it.
             through: 1e5,
+            gap: None,
             watts: 8.0,
             stores,
         };

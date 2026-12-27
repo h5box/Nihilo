@@ -234,6 +234,8 @@ board {
     hole "M2.5" at 25mm 3.5mm            // a single one
     layers 2;  thickness 1.6mm           // 0.4, 0.6, 0.8, 1, 1.2, 1.6 or 2mm; 4 and 6 layers: 1.6mm
     heatsink bottom 30mm x 30mm at 25mm 20mm 4C/W through 0.5C/W weighs 40g of aluminium // or copper, steel; may be left out
+    // or what the board is screwed to, behind air: `with` is the heat that it has of its own, as a motor does
+    // heatsink bottom 56mm x 56mm at 38mm 38mm 4.5C/W gap 3mm on brass spacers 5.5mm with 7W    // or aluminium, steel, nylon
     copper 35um                          // 35 (1 oz), 70, 87.5, 122.5 or 157.5um
     color green;  finish hasl            // or leaded-hasl, enig
     test-points auto                     // or none: no test points, no spots of bare copper for the jig

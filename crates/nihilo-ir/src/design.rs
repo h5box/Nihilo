@@ -1074,7 +1074,7 @@ impl Cutout {
     }
 }
 
-/// What takes heat out of one side of the board through a pad: fins, a housing, the structure
+/// What takes heat out of one side of the board, through a pad or across a gap: fins, a housing, the structure
 /// of a machine. It has one temperature.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct HeatSink {
@@ -1086,8 +1086,11 @@ pub struct HeatSink {
     pub height_mm: f64,
     /// From it to the air around the device, °C/W.
     pub to_air: f64,
-    /// Of the pad between it and the board, all of its area taken together, °C/W.
+    /// Of the pad between it and the board, all of its area taken together, °C/W. 0 where it stands off.
     pub through: f64,
+    /// Air in the place of the pad.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gap: Option<Gap>,
     /// Heat that others give it, a motor in the same housing for example.
     pub watts: f64,
     /// Joules that warm it by one kelvin; 0 where nobody says what it weighs.
@@ -1095,7 +1098,41 @@ pub struct HeatSink {
     pub stores: f64,
 }
 
+/// Air between the board and what it is screwed to.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Gap {
+    pub mm: f64,
+    /// Around the screws of the board that lie over it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spacers: Option<Spacers>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Spacers {
+    pub across_mm: f64,
+    /// W/mK.
+    pub conductivity: f64,
+}
+
 impl HeatSink {
+    /// From the board to it, °C/W, if the whole board were as warm as its warmest place: what lies between is never less.
+    pub fn least_through(&self, holes: &[BoardHole]) -> f64 {
+        let Some(gap) = self.gap else { return self.through };
+        // Air conducts 0.026 to 0.034 W/mK, twice as much where it turns over, and black faces at 150 °C exchange 17 W/m2K.
+        let air = self.width_mm * self.height_mm * 1e-6 * (0.068 / (gap.mm * 1e-3) + 17.0);
+        let metal = |s: Spacers| {
+            let ring = |h: &BoardHole| std::f64::consts::PI / 4.0 * (s.across_mm * s.across_mm - h.drill_mm * h.drill_mm).max(0.0) * 1e-6;
+            holes.iter().filter(|h| self.reaches(h)).map(|h| s.conductivity * ring(h) / (gap.mm * 1e-3)).sum::<f64>()
+        };
+        1.0 / (air + gap.spacers.map_or(0.0, metal))
+    }
+
+    /// Whether a screw of the board ends in it.
+    pub fn reaches(&self, h: &BoardHole) -> bool {
+        let a = self.area();
+        (a.x0..=a.x1).contains(&h.x_mm) && (a.y0..=a.y1).contains(&h.y_mm)
+    }
+
     /// The area that it touches.
     pub fn area(&self) -> RectMm {
         let (w, h) = (self.width_mm / 2.0, self.height_mm / 2.0);

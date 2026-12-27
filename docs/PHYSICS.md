@@ -67,6 +67,10 @@ The board is a plate of laminate with two to six layers of copper.
   out.
 - **Heat sinks** have one temperature. The board below one gives its heat to it through the stated resistance of the
   pad, and none to the air; the sink gives it to the room through its own, also out of an enclosure.
+- **A plate behind air**, `gap 3mm`: a heat sink that takes what still air, or air that turns over where the lower face is the
+  warmer one, and radiation carry across. Each spacer adds a ring of metal around its screw, of the stated width, and twice 1e-4 m2K/W where it
+  is pressed on, an estimate: measured ones reach from 5e-6 to 5e-4. The heat gets to it through the laminate where no copper reaches the
+  screw. The screws are left out. With thick copper three such plates agree within 1.5 % with the sum by hand.
 
 ### From junction to board
 
@@ -141,7 +145,7 @@ where there is no board.
 
 ### Left out
 
-- **Too hot without** heat through cables, screws and floor, heat from the body of a part straight into the air or the
+- **Too hot without** heat through cables, floor, and screws without a `heatsink .. gap`, heat from the body of a part straight into the air or the
   board below it, and a fan.
 - **Too cool without** the sun, neighbours, solder mask below a heat sink, some 0.1 K/W on 9 cm2, and losses of a
   `bridge` at its edges, which the simulator does not have.
