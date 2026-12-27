@@ -387,7 +387,7 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 
 - `nihilo sim --live` keeps pace with the clock as well as the computer allows. Its ports have no DTR and RTS, and on Windows every program of that
   computer can connect to them.
-- The page that `nihilo dev` serves has a simulation of its own. When that is another one it goes through all that was done since it was opened, if that takes no more than a second. Otherwise it
+- The page of a machine that `nihilo dev` serves has a simple simulation of its own beside the full one. When that is another one and shown, it goes through all that was done since it was opened, if that takes no more than a second. Otherwise it
   begins at 0 and says so: what was moved stands where it stood, but what the device had learnt or counted is gone, the curves begin anew, and text that was sent is not sent again.
 - `nihilo dev` says once a second how well it keeps pace, and a large machine in full does not: what it falls behind is lost to the clock,
   never to the device. By steps the answers are those of `nihilo step` as long as one guest alone does things; what another does to the device takes

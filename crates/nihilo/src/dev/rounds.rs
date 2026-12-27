@@ -3,7 +3,6 @@
 use super::{Event, News};
 use crate::known::Known;
 use crate::package::sha256;
-use crate::small::{self, Tried};
 use crate::stages::{Sound, building, built, running};
 use crate::step::Server;
 use crate::words::{Table, Words};
@@ -272,7 +271,7 @@ impl Round {
                         let words = &self.words()?;
                         self.stands_back();
                         if let Ok((page, _)) = page::machine(&p, words, ctx).map_err(|diags| Stopped("page", diags))? {
-                            self.drawn(page, &[], &[]);
+                            self.drawn(page, &[]);
                         }
                     }
                 }
@@ -281,8 +280,8 @@ impl Round {
         Ok(())
     }
 
-    /// The page comes in pieces: first the parts in their places, then its own simulation, the tracks of the board, and last what
-    /// that simulation has been held against the full one with.
+    /// The page comes in two pieces: first the parts in their places, then the tracks of the board. It moves by the wire: the small
+    /// simulation that a page without one has takes minutes to be built and tried, the first time.
     fn device(&self, s: Sound, ctx: &mut Context) -> Result<(), Stopped> {
         self.checked(true, s.diags.clone(), s.sources());
         let (_, image) = built(&s, &mut Diags::default(), &mut ctx.watch()).map_err(|diags| Stopped("build", diags))?;
@@ -295,45 +294,24 @@ impl Round {
         let failed = |d: Diag| Stopped("page", d.into());
         let mut k = Known::default();
         let routed = k.glance(&s, &LayoutOptions::default(), &mut ctx.watch());
-        let draws = |k: &Known, routed: bool, moves: Option<&(Vec<u8>, Tried)>, lacks: &[&'static str]| -> Result<(), Stopped> {
-            if let Some(page) = page::of_device(words, &s, k, routed, moves).map_err(failed)? {
-                self.drawn(page, if routed { &[] } else { &["layout"] }, lacks);
+        let draws = |k: &Known, routed: bool| -> Result<(), Stopped> {
+            if let Some(page) = page::of_device(words, &s, k, routed, None).map_err(failed)? {
+                self.drawn(page, if routed { &[] } else { &["layout"] });
             }
             Ok(())
         };
-        draws(&k, routed, None, &["own", "tried"])?;
-        let mut moves = None;
-        match page::compiled(&s, ctx) {
-            Ok((wasm, image)) => {
-                moves = Some((wasm, Tried::default()));
-                draws(&k, routed, moves.as_ref(), &["tried"])?;
-                self.lays_out(&s, &mut k, routed, ctx);
-                if !routed {
-                    draws(&k, true, moves.as_ref(), &["tried"])?;
-                }
-                if let Some(moves) = &mut moves {
-                    moves.1 = small::tried(&s, &image, ctx).map_err(|diags| Stopped("page", diags))?;
-                }
-            }
-            // One can look at a device that has no small form.
-            Err(diags) => {
-                self.stops("page", diags);
-                self.lays_out(&s, &mut k, routed, ctx);
-            }
+        draws(&k, routed)?;
+        if !routed {
+            k = Known::default();
+            k.lay_out(&s, &LayoutOptions::default(), &mut ctx.watch());
+            draws(&k, true)?;
         }
-        draws(&k, true, moves.as_ref(), &[])
+        Ok(())
     }
 
     fn words(&self) -> Result<Words, Stopped> {
         let read = |table: &Table| Words::read(&self.of.dir, table).map_err(|d| Stopped("page", d.into()));
         self.of.words.as_ref().map_or_else(|| Ok(Words::english()), read)
-    }
-
-    fn lays_out(&self, s: &Sound, k: &mut Known, routed: bool, ctx: &mut Context) {
-        if !routed {
-            *k = Known::default();
-            k.lay_out(s, &LayoutOptions::default(), &mut ctx.watch());
-        }
     }
 
     fn checked(&self, ok: bool, diags: Diags, sources: &BTreeMap<String, String>) {
@@ -347,9 +325,13 @@ impl Round {
         Ok(())
     }
 
-    fn drawn(&self, page: page::Page, lacks: &[&'static str], more: &[&'static str]) {
-        let lacks = [lacks, more].concat();
-        self.tell(News::Drawn { round: self.number, page: Box::new(page), lacks, seconds: self.began.elapsed().as_secs_f64() });
+    fn drawn(&self, page: page::Page, lacks: &[&'static str]) {
+        self.tell(News::Drawn {
+            round: self.number,
+            page: Box::new(page),
+            lacks: lacks.to_vec(),
+            seconds: self.began.elapsed().as_secs_f64(),
+        });
     }
 }
 

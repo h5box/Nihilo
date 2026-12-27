@@ -25,8 +25,8 @@ start. If something is saved while a round goes on, that one ends where it is an
    stands meanwhile, and `redoing` tells how far it is and what it says. By the clock nobody waits longer than some 4 s for that: if it would take more, long pauses between what was done become shorter, down to 0.1 s, but none within the scenario,
    and it takes over at an earlier second. If that is not enough, only the last value of everything is set. By steps nothing is shortened, and it takes the time that it takes.
    What the new device has no place for is told, and left out. Values that were varied and snapshots are gone: the source counts.
-4. The **page** is drawn: first the parts in their places, then with a small and quick simulation of its own, then with the tracks of the board, and last with what that simulation has been held against the full
-   one with. That is done in the background, on Linux at a lower priority than the rest.
+4. The **page** is drawn: first the parts in their places, then with the tracks of the board. It moves by the wire. That of a machine has a small and quick simulation of its own as well, and one can choose.
+   All that is done in the background, on Linux at a lower priority than the rest.
 
 A device whose circuit, firmware and surroundings are as they were is not begun anew: a comment, a case, the outline of the board, a limit, a price or a sentence only change what is drawn and told.
 
@@ -166,7 +166,7 @@ Lines that no request belongs to; `told` says what about:
 | `redoing` | the new device is on its way there: it is at `seconds` and goes on `until`, and has `heard` this so far |
 | `same` | what was saved makes no difference to what runs, which goes on. `hello` has what is told about it now |
 | `ended` | these `rows` come no more, for the new device has not what they were about, and `why`. The others go on |
-| `page` | the page has changed: `has`, the blocks that have something else in them than before, and `lacks`, what is still to come: `layout`, `own`, `tried`. A block that is not there yet is in neither and `null`: what it held before is old, and nothing better is known. `module` in `has` says that the simulation of the page is another one: its bytes, a module of WebAssembly, are at the address of the page with `module` behind it |
+| `page` | the page has changed: `has`, the blocks that have something else in them than before, and `lacks`, what is still to come: `layout`, the tracks of the board. A block that is not there yet is in neither and `null`: what it held before is old, and nothing better is known. `module` in `has`, which only a machine has, says that the simulation of the page is another one: its bytes, a module of WebAssembly, are at the address of the page with `module` behind it |
 
 `changed`, `check`, `failed`, `redoing`, `new`, `same` and `page` have the number of their `round`. With `--json` they stand on standard output as well.
 
