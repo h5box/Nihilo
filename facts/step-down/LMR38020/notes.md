@@ -1,0 +1,10 @@
+- LMR38020SDDAR is the PFM (auto) variant with spread spectrum; LMR38020FDDAR is FPWM without spread spectrum and LMR38020FSDDAR is FPWM with spread spectrum (`.A` lead-finish variants on p.32 omitted).
+- The ratings tables call pin PG "PGOOD", pin RT/SYNC "RT", and pin GND "PGND"; SW also allows -5.0 V to 85.3 V transients under 10 ns, and BOOT is rated -0.3 V to 5.5 V relative to SW.
+- Both VREF rows in section 7.5 specify FPWM (0.99 to 1.01 V at 25 °C; 0.985 to 1.015 V over -40 °C to 150 °C); section 7.6 gives system VOUT regulation of -1.5% to 2.5% in PFM mode.
+- EN must not be left floating (no pull resistor inside); PG DC sink current is limited to less than 5 mA in section 8.3.5 (p.12), internally limited to ~35 mA enabled / ~65 mA disabled.
+- Section 8.3.6 text (p.14) says typical tON-MIN is 75 ns, whereas the EC table (p.5) gives 80 ns typical (131 ns max); the table value is used.
+- Power-good upper rising threshold (110/112/114%) is the OV window edge; rising from below is printed only as VPG-LOW-DN + VPG-HYS (hysteresis 2.2%, p.6 & p.13), so good_rise is left -.
+- Section 7.3 synchronization range is 300 to 2100 kHz (frequency adjustment is 200 to 2200 kHz); section 9.2.2.6 (p.21) has a typo naming "LMR36503-Q1" for the 4.7 µF min input cap (plus 100 nF HF bypass).
+- Table 9-1 (p.19) has no 3.3 V row, so the first row (VOUT = 5 V, VIN = 48 V, fSW = 400 kHz, 3×22 µF nominal / 2×22 µF min) is used; section 9.2.2.5 caps COUT at ~10× design value or 1000 µF.
+- Datasheet gives junction temperature (-40 °C to 150 °C) in sections 7.1/7.3/7.5/7.6; ambient comes from the addendum Op temp column (p.32). RθJA on the TI EVM is 29 °C/W vs 42.9 °C/W standard.
+- The PDF attaches two package drawings: legacy DDA (R-PDSO-G8) 4202561/F (2011/2012, p.34-36: EP 1.65..2.40 × 2.65..3.10, land 5.75 centres / 2.2 × 0.5) and newer DDA0008B 4214849/B (09/2025, p.37-39: EP 2.11..2.71 × 2.8..3.4, land 5.4 centres / 1.55 × 0.6). The newer DDA0008B drawing is used; both show 2.95 × 4.9 mm copper thermal pad.

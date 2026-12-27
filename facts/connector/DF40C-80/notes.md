@@ -1,0 +1,10 @@
+- Primary source is Hirose DF40 Series Catalog (2016.4⑤, stamped Aug.1.2019); secondary source B is drawing EDC3-311351-00 rev 4 (rev date 20200813, stamped Sep.1.2020) from LCSC.
+- Drawing B supplies lead_length (0.26 ± 0.12 mm, B1) and reel quantity (5000 pcs/reel, B2 note 7); catalog p.10 omits both.
+- 4 corner contacts (M1–M4) are metal hold-downs (not signal or power; note 3 p.10, note 2 B1). Total 84 pads = 80 signal + 4 hold-downs.
+- Recommended pattern: both sources agree on 0.475 mm center-to-center from last signal pad to corner hold-down (catalog p.10 gives 0.3 to inner edge + 0.35/2 = 0.475).
+- Connector is non-polarized with no pin numbering; pads are numbered CCW from bottom-left signal pad (1–40 bottom L→R, 41–80 top R→L).
+- First 80-pos mating receptacle listed (p.4) is DF40B-80DS-0.4V(51); also mates with DF40C-80DS, DF40B/C(2.0)-80DS, DF40HC(3.0/3.5/4.0)-80DS (0.4V(51)).
+- Available 80-pos mated heights are 1.5, 2.0, 3.0, 3.5, and 4.0 mm (2.5 mm is not offered for 80 contacts).
+- Ambient -35 to +85 °C includes temperature rise caused by current flow (note 1 p.2).
+- Other DF40C-*DP-0.4V(51) counts (10–120 pos) have different lengths/pad counts and are separate cases, so only DF40C-80DP-0.4V(51) is listed.
+- 60–120 pos headers have no concave locking design on contacts (B1 note 3).

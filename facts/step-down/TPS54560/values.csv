@@ -1,0 +1,51 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,-,-,-,-,-
+feedback_voltage,0.792,0.8,0.808,V,-,6
+feedback_current,-,50,-,nA,-,6
+output_range,0.8,-,58.8,V,-,5
+frequency,450,500,550,kHz,rt=200kohm,6
+frequency_range,100,-,2500,kHz,-; CLK mode 160kHz..2300kHz,6
+high_ohms,-,92,190,mohm,-,6
+low_ohms,-,-,-,-,-,-
+rectifier,-,diode,-,-,-,13
+high_limit,6.3,7.5,8.8,A,-,6
+low_limit,-,-,-,-,-,-
+on_time_least,-,135,-,ns,-,15
+off_time_least,-,-,-,-,-,-
+duty_most,-,100,-,%,-; BOOT-SW>2.1V before refresh,13
+softstart_time,-,-,-,-,-; 1024/fsw(kHz) ms,-
+softstart_current,-,-,-,-,-,-
+quiescent_current,-,146,175,uA,-,6
+shutdown_current,-,2.25,4.5,uA,-,6
+light_load,-,skip,-,-,-,13
+control,-,peak-current,-,-,-,16
+compensation,-,outside,-,-,-,14
+amplifier_gm,-,350,-,uA/V,-; 78 uA/V during soft-start,14
+power_gm,-,17,-,A/V,-,6
+overload,-,foldback,-,-,-,16
+hiccup_wait,-,-,-,-,-,-
+good_rise,-,-,-,-,-,-
+good_fall,-,-,-,-,-,-
+inductor,-,7.2,-,uH,vout=5V,24
+input_capacitor,3,8.8,-,uF,-,28
+output_capacitor,-,141,-,uF,vout=5V; 3x47uF (87.4uF derated min 62.5uF),24
+boot_capacitor,-,0.1,-,uF,-,13
+discharge_ohms,-,-,-,-,-,-
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,1.1,1.2,1.3,V,-,6
+enable_fall,1.1,1.2,1.3,V,-,6
+enable_active,-,high,-,-,-,4
+enable_open,-,on,-,-,-,4
+enable_ohms,-,-,-,-,-,-
+enable_current,-,4.6,-,uA,-; EN+50mV,6
+lockout_rise,4.1,4.3,4.48,V,-,6
+lockout_fall,-,4,-,V,-,14
+lockout_hysteresis,-,325,-,mV,-,6
+theta_jb,-,23.4,-,C/W,-,5
+theta_jc_bottom,-,3.6,-,C/W,-,5
+junction_most,-,-,150,C,-,5
+shutdown_temperature,-,176,-,C,-,6
+shutdown_release,-,164,-,C,-,19
+shutdown_hysteresis,-,12,-,C,-,6
+counts_from,-,-,-,-,pin=-,-

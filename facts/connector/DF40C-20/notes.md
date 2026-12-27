@@ -1,0 +1,9 @@
+- Hirose DF40 Series catalog served by LCSC (p.1 prints `2016.4(5)`, p.20 says current as of `04/2016`, margin copyright stamp `Aug.1.2019`). No document number or revision is printed.
+- `(51)` denotes embossed tape packaging (p.3); p.10 Note 1 says order by full reel, and p.15 gives carrier tape/reel dimensions (`A=16 mm`, `C=7.5 mm`, `D=21.5 mm`, `E=17.5 mm`) but does not print the pcs/reel quantity for headers (only receptacle pages print 5000/4000/3000/2000).
+- p.10 Note 3: the four outer corner contacts must be used as metal fittings and NOT as signal or power contacts; thus `contacts` = 20 while `pads` = 24 (`P1`–`P20` passive + `M1`–`M4` `TAB1`–`TAB4` `no-connect`).
+- p.10 Note 5: connector is NOT polarized; no pin numbers are printed on the drawing, so pads are numbered CCW from bottom-left (`1`–`10` bottom row left-to-right, `11`–`20` top row right-to-left).
+- Operating temperature `-35 C to +85 C` includes temperature rise caused by current flow (p.2 Note 1).
+- Mating 20-contact receptacles: `DF40C-20DS-0.4V(51)` (1.5 mm, p.4, first listed), `DF40C(2.0)-20DS-0.4V(51)` (2.0 mm, p.5), `DF40HC(2.5)-20DS-0.4V(51)` (2.5 mm, p.6), `DF40HC(3.5)-20DS-0.4V(51)` (3.5 mm, p.7); no 3.0 mm or 4.0 mm 20-pin version.
+- `lands.csv` pad length `0.66 mm` = `(3.37 - 2.05) / 2`, row spacing `2.71 mm` = `(3.37 + 2.05) / 2`, corner pad center offset `0.475 mm` = `(0.3 + 0.65) / 2` from outermost signal pad center (p.10).
+- `case.csv` `land_*` entries are `-` because `lands.csv` is provided (forms.md §6).
+- HRS No. for `DF40C-20DP-0.4V(51)` is `684-4010-9 51` (p.10); vacuum pick-up area `C = 1.0 ± 0.2 mm`.

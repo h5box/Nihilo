@@ -1,0 +1,8 @@
+- Page 1 headline states `2 µA Shutdown Current`; Electrical Characteristics (p6) gives `2.25 µA` typ / `4.5 µA` max (`EN = 0 V, 25°C`).
+- `6.2 ESD Ratings` (p5) misprints "Charged Device Model (HBM)" for the `±500 V` CDM rating; `41` (`Package Option Addendum`) misprints `TPS54560DDA` Op temp as `0 to 0` (`.B` and `G4` plating variants omitted per rule).
+- `6.1` also lists `BOOT-SW` max `8 V` and `SW` 10-ns transient `-2 V` to `65 V` (`limits.csv` stores steady-state `-0.6 V` to `65 V`).
+- `6.3 Recommended Operating Conditions` gives `VIN` min as `VO + VDO`; `limits.csv` uses `4.5 V` from `6.5` (p6).
+- `overload`: uses cycle-by-cycle peak current limiting plus digital frequency foldback (divides by 1, 2, 4, 8 as `FB` falls from 0.8 V to 0 V) and thermal shutdown.
+- `enable_current`: table prints `-4.6 µA` typ at `EN+50 mV` (`-1.2 µA` at `EN-50 mV`); EN has internal `5.8 V` clamp zener (up to `150 µA`).
+- `output_capacitor`: Figure 33 (p24) has three `47 µF` ceramic caps in parallel (`141 µF` nominal; p27 notes `87.4 µF` derated and `62.5 µF` minimum for transient).
+- `land_below_across`/`land_below_along` (p49) record the copper metal pad (`2.95 x 4.9 mm`, Note 9); solder mask opening is `2.71 x 3.4 mm`.

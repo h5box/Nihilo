@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS54560 4.5 V to 60 V Input, 5 A, Step Down DC-DC Converter with Eco-mode™",,,,,1
+document,SLVSBN0C,,,,,1
+revision,C,,,,,1
+date,MARCH 2017,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps54560.pdf,,,,,-
+sha256,b415db3f04e3f68133fcba4ea14b03fb2b2c37d2829babbd01b0563c223f87b3,,,,,-
+pages,51,,,,,-
+number,TPS54560DDAR,HSOIC-8-EP,-40C..125C,reel 2500,-,41
+number,TPS54560DDA,HSOIC-8-EP,-,tube 75,-,41

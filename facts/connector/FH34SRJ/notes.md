@@ -1,0 +1,9 @@
+- Catalog carries both `2020.1④` / `current as of date of 01/2020` (pp. 1, 16) and a `Mar.1.2021` copyright stamp along the left margin; no document number is printed.
+- Voltage rating is `50Vrms AC`; withstanding voltage is `250Vrms AC / 1 minute`.
+- Current rating is `0.5A` per contact, but Note 1 (p. 2) requires derating to 70% (0.35A) when passing current through all contacts simultaneously; `-55 to +105C` includes self-heating (Note 2).
+- Contact resistance `100 mohm` max (p. 2) includes FPC/FFC conductor resistance.
+- Seen from above with the FPC opening down (pp. 3, 5, 11), Contact No.1 is on the right (`first=right`); `lands.csv` places origin at pad 1 with pad `N` at `-B` and solder tabs `M1`/`M2` at `y=-2.5` (from `3.3 - 0.8 = 2.5` mm center-to-center) and width `0.4` mm (from `(F - E)/2 = 0.4`, matching `0.065 + 0.15 + 0.185`).
+- `body_across` is `(3.8)` mm (p. 3 side view; `Depth: 3.8mm`, p. 1) which includes the closed actuator; `(2.9)` mm is from the front of the fitting foot to the back of the contact foot. `lead_length` is `-` because `(0.5)` mm on p. 3 is the metal fitting foot, not the signal lead foot.
+- `height` `1.0` mm comes from p. 1 (`Height : 1.0mm`); it is not dimensioned on the p. 3 drawing.
+- Suffix `(50)` is `5,000 pcs/reel` (p. 2); other FH34SRJ contact counts have different cases and are omitted, and `(99)` (`500 pcs/reel`) is only in the numbering key.
+- Accepts `t=0.3 ± 0.03 mm` FPC/FFC with gold-plated pads (p. 2); delivered with the actuator open (pp. 1, 11).

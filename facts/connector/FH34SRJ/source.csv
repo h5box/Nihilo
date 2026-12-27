@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,"HIROSE ELECTRIC CO., LTD.",,,,,1
+title,"0.5mm Pitch, 1.0mm above the board Top and Top/Bottom Contact, Back-Flip Actuator Flexible Printed Circuit & Flexible Flat Cable ZIF Connectors",,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,01/2020,,,,,16
+address,https://datasheet.lcsc.com/datasheet/pdf/e44d92cc7748cb0cf6a915490132aebe.pdf?productCode=C2802370,,,,,-
+sha256,855bb4813a94a6f9a2c77ca7ce1bd6c593e1a767cd220aebf101115772b15a93,,,,,-
+pages,16,,,,,-
+number,FH34SRJ-10S-0.5SH(50),FH34SRJ-10,-55C..105C,reel 5000,-,3
+number,FH34SRJ-8S-0.5SH(50),FH34SRJ-8,-55C..105C,reel 5000,contacts=8,3
+number,FH34SRJ-24S-0.5SH(50),FH34SRJ-24,-55C..105C,reel 5000,contacts=24,3
