@@ -9,7 +9,7 @@ all,force,-,-,0.78,N,-,4
 all,travel,-,-,-,mm,-,-
 all,bounce,-,-,-,s,-,-
 D2F-01L,contact_ohms,-,-,100,mohm,-,3
-D2F-L,contact_ohms,-,-,30,mohm,-,3
+D2F-L,contact_ohms,-,-,50,mohm,-,3
 all,open_ohms,100,-,-,Mohm,-,3
 D2F-01L,load_least,-,1,-,mA,v=5V,2
 D2F-L,load_least,-,100,-,mA,v=5V,2

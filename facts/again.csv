@@ -726,32 +726,32 @@ mosfet/AOD409,case.csv,land_below_across,confirmed
 mosfet/AOD409,case.csv,land_below_along,confirmed
 mosfet/AOD409,case.csv,land_tab_width,confirmed
 mosfet/AOD409,case.csv,land_tab_length,confirmed
-mosfet/AOD4185,pins.csv,pads,
-mosfet/AOD4185,case.csv,pads,
-mosfet/AOD4185,case.csv,land_pitch,
+mosfet/AOD4185,pins.csv,pads,confirmed
+mosfet/AOD4185,case.csv,pads,confirmed
+mosfet/AOD4185,case.csv,land_pitch,confirmed
 mosfet/IRF7319,source.csv,document,confirmed
 mosfet/IRF7319,source.csv,revision,confirmed
 mosfet/IRF7319,case.csv,lead_length,confirmed
 mosfet/IRF7319,case.csv,lead_width,confirmed
 mosfet/IRF7319,case.csv,body_across,confirmed
 mosfet/IRF7319,case.csv,body_along,confirmed
-switch/D2F,source.csv,document,
-switch/D2F,source.csv,revision,
-switch/D2F,source.csv,D2F-5L,
-switch/D2F,values.csv,D2F-01L: load_least,
-switch/D2F,values.csv,D2F-L: load_least,
+switch/D2F,source.csv,document,confirmed
+switch/D2F,source.csv,revision,confirmed
+switch/D2F,source.csv,D2F-5L,confirmed
+switch/D2F,values.csv,D2F-01L: load_least,confirmed
+switch/D2F,values.csv,D2F-L: load_least,confirmed
 switch/JS202011,source.csv,revision,confirmed
 switch/JS202011,case.csv,height,confirmed
-switch/PCM12,source.csv,PCM12SMTR,
-switch/PCM12,limits.csv,ambient,
-switch/PCM12,lands.csv,pad M1,
-switch/PCM12,lands.csv,pad M2,
-switch/PCM12,lands.csv,pad M3,
-switch/PCM12,lands.csv,pad M4,
-switch/PEC11R,source.csv,revision,
-switch/PEC11R,case.csv,pitch,
-switch/PEC11R,case.csv,span_along,
-switch/PEC11R,case.csv,height,
+switch/PCM12,source.csv,PCM12SMTR,confirmed
+switch/PCM12,limits.csv,ambient,confirmed
+switch/PCM12,lands.csv,pad M1,confirmed
+switch/PCM12,lands.csv,pad M2,confirmed
+switch/PCM12,lands.csv,pad M3,confirmed
+switch/PCM12,lands.csv,pad M4,confirmed
+switch/PEC11R,source.csv,revision,confirmed
+switch/PEC11R,case.csv,pitch,confirmed
+switch/PEC11R,case.csv,span_along,confirmed
+switch/PEC11R,case.csv,height,confirmed
 switch/SS-5GL,source.csv,document,
 switch/SS-5GL,source.csv,SS-01GL-E,
 switch/SS-5GL,source.csv,SS-01GL-F,
@@ -765,7 +765,7 @@ switch/SS-5GL,pins.csv,pads,
 switch/SS-5GL,limits.csv,amps,
 switch/SS-5GL,limits.csv,volts,
 switch/SS-5GL,values.csv,load_least,
-switch/TL3342,pins.csv,pad 1,
-switch/TL3342,pins.csv,pad 2,
-switch/TL3342,pins.csv,pad 3,
-switch/TL3342,pins.csv,pad 4,
+switch/TL3342,pins.csv,pad 1,corrected
+switch/TL3342,pins.csv,pad 2,corrected
+switch/TL3342,pins.csv,pad 3,corrected
+switch/TL3342,pins.csv,pad 4,corrected
