@@ -256,8 +256,8 @@ fn sentence(a: &Assembled, step: &nihilo_solid::Done, first: bool, words: &Words
                 return some("Begin with: {what}.", "Begin with {n} of: {what}.", p.places, &with);
             }
             let pressed = matches!(p.fast, Fast::Pressed { .. });
-            let mut out = vec![match p.fast {
-                _ if let Some(order) = &p.screw => {
+            let mut out = vec![match (&p.screw, p.fast) {
+                (Some(order), _) => {
                     let (size, head) = screw(order);
                     if head.is_empty() {
                         return some("Turn in: {what}.", "Turn in {n} of: {what}.", p.places, &with);
@@ -265,9 +265,9 @@ fn sentence(a: &Assembled, step: &nihilo_solid::Done, first: bool, words: &Words
                     let with = [("size", &*sized(size)), ("head", &*kind(order))];
                     some("Turn in 1 screw {size}, {head}.", "Turn in {n} screws {size}, {head}.", p.places, &with)
                 }
-                Fast::Loose => some("Put in place: {what}.", "Put {n} in place: {what}.", p.places, &with),
-                Fast::Glued => some("Glue in place: {what}.", "Glue {n} in place: {what}.", p.places, &with),
-                Fast::Pressed { .. } => some("Press in place: {what}.", "Press {n} in place: {what}.", p.places, &with),
+                (None, Fast::Loose) => some("Put in place: {what}.", "Put {n} in place: {what}.", p.places, &with),
+                (None, Fast::Glued) => some("Glue in place: {what}.", "Glue {n} in place: {what}.", p.places, &with),
+                (None, Fast::Pressed { .. }) => some("Press in place: {what}.", "Press {n} in place: {what}.", p.places, &with),
             }];
             if p.tilted {
                 out.push(words.say("Tilt it in: how it gets there nobody has looked at, only that it fits in its place."));
