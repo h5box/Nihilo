@@ -1,0 +1,9 @@
+pad,name,kind
+1,RO,output
+2,nRE,input
+3,nSHDN,input
+4,DI,input
+5,GND,ground
+6,A,analog
+7,B,analog
+8,VCC,power-in
