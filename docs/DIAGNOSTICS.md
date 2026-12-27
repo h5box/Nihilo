@@ -950,6 +950,10 @@ passes a supply on needs two. Contacts with screws may hold two wires, of cables
 connector says how thick each may be then. Or a wire is thinner or thicker than what the contacts hold: `section` of the cable
 against `wires` in the `rating` of the connector. Without `wires` in its package nobody compares them.
 
+Wires may be soldered instead, into the holes of a part of class `test-point` whose pads all have a `drill`. There several cables may share a part, but each hole takes one wire,
+unless `twin` in its `rating` says two. A wire whose copper, taken as one round wire, is wider than the hole is an error. A strand is about a sixth thicker than that, and nobody adds it.
+A part that a cable is said to end at, and none of its wires does, is a warning.
+
 ### J002 - A missing or wrong ground
 
 A wire joins the ground of one board with something else on the other: compare the contacts of
@@ -1003,6 +1007,8 @@ several joints are blocked. That current flows through every part between the so
 comes in by, and the plugs that it goes out by, and one of them bears less by the `rating { amps .. }` or
 the `max` of the pin in its package. Parts side by side share evenly. A regulator that changes the
 voltage takes the same power and a quarter more. What the board itself draws is not in it.
+
+Where a cell is on the net, also in the `harness` behind a lead, a fuse or a switch, the current comes from the cell, and not from the chip that charges it there.
 
 ### J010 - A unit without mass
 

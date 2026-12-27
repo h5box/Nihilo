@@ -7,7 +7,7 @@
 
 use crate::math::Exact as _;
 use crate::solid::{Form, Pose};
-use crate::{Action, Design, Expectation, NetId, PartId, Range, Span};
+use crate::{Action, Design, Expectation, NetId, PartId, PinRef, Range, Span};
 use crate::{Unit as Measure, format_si};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -242,8 +242,8 @@ pub struct Drive {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Cable {
     pub name: String,
-    pub from: (UnitId, PartId),
-    pub to: (UnitId, PartId),
+    pub from: CableEnd,
+    pub to: CableEnd,
     pub wires: Vec<Wire>,
     pub length_mm: f64,
     /// Joints that bend or twist it.
@@ -254,6 +254,19 @@ pub struct Cable {
     pub origin: Option<Span>,
 }
 
+/// Where a cable ends on a unit: one connector as a rule, or the parts whose holes its wires are soldered into, in the order of the source.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CableEnd {
+    pub unit: UnitId,
+    pub parts: Vec<PartId>,
+}
+
+impl CableEnd {
+    pub fn has(&self, unit: UnitId, part: PartId) -> bool {
+        self.unit == unit && self.parts.contains(&part)
+    }
+}
+
 /// `bought "LiYY 4 x 0.5" 0.62USD`
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct CableStock {
@@ -262,12 +275,12 @@ pub struct CableStock {
     pub usd_per_metre: Option<f64>,
 }
 
-/// A copper wire from a contact of the one connector to one of the other.
+/// A copper wire from a contact of the one end to one of the other.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Wire {
-    /// Index of a pin of `Cable::from`, and one of `Cable::to`.
-    pub from: usize,
-    pub to: usize,
+    /// A pin of a part of `Cable::from`, and one of `Cable::to`.
+    pub from: PinRef,
+    pub to: PinRef,
     pub section_mm2: f64,
 }
 
@@ -559,6 +572,17 @@ impl Motion {
 }
 
 impl Machine {
+    /// What a contact at the end of a cable is called there: `CANH`, or `bat_p.P` where the end has several parts, and `bat_p` if that has no
+    /// other contact.
+    pub fn contact(&self, end: &CableEnd, at: PinRef) -> String {
+        let d = self.design(end.unit);
+        let (path, pins) = (&d.parts[at.part].path, &d.def(at.part).pins);
+        match (&end.parts[..], &pins[..]) {
+            ([_], _) => pins[at.pin].name.clone(),
+            (_, [_]) => path.clone(),
+            _ => format!("{path}.{}", pins[at.pin].name),
+        }
+    }
     /// What stands around it.
     pub fn stands(&self) -> &[Still] {
         self.scene.as_ref().map_or(&[], |s| &s.stands)
@@ -859,11 +883,11 @@ mod tests {
             assert!((awg_mm2(number) / mm2 - 1.0).abs() < 1e-3, "AWG {number}: {}", awg_mm2(number));
         }
         // 84.22 mohm per metre, same table.
-        let wire = Wire { from: 0, to: 0, section_mm2: awg_mm2(24.0) };
+        let wire = Wire { from: PinRef { part: 0, pin: 0 }, to: PinRef { part: 0, pin: 0 }, section_mm2: awg_mm2(24.0) };
         let c = Cable {
             name: "c".into(),
-            from: (0, 0),
-            to: (1, 0),
+            from: CableEnd { unit: 0, parts: vec![0] },
+            to: CableEnd { unit: 1, parts: vec![0] },
             wires: vec![wire],
             length_mm: 1000.0,
             over: Vec::new(),
