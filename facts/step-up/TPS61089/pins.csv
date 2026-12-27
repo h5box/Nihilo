@@ -1,0 +1,12 @@
+pad,name,kind
+1,FSW,analog
+2,VCC,power-out
+3,FB,analog
+4,COMP,analog
+5,GND,ground
+6,VOUT,power-out
+7,EN,input
+8,ILIM,analog
+9,VIN,power-in
+10,BOOT,analog
+11,SW,analog

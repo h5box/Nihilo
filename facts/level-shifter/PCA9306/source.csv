@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,PCA9306 Dual Bidirectional I2C Bus and SMBus Voltage-Level Translator,,,,,1
+document,SCPS113O,,,,,1
+revision,O,,,,,1
+date,SEPTEMBER 2023,,,,,1
+address,https://www.ti.com/lit/ds/symlink/pca9306.pdf,,,,,-
+sha256,1cd97c734729f2bfca26ccaa93521c04c373568e4ebe6d892267dba2571e21e6,,,,,-
+pages,38,,,,,-
+number,PCA9306DCUR,VSSOP-8,-40C..85C,reel 3000,-,24
+number,PCA9306DCUT,VSSOP-8,-40C..85C,reel 250,-,24

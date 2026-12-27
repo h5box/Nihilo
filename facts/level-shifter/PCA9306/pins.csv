@@ -1,0 +1,9 @@
+pad,name,kind
+1,GND,ground
+2,VREF1,power-in
+3,SCL1,bidir
+4,SDA1,bidir
+5,SDA2,bidir
+6,SCL2,bidir
+7,VREF2,power-in
+8,EN,input

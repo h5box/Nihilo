@@ -1,0 +1,9 @@
+- `NC` pins (RTE 10/14, PWP 11) are marked `kind=ground` because Table 5-1 (p3) states "Reserved pin that must be connected to ground", Figures 5-1/5-2 recommend connecting NC to AGND, and Figure 8-1 wires them to GND.
+- Package Option Addendum (p31, 9-Nov-2025) lists `Op temp (°C)` as `-40 to 150` (actually TJ); `limits.csv` uses Section 6.3 (p4) `TA = -40C..125C` for `ambient` and `TJ = -40C..150C` for `junction`. `.A`, `.B`, and `G4` plating variants are omitted per forms.md.
+- Text contradiction: Section 7.3.7 (p11) says EN shuts down below `0.68 V (minimum)`, whereas Section 6.5 (p5) gives `VEN` falling input MIN `0.74 V` (table wins).
+- `output_range` MIN is printed as `VIN` (p4), left `-` per rule 5; `disconnects` is `no` (nonsynchronous boost has an external Schottky diode path from VIN through L1 to VOUT).
+- `frequency` uses the first printed row (`RFREQ = 480 kΩ`, p5) since FREQ cannot be left open (p10). Features (p1) give programmable range 100 kHz to 1.2 MHz; p10 Eq. 1–2 give the R_FREQ formula.
+- `input_capacitor`: `least=4.7 uF` from p17 ("At least 4.7 µF of ceramic input capacitance is recommended") and `typical=10 uF` (C2, Fig 8-1 p13 / p18; C7 = 0.1 µF is an extra VIN pin bypass cap).
+- `output_capacitor`: `least=4.7 uF` (p17) and `typical=14.1 uF` (three parallel 4.7 µF caps C8+C9+C10 in Fig 8-1 p13, p17, p19; C1 and C6 are DNP).
+- `power_gm` is not printed in A/V (`RSENSE = 15 mΩ` typical appears in p11/p19 equations). `p19` also has a minor typo stating `fOUT = 980 kHz` (likely Hz).
+- `HTSSOP-14` (`PWP0014K`, p38): `land_below_across=3.4` and `land_below_along=5` are the copper thermal pad dimensions ("METAL COVERED BY SOLDER MASK", Note 9); the solder mask opening is `2.6 × 2.59`.

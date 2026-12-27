@@ -1,0 +1,14 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+all,absolute,BOOT,-0.3V,-,5
+all,over-supply,BOOT,-,7V,5
+all,absolute,VIN SW FSW VOUT,-0.3V,14.5V,5
+all,absolute,EN VCC COMP,-0.3V,7V,5
+all,absolute,ILIM FB,-0.3V,3.6V,5
+all,operating,VIN,2.7V,12V,5
+all,operating,VOUT,4.5V,12.6V,5
+all,watts,,-,-,-
+all,theta-ja,,-,53.4C/W,5
+all,junction,,-40C,125C,5
+all,ambient,,-40C,125C,26
+all,esd-hbm,,-,2000V,5

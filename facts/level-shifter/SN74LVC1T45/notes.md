@@ -1,0 +1,9 @@
+- source.csv: SCES515N (Jun 2024) with Package Option Addendum dated 1-Nov-2025 (p21-22). Lists only SOT-23-6 (DBV) variants SN74LVC1T45DBVR (reel 3000) and SN74LVC1T45DBVT (reel 250); omits TI .A/.B/E4/G4 plating suffixes and other packages (DCK, DPK, DRL, YZP).
+- limits.csv: A and B absolute max is 6.5 V when high-Z or powered off, and VCCA/VCCB + 0.5 V when driving (over-supply + counts_from). Operating VO is 0 to VCCO while VI is 0 to 5.5 V.
+- limits.csv: max output current (24 mA) uses the 3 to 3.6 V row of Recommended Operating Conditions (p5); 1.65..1.95 V = 4 mA, 2.3..2.7 V = 8 mA, 4.5..5.5 V = 32 mA, abs max IO = +/-50 mA.
+- values.csv: output_high omits the IOH=100 uA row (VCCO - 0.1 V) since it is a subtraction formula (rule 1.5).
+- values.csv: delay is tPLH (0.5..3.9 ns) from A to B at VCCA = VCCB = 5 V (first row, rule 1.6(d)); tPHL at the same condition is 0.5..3.5 ns (p8).
+- values.csv: ICCA + ICCB combined max is 4 uA (p6) while each rail individually is 3 uA max. Power-down currents (5.5V/0V or 0V/5.5V) are 2 uA / -2 uA max.
+- values.csv: input_capacitance is Cio for A/B (6 pF typ at 3.3 V); Ci for DIR is 2.5 pF typ at 3.3 V (p6).
+- Misprint on p4 5.3 VIH Data inputs prints "1.65 o 1.95V" instead of "1.65 to 1.95V".
+- case.csv: DBV0006A (p31-32, rev G 08/2024); theta_jc_bottom is - (no exposed pad; p5 gives RthetaJC(top) = 136.5 C/W).
