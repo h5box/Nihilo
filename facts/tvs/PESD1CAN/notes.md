@@ -1,0 +1,8 @@
+- LCSC C15771 for Nexperia PESD1CAN,215 serves the pre-spinout NXP Semiconductors PDF (PESD1CAN_4, Rev. 04, 15 Feb 2008); nexperia.com is blocked.
+- Table 3 prints PESD1CAN and Table 9 lists -215 (reel 3000) and -235 (reel 10000) only as 12NC suffixes; source ambient (-65C..150C) is from Table 5 (Limiting values) as no Op Temp or recommended conditions table exists.
+- Table 2 names pins cathode 1, cathode 2, and common cathode without short names; mapped to K1, K2, K (all passive; pin 3 goes to ground in Fig 8).
+- limits.csv: Table 5 gives only max Tj = 150 C (no min Tj); steady watts and theta-ja are not printed (only 8/20 us pulse PPP = 200 W).
+- Table 8 prints IRM Typ as < 1 nA and Max 50 nA, recorded as typical=- and most=50 nA; capacitance_curve is - because Table 8 has Cd at VR = 0 V (Fig 5 shows ~5.1 pF at 24 V).
+- dynamic_ohms records rdif from Table 8 (differential resistance at IR = 1 mA, max 300 ohm), not TLP dynamic resistance.
+- case.csv: Fig 9 prints 1.9 mm between pins 1 and 2 (no 0.95 printed); pitch is 0.95 mm per the forms.md SOT-23 rule.
+- land_* comes from Fig 10 (reflow, not Fig 11 wave): 2.50 mm is outer-to-outer of pads 1/2 (not pitch), and vertical 0.60 (3x) is solder paste height (not copper land_length, unprinted so left -).

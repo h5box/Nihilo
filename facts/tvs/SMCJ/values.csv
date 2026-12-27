@@ -1,0 +1,19 @@
+part,item,least,typical,most,unit,condition,page
+all,direction,-,one,-,-,-,1
+all,lines,-,1,-,x,-,1
+SMCJ24A,breakdown,26.7,-,29.5,V,it=1.0mA; tp<=50ms,2
+SMCJ36A,breakdown,40.0,-,44.2,V,it=1.0mA; tp<=50ms,2
+SMCJ58A,breakdown,64.4,-,71.2,V,it=1.0mA; tp<=50ms,2
+SMCJ24A,clamp,-,-,38.9,V,ipp=38.6A pulse=10/1000us,2
+SMCJ36A,clamp,-,-,58.1,V,ipp=25.8A pulse=10/1000us,2
+SMCJ58A,clamp,-,-,93.6,V,ipp=16.0A pulse=10/1000us,2
+all,pulse_power,-,-,1500,W,pulse=10/1000us; 8.0x8.0mm copper pads,1
+SMCJ24A,reverse,-,-,1.0,uA,vr=24V,2
+SMCJ36A,reverse,-,-,1.0,uA,vr=36V,2
+SMCJ58A,reverse,-,-,1.0,uA,vr=58V,2
+all,capacitance,-,-,-,-,-,-
+SMCJ24A,capacitance_curve,-,820,-,pF,vr=24V; f=1.0MHz vsig=50mVp-p,4
+SMCJ36A,capacitance_curve,-,555,-,pF,vr=36V; f=1.0MHz vsig=50mVp-p,4
+SMCJ58A,capacitance_curve,-,360,-,pF,vr=58V; f=1.0MHz vsig=50mVp-p,4
+all,forward,-,3.5,-,V,if=100A; uni-directional only,2
+all,dynamic_ohms,-,-,-,-,-,-

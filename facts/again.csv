@@ -67,7 +67,7 @@ logic/SN74LVC1G32,limits.csv,absolute Y,confirmed
 logic/SN74LVC1G32,values.csv,delay,confirmed
 logic/SN74LVC1G34,limits.csv,absolute Y,confirmed
 logic/SN74LVC1G34,values.csv,delay,confirmed
-logic/SN74LVC2G14,values.csv,delay,
+logic/SN74LVC2G14,values.csv,delay,confirmed
 tvs/PRTR5V0U2X,limits.csv,peak-amps,confirmed
 tvs/PRTR5V0U2X,case.csv,pitch,confirmed
 tvs/SMAJ,source.csv,revision,confirmed
@@ -187,18 +187,18 @@ tvs/TPD1E10B06,case.csv,body_across,confirmed
 tvs/TPD1E10B06,case.csv,body_along,confirmed
 tvs/TPD1E10B06,case.csv,land_pitch,confirmed
 tvs/TPD4E05U06,case.csv,span,confirmed
-mosfet/2N7002,source.csv,revision,
-mosfet/2N7002,values.csv,on_ohms,
-mosfet/IRLML0060,source.csv,revision,
-step-up/MT3608L,source.csv,MT3608L,
-step-up/MT3608L,values.csv,inductor,
+mosfet/2N7002,source.csv,revision,confirmed
+mosfet/2N7002,values.csv,on_ohms,confirmed
+mosfet/IRLML0060,source.csv,revision,confirmed
+step-up/MT3608L,source.csv,MT3608L,confirmed
+step-up/MT3608L,values.csv,inductor,confirmed
 step-up/TPS61022,limits.csv,operating,
 step-up/TPS61022,values.csv,inductor,
 step-up/TPS61022,values.csv,output_capacitor,
 step-up/TPS61022,case.csv,lead_length,
 step-up/TPS61022,case.csv,lead_width,
-step-up/TPS61070,source.csv,numbers,
-step-up/TPS61070,values.csv,inductor,
+step-up/TPS61070,source.csv,numbers,confirmed
+step-up/TPS61070,values.csv,inductor,confirmed
 step-up/TPS61099,source.csv,numbers,
 step-up/TPS61099,limits.csv,operating,
 step-up/TPS61099,values.csv,lockout_fall,
@@ -212,11 +212,11 @@ reference/ATL431,source.csv,numbers,confirmed
 reference/ATL431,values.csv,line_regulation,confirmed
 reference/REF34,source.csv,numbers,confirmed
 reference/REF34,values.csv,line_regulation,confirmed
-reference/REF35,source.csv,numbers,
-reference/REF35,values.csv,line_regulation,
-reference/REF35,values.csv,counts_from,
-reference/TLV431,source.csv,numbers,
-reference/TLV431,values.csv,line_regulation,
+reference/REF35,source.csv,numbers,confirmed
+reference/REF35,values.csv,line_regulation,confirmed
+reference/REF35,values.csv,counts_from,confirmed
+reference/TLV431,source.csv,numbers,confirmed
+reference/TLV431,values.csv,line_regulation,confirmed
 linear-regulator/HT7333-A,source.csv,revision,confirmed
 linear-regulator/HT7333-A,case.csv,pitch,confirmed
 linear-regulator/HT7333-A,case.csv,span,confirmed
@@ -226,13 +226,13 @@ linear-regulator/HT7333-A,case.csv,body_across,confirmed
 linear-regulator/HT7333-A,case.csv,body_along,confirmed
 linear-regulator/HT7333-A,case.csv,height,confirmed
 linear-regulator/HT7333-A,case.csv,tab_width,confirmed
-linear-regulator/LP2985,limits.csv,absolute BYPASS,
-linear-regulator/LP2985,limits.csv,operating,
-linear-regulator/LP2985,values.csv,input_capacitor,
-linear-regulator/LP2985,values.csv,output_esr,
-linear-regulator/LP2985,values.csv,enable_current,
-linear-regulator/LP2985,values.csv,shutdown_temperature,
-linear-regulator/LP2985,values.csv,shutdown_release,
+linear-regulator/LP2985,limits.csv,absolute BYPASS,confirmed
+linear-regulator/LP2985,limits.csv,operating,confirmed
+linear-regulator/LP2985,values.csv,input_capacitor,confirmed
+linear-regulator/LP2985,values.csv,output_esr,confirmed
+linear-regulator/LP2985,values.csv,enable_current,confirmed
+linear-regulator/LP2985,values.csv,shutdown_temperature,confirmed
+linear-regulator/LP2985,values.csv,shutdown_release,confirmed
 linear-regulator/ME6206,source.csv,revision,confirmed
 linear-regulator/ME6206,source.csv,ME6206A33M3G,confirmed
 linear-regulator/ME6206,limits.csv,over-supply,confirmed
@@ -269,4 +269,4 @@ linear-regulator/MIC5504,case.csv,land_outer,confirmed
 linear-regulator/MIC5504,case.csv,land_inner,confirmed
 linear-regulator/MIC5504,case.csv,land_length,confirmed
 linear-regulator/MIC5504,case.csv,land_width,confirmed
-linear-regulator/TLV713P,limits.csv,operating,
+linear-regulator/TLV713P,limits.csv,operating,confirmed

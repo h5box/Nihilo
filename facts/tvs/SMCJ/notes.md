@@ -1,0 +1,8 @@
+- Steady `watts` is `-`: p1 gives `PD = 6.5 W` only on an infinite heatsink at `TA = 50 C` (not 25 C ambient); `PPPM = 1500 W` (10/1000 us) is pulsed (8.0 x 8.0 mm copper pads).
+- `IFSM = 200 A` (8.3 ms single half sine-wave, uni-directional only, p1) is not `peak-amps` (`IPPM` at 10/1000 us).
+- `RthetaJL = 15 C/W` (p3) is also printed; `RthetaJA = 75 C/W` holds on minimum recommended pad layout.
+- `forward` (`VF = 3.5 V` at `IF = 100 A`, uni-directional only) is in p2 note (6) without min/typ/max; placed in `typical` per forms.md rule 1.4.
+- `capacitance_curve` is read from Fig. 4 (p4), solid uni-directional `VR = VWM` curve at `TJ = 25 C`, `f = 1.0 MHz`, `Vsig = 50 mVp-p`; the dashed bi-directional zero-bias curve runs very close to it.
+- `land_outer` in p5 Mounting Pad Layout is printed only in inches (`0.320 REF.`) with no mm beside it; stored as `0.320 in` without converting.
+- Bidirectional `CA` parts are not expanded in the p2 table; only the two printed in full (`SMCJ5.0CA` p2 note 5, `SMCJ188CA` p1) and the 8 p3 ordering examples are added beyond the 47 p2 rows.
+- `ambient` in `source.csv` is `-`: only `TJ, TSTG = -55 to +150 C` is given (p1), with no ambient range in the ordering table.

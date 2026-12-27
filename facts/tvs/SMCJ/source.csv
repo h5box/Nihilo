@@ -1,0 +1,66 @@
+item,value,case,ambient,packing,differs,page
+maker,Vishay General Semiconductor,,,,,1
+title,SMCJ5.0A thru SMCJ188CA - Surface Mount TRANSZORB Transient Voltage Suppressors,,,,,1
+document,88394,,,,,1
+revision,09-Jan-2024,,,,,1
+date,09-Jan-2024,,,,,1
+address,https://www.vishay.com/docs/88394/smcj.pdf,,,,,-
+sha256,d9b1dafa25c0fa45eeb22fc4258fbdee3cafffb0bd14741e3cd9e35ea98f8e4c,,,,,-
+pages,6,,,,,-
+number,SMCJ24A,SMC,-,-,-,2
+number,SMCJ36A,SMC,-,-,standoff=36V breakdown=40.0V..44.2V clamp=58.1V peak-amps=25.8A,2
+number,SMCJ58A,SMC,-,-,standoff=58V breakdown=64.4V..71.2V clamp=93.6V peak-amps=16.0A,2
+number,SMCJ5.0A,SMC,-,-,standoff=5.0V breakdown=6.40V..7.07V clamp=9.2V peak-amps=163.0A,2
+number,SMCJ6.0A,SMC,-,-,standoff=6.0V breakdown=6.67V..7.37V clamp=10.3V peak-amps=145.6A,2
+number,SMCJ6.5A,SMC,-,-,standoff=6.5V breakdown=7.22V..7.98V clamp=11.2V peak-amps=133.9A,2
+number,SMCJ7.0A,SMC,-,-,standoff=7.0V breakdown=7.78V..8.60V clamp=12.0V peak-amps=125.0A,2
+number,SMCJ7.5A,SMC,-,-,standoff=7.5V breakdown=8.33V..9.21V clamp=12.9V peak-amps=116.3A,2
+number,SMCJ8.0A,SMC,-,-,standoff=8.0V breakdown=8.89V..9.83V clamp=13.6V peak-amps=110.3A,2
+number,SMCJ8.5A,SMC,-,-,standoff=8.5V breakdown=9.44V..10.4V clamp=14.4V peak-amps=104.2A,2
+number,SMCJ9.0A,SMC,-,-,standoff=9.0V breakdown=10.0V..11.1V clamp=15.4V peak-amps=97.4A,2
+number,SMCJ10A,SMC,-,-,standoff=10V breakdown=11.1V..12.3V clamp=17.0V peak-amps=88.2A,2
+number,SMCJ11A,SMC,-,-,standoff=11V breakdown=12.2V..13.5V clamp=18.2V peak-amps=82.4A,2
+number,SMCJ12A,SMC,-,-,standoff=12V breakdown=13.3V..14.7V clamp=19.9V peak-amps=75.4A,2
+number,SMCJ13A,SMC,-,-,standoff=13V breakdown=14.4V..15.9V clamp=21.5V peak-amps=69.8A,2
+number,SMCJ14A,SMC,-,-,standoff=14V breakdown=15.6V..17.2V clamp=23.2V peak-amps=64.7A,2
+number,SMCJ15A,SMC,-,-,standoff=15V breakdown=16.7V..18.5V clamp=24.4V peak-amps=61.5A,2
+number,SMCJ16A,SMC,-,-,standoff=16V breakdown=17.8V..19.7V clamp=26.0V peak-amps=57.7A,2
+number,SMCJ17A,SMC,-,-,standoff=17V breakdown=18.9V..20.9V clamp=27.6V peak-amps=54.3A,2
+number,SMCJ18A,SMC,-,-,standoff=18V breakdown=20.0V..22.1V clamp=29.2V peak-amps=51.4A,2
+number,SMCJ20A,SMC,-,-,standoff=20V breakdown=22.2V..24.5V clamp=32.4V peak-amps=46.3A,2
+number,SMCJ22A,SMC,-,-,standoff=22V breakdown=24.4V..26.9V clamp=35.5V peak-amps=42.3A,2
+number,SMCJ26A,SMC,-,-,standoff=26V breakdown=28.9V..31.9V clamp=42.1V peak-amps=35.6A,2
+number,SMCJ28A,SMC,-,-,standoff=28V breakdown=31.1V..34.4V clamp=45.4V peak-amps=33.0A,2
+number,SMCJ30A,SMC,-,-,standoff=30V breakdown=33.3V..36.8V clamp=48.4V peak-amps=31.0A,2
+number,SMCJ33A,SMC,-,-,standoff=33V breakdown=36.7V..40.6V clamp=53.3V peak-amps=28.1A,2
+number,SMCJ40A,SMC,-,-,standoff=40V breakdown=44.4V..49.1V clamp=64.5V peak-amps=23.3A,2
+number,SMCJ43A,SMC,-,-,standoff=43V breakdown=47.8V..52.8V clamp=69.4V peak-amps=21.6A,2
+number,SMCJ45A,SMC,-,-,standoff=45V breakdown=50.0V..55.3V clamp=72.7V peak-amps=20.6A,2
+number,SMCJ48A,SMC,-,-,standoff=48V breakdown=53.3V..58.9V clamp=77.4V peak-amps=19.4A,2
+number,SMCJ51A,SMC,-,-,standoff=51V breakdown=56.7V..62.7V clamp=82.4V peak-amps=18.2A,2
+number,SMCJ54A,SMC,-,-,standoff=54V breakdown=60.0V..66.3V clamp=87.1V peak-amps=17.2A,2
+number,SMCJ60A,SMC,-,-,standoff=60V breakdown=66.7V..73.7V clamp=96.8V peak-amps=15.5A,2
+number,SMCJ64A,SMC,-,-,standoff=64V breakdown=71.1V..78.6V clamp=103V peak-amps=14.6A,2
+number,SMCJ70A,SMC,-,-,standoff=70V breakdown=77.8V..86.0V clamp=113V peak-amps=13.3A,2
+number,SMCJ75A,SMC,-,-,standoff=75V breakdown=83.3V..92.1V clamp=121V peak-amps=12.4A,2
+number,SMCJ78A,SMC,-,-,standoff=78V breakdown=86.7V..95.8V clamp=126V peak-amps=11.9A,2
+number,SMCJ85A,SMC,-,-,standoff=85V breakdown=94.4V..104V clamp=137V peak-amps=10.9A,2
+number,SMCJ90A,SMC,-,-,standoff=90V breakdown=100V..111V clamp=146V peak-amps=10.3A,2
+number,SMCJ100A,SMC,-,-,standoff=100V breakdown=111V..123V clamp=162V peak-amps=9.3A,2
+number,SMCJ110A,SMC,-,-,standoff=110V breakdown=122V..135V clamp=177V peak-amps=8.5A,2
+number,SMCJ120A,SMC,-,-,standoff=120V breakdown=133V..147V clamp=193V peak-amps=7.8A,2
+number,SMCJ130A,SMC,-,-,standoff=130V breakdown=144V..159V clamp=209V peak-amps=7.2A,2
+number,SMCJ150A,SMC,-,-,standoff=150V breakdown=167V..185V clamp=243V peak-amps=6.2A,2
+number,SMCJ160A,SMC,-,-,standoff=160V breakdown=178V..197V clamp=259V peak-amps=5.8A,2
+number,SMCJ170A,SMC,-,-,standoff=170V breakdown=189V..209V clamp=275V peak-amps=5.5A,2
+number,SMCJ188A,SMC,-,-,standoff=188V breakdown=209V..231V clamp=328V peak-amps=4.6A,2
+number,SMCJ5.0CA,SMC,-,-,direction=both standoff=5.0V breakdown=6.40V..7.25V clamp=9.2V peak-amps=163.0A,2
+number,SMCJ188CA,SMC,-,-,direction=both standoff=188V breakdown=209V..231V clamp=328V peak-amps=4.6A,1
+number,SMCJ5.0A-E3/57T,SMC,-,reel 850,standoff=5.0V breakdown=6.40V..7.07V clamp=9.2V peak-amps=163.0A,3
+number,SMCJ5.0A-M3/57T,SMC,-,reel 850,standoff=5.0V breakdown=6.40V..7.07V clamp=9.2V peak-amps=163.0A,3
+number,SMCJ5.0A-E3/9AT,SMC,-,reel 3500,standoff=5.0V breakdown=6.40V..7.07V clamp=9.2V peak-amps=163.0A,3
+number,SMCJ5.0A-M3/9AT,SMC,-,reel 3500,standoff=5.0V breakdown=6.40V..7.07V clamp=9.2V peak-amps=163.0A,3
+number,SMCJ5.0AHE3_A/H,SMC,-,reel 850,standoff=5.0V breakdown=6.40V..7.07V clamp=9.2V peak-amps=163.0A,3
+number,SMCJ5.0AHM3_A/H,SMC,-,reel 850,standoff=5.0V breakdown=6.40V..7.07V clamp=9.2V peak-amps=163.0A,3
+number,SMCJ5.0AHE3_A/I,SMC,-,reel 3500,standoff=5.0V breakdown=6.40V..7.07V clamp=9.2V peak-amps=163.0A,3
+number,SMCJ5.0AHM3_A/I,SMC,-,reel 3500,standoff=5.0V breakdown=6.40V..7.07V clamp=9.2V peak-amps=163.0A,3

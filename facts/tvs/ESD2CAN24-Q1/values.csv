@@ -1,0 +1,12 @@
+item,least,typical,most,unit,condition,page
+direction,-,both,-,-,-,10
+lines,-,2,-,x,-,1
+breakdown,25.5,-,35.5,V,it=10mA; IO to GND,6
+clamp,-,37,-,V,ipp=5.7A pulse=8/20us; IO to GND,6
+clamp,-,35,-,V,ipp=16A pulse=tlp; IO to GND or GND to IO,6
+pulse_power,-,-,210,W,pulse=8/20us,4
+reverse,-,5,50,nA,vr=24V; IO to GND,6
+capacitance,-,3,5,pF,vr=0V; f=1MHz vpp=30mV IO to GND,6
+capacitance_curve,-,-,-,-,vr=-,-
+forward,-,-,-,-,if=-,-
+dynamic_ohms,-,0.35,-,ohm,-; IO to GND and GND to IO,6

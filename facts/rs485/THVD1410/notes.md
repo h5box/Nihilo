@@ -1,0 +1,9 @@
+- `esd-bus` is ±18 kV IEC 61000-4-2 contact; air-gap is ±25 kV and IEC 61000-4-4 EFT is ±4 kV (p8). `esd-hbm` is 8 kV (lowest of ±30 kV bus/GND and ±8 kV other pins, p8).
+- `driver_common`: typical is printed as formula `VCC/2` (p10), entered as `-`.
+- `driver_difference`: RL=54 ohm gives 1.5 V min / 3.5 V typ; RL=60 ohm at 4.5-5.5 V gives 2.1 V min (PROFIBUS).
+- `driver_enable`: `nRE=0 V` row (100 typ / 600 max ns) taken per forms.md; `nRE=VCC` row is 4 typ / 11 max us (p11).
+- `watts`: AMR has no TA=25 C package limit; §7.6 (p9) lists dynamic dissipation at VCC=5.5 V, TA=125 C, 500 kbps (360/370/410 mW typ).
+- `junction_most`: no `TJ` is listed in §7.1 AMR (p8), only storage temp -65..150 C; ROC `TJ` is -40..150 C (p9) and `TSD` is 170 C typ (p10).
+- `absolute` for `R`: AMR (p8) lists logic inputs (`D, DE, nRE`: -0.3..5.7 V) and receiver output current ±24 mA, with no voltage AMR for output `R`.
+- `input_ohms`: p5 specifies 2 Mohm pull-down on DE and pull-up on nRE; p19 notes an internal pull-up on D with no resistance value.
+- `values.csv`: typical values in §7.7/§7.8 are at 25 C and VCC=5 V unless otherwise noted.
