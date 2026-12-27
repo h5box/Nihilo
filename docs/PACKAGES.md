@@ -268,7 +268,7 @@ team turns it to both ends of the range, a sensor for a while, any other part fr
 
 - `passing`: somebody in the harness does it now and then and undoes it; afterwards the device works again. So is an `off-board` battery.
 - `instrument`: set on an instrument of the harness; the red team turns it between the values that scenarios set (`R018`). A short that it
-  makes is `passing instrument`.
+  makes is `passing instrument`. An `off-board` part may say `instrument aside` of a state in which a test finds it, such as a motor that has run for minutes.
 - `differs`: what a sensor, battery or harness part was made with, `stimulus slot 0.5 0.4..0.6 differs "share of the disc that is cut out"`. All
   promises hold with each end, also mixed by `tolerance`. Not for a temperature, a load or a hand, whose change passes (`R014`); other parts
   need no such word.

@@ -60,6 +60,8 @@ fn packet(counts: &[u8]) -> String {
 
 /// Register of the first byte that the hub writes with a goal: place, time, speed, and the share of the volts that it may use.
 const GOAL: u8 = 42;
+/// K: whoever is warmer than that when its seconds begin, and cannot be made so, is told as cold.
+const WARM: f64 = 2.0;
 /// s that such a packet for one servo is on the wire: 16 characters of 10 bits at 1 Mbit/s.
 const ON_THE_WIRE: f64 = 160e-6;
 /// s behind the end in which it is asked how it is, and answers.
@@ -212,6 +214,12 @@ enum Orders<'a> {
     Servo(&'a Servo, f64),
 }
 
+/// How warm its winding is when the watched seconds begin, for a motor that can be told. All of the motor is made as warm: the firmware has only the
+/// thermistor in the iron to begin with, and would take the winding for some K cooler than it knew it to be after minutes.
+fn begins_warm(c: &Course, alone: &Alone) -> String {
+    alone.warm.as_ref().map_or(String::new(), |to| format!("    at 0s set {to} {:.3}\n", c.warm[0].max(0.0)))
+}
+
 /// Everything that happens to it, as lines of a scenario. `begins`: when the first order comes.
 fn happens(c: &Course, orders: &Orders, alone: &Alone, begins: f64, inertia: f64, step: f64) -> String {
     let (n, zero, mut out) = ((TICK / step).round() as usize, c.angle[0], String::new());
@@ -226,6 +234,12 @@ fn happens(c: &Course, orders: &Orders, alone: &Alone, begins: f64, inertia: f64
     // Evenly faster from rest, to be at the first place with its speed.
     let speeds_up = RUN_IN - WAKES;
     let gone = run_in_way(c);
+    // How far its order is ahead of it by then. Whoever gave all it had was left behind, and would get there on the way while its load still comes on:
+    // that one is ordered no further than its torque was.
+    let ahead_of_it = match orders {
+        Orders::Drive(s) if s.kp * (c.place[0] - zero).abs() > s.most => (c.torque[0] - c.ahead[0]) / s.kp,
+        _ => c.place[0] - zero,
+    };
     let mut volts = f64::INFINITY;
     for k in 0..run_in + all {
         let at = begins + k as f64 * TICK;
@@ -235,7 +249,7 @@ fn happens(c: &Course, orders: &Orders, alone: &Alone, begins: f64, inertia: f64
             let faster = c.pace[0] / speeds_up;
             // As above, but with what the gear carries coming on bit by bit.
             let load = if t > 0.0 { inertia * faster - share * mean(&c.geared, 1, n) } else { 0.0 };
-            (faster * t * t / 2.0 + share * (c.place[0] - zero), faster * t, share * c.ahead[0], load, c.volts[0])
+            (faster * t * t / 2.0 + share * ahead_of_it, faster * t, share * c.ahead[0], load, c.volts[0])
         } else {
             let i = ((k - run_in) * n).min(c.angle.len() - 1);
             (gone + c.place[i] - zero, c.pace[i], c.ahead[i], load(i), mean(&c.volts, i, n))
@@ -372,7 +386,14 @@ pub fn judge(
         let course = behind(&seen.joints[*k], by);
         let step = if seen.at.len() > 1 { seen.at[1] - seen.at[0] } else { TICK };
         let lasts = from + (seen.at.len() - 1) as f64 * step + more;
-        seconds.push((lasts, happens(&course, &orders, alone, ready, inertia, step)));
+        let warm = begins_warm(&course, alone);
+        if warm.is_empty() && course.warm[0] > WARM {
+            told.push(format!(
+                "begins cold, though in the machine its winding was {:.0} K above the air by then: its numbers name no `warm`",
+                course.warm[0]
+            ));
+        }
+        seconds.push((lasts, warm + &happens(&course, &orders, alone, ready, inertia, step)));
         courses.push((course, step));
     }
     let failed = |at: &Path, e: std::io::Error| Diag::error("T001", format!("cannot write {}: {e}", at.display()));

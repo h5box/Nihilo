@@ -169,7 +169,14 @@ impl<'a> Quick<'a> {
             let mut picked: Vec<Pick> = all.into_iter().flatten().collect();
             // Whoever ran out of volts or got too warm was pressed by neither.
             for (i, what) in BEYOND.iter().enumerate().skip(2) {
-                let of = |k: &usize| seen.beyond[*k][i].map(|b| Pick { joint: *k, at: b.most, what, share: b.worst });
+                // Heat counts as beyond from its first moment on, and tells most when it is greatest.
+                let hottest = |k: usize| {
+                    let (kelvin, at) = most(&seen.at, &seen.joints[k].warm);
+                    let Sort::Drive(d) = &set.show.joints[k].numbers.sort else { return None };
+                    (set.show.around + kelvin > d.warm).then_some(at)
+                };
+                let at = |k: usize, first: f64| if *what == "state" { hottest(k).unwrap_or(first) } else { first };
+                let of = |k: &usize| seen.beyond[*k][i].map(|b| Pick { joint: *k, at: at(*k, b.most), what, share: b.worst });
                 picked.extend(kind.joints.iter().filter_map(of).reduce(|a, b| if b.share > a.share { b } else { a }));
             }
             for p in picked {
