@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Littelfuse,,,,,1
+title,ATOF® Blade Fuses Rated 32V,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,12/06/2022,,,,,1
+address,https://docs.rs-online.com/fe92/0900766b8128f542.pdf,,,,,-
+sha256,5bb580d36207ae0adedaf85361137a1f86d1491ace961581e7d4d98b2f54168f,,,,,-
+pages,3,,,,,-
+number,0287010.PXCN,ATOF,-40C..125C,-,-,2
+number,0287020.PXCN,ATOF,-40C..125C,-,amps=20A,2
+number,0287030.PXCN,ATOF,-40C..125C,-,amps=30A,2
