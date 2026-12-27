@@ -1,0 +1,8 @@
+- No document number, revision, or date is printed inside eVH.pdf (hosted under /2025/06/ on jst.com).
+- Table on p.3 prints B2P-VH/B3P-VH/B4P-VH and notes "(LF)(SN)" appears on a label for RoHS2 compliance; B5P-VH..B10P-VH (different cases) and side-entry, PBT, stabilizer, and shrouded headers are omitted from source.csv.
+- Current rating 10 A is specified with AWG #16 (p.1); no derating for AWG #22-#18 or separate UL/CSA/TUV current/voltage values are printed (file nos.: UL E60389, CSA LR20812, TUV R75122).
+- Temperature range -25 to +85 C includes temperature rise when applying current; insulation resistance 1,000 Mohm min; contact resistance after environmental tests 20 mohm max; applicable PCB thickness 1.6 mm (p.1).
+- Mating housings also include M-type (VHR-2M/3M/4M) and retainer-mountable (VHRR-2N/3N); second crimp contact SVH-41T-P1.1 covers AWG #20-#16 (0.5-1.25 mm2), while first-listed SVH-21T-P1.1 covers AWG #22-#18 (0.33-0.83 mm2) (p.2).
+- PCB layout (p.1) is viewed from the soldering side, gives hole pitch 3.96 +/-0.05 mm (non-cumulative) and hole dia 1.65 +0.1/-0 mm, and gives no copper pad dimensions; pin 1 is placed at x=0 (left from top view per p.3).
+- Top-entry drawing (p.3) does not print leads_down separately (total post 14.6, mating 7.7, wafer 3.2 -> 3.7 mm inferred, left -); height (9.4 mm) is latch/housing height from board; wire-to-board mated height is (16.5) mm (p.1).
+- Post is square 1.14 mm brass, copper-undercoated, tin-plated (reflow); wafer is PA 66, UL94V-0, natural white (p.3).

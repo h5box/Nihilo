@@ -1,0 +1,10 @@
+- Primary document is Molex's 0436500200 datasheet (generated 02/15/2021; p.3 is a Mouser link page); drawing and part chart are from official sales drawing SD-43650-001 rev D8 (2024/11/05; p.B2 is an Oneyac link page).
+- Product specification PS-43650 was not downloadable from a non-refused host (molex.com refused, mouser.com HTTP/2 error, farnell.com timeout), so contact_ohms, withstand, wire, crimp, and agency ratings are `-`.
+- Current rating differs by document date: 0436500200 (02/15/2021) and 0436500302 (09/10/2018, RS) list 8.5A max per contact (600V max), while an older 43650-0300 sheet (02/06/2015, RS) lists 5A max (600V max).
+- Operating temperature is -40°C to +105°C on the part datasheets (not stated there whether terminal temperature rise is included).
+- Plating differs between documents: 0436500200 datasheet states 2.540 µm min tin, while SD-43650-001 rev D8 Finish A (43650-0200/0300) states 0.00152 mm min reflowed matte tin over 0.00127 mm min nickel.
+- Termination is through-hole (mount=through); "SMC" means Surface Mount Compatible (high-temp reflow/wave capable), not SMD.
+- PCB layout on p.B1 is component side (holes only, no copper pad sizes), with Circuit 1 on the right when mating opening faces down (first=right); the plastic peg hole (3.00 mm dia, 3.3 mm below board) is unplated (`hole` in lands.csv).
+- Body height is 4.37 mm; the locking ramp adds 1.20 mm above the top flat surface (not summed per rule 1.1).
+- edge is `-`: Note 6 specifies 10.16 mm (.400") max from PCB edge to the peg centerline, not the contact row (which is 4.32 mm further back).
+- Only 0436500200 and 0436500300 are listed in source.csv (other chart parts differ in plating only, have voided circuit 2 like 43650-1300, or are 4-12 circuit two-peg cases); packing is tray with no quantity printed (PK-70873-0321 not available), and mated_height 6.98 mm is printed for the wire-to-board pair with 43645.

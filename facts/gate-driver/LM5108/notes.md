@@ -1,0 +1,8 @@
+- Orderable addendum (p28, 7-Nov-2025) lists `LM5108DRCR` and `LM5108DRCT` at Op temp -40 to 125 C; `.A` variants (`LM5108DRCR.A`, `LM5108DRCT.A`) are excluded per forms.md §2, though p28 prints them with Op temp -40 to 150 C.
+- `esd-hbm` is 500 V because p4 §6.2 footnote (3) rates HS, HB, and HO at 500 V HBM (other pins are ±2000 V HBM; CDM is ±1500 V).
+- `absolute` uses DC ratings (p4 §6.1); pulses <100 ns allow LO down to -2 V, HO down to VHS - 2 V, and HS down to -7 V.
+- `HI`/`LI` and `EN` have rising/enable limits under MAX (2.3 V, 1.65 V) and falling/disable limits under MIN (1.0 V), so they go in `input_rise`/`input_fall` per forms.md §9 (at VDD=VHB=VEN=12 V, p5 §6.5).
+- `dead_time` is `-` (p13 §7.3.3 states interlock adds no built-in dead time); `pullup_ohms`/`pulldown_ohms` are `-` (only VOH/VOL = 0.4 V / 0.13 V at 100 mA are printed, p6 §6.5).
+- `boot_operating` is 5.5 to 16 V from `VHB` = VHS + 5.5 to VHS + 16 V (p4 §6.3 footnote 1 says VHB-HS < 16 V).
+- Package outline `DRC0010J` (p32) shows leads flush with the 2.9–3.1 mm body (`span` = `body_across`); thermal pad 11 is 1.65±0.1 × 2.4±0.1 mm with small tie-bar tabs. Land pattern (p33) reference height is 2.4 mm main pad (3.4 mm across tie-bar tabs) and omits `land_outer`/`land_inner`.
+- p6 §6.5 omits the unit cell for `VHOH` (`0.4`, implied V).

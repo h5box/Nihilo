@@ -1,0 +1,9 @@
+case,pad,x,y,width,height,drill,page
+MicroFit-RA-2,1,0,0,-,-,1.02,B1
+MicroFit-RA-2,2,0,3,-,-,1.02,B1
+MicroFit-RA-2,hole,0,-4.32,-,-,3.00,B1
+MicroFit-RA-4,1,3,0,-,-,1.02,B1
+MicroFit-RA-4,2,0,0,-,-,1.02,B1
+MicroFit-RA-4,3,3,3,-,-,1.02,B1
+MicroFit-RA-4,4,0,3,-,-,1.02,B1
+MicroFit-RA-4,hole,1.5,-4.32,-,-,3.00,B1

@@ -1,0 +1,10 @@
+- Absolute max pulse ratings (<100 ns, p.5): LO -2 V to VDD+0.3 V; HO VHS-2 V to VHB+0.3 V (VHB-VHS<20 V); HS -18 V to 120 V. DC HO low limit is VHS-0.3 V (not expressible in over-supply with HB). Recommended HS pulse (<100 ns): -15 V to 110 V; HB min is VHS+8.0 V or VDD-1 V, max is VHS+17 V or 115 V.
+- ESD CDM rating is ±1000 V (p.5). DDA PowerPAD is tied to device substrate (ground), not internally bonded to VSS lead on DDA (p.4 fn.1); connect to VSS (p.18).
+- Table 6-1 (p.13) allows HI=H, LI=H -> HO=H, LO=H (no half-bridge interlock); p.16 notes internal logic prevents shoot-through inside the output driver stage itself.
+- No RDS(on)/ohms given for outputs: VLOL/VHOL 0.1 V typ / 0.4 V max at 100 mA, VLOH/VHOH 0.13 V typ / 0.42 V max at -100 mA (p.6).
+- Additional lines not taken in values.csv: rise/fall at CL=0.1 uF (3V-9V) is 0.26/0.22 us typ, 0.6 us max (p.7); operating currents at 500 kHz are IDDO 1/3 mA, IHBO 0.9/3 mA, IHBSO 0.03 mA typ; IHBS 0.0005/1 uA at 105 V (p.6); input hysteresis VIHYS 0.7 V typ (p.6).
+- Table 5.6 tDHFF (p.7) prints "from VIT of HI", likely a misprint for VLIT (compare tDLFF and Fig. 5-1).
+- Title says "8V UVLO" while VDD rising UVLO is 6.2/7.1/7.8 V (VHB rising 5.8/6.7/7.2 V); Rev C raised max TJ from 140 C to 150 C, though obsolete order numbers (p.24) still list -40 to 140 C op temp.
+- Package Option Addendum (p.24-25) includes 3 DDA drawings: legacy 4202561/F + 4206322-5/L (p.34-36, pad 1.67-2.13 x 2.49-3.00 mm), legacy 4202561/F + 4206322-6/L (p.37-39, pad 1.65-2.40 x 2.65-3.10 mm), and newest DDA0008B 4214849/B 09/2025 (p.40-41, used here).
+- On p.41 (DDA0008B land pattern), 2.95 x 4.9 mm (Note 9) is the metal pad covered by solder mask; 2.71 x 3.4 mm is the solder mask opening.
+- DRC, DRM, DPR orderable variants (different packages) and .A/.B/G4 plating/green variants are omitted from source.csv per forms.md.

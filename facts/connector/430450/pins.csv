@@ -1,0 +1,7 @@
+part,pad,name,kind
+0430450200,1,P1,passive
+0430450200,2,P2,passive
+0430450400,1,P1,passive
+0430450400,2,P2,passive
+0430450400,3,P3,passive
+0430450400,4,P4,passive

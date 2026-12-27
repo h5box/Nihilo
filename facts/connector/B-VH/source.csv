@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,JST,,,,,1
+title,VH CONNECTOR,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://www.jst.com/wp-content/uploads/2025/06/eVH.pdf,,,,,-
+sha256,28b1d7884cfbd74914cf8e026a6d048d422fe45fa12b0a65148fde914497bfa9,,,,,-
+pages,5,,,,,-
+number,B2P-VH(LF)(SN),B2P-VH,-25C..85C,box 1000,-,3
+number,B3P-VH(LF)(SN),B3P-VH,-25C..85C,box 1000,contacts=3,3
+number,B4P-VH(LF)(SN),B4P-VH,-25C..85C,box 500,contacts=4,3

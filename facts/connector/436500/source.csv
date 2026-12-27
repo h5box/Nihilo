@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,Molex,,,,,1
+title,"Micro-Fit 3.0 Right-Angle Header, 3.00mm Pitch, Single Row, 2 Circuits, with Snap-in Plastic Peg PCB Lock, Tin, Glow-Wire Capable, Black",,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,02/15/2021,,,,,1
+address,https://static.chipdip.ru/lib/741/DOC011741213.pdf,,,,,-
+sha256,1654a4c9b9a705af23375ea9ff1dfc3366cfec6cd2ee1841e9322151f7519519,,,,,-
+pages,3,,,,,-
+title_b,MICROFIT(3.0) RIGHT ANGLE THRU HOLE PEGS SINGLE ROW - TRAY,,,,,B1
+document_b,SD-43650-001,,,,,B1
+revision_b,D8,,,,,B1
+date_b,2024/11/05,,,,,B1
+address_b,https://uploadcdn.oneyac.com/attachments/files/brand_pdf/molex/0C/2E/436500400_sd.pdf,,,,,-
+sha256_b,c98bee3bb907d40121697aeae94d171c61a3404d94bdab434b9703e0a6bf61a0,,,,,-
+pages_b,2,,,,,-
+number,0436500200,RA-2,-40C..105C,-,-,1
+number,0436500300,RA-3,-40C..105C,-,contacts=3,B1

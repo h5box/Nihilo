@@ -1,0 +1,21 @@
+part,item,least,typical,most,unit,condition,page
+B2P-VH(LF)(SN),contacts,-,2,-,x,-,3
+B3P-VH(LF)(SN),contacts,-,3,-,x,-,3
+B4P-VH(LF)(SN),contacts,-,4,-,x,-,3
+all,rows,-,1,-,x,-,3
+all,mount,-,through,-,-,-,1
+all,facing,-,up,-,-,-,1
+all,first,-,left,-,-,-,3
+B2P-VH(LF)(SN),mates,-,VHR-2N,-,-,-,2
+B3P-VH(LF)(SN),mates,-,VHR-3N,-,-,-,2
+B4P-VH(LF)(SN),mates,-,VHR-4N,-,-,-,2
+all,crimp,-,SVH-21T-P1.1,-,-,-,2
+all,wire,16,-,22,AWG,-,1
+all,ratings,-,-,-,-,norm=- v=-,-
+all,contact_ohms,-,-,10,mohm,-,1
+all,withstand,-,1500,-,V,-,1
+all,cycles,-,-,-,-,-,-
+all,torque,-,-,-,-,-,-
+all,strip,-,-,-,-,-,-
+all,edge,-,-,-,-,-,-
+all,mated_height,-,-,-,-,-,-

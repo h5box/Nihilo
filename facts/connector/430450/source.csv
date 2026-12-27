@@ -1,0 +1,22 @@
+item,value,case,ambient,packing,differs,page
+maker,Molex,,,,,1
+title,PRODUCT SPECIFICATION MICRO-FIT DUAL ROW CONNECTORS,,,,,1
+document,PS-43045,,,,,1
+revision,N,,,,,1
+date,2016/10/27,,,,,1
+address,https://docs.rs-online.com/ec6a/0900766b815c0a63.pdf,,,,,-
+sha256,7ad2c28944c3e79574e5c6048be2fdc8e5328db7e850961ad62502eb0ea6cc93,,,,,-
+pages,8,,,,,-
+title_b,MICRO-FIT (3.0) DUAL ROW RIGHT ANGLE THRU HOLE HEADER ASS'Y,,,,,B1
+document_b,SD-43045-001,,,,,B1
+revision_b,H,,,,,B1
+date_b,2024/06/05,,,,,B1
+address_b,https://datasheet.lcsc.com/datasheet/pdf/60c24e1f9ede96c5500ecdd2c9656a4d.pdf?productCode=C122422,,,,,-
+sha256_b,992c2361313ec3d5ab953726e466ad3cf05128e4b56333db54fafff34e429c39,,,,,-
+pages_b,2,,,,,-
+number,0430450200,MicroFit-RA-2,-40C..105C,-,-,B1
+number,0430450400,MicroFit-RA-4,-40C..105C,-,contacts=4,B1
+number,43045-0201,MicroFit-RA-2,-40C..105C,-,-,B1
+number,43045-0202,MicroFit-RA-2,-40C..105C,-,-,B1
+number,43045-0401,MicroFit-RA-4,-40C..105C,-,contacts=4,B1
+number,43045-0402,MicroFit-RA-4,-40C..105C,-,contacts=4,B1

@@ -1,0 +1,9 @@
+- Primary doc PS-43045 Rev N covers ratings/specs and points to sales drawings; SD-43045-001 Rev H (B1-B2) gives mechanical dimensions, PCB layouts, and order numbers.
+- SD-43045-001 Finish A (0430450200/0430450400) is reflowed matte tin; gold contact-area options (43045-0201/0202/0401/0402) are listed in source.csv; Finish D matte tin options (43045-0310/0510) differ only in plating and are omitted.
+- Safety agency ratings (PS-43045 §4.1) list UL 600 V / 5 A, CSA 250 V / 5 A, IEC 250 V / 5 A; limits.csv uses the smallest (250 V, 5 A). Reference derating (§4.2, 30 °C rise, all circuits powered) shows 3.5-7 A for 2-ckt W-B (30-20 AWG) and has no 4-ckt column (6-ckt W-B: 3-5.5 A).
+- Operating temp -40..105 °C includes terminal temperature rise (PS-43045 §4.4).
+- Older Molex catalog page F-130 lists 250 V / 5 A and 1500 V AC withstand; PS-43045 §5.1 prints a formula (2×Vrated + 1000 VAC, 1 min), so withstand is `-`. Newer 2022 web sheet for 0430450400 lists 8.5 A / 600 V and 10.29 mm mated height (absent from PS-43045 Rev N / SD-43045-001).
+- body_across is plastic housing depth 9.91 mm (overall including rear bent pins: 12.24 mm); height is housing height 7.37 mm (latch adds 1.40 mm above it); title-block tolerance is ±0.25 mm (2 places).
+- edge is `-`: Note 7's 10.16 mm max is measured from PCB edge to the snap-in peg centerline, not the first contact row.
+- lands.csv matches PCB LAYOUT: COMPONENT SIDE (B1); copper pad sizes are not printed (drills: 1.02 ±0.05 mm contacts, 3.00 ±0.05 mm non-plated peg). Recommended PCB thickness 1.57 mm (B1).
+- Tray packaged per PK-70873-0313 (quantity not stated in these docs); also mates with TPA receptacle series 172952 (PS-43045 §2.1).
