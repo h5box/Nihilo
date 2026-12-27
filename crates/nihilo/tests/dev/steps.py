@@ -13,7 +13,7 @@ assert (brain.hello["you"], other.hello["you"]) == (1, 2), (brain.hello["you"], 
 
 step = subprocess.Popen([program, "step"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
 hello = json.loads(step.stdout.readline())
-own = ("clock", "you", "commands", "seconds", "round", "stale", "check", "page")
+own = ("clock", "world", "plays", "rate", "can", "you", "commands", "seconds", "round", "stale", "check", "page")
 assert hello == {k: v for k, v in brain.hello.items() if k not in own}, "the first line"
 
 
@@ -25,7 +25,7 @@ def both(**request):
     return here
 
 
-described(other)
+described(brain)
 
 # Somebody looks on, at times of their own.
 columns = other.ask(do="rows", of=["volts tip/V3V3", "volts hub/VBUS", "angle pivot", "speed pivot", "torque pivot", "base", "height", "tilt"], every=0.007)

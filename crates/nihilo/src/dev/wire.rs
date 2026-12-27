@@ -4,12 +4,12 @@
 //! The simulation has this thread for itself. Each guest has two of its own, for what comes and for what goes, so nobody who
 //! is slow holds anybody up.
 
-use super::past::{Past, redo, within};
+use super::past::{Past, World, redo, within_after};
 use super::socket::{Door, Guest};
 use super::{Event, News, Page, Served, Terminal};
 use crate::page::{LINK, document};
 use crate::sim::short;
-use crate::step::{Curve, Heard, Ready, Request, Server};
+use crate::step::{Curve, Heard, Ready, Request, Server, Turn};
 use nihilo_ir::{Diag, Diags, Frame, PartId};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
@@ -40,6 +40,8 @@ const UNFETCHED: usize = 1 << 20;
 const UNREAD: usize = 1000;
 /// Requests that wait for the one before.
 const QUEUE: usize = 64;
+/// The fastest that may be asked for.
+const FASTEST: f64 = 100.0;
 /// Between two lines of `listen`, and between two about the pace.
 const TELLS: Duration = Duration::from_millis(50);
 const PACE: Duration = Duration::from_secs(1);
@@ -85,6 +87,14 @@ enum More {
     Give,
     /// The device begins anew, and nothing has been done to it.
     Restart,
+    /// It begins anew and plays a scenario of its source; what somebody does meanwhile is done as well. `null`: nothing happens.
+    Play {
+        scenario: Option<String>,
+    },
+    /// Simulated seconds for each second of the clock; 0 halts it.
+    Rate {
+        rate: f64,
+    },
     /// What the page is drawn from, as it is now: these blocks of it, or all.
     Page {
         #[serde(default)]
@@ -93,7 +103,7 @@ enum More {
 }
 
 /// Names of [`More`], in its order.
-const MORE: [&str; 8] = ["rows", "shows", "stop", "listen", "take", "give", "restart", "page"];
+const MORE: [&str; 10] = ["rows", "shows", "stop", "listen", "take", "give", "restart", "play", "rate", "page"];
 
 struct Rows {
     number: u16,
@@ -141,6 +151,29 @@ struct Next {
     told: Instant,
     heard: Heard,
     left_out: BTreeSet<String>,
+    story: Story,
+}
+
+/// What a scenario turns, how much of that it has turned, and when it is over; nothing, if none is played.
+#[derive(Default)]
+struct Story {
+    turns: Vec<Turn>,
+    done: usize,
+    lasts: f64,
+    over: bool,
+}
+
+impl Story {
+    fn of(server: &mut Server, name: &str) -> Result<Story, Diag> {
+        let turns = server.plays(name)?;
+        Ok(Story { turns, done: 0, lasts: server.lasts(name).unwrap_or(0.0), over: false })
+    }
+
+    /// It is so late, whatever it was before.
+    fn stands_at(&mut self, now: f64) {
+        self.done = self.turns.partition_point(|t| t.at <= now);
+        self.over = self.lasts <= now;
+    }
 }
 
 struct Wire<'a> {
@@ -153,8 +186,14 @@ struct Wire<'a> {
     commands: Option<(u64, Instant)>,
     /// What has come since the last line of `listen`.
     fresh: Heard,
+    /// What has been done to the device since then, by whom; by the scenario if by nobody. And where joints were put.
+    did: BTreeMap<Option<u64>, (World, BTreeMap<String, f64>)>,
+    /// The scenario that is played.
+    story: Story,
+    /// Simulated seconds for each of the clock.
+    rate: f64,
     begun: Instant,
-    /// Seconds of the clock less those of the device, as they are meant to be.
+    /// Seconds of the clock, at its rate, less those of the device, as they are meant to be.
     apart: f64,
     /// When the pace was last told, by both clocks.
     paced: (Instant, f64),
@@ -193,6 +232,9 @@ pub fn serve(door: &Door, page: Page, come: &Receiver<Event>, o: &Options, folde
         steps: o.steps,
         commands: None,
         fresh: Heard::default(),
+        did: BTreeMap::new(),
+        story: Story::default(),
+        rate: 1.0,
         begun: Instant::now(),
         apart: 0.0,
         paced: (Instant::now(), 0.0),
@@ -229,6 +271,11 @@ fn leave(at: &Path, text: &str) -> std::io::Result<()> {
 }
 
 impl Wire<'_> {
+    /// What the clock says, at the rate at which it is to go.
+    fn wall(&self) -> f64 {
+        self.begun.elapsed().as_secs_f64() * self.rate
+    }
+
     fn now(&self) -> f64 {
         self.server.as_ref().map_or(0.0, |s| s.session.now())
     }
@@ -260,27 +307,29 @@ impl Wire<'_> {
     /// Answers, and moves time on where it is due.
     fn goes_on(&mut self, come: &Receiver<Event>) -> Result<(), Diag> {
         self.obeys()?;
-        if !self.steps && self.commands.is_some_and(|(_, at)| at.elapsed() > SILENCE) {
+        // Whoever waits for an answer is not silent.
+        let waits = |who: &u64| self.clients.get(who).is_some_and(|c| c.waits.is_some());
+        if !self.steps && self.commands.is_some_and(|(who, at)| at.elapsed() > SILENCE && !waits(&who)) {
             self.commander(None);
         }
-        let wall = self.begun.elapsed().as_secs_f64();
+        let wall = self.wall();
         let due = if self.steps { self.commanded() } else { Some(wall - self.apart) };
         let due = due.filter(|due| self.server.as_ref().is_some_and(|s| !s.session.has_come(*due)));
         match due {
             Some(due) => {
                 if !self.steps {
-                    self.apart += (due - self.now() - PATIENCE).max(0.0);
+                    self.apart += (due - self.now() - PATIENCE * self.rate.max(1.0)).max(0.0);
                 }
                 self.moves(due)?;
             }
-            None if self.steps || self.server.is_none() => {
+            None if self.steps || self.server.is_none() || self.rate == 0.0 => {
                 if let Ok(event) = come.recv_timeout(REST) {
                     self.meets(event);
                 }
             }
             None => std::thread::sleep(NAP),
         }
-        if !self.steps && self.server.is_some() && self.paced.0.elapsed() >= PACE {
+        if !self.steps && self.rate > 0.0 && self.server.is_some() && self.paced.0.elapsed() >= PACE {
             let now = self.now();
             let pace = (now - self.paced.1) / self.paced.0.elapsed().as_secs_f64();
             self.tell(&json!({ "told": "pace", "pace": pace, "seconds": now }));
@@ -313,6 +362,21 @@ impl Wire<'_> {
         }
         if self.clients.values().any(|c| c.listens) {
             self.fresh.add(&heard);
+        }
+        let now = server.session.now();
+        while let Some(t) = self.story.turns.get(self.story.done).filter(|t| t.at <= now) {
+            self.past.world.turn(&t.name, t.value);
+            self.did.entry(None).or_default().0.turn(&t.name, t.value);
+            self.story.done += 1;
+        }
+        if self.past.plays.is_some() && !self.story.over && self.story.lasts <= now {
+            self.story.over = true;
+            let name = self.past.plays.clone();
+            self.news();
+            self.announce(
+                &json!({ "told": "played", "scenario": name, "seconds": now }),
+                &format!("{:?} is over", name.unwrap_or_default()),
+            );
         }
         self.shows()
     }
@@ -404,24 +468,45 @@ impl Wire<'_> {
 
     fn built(&mut self, round: usize, server: Box<Server>) {
         // Where it is still on its way to replace the one that runs, it is the one to compare with.
-        let last = self.next.as_ref().map(|n| &n.server).or(self.server.as_ref());
-        if last.is_some_and(|s| s.is_like(&server)) {
-            match &mut self.next {
-                Some(next) => next.round = round,
-                None => {
-                    self.round = round;
-                    let text = format!("{round}  what runs is the same as before");
-                    self.announce(&json!({ "told": "same", "round": round, "seconds": self.now() }), &text);
+        let plays = self.past.plays.as_deref();
+        let (last, on_its_way) = match &mut self.next {
+            Some(next) => (Some(&mut next.server), true),
+            None => (self.server.as_mut(), false),
+        };
+        if let Some(last) = last.filter(|s| s.is_like(&server, plays)) {
+            let renamed = last.takes_words_of(*server);
+            if let Some(next) = &mut self.next {
+                next.round = round;
+            }
+            if !on_its_way {
+                self.round = round;
+                if renamed {
+                    self.binds();
                 }
+                let text = format!("{round}  what runs is the same as before");
+                let hello = self.server.as_ref().map(|s| s.hello());
+                self.announce(&json!({ "told": "same", "round": round, "hello": hello, "seconds": self.now() }), &text);
             }
             return;
         }
         let was = self.now();
+        let mut server = server;
+        let mut left_out = BTreeSet::new();
+        let story = self.past.plays.as_ref().map(|name| (name, Story::of(&mut server, name)));
+        let story = match story {
+            Some((name, Err(_))) => {
+                left_out.insert(format!("scenario {name}"));
+                self.past.plays = None;
+                Story::default()
+            }
+            Some((_, Ok(story))) => story,
+            None => Story::default(),
+        };
         let due = self.past.times().chain([was]).collect();
         // By steps it takes the time that it takes, and is the same each time.
         let hurries = (!self.steps).then(Instant::now);
-        let ((heard, left_out), told) = (Default::default(), Instant::now());
-        self.next = Some(Next { round, server, was, due, deed: 0, hurries, told, heard, left_out });
+        let (heard, told) = (Heard::default(), Instant::now());
+        self.next = Some(Next { round, server, was, due, deed: 0, hurries, told, heard, left_out, story });
     }
 
     /// The new device gets what the old one got, at the same times, as fast as it goes.
@@ -452,6 +537,15 @@ impl Wire<'_> {
         self.server = Some(next.server);
         self.round = next.round;
         self.past.forget_kept();
+        let now = self.now();
+        self.story = next.story;
+        self.story.stands_at(now);
+        // What the scenario has turned until now stands so, unless somebody has turned it since.
+        for t in &self.story.turns[..self.story.done] {
+            if !self.past.has_turned(&t.name, t.at) {
+                self.past.world.turn(&t.name, t.value);
+            }
+        }
         let mut heard = next.heard;
         heard.shorten();
         let now = self.now();
@@ -461,6 +555,7 @@ impl Wire<'_> {
         let hello = self.server.as_ref().map(|s| s.hello());
         let mut event = json!({ "told": "new", "round": next.round, "hello": hello, "seconds": now, "was": was, "took": took });
         event["left_out"] = json!(next.left_out);
+        self.stands(&mut event);
         event["heard"] = json!(self.server.as_ref().map(|s| s.said(&heard.text)));
         event["log"] = json!(heard.log);
         let mut text = match first {
@@ -484,7 +579,7 @@ impl Wire<'_> {
     fn settles(&mut self, was: f64) {
         let now = self.now();
         let wall = Instant::now();
-        self.apart = self.begun.elapsed().as_secs_f64() - now;
+        self.apart = self.wall() - now;
         self.paced = (wall, now);
         // Nobody could say anything meanwhile.
         self.commands.iter_mut().for_each(|(_, at)| *at = wall);
@@ -519,12 +614,22 @@ impl Wire<'_> {
         let mut hello = self.server.as_ref().map_or_else(nothing, |s| s.hello());
         hello["clock"] = json!(if self.steps { "steps" } else { "wall" });
         hello["commands"] = json!(self.commands.map(|(who, _)| who));
+        hello["rate"] = json!(if self.steps { None } else { Some(self.rate) });
+        hello["can"] = json!(if self.steps { &["play"][..] } else { &["play", "rate"] });
+        self.stands(&mut hello);
         hello["seconds"] = json!(self.now());
         hello["round"] = json!(self.round);
         hello["stale"] = json!(self.round != self.saved.0);
         hello["check"] = self.check.clone();
         hello["page"] = json!(self.drawn.as_ref().map(|(round, _)| round));
         hello
+    }
+
+    /// What has been done to the device and still is, and which scenario it plays until when.
+    fn stands(&self, message: &mut Value) {
+        message["world"] = json!(self.past.world);
+        message["plays"] =
+            json!(self.past.plays.as_ref().filter(|_| !self.story.over).map(|name| json!({ "scenario": name, "until": self.story.lasts })));
     }
 
     fn meets(&mut self, event: Event) {
@@ -583,7 +688,22 @@ impl Wire<'_> {
         self.tell(event);
     }
 
+    /// What has been done to the device, to all who listen.
+    fn tells_deeds(&mut self) {
+        let now = self.now();
+        for (who, (world, place)) in std::mem::take(&mut self.did) {
+            let mut line = json!(world);
+            line.as_object_mut().into_iter().for_each(|all| all.retain(|_, x| x.as_object().is_some_and(|x| !x.is_empty())));
+            if !place.is_empty() {
+                line["place"] = json!(place);
+            }
+            (line["told"], line["who"], line["seconds"]) = (json!("did"), json!(who), json!(now));
+            self.tell(&line);
+        }
+    }
+
     fn news(&mut self) {
+        self.tells_deeds();
         let fresh = std::mem::take(&mut self.fresh);
         let Some(server) = self.server.as_ref().filter(|_| !fresh.text.is_empty() || !fresh.log.is_empty()) else { return };
         let mut line = json!({ "told": "heard", "seconds": server.session.now(), "heard": server.said(&fresh.text) });
@@ -636,6 +756,10 @@ impl Wire<'_> {
     fn over(&mut self, who: u64, w: &Waits) -> Result<Value, Diag> {
         let now = self.now();
         self.active(who);
+        // By steps the lines are the same each time, however fast they are made.
+        if self.steps {
+            self.tells_deeds();
+        }
         let Some(c) = self.clients.get_mut(&who) else { return Ok(Value::Null) };
         let heard = c.heard.replace(Heard::default()).unwrap_or_default();
         let lost = std::mem::take(&mut c.lost);
@@ -664,7 +788,10 @@ impl Wire<'_> {
         if request["do"].as_str().is_some_and(|x| MORE.contains(&x)) {
             return self.more(who, serde_json::from_value(request).map_err(read)?).map(Some);
         }
-        let request: Request = serde_json::from_value(request).map_err(read)?;
+        let mut request: Request = serde_json::from_value(request).map_err(read)?;
+        if let Request::Go { to } = &request {
+            request = self.device()?.goes(to)?;
+        }
         let now = self.now();
         match &request {
             Request::Step { seconds, send, set, volts } => {
@@ -674,16 +801,16 @@ impl Wire<'_> {
                     self.commanding(who)?;
                 }
                 self.device()?.does(&ready)?;
-                self.past.add(now, &request);
+                self.done(who, now, &request);
                 self.waits(who, id, *seconds, ready);
                 Ok(None)
             }
             Request::Touch { .. } => {
                 let answer = self.device()?.answer(request.clone())?;
-                self.past.add(now, &request);
+                self.done(who, now, &request);
                 Ok(Some(answer))
             }
-            Request::Keep | Request::Back { .. } | Request::Vary { .. } | Request::Counts => {
+            Request::Go { .. } | Request::Keep | Request::Back { .. } | Request::Vary { .. } | Request::Counts => {
                 self.device()?;
                 self.commanding(who)?;
                 let answer = self.device()?.answer(request.clone())?;
@@ -691,6 +818,8 @@ impl Wire<'_> {
                     Request::Keep => self.past.keep(),
                     Request::Back { to } => {
                         self.past.back(to);
+                        let there = self.now();
+                        self.story.stands_at(there);
                         self.back(now);
                     }
                     _ => {}
@@ -698,6 +827,18 @@ impl Wire<'_> {
                 Ok(Some(answer))
             }
         }
+    }
+
+    /// Remembers what somebody has done, for the next device and for whoever listens.
+    fn done(&mut self, who: u64, now: f64, request: &Request) {
+        self.past.add(now, request);
+        let (world, places) = self.did.entry(Some(who)).or_default();
+        world.add(request);
+        if let Request::Touch { place, .. } = request {
+            places.extend(place.clone());
+        }
+        // Whoever only lets time pass has done nothing.
+        self.did.retain(|_, (world, places)| !world.is_empty() || !places.is_empty());
     }
 
     /// By steps so long from now. By the clock so long after its last answer: who thinks for a while gets the next one sooner,
@@ -714,8 +855,11 @@ impl Wire<'_> {
     fn back(&mut self, was: f64) {
         self.settles(was);
         self.fresh = Heard::default();
+        self.did.clear();
         self.clients.values_mut().filter(|c| c.heard.is_some()).for_each(|c| c.heard = Some(Heard::default()));
-        self.tell(&json!({ "told": "back", "seconds": self.now() }));
+        let mut line = json!({ "told": "back", "seconds": self.now() });
+        self.stands(&mut line);
+        self.tell(&line);
     }
 
     fn commanding(&mut self, who: u64) -> Result<(), Diag> {
@@ -759,8 +903,37 @@ impl Wire<'_> {
                 self.commanding(who)?;
                 let was = self.now();
                 self.device()?.begin_anew()?;
-                self.past = Past::default();
+                (self.past, self.story) = (Past::default(), Story::default());
                 self.back(was);
+            }
+            More::Play { scenario } => {
+                self.device()?;
+                self.commanding(who)?;
+                let was = self.now();
+                self.story = match &scenario {
+                    Some(name) => Story::of(self.device()?, name)?,
+                    None => {
+                        self.device()?.begin_anew()?;
+                        Story::default()
+                    }
+                };
+                self.past = Past::of(scenario);
+                self.back(was);
+            }
+            More::Rate { rate } => {
+                if self.steps {
+                    return Err(wrong("there is no clock here", "by steps time goes on as far as the one who commands says"));
+                }
+                if !(0.0..=FASTEST).contains(&rate) {
+                    let help = format!("from 0, which halts it, to {FASTEST}; what is too fast for this computer is as fast as it can");
+                    return Err(wrong(format!("a rate of {rate}"), &help));
+                }
+                self.commanding(who)?;
+                let now = self.now();
+                self.rate = rate;
+                self.apart = self.wall() - now;
+                self.paced = (Instant::now(), now);
+                self.tell(&json!({ "told": "rate", "rate": rate, "who": who, "seconds": now }));
             }
         }
         Ok(json!({ "seconds": self.now(), "commands": self.commands.map(|(who, _)| who) }))
@@ -851,7 +1024,7 @@ impl Next {
             if let Some(began) = self.hurries.filter(|began| began.elapsed() > TRIES) {
                 self.hurries = None;
                 let left = (REDOES - TRIES).as_secs_f64() * now / began.elapsed().as_secs_f64();
-                match within(now, self.due.make_contiguous(), left) {
+                match within_after(self.story.lasts, now, self.due.make_contiguous(), left) {
                     Some(due) => self.due = due.into(),
                     None => hopeless = true,
                 }
