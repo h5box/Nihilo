@@ -56,6 +56,9 @@ pub struct Alone {
     /// Macros of the unit that are taken from the watched machine.
     #[serde(default)]
     pub carries: Vec<String>,
+    /// The stimulus that takes the K of its motor above the air when the seconds begin, as `iron` of `motor/brushless`. Without it it begins cold.
+    #[serde(default)]
+    pub warm: Option<String>,
     /// Degrees that it may be from where the watched joint was.
     pub follows: f64,
 }

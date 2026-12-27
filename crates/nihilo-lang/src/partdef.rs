@@ -488,12 +488,13 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                     .at(&n.head.span)
                     .help("leave one of the two words out"));
                 }
-                if instrument && def.class != PartClass::Harness {
+                let aside = a.eat("aside");
+                if instrument && def.class != PartClass::Harness && !(def.off_board && aside) {
                     let text =
                         "`instrument` is for what an instrument of the harness is told: the attacks leave it as the scenarios have it";
-                    return Err(Diag::error("E021", text).at(&n.head.span).help("say `class harness` before it, or leave the word out"));
+                    let help = "say `class harness` before it, or `instrument aside` of an `off-board` part that a test finds in some state, or leave the word out";
+                    return Err(Diag::error("E021", text).at(&n.head.span).help(help));
                 }
-                let aside = a.eat("aside");
                 if a.peek().is_none() {
                     return Err(lacks("words that say what it means"));
                 }
@@ -2851,6 +2852,11 @@ mod tests {
         let (host, _) = template(r#"part Host { class harness; pin 1 A passive; stimulus open 1 0..1 passing "its program runs" }"#, &[]);
         assert!(host.def.stimuli[0].passing);
         assert_eq!(read(r#"lux 0 0..1 instrument "a lamp""#).unwrap_err().code, "E021");
+        // Not for what sits on the board, whatever else it says; but a motor may be warm when a test begins.
+        assert_eq!(read(r#"lux 0 0..1 instrument aside "a lamp""#).unwrap_err().code, "E021");
+        let motor = r#"part Motor { class motor; off-board; pin 1 A passive; stimulus iron 0 0..9 instrument aside "how warm" }"#;
+        assert!(template(motor, &[]).0.def.stimuli[0].instrument);
+        assert_eq!(template(&motor.replace("aside ", ""), &[]).1.0[0].code, "E021");
         let both = r#"part Host { class harness; pin 1 A passive; stimulus open 1 0..1 passing differs "its program runs" }"#;
         assert_eq!(template(both, &[]).1.0[0].code, "E021");
         let (load, _) =

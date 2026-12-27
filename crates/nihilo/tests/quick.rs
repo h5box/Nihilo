@@ -137,3 +137,57 @@ fn an_arm_that_is_too_weak_fails_by_its_full_joint() {
     // Its hub knows nothing of 2.8 rad/s, and leads the wrist as slowly as ever.
     assert!(mentions(&wrong, "S048", "hub leads nod") || mentions(&wrong, "S048", "hub leads roll"), "{wrong:#}");
 }
+
+/// Two kilograms and a half at the end of an arm, held for five minutes. The motor gets so warm that it may give less, the arm sinks, and that is
+/// the second to be judged. There 6.5 Nm pull at it. The gear holds a part of what goes down, as its efficiency backwards is 2 - 1 / 0.78, so that
+/// the motor has to give 4.7 Nm. Cold it gives 8 and passes. With a winding of 47 K above the air firmware and motor agree on less, and the arm sinks.
+#[test]
+fn a_joint_that_has_warmed_up_is_judged_warm() {
+    let dir = Dir::new("quick-warm");
+    let joint = copied(&dir, "joint24");
+    let holds = joint.parent().unwrap().join("holds");
+    std::fs::create_dir_all(holds.join("hw")).unwrap();
+    std::fs::write(holds.join("nihilo.toml"), "[machine]\nname = \"holds\"\nversion = \"0.1.0\"\n").unwrap();
+    let kind = "numbers = \"../joint24/watched.json\"\nkp = 120\nkd = 3\nspeed = 1\nacceleration = 6\njerk = 80\nweight = true\n";
+    let motor = "motor = { ratio = 15, rotor = 5.6e-5, efficiency = 0.78 }\n";
+    std::fs::write(holds.join("joints.toml"), format!("every = 0.002\n\n[kinds.arm]\n{kind}{motor}\n[joints]\narm = \"arm\"\n")).unwrap();
+    let source = "machine Holds {
+    brief \"An arm that holds something for minutes\"
+    link stand { box 100mm x 100mm x 400mm; mass 20kg }
+    link rod { cylinder 40mm x 60mm at 0mm 0mm 300mm; mass 2.4kg }
+    joint arm from stand to rod { hinge y; at 0mm 0mm 500mm; range -150deg..150deg; safe damp; speed 4rad/s; torque 10Nm }
+}
+
+scenario holds for 302s {
+    at 1s go arm 90deg
+    at 300s go arm 80deg
+    expect angle arm 88deg..92deg from 4s to 200s
+    expect angle arm 100deg.. from 299s
+}
+";
+    std::fs::write(holds.join("hw/main.nhl"), source).unwrap();
+    let hottest = |v: &Value| -> Value {
+        let all = v["result"]["runs"][0]["quick"]["judged_in_full"].as_array().unwrap();
+        all.iter().find(|j| j["pressed_by"] == "state").unwrap_or_else(|| panic!("{v:#}")).clone()
+    };
+    let gives = |its: &Value| -> f64 {
+        let log = std::fs::read_to_string(holds.join(its["run"].as_str().unwrap()).join("bench/hub.txt")).unwrap();
+        byte_pair(log.lines().rfind(|l| l.starts_with("181##1")).unwrap().strip_prefix("181##1").unwrap(), 8).abs()
+    };
+    let warm = nihilo(&holds, &["sim"]);
+    let its = hottest(&warm);
+    assert!(warm["result"]["runs"][0]["checks"].as_array().unwrap().iter().all(|c| c["passed"] == true), "{warm:#}");
+    assert!(warm["ok"] == false && its["passed"] == false && number(&its["from"]) > 250.0, "{warm:#}");
+    assert!(mentions(&warm, "S048", "arm in full: it goes"), "{warm:#}");
+    // docs/JOINT.md: from 65 C on less, at 80 C nothing. 25 + 47 C leave 8 / 15 of 8.2 Nm.
+    assert!((gives(&its) - 4.4).abs() < 0.4, "{} Nm", gives(&its));
+    let numbers = joint.join("watched.json");
+    let told = std::fs::read_to_string(&numbers).unwrap();
+    let cold = told.replace("\"warm\": \"j/m.iron\",", "");
+    assert_ne!(told, cold);
+    std::fs::write(&numbers, cold).unwrap();
+    let cold = nihilo(&holds, &["sim"]);
+    let its = hottest(&cold);
+    assert!(cold["ok"] == true && its["passed"] == true && number(&its["radians"]) < 1f64.to_radians(), "{cold:#}");
+    assert!((gives(&its) - 8.0).abs() < 0.1, "{} Nm", gives(&its));
+}

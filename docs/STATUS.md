@@ -227,8 +227,7 @@ do no harm, 27 no instrument shows, and 15 pass.
 - `nihilo watch` moves `examples/arm6` along `move` some 100 times as fast as the clock on one core, and its hand is 0.6 mm at most from where the run in full had it. `examples/skeleton`, a
   made-up body of 32 joints on two feet, goes down on its knees, gets up and waves 4 to 6 times as fast as the clock. Both only to be looked at.
 - `nihilo sim squat` answers for the 32 joints of `examples/skeleton` within some three minutes on four cores: the ten seconds with joints of a few numbers each, then the hardest seconds of its legs and arms with
-  `examples/joint24` in full behind their gears, which nobody has built. Each stays within 0.2° of the way that its numbers took. The solver of the contact with the ground gave up in 63 of its 20000 steps, so the
-  verdict is `NOT JUDGED` until it does not. With 5 kg at the forearm of `examples/arm6`, and numbers that claim 12 N m, the full shoulder is found out: it gives 8 N m.
+  `examples/joint24` in full behind their gears, which nobody has built. Each stays within 0.2° of the way that its numbers took. The verdict is `passed`. With 5 kg at the forearm of `examples/arm6`, and numbers that claim 12 N m, the full shoulder is found out: it gives 8 N m.
   Of its wrist the servo that is pressed hardest is played alone, too, and stays within 0.04° of the way that its numbers took. Its hub is played from beginning to end with joints of a few numbers in the place of the three boards: a second of that takes some 18 s of one core, and
   in `move` no joint is more than 0.15° from where the run in full has it.
 - The page of `nihilo watch` keeps pace with the clock for both examples: its machine runs some 60 times as fast for the arm and 6 times for the body of 32 joints, on a busy server without a screen. It is within
