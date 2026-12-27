@@ -1,0 +1,9 @@
+- Sourced from LCSC C122552 (genuine Infineon Rev. 2.1, 2014-02-20; not the Tokmas clone). A newer Rev. 2.3 (2019-07-22) is on infineon.com/mouser.lt (inaccessible/WAF).
+- p2 prints Type / Ordering Code as IPT007N06N without the ATMA1 packing suffix and gives no reel quantity or separate ambient rating.
+- Table 2 (p4) omits VDS; volts=60V is taken from V(BR)DSS in Table 4 (p5) and VDS in Table 1 (p2).
+- Misprint in Table 2 (p4): the 52 A ID line prints "TC=25°C, RthJA=40 K/W" (TC is a typo for TA); used as ambient amps=52A.
+- Ptot (375 W, p4) is specified only at TC=25°C, so watts is `-`. Thermal table gives RthJA=62 K/W min footprint and 40 K/W on 6 cm2 copper (largest area used).
+- No hot RDS(on) table row exists (only Diagram 9 curve, p9); Qg(sync) is 192 typ / 255 max nC at VDS=0.1V (Table 6, p5).
+- No gate protection diode is shown or mentioned, so gate_diode=no; no recommended land pattern is given.
+- PG-HSOF-8-1 (p11, Z8B00169619 rev 02): lead_length uses full underside contact L (1.60..2.10 mm; overhang L2=0.60, notch L4=1.00..1.30); lead_width uses b (0.70..0.90; stepped tip b2=0.42..0.50).
+- Exposed drain pad (EP) uses H1 (6.55..6.75 mm; with mold flash H2=7.15) and E4 (8.50 mm; top neck E1=7.50, outer wings E5=9.46); top tab overhang L1=0.70, width b1=9.70..9.90.
