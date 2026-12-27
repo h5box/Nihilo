@@ -575,6 +575,15 @@ class Tables(unittest.TestCase):
             with self.subTest(new), Changed("oscillator/CLOCK25", "values.csv", old, new) as home, self.assertRaises(why):
                 written(home)
 
+    def test_a_switch_whose_gate_has_a_supply_of_its_own(self):
+        files = written(os.path.join(EXAMPLES, "load-switch/BIAS6"))
+        # 50 uA, less the half of 2 uA at the most that it takes while it is off; its current is judged at the supply of the model.
+        for word in ("VIN power-in operating 0.8V..5.5V", "VBIAS power-in draws 75uA operating 2.5V..5.5V", "GND RUN volts 6.6V", "en_volts 2.38V", "supply VIN on 0.5V", "ldo own VBIAS RUN"):
+            self.assertIn(word, files["package.nhl"])
+        self.assertIn("set q11.volts 0V", files["test/main.nhl"])
+        with Changed("load-switch/BIAS6", "limits.csv", "VBIAS,2.5V,5.5V", "VBIAS,-,5.5V") as home, self.assertRaises(Missing):
+            written(home)
+
     def test_an_order_number_is_written_as_its_maker_writes_it(self):
         """The tables have `_` for a blank, and some numbers have a real one: the shop's list says which it is."""
         with Changed("switch/KEY4", "source.csv", "KEY4-160", "KEY4_160_LFS") as home:
