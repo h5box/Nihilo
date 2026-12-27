@@ -1,0 +1,196 @@
+// A hand-held blower: a wheel of 52 mm on a motor 2306 in a short tube, three cells and a slim board in the handle below it.
+// The pieces come from plan/blower/make.py; all of them are drawn where they stand in the machine: x to the right, y the way the
+// air goes, z up, 0 in the middle of the foot. The axis of the tube is at z = 137 mm.
+
+// ---------------------------------------------------------------------------------------------------------- what is printed
+
+solid Shell {
+    brief "shell"
+    file "skins/shell.stl" in mm; material "PETG"; made printed; color "#f4efe4"; thin file 0.8mm
+    hole foot 2.04mm from back z at -11.41mm 5.79mm 6.4mm, 11.41mm 5.79mm 6.4mm depth 9.2mm
+}
+solid Lip { brief "ring of the outlet"; file "skins/lip.stl" in mm; material "PETG"; made printed; color "#3a3d42"; thin file 0.8mm }
+solid Ring { brief "ring of the button"; file "skins/ring.stl" in mm; material "PETG"; made printed; color "#3a3d42"; thin file 0.8mm }
+solid Button { brief "button"; file "skins/button.stl" in mm; material "PETG"; made printed; color "#f08a1c"; thin file 0.8mm }
+solid Strip { brief "strip for the lights"; file "skins/strip.stl" in mm; material "PETG"; made printed; color "#3a3d42"; thin file 0.5mm }
+solid Lights { brief "clear rods for the lights"; file "skins/lights.stl" in mm; material "PETG"; made printed; color "#f2f4f4"; thin file 0.8mm }
+
+solid Guard { brief "guard of the inlet"; file "skins/guard.stl" in mm; material "PETG"; made printed; color "#3a3d42"; thin file 0.6mm }
+solid Core { brief "middle of the guard"; file "skins/core.stl" in mm; material "PETG"; made printed; color "#f08a1c"; thin file 0.8mm }
+
+solid Spinner { brief "bow of the wheel"; file "skins/spinner.stl" in mm; material "ASA"; made printed; color "#f4efe4"; thin file 0.8mm }
+solid Impeller { brief "wheel with thirteen blades"; file "skins/impeller.stl" in mm; material "ASA"; made printed; color "#3a3d42"; thin file 0.5mm }
+
+// What the motor blows warm is of ASA: the base of the motor may be hotter than PETG bears (nobody has measured it).
+solid Stator {
+    brief "stator: tube, eleven vanes and hub"
+    file "skins/stator.stl" in mm; material "ASA"; made printed; color "#e9e2d4"; thin file 0.7mm
+    hole motor 3.3mm from y at -5.657mm 10.2mm 131.343mm, 5.657mm 10.2mm 131.343mm, 5.657mm 10.2mm 142.657mm, -5.657mm 10.2mm 142.657mm depth 2.2mm
+    hole board 1.7mm from y at -11.8mm 15.6mm 137mm, 11.8mm 15.6mm 137mm, 0mm 15.6mm 146.6mm depth 4.4mm
+}
+solid Tail { brief "cone behind the hub"; file "skins/tail.stl" in mm; material "ASA"; made printed; color "#f08a1c"; thin file 0.7mm }
+
+solid Tray { brief "tray for cells and board"; file "skins/tray.stl" in mm; material "PETG"; made printed; color "#3a3d42"; thin file 0.7mm }
+solid Foot {
+    brief "foot"
+    file "skins/foot.stl" in mm; material "PETG"; made printed; color "#f08a1c"; thin file 0.8mm
+    hole screws 2.8mm from back z at -11.41mm 5.79mm 0mm, 11.41mm 5.79mm 0mm depth 4.1mm cone 5mm
+}
+
+// ----------------------------------------------------------------------------------------------------------- what is bought
+
+// The motor: iFlight XING2 2306, 2555 rpm/V. The maker gives 29.97 x 18.7 mm, a shaft M5 that stands out 13.5 mm, four M3 on 16 mm and
+// 32.5 g with its wires. All else about its form is a guess. It is sold in one piece; three solids stand for it because a part of it turns.
+// What the bell weighs is counted with the base: the motor of `drive` brings the inertia of its bell, and nothing may count twice.
+solid Bell { brief "bell of the motor with its shaft"; bought "motor iFlight XING2 2306, 2555 rpm/V: its bell" 0.01g; file "skins/bell.stl" in mm; color "#8d9096" }
+solid Windings { brief "windings of the motor"; bought "motor iFlight XING2 2306, 2555 rpm/V: its windings" 10g; file "skins/windings.stl" in mm; color "#b5703a" }
+solid Base {
+    brief "base of the motor"
+    bought "motor iFlight XING2 2306, 2555 rpm/V: its base" 22.49g
+    file "skins/base.stl" in mm; color "#4a4d52"
+    hole threads 2.5mm from y at -5.657mm 8mm 131.343mm, 5.657mm 8mm 131.343mm, 5.657mm 8mm 142.657mm, -5.657mm 8mm 142.657mm depth 3mm
+}
+solid Nut { brief "nut M5"; bought "nut M5 with a ring of nylon, DIN 985" 1.2g; file "skins/nut.stl" in mm; color "#b8bcc0" }
+solid Cell { brief "cell 18650"; bought "Molicel INR-18650-P30B" 47g; cylinder can 18.6mm x 65.2mm; color "#2f6f4f" }
+// The can of a cell is its minus, and the legs of the socket stand out right behind it.
+solid Sheet { brief "insulating sheet"; bought "ITW Formex GK-10BK, polypropylene, 0.25 mm, 17.6 x 69 mm" 0.3g; box sheet 17.6mm x 0.25mm x 69mm; color "#2b2b2b" }
+
+// Stand in for the two boards: as large as those, with the room that their parts take.
+solid MotorBoard {
+    brief "motor board"
+    bought "motor board" 5g // an estimate
+    color "#1a1c1f"
+    plate board 1.6mm along y { circle 4.8mm at -11.8mm 0mm; circle 4.8mm at 11.8mm 0mm; circle 4.8mm at 0mm 9.6mm; circle 4.8mm at -7mm -9.6mm; circle 4.8mm at 7mm -9.6mm }
+    hole screws 2.2mm in board.top through at -11.8mm 0mm, 11.8mm 0mm, 0mm 9.6mm
+    box capacitors 15.6mm x 2.5mm x 6mm at 0mm -1.25mm -9.5mm
+}
+solid SlimBoard {
+    brief "board of the handle"
+    bought "board of the handle" 6g // an estimate
+    color "#1a1c1f"
+    plate board 1mm along y { circle 6mm at -7mm 3mm; circle 6mm at 7mm 3mm; circle 6mm at 7mm 99mm; circle 6mm at -7mm 99mm }
+    box parts 17.8mm x 1.5mm x 96.5mm at 0mm -0.75mm 1mm
+    box socket 9mm x 3.2mm x 7.3mm at 0mm -1.6mm -0.5mm
+    box coil 7mm x 3mm x 8mm at 0mm -1.5mm 11mm
+    box clamp 4mm x 2.7mm x 7mm at 6.8mm -1.35mm 56mm
+}
+
+// ----------------------------------------------------------------------------------------------------- how hands put it together
+
+assembly ButtonReady {
+    brief "Button in its ring"
+    put Ring
+    put Button from y tilted pressed
+    do "No glue on the button: it stays loose, for it has to move by half a millimetre." at Button
+}
+assembly LightsReady {
+    brief "Strip with its lights"
+    put Strip
+    put Lights from y glued
+}
+assembly GuardReady {
+    brief "Guard"
+    put Guard
+    put Core from back y glued
+}
+assembly ShellReady {
+    brief "Shell with ring, button and lights"
+    put Shell
+    put Lip from y glued
+    put ButtonReady as button from back y tilted glued
+    do "Glue on the outer ring only, a thin line of it. Then press the button: it has to go in and come back out by itself when you turn the shell over." at button
+    put LightsReady as lights from back y tilted glued
+}
+assembly Motor {
+    brief "Motor"
+    put Base
+    put Windings from back y glued
+    put Bell from back y pressed
+    do "The motor is sold in one piece, there is nothing to put together here." at Base
+}
+assembly StatorReady {
+    brief "Stator with motor, board and wheel"
+    put Stator
+    put Motor as motor from back y
+    screws seat "M3" 5mm button in Stator.motor
+    do "Lead the three wires of the motor through the wide window of the hub to the other side, and cut them to 25 mm." at motor.Base
+    do "The motor board gets its program and all its wires before it goes in: the three of the motor, no matter in which order, and the seven to the handle, two of 0.75 mm2, 150 mm long, and five thin ones of 160 mm. Lead those seven through the hollow vane, which is the thickest one, and out of the tube." at Stator
+    put MotorBoard at 0mm 15.6mm 137mm from y
+    screws board "M2" 5mm in MotorBoard.screws
+    put Impeller from back y
+    put Nut from back y pressed
+    do "Hold the bell with a cloth and turn the nut tight with a key of 8 mm. The wheel turns so that the nut tightens itself." at Nut
+    put Spinner from back y pressed
+}
+assembly Pack {
+    brief "Pack of three cells"
+    put Cell as left at -9.45mm -6.26mm 0mm
+    put Cell as right at 9.45mm -6.26mm 0mm glued
+    put Cell as front at 0mm 10.11mm 0mm glued
+    do "Seen from the side of the two cells that stand beside each other: the left one has its plus below, the right one its plus above, the third one its plus below. A ring of paper goes on each plus first." at left right front
+    do "Have strips of nickel welded on, 0.15 mm thick and 8 mm wide; nobody solders on a cell. Above, one strip joins the left cell with the right one, below, one joins the right cell with the third one. The other two ends stay apart: the third cell has the minus of the pack above, the left one its plus below." at left right front
+    do "Solder the wires to the strips and tape their free ends, each for itself. From below, plus and the thin wire T1 come up in the groove between the two cells; minus and the thin wire T2 are above already. The thermistor lies in the same groove, halfway up." at left right
+}
+assembly BoardReady {
+    brief "Board of the handle with its sheet"
+    put SlimBoard
+    do "Its program goes in first, while it lies alone." at SlimBoard
+    put Sheet at 0mm 1.425mm 0.4mm from y glued
+}
+assembly TrayReady {
+    brief "Tray with cells and board"
+    put Tray
+    put Pack as pack at 0mm 0mm 5.8mm from y tilted pressed
+    do "A strip of thin foam between the upper ends of the cells and the tray keeps them from rattling." at pack.left pack.right
+    put BoardReady as board at 0mm -17.9mm 2mm from back z pressed
+}
+assembly Whole {
+    brief "The whole blower"
+    put ShellReady as shell
+    do "Lead the seven wires of the stator down through the neck and out of the handle, and pull them after it while the stator goes in. The notch at its outlet end takes the tooth in the shell." at shell.Shell
+    put StatorReady as stator from back y
+    put GuardReady as guard from back y tilted pressed
+    do "Put it in turned by 30 degrees against the clock, then turn it with the clock until it clicks. A wire of 1.5 mm through the small hole in its rim lets it go again." at guard
+    do "Now the tray lies below the open handle. All wires come to the board from the side of the cells and are soldered outside, each into the hole with its name: first the seven from the motor board, then the thermistor into NTC, BAT-, T1 and T2, and BAT+ last of all. Cut every joint to 1 mm: those at the upper end pass below the button." at stator.Stator
+    do "Press the switch on the board: it tests its wires for a second and shows how full the cells are, and then the fan starts. The air has to come out in front. If it comes out behind, take BAT+ off, take the stator out again, and let two of the three wires of the motor change places." at stator.Stator
+    put Tail from y pressed
+    put TrayReady as tray from back z
+    do "Fold the wires above the cells while the tray goes in, none of them in front of the button." at tray.Tray
+    put Foot from back z
+    screws foot "M2.5" 12mm tapping in Foot.screws
+}
+
+// ------------------------------------------------------------------------------------------- what stands still, and what turns
+
+assembly Still {
+    put ShellReady as shell
+    put Stator from back y
+    put Base from back y
+    put Windings from back y glued
+    put MotorBoard at 0mm 15.6mm 137mm from y glued
+    put Tail from y pressed
+    put GuardReady as guard from back y tilted pressed
+    put TrayReady as tray from back z
+    put Foot from back z glued
+}
+// In the axes of its link, whose origin lies on the axis of the tube.
+assembly Turning {
+    put Impeller at 0mm 0mm -137mm
+    put Bell at 0mm 0mm -137mm from y pressed
+    put Nut at 0mm 0mm -137mm from back y pressed
+    put Spinner at 0mm 0mm -137mm from back y pressed
+}
+
+machine Blower {
+    brief "A hand-held blower"
+    body Whole
+    link handle { body Still; mass 315g; centre 0mm 0.91mm 75.67mm; inertia 0.000876kgm2 0.000863kgm2 0.000118kgm2 0kgm2 0kgm2 -0.0000595kgm2 }
+    link wheel { body Turning; mass 8.4g; centre 0mm -11.4mm 0mm; inertia 0.00000122kgm2 0.00000178kgm2 0.00000122kgm2 0kgm2 0kgm2 0kgm2 }
+    joint spin from handle to wheel {
+        hinge y
+        at 0mm 0mm 137mm
+        endless
+        speed 30000rpm; torque 0.1Nm
+    }
+    limits { ambient 0C..40C; quantity 1 }
+}
