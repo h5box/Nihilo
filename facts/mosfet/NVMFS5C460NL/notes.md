@@ -1,5 +1,5 @@
 - All 7 `DFN5` (`CASE 488AA`) orderable numbers on p.5 are listed (`NVMFS5C460NLAFT1G` first); `WF` variants have wettable flanks, with no electrical differences tabulated.
-- `source.csv` `ambient` uses `TJ, Tstg` `-55C..175C` (p.1); ordering table (p.5) gives no `Op Temp`.
+- `source.csv` `ambient` is `-`: ordering table (p.5) gives no `Op Temp` and there are no recommended conditions (p.1 `MAXIMUM RATINGS` gives `TJ, Tstg` `-55C..175C`).
 - `pins.csv` uses `CASE 488AA` Style 1 (p.6): `1-3 S`, `4 G`, `EP D` (labeled Pin 5 on p.6; p.1 schematic shows `D (5,6)`).
 - `amps` (`21A`), `watts` (`3.6W`), and `theta-ja` (`42C/W`, Note 2: `650 mm2`, 2 oz Cu) are `TA=25 C` steady-state; `case_amps` (`78A`), `PD=50W`, and `theta_jc` (`3.0C/W`) are `TC=25 C`.
 - `CHARGES, CAPACITANCES & GATE RESISTANCE` (p.2) omits any `RG` row (`gate_ohms=-`).

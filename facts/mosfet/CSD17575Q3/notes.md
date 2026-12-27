@@ -4,4 +4,4 @@ SLPS489A (June 2014, rev August 2014) has an appended TI Package Option Addendum
 `values.csv` `case_amps` (182A) and `case_amps_package` (60A) are single `VALUE` rows in p1 AMR table, placed in `most`.
 `values.csv` `on_ohms_hot`: no table row above 100C (only Fig. 7/8 curves on p5-6), so `-`.
 `values.csv` `gate_diode`: `no` (p1 schematic shows no gate diode); p7 has only TI's generic "limited built-in ESD protection" caution boilerplate.
-`case.csv` (`VSON-CLIP-8`): p9 merges pads 5-8 into the drain pad (1.900 body + 0.410 fingers; total 2.310 unprinted); `land_below_along` is `-` because only half-width 1.225 is printed. `pads=9` counts 8 perimeter pins + EP.
+`case.csv` (`VSON-CLIP-8`): `pads=9` counts 8 perimeter pins + EP. On p9 (sec. 7.2, top view), pads 5-8 merge with EP into a single notched drain copper plane (2.450x1.900 body + four 0.500x0.410 fingers; total 3.500 overall), not equal rows of 0.500x0.630 pads, so the land pattern is in `lands.csv` (9 touching rectangles, origin at pad 1 center) and `case.csv` `land_*` are `-`.
