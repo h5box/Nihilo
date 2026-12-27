@@ -12,7 +12,8 @@ export function follow() {
   const here = location.href.replace(/[?#].*$/, "");
   if (!SERVED.test(here)) return;
   const wire = new WebSocket(here.replace(/^http/, "ws") + "wire");
-  let count = 0, turn = Promise.resolve();
+  /** `newest`: the last change that was told of. */
+  let count = 0, newest = 0, turn = Promise.resolve();
   const waiting = new Map();
   const ask = (request) => new Promise((done) => { waiting.set(++count, done), wire.send(JSON.stringify({ ...request, id: count })); });
 
@@ -36,10 +37,12 @@ export function follow() {
   const next = (f) => (turn = turn.then(f).catch((e) => console.error(e)));
   const complains = ({ diagnostics }) => found.set(diagnostics.filter((d) => d.severity !== "note"));
   const HEARS = {
-    changed: () => now.stale.set(true),
+    changed: ({ round }) => { newest = round, now.stale.set(true); },
     check: complains,
     failed: complains,
-    page: ({ has, lacks }) => next(() => fetches(has)).then(() => lacks.includes("layout") || lacks.includes("own") || now.stale.set(false)),
+    // Putting one in its place takes a while. If something has been saved meanwhile, that one is old, too.
+    page: ({ round, has, lacks }) =>
+      next(() => fetches(has)).then(() => round < newest || lacks.includes("layout") || lacks.includes("own") || now.stale.set(false)),
   };
   wire.onopen = () => ask({ do: "listen" });
   wire.onmessage = ({ data }) => {
