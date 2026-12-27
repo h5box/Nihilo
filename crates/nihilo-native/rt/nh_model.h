@@ -247,6 +247,11 @@ void nh_pull(nh_part *p, int pin, nh_out pull);
 /* Logic level at the input cell, and the true voltage against ground. */
 bool nh_level(nh_part *p, int pin);
 double nh_volts(nh_part *p, int pin);
+/* For a model that looks at a voltage again and again, though it is far from where anything would happen: asks for a
+ * wake() when this pin has moved by so many V from where it is now. That wake() ends what was asked for all pins of the
+ * part; one that nh_wake_at() has asked for does not. False: the circuit cannot tell, as the one of a whole board never
+ * does, and the model has to go on looking. */
+bool nh_call_when(nh_part *p, int pin, double volts);
 /* Whether the net of the pin leads to another pin. An input at which nothing is hangs between the levels. */
 bool nh_wired(const nh_part *p, int pin);
 
@@ -487,6 +492,9 @@ void nh_wears(nh_part *p, uint32_t at, uint32_t bytes, double cycles);
 /* Which device of a chain this is, from 0. For what the factory writes into every
  * chip differently; nothing on a board can know its place. */
 int nh_node(const nh_part *p);
+/* A number that hangs on the name of the part and on its device, the same in every run: for noise that two chips of
+ * one kind do not have in common. */
+uint64_t nh_which(const nh_part *p);
 
 /* Change a parameter of one of this part's own circuit elements, e.g. close a
  * switch: nh_tune(p, ELEM_SW_CLOSED, 1). */
@@ -502,10 +510,23 @@ void nh_lean(nh_part *p, int param, double by);
 void nh_console(nh_part *p, uint8_t byte);
 #define NH_LINK_DELAY (100 * NH_US)
 
-/* What a converter has made of the voltage at `pin`, in the steps in which firmware reads it. Kept only if somebody
- * asked for it, who compares two simulations: numbers of a converter that does not call this have to be equal there to
- * the last digit. */
-void nh_converted(nh_part *p, int pin, uint32_t code);
+/* What a converter has made of the voltage at `pin`, in the steps in which firmware reads it, `most` at most. The model
+ * goes on with what comes back: the same number, or, for somebody who asks what one step more or less makes of a
+ * program, the one beside it. Kept only if somebody asked for it, who compares two simulations: numbers of a converter
+ * that does not call this have to be equal there to the last digit. */
+uint32_t nh_converted(nh_part *p, int pin, uint32_t code, uint32_t most);
+/* The same of a result that has a sign, from `least` to `most`. */
+static inline int32_t nh_converted_from(nh_part *p, int pin, int32_t code, int32_t least, int32_t most) {
+    return (int32_t)nh_converted(p, pin, (uint32_t)code - (uint32_t)least, (uint32_t)most - (uint32_t)least) + least;
+}
+/* The same of one with more digits than its noise leaves: `noise` steps count as one. */
+static inline int32_t nh_converted_within(nh_part *p, int pin, int32_t code, int32_t least, int32_t most,
+                                          double noise) {
+    double steps = noise > 1 ? noise : 1;
+    uint32_t seen = (uint32_t)(((double)code - least) / steps), last = (uint32_t)(((double)most - least) / steps);
+    double told = code + steps * ((double)nh_converted(p, pin, seen, last) - seen);
+    return told < least ? least : told > most ? most : (int32_t)told;
+}
 
 /* Log lines. A fault is something the real part would not forgive, such as a
  * command sequence the datasheet forbids; it fails the scenario. The same

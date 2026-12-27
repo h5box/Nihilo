@@ -19,11 +19,12 @@ pub const FILES: &[(&str, &str)] = &[
     ("nh_math.c", include_str!("../rt/nh_math.c")),
     ("circuit_tables.h", include_str!("../rt/circuit_tables.h")),
     ("nh_cards.h", include_str!("../rt/nh_cards.h")),
+    ("nh_bridges.h", include_str!("../rt/nh_bridges.h")),
     ("circuit.c", include_str!("../rt/circuit.c")),
 ];
 
 /// The same circuit as the small form of a board has it, see [`crate::small`].
-pub const SMALL: &[(&str, &str)] = &[FILES[0], FILES[1], FILES[2], FILES[3], ("small.c", include_str!("../rt/small.c"))];
+pub const SMALL: &[(&str, &str)] = &[FILES[0], FILES[1], FILES[2], FILES[3], FILES[4], ("small.c", include_str!("../rt/small.c"))];
 
 /// The fidelity for the final word on this circuit: `Exact`, unless it has a bridge with a coil or a motor
 /// behind it. Such a converter makes half a million pulses in a second, and a second of it would take
@@ -46,9 +47,21 @@ pub(crate) fn fastest_mean(d: &Design) -> Option<f64> {
     hertz.max_by(f64::total_cmp)
 }
 
+/// Parts with a bridge without a coil or a motor behind it, whose pulses therefore have no mean.
+pub(crate) fn lone_bridges(d: &Design) -> BTreeSet<PartId> {
+    let plan = plan::Plan::of(d);
+    plan.elements.iter().filter(|e| e.kind == ElementKind::Bridge && e.pair.is_none() && e.choke.is_none()).map(|e| e.part).collect()
+}
+
 /// One C file. The same text for designs that differ in values only.
 pub fn source(d: &Design) -> Result<String, Diags> {
     Ok(tables::source(&plan::Plan::of(d)))
+}
+
+/// The same for `rt/small.c` with its supplies parted: whoever solves the bridge in every period of its control need not solve with it
+/// what else hangs on the same volts.
+pub(crate) fn source_small(d: &Design) -> Result<String, Diags> {
+    Ok(tables::source(&plan::Plan::small(d)))
 }
 
 /// Where the current of a part with a model enters it: at the supply that starts and stops the model,
