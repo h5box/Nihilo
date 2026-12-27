@@ -56,6 +56,8 @@ gets it to files that one may order. It is reached when
   that runs has ended, after 1 to 4 s where none did, after three minutes where one took five. So no command in the foreground takes more than two minutes, and builds, whole runs and
   waiting go into the background. Say all in one letter. Whoever gets one changes what has to change and goes on where they were unless it says to stop.
 - A red test is repaired by the owner of the code, first of all. No test, tolerance or promise is loosened to become green.
+- **No part moves on a board that has been judged.** A board of `examples` that stands or is routed differently has lost its verdict: a whole run takes up to a day, and somebody may have its order files
+  already. Who changes the placer or the router keeps every one of them to the last digit, or asks the coordinator before it is pushed.
 - Codes of diagnostics: the next free number of the letter. New dependencies need a reason in the commit.
 - On the web a refusal is an answer. Files of others come in only with a licence that allows it and with its notice.
 - Nobody takes the ROM or the firmware of others apart to read how it is written. What it does comes from documents, from sources with a licence, or
