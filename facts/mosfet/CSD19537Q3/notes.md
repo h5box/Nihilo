@@ -1,0 +1,7 @@
+- p.1 footnote (1) gives typical RthetaJA = 45 C/W (1 in^2, 2 oz Cu), while section 5.2 (p.3) and p.4 give max 55 C/W; limits.csv uses 55C/W from the thermal table. p.4 also shows max 160 C/W on a minimum pad area.
+- p.1 abs max P_D = 83 W is at T_C = 25 C (limits.csv records 2.8W at T_A = 25 C); I_DM = 219 A is for pulse <= 100 us, duty cycle <= 1%.
+- Addendum (p.11) lists CSD19537Q3.B and CSD19537Q3T.B (omitted per TI .B plating rule) and marks RoHS status as RoHS Exempt.
+- case_amps (53A) and case_amps_package (50A) placed in `most` as absolute maximum ratings from the single-column VALUE table (p.1).
+- In 7.2 Recommended PCB Pattern (p.9), drain/pins 5-8 form a single notched copper pad: only half-width 1.225 mm is printed (not full width), with 0.410 mm notch depth and 0.150 mm (x6) notch gaps; land_below_across records the 1.900 mm main pad depth.
+- p.8 Q3 package outline also gives b1 = 0.310 NOM (x6), c = 0.150/0.200/0.250, d = 0.150/0.200/0.250, d1 = 0.300/0.350/0.400, H = 0.35/0.450/0.550, K = 0.650 TYP, L1 = 0, theta = 0, chamfer 0.25x45 deg.
+- Extras not in form: E_AS = 55 mJ (p.1); t_d(on)=5 ns, t_r=3 ns, t_d(off)=10 ns, t_f=3 ns, Q_oss=44 nC, Q_rr=134 nC, t_rr=36 ns (p.3).

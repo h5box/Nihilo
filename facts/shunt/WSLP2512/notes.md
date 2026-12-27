@@ -1,0 +1,9 @@
+- Order numbers decoded from the p.1 part-number key (`L = mΩ`, `F = ±1.0%`, `EA = Pb-free tape/reel`, 2000 pcs/reel per p.4); `1L000` = 1 mΩ, `2L000` = 2 mΩ, `3L000` = 3 mΩ.
+- All three parts share the `0.001 to 0.0049 Ω` row in Dimensions and Solder Pad Dimensions (p.2), where `T` (`2.21 ± 0.254 mm`) depends on resistance.
+- `drift` uses Component TCR including terminals (-55 C to +155 C, p.2), not Element TCR (<20 ppm/C): ±275 ppm/C for 1 and 2 mΩ, ±150 ppm/C for 3 mΩ.
+- `rated_where` is `ambient` per the p.3 derating curve x-axis ("Ambient Temperature (°C)"); `watts` is 3.0 W at 70 C and derates linearly to 0% at 170 C.
+- `amps` is `-` because p.2 states maximum working voltage `(P x R)^1/2` rather than a current limit.
+- `overload_watts`, `overload_time`, and `pulse_energy` are `-` because p.3 points to Vishay's external Joule Wizard tool instead of printing numeric values.
+- `lead_width` is `-` because no separate terminal width is dimensioned; terminals span the full chip width `W` (2.926..3.434 mm).
+- `thermal_voltage` (`< 3 uV/C` on p.1) and `inductance` (`0.5 nH to 5 nH` on p.1) are series values from Features; p.2 also notes WSL is not ESD sensitive.
+- p.2 solder-pad drawing shows optional Kelvin-style "Typical sensing traces" between the pads for 2-terminal current sensing.

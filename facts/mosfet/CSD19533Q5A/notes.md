@@ -1,0 +1,6 @@
+- theta-ja: Section 5.2 Thermal Information (p.3) prints only MAX RthetaJA = 50 C/W (1 in^2, 2 oz Cu FR4), entered per rule 3; p.1 Absolute Maximum Ratings footnote (1) also states typical RthetaJA = 40 C/W on the same pad (used for PD = 3.2 W), and p.4 shows MAX RthetaJA = 115 C/W on minimum pad area.
+- case_amps = 75 A (silicon limited, TC = 25 C) and case_amps_package = 100 A (package limited) are both from p.1 Absolute Maximum Ratings; Power Dissipation at TC = 25 C is 96 W (not TA).
+- Package Option Addendum (p.12) is dated 10-Nov-2025; Op Temp is -55 to 150 C (matches TJ/Tstg on p.1). Plating variants CSD19533Q5A.B and CSD19533Q5AT.B are omitted per forms.md.
+- Case Q5A (VSONP / DQJ 8, p.9): below_across uses E2 (full exposed pad width), below_along uses D2; E3 (3.03/3.13/3.23 mm) is the narrower middle pad cutout width. Recommended PCB pattern (p.10): land_below_across (F10) includes the drain lead fingers (F6=0.63..0.68 mm); F5/F9 give pad-to-pad gaps (0.62..0.67 mm), not pitch, so land_pitch is -.
+- No gate protection diode is shown on the symbol (p.1) or described; p.7 carries only standard TI ESD caution text, so gate_diode=no.
+- Qoss = 75 nC typ (VDS=50 V, VGS=0 V) and Qg(th) = 5.7 nC typ are printed on p.3; EAS = 106 mJ (ID=46 A, L=0.1 mH, RG=25 ohm) on p.1.

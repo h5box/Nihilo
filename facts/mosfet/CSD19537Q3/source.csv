@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,CSD19537Q3 100-V N-Channel NexFET™ Power MOSFET,,,,,1
+document,SLPS549B,,,,,1
+revision,B,,,,,2
+date,November 2022,,,,,1
+address,https://www.ti.com/lit/ds/symlink/csd19537q3.pdf,,,,,-
+sha256,d74d65b7815d46d642a11c89834ee71245ae6d3541595df2b4fcfa21dfbd4903,,,,,-
+pages,12,,,,,-
+number,CSD19537Q3T,VSON-8,-55C..150C,reel 250,-,11
+number,CSD19537Q3,VSON-8,-55C..150C,reel 2500,-,11

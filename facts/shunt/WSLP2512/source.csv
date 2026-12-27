@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Vishay,,,,,1
+title,"Power Metal Strip Resistors, Very High Power (to 3 W), Low Value (Down to 0.0005 Ω), Surface-Mount",,,,,1
+document,30122,,,,,1
+revision,23-Nov-2026,,,,,1
+date,23-Nov-2026,,,,,1
+address,https://www.vishay.com/docs/30122/wslp.pdf,,,,,-
+sha256,d4d48715d3b242f3944c4b2d9f812a4b850b0303401b073aa8022838ad4d88ca,,,,,-
+pages,5,,,,,-
+number,WSLP25121L000FEA,2512,-65C..170C,reel 2000,-,1
+number,WSLP25122L000FEA,2512,-65C..170C,reel 2000,resistance=2mohm,1
+number,WSLP25123L000FEA,2512,-65C..170C,reel 2000,resistance=3mohm,1

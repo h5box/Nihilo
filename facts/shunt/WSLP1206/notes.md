@@ -1,0 +1,6 @@
+- WSLP1206 splits into two mechanical/land-pattern rows on page 2: `1206-6m..50m` (`WSLP1206R0100FEA` 10 mohm, `WSLP12066L000FEA` 6 mohm; T = 0.508 ± 0.254 mm, a = 1.65, b = 1.93, l = 1.80 mm) and `1206-2m..5.9m` (`WSLP12065L000FEA` 5 mohm; T = 0.635 ± 0.254 mm, a = 1.78, b = 1.93, l = 1.55 mm).
+- `resistance` and `tolerance` (±1.0%, code `F`) follow the Global Part Number key on page 1 per Rule 14; only `WSLP1206R0100FEA` is printed in full as an example. Packing `reel 4000` (code `EA`) is from page 4.
+- `drift` uses component TCR including terminals (measured -55°C to +155°C, page 2), not the alloy element TCR (< 20 ppm/°C): ±75 ppm/°C for 10 mohm (7..500 mohm), ±110 ppm/°C for 5 mohm and 6 mohm (5..6.9 mohm).
+- `overload_watts`, `overload_time`, and `pulse_energy` are `-` because page 3 points to the online Joule Wizard tool instead of printing numeric limits.
+- `lead_width` is `-` because the end terminations span the full body width `W` with no separate dimension callout.
+- Notice document 30122 page footer prints `Revision: 23-Nov-2026` (and legal disclaimer page 5 prints `Revision: 01-Jan-2026`); the top banner notes an upgrade path to WFM.

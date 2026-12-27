@@ -1,0 +1,17 @@
+part,item,least,typical,most,unit,condition,page
+WSL2512R0100FEA,resistance,-,0.01,-,ohm,-,1
+WSL25125L000FEA,resistance,-,0.005,-,ohm,-,1
+WSL2512R0150FEA,resistance,-,0.015,-,ohm,-,1
+all,tolerance,-1.0,-,1.0,%,-,1
+WSL2512R0100FEA,drift,-75,-,75,ppm/C,-,2
+WSL25125L000FEA,drift,-110,-,110,ppm/C,-,2
+WSL2512R0150FEA,drift,-75,-,75,ppm/C,-,2
+all,rated_temperature,-,70,-,C,-,1
+all,rated_where,-,ambient,-,-,-,3
+all,derating_end,-,170,-,C,-,3
+all,theta,-,-,-,-,-,-
+all,overload_watts,-,-,-,-,-,-
+all,overload_time,-,-,-,-,-,-
+all,pulse_energy,-,-,-,-,-,-
+all,inductance,0.5,-,5,nH,-,1
+all,thermal_voltage,-,-,3,uV/C,-,1
