@@ -52,7 +52,7 @@ enum {
     TOP_MV = 4200,       /* of the highest cell: enough, whatever the charger thinks */
     ENDS_MA = 150,       /* the charger itself ends 30 s after the current has sunk below 200 mA */
     ENDS_MV = 12350,     /* of the pack, for a small port never gives more than ENDS_MA */
-    ENDS_LOOKS = 20,     /* 5 s */
+    ENDS_LOOKS = 8,      /* 2 s */
     TOP_UP_MV = 4050,    /* of the lowest cell: charged again when it has sunk so far */
     BALANCE_MV = 3900,   /* below it the curve is too flat to tell who has more */
     SMALL_PORT_MA = 220, /* 5 V x 0.5 A make no more in the pack: something is broken */
@@ -149,8 +149,8 @@ static void stop(bool alarm) {
 }
 
 static uint8_t runs_at(void) {
-    uint8_t wanted = turbo ? TURBO : level;
-    return wanted < bearable ? wanted : bearable;
+    uint8_t asked = turbo ? TURBO : level;
+    return asked < bearable ? asked : bearable;
 }
 
 /* Shows how full the pack is, and tests its wires meanwhile: when it has just been soldered on, and before a run if
@@ -165,6 +165,10 @@ static void start(void) {
         if (now_mode == OFF || told)
             look_at_pack();
         wanted = true;
+        return;
+    }
+    if (pack.known && pack_rest() < BEGIN_MV) {
+        stop(false);
         return;
     }
     holds = switched_on = true;
@@ -229,7 +233,7 @@ static void slower(void) {
 
 static void look_while_running(void) {
     pack_trouble trouble = pack_look();
-    if (trouble != PACK_GOOD || (pack.known && !pack_may_run(true))) {
+    if (trouble != PACK_GOOD) {
         weak = weak || trouble == PACK_EMPTY;
         stop(trouble != PACK_EMPTY);
         disconnect();
@@ -237,6 +241,10 @@ static void look_while_running(void) {
     }
     if (!pack.known)
         return;
+    if (!pack_may_run(true)) {
+        stop(true);
+        return;
+    }
     uint16_t rest = pack_rest();
     weak = weak || rest < WARN_MV;
     if (rest < BEGIN_MV && !passed(since, 3 * LOOK_MS)) {
@@ -365,6 +373,7 @@ static void begin_charge(void) {
 }
 
 static void look_while_charging(void) {
+    take_what_it_gives();
     pack_trouble trouble = pack_look();
     if (trouble == PACK_EMPTY)
         trouble = PACK_GOOD; /* that is what it is here for */
@@ -375,7 +384,6 @@ static void look_while_charging(void) {
         return;
     if (trouble != PACK_GOOD || wires == PACK_LOOSE || pack.low < DEAD_MV)
         refused = true;
-    take_what_it_gives();
     int32_t gets_ma = -pack.gives_ma;
     if (charging) {
         end_looks = gets_ma < ENDS_MA && pack.sum >= ENDS_MV ? end_looks + 1 : 0;

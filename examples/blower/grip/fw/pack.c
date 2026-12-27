@@ -204,6 +204,7 @@ bool pack_may_run(bool begun) {
 }
 
 void pack_sleep(void) {
+    pack.known = false;
     load(0);
     bq769x0_ship(&monitor);
     /* The 2.5 V at which the two wires hang are gone now; nothing may stand against that. */

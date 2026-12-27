@@ -17,7 +17,8 @@
 typedef struct eye_state {
     uint8_t now; /* what shines */
     uint16_t for_ticks;
-    uint8_t flashes, blinks;
+    uint8_t flashes;
+    bool blinks; /* it has blinked once */
     int said;
 } eye_state;
 
@@ -70,13 +71,14 @@ static void changed(nh_part *p, eye_state *s, uint8_t lit) {
     }
     int more = row(s->now), less = row(lit);
     bool weak = more > 1 && row_above(lit) == more, one = more > 0 && less == more - 1;
-    if ((weak || one) && in(s->for_ticks, BLINK_LEAST, BLINK_MOST))
-        s->blinks++;
-    else if (less <= more)
-        s->blinks = 0;
-    if (s->blinks >= 2) {
-        snprintf(text, sizeof text, weak ? "weak at %d" : "%d blinks", more);
-        say(p, s, (weak ? SAID_WEAK : SAID_BLINKS) + more, text);
+    if ((weak || one) && in(s->for_ticks, BLINK_LEAST, BLINK_MOST)) {
+        if (s->blinks) {
+            snprintf(text, sizeof text, weak ? "weak at %d" : "%d blinks", more);
+            say(p, s, (weak ? SAID_WEAK : SAID_BLINKS) + more, text);
+        }
+        s->blinks = true;
+    } else if (less <= more) {
+        s->blinks = false;
     }
     s->now = lit;
     s->for_ticks = 0;
@@ -96,7 +98,7 @@ static void wake(nh_part *p, void *state) {
     if (n >= 0 && s->for_ticks == STILL) {
         snprintf(text, sizeof text, n ? "%d shine" : "dark", n);
         say(p, s, n, text);
-        s->blinks = 0;
+        s->blinks = false;
     }
     nh_wake_at(p, nh_now(p) + TICK);
 }

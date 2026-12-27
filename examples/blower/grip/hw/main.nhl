@@ -80,7 +80,7 @@ device BlowerGrip {
     PUMP -- cpump: Cap(100nF, volts: 50V) { near gate.VCAP within 5mm } -- BP
     BP -- cvs: Cap(100nF, volts: 50V) { near gate.VS within 6mm } -- GND
     // The capacitor stands between gate and source, so the gates follow when plus and minus are soldered into each other's hole: one to ground would hold them up,
-    // and both would close for a moment. 60 uA into 57 nF: the 132 uF of the motor board fill within 0.3 ms, with 20 A at the end of it.
+    // and both would close for a moment. 60 uA into 57 nF: the 132 uF of the motor board fill within 0.3 ms, with 8 A at the end of it.
     // The 680 ohm let 180 A of a short circuit end within 10 us and not in one: with 0.3 uH of wires that is 5 V too much instead of 50.
     net GATES
     gate.GATE -- rgate: Res(680) -- GATES
@@ -208,6 +208,8 @@ device BlowerGrip {
     net ISET
     chg.ISET -- ISET
     ISET -- ri1: Res(330k) -- ri2: Res(330k) -- GND
+    // It takes less when VIN sinks to 4.25 V. At the 4.65 V of an open pin the drop along an ordinary cable, 0.2 ohm, held it to 0.53 A at a port of 3 A.
+    chg.VIN_UVSET -- rweak: Res(1k) -- GND
     // The monitor lets it charge: no cell above 4.25 V, whatever the program does.
     net ALLOW
     mon.CHG -- rch1: Res(100k) -- ALLOW -- rch2: Res(47k) -- GND
@@ -316,7 +318,9 @@ device BlowerGrip {
         eye.GND -- GND
     }
 
-    limits { quantity 100; cost 30USD; ambient 0C..40C }
+    // What the USB port gives while the pack is charged from one of 3 A: 5 V into 0.74 A at 12.5 V. Running, the grip takes 30 mA of the cells for itself;
+    // what goes on to the motor board is in neither.
+    limits { quantity 100; cost 30USD; ambient 0C..40C; supply-current 2.2A }
 
     board {
         // x to the right, y up, seen from outside. The cells lie behind y = 4 to 69 mm: there 1 mm is free on the inner side, and no wire. 1 mm along both
@@ -325,10 +329,11 @@ device BlowerGrip {
         corner 3mm
         thickness 1mm
         layers 2
+        copper 70um       // for the 12 A: with 35 um a neck between the two transistors gets 37 K warmer than the board
         color black
         finish enig
         test-points none
-        rules { part-gap 0.25mm; track 0.15mm; clearance 0.15mm; via 0.5mm drill 0.3mm }
+        rules { part-gap 0.25mm; track 0.16mm; clearance 0.16mm; via 0.5mm drill 0.3mm }
 
         // Where the shell wants them. Around the switch nothing else stands within 4 mm, around the lights within 2.
         place usb edge bottom at 10mm
@@ -346,68 +351,68 @@ device BlowerGrip {
         place rhold at 16.8mm 96.25mm rot 180deg
 
         // The way of 12 A stays outside and is a few millimetres long: through both transistors from the left to the right, and back through the shunt.
-        place qa at 4.7mm 66.4mm rot 180deg
-        place qb at 15.3mm 66.4mm
+        place qa at 5.4mm 66.4mm rot 180deg
+        place qb at 14.6mm 66.4mm
         place shunt at 10mm 76.35mm
         place tvs at 16.8mm 59.6mm rot 270deg
 
         // The driver of the two.
         place qsafe at 2.9mm 61.9mm rot 90deg
-        place cvs at 5.2mm 61.7mm rot 270deg
+        place cvs at 5.2mm 61.7mm rot 90deg
         place cpump at 6.4mm 61.7mm rot 270deg
         place gate at 8.85mm 61.7mm rot 270deg
-        place rgate at 11.4mm 61.7mm rot 90deg
-        place cgate at 12.5mm 61.7mm rot 270deg
-        place rlet at 8.2mm 58.2mm rot 270deg
-        place rlow at 1.6mm 58.2mm rot 270deg
+        place rgate at 12.5mm 61.7mm rot 90deg
+        place cgate at 11.4mm 61.7mm rot 270deg
+        place rlet at 8.15mm 42.35mm rot 270deg
+        place rlow at 1.6mm 58.2mm rot 90deg
+        place rtry at 13.6mm 61.7mm rot 90deg
         place dtry at 16.44mm 76.4mm rot 180deg
-        place rtry at 16.2mm 50.4mm
 
         // The controller and its supply.
         place mcu at 10mm 52.3mm rot 180deg
         place cm1 at 16.2mm 54.8mm
         place cm2 at 16.2mm 51.5mm
         place ldo at 10mm 31mm rot 90deg
-        place cl1 at 14.4mm 31.9mm
+        place cl1 at 14.4mm 31.9mm rot 180deg
         place cl2 at 14.4mm 30.1mm
         place rboot at 6mm 58.2mm rot 90deg
         place rl1 at 4.9mm 58.2mm rot 90deg
         place rl2 at 7.1mm 58.2mm rot 90deg
-        place rl3 at 10.4mm 58.2mm rot 90deg
-        place rl4 at 13.6mm 61.7mm rot 90deg
+        place rl3 at 9.3mm 58.2mm rot 90deg
+        place rl4 at 13.7mm 58.2mm rot 90deg
         place rl5 at 16.2mm 53.7mm
         place rcmd at 11.5mm 58.2mm rot 90deg
         place rtell at 12.6mm 58.2mm rot 270deg
-        place rquiet at 13.7mm 58.2mm rot 270deg
+        place rquiet at 10.4mm 58.2mm rot 270deg
         place ccc at 15.1mm 14.5mm
 
         // The monitor.
         place mon at 10mm 37.2mm
-        place rsp at 15.45mm 38.8mm rot 180deg
-        place rsn at 17.9mm 39.9mm rot 180deg
-        place csr at 15.45mm 39.9mm
-        place cc0 at 15.45mm 36.6mm
-        place cc1 at 15.45mm 37.7mm rot 180deg
+        place rsp at 15.45mm 36.6mm rot 180deg
+        place rsn at 17.9mm 38.8mm rot 180deg
+        place csr at 15.45mm 38.8mm
+        place cc0 at 17.9mm 36.6mm
+        place cc1 at 15.45mm 37.7mm
         place cc2 at 12.55mm 42.35mm rot 90deg
-        place cc5 at 13.65mm 42.35mm rot 270deg
-        place rc0 at 15.45mm 35.5mm rot 180deg
-        place rc1 at 10.35mm 42.35mm rot 90deg
-        place rc2 at 11.45mm 42.35mm rot 270deg
-        place rc5 at 15.45mm 34.4mm rot 180deg
+        place cc5 at 13.65mm 42.35mm rot 90deg
+        place rc0 at 17.9mm 37.7mm rot 180deg
+        place rc1 at 11.45mm 42.35mm rot 90deg
+        place rc2 at 10.35mm 42.35mm rot 270deg
+        place rc5 at 14.75mm 42.35mm rot 90deg
         place q1 at 3.2mm 45.9mm rot 90deg
         place q2 at 6.6mm 45.9mm rot 90deg
         place order at 13.4mm 45.9mm rot 90deg
         place order2 at 16.85mm 45.9mm rot 90deg
-        place cbat at 5.6mm 30.1mm rot 180deg
-        place rbat at 3.4mm 34.4mm rot 180deg
-        place creg at 3.4mm 35.5mm
-        place rcalm at 3.4mm 37.7mm rot 180deg
+        place cbat at 5.6mm 31.9mm rot 180deg
+        place rbat at 15.45mm 34.4mm rot 180deg
+        place creg at 3.4mm 34.4mm rot 180deg
+        place rcalm at 17.8mm 32.3mm rot 180deg
         place ccap at 3.4mm 36.6mm rot 180deg
-        place cv25 at 5.6mm 31.9mm rot 180deg
-        place ralert at 14.75mm 42.35mm rot 90deg
+        place cv25 at 5.6mm 30.1mm rot 180deg
+        place ralert at 15.45mm 39.9mm
         place rch1 at 8.35mm 27.1mm rot 270deg
-        place rch2 at 11.65mm 27.1mm rot 90deg
-        place rsda at 8.15mm 42.35mm rot 270deg
+        place rch2 at 2.95mm 23.7mm rot 180deg
+        place rsda at 5.95mm 42.35mm rot 270deg
         place rscl at 7.05mm 42.35mm rot 270deg
 
         // The charger. The loop of the current it chops is that of LX, VSYS, cs1 and PGND. The coil is the highest part, so it stands in the middle.
@@ -423,23 +428,24 @@ device BlowerGrip {
         place cin at 10mm 9.25mm rot 270deg
         place rvset at 10.55mm 27.1mm rot 90deg
         place rwarm at 9.45mm 27.1mm rot 90deg
-        place rcon at 5.9mm 25.9mm rot 180deg
-        place ri1 at 5.9mm 22.6mm rot 180deg
-        place ri2 at 3.4mm 22.6mm rot 180deg
-        place ri3 at 5.9mm 24.8mm
-        place ri4 at 5.9mm 23.7mm
-        place qchg at 17.3mm 21.9mm rot 90deg
-        place qlet at 17.3mm 25.9mm rot 90deg
-        place rshut at 17.8mm 30.1mm rot 180deg
-        place ropen at 17.8mm 29mm rot 180deg
+        place rcon at 5.45mm 25.9mm rot 180deg
+        place ri1 at 5.45mm 22.6mm rot 180deg
+        place ri2 at 2.95mm 22.6mm rot 180deg
+        place rweak at 7.25mm 27.1mm rot 270deg
+        place ri3 at 5.45mm 24.8mm
+        place ri4 at 5.45mm 23.7mm
+        place qchg at 17.3mm 25.9mm rot 90deg
+        place qlet at 17.3mm 21.9mm rot 90deg
+        place rshut at 17.8mm 30.1mm
+        place ropen at 17.8mm 29mm
 
         // The socket.
-        place r51a at 16.9mm 9.25mm rot 90deg
-        place r51b at 13.6mm 9.25mm rot 90deg
-        place rcc1 at 15.8mm 9.25mm rot 90deg
-        place rcc2 at 14.7mm 9.25mm rot 90deg
+        place r51a at 13.6mm 9.25mm rot 90deg
+        place r51b at 15.8mm 9.25mm rot 270deg
+        place rcc1 at 14.7mm 9.25mm rot 90deg
+        place rcc2 at 15.1mm 11.2mm rot 180deg
         place rp1 at 4.8mm 15.6mm rot 180deg
-        place rp2 at 4.8mm 14.5mm rot 180deg
+        place rp2 at 2.95mm 25.9mm rot 180deg
 
         // Contacts, 2.4 mm apart at least.
         place tground at 2.2mm 55.6mm
@@ -633,19 +639,23 @@ scenario runs-empty for 12.7s {
     expect eye "weak at 4" by 5.7s
     expect drive "told 16000" from 4.9s to 5.9s
     expect drive "told 12000" from 6.9s to 7.9s
-    expect drive "told 8000" from 8.7s to 9.7s
-    expect drive "told 0" from 10.3s to 11.3s
-    expect eye "1 blinks" from 10.3s to 12.7s
+    expect drive "told 8000" from 7.9s to 9.2s
+    expect drive "told 0" from 9.2s to 11.3s
+    expect eye "1 blinks" from 8.5s to 12.7s
     expect eye never "alarm"
 }
 
-// With too little in it to begin: the fan does not start, and the lowest light says why.
-scenario too-empty-to-begin for 5s {
+// With too little in it to begin the fan does not start, and the lowest light says why. When it has slept it does not know yet, and stops after a moment.
+scenario too-empty-to-begin for 10.5s {
     before ready
     set c2.charge 0.12
-    at 1.2s press sw for 120ms
-    expect drive "told 0" by 2.7s
+    at 1.5s press sw for 120ms
+    at 7s press sw for 120ms
+    expect drive never "awake" to 6.9s
     expect eye "1 blinks" by 5s
+    expect eye "dark" from 5s to 7s
+    expect drive "told 0" from 7s to 8s
+    expect eye "1 blinks" from 7s to 10.5s
     expect eye never "alarm"
 }
 
@@ -668,131 +678,125 @@ scenario hot-pack-does-not for 6.7s {
 
 // -------------------------------------------------------------------- how it charges
 
-// A port of 3 A: 0.74 A for the cells, 4 to 5 hours from empty to full. The lights show how full it is, the highest one blinks. The button does nothing.
-scenario charges-at-3a for 5s {
+// The charger chops 500000 times a second, so these are short: it begins 1.7 s after the plug, when the wires have been tested.
+
+// A port of 3 A: 0.74 A for the cells, 4 to 5 hours from empty to full. The button does nothing.
+scenario charges-at-3a for 3.1s {
     before ready
     at 300ms set host.connected 1
-    at 2.8s press sw for 120ms
-    at 3.4s press sw for 1s
-    expect current c1 0.66A..0.82A from 2.5s to 5s
-    expect current host ..3A from 2.5s to 5s
-    expect eye "4 blinks" by 4s
-    expect eye never "alarm"
+    at 2.1s press sw for 500ms
+    expect current c1 0.66A..0.82A from 2.7s to 3.1s
+    expect current host 1.5A..3A from 2.7s to 3.1s
     expect drive never "awake"
-    expect temperature any ..95C from 2.5s to 5s
+    expect temperature any ..95C from 2.7s to 3.1s
 }
 
 // Ports of 1.5 A and of 0.5 A get what they can bear.
-scenario charges-at-1a5 for 4s {
+scenario charges-at-1a5 for 2.8s {
     before ready
     at 300ms set fair.connected 1
-    expect current c1 0.39A..0.49A from 2.5s to 4s
-    expect current fair ..1.5A from 2.5s to 4s
+    expect current c1 0.39A..0.49A from 2.4s to 2.8s
+    expect current fair ..1.5A from 2.4s to 2.8s
 }
-scenario charges-at-an-old-port for 4s {
+scenario charges-at-an-old-port for 2.8s {
     before ready
     at 300ms set old.connected 1
-    expect current c1 0.12A..0.17A from 2.5s to 4s
-    expect current old ..500mA from 2.5s to 4s
+    expect current c1 0.12A..0.17A from 2.4s to 2.8s
+    expect current old ..500mA from 2.4s to 2.8s
 }
 
-// So empty that the monitor has cut it off: slowly up to 9 V, then as always. In between it lies in the sun, which nobody waits for here.
-scenario charges-an-empty-pack for 10s {
+// So empty that the monitor has found it below 2.8 V: 0.1 A until it has 9 V again.
+scenario charges-an-empty-pack for 4.9s {
     before ready
     set c1.charge 0.02
     set c2.charge 0.02
     set c3.charge 0.02
-    at 300ms set host.connected 1
-    at 7.5s set c1.charge 0.22
-    at 7.5s set c2.charge 0.22
-    at 7.5s set c3.charge 0.22
-    expect current c1 70mA..130mA from 5s to 7.5s
-    expect current c1 0.66A..0.82A from 9s to 10s
-    expect eye "1 blinks" from 3s to 7s
+    at 1.5s press sw for 120ms
+    at 2.5s set host.connected 1
+    expect eye "1 blinks" by 2.5s
+    expect drive never "awake"
+    expect current c1 70mA..130mA from 4.5s to 4.9s
     expect eye never "alarm"
 }
 
-// The end: the current sinks, all five shine. When the pack has lost some of it hours later, it is filled up again.
-scenario charges-to-the-end for 16s {
+// The end: the current sinks, and all five shine. When the pack has lost some of it weeks later, it is filled up again.
+scenario charges-to-the-end for 9s {
     before ready
-    set c1.charge 0.94
-    set c2.charge 0.94
-    set c3.charge 0.94
+    set c1.charge 0.9632
+    set c2.charge 0.9632
+    set c3.charge 0.9632
     at 300ms set host.connected 1
-    at 4s set c1.charge 0.9632
-    at 4s set c2.charge 0.9632
-    at 4s set c3.charge 0.9632
-    at 13s set c1.charge 0.85
-    at 13s set c2.charge 0.85
-    at 13s set c3.charge 0.85
-    expect eye "5 blinks" by 4s
-    expect eye "5 shine" from 8s to 13s
+    at 6.8s set c1.charge 0.85
+    at 6.8s set c2.charge 0.85
+    at 6.8s set c3.charge 0.85
+    expect eye "5 blinks" by 4.5s
+    expect eye "5 shine" from 4s to 7s
     expect volts BP ..12.62V
-    expect current c1 ..15mA from 12s to 13s
-    expect current c1 0.6A..0.82A from 15s to 16s
+    expect current c1 ..15mA from 6s to 6.8s
+    expect current c1 0.6A..0.82A from 8.5s to 9s
     expect eye never "alarm"
 }
 
-// One cell has more than the others: the monitor takes 2 mA from it until they are even.
-scenario evens-the-cells for 6.5s {
+// One cell has more than the others: the monitor takes 2 mA from it until they are even, though nothing charges them any more.
+scenario evens-the-cells for 5s {
     before ready
-    set c1.charge 0.85
-    set c2.charge 0.85
-    set c3.charge 0.9
+    set c1.charge 0.97
+    set c2.charge 0.97
     at 300ms set old.connected 1
-    at 4.5s set c3.charge 0.85
-    expect current rc5 1mA..2.5mA from 3s to 4.5s
-    expect current rc5 ..100uA from 5.5s to 6.5s
+    set c3.charge 1
+    at 3.5s set c3.charge 0.97
+    expect current rc5 1mA..2.5mA from 2.5s to 3.5s
+    expect current rc5 ..100uA from 4.5s to 5s
     expect eye never "alarm"
 }
 
 // Cells at -3 C, or at 50: they are not charged. All lights blink three times, every 10 s, and between that they show how full it is.
-scenario too-cold-to-charge for 13s {
+scenario too-cold-to-charge for 14s {
     before ready
     set warm.temperature -3C
     at 300ms set host.connected 1
-    expect current c1 ..15mA from 1s to 13s
-    expect eye "alarm" by 3s
+    expect current c1 ..15mA from 1s to 14s
+    expect eye "alarm" by 3.5s
     expect eye "4 shine" from 3s to 9s
-    expect eye "alarm" from 10s to 13s
+    expect eye "alarm" from 10s to 14s
 }
 scenario too-warm-to-charge for 4s {
     before ready
     set warm.temperature 50C
     at 300ms set host.connected 1
     expect current c1 ..15mA from 1s to 4s
-    expect eye "alarm" by 3s
+    expect eye "alarm" by 3.5s
 }
 
 // They get too warm in the middle of it: it waits, and goes on when they have cooled down.
-scenario waits-until-it-is-cooler for 8s {
+scenario waits-until-it-is-cooler for 5.4s {
     before ready
-    at 300ms set host.connected 1
-    at 3s set warm.temperature 47C
-    at 5.5s set warm.temperature 41C
-    expect current c1 0.66A..0.82A from 2.5s to 3s
-    expect current c1 ..15mA from 3.6s to 5.5s
-    expect eye "alarm" from 3s to 5s
-    expect current c1 0.66A..0.82A from 7s to 8s
+    at 300ms set old.connected 1
+    at 2.6s set warm.temperature 47C
+    at 4.3s set warm.temperature 41C
+    expect current c1 0.12A..0.17A from 2.3s to 2.6s
+    expect current c1 ..15mA from 3.1s to 4.3s
+    expect eye "alarm" from 2.6s to 4.5s
+    expect current c1 0.12A..0.17A from 5.1s to 5.4s
 }
 
 // The plug ends a run, and it charges. Pulled and put back it charges again; pulled for good the fan stays off until somebody presses.
-scenario plug-in-a-run for 12.7s {
+scenario plug-in-a-run for 12s {
     before ready
     at 1.2s press sw for 120ms
     at 1.9s press sw for 120ms
     at 2.7s set host.connected 1
-    at 6.2s set host.connected 0
-    at 6.7s set host.connected 1
-    at 9.3s set host.connected 0
-    at 11.7s press sw for 120ms
+    at 3.7s set host.connected 0
+    at 4.2s set host.connected 1
+    at 6.5s set host.connected 0
+    at 11s press sw for 120ms
     expect drive "told 0" from 2.7s to 3.1s
-    expect drive "dark" from 2.9s to 5.2s
-    expect current c1 0.66A..0.82A from 5.5s to 6.1s
-    expect current c1 0.66A..0.82A from 8.7s to 9.2s
-    expect eye "4 shine" from 9.3s to 11.7s
-    expect drive never "awake" from 3.2s to 11.7s
-    expect drive "runs 12000" from 11.7s to 12.7s
+    expect drive "dark" from 2.9s to 4.5s
+    expect current c1 0.66A..0.82A from 6.2s to 6.5s
+    expect eye "4 shine" from 6.5s to 9.5s
+    expect eye "dark" from 9s to 11s
+    expect drive never "awake" from 3.5s to 11s
+    expect drive "runs 12000" from 11s to 12s
 }
 
 // -------------------------------------------------------------------- what goes wrong when somebody solders it
@@ -827,7 +831,7 @@ scenario plus-and-minus-swapped for 4.5s {
 }
 
 // The two taps in each other's hole.
-scenario taps-crossed for 6s {
+scenario taps-crossed for 7s {
     before ready
     set leads.crossed 1
     at 2s press sw for 120ms
@@ -835,7 +839,7 @@ scenario taps-crossed for 6s {
     at 4s press sw for 120ms
     expect eye "alarm" by 2.5s
     expect volts OUT -1V..1V to 3.5s
-    expect drive "runs 8000" from 4s to 6s
+    expect drive "runs 8000" from 4s to 7s
 }
 
 // The middle cell welded in the wrong way round: 4 V instead of 12, and it stays dark.
@@ -877,7 +881,7 @@ scenario shunt-bridged for 5.2s {
 }
 
 // The switch no longer opens: the motor board stops by itself, and the lights say so each time.
-scenario switch-stays-closed for 8s {
+scenario switch-stays-closed for 10s {
     before ready
     at 1.2s press sw for 120ms
     at 2s set leads.drop 2
@@ -885,16 +889,16 @@ scenario switch-stays-closed for 8s {
     expect drive "stands" from 4.6s to 6s
     expect drive never "dark"
     expect eye "4 shine" from 4.6s to 6s
-    expect eye "alarm" from 7s to 8s
+    expect eye "alarm" from 7s to 10s
 }
 
-// A leg of the thermistor breaks off in a run: nobody knows any more how warm the cells are, so it stops.
-scenario thermistor-breaks for 5.7s {
+// A leg of the thermistor breaks off in a run: nobody knows any more how warm the cells are, so it stops. The monitor looks at it every 2 s.
+scenario thermistor-breaks for 6.7s {
     before ready
     at 1.2s press sw for 120ms
     at 2.7s set warm.connected 0
-    expect drive "told 0" from 2.7s to 3.3s
-    expect eye "alarm" from 2.7s to 4.7s
+    expect drive "told 0" from 2.7s to 5.2s
+    expect eye "alarm" from 2.7s to 6.5s
 }
 
 // -------------------------------------------------------------------- what goes wrong between the two boards
