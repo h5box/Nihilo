@@ -26,7 +26,14 @@ pub struct Led {
     pub result: Value,
 }
 
-/// The machine whose boards at the joints are others.
+/// The machine whose boards at the joints become others.
+pub struct Machinery<'a> {
+    pub c: &'a CompiledMachine,
+    pub project: &'a MachineProject,
+    pub set: &'a Set,
+    pub moving: &'a Moving,
+}
+
 struct Other<'a> {
     c: &'a CompiledMachine,
     m: &'a Machine,
@@ -36,16 +43,8 @@ struct Other<'a> {
 }
 
 /// Plays `sc` with `leaders` in full. The `Err` says why nobody can.
-pub fn lead(
-    c: &CompiledMachine,
-    project: &MachineProject,
-    set: &Set,
-    moving: &Moving,
-    sc: &MachineScenario,
-    seen: &Seen,
-    leaders: &[usize],
-    ctx: &mut Context,
-) -> Result<Led, Diag> {
+pub fn lead(of: &Machinery, sc: &MachineScenario, seen: &Seen, leaders: &[usize], ctx: &mut Context) -> Result<Led, Diag> {
+    let Machinery { c, project, set, moving } = *of;
     let m = c.machine.as_ref().ok_or_else(|| wrong("there is no machine"))?;
     let root = project.root.as_path();
     let shown = format!("build/judge/{}-led", sc.name);
