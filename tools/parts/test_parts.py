@@ -506,6 +506,23 @@ class Tables(unittest.TestCase):
             with self.subTest(new), Changed("analog-switch/" + name, "values.csv", old, new) as home, self.assertRaises(Missing):
                 written(home)
 
+    def test_a_level_shifter_is_asked_for_its_direction(self):
+        text = written(os.path.join(EXAMPLES, "level-shifter/SHIFT2"))["package.nhl"]
+        # 0.55 V at 32 mA.
+        for word in ("pin 2 A1 bidir supply VCCA vih 0.65 vil 0.35", "drive 17.2ohm", "logic/translator/transceiver.c", "param delay_4 time 4ns"):
+            self.assertIn(word, text)
+        text = written(os.path.join(EXAMPLES, "level-shifter/AUTO2"))["package.nhl"]
+        for word in ("pull 4kohm", "logic/translator/weak_buffer.c", "param delay time 4ns", "param quiet current 5uA"):
+            self.assertIn(word, text)
+        for name, old, new in (("SHIFT2", "direction_high,-,a-to-b", "direction_high,-,-"), ("SHIFT2", "direction_high,-,a-to-b", "direction_high,-,b-to-a"), ("AUTO2", "enable_active,-,high", "enable_active,-,low"),
+                               ("AUTO2", "drives,-,weak", "drives,-,pass"), ("AUTO2", "lines,-,2x", "lines,-,4x")):
+            with self.subTest(new), Changed("level-shifter/" + name, "values.csv", old, new) as home, self.assertRaises(Missing):
+                written(home)
+
+    def test_wide_leads_without_lands_need_a_narrower_clearance(self):
+        # Leads of 0.22 mm to 0.38 mm on a pitch of 0.65 mm: the copper that the language makes of them is 0.5 mm wide.
+        self.assertIn("rules { clearance 0.1495mm }", written(os.path.join(EXAMPLES, "level-shifter/SHIFT2"))["test/main.nhl"])
+
     def test_a_varistor_goes_through_the_points_of_its_curve(self):
         """Each of its branches with both of its diodes, against the numbers of the drawing."""
         text = written(os.path.join(EXAMPLES, "varistor/DISC26"))["package.nhl"].split("\npart ")[1]
