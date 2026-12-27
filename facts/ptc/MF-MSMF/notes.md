@@ -1,0 +1,9 @@
+- Revision line on p. 5 reads `MF-MSMF SERIES, REV. AR, 05/20`; no separate datasheet document number is printed (`MFAN 12/18` on p. 7 and `C1753 05/17/18R` on p. 8 belong to the appended notices).
+- All 3 listed parts are Style 1 (1812/4532 metric) with identical A, B, D and recommended pad layout, but three different thickness C ranges (0.70-1.10, 0.55-0.85, 0.45-0.85 mm), so they use three distinct case names.
+- Tables print base model numbers without the `-2` tape-and-reel suffix shown in "How to Order" (p. 5); extra `source.csv` rows keep the exact printed Style 1 names without constructing `-2` suffixes.
+- The 8 Style 2 models (`MF-MSMF050/30X`, `050/40X`, `075/33X`, `110/24X`, `150/24X`, `250/16X`, `260/16X`, `300X`) are omitted from `source.csv` because Style 2 has different A max (4.83 mm), C ranges, and pad layout (p. 2-3).
+- `MF-MSMF125` Ihold is 1.3 A on p. 1 (used in `differs`) but 1.25 A at 23 °C in the derating table on p. 4.
+- `Itrip` on p. 1 has no MIN/TYP/MAX subheader and is recorded in `typical` per forms.md §1.4; `R1Max` is recorded in `ohms_after` (`most`).
+- `lead_width` is `-` because Style 1 terminals span edge B with semicircular outer notches and no separate terminal width dimension is printed.
+- Tape pocket depth `K0` on p. 6 is 0.95 ± 0.10 mm for the column containing `MF-MSMF050`, although p. 2 lists C max = 1.10 mm for `MF-MSMF050`.
+- Packaging on p. 4 specifies 2000 pcs/reel for `MF-MSMF050 ~ MF-MSMF260` (matching `-2` tape-and-reel) and 1500 pcs/reel for `MF-MSMF010 ~ MF-MSMF030`.

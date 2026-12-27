@@ -1,0 +1,61 @@
+item,value,case,ambient,packing,differs,page
+maker,"Shenzhen Sunlord Electronics Co., Ltd.",,,,,1
+title,Specifications for Wire Wound SMD Power Inductor (SWPA6045S Series),,,,,1
+document,SWPA1121230000,,,,,1
+revision,11,,,,,1
+date,-,,,,,-
+address,https://www.alfatec.de/fileadmin/productfiles/datasheets/sunlord_swpa6045s_series.pdf,,,,,-
+sha256,98624d476dc4b3872e4dd71c8e4b78107098b2f3a3915045943c4ab44be1a52e,,,,,-
+pages,19,,,,,-
+number,SWPA6045S100MT,SWPA6045S,-40C..125C,reel 1500,-,12
+number,SWPA6045S220MT,SWPA6045S,-40C..125C,reel 1500,inductance=22uH,12
+number,SWPA6045SR47NT,SWPA6045S,-40C..125C,reel 1500,inductance=0.47uH tolerance=-30%..30%,12
+number,SWPA6045SR56NT,SWPA6045S,-40C..125C,reel 1500,inductance=0.56uH tolerance=-30%..30%,12
+number,SWPA6045SR68NT,SWPA6045S,-40C..125C,reel 1500,inductance=0.68uH tolerance=-30%..30%,12
+number,SWPA6045SR82NT,SWPA6045S,-40C..125C,reel 1500,inductance=0.82uH tolerance=-30%..30%,12
+number,SWPA6045S1R0NT,SWPA6045S,-40C..125C,reel 1500,inductance=1.0uH tolerance=-30%..30%,12
+number,SWPA6045S1R2NT,SWPA6045S,-40C..125C,reel 1500,inductance=1.2uH tolerance=-30%..30%,12
+number,SWPA6045S1R3NT,SWPA6045S,-40C..125C,reel 1500,inductance=1.3uH tolerance=-30%..30%,12
+number,SWPA6045S1R5NT,SWPA6045S,-40C..125C,reel 1500,inductance=1.5uH tolerance=-30%..30%,12
+number,SWPA6045S1R8NT,SWPA6045S,-40C..125C,reel 1500,inductance=1.8uH tolerance=-30%..30%,12
+number,SWPA6045S2R2NT,SWPA6045S,-40C..125C,reel 1500,inductance=2.2uH tolerance=-30%..30%,12
+number,SWPA6045S2R3NT,SWPA6045S,-40C..125C,reel 1500,inductance=2.3uH tolerance=-30%..30%,12
+number,SWPA6045S2R7NT,SWPA6045S,-40C..125C,reel 1500,inductance=2.7uH tolerance=-30%..30%,12
+number,SWPA6045S3R0NT,SWPA6045S,-40C..125C,reel 1500,inductance=3.0uH tolerance=-30%..30%,12
+number,SWPA6045S3R3NT,SWPA6045S,-40C..125C,reel 1500,inductance=3.3uH tolerance=-30%..30%,12
+number,SWPA6045S3R6NT,SWPA6045S,-40C..125C,reel 1500,inductance=3.6uH tolerance=-30%..30%,12
+number,SWPA6045S4R3MT,SWPA6045S,-40C..125C,reel 1500,inductance=4.3uH,12
+number,SWPA6045S4R5MT,SWPA6045S,-40C..125C,reel 1500,inductance=4.5uH,12
+number,SWPA6045S4R7MT,SWPA6045S,-40C..125C,reel 1500,inductance=4.7uH,12
+number,SWPA6045S5R1MT,SWPA6045S,-40C..125C,reel 1500,inductance=5.1uH,12
+number,SWPA6045S5R6MT,SWPA6045S,-40C..125C,reel 1500,inductance=5.6uH,12
+number,SWPA6045S6R2MT,SWPA6045S,-40C..125C,reel 1500,inductance=6.2uH,12
+number,SWPA6045S6R3MT,SWPA6045S,-40C..125C,reel 1500,inductance=6.3uH,12
+number,SWPA6045S6R8MT,SWPA6045S,-40C..125C,reel 1500,inductance=6.8uH,12
+number,SWPA6045S7R5MT,SWPA6045S,-40C..125C,reel 1500,inductance=7.5uH,12
+number,SWPA6045S8R2MT,SWPA6045S,-40C..125C,reel 1500,inductance=8.2uH,12
+number,SWPA6045S9R1MT,SWPA6045S,-40C..125C,reel 1500,inductance=9.1uH,12
+number,SWPA6045S120MT,SWPA6045S,-40C..125C,reel 1500,inductance=12uH,12
+number,SWPA6045S150MT,SWPA6045S,-40C..125C,reel 1500,inductance=15uH,12
+number,SWPA6045S180MT,SWPA6045S,-40C..125C,reel 1500,inductance=18uH,12
+number,SWPA6045S270MT,SWPA6045S,-40C..125C,reel 1500,inductance=27uH,12
+number,SWPA6045S300MT,SWPA6045S,-40C..125C,reel 1500,inductance=30uH,12
+number,SWPA6045S330MT,SWPA6045S,-40C..125C,reel 1500,inductance=33uH,12
+number,SWPA6045S360MT,SWPA6045S,-40C..125C,reel 1500,inductance=36uH,12
+number,SWPA6045S390MT,SWPA6045S,-40C..125C,reel 1500,inductance=39uH,12
+number,SWPA6045S430MT,SWPA6045S,-40C..125C,reel 1500,inductance=43uH,12
+number,SWPA6045S470MT,SWPA6045S,-40C..125C,reel 1500,inductance=47uH,12
+number,SWPA6045S510MT,SWPA6045S,-40C..125C,reel 1500,inductance=51uH,12
+number,SWPA6045S560MT,SWPA6045S,-40C..125C,reel 1500,inductance=56uH,12
+number,SWPA6045S620MT,SWPA6045S,-40C..125C,reel 1500,inductance=62uH,12
+number,SWPA6045S680MT,SWPA6045S,-40C..125C,reel 1500,inductance=68uH,13
+number,SWPA6045S750MT,SWPA6045S,-40C..125C,reel 1500,inductance=75uH,13
+number,SWPA6045S820MT,SWPA6045S,-40C..125C,reel 1500,inductance=82uH,13
+number,SWPA6045S910MT,SWPA6045S,-40C..125C,reel 1500,inductance=91uH,13
+number,SWPA6045S101MT,SWPA6045S,-40C..125C,reel 1500,inductance=100uH,13
+number,SWPA6045S121MT,SWPA6045S,-40C..125C,reel 1500,inductance=120uH,13
+number,SWPA6045S151MT,SWPA6045S,-40C..125C,reel 1500,inductance=150uH,13
+number,SWPA6045S221MT,SWPA6045S,-40C..125C,reel 1500,inductance=220uH,13
+number,SWPA6045S331MT,SWPA6045S,-40C..125C,reel 1500,inductance=330uH,13
+number,SWPA6045S471MT,SWPA6045S,-40C..125C,reel 1500,inductance=470uH,13
+number,SWPA6045S681MT,SWPA6045S,-40C..125C,reel 1500,inductance=680uH,13

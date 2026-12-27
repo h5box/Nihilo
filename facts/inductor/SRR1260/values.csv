@@ -1,0 +1,11 @@
+part,item,least,typical,most,unit,condition,page
+SRR1260-100M,inductance,-,10.0,-,uH,-; 1kHz 0.1V,1
+SRR1260-470M,inductance,-,47.0,-,uH,-; 1kHz 0.1V,1
+all,tolerance,-20,-,20,%,-,1
+SRR1260-100M,resistance,-,-,20.0,mohm,-,1
+SRR1260-470M,resistance,-,-,86.0,mohm,-,1
+all,saturation_drop,-,25,-,%,-,1
+all,heating_rise,-,-,40,C,-,1
+SRR1260-100M,resonance,-,21.00,-,MHz,-,1
+SRR1260-470M,resonance,-,7.63,-,MHz,-,1
+all,shield,-,yes,-,-,-,1

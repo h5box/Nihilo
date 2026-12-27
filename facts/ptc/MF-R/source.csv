@@ -1,0 +1,35 @@
+item,value,case,ambient,packing,differs,page
+maker,Bourns,,,,,1
+title,MF-R Series - PTC Resettable Fuses,,,,,1
+document,-,,,,,-
+revision,AH,,,,,4
+date,11/17,,,,,4
+address,https://datasheet.lcsc.com/datasheet/pdf/e82244c0fd01b975f5295b38a1c9f83a.pdf,,,,,-
+sha256,4ade4fac5a952f72dea7fe382bf932bf2955531c15967a8c43db30b04ae51d21,,,,,-
+pages,6,,,,,-
+number,MF-R050,RAD-7.9x13.7x3.1,-40C..85C,bag 500,-,1
+number,MF-R110,RAD-8.9x14.0x3.0,-40C..85C,bag 500,amps=1.10A volts=30V,1
+number,MF-R250,RAD-12.0x18.3x3.0,-40C..85C,bag 500,amps=2.50A volts=30V,1
+number,MF-R005,RAD-8.0x8.3x3.1,-40C..85C,bag 500,amps=0.05A,1
+number,MF-R010,RAD-7.4x12.7x3.1,-40C..85C,bag 500,amps=0.10A,1
+number,MF-R017,RAD-7.4x12.7x3.1,-40C..85C,bag 500,amps=0.17A,1
+number,MF-R020,RAD-7.4x12.7x3.1,-40C..85C,bag 500,amps=0.20A,1
+number,MF-R025,RAD-7.4x12.7x3.1,-40C..85C,bag 500,amps=0.25A,1
+number,MF-R030,RAD-7.4x13.4x3.1,-40C..85C,bag 500,amps=0.30A,1
+number,MF-R040,RAD-7.4x13.7x3.1,-40C..85C,bag 500,amps=0.40A,1
+number,MF-R065,RAD-9.7x15.2x3.1,-40C..85C,bag 500,amps=0.65A,1
+number,MF-R075,RAD-10.4x16.0x3.1,-40C..85C,bag 500,amps=0.75A,1
+number,MF-R090,RAD-11.7x16.7x3.1,-40C..85C,bag 500,amps=0.90A,1
+number,MF-R090-0-9,RAD-7.4x12.2x3.0,-40C..85C,bag 500,amps=0.90A volts=30V,1
+number,MF-R135,RAD-8.9x18.9x3.0,-40C..85C,bag 500,amps=1.35A volts=30V,1
+number,MF-R160,RAD-10.2x16.8x3.0,-40C..85C,bag 500,amps=1.60A volts=30V,1
+number,MF-R185,RAD-12.0x18.4x3.0,-40C..85C,bag 500,amps=1.85A volts=30V,1
+number,MF-R250-0-10,RAD-12.0x18.3x3.0-S3,-40C..85C,bag 500,amps=2.50A volts=30V,1
+number,MF-R300,RAD-12.0x18.3x3.0,-40C..85C,bag 500,amps=3.00A volts=30V,1
+number,MF-R400,RAD-14.4x24.8x3.0,-40C..85C,bag 500,amps=4.00A volts=30V,1
+number,MF-R500,RAD-17.4x24.9x3.0-P10.2,-40C..85C,bag 500,amps=5.00A volts=30V,1
+number,MF-R600,RAD-19.3x31.9x3.0-P10.2,-40C..85C,bag 500,amps=6.00A volts=30V,1
+number,MF-R700,RAD-22.1x29.8x3.0-P10.2,-40C..85C,bag 500,amps=7.00A volts=30V,1
+number,MF-R800,RAD-24.2x32.9x3.0-P10.2,-40C..85C,bag 500,amps=8.00A volts=30V,1
+number,MF-R900,RAD-24.2x32.9x3.0-P10.2,-40C..85C,bag 500,amps=9.00A volts=30V,1
+number,MF-R1100,RAD-24.2x32.9x3.0-P10.2,-40C..85C,bag 500,amps=11.00A volts=16V peak-amps=100A,1

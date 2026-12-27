@@ -1,0 +1,11 @@
+part,what,pin,low,high,page
+MF-MSMF050-2,amps,,-,0.5A,1
+MF-MSMF050-2,peak-amps,,-,100A,1
+MF-MSMF050-2,volts,,-,15V,1
+MF-MSMF110-2,amps,,-,1.1A,1
+MF-MSMF110-2,peak-amps,,-,100A,1
+MF-MSMF110-2,volts,,-,6V,1
+MF-MSMF200-2,amps,,-,2.0A,1
+MF-MSMF200-2,peak-amps,,-,40A,1
+MF-MSMF200-2,volts,,-,8V,1
+all,ambient,,-40C,85C,1

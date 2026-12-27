@@ -1,0 +1,9 @@
+part,what,pin,low,high,page
+all,peak-amps,,-,40A,1
+all,ambient,,-40C,85C,1
+MF-R050,amps,,-,0.50A,1
+MF-R050,volts,,-,60V,1
+MF-R110,amps,,-,1.10A,1
+MF-R110,volts,,-,30V,1
+MF-R250,amps,,-,2.50A,1
+MF-R250,volts,,-,30V,1

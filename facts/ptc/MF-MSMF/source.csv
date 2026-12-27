@@ -1,0 +1,25 @@
+item,value,case,ambient,packing,differs,page
+maker,Bourns,,,,,1
+title,MF-MSMF Series - PTC Resettable Fuses,,,,,1
+document,-,,,,,-
+revision,AR,,,,,5
+date,05/20,,,,,5
+address,https://datasheet.lcsc.com/datasheet/pdf/c1e9ddf15f689a615d8bef84c7d13a92.pdf?productCode=C719178,,,,,-
+sha256,4c3d399125fb6e520963b441e79c070daa2490301f6ba70a62da9f0d46d4a7ad,,,,,-
+pages,8,,,,,-
+number,MF-MSMF050-2,1812-0.70-1.10,-40C..85C,reel 2000,-,1
+number,MF-MSMF110-2,1812-0.55-0.85,-40C..85C,reel 2000,amps=1.1A volts=6V,1
+number,MF-MSMF200-2,1812-0.45-0.85,-40C..85C,reel 2000,amps=2.0A volts=8V,1
+number,MF-MSMF010,1812-0.70-1.10,-40C..85C,reel 1500,amps=0.1A volts=60V,1
+number,MF-MSMF014,1812-0.70-1.10,-40C..85C,reel 1500,amps=0.14A volts=60V,1
+number,MF-MSMF020,1812-0.70-1.10,-40C..85C,reel 1500,amps=0.2A volts=30V,1
+number,MF-MSMF020/60,1812-0.70-1.10,-40C..85C,reel 1500,amps=0.2A volts=60V,1
+number,MF-MSMF030,1812-0.70-1.10,-40C..85C,reel 1500,amps=0.3A volts=30V,1
+number,MF-MSMF075,1812-0.55-0.85,-40C..85C,reel 2000,amps=0.75A volts=13.2V,1
+number,MF-MSMF075/24,1812-0.55-0.85,-40C..85C,reel 2000,amps=0.75A volts=24V,1
+number,MF-MSMF110/16,1812-0.55-0.85,-40C..85C,reel 2000,amps=1.1A volts=16V,1
+number,MF-MSMF125,1812-0.55-0.85,-40C..85C,reel 2000,amps=1.3A volts=6V,1
+number,MF-MSMF150,1812-0.55-0.85,-40C..85C,reel 2000,amps=1.5A volts=6V,1
+number,MF-MSMF150/12,1812-0.55-0.85,-40C..85C,reel 2000,amps=1.5A volts=12V,1
+number,MF-MSMF160,1812-0.55-0.85,-40C..85C,reel 2000,amps=1.6A volts=8V,1
+number,MF-MSMF260,1812-0.45-0.85,-40C..85C,reel 2000,amps=2.6A volts=6V,1

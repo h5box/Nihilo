@@ -1,0 +1,43 @@
+item,value,case,ambient,packing,differs,page
+maker,Bourns,,,,,1
+title,MF-NSMF Series - PTC Resettable Fuses,,,,,1
+document,-,,,,,-
+revision,AC,,,,,12
+date,11/23,,,,,12
+address,https://datasheet.lcsc.com/datasheet/pdf/8ba74a97b4b3ee99eb2a529eceb6631b.pdf?productCode=C3762552,,,,,-
+sha256,6d6b205da4302afed6228aafad11b8c67235c34d4e1f0c17f4c40827c1ce1b2a,,,,,-
+pages,14,,,,,-
+number,MF-NSMF050-2,1206-S1-0.85,-40C..85C,reel 3000,-,1
+number,MF-NSMF110-2,1206-S1-0.70,-40C..85C,reel 3000,amps=1.10A volts=6V,2
+number,MF-NSMF005/30X,1206-S2-1.10,-40C..85C,reel 3000,amps=0.05A volts=30V peak-amps=40A,1
+number,MF-NSMF005/60X,1206-S2-1.10,-40C..85C,reel 3000,amps=0.05A volts=60V peak-amps=10A,1
+number,MF-NSMF010/30X,1206-S2-1.10,-40C..85C,reel 3000,amps=0.10A volts=30V peak-amps=40A,1
+number,MF-NSMF010/60X,1206-S2-1.10,-40C..85C,reel 3000,amps=0.10A volts=60V peak-amps=10A,1
+number,MF-NSMF012,1206-S1-1.10,-40C..85C,reel 3000,amps=0.12A volts=30V peak-amps=10A,1
+number,MF-NSMF012/48X,1206-S2-1.10,-40C..85C,reel 3000,amps=0.12A volts=48V peak-amps=10A,1
+number,MF-NSMF016,1206-S1-0.85,-40C..85C,reel 3000,amps=0.16A volts=30V peak-amps=10A,1
+number,MF-NSMF016/48X,1206-S2-1.10,-40C..85C,reel 3000,amps=0.16A volts=48V peak-amps=10A,1
+number,MF-NSMF020,1206-S1-0.85,-40C..85C,reel 3000,amps=0.20A volts=24V peak-amps=10A,1
+number,MF-NSMF020X,1206-S2-0.85,-40C..85C,reel 3000,amps=0.20A volts=30V peak-amps=60A,1
+number,MF-NSMF025X,1206-S2-0.85,-40C..85C,reel 3000,amps=0.25A volts=16V peak-amps=20A,1
+number,MF-NSMF025/24X,1206-S2-0.85,-40C..85C,reel 4000,amps=0.25A volts=24V peak-amps=80A,1
+number,MF-NSMF025/30X,1206-S2-0.85,-40C..85C,reel 4000,amps=0.25A volts=30V peak-amps=60A,1
+number,MF-NSMF035,1206-S1-0.85,-40C..85C,reel 3000,amps=0.35A volts=6V,1
+number,MF-NSMF035X,1206-S2-0.85,-40C..85C,reel 3000,amps=0.35A volts=16V peak-amps=20A,1
+number,MF-NSMF035/24X,1206-S2-0.85,-40C..85C,reel 4000,amps=0.35A volts=24V peak-amps=80A,1
+number,MF-NSMF035/30X,1206-S2-1.25,-40C..85C,reel 3000,amps=0.35A volts=30V peak-amps=60A,1
+number,MF-NSMF050/8X,1206-S2-0.85,-40C..85C,reel 4000,volts=8V,1
+number,MF-NSMF050/16X,1206-S2-0.85,-40C..85C,reel 4000,volts=16V,1
+number,MF-NSMF050/24X,1206-S2-1.25,-40C..85C,reel 3000,volts=24V peak-amps=80A,1
+number,MF-NSMF075,1206-S1-0.70,-40C..85C,reel 3000,amps=0.75A volts=6V,1
+number,MF-NSMF075/8X,1206-S2-0.80,-40C..85C,reel 4000,amps=0.75A volts=8V,1
+number,MF-NSMF075/13X,1206-S2-1.20,-40C..85C,reel 3000,amps=0.75A,1
+number,MF-NSMF075/16X,1206-S2-1.20,-40C..85C,reel 3000,amps=0.75A volts=16V,1
+number,MF-NSMF110/6X,1206-S2-0.80,-40C..85C,reel 4000,amps=1.10A volts=6V,2
+number,MF-NSMF110/16X,1206-S2-1.10,-40C..85C,reel 3000,amps=1.10A volts=16V,2
+number,MF-NSMF125,1206-S1-0.70,-40C..85C,reel 3000,amps=1.25A volts=6V,2
+number,MF-NSMF125/8X,1206-S2-1.10,-40C..85C,reel 3000,amps=1.25A volts=8V,2
+number,MF-NSMF150,1206-S1-0.70,-40C..85C,reel 3000,amps=1.50A volts=6V,2
+number,MF-NSMF150/6X,1206-S2-1.10,-40C..85C,reel 3000,amps=1.50A volts=6V,2
+number,MF-NSMF175,1206-S1-1.60,-40C..85C,reel 3000,amps=1.75A volts=6V,2
+number,MF-NSMF200,1206-S1-1.60,-40C..85C,reel 3000,amps=2.00A volts=6V,2

@@ -1,0 +1,9 @@
+- Bourns datasheet Rev. AH (11/17) served by LCSC (C208481, MF-R110); no separate document number is printed (footer reads "MF-R SERIES, REV. AH, 11/17").
+- Vmax on p. 1 says "Volts" without specifying DC vs AC; Ihold and Itrip are at 23 C in still air with no Min/Typ/Max sub-headers, so trip_current and hold go in typical (initial Rmax omitted per form rules: MF-R050 0.77, MF-R110 0.18, MF-R250 0.048 ohm).
+- Max device surface temperature in tripped state is 125 C (p. 1); ESD Classification (HBM) is 6 (p. 1); MSL 1.
+- Bare numbers are bulk packaging ("All models = 500 pcs. per bag" = bag 500, p. 2 & p. 4); tape-and-reel (-2: 3000/1500/1000 pcs) and Ammo-Pak (-AP: 2000/1000/500 pcs) are suffix options from the How to Order key (p. 4) and omitted.
+- MF-R110-0-99 on p. 4 is a How-to-Order key example (and -99 is not recommended for new designs), so omitted; MF-R090-0-9 and MF-R250-0-10 appear in full in p. 1-3 tables (MF-R250-0-10 differs from MF-R250 only in Style 3 / 0.51 mm Sn/CuFe leads; MF-R090-0-9 is Style 3, 30 V, lower resistance).
+- All 26 full orderable numbers from the p. 1-3 tables are listed in source.csv; all are 2-lead radial through-hole discs (Styles 1-4) with model-specific dimensions (MF-R250 and MF-R300 share exact Style 2 dimensions).
+- case.csv maps pitch=C, body_along=A (width along lead pitch), body_across=E (thickness), height=B (seating plane to top), leads_down=D (min below seating plane), lead_width=Lead Dia.; MF-R050 and MF-R110 are Style 1 (kinked, Sn/Cu), MF-R250 is Style 2 (straight, Sn/Cu; kinked option exists).
+- Product Dimensions (p. 2) gives lead spacing C = 5.1 +/- 0.7 mm, while Tape and Reel Specifications (p. 6) gives F = 5.08 +/- 0.2 mm; case.csv uses p. 2.
+- No recommended PCB footprint or hole diameter is given, so lands.csv is omitted (single row of 2 equal leads) and land items in case.csv are -.
