@@ -24,6 +24,8 @@ part El817s {
     param share-50c number 0.89
     param share-75c number 0.78
     param share-100c number 0.66
+    param most-light current 60mA
+    param most-amps current 50mA
     pin 1 A passive max 60mA required
     pin 2 K passive required
     pin 3 E passive required
