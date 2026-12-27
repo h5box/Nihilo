@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SN65HVD178x Fault-Protected RS-485 Transceivers With 3.3-V to 5-V Operation,,,,,1
+document,SLLS877H,,,,,1
+revision,H,,,,,1
+date,MARCH 2017,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn65hvd1781.pdf,,,,,-
+sha256,f8736dab94b487305413d4317c5afa777a1cc3a4370671ce8ed05afb5c9454f1,,,,,-
+pages,34,,,,,-
+number,SN65HVD1781DR,SOIC-8,-40C..125C,reel 2500,-,25
+number,SN65HVD1780D,SOIC-8,-40C..105C,tube 75,data_rate=115kbit/s,25
+number,SN65HVD1780DR,SOIC-8,-40C..105C,reel 2500,data_rate=115kbit/s,25
+number,SN65HVD1781D,SOIC-8,-40C..125C,tube 75,-,25
+number,SN65HVD1782D,SOIC-8,-40C..105C,tube 75,data_rate=10Mbit/s unit_load=0.5,25
+number,SN65HVD1782DR,SOIC-8,-40C..105C,reel 2500,data_rate=10Mbit/s unit_load=0.5,25

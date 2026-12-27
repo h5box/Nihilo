@@ -1,0 +1,10 @@
+- Pin Functions (p. 4) lists VCC as 4.5-V to 5.5-V supply, contradicting p. 1 and Recommended Operating Conditions (p. 5), which specify 3.15 V to 5.5 V.
+- Operating ambient TA (p. 5) is -40 C to 105 C at 5-V supply and -40 C to 125 C at 3.3-V supply; SOIC-8 orderable addendum (p. 25) lists -40 to 125 C for SN65HVD1781D/DR.
+- No IEC 61000-4-2 rating is given for the IC itself: sections 7.2 and 7.3 (p. 5) give ±16 kV HBM (ANSI/ESDA/JEDEC JS-001 and IEC 60749-26) on bus pins and GND and ±4 kV HBM on all pins; the 8-kV IEC 61000-4-2 mention on p. 21 is for the external TVS circuit.
+- Table 7.1 (p. 4) omits a voltage rating for receiver output R (it specifies input voltage at any logic pin only) and adds a -70 V to 70 V transient pulse rating through 100 ohm per TIA-485.
+- Table 7.7 Power Dissipation Characteristics (p. 7) lists device power consumption at VCC = 5.5 V, TJ = 150 C, 1 Mbps (290/320/400 mW), not an ambient package dissipation rating, so limits.csv watts is -.
+- Thermal resistance RthetaJA on p. 5 for SOIC (D) is 138 C/W (JEDEC high-K, first printed) and 242 C/W (low-K); RthetaJC(top) is 61 C/W and RthetaJC(bot) is N/A.
+- driver_difference at RL = 54 ohm is from the 5-V rows (1.5 V min at TA < 125 C, 1.7 V min / 2 V typ at TA < 85 C); at 3.15..3.45 V it is 0.8 V min / 1 V typ.
+- At vbus = -7 V, II(BUS) is printed as -60 uA min and -40 uA typ (p. 6); magnitudes 40 uA typ and 60 uA max are entered per sign rule. Standby current is 1 uA max for TA < 85 C (headline p. 1) and 12 uA max for TA < 125 C (p. 6).
+- Page 1 Description names only SN65HVD1782 as half-duplex, though all three 8-pin devices are half-duplex (p. 15). SN65HVD1782 also differs from SN65HVD1781 in bus fault AMR (-70 V to 30 V vs -70 V to 70 V, p. 4).
+- Package outline D0008A (p. 30, rev 02/2019) and package addendum (p. 25, 10-Nov-2025) are newer than the datasheet revision (March 2017); controlling units on p. 30 are inches, mm in brackets are copied.
