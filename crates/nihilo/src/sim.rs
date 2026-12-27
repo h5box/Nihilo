@@ -875,7 +875,7 @@ fn only_changes(frames: &mut Vec<Frame>) {
     frames.dedup_by(|b, a| a.part == b.part && a.pixels == b.pixels && (a.width, a.height) == (b.width, b.height));
 }
 
-fn short(seconds: f64) -> String {
+pub fn short(seconds: f64) -> String {
     let text = format!("{seconds:.3}");
     text.trim_end_matches('0').trim_end_matches('.').to_string()
 }

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src ws:">
+<title>nihilo dev</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 46em; margin: 3em auto; padding: 0 1em; color-scheme: light dark }
+  li { white-space: pre-wrap; margin: .3em 0 }
+  .error { color: #c62828 }
+</style>
+<h1>nihilo dev</h1>
+<p>The device is being built; its page comes here by itself. 设备正在编译，好了页面会自己出来。</p>
+<ol id="said"></ol>
+<script>
+  "use strict";
+  const said = document.getElementById("said");
+  const say = (text, wrong) => {
+    const line = said.appendChild(document.createElement("li"));
+    line.textContent = text;
+    if (wrong) line.className = "error";
+  };
+  const complain = (all) => all.filter((d) => d.severity === "error").forEach((d) => {
+    say(`${d.code} ${d.message}${d.span ? `\n${d.span.file}:${d.span.line}` : ""}${d.help ? `\n${d.help}` : ""}`, true);
+  });
+  const wire = new WebSocket(location.href.replace(/^http/, "ws") + "wire");
+  wire.onopen = () => wire.send('{"do":"listen"}');
+  wire.onclose = () => say("nihilo dev has ended 已结束", true);
+  wire.onmessage = (m) => {
+    const x = JSON.parse(m.data);
+    if (x.protocol) {
+      if (x.check) complain(x.check.diagnostics);
+      return;
+    }
+    if (x.told === "changed") {
+      said.textContent = "";
+      say(`changed 改动: ${x.files.join(", ")}`);
+    } else if (x.told === "check") {
+      say(x.ok ? "checked 检查通过" : "the source has mistakes 源文件有错", !x.ok);
+      complain(x.diagnostics);
+    } else if (x.told === "failed") {
+      complain(x.diagnostics);
+    } else if (x.told === "new") {
+      say("it runs, the page is drawn 已在运行，正在画页面");
+    } else if (x.told === "page" && !x.lacks.includes("layout")) {
+      location.reload();
+    }
+  };
+</script>

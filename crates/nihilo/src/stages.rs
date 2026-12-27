@@ -144,6 +144,11 @@ impl Sound {
         Outcome { diags, sources, ..Outcome::default() }
     }
 
+    /// The text of every file it was compiled from.
+    pub fn sources(&self) -> &BTreeMap<String, String> {
+        &self.sources
+    }
+
     /// Files that say something else by now than what this device was compiled from.
     pub fn outdated<'a>(&self, now: &'a Source) -> Vec<&'a str> {
         // The compiler names the files of a package without the directory `packages`.

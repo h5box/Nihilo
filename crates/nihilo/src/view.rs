@@ -197,7 +197,7 @@ impl View {
             });
         }
         match sound(ctx)? {
-            Ok(s) => draft(s, &mut ctx.watch()),
+            Ok(s) => written(s, &mut ctx.watch()),
             // Errors are worth a page as long as there is a device to show.
             Err(outcome) => {
                 let Some(d) = checked(&project).0.design else {
@@ -243,9 +243,17 @@ fn nothing(d: &Design) -> Scene<'_> {
     }
 }
 
+/// The page of what is known so far, and which stages are missing in it.
+pub fn draft(s: &mut Sound, k: Known) -> (String, Vec<String>) {
+    s.answered(&k.runs, k.physics.is_some());
+    let remarks = s.remarks(&k.found);
+    let scene = k.scene(&s.design, &remarks, false);
+    (page(&scene), data::missing(&scene).into_iter().map(String::from).collect())
+}
+
 /// Whatever the quick stages find out about the present source, with coarse
 /// tolerances. A stage that fails leaves a gap, and the page says so.
-fn draft(mut s: Sound, w: &mut Watch) -> Done {
+fn written(mut s: Sound, w: &mut Watch) -> Done {
     let mut k = Known::new(&s.design);
     k.simulate(&s, Fidelity::Fast, w);
     k.lay_out(&s, &LayoutOptions::default(), w);
