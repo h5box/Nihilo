@@ -1,0 +1,9 @@
+- Genuine Vishay General Semiconductor datasheet `88586`, `Revision: 01-Apr-2020`, 5 pp. (p. 5 is Legal Disclaimer Notice `91000`, `01-Jan-2026`).
+- `source.csv` `ambient` is `-` because only `TJ, TSTG` (`-55 to +150 C`, p. 1) is given, not ambient Op Temp; `ES1A`–`ES1C` share the SMA case (`differs=volts=...`).
+- Page 2 `ORDERING INFORMATION (Example)` lists 8 full `ES1D*` orderable numbers (`E3`/`M3` commercial/halogen-free, `HE3_A`/`HM3_A` AEC-Q101, `reel 1800` or `7500`); `ES1A`–`ES1C` suffixed orders are not printed in full so omitted per section 2.
+- `recovery` records the first printed `trr` (`15 ns` max at `IF=0.5A, IR=1.0A, Irr=0.25A`, matching p. 1); p. 2 also lists `25 ns` (25 C) / `35 ns` (100 C) at `IF=0.6A, VR=30V, dI/dt=50A/us, Irr=10% IRM`.
+- `reverse` on p. 2 states `TA = 25 C` and `TA = 100 C` at rated DC blocking voltage (`200 V` for `ES1D`); recorded under `tj=25C`/`100C` per `forms.md` diode section.
+- `reverse_curve` is `-` because `ES1D` is a PN-junction ultrafast rectifier, not a Schottky diode.
+- `forward_curve` (`TJ = 25 C`, p. 3 Fig. 3) was measured directly off the rendered curve image at `0.01 A`, `0.1 A`, `1.0 A`.
+- `amps_temperature` is `110 C` `where=lead` from Fig. 1 (p. 3), PCB-mounted on `5.0 mm x 5.0 mm` copper pads (same note 1 condition as `RthetaJA`/`RthetaJL`, p. 2).
+- `case.csv` uses millimetre values (in parentheses on p. 4, `inches (millimeters)`); standoff height is `0..0.203 mm` and lead thickness `0.152..0.305 mm` (not in `case.csv`).

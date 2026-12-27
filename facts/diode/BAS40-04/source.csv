@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Nexperia,,,,,-
+title,BAS40-04 General-purpose dual Schottky diode,,,,,1
+document,BAS40-04,,,,,1
+revision,v.11,,,,,6
+date,7 March 2022,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/135a62574e113bf1b839581ffaa2b716.pdf?productCode=C255581,,,,,-
+sha256,13454801331ff8681ead93f47c771f7a33127a810ab7d6433ef2b121067e93ce,,,,,-
+pages,8,,,,,-
+number,"BAS40-04,215",SOT-23,-65C..150C,-,-,2

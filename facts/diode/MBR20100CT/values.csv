@@ -1,0 +1,16 @@
+item,least,typical,most,unit,condition,page
+diodes,-,2,-,x,-,1
+arrangement,-,common-cathode,-,-,-,1
+amps_temperature,-,-,133,C,where=case; per diode leg,2
+surge_time,-,8.3,-,ms,-; halfwave single-phase 60 Hz,2
+forward,-,-,0.85,V,if=10A; TC=25C per diode leg,2
+forward,-,-,0.95,V,if=20A; TC=25C per diode leg,2
+forward_curve,-,0.465,-,V,if=1A; Fig.1 TJ=25C per diode,3
+forward_curve,-,0.724,-,V,if=10A; Fig.1 TJ=25C per diode,3
+reverse,-,-,0.1,mA,vr=100V tj=25C; table says TC=25C per leg,2
+reverse,-,-,6.0,mA,vr=100V tj=125C; table says TC=125C per leg,2
+reverse_curve,-,0.00014,-,mA,tj=25C vr=20V; Fig.2 per diode,3
+reverse_curve,-,0.24,-,mA,tj=100C vr=20V; Fig.2 per diode,3
+capacitance,-,-,-,pF,vr=-,-
+recovery,-,-,-,ns,-,-
+theta_jl,-,-,2.0,C/W,-; RthetaJC,2

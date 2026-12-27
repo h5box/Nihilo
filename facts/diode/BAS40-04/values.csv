@@ -1,0 +1,17 @@
+item,least,typical,most,unit,condition,page
+diodes,-,2,-,x,-,1
+arrangement,-,series,-,-,-,2
+amps_temperature,-,-,-,-,where=-,-
+surge_time,-,10,-,ms,-; tp<=10ms Tj(init)=25C,2
+forward,-,-,380,mV,if=1mA; pulsed tp<=300us duty<=0.02 Tamb=25C,3
+forward,-,-,500,mV,if=10mA; pulsed tp<=300us duty<=0.02 Tamb=25C,3
+forward,-,-,1,V,if=40mA; pulsed tp<=300us duty<=0.02 Tamb=25C,3
+forward_curve,-,0.306,-,V,if=1.2mA; Fig.1 Tamb=25C curve (3),3
+forward_curve,-,0.423,-,V,if=12mA; Fig.1 Tamb=25C curve (3),3
+reverse,-,-,1,uA,vr=30V tj=25C; Table 7 Tamb=25C,3
+reverse,-,-,10,uA,vr=40V tj=25C; Table 7 Tamb=25C,3
+reverse_curve,-,0.019,-,uA,tj=25C vr=8V; Fig.2 Tamb=25C curve (3),3
+reverse_curve,-,2.2,-,uA,tj=85C vr=8V; Fig.2 Tamb=85C curve (2) closest to 100C,3
+capacitance,-,-,5,pF,vr=0V; f=1MHz Tamb=25C,3
+recovery,-,-,-,-,-,-
+theta_jl,-,-,-,-,-,-
