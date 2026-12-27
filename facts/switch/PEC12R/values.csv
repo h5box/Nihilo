@@ -3,6 +3,8 @@ kind,-,encoder,-,-,-,1
 poles,-,-,-,-,-,-
 positions,-,-,-,-,-,-
 momentary,-,yes,-,-,-,1
+joined,-,-,-,-,-,-
+closes,-,A-C/B-C,-,-,-,2
 force,2.98,5.98,8.98,N,-,1
 travel,0.2,0.5,0.8,mm,-,1
 bounce,-,-,2.0,ms,-,1

@@ -1,0 +1,10 @@
+- Source: Nanotec `DWG.NO DB42S03`, REV `4` dated `24.10.14` (PDF metadata `CreationDate: 2014-10-24`); DRN `14.05.07`, APVD `19.06.07`. General tolerances: X `±0.5`, 1PL `±0.2`, 2PL `±0.1`, ANGLE `±30'`.
+- `pins.csv`: Rev 3 (`08.11.12`) omitted the PIN column, so pads `1`-`8` follow the Wiring Diagram row order. Motor (UL1430 AWG20, 8-pole delta): `1=U` (YEL, Phase A), `2=V` (RED, Phase B), `3=W` (BLK, Phase C). Hall (UL1430 AWG26, 24 impl./rev): `4=+5V` (RED), `5=H1` (BLU), `6=H2` (WHT), `7=H3` (GRN), `8=GND` (BLK). Lead length `L=400±20 mm`.
+- Hall electrical output type (push-pull vs open-drain) and supply current/tolerance are not printed; `H1`-`H3` are set to `output` from the `0`/`1` table.
+- Current row prints `0.2/1.79/5.4 A` (no load/rated/peak) without specifying RMS, peak, or DC supply. Also printed: rated power `26 W`, no-load speed `6200 rpm`.
+- `resistance` (`1.5 ohm ±15%` @25°C) and `inductance` (`2.1 mH ±20%` @1 kHz) are phase-to-phase (`between=wires`) on a delta winding; percentage bounds are not computed (rule 1).
+- `pole_pairs=4` from `8/3` (8 poles, 3 phases; consistent with 24 Hall impulses/rev). `slots`, `speed_constant` (KV), `cogging`, and `thermal` are not printed.
+- Additional specs (p.1): temperature rise `MAX. 80°C`, insulation class `B` (`130°` `[266°F]`), insulation resistance `100 MOhm`, dielectric strength `500 VAC` for 1 min, ambient humidity `MAX. 85%` (no condensation).
+- Mechanical limits (p.1): permissible axial force `Fa=10 N` at `a=20 mm`, radial force `Fr=28 N`; shaft play `0.08 mm` axial / `0.02 mm` radial at `4.5 N` max load; rotor spring-mounted with spring washer.
+- `diameter=42 mm` is the chamfered square body (`□ 42±0.3 mm`, front mount `4-M3x0.5` depth `4.5 min.` on `□ 31±0.2 mm`, pilot `Ø22 0/-0.025 mm` x `3 mm`); `length=41 mm` (`41±1 mm`, same in `case.csv` `height`) excludes pilot and shafts (`24±1 mm` front, `13.5±1 mm` rear). Rear mount: `2-M2.5` depth `2 min.` at `19.05 mm`.
+- `shaft_diameter=5 mm` is `Ø5 0/-0.013 mm` on both front and rear shafts (not reckoned in `values.csv`). Note `Kg-m²` and `Kg` capitalization in the PDF.
