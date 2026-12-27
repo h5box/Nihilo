@@ -1530,7 +1530,8 @@ up behind its supply; one that stays where it is while its supply rises past it 
 ### S007 - An expectation that nothing judges yet
 
 The scenario of a machine expects a temperature that nobody can tell: the part is not on a board and
-its model does not say how warm it is, or the board cannot be laid out. Nobody knows whether it came
+its model does not say how warm it is, or the board cannot be laid out. Or it expects a camera to see a link: nobody says where on its board
+the camera stands, on which link its unit is, or what shape the link has that it is to see. Nobody knows whether it came
 true, and the scenario is `NOT JUDGED` even if all else held.
 
 ### S008 - A motion that was not solved to the end

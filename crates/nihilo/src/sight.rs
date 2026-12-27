@@ -1,10 +1,10 @@
 //! What stands in the picture of a camera of a machine: the solids of the link that carries it.
 
 use crate::openings;
-use nihilo_ir::machine::Machine;
+use nihilo_ir::machine::{LinkId, Machine, UnitId};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::solid::Pose;
-use nihilo_ir::{Design, Diag, Diags, Face, Lens};
+use nihilo_ir::{Design, Diag, Diags, Face, Lens, PartId};
 use nihilo_solid::Assembled;
 use std::collections::BTreeMap;
 
@@ -19,12 +19,39 @@ const MOST: f64 = 0.5;
 type V = [f64; 3];
 
 /// A lens in the axes of the body of its link.
-struct Eye<'a> {
+pub struct Eye<'a> {
     name: String,
-    lens: &'a Lens,
-    at: V,
-    out: V,
-    up: V,
+    part: PartId,
+    pub lens: &'a Lens,
+    pub at: V,
+    pub out: V,
+    pub up: V,
+}
+
+impl Eye<'_> {
+    /// Towards the right edge of the picture.
+    pub fn right(&self) -> V {
+        cross(self.out, self.up)
+    }
+
+    /// How far the picture reaches to the right and up, for each millimetre before the glass.
+    pub fn reach(&self) -> (f64, f64) {
+        let reach = |deg: f64| (deg.to_radians() / 2.0).tan_();
+        (reach(self.lens.view_deg.0), reach(self.lens.view_deg.1))
+    }
+}
+
+/// One camera of a unit, in the axes of the link that carries it. The `Err` says why nobody knows where it stands.
+pub fn eye(m: &Machine, unit: UnitId, part: PartId) -> Result<(LinkId, Eye<'_>), String> {
+    let u = &m.units[unit];
+    let (link, mount) = u.mount.as_ref().ok_or_else(|| format!("nobody says on which link {} is", u.name))?;
+    let eye = eyes(m.design(unit), &u.name, mount).into_iter().find(|e| e.part == part);
+    Ok((
+        *link,
+        eye.ok_or(
+            "nobody says where on its board the camera stands, or it hangs on a cable of a board: give it `place` or a device of its own",
+        )?,
+    ))
 }
 
 fn cross(a: V, b: V) -> V {
@@ -41,6 +68,7 @@ fn eyes<'a>(d: &'a Design, unit: &str, mount: &Pose) -> Vec<Eye<'a>> {
             let lens = d.def(id).lens.as_ref().filter(|_| d.def(id).off_board)?;
             Some(Eye {
                 name: name(&p.path),
+                part: id,
                 lens,
                 at: mount.point(v(lens.at_mm)),
                 out: mount.direction(v(lens.out)),
@@ -65,7 +93,14 @@ fn eyes<'a>(d: &'a Design, unit: &str, mount: &Pose) -> Vec<Eye<'a>> {
             let end = place(w);
             to.direction([0, 1, 2].map(|k| end[k] - zero[k]))
         };
-        Some(Eye { name: name(i.path()), lens, at: to.point(place(v(lens.at_mm))), out: way(v(lens.out)), up: way(v(lens.up)) })
+        Some(Eye {
+            name: name(i.path()),
+            part: i.part,
+            lens,
+            at: to.point(place(v(lens.at_mm))),
+            out: way(v(lens.out)),
+            up: way(v(lens.up)),
+        })
     };
     items.iter().filter_map(one).collect()
 }
@@ -97,9 +132,7 @@ pub fn judge(m: &Machine, body: &Assembled, stand_ins: &[usize]) -> Diags {
 }
 
 fn before(eye: &Eye, body: &Assembled, stand_ins: &[usize]) -> Option<Diag> {
-    let right = cross(eye.out, eye.up);
-    let reach = |deg: f64| (deg.to_radians() / 2.0).tan_();
-    let (wide, high) = (reach(eye.lens.view_deg.0), reach(eye.lens.view_deg.1));
+    let (right, (wide, high)) = (eye.right(), eye.reach());
     // From the middle of each field, so that no line lies in the edge of the picture.
     let share = |i: usize, n: usize| (2.0 * i as f64 + 1.0) / n as f64 - 1.0;
     let mut closed: BTreeMap<&str, Closed> = BTreeMap::new();

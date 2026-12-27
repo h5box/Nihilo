@@ -127,7 +127,7 @@ pub fn ranges(m: &Machine, bodies: Option<&Bodies>) -> (Diags, String) {
     (found, text)
 }
 
-fn place(p: &space::Pose) -> Pose {
+pub fn place(p: &space::Pose) -> Pose {
     Pose { at_mm: p.at.map(|v| v * 1e3), quat: p.turn.0 }
 }
 
@@ -313,6 +313,29 @@ impl<'a> Hits<'a> {
         out
     }
 
+    /// The middle of the box around all of a link, in its axes, mm. None if nobody says what shape it has.
+    pub fn middle(&self, link: usize) -> Option<[f64; 3]> {
+        let of = self.things.iter().filter(|t| t.link == self.moving.links[link]);
+        let (low, high) = of
+            .map(|t| t.ends)
+            .reduce(|(low, high), (l, h)| ([0, 1, 2].map(|k| f64::min(low[k], l[k])), [0, 1, 2].map(|k| f64::max(high[k], h[k]))))?;
+        Some([0, 1, 2].map(|k| f64::midpoint(low[k], high[k])))
+    }
+
+    /// What stands nearest to `from` on the straight way from there to `to`, but for some links. mm in the world, in which `at` has all links of the bodies.
+    pub fn stands_before(&self, from: [f64; 3], to: [f64; 3], at: &[Pose], but: [usize; 2]) -> Option<String> {
+        let way = [0, 1, 2].map(|k| to[k] - from[k]);
+        let long = way.iter().map(|w| w * w).sum::<f64>().sqrt();
+        let way = way.map(|w| w / long);
+        let but = but.map(|l| self.moving.links[l]);
+        let hit = |t: &Thing| {
+            let (at, back) = (&at[t.link], at[t.link].turned_back());
+            t.hard.first_mm(back.direction([0, 1, 2].map(|k| from[k] - at.at_mm[k])), back.direction(way)).filter(|mm| *mm < long)
+        };
+        let all = self.things.iter().enumerate().filter(|(_, t)| !but.contains(&t.link)).filter_map(|(i, t)| Some((hit(t)?, i)));
+        all.reduce(|a, b| if b.0 < a.0 { b } else { a }).map(|(_, i)| self.name_of(i))
+    }
+
     /// Links that must not meet: all but those that are rigid with each other or on both sides of one joint; and those on both
     /// sides of one. Lower index first.
     fn apart(&self) -> [BTreeSet<(usize, usize)>; 2] {
@@ -384,12 +407,13 @@ impl<'a> Hits<'a> {
     }
 
     fn named(&self, (a, b): (usize, usize)) -> String {
-        let one = |i: usize| {
-            let t = &self.things[i];
-            let link = &self.moving.bodies.links[t.link].name;
-            if t.name.is_empty() { link.clone() } else { format!("{} of {link}", t.name) }
-        };
-        format!("{} and {}", one(a), one(b))
+        format!("{} and {}", self.name_of(a), self.name_of(b))
+    }
+
+    fn name_of(&self, thing: usize) -> String {
+        let t = &self.things[thing];
+        let link = &self.moving.bodies.links[t.link].name;
+        if t.name.is_empty() { link.clone() } else { format!("{} of {link}", t.name) }
     }
 
     fn places(&self, angles: &[f64]) -> Vec<Pose> {
