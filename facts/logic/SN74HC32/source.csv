@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SNx4HC32 Quadruple 2-Input OR Gates,,,,,1
+document,SCLS200F,,,,,1
+revision,F,,,,,1
+date,APRIL 2021,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn74hc32.pdf,,,,,-
+sha256,83229e012c65200f79e401931ea22bcdbfba61532a40942d0401e418e1646d50,,,,,-
+pages,38,,,,,-
+number,SN74HC32DR,SOIC-14,-40C..85C,reel 2500,-,16
+number,SN74HC32D,SOIC-14,-40C..85C,-,-,16
+number,SN74HC32DT,SOIC-14,-40C..85C,-,-,16

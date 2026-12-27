@@ -1,0 +1,10 @@
+- Covers `SN74HC32` (-40..85 C) and `SN54HC32` (-55..125 C); used `SN74HC32` tables (6.4, 6.6, 6.8) and `SOIC (D) | 14` (`D0014A`).
+- Addendum (p16, 22-Dec-2026) has 3 non-plating-variant `SOIC (D) | 14` parts: `SN74HC32DR` (active, `reel 2500`), `SN74HC32D` and `SN74HC32DT` (obsolete, qty `-`); `.A`, `G4`, `G4.A` excluded.
+- `6.1` Abs Max (p4) omits input/output voltage limits; gives `VCC` `-0.5..7 V`, `IIK`/`IOK` `±20 mA`, `IO` `±25 mA`, `VCC`/`GND` `±50 mA`.
+- Output `max` (`5.2 mA`) follows `forms.md` §4 using the highest-`VCC` (`6 V`) guaranteed `VOL` test current (p6), not `±25 mA` abs max.
+- `6.3` `VI` and `VO` max are `VCC` (no fixed voltage), so `operating` `high` is `-` for inputs and outputs (p4).
+- `above_supply=no`: `6.3` limits `VI` to `0..VCC` (p4) and Figure 8-1 (p10) shows positive clamping diodes to `VCC`.
+- `output_low` (p6) and `output_high` (p5) record `-40..85 C` `MAX`/`MIN`; `delay` (p6, `CL=50 pF`) takes `25 C` `TYP` and `-40..85 C` `MAX`.
+- `6.6` `ICC` row (p6) prints `VI = VCC or 0` twice in Test Conditions instead of `IO = 0` (compare `6.7` below it); likely a datasheet typo.
+- `6.4` (p5) gives `RθJA=133.6`, `RθJB=89.5`, `RθJC(top)=89.0`, `ψJB=89.1 C/W`, and `RθJC(bot)=N/A` (`theta_jc_bottom=-`).
+- No `ΔICC`, `Ioff`, or 25 C ambient `watts` are printed; `Cpd=20 pF`/gate (p7) has no form item.

@@ -1,0 +1,9 @@
+- Addendum p16 lists SN74HC125DR (Active, reel 2500), SN74HC125D and SN74HC125DT (both Obsolete, packing -) in SOIC (D) 14; DR.A, DRG4, DRG4.A are excluded as plating-only variants.
+- Datasheet covers both SN54HC125 and SN74HC125; 6.3 (p4) gives TA -55 to 125 C, while SN74HC125 is -40 to 85 C (p1, p5 6.5 - 74, p16 Op temp).
+- Pin table (p3) draws an overbar over OE only (1 OE..4 OE), written as 1nOE..4nOE.
+- Section 6.1 (p4) gives no voltage absolute max ratings for inputs/outputs, only clamp currents (IIK/IOK ±20 mA for VI/VO < 0 or > VCC), IO ±35 mA, and VCC/GND ±70 mA.
+- Section 6.3 lists no IOH/IOL, so limits.csv max uses 7.8 mA (largest VOL test current at highest VCC = 6 V in 6.5, p5), not abs max IO 35 mA.
+- output_low/output_high take typical from 25 C and least/most from -40 to 85 C (6.5, p5); delay uses the first load (CL = 50 pF, 6.7, p6).
+- Three-state leakage IOZ is ±5 uA max over -40 to 85 C at VCC = 6 V (p5), distinct from off_current (Ioff, not specified). above_supply is no (VI max VCC p4; clamp diodes to VCC Fig 8-1 p11).
+- Thermal table 6.4 (p5) lists RthetaJC(top) 89 C/W and RthetaJC(bot) N/A; psiJB 89.1 C/W is ignored (theta_jb is RthetaJB 89.5 C/W).
+- case.csv uses D0014A outline (p22, 4220718/A 09/2016) and land pattern (p23); p22 prints TYP next to 6.2/5.8 span, entered as min 5.8 to max 6.2 mm.
