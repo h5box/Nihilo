@@ -1,0 +1,9 @@
+pad,name,kind
+1,GND,ground
+2,SS,analog
+3,ENUV,input
+4,IN,power-in
+5,OUT,power-out
+6,nFLT,open-drain
+7,ILIM,analog
+8,OVP,input

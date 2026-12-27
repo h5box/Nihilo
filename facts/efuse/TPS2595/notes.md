@@ -1,0 +1,10 @@
+- All three listed numbers (TPS259531DSGR, TPS259541DSGR, TPS259571DSGR) are TPS2595x1: auto-retry, active-high EN/UVLO, nFLT on pin 6, no QOD; TPS2595x0 latches off, TPS2595x3 has active-low nEN/OVLO, TPS2595x5 replaces nFLT with QOD.
+- V_OVC (overvoltage_rise, p.7) clamps OUT to V_CLAMP rather than opening the FET; TPS259571 has no OVC block (p.3, p.18). Pages 1 and 3 list 3.8 V (typ) for TPS25952x while p.7 prints V_OVC 3.87 V typ and V_CLAMP 3.6 V typ.
+- Recommended VIN is 2.7-18 V (p.5), but footnote 1 notes nominal VIN should be limited to the output clamp voltage for the selected option.
+- I_MAX is 4 A for TJ=-40..125 C and 5 A (by design, not production tested) for -40..105 C (p.5). V_OUT,PLS abs max is -1.2 V (<1 us, p.5). Abs max T_J,MAX and I_MAX are "Internally limited".
+- I_SD (p.7) is 0.04 uA typ for VIN<=5 V (TPS25953x header VIN=5 V) and 0.45 uA typ / 2 uA max for 5 V<VIN<=18 V (TPS25954x/7x header VIN=12 V).
+- R_ON (p.7) at VIN=2.7-4 V is 36 mohm typ (25 C) / 58 mohm max (-40..125 C); G_IMON at IOUT=1 A is 249/276/304 uA/A.
+- R_ILM = 2000 / (I_LIMIT - 0.04) (p.21 Eq.4, p.28 Eq.6) has a 0.04 A offset, so limit_constant is `-`. I_CB = 3 A (p.7) is only during R_ILM short-to-GND; normal I_SC is unprinted, t_LIM=250 us typ, t_SC=5 us typ.
+- SR_ON with CdVdt=Open (p.8) is 16.3 V/ms (3.3 V), 21.9 V/ms (5 V), 38.2 V/ms (12 V); CdVdt(pF) = 42000 / SR_ON(V/ms) (p.21 Eq.3).
+- Single N-FET body diode points OUT to IN (p.18, p.33), so reverse is diode. V_dVdt rec. op. 4 V min (p.5) is the capacitor rating, not pin operating voltage.
+- Addendum (10-Nov-2025, p.38-40) omits `.A` and `G4` plating variants; TPS259525/TPS259535 differ by QOD on pin 6 (no efuse form item for QOD).

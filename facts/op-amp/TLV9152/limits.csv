@@ -1,0 +1,29 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+TLV9151IDBVR,absolute,OUT,-,-,-
+TLV9151IDBVR,absolute,V-,-,-,-
+TLV9151IDBVR,absolute,+IN,-,-,-
+TLV9151IDBVR,over-supply,+IN,-,0.5V,9
+TLV9151IDBVR,absolute,-IN,-,-,-
+TLV9151IDBVR,over-supply,-IN,-,0.5V,9
+TLV9151IDBVR,absolute,V+,0V,20V,9
+TLV9152IDR,absolute,OUT A,-,-,-
+TLV9152IDR,absolute,-IN A,-,-,-
+TLV9152IDR,over-supply,-IN A,-,0.5V,9
+TLV9152IDR,absolute,+IN A,-,-,-
+TLV9152IDR,over-supply,+IN A,-,0.5V,9
+TLV9152IDR,absolute,V-,-,-,-
+TLV9152IDR,absolute,+IN B,-,-,-
+TLV9152IDR,over-supply,+IN B,-,0.5V,9
+TLV9152IDR,absolute,-IN B,-,-,-
+TLV9152IDR,over-supply,-IN B,-,0.5V,9
+TLV9152IDR,absolute,OUT B,-,-,-
+TLV9152IDR,absolute,V+,0V,20V,9
+all,operating,V-,-,-,-
+all,operating,V+,2.7V,16V,9
+all,watts,,-,-,-
+TLV9151IDBVR,theta-ja,,-,185.7C/W,9
+TLV9152IDR,theta-ja,,-,138.7C/W,10
+all,junction,,-,150C,9
+all,ambient,,-40C,125C,9
+all,esd-hbm,,-,2000V,9

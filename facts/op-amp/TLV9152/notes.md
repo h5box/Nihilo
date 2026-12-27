@@ -1,0 +1,10 @@
+- Datasheet SBOS986E (rev E, Jan 2022) covers TLV9151/TLV9152/TLV9154; Package Option Addendum is dated 6-Dec-2026.
+- TLV9151IDBVR is single-channel in SOT-23-5 (DBV, 5-pin) and TLV9152IDR is dual-channel in SOIC-8 (D, 8-pin); source.csv marks TLV9152IDR differs=amplifiers=2 and omits .A plating variants and other packages (6-pin SOT-23, SC70, DDF, DGK, DSG, PW, RUG, 14-pin).
+- Table 5-1 (p4) names TLV9151 inputs +IN/-IN (Figure 5-1 uses IN+/IN-); Table 5-3 (p6) names TLV9152 pins +IN A, -IN A, OUT A, +IN B, -IN B, OUT B (Figure 5-4 uses 1/2); pins.csv follows the pin-function tables.
+- Table 6.1 (p9) gives Supply voltage VS=(V+)-(V-) 0 V to 20 V (written at V+), input common-mode (V-)-0.5 V to (V+)+0.5 V (clamped to +-10 mA) and differential VS+0.2 V; no numeric OUT voltage or output amps limit (short-circuit Continuous, one amp per package).
+- Section 7.3.2 (p24) states thermal protection turns off output drive above 170 C, contradicting Figure 7-2 on the same page which shows cycling between 140 C and 150 C (and text example calculates 177 C at TA=65 C, 0.81 W); shutdown_temperature uses 170 C.
+- Swing rows appear at both VS=16 V and VS=2.7 V for RL=no load, 10 kOhm, and 2 kOhm; per Section 1 Rule 6d the first printed (VS=16 V) row is taken for each RL, with no load written rl=open.
+- Table 6.7 (p12) lists SR=21 V/us and ISC=+-75 mA, whereas p1 Features lists 20 V/us and p22 Overview lists +-80 mA; Table 6.7 also lists CLOAD=1000 pF (Fig 7-3/7-4 only plot up to 360 pF).
+- supply_current takes typical 560 uA (25 C row) and most 750 uA (-40 C to 125 C row; 685 uA max at 25 C).
+- D0008A (p57-p58) gives controlling dimensions in inches with millimetres in brackets; case.csv copies the printed millimetres.
+- Tool quirk: counts_from combines pins with `/` (e.g. pin=+IN/-IN and pin=+INA/-INA/+INB/-INB without spaces) because facts.py line 290 calls .strip("-") on the pin value (stripping `-` from standalone -IN) and splits condition tokens on spaces.

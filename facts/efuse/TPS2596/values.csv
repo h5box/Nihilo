@@ -1,0 +1,48 @@
+part,item,least,typical,most,unit,condition,page
+all,on_ohms,-,97,143.4,mohm,; vin=..4V iout=0.2A typ@25C max@-40C..125C,7
+TPS259621DDAR,quiescent_current,-,206,266,uA,; vin=12V,6
+TPS259631DDAR,quiescent_current,-,193,259,uA,; vin=12V,6
+all,shutdown_current,-,-,0.1,uA,; vin=..4V ven<vsd,6
+all,limit_constant,-,-,-,-,-,-
+all,limit_set,0.113,0.125,0.139,A,rset=7.87kohm; vds=0.5V TA=-40C..80C,6
+all,limit_set,0.224,0.247,0.269,A,rset=3.83kohm; vds=0.5V,6
+all,limit_set,0.949,1.005,1.051,A,rset=909ohm; vds=0.5V,6
+all,limit_set,1.83,2.004,2.147,A,rset=453ohm; vds=0.5V,6
+all,limit_open,-,0,-,A,-,6
+all,fast_trip,-,1.5,-,x,-,23
+all,fast_delay,-,5,-,us,-,8
+all,overload,-,limit,-,-,-,22
+all,after_fault,-,retry,-,-,-,3
+all,retry_time,-,95,-,ms,-,8
+TPS259621DDAR,overvoltage_rise,-,-,-,-,-,-
+TPS259631DDAR,overvoltage_rise,1.17,1.2,1.22,V,-,7
+TPS259621DDAR,overvoltage_fall,-,-,-,-,-,-
+TPS259631DDAR,overvoltage_fall,1.08,1.1,1.13,V,-,7
+TPS259621DDAR,clamp_voltage,3.47,3.59,3.7,V,; OVCSEL=GND IOUT=10mA,6
+TPS259631DDAR,clamp_voltage,-,-,-,-,-,-
+all,slope_current,1.89,2.11,2.33,uA,-,7
+all,slope_gain,20.31,20.93,21.5,x,-,7
+all,slope_open,-,28.9,-,V/ms,; vin=2.7V rout=100ohm cout=1uF,8
+all,monitor_gain,531.22,653.21,800.00,uA/A,; iout=0.13A,6
+all,reverse,-,diode,-,-,-,17
+all,reverse_threshold,-,-,-,-,-,-
+all,fault_ohms,-,11.52,-,ohm,-,7
+all,fault_low,-,-,-,-,isink=-,-
+all,enable_high,-,-,-,-,-,-
+all,enable_low,-,-,-,-,-,-
+all,enable_rise,1.18,1.2,1.22,V,-,7
+all,enable_fall,1.08,1.1,1.13,V,-,7
+all,enable_active,-,high,-,-,-,4
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,-,0.1,uA,-,7
+all,lockout_rise,2.46,2.53,2.58,V,-,6
+all,lockout_fall,2.36,2.42,2.46,V,-,6
+all,lockout_hysteresis,-,110,-,mV,-,6
+all,theta_jb,-,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,-,-,-,-
+all,shutdown_temperature,-,157,-,C,-,7
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,11.5,-,C,-,7
+all,counts_from,-,IN,-,-,pin=OUT,5

@@ -1,0 +1,14 @@
+part,pad,name,kind
+TLV9151IDBVR,1,OUT,analog
+TLV9151IDBVR,2,V-,power-in
+TLV9151IDBVR,3,+IN,analog
+TLV9151IDBVR,4,-IN,analog
+TLV9151IDBVR,5,V+,power-in
+TLV9152IDR,1,OUT A,analog
+TLV9152IDR,2,-IN A,analog
+TLV9152IDR,3,+IN A,analog
+TLV9152IDR,4,V-,power-in
+TLV9152IDR,5,+IN B,analog
+TLV9152IDR,6,-IN B,analog
+TLV9152IDR,7,OUT B,analog
+TLV9152IDR,8,V+,power-in

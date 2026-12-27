@@ -1,0 +1,49 @@
+part,item,least,typical,most,unit,condition,page
+all,on_ohms,-,34,53,mohm,vin=4V..18V,7
+all,quiescent_current,-,175,250,uA,; VEN >= VUVLO,7
+TPS259531DSGR,shutdown_current,-,0.04,-,uA,vin=..5V; VEN < 0.5V,7
+TPS259541DSGR,shutdown_current,-,0.45,2,uA,vin=5V..18V; VEN < 0.5V,7
+TPS259571DSGR,shutdown_current,-,0.45,2,uA,vin=5V..18V; VEN < 0.5V,7
+all,limit_constant,-,-,-,-,-,-
+all,limit_set,3.87,4.17,4.42,A,rset=487ohm,7
+all,limit_set,1.09,1.17,1.24,A,rset=1780ohm,7
+all,limit_set,0.46,0.49,0.52,A,rset=4420ohm,7
+all,limit_open,-,0,-,A,; RILM = Open (IEC 62368-1),7
+all,fast_trip,-,-,-,-,-,-
+all,fast_delay,-,-,-,-,-,-
+all,overload,-,limit,-,-,-,21
+all,after_fault,-,retry,-,-,-,3
+all,retry_time,-,93,-,ms,; after TJ < TSD - TSDHYS,8
+TPS259531DSGR,overvoltage_rise,5.5,5.7,5.9,V,; VOVC clamp threshold VIN rising,7
+TPS259541DSGR,overvoltage_rise,13.3,13.7,14.3,V,; VOVC clamp threshold VIN rising,7
+TPS259571DSGR,overvoltage_rise,-,-,-,-,-,-
+all,overvoltage_fall,-,-,-,-,-,-
+TPS259531DSGR,clamp_voltage,5.2,5.45,5.7,V,; VIN >= VOVC IOUT=10mA,7
+TPS259541DSGR,clamp_voltage,13,13.55,14.1,V,; VIN >= VOVC IOUT=10mA,7
+TPS259571DSGR,clamp_voltage,-,-,-,-,-,-
+all,slope_current,-,-,-,-,-,-
+all,slope_gain,-,-,-,-,-,-
+all,slope_open,-,16.3,-,V/ms,vin=3.3V; CdVdt = Open,8
+all,monitor_gain,254,276,299,uA/A,iout=4A,7
+all,reverse,-,diode,-,-,-,18
+all,reverse_threshold,-,-,-,-,-,-
+all,fault_ohms,-,12,-,ohm,; nFLT low,8
+all,fault_low,-,-,-,-,isink=-,-
+all,enable_high,-,-,-,-,-,-
+all,enable_low,-,-,-,-,-,-
+all,enable_rise,1.13,1.2,1.27,V,-,8
+all,enable_fall,1.03,1.1,1.17,V,-,8
+all,enable_active,-,high,-,-,-,3
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,-,0.1,uA,-,8
+all,lockout_rise,2.44,2.54,2.64,V,-,7
+all,lockout_fall,2.33,2.43,2.53,V,-,7
+all,lockout_hysteresis,-,-,-,-,-,-
+all,theta_jb,-,28.3,-,C/W,-,6
+all,theta_jc_bottom,-,9.8,-,C/W,-,6
+all,junction_most,-,-,-,-,-,-
+all,shutdown_temperature,-,157,-,C,-,8
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,5,-,C,-,8
+all,counts_from,-,IN,-,-,pin=OUT,5

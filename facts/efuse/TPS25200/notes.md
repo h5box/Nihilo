@@ -1,0 +1,9 @@
+- `SLVSCJ0F` (July 2025, 31 pp.; addendum 31-Oct-2025; `.A`, `G4`, `G4.A` variants omitted); `ambient` `-40C..125C` from p.23 Op temp (sec. 5.3/5.5 specify `TJ`).
+- `EN` thresholds on p.4 list turn-on (`1.9 V`) under MAX and turn-off (`0.6 V`) under MIN (hysteresis `330 mV` typ), so recorded as `enable_rise`/`enable_fall` per `forms.md` §9; `EN` cannot float and needs a 300 kΩ typ pull-up if tied to `VIN` (6.4 V typ internal Zener clamp, p.11).
+- `Voltage from IN to OUT` AMR is `-7 V` to `20 V` (p.3); AMR `FAULT` sink is `25 mA` (rec. `10 mA` used for `max`), `ILIM` source is `150 uA`, and `IO`/`TJ` are thermally/internally limited (`junction_most` = `-`).
+- `limit_constant` is `-`: p.16 Eq. 1 uses power-law exponents (`0.985`, `1.003`, `1.015`) and `±30 mA` offsets, not `I = K/R`.
+- `quiescent_current` uses `RILIM=33 kΩ` (`143/200 uA`; `150 kΩ` is `134/190 uA`); `shutdown_current` uses `VEN=0V, VIN=5V` (`0.8/5 uA`; `VIN=20V` is `1000/1700 uA`).
+- `fast_delay` records short-circuit response time `t(IOS)=3.5 us` typ (p.6 ref-only; no separate fast-trip threshold). Built-in soft-start rise time `tr=2.05/3.2 ms` (`CL=1 uF, RL=100 ohm`, p.6); no slope pin.
+- `overvoltage_fall` and `lockout_fall` are `-` (only hystereses printed: `70 mV` and `30 mV` typ, p.5); `reverse=blocked` applies when disabled (`IREV=3/5 uA` at `VOUT=6.5V, VIN=VEN=0V`, p.5/10).
+- Thermal shutdown on p.5 has `OTSD2` `155 C` min (entered first) and `OTSD1` `135 C` min (current-limit only); both cycle with `20 C` typ hysteresis (`after_fault=retry`).
+- `RDCHG` output discharge is `480/625 ohm` (`VOUT=5V, VEN=0V`, p.4); `t(OVLO_off_delay)=0.6 us` typ (p.6 ref-only); `FAULT` deglitch `5/8/12 ms` (p.6).

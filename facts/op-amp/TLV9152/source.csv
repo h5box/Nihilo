@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TLV915x 4.5-MHz, Rail-to-Rail Input/Output, Low Offset Voltage, Low Noise Op Amp",,,,,1
+document,SBOS986E,,,,,1
+revision,E,,,,,1
+date,JANUARY 2022,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tlv9152.pdf,,,,,-
+sha256,4af3a686edac694caa79ca7f5685e268d8f7426da719e362359caaa66f839c72,,,,,-
+pages,86,,,,,-
+number,TLV9151IDBVR,SOT-23-5,-40C..125C,reel 3000,-,38
+number,TLV9152IDR,SOIC-8,-40C..125C,reel 2500,amplifiers=2,38
