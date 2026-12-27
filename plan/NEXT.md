@@ -100,5 +100,8 @@ back as a small model of a few numbers, which the simulator plays. What two chip
    as small as it can be and still pass `check` and `sim`, made of the joints and boards in `examples`, so that an agent changes what is there and begins with no empty
    file. What a library of components is to whoever writes a page the circuits in `registry/block` are here; ten of the 21 are drafts, for no device with them has been
    through a whole `fab`. With [`nihilo dev`](view.md) beside both, writing hardware is close to writing a page.
+11. **The sheets for hands in the language of whoever holds them.** `nihilo solids --words` writes the steps of assembly in any language for which there is a table. `order.md`, which
+   says what to upload, what to choose and what to look at before one pays, and the sheet of the production test are English only. They need the same table: nobody should
+   order a board from a page of which they understand half. Boards, after the page.
 
 Three devices would measure most of it: a sign of electronic paper that lives half a year on its battery, a soldering iron at a USB-C charger, and a 3D printer.
