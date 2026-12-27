@@ -80,6 +80,7 @@ fn only_what_changed_is_compiled() {
                 "shaft.c",
                 "nh_bodies.c",
                 "nh_math.c",
+                "native.c",
             ];
             let of_parts = ["chip.c", "terminal.c", "program.c", "? firmware.c", "firmware.c", "link"];
             let mut all: Vec<&str> = everything.into_iter().chain(of_parts).collect();
