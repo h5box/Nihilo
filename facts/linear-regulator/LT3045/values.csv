@@ -1,0 +1,42 @@
+part,item,least,typical,most,unit,condition,page
+all,output_voltage,-,-,-,-,-,-
+all,output_tolerance,-,-,-,-,-,-
+all,reference_voltage,-,-,-,-,-,-
+all,adjust_current,98,100,102,uA,vin=2V..20V vout=0V..15V iout=1mA..500mA; ISET typ 25C (99..101uA),3
+all,adjust_range,0,-,15,V,; vin>vout,3
+all,dropout,-,220,330,mV,iout=1mA; typ 25C most -40C..125C (275mV at 25C),3
+all,dropout,-,220,330,mV,iout=50mA; typ 25C most -40C..125C (275mV at 25C),3
+all,dropout,-,220,350,mV,iout=300mA; typ 25C most -40C..125C (280mV at 25C),3
+all,dropout,-,260,450,mV,iout=500mA; typ 25C most -40C..125C (350mV at 25C),3
+all,current_limit,570,710,850,mA,vin=2V vout=0V; internal limit,4
+all,short_current,230,330,430,mA,vin=20V vout=0V; foldback,4
+all,quiescent_current,-,2.2,-,mA,iout=10uA; vin=vout(nom) ta=25C GND pin current,3
+all,loaded_current,-,15,25,mA,iout=500mA; vin=vout(nom) GND pin current,3
+all,shutdown_current,-,0.3,10,uA,vin=6V ven/uv=0V; E-grade typ 25C most TJ<=125C (1uA max 25C),4
+all,line_regulation,-,0.5,3,uV/V,vin=2V..20V iout=1mA vout=1.3V; ΔVOS,3
+all,load_regulation,-,0.1,0.5,mV,iout=1mA..500mA vin=2V vout=1.3V; ΔVOS,3
+all,startup_time,-,55,-,ms,vout=5V iout=500mA cset=0.47uF vin=6V vpgfb=6V,4
+all,input_capacitor,4.7,-,-,uF,-,18
+all,output_capacitor,10,-,-,uF,-,16
+all,output_esr,-,-,20,mohm,-,16
+all,discharge_ohms,-,-,-,-,-,-
+all,reverse,-,blocked,-,-,-,23
+all,enable_high,-,-,-,-,-,-
+all,enable_low,-,-,-,-,-,-
+all,enable_rise,1.18,1.24,1.32,V,vin=2V,3
+all,enable_fall,-,-,-,-,-,-
+all,enable_active,-,high,-,-,-,12
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,0.03,-,uA,vin=20V ven/uv=1.24V,4
+all,lockout_rise,-,1.78,2,V,iout=500mA,3
+all,lockout_fall,-,-,-,-,-,-
+all,lockout_hysteresis,-,75,-,mV,-,3
+all,theta_jb,-,-,-,-,-,-
+LT3045EDD#PBF,theta_jc_bottom,-,5.5,-,C/W,-,2
+LT3045EMSE#PBF,theta_jc_bottom,-,8,-,C/W,-,2
+all,junction_most,-,-,150,C,-,2
+all,shutdown_temperature,-,165,-,C,-,4
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,8,-,C,-,4
+all,counts_from,-,-,-,-,pin=-,-

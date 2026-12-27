@@ -1,0 +1,16 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,LM1085 3-A Low Dropout Positive Regulators,,,,,1
+document,SNVS038H,,,,,1
+revision,H,,,,,1
+date,JANUARY 2015,,,,,1
+address,https://www.ti.com/lit/gpn/LM1085,,,,,-
+sha256,a5dfff6585a11b3c6d36a4ff28ae008b738c5522009124000022853d06bac6f5,,,,,-
+pages,33,,,,,-
+number,LM1085ISX-3.3/NOPB,TO-263-3,-40C..125C,reel 500,-,23
+number,LM1085ISX-ADJ/NOPB,TO-263-3,-40C..125C,reel 500,output_voltage=adj,23
+number,LM1085IS-12/NOPB,TO-263-3,-40C..125C,tube 45,output_voltage=12V,23
+number,LM1085IS-3.3/NOPB,TO-263-3,-40C..125C,tube 45,-,23
+number,LM1085IS-5.0/NOPB,TO-263-3,-40C..125C,tube 45,output_voltage=5.0V,23
+number,LM1085IS-ADJ/NOPB,TO-263-3,-40C..125C,tube 45,output_voltage=adj,23
+number,LM1085ISX-5.0/NOPB,TO-263-3,-40C..125C,reel 500,output_voltage=5.0V,23

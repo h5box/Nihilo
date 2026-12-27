@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"OPA548 High-Voltage, High-Current Operational Amplifier",,,,,1
+document,SBOS070D,,,,,1
+revision,D,,,,,1
+date,DECEMBER 2019,,,,,1
+address,https://www.ti.com/lit/ds/symlink/opa548.pdf,,,,,-
+sha256,f6e9034778addcd8dffdf7bcd719f2f9698770b01c1783dc737063914d77adbe,,,,,-
+pages,41,,,,,-
+number,OPA548FKTWT,TO-263-7,-40C..85C,reel 250,-,31
+number,OPA548T,TO-220-7,-40C..85C,tube 50,-,31
+number,OPA548F/500,TO-263-7,-40C..85C,reel 500,-,31

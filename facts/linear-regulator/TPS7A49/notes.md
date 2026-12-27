@@ -1,0 +1,9 @@
+- Two `DGN` drawings appear in the PDF: `DGN0008D` (`VSSOP`, p29-31, 11/2019, pad 1.28-1.57 x 1.63-1.89 mm) and `DGN0008G` (`HVSSOP`, p32-34, 11/2024, pad 1.646-1.846 x 1.95-2.15 mm); `case.csv` uses `DGN0008G` to match `HVSSOP` on p1, p4, p6, p24, p28.
+- `land_below` (2 x 3 mm, p33 Note 9) is the copper under solder mask; the solder-mask-defined opening is 1.57 x 1.89 mm.
+- `PowerPAD` (p4) says open or tied to GND, while Layout 11.1 (p19) mandates tying GND directly to PowerPAD; set `EP` to `ground`.
+- `source.csv` uses p24 Addendum SPQ = 2500 for `TPS7A4901DGNR` (also p26); Table 2 on p22 says R = 3000.
+- `reference_voltage` is `VFB` (1.185 V typ, p6); `VREF` measured at `NR/SS` is 1.176/1.188/1.212 V (p6).
+- `adjust_range` least is `VREF` on p6 (`VFB` on p5), left `-`; p1 headline prints 1.194 V to 33 V.
+- `enable_current` records the first line (`VEN = VIN = VOUT(nom) + 1 V`: 0.02 uA typ, 1 uA max); at 35 V it is 0.2 uA typ, 1 uA max (p6). Do not float `EN` (p19).
+- `UVLO` appears in block diagram (p12) with no numeric thresholds; `t_SS (ms) = 1.4 x C_NR/SS (nF)` (p12) has no fixed device value; no reverse-current or output-discharge data.
+- Example 9.2 (p16-17) has inconsistencies (`VOUT = 1.2 V` gives `R1 = 1.265 kohm` in Eq 5, text picks 68.1 kohm, Eq 8 uses 2 V giving `COUT(max) = 35 uF`), so `output_capacitor` max is left `-`.
