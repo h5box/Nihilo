@@ -1,0 +1,10 @@
+- No document number is printed (only UL file E230531 on p1); `revision` is `JC.10/29/20` and `date` is `2020` (footer copyright year on pp1-6).
+- No ambient operating temperature range is printed (`ambient` in `source.csv` is `-`); p1 gives only `TJ = -65 to 150 C` and `TSTG = -65 to 175 C`.
+- `watts` in `limits.csv` is `-` because p1 prints `PD = 6.5 W` on an infinite heat sink at `TL = 50 C`, not at 25 C ambient (typical RθJL = 15 C/W, RθJA = 75 C/W).
+- `IFSM = 300 A` (8.3 ms single half sine wave, p1) is not `peak-amps`; `peak-amps` uses `IPP` at 10/1000 us (p2). No ESD HBM, tabular capacitance, or dynamic resistance is printed.
+- Single-die parts (including SMDJ24A, SMDJ48A, SMDJ58A) are rated `PPPM = 3000 W` (10/1000 us) and `VF < 3.5 V` at 100 A; stacked-die parts marked `*` on p2 (SMDJ150CA-170CA and SMDJ180A/CA-440A/CA) are rated 4000 W and `VF < 5.0 V`. The `*` marker is omitted from `source.csv` numbers.
+- On p2, stacked-die SMDJ150CA/160CA/170CA list `IPP(10/1000us)` for 4000 W (`16.5/15.5/14.6 A`), whereas their `IPP(8/20us)` (`61.5/58.0/54.5 A`) matches the 3000 W unidirectional rows.
+- Footnote on p2 doubles the `IR` leakage limit for bidirectional parts with `VR <= 10 V` (does not affect `differs` or the three listed parts).
+- `capacitance_curve` is read from Fig. 5 (p4, `Uni-directional V=VR` dashed curve), whose x-axis is `VBR` rather than `VR`, at midpoint `VBR` (28.1 V, 56.1 V, 67.8 V); no test frequency is stated.
+- `source.csv` uses `reel 3000` (13" reel) from p6 Packaging Options (`SMDJxxxXX`); `-T7` (7" reel, 500 pcs) is omitted because p6 shows it only as a key.
+- On p5 (`DO-214AB (SMC J-Bend)`), pad layout gives min `I = 3.300 mm`, min `J = L = 2.400 mm`, and max `K = 4.200 mm`; `land_centres` and `land_outer` are not printed (`-`).

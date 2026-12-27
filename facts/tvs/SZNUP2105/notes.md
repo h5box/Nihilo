@@ -1,0 +1,7 @@
+- onsemi NUP2105L/D Rev. 13 (December 2026; revision history 12/3/2026); includes CASE 318 Issue AV (01 DEC 2026, doc 98ASB42226B) on p11-p12.
+- Ordering table (p9) lists NUP2105LT1G, SZNUP2105LT1G, SZNUP2105LT3G, and three -NC variants marked "(Under Development)"; SZ prefix denotes AEC-Q101 automotive qualification, -NC is unexplained. No ambient operating temperature range is given (only TJ, Tstg = -55 to +150 C).
+- No pin-function table is printed: p1 schematic labels pins PIN 1, PIN 2, and common node PIN 3 (tied to ground in the CAN application diagram, so pad 3 is GND/ground); CASE 318 Style 28 (p12) generically calls all three ANODE.
+- VRWM = 24 V is printed in the Min column (p2) and placed in standoff high per forms.md. IEC 61000-4-2 and ISO 10605 (330 pF/330 ohm) are +/-30 kV (p1; p7 note 6 says test equipment max is 30 kV).
+- Missing ratings: no steady-state power dissipation (PPK = 350 W is 8/20 us pulse; Fig 5 gives only % derating), no RthetaJA, no forward voltage (bidirectional), and capacitance_curve = - (CJ table line given at vr=0V; Fig 3 ends at 10 V).
+- Minor datasheet quirks: p2 TLP VC rows cite Note 3 (about VBR); p3 Fig 7 x-axis spans -20 to 100 A and shows lower clamping than Table p2 (table used).
+- CASE 318 (p11) table lists e = 1.78/1.90/2.04 mm (pin 1 to pin 2), while the mounting footprint prints 0.95 PITCH; pitch = 0.95 mm per forms.md SOT-23 rule. Foot length L (0.30/0.43/0.55 mm) used for lead_length (L1 = 0.35/0.54/0.69 mm extends to body). land_centres and land_inner are not printed.
