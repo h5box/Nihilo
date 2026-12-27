@@ -82,4 +82,7 @@ scenario squat for 10s {
     at 7600ms go right_shoulder_yaw 20deg
     at 8200ms go right_shoulder_yaw -20deg
     at 8800ms go right_shoulder_yaw 0deg
+    expect height pelvis ..770mm by 2500ms
+    expect height pelvis 775mm.. from 4500ms
+    expect tilt pelvis ..8deg
 }

@@ -28,13 +28,14 @@ fn a_body_of_32_joints_is_judged_by_its_hardest_seconds() {
     let body = copied(&dir, "skeleton");
     let main = body.join("hw/main.nhl");
     let source = std::fs::read_to_string(&main).unwrap();
-    // It stands again, both knees went down by 40 degrees, and nobody can tell from here what bends by a tenth of a degree.
+    // Its knees went down by 40 degrees, and nobody can tell from here what bends by a tenth of a degree.
     let end = source.trim_end().strip_suffix('}').unwrap();
-    let expects = "    expect tilt pelvis ..10deg\n    expect angle left_knee 38deg.. by 3s\n    expect angle left_knee ..50deg\n    expect angle right_knee 41deg.. by 3s\n";
+    let expects =
+        "    expect angle left_knee 38deg.. by 3s\n    expect angle left_knee ..50deg\n    expect angle right_knee 41deg.. by 3s\n";
     std::fs::write(&main, format!("{end}{expects}}}\n")).unwrap();
     let v = nihilo(&body, &["sim", "squat"]);
     let run = &v["result"]["runs"][0];
-    assert!(v["ok"] == true && run["passed"] == true && run["checks"].as_array().unwrap().len() == 3, "{v:#}");
+    assert!(v["ok"] == true && run["passed"] == true && run["checks"].as_array().unwrap().len() == 5, "{v:#}");
     let open = run["not_judged"].to_string();
     assert!(open.contains("expect angle right_knee 41deg..") && open.contains("too near"), "{open}");
     let judged = run["quick"]["judged_in_full"].as_array().unwrap();
