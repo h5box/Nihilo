@@ -17,6 +17,7 @@ mod gear;
 mod infer;
 mod inspect;
 mod lands;
+mod lens;
 mod machine;
 mod netlist;
 pub mod parser;

@@ -52,6 +52,7 @@ mod redteam;
 mod replay;
 mod report;
 mod scene;
+mod sight;
 mod sim;
 pub mod small;
 mod solids;
