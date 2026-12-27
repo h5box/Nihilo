@@ -1,0 +1,21 @@
+item,value,case,ambient,packing,differs,page
+maker,Analog Devices,,,,,1
+title,"LT8610 42V, 2.5A Synchronous Step-Down Regulator with 2.5µA Quiescent Current",,,,,1
+document,-,,,,,-
+revision,D,,,,,1
+date,08/24,,,,,22
+address,https://www.farnell.com/datasheets/4830662.pdf,,,,,-
+sha256,e0e572633fb862640a46b869380f1b23dc79bbcb6be061df051b16867daa440d,,,,,-
+pages,22,,,,,-
+number,LT8610EMSE#PBF,MSOP-16-EP,-40C..125C,-,-,2
+number,LT8610EMSE#TRPBF,MSOP-16-EP,-40C..125C,-,-,2
+number,LT8610IMSE#PBF,MSOP-16-EP,-40C..125C,-,-,2
+number,LT8610IMSE#TRPBF,MSOP-16-EP,-40C..125C,-,-,2
+number,LT8610HMSE#PBF,MSOP-16-EP,-40C..150C,-,-,2
+number,LT8610HMSE#TRPBF,MSOP-16-EP,-40C..150C,-,-,2
+number,LT8610EMSE#WPBF,MSOP-16-EP,-40C..125C,-,-,2
+number,LT8610EMSE#WTRPBF,MSOP-16-EP,-40C..125C,-,-,2
+number,LT8610IMSE#WPBF,MSOP-16-EP,-40C..125C,-,-,2
+number,LT8610IMSE#WTRPBF,MSOP-16-EP,-40C..125C,-,-,2
+number,LT8610HMSE#WPBF,MSOP-16-EP,-40C..150C,-,-,2
+number,LT8610HMSE#WTRPBF,MSOP-16-EP,-40C..150C,-,-,2

@@ -1,0 +1,8 @@
+- `AN_SY8205 Rev. 0.4` is marked `Preliminary Specification` with no date; `SY8205DNC` (DFN4x3-12) is omitted as a different package.
+- Pins 7,8 are labeled `VIN` on the SO8E diagram (p3) and Fig. 2 (p2), and `PVIN` in the pin table (p3) and AMR (p4); `PG` exists only on DFN4x3-12, so `good_rise`/`good_fall` are `-`.
+- AMR (p4) prints no lower voltage limits, writes `θJC` as `18°/10C/W` (degree symbol misprint for `18/10 °C/W`), and Note 2 (p5) says `DFN3x3-12` instead of `DFN4x3-12`.
+- `EN` contradicts itself: p3 says 1.2 V rising threshold, while p5 EC lists `EN falling threshold` 1.1–1.3 V (typ 1.2 V) with 0.1 V hysteresis and p8 states `>1.3V` turns on; `enable_rise` is `-`.
+- `VUVLO` (max 4 V, p5) does not specify rising vs. falling and is placed in `lockout_rise`; `FB Input Current` (-50 to 50 nA) test condition prints `VFB-VCC` and sign is dropped per rule 9.
+- Control is called "instant PWM" (none of the form words); `light_load` is `-` (p1 mentions 500 kHz at heavy loads and high light-load efficiency without naming pulse-skipping).
+- No recommended-parts inductor table is printed; `input_capacitor` combines p3 (`at least 10uF`) and p8 (`10uF recommended`), and `output_capacitor` is `>47uF` on p8 (p5 EC test condition uses 47 uF).
+- SO8E drawing (p11) has shifted labels; `1.30-1.60` spans body thickness only (standoff `0.00-0.25` mm shown separately, total seated height unprinted), and EP size appears only on the land pattern (`3.20 × 2.55` mm).

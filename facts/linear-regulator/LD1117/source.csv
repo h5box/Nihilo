@@ -1,0 +1,33 @@
+item,value,case,ambient,packing,differs,page
+maker,STMicroelectronics,,,,,1
+title,Adjustable and fixed low drop positive voltage regulator,,,,,1
+document,DocID2572,,,,,1
+revision,33,,,,,1
+date,November 2013,,,,,1
+address,https://docs.rs-online.com/652d/0900766b813e4703.pdf,,,,,-
+sha256,74aefe1a1f35d505b722aa21206e1df28d1f419097dee796de7e44cb9c1947c2,,,,,-
+pages,45,,,,,-
+number,LD1117S33TR,SOT-223,-,reel 1000,-,42
+number,LD1117S50TR,SOT-223,-,reel 1000,output_voltage=5V,42
+number,LD1117DT33TR,DPAK,-,reel 2500,-,42
+number,LD1117S12TR,SOT-223,-,reel 1000,output_voltage=1.2V,42
+number,LD1117S12CTR,SOT-223,-,reel 1000,output_voltage=1.2V,42
+number,LD1117S18TR,SOT-223,-,reel 1000,output_voltage=1.8V,42
+number,LD1117S18CTR,SOT-223,-,reel 1000,output_voltage=1.8V,42
+number,LD1117S25TR,SOT-223,-,reel 1000,output_voltage=2.5V,42
+number,LD1117S25CTR,SOT-223,-,reel 1000,output_voltage=2.5V,42
+number,LD1117S33CTR,SOT-223,-,reel 1000,-,42
+number,LD1117S50CTR,SOT-223,-,reel 1000,output_voltage=5V,42
+number,LD1117STR,SOT-223,-,reel 1000,adjust_range=1.25V..15V,42
+number,LD1117SC-R,SOT-223,-,reel 1000,adjust_range=1.25V..15V,42
+number,LD1117DT12TR,DPAK,-,reel 2500,output_voltage=1.2V,42
+number,LD1117DT12CTR,DPAK,-,reel 2500,output_voltage=1.2V,42
+number,LD1117DT18TR,DPAK,-,reel 2500,output_voltage=1.8V,42
+number,LD1117DT18CTR,DPAK,-,reel 2500,output_voltage=1.8V,42
+number,LD1117DT25TR,DPAK,-,reel 2500,output_voltage=2.5V,42
+number,LD1117DT25CTR,DPAK,-,reel 2500,output_voltage=2.5V,42
+number,LD1117DT33CTR,DPAK,-,reel 2500,-,42
+number,LD1117DT50TR,DPAK,-,reel 2500,output_voltage=5V,42
+number,LD1117DT50CTR,DPAK,-,reel 2500,output_voltage=5V,42
+number,LD1117DTTR,DPAK,-,reel 2500,adjust_range=1.25V..15V,42
+number,LD1117DTC-R,DPAK,-,reel 2500,adjust_range=1.25V..15V,42

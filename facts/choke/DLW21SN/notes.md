@@ -1,0 +1,9 @@
+- Used Murata Reference Specification `JEFL243C-0003V-01` (via Oneyac; p10 is distributor footer). No rev date printed.
+- Cross-checked against Farnell 08/18/2025 individual sheets (`DLW21SN900SQ2#`, `DLW21SN371SQ2#`); specs match.
+- Winding 1 is pads 1-2 (dot at 1 = `1A`), winding 2 is pads 4-3 (dot at 4 = `2A`).
+- `impedance` is typical at 100 MHz with ±25% tolerance (no tolerance field in `choke` form).
+- `resistance` (0.35/0.45 Ω max) and `withstand` (125 Vdc, 1-5 s) are per winding / between windings (p2-3).
+- `inductance` and differential `-3 dB` `cutoff` are not printed (`-`).
+- `packing` is `reel 2000` for `L` suffix (p4); `B` suffix is Bulk with no qty printed in this doc (`-`).
+- `case.csv` uses `2012` metric (0805): electrode thickness `(0.17)` mm; `pitch` not printed (`-`).
+- Land pattern from 16.7 Standard Land Dimensions (p7): `land_outer=2.6`, `land_inner=0.8`; pad gap 0.4 mm, outer width 1.2 mm (`land_length`/`land_width` not printed).

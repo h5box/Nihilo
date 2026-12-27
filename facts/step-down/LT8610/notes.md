@@ -1,0 +1,9 @@
+- No negative absolute maximum ratings are printed for any pin, and `SW` has no absolute maximum rating listed on page 2.
+- `LT8610E` is rated -40°C to 125°C Tj in Absolute Maximum Ratings and Order Information, but Note 2 (p. 3) says it is guaranteed 0°C to 125°C Tj and assured by design/characterization/SPC over -40°C to 125°C.
+- `#TRPBF`/`#WTRPBF` are tape and reel without a printed reel quantity (`#TRMPBF` 500-unit reels are noted only as a suffix, not listed in full); `#W` denotes automotive controlled manufacturing.
+- `quiescent_current` uses `VEN/UV=2V`, not switching, `VSYNC=0V` (Burst Mode; `VSYNC=2V` is 0.24 mA typ / 0.5 mA max); in regulation with no load, typical app IQ is 2.5 µA including FB divider current.
+- `lockout_rise` uses `Minimum Input Voltage` (`VIN UVLO`, p. 2/7) rather than `INTVCC Undervoltage Lockout` (2.5–2.7 V, p. 3); rising vs falling is not separated for VIN UVLO.
+- `good_rise` (88–94%) is from `PG Lower Threshold Offset from VFB` (-6%, -9.0%, -12% for `VFB Rising`, p. 3); `good_fall` is not printed directly (`PG Hysteresis` is 1.3% typ, p. 3).
+- Overload protection uses frequency foldback plus bottom-switch current limit (cycle skipping), with no hiccup or latch; `BIAS` has no operating range table (takes over INTVCC above 3.1 V, abs max 30 V).
+- `shutdown_temperature`: Note 3 (p. 3) says only that Tj exceeds 150°C when overtemperature protection activates; `PG` has no max current rating (680 Ω typ / 2000 Ω max pull-down at 0.1 V).
+- Page 12 Table 1 misprints `14` MHz instead of `1.4` MHz for `RT = 28.0 kΩ`; `inductor`/`output_capacitor` use the first typical circuit on page 1 (5 V, 700 kHz).

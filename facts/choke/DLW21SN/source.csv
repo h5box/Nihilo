@@ -1,0 +1,21 @@
+item,value,case,ambient,packing,differs,page
+maker,Murata,,,,,1
+title,Chip Common Mode Choke Coil DLW21SN□□□SQ2□ Reference Specification,,,,,1
+document,JEFL243C-0003V-01,,,,,1
+revision,-,,,,,-
+date,-,,,,,-
+address,https://uploadcdn.oneyac.com/attachments/files/brand_pdf/murata/00/00/EFLC0003.pdf,,,,,-
+sha256,7900e152824aea38c1d503109419e12ed6275bcb640e8514e3db4d4fcb815db9,,,,,-
+pages,10,,,,,-
+number,DLW21SN900SQ2L,2012,-40C..85C,reel 2000,-,1
+number,DLW21SN371SQ2L,2012,-40C..85C,reel 2000,impedance=370ohm amps=280mA,1
+number,DLW21SN371SQ2B,2012,-40C..85C,-,impedance=370ohm amps=280mA,1
+number,DLW21SN261SQ2L,2012,-40C..85C,reel 2000,impedance=260ohm amps=300mA,1
+number,DLW21SN261SQ2B,2012,-40C..85C,-,impedance=260ohm amps=300mA,1
+number,DLW21SN181SQ2L,2012,-40C..85C,reel 2000,impedance=180ohm,1
+number,DLW21SN181SQ2B,2012,-40C..85C,-,impedance=180ohm,1
+number,DLW21SN121SQ2L,2012,-40C..85C,reel 2000,impedance=120ohm amps=370mA,1
+number,DLW21SN121SQ2B,2012,-40C..85C,-,impedance=120ohm amps=370mA,1
+number,DLW21SN900SQ2B,2012,-40C..85C,-,-,1
+number,DLW21SN670SQ2L,2012,-40C..85C,reel 2000,impedance=67ohm amps=400mA,1
+number,DLW21SN670SQ2B,2012,-40C..85C,-,impedance=67ohm amps=400mA,1

@@ -1,0 +1,48 @@
+part,item,least,typical,most,unit,condition,page
+LD1117S33TR,output_voltage,3.235,3.3,3.365,V,-,12
+LD1117S50TR,output_voltage,4.9,5,5.1,V,-,13
+LD1117DT33TR,output_voltage,3.235,3.3,3.365,V,-,12
+all,output_tolerance,-2,-,2,%,-,1
+all,reference_voltage,-,-,-,-,-,-
+all,adjust_current,-,-,-,-,-,-
+all,adjust_range,-,-,-,-,-,-
+all,dropout,-,1,1.1,V,iout=100mA,12
+all,dropout,-,1.05,1.15,V,iout=500mA,12
+all,dropout,-,1.10,1.2,V,iout=800mA,12
+all,current_limit,800,950,1300,mA,-,12
+all,short_current,-,-,-,-,-,-
+all,quiescent_current,-,5,10,mA,iout=-,12
+all,loaded_current,-,-,-,-,iout=-,-
+all,shutdown_current,-,-,-,-,-,-
+LD1117S33TR,line_regulation,-,1,6,mV,vin=4.75V..15V; iout=0mA,12
+LD1117S50TR,line_regulation,-,1,10,mV,vin=6.5V..15V; iout=0mA,13
+LD1117DT33TR,line_regulation,-,1,6,mV,vin=4.75V..15V; iout=0mA,12
+LD1117S33TR,load_regulation,-,1,10,mV,iout=0mA..800mA; vin=4.75V,12
+LD1117S50TR,load_regulation,-,1,15,mV,iout=0mA..800mA; vin=6.5V,13
+LD1117DT33TR,load_regulation,-,1,10,mV,iout=0mA..800mA; vin=4.75V,12
+all,startup_time,-,-,-,-,-,-
+all,input_capacitor,-,100,-,nF,-,8
+all,output_capacitor,10,10,-,uF,-,1
+all,output_esr,-,-,-,-,-,-
+all,discharge_ohms,-,-,-,-,-,-
+all,reverse,-,-,-,-,-,-
+all,enable_high,-,-,-,-,-,-
+all,enable_low,-,-,-,-,-,-
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
+all,enable_active,-,-,-,-,-,-
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,-,-,-,-,-
+all,lockout_rise,-,-,-,-,-,-
+all,lockout_fall,-,-,-,-,-,-
+all,lockout_hysteresis,-,-,-,-,-,-
+all,theta_jb,-,-,-,-,-,-
+LD1117S33TR,theta_jc_bottom,-,-,-,-,-,-
+LD1117S50TR,theta_jc_bottom,-,-,-,-,-,-
+LD1117DT33TR,theta_jc_bottom,-,8,-,C/W,-,7
+all,junction_most,-,-,125,C,-,7
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,-,-,-,pin=-,-
