@@ -39,6 +39,8 @@ module Watchdog {
     fuse.IN -- vin
     fuse.OUT -- vout
     fuse.GND -- gnd
+    // OUT bears no less than -0.3 V: a spark of 8 kV into a terminal behind it is 1.2 uC, which move 10 uF by 0.12 V.
+    vout -- c_out: Cap(10uF, volts: 50V) -- gnd
     fuse.EN_UVLO -- held
     fuse.PGTH -- gnd
     fuse.OVLO -- gnd
@@ -49,6 +51,7 @@ module Watchdog {
     layout {
         place pump near fuse.EN_UVLO within 12mm
         place c_hold near fuse.EN_UVLO within 8mm
+        place c_out near fuse.OUT within 6mm
         place r_limit near fuse.ILM within 5mm
         place c_slope near fuse.DVDT within 6mm
         place c_time near fuse.ITIMER within 6mm
