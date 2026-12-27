@@ -13,4 +13,4 @@ all,11,NC,no-connect
 all,12,DIAG_EN,input
 all,13,CL,analog
 all,14,CS,analog
-all,EP,EP,?
+all,EP,EP,ground

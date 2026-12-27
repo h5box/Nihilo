@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,SNx4HC00 Quadruple 2-Input NAND Gates,-,-,-,-,1
+all,document,SCLS181H,-,-,-,-,1
+all,revision,H,-,-,-,-,1
+all,date,August 2021,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/sn74hc00.pdf,-,-,-,-,-
+all,sha256,86802f7ad2cfa7cf6725a41111f8629f544487249dad7c761d4f6cf2549f1f85,-,-,-,-,-
+all,pages,39,-,-,-,-,-
+all,number,SN74HC00DR,SOIC-14,-40C..85C,reel 2500,-,17
+all,number,SN74HC00D,SOIC-14,-40C..85C,-,-,17
+all,number,SN74HC00DT,SOIC-14,-40C..85C,-,-,17

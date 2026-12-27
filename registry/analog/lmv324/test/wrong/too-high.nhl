@@ -1,0 +1,29 @@
+// C004
+// A tenth more than its supply pin bears.
+use passive
+use analog/lmv324
+use world/bench-supply
+
+device Wrong {
+    net MAIN 6.05V
+    net IN
+    net GND ground
+    MAIN -- a: Res(100k) -- IN -- b: Res(10k) -- GND
+    u: Lmv324
+    u.VCC -- MAIN
+    u.GND -- GND
+    u.IN1P -- IN
+    u.OUT1 -- u.IN1N
+    u.IN2P -- IN
+    u.OUT2 -- u.IN2N
+    u.IN3P -- IN
+    u.OUT3 -- u.IN3N
+    u.IN4P -- IN
+    u.OUT4 -- u.IN4N
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

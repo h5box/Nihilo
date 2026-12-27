@@ -1,0 +1,15 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TLV3011, TLV3012, TLV3011B and TLV3012B Low-Power Comparators With Integrated 1.24 V Voltage Reference",-,-,-,-,1
+all,document,SBOS300C,-,-,-,-,1
+all,revision,C,-,-,-,-,1
+all,date,APRIL 2023,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tlv3012.pdf,-,-,-,-,-
+all,sha256,02993c016420887ee4f1ab2fa640e7596c9c1324a73f4f72bee3b32adec38df3,-,-,-,-,-
+all,pages,43,-,-,-,-,-
+all,number,TLV3012AIDBVR,SOT-23-6,-40C..125C,reel 3000,-,30
+all,number,TLV3012AIDBVT,SOT-23-6,-40C..125C,reel 250,-,30
+all,number,TLV3011AIDBVR,SOT-23-6,-40C..125C,reel 3000,output=open-drain,30
+all,number,TLV3011AIDBVT,SOT-23-6,-40C..125C,reel 250,output=open-drain,30
+all,number,TLV3011BIDBVR,SOT-23-6,-40C..125C,reel 3000,output=open-drain hysteresis=6mV,30
+all,number,TLV3012BIDBVR,SOT-23-6,-40C..125C,reel 3000,hysteresis=6mV,31

@@ -966,7 +966,8 @@ current. The simulation of the device holds it to that number.
 Added up are the `supply-current` limits of all units behind the cable, as if all took it at once, on
 the shortest way from the source. The voltage lost is that of copper at 20 °C, there and back,
 summed over all cables on the way; tracks and contacts are not in it. `limits { cable-drop .. }`
-says what is allowed, 5 % if nothing is said. A contact may carry what `max` in the package of the
+says what is allowed, 5 % if nothing is said. A machine inside another one that says it is held to it besides, from where
+the supply comes into it to each of its units. A contact may carry what `max` in the package of the
 connector says, and several contacts share their current evenly.
 
 ### J007 - The world of a test is still there
@@ -3535,6 +3536,20 @@ where it comes from, `rotor` is kg m² at the shaft and `ratio` the gear behind 
 stiffness in each order has `numbers`, the values of `rt/nh_watched.h`; what hears a place alone has `servo` instead: `joint` with those of `rt/nh_reduced.h`, `volts` at which they were
 found, `copper` watts for one (N m)², `idle` watts at rest. `tried` holds the volts, speed, torque and air of the runs, beyond which the joint is named, and `apart` for each run that the
 numbers were not made from the degrees at its worst moment and the shares by which torque and current were off: an empty one says that nobody has measured it. A value may not be below 0.
+`alone` names the machine in which `nihilo watch --judge` has the joint in full (B012).
+
+### B012 - A joint cannot be judged alone
+
+`nihilo watch PLAN --judge JOINT` takes the second around the moment at which the joint was furthest beyond its numbers, or else pushed hardest, and gives it to that joint in full: its
+board, firmware, motor and gear, with the same orders, the same volts, and at its shaft what the rest of the machine did to it. That run is a machine of its own in `build/judge/JOINT`,
+and `nihilo sim` judges it by all the rules there are. Without a JOINT it takes the one that came closest to its numbers, or was furthest beyond them. The joint passes if that run passes, the joint still runs at the end and it was never further from the watched one than `follows`.
+
+For that its file of numbers says in `alone`: `machine`, the directory of a machine with this joint and nothing else; `joint`, its name there; `orders`, the `world/can-node` that
+gives orders to node 1 as `firmware/joint-can` reads them; `supply`, the stimulus that sets its volts; `carries`, the macros of the board that are taken over from the machine that was
+watched; `follows`, degrees. The source of that machine ends with one scenario that makes the joint ready, and the line of its joint ends with `safe damp` and the limits, which are
+replaced by those of the watched one. Board, ratio, efficiency, stiffness and backlash have to be the same in both.
+A joint for which the source has no `drive`, only the `motor` of its kind in `watch.toml`, may sit behind another gear: the shaft goes the same way, and what stands in the run at the joint
+is that much faster and weaker. The servo of `examples/arm6` has no such machine yet: it hangs on the hub.
 
 ## Files and tools
 

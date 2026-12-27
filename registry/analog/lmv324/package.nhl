@@ -1,0 +1,56 @@
+package "1.0.0"
+brief "Four amplifiers, 2.7 V to 5.5 V, SOIC-14"
+
+use analog/op-amp
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLOS263Y, revision Y, AUGUST
+// 2023.
+part Lmv324 {
+    class other
+    brief "LMV324IDR, four amplifiers, 2.7 V to 5.5 V, SOIC-14"
+    pin 1 OUT1 analog
+    pin 2 IN1N analog absolute -0.2V..5.7V
+    pin 3 IN1P analog absolute -0.2V..5.7V
+    pin 4 VCC power-in operating 2.7V..5.5V absolute ..5.5V
+    pin 5 IN2P analog absolute -0.2V..5.7V
+    pin 6 IN2N analog absolute -0.2V..5.7V
+    pin 7 OUT2 analog
+    pin 8 OUT3 analog
+    pin 9 IN3N analog absolute -0.2V..5.7V
+    pin 10 IN3P analog absolute -0.2V..5.7V
+    pin 11 GND ground
+    pin 12 IN4P analog absolute -0.2V..5.7V
+    pin 13 IN4N analog absolute -0.2V..5.7V
+    pin 14 OUT4 analog
+    param floor voltage 0V
+    param headroom voltage 1V
+    param least voltage 2.7V
+    param most voltage 5.5V
+    stimulus offset 0V -9mV..9mV "error at the inputs; above 0 it is as if the + input were higher"
+    need decoupling VCC 100nF within 5mm
+    assumes "All amplifiers of a case have the error that `offset` says, up to what the document allows over its temperatures. The rest is typical at 25 C. `floor` and `headroom`: how far above the lower supply and below the upper one the inputs work; `least` and `most`: the supply from rail to rail."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How far the output stays from the supplies is taken for a load on their middle; at which supply it was measured the document does not say: the highest, 5.5 V, is an estimate."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    model {
+        opamp amp1 IN1P IN1N OUT1 VCC GND gain 100000 gbw 1MHz slew 1000000 vos offset ib 11nA ohms 27.8ohm low 83.5mV high 2.4mV amps 40mA iq 65uA
+        opamp amp2 IN2P IN2N OUT2 VCC GND gain 100000 gbw 1MHz slew 1000000 vos offset ib 11nA ohms 27.8ohm low 83.5mV high 2.4mV amps 40mA iq 65uA
+        opamp amp3 IN3P IN3N OUT3 VCC GND gain 100000 gbw 1MHz slew 1000000 vos offset ib 11nA ohms 27.8ohm low 83.5mV high 2.4mV amps 40mA iq 65uA
+        opamp amp4 IN4P IN4N OUT4 VCC GND gain 100000 gbw 1MHz slew 1000000 vos offset ib 11nA ohms 27.8ohm low 83.5mV high 2.4mV amps 40mA iq 65uA
+    }
+    behavior "analog/op-amp/opamp.c" { symbol opamp_model; supply VCC on 2.56V off 2.43V }
+    rating { watts 1.2W; theta-ja 102.1C/W; junction ..150C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "LMV324IDR"; lcsc "C7974"
+        cpl 270deg guessed
+        price 0.2908USD; price 0.2254USD from 50; price 0.1935USD from 150
+        price 0.165USD from 500; price 0.1572USD from 2500; price 0.1525USD from 5000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/lmv324.pdf"
+    }
+    footprint "SOIC-14" {
+        dual 14 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 3.81mm
+    }
+    body 3.9mm x 8.65mm x 1.75mm color "#202020"
+}

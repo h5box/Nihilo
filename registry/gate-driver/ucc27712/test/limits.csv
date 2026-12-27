@@ -1,0 +1,18 @@
+# Texas Instruments, SLUSCE9B, revision B, MARCH 2020
+part,what,pin,low,high,page
+Ucc27712,absolute,LI,-5V,24V,4
+Ucc27712,absolute,HI,-5V,24V,4
+Ucc27712,operating,VDD,10V,20V,4
+Ucc27712,absolute,VDD,-0.3V,24V,4
+Ucc27712,absolute,LO,-0.3V,,4
+Ucc27712,over-supply,LO,,0.3V,4
+Ucc27712,operating,HS,-11V,600V,4
+Ucc27712,absolute,HO,,,-
+Ucc27712,over-supply,HO,,0.3V,4
+Ucc27712,absolute,HB,-0.3V,700V,4
+Ucc27712,over-supply,HB,,24V,4
+Ucc27712,watts,,,,-
+Ucc27712,theta-ja,,,108.3C/W,5
+Ucc27712,junction,,-40C,150C,4
+Ucc27712,ambient,,-40C,125C,4
+Ucc27712,esd-hbm,,,1500V,4

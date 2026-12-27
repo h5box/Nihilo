@@ -3,7 +3,7 @@ all,output_voltage,4.94V,5.00V,5.06V,-,6
 all,feedback_voltage,0.99V,1.00V,1.01V,-,6
 all,feedback_current,-,10nA,-,-,6
 all,output_range,1V,-,-,-,5
-all,frequency,?,2.2MHz,?,rt=-,3
+all,frequency,2.1MHz,2.2MHz,2.3MHz,rt=-,7
 all,frequency_range,0.2MHz,-,2.5MHz,-,7
 all,high_ohms,-,132mohm,260mohm,-,7
 all,low_ohms,-,75mohm,140mohm,-,8

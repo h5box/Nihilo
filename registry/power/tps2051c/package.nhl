@@ -1,0 +1,41 @@
+package "1.0.0"
+brief "5.5 V, 0.5 A, 97 mohm, SOT-23-5; and 1 more"
+
+use model/ldo
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSAU6I, revision I, MAY
+// 2026.
+part Tps2051c {
+    class other
+    brief "TPS2051C, 5.5 V, 0.5 A, 97 mohm, SOT-23-5; and 1 more"
+    param version text
+    catalog "tps2051c.csv"
+    pin 1 OUT power-out operating 0V..5.5V absolute -0.3V..6V
+    pin 2 GND ground
+    pin 3 nFLT open-drain absolute -0.3V..6V optional
+    pin 4 EN input vih 2V vil 700mV absolute -0.3V..6V required
+    pin 5 IN power-in operating 4.5V..5.5V absolute -0.3V..6V
+    param open-while-low text "IN OUT: EN"
+    need decoupling IN 0.1uF within 4mm
+    assumes "Left out: that it waits 1.4 ms before its output rises."
+    assumes "Left out: that it stays off below 3.75 V."
+    assumes "Left out: what happens at nFLT."
+    assumes "Left out: that it switches off at 135 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    model {
+        ldo pass IN OUT GND EN volts 6.6V dropout_ohms ron limit limit iq 64.99uA en_volts 1.35V out_ohms 0.1mohm line 0 soft_start 907us
+        switch discharge OUT GND ron 470ohm roff 1Gohm
+        load self IN GND amps 10nA volts_min 0.8V
+    }
+    behavior "model/ldo/discharge.c" { symbol ldo_discharge; supply IN on 0.9V off 0.8V }
+    rating { watts 0.44W; amps amps; theta-ja 224.9C/W; theta-jb 51.4C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; datasheet "https://www.ti.com/lit/ds/symlink/tps2051c.pdf"
+    }
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

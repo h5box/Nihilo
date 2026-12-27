@@ -1,0 +1,41 @@
+package "1.0.0"
+brief "3.3 V, 300 mA, SOT-23-5"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSC35D, revision D, JULY
+// 2019.
+part Tlv702Q1 {
+    class regulator
+    brief "TLV70233QDBVRQ1, 3.3 V, 300 mA, SOT-23-5"
+    pin 1 IN power-in operating 2V..5.5V absolute -0.3V..6V
+    pin 2 GND ground
+    pin 3 EN input vih 900mV vil 400mV absolute -0.3V..6V over-supply 0.3V required
+    pin 4 NC no-connect
+    pin 5 OUT power-out operating 3.234V..3.366V absolute -0.3V..6V
+    need decoupling IN 1uF within 4mm
+    need decoupling OUT 1uF within 4mm esr 0ohm..200mohm
+    assumes "Left out: that it takes 370 uA itself at full load."
+    assumes "Left out: that it stays off below 1.9 V."
+    assumes "Left out: that it switches off at 165 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate."
+    model {
+        ldo reg IN OUT GND EN volts 3.3V dropout_ohms 867mohm limit 500mA iq 34uA en_volts 650mV out_ohms 3.33mohm line 0.000588 soft_start 100us
+        diode back OUT IN is 1e-12A rs 610mohm
+        load self IN GND amps 1uA volts_min 1V
+    }
+    rating { watts 0.4W; amps 300mA; theta-ja 249.2C/W; theta-jb 85.9C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TLV70233QDBVRQ1"; lcsc "C2877825"
+        cpl 180deg guessed
+        price 0.5328USD; price 0.4606USD from 10; price 0.4098USD from 30
+        price 0.3672USD from 100; price 0.3541USD from 500; price 0.3459USD from 1000
+        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/tlv702-q1.pdf"
+    }
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

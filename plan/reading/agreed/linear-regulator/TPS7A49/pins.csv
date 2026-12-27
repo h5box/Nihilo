@@ -1,0 +1,10 @@
+part,pad,name,kind
+all,1,OUT,power-out
+all,2,FB,analog
+all,3,NC,no-connect
+all,4,GND,ground
+all,5,EN,input
+all,6,NR/SS,analog
+all,7,DNC,no-connect
+all,8,IN,power-in
+all,EP,EP,ground

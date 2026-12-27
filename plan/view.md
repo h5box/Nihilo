@@ -5,20 +5,55 @@ one command that writes one page with one face for everything, whether it is a s
 right. Taken apart, the board, the heat, a run, the numbers, touching it: all in there and kept up in one place. Scene and panel can be made one's own. And it has to be thought of
 now that a brain on Linux, cameras in the scene and real devices will be joined to it, by WebSocket and later by WLAN.
 
-## Two words instead of five
+## Few words
 
 | | today | from now on |
 |---|---|---|
 | the agent asks whether it is right | `sim`, `watch --judge` | `nihilo sim` |
-| a person looks at it and touches it | `view`, `demo`, `watch`, and the film of `sim --frames` | `nihilo view` |
+| somebody works on it, and it is looked at and touched meanwhile | nothing | `nihilo dev` |
+| the same page as one file, to give away | `view`, `demo`, `watch`, and the film of `sim --frames` | `nihilo view` |
 
 - **`nihilo sim` judges machines of any size.** `nihilo sim squat` plays a machine in full if that is a matter of minutes. If not, it plays the whole with joints of a few numbers and then,
   in full, the hardest seconds of the joints that were pressed hardest, and gives one answer: passed or not, which joints were judged in full, and why the others need not be. `--whole`
   plays everything in full, however long that takes. The plans of `watch.toml` become scenarios as all others are.
-- **`nihilo view` writes `build/view.html`.** One file, no network, nothing to install. `nihilo view --live` serves the same page and joins it to whatever runs: the full simulation, a brain, a
-  device on the table.
+- **`nihilo view` writes `build/view.html`.** One file, no network, nothing to install.
+- **`nihilo dev` serves the same page** and joins it to whatever is there: the source while it is written, the full simulation, a brain, a device on the table.
 - `demo` and `watch` go. Whoever still types them is told the new word. What they can do is not lost: it moves into the page. `small` stays for whoever builds Nihilo; `view` makes the
   small form by itself.
+
+## `nihilo dev`: hardware written as front ends are
+
+An idea of the owner, 27 December. An agent writes a page for the web so well because it sees what it has done a second later: it saves, the page is there anew, and what went wrong
+stands in the terminal and in a picture. Nihilo has all the pieces of such a set of tools, but for the one that keeps running:
+
+| front end | here |
+|---|---|
+| `npm create`, the scaffold | `nihilo init` |
+| `npm install`, the lock file, the registry | `nihilo add`, `nihilo.lock`, `registry/` |
+| types and lint | `nihilo check` |
+| **`npm run dev`** | **`nihilo dev`** |
+| the tests | `nihilo sim`, then `redteam` and `faults` |
+| `npm run build`, deploy | `nihilo fab`, `nihilo deploy` |
+| the browser, in which it all runs | the simulator |
+
+It watches sources, firmware and packages. After every save each step says what it has as soon as it has it, and the page changes where it stands, without being loaded again:
+
+| what was changed | what is there anew | measured on `examples/sentinel`, 27 December, on a server of four cores with three to seven times as much to do as it can |
+|---|---|---|
+| anything | complaints of `check`, at the part or the net that they are about, in the page and in the terminal | 0.3 s |
+| a line of the firmware | the run | 1.9 s |
+| the value of a resistor | the run | 4.0 s |
+| a part more | the run | 5.2 s |
+| the simulator for the first time | | 16 s, then it is kept |
+| a shape, a part, a place | the scene; the board as soon as it is laid out, in the background | open |
+
+- **Where one was, one stays.** Whatever has been pressed and turned is done again in the new device up to the same second, so that nobody begins from the start after every change.
+- **Nothing old looks new.** What has not been computed anew is grey and says so. A source with a mistake leaves the last one that worked on the page, with the mistake above it.
+- **The agent sees what the person sees.** After each round `build/dev/now.png`, a picture of the device as it stands, and `build/dev/now.json`, what is wrong and what has changed; one line in
+  the terminal for both. An agent starts `nihilo dev` once and goes by these, as it goes by the console and a screenshot when it writes a page.
+- **A person points, the agent knows what is meant.** A click on a part, a net, a joint or a place of the case, and a sentence to it: "this is too high". It goes to
+  `build/dev/notes.json` with the name in the source, its file and line. That is worth more than any menu in which people move things themselves: the source stays the only truth.
+- It judges nothing. What it shows is quick; `sim`, `redteam` and `fab` say whether something is right, and the page shows which of their verdicts are older than the source.
 
 ## The page
 
@@ -67,13 +102,13 @@ MuJoCo.
 
 ## The wire
 
-`nihilo view --live` opens one WebSocket. Pages, brains and devices all speak the same messages, those of `nihilo step`: what is there, what to do, what was heard. So a brain that walks
+`nihilo dev` opens one WebSocket, the one over which the page learns of changes, too. Pages, brains and devices all speak the same messages, those of `nihilo step`: what is there, what to do, what was heard. So a brain that walks
 the simulated robot walks the real one without a line changed.
 
     page (person) ──┐
-    brain (Linux) ──┼── nihilo view --live ──┬── the full simulation
-    another page  ──┘                        ├── the quick one
-                                             └── a device: USB first, WLAN later
+    brain (Linux) ──┼── nihilo dev ──┬── the full simulation
+    another page  ──┘                ├── the quick one
+                                     └── a device: USB first, WLAN later
 
 - **Text** for what is there and what to do, **binary** for rows of numbers (up to 200 a second) and pictures of cameras, each with the time at which it was taken.
 - **Two kinds of time.** By the clock: nobody waits for anybody, as in life, and the page says how far behind it is. By steps: the simulation goes on when the brain has answered, so that
@@ -100,7 +135,8 @@ Until always means 17:30 UTC.
 | 28 December | `sim` judges machines of any size; `watch --judge` is gone; plans are scenarios | robots |
 | 28 December | the description of what is there, one for device and machine, written down in docs/STEP.md with kinds and units | robots, with boards |
 | 29 December | `view` has board, heat and what is verified; `demo` and `watch` are gone; the two samples and the film use the one engine; four drawers are deleted | boards |
-| 29 December | `view --live`: the wire, with the full simulation behind it | chips |
+| 29 December | `nihilo dev`: the wire, a page that follows the source, complaints at their place, the full simulation behind it | chips; the page: boards |
+| 30 December | `now.png`, `now.json` and `notes.json`; `crates/nihilo/templates/blank/AGENTS.md` tells the agent to work so; a blind trial with it: is it faster, and is it better? | boards, coordinator |
 | 30 December | a brain in Python walks a machine over the wire, by the clock and by steps; the arm of `examples/arm6` by LeRobot as before, now with the page beside it | robots, chips |
 | 31 December | `view.toml`, and the mode in which one arranges the panel; cameras in the scene, their pictures at the brain | boards, robots |
 | from 1 January | the library for firmware, first over USB; then WLAN; things that are gripped | chips, simulation |

@@ -29,7 +29,7 @@ all,enable_active,-,-,-,-,-
 all,enable_open,-,-,-,-,-
 all,enable_ohms,-,-,-,-,-
 all,enable_current,-,-,-,-,-
-all,lockout_rise,?,?,?,-,4
+all,lockout_rise,3.1V,3.8V,4.4V,-,4
 all,lockout_fall,?,?,?,-,4
 all,lockout_hysteresis,-,-,-,-,-
 all,theta_jb,-,-,-,-,-

@@ -1,0 +1,5 @@
+part,pad,name,kind
+Mb10s,1,PLUS,passive
+Mb10s,2,MINUS,passive
+Mb10s,3,AC1,passive
+Mb10s,4,AC2,passive

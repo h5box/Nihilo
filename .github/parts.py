@@ -8,6 +8,7 @@ on it only the crates and packages that it touched itself; whom else it breaks, 
 """
 import json
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -21,8 +22,6 @@ PARTS = {
     # A new crate comes here by itself.
     "case and bodies": ["mech"],
 }
-# The board of a motor drive, laid out as for the factory: as long as all other tests of the boards together.
-BOARD = "joint"
 # Test programs of the program: `chain` plays whole devices from source to factory.
 CHAIN = ["chain", "import", "operator", "templates"]
 # Those that build and play devices one after the other, about half of the rest.
@@ -32,13 +31,21 @@ EXAMPLES = "examples"
 # Tests of half an hour, which are ignored elsewhere: a motor calibrated by the tool and the firmware of its maker, and a
 # whole arm beside MuJoCo.
 LONG = {"foreign firmware": "moteus", "whole arm": "arm6"}
-# Test programs of the simulator with the most to do, about half of its time: the drivers and libraries of whole chips.
-CHIPS = ["drivers", "models", "krc", "machine_bus", "stm32_library"]
+# Test programs of the simulator for whole chips. The first one plays every case of every chip and takes longer than all
+# others together, so each machine gets some of the chips.
+DRIVERS = "drivers"
+CHIPS = ["models", "krc", "machine_bus", "stm32_library"]
 # Libraries and a firmware by others, built and played as they are. ci.yml fetches them for this part only.
 FETCHED = ["am32", "at32m41x_library", "at32m41x_motor", "esp_idf", "odrive", "pico", "tinyusb", "vesc"]
 PACKAGES = "packages"
 # Machines that share the packages of the registry.
 SHARES = 4
+# Minutes of the test programs that take longer than two, as they were on 27 December 2026. Only whether two machines are
+# done at about the same time hangs on them.
+MINUTES = {
+    "esp32c3": 5, "small": 5, "session_talk": 3, "moteus": 3, "arm": 10, "duck": 8, "demo": 8, "replay": 8, "view": 4, "firmware": 4,
+    "models": 6, "stm32_library": 3, "machine_bus": 3, "krc": 3,
+}
 
 TEST = "cargo test --locked --no-fail-fast"
 # What a test that passes has said: ci.yml looks whether it had what it compares with.
@@ -63,18 +70,39 @@ def of_program(tests, more="", crate="nihilo"):
     return f"{TEST} -p {crate}{more} " + " ".join(f"--test {t}" for t in tests) + SAY
 
 
+def halves(tests):
+    """Two lists that take about as long as each other."""
+    out = [[0, []], [0, []]]
+    for t in sorted(tests, key=lambda t: (-MINUTES.get(t, 1), t)):
+        least = min(out, key=lambda o: o[0])
+        least[0] += MINUTES.get(t, 1)
+        least[1].append(t)
+    return [sorted(names) for _, names in out]
+
+
+def drivers():
+    """The chips of the test of the drivers, half and half."""
+    text = pathlib.Path(f"crates/nihilo-native/tests/{DRIVERS}.rs").read_text()
+    names = re.findall(r'^    Chip \{\n        name: "([^"]+)",$', text, re.MULTILINE)
+    # Nobody else would notice a chip that nobody plays.
+    assert len(names) == text.count("name: \""), "drivers.rs names its chips in another way now"
+    return names[::2], names[1::2]
+
+
 def everything():
     known = [c for c in crates() if c]
     placed = {c for part in PARTS.values() for c in part} | {"native"}
     parts = {k: list(v) for k, v in PARTS.items()}
     parts["case and bodies"] += [c for c in known if c not in placed]
-    include = [{"part": name, "run": of_crates(members)} for name, members in parts.items()]
-    include.append({"part": "joint board", "run": of_program([BOARD], crate="nihilo-fab")})
+    include = [{"part": name, "run": f"{TEST} {named(members)}{SAY}"} for name, members in parts.items()]
     native = programs("nihilo-native")
-    quick, chips = [t for t in native if t not in CHIPS + FETCHED], [t for t in native if t in CHIPS]
+    quick = halves(t for t in native if t not in CHIPS + FETCHED + [DRIVERS])
     doc = f"{TEST} -p nihilo-native --doc{SAY}"
-    include.append({"part": "simulator", "run": both([of_program(quick, " --lib --bins", "nihilo-native"), doc])})
-    include.append({"part": "simulator, chips", "run": of_program(chips, crate="nihilo-native")})
+    include.append({"part": "simulator 1", "run": both([of_program(quick[0], " --lib --bins", "nihilo-native"), doc])})
+    include.append({"part": "simulator 2", "run": of_program(quick[1], crate="nihilo-native")})
+    for i, (names, tests) in enumerate(zip(drivers(), halves(t for t in native if t in CHIPS)), 1):
+        some = [f"NIHILO_DRIVERS={','.join(names)} {of_program([DRIVERS], crate='nihilo-native')}", of_program(tests, crate="nihilo-native")]
+        include.append({"part": f"simulator, chips {i}", "run": both(some)})
     include.append({"part": "libraries by others", "run": of_program(FETCHED, crate="nihilo-native")})
     chain = [t for t in programs() if t in CHAIN]
     rest = [t for t in programs() if t not in CHAIN + DEVICES + [EXAMPLES, LONG["foreign firmware"], PACKAGES]]
@@ -84,21 +112,14 @@ def everything():
     # Boards that the router once did not finish: a quarter of an hour, ignored elsewhere too.
     hard = f"{TEST} --release -p nihilo-fab --test hard{SAY} --include-ignored"
     include.append({"part": "hard boards, examples", "run": both([hard, f"{TEST} --release -p nihilo --test {EXAMPLES}{SAY}"])})
-    include.append({"part": "program", "run": both([of_program(rest, " --lib --bins"), f"{TEST} -p nihilo --doc{SAY}"])})
+    first, second = halves(rest)
+    include.append({"part": "program 1", "run": both([of_program(first, " --lib --bins"), f"{TEST} -p nihilo --doc{SAY}"])})
+    include.append({"part": "program 2", "run": of_program(second)})
     include.append({"part": "program, devices", "run": of_program([t for t in programs() if t in DEVICES])})
     if PACKAGES in programs():
         for i, some in enumerate(shares(), 1):
             include.append({"part": f"packages {i}", "run": f"NIHILO_PACKAGES={','.join(some)} {of_program([PACKAGES])}"})
     return include
-
-
-def of_crates(some):
-    """All tests of these crates, but for the one of the boards that runs by itself."""
-    if "fab" not in some:
-        return f"{TEST} {named(some)}{SAY}"
-    boards = of_program([t for t in programs("nihilo-fab") if t != BOARD], " --lib --bins", "nihilo-fab")
-    rest = named(c for c in some if c != "fab")
-    return both([f"{TEST} {rest}{SAY}", boards, f"{TEST} -p nihilo-fab --doc{SAY}"])
 
 
 def shares():

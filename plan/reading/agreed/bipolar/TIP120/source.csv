@@ -1,0 +1,21 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,"Plastic Medium-Power Complementary Silicon Transistors TIP120, TIP121, TIP122 (NPN); TIP125, TIP126, TIP127 (PNP)",-,-,-,-,1
+all,document,TIP120/D,-,-,-,-,1
+all,revision,10,-,-,-,-,1
+all,date,"June, 2024",-,-,-,-,1
+all,address,https://www.onsemi.com/download/data-sheet/pdf/tip120-d.pdf,-,-,-,-,-
+all,sha256,0f430630902dd4335d3ddc457c385355715749b5e1634703be872ef282f72c5c,-,-,-,-,-
+all,pages,9,-,-,-,-,-
+all,number,TIP120G,TO-220,-,tube 50,-,7
+all,number,TIP122G,TO-220,-,tube 50,volts=100V,7
+all,number,TIP120,TO-220,-,tube 50,-,7
+all,number,TIP121,TO-220,-,tube 50,volts=80V,7
+all,number,TIP121G,TO-220,-,tube 50,volts=80V,7
+all,number,TIP122,TO-220,-,tube 50,volts=100V,7
+all,number,TIP125,TO-220,-,tube 50,polarity=pnp,7
+all,number,TIP125G,TO-220,-,tube 50,polarity=pnp,7
+all,number,TIP126,TO-220,-,tube 50,polarity=pnp volts=80V,7
+all,number,TIP126G,TO-220,-,tube 50,polarity=pnp volts=80V,7
+all,number,TIP127,TO-220,-,tube 50,polarity=pnp volts=100V,7
+all,number,TIP127G,TO-220,-,tube 50,polarity=pnp volts=100V,7

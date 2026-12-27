@@ -1,7 +1,7 @@
 part,item,least,typical,most,condition,page
 all,outputs,-,1x,-,-,1
 all,arrangement,-,low-side,-,-,1
-all,control,-,one,-,-,1
+all,control,-,-,-,-,-
 all,inverted,-,none,-,-,1
 all,interlock,-,no,-,-,1
 all,dead_time,-,-,-,-,-
@@ -18,7 +18,7 @@ all,boot_lockout_rise,-,-,-,-,-
 all,boot_lockout_fall,-,-,-,-,-
 all,boot_lockout_hysteresis,-,-,-,-,-
 all,boot_operating,-,-,-,-,-
-all,supply_current,-,-,?,-,24
+all,supply_current,-,-,1mA,-,24
 all,boot_current,-,-,-,-,-
 all,boot_diode,-,no,-,-,1
 all,boot_diode_voltage,-,-,-,-,-

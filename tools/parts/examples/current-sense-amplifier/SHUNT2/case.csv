@@ -1,0 +1,9 @@
+case,item,least,typical,most,unit,page
+SOIC-8,pads,-,8,-,x,2
+SOIC-8,pitch,-,1.27,-,mm,2
+SOIC-8,land_centres,-,5.4,-,mm,2
+SOIC-8,land_length,-,1.5,-,mm,2
+SOIC-8,land_width,-,0.6,-,mm,2
+SOIC-8,body_across,-,3.9,-,mm,2
+SOIC-8,body_along,-,4.9,-,mm,2
+SOIC-8,height,-,1.6,-,mm,2

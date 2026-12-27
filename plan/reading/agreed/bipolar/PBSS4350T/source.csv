@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Nexperia,-,-,-,-,1
+all,title,50 V; 3 A NPN low VCEsat transistor,-,-,-,-,1
+all,document,?,-,-,-,-,11
+all,revision,?,-,-,-,-,11
+all,date,1 January 2023,-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/867ac456e06caa3fa7d49466975781fd.pdf?productCode=C131672,-,-,-,-,-
+all,sha256,771ef4e6423502bbf9faf2cbf73cd2407ba75c3a811b13c17b938623427a4a6a,-,-,-,-,-
+all,pages,13,-,-,-,-,-
+all,number,"PBSS4350T,215",SOT23,?,-,-,2

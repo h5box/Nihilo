@@ -1,0 +1,8 @@
+# STMicroelectronics, DocID11068, revision 7, November 2015
+part,what,pin,low,high,page
+Usblc64,standoff,,,5.25V,2
+Usblc64,peak-amps,,,5A,2
+Usblc64,junction,,-40C,125C,2
+Usblc64,esd-contact,,,15kV,2
+Usblc64,esd-hbm,,,25kV,2
+Usblc64,ambient,,,,-

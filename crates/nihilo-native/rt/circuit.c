@@ -153,6 +153,12 @@
 /* With so many sudden changes between two exchanges only the mean of a current
  * matters. */
 #define MANY_KICKS 3
+/* After a jump a supply begins with steps of a picosecond, and it is no matter there whether it reckons with the mean.
+ * But of three clusters that go on that way two or three change their current from one step to the next: every other
+ * step goes by the mean and every other one does not, up and down, and none gets longer. After so many in a row whose
+ * `span` is below KICKED, s, the mean no longer counts. */
+#define STUCK 100
+#define KICKED 1e-11
 /* A step of the supplies that was solved ahead is solved again when more than this
  * share of the charge that may be missing was wrong in it. */
 #define WRONG 0.25
@@ -452,6 +458,7 @@ typedef struct tap_state {
     double taken, span;              /* C and s of the last exchanges, for the mean current: */
     bool mean;                       /* it is what counts. Answers to the supply come on top. */
     int kicks;                       /* sudden changes since the last exchange */
+    int short_steps;                 /* so many exchanges in a row have a `span` below KICKED */
     nh_time drift;                   /* when `seen` will be off by the band */
     double fine;                     /* V: how well pins know it that tell small voltages apart, or 0, */
     double told;                     /* the voltage that they reckon with, */
@@ -6374,7 +6381,7 @@ static nh_time assume(nh_circuit *c, int u, double h) {
         /* Added up anew, because differences leave a trace of rounding. */
         q->amps = now;
         q->slope = slope;
-        bool steady = q->kicks < MANY_KICKS || q->span == 0;
+        bool steady = q->kicks < MANY_KICKS || q->span == 0 || q->short_steps > STUCK;
         double before = q->assumed;
         q->mean = !steady;
         q->assumed = steady ? amps : q->taken / q->span;
@@ -6980,6 +6987,7 @@ static void close_books(nh_circuit *c, int u, double h, const double *late) {
         /* What is only announced has not been taken. */
         q->taken = q->taken / 2 + (q->drawn - q->owed - q->begun) - answer_of(c, i, h) * (v - q->begun_volts);
         q->span = q->span / 2 + h;
+        q->short_steps = q->span < KICKED ? q->short_steps + 1 : 0;
         q->drawn -= q->lost;
         q->late = late[i];
         q->begun = q->drawn - q->owed;

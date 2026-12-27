@@ -1,0 +1,15 @@
+case,item,least,typical,most,unit,page
+F,pads,-,2,-,x,2
+F,body_across,-,8.3,-,mm,2
+F,body_along,-,8.3,-,mm,2
+F,land_inner,-,3.1,-,mm,2
+F,land_length,-,4,-,mm,2
+F,land_width,-,2,-,mm,2
+F,height,-,-,10.5,mm,2
+D,pads,-,2,-,x,2
+D,body_across,-,6.6,-,mm,2
+D,body_along,-,6.6,-,mm,2
+D,land_inner,-,1.9,-,mm,2
+D,land_length,-,3.2,-,mm,2
+D,land_width,-,1.6,-,mm,2
+D,height,-,-,6.1,mm,2

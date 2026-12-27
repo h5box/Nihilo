@@ -1,0 +1,15 @@
+part,pad,name,kind
+all,1,Vref_A,power-in
+all,2,A1,bidir
+all,3,A2,bidir
+all,4,A3,bidir
+all,5,A4,bidir
+all,6,NC,no-connect
+all,7,GND,ground
+all,8,EN,input
+all,9,NC,no-connect
+all,10,B4,bidir
+all,11,B3,bidir
+all,12,B2,bidir
+all,13,B1,bidir
+all,14,Vref_B,power-in

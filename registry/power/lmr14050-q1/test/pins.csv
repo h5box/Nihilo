@@ -1,0 +1,10 @@
+part,pad,name,kind
+Lmr14050Q1,1,BOOT,analog
+Lmr14050Q1,2,VIN,power-in
+Lmr14050Q1,3,EN,input
+Lmr14050Q1,4,RT_SYNC,analog
+Lmr14050Q1,5,FB,analog
+Lmr14050Q1,6,SS,analog
+Lmr14050Q1,7,GND,ground
+Lmr14050Q1,8,SW,power-out
+Lmr14050Q1,EP,EP,ground

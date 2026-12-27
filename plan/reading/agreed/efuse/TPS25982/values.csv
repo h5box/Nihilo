@@ -1,7 +1,7 @@
 part,item,least,typical,most,condition,page
 all,on_ohms,-,2.7mohm,4.5mohm,-,9
 all,quiescent_current,-,800uA,1200uA,-,8
-all,shutdown_current,-,?,?,-,8
+all,shutdown_current,-,204uA,300uA,-,8
 all,limit_constant,-,-,-,-,-
 all,limit_set,1.53A,2A,2.43A,rset=773ohm,9
 all,limit_set,4.36A,4.98A,5.66A,rset=300ohm,9

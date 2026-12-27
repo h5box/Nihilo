@@ -5,7 +5,7 @@ all,hysteresis,-,-,-,-,-
 all,senses,-,-,-,-,-
 all,output,-,open-drain,-,-,18
 all,active,-,low,-,-,18
-all,delay,?,?,?,ct=-,13
+all,delay,140ms,210ms,280ms,ct=-,13
 all,glitch,-,-,-,-,-
 all,output_low,-,-,0.3V,isink=1.2mA vcc=2.7V..,12
 all,output_high,-,-,-,-,-

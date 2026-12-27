@@ -1,0 +1,10 @@
+# Alpha & Omega Semiconductor, revision 1.0, September 2023
+part,what,pin,low,high,page
+Aon6240,volts,,,40V,1
+Aon6240,gate,,,20V,1
+Aon6240,theta-ja,,,40C/W,1
+Aon6240,junction,,-55C,150C,1
+Aon6240,ambient,,,,-
+Aon6240,watts,,,2.3W,1
+Aon6240,amps,,,27A,1
+Aon6240,peak-amps,,,355A,1
