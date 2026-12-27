@@ -18,6 +18,7 @@ use crate::known::Known;
 use crate::package::{DIR, MANIFEST, Manifest, source_state};
 use crate::report;
 use crate::stages::{Sound, sound};
+use crate::words::Table;
 use crate::{Context, Done, Outcome};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::*;
@@ -177,10 +178,24 @@ pub fn recording(d: &Design) -> RunOptions {
 
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct View {}
+pub struct View {
+    /// The page that will take the place of this one, of `demo` and of `watch`: build/page.html, see plan/view.md
+    #[arg(long, hide = true)]
+    #[serde(default)]
+    #[schemars(skip)]
+    page: bool,
+    /// Names and sentences of the project in another language on that page
+    #[arg(long, value_name = "CSV", hide = true, requires = "page")]
+    #[serde(default)]
+    #[schemars(skip)]
+    words: Option<Table>,
+}
 
 impl View {
     pub fn run(&self, ctx: &mut Context) -> Done {
+        if self.page {
+            return crate::page::run(self.words.as_ref(), ctx);
+        }
         if let Found::Machine(m) = Found::load(&ctx.dir)? {
             return machine::run(&m, ctx);
         }

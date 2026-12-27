@@ -20,7 +20,7 @@ use std::collections::{BTreeMap, BTreeSet};
 const HTML: &str = include_str!("../demo/page.html");
 const STYLE: &str = include_str!("../demo/style.css");
 /// Runs beside the page, or in it where a page gets no worker.
-pub const SIMULATOR: &str = include_str!("../demo/simulator.js");
+pub const SIMULATOR: &str = concat!(include_str!("../demo/simulator.js"), include_str!("../demo/worker.js"));
 /// In the order in which they build on each other.
 const SCRIPTS: &[&str] = &[
     include_str!("../demo/texts.js"),
@@ -129,7 +129,7 @@ fn held(s: &Setup) -> String {
 }
 
 /// What of the page comes from the source as a name or a sentence for people.
-fn sentences(d: &Design, s: &Setup) -> Vec<String> {
+pub(crate) fn sentences(d: &Design, s: &Setup) -> Vec<String> {
     let parts: BTreeSet<PartId> = s.knobs.iter().map(|k| k.part).chain(s.terminals.iter().map(|t| t.part)).collect();
     let name = |p: PartId| d.parts[p].path.clone();
     let all = [d.name.clone(), d.brief.clone()].into_iter();
@@ -175,7 +175,7 @@ fn document(d: &Design, data: &serde_json::Value, wasm: &[u8]) -> String {
 }
 
 /// Without the empty flash of a chip, which is megabytes of 0xFF: what is left, and where how many bytes are missing.
-fn without_blank(wasm: &[u8]) -> (Vec<u8>, Vec<(usize, usize)>) {
+pub(crate) fn without_blank(wasm: &[u8]) -> (Vec<u8>, Vec<(usize, usize)>) {
     const SHORTEST: usize = 256;
     let (mut kept, mut blank, mut at) = (Vec::new(), Vec::new(), 0);
     for run in wasm.chunk_by(|a, b| (*a == 0xff) == (*b == 0xff)) {

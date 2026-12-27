@@ -1,0 +1,98 @@
+// The page: the scene on the left, the sheets on the right, and the picture for picture.
+
+import { derived, effect, h, mount } from "./kit/core.js";
+import { Icon, Log, Section, Select, Tabs, Tool, drawings } from "./kit/widgets.js";
+import { plain, seconds, shown } from "./kit/numbers.js";
+import { T, lang, languages, locale, speak, t } from "./kit/words.js";
+import { TEXTS } from "./texts.js";
+import * as store from "./store.js";
+import { Eye, Picture, place, stage, string } from "./stage.js";
+import { Chosen } from "./panels/parts.js";
+import "./panels/run.js";
+import "./panels/plots.js";
+import "./panels/explode.js";
+
+const { about, begin, called, can, change, choose, found, history, live, looked, now, own, pace, panels, run, sentence, sound, start, stop, titled, view, what } = store;
+const RATES = [0.1, 0.25, 0.5, 1, 2, 4];
+/** Milliseconds between two readings of the numbers: nobody reads one that changes more often. */
+const BEAT = 120;
+
+function Transport() {
+  const name = () => t(view.running() ? "pause" : "play"), go = (f) => () => (sound.wake(), f());
+  const scenarios = () => [["", t("free")], ...what().scenarios.map((s) => [s.name, titled(s.name)])];
+  return h("div", { class: "bar", hidden: () => !can("run") },
+    h("button", { type: "button", class: "go", "aria-label": name, title: name, onClick: go(() => run(!view.running.peek())) }, h(Icon, { name: () => (view.running() ? "pause" : "play") })),
+    h(Tool, { icon: "again", label: T("again"), on: go(() => begin(now.scenario.peek())) }),
+    h(Select, { label: T("scenario"), of: () => now.scenario() ?? "", on: go2((s) => begin(s || null)), all: scenarios }),
+    h("span", { class: "num time" }, live(() => seconds(looked()?.at ?? 0))),
+    h(Select, { class: "rate", label: T("rate"), of: view.rate, on: (r) => pace(Number(r)), all: RATES.map((r) => [r, `${r}×`]) }),
+    () => what().stop && h("button", { type: "button", class: "stop", "aria-pressed": () => String(now.stopped()), onClick: () => stop(!now.stopped.peek()) }, () => t(now.stopped() ? "stopped" : "stop")));
+}
+const go2 = (f) => (x) => (sound.wake(), f(x));
+
+/** Everything that makes doubtful what is seen. */
+const doubts = derived(() => {
+  const out = [], { tried, scenarios, joints } = what(), left = now.left(), known = own()?.setup?.tried?.find((x) => x.name === left?.net);
+  if (left && known) {
+    const unit = left.taken ? "A" : "V";
+    out.push(t(left.taken ? "left_amps" : "left_volts", { net: left.net, number: shown(left.number, unit), low: shown(known.low, "V"), high: shown(left.taken ? known.amps : known.high, unit) }));
+  }
+  if (tried === false && own()) out.push(t("never"));
+  if (scenarios.find((s) => s.name === now.scenario())?.differs) out.push(t("differs"));
+  now.marks()?.beyond.forEach((b, i) => b && out.push(t("beyond", { joint: titled(joints[i].name) })));
+  return out;
+});
+
+/** Where the numbers come from. */
+function Origin() {
+  const slow = () => now.pace() !== null && now.pace() < 0.97, state = () => (now.broken() ? "broken" : doubts().length ? "doubt" : slow() ? "slow" : "runs");
+  return h("div", { class: "source", "data-state": state },
+    h("details", {}, h("summary", {}, h("span", {}, () => t(own()?.kind ?? "nothing"))), h("p", {}, () => t(own() ? `${own().kind}_${about().kind}` : "nothing_more"))),
+    () => now.broken() && h("p", { class: "doubt" }, t("broken", { why: now.broken() })),
+    () => slow() && h("p", {}, t("slow", { pace: plain(100 * now.pace(), { maximumFractionDigits: 0 }) })),
+    () => doubts().slice(0, 4).map((d) => h("p", { class: "doubt" }, d)));
+}
+
+function Page() {
+  const there = derived(() => panels().filter((p) => p.when?.() ?? true)), sheet = derived(() => there().find((p) => p.id === view.tab()) ?? there()[0]);
+  const next = () => { const all = languages(); lang.set(all[(all.indexOf(lang()) + 1) % all.length]); };
+  const body = h("div", { class: "sheet", role: "tabpanel" },
+    () => now.faults().length > 0 && h(Section, { title: T("faults") }, h(Log, { of: () => now.faults().map((f) => `${called(f.who)}: ${f.text}`).join("\n") })),
+    h(Chosen), () => sheet()?.view());
+  effect(() => { sheet(); body.scrollTop = 0; });
+  return [
+    h("div", { class: "room" }, h(Picture),
+      h("header", {}, h("h1", {}, () => titled(about().name)), h("p", {}, () => sentence(about().brief))),
+      h("div", { class: "eye" }, h(Eye), h(Tool, { label: T("other"), on: next }, () => ({ en: "中", zh: "EN" })[lang()])),
+      () => found().length > 0 && h("ul", { class: "found" }, found().map((d) => h("li", {}, [d.place, d.message].filter(Boolean).join(": ")))),
+      h(Transport)),
+    h("aside", {}, h(Origin), h(Tabs, { of: () => sheet()?.id, on: view.tab.set, all: there }), body),
+  ];
+}
+
+/** Picture for picture: the links, the curves, and now and then the numbers. */
+function turns() {
+  let beat = 0, last = null, drawn = 0;
+  const turn = (time) => {
+    requestAnimationFrame(turn);
+    const pointer = now.pointer.peek(), fresh = now.row !== last || pointer !== turns.pointer;
+    if (fresh) place(), string();
+    if (time - drawn > (fresh ? 30 : 500)) (drawn = time), drawings.forEach((d) => d());
+    if (fresh && time - beat > BEAT) (beat = time), now.beat.touch();
+    [last, turns.pointer] = [now.row, pointer];
+  };
+  requestAnimationFrame(turn);
+}
+
+speak(TEXTS);
+effect(() => { document.documentElement.lang = locale(); document.title = titled(about().name); });
+mount(document.getElementById("page"), () => h(Page));
+start();
+turns();
+document.addEventListener("keydown", (e) => {
+  if (e.key !== " " || e.target.closest("input, button, select, summary")) return;
+  e.preventDefault();
+  run(!view.running.peek());
+});
+/** For whoever serves the page, and for tests. */
+self.nihilo = { ...store, stage, history, change, choose };
