@@ -1,0 +1,2 @@
+package "1.0.0"
+brief "Comparators: one, two or four, with an output that only pulls down or one that goes both ways, with hysteresis inside or without"

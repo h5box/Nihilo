@@ -466,6 +466,19 @@ class Tables(unittest.TestCase):
             with self.assertRaisesRegex(Missing, "dropout with its current"):
                 written(home)
 
+    def test_a_comparator_says_how_it_ends(self):
+        two = written(os.path.join(EXAMPLES, "comparator/CMP2"))["package.nhl"]
+        # The longer edge: 1.4 us with 5 mV, and 160 mV at 4 mA.
+        for text in ("pin 1 OUTA open-drain drive 40ohm", "param slow time 1.4us", "param fast time 300ns", "param quiet current 600uA", "param headroom voltage 1.5V", "param inside voltage 0V"):
+            self.assertIn(text, two)
+        one = written(os.path.join(EXAMPLES, "comparator/CMP1"))["package.nhl"]
+        for text in ("pin 1 OUT1 output drive 37.5ohm", "param inside voltage 6mV", "param headroom voltage -200mV"):
+            self.assertIn(text, one)
+        with Changed("comparator/CMP2", "values.csv", "isink=4mA", "isink=?") as home, self.assertRaises(Open):
+            written(home)
+        with Changed("comparator/CMP2", "values.csv", "supply_current_of,-,all", "supply_current_of,-,one") as home:
+            self.assertIn("param quiet current 1.2mA", written(home)["package.nhl"])
+
     def test_a_varistor_goes_through_the_points_of_its_curve(self):
         """Each of its branches with both of its diodes, against the numbers of the drawing."""
         text = written(os.path.join(EXAMPLES, "varistor/DISC26"))["package.nhl"].split("\npart ")[1]
