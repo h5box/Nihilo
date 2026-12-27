@@ -82,6 +82,15 @@ too-hot      passed   5 s simulated, 5.4 times real time
   ...
 ```
 
+To see it while you change it, take the next one. It prints an address of this computer for your browser. Whatever you save from then on is checked, compiled and running again where it was; the page needs no reload, and the
+temperature that you set and the switch that you pressed are as you left them. After a mistake the last version that worked goes on, and the page shows what is wrong:
+
+```bash
+nihilo dev
+```
+
+Other programs take the same address, such as the brain of a robot: [docs/DEV.md](docs/DEV.md). It judges nothing; `sim` and `fab` do.
+
 Lay out the board, build the enclosure, attack the device, plan the production test. The files for the factory are written only if everything passes; an attack whose effect no scenario looks at counts as `not judged`, not as a failure. That takes minutes for a small board and hours for one of a robot:
 
 ```bash
@@ -125,6 +134,7 @@ Other beginnings: without `--from` a light that blinks, `battery` a thermometer 
 | `add` | Bring a part in; supply and buses are wired by their electrical types |
 | `check` | Static checks: voltages, currents, buses, pins, sizes, and whether anything can stay alive after the emergency stop |
 | `sim` | Run the real firmware on the simulated circuit, scenario by scenario. `--live` keeps pace with the clock, and other programs can talk to its serial ports |
+| `dev` | Work on a device while it runs: whatever is saved is checked, compiled and running again where it was, and pages and other programs look at one and the same device and operate it |
 | `small` | Make a small model out of a board that has been simulated: the firmware stays as it is, only its circuit is solved more coarsely, so that it runs many times faster. Plays every scenario in full and small, and says what differs |
 | `demo` | Make a page on which people try the device: the real firmware and the simplified circuit run in it, and its buttons, plugs, knobs, screens, lamps and sounds are found in the source. One file, no network, on a phone too |
 | `evolve` | Try other parts and values where the source allows it; list the variants that no other beats |
@@ -168,7 +178,7 @@ None of these has been built. When somebody presses the emergency stop, nothing 
 | [arm6](examples/arm6) | Arm with six joints: three of those above, three servos, and a hub | `check` passes, and `sim` runs the whole arm: four boards with their firmware, motors, links and cables. After the button the base stands within 0.1 s and the arm sinks: the hand meets the table with 0.25 to 0.6 m/s, and with 4 m/s without the relays. Whether anything can keep base, shoulder or elbow powered then `check` cannot tell any more (J024); the wrist may go on pushing for a while. `fab` of the hub has not been run to the end |
 | [brain](examples/brain) | Carrier for a Raspberry Pi CM5: two CAN FD buses, USB, inertial sensor, emergency stop, 24 V | `check` and `sim` pass; the CM5 itself is only played. None of 355 attacks damages a part; 30 nobody could judge, for no scenario looks at what the inertial sensor says. With every part broken once, one fault defeats the stop: the two pins of its socket joined. `fab` has not been run to the end yet: do not order it |
 | [walker](examples/walker) | Biped of ten bus servos: MuJoCo has the bodies and the ground; servos, bus, board and firmware run here | In the simulation it walks 0.42 m in 8 s and does not fall. There are no files to build it from |
-| [duck](examples/duck) | A duck that walks: fourteen bus servos in the printed frame of the public project Open Duck Mini v2, a main board of its own and 49 printed shells | `check` passes: every part gets to its place, and no joint, turned alone through its range, brings two of them together. In its shells and led by its own board it walks for a minute of simulation, 5.6 m, turns on the spot and does not fall. Let go while it stands it falls on its bill: let it lie down first. The shells have never been printed and `fab` of the board has not been run to the end: do not order it |
+| [duck](examples/duck) | A duck that walks: fourteen bus servos in the printed frame of the public project Open Duck Mini v2, a main board of its own and 49 printed shells | `check` passes: every part gets to its place, and no joint, turned alone through its range, brings two of them together. In its shells and led by its own board it walks for a minute of simulation, 5.6 m, turns on the spot and does not fall. Let go while it stands it falls on its bill: let it lie down first. `fab` of the board ran to the end on 27 December and its files are there, so it can be ordered: 674 attacks broke nothing that has to stay whole, 61 of them without a scenario that could judge; how many assembly mistakes the test of finished boards finds is still being computed. The shells have never been printed, and nobody has put one together |
 
 How a controller does on the whole arm: [docs/CONTROLLER.md](docs/CONTROLLER.md).
 
@@ -176,7 +186,7 @@ How a controller does on the whole arm: [docs/CONTROLLER.md](docs/CONTROLLER.md)
 
 - Ten microcontrollers: CH32V003, ESP32-C3, STM32G031, STM32G431, STM32G474, STM32F405, AT32M412, AT32M416, RP2040, RP2354A. A device may have several, each with its own firmware. The radio of the ESP32-C3 is not used; a module that brings its firmware along does WLAN. No mains voltage.
 - Boards with two, four or six layers; enclosures and brackets printed or milled. The files follow the rules of JLCPCB. Prices for four and six layers are estimates, and nobody has ordered with these files.
-- 848 order numbers that you can buy, each with its datasheet and a price with a date, and things that exist only in the simulation: USB host, terminal, router, load. Common circuits (RS-485, CAN, a supply of 3.3 V) take one line. What is missing you write in the project: `nihilo explain packages`, and for its model in C `nihilo explain model`.
+- 936 order numbers that you can buy, each with its datasheet and a price with a date, and things that exist only in the simulation: USB host, terminal, router, load. Common circuits (RS-485, CAN, a supply of 3.3 V) take one line. What is missing you write in the project: `nihilo explain packages`, and for its model in C `nihilo explain model`.
 - Emergency stop: Nihilo searches for a way in which something stays alive after the button is pressed, and says if it found none. That does not replace a person who knows safety. When you switch on a machine that moves, stand back and keep a hand on the switch of the supply.
 - A whole machine runs slower than reality: one second of the arm with six joints takes a core about 100 s, of one joint 15 s, of the servo board 2 s.
 - It asks no supplier. Prices and stock are those of the day that each package names. Nothing is ordered by itself.
