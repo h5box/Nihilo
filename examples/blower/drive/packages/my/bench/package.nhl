@@ -1,8 +1,8 @@
 package "0.1.0"
 brief "What the board behind the motor meets in the blower: the pack behind the switch of the handle, the board there, and an eye on the shaft"
 
-// Three cells INR-18650-P30B of 17 mohm each (battery/cells), and 20 mohm for what the board in the handle has in the way and for
-// 220 mm of wire of 0.75 mm2: an estimate. 0.3 uH for wires and cells is one, too.
+// Three cells INR-18650-P30B of 45 mohm together, as the board in the handle counts with them, and 26 mohm for its switch, its
+// shunt and 220 mm of wire of 0.75 mm2: an estimate. 0.3 uH for wires and cells is one, too.
 part Pack {
     class harness
     brief "Three cells in a row behind the switch in the handle, with their wires"
@@ -32,10 +32,29 @@ part Handle {
     pin 1 TX output
     pin 2 RX input vih 2V vil 0.8V
     pin 3 GND ground
+    pin 4 HOLD passive
+    pin 5 AWAKE passive
     port uart UART { tx RX; rx TX }
     stimulus rpm 0 0..30000 "speed that it asks for"
     stimulus talks 1 0..1 passing "0: it falls silent"
+    stimulus holds 0 0..1 passing "1: it pulls the line down that stops the fan"
+    model {
+        resistor quiet RX GND ohms 100kohm
+        resistor up HOLD AWAKE ohms 100kohm
+        switch low HOLD GND ron 100ohm roff 1000Mohm closed holds
+    }
     behavior "handle.c" { symbol handle }
+}
+
+// What the board in the handle has in the line of its commands.
+part InLine {
+    class harness
+    brief "A resistor in a line of somebody else's board"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    param ohms resistance 1kohm
+    model { resistor r A B ohms ohms }
 }
 
 // The mean of half a millisecond.

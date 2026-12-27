@@ -4,6 +4,10 @@
 version = "1.0.0"
 sha256 = "82f054e0edd29b9110237a65bfea114f6d96931ee4807774ad7c696ac391a31f"
 
+[packages."firmware/foc"]
+version = "1.0.0"
+sha256 = "ba77f893aaaf45d0ddb32b4af334be5cea6711a92e069dd24e65a91d55059822"
+
 [packages."gate-driver/half-bridge"]
 version = "1.0.0"
 sha256 = "a1d98b20ca39abbc78aed2dec267291325b6977dfaa466848ab7ab3f720d33b0"
@@ -42,7 +46,7 @@ sha256 = "fc31459038a376c6fbbe29440d278bdd92bc0c30ca7ee216eb5c352262e11c33"
 
 [packages."my/bench"]
 version = "0.1.0"
-sha256 = "31386f807b34fa51da0958b895b10eedd6040a43664980843f8ac29c82b88ddc"
+sha256 = "d8f76a6799038c297fd5071f47434194d6134652e772b80a00d07ed9fddd70db"
 
 [packages."my/bulk"]
 version = "0.1.0"
@@ -62,11 +66,11 @@ sha256 = "1e3a9828c949b23582acf3c7ccbc0ed82d92f2423899116edafbc8dee08bab0a"
 
 [packages."my/shunt"]
 version = "0.1.0"
-sha256 = "4aa970af6f271e729d358c6fd7372d09d8382450a6a64cad675071b71143b3e8"
+sha256 = "0f9111fbb053a8ddb3647fa5e4316c8023acaeed4374799e1a09088e36867172"
 
 [packages."my/small"]
 version = "0.1.0"
-sha256 = "fb15b6310be5b83c66df6f1011bda52be58e8a77a703239e16c8302c527d413d"
+sha256 = "3555d4d39b13eff77d697c1741adf142e24b7ff5c9e545f0fbd71294bba8c687"
 
 [packages."my/wires"]
 version = "0.1.0"
@@ -88,9 +92,9 @@ sha256 = "5a0c93e8b1b0756137fd7e192ecd1e3ce49ec19ff163230a67260dfab23bab7f"
 "mcu.amps_a" = ["PA3"]
 "mcu.amps_b" = ["PA7"]
 "mcu.amps_c" = ["PB0"]
-"mcu.drive" = ["PA8", "PA11", "PA9", "PF1", "PA10", "PB1"]
-"mcu.handle" = ["PA15", "PF0"]
-"mcu.hold" = ["PB10"]
+"mcu.drive" = ["PA8", "PA11", "PA9", "PA12", "PA10", "PB6"]
+"mcu.handle" = ["PB3", "PB4"]
+"mcu.hold" = ["PA15"]
 "mcu.led" = ["PB2"]
 "mcu.supply" = ["PA0"]
 "mcu.warmth" = ["PA1"]
