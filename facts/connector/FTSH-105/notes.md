@@ -1,0 +1,9 @@
+- Main source is Samtec catalog sheet F-224 served by RS Online (PDF metadata Sep 2023; no revision or date printed). Document B is Samtec `FTSH-1XX-XX-XXX-DV-XXX-FOOTPRINT` Rev G (6/17/2014, ECN-230320).
+- `FTSH-105-01-L-DV-K` is assembled from the F-224 ordering key; neither document prints full orderable numbers or tube packing quantities.
+- Current rating 3.4 A per pin is specified for `FTSH/CLP` with 2 pins powered; no separate `FTSH/FFSD` current rating is printed.
+- Voltage rating, UL/IEC/VDE ratings, contact resistance, dielectric withstanding voltage, and mating-cycle count are not printed in F-224, the footprint drawing, or product drawing Rev FQ.
+- `mates` is `FFSD`: F-224 lists board mates `CLP, FLE` and cable mates `FFSD, FFTP`, while `-01` and `-K` specify mating with `FFSD`. No full mated order number is printed.
+- `body_along` is 6.35 mm from `No. of positions x (1.27) .050` (5 x 1.27 mm). `body_across` (3.43 mm, B1) is the insulator outline; `-K` shroud tabs protrude beyond it and are undimensioned.
+- `height` is `-`: F-224 prints 2.92 mm (base to insulator top) and post height A = 3.05 mm separately, without `-K` shroud height (drawn taller than pins). Product drawing Rev FQ gives `-K` shroud 3.20 mm REF above insulator (and 0.41 mm REF pin square vs 0.40 mm in F-224).
+- `lands.csv` uses printed mm values from B1 Fig 1 (component side): pads 0.74 x 2.79 mm, pitch 1.27 mm, outer span 6.86 mm, giving row center spacing 4.07 mm (6.86 - 2.79; imperial 0.270 - 0.110 = 0.160 in = 4.064 mm).
+- Footprint Table 1 lists `"A" = N/A` for the `-K` option, so there are no alignment holes.

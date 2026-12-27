@@ -1,0 +1,16 @@
+item,least,typical,most,unit,condition,page
+polarity,-,npn,-,-,-,1
+transistors,-,1,-,x,-,1
+darlington,-,no,-,-,-,1
+base_ohms,7.0,10,13,kohm,-,4
+shunt_ohms,-,10,-,kohm,-; p.1 title (p.4 gives R1/R2=0.8/1.0/1.2),1
+collector_base,-,-,50,V,-,1
+gain,35,60,-,x,ic=5.0mA vce=10V,4
+saturation,-,-,0.25,V,ic=10mA ib=0.3mA,4
+base_saturation,-,-,-,-,ic=- ib=-,-
+base_voltage,-,-,-,-,ic=- vce=-,-
+transition,-,-,-,-,ic=-,-
+output_capacitance,-,-,-,-,vcb=-,-
+input_capacitance,-,-,-,-,veb=-,-
+theta_jc,-,-,-,-,-,-
+theta_jl,-,-,174,C/W,-; FR-4 minimum pad (Note 1; Note 2 is 208 C/W),3

@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Samtec,,,,,1
+title,"SURFACE MOUNT MICRO HEADER (1.27 mm) .050"" PITCH • FTSH SERIES",,,,,1
+document,F-224,,,,,1
+revision,-,,,,,-
+date,-,,,,,-
+address,https://docs.rs-online.com/2935/A700000010489510.pdf,,,,,-
+sha256,706bbcffeb102b0fc5157e5f10074b58718f401681d5000cc298f2493f56097b,,,,,-
+pages,1,,,,,-
+title_b,RECOMMENDED PCB LAYOUT FOR FTSH-1XX-XX-XXX-DV-XXX,,,,,B1
+document_b,FTSH-1XX-XX-XXX-DV-XXX-FOOTPRINT,,,,,B1
+revision_b,G,,,,,B1
+date_b,6/17/2014,,,,,B1
+address_b,https://docs.rs-online.com/5aae/0900766b813d501c.pdf,,,,,-
+sha256_b,f9ac6eaa3a9d4576fad7dff5ecf32e1cac8484468af8208ce61e5115923b7ea0,,,,,-
+pages_b,4,,,,,-
+number,FTSH-105-01-L-DV-K,FTSH-105-DV-K,-55C..125C,-,-,1

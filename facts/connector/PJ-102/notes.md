@@ -1,0 +1,8 @@
+- CUI Devices rebranded to Same Sky in rev 1.05 (09/12/2024); no document number is printed.
+- Rated voltage is 24 Vdc typ (not max) and rated current is 5.0 A max; withstand is 500 Vac max for 1 minute (p. 1).
+- Center pin (1) is Ø2.0 mm, barrel opening (2) is Ø6.5 mm, and terminal 3 is an NC switch to 2; mating plug is Ø5.5 mm OD, 9.5 mm insertion depth (no order number).
+- Pads 1 and 2 lie on the front-to-back centerline (6.00 mm apart) and pad 3 is offset 4.70 mm to the side, midway between them: `rows=2`, `first=-`, `pitch=3.00±0.20`, `span=4.70±0.20`, `body_across=9.00`, `body_along=14.40`.
+- Title-block tolerances (X ±0.50, X.X ±0.30, X.XX ±0.20, PCB ±0.05 mm) are not applied to untoleranced dimensions in `case.csv`.
+- `lead_width` (`3-1.00±0.10`) is the flat tip width of the tapered pins; blade thickness is not dimensioned.
+- Recommended PCB Layout (Top View, p. 2) draws only slots (`1.00×1.60` mm for 1#/2#, `1.60×1.00` mm for 3#) without copper pads; the `3.00` mm dimension under 3# spans only its centerline dashes, so `width`/`height` are `-`.
+- No board edge is marked (dashed box is the housing outline, 10.70 mm from front face to 3#), so `edge` is `-`; packing is not specified.

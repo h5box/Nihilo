@@ -1,0 +1,33 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"BC817-16L, SBC817-16L, BC817-25L, SBC817-25L, BC817-40L, SBC817-40L General Purpose Transistors NPN Silicon",,,,,1
+document,BC817-16LT1/D,,,,,1
+revision,19,,,,,1
+date,"September, 2026",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/bc817-16lt1-d.pdf,,,,,-
+sha256,4ff3ed49542f5ec09b413b740d2059261d046445c524a3afb741e903359f3fbc,,,,,-
+pages,14,,,,,-
+number,BC817-25LT1G,SOT-23,-,reel 3000,-,10
+number,BC817-40LT1G,SOT-23,-,reel 3000,gain=250..600,10
+number,BC817-16LT1G,SOT-23,-,reel 3000,gain=100..250,10
+number,BC817-16LT1G-NC,SOT-23,-,reel 3000,gain=100..250,10
+number,NSVBC817-16LT1G,SOT-23,-,reel 3000,gain=100..250,10
+number,NSVBC817-16LT1G-NC,SOT-23,-,reel 3000,gain=100..250,10
+number,BC817-16LT3G,SOT-23,-,reel 10000,gain=100..250,10
+number,BC817-16LT3G-NC,SOT-23,-,reel 10000,gain=100..250,10
+number,SBC817-16LT3G,SOT-23,-,reel 10000,gain=100..250,10
+number,SBC817-16LT3G-NC,SOT-23,-,reel 10000,gain=100..250,10
+number,BC817-25LT1G-NC,SOT-23,-,reel 3000,-,10
+number,SBC817-25LT1G,SOT-23,-,reel 3000,-,10
+number,SBC817-25LT1G-NC,SOT-23,-,reel 3000,-,10
+number,BC817-25LT3G,SOT-23,-,reel 10000,-,10
+number,BC817-25LT3G-NC,SOT-23,-,reel 10000,-,10
+number,SBC817-25LT3G,SOT-23,-,reel 10000,-,10
+number,SBC817-25LT3G-NC,SOT-23,-,reel 10000,-,10
+number,BC817-40LT1G-NC,SOT-23,-,reel 3000,gain=250..600,10
+number,SBC817-40LT1G,SOT-23,-,reel 3000,gain=250..600,10
+number,SBC817-40LT1G-NC,SOT-23,-,reel 3000,gain=250..600,10
+number,BC817-40LT3G,SOT-23,-,reel 10000,gain=250..600,10
+number,BC817-40LT3G-NC,SOT-23,-,reel 10000,gain=250..600,10
+number,SBC817-40LT3G,SOT-23,-,reel 10000,gain=250..600,10
+number,SBC817-40LT3G-NC,SOT-23,-,reel 10000,gain=250..600,10

@@ -1,0 +1,8 @@
+- Source: MPD 1-page AutoCAD drawing `BU2032SM-HD-G` Rev M (`10/18/19`, added weight 1.25 g); no packing quantity or current/voltage rating is printed.
+- `pins.csv`: unnumbered contacts named `P1` (`POSITIVE CONTACT`, marked `+`, left) and `P2` (`NEGATIVE CONTACT`, right).
+- `ambient` is copied verbatim as `-40C..280C` from Specifications ("Temperature range: -40°C to +280°C"); +280 °C reflects the LCP resin/reflow rating, far above any CR2032 cell operating limit.
+- `case.csv` dimensions are `typical` (no individual tolerances; title block general decimal tolerance is `±0.5 mm` / `±.020 in`, angular `±3°`).
+- `body_across` (29.00 mm) spans the plastic end-tab housings; `body_along` (20.00 mm) is across the flat sides of the truncated circular body (circular OD is `Ø22.40 mm`).
+- `lead_length` (1.45 mm) is the foot protrusion outside the housing; plastic end-tab shoulder is 3.90 mm long x 7.00 mm wide.
+- `lands.csv` omits the central `11.00 x 7.00 mm` "OPTIONAL AREA FOR ADHESIVE" rectangle because it is not a copper pad or hole.
+- `first` is `-` (contacts sit at opposite ends rather than a numbered single row, though `+` is on the left).
