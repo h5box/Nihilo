@@ -523,6 +523,21 @@ class Tables(unittest.TestCase):
         # Leads of 0.22 mm to 0.38 mm on a pitch of 0.65 mm: the copper that the language makes of them is 0.5 mm wide.
         self.assertIn("rules { clearance 0.1495mm }", written(os.path.join(EXAMPLES, "level-shifter/SHIFT2"))["test/main.nhl"])
 
+    def test_a_cell_keeps_what_its_table_says(self):
+        text = written(os.path.join(EXAMPLES, "cell/ROUND1"))["package.nhl"]
+        # 0.2 C are 0.56 A, which lose 14 mV in 25 mohm; 2.8 Ah are 10080 C.
+        for word in ("v80 3.964V v100 4.194V ohms 25mohm coulombs 10080", "param charge_amps current 4A", "charge-ambient 0C..45C", 'supplier "Example Shop"', "body 65.2mm x 18.5mm x 18.5mm"):
+            self.assertIn(word, text)
+        self.assertNotIn("footprint", text)
+        text = written(os.path.join(EXAMPLES, "cell/ROUND2"))
+        self.assertIn("param charge_amps current 0A", text["package.nhl"])
+        self.assertIn("test/wrong/charged.nhl", text)
+        for old, new in (("dc_ohms,-,25mohm", "dc_ohms,-,-"), ("used=40%", "used=41%"), ("protection,-,no", "protection,-,yes"), ("3.75V", "3.45V"), ("charge_ambient,0C", "charge_ambient,-")):
+            with self.subTest(new), Changed("cell/ROUND1", "values.csv", old, new) as home, self.assertRaises(Missing):
+                written(home)
+        with self.assertRaisesRegex(Missing, "who sells"):
+            parts.package(os.path.join(EXAMPLES, "cell/ROUND1"), [])
+
     def test_a_varistor_goes_through_the_points_of_its_curve(self):
         """Each of its branches with both of its diodes, against the numbers of the drawing."""
         text = written(os.path.join(EXAMPLES, "varistor/DISC26"))["package.nhl"].split("\npart ")[1]

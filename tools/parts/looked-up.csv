@@ -15,7 +15,6 @@ charger/BQ21040,values,item=output_capacitor,typical=-,3
 linear-regulator/LP2985,limits,what=absolute pin=BYPASS,low=- high=-,4
 linear-regulator/LP2985,values,item=input_capacitor,least=-,4
 linear-regulator/LP2985,values,item=output_esr,least=-,21
-linear-regulator/LP2985,values,item=enable_current,typical=-,7
 linear-regulator/LP2985,values,item=shutdown_temperature,typical=-,7
 linear-regulator/LP2985,values,item=shutdown_release,typical=-,7
 h-bridge/DRV8251A,values,+ item=mirror_ratio,typical=1575uA/A,5

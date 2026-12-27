@@ -1,0 +1,17 @@
+part,item,least,typical,most,condition,page
+all,chemistry,-,li-ion,-,-,1
+all,nominal_voltage,-,3.6V,-,-,1
+all,capacity,2.7Ah,2.8Ah,-,rate=0.2C,1
+all,charge_voltage,-,4.2V,-,-,1
+all,charge_current,-,1.4A,4A,-,1
+all,cutoff_voltage,-,2.5V,-,-,1
+all,dc_ohms,-,25mohm,-,-,1
+all,charge_ambient,0C,-,45C,-,1
+all,mass,-,45g,-,-,1
+all,protection,-,no,-,-,1
+all,discharge_curve,-,4.18V,-,used=0% rate=0.2C,1
+all,discharge_curve,-,3.95V,-,used=20% rate=0.2C,1
+all,discharge_curve,-,3.75V,-,used=40% rate=0.2C,1
+all,discharge_curve,-,3.55V,-,used=60% rate=0.2C,1
+all,discharge_curve,-,3.3V,-,used=80% rate=0.2C,1
+all,discharge_curve,-,2.5V,-,used=100% rate=0.2C,1

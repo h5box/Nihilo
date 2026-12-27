@@ -11,8 +11,8 @@ COLOR = "#202020"
 # What the rules of a board ask for where nobody says otherwise, mm.
 CLEARANCE = 0.2
 # What a rating is called in the language and in limits.csv.
-RATINGS = "watts volts amps peak-amps surge gate base hot theta-ja theta-jb junction ambient esd-hbm esd-contact esd-bus standoff leaks wires".split()
-IN_LIMITS = [name for name in RATINGS if name not in ("theta-jb", "hot", "surge", "leaks", "wires")]
+RATINGS = "watts volts amps peak-amps surge gate base hot theta-ja theta-jb junction ambient charge-ambient esd-hbm esd-contact esd-bus standoff leaks wires".split()
+IN_LIMITS = [name for name in RATINGS if name not in ("theta-jb", "charge-ambient", "hot", "surge", "leaks", "wires")]
 
 
 def camel(name):
@@ -167,6 +167,10 @@ def source(part, shop):
     p, about = part.product, part.product.sheet.about
     row = shopping(shop, about["maker"], p.number)
     out = ['maker "%s"; mpn "%s"%s' % (about["maker"], p.number, '; lcsc "%s"' % row["lcsc"] if row.get("lcsc") else "")]
+    if "off-board" in part.extra:
+        if not row.get("supplier"):
+            raise Missing("in shop.csv who sells %s: it is ordered beside the board" % p.number)
+        out[0] += '; supplier "%s"' % row["supplier"]
     by_hand = part.leads and not row.get("cpl")
     if row.get("lcsc"):
         out.append("by-hand" if by_hand else "cpl " + (row.get("cpl") or usual(p)) + ("; basic" if row.get("basic") == "1" else ""))
@@ -246,7 +250,9 @@ def merge(parts, name, shop):
         shapes.append(shape)
         for note in part.land_notes:
             lines += wrap(note)
-        lines += block('footprint "%s"' % case, part.lands + ([shape] if len(cases) > 1 else []))
+        # A cell lies in a holder, and has no copper of its own.
+        if part.lands:
+            lines += block('footprint "%s"' % case, part.lands + ([shape] if len(cases) > 1 else []))
     lines.append(shapes[0])
     lines += first.top
     return block("part " + name, lines), rows
