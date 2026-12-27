@@ -1,0 +1,10 @@
+- Both LM2903DR and LM2903AVQDR are Non-B versions (abs max 36 V, IO 20 mA, p4); LM2903DR is non-V (2..30 V operating) and LM2903AVQDR is V/AV grade (2..32 V operating, VIO 1/2 mV at 25C and 4 mV max over temp vs 2/7 mV and 15 mV).
+- Abs max VID is -36..36 V, input current IIK is -50 mA, output short to GND is Unlimited (shorts to VCC can destroy the part, p4), and storage Tstg is -65C..150C; ESD CDM is ±1000 V (p5).
+- Table 5.2 VIVR max is (V+)-2.0 V (p4); Table 5.10 VICR is 0..VCC-1.5 V at 25C and 0..VCC-2 V over -40C..125C (common_high=-2 V per rule 6c).
+- limits.csv max=4mA uses the VOL test current (Table 5.10, p10); IOL min is 6 mA at VOL=1.5 V (25C) and abs max IO is 20 mA.
+- Table 5.10 over-temperature (-40C..125C) rows: IIB is -500 nA max (vs -25/-250 nA at 25C); VOL is 700 mV max (vs 150/400 mV at 25C); ICC is 2.5 mA max at VCC MAX (vs 0.8/1 mA at VCC=5 V, 25C).
+- Table 5.11 (p10) prints a single Response time per condition (1.3 us for 100 mV step with 5 mV overdrive, 0.3 us for TTL step), copied to both delay_falling and delay_rising.
+- Page 17 calls the output both "open-collector" and "open drain NPN"; mapped to open-drain per forms.md.
+- D0008A (p43-44, 02/2019) lists inches [millimeters] with inches controlling; millimeters are entered per forms.md.
+- Addendum (p23-27, 22-Dec-2026) omits .A, .B, G3 (SN plating), and G4 variants (incl. obsolete LM2903QDRG4); LM2903D/LM293D/LM293AD/LM393D/LM393AD are marked Obsolete; LM2903BIDR/LM393BIDR are B-version (2..36 V, 38 V max, 25 mA IO, 1 us response).
+- Separate Q-grade suffix details beyond Table 5.10 (LM2903, LM2903V, LM2903AV) are not listed in SLCS005AH; p29 points to LM2903-Q1/LM2903B-Q1.

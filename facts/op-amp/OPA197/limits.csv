@@ -1,0 +1,29 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+OPA197IDBVR,absolute,OUT,-,-,-
+OPA197IDBVR,absolute,V-,-,-,-
+OPA197IDBVR,absolute,IN+,-,-,-
+OPA197IDBVR,absolute,IN-,-,-,-
+OPA197IDBVR,over-supply,IN+,-,0.5V,5
+OPA197IDBVR,over-supply,IN-,-,0.5V,5
+OPA197IDBVR,absolute,V+,-,40V,5
+OPA2197IDR,absolute,OUT A,-,-,-
+OPA2197IDR,absolute,OUT B,-,-,-
+OPA2197IDR,absolute,V-,-,-,-
+OPA2197IDR,absolute,IN+ A,-,-,-
+OPA2197IDR,absolute,IN- A,-,-,-
+OPA2197IDR,absolute,IN+ B,-,-,-
+OPA2197IDR,absolute,IN- B,-,-,-
+OPA2197IDR,over-supply,IN+ A,-,0.5V,5
+OPA2197IDR,over-supply,IN- A,-,0.5V,5
+OPA2197IDR,over-supply,IN+ B,-,0.5V,5
+OPA2197IDR,over-supply,IN- B,-,0.5V,5
+OPA2197IDR,absolute,V+,-,40V,5
+all,operating,V+,4.5V,36V,5
+all,operating,V-,-,-,-
+all,watts,,-,-,-
+OPA197IDBVR,theta-ja,,-,158.8C/W,6
+OPA2197IDR,theta-ja,,-,107.9C/W,6
+all,junction,,-,150C,5
+all,ambient,,-40C,125C,5
+all,esd-hbm,,-,4000V,5

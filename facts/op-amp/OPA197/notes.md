@@ -1,0 +1,10 @@
+- `OPA197IDBVR` (single, `SOT-23-5` `DBV`) and `OPA2197IDR` (dual, `SOIC-8` `D`) differ in pinout, `amplifiers`, `theta-ja`, and `theta_jb`; datasheet `+IN`/`-IN` are written `IN+`/`IN-` (`IN+ A`/`IN- A` etc.) and `OPA197IDBVR` uses `pin=IN-/IN+` because `facts.py` calls `.strip("-")` on `pin=`.
+- `source.csv` keeps the 6 non-`.B`/non-`G4` `SOT-23-5` and `SOIC-8` rows from p.34 (`DGK` VSSOP-8 and `OPA4197` D-14/PW-14 omitted).
+- Negative supply is named `V-` (`power-in`). `operating` `V+` uses single-supply 4.5..36 V (dual +-2.25..+-18 V); `absolute` `V+` uses 40 V (dual +-20 V).
+- `amps` is `-` (p.5 abs max gives `Continuous` short-circuit and +-10 mA input current only; p.8 `ISC` is +-65 mA typ). `watts`, `max`, `offset_hot`, `theta_jc_bottom`, `shutdown_release`, and `shutdown_hysteresis` are `-`.
+- Input `over-supply` is 0.5 V above `V+` (p.5); low end is `(V-) - 0.5 V` and differential max is `(V+) - (V-) + 0.2 V` (not expressible as single-rail abs limits).
+- Electrical specs use Sec. 6.7 (`VS = +-4..+-18 V`, p.7-8); Sec. 6.8 covers +-2.25..+-4 V (p.9-10). `offset` uses first line (+-25/+-100 uV); `offset_drift` uses first line (+-0.5/+-2.5 uV/C; +-0.8/+-4.5 near `V+`).
+- `gain` (`rl=2kohm`) pairs 110 dB min (-40..125 C) with 134 dB typ (25 C; 120 dB min at 25 C; `rl=10kohm` is 120/143 dB at 25 C, 110/134 over temp). `supply_current` pairs 1 mA typ (25 C) with 1.5 mA max (-40..125 C; 1.3 mA at 25 C).
+- `swing_low`/`swing_high` use `rl=open` for `No load` (5/25 mV), `rl=10kohm` (95/125 mV), and `rl=2kohm` (430/500 mV).
+- `load_capacitance` (1 nF, p.22 Sec. 7.3.5) is unity-gain pure capacitive drive; `shutdown_temperature` (140 C, p.8 & p.22) turns off output drive. `junction` max is 150 C (p.5); p.7 fn. (1) advises `OPA2197` `TJ <= 125 C` under heavy multi-channel loads.
+- `D0008A` (`SOIC-8`, p.50-51) prints controlling inches with `[mm]`; mm values are used (`body_along` 4.81..5.00 mm).
