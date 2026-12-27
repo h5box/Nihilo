@@ -344,6 +344,24 @@ uniform sampler2D picture;
 uniform vec2 size;
 out vec4 result;
 void main() { result = vec4(texture(picture, gl_FragCoord.xy / size).rgb, 1.); }`;
+/** The same with its steps smoothed: along an edge between light and dark, dots are mixed with those beside them on the same edge, half a dot away at most. */
+const SMOOTH = `#version 300 es
+precision highp float;
+uniform sampler2D picture;
+uniform vec2 size;
+out vec4 result;
+vec3 seen(vec2 off) { return texture(picture, (gl_FragCoord.xy + off) / size).rgb; }
+float light(vec3 c) { return dot(c, vec3(.3, .59, .11)); }
+void main() {
+  vec3 here = seen(vec2(0.));
+  float a = light(seen(vec2(-1.))), b = light(seen(vec2(1., -1.))), c = light(seen(vec2(-1., 1.))), d = light(seen(vec2(1.))), own = light(here);
+  float low = min(own, min(min(a, b), min(c, d))), high = max(own, max(max(a, b), max(c, d)));
+  result = vec4(here, 1.);
+  if (high - low < .03) return;
+  vec2 along = vec2(c + d - a - b, a + c - b - d);
+  along = clamp(along / (min(abs(along.x), abs(along.y)) + .03 * high + .004) / 6., -.5, .5);
+  result.rgb = .5 * (seen(-along) + seen(along));
+}`;
 /** The bodies that are chosen, alone, and a line around them. */
 const MASK = `#version 300 es
 precision highp float;
@@ -552,9 +570,14 @@ export class Scene {
     this.gl = gl;
     // Averages of many pictures need more than 8 bits.
     this.fine = gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float") ? gl.RGBA16F : gl.RGBA8;
+    // SwiftShader, which draws where there is no graphics card, takes the depth of a surface seen from its side far too near as soon as a dot
+    // has more than one sample: what lies in a closed shell shines through as a line. There a dot has one, and a picture that moves is smoothed
+    // afterwards; one that stands still is by its rounds.
+    const drawer = gl.getExtension("WEBGL_debug_renderer_info");
+    this.single = !!drawer && /swiftshader/i.test(gl.getParameter(drawer.UNMASKED_RENDERER_WEBGL));
     this.programs = {
       body: program(gl, VERTEX, BODY), shade: program(gl, SHADE_VERTEX, NOTHING), tableLight: program(gl, TABLE_VERTEX, TABLE_LIGHT), table: program(gl, TABLE_VERTEX, TABLE),
-      flat: program(gl, FLAT_VERTEX, FLAT), copy: program(gl, WHOLE, COPY), sky: program(gl, WHOLE, SKY), mask: program(gl, VERTEX, MASK), outline: program(gl, WHOLE, OUTLINE),
+      flat: program(gl, FLAT_VERTEX, FLAT), copy: program(gl, WHOLE, COPY), smooth: program(gl, WHOLE, SMOOTH), sky: program(gl, WHOLE, SKY), mask: program(gl, VERTEX, MASK), outline: program(gl, WHOLE, OUTLINE),
     };
     this.bodies = gl.createVertexArray();
     gl.bindVertexArray(this.bodies);
@@ -998,7 +1021,7 @@ export class Scene {
     for (const r of this.layers) gl.deleteRenderbuffer(r);
     for (const t of this.pictureLayers) if (t !== this.before_?.picture) gl.deleteTexture(t);
     for (const f of Object.values(this.frame)) gl.deleteFramebuffer(f);
-    const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES));
+    const samples = this.single ? 0 : Math.min(4, gl.getParameter(gl.MAX_SAMPLES));
     const layer = (format) => { const r = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, format, ...size); return r; };
     const picture = (format) => { const t = this.texture(gl.LINEAR); gl.texStorage2D(gl.TEXTURE_2D, 1, format, ...size); return t; };
     const target = (attach) => { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); attach(); return f; };
@@ -1111,16 +1134,19 @@ export class Scene {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.frame.scene);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.frame.fresh);
     gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
-    gl.useProgram(programs.copy.p);
+    const over = this.single && coarse ? programs.smooth : programs.copy;
+    gl.useProgram(over.p);
     gl.bindVertexArray(this.empty);
-    gl.uniform1i(programs.copy.at("picture"), 1);
-    gl.uniform2f(programs.copy.at("size"), w, h);
+    gl.uniform1i(over.at("picture"), 1);
+    gl.uniform2f(over.at("size"), w, h);
     bind(1, gl.TEXTURE_2D, this.fresh);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.frame.sum);
     this.average(round, () => gl.drawArrays(gl.TRIANGLES, 0, 3));
     bind(1, gl.TEXTURE_2D, this.sum);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.useProgram(programs.copy.p);
+    gl.uniform1i(programs.copy.at("picture"), 1);
     gl.uniform2f(programs.copy.at("size"), canvas.width, canvas.height);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (!this.before_) return;
