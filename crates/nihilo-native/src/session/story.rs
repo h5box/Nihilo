@@ -2,6 +2,7 @@
 
 use super::wire::{Reader, Writer};
 use super::{Known, picoseconds, wrong};
+use crate::RunOptions;
 use crate::body::Moves;
 use nihilo_ir::{
     Action, CheckResult, Colors, Design, Diag, Expect, Expectation, NodeReport, Promised, Range, Rgb, Scenario, Unit, format_si,
@@ -67,14 +68,20 @@ impl Known {
     }
 
     /// The request that begins a scenario.
-    pub fn scenario(&self, sc: &Scenario, waves: &[usize], look_every: u64, readings: bool, moves: &Moves) -> Result<Writer, Diag> {
+    pub fn scenario(&self, sc: &Scenario, o: &RunOptions, look_every: u64, moves: &Moves) -> Result<Writer, Diag> {
         let mut w = Writer::default();
         w.u64(picoseconds(sc.duration).ok_or_else(|| wrong(format!("a scenario of {} s", sc.duration)))?);
         w.f64(self.celsius(sc.ambient_c)?);
         w.u64(look_every);
-        w.u8(readings.into());
+        w.u8(o.readings.into());
+        w.u8((o.beside.signum() + 1) as u8);
+        w.u32(o.within.len());
+        for of in &o.within {
+            w.u32(self.net(of.net)?);
+            [of.low, of.high, of.amps].iter().for_each(|v| w.f64(*v));
+        }
         let mut nets: Vec<usize> = Vec::new();
-        for net in waves {
+        for net in &o.waves {
             if !nets.contains(net) {
                 nets.push(self.net(*net)?);
             }

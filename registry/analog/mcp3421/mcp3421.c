@@ -58,6 +58,7 @@ static void wake(nh_part *p, void *state) {
     double v = nh_volts(p, PIN_VINP) - nh_volts(p, PIN_VINN) + nh_stimulus(p, STIM_OFFSET);
     v *= (1 << (c->config & 3)) * (1 + nh_stimulus(p, STIM_GAIN));
     c->result = (int32_t)fmax(-full, fmin(full - 1, floor(v / 2.048 * full + 0.5)));
+    c->result = nh_converted_from(p, PIN_VINP, c->result, -(int32_t)full, (int32_t)full - 1);
     c->fresh = true;
     if (c->config & IN_TURN) {
         convert(p, c, nh_now(p));

@@ -99,7 +99,17 @@ static void warm(nh_device *d, double celsius, nh_time over) {
 
 /* --------------------------------------------------------------- the story */
 
+/* A value that stays what it is and one that moves are no jolt. What the air does nobody answers at once. */
+static void note_deed(nh_device *d, const nh_step *s) {
+    bool stays = s->act == NH_SET && nh_ramp_at(base_of(d, s->index), d->now) == s->value;
+    bool jolts = s->act == NH_PULSE || s->act == NH_PARAM || (s->act == NH_SET && !s->span && !stays);
+    if (s->act != NH_AMBIENT) {
+        nh_note_event(d, d->now, jolts ? NH_JOLTED : NH_ASKED, (uint64_t)s->act << 32 | (uint32_t)s->index);
+    }
+}
+
 void nh_do(nh_device *d, const nh_step *s, const uint8_t *text) {
+    note_deed(d, s);
     switch ((nh_deed_kind)s->act) {
     case NH_SET:
         set(d, s->index, s->value, s->span);
@@ -187,6 +197,7 @@ static bool turn_due(nh_device *d) {
         nh_knob *k = nh_knob_at(d, i);
         if (k->pulse_end == d->now) {
             k->pulse_end = NH_NEVER;
+            nh_note_event(d, d->now, NH_JOLTED, (uint64_t)NH_PULSE << 32 | (uint32_t)i);
             show(d, i);
             return true;
         }
@@ -622,8 +633,8 @@ void nh_clear_story(nh_device *d) {
         }
     }
     trace(d, false);
-    static const int cleared[] = {NH_TOLD,   NH_PICTURES, NH_STEPS, NH_TEXTS,  NH_CHECKS,
-                                  NH_TRACED, NH_SEEN,     NH_ACTS,  NH_MOTION, NH_READINGS};
+    static const int cleared[] = {NH_TOLD, NH_PICTURES, NH_STEPS,  NH_TEXTS,    NH_CHECKS, NH_TRACED,
+                                  NH_SEEN, NH_ACTS,     NH_MOTION, NH_READINGS, NH_EVENTS};
     for (size_t i = 0; i < sizeof cleared / sizeof *cleared; i++) {
         nh_tape_at(d, cleared[i])->length = 0;
     }
@@ -632,18 +643,20 @@ void nh_clear_story(nh_device *d) {
         nh_part_at(d, part)->missed = false;
     }
     nh_forget_words(d);
+    d->gates = (nh_gates){.high = d->gates.high};
     d->steps_done = d->points = d->unread = 0;
     d->curve_step = 1000000; /* 1 us */
     d->origin = d->acted = d->now;
 }
 
 /* Steps, expectations and nets to trace are on their tapes. */
-void nh_begin(nh_device *d, nh_time length, double ambient, nh_time look_every, bool reads) {
+void nh_begin(nh_device *d, nh_time length, double ambient, nh_time look_every, bool reads, int beside) {
     nh_forget(d);
     trace(d, true);
     d->end = d->now + length;
     d->look_every = look_every;
     d->reads = reads;
+    d->beside = (int8_t)beside;
     d->next_look = look_every ? d->now : NH_NEVER;
     warm(d, ambient, 0);
     nh_check_next(d);

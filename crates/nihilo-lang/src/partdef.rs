@@ -1817,6 +1817,7 @@ fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
         startup: Vec::new(),
         linker_script: String::new(),
         ram_script: None,
+        native: false,
         uf2: None,
         include: String::new(),
         cflags: Vec::new(),
@@ -1839,6 +1840,7 @@ fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
         "linker-script",
         "ram-script",
         "uf2",
+        "native",
         "include",
         "cflags",
         "program",
@@ -1932,6 +1934,7 @@ fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
             }
             "linker-script" => m.linker_script = file(&mut a)?,
             "ram-script" => m.ram_script = Some(file(&mut a)?),
+            "native" => m.native = true,
             "uf2" => m.uf2 = Some(a.count("the number of a family")?),
             "include" => {
                 let arg = a.next("a directory")?;

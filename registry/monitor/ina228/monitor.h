@@ -230,10 +230,12 @@ static void finish_conversion(nh_part *p, chip *c) {
     } else if (c->now == SHUNT) {
         value = value * (1 + off * GAIN_ERROR) + off * SHUNT_OFFSET;
         result = steps(value / (fine ? SHUNT_STEP / 4 : SHUNT_STEP), -MOST - 1, MOST);
+        result = nh_converted_from(p, PIN_IN_P, result, -MOST - 1, MOST);
         flag(p, c, OVERFLOW, false);
         c->current = current_of(p, c, result);
     } else {
         result = steps((value * (1 + off * GAIN_ERROR) + off * BUS_OFFSET) / BUS_STEP, 0, MOST);
+        result = nh_converted_from(p, PIN_VBUS, result, 0, MOST);
     }
     c->last[c->now] = result;
     c->sums[c->now] += result;
