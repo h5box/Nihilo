@@ -1,0 +1,22 @@
+item,least,typical,most,unit,condition,page
+poles,-,both,-,-,-,11
+sensitivity,-,-,-,-,vcc=-; PWM S: 1.13/1.2/1.27 %D/mT at 3.3V and 1.88/2/2.12 %D/mT at 5V (see notes.md),-
+rest,-,-,-,-,vcc=3.3V..5V; PWM D_Q 46/50/54 %D (see notes.md),-
+rest_drift,-,-,-,-,-; PWM V_QdL < 0.5 % (see notes.md),-
+range,-21,-,21,mT,vcc=5V,5
+linearity,-1,-,1,%,-,5
+ratiometric,-,no,-,-,-,11
+swing_low,-,0.15,0.4,V,-; iout=20mA,4
+swing_high,-,-,-,-,-,-
+bandwidth,-,-,-,-,-,-
+noise,-,-,-,-,-; PWM jitter D_J +-0.1 %D (see notes.md),-
+temperature_coefficient,-,0.12,-,%/C,-,5
+supply_current,-,6,10,mA,-,4
+startup_time,-,0.6,0.9,ms,-,4
+theta_jb,-,49,-,C/W,-,4
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,3
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

@@ -1,0 +1,7 @@
+- PWM output (not analog voltage): 2.0 kHz carrier (1.8..2.2 kHz, p. 4), linear duty cycle D_L 8 %D to 92 %D (p. 4), clamped low 5.3/6/6.7 %D, clamped high 93.3/94/94.7 %D (p. 5).
+- Because `hall-linear` asks for V/T, V, and V/T/G, the PWM duty-cycle specs are recorded as `-` with exact values here: DRV5057A1 sensitivity S = 1.88/2/2.12 %D/mT at VCC = 5 V and 1.13/1.2/1.27 %D/mT at VCC = 3.3 V; quiescent duty cycle D_Q = 46/50/54 %D (3.3 V or 5 V); lifetime drift V_QΔL < 0.5 % (1000 h); duty-cycle jitter D_J = ±0.1 %D p-p.
+- `OUT` pin is open-drain (20 mA continuous sink, 30 mA abs max, pullup VO 0..5.5 V, IOZ ≤ 100 nA, VOL 0.15/0.4 V at 20 mA, no VOH); p. 3 Pin Functions table still says "Analog output" (apparent copy-paste from analog DRV5055).
+- Two isolated recommended VCC ranges: 3..3.63 V and 4.5..5.5 V (p. 4); between 3.63 V and 4.5 V there is a crossover threshold near 4 V where sensitivity is less known (sec. 7.3.3, p. 11). `ratiometric` is `no`.
+- Sensitivity options (at VCC = 5 V, p. 5): A1/Z1 = 2 %D/mT (±21 mT), A2/Z2 = 1 %D/mT (±42 mT), A3/Z3 = 0.5 %D/mT (±84 mT), A4/Z4 = 0.25 %D/mT (±168 mT); A* have +0.12 %/°C magnet TC compensation, Z* have 0 %/°C (footnote 5 on p. 5 still mentions "DRV5055Z1 - DRV5055Z4" typo).
+- Thermal p. 4 lists RθJC(top) = 66 °C/W, RθJB = 49 °C/W, ΨJT = 1.7 °C/W, ΨJB = 48 °C/W; no RθJC(bot) and no package dissipation limit.
+- Package Option Addendum (pp. 25–26, dated 5-Mar-2026) omits `.B` lead-finish variants; `DBZT` parts are Obsolete.

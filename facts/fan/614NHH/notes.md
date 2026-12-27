@@ -1,0 +1,8 @@
+- `current` / `amps` are `-`: datasheet prints only `Power consumption` (`2.9 W` on p1), not current.
+- `pressure` is `-`: not printed in any table; the p4 air performance curve shows ~110 Pa max static pressure at 0 flow (and ~56 m3/h free-air flow at 0 Pa).
+- `noise` records `Sound pressure level` (`41 dB(A)`, p1); `Sound power level` is also printed as `5.7 B`.
+- `life` records `Service life L10 at 40 °C` (`60000 h`, first printed line, p2); `Service life L10 at maximum temperature` (70 °C) is `30000 h`.
+- `height` in `case.csv` is `25.4..25.7 mm` from the p3 drawing (`25,4 +0,3`); p2 table rounds dimensions to `60 x 60 x 25 mm`.
+- Wire leads (p2, p3): 2-wire AWG 22, TR 64, length `310 ± 10 mm`, stripped and tin-plated `6 ± 1 mm`; wire colors/order are not specified on the sheet.
+- Mounting holes (p3): `3.7 ± 0.15 mm` on the fan flange; recommended panel cutout is `Ø 64 mm` with `□ 50 mm` hole spacing and `3.7 +0.2 mm` holes (`□ 58 mm` outer clearance).
+- Note: older ebm-papst editions of `614 NHH` (not used here) listed `3.0 W`; this official live `img.ebmpapst.com` PDF (`Approved 2016-06-22`) prints `2.9 W`.

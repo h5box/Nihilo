@@ -1,0 +1,29 @@
+part,item,least,typical,most,unit,condition,page
+all,poles,-,both,-,-,-,1
+DRV5055A1QDBZR,sensitivity,95,100,105,mV/mT,vcc=5V; TA=25C,6
+DRV5055A1QDBZR,sensitivity,57,60,63,mV/mT,vcc=3.3V; TA=25C,6
+DRV5055A4QDBZR,sensitivity,11.9,12.5,13.2,mV/mT,vcc=5V; TA=25C,6
+DRV5055A4QDBZR,sensitivity,7.1,7.5,7.9,mV/mT,vcc=3.3V; TA=25C,6
+all,rest,2.43,2.5,2.57,V,vcc=5V; B=0mT TA=25C,6
+all,rest,1.59,1.65,1.71,V,vcc=3.3V; B=0mT TA=25C,6
+all,rest_drift,-,-,-,-,-,-
+DRV5055A1QDBZR,range,-,21,-,mT,vcc=5V; TA=25C printed ±21 mT,6
+DRV5055A1QDBZR,range,-,22,-,mT,vcc=3.3V; TA=25C printed ±22 mT,6
+DRV5055A4QDBZR,range,-,169,-,mT,vcc=5V; TA=25C printed ±169 mT,6
+DRV5055A4QDBZR,range,-,176,-,mT,vcc=3.3V; TA=25C printed ±176 mT,6
+all,linearity,-1,-,1,%,-; VOUT within VL (printed ±1% TYP),7
+all,ratiometric,-,yes,-,-,-,1
+all,swing_low,0.2,-,-,V,-,6
+all,swing_high,-,-,0.2,V,-; VCC-0.2V in MAX,6
+all,bandwidth,-,20,-,kHz,-,5
+all,noise,-,0.12,-,mT,-; BN peak to peak VCC=5V,5
+all,temperature_coefficient,0.04,0.12,0.2,%/C,-,6
+all,supply_current,-,3,5,mA,-; VCC=5.0V B=0mT,5
+all,startup_time,-,-,-,-,-,-
+all,theta_jb,-,49,-,C/W,-,4
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,170,C,-,4
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,VCC,-,-,pin=OUT,4
