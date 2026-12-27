@@ -164,6 +164,8 @@ were written from the same documents: where both misread one, no test shows it.
 - **SPI as a target.** An STM32 that answers another chip follows each edge of the clock, also in plain `sim`: its bytes cost sixteen events each.
   Its registers are there; `hal_spi.h` is for controllers only, and the ESP32-C3, the RP2040 and the RP2354A cannot be targets here.
 - **Two that talk at once on RS-485** are heard as one: where both say the same at the same time the character is good, where they differ it is broken.
+  A chip that reads the edges of its input, as the CH32V003 does, gets those that a receiver makes of both: low where both say a space, and as it was
+  where they differ.
   On a real pair it may then also be a wrong one that looks right, for nobody asks here which of the two drivers is the stronger.
   A controller whose serial port is simulated bit by bit, the CH32V003, hears nothing at all of the two.
 - **Lines** are judged by their levels and one time constant. Nothing is reflected: a missing resistor at the end of an RS-485 line shows only if the
@@ -364,13 +366,28 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 
 - `nihilo sim --live` keeps pace with the clock as well as the computer allows. Its ports have no DTR and RTS, and on Windows every program of that
   computer can connect to them.
-- `nihilo small` knows neither bridges nor motors yet (S042). It says how the small form did in the scenarios of the device, and not yet in which
-  range of volts, amperes and temperatures that holds; nothing uses the form in place of a device so far. Of a machine it makes none. On 26 December
-  `examples/sentinel` was equal in all of its 8 scenarios, with every number of its converter, and `examples/blind/hand-warmer` in all of its 13: at
-  each scenario its converter told at most 60 of some 1100 numbers otherwise, by one step but where the full runs with coarse and with fine tolerances
-  differ by more, and those two differ in 54. The first was 1.5 to 11 times faster than in full and 9 to 88 times as fast as the clock, the second
-  only 1.5 to 3 times and 2 to 5. Other boards have not been tried. Not compared yet: the order in which outputs of a controller turn, and tones, but
-  by what the promises of a scenario ask of them.
+- `nihilo small` has no rule for a bridge without a coil or a motor behind it (S042), and makes no small form of a machine. `--play` plays single devices
+  with it; nothing larger uses it so far. What is tried of a supply is its voltage and what is taken from it on the average of a millisecond; shorter peaks are not held against the form.
+  The range is that of all scenarios together: 5 V in the cold and 4 V in the heat count as 4 V in the cold, too. Not looked at at all are the speed of what turns
+  and what a sensor feels. A form that leaves its range is not repaired, the whole scenario is played again in full.
+  On 27 December the small form was equal, by the comparison at S043, in all scenarios of `examples/sentinel` (8), `room-climate` (4), `wifi-lamp` (2) and of the blind boards
+  `hand-warmer` (13), `freezer-door` (11), `busbar-thermometer` (15) and `light-bar` (10). Of `honey-scale` it was not equal in one of 18: in `cold-and-hot` the firmware decides
+  at the edge of the noise of its converter, and some lines come 0.1 to 0.3 s later.
+  On one core it plays `sentinel` 13 to 33 times as fast as the clock, and 122 times where nothing happens; `beep`, `hush` and `left-alone` stay at 18 to 22, because their buzzer
+  gives a tone all the time. `busbar-thermometer` comes to 11 to 19, `honey-scale` to 8 to 16, `light-bar` to 5, `wifi-lamp` to 28, `hand-warmer` to 64 to 75.
+  Before the comparison `nihilo small` says how many times the clock the form reaches. A step-up converter with a load of some mA, and one with a diode in place of its high side at any
+  load, stay below 5: their bursts are computed pulse by pulse. So does a transistor that firmware switches some thousand times a second for a lamp.
+  Of `examples/joint24`, the board with a motor, the small form is not proven. It takes four to seven seconds there for one of the device. On 27 December it was equal in 14 of its 23
+  scenarios (`wakes`, `unplugged`, `pushed-in`, `silence`, `stall`, `strong`, `ten-amps`, `falls`, `contact-welded`, `stop-pin-held`, `asked-by-a-jig`, `magnet-lost`, `magnet-slips`,
+  `brakes-without-supply`) and not in nine. In `stop`, `stop-brakes`, `supply-gone-brakes`, `phase-to-ground`, `wrong-angle` and `too-hot` single readings or numbers in a message are others: the
+  reset of the controller ends 1 to 2 us apart in the two forms, and what falls on the edge of a pulse or of a reading then falls on its other side. That the full run with its usual tolerances
+  is itself up to 3 us from the one that computes each pulse has a part in it. In `spun-by-hand` the current through the shorted coils is 2 steps of the converter off, in `nobody-takes-it-back` the
+  average of a reading by 5 steps, and `remembers` tells other numbers after its supply came back; why, nobody has found out yet.
+  Each of seven errors put in on purpose is refused in one scenario at least. A current that is measured 2 % too small changes no reading, because the control makes up for it; it shows in
+  the torque.
+  That a supply gives as much charge as is taken from it is computed so in the small form, but no run checks it by itself: only tests do.
+  Of the outputs of a controller the number of edges is compared (by 2 they may differ, for the last pulse), not their order. Of the frames of a bus nobody knows
+  which bytes are numbers: a state that a program tells as a number may be off by 1 behind a reading that is another one, and nobody says so.
 - `nihilo replay` explains a difference by one number, one bad joint or one bridge, not by two defects at once or a damaged part. What the firmware
   does not note it cannot see.
 - `nihilo diff` compares sources, not layouts, and of firmware only the number of lines unless told `--measured`.

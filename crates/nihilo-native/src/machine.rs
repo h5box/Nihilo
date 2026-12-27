@@ -309,6 +309,7 @@ impl Builder<'_> {
             through: None,
             drivers: Vec::new(),
             accessories: Vec::new(),
+            mates: Vec::new(),
             span: None,
         });
         let part = self.part(Part {
@@ -390,6 +391,7 @@ impl Whole {
             undebugged: misused(&n.undebugged),
             unseen: misused(&n.unseen),
             readings: n.readings.iter().filter_map(|r| Some(Readings { pin: pin(r.pin)?, codes: r.codes.clone() })).collect(),
+            events: n.events.clone(),
             unread: n.unread,
             worn: n.worn.iter().filter_map(|w| Some(Wear { part: own[w.part]?, ..*w })).collect(),
             ..NodeReport::default()

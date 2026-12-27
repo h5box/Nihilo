@@ -3,7 +3,7 @@ brief "Full bridges for motors with brushes"
 use model/flying
 use model/ignored
 
-// After TI's datasheet SLVSBA4C, revised in February 2014.
+// After TI's datasheet SLVSBA4C, revised in February 2014; `esd-hbm` from SLVSBA4F, page 6.
 
 // The currents in the briefs are the peaks of the data sheets. What a bridge bears for good is a matter of its heat: the square
 // of the current by the resistance of two transistors, which at 125 C is half as much again as at 25 C, by the way of the heat
@@ -43,7 +43,7 @@ part Drv8837 {
         diode dl2 GND OUT2 is 1e-12A rs 86mohm
     }
     behavior "drv8837.c" { symbol in_in_model; supply VCC on 1.8V off 1.7V }
-    rating { theta-ja 60.9C/W; theta-jb 9.8C/W; junction -40C..150C; ambient -40C..85C }
+    rating { theta-ja 60.9C/W; theta-jb 9.8C/W; junction -40C..150C; ambient -40C..85C; esd-hbm 3kV }
     source {
         maker "Texas Instruments"; mpn "DRV8837DSGR"; lcsc "C39159"
         cpl 0deg

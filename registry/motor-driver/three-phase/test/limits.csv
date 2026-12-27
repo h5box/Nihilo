@@ -1,6 +1,6 @@
 # Read from the datasheets by a second reader who did not see the package.
 #
-# Drv8313: DRV8313, ZHCSAD6A, revised November 2012
+# Drv8313: DRV8313, SLVSBA5D, revised April 2016
 # Drv8316c: DRV8316C, SLVSH07, December 2022
 # Drv8317h: DRV8317, SLVSGT3, December 2022
 #
@@ -30,13 +30,13 @@ Drv8313,operating,VM,8V,60V,5
 Drv8313,operating,PGND1,-500mV,500mV,5
 Drv8313,operating,PGND2,-500mV,500mV,5
 Drv8313,operating,PGND3,-500mV,500mV,5
-# Drv8313: the tables call the ground pins GND1, GND2, GND3; the pinout calls them PGND1 to PGND3. No voltage rating for OUTx, VCP, CP1, CP2.
+# Drv8313: left out, for they hang on VM: OUTx -0.7 V to VM + 0.7 V for long, VCP and CPH to VM + 12 V, CPL to VM.
 Drv8313,max,V3P3OUT,,10mA,5
-# not in the package (sum): Drv8313,amps,,,2.5A,4
-# Drv8313: page 4 gives 2.5 A as continuous drive current (absolute maximum); page 1 says 2.5 A peak or 1.75 A RMS per output at 24 V, 25 C. Peak in the ratings: internally limited.
-Drv8313,theta-ja,,,31.6C/W,4
+# Drv8313: 2.5 A peak is on page 1; the ratings say: internally limited.
+Drv8313,theta-ja,,,31.6C/W,5
 Drv8313,junction,,-40C,150C,4
-# Drv8313: no ambient range and no ESD rating in the document's ratings.
+Drv8313,ambient,,-40C,125C,5
+Drv8313,absolute,V3P3OUT,-0.3V,3.8V,4
 Drv8316c,absolute,VM,-0.3V,40V,6
 Drv8316c,absolute,CP,-0.3V,,6
 Drv8316c,absolute,CPH,-0.3V,,6
@@ -125,16 +125,16 @@ Drv8317h,junction,,-40C,150C,6
 Drv8317h,ambient,,-40C,125C,6
 Drv8317h,esd-hbm,,,2500V,6
 # Read later, by another reader who did not see the package either.
-# Drv8313: absolute maximum continuous output current; peak internally limited
 # Drv8313: VOL max 0.5 V guaranteed at 5 mA
 # Drv8313: common-mode input range
 # Drv8313: from VIH 2.2 to 5.25 V; VIL has no lower limit
 # Drv8313: regulator output; electrical characteristics
-Drv8313,max,OUT1 OUT2 OUT3,,2.5A,4
-Drv8313,max,nCOMPO nFAULT,,5mA,5
-Drv8313,operating,COMPN COMPP,0V,5V,5
-Drv8313,operating,EN1 EN2 EN3 IN1 IN2 IN3 nRESET nSLEEP,-,5.25V,5
-Drv8313,operating,V3P3OUT,3.1V,3.52V,5
+Drv8313,max,OUT1 OUT2 OUT3,,2.5A,1
+Drv8313,max,nCOMPO nFAULT,,5mA,6
+Drv8313,operating,COMPN COMPP,0V,5V,6
+Drv8313,operating,EN1 EN2 EN3 IN1 IN2 IN3 nRESET nSLEEP,-,5.25V,6
+Drv8313,operating,V3P3OUT,3.1V,3.52V,6
+Drv8313,esd-hbm,,,3kV,4
 # Drv8316c: recommended maximum peak output winding current; no continuous value
 # Drv8316c: regulator output; electrical characteristics
 # Drv8316c: SDO: open drain pullup -0.1 to 5.5 V; push-pull 2.2 to 5.5 V

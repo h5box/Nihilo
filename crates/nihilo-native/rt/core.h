@@ -65,6 +65,14 @@ typedef struct nh_ramp {
     nh_time start, end;
 } nh_ramp;
 
+/* Of the pins that lead to the gates of bridges: a row of edges between which no GATES_REST has passed. */
+typedef struct nh_gates {
+    uint64_t high, risen;
+    nh_time first, last;
+    bool busy;   /* there is such a row */
+    bool pulses; /* and a pin has risen in it more than once */
+} nh_gates;
+
 typedef struct nh_device {
     int32_t node;
     bool stale;    /* due[NH_CIRCUIT] has to be asked for again */
@@ -92,6 +100,8 @@ typedef struct nh_device {
     nh_time last_line;    /* of the log */
     uint64_t unread;      /* readings of converters beyond those that are kept */
     bool reads;           /* they are kept at all */
+    int8_t beside;        /* 1 or -1: each of them is told a step higher or lower */
+    nh_gates gates;
     uint64_t lines, lines_lost;
 
     uint64_t wiring; /* goes up when something changes that a message may meet on its way */
@@ -143,7 +153,7 @@ typedef struct nh_bus {
  * and to a space arrive there, ps. */
 typedef struct nh_way {
     uint32_t how, mark, space;
-    /* The second port has to say it with edges, see "edges" in talk.c: as CLEAN or FLIPPED. */
+    /* The second port has to say it with edges, see "edges" in talk.c: as CLEAN, FLIPPED or FOUGHT. */
     uint32_t aloud;
     bool through; /* what the second port hears goes on from there, see nh_pass() */
 } nh_way;
@@ -177,6 +187,7 @@ typedef struct nh_talker {
     /* Serial. A character that this port makes as edges: its bits from the start on, and what the
      * pin did before. */
     bool aloud;
+    bool fought;        /* what is left of several that talk on one pair, see say_fought() */
     uint8_t said, says; /* bits so far, of so many */
     uint8_t rests;
     uint32_t levels, says_ps;
@@ -227,8 +238,9 @@ typedef struct nh_touch {
 #define NH_TRAINS 64
 typedef struct nh_train {
     int32_t pin;
-    bool told; /* as a message; no edges */
-    bool ask;  /* those who hear it, when the next period begins */
+    bool told;  /* as a message; no edges */
+    bool ask;   /* those who hear it, when the next period begins */
+    bool shows; /* it was told, and from now on there are edges, in the middle of a period */
     bool around, next_around;
     bool rewired;                            /* somebody may have been cut off from it */
     nh_time period, start, rise, fall, next; /* period 0: ended */
@@ -742,7 +754,7 @@ void nh_forget_words(nh_device *d);
 void nh_forget(nh_device *d);
 /* A new scenario: clears the tapes, takes what is put on them, begins. */
 void nh_clear_story(nh_device *d);
-void nh_begin(nh_device *d, nh_time length, double ambient, nh_time look_every, bool reads);
+void nh_begin(nh_device *d, nh_time length, double ambient, nh_time look_every, bool reads, int beside);
 /* How a check stands now, without touching the device. */
 nh_check nh_check_so_far(nh_device *d, size_t index);
 
@@ -769,6 +781,7 @@ enum {
     NH_ACTS,
     NH_MOTION,
     NH_READINGS,
+    NH_EVENTS,
     NH_CONSOLES
 };
 
@@ -811,6 +824,28 @@ typedef struct nh_wave {
     int32_t from;
     uint32_t length; /* of the bytes behind it */
 } nh_wave;
+
+/* From where the readings of converters are counted, see `readings` in src/small.rs. */
+typedef enum {
+    NH_ASKED,   /* the scenario does something */
+    NH_JOLTED,  /* and that at once and outside: a wire, a load */
+    NH_BRIDGED, /* the program begins to let a bridge pulse, or sets its gates to a level and leaves them there */
+} nh_mark_kind;
+typedef struct nh_mark {
+    nh_time at;
+    uint64_t what; /* kind and number of the deed; or the gates that are high, NH_PULSING while they pulse */
+    uint32_t kind, spare;
+} nh_mark;
+#define NH_PULSING UINT64_MAX
+void nh_note_event(nh_device *d, nh_time at, nh_mark_kind kind, uint64_t what);
+/* A pin that leads to the gate of a bridge has another level. */
+void nh_gate(nh_device *d, int pin, bool high);
+/* A pulse train without edges begins or ends there. */
+void nh_gate_train(nh_device *d);
+/* Whether one of those runs. */
+bool nh_gates_run(const nh_device *d);
+/* The event that nothing has ended yet, onto the tape. */
+void nh_last_gates(nh_device *d);
 
 /* What a converter has told. */
 typedef struct nh_reading {

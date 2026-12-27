@@ -14,11 +14,11 @@ sha256 = "688182fc6d7927aeaefa2bc2c5fa94de77001f3189db6da416d4ef1fe3d7af7b"
 
 [packages."connector/jst-gh"]
 version = "1.0.0"
-sha256 = "2f38664a7f058551ea395a9270923830cb62450ff3ef59805e1315605a892eb0"
+sha256 = "50a9d426e717439983051b809a852681118f5d2fa77888b83d590879f3398acf"
 
 [packages."connector/jst-xh"]
 version = "1.0.0"
-sha256 = "2f0f585988670fd0d03b404d7926d1184184dc58d8fbeead974a7484d2620a89"
+sha256 = "847a48287229c103b4f354d66accea361ffe65eb0c2fce4f3dba92ee6049f6e1"
 
 [packages."connector/spox"]
 version = "1.0.0"
@@ -122,11 +122,11 @@ sha256 = "fd7c9eb6cbecfeccc22a23823a397228f1a809928cdcf0aa9adb0056757db2e5"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "71cdf052cbf3090fb50d2c3be5539fb9bce0d94a39c1dc5781c1642672ed9d9c"
+sha256 = "d8c42fa1aa4563f9f51a689986be57a5bfe1a77867c3eb88fd330fad46d5f73d"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "edb3bedaeb361432686dda2559ad00a4bc898648f1deb0f5a6df0f192fd16823"
+sha256 = "1e5313cf3e48cc09d484b5cff6e52a15f1c458a2bc398ae9f683e5de95c9fb98"
 
 [packages."model/regmap"]
 version = "1.0.0"
@@ -134,7 +134,7 @@ sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
 
 [packages."monitor/ina228"]
 version = "1.0.0"
-sha256 = "ec850f2f7fa5eb24f84ef04d8b42ec8c0a7498ca71a12c872bd82ec21da3e876"
+sha256 = "97dcb317d4e0c5f705b1f935d12e92691e100ec8c987d80ac4f6418a5006e953"
 
 [packages."monitor/ina237"]
 version = "1.0.0"

@@ -1,5 +1,5 @@
 part,pad,name,kind
-# DRV8313: ZHCSAD6A, revised November 2012, pages 3-4; pads 12, 14 and 21 from the drawing.
+# DRV8313: SLVSBA5D, revised November 2012, pages 3-4; pads 12, 14 and 21 from the drawing.
 # DRV8316CR: SLVSH07, December 2022, pages 4-5. SW_BK is "PWR O" there; VREF/ILIM is "PWR/I", a
 # supply in two modes and a level in the other two.
 # DRV8317H: SLVSGT3, December 2022, pages 4-5.

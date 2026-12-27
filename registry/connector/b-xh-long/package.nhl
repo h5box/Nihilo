@@ -11,6 +11,18 @@ part BXhLongB5bXhALfSn {
     pin 4 P4 passive max 3A
     pin 5 P5 passive max 3A
     plug "XHP-5"
+    mate "housing XHP-5" {
+        maker "JST"; mpn "XHP-5"; lcsc "C144404"
+        price 0.026USD from 20; price 0.0207USD from 200; price 0.0177USD from 1000
+        price 0.0159USD from 2000; price 0.0143USD from 10000; price 0.0135USD from 20000
+        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/51bbcb0476af7caf7f697437212da775.pdf"
+    }
+    mate each "contact SXH-001T-P0.6N for wires of AWG 22 to 26" {
+        maker "JST"; mpn "SXH-001T-P0.6N"; lcsc "C385122"
+        price 0.0197USD from 100; price 0.0163USD from 1000; price 0.0144USD from 5000
+        price 0.0132USD from 10000; price 0.0122USD from 50000; price 0.0117USD from 100000
+        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/cf1acc44f713dc760e116c509e39895b.pdf"
+    }
     assumes "Takes XHP-5 with contacts SXH-001T-P0.6N."
     assumes "Where its body lies over its contacts is taken for the middle, an estimate."
     rating { volts 250V; amps 3A; ambient -25C..85C; wires 0.051mm2..0.33mm2 }
@@ -44,6 +56,18 @@ part BXhLongB6bXhALfSn {
     pin 5 P5 passive max 3A
     pin 6 P6 passive max 3A
     plug "XHP-6"
+    mate "housing XHP-6" {
+        maker "JST"; mpn "XHP-6"; lcsc "C144405"
+        price 0.0328USD from 20; price 0.0271USD from 200; price 0.0239USD from 1000
+        price 0.022USD from 2000; price 0.0204USD from 10000; price 0.0195USD from 20000
+        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/51bbcb0476af7caf7f697437212da775.pdf"
+    }
+    mate each "contact SXH-001T-P0.6N for wires of AWG 22 to 26" {
+        maker "JST"; mpn "SXH-001T-P0.6N"; lcsc "C385122"
+        price 0.0197USD from 100; price 0.0163USD from 1000; price 0.0144USD from 5000
+        price 0.0132USD from 10000; price 0.0122USD from 50000; price 0.0117USD from 100000
+        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/cf1acc44f713dc760e116c509e39895b.pdf"
+    }
     assumes "Takes XHP-6 with contacts SXH-001T-P0.6N."
     assumes "Where its body lies over its contacts is taken for the middle, an estimate."
     rating { volts 250V; amps 3A; ambient -25C..85C; wires 0.051mm2..0.33mm2 }
@@ -80,6 +104,18 @@ part BXhLongB8bXhALfSn {
     pin 7 P7 passive max 3A
     pin 8 P8 passive max 3A
     plug "XHP-8"
+    mate "housing XHP-8" {
+        maker "JST"; mpn "XHP-8"; lcsc "C144407"
+        price 0.0336USD from 20; price 0.0267USD from 200; price 0.0228USD from 1000
+        price 0.0205USD from 2000; price 0.0185USD from 10000; price 0.0174USD from 20000
+        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/51bbcb0476af7caf7f697437212da775.pdf"
+    }
+    mate each "contact SXH-001T-P0.6N for wires of AWG 22 to 26" {
+        maker "JST"; mpn "SXH-001T-P0.6N"; lcsc "C385122"
+        price 0.0197USD from 100; price 0.0163USD from 1000; price 0.0144USD from 5000
+        price 0.0132USD from 10000; price 0.0122USD from 50000; price 0.0117USD from 100000
+        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/cf1acc44f713dc760e116c509e39895b.pdf"
+    }
     assumes "Takes XHP-8 with contacts SXH-001T-P0.6N."
     assumes "Where its body lies over its contacts is taken for the middle, an estimate."
     rating { volts 250V; amps 3A; ambient -25C..85C; wires 0.051mm2..0.33mm2 }

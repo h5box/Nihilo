@@ -2,11 +2,11 @@
 
 [packages."analog/load-cell"]
 version = "1.0.0"
-sha256 = "29233151bc35d666773b4d778a463bad92657c83df63d936b3e4412588d4211c"
+sha256 = "2e5a1fc0ce14288b564a41d6ff6bf55da6ea19217232c3bac62bb7faea03ae57"
 
 [packages."analog/serial-adc"]
 version = "1.0.0"
-sha256 = "b95452f6f103a59c895be186999f46e6798b1533772316731a6bb6f96b519d5d"
+sha256 = "40ebfe961c1ccc8f05bce8c5ff8db45437130dd01f4f7ba93a9ac1d844009000"
 
 [packages."connector/usb-c"]
 version = "1.0.0"
@@ -30,7 +30,7 @@ sha256 = "f1ef889555d28781a31b5216cccd9bf707d124f485e574d209dc4ed3a08a19c9"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "a17b218460ba7b85d66ba07262b858bb180fb0a5b001f84cf15ebb73e5222873"
+sha256 = "33a7602e135db6d77f63f8e33fae822e4bb610c1458b4665e8ea984b5812324e"
 
 [packages."mechanics/bar-mount"]
 version = "1.0.0"

@@ -10,7 +10,7 @@ sha256 = "688182fc6d7927aeaefa2bc2c5fa94de77001f3189db6da416d4ef1fe3d7af7b"
 
 [packages."connector/jst-xh"]
 version = "1.0.0"
-sha256 = "2f0f585988670fd0d03b404d7926d1184184dc58d8fbeead974a7484d2620a89"
+sha256 = "847a48287229c103b4f354d66accea361ffe65eb0c2fce4f3dba92ee6049f6e1"
 
 [packages."connector/spox"]
 version = "1.0.0"
@@ -70,7 +70,7 @@ sha256 = "fd7c9eb6cbecfeccc22a23823a397228f1a809928cdcf0aa9adb0056757db2e5"
 
 [packages."mcu/esp32c3"]
 version = "1.0.0"
-sha256 = "fb9629d5e0abab1ea717de41500a8f5d7f6e1f2b1e6ee2b2e19bef2dbb2e77ad"
+sha256 = "6232b87c64c6e38895add052e62d634bcbc4cf9ef6f51deb6890e2738df76439"
 
 [packages."model/regmap"]
 version = "1.0.0"
@@ -78,7 +78,7 @@ sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
 
 [packages."monitor/ina226"]
 version = "1.0.0"
-sha256 = "c0241926c536e31ef90f3593a79a35d423516e702cc401b71d9805aacbd7150c"
+sha256 = "4758806e797241071f867f5cfb54662cd4632685e77446a6cb9c7f5e27048a48"
 
 [packages."monitor/tlv803"]
 version = "1.0.0"
@@ -86,7 +86,7 @@ sha256 = "0594558817e5ee2bb912acb64d78979bdecd48a3b7d225992db04748497d68da"
 
 [packages."monitor/tps3823"]
 version = "1.0.0"
-sha256 = "5f2e668dbea460131fad8c61daaa9fdd2a9c90a11f0d2f83634462e9369c0bc0"
+sha256 = "d3b2b84699a21a70e833d8de8bb1b4bf9ea58ae544d0e81fa20c0e2f42e658b8"
 
 [packages.passive]
 version = "1.0.0"

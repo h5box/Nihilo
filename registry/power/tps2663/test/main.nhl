@@ -1,0 +1,209 @@
+// The three ways to use them: tries again and bounds the power; stays off, with the pulse; and blocks a reversed supply.
+use passive
+use power/tps2663
+use transistor/csd18540q5b
+use transistor/bss123l
+use bench/supply
+use world/bench-load
+
+device Tps2663Test {
+    net GND ground
+    net VIN 24V
+    net FLAG_HOLD
+    net GOOD_HOLD
+    net AMPS
+    net UV
+    net OV
+    net FLAG_CUT
+    net V_IN 24V
+    net GATE
+    net KICK
+
+    net V_HOLD 24V
+    net PG_hold
+    hold: Tps26632
+    hold.IN -- VIN
+    hold.IN_SYS -- VIN
+    hold.OUT -- V_HOLD
+    hold.GND -- GND
+    hold.POWERPAD -- GND
+    hold.ILIM -- r_hold: Res(3.9k) -- GND
+    V_HOLD -- a_hold: Res(510k) -- PG_hold -- b_hold: Res(56k) -- GND
+    hold.PGTH -- PG_hold
+    VIN -- c_hold: Cap(1uF, volts: 100V) -- GND
+    V_HOLD -- o_hold: Cap(10uF, volts: 50V) -- GND
+    hold.UVLO -- GND
+    hold.PLIM -- p_hold: Res(62k) -- GND
+    hold.MODE -- GND
+    hold.DVDT -- s_hold: Cap(22nF) -- GND
+    hold.IMON -- AMPS -- m_hold: Res(10k) -- GND
+    hold.FLT -- FLAG_HOLD -- f_hold: Res(100k) -- VIN
+    hold.PGOOD -- GOOD_HOLD -- g_hold: Res(100k) -- VIN
+    // From 17.9 V to 33 V.
+    VIN -- u1: Res(1M) -- UV -- u2: Res(33k) -- OV -- u3: Res(39k) -- GND
+
+    net V_CUT 24V
+    net PG_cut
+    cut: Tps26631
+    cut.IN -- VIN
+    cut.IN_SYS -- VIN
+    cut.OUT -- V_CUT
+    cut.GND -- GND
+    cut.POWERPAD -- GND
+    cut.ILIM -- r_cut: Res(9.1k) -- GND
+    V_CUT -- a_cut: Res(510k) -- PG_cut -- b_cut: Res(56k) -- GND
+    cut.PGTH -- PG_cut
+    VIN -- c_cut: Cap(1uF, volts: 100V) -- GND
+    V_CUT -- o_cut: Cap(10uF, volts: 50V) -- GND
+    cut.UVLO -- UV
+    cut.OVP -- OV
+    cut.FLT -- FLAG_CUT -- f_cut: Res(100k) -- VIN
+
+    net VTURN 24V
+    net V_BACK 24V
+    net PG_back
+    back: Tps26631
+    back.IN -- V_IN
+    back.IN_SYS -- VTURN
+    back.OUT -- V_BACK
+    back.GND -- GND
+    back.POWERPAD -- GND
+    back.ILIM -- r_back: Res(27k) -- GND
+    V_BACK -- a_back: Res(510k) -- PG_back -- b_back: Res(56k) -- GND
+    back.PGTH -- PG_back
+    VIN -- c_back: Cap(1uF, volts: 100V) -- GND
+    V_BACK -- o_back: Cap(10uF, volts: 50V) -- GND
+    back.UVLO -- u4: Res(300k) -- VTURN
+    back.OVP -- GND
+    back.B_GATE -- GATE
+    back.DRV -- KICK
+    q1: Csd18540q5b
+    q1.S -- VTURN
+    q1.D -- V_IN
+    q1.G -- GATE
+    q2: Bss123l
+    q2.D -- GATE
+    q2.S -- VTURN
+    q2.G -- KICK
+
+    harness {
+        bench: TurnedSupply
+        bench.P -- VIN
+        bench.N -- GND
+        turn: TurnedSupply
+        turn.P -- VTURN
+        turn.N -- GND
+        load: BenchLoad
+        load.P -- V_HOLD
+        load.N -- GND
+        other: BenchLoad
+        other.P -- V_CUT
+        other.N -- GND
+        third: BenchLoad
+        third.P -- V_BACK
+        third.N -- GND
+    }
+}
+
+// Page 9: 22 nF at DVDT, 8.35 ms from 10 % to 90 % of 24 V, after 742 us and 1.09 ms (page 8); nothing there, 495 us.
+// 1 A through 30.44 mohm; IMON brings 27.9 uA for each ampere over 10 kohm.
+scenario starts for 30ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 24V over 100us
+    expect volts V_HOLD ..0.2V to 1.8ms
+    expect volts V_HOLD 1.8V..3.2V from 2.9ms to 3ms
+    expect volts V_HOLD 20.8V..22.2V from 11.2ms to 11.3ms
+    expect volts V_CUT ..0.1V to 0.7ms
+    expect volts V_CUT 23.9V..24.01V from 1.8ms
+    expect volts FLAG_HOLD ..0.1V from 0.2ms to 0.6ms
+    expect volts FLAG_HOLD 23.5V..24.01V from 1ms
+    expect volts GOOD_HOLD ..0.1V from 0.2ms to 12ms
+    expect volts GOOD_HOLD 23.5V..24.01V from 14.5ms
+    at 20ms set load.amps 1A
+    expect volts V_HOLD 23.9V..23.97V from 21ms
+    expect volts AMPS 0.27V..0.288V from 21ms
+}
+
+// 62 W are 3 A at 20.7 V. After 162 ms it is off, and tries again after 648 ms.
+scenario too-much-power for 1s {
+    set bench.volts 24V
+    at 20ms set load.amps 3A
+    expect volts V_HOLD 20.4V..21V from 22ms to 180ms
+    expect volts FLAG_HOLD 23.5V..24.01V from 20ms to 21ms
+    expect volts FLAG_HOLD ..0.1V from 22ms to 180ms
+    expect volts V_HOLD ..0.1V from 185ms to 825ms
+    at 500ms set load.amps 0.2A
+    expect volts V_HOLD 23.9V..24.01V from 850ms
+}
+
+// 36 V: held at 32.8 V, for 162 ms. The other cuts off at once, and closes again without the soft start.
+scenario too-much-voltage for 300ms {
+    set bench.volts 24V
+    at 20ms set bench.volts 36V over 1ms
+    expect volts V_HOLD 32.7V..32.9V from 22ms to 180ms
+    expect volts FLAG_HOLD ..0.1V from 23ms to 180ms
+    set load.amps 0.1A
+    expect volts V_HOLD ..0.1V from 190ms
+    expect volts V_CUT ..36V from 20ms to 22ms
+}
+
+// 2 ms of 36 V: 129 us after them the output rises at once, as PGTH still sees enough (page 8). The other one, for
+// which that is no fault, stays closed.
+scenario surge for 30ms {
+    set bench.volts 24V
+    set other.amps 10mA
+    set load.amps 10mA
+    at 20ms set bench.volts 36V over 10us
+    at 22ms set bench.volts 24V over 10us
+    expect volts V_CUT 16V..18.5V from 21.9ms to 22ms
+    expect volts V_CUT 23.9V..24.01V from 22.4ms
+    expect volts V_HOLD 23.9V..33V from 20ms
+}
+
+// 18 kV over 9.1 kohm is 1.98 A: 3.5 A pass for 25.5 ms, then the output falls. 42 W are not for long.
+scenario pulse for 60ms {
+    set bench.volts 24V
+    at 20ms set other.amps 3.5A
+    expect volts V_CUT 23.7V..23.75V from 21ms to 44ms
+    expect volts FLAG_CUT 23.5V..24.01V from 5ms to 44ms
+    expect volts V_CUT ..3V from 47ms to 48ms
+    expect volts FLAG_CUT ..0.1V from 47ms to 48ms
+    at 48ms set other.amps 0A
+    expect volts V_CUT 23.9V..24.01V from 50ms
+    expect volts FLAG_CUT 23.5V..24.01V from 50ms
+}
+
+// 18 kV over 27 kohm is 0.67 A, and 1 A is more: after 25.5 ms and 162 ms it is off for good, as MODE is open. A supply
+// that went away wakes it.
+scenario latch for 1s {
+    set turn.volts 24V
+    at 20ms set third.amps 1A
+    expect volts V_BACK 23.9V..24V from 21ms to 44ms
+    expect volts V_BACK 1mV..3V from 50ms to 200ms
+    at 220ms set third.amps 0A
+    expect volts V_BACK ..0.2V from 230ms to 799ms
+    at 800ms set turn.volts 0V over 1ms
+    at 810ms set turn.volts 24V over 1ms
+    expect volts V_BACK 23.9V..24.01V from 820ms
+}
+
+// The supply the wrong way round, and one that falls below the output.
+scenario turned for 60ms {
+    set turn.volts 0V
+    set bench.volts 0V
+    at 1ms set turn.volts -24V over 1ms
+    expect volts V_BACK -0.1V..0.1V to 20ms
+    at 20ms set turn.volts 24V over 1ms
+    expect volts V_BACK 23.9V..24.01V from 30ms to 40ms
+    expect volts GATE 33V..34.5V from 30ms to 40ms
+    set third.amps 1mA
+    at 40ms set turn.volts 16V over 100us
+    expect volts V_BACK 23.5V..24V from 40.2ms to 40.3ms
+    expect volts V_BACK 19V..21V from 44ms to 45ms
+    expect volts GATE 15.9V..16.5V from 40.2ms to 45ms
+    expect volts KICK 19V..21V from 40.2ms to 45ms
+    expect volts V_IN 19V..21V from 44ms to 45ms
+
+    at 45ms set turn.volts 24V over 100us
+    expect volts V_BACK 23.9V..24.01V from 50ms
+}

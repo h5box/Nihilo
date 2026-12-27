@@ -158,7 +158,7 @@ jobs:
         with:
           path: ~/artery
           key: artery-${{ hashFiles('tools/artery.sh', 'tools/at32-library.sh', 'tools/at32-motor.sh') }}
-      - name: TinyUSB, the SDK of the RP2350, the firmware of the ODrive, library and motor program of Artery
+      - name: TinyUSB, the SDK of the RP2350, the firmware of the ODrive and of AM32, library and motor program of Artery
         if: ${{ matrix.part == 'libraries by others' }}
         run: |
           sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi \
@@ -166,6 +166,7 @@ jobs:
           sudo chown -R "$USER" ~/packages
           sudo tools/tinyusb.sh
           sudo tools/pico-sdk.sh
+          sudo tools/am32-firmware.sh
           sudo tools/odrive-firmware.sh
           sudo tools/at32-library.sh ~/artery
           sudo tools/at32-motor.sh ~/artery

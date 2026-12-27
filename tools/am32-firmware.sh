@@ -11,3 +11,6 @@ git checkout -q FETCH_HEAD
 test "$(git rev-parse HEAD)" = $commit
 sum=$(git ls-files -z Inc Src Mcu/g431 make '*.mk' Makefile LICENSE | LC_ALL=C sort -z | xargs -0 cat -- | sha256sum)
 test "$sum" = "81ad9a65faf93dc7f2828b491f5fbe7d042a7e5237f90d499be83a29ff60df3e  -"
+# What git keeps for itself only root may read, and the tests copy all of it.
+rm -rf .git
+chmod -R a+rX .

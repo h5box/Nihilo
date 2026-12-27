@@ -129,7 +129,7 @@ impl Words {
                 self.file,
                 some(&none)
             );
-            out.push(Diag::warning("M020", text).help("build/solids/words.csv has all of them, with what is translated already"));
+            out.push(Diag::warning("M020", text).help("words.csv beside that page has all of them, with what is translated already"));
         }
         let loses = |a: &&String| self.table.get(*a).is_some_and(|t| holes(a).iter().any(|h| !t.contains(h)));
         let lost: Vec<&String> = asked.iter().filter(loses).collect();

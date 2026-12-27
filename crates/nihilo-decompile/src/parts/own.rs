@@ -334,6 +334,7 @@ pub fn new(library: &Library, drawing: Drawing, l: &Listed, class: PartClass, fi
         through: (two && class != PartClass::Connector).then_some((0, 1)),
         drivers: Vec::new(),
         accessories: Vec::new(),
+        mates: Vec::new(),
         off_board: false,
         plug: None,
         plug_pins: Vec::new(),

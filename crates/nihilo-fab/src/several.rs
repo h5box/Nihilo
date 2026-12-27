@@ -125,7 +125,41 @@ pub fn machine_cost(jobs: &[Job], machines: u32) -> MachineCost {
     MachineCost { quantity: machines, orders, parts: shared, usd, as_of: days.into_iter().min().unwrap_or_else(|| AS_OF.into()) }
 }
 
+/// What a person buys for a machine that belongs to none of its boards.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Bought {
+    pub description: String,
+    pub source: Sourcing,
+    /// Pieces, or metres, for one machine.
+    pub count: f64,
+}
+
 impl MachineCost {
+    /// Adds what is bought for `what`, such as the cables. What a board takes as well becomes one line with it.
+    pub fn add(&mut self, what: &str, bought: Vec<Bought>) {
+        for b in bought {
+            // Nobody sells a part of a metre.
+            let count = b.count.ceil() as u32;
+            let same = |p: &SharedPart| !p.by_assembler && p.source == b.source && p.description == b.description;
+            let i = self.parts.iter().position(same).unwrap_or_else(|| {
+                let (description, source) = (b.description.clone(), b.source.clone());
+                self.parts.push(SharedPart { by_assembler: false, description, source, on: Vec::new(), count: 0, buy: 0, usd: Some(0.0) });
+                self.parts.len() - 1
+            });
+            let part = &mut self.parts[i];
+            part.on.push((what.into(), count));
+            part.count += count;
+            let line = priced(BomLine { source: part.source.clone(), count: part.count, ..Default::default() }, self.quantity);
+            self.usd += line.usd.unwrap_or_default() - part.usd.unwrap_or_default();
+            (part.buy, part.usd) = (line.buy, line.usd);
+            if let Some(day) = b.source.as_of.filter(|day| part.usd.is_some() && *day < self.as_of) {
+                self.as_of = day;
+            }
+        }
+        // Lines that a person buys come first, as before.
+        self.parts.sort_by_key(|p| p.by_assembler);
+    }
+
     /// The parts of all boards as one table.
     pub fn parts_csv(&self) -> String {
         let head =

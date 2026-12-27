@@ -10,7 +10,9 @@ use crate::sim::together;
 use crate::stages::{Taken, currents_of, laid_out, sound};
 use crate::view::IN_PACKAGE;
 use crate::view::machine::page;
-use crate::{Context, Done, Outcome, beds, frame, prints, solids};
+use crate::wiring::{self, Side};
+use crate::words::Words;
+use crate::{Context, Done, Outcome, beds, cables, frame, labels, prints, record, solids};
 use nihilo_fab::{Job, MachineCost, machine_cost};
 use nihilo_ir::machine::{Cable, Machine, MachineScenario, StopId, Wire};
 use nihilo_ir::*;
@@ -19,10 +21,21 @@ use nihilo_mech::enclosure;
 use nihilo_motion::machine::{Moving, rotor};
 use nihilo_native::{build_firmware, final_word};
 use serde_json::json;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
+/// Where a part goes that is on no board.
+const CABLES: &str = "cables";
+
 pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
+    // Before anything that takes minutes.
+    let words = options.words.as_ref().map(|w| Words::read(&ctx.dir, w)).transpose()?;
+    let words = words.as_ref();
+    let english = Words::english();
+    // The table is of the machine; its devices have packages of their own.
+    let mut options = options.clone();
+    options.words = None;
+    let options = &options;
     let (c, mut diags) = checked_machine(project, false, ctx.progress)?;
     diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
     let mut out = Outcome { diags, sources: c.sources.clone(), ..Outcome::default() };
@@ -113,27 +126,31 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     for used in &c.devices {
         copy(used, &mut p)?;
     }
-    let mut images = Vec::new();
-    for (id, unit) in m.units.iter().enumerate() {
-        (ctx.progress)(&format!("firmware of {}", unit.name));
-        let design = m.device(id);
-        for f in build_firmware(&c.devices[unit.design].project, &design)? {
-            let name = match design.firmware.len() {
-                1 => format!("firmware/{}", unit.name),
-                _ => format!("firmware/{}-{}", unit.name, design.parts[f.chip].path),
-            };
-            for (n, (end, bytes)) in f.files().into_iter().enumerate() {
-                let name = format!("{name}.{end}");
-                p.add(&name, &format!("what is flashed into {}", unit.name), bytes);
-                if n == 0 {
-                    images.push((id, name));
-                }
-            }
-        }
+    let images = programs(m, &c.devices, ctx)?;
+    for image in &images {
+        let what = match &image.units[..] {
+            [unit] => format!("what is flashed into {}", m.units[*unit].name),
+            all => format!("what is flashed into {} units", all.len()),
+        };
+        image.files.iter().for_each(|(name, bytes)| p.add(name, &what, bytes.clone()));
     }
     p.add("units.csv", "what stands where, and with which firmware", units(m, &images).into_bytes());
-    p.add("cables.csv", "every wire of every cable, to cut and crimp", cables(m).into_bytes());
-    let cost = costs(options, m, &c.devices, ctx)?;
+    p.add("cables.csv", "every wire of every cable, to cut and crimp", every_wire(m).into_bytes());
+    let (mut cost, sides) = costs(options, m, &c.devices, ctx)?;
+    cost.add(CABLES, cables::bought(m));
+    for (name, bytes) in labels::files(m, &english, words) {
+        p.add(&name, "a label for each unit: where it goes, what is set on it and what is plugged in", bytes);
+    }
+    for (name, bytes) in wiring::files(m, &sides, &english, words) {
+        p.add(&name, "who is joined to whom, and the steps for boards and cables", bytes);
+    }
+    for (name, bytes) in record::files(m, &english, words) {
+        p.add(&name, "an empty line for each unit, to be signed when it is tested and in its place", bytes);
+    }
+    if !m.cables.is_empty() {
+        let kinds: String = cables::rows(m).into_iter().map(row).collect();
+        p.add("cable-kinds.csv", "the cables that are alike, counted together", kinds.into_bytes());
+    }
     p.add("purchase.csv", "all parts of all boards, once", cost.parts_csv().into_bytes());
     p.add("report/cost.json", "what all machines cost", serde_json::to_vec_pretty(&cost).unwrap_or_default());
     if !m.joints.is_empty() {
@@ -158,10 +175,16 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
         if let Some(step) = whole {
             p.add("mechanics/machine.step", "all solids at their places, the joints at 0", step.into_bytes());
         }
-        for (name, bytes) in f.steps(m) {
+        for (name, bytes) in f.steps(m, &english, words) {
             p.add(&format!("mechanics/{name}"), "what to have at hand, and the order in which it goes together", bytes);
         }
     }
+    p.add(
+        "words.csv",
+        "all that the pages for people say, to be translated: `nihilo fab --words`",
+        words.unwrap_or(&english).csv().into_bytes(),
+    );
+    out.diags.extend(words.map(Words::missing).unwrap_or_default());
     p.add("order.md", "how to order and what is left to do", sheet(m, &cost, &images, &played, &doubts, &stops).into_bytes());
     p.add(IN_PACKAGE, "the machine in motion, for the person who decides", shown.into_bytes());
     let files = p.write_to(&project.root.join("build"))?;
@@ -177,6 +200,69 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     );
     out.result = json!({ "machine": m.name, "files": files, "pieces": pieces(m), "cost": cost });
     Ok(out)
+}
+
+/// What is flashed into one controller of these units.
+struct Image {
+    units: Vec<usize>,
+    /// Below `firmware/`; the first is the one for a programmer.
+    files: Vec<(String, Vec<u8>)>,
+    /// It is the one of the package of the device.
+    plain: bool,
+}
+
+/// The firmware of all units: those of one device that take the same bytes share a file.
+fn programs(m: &Machine, devices: &[Used], ctx: &mut Context) -> Result<Vec<Image>, Diags> {
+    type Files = Vec<(&'static str, Vec<u8>)>;
+    // The controller, by its path where there are several, and what goes into it.
+    type Built = Vec<(Option<String>, Files)>;
+    // All that differs between two units of a device are their macros, so nothing is built twice.
+    // The design, its macros, what is built, and the units that take it.
+    type Kind<'a> = (usize, &'a BTreeMap<String, String>, Built, Vec<usize>);
+    let mut kinds: Vec<Kind> = Vec::new();
+    for (id, unit) in m.units.iter().enumerate() {
+        if let Some(kind) = kinds.iter_mut().find(|k| (k.0, k.1) == (unit.design, &unit.defines)) {
+            kind.3.push(id);
+            continue;
+        }
+        (ctx.progress)(&format!("firmware of {}", unit.name));
+        let design = m.device(id);
+        let one = design.firmware.len() == 1;
+        let built: Built = build_firmware(&devices[unit.design].project, &design)?
+            .iter()
+            .map(|f| ((!one).then(|| design.parts[f.chip].path.clone()), f.files()))
+            .collect();
+        // Macros that the program does not ask for change nothing in it.
+        match kinds.iter_mut().find(|k| k.0 == unit.design && k.2 == built) {
+            Some(kind) => kind.3.push(id),
+            None => kinds.push((unit.design, &unit.defines, built, vec![id])),
+        }
+    }
+    let mut taken = BTreeSet::new();
+    let mut out = Vec::new();
+    for (design, defines, built, units) in kinds {
+        let plain = units.iter().any(|u| m.units[*u].defines.is_empty());
+        let base = match &units[..] {
+            [unit] => m.units[*unit].name.clone(),
+            _ if plain => m.places[design].clone(),
+            _ => format!("{}-{}", m.places[design], in_a_name(defines)),
+        };
+        // A unit may be called like a device.
+        let name = std::iter::once(base.clone()).chain((2..).map(|n| format!("{base}-{n}"))).find(|n| !taken.contains(n)).unwrap_or(base);
+        taken.insert(name.clone());
+        for (chip, files) in built {
+            let name = format!("firmware/{name}{}", chip.map(|c| format!("-{c}")).unwrap_or_default());
+            let files = files.into_iter().map(|(end, bytes)| (format!("{name}.{end}"), bytes)).collect();
+            out.push(Image { units: units.clone(), files, plain });
+        }
+    }
+    Ok(out)
+}
+
+/// `NUMBER-7`, of what may hold anything.
+fn in_a_name(defines: &BTreeMap<String, String>) -> String {
+    let all = defines.iter().map(|(k, v)| format!("{k}-{v}")).collect::<Vec<_>>().join("-");
+    all.chars().map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '.' { c } else { '-' }).take(40).collect()
 }
 
 /// Whether a device has a package that belongs to its source. An earlier one is as good as a new
@@ -280,8 +366,21 @@ fn macros(m: &Machine, unit: usize) -> String {
     m.units[unit].defines.iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>().join(" ")
 }
 
-fn units(m: &Machine, images: &[(usize, String)]) -> String {
-    let mut out = row(["Unit", "Device", "On", "x mm", "y mm", "z mm", "Turned w", "x", "y", "z", "Firmware", "Macros"]);
+fn units(m: &Machine, images: &[Image]) -> String {
+    let settings: Vec<_> = (0..m.designs.len()).map(|d| labels::settings(m, d)).collect();
+    let called = |design: usize, (part, x): &(PartId, &StimulusDef)| format!("{}.{}", m.designs[design].parts[*part].path, x.name);
+    let mut set: Vec<String> = Vec::new();
+    for (design, all) in settings.iter().enumerate() {
+        for name in all.iter().map(|x| called(design, x)) {
+            if !set.contains(&name) {
+                set.push(name);
+            }
+        }
+    }
+    let mut out = row(["Unit", "Device", "On", "x mm", "y mm", "z mm", "Turned w", "x", "y", "z", "Firmware", "Macros"]
+        .map(String::from)
+        .into_iter()
+        .chain(set.iter().map(|x| format!("Set {x}"))));
     for (id, u) in m.units.iter().enumerate() {
         let on = u.mount.as_ref().map(|(link, _)| m.links[*link].name.clone()).unwrap_or_default();
         let at = u.mount.as_ref().map_or([const { String::new() }; 7], |(_, p)| {
@@ -289,8 +388,13 @@ fn units(m: &Machine, images: &[(usize, String)]) -> String {
             let [a, b, c, d] = p.quat;
             [x, y, z, a, b, c, d].map(short)
         });
-        let own: Vec<&str> = images.iter().filter(|(i, _)| *i == id).map(|(_, name)| name.as_str()).collect();
+        let own: Vec<&str> = images.iter().filter(|x| x.units.contains(&id)).filter_map(|x| Some(x.files.first()?.0.as_str())).collect();
+        let of = |name: &String| {
+            let x = settings[u.design].iter().find(|x| called(u.design, x) == *name);
+            x.map(|(part, x)| labels::value(u, *part, x)).unwrap_or_default()
+        };
         let cells = [u.name.clone(), m.places[u.design].clone(), on].into_iter().chain(at).chain([own.join(" "), macros(m, id)]);
+        let cells = cells.chain(set.iter().map(of));
         out += &row(cells);
     }
     out
@@ -308,7 +412,7 @@ fn end(m: &Machine, (unit, part): (usize, PartId), pin: usize) -> [String; 4] {
     [m.part_name(unit, part), d.def(part).pins[pin].name.clone(), net, words.join(" ")]
 }
 
-fn cables(m: &Machine) -> String {
+fn every_wire(m: &Machine) -> String {
     let mut out = row([
         "Cable",
         "Pieces",
@@ -342,10 +446,12 @@ fn cables(m: &Machine) -> String {
 }
 
 /// What all machines cost: each kind of board is an order of its own, what a person buys is bought once.
-fn costs(options: &Fab, m: &Machine, devices: &[Used], ctx: &mut Context) -> Result<MachineCost, Diags> {
+fn costs(options: &Fab, m: &Machine, devices: &[Used], ctx: &mut Context) -> Result<(MachineCost, Vec<Vec<Side>>), Diags> {
     let mut boards = Vec::new();
     for used in devices {
-        let Some(d) = &used.compiled.design else { continue };
+        let Some(d) = &used.compiled.design else {
+            return Err(Diag::error("E010", format!("{} has errors", used.place)).into());
+        };
         // Its scenarios have run for its package and are kept: they say what the board was made for.
         let mut progress = |line: &str| (ctx.progress)(&format!("{}: {line}", used.place));
         let mut inner = Context { dir: used.project.root.clone(), progress: &mut progress, cancel: ctx.cancel.clone() };
@@ -374,7 +480,8 @@ fn costs(options: &Fab, m: &Machine, devices: &[Used], ctx: &mut Context) -> Res
         bodies: plastic.clone(),
         each: each(m, i),
     });
-    Ok(machine_cost(&jobs.collect::<Vec<_>>(), m.limits.quantity))
+    let cost = machine_cost(&jobs.collect::<Vec<_>>(), m.limits.quantity);
+    Ok((cost, boards.iter().enumerate().map(|(i, (_, d, l, _))| wiring::sides(m, i, d, l)).collect()))
 }
 
 /// What to order, and what it costs.
@@ -397,7 +504,7 @@ fn bill(m: &Machine, c: &MachineCost) -> String {
     let yours: Vec<_> = c.parts.iter().filter(|p| !p.by_assembler).collect();
     let _ = writeln!(
         s,
-        "\n`purchase.csv` lists every part once for all boards, who fits it, how many to buy and what that costs. {}",
+        "\n`purchase.csv` lists every part once for all boards and what the cables take, who fits it, how many to buy and what that costs. {}",
         match yours.len() {
             0 => "There is nothing in it that you have to buy yourself.".to_string(),
             n => format!("{n} of them you buy and fit yourself: {:.2} USD.", yours.iter().filter_map(|p| p.usd).sum::<f64>()),
@@ -408,14 +515,18 @@ fn bill(m: &Machine, c: &MachineCost) -> String {
     if !without.is_empty() {
         let _ = writeln!(s, "\nThat sum lacks parts without a price in their package: {}.", without.join(", "));
     }
+    let unknown = cables::unknown(m);
+    if !unknown.is_empty() {
+        let _ = writeln!(s, "\nIt lacks as well what plugs into {}: their packages name no plug.", unknown.join(", "));
+    }
     s += "\nNot in that sum: the links and what joins them";
-    s += if m.cables.is_empty() { "" } else { ", the cables" };
     s + ", shipping, customs and taxes.\n"
 }
 
 fn total(c: &MachineCost) -> String {
     let what = if c.quantity == 1 { "one machine".to_string() } else { format!("{} machines", c.quantity) };
-    format!("The devices of {what} cost {:.2} USD, by prices of which the oldest is of {}", c.usd, c.as_of)
+    let cables = if c.parts.iter().any(|p| p.on.iter().any(|(on, _)| on == CABLES)) { " with what the cables take" } else { "" };
+    format!("The devices of {what} cost {:.2} USD{cables}, by prices of which the oldest is of {}", c.usd, c.as_of)
 }
 
 /// The name of a scenario, what nobody judged in it, and what its stops left of the nets that they cut.
@@ -427,7 +538,7 @@ pub fn doubts(diags: &Diags) -> Vec<String> {
 }
 
 /// `order.md`. `stops`: what firmware gone mad could not do.
-fn sheet(m: &Machine, cost: &MachineCost, images: &[(usize, String)], played: &[Simulated], doubts: &[String], stops: &[String]) -> String {
+fn sheet(m: &Machine, cost: &MachineCost, images: &[Image], played: &[Simulated], doubts: &[String], stops: &[String]) -> String {
     let n = m.limits.quantity;
     let mut s = format!("# {} {}\n\n", m.name, m.version);
     if !m.brief.is_empty() {
@@ -441,22 +552,35 @@ fn sheet(m: &Machine, cost: &MachineCost, images: &[(usize, String)], played: &[
     let _ = writeln!(s, "For {n} machine{}.\n\n## 1. Order the boards\n", if n == 1 { "" } else { "s" });
     s += &bill(m, cost);
 
-    s += "\n## 2. Make the cables\n\n`cables.csv` has a line for each wire: its length, its copper and the contacts at both ends.\n\
-          The connector named there is the one on the board; what plugs into it is not in the source.\n";
+    s += "\n## 2. Make the cables\n\n";
     if m.cables.is_empty() {
         s += "This machine has none.\n";
+    } else {
+        s += &cables::table(m);
+        s += "\nThe lengths are those of the source, without what is lost where they are cut. `cable-kinds.csv` says which cables are of a kind,\n\
+              and `cables.csv` has a line for each wire of each: where it goes, and the connector that stands on the board there.\n";
     }
 
     s += "\n## 3. Flash each unit\n\n";
     if images.is_empty() {
         s += "No unit has firmware.\n";
     } else {
-        s += "The jig of a device flashes the firmware of its package. After that each unit gets its own.\n\n\
+        s += "The jig of a device flashes the firmware of its package. After that each unit gets the file that stands here;\n\
+              units in one line take the same.\n\n\
               | Unit | File | Macros of its own |\n|---|---|---|\n";
-        for (id, name) in images {
-            let _ = writeln!(s, "| {} | `{name}` | {} |", m.units[*id].name, macros(m, *id));
+        for x in images {
+            let Some((file, _)) = x.files.first() else { continue };
+            let names: Vec<&str> = x.units.iter().map(|u| m.units[*u].name.as_str()).collect();
+            let who = if let [one] = names[..] { one.to_string() } else { format!("{} units: {}", names.len(), names.join(", ")) };
+            let mut own: Vec<String> = Vec::new();
+            for text in x.units.iter().map(|u| macros(m, *u)) {
+                if !own.contains(&text) {
+                    own.push(text);
+                }
+            }
+            let own = if x.plain { "none: the same file as in its package".to_string() } else { own.join(" or ") };
+            let _ = writeln!(s, "| {who} | `{file}` | {own} |");
         }
-        s += "\nLabel them: from outside two units of one device look alike.\n";
     }
 
     let drawn = m.links.iter().any(|l| l.body.is_some());
@@ -472,17 +596,24 @@ fn sheet(m: &Machine, cost: &MachineCost, images: &[(usize, String)], played: &[
               `mechanics/machine.step`, it shows them at their places.\n";
     }
     s += "\n`units.csv` says on which link each unit stands, and where.\n";
-    // What stands for the world in a test is not there to be set.
-    let real = |u: &nihilo_ir::machine::Unit, part: usize| !m.designs[u.design].def(part).is_virtual();
-    for u in m.units.iter().filter(|u| u.set.iter().any(|x| real(u, x.part))) {
-        let d = &m.designs[u.design];
-        let all = u.set.iter().filter(|x| real(u, x.part)).map(|x| {
-            let part = &d.parts[x.part];
-            let brief = d.def(x.part).stimuli.iter().find(|y| y.name == x.stimulus).map(|y| (y.default.unit, y.brief.as_str()));
-            let (unit, brief) = brief.unwrap_or((Unit::One, ""));
-            format!("`{}` ({}): {} {} ({brief})", part.path, part.refdes, x.stimulus, format_si(x.value, unit))
-        });
-        let _ = writeln!(s, "- on `{}` set {}", u.name, all.collect::<Vec<_>>().join(", "));
+    if labels::wanted(m) {
+        s += "`labels.html` has a label for each, to be printed on A4 and cut: from outside two units of one device look alike.\n\
+              `wiring.html` shows who is joined to whom, and has the steps for boards and cables.\n\
+              `record.html` is an empty table with a line for each unit, to be printed for each machine and signed.\n";
+    }
+    for design in 0..m.designs.len() {
+        let d = &m.designs[design];
+        let units: Vec<_> = m.units.iter().filter(|u| u.design == design).collect();
+        for (part, x) in labels::settings(m, design) {
+            let what = format!("`{}` ({})", d.parts[part].path, d.parts[part].refdes);
+            let _ = match &units[..] {
+                [u] => writeln!(s, "- on `{}` set {what}: {} {} ({})", u.name, x.name, labels::value(u, part, x), x.brief),
+                _ => {
+                    let each: Vec<String> = units.iter().map(|u| format!("`{}` {}", u.name, labels::value(u, part, x))).collect();
+                    writeln!(s, "- on each `{}` set {what}, {} ({}): {}", m.places[design], x.name, x.brief, each.join(", "))
+                }
+            };
+        }
     }
 
     if !played.is_empty() {
