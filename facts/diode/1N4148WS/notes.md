@@ -1,0 +1,9 @@
+- Downloaded DS30097 Rev. 23-2 (December 2014) from RS Components (`docs.rs-online.com`) because `diodes.com` is listed closed in README.md; `static6.arrow.com` and `www.mouser.com` closed HTTP/2 with `INTERNAL_ERROR`.
+- `volts` uses `VRRM`/`VRWM`/`VR` = 75 V; non-repetitive peak `VRM` is 100 V and `VR(RMS)` is 53 V (p. 2).
+- `amps` uses Average Rectified Output Current `IO` = 150 mA; Forward Continuous Current `IFM` is 300 mA (p. 2).
+- `peak-amps` and `surge_time` list two pulses: 2.0 A at `t = 1.0 us` and 1.0 A at `t = 1.0 s` (p. 2); `1.0 us` (2.0 A) is entered as linearly nearer to 10 ms and first printed, though on a log scale `1.0 s` is closer (2 vs 4 decades) and Fig. 6 (p. 3) plots higher currents across 0.1-100 ms.
+- `reverse` rows 1 and 4 are under the table header `@TA = +25 C` with short-duration pulse test (Note 6), recorded as `tj=25C`.
+- `reverse_curve` is `-` because `1N4148WS` is a silicon fast switching PN diode, not a Schottky diode.
+- `forward_curve` (`0.62 V`, `0.74 V`, `1.00 V` at `1.5 mA`, `15 mA`, `150 mA`) is read from Fig. 2 (`TA = 25 C`, middle curve, p. 3) by pixel interpolation against plotted gridlines.
+- No `esd-hbm` or `theta_jl` rating is printed. `1N4148WSQ-7-F`, `1N4148WS-13-F`, and `BAV16WS-7-F` share the SOD-323 package and ratings on pp. 1-2.
+- `case.csv` uses `SOD-323` (`SOD323`, p. 4); `land_centres` is `-` because only `G`, `X`, `X1`, and `Y` are printed. Pad 1 is `K` per the cathode-band rule.

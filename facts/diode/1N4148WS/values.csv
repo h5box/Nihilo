@@ -1,0 +1,20 @@
+item,least,typical,most,unit,condition,page
+diodes,-,1,-,x,-,1
+arrangement,-,single,-,-,-,1
+amps_temperature,-,25,-,C,where=ambient,2
+surge_time,-,1.0,-,us,-,2
+forward,-,-,0.715,V,if=1.0mA,2
+forward,-,-,0.855,V,if=10mA,2
+forward,-,-,1.0,V,if=50mA,2
+forward,-,-,1.25,V,if=150mA,2
+forward_curve,-,0.62,-,V,if=1.5mA; TA=25C Fig. 2,3
+forward_curve,-,0.74,-,V,if=15mA; TA=25C Fig. 2,3
+forward_curve,-,1.00,-,V,if=150mA; TA=25C Fig. 2,3
+reverse,-,-,1.0,uA,vr=75V tj=25C,2
+reverse,-,-,50,uA,vr=75V tj=150C,2
+reverse,-,-,30,uA,vr=25V tj=150C,2
+reverse,-,-,25,nA,vr=20V tj=25C,2
+reverse_curve,-,-,-,-,-,-
+capacitance,-,-,2.0,pF,vr=0V; f=1.0MHz,2
+recovery,-,-,4.0,ns,; IF=IR=10mA Irr=0.1*IR RL=100ohm,2
+theta_jl,-,-,-,-,-,-
