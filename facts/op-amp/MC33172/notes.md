@@ -1,0 +1,9 @@
+Multi-part/multi-case form: MC33172DR2G (dual, SO-8, CASE 751-07 p.15) and MC33174DR2G (quad, SO-14, CASE 751A-03 p.17). Note pin 4/11 swap: dual has pin 4 VEE, pin 8 VCC; quad has pin 4 VCC, pin 11 VEE (p.2).
+source.csv includes active SO-8/SO-14 SKUs from p.9 (MC33171DR2G, MC33172VDR2G, NCV33172DR2G, MC33174VDR2G; NCV automotive prefix footnote * dropped). TSSOP-14 SKUs (MC33174DTBR2G, NCV33174DTBR2G) and all DISCONTINUED table SKUs (p.9) are excluded.
+Supply ratings: p.3 Max Ratings gives VCC/VEE = +-22 V (entered as VCC high 22V, VEE low -22V); p.1 Features gives operating range 3.0 V to 44 V or +-1.5 V to +-22 V (entered as 1.5V..22V and -22V..-1.5V for split-supply consistency). No watts, theta-ja, amps, or esd-hbm voltage ratings printed.
+Input limits (p.3 Note 1): voltages must not exceed magnitude of VCC/VEE (p.6 clarifies between VCC and VEE), so over-supply is 0V counting from VCC (counts_from in values.csv); p.6 notes inputs can survive VCC+3.0 V/VEE-0.3 V with possible phase reversal.
+ambient is -40C..85C for MC33172DR2G/MC33174DR2G (MC3317x, p.3 Note 3); V/NCV suffixes are -40C..125C. junction has Max +150 C only (no min).
+DC table (p.3): gain converts V/mV to V/V (least=25000 over temp vs 50000 at 25 C; typ=500000). common_high=-2.2V over temp (-1.8V at 25 C).
+offset, swing_low, swing_high, and supply_current use the table-header VCC=+15V, VEE=-15V lines for consistency across typ and over-temp most; +5V/0V 25 C values are offset=2.5/5.0 mV, VOL=0.05/0.15 V, VOH=3.5/4.3 V, ID=180/250 uA (per amp, matching p.1 headline).
+Contradictions: output_ohms is 100 ohm in p.4 AC table vs 200 ohm typ @ 1.0 MHz in p.6 text; load_capacitance is 400 pF at unity gain in p.6 text (used per forms.md) vs 500 pF in p.1 Features (gain unstated).
+case.csv: SO-8 NB uses letter scheme A/B/C/D/G/K/S (D=lead width, K=lead length, S=span); SO-14 NB uses A/b/D/E/e/H/L. SO-14 footprint (p.17) omits land_inner.

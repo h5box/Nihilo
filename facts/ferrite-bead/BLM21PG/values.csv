@@ -1,0 +1,9 @@
+part,item,least,typical,most,unit,condition,page
+BLM21PG221SN1D,impedance,-,220,-,ohm,-,1
+BLM21PG600SN1D,impedance,-,60,-,ohm,-,1
+all,tolerance,-25,-,25,%,-,1
+all,impedance_ghz,-,-,-,ohm,-,-
+BLM21PG221SN1D,resistance,-,-,0.045,ohm,-,1
+BLM21PG600SN1D,resistance,-,-,0.02,ohm,-,1
+BLM21PG221SN1D,amps_hot,-,1250,-,mA,ta=125C,1
+BLM21PG600SN1D,amps_hot,-,1900,-,mA,ta=125C,1

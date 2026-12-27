@@ -1,0 +1,36 @@
+part,item,least,typical,most,unit,condition,page
+NCS333SN2T1G,amplifiers,-,1,-,x,-,3
+NCS2333DR2G,amplifiers,-,2,-,x,-,3
+NCS333SN2T1G,offset,-,3.5,10,uV,vs=5V,5
+NCS2333DR2G,offset,-,6.0,30,uV,vs=5V,5
+all,offset_hot,-,-,-,-,-,-
+NCS333SN2T1G,offset_drift,-,0.03,0.07,uV/C,-,5
+NCS2333DR2G,offset_drift,-,0.04,0.07,uV/C,vs=5V,5
+NCS333SN2T1G,bias_current,-,60,200,pA,-,5
+NCS2333DR2G,bias_current,-,60,400,pA,-,5
+all,common_low,-0.1,-,-,V,-,4
+all,common_high,-,-,0.1,V,-,4
+all,gain,106,145,-,dB,rl=10kohm,5
+NCS333SN2T1G,bandwidth,-,350,-,kHz,cl=100pF,6
+NCS2333DR2G,bandwidth,-,270,-,kHz,cl=100pF,6
+all,slew,-,0.15,-,V/us,; G=+1,6
+all,swing_low,-,10,70,mV,rl=10kohm,5
+all,swing_high,-,10,70,mV,rl=10kohm,5
+all,short_source,-,5.0,-,mA,-,6
+NCS333SN2T1G,short_sink,-,25,-,mA,-,6
+NCS2333DR2G,short_sink,-,11,-,mA,-,6
+all,output_ohms,-,300,-,ohm,; f=UGBW IO=0mA,5
+all,load_capacitance,-,-,-,-,-,-
+all,supply_current,-,17,27,uA,vs=1.8V..3.3V,6
+all,supply_current_of,-,one,-,-,-,6
+all,theta_jb,-,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,4
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+NCS333SN2T1G,counts_from,-,VDD,-,-,pin=IN-/IN+,4
+NCS2333DR2G,counts_from,-,VDD,-,-,pin=IN-1,4
+NCS2333DR2G,counts_from,-,VDD,-,-,pin=IN+1,4
+NCS2333DR2G,counts_from,-,VDD,-,-,pin=IN+2,4
+NCS2333DR2G,counts_from,-,VDD,-,-,pin=IN-2,4

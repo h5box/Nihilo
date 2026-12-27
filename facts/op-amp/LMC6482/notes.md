@@ -1,0 +1,9 @@
+- Document SNOS674J covers both dual LMC6482 and quad LMC6484; all ratings, thermal metrics (D SOIC-8), ESD (1500 V), and pins are taken for LMC6482 only.
+- LMC6482AIM/NOPB is listed as Obsolete with packing - in the addendum (p33); .A/.B plating variants are omitted.
+- Source differs lists grade AI vs I differences in op-amp items (offset, offset_hot, gain, slew); CMRR and PSRR min also differ (p6).
+- Inputs/outputs accept (V-)-0.3 V to (V+)+0.3 V abs max (p4); over-supply captures +(V+)+0.3 V (counts_from=V+) and the lower (V-)-0.3 V rail limit is noted here.
+- Do not short-circuit output to V+ when V+ > 13 V (p4 note 5); no standalone watts rating is printed (PD formula only, p4 note 6).
+- Electrical values use Sec. 5.6 (VS=5 V, first table, p6-8); gain, bandwidth, and slew inside Sec. 5.6 are specified at V+=15 V, and sinking AV is lower (e.g. 20k V/V min at 2kohm).
+- bias_current is 0.02 pA typ at 25 C (max is +-4 pA over -40..85 C, p6); common_low/high are rel. to V-/V+ (-0.25 V / +0.25 V at 25 C, 0 V / 0 V over -40..85 C).
+- swing_low/high are from V+=5 V in Sec. 5.6 (V+=15 V also tabulated, p7); load_capacitance=100 pF typ comes from Sec. 7.2.1.2.2 sentence (p23).
+- No open-loop output resistance table value is printed (Fig. 7-7 curve on p22 only); D0008A (p45) controlling dims are inches, mm in brackets copied.
