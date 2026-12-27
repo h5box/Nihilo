@@ -30,7 +30,7 @@ sha256 = "f1ef889555d28781a31b5216cccd9bf707d124f485e574d209dc4ed3a08a19c9"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "c793c9a3b0f349e9e14dbbca074b766c4f5037c28e436dcfde86c473edd37510"
+sha256 = "c926b91cc5f3e8c2c7ccf441247524974270acb9e52c5a61d75f2598732e67a4"
 
 [packages."mechanics/bar-mount"]
 version = "1.0.0"
