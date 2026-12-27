@@ -62,7 +62,7 @@ sha256 = "705feb811c05338dafc54598f420278f8d8c0d6bd712d69bfee67473a5f947dd"
 
 [packages."gate-driver/drv8323"]
 version = "1.0.0"
-sha256 = "6701fd6d0e6ebae0086d2d147908e011440667b19a12bbd798e6f45394514e8f"
+sha256 = "57c9a3ce38e3556195ef21abaf3698fafcbf2f4dae9347193a53c16a9fa45b74"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"
@@ -98,7 +98,7 @@ sha256 = "fc37afc4a8b9adb337d05f1744094dddecdfbb7a121ffb258a180657370b3b2d"
 
 [packages."motor/brushless"]
 version = "1.0.0"
-sha256 = "ebca9864fa71e9de8d730f27c2e5eac8139d0f8ed4d37fb0f522579bf4fca79a"
+sha256 = "fc31459038a376c6fbbe29440d278bdd92bc0c30ca7ee216eb5c352262e11c33"
 
 [packages.passive]
 version = "1.0.0"
