@@ -1,0 +1,9 @@
+pad,name,kind
+1,COS_P,analog
+2,GND,ground
+3,COS_N,analog
+4,nSLEEP,input
+5,TURNS,open-drain
+6,SIN_N,analog
+7,VCC,power-in
+8,SIN_P,analog

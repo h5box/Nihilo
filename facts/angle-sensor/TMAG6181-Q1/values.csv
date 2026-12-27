@@ -1,0 +1,31 @@
+item,least,typical,most,unit,condition,page
+tells,-,sine,-,-,-,1
+turn,-,180,-,deg,-,13
+output_low,-,-,-,-,-,-
+output_high,-,-,-,-,-,-
+resolution,-,-,-,-,-,-
+linearity,-,0.1,0.35,deg,-;ANGERR_DYN_SE single-ended continuous cal B=30mT VCC=3.3V 1000rpm,7
+noise,-,0.01,0.06,deg,-;RMS 1-sigma B=30mT Cload=100pF,7
+field,20,-,1000,mT,-;20mT min from Table 5.3 p4 and 1T max from p1,4
+gap,-,-,-,-,-,-
+die_depth,0.175,0.24,0.305,mm,-,12
+delay,-,1.6,-,us,-;tdel_amr Cload=100pF,7
+update,-,-,-,-,-,-
+supply_current,-,5,10,mA,-;IACT active mode nSLEEP=VCC,5
+startup_time,-,38,85,us,-;ton_startup to 90% Vout Cload=100pF,5
+input_high,0.65,-,-,xVCC,pin=nSLEEP vcc=-,5
+input_high,0.65,-,-,xVCC,pin=TURNS vcc=-,6
+input_low,-,-,0.3,xVCC,pin=nSLEEP vcc=-,5
+input_low,-,-,0.3,xVCC,pin=TURNS vcc=-,6
+input_rise,-,-,-,-,-,-
+input_fall,-,-,-,-,-,-
+input_ohms,-,500,-,kohm,pin=nSLEEP,28
+input_pull,-,down,-,-,pin=nSLEEP,28
+input_current,-,-,-,-,-,-
+theta_jb,-,88.7,-,C/W,-,4
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,170,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VCC,-,-,pin=nSLEEP,4
