@@ -336,6 +336,12 @@ fn stories_of_machine(m: &machine::Machine) -> Vec<Story> {
             format!("cable {}{wire} is cut{}", m.cables[*cable].name, held(hold))
         }
         Do::Stop { stop } => format!("stop {} is pressed", m.stops[*stop].name),
+        Do::Go { to } => {
+            let all: Vec<String> = to.iter().map(|(j, x)| format!("{} to {}", m.joints[*j].name, position(&m.joints[*j], *x))).collect();
+            format!("goes {}", all.join(", "))
+        }
+        Do::Follow { file } => format!("follows {file}"),
+        Do::LetGo => "all joints lose their power".into(),
     };
     let story = |s: &machine::MachineScenario| {
         let mut events = vec![format!("lasts {}", seconds(s.duration)), format!("begins at {} C", s.ambient_c)];

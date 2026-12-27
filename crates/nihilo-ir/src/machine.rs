@@ -47,6 +47,9 @@ pub struct Machine {
     /// no name.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub drops: Vec<(String, f64)>,
+    /// `None`: no board has said it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub commands: Option<Commands>,
     pub scenarios: Vec<MachineScenario>,
     pub limits: MachineLimits,
     /// The assembly that is the whole body, in the order in which somebody puts it together.
@@ -389,6 +392,53 @@ pub enum MachineAction {
     Stop {
         stop: StopId,
     },
+    /// Orders joints to places, rad or m, where they arrive together; the others keep theirs. If boards hear it, [`Machine::commands`] says how, and
+    /// the line that they get stands beside it as a `Send`.
+    Go {
+        to: Vec<(JointId, f64)>,
+    },
+    /// Orders all joints along a way that a file holds, as `motion.csv` has it: its path from the directory of the machine.
+    Follow {
+        file: String,
+    },
+    /// Takes the power from all joints of a machine whose source has no stop yet.
+    LetGo,
+}
+
+/// How a board hears where joints have to go: `go {turn} {shoulder}`, degrees or millimetres.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Commands {
+    pub unit: UnitId,
+    pub part: PartId,
+    /// What stands in front of the place of each joint.
+    pub words: Vec<(String, JointId)>,
+    pub end: String,
+}
+
+impl Commands {
+    /// `at`: rad or m, for each of `words`.
+    pub fn say(&self, joints: &[Joint], at: &[f64]) -> String {
+        let one = |((word, joint), x): (&(String, JointId), &f64)| {
+            let shown = if joints[*joint].kind == JointKind::Slide { x * 1e3 } else { x.to_degrees() };
+            // Rounding of radians is no part of an order.
+            format!("{word}{}", (shown * 1e6).round() / 1e6 + 0.0)
+        };
+        self.words.iter().zip(at).map(one).collect::<String>() + &self.end
+    }
+
+    /// The other way round: where this line sends each of `words`.
+    pub fn hear(&self, joints: &[Joint], line: &str) -> Option<Vec<(JointId, f64)>> {
+        let mut rest = line;
+        let mut out = Vec::new();
+        for (word, joint) in &self.words {
+            rest = rest.strip_prefix(word.as_str())?;
+            let end = rest.find(|c: char| !(c.is_ascii_digit() || matches!(c, '-' | '+' | '.'))).unwrap_or(rest.len());
+            let x: f64 = rest[..end].parse().ok()?;
+            out.push((*joint, if joints[*joint].kind == JointKind::Slide { x * 1e-3 } else { x.to_radians() }));
+            rest = &rest[end..];
+        }
+        (rest == self.end).then_some(out)
+    }
 }
 
 /// What lies between a link and what carries it, where the two would meet at `closed`.

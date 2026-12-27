@@ -3,11 +3,11 @@
 use crate::parser::{Arg, Instance, Node as Syntax, Seg, StmtKind, Value, Word, parse};
 use crate::project::{Found, MachineProject, Project};
 use crate::read::{Args, Words, closest, each_node, once, quantity, range, said_once, unknown, with_beginnings, with_files, wrong};
-use crate::scenario::{device_expects, device_step, find_net, find_part, moment, setting, source_text, stimulus};
+use crate::scenario::{device_expects, device_step, find_net, find_part, moment, setting, source_text, stimulus, takes_text};
 use crate::{Compiled, compile};
 use nihilo_ir::machine::*;
 use nihilo_ir::solid::{Form, Pose};
-use nihilo_ir::{Design, Diag, Diags, PartId, Range, Span, Unit as Measure, format_si};
+use nihilo_ir::{Action, Design, Diag, Diags, PartId, Range, Span, Unit as Measure, format_si};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -399,6 +399,7 @@ fn empty(p: &MachineProject, devices: &[Used]) -> Machine {
         buses: Vec::new(),
         fed: Vec::new(),
         drops: Vec::new(),
+        commands: None,
         scenarios: Vec::new(),
         limits: MachineLimits::default(),
         body: None,
@@ -420,7 +421,17 @@ pub fn machine_action(text: &str, m: &Machine) -> Result<MachineAction, Diag> {
         without_play: Vec::new(),
         diags: &mut Diags::default(),
     };
-    Ok(builder.step(0.0, &joined(&one, &builder.prefixes))?.action)
+    let step = builder.step(0.0, &joined(&one, &builder.prefixes))?;
+    if let (MachineAction::Go { to }, Some(c)) = (&step.action, &m.commands)
+        && let Some((_, j)) = c.words.iter().find(|(_, j)| to.iter().all(|(of, _)| of != j))
+    {
+        let e = Diag::error("E022", format!("where does {} have to go? The board is told of all in one line", m.joints[*j].name));
+        return Err(e.help("name every joint"));
+    }
+    // What a board hears is what happens to a machine that runs.
+    let all = builder.ordered(vec![step], &BTreeMap::new());
+    let sent = all.iter().find(|s| matches!(s.action, MachineAction::Unit { .. })).or(all.first());
+    Ok(sent.map(|s| s.action.clone()).unwrap_or(MachineAction::LetGo))
 }
 
 struct Builder<'a> {
@@ -443,7 +454,7 @@ struct Builder<'a> {
 /// frames that have to be repeated and for those that wait for others to end.
 const FULL: f64 = 0.8;
 
-const WORDS: &[&str] = &["brief", "body", "link", "joint", "cable", "stop", "bus", "fed", "limits", "loose", "ground"];
+const WORDS: &[&str] = &["brief", "body", "link", "joint", "cable", "stop", "bus", "fed", "commands", "limits", "loose", "ground"];
 
 const AXES: &Words<[f64; 3]> = &[("x", [1.0, 0.0, 0.0]), ("y", [0.0, 1.0, 0.0]), ("z", [0.0, 0.0, 1.0])];
 
@@ -601,10 +612,10 @@ impl Builder<'_> {
             self.diags.push(e);
         }
         let block = n.block.as_deref().unwrap_or(&[]);
-        once(block, &["brief", "body", "limits", "loose", "ground"], self.diags);
+        once(block, &["brief", "body", "commands", "limits", "loose", "ground"], self.diags);
         // Things may be used before the line that brings them in.
         let mut whole = std::borrow::Cow::Borrowed(block);
-        for word in ["link", "part", "unit", "joint", "cable", "stop", "bus", "fed", "rest"] {
+        for word in ["link", "part", "unit", "joint", "cable", "stop", "bus", "fed", "commands", "rest"] {
             if word == "unit" && !self.prefixes.is_empty() {
                 whole = whole.iter().map(|s| joined_in(s, &self.prefixes)).collect::<Vec<_>>().into();
             }
@@ -619,6 +630,7 @@ impl Builder<'_> {
                         "stop" => self.stop(n),
                         "bus" => self.bus(n),
                         "fed" => self.fed(n),
+                        "commands" => self.commands(n),
                         _ => Err(unknown(&n.head, "a machine", WORDS)),
                     },
                     StmtKind::Node(n) if word == "rest" => match n.head.text.as_str() {
@@ -716,6 +728,78 @@ impl Builder<'_> {
     fn part(&self, a: &mut Args, what: &str) -> Result<(UnitId, PartId), Diag> {
         let unit = self.of_unit(a, what)?;
         Ok((unit, find_part(self.m.design(unit), a.next(what)?)?))
+    }
+
+    /// `commands hub/pc "go {turn} {shoulder}\n"`
+    fn commands(&mut self, n: &Syntax) -> Result<(), Diag> {
+        const WANTED: &str = "a line with the places of joints in it, such as \"go {elbow} {wrist}\\n\"";
+        let mut a = Args::new(n);
+        let (unit, part) = self.part(&mut a, "a terminal of a unit, such as hub/pc")?;
+        takes_text(self.m.design(unit), part, &n.args[n.args.len().saturating_sub(2)])?;
+        let arg = a.next(WANTED)?.clone();
+        let Value::Str(text) = &arg.value else { return Err(wrong(&arg, WANTED)) };
+        a.done()?;
+        let (mut words, mut rest) = (Vec::new(), text.as_str());
+        while let Some((word, more)) = rest.split_once('{') {
+            let (name, behind) = more.split_once('}').ok_or_else(|| wrong(&arg, WANTED))?;
+            let joint = self.m.joints.iter().position(|j| j.name == name && j.kind != JointKind::Fixed).ok_or_else(|| {
+                let e = Diag::error("E040", format!("there is no joint `{name}` that moves")).at(&arg.span);
+                e.help(format!("it has {}", self.joints().join(", ")))
+            })?;
+            if words.iter().any(|(_, j)| *j == joint) {
+                return Err(Diag::error("E041", format!("`{name}` is there twice")).at(&arg.span));
+            }
+            words.push((word.to_string(), joint));
+            rest = behind;
+        }
+        if words.is_empty() || words[1..].iter().any(|(w, _)| w.is_empty()) {
+            return Err(wrong(&arg, WANTED));
+        }
+        self.m.commands = Some(Commands { unit, part, words, end: rest.to_string() });
+        Ok(())
+    }
+
+    /// `80deg`, within the range of the joint.
+    fn place_of(&self, joint: JointId, arg: &Arg) -> Result<f64, Diag> {
+        let j = &self.m.joints[joint];
+        let v = match j.kind {
+            JointKind::Slide => quantity(arg, Measure::Metre)?,
+            _ => quantity(arg, Measure::Degree)?.to_radians(),
+        };
+        if !j.range.contains(v) || j.kind == JointKind::Fixed {
+            return Err(Diag::error("E070", format!("{} goes from {}", j.name, show_range(&j.range, j.kind))).at(&arg.span));
+        }
+        Ok(v)
+    }
+
+    /// Whoever writes `go` has the line for the board sent, and whoever sends that line has a `go`. `at`: where the joints are ordered to.
+    fn ordered(&self, steps: Vec<MachineStep>, at: &BTreeMap<JointId, f64>) -> Vec<MachineStep> {
+        let Some(c) = &self.m.commands else { return steps };
+        let mut at: Vec<f64> = c.words.iter().map(|(_, j)| at.get(j).copied().unwrap_or(0.0)).collect();
+        let mut out = Vec::new();
+        for s in steps {
+            let heard = match &s.action {
+                MachineAction::Unit { unit, action: Action::Send { part, bytes } } if (*unit, *part) == (c.unit, c.part) => {
+                    std::str::from_utf8(bytes).ok().and_then(|line| c.hear(&self.m.joints, line))
+                }
+                _ => None,
+            };
+            let to = if let MachineAction::Go { to } = &s.action { Some(to) } else { heard.as_ref() };
+            for (j, x) in to.into_iter().flatten() {
+                c.words.iter().zip(&mut at).filter(|((_, of), _)| of == j).for_each(|(_, at)| *at = *x);
+            }
+            if let Some(to) = heard {
+                out.push(MachineStep { at: s.at, action: MachineAction::Go { to } });
+            }
+            let goes = matches!(s.action, MachineAction::Go { .. });
+            let when = s.at;
+            out.push(s);
+            if goes {
+                let action = Action::Send { part: c.part, bytes: c.say(&self.m.joints, &at).into_bytes() };
+                out.push(MachineStep { at: when, action: MachineAction::Unit { unit: c.unit, action } });
+            }
+        }
+        out
     }
 
     /// `cabinet3: Cabinet { on floor at 600mm 0mm 0mm; without feed/psu; set pump/address.number 3 }`: all that it consists of, with its name in front.
@@ -1648,16 +1732,7 @@ impl Builder<'_> {
                 // pose elbow 90deg
                 "pose" => {
                     let joint = place(&self.joints(), a.next("a joint")?, "a joint")?;
-                    let j = &self.m.joints[joint];
-                    let arg = a.next("where it stands")?;
-                    let v = match j.kind {
-                        JointKind::Slide => quantity(arg, Measure::Metre)?,
-                        _ => quantity(arg, Measure::Degree)?.to_radians(),
-                    };
-                    if !j.range.contains(v) || j.kind == JointKind::Fixed {
-                        return Err(Diag::error("E070", format!("{} goes from {}", j.name, show_range(&j.range, j.kind))).at(&arg.span));
-                    }
-                    s.pose.insert(joint, v);
+                    s.pose.insert(joint, self.place_of(joint, a.next("where it stands")?)?);
                     a.done()?;
                 }
                 "at" => {
@@ -1704,6 +1779,7 @@ impl Builder<'_> {
         }
         self.diags.extend(found);
         s.steps.sort_by(|a, b| a.at.total_cmp(&b.at));
+        s.steps = self.ordered(s.steps, &s.pose);
         self.m.scenarios.push(s);
     }
 
@@ -1794,6 +1870,42 @@ impl Builder<'_> {
             "cut" => {
                 let (cable, wire) = self.wire(a.next("a cable, or one wire of it")?)?;
                 MachineAction::Cut { cable, wire, hold: hold(&mut a)? }
+            }
+            // go left_knee 40deg right_knee 40deg
+            "go" => {
+                let mut to: Vec<(JointId, f64)> = Vec::new();
+                while to.is_empty() || a.peek().is_some() {
+                    let named = a.peek().map_or(n.head.span.clone(), |x| x.span.clone());
+                    let (joint, _) = joint(&mut a)?;
+                    let name = &self.m.joints[joint].name;
+                    if to.iter().any(|(j, _)| *j == joint) {
+                        return Err(Diag::error("E041", format!("`{name}` is there twice")).at(&named));
+                    }
+                    let hears = self.m.commands.as_ref().map(|c| c.words.iter().any(|(_, j)| *j == joint));
+                    if hears == Some(false) || (hears.is_none() && self.m.joints[joint].drive.is_some()) {
+                        let e = Diag::error("E070", format!("no board hears where {name} has to go")).at(&named);
+                        return Err(e.help("say in the machine how one is told: `commands hub/pc \"go {elbow} {wrist}\\n\"`"));
+                    }
+                    to.push((joint, self.place_of(joint, a.next("where it goes")?)?));
+                }
+                MachineAction::Go { to }
+            }
+            "follow" => {
+                const WANTED: &str = "a file with a way, such as \"gait.csv\"";
+                let arg = a.next(WANTED)?.clone();
+                let Value::Str(file) = &arg.value else { return Err(wrong(&arg, WANTED)) };
+                if let Some(j) = self.m.joints.iter().find(|j| j.drive.is_some()) {
+                    let e = Diag::error("E070", format!("no board follows a file, and one moves {}", j.name)).at(&arg.span);
+                    return Err(e.help("order its places by `go`"));
+                }
+                MachineAction::Follow { file: file.to_string() }
+            }
+            "stop" if self.m.stops.is_empty() && a.peek().is_none() => {
+                if let Some(j) = self.m.joints.iter().find(|j| j.drive.is_some()) {
+                    let e = Diag::error("E070", format!("the machine has no `stop`, and a board moves {}", j.name)).at(&n.head.span);
+                    return Err(e.help("`stop button on hub/estop cuts elbow/VBUS ..100mV within 50ms` declares one"));
+                }
+                MachineAction::LetGo
             }
             "stop" => MachineAction::Stop { stop: place(&self.stops(), a.next("a stop")?, "a stop")? },
             "ambient" => {
@@ -1962,8 +2074,9 @@ impl Builder<'_> {
     }
 }
 
-const ACTIONS: &[&str] =
-    &["block", "release", "load", "push", "pinch", "cut", "stop", "ambient", "set", "pulse", "press", "send", "fill", "hang"];
+const ACTIONS: &[&str] = &[
+    "block", "release", "load", "push", "pinch", "cut", "stop", "ambient", "set", "pulse", "press", "send", "fill", "hang", "go", "follow",
+];
 
 /// No further argument; the block is read by the caller.
 fn finished(a: &Args) -> Result<(), Diag> {
