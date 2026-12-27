@@ -103,6 +103,31 @@ fn a_scenario_is_played() {
     }
 }
 
+/// The second one asks the first, and nothing that was saved before is missed.
+#[test]
+fn a_second_one_asks() {
+    let Some(python) = python() else { return };
+    let _alone = alone();
+    let dir = Dir::new("dev-ask");
+    copy(&Path::new(MACHINE).join("tip"), &dir.0);
+    let (_live, at) = start(&dir.0, &["--bare"]);
+    runs(Command::new(python).current_dir(&dir.0).arg(script("ask.py")).args([&at, env!("CARGO_BIN_EXE_nihilo")]));
+}
+
+/// One that was killed has left its address behind, and nobody waits for it.
+#[test]
+fn nobody_is_there_any_more() {
+    let _alone = alone();
+    let dir = Dir::new("dev-gone");
+    copy(&Path::new(MACHINE).join("tip"), &dir.0);
+    let (live, first) = start(&dir.0, &["--bare"]);
+    drop(live);
+    assert_eq!(std::fs::read_to_string(dir.0.join("build/dev/wire")).unwrap(), first);
+    let begun = std::time::Instant::now();
+    let (_live, second) = start(&dir.0, &["--bare"]);
+    assert!(first != second && begun.elapsed() < Duration::from_secs(60), "{:?}", begun.elapsed());
+}
+
 /// The same requests get the same answers as from `nihilo step`, to the last digit, whoever else looks on.
 #[test]
 fn by_steps_it_is_nihilo_step() {

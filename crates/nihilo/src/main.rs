@@ -84,7 +84,8 @@ fn main() -> ExitCode {
         Top::Dev(d) => {
             let done = d.serve(cli.dir, cli.json, &mut say);
             return match done {
-                Ok(()) => ExitCode::SUCCESS,
+                Ok(true) => ExitCode::SUCCESS,
+                Ok(false) => ExitCode::FAILURE,
                 Err(diags) => {
                     say(&diags.render(&Default::default()));
                     ExitCode::FAILURE

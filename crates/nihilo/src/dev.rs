@@ -4,6 +4,7 @@
 //! Three threads and those of the guests: one runs what is simulated and answers ([`wire`]), one looks at the files
 //! ([`rounds`]), and one builds, until something is saved that makes its work useless.
 
+mod now;
 mod past;
 mod rounds;
 mod socket;
@@ -12,13 +13,15 @@ mod wire;
 use crate::step::Server;
 use crate::words::Table;
 use nihilo_ir::{Diag, Diags, Fidelity};
-use serde_json::Value;
-use socket::Guest;
-use std::path::PathBuf;
+use now::How;
+use serde_json::{Value, json};
+use socket::{Caller, Guest};
+use std::fs::{File, TryLockError};
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::channel;
 use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 #[derive(Clone, Debug, clap::Args)]
 pub struct Dev {
@@ -62,6 +65,8 @@ enum Event {
     Came(u64, Guest),
     Said(u64, String),
     Left(u64),
+    /// The files have been looked at since this one asked for it.
+    Looked(u64),
     News(News),
 }
 
@@ -132,31 +137,113 @@ impl Terminal<'_> {
 }
 
 impl Dev {
-    /// Runs until it is interrupted. `say` tells people.
-    pub fn serve(&self, dir: PathBuf, json: bool, say: &mut dyn FnMut(&str)) -> Result<(), Diags> {
+    /// Runs until it is interrupted. `say` tells people. If one runs in this directory already it only asks that one what there is to
+    /// say, and `false` means that what was saved last does not run.
+    pub fn serve(&self, dir: PathBuf, json: bool, say: &mut dyn FnMut(&str)) -> Result<bool, Diags> {
         let root = rounds::root(&dir)?;
+        let folder = root.join("build/dev");
+        let Some(_alone) = alone(&folder)? else { return Ok(self.asks(&folder, json)?) };
         let fidelity = match (self.exact, self.fine) {
             (true, _) => Fidelity::Exact,
             (_, true) => Fidelity::Fine,
             _ => Fidelity::Fast,
         };
-        let (events, come) = channel();
+        let ((events, come), (looks, asked)) = (channel(), channel());
         let page: Page =
             Arc::new(Mutex::new(Arc::new(Served { html: if self.bare { NO_PAGE } else { WAITING }.into(), ..Served::default() })));
         let door = socket::Door::open(self.lan, self.port, page.clone(), events.clone()).map_err(Diags::from)?;
         let over = Arc::new(AtomicBool::new(false));
         let work =
             rounds::Rounds { dir, root: root.clone(), fidelity, draws: !self.bare, words: self.words.clone(), events, over: over.clone() };
-        let watching = std::thread::spawn(move || work.run());
-        let options = wire::Options { steps: self.steps, lan: self.lan, seconds: self.seconds };
-        let done = wire::serve(&door, page, &come, &options, &root.join("build/dev"), Terminal { json, say });
+        let watching = std::thread::spawn(move || work.run(&asked));
+        let how = How {
+            steps: self.steps,
+            lan: self.lan,
+            exact: self.exact,
+            fine: self.fine,
+            bare: self.bare,
+            words: self.words.is_some(),
+            port: door.port(),
+        };
+        let options = wire::Options { how, seconds: self.seconds, looks };
+        let done = wire::serve(&door, page, &come, &options, &folder, Terminal { json, say });
         over.store(true, Ordering::Relaxed);
         // It ends what it has begun.
         drop(come);
         let _ = watching.join();
-        done.map_err(|d: Diag| d.into())
+        Ok(done.map(|()| true)?)
+    }
+
+    /// What the one that runs here has to say, on standard output, and whether what was saved last runs.
+    fn asks(&self, folder: &Path, json: bool) -> Result<bool, Diag> {
+        let silent = |text: &str| {
+            let text = format!("`nihilo dev` runs in this directory already, and {text}");
+            Diag::error("T018", text).help("end that one, and begin anew")
+        };
+        let begun = Instant::now();
+        // One that has only just begun has not written down yet where it is.
+        let mut wire = loop {
+            let at = std::fs::read_to_string(folder.join("wire")).unwrap_or_default();
+            if let Ok(wire) = Caller::to(&at) {
+                break wire;
+            }
+            if begun.elapsed() > BEGINS {
+                return Err(silent("does not answer"));
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        };
+        let gone = || silent("ended before it had answered");
+        wire.says(r#"{"do":"now","id":"now"}"#).map_err(|_| gone())?;
+        let mut now: Value = loop {
+            let said: Value = serde_json::from_str(&wire.hears().ok_or_else(gone)?).map_err(|_| gone())?;
+            if said["id"] == "now" {
+                break said;
+            }
+        };
+        now.as_object_mut().and_then(|all| all.remove("id"));
+        let how: How = serde_json::from_value(now["how"].clone()).map_err(|_| silent("is another version"))?;
+        let given = [
+            ("--steps", self.steps && !how.steps),
+            ("--lan", self.lan && !how.lan),
+            ("--exact", self.exact && !how.exact),
+            ("--fine", self.fine && !how.fine),
+            ("--bare", self.bare && !how.bare),
+            ("--words", self.words.is_some() && !how.words),
+            ("--port", self.port != 0 && self.port != how.port),
+            ("--for", self.seconds.is_some()),
+        ];
+        let other: Vec<&str> = given.into_iter().filter(|(_, other)| *other).map(|(name, _)| name).collect();
+        let text = if json {
+            now["not_heeded"] = json!(other);
+            format!("{now}\n")
+        } else {
+            now::told(&now, &other)
+        };
+        // Whoever reads this may stop early.
+        let _ = std::io::Write::write_all(&mut std::io::stdout(), text.as_bytes());
+        Ok(now["ok"] == true)
     }
 }
+
+/// A file that nobody else has as long as this one runs, however it ends. Nothing: somebody has it.
+fn alone(folder: &Path) -> Result<Option<File>, Diag> {
+    let at = folder.join("lock");
+    let cannot = |e: std::io::Error| Diag::error("T001", format!("cannot write {}: {e}", at.display()));
+    std::fs::create_dir_all(folder).map_err(cannot)?;
+    let file = File::options().create(true).truncate(false).write(true).open(&at).map_err(cannot)?;
+    match file.try_lock() {
+        Ok(()) => Ok(Some(file)),
+        Err(TryLockError::WouldBlock) => Ok(None),
+        // Some file systems have no locks. Whoever answers there is there.
+        Err(TryLockError::Error(_)) => {
+            let there = std::fs::read_to_string(folder.join("wire")).is_ok_and(|at| Caller::to(&at).is_ok());
+            Ok((!there).then_some(file))
+        }
+    }
+}
+
+/// So long somebody who has only just begun may take until one can ask.
+const BEGINS: Duration = Duration::from_secs(10);
 
 /// What a browser gets that opens the address of a run without a page.
 const NO_PAGE: &str = "<!DOCTYPE html><meta charset=\"utf-8\"><title>nihilo</title><p>`nihilo dev --bare` has no page: programs \
