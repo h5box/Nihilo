@@ -1,0 +1,12 @@
+pad,name,kind
+1,dV/dT,analog
+2,EN/UVLO,input
+3,VIN,power-in
+4,VIN,power-in
+5,VIN,power-in
+6,OUT,power-out
+7,OUT,power-out
+8,OUT,power-out
+9,BFET,passive
+10,ILIM,analog
+EP,EP,ground

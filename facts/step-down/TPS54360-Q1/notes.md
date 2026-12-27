@@ -1,0 +1,9 @@
+- Addendum (p39) marks both TPS54360QDDAQ1 and TPS54360QDDARQ1 as NRND; .B plating variants are omitted per rules.
+- BOOT-SW abs max is -0.3V to 8V (no standalone BOOT rating vs GND); entered as over-supply 8V (counts_from=SW). SW also allows -2V to 65V for 10 ns transient (p4).
+- RT/CLK frequency range is 100..2500 kHz in RT mode and 160..2300 kHz in external CLK mode (p5).
+- softstart_time is 2.1 ms at fSW=500 kHz (first printed) and 0.42 ms at 2.5 MHz (tSS = 1024/fSW, p5, p15).
+- overload is entered as foldback for frequency foldback (/1, /2, /4, /8 as FB falls 0.8V..0V, p16) alongside constant peak current limit (4.5..6.8 A); no hiccup or latch-off.
+- duty_most is 100% typ while BOOT-SW > 2.1V (p13); effective duty cycle is slightly below 100% during periodic BOOT recharge.
+- amplifier_gm is entered as 350 uA/V (Table 6.5 prints 350 uS, equal to 350 uA/V on p19); enable_current is 4.6 uA above threshold (off 1.2 uA, hysteresis 3.4 uA; Fig 24 p15 shows internal 10kohm + 5.8V zener clamp).
+- output_capacitor is 94 uF (2x 47 uF, p23); 29.2 uF (p25-26) is specific to the 5V example's 4% load-step spec (derated cap 58.3 uF).
+- land_below_across/land_below_along use the copper pad (2.95 x 4.9 mm, Note 9, p49); solder mask opening is 2.71 x 3.4 mm.

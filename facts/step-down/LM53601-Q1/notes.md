@@ -1,0 +1,8 @@
+LM53601AQDSXRQ1 is the adjustable, 1000-mA, non-spread-spectrum, wettable-flank option; pins.csv and limits.csv follow the ADJ pinout (pin 5 is BIAS instead of AGND; FB abs max 5.5 V vs 16 V on fixed versions).
+Package addendum (p34-35, 9-Nov-2025) lists Op temp -40 to 150 C (matching Tj), while p1 lists AEC-Q100 Grade 1 ambient -40 to 125 C; .A plating-only variants are omitted. Spread-spectrum (L/M/N) and non-WF (QU) options are included in source.csv.
+Abs max 42 V on VIN, EN, SYNC/MODE is rated for <=100 ms at <=1% duty cycle (p5 n1); SW tolerates -2 V to VIN+2 V for <=200 ns at <=0.01% duty (p5 n2); BOOT to SW is -0.3 V to 3.6 V; no separate Tj abs max is printed (Tstg -40 to 150 C).
+nRESET max current is 1 mA from VOL test at Vin=13.5 V, EN=3.3 V (p6); abs max RESET sink current is 8 mA (p5). nRESET upper window Vreset_OV is 105/106.5/110% and Vreset_hyst is 1% typ (p6).
+feedback_current row in Table 7.5 (p8) prints LM53600-Q1-ADJ as the only IFB row (typo or shared spec); BIAS/FB bias current IB is 46 uA typ, 80 uA max (p6). IQ_VIN regulating total is 23 uA (3.3 V) / 30 uA (5 V) typ (p8).
+Table 7.5 (p8) lists Dmax as 76% typ at 2.1 MHz and 96% min in frequency foldback, whereas Section 8.3.1 (p12) states 77% and 97%. Extended input down to 3.55 V works after startup at 500 mA load (p8).
+Enable hysteresis VEN_HYST is 0.40 V min to 0.55 V max (p7); VEN_WAKE is 0.4 V min (p7). ADJ output >4.2 V needs 6.8 uH inductor and 40 uF output cap (p20-21); output_capacitor min 10 uF and max 400 uF come from p20 text.
+All three package outlines DSX0010A (p42-43), DSX0010C (non-WF, p45-46), and DSX0010D (p48-49) share identical outline and land dimensions; exposed pad anchor tabs span (3.4) mm overall on p43.
