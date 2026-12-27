@@ -1,0 +1,10 @@
+- Package Option Addendum (p. 19, 31-Oct-2025) lists `TPS2116DRLR` with Op Temp -40 to 125 C and leaves out `TPS2116DRLR.A` (`.A` plating suffix, SN finish, -40 to 105 C); Section 6.3 (p. 4) specifies TA = -40 to 105 C and electrical specs run to 105 C.
+- No dedicated EN pin: `MODE` (VIH 1 V min..5.5 V max, VIL 0..0.35 V max, leakage 0.1 uA max) and `PR1` (VREF 0.92/1/1.08 V, leakage 0.1 uA max) together control modes and shutdown (MODE low + PR1 high = Hi-Z; MODE low + PR1 low = higher-voltage auto-select); `enable_*` items are `-`.
+- `quiescent_current` takes the first printed row (`IQ,VIN1`, VIN1 powers VOUT, VIN1 > VIN2 + 0.1 V: 1.32 uA typ, 4.4 uA max); `IQ,VIN2` (VIN2 powers VOUT, VIN2 > VIN1 + 0.2 V) is 1.35 uA typ, 4.5 uA max (p. 5).
+- Standby currents when the other input powers VOUT reach 2 uA max (`ISTBY,VIN1`) and 2.1 uA max (`ISTBY,VIN2`); with VIN1 > VIN2 + 0.1 V, `ISTBY,VIN2` is 0.05 uA typ (p. 5).
+- `shutdown_current` (`ISD,VIN1`, p. 5) is measured with `VOUT = 0 V` (not open), `MODE = 0 V`, `PR1 = 5 V`, `VIN1 > VIN2`: 0.1 uA typ, 2.9 uA max; `ISD,VIN2` also reaches 2.9 uA max (p. 6).
+- No forward off-state leakage row is printed (`leakage` is `-`); reverse leakage `IREV` (VOUT = 5.5 V, VINx = 0 V, VINy = Open) is 0.001/0.05/0.15 uA typ out of VINx and 0.01/0.1/0.25 uA typ into VOUT at 25/85/105 C (p. 6).
+- Reverse current blocking also specifies falling threshold `VRCB,F` (17 mV typ, 40 mV max), activation current `IRCB` (1.4 A typ, 4 A max), and response time `tRCB` (2 us typ at VOUT > selected VIN + 1 V, p. 6).
+- Switching characteristics (p. 7, 25 C) also give `tD` = 1.2/1.4 ms and `tSS` = 1.3/0.9 ms at 3.3/1.8 V, and break-before-make switchover `tSW` = 8/6.2/17.7 us at 5/3.3/1.8 V (RL = 10 ohm, CL = 10 uF); no turn-off delay is given.
+- Extra specs: ESD CDM +/-500 V (p. 4), `RthetaJC(top)` 19.4 C/W (p. 4), `RthetaJC(bot)` N/A (p. 5), `IST` leakage 0.03 uA max (p. 6), COUT >= 0.1 uF for linear soft-start and ~100 uF or clamp if RCB is expected (p. 11).
+- `IMAX,PLS` is 4 A for max duration 1 ms, duty cycle 2% (p. 4); `TJ` is printed as "Internally Limited".

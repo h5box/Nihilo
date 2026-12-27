@@ -1,0 +1,10 @@
+- Official Maxim Integrated (now Analog Devices) datasheet `19-2668`, Rev. `4`, `1/16`, fetched from LCSC (since `analog.com` is refused). Package drawing `21-0041` Rev. `B` (no date printed) fetched separately from RS Online (`B1`).
+- List number `MAX3078EESA+T` corresponds to `MAX3078EESA+` (8 SO, `-40°C..+85°C`, p. 22); `+T` denotes tape-and-reel packing (quantity not printed).
+- Ordering table quirk (p. 22): `MAX3077EESA/V+` is listed twice (once under the `MAX3075E` rows and again under `MAX3077E`); included once as `MAX3077E` full-duplex.
+- `watts` is printed only at `TA = +70°C` (`471 mW`, derate `5.88 mW/°C` above `+70°C` for 8-pin SO, p. 2), not at 25 °C; `theta-ja` is not printed, so both are `-`.
+- `operating` `VCC` printed as `3.3V ±10%` (entered as `2.97V..3.63V`, p. 2). `esd-hbm = ±15kV` applies to `Y, Z, A, B` (no value printed for other pins, p. 3, 16); `esd-bus` IEC 1000-4-2 Contact Discharge is `±6kV` (p. 16).
+- `data_rate`: headline says "up to 16Mbps" (p. 1), switching table p. 6 lists `16 Mbps` under MIN (entered `least=16`).
+- `receiver_rise` holds the single `VTH` row (`-200/-125/-50 mV`, p. 3); `receiver_fall` is `-` (hysteresis is `15 mV` typ).
+- `driver_difference` max is `VCC` and `driver_common` typ is `VCC/2` (left `-` per formula rule, p. 2).
+- `input_ohms = 1..10 kohm` on `DE` and `input_pull` (`DE` down, `nRE` up) are hot-swap power-up circuits that reset/release when driven by an external source (p. 2, 15).
+- Land pattern `90-0096` is referenced on p. 22 but not included in `21-0041` Rev. B.

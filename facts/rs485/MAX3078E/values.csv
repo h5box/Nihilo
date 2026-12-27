@@ -1,0 +1,37 @@
+item,least,typical,most,unit,condition,page
+duplex,-,half,-,-,-,1
+data_rate,16,-,-,Mbit/s,-,6
+auto_direction,-,no,-,-,-,12
+driver_difference,1.5,-,-,V,-; RL=54ohm max=VCC,2
+driver_common,-,-,3,V,-; typ=VCC/2,2
+driver_short,40,-,250,mA,-,3
+driver_delay,-,-,50,ns,-,6
+driver_enable,-,-,150,ns,-,6
+driver_disable,-,-,100,ns,-,6
+receiver_rise,-200,-125,-50,mV,-; VTH single row,3
+receiver_fall,-,-,-,-,-,-
+receiver_hysteresis,-,15,-,mV,-,3
+receiver_delay,-,40,75,ns,-,6
+idle_high,-,yes,-,-,-,15
+common_range,-7,-,12,V,-,3
+unit_load,-,0.125,-,x,-,1
+bus_current,-,-,125,uA,vbus=12V,3
+bus_current,-,-,100,uA,vbus=-7V,3
+current_both,-,0.8,1.5,mA,-,3
+current_receiver,-,0.8,1.5,mA,-,3
+current_off,-,0.05,10,uA,-,3
+input_high,2,-,-,V,pin=DE/DI/nRE vcc=2.97V..3.63V,2
+input_low,-,-,0.8,V,pin=DE/DI/nRE vcc=2.97V..3.63V,2
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,1,-,10,kohm,pin=DE; first transition hot-swap,2
+input_pull,-,down,-,-,pin=DE; hot-swap power-up,15
+input_pull,-,up,-,-,pin=nRE; hot-swap power-up,15
+input_current,-,-,1,uA,pin=DE/DI/nRE,2
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,2
+shutdown_temperature,-,175,-,C,-,3
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,15,-,C,-,3
+counts_from,-,VCC,-,-,pin=RO,2

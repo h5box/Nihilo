@@ -1,0 +1,9 @@
+- Package Option Addendum (p36) is dated 17-Jun-2025 while the datasheet cover (p1) is SLVSET9G revised April 2026. Sibling TPS16632 has fixed 39 V max overvoltage clamp (36.6 V typ) and PLIM; TPS16637 has PLIM and no OVP (no single numeric differs field for TPS16637).
+- Contradiction/typos: Section 8.1 (p15) states 62 V absolute max while Features (p1) and Section 6.1 (p7) state 67 V (75 V for 10 ms transient at TA=25 C on IN/P_IN). p1 Description says "TPS16332" (typo for TPS16632) and mentions only VQFN though HTSSOP-20 is in the Package Information table.
+- Reverse current blocking is not discussed in text; the functional block diagram (p16) shows a single pass N-FET with an intrinsic body diode from OUT to IN (`reverse=diode`).
+- `limit_constant` is 18000 V (p20 Eq. 6 prints `I_OL = 18 / R(ILIM)` with R(ILIM) in kohm). `ILIM` open/short shuts the FET off (p21). `I(SCP)` hot-short threshold is 45 A typ (p8); soft-short `fast_delay` is 2.2/3.2/4.5 us (p10), vs hot-short 1 us typ.
+- `on_ohms` at 25 C is 26/30.44/34.5 mohm (p8); over -40..125 C it is 19/30.44/53 mohm (p9). `monitor_gain` at 2..6 A is 26.22/27.9/29.58 uA/A (p9). `tCL_PLIM(dly)` max duration in overload is 129/162/202 ms (p10).
+- `enable_rise` (max 2 V) and `enable_fall` (min 0.8 V) follow Table 6.5 (p9) column placement; p25 prose says "at least 2V" / "below 0.8V". `enable_ohms` (1000 kohm pullup to 2.7 V) is from Section 8.2 Functional Block Diagram (p16).
+- `lockout_rise`/`lockout_fall` are internal P_IN POR thresholds (4.3 V / 4.2 V, p16). External UVLO divider pin thresholds are 1.176/1.2/1.224 V rising and 1.09/1.122/1.15 V falling (p8).
+- `HTSSOP-20` (PWP0020T, p42) land pattern thermal pad copper under solder mask is 3.4 x 6.5 mm (Note 9); the solder mask defined opening is 2.96 x 2.96 mm.
+- `PGOOD` pull-down resistance is 36/70/130 ohm (p9), 65 ohm in block diagram (p16). Thermal regulation set point `T(J_REG)` is 136/145/154 C (p9).

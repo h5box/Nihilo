@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS25947xx, 2.7V to 23V, 5.5A, 28mΩ True Reverse Current Blocking eFuse with Input Reverse Polarity Protection",,,,,1
+document,SLVSFC9C,,,,,1
+revision,C,,,,,1
+date,May 2026,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps25947.pdf,,,,,-
+sha256,8f96de389903091650d4f462dcfad3210071c3ae7093623a7978f34baf8a65b4,,,,,-
+pages,75,,,,,-
+number,TPS259474ARPWR,VQFN-HR-10,-40C..125C,reel 3000,-,68
+number,TPS259470ARPWR,VQFN-HR-10,-40C..125C,reel 3000,overload=limit; OVLO/AUXOFF/nFLT,68
+number,TPS259472ARPWR,VQFN-HR-10,-40C..125C,reel 3000,overload=limit; pin-selectable OVC (3.8V/5.7V/13.8V) OVCSEL/PG/PGTH,68
+number,TPS259470LRPWR,VQFN-HR-10,-40C..125C,reel 3000,overload=limit after_fault=latch; OVLO/AUXOFF/nFLT,68
+number,TPS259472LRPWR,VQFN-HR-10,-40C..125C,reel 3000,overload=limit after_fault=latch; pin-selectable OVC OVCSEL/PG/PGTH,68
+number,TPS259474LRPWR,VQFN-HR-10,-40C..125C,reel 3000,after_fault=latch,68
