@@ -1,0 +1,40 @@
+item,least,typical,most,unit,condition,page
+switches,-,1,-,x,-,1
+ways,-,1,-,x,-,1
+on_ohms,-,125,200,ohm,vcc=1.65V; r_on(p) DBV/DCK Is=4mA Vi=0..1.65V,7
+on_ohms,-,35,60,ohm,vcc=2.3V; r_on(p) DBV/DCK Is=8mA Vi=0..2.3V,7
+on_ohms,-,11.5,25,ohm,vcc=3V; r_on(p) DBV/DCK Is=24mA Vi=0..3V,7
+on_ohms,-,7.5,15,ohm,vcc=4.5V; r_on(p) DBV/DCK Is=32mA Vi=0..4.5V,7
+on_ohms_flat,-,-,-,-,vcc=-,-
+off_leakage,-,-,1,uA,-; Vcc=5.5V full TA range (0.1uA max at 25C),7
+off_capacitance,-,6,-,pF,-; Vcc=5V,7
+on_capacitance,-,15,-,pF,-; DBV/DCK Vcc=5V,7
+on_time,1.5,-,4.2,ns,vcc=4.5V..5.5V; t_en DBV/DCK -40..125C,7
+off_time,1.4,-,6,ns,vcc=4.5V..5.5V; t_dis DBV/DCK -40..125C,7
+break_time,-,-,-,-,-,-
+charge,-,-,-,-,-,-
+bandwidth,-,35,-,MHz,-; first row: CL=50pF RL=600ohm Vcc=1.65V TA=25C,9
+signal_low,0,-,-,V,-; V_I/O min vs GND,6
+signal_high,-,-,0,V,-; V_I/O max = VCC (0V from VCC),6
+supply_current,-,-,10,uA,-; Vcc=5.5V full TA range (1uA max at 25C),7
+input_high,0.65,-,-,xVCC,pin=C vcc=1.65V..1.95V,6
+input_high,0.7,-,-,xVCC,pin=C vcc=2.3V..2.7V,6
+input_high,0.7,-,-,xVCC,pin=C vcc=3V..3.6V,6
+input_high,0.7,-,-,xVCC,pin=C vcc=4.5V..5.5V,6
+input_low,-,-,0.35,xVCC,pin=C vcc=1.65V..1.95V,6
+input_low,-,-,0.3,xVCC,pin=C vcc=2.3V..2.7V,6
+input_low,-,-,0.3,xVCC,pin=C vcc=3V..3.6V,6
+input_low,-,-,0.3,xVCC,pin=C vcc=4.5V..5.5V,6
+input_rise,-,-,-,-,pin=C vcc=-,-
+input_fall,-,-,-,-,pin=C vcc=-,-
+input_ohms,-,-,-,-,pin=C,-
+input_pull,-,-,-,-,pin=C,-
+input_current,-,-,1,uA,pin=C; Vcc=5.5V full TA range (0.1uA max at 25C),7
+theta_jb,-,142,-,C/W,-,6
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,5
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VCC,-,-,pin=A,5
+counts_from,-,VCC,-,-,pin=B,5

@@ -1,0 +1,7 @@
+- Temp range contradiction: Recommended Operating Conditions (p.6) and §5.6 Switching Characteristics (p.7) rate DBV for -40 °C to 125 °C, whereas the Package Option Addendum (p.21, 15-Dec-2026) lists Op temp -40 to 85 °C; `source.csv` uses -40C..85C and `limits.csv` uses -40C..125C per forms.md.
+- Omitted TI lead-finish variants `SN74LVC1G66DBVR.A` and `SN74LVC1G66DBVR.B` (SN finish, identical package/reel/temp/markings) per forms.md §2; DCK/DRL/DRY/DSF/YZP numbers omitted as other cases.
+- `on_ohms` uses DBV/DCK peak on-resistance `r_on(p)` (`V_I = V_CC to GND`, full signal range) instead of rail-only `r_on` (`V_I = V_CC or GND`, max 30/20/15/10 Ω) per forms.md "widest range of signal".
+- `off_leakage` (±1 µA), `supply_current` (10 µA), and `input_current` (±1 µA) are MAX over the full temperature range; the 25 °C rows (±0.1 µA, 1 µA, ±0.1 µA) are also in the MAX column, not TYP.
+- `bandwidth` (§5.8, p.9) lists 8 rows (50 pF/600 Ω: 35/120/175/195 MHz at 1.65/2.3/3/4.5 V; 5 pF/50 Ω: >300 MHz); first printed row (35 MHz, 1.65 V, 50 pF/600 Ω) taken per forms.md §1.6d.
+- §8.2.2 (p.16) says inputs and outputs tolerate 5.5 V at any VCC, contradicting §5.1 (`V_I/O` max `V_CC + 0.5`, capped at 5.5 V) and §5.3 (`V_I/O` max `V_CC`); §5.1/§5.3 govern (only control input `C` is 5.5 V-tolerant).
+- Single SPST switch (`switches=1`, `ways=1`); no `on_ohms_flat`, `break_time`, `charge`, `watts`, `theta_jc_bottom` (only `RθJC(top)` = 198 C/W), or thermal shutdown specs.

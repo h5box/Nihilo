@@ -1,0 +1,11 @@
+pad,name,kind
+1,S,input
+2,D1+,analog
+3,D2+,analog
+4,D+,analog
+5,GND,ground
+6,D-,analog
+7,D2-,analog
+8,D1-,analog
+9,nOE,input
+10,VCC,power-in

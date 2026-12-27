@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TXU0104 / TXUN0104 4-Bit Fixed Direction Voltage-Level Translator with Schmitt-Trigger Inputs and 3-State Outputs,,,,,1
+document,SCES937B,,,,,1
+revision,B,,,,,1
+date,February 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/txu0104.pdf,,,,,-
+sha256,581b005f4f712abb84688c6d7f659fb29cb0051e951d38f032830178a2b49ead,,,,,-
+pages,46,,,,,-
+number,TXU0104PWR,TSSOP-14,-40C..125C,reel 2000,-,29

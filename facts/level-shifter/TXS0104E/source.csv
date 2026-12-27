@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TXS0104E 4-Bit Bidirectional Voltage-Level Translator for Open-Drain and Push-Pull Applications,,,,,1
+document,SCES651K,,,,,1
+revision,K,,,,,1
+date,OCTOBER 2023,,,,,1
+address,https://www.ti.com/lit/ds/symlink/txs0104e.pdf,,,,,-
+sha256,88295316d8d520f1b967af2ce9c7dc4b7491c1e647968728b9690c6514fb7b41,,,,,-
+pages,48,,,,,-
+number,TXS0104EPWR,TSSOP-14,-40C..85C,reel 2000,-,25

@@ -1,0 +1,15 @@
+pad,name,kind
+1,VCCA,power-in
+2,A1,input
+3,A2,input
+4,A3,input
+5,A4,input
+6,NC,no-connect
+7,GND,ground
+8,OE,input
+9,NC,no-connect
+10,B4Y,output
+11,B3Y,output
+12,B2Y,output
+13,B1Y,output
+14,VCCB,power-in
