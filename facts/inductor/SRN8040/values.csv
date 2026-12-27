@@ -1,0 +1,11 @@
+part,item,least,typical,most,unit,condition,page
+SRN8040-100M,inductance,-,10,-,uH,-; 100kHz 1V,1
+SRN8040-220M,inductance,-,22,-,uH,-; 100kHz 1V,1
+all,tolerance,-20,-,20,%,-,1
+SRN8040-100M,resistance,-,-,0.05,ohm,-,1
+SRN8040-220M,resistance,-,-,0.1,ohm,-,1
+all,saturation_drop,-,30,-,%,-,1
+all,heating_rise,-,40,-,C,-,1
+SRN8040-100M,resonance,-,18,-,MHz,-,1
+SRN8040-220M,resonance,-,12,-,MHz,-,1
+all,shield,-,half,-,-,-,1

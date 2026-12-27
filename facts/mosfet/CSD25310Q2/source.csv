@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,CSD25310Q2 20V P-Channel NexFET™ Power MOSFETs,,,,,1
+document,SLPS459C,,,,,1
+revision,C,,,,,1
+date,February 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/csd25310q2.pdf,,,,,-
+sha256,f19d8032d1e1d80535b42c26c76dcbe2621fe58d78e80c2c0c0d9c0a48187dd7,,,,,-
+pages,15,,,,,-
+number,CSD25310Q2,WSON-6,-55C..150C,reel 3000,-,9
+number,CSD25310Q2T,WSON-6,-55C..150C,reel 250,-,9

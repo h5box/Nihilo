@@ -1,0 +1,8 @@
+- P-channel magnitudes are written unsigned per forms.md 1.9 (printed negative for VDS, VGS(th), VSD, ID, IDS, VDD, and VGS test conditions).
+- RthJA contradiction: p. 1 Absolute Maximum Ratings note gives 43 C/W on 1 in2 2 oz Cu (consistent with PD = 2.9 W and ID = -9.6 A), whereas Section 4.2 Thermal Information (p. 4) lists RthJA max = 55 C/W for the same board; limits.csv uses 55 C/W from the dedicated thermal table (p. 4 also shows 215 C/W max min pad; Fig. 4-1/4-10 show 170 C/W typ min Cu).
+- No gate-source protection diode is drawn on p. 1 or named in the datasheet (Section 5.6 is only TI's generic ESD caution); gate_diode is no.
+- No silicon-limited TC = 25 C current or continuous body diode current (IS) is printed; ID (Package Limit) = -20 A (flat-topped in Fig. 4-11 vs TC) is placed in case_amps_package.
+- Note (2) cited by IDM = 48 A on p. 1 is missing from the page (and IDM is printed unsigned).
+- Package Option Addendum (p. 9, 7-Nov-2025) prints Op temp -55 to 150 C and active .B / G4.B plating variants (omitted per forms.md 2).
+- WSON-6 (DQK) has 6 side pads plus 2 asymmetric exposed thermal pads underneath: large S pad (EP1, 1.00±0.10 across x 0.95±0.10 along, chamfered near pin 1) recorded in below_across/below_along, and small D pad (EP2, 0.75±0.10 across x 0.30±0.10 along), p. 14; both inset 0.20 mm from side edges.
+- No recommended PCB land pattern is printed in this PDF (p. 13-14 are package bottom views only), so all land_* items are - and no lands.csv is included.

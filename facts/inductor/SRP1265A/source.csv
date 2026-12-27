@@ -1,0 +1,32 @@
+item,value,case,ambient,packing,differs,page
+maker,Bourns,,,,,1
+title,SRP1265A Series - Shielded Power Inductors,,,,,1
+document,-,,,,,-
+revision,02/16,,,,,4
+date,02/16,,,,,4
+address,https://belchip.by/sitedocs/18529.pdf,,,,,-
+sha256,6dfeb40ab3aa741e8c4d88714986a45f34d14ecdad1bbae8061f7a6111dbdfb0,,,,,-
+pages,4,,,,,-
+number,SRP1265A-100M,1265,-40C..150C,reel 500,-,1
+number,SRP1265A-4R7M,1265,-40C..150C,reel 500,inductance=4.7uH,1
+number,SRP1265A-R15M,1265,-40C..150C,reel 500,inductance=0.15uH,1
+number,SRP1265A-R22M,1265,-40C..150C,reel 500,inductance=0.22uH,1
+number,SRP1265A-R33M,1265,-40C..150C,reel 500,inductance=0.33uH,1
+number,SRP1265A-R36M,1265,-40C..150C,reel 500,inductance=0.36uH,1
+number,SRP1265A-R47M,1265,-40C..150C,reel 500,inductance=0.47uH,1
+number,SRP1265A-R56M,1265,-40C..150C,reel 500,inductance=0.56uH,1
+number,SRP1265A-R68M,1265,-40C..150C,reel 500,inductance=0.68uH,1
+number,SRP1265A-R82M,1265,-40C..150C,reel 500,inductance=0.82uH,1
+number,SRP1265A-1R0M,1265,-40C..150C,reel 500,inductance=1.0uH,1
+number,SRP1265A-1R5M,1265,-40C..150C,reel 500,inductance=1.5uH,1
+number,SRP1265A-1R8M,1265,-40C..150C,reel 500,inductance=1.8uH,1
+number,SRP1265A-2R2M,1265,-40C..150C,reel 500,inductance=2.2uH,1
+number,SRP1265A-3R3M,1265,-40C..150C,reel 500,inductance=3.3uH,1
+number,SRP1265A-5R6M,1265,-40C..150C,reel 500,inductance=5.6uH,1
+number,SRP1265A-6R0M,1265,-40C..150C,reel 500,inductance=6.0uH,1
+number,SRP1265A-6R8M,1265,-40C..150C,reel 500,inductance=6.8uH,1
+number,SRP1265A-8R2M,1265,-40C..150C,reel 500,inductance=8.2uH,1
+number,SRP1265A-150M,1265,-40C..150C,reel 500,inductance=15uH,1
+number,SRP1265A-220M,1265,-40C..150C,reel 500,inductance=22uH,1
+number,SRP1265A-330M,1265,-40C..150C,reel 500,inductance=33uH,1
+number,SRP1265A-470M,1265,-40C..150C,reel 500,inductance=47uH,1
