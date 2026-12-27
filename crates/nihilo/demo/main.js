@@ -17,7 +17,7 @@ const page = document.getElementById("page");
 const sound = new Sound();
 const values = SETUP.knobs.map((k) => k.now), byNumber = new Map(SETUP.knobs.map((k, i) => [k.number, i]));
 const lines = new Map(SETUP.terminals.map((t) => [t.part, []])), faults = [];
-let stage = null, noStage = false, left = null, differs = false, air = 25, send = null, waiting = [], pace = null, slow = null, broken = null, playing = null, muted = false, lit = !matchMedia("(prefers-color-scheme: dark)").matches, shut = true, begun = false;
+let stage = null, noStage = false, left = null, strayed = null, differs = false, air = 25, send = null, waiting = [], pace = null, slow = null, broken = null, playing = null, muted = false, lit = !matchMedia("(prefers-color-scheme: dark)").matches, shut = true, begun = false;
 const early = [], show = {};
 /** For tests: what the page has been told. */
 const told = (self.demo = { SETUP, values, lines, faults, pictures: new Map(), tones: [], lamps: [], pace: null, slow: null });
@@ -55,6 +55,9 @@ function set(i, value, quiet) {
     if (p >= 0) stage.plugged(p, value > 0.5);
     if (value > 0.5 !== was > 0.5) sound.plug(value > 0.5);
   }
+  // A hundredth of the slider is no other case.
+  const more = 0.01 * (k.high - k.low);
+  if (value < k.tried[0] - more || value > k.tried[1] + more) (told.strayed = strayed = { i, value }), show.left?.();
   show[i]?.();
   // The plug has to get there first.
   const tell = () => values[i] === value && ask({ do: "set", number: k.number, value });
@@ -136,6 +139,10 @@ function unchecked() {
   if (differs) return words("left_story");
   const [coldest, warmest] = SETUP.weather;
   if (air < coldest - 1 || air > warmest + 1) return words("left_air", { number: air, low: coldest, high: warmest });
+  if (!left && strayed) {
+    const k = SETUP.knobs[strayed.i], [low, high] = k.tried.map((v) => valueOf(k, v)), about = { what: nameOf(k), number: valueOf(k, strayed.value), low, high };
+    return words(low === high ? "left_knob_one" : "left_knob", about);
+  }
   if (!left) return "";
   const n = SETUP.tried.find((n) => n.net === left.net), unit = left.taken ? "A" : "V";
   return words(left.taken ? "left_amps" : "left_volts", { net: n.name, number: si(left.number, unit), low: si(n.low, unit), high: si(left.taken ? n.amps ?? 0 : n.high, unit) });
@@ -175,6 +182,7 @@ function again(ambient = 25) {
   air = ambient;
   faults.length = 0;
   told.left = left = null;
+  told.strayed = strayed = null;
   for (const all of lines.values()) all.length = 0;
   SETUP.knobs.forEach((k, i) => set(i, k.now, true));
   SETUP.lamps.forEach((_, i) => stage?.lamp(i, 0));
@@ -211,7 +219,7 @@ function write() {
   put(room, canvas, spots.keys, spots.plugs, el("header", {}, el("h1", {}, ours(SETUP.name) ?? title(SETUP.name)), ours(SETUP.brief) && el("p", {}, ours(SETUP.brief))), running, tools());
   const doubt = el("p", { class: "doubt", hidden: true }, words("left_short")), why = el("div", { class: "faults unsure", role: "status", hidden: true });
   room.append(doubt);
-  show.left = () => { const text = unchecked(); doubt.hidden = why.hidden = !text; doubt.textContent = words(SETUP.tried && differs ? "left_differs" : "left_short"); put(why, el("p", {}, text), left && el("p", { class: "hint" }, words("left_help"))); };
+  show.left = () => { const text = unchecked(); doubt.hidden = why.hidden = !text; doubt.textContent = words(SETUP.tried && differs ? "left_differs" : "left_short"); put(why, el("p", {}, text), (left || strayed) && el("p", { class: "hint" }, words("left_help"))); };
 
   const all = SETUP.knobs.map((k, i) => i), main = all.filter((i) => SETUP.knobs[i].main), rest = all.filter((i) => !SETUP.knobs[i].main);
   const isDo = (i) => ["press", "plug"].includes(SETUP.knobs[i].how), section = (key, ...inner) => el("div", {}, el("h2", {}, words(key)), inner);
