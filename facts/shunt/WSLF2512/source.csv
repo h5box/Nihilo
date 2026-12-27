@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Vishay Dale,,,,,1
+title,"Power Metal Strip® Resistors, Low Value (Down to 0.0002 Ω), Surface-Mount",,,,,1
+document,30193,,,,,1
+revision,14-Oct-2026,,,,,1
+date,14-Oct-2026,,,,,1
+address,https://www.vishay.com/docs/30193/wslf.pdf,,,,,-
+sha256,c65ed8896c324de047db883ef6e58a7b825f128b207869c105e136bd6368fece,,,,,-
+pages,5,,,,,-
+number,WSLF25121L000FEA,2512,-65C..170C,reel 4000,-,1
+number,WSLF2512L5000FEA,2512,-65C..170C,reel 4000,resistance=0.0005ohm,1

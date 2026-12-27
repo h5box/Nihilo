@@ -1,0 +1,8 @@
+- Both order numbers decoded from the Global Part Numbering key (p. 1) per forms.md rule 14: WSK2512R0100FEA = 0.01 ohm, ±1%, EA reel 2000; WSK25122L000FEA = 0.002 ohm (2 mohm), ±1%, EA reel 2000.
+- Page 1 prints WSK25125L000FTA only as a numbering example (tin/lead TA packing qty is not listed on p. 4); omitted from source.csv.
+- Resistance buckets differ in both TCR (p. 2: ±35 ppm/C for 0.005–0.2 ohm vs ±250 ppm/C for 0.001–0.0029 ohm) and mechanical/land-pattern dimensions, so two case names are used: 2512-4T-R0100 (T=1.19±0.254, a=2.29, l=3.68) and 2512-4T-2L000 (T=2.21±0.254, a=3.30, l=1.65).
+- Short-time overload and pulse energy are redirected to an online calculator (p. 3) with no numbers printed; left as -.
+- Page 2 drawing shows unequal 4-terminal Kelvin pads (two current pads I1/I2 and two voltage-sense pads S1/S2 at diagonally opposite corners), so lands.csv is provided (big pad height = b - c - d = 3.30 - 0.76 - 0.51 = 2.03 mm) and land_* rows in case.csv are -.
+- Terminal notch dimensions on p. 2: sense tab width A = 0.762±0.254 mm, notch gap B = 0.508±0.254 mm; lead_width left - because current and sense terminals differ in width.
+- Derating curve x-axis (p. 3) explicitly labels Ambient Temperature (°C); power is 100% up to 70 °C and drops to 0% at 170 °C.
+- Datasheet p. 5 is Vishay Legal Disclaimer (Revision 01-Jan-2026, Doc 91000); main datasheet is Doc 30108, Revision 11-Dec-2023.

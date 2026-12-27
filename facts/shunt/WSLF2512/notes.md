@@ -1,0 +1,10 @@
+- `WSLF2512L5000FEA` (0.5 mOhm) is derived from the part numbering key on p1 (`L5000 = 0.0005 ohm`, `F = +-1.0%`, `EA = tape/reel`); only `WSLF25121L000FEA` is printed in full.
+- Two power ratings appear on p1: `P_70C` ambient (6.0 W for 1 mOhm, 10.0 W for 0.5 mOhm, used here) and `P_100C` terminal (4.0 W for 1 mOhm, 9.0 W for 0.5 mOhm).
+- Fig. 1 (p3) ambient derating reaches 0% at 170C; Fig. 2 terminal derating reaches 0% at 170C (<1.0% stability) or 140C (<0.5% stability).
+- `drift` uses component TCR incl. terminals (-55C..150C, p2): +-170 ppm/C (1.0 mOhm), +-200 ppm/C (0.5 mOhm), not element TCR (<20 ppm/C).
+- `amps`, `overload_watts`, `overload_time`, and `pulse_energy` are not printed as numbers (p3 links to Vishay's online pulse calculator / Joule Wizard).
+- Terminal length `T` is printed as `1.14 - 0.4` mm on p2, read as `1.14 +0 / -0.4` (0.74 to 1.14 mm) by analogy with note 1 (`1.14 + 0 / - 0.7` for 0.2 mOhm).
+- Total height is not printed as one number (`height=-`): `H = 0.35 +- 0.03 mm` is the step/standoff under the element, while strip/terminal thickness `D1 = D2` is 0.43 mm (1.0 mOhm) and 0.84 mm (0.5 mOhm).
+- `land_outer` and `land_centres` are not printed; only `a=1.80`, `b=3.40`, `l=3.40` mm are given on p2.
+- Packaging code `EA` is 4000 pcs/reel (12 mm embossed plastic tape, 330 mm / 13" reel, p4).
+- Revision `14-Oct-2026` (Document Number `30193`), 5 pages incl. legal disclaimer on p5.

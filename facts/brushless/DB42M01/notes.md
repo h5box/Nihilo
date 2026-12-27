@@ -1,0 +1,8 @@
+- Single-page CAD datasheet/drawing (DWG.NO DB42M01): latest rev 5 dated 16.06.15 (APVD 19.06.07, DRN 10.11.06).
+- Wire leads L=400±20 mm: motor phases YEL=U, RED=V, BLK=W (UL1430 AWG20); Hall +5V=RED, H1=BLU, H2=WHT, H3=GRN, GND=BLK (UL1430 AWG26).
+- 8 poles / 3 phases (pole_pairs=4), delta connected; Hall gives 24 impl./rev. No-load speed is 7800 rpm; rated power is 69 W.
+- Winding tolerances printed as ±15% (1.3 ohm phase-to-phase @25 C) and ±20% (2.6 mH phase-to-phase @1 kHz).
+- Document does not state whether currents (0.5/2.12/5.77 A) are RMS, peak, or supply DC; Hall output type (push-pull vs open-drain) is not stated.
+- Mounting: square 42±0.3 mm body (diameter uses 42 mm flange width), front 4-M3x0.5 depth 4.5 min on □31±0.2 mm, pilot Ø22 (+0/-0.025) x 3 mm; rear 2-M2.5 depth 2 min at 19.05 mm.
+- Dual shaft Ø5 (+0/-0.013) mm: front length 24±1 mm, rear length 13.5±1 mm.
+- Permissible loads: Fa=10 N axial, Fr=28 N radial at a=20 mm; insulation class B (130 C), max temp rise 80 C.
