@@ -49,7 +49,7 @@ fn sentinel_says_and_shows_the_same() {
     let p = fake::example_project();
     let small = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
     let judge = judge(&full, &d, &[]);
-    assert_eq!(judge.len(), 8);
+    assert_eq!(judge.len(), 9);
     let first = held(&small, &d, &judge);
     for a in &first {
         println!("{a:?}");
