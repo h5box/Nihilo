@@ -25,7 +25,8 @@ the stop, blocked joints, cut and shorted wires, a supply that is reversed, too 
 - The stop has two ways: each contact opens a transistor of its own in the 12 V. If a transistor dies with a short, a contact
   welds or the two wires of a contact touch, the other way still stops the arm. The board looks at the second transistor before each start and at both
   contacts at each press. If they do not agree (reason 20) it stays off until the button is pressed and both open; a dead first transistor (reason 16) ends only with
-  a repair. A contact that welds is noticed when somebody presses: press it before each use. Nobody has judged this by a standard, so it belongs to no safety category.
+  a repair. With no servo connected, what is left in the capacitors goes in 0.15 s after a stop, but only if the second contact opens. If that has welded
+  it takes some 3 s (by hand: 12.6 V, 570 uF, 4.7 kOhm); six servos that hang on it empty them within 0.2 s. A contact that welds is noticed when somebody presses: press it before each use. Nobody has judged this by a standard, so it belongs to no safety category.
 - **Before the first servo** put a loose lead into its socket and measure: black has to be ground, red 12 V, the third is the signal. The
   order of the contacts comes from drawings, and nobody has held a real plug against them.
 - What voltage destroys a servo its maker does not publish. 12 V or 24 V on its data wire, or 24 V on its supply, are judged for this board
