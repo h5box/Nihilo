@@ -1,0 +1,45 @@
+package "1.0.0"
+brief "2.5 V, 10 mA, SOT-23-6; and 1 more"
+
+use model/ldo
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SNAS809C, revision C,
+// SEPTEMBER 2024.
+part Ref35 {
+    class regulator
+    brief "REF35, 2.5 V, 10 mA, SOT-23-6; and 1 more"
+    param output voltage
+    catalog "ref35.csv"
+    pin 1 2 GND ground
+    pin 3 EN input supply VIN vih 0.7 vil 0.3 absolute -0.3V..6.5V over-supply 0.3V required
+    pin 4 VIN power-in operating takes absolute -0.3V..6.5V
+    pin 5 NR analog optional
+    pin 6 VREF power-out operating window absolute -0.3V..6.5V supply VIN over-supply 0.3V
+    param on_level number 1
+    need decoupling VIN 100nF within 4mm
+    need decoupling VREF 0.1uF within 4mm at-most 10uF
+    assumes "At 10 mA the document has the highest dropout only, and so has the model."
+    assumes "Left out: what happens at NR."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Left out: that it takes in up to 5 mA; here it only delivers."
+    assumes "Left out: how it moves with the temperature, 12 ppm for a degree."
+    assumes "The capacitor of 100 nF at its input is an estimate."
+    assumes "From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate."
+    model {
+        ldo reg VIN VREF GND GO volts output dropout_ohms 25ohm limit 33mA iq 325nA en_volts 0.5V out_ohms out line line soft_start 2ms
+        diode back VREF VIN is 1e-12A rs 18ohm
+        supply go GO GND volts 0V ohms 1kohm
+        load self VIN GND amps 325nA volts_min 1V
+    }
+    behavior "model/ldo/low.c" { symbol ldo_low; supply VIN on 1.3V off 1.2V }
+    rating { watts 0.76W; amps 10mA; theta-ja 164.4C/W; theta-jb 59.6C/W; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; datasheet "https://www.ti.com/lit/ds/symlink/ref35.pdf"
+    }
+    footprint "SOT-23-6" {
+        dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

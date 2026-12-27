@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,FB,analog
+all,2,EN,input
+all,3,VIN,power-in
+all,4,GND,ground
+all,5,SW,power-out
+all,6,BST,analog
+all,7,RON,analog
+all,8,NC,no-connect

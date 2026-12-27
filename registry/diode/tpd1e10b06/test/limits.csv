@@ -1,0 +1,8 @@
+# Texas Instruments, SLLSEB1G, revision G, AUGUST 2024
+part,what,pin,low,high,page
+Tpd1e10b06,standoff,,,5.5V,5
+Tpd1e10b06,peak-amps,,,6A,4
+Tpd1e10b06,theta-ja,,,615.5C/W,4
+Tpd1e10b06,esd-contact,,,30000V,4
+Tpd1e10b06,esd-hbm,,,2500V,4
+Tpd1e10b06,watts,,,,-

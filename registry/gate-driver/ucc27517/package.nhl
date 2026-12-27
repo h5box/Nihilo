@@ -1,0 +1,43 @@
+package "1.0.0"
+brief "Gate driver for one low side, 4 A, 4.5 V to 18 V, SOT-23-5"
+
+use model/gate-driver
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLUSAY4D, revision D, MARCH
+// 2012-REVISED DECEMBER 2014.
+part Ucc27517 {
+    class other
+    brief "UCC27517DBVR, gate driver for one low side, 4 A, 4.5 V to 18 V, SOT-23-5"
+    pin 1 VDD power-in draws 1mA operating 4.5V..18V absolute -0.3V..20V
+    pin 2 GND ground
+    pin 3 INP input supply VDD vih 2.4V vil 1V pull 230kohm absolute -0.3V..20V
+    pin 4 INN input supply VDD vih 2.4V vil 1V pull 200kohm absolute -0.3V..20V
+    pin 5 OUT passive supply VDD absolute -0.3V.. over-supply 0.3V
+    param on time 13ns
+    param off time 13ns
+    param standby current 1mA
+    need decoupling VDD 1uF within 5mm
+    assumes "The document has the highest current of its supply only, and so has the model: 1 mA."
+    assumes "OUT is high while INP is high and INN is low."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The capacitor of 1 uF at its supply is an estimate: what the gate takes decides."
+    model {
+        switch up VDD OUT ron 2.02ohm roff 100Mohm
+        switch down OUT GND ron 1.77ohm roff 100Mohm closed 1
+    }
+    behavior "model/gate-driver/single.c" { symbol single_model; supply VDD on 4.2V off 3.9V }
+    rating { watts 0.52W; theta-ja 217.6C/W; theta-jb 44.0C/W; junction -40C..140C; ambient -40C..140C; esd-hbm 4000V }
+    source {
+        maker "Texas Instruments"; mpn "UCC27517DBVR"; lcsc "C99395"
+        cpl 180deg guessed
+        price 0.3226USD; price 0.2535USD from 50; price 0.2197USD from 150
+        price 0.1895USD from 500; price 0.1604USD from 3000; price 0.1554USD from 6000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/ucc27517.pdf"
+    }
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

@@ -1,0 +1,15 @@
+# Texas Instruments, SLVSBA4F, revision F, APRIL 2021
+part,what,pin,low,high,page
+Drv8838,absolute,VM,-0.3V,12V,6
+Drv8838,operating,VM,0V,11V,6
+Drv8838,absolute,EN,-0.5V,7V,6
+Drv8838,absolute,PH,-0.5V,7V,6
+Drv8838,absolute,nSLEEP,-0.5V,7V,6
+Drv8838,absolute,VCC,-0.3V,7V,6
+Drv8838,operating,VCC,1.8V,7V,6
+Drv8838,peak-amps,,,1.8A,6
+Drv8838,theta-ja,,,60.9C/W,6
+Drv8838,junction,,-40C,150C,6
+Drv8838,ambient,,-40C,85C,6
+Drv8838,esd-hbm,,,3000V,6
+Drv8838,watts,,,,-

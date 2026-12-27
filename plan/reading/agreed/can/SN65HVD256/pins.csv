@@ -1,0 +1,11 @@
+part,pad,name,kind
+all,1,TXD,input
+all,2,GND,ground
+all,3,VCC,power-in
+all,4,RXD,output
+SN65HVD255DR,5,NC,no-connect
+all,6,CANL,analog
+all,7,CANH,analog
+all,8,S,input
+SN65HVD256DR,5,VRXD,power-in
+SN65HVD257DR,5,FAULT,open-drain

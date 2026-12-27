@@ -1,0 +1,29 @@
+package "1.0.0"
+brief "Ceramic capacitor of 10 uF for 50 V that bears 125 C"
+
+// For inputs of 24 V beside something hot: those of 0805 in `passive` are X5R and end at 85 C.
+part Cap10u50v {
+    class capacitor
+    brief "Multilayer ceramic capacitor, 10 uF, X7R, 10 %, 50 V, 1206"
+    param value capacitance 10uF
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    // Estimates: Samsung shows no curves for this one ("Graphs for the item are not supported", read on 26 December 2026).
+    // These are of CL31B106KAHNNN, for 25 V, of the same size, ceramic and capacitance: as much capacitance in as much room
+    // has layers as thin, and loses as much at the same volts.
+    model { capacitor c A B farads value esr 3.85mohm v_half 7.95V floor 0.041 }
+    rating { volts 50V; ambient -55C..125C }
+    source {
+        maker "Samsung Electro-Mechanics"; mpn "CL31B106KBHNNNE"; lcsc "C89632"; cpl 0deg
+        price 0.0667USD from 10; price 0.0556USD from 100; price 0.0499USD from 300; price 0.0452USD from 2000
+        price 0.0436USD from 4000; price 0.0425USD from 10000; as-of "2026-12-26"
+        datasheet "https://product.samsungsem.com/mlcc/CL31B106KBHNNN.do"
+    }
+    // 3.2 x 1.6 mm, the ends 0.5 mm long; IPC-7351, nominal.
+    footprint "1206" {
+        pad 1 rect 1.15mm x 1.8mm at -1.475mm 0mm
+        pad 2 rect 1.15mm x 1.8mm at 1.475mm 0mm
+    }
+    body 3.2mm x 1.6mm x 1.6mm color "#b59a74"
+}

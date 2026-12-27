@@ -1,0 +1,7 @@
+part,pad,name,kind
+all,1,IO1,passive
+all,2,GND,ground
+all,3,IO2,passive
+all,4,IO3,passive
+all,5,VBUS,passive
+all,6,IO4,passive

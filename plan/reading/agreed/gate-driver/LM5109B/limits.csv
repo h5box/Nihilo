@@ -8,9 +8,9 @@ all,absolute,LO,-0.3V,-,4
 all,over-supply,LO,-,0.3V,4
 all,absolute,HS,-5V,90V,4
 all,absolute,HO,-,-,-
-all,over-supply,HO,?,?,4
+all,over-supply,HO,-,0.3V,4
 all,absolute,HB,-,108V,4
-all,over-supply,HB,?,18V,4
+all,over-supply,HB,-,18V,4
 all,operating,VDD,8V,14V,4
 all,operating,HS,-1V,90V,4
 all,watts,,-,-,-

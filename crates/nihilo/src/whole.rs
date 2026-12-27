@@ -10,7 +10,7 @@ use crate::sim::together;
 use crate::stages::{Taken, currents_of, laid_out, sound};
 use crate::view::IN_PACKAGE;
 use crate::view::machine::page;
-use crate::{Context, Done, Outcome, frame, prints, solids};
+use crate::{Context, Done, Outcome, beds, frame, prints, solids};
 use nihilo_fab::{Job, MachineCost, machine_cost};
 use nihilo_ir::machine::{Cable, Machine, MachineScenario, StopId, Wire};
 use nihilo_ir::*;
@@ -152,13 +152,15 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
                 p.add(&format!("mechanics/{name}"), "one of the links' parts, to be made", bytes);
             }
         }
-        for (name, bytes) in prints::files(&prints::all(&f.solids, &f.counts(m))?)? {
+        for (name, bytes) in prints::files(&prints::all(&f.solids, &f.counts(m))?, beds::USUAL)? {
             p.add(&format!("mechanics/{name}"), "how the parts lie in the printer", bytes);
         }
         if let Some(step) = whole {
             p.add("mechanics/machine.step", "all solids at their places, the joints at 0", step.into_bytes());
         }
-        p.add("mechanics/machine.md", "what to have at hand, and the order in which it goes together", f.sheet(m).into_bytes());
+        for (name, bytes) in f.steps(m) {
+            p.add(&format!("mechanics/{name}"), "what to have at hand, and the order in which it goes together", bytes);
+        }
     }
     p.add("order.md", "how to order and what is left to do", sheet(m, &cost, &images, &played, &doubts, &stops).into_bytes());
     p.add(IN_PACKAGE, "the machine in motion, for the person who decides", shown.into_bytes());

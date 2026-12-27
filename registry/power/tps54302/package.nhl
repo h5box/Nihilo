@@ -1,0 +1,71 @@
+package "1.0.0"
+brief "Step-down, 28 V, 3 A, SOT-23-6"
+
+use model/converter
+use model/step-down
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSDG6C, revision C, MARCH
+// 2026.
+part Tps54302 {
+    class regulator
+    brief "TPS54302DDCR, step-down, 28 V, 3 A, SOT-23-6"
+    pin 1 GND ground
+    pin 2 SW power-out absolute ..30V required
+    pin 3 VIN power-in operating 4.5V..28V absolute -0.3V..30V
+    pin 4 FB analog absolute -0.3V..7V required
+    pin 5 EN input vih 1.28V vil 1.1V absolute -0.3V..7V
+    pin 6 BOOT analog supply SW absolute -0.3V.. over-supply 7V required
+    param feedback voltage 596mV
+    param hertz frequency 400kHz
+    param gain number 40.8
+    param lag time 89.5us
+    param coil inductance 6.8uH
+    param most current 5A
+    param most_after current 4A
+    param least current 300mA
+    param rise time 5ms
+    param patience time 50us
+    param rest time 50ms
+    param shortest time 110ns
+    param widest number 1
+    param good_fall number 0.9
+    param good_rise number 0.93
+    param quiet current 45uA
+    param rest_amps current 2uA
+    param edge time 10ns
+    param charge number 1.2e-08
+    param high resistance 85mohm
+    param low resistance 40mohm
+    need decoupling VIN 10uF within 5mm
+    need decoupling BOOT to SW 100nF within 5mm
+    assumes "The lowest voltage of SW is left out: the lower switch carries the current of the coil below ground between two pulses."
+    assumes "Left out: that it switches off at 160 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How long it rests after a short is an estimate, ten times its soft start."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 40.8 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 12 nC)."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "What an open EN rises to is an estimate."
+    model {
+        bridge stage VIN HALF GND hertz 400kHz ron_high 80mohm ron_low 35mohm vf 0.8V on 0
+        resistor sense HALF SW ohms 5mohm
+        capacitor node SW GND farads 100pF esr 200ohm
+        load self VIN GND amps 2uA volts_min 1V
+        resistor boot BOOT SW ohms 1Mohm
+        supply en_high EN GND volts 1.92V ohms 1Mohm
+    }
+    behavior "model/step-down/buck.c" { symbol step_down_model; supply VIN on 4.1V off 3.6V }
+    rating { watts 0.84W; amps 3A; theta-ja 118.9C/W; theta-jb 35.0C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2500V }
+    source {
+        maker "Texas Instruments"; mpn "TPS54302DDCR"; lcsc "C311983"
+        cpl 180deg guessed
+        price 0.2603USD; price 0.2151USD from 50; price 0.1956USD from 150
+        price 0.1714USD from 500; price 0.1607USD from 3000; price 0.1541USD from 6000
+        as-of "2026-10-17"; datasheet "https://www.ti.com/lit/ds/symlink/tps54302.pdf"
+    }
+    footprint "SOT-23-6" {
+        dual 6 pitch 0.95mm span 2.7mm pad 1.1mm x 0.6mm rect
+        pin1 -2.4mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.1mm color "#202020"
+}

@@ -1,0 +1,2 @@
+part,what,pin,low,high,page
+all,ambient,,-40C,85C,1

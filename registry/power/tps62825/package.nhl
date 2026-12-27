@@ -1,0 +1,136 @@
+package "1.0.0"
+brief "Step-down, 5.5 V, 2 A, VSON-HR-6; and 1 more"
+
+use model/converter
+use model/step-down
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSEF9I, revision I, MARCH
+// 2024.
+part Tps62825dmqr {
+    class regulator
+    brief "TPS62825DMQR, step-down, 5.5 V, 2 A, VSON-HR-6"
+    pin 1 EN input vih 1V vil 400mV absolute -0.3V..6V required
+    pin 2 PG open-drain absolute -0.3V..6V optional
+    pin 3 FB analog absolute -0.3V..6V required
+    pin 4 GND ground
+    pin 5 SW power-out required
+    pin 6 VIN power-in operating 2.4V..5.5V absolute -0.3V..6V
+    param feedback voltage 600mV
+    param hertz frequency 2.2MHz
+    param gain number 112
+    param lag time 16.3us
+    param coil inductance 470nH
+    param most current 3.3A
+    param most_after current 0A
+    param least current 200mA
+    param rise time 1.25ms
+    param patience time 50us
+    param rest time 100us
+    param shortest time 100ns
+    param widest number 1
+    param good_fall number 0.92
+    param good_rise number 0.96
+    param quiet current 4uA
+    param rest_amps current 50nA
+    param edge time 10ns
+    param charge number 8e-09
+    param high resistance 26mohm
+    param low resistance 25mohm
+    need decoupling VIN 4.7uF within 5mm
+    assumes "The lowest voltage of SW is left out: the lower switch carries the current of the coil below ground between two pulses."
+    assumes "Nor is its highest here, 0.3 V above VIN."
+    assumes "Left out: that PG also tells an output that is too high."
+    assumes "Left out: that it switches off at 150 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 112 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 8 nC), and the shortest pulse, 100 ns."
+    model {
+        bridge stage VIN HALF GND hertz 2.2MHz ron_high 21mohm ron_low 20mohm vf 0.8V on 0
+        resistor sense HALF SW ohms 5mohm
+        capacitor node SW GND farads 100pF esr 200ohm
+        load self VIN GND amps 50nA volts_min 1V
+    }
+    behavior "model/step-down/buck.c" { symbol step_down_model; supply VIN on 2.36V off 2.2V }
+    rating { watts 0.77W; amps 2A; theta-ja 129.5C/W; theta-jb 33.1C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS62825DMQR"; lcsc "C2650334"
+        cpl 270deg guessed
+        price 0.5USD; price 0.4049USD from 10; price 0.3639USD from 30
+        price 0.3131USD from 100; price 0.2902USD from 500; price 0.2771USD from 1000
+        as-of "2026-11-16"; datasheet "https://www.ti.com/lit/ds/symlink/tps62825.pdf"
+    }
+    footprint "VSON-HR-6" {
+        pad 1 rect 0.6mm x 0.25mm at -0.55mm 0.5mm
+        pad 2 rect 0.6mm x 0.25mm at -0.55mm 0mm
+        pad 3 rect 0.6mm x 0.25mm at -0.55mm -0.5mm
+        pad 4 rect 1mm x 0.2mm at 0.55mm -0.5mm
+        pad 5 rect 1mm x 0.2mm at 0.55mm 0mm
+        pad 6 rect 1mm x 0.2mm at 0.55mm 0.5mm
+        pin1 -1.55mm 0.5mm
+    }
+    body 1.5mm x 1.5mm x 1mm color "#202020"
+}
+
+part Tps62826dmqr {
+    class regulator
+    brief "TPS62826DMQR, step-down, 5.5 V, 3 A, VSON-HR-6"
+    pin 1 EN input vih 1V vil 400mV absolute -0.3V..6V required
+    pin 2 PG open-drain absolute -0.3V..6V optional
+    pin 3 FB analog absolute -0.3V..6V required
+    pin 4 GND ground
+    pin 5 SW power-out required
+    pin 6 VIN power-in operating 2.4V..5.5V absolute -0.3V..6V
+    param feedback voltage 600mV
+    param hertz frequency 2.2MHz
+    param gain number 112
+    param lag time 16.3us
+    param coil inductance 470nH
+    param most current 4.3A
+    param most_after current 0A
+    param least current 300mA
+    param rise time 1.25ms
+    param patience time 50us
+    param rest time 100us
+    param shortest time 100ns
+    param widest number 1
+    param good_fall number 0.92
+    param good_rise number 0.96
+    param quiet current 4uA
+    param rest_amps current 50nA
+    param edge time 10ns
+    param charge number 1.2e-08
+    param high resistance 26mohm
+    param low resistance 25mohm
+    need decoupling VIN 4.7uF within 5mm
+    assumes "The lowest voltage of SW is left out: the lower switch carries the current of the coil below ground between two pulses."
+    assumes "Nor is its highest here, 0.3 V above VIN."
+    assumes "Left out: that PG also tells an output that is too high."
+    assumes "Left out: that it switches off at 150 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 112 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 12 nC), and the shortest pulse, 100 ns."
+    model {
+        bridge stage VIN HALF GND hertz 2.2MHz ron_high 21mohm ron_low 20mohm vf 0.8V on 0
+        resistor sense HALF SW ohms 5mohm
+        capacitor node SW GND farads 100pF esr 200ohm
+        load self VIN GND amps 50nA volts_min 1V
+    }
+    behavior "model/step-down/buck.c" { symbol step_down_model; supply VIN on 2.36V off 2.2V }
+    rating { watts 0.77W; amps 3A; theta-ja 129.5C/W; theta-jb 33.1C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS62826DMQR"; lcsc "C2073319"
+        cpl 270deg guessed
+        price 1.0261USD; price 0.8639USD from 10; price 0.7835USD from 30
+        price 0.7032USD from 100; price 0.6557USD from 500; price 0.6311USD from 1000
+        as-of "2026-11-08"; datasheet "https://www.ti.com/lit/ds/symlink/tps62825.pdf"
+    }
+    footprint "VSON-HR-6" {
+        pad 1 rect 0.6mm x 0.25mm at -0.55mm 0.5mm
+        pad 2 rect 0.6mm x 0.25mm at -0.55mm 0mm
+        pad 3 rect 0.6mm x 0.25mm at -0.55mm -0.5mm
+        pad 4 rect 1mm x 0.2mm at 0.55mm -0.5mm
+        pad 5 rect 1mm x 0.2mm at 0.55mm 0mm
+        pad 6 rect 1mm x 0.2mm at 0.55mm 0.5mm
+        pin1 -1.55mm 0.5mm
+    }
+    body 1.5mm x 1.5mm x 1mm color "#202020"
+}

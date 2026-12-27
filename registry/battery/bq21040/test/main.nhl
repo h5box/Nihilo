@@ -1,0 +1,56 @@
+// All its current goes into a good cell, little into an empty one, none into a full one until that has lost some.
+use passive
+use world/bench-supply
+use battery/bq21040
+
+device Test {
+    net GND ground
+    net V11 5V
+    net B11
+    u11: Bq21040
+    u11.VIN -- V11
+    u11.OUT -- B11
+    u11.GND -- GND
+    net P11
+    u11.ISET -- P11 -- set11: Res(1.8kohm) -- GND
+    net T11
+    u11.TS -- T11
+    net S11_0
+    V11 -- r11_0: Res(10k) -- S11_0 -- u11.CHG
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        b11: BenchSupply
+        b11.P -- B11
+        b11.N -- GND
+        t11: BenchSupply
+        t11.P -- T11
+        t11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario charges for 120ms {
+    set s11.volts 5V
+    set t11.volts 762.5mV
+    set b11.volts 3.78V
+    expect current b11 288mA..312mA from 10ms to 20ms
+    expect volts S11_0 ..0.5V from 10ms to 20ms
+    at 20ms set b11.volts 2.125V
+    expect current b11 56.4mA..63.6mA from 30ms to 40ms
+    expect volts S11_0 ..0.5V from 30ms to 40ms
+    at 40ms set b11.volts 4.2385V
+    expect current b11 ..11.5uA from 50ms to 60ms
+    expect volts S11_0 4.5V.. from 50ms to 60ms
+    at 60ms set b11.volts 4.1525V
+    expect current b11 ..11.5uA from 70ms to 80ms
+    expect volts S11_0 4.5V.. from 70ms to 80ms
+    at 80ms set b11.volts 4.0434V
+    expect current b11 120mA..312mA from 90ms to 100ms
+    expect volts S11_0 ..0.5V from 90ms to 100ms
+    at 100ms set b11.volts 3.78V
+    at 100ms set t11.volts 220mV
+    expect current b11 ..11.5uA from 110ms to 120ms
+    expect volts S11_0 4.5V.. from 110ms to 120ms
+}

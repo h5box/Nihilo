@@ -681,7 +681,7 @@ fn gaps<'a>(s: &Scene<'a>, missing: &[&'static str], test: Option<&Test>) -> Vec
     out.push(Gap::Models);
     let own = own(d);
     let unseen = d.real_parts().filter(|(id, p)| {
-        let guessed = p.source.cpl.is_none_or(|c| c.proof == CplProof::Compared);
+        let guessed = p.source.cpl.is_none_or(|c| c.proof <= CplProof::Compared);
         guessed && d.has_direction(*id) && !own.contains_key(&p.refdes) && d.def(*id).class != PartClass::TestPoint
     });
     match unseen.count() {

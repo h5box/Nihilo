@@ -1,0 +1,15 @@
+part,item,least,typical,most,condition,page
+all,amplifiers,-,2x,-,-,1
+all,offset,-,1mV,5mV,-,2
+all,bias_current,-,20nA,100nA,-,2
+all,common_low,-,-,0V,-,2
+all,common_high,-1.8V,-,-,-,2
+all,gain,-,100000V/V,-,rl=2kohm,2
+all,bandwidth,-,3MHz,-,-,2
+all,slew,-,10V/us,-,-,2
+all,swing_low,-,100mV,250mV,rl=10kohm,2
+all,swing_high,-,900mV,1.5V,rl=10kohm,2
+all,short_source,-,30mA,-,-,2
+all,short_sink,-,20mA,-,-,2
+all,supply_current,-,1.2mA,2mA,-,2
+all,supply_current_of,-,all,-,-,2

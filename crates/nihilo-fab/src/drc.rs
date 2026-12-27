@@ -17,8 +17,15 @@ mod surface;
 pub(crate) mod width;
 
 use fault::Faults;
-use nihilo_ir::{Design, Diags, Layout};
+use nihilo_ir::{Design, Diags, Layout, Placement};
 use scene::Scene;
+
+/// The wishes of the source about places that these parts do not keep: it needs no tracks.
+pub(crate) fn missed(d: &Design, placements: &[Placement]) -> Diags {
+    let mut out = Diags::default();
+    parts::wishes(d, &Layout { placements: placements.to_vec(), ..Layout::default() }, &mut out);
+    out
+}
 
 /// Everything that keeps this layout from being made. Empty for a good one.
 pub fn drc(d: &Design, l: &Layout) -> Diags {

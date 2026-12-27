@@ -61,7 +61,8 @@ class Network:
     """101 numbers in, 14 out, each between -1 and 1."""
 
     def __init__(self, path):
-        graph = next(v for n, v in fields(open(path, "rb").read()) if n == 7)
+        with open(path, "rb") as file:
+            graph = next(v for n, v in fields(file.read()) if n == 7)
         w = {}
         for number, value in fields(graph):
             if number == 5:

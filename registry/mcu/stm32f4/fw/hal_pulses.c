@@ -4,7 +4,7 @@
  * for the one after it (RM 17.4.4 and 18.4.4, UDE), so there is a whole period to fetch that. The lengths
  * lie in a ring; main() fills the half that the DMA has left. Of that half the stream has read the first
  * length ahead (RM 10.3.13), which was filled in the round before. */
-#include "stm32.h"
+#include <stm32.h>
 
 /* Where the update of a timer goes, RM tables 43 and 44. Nothing else here uses these streams. TIM9 to TIM14
  * ask for no DMA. */

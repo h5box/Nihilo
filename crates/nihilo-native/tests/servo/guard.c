@@ -32,7 +32,9 @@ static bool rail, stop_ok, usb;
 static double volts, amps;
 static double most_amps; /* above this the supply falls to 1 V for 0.2 s; 0: it bears all */
 static uint64_t down_until;
-static bool stuck;           /* the switch of the board conducts whatever it is told */
+static bool stuck; /* the switch of the board conducts whatever it is told */
+static bool two, armed, contact,
+    dead;                    /* the second switch of a board that has one, its contact in the button, a short */
 static double fastest[MOST]; /* rad/s */
 static guard g;
 static uint8_t inbox[1 << 16];
@@ -144,6 +146,10 @@ void board_servo_supply(bool on) {
     rail = on;
 }
 
+void board_second_switch(bool may_close) {
+    armed = may_close;
+}
+
 static void turn(void) {
     static uint64_t measured;
     uint32_t us = (uint32_t)(now / US);
@@ -153,6 +159,8 @@ static void turn(void) {
         measured = now;
         guard_supply(&g, (uint32_t)(supply() * 1000), (int32_t)(rail || stuck ? amps * 1000 : 0), us);
     }
+    if (two)
+        guard_second(&g, dead || (armed && contact), us);
     guard_step(&g, stop_ok, usb, us);
     until(now + 5 * US);
 }
@@ -182,7 +190,8 @@ static void set_up(int servos_there) {
     received = sent = 0;
     most_amps = 0;
     down_until = 0;
-    stuck = false;
+    stuck = two = dead = false;
+    contact = true;
     /* Shortly before the 32 bits of the microseconds wrap around. */
     now = ticked = (4294967296ull - 1200000) * US;
     guard_start(&g, false, (uint32_t)(now / US));
@@ -662,6 +671,45 @@ static void a_program_stops_it(void) {
     CHECK(g.state == GUARD_OFF && !rail);
 }
 
+/* LeRobot takes its leave by telling one servo after the other to let go. The arm must not stay stiff for good then,
+ * nor fall. */
+static void a_program_lets_go_of_what_is_held(void) {
+    const uint8_t none = 0, one = 1;
+    uint8_t packet[SERVO_PACKET];
+    moving(6);
+    command(COMMAND_STOP);
+    run(0.1);
+    for (uint8_t id = 1; id < 6; id++)
+        question(packet, servo_write(packet, id, SERVO_REG_TORQUE, &none, 1), 6);
+    /* It has thought better of one. */
+    question(packet, servo_write(packet, 2, SERVO_REG_TORQUE, &one, 1), 6);
+    question(packet, servo_write(packet, 6, SERVO_REG_TORQUE, &none, 1), 6);
+    run(0.1);
+    CHECK(g.state == GUARD_HOLD);
+    question(packet, servo_write(packet, 2, SERVO_REG_TORQUE, &none, 1), 6);
+    run(0.1);
+    CHECK(g.state == GUARD_SINK && servos[0].s.reg[STS_TORQUE] == 1);
+    run(3.2);
+    CHECK(g.state == GUARD_OFF && !rail);
+
+    /* What it said before a stop does not count for the next. */
+    moving(6);
+    command(COMMAND_STOP);
+    run(0.1);
+    for (uint8_t id = 1; id < 6; id++)
+        question(packet, servo_write(packet, id, SERVO_REG_TORQUE, &none, 1), 6);
+    command(COMMAND_CLEAR);
+    run(0.1);
+    command(COMMAND_STOP);
+    run(0.1);
+    question(packet, servo_write(packet, 6, SERVO_REG_TORQUE, &none, 1), 6);
+    run(0.1);
+    CHECK(g.state == GUARD_HOLD);
+    say(packet, servo_write(packet, SERVO_EVERYBODY, SERVO_REG_TORQUE, &none, 1));
+    run(0.1);
+    CHECK(g.state == GUARD_SINK);
+}
+
 /* A servo that gets another number is not missed. */
 static void numbers_change(void) {
     moving(2);
@@ -724,6 +772,12 @@ static void it_catches_up(void) {
     question(packet, servo_write(packet, 1, SERVO_REG_TORQUE, &none, 1), 6);
     run(0.3);
     CHECK(servos[0].s.reg[STS_TORQUE] == 0 && servos[1].s.reg[STS_TORQUE] == 1);
+    /* So does one that says it to all at once, while the others are still on their way. */
+    CHECK(read_board(GUARD_REG_BEHIND) > 0);
+    say(packet, servo_write(packet, SERVO_EVERYBODY, SERVO_REG_TORQUE, &none, 1));
+    run(0.3);
+    for (int i = 0; i < count; i++)
+        CHECK(servos[i].s.reg[STS_TORQUE] == 0);
 }
 
 /* While it holds somebody has to look at it, too. */
@@ -780,6 +834,79 @@ static void the_switch_does_not_open(void) {
     stuck = true;
     run(1);
     CHECK(g.why == WHY_STUCK && !rail);
+}
+
+static void press(bool first, bool second) {
+    stop_ok = first;
+    contact = second;
+}
+
+static void button(void) {
+    guard_button(&g, (uint32_t)(now / US));
+    run(0.6);
+}
+
+/* Two contacts and two switches: whichever of them does not open, somebody notices when the stop is pressed, or before
+ * the start, and the arm stays without a supply. */
+static void two_ways_to_stop(void) {
+    set_up(0);
+    two = true;
+    run(1);
+    CHECK(rail && armed && g.state == GUARD_RUN);
+
+    /* Slowly, the second contact first: a stop like any other. */
+    press(true, false);
+    run(0.1);
+    CHECK(!rail && g.why == WHY_STOP);
+    press(false, false);
+    run(1);
+    press(true, true);
+    run(0.1);
+    CHECK(!rail && g.why == WHY_STOP);
+    button();
+    CHECK(rail && g.why == WHY_NOTHING);
+
+    /* The first contact is welded, then the second. The button of the board is no help, a press with which both open
+     * is. */
+    for (int welded = 0; welded < 2; welded++) {
+        press(welded == 0, welded == 1);
+        run(1);
+        CHECK(!rail && g.why == WHY_SECOND);
+        press(true, true);
+        run(1);
+        button();
+        CHECK(!rail && g.why == WHY_SECOND);
+        press(false, false);
+        run(1);
+        CHECK(!rail && g.why == WHY_STOP);
+        press(true, true);
+        button();
+        CHECK(rail && g.state == GUARD_RUN);
+    }
+
+    /* Without a supply there is nothing behind the second switch, and that is no fault. */
+    volts = 0;
+    contact = false;
+    run(2);
+    CHECK(g.why != WHY_SECOND);
+    volts = 12;
+    contact = true;
+    run(1);
+    CHECK(rail);
+
+    /* The second switch is dead when the board starts: the first one does not close. */
+    set_up(0);
+    two = dead = true;
+    run(2);
+    CHECK(!rail && !armed && g.why == WHY_SECOND);
+    button();
+    CHECK(!rail);
+
+    /* The first one is: the second one opens instead. */
+    set_up(6);
+    two = stuck = true;
+    run(1);
+    CHECK(!rail && !armed && g.why == WHY_STUCK);
 }
 
 /* The arm of the parts list has servos for 7.4 V. */
@@ -907,6 +1034,7 @@ int main(void) {
     rest_is_watched();
     supply_breaks_down();
     the_switch_does_not_open();
+    two_ways_to_stop();
     servos_for_less();
     wheels_stop();
     one_contact_carries_all();
@@ -930,6 +1058,7 @@ int main(void) {
     computer_goes_away();
     short_circuit();
     a_program_stops_it();
+    a_program_lets_go_of_what_is_held();
     numbers_change();
     return 0;
 }

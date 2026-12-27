@@ -12,6 +12,7 @@ use crate::Watch;
 use nihilo_ir::*;
 use nihilo_native::judge::Overload;
 use nihilo_native::{RunOptions, Snapshot};
+use std::borrow::Cow;
 use std::collections::BTreeSet;
 use std::sync::OnceLock;
 
@@ -340,13 +341,59 @@ impl<'a> Stand<'a> {
     /// What becomes of the device's work.
     pub fn function(&self, a: &Attack, fidelity: Fidelity) -> Result<Seen, Diag> {
         let proof = if a.lasts { self.meanwhile(a) } else { self.measure(a) };
-        self.from(a.start, fidelity, |run| {
+        let mut seen = self.from(a.start, fidelity, |run| {
             let mut seen = Seen { began: run.s.now(), ..Seen::default() };
             let calm = self.during(a, run, &mut seen)?;
             self.after(a, proof, run, calm, &mut seen)?;
             seen.simulated = run.simulated;
             Ok(seen)
-        })
+        })?;
+        if a.lasts && a.speaks && seen.verdict <= Some(Verdict::Recovered) {
+            self.anew(a, &mut seen)?;
+        }
+        Ok(seen)
+    }
+
+    /// The scenarios that look at something else, for a device of other pieces. That is another device and nothing that has happened to
+    /// this one, so each finds it as `nihilo sim` does, without any charge: whether a button switches it on or off, or how much of a
+    /// time is over that began long ago, does not hang on the scenarios before.
+    fn anew(&self, a: &Attack, seen: &mut Seen) -> Result<(), Diag> {
+        let d = &self.bench.d;
+        for proof in self.others.iter().filter(|p| p.tells(&p.first) && !self.aside.contains(&p.scenario.name)) {
+            self.from(Start::Starting(0.0), Fidelity::Fast, |run| {
+                let origin = run.s.now();
+                proof.begin(d, run, a.celsius(), &[])?;
+                run.play(origin, &self.moves(a, proof), proof.seconds())?;
+                let r = run.s.finish()?;
+                seen.simulated += run.simulated;
+                let missed = proof.missed(d, &r, &proof.first, Eye::Strict);
+                if missed.is_empty() {
+                    return Ok(());
+                }
+                seen.missed = missed.iter().map(|c| (c.text.clone(), c.measured.clone())).collect();
+                seen.scenario = Some(proof.scenario.name.clone());
+                match proof.beside(d, &r) {
+                    Some(beside) => (seen.beside, seen.verdict) = (beside, Some(Verdict::Shifted)),
+                    None => (seen.symptoms, seen.verdict) = (self.symptoms(proof, run, &r)?, Some(Verdict::Stuck)),
+                }
+                Ok(())
+            })?;
+            if seen.scenario.is_some() {
+                break;
+            }
+        }
+        Ok(())
+    }
+
+    /// What the attack does while this scenario is played. One that says itself when a charger is there means the usual one: nobody has put
+    /// the laboratory supply in its place that stands for it in the others.
+    fn moves<'m>(&self, a: &'m Attack, proof: &Proof) -> Cow<'m, [(f64, Move)]> {
+        let said: Vec<&Feed> = self.feeds.iter().filter(|f| a.lasts && f.inside && proof.moves.contains(&f.part)).collect();
+        let stands_in = |m: &Move| said.iter().any(|f| *m == f.pull() || matches!(m, Move::Inject(net, _) if *net == f.net));
+        match said.is_empty() {
+            true => Cow::Borrowed(&a.moves),
+            false => Cow::Owned(a.moves.iter().filter(|(_, m)| !stands_in(m)).cloned().collect()),
+        }
     }
 
     /// The scenario by which an attack is judged.
@@ -384,10 +431,11 @@ impl<'a> Stand<'a> {
         }
         let eye = if a.during == During::Calm { Eye::Calm } else { Eye::Strict };
         let mut held = if a.start == Start::Starting(0.0) { &proof.first } else { &proof.again };
-        let mut moves = &a.moves[..];
+        let all = self.moves(a, proof);
+        let mut moves = &all[..];
         let mut kept = true;
         loop {
-            let done = &a.moves[..a.moves.len() - moves.len()];
+            let done = &all[..all.len() - moves.len()];
             let begun = run.s.now();
             proof.begin(&self.bench.d, run, a.celsius(), done)?;
             let end = run.s.now() - origin + proof.seconds();
@@ -446,7 +494,7 @@ impl<'a> Stand<'a> {
         // Where something outside has changed, any way back is one of the device's own.
         let at_once = tries <= 1 || a.during == During::Calm;
         seen.verdict = Some(if kept && at_once { Verdict::Unharmed } else { Verdict::Recovered });
-        if !a.speaks {
+        if !a.speaks || a.lasts {
             return Ok(());
         }
         // The scenarios that look at something else.
@@ -660,7 +708,7 @@ impl<'a> Stand<'a> {
         };
         self.from(a.start, fidelity, |run| {
             run.s.begin(&self.bench.d, &sc, &RunOptions { waves: nets.to_vec(), frames_every: None, ..RunOptions::default() })?;
-            run.play(run.s.now(), &a.moves, sc.duration)?;
+            run.play(run.s.now(), &self.moves(a, proof), sc.duration)?;
             Ok(run.s.finish()?.nodes.swap_remove(0).waves)
         })
     }
@@ -698,8 +746,10 @@ impl<'a> Stand<'a> {
     /// a long attack. When a supply comes back or a short goes away, that belongs to it.
     fn load(&self, a: &Attack, late: f64, run: &mut Run) -> Result<Loads, Diag> {
         let (d, origin) = (&self.bench.d, run.s.now());
-        self.meanwhile(a).begin(d, run, a.celsius(), &[])?;
-        let mut moves: &[(f64, Move)] = &a.moves;
+        let proof = self.meanwhile(a);
+        proof.begin(d, run, a.celsius(), &[])?;
+        let all = self.moves(a, proof);
+        let mut moves = &all[..];
         let (mut found, mut hung) = (Vec::new(), Vec::new());
         let (mut at, end) = (0.0, late.max(a.length + AFTERMATH));
         while at < end {

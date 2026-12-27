@@ -54,7 +54,8 @@ pub fn struck(d: &Design, n: &NodeReport, net: NetId, volts: f64) -> Vec<Overloa
                 out.push(Overload { part: s.pin.part, subject: d.pin_path(s.pin), what, value, limit, unit });
             }
         };
-        // Of a part that is made for the contact it counts what it bears there, see below.
+        // Of a part that is made for the contact it counts what it bears there, see below. It is told of the whole part, so what it lets
+        // through to its other pins is in it.
         let at_the_contact = d.parts[s.pin.part].pins[s.pin.pin] == Some(net);
         let ratings = &d.def(s.pin.part).ratings;
         // Whatever comes to a pin for wires through other parts is less than the spark itself.
@@ -62,7 +63,9 @@ pub fn struck(d: &Design, n: &NodeReport, net: NetId, volts: f64) -> Vec<Overloa
         if at_the_contact && bus.is_some_and(|l| volts.abs() > l) {
             above(SPARK, volts, bus.unwrap_or(0.0), Unit::Volt);
         }
-        let made_for_it = at_the_contact && ratings.esd_contact_volts.is_some() || bus.is_some_and(|l| at_the_contact || volts.abs() <= l);
+        let its_contact =
+            d.def(s.pin.part).pins.iter().zip(&d.parts[s.pin.part].pins).any(|(p, n)| *n == Some(net) && p.kind != PinKind::Ground);
+        let made_for_it = its_contact && ratings.esd_contact_volts.is_some() || bus.is_some_and(|l| at_the_contact || volts.abs() <= l);
         if made_for_it {
             continue;
         }
@@ -396,6 +399,30 @@ mod tests {
         assert!(what(at_the_pin, 8e3).is_empty());
         assert_eq!(what(at_the_pin, 15e3), [SPARK]);
         assert!(what(elsewhere, 8e3).contains(&SPARK_VOLTS));
+    }
+
+    /// What the TPD2S701 lets through to its side of the chip is in its rating for the socket (datasheet, page 1); it is none for a
+    /// spark elsewhere.
+    #[test]
+    fn a_part_for_the_contact_bears_it_as_a_whole() {
+        let mut d = healthy(&[]);
+        let behind = PinStress { min_volts: -0.8, max_volts: 3.0, ..spark(&d, "mcu.PD6", 0.0, 0.0) };
+        let (part, number) = (behind.pin.part, behind.pin.pin);
+        let def = d.parts[part].def;
+        d.defs[def].ratings.esd_contact_volts = Some(8e3);
+        d.defs[def].pins[number].kind = PinKind::Passive;
+        d.defs[def].pins[number].absolute = Some(nihilo_ir::Range::new(-0.3, 5.0));
+        let own = d.parts[part].pins[number];
+        let pins = d.def(part).pins.iter().zip(&d.parts[part].pins);
+        let at_the_socket = pins.filter(|(p, n)| p.kind != PinKind::Ground && **n != own).find_map(|(_, n)| *n).unwrap();
+        let elsewhere = (0..d.nets.len()).find(|n| !d.parts[part].pins.contains(&Some(*n))).unwrap();
+        let what = |net, volts| {
+            let n = report(&d, behind, 0, PartStress::default());
+            struck(&d, &n, net, volts).into_iter().map(|o| o.what).collect::<Vec<_>>()
+        };
+        assert!(what(at_the_socket, 8e3).is_empty());
+        assert_eq!(what(at_the_socket, 15e3), [SPARK]);
+        assert_eq!(what(elsewhere, 8e3), [SPARK_VOLTS]);
     }
 
     /// A wire of RS-485 may go to 70 V either way, so nothing in the simulation leads the spark away from it, and no current tells.

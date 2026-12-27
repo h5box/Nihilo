@@ -1,0 +1,13 @@
+part,pad,name,kind
+Tps62825dmqr,1,EN,input
+Tps62825dmqr,2,PG,open-drain
+Tps62825dmqr,3,FB,analog
+Tps62825dmqr,4,GND,ground
+Tps62825dmqr,5,SW,power-out
+Tps62825dmqr,6,VIN,power-in
+Tps62826dmqr,1,EN,input
+Tps62826dmqr,2,PG,open-drain
+Tps62826dmqr,3,FB,analog
+Tps62826dmqr,4,GND,ground
+Tps62826dmqr,5,SW,power-out
+Tps62826dmqr,6,VIN,power-in

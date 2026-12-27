@@ -102,7 +102,7 @@ TEST(registers) {
 TEST(dma) {
     start();
     uint32_t from = 0x20000100;
-    set_bits(RCC_AHB1ENR, 7);
+    set_bits(RCC_AHB1ENR, MHZ > 64 ? 7 : 1); /* DMA2 and DMAMUX have clocks of their own on the STM32G4 */
     memcpy(rig_ram() + 0x100, digits, 9);
     set(CR, RESET);
     set(CPAR(DMA1, 1), from); /* from memory to memory, PAR is where it reads */

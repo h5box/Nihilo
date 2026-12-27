@@ -24,6 +24,11 @@ impl Wire {
         self.param("closed", f64::from(closed))
     }
 
+    /// Whether this is the part that all the switches are in.
+    pub fn is_in(&self, part: PartId) -> bool {
+        self.part == part
+    }
+
     /// So much more than the resistance of a good contact.
     pub fn ohms(&self, ohms: f64) -> Move {
         self.param("ron", CLOSED_OHMS + ohms)
@@ -150,6 +155,7 @@ fn ends(leads: usize) -> Vec<PinDef> {
         farads: None,
         resolution: None,
         rests_high: None,
+        off_while: None,
         required: false,
         optional: false,
         inside: false,

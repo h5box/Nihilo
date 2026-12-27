@@ -1,0 +1,4 @@
+part,what,pin,low,high,page
+BEAD16-600,amps,,-,1.3A,1
+BEAD16-120,amps,,-,3A,1
+all,ambient,,-55C,125C,1

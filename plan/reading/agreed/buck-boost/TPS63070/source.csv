@@ -1,0 +1,15 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,TPS63070 2-V to 16-V Buck-Boost Converter With 3.6-A Switch Current,-,-,-,-,1
+all,document,SLVSC58B,-,-,-,-,1
+all,revision,B,-,-,-,-,1
+all,date,MARCH 2019,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps63070.pdf,-,-,-,-,-
+all,sha256,a88ef66f3493156ff6e7da0849de0e0e1068647f2553d08c1844d4a90c5c65ef,-,-,-,-,-
+all,pages,42,-,-,-,-,-
+all,number,TPS63070RNMR,VQFN-HR-15,-40C..125C,reel 3000,-,35
+all,number,TPS630701RNMR,VQFN-HR-15,-40C..125C,reel 3000,output_voltage=5.0V,35
+all,number,TPS630701RNMT,VQFN-HR-15,-40C..125C,reel 250,output_voltage=5.0V,35
+all,number,TPS630702RNMR,VQFN-HR-15,-40C..125C,reel 3000,-,35
+all,number,TPS630702RNMT,VQFN-HR-15,-40C..125C,reel 250,-,35
+all,number,TPS63070RNMT,VQFN-HR-15,-40C..125C,reel 250,-,35

@@ -1,0 +1,80 @@
+package "1.0.0"
+brief "What the low-voltage motor board of Artery needs beyond the registry"
+
+// The motor for which Artery's project is set, the JK42BLS01: 1.89 ohm, 2.387 mH and 0.003437 V of amplitude for each
+// turn in a minute, all between two wires, and four pairs of poles (motor_control_drive_param.h). What turns, and
+// what rubs, is an estimate for a motor of 42 mm x 61 mm.
+part Motor {
+    class harness
+    pin 1 U passive
+    pin 2 V passive
+    pin 3 W passive
+    pin 4 SHAFT analog
+    port axis shaft { shaft SHAFT }
+    // 0.0284 Nm/A = 3/2 x 0.003437 V x 60 / 2 pi / sqrt 3.
+    model { pmsm m U V W ohms 0.945 henries 1.1935mH kt 0.02843 poles 8 }
+    behavior "motor.c" { symbol motor }
+}
+
+// Three switches to ground, as they sit in the motor. `look` tells what is true.
+part Halls {
+    class harness
+    pin 1 GND ground
+    pin 2 H1 open-drain
+    pin 3 H2 open-drain
+    pin 4 H3 open-drain
+    pin 5 SHAFT analog
+    port axis shaft { shaft SHAFT }
+    stimulus look 0 0..100 "says how fast it turns"
+    stimulus load 0 0..1 "Nm against the turning at 1000 rpm, and as much less as it turns slower"
+    behavior "halls.c" { symbol halls }
+}
+
+// The part that Artery's program for a PC has in this: frames after user_interface_foc.h.
+part Desk {
+    class harness
+    pin 1 TX output
+    pin 2 RX input vih 2V vil 0.8V
+    pin 3 GND ground
+    port uart UART { tx RX; rx TX }
+    stimulus mode 0 0..6 "how it controls: 4 the torque, 5 the speed"
+    stimulus speed 0 -6000..6000 "rpm, for mode 5"
+    stimulus run 0 0..1 "started or stopped"
+    stimulus ask 0 0..255 "for the register of this number"
+    behavior "desk.c" { symbol desk }
+}
+
+part Shunt {
+    class harness
+    through A B
+    brief "2 mohm"
+    pin 1 A passive
+    pin 2 B passive
+    model { resistor r A B ohms 2mohm }
+}
+
+part Ohms {
+    class harness
+    through A B
+    param value resistance
+    pin 1 A passive
+    pin 2 B passive
+    model { resistor r A B ohms value }
+}
+
+// X1 of the board
+part Crystal {
+    class crystal
+    through X1 X2
+    param hertz frequency
+    pin 1 X1 passive
+    pin 2 X2 passive
+    need load X1 X2 20pF
+    model { capacitor c0 X1 X2 farads 3pF }
+    source { mpn "any"; by-hand; price 0.1USD; as-of "2026-12-26" }
+    footprint "3225" {
+        pad 1 rect 1.4mm x 1.2mm at -1.1mm 0mm
+        pad 2 rect 1.4mm x 1.2mm at 1.1mm 0mm
+    }
+    body 3.2mm x 2.5mm x 0.8mm
+}

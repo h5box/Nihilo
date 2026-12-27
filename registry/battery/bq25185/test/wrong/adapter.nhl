@@ -1,0 +1,21 @@
+// C003 C006
+// An adapter of 9 V: the chip bears it, and its document recommends 5.5 V at the most.
+use passive
+use battery/bq25185
+
+device WrongBq25185 {
+    net VIN 9V
+    net SYS
+    net BAT
+    net GND ground
+    u: Bq25185
+    u.IN -- VIN -- cin: Cap(1uF) -- GND
+    u.BAT -- BAT -- cbat: Cap(1uF) -- GND
+    u.SYS -- SYS -- csys: Cap(10uF) -- GND
+    u.GND -- GND
+    u.EP -- GND
+    u."TS/MR" -- r1: Res(10k) -- GND
+    u.ISET -- r2: Res(1k) -- GND
+    u."ILIM/VSET" -- r3: Res(18k) -- GND
+    u.nCE -- GND
+}

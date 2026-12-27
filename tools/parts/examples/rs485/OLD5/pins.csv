@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,RO,output
+all,2,RE,input
+all,3,DE,input
+all,4,DI,input
+all,5,GND,ground
+all,6,A,analog
+all,7,B,analog
+all,8,VCC,power-in

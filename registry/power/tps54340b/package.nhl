@@ -1,0 +1,92 @@
+package "1.0.0"
+brief "Step-down, 42 V, 3.5 A, SO-PowerPAD-8"
+
+use model/converter
+use model/step-down
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SNVSB92, DECEMBER 2018.
+part Tps54340b {
+    class regulator
+    brief "TPS54340BDDAR, step-down, 42 V, 3.5 A, SO-PowerPAD-8"
+    pin 1 BOOT analog supply SW absolute ..53V over-supply 8V required
+    pin 2 VIN power-in operating 4.5V..42V absolute -0.3V..45V
+    pin 3 EN input vih 1.3V vil 1.1V absolute -0.3V..8.4V
+    pin 4 RT_CLK analog absolute -0.3V..3.6V required
+    pin 5 FB analog absolute -0.3V..3V required
+    pin 6 COMP analog absolute -0.3V..3V required
+    pin 7 GND ground
+    pin 8 SW power-out absolute ..45V required
+    pin EP EP ground
+    param feedback voltage 800mV
+    param hertz frequency 500kHz
+    param gain number 86.4
+    param lag time 71.6us
+    param coil inductance 5.6uH
+    param most current 5.5A
+    param most_after current 0A
+    param least current 350mA
+    param rise time 2.1ms
+    param patience time 0s
+    param rest time 0s
+    param shortest time 135ns
+    param widest number 1
+    param good_fall number 0.9
+    param good_rise number 0.93
+    param quiet current 146uA
+    param rest_amps current 2.25uA
+    param edge time 10ns
+    param charge number 1.4e-08
+    param high resistance 92mohm
+    param low resistance 50mohm
+    param comp_gain number 10000
+    param comp_ohms resistance 28.6Mohm
+    param comp_hurry voltage 80mV
+    param comp_low voltage 500mV
+    param comp_none voltage 485.4mV
+    param comp_amps number 12
+    param set_ohms resistance 200kohm
+    param set_volts voltage 0V
+    param slowest frequency 100kHz
+    param fastest frequency 2.5MHz
+    need decoupling VIN 4.7uF within 5mm
+    need decoupling BOOT to SW 100nF within 5mm
+    need diode GND to SW under VIN
+    assumes "Left out: that it lowers its limit or its frequency in a short."
+    assumes "The network at COMP decides how quickly it answers and whether it holds still: the model takes the one that is on the board. Left out: the ramp that its document adds to the current."
+    assumes "A resistor from RT_CLK to ground sets the frequency: 500 kHz for 200 kohm, and the other way round for others."
+    assumes "The lowest voltage of SW is left out: the diode on the board carries the current of the coil below ground."
+    assumes "The document has 4.4 uF, several side by side or a size that `passive` lacks: here it is one of 4.7 uF."
+    assumes "Left out: that it switches off at 176 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Its amplifier gives 350 uA for a volt and its switch 12 A for a volt at COMP, as the document has them. Estimates: that the first amplifies 10000 times without a network, that it gives no more from a tenth of its voltage missing on, that COMP goes down to 0.5 V, where pulses with a twentieth of its rating are left out, and what each edge costs (10 ns times input voltage and current, and 14 nC)."
+    assumes "That the frequency goes with the inverse of that resistance is an estimate from the one line of the table, and so is the voltage at RT_CLK."
+    assumes "`catch` is the diode on the board as an average of pulses sees it, 0.42 V, an estimate."
+    assumes "What an open EN rises to is an estimate."
+    model {
+        bridge stage VIN HALF FOOT hertz 500kHz ron_high 87mohm ron_low 25mohm vf 4V on 0
+        supply catch GND FOOT volts 0.42V ohms 1mohm
+        resistor sense HALF SW ohms 5mohm
+        capacitor node SW GND farads 100pF esr 200ohm
+        load self VIN GND amps 2.25uA volts_min 1V
+        supply timer RT_CLK GND volts 0.5V ohms 200kohm
+        supply amplifier COMP GND volts 0V ohms 28.6Mohm
+        resistor boot BOOT SW ohms 1Mohm
+        supply en_high EN GND volts 1.95V ohms 1Mohm
+    }
+    behavior "model/step-down/diode.c" { symbol step_down_model; supply VIN on 4.3V off 3.97V }
+    rating { watts 2.9W; amps 3.5A; theta-ja 42C/W; theta-jb 3.6C/W; junction -40C..150C; ambient -40C..150C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS54340BDDAR"; lcsc "C1850353"
+        cpl 270deg guessed
+        price 1.0491USD; price 0.8606USD from 10; price 0.7573USD from 30
+        price 0.6393USD from 100; price 0.5868USD from 500; price 0.5639USD from 1000
+        as-of "2026-11-05"; datasheet "https://www.ti.com/lit/ds/symlink/tps54340b.pdf"
+    }
+    footprint "SO-PowerPAD-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        thermal EP 2.95mm x 4.9mm vias
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.7mm color "#202020"
+}

@@ -1,0 +1,22 @@
+# Texas Instruments, SLVSES2J, revision J, MAY 2021
+part,what,pin,low,high,page
+Tlv809ea29dbzr,absolute,nRESET,-0.3V,6.5V,6
+Tlv809ea29dbzr,over-supply,nRESET,,0.3V,6
+Tlv809ea29dbzr,max,nRESET,,5mA,6
+Tlv809ea29dbzr,absolute,VDD,-0.3V,6.5V,6
+Tlv809ea29dbzr,operating,VDD,1.7V,6V,6
+Tlv809ea29dbzr,junction,,-40C,125C,6
+Tlv809ea29dbzr,ambient,,-40C,125C,6
+Tlv809ea29dbzr,theta-ja,,,254.8C/W,7
+Tlv809ea29dbzr,esd-hbm,,,2000V,6
+Tlv809ea29dbzr,watts,,,,-
+Tlv809ea30dbzr,absolute,nRESET,-0.3V,6.5V,6
+Tlv809ea30dbzr,over-supply,nRESET,,0.3V,6
+Tlv809ea30dbzr,max,nRESET,,5mA,6
+Tlv809ea30dbzr,absolute,VDD,-0.3V,6.5V,6
+Tlv809ea30dbzr,operating,VDD,1.7V,6V,6
+Tlv809ea30dbzr,junction,,-40C,125C,6
+Tlv809ea30dbzr,ambient,,-40C,125C,6
+Tlv809ea30dbzr,theta-ja,,,254.8C/W,7
+Tlv809ea30dbzr,esd-hbm,,,2000V,6
+Tlv809ea30dbzr,watts,,,,-

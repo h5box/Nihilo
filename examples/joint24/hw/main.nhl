@@ -15,6 +15,7 @@ use power/tlv702
 use passive/ntc
 use passive/shunt
 use power/lm74502
+use capacitor/x7r-50v
 use diode/1n4148w
 use diode/smbj33a
 use diode/tvs-both
@@ -27,7 +28,7 @@ use led/indicator
 use world/can-node
 use bulk
 use rig
-use switch/sk12d07
+use switch/dip
 use connector/amass
 use connector/jst-gh
 use firmware/foc
@@ -144,11 +145,12 @@ device Joint24 {
     // (42904 / 47)^(1 / 1.088) = 526 kHz.
     buck: Lmr16030
     buck.VIN -- VBUS
+    VBUS -- cvin: Cap10u50v { near buck.VIN within 5mm } -- GND
     buck.EN -- VBUS
     buck.GND -- GND
     buck.EP -- GND
     buck.RT_SYNC -- rrate: Res(47k) -- GND
-    VBUS -- cbuck: Cap(10uF, volts: 50V) -- GND
+    VBUS -- cbuck: Cap10u50v -- GND
     buck.SW -- lbuck: PowerInductor(10uH) -- V5
     GND -- dbuck: Schottky(2A, volts: 60V) -- buck.SW
     V5 -- co1: Cap(22uF, volts: 10V) -- GND
@@ -373,8 +375,8 @@ device Joint24 {
     mcu.adc(amps_u) -- drv.SOC
     out_u: WirePad
     out_u.P -- MOTOR_U
-    VBUS -- cu1: Cap(10uF, volts: 50V) { near hu.D within 8mm } -- GND
-    VBUS -- cu2: Cap(10uF, volts: 50V) { near hu.D within 8mm } -- GND
+    VBUS -- cu1: Cap10u50v { near hu.D within 8mm } -- GND
+    VBUS -- cu2: Cap10u50v { near hu.D within 8mm } -- GND
 
     hv: Bsc014n06ns
     lv: Bsc014n06ns
@@ -395,8 +397,8 @@ device Joint24 {
     mcu.adc(amps_v) -- drv.SOB
     out_v: WirePad
     out_v.P -- PHASE_V
-    VBUS -- cv1: Cap(10uF, volts: 50V) { near hv.D within 8mm } -- GND
-    VBUS -- cv2: Cap(10uF, volts: 50V) { near hv.D within 8mm } -- GND
+    VBUS -- cv1: Cap10u50v { near hv.D within 8mm } -- GND
+    VBUS -- cv2: Cap10u50v { near hv.D within 8mm } -- GND
 
     hw: Bsc014n06ns
     lw: Bsc014n06ns
@@ -417,8 +419,8 @@ device Joint24 {
     mcu.adc(amps_w) -- drv.SOA
     out_w: WirePad
     out_w.P -- MOTOR_W
-    VBUS -- cw1: Cap(10uF, volts: 50V) { near hw.D within 8mm } -- GND
-    VBUS -- cw2: Cap(10uF, volts: 50V) { near hw.D within 8mm } -- GND
+    VBUS -- cw1: Cap10u50v { near hw.D within 8mm } -- GND
+    VBUS -- cw2: Cap10u50v { near hw.D within 8mm } -- GND
 
     // ------------------------------------------------------------ measurements
 
@@ -479,12 +481,10 @@ device Joint24 {
     spark2.L1 -- STOP
     spark2.L2 -- STOP
     spark2.COM -- GND
-    // The two joints at the ends of the bus have this at 1.
-    // Not the smallest: 24 V by mistake on the bus stand between its contacts and the frame.
-    end: SlideSwitchBig
-    end.COM -- CANH
-    end.ONE -- rend: Res(120) -- CANL
-    end.FRAME -- GND
+    // The two joints at the ends of the bus have all four levers at ON. A slide switch bears 70 C, and here it gets 74.
+    end: Dip4
+    CANH -- end.A1 -- end.A2 -- end.A3 -- end.A4
+    end.B1 -- end.B2 -- end.B3 -- end.B4 -- rend: Res(120) -- CANL
 
     // Pin 4 is the ground of the other boards on the bus. Were the minus of the plug to open, 10 A of the motor would go
     // home through the thin wire of the bus: with 220 ohm in the way the board goes off instead, and no more than 0.7 W
@@ -565,6 +565,9 @@ device Joint24 {
         told by hub
     }
 
+    // At 10 A for good in a room of 40 C the board gets to 121 C beside the relays. So capacitors of X7R, wherever the catalog has them, and eight of 10 uF from elsewhere.
+    limits { board-temperature 125C }
+
     board {
         // Behind the motor, with the magnet of its axis 0.7 to 2 mm above the encoder in the middle: within
         // 0.5 mm of the axis its angle is right to 1.2 degrees (its datasheet, page 7).
@@ -584,7 +587,7 @@ device Joint24 {
         place enc at 38mm 38mm
         place in at 3.5mm 38mm rot 270deg
         place out at 72.5mm 38mm rot 90deg
-        place end at 38mm 3mm
+        place end at 38mm 4.2mm rot 90deg
         // On the side of the motor: the program gets in before the board is mounted, later ones too, over the wires.
         place probe bottom
 
@@ -674,7 +677,7 @@ scenario unplugged for 100ms {
     set source.volts 24V
     set minus.closed 1
     set chain.volts 3.3V
-    set end.position 1
+    set end.number 15
     at 60ms send hub "101##10101000000000000c8002c0100000000\n"
     expect hub "alone" from 60ms
     expect volts V3V3 -0.1V..0.8V
@@ -697,7 +700,7 @@ scenario stall for 330ms {
     set plug.closed 1
     set minus.closed 1
     set chain.volts 3.3V
-    set end.position 1
+    set end.number 15
     set brake.drives 1
     // What calibrations found on this bridge and motor in firmware/foc/test: 49.4 mohm, 28.6 uH, 7 pole pairs, an
     // encoder that counts the other way round, angle 0, 406 ns.
@@ -725,7 +728,7 @@ scenario silence for 360ms {
     set plug.closed 1
     set minus.closed 1
     set chain.volts 3.3V
-    set end.position 1
+    set end.number 15
     set brake.drives 1
     at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
@@ -747,7 +750,7 @@ scenario stop for 260ms {
     set plug.closed 1
     set minus.closed 1
     set chain.volts 3.3V
-    set end.position 1
+    set end.number 15
     set brake.drives 1
     at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
@@ -781,7 +784,7 @@ scenario stop-brakes for 280ms {
     set plug.closed 1
     set minus.closed 1
     set chain.volts 3.3V
-    set end.position 1
+    set end.number 15
     set brake.drives 1
     set brake.hertz 5.25
     at 90ms send hub "201##1020140006f12033e\n"
@@ -807,7 +810,7 @@ scenario supply-gone-brakes for 420ms {
     set plug.closed 1
     set minus.closed 1
     set chain.volts 3.3V
-    set end.position 1
+    set end.number 15
     set brake.drives 1
     set brake.hertz 5.25
     at 90ms send hub "201##1020140006f12033e\n"
@@ -833,7 +836,7 @@ scenario falls for 700ms {
     set plug.closed 1
     set minus.closed 1
     set chain.volts 3.3V
-    set end.position 1
+    set end.number 15
     set brake.drives 1
     at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
@@ -859,7 +862,7 @@ scenario spun-by-hand for 380ms {
     set plug.closed 1
     set minus.closed 1
     set chain.volts 3.3V
-    set end.position 1
+    set end.number 15
     set brake.drives 1
     set brake.hertz 0
     at 100ms set brake.hertz 20
@@ -888,7 +891,7 @@ scenario contact-welded for 260ms {
     set plug.closed 1
     set minus.closed 1
     set chain.volts 3.3V
-    set end.position 1
+    set end.number 15
     set brake.drives 1
     set welded.closed 1
     at 90ms send hub "201##1020140006f12033e\n"
@@ -911,7 +914,7 @@ scenario stop-pin-held for 260ms {
     set plug.closed 1
     set minus.closed 1
     set chain.volts 3.3V
-    set end.position 1
+    set end.number 15
     set brake.drives 1
     at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
@@ -938,7 +941,7 @@ scenario asked-by-a-jig for 150ms {
     set plug.closed 1
     set minus.closed 1
     set chain.volts 3.3V
-    set end.position 1
+    set end.number 15
     at 90ms send hub "201##10101410000000000\n"
     at 100ms send hub "101##100010000000000000000000000000000\n"
     expect hub "281##101014100" from 90ms to 100ms
@@ -951,7 +954,7 @@ scenario magnet-lost for 260ms {
     set plug.closed 1
     set minus.closed 1
     set chain.volts 3.3V
-    set end.position 1
+    set end.number 15
     set brake.drives 1
     at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
@@ -973,7 +976,7 @@ scenario magnet-slips for 260ms {
     set plug.closed 1
     set minus.closed 1
     set chain.volts 3.3V
-    set end.position 1
+    set end.number 15
     set brake.drives 1
     at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
@@ -995,7 +998,7 @@ scenario phase-to-ground for 240ms {
     set plug.closed 1
     set minus.closed 1
     set chain.volts 3.3V
-    set end.position 1
+    set end.number 15
     set brake.drives 1
     at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
@@ -1018,7 +1021,7 @@ scenario wrong-angle for 430ms {
     set plug.closed 1
     set minus.closed 1
     set chain.volts 3.3V
-    set end.position 1
+    set end.number 15
     set brake.drives 0
     at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
@@ -1041,7 +1044,7 @@ scenario strong for 290ms {
     set plug.closed 1
     set minus.closed 1
     set chain.volts 3.3V
-    set end.position 1
+    set end.number 15
     set brake.drives 1
     at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
@@ -1064,7 +1067,7 @@ scenario ten-amps for 2s {
     set plug.closed 1
     set minus.closed 1
     set chain.volts 3.3V
-    set end.position 1
+    set end.number 15
     set brake.drives 1
     at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
@@ -1105,7 +1108,7 @@ scenario nobody-takes-it-back for 330ms {
     set plug.closed 1
     set minus.closed 1
     set chain.volts 3.3V
-    set end.position 1
+    set end.number 15
     set brake.drives 0
     at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
@@ -1130,7 +1133,7 @@ scenario too-hot for 420ms {
     set plug.closed 1
     set minus.closed 1
     set chain.volts 3.3V
-    set end.position 1
+    set end.number 15
     set brake.drives 1
     at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"
@@ -1154,7 +1157,7 @@ scenario remembers for 1500ms {
     set plug.closed 1
     set minus.closed 1
     set chain.volts 3.3V
-    set end.position 1
+    set end.number 15
     set brake.drives 1
     at 90ms send hub "201##1020140006f12033e\n"
     at 91ms send hub "201##10201410008eaef37\n"

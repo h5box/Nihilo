@@ -1,0 +1,9 @@
+part,what,pin,low,high,page
+all,absolute,VIN,-0.3V,6V,1
+all,absolute,VOUT ON QOD CT,-0.3V,6V,1
+all,operating,VIN,1V,5.5V,1
+all,amps,,-,4A,1
+all,peak-amps,,-,6A,1
+all,theta-ja,,-,60C/W,1
+all,junction,,-,125C,1
+all,ambient,,-40C,105C,1

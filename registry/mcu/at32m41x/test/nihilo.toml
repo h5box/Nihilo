@@ -1,0 +1,9 @@
+[device]
+name = "at32m41x"
+hardware = "main.nhl"
+
+[firmware.mcu]
+sources = ["large.c"]
+
+[firmware.small]
+sources = ["small.c"]

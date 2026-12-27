@@ -1,0 +1,31 @@
+part,item,least,typical,most,condition,page
+PAIR40T:n,polarity,-,npn,-,-,1
+PAIR40T:n,transistors,-,1x,-,-,1
+PAIR40T:n,darlington,-,no,-,-,1
+PAIR40T:n,gain,40x,-,-,ic=100uA vce=1V,2
+PAIR40T:n,gain,70x,-,-,ic=1mA vce=1V,2
+PAIR40T:n,gain,100x,-,300x,ic=10mA vce=1V,2
+PAIR40T:n,gain,60x,-,-,ic=50mA vce=1V,2
+PAIR40T:n,gain,30x,-,-,ic=100mA vce=1V,2
+PAIR40T:n,saturation,-,-,200mV,ic=10mA ib=1mA,2
+PAIR40T:n,saturation,-,-,300mV,ic=50mA ib=5mA,2
+PAIR40T:n,base_saturation,650mV,-,850mV,ic=10mA ib=1mA,2
+PAIR40T:n,base_saturation,-,-,950mV,ic=50mA ib=5mA,2
+PAIR40T:n,transition,300MHz,-,-,ic=10mA,2
+PAIR40T:n,output_capacitance,-,-,4pF,vcb=5V,2
+PAIR40T:n,input_capacitance,-,-,8pF,veb=0.5V,2
+PAIR40T:p,polarity,-,pnp,-,-,1
+PAIR40T:p,transistors,-,1x,-,-,1
+PAIR40T:p,darlington,-,no,-,-,1
+PAIR40T:p,gain,40x,-,-,ic=100uA vce=1V,2
+PAIR40T:p,gain,70x,-,-,ic=1mA vce=1V,2
+PAIR40T:p,gain,100x,-,300x,ic=10mA vce=1V,2
+PAIR40T:p,gain,60x,-,-,ic=50mA vce=1V,2
+PAIR40T:p,gain,30x,-,-,ic=100mA vce=1V,2
+PAIR40T:p,saturation,-,-,200mV,ic=10mA ib=1mA,2
+PAIR40T:p,saturation,-,-,300mV,ic=50mA ib=5mA,2
+PAIR40T:p,base_saturation,650mV,-,850mV,ic=10mA ib=1mA,2
+PAIR40T:p,base_saturation,-,-,950mV,ic=50mA ib=5mA,2
+PAIR40T:p,transition,300MHz,-,-,ic=10mA,2
+PAIR40T:p,output_capacitance,-,-,4pF,vcb=5V,2
+PAIR40T:p,input_capacitance,-,-,8pF,veb=0.5V,2

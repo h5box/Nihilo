@@ -1,0 +1,29 @@
+// S003
+// A fifth more than it bears for long.
+use passive
+use inductor/swpa4030s
+use world/bench-supply
+use world/bench-load
+
+device Wrong {
+    net IN 5V
+    net OUT 5V
+    net GND ground
+    l: Swpa4030s(mpn: "SWPA4030S100MT")
+    l.A -- IN
+    l.B -- OUT
+    harness {
+        s: BenchSupply
+        s.P -- IN
+        s.N -- GND
+        a: BenchLoad
+        a.P -- OUT
+        a.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario carries for 1200ms {
+    set s.volts 5V
+    at 5ms set a.amps 1.92A
+}

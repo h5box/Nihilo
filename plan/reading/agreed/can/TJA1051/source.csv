@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,NXP Semiconductors,-,-,-,-,2
+all,title,TJA1051 High-speed CAN transceiver,-,-,-,-,1
+all,document,TJA1051,-,-,-,-,25
+all,revision,9,-,-,-,-,1
+all,date,28 November 2017,-,-,-,-,1
+all,address,https://www.nxp.com/docs/en/data-sheet/TJA1051.pdf,-,-,-,-,-
+all,sha256,6637cd500dda3c1c951ce29bed7fe909f11f9a3bef64b096dbb486827add9f11,-,-,-,-,-
+all,pages,25,-,-,-,-,-
+all,number,TJA1051T/3/1J,SO8,-,-,-,3
+all,number,TJA1051T,SO8,-,-,-,2
+all,number,TJA1051T/E,SO8,-,-,modes=shutdown,3

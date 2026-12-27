@@ -34,7 +34,7 @@ sha256 = "718ebe968d30d0164f219d8701c1df6e2f31d9406fd2dd33aab4c1f8c7a4646e"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "c793c9a3b0f349e9e14dbbca074b766c4f5037c28e436dcfde86c473edd37510"
+sha256 = "a17b218460ba7b85d66ba07262b858bb180fb0a5b001f84cf15ebb73e5222873"
 
 [packages."my/bench"]
 version = "1.0.0"
@@ -82,11 +82,11 @@ sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
 
 [packages."transistor/ao3400a"]
 version = "1.0.0"
-sha256 = "34d28f59c2597eea8e0d17d6345a9ae530bfe8d14efc96174fa04c08997f41d7"
+sha256 = "42292a0372de415691b0ab588c2cc6f44d359b6492559ec9707dbab4bf4c14a2"
 
 [packages."transistor/mosfet"]
 version = "1.0.0"
-sha256 = "014be10c7ff14e7598d4aea4ad82b0f59664bb4bac467431b1ed5701cb753335"
+sha256 = "52f447418937dd22012c5283f14fba2877788dbff9aef45410b6c05e9e42ab8f"
 
 [pins]
 "mcu.bus" = ["PC1", "PC2"]

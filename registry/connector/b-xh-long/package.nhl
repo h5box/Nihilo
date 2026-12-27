@@ -1,0 +1,107 @@
+package "1.0.0"
+brief "5 contacts, 2.5 mm, from above, 3 A; and 2 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: JST, a document without number or date.
+part BXhLongB5bXhALfSn {
+    class connector
+    brief "B5B-XH-A(LF)(SN), 5 contacts, 2.5 mm, from above, 3 A"
+    pin 1 P1 passive max 3A
+    pin 2 P2 passive max 3A
+    pin 3 P3 passive max 3A
+    pin 4 P4 passive max 3A
+    pin 5 P5 passive max 3A
+    plug "XHP-5"
+    assumes "Takes XHP-5 with contacts SXH-001T-P0.6N."
+    assumes "Where its body lies over its contacts is taken for the middle, an estimate."
+    rating { volts 250V; amps 3A; ambient -25C..85C; wires 0.051mm2..0.33mm2 }
+    source {
+        maker "JST"; mpn "B5B-XH-A(LF)(SN)"; lcsc "C157991"
+        by-hand
+        price 0.0859USD; price 0.0702USD from 50; price 0.0623USD from 150
+        price 0.0545USD from 500; price 0.0497USD from 2500; price 0.0474USD from 5000
+        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/51bbcb0476af7caf7f697437212da775.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "top-5" {
+        pad 1 tht rect 1.6mm x 1.6mm at -5mm 0mm drill 1mm
+        pad 2 tht oval 1.6mm x 1.6mm at -2.5mm 0mm drill 1mm
+        pad 3 tht oval 1.6mm x 1.6mm at 0mm 0mm drill 1mm
+        pad 4 tht oval 1.6mm x 1.6mm at 2.5mm 0mm drill 1mm
+        pad 5 tht oval 1.6mm x 1.6mm at 5mm 0mm drill 1mm
+        pin1 -6.5mm 0mm
+    }
+    body 14.9mm x 5.75mm x 7mm leads 3.4mm color "#e8e4d4"
+    opening window 15.9mm x 7mm at 0mm 0mm 7mm
+}
+
+part BXhLongB6bXhALfSn {
+    class connector
+    brief "B6B-XH-A(LF)(SN), 6 contacts, 2.5 mm, from above, 3 A"
+    pin 1 P1 passive max 3A
+    pin 2 P2 passive max 3A
+    pin 3 P3 passive max 3A
+    pin 4 P4 passive max 3A
+    pin 5 P5 passive max 3A
+    pin 6 P6 passive max 3A
+    plug "XHP-6"
+    assumes "Takes XHP-6 with contacts SXH-001T-P0.6N."
+    assumes "Where its body lies over its contacts is taken for the middle, an estimate."
+    rating { volts 250V; amps 3A; ambient -25C..85C; wires 0.051mm2..0.33mm2 }
+    source {
+        maker "JST"; mpn "B6B-XH-A(LF)(SN)"; lcsc "C144397"
+        by-hand
+        price 0.0918USD; price 0.075USD from 50; price 0.0664USD from 150
+        price 0.06USD from 500; price 0.0551USD from 2500; price 0.0525USD from 5000
+        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/51bbcb0476af7caf7f697437212da775.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "top-6" {
+        pad 1 tht rect 1.6mm x 1.6mm at -6.25mm 0mm drill 1mm
+        pad 2 tht oval 1.6mm x 1.6mm at -3.75mm 0mm drill 1mm
+        pad 3 tht oval 1.6mm x 1.6mm at -1.25mm 0mm drill 1mm
+        pad 4 tht oval 1.6mm x 1.6mm at 1.25mm 0mm drill 1mm
+        pad 5 tht oval 1.6mm x 1.6mm at 3.75mm 0mm drill 1mm
+        pad 6 tht oval 1.6mm x 1.6mm at 6.25mm 0mm drill 1mm
+        pin1 -7.75mm 0mm
+    }
+    body 17.4mm x 5.75mm x 7mm leads 3.4mm color "#e8e4d4"
+    opening window 18.4mm x 7mm at 0mm 0mm 7mm
+}
+
+part BXhLongB8bXhALfSn {
+    class connector
+    brief "B8B-XH-A(LF)(SN), 8 contacts, 2.5 mm, from above, 3 A"
+    pin 1 P1 passive max 3A
+    pin 2 P2 passive max 3A
+    pin 3 P3 passive max 3A
+    pin 4 P4 passive max 3A
+    pin 5 P5 passive max 3A
+    pin 6 P6 passive max 3A
+    pin 7 P7 passive max 3A
+    pin 8 P8 passive max 3A
+    plug "XHP-8"
+    assumes "Takes XHP-8 with contacts SXH-001T-P0.6N."
+    assumes "Where its body lies over its contacts is taken for the middle, an estimate."
+    rating { volts 250V; amps 3A; ambient -25C..85C; wires 0.051mm2..0.33mm2 }
+    source {
+        maker "JST"; mpn "B8B-XH-A(LF)(SN)"; lcsc "C157972"
+        by-hand
+        price 0.1486USD; price 0.121USD from 50; price 0.1072USD from 250
+        price 0.0969USD from 500; price 0.0887USD from 2500; price 0.0846USD from 5000
+        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/51bbcb0476af7caf7f697437212da775.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "top-8" {
+        pad 1 tht rect 1.6mm x 1.6mm at -8.75mm 0mm drill 1mm
+        pad 2 tht oval 1.6mm x 1.6mm at -6.25mm 0mm drill 1mm
+        pad 3 tht oval 1.6mm x 1.6mm at -3.75mm 0mm drill 1mm
+        pad 4 tht oval 1.6mm x 1.6mm at -1.25mm 0mm drill 1mm
+        pad 5 tht oval 1.6mm x 1.6mm at 1.25mm 0mm drill 1mm
+        pad 6 tht oval 1.6mm x 1.6mm at 3.75mm 0mm drill 1mm
+        pad 7 tht oval 1.6mm x 1.6mm at 6.25mm 0mm drill 1mm
+        pad 8 tht oval 1.6mm x 1.6mm at 8.75mm 0mm drill 1mm
+        pin1 -10.25mm 0mm
+    }
+    body 22.4mm x 5.75mm x 7mm leads 3.4mm color "#e8e4d4"
+    opening window 23.4mm x 7mm at 0mm 0mm 7mm
+}

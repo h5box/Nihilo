@@ -1,0 +1,66 @@
+package "1.0.0"
+brief "Full bridge for peaks of 4.1 A at 48 V, with a limit of the current, SO-PowerPAD-8"
+
+use model/h-bridge
+use model/ignored
+use motor-driver/h-bridge
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSFU6, JANUARY 2022.
+part Drv8251a {
+    class other
+    brief "DRV8251ADDAR, full bridge for peaks of 4.1 A at 48 V, with a limit of the current, SO-PowerPAD-8"
+    pin 1 IPROPI analog absolute -0.3V..5.75V required
+    pin 2 IN2 input vih 1.5V vil 500mV pull 100kohm absolute -0.3V..7V
+    pin 3 IN1 input vih 1.5V vil 500mV pull 100kohm absolute -0.3V..7V
+    pin 4 VREF analog absolute -0.3V..6V required
+    pin 5 VM power-in draws 4mA operating 4.5V..48V absolute -0.3V..50V
+    pin 6 OUT1 passive supply VM absolute -0.7V.. over-supply 0.7V
+    pin 7 GND ground
+    pin 8 OUT2 passive supply VM absolute -0.7V.. over-supply 0.7V
+    pin EP EP ground
+    param high_ohms resistance 225mohm
+    param low_ohms resistance 225mohm
+    param trip current 4.1A
+    param deglitch time 1.5us
+    param retry time 3ms
+    param dead time 200ns
+    param delay time 700ns
+    param blank time 1.4us
+    param off time 25us
+    param wake time 250us
+    param awake current 3mA
+    param asleep current 1uA
+    param sleeps_after time 1.5ms
+    param mirror number 0.001575
+    need decoupling VM 100nF within 5mm
+    assumes "The document has no highest resistance of the switches: here they have the typical one, and a warm or a bad piece loses more."
+    assumes "The current stops growing when the voltage at IPROPI, 1.575 mA/A of the current through a resistor to ground, reaches VREF."
+    assumes "Left out: that it switches off at 175 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "At which current it takes an output for shorted is an estimate, 4.1 A: the document has the least."
+    assumes "The capacitor of 100 nF beside each supply is an estimate; the motor asks for a larger one on the board."
+    model {
+        switch h1 VM OUT1 ron high_ohms roff 100Mohm
+        switch l1 OUT1 GND ron low_ohms roff 100Mohm
+        diode dh1 OUT1 VM is 1e-12A rs 85.7mohm
+        diode dl1 GND OUT1 is 1e-12A rs 85.7mohm
+        switch h2 VM OUT2 ron high_ohms roff 100Mohm
+        switch l2 OUT2 GND ron low_ohms roff 100Mohm
+        diode dh2 OUT2 VM is 1e-12A rs 85.7mohm
+        diode dl2 GND OUT2 is 1e-12A rs 85.7mohm
+        load mirror VM IPROPI amps 0A
+    }
+    behavior "model/h-bridge/bridge.c" { symbol h_bridge_model; supply VM on 4.3V off 4.2V }
+    rating { watts 3W; peak-amps 4.1A; theta-ja 40.4C/W; theta-jb 4.2C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 6000V }
+    source {
+        maker "Texas Instruments"; mpn "DRV8251ADDAR"
+        datasheet "https://www.ti.com/lit/ds/symlink/drv8251a.pdf"
+    }
+    footprint "SO-PowerPAD-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        thermal EP 2.95mm x 4.9mm vias
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.7mm color "#202020"
+}

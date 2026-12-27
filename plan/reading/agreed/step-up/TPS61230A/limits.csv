@@ -7,7 +7,7 @@ all,absolute,VIN,-0.3V,6V,4
 all,absolute,SW,-0.3V,7V,4
 all,absolute,VOUT,-0.3V,6V,4
 all,operating,VIN,2.5V,4.5V,4
-all,operating,VOUT,-,?,4
+all,operating,VOUT,-,5.5V,4
 all,watts,,-,-,-
 all,theta-ja,,-,93C/W,4
 all,junction,,-40C,125C,4

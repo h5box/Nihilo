@@ -6,7 +6,15 @@
 #include "h_bridge.h"
 #include "model/flying/flying.h"
 
-#define MIRROR 1e-3           /* amperes out of IPROPI for each through a transistor to ground */
+/* A larger sister defines these six and reads this file. */
+#ifndef MIRROR
+#define MIRROR 1e-3 /* amperes out of IPROPI for each through a transistor to ground */
+#define TRIP_AMPS 5.5
+#define DELAY (650 * NH_NS)
+#define DEAD (300 * NH_NS)
+#define BLANK (1700 * NH_NS) /* with the deglitch time */
+#define MODEL drv8876_model
+#endif
 #define SENSES (1600 * NH_NS) /* tDELAY, from closing the transistor to its current at the pin */
 #define SETTLES NH_MS
 #define PUMP_LEAST 2.25         /* V of VCP above VM, VCPUV */
@@ -23,12 +31,12 @@ static double share(nh_part *p) {
 static const kind KIND = {
     .legs = {{ELEM_H1_CLOSED, ELEM_L1_CLOSED, PIN_OUT1, PIN_VM, PIN_PGND},
              {ELEM_H2_CLOSED, ELEM_L2_CLOSED, PIN_OUT2, PIN_VM, PIN_PGND}},
-    .delay = 650 * NH_NS,
-    .dead = 300 * NH_NS,
-    .blank = 1700 * NH_NS, /* with the deglitch time */
+    .delay = DELAY,
+    .dead = DEAD,
+    .blank = BLANK,
     .off = 25 * NH_US,
     .look = 10 * NH_US,
-    .trip = 5.5,
+    .trip = TRIP_AMPS,
     .deglitch = 3 * NH_US,
     .retry = 2 * NH_MS,
     .share = share,
@@ -217,5 +225,4 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
     go_on(p, state);
 }
 
-const nh_model drv8876_model = {
-    .name = "drv8876", .state_size = sizeof(drv), .power = power, .wake = wake, .edge = edge};
+const nh_model MODEL = {.name = "drv8876", .state_size = sizeof(drv), .power = power, .wake = wake, .edge = edge};

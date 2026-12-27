@@ -59,6 +59,7 @@ scenario servos for 700ms {
     at 0s set supply.volts 3.3V
     // The controller takes 17 ms to start, and lets the outputs go 10 ms after they have been set.
     expect term "pulses run" by 40ms
+    expect term "one address" by 40ms
     expect volts ALWAYS 0V..0.1V from 1ms to 25ms
     // 50.03 Hz.
     expect pulses SHORT 25 from 100ms to 600ms

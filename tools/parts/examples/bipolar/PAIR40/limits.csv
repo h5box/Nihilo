@@ -1,0 +1,10 @@
+part,what,pin,low,high,page
+PAIR40T:n,volts,,-,40V,1
+PAIR40T:n,amps,,-,200mA,1
+PAIR40T:n,gate,,-,5V,1
+PAIR40T:p,volts,,-,40V,1
+PAIR40T:p,amps,,-,200mA,1
+PAIR40T:p,gate,,-,5V,1
+all,watts,,-,200mW,1
+all,theta-ja,,-,-,-
+all,junction,,-55C,150C,1

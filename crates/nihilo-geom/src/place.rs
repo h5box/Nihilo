@@ -186,6 +186,52 @@ pub fn rim(d: &Design) -> f64 {
 /// Outlines are milled as exactly as this, so nobody can ask more of what stands at one.
 pub const MILLED_MM: f64 = 0.2;
 
+/// Why no plug goes into a socket that stands there.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Shut {
+    /// So many millimetres inside the edge it should reach through.
+    Inside(f64),
+    /// It looks at no edge.
+    Away,
+}
+
+impl fmt::Display for Shut {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            Shut::Inside(mm) => write!(f, "ends {} mm inside", (mm * 1000.0).round() / 1000.0),
+            Shut::Away => write!(f, "faces none"),
+        }
+    }
+}
+
+/// Whether a part that has to reach through an edge of the board does not. None if it does, or need not.
+pub fn shut(d: &Design, p: &Placement) -> Option<Shut> {
+    /// Cosine of one degree.
+    const STRAIGHT: f64 = 0.99985;
+    /// Places this close are the same.
+    const SAME_MM: f64 = 0.001;
+    let (b, e) = (&d.board, d.footprint(p.part).edge?);
+    let out = match e.faces {
+        Side::Left => (-1.0, 0.0),
+        Side::Right => (1.0, 0.0),
+        Side::Top => (0.0, 1.0),
+        Side::Bottom => (0.0, -1.0),
+    };
+    let at = |mm: f64| p.apply((mm * out.0, mm * out.1));
+    let (end, next) = (at(e.offset_mm), at(e.offset_mm + 1.0));
+    let sides = [
+        ((-1.0, 0.0), Side::Left, end.0, p.y_mm),
+        ((1.0, 0.0), Side::Right, b.width_mm - end.0, p.y_mm),
+        ((0.0, -1.0), Side::Bottom, end.1, p.x_mm),
+        ((0.0, 1.0), Side::Top, b.height_mm - end.1, p.x_mm),
+    ];
+    let faced = sides.into_iter().find(|((x, y), ..)| (next.0 - end.0) * x + (next.1 - end.1) * y > STRAIGHT);
+    let Some((_, side, inside, along)) = faced else { return Some(Shut::Away) };
+    // The end of a socket is straight. A round edge counts where the two meet.
+    let inside = inside - Dock::new(d, p.part, side).bow(along);
+    (inside >= MILLED_MM + SAME_MM).then_some(Shut::Inside(inside))
+}
+
 /// How a part stands at a side of the board.
 #[derive(Clone, Debug)]
 pub struct Dock {

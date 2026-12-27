@@ -151,6 +151,8 @@ def read_forms(path=os.path.join(HERE, "forms.md")):
 FORMS, CASE = read_forms()
 # `family/NAME` -> its line of list.csv. Block 0 are the examples, which nobody has to read.
 LIST = {row["family"] + "/" + row["name"]: row for row in csv.DictReader(Path(HERE, "list.csv").read_text("utf-8").splitlines())}
+# What the owner of the packages reads with somebody of their own. A third reading would find little.
+ELSEWHERE = {row["family"] + "/" + row["name"] for row in csv.DictReader(Path(HERE, "elsewhere.csv").read_text("utf-8").splitlines())}
 
 
 def load(where):
@@ -549,7 +551,7 @@ def lay(name, home):
 
 
 def next_part(reader, facts, many=1):
-    """The first parts of this reader's blocks, as many as are read at once, that are neither without faults nor in missing.csv."""
+    """The first parts of this reader's blocks, as many as are read at once, that are neither without faults nor in missing.csv or elsewhere.csv."""
     os.makedirs(facts, exist_ok=True)
     parts, beside = load(facts)
     if "missing.csv" not in beside:
@@ -564,7 +566,7 @@ def next_part(reader, facts, many=1):
         if not left:
             return
         faults = Part(name, parts[name]).faults if name in parts else None
-        if name in gone or faults == []:
+        if name in gone or name in ELSEWHERE or faults == []:
             continue
         row, home = LIST[name], os.path.join(facts, name)
         words = (row["block"], place, len(mine), name, row["maker"], row["numbers"], row["family"])

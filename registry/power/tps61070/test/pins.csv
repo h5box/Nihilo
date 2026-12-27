@@ -1,0 +1,7 @@
+part,pad,name,kind
+Tps61070,1,SW,analog
+Tps61070,2,GND,ground
+Tps61070,3,EN,input
+Tps61070,4,FB,analog
+Tps61070,5,VOUT,power-out
+Tps61070,6,VBAT,power-in

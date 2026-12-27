@@ -1,0 +1,73 @@
+package "1.0.0"
+brief "Full bridge for peaks of 4 A at 11 V, WSON-8"
+
+use model/h-bridge
+use model/ignored
+use motor-driver/h-bridge
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSFY9B, revision B, AUGUST
+// 2021.
+part Drv8212 {
+    class other
+    brief "DRV8212DSGR, full bridge for peaks of 4 A at 11 V, WSON-8"
+    pin 1 VM power-in draws 11mA operating 0V..11V absolute -0.5V..12V
+    pin 2 OUT1 passive
+    pin 3 OUT2 passive
+    pin 4 GND ground
+    pin 5 IN2_EN input supply VCC vih 1.45V vil 400mV pull 100kohm absolute -0.5V..5.75V
+    pin 6 IN1_PH input supply VCC vih 1.45V vil 400mV pull 100kohm absolute -0.5V..5.75V
+    pin 7 MODE input supply VCC vih 0.75 vil 0.22 required absolute -0.5V.. over-supply 0.3V
+    pin 8 VCC power-in operating 1.65V..5.5V absolute -0.5V..5.75V
+    pin EP EP ground
+    param high_ohms resistance 140mohm
+    param low_ohms resistance 140mohm
+    param trip current 4A
+    param deglitch time 4.2us
+    param retry time 1.7ms
+    param dead time 500ns
+    param delay time 135ns
+    param blank time 2us
+    param off time 0s
+    param wake time 100us
+    param awake current 6mA
+    param asleep current 1nA
+    param ahead number 1
+    param sleeps_after time 2.6ms
+    need decoupling VM 100nF within 5mm
+    need decoupling VCC 100nF within 5mm
+    assumes "The document has no highest resistance of the switches: here they have the typical one, and a warm or a bad piece loses more."
+    assumes "Left out: what it draws from VCC."
+    assumes "IN1_PH high drives from OUT1 to OUT2, and the other level the other way round."
+    assumes "Left out: two half bridges, for which MODE stays open. Low it has two inputs, high a phase and an enable."
+    assumes "Left out: that it switches off at 153 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "At which current it takes an output for shorted is an estimate, 4 A: the document has the least."
+    assumes "How long after a change no current is looked at is an estimate, 2 us."
+    assumes "The capacitor of 100 nF beside each supply is an estimate; the motor asks for a larger one on the board."
+    model {
+        switch h1 VM OUT1 ron high_ohms roff 100Mohm
+        switch l1 OUT1 GND ron low_ohms roff 100Mohm
+        diode dh1 OUT1 VM is 1e-12A rs 184mohm
+        diode dl1 GND OUT1 is 1e-12A rs 184mohm
+        switch h2 VM OUT2 ron high_ohms roff 100Mohm
+        switch l2 OUT2 GND ron low_ohms roff 100Mohm
+        diode dh2 OUT2 VM is 1e-12A rs 184mohm
+        diode dl2 GND OUT2 is 1e-12A rs 184mohm
+    }
+    behavior "model/h-bridge/bridge.c" { symbol h_bridge_model; supply VCC on 1.65V off 1.3V }
+    rating { watts 1.6W; peak-amps 4A; theta-ja 77.9C/W; theta-jb 21.1C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "DRV8212DSGR"; lcsc "C2843766"
+        cpl 270deg guessed
+        price 3.7339USD; price 3.216USD from 10; price 2.9078USD from 30
+        price 2.5964USD from 100; price 2.4521USD from 500; price 2.3882USD from 1000
+        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/drv8212.pdf"
+    }
+    footprint "WSON-8" {
+        dual 8 pitch 0.5mm span 1.9mm pad 0.5mm x 0.25mm rect
+        thermal EP 0.9mm x 1.6mm vias 1 x 1
+        pin1 -1.7mm 0.75mm
+    }
+    body 2mm x 2mm x 0.8mm color "#202020"
+}

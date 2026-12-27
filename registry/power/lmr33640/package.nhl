@@ -1,0 +1,146 @@
+package "1.0.0"
+brief "Step-down, 36 V, 4 A, SO-PowerPAD-8; and 1 more"
+
+use model/converter
+use model/step-down
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SNVSB99C, revision C, OCTOBER
+// 2019 - REVISED NOVEMBER 2020.
+part Lmr33640addar {
+    class regulator
+    brief "LMR33640ADDAR, step-down, 36 V, 4 A, SO-PowerPAD-8"
+    pin 1 PGND ground absolute -0.3V..0.3V
+    pin 2 VIN power-in operating 3.8V..36V absolute -0.3V..38V
+    pin 3 EN input vih 1.26V vil 960mV supply VIN absolute -0.3V.. over-supply 0.3V required
+    pin 4 PG open-drain supply VIN absolute 0V..22V over-supply 0.3V optional
+    pin 5 FB analog absolute -0.3V..5.5V required
+    pin 6 VCC power-out operating 4.5V..5.5V absolute -0.3V..5.5V
+    pin 7 BOOT analog supply SW absolute -0.3V.. over-supply 5.5V required
+    pin 8 SW power-out required
+    pin EP AGND ground
+    param feedback voltage 1V
+    param hertz frequency 400kHz
+    param gain number 48.7
+    param lag time 89.5us
+    param coil inductance 6.8uH
+    param most current 5.5A
+    param most_after current 4.5A
+    param least current 400mA
+    param rise time 4ms
+    param patience time 50us
+    param rest time 94ms
+    param shortest time 75ns
+    param widest number 0.98
+    param good_fall number 0.92
+    param good_rise number 0.94
+    param quiet current 24uA
+    param rest_amps current 5uA
+    param edge time 10ns
+    param charge number 1.6e-08
+    param high resistance 95mohm
+    param low resistance 66mohm
+    need decoupling VIN 10uF within 5mm
+    need decoupling BOOT to SW 100nF within 5mm
+    need decoupling VCC 1uF within 4mm
+    assumes "The lowest voltage of SW is left out: the lower switch carries the current of the coil below ground between two pulses."
+    assumes "Nor is its highest here, 0.3 V above VIN."
+    assumes "Left out: that PG also tells an output that is too high."
+    assumes "Left out: that it switches off at 165 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "What surely switches it off is an estimate, four fifths of the least that switches it on."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 48.7 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 16 nC)."
+    assumes "That its inner supply has 5 V is an estimate."
+    model {
+        bridge stage VIN HALF PGND hertz 400kHz ron_high 90mohm ron_low 61mohm vf 0.8V on 0
+        resistor sense HALF SW ohms 5mohm
+        capacitor node SW PGND farads 100pF esr 200ohm
+        load self VIN PGND amps 5uA volts_min 1V
+        ldo inner VIN VCC PGND VIN volts 5V dropout_ohms 20ohm limit 40mA iq 0A en_volts 1V out_ohms 1ohm
+        resistor boot BOOT SW ohms 1Mohm
+    }
+    behavior "model/step-down/buck.c" { symbol step_down_model; supply VIN on 3.7V off 3V }
+    rating { watts 2.3W; amps 4A; theta-ja 42.9C/W; theta-jb 4.3C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2500V }
+    source {
+        maker "Texas Instruments"; mpn "LMR33640ADDAR"; lcsc "C2836966"
+        cpl 270deg guessed
+        price 2.9127USD; price 2.5603USD from 10; price 2.339USD from 30
+        price 2.1145USD from 100; price 2.0112USD from 500; price 1.967USD from 1000
+        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/lmr33640.pdf"
+    }
+    footprint "SO-PowerPAD-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        thermal EP 2.95mm x 4.9mm vias
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.7mm color "#202020"
+}
+
+part Lmr33640dddar {
+    class regulator
+    brief "LMR33640DDDAR, step-down, 36 V, 4 A, SO-PowerPAD-8"
+    pin 1 PGND ground absolute -0.3V..0.3V
+    pin 2 VIN power-in operating 3.8V..36V absolute -0.3V..38V
+    pin 3 EN input vih 1.26V vil 960mV supply VIN absolute -0.3V.. over-supply 0.3V required
+    pin 4 PG open-drain supply VIN absolute 0V..22V over-supply 0.3V optional
+    pin 5 FB analog absolute -0.3V..5.5V required
+    pin 6 VCC power-out operating 4.5V..5.5V absolute -0.3V..5.5V
+    pin 7 BOOT analog supply SW absolute -0.3V.. over-supply 5.5V required
+    pin 8 SW power-out required
+    pin EP AGND ground
+    param feedback voltage 1V
+    param hertz frequency 1MHz
+    param gain number 91.2
+    param lag time 35.8us
+    param coil inductance 3.3uH
+    param most current 5.5A
+    param most_after current 4.5A
+    param least current 400mA
+    param rise time 4ms
+    param patience time 50us
+    param rest time 94ms
+    param shortest time 75ns
+    param widest number 0.98
+    param good_fall number 0.92
+    param good_rise number 0.94
+    param quiet current 24uA
+    param rest_amps current 5uA
+    param edge time 10ns
+    param charge number 1.6e-08
+    param high resistance 95mohm
+    param low resistance 66mohm
+    need decoupling VIN 10uF within 5mm
+    need decoupling BOOT to SW 100nF within 5mm
+    need decoupling VCC 1uF within 4mm
+    assumes "The lowest voltage of SW is left out: the lower switch carries the current of the coil below ground between two pulses."
+    assumes "Nor is its highest here, 0.3 V above VIN."
+    assumes "Left out: that PG also tells an output that is too high."
+    assumes "Left out: that it switches off at 165 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "What surely switches it off is an estimate, four fifths of the least that switches it on."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 91.2 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 16 nC)."
+    assumes "That its inner supply has 5 V is an estimate."
+    model {
+        bridge stage VIN HALF PGND hertz 1MHz ron_high 90mohm ron_low 61mohm vf 0.8V on 0
+        resistor sense HALF SW ohms 5mohm
+        capacitor node SW PGND farads 100pF esr 200ohm
+        load self VIN PGND amps 5uA volts_min 1V
+        ldo inner VIN VCC PGND VIN volts 5V dropout_ohms 20ohm limit 40mA iq 0A en_volts 1V out_ohms 1ohm
+        resistor boot BOOT SW ohms 1Mohm
+    }
+    behavior "model/step-down/buck.c" { symbol step_down_model; supply VIN on 3.7V off 3V }
+    rating { watts 2.3W; amps 4A; theta-ja 42.9C/W; theta-jb 4.3C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2500V }
+    source {
+        maker "Texas Instruments"; mpn "LMR33640DDDAR"; lcsc "C1852154"
+        cpl 270deg guessed
+        price 2.7898USD; price 2.3718USD from 10; price 2.1096USD from 30
+        price 1.8408USD from 100; price 1.7195USD from 500; price 1.667USD from 1000
+        as-of "2026-11-05"; datasheet "https://www.ti.com/lit/ds/symlink/lmr33640.pdf"
+    }
+    footprint "SO-PowerPAD-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        thermal EP 2.95mm x 4.9mm vias
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.7mm color "#202020"
+}

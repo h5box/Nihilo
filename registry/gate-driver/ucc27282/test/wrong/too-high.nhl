@@ -1,0 +1,30 @@
+// C004
+// A tenth more than its supply bears.
+use passive
+use world/bench-supply
+use gate-driver/ucc27282
+
+device Wrong {
+    net MAIN 22V
+    net V5 5V
+    net GND ground
+    u: Ucc27282drcr
+    u.VDD -- MAIN
+    u.VSS -- GND
+    u.EP -- GND
+    u.EN -- V5
+    u.HI -- GND
+    u.LI -- GND
+    net B0
+    u.HB -- B0
+    u.HS -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        five: BenchSupply
+        five.P -- V5
+        five.N -- GND
+    }
+    board { test-points none }
+}

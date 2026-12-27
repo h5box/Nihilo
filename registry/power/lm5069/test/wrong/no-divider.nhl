@@ -1,4 +1,4 @@
-// C004 C022
+// C004
 // OVLO without its divider: it bears 7 V.
 use passive
 use power/lm5069

@@ -49,8 +49,8 @@ pub fn check(s: &Scene, out: &mut Diags) {
     }
 }
 
-/// Of a package: pins between which the chip conducts only while an input is high.
-const OPENS: &str = "open-while-low";
+/// Of a package: pins between which the chip conducts only while an input is high, or only while it is low.
+const OPENS: [&str; 2] = ["open-while-low", "open-while-high"];
 /// A diode behind a switch may be so far away before that is told. Makers write `physically close` and no number: an estimate, that of
 /// [`SPARK_MM`], for a chip that lets go cuts some amperes within a fraction of a microsecond.
 const KICK_MM: f64 = 10.0;
@@ -60,8 +60,8 @@ const KICK_MM: f64 = 10.0;
 pub fn kicks(s: &Scene, out: &mut Diags) {
     let d = s.d;
     for (switch, p) in d.parts.iter().enumerate().filter(|(i, _)| d.def(*i).on_board()) {
-        let said = p.options.get(OPENS).map_or("", String::as_str);
-        for output in said.split(';').filter_map(|x| x.split(':').next()?.split_whitespace().nth(1)).filter_map(|n| d.def(switch).pin(n)) {
+        let said = OPENS.iter().filter_map(|word| p.options.get(*word)).flat_map(|text| text.split(';'));
+        for output in said.filter_map(|x| x.split(':').next()?.split_whitespace().nth(1)).filter_map(|n| d.def(switch).pin(n)) {
             let Some(net) = p.pins[output].filter(|n| *n != d.ground) else { continue };
             let takes = |part: &PartId| {
                 let at = |node: &Node| if let Node::Pin(pin) = node { d.parts[*part].pins[*pin] } else { None };

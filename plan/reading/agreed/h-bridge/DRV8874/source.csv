@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,DRV8874 H-Bridge Motor Driver With Integrated Current Sense and Regulation,-,-,-,-,1
+all,document,SLVSF66A,-,-,-,-,1
+all,revision,A,-,-,-,-,1
+all,date,DECEMBER 2019,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/drv8874.pdf,-,-,-,-,-
+all,sha256,fa2b0d0bdf49088299ee167675542b4c3b16b7c8e384ce03af93ffafafa6c80a,-,-,-,-,-
+all,pages,42,-,-,-,-,-
+all,number,DRV8874PWPR,HTSSOP-16,-40C..125C,reel 3000,-,34

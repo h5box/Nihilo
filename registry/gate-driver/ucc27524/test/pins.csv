@@ -1,0 +1,10 @@
+part,pad,name,kind
+Ucc27524,1,ENA,input
+Ucc27524,2,INA,input
+Ucc27524,3,GND,ground
+Ucc27524,4,INB,input
+Ucc27524,5,OUTB,passive
+Ucc27524,6,VDD,power-in
+Ucc27524,7,OUTA,passive
+Ucc27524,8,ENB,input
+Ucc27524,EP,EP,ground

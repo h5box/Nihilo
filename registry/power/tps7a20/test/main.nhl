@@ -1,0 +1,50 @@
+// At rest, at full load and back to what the maker allows at both.
+use passive
+use world/bench-supply
+use world/bench-load
+use power/tps7a20
+
+device Test {
+    net GND ground
+    net IN_U11 4.3V
+    net OUT_U11 3.3V
+    u11: Tps7a20
+    u11.IN -- IN_U11
+    u11.OUT -- OUT_U11
+    u11.GND -- GND
+    net ON_U11 3.3V
+    u11.EN -- ON_U11
+    harness {
+        s_u11: BenchSupply
+        s_u11.P -- IN_U11
+        s_u11.N -- GND
+        l_u11: BenchLoad
+        l_u11.P -- OUT_U11
+        l_u11.N -- GND
+        e_u11: BenchSupply
+        e_u11.P -- ON_U11
+        e_u11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario loaded for 30ms {
+    set s_u11.volts 4.3V
+    set e_u11.volts 3.3V
+    at 20ms set l_u11.amps 300mA
+    expect volts OUT_U11 3.2505V..3.3495V from 12ms to 19ms
+    expect volts OUT_U11 3.2505V..3.3495V from 19ms
+    expect current s_u11 5.85uA..7.16uA from 15ms to 19ms
+}
+
+// Too little at the input: the output follows it, less the dropout. Then off.
+scenario dropout-and-off for 40ms {
+    set e_u11.volts 3.3V
+    at 5ms set l_u11.amps 300mA
+    set s_u11.volts 3.201V
+    expect volts OUT_U11 3.0395V..3.0555V from 12ms to 14ms
+    at 15ms set l_u11.amps 0A
+    at 15ms set e_u11.volts 0V
+    at 15ms set s_u11.volts 4.3V
+    expect current s_u11 63nA..77nA from 35ms
+}

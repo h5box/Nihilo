@@ -1,18 +1,14 @@
 /* hal_pwm.c - hal_pwm_set() for the STM32F4, and the clocks of its timers for all who use one. RM is RM0090
  * Rev 23. */
-#include "stm32.h"
+#include <stm32.h>
 
-/* Address, whether on APB2 and with a break input, bit of its clock and of its reset, by HAL_TIM1 .. */
+/* Address, whether on APB2 and with a break input, bit of its clock and of its reset */
 static const struct {
     uint32_t base;
     uint8_t fast_bus, breaks, bit;
 } timers[] = {
-    [HAL_TIM1] = {0x40010000, 1, 1, 0},   [HAL_TIM2] = {0x40000000, 0, 0, 0},  [HAL_TIM3] = {0x40000400, 0, 0, 1},
-    [HAL_TIM4] = {0x40000800, 0, 0, 2},   [HAL_TIM5] = {0x40000c00, 0, 0, 3},  [HAL_TIM7] = {0x40001400, 0, 0, 5},
-    [HAL_TIM8] = {0x40010400, 1, 1, 1},   [HAL_TIM9] = {0x40014000, 1, 0, 16}, [HAL_TIM10] = {0x40014400, 1, 0, 17},
-    [HAL_TIM11] = {0x40014800, 1, 0, 18}, [HAL_TIM12] = {0x40001800, 0, 0, 6}, [HAL_TIM13] = {0x40001c00, 0, 0, 7},
-    [HAL_TIM14] = {0x40002000, 0, 0, 8},
-};
+#define TIMER(name, base, fast_bus, breaks, bit) [HAL_##name] = {base, fast_bus, breaks, bit},
+    TIMERS(TIMER)};
 
 uint32_t timer_on(uint8_t timer) {
     clocks_on(timers[timer].fast_bus ? RCC_APB2ENR : RCC_APB1ENR, BIT(timers[timer].bit));
@@ -28,9 +24,8 @@ uint32_t timer_fresh(uint8_t timer) {
     return timer_on(timer);
 }
 
-/* RM 7.2: a timer runs twice as fast as its bus. */
 uint32_t timer_hertz(uint8_t timer) {
-    return 2 * (timers[timer].fast_bus ? APB2_HERTZ : APB1_HERTZ);
+    return TIMER_HERTZ(timers[timer].fast_bus);
 }
 
 void timer_drives(uint8_t timer) {

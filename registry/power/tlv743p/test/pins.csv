@@ -1,0 +1,11 @@
+part,pad,name,kind
+Tlv74333pdbvr,1,IN,power-in
+Tlv74333pdbvr,2,GND,ground
+Tlv74333pdbvr,3,EN,input
+Tlv74333pdbvr,4,NC,no-connect
+Tlv74333pdbvr,5,OUT,power-out
+Tlv74318pdbvr,1,IN,power-in
+Tlv74318pdbvr,2,GND,ground
+Tlv74318pdbvr,3,EN,input
+Tlv74318pdbvr,4,NC,no-connect
+Tlv74318pdbvr,5,OUT,power-out

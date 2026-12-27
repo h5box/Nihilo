@@ -11,6 +11,30 @@ device Rectifiers {
     net A5 12V
     net A6 12V
     net GND ground
+    net R14 12V
+    r14: Schottky(1A)
+    r14.K -- R14
+    r14.A -- GND
+    net R210 12V
+    r210: Schottky(2A, 100V)
+    r210.K -- R210
+    r210.A -- GND
+    net R34 12V
+    r34: Schottky(3A)
+    r34.K -- R34
+    r34.A -- GND
+    net R54 12V
+    r54: Schottky(5A)
+    r54.K -- R54
+    r54.A -- GND
+    net R510 12V
+    r510: Schottky(5A, 100V)
+    r510.K -- R510
+    r510.A -- GND
+    net R5819 12V
+    r5819: Schottky(mpn: "B5819W SL")
+    r5819.K -- R5819
+    r5819.A -- GND
     VIN -- d1: Schottky(1A) -- A1
     VIN -- d2: Schottky(2A, 100V) -- A2
     VIN -- d3: Schottky(3A) -- A3
@@ -20,6 +44,24 @@ device Rectifiers {
         supply: BenchSupply
         supply.P -- VIN
         supply.N -- GND
+        b14: BenchSupply
+        b14.P -- R14
+        b14.N -- GND
+        b210: BenchSupply
+        b210.P -- R210
+        b210.N -- GND
+        b34: BenchSupply
+        b34.P -- R34
+        b34.N -- GND
+        b54: BenchSupply
+        b54.P -- R54
+        b54.N -- GND
+        b510: BenchSupply
+        b510.P -- R510
+        b510.N -- GND
+        b5819: BenchSupply
+        b5819.P -- R5819
+        b5819.N -- GND
         A1 -- l1: BenchLoad -- GND
         A2 -- l2: BenchLoad -- GND
         A3 -- l3: BenchLoad -- GND
@@ -55,4 +97,20 @@ scenario drop for 6ms {
     expect volts A6 11.1V..11.2V from 2ms to 3ms
     expect volts A1 11.5V..11.6V from 5ms
     expect volts A3 11.6V..11.7V from 5ms
+}
+
+// Backwards at 25 C no more than figure 2 of each document has, the lower end of `leaks`: it does not hang on the voltage here.
+scenario blocks for 5ms {
+    set b14.volts 12V
+    expect current b14 1.26uA..1.54uA from 2ms
+    set b210.volts 12V
+    expect current b210 1.17uA..1.43uA from 2ms
+    set b34.volts 12V
+    expect current b34 1.26uA..1.54uA from 2ms
+    set b54.volts 12V
+    expect current b54 3.42uA..4.18uA from 2ms
+    set b510.volts 12V
+    expect current b510 3.42uA..4.18uA from 2ms
+    set b5819.volts 12V
+    expect current b5819 5.4uA..6.6uA from 2ms
 }

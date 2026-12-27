@@ -1,0 +1,5 @@
+part,pad,name,kind
+all,1,GND,ground
+all,2,VIN,power-in
+all,3,VOUT,power-out
+all,4,VIN,power-in

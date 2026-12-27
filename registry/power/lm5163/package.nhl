@@ -1,0 +1,83 @@
+package "1.0.0"
+brief "Step-down, 100 V, 0.6 A, SO-PowerPAD-8"
+
+use model/converter
+use model/step-down
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SNVSBB3A, revision A, OCTOBER
+// 2019 - REVISED APRIL 2024.
+part Lm5163 {
+    class regulator
+    brief "LM5163DDAR, step-down, 100 V, 0.6 A, SO-PowerPAD-8"
+    pin 1 GND ground
+    pin 2 VIN power-in operating 6V..100V absolute -0.3V..100V
+    pin 3 EN_UVLO input vih 1.55V vil 1.35V absolute -0.3V..100V required
+    pin 4 RON analog absolute -0.3V..5.5V required
+    pin 5 FB analog absolute -0.3V..5.5V required
+    pin 6 PGOOD open-drain absolute -0.3V..14V optional
+    pin 7 BST analog supply SW absolute -0.3V..105.5V over-supply 5.5V required
+    pin 8 SW power-out absolute ..100V required
+    pin EP EP ground
+    param feedback voltage 1.2V
+    param hertz frequency 300kHz
+    param gain number 27.6
+    param lag time 119us
+    param coil inductance 120uH
+    param most current 750mA
+    param most_after current 600mA
+    param least current 60mA
+    param rise time 3ms
+    param patience time 0s
+    param rest time 0s
+    param shortest time 50ns
+    param widest number 0.985
+    param good_fall number 0.9
+    param good_rise number 0.95
+    param quiet current 10.5uA
+    param rest_amps current 3uA
+    param edge time 10ns
+    param charge number 2.4e-09
+    param high resistance 725mohm
+    param low resistance 330mohm
+    param set_ohms resistance 100kohm
+    param set_volts voltage 12V
+    param slowest frequency 100kHz
+    param fastest frequency 1MHz
+    need decoupling VIN 4.7uF within 5mm
+    need decoupling BST to SW 2.2nF within 5mm
+    assumes "Left out: that it lowers its limit or its frequency in a short."
+    assumes "A resistor from RON to ground sets the frequency: 300 kHz for 100 kohm at an output of 12 V, and the other way round for others."
+    assumes "The lowest voltage of SW is left out: the lower switch carries the current of the coil below ground between two pulses."
+    assumes "The document has 4.4 uF, several side by side or a size that `passive` lacks: here it is one of 4.7 uF."
+    assumes "Left out: that PGOOD also tells an output that is too high."
+    assumes "Left out: that it switches off at 175 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 27.6 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 2.4 nC)."
+    assumes "How slow it can be set is an estimate, a third of the frequency of the table."
+    assumes "That the frequency goes with the inverse of that resistance and with the output is an estimate from the one line of the table, and so is the voltage at RON."
+    assumes "At which input it starts is an estimate, a twentieth below the lowest."
+    model {
+        bridge stage VIN HALF GND hertz 300kHz ron_high 720mohm ron_low 325mohm vf 0.8V on 0
+        resistor sense HALF SW ohms 5mohm
+        capacitor node SW GND farads 100pF esr 200ohm
+        load self VIN GND amps 3uA volts_min 1V
+        supply timer RON GND volts 0.5V ohms 100kohm
+        resistor boot BST SW ohms 1Mohm
+    }
+    behavior "model/step-down/buck.c" { symbol step_down_model; supply VIN on 5.7V off 5.28V }
+    rating { watts 2.8W; amps 0.6A; theta-ja 43.4C/W; theta-jb 3.9C/W; junction -40C..150C; ambient -40C..150C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "LM5163DDAR"; lcsc "C2873264"
+        cpl 270deg guessed
+        price 2.2768USD; price 1.985USD from 10; price 1.8244USD from 30
+        price 1.6211USD from 100; price 1.5408USD from 500; price 1.5047USD from 1000
+        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/lm5163.pdf"
+    }
+    footprint "SO-PowerPAD-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        thermal EP 2.95mm x 4.9mm vias
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.7mm color "#202020"
+}

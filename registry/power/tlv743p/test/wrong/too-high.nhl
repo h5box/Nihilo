@@ -1,0 +1,24 @@
+// C004
+// A tenth more than its input bears.
+use passive
+use power/tlv743p
+use world/bench-supply
+use world/bench-load
+
+device Wrong {
+    net MAIN 6.6V
+    net OUT 3.3V
+    net GND ground
+    u: Tlv74333pdbvr
+    u.IN -- MAIN
+    u.EN -- MAIN
+    u.GND -- GND
+    u.OUT -- OUT
+    OUT -- r: Res(10k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

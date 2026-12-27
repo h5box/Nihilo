@@ -7,7 +7,7 @@
 #define SPI2_ 0x40003800u
 enum { CR1 = 0, CR2 = 4, SR = 8, DR = 0xc, CRCPR = 0x10, I2SCFGR = 0x1c };
 enum { CPHA = 1, CPOL = 2, MSTR = 4, SPE = 64, LSBFIRST = 128, SSI = 256, SSM = 512 };
-enum { SSOE = 4, ERRIE = 32, RXNEIE = 64, TXEIE = 128, FRXTH = 1 << 12 };
+enum { SSOE = 4, NSSP = 8, ERRIE = 32, RXNEIE = 64, TXEIE = 128, FRXTH = 1 << 12 };
 enum { RXNE = 1, TXE = 2, MODF = 32, OVR = 64, BSY = 128 };
 enum { SCK = PIN_PA5, MISO = PIN_PA6, MOSI = PIN_PA7, NSS = PIN_PA4 };
 
@@ -214,6 +214,70 @@ TEST(select_line) {
     CHECK(sr() & MODF && !(get(SPI1_ + CR1) & SPE));
 }
 
+/* RM 42.5.12, figure 619: from the edge that reads the last bit to the rise of NSS, from there to its fall, and from
+ * there to the edge that reads the first bit of the next frame it is a period of SCK each. */
+static struct {
+    nh_time read, rose, fell, first;
+    int rises;
+} pulse;
+static void pulses(int pin, bool high) {
+    nh_time now = bench_now(b);
+    if (pin == NSS) {
+        *(high ? &pulse.rose : &pulse.fell) = now;
+        pulse.rises += high;
+    }
+    target(pin, high);
+    if (pin == SCK && high != !!(t.mode & CPOL)) {
+        pulse.first = t.edges == 17 ? now : pulse.first;
+        pulse.read = t.edges <= 16 ? now : pulse.read;
+    }
+}
+TEST(pulses_of_the_select_line) {
+    double period = 16 * CLOCK;
+    for (int mode = 0; mode < 4; mode++) {
+        for (int soft = 0; soft < 2; soft++) {
+            memset(&pulse, 0, sizeof pulse);
+            ready(mode, 8, (soft ? SSM | SSI : 0) | 3 << 3, NSSP | FRXTH | (soft ? 0 : SSOE));
+            watch(pulses);
+            CHECK(bench_drives(b, NSS) == (soft ? NH_Z : NH_LOW)); /* RM 42.5.5: as soon as SPE = 1 */
+            set16(SPI1_ + DR, 0x3412);
+            run_for(5 * NH_US);
+            CHECK(t.frame == 2 && t.heard[0] == 0x12 && t.heard[1] == 0x34 && !(sr() & BSY));
+            CHECK(get8(SPI1_ + DR) == t.answer[0] && get8(SPI1_ + DR) == t.answer[1]);
+            if (mode & CPHA) { /* RM 42.9.2: the bit has no meaning then */
+                CHECK(pulse.rises == 0 && bench_drives(b, NSS) == (soft ? NH_Z : NH_LOW));
+                CHECK_NEAR((double)(t.last - t.first), 15.5 * period, 20);
+                continue;
+            }
+            CHECK_NEAR((double)(pulse.first - pulse.read), 3 * period, 20);
+            if (soft)
+                continue;
+            CHECK(pulse.rises == 2 && bench_drives(b, NSS) == NH_HIGH); /* and once more behind the last */
+            CHECK_NEAR((double)(pulse.first - pulse.fell), period, 20);
+            CHECK_NEAR((double)(pulse.rose - t.last), period / 2, 20);
+            pulse.rises = 0;
+            set8(SPI1_ + DR, 0x56);
+            CHECK(bench_drives(b, NSS) == NH_LOW && sr() & BSY);
+            /* Another one that comes during the pulse waits for its end. */
+            CHECK(wait_bits(SPI1_ + SR, RXNE, RXNE, 5 * NH_US));
+            run_for((nh_time)period);
+            CHECK(bench_drives(b, NSS) == NH_HIGH);
+            nh_time high = pulse.rose;
+            set8(SPI1_ + DR, 0x78);
+            CHECK(bench_drives(b, NSS) == NH_HIGH && sr() & BSY);
+            run_for(5 * NH_US);
+            CHECK_NEAR((double)(pulse.fell - high), period, 20);
+            CHECK(t.frame == 4 && t.heard[2] == 0x56 && t.heard[3] == 0x78 && pulse.rises == 2);
+            clear_bits(SPI1_ + CR1, SPE);
+            CHECK(bench_drives(b, NSS) == NH_Z);
+            clear_bits(SPI1_ + CR2, NSSP);
+            set_bits(SPI1_ + CR1, SPE);
+            set_bits(SPI1_ + CR2, NSSP);
+            expect_fault("while SPE = 1");
+        }
+    }
+}
+
 TEST(lowest_bit_first) {
     ready(0, 8, SSM | SSI | 3 << 3 | LSBFIRST, FRXTH);
     set8(SPI1_ + DR, 0x13);
@@ -282,6 +346,7 @@ int main(void) {
     RUN(overrun);
     RUN(interrupts);
     RUN(select_line);
+    RUN(pulses_of_the_select_line);
     RUN(lowest_bit_first);
     RUN(misuse);
     return verdict();

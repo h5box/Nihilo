@@ -1,0 +1,10 @@
+# onsemi, FDN340P/D, revision 9, May, 2025
+part,what,pin,low,high,page
+Fdn340p,volts,,,20V,1
+Fdn340p,gate,,,8V,1
+Fdn340p,theta-ja,,,250C/W,1
+Fdn340p,junction,,-55C,150C,1
+Fdn340p,ambient,,,,-
+Fdn340p,watts,,,0.5W,1
+Fdn340p,amps,,,2A,1
+Fdn340p,peak-amps,,,10A,1

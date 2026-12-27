@@ -1,0 +1,87 @@
+package "1.0.0"
+brief "2 contacts, 2.5 mm, from the side, 3 A; and 2 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: JST, a document without number or date.
+part SXhS2bXhALfSn {
+    class connector
+    brief "S2B-XH-A(LF)(SN), 2 contacts, 2.5 mm, from the side, 3 A"
+    pin 1 P1 passive max 3A
+    pin 2 P2 passive max 3A
+    plug "XHP-2"
+    assumes "Takes XHP-2 with contacts SXH-001T-P0.6N."
+    rating { volts 250V; amps 3A; ambient -25C..85C; wires 0.051mm2..0.33mm2 }
+    source {
+        maker "JST"; mpn "S2B-XH-A(LF)(SN)"; lcsc "C157931"
+        by-hand
+        price 0.0687USD; price 0.0555USD from 100; price 0.0487USD from 300
+        price 0.0436USD from 1000; price 0.0397USD from 5000; price 0.0377USD from 10000
+        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/51bbcb0476af7caf7f697437212da775.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "side-2" {
+        pad 1 tht rect 1.6mm x 1.6mm at -1.25mm 0mm drill 1mm
+        pad 2 tht oval 1.6mm x 1.6mm at 1.25mm 0mm drill 1mm
+        pin1 -2.75mm 0mm
+        edge bottom 9.2mm
+    }
+    body 7.4mm x 11.5mm x 6.1mm at 0mm -3.45mm 0mm leads 3.4mm color "#e8e4d4"
+    opening plug 8.5mm x 7.3mm at 0mm -9.2mm 3.05mm
+}
+
+part SXhS3bXhALfSn {
+    class connector
+    brief "S3B-XH-A(LF)(SN), 3 contacts, 2.5 mm, from the side, 3 A"
+    pin 1 P1 passive max 3A
+    pin 2 P2 passive max 3A
+    pin 3 P3 passive max 3A
+    plug "XHP-3"
+    assumes "Takes XHP-3 with contacts SXH-001T-P0.6N."
+    rating { volts 250V; amps 3A; ambient -25C..85C; wires 0.051mm2..0.33mm2 }
+    source {
+        maker "JST"; mpn "S3B-XH-A(LF)(SN)"; lcsc "C157928"
+        by-hand
+        price 0.0725USD; price 0.0576USD from 100; price 0.05USD from 300
+        price 0.0445USD from 1000; price 0.0399USD from 5000; price 0.0376USD from 10000
+        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/51bbcb0476af7caf7f697437212da775.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "side-3" {
+        pad 1 tht rect 1.6mm x 1.6mm at -2.5mm 0mm drill 1mm
+        pad 2 tht oval 1.6mm x 1.6mm at 0mm 0mm drill 1mm
+        pad 3 tht oval 1.6mm x 1.6mm at 2.5mm 0mm drill 1mm
+        pin1 -4mm 0mm
+        edge bottom 9.2mm
+    }
+    body 9.9mm x 11.5mm x 6.1mm at 0mm -3.45mm 0mm leads 3.4mm color "#e8e4d4"
+    opening plug 11mm x 7.3mm at 0mm -9.2mm 3.05mm
+}
+
+part SXhS4bXhALfSn {
+    class connector
+    brief "S4B-XH-A(LF)(SN), 4 contacts, 2.5 mm, from the side, 3 A"
+    pin 1 P1 passive max 3A
+    pin 2 P2 passive max 3A
+    pin 3 P3 passive max 3A
+    pin 4 P4 passive max 3A
+    plug "XHP-4"
+    assumes "Takes XHP-4 with contacts SXH-001T-P0.6N."
+    rating { volts 250V; amps 3A; ambient -25C..85C; wires 0.051mm2..0.33mm2 }
+    source {
+        maker "JST"; mpn "S4B-XH-A(LF)(SN)"; lcsc "C157925"
+        by-hand
+        price 0.0915USD; price 0.0717USD from 50; price 0.0618USD from 150
+        price 0.0545USD from 500; price 0.0484USD from 2500; price 0.0455USD from 5000
+        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/51bbcb0476af7caf7f697437212da775.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "side-4" {
+        pad 1 tht rect 1.6mm x 1.6mm at -3.75mm 0mm drill 1mm
+        pad 2 tht oval 1.6mm x 1.6mm at -1.25mm 0mm drill 1mm
+        pad 3 tht oval 1.6mm x 1.6mm at 1.25mm 0mm drill 1mm
+        pad 4 tht oval 1.6mm x 1.6mm at 3.75mm 0mm drill 1mm
+        pin1 -5.25mm 0mm
+        edge bottom 9.2mm
+    }
+    body 12.4mm x 11.5mm x 6.1mm at 0mm -3.45mm 0mm leads 3.4mm color "#e8e4d4"
+    opening plug 13.5mm x 7.3mm at 0mm -9.2mm 3.05mm
+}

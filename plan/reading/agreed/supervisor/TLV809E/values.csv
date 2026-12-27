@@ -17,10 +17,10 @@ all,watchdog_pulse,-,-,-,-,-
 all,supply_current,-,0.4uA,1.2uA,vcc=6V,8
 all,theta_jb,-,140.1C/W,-,-,7
 all,theta_jc_bottom,-,-,-,-,-
-all,junction_most,-,-,?,-,6
+all,junction_most,-,-,125C,-,6
 all,shutdown_temperature,-,-,-,-,-
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-
-all,counts_from,-,?,-,pin=nRESET,6
-all,counts_from,-,?,-,pin=RESET,6
+all,counts_from,-,VDD,-,pin=nRESET,6
+all,counts_from,-,-,-,pin=RESET,6
 TLV809EA30DBZR,threshold,-,3.08V,-,-,26

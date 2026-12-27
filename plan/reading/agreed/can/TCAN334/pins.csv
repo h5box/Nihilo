@@ -1,0 +1,13 @@
+part,pad,name,kind
+all,1,TXD,input
+all,2,GND,ground
+all,3,VCC,power-in
+all,4,RXD,output
+TCAN330DR,5,SHDN,input
+TCAN334DR,5,SHDN,input
+all,6,CANL,analog
+all,7,CANH,analog
+TCAN330DR,8,S,input
+TCAN337DR,8,S,input
+TCAN334DR,8,STB,input
+TCAN337DR,5,FAULT,open-drain

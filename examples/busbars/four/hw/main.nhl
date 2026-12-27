@@ -32,7 +32,8 @@ scenario torn for 5s {
 }
 
 // Somebody has set the same address twice: 2 talks over 2, and nobody has 3. The reader misses both. It would show 2 as "garbled": the two say
-// the same at first and drift apart later. The simulation lets it hear nothing instead (docs/LIMITS.md), so what stands on the display is not asked here.
+// the same at first and drift apart later. Its controller reads its wire bit by bit, and the simulation lets such a one hear nothing of two at once
+// (docs/LIMITS.md), so what stands on the display is not asked here.
 scenario twice for 4s {
     set bar3/addr.number 2
     set bar1/bar.surface 45C
