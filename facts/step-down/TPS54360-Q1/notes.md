@@ -1,0 +1,10 @@
+- Datasheet SLVSBZ2A (Rev A, revised Nov 2014); addendum pp. 39-40 dated 10-Nov-2025, pp. 41-43 dated 10-Aug-2026, DDA0008B drawing `4214849/B 09/2025`.
+- `source.csv`: omitted `.B` plating variants per rule; both `TPS54360QDDARQ1` (reel 2500) and `TPS54360QDDAQ1` (tube 75) are marked `NRND` on p. 39.
+- `limits.csv`: `BOOT` abs max is printed as `BOOT-SW: -0.3V to 8V` (`absolute` `-,-`, `over-supply` `high=8V`, `counts_from=SW`; `-0.3V` relative end omitted there). `SW` 10-ns transient `-2V..65V` omitted from `absolute`.
+- `limits.csv`: `amps=3.5A` is from p. 1 (not in Recommended Operating Conditions); `ambient=-40C..125C` is from p. 39 Op Temp (and p. 1 AEC-Q100 Grade 1) since Sec 6.3 gives only `TJ`.
+- `values.csv`: `frequency_range` uses RT mode (`100..2500kHz`, first printed); CLK mode is `160..2300kHz`. `softstart_time` uses first line (`2.1ms` at `500kHz`; `0.42ms` at `2.5MHz`).
+- `values.csv`: `duty_most=100%` per p. 13 (`BOOT-SW > 2.1V`; effective duty approaches 100% due to BOOT recharge). `output_range` prints only min `0.8V` (p. 11).
+- `values.csv`: `inductor`/`input_capacitor`/`output_capacitor` come from the 5V design example (Fig. 34, p. 23): `C1+C2=2x2.2uF=4.4uF` (`3uF` effective min, p. 27), `C6+C7=2x47uF=94uF` (`58.3uF` derated, p. 26).
+- `values.csv`: `shutdown_current` uses the table (`2.25uA` typ, `4.5uA` max), not the p. 1 headline `2uA`. `enable_current` uses the enabled row (`+50mV` above threshold: `4.6uA` typ; `-50mV` is `1.2uA` typ, hysteresis `3.4uA` typ).
+- `values.csv`: `lockout_fall=4V` (text, p. 14) and `shutdown_release=164C` (text, p. 19); tables print rising UVLO `4.3V`/hysteresis `325mV` and thermal shutdown `176C`/hysteresis `12C`.
+- `case.csv`: `DDA0008B` land pattern (p. 49) uses the copper pad `(2.95) x (4.9)` mm (`NOTE 9`, metal covered by solder mask), not the `(2.71) x (3.4)` mm solder mask opening.

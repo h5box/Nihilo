@@ -1,0 +1,16 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,Bridge Rectifiers DF005S - DF10S,,,,,1
+document,DF10S/D,,,,,1
+revision,3,,,,,1
+date,"March, 2025",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/df10s-d.pdf,,,,,-
+sha256,2811908d553c3ccbb20266d6b39f4dfb4f91a167c02add182e60568b4b86587f,,,,,-
+pages,6,,,,,-
+number,DF10S,PDIP-4-GW,-,reel 1500,-,4
+number,DF06S,PDIP-4-GW,-,reel 1500,volts=600V,4
+number,DF01S,PDIP-4-GW,-,reel 1500,volts=100V,4
+number,DF02S,PDIP-4-GW,-,reel 1500,volts=200V,4
+number,DF04S,PDIP-4-GW,-,reel 1500,volts=400V,4
+number,DF08S,PDIP-4-GW,-,reel 1500,volts=800V,4
+number,DF005S,PDIP-4-GW,-,reel 1500,volts=50V,4

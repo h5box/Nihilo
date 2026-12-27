@@ -1,0 +1,47 @@
+part,item,least,typical,most,unit,condition,page
+all,on_ohms,21,28,48,mohm,-; min/typ at TJ=25C max at TJ=125C,6
+all,quiescent_current,0.3,0.42,0.55,mA,-; VIN=12V EN/UVLO=2V,5
+all,shutdown_current,-,0.13,0.225,mA,-; VIN=12V EN/UVLO=0V,5
+all,limit_constant,-,-,-,-,-,-
+all,limit_set,-,0.84,-,A,rset=0ohm; IOL-R-Short UL60950 VVIN-OUT=1V,5
+all,limit_set,-,1.02,-,A,rset=10kohm; VVIN-OUT=1V,5
+all,limit_set,1.79,2.10,2.42,A,rset=45.3kohm; VVIN-OUT=1V,5
+all,limit_set,3.46,3.75,4.03,A,rset=100kohm; VVIN-OUT=1V,5
+all,limit_set,4.5,5.1,5.7,A,rset=150kohm; VVIN-OUT=1V,5
+all,limit_open,-,0.73,-,A,-; UL60950 open resistor test,5
+all,fast_trip,-,160,-,%,-; IFASTRIP:IOL,5
+all,fast_delay,-,300,-,ns,-; IOUT > IFASTRIP to IOUT=0,6
+all,overload,-,limit,-,-,-,15
+TPS259240DRCR,after_fault,-,latch,-,-,-,6
+TPS259241DRCR,after_fault,-,retry,-,-,-,6
+TPS259240DRCR,retry_time,-,-,-,-,-,-
+TPS259241DRCR,retry_time,-,100,-,us,-; after TJ < TSHDN-10C,6
+all,overvoltage_rise,-,-,-,-,-,-
+all,overvoltage_fall,-,-,-,-,-,-
+all,clamp_voltage,13.8,15,16.5,V,-; VIN > 16.5V IOUT=10mA,5
+all,slope_current,-,220,-,nA,-; VdVdT=0V,5
+all,slope_gain,-,4.85,-,x,-,5
+all,slope_open,0.7,1,1.3,ms,-; EN/UVLO->H to OUT=11.7V CdVdT=0,6
+all,monitor_gain,-,-,-,-,-,-
+all,reverse,-,diode,-,-,-,1
+all,reverse_threshold,-,-,-,-,-,-
+all,fault_ohms,-,-,-,-,-,-
+all,fault_low,-,-,-,-,-,-
+all,enable_high,-,-,-,-,-,-
+all,enable_low,-,-,-,-,-,-
+all,enable_rise,1.37,1.4,1.44,V,-,5
+all,enable_fall,1.32,1.35,1.39,V,-,5
+all,enable_active,-,high,-,-,-,3
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,0,100,nA,-; 0V <= VEN <= 5V,5
+all,lockout_rise,4.15,4.3,4.45,V,-,5
+all,lockout_fall,-,4.08,-,V,-; block diagram,13
+all,lockout_hysteresis,-,-,-,-,-,-
+all,theta_jb,-,21.2,-,C/W,-,5
+all,theta_jc_bottom,-,5.9,-,C/W,-,5
+all,junction_most,-,-,-,-,-,-
+all,shutdown_temperature,-,150,-,C,-,6
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,10,-,C,-,6
+all,counts_from,-,VIN,-,-,pin=OUT,4
